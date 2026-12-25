@@ -724,4 +724,135 @@ theorem eLpNorm_habTail_six_le_lev {a C τ : ℝ} (hg : HabShellGain a C) (ha0 :
 
 end LowPiece
 
+/-! ### One pair of pieces, both cases, on every frame -/
+
+theorem sixth_root_mul {K q b : ℝ} (hK : 0 ≤ K) (hq : 0 ≤ q) :
+    (K ^ 6 * q ^ (6 * b)) ^ (1 / 6 : ℝ) = K * q ^ b := by
+  rw [Real.mul_rpow (by positivity) (Real.rpow_nonneg hq _), ← Real.rpow_mul hq,
+    show 6 * b * (1 / 6) = b by ring,
+    show (1 / 6 : ℝ) = ((6 : ℕ) : ℝ)⁻¹ by norm_num, Real.pow_rpow_inv_natCast hK (by norm_num)]
+
+/-- The common ratio of the two cases, `2^{-min(2a - 1/2, 1/6)}`. -/
+def pairRatio (a : ℝ) : ℝ := (1 / 2 : ℝ) ^ min (2 * a - 1 / 2) (1 / 6)
+
+/-- The pair constant `√2 K₆ + 2 C_s`. -/
+def pairConst (K6 Cs : ℝ) : ℝ := 2 ^ (1 / 2 : ℝ) * K6 + 2 * Cs
+
+theorem pow_le_pairRatio_pow {a e : ℝ} (he : min (2 * a - 1 / 2) (1 / 6) ≤ e) (k : ℕ) :
+    ((1 / 2 : ℝ) ^ e) ^ k ≤ pairRatio a ^ k :=
+  pow_le_pow_left₀ (by positivity)
+    (Real.rpow_le_rpow_of_exponent_ge (by norm_num) (by norm_num) he) k
+
+/-- **One pair of pieces** (`u`-piece `f` at the lower level `μ = ν 2^{-k}`, `v`-piece `g` at
+level `ν ≥ 1`), from the piece facts: `L⁶` gain and `L²` weight for `f`, `L²` weight for `g`.
+Case 1 (`λ² > μτ`) by Hölder, case 2 (`λ² ≤ μτ`) by `HabSectorPair`. -/
+theorem habPair_lower_le {a K6 Cs τ lam μ ν : ℝ} {k : ℕ} (ha2 : a ≤ 1 / 2)
+    (hK6 : 0 ≤ K6) (hCs : 0 ≤ Cs) (hτ : 0 < τ) (hlam : 0 < lam) (hν1 : 1 ≤ ν)
+    (hμ : μ = ν * (1 / 2) ^ k) (h8 : 8 * μ ≤ τ) (hs : HabSectorPair Cs) (F : HabFrame)
+    {H : R3 → ℂ} (hH : Integrable H) (hHs : ∀ ξ, 2 * lam < ‖ξ‖ → H ξ = 0)
+    {S T : Set R3} (hSm : MeasurableSet S) (hTm : MeasurableSet T)
+    (hSb : S ⊆ {ξ | habMod τ F (freq ξ) ≤ μ}) (hTl : T ⊆ habLow τ F) (u v : 𝓢(R3, ℂ))
+    (h6 : eLpNorm (𝓕⁻ (S.indicator ⇑(𝓕 u : 𝓢(R3, ℂ)))) 6 volume ≤
+      ENNReal.ofReal (K6 * (μ / τ) ^ a) *
+        habXHat τ F (1 / 2) (S.indicator ⇑(𝓕 u : 𝓢(R3, ℂ))) ^ (1 / 2 : ℝ))
+    (h2S : eLpNorm (𝓕⁻ (S.indicator ⇑(𝓕 u : 𝓢(R3, ℂ)))) 2 volume ≤
+      ENNReal.ofReal (2 / (τ * μ)) ^ (1 / 2 : ℝ) *
+        habXHat τ F (1 / 2) (S.indicator ⇑(𝓕 u : 𝓢(R3, ℂ))) ^ (1 / 2 : ℝ))
+    (h2T : eLpNorm (𝓕⁻ (T.indicator ⇑(𝓕 v : 𝓢(R3, ℂ)))) 2 volume ≤
+      ENNReal.ofReal (2 / (τ * ν)) ^ (1 / 2 : ℝ) *
+        habXHat τ F (1 / 2) (T.indicator ⇑(𝓕 v : 𝓢(R3, ℂ))) ^ (1 / 2 : ℝ)) :
+    ENNReal.ofReal τ * ‖∫ x, 𝓕⁻ H x * 𝓕⁻ (S.indicator ⇑(𝓕 u : 𝓢(R3, ℂ))) x *
+        conj (𝓕⁻ (T.indicator ⇑(𝓕 v : 𝓢(R3, ℂ))) x)‖ₑ ≤
+      ENNReal.ofReal (pairConst K6 Cs * pairRatio a ^ k *
+          (lam ^ (1 - 2 * a) + lam ^ (1 / 3 : ℝ))) * eLpNorm (𝓕⁻ H) 3 volume *
+        habXHat τ F (1 / 2) (S.indicator ⇑(𝓕 u : 𝓢(R3, ℂ))) ^ (1 / 2 : ℝ) *
+        habXHat τ F (1 / 2) (T.indicator ⇑(𝓕 v : 𝓢(R3, ℂ))) ^ (1 / 2 : ℝ) := by
+  set f := 𝓕⁻ (S.indicator ⇑(𝓕 u : 𝓢(R3, ℂ)))
+  set g := 𝓕⁻ (T.indicator ⇑(𝓕 v : 𝓢(R3, ℂ)))
+  set XS := habXHat τ F (1 / 2) (S.indicator ⇑(𝓕 u : 𝓢(R3, ℂ)))
+  set XT := habXHat τ F (1 / 2) (T.indicator ⇑(𝓕 v : 𝓢(R3, ℂ)))
+  set NA := eLpNorm (𝓕⁻ H) 3 volume
+  have hν0 : 0 < ν := by linarith
+  have hμ0 : 0 < μ := by rw [hμ]; positivity
+  set W := pairConst K6 Cs * pairRatio a ^ k * (lam ^ (1 - 2 * a) + lam ^ (1 / 3 : ℝ))
+  have hr0 : 0 ≤ pairRatio a := by unfold pairRatio; positivity
+  have hW1 : 2 ^ (1 / 2 : ℝ) * K6 * ((1 / 2 : ℝ) ^ (2 * a - 1 / 2)) ^ k * lam ^ (1 - 2 * a) ≤
+      W := by
+    have h1 := pow_le_pairRatio_pow (a := a) (min_le_left _ _) k
+    simp only [W, pairConst]
+    have : 0 ≤ 2 * Cs * pairRatio a ^ k * (lam ^ (1 - 2 * a) + lam ^ (1 / 3 : ℝ)) := by positivity
+    have h2 : 0 ≤ 2 ^ (1 / 2 : ℝ) * K6 := by positivity
+    nlinarith [mul_le_mul_of_nonneg_left h1 h2, mul_nonneg (mul_nonneg h2 (by positivity :
+      (0 : ℝ) ≤ pairRatio a ^ k)) (by positivity : (0 : ℝ) ≤ lam ^ (1 / 3 : ℝ)),
+      mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left h1 h2)
+        (by positivity : (0 : ℝ) ≤ lam ^ (1 - 2 * a))]
+  have hW2 : 2 * Cs * ((1 / 2 : ℝ) ^ (1 / 6 : ℝ)) ^ k * lam ^ (1 / 3 : ℝ) ≤ W := by
+    have h1 := pow_le_pairRatio_pow (a := a) (min_le_right _ _) k
+    simp only [W, pairConst]
+    have h2 : 0 ≤ 2 * Cs := by positivity
+    nlinarith [mul_le_mul_of_nonneg_left h1 h2, mul_nonneg (mul_nonneg h2 (by positivity :
+      (0 : ℝ) ≤ pairRatio a ^ k)) (by positivity : (0 : ℝ) ≤ lam ^ (1 - 2 * a)),
+      mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left h1 h2)
+        (by positivity : (0 : ℝ) ≤ lam ^ (1 / 3 : ℝ)),
+      mul_nonneg (mul_nonneg (by positivity : (0 : ℝ) ≤ 2 ^ (1 / 2 : ℝ) * K6)
+        (by positivity : (0 : ℝ) ≤ pairRatio a ^ k))
+        (by positivity : (0 : ℝ) ≤ lam ^ (1 - 2 * a) + lam ^ (1 / 3 : ℝ))]
+  rcases lt_or_ge (μ * τ) (lam ^ 2) with hc | hc
+  · -- case 1: Hölder `L³ × L⁶ × L²`
+    have hAm : AEStronglyMeasurable (𝓕⁻ H) volume :=
+      (continuous_fourierInv_of_integrable hH).aestronglyMeasurable
+    have hfm : AEStronglyMeasurable f volume :=
+      (continuous_fourierInv_of_integrable
+        ((𝓕 u : 𝓢(R3, ℂ)).integrable.indicator hSm)).aestronglyMeasurable
+    have hgm : AEStronglyMeasurable (fun x => conj (g x)) volume :=
+      Complex.continuous_conj.comp_aestronglyMeasurable
+        (continuous_fourierInv_of_integrable
+          ((𝓕 v : 𝓢(R3, ℂ)).integrable.indicator hTm)).aestronglyMeasurable
+    have hH3 : ‖∫ x, 𝓕⁻ H x * f x * conj (g x)‖ₑ ≤
+        NA * eLpNorm f 6 volume * eLpNorm g 2 volume := by
+      refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
+      simp_rw [eNorm_mul]
+      exact (lintegral_mul3_le hAm hfm hgm).trans_eq (by rw [eLpNorm_conj])
+    have hp := case1_pair_le ha2 (by positivity : (0 : ℝ) ≤ K6 ^ 6) hτ hlam hν1 k
+      (by rw [← hμ]; exact hc)
+    rw [sixth_root_mul hK6 (by positivity), ← hμ,
+      show (K6 ^ 6) ^ (1 / 6 : ℝ) = K6 from by
+        rw [show (1 / 6 : ℝ) = ((6 : ℕ) : ℝ)⁻¹ by norm_num,
+          Real.pow_rpow_inv_natCast hK6 (by norm_num)]] at hp
+    have hq : 0 ≤ K6 * (μ / τ) ^ a := by positivity
+    calc ENNReal.ofReal τ * ‖∫ x, 𝓕⁻ H x * f x * conj (g x)‖ₑ
+        ≤ ENNReal.ofReal τ * (NA * (ENNReal.ofReal (K6 * (μ / τ) ^ a) * XS ^ (1 / 2 : ℝ)) *
+            (ENNReal.ofReal (2 / (τ * ν)) ^ (1 / 2 : ℝ) * XT ^ (1 / 2 : ℝ))) :=
+          mul_le_mul' le_rfl (hH3.trans (mul_le_mul' (mul_le_mul' le_rfl h6) h2T))
+      _ = ENNReal.ofReal (τ * (K6 * (μ / τ) ^ a) * (2 / (τ * ν)) ^ (1 / 2 : ℝ)) * NA *
+            XS ^ (1 / 2 : ℝ) * XT ^ (1 / 2 : ℝ) := by
+          rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num),
+            ENNReal.ofReal_mul (mul_nonneg hτ.le hq), ENNReal.ofReal_mul hτ.le]
+          ring
+      _ ≤ _ := by
+          gcongr
+          exact (by linarith [hp, hW1] : τ * (K6 * (μ / τ) ^ a) * (2 / (τ * ν)) ^ (1 / 2 : ℝ) ≤ W)
+  · -- case 2: the sector bound
+    have hp0 := hs τ lam μ F H S T u v hτ hlam hμ0 h8 hSm hTm hSb hTl hH hHs hc
+    have hp := case2_pair_le hCs hτ hlam hν1 k
+    rw [← hμ] at hp
+    calc ENNReal.ofReal τ * ‖∫ x, 𝓕⁻ H x * f x * conj (g x)‖ₑ
+        ≤ ENNReal.ofReal τ * (ENNReal.ofReal (Cs * lam ^ (1 / 3 : ℝ) * μ ^ (2 / 3 : ℝ)) * NA *
+            (ENNReal.ofReal (2 / (τ * μ)) ^ (1 / 2 : ℝ) * XS ^ (1 / 2 : ℝ)) *
+            (ENNReal.ofReal (2 / (τ * ν)) ^ (1 / 2 : ℝ) * XT ^ (1 / 2 : ℝ))) :=
+          mul_le_mul' le_rfl (hp0.trans (mul_le_mul' (mul_le_mul' le_rfl h2S) h2T))
+      _ = ENNReal.ofReal (τ * (Cs * lam ^ (1 / 3 : ℝ) * μ ^ (2 / 3 : ℝ)) *
+            ((2 / (τ * μ)) ^ (1 / 2 : ℝ) * (2 / (τ * ν)) ^ (1 / 2 : ℝ))) * NA *
+            XS ^ (1 / 2 : ℝ) * XT ^ (1 / 2 : ℝ) := by
+          have hc1 : 0 ≤ Cs * lam ^ (1 / 3 : ℝ) * μ ^ (2 / 3 : ℝ) := by positivity
+          have hP : 0 ≤ (2 / (τ * μ)) ^ (1 / 2 : ℝ) := by positivity
+          rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num : (0 : ℝ) ≤ 1 / 2),
+            ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num : (0 : ℝ) ≤ 1 / 2),
+            ENNReal.ofReal_mul (mul_nonneg hτ.le hc1), ENNReal.ofReal_mul hτ.le,
+            ENNReal.ofReal_mul hP]
+          ring
+      _ ≤ _ := by
+          gcongr
+          linarith [hp, hW2]
+
 end MathlibExt.Analysis.Scattering.UnboundedMagneticUniformA3D
