@@ -146,4 +146,105 @@ theorem pairI_le_far {e : R3} (he : ‖e‖ = 1) {a δ : ℝ} (hδ : 0 < δ) (ha
 
 end PairBounds
 
+section OneDim
+
+open Real
+
+theorem rpow_neg_anti {x y : ℝ≥0∞} {s : ℝ} (h : x ≤ y) (hs : 0 ≤ s) :
+    y ^ (-s) ≤ x ^ (-s) := by
+  rw [ENNReal.rpow_neg, ENNReal.rpow_neg]
+  exact ENNReal.inv_le_inv.2 (ENNReal.rpow_le_rpow h hs)
+
+/-- `1 / max δ |x| ≤ δ^{-θ} |x|^{θ - 1}`. -/
+theorem inv_max_le_rpow {δ θ : ℝ} (hδ : 0 < δ) (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ 1) (x : ℝ) :
+    (ENNReal.ofReal (max δ |x|))⁻¹ ≤
+      ENNReal.ofReal δ ^ (-θ) * ENNReal.ofReal |x| ^ (-(1 - θ)) := by
+  set m := ENNReal.ofReal (max δ |x|)
+  have hm0 : m ≠ 0 := by
+    simp only [m, ne_eq, ENNReal.ofReal_eq_zero, not_le]; exact lt_max_of_lt_left hδ
+  have hmt : m ≠ ⊤ := ENNReal.ofReal_ne_top
+  have hsplit : m⁻¹ = m ^ (-θ) * m ^ (-(1 - θ)) := by
+    rw [← ENNReal.rpow_add _ _ hm0 hmt, show -θ + -(1 - θ) = -1 by ring, ENNReal.rpow_neg_one]
+  rw [hsplit]
+  exact mul_le_mul' (rpow_neg_anti (ENNReal.ofReal_le_ofReal (le_max_left _ _)) hθ0)
+    (rpow_neg_anti (ENNReal.ofReal_le_ofReal (le_max_right _ _)) (by linarith))
+
+/-- `∫_{[-R, R]} 1 / max δ |y - c| dy ≤ δ^{-θ} · 2 (3R)^θ / θ` for every `c` and `0 < θ < 1`. -/
+theorem lintegral_inv_max_le {δ θ R : ℝ} (hδ : 0 < δ) (hθ0 : 0 < θ) (hθ1 : θ < 1) (hR : 0 < R)
+    (c : ℝ) :
+    ∫⁻ y in Icc (-R) R, (ENNReal.ofReal (max δ |y - c|))⁻¹ ≤
+      ENNReal.ofReal δ ^ (-θ) * (2 * ENNReal.ofReal ((3 * R) ^ θ / θ)) := by
+  have h := lintegral_Icc_abs_sub_rpow_neg (α := 1 - θ) (by linarith) (by linarith) hR c
+  rw [show (1 : ℝ) - (1 - θ) = θ by ring] at h
+  calc ∫⁻ y in Icc (-R) R, (ENNReal.ofReal (max δ |y - c|))⁻¹
+      ≤ ∫⁻ y in Icc (-R) R, ENNReal.ofReal δ ^ (-θ) * ENNReal.ofReal |y - c| ^ (-(1 - θ)) :=
+        lintegral_mono fun y => inv_max_le_rpow hδ hθ0.le hθ1.le _
+    _ = ENNReal.ofReal δ ^ (-θ) * ∫⁻ y in Icc (-R) R, ENNReal.ofReal |y - c| ^ (-(1 - θ)) :=
+        lintegral_const_mul _ (by fun_prop)
+    _ ≤ _ := mul_le_mul' le_rfl h
+
+/-- **Annulus section with tangency.** The section of the planar annulus at height `y` has length
+`≤ 5 √a δ / √(max δ (a - δ - |y|))`. -/
+theorem volume_annulus_section_le_sharp {a δ y : ℝ} (hδ : 0 < δ) (haδ : 8 * δ ≤ a) :
+    volume {x : ℝ | (a - δ) ^ 2 ≤ x ^ 2 + y ^ 2 ∧ x ^ 2 + y ^ 2 ≤ (a + δ) ^ 2} ≤
+      ENNReal.ofReal (5 * √a * δ / √(max δ (a - δ - |y|))) := by
+  have ha : 0 < a := by linarith
+  have hy2 : y ^ 2 = |y| ^ 2 := (sq_abs y).symm
+  have hsa : 0 < √a := Real.sqrt_pos.2 ha
+  set m := a - δ - |y|
+  rcases le_or_gt δ m with hm | hm
+  · set α := (a - δ) ^ 2 - y ^ 2
+    have hαm : m * (7 * a / 8) ≤ α := by
+      have : α = m * (a - δ + |y|) := by simp only [α, m]; rw [hy2]; ring
+      rw [this]; exact mul_le_mul_of_nonneg_left (by linarith [abs_nonneg y]) (by linarith)
+    have hα : 0 < α := lt_of_lt_of_le (mul_pos (by linarith) (by linarith)) hαm
+    have hsub : {x : ℝ | (a - δ) ^ 2 ≤ x ^ 2 + y ^ 2 ∧ x ^ 2 + y ^ 2 ≤ (a + δ) ^ 2} ⊆
+        {t : ℝ | α ≤ t ^ 2 ∧ t ^ 2 ≤ α + 4 * a * δ} := by
+      intro t ⟨h1, h2⟩; exact ⟨by simp only [α]; linarith, by simp only [α]; nlinarith⟩
+    refine (measure_mono hsub).trans ((volume_sq_mem_le_div hα (by positivity)).trans ?_)
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [max_eq_right hm]
+    have hsm : 0 < √m := Real.sqrt_pos.2 (by linarith)
+    have hsα : 0 < √α := Real.sqrt_pos.2 hα
+    rw [div_le_div_iff₀ hsα hsm]
+    have key : √(16 * a ^ 2 * m) ≤ √(25 * a * α) := Real.sqrt_le_sqrt (by nlinarith)
+    have e1 : √(16 * a ^ 2 * m) = 4 * a * √m := by
+      rw [show 16 * a ^ 2 * m = (4 * a) ^ 2 * m by ring, Real.sqrt_mul (by positivity),
+        Real.sqrt_sq (by positivity)]
+    have e2 : √(25 * a * α) = 5 * √a * √α := by
+      rw [show 25 * a * α = 5 ^ 2 * (a * α) by ring, Real.sqrt_mul (by positivity),
+        Real.sqrt_sq (by norm_num), Real.sqrt_mul ha.le]; ring
+    rw [e1, e2] at key
+    nlinarith
+  · set c := (a + δ) ^ 2 - y ^ 2
+    have hya : a - 2 * δ < |y| := by simp only [m] at hm; linarith
+    have hc : c ≤ 6 * a * δ := by
+      have : (a - 2 * δ) ^ 2 ≤ |y| ^ 2 := pow_le_pow_left₀ (by linarith) hya.le 2
+      simp only [c]; rw [hy2]; nlinarith
+    have hsub : {x : ℝ | (a - δ) ^ 2 ≤ x ^ 2 + y ^ 2 ∧ x ^ 2 + y ^ 2 ≤ (a + δ) ^ 2} ⊆
+        Icc (-√(6 * a * δ)) (√(6 * a * δ)) := by
+      intro t ⟨_, h2⟩
+      exact abs_le.mp (Real.abs_le_sqrt (by simp only [c] at hc; linarith))
+    refine (measure_mono hsub).trans ?_
+    rw [Real.volume_Icc]
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [max_eq_left hm.le]
+    have hsd : 0 < √δ := Real.sqrt_pos.2 hδ
+    have e3 : 5 * √a * δ / √δ = 5 * √a * √δ := by
+      rw [div_eq_iff hsd.ne']
+      have := Real.mul_self_sqrt hδ.le
+      linear_combination (-(5 * √a)) * this
+    rw [e3]
+    have key : √(24 * a * δ) ≤ √(25 * a * δ) := Real.sqrt_le_sqrt (by nlinarith)
+    have e4 : √(24 * a * δ) = 2 * √(6 * a * δ) := by
+      rw [show 24 * a * δ = 2 ^ 2 * (6 * a * δ) by ring, Real.sqrt_mul (by norm_num),
+        Real.sqrt_sq (by norm_num)]
+    have e5 : √(25 * a * δ) = 5 * √a * √δ := by
+      rw [show 25 * a * δ = 5 ^ 2 * (a * δ) by ring, Real.sqrt_mul (by norm_num),
+        Real.sqrt_sq (by norm_num), Real.sqrt_mul ha.le]; ring
+    rw [e4, e5] at key
+    linarith
+
+end OneDim
+
 end MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
