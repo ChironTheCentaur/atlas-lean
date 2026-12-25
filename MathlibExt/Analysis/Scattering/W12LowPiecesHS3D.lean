@@ -1147,6 +1147,87 @@ theorem kern0_identity (ξ ξ' : R3) (fr fv : ℂ) (fg : Fin 3 → ℂ) :
 end FormR
 
 
+section CoreRHS
+
+variable {τ : ℝ} {F : HabFrame}
+
+/-- The right side of `core_bound`. -/
+def coreRHS (τ R : ℝ) (A Q : R3 → ℂ) : ℝ≥0∞ :=
+  ENNReal.ofReal ((2 * π) ^ 6)⁻¹ *
+    (2 * (ENNReal.ofReal (bodyC R * τ ^ 3 / 4) * ∫⁻ η, ‖A (-((2 * π)⁻¹ • η))‖ₑ ^ 2) +
+      2 * (ENNReal.ofReal (convC R) * ENNReal.ofReal τ *
+        gammaW τ fun η => ‖Q (-((2 * π)⁻¹ • η))‖ₑ ^ 2))
+
+theorem LowFamily.kern_eq {hτ : 0 < τ} {η : R3 → ℝ} {ι : Type*} [Fintype ι]
+    (P : LowFamily hτ F η ι) (R : ℝ) (ξ ξ' : R3) :
+    P.kern R ξ ξ' = (∑ j, conj (P.b j ξ) * 𝓕 (P.c j : R3 → ℂ) (ξ - ξ') * P.a j ξ') *
+      kLow τ R F ξ' := by
+  rw [LowFamily.kern, Finset.sum_mul]
+
+theorem LowFamily.swap_kern_eq {hτ : 0 < τ} {η : R3 → ℝ} {ι : Type*} [Fintype ι]
+    (P : LowFamily hτ F η ι) (R : ℝ) (ξ ξ' : R3) :
+    P.swap.kern R ξ ξ' =
+      conj (∑ j, conj (P.b j ξ') * 𝓕 (P.c j : R3 → ℂ) (ξ' - ξ) * P.a j ξ) * kLow τ R F ξ' := by
+  rw [LowFamily.kern, map_sum, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  change conj (P.a j ξ) * 𝓕 ((star (P.c j) : Lp ℂ ∞ (volume : Measure R3)) : R3 → ℂ) (ξ - ξ') *
+    P.b j ξ' * kLow τ R F ξ' = _
+  rw [fourier_star_Lp, neg_sub]
+  simp only [map_mul, Complex.conj_conj]
+  ring
+
+theorem mmFR_symm (τ : ℝ) (F : HabFrame) (ξ ξ' : R3) : mmFR τ F ξ' ξ = mmFR τ F ξ ξ' := by
+  have hf : ∀ a b : R3, freq (a - b) = freq a - freq b := fun a b => by
+    simp only [freq, smul_sub]
+  rw [mmFR, mmFR, mSym, mSym, hf, hf, sub_sub_cancel, sub_sub_cancel, norm_sub_rev]
+  ring
+
+theorem kerFR_swap (τ : ℝ) (F : HabFrame) (A Q : R3 → ℂ) (ξ ξ' : R3) :
+    kerFR τ F A Q ξ' ξ = kerFR τ F (fun u => A (-u)) (fun u => Q (-u)) ξ ξ' := by
+  rw [kerFR_eq, kerFR_eq, neg_sub, mmFR_symm]
+
+/-- From a kernel identity to the two `kerM` bounds. -/
+theorem LowFamily.kerM_le {hτ : 0 < τ} {η : R3 → ℝ} {ι : Type*} [Fintype ι]
+    (P : LowFamily hτ F η ι) {R : ℝ} (hR : 0 ≤ R) {A Q : R3 → ℂ}
+    (hA : Continuous A) (hQ : Continuous Q)
+    (h0 : ∀ ξ ξ', ∑ j, conj (P.b j ξ) * 𝓕 (P.c j : R3 → ℂ) (ξ - ξ') * P.a j ξ' =
+      kerFR τ F A Q ξ ξ') :
+    P.kerM R ≤ coreRHS τ R A Q ∧
+      P.swap.kerM R ≤ coreRHS τ R (fun u => A (-u)) (fun u => Q (-u)) := by
+  constructor
+  · have e : ∀ ξ ξ', ‖P.kern R ξ ξ'‖ₑ ^ 2 = ‖kLow τ R F ξ'‖ₑ ^ 2 * ‖kerFR τ F A Q ξ ξ'‖ₑ ^ 2 :=
+      fun ξ ξ' => by rw [P.kern_eq, h0, eNorm_mul, mul_pow, mul_comm]
+    have := core_bound (F := F) hτ hR hA.measurable hQ.measurable
+    simp only [LowFamily.kerM, e]
+    exact this
+  · have e : ∀ ξ ξ', ‖P.swap.kern R ξ ξ'‖ₑ ^ 2 = ‖kLow τ R F ξ'‖ₑ ^ 2 *
+        ‖kerFR τ F (fun u => A (-u)) (fun u => Q (-u)) ξ ξ'‖ₑ ^ 2 :=
+      fun ξ ξ' => by
+        rw [P.swap_kern_eq, h0, eNorm_mul, RCLike.eNorm_conj, kerFR_swap, mul_pow, mul_comm]
+    have := core_bound (F := F) hτ hR (hA.comp continuous_neg).measurable
+      (hQ.comp continuous_neg).measurable
+    simp only [LowFamily.kerM, e]
+    exact this
+
+theorem gammaW_comp_neg (τ : ℝ) (G : R3 → ℝ≥0∞) : gammaW τ (fun η => G (-η)) = gammaW τ G := by
+  rw [gammaW, gammaW]
+  have := lintegral_neg_eq_self (μ := (volume : Measure R3))
+    (fun ξ => (ENNReal.ofReal (‖ξ‖ ^ 2 + τ * ‖ξ‖))⁻¹ * G ξ)
+  simp only [norm_neg] at this
+  exact this
+
+theorem coreRHS_neg (τ R : ℝ) (A Q : R3 → ℂ) :
+    coreRHS τ R (fun u => A (-u)) (fun u => Q (-u)) = coreRHS τ R A Q := by
+  have h1 := lintegral_neg_eq_self (μ := (volume : Measure R3))
+    (fun η => ‖A (-((2 * π)⁻¹ • η))‖ₑ ^ 2)
+  have h2 := gammaW_comp_neg τ (fun η => ‖Q (-((2 * π)⁻¹ • η))‖ₑ ^ 2)
+  simp only [smul_neg, neg_neg] at h1 h2
+  rw [coreRHS, coreRHS]
+  simp only [neg_neg]
+  rw [h1, h2]
+
+end CoreRHS
+
 /-! ## Section 8: the `L¹ ∩ L²` Fourier bridge -/
 
 section Bridge
@@ -1195,5 +1276,125 @@ theorem lintegral_fourier_sq {f : R3 → ℂ} (h1 : Integrable f) (h2 : MemLp f 
   rw [e, e, Lp.norm_fourier_eq]
 
 end Bridge
+
+
+/-! ## Section 9: the `formR` family and its kernel -/
+
+section Family
+
+open MathlibExt.Analysis.Scattering.HabermanCGOSobolev3D
+
+variable {τ : ℝ} {F : HabFrame}
+
+/-- The data of `formR(habZeta τ F) r V G Lφ Ld` as a low family. -/
+def frFamily (hτ : 0 < τ) {η : R3 → ℝ} (r V : Lp ℂ ∞ (volume : Measure R3))
+    (G : Fin 3 → Lp ℂ ∞ (volume : Measure R3)) (Lφ : HabXDotSp τ F →L[ℂ] L2)
+    (Ld : Fin 3 → HabXDotSp τ F →L[ℂ] L2)
+    (hSφ : SymRealise hτ F η Lφ 1) (hSd : ∀ m, SymRealise hτ F η (Ld m) (dSym (unitE m)))
+    (hri : Integrable (r : R3 → ℂ)) (hVi : Integrable (V : R3 → ℂ))
+    (hGi : ∀ m, Integrable (G m : R3 → ℂ))
+    (hηr : ∀ᵐ x ∂volume, ((η x : ℂ)) ^ 2 * r x = r x)
+    (hηV : ∀ᵐ x ∂volume, ((η x : ℂ)) ^ 2 * V x = V x)
+    (hηG : ∀ m, ∀ᵐ x ∂volume, ((η x : ℂ)) ^ 2 * G m x = G m x) :
+    LowFamily hτ F η FRIdx where
+  c := Sum.elim (fun _ => r) (Sum.elim (fun m => -G m) (Sum.elim (fun m => -G m) fun _ => V))
+  L₁ := Sum.elim (fun m => Ld m + habZeta τ F m • Lφ)
+    (Sum.elim (fun m => Ld m) (Sum.elim (fun _ => Lφ) fun _ => Lφ))
+  L₂ := Sum.elim (fun m => Ld m - (starRingEnd ℂ) (habZeta τ F m) • Lφ)
+    (Sum.elim (fun _ => Lφ) (Sum.elim (fun m => Ld m) fun _ => Lφ))
+  a := Sum.elim (fun m ξ => dSym (unitE m) ξ + habZeta τ F m * (1 : R3 → ℂ) ξ)
+    (Sum.elim (fun m => dSym (unitE m)) (Sum.elim (fun _ => 1) fun _ => 1))
+  b := Sum.elim (fun m ξ => dSym (unitE m) ξ + -(starRingEnd ℂ) (habZeta τ F m) * (1 : R3 → ℂ) ξ)
+    (Sum.elim (fun _ => 1) (Sum.elim (fun m => dSym (unitE m)) fun _ => 1))
+  hci := by
+    rintro (m | m | m | _)
+    · exact hri
+    · exact (hGi m).neg.congr (Lp.coeFn_neg (G m)).symm
+    · exact (hGi m).neg.congr (Lp.coeFn_neg (G m)).symm
+    · exact hVi
+  hη2 := by
+    rintro (m | m | m | _)
+    · exact hηr
+    · filter_upwards [hηG m, Lp.coeFn_neg (G m)] with x h hn
+      simp only [Sum.elim_inl, Sum.elim_inr]
+      rw [hn, Pi.neg_apply, mul_neg, h]
+    · filter_upwards [hηG m, Lp.coeFn_neg (G m)] with x h hn
+      simp only [Sum.elim_inl, Sum.elim_inr]
+      rw [hn, Pi.neg_apply, mul_neg, h]
+    · exact hηV
+  h₁ := by
+    rintro (m | m | m | _)
+    · exact (hSd m).add (hSφ.smul _) (continuous_dSym _) (continuous_const.mul continuous_const)
+    · exact hSd m
+    · exact hSφ
+    · exact hSφ
+  h₂ := by
+    rintro (m | m | m | _)
+    · have h := (hSd m).add (hSφ.smul (-(starRingEnd ℂ) (habZeta τ F m))) (continuous_dSym _)
+        (continuous_const.mul continuous_const)
+      show SymRealise hτ F η (Ld m - (starRingEnd ℂ) (habZeta τ F m) • Lφ)
+        (fun ξ => dSym (unitE m) ξ + -(starRingEnd ℂ) (habZeta τ F m) * (1 : R3 → ℂ) ξ)
+      have e : -((starRingEnd ℂ) (habZeta τ F m) • Lφ) = (-(starRingEnd ℂ) (habZeta τ F m)) • Lφ := by
+        ext ψ; simp
+      rw [sub_eq_add_neg, e]
+      exact h
+    · exact hSφ
+    · exact hSd m
+    · exact hSφ
+  ha := by
+    rintro (m | m | m | _)
+    · exact (continuous_dSym _).add (continuous_const.mul continuous_const)
+    · exact continuous_dSym _
+    · exact continuous_const
+    · exact continuous_const
+  hb := by
+    rintro (m | m | m | _)
+    · exact (continuous_dSym _).add (continuous_const.mul continuous_const)
+    · exact continuous_const
+    · exact continuous_dSym _
+    · exact continuous_const
+
+end Family
+
+section FamilyFacts
+
+open MathlibExt.Analysis.Scattering.HabermanCGOSobolev3D
+
+variable {τ : ℝ} {F : HabFrame} {hτ : 0 < τ} {η : R3 → ℝ} {r V : Lp ℂ ∞ (volume : Measure R3)}
+  {G : Fin 3 → Lp ℂ ∞ (volume : Measure R3)} {Lφ : HabXDotSp τ F →L[ℂ] L2}
+  {Ld : Fin 3 → HabXDotSp τ F →L[ℂ] L2}
+  {hSφ : SymRealise hτ F η Lφ 1} {hSd : ∀ m, SymRealise hτ F η (Ld m) (dSym (unitE m))}
+  {hri : Integrable (r : R3 → ℂ)} {hVi : Integrable (V : R3 → ℂ)}
+  {hGi : ∀ m, Integrable (G m : R3 → ℂ)}
+  {hηr : ∀ᵐ x ∂volume, ((η x : ℂ)) ^ 2 * r x = r x}
+  {hηV : ∀ᵐ x ∂volume, ((η x : ℂ)) ^ 2 * V x = V x}
+  {hηG : ∀ m, ∀ᵐ x ∂volume, ((η x : ℂ)) ^ 2 * G m x = G m x}
+
+theorem sum_aux {M : Type*} [AddCommGroup M] (a b c : Fin 3 → M) (v : M) :
+    ∑ m, a m + (∑ m, -b m + (∑ m, -c m + v)) = ∑ m, a m - ∑ m, (b m + c m) + v := by
+  simp only [Finset.sum_add_distrib, Finset.sum_neg_distrib]
+  abel
+
+theorem frFamily_form :
+    (frFamily hτ r V G Lφ Ld hSφ hSd hri hVi hGi hηr hηV hηG).form =
+      formR (habZeta τ F) r V G Lφ Ld := by
+  rw [LowFamily.form, formR, Fintype.sum_sum_type, Fintype.sum_sum_type, Fintype.sum_sum_type,
+    Fintype.sum_unique (ι := Unit)]
+  simp only [frFamily, Sum.elim_inl, Sum.elim_inr, coefForm_neg]
+  exact sum_aux (M := HabXDotSp τ F →L⋆[ℂ] HabXDotSp τ F →L[ℂ] ℂ) _ _ _ _
+
+theorem frFamily_kern0 (ξ ξ' : R3) :
+    ∑ j, conj ((frFamily hτ r V G Lφ Ld hSφ hSd hri hVi hGi hηr hηV hηG).b j ξ) *
+        𝓕 ((frFamily hτ r V G Lφ Ld hSφ hSd hri hVi hGi hηr hηV hηG).c j : R3 → ℂ) (ξ - ξ') *
+        (frFamily hτ r V G Lφ Ld hSφ hSd hri hVi hGi hηr hηV hηG).a j ξ' =
+      kerFR τ F (𝓕 (r : R3 → ℂ)) (qSrcHat V G) ξ ξ' := by
+  have h := kern0_identity (τ := τ) (F := F) ξ ξ' (𝓕 (r : R3 → ℂ) (ξ - ξ'))
+    (𝓕 (V : R3 → ℂ) (ξ - ξ')) (fun m => 𝓕 (G m : R3 → ℂ) (ξ - ξ'))
+  rw [Fintype.sum_sum_type, Fintype.sum_sum_type, Fintype.sum_sum_type, Fintype.sum_unique (ι := Unit),
+    kerFR_eq, qSrcHat]
+  simp only [frFamily, Sum.elim_inl, Sum.elim_inr, fourier_neg_Lp, Pi.one_apply] at h ⊢
+  linear_combination h
+
+end FamilyFacts
 
 end MathlibExt.Analysis.Scattering.W12LowPiecesHS3D
