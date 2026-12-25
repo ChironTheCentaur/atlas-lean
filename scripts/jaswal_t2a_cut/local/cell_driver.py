@@ -95,7 +95,7 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
         out = '%s/%s.lean' % (WORK, base)
         W = ['--Bp', '96', '--Br', '64', '--Cm', '48', '--depth', '64']
         sd = '%s/split_%s' % (WORK, base)
-        resume = bool(os.environ.get('RESUME')) and os.path.exists('%s/%s.lean' % (sd, base)) and os.path.exists('%s/%s.json' % (WORK, base))
+        resume = bool(os.environ.get('RESUME') or os.path.exists('/home/user/w/RESUME')) and os.path.exists('%s/%s.lean' % (sd, base)) and os.path.exists('%s/%s.json' % (WORK, base))
         for prec in ([] if resume else ([], W, W + ['--maxboxes', '2000000', '--chunk', os.environ.get('THIN_CHUNK', '5000')])[int(os.environ.get('START_TRY', '0')):]):
             r = subprocess.run(['python3', '-I', '/home/user/w/gen/gen_fexcut.py', chunk, cid, out, '--mod', mod,
                                 '--data', DATA, '--cells', CELLMOD, '--cellns', CELLNS, '--cellname', cellname,
