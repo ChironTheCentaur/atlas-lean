@@ -7,7 +7,10 @@
 set -euo pipefail
 R=${R2820_ROOT:-/mnt/project-files/board-1215-sidework/BB7-rootb/c2820}; G=$1; D=c2820_batches
 cd "$G"; mkdir -p $D
-shopt -s nullglob; tars=("$R"/batches/*.tar); [ ${#tars[@]} -eq 0 ] && { echo "nothing to move"; exit 0; }
+# only this writer's tars (b_<writer id>_<epoch>.tar, id from $R2820_WORK/.writer_id): two containers moving the same
+# tars raced; R2820_MOVE_ALL=1 moves every writer's tars
+W=; [ "${R2820_MOVE_ALL:-0}" != 1 ] && [ -s "${R2820_WORK:-/home/user/w}/.writer_id" ] && W=$(cat "${R2820_WORK:-/home/user/w}/.writer_id")
+shopt -s nullglob; if [ -n "$W" ]; then tars=("$R"/batches/b_"$W"_*.tar); else tars=("$R"/batches/*.tar); fi; [ ${#tars[@]} -eq 0 ] && { echo "nothing to move"; exit 0; }
 for t in "${tars[@]}"; do cp "$t" $D/; done
 git add $D; git commit -q -m "c2820: batch tars moved from the project folder ($(date -u +%FT%TZ))
 
