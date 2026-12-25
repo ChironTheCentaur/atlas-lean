@@ -28,8 +28,10 @@ proof (`GaugeWithDefect3D`): `Ω = ball 0 ρ`, `0 < r < ρ ≤ 1/4`, `a' = (3/8 
 The only step that used the hyperbolic formulas is `|f| ≤ e^{2μ}/3`, from `e^{2μ} ≥ 64/121` on
 `ball 0 (3/8)`; for the tilt `e^{2a x₀} ≥ 23/24` there (`exp_two_tilt_ge`).
 
-No novelty is claimed for the mathematics (Stefanov–Uhlmann, JAMS 2005, Theorem 5); this is a first
-formalization for `e^{2a x₀} δ`.
+No novelty is claimed for the mathematics. This is the gauge step of a special case, in weaker
+form, of Stefanov–Uhlmann (JAMS 2005, Theorem 5): one background `e^{2a x₀} δ`, compactly supported
+perturbations, and a gauge that is the identity outside a slightly larger ball instead of fixing the
+boundary (see `HolderBoundaryStabilityTilt3D` for the full list). A first formalization only.
 -/
 
 set_option autoImplicit false
