@@ -5,7 +5,8 @@
 #  2. the piece module builds with no `error`, and `dep` / `piece` print only the standard axioms;
 #  3. plants: the cell table with a corrupted Farkas multiplier and with a shrunk cell (gen_cells.py
 #     --plant cert|cell) and the first cell with a flipped leaf and a raised field (gen_cellfex.py
-#     --plant leaf|field, or leaf|xtot for small-form cells) must each FAIL to check.
+#     --plant leaf|field, leaf|xtot for small-form cells, leaf + raised evalNat% root and piece nets for --eval cells)
+#     must each FAIL to check.
 set -u
 DUMP=$1; SL=$2; PC=$3; TN=$4; LOG=$5; OUT=$6
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd); cd "$ROOT"
@@ -30,8 +31,28 @@ if [ "$na" = 2 ] && ! grep -q "sorryAx" "$S/ax.log"; then echo "2b. axioms dep, 
 if [ "${GATE_FULL:-1}" = 1 ]; then
 echo "3. plants (each must be red):"
 first=$(awk -F'\t' '$2=="OK"{print $1; exit}' "$DUMP")
-# plants attack the form the piece's cells use: small form below degree 16 (a raised stored root net x_tot; a piece
-# field is not stored there), stored form for degree-16 slices (a raised piece field); a flipped leaf in both
+# plants attack the form the piece's cells use. --eval (default, EVAL=1): a flipped leaf, the root net and the first
+# piece net each raised by one inside its evalNat% term; built as real modules (evalNat% needs `module` and meta
+# imports), red = the build fails on a kernel or `decide` error with no unknown identifier. Otherwise: small form
+# (leaf, xtot) below degree 16, stored form (leaf, field) for degree 16.
+if [ "${EVAL:-1}" = 1 ]; then
+for pl in leaf xtot x0; do
+  m=ZP_${PC}_$pl; f=$DP/Cells/$m.lean; pa=""; [ $pl = leaf ] && pa="--plant leaf"
+  python3 -I scripts/jaswal_slices/cells/gen_cellfex.py "$DUMP" "$first" "$f" --mod "$MP.Cells.$m" --slice "$SL" \
+    --cells "$MP.Cells.$PC" --cellns "$NS.Cells.$PC" --tname "$TN" --eval $pa > /dev/null ||
+  python3 -I scripts/jaswal_slices/cells/gen_cellfex.py "$DUMP" "$first" "$f" --mod "$MP.Cells.$m" --slice "$SL" \
+    --cells "$MP.Cells.$PC" --cellns "$NS.Cells.$PC" --tname "$TN" --eval $pa --Br 44 --Bp 60 > /dev/null
+  [ -s "$f" ] || { echo "   - cell $first plant $pl: NOT GENERATED (BAD)"; fail=1; continue; }
+  case $pl in
+    xtot) sed -i 's/^\(private def x_tot : ℕ :=\)$/\1 PLANTXTOT/' "$f"; sed -i '/PLANTXTOT$/{N;s/ PLANTXTOT\n  evalNat% (\(.*\))$/\n  evalNat% ((\1) + 1)/}' "$f";;
+    x0) sed -i '/^private def x_0 : ℕ :=$/{N;s/\n  evalNat% (\(.*\))$/\n  evalNat% ((\1) + 1)/}' "$f";;
+  esac
+  if [ $pl != leaf ] && [ "$(grep -c ') + 1)$' "$f")" != 1 ]; then echo "   - cell $first plant $pl: EDIT NOT APPLIED (BAD)"; fail=1; rm -f "$f"; continue; fi
+  lake build "$MP.Cells.$m" > "$S/P_$pl.log" 2>&1
+  if grep -q "(kernel)\|Tactic .decide." "$S/P_$pl.log" && ! grep -q "Build completed successfully" "$S/P_$pl.log" && ! grep -qi "unknown" "$S/P_$pl.log"; then echo "   - cell $first plant $pl: RED (good)"; else echo "   - cell $first plant $pl: GREEN (BAD)"; fail=1; fi
+  cp "$f" "$S/P_$pl.lean"; rm -f "$f" .lake/build/lib/lean/$DP/Cells/$m.* .lake/build/ir/$DP/Cells/$m.*
+done
+else
 SMF=""; PLS="leaf field"
 if [ "${SMALL:-1}" = 1 ] && ! echo "$SL" | grep -qE "^(${D16:-S2355|S2385|S2400|S2420|S2430|S2440})$"; then SMF="--small"; PLS="leaf xtot"; fi
 for pl in $PLS; do
@@ -44,6 +65,7 @@ for pl in $PLS; do
   lake env lean "$S/P_$pl.lean" > "$S/P_$pl.log" 2>&1
   if grep -q "error: Tactic .decide. failed\|error: (kernel)" "$S/P_$pl.log" && ! grep -qi "unknown\|import\|no such file" "$S/P_$pl.log"; then echo "   - cell $first plant $pl: RED (good)"; else echo "   - cell $first plant $pl: GREEN (BAD)"; fail=1; fi
 done
+fi
 if [ -n "${CELLS_JSON_ARGS:-}" ]; then
   for pl in cert cell; do
     python3 -I scripts/jaswal_slices/cells/gen_cells.py $CELLS_JSON_ARGS "$S/t_$pl.json" --lean "$S/T_$pl.lean" --ns "$NS.Cells.T_$pl" --mod "$MP.Cells.T_$pl" --plant $pl > /dev/null

@@ -2,7 +2,7 @@
 row on it through FastFEx (`CellCharts.cellOK_of_cutPiecesK` / `K1`).
 
 usage: gen_cellfex.py DUMP CID OUT.lean --mod MODULE --slice S2275 --cells CELLMOD --cellns NS
-         --tname t011 [--Bp 48] [--Br 32] [--Cm 24] [--plant leaf|field|xtot]
+         --tname t011 [--Bp 48] [--Br 32] [--Cm 24] [--plant leaf|field|xtot] (--eval plants: gate_piece.sh edits the evalNat% terms)
 
 DUMP is the output of DumpCells.lean (cell CID = e<entry>_c<cell>). The numerics are those of
 scripts/jaswal_t2a_cut/gen_fexcut.py (copied verbatim, exact integers only); only the emission differs:
@@ -33,6 +33,7 @@ ap.add_argument('--plant', default='')
 ap.add_argument('--chunk', type=int, default=500)
 ap.add_argument('--stats', default='')
 ap.add_argument('--small', action='store_true')   # piece and Gram nets computed in Lean (T2a/FastNet), not stored
+ap.add_argument('--eval', action='store_true')    # every net computed while elaborating (T2a/EvalNat, T2a/FastNet), not stored; the checks are the stored form's
 ap.add_argument('--egroup', type=float, default=6e7)
 ap.add_argument('--max-boxes', type=int, default=40000)   # tree budget (cells that pass need < 10^4)
 args = ap.parse_args()
@@ -547,6 +548,14 @@ qi, ci = [int(v[1:]) for v in args.cid.split('_')]
 L = []
 SM_IMP = 'public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FastNet\n' if args.small else ''
 SM_OPEN = 'open D4Packing.CasePairs.T2a.FastHom D4Packing.CasePairs.T2a.FastNet\n' if args.small else ''
+assert not (args.small and args.eval), 'choose --small or --eval'
+if args.eval:
+    MP = 'MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.'
+    SM_IMP = 'public import %sT2a.FastNet\npublic meta import %sT2a.EvalNat\n' % (MP, MP) + ''.join(
+        'public meta import %s\n' % m for m in [MP + 'T2a.FastNet', MP + 'T2f.Slices.%s.CellTab' % args.slice] + ([] if args.shared else [args.cells]))
+    SM_OPEN = 'open D4Packing.CasePairs.T2a.FastNet\n'
+def net(expr, x):
+    return 'evalNat% ' + '(%s)' % expr if args.eval else chunks320(x)
 L.append('''/-
 Copyright (c) 2026 ATLAS contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -616,23 +625,25 @@ for j, p in enumerate(PD):
     if args.small:
         L.append('private def x_%d : ℕ :=\n  netX cp_%d CellTab.P 2 (pcs.getD %d (.c 0 [])) ks_%d %d (%d + %d) %d' % (j, j, j, j, p['F'], shL, extra, shR))
     else:
-        L.append('private def x_%d : ℕ :=\n  %s' % (j, chunks320(packP(p))))
+        L.append('private def x_%d : ℕ :=\n  %s' % (j, net('netX cp_%d CellTab.P 2 (pcs.getD %d (.c 0 [])) ks_%d %d (%d + %d) %d' % (j, j, j, p['F'], shL, extra, shR), packP(p))))
 L.append('')
 L.append('private def ps : List (FEx × Cfg × List ℕ × ℕ × ℕ) :=')
 L.append('  [' + ',\n   '.join('(pcs.getD %d (.c 0 []), cp_%d, ks_%d, %d, x_%d)' % (j, j, j, PD[j]['F'], j)
                            for j in range(npc)) + ']')
 if GR:
     for i, g in enumerate(GR):
-        L.append('private def xg_%d : ℕ :=\n  %s' % (i, chunks320(EN.pack(xgrp[i]))))
-        L.append('private def qg_%d : List (Cfg × ℕ) := [%s]' % (i, ', '.join('(cp_%d, x_%d)' % (j, j) for j in g)))
+        XG = 'private def xg_%d : ℕ :=\n  %s' % (i, net('netSum cfg %d %d qg_%d' % (extra, Weg[i], i), EN.pack(xgrp[i])))
+        QG = 'private def qg_%d : List (Cfg × ℕ) := [%s]' % (i, ', '.join('(cp_%d, x_%d)' % (j, j) for j in g))
+        L += [QG, XG] if args.eval else [XG, QG]
     L.append('private def gs : List (ℕ × ℕ × List (Cfg × ℕ)) :=\n  [' +
              ',\n   '.join('(%d, xg_%d, qg_%d)' % (Weg[i], i, i) for i in range(len(GR))) + ']')
-if args.plant == 'xtot':   # small-form plant: the stored root net raised by one (the piece nets are computed)
+if args.plant == 'xtot' and args.small:   # small-form plant: the stored root net raised by one
     x_tot += 1
-L.append('private def x_tot : ℕ :=\n  %s' % chunks320(x_tot))
-if not args.small: L.append('private def y_tot : ℕ :=\n  %s' % chunks320(y_tot))
+L.append('private def x_tot : ℕ :=\n  %s' % net('netSum cfg 0 %d (gs.map fun g => (cfg, g.2.1))' % Wout if GR else 'netSum cfg %d %d (ps.map fun q => (q.2.1, q.2.2.2.2))' % (extra, We), x_tot))
+if not (args.small or args.eval): L.append('private def y_tot : ℕ :=\n  %s' % chunks320(y_tot))
 L.append('private def G_ch : List Term :=\n  [' + ',\n   '.join(term_lean(c, k) for c, k in terms) + ']')
 if args.small: L.append('private def y_tot : ℕ := netUp cfg %d %d (Terms.conv cfg G_ch)' % (kg, FG))
+if args.eval: L.append('private def y_tot : ℕ := evalNat% ' + '(netUp cfg %d %d (Terms.conv cfg G_ch))' % (kg, FG))
 def pair(nm, xn, var, A, B, stA, stB, nA, nB):
     """two checks on one net in one kernel check, so the net is computed once"""
     out = 'private theorem %s : (bindNat %s fun %s => %s && %s) = true := by\n  decide +kernel\n' % (nm, xn, var, A, B)
