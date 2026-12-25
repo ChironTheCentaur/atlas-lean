@@ -33,6 +33,7 @@ open MathlibExt.Analysis.Scattering.FaddeevCGOInversionND
   MathlibExt.Analysis.Scattering.MetricGeodesicFlow3D
   MathlibExt.Analysis.Scattering.BoundaryRigidity3D
   MathlibExt.Analysis.Scattering.BncDistanceTransport3D
+  MathlibExt.Analysis.Scattering.MetricIsometryFlow
 
 noncomputable section
 
@@ -168,6 +169,102 @@ theorem riemDist_pbMetric_eq {L : ℝ} {Fi : E3 → E3} (hFi : ContDiff ℝ 1 Fi
     riemDist_pullback_image hcg (hF.of_le (by simp)) hFi.contDiffOn (subset_univ _)
       (fun x _ => hFiF x) (frontier_subset_closure hp) (frontier_subset_closure hp'),
     hQ, hbd p hp, hbd p' hp']
+
+/-! ## Flows at two radii -/
+
+/-- The cut-off flow does not depend on the radius while the trajectory stays in the smaller
+ball. -/
+lemma metricFlow_eq_of_le {G : E3 → E3 →L[ℝ] E3} (hG : IsCometric G) {R R' : ℝ} (hR : 0 < R)
+    (hR' : 0 < R') (hRR : R ≤ R') {q : Phase 3} (hq : metricHam G q ∈ Icc (3 / 8 : ℝ) (5 / 8))
+    {T : ℝ} (hball : ∀ s ∈ Icc 0 T, ‖(metricFlow hG hR s q).1‖ ≤ R) :
+    ∀ s ∈ Icc 0 T, metricFlow hG hR' s q = metricFlow hG hR s q := by
+  intro s hs
+  refine (hamFlow_eq_of_hamilton (contDiff_metricHam hG.smooth) hR'
+    (isCoerciveOn_metricHam hG R') hq (γ := fun s => metricFlow hG hR s q)
+    (metricFlow_zero hG hR q) (fun s hs => ⟨(hball s hs).trans hRR, ?_⟩) s hs).symm
+  exact hamFlow_hasDerivAt_field (contDiff_metricHam hG.smooth) hR
+    (isCoerciveOn_metricHam hG R) hq (hball s hs)
+
+/-! ## Transport of cube convexity along a map of the cube -/
+
+section Transport
+
+variable {Gs gs Gt gt : E3 → E3 →L[ℝ] E3} (hGs : IsCometric Gs) (hgs : IsCometric gs)
+  (hGt : IsCometric Gt) (hgt : IsCometric gt)
+  (hgsGs : ∀ x, (gs x).comp (Gs x) = ContinuousLinearMap.id ℝ E3)
+  (hGsgs : ∀ x, (Gs x).comp (gs x) = ContinuousLinearMap.id ℝ E3)
+  (hgtGt : ∀ x, (gt x).comp (Gt x) = ContinuousLinearMap.id ℝ E3)
+  (hGtgt : ∀ x, (Gt x).comp (gt x) = ContinuousLinearMap.id ℝ E3)
+  {Φ : E3 → E3} (hΦ : ContDiff ℝ 2 Φ)
+  (hpb : ∀ y u u' : E3, ⟪gs y u, u'⟫ = ⟪gt (Φ y) (fderiv ℝ Φ y u), fderiv ℝ Φ y u'⟫)
+  {R R' : ℝ} (hR : 0 < R) (hR' : 0 < R') (hRR : R ≤ R')
+  (hball : ∀ x : E3, ‖x‖ ≤ R → ‖Φ x‖ ≤ R')
+
+include hGs hgs hGt hgt hgsGs hGsgs hgtGt hGtgt hΦ hpb hRR hball in
+/-- Positions of the lifted trajectory are the images of the source positions. -/
+lemma fst_metricFlow_coLift {q : Phase 3} (hq : metricHam Gs q ∈ Icc (3 / 8 : ℝ) (5 / 8))
+    {T : ℝ} (hb : ∀ s ∈ Icc 0 T, ‖(metricFlow hGs hR s q).1‖ ≤ R) :
+    ∀ s ∈ Icc 0 T, (metricFlow hGt hR' s (coLift Gs gt Φ q)).1 = Φ (metricFlow hGs hR s q).1 := by
+  have hsR' := metricFlow_eq_of_le hGs hR hR' hRR hq hb
+  have hlift := coLift_metricFlow hGs hgs hGt hgt hgsGs hGsgs hgtGt hGtgt isOpen_univ
+    (fun y _ => hΦ.contDiffAt) (fun y _ => hpb y) hR' (q₀ := q) (T := T) hq (fun _ _ => trivial)
+    (fun s hs => by rw [hsR' s hs]; exact (hb s hs).trans hRR)
+    (fun s hs => by rw [hsR' s hs]; exact hball _ (hb s hs))
+  intro s hs
+  rw [← hlift s hs, hsR' s hs]
+  rfl
+
+include hGs hgs hGt hgt hgsGs hGsgs hgtGt hGtgt hΦ hpb hRR hball in
+/-- **Cube convexity is transported back along a map of the cube.** If `Φ` maps the closed cube
+exactly to itself and the open cube into nothing outside it, fixes each open face and moves
+the normal velocity component there by a positive factor, then cube convexity of `gt` (radius
+`R'`) gives cube convexity of the pull-back `gs` (radius `R`). -/
+theorem isMetricCubeConvex_transport {L : ℝ}
+    (hcl : ∀ x, Φ x ∈ closure (openCube 3 L) ↔ x ∈ closure (openCube 3 L))
+    (hop : ∀ x, Φ x ∈ openCube 3 L → x ∈ openCube 3 L)
+    (hface : ∀ (i : Fin 3) (s : Bool) (y : E3), y ∈ openFace L i s →
+      Φ y = y ∧ ∃ c > 0, ∀ v : E3, fderiv ℝ Φ y v i = c * v i)
+    (hC : IsMetricCubeConvex hGt hR' L) : IsMetricCubeConvex hGs hR L := by
+  have hen : ∀ q : Phase 3, metricHam Gt (coLift Gs gt Φ q) = metricHam Gs q := fun q =>
+    metricHam_coLift (V := univ) hgsGs hGtgt (fun y _ => hpb y) trivial
+  have hband : ∀ q : Phase 3, metricHam Gs q = 1 / 2 →
+      metricHam Gs q ∈ Icc (3 / 8 : ℝ) (5 / 8) := fun q h => by
+    rw [h]; constructor <;> norm_num
+  refine ⟨fun y θ hH T hT hb hy hyT t ht => ?_, fun q hq T hb hT t ht => ?_⟩
+  · have hpos := fst_metricFlow_coLift hGs hgs hGt hgt hgsGs hGsgs hgtGt hGtgt hΦ hpb hR hR'
+        hRR hball
+      (hband _ hH) hb
+    have h := hC.closed (coLift Gs gt Φ (y, θ)).1 (coLift Gs gt Φ (y, θ)).2 (by rw [hen]; exact hH)
+      T hT (fun s hs => by rw [hpos s hs]; exact hball _ (hb s hs))
+      ((hcl y).2 hy)
+      (by rw [hpos T ⟨hT, le_rfl⟩]; exact (hcl _).2 hyT) t ht
+    rw [hpos t ht] at h
+    exact (hcl _).1 h
+  · obtain ⟨⟨i, s, hys, hsg⟩, hHq⟩ := hq
+    have hH : metricHam Gs q = 1 / 2 := le_antisymm hHq.2 hHq.1
+    have hpos := fst_metricFlow_coLift hGs hgs hGt hgt hgsGs hGsgs hgtGt hGtgt hΦ hpb hR hR'
+        hRR hball
+      (hband _ hH) hb
+    obtain ⟨hFy, c, hc, hDc⟩ := hface i s q.1 hys
+    have hin : coLift Gs gt Φ q ∈ inflowSetH (metricHam Gt) L (1 / 2) (1 / 2) := by
+      refine ⟨⟨i, s, by simpa [coLift, hFy] using hys, ?_⟩, by rw [hen, hH]; simp⟩
+      have hm : momGrad (metricHam Gt) (coLift Gs gt Φ q) i = c * momGrad (metricHam Gs) q i := by
+        rw [momGrad_metricHam hGt, momGrad_metricHam hGs, ← hDc]
+        simp only [coLift]
+        rw [← ContinuousLinearMap.comp_apply, hGtgt]; rfl
+      rw [hm, show faceSign s * (c * momGrad (metricHam Gs) q i) =
+        c * (faceSign s * momGrad (metricHam Gs) q i) by ring]
+      exact mul_neg_of_pos_of_neg hc hsg
+    have ht' : t ∈ Icc 0 T := Ioo_subset_Icc_self ht
+    have h := hC.inflow _ hin T (fun s hs => by rw [hpos s hs]; exact hball _ (hb s hs))
+      (by
+        by_cases hT0 : 0 ≤ T
+        · rw [hpos T ⟨hT0, le_rfl⟩]; exact (hcl _).2 hT
+        · exact absurd (ht.1.trans ht.2) (by linarith)) t ht
+    rw [hpos t ht'] at h
+    exact hop _ h
+
+end Transport
 
 end
 
