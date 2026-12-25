@@ -33,6 +33,8 @@ open MathlibExt.Analysis.Scattering.AnisotropicCalderon3D
 open MathlibExt.Analysis.Scattering.WeakDtNPairingContinuity3D
 open MathlibExt.Analysis.Scattering.FaddeevCGOInversionND
 open MathlibExt.Analysis.Scattering.RealAnalyticAnisotropicCalderon3D
+open MathlibExt.Analysis.Scattering.BoxGreensAlessandriniDtN
+open scoped RealInnerProductSpace
 
 section Generic
 
@@ -206,5 +208,168 @@ theorem exists_fderiv_faceErr_bound {g : ℝ × ℝ → ℝ} (hgc : HasCompactSu
   exact (abs_sub _ _).trans (add_le_add (hb₁ s hs p) (hb₂ s hs _))
 
 end Face
+
+section Lift
+
+open MathlibExt.Analysis.Scattering.EdgePoissonIntegral3D
+open MathlibExt.Analysis.Scattering.EdgeDipoleImages3D
+
+/-- Face coordinates `(x₀, x₂)` of a point of `ℝ³` (the Dirichlet face is `{x₁ = b}`). -/
+def facePrL : R3 →L[ℝ] ℝ × ℝ :=
+  (EuclideanSpace.proj (0 : Fin 3)).prod (EuclideanSpace.proj (2 : Fin 3))
+
+@[simp] theorem facePrL_apply (x : R3) : facePrL x = (x 0, x 2) := rfl
+
+/-- Smooth cut-off in `x₁`: `1` for `x₁ ≤ b + s/4`, `0` for `x₁ ≥ b + s/2`. -/
+def cutS (b s : ℝ) (x : R3) : ℝ := Real.smoothTransition ((b + s / 2 - x 1) / (s / 4))
+
+theorem contDiff_cutS (b s : ℝ) : ContDiff ℝ (⊤ : ℕ∞) (cutS b s) := by
+  unfold cutS
+  exact Real.smoothTransition.contDiff.comp (by fun_prop)
+
+theorem cutS_eq_one {b s : ℝ} (hs : 0 < s) {x : R3} (hx : x 1 ≤ b + s / 4) : cutS b s x = 1 := by
+  unfold cutS
+  refine Real.smoothTransition.one_of_one_le ?_
+  rw [le_div_iff₀ (by positivity)]; linarith
+
+theorem cutS_eq_zero {b s : ℝ} (hs : 0 < s) {x : R3} (hx : b + s / 2 ≤ x 1) :
+    cutS b s x = 0 := by
+  unfold cutS
+  refine Real.smoothTransition.zero_of_nonpos ?_
+  exact div_nonpos_of_nonpos_of_nonneg (by linarith) (by positivity)
+
+theorem tsupport_cutS {b s : ℝ} (hs : 0 < s) : ∀ x ∈ tsupport (cutS b s), x 1 < b + s := by
+  have hsub : tsupport (cutS b s) ⊆ {x : R3 | x 1 ≤ b + s / 2} := by
+    refine closure_minimal (fun x hx => ?_) (isClosed_le (by fun_prop) continuous_const)
+    by_contra h
+    exact hx (cutS_eq_zero hs (le_of_lt (not_le.1 h)))
+  intro x hx
+  have := hsub hx
+  simp only [Set.mem_ofPred_eq] at this
+  linarith
+
+theorem cutS_eventuallyEq_one {b s : ℝ} (hs : 0 < s) {x : R3} (hx : x 1 < b + s / 4) :
+    cutS b s =ᶠ[𝓝 x] fun _ => 1 := by
+  have : ∀ᶠ y in 𝓝 x, y 1 < b + s / 4 :=
+    (isOpen_lt (by fun_prop) continuous_const).mem_nhds hx
+  exact this.mono fun y hy => cutS_eq_one hs hy.le
+
+/-- The approximate lift: cut-off times the edge Poisson integral, normalised by `2π`. -/
+def liftS (c b s : ℝ) (g : ℝ × ℝ → ℝ) (ψ : R3 → ℝ) (x : R3) : ℝ :=
+  ψ x * cutS b s x * edgePoisson c b s g x / (2 * Real.pi)
+
+/-- The `H¹`-small correction: the face trace error extended constantly in `x₁`. -/
+def errS (c b s : ℝ) (g : ℝ × ℝ → ℝ) (ψ : R3 → ℝ) (x : R3) : ℝ :=
+  ψ x * cutS b s x * faceErr s c g (facePrL x)
+
+/-- The Dirichlet datum `ψ · (g − g∘ρ)` on the face `{x₁ = b}`. -/
+def edgeDatum (c : ℝ) (g : ℝ × ℝ → ℝ) (ψ : R3 → ℝ) (x : R3) : ℝ :=
+  ψ x * (g (facePrL x) - g (faceReflect c (facePrL x)))
+
+variable {c b s : ℝ} {g : ℝ × ℝ → ℝ} {ψ : R3 → ℝ}
+
+theorem contDiff_faceErr (hs : 0 < s) (hgc : HasCompactSupport g) (hg : ContDiff ℝ (⊤ : ℕ∞) g) :
+    ContDiff ℝ (⊤ : ℕ∞) (faceErr s c g) := by
+  have hρ : ContDiff ℝ (⊤ : ℕ∞) (faceReflect c) := by unfold faceReflect; fun_prop
+  have hc := contDiff_faceConv hs hgc hg
+  unfold faceErr
+  exact ((hc.sub (hc.comp hρ)).div_const _).sub (hg.sub (hg.comp hρ))
+
+theorem contDiff_liftS (hs : 0 < s) (hgc : HasCompactSupport g) (hg : ContDiff ℝ (⊤ : ℕ∞) g)
+    (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) : ContDiff ℝ (⊤ : ℕ∞) (liftS c b s g ψ) := by
+  have h := contDiff_cutoff_mul_edgePoisson (c := c) hg hgc (hψ.mul (contDiff_cutS b s))
+    (fun x hx => tsupport_cutS hs x (tsupport_mul_subset_right hx))
+  unfold liftS
+  exact h.div_const _
+
+theorem contDiff_errS (hs : 0 < s) (hgc : HasCompactSupport g) (hg : ContDiff ℝ (⊤ : ℕ∞) g)
+    (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) : ContDiff ℝ (⊤ : ℕ∞) (errS c b s g ψ) := by
+  unfold errS
+  exact (hψ.mul (contDiff_cutS b s)).mul ((contDiff_faceErr hs hgc hg).comp facePrL.contDiff)
+
+theorem contDiff_edgeDatum (hg : ContDiff ℝ (⊤ : ℕ∞) g) (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) :
+    ContDiff ℝ (⊤ : ℕ∞) (edgeDatum c g ψ) := by
+  have hρ : ContDiff ℝ (⊤ : ℕ∞) (faceReflect c) := by unfold faceReflect; fun_prop
+  unfold edgeDatum
+  exact hψ.mul ((hg.comp facePrL.contDiff).sub (hg.comp (hρ.comp facePrL.contDiff)))
+
+theorem faceReflect_of_fst_eq {p : ℝ × ℝ} (hp : p.1 = c) : faceReflect c p = p := by
+  ext <;> simp [faceReflect, hp]; ring
+
+theorem edgePoisson_eq_faceConv (hs : 0 < s) (hgc : HasCompactSupport g) (hg : Continuous g)
+    {x : R3} (hx : x 1 = b) :
+    edgePoisson c b s g x = faceConv s g (facePrL x) - faceConv s g (faceReflect c (facePrL x)) := by
+  rw [edgePoisson_trace g hx]
+  simp_rw [mul_sub]
+  rw [integral_sub (integrable_mul_poisson2_sub hs hg hgc _)
+    (integrable_mul_poisson2_sub hs hg hgc _), integral_mul_poisson2_sub,
+    integral_mul_poisson2_sub]
+  rfl
+
+/-- On the Dirichlet face the lift minus the correction is exactly the datum. -/
+theorem liftS_sub_errS_of_face (hs : 0 < s) (hgc : HasCompactSupport g) (hg : Continuous g)
+    {x : R3} (hx : x 1 = b) : liftS c b s g ψ x - errS c b s g ψ x = edgeDatum c g ψ x := by
+  have h1 : cutS b s x = 1 := cutS_eq_one hs (by rw [hx]; linarith)
+  have hpi : (2 * Real.pi) ≠ 0 := by positivity
+  unfold liftS errS edgeDatum faceErr
+  rw [h1, edgePoisson_eq_faceConv hs hgc hg hx]
+  field_simp
+  ring
+
+/-- On the Neumann face everything vanishes. -/
+theorem liftS_sub_errS_of_neumann {x : R3} (hx : x 0 = c) :
+    liftS c b s g ψ x - errS c b s g ψ x = edgeDatum c g ψ x := by
+  have hp : faceReflect c (facePrL x) = facePrL x := faceReflect_of_fst_eq (by simp [hx])
+  unfold liftS errS edgeDatum faceErr
+  rw [edgePoisson_of_eq hx, hp]
+  simp
+
+theorem liftS_sub_errS_of_cutoff {x : R3} (hx : ψ x = 0) :
+    liftS c b s g ψ x - errS c b s g ψ x = edgeDatum c g ψ x := by
+  simp [liftS, errS, edgeDatum, hx]
+
+theorem boxPoint_coord (j : Fin 3) (t : ℝ) (y : Fin 2 → ℝ) (k : Fin 3) :
+    boxPoint b3 j t y k = Fin.insertNth (α := fun _ => ℝ) j t y k := by
+  have h := boxCoordEquiv_inner b3 (j.insertNth (α := fun _ => ℝ) t y) k
+  rw [show ⟪b3 k, boxCoordEquiv b3 (j.insertNth (α := fun _ => ℝ) t y)⟫ =
+    boxCoordEquiv b3 (j.insertNth (α := fun _ => ℝ) t y) k by
+      simp [b3, EuclideanSpace.inner_single_left]] at h
+  exact h
+
+/-- **The traces agree**: on `∂Q_L` (Dirichlet face `{x₁ = L/2}`, Neumann face `{x₀ = L/2}`),
+`liftS − errS` has the trace of the datum, provided the cut-off `ψ` vanishes on the other four
+faces. -/
+theorem hasSameBdryTrace_liftS_sub_errS {L : ℝ} (hs : 0 < s) (hgc : HasCompactSupport g)
+    (hg : Continuous g)
+    (hψ : ∀ x : R3, ψ x ≠ 0 → -L / 2 < x 0 ∧ -L / 2 < x 1 ∧ -L / 2 < x 2 ∧ x 2 < L / 2) :
+    HasSameBdryTraceR L (liftS (L / 2) (L / 2) s g ψ - errS (L / 2) (L / 2) s g ψ)
+      (edgeDatum (L / 2) g ψ) := by
+  intro j y _
+  have key : ∀ x : R3, (x 1 = L / 2 ∨ x 0 = L / 2 ∨ ψ x = 0) →
+      (liftS (L / 2) (L / 2) s g ψ - errS (L / 2) (L / 2) s g ψ) x =
+        edgeDatum (L / 2) g ψ x := by
+    rintro x (h | h | h)
+    · exact liftS_sub_errS_of_face hs hgc hg h
+    · exact liftS_sub_errS_of_neumann h
+    · exact liftS_sub_errS_of_cutoff h
+  have hneg : ∀ x : R3, (x 0 = -L / 2 ∨ x 1 = -L / 2 ∨ x 2 = -L / 2 ∨ x 2 = L / 2) → ψ x = 0 := by
+    intro x hx
+    by_contra hne
+    obtain ⟨h0, h1, h2, h3⟩ := hψ x hne
+    rcases hx with h | h | h | h <;> linarith
+  constructor
+  · apply key
+    fin_cases j
+    · exact Or.inr (Or.inl (by simp [boxPoint_coord]))
+    · exact Or.inl (by simp [boxPoint_coord])
+    · exact Or.inr (Or.inr (hneg _ (Or.inr (Or.inr (Or.inr (by simp [boxPoint_coord]))))))
+  · apply key
+    refine Or.inr (Or.inr (hneg _ ?_))
+    fin_cases j
+    · exact Or.inl (by simp [boxPoint_coord])
+    · exact Or.inr (Or.inl (by simp [boxPoint_coord]))
+    · exact Or.inr (Or.inr (Or.inl (by simp [boxPoint_coord])))
+
+end Lift
 
 end MathlibExt.Analysis.Scattering.EdgeDtNKernel3D
