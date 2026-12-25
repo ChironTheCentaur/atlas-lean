@@ -1,0 +1,67 @@
+import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.DATAMOD.CutTab
+import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FExCut
+import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cut.DATAMOD.SideTab
+
+/-! Dump (not part of the library; DATAMOD / CELLIMPORT / CELLNS / TYPEIDX substituted by the driver):
+SIDE FORM: for each box of `SideTab`, the pieces and the polynomial `g` of the tree's inequality.
+Adapted from DumpCell.lean.in, whose text follows: for every cut chart (F, J) and every cell of it, for one triple type of a chord file, the 13 pieces
+`rowPiecesC tab ubar t L b w J cell` as `QE` in prefix form (tokens `Q num den`, `V i`, `A`, `M`),
+the shape data of `evalFEx1 P 0 (qeFEx P piece)` (ks, d0, d1, d2, abs value), the cosines
+`chartXC b w J cell` as `QE`, and whether every constant encodes along `P` (`qeOKF`). -/
+
+open D4Packing.CasePairs.Ordinary D4Packing.CasePairs.Ordinary.TripleEx
+open D4Packing.CasePairs.T2b.DATAMOD PackedBernstein.Hom
+open D4Packing.CasePairs.T2a.FastFEx D4Packing.CasePairs.T2a.FExCut D4Packing.CasePairs.T2a.FastHom
+
+open D4Packing.CasePairs.T2b.Triples.DATAMOD.Tab D4Packing.CasePairs.T2b.Cut.DATAMOD
+def PP : List ℕ := CutTab.P
+def I2 : ℕ := 2
+
+partial def pre : QE → List String → List String
+  | .q r, acc => s!"Q {r.num} {r.den}" :: acc
+  | .v i, acc => s!"V {i}" :: acc
+  | .add a b, acc => "A" :: pre a (pre b acc)
+  | .mul a b, acc => "M" :: pre a (pre b acc)
+
+def ex (e : QE) : String := " ".intercalate (pre e [])
+
+def fz (f : Option Bool) : String := match f with | some false => "0" | some true => "h" | none => "m"
+
+def main : IO Unit := do
+  let out ← IO.getEnv "DUMP_OUT"
+  let only ← IO.getEnv "DUMP_ONLY"
+  let lo := ((← IO.getEnv "DUMP_LO").bind String.toNat?).getD 0
+  let hi := ((← IO.getEnv "DUMP_HI").bind String.toNat?).getD 1000000
+  let gi ← IO.mkRef 0
+  let h ← IO.FS.Handle.mk (out.getD "/tmp/dump.tsv") .write
+  h.putStrLn s!"P\t{PP}"
+  for i in ([0, 1, 2, 3] : List (Fin 4)) do
+    if true then
+      let cid := s!"TTYPENAME_side_c{i.val}"
+      let g ← gi.get
+      gi.set (g + 1)
+      if (only.isNone && lo ≤ g && g < hi) || only == some cid then
+        let ps := SideTab.fpieces i
+        h.putStrLn s!"{cid}\tOK\t0\t{SideTab.fOK i}"
+        for (j, e) in (List.range ps.length).zip ps do
+          let A := evalFEx1 PP I2 e
+          let (ks, d0, d1, d2) := (A.ks, A.d0, A.d1, A.d2)
+          let lf := lift1 PP A ks d0 d1 d2
+          let Fb := lf.toNat.log2 + 2
+          let fm1 := Fb - 1
+          let N := (d0 + 1) * (d1 + 1) * (d2 + 1)
+          let s2 := Fb
+          let s1 := Fb * (d2 + 1)
+          let s0 := Fb * ((d1 + 1) * (d2 + 1))
+          let R := evalFExS PP I2 s0 s1 s2 e
+          let V := liftS PP s0 s1 s2 R ks d0 d1 d2
+          let Q := (V + intShl (repFast N Fb : ℤ) fm1).toNat
+          let ds := digsFast Fb 16 N Q
+          let fs := fac3Fast d0 d1 d2
+          let vs := (ds.zip fs).map fun (d, f) => toString ((f : ℤ) * (d : ℤ) - (f : ℤ) * ((2 ^ fm1 : ℕ) : ℤ))
+          h.putStrLn s!"{cid}\tshape\t{j}\t{ks} {d0} {d1} {d2} {Fb} {kf PP ks} {N} {ds.length}"
+          h.putStrLn s!"{cid}\tbern\t{j}\t{" ".intercalate vs}"
+        h.putStrLn s!"{cid}\tG\t0\t{ex (SideTab.gg i)}"
+        h.flush
+  h.putStrLn s!"END\t{← gi.get}"
+  h.flush
