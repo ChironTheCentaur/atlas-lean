@@ -9,20 +9,32 @@ public import MathlibExt.Analysis.Scattering.NearHypSimple3D
 public import MathlibExt.Analysis.Scattering.NearFlatNoConjugate3D
 
 /-!
-# No conjugate points near the hyperbolic metric (BR1-Curved, rung R6b) -- PARTIAL
+# No conjugate points near the hyperbolic metric (BR1-Curved, rung R6b)
 
-Route (plan v2, `curved-background/R6/PLAN_R6B.md`): compare each Jacobi field of a cometric `G`
-near `G₀ = conformalCometric hypMu` with the `G₀` Jacobi field with the same initial data, and
-bound the `G₀` one from below using `K ≤ 0`.
+`G₀ = conformalCometric hypMu` is the hyperbolic metric `(1 + x₀)⁻² δ` on the slab `x₀ > -1/2`.
+Main results:
 
-Done in this file so far:
+* `metricNoConjugatePointsOn_near_hyp`: for `ρ' < 1/2`, `ρ' < R` there is `δ > 0` such that every
+  cometric `G` with `‖D^k (G - G₀)‖ ≤ δ` everywhere (`k ≤ 2`) has no conjugate points on
+  `ball 0 ρ'` (`MetricNoConjugatePointsOn`).
+* `noConjugateNearHyp`: the same in the shape of the R7 assembly's named input (with the unused
+  hypothesis `G = G₀` off `closedBall 0 r`).
 
-* `sq_mul_sq_le_of_sqrt_convex` (piece C1): a nonnegative `f` with `f 0 = f' 0 = 0`,
-  `f'' 0 = 2 a²`, `f'' ≥ 0` and `(f')² ≤ 2 f f''` on `[0, N]` has `a² t² ≤ f t` there
-  (`√f` is convex with slope `a` at `0`).
+Route: compare each `G` Jacobi field with the `G₀` one with the same data.
 
-Not yet done: C2 (the conformal Jacobi lower bound), C3 (the bridge to `metricJacobi`),
-A (flow gap), B (Jacobi gap), D (assembly).
+* C1 `sq_mul_sq_le_of_sqrt_convex`: `f ≥ 0`, `f 0 = f' 0 = 0`, `f'' 0 = 2a²`, `f'' ≥ 0`,
+  `(f')² ≤ 2 f f''` give `a² t² ≤ f t` (`√f` is convex with slope `a` at `0`).
+* C2 `jacobi_sq_lower_of_curvForm_nonneg`: for `e^{2μ} I` with `curvForm ≥ 0` (`K ≤ 0`),
+  `|J(t)|_g ≥ t |D_t J(0)|_g`.
+* C3 `metricJacobi_conformal_fst`, `metricJacobi_conformal_sq_lower`, `metricJacobi_hyp_lower`:
+  the metric-form Jacobi field of `G₀` from `(0, c)` has `t ‖c‖ ≤ 4 ‖J_x(t)‖` on the slab.
+* A `dist_metricFlow_le`: Gronwall gap between the `G`- and `G₀`-trajectories.
+* B `norm_metricJacobi_sub_le`: Gronwall gap between the two Jacobi fields, linear in `t`.
+* D1 `norm_fderiv_hamField_sub_le`, D2 `exists_fderiv_hamField_bounds`, `norm_sub_metricDir_le`,
+  D3 `eq_zero_of_metricJacobi_near_hyp`, then the polar reduction of `NearFlatNoConjugate3D`.
+
+The constant `δ` is not explicit (it comes from compactness bounds for the `G₀` field).
+No novelty is claimed for the mathematics; this is the first formalization of it.
 -/
 
 set_option autoImplicit false
@@ -56,7 +68,8 @@ lemma exists_sq_mul_sq_le {f f₁ f₂ : ℝ → ℝ} {N a b : ℝ} (hN : 0 < N)
   have hs₀ε : s₀ < ε := (min_le_left _ _).trans_lt (by linarith)
   refine ⟨s₀, ⟨hs₀, hs₀N⟩, ?_⟩
   have hmono : MonotoneOn (fun s => f s - b ^ 2 * s ^ 2) (Icc 0 s₀) := by
-    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc 0 s₀) (f' := fun s => f₁ s - 2 * b ^ 2 * s)
+    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc 0 s₀)
+      (f' := fun s => f₁ s - 2 * b ^ 2 * s)
       ?_ (fun s hs => ?_) (fun s hs => ?_)
     · intro s hs
       exact ((hf s ⟨hs.1, hs.2.trans hs₀N⟩).sub
@@ -75,7 +88,7 @@ lemma exists_sq_mul_sq_le {f f₁ f₂ : ℝ → ℝ} {N a b : ℝ} (hN : 0 < N)
       have h' : 2 * b ^ 2 * s < f₁ s :=
         calc 2 * b ^ 2 * s < (s⁻¹ * f₁ s) * s := mul_lt_mul_of_pos_right h hs.1
           _ = f₁ s := by field_simp [hs.1.ne']
-      show 0 ≤ f₁ s - 2 * b ^ 2 * s
+      change 0 ≤ f₁ s - 2 * b ^ 2 * s
       linarith
   intro s hs
   have h := hmono ⟨le_rfl, hs₀.le⟩ hs hs.1
@@ -94,12 +107,14 @@ theorem sq_mul_sq_le_of_sqrt_convex {f f₁ f₂ : ℝ → ℝ} {N a : ℝ} (hN 
   have hmono₁ : MonotoneOn f₁ (Icc 0 N) :=
     monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc 0 N)
       (fun s hs => (hf₁ s hs).continuousAt.continuousWithinAt)
-      (fun s hs => by rw [interior_Icc] at hs; exact (hf₁ s (Ioo_subset_Icc_self hs)).hasDerivWithinAt)
+      (fun s hs => by
+        rw [interior_Icc] at hs; exact (hf₁ s (Ioo_subset_Icc_self hs)).hasDerivWithinAt)
       (fun s hs => by rw [interior_Icc] at hs; exact hf₂ s (Ioo_subset_Icc_self hs))
   have hmono : MonotoneOn f (Icc 0 N) :=
     monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc 0 N)
       (fun s hs => (hf s hs).continuousAt.continuousWithinAt)
-      (fun s hs => by rw [interior_Icc] at hs; exact (hf s (Ioo_subset_Icc_self hs)).hasDerivWithinAt)
+      (fun s hs => by
+        rw [interior_Icc] at hs; exact (hf s (Ioo_subset_Icc_self hs)).hasDerivWithinAt)
       (fun s hs => by
         rw [interior_Icc] at hs
         have := hmono₁ h0N (Ioo_subset_Icc_self hs) hs.1.le
@@ -687,7 +702,8 @@ theorem norm_fderiv_hamField_sub_le (q : Phase d) {δ : ℝ}
     have he : ((fderiv ℝ (hamField (metricHam G)) q - fderiv ℝ (hamField (metricHam G')) q) v).1 =
         E1 v.1 q.2 + (G q.1 - G' q.1) v.2 := by
       simp only [sub_apply, Prod.fst_sub]
-      rw [NearFlatNoConjugate3D.fderiv_hamField_fst hG, NearFlatNoConjugate3D.fderiv_hamField_fst hG',
+      rw [NearFlatNoConjugate3D.fderiv_hamField_fst hG,
+        NearFlatNoConjugate3D.fderiv_hamField_fst hG',
         ← hD1]
       simp only [sub_apply]; abel
     rw [he]
@@ -719,11 +735,13 @@ theorem norm_fderiv_hamField_sub_le (q : Phase d) {δ : ℝ}
     have hsq : ‖P‖ ^ 2 ≤ ‖P‖ * B := by
       rw [← real_inner_self_eq_norm_sq, hP]
       have t1 : |⟪v.2, E1 P q.2⟫| ≤ ‖v.2‖ * (δ * ‖P‖ * ‖q.2‖) :=
-        (abs_real_inner_le_norm _ _).trans (by gcongr; exact (E1.le_opNorm₂ P q.2).trans (by gcongr))
+        (abs_real_inner_le_norm _ _).trans
+          (by gcongr; exact (E1.le_opNorm₂ P q.2).trans (by gcongr))
       have t2 : |⟪q.2, E2 v.1 P q.2⟫| ≤ ‖q.2‖ * (δ * ‖v.1‖ * ‖P‖ * ‖q.2‖) :=
         (abs_real_inner_le_norm _ _).trans (by gcongr; exact h2 _ _ _)
       have t3 : |⟪q.2, E1 P v.2⟫| ≤ ‖q.2‖ * (δ * ‖P‖ * ‖v.2‖) :=
-        (abs_real_inner_le_norm _ _).trans (by gcongr; exact (E1.le_opNorm₂ P v.2).trans (by gcongr))
+        (abs_real_inner_le_norm _ _).trans
+          (by gcongr; exact (E1.le_opNorm₂ P v.2).trans (by gcongr))
       rw [inner_add_right]
       have := neg_abs_le ⟪v.2, E1 P q.2⟫
       have := neg_abs_le ⟪q.2, E2 v.1 P q.2⟫
@@ -863,7 +881,8 @@ theorem eq_zero_of_metricJacobi_near_hyp {G : E3 → E3 →L[ℝ] E3} (hG : IsCo
     refine (abs_real_inner_le_norm _ _).trans ?_
     have h := (G x - G₀ x).le_opNorm ξ
     have hn := norm_nonneg ξ
-    calc ‖ξ‖ * ‖(G x - G₀ x) ξ‖ ≤ ‖ξ‖ * (δ * ‖ξ‖) := by gcongr; exact h.trans (by gcongr; exact h0 x)
+    calc ‖ξ‖ * ‖(G x - G₀ x) ξ‖ ≤ ‖ξ‖ * (δ * ‖ξ‖) := by
+          gcongr; exact h.trans (by gcongr; exact h0 x)
       _ = δ * ‖ξ‖ ^ 2 := by ring
       _ ≤ δ * 3 ^ 2 := by gcongr
       _ = 9 * δ := by ring
@@ -982,6 +1001,108 @@ theorem eq_zero_of_metricJacobi_near_hyp {G : E3 → E3 →L[ℝ] E3} (hG : IsCo
   have : ‖c‖ ≤ 0 := by
     by_contra hc; push Not at hc; nlinarith
   exact norm_eq_zero.1 (le_antisymm this hcn)
+
+include hR in
+/-- **R6b: no conjugate points near the hyperbolic background.** For `ρ' < 1/2`, `ρ' < R` there is
+`δ > 0` such that every cometric `G` with `‖D^k (G - G₀)‖ ≤ δ` (`k ≤ 2`, everywhere) has no
+conjugate points on `ball 0 ρ'`. -/
+theorem metricNoConjugatePointsOn_near_hyp {ρ' : ℝ} (hρ'2 : ρ' < 1 / 2) (hρ'R : ρ' < R) :
+    ∃ δ > 0, ∀ (G : E3 → E3 →L[ℝ] E3) (hG : IsCometric G),
+      (∀ k ≤ 2, ∀ x, ‖iteratedFDeriv ℝ k (fun y => G y - G₀ y) x‖ ≤ δ) →
+      MetricNoConjugatePointsOn hG hR (ball (0 : E3) ρ') := by
+  obtain ⟨-, K₀, -, hK₀⟩ := hamCutoffField_bounds (contDiff_metricHam (hG₀).smooth) hR
+    (isCoerciveOn_metricHam (hG₀) R)
+  obtain ⟨K₁, K₂, hK₁, hK₂, hB1, hB2⟩ := exists_fderiv_hamField_bounds (hG₀) (R + 4)
+  set g := min (1 / 4) ((min R (1 / 2) - ρ') / 2)
+  have hlt : ρ' < min R (1 / 2) := lt_min hρ'R hρ'2
+  have hg : 0 < g := lt_min (by norm_num) (by linarith)
+  have hg' : g ≤ (min R (1 / 2) - ρ') / 2 := min_le_right _ _
+  have hgR : ρ' + g < R := by have := min_le_left R (1 / 2); linarith
+  have hg2 : ρ' + g < 1 / 2 := by have := min_le_right R (1 / 2); linarith
+  have hg1 : g ≤ 1 / 2 := (min_le_left _ _).trans (by norm_num)
+  set E₀ := Real.exp (10 * (K₀ : ℝ))
+  set E₁ := Real.exp ((2 * K₁ + 1) * 10)
+  set C₃ := 16 + K₂ * (174 * E₀)
+  have hE₀ : 0 < E₀ := Real.exp_pos _
+  have hE₁ : 0 < E₁ := Real.exp_pos _
+  have hC₃ : 0 < C₃ := by positivity
+  set δ := min (1 / 36) (min (g / (174 * E₀)) (1 / (8 * C₃ * E₁)))
+  have hδpos : 0 < δ := lt_min (by norm_num) (lt_min (by positivity) (by positivity))
+  have hδ36 : δ ≤ 1 / 36 := min_le_left _ _
+  have hδg : δ ≤ g / (174 * E₀) := (min_le_right _ _).trans (min_le_left _ _)
+  have hδs : δ ≤ 1 / (8 * C₃ * E₁) := (min_le_right _ _).trans (min_le_right _ _)
+  have hgap : 174 * δ * E₀ ≤ g := by
+    have := mul_le_mul_of_nonneg_left hδg (by positivity : (0 : ℝ) ≤ 174 * E₀)
+    rw [mul_div_cancel₀ _ (by positivity)] at this
+    linarith
+  have hsmall : 8 * (C₃ * δ) * E₁ ≤ 1 := by
+    have := mul_le_mul_of_nonneg_left hδs (by positivity : (0 : ℝ) ≤ 8 * C₃ * E₁)
+    rw [mul_one_div_cancel (by positivity)] at this
+    linarith
+  refine ⟨δ, hδpos, fun G hG hk => ?_⟩
+  have h0 : ∀ x, ‖G x - G₀ x‖ ≤ δ := fun x => by
+    simpa [norm_iteratedFDeriv_zero] using hk 0 (by norm_num) x
+  have h1 : ∀ x, ‖fderiv ℝ (fun y => G y - G₀ y) x‖ ≤ δ := fun x => by
+    simpa [norm_iteratedFDeriv_one] using hk 1 (by norm_num) x
+  have h2 : ∀ x a e w, ‖fderiv ℝ (fderiv ℝ (fun y => G y - G₀ y)) x a e w‖ ≤
+      δ * ‖a‖ * ‖e‖ * ‖w‖ := by
+    intro x a e w
+    set F : E3 → E3 →L[ℝ] E3 := fun y => G y - G₀ y
+    have hF2 : fderiv ℝ (fderiv ℝ F) x a e = iteratedFDeriv ℝ 2 F x ![a, e] := by
+      rw [iteratedFDeriv_two_apply]; rfl
+    have hm := (iteratedFDeriv ℝ 2 F x).le_opNorm ![a, e]
+    rw [Fin.prod_univ_two] at hm
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at hm
+    have hδ' := hk 2 (by norm_num) x
+    calc ‖fderiv ℝ (fderiv ℝ F) x a e w‖ ≤ ‖fderiv ℝ (fderiv ℝ F) x a e‖ * ‖w‖ :=
+          ContinuousLinearMap.le_opNorm _ _
+      _ = ‖iteratedFDeriv ℝ 2 F x ![a, e]‖ * ‖w‖ := by rw [hF2]
+      _ ≤ (‖iteratedFDeriv ℝ 2 F x‖ * (‖a‖ * ‖e‖)) * ‖w‖ := by gcongr
+      _ ≤ (δ * (‖a‖ * ‖e‖)) * ‖w‖ := by gcongr
+      _ = δ * ‖a‖ * ‖e‖ * ‖w‖ := by ring
+  have hNT := isMetricNonTrappingOn_near_hyp hR hG (by linarith : δ ≤ 1 / 16) hρ'2 hρ'R.le
+    (fun z _ => h0 z) (fun z _ => h1 z)
+  intro p hp ξ hξ
+  suffices hinj : Injective (fderiv ℝ (metricExp hG hR p) ξ) from
+    LinearMap.injective_iff_surjective.1 (by exact hinj)
+  have hξ0 : ξ ≠ 0 := hξ.1
+  set N := metricNorm G p ξ with hNdef
+  set θ := metricDir G p ξ with hθdef
+  have hN : 0 < N := metricNorm_pos hG hξ0
+  have hN10 : N ≤ 10 := (metricNorm_lt_of_nonTrapping hG hR hNT hp hξ).le
+  have hθu : metricHam G (p, θ) = 1 / 2 := metricHam_metricDir hG hξ0
+  have hin : ∀ t ∈ Icc 0 N, (metricFlow hG hR t (p, θ)).1 ∈ ball (0 : E3) ρ' := by
+    intro t ht
+    rcases ht.1.eq_or_lt with h | h
+    · rw [← h, metricFlow_zero]; exact hp
+    · have hs : t / N ∈ Ioc (0 : ℝ) 1 := ⟨div_pos h hN, (div_le_one hN).2 ht.2⟩
+      have := hξ.2 _ hs
+      rwa [metricExp_smul hG hR p ξ hs.1, div_mul_cancel₀ _ hN.ne'] at this
+  have htraj : ∀ t ∈ Icc 0 N, ‖(metricFlow hG hR t (p, θ)).1‖ < ρ' := fun t ht =>
+    mem_ball_zero_iff.1 (hin t ht)
+  have hball : ∀ t ∈ Icc 0 N, ‖(metricFlow hG hR t (p, θ)).1‖ ≤ R := fun t ht =>
+    ((htraj t ht).trans hρ'R).le
+  refine (injective_iff_map_eq_zero (fderiv ℝ (metricExp hG hR p) ξ)).2 fun b hb => ?_
+  have hgauss := inner_fderiv_metricExp hG hR hξ0 hball b
+  rw [hb, inner_zero_right] at hgauss
+  have hD := NearFlatNoConjugate3D.fderiv_metricExp_apply hG hR hξ0 hball b
+  rw [hb, ← hgauss, zero_smul, add_zero] at hD
+  have hc := eq_zero_of_metricJacobi_near_hyp hR hG hK₀ hK₁ hK₂ hB1 hB2 hδ36 hg1 hgR hg2 hgap
+    hsmall h0 h1 h2 hθu hN hN10 htraj hD.symm
+  have hpol := NearFlatNoConjugate3D.polar_fderiv_identity hG (p := p) hξ0 b
+  rw [hc, ← hgauss, smul_zero, zero_smul, add_zero] at hpol
+  exact hpol.symm
+
+include hR in
+/-- **R6b in the shape of the R7 assembly's named input** `NoConjugateNearHyp r ρ'`: the extra
+hypothesis `G = G₀` off `closedBall 0 r` is not needed. -/
+theorem noConjugateNearHyp (r : ℝ) {ρ' : ℝ} (hρ'2 : ρ' < 1 / 2) (hρ'R : ρ' < R) :
+    ∃ δ > 0, ∀ (G : E3 → E3 →L[ℝ] E3) (hG : IsCometric G),
+      (∀ z ∉ closedBall (0 : E3) r, G z = G₀ z) →
+      (∀ k ≤ 2, ∀ x, ‖iteratedFDeriv ℝ k (fun y => G y - G₀ y) x‖ ≤ δ) →
+      MetricNoConjugatePointsOn hG hR (ball (0 : E3) ρ') := by
+  obtain ⟨δ, hδ, h⟩ := metricNoConjugatePointsOn_near_hyp hR hρ'2 hρ'R
+  exact ⟨δ, hδ, fun G hG _ hk => h G hG hk⟩
 
 end Assembly
 
