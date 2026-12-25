@@ -37,6 +37,7 @@ open MathlibExt.Analysis.Scattering.W12PartialInverseOps3D
 open MathlibExt.Analysis.Scattering.W12TailHS3D
 open MathlibExt.Analysis.Scattering.W12ReferenceOp3D
 open MathlibExt.Analysis.Scattering.W12HighCoercive3D
+open MathlibExt.Analysis.Scattering.W12SourceBound3D
 open MathlibExt.Analysis.InnerProductSpace.HSRankBound
 
 local notation "R3" => EuclideanSpace ℝ (Fin 3)
@@ -309,6 +310,62 @@ theorem besselBound_of_fourier_kernel {A : L2 →L[ℂ] L2} (w : R3 → ℂ) (K 
       _ ≤ ‖w ξ‖ₑ ^ 2 * ENNReal.ofReal (‖K ξ‖ ^ 2) := by
           gcongr; exact hpt ξ
 
+
+/-! ## Section 2b: linear combinations of symbol realisations -/
+
+section SymLin
+
+theorem exists_bound_lowSet' {a : R3 → ℂ} (ha : Continuous a) (τ R : ℝ) :
+    ∃ A, ∀ ξ ∈ lowSet τ R, ‖a ξ‖ ≤ A := by
+  have hs : lowSet τ R = closedBall (0 : R3) (R * τ / (2 * π)) := by
+    ext ξ
+    rw [mem_closedBall, dist_zero_right, le_div_iff₀ (by positivity), mul_comm]
+    rfl
+  have hk : IsCompact (lowSet τ R) := hs ▸ isCompact_closedBall _ _
+  exact hk.exists_bound_of_continuousOn ha.continuousOn
+
+variable {τ : ℝ} {F : HabFrame}
+
+theorem fourierInv_add_of_integrable {f g : R3 → ℂ} (hf : Integrable f) (hg : Integrable g)
+    (x : R3) : 𝓕⁻ (fun ξ => f ξ + g ξ) x = 𝓕⁻ f x + 𝓕⁻ g x := by
+  simp only [fourierInv_eq_ch, mul_add]
+  have h1 : Integrable fun v => ch ⟪v, x⟫_ℝ * f v := by
+    simpa only [one_mul] using integrable_ch_mul hf x 1
+  have h2 : Integrable fun v => ch ⟪v, x⟫_ℝ * g v := by
+    simpa only [one_mul] using integrable_ch_mul hg x 1
+  exact integral_add h1 h2
+
+theorem fourierInv_const_mul (c : ℂ) (f : R3 → ℂ) (x : R3) :
+    𝓕⁻ (fun ξ => c * f ξ) x = c * 𝓕⁻ f x := by
+  simp only [fourierInv_eq_ch, ← integral_const_mul]
+  congr 1; funext v; ring
+
+theorem SymRealise.add {hτ : 0 < τ} {η : R3 → ℝ} {L₁ L₂ : HabXDotSp τ F →L[ℂ] L2}
+    {a₁ a₂ : R3 → ℂ} (h₁ : SymRealise hτ F η L₁ a₁) (h₂ : SymRealise hτ F η L₂ a₂)
+    (ha₁ : Continuous a₁) (ha₂ : Continuous a₂) :
+    SymRealise hτ F η (L₁ + L₂) (fun ξ => a₁ ξ + a₂ ξ) := by
+  intro R hR v
+  obtain ⟨A₁, hA₁⟩ := exists_bound_lowSet' ha₁ τ R
+  obtain ⟨A₂, hA₂⟩ := exists_bound_lowSet' ha₂ τ R
+  have i₁ := integrable_sym_mul_kLow_mul (F := F) hτ hR ha₁.aestronglyMeasurable hA₁ v
+  have i₂ := integrable_sym_mul_kLow_mul (F := F) hτ hR ha₂.aestronglyMeasurable hA₂ v
+  filter_upwards [Lp.coeFn_add (L₁ (opA hτ.ne' F (lowCut τ R v))) (L₂ (opA hτ.ne' F (lowCut τ R v))),
+    h₁ R hR v, h₂ R hR v] with x e e1 e2
+  rw [add_apply, e, Pi.add_apply, e1, e2, ← mul_add,
+    ← fourierInv_add_of_integrable i₁ i₂]
+  simp only [add_mul]
+
+theorem SymRealise.smul {hτ : 0 < τ} {η : R3 → ℝ} {L : HabXDotSp τ F →L[ℂ] L2}
+    {a : R3 → ℂ} (h : SymRealise hτ F η L a) (c : ℂ) :
+    SymRealise hτ F η (c • L) (fun ξ => c * a ξ) := by
+  intro R hR v
+  filter_upwards [Lp.coeFn_smul c (L (opA hτ.ne' F (lowCut τ R v))), h R hR v] with x e e1
+  rw [smul_apply, e, Pi.smul_apply, e1, smul_eq_mul]
+  have h2 := fourierInv_const_mul c (fun ξ => a ξ * kLow τ R F ξ * (𝓕 v : L2) ξ) x
+  simp only [← mul_assoc] at h2
+  rw [h2]; ring
+
+end SymLin
 
 /-! ## Section 4: operator algebra of the pieces -/
 
@@ -743,5 +800,285 @@ theorem besselBound_pieces {R : ℝ} (hR : 0 ≤ R) {M : ℝ} (hM0 : 0 ≤ M)
 end LowFamily
 
 end Kernel
+
+/-! ## Section 5: change of variables to `(k, η) = (2πξ', 2π(ξ' - ξ))` -/
+
+section Change
+
+theorem lintegral_smul_inv_two_pi {g : R3 → ℝ≥0∞} (hg : Measurable g) :
+    ∫⁻ x, g x = ENNReal.ofReal ((2 * π) ^ 3)⁻¹ * ∫⁻ k, g ((2 * π)⁻¹ • k) := by
+  have hr : ((2 * π)⁻¹ : ℝ) ≠ 0 := by positivity
+  have hm := Measure.map_addHaar_smul (volume : Measure R3) hr
+  rw [← lintegral_map hg (measurable_const_smul _), hm, lintegral_smul_measure, smul_eq_mul,
+    finrank_euclideanSpace, Fintype.card_fin]
+  rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
+  have : (2 * π) ^ 3 ≠ 0 := by positivity
+  rw [inv_pow, inv_inv, abs_of_pos (by positivity), inv_mul_cancel₀ this, ENNReal.ofReal_one,
+    one_mul]
+
+/-- **Change of variables.** `∫∫ f(ξ, ξ') = (2π)⁻⁶ ∫∫ f((k - η)/2π, k/2π) dk dη`. -/
+theorem lintegral_change {f : R3 → R3 → ℝ≥0∞} (hf : Measurable (Function.uncurry f)) :
+    ∫⁻ ξ, ∫⁻ ξ', f ξ ξ' = ENNReal.ofReal ((2 * π) ^ 6)⁻¹ *
+      ∫⁻ η, ∫⁻ k, f ((2 * π)⁻¹ • (k - η)) ((2 * π)⁻¹ • k) := by
+  rw [lintegral_lintegral_swap hf.aemeasurable]
+  -- inner: `ξ = ξ' - u`
+  have h1 : ∀ ξ', ∫⁻ ξ, f ξ ξ' = ∫⁻ u, f (ξ' - u) ξ' := fun ξ' =>
+    (lintegral_sub_left_eq_self (fun ξ => f ξ ξ') ξ').symm
+  simp_rw [h1]
+  have hm2 : Measurable (Function.uncurry fun ξ' u => f (ξ' - u) ξ') :=
+    hf.comp ((measurable_fst.sub measurable_snd).prodMk measurable_fst)
+  rw [lintegral_lintegral_swap hm2.aemeasurable]
+  set r : ℝ := (2 * π)⁻¹
+  set c := ENNReal.ofReal ((2 * π) ^ 3)⁻¹
+  have hmk : ∀ u, Measurable fun ξ' => f (ξ' - u) ξ' := fun u =>
+    hf.comp ((measurable_id.sub measurable_const).prodMk measurable_id)
+  have e1 : ∀ u, ∫⁻ ξ', f (ξ' - u) ξ' = c * ∫⁻ k, f (r • k - u) (r • k) := fun u =>
+    lintegral_smul_inv_two_pi (hmk u)
+  simp_rw [e1]
+  have hF : Measurable (Function.uncurry fun u k => f (r • k - u) (r • k)) :=
+    hf.comp (((measurable_const_smul r).comp measurable_snd |>.sub measurable_fst).prodMk
+      ((measurable_const_smul r).comp measurable_snd))
+  have hG : Measurable fun u => ∫⁻ k, f (r • k - u) (r • k) := hF.lintegral_prod_right'
+  rw [lintegral_const_mul _ hG, lintegral_smul_inv_two_pi hG]
+  have e2 : ∀ η k : R3, f (r • k - r • η) (r • k) = f (r • (k - η)) (r • k) := fun η k => by
+    rw [smul_sub]
+  rw [← mul_assoc]
+  congr 1
+  · rw [← ENNReal.ofReal_mul (by positivity), ← mul_inv, ← pow_add]
+  · refine lintegral_congr fun η => lintegral_congr fun k => ?_
+    simp only [smul_sub]
+    rfl
+
+theorem enorm_add_sq_le (x y : ℂ) : ‖x + y‖ₑ ^ 2 ≤ 2 * ‖x‖ₑ ^ 2 + 2 * ‖y‖ₑ ^ 2 := by
+  rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
+    ← ENNReal.ofReal_pow (norm_nonneg _), ← ENNReal.ofReal_pow (norm_nonneg _)]
+  rw [show (2 : ℝ≥0∞) = ENNReal.ofReal 2 by simp, ← ENNReal.ofReal_mul (by norm_num),
+    ← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_add (by positivity) (by positivity)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  have h := norm_add_le x y
+  nlinarith [norm_nonneg x, norm_nonneg y, norm_nonneg (x + y), sq_nonneg (‖x‖ - ‖y‖)]
+
+theorem enorm_wInvSqrt_sq_le {W : R3 → ℝ} (hW : ∀ ξ, 0 ≤ W ξ) (ξ : R3) :
+    ‖wInvSqrt W ξ‖ₑ ^ 2 ≤ (ENNReal.ofReal (W ξ))⁻¹ := by
+  rcases (hW ξ).lt_or_eq with h | h
+  · exact (enorm_wInvSqrt_sq h).le
+  · rw [← h, ENNReal.ofReal_zero, ENNReal.inv_zero]; exact le_top
+
+theorem habWDot_smul_inv (τ : ℝ) (F : HabFrame) (k : R3) :
+    habWDot τ F ((2 * π)⁻¹ • k) = ‖habSym τ F k‖ := by
+  rw [habWDot, freq, smul_smul, mul_inv_cancel₀ (by positivity), one_smul]
+
+theorem mem_lowSet_smul_inv (τ R : ℝ) (k : R3) :
+    (2 * π)⁻¹ • k ∈ lowSet τ R ↔ k ∈ closedBall (0 : R3) (R * τ) := by
+  rw [mem_closedBall, dist_zero_right]
+  change 2 * π * ‖(2 * π)⁻¹ • k‖ ≤ R * τ ↔ _
+  rw [norm_smul, Real.norm_of_nonneg (by positivity), ← mul_assoc,
+    mul_inv_cancel₀ (by positivity), one_mul]
+
+variable {τ : ℝ} {F : HabFrame}
+
+/-- The kernel of `formR`, without `k_low`: `A(ξ - ξ') (-½ m_τ(2πξ', 2π(ξ' - ξ))) + Q(ξ - ξ')`. -/
+def kerFR (τ : ℝ) (F : HabFrame) (A Q : R3 → ℂ) (ξ ξ' : R3) : ℂ :=
+  A (ξ - ξ') * (-(1 / 2 : ℂ) * mSym τ F (freq ξ') (freq (ξ' - ξ))) + Q (ξ - ξ')
+
+theorem continuous_mSym (τ : ℝ) (F : HabFrame) :
+    Continuous fun p : R3 × R3 => mSym τ F p.1 p.2 := by
+  unfold mSym habSym
+  fun_prop
+
+/-- `ofReal |p_ζ(2πξ)|`. -/
+def wnE (τ : ℝ) (F : HabFrame) (ξ : R3) : ℝ≥0∞ := ENNReal.ofReal (habWDot τ F ξ)
+
+theorem measurable_wnE (τ : ℝ) (F : HabFrame) : Measurable (wnE τ F) :=
+  (continuous_habWDot τ F).measurable.ennreal_ofReal
+
+/-- `1_{low} |p_ζ(2πξ')|⁻¹`. -/
+def indLow (τ R : ℝ) (F : HabFrame) : R3 → ℝ≥0∞ :=
+  (lowSet τ R).indicator fun ξ' => (wnE τ F ξ')⁻¹
+
+theorem measurable_indLow (τ R : ℝ) (F : HabFrame) : Measurable (indLow τ R F) :=
+  (measurable_wnE τ F).inv.indicator (measurableSet_lowSet τ R)
+
+theorem continuous_freq : Continuous freq := by unfold freq; fun_prop
+
+/-- The halved principal multiplier `-½ m_τ(2πξ', 2π(ξ' - ξ))`. -/
+def mmFR (τ : ℝ) (F : HabFrame) (ξ ξ' : R3) : ℂ :=
+  (-(1 / 2 : ℂ)) * mSym τ F (freq ξ') (freq (ξ' - ξ))
+
+theorem continuous_mmFR (τ : ℝ) (F : HabFrame) : Continuous (Function.uncurry (mmFR τ F)) :=
+by
+  have hf : Continuous fun p : R3 × R3 => (freq p.2, freq (p.2 - p.1)) := by
+    have := continuous_freq
+    fun_prop
+  have h := (continuous_mSym τ F).comp hf
+  have h2 : Continuous fun p : R3 × R3 => (-(1 / 2 : ℂ)) * mSym τ F (freq p.2) (freq (p.2 - p.1)) :=
+    continuous_const.mul h
+  exact h2
+
+/-- The majorant `2|A|²|m/2|² + 2|Q|²`. -/
+def bodyFR (τ : ℝ) (F : HabFrame) (A Q : R3 → ℂ) (ξ ξ' : R3) : ℝ≥0∞ :=
+  2 * ‖A (ξ - ξ')‖ₑ ^ 2 * ‖mmFR τ F ξ ξ'‖ₑ ^ 2 + 2 * ‖Q (ξ - ξ')‖ₑ ^ 2
+
+theorem measurable_bodyFR (τ : ℝ) (F : HabFrame) {A Q : R3 → ℂ} (hA : Measurable A)
+    (hQ : Measurable Q) : Measurable (Function.uncurry (bodyFR τ F A Q)) := by
+  have hAm : Measurable fun p : R3 × R3 => ‖A (p.1 - p.2)‖ₑ ^ 2 :=
+    (hA.comp (measurable_fst.sub measurable_snd)).eNorm.pow_const 2
+  have hQm : Measurable fun p : R3 × R3 => ‖Q (p.1 - p.2)‖ₑ ^ 2 :=
+    (hQ.comp (measurable_fst.sub measurable_snd)).eNorm.pow_const 2
+  have hmm : Measurable fun p : R3 × R3 => ‖mmFR τ F p.1 p.2‖ₑ ^ 2 :=
+    (continuous_mmFR τ F).measurable.eNorm.pow_const 2
+  exact ((measurable_const.mul hAm).mul hmm).add (measurable_const.mul hQm)
+
+theorem measurable_bodyFR_left (τ : ℝ) (F : HabFrame) {A Q : R3 → ℂ} (hA : Measurable A)
+    (hQ : Measurable Q) (ξ : R3) : Measurable (bodyFR τ F A Q ξ) := by
+  have h := (measurable_bodyFR τ F hA hQ).comp (measurable_prodMk_left (x := ξ))
+  exact h
+
+theorem kerFR_eq (τ : ℝ) (F : HabFrame) (A Q : R3 → ℂ) (ξ ξ' : R3) :
+    kerFR τ F A Q ξ ξ' = A (ξ - ξ') * mmFR τ F ξ ξ' + Q (ξ - ξ') := rfl
+
+theorem pt_bound (τ R : ℝ) (F : HabFrame) (A Q : R3 → ℂ) (ξ ξ' : R3) :
+    ‖kLow τ R F ξ'‖ₑ ^ 2 * ‖kerFR τ F A Q ξ ξ'‖ₑ ^ 2 ≤ indLow τ R F ξ' * bodyFR τ F A Q ξ ξ' := by
+  refine mul_le_mul' ?_ ?_
+  · by_cases hl : ξ' ∈ lowSet τ R
+    · rw [indLow, Set.indicator_of_mem hl, kLow, lowIndFn, Set.indicator_of_mem hl,
+        Pi.one_apply, one_mul]
+      exact enorm_wInvSqrt_sq_le (fun ξ => norm_nonneg _) ξ'
+    · rw [indLow, Set.indicator_of_notMem hl, kLow, lowIndFn, Set.indicator_of_notMem hl]
+      simp
+  · rw [kerFR_eq]
+    refine (enorm_add_sq_le _ _).trans ?_
+    rw [eNorm_mul, mul_pow, bodyFR]
+    exact le_of_eq (by ring)
+
+theorem enorm_half_sq : ‖(-(1 / 2 : ℂ))‖ₑ ^ 2 = ENNReal.ofReal (1 / 4) := by
+  rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
+  congr 1
+  rw [norm_neg, norm_div, norm_one, Complex.norm_ofNat]
+  norm_num
+
+theorem continuous_habSym' (τ : ℝ) (F : HabFrame) : Continuous (habSym τ F) := by
+  unfold habSym; fun_prop
+
+/-- The two `(3.7)` integrands. -/
+def P1 (τ : ℝ) (F : HabFrame) (η k : R3) : ℝ≥0∞ :=
+  ‖mSym τ F k η‖ₑ ^ 2 * (‖habSym τ F k‖ₑ * ‖habSym τ F (k - η)‖ₑ)⁻¹
+
+def P2 (τ : ℝ) (F : HabFrame) (η k : R3) : ℝ≥0∞ :=
+  (‖habSym τ F k‖ₑ * ‖habSym τ F (k - η)‖ₑ)⁻¹
+
+theorem measurable_P2 (τ : ℝ) (F : HabFrame) : Measurable fun p : R3 × R3 => P2 τ F p.1 p.2 := by
+  have h := continuous_habSym' τ F
+  unfold P2
+  exact ((h.comp continuous_snd).measurable.eNorm.mul
+    (h.comp (continuous_snd.sub continuous_fst)).measurable.eNorm).inv
+
+theorem measurable_P1 (τ : ℝ) (F : HabFrame) : Measurable fun p : R3 × R3 => P1 τ F p.1 p.2 := by
+  have hm : Measurable fun p : R3 × R3 => ‖mSym τ F p.2 p.1‖ₑ ^ 2 :=
+    ((continuous_mSym τ F).comp (continuous_snd.prodMk continuous_fst)).measurable.eNorm.pow_const 2
+  exact hm.mul (measurable_P2 τ F)
+
+theorem measurable_P1_left (τ : ℝ) (F : HabFrame) (η : R3) : Measurable (P1 τ F η) := by
+  have h := (measurable_P1 τ F).comp (measurable_prodMk_left (x := η))
+  exact h
+
+theorem measurable_P2_left (τ : ℝ) (F : HabFrame) (η : R3) : Measurable (P2 τ F η) := by
+  have h := (measurable_P2 τ F).comp (measurable_prodMk_left (x := η))
+  exact h
+
+theorem integrand_eq (τ R : ℝ) (F : HabFrame) (A Q : R3 → ℂ) (η k : R3) :
+    (wnE τ F ((2 * π)⁻¹ • (k - η)))⁻¹ * (indLow τ R F ((2 * π)⁻¹ • k) *
+      bodyFR τ F A Q ((2 * π)⁻¹ • (k - η)) ((2 * π)⁻¹ • k)) =
+    ENNReal.ofReal (1 / 4) * 2 * ‖A (-((2 * π)⁻¹ • η))‖ₑ ^ 2 *
+        (closedBall (0 : R3) (R * τ)).indicator (P1 τ F η) k +
+      2 * ‖Q (-((2 * π)⁻¹ • η))‖ₑ ^ 2 * (closedBall (0 : R3) (R * τ)).indicator (P2 τ F η) k := by
+  have hd : (2 * π)⁻¹ • (k - η) - (2 * π)⁻¹ • k = -((2 * π)⁻¹ • η) := by
+    rw [smul_sub]; abel
+  have hf1 : freq ((2 * π)⁻¹ • k) = k := by
+    rw [freq, smul_smul, mul_inv_cancel₀ (by positivity), one_smul]
+  have hf2 : freq ((2 * π)⁻¹ • k - (2 * π)⁻¹ • (k - η)) = η := by
+    rw [← smul_sub, sub_sub_cancel, freq, smul_smul, mul_inv_cancel₀ (by positivity), one_smul]
+  have hw : ∀ x, wnE τ F ((2 * π)⁻¹ • x) = ‖habSym τ F x‖ₑ := fun x => by
+    rw [wnE, habWDot_smul_inv, ofReal_norm]
+  rw [bodyFR, mmFR, hd, hf1, hf2, hw]
+  by_cases hk : k ∈ closedBall (0 : R3) (R * τ)
+  · have hl : (2 * π)⁻¹ • k ∈ lowSet τ R := (mem_lowSet_smul_inv τ R k).2 hk
+    rw [indLow, Set.indicator_of_mem hl, hw, Set.indicator_of_mem hk, Set.indicator_of_mem hk,
+      P1, P2, eNorm_mul, mul_pow, enorm_half_sq,
+      ENNReal.mul_inv (Or.inr eNorm_ne_top) (Or.inl eNorm_ne_top)]
+    ring
+  · have hl : (2 * π)⁻¹ • k ∉ lowSet τ R := fun h => hk ((mem_lowSet_smul_inv τ R k).1 h)
+    rw [indLow, Set.indicator_of_notMem hl, Set.indicator_of_notMem hk,
+      Set.indicator_of_notMem hk]
+    simp
+
+/-- **The core bound**: the kernel integral of `formR` against `(3.7)`. -/
+theorem core_bound (hτ : 0 < τ) {R : ℝ} (hR : 0 ≤ R) {A Q : R3 → ℂ} (hA : Measurable A)
+    (hQ : Measurable Q) :
+    ∫⁻ ξ, (wnE τ F ξ)⁻¹ * ∫⁻ ξ', ‖kLow τ R F ξ'‖ₑ ^ 2 * ‖kerFR τ F A Q ξ ξ'‖ₑ ^ 2 ≤
+      ENNReal.ofReal ((2 * π) ^ 6)⁻¹ *
+        (2 * (ENNReal.ofReal (bodyC R * τ ^ 3 / 4) * ∫⁻ η, ‖A (-((2 * π)⁻¹ • η))‖ₑ ^ 2) +
+          2 * (ENNReal.ofReal (convC R) * ENNReal.ofReal τ *
+            gammaW τ fun η => ‖Q (-((2 * π)⁻¹ • η))‖ₑ ^ 2)) := by
+  have hb := measurable_bodyFR τ F hA hQ
+  have hh'' : Measurable (Function.uncurry fun ξ ξ' => indLow τ R F ξ' * bodyFR τ F A Q ξ ξ') :=
+    ((measurable_indLow τ R F).comp measurable_snd).mul hb
+  have step1 : ∫⁻ ξ, (wnE τ F ξ)⁻¹ * ∫⁻ ξ', ‖kLow τ R F ξ'‖ₑ ^ 2 * ‖kerFR τ F A Q ξ ξ'‖ₑ ^ 2 ≤
+      ∫⁻ ξ, ∫⁻ ξ', (wnE τ F ξ)⁻¹ * (indLow τ R F ξ' * bodyFR τ F A Q ξ ξ') := by
+    refine lintegral_mono fun ξ => ?_
+    have hm : Measurable fun ξ' => indLow τ R F ξ' * bodyFR τ F A Q ξ ξ' :=
+      (measurable_indLow τ R F).mul (measurable_bodyFR_left τ F hA hQ ξ)
+    rw [lintegral_const_mul _ hm]
+    exact mul_le_mul' le_rfl (lintegral_mono fun ξ' => pt_bound τ R F A Q ξ ξ')
+  refine step1.trans ?_
+  have hjm : Measurable (Function.uncurry fun ξ ξ' =>
+      (wnE τ F ξ)⁻¹ * (indLow τ R F ξ' * bodyFR τ F A Q ξ ξ')) :=
+    ((measurable_wnE τ F).inv.comp measurable_fst).mul hh''
+  rw [lintegral_change hjm]
+  refine mul_le_mul' le_rfl ?_
+  rw [lintegral_congr fun η => lintegral_congr fun k => integrand_eq τ R F A Q η k]
+  have hB : MeasurableSet (closedBall (0 : R3) (R * τ)) := measurableSet_closedBall
+  have hP1 : ∀ η, Measurable (P1 τ F η) := measurable_P1_left τ F
+  have hP2 : ∀ η, Measurable (P2 τ F η) := measurable_P2_left τ F
+  have inner : ∀ η, ∫⁻ k, (ENNReal.ofReal (1 / 4) * 2 * ‖A (-((2 * π)⁻¹ • η))‖ₑ ^ 2 *
+        (closedBall (0 : R3) (R * τ)).indicator (P1 τ F η) k +
+      2 * ‖Q (-((2 * π)⁻¹ • η))‖ₑ ^ 2 * (closedBall (0 : R3) (R * τ)).indicator (P2 τ F η) k) =
+      ENNReal.ofReal (1 / 4) * 2 * (‖A (-((2 * π)⁻¹ • η))‖ₑ ^ 2 *
+        ∫⁻ k in closedBall (0 : R3) (R * τ), P1 τ F η k) +
+      2 * (‖Q (-((2 * π)⁻¹ • η))‖ₑ ^ 2 * ∫⁻ k in closedBall (0 : R3) (R * τ), P2 τ F η k) := by
+    intro η
+    have hm : Measurable fun k => ENNReal.ofReal (1 / 4) * 2 * ‖A (-((2 * π)⁻¹ • η))‖ₑ ^ 2 *
+        (closedBall (0 : R3) (R * τ)).indicator (P1 τ F η) k :=
+      measurable_const.mul ((hP1 η).indicator hB)
+    rw [lintegral_add_left hm,
+      lintegral_const_mul _ ((hP1 η).indicator hB), lintegral_const_mul _ ((hP2 η).indicator hB),
+      lintegral_indicator hB, lintegral_indicator hB]
+    ring
+  rw [lintegral_congr inner]
+  have hI1 : Measurable fun η => ∫⁻ k in closedBall (0 : R3) (R * τ), P1 τ F η k :=
+    (measurable_P1 τ F).lintegral_prod_right'
+  have hGa : Measurable fun η : R3 => ‖A (-((2 * π)⁻¹ • η))‖ₑ ^ 2 :=
+    (hA.comp (measurable_const_smul _).neg).eNorm.pow_const 2
+  have hm : Measurable fun η => ENNReal.ofReal (1 / 4) * 2 * (‖A (-((2 * π)⁻¹ • η))‖ₑ ^ 2 *
+        ∫⁻ k in closedBall (0 : R3) (R * τ), P1 τ F η k) :=
+    measurable_const.mul (hGa.mul hI1)
+  rw [lintegral_add_left hm,
+    lintegral_const_mul' _ _ (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (by simp)),
+    lintegral_const_mul' _ _ (by simp)]
+  refine add_le_add ?_ ?_
+  · have h := body_principal F hR hτ (fun η => ‖A (-((2 * π)⁻¹ • η))‖ₑ ^ 2)
+    have h4 : ENNReal.ofReal (bodyC R * τ ^ 3 / 4) =
+        ENNReal.ofReal (1 / 4) * ENNReal.ofReal (bodyC R * τ ^ 3) := by
+      rw [← ENNReal.ofReal_mul (by norm_num)]; congr 1; ring
+    rw [h4]
+    calc ENNReal.ofReal (1 / 4) * 2 * ∫⁻ η, ‖A (-((2 * π)⁻¹ • η))‖ₑ ^ 2 *
+            ∫⁻ k in closedBall (0 : R3) (R * τ), P1 τ F η k
+        ≤ ENNReal.ofReal (1 / 4) * 2 * (ENNReal.ofReal (bodyC R * τ ^ 3) *
+            ∫⁻ η, ‖A (-((2 * π)⁻¹ • η))‖ₑ ^ 2) := mul_le_mul' le_rfl h
+      _ = _ := by ring
+  · exact mul_le_mul' le_rfl (body_scalar F hR hτ _)
+
+
+end Change
 
 end MathlibExt.Analysis.Scattering.W12LowPiecesHS3D
