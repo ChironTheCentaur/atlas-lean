@@ -8,6 +8,9 @@ module
 public import MathlibExt.Analysis.Scattering.EdgeDipoleImages3D
 public import Mathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.MeasureTheory.Integral.Prod
+public import Mathlib.Analysis.SpecialFunctions.PolarCoord
+public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+public import Mathlib.Analysis.Calculus.ContDiff.Convolution
 
 /-!
 # The shifted quarter-space Poisson integral (AH106a adjacent-face, piece P2b)
@@ -247,5 +250,105 @@ theorem contDiff_cutoff_mul_edgePoisson (hg : ContDiff ℝ ∞ g) (hgc : HasComp
     {χ : R3 → ℝ} (hχ : ContDiff ℝ ∞ χ) (hs : ∀ x ∈ tsupport χ, x 1 < b + s) :
     ContDiff ℝ ∞ (fun x => χ x * edgePoisson c b s g x) :=
   contDiff_mul_of_tsupport_subset (isOpen_belowPoles b s) hχ (contDiffOn_edgePoisson hg hgc) hs
+
+/-! ## The Poisson kernel of the face -/
+
+/-- The half-space Poisson kernel at height `s`, times `2π`. -/
+noncomputable def poisson2 (s : ℝ) (u : ℝ × ℝ) : ℝ :=
+  s / ((u.1 ^ 2 + u.2 ^ 2 + s ^ 2) * √(u.1 ^ 2 + u.2 ^ 2 + s ^ 2))
+
+theorem integral_Ioi_radial_poisson {s : ℝ} (hs : 0 < s) :
+    ∫ r in Ioi (0 : ℝ), r * (s / ((r ^ 2 + s ^ 2) * √(r ^ 2 + s ^ 2))) = 1 := by
+  have hq : ∀ r : ℝ, 0 < r ^ 2 + s ^ 2 := fun r => by positivity
+  have hF : ∀ r, HasDerivAt (fun r : ℝ => -s * (√(r ^ 2 + s ^ 2))⁻¹)
+      (r * (s / ((r ^ 2 + s ^ 2) * √(r ^ 2 + s ^ 2)))) r := by
+    intro r
+    have h1 : HasDerivAt (fun r : ℝ => r ^ 2 + s ^ 2) (2 * r) r := by
+      simpa using (hasDerivAt_pow 2 r).add_const (s ^ 2)
+    have h2 := ((h1.sqrt (hq r).ne').inv (Real.sqrt_pos.2 (hq r)).ne').const_mul (-s)
+    convert h2 using 1
+    have hsq := Real.sq_sqrt (hq r).le
+    have hpos := Real.sqrt_pos.2 (hq r)
+    field_simp
+    rw [hsq]
+  have hcont : Continuous (fun r : ℝ => -s * (√(r ^ 2 + s ^ 2))⁻¹) := by
+    refine continuous_const.mul (Continuous.inv₀ (by fun_prop) fun r => (Real.sqrt_pos.2 (hq r)).ne')
+  rw [integral_Ioi_of_hasDerivAt_of_nonneg hcont.continuousWithinAt (fun r _ => hF r)
+    (fun r hr => by have := hq r; have := Real.sqrt_pos.2 (hq r); have : (0:ℝ) < r := hr; positivity)
+    (l := 0)]
+  · simp [Real.sqrt_sq hs.le, hs.ne']
+  · have : Tendsto (fun r : ℝ => √(r ^ 2 + s ^ 2)) atTop atTop := by
+      refine Real.tendsto_sqrt_atTop.comp (tendsto_atTop_add_const_right _ _ ?_)
+      exact tendsto_pow_atTop two_ne_zero
+    simpa using (this.inv_tendsto_atTop).const_mul (-s)
+
+theorem integral_poisson2 {s : ℝ} (hs : 0 < s) : ∫ u, poisson2 s u = 2 * Real.pi := by
+  rw [← integral_comp_polarCoord_symm, polarCoord_target]
+  have h : ∀ p : ℝ × ℝ, p.1 • poisson2 s (polarCoord.symm p) =
+      (p.1 * (s / ((p.1 ^ 2 + s ^ 2) * √(p.1 ^ 2 + s ^ 2)))) * (1 : ℝ) := by
+    intro p
+    have : (p.1 * Real.cos p.2) ^ 2 + (p.1 * Real.sin p.2) ^ 2 = p.1 ^ 2 := by
+      nlinarith [Real.sin_sq_add_cos_sq p.2]
+    simp [poisson2, polarCoord_symm_apply, this]
+  simp_rw [h]
+  rw [Measure.volume_eq_prod, ← Measure.prod_restrict,
+    integral_prod_mul (f := fun r : ℝ => r * (s / ((r ^ 2 + s ^ 2) * √(r ^ 2 + s ^ 2))))
+      (g := fun _ : ℝ => (1 : ℝ)), integral_Ioi_radial_poisson hs]
+  simp
+  rw [max_eq_left (by positivity)]; ring
+
+theorem integrable_poisson2 {s : ℝ} (hs : 0 < s) : Integrable (poisson2 s) :=
+  Integrable.of_integral_ne_zero (by rw [integral_poisson2 hs]; positivity)
+
+theorem poisson2_nonneg {s : ℝ} (hs : 0 < s) (u : ℝ × ℝ) : 0 ≤ poisson2 s u := by
+  unfold poisson2; positivity
+
+theorem poisson2_smul {s : ℝ} (hs : 0 < s) (u : ℝ × ℝ) :
+    poisson2 s (s • u) = poisson2 1 u / s ^ 2 := by
+  have hq : 0 < u.1 ^ 2 + u.2 ^ 2 + 1 := by positivity
+  have e1 : (s • u).1 ^ 2 + (s • u).2 ^ 2 + s ^ 2 = s ^ 2 * (u.1 ^ 2 + u.2 ^ 2 + 1) := by
+    simp [Prod.smul_fst, Prod.smul_snd]; ring
+  have e2 : √(s ^ 2 * (u.1 ^ 2 + u.2 ^ 2 + 1)) = s * √(u.1 ^ 2 + u.2 ^ 2 + 1) := by
+    rw [Real.sqrt_mul (by positivity), Real.sqrt_sq hs.le]
+  unfold poisson2
+  rw [e1, e2]
+  have := Real.sqrt_pos.2 hq
+  field_simp
+
+/-- **The Poisson kernel is an approximate identity** (pointwise, for bounded continuous data):
+`∫ P_s(u) f(v - u) du → 2π f(v)` as `s → 0⁺`. -/
+theorem tendsto_poisson2_conv {f : ℝ × ℝ → ℝ} (hf : Continuous f) {M : ℝ}
+    (hM : ∀ w, |f w| ≤ M) (v : ℝ × ℝ) :
+    Tendsto (fun s => ∫ u, poisson2 s u * f (v - u)) (𝓝[>] 0) (𝓝 (2 * Real.pi * f v)) := by
+  have hres : ∀ s, 0 < s → ∫ u, poisson2 s u * f (v - u) = ∫ u, poisson2 1 u * f (v - s • u) := by
+    intro s hs
+    have h := Measure.integral_comp_smul (μ := (volume : Measure (ℝ × ℝ)))
+      (fun u => poisson2 s u * f (v - u)) s
+    simp only [poisson2_smul hs] at h
+    rw [show Module.finrank ℝ (ℝ × ℝ) = 2 by simp] at h
+    have hs0 : (s ^ 2)⁻¹ ≠ 0 := by positivity
+    have hab : |(s ^ 2)⁻¹| = (s ^ 2)⁻¹ := abs_of_pos (by positivity)
+    have : ∫ u, poisson2 1 u / s ^ 2 * f (v - s • u) =
+        (s ^ 2)⁻¹ * ∫ u, poisson2 1 u * f (v - s • u) := by
+      rw [← integral_const_mul]; congr 1; funext u; ring
+    rw [this, hab, smul_eq_mul] at h
+    exact (mul_left_cancel₀ hs0 h).symm
+  have hlim : Tendsto (fun s : ℝ => ∫ u, poisson2 1 u * f (v - s • u)) (𝓝[>] (0 : ℝ))
+      (𝓝 (∫ u, poisson2 1 u * f v)) := by
+    refine tendsto_integral_filter_of_dominated_convergence (fun u => M * poisson2 1 u) ?_ ?_ ?_ ?_
+    · exact Eventually.of_forall fun s => ((integrable_poisson2 one_pos).aestronglyMeasurable.mul
+        (hf.comp (by fun_prop : Continuous fun u : ℝ × ℝ => v - s • u)).aestronglyMeasurable)
+    · exact Eventually.of_forall fun s => Eventually.of_forall fun u => by
+        rw [norm_mul, Real.norm_of_nonneg (poisson2_nonneg one_pos u), Real.norm_eq_abs, mul_comm]
+        exact mul_le_mul_of_nonneg_right (hM _) (poisson2_nonneg one_pos u)
+    · exact (integrable_poisson2 one_pos).const_mul M
+    · refine Eventually.of_forall fun u => ?_
+      have : Tendsto (fun s : ℝ => v - s • u) (𝓝[>] 0) (𝓝 v) := by
+        have h0 : Tendsto (fun s : ℝ => v - s • u) (𝓝 0) (𝓝 (v - (0 : ℝ) • u)) :=
+          (continuous_const.sub (continuous_id.smul continuous_const)).tendsto 0
+        simpa using h0.mono_left nhdsWithin_le_nhds
+      exact ((hf.tendsto v).comp this).const_mul _
+  rw [integral_mul_const, integral_poisson2 one_pos] at hlim
+  exact hlim.congr' (eventually_nhdsWithin_of_forall fun s hs => (hres s hs).symm)
 
 end MathlibExt.Analysis.Scattering.EdgePoissonIntegral3D
