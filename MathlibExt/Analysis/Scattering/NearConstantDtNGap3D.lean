@@ -234,4 +234,92 @@ theorem dtnGap_le_bilin_lift (g : H1Box3 L) :
   have := bilin_lift_le hL hc hA hEA g (weakAnisoDirichletLift_sub_mem hL hc hB hEB g)
   linarith
 
+/-! ### Continuity of the pairing, and equal `C²` data give zero gap -/
+
+theorem lift_smul (a : ℝ) (g : H1Box3 L) :
+    weakAnisoDirichletLift hL hc hA hEA (a • g) = a • weakAnisoDirichletLift hL hc hA hEA g := by
+  refine (weakAnisoDirichletLift_unique hL hc hA hEA ?_ fun e he => ?_).symm
+  · have := (H10Box3 L hL).smul_mem a (weakAnisoDirichletLift_sub_mem hL hc hA hEA g)
+    rwa [smul_sub] at this
+  · rw [h1AnisoBilin_smul_left hc hA hEA, weakAnisoDirichletLift_harmonic hL hc hA hEA g e he,
+      mul_zero]
+
+/-- The weak DtN pairing as a bilinear map. -/
+def pairingₗ : H1Box3 L →ₗ[ℝ] H1Box3 L →ₗ[ℝ] ℝ :=
+  LinearMap.mk₂ ℝ (weakAnisoDtNPairing hL hc hA hEA)
+    (fun g₁ g₂ h => by
+      unfold weakAnisoDtNPairing
+      rw [weakAnisoDirichletLift_add, h1AnisoBilin_add_left hc hA hEA])
+    (fun a g h => by
+      unfold weakAnisoDtNPairing
+      rw [lift_smul, h1AnisoBilin_smul_left hc hA hEA, smul_eq_mul])
+    (fun g h₁ h₂ => by
+      unfold weakAnisoDtNPairing
+      rw [h1AnisoBilin_add_right hc hA hEA])
+    (fun a g h => by
+      unfold weakAnisoDtNPairing
+      rw [h1AnisoBilin_smul_right hc hA hEA, smul_eq_mul])
+
+/-- `|⟨Λ_A g, h⟩| ≤ (C² / c) ‖g‖ ‖h‖`. -/
+theorem abs_pairing_le (g h : H1Box3 L) :
+    |weakAnisoDtNPairing hL hc hA hEA g h| ≤ C ^ 2 / c * ‖g‖ * ‖h‖ := by
+  have hCnn : 0 ≤ C := by
+    have h1 := ((hEA 0).2 ![1, 0, 0]).1; have h2 := ((hEA 0).2 ![1, 0, 0]).2
+    simp [Fin.sum_univ_three] at h1 h2; linarith
+  have h1 := abs_h1AnisoBilin_le hc hA hEA (weakAnisoDirichletLift hL hc hA hEA g) h
+  have h2 := gradNorm_lift_le hL hc hA hEA g
+  have hg := sqrt_gradNormSq_le_norm g
+  have hh := sqrt_gradNormSq_le_norm h
+  have hu : Real.sqrt (h1GradNormSq L (weakAnisoDirichletLift hL hc hA hEA g)) ≤ C / c * ‖g‖ := by
+    rw [div_mul_eq_mul_div, le_div_iff₀ hc]
+    nlinarith [Real.sqrt_nonneg (h1GradNormSq L g)]
+  unfold weakAnisoDtNPairing
+  calc _ ≤ _ := h1
+    _ ≤ C * (C / c * ‖g‖) * ‖h‖ := by
+        gcongr
+    _ = C ^ 2 / c * ‖g‖ * ‖h‖ := by ring
+
+/-- The weak DtN pairing as a continuous bilinear map. -/
+def pairingL : H1Box3 L →L[ℝ] H1Box3 L →L[ℝ] ℝ :=
+  (pairingₗ hL hc hA hEA).mkContinuous₂ (C ^ 2 / c) fun g h => by
+    rw [Real.norm_eq_abs]
+    exact abs_pairing_le hL hc hA hEA g h
+
+theorem pairingL_apply (g h : H1Box3 L) :
+    pairingL hL hc hA hEA g h = weakAnisoDtNPairing hL hc hA hEA g h := rfl
+
+theorem continuous_pairing :
+    Continuous fun p : H1Box3 L × H1Box3 L => weakAnisoDtNPairing hL hc hA hEA p.1 p.2 :=
+  (pairingL hL hc hA hEA).continuous₂
+
+/-- **Equal `C²` data give zero gap on all of `H¹(Q_L)`**, given density of `C²` in `H¹(Q_L)`
+(proved as `boxC2Dense`). -/
+theorem dtnGap_eq_zero_of_hasEqual
+    (hd : Dense {u : H1Box3 L | ∃ (g : R3 → ℝ) (hg : ContDiff ℝ 2 g),
+      u = embH1 L hL g (hg.of_le (by norm_num))})
+    (heq : HasEqualWeakH1AnisoDtN hL hc hA hB hEA hEB) (g h : H1Box3 L) :
+    dtnGap hL hc hA hB hEA hEB g h = 0 := by
+  have hcont := (continuous_pairing hL hc hA hEA).sub (continuous_pairing hL hc hB hEB)
+  have hext := Continuous.ext_on (hd.prod hd) hcont continuous_const
+    (fun p hp => by
+      obtain ⟨⟨g₁, hg₁, e₁⟩, ⟨h₁, hh₁, e₂⟩⟩ := hp
+      change weakAnisoDtNPairing hL hc hA hEA p.1 p.2 - weakAnisoDtNPairing hL hc hB hEB p.1 p.2 = 0
+      rw [e₁, e₂, heq g₁ h₁ hg₁ hh₁, sub_self])
+  exact congrFun hext (g, h)
+
+/-- Equal `C²` data is the case `ε = 0` of `GapLe`. -/
+theorem gapLe_zero_of_hasEqual
+    (hd : Dense {u : H1Box3 L | ∃ (g : R3 → ℝ) (hg : ContDiff ℝ 2 g),
+      u = embH1 L hL g (hg.of_le (by norm_num))})
+    (heq : HasEqualWeakH1AnisoDtN hL hc hA hB hEA hEB) : GapLe hL hc hA hB hEA hEB 0 :=
+  fun g h => by rw [dtnGap_eq_zero_of_hasEqual hL hc hA hB hEA hEB hd heq]; simp
+
+/-- Conversely, zero gap gives equal `C²` data. -/
+theorem hasEqual_of_gapLe_zero (h0 : GapLe hL hc hA hB hEA hEB 0) :
+    HasEqualWeakH1AnisoDtN hL hc hA hB hEA hEB := fun g h hg hh => by
+  have := h0 (embH1 L hL g (hg.of_le (by norm_num))) (embH1 L hL h (hh.of_le (by norm_num)))
+  simp only [zero_mul, abs_nonpos_iff] at this
+  unfold dtnGap at this
+  linarith
+
 end MathlibExt.Analysis.Scattering.NearConstantDtNGap3D

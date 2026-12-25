@@ -94,3 +94,39 @@ public import MathlibExt.Analysis.Scattering.NearConstantDtNGap3D
 /-- info: 'MathlibExt.Analysis.Scattering.NearConstantDtNGap3D.dtnGap_le_bilin_lift' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.NearConstantDtNGap3D.dtnGap_le_bilin_lift
+
+/-- info: 'MathlibExt.Analysis.Scattering.NearConstantDtNGap3D.lift_smul' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.NearConstantDtNGap3D.lift_smul
+
+/-- info: 'MathlibExt.Analysis.Scattering.NearConstantDtNGap3D.pairingₗ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.NearConstantDtNGap3D.pairingₗ
+
+/-- info: 'MathlibExt.Analysis.Scattering.NearConstantDtNGap3D.abs_pairing_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.NearConstantDtNGap3D.abs_pairing_le
+
+/-- info: 'MathlibExt.Analysis.Scattering.NearConstantDtNGap3D.pairingL' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.NearConstantDtNGap3D.pairingL
+
+/-- info: 'MathlibExt.Analysis.Scattering.NearConstantDtNGap3D.pairingL_apply' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.NearConstantDtNGap3D.pairingL_apply
+
+/-- info: 'MathlibExt.Analysis.Scattering.NearConstantDtNGap3D.continuous_pairing' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.NearConstantDtNGap3D.continuous_pairing
+
+/-- info: 'MathlibExt.Analysis.Scattering.NearConstantDtNGap3D.dtnGap_eq_zero_of_hasEqual' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.NearConstantDtNGap3D.dtnGap_eq_zero_of_hasEqual
+
+/-- info: 'MathlibExt.Analysis.Scattering.NearConstantDtNGap3D.gapLe_zero_of_hasEqual' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.NearConstantDtNGap3D.gapLe_zero_of_hasEqual
+
+/-- info: 'MathlibExt.Analysis.Scattering.NearConstantDtNGap3D.hasEqual_of_gapLe_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.NearConstantDtNGap3D.hasEqual_of_gapLe_zero
