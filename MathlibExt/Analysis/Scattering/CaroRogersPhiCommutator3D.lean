@@ -294,7 +294,8 @@ theorem norm_fderiv_crSymD_le (hM : 0 < M) (hMτ : M ≤ τ) (s : ℝ) (ξ : R3)
       |s| / 2 * (2 * π) ^ 2 * ((8 * |s - 2| + 12) / M ^ 2) * crSym M τ s ξ := by
   have hτ : 0 < τ := lt_of_lt_of_le hM hMτ
   rw [fderiv_crSymD_eq hM hτ, Complex.norm_real, Real.norm_eq_abs]
-  have hs4 : crSym M τ s ξ = crSym M τ (s - 4) ξ * (crSymSq M τ (freq ξ) * crSymSq M τ (freq ξ)) := by
+  have hs4 : crSym M τ s ξ =
+      crSym M τ (s - 4) ξ * (crSymSq M τ (freq ξ) * crSymSq M τ (freq ξ)) := by
     rw [← crSym_two, ← crSym_add hM hτ, ← crSym_add hM hτ]; ring_nf
   have hs2 : crSym M τ s ξ = crSym M τ (s - 2) ξ * crSymSq M τ (freq ξ) := by
     rw [← crSym_two, ← crSym_add hM hτ]; ring_nf
@@ -355,7 +356,8 @@ theorem norm_crComm_comm_le (hM : 0 < M) (hMτ : M ≤ τ) (s : ℝ) (u : 𝓢(R
     (hasTemperateGrowth_fderiv_apply (hasTemperateGrowth_crSymD hM hτ s) e2)
     (norm_fderiv_crSymD_le hM hMτ s) u
   have hn : ‖Complex.I / (2 * π) * (Complex.I / (2 * π))‖ = 1 / (2 * π) ^ 2 := by
-    rw [norm_mul, norm_div, Complex.norm_I, show ((2 : ℂ) * π) = ((2 * π : ℝ) : ℂ) by push_cast; ring,
+    rw [norm_mul, norm_div, Complex.norm_I,
+      show ((2 : ℂ) * π) = ((2 * π : ℝ) : ℂ) by push_cast; ring,
       Complex.norm_real, Real.norm_of_nonneg (by positivity)]
     ring
   rw [hn]
