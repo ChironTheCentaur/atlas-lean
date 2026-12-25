@@ -37,7 +37,7 @@ set_option autoImplicit false
 namespace MathlibExt.Analysis.Scattering.UnboundedMagneticUniformA3D
 
 open MeasureTheory Set FourierTransform
-open scoped ENNReal SchwartzMap
+open scoped ENNReal SchwartzMap ComplexConjugate
 
 open MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
 
@@ -226,6 +226,169 @@ theorem habCase1_sum {a C τ lam : ℝ} (hg : HabShellGain a C) (ha : 1 / 4 < a)
     _ = _ := by
         rw [show case1Const a C * lam ^ (1 - 2 * a) = K * (1 - r)⁻¹ by
             simp only [case1Const, K, r]; ring,
+          ENNReal.ofReal_mul hK]
+        ring
+
+/-! ### Case 2 (`λ² ≤ μτ`): the sector bound, as a named interface
+
+Haberman splits `E_l` into `M = ⌊(τ/μ)^{1/2}⌋` angular sectors, uses that `A_λ` (frequencies
+`≤ 2λ`) couples only neighbouring sectors, and applies Bernstein in each direction of a sector box
+`(μτ)^{1/2} × μ × μ`: `‖A_λ R_k Q_μ u‖₂ ≲ λ^{1/3} μ^{2/3} ‖A_λ‖₃ ‖R_k Q_μ u‖₂`.
+The interface below is the resulting pair bound (before the X-norm weights); `HabSectorPair`
+is proved in a later rung. -/
+
+/-- **Case-2 sector pair bound** with constant `C`: for `A = 𝓕⁻ H` with frequencies `≤ 2λ`, shells
+`μ ≤ ν` of the frame with `λ² ≤ μτ`,
+`|∫ A · Q_μ u · conj (Q_ν v)| ≤ C λ^{1/3} μ^{2/3} ‖A‖₃ ‖Q_μ u‖₂ ‖Q_ν v‖₂`. -/
+def HabSectorPair (C : ℝ) : Prop :=
+  ∀ (τ lam : ℝ) (F : HabFrame) (H : R3 → ℂ) (u v : 𝓢(R3, ℂ)) (j k : ℕ), 0 < τ → 0 < lam →
+    Integrable H → (∀ ξ, 2 * lam < ‖ξ‖ → H ξ = 0) → lam ^ 2 ≤ habLev τ (j + k) * τ →
+      ‖∫ x, 𝓕⁻ H x * habQ τ F (habLev τ (j + k)) u x * conj (habQ τ F (habLev τ j) v x)‖ₑ ≤
+        ENNReal.ofReal (C * lam ^ (1 / 3 : ℝ) * habLev τ (j + k) ^ (2 / 3 : ℝ)) *
+          eLpNorm (𝓕⁻ H) 3 volume * eLpNorm (habQ τ F (habLev τ (j + k)) u) 2 volume *
+            eLpNorm (habQ τ F (habLev τ j) v) 2 volume
+
+/-- The case-2 pair weight on every frame: with `μ = ν 2^{-k}`, `ν ≥ 1`,
+`τ · C λ^{1/3} μ^{2/3} · (2/(τμ))^{1/2} (2/(τν))^{1/2} ≤ 2C (2^{-1/6})^k λ^{1/3}`. -/
+theorem case2_pair_le {C τ lam ν : ℝ} (hC : 0 ≤ C) (hτ : 0 < τ) (hlam : 0 < lam) (hν : 1 ≤ ν)
+    (k : ℕ) :
+    τ * (C * lam ^ (1 / 3 : ℝ) * (ν * (1 / 2) ^ k) ^ (2 / 3 : ℝ)) *
+        ((2 / (τ * (ν * (1 / 2) ^ k))) ^ (1 / 2 : ℝ) * (2 / (τ * ν)) ^ (1 / 2 : ℝ)) ≤
+      (2 * C) * ((1 / 2 : ℝ) ^ (1 / 6 : ℝ)) ^ k * lam ^ (1 / 3 : ℝ) := by
+  have hν0 : 0 < ν := by linarith
+  set μ := ν * (1 / 2) ^ k with hμ_def
+  have hμ : 0 < μ := by positivity
+  have hB1 : (2 / (τ * μ)) ^ (1 / 2 : ℝ) = 2 ^ (1 / 2 : ℝ) * (τ * μ) ^ (-(1 / 2) : ℝ) := by
+    rw [div_eq_mul_inv, Real.mul_rpow (by norm_num) (inv_nonneg.2 (mul_pos hτ hμ).le),
+      Real.inv_rpow (mul_pos hτ hμ).le, ← Real.rpow_neg (mul_pos hτ hμ).le]
+  have hB2 : (2 / (τ * ν)) ^ (1 / 2 : ℝ) = 2 ^ (1 / 2 : ℝ) * (τ * ν) ^ (-(1 / 2) : ℝ) := by
+    rw [div_eq_mul_inv, Real.mul_rpow (by norm_num) (inv_nonneg.2 (mul_pos hτ hν0).le),
+      Real.inv_rpow (mul_pos hτ hν0).le, ← Real.rpow_neg (mul_pos hτ hν0).le]
+  have h2 : (2 : ℝ) ^ (1 / 2 : ℝ) * 2 ^ (1 / 2 : ℝ) = 2 := by
+    rw [← Real.rpow_add (by norm_num)]; norm_num
+  have hB : (2 / (τ * μ)) ^ (1 / 2 : ℝ) * (2 / (τ * ν)) ^ (1 / 2 : ℝ) =
+      2 * ((τ * μ) ^ (-(1 / 2) : ℝ) * (τ * ν) ^ (-(1 / 2) : ℝ)) := by
+    rw [hB1, hB2]
+    linear_combination ((τ * μ) ^ (-(1 / 2) : ℝ) * (τ * ν) ^ (-(1 / 2) : ℝ)) * h2
+  rw [hB]
+  have hW : τ * μ ^ (2 / 3 : ℝ) * ((τ * μ) ^ (-(1 / 2) : ℝ) * (τ * ν) ^ (-(1 / 2) : ℝ)) ≤
+      ((1 / 2 : ℝ) ^ (1 / 6 : ℝ)) ^ k := by
+    have hLμ : Real.log μ = Real.log ν - k * Real.log 2 := by
+      rw [hμ_def, Real.log_mul hν0.ne' (by positivity), Real.log_pow, one_div, Real.log_inv]
+      ring
+    have hLν : 0 ≤ Real.log ν := Real.log_nonneg hν
+    have e1 : τ * μ ^ (2 / 3 : ℝ) * ((τ * μ) ^ (-(1 / 2) : ℝ) * (τ * ν) ^ (-(1 / 2) : ℝ)) =
+        Real.exp (Real.log τ + (2 / 3) * Real.log μ -
+          (1 / 2) * (Real.log τ + Real.log μ) - (1 / 2) * (Real.log τ + Real.log ν)) := by
+      rw [Real.rpow_def_of_pos hμ, Real.rpow_def_of_pos (by positivity),
+        Real.rpow_def_of_pos (by positivity), Real.log_mul hτ.ne' hμ.ne',
+        Real.log_mul hτ.ne' hν0.ne', show τ = Real.exp (Real.log τ) from (Real.exp_log hτ).symm]
+      rw [Real.log_exp, ← Real.exp_add, ← Real.exp_add, ← Real.exp_add]
+      congr 1; ring
+    have e2 : ((1 / 2 : ℝ) ^ (1 / 6 : ℝ)) ^ k = Real.exp (-(k * (1 / 6) * Real.log 2)) := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num), Real.rpow_def_of_pos (by norm_num),
+        one_div, Real.log_inv]
+      congr 1; ring
+    rw [e1, e2]
+    refine Real.exp_le_exp.2 ?_
+    rw [hLμ]
+    nlinarith
+  have hc0 : 0 ≤ 2 * C * lam ^ (1 / 3 : ℝ) := by positivity
+  calc τ * (C * lam ^ (1 / 3 : ℝ) * μ ^ (2 / 3 : ℝ)) *
+        (2 * ((τ * μ) ^ (-(1 / 2) : ℝ) * (τ * ν) ^ (-(1 / 2) : ℝ)))
+      = (2 * C * lam ^ (1 / 3 : ℝ)) *
+          (τ * μ ^ (2 / 3 : ℝ) * ((τ * μ) ^ (-(1 / 2) : ℝ) * (τ * ν) ^ (-(1 / 2) : ℝ))) := by
+        ring
+    _ ≤ (2 * C * lam ^ (1 / 3 : ℝ)) * ((1 / 2 : ℝ) ^ (1 / 6 : ℝ)) ^ k :=
+        mul_le_mul_of_nonneg_left hW hc0
+    _ = _ := by ring
+
+/-- The case-2 constant `2C (1 - 2^{-1/6})⁻¹`. -/
+def case2Const (C : ℝ) : ℝ := 2 * C * (1 - (1 / 2 : ℝ) ^ (1 / 6 : ℝ))⁻¹
+
+/-- **Case 2 of Lemma U1(i), summed, on every frame**, from the sector interface:
+`Σ τ |∫ A Q_μ u conj(Q_ν v)| ≤ case2Const C · λ^{1/3} ‖A‖₃ ‖u‖_{X^{1/2}} ‖v‖_{X^{1/2}}` over shells
+`μ ≤ ν`, `ν ≥ 1`, `λ² ≤ μτ`. The exponent `1/3` is the paper's (this is where `s > 1/3` comes from).
+-/
+theorem habCase2_sum {C τ lam : ℝ} (hs : HabSectorPair C) (hC : 0 ≤ C) (hτ : 0 < τ)
+    (hlam : 0 < lam) (F : HabFrame) {H : R3 → ℂ} (hH : Integrable H)
+    (hHs : ∀ ξ, 2 * lam < ‖ξ‖ → H ξ = 0) (u v : 𝓢(R3, ℂ)) :
+    ∑' j, ∑' k, (if 1 ≤ habLev τ j ∧ lam ^ 2 ≤ habLev τ (j + k) * τ then
+        ENNReal.ofReal τ * ‖∫ x, 𝓕⁻ H x * habQ τ F (habLev τ (j + k)) u x *
+          conj (habQ τ F (habLev τ j) v x)‖ₑ else 0) ≤
+      ENNReal.ofReal (case2Const C * lam ^ (1 / 3 : ℝ)) * eLpNorm (𝓕⁻ H) 3 volume *
+        habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ) := by
+  set r : ℝ := (1 / 2 : ℝ) ^ (1 / 6 : ℝ)
+  have hr0 : 0 ≤ r := by positivity
+  have hr1 : r < 1 := Real.rpow_lt_one (by norm_num) (by norm_num) (by norm_num)
+  set K : ℝ := 2 * C * lam ^ (1 / 3 : ℝ)
+  have hK : 0 ≤ K := by positivity
+  set NA := eLpNorm (𝓕⁻ H) 3 volume
+  set x : ℕ → ℝ≥0∞ := fun i => habQX τ F (habLev τ i) u ^ (1 / 2 : ℝ)
+  set y : ℕ → ℝ≥0∞ := fun i => habQX τ F (habLev τ i) v ^ (1 / 2 : ℝ)
+  have hterm : ∀ j k, (if 1 ≤ habLev τ j ∧ lam ^ 2 ≤ habLev τ (j + k) * τ then
+      ENNReal.ofReal τ * ‖∫ x, 𝓕⁻ H x * habQ τ F (habLev τ (j + k)) u x *
+        conj (habQ τ F (habLev τ j) v x)‖ₑ else 0) ≤
+      ENNReal.ofReal K * NA * (ENNReal.ofReal r ^ k * x (j + k) * y j) := by
+    intro j k
+    split_ifs with hcond
+    swap
+    · exact zero_le
+    obtain ⟨hν1, hcase⟩ := hcond
+    have hp0 := hs τ lam F H u v j k hτ hlam hH hHs hcase
+    have h2u := eLpNorm_habQ_two_le hτ (habLev_pos hτ (j + k)) (eight_habLev_le hτ (j + k)) F u
+    have h2v := eLpNorm_habQ_two_le hτ (habLev_pos hτ j) (eight_habLev_le hτ j) F v
+    rw [habLev_add] at hp0 h2u
+    have hp := case2_pair_le hC hτ hlam hν1 k
+    have hl0 := habLev_pos hτ j
+    set μ := habLev τ j * (1 / 2) ^ k
+    have hμ0 : 0 < μ := by positivity
+    calc _ ≤ ENNReal.ofReal τ * (ENNReal.ofReal (C * lam ^ (1 / 3 : ℝ) * μ ^ (2 / 3 : ℝ)) * NA *
+          (ENNReal.ofReal (2 / (τ * μ)) ^ (1 / 2 : ℝ) * habQX τ F μ u ^ (1 / 2 : ℝ)) *
+          (ENNReal.ofReal (2 / (τ * habLev τ j)) ^ (1 / 2 : ℝ) * y j)) := by
+          rw [habLev_add]
+          refine mul_le_mul' le_rfl (hp0.trans ?_)
+          exact mul_le_mul' (mul_le_mul' le_rfl h2u) h2v
+      _ = ENNReal.ofReal (τ * (C * lam ^ (1 / 3 : ℝ) * μ ^ (2 / 3 : ℝ)) *
+            ((2 / (τ * μ)) ^ (1 / 2 : ℝ) * (2 / (τ * habLev τ j)) ^ (1 / 2 : ℝ))) * NA *
+            (x (j + k) * y j) := by
+          simp only [x]; rw [habLev_add]
+          have hc1 : 0 ≤ C * lam ^ (1 / 3 : ℝ) * μ ^ (2 / 3 : ℝ) := by positivity
+          have hP : 0 ≤ (2 / (τ * μ)) ^ (1 / 2 : ℝ) := by positivity
+          rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num : (0 : ℝ) ≤ 1 / 2),
+            ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num : (0 : ℝ) ≤ 1 / 2),
+            ENNReal.ofReal_mul (mul_nonneg hτ.le hc1), ENNReal.ofReal_mul hτ.le,
+            ENNReal.ofReal_mul hP]
+          ring
+      _ ≤ ENNReal.ofReal (2 * C * r ^ k * lam ^ (1 / 3 : ℝ)) * NA * (x (j + k) * y j) :=
+          mul_le_mul' (mul_le_mul' (ENNReal.ofReal_le_ofReal hp) le_rfl) le_rfl
+      _ = _ := by
+          rw [show 2 * C * r ^ k * lam ^ (1 / 3 : ℝ) = K * r ^ k by simp only [K]; ring,
+            ENNReal.ofReal_mul hK, ← ENNReal.ofReal_pow hr0]
+          ring
+  have hx : ∑' i, x i ^ 2 ≤ habX τ F (1 / 2) u := by
+    refine le_trans (le_of_eq ?_) (tsum_habQX_le hτ F u)
+    congr 1; funext i
+    simp only [x]; rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; norm_num
+  have hy : ∑' i, y i ^ 2 ≤ habX τ F (1 / 2) v := by
+    refine le_trans (le_of_eq ?_) (tsum_habQX_le hτ F v)
+    congr 1; funext i
+    simp only [y]; rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; norm_num
+  have hgeom : (1 - ENNReal.ofReal r)⁻¹ = ENNReal.ofReal (1 - r)⁻¹ := by
+    rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_sub _ hr0, ENNReal.ofReal_inv_of_pos (by linarith)]
+  calc _ ≤ ∑' j, ∑' k, ENNReal.ofReal K * NA * (ENNReal.ofReal r ^ k * x (j + k) * y j) :=
+        tsum_le_tsum fun j => tsum_le_tsum fun k => hterm j k
+    _ = ENNReal.ofReal K * NA * ∑' j, ∑' k, ENNReal.ofReal r ^ k * x (j + k) * y j := by
+        simp_rw [ENNReal.tsum_mul_left]
+    _ ≤ ENNReal.ofReal K * NA * ((1 - ENNReal.ofReal r)⁻¹ * (∑' i, x i ^ 2) ^ (1 / 2 : ℝ) *
+          (∑' j, y j ^ 2) ^ (1 / 2 : ℝ)) := mul_le_mul' le_rfl (tsum_tsum_geom_mul_le x y)
+    _ ≤ ENNReal.ofReal K * NA * (ENNReal.ofReal (1 - r)⁻¹ * habX τ F (1 / 2) u ^ (1 / 2 : ℝ) *
+          habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) := by
+        rw [hgeom]
+        gcongr
+    _ = _ := by
+        rw [show case2Const C * lam ^ (1 / 3 : ℝ) = K * (1 - r)⁻¹ by
+            simp only [case2Const, K, r]; ring,
           ENNReal.ofReal_mul hK]
         ring
 
