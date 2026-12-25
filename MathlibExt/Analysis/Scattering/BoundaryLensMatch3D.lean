@@ -582,6 +582,96 @@ theorem travelTime_eq_of_riemDist_eq {g gh : E3 → E3 →L[ℝ] E3} (hgc : Cont
   exact unitTravelTime_eq_of_boundaryDist_eq_tangential (by norm_num) hGh hG hR hL hRL hmgh hmg
     hbh hb hminh hmin hfvh hfv hdist hq hq' rfl htan
 
+/-- The first-variation step of `unitTravelTime_eq_of_boundaryDist_eq_tangential`, keeping its
+by-product: the two inward unit data have the **same exit point**. -/
+lemma exitPoint_eq_of_boundaryDist_eq_tangential {G₁ G₂ : E3 → E3 →L[ℝ] E3}
+    (hG₁ : IsCometric G₁) (hG₂ : IsCometric G₂) {L : ℝ} (hL : 0 < L)
+    (hRL : Real.sqrt 3 * L / 2 ≤ R) {g₁ g₂ : AnisotropicCalderon3D.AnisoMatR 3}
+    (hg₂ : ∀ x v, (g₂ x).mulVec (G₂ x v).ofLp = v.ofLp)
+    (hNT₂ : IsNonTrappingBandMetric hG₂ hR L (1 / 2) (1 / 2))
+    (hmin₂ : MetricChordsMinimize hG₂ hR g₂ L)
+    (hfv₁ : HasBoundaryFirstVariation hG₁ hR g₁ L) (hfv₂ : HasBoundaryFirstVariation hG₂ hR g₂ L)
+    (hdist : ∀ p ∈ frontier (openCube 3 L), ∀ p' ∈ frontier (openCube 3 L),
+      riemDist (closure (openCube 3 L)) g₁ p p' = riemDist (closure (openCube 3 L)) g₂ p p')
+    {q q' : Phase 3} (hq : q ∈ unitInflow (G := G₁) L) (hq' : q' ∈ unitInflow (G := G₂) L)
+    (hx : q'.1 = q.1)
+    (htan : ∀ i s, q.1 ∈ openFace L i s → ∀ j, j ≠ i → q'.2 j = q.2 j) :
+    metricExitPoint hG₁ hR L q = metricExitPoint hG₂ hR L q' := by
+  obtain ⟨⟨i, s, hface, hinw⟩, hE⟩ := hq
+  have hfr : q.1 ∈ frontier (openCube 3 L) := openFace_subset_frontier hL i s hface
+  have htan' := htan i s hface
+  set y₂ := metricExitPoint hG₂ hR L q'
+  have hy₂ : y₂ ∈ frontier (openCube 3 L) := metricExitPoint_mem_frontier hG₂ hR hL hNT₂ hq'
+  have hne : y₂ ≠ q.1 := by
+    intro hyx
+    have hpos := travelTimeH_pos (contDiff_metricHam hG₂.smooth) hR (isCoerciveOn_metricHam hG₂ R)
+      hL hRL (by norm_num) (by norm_num) hNT₂ hq'
+    have h1 := metricTravelTime_eq_riemDist hG₂ hR (by norm_num) hL hRL hg₂ hNT₂ hmin₂ hq'
+    change 0 < metricTravelTime hG₂ hR L q' at hpos
+    rw [show metricExitPoint hG₂ hR L q' = q'.1 by rw [hx]; exact hyx] at h1
+    have h0 := riemDist_self_le (hx ▸ hfr) (g := g₂)
+    linarith
+  have hp₂ := hfv₂.exit_partials q' hq' i s (hx ▸ hface)
+  have hp₁ : HasFacePartials g₁ L i q.1 y₂ (-q.2) := by
+    intro j hj
+    have h2 := hp₂ j hj
+    rw [hx] at h2
+    simp only [PiLp.neg_apply, htan' j hj] at h2
+    refine h2.congr_of_eventuallyEq ?_
+    filter_upwards [eventually_mem_openFace hface hj] with h hh
+    exact hdist _ (openFace_subset_frontier hL i s hh) _ hy₂
+  obtain ⟨η, hηE, hηtan, hcase⟩ := hfv₁.partials_exit i s q.1 hface y₂ hy₂ hne (-q.2) hp₁
+  have hE' : metricHam G₁ (q.1, q.2) = 1 / 2 := le_antisymm hE.2 hE.1
+  have hin : faceSign s * (G₁ q.1 q.2) i < 0 := by rwa [momGrad_metricHam hG₁] at hinw
+  have hηt : ∀ j, j ≠ i → η j = q.2 j := fun j hj => by
+    have := hηtan j hj; simp only [PiLp.neg_apply] at this; linarith
+  have hηin : faceSign s * (G₁ q.1 η) i < 0 ∨ (G₁ q.1 η) i = 0 := by
+    rcases hcase with ⟨⟨⟨i', s', hface', hinw'⟩, -⟩, -⟩ | h
+    · obtain ⟨rfl, rfl⟩ := openFace_unique hL hface hface'
+      left; rwa [momGrad_metricHam hG₁] at hinw'
+    · exact Or.inr h
+  have hηeq : η = q.2 := eq_of_tangential_eq hG₁ hE' hηE hηt hin hηin
+  rcases hcase with ⟨-, h⟩ | h
+  · rw [hηeq] at h; exact h
+  · exfalso; rw [hηeq] at h; rw [h, mul_zero] at hin; exact lt_irrefl _ hin
+
+include hG hGh in
+/-- **Equal boundary distances match the exit points** (same setting as
+`travelTime_eq_of_riemDist_eq`). -/
+theorem exitPoint_eq_of_riemDist_eq {g gh : E3 → E3 →L[ℝ] E3} (hgc : Continuous g)
+    (hgG : ∀ x, (g x).comp (G x) = ContinuousLinearMap.id ℝ E3)
+    (hghGh : ∀ x, (gh x).comp (Gh x) = ContinuousLinearMap.id ℝ E3)
+    {L L' : ℝ} (hL : 0 < L) (hLL : L < L') (hRL : Real.sqrt 3 * L / 2 ≤ R)
+    {U Uh : Set E3} (hU : IsMetricSimpleOn hG hR U) (hUh : IsMetricSimpleOn hGh hR Uh)
+    (hQU : closure (openCube 3 L') ⊆ U) (hQUh : closure (openCube 3 L') ⊆ Uh)
+    {T Th : ℝ} (hNT : IsMetricNonTrappingOn hG hR U T) (hNTh : IsMetricNonTrappingOn hGh hR Uh Th)
+    (hcube : IsMetricCubeConvex hG hR L) (hcubeh : IsMetricCubeConvex hGh hR L)
+    (hdist : ∀ p ∈ frontier (openCube 3 L), ∀ p' ∈ frontier (openCube 3 L),
+      riemDist (closure (openCube 3 L)) (clmMetric gh) p p' =
+        riemDist (closure (openCube 3 L)) (clmMetric g) p p')
+    {y θh θ : E3} (hq : (y, θh) ∈ unitInflow (G := Gh) L) (hq' : (y, θ) ∈ unitInflow (G := G) L)
+    (htan : ∀ i s, y ∈ openFace L i s → ∀ j, j ≠ i → θ j = θh j) :
+    metricExitPoint hGh hR L (y, θh) = metricExitPoint hG hR L (y, θ) := by
+  have hcl : closure (openCube 3 L) ⊆ closure (openCube 3 L') :=
+    (closure_openCube_subset_openCube_of_lt hLL).trans subset_closure
+  have hQLU : closure (openCube 3 L) ⊆ U := hcl.trans hQU
+  have hQLUh : closure (openCube 3 L) ⊆ Uh := hcl.trans hQUh
+  have hoU : ∀ {L₀}, L₀ ≤ L' → openCube 3 L₀ ⊆ U := fun h =>
+    (openCube_mono h).trans (subset_closure.trans hQU)
+  have hoUh : ∀ {L₀}, L₀ ≤ L' → openCube 3 L₀ ⊆ Uh := fun h =>
+    (openCube_mono h).trans (subset_closure.trans hQUh)
+  have hb := isNonTrappingBand_of_nonTrappingOn hG hR hNT (hoU hLL.le)
+  have hbh := isNonTrappingBand_of_nonTrappingOn hGh hR hNTh (hoUh hLL.le)
+  have hb' := isNonTrappingBand_of_nonTrappingOn hG hR hNT (hoU le_rfl)
+  have hmg := clmMetric_mulVec hgG
+  have hmgh := clmMetric_mulVec hghGh
+  have hmin := metricChordsMinimize_of_isMetricSimpleOn hG hR (by norm_num) hL hRL
+    (continuous_clmMetric hgc) hmg hb hU hLL hQU hb'
+  have hfv := hasBoundaryFirstVariation_of_simple hG hR hL hRL hb hU hQLU hcube hmg
+  have hfvh := hasBoundaryFirstVariation_of_simple hGh hR hL hRL hbh hUh hQLUh hcubeh hmgh
+  exact exitPoint_eq_of_boundaryDist_eq_tangential hR hGh hG hL hRL hmg hb hmin hfvh hfv hdist
+    hq hq' rfl htan
+
 include hG hGh in
 /-- **The extended isometry is a bijection of the cube (rungs 4b + 4c).** Let `g`, `ĝ` be simple
 on open sets `U`, `Û` containing a larger closed cube `Q̄_{L'}`, both cube-convex on `Q_L`, with
@@ -693,6 +783,120 @@ theorem closure_subset_isoRegion_and_bijOn {g gh : E3 → E3 →L[ℝ] E3} (hg :
   · rw [hiso]
     exact bijOn_lensMap hG hGh hR hUo hUb hUs hconj hconv hNT hUho hUhb hUhs hconjh hconvh hNTh
       hyU hyUh hQLU hQLUh hA'A hAA' hseg hseg'
+
+include hG hGh in
+/-- **The extended isometry fixes the boundary (rung 4c).** In the setting of
+`closure_subset_isoRegion_and_bijOn`, assume moreover that the bottom face is strictly convex for
+`ĝ` at `y`: no `ĝ`-geodesic from `y` that starts tangent to the face stays in the closed cube.
+Then `Φ = id` on `∂Q`: a boundary point `z` is the exit point of the inward `ĝ`-datum from `y`
+towards it, equal boundary distances make it the exit point of the matched `g`-datum too, and the
+travel times agree. -/
+theorem isoMap_eq_self_of_mem_frontier {g gh : E3 → E3 →L[ℝ] E3} (hg : IsCometric g)
+    (hgh : IsCometric gh)
+    (hgG : ∀ x, (g x).comp (G x) = ContinuousLinearMap.id ℝ E3)
+    (hGg : ∀ x, (G x).comp (g x) = ContinuousLinearMap.id ℝ E3)
+    (hghGh : ∀ x, (gh x).comp (Gh x) = ContinuousLinearMap.id ℝ E3)
+    {L L' : ℝ} (hL : 0 < L) (hLL : L < L') (hRL : Real.sqrt 3 * L / 2 ≤ R)
+    {U : Set E3} {T : ℝ} (hUo : IsOpen U) (hUb : U ⊆ closedBall 0 R) (hUs : IsSimplyConnected U)
+    (hconj : MetricNoConjugatePointsOn hG hR U) (hconv : IsMetricPolarConvexOn hG hR U)
+    (hNT : IsMetricNonTrappingOn hG hR U T)
+    {Uh : Set E3} {Th : ℝ} (hUho : IsOpen Uh) (hUhb : Uh ⊆ closedBall 0 R)
+    (hUhs : IsSimplyConnected Uh) (hconjh : MetricNoConjugatePointsOn hGh hR Uh)
+    (hconvh : IsMetricPolarConvexOn hGh hR Uh) (hNTh : IsMetricNonTrappingOn hGh hR Uh Th)
+    (hQU : closure (openCube 3 L') ⊆ U) (hQUh : closure (openCube 3 L') ⊆ Uh)
+    (hcube : IsMetricCubeConvex hG hR L) (hcubeh : IsMetricCubeConvex hGh hR L)
+    (hdist : ∀ p ∈ frontier (openCube 3 L), ∀ p' ∈ frontier (openCube 3 L),
+      riemDist (closure (openCube 3 L)) (clmMetric gh) p p' =
+        riemDist (closure (openCube 3 L)) (clmMetric g) p p')
+    {y : E3} (hy : y ∈ openFace L 0 false)
+    (hstrict : ∀ θ, metricHam Gh (y, θ) = 1 / 2 → (Gh y θ) 0 = 0 → ∀ T > 0,
+      ¬ ∀ t ∈ Icc 0 T, (metricFlow hGh hR t (y, θ)).1 ∈ closure (openCube 3 L))
+    {Ψ : E3 → E3} {V : Set E3} (hVo : IsOpen V)
+    (hyV : y ∈ V) (hΨy : Ψ y = y) (hΨd : DifferentiableAt ℝ Ψ y)
+    (hpb : ∀ u u' : E3, ⟪gh y u, u'⟫ = ⟪g (Ψ y) (fderiv ℝ Ψ y u), fderiv ℝ Ψ y u'⟫)
+    (hfix : ∀ z ∈ V, z 0 = -(L / 2) → Ψ z = z)
+    (hin : ∀ z ∈ V, -(L / 2) ≤ z 0 → -(L / 2) ≤ (Ψ z) 0) :
+    ∀ z ∈ frontier (openCube 3 L), isoMap hG hGh hR (g := g) Ψ y Uh z = z := by
+  set Q := closure (openCube 3 L) with hQ
+  have hcl : Q ⊆ closure (openCube 3 L') :=
+    (closure_openCube_subset_openCube_of_lt hLL).trans subset_closure
+  have hQLU : Q ⊆ U := hcl.trans hQU
+  have hQLUh : Q ⊆ Uh := hcl.trans hQUh
+  have hyQ : y ∈ Q := frontier_subset_closure (openFace_subset_frontier hL 0 false hy)
+  have hyUh := hQLUh hyQ
+  have hyR : ‖y‖ < R := norm_lt_of_mem_open_subset hR hUho hUhb hyUh
+  have hy0 : y 0 = -(L / 2) := by
+    have h := hy.1; rw [faceSign_false] at h; linarith
+  have hSU := isMetricSimpleOn_of_noConjugatePoints hG hR hUo hUb hUs hconj hconv hNT
+  have hSUh := isMetricSimpleOn_of_noConjugatePoints hGh hR hUho hUhb hUhs hconjh hconvh hNTh
+  obtain ⟨-, hA1, htanA, a, ha, hA3⟩ :=
+    liftL_props hy0 hVo hyV hΨy hΨd hpb hfix hin hgh hGg hghGh (G := G) (Gh := Gh)
+  set A := liftL Gh g Ψ y with hA
+  have hface : ∀ i s, y ∈ openFace L i s → i = 0 := fun i s h =>
+    ((openFace_unique hL hy h).1).symm
+  have hB := bijOn_metricExp_expDomain hGh hR hUho hUhb hUhs hconjh hconvh hNTh hyUh
+  set inv := invFunOn (metricExp hGh hR y) (metricExpDomain hGh hR y Uh) with hinv
+  intro z hz
+  have hzQ : z ∈ Q := frontier_subset_closure hz
+  have hzU := hQLUh hzQ
+  have hzO : z ∉ openCube 3 L := by
+    have h := hz; rw [(isOpen_openCube L).frontier_eq] at h; exact h.2
+  have hdz : inv z ∈ metricExpDomain hGh hR y Uh ∧ metricExp hGh hR y (inv z) = z :=
+    ⟨hB.surjOn.mapsTo_invFunOn hzU, hB.surjOn.rightInvOn_invFunOn hzU⟩
+  have hiso : isoMap hG hGh hR (g := g) Ψ y Uh z = metricExp hG hR y (A (inv z)) := by
+    simp only [isoMap, hΨy, hA, hinv]
+  rw [hiso]
+  by_cases hzy : z = y
+  · have h0 : inv y = 0 := by
+      have := hB.injOn.leftInvOn_invFunOn (mem_insert (0 : E3) _)
+      rwa [metricExp_zero] at this
+    rw [hzy, h0, map_zero, metricExp_zero]
+  have hζ0 : inv z ≠ 0 := fun h => by
+    have := hdz.2; rw [h, metricExp_zero] at this; exact hzy this.symm
+  have hpol : inv z ∈ metricPolarDomain hGh hR y Uh := hdz.1.resolve_left hζ0
+  set N := metricNorm Gh y (inv z) with hNdef
+  set θ := metricDir Gh y (inv z) with hθdef
+  have hN : 0 < N := metricNorm_pos hGh (p := y) hζ0
+  have hθ : metricHam Gh (y, θ) = 1 / 2 := metricHam_metricDir hGh (p := y) hζ0
+  have hζθ : inv z = N • θ := (smul_metricDir hGh y (inv z)).symm
+  have hball : ∀ t ∈ Icc 0 N, ‖(metricFlow hGh hR t (y, θ)).1‖ ≤ R := by
+    intro t ht
+    rcases ht.1.eq_or_lt with h0 | hpos
+    · rw [← h0, metricFlow_zero]; exact hyR.le
+    · have hs : t / N ∈ Ioc (0 : ℝ) 1 := ⟨div_pos hpos hN, (div_le_one hN).2 ht.2⟩
+      have h := hpol.2 _ hs
+      rw [metricExp_smul hGh hR _ _ hs.1, div_mul_cancel₀ _ hN.ne'] at h
+      exact mem_closedBall_zero_iff.1 (hUhb h)
+  have hendN : (metricFlow hGh hR N (y, θ)).1 = z := hdz.2
+  have hchord : ∀ t ∈ Icc 0 N, (metricFlow hGh hR t (y, θ)).1 ∈ Q :=
+    hcubeh.closed y θ hθ N hN.le hball hyQ (by rw [hendN]; exact hzQ)
+  have hnn := inward_of_chord_mem_closure hGh hR hy0 hyR.le hθ hN hchord
+  have hpos : 0 < (Gh y θ) 0 :=
+    lt_of_le_of_ne hnn fun h => hstrict θ hθ h.symm N hN hchord
+  have hq : (y, θ) ∈ unitInflow (G := Gh) L :=
+    ⟨⟨0, false, hy, by rw [momGrad_metricHam hGh, faceSign_false]; linarith⟩,
+      by rw [hθ]; exact ⟨le_rfl, le_rfl⟩⟩
+  have hinh := hcubeh.inflow (y, θ) hq N hball (by rw [hendN]; exact hzQ)
+  have hτ : metricTravelTime hGh hR L (y, θ) = N :=
+    metricTravelTime_eq_of_inside hGh hR hN hinh (by rw [hendN]; exact hzO)
+  have hexh : metricExitPoint hGh hR L (y, θ) = z := by
+    rw [metricExitPoint, hτ, hendN]
+  have hAθ : metricHam G (y, A θ) = 1 / 2 := by rw [hA1, hθ]
+  have hq' : (y, A θ) ∈ unitInflow (G := G) L :=
+    ⟨⟨0, false, hy, by
+        rw [momGrad_metricHam hG, faceSign_false]
+        change -1 * (G y (A θ)) 0 < 0
+        rw [hA3]; nlinarith⟩,
+      by rw [hAθ]; exact ⟨le_rfl, le_rfl⟩⟩
+  have htan : ∀ i s, y ∈ openFace L i s → ∀ j, j ≠ i → A θ j = θ j := fun i s hfi j hj => by
+    obtain rfl := hface i s hfi; exact htanA θ j hj
+  have hex := exitPoint_eq_of_riemDist_eq hG hGh hR hg.smooth.continuous hgG hghGh hL hLL hRL
+    hSU hSUh hQU hQUh hNT hNTh hcube hcubeh hdist hq hq' htan
+  have hτg := travelTime_eq_of_riemDist_eq hG hGh hR hg.smooth.continuous hgh.smooth.continuous
+    hgG hghGh hL hLL hRL hSU hSUh hQU hQUh hNT hNTh hcube hcubeh hdist hq hq' htan
+  have hAζ : A (inv z) = N • A θ := by rw [hζθ, map_smul]
+  rw [hAζ, metricExp_smul hG hR _ _ hN, metricNorm_eq_one hAθ, metricDir_eq_self hAθ, mul_one,
+    ← hexh, hex, metricExitPoint, ← hτg, hτ]
 
 end Data
 
