@@ -1111,4 +1111,163 @@ theorem finite_schur {r : ℝ≥0∞} (x y : ℕ → ℝ≥0∞) (n : ℕ) :
         refine (add_le_add hA hB).trans_eq ?_
         ring
 
+/-- The cut: for `τ ≥ 8` some level `habLev τ J₀` lies in `[1, 2]`. -/
+theorem exists_cut {τ : ℝ} (hτ8 : 8 ≤ τ) : ∃ J0, 1 ≤ habLev τ J0 ∧ habLev τ J0 ≤ 2 := by
+  have hτ : 0 < τ := by linarith
+  have hex : ∃ j, habLev τ (j + 1) < 1 := by
+    have := (tendsto_habLev (τ := τ)).eventually (gt_mem_nhds (show (0 : ℝ) < 1 by norm_num))
+    obtain ⟨N, hN⟩ := this.exists_forall_of_atTop
+    exact ⟨N, hN (N + 1) (by omega)⟩
+  classical
+  refine ⟨Nat.find hex, ?_, ?_⟩
+  · rcases hJ : Nat.find hex with _ | m
+    · simp only [habLev, pow_zero, mul_one]; rw [le_div_iff₀ (by norm_num)]; linarith
+    · have := Nat.find_min hex (show m < Nat.find hex by omega)
+      exact not_lt.1 this
+  · have h := Nat.find_spec hex
+    rw [habLev_succ] at h
+    linarith
+
+/-- The constant of Lemma U1(i): `2 (1 - r)⁻¹ (√2 K₆ + 2 C_s)`. -/
+def u1Const (a C Cs : ℝ) : ℝ := 2 * (1 - pairRatio a)⁻¹ * pairConst (pieceK6 a C) Cs
+
+theorem pairRatio_lt_one {a : ℝ} (ha : 1 / 4 < a) : pairRatio a < 1 :=
+  Real.rpow_lt_one (by norm_num) (by norm_num) (lt_min (by linarith) (by norm_num))
+
+/-- **Lemma U1(i) on every frame** (conditional on the two named interfaces): for `τ ≥ 8` and
+`A = 𝓕⁻ H` with frequencies `≤ 2λ`,
+`τ |∫ A · Q_l u · conj (Q_l v)| ≤ u1Const · (λ^{1-2a} + λ^{1/3}) ‖A‖₃ ‖u‖_{X^{1/2}} ‖v‖_{X^{1/2}}`.
+No average over frames: the frame `F` is arbitrary. With `a = 1/3` (MS1c) the rate is `λ^{1/3}`. -/
+theorem habU1i {a C Cs τ lam : ℝ} (hg : HabShellGain a C) (ha14 : 1 / 4 < a) (ha2 : a ≤ 1 / 2)
+    (hC : 0 ≤ C) (hs : HabSectorPair Cs) (hCs : 0 ≤ Cs) (hτ8 : 8 ≤ τ) (hlam : 0 < lam)
+    (F : HabFrame) {H : R3 → ℂ} (hH : Integrable H) (hHs : ∀ ξ, 2 * lam < ‖ξ‖ → H ξ = 0)
+    (hA3 : eLpNorm (𝓕⁻ H) 3 volume ≠ ⊤) (u v : 𝓢(R3, ℂ)) :
+    ENNReal.ofReal τ * ‖∫ x, 𝓕⁻ H x * habLowPart τ F (𝓕 u : 𝓢(R3, ℂ)) x *
+        conj (habLowPart τ F (𝓕 v : 𝓢(R3, ℂ)) x)‖ₑ ≤
+      ENNReal.ofReal (u1Const a C Cs * (lam ^ (1 - 2 * a) + lam ^ (1 / 3 : ℝ))) *
+        eLpNorm (𝓕⁻ H) 3 volume * habX τ F (1 / 2) u ^ (1 / 2 : ℝ) *
+        habX τ F (1 / 2) v ^ (1 / 2 : ℝ) := by
+  have hτ : 0 < τ := by linarith
+  have ha0 : 0 < a := by linarith
+  obtain ⟨J0, hJ1, hJ2⟩ := exists_cut hτ8
+  set n := J0 + 1
+  set S : ℕ → Set R3 := habPieceSet τ F J0
+  set Pu : ℕ → R3 → ℂ := fun i => 𝓕⁻ ((S i).indicator ⇑(𝓕 u : 𝓢(R3, ℂ)))
+  set Pv : ℕ → R3 → ℂ := fun i => 𝓕⁻ ((S i).indicator ⇑(𝓕 v : 𝓢(R3, ℂ)))
+  set Xu : ℕ → ℝ≥0∞ := fun i => habXHat τ F (1 / 2) ((S i).indicator ⇑(𝓕 u : 𝓢(R3, ℂ)))
+  set Xv : ℕ → ℝ≥0∞ := fun i => habXHat τ F (1 / 2) ((S i).indicator ⇑(𝓕 v : 𝓢(R3, ℂ)))
+  set A := 𝓕⁻ H
+  set NA := eLpNorm A 3 volume
+  set K6 := pieceK6 a C
+  have hK6 : 0 ≤ K6 := by
+    have hC6 : 0 ≤ C ^ (1 / 6 : ℝ) := Real.rpow_nonneg hC _
+    have hr1 : (1 / 2 : ℝ) ^ a < 1 := Real.rpow_lt_one (by norm_num) (by norm_num) ha0
+    exact add_nonneg hC6 (add_nonneg (mul_nonneg hC6 (inv_nonneg.2 (by linarith)))
+      (by positivity))
+  set r := pairRatio a
+  have hr0 : 0 ≤ r := by unfold r pairRatio; positivity
+  have hr1 : r < 1 := pairRatio_lt_one ha14
+  set Wc := pairConst K6 Cs * (lam ^ (1 - 2 * a) + lam ^ (1 / 3 : ℝ))
+  have hWc : 0 ≤ Wc := by unfold Wc pairConst; positivity
+  -- level facts
+  have hlev1 : ∀ i, i ≤ J0 → 1 ≤ habLev τ i := fun i hi => hJ1.trans (habLev_antitone hτ hi)
+  have hSm : ∀ i, MeasurableSet (S i) := measurableSet_habPieceSet τ F J0
+  -- decomposition of the integrand
+  have hLu : habLowPart τ F (𝓕 u : 𝓢(R3, ℂ)) = ∑ i ∈ Finset.range n, Pu i :=
+    habLowPart_eq_pieces τ F u J0
+  have hLv : habLowPart τ F (𝓕 v : 𝓢(R3, ℂ)) = ∑ i ∈ Finset.range n, Pv i :=
+    habLowPart_eq_pieces τ F v J0
+  have hAm : AEStronglyMeasurable A volume :=
+    (continuous_fourierInv_of_integrable hH).aestronglyMeasurable
+  have Pf := fun (w : 𝓢(R3, ℂ)) (i : ℕ) =>
+    habPiece_facts hτ F (hSm i) (habPieceSet_subset_low hτ F J0 i) (𝓕 w : 𝓢(R3, ℂ))
+  have hI : ∀ i i', Integrable (fun x => A x * Pu i x * conj (Pv i' x)) := fun i i' => by
+    have h := integrable_mul_mul hAm hA3 (Pf u i).1
+      (ne_top_of_le_ne_top (habK_ne_top _ _) (Pf u i).2.1)
+      (Complex.continuous_conj.comp_aestronglyMeasurable (Pf v i').1)
+      (by rw [eLpNorm_conj]; exact (Pf v i').2.2)
+    exact h.congr (Filter.Eventually.of_forall fun x => by simp only [Pu, Pv, mul_assoc])
+  have hint : ∫ x, A x * habLowPart τ F (𝓕 u : 𝓢(R3, ℂ)) x *
+      conj (habLowPart τ F (𝓕 v : 𝓢(R3, ℂ)) x) =
+      ∑ i ∈ Finset.range n, ∑ i' ∈ Finset.range n, ∫ x, A x * Pu i x * conj (Pv i' x) := by
+    have hpt : (fun x => A x * habLowPart τ F (𝓕 u : 𝓢(R3, ℂ)) x *
+        conj (habLowPart τ F (𝓕 v : 𝓢(R3, ℂ)) x)) =
+        fun x => ∑ i ∈ Finset.range n, ∑ i' ∈ Finset.range n, A x * Pu i x * conj (Pv i' x) := by
+      funext x
+      rw [hLu, hLv, Finset.sum_apply, Finset.sum_apply, map_sum]
+      simp only [Finset.mul_sum, Finset.sum_mul]
+      exact Finset.sum_comm
+    rw [hpt, integral_finsetSum _ fun i _ => integrable_finsetSum _ fun i' _ => hI i i']
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [integral_finsetSum _ fun i' _ => hI i i']
+  -- one pair
+  have hpair : ∀ i ∈ Finset.range n, ∀ i' ∈ Finset.range n,
+      ENNReal.ofReal τ * ‖∫ x, A x * Pu i x * conj (Pv i' x)‖ₑ ≤
+        ENNReal.ofReal Wc * NA * ((if i' ≤ i then ENNReal.ofReal r ^ (i - i')
+          else ENNReal.ofReal r ^ (i' - i)) * Xu i ^ (1 / 2 : ℝ) * Xv i' ^ (1 / 2 : ℝ)) := by
+    intro i hi i' hi'
+    have hiJ : i ≤ J0 := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
+    have hi'J : i' ≤ J0 := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi')
+    split_ifs with hii
+    · obtain ⟨k, rfl⟩ : ∃ k, i = i' + k := ⟨i - i', by omega⟩
+      have h := habPair_lower_le ha2 hK6 hCs hτ hlam (hlev1 i' hi'J) (habLev_add τ i' k)
+        (eight_habLev_le hτ _) hs F hH hHs (hSm _) (hSm i')
+        (habPieceSet_subset_band τ F hiJ) (habPieceSet_subset_low hτ F J0 i') u v
+        (habPiece_six_le hg ha0 ha2 hC hτ F u hiJ hJ1 hJ2) (habPiece_two_le hτ F u hiJ hJ2)
+        (habPiece_two_le hτ F v hi'J hJ2)
+      refine h.trans (le_of_eq ?_)
+      rw [Nat.add_sub_cancel_left, show pairConst K6 Cs * r ^ k *
+          (lam ^ (1 - 2 * a) + lam ^ (1 / 3 : ℝ)) = Wc * r ^ k by simp only [Wc]; ring,
+        ENNReal.ofReal_mul hWc, ENNReal.ofReal_pow hr0]
+      ring
+    · obtain ⟨k, rfl⟩ : ∃ k, i' = i + k := ⟨i' - i, by omega⟩
+      have h := habPair_upper_le ha2 hK6 hCs hτ hlam (hlev1 i hiJ) (habLev_add τ i k)
+        (eight_habLev_le hτ _) hs F hH hHs (hSm i) (hSm _)
+        (habPieceSet_subset_band τ F hi'J) (habPieceSet_subset_low hτ F J0 i) u v
+        (habPiece_six_le hg ha0 ha2 hC hτ F v hi'J hJ1 hJ2) (habPiece_two_le hτ F v hi'J hJ2)
+        (habPiece_two_le hτ F u hiJ hJ2)
+      refine h.trans (le_of_eq ?_)
+      rw [Nat.add_sub_cancel_left, show pairConst K6 Cs * r ^ k *
+          (lam ^ (1 - 2 * a) + lam ^ (1 / 3 : ℝ)) = Wc * r ^ k by simp only [Wc]; ring,
+        ENNReal.ofReal_mul hWc, ENNReal.ofReal_pow hr0]
+      ring
+  -- Schur
+  have hsch := finite_schur (r := ENNReal.ofReal r) (fun i => Xu i ^ (1 / 2 : ℝ))
+    (fun i => Xv i ^ (1 / 2 : ℝ)) n
+  have hsq : ∀ (X : ℕ → ℝ≥0∞) i, (X i ^ (1 / 2 : ℝ)) ^ 2 = X i := fun X i => by
+    rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; norm_num
+  simp only [hsq] at hsch
+  have hgeom : (1 - ENNReal.ofReal r)⁻¹ = ENNReal.ofReal (1 - r)⁻¹ := by
+    rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_sub _ hr0, ENNReal.ofReal_inv_of_pos (by linarith)]
+  have hXu := sum_habPieceX_le hτ F u J0
+  have hXv := sum_habPieceX_le hτ F v J0
+  rw [hint]
+  calc ENNReal.ofReal τ * ‖∑ i ∈ Finset.range n, ∑ i' ∈ Finset.range n,
+        ∫ x, A x * Pu i x * conj (Pv i' x)‖ₑ
+      ≤ ∑ i ∈ Finset.range n, ∑ i' ∈ Finset.range n,
+          ENNReal.ofReal τ * ‖∫ x, A x * Pu i x * conj (Pv i' x)‖ₑ := by
+        refine (mul_le_mul' le_rfl ((eNorm_sum_le _ _).trans
+          (Finset.sum_le_sum fun i _ => eNorm_sum_le _ _))).trans (le_of_eq ?_)
+        simp only [Finset.mul_sum]
+    _ ≤ ∑ i ∈ Finset.range n, ∑ i' ∈ Finset.range n, ENNReal.ofReal Wc * NA *
+          ((if i' ≤ i then ENNReal.ofReal r ^ (i - i') else ENNReal.ofReal r ^ (i' - i)) *
+            Xu i ^ (1 / 2 : ℝ) * Xv i' ^ (1 / 2 : ℝ)) :=
+        Finset.sum_le_sum fun i hi => Finset.sum_le_sum fun i' hi' => hpair i hi i' hi'
+    _ = ENNReal.ofReal Wc * NA * ∑ i ∈ Finset.range n, ∑ i' ∈ Finset.range n,
+          (if i' ≤ i then ENNReal.ofReal r ^ (i - i') else ENNReal.ofReal r ^ (i' - i)) *
+            Xu i ^ (1 / 2 : ℝ) * Xv i' ^ (1 / 2 : ℝ) := by
+        rw [Finset.mul_sum]; simp_rw [Finset.mul_sum]
+    _ ≤ ENNReal.ofReal Wc * NA * (2 * ENNReal.ofReal (1 - r)⁻¹ *
+          habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) := by
+        refine mul_le_mul' le_rfl (hsch.trans ?_)
+        rw [hgeom]
+        gcongr
+    _ = _ := by
+        rw [show u1Const a C Cs * (lam ^ (1 - 2 * a) + lam ^ (1 / 3 : ℝ)) =
+            2 * (1 - r)⁻¹ * Wc by simp only [u1Const, Wc, K6, r]; ring,
+          ENNReal.ofReal_mul (p := 2 * (1 - r)⁻¹) (q := Wc)
+            (mul_nonneg (by norm_num) (inv_nonneg.2 (by linarith))),
+          ENNReal.ofReal_mul (p := 2) (q := (1 - r)⁻¹) (by norm_num), ENNReal.ofReal_ofNat]
+        ring
+
 end MathlibExt.Analysis.Scattering.UnboundedMagneticUniformA3D
