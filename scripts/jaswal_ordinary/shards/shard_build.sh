@@ -20,14 +20,25 @@ push() { git -C $J add -A $O && git -C $J commit -q -m "$1
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" && for i in 1 2 4 8; do git -C $J push -q origin $BR && return 0; sleep $((i*5)); done; return 1; }
 while [ ! -f $OUT/STOP ]; do
-  pgrep -f "ord_driver.py $M " > /dev/null || {
-    ATLAS=$A nohup python3 $A/scripts/jaswal_ordinary/ord_driver.py $M $OUT --workers 1 --build-only >> $OUT/driver.out 2>&1 &
-    echo "$(date -u +%H:%MZ) launched driver" >> $OUT/sup.log; sleep 5; }
+  n=$(cat $OUT/*/*.done 2>/dev/null | grep -c "\"engine\": \"$EB\"")
+  if ! pgrep -f "ord_driver.py $M " > /dev/null; then
+    # relaunch only while the last pass made progress; a pass that added nothing means every chart is done or
+    # skipped (out of memory twice), so record the final count and stop after this loop's bundles
+    if [ -f $OUT/.launch_n ] && [ "$(cat $OUT/.launch_n)" = "$n" ] && tail -1 $OUT/driver.out | grep -q 'pass complete'; then
+      grep ENGINE_B_DONE $OUT/driver.out | tail -1 >> $OUT/sup.log
+      grep '"step": "skip"' $OUT/state.jsonl 2>/dev/null | sort -u >> $OUT/sup.log; touch $OUT/STOP
+    else
+      echo $n > $OUT/.launch_n
+      ATLAS=$A nohup python3 $A/scripts/jaswal_ordinary/ord_driver.py $M $OUT --workers 1 --build-only >> $OUT/driver.out 2>&1 &
+      echo "$(date -u +%H:%MZ) launched driver ($n done)" >> $OUT/sup.log; sleep 5
+    fi
+  fi
   for f in $(cut -f1 $M | sort -u); do
     want=$(awk -v f=$f -F"\t" '$1==f' $M | wc -l)
     have=$(cat $OUT/$f/*.done 2>/dev/null | grep -c "\"engine\": \"$EB\"")
     all=$(ls $OUT/$f/*.done 2>/dev/null | wc -l)
-    if [ "$have" -ge "$want" ] && [ "$have" -eq "$all" ] && [ ! -f $J/$O/$f.tgz ]; then
+    # a file is bundled when it is complete, or at the end with what was built (skipped charts listed in sup.log)
+    if { [ "$have" -ge "$want" ] || [ -f $OUT/STOP ]; } && [ "$have" -gt 0 ] && [ "$have" -eq "$all" ] && [ ! -f $J/$O/$f.tgz ]; then
       ( cd $OUT/$f && tar czf $J/$O/$f.tgz *.tgz *.done ) \
       && [ $(tar tzf $J/$O/$f.tgz | grep -c "\.done$") -eq $have ] \
       && ( cd $OUT/$f && sha256sum *.tgz ) > $J/$O/$f.sha256 \
@@ -43,7 +54,7 @@ while [ ! -f $OUT/STOP ]; do
       && { mv $OUT/.new $T; echo "$(date -u +%H:%MZ) part $k $(wc -l < $OUT/.list)" >> $OUT/sup.log; } || echo "$(date -u +%H:%MZ) PART FAIL" >> $OUT/sup.log
     else mv $OUT/.new $T; fi
   fi
-  n=$(cat $OUT/*/*.done 2>/dev/null | grep -c "\"engine\": \"$EB\""); [ "$n" -ge "$(wc -l < $M)" ] && ! pgrep -f "ord_driver.py $M " >/dev/null && {
-    python3 -I $A/scripts/jaswal_ordinary/ord_driver.py $M $OUT --build-only 2>&1 | grep ENGINE_B_DONE >> $OUT/sup.log; }
+  [ -f $OUT/STOP ] && break
   sleep 300
 done
+echo "$(date -u +%H:%MZ) stopped" >> $OUT/sup.log

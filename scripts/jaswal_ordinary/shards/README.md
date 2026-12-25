@@ -24,3 +24,10 @@ One worker only, because the peak is up to 12.7 GB. It pushes `ordinary-oleans-B
 every 45 min and `ordinary-oleans-B/<file>.tgz` (+ .sha256) per finished file, in the same format as the
 lxv92q bundles. Each `.done` records the engine-B digest. When a shard finishes, send the parent thread its
 branch, the bundle commits and the `ENGINE_B_DONE n of n` line from `sup.log`.
+
+## S5 split (12-25 21:10Z)
+
+S2 finished early, so S5 is split by file. `S5a.tsv` (28-25, 98 charts, sha256 71aa2031...) goes to the S2 container
+and `S5b.tsv` (28-27, 46 charts, sha256 673af610...) stays on lxv92q. `sort S5.tsv` = `sort S5a.tsv S5b.tsv` (checked).
+shard_build.sh now stops on its own once a pass ends with "pass complete" and has added nothing. At that point it
+writes the ENGINE_B_DONE line and any skipped charts (twice out of memory) to sup.log, and bundles what each file built.
