@@ -7,13 +7,50 @@ module
 
 public import MathlibExt.Analysis.PDE.SchrodingerUniqueContinuation3D
 public import MathlibExt.Analysis.PDE.WeylLemmaBall
+public import MathlibExt.Analysis.PDE.CoordReflectWeyl
 public import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 
 /-!
 # Zero Cauchy data on a flat patch, and continuation of conormal data along a face
-(AH106a adjacent-face, piece P7)
+(AH106a adjacent-face Calderón, piece P7: Theorem B)
 
-WORK IN PROGRESS.
+Theorem A of the adjacent-face problem uses data on patches touching the common edge of the
+two faces. Theorem B allows the patches anywhere on the two open faces. The step between them
+moves the vanishing of a conormal datum along a face. In the Schrödinger gauge the datum near
+the face `{x_k = c}` is `φ = s₁ ∂ₖ h₁ - s₂ ∂ₖ h₂`, where `hᵢ` are harmonic near the face, vanish
+on it, and `sᵢ` are affine (`√γᵢ` on the boundary layer). `φ` mixes two different harmonic
+functions with two different affine weights, so unique continuation does not apply to it
+directly. It applies to its **harmonic lift**
+```
+Vᵢ = sᵢ ∂ₖ hᵢ - (x_k - c) (lᵢ · ∇hᵢ),       V = V₁ - V₂,
+```
+which is harmonic (`Δ(s ∂ₖ h) = 2 lᵢ·∇∂ₖh = Δ((x_k - c) l·∇h)`), equals `φ` on the plane, and
+has `∂ₖ V = 0` on the plane (because `hᵢ = 0` there and `Δhᵢ = 0`). So `V` has zero Cauchy data
+wherever `φ = 0`, and vanishes. No real analyticity of harmonic functions is used.
+
+## Results
+
+* `ucp_harmonic`: unique continuation for real harmonic `C²` functions on a connected open set
+  (from the Carleman-based `SchrodingerUniqueContinuation3D.unique_continuation`, `q = 0`).
+* `integral_indicator_mul_laplacian`: half-space Green identity `∫ 1_H W Δψ = ∫ 1_H ΔW ψ`
+  when `W`, `∂ₖW`, `∂ₖ²W` vanish on the plane inside `supp ψ` (line-derivative integration by
+  parts; the indicator has a line derivative across the plane only under these conditions,
+  `hasLineDerivAt_indicator`).
+* `eq_zero_of_cauchy_patch`: `V` smooth and harmonic on a connected open `B`, `V = ∂ₖV = 0` on
+  the plane inside a ball `B(q, ε) ⊆ B` centred on the plane ⇒ `V = 0` on `B`.
+* `liftV`, `laplacian_liftV_eq_zero`, `liftV_of_plane`, `pd_liftV_of_plane`: the harmonic lift.
+* `face_continuation` (**Theorem B core**): if near every point of the face piece
+  `{x_k = c, |x_j| < a}` the datum is `aff α₁ l₁ · ∂ₖh₁ - aff α₂ l₂ · ∂ₖh₂` with `hᵢ` smooth,
+  harmonic on a ball and zero on the plane there, and `φ` vanishes on an open piece of the face,
+  then `φ` vanishes on the whole face piece.
+* `eq_zero_on_plane_of_ae_oddRefl`: the smooth representatives returned by piece P1
+  (`FaceReflectionWeyl3D.exists_smooth_harmonic_rep_face_ball`, a.e. equal to an odd
+  reflection) vanish on the plane, so they meet the hypotheses of `face_continuation`.
+
+## What is not here
+
+The identification of the weak data pairing with the face integral of `φ` (the face Green
+identity for the weak solutions, pieces P3/P5) and the final assembly with Theorem A (P6).
 -/
 
 @[expose] public section
@@ -187,7 +224,9 @@ theorem pd_eq_zero_of_vanish_plane {f : E3 → ℝ} {k j : Fin 3} {c : ℝ} {D :
     have : ∀ᶠ t in 𝓝 (0 : ℝ), x + t • eb j ∈ D :=
       hc.continuousAt.preimage_mem_nhds (by simpa using hD.mem_nhds hx)
     filter_upwards [this] with t ht
-    exact hf _ ht (by rw [add_smul_eb_apply, ite_eq_right_iff.2 (fun h => absurd h (Ne.symm hjk))]; simpa using hxk)
+    exact hf _ ht (by
+      rw [add_smul_eb_apply, ite_eq_right_iff.2 (fun h => absurd h (Ne.symm hjk))]
+      simpa using hxk)
   exact hline.unique ((hasDerivAt_const (0 : ℝ) (0 : ℝ)).congr_of_eventuallyEq hev)
 
 /-! ### Integration by parts on a half space -/
@@ -216,7 +255,7 @@ theorem hasLineDerivAt_indicator {F : E3 → ℝ} (hF : ContDiff ℝ ∞ F) {k j
           exact hc.continuousAt.eventually (gt_mem_nhds (by simpa using hlt))
         filter_upwards [this] with t ht
         rw [indicator_of_mem]
-        show (x + t • eb j) j ≤ c
+        change (x + t • eb j) j ≤ c
         rw [add_smul_eb_apply, ite_eq_left_iff.2 (fun h => absurd rfl h)]; linarith
       rw [indicator_of_mem (show x ∈ lowerH j c from hlt.le)]
       exact hlin.congr_of_eventuallyEq hev
@@ -239,7 +278,7 @@ theorem hasLineDerivAt_indicator {F : E3 → ℝ} (hF : ContDiff ℝ ∞ F) {k j
           exact hc.continuousAt.eventually (lt_mem_nhds (by simpa using hgt))
         filter_upwards [this] with t ht
         rw [indicator_of_notMem]
-        show ¬ (x + t • eb j) j ≤ c
+        change ¬ (x + t • eb j) j ≤ c
         rw [add_smul_eb_apply, ite_eq_left_iff.2 (fun h => absurd rfl h)]; linarith
       rw [indicator_of_notMem (show x ∉ lowerH j c from fun h => by
         change x j ≤ c at h; linarith)]
@@ -252,7 +291,7 @@ theorem hasLineDerivAt_indicator {F : E3 → ℝ} (hF : ContDiff ℝ ∞ F) {k j
           fun t => F (x + t • eb j) := by
         funext t
         rw [indicator_of_mem]
-        show (x + t • eb j) k ≤ c
+        change (x + t • eb j) k ≤ c
         rw [hk]; exact hx
       rw [he, indicator_of_mem hx]; exact hlin
     · have he : (fun t : ℝ => (lowerH k c).indicator F (x + t • eb j)) = fun _ => 0 := by
@@ -431,7 +470,7 @@ theorem eq_zero_of_cauchy_patch {V : E3 → ℝ} (hV : ContDiff ℝ ∞ V) {B : 
     rw [hZ, integral_indicator_mul_laplacian hV hψ hψc (fun x hx => h0 x (hsupp hx))
       (fun x hx => h1 x (hsupp hx)) (fun x hx => h2 x (hsupp hx))]
     refine integral_eq_zero_of_ae (Eventually.of_forall fun x => ?_)
-    show (lowerH k c).indicator (Δ V) x * ψ x = 0
+    change (lowerH k c).indicator (Δ V) x * ψ x = 0
     by_cases hx : x ∈ tsupport ψ
     · by_cases hxl : x ∈ lowerH k c
       · rw [indicator_of_mem hxl, hharm x (hqB (hsupp hx)), zero_mul]
@@ -733,5 +772,38 @@ theorem face_continuation {k : Fin 3} {c a : ℝ} {φ : E3 → ℝ} {α₁ α₂
   intro x hx
   obtain ⟨δ, hδ, h⟩ := hsub hx
   exact h x hx (by rw [projk_of_plane hx.1, dist_self]; exact hδ)
+
+/-! ### Bridge from the face-ball representatives of piece P1 -/
+
+open MathlibExt.Analysis.PDE.CoordReflectWeyl in
+/-- A continuous function equal a.e. on a ball centred on the plane `{x_k = c}` to an odd
+reflection `oddRefl k c u` vanishes on the plane inside the ball. This is the form in which
+`FaceReflectionWeyl3D.exists_smooth_harmonic_rep_face_ball` (piece P1) returns its smooth
+representative, so its output meets the vanishing hypothesis of `face_continuation`. -/
+theorem eq_zero_on_plane_of_ae_oddRefl {U u : E3 → ℝ} (hU : Continuous U) {k : Fin 3} {c : ℝ}
+    {p : E3} (hp : p k = c) {r : ℝ}
+    (hae : ∀ᵐ x ∂(volume.restrict (ball p r)), U x = oddRefl k c u x) :
+    ∀ x ∈ ball p r, x k = c → U x = 0 := by
+  set ρ := coordReflect k c
+  have hρp : ρ p = p := coordReflect_eq_self_iff.2 hp
+  have hpre : ρ ⁻¹' ball p r = ball p r := by
+    ext x
+    simp only [mem_preimage, mem_ball]
+    rw [← hρp, dist_coordReflect, hρp]
+  have hmp := (measurePreserving_coordReflect k c).restrict_preimage
+    (measurableSet_ball (x := p) (ε := r))
+  rw [hpre] at hmp
+  have hae' : ∀ᵐ x ∂(volume.restrict (ball p r)), U (ρ x) = oddRefl k c u (ρ x) :=
+    hmp.quasiMeasurePreserving.ae hae
+  have hodd : ∀ᵐ x ∂(volume.restrict (ball p r)), U (ρ x) = - U x := by
+    filter_upwards [hae, hae'] with x h1 h2
+    rw [h2, oddRefl_comp, h1]
+  have heq := Measure.eqOn_open_of_ae_eq hodd isOpen_ball
+    (hU.comp (continuous_coordReflect k c)).continuousOn hU.neg.continuousOn
+  intro x hx hxk
+  have := heq hx
+  dsimp only at this
+  rw [show ρ x = x from coordReflect_eq_self_iff.2 hxk] at this
+  linarith
 
 end MathlibExt.Analysis.PDE.HarmonicCauchyPatch3D
