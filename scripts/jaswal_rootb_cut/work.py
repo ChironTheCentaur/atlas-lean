@@ -95,7 +95,7 @@ for F, T, lo, hi in mine:
         if r.returncode != 0 or not open(tmp).read().rstrip().split('\n')[-1].startswith('END'):
             print('DUMPFAIL', F, T, lo, r.stdout[-500:], r.stderr[-500:], flush=True); continue
         subprocess.run('gzip -c %s > %s.part && mv %s.part %s && rm %s' % (tmp, lchunk, lchunk, lchunk, tmp), shell=True, check=True)
-        if os.path.getsize(lchunk) < 450 * 2**20:
+        if os.path.getsize(lchunk) < 450 * 2**20 and os.environ.get('R2820_DUMPLOCAL', '1') != '1':  # 12-25: project folder full, dumps stay local
             subprocess.run('cp %s %s.part && mv %s.part %s && rm %s' % (lchunk, chunk, chunk, chunk, lchunk), shell=True, check=True)
         else:
             chunk = lchunk
