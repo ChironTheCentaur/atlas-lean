@@ -53,6 +53,25 @@ open MathlibExt.Analysis.Scattering.W12StabSizes3D
 open MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
 open MathlibExt.Analysis.Scattering.HabermanCGOSpaces3D
 open MathlibExt.Analysis.Scattering.RealAnalyticAnisotropicCalderon3D
+open MathlibExt.Analysis.Scattering.HabermanCGOEquation3D
+open MathlibExt.Analysis.Scattering.HabermanW13Calderon3D
+open MathlibExt.Analysis.Scattering.BoxSobolevH1DtNMeasurable3D
+open MathlibExt.Analysis.Scattering.HabermanW13DtNLink3D
+open MathlibExt.Analysis.Scattering.RoughAnisotropicCalderon3D
+open MathlibExt.Analysis.Scattering.W12MollifiedIdentity3D
+open MathlibExt.Analysis.Scattering.W12PartialInverseOps3D
+open MathlibExt.Analysis.Scattering.W12SourceOps3D
+open MathlibExt.Analysis.Scattering.W12RealiseSol3D
+open MathlibExt.Analysis.Scattering.W12BoxConjSol3D
+open MathlibExt.Analysis.Scattering.W12ComplexPairing3D
+open MathlibExt.Analysis.Scattering.W12AdjointFrame3D
+open MathlibExt.Analysis.Scattering.W12PairingExpand3D
+open MathlibExt.Analysis.Scattering.W12PairingTerms3D
+open MathlibExt.Analysis.Scattering.W12PairingOps3D
+open MathlibExt.Analysis.Scattering.W12PairingIdentity3D
+open MathlibExt.Analysis.Scattering.W12StabDataError3D
+open MathlibExt.Analysis.Scattering.HabermanBrownProduct3D
+open MathlibExt.Analysis.Scattering.W12StabPairingErr3D
 
 local notation "R3" => EuclideanSpace ℝ (Fin 3)
 
@@ -238,5 +257,91 @@ theorem norm_cutExpL_le : ‖cutExpL τ F hc hρ‖ ≤ cutExpC τ M ρ :=
   LinearMap.mkContinuous_norm_le _ (cutExpC_nonneg τ hc) _
 
 end Op
+
+/-! ## Section 3: the cut CGO parts are bounded by the multiplier -/
+
+section Core
+
+local notation "E4" => EuclideanSpace ℝ (Fin 4)
+
+/-- A real vector whose coordinates are `ℓ` of a complex vector's, with `‖ℓ‖ ≤ 1`, is no longer. -/
+theorem norm_le_of_coord_eq (ℓ : ℂ →L[ℝ] ℝ) (hℓ : ‖ℓ‖ ≤ 1) {v : E4} {w : E4C}
+    (h : ∀ k, v k = ℓ (w k)) : ‖v‖ ≤ ‖w‖ := by
+  rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq]
+  refine Real.sqrt_le_sqrt (Finset.sum_le_sum fun k _ => ?_)
+  rw [Real.norm_eq_abs, h k, sq_abs]
+  have h1 : |ℓ (w k)| ≤ ‖w k‖ := by
+    rw [← Real.norm_eq_abs]
+    exact (ℓ.le_opNorm _).trans (by nlinarith [norm_nonneg (w k)])
+  nlinarith [abs_nonneg (ℓ (w k)), sq_abs (ℓ (w k))]
+
+theorem ell_ofReal_mul (ℓ : ℂ →L[ℝ] ℝ) (r : ℝ) (z : ℂ) : ℓ ((r : ℂ) * z) = r * ℓ z := by
+  rw [← Complex.real_smul, map_smul, smul_eq_mul]
+
+variable {τ : ℝ} {F : HabFrame} {χ : R3 → ℝ} {M : ℝ} (hc : IsCut χ M) {L ρ : ℝ}
+  (hρ : ∀ x ∈ boxSetND b3 L, ‖x‖ ≤ ρ)
+
+/-- Pointwise: the cut jet of `ℓ(e u)` is `ℓ` of `cutExpVec` of the complex jet. -/
+theorem cutVec_jetW_coord (ℓ : ℂ →L[ℝ] ℝ) {u : R3 → ℂ} {du : Fin 3 → R3 → ℂ} (x : R3) (a : E4C)
+    (ha : a 0 = u x ∧ ∀ m : Fin 3, a m.succ = du m x) (k : Fin 4) :
+    cutVec χ x (jetW (fun y => ℓ (habCGOExp τ F y * u y)) (partGrad ℓ (expGrad τ F u du)) x) k =
+      ℓ (cutExpVec τ F χ x a k) := by
+  obtain ⟨h0, hs⟩ := ha
+  cases k using Fin.cases with
+  | zero =>
+    rw [cutVec_zero, cutExpVec_zero, ell_ofReal_mul, h0]
+    simp [jetW]
+  | succ j =>
+    rw [cutVec_succ, cutExpVec_succ, map_add, ell_ofReal_mul, ell_ofReal_mul, h0, hs j]
+    simp [jetW, partGrad_apply, expGrad]
+
+include hρ in
+/-- **R2 core.** If `J =ᵃᵉ (u, ∂u)` on `Q_L` and `‖ℓ‖ ≤ 1`, then
+`‖χ ℓ(e^{x·ζ} u)‖_{H¹(Q_L)} ≤ ‖cutExpL J‖`. -/
+theorem norm_cutH1_expPartH1_le (ℓ : ℂ →L[ℝ] ℝ) (hℓ : ‖ℓ‖ ≤ 1) (hL : 0 < L) {u : R3 → ℂ}
+    {du : Fin 3 → R3 → ℂ} (hu : CL2Loc u) (hdu : ∀ m, CL2Loc (du m)) (hw : CWeakGrad u du)
+    (J : Lp E4C 2 (μBox3 L)) (hJ : ∀ᵐ x ∂(μBox3 L), J x 0 = u x ∧ ∀ m : Fin 3, J x m.succ = du m x) :
+    ‖cutH1 hc (expPartH1 (τ := τ) (F := F) ℓ hL hu hdu hw)‖ ≤ ‖cutExpL τ F hc hρ J‖ := by
+  rw [← Submodule.norm_coe]
+  refine (Lp.norm_le_mul_norm_of_ae_le_mul (c := 1) ?_).trans_eq (one_mul _)
+  have hE : ∀ᵐ x ∂(μBox3 L), ((expPartH1 (τ := τ) (F := F) ℓ hL hu hdu hw : H1Ambient L) x) =
+      jetW (fun y => ℓ (habCGOExp τ F y * u y)) (partGrad ℓ (expGrad τ F u du)) x := by
+    unfold expPartH1
+    exact toH1Box3_ae hL _ _ _ _ _
+  filter_upwards [cutH1_ae hc (expPartH1 (τ := τ) (F := F) ℓ hL hu hdu hw), hE,
+    cutExpL_ae τ F hc hρ J, hJ] with x h1 h2 h3 h4
+  rw [h1, h2, h3, one_mul]
+  exact norm_le_of_coord_eq ℓ hℓ fun k => cutVec_jetW_coord ℓ x (J x) h4 k
+
+end Core
+
+/-! ## Section 4: the size of the realised cut CGO solution -/
+
+section Real
+
+local notation "L2" => Lp ℂ 2 (volume : Measure R3)
+
+variable {τ : ℝ} (hτ : τ ≠ 0) {F : HabFrame} {Φ : HabXDotSp τ F → R3 → ℂ}
+  {DΦ : R3 → HabXDotSp τ F → R3 → ℂ}
+
+/-- **R2 headline.** If `J ∈ L²(Q_L; ℂ⁴)` is a.e. the complex jet `(u, ∂₁u, ∂₂u, ∂₃u)` of the
+realised CGO remainder `u = φ_g - Φ(𝒜 z)`, then `cgoCutNorm ≤ 2 ‖cutExpL J‖`. -/
+theorem cgoCutNorm_le_cutExpL (hR : HabRealise6 τ F Φ DΦ) {e3 : R3} (he3 : ‖e3‖ = 1) {L : ℝ}
+    (hL : 0 < L) {χ : R3 → ℝ} {M : ℝ} (hc : IsCut χ M) {ρ : ℝ}
+    (hρ : ∀ x ∈ boxSetND b3 L, ‖x‖ ≤ ρ) (z : L2) (g : Weights) (J : Lp E4C 2 (μBox3 L))
+    (hJ : ∀ᵐ x ∂(μBox3 L),
+      J x 0 = planeFun (circleFreq τ F e3) circleMeasure g x - Φ (opA hτ F z) x ∧
+      ∀ m : Fin 3, J x m.succ = fderiv ℝ (planeFun (circleFreq τ F e3) circleMeasure g) x (unitE m) -
+        DΦ (unitE m) (opA hτ F z) x) :
+    cgoCutNorm hτ hR he3 hL hc z g ≤ 2 * ‖cutExpL τ F hc hρ J‖ := by
+  have hp := fixed_pieces hτ hR he3 z g
+  have hr := norm_cutH1_expPartH1_le (τ := τ) (F := F) hc hρ Complex.reCLM
+    (by rw [Complex.reCLM_norm]) hL hp.1 hp.2.1 hp.2.2 J hJ
+  have hi := norm_cutH1_expPartH1_le (τ := τ) (F := F) hc hρ Complex.imCLM
+    (by rw [Complex.imCLM_norm]) hL hp.1 hp.2.1 hp.2.2 J hJ
+  unfold cgoCutNorm
+  linarith
+
+end Real
 
 end MathlibExt.Analysis.Scattering.W12StabJetMul3D
