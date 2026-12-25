@@ -767,4 +767,103 @@ theorem fderiv_serF_apply (b : Z3 → F) (hb : Summable fun k => ‖b k‖)
 
 end series
 
+/-! ### The fixed point as a function -/
+
+lemma k1_le_three_kn (k : Z3) : k1 k ≤ 3 * kn k := by
+  unfold k1
+  calc ∑ j, |(k j : ℝ)| ≤ ∑ _j : Fin 3, kn k := Finset.sum_le_sum fun j _ => abs_le_kn k j
+    _ = 3 * kn k := by simp
+
+lemma ex_neg (k : Z3) (x : Fin 3 → ℝ) : ex (-k) x = conj (ex k x) := by
+  rw [ex, ex, ← Complex.exp_conj, Lk_apply, Lk_apply]
+  congr 1
+  simp only [Pi.neg_apply, Int.cast_neg, neg_mul, Finset.sum_neg_distrib, map_mul,
+    Complex.conj_I, Complex.conj_ofReal]
+  push_cast; ring
+
+/-- A real coefficient family gives a real series. -/
+theorem conj_serF_of_isRealC {c : L1 Z3} (hc : IsRealC c) (x : Fin 3 → ℝ) :
+    conj (serF (fun k => c k) x) = serF (fun k => c k) x := by
+  simp only [serF, smul_eq_mul, Complex.conj_tsum, map_mul]
+  rw [← (Equiv.neg Z3).tsum_eq]
+  congr 1 with k
+  simp only [Equiv.neg_apply, ex_neg, hc k, Complex.conj_conj]
+
+lemma Rf_zero_apply (x : L1 Z3) : Rf x 0 = 0 := by
+  have h := isOddC_Rf x (fun _ => true) 0
+  have h0 : flipE (fun _ => true) 0 = 0 := by funext i; simp [flipE_apply]
+  have hs : sgnProd (fun _ => true) = -1 := by simp [sgnProd, sg]; norm_num
+  rw [h0, hs] at h
+  linear_combination h / 2
+
+/-- Coefficients `ŵ_k = a_k / |k|` of the fixed point. -/
+def Wof (a : L1 Z3) : L1 Z3 := mulE invK norm_invK_le a
+
+/-- `−|k|² ŵ_k = (R b)_k` at a fixed point: `Δw = R b(w)`. -/
+theorem neg_kn_sq_Wof {d : FwdData} {a : L1 Z3} (hfix : Phi d a = a) (k : Z3) :
+    -((kn k : ℂ) ^ 2) * Wof a k = Rf (bop d a) k := by
+  by_cases hk : k = 0
+  · subst hk; simp [Wof, mulE, invK, Rf_zero_apply]
+  · have h1 := one_le_kn hk
+    have hne : (kn k : ℂ) ≠ 0 := by exact_mod_cast (by linarith : kn k ≠ 0)
+    have ha : a k = -invK k * Rf (bop d a) k := by
+      conv_lhs => rw [← hfix]
+      simp [Phi, mulE]
+    simp only [Wof, mulE, L1.mk_apply, ha, invK, hk, ite_false]
+    push_cast
+    field_simp
+
+theorem norm_Wof_weight_le {d : FwdData} {a : L1 Z3} (hfix : Phi d a = a) (k : Z3) :
+    (1 + k1 k) ^ 2 * ‖Wof a k‖ ≤ 16 * ‖Rf (bop d a) k‖ := by
+  by_cases hk : k = 0
+  · subst hk; simp [Wof, mulE, invK]
+  · have h1 := one_le_kn hk
+    have hW := neg_kn_sq_Wof hfix k
+    have hn : ‖Rf (bop d a) k‖ = kn k ^ 2 * ‖Wof a k‖ := by
+      rw [← hW, norm_mul, norm_neg, norm_pow, Complex.norm_real, Real.norm_eq_abs,
+        abs_of_pos (by linarith)]
+    rw [hn]
+    have h3 : (1 + k1 k) ^ 2 ≤ 16 * kn k ^ 2 := by
+      have := k1_le_three_kn k
+      nlinarith [k1_nonneg k]
+    nlinarith [norm_nonneg (Wof a k)]
+
+theorem summable_Wof_weight {d : FwdData} {a : L1 Z3} (hfix : Phi d a = a) :
+    Summable fun k => (1 + k1 k) ^ 2 * ‖Wof a k‖ :=
+  Summable.of_nonneg_of_le (fun k => mul_nonneg (pow_nonneg (by linarith [k1_nonneg k]) _)
+    (norm_nonneg _)) (norm_Wof_weight_le hfix) ((L1.summable _).mul_left 16)
+
+/-- `∂_{v'} ∂_v Σ e_k b_k = Σ e_k (Lk v')(Lk v) b_k` for coefficients with
+`Σ (1 + Σ|k_j|)² ‖b_k‖ < ∞`. -/
+theorem fderiv_fderiv_serF {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+    (b : Z3 → F) (hb : Summable fun k => (1 + k1 k) ^ 2 * ‖b k‖) (x v v' : Fin 3 → ℝ) :
+    fderiv ℝ (fun y => fderiv ℝ (serF b) y v) x v' =
+      serF (fun k => Lk k v' • Lk k v • b k) x := by
+  have hk : ∀ k, 0 ≤ k1 k := k1_nonneg
+  have hb0 : Summable fun k => ‖b k‖ := hb.of_nonneg_of_le (fun _ => norm_nonneg _)
+    (fun k => le_mul_of_one_le_left (norm_nonneg _) (one_le_pow₀ (by linarith [hk k])))
+  have hb1 : Summable fun k => k1 k * ‖b k‖ := hb.of_nonneg_of_le
+    (fun k => mul_nonneg (hk k) (norm_nonneg _))
+    (fun k => mul_le_mul_of_nonneg_right (by nlinarith [hk k]) (norm_nonneg _))
+  have hb2 : Summable fun k => k1 k * (k1 k * ‖b k‖) := hb.of_nonneg_of_le
+    (fun k => mul_nonneg (hk k) (mul_nonneg (hk k) (norm_nonneg _)))
+    (fun k => by nlinarith [hk k, norm_nonneg (b k), mul_nonneg (hk k) (norm_nonneg (b k))])
+  have hfun : (fun y => fderiv ℝ (serF b) y v) = serF (fun k => Lk k v • b k) := by
+    funext y; exact fderiv_serF_apply b hb0 hb1 y v
+  have hc0 : Summable fun k => ‖Lk k v • b k‖ := hb1.mul_right ‖v‖ |>.of_nonneg_of_le
+    (fun _ => norm_nonneg _) (fun k => by
+      rw [norm_smul]
+      calc ‖Lk k v‖ * ‖b k‖ ≤ (‖Lk k‖ * ‖v‖) * ‖b k‖ :=
+            mul_le_mul_of_nonneg_right ((Lk k).le_opNorm v) (norm_nonneg _)
+        _ ≤ (k1 k * ‖v‖) * ‖b k‖ := by gcongr; exact norm_Lk_le k
+        _ = k1 k * ‖b k‖ * ‖v‖ := by ring)
+  have hc1 : Summable fun k => k1 k * ‖Lk k v • b k‖ := (hb2.mul_right ‖v‖).of_nonneg_of_le
+    (fun k => mul_nonneg (hk k) (norm_nonneg _)) (fun k => by
+      rw [norm_smul]
+      have : ‖Lk k v‖ ≤ k1 k * ‖v‖ := ((Lk k).le_opNorm v).trans (by gcongr; exact norm_Lk_le k)
+      calc k1 k * (‖Lk k v‖ * ‖b k‖) ≤ k1 k * ((k1 k * ‖v‖) * ‖b k‖) := by
+            have := hk k; gcongr
+        _ = k1 k * (k1 k * ‖b k‖) * ‖v‖ := by ring)
+  rw [hfun, fderiv_serF_apply _ hc0 hc1 x v']
+
 end MathlibExt.Analysis.Scattering.QuadGradForward3D
