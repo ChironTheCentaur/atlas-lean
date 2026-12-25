@@ -1486,4 +1486,124 @@ theorem sound_FEx_elev_pieces {c : Cfg} (hc : c.Good)
     (mul_nonneg (by positivity) htree).trans (hup.trans hbound)
   exact nonneg_of_mul_nonneg_right h0_le (by positivity)
 
+/-! ## Two-level elevation: pieces into group nets, group nets into the root -/
+
+/-- `elevSumOK` in two levels. The piece list `qs` is cut into groups `gs` (each with its own
+packing width and net on the root grid `c`); every group's pieces sum above its net (with the
+`2^extra` scale), and the group nets sum above the root `x` (with no scale). Same bound as one
+`elevSumOK c extra _ x qs`, but each group is a separate kernel check. -/
+theorem elevSumOK_groups_eval {c : Cfg} (hn : 0 < c.n0 ∧ 0 < c.n1 ∧ 0 < c.n2)
+    {extra We x : ℕ} (gs : List (ℕ × ℕ × List (Cfg × ℕ)))
+    (hqok : ∀ g ∈ gs, ∀ q ∈ g.2.2, q.1.Ok q.2)
+    (hgel : ∀ g ∈ gs, elevSumOK c extra g.1 g.2.1 g.2.2 = true)
+    (hgx : ∀ g ∈ gs, okBFast c g.2.1 = true)
+    (helev : elevSumOK c 0 We x (gs.map fun g => (c, g.2.1)) = true)
+    (z : Fin 3 → ℝ) (hzI : ∀ i, z i ∈ Set.Icc 0 1) :
+    ((2 ^ extra : ℕ) : ℝ) * eval z (bernsteinExpansion c.deg fun k => (c.decode x k : ℝ)) ≤
+      ((gs.map fun g => g.2.2).flatten.map fun q =>
+        eval z (bernsteinExpansion q.1.deg fun k => (q.1.decode q.2 k : ℝ))).sum := by
+  have hout := elevSumOK_eval hn (qs := gs.map fun g => (c, g.2.1))
+    (fun q hq => by
+      simp only [List.mem_map] at hq
+      obtain ⟨g, hg, rfl⟩ := hq
+      exact Cfg.okB_spec (okB_of_Fast (hgx g hg))) helev z hzI
+  simp only [pow_zero, Nat.cast_one, one_mul, List.map_map] at hout
+  have hin : ∀ l : List (ℕ × ℕ × List (Cfg × ℕ)), (∀ g ∈ l, g ∈ gs) →
+      ((2 ^ extra : ℕ) : ℝ) * (l.map ((fun q : Cfg × ℕ =>
+        eval z (bernsteinExpansion q.1.deg fun k => (q.1.decode q.2 k : ℝ))) ∘
+          fun g => (c, g.2.1))).sum ≤
+      ((l.map fun g => g.2.2).flatten.map fun q =>
+        eval z (bernsteinExpansion q.1.deg fun k => (q.1.decode q.2 k : ℝ))).sum := by
+    intro l hl
+    induction l with
+    | nil => simp
+    | cons g l ih =>
+      have hg : g ∈ gs := hl g (by simp)
+      simp only [List.map_cons, List.sum_cons, List.flatten_cons, List.map_append,
+        List.sum_append, mul_add, Function.comp]
+      exact add_le_add
+        (elevSumOK_eval hn (hqok g hg) (hgel g hg) z hzI)
+        (by simpa [Function.comp] using ih fun r hr => hl r (by simp [hr]))
+  exact (mul_le_mul_of_nonneg_left hout (by positivity)).trans (hin gs fun _ h => h)
+
+/-- **Piece-split soundness with two-level elevation.** As `sound_FEx_elev_pieces`, with the
+single `elevSumOK` replaced by `elevSumOK_groups_eval`'s hypotheses. -/
+theorem sound_FEx_elev_groups {c : Cfg} (hc : c.Good)
+    {P : List ℕ} (hP : ∀ p ∈ P, 0 < p) {i2 : ℕ}
+    {shL shR extra We x y kg FG : ℕ}
+    (ps : List (FEx × Cfg × List ℕ × ℕ × ℕ))
+    (hp : ∀ q ∈ ps,
+      bindFExScaled q.2.1 P i2 q.1 q.2.2.1 q.2.2.2.1 (shL + extra) shR q.2.2.2.2 = true)
+    (hqB : ∀ q ∈ ps, okBFast q.2.1 q.2.2.2.2 = true)
+    (gs : List (ℕ × ℕ × List (Cfg × ℕ)))
+    (hgs : (gs.map fun g => g.2.2).flatten = ps.map fun q => (q.2.1, q.2.2.2.2))
+    (hgel : ∀ g ∈ gs, elevSumOK c extra g.1 g.2.1 g.2.2 = true)
+    (hgx : ∀ g ∈ gs, okBFast c g.2.1 = true)
+    (helev : elevSumOK c 0 We x (gs.map fun g => (c, g.2.1)) = true)
+    (hx : okBFast c x = true) (hy : okBFast c y = true) {G : List Term}
+    (hG : Terms.fits c G = true) (hbG : bindUpFast c y kg FG (Terms.conv c G) = true)
+    (t : Tree) (hchk : check c t x y = true)
+    (z : Fin 3 → ℝ) (hz : ∀ i, z i ∈ Set.Icc 0 1) (hz0 : 0 ≤ Terms.ev G z) :
+    0 ≤ (ps.map fun q => (q.1.toEx P i2).ev P z).sum := by
+  obtain ⟨n0, n1, n2, hrest⟩ := hc
+  have hF : 0 < ∏ i, ((c.deg i).factorial : ℝ) := by
+    rw [Fin.prod_univ_three]; positivity
+  have hdivG : eval z (bernsteinExpansion c.deg
+        fun k => (Terms.rt (Terms.conv c G) k : ℝ) / 2 ^ kg) =
+      (∏ i, ((c.deg i).factorial : ℝ)) * Terms.ev G z / 2 ^ kg := by
+    rw [← Terms.eval_bernsteinExpansion_rt ⟨n0, n1, n2, hrest⟩ hG z, eval_bernsteinExpansion_eq,
+      eval_bernsteinExpansion_eq]
+    simp only [div_eq_mul_inv, Finset.sum_mul]
+    exact sum_congr rfl fun k _ => by ring
+  have htree : 0 ≤ eval z (bernsteinExpansion c.deg fun k => (c.decode x k : ℝ)) :=
+    check_sound_of_good ⟨n0, n1, n2, hrest⟩ t (Cfg.okB_spec (okB_of_Fast hx))
+      (Cfg.okB_spec (okB_of_Fast hy))
+      (fun k => (c.decode x k : ℝ))
+      (fun k => (Terms.rt (Terms.conv c G) k : ℝ) / 2 ^ kg)
+      (fun _ _ => le_rfl)
+      (bindUp_spec ⟨n0, n1, n2, hrest⟩ (bindUp_of_Fast hbG)) hchk z hz
+      (by rw [hdivG]; exact div_nonneg (mul_nonneg hF.le hz0) (by positivity))
+  have hmemg : ∀ r ∈ ps, ∃ g ∈ gs, (r.2.1, r.2.2.2.2) ∈ g.2.2 := by
+    intro r hr
+    have : (r.2.1, r.2.2.2.2) ∈ (gs.map fun g => g.2.2).flatten := by
+      rw [hgs]; exact List.mem_map.2 ⟨r, hr, rfl⟩
+    simp only [List.mem_flatten, List.mem_map] at this
+    obtain ⟨l, ⟨g, hg, rfl⟩, hl⟩ := this
+    exact ⟨g, hg, hl⟩
+  have hqok : ∀ g ∈ gs, ∀ q ∈ g.2.2, q.1.Ok q.2 := by
+    intro g hg q hq
+    have : q ∈ ps.map fun r => (r.2.1, r.2.2.2.2) := by
+      rw [← hgs]; exact List.mem_flatten.2 ⟨g.2.2, List.mem_map.2 ⟨g, hg, rfl⟩, hq⟩
+    simp only [List.mem_map] at this
+    obtain ⟨r, hr, rfl⟩ := this
+    exact Cfg.okB_spec (okB_of_Fast (hqB r hr))
+  have hshapes : ∀ r ∈ ps, 0 < r.2.1.n0 ∧ 0 < r.2.1.n1 ∧ 0 < r.2.1.n2 := by
+    intro r hr
+    obtain ⟨g, hg, hrg⟩ := hmemg r hr
+    have h := hgel g hg
+    simp only [elevSumOK, bindNat_eq, Bool.and_eq_true, List.all_eq_true,
+      decide_eq_true_eq, Nat.ble_eq] at h
+    have hs := h.1.1.2 _ hrg
+    exact ⟨hs.1.1.1.1.1, hs.1.1.1.2, hs.1.2⟩
+  have hup := elevSumOK_groups_eval ⟨n0, n1, n2⟩ gs hqok hgel hgx helev z hz
+  rw [hgs, List.map_map] at hup
+  have hbound : (ps.map fun q =>
+        eval z (bernsteinExpansion q.2.1.deg fun k => (q.2.1.decode q.2.2.2.2 k : ℝ))).sum ≤
+      ((2 ^ (shL + extra) : ℕ) : ℝ) / ((2 ^ shR : ℕ) : ℝ) *
+        (ps.map fun q => (q.1.toEx P i2).ev P z).sum := by
+    rw [← List.sum_map_mul_left]
+    clear hup helev htree hqok hdivG hchk hbG hG hy hx hmemg hgs hgel hgx
+    induction ps with
+    | nil => simp
+    | cons r rs ih =>
+      simp only [List.map_cons, List.sum_cons]
+      exact add_le_add
+        (bindFExScaled_eval (hshapes r (by simp)) hP (hp r (by simp)) z hz)
+        (ih (fun q hq => hp q (by simp [hq])) (fun q hq => hqB q (by simp [hq]))
+          (fun q hq => hshapes q (by simp [hq])))
+  have h0_le : 0 ≤ ((2 ^ (shL + extra) : ℕ) : ℝ) / ((2 ^ shR : ℕ) : ℝ) *
+      (ps.map fun q => (q.1.toEx P i2).ev P z).sum :=
+    (mul_nonneg (by positivity) htree).trans (hup.trans hbound)
+  exact nonneg_of_mul_nonneg_right h0_le (by positivity)
+
 end D4Packing.CasePairs.T2a.FastFExPieces
