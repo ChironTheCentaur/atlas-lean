@@ -5,7 +5,7 @@ Authors: ATLAS Formalization Project
 -/
 module
 
-public import MathlibExt.Analysis.Scattering.AdjacentFaceAnywhere3D
+public import MathlibExt.Analysis.Scattering.AdjacentFaceCurrent3D
 public import MathlibExt.Analysis.Scattering.FaceReflectionWeyl3D
 public import MathlibExt.Analysis.PDE.HarmonicCauchyPatch3D
 
@@ -18,8 +18,8 @@ face `F_N = {x₀ = L/2}`. Near every point `p` of the open face, `w = s u_g` (w
 smooth harmonic `U` near `p`, vanishing on the plane, and Green's identity on the box turns the
 DtN pairing against any test `H` supported near `p` into the face integral `∫ H s ∂₀U`.
 
-* `LocalCurrent`: the statement, shared verbatim with rung B3.
-* `localCurrent_of_layer`: rung B2.
+* `localCurrent_of_layer`: rung B2, proving `AdjacentFaceCurrent3D.LocalCurrent` (the named
+  input of rung B3) at every point of the open face.
 -/
 
 set_option autoImplicit false
@@ -82,18 +82,7 @@ open MathlibExt.Analysis.Scattering.FaceReflectionWeyl3D
 open MathlibExt.Analysis.PDE.HarmonicCauchyPatch3D
 open MathlibExt.Analysis.PDE.SchrodingerCarleman3D hiding E3
 open MathlibExt.Analysis.PDE.CoordReflectWeyl
-
-/-- **The local current formula** at the face point `p`, radius `r` (shared with rung B3). -/
-def LocalCurrent {L c C : ℝ} {γ : R3 → ℝ} (hL : 0 < L) (hc : 0 < c) (hγ : Continuous γ)
-    (hb : ∀ x, c ≤ γ x ∧ γ x ≤ C) (a : ℝ) (l : Fin 3 → ℝ) (g : R3 → ℝ) (hg : ContDiff ℝ ∞ g)
-    (p : R3) (r : ℝ) : Prop :=
-  ∃ U : R3 → ℝ, ContDiff ℝ ∞ U ∧ (∀ x ∈ ball p r, Δ U x = 0) ∧
-    (∀ x ∈ ball p r, x 0 = L / 2 → U x = 0) ∧
-    ∀ H : R3 → ℝ, ∀ hH : ContDiff ℝ ∞ H, tsupport H ⊆ ball p r →
-      weakAnisoDtNPairing hL hc (continuous_isoMat3 hγ) (isAnisoElliptic_isoMat3 hb)
-          (embH1 L hL g (contDiff_one_of_top hg)) (embH1 L hL H (contDiff_one_of_top hH)) =
-        ∫ y in boxCube 2 L, H (boxPoint b3 0 (L / 2) y) *
-          (affineFn a l (boxPoint b3 0 (L / 2) y) * pd U 0 (boxPoint b3 0 (L / 2) y))
+open MathlibExt.Analysis.Scattering.AdjacentFaceCurrent3D
 
 section Geometry
 
