@@ -432,4 +432,172 @@ theorem far_geom {a δ q y z : ℝ} (hδ : 0 < δ) (haδ : 64 * δ ≤ a) (hq : 
 
 end FarGeometry
 
+section FarOuter
+
+open Real
+
+/-- The far part of the pair bound, as a function of `ρ = ‖w_⊥‖`. -/
+def farFun (a δ : ℝ) (ρ : ℝ) : ℝ≥0∞ :=
+  (Ioc (3 * a / 2) (2 * (a + δ))).indicator
+    (fun ρ => ENNReal.ofReal (64 / 3 * δ ^ 3 * √a / √(max δ (a - ρ / 2 - 7 * δ / 3)))) ρ
+
+theorem measurable_farFun (a δ : ℝ) : Measurable (farFun a δ) :=
+  Measurable.indicator (by fun_prop) measurableSet_Ioc
+
+theorem div_sqrt_mul_le {C M W : ℝ} (hC : 0 ≤ C) (hM : 0 < M) (hW : 0 < W) :
+    C / (√M * √W) ≤ C / M + C / W := by
+  rcases le_total M W with h | h
+  · have : M ≤ √M * √W := by
+      calc M = √M * √M := (Real.mul_self_sqrt hM.le).symm
+        _ ≤ √M * √W := by gcongr
+    have := div_le_div_of_nonneg_left hC hM this
+    have : 0 ≤ C / W := div_nonneg hC hW.le
+    linarith
+  · have : W ≤ √M * √W := by
+      calc W = √W * √W := (Real.mul_self_sqrt hW.le).symm
+        _ ≤ √M * √W := by gcongr
+    have := div_le_div_of_nonneg_left hC hW this
+    have : 0 ≤ C / M := div_nonneg hC hM.le
+    linarith
+
+theorem inv_max_abs_abs_le {δ c : ℝ} (hδ : 0 < δ) (y : ℝ) :
+    1 / max δ (|(|y| - c)|) ≤ 1 / max δ |y - c| + 1 / max δ |y + c| := by
+  have h1 : 0 < max δ |y - c| := lt_max_of_lt_left hδ
+  have h2 : 0 < max δ |y + c| := lt_max_of_lt_left hδ
+  have h1' : 0 ≤ 1 / max δ |y - c| := by positivity
+  have h2' : 0 ≤ 1 / max δ |y + c| := by positivity
+  rcases le_total 0 y with hy | hy
+  · rw [abs_of_nonneg hy]; linarith
+  · rw [abs_of_nonpos hy, show -y - c = -(y + c) by ring, abs_neg]; linarith
+
+/-- **Far outer integral.** With the centre at `(q, 0)`, `q ≥ 0`, and `C = (64/3)√40 δ³√a · 5√aδ`:
+`∫_{Ann3} farFun(ρ) ≤ 2δ · 5 · ofReal C · δ^{-θ} · 2 (3(a+δ))^θ/θ`. -/
+theorem lintegral_Ann3_far_le {a δ θ q : ℝ} (hδ : 0 < δ) (haδ : 64 * δ ≤ a) (hθ0 : 0 < θ)
+    (hθ1 : θ < 1) (hq : 0 ≤ q) :
+    ∫⁻ v, (Ann3 a δ).indicator 1 v * farFun a δ (√((q - v 1) ^ 2 + (0 - v 2) ^ 2)) ≤
+      ENNReal.ofReal (2 * δ) * (5 * (ENNReal.ofReal (64 / 3 * δ ^ 3 * √a * √40 *
+        (5 * √a * δ)) * (ENNReal.ofReal δ ^ (-θ) *
+          (2 * ENNReal.ofReal ((3 * (a + δ)) ^ θ / θ))))) := by
+  have ha : 0 < a := by linarith
+  set K := 64 / 3 * δ ^ 3 * √a
+  set C := K * √40 * (5 * √a * δ)
+  have hK : 0 ≤ K := by positivity
+  have hC : 0 ≤ C := by positivity
+  set ys := (q ^ 2 - 3 * a ^ 2) / (2 * q)
+  set g : ℝ → ℝ≥0∞ := fun y => ENNReal.ofReal (K * √40 / √(max δ |y - ys|))
+  have hg : Measurable g := by fun_prop
+  have hΦ : Measurable (Function.uncurry fun y z : ℝ =>
+      farFun a δ (√((q - y) ^ 2 + (0 - z) ^ 2))) :=
+    (measurable_farFun a δ).comp (by fun_prop)
+  have hpt : ∀ y z, (a - δ) ^ 2 ≤ z ^ 2 + y ^ 2 → z ^ 2 + y ^ 2 ≤ (a + δ) ^ 2 →
+      farFun a δ (√((q - y) ^ 2 + (0 - z) ^ 2)) ≤ g y := by
+    intro y z h1 h2
+    have hz : (0 - z) ^ 2 = z ^ 2 := by ring
+    rw [hz]
+    unfold farFun
+    by_cases hmem : √((q - y) ^ 2 + z ^ 2) ∈ Ioc (3 * a / 2) (2 * (a + δ))
+    · rw [indicator_of_mem hmem]
+      refine ENNReal.ofReal_le_ofReal ?_
+      have hfar := far_geom hδ haδ hq h1 h2 hmem.1 hmem.2
+      set M := max δ |y - ys|
+      set G := max δ (a - √((q - y) ^ 2 + z ^ 2) / 2 - 7 * δ / 3)
+      have hM : 0 < M := lt_max_of_lt_left hδ
+      have hG : 0 < G := lt_max_of_lt_left hδ
+      have hsM : 0 < √M := Real.sqrt_pos.2 hM
+      have hsG : 0 < √G := Real.sqrt_pos.2 hG
+      rw [div_le_div_iff₀ hsG hsM]
+      have : √M ≤ √40 * √G := by
+        rw [← Real.sqrt_mul (by norm_num)]; exact Real.sqrt_le_sqrt hfar
+      calc K * √M ≤ K * (√40 * √G) := mul_le_mul_of_nonneg_left this hK
+        _ = K * √40 * √G := by ring
+    · rw [indicator_of_notMem hmem]; exact zero_le
+  refine (lintegral_Ann3_slice_le hδ (by linarith) hΦ hg hpt).trans ?_
+  refine mul_le_mul' le_rfl ?_
+  set c := a - δ
+  have hint : ∀ y ∈ Icc (-(a + δ)) (a + δ),
+      g y * ENNReal.ofReal (5 * √a * δ / √(max δ (a - δ - |y|)))
+      ≤ ENNReal.ofReal C * (ENNReal.ofReal (max δ |y - ys|))⁻¹ +
+        2 * (ENNReal.ofReal C * (ENNReal.ofReal (max δ |y - c|))⁻¹) +
+        2 * (ENNReal.ofReal C * (ENNReal.ofReal (max δ |y + c|))⁻¹) := by
+    intro y hy
+    set M := max δ |y - ys|
+    set W := max δ (a - δ - |y|)
+    have hM : 0 < M := lt_max_of_lt_left hδ
+    have hW : 0 < W := lt_max_of_lt_left hδ
+    have hm1 : 0 < max δ |y - c| := lt_max_of_lt_left hδ
+    have hm2 : 0 < max δ |y + c| := lt_max_of_lt_left hδ
+    have hWu : max δ |(|y| - c)| ≤ 2 * W := by
+      have hyb : |y| ≤ a + δ := abs_le.mpr hy
+      refine max_le (by linarith [le_max_left δ (a - δ - |y|)]) ?_
+      rcases le_total (|y|) c with hc | hc
+      · rw [abs_of_nonpos (by linarith)]
+        have : -(|y| - c) ≤ W := by simp only [W, c]; exact le_max_of_le_right (by linarith)
+        linarith [le_max_left δ (a - δ - |y|)]
+      · rw [abs_of_nonneg (by linarith)]
+        have : δ ≤ W := le_max_left _ _
+        simp only [c] at hc ⊢; linarith
+    have hu0 : 0 < max δ |(|y| - c)| := lt_max_of_lt_left hδ
+    have hreal : K * √40 / √M * (5 * √a * δ / √W) ≤
+        C / M + 2 * (C / max δ |y - c|) + 2 * (C / max δ |y + c|) := by
+      have e : K * √40 / √M * (5 * √a * δ / √W) = C / (√M * √W) := by
+        simp only [C]; field_simp
+      rw [e]
+      refine (div_sqrt_mul_le hC hM hW).trans ?_
+      have h1 : C / W ≤ 2 * (C / max δ |(|y| - c)|) := by
+        rw [div_le_iff₀ hW]
+        have : C / max δ |(|y| - c)| * max δ |(|y| - c)| = C := div_mul_cancel₀ _ hu0.ne'
+        nlinarith [div_nonneg hC hu0.le]
+      have h2 := inv_max_abs_abs_le hδ y (c := c)
+      have h3 : C / max δ |(|y| - c)| ≤ C / max δ |y - c| + C / max δ |y + c| := by
+        have := mul_le_mul_of_nonneg_left h2 hC
+        simpa [div_eq_mul_inv, mul_add] using this
+      linarith
+    have hpos : 0 ≤ K * √40 / √M := by positivity
+    simp only [g]
+    rw [← ENNReal.ofReal_mul hpos]
+    refine (ENNReal.ofReal_le_ofReal hreal).trans_eq ?_
+    rw [ENNReal.ofReal_add (by positivity) (by positivity),
+      ENNReal.ofReal_add (by positivity) (by positivity),
+      ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_mul (by norm_num),
+      ENNReal.ofReal_div_of_pos hM, ENNReal.ofReal_div_of_pos hm1,
+      ENNReal.ofReal_div_of_pos hm2]
+    simp only [div_eq_mul_inv, ENNReal.ofReal_ofNat]
+  have hR : 0 < a + δ := by linarith
+  have hJ : ∀ c' : ℝ, ∫⁻ y in Icc (-(a + δ)) (a + δ),
+      ENNReal.ofReal C * (ENNReal.ofReal (max δ |y - c'|))⁻¹ ≤
+      ENNReal.ofReal C * (ENNReal.ofReal δ ^ (-θ) *
+        (2 * ENNReal.ofReal ((3 * (a + δ)) ^ θ / θ))) := fun c' => by
+    rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    exact mul_le_mul' le_rfl (lintegral_inv_max_le hδ hθ0 hθ1 hR c')
+  have hJ' : ∀ c' : ℝ, ∫⁻ y in Icc (-(a + δ)) (a + δ),
+      ENNReal.ofReal C * (ENNReal.ofReal (max δ |y + c'|))⁻¹ ≤
+      ENNReal.ofReal C * (ENNReal.ofReal δ ^ (-θ) *
+        (2 * ENNReal.ofReal ((3 * (a + δ)) ^ θ / θ))) := fun c' => by
+    simpa [sub_neg_eq_add] using hJ (-c')
+  set X := ENNReal.ofReal C * (ENNReal.ofReal δ ^ (-θ) *
+    (2 * ENNReal.ofReal ((3 * (a + δ)) ^ θ / θ)))
+  calc ∫⁻ y in Icc (-(a + δ)) (a + δ),
+        g y * ENNReal.ofReal (5 * √a * δ / √(max δ (a - δ - |y|)))
+      ≤ ∫⁻ y in Icc (-(a + δ)) (a + δ), (ENNReal.ofReal C * (ENNReal.ofReal (max δ |y - ys|))⁻¹ +
+          2 * (ENNReal.ofReal C * (ENNReal.ofReal (max δ |y - c|))⁻¹) +
+          2 * (ENNReal.ofReal C * (ENNReal.ofReal (max δ |y + c|))⁻¹)) :=
+        setLIntegral_mono' measurableSet_Icc hint
+    _ ≤ X + 2 * X + 2 * X := by
+        have e1 : ∫⁻ y in Icc (-(a + δ)) (a + δ),
+            2 * (ENNReal.ofReal C * (ENNReal.ofReal (max δ |y - c|))⁻¹) =
+            2 * ∫⁻ y in Icc (-(a + δ)) (a + δ),
+              ENNReal.ofReal C * (ENNReal.ofReal (max δ |y - c|))⁻¹ :=
+          lintegral_const_mul' _ _ (by norm_num)
+        have e2 : ∫⁻ y in Icc (-(a + δ)) (a + δ),
+            2 * (ENNReal.ofReal C * (ENNReal.ofReal (max δ |y + c|))⁻¹) =
+            2 * ∫⁻ y in Icc (-(a + δ)) (a + δ),
+              ENNReal.ofReal C * (ENNReal.ofReal (max δ |y + c|))⁻¹ :=
+          lintegral_const_mul' _ _ (by norm_num)
+        rw [lintegral_add_right _ (by fun_prop), lintegral_add_right _ (by fun_prop), e1, e2]
+        exact add_le_add (add_le_add (hJ ys) (mul_le_mul' le_rfl (hJ c)))
+          (mul_le_mul' le_rfl (hJ' c))
+    _ = 5 * X := by ring
+
+end FarOuter
+
 end MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
