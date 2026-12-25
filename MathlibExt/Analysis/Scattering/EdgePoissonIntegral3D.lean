@@ -1,0 +1,251 @@
+/-
+Copyright (c) 2026 ATLAS Formalization Project. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: ATLAS Formalization Project
+-/
+module
+
+public import MathlibExt.Analysis.Scattering.EdgeDipoleImages3D
+public import Mathlib.Analysis.Calculus.ParametricIntegral
+public import Mathlib.MeasureTheory.Integral.Prod
+
+/-!
+# The shifted quarter-space Poisson integral (AH106a adjacent-face, piece P2b)
+
+For data `g` on the face `{x₁ = b}` (a smooth function of the face coordinates `(w₀, w₂)` with
+compact support) and a height `s > 0`, the shifted Poisson integral
+`U(x) = ∫ g(w) E_{z_w}(x) dw`, `z_w = (w₀, b + s, w₂)`, superposes the image dipoles of
+`EdgeDipoleImages3D` placed at height `s` above the face, with images across `{x₀ = c}`.
+
+* `laplacian_param_integral`, `fderiv_param_integral_apply`: differentiation under the integral
+  for a compactly supported parameter integral (from `ContDiffOn.parametric_integral` and
+  `hasFDerivAt_integral_of_contDiffOn`).
+* `contDiffOn_edgePoisson`: `U` is `C^∞` on `{x₁ < b + s}` (a neighbourhood of the closed cube).
+* `laplacian_edgePoisson_eq_zero`: `U` is harmonic there.
+* `edgePoisson_of_eq`: `U = 0` on the face `{x₀ = c}`.
+* `fderiv_edgePoisson_normal`: on `{x₀ = c}`,
+  `∂₀U(x) = ∫ g(w) 6 (b + s - x₁)(w₀ - c) / |x - z_w|⁵ dw`, the edge kernel at height `s`.
+* `contDiff_cutoff_mul_edgePoisson`: a cut-off supported in `{x₁ < b + s}` times `U` is `C^∞`
+  on `ℝ³`.
+-/
+
+@[expose] public section
+
+set_option autoImplicit false
+
+noncomputable section
+
+open Laplacian InnerProductSpace Filter Topology Set MeasureTheory
+open scoped ContDiff RealInnerProductSpace
+
+namespace MathlibExt.Analysis.Scattering.EdgePoissonIntegral3D
+
+open MathlibExt.Analysis.PDE.CoordReflectWeyl
+open MathlibExt.Analysis.Scattering.EdgeDipoleImages3D
+
+/-! ## Differentiation under a compactly supported parameter integral -/
+
+section Param
+
+variable {F : R3 → ℝ × ℝ → ℝ} {u : Set R3} {k : Set (ℝ × ℝ)}
+
+theorem contDiffAt_left (hu : IsOpen u) (hF : ContDiffOn ℝ ∞ F.uncurry (u ×ˢ k)) {y : R3}
+    (hy : y ∈ u) {w : ℝ × ℝ} (hw : w ∈ k) : ContDiffAt ℝ ∞ (fun x => F x w) y := by
+  have h : ContDiffOn ℝ ∞ (fun x => F x w) u :=
+    hF.comp (by fun_prop : ContDiff ℝ ∞ fun x : R3 => (x, w)).contDiffOn fun x hx => ⟨hx, hw⟩
+  exact h.contDiffAt (hu.mem_nhds hy)
+
+/-- The partial derivative `(y, w) ↦ ∂_v F(·, w)(y)` is again smooth on `u ×ˢ k`. -/
+theorem contDiffOn_dir_left (hu : IsOpen u) (hF : ContDiffOn ℝ ∞ F.uncurry (u ×ˢ k)) (v : R3) :
+    ContDiffOn ℝ ∞ (fun p : R3 × (ℝ × ℝ) => fderiv ℝ (fun x => F x p.2) p.1 v) (u ×ˢ k) := by
+  have h := (hF.of_le (by simp : ((∞ : ℕ∞ω) + 1) ≤ ∞)).fderiv_left hu (n := ∞)
+  exact (ContinuousLinearMap.apply ℝ ℝ v).contDiff.comp_contDiffOn h
+
+theorem integrableOn_fderiv_left (hu : IsOpen u) (hk : IsCompact k)
+    (hF : ContDiffOn ℝ ∞ F.uncurry (u ×ˢ k)) {y : R3} (hy : y ∈ u) :
+    IntegrableOn (fun w => fderiv ℝ (fun x => F x w) y) k := by
+  have h := (hF.of_le (by simp : ((0 : ℕ∞ω) + 1) ≤ ∞)).fderiv_left hu (n := 0)
+  have hc : ContinuousOn (fun w => fderiv ℝ (fun x => F x w) y) k :=
+    h.continuousOn.comp (Continuous.prodMk_right y).continuousOn fun w hw => ⟨hy, hw⟩
+  exact hc.integrableOn_compact hk
+
+theorem integrableOn_of_contDiffOn (hk : IsCompact k) (hF : ContDiffOn ℝ ∞ F.uncurry (u ×ˢ k))
+    {y : R3} (hy : y ∈ u) : IntegrableOn (fun w => F y w) k := by
+  have hc : ContinuousOn (fun w => F y w) k :=
+    hF.continuousOn.comp (Continuous.prodMk_right y).continuousOn fun w hw => ⟨hy, hw⟩
+  exact hc.integrableOn_compact hk
+
+/-- Differentiation under the integral sign, directional form. -/
+theorem fderiv_param_integral_apply (hu : IsOpen u) (hk : IsCompact k)
+    (hF : ContDiffOn ℝ ∞ F.uncurry (u ×ˢ k)) {y : R3} (hy : y ∈ u) (v : R3) :
+    fderiv ℝ (fun x => ∫ w in k, F x w) y v = ∫ w in k, fderiv ℝ (fun x => F x w) y v := by
+  rw [(hasFDerivAt_integral_of_contDiffOn (hu.mem_nhds hy) hk hk.measure_lt_top.ne subset_rfl
+    (hF.of_le (by simp))).fderiv]
+  exact ContinuousLinearMap.integral_apply (integrableOn_fderiv_left hu hk hF hy) v
+
+theorem contDiffOn_param_integral (hu : IsOpen u) (hk : IsCompact k)
+    (hF : ContDiffOn ℝ ∞ F.uncurry (u ×ˢ k)) : ContDiffOn ℝ ∞ (fun x => ∫ w in k, F x w) u :=
+  hF.parametric_integral hu hk subset_rfl hk.measure_lt_top.ne
+
+/-- **Laplacian under the integral sign.** -/
+theorem laplacian_param_integral (hu : IsOpen u) (hk : IsCompact k)
+    (hF : ContDiffOn ℝ ∞ F.uncurry (u ×ˢ k)) {x : R3} (hx : x ∈ u) :
+    Δ (fun x => ∫ w in k, F x w) x = ∫ w in k, Δ (fun x => F x w) x := by
+  set e := stdOrthonormalBasis ℝ R3
+  have hU := contDiffOn_param_integral hu hk hF
+  have hUd : DifferentiableAt ℝ (fderiv ℝ (fun x => ∫ w in k, F x w)) x :=
+    ((hU.contDiffAt (hu.mem_nhds hx)).fderiv_right (m := 1) (by simp)).differentiableAt
+      one_ne_zero
+  rw [laplacian_eq_sum_fderiv_fderiv]
+  have hterm : ∀ i, fderiv ℝ (fderiv ℝ (fun x => ∫ w in k, F x w)) x (e i) (e i) =
+      ∫ w in k, fderiv ℝ (fderiv ℝ (fun x => F x w)) x (e i) (e i) := by
+    intro i
+    rw [← fderiv_dir_apply hUd]
+    have hev : (fun y => fderiv ℝ (fun x => ∫ w in k, F x w) y (e i)) =ᶠ[𝓝 x]
+        fun y => ∫ w in k, fderiv ℝ (fun x => F x w) y (e i) := by
+      filter_upwards [hu.mem_nhds hx] with y hy using fderiv_param_integral_apply hu hk hF hy _
+    rw [hev.fderiv_eq]
+    have hG := contDiffOn_dir_left hu hF (e i)
+    rw [fderiv_param_integral_apply (F := fun y w => fderiv ℝ (fun x => F x w) y (e i)) hu hk hG hx]
+    refine setIntegral_congr_fun hk.measurableSet fun w hw => ?_
+    exact fderiv_dir_apply (((contDiffAt_left hu hF hx hw).fderiv_right (m := 1)
+      (by simp)).differentiableAt one_ne_zero) _ _
+  refine (Finset.sum_congr rfl fun i _ => hterm i).trans ?_
+  rw [← integral_finsetSum]
+  · refine setIntegral_congr_fun hk.measurableSet fun w _ => ?_
+    rw [laplacian_eq_sum_fderiv_fderiv]
+  · intro i _
+    have hG := contDiffOn_dir_left hu hF (e i)
+    have h2 := integrableOn_fderiv_left (F := fun y w => fderiv ℝ (fun x => F x w) y (e i))
+      hu hk hG hx
+    refine ((ContinuousLinearMap.apply ℝ ℝ (e i)).integrable_comp h2).congr ?_
+    refine (ae_restrict_mem hk.measurableSet).mono fun w hw => ?_
+    simp only [ContinuousLinearMap.apply_apply]
+    exact fderiv_dir_apply (((contDiffAt_left hu hF hx hw).fderiv_right (m := 1)
+      (by simp)).differentiableAt one_ne_zero) _ _
+
+end Param
+
+/-! ## Joint smoothness of the image kernel in the pole and the point -/
+
+theorem contDiffAt_dipole_joint (j : Fin 3) {p : R3 × R3} (hp : p.1 ≠ p.2) {n : WithTop ℕ∞} :
+    ContDiffAt ℝ n (fun q : R3 × R3 => dipole j q.2 q.1) p := by
+  have hne : p.1 - p.2 ≠ 0 := sub_ne_zero.2 hp
+  have hsub : ContDiff ℝ n (fun q : R3 × R3 => q.1 - q.2) := contDiff_fst.sub contDiff_snd
+  have hnum : ContDiff ℝ n (fun q : R3 × R3 => q.2 j - q.1 j) :=
+    ((EuclideanSpace.proj j : R3 →L[ℝ] ℝ).contDiff.comp contDiff_snd).sub
+      ((EuclideanSpace.proj j : R3 →L[ℝ] ℝ).contDiff.comp contDiff_fst)
+  exact hnum.contDiffAt.div (((contDiffAt_norm ℝ hne).comp p hsub.contDiffAt).pow 3)
+    (pow_ne_zero 3 (norm_ne_zero_iff.2 hne))
+
+/-- The point of the plane `{x₁ = h}` with face coordinates `w = (w₀, w₂)`. -/
+noncomputable def facePt (h : ℝ) (w : ℝ × ℝ) : R3 :=
+  w.1 • EuclideanSpace.single 0 1 + h • EuclideanSpace.single 1 1 + w.2 • EuclideanSpace.single 2 1
+
+@[simp] theorem facePt_zero (h : ℝ) (w : ℝ × ℝ) : facePt h w 0 = w.1 := by simp [facePt]
+@[simp] theorem facePt_one (h : ℝ) (w : ℝ × ℝ) : facePt h w 1 = h := by simp [facePt]
+@[simp] theorem facePt_two (h : ℝ) (w : ℝ × ℝ) : facePt h w 2 = w.2 := by simp [facePt]
+
+theorem contDiff_facePt (h : ℝ) {n : WithTop ℕ∞} : ContDiff ℝ n (facePt h) := by
+  unfold facePt
+  fun_prop
+
+/-- The integrand of the shifted Poisson integral, as a function of `(x, w)`. -/
+noncomputable def poissonIntegrand (c b s : ℝ) (g : ℝ × ℝ → ℝ) (x : R3) (w : ℝ × ℝ) : ℝ :=
+  g w * edgeDipole 0 c 1 (facePt (b + s) w) x
+
+/-- The open half-space below the poles. -/
+def belowPoles (b s : ℝ) : Set R3 := {x | x 1 < b + s}
+
+theorem isOpen_belowPoles (b s : ℝ) : IsOpen (belowPoles b s) :=
+  isOpen_lt (EuclideanSpace.proj (1 : Fin 3) : R3 →L[ℝ] ℝ).continuous continuous_const
+
+theorem ne_facePt_of_mem {b s : ℝ} {x : R3} (hx : x ∈ belowPoles b s) (c : ℝ) (w : ℝ × ℝ) :
+    x ≠ facePt (b + s) w ∧ x ≠ coordReflect 0 c (facePt (b + s) w) := by
+  have h1 : x 1 < b + s := hx
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · rw [h, facePt_one] at h1; exact lt_irrefl _ h1
+  · rw [h, coordReflect_apply_ne (by decide), facePt_one] at h1; exact lt_irrefl _ h1
+
+theorem contDiffOn_poissonIntegrand (c b s : ℝ) {g : ℝ × ℝ → ℝ} (hg : ContDiff ℝ ∞ g)
+    (k : Set (ℝ × ℝ)) :
+    ContDiffOn ℝ ∞ (Function.uncurry (poissonIntegrand c b s g)) (belowPoles b s ×ˢ k) := by
+  intro p hp
+  have hne := ne_facePt_of_mem hp.1 c p.2
+  have hz : ContDiff ℝ ∞ (fun q : R3 × (ℝ × ℝ) => facePt (b + s) q.2) :=
+    (contDiff_facePt _).comp contDiff_snd
+  have hzr : ContDiff ℝ ∞ (fun q : R3 × (ℝ × ℝ) => coordReflect 0 c (facePt (b + s) q.2)) :=
+    (contDiff_coordReflect 0 c).comp hz
+  have h1 : ContDiffAt ℝ ∞ ((fun q : R3 × R3 => dipole 1 q.2 q.1) ∘
+      fun q : R3 × (ℝ × ℝ) => (q.1, facePt (b + s) q.2)) p :=
+    ContDiffAt.comp p (contDiffAt_dipole_joint 1 hne.1) (contDiff_fst.prodMk hz).contDiffAt
+  have h2 : ContDiffAt ℝ ∞ ((fun q : R3 × R3 => dipole 1 q.2 q.1) ∘
+      fun q : R3 × (ℝ × ℝ) => (q.1, coordReflect 0 c (facePt (b + s) q.2))) p :=
+    ContDiffAt.comp p (contDiffAt_dipole_joint 1 hne.2) (contDiff_fst.prodMk hzr).contDiffAt
+  exact ((hg.comp contDiff_snd).contDiffAt.mul (h1.sub h2)).contDiffWithinAt
+
+/-! ## The shifted Poisson integral -/
+
+/-- **The shifted quarter-space Poisson integral** of face data `g`: image dipoles at height `s`
+above the face `{x₁ = b}`, odd across the face `{x₀ = c}`. -/
+noncomputable def edgePoisson (c b s : ℝ) (g : ℝ × ℝ → ℝ) (x : R3) : ℝ :=
+  ∫ w, poissonIntegrand c b s g x w
+
+theorem edgePoisson_eq_setIntegral (c b s : ℝ) (g : ℝ × ℝ → ℝ) :
+    edgePoisson c b s g = fun x => ∫ w in tsupport g, poissonIntegrand c b s g x w := by
+  funext x
+  refine (setIntegral_eq_integral_of_forall_compl_eq_zero fun w hw => ?_).symm
+  simp [poissonIntegrand, image_eq_zero_of_notMem_tsupport hw]
+
+variable {c b s : ℝ} {g : ℝ × ℝ → ℝ}
+
+theorem contDiffOn_edgePoisson (hg : ContDiff ℝ ∞ g) (hgc : HasCompactSupport g) :
+    ContDiffOn ℝ ∞ (edgePoisson c b s g) (belowPoles b s) := by
+  rw [edgePoisson_eq_setIntegral]
+  exact contDiffOn_param_integral (isOpen_belowPoles b s) hgc
+    (contDiffOn_poissonIntegrand c b s hg _)
+
+/-- **The shifted Poisson integral is harmonic below the poles.** -/
+theorem laplacian_edgePoisson_eq_zero (hg : ContDiff ℝ ∞ g) (hgc : HasCompactSupport g)
+    {x : R3} (hx : x ∈ belowPoles b s) : Δ (edgePoisson c b s g) x = 0 := by
+  rw [edgePoisson_eq_setIntegral, laplacian_param_integral (isOpen_belowPoles b s) hgc
+    (contDiffOn_poissonIntegrand c b s hg _) hx]
+  refine (setIntegral_congr_fun hgc.isCompact.measurableSet fun w _ => ?_).trans
+    (integral_zero _ _)
+  have hne := ne_facePt_of_mem hx c w
+  have : (fun x => poissonIntegrand c b s g x w) = g w • edgeDipole 0 c 1 (facePt (b + s) w) := by
+    funext y; simp [poissonIntegrand]
+  rw [this, laplacian_smul _ (contDiffAt_edgeDipole 0 c 1 hne.1 hne.2),
+    laplacian_edgeDipole_eq_zero 0 c 1 hne.1 hne.2, smul_zero]
+
+/-- **The shifted Poisson integral vanishes on the face `{x₀ = c}`.** -/
+theorem edgePoisson_of_eq {x : R3} (hx : x 0 = c) : edgePoisson c b s g x = 0 := by
+  unfold edgePoisson
+  simp [poissonIntegrand, edgeDipole_of_eq (i := 0) (j := 1) (by decide) _ hx]
+
+/-- **Neumann data on the face `{x₀ = c}`: the edge kernel at height `s`.** -/
+theorem fderiv_edgePoisson_normal (hg : ContDiff ℝ ∞ g) (hgc : HasCompactSupport g) {x : R3}
+    (hx : x ∈ belowPoles b s) (hx0 : x 0 = c) :
+    fderiv ℝ (edgePoisson c b s g) x (EuclideanSpace.single 0 1) =
+      ∫ w, g w * (6 * (b + s - x 1) * (w.1 - c) / ‖x - facePt (b + s) w‖ ^ 5) := by
+  rw [edgePoisson_eq_setIntegral, fderiv_param_integral_apply (isOpen_belowPoles b s) hgc
+    (contDiffOn_poissonIntegrand c b s hg _) hx]
+  refine (setIntegral_congr_fun hgc.isCompact.measurableSet fun w _ => ?_).trans
+    (setIntegral_eq_integral_of_forall_compl_eq_zero fun w hw => ?_)
+  · have hne := ne_facePt_of_mem hx c w
+    have : (fun x => poissonIntegrand c b s g x w) =
+        fun y => g w * edgeDipole 0 c 1 (facePt (b + s) w) y := rfl
+    simp only [this]
+    rw [fderiv_const_mul ((contDiffAt_edgeDipole 0 c 1 hne.1 hne.2 (n := 1)).differentiableAt
+      one_ne_zero), smul_apply, smul_eq_mul,
+      fderiv_edgeDipole_normal (i := 0) (j := 1) (by decide) hx0 hne.1]
+    simp
+  · simp [image_eq_zero_of_notMem_tsupport hw]
+
+/-- **The cut-off shifted Poisson integral is `C^∞` on `ℝ³`.** -/
+theorem contDiff_cutoff_mul_edgePoisson (hg : ContDiff ℝ ∞ g) (hgc : HasCompactSupport g)
+    {χ : R3 → ℝ} (hχ : ContDiff ℝ ∞ χ) (hs : ∀ x ∈ tsupport χ, x 1 < b + s) :
+    ContDiff ℝ ∞ (fun x => χ x * edgePoisson c b s g x) :=
+  contDiff_mul_of_tsupport_subset (isOpen_belowPoles b s) hχ (contDiffOn_edgePoisson hg hgc) hs
+
+end MathlibExt.Analysis.Scattering.EdgePoissonIntegral3D
