@@ -6,6 +6,7 @@ Authors: ATLAS Formalization Project
 module
 
 public import MathlibExt.Analysis.Scattering.NearHypSimple3D
+public import MathlibExt.Analysis.Scattering.NearFlatNoConjugate3D
 
 /-!
 # No conjugate points near the hyperbolic metric (BR1-Curved, rung R6b) -- PARTIAL
@@ -636,5 +637,113 @@ theorem norm_metricJacobi_sub_le {p θ θ' c : Ed d}
     _ ≤ η * ‖c‖ * t * Real.exp ((2 * K₁ + η) * N) := mul_le_mul_of_nonneg_left hexp h0
 
 end JacobiGap
+
+/-! ## D1: the linearised fields of two nearby cometrics -/
+
+section FieldGap
+
+open MathlibExt.Analysis.Scattering.GeodesicFlowXRayPassage2D
+open MathlibExt.Analysis.Scattering.ConformalGeodesicFlow3D hiding sphereLift
+open MathlibExt.Analysis.Scattering.MetricGeodesicFlow3D
+open scoped RealInnerProductSpace
+
+variable {d : ℕ} {G G' : Ed d → Ed d →L[ℝ] Ed d} (hG : IsCometric G) (hG' : IsCometric G')
+
+include hG hG' in
+lemma fderiv_fderiv_sub_apply (x a b : Ed d) :
+    fderiv ℝ (fderiv ℝ G) x a b =
+      fderiv ℝ (fderiv ℝ G') x a b + fderiv ℝ (fderiv ℝ (fun y => G y - G' y)) x a b := by
+  have h1 : ContDiff ℝ 1 (fderiv ℝ G) := hG.smooth.fderiv_right (by simp)
+  have h1' : ContDiff ℝ 1 (fderiv ℝ G') := hG'.smooth.fderiv_right (by simp)
+  have hE : fderiv ℝ (fun y => G y - G' y) = fun y => fderiv ℝ G y - fderiv ℝ G' y := by
+    funext y
+    exact fderiv_sub (hG.smooth.differentiable (by simp) y) (hG'.smooth.differentiable (by simp) y)
+  have hs := ((h1.differentiable one_ne_zero) x).hasFDerivAt.fun_sub
+    ((h1'.differentiable one_ne_zero) x).hasFDerivAt
+  rw [hE, hs.fderiv]
+  change _ = _ + ((fderiv ℝ (fderiv ℝ G) x a - fderiv ℝ (fderiv ℝ G') x a) b)
+  rw [sub_apply]; abel
+
+include hG hG' in
+/-- **D1.** `‖DX_{H_G}(q) - DX_{H_{G'}}(q)‖ ≤ δ (1 + ‖ξ‖)²` when `G - G'` is `C²`-small at `x`. -/
+theorem norm_fderiv_hamField_sub_le (q : Phase d) {δ : ℝ}
+    (h0 : ‖G q.1 - G' q.1‖ ≤ δ) (h1 : ‖fderiv ℝ (fun y => G y - G' y) q.1‖ ≤ δ)
+    (h2 : ∀ a e w, ‖fderiv ℝ (fderiv ℝ (fun y => G y - G' y)) q.1 a e w‖ ≤ δ * ‖a‖ * ‖e‖ * ‖w‖) :
+    ‖fderiv ℝ (hamField (metricHam G)) q - fderiv ℝ (hamField (metricHam G')) q‖ ≤
+      δ * (1 + ‖q.2‖) ^ 2 := by
+  have hδ : 0 ≤ δ := (norm_nonneg _).trans h0
+  have hξ := norm_nonneg q.2
+  have hD1 : fderiv ℝ G q.1 - fderiv ℝ G' q.1 = fderiv ℝ (fun y => G y - G' y) q.1 :=
+    (fderiv_sub (hG.smooth.differentiable (by simp) q.1)
+      (hG'.smooth.differentiable (by simp) q.1)).symm
+  set E1 := fderiv ℝ (fun y => G y - G' y) q.1
+  set E2 := fderiv ℝ (fderiv ℝ (fun y => G y - G' y)) q.1
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v => ?_
+  have hv1 : ‖v.1‖ ≤ ‖v‖ := norm_fst_le v
+  have hv2 : ‖v.2‖ ≤ ‖v‖ := norm_snd_le v
+  have hv := norm_nonneg v
+  refine norm_prod_le_iff.2 ⟨?_, ?_⟩
+  · -- position part: `E1[a] ξ + (G - G') w`
+    have he : ((fderiv ℝ (hamField (metricHam G)) q - fderiv ℝ (hamField (metricHam G')) q) v).1 =
+        E1 v.1 q.2 + (G q.1 - G' q.1) v.2 := by
+      simp only [sub_apply, Prod.fst_sub]
+      rw [NearFlatNoConjugate3D.fderiv_hamField_fst hG, NearFlatNoConjugate3D.fderiv_hamField_fst hG',
+        ← hD1]
+      simp only [sub_apply]; abel
+    rw [he]
+    have t1 : ‖E1 v.1 q.2‖ ≤ δ * ‖v.1‖ * ‖q.2‖ :=
+      (E1.le_opNorm₂ v.1 q.2).trans (by gcongr)
+    have t2 : ‖(G q.1 - G' q.1) v.2‖ ≤ δ * ‖v.2‖ :=
+      ((G q.1 - G' q.1).le_opNorm v.2).trans (by gcongr)
+    have : δ * ‖v.1‖ * ‖q.2‖ + δ * ‖v.2‖ ≤ δ * (1 + ‖q.2‖) ^ 2 * ‖v‖ := by
+      have a1 : δ * ‖v.1‖ * ‖q.2‖ ≤ δ * ‖v‖ * ‖q.2‖ := by gcongr
+      have a2 : δ * ‖v.2‖ ≤ δ * ‖v‖ := by gcongr
+      nlinarith [mul_nonneg (mul_nonneg hδ hv) hξ, mul_nonneg (mul_nonneg hδ hv) (sq_nonneg ‖q.2‖)]
+    exact (norm_add_le _ _).trans ((add_le_add t1 t2).trans this)
+  · -- momentum part, through its pairing
+    set P := ((fderiv ℝ (hamField (metricHam G)) q - fderiv ℝ (hamField (metricHam G')) q) v).2
+    have hPe : ∀ e : Ed d,
+        ⟪P, e⟫ = -(1 / 2 * (⟪v.2, E1 e q.2⟫ + ⟪q.2, E2 v.1 e q.2 + E1 e v.2⟫)) := by
+      intro e
+      simp only [P, sub_apply, Prod.snd_sub, inner_sub_left]
+      rw [NearFlatNoConjugate3D.inner_fderiv_hamField_snd hG,
+        NearFlatNoConjugate3D.inner_fderiv_hamField_snd hG']
+      have e1 : fderiv ℝ G q.1 e = fderiv ℝ G' q.1 e + E1 e := by
+        rw [← hD1]; simp
+      have e2 := fderiv_fderiv_sub_apply hG hG' q.1 v.1 e
+      rw [e1, e2]
+      simp only [add_apply, inner_add_right]
+      ring
+    have hP := hPe P
+    set B := δ * (1 + ‖q.2‖) ^ 2 * ‖v‖
+    have hsq : ‖P‖ ^ 2 ≤ ‖P‖ * B := by
+      rw [← real_inner_self_eq_norm_sq, hP]
+      have t1 : |⟪v.2, E1 P q.2⟫| ≤ ‖v.2‖ * (δ * ‖P‖ * ‖q.2‖) :=
+        (abs_real_inner_le_norm _ _).trans (by gcongr; exact (E1.le_opNorm₂ P q.2).trans (by gcongr))
+      have t2 : |⟪q.2, E2 v.1 P q.2⟫| ≤ ‖q.2‖ * (δ * ‖v.1‖ * ‖P‖ * ‖q.2‖) :=
+        (abs_real_inner_le_norm _ _).trans (by gcongr; exact h2 _ _ _)
+      have t3 : |⟪q.2, E1 P v.2⟫| ≤ ‖q.2‖ * (δ * ‖P‖ * ‖v.2‖) :=
+        (abs_real_inner_le_norm _ _).trans (by gcongr; exact (E1.le_opNorm₂ P v.2).trans (by gcongr))
+      rw [inner_add_right]
+      have := neg_abs_le ⟪v.2, E1 P q.2⟫
+      have := neg_abs_le ⟪q.2, E2 v.1 P q.2⟫
+      have := neg_abs_le ⟪q.2, E1 P v.2⟫
+      have hPn := norm_nonneg P
+      have k1 : ‖v.2‖ * (δ * ‖P‖ * ‖q.2‖) ≤ ‖v‖ * (δ * ‖P‖ * ‖q.2‖) := by gcongr
+      have k2 : ‖q.2‖ * (δ * ‖v.1‖ * ‖P‖ * ‖q.2‖) ≤ ‖q.2‖ * (δ * ‖v‖ * ‖P‖ * ‖q.2‖) := by gcongr
+      have k3 : ‖q.2‖ * (δ * ‖P‖ * ‖v.2‖) ≤ ‖q.2‖ * (δ * ‖P‖ * ‖v‖) := by gcongr
+      have k4 : 0 ≤ δ * ‖P‖ * ‖v‖ := by positivity
+      have k5 : 0 ≤ δ * ‖P‖ * ‖v‖ * ‖q.2‖ := by positivity
+      have k6 : 0 ≤ δ * ‖P‖ * ‖v‖ * ‖q.2‖ ^ 2 := by positivity
+      have hB : ‖P‖ * B = δ * ‖P‖ * ‖v‖ + 2 * (δ * ‖P‖ * ‖v‖ * ‖q.2‖) +
+          δ * ‖P‖ * ‖v‖ * ‖q.2‖ ^ 2 := by simp only [B]; ring
+      rw [hB]
+      nlinarith
+    have hB0 : 0 ≤ B := by positivity
+    rcases (norm_nonneg P).eq_or_lt with h | h
+    · rw [← h]; exact hB0
+    · nlinarith
+
+end FieldGap
 
 end MathlibExt.Analysis.Scattering.NearHypNoConjugate3D
