@@ -204,10 +204,12 @@ theorem Pw.sqrt {e : ℝ} {f : ℝ → ℝ} (hf : Pw e f) : Pw (e / 2) (fun T =>
       (Real.rpow_nonneg hT.le _)))
   calc √(f T) ≤ √(max C 0 * T ^ e) := Real.sqrt_le_sqrt h'
     _ = √(max C 0) * T ^ (e / 2) := by
-      rw [Real.sqrt_mul (le_max_right _ _), Real.sqrt_eq_rpow (T ^ e), ← Real.rpow_mul hT.le]; ring_nf
+      rw [Real.sqrt_mul (le_max_right _ _), Real.sqrt_eq_rpow (T ^ e), ← Real.rpow_mul hT.le]
+      ring_nf
 
 theorem Pw.inv_rpow {a : ℝ} : Pw (-a) fun T => (T ^ a)⁻¹ :=
-  (pw_rpow (-a)).congr (by filter_upwards [eventually_gt_atTop 0] with T hT; rw [Real.rpow_neg hT.le])
+  (pw_rpow (-a)).congr (by
+    filter_upwards [eventually_gt_atTop 0] with T hT; rw [Real.rpow_neg hT.le])
 
 theorem Pw.inv : Pw (-1) fun T : ℝ => T⁻¹ :=
   (pw_rpow (-1)).congr (by filter_upwards [eventually_gt_atTop 0] with T hT; rw [Real.rpow_neg_one])
@@ -264,7 +266,8 @@ theorem omegaS_nonneg {M s : ℝ} (hM : 0 ≤ M) (t : ℝ) : 0 ≤ omegaS M s t 
 theorem omegaS_mono {M s : ℝ} (hM : 0 ≤ M) (hs : 0 ≤ s) : Monotone (omegaS M s) := by
   intro x y hxy
   unfold omegaS
-  exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (le_max_right _ _) (max_le_max_right 0 hxy) hs) hM
+  exact mul_le_mul_of_nonneg_left
+    (Real.rpow_le_rpow (le_max_right _ _) (max_le_max_right 0 hxy) hs) hM
 
 theorem omegaS_norm {M s : ℝ} (z : R3) : omegaS M s ‖z‖ = M * ‖z‖ ^ s := by
   unfold omegaS; rw [max_eq_left (norm_nonneg _)]
@@ -408,7 +411,7 @@ theorem stabRate_monoA (hB : 0 ≤ B) (hω₁ : ∀ t, 0 ≤ ω₁ t) (hω₂ : 
   have := molC_nonneg' B
   unfold stabRate; gcongr
 
-theorem kerOmega_monoA (hω0 : ∀ t, 0 ≤ ω t) (R : ℝ) {A A' : ℝ} (hA : 0 ≤ A) (h : A ≤ A')
+theorem kerOmega_monoA (hω0 : ∀ t, 0 ≤ ω t) (R : ℝ) {A A' : ℝ} (h : A ≤ A')
     {ρ T : ℝ} (hρ : 0 ≤ ρ) (hT : 0 ≤ T) (hB : 0 ≤ B) :
     kerOmega B R A ω ρ T ≤ kerOmega B R A' ω ρ T := by
   have := molKap_nonneg; have := hω0 T⁻¹; have := volB_nonneg R
@@ -433,7 +436,8 @@ theorem epsU_monoA {A A' : ℝ} (hA : 0 ≤ A) (h : A ≤ A') {lam : ℝ} (hlam 
 theorem dataOmega_monoA (hB : 0 ≤ B) (hω₁ : ∀ t, 0 ≤ ω₁ t) (hω₂ : ∀ t, 0 ≤ ω₂ t)
     {A₁ A₂ A₁' A₂' : ℝ} (hA₁ : 0 ≤ A₁) (hA₂ : 0 ≤ A₂) (h₁ : A₁ ≤ A₁') (h₂ : A₂ ≤ A₂')
     {T L δ N₁ N₂ I ρ₁ ρ₂ : ℝ} (hδ : 0 ≤ δ) (hT : 0 ≤ T) (hρ₁ : 0 ≤ ρ₁) (hρ₂ : 0 ≤ ρ₂) :
-    dataOmega B A₁ A₂ ω₁ ω₂ T L δ N₁ N₂ I ρ₁ ρ₂ ≤ dataOmega B A₁' A₂' ω₁ ω₂ T L δ N₁ N₂ I ρ₁ ρ₂ := by
+    dataOmega B A₁ A₂ ω₁ ω₂ T L δ N₁ N₂ I ρ₁ ρ₂ ≤
+      dataOmega B A₁' A₂' ω₁ ω₂ T L δ N₁ N₂ I ρ₁ ρ₂ := by
   have := srcOmegaV_monoA hB hω₁ hA₁ h₁ hT hρ₁ hρ₂
   have := srcOmegaV_monoA hB hω₂ hA₂ h₂ hT hρ₁ hρ₂
   have := dataCoefB_nonneg (B := B) (T := T) (L := L) (N₁ := N₁) (N₂ := N₂) (I := I) hδ
@@ -449,8 +453,8 @@ theorem finalBoundSmooth_monoA {c₁ C₁ c₂ C₂ R : ℝ} (hω₁ : ∀ t, 0 
   have hB := energyK_nonneg c₁ C₁ c₂ C₂
   have := symM_monoA R h₁ h₂ (ρ := 2 * π * (2 * ρ)) (by positivity)
   have := stabRate_monoA hB hω₁ hω₂ hA₁ hA₂ h₁ h₂ (T₀ := T₀) hT hT' hρ₁ hρ₂ hlamA
-  have := kerOmega_monoA hω₁ R hA₁ h₁ (ρ := 2 * π * (2 * ρ)) (by positivity) hT hB
-  have := kerOmega_monoA hω₂ R hA₂ h₂ (ρ := 2 * π * (2 * ρ)) (by positivity) hT hB
+  have := kerOmega_monoA hω₁ R h₁ (ρ := 2 * π * (2 * ρ)) (by positivity) hT hB
+  have := kerOmega_monoA hω₂ R h₂ (ρ := 2 * π * (2 * ρ)) (by positivity) hT hB
   have := epsU_monoA (ω := ω₁) hA₁ h₁ hlam T₁
   have := epsU_monoA (ω := ω₂) hA₂ h₂ hlam T₁
   have := kerL1_nonneg
@@ -538,7 +542,8 @@ theorem pw_gamOmega (hB : 0 ≤ B) (hA : 0 ≤ A) (hM : 0 ≤ M) (hs : 0 < s) (h
   have t2 := (hv.const_mul ((2 * π) ^ 3)).mul (Pw.inv_rpow (a := (1 / 3 : ℝ)))
   have t3 := (pw_gL2 (B := B) (M := M) (s := s)).const_mul ((2 * π) ^ 3)
   have t4 := ((pw_rpow (1 / 2 : ℝ)).mul Pw.inv).mul_const ((2 * π) ^ 3 * A)
-  have t5 := ((pw_omegaS (M := M) (s := s) 4 (1 / 2) (by norm_num) (g := fun T => 4 / T ^ (1 / 2 : ℝ))
+  have t5 := ((pw_omegaS (M := M) (s := s) 4 (1 / 2) (by norm_num)
+    (g := fun T => 4 / T ^ (1 / 2 : ℝ))
     (Eventually.of_forall fun T => rfl)).pow_two).const_mul ((2 * π) ^ 3)
   have := ((t1.add' t2 (e := -(s / 3)) (by linarith) (by linarith)).const_mul 2).add'
     (((t3.add' (t4.add' (t5.const_mul 3) (e := -(s / 3)) (by linarith) (by linarith))
@@ -546,7 +551,7 @@ theorem pw_gamOmega (hB : 0 ≤ B) (hA : 0 ≤ A) (hM : 0 ≤ M) (hs : 0 < s) (h
   refine this.congr (Eventually.of_forall fun T => ?_)
   simp only [gamOmega]; ring
 
-theorem pw_vbOmega (hM : 0 ≤ M) (hs : 0 < s) (hs1 : s ≤ 1) :
+theorem pw_vbOmega (hs : 0 < s) (hs1 : s ≤ 1) :
     Pw (-(s / 3)) (fun T => vbOmega B A (omegaS M s) T (T ^ (1 / 6 : ℝ))) := by
   have t1 := (pw_omegaS_inv (M := M) (s := s)).pow_two
   have t2 := (pw_omegaS_inv_rpow (M := M) (s := s) (1 / 6 : ℝ)).pow_two
@@ -571,7 +576,7 @@ theorem pw_kRateExplicit (hB : 0 ≤ B) (hA : 0 ≤ A) (hM : 0 ≤ M) (hs : 0 < 
       (T ^ (1 / 2 : ℝ)) (T ^ (1 / 3 : ℝ))) := by
   have hg := pw_gamOmega hB hA hM hs hs1
   have hw := (pw_omegaS_inv (M := M) (s := s)).pow_two
-  have hvb := pw_vbOmega (B := B) (A := A) hM hs hs1
+  have hvb := pw_vbOmega (B := B) (A := A) (M := M) hs hs1
   have u : Pw (-(s / 3)) (fun T => C₁ (molRad B) * 8 * (81 * (2 * Real.exp (4 * B)) ^ 2 *
       omegaS M s T⁻¹ ^ 2) + C₂ (molRad B) * 2 * gamOmega B A (omegaS M s) T (T ^ (1 / 2 : ℝ))
         (T ^ (1 / 3 : ℝ))) :=
@@ -600,7 +605,7 @@ theorem pw_cstR (hB : 0 ≤ B) (hA : 0 ≤ A) (hM : 0 ≤ M) (hs : 0 < s) :
   have hvm : Pw (2 * (s / 24)) (fun T => vMax B (T ^ (s / 24))) := by
     have := ((pw_rpow (s / 24)).pow_two).const_mul (3 * Real.exp (4 * B) * (B * molKap) ^ 2)
     exact (this.congr (Eventually.of_forall fun T => by simp only [vMax]; ring)).mono
-      (by push_cast; linarith)
+      (by linarith)
   have := ((pw_const (2 * ((2 * π) ^ 3 * (6 * Real.exp (8 * B) * (A + A))))).add'
     (((hp.pow_two.mul_const ballJ2.toReal).add' (((hvm.const_mul 2).mul hp).const_mul ((2 * π) ^ 3))
       (e := 2 * (s / 24)) (by linarith) (by linarith)).const_mul 2) (by linarith) le_rfl)
@@ -612,7 +617,7 @@ theorem pw_stabRate (hB : 0 ≤ B) (hA : 0 ≤ A) (hM : 0 ≤ M) (hs : 0 < s) (h
       (T ^ (1 / 6 : ℝ)) (T ^ (1 / 2 : ℝ)) (T ^ (1 / 3 : ℝ)) (T ^ (s / 6 - 1))) := by
   have hs2 : s ^ 2 ≤ s := by nlinarith
   have hsrc := (pw_srcOmega hB hA hM hs hs1).const_mul ((2 * π) ^ 3)⁻¹
-  have hvb := (pw_vbOmega (B := B) (A := A) hM hs hs1).const_mul 2
+  have hvb := (pw_vbOmega (B := B) (A := A) (M := M) hs hs1).const_mul 2
   have h1 := ((((hsrc.add hsrc).add (hsrc.add hsrc)).add hvb).add hvb).const_mul (2 * molC B)
   have hdT := pw_dVOmega (B := B) (A := A) (M := M) (s := s) (S := fun T => T) 1
     (Eventually.of_forall fun T => (Real.rpow_one T).symm)
@@ -630,7 +635,7 @@ theorem pw_stabRate (hB : 0 ≤ B) (hA : 0 ≤ A) (hM : 0 ≤ M) (hs : 0 < s) (h
 theorem pw_rho (a : ℝ) : Pw a (fun T => 2 * π * (2 * T ^ a)) :=
   ((pw_rpow a).const_mul (2 * π * 2)).congr (Eventually.of_forall fun T => by ring)
 
-theorem pw_kerOmega (R : ℝ) (hB : 0 ≤ B) (hA : 0 ≤ A) (hM : 0 ≤ M) (hs : 0 < s) (hs1 : s ≤ 1) :
+theorem pw_kerOmega (R : ℝ) (hs : 0 < s) (hs1 : s ≤ 1) :
     Pw (-(s / 2)) (fun T => kerOmega B R A (omegaS M s) (2 * π * (2 * T ^ (s ^ 2 / 192))) T) := by
   have hs2 : s ^ 2 ≤ s := by nlinarith
   have ha0 : 0 ≤ s ^ 2 / 192 := by positivity
@@ -646,8 +651,8 @@ theorem pw_kerOmega (R : ℝ) (hB : 0 ≤ B) (hA : 0 ≤ A) (hM : 0 ≤ M) (hs :
   have k1 := (hρ.pow_two.mul_const (1 / 2)).mul er
   have k2 := hρ.mul eG
   have k4 := (hρ.pow_two.mul Pw.inv).mul sl
-  have := ((k1.add' k2 (e := -(s / 2)) (by push_cast; nlinarith) (by nlinarith)).add' eV le_rfl
-    (by linarith)).add' k4 le_rfl (by push_cast; nlinarith)
+  have := ((k1.add' k2 (e := -(s / 2)) (by nlinarith) (by nlinarith)).add' eV le_rfl
+    (by linarith)).add' k4 le_rfl (by nlinarith)
   refine this.congr (Eventually.of_forall fun T => ?_)
   simp only [kerOmega, kerErr, symLip]; ring
 
@@ -657,8 +662,9 @@ theorem pw_symM (R : ℝ) (hs : 0 < s) :
     (3 * (√(volB R) * √A) + 3 * (√(volB R) * √A))) (e := s ^ 2 / 192) (by positivity) le_rfl
   exact this.congr (Eventually.of_forall fun T => by simp only [symM])
 
-theorem pw_epsU (hA : 0 ≤ A) (hM : 0 ≤ M) (hs : 0 < s) (hs1 : s ≤ 1) :
-    Pw (-(s ^ 3 / 576)) (fun T => epsU A (omegaS M s) (T ^ (s ^ 2 / 192)) (T ^ (s ^ 2 / 1152))) := by
+theorem pw_epsU (hs : 0 < s) (hs1 : s ≤ 1) :
+    Pw (-(s ^ 3 / 576))
+      (fun T => epsU A (omegaS M s) (T ^ (s ^ 2 / 192)) (T ^ (s ^ 2 / 1152))) := by
   have hs3 : s ^ 3 ≤ s ^ 2 := by nlinarith [sq_nonneg s]
   have hh : 0 ≤ s ^ 2 / 1152 := by positivity
   have hme : ∀ᶠ T in atTop, molEps (T ^ (s ^ 2 / 1152)) = 1 / T ^ (s ^ 2 / 1152) := by
@@ -670,7 +676,7 @@ theorem pw_epsU (hA : 0 ≤ A) (hM : 0 ≤ M) (hs : 0 < s) (hs1 : s ≤ 1) :
     filter_upwards [hme] with T hT; rw [hT, one_div, inv_inv]
   have t2 := ((hi.mul_const ((∫ y, molKer 1 y ^ 2) * A ^ 2)).mul
     (Pw.inv_rpow (a := s ^ 2 / 192))).mul_const 2
-  have := ((hw.const_mul 2).add' (t2.const_mul 2) (e := -(s ^ 3 / 576)) (by push_cast; nlinarith)
+  have := ((hw.const_mul 2).add' (t2.const_mul 2) (e := -(s ^ 3 / 576)) (by nlinarith)
     (by nlinarith)).const_mul 2
   refine this.congr (Eventually.of_forall fun T => ?_)
   simp only [epsU]; field_simp
@@ -699,7 +705,7 @@ theorem pw_jet (hB : 0 ≤ B) {L : ℝ} (hL : 0 < L) (e : ℝ) :
     rw [← Real.exp_add, ← Real.exp_add, abs_of_nonneg (by linarith)]; ring_nf
   rw [hx]; simp only [jetC]; ring
 
-theorem pw_gamOmegaV (hB : 0 ≤ B) (hA : 0 ≤ A) (hM : 0 ≤ M) (hs : 0 < s) (hs1 : s ≤ 1) :
+theorem pw_gamOmegaV (hB : 0 ≤ B) (hA : 0 ≤ A) (hM : 0 ≤ M) (hs : 0 < s) :
     Pw 1 (fun T => gamOmegaV B A (omegaS M s) T (T ^ (1 / 2 : ℝ)) (T ^ (1 / 3 : ℝ))) := by
   have hv := pw_vgMass (u := fun T => T) hB hA hM hs.le (eventually_ge_atTop 1)
   have hvm : Pw 2 (fun T => vMax B T) := by
@@ -712,7 +718,8 @@ theorem pw_gamOmegaV (hB : 0 ≤ B) (hA : 0 ≤ A) (hM : 0 ≤ M) (hs : 0 < s) (
     ((hvm.mul hv).const_mul ((2 * π) ^ 3))
   have t3 := (pw_gL2 (B := B) (M := M) (s := s)).const_mul ((2 * π) ^ 3)
   have t4 := ((pw_rpow (1 / 2 : ℝ)).mul Pw.inv).mul_const ((2 * π) ^ 3 * A)
-  have t5 := ((pw_omegaS (M := M) (s := s) 4 (1 / 2) (by norm_num) (g := fun T => 4 / T ^ (1 / 2 : ℝ))
+  have t5 := ((pw_omegaS (M := M) (s := s) 4 (1 / 2) (by norm_num)
+    (g := fun T => 4 / T ^ (1 / 2 : ℝ))
     (Eventually.of_forall fun T => rfl)).pow_two).const_mul ((2 * π) ^ 3)
   have := ((t1.add' t2 (e := 1) (by norm_num) (by norm_num)).const_mul 2).add'
     (((t3.add' (t4.add' (t5.const_mul 3) (e := 1) (by norm_num) (by nlinarith))
@@ -720,9 +727,9 @@ theorem pw_gamOmegaV (hB : 0 ≤ B) (hA : 0 ≤ A) (hM : 0 ≤ M) (hs : 0 < s) (
   refine this.congr (Eventually.of_forall fun T => ?_)
   simp only [gamOmegaV]; ring
 
-theorem pw_srcOmegaV (hB : 0 ≤ B) (hA : 0 ≤ A) (hM : 0 ≤ M) (hs : 0 < s) (hs1 : s ≤ 1) :
+theorem pw_srcOmegaV (hB : 0 ≤ B) (hA : 0 ≤ A) (hM : 0 ≤ M) (hs : 0 < s) :
     Pw 1 (fun T => srcOmegaV B A (omegaS M s) T (T ^ (1 / 2 : ℝ)) (T ^ (1 / 3 : ℝ))) := by
-  have t1 := (pw_gamOmegaV hB hA hM hs hs1).const_mul 2
+  have t1 := (pw_gamOmegaV hB hA hM hs).const_mul 2
   have t2 := ((pw_omegaS_inv (M := M) (s := s)).pow_two.const_mul
     (81 * (2 * Real.exp (4 * B)) ^ 2)).const_mul (288 * (2 * π) ^ 3)
   have := (t1.add' t2 le_rfl (by linarith)).const_mul (248832 / π)
@@ -733,12 +740,14 @@ def dataT (B A M s L : ℝ) (T : ℝ) : ℝ :=
   dataOmega B A A (omegaS M s) (omegaS M s) T L (Real.exp (-(12 * L * T))) (cutN B T) (cutN B T)
     (36 * π * L ^ 3) (T ^ (1 / 2 : ℝ)) (T ^ (1 / 3 : ℝ))
 
-theorem pw_dataT (hB : 0 ≤ B) (hA : 0 ≤ A) (hM : 0 ≤ M) (hs : 0 < s) (hs1 : s ≤ 1) {L : ℝ}
+theorem pw_dataT (hB : 0 ≤ B) (hA : 0 ≤ A) (hM : 0 ≤ M) (hs : 0 < s) {L : ℝ}
     (hL : 0 < L) : Pw (-1) (fun T => dataT B A M s L T) := by
   have hJ := pw_jet hB hL (-10)
-  have hP1 : Pw 1 (fun T : ℝ => 4 + 12 * T) := (pw_const 4).add' (pw_id.const_mul 12) (by norm_num) le_rfl
+  have hP1 : Pw 1 (fun T : ℝ => 4 + 12 * T) :=
+    (pw_const 4).add' (pw_id.const_mul 12) (by norm_num) le_rfl
   have hPA : Pw 2 (fun T : ℝ => 4 * (((4 + 12 * T) ^ 2 + 108 * T ^ 2) * L ^ 3)) :=
-    (((hP1.pow_two.add' (pw_id.pow_two.const_mul 108) (e := 2) (by norm_num) (by norm_num)).mul_const
+    (((hP1.pow_two.add' (pw_id.pow_two.const_mul 108) (e := 2) (by norm_num)
+      (by norm_num)).mul_const
       (L ^ 3)).const_mul 4).congr (Eventually.of_forall fun T => rfl) |>.mono (by norm_num)
   have hlow : Pw (1 / 2) (fun T : ℝ => √(lowB (2 * T) 4 * (36 * π * L ^ 3))) := by
     have := (pw_id.const_mul (2 * ballE 4 / (8 * π ^ 3) * (36 * π * L ^ 3))).sqrt
@@ -751,9 +760,10 @@ theorem pw_dataT (hB : 0 ≤ B) (hA : 0 ≤ A) (hM : 0 ≤ M) (hs : 0 < s) (hs1 
       (Eventually.of_forall fun T => by simp only [bBar]; ring)
   have hPB : Pw 3 (fun T => 2 * (((4 + 12 * T) ^ 2 * aBar T (36 * π * L ^ 3) ^ 2 +
       3 * bBar T (36 * π * L ^ 3) ^ 2) * (2 * molC B) ^ 2)) :=
-    ((((hP1.pow_two.mul haB.pow_two).add' (hbB.pow_two.const_mul 3) (by norm_num) (by norm_num)).mul_const
+    ((((hP1.pow_two.mul haB.pow_two).add' (hbB.pow_two.const_mul 3) (by norm_num)
+      (by norm_num)).mul_const
       ((2 * molC B) ^ 2)).const_mul 2)
-  have hsrc := pw_srcOmegaV hB hA hM hs hs1 |>.const_mul ((2 * π) ^ 3)⁻¹
+  have hsrc := pw_srcOmegaV hB hA hM hs |>.const_mul ((2 * π) ^ 3)⁻¹
   have := (hJ.mul hPA).add' ((hJ.mul hPB).mul (hsrc.add hsrc)) (e := -1) (by norm_num) (by norm_num)
   refine this.congr (Eventually.of_forall fun T => ?_)
   simp only [dataT, dataOmega, dataCoefA, dataCoefB]
@@ -773,15 +783,15 @@ theorem pw_rateF (R : ℝ) (hB : 0 ≤ B) (hA : 0 ≤ A) (hM : 0 ≤ M) (hs : 0 
   have hs2' : 0 ≤ s ^ 2 := sq_nonneg s
   have hs3' : 0 ≤ s ^ 3 := by positivity
   have hst := pw_stabRate (B := B) (A := A) hB hA hM hs hs1
-  have hD := pw_dataT (L := L) hB hA hM hs hs1 hL
-  have hk := pw_kerOmega (B := B) (A := A) R hB hA hM hs hs1
+  have hD := pw_dataT (L := L) hB hA hM hs hL
+  have hk := pw_kerOmega (B := B) (A := A) (M := M) R hs hs1
   have hsy := pw_symM (A := A) R hs
   have hball := ((((pw_rho (s ^ 2 / 192)).pow 3).const_mul (4 * π / 3)).mul
     ((hsy.mul (hst.add' hD le_rfl (by nlinarith))).add (hsy.mul (hk.add' hk (e := -(s ^ 2 / 24))
       (by nlinarith) (by nlinarith))))).const_mul ((2 * π) ^ 3)⁻¹
   have t1 := ((pw_const ((Real.exp B * B) ^ 2 * (volume (closedBall (0 : R3) R)).toReal)).sqrt).mul
     hball.sqrt
-  have he := pw_epsU (A := A) hA hM hs hs1
+  have he := pw_epsU (A := A) (M := M) hs hs1
   have t2 := (he.add he).const_mul (Real.exp B * B * kerL1)
   have hw := (pw_omegaS (M := M) (s := s) (4 / (2 * π)) (s ^ 2 / 192) (by positivity)
     (g := fun T => 4 / (2 * π * T ^ (s ^ 2 / 192))) (Eventually.of_forall fun T => by ring)).pow_two
@@ -808,7 +818,7 @@ variable {B : ℝ} {ω₁ ω₂ : ℝ → ℝ}
 
 theorem stabRate_nonneg' (hB : 0 ≤ B) (hω₁ : ∀ t, 0 ≤ ω₁ t) (hω₂ : ∀ t, 0 ≤ ω₂ t)
     {A₁ A₂ : ℝ} (hA₁ : 0 ≤ A₁) (hA₂ : 0 ≤ A₂)
-    {T T₀ T' ρ₁ ρ₂ lam : ℝ} (hT : 0 ≤ T) (hT₀ : 0 ≤ T₀) (hT' : 0 ≤ T') (hρ₁ : 0 ≤ ρ₁)
+    {T T₀ T' ρ₁ ρ₂ lam : ℝ} (hT : 0 ≤ T) (hT' : 0 ≤ T') (hρ₁ : 0 ≤ ρ₁)
     (hρ₂ : 0 ≤ ρ₂) (hlam : 0 ≤ lam) :
     0 ≤ stabRate B A₁ A₂ ω₁ ω₂ T T₀ T' ρ₁ ρ₂ lam := by
   have := molKap_nonneg; have := molC_nonneg' B
@@ -827,6 +837,138 @@ theorem symM_nonneg' (R : ℝ) {A₁ A₂ ρ : ℝ} (hA₁ : 0 ≤ A₁) (hA₂ 
 
 end Nonneg
 
+
+
+/-! ## The rate theorem -/
+
+/-- The rate exponent. -/
+def rateTheta (s : ℝ) : ℝ := s ^ 3 / 576
+
+set_option maxHeartbeats 1600000 in
+-- the final assembly
+/-- **SB6e headline: an explicit logarithmic rate for rough `W^{1,2}` Calderón stability.**
+Fix `c, C, R`, a box side `L ≥ 2(R+2)`, `Ā ≥ 0`, `M ≥ 0` and `0 < s ≤ 1`. There are `C₀` and
+`δ₀ > 0`, depending only on these, such that for every two conductivities `γ₁, γ₂` with
+`c ≤ γ_j ≤ C`, `γ_j = 1` off `B_R`, `γ_j ∈ W^{1,2}`, whose `a_j = ∇ log √γ_j` satisfy
+`‖a_j‖₂² ≤ Ā` and `‖a_j(· − z) − a_j‖₂ ≤ M ‖z‖^s` for all `z`, and whose weak
+Dirichlet-to-Neumann maps on the box are `δ`-close with `0 < δ ≤ δ₀`:
+`e^{-K} ‖a₁ − a₂‖₂² ≤ C₀ (log 1/δ)^{-s³/576}` (`K = energyK c C c C`). -/
+theorem stability_w12_log_rate {c C R M s Abar L : ℝ} (hs : 0 < s) (hs1 : s ≤ 1) (hM : 0 ≤ M)
+    (hAbar : 0 ≤ Abar) (hL : 0 < L) (hLR : 2 * (R + 2) ≤ L) :
+    ∃ C₀ δ₀ : ℝ, 0 < δ₀ ∧ ∀ (γ₁ γ₂ : R3 → ℝ) (dγ₁ dγ₂ : R3 → R3)
+      (hγ₁ : HabConductivityW12 γ₁ dγ₁ c C R) (hγ₂ : HabConductivityW12 γ₂ dγ₂ c C R),
+      (∫ y, ‖habA γ₁ dγ₁ y‖ ^ 2) ≤ Abar → (∫ y, ‖habA γ₂ dγ₂ y‖ ^ 2) ≤ Abar →
+      (∀ z : R3, ∫⁻ x, ENNReal.ofReal (‖habA γ₁ dγ₁ (x - z) - habA γ₁ dγ₁ x‖ ^ 2) ≤
+        ENNReal.ofReal ((M * ‖z‖ ^ s) ^ 2)) →
+      (∀ z : R3, ∫⁻ x, ENNReal.ofReal (‖habA γ₂ dγ₂ (x - z) - habA γ₂ dγ₂ x‖ ^ 2) ≤
+        ENNReal.ofReal ((M * ‖z‖ ^ s) ^ 2)) →
+      ∀ δ : ℝ, 0 < δ → δ ≤ δ₀ →
+      HasWeakDtNDistLe hL (lt_min hγ₁.pos hγ₂.pos)
+        (isMeasurableAnisoElliptic_habW12 hγ₁ L (min_le_left c c) (le_max_left C C))
+        (isMeasurableAnisoElliptic_habW12 hγ₂ L (min_le_right c c) (le_max_right C C)) δ →
+      Real.exp (-energyK c C c C) * ∫ x, ‖dA γ₁ dγ₁ γ₂ dγ₂ x‖ ^ 2 ≤
+        C₀ * Real.log (1 / δ) ^ (-rateTheta s) := by
+  set B := energyK c C c C with hBdef
+  have hB : 0 ≤ B := energyK_nonneg _ _ _ _
+  set a : ℝ := s ^ 2 / 192 with ha
+  have ha0 : 0 < a := by positivity
+  have hF := pw_rateF R hB hAbar hM hs hs1 hL
+  obtain ⟨K₀, hK⟩ := hF.bound
+  -- the eventual side conditions of the schedule
+  have hρT : ∀ᶠ T in atTop, 2 * π * (2 * T ^ a) ≤ T := by
+    have h1a : 0 < 1 - a := by
+      have : s ^ 2 ≤ 1 := by nlinarith
+      rw [ha]; linarith
+    filter_upwards [(tendsto_rpow_atTop h1a).eventually_ge_atTop (4 * π),
+      eventually_gt_atTop 0] with T h hT
+    calc 2 * π * (2 * T ^ a) = T ^ a * (4 * π) := by ring
+      _ ≤ T ^ a * T ^ (1 - a) := by gcongr
+      _ = T := by rw [← Real.rpow_add hT]; simp
+  obtain ⟨T₂, hT₂⟩ := eventually_atTop.1 ((hK.and hρT).and (eventually_ge_atTop 1))
+  set T₃ := max T₂ 1
+  refine ⟨K₀ * (12 * L) ^ rateTheta s, Real.exp (-(12 * L * T₃)), Real.exp_pos _, ?_⟩
+  intro γ₁ γ₂ dγ₁ dγ₂ hγ₁ hγ₂ hA₁ hA₂ hω₁ hω₂ δ hδ hδ₀ hδd
+  -- the CGO scale
+  set T := Real.log (1 / δ) / (12 * L) with hTdef
+  have hlogδ : Real.log δ ≤ -(12 * L * T₃) := by
+    calc Real.log δ ≤ Real.log (Real.exp (-(12 * L * T₃))) := Real.log_le_log hδ hδ₀
+      _ = _ := Real.log_exp _
+  have hTT₃ : T₃ ≤ T := by
+    rw [hTdef, le_div_iff₀ (by positivity), one_div, Real.log_inv]; linarith
+  have hT₂T : T₂ ≤ T := (le_max_left _ _).trans hTT₃
+  have hT1 : 1 ≤ T := (le_max_right _ _).trans hTT₃
+  have hT0 : 0 < T := by linarith
+  obtain ⟨⟨hKT, hρT'⟩, -⟩ := hT₂ T hT₂T
+  have hδT : δ = Real.exp (-(12 * L * T)) := by
+    rw [hTdef, show 12 * L * (Real.log (1 / δ) / (12 * L)) = Real.log (1 / δ) by field_simp,
+      one_div, Real.log_inv, neg_neg, Real.exp_log hδ]
+  -- the moduli
+  have hω0 := omegaS_nonneg (s := s) hM
+  have hωm := omegaS_mono (s := s) hM hs.le
+  have hω₁' : ∀ z : R3, ∫⁻ x, ENNReal.ofReal (‖habA γ₁ dγ₁ (x - z) - habA γ₁ dγ₁ x‖ ^ 2) ≤
+      ENNReal.ofReal (omegaS M s ‖z‖ ^ 2) := fun z => by rw [omegaS_norm]; exact hω₁ z
+  have hω₂' : ∀ z : R3, ∫⁻ x, ENNReal.ofReal (‖habA γ₂ dγ₂ (x - z) - habA γ₂ dγ₂ x‖ ^ 2) ≤
+      ENNReal.ofReal (omegaS M s ‖z‖ ^ 2) := fun z => by rw [omegaS_norm]; exact hω₂ z
+  have hA₁0 : 0 ≤ ∫ y, ‖habA γ₁ dγ₁ y‖ ^ 2 := integral_nonneg fun _ => sq_nonneg _
+  have hA₂0 : 0 ≤ ∫ y, ‖habA γ₂ dγ₂ y‖ ^ 2 := integral_nonneg fun _ => sq_nonneg _
+  have hpos : ∀ x : ℝ, 0 < T ^ x := fun x => Real.rpow_pos_of_pos hT0 x
+  -- the final explicit bound at the schedule
+  have h1 := stability_w12_smooth_closed_explicit (T₁ := T ^ (s ^ 2 / 1152)) hγ₁ hγ₂ hωm hω0 hω₁'
+    hωm hω0 hω₂' hL hLR hδ.le hδd (T₀ := T ^ (s / 24)) (T' := T ^ (1 / 6 : ℝ))
+    (ρ₁ := T ^ (1 / 2 : ℝ)) (ρ₂ := T ^ (1 / 3 : ℝ)) (lamA := T ^ (s / 6 - 1)) (ρ := T ^ a)
+    (lam := T ^ a) hT1 (Real.one_le_rpow hT1 (by positivity)) (Real.one_le_rpow hT1 (by norm_num))
+    (hpos _) (hpos _) (hpos _) (hpos _) hρT' (hpos _)
+  -- uniform in the class
+  have h2 := h1.trans (finalBoundSmooth_monoA hω0 hω0 hA₁0 hA₂0 hA₁ hA₂ hT0.le (hpos _).le
+    (hpos _).le (hpos _).le (hpos _).le (hpos _).le (hpos _).le
+    (ENNReal.ofReal_le_ofReal (dataOmega_monoA hB hω0 hω0 hA₁0 hA₂0 hA₁ hA₂ hδ.le hT0.le
+      (hpos _).le (hpos _).le)))
+  rw [hδT] at h2
+  -- the real form
+  have hD0 : 0 ≤ dataT B Abar M s L T := by
+    have := dataCoefA_nonneg (T := T) (N₁ := cutN B T) (N₂ := cutN B T) (Real.exp_pos
+      (-(12 * L * T))).le hL.le
+    have := dataCoefB_nonneg (B := B) (T := T) (L := L) (N₁ := cutN B T) (N₂ := cutN B T)
+      (I := 36 * π * L ^ 3) (Real.exp_pos (-(12 * L * T))).le
+    have h3 := srcOmegaV_monoA hB hω0 le_rfl hAbar (hT := hT0.le) (hρ₁ := (hpos (1 / 2)).le)
+      (hρ₂ := (hpos (1 / 3)).le)
+    have h4 : 0 ≤ srcOmegaV B 0 (omegaS M s) T (T ^ (1 / 2 : ℝ)) (T ^ (1 / 3 : ℝ)) := by
+      have := hω0 T⁻¹; have := hω0 (4 / T ^ (1 / 2 : ℝ)); have := vMax_nonneg B T
+      have := molKap_nonneg; have := gL2_nonneg' B (omegaS M s) T
+      have := vgMass_nonneg B 0 (omegaS M s) le_rfl hB hω0 T
+      have := hpos (1 / 2); have := hpos (1 / 3)
+      unfold srcOmegaV gamOmegaV; positivity
+    have h5 := h4.trans h3
+    unfold dataT dataOmega; positivity
+  have he := epsU_nonneg Abar hω0 (hpos a) (T ^ (s ^ 2 / 1152))
+  replace h2 : ENNReal.ofReal (Real.exp (-B) * ∫ x, ‖dA γ₁ dγ₁ γ₂ dγ₂ x‖ ^ 2) ≤
+      finalBoundSmooth c C c C R Abar Abar (omegaS M s) (omegaS M s) T (T ^ (s / 24))
+        (T ^ (1 / 6 : ℝ)) (T ^ (1 / 2 : ℝ)) (T ^ (1 / 3 : ℝ)) (T ^ (s / 6 - 1)) (T ^ a) (T ^ a)
+        (T ^ (s ^ 2 / 1152)) (ENNReal.ofReal (dataT B Abar M s L T)) := h2
+  rw [finalBoundSmooth_eq_ofReal hAbar hAbar (hpos a) (hpos a).le hD0
+    (stabRate_nonneg' (T₀ := T ^ (s / 24)) hB hω0 hω0 hAbar hAbar hT0.le (hpos _).le (hpos _).le
+      (hpos _).le (hpos _).le)
+    (kerOmega_nonneg' hω0 R hAbar (by positivity) hT0.le hB)
+    (kerOmega_nonneg' hω0 R hAbar (by positivity) hT0.le hB)
+    (symM_nonneg' R hAbar hAbar (by positivity)) he he] at h2
+  have hF0 : 0 ≤ rateF B R Abar M s L T := by
+    have := kerL1_nonneg
+    unfold rateF finalBoundSmoothR; positivity
+  have h3 : Real.exp (-B) * ∫ x, ‖dA γ₁ dγ₁ γ₂ dγ₂ x‖ ^ 2 ≤ rateF B R Abar M s L T :=
+    (ENNReal.ofReal_le_ofReal_iff hF0).1 h2
+  -- the power of `T` as a power of `log (1/δ)`
+  have hlog0 : 0 ≤ Real.log (1 / δ) := by
+    have := mul_pos (by norm_num : (0 : ℝ) < 12) hL
+    have : 0 < T * (12 * L) := by positivity
+    rw [hTdef, div_mul_cancel₀ _ (by positivity)] at this; exact this.le
+  rw [Real.norm_of_nonneg hF0, Real.norm_of_nonneg (hpos _).le] at hKT
+  calc Real.exp (-B) * ∫ x, ‖dA γ₁ dγ₁ γ₂ dγ₂ x‖ ^ 2 ≤ rateF B R Abar M s L T := h3
+    _ ≤ K₀ * T ^ (-(s ^ 3 / 576)) := hKT
+    _ = K₀ * (12 * L) ^ rateTheta s * Real.log (1 / δ) ^ (-rateTheta s) := by
+      have h12 : 0 < 12 * L := by positivity
+      rw [hTdef, Real.div_rpow hlog0 h12.le, Real.rpow_neg (x := 12 * L) h12.le, rateTheta,
+        div_inv_eq_mul]
+      ring
 
 
 end MathlibExt.Analysis.Scattering.W12StabLogRate3D
