@@ -119,6 +119,8 @@ open MathlibExt.Analysis.Scattering.W12StabRank3D
 open MathlibExt.Analysis.Scattering.W12StabGamma3D
 open MathlibExt.Analysis.Scattering.W12StabFrameErr3D
 
+open scoped NNReal
+
 local notation "R3" => EuclideanSpace ℝ (Fin 3)
 local notation "L2" => Lp ℂ 2 (volume : Measure R3)
 
@@ -524,6 +526,217 @@ theorem avg_trNormQT_le_ennreal
         hω0₂ hω₂ hT₀
   gcongr
 
+
 end Avg
+
+/-! ## Section 5: the explicit real rate -/
+
+/-- The explicit source majorant (`srcBnd` with `Γ` and `T²‖r‖²` replaced by their bounds). -/
+def srcOmega (B A : ℝ) (ω : ℝ → ℝ) (T ρ₁ ρ₂ : ℝ) : ℝ :=
+  248832 / π * (2 * gamOmega B A ω T ρ₁ ρ₂ +
+    288 * (2 * π) ^ 3 * (81 * (2 * Real.exp (4 * B)) ^ 2 * ω T⁻¹ ^ 2))
+
+/-- The explicit `L¹` defect `dV(S)` of the two potentials. -/
+def dVOmega (B A₁ A₂ : ℝ) (ω₁ ω₂ : ℝ → ℝ) (S : ℝ) : ℝ :=
+  3 * (18 * B * molKap * Real.exp (4 * B) + 2) * (√A₁ * ω₁ S⁻¹ + √A₂ * ω₂ S⁻¹)
+
+/-- `cstA` as a real number. -/
+def cstR (B A₁ A₂ : ℝ) (ω₁ ω₂ : ℝ → ℝ) (T₀ : ℝ) : ℝ :=
+  2 * ((2 * π) ^ 3 * (6 * Real.exp (8 * B) * (A₁ + A₂))) +
+    2 * (phiMass B A₁ A₂ ω₁ ω₂ T₀ ^ 2 * ballJ2.toReal +
+      (2 * π) ^ 3 * (2 * vMax B T₀ * phiMass B A₁ A₂ ω₁ ω₂ T₀))
+
+/-- **The explicit SB6b rate** (`A_j = ‖a_j‖₂²`; free parameters `T₀, T', ρ₁, ρ₂, λ`). -/
+def stabRate (B A₁ A₂ : ℝ) (ω₁ ω₂ : ℝ → ℝ) (T T₀ T' ρ₁ ρ₂ lam : ℝ) : ℝ :=
+  2 * molC B * (((2 * π) ^ 3)⁻¹ * srcOmega B A₁ ω₁ T ρ₁ ρ₂ +
+      ((2 * π) ^ 3)⁻¹ * srcOmega B A₁ ω₁ T ρ₁ ρ₂ +
+      (((2 * π) ^ 3)⁻¹ * srcOmega B A₂ ω₂ T ρ₁ ρ₂ + ((2 * π) ^ 3)⁻¹ * srcOmega B A₂ ω₂ T ρ₁ ρ₂) +
+      2 * vbOmega B A₁ ω₁ T T' + 2 * vbOmega B A₂ ω₂ T T') +
+    2 * (dVOmega B A₁ A₂ ω₁ ω₂ T + dVOmega B A₁ A₂ ω₁ ω₂ T₀) +
+    lam * (T * kRateExplicit B A₁ A₂ ω₁ ω₂ T T' ρ₁ ρ₂) +
+    lam⁻¹ * (3 / (4 * π * T) * cstR B A₁ A₂ ω₁ ω₂ T₀)
+
+/-- Bookkeeping: the `ℝ≥0∞` shape of `avg_trNormQT_le_ennreal` with real entries. -/
+theorem shape_eq (a e s₁ s₂ v₁ v₂ d l k l' m c : ℝ≥0) (D : ℝ) :
+    ENNReal.ofReal a * (ENNReal.ofReal e * ENNReal.ofReal s₁ + ENNReal.ofReal e * ENNReal.ofReal s₁ +
+        (ENNReal.ofReal e * ENNReal.ofReal s₂ + ENNReal.ofReal e * ENNReal.ofReal s₂) +
+        ENNReal.ofReal (2 * v₁) + ENNReal.ofReal (2 * v₂)) + 2 * ENNReal.ofReal d +
+      (ENNReal.ofReal l * ENNReal.ofReal k + ENNReal.ofReal D) +
+      ENNReal.ofReal l' * (ENNReal.ofReal m * ENNReal.ofReal c) =
+    ENNReal.ofReal ((a : ℝ) * (e * s₁ + e * s₁ + (e * s₂ + e * s₂) + 2 * v₁ + 2 * v₂) + 2 * d +
+      l * k + l' * (m * c)) + ENNReal.ofReal D := by
+  rw [show ((a : ℝ) * (e * s₁ + e * s₁ + (e * s₂ + e * s₂) + 2 * v₁ + 2 * v₂) + 2 * d +
+      l * k + l' * (m * c)) = ((a * (e * s₁ + e * s₁ + (e * s₂ + e * s₂) + 2 * v₁ + 2 * v₂) +
+        2 * d + l * k + l' * (m * c) : ℝ≥0) : ℝ) by push_cast; ring,
+    show (2 * (v₁ : ℝ)) = ((2 * v₁ : ℝ≥0) : ℝ) by push_cast; ring,
+    show (2 * (v₂ : ℝ)) = ((2 * v₂ : ℝ≥0) : ℝ) by push_cast; ring]
+  simp only [ENNReal.ofReal_coe_nnreal]
+  push_cast
+  ring
+
+section Rate
+
+variable {h h₁ h₂ : R3 → ℝ} {a a₁ a₂ : R3 → R3} {B R : ℝ} {ω ω₁ ω₂ : ℝ → ℝ}
+
+theorem srcOmega_nonneg (hh : MemLp h 2 volume) (hB : ∀ x, |h x| ≤ B)
+    (hR : ∀ y, R < ‖y‖ → h y = 0) (hw : HasWeakGrad h a) (ha : MemLp a 2 volume)
+    (hωm : Monotone ω) (hω0 : ∀ t, 0 ≤ ω t)
+    (hω : ∀ z : R3, ∫⁻ x, ENNReal.ofReal (‖a (x - z) - a x‖ ^ 2) ≤
+      ENNReal.ofReal (ω ‖z‖ ^ 2))
+    {T ρ₁ ρ₂ : ℝ} (hT : 1 ≤ T) (hρ₁ : 0 < ρ₁) (hρ₂ : 0 < ρ₂) :
+    0 ≤ srcOmega B (∫ y, ‖a y‖ ^ 2) ω T ρ₁ ρ₂ := by
+  have := (gamOmega_nonneg hh hB hR hw ha hωm hω0 hω hT hρ₁ hρ₂).2.2
+  unfold srcOmega
+  positivity
+
+/-- **`srcBnd ≤ srcOmega`**. -/
+theorem srcBnd_le (hh : MemLp h 2 volume) (hB : ∀ x, |h x| ≤ B)
+    (hR : ∀ y, R < ‖y‖ → h y = 0) (hw : HasWeakGrad h a) (ha : MemLp a 2 volume)
+    (hωm : Monotone ω) (hω0 : ∀ t, 0 ≤ ω t)
+    (hω : ∀ z : R3, ∫⁻ x, ENNReal.ofReal (‖a (x - z) - a x‖ ^ 2) ≤
+      ENNReal.ofReal (ω ‖z‖ ^ 2))
+    {T ρ₁ ρ₂ : ℝ} (hT : 1 ≤ T) (hρ₁ : 0 < ρ₁) (hρ₂ : 0 < ρ₂) :
+    srcBnd T h ≤ ENNReal.ofReal (srcOmega B (∫ y, ‖a y‖ ^ 2) ω T ρ₁ ρ₂) := by
+  have hT0 : 0 < T := by linarith
+  have hg := gammaW_qSrc_le_gamOmega hh hB hR hw ha hωm hω0 hω hT hρ₁ hρ₂
+  have hg0 := (gamOmega_nonneg hh hB hR hw ha hωm hω0 hω hT hρ₁ hρ₂).2.2
+  have hr := sq_mul_integral_norm_sq_molR_le_omega hh hB hR hw ha hωm hω0 hω hT
+  have hX : 0 ≤ ∫ x, ‖molR T (expW h) h x‖ ^ 2 := integral_nonneg fun _ => by positivity
+  unfold srcBnd srcOmega
+  rw [lintegral_enorm_sq_eq (memLp_two_of_Linf _ (integrable_molR T hh hB hR)),
+    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+  rw [ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ 248832 / π)]
+  gcongr
+  have hr0 : 0 ≤ 288 * (2 * π) ^ 3 * (81 * (2 * Real.exp (4 * B)) ^ 2 * ω T⁻¹ ^ 2) := by positivity
+  rw [ENNReal.ofReal_add (mul_nonneg (by norm_num) hg0) hr0,
+    ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 2), ENNReal.ofReal_ofNat]
+  refine add_le_add (mul_le_mul_of_nonneg_left hg (by positivity)) (ENNReal.ofReal_le_ofReal ?_)
+  have : 288 * T ^ 2 * ((2 * π) ^ 3 * ∫ x, ‖molR T (expW h) h x‖ ^ 2) =
+      288 * (2 * π) ^ 3 * (T ^ 2 * ∫ x, ‖molR T (expW h) h x‖ ^ 2) := by ring
+  rw [this]
+  gcongr
+
+theorem dV_le_dVOmega (hh₁ : MemLp h₁ 2 volume) (hB₁ : ∀ x, |h₁ x| ≤ B)
+    (hR₁ : ∀ y, R < ‖y‖ → h₁ y = 0) (hw₁ : HasWeakGrad h₁ a₁) (ha₁ : MemLp a₁ 2 volume)
+    (hωm₁ : Monotone ω₁) (hω0₁ : ∀ t, 0 ≤ ω₁ t)
+    (hω₁ : ∀ z : R3, ∫⁻ x, ENNReal.ofReal (‖a₁ (x - z) - a₁ x‖ ^ 2) ≤
+      ENNReal.ofReal (ω₁ ‖z‖ ^ 2))
+    (hh₂ : MemLp h₂ 2 volume) (hB₂ : ∀ x, |h₂ x| ≤ B)
+    (hR₂ : ∀ y, R < ‖y‖ → h₂ y = 0) (hw₂ : HasWeakGrad h₂ a₂) (ha₂ : MemLp a₂ 2 volume)
+    (hωm₂ : Monotone ω₂) (hω0₂ : ∀ t, 0 ≤ ω₂ t)
+    (hω₂ : ∀ z : R3, ∫⁻ x, ENNReal.ofReal (‖a₂ (x - z) - a₂ x‖ ^ 2) ≤
+      ENNReal.ofReal (ω₂ ‖z‖ ^ 2)) {S : ℝ} (hS : 1 ≤ S) :
+    dV S h₁ h₂ a₁ a₂ ≤ dVOmega B (∫ y, ‖a₁ y‖ ^ 2) (∫ y, ‖a₂ y‖ ^ 2) ω₁ ω₂ S := by
+  have e₁ := integral_norm_molV_sub_le_omega hh₁ hB₁ hR₁ hw₁ ha₁ hωm₁ hω0₁ hω₁ hS
+  have e₂ := integral_norm_molV_sub_le_omega hh₂ hB₂ hR₂ hw₂ ha₂ hωm₂ hω0₂ hω₂ hS
+  unfold dV dVOmega
+  linarith
+
+theorem vgMass_nonneg (B A : ℝ) (ω : ℝ → ℝ) (hA : 0 ≤ A) (hB : 0 ≤ B) (hω0 : ∀ t, 0 ≤ ω t)
+    (T : ℝ) : 0 ≤ vgMass B A ω T := by
+  have := hω0 T⁻¹
+  have := molKap_nonneg
+  unfold vgMass; positivity
+
+theorem cstA_le {B A₁ A₂ : ℝ} (hA₁ : 0 ≤ A₁) (hA₂ : 0 ≤ A₂) (hB : 0 ≤ B)
+    (hω0₁ : ∀ t, 0 ≤ ω₁ t) (hω0₂ : ∀ t, 0 ≤ ω₂ t) (T₀ : ℝ) :
+    cstA B A₁ A₂ ω₁ ω₂ T₀ ≤ ENNReal.ofReal (cstR B A₁ A₂ ω₁ ω₂ T₀) := by
+  have hp : 0 ≤ phiMass B A₁ A₂ ω₁ ω₂ T₀ :=
+    add_nonneg (vgMass_nonneg B A₁ ω₁ hA₁ hB hω0₁ T₀) (vgMass_nonneg B A₂ ω₂ hA₂ hB hω0₂ T₀)
+  have hv := vMax_nonneg B T₀
+  have hJ : ballJ2 = ENNReal.ofReal ballJ2.toReal := (ENNReal.ofReal_toReal ballJ2_lt_top.ne).symm
+  unfold cstA phiHdot cstR
+  rw [hJ, ← ENNReal.ofReal_add hA₁ hA₂, ← ENNReal.ofReal_mul (by positivity),
+    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
+    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_add (by positivity) (by positivity),
+    show (2 : ℝ≥0∞) = ENNReal.ofReal 2 by simp, ← ENNReal.ofReal_mul (by norm_num),
+    ← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_add (by positivity) (by positivity),
+    ENNReal.toReal_ofReal ENNReal.toReal_nonneg]
+
+set_option maxHeartbeats 1600000 in
+-- assembling the explicit rate from the `ℝ≥0∞` bound
+/-- **SB6b headline: the averaged trace bound with an explicit rate, any two media.**
+For two media `γ_j = e^{2h_j}` with `|h_j| ≤ B`, `h_j = 0` off `B_R`, `∇h_j = a_j ∈ L²` with `L²`
+moduli `ω_j` (monotone, `≥ 0`), a smooth cut-off `η₀` (`|η₀| ≤ 1`, `= 1` on `B_{R+1}`), any frame
+with unit `e₃ ⊥ F.e₁, F.e₂`, `T, T₀, T' ≥ 1`, `ρ₁, ρ₂, λ > 0`, and the data-error input
+`FrameDataBound … D` (the only named input):
+`𝔸_T 𝔼 ‖Q_T‖₁ ≤ stabRate(B, ‖a₁‖₂², ‖a₂‖₂², ω₁, ω₂, T, T₀, T', ρ₁, ρ₂, λ) + D`.
+No DtN equality is assumed, and `stabRate` depends on the media only through
+`B, ‖a_j‖₂², ω_j` (and `R` through nothing but the cut-off). -/
+theorem avg_trNormQT_le
+    (hh₁ : MemLp h₁ 2 volume) (hB₁ : ∀ x, |h₁ x| ≤ B) (hR₁ : ∀ y, R < ‖y‖ → h₁ y = 0)
+    (hw₁ : HasWeakGrad h₁ a₁) (ha₁ : MemLp a₁ 2 volume)
+    (hωm₁ : Monotone ω₁) (hω0₁ : ∀ t, 0 ≤ ω₁ t)
+    (hω₁ : ∀ z : R3, ∫⁻ x, ENNReal.ofReal (‖a₁ (x - z) - a₁ x‖ ^ 2) ≤
+      ENNReal.ofReal (ω₁ ‖z‖ ^ 2))
+    (hh₂ : MemLp h₂ 2 volume) (hB₂ : ∀ x, |h₂ x| ≤ B) (hR₂ : ∀ y, R < ‖y‖ → h₂ y = 0)
+    (hw₂ : HasWeakGrad h₂ a₂) (ha₂ : MemLp a₂ 2 volume)
+    (hωm₂ : Monotone ω₂) (hω0₂ : ∀ t, 0 ≤ ω₂ t)
+    (hω₂ : ∀ z : R3, ∫⁻ x, ENNReal.ofReal (‖a₂ (x - z) - a₂ x‖ ^ 2) ≤
+      ENNReal.ofReal (ω₂ ‖z‖ ^ 2))
+    (F : HabFrame) {e3 : R3} (he3 : ‖e3‖ = 1)
+    (h13 : inner ℝ F.e1 e3 = 0) (h23 : inner ℝ F.e2 e3 = 0)
+    {η₀ : R3 → ℝ} (hη0 : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) η₀) (hη0c : HasCompactSupport η₀)
+    (h01 : ∀ x, |η₀ x| ≤ 1) (hone : ∀ x, ‖x‖ ≤ R + 1 → η₀ x = 1)
+    (hη : Continuous (fun x => (η₀ x : ℂ))) (hηc : HasCompactSupport (fun x => (η₀ x : ℂ)))
+    {T T₀ T' ρ₁ ρ₂ lam D : ℝ} (hT : 1 ≤ T) (hT₀ : 1 ≤ T₀) (hT' : 1 ≤ T')
+    (hρ₁ : 0 < ρ₁) (hρ₂ : 0 < ρ₂) (hlam : 0 < lam)
+    (hD : ∀ (τ : ℝ) (hτ : τ ∈ Icc T (2 * T)) (F' : HabFrame) (e3' : R3) (he3' : ‖e3'‖ = 1)
+      (P : PieceData τ F'), FrameDataBound hh₁ hB₁ hh₂ hB₂ hT hτ P he3' D) :
+    avgT T (fun τ => dirAvg (trNormQT hη hηc h₁ h₂ T τ) F e3) ≤
+      ENNReal.ofReal (stabRate B (∫ y, ‖a₁ y‖ ^ 2) (∫ y, ‖a₂ y‖ ^ 2) ω₁ ω₂ T T₀ T' ρ₁ ρ₂ lam) +
+        ENNReal.ofReal D := by
+  have hT0 : 0 < T := by linarith
+  have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB₁ 0)
+  set A₁ := ∫ y, ‖a₁ y‖ ^ 2
+  set A₂ := ∫ y, ‖a₂ y‖ ^ 2
+  have hA₁ : 0 ≤ A₁ := integral_nonneg fun _ => sq_nonneg _
+  have hA₂ : 0 ≤ A₂ := integral_nonneg fun _ => sq_nonneg _
+  refine (avg_trNormQT_le_ennreal hh₁ hB₁ hR₁ hw₁ ha₁ hωm₁ hω0₁ hω₁ hh₂ hB₂ hR₂ hw₂ ha₂ hωm₂ hω0₂
+    hω₂ F he3 h13 h23 hη0 hη0c h01 hone hη hηc hT hT₀ hT' hρ₁ hρ₂ hlam hD).trans ?_
+  have s₁ := srcBnd_le hh₁ hB₁ hR₁ hw₁ ha₁ hωm₁ hω0₁ hω₁ hT hρ₁ hρ₂
+  have s₂ := srcBnd_le hh₂ hB₂ hR₂ hw₂ ha₂ hωm₂ hω0₂ hω₂ hT hρ₁ hρ₂
+  have v₁ := integral_molVb_le_omega hh₁ hB₁ hR₁ hw₁ ha₁ hωm₁ hω0₁ hω₁ hT hT'
+  have v₂ := integral_molVb_le_omega hh₂ hB₂ hR₂ hw₂ ha₂ hωm₂ hω0₂ hω₂ hT hT'
+  have dB := integral_norm_vB_le hh₁ hB₁ hR₁ ha₁ hh₂ hB₂ hR₂ ha₂ T T₀
+  have d₁ := dV_le_dVOmega hh₁ hB₁ hR₁ hw₁ ha₁ hωm₁ hω0₁ hω₁ hh₂ hB₂ hR₂ hw₂ ha₂ hωm₂ hω0₂ hω₂ hT
+  have d₂ := dV_le_dVOmega hh₁ hB₁ hR₁ hw₁ ha₁ hωm₁ hω0₁ hω₁ hh₂ hB₂ hR₂ hw₂ ha₂ hωm₂ hω0₂ hω₂ hT₀
+  have cA := cstA_le (ω₁ := ω₁) (ω₂ := ω₂) hA₁ hA₂ hB0 hω0₁ hω0₂ T₀
+  -- nonnegativity of every real entry
+  have n₀ : 0 ≤ 2 * molC B := by linarith [W12TraceDecayAssembly3D.one_le_molC B]
+  have n₁ := srcOmega_nonneg hh₁ hB₁ hR₁ hw₁ ha₁ hωm₁ hω0₁ hω₁ hT hρ₁ hρ₂
+  have n₂ := srcOmega_nonneg hh₂ hB₂ hR₂ hw₂ ha₂ hωm₂ hω0₂ hω₂ hT hρ₁ hρ₂
+  have nv₁ : 0 ≤ vbOmega B A₁ ω₁ T T' := (integral_nonneg fun x => molVb_nonneg T hh₁ B x).trans v₁
+  have nv₂ : 0 ≤ vbOmega B A₂ ω₂ T T' := (integral_nonneg fun x => molVb_nonneg T hh₂ B x).trans v₂
+  have nd : 0 ≤ dVOmega B A₁ A₂ ω₁ ω₂ T + dVOmega B A₁ A₂ ω₁ ω₂ T₀ := by
+    have := hω0₁ T⁻¹; have := hω0₂ T⁻¹; have := hω0₁ T₀⁻¹; have := hω0₂ T₀⁻¹
+    have := molKap_nonneg
+    unfold dVOmega; positivity
+  have nk : 0 ≤ T * kRateExplicit B A₁ A₂ ω₁ ω₂ T T' ρ₁ ρ₂ :=
+    mul_nonneg hT0.le (le_max_left _ _)
+  have nc : 0 ≤ cstR B A₁ A₂ ω₁ ω₂ T₀ := by
+    have hp : 0 ≤ phiMass B A₁ A₂ ω₁ ω₂ T₀ :=
+      add_nonneg (vgMass_nonneg B A₁ ω₁ hA₁ hB0 hω0₁ T₀) (vgMass_nonneg B A₂ ω₂ hA₂ hB0 hω0₂ T₀)
+    have := vMax_nonneg B T₀
+    unfold cstR; positivity
+  calc _ ≤ ENNReal.ofReal (2 * molC B) *
+        (ENNReal.ofReal ((2 * π) ^ 3)⁻¹ * ENNReal.ofReal (srcOmega B A₁ ω₁ T ρ₁ ρ₂) +
+          ENNReal.ofReal ((2 * π) ^ 3)⁻¹ * ENNReal.ofReal (srcOmega B A₁ ω₁ T ρ₁ ρ₂) +
+          (ENNReal.ofReal ((2 * π) ^ 3)⁻¹ * ENNReal.ofReal (srcOmega B A₂ ω₂ T ρ₁ ρ₂) +
+            ENNReal.ofReal ((2 * π) ^ 3)⁻¹ * ENNReal.ofReal (srcOmega B A₂ ω₂ T ρ₁ ρ₂)) +
+          ENNReal.ofReal (2 * vbOmega B A₁ ω₁ T T') + ENNReal.ofReal (2 * vbOmega B A₂ ω₂ T T')) +
+        2 * ENNReal.ofReal (dVOmega B A₁ A₂ ω₁ ω₂ T + dVOmega B A₁ A₂ ω₁ ω₂ T₀) +
+        (ENNReal.ofReal lam * ENNReal.ofReal (T * kRateExplicit B A₁ A₂ ω₁ ω₂ T T' ρ₁ ρ₂) +
+          ENNReal.ofReal D) +
+        ENNReal.ofReal lam⁻¹ * (ENNReal.ofReal (3 / (4 * π * T)) *
+          ENNReal.ofReal (cstR B A₁ A₂ ω₁ ω₂ T₀)) := by
+        gcongr
+        first | exact s₁ | exact s₂ | exact cA |
+          exact ENNReal.ofReal_le_ofReal (by linarith) | linarith
+    _ = _ := shape_eq ⟨_, n₀⟩ ⟨((2 * π) ^ 3)⁻¹, by positivity⟩ ⟨_, n₁⟩ ⟨_, n₂⟩ ⟨_, nv₁⟩ ⟨_, nv₂⟩
+          ⟨_, nd⟩ ⟨lam, hlam.le⟩ ⟨_, nk⟩ ⟨lam⁻¹, inv_nonneg.2 hlam.le⟩
+          ⟨3 / (4 * π * T), by positivity⟩ ⟨_, nc⟩ D
+
+end Rate
 
 end MathlibExt.Analysis.Scattering.W12StabRate3D
