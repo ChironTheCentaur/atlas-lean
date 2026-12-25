@@ -17,7 +17,7 @@ Rung A4 (capstone) toward log stability for the anisotropic Calderón problem ne
 * `GaugeWithError`: the **named input** delivered by the gauge rung (A2): after a change of
   coordinates `D` that is the identity off `Q_{L+1/2}`, the perturbation `H = D_*(1 + P) - 1` is
   small in `C⁵`, vanishes off `Q_{L+1/2}`, is symmetric, has divergence `O(ε)` in Fourier form,
-  and pairs solutions with an error `O(ε)` (`TransferLe`), where `ε` bounds the DtN gap on `Q_L`.
+  and pairs weak solutions on `Q_{L+1}` with an error `O(ε)`, where `ε` bounds the DtN gap on `Q_L`.
 -/
 
 @[expose] public noncomputable section
@@ -35,6 +35,7 @@ open MathlibExt.Analysis.Scattering.NearConstantApproxFourier3D
 open MathlibExt.Analysis.Scattering.NearConstantCGOPairing3D
 open MathlibExt.Analysis.Scattering.NearConstantSmallNorm3D
 open MathlibExt.Analysis.Scattering.NearConstantDtNGap3D
+open MathlibExt.Analysis.Scattering.NearConstantGaugeError3D
 open MathlibExt.Analysis.Scattering.CubeDiffeoPush3D
 open MathlibExt.Analysis.Scattering.InteriorGaugeKernelSubCube3D
 open MathlibExt.Analysis.Scattering.BoxSobolevH1DtN3D hiding closedBox3
@@ -47,8 +48,8 @@ local notation "R3" => EuclideanSpace ℝ (Fin 3)
 /-- **Named input (rung A2, paper §1c, §2, §3).** For `P` small in `C¹⁸`, zero off `Q_L`, whose
 weak DtN data are `ε`-close to those of `1` on `Q_L`, there is a coordinate change `D`, the
 identity off `Q_{L+1/2}`, such that `H = D_*(1 + P) - 1` is `C⁵`-small, zero off `Q_{L+1/2}`,
-symmetric, has `|κ · Ĥ(κ)| ≤ K ε |κ|`, and pairs `(1 + H)`-solutions with harmonic functions with
-an error `K ε` (in `H¹(Q_{L+1})` norms). -/
+symmetric, has `|κ · Ĥ(κ)| ≤ K ε |κ|`, and pairs weak `(1 + H)`-solutions `u` with weak harmonic `v` on
+`Q_{L+1}` with an error: `|∫ H ∇u · ∇v| ≤ K ε ‖u‖ ‖v‖` (full `H¹(Q_{L+1})` norms). -/
 def GaugeWithError (L : ℝ) (hL : 0 < L) : Prop :=
   ∃ δ₀ : ℝ, 0 < δ₀ ∧ ∃ K : ℝ, 0 < K ∧
     ∀ (δ ε : ℝ) (P : R3 → Matrix (Fin 3) (Fin 3) ℝ)
@@ -64,6 +65,10 @@ def GaugeWithError (L : ℝ) (hL : 0 < L) : Prop :=
           MSmall 5 (K * δ) H ∧ (∀ y, y ∉ boxSetND b3 (L + 1 / 2) → H y = 0) ∧
           (∀ y, (H y).IsSymm) ∧
           (∀ (κ : R3) (k : Fin 3), ‖∑ i, (κ i : ℂ) * hatH H κ i k‖ ≤ K * ε * ‖κ‖) ∧
-          TransferLe (closedBox3 (L + 1)) (boxSetND b3 (L + 1)) (boxSetND b3 (L + 1)) H (K * ε)
+          ∀ u v : H1Box3 (L + 1),
+            (∀ e ∈ H10Box3 (L + 1) (pos_succ hL),
+              h1AnisoBilin (L + 1) (fun x => 1 + H x) u e = 0) →
+            (∀ e ∈ H10Box3 (L + 1) (pos_succ hL), h1AnisoBilin (L + 1) (fun _ => 1) v e = 0) →
+            |h1AnisoBilin (L + 1) H u v| ≤ K * ε * ‖u‖ * ‖v‖
 
 end MathlibExt.Analysis.Scattering.NearConstantStability3D
