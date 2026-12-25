@@ -11,6 +11,7 @@ DP=MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2f/Slices/$SL
 [ -f "$R/DONE" ] && { echo "$SL $PC already DONE"; exit 0; }
 t0=$(date +%s)
 scripts/jaswal_slices/cells/run_piece2.sh "$DEP" "$REL" "$SL" "$TY" "$BR" "$CO" "$J" "$RUNS"; rc=$?
+[ $rc -eq 8 ] && { echo "$SL $PC NOT DONE: deferred-cell list write failed"; exit 8; }
 if [ $rc -eq 5 ]; then   # corner cells deferred (run_piece2.sh): keep the passing cells (done list, local modules), drop the dump
   nd=$(grep -c "^[^ ]* DEFER" "$R/cells.out"); np=$(grep -c " PASS \| SKIP" "$R/cells.out")
   printf 'slice %s piece %s cells_pass %s deferred %s PARTIAL (corner cells deferred to the corner list)\n' "$SL" "$PC" "$np" "$nd" > "$R/PARTIAL"

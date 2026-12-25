@@ -95,6 +95,10 @@ one() {
       case $tier in 1) $G --max-boxes ${T1BOXES:-2500};; *) $G --Br 44 --Bp 60;; esac > "$LOG/$cid.gen" 2>&1 || break; fi
     sleep 60; done
   exec {fd}>&-; rm -f ${G4B_TMP:-/tmp}/g4b_mem.d/$me
+  # killed for memory on every try (stored fallback included): too big for this container, not a wrong cell.
+  # DEFERred to the big-cell list (defer_cells.sh) for a machine with more memory; the piece ends PARTIAL (12-25,
+  # S2440 T001_b1_k011 e169-e171: 15,300 coefficients, killed at 12.2-13.1 GB in a 15 GB container)
+  grep -q "exited with code 137" "$LOG/$cid.log" && { echo "$cid DEFER oom=3 est=$est tier=big"; return; }
   rc=0; grep -q "Build completed successfully" "$LOG/$cid.log" || rc=1
   cpu=$(echo "$cpu" | awk '{printf "%d", $1+$2}')
   if [ $rc -eq 0 ] && ! grep -q "error" "$LOG/$cid.log"; then sha256sum "$f" | cut -c1-64 > "$LOG/$cid.ok"; [ -n "${DONELIST:-}" ] && echo "$cid $(cat "$LOG/$cid.ok")" >> "$DONELIST"; st=PASS; else st=FAIL; fi
