@@ -1045,4 +1045,70 @@ theorem habPiece_two_le {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (u : 𝓢(R3, �
     rw [div_le_div_iff₀ hτ (by positivity)]
     nlinarith
 
+/-- `Σ'_i [j ≤ i] g i = Σ'_k g (j + k)`. -/
+theorem tsum_ite_le_eq (g : ℕ → ℝ≥0∞) (j : ℕ) :
+    ∑' i, (if j ≤ i then g i else 0) = ∑' k, g (j + k) := by
+  have hinj : Function.Injective (j + ·) := fun a b h => by simpa using h
+  rw [← hinj.tsum_eq (f := fun i => if j ≤ i then g i else 0) (fun i hi => by
+    have : j ≤ i := by by_contra h; exact hi (by simp [h])
+    exact ⟨i - j, by simp only; omega⟩)]
+  simp
+
+/-- **Finite Schur test**, two-sided geometric kernel. -/
+theorem finite_schur {r : ℝ≥0∞} (x y : ℕ → ℝ≥0∞) (n : ℕ) :
+    ∑ i ∈ Finset.range n, ∑ i' ∈ Finset.range n,
+        (if i' ≤ i then r ^ (i - i') else r ^ (i' - i)) * x i * y i' ≤
+      2 * (1 - r)⁻¹ * (∑ i ∈ Finset.range n, x i ^ 2) ^ (1 / 2 : ℝ) *
+        (∑ i ∈ Finset.range n, y i ^ 2) ^ (1 / 2 : ℝ) := by
+  set xt : ℕ → ℝ≥0∞ := fun i => if i < n then x i else 0
+  set yt : ℕ → ℝ≥0∞ := fun i => if i < n then y i else 0
+  set A : ℕ → ℕ → ℝ≥0∞ := fun i i' => if i' ≤ i then r ^ (i - i') * xt i * yt i' else 0
+  set B : ℕ → ℕ → ℝ≥0∞ := fun i i' => if i ≤ i' then r ^ (i' - i) * yt i' * xt i else 0
+  have hpt : ∀ i ∈ Finset.range n, ∀ i' ∈ Finset.range n,
+      (if i' ≤ i then r ^ (i - i') else r ^ (i' - i)) * x i * y i' ≤ A i i' + B i i' := by
+    intro i hi i' hi'
+    have hx : xt i = x i := by simp [xt, Finset.mem_range.1 hi]
+    have hy : yt i' = y i' := by simp [yt, Finset.mem_range.1 hi']
+    simp only [A, B, hx, hy]
+    split_ifs with h1 h2 h2
+    · exact le_self_add
+    · exact le_self_add
+    · rw [zero_add, mul_comm (r ^ (i' - i) * y i') (x i), ← mul_assoc, mul_comm (x i)]
+    · omega
+  have hA : ∑' i, ∑' i', A i i' ≤
+      (1 - r)⁻¹ * (∑' i, xt i ^ 2) ^ (1 / 2 : ℝ) * (∑' j, yt j ^ 2) ^ (1 / 2 : ℝ) := by
+    rw [tsum_comm]
+    refine le_trans (le_of_eq ?_) (tsum_tsum_geom_mul_le xt yt)
+    congr 1; funext i'
+    have h := tsum_ite_le_eq (fun i => r ^ (i - i') * xt i * yt i') i'
+    simp only [Nat.add_sub_cancel_left] at h
+    exact h
+  have hB : ∑' i, ∑' i', B i i' ≤
+      (1 - r)⁻¹ * (∑' i, yt i ^ 2) ^ (1 / 2 : ℝ) * (∑' j, xt j ^ 2) ^ (1 / 2 : ℝ) := by
+    refine le_trans (le_of_eq ?_) (tsum_tsum_geom_mul_le yt xt)
+    congr 1; funext i
+    have h := tsum_ite_le_eq (fun i' => r ^ (i' - i) * yt i' * xt i) i
+    simp only [Nat.add_sub_cancel_left] at h
+    exact h
+  have hsx : ∑' i, xt i ^ 2 = ∑ i ∈ Finset.range n, x i ^ 2 := by
+    rw [tsum_eq_sum (s := Finset.range n) fun i hi => by
+      simp [xt, show ¬ i < n from fun h => hi (Finset.mem_range.2 h)]]
+    exact Finset.sum_congr rfl fun i hi => by simp [xt, Finset.mem_range.1 hi]
+  have hsy : ∑' i, yt i ^ 2 = ∑ i ∈ Finset.range n, y i ^ 2 := by
+    rw [tsum_eq_sum (s := Finset.range n) fun i hi => by
+      simp [yt, show ¬ i < n from fun h => hi (Finset.mem_range.2 h)]]
+    exact Finset.sum_congr rfl fun i hi => by simp [yt, Finset.mem_range.1 hi]
+  rw [hsx, hsy] at hA hB
+  calc _ ≤ ∑ i ∈ Finset.range n, ∑ i' ∈ Finset.range n, (A i i' + B i i') :=
+        Finset.sum_le_sum fun i hi => Finset.sum_le_sum fun i' hi' => hpt i hi i' hi'
+    _ = ∑ i ∈ Finset.range n, ∑ i' ∈ Finset.range n, A i i' +
+          ∑ i ∈ Finset.range n, ∑ i' ∈ Finset.range n, B i i' := by
+        simp_rw [Finset.sum_add_distrib]
+    _ ≤ ∑' i, ∑' i', A i i' + ∑' i, ∑' i', B i i' := by
+        gcongr <;>
+        exact (Finset.sum_le_sum fun i _ => sum_le_tsum _).trans (sum_le_tsum _)
+    _ ≤ _ := by
+        refine (add_le_add hA hB).trans_eq ?_
+        ring
+
 end MathlibExt.Analysis.Scattering.UnboundedMagneticUniformA3D
