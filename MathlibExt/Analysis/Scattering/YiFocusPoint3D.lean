@@ -75,14 +75,14 @@ lemma yiFocusTime_spec {U : Set (Ed d)} {φ0 : Ed 2 → Ed d} {n x : Ed d}
     (h : ∃ s, IsYiFocusTime hG1 hG2 hR U φ0 n x s) :
     IsYiFocusTime hG1 hG2 hR U φ0 n x (yiFocusTime hG1 hG2 hR U φ0 n x) := by
   classical
-  rw [yiFocusTime, dif_pos h]
+  simp only [yiFocusTime, h, ↓reduceDIte]
   exact Classical.choose_spec h
 
 lemma yiFocusTime_eq_zero {U : Set (Ed d)} {φ0 : Ed 2 → Ed d} {n x : Ed d}
     (h : ¬ ∃ s, IsYiFocusTime hG1 hG2 hR U φ0 n x s) :
     yiFocusTime hG1 hG2 hR U φ0 n x = 0 := by
   classical
-  rw [yiFocusTime, dif_neg h]
+  simp only [yiFocusTime, h, ↓reduceDIte]
 
 /-- If `s* x` is the only focus time of `x`, `yiFocusTime` picks it. -/
 lemma yiFocusTime_eq_of_unique {U : Set (Ed d)} {φ0 : Ed 2 → Ed d} {n x : Ed d} {s : ℝ}
