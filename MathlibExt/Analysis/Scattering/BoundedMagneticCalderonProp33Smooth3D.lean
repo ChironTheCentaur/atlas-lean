@@ -18,6 +18,17 @@ file is a formalization.
 Route: `F = e^{Ψ} - 1 - Ψ` has `ζ₀·∇(F e^{ix·ξ}) = -i g (e^{Ψ} - 1) e^{ix·ξ}`, which is compactly
 supported; integrate against a cutoff `χ_ρ`, move the derivative onto `χ_ρ` and use the decay
 `|Ψ(x)| ≲ 1/|x|` and the growth `∫_{|x| ≤ r} |Ψ| ≲ r`, so the integral is `O(1/ρ)`.
+
+## Main results
+
+* `norm_cauchyPhase_le_decay`, `integral_norm_cauchyPhase_le`: decay and `L¹` growth of the
+  Cauchy-transform phase.
+* `cutR`, `exists_pd_cutR_le`: the scaled cutoff with `|∇χ_ρ| ≤ C/ρ`.
+* `integral_mul_exp_cauchyPhase`: the smooth Prop. 3.3.
+* `kuPhase_add_kuPhase_neg`: the two KU phases add up to `Φ_{ζ₀}[-i ζ₀·(A₁♯ - A₂♯)]`.
+* `integral_zeta_W_exp_eq_zero` (headline): under the hypotheses of rung M4b,
+  `∫ ζ₀·(A₁ - A₂) e^{ix·ξ} = 0` for every `ξ ⊥ Re ζ₀, Im ζ₀`. Rung M4d turns this into
+  `CurlEqDistr A₁ A₂`.
 -/
 
 set_option autoImplicit false
@@ -525,5 +536,307 @@ theorem integral_mul_exp_cauchyPhase {ζ0 : Fin 3 → ℂ} (hζ : IsCRZeta ζ0 1
   exact norm_le_zero_iff.1 hle
 
 end Smooth
+
+/-! ## Section 4: the two KU phases add up to one Cauchy transform -/
+
+section PhaseSum
+
+theorem mollR_neg (ε : ℝ) (f : R3 → ℂ) :
+    mollR ε (fun x ↦ -f x) = fun x ↦ -mollR ε f x := by
+  funext x; simp [mollR, convolution_def, integral_neg]
+
+theorem planeMap_neg_dir (ζ0 : Fin 3 → ℂ) (w : ℂ) : planeMap (-ζ0) w = planeMap ζ0 (-w) := by
+  have h1 : reVec (-ζ0) = -reVec ζ0 := by ext j; simp [reVec]
+  have h2 : imVec (-ζ0) = -imVec ζ0 := by ext j; simp [imVec]
+  rw [planeMap_apply, planeMap_apply, h1, h2]
+  simp [smul_neg]
+
+/-- `Φ_{-ζ₀}[g] = -Φ_{ζ₀}[g]` (substitute `w ↦ -w`). -/
+theorem cauchyPhase_neg_dir (ζ0 : Fin 3 → ℂ) (g : R3 → ℂ) (x : R3) :
+    cauchyPhase (-ζ0) g x = -cauchyPhase ζ0 g x := by
+  simp only [cauchyPhase, planeMap_neg_dir]
+  have h := integral_neg_eq_self (fun w : ℂ ↦ g (x - planeMap ζ0 w) / (-w)) volume
+  simp only [neg_neg] at h
+  rw [h]
+  simp only [div_neg, integral_neg, mul_neg]
+
+theorem bounded_of_radius {g : R3 → ℂ} (hg : Continuous g) {ρ : ℝ}
+    (hρ : ∀ z, ρ < ‖z‖ → g z = 0) : ∃ M, ∀ z, ‖g z‖ ≤ M :=
+  hg.bounded_above_of_compact_support (HasCompactSupport.intro (isCompact_closedBall 0 ρ)
+    fun z hz ↦ hρ z (by simpa [mem_closedBall_zero_iff, not_le] using hz))
+
+theorem cauchyPhase_sub {ζ0 : Fin 3 → ℂ} (hu : IsUnitCR ζ0) {g₁ g₂ : R3 → ℂ} (h₁ : Continuous g₁)
+    (h₂ : Continuous g₂) {ρ : ℝ} (hρ₁ : ∀ z, ρ < ‖z‖ → g₁ z = 0)
+    (hρ₂ : ∀ z, ρ < ‖z‖ → g₂ z = 0) (x : R3) :
+    cauchyPhase ζ0 (fun y ↦ g₁ y - g₂ y) x = cauchyPhase ζ0 g₁ x - cauchyPhase ζ0 g₂ x := by
+  obtain ⟨M₁, hM₁⟩ := bounded_of_radius h₁ hρ₁
+  obtain ⟨M₂, hM₂⟩ := bounded_of_radius h₂ hρ₂
+  simp only [cauchyPhase_eq]
+  rw [← mul_sub, ← integral_sub (integrable_kernel hu h₁ hρ₁ hM₁ x)
+    (integrable_kernel hu h₂ hρ₂ hM₂ x)]
+  congr 2; funext w; ring
+
+/-- **The phase sum**: `kuPhase ζ₀ 1 ε A₁ + kuPhase (-ζ₀) 1 ε (-A₂) = Φ_{ζ₀}[-i ζ₀·(A₁♯ - A₂♯)]`. -/
+theorem kuPhase_add_kuPhase_neg {ζ0 : Fin 3 → ℂ} (hζ : IsCRZeta ζ0 1) {R ε : ℝ} (hε : 0 < ε)
+    {A₁ A₂ : Fin 3 → R3 → ℂ} (hA₁ : ∀ j, IsBddMagPot R (A₁ j))
+    (hA₂ : ∀ j, IsBddMagPot R (A₂ j)) (x : R3) :
+    kuPhase ζ0 1 ε A₁ x + kuPhase (-ζ0) 1 ε (-A₂) x =
+      cauchyPhase ζ0 (fun y ↦ -Complex.I *
+        ∑ j, ζ0 j * (mollR ε (A₁ j) y - mollR ε (A₂ j) y)) x := by
+  have hu := isUnitCR_of_isCRZeta hζ
+  have k1 : kuUnit ζ0 1 = ζ0 := funext fun j ↦ by simp [kuUnit]
+  have k2 : kuUnit (-ζ0) 1 = -ζ0 := funext fun j ↦ by simp [kuUnit]
+  set g₁ : R3 → ℂ := fun y ↦ -Complex.I * ∑ j, ζ0 j * mollR ε (A₁ j) y with hg₁
+  set g₂ : R3 → ℂ := fun y ↦ -Complex.I * ∑ j, ζ0 j * mollR ε (A₂ j) y with hg₂
+  have e1 : kuPhase ζ0 1 ε A₁ = cauchyPhase ζ0 g₁ := by rw [kuPhase, k1]
+  have e2 : kuPhase (-ζ0) 1 ε (-A₂) = cauchyPhase (-ζ0) g₂ := by
+    rw [kuPhase, k2]
+    congr 1; funext y
+    congr 1
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    have : mollR ε ((-A₂) j) = fun x ↦ -mollR ε (A₂ j) x := mollR_neg ε (A₂ j)
+    rw [this]; simp
+  have hloc : ∀ {A : Fin 3 → R3 → ℂ}, (∀ j, IsBddMagPot R (A j)) → ∀ j,
+      LocallyIntegrable (A j) volume := fun h j ↦ (h j).1.locallyIntegrable (by norm_num)
+  have hc : ∀ {A : Fin 3 → R3 → ℂ}, (∀ j, IsBddMagPot R (A j)) →
+      Continuous (fun y ↦ -Complex.I * ∑ j, ζ0 j * mollR ε (A j) y) := fun h ↦
+    continuous_const.mul (continuous_finsetSum _ fun j _ ↦
+      continuous_const.mul (contDiff_mollR ε (hloc h j)).continuous)
+  have hz : ∀ {A : Fin 3 → R3 → ℂ}, (∀ j, IsBddMagPot R (A j)) → ∀ z : R3, R + ε < ‖z‖ →
+      (-Complex.I * ∑ j, ζ0 j * mollR ε (A j) z) = 0 := fun h z hz ↦ by
+    simp [mollR_eq_zero hε (h _).2 hz]
+  rw [e1, e2, cauchyPhase_neg_dir, ← sub_eq_add_neg,
+    ← cauchyPhase_sub hu (hc hA₁) (hc hA₂) (hz hA₁) (hz hA₂)]
+  congr 1; funext y
+  simp only [mul_sub, Finset.sum_sub_distrib]
+
+end PhaseSum
+
+/-! ## Section 5: `ζ₀·(A₁ - A₂)` has vanishing Fourier transform on `(Re ζ₀, Im ζ₀)^⊥` -/
+
+section Fourier
+
+open MathlibExt.Analysis.Scattering.BoundedMagneticCalderonLimit3D
+  (N2 N2_nonneg N2_le_of_bound integral_norm_mul_le tendsto_phase_integral)
+open MathlibExt.Analysis.Scattering.BoundedMagneticCalderonAssembly3D
+  (kuMoll kuScale kuScale_pos kuScale_le_one tendsto_kuScale tendsto_kuMoll_defect)
+
+theorem integrable_of_isBddMagPot {R : ℝ} {f : R3 → ℂ} (hf : IsBddMagPot R f) :
+    Integrable f volume := by
+  have h1 : f =ᵐ[volume] (closedBall (0 : R3) R).indicator f := by
+    filter_upwards [hf.2] with x hx
+    by_cases h : x ∈ closedBall (0 : R3) R
+    · rw [indicator_of_mem h]
+    · rw [indicator_of_notMem h, hx h]
+  have : IsFiniteMeasure (volume.restrict (closedBall (0 : R3) R)) :=
+    isFiniteMeasure_restrict.2 measure_closedBall_lt_top.ne
+  have h2 := (hf.1.restrict (closedBall (0 : R3) R)).mono_exponent (p := 1) le_top
+  have h3 := (memLp_indicator_iff_restrict measurableSet_closedBall.nullMeasurableSet).2 h2
+  exact memLp_one_iff_integrable.1 ((memLp_congr_ae h1).2 h3)
+
+/-- The mollification defect `f - f♯` is in `L¹`, with `‖f - f♯‖₁ ≤ |B(0, R+1)|^{1/2} ‖f - f♯‖₂`. -/
+theorem integral_norm_moll_defect_le {R ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) {f : R3 → ℂ}
+    (hf : IsBddMagPot R f) :
+    Integrable (fun x ↦ f x - mollR ε f x) volume ∧
+      ∫ x, ‖f x - mollR ε f x‖ ≤ N2 (fun x ↦ f x - mollR ε f x) *
+        (1 * (volume (closedBall (0 : R3) (R + 1))).toReal ^ (1 / 2 : ℝ)) := by
+  set d : R3 → ℂ := fun x ↦ f x - mollR ε f x with hd
+  have hloc : LocallyIntegrable f volume := hf.1.locallyIntegrable (by norm_num)
+  have hdm : MemLp d 2 volume :=
+    (memLp_two_of_isBddMagPot hf).sub ((contDiff_mollR ε hloc).continuous.memLp_of_hasCompactSupport
+      (hasCompactSupport_mollR hε hf.2))
+  set B := closedBall (0 : R3) (R + 1) with hB
+  set χ : R3 → ℂ := B.indicator (fun _ ↦ (1 : ℂ)) with hχ
+  have hχb := N2_le_of_bound (f := χ) (M := 1) (ρ := R + 1)
+    ((aestronglyMeasurable_const.indicator measurableSet_closedBall)) zero_le_one
+    (fun x ↦ by
+      by_cases hx : x ∈ B
+      · simp [χ, indicator_of_mem hx]
+      · simp [χ, indicator_of_notMem hx])
+    (fun x hx ↦ indicator_of_notMem hx _)
+  obtain ⟨hi, hle⟩ := integral_norm_mul_le hdm hχb.1
+  have hae : (fun x ↦ ‖d x‖ * ‖χ x‖) =ᵐ[volume] fun x ↦ ‖d x‖ := by
+    filter_upwards [hf.2] with x hx
+    by_cases hxB : x ∈ B
+    · simp [χ, indicator_of_mem hxB]
+    · have hx' : R + 1 < ‖x‖ := by simpa [hB, mem_closedBall_zero_iff, not_le] using hxB
+      have h1 : f x = 0 := hx (by
+        rw [mem_closedBall_zero_iff, not_le]; linarith)
+      have h2 : mollR ε f x = 0 := mollR_eq_zero hε hf.2 (by linarith)
+      simp [d, h1, h2]
+  have hin : Integrable (fun x ↦ ‖d x‖) volume := hi.congr hae
+  refine ⟨(integrable_norm_iff hdm.aestronglyMeasurable).1 hin, ?_⟩
+  rw [← integral_congr_ae hae]
+  exact hle.trans (mul_le_mul_of_nonneg_left hχb.2 (N2_nonneg _))
+
+/-- **Replacing `A` by `A♯` costs `O(‖A - A♯‖₂)`**, against any bounded weight `φ`. -/
+theorem norm_integral_moll_le {R ε K : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1)
+    {A₁ A₂ : Fin 3 → R3 → ℂ} (hA₁ : ∀ j, IsBddMagPot R (A₁ j))
+    (hA₂ : ∀ j, IsBddMagPot R (A₂ j)) {ζ0 : Fin 3 → ℂ} (hζ : ∀ j, ‖ζ0 j‖ ≤ 2)
+    {φ : R3 → ℂ} (hφm : AEStronglyMeasurable φ volume) (hφ : ∀ x, ‖φ x‖ ≤ K) :
+    Integrable (fun x ↦ (∑ j, ζ0 j * ((A₁ j x - mollR ε (A₁ j) x) -
+        (A₂ j x - mollR ε (A₂ j) x))) * φ x) volume ∧
+      ‖∫ x, (∑ j, ζ0 j * ((A₁ j x - mollR ε (A₁ j) x) - (A₂ j x - mollR ε (A₂ j) x))) * φ x‖ ≤
+        K * (2 * ((1 * (volume (closedBall (0 : R3) (R + 1))).toReal ^ (1 / 2 : ℝ)) *
+          ((∑ j, N2 (fun x ↦ A₁ j x - mollR ε (A₁ j) x)) +
+            ∑ j, N2 (fun x ↦ A₂ j x - mollR ε (A₂ j) x)))) := by
+  have hK : 0 ≤ K := (norm_nonneg _).trans (hφ 0)
+  set V := 1 * (volume (closedBall (0 : R3) (R + 1))).toReal ^ (1 / 2 : ℝ) with hV
+  have h1 := fun j ↦ integral_norm_moll_defect_le hε hε1 (hA₁ j)
+  have h2 := fun j ↦ integral_norm_moll_defect_le hε hε1 (hA₂ j)
+  set G : R3 → ℂ := fun x ↦ ∑ j, ζ0 j * ((A₁ j x - mollR ε (A₁ j) x) -
+    (A₂ j x - mollR ε (A₂ j) x)) with hG
+  have hGi : Integrable G volume := integrable_finsetSum _ fun j _ ↦
+    ((h1 j).1.sub (h2 j).1).const_mul _
+  have hGφ : Integrable (fun x ↦ G x * φ x) volume := by
+    have := hGi.bdd_mul hφm (Eventually.of_forall hφ)
+    simpa [mul_comm] using this
+  refine ⟨hGφ, ?_⟩
+  set bnd : R3 → ℝ := fun x ↦ K * ∑ j, 2 * (‖A₁ j x - mollR ε (A₁ j) x‖ +
+    ‖A₂ j x - mollR ε (A₂ j) x‖) with hbnd
+  have hbi : Integrable bnd volume := (integrable_finsetSum _ fun j _ ↦
+    (((h1 j).1.norm.add (h2 j).1.norm).const_mul 2)).const_mul K
+  have hpt : ∀ x, ‖G x * φ x‖ ≤ bnd x := by
+    intro x
+    rw [norm_mul, mul_comm]
+    refine mul_le_mul (hφ x) ?_ (norm_nonneg _) hK
+    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
+    rw [norm_mul]
+    exact mul_le_mul (hζ j) (norm_sub_le _ _) (norm_nonneg _) (by norm_num)
+  refine (norm_integral_le_of_norm_le hbi (Eventually.of_forall hpt)).trans ?_
+  rw [hbnd, integral_const_mul]
+  refine mul_le_mul_of_nonneg_left ?_ hK
+  have hs' : ∀ j, Integrable (fun x ↦ 2 * (‖A₁ j x - mollR ε (A₁ j) x‖ +
+      ‖A₂ j x - mollR ε (A₂ j) x‖)) volume := fun j ↦
+    ((h1 j).1.norm.add (h2 j).1.norm).const_mul 2
+  rw [integral_finsetSum _ fun j _ ↦ hs' j]
+  have hs : ∀ j, ∫ x, 2 * (‖A₁ j x - mollR ε (A₁ j) x‖ + ‖A₂ j x - mollR ε (A₂ j) x‖) ≤
+      2 * (V * (N2 (fun x ↦ A₁ j x - mollR ε (A₁ j) x) +
+        N2 (fun x ↦ A₂ j x - mollR ε (A₂ j) x))) := by
+    intro j
+    rw [integral_const_mul, integral_add (h1 j).1.norm (h2 j).1.norm]
+    have a1 := (h1 j).2; have a2 := (h2 j).2
+    nlinarith
+  refine (Finset.sum_le_sum fun j _ ↦ hs j).trans (le_of_eq ?_)
+  rw [← Finset.mul_sum, ← Finset.mul_sum, Finset.sum_add_distrib]
+
+/-- **KU §3.3 + Prop. 3.3: the Fourier conclusion.** Under the hypotheses of M4b,
+`∫ ζ₀·(A₁ - A₂) e^{ix·ξ} = 0` for every `ξ ⊥ Re ζ₀, Im ζ₀`. -/
+theorem integral_zeta_W_exp_eq_zero {R R' a Q₀ : ℝ} (hR : 0 < R) (hRR' : R < R') (ha : 0 ≤ a)
+    (hQ : 0 ≤ Q₀) {A₁ A₂ : Fin 3 → R3 → ℂ} {q₁ q₂ : R3 → ℂ}
+    (hA₁ : ∀ j, IsBddMagPot R (A₁ j)) (hA₂ : ∀ j, IsBddMagPot R (A₂ j))
+    (hq₁ : IsBddMagPot R q₁) (hq₂ : IsBddMagPot R q₂)
+    (hA₁a : ∀ j x, ‖A₁ j x‖ ≤ a) (hA₂a : ∀ j x, ‖A₂ j x‖ ≤ a)
+    (hq₁a : ∀ x, ‖q₁ x‖ ≤ Q₀) (hq₂a : ∀ x, ‖q₂ x‖ ≤ Q₀)
+    (hdata : ExteriorMagDataSubset R R' A₁ q₁ A₂ q₂)
+    {ζ0 : Fin 3 → ℂ} (hζ0 : IsCRZeta ζ0 1) {ξ : R3}
+    (hr : ∑ j, ξ j * (ζ0 j).re = 0) (hi : ∑ j, ξ j * (ζ0 j).im = 0) :
+    ∫ x, (∑ j, ζ0 j * (A₁ j x - A₂ j x)) *
+      Complex.exp (Complex.I * ∑ j, (ξ j : ℂ) * (x j : ℂ)) = 0 := by
+  have hu := isUnitCR_of_isCRZeta hζ0
+  have hζ2 := norm_le_two_of_isUnitCR hu
+  have hlim := tendsto_phase_integral hR hRR' ha hQ hA₁ hA₂ hq₁ hq₂ hA₁a hA₂a hq₁a hq₂a hdata
+    hζ0 hr hi
+  obtain ⟨C₀, hC₀, hspec⟩ := kuPhase_spec R
+  set e : R3 → ℂ := fun x ↦ Complex.exp (Complex.I * ∑ j, (ξ j : ℂ) * (x j : ℂ)) with he
+  have hen : ∀ x, ‖e x‖ = 1 := norm_exp_I_mul_sum ξ
+  have hec : Continuous e := Complex.continuous_exp.comp (continuous_const.mul
+    (continuous_finsetSum _ fun j _ ↦ Complex.continuous_ofReal.comp (by fun_prop)
+      |>.mul (Complex.continuous_ofReal.comp (by fun_prop))))
+  set V := 1 * (volume (closedBall (0 : R3) (R + 1))).toReal ^ (1 / 2 : ℝ) with hV
+  set c := (1 + Real.exp (2 * (C₀ * a))) * (2 * V) with hc
+  set D : ℝ → ℝ := fun ε ↦ (∑ j, (eLpNorm (fun x ↦ A₁ j x - kuMoll ε A₁ j x) 2 volume).toReal) +
+    ∑ j, (eLpNorm (fun x ↦ A₂ j x - kuMoll ε A₂ j x) 2 volume).toReal with hD
+  have hDt : Tendsto (fun s ↦ D (kuScale s)) atTop (𝓝 0) := by
+    have := ((tendsto_kuMoll_defect hA₁).add (tendsto_kuMoll_defect hA₂)).comp tendsto_kuScale
+    rw [add_zero] at this
+    exact this
+  set Is : ℝ → ℂ := fun s ↦ ∫ x, (∑ j, ζ0 j * (A₁ j x - A₂ j x)) *
+    Complex.exp (kuPhase ζ0 1 (kuScale s) A₁ x + kuPhase (-ζ0) 1 (kuScale s) (-A₂) x) * e x
+    with hIs
+  have hT : Tendsto (fun s ↦ ‖Is s‖ + c * D (kuScale s)) atTop (𝓝 0) := by
+    have := hlim.norm.add (hDt.const_mul c)
+    simpa using this
+  set T := ∫ x, (∑ j, ζ0 j * (A₁ j x - A₂ j x)) * e x with hTdef
+  have hbound : ∀ s, 1 ≤ s → ‖T‖ ≤ ‖Is s‖ + c * D (kuScale s) := by
+    intro s hs
+    set ε := kuScale s with hεdef
+    have hε : 0 < ε := kuScale_pos (by linarith)
+    have hε1 : ε ≤ 1 := kuScale_le_one hs
+    have hloc : ∀ {A : Fin 3 → R3 → ℂ}, (∀ j, IsBddMagPot R (A j)) → ∀ j,
+        LocallyIntegrable (A j) volume := fun h j ↦ (h j).1.locallyIntegrable (by norm_num)
+    -- the phase
+    set Ψ : R3 → ℂ := fun x ↦ kuPhase ζ0 1 ε A₁ x + kuPhase (-ζ0) 1 ε (-A₂) x with hΨ
+    have hA₂n : ∀ j, IsBddMagPot R ((-A₂) j) := fun j ↦
+      ⟨(hA₂ j).1.neg, by filter_upwards [(hA₂ j).2] with x hx h; simp [hx h]⟩
+    obtain ⟨hs₁, -, hb₁, -, -⟩ := hspec ζ0 1 ε a A₁ hζ0 hε hε1 (hloc hA₁) (fun j ↦ (hA₁ j).2) hA₁a
+    obtain ⟨hs₂, -, hb₂, -, -⟩ := hspec (-ζ0) 1 ε a (-A₂)
+      (MathlibExt.Analysis.Scattering.BoundedMagneticCalderonLimit3D.isCRZeta_neg hζ0) hε hε1
+      (hloc hA₂n) (fun j ↦ (hA₂n j).2) (fun j x ↦ by simpa using hA₂a j x)
+    have hΨc : Continuous Ψ := hs₁.continuous.add hs₂.continuous
+    have hΨb : ∀ x, ‖Ψ x‖ ≤ 2 * (C₀ * a) := fun x ↦
+      (norm_add_le _ _).trans (by linarith [hb₁ x, hb₂ x])
+    have hEb : ∀ x, ‖Complex.exp (Ψ x) * e x‖ ≤ Real.exp (2 * (C₀ * a)) := fun x ↦ by
+      rw [norm_mul, hen, mul_one, Complex.norm_exp]
+      exact Real.exp_le_exp.2 ((Complex.re_le_norm _).trans (hΨb x))
+    -- the smooth density
+    set g : R3 → ℂ := fun y ↦ ∑ j, ζ0 j * (mollR ε (A₁ j) y - mollR ε (A₂ j) y) with hg
+    have hgs : ContDiff ℝ (⊤ : ℕ∞) g := ContDiff.sum fun j _ ↦ contDiff_const.mul
+      ((contDiff_mollR ε (hloc hA₁ j)).sub (contDiff_mollR ε (hloc hA₂ j)))
+    have hgc : HasCompactSupport g := HasCompactSupport.intro
+      (isCompact_closedBall (0 : R3) (R + ε)) fun y hy ↦ by
+        have hy' : R + ε < ‖y‖ := by simpa [mem_closedBall_zero_iff, not_le] using hy
+        simp [g, mollR_eq_zero hε (hA₁ _).2 hy', mollR_eq_zero hε (hA₂ _).2 hy']
+    have hΨeq : ∀ x, Ψ x = cauchyPhase ζ0 (fun y ↦ -Complex.I * g y) x := fun x ↦
+      kuPhase_add_kuPhase_neg hζ0 hε hA₁ hA₂ x
+    have hP := integral_mul_exp_cauchyPhase hζ0 hr hi hgs hgc
+    -- the two replacement errors
+    obtain ⟨i1, b1⟩ := norm_integral_moll_le (K := 1) hε hε1 hA₁ hA₂ hζ2
+      hec.aestronglyMeasurable (fun x ↦ (hen x).le)
+    obtain ⟨i2, b2⟩ := norm_integral_moll_le (K := Real.exp (2 * (C₀ * a)))
+      (φ := fun x ↦ Complex.exp (Ψ x) * e x) hε hε1 hA₁ hA₂ hζ2
+      ((Complex.continuous_exp.comp hΨc).mul hec).aestronglyMeasurable hEb
+    have hgi1 : Integrable (fun x ↦ g x * e x) volume :=
+      (hgs.continuous.mul hec).integrable_of_hasCompactSupport hgc.mul_right
+    have hgi2 : Integrable (fun x ↦ g x * (Complex.exp (Ψ x) * e x)) volume :=
+      (hgs.continuous.mul ((Complex.continuous_exp.comp hΨc).mul hec)).integrable_of_hasCompactSupport
+        hgc.mul_right
+    have hsplit : T = (∫ x, (∑ j, ζ0 j * ((A₁ j x - mollR ε (A₁ j) x) -
+          (A₂ j x - mollR ε (A₂ j) x))) * e x) -
+        (∫ x, (∑ j, ζ0 j * ((A₁ j x - mollR ε (A₁ j) x) -
+          (A₂ j x - mollR ε (A₂ j) x))) * (Complex.exp (Ψ x) * e x)) + Is s := by
+      have eP : ∫ x, g x * e x = ∫ x, g x * (Complex.exp (Ψ x) * e x) := by
+        rw [← hP]; congr 1; funext x; rw [hΨeq x]; ring
+      have eT : T = (∫ x, (∑ j, ζ0 j * ((A₁ j x - mollR ε (A₁ j) x) -
+          (A₂ j x - mollR ε (A₂ j) x))) * e x) + ∫ x, g x * e x := by
+        rw [← integral_add i1 hgi1, hTdef]; congr 1; funext x
+        simp only [hg, ← Finset.sum_add_distrib, Finset.sum_mul]
+        refine Finset.sum_congr rfl fun j _ ↦ ?_; ring
+      have eI : Is s = (∫ x, (∑ j, ζ0 j * ((A₁ j x - mollR ε (A₁ j) x) -
+          (A₂ j x - mollR ε (A₂ j) x))) * (Complex.exp (Ψ x) * e x)) +
+          ∫ x, g x * (Complex.exp (Ψ x) * e x) := by
+        simp only [hIs]
+        rw [← integral_add i2 hgi2]; congr 1; funext x
+        simp only [hg, hΨ, ← Finset.sum_add_distrib, Finset.sum_mul]
+        refine Finset.sum_congr rfl fun j _ ↦ ?_; ring
+      rw [eT, eP, eI]; ring
+    have hDε : (∑ j, N2 (fun x ↦ A₁ j x - mollR ε (A₁ j) x)) +
+        ∑ j, N2 (fun x ↦ A₂ j x - mollR ε (A₂ j) x) = D ε := rfl
+    rw [hsplit]
+    calc _ ≤ ‖(∫ x, (∑ j, ζ0 j * ((A₁ j x - mollR ε (A₁ j) x) -
+          (A₂ j x - mollR ε (A₂ j) x))) * e x) -
+        (∫ x, (∑ j, ζ0 j * ((A₁ j x - mollR ε (A₁ j) x) -
+          (A₂ j x - mollR ε (A₂ j) x))) * (Complex.exp (Ψ x) * e x))‖ + ‖Is s‖ := norm_add_le _ _
+      _ ≤ (1 * (2 * (V * D ε)) + Real.exp (2 * (C₀ * a)) * (2 * (V * D ε))) + ‖Is s‖ := by
+          gcongr
+          refine (norm_sub_le _ _).trans ?_
+          rw [hDε] at b1 b2
+          exact add_le_add b1 b2
+      _ = ‖Is s‖ + c * D (kuScale s) := by rw [hc]; ring
+  have hle : ‖T‖ ≤ 0 :=
+    ge_of_tendsto hT (by filter_upwards [eventually_ge_atTop 1] with s hs using hbound s hs)
+  exact norm_le_zero_iff.1 hle
+
+end Fourier
 
 end MathlibExt.Analysis.Scattering.BoundedMagneticCalderonProp33Smooth3D
