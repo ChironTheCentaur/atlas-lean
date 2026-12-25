@@ -899,4 +899,98 @@ theorem habPair_upper_le {a K6 Cs τ lam μ ν : ℝ} {k : ℕ} (ha2 : a ≤ 1 /
   calc _ ≤ _ := key
     _ = _ := by ring
 
+/-! ### The finite piece family: shells at levels `≥ 1`, then the merged piece -/
+
+/-- Piece `i` of the low region for the cut `J₀`: the shell at `habLev τ i` for `i < J₀`, the
+merged piece `m ≤ habLev τ J₀` for `i = J₀`, and empty beyond. -/
+def habPieceSet (τ : ℝ) (F : HabFrame) (J0 i : ℕ) : Set R3 :=
+  if i < J0 then habShell τ F (habLev τ i) else if i = J0 then habTail τ F J0 else ∅
+
+theorem measurableSet_habPieceSet (τ : ℝ) (F : HabFrame) (J0 i : ℕ) :
+    MeasurableSet (habPieceSet τ F J0 i) := by
+  unfold habPieceSet
+  split_ifs
+  · exact measurableSet_habShell τ F _
+  · exact measurableSet_habTail τ F _
+  · exact MeasurableSet.empty
+
+theorem habPieceSet_subset_band (τ : ℝ) (F : HabFrame) {J0 i : ℕ} (hi : i ≤ J0) :
+    habPieceSet τ F J0 i ⊆ {ξ | habMod τ F (freq ξ) ≤ habLev τ i} := by
+  unfold habPieceSet
+  split_ifs with h1 h2
+  · exact fun ξ h => h.2
+  · subst h2; exact fun ξ h => h
+  · omega
+
+theorem habPieceSet_subset_low {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (J0 i : ℕ) :
+    habPieceSet τ F J0 i ⊆ habLow τ F := by
+  unfold habPieceSet
+  split_ifs
+  · exact habShell_subset_habLow hτ F i
+  · exact habTail_subset_habLow hτ F J0
+  · exact empty_subset _
+
+theorem habPieceSet_disjoint {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (J0 : ℕ) {i j : ℕ}
+    (hij : i ≠ j) : Disjoint (habPieceSet τ F J0 i) (habPieceSet τ F J0 j) := by
+  have key : ∀ {i : ℕ}, i < J0 → Disjoint (habShell τ F (habLev τ i)) (habTail τ F J0) :=
+    fun {i} hi => by
+      rw [Set.disjoint_left]
+      intro ξ h1 h2
+      have hle : habLev τ J0 ≤ habLev τ i / 2 := by
+        rw [← habLev_succ]; exact habLev_antitone hτ hi
+      have := h1.1
+      have := (show habMod τ F (freq ξ) ≤ habLev τ J0 from h2)
+      linarith
+  unfold habPieceSet
+  split_ifs <;> first
+    | exact habShell_disjoint hτ F hij
+    | exact key (by omega)
+    | exact (key (by omega)).symm
+    | exact disjoint_empty _
+    | exact empty_disjoint _
+    | omega
+
+/-- The low part is the finite sum of its pieces. -/
+theorem habLowPart_eq_pieces (τ : ℝ) (F : HabFrame) (u : 𝓢(R3, ℂ)) (J0 : ℕ) :
+    habLowPart τ F (𝓕 u : 𝓢(R3, ℂ)) =
+      ∑ i ∈ Finset.range (J0 + 1), 𝓕⁻ ((habPieceSet τ F J0 i).indicator ⇑(𝓕 u : 𝓢(R3, ℂ))) := by
+  rw [habLowPart_eq_sum τ F u J0, Finset.sum_range_succ]
+  congr 1
+  · refine Finset.sum_congr rfl fun i hi => ?_
+    have : i < J0 := Finset.mem_range.1 hi
+    simp [habQ, habPieceSet, this]
+  · simp [habPieceSet]
+
+/-- The pieces carry at most the whole `X^{1/2}` mass. -/
+theorem sum_habPieceX_le {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (u : 𝓢(R3, ℂ)) (J0 : ℕ) :
+    ∑ i ∈ Finset.range (J0 + 1),
+        habXHat τ F (1 / 2) ((habPieceSet τ F J0 i).indicator ⇑(𝓕 u : 𝓢(R3, ℂ))) ≤
+      habX τ F (1 / 2) u := by
+  set G : R3 → ℂ := ⇑(𝓕 u : 𝓢(R3, ℂ))
+  have hm : ∀ i, Measurable fun ξ =>
+      (‖habSym τ F (freq ξ)‖ₑ + ENNReal.ofReal τ) ^ (2 * (1 / 2 : ℝ)) *
+      ‖(habPieceSet τ F J0 i).indicator G ξ‖ₑ ^ 2 := fun i => by
+    have hc : Continuous fun ξ : R3 => habSym τ F (freq ξ) := by
+      unfold habSym freq; fun_prop
+    exact ((hc.eNorm.add continuous_const).measurable.pow_const _).mul
+      (((𝓕 u : 𝓢(R3, ℂ)).continuous.measurable.indicator
+        (measurableSet_habPieceSet τ F J0 i)).eNorm.pow_const _)
+  rw [habX]
+  simp only [habXHat]
+  rw [← lintegral_finsetSum _ fun i _ => hm i]
+  refine lintegral_mono fun ξ => ?_
+  rw [← Finset.mul_sum]
+  refine mul_le_mul' le_rfl ?_
+  -- at most one piece contains `ξ`
+  by_cases hex : ∃ i ∈ Finset.range (J0 + 1), ξ ∈ habPieceSet τ F J0 i
+  · obtain ⟨i, hi, hξ⟩ := hex
+    rw [Finset.sum_eq_single_of_mem i hi fun j _ hji => by
+      have hnot : ξ ∉ habPieceSet τ F J0 j := fun hj =>
+        Set.disjoint_left.1 (habPieceSet_disjoint hτ F J0 hji) hj hξ
+      simp [indicator_of_notMem hnot]]
+    rw [indicator_of_mem hξ]
+  · push Not at hex
+    rw [Finset.sum_eq_zero fun j hj => by simp [indicator_of_notMem (hex j hj)]]
+    exact zero_le
+
 end MathlibExt.Analysis.Scattering.UnboundedMagneticUniformA3D
