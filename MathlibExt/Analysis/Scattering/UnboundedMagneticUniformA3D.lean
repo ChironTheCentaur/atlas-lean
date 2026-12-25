@@ -855,4 +855,48 @@ theorem habPair_lower_le {a K6 Cs τ lam μ ν : ℝ} {k : ℕ} (ha2 : a ≤ 1 /
           gcongr
           linarith [hp, hW2]
 
+/-- **The swapped pair** (`u`-piece `f` at the higher level `ν`, `v`-piece `g` at `μ = ν 2^{-k}`):
+by conjugation, `|∫ A f conj g| = |∫ conj A · g · conj f|`, and `conj A = 𝓕⁻(conj H(-·))` has the
+same frequency support and `L³` norm. -/
+theorem habPair_upper_le {a K6 Cs τ lam μ ν : ℝ} {k : ℕ} (ha2 : a ≤ 1 / 2)
+    (hK6 : 0 ≤ K6) (hCs : 0 ≤ Cs) (hτ : 0 < τ) (hlam : 0 < lam) (hν1 : 1 ≤ ν)
+    (hμ : μ = ν * (1 / 2) ^ k) (h8 : 8 * μ ≤ τ) (hs : HabSectorPair Cs) (F : HabFrame)
+    {H : R3 → ℂ} (hH : Integrable H) (hHs : ∀ ξ, 2 * lam < ‖ξ‖ → H ξ = 0)
+    {S T : Set R3} (hSm : MeasurableSet S) (hTm : MeasurableSet T)
+    (hTb : T ⊆ {ξ | habMod τ F (freq ξ) ≤ μ}) (hSl : S ⊆ habLow τ F) (u v : 𝓢(R3, ℂ))
+    (h6 : eLpNorm (𝓕⁻ (T.indicator ⇑(𝓕 v : 𝓢(R3, ℂ)))) 6 volume ≤
+      ENNReal.ofReal (K6 * (μ / τ) ^ a) *
+        habXHat τ F (1 / 2) (T.indicator ⇑(𝓕 v : 𝓢(R3, ℂ))) ^ (1 / 2 : ℝ))
+    (h2T : eLpNorm (𝓕⁻ (T.indicator ⇑(𝓕 v : 𝓢(R3, ℂ)))) 2 volume ≤
+      ENNReal.ofReal (2 / (τ * μ)) ^ (1 / 2 : ℝ) *
+        habXHat τ F (1 / 2) (T.indicator ⇑(𝓕 v : 𝓢(R3, ℂ))) ^ (1 / 2 : ℝ))
+    (h2S : eLpNorm (𝓕⁻ (S.indicator ⇑(𝓕 u : 𝓢(R3, ℂ)))) 2 volume ≤
+      ENNReal.ofReal (2 / (τ * ν)) ^ (1 / 2 : ℝ) *
+        habXHat τ F (1 / 2) (S.indicator ⇑(𝓕 u : 𝓢(R3, ℂ))) ^ (1 / 2 : ℝ)) :
+    ENNReal.ofReal τ * ‖∫ x, 𝓕⁻ H x * 𝓕⁻ (S.indicator ⇑(𝓕 u : 𝓢(R3, ℂ))) x *
+        conj (𝓕⁻ (T.indicator ⇑(𝓕 v : 𝓢(R3, ℂ))) x)‖ₑ ≤
+      ENNReal.ofReal (pairConst K6 Cs * pairRatio a ^ k *
+          (lam ^ (1 - 2 * a) + lam ^ (1 / 3 : ℝ))) * eLpNorm (𝓕⁻ H) 3 volume *
+        habXHat τ F (1 / 2) (S.indicator ⇑(𝓕 u : 𝓢(R3, ℂ))) ^ (1 / 2 : ℝ) *
+        habXHat τ F (1 / 2) (T.indicator ⇑(𝓕 v : 𝓢(R3, ℂ))) ^ (1 / 2 : ℝ) := by
+  set H' : R3 → ℂ := fun ξ => conj (H (-ξ))
+  have hH' : Integrable H' := Complex.conjLIE.toContinuousLinearMap.integrable_comp hH.comp_neg
+  have hH's : ∀ ξ, 2 * lam < ‖ξ‖ → H' ξ = 0 := fun ξ h => by
+    simp only [H', hHs (-ξ) (by rwa [norm_neg]), map_zero]
+  have hA' : 𝓕⁻ H' = fun x => conj (𝓕⁻ H x) := funext fun x => fourierInv_conj H x
+  have key := habPair_lower_le ha2 hK6 hCs hτ hlam hν1 hμ h8 hs F hH' hH's hTm hSm hTb hSl v u
+    h6 h2T h2S
+  have hint : ∫ x, 𝓕⁻ H' x * 𝓕⁻ (T.indicator ⇑(𝓕 v : 𝓢(R3, ℂ))) x *
+        conj (𝓕⁻ (S.indicator ⇑(𝓕 u : 𝓢(R3, ℂ))) x) =
+      conj (∫ x, 𝓕⁻ H x * 𝓕⁻ (S.indicator ⇑(𝓕 u : 𝓢(R3, ℂ))) x *
+        conj (𝓕⁻ (T.indicator ⇑(𝓕 v : 𝓢(R3, ℂ))) x)) := by
+    rw [← integral_conj]
+    congr 1; funext x
+    rw [hA']; simp only [map_mul, Complex.conj_conj]; ring
+  have hc : ∀ z : ℂ, ‖conj z‖ₑ = ‖z‖ₑ := fun z => by
+    rw [← ofReal_norm, ← ofReal_norm, Complex.norm_conj]
+  rw [hint, hc, hA', eLpNorm_conj] at key
+  calc _ ≤ _ := key
+    _ = _ := by ring
+
 end MathlibExt.Analysis.Scattering.UnboundedMagneticUniformA3D
