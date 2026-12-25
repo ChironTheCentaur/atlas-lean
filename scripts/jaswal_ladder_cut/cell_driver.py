@@ -65,7 +65,9 @@ if GIT:
                                                              capture_output=True, check=True).stdout)
 def git_save(tag):
     # copy, commit, push (4 tries); any failure raises, and the caller then removes the local .done
-    import shutil as _sh
+    import shutil as _sh, fcntl
+    lk = open('%s/.git/lcut-save.lock' % GIT, 'w')
+    fcntl.flock(lk, fcntl.LOCK_EX)  # several drivers may share one checkout: one commit + push at a time
     _sh.copy('%s/%s.done' % (STATE, tag), '%s/%s/%s.done' % (GIT, GSUB, tag))
     _sh.copy('%s/mods/%s.tgz' % (STATE, tag), '%s/%s/%s.tgz' % (GIT, GSUB, tag))
     git('add', '%s/%s.done' % (GSUB, tag), '%s/%s.tgz' % (GSUB, tag))
