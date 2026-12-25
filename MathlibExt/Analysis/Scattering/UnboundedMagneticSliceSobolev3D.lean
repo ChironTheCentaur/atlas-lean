@@ -374,4 +374,110 @@ theorem ballInd_mul_le_kernel {ρ p : ℝ} (hρ : 0 ≤ ρ) (hp : 0 < p) (a b : 
       _ = _ := mul_comm _ _
   · rw [ballInd_of_not_le hab, zero_mul]; exact zero_le
 
+/-- Dyadic radii. -/
+def dyR (k : ℕ) : ℝ := (1 / 2 : ℝ) ^ k
+
+theorem dyR_pos (k : ℕ) : 0 < dyR k := by unfold dyR; positivity
+
+theorem dyR_succ_le (k : ℕ) : dyR (k + 1) ≤ dyR k := by
+  unfold dyR; rw [pow_succ]; have := pow_pos (by norm_num : (0 : ℝ) < 1 / 2) k; nlinarith
+
+/-- Telescoping pieces: `b 0 = ‖F_1‖`, `b (k+1) = ‖F_{r_k} - F_{r_{k+1}}‖`. -/
+def dyPiece (f : 𝔼 → ℂ) (y : 𝔼) : ℕ → ℝ≥0∞
+  | 0 => ‖ballAvg f (dyR 0) y‖ₑ
+  | k + 1 => ‖ballAvg f (dyR k) y - ballAvg f (dyR (k + 1)) y‖ₑ
+
+theorem enorm_ballAvg_dyR_le (f : 𝔼 → ℂ) (y : 𝔼) (n : ℕ) :
+    ‖ballAvg f (dyR n) y‖ₑ ≤ ∑ k ∈ Finset.range (n + 1), dyPiece f y k := by
+  induction n with
+  | zero => simp [dyPiece]
+  | succ n ih =>
+    rw [Finset.sum_range_succ]
+    calc ‖ballAvg f (dyR (n + 1)) y‖ₑ
+        = ‖ballAvg f (dyR n) y - (ballAvg f (dyR n) y - ballAvg f (dyR (n + 1)) y)‖ₑ := by
+          congr 1; abel
+      _ ≤ ‖ballAvg f (dyR n) y‖ₑ + dyPiece f y (n + 1) := eNorm_sub_le
+      _ ≤ _ := add_le_add ih le_rfl
+
+/-- **L6a (telescoping).** -/
+theorem enorm_le_tsum_dyPiece {f : 𝔼 → ℂ} (hf : Continuous f) (y : 𝔼) :
+    ‖f y‖ₑ ≤ ∑' k, dyPiece f y k := by
+  have hr : Tendsto dyR atTop (𝓝[>] 0) :=
+    tendsto_pow_atTop_nhdsWithin_zero_of_lt_one (by norm_num) (by norm_num)
+  have hlim : Tendsto (fun n => ‖ballAvg f (dyR n) y‖ₑ) atTop (𝓝 ‖f y‖ₑ) :=
+    (continuous_enorm.tendsto _).comp ((tendsto_ballAvg hf y).comp hr)
+  exact le_of_tendsto' hlim fun n =>
+    (enorm_ballAvg_dyR_le f y n).trans (ENNReal.sum_le_tsum _)
+
+/-- **L6b (weighted Hölder on `ℕ`).** -/
+theorem tsum_rpow_three_le (b h : ℕ → ℝ≥0∞) (hh : ∀ k, h k ≠ 0) (hh' : ∀ k, h k ≠ ⊤) :
+    (∑' k, b k) ^ (3 : ℝ) ≤
+      (∑' k, h k ^ (3 / 2 : ℝ)) ^ (2 : ℝ) * ∑' k, (b k * (h k)⁻¹) ^ (3 : ℝ) := by
+  have H := lintegral_mul_rpow_three_le (Measure.count : Measure ℕ)
+    (g := fun k => b k * (h k)⁻¹) (h := h) (measurable_of_countable _).aemeasurable
+    (measurable_of_countable _).aemeasurable
+  simp only [lintegral_count] at H
+  have e : ∀ k, b k * (h k)⁻¹ * h k = b k := fun k => by
+    rw [mul_assoc, ENNReal.inv_mul_cancel (hh k) (hh' k), mul_one]
+  simp only [e] at H
+  exact H
+
+/-- Base functional (product form). -/
+def baseFun (f : 𝔼 → ℂ) (y : 𝔼) : ℝ≥0∞ := ∫⁻ a, ballInd 1 a y * ‖f a‖ₑ ^ (3 : ℝ)
+
+theorem volume_closedBall_center (y : 𝔼) (r : ℝ) :
+    volume (closedBall y r) = volume (closedBall (0 : 𝔼) r) :=
+  Measure.addHaar_closedBall_center _ _ _
+
+theorem dyPiece_zero_rpow_le {f : 𝔼 → ℂ} (hf : Continuous f) (y : 𝔼) :
+    dyPiece f y 0 ^ (3 : ℝ) ≤ (volume (closedBall (0 : 𝔼) 1))⁻¹ * baseFun f y := by
+  have h := enorm_ballAvg_rpow_le hf (r := dyR 0) (dyR_pos 0) y
+  simp only [dyR, pow_zero] at h
+  rw [volume_closedBall_center, setLIntegral_closedBall_eq] at h
+  simpa only [dyPiece, dyR, pow_zero, baseFun] using h
+
+theorem dyPiece_succ_rpow_le {f : 𝔼 → ℂ} (hf : Continuous f) (y : 𝔼) (k : ℕ) :
+    dyPiece f y (k + 1) ^ (3 : ℝ) ≤
+      (volume (closedBall (0 : 𝔼) (dyR k)) * volume (closedBall (0 : 𝔼) (dyR (k + 1))))⁻¹ *
+        stepFun f (dyR k) y := by
+  have h := enorm_ballAvg_sub_rpow_le hf (dyR_pos (k + 1)) (dyR_succ_le k) y
+  rw [volume_closedBall_center y (dyR k), volume_closedBall_center y (dyR (k + 1)),
+    setLIntegral_step_eq] at h
+  exact h
+
+theorem measurable_stepFun {f : 𝔼 → ℂ} (hf : Continuous f) (r : ℝ) :
+    Measurable (stepFun f r) := by
+  have h : Measurable (fun q : (𝔼 × 𝔼) × 𝔼 => ballInd r q.1.2 q.1.1 * ballInd r q.2 q.1.1 *
+      ‖f q.1.2 - f q.2‖ₑ ^ (3 : ℝ)) :=
+    ((Measurable.ballInd' r (measurable_snd.comp measurable_fst)
+      (measurable_fst.comp measurable_fst)).mul
+      (Measurable.ballInd' r measurable_snd (measurable_fst.comp measurable_fst))).mul
+      (Measurable.enormSubRpow hf (measurable_snd.comp measurable_fst) measurable_snd)
+  exact h.lintegral_prod_right'.lintegral_prod_right'
+
+theorem measurable_baseFun {f : 𝔼 → ℂ} (hf : Continuous f) : Measurable (baseFun f) := by
+  have h : Measurable (fun q : 𝔼 × 𝔼 => ballInd 1 q.2 q.1 * ‖f q.2‖ₑ ^ (3 : ℝ)) :=
+    (Measurable.ballInd' 1 measurable_snd measurable_fst).mul
+      ((hf.measurable.comp measurable_snd).eNorm.pow_const _)
+  exact h.lintegral_prod_right'
+
+/-- **L5 (plane integration of the base).** -/
+theorem lintegral_baseFun_plane_le {f : 𝔼 → ℂ} (hf : Continuous f) (P : ℂ →ₗᵢ[ℝ] 𝔼) (x : 𝔼) :
+    ∫⁻ w : ℂ, baseFun f (x - P w) ≤ volume (closedBall (0 : ℂ) (2 * 1)) *
+      ∫⁻ a, ‖f a‖ₑ ^ (3 : ℝ) := by
+  have hH : Measurable (fun q : ℂ × 𝔼 => ballInd 1 q.2 (x - P q.1) * ‖f q.2‖ₑ ^ (3 : ℝ)) :=
+    (Measurable.ballInd' 1 measurable_snd
+      (continuous_const.sub (P.continuous.comp continuous_fst)).measurable).mul
+      ((hf.measurable.comp measurable_snd).eNorm.pow_const _)
+  unfold baseFun
+  rw [lintegral_lintegral_swap hH.aemeasurable]
+  have hc : volume (closedBall (0 : ℂ) (2 * 1)) ≠ ⊤ := measure_closedBall_lt_top.ne
+  rw [← lintegral_const_mul' _ _ hc]
+  refine lintegral_mono fun a => ?_
+  rw [lintegral_mul_const' _ _ (ENNReal.rpow_ne_top_of_nonneg (by norm_num) eNorm_ne_top)]
+  refine mul_le_mul' ?_ le_rfl
+  simp_rw [ballInd_eq_sliceSupp]
+  rw [lintegral_indicator_one (measurableSet_sliceSupp _ _ _)]
+  exact volume_sliceSupp_le _ _ _
+
 end MathlibExt.Analysis.Scattering.UnboundedMagneticStability3D
