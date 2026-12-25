@@ -70,3 +70,8 @@ stream, `cell_driver.py NAME TYPE --big skip`), marked in the cloud with `STATE/
 
 `$LCUT_ROOT/cells/` (markers + `mods/*.tgz`, not the dumps) as a tarball in the project folder. The thread unpacks
 the modules, re-checks each sha256 against its `.done`, and writes the per-type assembly.
+
+## Cosine ceilings (F23_3, F23_4)
+
+`cell_driver.py` uses the ceilings of `Cut/F23_m/CeilTab.lean` by itself (README, "Cosine ceilings"). Needs `cc`. Build
+`…Ladder.Cut.F23_3.CeilTab` / `…F23_4.CeilTab` with the CutTabs. Keep all finished cells; rerun only the heavy lists.

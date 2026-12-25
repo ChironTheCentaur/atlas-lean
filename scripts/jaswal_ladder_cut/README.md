@@ -49,3 +49,28 @@ same as c2720's and is written once the cells are built.
 
 Measured (15 GB cloud, 4 cores): N22 m4 `T000_00m_j0_c0` (one sweep, 37 pieces, 6,181-box tree): 40 modules,
 16.5 min, peak 6.2 GB; `cell` depends on `[propext, Classical.choice, Quot.sound]`.
+
+## Cosine ceilings (N23 m3, N23 m4)
+
+These two files hold only where every cosine is at most the file's `upper_cos`; on the linear-cap domain alone their
+rows 000, 001, 011 exceed the bound, so some cells can't close without the ceilings.
+
+- `gen_ceiltab.py DEPOSIT.json N m OUT.lean`: `Cut/F23_m/CeilTab.lean` (`Tab.kapQ`, and `CutTab.kq t`, the ceilings
+  of the three sides). The deposit file must have the sha256 named in the data module.
+- `T2a/CeilCut.lean`: `cellOKK_of_cutPieces` (the cell under the ceilings, with a `CTree`: every leaf is closed by one
+  constraint net, the Gram determinant or `kappa_e - cos_e`) and `tripleBoundK_rowT_cut`, the closing form
+  `TripleBoundK` (= `TripleBound` with `X ≤ κ01`, `Y ≤ κ02`, `Z ≤ κ12`).
+- `cell_driver.py` passes `--ceil` by itself when the file has a `CeilTab.lean`. The generator uses the ceiling form
+  only if some ceiling can bind on the cell. Then `<cid>.done` has `"ceil": true` and `cell` takes one more argument,
+  `∀ e, (chartXC …  e).ev z ≤ CutTab.kq tt e`.
+- **Cells built before this stay valid.** For the assembly (`H` of `tripleBoundK_rowT_cut`), a cell `c` with
+  `"ceil"` false or absent is used as `fun z hz hg _ => c z hz hg`, one with `"ceil": true` as it is.
+- Only the cells on `heavy_F23_*.txt` need a run: `LCUT_HEAVY=1 cell_driver.py F23_4 011` (48-bit with 30k boxes first,
+  then 96-bit, depth 96, 600k boxes). Prerequisite once: `lake build …Ladder.Cut.F23_3.CeilTab …F23_4.CeilTab`.
+- `gate_ceil.py NAME CID DUMP DEPOSIT_DIR`: axioms, the statement restated by hand, `CeilTab` against the deposit,
+  the regenerated modules against the built ones, and five planted errors (`field`, `leaf`, `ceil`, `con`, `cleaf`).
+
+The box search now runs in C (`treesearch.c`, needs `cc`) for every file, with the same trees as the Python search
+(`--engine both` compares them); without a compiler the Python search runs, but not for a cell with ceilings. A search
+stops after 5 failing boxes, so the `boxes=` / `fail=` of new heavy-list lines are not comparable with the old ones
+(`--stopfails 0` gives the full count).
