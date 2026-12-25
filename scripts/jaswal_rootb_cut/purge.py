@@ -3,7 +3,7 @@
 every cell whose record is already in ROOT/ledger (a flushed, read-back-verified batch) -- never one that is only
 in an outbox or still building. A finished cell leaves ~0.13 GB; a container fills after a few hundred.
 usage: purge.py [--dry]     (ATLAS, R2820_ROOT as for work.py; run by flusher.py after each flush)"""
-import os, sys, glob, json, re
+import os, sys, glob, json, re, time
 ATL = os.environ.get('ATLAS', '/home/user/atlas-lean')
 ROOT = os.environ.get('R2820_ROOT', '/mnt/project-files/board-1215-sidework/BB7-rootb/c2820')
 REL = 'MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/RootB/Cells'
@@ -27,6 +27,11 @@ for D in sorted(glob.glob('%s/%s/F28_20_m*' % (ATL, REL))):
             if dry: print('keep', F, base)
             continue
         pat = re.compile(re.escape(base) + r'([._]|$)')
+        # never a cell being (re)built now -- a planted control or an `--only` rerun of a done cell: skip any
+        # base with a source touched in the last 3 h
+        if any(pat.match(f) and time.time() - os.path.getmtime(D + '/' + f) < 3 * 3600 for f in os.listdir(D)):
+            if dry: print('keep (recent)', F, base)
+            continue
         for top in ['%s/%s/%s' % (ATL, REL, F), '%s/.lake/build/lib/lean/%s/%s' % (ATL, REL, F),
                     '%s/.lake/build/ir/%s/%s' % (ATL, REL, F)]:
             if not os.path.isdir(top): continue

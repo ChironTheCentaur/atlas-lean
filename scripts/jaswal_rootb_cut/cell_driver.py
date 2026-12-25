@@ -56,7 +56,9 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
         n += 1
         m = re.match(r'T(\d{3})_([0hm]{3})_j(n|\d+)_c(\d+)$', cid)
         Fs, Js, k = m.group(2), m.group(3), m.group(4)
-        if a.big == 'only' and Fs != 'mmm' and not (Fs == '000' and Js == 'n') and not a.only: continue
+        # the PC (`only`): three-free cells, full-box cells, and every cell a cloud worker handed over with .big
+        if a.big == 'only' and Fs != 'mmm' and not (Fs == '000' and Js == 'n') and not a.only \
+                and not os.path.exists('%s/%s.big' % (STATE, tag)): continue
         if a.big == 'skip' and Fs == '000' and Js == 'n' and not a.only:
             # full-box charts: trees pass 200k boxes (m8 T000_000_jn_c0), so they go to the PC directly
             open('%s/%s.big' % (STATE, tag), 'w').write('full-box chart: tree over 200k boxes\n'); continue

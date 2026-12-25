@@ -54,6 +54,9 @@ if SPLIT:
     mine = [u for i, u in enumerate(units) if own.get('%s:%s:%s' % (u[0], u[1], ('c%03d' % u[2]) if u[3] is not None else u[2]), i % N) == K]
 else:
     mine = [u for i, u in enumerate(units) if i % N == K]
+if os.environ.get('R2820_UNITS'):  # restrict to these unit tags (cLLL or cids), e.g. for a planted check
+    keep = set(os.environ['R2820_UNITS'].split(','))
+    mine = [u for u in mine if (('c%03d' % u[2]) if u[3] is not None else u[2]) in keep]
 print('worker %d/%d: %d of %d units' % (K, N, len(mine), len(units)), flush=True)
 if os.environ.get('R2820_DRY'):
     print(mine); sys.exit(0)
@@ -99,7 +102,8 @@ for F, T, lo, hi in mine:
     subprocess.run(['python3', '-I', GEN + '/cell_driver.py', F, T, '--dump', chunk, '--big', BIG])
     cids = cids_of(chunk)
     ds = ledger.done_set()
-    left = [c for c in cids if not ledger.is_done(F, T, c, ds) and not os.path.exists('%s/%s.big' % (S, c))]
+    # a .big cell is handed over (cloud) or the very target (`only`, the PC): it counts as left only on the PC
+    left = [c for c in cids if not ledger.is_done(F, T, c, ds) and (BIG == 'only' or not os.path.exists('%s/%s.big' % (S, c)))]
     if not left:
         open('%s/%s.complete' % (D, tag), 'w').write(json.dumps(dict(cells=cids)) + '\n')
         os.remove(chunk)
