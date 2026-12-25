@@ -107,4 +107,357 @@ theorem tsum_mul_tsum_eq_tsum_conv {c d : ι → ℂ} (hc : Summable fun l => �
         simp only [conv]
         exact tsum_mul_right
 
+/-! ### The `ℓ¹` space and its bounded operators -/
+
+open scoped ENNReal
+
+/-- `ℓ¹(ι; ℂ)`, complete (Mathlib's `lp`). -/
+abbrev L1 (ι : Type*) := lp (fun _ : ι => ℂ) 1
+
+lemma one_toReal_pos : (0 : ℝ) < (1 : ℝ≥0∞).toReal := by norm_num
+
+omit [AddCommGroup ι] in
+lemma L1.summable (x : L1 ι) : Summable fun k => ‖x k‖ := by
+  have := (memℓp_gen_iff one_toReal_pos).1 (lp.memℓp x)
+  simpa using this
+
+omit [AddCommGroup ι] in
+lemma L1.norm_eq (x : L1 ι) : ‖x‖ = ∑' k, ‖x k‖ := by
+  rw [lp.norm_eq_tsum_rpow one_toReal_pos]
+  simp
+
+omit [AddCommGroup ι] in
+/-- Build an `ℓ¹` element from a family with summable norms. -/
+def L1.mk (f : ι → ℂ) (hf : Summable fun k => ‖f k‖) : L1 ι :=
+  ⟨f, (memℓp_gen_iff one_toReal_pos).2 (by simpa using hf)⟩
+
+omit [AddCommGroup ι] in
+@[simp] lemma L1.mk_apply (f : ι → ℂ) (hf) (k : ι) : L1.mk f hf k = f k := rfl
+
+omit [AddCommGroup ι] in
+lemma L1.norm_mk (f : ι → ℂ) (hf : Summable fun k => ‖f k‖) :
+    ‖L1.mk f hf‖ = ∑' k, ‖f k‖ := L1.norm_eq _
+
+/-- Convolution on `ℓ¹`. -/
+def cv (x y : L1 ι) : L1 ι := L1.mk (conv x y) (summable_norm_conv (L1.summable x) (L1.summable y))
+
+lemma norm_cv_le (x y : L1 ι) : ‖cv x y‖ ≤ ‖x‖ * ‖y‖ := by
+  rw [cv, L1.norm_mk, L1.norm_eq x, L1.norm_eq y]
+  exact tsum_norm_conv_le (L1.summable x) (L1.summable y)
+
+lemma summable_conv_term (x y : L1 ι) (k : ι) : Summable fun l => x l * y (k - l) :=
+  (summable_pair (L1.summable x) (L1.summable y)).prod_factor k
+
+lemma cv_sub_left (x x' y : L1 ι) : cv (x - x') y = cv x y - cv x' y := by
+  ext k
+  simp only [cv, conv, L1.mk_apply, lp.coeFn_sub, Pi.sub_apply, sub_mul]
+  exact (summable_conv_term x y k).tsum_sub (summable_conv_term x' y k)
+
+lemma cv_sub_right (x y y' : L1 ι) : cv x (y - y') = cv x y - cv x y' := by
+  ext k
+  simp only [cv, conv, L1.mk_apply, lp.coeFn_sub, Pi.sub_apply, mul_sub]
+  exact (summable_conv_term x y k).tsum_sub (summable_conv_term x y' k)
+
+lemma norm_cv_sub_cv_le (u u' : L1 ι) :
+    ‖cv u u - cv u' u'‖ ≤ ‖u - u'‖ * (‖u‖ + ‖u'‖) := by
+  have h : cv u u - cv u' u' = cv (u - u') u + cv u' (u - u') := by
+    rw [cv_sub_left, cv_sub_right]; abel
+  rw [h]
+  calc ‖cv (u - u') u + cv u' (u - u')‖ ≤ ‖cv (u - u') u‖ + ‖cv u' (u - u')‖ := norm_add_le _ _
+    _ ≤ ‖u - u'‖ * ‖u‖ + ‖u'‖ * ‖u - u'‖ := add_le_add (norm_cv_le _ _) (norm_cv_le _ _)
+    _ = ‖u - u'‖ * (‖u‖ + ‖u'‖) := by ring
+
+omit [AddCommGroup ι] in
+/-- Pointwise multiplier by a family bounded by `1`. -/
+def mulE (g : ι → ℂ) (hg : ∀ k, ‖g k‖ ≤ 1) (x : L1 ι) : L1 ι :=
+  L1.mk (fun k => g k * x k)
+    (Summable.of_nonneg_of_le (fun _ => norm_nonneg _)
+      (fun k => by rw [norm_mul]; exact mul_le_of_le_one_left (norm_nonneg _) (hg k)) (L1.summable x))
+
+omit [AddCommGroup ι] in
+lemma norm_mulE_le (g : ι → ℂ) (hg) (x : L1 ι) : ‖mulE g hg x‖ ≤ ‖x‖ := by
+  rw [mulE, L1.norm_mk, L1.norm_eq x]
+  exact Summable.tsum_le_tsum
+    (fun k => by rw [norm_mul]; exact mul_le_of_le_one_left (norm_nonneg _) (hg k))
+    (Summable.of_nonneg_of_le (fun _ => norm_nonneg _)
+      (fun k => by rw [norm_mul]; exact mul_le_of_le_one_left (norm_nonneg _) (hg k)) (L1.summable x))
+    (L1.summable x)
+
+omit [AddCommGroup ι] in
+lemma mulE_sub (g : ι → ℂ) (hg) (x y : L1 ι) : mulE g hg (x - y) = mulE g hg x - mulE g hg y := by
+  ext k; simp [mulE, mul_sub]
+
+omit [AddCommGroup ι] in
+/-- Reindex by an equivalence of frequencies (isometric). -/
+def reix (e : ι ≃ ι) (x : L1 ι) : L1 ι :=
+  L1.mk (fun k => x (e k)) ((e.summable_iff (f := fun k => ‖x k‖)).2 (L1.summable x))
+
+omit [AddCommGroup ι] in
+lemma norm_reix (e : ι ≃ ι) (x : L1 ι) : ‖reix e x‖ = ‖x‖ := by
+  rw [reix, L1.norm_mk, L1.norm_eq x]
+  exact e.tsum_eq (fun k => ‖x k‖)
+
+omit [AddCommGroup ι] in
+lemma reix_sub (e : ι ≃ ι) (x y : L1 ι) : reix e (x - y) = reix e x - reix e y := by
+  ext k; simp [reix]
+
+lemma norm_cv_sub_cv_le' (u v u' v' : L1 ι) :
+    ‖cv u v - cv u' v'‖ ≤ ‖u - u'‖ * ‖v‖ + ‖u'‖ * ‖v - v'‖ := by
+  have h : cv u v - cv u' v' = cv (u - u') v + cv u' (v - v') := by
+    rw [cv_sub_left, cv_sub_right]; abel
+  rw [h]
+  exact (norm_add_le _ _).trans (add_le_add (norm_cv_le _ _) (norm_cv_le _ _))
+
+end MathlibExt.Analysis.Scattering.QuadGradForward3D
+
+/-! ### Frequencies `ℤ³`, the odd reflection and the map `Φ` -/
+
+namespace MathlibExt.Analysis.Scattering.QuadGradForward3D
+
+/-- Frequencies on the `2π`-torus `T³`. -/
+abbrev Z3 := Fin 3 → ℤ
+
+/-- `|k|`. -/
+def kn (k : Z3) : ℝ := √(∑ i, ((k i : ℝ)) ^ 2)
+
+lemma one_le_kn {k : Z3} (hk : k ≠ 0) : 1 ≤ kn k := by
+  obtain ⟨i, hi⟩ : ∃ i, k i ≠ 0 := by
+    by_contra h; exact hk (funext fun i => by_contra fun hi => h ⟨i, hi⟩)
+  have h1 : (1 : ℝ) ≤ ((k i : ℝ)) ^ 2 := by
+    have : (1 : ℤ) ≤ (k i) ^ 2 := by
+      have := Int.one_le_abs hi; nlinarith [abs_mul_abs_self (k i), sq_abs (k i)]
+    exact_mod_cast this
+  have h2 : ((k i : ℝ)) ^ 2 ≤ ∑ j, ((k j : ℝ)) ^ 2 :=
+    Finset.single_le_sum (f := fun j => ((k j : ℝ)) ^ 2) (fun j _ => sq_nonneg _)
+      (Finset.mem_univ i)
+  rw [kn]; exact Real.one_le_sqrt.2 (h1.trans h2)
+
+lemma abs_le_kn (k : Z3) (i : Fin 3) : |(k i : ℝ)| ≤ kn k := by
+  rw [kn]
+  exact Real.abs_le_sqrt (Finset.single_le_sum (f := fun j => ((k j : ℝ)) ^ 2)
+    (fun j _ => sq_nonneg _) (Finset.mem_univ i))
+
+/-- `1/|k|` (`0` at `k = 0`). -/
+def invK (k : Z3) : ℂ := if k = 0 then 0 else ((1 / kn k : ℝ) : ℂ)
+
+lemma norm_invK_le (k : Z3) : ‖invK k‖ ≤ 1 := by
+  unfold invK
+  split_ifs with hk
+  · simp
+  · have h1 := one_le_kn hk
+    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by positivity)]
+    exact (div_le_one (by linarith)).2 h1
+
+/-- `i k_j / |k|` (`0` at `k = 0`): the multiplier taking `|k| ŵ_k` to the coefficients of `∂_j w`. -/
+def dK (j : Fin 3) (k : Z3) : ℂ := if k = 0 then 0 else Complex.I * ((k j / kn k : ℝ) : ℂ)
+
+lemma norm_dK_le (j : Fin 3) (k : Z3) : ‖dK j k‖ ≤ 1 := by
+  unfold dK
+  split_ifs with hk
+  · simp
+  · have h1 := one_le_kn hk
+    rw [norm_mul, Complex.norm_I, one_mul, Complex.norm_real, Real.norm_eq_abs, abs_div,
+      abs_of_pos (by linarith : (0 : ℝ) < kn k)]
+    exact (div_le_one (by linarith)).2 (abs_le_kn k j)
+
+/-- Sign of a flip pattern. -/
+def sg (b : Bool) : ℤ := if b then -1 else 1
+
+lemma sg_mul_self (b : Bool) : sg b * sg b = 1 := by cases b <;> simp [sg]
+
+/-- The reflection `k ↦ (σ_i k_i)`. -/
+def flipE (s : Fin 3 → Bool) : Z3 ≃ Z3 where
+  toFun k i := sg (s i) * k i
+  invFun k i := sg (s i) * k i
+  left_inv k := by funext i; simp only [← mul_assoc, sg_mul_self, one_mul]
+  right_inv k := by funext i; simp only [← mul_assoc, sg_mul_self, one_mul]
+
+/-- `Π σ_i`. -/
+def sgnProd (s : Fin 3 → Bool) : ℂ := ∏ i, ((sg (s i) : ℤ) : ℂ)
+
+lemma norm_sgnProd (s : Fin 3 → Bool) : ‖sgnProd s‖ = 1 := by
+  rw [sgnProd, norm_prod]
+  refine Finset.prod_eq_one fun i _ => ?_
+  cases s i <;> simp [sg]
+
+/-- Odd reflection in coefficient space: `(Rb)_k = Σ_σ (Πσ) b_{σk}`. -/
+def Rf (x : L1 Z3) : L1 Z3 := ∑ s : Fin 3 → Bool, sgnProd s • reix (flipE s) x
+
+lemma norm_Rf_le (x : L1 Z3) : ‖Rf x‖ ≤ 8 * ‖x‖ := by
+  rw [Rf]
+  calc ‖∑ s : Fin 3 → Bool, sgnProd s • reix (flipE s) x‖
+      ≤ ∑ s : Fin 3 → Bool, ‖sgnProd s • reix (flipE s) x‖ := norm_sum_le _ _
+    _ = ∑ _s : Fin 3 → Bool, ‖x‖ := by
+        congr 1 with s; rw [norm_smul, norm_sgnProd, one_mul, norm_reix]
+    _ = 8 * ‖x‖ := by simp
+
+lemma Rf_sub (x y : L1 Z3) : Rf (x - y) = Rf x - Rf y := by
+  simp only [Rf, reix_sub, smul_sub, Finset.sum_sub_distrib]
+
+/-- Coefficient data for the forward map: `χ̂`, the coefficients of the (periodized) `A_ij` and `q`, and
+`V 0 = (χv)^`, `V (j+1) = (χ ∂_j v)^`. -/
+structure FwdData where
+  chi : L1 Z3
+  α : Fin 3 → Fin 3 → L1 Z3
+  κ : L1 Z3
+  V : Fin 4 → L1 Z3
+
+/-- From `a = (|k| ŵ_k)` to the coefficients of `w` (`n = 0`) and of `∂_j w` (`n = j+1`). -/
+def Dop (n : Fin 4) (a : L1 Z3) : L1 Z3 :=
+  Fin.cases (mulE invK norm_invK_le a) (fun j => mulE (dK j) (norm_dK_le j) a) n
+
+lemma norm_Dop_le (n : Fin 4) (a : L1 Z3) : ‖Dop n a‖ ≤ ‖a‖ := by
+  cases n using Fin.cases <;> simp only [Dop, Fin.cases_zero, Fin.cases_succ] <;>
+    exact norm_mulE_le _ _ _
+
+lemma Dop_sub (n : Fin 4) (a b : L1 Z3) : Dop n (a - b) = Dop n a - Dop n b := by
+  cases n using Fin.cases <;> simp only [Dop, Fin.cases_zero, Fin.cases_succ] <;> exact mulE_sub _ _ _ _
+
+/-- Coefficients of `χu` (`n = 0`) and `χ∂_ju` (`n = j+1`), `u = v + w`. -/
+def Uop (d : FwdData) (n : Fin 4) (a : L1 Z3) : L1 Z3 := d.V n + cv d.chi (Dop n a)
+
+/-- Coefficients of `b(w) = Σ A_ij (χ∂_iu)(χ∂_ju) + q (χu)²`. -/
+def bop (d : FwdData) (a : L1 Z3) : L1 Z3 :=
+  (∑ i, ∑ j, cv (d.α i j) (cv (Uop d i.succ a) (Uop d j.succ a))) +
+    cv d.κ (cv (Uop d 0 a) (Uop d 0 a))
+
+/-- The forward map in the variable `a = (|k| ŵ_k)`: `ŵ = −(R b)^ / |k|²`. -/
+def Phi (d : FwdData) (a : L1 Z3) : L1 Z3 := -mulE invK norm_invK_le (Rf (bop d a))
+
+/-- `Σ_ij ‖α_ij‖ + ‖κ‖`. -/
+def LamOf (d : FwdData) : ℝ := (∑ i, ∑ j, ‖d.α i j‖) + ‖d.κ‖
+
+lemma LamOf_nonneg (d : FwdData) : 0 ≤ LamOf d := by
+  unfold LamOf; positivity
+
+section estimates
+
+variable (d : FwdData) {cχ m : ℝ}
+
+lemma norm_Uop_le (hχ : ‖d.chi‖ ≤ cχ) (hV : ∀ n, ‖d.V n‖ ≤ m) (n : Fin 4) (a : L1 Z3) :
+    ‖Uop d n a‖ ≤ m + cχ * ‖a‖ := by
+  unfold Uop
+  calc ‖d.V n + cv d.chi (Dop n a)‖ ≤ ‖d.V n‖ + ‖d.chi‖ * ‖Dop n a‖ :=
+        (norm_add_le _ _).trans (add_le_add le_rfl (norm_cv_le _ _))
+    _ ≤ m + cχ * ‖a‖ := add_le_add (hV n)
+        (mul_le_mul hχ (norm_Dop_le n a) (norm_nonneg _) ((norm_nonneg _).trans hχ))
+
+lemma norm_Uop_sub_le (hχ : ‖d.chi‖ ≤ cχ) (n : Fin 4) (a b : L1 Z3) :
+    ‖Uop d n a - Uop d n b‖ ≤ cχ * ‖a - b‖ := by
+  have h : Uop d n a - Uop d n b = cv d.chi (Dop n (a - b)) := by
+    simp only [Uop, Dop_sub, cv_sub_right]; abel
+  rw [h]
+  exact (norm_cv_le _ _).trans
+    (mul_le_mul hχ (norm_Dop_le n _) (norm_nonneg _) ((norm_nonneg _).trans hχ))
+
+/-- Sum bound used twice: `‖Σ_ij cv α_ij X_ij + cv κ Y‖ ≤ Λ·B` when every `‖X_ij‖, ‖Y‖ ≤ B`. -/
+lemma norm_sum_cv_le (X : Fin 3 → Fin 3 → L1 Z3) (Y : L1 Z3) {B : ℝ}
+    (hX : ∀ i j, ‖X i j‖ ≤ B) (hY : ‖Y‖ ≤ B) :
+    ‖(∑ i, ∑ j, cv (d.α i j) (X i j)) + cv d.κ Y‖ ≤ LamOf d * B := by
+  have hB : 0 ≤ B := (norm_nonneg _).trans hY
+  have h1 : ‖∑ i, ∑ j, cv (d.α i j) (X i j)‖ ≤ ∑ i, ∑ j, ‖d.α i j‖ * B := by
+    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => ?_)
+    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ => ?_)
+    exact (norm_cv_le _ _).trans (mul_le_mul_of_nonneg_left (hX i j) (norm_nonneg _))
+  have h2 : ‖cv d.κ Y‖ ≤ ‖d.κ‖ * B := (norm_cv_le _ _).trans (mul_le_mul_of_nonneg_left hY (norm_nonneg _))
+  calc _ ≤ ‖∑ i, ∑ j, cv (d.α i j) (X i j)‖ + ‖cv d.κ Y‖ := norm_add_le _ _
+    _ ≤ (∑ i, ∑ j, ‖d.α i j‖ * B) + ‖d.κ‖ * B := add_le_add h1 h2
+    _ = LamOf d * B := by simp only [LamOf, Finset.sum_mul, add_mul]
+
+lemma norm_bop_le (hχ : ‖d.chi‖ ≤ cχ) (hV : ∀ n, ‖d.V n‖ ≤ m) (a : L1 Z3) :
+    ‖bop d a‖ ≤ LamOf d * (m + cχ * ‖a‖) ^ 2 := by
+  have hU := norm_Uop_le d hχ hV
+  have h0 : 0 ≤ m + cχ * ‖a‖ := (norm_nonneg _).trans (hU 0 a)
+  have hpair : ∀ n n', ‖cv (Uop d n a) (Uop d n' a)‖ ≤ (m + cχ * ‖a‖) ^ 2 := fun n n' =>
+    (norm_cv_le _ _).trans (by rw [sq]; exact mul_le_mul (hU n a) (hU n' a) (norm_nonneg _) h0)
+  exact norm_sum_cv_le d _ _ (fun i j => hpair _ _) (hpair _ _)
+
+lemma norm_bop_sub_le (hχ : ‖d.chi‖ ≤ cχ) (hV : ∀ n, ‖d.V n‖ ≤ m) {r : ℝ} {a b : L1 Z3}
+    (ha : ‖a‖ ≤ r) (hb : ‖b‖ ≤ r) :
+    ‖bop d a - bop d b‖ ≤ LamOf d * (2 * (m + cχ * r) * (cχ * ‖a - b‖)) := by
+  have hc0 : 0 ≤ cχ := (norm_nonneg _).trans hχ
+  have hU : ∀ n (x : L1 Z3), ‖x‖ ≤ r → ‖Uop d n x‖ ≤ m + cχ * r := fun n x hx =>
+    (norm_Uop_le d hχ hV n x).trans (by gcongr)
+  have hpair : ∀ n n', ‖cv (Uop d n a) (Uop d n' a) - cv (Uop d n b) (Uop d n' b)‖ ≤
+      2 * (m + cχ * r) * (cχ * ‖a - b‖) := by
+    intro n n'
+    refine (norm_cv_sub_cv_le' _ _ _ _).trans ?_
+    have e1 := norm_Uop_sub_le d hχ n a b
+    have e2 := norm_Uop_sub_le d hχ n' a b
+    have h0 : 0 ≤ cχ * ‖a - b‖ := by positivity
+    calc ‖Uop d n a - Uop d n b‖ * ‖Uop d n' a‖ + ‖Uop d n b‖ * ‖Uop d n' a - Uop d n' b‖
+        ≤ cχ * ‖a - b‖ * (m + cχ * r) + (m + cχ * r) * (cχ * ‖a - b‖) :=
+          add_le_add (mul_le_mul e1 (hU n' a ha) (norm_nonneg _) h0)
+            (mul_le_mul (hU n b hb) e2 (norm_nonneg _) ((norm_nonneg _).trans (hU n b hb)))
+      _ = 2 * (m + cχ * r) * (cχ * ‖a - b‖) := by ring
+  have h : bop d a - bop d b = (∑ i, ∑ j, cv (d.α i j)
+      (cv (Uop d i.succ a) (Uop d j.succ a) - cv (Uop d i.succ b) (Uop d j.succ b))) +
+      cv d.κ (cv (Uop d 0 a) (Uop d 0 a) - cv (Uop d 0 b) (Uop d 0 b)) := by
+    simp only [bop, cv_sub_right, Finset.sum_sub_distrib]; abel
+  rw [h]
+  exact norm_sum_cv_le d _ _ (fun i j => hpair _ _) (hpair _ _)
+
+lemma norm_Phi_le (hχ : ‖d.chi‖ ≤ cχ) (hV : ∀ n, ‖d.V n‖ ≤ m) (a : L1 Z3) :
+    ‖Phi d a‖ ≤ 8 * LamOf d * (m + cχ * ‖a‖) ^ 2 := by
+  rw [Phi, norm_neg]
+  refine (norm_mulE_le _ _ _).trans ((norm_Rf_le _).trans ?_)
+  have := norm_bop_le d hχ hV a
+  nlinarith
+
+lemma norm_Phi_sub_le (hχ : ‖d.chi‖ ≤ cχ) (hV : ∀ n, ‖d.V n‖ ≤ m) {r : ℝ} {a b : L1 Z3}
+    (ha : ‖a‖ ≤ r) (hb : ‖b‖ ≤ r) :
+    ‖Phi d a - Phi d b‖ ≤ 16 * LamOf d * cχ * (m + cχ * r) * ‖a - b‖ := by
+  have h : Phi d a - Phi d b = -mulE invK norm_invK_le (Rf (bop d a - bop d b)) := by
+    simp only [Phi, Rf_sub, mulE_sub]; abel
+  rw [h, norm_neg]
+  refine (norm_mulE_le _ _ _).trans ((norm_Rf_le _).trans ?_)
+  have := norm_bop_sub_le d hχ hV ha hb
+  nlinarith
+
+end estimates
+
+/-- **Prop. F (i), coefficient form.** If `‖χ̂‖₁ ≤ c_χ`, `‖V n‖₁ ≤ m` and `64 Λ c_χ m ≤ 1` (`Λ = Σ‖α_ij‖₁ + ‖κ‖₁`),
+then `Φ` has a fixed point `a` with `‖a‖₁ ≤ 32 Λ m²`. -/
+theorem exists_fixedPoint_Phi (d : FwdData) {cχ m : ℝ} (hχ : ‖d.chi‖ ≤ cχ)
+    (hV : ∀ n, ‖d.V n‖ ≤ m) (hsmall : 64 * LamOf d * cχ * m ≤ 1) :
+    ∃ a : L1 Z3, ‖a‖ ≤ 32 * LamOf d * m ^ 2 ∧ Phi d a = a := by
+  set Λ := LamOf d with hΛdef
+  set r := 32 * Λ * m ^ 2 with hr
+  have hΛ : 0 ≤ Λ := LamOf_nonneg d
+  have hc0 : 0 ≤ cχ := (norm_nonneg _).trans hχ
+  have hm0 : 0 ≤ m := (norm_nonneg _).trans (hV 0)
+  have hcr : cχ * r ≤ m / 2 := by
+    have : cχ * r = (32 * Λ * cχ * m) * m := by rw [hr]; ring
+    rw [this]; nlinarith
+  have hB : m + cχ * r ≤ 3 / 2 * m := by linarith
+  have hB0 : 0 ≤ m + cχ * r := by positivity
+  set s : Set (L1 Z3) := Metric.closedBall 0 r
+  have hsf : Set.MapsTo (Phi d) s s := by
+    intro a ha
+    simp only [s, Metric.mem_closedBall, dist_zero_right] at ha ⊢
+    refine (norm_Phi_le d hχ hV a).trans ?_
+    have h1 : m + cχ * ‖a‖ ≤ 3 / 2 * m := le_trans (by gcongr) hB
+    have h2 : (m + cχ * ‖a‖) ^ 2 ≤ (3 / 2 * m) ^ 2 :=
+      pow_le_pow_left₀ (by positivity) h1 2
+    calc 8 * Λ * (m + cχ * ‖a‖) ^ 2 ≤ 8 * Λ * (3 / 2 * m) ^ 2 := by gcongr
+      _ ≤ r := by rw [hr]; nlinarith [sq_nonneg m]
+  have hK : (16 * Λ * cχ * (m + cχ * r)) ≤ 3 / 8 := by
+    have : 16 * Λ * cχ * (m + cχ * r) ≤ 16 * Λ * cχ * (3 / 2 * m) := by gcongr
+    nlinarith
+  have hcon : ContractingWith (3 / 8 : NNReal) (hsf.restrict (Phi d) s s) := by
+    refine ⟨by rw [← NNReal.coe_lt_coe]; norm_num, LipschitzWith.of_dist_le_mul fun x y => ?_⟩
+    have hx : ‖(x : L1 Z3)‖ ≤ r := by
+      have := x.2; simp only [s, Metric.mem_closedBall, dist_zero_right] at this; exact this
+    have hy : ‖(y : L1 Z3)‖ ≤ r := by
+      have := y.2; simp only [s, Metric.mem_closedBall, dist_zero_right] at this; exact this
+    rw [Subtype.dist_eq, Subtype.dist_eq, dist_eq_norm, dist_eq_norm]
+    simp only [Set.MapsTo.val_restrict_apply, NNReal.coe_div, NNReal.coe_ofNat]
+    calc ‖Phi d x - Phi d y‖ ≤ 16 * Λ * cχ * (m + cχ * r) * ‖(x : L1 Z3) - y‖ :=
+          norm_Phi_sub_le d hχ hV hx hy
+      _ ≤ 3 / 8 * ‖(x : L1 Z3) - y‖ := by gcongr
+  have h0s : (0 : L1 Z3) ∈ s := Metric.mem_closedBall_self (by positivity)
+  obtain ⟨a, has, hfix, -⟩ := hcon.exists_fixedPoint' Metric.isClosed_closedBall.isComplete hsf h0s
+    (edist_ne_top _ _)
+  exact ⟨a, by simpa [s] using has, hfix⟩
+
 end MathlibExt.Analysis.Scattering.QuadGradForward3D
