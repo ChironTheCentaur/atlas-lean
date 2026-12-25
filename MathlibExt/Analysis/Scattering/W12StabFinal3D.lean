@@ -614,3 +614,7 @@ theorem stability_w12 (hγ₁ : HabConductivityW12 γ₁ dγ₁ c₁ C₁ R)
   have hK0 : 0 ≤ K := energyK_nonneg _ _ _ _
   unfold finalBound
   gcongr
+
+end Final
+
+end MathlibExt.Analysis.Scattering.W12StabFinal3D
