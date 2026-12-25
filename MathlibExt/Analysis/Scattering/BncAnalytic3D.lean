@@ -7,6 +7,7 @@ module
 
 public import MathlibExt.Analysis.Scattering.BncChartChords3D
 public import MathlibExt.Analysis.ODE.AnalyticFlow
+public import MathlibExt.Analysis.ODE.AnalyticFlowGlobal
 public import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
@@ -22,6 +23,8 @@ real analyticity of the metric itself:
   the cometric `G` is, inside the ball and on the energy band;
 * `analyticAt_metricFlow`: the geodesic flow is analytic in `(t, q)` at `t = 0`
   (`AnalyticFlow.analyticAt_flow`, via the analytic inverse function theorem);
+* `analyticAt_metricFlow_of_trajectory`: the same at every time `T`, along a trajectory that stays
+  in the ball over analytic points (`AnalyticFlowGlobal.analyticAt_flow_of_trajectory`);
 * `analyticAt_bncMap`: the boundary normal chart `ψ` is analytic at a boundary point;
 * `analyticAt_unc2_chartTan`: the tangential block of `ψ^*g` is analytic at `(y, 0)` if `G` and
   `g` are analytic at the boundary point `(0, y)`;
@@ -156,6 +159,21 @@ theorem analyticAt_metricFlow {q₀ : P3} (hGa : AnalyticAt ℝ G q₀.1) (hq : 
   · exact (metricFlow_contDiff hG hR 0).continuous.comp continuous_swap
   · intro t q
     exact hamFlow_hasDerivAt (contDiff_metricHam hG.smooth) hR (isCoerciveOn_metricHam hG R) q t
+
+/-- **The geodesic flow is analytic at every time `T`** in `(t, q)` at `(T, q₀)`, if `q₀` is on the
+energy band and the trajectory `τ ↦ φ_τ q₀`, `τ` between `0` and `T`, stays in the ball over
+points where the cometric is analytic (rung 2, via `AnalyticFlowGlobal`). -/
+theorem analyticAt_metricFlow_of_trajectory {q₀ : P3} {T : ℝ}
+    (hGa : ∀ τ ∈ uIcc 0 T, AnalyticAt ℝ G (metricFlow hG hR τ q₀).1)
+    (hq : ∀ τ ∈ uIcc 0 T, ‖(metricFlow hG hR τ q₀).1‖ < R)
+    (hH : metricHam G q₀ ∈ Ioo (3 / 8 : ℝ) (5 / 8)) :
+    AnalyticAt ℝ (fun p : ℝ × P3 => metricFlow hG hR p.1 p.2) (T, q₀) := by
+  refine MathlibExt.Analysis.ODE.AnalyticFlowGlobal.analyticAt_flow_of_trajectory
+    ((metricFlow_contDiff hG hR 0).continuous.comp continuous_swap) (metricFlow_zero hG hR)
+    (metricFlow_add hG hR)
+    (U := {q : P3 | AnalyticAt ℝ G q.1 ∧ ‖q.1‖ < R ∧ metricHam G q ∈ Ioo (3 / 8 : ℝ) (5 / 8)})
+    (fun q hq => analyticAt_metricFlow hG hR hq.1 hq.2.1 hq.2.2) (fun τ hτ => ?_)
+  exact ⟨hGa τ hτ, hq τ hτ, by rw [metricFlow_ham]; exact hH⟩
 
 /-! ## The boundary normal chart -/
 

@@ -94,3 +94,10 @@ info: 'MathlibExt.Analysis.Scattering.BncAnalytic3D.pb_eq_near_of_analyticMetric
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms pb_eq_near_of_analyticMetrics_of_riemDist_eq
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BncAnalytic3D.analyticAt_metricFlow_of_trajectory' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms analyticAt_metricFlow_of_trajectory
