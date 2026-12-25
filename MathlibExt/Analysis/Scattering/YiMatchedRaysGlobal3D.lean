@@ -295,6 +295,64 @@ theorem yi_matchedRay_of_sigma {U : Set (Ed d)} {Sig : Set (Ed d)} {h : Ed d →
     exact hD.hmatch p hp w (by simpa using hk)
   · rw [metricExp_smul_unit hG2 hR (hD.hξ1 p hp) hs1.1, hy]
 
+/-- **`YiOnMatchedRays` for Yi's map `F = yiF`** (W3b step (3)). `F` is built from the immersed
+chart `φ₀` at `p₀ = φ₀ 0` with conormal `N p₀`; for every interior `x` a focus from `p₀` exists
+(W3b step (2), `hfoc`), and the matched covector family `ξ x` agrees at `p₀` with Yi's launch
+covector. Then for every interior `x`, `F x` lies on the matched ray from every `p ∈ ∂M`. -/
+theorem yi_onMatchedRays_yiF {U : Set (Ed d)} (hU1 : IsMetricSimpleOn hG1 hR U)
+    (hU2 : IsMetricSimpleOn hG2 hR U) (hd : d = 3) {M : Set (Ed d)}
+    (hSU : frontier M ⊆ U) (hIU : interior M ⊆ U) (hS : IsPreconnected (frontier M))
+    (hcov : IsImmersedChartCovered (frontier M)) {h : Ed d → ℝ}
+    (hh : ∀ p ∈ frontier M, ContDiffAt ℝ 2 h p) (hh0 : ∀ p ∈ frontier M, h p = 0)
+    (hhL : ∀ p ∈ frontier M, fderiv ℝ h p ≠ 0) {N : Ed d → Ed d} {ξ : Ed d → Ed d → Ed d}
+    {τ : Ed d → Ed d → ℝ} {φ0 : Ed 2 → Ed d} {V0 : Set (Ed 2)}
+    (hφ0 : IsImmersedChartOn (frontier M) φ0 V0) (h00 : (0 : Ed 2) ∈ V0)
+    (hξ0 : ∀ x ∈ interior M, ξ x (φ0 0) = yiLaunch G2 hG1 hR U φ0 (N (φ0 0)) x)
+    (hfoc : ∀ x ∈ interior M, ∃ s, IsYiFocusTime hG1 hG2 hR U φ0 (N (φ0 0)) x s)
+    (hFU : ∀ x ∈ interior M, yiF hG1 hG2 hR U φ0 (N (φ0 0)) x ∈ U)
+    (hFS : ∀ x ∈ interior M, yiF hG1 hG2 hR U φ0 (N (φ0 0)) x ∉ frontier M)
+    (hD : ∀ x ∈ interior M, YiSigmaData hG1 hG2 hR U (frontier M) h N (ξ x) (τ x) x
+      (yiF hG1 hG2 hR U φ0 (N (φ0 0)) x))
+    (hdich : ∀ x ∈ interior M, ∀ φ V, IsImmersedChartOn (frontier M) φ V → ∀ w ∈ V,
+      YiChartDichotomy hG1 hG2 hR U φ (ξ x) (τ x) x w)
+    (hopen : ∀ x ∈ interior M, ∀ φ V, IsImmersedChartOn (frontier M) φ V → IsPreconnected V →
+      ∀ w ∈ V, YiChartFocus hG1 hG2 hR U φ (ξ x) (τ x) x (yiF hG1 hG2 hR U φ0 (N (φ0 0)) x) w →
+        ∃ W ∈ 𝓝 w, ∀ w' ∈ W ∩ V,
+          YiChartFocus hG1 hG2 hR U φ (ξ x) (τ x) x (yiF hG1 hG2 hR U φ0 (N (φ0 0)) x) w') :
+    YiOnMatchedRays hG1 hG2 hR U M (yiF hG1 hG2 hR U φ0 (N (φ0 0))) := by
+  intro x hx p hp
+  set y0 := yiF hG1 hG2 hR U φ0 (N (φ0 0)) x with hy0_def
+  have hxS : x ∉ frontier M := fun h' => h'.2 hx
+  have hxU := hIU hx
+  -- the seed at `p₀ = φ₀ 0`: the focus from `p₀` is a Lagrange critical zero
+  have hseed : IsLagrangeCriticalZero (yiR hG1 hG2 hR U x y0) h (φ0 0) := by
+    obtain ⟨hrange, h0, hmatch', -⟩ :=
+      yi_chart_local hG1 hG2 hR hd hh hh0 hhL (hD x hx) hφ0 h00
+    obtain ⟨hφc, -, hφV, -⟩ := hφ0
+    have hpS : φ0 0 ∈ frontier M := hφV ⟨0, h00, rfl⟩
+    have hpU := hSU hpS
+    have hxp : x ≠ φ0 0 := fun e => hxS (e ▸ hpS)
+    have hyS : y0 ∉ frontier M := hFS x hx
+    have hyp : y0 ≠ φ0 0 := fun e => hyS (by rw [e]; exact hpS)
+    obtain ⟨hs, hsd, hsQ⟩ := yiFocusTime_spec hG1 hG2 hR (hfoc x hx)
+    rw [← hξ0 x hx] at hsd hsQ
+    have hsh : shiftChart φ0 0 = φ0 := funext fun v => by simp [shiftChart]
+    have hcz := yi_prop32_criticalZero_of_focus hG1 hG2 hR hU1 hU2 hφc hpU hxU hxp
+      ((hD x hx).hξ1 _ hpS) hmatch' hs hsd (by rw [hsh]; exact hsQ)
+    have hyF : (metricFlow hG2 hR (yiFocusTime hG1 hG2 hR U φ0 (N (φ0 0)) x)
+        (φ0 0, ξ x (φ0 0))).1 = y0 := by rw [hξ0 x hx, hy0_def, yiF_eq]
+    rw [hyF] at hcz
+    have hfc : ContDiffAt ℝ 2 (yiR hG1 hG2 hR U x y0) (φ0 0) :=
+      ((contDiffAt_polarCalib_base hG2 hR hU2 hpU (hFU x hx) hyp).sub
+        (contDiffAt_polarCalib_base hG1 hR hU1 hpU hxU hxp)).of_le (by norm_num)
+    exact (isCriticalZero_comp_iff hfc (hh _ hpS) (hφc.contDiffAt.of_le (by norm_num)) h0
+      (hhL _ hpS) hrange).1 hcz
+  have hall := yi_prop32_on_sigma hG1 hG2 hR hU1 hU2 hd hS hcov hh hh0 hhL hSU hxU (hFU x hx)
+    hxS (hFS x hx) (hD x hx) (hdich x hx) (hopen x hx) (hφ0.2.2.1 ⟨0, h00, rfl⟩) hseed
+  obtain ⟨ξ2, h1, h2, s, hs, hsd, hy⟩ :=
+    yi_matchedRay_of_sigma hG1 hG2 hR hh hh0 (hD x hx) hp (hall p hp).2
+  exact ⟨ξ2, h1, h2, s, hs, hsd, hy⟩
+
 end Sigma
 
 end MathlibExt.Analysis.Scattering.MetricGeodesicFlow3D
