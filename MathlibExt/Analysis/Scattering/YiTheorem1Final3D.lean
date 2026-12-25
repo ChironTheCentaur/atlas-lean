@@ -11,6 +11,7 @@ public import MathlibExt.Analysis.Scattering.YiTheorem1Extend3D
 public import MathlibExt.Analysis.Scattering.YiMatchedRaysGlobal3D
 public import MathlibExt.Analysis.Scattering.YiFocusFrontier3D
 public import MathlibExt.Analysis.Scattering.YiSigmaDischarge3D
+public import MathlibExt.Analysis.Scattering.YiRayBound3D
 
 /-!
 # Yi's Theorem 1, (ii) ⇒ (i), for Yi's map `F` (BR3, final join)
@@ -35,9 +36,10 @@ of `Σ`, with `YiSigmaData` and the chart dichotomy from Yi's standing hypothese
 boundary case of Prop 3.4 (`YiFocusAvoidsFrontier`) by `yi_focusAvoidsFrontier` (re-launch from
 the boundary point, Prop 3.2 + Lemma 3.1 there), with `N = ∇h` for a defining function `h` of `Σ`.
 
-Open inputs (named, needed only for interior `x` whose focus from `p₀` is interior): the ray bound
-`τ x p` with `hτpos`, `hτdom`, `hτ`, `hrayM`, and the chart-wise openness of the focus set
-(`hopen`, Prop 3.2 steps (b)-(d)). Everything else is a standing condition of Yi's setting
+The ray bound of Prop 3.2 is `τ = yiTau` (`YiRayBound3D`), needed and proved only at critical
+points. Open input (named, needed only for interior `x` whose focus from `p₀` is interior): the
+chart-wise openness of the focus set (`hopen`, Prop 3.2 steps (b)-(d)). Everything else is a
+standing condition of Yi's setting
 (equal boundary metrics, strict convexity, condition (ii) in every chart, convexity,
 connectedness, charts).
 
@@ -54,6 +56,7 @@ open Real Metric Set Filter _root_.Topology Function
 open scoped RealInnerProductSpace
 open MathlibExt.Analysis.Scattering.ConformalGeodesicFlow3D
 open MathlibExt.Analysis.Scattering.AnisotropicCalderon3D
+open MathlibExt.Analysis.Calculus.DefiningFunction
 
 variable {d : ℕ}
 
@@ -128,8 +131,8 @@ discharged.** `Σ = ∂M = {h = 0}`, conormal `N = ∇h` (`yiN`), covectors `yiX
 `p₀ = φ₀ 0` with `n = N p₀`. The hypotheses are Yi's standing ones: equal induced boundary metrics
 (`hbd`), strict convexity at every boundary point (`hin1`, `hin2`), Yi's condition (ii) in every
 immersed chart (`hII`), the normal geodesics at `p₀` (`hMray`), and, for each interior `x` whose
-focus from `p₀` is interior, the ray bound `τ x p` (`hτpos`, `hτdom`, `hτ`, `hrayM`) and the
-chart-wise openness of the focus set (`hopen`, Prop 3.2 steps (b)-(d)). -/
+focus from `p₀` is interior, the chart-wise openness of the focus set (`hopen`, Prop 3.2 steps
+(b)-(d)) for the ray bound `τ = yiTau`. -/
 theorem yi_theorem1_main {U M : Set (Ed d)} (hU1 : IsMetricSimpleOn hG1 hR U)
     (hU2 : IsMetricSimpleOn hG2 hR U) (hd : d = 3) (hMc : IsCompact M) (hMU : M ⊆ U)
     (hM1 : IsMetricConvexIn hG1 hR U M) (hM2 : IsMetricConvexIn hG2 hR U M)
@@ -154,34 +157,16 @@ theorem yi_theorem1_main {U M : Set (Ed d)} (hU1 : IsMetricSimpleOn hG1 hR U)
     (hMray : ∃ τM > 0, ∀ s ∈ Ioc 0 τM,
       (metricFlow hG1 hR s (φ0 0, ν1)).1 ∈ interior M ∧
         (metricFlow hG2 hR s (φ0 0, ν2)).1 ∈ interior M)
-    {τ : Ed d → Ed d → ℝ}
-    (hτpos : ∀ x ∈ interior M,
-      IsYiFocusTime hG1 hG2 hR U φ0 (yiN h (φ0 0)) x
-        (yiFocusTime hG1 hG2 hR U φ0 (yiN h (φ0 0)) x) →
-      yiF hG1 hG2 hR U φ0 (yiN h (φ0 0)) x ∈ interior M → ∀ p ∈ frontier M, 0 < τ x p)
-    (hτdom : ∀ x ∈ interior M,
-      IsYiFocusTime hG1 hG2 hR U φ0 (yiN h (φ0 0)) x
-        (yiFocusTime hG1 hG2 hR U φ0 (yiN h (φ0 0)) x) →
-      yiF hG1 hG2 hR U φ0 (yiN h (φ0 0)) x ∈ interior M → ∀ p ∈ frontier M,
-        τ x p • yiXi G2 hG1 hR U h x p ∈ metricPolarDomain hG2 hR p U)
-    (hτ : ∀ x ∈ interior M,
-      IsYiFocusTime hG1 hG2 hR U φ0 (yiN h (φ0 0)) x
-        (yiFocusTime hG1 hG2 hR U φ0 (yiN h (φ0 0)) x) →
-      yiF hG1 hG2 hR U φ0 (yiN h (φ0 0)) x ∈ interior M → ∀ p ∈ frontier M,
-        metricPolarCalib hG2 hR U p (yiF hG1 hG2 hR U φ0 (yiN h (φ0 0)) x) < τ x p)
-    (hrayM : ∀ x ∈ interior M,
-      IsYiFocusTime hG1 hG2 hR U φ0 (yiN h (φ0 0)) x
-        (yiFocusTime hG1 hG2 hR U φ0 (yiN h (φ0 0)) x) →
-      yiF hG1 hG2 hR U φ0 (yiN h (φ0 0)) x ∈ interior M → ∀ p ∈ frontier M,
-        ∀ s ∈ Ioo 0 (τ x p), (metricFlow hG2 hR s (p, yiXi G2 hG1 hR U h x p)).1 ∈ M)
     (hopen : ∀ x ∈ interior M,
       IsYiFocusTime hG1 hG2 hR U φ0 (yiN h (φ0 0)) x
         (yiFocusTime hG1 hG2 hR U φ0 (yiN h (φ0 0)) x) →
       yiF hG1 hG2 hR U φ0 (yiN h (φ0 0)) x ∈ interior M →
       ∀ φ V, IsImmersedChartOn (frontier M) φ V → IsPreconnected V →
-      ∀ w ∈ V, YiChartFocus hG1 hG2 hR U φ (yiXi G2 hG1 hR U h x) (τ x) x
+      ∀ w ∈ V, YiChartFocus hG1 hG2 hR U φ (yiXi G2 hG1 hR U h x)
+          (yiTau hG1 hG2 hR U M h (yiF hG1 hG2 hR U φ0 (yiN h (φ0 0)) x) x) x
           (yiF hG1 hG2 hR U φ0 (yiN h (φ0 0)) x) w →
-        ∃ W ∈ 𝓝 w, ∀ w' ∈ W ∩ V, YiChartFocus hG1 hG2 hR U φ (yiXi G2 hG1 hR U h x) (τ x) x
+        ∃ W ∈ 𝓝 w, ∀ w' ∈ W ∩ V, YiChartFocus hG1 hG2 hR U φ (yiXi G2 hG1 hR U h x)
+          (yiTau hG1 hG2 hR U M h (yiF hG1 hG2 hR U φ0 (yiN h (φ0 0)) x) x) x
           (yiF hG1 hG2 hR U φ0 (yiN h (φ0 0)) x) w') :
     let F := yiF hG1 hG2 hR U φ0 (yiN h (φ0 0))
     (∀ x ∈ interior M, ∀ p ∈ frontier M,
@@ -227,50 +212,49 @@ theorem yi_theorem1_main {U M : Set (Ed d)} (hU1 : IsMetricSimpleOn hG1 hR U)
     have hs' := yiFocusTime_spec hG1 hG2 hR ⟨s, hs⟩
     exact ⟨yi_focusTime_unique hG1 hG2 hR hU2 hφ0.1 hp0U hspec.2.1
       (yi_launch_transverse hcon hinj hspec.2.2) hs hs', hs'⟩
-  -- Yi's `y ∈ Σ` case
-  have hD : ∀ x ∈ interior M, ∀ s, IsYiFocusTime hG1 hG2 hR U φ0 n x s →
-      (metricFlow hG2 hR s (φ0 0, yiLaunch G2 hG1 hR U φ0 n x)).1 ∈ interior M →
-      YiSigmaData hG1 hG2 hR U (frontier M) h (yiN h) (yiXi G2 hG1 hR U h x) (τ x) x
-        (metricFlow hG2 hR s (φ0 0, yiLaunch G2 hG1 hR U φ0 n x)).1 := by
-    intro x hx s hs hyi
-    obtain ⟨heq, hspec⟩ := hfs x hx s hs
-    rw [heq] at hyi ⊢
-    exact yiSigmaData_of hG1 hG2 hR hU1 hhL hSU (hIU hx) (fun h' => h'.2 hx) hbd
+  set τ : Ed d → Ed d → ℝ := fun x => yiTau hG1 hG2 hR U M h (yiF hG1 hG2 hR U φ0 n x) x
+    with hτ_def
+  have hSM : frontier M ⊆ M := hMc.isClosed.frontier_subset
+  -- the per-point data and the dichotomy at critical points, for `τ = yiTau`
+  have hDc : ∀ x ∈ interior M, yiF hG1 hG2 hR U φ0 n x ∈ interior M →
+      YiSigmaDataCrit hG1 hG2 hR U (frontier M) h (yiN h) (yiXi G2 hG1 hR U h x) (τ x) x
+        (yiF hG1 hG2 hR U φ0 n x) := fun x hx hyi =>
+    yiSigmaDataCrit_of hG1 hG2 hR hU1 hU2 hd hM2 hcovI hh hh0 hhL hSU hSM hMU (hIU hx)
+      (fun h' => h'.2 hx) hyi (fun h' => h'.2 hyi) hbd
       (fun p hp => hin1 p hp x (interior_subset hx) fun e => (e ▸ hp).2 hx)
       (fun p hp => hin2 p hp _ (interior_subset hyi) fun e => (e ▸ hp).2 hyi)
-      (hτpos x hx hspec hyi) (hτdom x hx hspec hyi) (hτ x hx hspec hyi)
+  have hdc : ∀ x ∈ interior M, yiF hG1 hG2 hR U φ0 n x ∈ interior M →
+      ∀ φ V, IsImmersedChartOn (frontier M) φ V → ∀ w ∈ V,
+        IsLagrangeCriticalZero (yiR hG1 hG2 hR U x (yiF hG1 hG2 hR U φ0 n x)) h (φ w) →
+        YiChartDichotomy hG1 hG2 hR U φ (yiXi G2 hG1 hR U h x) (τ x) x w :=
+    fun x hx hyi φ V hφ => yiChartDichotomy_crit_of hG1 hG2 hR hU1 hU2 hd hM2 hcovI hh hh0 hhL
+      hSU hSM hMU (hIU hx) (interior_subset hx) (fun h' => h'.2 hx) hyi (fun h' => h'.2 hyi) hbd
+      (fun p hp => hin1 p hp x (interior_subset hx) fun e => (e ▸ hp).2 hx)
+      (fun p hp => hin2 p hp _ (interior_subset hyi) fun e => (e ▸ hp).2 hyi) hφ (hII φ V hφ)
+  -- Yi's `y ∈ Σ` case
   have hfr : YiFocusAvoidsFrontier hG1 hG2 hR U M φ0 n := by
-    refine yi_focusAvoidsFrontier hG1 hG2 hR hU1 hU2 hd hSU hIU hS hcovI hh hh0 hhL hφ0 h00
-      (fun p _ u => inner_yiN h p u) (ξ := yiXi G2 hG1 hR U h) (fun x _ p _ => rfl) hbdN
-      (fun p hp x hx => hin1 p hp x (interior_subset hx) fun e => (e ▸ hp).2 hx) hD
-      (fun x hx s hs hyi φ V hφ => yiChartDichotomy_of hG1 hG2 hR hU1 hU2 hd hh hh0 hhL hSU
-        (hIU hx) (interior_subset hx) (fun h' => h'.2 hx) (hD x hx s hs hyi) ?_ ?_ ?_ hφ
-        (hII φ V hφ)) ?_
-    · obtain ⟨heq, hspec⟩ := hfs x hx s hs
-      rw [heq] at hyi
-      exact hτpos x hx hspec hyi
-    · obtain ⟨heq, hspec⟩ := hfs x hx s hs
-      rw [heq] at hyi
-      exact hτdom x hx hspec hyi
-    · obtain ⟨heq, hspec⟩ := hfs x hx s hs
-      rw [heq] at hyi
-      exact hrayM x hx hspec hyi
+    refine yi_focusAvoidsFrontier_crit hG1 hG2 hR hU1 hU2 hd hSU hIU hS hcovI hh hh0 hhL hφ0 h00
+      (fun p _ u => inner_yiN h p u) (ξ := yiXi G2 hG1 hR U h) (τ := τ) (fun x _ p _ => rfl)
+      hbdN (fun p hp x hx => hin1 p hp x (interior_subset hx) fun e => (e ▸ hp).2 hx) ?_ ?_ ?_
+    · intro x hx s hs hyi
+      obtain ⟨heq, -⟩ := hfs x hx s hs
+      rw [heq] at hyi ⊢
+      exact hDc x hx hyi
+    · intro x hx s hs hyi
+      obtain ⟨heq, -⟩ := hfs x hx s hs
+      rw [heq] at hyi ⊢
+      exact hdc x hx hyi
     · intro x hx s hs hyi
       obtain ⟨heq, hspec⟩ := hfs x hx s hs
       rw [heq] at hyi ⊢
       exact hopen x hx hspec hyi
   have hall := yi_focus_all hG1 hG2 hR hU1 hU2 hMc hMU hM2 hΩc hφ0.1 hp0 hn hcon hinj hnorm
     (hbdN _ hp0) (hin1 _ hp0) (hin2 _ hp0) hII0 hfr hν1 hν2 hcon1 hcon2 hν1in hν2in hMray
-  have hcrit := yi_onMatchedRays_yiF_std hG1 hG2 hR hU1 hU2 hd hSU hIU hS hcovI hh hh0 hhL hbd
-    hII hφ0 h00 (fun x hx => ⟨_, (hall x hx).1⟩) (fun x hx => hIU (hall x hx).2.2)
-    (fun x hx h' => h'.2 (hall x hx).2.2)
-    (fun x hx p hp => hin1 p hp x (interior_subset hx) fun e => (e ▸ hp).2 hx)
-    (fun x hx p hp => hin2 p hp _ (interior_subset (hall x hx).2.2)
-      fun e => (e ▸ hp).2 (hall x hx).2.2)
-    (fun x hx => hτpos x hx (hall x hx).1 (hall x hx).2.2)
-    (fun x hx => hτdom x hx (hall x hx).1 (hall x hx).2.2)
-    (fun x hx => hτ x hx (hall x hx).1 (hall x hx).2.2)
-    (fun x hx => hrayM x hx (hall x hx).1 (hall x hx).2.2)
+  have hcrit := yi_onMatchedRays_yiF_crit hG1 hG2 hR hU1 hU2 hd hSU hIU hS hcovI hh hh0 hhL
+    (N := yiN h) (ξ := yiXi G2 hG1 hR U h) (τ := τ) hφ0 h00
+    (fun x _ => yiXi_eq_yiLaunch hG1 hR U h φ0 x) (fun x hx => ⟨_, (hall x hx).1⟩)
+    (fun x hx => hIU (hall x hx).2.2) (fun x hx h' => h'.2 (hall x hx).2.2)
+    (fun x hx => hDc x hx (hall x hx).2.2) (fun x hx => hdc x hx (hall x hx).2.2)
     (fun x hx => hopen x hx (hall x hx).1 (hall x hx).2.2)
   exact yi_theorem1_yiF hG1 hG2 hR hU1 hU2 hMc hMU hM1 hM2 hg1 hg2 hΩc hS
     hcovI.isChartCovered hφ0.1 hp0 hn hcon hinj hnorm (hbdN _ hp0) (hin1 _ hp0) (hin2 _ hp0) hII0
