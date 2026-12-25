@@ -13,4 +13,8 @@ while True:
             if n: print(time.strftime('%H:%M'), w, 'FLUSH', n, flush=True)
         except Exception as e:
             print(time.strftime('%H:%M'), w, 'flush error', e, flush=True)
+    # then free the disk of every cell whose batch is flushed and verified (purge.py)
+    import subprocess
+    r = subprocess.run(['python3', '-I', GEN + '/purge.py'], capture_output=True, text=True)
+    print(time.strftime('%H:%M'), (r.stdout + r.stderr).strip()[-300:], flush=True)
     time.sleep(600)
