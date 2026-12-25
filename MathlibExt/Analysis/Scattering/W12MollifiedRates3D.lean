@@ -16,8 +16,13 @@ for `γ = e^{2h}` with `|h| ≤ B`, `h = 0` off a ball, `h ∈ L²` with weak gr
 
 * `tendsto_integral_molVb`: `‖V_b‖₁ → 0` for the tail `V_b = (V_T − T)⁺` of PT4f-3.
 
-Status: PARTIAL (PT4f-4, being written). Not yet done: `T²‖r_T‖₂² → 0`, the source terms
-`Γ_T(q_T) → 0`.
+* `tendsto_integral_sq_molG_sub`: `G_T → ∇h` in `L²`.
+* `lintegral_wG_fourier_le`: the split of `Γ_τ(|f̂|²)` at radius `ρ` (ball scaling + Plancherel).
+* `tendsto_gammaW_qSrc`: `Γ_T(q_T) → 0` for b5's source `q_T = V_g + div G_T`;
+  `gammaW_antitone` makes it uniform for `τ ≥ T`.
+
+Status: PARTIAL (PT4f-4). `T²‖h − H_T‖₂² → 0` (hence `τ³‖r_T‖₂² = o(T)`) is proved in the
+thread "Prove smoothing rate" as `tendsto_sq_mul_integral_sq_sub_molH`.
 -/
 
 set_option autoImplicit false
@@ -222,7 +227,8 @@ theorem lintegral_wG_fourier_le {f : R3 → ℂ} (hf : Integrable f) (hf2 : MemL
   set M := ∫ x, ‖f x‖ with hM
   set a : R3 → ℝ≥0∞ := fun η => ‖𝓕 f ((2 * π)⁻¹ • η)‖ₑ ^ 2 with ha
   have ham : Measurable a :=
-    ((continuous_fourier_of_integrable hf).comp (continuous_const_smul _)).measurable.eNorm.pow_const 2
+    ((continuous_fourier_of_integrable hf).comp
+      (continuous_const_smul _)).measurable.eNorm.pow_const 2
   set ind : R3 → ℝ≥0∞ := (ball (0 : R3) ρ).indicator
     fun η => ENNReal.ofReal (τ⁻¹ * M ^ 2) * (ENNReal.ofReal ‖η‖)⁻¹ with hind
   have hindm : Measurable ind := Measurable.indicator (by fun_prop) measurableSet_ball
@@ -327,5 +333,343 @@ theorem tendsto_integral_sq_molG_sub (hh : MemLp h 2 volume) (hB : ∀ x, |h x| 
   nlinarith
 
 end GL2
+
+/-! ## Section 4: the three `Γ` pieces tend to zero -/
+
+section GammaLim
+
+open MathlibExt.Analysis.Scattering.W12LowPiecesHS3D
+open MathlibExt.Analysis.Scattering.W12SourceBound3D
+
+theorem lintegral_enorm_sq_lt_top {g : R3 → ℂ} (hg2 : MemLp g 2) :
+    ∫⁻ x, ‖g x‖ₑ ^ 2 < ⊤ := by
+  have hi : Integrable (fun x => ‖g x‖ ^ 2) := hg2.integrable_norm_pow (by norm_num)
+  have := hi.2
+  simpa [HasFiniteIntegral, eNorm_pow] using this
+
+theorem wG_mul_sq_tendsto (η : R3) :
+    Tendsto (fun T : ℝ => wG T η * ENNReal.ofReal (‖η‖ ^ 2)) atTop (𝓝 0) := by
+  rcases eq_or_ne ‖η‖ 0 with h0 | h0
+  · simp [h0]
+  have hpos : 0 < ‖η‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm h0)
+  rw [show (0 : ℝ≥0∞) = 0 * ENNReal.ofReal (‖η‖ ^ 2) by simp]
+  refine ENNReal.Tendsto.mul_const ?_ (Or.inr ENNReal.ofReal_ne_top)
+  have h1 : Tendsto (fun T : ℝ => ‖η‖ ^ 2 + T * ‖η‖) atTop atTop :=
+    tendsto_atTop_add_const_left _ _ (tendsto_id.atTop_mul_const hpos)
+  have h2 : Tendsto (fun T : ℝ => ENNReal.ofReal (‖η‖ ^ 2 + T * ‖η‖)) atTop (𝓝 ⊤) :=
+    ENNReal.tendsto_ofReal_atTop.comp h1
+  have h3 := ENNReal.inv_top ▸ tendsto_inv_iff.2 h2
+  simpa [wG] using h3
+
+/-- **The `div G∞` piece**: `∫ w_T |η|² |ĝ|² → 0` for a fixed `g ∈ L¹ ∩ L²` (dominated
+convergence, `w_T |η|² ≤ 1`). -/
+theorem tendsto_lintegral_wG_sq_fourier {g : R3 → ℂ} (hg : Integrable g) (hg2 : MemLp g 2) :
+    Tendsto (fun T : ℝ => ∫⁻ η, wG T η * ENNReal.ofReal (‖η‖ ^ 2) *
+      ‖𝓕 g ((2 * π)⁻¹ • η)‖ₑ ^ 2) atTop (𝓝 0) := by
+  have hm : Measurable fun η => ‖𝓕 g ((2 * π)⁻¹ • η)‖ₑ ^ 2 :=
+    ((continuous_fourier_of_integrable hg).comp
+      (continuous_const_smul _)).measurable.eNorm.pow_const 2
+  have hfin : ∫⁻ η, ‖𝓕 g ((2 * π)⁻¹ • η)‖ₑ ^ 2 ≠ ⊤ := by
+    rw [lintegral_comp_smul_eq ((continuous_fourier_of_integrable hg).measurable.eNorm.pow_const 2),
+      lintegral_fourier_sq hg hg2]
+    refine ENNReal.mul_ne_top ENNReal.ofReal_ne_top ?_
+    exact (lintegral_enorm_sq_lt_top hg2).ne
+  have := tendsto_lintegral_filter_of_dominated_convergence (μ := (volume : Measure R3))
+    (l := atTop) (F := fun T η => wG T η * ENNReal.ofReal (‖η‖ ^ 2) * ‖𝓕 g ((2 * π)⁻¹ • η)‖ₑ ^ 2)
+    (f := fun _ => 0) (fun η => ‖𝓕 g ((2 * π)⁻¹ • η)‖ₑ ^ 2)
+    (Eventually.of_forall fun T => ((measurable_wG T).mul (by fun_prop)).mul hm) ?_ hfin ?_
+  · simpa using this
+  · filter_upwards [eventually_gt_atTop 0] with T hT
+    refine Eventually.of_forall fun η => ?_
+    calc _ ≤ 1 * ‖𝓕 g ((2 * π)⁻¹ • η)‖ₑ ^ 2 := mul_le_mul' (wG_mul_sq_le hT η) le_rfl
+      _ = _ := one_mul _
+  · refine Eventually.of_forall fun η => ?_
+    simpa using ENNReal.Tendsto.mul_const (wG_mul_sq_tendsto η)
+      (Or.inr (ENNReal.pow_ne_top eNorm_ne_top) : (0 : ℝ≥0∞) ≠ 0 ∨
+        ‖𝓕 g ((2 * π)⁻¹ • η)‖ₑ ^ 2 ≠ ⊤)
+
+variable {h : R3 → ℝ} {a : R3 → R3} {B R : ℝ}
+
+theorem norm_molVg_ae_le {T : ℝ} (hT : 0 ≤ T) (hh : MemLp h 2 volume) (hB : ∀ x, |h x| ≤ B)
+    (hR : ∀ y, R < ‖y‖ → h y = 0) :
+    ∀ᵐ x ∂(volume : Measure R3), ‖(molVg T h : R3 → ℂ) x‖ ≤ ‖(molV T (expW h) h : R3 → ℂ) x‖ ∧
+      ‖(molVg T h : R3 → ℂ) x‖ ≤ T := by
+  filter_upwards [toLinf_ae (memLp_molVg hT hh), molCoef_ae' T hh hB hR] with x hx ⟨_, e2, _⟩
+  rw [molVg] at *
+  rw [hx, e2, expW_eq, coefV_exp T (hh.locallyIntegrable (by norm_num)), Complex.norm_real,
+    Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs,
+    abs_of_nonneg (le_min (molVr_nonneg T h x) hT)]
+  refine ⟨(min_le_left _ _).trans (le_of_eq ?_), min_le_right _ _⟩
+  exact (abs_of_nonneg (molVr_nonneg T h x)).symm
+
+theorem integrable_molVg {T : ℝ} (hT : 0 ≤ T) (hh : MemLp h 2 volume) (hB : ∀ x, |h x| ≤ B)
+    (hR : ∀ y, R < ‖y‖ → h y = 0) : Integrable fun x => (molVg T h : R3 → ℂ) x :=
+  (integrable_molV T hh hB hR).norm.mono' (Lp.aestronglyMeasurable _)
+    ((norm_molVg_ae_le hT hh hB hR).mono fun _ hx => hx.1)
+
+/-- `∫‖V_T‖` stays bounded: eventually `≤ ∫|a|² + 1`. -/
+theorem eventually_integral_norm_molV_le (hh : MemLp h 2 volume) (hB : ∀ x, |h x| ≤ B)
+    (hR : ∀ y, R < ‖y‖ → h y = 0) (hw : HasWeakGrad h a) (ha : MemLp a 2 volume) :
+    ∀ᶠ T in atTop, ∫ x, ‖(molV T (expW h) h : R3 → ℂ) x‖ ≤
+      (∫ x, ∑ m, (inner ℝ (a x) (unitE m)) ^ 2) + 1 := by
+  set w : R3 → ℝ := fun x => ∑ m, (inner ℝ (a x) (unitE m)) ^ 2
+  have hwi : Integrable w := by
+    refine integrable_finsetSum _ fun m _ => ?_
+    have hm : MemLp (fun x => inner ℝ (a x) (unitE m)) 2 volume := ha.inner_const _
+    simpa [sq_abs] using hm.norm.integrable_sq
+  have hV := tendsto_coefV hh hB hw ha
+  filter_upwards [hV.eventually (ge_mem_nhds zero_lt_one)] with T hT
+  have hVi : Integrable fun x => coefV (fun y => Real.exp (2 * h y)) (molChi T h) x -
+      ((w x : ℝ) : ℂ) :=
+    ((integrable_molV T hh hB hR).congr (by
+      filter_upwards [molCoef_ae' T hh hB hR] with x ⟨_, e2, _⟩
+      rw [e2]; rfl)).sub (Complex.ofRealCLM.integrable_comp hwi)
+  calc ∫ x, ‖(molV T (expW h) h : R3 → ℂ) x‖
+      ≤ ∫ x, (‖coefV (fun y => Real.exp (2 * h y)) (molChi T h) x - ((w x : ℝ) : ℂ)‖ + w x) := by
+        refine integral_mono_ae (integrable_molV T hh hB hR).norm (hVi.norm.add hwi) ?_
+        filter_upwards [molCoef_ae' T hh hB hR] with x ⟨_, e2, _⟩
+        rw [e2]
+        have hw0 : 0 ≤ w x := Finset.sum_nonneg fun _ _ => sq_nonneg _
+        calc ‖coefV (expW h) (molChi T h) x‖ ≤
+            ‖coefV (expW h) (molChi T h) x - ((w x : ℝ) : ℂ)‖ + ‖((w x : ℝ) : ℂ)‖ :=
+              norm_le_norm_sub_add _ _
+          _ = _ := by rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hw0]; rfl
+    _ = (∫ x, ‖coefV (fun y => Real.exp (2 * h y)) (molChi T h) x - ((w x : ℝ) : ℂ)‖) +
+          ∫ x, w x := integral_add hVi.norm hwi
+    _ ≤ _ := by linarith
+
+/-- **The `V_g` piece**: `Γ_T(|V̂_g|²) → 0`, from the split at `ρ = T^{1/4}`:
+`≤ M² J/√T + (2π)³ M/T^{1/4}` with `M` a bound on `‖V_T‖₁`. -/
+theorem tendsto_lintegral_wG_molVg (hh : MemLp h 2 volume) (hB : ∀ x, |h x| ≤ B)
+    (hR : ∀ y, R < ‖y‖ → h y = 0) (hw : HasWeakGrad h a) (ha : MemLp a 2 volume) :
+    Tendsto (fun T : ℝ => ∫⁻ η, wG T η *
+      ‖𝓕 (molVg T h : R3 → ℂ) ((2 * π)⁻¹ • η)‖ₑ ^ 2) atTop (𝓝 0) := by
+  set Mb := (∫ x, ∑ m, (inner ℝ (a x) (unitE m)) ^ 2) + 1
+  have hMb0 : 0 ≤ Mb := by
+    have : 0 ≤ ∫ x, ∑ m, (inner ℝ (a x) (unitE m)) ^ 2 :=
+      integral_nonneg fun _ => Finset.sum_nonneg fun _ _ => sq_nonneg _
+    linarith
+  set U : ℝ → ℝ≥0∞ := fun T => ENNReal.ofReal (Mb ^ 2 / √T) * ballJ +
+    ENNReal.ofReal ((2 * π) ^ 3 * Mb / √(√T))
+  have hU : Tendsto U atTop (𝓝 0) := by
+    have h1 : Tendsto (fun T : ℝ => Mb ^ 2 / √T) atTop (𝓝 0) :=
+      tendsto_const_nhds.div_atTop Real.tendsto_sqrt_atTop
+    have h2 : Tendsto (fun T : ℝ => (2 * π) ^ 3 * Mb / √(√T)) atTop (𝓝 0) :=
+      tendsto_const_nhds.div_atTop (Real.tendsto_sqrt_atTop.comp Real.tendsto_sqrt_atTop)
+    have e1 := ENNReal.Tendsto.mul_const (ENNReal.tendsto_ofReal h1) (Or.inr ballJ_lt_top.ne)
+    have e2 := ENNReal.tendsto_ofReal h2
+    simpa [U] using e1.add e2
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hU
+    (Eventually.of_forall fun _ => bot_le) ?_
+  filter_upwards [eventually_gt_atTop 0, eventually_integral_norm_molV_le hh hB hR hw ha]
+    with T hT hM
+  have hVi := integrable_molVg hT.le hh hB hR
+  have hV2 := memLp_two_of_Linf (molVg T h) hVi
+  set M := ∫ x, ‖(molVg T h : R3 → ℂ) x‖
+  have hM0 : 0 ≤ M := integral_nonneg fun _ => norm_nonneg _
+  have hMM : M ≤ Mb := (integral_mono_ae hVi.norm (integrable_molV T hh hB hR).norm
+    ((norm_molVg_ae_le hT.le hh hB hR).mono fun _ hx => hx.1)).trans hM
+  set ρ := √(√T)
+  have hs : 0 < √T := Real.sqrt_pos.2 hT
+  have hρ : 0 < ρ := Real.sqrt_pos.2 hs
+  have hρ2 : ρ ^ 2 = √T := Real.sq_sqrt hs.le
+  have hT2 : √T ^ 2 = T := Real.sq_sqrt hT.le
+  have hL := lintegral_wG_fourier_le hVi hV2 hT hρ
+  -- `∫|V_g|² ≤ T ∫|V_g|`
+  have hsq : ∫⁻ x, ‖(molVg T h : R3 → ℂ) x‖ₑ ^ 2 ≤ ENNReal.ofReal (T * M) := by
+    rw [ENNReal.ofReal_mul hT.le, ofReal_integral_norm_eq_lintegral_eNorm hVi,
+      ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    refine lintegral_mono_ae ?_
+    filter_upwards [norm_molVg_ae_le hT.le hh hB hR] with x hx
+    rw [sq]
+    refine mul_le_mul' ?_ le_rfl
+    rw [← ofReal_norm]
+    exact ENNReal.ofReal_le_ofReal hx.2
+  refine hL.trans (add_le_add ?_ ?_)
+  · rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
+    refine mul_le_mul' (ENNReal.ofReal_le_ofReal ?_) le_rfl
+    rw [hρ2]
+    have : T⁻¹ * √T = 1 / √T := by
+      nth_rewrite 1 [← hT2]
+      field_simp
+    calc T⁻¹ * M ^ 2 * √T = M ^ 2 * (T⁻¹ * √T) := by ring
+      _ = M ^ 2 / √T := by rw [this]; ring
+      _ ≤ Mb ^ 2 / √T := by gcongr
+  · calc ENNReal.ofReal (T * ρ)⁻¹ * (ENNReal.ofReal ((2 * π) ^ 3) *
+          ∫⁻ x, ‖(molVg T h : R3 → ℂ) x‖ₑ ^ 2)
+        ≤ ENNReal.ofReal (T * ρ)⁻¹ * (ENNReal.ofReal ((2 * π) ^ 3) * ENNReal.ofReal (T * M)) := by
+          gcongr
+      _ = ENNReal.ofReal ((T * ρ)⁻¹ * ((2 * π) ^ 3 * (T * M))) := by
+          rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+      _ ≤ _ := by
+          refine ENNReal.ofReal_le_ofReal ?_
+          have e : (T * ρ)⁻¹ * ((2 * π) ^ 3 * (T * M)) = (2 * π) ^ 3 * M / ρ := by
+            field_simp
+          rw [e]
+          gcongr
+
+theorem lintegral_enorm_sq_eq {g : R3 → ℂ} (hg2 : MemLp g 2) :
+    ∫⁻ x, ‖g x‖ₑ ^ 2 = ENNReal.ofReal (∫ x, ‖g x‖ ^ 2) := by
+  rw [ofReal_integral_eq_lintegral_ofReal (hg2.integrable_norm_pow (by norm_num))
+    (Eventually.of_forall fun x => by positivity)]
+  refine lintegral_congr fun x => ?_
+  rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+
+/-- The complex gradient component `⟪a, e_m⟫`. -/
+def aC (a : R3 → R3) (m : Fin 3) (x : R3) : ℂ := ((inner ℝ (a x) (unitE m) : ℝ) : ℂ)
+
+theorem memLp_aC (ha : MemLp a 2 volume) (m : Fin 3) : MemLp (aC a m) 2 volume := by
+  have hm : MemLp (fun x => inner ℝ (a x) (unitE m)) 2 volume := ha.inner_const _
+  exact Complex.ofRealCLM.comp_memLp' hm
+
+theorem integrable_aC (hh : MemLp h 2 volume) (hR : ∀ y, R < ‖y‖ → h y = 0)
+    (hw : HasWeakGrad h a) (ha : MemLp a 2 volume) (m : Fin 3) : Integrable (aC a m) := by
+  set S := closedBall (0 : R3) (R + 1)
+  have hfin : (volume : Measure R3) S ≠ ⊤ := measure_closedBall_lt_top.ne
+  have : IsFiniteMeasure ((volume : Measure R3).restrict S) := isFiniteMeasure_restrict.2 hfin
+  have hon : IntegrableOn (aC a m) S := ((memLp_aC ha m).restrict _).integrable (by norm_num)
+  refine (hon.integrable_indicator isClosed_closedBall.measurableSet).congr ?_
+  filter_upwards [ae_inner_eq_zero_of_far hR (hh.locallyIntegrable (by norm_num)) hw ha
+    (unitE m)] with x hx
+  by_cases hxS : x ∈ S
+  · simp [indicator_of_mem hxS]
+  · have hlt : R + 1 < ‖x‖ := by
+      rw [mem_closedBall, dist_zero_right, not_le] at hxS; exact hxS
+    simp [hxS, aC, hx hlt]
+
+/-- **The `div(G_T − ∇h)` piece**: `∫ |(G_T − a)^|² → 0` (Plancherel and `G_T → a` in `L²`). -/
+theorem tendsto_lintegral_fourier_molG_sub (hh : MemLp h 2 volume) (hB : ∀ x, |h x| ≤ B)
+    (hR : ∀ y, R < ‖y‖ → h y = 0) (hw : HasWeakGrad h a) (ha : MemLp a 2 volume) (m : Fin 3) :
+    Tendsto (fun T : ℝ => ∫⁻ η, ‖𝓕 (fun x => (molG T (expW h) h m : R3 → ℂ) x - aC a m x)
+      ((2 * π)⁻¹ • η)‖ₑ ^ 2) atTop (𝓝 0) := by
+  have hT : ∀ T : ℝ, ∫⁻ η, ‖𝓕 (fun x => (molG T (expW h) h m : R3 → ℂ) x - aC a m x)
+      ((2 * π)⁻¹ • η)‖ₑ ^ 2 = ENNReal.ofReal ((2 * π) ^ 3) *
+        ENNReal.ofReal (∫ x, ‖(molG T (expW h) h m : R3 → ℂ) x - aC a m x‖ ^ 2) := by
+    intro T
+    have hi : Integrable fun x => (molG T (expW h) h m : R3 → ℂ) x - aC a m x :=
+      (integrable_molG T hh hB hR m).sub (integrable_aC hh hR hw ha m)
+    have h2 : MemLp (fun x => (molG T (expW h) h m : R3 → ℂ) x - aC a m x) 2 volume :=
+      (memLp_two_of_Linf _ (integrable_molG T hh hB hR m)).sub (memLp_aC ha m)
+    rw [lintegral_comp_smul_eq ((continuous_fourier_of_integrable hi).measurable.eNorm.pow_const 2),
+      lintegral_fourier_sq hi h2, lintegral_enorm_sq_eq h2]
+  simp only [hT]
+  have := ENNReal.Tendsto.const_mul (ENNReal.tendsto_ofReal
+    (tendsto_integral_sq_molG_sub hh hB hR hw ha m)) (Or.inr ENNReal.ofReal_ne_top)
+    (a := ENNReal.ofReal ((2 * π) ^ 3))
+  simpa [aC] using this
+
+/-- **`Γ_T(q_T) → 0`** for the source `q_T = V_g + div G_T` of the low pieces (b5's
+`gammaW T (qSrc V_g G_T)`): split `Ĝ_T = (G_T − ∇h)^ + (∇h)^`. -/
+theorem tendsto_gammaW_qSrc (hh : MemLp h 2 volume) (hB : ∀ x, |h x| ≤ B)
+    (hR : ∀ y, R < ‖y‖ → h y = 0) (hw : HasWeakGrad h a) (ha : MemLp a 2 volume) :
+    Tendsto (fun T : ℝ => gammaW T (qSrc (molVg T h) (molG T (expW h) h))) atTop (𝓝 0) := by
+  set r : ℝ := (2 * π)⁻¹
+  set X : ℝ → R3 → ℝ≥0∞ := fun T η => wG T η * ‖𝓕 (molVg T h : R3 → ℂ) (r • η)‖ₑ ^ 2
+  set D : ℝ → Fin 3 → R3 → ℝ≥0∞ := fun T m η =>
+    ‖𝓕 (fun x => (molG T (expW h) h m : R3 → ℂ) x - aC a m x) (r • η)‖ₑ ^ 2
+  set C : ℝ → Fin 3 → R3 → ℝ≥0∞ := fun T m η =>
+    wG T η * ENNReal.ofReal (‖η‖ ^ 2) * ‖𝓕 (aC a m) (r • η)‖ₑ ^ 2
+  have hXm : ∀ T, 0 ≤ T → Measurable (X T) := fun T hT => (measurable_wG T).mul
+    (((continuous_fourier_of_integrable (integrable_molVg hT hh hB hR)).comp
+      (continuous_const_smul r)).measurable.eNorm.pow_const 2)
+  have hDm : ∀ T m, Measurable (D T m) := fun T m =>
+    ((continuous_fourier_of_integrable ((integrable_molG T hh hB hR m).sub
+      (integrable_aC hh hR hw ha m))).comp (continuous_const_smul r)).measurable.eNorm.pow_const 2
+  have hCm : ∀ T m, Measurable (C T m) := fun T m => ((measurable_wG T).mul
+    (ENNReal.measurable_ofReal.comp (by fun_prop))).mul
+    (((continuous_fourier_of_integrable (integrable_aC hh hR hw ha m)).comp
+      (continuous_const_smul r)).measurable.eNorm.pow_const 2)
+  set U : ℝ → ℝ≥0∞ := fun T => 2 * (∫⁻ η, X T η) +
+    12 * ∑ m, ((∫⁻ η, D T m η) + ∫⁻ η, C T m η)
+  have hU : Tendsto U atTop (𝓝 0) := by
+    have hX := tendsto_lintegral_wG_molVg hh hB hR hw ha
+    have hD := tendsto_lintegral_fourier_molG_sub hh hB hR hw ha
+    have hC := fun m => tendsto_lintegral_wG_sq_fourier (integrable_aC hh hR hw ha m)
+      (memLp_aC ha m)
+    have hS : Tendsto (fun T => ∑ m, ((∫⁻ η, D T m η) + ∫⁻ η, C T m η)) atTop (𝓝 0) := by
+      have := tendsto_finsetSum Finset.univ fun m (_ : m ∈ Finset.univ) => (hD m).add (hC m)
+      simp only [add_zero, Finset.sum_const_zero] at this
+      exact this
+    have := (ENNReal.Tendsto.const_mul (a := 2) hX (Or.inr (by simp))).add
+      (ENNReal.Tendsto.const_mul (a := 12) hS (Or.inr (by simp)))
+    simp only [mul_zero, add_zero] at this
+    exact this
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hU
+    (Eventually.of_forall fun _ => bot_le) ?_
+  filter_upwards [eventually_gt_atTop 0] with T hT
+  -- pointwise
+  have pt : ∀ η, wG T η * qSrc (molVg T h) (molG T (expW h) h) η ≤
+      2 * X T η + 12 * ∑ m, (D T m η + C T m η) := by
+    intro η
+    set b : Fin 3 → ℂ := fun m => 𝓕 (molG T (expW h) h m : R3 → ℂ) (r • η)
+    have hq : qSrc (molVg T h) (molG T (expW h) h) η ≤
+        2 * ‖𝓕 (molVg T h : R3 → ℂ) (r • η)‖ₑ ^ 2 +
+          2 * (3 * ENNReal.ofReal (‖η‖ ^ 2) * ∑ m, ‖b m‖ₑ ^ 2) :=
+      (enorm_add_sq_le _ _).trans (add_le_add le_rfl (mul_le_mul' le_rfl
+        (enorm_div_part_le η b)))
+    have hb : ∀ m, ‖b m‖ₑ ^ 2 ≤ 2 * D T m η + 2 * ‖𝓕 (aC a m) (r • η)‖ₑ ^ 2 := by
+      intro m
+      have e : b m = 𝓕 (fun x => (molG T (expW h) h m : R3 → ℂ) x - aC a m x) (r • η) +
+          𝓕 (aC a m) (r • η) := by
+        rw [fourier_sub_int (integrable_molG T hh hB hR m) (integrable_aC hh hR hw ha m)]
+        simp [b]
+      rw [e]; exact enorm_add_sq_le _ _
+    have hws := wG_mul_sq_le hT η
+    have hsum : ENNReal.ofReal (‖η‖ ^ 2) * ∑ m, ‖b m‖ₑ ^ 2 ≤
+        ∑ m, (ENNReal.ofReal (‖η‖ ^ 2) * (2 * D T m η) +
+          2 * (ENNReal.ofReal (‖η‖ ^ 2) * ‖𝓕 (aC a m) (r • η)‖ₑ ^ 2)) := by
+      rw [Finset.mul_sum]
+      refine Finset.sum_le_sum fun m _ => ?_
+      calc ENNReal.ofReal (‖η‖ ^ 2) * ‖b m‖ₑ ^ 2
+          ≤ ENNReal.ofReal (‖η‖ ^ 2) * (2 * D T m η + 2 * ‖𝓕 (aC a m) (r • η)‖ₑ ^ 2) :=
+            mul_le_mul' le_rfl (hb m)
+        _ = _ := by ring
+    calc wG T η * qSrc (molVg T h) (molG T (expW h) h) η
+        ≤ wG T η * (2 * ‖𝓕 (molVg T h : R3 → ℂ) (r • η)‖ₑ ^ 2 +
+            2 * (3 * ENNReal.ofReal (‖η‖ ^ 2) * ∑ m, ‖b m‖ₑ ^ 2)) := mul_le_mul' le_rfl hq
+      _ = 2 * X T η + 6 * (wG T η * (ENNReal.ofReal (‖η‖ ^ 2) * ∑ m, ‖b m‖ₑ ^ 2)) := by
+          simp only [X]; ring
+      _ ≤ 2 * X T η + 6 * (wG T η * ∑ m, (ENNReal.ofReal (‖η‖ ^ 2) * (2 * D T m η) +
+            2 * (ENNReal.ofReal (‖η‖ ^ 2) * ‖𝓕 (aC a m) (r • η)‖ₑ ^ 2))) := by gcongr
+      _ = 2 * X T η + 12 * ∑ m, ((wG T η * ENNReal.ofReal (‖η‖ ^ 2)) * D T m η + C T m η) := by
+          simp only [C, Finset.mul_sum]
+          congr 1
+          refine Finset.sum_congr rfl fun m _ => by ring
+      _ ≤ 2 * X T η + 12 * ∑ m, (D T m η + C T m η) := by
+          gcongr with m
+          calc (wG T η * ENNReal.ofReal (‖η‖ ^ 2)) * D T m η ≤ 1 * D T m η :=
+                mul_le_mul' hws le_rfl
+            _ = D T m η := one_mul _
+  rw [gammaW_eq_wG]
+  refine (lintegral_mono pt).trans (le_of_eq ?_)
+  rw [lintegral_add_left ((hXm T hT.le).const_mul 2), lintegral_const_mul _ (hXm T hT.le),
+    lintegral_const_mul' _ _ (by simp),
+    lintegral_finsetSum (f := fun m a => D T m a + C T m a) _
+      fun m _ => (hDm T m).add (hCm T m)]
+  simp only [U]
+  congr 2
+  refine Finset.sum_congr rfl fun m _ => lintegral_add_left (hDm T m) _
+
+/-- `τ ↦ Γ_τ(G)` is antitone (the weight decreases in `τ`). -/
+theorem gammaW_antitone (G : R3 → ℝ≥0∞) : Antitone fun τ : ℝ => gammaW τ G := by
+  intro τ₁ τ₂ hτ
+  refine lintegral_mono fun η => mul_le_mul' ?_ le_rfl
+  refine ENNReal.inv_le_inv.2 (ENNReal.ofReal_le_ofReal ?_)
+  have := mul_le_mul_of_nonneg_right hτ (norm_nonneg η)
+  linarith
+
+theorem measurable_gammaW_toReal (G : R3 → ℝ≥0∞) :
+    Measurable fun τ : ℝ => (gammaW τ G).toReal :=
+  ENNReal.measurable_toReal.comp (gammaW_antitone G).measurable
+
+/-- **Uniformly on `[T, 2T]`**: `sup_{τ ≥ T} Γ_τ(q_T) → 0`. -/
+theorem tendsto_gammaW_qSrc_toReal (hh : MemLp h 2 volume) (hB : ∀ x, |h x| ≤ B)
+    (hR : ∀ y, R < ‖y‖ → h y = 0) (hw : HasWeakGrad h a) (ha : MemLp a 2 volume) :
+    Tendsto (fun T : ℝ => (gammaW T (qSrc (molVg T h) (molG T (expW h) h))).toReal) atTop
+      (𝓝 0) := by
+  have := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp (tendsto_gammaW_qSrc hh hB hR hw ha)
+  simpa [Function.comp_def] using this
+
+end GammaLim
 
 end MathlibExt.Analysis.Scattering.W12MollifiedRates3D
