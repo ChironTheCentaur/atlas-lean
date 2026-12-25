@@ -18,6 +18,18 @@ Pointwise bounds on the pair overlap `pairI e a δ w = ∫ 1_{C₀}(v) 1_{C₀}(
 
 * `pairI_le_near`: `ρ ≤ 3a/2 ⇒ pairI ≤ 2464 a δ³ / max δ ρ`;
 * `pairI_le_far`: `3a/2 < ρ ⇒ pairI ≤ (64/3) δ³ √a / √(max δ (a - ρ/2 - 7δ/3))`.
+
+Outer integral over `C₀` (no band count needed): the near part by AH81's good-halves slicing, the
+far part by slicing along the centre direction with the sharp section
+`volume_annulus_section_le_sharp`, the geometry `far_geom` (the cut-off `ρ ≤ 2(a+δ)` is used
+there) and `1/(√M √W) ≤ 1/M + 1/W`. One-dimensional integrals are bounded by powers
+(`lintegral_inv_max_le`), which costs `(a/δ)^θ` instead of a logarithm.
+
+Main results: `tripleConv_habCyl_le_sharp` (explicit constants) and
+`tripleConv_habCyl_le_rpow`: for `64 δ ≤ a` and `0 < θ < 1`,
+`tripleConv(1_{c + C₀})(η) ≤ 10⁶/θ · a^{1+θ} δ^{5-θ}`, against AH81's `a^{7/4} δ^{17/4}`
+(`tripleConv_habCyl_le`). In the band Strichartz estimate this is the gain `1/3 - θ/6` instead of
+`5/24`.
 -/
 
 set_option autoImplicit false
@@ -752,6 +764,76 @@ theorem tripleConv_habCyl_le_sharp {e : R3} (he : ‖e‖ = 1) {a δ θ : ℝ} (
     intro s; rw [succ_nsmul c 2, two_smul]; abel
   simp_rw [hrw]
   exact lintegral_habCyl0_pairI_le he hδ haδ hθ0 hθ1 _
+
+/-- **Clean form (MS1b).** For `64 δ ≤ a` and `0 < θ < 1`:
+`sup_η tripleConv(1_{c + C₀})(η) ≤ 10⁶/θ · a^{1+θ} δ^{5-θ}` (gain `1/3 - θ/6` in (12)). -/
+theorem tripleConv_habCyl_le_rpow {e : R3} (he : ‖e‖ = 1) {a δ θ : ℝ} (hδ : 0 < δ)
+    (haδ : 64 * δ ≤ a) (hθ0 : 0 < θ) (hθ1 : θ < 1) (c η : R3) :
+    tripleConv ({k | k - c ∈ habCyl0 e a δ}.indicator 1) η ≤
+      ENNReal.ofReal (10 ^ 6 / θ * a ^ (1 + θ) * δ ^ (5 - θ)) := by
+  have ha : 0 < a := by linarith
+  refine (tripleConv_habCyl_le_sharp he hδ haδ hθ0 hθ1 c η).trans ?_
+  set t := δ ^ (-θ)
+  set A1 := (3 * (4 * a / 5)) ^ θ
+  set A2 := (3 * (a + δ)) ^ θ
+  have ht : 0 < t := Real.rpow_pos_of_pos hδ _
+  have hA1 : 0 ≤ A1 := by positivity
+  have hA2 : 0 ≤ A2 := by positivity
+  set nearR := 2 * (2 * δ * (2464 * a * δ ^ 3 * (t * (2 * (A1 / θ)))) * (12 * δ))
+  set farR := 2 * δ * (5 * (64 / 3 * δ ^ 3 * √a * √40 * (5 * √a * δ) * (t * (2 * (A2 / θ)))))
+  have hE : 2 * (ENNReal.ofReal (2 * δ) * (ENNReal.ofReal (2464 * a * δ ^ 3) *
+        (ENNReal.ofReal δ ^ (-θ) * (2 * ENNReal.ofReal (A1 / θ)))) * ENNReal.ofReal (12 * δ)) +
+      ENNReal.ofReal (2 * δ) * (5 * (ENNReal.ofReal (64 / 3 * δ ^ 3 * √a * √40 *
+        (5 * √a * δ)) * (ENNReal.ofReal δ ^ (-θ) * (2 * ENNReal.ofReal (A2 / θ))))) =
+      ENNReal.ofReal (nearR + farR) := by
+    rw [ENNReal.ofReal_rpow_of_pos hδ, ENNReal.ofReal_add (by positivity) (by positivity)]
+    simp only [nearR, farR]
+    simp (disch := positivity) only [ENNReal.ofReal_mul, ENNReal.ofReal_ofNat]
+    ring
+  rw [hE]
+  refine ENNReal.ofReal_le_ofReal ?_
+  set u := a ^ θ
+  have hu : 0 ≤ u := by positivity
+  have hA1u : A1 ≤ 12 / 5 * u := by
+    simp only [A1, u]
+    rw [show 3 * (4 * a / 5) = 12 / 5 * a by ring, Real.mul_rpow (by norm_num) ha.le]
+    gcongr
+    calc (12 / 5 : ℝ) ^ θ ≤ (12 / 5 : ℝ) ^ (1 : ℝ) :=
+          Real.rpow_le_rpow_of_exponent_le (by norm_num) hθ1.le
+      _ = 12 / 5 := Real.rpow_one _
+  have hA2u : A2 ≤ 4 * u := by
+    simp only [A2, u]
+    calc (3 * (a + δ)) ^ θ ≤ (4 * a) ^ θ :=
+          Real.rpow_le_rpow (by positivity) (by linarith) hθ0.le
+      _ = 4 ^ θ * a ^ θ := Real.mul_rpow (by norm_num) ha.le
+      _ ≤ 4 * a ^ θ := by
+          gcongr
+          calc (4 : ℝ) ^ θ ≤ (4 : ℝ) ^ (1 : ℝ) :=
+                Real.rpow_le_rpow_of_exponent_le (by norm_num) hθ1.le
+            _ = 4 := Real.rpow_one _
+  have hs : √a * √a = a := Real.mul_self_sqrt ha.le
+  have h40 : √40 ≤ 7 := by rw [Real.sqrt_le_left (by norm_num)]; norm_num
+  have h1 : a ^ (1 + θ) = a * u := by
+    rw [Real.rpow_add ha, Real.rpow_one]
+  have h2 : δ ^ (5 - θ) = δ ^ 5 * t := by
+    rw [sub_eq_add_neg, Real.rpow_add hδ]
+    congr 1
+    exact_mod_cast Real.rpow_natCast δ 5
+  rw [h1, h2]
+  set Z := a * δ ^ 5 * t / θ
+  have hZ : 0 ≤ Z := by positivity
+  have hN : nearR ≤ 236544 * Z * (12 / 5 * u) := by
+    calc nearR = 236544 * Z * A1 := by simp only [nearR, Z]; ring
+      _ ≤ _ := by gcongr
+  have hF : farR ≤ 6400 / 3 * 7 * Z * (4 * u) := by
+    calc farR = 6400 / 3 * √40 * (√a * √a) * (δ ^ 5 * t / θ) * A2 := by
+          simp only [farR]; ring
+      _ = 6400 / 3 * √40 * Z * A2 := by rw [hs]; simp only [Z]; ring
+      _ ≤ _ := by gcongr
+  have hT : 10 ^ 6 / θ * (a * u) * (δ ^ 5 * t) = 10 ^ 6 * Z * u := by
+    simp only [Z]; ring
+  rw [hT]
+  nlinarith [mul_nonneg hZ hu]
 
 end Assembly
 
