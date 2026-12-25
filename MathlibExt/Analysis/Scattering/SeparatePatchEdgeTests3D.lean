@@ -223,4 +223,138 @@ theorem boxNorm_comp_swap01 {L : ℝ} (hL : 0 < L) {g : R3 → ℝ} (hg : ContDi
   rw [pullbackH1Face_embH1] at this
   exact this
 
+/-! ## The face data of the swapped current, from SS3 -/
+
+theorem patchTest_eq_sepOut (L R₀' : ℝ) (y₀ : ℝ × ℝ) (r : ℝ) :
+    patchTest L R₀' y₀ r = sepTest (patchCutoff L R₀') (bumpTest r y₀.1) (bumpTest r y₀.2) ∘
+      (faceIso 0 true).symm := funext fun x => by rw [sepOut_apply]; rfl
+
+set_option maxHeartbeats 800000 in
+-- the chain of seven pairing identities elaborates slowly
+/-- **Weak face smallness of the swapped current difference.** SS3 for the original
+conductivities (input: a patch test on the Dirichlet face, swapped; output: the thinned original
+output `H'`) bounds the face integral of the swapped current difference `D` against every patch
+test on the face `{x₀ = L/2}`. -/
+theorem face_patch_weak {L c C : ℝ} (hL : 0 < L) (hc : 0 < c) {γ₁ γ₂ : R3 → ℝ}
+    (hγ₁ : Continuous γ₁) (hγ₂ : Continuous γ₂) (hb₁ : ∀ x, c ≤ γ₁ x ∧ γ₁ x ≤ C)
+    (hb₂ : ∀ x, c ≤ γ₂ x ∧ γ₂ x ≤ C) {σ β w₁ w₂ R₀' r K : ℝ} {V_D : Set R3}
+    (hσ0 : 0 ≤ σ) (hσL : σ < L / 2) (hR₀'0 : 0 ≤ R₀') (hw₁ : 0 < w₁) (hw₁L : w₁ ≤ L) (hw₂ : 0 < w₂) (hw₂L : w₂ ≤ L)
+    (hR₀' : R₀' < L / 2) (hr : 0 < r) {y₀ : ℝ × ℝ} (hy1 : |y₀.1| + r ≤ L / 2)
+    (hy2 : |y₀.2| + r ≤ L / 2) {θ₁ θ₂ : ℝ → ℝ} (hθ₁ : ContDiff ℝ ∞ θ₁) (hθ₂ : ContDiff ℝ ∞ θ₂)
+    (hθ₁e : θ₁ (L / 2) = 0 ∧ θ₁ (-(L / 2)) = 0) (hθ₂e : θ₂ (L / 2) = 0 ∧ θ₂ (-(L / 2)) = 0)
+    {D : R3 → ℝ}
+    (hcur : ∀ G : R3 → ℝ, ∀ hG : ContDiff ℝ ∞ G, tsupport G ⊆ edgeN L σ β β →
+      weakAnisoDtNPairing hL hc (continuous_isoMat3 (hγ₁.comp (faceIso 1 true).continuous))
+          (isAnisoElliptic_isoMat3 (γ := γ₁ ∘ faceIso 1 true) fun x => hb₁ (faceIso 1 true x))
+          (embH1 L hL (sepTest (chiN L σ) θ₁ θ₂ ∘ (faceIso 1 true).symm)
+            (contDiff_one_of_top (contDiff_comp_faceIso_symm 1 true
+              (contDiff_sepTest (contDiff_chiN L σ) hθ₁ hθ₂))))
+          (embH1 L hL G (contDiff_one_of_top hG)) -
+        weakAnisoDtNPairing hL hc (continuous_isoMat3 (hγ₂.comp (faceIso 1 true).continuous))
+          (isAnisoElliptic_isoMat3 (γ := γ₂ ∘ faceIso 1 true) fun x => hb₂ (faceIso 1 true x))
+          (embH1 L hL (sepTest (chiN L σ) θ₁ θ₂ ∘ (faceIso 1 true).symm)
+            (contDiff_one_of_top (contDiff_comp_faceIso_symm 1 true
+              (contDiff_sepTest (contDiff_chiN L σ) hθ₁ hθ₂))))
+          (embH1 L hL G (contDiff_one_of_top hG)) =
+        ∫ y in boxCube 2 L, G (boxPoint b3 0 (L / 2) y) * D (boxPoint b3 0 (L / 2) y))
+    (hSS3 : ∀ (g : R3 → ℝ) (hg : ContDiff ℝ ∞ g), VanishesOffPatch L V_D g →
+      (∀ x, IsBoxBdryPoint L x → σ < x 0 → g x = 0) →
+      ∀ (G : R3 → ℝ) (hG : ContDiff ℝ ∞ G), tsupport G ⊆ nearN L σ →
+        |weakAnisoDtNPairing hL hc (continuous_isoMat3 hγ₁) (isAnisoElliptic_isoMat3 hb₁)
+            (embH1 L hL g (contDiff_one_of_top hg)) (embH1 L hL G (contDiff_one_of_top hG)) -
+          weakAnisoDtNPairing hL hc (continuous_isoMat3 hγ₂) (isAnisoElliptic_isoMat3 hb₂)
+            (embH1 L hL g (contDiff_one_of_top hg)) (embH1 L hL G (contDiff_one_of_top hG))| ≤
+          K * boxNorm L (embH1 L hL g (contDiff_one_of_top hg)) *
+            ∫ y in boxCube 2 L, |G (boxPoint b3 0 (L / 2) y)|)
+    (hK : 0 ≤ K)
+    (hH'N : tsupport (sepTest (thinP L w₁) θ₁ θ₂ ∘ (faceIso 0 true).symm) ⊆ nearN L σ)
+    (hP'E : tsupport (sepTest (thinP L w₂) (bumpTest r y₀.1) (bumpTest r y₀.2) ∘
+      (faceIso 0 true).symm) ⊆ edgeN L σ β β)
+    (hPV : VanishesOffPatch L V_D (patchTest L R₀' y₀ r ∘ swap01))
+    (hP0 : ∀ x, IsBoxBdryPoint L x → σ < x 0 → (patchTest L R₀' y₀ r ∘ swap01) x = 0) :
+    |∫ y in boxCube 2 L, patchTest L R₀' y₀ r (boxPoint b3 0 (L / 2) y) *
+        D (boxPoint b3 0 (L / 2) y)| ≤
+      K * (∫ y in boxCube 2 L, |(sepTest (thinP L w₁) θ₁ θ₂ ∘ (faceIso 0 true).symm)
+        (boxPoint b3 0 (L / 2) y)|) * patchTestConst L R₀' r := by
+  -- the functions
+  set P := patchTest L R₀' y₀ r with hPdef
+  set P' := sepTest (thinP L w₂) (bumpTest r y₀.1) (bumpTest r y₀.2) ∘ (faceIso 0 true).symm
+    with hP'def
+  set f := sepTest (chiN L σ) θ₁ θ₂ ∘ (faceIso 1 true).symm with hfdef
+  set H := sepTest (chiN L σ) θ₁ θ₂ ∘ (faceIso 0 true).symm with hHdef
+  set H' := sepTest (thinP L w₁) θ₁ θ₂ ∘ (faceIso 0 true).symm with hH'def
+  have hP : ContDiff ℝ ∞ P := contDiff_patchTest L R₀' y₀ r
+  have hP' : ContDiff ℝ ∞ P' := contDiff_comp_faceIso_symm 0 true
+    (contDiff_sepTest (contDiff_thinP L w₂) ((contDiff_bumpTest r y₀.1).of_le (by simp))
+      ((contDiff_bumpTest r y₀.2).of_le (by simp)))
+  have hf : ContDiff ℝ ∞ f := contDiff_comp_faceIso_symm 1 true
+    (contDiff_sepTest (contDiff_chiN L σ) hθ₁ hθ₂)
+  have hH : ContDiff ℝ ∞ H := contDiff_comp_faceIso_symm 0 true
+    (contDiff_sepTest (contDiff_chiN L σ) hθ₁ hθ₂)
+  have hH' : ContDiff ℝ ∞ H' := contDiff_comp_faceIso_symm 0 true
+    (contDiff_sepTest (contDiff_thinP L w₁) hθ₁ hθ₂)
+  have hPs : ContDiff ℝ ∞ (P ∘ swap01) := contDiff_comp_faceIso 1 true hP
+  have hL0 : (0 : ℝ) ≤ L := hL.le
+  have hbump := bumpTest_edges hr hy1
+  have hbump2 := bumpTest_edges hr hy2
+  -- step 1: on the face `P = P'`
+  have e1 : ∫ y in boxCube 2 L, P (boxPoint b3 0 (L / 2) y) * D (boxPoint b3 0 (L / 2) y) =
+      ∫ y in boxCube 2 L, P' (boxPoint b3 0 (L / 2) y) * D (boxPoint b3 0 (L / 2) y) := by
+    refine integral_congr_ae (ae_of_all _ fun y => ?_)
+    have h0 : boxPoint b3 0 (L / 2) y 0 = L / 2 := by rw [boxPoint_b3_coord]; simp
+    simp only [hPdef, hP'def, patchTest_eq_sepOut, sepOut_apply, h0, patchCutoff_face hR₀',
+      thinP_half hw₂]
+  -- step 3: `P'` and `P` have the same boundary values
+  have hPP' : ∀ x, IsBoxBdryPoint L x → P' x = P x := by
+    rw [hPdef, patchTest_eq_sepOut]
+    exact sepOut_bdry_congr hL0 (by rw [thinP_half hw₂, patchCutoff_face hR₀'])
+      (by rw [thinP_neg hw₂ hw₂L, patchCutoff_eq_zero hR₀' (by linarith)]) hbump hbump2
+  have hHH' : ∀ x, IsBoxBdryPoint L x → H x = H' x :=
+    sepOut_bdry_congr hL0 (by rw [chiN_half hσL, thinP_half hw₁])
+      (by rw [chiN_zero hσL (by linarith), thinP_neg hw₁ hw₁L]) hθ₁e hθ₂e
+  -- the pairing of one conductivity, rewritten from the swapped edge test to SS3's form
+  have chain : ∀ {γ : R3 → ℝ} (hγ : Continuous γ) (hb : ∀ x, c ≤ γ x ∧ γ x ≤ C),
+      weakAnisoDtNPairing hL hc (continuous_isoMat3 (hγ.comp (faceIso 1 true).continuous))
+          (isAnisoElliptic_isoMat3 (γ := γ ∘ faceIso 1 true) fun x => hb (faceIso 1 true x))
+          (embH1 L hL f (contDiff_one_of_top hf)) (embH1 L hL P' (contDiff_one_of_top hP')) =
+        weakAnisoDtNPairing hL hc (continuous_isoMat3 hγ) (isAnisoElliptic_isoMat3 hb)
+          (embH1 L hL (P ∘ swap01) (contDiff_one_of_top hPs))
+          (embH1 L hL H' (contDiff_one_of_top hH')) := by
+    intro γ hγ hb
+    have c1 := weakAnisoDtNPairing_congr_bdry hL hc
+      (continuous_isoMat3 (hγ.comp (faceIso 1 true).continuous))
+      (isAnisoElliptic_isoMat3 (γ := γ ∘ faceIso 1 true) fun x => hb (faceIso 1 true x))
+      (hf.of_le (by simp)) (hf.of_le (by simp)) (hP'.of_le (by simp)) (hP.of_le (by simp))
+      (fun _ _ => rfl) hPP'
+    have c2 := pairing_swap01_of_eq hL hc hγ hb (contDiff_one_of_top hH)
+      (contDiff_one_of_top hPs) (contDiff_one_of_top hf) (contDiff_one_of_top hP)
+      (sepOut_comp_swap01 _ _ _).symm (by funext x; simp only [Function.comp_apply, swap01_swap01])
+    have c3 := weakAnisoDtNPairing_congr_bdry hL hc (continuous_isoMat3 hγ)
+      (isAnisoElliptic_isoMat3 hb) (hPs.of_le (by simp)) (hPs.of_le (by simp))
+      (hH.of_le (by simp)) (hH'.of_le (by simp)) (fun _ _ => rfl) hHH'
+    calc _ = weakAnisoDtNPairing hL hc
+          (continuous_isoMat3 (hγ.comp (faceIso 1 true).continuous))
+          (isAnisoElliptic_isoMat3 (γ := γ ∘ faceIso 1 true) fun x => hb (faceIso 1 true x))
+          (embH1 L hL f (contDiff_one_of_top hf)) (embH1 L hL P (contDiff_one_of_top hP)) := c1
+      _ = weakAnisoDtNPairing hL hc (continuous_isoMat3 hγ) (isAnisoElliptic_isoMat3 hb)
+          (embH1 L hL H (contDiff_one_of_top hH))
+          (embH1 L hL (P ∘ swap01) (contDiff_one_of_top hPs)) := c2
+      _ = weakAnisoDtNPairing hL hc (continuous_isoMat3 hγ) (isAnisoElliptic_isoMat3 hb)
+          (embH1 L hL (P ∘ swap01) (contDiff_one_of_top hPs))
+          (embH1 L hL H (contDiff_one_of_top hH)) := weakAnisoDtNPairing_symm _ _ _ _ _ _
+      _ = _ := c3
+  rw [e1, ← hcur P' hP' hP'E, chain hγ₁ hb₁, chain hγ₂ hb₂]
+  refine (hSS3 (P ∘ swap01) hPs hPV hP0 H' hH' hH'N).trans ?_
+  have hn : boxNorm L (embH1 L hL (P ∘ swap01) (contDiff_one_of_top hPs)) ≤
+      patchTestConst L R₀' r := by
+    rw [boxNorm_comp_swap01 hL (contDiff_one_of_top hP)]
+    exact norm_patchTest_le hL hR₀' y₀ hr
+  have hI : 0 ≤ ∫ y in boxCube 2 L, |H' (boxPoint b3 0 (L / 2) y)| :=
+    setIntegral_nonneg (measurableSet_boxCube 2 L) fun _ _ => abs_nonneg _
+  calc K * boxNorm L (embH1 L hL (P ∘ swap01) (contDiff_one_of_top hPs)) *
+        ∫ y in boxCube 2 L, |H' (boxPoint b3 0 (L / 2) y)|
+      ≤ K * patchTestConst L R₀' r * ∫ y in boxCube 2 L, |H' (boxPoint b3 0 (L / 2) y)| :=
+        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hn hK) hI
+    _ = _ := by ring
+
 end MathlibExt.Analysis.Scattering.SeparatePatchEdgeTests3D
