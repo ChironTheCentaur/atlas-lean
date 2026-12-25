@@ -133,7 +133,7 @@ wrap() {
   echo "$cid $st rc=$rc secs=$(( $(date +%s) - s )) cpu=$cpu gen=0 tier=wrap host=$host"
 }
 # pool J FN: FN on each input line (up to two words), at most J at once, each in its own subshell
-pool() { local n=$1 f=$2 a b; while read -r a b; do while [ "$(jobs -rp | wc -l)" -ge "$n" ]; do wait -n; done; ( $f "$a" $b ) & done; wait; }
+pool() { local n=$1 f=$2 a b; while read -r a b; do while [ "$(jobs -rp | wc -l)" -ge "$n" ]; do wait -n; done; ( set +u; $f "$a" $b ) & done; wait; }   # set +u: as under the former xargs bash -c
 export -f memtry slotmem one wrap; export DUMP SL PC TN DP MP NS LOG DONELIST
 awk -F'\t' '$2=="OK"{print $1}' "$DUMP" > "$LOG/ok.list"
 if [ "${SHARE:-1}" = 1 ] && [ -f "$LOG/table.json" ]; then
