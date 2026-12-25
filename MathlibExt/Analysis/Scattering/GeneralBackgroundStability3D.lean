@@ -14,17 +14,17 @@ public import MathlibExt.Analysis.Scattering.CurvedPestovStability3D
 
 `HolderRayStability3D.exists_gauge_holder_of_ray_bounds` (rung S1 of #1338) proves the analytic core
 of Hölder stability for boundary rigidity, `|f| ≤ C η^{1/10}` from `-η ≤ I f ≤ C₀ M² + η`, for a
-conformal background `e^{2μ}δ` with `μ = μ(x₀)` and **non-positive curvature**. The curvature sign is
-used once: to get the stability estimate of the linearised problem (Pestov identity). Stefanov and
-Uhlmann (Duke 2004; JAMS 2005, Thm 5) take instead the hypothesis that the ray transform `I_{g₀}` is
-**s-injective**, in the form of a stability estimate for the solenoidal part.
+conformal background `e^{2μ}δ` with `μ = μ(x₀)` and **non-positive curvature**. The curvature
+sign is used once: to get the stability estimate of the linearised problem (Pestov identity).
+Stefanov and Uhlmann (Duke 2004; JAMS 2005, Thm 5) take instead the hypothesis that the ray
+transform `I_{g₀}` is **s-injective**, in the form of a stability estimate for the solenoidal part.
 
 This file isolates that input as two named hypotheses and proves the Hölder core from them, with no
 curvature assumption:
 
-* `TensorStabilityEstimate`: s-injectivity with stability. Every compactly supported symmetric `f` is
-  `d^s W + (remainder)`, `W = 0` on `∂Ω`, with the weighted `L²` norm of the remainder bounded by
-  `C ‖(I f, ∇_s I f)‖²_{L²}`. This is the linear input of Stefanov–Uhlmann.
+* `TensorStabilityEstimate`: s-injectivity with stability. Every compactly supported symmetric
+  `f` is `d^s W + (remainder)`, `W = 0` on `∂Ω`, with the weighted `L²` norm of the remainder
+  bounded by `C ‖(I f, ∇_s I f)‖²_{L²}`. This is the linear input of Stefanov–Uhlmann.
 * `GaugeStabilityEstimate`: the same estimate for `f` itself in semigeodesic gauge `f(∂₀, ·) = 0`.
 
 Results:
@@ -32,14 +32,15 @@ Results:
   `GaugeStabilityEstimate` whenever the vertical lines are geodesics (`∂ᵢ μ = 0` for `i ≠ 0`). No
   curvature sign.
 * `tensorStabilityEstimate_of_curvForm_nonpos`: the Pestov route, for `K ≤ 0`.
-* `exists_gauge_holder_of_gauge_stability` and `exists_gauge_holder_of_tensor_stability`: the Hölder core
-  of S1 from the named hypothesis instead of `K ≤ 0`.
+* `exists_gauge_holder_of_gauge_stability` and `exists_gauge_holder_of_tensor_stability`: the
+  Hölder core of S1 from the named hypothesis instead of `K ≤ 0`.
 * `tensorStabilityEstimate_tilt`, `exists_gauge_holder_tilt`: a named background that is **not**
   hyperbolic and not flat, `g₀ = e^{2a x₀}δ` with `0 < a`, `a (R + 1) ≤ 1/6`, on a ball. Here the
   hypothesis is proved.
 * `curvForm_tilt_e0_e1`, `curvForm_tilt_e1_e2`, `not_constantCurvature_tilt`: the sectional
-  curvatures of `e^{2a x₀}δ` are `0` on the plane `(∂₀, ∂₁)` and `-a² e^{-2a x₀}` on `(∂₁, ∂₂)`, so it
-  has no constant curvature at any point (`curvForm_hyp_eq`: the hyperbolic background has `-1`).
+  curvatures of `e^{2a x₀}δ` are `0` on the plane `(∂₀, ∂₁)` and `-a² e^{-2a x₀}` on `(∂₁, ∂₂)`,
+  so it has no constant curvature at any point (`curvForm_hyp_eq`: the hyperbolic background has
+  `-1`).
 
 On paper: Stefanov–Uhlmann, Duke 123 (2004) and JAMS 18 (2005) Thm 5. This is a step toward a
 first Lean formalization, not new mathematics.
