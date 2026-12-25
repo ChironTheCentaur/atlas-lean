@@ -18,7 +18,25 @@ arXiv 2612.17170v3, proof of `lem:step7c-w12`, the "low rows and columns" of (3.
 
 ## Status
 
-PARTIAL. Section `Symbol` (symbol realisations of `Lφ`, `Ld m` on the low bands) in progress.
+DONE (first formalization of this step). Headline `lowPieces_besselBound`: the three conclusions are
+verbatim the hypotheses `h₁ h₂ h₃` of `exists_refOp_split` with
+`Tg := opT hτ.ne' F (formR (habZeta τ F) r V G Lφ Ld)` and
+`M = lowPiecesM R τ r V G = C₁ R · τ³ · ∫‖r‖² + C₂ R · τ · (gammaW τ (qSrc V G)).toReal`.
+
+## Route
+
+* `SymRealise`: `Lφ`, `Ld m` act on the low band `lowCut τ R'` as `η · 𝓕⁻(a · kLow · 𝓕v)`, symbols
+  `1`, `2πi⟨ξ, e_m⟩` (closed under `+`, `•`).
+* `LowFamily.fourier_opPert_lowCut` (Fubini, `c ∈ L¹`): `𝓕(𝒜ℛ𝒜 ℒ v)(ξ) = |p(2πξ)|^{-1/2} ⟪K_ξ, 𝓕v⟫`,
+  so `besselBound_opPert_lowCut` (Hilbert–Schmidt) and, via the adjoint family `swap`, the three
+  pieces
+  (`besselBound_pieces`).
+* `kern0_identity`: for `ζ = habZeta τ F` the principal symbol of `formR` is exactly
+  `-½ m_τ(2πξ', 2π(ξ'-ξ))`
+  (`ζ·ζ = 0`), the rest `q̂ = 𝓕V + 2πi u·𝓕G`.
+* `core_bound`: change of variables `k = 2πξ'`, `η = 2π(ξ'-ξ)` and `(3.7)` (`body_principal`,
+  `body_scalar`); `lintegral_fourier_sq` (Plancherel on `L¹ ∩ L²`) turns `∫|𝓕r|²` into `‖r‖₂²`;
+  `gammaW_qSrc_lt_top` shows `Γ_q(τ) < ∞`.
 -/
 
 set_option autoImplicit false
@@ -349,7 +367,8 @@ theorem SymRealise.add {hτ : 0 < τ} {η : R3 → ℝ} {L₁ L₂ : HabXDotSp �
   obtain ⟨A₂, hA₂⟩ := exists_bound_lowSet' ha₂ τ R
   have i₁ := integrable_sym_mul_kLow_mul (F := F) hτ hR ha₁.aestronglyMeasurable hA₁ v
   have i₂ := integrable_sym_mul_kLow_mul (F := F) hτ hR ha₂.aestronglyMeasurable hA₂ v
-  filter_upwards [Lp.coeFn_add (L₁ (opA hτ.ne' F (lowCut τ R v))) (L₂ (opA hτ.ne' F (lowCut τ R v))),
+  filter_upwards [Lp.coeFn_add (L₁ (opA hτ.ne' F (lowCut τ R v)))
+    (L₂ (opA hτ.ne' F (lowCut τ R v))),
     h₁ R hR v, h₂ R hR v] with x e e1 e2
   rw [add_apply, e, Pi.add_apply, e1, e2, ← mul_add,
     ← fourierInv_add_of_integrable i₁ i₂]
@@ -379,7 +398,8 @@ theorem besselBound_of_adjoint {A : L2 →L[ℂ] L2} {M : ℝ} (h : BesselBound 
   have hv : Orthonormal ℂ (fun j : Fin s.card => b (s.equivFin.symm j)) :=
     b.orthonormal.comp _ (Subtype.val_injective.comp s.equivFin.symm.injective)
   have := h s.card _ hv
-  calc ∑ i ∈ s, ‖adjoint A (b i)‖ ^ 2 = ∑ j : Fin s.card, ‖adjoint A (b (s.equivFin.symm j))‖ ^ 2 := by
+  calc ∑ i ∈ s, ‖adjoint A (b i)‖ ^ 2
+      = ∑ j : Fin s.card, ‖adjoint A (b (s.equivFin.symm j))‖ ^ 2 := by
         rw [← Finset.sum_coe_sort s]
         exact (Fintype.sum_equiv s.equivFin _ _ fun i => by simp).trans rfl
     _ ≤ M := this
@@ -1120,7 +1140,8 @@ theorem fourier_star_Lp (c : Lp ℂ ∞ (volume : Measure R3)) (u : R3) :
   rw [hx, Pi.star_apply, map_mul, conj_ch, inner_neg_right, neg_neg]
   rfl
 
-/-- `q̂ = 𝓕V + 2πi u·𝓕G`, the Fourier transform of `V + div G` (with `𝓕 f(u) = ∫ e^{-2πi x·u} f`). -/
+/-- `q̂ = 𝓕V + 2πi u·𝓕G`, the Fourier transform of `V + div G`
+(with `𝓕 f(u) = ∫ e^{-2πi x·u} f`). -/
 def qSrcHat (V : Lp ℂ ∞ (volume : Measure R3)) (G : Fin 3 → Lp ℂ ∞ (volume : Measure R3))
     (u : R3) : ℂ :=
   𝓕 (V : R3 → ℂ) u + 2 * π * Complex.I * ∑ m, (u m : ℂ) * 𝓕 (G m : R3 → ℂ) u
@@ -1334,7 +1355,8 @@ def frFamily (hτ : 0 < τ) {η : R3 → ℝ} (r V : Lp ℂ ∞ (volume : Measur
         (continuous_const.mul continuous_const)
       show SymRealise hτ F η (Ld m - (starRingEnd ℂ) (habZeta τ F m) • Lφ)
         (fun ξ => dSym (unitE m) ξ + -(starRingEnd ℂ) (habZeta τ F m) * (1 : R3 → ℂ) ξ)
-      have e : -((starRingEnd ℂ) (habZeta τ F m) • Lφ) = (-(starRingEnd ℂ) (habZeta τ F m)) • Lφ := by
+      have e : -((starRingEnd ℂ) (habZeta τ F m) • Lφ) =
+          (-(starRingEnd ℂ) (habZeta τ F m)) • Lφ := by
         ext ψ; simp
       rw [sub_eq_add_neg, e]
       exact h
@@ -1390,8 +1412,8 @@ theorem frFamily_kern0 (ξ ξ' : R3) :
       kerFR τ F (𝓕 (r : R3 → ℂ)) (qSrcHat V G) ξ ξ' := by
   have h := kern0_identity (τ := τ) (F := F) ξ ξ' (𝓕 (r : R3 → ℂ) (ξ - ξ'))
     (𝓕 (V : R3 → ℂ) (ξ - ξ')) (fun m => 𝓕 (G m : R3 → ℂ) (ξ - ξ'))
-  rw [Fintype.sum_sum_type, Fintype.sum_sum_type, Fintype.sum_sum_type, Fintype.sum_unique (ι := Unit),
-    kerFR_eq, qSrcHat]
+  rw [Fintype.sum_sum_type, Fintype.sum_sum_type, Fintype.sum_sum_type,
+    Fintype.sum_unique (ι := Unit), kerFR_eq, qSrcHat]
   simp only [frFamily, Sum.elim_inl, Sum.elim_inr, fourier_neg_Lp, Pi.one_apply] at h ⊢
   linear_combination h
 
@@ -1548,7 +1570,8 @@ theorem gammaW_qSrc_lt_top (hτ : 0 < τ) (V : Lp ℂ ∞ (volume : Measure R3))
   set ind : R3 → ℝ≥0∞ := (ball (0 : R3) 1).indicator fun η => (ENNReal.ofReal (τ * ‖η‖))⁻¹ * K
     with hinddef
   have ha : Measurable a :=
-    ((continuous_fourier_of_integrable hVi).comp (continuous_const_smul r)).measurable.eNorm.pow_const 2
+    ((continuous_fourier_of_integrable hVi).comp
+      (continuous_const_smul r)).measurable.eNorm.pow_const 2
   have hb : ∀ m, Measurable (b m) := fun m =>
     ((continuous_fourier_of_integrable (hGi m)).comp
       (continuous_const_smul r)).measurable.eNorm.pow_const 2
@@ -1589,7 +1612,8 @@ theorem gammaW_qSrc_lt_top (hτ : 0 < τ) (V : Lp ℂ ∞ (volume : Measure R3))
   rw [lintegral_add_left hA, lintegral_const_mul _ hia, lintegral_add_left hind,
     lintegral_const_mul _ hb012, lintegral_add_left hb01, lintegral_add_left (hb 0)]
   have hI : ∫⁻ η, ind η < ⊤ := by
-    rw [hinddef, lintegral_indicator measurableSet_ball, lintegral_mul_const' _ _ ENNReal.ofReal_ne_top]
+    rw [hinddef, lintegral_indicator measurableSet_ball,
+      lintegral_mul_const' _ _ ENNReal.ofReal_ne_top]
     exact ENNReal.mul_lt_top (lintegral_ball_inv_lt_top hτ) ENNReal.ofReal_lt_top
   have hB : ∀ m, ∫⁻ η, b m η < ⊤ := fun m => lintegral_fourier_smul_lt_top (G m) (hGi m)
   have hAa : ∫⁻ η, a η < ⊤ := lintegral_fourier_smul_lt_top V hVi
@@ -1597,5 +1621,119 @@ theorem gammaW_qSrc_lt_top (hτ : 0 < τ) (V : Lp ℂ ∞ (volume : Measure R3))
     ENNReal.mul_lt_top (by simp) (ENNReal.add_lt_top.2 ⟨ENNReal.add_lt_top.2 ⟨hB 0, hB 1⟩, hB 2⟩)⟩
 
 end Finite
+
+
+/-! ## Section 11: the low pieces of `T_g - 𝒮` (b5) -/
+
+section LowPieces
+
+open MathlibExt.Analysis.Scattering.HabermanCGOSobolev3D
+
+variable {τ : ℝ} {F : HabFrame}
+
+/-- The principal constant: `M = C₁(R) τ³ ‖r‖₂² + C₂(R) τ Γ_q(τ)`. -/
+def C₁ (R : ℝ) : ℝ := ((2 * π) ^ 6)⁻¹ * (2 * (bodyC R / 4)) * (2 * π) ^ 3
+
+/-- The source constant. -/
+def C₂ (R : ℝ) : ℝ := ((2 * π) ^ 6)⁻¹ * (2 * convC R)
+
+/-- **The b5 Bessel constant** `C₁(R) τ³ ‖r‖₂² + C₂(R) τ Γ_q(τ)`, `q = V + div G`
+(`Γ_q(τ) = gammaW τ (qSrc V G)`, finite by `gammaW_qSrc_lt_top`). -/
+def lowPiecesM (R τ : ℝ) (r V : Lp ℂ ∞ (volume : Measure R3))
+    (G : Fin 3 → Lp ℂ ∞ (volume : Measure R3)) : ℝ :=
+  C₁ R * τ ^ 3 * (∫ x, ‖(r : R3 → ℂ) x‖ ^ 2) + C₂ R * τ * (gammaW τ (qSrc V G)).toReal
+
+theorem lowPiecesM_nonneg {R : ℝ} (hR : 0 ≤ R) (hτ : 0 < τ) (r V : Lp ℂ ∞ (volume : Measure R3))
+    (G : Fin 3 → Lp ℂ ∞ (volume : Measure R3)) : 0 ≤ lowPiecesM R τ r V G := by
+  have h1 : 0 ≤ C₁ R := by have := bodyC_nonneg hR; unfold C₁; positivity
+  have h2 : 0 ≤ C₂ R := by have := (convC_pos hR).le; unfold C₂; positivity
+  unfold lowPiecesM
+  exact add_nonneg (mul_nonneg (mul_nonneg h1 (pow_nonneg hτ.le 3))
+    (integral_nonneg fun x => sq_nonneg ‖(r : R3 → ℂ) x‖))
+    (mul_nonneg (mul_nonneg h2 hτ.le) ENNReal.toReal_nonneg)
+
+theorem continuous_qSrcHat (V : Lp ℂ ∞ (volume : Measure R3))
+    (G : Fin 3 → Lp ℂ ∞ (volume : Measure R3)) (hVi : Integrable (V : R3 → ℂ))
+    (hGi : ∀ m, Integrable (G m : R3 → ℂ)) : Continuous (qSrcHat V G) := by
+  have hV := continuous_fourier_of_integrable hVi
+  have hG := fun m => continuous_fourier_of_integrable (hGi m)
+  have hc : ∀ m : Fin 3, Continuous fun u : R3 => ((u m : ℝ) : ℂ) := fun m =>
+    Complex.continuous_ofReal.comp (PiLp.continuous_apply 2 _ m)
+  unfold qSrcHat
+  simp only [Fin.sum_univ_three]
+  exact hV.add (continuous_const.mul ((((hc 0).mul (hG 0)).add ((hc 1).mul (hG 1))).add
+    ((hc 2).mul (hG 2))))
+
+theorem coreRHS_eq (hτ : 0 < τ) {R : ℝ} (hR : 0 ≤ R) (r V : Lp ℂ ∞ (volume : Measure R3))
+    (G : Fin 3 → Lp ℂ ∞ (volume : Measure R3)) (hri : Integrable (r : R3 → ℂ))
+    (hVi : Integrable (V : R3 → ℂ)) (hGi : ∀ m, Integrable (G m : R3 → ℂ)) :
+    coreRHS τ R (𝓕 (r : R3 → ℂ)) (qSrcHat V G) = ENNReal.ofReal (lowPiecesM R τ r V G) := by
+  have hm : Measurable fun ξ => ‖𝓕 (r : R3 → ℂ) ξ‖ₑ ^ 2 :=
+    (continuous_fourier_of_integrable hri).measurable.eNorm.pow_const 2
+  have hIA : ∫⁻ η, ‖𝓕 (r : R3 → ℂ) (-((2 * π)⁻¹ • η))‖ₑ ^ 2 =
+      ENNReal.ofReal ((2 * π) ^ 3) * ENNReal.ofReal (∫ x, ‖(r : R3 → ℂ) x‖ ^ 2) := by
+    have h := lintegral_neg_eq_self (μ := (volume : Measure R3))
+      (fun η => ‖𝓕 (r : R3 → ℂ) ((2 * π)⁻¹ • η)‖ₑ ^ 2)
+    simp only [smul_neg] at h
+    rw [h, lintegral_comp_smul_eq hm, lintegral_fourier_sq_Linf r hri]
+  have hG : (gammaW τ fun η => ‖qSrcHat V G (-((2 * π)⁻¹ • η))‖ₑ ^ 2) = gammaW τ (qSrc V G) := by
+    rw [← gammaW_comp_neg τ (qSrc V G)]
+    congr 1
+    funext η
+    rw [qSrc, smul_neg]
+  have hfin := (gammaW_qSrc_lt_top hτ V G hVi hGi).ne
+  rw [coreRHS, hIA, hG, ← ENNReal.ofReal_toReal hfin]
+  have hB : 0 ≤ bodyC R * τ ^ 3 / 4 := by have := bodyC_nonneg hR; positivity
+  have hC := (convC_pos hR).le
+  have ha : 0 ≤ ∫ x, ‖(r : R3 → ℂ) x‖ ^ 2 := integral_nonneg fun x => by positivity
+  have hg := (ENNReal.toReal_nonneg : 0 ≤ (gammaW τ (qSrc V G)).toReal)
+  rw [← ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ (2 * π) ^ 3),
+    ← ENNReal.ofReal_mul hB, two_mul_ofReal,
+    ← ENNReal.ofReal_mul hC, ← ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ convC R * τ),
+    two_mul_ofReal,
+    ← ENNReal.ofReal_add (by positivity) (by positivity),
+    ← ENNReal.ofReal_mul (by positivity)]
+  congr 1
+  unfold lowPiecesM C₁ C₂
+  ring
+
+/-- **b5: the three low pieces of `T_g − 𝒮` are bounded by `(3.7)`, per frame.**
+For `T_g = 𝒯(formR(ζ) r V G)` with `ζ = habZeta τ F`, coefficients in `L¹ ∩ L∞` living where
+`η = 1`, each of `ℒ T_g ℋ`, `ℋ T_g ℒ`, `ℒ (T_g − 𝒮₀) ℒ` satisfies the Bessel bound with
+`M = C₁(R) τ³ ‖r‖₂² + C₂(R) τ Γ_q(τ)`, `q = V + div G`. These are the hypotheses `h₁ h₂ h₃`
+of `exists_refOp_split`. -/
+theorem lowPieces_besselBound (hτ : 0 < τ) {R : ℝ} (hR : 0 ≤ R)
+    {Φ : HabXDotSp τ F → R3 → ℂ} {DΦ : R3 → HabXDotSp τ F → R3 → ℂ}
+    (hΦ : ∀ u, Φ (habEmbedDot τ F u) =ᵐ[volume] ⇑u)
+    (hDΦ : ∀ m u, DΦ m (habEmbedDot τ F u) =ᵐ[volume] ⇑(∂_{m} u : 𝓢(R3, ℂ)))
+    {η : R3 → ℝ} (hη : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) η) (hηc : HasCompactSupport η)
+    {Lφ : HabXDotSp τ F →L[ℂ] L2} (hLφ : ∀ ψ, Lφ ψ =ᵐ[volume] fun x => (η x : ℂ) * Φ ψ x)
+    {Ld : Fin 3 → HabXDotSp τ F →L[ℂ] L2}
+    (hLd : ∀ m ψ, Ld m ψ =ᵐ[volume] fun x => (η x : ℂ) * DΦ (unitE m) ψ x)
+    (r V : Lp ℂ ∞ (volume : Measure R3)) (G : Fin 3 → Lp ℂ ∞ (volume : Measure R3))
+    (hri : Integrable (r : R3 → ℂ)) (hVi : Integrable (V : R3 → ℂ))
+    (hGi : ∀ m, Integrable (G m : R3 → ℂ))
+    (hηr : ∀ᵐ x ∂volume, ((η x : ℂ)) ^ 2 * r x = r x)
+    (hηV : ∀ᵐ x ∂volume, ((η x : ℂ)) ^ 2 * V x = V x)
+    (hηG : ∀ m, ∀ᵐ x ∂volume, ((η x : ℂ)) ^ 2 * G m x = G m x) :
+    BesselBound (lowCut τ R * opT hτ.ne' F (formR (habZeta τ F) r V G Lφ Ld) * highCut τ R)
+        (lowPiecesM R τ r V G) ∧
+      BesselBound (highCut τ R * opT hτ.ne' F (formR (habZeta τ F) r V G Lφ Ld) * lowCut τ R)
+        (lowPiecesM R τ r V G) ∧
+      BesselBound (lowCut τ R * (opT hτ.ne' F (formR (habZeta τ F) r V G Lφ Ld) -
+        opT0L hτ.ne' F) * lowCut τ R) (lowPiecesM R τ r V G) := by
+  have hSφ := symRealise_Lφ hτ hΦ hη hηc hLφ
+  have hSd : ∀ m, SymRealise hτ F η (Ld m) (dSym (unitE m)) := fun m =>
+    symRealise_Ld hτ hDΦ hη hηc (unitE m) (hLd m)
+  set P := frFamily hτ r V G Lφ Ld hSφ hSd hri hVi hGi hηr hηV hηG
+  obtain ⟨k1, k2⟩ := P.kerM_le hR (continuous_fourier_of_integrable hri)
+    (continuous_qSrcHat V G hVi hGi) (frFamily_kern0)
+  rw [coreRHS_neg] at k2
+  have hM := coreRHS_eq hτ hR r V G hri hVi hGi
+  rw [hM] at k1 k2
+  have h := P.besselBound_pieces hR (lowPiecesM_nonneg hR hτ r V G) k1 k2
+  rwa [frFamily_form] at h
+
+end LowPieces
 
 end MathlibExt.Analysis.Scattering.W12LowPiecesHS3D
