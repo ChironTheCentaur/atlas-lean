@@ -1306,7 +1306,7 @@ private noncomputable def tr_c111_jn : Tree :=
 
 private theorem hJ_c111_jn : J_c111_jn.card = nfree F_c111_jn := by decide
 private theorem hFEx_c111_jn :
-    chartFExOK Tab.P Tab.fastTab Tab.t000 Tab.L000 F_c111_jn J_c111_jn = true := by
+    chartFExOKP Tab.P Tab.fastTab Tab.t000 Tab.L000 F_c111_jn J_c111_jn = true := by
   decide +kernel
 private theorem hc_c111_jn : cfg_c111_jn.Good := by decide
 private theorem hb_c111_jn :
@@ -1342,7 +1342,7 @@ ChartOK
     (Tab.wQ Tab.t000.2.1 Tab.t000.2.2 : ℝ) (Tab.wQ Tab.t000.2.2 Tab.t000.2.1 : ℝ))
   (Tab.L000 : ℝ) (rowT D4Packing.CasePairs.T2d.FB2_06.S D4Packing.CasePairs.Ordinary.T2dB2_06.tab.fd D4Packing.CasePairs.Ordinary.T2dB2_06.tab.md Tab.t000)
   ![some true, some true, some true] ∅ :=
-  chartOK_of_FEx Tab.fastTab D4Packing.CasePairs.Ordinary.T2dB2_06.tab D4Packing.CasePairs.Ordinary.T2dB2_06.ubar Tab.bQ Tab.wQ D4Packing.CasePairs.T2d.FB2_06.S
+  chartOK_of_FExP Tab.fastTab D4Packing.CasePairs.Ordinary.T2dB2_06.tab D4Packing.CasePairs.Ordinary.T2dB2_06.ubar Tab.bQ Tab.wQ D4Packing.CasePairs.T2d.FB2_06.S
     Tab.hh_sys Tab.hn_sys Tab.fastTab_matches Tab.t000 Tab.t000_mem Tab.L000
     F_c111_jn J_c111_jn hJ_c111_jn Tab.hP (by rfl) (by decide) hFEx_c111_jn hc_c111_jn
     hb_c111_jn hx_c111_jn hy_c111_jn hGOK_c111_jn hG_c111_jn hbG_c111_jn

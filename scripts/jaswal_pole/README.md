@@ -1,50 +1,25 @@
-# FastFEx at pole classes (`ū = 0`) — thread "Extend Jaswal chart engine to pole slices", 2026-12-24
+# FastFEx at pole classes (`ū = 0`), add-on to engine B — thread "Extend Jaswal chart engine to pole slices"
 
-Branch `claude/project-thread-sykf6d` = #1072 (`claude/project-thread-sgoqlv`, FExCut on #902)
-+ merge of `claude/project-thread-1kowlf` (T2d data, #890/#889) + merge of `claude/project-thread-00yfzc`
-(#1025, `scripts/jaswal_t2b` generators).
+Since 12-25 this is an ADD-ON to frozen engine B (atlas-lean claude/project-thread-rzygeo @ 89aa7a1a11,
+JASWAL-FINISH/engine/ENGINE_B.json): no engine-B file changes, `check_engine.py` prints ENGINE_B_OK.
+(The 12-24 version edited FExBridge in place; that is superseded.)
 
-## What changed in Lean
+## Modules (new, new names)
+* `T2a/FExPole.lean` (generated from B's text by `mk_pole.py`, run inside `.../Cases/Pairs/T2a`):
+  `FastTab.matchesP` (`0 ≤ ū` instead of `0 < ū`), `chartFExOKP` (= B's `chartFExOK` && every vertex of a
+  `ū = 0` class is fixed at 0, `F a = some false`), and `ev_chartFExP`, `ev_piecesUXP`, `chartOK_of_FExP`,
+  `ev_chartFExPiecesP`, `chartOK_of_FEx_piecesP`, `ev_sum_cutPiecesP`, `cellOK_of_cutPiecesP`,
+  `cellOK_of_cutPieces_groupsP`: B's proofs with `ū ≠ 0` taken from the pole conjunct. Pieces
+  (`chartFExPieces`, `piecesUX`, `cutPieces`) and all certificate checks are B's own definitions.
+  Why `some false` only: at a pole vertex `om 0 = 1 − 0/0 = 1`; `some true` drops the α = 0 term, `none` uses `1 − z`.
+* `T2a/PoleCharts.lean`: `tripleCharts_of_pole a ha H` (TripleCharts from the charts with `F a = some false`).
 
-* `T2a/FExBridge.lean`
-  * `FastTab.matches` checks `0 ≤ ū r` instead of `0 < ū r`, so a file with a pole class gets a FastTab.
-  * `chartFExOK` gets one more conjunct `pOK`: every vertex whose class has `ū = 0` is fixed at `0`
-    (`F a = some false`). At such a vertex the true weight is `om 0 = 1 − 0/0 = 1`, which only the
-    `some false` branch of the pieces reproduces (the `some true` branch drops the `α = 0` term, the
-    `none` branch uses `1 − z`). The proofs (`ev_chartFEx`, `ev_piecesUX`) take `ū ≠ 0` from `pOK` in
-    the `none` / `some true` branches only. Nothing else in the statements changed.
-  * FExCut (`cellOK_of_cutPieces`) calls `chartFExOK … F ∅`, so a cut cell at a pole vertex needs
-    `F a = some false` too, and then `cutOK` demands the cell's mark there is the zero polynomial.
-* `T2a/PoleCharts.lean` (new): `chartOK_pole`, `chartOK_all_of_pole`, `tripleCharts_of_pole a ha H`:
-  at a vertex `a` with `h a = 0`, `TripleCharts` follows from the charts with `F a = some false` only
-  (chart `(F, J)` ⊆ chart `(F[a := some false], J')` for any `J' ⊆ J` of the right size).
-  Composes with `chartOK_swap01/12` of TripleSym.
-
-## Usage (box charts)
-
-1. FastTab: `gen_tab_fex.py` unchanged (c25i example `T2d/Triples/B2_06F/Tab.lean`, command below).
-2. Charts: `gen_chart_fex.py` unchanged; give every pole vertex `0` in `--F` (e.g. type 001 of a file
-   whose class 1 is the pole: `--F n,0,0 --J 0`). A pole vertex with `n` or `1` is refused at `hFEx`.
-3. Dispatch: for a triple type with a pole vertex `a`, prove `TripleCharts` with
-   `tripleCharts_of_pole a (by norm_num [...]) (fun F J hFa hJ => ...)` and enumerate only `F a = some false`
-   (plus the symmetry of the two other vertices when they share a class). Type 001 with pole vertex 2:
-   19 charts, 11 up to the (0 ↔ 1) swap, instead of 36 canonical.
-
-c25i Tab command (from the repo root):
-```
-SYS_HH="D4Packing.CasePairs.T2d.FB2_06.hh r" python3 scripts/jaswal_t2b/gen_tab_fex.py $PWD \
-  <certs>/pairs/25-24/ball_2.06.json $R.T2d.Data.T2dB2_06 D4Packing.CasePairs.Ordinary.T2dB2_06 \
-  $D/T2d/Triples/B2_06F/Tab.lean D4Packing.CasePairs.T2d.Triples.B2_06F.Tab $R.T2d.Files.FB2_06 \
-  D4Packing.CasePairs.T2d.FB2_06.S "D4Packing.CasePairs.T2d.FB2_06.hn r"
-```
-Chart: `gen_b206.sh t001 n,0,0 0 c01`, then `lake build $R.T2d.Triples.B2_06F.T001_c01`.
-
-## Measurements (cloud container, 4 cores / 15 GB, one Lean at a time; `meas.sh` = wall + peak RSS of lean/lake)
-
-See the PR body / thread reply for the table; logs in `/mnt/project-files/board-1215-sidework/BB7-T2d/pole-fex/`.
+## Usage
+Generate with the usual `gen_tab_fex.py` / `gen_chart_fex.py` (pole vertices `0` in `--F`), then
+`python3 scripts/jaswal_pole/to_pole.py <Tab.lean> <chart.lean>...` (renames only: FExBridge import -> FExPole,
+`.matches` -> `.matchesP`, `chartFExOK` -> `chartFExOKP`, `chartOK_of_FEx(_pieces)` / `cellOK_of_cutPieces(_groups)` -> `…P`).
+Numbers and certificates are untouched, so a chart generated for #1139 needs only this rewrite + a rebuild.
 
 ## Gate
-
-`gate.sh`: builds, exact axioms on 7 targets with a `sorry` control, kernel guards
-(`PoleGuards.lean`: pole at ū and free refused, pole at 0 and non-pole accepted), and the planted chart
-(c01 with the pole mark moved to ū) red at `hFEx`.
+`gate.sh`: engine B unchanged (check_engine.py), builds, exact axioms on 9 targets with a `sorry` control, kernel
+guards (`PoleGuards.lean`), and the c25i chart with its pole mark moved to ū red at `hFEx`.

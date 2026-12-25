@@ -1,0 +1,18 @@
+EQUAL certificates/ladders/N22/m5.json: 3 pairs, 4 triples
+parse-back of emitted tables vs file: EQUAL
+wrote MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/RootB/Data/X_N22_m5.lean 176445 bytes; sha256 of file 1314db8004362aa36a86ab1e424d7f578f9fa215b79eb97442c555f6b510d826 ; lines > 100: 0 ; plant: none
+EQUAL certificates/pairs/28-20/m6.json: 3 pairs, 4 triples
+parse-back of emitted tables vs file: EQUAL
+wrote MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/RootB/Data/X_28_20_m6.lean 163288 bytes; sha256 of file 79e061456d30a84a611c2e04a2ce0575ee0237124dc08ad8e101c08857d75fd5 ; lines > 100: 0 ; plant: none
+EQUAL certificates/pairs/28-20/m7.json: 3 pairs, 4 triples
+parse-back of emitted tables vs file: EQUAL
+wrote MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/RootB/Data/X_28_20_m7.lean 177985 bytes; sha256 of file 7f7db961a39a24701efc61547bf88ffd84fdda7b4e386601a5183cf8adf5f20c ; lines > 100: 0 ; plant: none
+EQUAL certificates/pairs/28-20/m8.json: 3 pairs, 4 triples
+parse-back of emitted tables vs file: EQUAL
+wrote MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/RootB/Data/X_28_20_m8.lean 176680 bytes; sha256 of file 6319d1d514312c21ca8446cca54c60a6fd54002ed22725b8e19ed2904577edcd ; lines > 100: 0 ; plant: none
+EQUAL certificates/pairs/28-20/m6.json: 3 pairs, 4 triples
+parse-back of emitted tables vs file: EQUAL
+wrote /tmp/claude-0/plants/X_cong.lean 163288 bytes; sha256 of file 79e061456d30a84a611c2e04a2ce0575ee0237124dc08ad8e101c08857d75fd5 ; lines > 100: 0 ; plant: cong
+EQUAL certificates/pairs/28-20/m6.json: 3 pairs, 4 triples
+parse-back of emitted tables vs file: DIFF
+wrote /tmp/claude-0/plants/X_sym.lean 163288 bytes; sha256 of file 79e061456d30a84a611c2e04a2ce0575ee0237124dc08ad8e101c08857d75fd5 ; lines > 100: 0 ; plant: sym

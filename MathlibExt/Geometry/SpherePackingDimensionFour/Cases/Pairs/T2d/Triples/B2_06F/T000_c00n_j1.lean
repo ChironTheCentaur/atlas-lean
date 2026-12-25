@@ -80937,7 +80937,7 @@ private noncomputable def HS_tr_ch : List (Tree × ℕ × ℕ) :=
   [(sub_tr_ch_0, hx_tr_ch_0, hy_tr_ch_0), (sub_tr_ch_1, hx_tr_ch_1, hy_tr_ch_1), (sub_tr_ch_2, hx_tr_ch_2, hy_tr_ch_2), (sub_tr_ch_3, hx_tr_ch_3, hy_tr_ch_3), (sub_tr_ch_4, hx_tr_ch_4, hy_tr_ch_4), (sub_tr_ch_5, hx_tr_ch_5, hy_tr_ch_5), (sub_tr_ch_6, hx_tr_ch_6, hy_tr_ch_6), (sub_tr_ch_7, hx_tr_ch_7, hy_tr_ch_7), (sub_tr_ch_8, hx_tr_ch_8, hy_tr_ch_8), (sub_tr_ch_9, hx_tr_ch_9, hy_tr_ch_9), (sub_tr_ch_10, hx_tr_ch_10, hy_tr_ch_10), (sub_tr_ch_11, hx_tr_ch_11, hy_tr_ch_11), (sub_tr_ch_12, hx_tr_ch_12, hy_tr_ch_12), (sub_tr_ch_13, hx_tr_ch_13, hy_tr_ch_13), (sub_tr_ch_14, hx_tr_ch_14, hy_tr_ch_14), (sub_tr_ch_15, hx_tr_ch_15, hy_tr_ch_15)]
 private theorem hJ : J_ch.card = nfree F_ch := by decide
 private theorem hFEx :
-    chartFExOK Tab.P Tab.fastTab Tab.t000 Tab.L000 F_ch J_ch = true := by
+    chartFExOKP Tab.P Tab.fastTab Tab.t000 Tab.L000 F_ch J_ch = true := by
   decide +kernel
 private theorem hc : cfg.Good := by decide
 private theorem hps :
@@ -81077,7 +81077,7 @@ ChartOK
     (Tab.wQ Tab.t000.2.1 Tab.t000.2.2 : ℝ) (Tab.wQ Tab.t000.2.2 Tab.t000.2.1 : ℝ))
   (Tab.L000 : ℝ) (rowT D4Packing.CasePairs.T2d.FB2_06.S D4Packing.CasePairs.Ordinary.T2dB2_06.tab.fd D4Packing.CasePairs.Ordinary.T2dB2_06.tab.md Tab.t000)
   ![some false, some false, none] {1} :=
-  chartOK_of_FEx_pieces Tab.fastTab D4Packing.CasePairs.Ordinary.T2dB2_06.tab D4Packing.CasePairs.Ordinary.T2dB2_06.ubar Tab.bQ Tab.wQ D4Packing.CasePairs.T2d.FB2_06.S
+  chartOK_of_FEx_piecesP Tab.fastTab D4Packing.CasePairs.Ordinary.T2dB2_06.tab D4Packing.CasePairs.Ordinary.T2dB2_06.ubar Tab.bQ Tab.wQ D4Packing.CasePairs.T2d.FB2_06.S
     Tab.hh_sys Tab.hn_sys Tab.fastTab_matches Tab.t000 Tab.t000_mem Tab.L000
     F_ch J_ch hJ Tab.hP (by rfl) (by decide) hFEx hc ps hps hp hqB helev hx hy hGOK hG hbG
     (fillT HS_tr_ch stub_tr_ch) hchk

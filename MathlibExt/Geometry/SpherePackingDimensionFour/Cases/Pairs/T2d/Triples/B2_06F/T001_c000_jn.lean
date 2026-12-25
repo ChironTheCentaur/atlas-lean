@@ -19878,7 +19878,7 @@ private noncomputable def HS_tr_c000_jn : List (Tree × ℕ × ℕ) :=
   [(sub_tr_c000_jn_0, hx_tr_c000_jn_0, hy_tr_c000_jn_0), (sub_tr_c000_jn_1, hx_tr_c000_jn_1, hy_tr_c000_jn_1), (sub_tr_c000_jn_2, hx_tr_c000_jn_2, hy_tr_c000_jn_2), (sub_tr_c000_jn_3, hx_tr_c000_jn_3, hy_tr_c000_jn_3), (sub_tr_c000_jn_4, hx_tr_c000_jn_4, hy_tr_c000_jn_4), (sub_tr_c000_jn_5, hx_tr_c000_jn_5, hy_tr_c000_jn_5), (sub_tr_c000_jn_6, hx_tr_c000_jn_6, hy_tr_c000_jn_6), (sub_tr_c000_jn_7, hx_tr_c000_jn_7, hy_tr_c000_jn_7), (sub_tr_c000_jn_8, hx_tr_c000_jn_8, hy_tr_c000_jn_8), (sub_tr_c000_jn_9, hx_tr_c000_jn_9, hy_tr_c000_jn_9), (sub_tr_c000_jn_10, hx_tr_c000_jn_10, hy_tr_c000_jn_10), (sub_tr_c000_jn_11, hx_tr_c000_jn_11, hy_tr_c000_jn_11), (sub_tr_c000_jn_12, hx_tr_c000_jn_12, hy_tr_c000_jn_12), (sub_tr_c000_jn_13, hx_tr_c000_jn_13, hy_tr_c000_jn_13), (sub_tr_c000_jn_14, hx_tr_c000_jn_14, hy_tr_c000_jn_14)]
 private theorem hJ_c000_jn : J_c000_jn.card = nfree F_c000_jn := by decide
 private theorem hFEx_c000_jn :
-    chartFExOK Tab.P Tab.fastTab Tab.t001 Tab.L001 F_c000_jn J_c000_jn = true := by
+    chartFExOKP Tab.P Tab.fastTab Tab.t001 Tab.L001 F_c000_jn J_c000_jn = true := by
   decide +kernel
 private theorem hc_c000_jn : cfg_c000_jn.Good := by decide
 private theorem hb_c000_jn :
@@ -19964,7 +19964,7 @@ ChartOK
     (Tab.wQ Tab.t001.2.1 Tab.t001.2.2 : ℝ) (Tab.wQ Tab.t001.2.2 Tab.t001.2.1 : ℝ))
   (Tab.L001 : ℝ) (rowT D4Packing.CasePairs.T2d.FB2_06.S D4Packing.CasePairs.Ordinary.T2dB2_06.tab.fd D4Packing.CasePairs.Ordinary.T2dB2_06.tab.md Tab.t001)
   ![some false, some false, some false] ∅ :=
-  chartOK_of_FEx Tab.fastTab D4Packing.CasePairs.Ordinary.T2dB2_06.tab D4Packing.CasePairs.Ordinary.T2dB2_06.ubar Tab.bQ Tab.wQ D4Packing.CasePairs.T2d.FB2_06.S
+  chartOK_of_FExP Tab.fastTab D4Packing.CasePairs.Ordinary.T2dB2_06.tab D4Packing.CasePairs.Ordinary.T2dB2_06.ubar Tab.bQ Tab.wQ D4Packing.CasePairs.T2d.FB2_06.S
     Tab.hh_sys Tab.hn_sys Tab.fastTab_matches Tab.t001 Tab.t001_mem Tab.L001
     F_c000_jn J_c000_jn hJ_c000_jn Tab.hP (by rfl) (by decide) hFEx_c000_jn hc_c000_jn
     hb_c000_jn hx_c000_jn hy_c000_jn hGOK_c000_jn hG_c000_jn hbG_c000_jn

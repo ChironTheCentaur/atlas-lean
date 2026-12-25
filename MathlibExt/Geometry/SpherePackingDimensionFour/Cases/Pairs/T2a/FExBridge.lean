@@ -14,7 +14,7 @@ public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.Tri
 
 Connects the structured fast Kronecker evaluator `D4Packing.CasePairs.T2a.FastFEx.FEx` directly
 to the bridge's triple row `rowT S T.fd T.md t` on any box chart `(F, J)`:
-- `ev_legListEx`: closed-form Legendre representation matches `D4Packing.Engine.Hk` for `k ≤ 14`.
+- `ev_legListEx`: closed-form Legendre representation matches `D4Packing.Engine.Hk` for `k ≤ 15`.
 - `ev_g3Ex`: matches the bilinear block sum of `FormData.G3`.
 - `ev_chartFEx`: `chartFEx P FT t L F J` evaluates to `L - rowT S T.fd T.md t` on the chart,
   incorporating exact `om₀`/`om₁` mark-bound cancellation and `(i1 ↔ i2)` symmetry merging.
@@ -279,7 +279,7 @@ theorem ev_qpolyFEx (P : List ℕ) (i2 : ℕ) (z : Fin 3 → ℝ) (x : FEx)
       push_cast
       field_simp
 
-/-! ## Closed-form Legendre `H_k` (`k ≤ 14`) and `g3` evaluation -/
+/-! ## Closed-form Legendre `H_k` (`k ≤ 15`) and `g3` evaluation -/
 
 theorem kf_pow2Ks (P : List ℕ) (i2 d : ℕ) (hi2 : P.getD i2 0 = 2) (hilen : i2 < P.length) :
     kf P (pow2Ks i2 d) = (2 : ℤ) ^ d := by
@@ -316,7 +316,8 @@ private theorem Hk_step (k : ℕ) (x y z : ℝ) :
   rw [hcast, hcast1] at hr
   linarith
 
-private theorem Hk_closed (k : ℕ) (hk : k ≤ 14) (x y z : ℝ) :
+set_option maxHeartbeats 800000 in
+private theorem Hk_closed (k : ℕ) (hk : k ≤ 15) (x y z : ℝ) :
     let a := z - x * y
     let b := (1 - x ^ 2) * (1 - y ^ 2)
     let p := legData k
@@ -407,6 +408,16 @@ private theorem Hk_closed (k : ℕ) (hk : k ≤ 14) (x y z : ℝ) :
         45045 * (z - x * y) ^ 2 * ((1 - x ^ 2) * (1 - y ^ 2)) ^ 6 -
         429 * ((1 - x ^ 2) * (1 - y ^ 2)) ^ 7) / 2048 := by
     rw [Hk_step 12, h13, h12]; norm_num; ring
+  have h15 : D4Packing.Engine.Hk 15 x y z =
+      (z - x * y) * (9694845 * (z - x * y) ^ 14 -
+        35102025 * (z - x * y) ^ 12 * ((1 - x ^ 2) * (1 - y ^ 2)) +
+        50702925 * (z - x * y) ^ 10 * ((1 - x ^ 2) * (1 - y ^ 2)) ^ 2 -
+        37182145 * (z - x * y) ^ 8 * ((1 - x ^ 2) * (1 - y ^ 2)) ^ 3 +
+        14549535 * (z - x * y) ^ 6 * ((1 - x ^ 2) * (1 - y ^ 2)) ^ 4 -
+        2909907 * (z - x * y) ^ 4 * ((1 - x ^ 2) * (1 - y ^ 2)) ^ 5 +
+        255255 * (z - x * y) ^ 2 * ((1 - x ^ 2) * (1 - y ^ 2)) ^ 6 -
+        6435 * ((1 - x ^ 2) * (1 - y ^ 2)) ^ 7) / 2048 := by
+    rw [Hk_step 13, h14, h13]; norm_num; ring
   interval_cases k
   · simp [h0, legData]
   · simp [h1, legData]
@@ -423,12 +434,13 @@ private theorem Hk_closed (k : ℕ) (hk : k ≤ 14) (x y z : ℝ) :
   · rw [h12]; simp [legData, sum_range_succ]; ring
   · rw [h13]; simp [legData, sum_range_succ]; ring
   · rw [h14]; simp [legData, sum_range_succ]; ring
+  · rw [h15]; simp [legData, sum_range_succ]; ring
 
-private theorem legData_len (k : ℕ) (hk : k ≤ 14) : (legData k).2.length = k / 2 + 1 := by
+private theorem legData_len (k : ℕ) (hk : k ≤ 15) : (legData k).2.length = k / 2 + 1 := by
   interval_cases k <;> decide
 
 theorem ev_legListEx (P : List ℕ) (i2 : ℕ) (hi2 : P.getD i2 0 = 2) (hilen : i2 < P.length)
-    (z' : Fin 3 → ℝ) (x y z : Ex) (nr k : ℕ) (hnr : nr ≤ 15) (hk : k < nr) :
+    (z' : Fin 3 → ℝ) (x y z : Ex) (nr k : ℕ) (hnr : nr ≤ 16) (hk : k < nr) :
     ((legListEx P i2 x y z nr).getD k exZero).ev P z' =
       D4Packing.Engine.Hk k (x.ev P z') (y.ev P z') (z.ev P z') := by
   unfold legListEx
@@ -446,7 +458,7 @@ theorem ev_legListEx (P : List ℕ) (i2 : ℕ) (hi2 : P.getD i2 0 = 2) (hilen : 
           D4Packing.Engine.Hk_one, div_one]
         ring
       · simp only [hk0, hk1, ↓reduceIte]
-        have hk14 : k ≤ 14 := by omega
+        have hk14 : k ≤ 15 := by omega
         set aEx : Ex := .add z (.mul (.c (-1) []) (.mul x y))
         set a2Ex : Ex := .mul aEx aEx
         set bEx : Ex := .mul (.add (.c 1 []) (.mul (.c (-1) []) (.mul x x)))
@@ -613,7 +625,7 @@ private theorem ev_g3_mat (P : List ℕ) (z : Fin 3 → ℝ) (x y : Ex) (mx my :
     rw [hgx, hgy, ev_powsEx_getD P z x mx t1 (by omega), ev_powsEx_getD P z y my t2 (by omega)]
 
 theorem ev_g3Ex (P : List ℕ) (i2 : ℕ) (hi2 : P.getD i2 0 = 2) (hilen : i2 < P.length)
-    (z' : Fin 3 → ℝ) (x y z : Ex) (Ms : List (List (List ℤ))) (hnr : Ms.length ≤ 15) :
+    (z' : Fin 3 → ℝ) (x y z : Ex) (Ms : List (List (List ℤ))) (hnr : Ms.length ≤ 16) :
     (g3Ex P i2 x y z Ms).ev P z' =
       ∑ k ∈ range Ms.length,
         (∑ t1 ∈ range (Ms.getD k []).length,
@@ -784,17 +796,15 @@ structure FastTab (c : ℕ) where
     (ℕ × List ℤ) × (ℕ × List ℤ) × (ℕ × List ℤ)
   margQ : (Fin c × Fin c × Fin c) → Fin c → ℚ
 
-/-- Exact decidable agreement of `FT` with `T`, `ubar`, `bQ`, `wQ`, plus symmetry and `nr ≤ 15`.
-A class may have `ubar r = 0` (a pole class, all its marks fixed at `0`); `chartFExOK` then
-demands that every vertex of that class is fixed at `0` (`F a = some false`) on the chart. -/
+/-- Exact decidable agreement of `FT` with `T`, `ubar`, `bQ`, `wQ`, plus symmetry and `nr ≤ 16`. -/
 def FastTab.matches {c : ℕ} (FT : FastTab c) (T : FileTab c) (ubar : Fin c → ℚ)
     (bQ wQ : Fin c → Fin c → ℚ) : Bool :=
   (FT.n == T.n) &&
-    ((List.finRange c).all fun r => FT.ubar r == ubar r && decide (0 ≤ FT.ubar r)) &&
+    ((List.finRange c).all fun r => FT.ubar r == ubar r && decide (0 < FT.ubar r)) &&
     ((List.finRange c).all fun i => (List.finRange c).all fun j =>
       FT.bQ i j == bQ i j && FT.wQ i j == wQ i j) &&
     ((List.finRange 2).all fun α => (List.finRange c).all fun r =>
-      Nat.ble (T.fd.nr α r) 15 &&
+      Nat.ble (T.fd.nr α r) 16 &&
         ((List.range (T.fd.nr α r)).all fun k => matSymOK (T.mat α r k)) &&
         ((List.finRange c).all fun s => (List.finRange c).all fun t =>
           FT.blocks α r s t == blockMats T α r s t)) &&
@@ -904,9 +914,7 @@ def chartFEx {c : ℕ} (P : List ℕ) (FT : FastTab c) (t : Fin c × Fin c × Fi
   sumFEx (chartFExPieces P FT t L F J)
 
 /-- Check that every rational constant appearing in `chartFEx` encodes exactly along `P`,
-that `cm2` is an exact integer, and that a vertex of a class with `ubar = 0` is fixed at `0`
-(`F a = some false`): there the weight `1 − u/ū` is `1 − 0/0 = 1`, which only the
-`some false` branch of the pieces reproduces. -/
+and that `cm2` is an exact integer. -/
 def chartFExOK {c : ℕ} (P : List ℕ) (FT : FastTab c) (t : Fin c × Fin c × Fin c) (L : ℚ)
     (F : Fin 3 → Option Bool) (_J : Finset (Fin 3)) : Bool :=
   let vt : Fin 3 → Fin c := ![t.1, t.2.1, t.2.2]
@@ -931,8 +939,7 @@ def chartFExOK {c : ℕ} (P : List ℕ) (FT : FastTab c) (t : Fin c × Fin c × 
     let qd := fun q : ℕ × List ℤ => q.2.isEmpty || q.1 == 1 || qokF P ((1 : ℚ) / (q.1 : ℚ))
     qd fl.1 && qd fl.2.1 && qd fl.2.2 && qd ep && qokF P (1 / cntSQ t p)
   let cm2Q := -(2 * cardQN FT.n t / mTQ t)
-  let pOK := (List.finRange 3).all fun a => FT.ubar (vt a) != 0 || F a == some false
-  qokF P L && hOK && xOK && mOK && sOK && (cm2Q.den == 1) && pOK
+  qokF P L && hOK && xOK && mOK && sOK && (cm2Q.den == 1)
 
 private theorem ev_chartUFEx {c : ℕ} (P : List ℕ) (i2 : ℕ) (FT : FastTab c)
     (t : Fin c × Fin c × Fin c) (F : Fin 3 → Option Bool) (z : Fin 3 → ℝ) (a : Fin 3)
@@ -1075,9 +1082,10 @@ theorem ev_chartFEx {c : ℕ} {ι : Type} [Fintype ι] (P : List ℕ) (i2 : ℕ)
     List.mem_range, Nat.ble_eq, beq_iff_eq, decide_eq_true_eq, true_implies] at hmatch
   obtain ⟨⟨⟨⟨⟨hnEq, hubarEq⟩, hbwEq⟩, hblkEq⟩, hedgeEq⟩, htsEq⟩ := hmatch
   have hU_eq : ∀ r : Fin c, FT.ubar r = ubar r := fun r => (hubarEq r).1
+  have hU_pos : ∀ r : Fin c, 0 < FT.ubar r := fun r => (hubarEq r).2
   have hb_eq : ∀ i j : Fin c, FT.bQ i j = bQ i j := fun i j => (hbwEq i j).1
   have hw_eq : ∀ i j : Fin c, FT.wQ i j = wQ i j := fun i j => (hbwEq i j).2
-  have hnr : ∀ α r, T.fd.nr α r ≤ 15 := fun α r => (hblkEq α r).1.1
+  have hnr : ∀ α r, T.fd.nr α r ≤ 16 := fun α r => (hblkEq α r).1.1
   have hsym : ∀ (α : Fin 2) (r : Fin c) (k : ℕ), matSymOK (T.mat α r k) = true := by
     intro α r k
     by_cases hk : k < T.fd.nr α r
@@ -1101,7 +1109,7 @@ theorem ev_chartFEx {c : ℕ} {ι : Type} [Fintype ι] (P : List ℕ) (i2 : ℕ)
     (htsEq t ht).2
   simp only [chartFExOK, Bool.and_eq_true, List.all_eq_true, List.mem_finRange,
     beq_iff_eq, true_implies] at hOK
-  obtain ⟨⟨⟨⟨⟨⟨hLOK, hAOK⟩, hXOK⟩, hMOK⟩, hSOK⟩, hcm2Den⟩, hPole⟩ := hOK
+  obtain ⟨⟨⟨⟨⟨hLOK, hAOK⟩, hXOK⟩, hMOK⟩, hSOK⟩, hcm2Den⟩ := hOK
   set vt : Fin 3 → Fin c := ![t.1, t.2.1, t.2.2]
   set hA : Fin 3 → ℚ := fun k => ubar (vt k)
   set b : Fin 3 → ℚ := fun k => bQ (vt (ends k).1) (vt (ends k).2)
@@ -1378,12 +1386,10 @@ theorem ev_chartFEx {c : ℕ} {ι : Type} [Fintype ι] (P : List ℕ) (i2 : ℕ)
       have hU0 : ![((chartU hA F 0).ev z), ((chartU hA F 1).ev z), ((chartU hA F 2).ev z)] j0 =
           (chartU hA F j0).ev z := by fin_cases j0 <;> rfl
       rw [hvt, hU0]
+    have hSpos : (S.h (vt j0)) ≠ 0 := by
+      rw [hh, ← hU_eq]; exact_mod_cast (hU_pos (vt j0)).ne'
     cases hFi : F j0 with
     | none =>
-      have hSpos : (S.h (vt j0)) ≠ 0 := by
-        have hp := hPole j0
-        rw [hFi] at hp
-        rw [hh, ← hU_eq]; exact_mod_cast (by simpa using hp)
       have hom0 : om S 0 (vt j0) ((chartU hA F j0).ev z) =
           1 - TripleEx.QE.zv z (fidx F j0) := by
         rw [ev_chartU, hFi, om]; simp only [↓reduceIte, hA, ← hh]; field_simp
@@ -1439,11 +1445,7 @@ theorem ev_chartFEx {c : ℕ} {ι : Type} [Fintype ι] (P : List ℕ) (i2 : ℕ)
         simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero,
           ev_FEx_smul, hg3 0, hcm2, ← hG3_0, hom0, hom1]
         ring
-      · have hSpos : (S.h (vt j0)) ≠ 0 := by
-          have hp := hPole j0
-          rw [hFi] at hp
-          rw [hh, ← hU_eq]; exact_mod_cast (by simpa using hp)
-        have hom0 : om S 0 (vt j0) ((chartU hA F j0).ev z) = 0 := by
+      · have hom0 : om S 0 (vt j0) ((chartU hA F j0).ev z) = 0 := by
           rw [ev_chartU, hFi, om]; simp only [↓reduceIte, hA, ← hh]; field_simp; ring
         have hom1 : om S 1 (vt j0) ((chartU hA F j0).ev z) = (chartU hA F j0).ev z := by
           simp [om]
@@ -1544,9 +1546,10 @@ theorem ev_piecesUX {c : ℕ} {ι : Type} [Fintype ι] (P : List ℕ) (i2 : ℕ)
     List.mem_range, Nat.ble_eq, beq_iff_eq, decide_eq_true_eq, true_implies] at hmatch
   obtain ⟨⟨⟨⟨⟨hnEq, hubarEq⟩, hbwEq⟩, hblkEq⟩, hedgeEq⟩, htsEq⟩ := hmatch
   have hU_eq : ∀ r : Fin c, FT.ubar r = ubar r := fun r => (hubarEq r).1
+  have hU_pos : ∀ r : Fin c, 0 < FT.ubar r := fun r => (hubarEq r).2
   have hb_eq : ∀ i j : Fin c, FT.bQ i j = bQ i j := fun i j => (hbwEq i j).1
   have hw_eq : ∀ i j : Fin c, FT.wQ i j = wQ i j := fun i j => (hbwEq i j).2
-  have hnr : ∀ α r, T.fd.nr α r ≤ 15 := fun α r => (hblkEq α r).1.1
+  have hnr : ∀ α r, T.fd.nr α r ≤ 16 := fun α r => (hblkEq α r).1.1
   have hsym : ∀ (α : Fin 2) (r : Fin c) (k : ℕ), matSymOK (T.mat α r k) = true := by
     intro α r k
     by_cases hk : k < T.fd.nr α r
@@ -1570,7 +1573,7 @@ theorem ev_piecesUX {c : ℕ} {ι : Type} [Fintype ι] (P : List ℕ) (i2 : ℕ)
     (htsEq t ht).2
   simp only [chartFExOK, Bool.and_eq_true, List.all_eq_true, List.mem_finRange,
     beq_iff_eq, true_implies] at hOK
-  obtain ⟨⟨⟨⟨⟨⟨hLOK, hAOK⟩, hXOK⟩, hMOK⟩, hSOK⟩, hcm2Den⟩, hPole⟩ := hOK
+  obtain ⟨⟨⟨⟨⟨hLOK, hAOK⟩, hXOK⟩, hMOK⟩, hSOK⟩, hcm2Den⟩ := hOK
   set vt : Fin 3 → Fin c := ![t.1, t.2.1, t.2.2]
   -- Rewrite RHS via sum_pieces
   rw [← sum_pieces T ubar S z hh hn t L]
@@ -1828,6 +1831,8 @@ theorem ev_piecesUX {c : ℕ} {ι : Type} [Fintype ι] (P : List ℕ) (i2 : ℕ)
       have hU0 : ![((UQ 0).ev z), ((UQ 1).ev z), ((UQ 2).ev z)] j0 =
           (UQ j0).ev z := by fin_cases j0 <;> rfl
       rw [hvt, hU0]
+    have hSpos : (S.h (vt j0)) ≠ 0 := by
+      rw [hh, ← hU_eq]; exact_mod_cast (hU_pos (vt j0)).ne'
     cases hFi : F j0 with
     | none =>
       have hom0 : om S 0 (vt j0) ((UQ j0).ev z) = ((OM j0).toEx P i2).ev P z := by
@@ -1884,11 +1889,7 @@ theorem ev_piecesUX {c : ℕ} {ι : Type} [Fintype ι] (P : List ℕ) (i2 : ℕ)
         simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero,
           ev_FEx_smul, hg3 0, hcm2, ← hG3_0, hom0, hom1]
         ring
-      · have hSpos : (S.h (vt j0)) ≠ 0 := by
-          have hp := hPole j0
-          rw [hFi] at hp
-          rw [hh, ← hU_eq]; exact_mod_cast (by simpa using hp)
-        have hom0 : om S 0 (vt j0) ((UQ j0).ev z) = 0 := by
+      · have hom0 : om S 0 (vt j0) ((UQ j0).ev z) = 0 := by
           rw [hT j0 hFi, om]; simp only [↓reduceIte, ← hh]
           field_simp; ring
         have hom1 : om S 1 (vt j0) ((UQ j0).ev z) = (UQ j0).ev z := by
@@ -2283,7 +2284,7 @@ theorem g3Mask_getD (lo hi : ℕ) (Ms : List (List (List ℤ))) {k : ℕ} (hk : 
   simp [g3Mask, List.getD_eq_getElem?_getD, hk]
 
 theorem ev_g3Ex_split (P : List ℕ) (i2 : ℕ) (hi2 : P.getD i2 0 = 2) (hilen : i2 < P.length)
-    (z' : Fin 3 → ℝ) (x y z : Ex) (Ms : List (List (List ℤ))) (hnr : Ms.length ≤ 15) (m : ℕ) :
+    (z' : Fin 3 → ℝ) (x y z : Ex) (Ms : List (List (List ℤ))) (hnr : Ms.length ≤ 16) (m : ℕ) :
     (g3Ex P i2 x y z Ms).ev P z' =
       (g3Ex P i2 x y z (g3Mask 0 m Ms)).ev P z' + (g3Ex P i2 x y z (g3Mask m 1000 Ms)).ev P z' := by
   rw [ev_g3Ex P i2 hi2 hilen z' x y z Ms hnr,
@@ -2298,11 +2299,11 @@ theorem ev_g3Ex_split (P : List ℕ) (i2 : ℕ) (hi2 : P.getD i2 0 = 2) (hilen :
   · simp [hkm, show ¬ m ≤ k by omega]
   · simp [hkm, show m ≤ k by omega, h15]
 
-/-- Whether the `g3` of a piece of the form `c • (u * g3 …)` or `c • g3 …` has at most 15
+/-- Whether the `g3` of a piece of the form `c • (u * g3 …)` or `c • g3 …` has at most 16
 blocks (the range of `ev_g3Ex`). -/
 def g3ok : FEx → Bool
-  | .smul _ (.mul _ (.g3 _ _ _ Ms)) => decide (Ms.length ≤ 15)
-  | .smul _ (.g3 _ _ _ Ms) => decide (Ms.length ≤ 15)
+  | .smul _ (.mul _ (.g3 _ _ _ Ms)) => decide (Ms.length ≤ 16)
+  | .smul _ (.g3 _ _ _ Ms) => decide (Ms.length ≤ 16)
   | _ => true
 
 /-- Whether a split at `m` leaves both halves with a block. -/

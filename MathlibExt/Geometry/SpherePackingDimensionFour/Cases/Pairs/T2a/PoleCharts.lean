@@ -15,7 +15,7 @@ So the chart `(F, J)` is contained in the chart `(F', J')` that fixes the mark o
 (`F' a = some false`, otherwise `F' = F`) for any `J' ⊆ J`: a bound on the latter is a bound on
 the former. With `J'` a subset of `J` of size `nfree F'`, the box-chart obligations of
 `Charts.TripleCharts` reduce to the charts with `F a = some false`, which are exactly the charts
-`chartOK_of_FEx_pieces` accepts at a pole vertex (`FExBridge.chartFExOK` demands it).
+`FExBridge.chartOK_of_FEx_piecesP` accepts at a pole vertex (`FExBridge.chartFExOKP` demands it).
 -/
 
 @[expose] public section

@@ -11,7 +11,7 @@ doi:10.5281/zenodo.25255650 (Apache-2.0).
 
 module
 
-public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FExBridge
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FExPole
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2d.Data.T2dB2_06
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2d.Files.FB2_06
 
@@ -5388,7 +5388,7 @@ def fastTab : FastTab 2 where
     | _ => 0
 
 theorem fastTab_matches :
-    fastTab.matches tab ubar bQ wQ = true := by
+    fastTab.matchesP tab ubar bQ wQ = true := by
   decide +kernel
 
 theorem hh_sys (r : Fin 2) : D4Packing.CasePairs.T2d.FB2_06.S.h r = (ubar r : ℝ) :=

@@ -8,24 +8,32 @@ R=MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs
 D=MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs
 ok() { echo "PASS $1"; }; bad() { echo "FAIL $1"; fail=1; }
 echo "HEAD $(git rev-parse HEAD)"
-sha256sum $D/T2a/FExBridge.lean $D/T2a/FExCut.lean $D/T2a/PoleCharts.lean $D/T2d/Triples/B2_06F/*.lean
+# 0. engine B untouched
+python3 -I ${ENGINE_DIR:-/mnt/project-files/board-1215-sidework/JASWAL-FINISH/engine}/check_engine.py $A > $OUT/engine.txt; rc=$?
+cat $OUT/engine.txt; [ $rc = 0 ] && ok "engine B unchanged" || bad "engine B changed"
+sha256sum $D/T2a/FExPole.lean $D/T2a/PoleCharts.lean $D/T2d/Triples/B2_06F/*.lean
 # 1. builds (lake's exit status is the property here: a module with an error does not build)
-lake build $R.T2a.PoleCharts $R.T2a.FExCut $R.T2d.Triples.B2_06F.PoleGuards $R.T2d.Triples.B2_06F.T001_c01 \
-  $R.T2d.Triples.B2_06F.T001_c02 > $OUT/build.log 2>&1; rc=$?
+rc=0; : > $OUT/build.log   # one target at a time: chart modules peak 7-11 GB each
+for m in $R.T2a.PoleCharts $R.T2a.FExPole $R.T2d.Triples.B2_06F.PoleGuards $R.T2d.Triples.B2_06F.T001_c01 \
+    $R.T2d.Triples.B2_06F.T001_c02 $R.T2d.Triples.B2_06F.T000_c03; do
+  lake build $m >> $OUT/build.log 2>&1 || rc=1
+done
 [ $rc = 0 ] && ok "build (rc=$rc)" || bad "build (rc=$rc)"
 # 2. axioms: exact standard set on every target; control = a sorry theorem must show sorryAx
 cat > $OUT/Ax.lean <<'LEAN'
 import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2d.Triples.B2_06F.T001_c01
 import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2d.Triples.B2_06F.T001_c02
 import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2d.Triples.B2_06F.PoleGuards
-import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FExCut
+import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2d.Triples.B2_06F.T000_c03
 set_option linter.all false
 theorem plantSorry : False := sorry
 #print axioms D4Packing.CasePairs.T2d.Triples.B2_06F.T001_c01.c01
 #print axioms D4Packing.CasePairs.T2d.Triples.B2_06F.T001_c02.c02
 #print axioms D4Packing.CasePairs.T2a.tripleCharts_of_pole
-#print axioms D4Packing.CasePairs.T2a.FExBridge.chartOK_of_FEx_pieces
-#print axioms D4Packing.CasePairs.T2a.FExCut.cellOK_of_cutPieces
+#print axioms D4Packing.CasePairs.T2a.FExBridge.chartOK_of_FEx_piecesP
+#print axioms D4Packing.CasePairs.T2a.FExBridge.cellOK_of_cutPiecesP
+#print axioms D4Packing.CasePairs.T2a.FExBridge.cellOK_of_cutPieces_groupsP
+#print axioms D4Packing.CasePairs.T2d.Triples.B2_06F.T000_c03.c03
 #print axioms D4Packing.CasePairs.T2d.Triples.B2_06F.PoleGuards.pole_some_true_refused
 #print axioms D4Packing.CasePairs.T2d.Triples.B2_06F.PoleGuards.pole_free_refused
 #print axioms plantSorry
@@ -33,7 +41,7 @@ LEAN
 lake env lean $OUT/Ax.lean > $OUT/ax.log 2>&1
 tr '\n' ' ' < $OUT/ax.log | sed 's/  */ /g' | grep -o "'[^']*' depends on axioms: \[[^]]*\]" > $OUT/ax.txt
 n_std=$(grep -v plantSorry $OUT/ax.txt | grep -c "depends on axioms: \[propext, Classical.choice, Quot.sound\]")
-[ "$n_std" = 7 ] && ok "axioms std 7/7" || bad "axioms std $n_std/7"
+[ "$n_std" = 9 ] && ok "axioms std 9/9" || bad "axioms std $n_std/9"
 grep plantSorry $OUT/ax.txt | grep -q sorryAx && ok "axiom control red (sorryAx seen)" || bad "axiom control"
 # 3. guards hold by kernel (built in 1): pole at ubar / free refused, pole at 0 and non-pole accepted.
 grep -c "theorem pole_some_false_ok\|theorem pole_some_true_refused\|theorem pole_free_refused\|theorem nonpole_ok" \

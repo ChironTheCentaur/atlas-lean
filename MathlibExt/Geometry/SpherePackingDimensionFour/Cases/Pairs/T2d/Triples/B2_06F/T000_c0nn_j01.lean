@@ -9759,7 +9759,7 @@ private noncomputable def tr_ch : Tree :=
 
 private theorem hJ : J_ch.card = nfree F_ch := by decide
 private theorem hFEx :
-    chartFExOK Tab.P Tab.fastTab Tab.t000 Tab.L000 F_ch J_ch = true := by
+    chartFExOKP Tab.P Tab.fastTab Tab.t000 Tab.L000 F_ch J_ch = true := by
   decide +kernel
 private theorem hc : cfg.Good := by decide
 private theorem hps :
@@ -9853,7 +9853,7 @@ ChartOK
     (Tab.wQ Tab.t000.2.1 Tab.t000.2.2 : ℝ) (Tab.wQ Tab.t000.2.2 Tab.t000.2.1 : ℝ))
   (Tab.L000 : ℝ) (rowT D4Packing.CasePairs.T2d.FB2_06.S D4Packing.CasePairs.Ordinary.T2dB2_06.tab.fd D4Packing.CasePairs.Ordinary.T2dB2_06.tab.md Tab.t000)
   ![some false, none, none] {0, 1} :=
-  chartOK_of_FEx_pieces Tab.fastTab D4Packing.CasePairs.Ordinary.T2dB2_06.tab D4Packing.CasePairs.Ordinary.T2dB2_06.ubar Tab.bQ Tab.wQ D4Packing.CasePairs.T2d.FB2_06.S
+  chartOK_of_FEx_piecesP Tab.fastTab D4Packing.CasePairs.Ordinary.T2dB2_06.tab D4Packing.CasePairs.Ordinary.T2dB2_06.ubar Tab.bQ Tab.wQ D4Packing.CasePairs.T2d.FB2_06.S
     Tab.hh_sys Tab.hn_sys Tab.fastTab_matches Tab.t000 Tab.t000_mem Tab.L000
     F_ch J_ch hJ Tab.hP (by rfl) (by decide) hFEx hc ps hps hp hqB helev hx hy hGOK hG hbG
     tr_ch hchk

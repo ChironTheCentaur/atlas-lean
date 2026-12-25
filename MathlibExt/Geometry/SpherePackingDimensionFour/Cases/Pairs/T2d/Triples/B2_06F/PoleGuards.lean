@@ -8,7 +8,7 @@ public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2d.Tri
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.PoleCharts
 
 /-!
-# Guards: `chartFExOK` at the pole vertex of `ball_2.06.json`
+# Guards: `chartFExOKP` at the pole vertex of `ball_2.06.json`
 
 Class `1` of the file has `ū = 0`. On type `0,0,1` the vertex `2` is a pole vertex: the FastFEx
 side condition accepts a chart only when that mark is fixed at `0` (`some false`), and refuses the
@@ -25,19 +25,19 @@ namespace D4Packing.CasePairs.T2d.Triples.B2_06F.PoleGuards
 open D4Packing.CasePairs.T2a.FExBridge
 
 theorem pole_some_false_ok :
-    chartFExOK Tab.P Tab.fastTab Tab.t001 Tab.L001 ![none, some false, some false] {0} = true := by
+    chartFExOKP Tab.P Tab.fastTab Tab.t001 Tab.L001 ![none, some false, some false] {0} = true := by
   decide +kernel
 
 theorem pole_some_true_refused :
-    chartFExOK Tab.P Tab.fastTab Tab.t001 Tab.L001 ![none, some false, some true] {0} = false := by
+    chartFExOKP Tab.P Tab.fastTab Tab.t001 Tab.L001 ![none, some false, some true] {0} = false := by
   decide +kernel
 
 theorem pole_free_refused :
-    chartFExOK Tab.P Tab.fastTab Tab.t001 Tab.L001 ![none, some false, none] {0, 1} = false := by
+    chartFExOKP Tab.P Tab.fastTab Tab.t001 Tab.L001 ![none, some false, none] {0, 1} = false := by
   decide +kernel
 
 theorem nonpole_ok :
-    chartFExOK Tab.P Tab.fastTab Tab.t000 Tab.L000 ![none, some false, some true] {0} = true := by
+    chartFExOKP Tab.P Tab.fastTab Tab.t000 Tab.L000 ![none, some false, some true] {0} = true := by
   decide +kernel
 
 end D4Packing.CasePairs.T2d.Triples.B2_06F.PoleGuards
