@@ -42,6 +42,7 @@ open MathlibExt.Analysis.Scattering.ConformalGeodesicFlow3D
   MathlibExt.Analysis.Scattering.MetricGeodesicFlow3D
   MathlibExt.Analysis.Scattering.BoundaryRigidity3D
   MathlibExt.Analysis.Scattering.BncDistanceTransport3D
+  MathlibExt.Analysis.Scattering.PullbackContinuation
 
 noncomputable section
 
@@ -897,6 +898,82 @@ theorem isoMap_eq_self_of_mem_frontier {g gh : E3 → E3 →L[ℝ] E3} (hg : IsC
   have hAζ : A (inv z) = N • A θ := by rw [hζθ, map_smul]
   rw [hAζ, metricExp_smul hG hR _ _ hN, metricNorm_eq_one hAθ, metricDir_eq_self hAθ, mul_one,
     ← hexh, hex, metricExitPoint, ← hτg, hτ]
+
+/-- A bijection of `closure K` onto itself that fixes `frontier K` pointwise is a bijection of the
+open set `K` onto itself. -/
+lemma bijOn_of_bijOn_closure_of_fix {K : Set E3} (hK : IsOpen K) {Φ : E3 → E3}
+    (hB : BijOn Φ (closure K) (closure K)) (hfix : ∀ z ∈ frontier K, Φ z = z) : BijOn Φ K K := by
+  have hfr : ∀ z ∈ closure K, z ∉ K → z ∈ frontier K := fun z hz hzK => by
+    rw [hK.frontier_eq]; exact ⟨hz, hzK⟩
+  have hnot : ∀ z ∈ frontier K, z ∉ K := fun z hz => by
+    rw [hK.frontier_eq] at hz; exact hz.2
+  refine ⟨fun x hx => ?_, hB.injOn.mono subset_closure, fun w hw => ?_⟩
+  · by_contra hΦx
+    have hmem := hB.mapsTo (subset_closure hx)
+    have h1 := hfix _ (hfr _ hmem hΦx)
+    have := hB.injOn hmem (subset_closure hx) h1
+    exact hΦx (by rw [this]; exact hx)
+  · obtain ⟨x, hx, rfl⟩ := hB.surjOn (subset_closure hw)
+    by_cases hxK : x ∈ K
+    · exact ⟨x, hxK, rfl⟩
+    · exact absurd (hfix x (hfr x hx hxK) ▸ hw) (hnot x (hfr x hx hxK))
+
+include hG hGh in
+/-- **Global analytic boundary rigidity from a bottom-face base point (rungs 4b + 4c).** Let `g`,
+`ĝ` be real-analytic metrics, simple on open sets `U`, `Û` containing a larger closed cube
+`Q̄_{L'}`, cube-convex on `Q = Q_L`, with equal boundary distance functions on `∂Q × ∂Q`, the
+bottom face strictly `ĝ`-convex at a bottom-face point `y`. Let `Ψ` be a `C²` local isometry
+`ĝ = Ψ^*g` on an open `V ∋ y` that fixes the bottom face in `V` and keeps the side `x₀ ≥ -L/2`.
+Then there is `Φ`, a bijection of the closed cube and of the open cube onto themselves, equal to
+the identity on `∂Q`, with `ĝ = Φ^*g` on an open set containing the closed cube. -/
+theorem exists_isometry_of_riemDist_eq_face {g gh : E3 → E3 →L[ℝ] E3} (hg : IsCometric g)
+    (hgh : IsCometric gh)
+    (hgG : ∀ x, (g x).comp (G x) = ContinuousLinearMap.id ℝ E3)
+    (hGg : ∀ x, (G x).comp (g x) = ContinuousLinearMap.id ℝ E3)
+    (hghGh : ∀ x, (gh x).comp (Gh x) = ContinuousLinearMap.id ℝ E3)
+    (hGhgh : ∀ x, (Gh x).comp (gh x) = ContinuousLinearMap.id ℝ E3)
+    {L L' : ℝ} (hL : 0 < L) (hLL : L < L') (hRL : Real.sqrt 3 * L / 2 ≤ R)
+    {U : Set E3} {T : ℝ} (hUo : IsOpen U) (hUb : U ⊆ closedBall 0 R) (hUs : IsSimplyConnected U)
+    (hconj : MetricNoConjugatePointsOn hG hR U) (hconv : IsMetricPolarConvexOn hG hR U)
+    (hNT : IsMetricNonTrappingOn hG hR U T) (hga : AnalyticOnNhd ℝ g U)
+    {Uh : Set E3} {Th : ℝ} (hUho : IsOpen Uh) (hUhb : Uh ⊆ closedBall 0 R)
+    (hUhs : IsSimplyConnected Uh) (hconjh : MetricNoConjugatePointsOn hGh hR Uh)
+    (hconvh : IsMetricPolarConvexOn hGh hR Uh) (hNTh : IsMetricNonTrappingOn hGh hR Uh Th)
+    (hgha : AnalyticOnNhd ℝ gh Uh)
+    (hQU : closure (openCube 3 L') ⊆ U) (hQUh : closure (openCube 3 L') ⊆ Uh)
+    (hcube : IsMetricCubeConvex hG hR L) (hcubeh : IsMetricCubeConvex hGh hR L)
+    (hdist : ∀ p ∈ frontier (openCube 3 L), ∀ p' ∈ frontier (openCube 3 L),
+      riemDist (closure (openCube 3 L)) (clmMetric gh) p p' =
+        riemDist (closure (openCube 3 L)) (clmMetric g) p p')
+    {y : E3} (hy : y ∈ openFace L 0 false)
+    (hstrict : ∀ θ, metricHam Gh (y, θ) = 1 / 2 → (Gh y θ) 0 = 0 → ∀ T > 0,
+      ¬ ∀ t ∈ Icc 0 T, (metricFlow hGh hR t (y, θ)).1 ∈ closure (openCube 3 L))
+    {Ψ : E3 → E3} {V : Set E3} (hVo : IsOpen V) (hyV : y ∈ V) (hΨy : Ψ y = y)
+    (hΨ : ∀ z ∈ V, ContDiffAt ℝ 2 Ψ z)
+    (hpb : ∀ z ∈ V, ∀ u u' : E3, ⟪gh z u, u'⟫ = ⟪g (Ψ z) (fderiv ℝ Ψ z u), fderiv ℝ Ψ z u'⟫)
+    (hfix : ∀ z ∈ V, z 0 = -(L / 2) → Ψ z = z)
+    (hin : ∀ z ∈ V, -(L / 2) ≤ z 0 → -(L / 2) ≤ (Ψ z) 0) :
+    ∃ Φ : E3 → E3, BijOn Φ (closure (openCube 3 L)) (closure (openCube 3 L)) ∧
+      (∀ z ∈ frontier (openCube 3 L), Φ z = z) ∧ BijOn Φ (openCube 3 L) (openCube 3 L) ∧
+      ∃ O, IsOpen O ∧ closure (openCube 3 L) ⊆ O ∧
+        ∀ x ∈ O, ∀ u : E3, ⟪gh x u, u⟫ = pullQuad Φ g x u := by
+  have hΨd : DifferentiableAt ℝ Ψ y := (hΨ y hyV).differentiableAt (by norm_num)
+  obtain ⟨hsub, hbij⟩ := closure_subset_isoRegion_and_bijOn hG hGh hR hg hgh hgG hGg hghGh hL hLL
+    hRL hUo hUb hUs hconj hconv hNT hUho hUhb hUhs hconjh hconvh hNTh hQU hQUh hcube hcubeh hdist
+    hy hVo hyV hΨy hΨd (hpb y hyV) hfix hin
+  have hfr := isoMap_eq_self_of_mem_frontier hG hGh hR hg hgh hgG hGg hghGh hL hLL hRL hUo hUb hUs
+    hconj hconv hNT hUho hUhb hUhs hconjh hconvh hNTh hQU hQUh hcube hcubeh hdist hy hstrict hVo
+    hyV hΨy hΨd (hpb y hyV) hfix hin
+  have hyQ : y ∈ closure (openCube 3 L) :=
+    frontier_subset_closure (openFace_subset_frontier hL 0 false hy)
+  have hcl : closure (openCube 3 L) ⊆ closure (openCube 3 L') :=
+    (closure_openCube_subset_openCube_of_lt hLL).trans subset_closure
+  have hyUh : y ∈ Uh := hQUh (hcl hyQ)
+  have hΨU : Ψ y ∈ U := by rw [hΨy]; exact hQU (hcl hyQ)
+  obtain ⟨-, hWo, hW⟩ := metric_eq_pullQuad_isoMap hG hGh hR hg hgh hgG hGg hghGh hGhgh hUho hUhb hUhs hconjh hconvh hNTh
+    hgha hUo hUb hga hyUh hVo hyV hΨ hpb hΨU
+  exact ⟨_, hbij, hfr, bijOn_of_bijOn_closure_of_fix (isOpen_openCube L) hbij hfr, _, hWo, hsub,
+    hW⟩
 
 end Data
 
