@@ -7,6 +7,7 @@
 #   cell   the sweep's own build_cells.sh on the cell's dump extract (project folder, else the jaswal-sp4-data mirror
 #          results/g4b-bigcell-dumps/), SPLIT_EST=0 so the cell is split by check and built part by part under the
 #          memory gate (build_cells.sh splitbuild)
+#   tar    cloud-results/<K>.tgz: the built top module and parts (sources + build files), read back
 #   result cloud-results/<K>.done = "<cell> <sha256 of the top module> unsplit=<sha256 of the generated module> engine=…"
 #          when the PASS line's unsplit sha equals the pack's CELLS.tsv row (if the cell was packed) and the .ok equals
 #          the top module on disk; else <K>.fail with the reason. The cell's logs stay in cloud-results/<K>/.
@@ -73,6 +74,13 @@ awk -F'\t' 'NR>1{print $1, $2, $3}' "$CL" | while read -r SL PC C; do
   [ -z "$want" ] || [ "$us" = "$want" ] || { fail "generated module $us is not the packed one $want"; continue; }
   [ "$(cat "$L/$C.ok" 2>/dev/null)" = "$(sha256sum "$f" | cut -c1-64)" ] || { fail ".ok does not match the top module"; continue; }
   for x in "$f" "$DP/Cells/${PC}_$C"_[DPR]*.lean; do cp "$x" "$L/"; done
+  # the built cell as a checkpoint tar (ckpt_cells.sh's file set: sources, lib/lean and ir files of the top module and
+  # its parts, about 1.2 MB), read back, so the batch that waits for it restores it instead of rebuilding it
+  P=$DP/Cells/${PC}_$C; ls "$P".lean "$P"_[DPR]*.lean .lake/build/lib/lean/"$P".* .lake/build/lib/lean/"$P"_[DPR]*.* \
+    .lake/build/ir/"$P".* .lake/build/ir/"$P"_[DPR]*.* 2>/dev/null | grep -v '\.setup\.json$' > "$L/files.list"
+  tar czf "$OUT/$K.tgz.tmp" -T "$L/files.list" && [ "$(tar tzf "$OUT/$K.tgz.tmp" | sort)" = "$(sort "$L/files.list")" ] &&
+    [ "$(tar xzOf "$OUT/$K.tgz.tmp" "$f" | sha256sum | cut -c1-64)" = "$(cat "$L/$C.ok")" ] &&
+    mv "$OUT/$K.tgz.tmp" "$OUT/$K.tgz" || { rm -f "$OUT/$K.tgz.tmp"; fail "checkpoint tar of the built cell did not read back"; continue; }
   printf '%s %s unsplit=%s engine=%s\n' "$C" "$(cat "$L/$C.ok")" "$us" "$EH" > "$OUT/$K.done"
   nf=0; rm -f "$D"; echo "[$(date -u +%FT%TZ)] $K PASS $(cat "$OUT/$K.done")"
 done; r=$?; [ $r = 7 ] && exit 7
