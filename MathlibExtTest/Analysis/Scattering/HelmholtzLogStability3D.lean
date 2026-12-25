@@ -121,4 +121,12 @@ info: 'MathlibExt.Analysis.Scattering.HelmholtzLogStability3D.helmholtz_increasi
 #guard_msgs in
 #print axioms helmholtz_increasing_stability_KU
 
+/--
+info: 'MathlibExt.Analysis.Scattering.HelmholtzLogStability3D.helmholtz_log_stability_hyps_consistent' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms helmholtz_log_stability_hyps_consistent
+
 end MathlibExtTest.Analysis.Scattering.HelmholtzLogStability3D

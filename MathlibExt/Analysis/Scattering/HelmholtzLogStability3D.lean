@@ -44,13 +44,17 @@ As in INUW 2014 (their `H^s` bound) we assume an a priori Sobolev bound
   which decreases in `|k|` for fixed `δ`. This is increasing stability **in the Krupchyk–Uhlmann
   sense** (exponential-in-`k` Hölder constant); it is not the polynomial-constant form printed in
   INUW 2014 Theorem 1.1 (whose proof step we could not justify).
+* `helmholtz_log_stability_hyps_consistent`: the hypotheses hold together (with `η₁ = η₂`).
 * `eightPiL_bandRadius_le`: the explicit threshold `T ≥ (8πL)^{(2α+3)/(2α+1)}` for the band
   condition, so all thresholds on `δ` are explicit.
 
 ## Scope (state it with the theorem)
 
-Data on every rotated cube of side `L` (a fixed-domain version needs a restriction lemma from a
-domain to the cubes, not proved here); potentials of the form `k² 1_X η` (at `k = 0` both sides
+**Limit:** the data hypothesis is on EVERY rotated cube `Q_L(cgoFrame ξ)` of side `L` centred at
+`0`, one cube per frequency, not on one fixed domain. A fixed-domain version (data on the ball
+`B(0, L/2)`, which lies in every such cube) needs R2's weak-data framework restated on a general
+domain plus a frame-change lemma; it is not proved here.
+Further: potentials of the form `k² 1_X η` (at `k = 0` both sides
 vanish); an a priori Sobolev bound on `q₁ − q₂`; weak Cauchy data (no trace or DtN operator norm).
 -/
 
@@ -487,5 +491,51 @@ theorem helmholtz_increasing_stability_KU (hX : MeasurableSet X) {R : ℝ} (hR :
       Real.log (1 / δ) / 2 + 4 * L * |k| by ring, Real.exp_add]
     ring
   rwa [he] at h
+
+/-- **The hypotheses of `helmholtz_log_stability` hold together** (with `η₁ = η₂`, so the
+data, Sobolev and threshold hypotheses are not contradictory). -/
+theorem helmholtz_log_stability_hyps_consistent (hX : MeasurableSet X) (k : ℝ) (η : LInfR3 X)
+    {L α : ℝ} (hL : 0 < L) :
+    ∃ M δ S_H : ℝ, ‖η‖ ≤ M ∧ 0 < δ ∧ 0 ≤ S_H ∧
+      (∀ ξ : R3,
+        HasBoxDataDistLe (cgoFrame ξ) L k (cgoPotential k X η) (cgoPotential k X η) δ) ∧
+      Integrable (fun ζ : R3 => ‖ζ‖ ^ (2 * α) *
+        ‖𝓕 (contrastExt X (((k : ℂ) ^ 2) • (η - η))) ζ‖ ^ 2) volume ∧
+      (∫ ζ : R3, ‖ζ‖ ^ (2 * α) *
+        ‖𝓕 (contrastExt X (((k : ℂ) ^ 2) • (η - η))) ζ‖ ^ 2) ≤ S_H ^ 2 ∧
+      8 * L ≤ Real.log (1 / δ) ∧
+      8 * L * (L * k ^ 2 * ‖η‖ / Real.pi) ≤ Real.log (1 / δ) ∧
+      (8 * Real.pi * L) ^ ((2 * α + 3) / (2 * α + 1)) ≤ Real.log (1 / δ) := by
+  set ℓ := 8 * L + 8 * L * (L * k ^ 2 * ‖η‖ / Real.pi) +
+    (8 * Real.pi * L) ^ ((2 * α + 3) / (2 * α + 1)) with hℓ
+  have h1 : 0 ≤ 8 * L * (L * k ^ 2 * ‖η‖ / Real.pi) := by positivity
+  have h2 : 0 ≤ (8 * Real.pi * L) ^ ((2 * α + 3) / (2 * α + 1)) :=
+    Real.rpow_nonneg (by positivity) _
+  have hlog : Real.log (1 / Real.exp (-ℓ)) = ℓ := by
+    rw [one_div, Real.log_inv, Real.log_exp, neg_neg]
+  have hz : (((k : ℂ) ^ 2) • (η - η) : LInfR3 X) = 0 := by rw [sub_self, smul_zero]
+  have hF : ∀ ζ : R3, 𝓕 (contrastExt X 0) ζ = 0 := by
+    intro ζ
+    have h0 : ((0 : LInfR3 X) : R3 → ℂ) =ᵐ[(volume : Measure R3).restrict X] 0 :=
+      Lp.coeFn_zero _ _ _
+    have hae : contrastExt X 0 =ᵐ[volume] fun _ => (0 : ℂ) := by
+      filter_upwards [(ae_restrict_iff' hX).mp h0] with x hx
+      unfold contrastExt
+      by_cases hxX : x ∈ X
+      · rw [indicator_of_mem hxX, hx hxX]; rfl
+      · rw [indicator_of_notMem hxX]
+    rw [Real.fourier_eq]
+    refine (integral_congr_ae ?_).trans (integral_zero R3 ℂ)
+    filter_upwards [hae] with x hx
+    simp [hx]
+  refine ⟨‖η‖, Real.exp (-ℓ), 0, le_rfl, Real.exp_pos _, le_rfl,
+    fun ξ => (hasBoxDataDistLe_self k _).mono (Real.exp_pos _).le, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [hz]
+    simp only [hF, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero]
+    exact integrable_zero _ _ _
+  · rw [hz]; simp [hF]
+  · rw [hlog]; linarith
+  · rw [hlog]; linarith
+  · rw [hlog]; linarith
 
 end MathlibExt.Analysis.Scattering.HelmholtzLogStability3D
