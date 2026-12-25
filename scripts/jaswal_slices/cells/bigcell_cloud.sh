@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Big cells that fit a 15 GB container once split by check (g4/bigcell/CLOUD.tsv, written by bigcell_data.sh: largest
+# piece net at most SPLIT_MAXF fields), built here instead of on the PC. For each row not yet done or claimed:
+#   claim  g4/bigcell/cloud-results/claims/<slice>_<piece>_<cell>.d (atomic mkdir, holding OWNER)
+#   slice  RUNS/slices/<S>/{Tab,CellTab}.lean put in the tree (byte-identical if present), then prep_slice.sh builds them
+#   table  gen_cells.py from the deposit, as run_piece2.sh (byte-identical to the tree's if present), built
+#   cell   the sweep's own build_cells.sh on the cell's dump extract (project folder, else the jaswal-sp4-data mirror
+#          results/g4b-bigcell-dumps/), SPLIT_EST=0 so the cell is split by check and built part by part under the
+#          memory gate (build_cells.sh splitbuild)
+#   result cloud-results/<K>.done = "<cell> <sha256 of the top module> unsplit=<sha256 of the generated module> engine=…"
+#          when the PASS line's unsplit sha equals the pack's CELLS.tsv row (if the cell was packed) and the .ok equals
+#          the top module on disk; else <K>.fail with the reason. The cell's logs stay in cloud-results/<K>/.
+# Restart-proof: one cell is one claim (10-25 min); a claim whose owner left no .done/.fail is retaken by the same OWNER.
+# The PARTIAL batches close when these results (and the PC's) are ingested into their done.tsv.
+# usage: bigcell_cloud.sh OWNER [MAX_CELLS]      env RUNS, DEP, PACK_CELLS (a pack CELLS.tsv), DUMP_MIRROR
+set -u
+OWNER=$1; MAX=${2:-100000}
+ROOT=$(cd "$(dirname "$0")/../../.." && pwd); cd "$ROOT"
+G4=/mnt/project-files/board-1215-sidework/BB7-T2f/g4; RUNS=${RUNS:-$G4/g4b_runsB}
+DEP=${DEP:-/tmp/dep/sphere-packing-dimension-4-data}; CL=${CLOUD_LIST:-$G4/bigcell/CLOUD.tsv}; BL=${BIGCELL_LIST:-$G4/bigcell/BIGCELL.tsv}
+OUT=${CLOUD_OUT:-$G4/bigcell/cloud-results}; mkdir -p "$OUT/claims"
+EH=$(git rev-parse HEAD)
+n=0
+awk -F'\t' 'NR>1{print $1, $2, $3}' "$CL" | while read -r SL PC C; do
+  [ "$n" -ge "$MAX" ] && break
+  K=${SL}_${PC}_$C; [ -f "$OUT/$K.done" ] || [ -f "$OUT/$K.fail" ] && continue
+  if mkdir "$OUT/claims/$K.d" 2>/dev/null; then echo "$OWNER" > "$OUT/claims/$K.d/owner"
+  elif [ "$(cat "$OUT/claims/$K.d/owner" 2>/dev/null)" != "$OWNER" ]; then continue; fi
+  n=$((n+1)); L=$OUT/$K; mkdir -p "$L"; echo "[$(date -u +%FT%TZ)] $OWNER cell $K start"
+  fail() { echo "$C FAIL: $*" > "$OUT/$K.fail"; echo "[$(date -u +%FT%TZ)] $K FAIL: $*"; }
+  DP=MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2f/Slices/$SL
+  MP=MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.$SL; NS=D4Packing.CasePairs.T2f.$SL
+  TY=$(echo "${PC%%_*}" | tr T t); BR=${PC#*_b}; BR=${BR%%_*}; CO=${PC##*_k}
+  REL=$(awk -F'\t' -v s="$SL" -v t="$TY" -v b="$BR" -v c="$CO" '$3==s && $4==t && $5==b && $6==c {print $2}' "$RUNS/SWEEP_QUEUE.tsv")
+  [ -n "$REL" ] || { fail "$SL $PC not in SWEEP_QUEUE"; continue; }
+  ok=1; mkdir -p "$DP/Cells"
+  for m in Tab CellTab; do s=$RUNS/slices/$SL/$m.lean
+    [ -s "$s" ] || { ok=0; fail "no $s"; break; }
+    if [ -f "$DP/$m.lean" ]; then cmp -s "$s" "$DP/$m.lean" || { ok=0; fail "$DP/$m.lean differs from $s"; break; }; else cp "$s" "$DP/$m.lean"; fi; done
+  [ $ok = 1 ] || continue
+  scripts/jaswal_slices/cells/prep_slice.sh "$DEP" "$REL" "$SL" > "$L/prep.log" 2>&1 || { fail "prep_slice ($L/prep.log)"; continue; }
+  python3 -I scripts/jaswal_slices/cells/gen_cells.py "$DEP" "$REL" "$TY" "$BR" "$CO" "$L/table.json" --lean "$L/table.lean" --ns "$NS.Cells.$PC" --mod "$MP.Cells.$PC" > "$L/table.log" 2>&1 || { fail "gen_cells ($L/table.log)"; continue; }
+  if [ -f "$DP/Cells/$PC.lean" ]; then cmp -s "$L/table.lean" "$DP/Cells/$PC.lean" || { fail "table in the tree differs from gen_cells"; continue; }
+  else cp "$L/table.lean" "$DP/Cells/$PC.lean"; fi
+  lake build "$MP.Cells.$PC" > "$L/table_build.log" 2>&1 || { fail "table build ($L/table_build.log)"; continue; }
+  DU=$(awk -F'\t' -v s="$SL" -v p="$PC" -v c="$C" '$1==s && $2==p && $3==c {print $8; exit}' "$BL")
+  case $DU in /*) ;; *) DU=$G4/corner-k16/$DU;; esac
+  D=$L/dump.tsv
+  if [ -s "$DU" ]; then gunzip -c "$DU" > "$D"
+  else gunzip -c "${DUMP_MIRROR:-/home/user/sp4/results/g4b-bigcell-dumps}/$K.dump.tsv.gz" > "$D" 2>/dev/null ||
+    git -C "${SP4:-/home/user/sp4}" show "origin/claude/project-thread-c1t2gg:results/g4b-bigcell-dumps/$K.dump.tsv.gz" 2>/dev/null | gunzip > "$D"; fi
+  [ "$(awk -F'\t' '$2=="OK"{print $1}' "$D" 2>/dev/null)" = "$C" ] || { fail "no dump extract holding exactly $C"; continue; }
+  SHARE=0 CORNERS=1 EVAL=1 DONELIST= SPLIT=1 SPLIT_EST=0 \
+    bash scripts/jaswal_slices/cells/build_cells.sh "$D" "$SL" "$PC" "$TY" 1 "$L" > "$L/cells.out" 2>&1
+  f=$DP/Cells/${PC}_$C.lean; line=$(grep "^$C " "$L/cells.out" | tail -1)
+  us=$(echo "$line" | grep -oP ' unsplit=\K[0-9a-f]{64}')
+  want=$(awk -F'\t' -v s="$SL" -v p="$PC" -v c="$C" '$1==c && $2==s && $3==p {print $7}' "${PACK_CELLS:-/nonexistent}" 2>/dev/null)
+  if [ -z "$us" ] || ! echo "$line" | grep -q "^$C PASS "; then fail "$line"; continue; fi
+  [ -z "$want" ] || [ "$us" = "$want" ] || { fail "generated module $us is not the packed one $want"; continue; }
+  [ "$(cat "$L/$C.ok" 2>/dev/null)" = "$(sha256sum "$f" | cut -c1-64)" ] || { fail ".ok does not match the top module"; continue; }
+  for x in "$f" "$DP/Cells/${PC}_$C"_[DPR]*.lean; do cp "$x" "$L/"; done
+  printf '%s %s unsplit=%s engine=%s\n' "$C" "$(cat "$L/$C.ok")" "$us" "$EH" > "$OUT/$K.done"
+  rm -f "$D"; echo "[$(date -u +%FT%TZ)] $K PASS $(cat "$OUT/$K.done")"
+done
+echo "[$(date -u +%FT%TZ)] $OWNER: cloud list walked"

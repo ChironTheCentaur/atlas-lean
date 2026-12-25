@@ -14,7 +14,9 @@ DPc=MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2f/Slices/$SL/Ce
 K=$R/ckpt; IX=$K/index.tsv; cd "$ROOT" || exit 1
 # a cell's files: source, lib/lean (olean, ilean, ir, traces, hashes) and ir/.c(.hash); not ir/*.setup.json (4.9 MB raw,
 # lake replays without it: `lake build --no-build` rc 0 with it moved away, rc 3 without the .c or the .ilean)
-files() { ls "$DPc/${PC}_$1.lean" .lake/build/lib/lean/"$DPc/${PC}_$1".* .lake/build/ir/"$DPc/${PC}_$1".* 2>/dev/null | grep -v '\.setup\.json$'; }
+# a cell split by check (split_cell.py) also has its parts ${PC}_<cid>_D, _R, _P<i>
+files() { ls "$DPc/${PC}_$1".lean "$DPc/${PC}_$1"_[DPR]*.lean .lake/build/lib/lean/"$DPc/${PC}_$1".* .lake/build/lib/lean/"$DPc/${PC}_$1"_[DPR]*.* \
+  .lake/build/ir/"$DPc/${PC}_$1".* .lake/build/ir/"$DPc/${PC}_$1"_[DPR]*.* 2>/dev/null | grep -v '\.setup\.json$'; }
 # live checkpoints of every batch in RUNS (all helpers) are capped at CKPT_CAP_MB (default 1536 = 1.5 GiB: the project
 # folder is shared and near its quota); only directories carrying the marker file were written here
 MARK=.written_by_ckpt_cells

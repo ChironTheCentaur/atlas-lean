@@ -7,6 +7,10 @@
 #   tree/<DP>/{Tab,CellTab}.lean           the slice modules (RUNS/slices/<S>/, as prep_slice.sh saved them)
 # plus planted/<piece>_<cell>.lean (one cell with one leaf changed: must be refused), CELLS.tsv (cell, slice, piece,
 # estimate, tier, form, sha256 of the module, atlas commit) and SHA256SUMS over every file (read back).
+# Since 12-25 (split by check, build_cells.sh splitbuild): a listed cell whose largest piece net has at most SPLIT_MAXF
+# fields (12,000) and that was not killed as split parts fits a 15 GB container once split. It is not packed: it goes
+# to CLOUD_LIST (g4/bigcell/CLOUD.tsv: slice, piece, cell, largest piece fields), for bigcell_cloud.sh. The pack's
+# BIGCELL.tsv is the list less those cells.
 # usage: bigcell_data.sh OUTDIR [PLANT_CELL]     (OUTDIR = jaswal-sp4-data checkout's folder for the pack)
 set -u
 O=$1; ROOT=$(cd "$(dirname "$0")/../../.." && pwd); cd "$ROOT"
@@ -15,8 +19,15 @@ BL=${BIGCELL_LIST:-$G4/bigcell/BIGCELL.tsv}; DEP=${DEP:-/tmp/dep/sphere-packing-
 AC=$(git rev-parse HEAD); [ -z "$(git status --porcelain --untracked-files=no scripts/jaswal_slices)" ] || { echo "scripts not committed"; exit 1; }
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; mkdir -p "$T/tree" "$T/planted" "$T/gen"
 printf 'cell\tslice\tpiece\test_MB\ttier\tform\tsha256\tatlas_commit\tmodule\n' > "$T/CELLS.tsv"
-PL=${2:-}
-awk -F'\t' 'NR>1 && $3!=""{print $1, $2, $3, $6, $8}' "$BL" | sort -u | while read -r SL PC C ES DU; do
+PL=${2:-}; CL=${CLOUD_LIST:-$G4/bigcell/CLOUD.tsv}
+[ -s "$CL" ] || printf 'slice\tpiece\tcell\tmax_piece_fields\n' > "$CL"
+# cloud: a cell that fits once split (see above); the cell's row goes to CLOUD_LIST once (flock)
+cloud() { local mf; mf=$(python3 -I scripts/jaswal_slices/cells/split_cell.py "$1" x --fields) || { echo "split_cell --fields failed on $1"; exit 1; }
+  case $OO in oom=split*) return 1;; esac
+  [ "$mf" -le "${SPLIT_MAXF:-12000}" ] || return 1
+  ( flock 8; grep -q "^$SL	$PC	$C	" "$CL" || printf '%s\t%s\t%s\t%s\n' "$SL" "$PC" "$C" "$mf" >> "$CL" ) 8> "$CL.lock"; return 0; }
+awk -F'\t' 'NR>1 && $3!=""{print $1, $2, $3, $6, $8, $5}' "$BL" | sort -u | while read -r SL PC C ES DU OO; do
+  ES=${ES%%,*}   # est=N[,maxf=M]
   DP=MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2f/Slices/$SL; MP=MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.$SL
   NS=D4Packing.CasePairs.T2f.$SL; TY=$(echo "${PC%%_*}" | tr T t); BR=${PC#*_b}; BR=${BR%%_*}; CO=${PC##*_k}
   # PREV (an earlier pack): a cell already in it, its module present with the sha256 its CELLS.tsv row names, is reused
@@ -24,6 +35,7 @@ awk -F'\t' 'NR>1 && $3!=""{print $1, $2, $3, $6, $8}' "$BL" | sort -u | while re
   pr=$(awk -F'\t' -v c="$C" -v s="$SL" -v p="$PC" 'NR>1 && $1==c && $2==s && $3==p' "${PREV:-/nonexistent}/CELLS.tsv" 2>/dev/null)
   pf=${PREV:-/nonexistent}/tree/$DP/Cells/${PC}_$C.lean
   if [ -n "$pr" ] && [ -f "$pf" ] && [ "$(sha256sum "$pf" | cut -c1-64)" = "$(echo "$pr" | cut -f7)" ]; then
+    cloud "$pf" && continue
     mkdir -p "$T/tree/$DP/Cells"; cp "$pf" "$T/tree/$DP/Cells/"; echo "$pr" >> "$T/CELLS.tsv"
     if [ ! -f "$T/tree/$DP/Tab.lean" ]; then for m in Tab CellTab; do cp "$RUNS/slices/$SL/$m.lean" "$T/tree/$DP/" || exit 1; done; fi
     [ -f "$T/tree/$DP/Cells/$PC.lean" ] || cp "$PREV/tree/$DP/Cells/$PC.lean" "$T/tree/$DP/Cells/" || exit 1
@@ -33,6 +45,7 @@ awk -F'\t' 'NR>1 && $3!=""{print $1, $2, $3, $6, $8}' "$BL" | sort -u | while re
       [ "$(diff "$pf" "$pp" | grep -c '^[<>]')" = 2 ] || { echo "PREV plant differs from the module in other than one line"; exit 1; }
       echo "$SL $PC $C" > "$T/planted/.done"; fi
     continue; fi
+  grep -q "^$SL	$PC	$C	" "$CL" && continue
   case $DU in /*) ;; *) DU=$G4/corner-k16/$DU;; esac
   # moved extracts: jaswal-sp4-data results/g4b-bigcell-dumps/ (project folder near quota); same file name
   [ -s "$DU" ] || DU=${DUMP_MIRROR:-/home/user/jaswal-sp4-data/results/g4b-bigcell-dumps}/$(basename "$DU")
@@ -54,6 +67,7 @@ awk -F'\t' 'NR>1 && $3!=""{print $1, $2, $3, $6, $8}' "$BL" | sort -u | while re
     $G --Br 64 --Bp 80 --wextra 32 --Cm 32 --depth 60 --max-boxes 150000 > "$T/gen/g" 2>&1 || $G --Br 64 --Bp 80 --depth 60 --max-boxes 150000 > "$T/gen/g" 2>&1; } ||
     { echo "$SL $PC $C: generation failed at every tier"; exit 1; }
   scripts/jaswal_slices/cells/k16.sh "$SL" "$f" > "$T/gen/k" 2>&1 || { echo "k16 failed on $f"; exit 1; }
+  if cloud "$f"; then rm -f "$f"; rmdir "$T/tree/$DP/Cells" 2>/dev/null; continue; fi
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$C" "$SL" "$PC" "${ES#est=}" "$tier" "$form" "$(sha256sum "$f" | cut -c1-64)" "$AC" "$MP.Cells.${PC}_$C" >> "$T/CELLS.tsv"
   if [ "$SL $PC $C" = "${PL:-none}" ] || { [ -z "$PL" ] && [ ! -s "$T/planted/.done" ]; }; then
     case $form in eval) pf="--eval --max-boxes 2500"; [ $tier = 2 ] && pf="--eval --Br 44 --Bp 60";; *) pf="--Br 64 --Bp 80 --wextra 32 --Cm 32 --depth 60 --max-boxes 150000";; esac
@@ -64,8 +78,12 @@ awk -F'\t' 'NR>1 && $3!=""{print $1, $2, $3, $6, $8}' "$BL" | sort -u | while re
     echo "$SL $PC $C" > "$T/planted/.done"; fi
 done || exit 1
 mv "$T/planted/.done" "$T/planted/PLANTED_CELL.txt"; rm -rf "$T/gen"
-n=$(($(wc -l < "$T/CELLS.tsv") - 1)); [ "$n" = "$(awk -F'\t' 'NR>1 && $3!=""' "$BL" | sort -u | wc -l)" ] || { echo "cells $n != list"; exit 1; }
-cp "$BL" "$T/BIGCELL.tsv"
+# the packed cells and the cloud cells are, as sets, the list's cells (each exactly once)
+comm -3 <(awk -F'\t' 'NR>1 && $3!=""{print $1, $2, $3}' "$BL" | sort -u) \
+  <({ awk -F'\t' 'NR>1{print $2, $3, $1}' "$T/CELLS.tsv"; awk -F'\t' 'NR==FNR{if(FNR>1 && $3!="") k[$1" "$2" "$3]=1; next} FNR>1 && (($1" "$2" "$3) in k){print $1, $2, $3}' "$BL" "$CL"; } | sort) |
+  grep -q . && { echo "packed + cloud cells differ from the list"; exit 1; }
+n=$(($(wc -l < "$T/CELLS.tsv") - 1))
+awk -F'\t' 'NR==FNR{if(FNR>1) k[$1" "$2" "$3]=1; next} FNR==1 || !(($1" "$2" "$3) in k)' "$CL" "$BL" > "$T/BIGCELL.tsv"
 ( cd "$T" && find . -type f ! -name SHA256SUMS | sort | sed 's|^\./||' | xargs sha256sum > SHA256SUMS )
 mkdir -p "$O"; cp -r "$T"/. "$O"/; ( cd "$O" && sha256sum -c --quiet SHA256SUMS ) || { echo "read-back of $O failed"; exit 1; }
 echo "packed $n cells into $O (atlas $AC)"

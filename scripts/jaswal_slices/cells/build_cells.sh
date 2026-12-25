@@ -88,7 +88,15 @@ one() {
   # an estimate over BIGCELL_EST MB goes to the big-cell list untried: every cell at 15,300 coefficients (estimate
   # 16,860) was killed at about 13 GB on all three tries, each holding the whole container for 8-12 min (helper 4,
   # S2440 T001_b1_k011, 12 cells); the largest that passed in a 15 GB container had 16,346 (e191_c0)
-  [ "$est" -gt "${BIGCELL_EST:-16500}" ] && { echo "$cid DEFER oom=0 est=$est tier=big"; return; }
+  # since 12-25 21:30Z such a cell is split by check instead (split_cell.py; g4/bigcell/SPLIT.md: e169_c0, killed at
+  # 13.7 GB unsplit, builds as parts peaking at 12.2 GB): its parts build one at a time, each under its own reservation.
+  # A cell whose largest piece net has over SPLIT_MAXF fields (12,000: measured 11,700 -> 10.7 GB, 11,310 -> 12.2 GB,
+  # 17,576 killed past 12.4 GB) still goes to the big-cell list untried. SPLIT=0: the former rule.
+  # SPLIT_EST (default BIGCELL_EST): split above this estimate (bigcell_cloud.sh: 0, every cell it runs is split)
+  if [ "$est" -gt "${SPLIT_EST:-${BIGCELL_EST:-16500}}" ]; then
+    mf=$(python3 -I scripts/jaswal_slices/cells/split_cell.py "$f" "$MP.${PC}_$cid" --fields) || { echo "$cid GENFAIL split"; return; }
+    if { [ "${SPLIT:-1}" != 1 ] && [ "$est" -gt "${BIGCELL_EST:-16500}" ]; } || [ "$mf" -gt "${SPLIT_MAXF:-12000}" ]; then echo "$cid DEFER oom=0 est=$est,maxf=$mf tier=big"; return; fi
+    [ "${SPLIT:-1}" = 1 ] && { splitbuild; return; }; fi
   me=$BASHPID; slotmem "$est" "$me"; fd=$SLOTFD
   # a build killed for memory (lean exit 137) is retried, at most twice, after the others have had a minute
   for try in 1 2 3; do
@@ -114,6 +122,40 @@ one() {
   if [ $rc -eq 0 ] && ! grep -q "error" "$LOG/$cid.log"; then sha256sum "$f" | cut -c1-64 > "$LOG/$cid.ok"; [ -n "${DONELIST:-}" ] && echo "$cid $(cat "$LOG/$cid.ok")" >> "$DONELIST"; st=PASS; else st=FAIL; fi
   echo "$cid $st rc=$rc secs=$(( $(date +%s) - s )) cpu=$cpu gen=$gs tier=$tier form=$([ $sm = 1 ] && echo ${FF# --} || echo stored)"
 }
+# a cell split by check (called from one(): cid f est mf tier gs sm FF set). Parts build in split_cell.py's order (D, R,
+# P<i>, top), each alone in its lake build under a reservation: D and top 1500 MB; R 1.3 MB a field of its largest piece
+# or 3000 + est/10 for the root checks (e169: 3.4 GB; e191: 4.4 GB), whichever is more; P<i> 1.1 MB a field. A part
+# killed for memory twice sends the cell to the big-cell list with the unsplit module put back. The cell's .ok is the
+# sha of the top module, which carries the sha of each part.
+splitbuild() {
+  local s c p pe me fd mod ths big cpu=0 r ok=1 us
+  cp -f "$f" "$LOG/$cid.unsplit.lean"
+  python3 -I scripts/jaswal_slices/cells/split_cell.py "$f" "$MP.${PC}_$cid" --heavy "${SPLIT_HEAVY:-6000}" > "$LOG/$cid.split" || { echo "$cid GENFAIL split"; return; }
+  s=$(date +%s); : > "$LOG/$cid.log"
+  while IFS=$'\t' read -r mod ths big; do
+    p=${mod#"$MP.${PC}_$cid"}; p=${p#_}
+    case $p in
+      R) pe=$(( big * 13 / 10 )); r=$(( 3000 + est / 10 )); [ $pe -lt $r ] && pe=$r;;
+      P*) pe=$(( big * 11 / 10 ));;
+      *) pe=1500;;
+    esac
+    me=$BASHPID; slotmem "$pe" "$me"; fd=$SLOTFD
+    for try in 1 2; do
+      c=$( { TIMEFORMAT='%U %S'; time flock -s /tmp/g4b_build.lock lake build "$mod" > "$LOG/$cid.part.log" 2>&1; } 2>&1 ); lrc=$?
+      [ $lrc = 137 ] && echo "lake exited with code 137 (killed)" >> "$LOG/$cid.part.log"
+      grep -q "exited with code 137" "$LOG/$cid.part.log" || break; echo "$(date -u +%T) $cid OOMRETRY part=${p:-top} try=$try" >> "$LOG/oomretry.log"; sleep 60; done
+    exec {fd}>&-; rm -f ${G4B_TMP:-/tmp}/g4b_mem.d/$me
+    { echo "== split part ${p:-top} reserve=$pe MB"; cat "$LOG/$cid.part.log"; } >> "$LOG/$cid.log"
+    cpu=$(( cpu + $(echo "$c" | awk '{printf "%d", $1+$2}') ))
+    if grep -q "exited with code 137" "$LOG/$cid.part.log"; then
+      mv -f "$LOG/$cid.unsplit.lean" "$f"; rm -f "$DP/${PC}_${cid}"_[DPR]*.lean
+      echo "$cid DEFER oom=split:${p:-top} est=$est,maxf=$mf tier=big"; return; fi
+    grep -q "Build completed successfully" "$LOG/$cid.part.log" && ! grep -q "error" "$LOG/$cid.part.log" || { ok=0; break; }
+  done < "$LOG/$cid.split"
+  us=$(sha256sum "$LOG/$cid.unsplit.lean" | cut -c1-64); rm -f "$LOG/$cid.part.log" "$LOG/$cid.unsplit.lean"
+  if [ $ok = 1 ]; then sha256sum "$f" | cut -c1-64 > "$LOG/$cid.ok"; [ -n "${DONELIST:-}" ] && echo "$cid $(cat "$LOG/$cid.ok")" >> "$DONELIST"; st=PASS; rc=0; else st=FAIL; rc=1; fi
+  echo "$cid $st rc=$rc secs=$(( $(date +%s) - s )) cpu=$cpu gen=$gs tier=$tier form=$([ $sm = 1 ] && echo ${FF# --} || echo stored) split=$(( $(wc -l < "$LOG/$cid.split") - 1 )) unsplit=$us"
+}
 # cells of the piece with the same content key (share.py: cell, tight caps, cap data, type) are built once: the
 # first in table order is the host (full module, `cellAt`), each later one a thin module citing it (gen_wrap.py)
 wrap() {
@@ -134,7 +176,7 @@ wrap() {
 }
 # pool J FN: FN on each input line (up to two words), at most J at once, each in its own subshell
 pool() { local n=$1 f=$2 a b; while read -r a b; do while [ "$(jobs -rp | wc -l)" -ge "$n" ]; do wait -n; done; ( set +u; $f "$a" $b ) & done; wait; }   # set +u: as under the former xargs bash -c
-export -f memtry slotmem one wrap; export DUMP SL PC TN DP MP NS LOG DONELIST
+export -f memtry slotmem one wrap splitbuild; export DUMP SL PC TN DP MP NS LOG DONELIST
 awk -F'\t' '$2=="OK"{print $1}' "$DUMP" > "$LOG/ok.list"
 if [ "${SHARE:-1}" = 1 ] && [ -f "$LOG/table.json" ]; then
   python3 -I scripts/jaswal_slices/cells/share.py "$LOG/table.json" "$LOG/share" || exit 1
