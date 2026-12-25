@@ -16,6 +16,10 @@ PARTIAL. This file collects the steps of P3 as they are proved.
   trace differs from `G`'s by the trace of `Φ` changes the pairing by at most `K ‖Φ‖_{H¹} ‖H‖_{H¹}`.
 * `norm_embH1_sq_le`: `‖Φ‖²_{H¹(Q_L)} ≤ |Q_L| (M₀² + 3 M₁²)` from pointwise bounds `|Φ| ≤ M₀`,
   `|∂ᵢΦ| ≤ M₁` on the cube.
+* Step 3b (section `Interior`): `integral_mul_lapR_liftS_eq_zero` (the first interior term vanishes
+  when `ψ ≡ 1` near the test's support), `exists_abs_lapR_liftS_le` (`|Δ lift_s| ≤ M ‖g‖_{L¹}` on the
+  cube, uniformly in `s ∈ (0, 1]`), `abs_interior_le` (a-priori estimate + Poincaré) and
+  `exists_abs_interior_liftS_le` (second interior term `≤ K ‖g‖_{L¹} ‖Δh‖_{L²(Q)}`).
 -/
 
 set_option autoImplicit false
@@ -711,5 +715,328 @@ theorem tendsto_faceTerm_liftS {L : ℝ} (hgc : HasCompactSupport g) (hg : ContD
   rw [gradVec_liftS_zero_of_neumann hs hgc hg hψ (hbp0 y) hy1, hGall]
 
 end Limit
+
+/-! ## Step 3b: the interior terms -/
+
+section Interior
+
+open Laplacian
+open scoped ContDiff
+open MathlibExt.Analysis.PDE.WeylLemmaBall
+open MathlibExt.Analysis.PDE.CoordReflectWeyl
+open MathlibExt.Analysis.Scattering.EdgePoissonIntegral3D
+open MathlibExt.Analysis.Scattering.EdgeDipoleImages3D
+
+theorem lapR_eq_laplacian {v : R3 → ℝ} (hv : ContDiff ℝ 2 v) (x : R3) : lapR v x = Δ v x := by
+  rw [laplacian_eq_sum_secondDeriv hv]
+  unfold lapR
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp [secondDeriv, gradVec, EuclideanSpace.basisFun_apply]
+
+/-- Joint continuity of the partial Laplacian. -/
+theorem continuousAt_laplacian_param {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+    {G : P × R3 → ℝ} {q : P × R3} (hG : ContDiffAt ℝ ∞ G q) :
+    ContinuousAt (fun q : P × R3 => Δ (fun y => G (q.1, y)) q.2) q := by
+  set H1 : P × R3 → (R3 →L[ℝ] ℝ) := fun q => fderiv ℝ (fun y => G (q.1, y)) q.2
+  have h1 : ContDiffAt ℝ ∞ H1 q := by
+    refine ContDiffAt.fderiv (n := ∞) (f := fun (q : P × R3) y => G (q.1, y)) (g := fun q => q.2)
+      ?_ (contDiffAt_snd (n := ∞))
+      (by simp)
+    exact hG.comp _ (by fun_prop)
+  set H2 : P × R3 → (R3 →L[ℝ] R3 →L[ℝ] ℝ) := fun q => fderiv ℝ (fun y => H1 (q.1, y)) q.2
+  have h2 : ContDiffAt ℝ ∞ H2 q := by
+    refine ContDiffAt.fderiv (n := ∞) (f := fun (q : P × R3) y => H1 (q.1, y)) (g := fun q => q.2)
+      ?_ (contDiffAt_snd (n := ∞))
+      (by simp)
+    exact h1.comp _ (by fun_prop)
+  have he : (fun q : P × R3 => Δ (fun y => G (q.1, y)) q.2) = fun q =>
+      ∑ i, H2 q (stdOrthonormalBasis ℝ R3 i) (stdOrthonormalBasis ℝ R3 i) := by
+    funext q
+    rw [EdgeDipoleImages3D.laplacian_eq_sum_fderiv_fderiv]
+  rw [he]
+  refine tendsto_finsetSum _ fun i _ => ?_
+  exact ((h2.continuousAt.clm_apply continuousAt_const).clm_apply continuousAt_const)
+
+open MathlibExt.Analysis.Scattering.CalderonEndToEndDtN3D in
+open MathlibExt.Analysis.Scattering.NonVacuousPartialDataCalderon3D in
+/-- **The interior term of the Green identity, by the a-priori estimate and Poincaré.** -/
+theorem abs_interior_le {L c_min C_max : ℝ} (hL : 0 < L) (hc_min : 0 < c_min)
+    (hA : ∀ i j : Fin 3, Continuous (fun x => isoMat3 (fun _ => 1) x i j))
+    (hE : IsAnisoElliptic c_min C_max (isoMat3 fun _ => 1))
+    {v f : R3 → ℝ} (hv : ContDiff ℝ 2 v) (hf : Continuous f) :
+    |∫ x, f x * (((weakAnisoDirichletLift hL hc_min hA hE
+            (embH1 L hL v (hv.of_le (by norm_num))) - embH1 L hL v (hv.of_le (by norm_num))).1 x :
+              EuclideanSpace ℝ (Fin 4)) 0) ∂(μBox3 L)| ≤
+      L ^ 2 / (12 * c_min) * √(∫ x in boxSetND b3 L, f x ^ 2) *
+        √(∫ x in boxSetND b3 L, lapR v x ^ 2) := by
+  have hA2 : ∀ i j : Fin 3, ContDiff ℝ 2 (fun x => isoMat3 (fun _ => (1 : ℝ)) x i j) :=
+    fun i j => contDiff_isoMat3 contDiff_const i j
+  set V := embH1 L hL v (hv.of_le (by norm_num))
+  set w := weakAnisoDirichletLift hL hc_min hA hE V - V with hwdef
+  have hw : w ∈ H10Box3 L hL := weakAnisoDirichletLift_sub_mem hL hc_min hA hE V
+  let fLp : Lp ℝ 2 (μBox3 L) := (memLp_two_μBox3_of_continuous L hf).toLp f
+  have heq : ∫ x, f x * ((w.1 x : EuclideanSpace ℝ (Fin 4)) 0) ∂(μBox3 L) = ⟪fLp, h1ValLp L w⟫ := by
+    rw [MeasureTheory.L2.inner_def]
+    refine integral_congr_ae ?_
+    filter_upwards [(memLp_two_μBox3_of_continuous L hf).coeFn_toLp,
+      valProjCLM.coeFn_compLp w.1] with x h1 h2
+    change f x * (w.1 x 0) = inner ℝ (fLp x) ((valProjCLM.compLp w.1) x)
+    rw [h1, h2]; simp [valProjCLM, mul_comm]
+  have hfn : ‖fLp‖ = √(∫ x in boxSetND b3 L, f x ^ 2) := by
+    rw [← Real.sqrt_sq (norm_nonneg fLp)]
+    congr 1
+    rw [← real_inner_self_eq_norm_sq, MeasureTheory.L2.inner_def]
+    refine integral_congr_ae ?_
+    filter_upwards [(memLp_two_μBox3_of_continuous L hf).coeFn_toLp] with x hx
+    change inner ℝ (fLp x) (fLp x) = _
+    rw [hx]; simp [sq]
+  have hap : h1GradNormSq L w ≤ (L ^ 2 / (12 * c_min ^ 2)) *
+      ∫ x in boxSetND b3 L, (divAnisoOpR (isoMat3 fun _ => 1) v x) ^ 2 :=
+    aniso_box_H1_apriori_est_weak hL hc_min hA2 hE hv
+  simp_rw [divAnisoOpR_isoMat3_one] at hap
+  have hp := h10_poincare_ineq hL hw
+  set I := ∫ x in boxSetND b3 L, lapR v x ^ 2
+  have hI : 0 ≤ I := setIntegral_nonneg (measurableSet_boxSetND b3 L) fun x _ => sq_nonneg _
+  have ha : 0 ≤ L ^ 2 / (12 * c_min) := by positivity
+  have hwn : ‖h1ValLp L w‖ ≤ L ^ 2 / (12 * c_min) * √I := by
+    rw [← Real.sqrt_sq (norm_nonneg (h1ValLp L w)), ← Real.sqrt_sq ha,
+      ← Real.sqrt_mul (sq_nonneg _)]
+    refine Real.sqrt_le_sqrt ?_
+    have h1 : ‖h1ValLp L w‖ ^ 2 = h1ValNormSq L w := rfl
+    rw [h1]
+    calc h1ValNormSq L w ≤ (L ^ 2 / 12) * h1GradNormSq L w := hp
+      _ ≤ (L ^ 2 / 12) * ((L ^ 2 / (12 * c_min ^ 2)) * I) := by gcongr
+      _ = (L ^ 2 / (12 * c_min)) ^ 2 * I := by field_simp
+  rw [heq]
+  calc |⟪fLp, h1ValLp L w⟫| ≤ ‖fLp‖ * ‖h1ValLp L w‖ := abs_real_inner_le_norm _ _
+    _ ≤ ‖fLp‖ * (L ^ 2 / (12 * c_min) * √I) := by gcongr
+    _ = _ := by rw [hfn]; ring
+
+/-- **The lift is harmonic where the cut-off is `≡ 1`.** -/
+theorem lapR_liftS_eq_zero {c b s : ℝ} {g : ℝ × ℝ → ℝ} {ψ : R3 → ℝ} (hs : 0 < s)
+    (hgc : HasCompactSupport g) (hg : ContDiff ℝ (⊤ : ℕ∞) g) (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
+    {x : R3} (hx : x 1 ≤ b) (hψx : ψ =ᶠ[𝓝 x] fun _ => 1) :
+    lapR (liftS c b s g ψ) x = 0 := by
+  rw [lapR_eq_laplacian ((contDiff_liftS hs hgc hg hψ).of_le (by simp))]
+  have hxb : x ∈ belowPoles b s := show x 1 < b + s by linarith
+  have hev : liftS c b s g ψ =ᶠ[𝓝 x] ((2 * Real.pi)⁻¹ • edgePoisson c b s g) := by
+    filter_upwards [hψx, cutS_eventuallyEq_one hs (show x 1 < b + s / 4 by linarith)]
+      with y h1 h2
+    simp only [liftS, Pi.smul_apply, smul_eq_mul]
+    rw [h1, h2]; ring
+  rw [(InnerProductSpace.laplacian_congr_nhds hev).eq_of_nhds,
+    InnerProductSpace.laplacian_smul _ (((contDiffOn_edgePoisson hg hgc).contDiffAt
+    ((isOpen_belowPoles b s).mem_nhds hxb)).of_le (by simp)),
+    laplacian_edgePoisson_eq_zero hg hgc hxb, smul_zero]
+
+/-- **The first interior term vanishes** when the cut-off is `≡ 1` near the support of the test. -/
+theorem integral_mul_lapR_liftS_eq_zero {L s : ℝ} {g : ℝ × ℝ → ℝ} {ψ h : R3 → ℝ} (hs : 0 < s)
+    (hgc : HasCompactSupport g) (hg : ContDiff ℝ (⊤ : ℕ∞) g) (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
+    (hψh : ∀ x ∈ boxSetND b3 L, h x ≠ 0 → ψ =ᶠ[𝓝 x] fun _ => 1) :
+    ∫ x in boxSetND b3 L, h x * lapR (liftS (L / 2) (L / 2) s g ψ) x = 0 := by
+  refine (setIntegral_congr_fun (measurableSet_boxSetND b3 L) fun x hx => ?_).trans
+    (integral_zero _ _)
+  by_cases hh : h x = 0
+  · simp [hh]
+  · rw [lapR_liftS_eq_zero hs hgc hg hψ (coord_one_le_of_mem_box hx) (hψh x hx hh), mul_zero]
+
+theorem coord_zero_le_of_mem_box {L : ℝ} {x : R3} (hx : x ∈ boxSetND b3 L) : x 0 ≤ L / 2 := by
+  have := (hx 0).2
+  simpa [b3, EuclideanSpace.inner_single_left] using this
+
+theorem coord_le_of_mem_closure_box {L : ℝ} {x : R3} (hx : x ∈ closure (boxSetND b3 L)) :
+    x 0 ≤ L / 2 ∧ x 1 ≤ L / 2 := by
+  have h : closure (boxSetND b3 L) ⊆ {y : R3 | y 0 ≤ L / 2 ∧ y 1 ≤ L / 2} :=
+    closure_minimal (fun y hy => ⟨coord_zero_le_of_mem_box hy, coord_one_le_of_mem_box hy⟩)
+      ((isClosed_le (EuclideanSpace.proj (0 : Fin 3) : R3 →L[ℝ] ℝ).continuous
+        continuous_const).inter
+        (isClosed_le (EuclideanSpace.proj (1 : Fin 3) : R3 →L[ℝ] ℝ).continuous continuous_const))
+  exact h hx
+
+/-- The cut-off image kernel as a function of `((s, w), x)`. -/
+noncomputable def kerG (c b : ℝ) (ψ : R3 → ℝ) (q : (ℝ × (ℝ × ℝ)) × R3) : ℝ :=
+  ψ q.2 * edgeDipole 0 c 1 (facePt (b + q.1.1) q.1.2) q.2
+
+theorem contDiff_facePt_joint (b : ℝ) {n : WithTop ℕ∞} :
+    ContDiff ℝ n (fun p : ℝ × (ℝ × ℝ) => facePt (b + p.1) p.2) := by
+  unfold facePt; fun_prop
+
+theorem contDiffAt_kerG {c b : ℝ} {ψ : R3 → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
+    {q : (ℝ × (ℝ × ℝ)) × R3} (h1 : q.2 ≠ facePt (b + q.1.1) q.1.2)
+    (h2 : q.2 ≠ coordReflect 0 c (facePt (b + q.1.1) q.1.2)) :
+    ContDiffAt ℝ ∞ (kerG c b ψ) q := by
+  have hz : ContDiff ℝ ∞ (fun q : (ℝ × (ℝ × ℝ)) × R3 => facePt (b + q.1.1) q.1.2) :=
+    (contDiff_facePt_joint b).comp contDiff_fst
+  have hzr : ContDiff ℝ ∞ (fun q : (ℝ × (ℝ × ℝ)) × R3 =>
+      coordReflect 0 c (facePt (b + q.1.1) q.1.2)) := (contDiff_coordReflect 0 c).comp hz
+  have d1 : ContDiffAt ℝ ∞ ((fun p : R3 × R3 => dipole 1 p.2 p.1) ∘
+      fun q : (ℝ × (ℝ × ℝ)) × R3 => (q.2, facePt (b + q.1.1) q.1.2)) q :=
+    ContDiffAt.comp q (contDiffAt_dipole_joint 1 h1) (contDiff_snd.prodMk hz).contDiffAt
+  have d2 : ContDiffAt ℝ ∞ ((fun p : R3 × R3 => dipole 1 p.2 p.1) ∘
+      fun q : (ℝ × (ℝ × ℝ)) × R3 => (q.2, coordReflect 0 c (facePt (b + q.1.1) q.1.2))) q :=
+    ContDiffAt.comp q (contDiffAt_dipole_joint 1 h2) (contDiff_snd.prodMk hzr).contDiffAt
+  exact (hψ.comp contDiff_snd).contDiffAt.mul (d1.sub d2)
+
+/-- **Step 3b, the kernel bound.** Fix a compact face patch `k` off the Neumann face and a cut-off
+`ψ ≡ 1` within `δ` of it. Then on the cube `|Δ(lift_s)| ≤ M ∫|g|` for every datum `g`
+supported in `k` and every pole height `s ∈ (0, 1]`. -/
+theorem exists_abs_lapR_liftS_le {L δ : ℝ} {k : Set (ℝ × ℝ)} (hk : IsCompact k)
+    (hkc : ∀ w ∈ k, w.1 < L / 2) (hδ : 0 < δ) {ψ : R3 → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
+    (hψ1 : ∀ y, ∀ w ∈ k, ‖y - facePt (L / 2) w‖ < δ → ψ y = 1) :
+    ∃ M, 0 ≤ M ∧ ∀ g : ℝ × ℝ → ℝ, ContDiff ℝ (⊤ : ℕ∞) g → HasCompactSupport g →
+      tsupport g ⊆ k → ∀ s ∈ Set.Ioc (0 : ℝ) 1, ∀ x ∈ boxSetND b3 L,
+        |lapR (liftS (L / 2) (L / 2) s g ψ) x| ≤ M * ∫ w, |g w| := by
+  set K : Set R3 := closure (boxSetND b3 L) ∩ {x | ∀ w ∈ k, δ ≤ ‖x - facePt (L / 2) w‖}
+  have hKc : IsCompact K := by
+    refine (isCompact_closedBox3 L).of_isClosed_subset ?_ ?_
+    · refine isClosed_closure.inter ?_
+      simp only [Set.ofPred_forall]
+      exact isClosed_iInter fun w => isClosed_iInter fun _ =>
+        isClosed_le continuous_const (by fun_prop)
+    · exact Set.inter_subset_left.trans (closure_minimal (boxSetND_subset_closedBox3 L)
+        (isCompact_closedBox3 L).isClosed)
+  set C : Set ((ℝ × (ℝ × ℝ)) × R3) := (Set.Icc (0 : ℝ) 1 ×ˢ k) ×ˢ K
+  have hCc : IsCompact C := ((isCompact_Icc).prod hk).prod hKc
+  have hne : ∀ q ∈ C, q.2 ≠ facePt (L / 2 + q.1.1) q.1.2 ∧
+      q.2 ≠ coordReflect 0 (L / 2) (facePt (L / 2 + q.1.1) q.1.2) := by
+    rintro ⟨⟨s, w⟩, x⟩ ⟨⟨hs, hw⟩, hxc, hxd⟩
+    dsimp only at hs hw hxc hxd ⊢
+    obtain ⟨hx0, hx1⟩ := coord_le_of_mem_closure_box hxc
+    refine ⟨fun h => ?_, fun h => ?_⟩
+    · have h1 : x 1 = L / 2 + s := by rw [h]; simp only [facePt_one]
+      have hs0 : s = 0 := le_antisymm (by linarith) hs.1
+      have := hxd w hw
+      rw [h, hs0, add_zero, sub_self, norm_zero] at this
+      linarith
+    · have h0 : x 0 = 2 * (L / 2) - w.1 := by rw [h, coordReflect_apply_self, facePt_zero]
+      have := hkc w hw
+      linarith
+  have hcont : ContinuousOn (fun q : (ℝ × (ℝ × ℝ)) × R3 =>
+      Δ (fun y => kerG (L / 2) (L / 2) ψ (q.1, y)) q.2) C := fun q hq =>
+    (continuousAt_laplacian_param (contDiffAt_kerG hψ (hne q hq).1 (hne q hq).2)).continuousWithinAt
+  obtain ⟨M₀, hM₀⟩ := hCc.exists_bound_of_continuousOn hcont
+  refine ⟨(2 * Real.pi)⁻¹ * max M₀ 0, by positivity, fun g hg hgc hgk s hs x hx => ?_⟩
+  have hsI : s ∈ Set.Icc (0 : ℝ) 1 := ⟨hs.1.le, hs.2⟩
+  have hx1 := coord_one_le_of_mem_box hx
+  have hgI : Integrable (fun w => |g w| * max M₀ 0) :=
+    ((hg.continuous.integrable_of_hasCompactSupport hgc).abs).mul_const _
+  have hIg : 0 ≤ ∫ w, |g w| := integral_nonneg fun _ => abs_nonneg _
+  by_cases hnear : ∃ w ∈ k, ‖x - facePt (L / 2) w‖ < δ
+  · obtain ⟨w, hw, hd⟩ := hnear
+    have hev : ψ =ᶠ[𝓝 x] fun _ => 1 := by
+      filter_upwards [(isOpen_lt (continuous_norm.comp (continuous_id.sub continuous_const))
+        continuous_const).mem_nhds hd] with y hy using hψ1 y w hw hy
+    rw [lapR_liftS_eq_zero hs.1 hgc hg hψ hx1 hev, abs_zero]
+    positivity
+  push Not at hnear
+  have hxK : x ∈ K := ⟨subset_closure hx, hnear⟩
+  rw [lapR_eq_laplacian ((contDiff_liftS hs.1 hgc hg hψ).of_le (by simp))]
+  have hxb : x ∈ belowPoles (L / 2) s := show x 1 < L / 2 + s by linarith [hs.1]
+  set F : R3 → ℝ × ℝ → ℝ := fun y w => ψ y * poissonIntegrand (L / 2) (L / 2) s g y w
+  have hF : ContDiffOn ℝ ∞ (Function.uncurry F) (belowPoles (L / 2) s ×ˢ tsupport g) :=
+    (hψ.comp contDiff_fst).contDiffOn.mul (contDiffOn_poissonIntegrand _ _ _ hg _)
+  have hev : liftS (L / 2) (L / 2) s g ψ =ᶠ[𝓝 x]
+      ((2 * Real.pi)⁻¹ • fun y => ∫ w in tsupport g, F y w) := by
+    filter_upwards [cutS_eventuallyEq_one hs.1 (show x 1 < L / 2 + s / 4 by linarith [hs.1])]
+      with y h2
+    simp only [liftS, Pi.smul_apply, smul_eq_mul, F]
+    rw [h2, edgePoisson_eq_setIntegral, integral_const_mul]; ring
+  have hU := contDiffOn_param_integral (isOpen_belowPoles (L / 2) s) hgc hF
+  rw [(InnerProductSpace.laplacian_congr_nhds hev).eq_of_nhds, InnerProductSpace.laplacian_smul _
+    ((hU.contDiffAt ((isOpen_belowPoles (L / 2) s).mem_nhds hxb)).of_le (by simp)),
+    laplacian_param_integral (isOpen_belowPoles (L / 2) s) hgc hF hxb]
+  have hpt : ∀ w ∈ tsupport g, Δ (fun y => F y w) x =
+      g w * Δ (fun y => kerG (L / 2) (L / 2) ψ ((s, w), y)) x := by
+    intro w hw
+    have hq : ((s, w), x) ∈ C := ⟨⟨hsI, hgk hw⟩, hxK⟩
+    have hfun : (fun y => F y w) = g w • fun y => kerG (L / 2) (L / 2) ψ ((s, w), y) := by
+      funext y; simp only [F, poissonIntegrand, kerG, Pi.smul_apply, smul_eq_mul]; ring
+    have hca : ContDiffAt ℝ 2 (fun y => kerG (L / 2) (L / 2) ψ ((s, w), y)) x :=
+      ((contDiffAt_kerG hψ (hne _ hq).1 (hne _ hq).2).comp x
+        (by fun_prop : ContDiff ℝ ∞ fun y : R3 => ((s, w), y)).contDiffAt).of_le (by simp)
+    rw [hfun, InnerProductSpace.laplacian_smul _ hca, smul_eq_mul]
+  have hbd : ‖∫ w in tsupport g, Δ (fun y => F y w) x‖ ≤
+      ∫ w in tsupport g, |g w| * max M₀ 0 := by
+    refine norm_integral_le_of_norm_le hgI.integrableOn
+      ((ae_restrict_mem (isClosed_tsupport g).measurableSet).mono fun w hw => ?_)
+    rw [hpt w hw, Real.norm_eq_abs, abs_mul]
+    have hq : ((s, w), x) ∈ C := ⟨⟨hsI, hgk hw⟩, hxK⟩
+    have := hM₀ _ hq
+    rw [Real.norm_eq_abs] at this
+    exact mul_le_mul_of_nonneg_left (this.trans (le_max_left _ _)) (abs_nonneg _)
+  have hset : ∫ w in tsupport g, |g w| * max M₀ 0 = (∫ w, |g w|) * max M₀ 0 := by
+    rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun w hw => by
+      simp [image_eq_zero_of_notMem_tsupport hw], integral_mul_const]
+  rw [smul_eq_mul, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < (2 * Real.pi)⁻¹)]
+  rw [← Real.norm_eq_abs]
+  calc (2 * Real.pi)⁻¹ * ‖∫ w in tsupport g, Δ (fun y => F y w) x‖ ≤
+      (2 * Real.pi)⁻¹ * ((∫ w, |g w|) * max M₀ 0) := by
+        rw [← hset]; gcongr
+    _ = _ := by ring
+
+open MathlibExt.Analysis.Scattering.CalderonEndToEndDtN3D in
+open MathlibExt.Analysis.Scattering.NonVacuousPartialDataCalderon3D in
+theorem continuous_lapR {v : R3 → ℝ} (hv : ContDiff ℝ 2 v) : Continuous (lapR v) := by
+  have hgv : ∀ j, ContDiff ℝ 1 (fun z => gradVec v z j) := fun j =>
+    (ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single j (1 : ℝ))).contDiff.comp
+      (contDiff_succ_iff_fderiv.mp hv).2.2
+  unfold lapR
+  exact continuous_finsetSum _ fun j _ => continuous_gradVec_coord_h1 (hgv j) j
+
+open MathlibExt.Analysis.Scattering.CalderonEndToEndDtN3D in
+open MathlibExt.Analysis.Scattering.NonVacuousPartialDataCalderon3D in
+/-- **Step 3b.** The second interior term of `pairing_one_eq_face_sub_interior` for the explicit
+lift is `≤ K ‖g‖_{L¹} ‖Δh‖_{L²(Q)}`, uniformly in the pole height `s ∈ (0, 1]`, for data `g`
+supported in a fixed compact face patch `k` off the Neumann face. -/
+theorem exists_abs_interior_liftS_le {L c_min C_max δ : ℝ} (hL : 0 < L) (hc_min : 0 < c_min)
+    (hA : ∀ i j : Fin 3, Continuous (fun x => isoMat3 (fun _ => 1) x i j))
+    (hE : IsAnisoElliptic c_min C_max (isoMat3 fun _ => 1))
+    {k : Set (ℝ × ℝ)} (hk : IsCompact k) (hkc : ∀ w ∈ k, w.1 < L / 2) (hδ : 0 < δ)
+    {ψ : R3 → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
+    (hψ1 : ∀ y, ∀ w ∈ k, ‖y - facePt (L / 2) w‖ < δ → ψ y = 1) :
+    ∃ K, 0 ≤ K ∧ ∀ g : ℝ × ℝ → ℝ, ∀ (hg : ContDiff ℝ (⊤ : ℕ∞) g) (hgc : HasCompactSupport g),
+      tsupport g ⊆ k → ∀ s (hs : s ∈ Set.Ioc (0 : ℝ) 1), ∀ h : R3 → ℝ, ContDiff ℝ 2 h →
+        |∫ x, lapR h x * (((weakAnisoDirichletLift hL hc_min hA hE
+            (embH1 L hL (liftS (L / 2) (L / 2) s g ψ)
+              (((contDiff_liftS hs.1 hgc hg hψ).of_le (by simp) : ContDiff ℝ 2 _).of_le
+                (by norm_num))) -
+            embH1 L hL (liftS (L / 2) (L / 2) s g ψ)
+              (((contDiff_liftS hs.1 hgc hg hψ).of_le (by simp) : ContDiff ℝ 2 _).of_le
+                (by norm_num))).1 x : EuclideanSpace ℝ (Fin 4)) 0) ∂(μBox3 L)| ≤
+          K * (∫ w, |g w|) * √(∫ x in boxSetND b3 L, lapR h x ^ 2) := by
+  obtain ⟨M, hM0, hM⟩ := exists_abs_lapR_liftS_le hk hkc hδ hψ hψ1
+  set V := (volume (boxSetND b3 L)).toReal
+  have hV : 0 ≤ V := ENNReal.toReal_nonneg
+  refine ⟨L ^ 2 / (12 * c_min) * √V * M, by positivity, fun g hg hgc hgk s hs h hh => ?_⟩
+  have hv : ContDiff ℝ 2 (liftS (L / 2) (L / 2) s g ψ) :=
+    (contDiff_liftS hs.1 hgc hg hψ).of_le (by simp)
+  have h1 := abs_interior_le hL hc_min hA hE hv (continuous_lapR hh)
+  have hi : ∀ {f : R3 → ℝ}, Continuous f → IntegrableOn f (boxSetND b3 L) := fun hf =>
+    (hf.continuousOn.integrableOn_compact (isCompact_closedBox3 L)).mono_set
+      (boxSetND_subset_closedBox3 L)
+  have hIg : 0 ≤ ∫ w, |g w| := integral_nonneg fun _ => abs_nonneg _
+  have h2 : √(∫ x in boxSetND b3 L, lapR (liftS (L / 2) (L / 2) s g ψ) x ^ 2) ≤
+      √V * (M * ∫ w, |g w|) := by
+    rw [← Real.sqrt_sq (by positivity : 0 ≤ M * ∫ w, |g w|), ← Real.sqrt_mul hV]
+    refine Real.sqrt_le_sqrt ?_
+    have hfin : volume (boxSetND b3 L) ≠ ⊤ :=
+      (measure_mono (boxSetND_subset_closedBox3 L)).trans_lt
+        (isCompact_closedBox3 L).measure_lt_top |>.ne
+    calc ∫ x in boxSetND b3 L, lapR (liftS (L / 2) (L / 2) s g ψ) x ^ 2 ≤
+        ∫ x in boxSetND b3 L, (M * ∫ w, |g w|) ^ 2 := by
+          refine setIntegral_mono_on (hi ((continuous_lapR hv).pow 2))
+            (integrableOn_const hfin) (measurableSet_boxSetND b3 L) fun x hx => ?_
+          have := hM g hg hgc hgk s hs x hx
+          rw [← sq_abs]
+          exact pow_le_pow_left₀ (abs_nonneg _) this 2
+      _ = V * (M * ∫ w, |g w|) ^ 2 := by
+          rw [setIntegral_const, smul_eq_mul]; rfl
+  calc _ ≤ L ^ 2 / (12 * c_min) * √(∫ x in boxSetND b3 L, lapR h x ^ 2) *
+        √(∫ x in boxSetND b3 L, lapR (liftS (L / 2) (L / 2) s g ψ) x ^ 2) := h1
+    _ ≤ L ^ 2 / (12 * c_min) * √(∫ x in boxSetND b3 L, lapR h x ^ 2) * (√V * (M * ∫ w, |g w|)) := by
+        gcongr
+    _ = _ := by ring
+
+end Interior
 
 end MathlibExt.Analysis.Scattering.EdgeDtNKernel3D
