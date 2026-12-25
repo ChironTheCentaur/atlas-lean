@@ -26,6 +26,7 @@ if [ -s "$R/dump.tsv.gz" ] && [ ! -s "$D" ]; then gunzip -c "$R/dump.tsv.gz" > "
 if ! tail -1 "$D" 2>/dev/null | grep -q '^END'; then
   sed -e "s/SLICE/$SL/g" -e "s/CELLSMOD/$MP.Cells.$PC/" -e "s/CELLSNS/$NS.Cells.$PC/g" -e "s/TNAME/$TY/" \
     scripts/jaswal_slices/cells/DumpCells.lean > "scratch/Dump_${SL}_$PC.lean"
+  scripts/jaswal_slices/cells/k16.sh "$SL" "scratch/Dump_${SL}_$PC.lean" || { echo "dump k16 FAILED"; exit 1; }
   DUMP_OUT="$D" lake env lean --run "scratch/Dump_${SL}_$PC.lean" > "$R/dump.log" 2>&1
   tail -1 "$D" | grep -q '^END' || { echo "dump FAILED"; exit 1; }
 fi

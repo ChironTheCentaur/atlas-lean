@@ -43,6 +43,7 @@ for pl in leaf xtot x0; do
   python3 -I scripts/jaswal_slices/cells/gen_cellfex.py "$DUMP" "$first" "$f" --mod "$MP.Cells.$m" --slice "$SL" \
     --cells "$MP.Cells.$PC" --cellns "$NS.Cells.$PC" --tname "$TN" --eval $pa --Br 44 --Bp 60 > /dev/null
   [ -s "$f" ] || { echo "   - cell $first plant $pl: NOT GENERATED (BAD)"; fail=1; continue; }
+  scripts/jaswal_slices/cells/k16.sh "$SL" "$f" || { echo "   - cell $first plant $pl: K16 NOT APPLIED (BAD)"; fail=1; rm -f "$f"; continue; }
   case $pl in
     xtot) sed -i 's/^\(private def x_tot : ℕ :=\)$/\1 PLANTXTOT/' "$f"; sed -i '/PLANTXTOT$/{N;s/ PLANTXTOT\n  evalNat% (\(.*\))$/\n  evalNat% ((\1) + 1)/}' "$f";;
     x0) sed -i '/^private def x_0 : ℕ :=$/{N;s/\n  evalNat% (\(.*\))$/\n  evalNat% ((\1) + 1)/}' "$f";;
