@@ -629,4 +629,23 @@ theorem xNormLe_wfun {a : L1 Z3} (ha : IsOddC a) : XNormLe (wfun a) ‖a‖ := b
   rw [L1.norm_eq a]
   exact Summable.tsum_le_tsum hb hs (L1.summable a)
 
+/-! ### Prop. F in the frozen statement's terms -/
+
+/-- **Prop. F (forward problem, small data), conditional on the Fourier representation.**
+If the data coefficients represent `A_ij`, `q`, `χ`, `χv`, `χ∂_jv` on `[−π,π]³` (`FourierRep`),
+are real, and `64 Λ c_χ m ≤ 1` with `‖χ̂‖₁ ≤ c_χ`, `‖V n‖₁ ≤ m`, `32 Λ m² ≤ r₀`, then the Dirichlet
+problem has a small solution in the sense of `IsSmallSol`. -/
+theorem exists_isSmallSol_of_rep {aK : ℝ} (haK : 0 < aK) {P : QGCoeff} {v χ : R3 → ℝ}
+    {d : FwdData} (hr : FourierRep aK P v χ d) (hd : d.IsReal) (hv : ContDiff ℝ 3 v)
+    (hharm : ∀ x, lap v x = 0) {cχ m r₀ : ℝ} (hχ : ‖d.chi‖ ≤ cχ) (hV : ∀ n, ‖d.V n‖ ≤ m)
+    (hsmall : 64 * LamOf d * cχ * m ≤ 1) (hr₀ : 32 * LamOf d * m ^ 2 ≤ r₀) :
+    ∃ u, IsSmallSol P r₀ v u := by
+  obtain ⟨a, hao, har, ha, hfix⟩ := exists_fixedPoint_Phi_oddReal d hd hχ hV hsmall
+  refine ⟨ufun v a, (contDiff_ufun hfix hv).contDiffOn, fun x hx => ufun_solves haK hfix har hr hv
+    hharm hx, fun x hx => ufun_eq_on_boundary hao hx, ?_⟩
+  have hw : (fun x => ufun v a x - v x) = wfun a := funext fun x => by simp [ufun]
+  rw [hw]
+  obtain ⟨hs, hle⟩ := xNormLe_wfun hao
+  exact ⟨hs, hle.trans (ha.trans hr₀)⟩
+
 end MathlibExt.Analysis.Scattering.QuadGradForward3D
