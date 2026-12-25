@@ -133,9 +133,21 @@ def piece(row):
     if a.gen_only: return
     olean = os.path.join(ATLAS, '.lake/build/lib/lean', rel_dir, '%s_%s.olean' % (TT, cid))
     os.makedirs(os.path.dirname(olean), exist_ok=True)
+    # Out-of-memory guard: count attempts in <cid>.attempts before the build. A chart whose build twice left no
+    # record (the OOM killer took the driver, not lean) or failed is skipped and logged step=skip, for a bigger
+    # machine. The lean child gets oom_score_adj 1000, so the kernel kills it rather than the driver.
+    att = os.path.join(od, '%s_%s.attempts' % (TT, cid))
+    k = int(open(att).read() or 0) if os.path.exists(att) else 0
+    if k >= int(os.environ.get('MAX_ATTEMPTS', '2')):
+        log(a.out, step='skip', f=f, cid='%s_%s' % (TT, cid), attempts=k, why='failed or killed %d times' % k)
+        return
+    open(att, 'w').write(str(k + 1))
+    def _oom():
+        try: open('/proc/self/oom_score_adj', 'w').write('1000')
+        except OSError: pass
     t0 = time.time()
     r = subprocess.run(['lake', 'env', 'lean', '-o', olean, os.path.relpath(mod, ATLAS)], cwd=ATLAS, env=ENV,
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, preexec_fn=_oom)
     open(os.path.join(od, '%s_%s.build.log' % (TT, cid)), 'w').write(r.stdout + r.stderr)
     log(a.out, step='build', f=f, cid='%s_%s' % (TT, cid), rc=r.returncode, s=round(time.time() - t0), engine=ENGINE)
     if r.returncode == 0 and 'error' not in r.stdout:
@@ -145,6 +157,7 @@ def piece(row):
                        [stem + e for e in ('.olean', '.olean.private', '.olean.server', '.ilean', '.ir')
                         if os.path.exists(os.path.join(base, stem + e))])
         open(done, 'w').write(json.dumps(dict(src=sha(saved), olean=sha(olean), engine=ENGINE)) + '\n')
+        if os.path.exists(att): os.remove(att)
 
 
 rows = [l.rstrip('\n').split('\t') for l in open(a.manifest) if l.strip()]
