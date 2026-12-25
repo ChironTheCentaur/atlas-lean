@@ -75,7 +75,6 @@ open MathlibExt.Analysis.Scattering.InteriorIsolationAffineLayer3D
 open MathlibExt.Analysis.Scattering.CoreEnergyDuality3D
 open MathlibExt.Analysis.Scattering.AdjacentFaceKernelBound3D
 
-variable {L z ρ : ℝ}
 
 open MathlibExt.Analysis.Scattering.AdjacentFaceAnywhere3D
 open MathlibExt.Analysis.Scattering.FaceReflectionWeyl3D
