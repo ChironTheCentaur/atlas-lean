@@ -744,6 +744,68 @@ theorem norm_fderiv_hamField_sub_le (q : Phase d) {δ : ℝ}
     · rw [← h]; exact hB0
     · nlinarith
 
+include hG' in
+/-- **D2.** On a closed ball of phase space the linearised field of a cometric is bounded and
+Lipschitz. -/
+theorem exists_fderiv_hamField_bounds (R₀ : ℝ) :
+    ∃ K₁ K₂ : ℝ, 0 ≤ K₁ ∧ 0 ≤ K₂ ∧
+      (∀ q : Phase d, ‖q‖ ≤ R₀ → ‖fderiv ℝ (hamField (metricHam G')) q‖ ≤ K₁) ∧
+      ∀ q q' : Phase d, ‖q‖ ≤ R₀ → ‖q'‖ ≤ R₀ →
+        ‖fderiv ℝ (hamField (metricHam G')) q - fderiv ℝ (hamField (metricHam G')) q'‖ ≤
+          K₂ * ‖q - q'‖ := by
+  have hH' : ContDiff ℝ (((⊤ : ℕ∞) : WithTop ℕ∞) + 1) (metricHam G') := by
+    simpa using contDiff_metricHam hG'.smooth
+  have hF : ContDiff ℝ (⊤ : ℕ∞) (hamField (metricHam G')) := contDiff_hamField hH'
+  have hF1 : ContDiff ℝ 1 (fderiv ℝ (hamField (metricHam G'))) :=
+    hF.fderiv_right (by simp)
+  have hc := isCompact_closedBall (0 : Phase d) R₀
+  obtain ⟨C₁, hC₁⟩ := hc.exists_bound_of_continuousOn hF1.continuous.continuousOn
+  obtain ⟨C₂, hC₂⟩ := hc.exists_bound_of_continuousOn
+    (hF1.continuous_fderiv (by norm_num)).continuousOn
+  refine ⟨max C₁ 0, max C₂ 0, le_max_right _ _, le_max_right _ _, fun q hq => ?_,
+    fun q q' hq hq' => ?_⟩
+  · exact (hC₁ q (by simpa using hq)).trans (le_max_left _ _)
+  · exact (convex_closedBall (0 : Phase d) R₀).norm_image_sub_le_of_norm_fderiv_le
+      (fun x _ => (hF1.differentiable one_ne_zero) x)
+      (fun x hx => (hC₂ x hx).trans (le_max_left _ _)) (by simpa using hq') (by simpa using hq)
+
+/-- The `G'`-unit direction of a `G`-unit covector `θ` is `54 δ`-close to it. -/
+lemma norm_sub_metricDir_le {p θ : Ed d} (hθ : ⟪θ, G p θ⟫ = 1) (hθ3 : ‖θ‖ ≤ 3) {δ : ℝ}
+    (h0 : ‖G p - G' p‖ ≤ δ) (hδ : δ ≤ 1 / 36) :
+    ‖θ - metricDir G' p θ‖ ≤ 54 * δ := by
+  have hδ0 : 0 ≤ δ := (norm_nonneg _).trans h0
+  set a := ⟪θ, G' p θ⟫
+  have ha : |a - 1| ≤ 9 * δ := by
+    have he : a - 1 = -⟪θ, (G p - G' p) θ⟫ := by
+      simp only [a, sub_apply, inner_sub_right, hθ]; ring
+    rw [he, abs_neg]
+    refine (abs_real_inner_le_norm _ _).trans ?_
+    have h1 := (G p - G' p).le_opNorm θ
+    have hθn := norm_nonneg θ
+    calc ‖θ‖ * ‖(G p - G' p) θ‖ ≤ ‖θ‖ * (δ * ‖θ‖) := by gcongr; exact h1.trans (by gcongr)
+      _ = δ * ‖θ‖ ^ 2 := by ring
+      _ ≤ δ * 3 ^ 2 := by gcongr
+      _ = 9 * δ := by ring
+  obtain ⟨ha1, ha2⟩ := abs_le.1 ha
+  set n := Real.sqrt a
+  have ha0 : 0 ≤ a := by linarith
+  have hn0 : 0 ≤ n := Real.sqrt_nonneg _
+  have hnn : n ^ 2 = a := Real.sq_sqrt ha0
+  have hn1 : n - 1 ≤ 9 * δ := by nlinarith
+  have hn2 : -(9 * δ) ≤ n - 1 := by nlinarith
+  have hn34 : 3 / 4 ≤ n := by linarith
+  have hdir : metricDir G' p θ = n⁻¹ • θ := rfl
+  rw [hdir, show θ - n⁻¹ • θ = (1 - n⁻¹) • θ by rw [sub_smul, one_smul], norm_smul,
+    Real.norm_eq_abs]
+  have hfr : 1 - n⁻¹ = (n - 1) / n := by field_simp
+  have hb : |1 - n⁻¹| ≤ 12 * δ := by
+    rw [hfr, abs_div, abs_of_pos (by linarith : 0 < n), div_le_iff₀ (by linarith)]
+    have : |n - 1| ≤ 9 * δ := abs_le.2 ⟨hn2, hn1⟩
+    nlinarith
+  calc |1 - n⁻¹| * ‖θ‖ ≤ 12 * δ * 3 := by
+        gcongr
+    _ ≤ 54 * δ := by linarith
+
 end FieldGap
 
 end MathlibExt.Analysis.Scattering.NearHypNoConjugate3D
