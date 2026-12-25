@@ -9,6 +9,7 @@ public import MathlibExt.Analysis.Scattering.NearConstantGaugeError3D
 public import MathlibExt.Analysis.Scattering.NearConstantLocalUniqueness3D
 public import MathlibExt.Analysis.Scattering.BoxC2Dense3D
 public import MathlibExt.Analysis.Scattering.CaroRogersMollifierDensity3D
+public import MathlibExt.Analysis.Scattering.NearConstantCoordinates3D
 
 /-!
 # Restriction and zero extension between nested cubes
@@ -48,6 +49,8 @@ open MathlibExt.Analysis.Scattering.NearConstantLocalUniqueness3D
 open MathlibExt.Analysis.Scattering.NearConstantSmallNorm3D
 open MathlibExt.Analysis.Scattering.NearConstantDtNGap3D
 open MathlibExt.Analysis.Scattering.NearConstantGaugeError3D
+open MathlibExt.Analysis.Scattering.NearConstantCoordinates3D
+open MathlibExt.Analysis.Scattering.CubeDiffeoPush3D
 
 /-! ### Nested cubes -/
 
@@ -985,5 +988,110 @@ theorem interior_bound (hHI : HarmonicInterior) (hP0 : ∀ x, x ∉ boxSetND b3 
     _ ≤ C * (1 / 16 : ℝ) ^ (-(k : ℝ) - 3 / 2) * ‖gaugePsi hL hPc hE j‖ := by gcongr
 
 end Interior
+
+/-! ### Steps 7-8: the coordinate change `Φ = id + χ w` and smallness of `Φ_*(1 + P) - 1` -/
+
+section Diffeo
+
+theorem small_of_le {n m : ℕ} {δ : ℝ} {f : R3 → ℝ} (hf : Small n δ f) (h : m ≤ n) :
+    Small m δ f :=
+  ⟨hf.1.of_le (by exact_mod_cast h), fun k hk x => hf.2 k (hk.trans h) x⟩
+
+theorem mSmall_of_le {n m : ℕ} {δ : ℝ} {M : R3 → Matrix (Fin 3) (Fin 3) ℝ} (hM : MSmall n δ M)
+    (h : m ≤ n) : MSmall m δ M := fun i j => small_of_le (hM i j) h
+
+theorem exists_small_cubeCut {a b : ℝ} (ha : 0 < a) (hab : a < b) (n : ℕ) :
+    ∃ c : ℝ, 0 ≤ c ∧ Small n c (cubeCut a b ha hab) := by
+  have hk : ∀ k : ℕ, ∃ C : ℝ, ∀ x, ‖iteratedFDeriv ℝ k (cubeCut a b ha hab) x‖ ≤ C := fun k => by
+    have hc : Continuous (iteratedFDeriv ℝ k (cubeCut a b ha hab)) :=
+      (contDiff_cubeCut (n := ⊤) ha hab).continuous_iteratedFDeriv (by exact_mod_cast le_top)
+    obtain ⟨C, hC⟩ := hc.norm.bounded_above_of_compact_support
+      ((hasCompactSupport_cubeCut ha hab).iteratedFDeriv k).norm
+    exact ⟨C, fun x => by simpa using hC x⟩
+  choose C hC using hk
+  refine ⟨∑ k ∈ Finset.range (n + 1), max (C k) 0,
+    Finset.sum_nonneg fun _ _ => le_max_right _ _,
+    (contDiff_cubeCut (n := ⊤) ha hab).of_le (by exact_mod_cast le_top), fun k hk x => ?_⟩
+  have hs := Finset.single_le_sum (f := fun i => max (C i) 0) (fun _ _ => le_max_right _ _)
+    (Finset.mem_range.2 (Nat.lt_succ_of_le hk))
+  exact (hC k x).trans ((le_max_left _ _).trans hs)
+
+/-- Inner radius of the gauge cutoff: `χ = 1` on `Q_{L+3/8}`. -/
+def cutA (L : ℝ) : ℝ := (L + 3 / 8) / 2
+
+/-- Outer radius of the gauge cutoff: `χ = 0` off `Q_{L+7/16}`. -/
+def cutB (L : ℝ) : ℝ := (L + 7 / 16) / 2
+
+theorem cutA_pos {L : ℝ} (hL : 0 < L) : 0 < cutA L := by unfold cutA; positivity
+
+theorem cutA_lt_cutB (L : ℝ) : cutA L < cutB L := by unfold cutA cutB; linarith
+
+/-- The gauge cutoff `χ`. -/
+def gaugeCut {L : ℝ} (hL : 0 < L) : R3 → ℝ := cubeCut (cutA L) (cutB L) (cutA_pos hL) (cutA_lt_cutB L)
+
+/-- A cube diffeomorphism whose exceptional set sits in a smaller cube. -/
+def _root_.MathlibExt.Analysis.Scattering.CubeDiffeoPush3D.CubeDiffeo.shrink {L L' : ℝ}
+    (D : CubeDiffeo L') (h : ∀ x ∈ D.K, ∀ i : Fin 3, |x i| < L / 2) : CubeDiffeo L :=
+  { D with inside := h }
+
+/-- **Steps 7-8 (paper §2e, §3a).** From the regularity of the correctors `v_l = w_l` on
+`Q_{L+3/4}`, the map `Φ = id + χ w` is a cube diffeomorphism of `Q_{L+1}`, the identity off the
+closed cube `Q̄_{L+7/16}`, and `Φ_*(1 + P) - 1` is `C⁵`-small, linearly in `δ`. -/
+theorem exists_gauge_diffeo {L : ℝ} (hL : 0 < L) (hGR : GaugeRegularity L hL) :
+    ∃ δ₀ : ℝ, 0 < δ₀ ∧ ∃ K : ℝ, 0 < K ∧
+      ∀ (δ : ℝ) (P : R3 → Matrix (Fin 3) (Fin 3) ℝ)
+        (hPc : ∀ i j, Continuous fun x => (1 + P x) i j)
+        (hE : IsAnisoElliptic (1 / 2) 2 fun x => 1 + P x),
+        δ ≤ δ₀ → MSmall 18 δ P → (∀ x, x ∉ boxSetND b3 L → P x = 0) →
+        ∃ w : Fin 3 → R3 → ℝ, (∀ l, Small 6 (K * δ) (w l)) ∧
+          (∀ l, ∀ᵐ x ∂(volume.restrict (boxSetND b3 (L + 3 / 4))),
+            ((dirCorr hL hPc hE l : H1Box3 (L + 1)).1 x : EuclideanSpace ℝ (Fin 4)) =
+              jet4 (w l) x) ∧
+          ∃ D : CubeDiffeo (L + 1),
+            D.F = (fun x => x + vecOf (fun l y => gaugeCut hL y * w l y) x) ∧
+            D.K = InteriorGaugeKernelSubCube3D.closedBox3 (L + 7 / 16) ∧
+            ContDiff ℝ 6 D.F ∧ ContDiff ℝ 6 D.G ∧
+            (∀ k, 1 ≤ k → k ≤ 6 → ∀ x, ‖iteratedFDeriv ℝ k D.G x‖ ≤ 2 ^ k) ∧
+            MSmall 5 (K * δ) fun y => D.push (fun x => 1 + P x) y - 1 := by
+  obtain ⟨δ₁, hδ₁, K₁, hK₁, hreg⟩ := hGR
+  obtain ⟨c, hc0, hc⟩ := exists_small_cubeCut (cutA_pos hL) (cutA_lt_cutB L) 6
+  set c' : ℝ := 2 ^ 6 * (c * K₁) + K₁ + 1 with hc'
+  have hc'1 : 1 ≤ c' := by have := mul_nonneg hc0 hK₁.le; rw [hc']; nlinarith
+  have hc'0 : 0 < c' := by linarith
+  refine ⟨min δ₁ (1 / (10 ^ 7 * c')), lt_min hδ₁ (by positivity), 10 ^ 9 * c', by positivity,
+    fun δ P hPc hE hδ hP hP0 => ?_⟩
+  have hδ0 : 0 ≤ δ := (hP 0 0).nonneg
+  have hδa : δ ≤ δ₁ := hδ.trans (min_le_left _ _)
+  have hδb : 10 ^ 7 * (c' * δ) ≤ 1 := by
+    have h := hδ.trans (min_le_right _ _)
+    rw [le_div_iff₀ (by positivity)] at h; linarith
+  choose w hw using fun l => hreg δ P hPc hE hδa hP hP0 l
+  have hv : ∀ l, Small 6 (c' * δ) fun y => gaugeCut hL y * w l y := fun l =>
+    (hc.mul (hw l).1).mono (by
+      have := mul_nonneg hK₁.le hδ0
+      have := mul_nonneg hc0 this
+      rw [hc']; nlinarith)
+  have h0 : ∀ l x, (∃ j, (L + 7 / 16) / 2 ≤ |x j|) → gaugeCut hL x * w l x = 0 := fun l x hx => by
+    unfold gaugeCut; rw [cubeCut_eq_zero _ _ (by simpa [cutB] using hx), zero_mul]
+  obtain ⟨D', hF, hK, hFc, hGc, hb⟩ :=
+    exists_cubeDiffeo (L := L + 7 / 16) hv (by nlinarith [Nat.factorial 6]) h0
+  have hin : ∀ x ∈ D'.K, ∀ i : Fin 3, |x i| < (L + 1) / 2 := fun x hx i => by
+    rw [hK] at hx
+    have := (mem_closedBox3_iff.1 hx) i
+    linarith
+  set D : CubeDiffeo (L + 1) := D'.shrink hin
+  have hKw : ∀ l, Small 6 (10 ^ 9 * c' * δ) (w l) := fun l =>
+    (hw l).1.mono (by
+      have : K₁ ≤ c' := by have := mul_nonneg hc0 hK₁.le; rw [hc']; nlinarith
+      have : K₁ * δ ≤ c' * δ := mul_le_mul_of_nonneg_right this hδ0
+      nlinarith [mul_nonneg hc'0.le hδ0])
+  refine ⟨w, hKw, fun l => (hw l).2, D, hF, hK, hFc, hGc, hb, ?_⟩
+  have hP5 : MSmall 5 (c' * δ) P :=
+    (mSmall_of_le hP (by norm_num)).mono (by nlinarith)
+  have h := mSmall_push D hv hF (hGc.of_le (by norm_num))
+    (fun k hk1 hk5 x => hb k hk1 (by omega) x) hP5 hδb
+  rwa [← mul_assoc] at h
+
+end Diffeo
 
 end MathlibExt.Analysis.Scattering.NearConstantGaugeAssembly3D
