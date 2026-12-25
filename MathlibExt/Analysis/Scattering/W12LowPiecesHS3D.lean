@@ -1397,4 +1397,205 @@ theorem frFamily_kern0 (ξ ξ' : R3) :
 
 end FamilyFacts
 
+
+/-! ## Section 10: `L¹ ∩ L∞` data, and finiteness of `Γ_q(τ)` -/
+
+section Finite
+
+variable {τ : ℝ}
+
+theorem bound_Linf (c : Lp ℂ ∞ (volume : Measure R3)) :
+    ∀ᵐ x ∂volume, ‖(c : R3 → ℂ) x‖ ≤ (eLpNorm (c : R3 → ℂ) ∞ volume).toReal := by
+  filter_upwards [ae_le_eLpNormEssSup (μ := (volume : Measure R3)) (f := (c : R3 → ℂ))] with x hx
+  rw [← eLpNorm_exponent_top (Lp.aestronglyMeasurable c)] at hx
+  have := ENNReal.toReal_mono (Lp.eLpNorm_ne_top c) hx
+  simpa using this
+
+theorem integrable_sq_of_Linf (c : Lp ℂ ∞ (volume : Measure R3)) (hc : Integrable (c : R3 → ℂ)) :
+    Integrable fun x => ‖(c : R3 → ℂ) x‖ ^ 2 := by
+  refine (hc.norm.const_mul (eLpNorm (c : R3 → ℂ) ∞ volume).toReal).mono'
+    (hc.aestronglyMeasurable.norm.pow 2) ?_
+  filter_upwards [bound_Linf c] with x hx
+  rw [Real.norm_eq_abs, abs_of_nonneg (by positivity), sq]
+  exact mul_le_mul_of_nonneg_right hx (norm_nonneg _)
+
+theorem memLp_two_of_Linf (c : Lp ℂ ∞ (volume : Measure R3)) (hc : Integrable (c : R3 → ℂ)) :
+    MemLp (c : R3 → ℂ) 2 :=
+  (memLp_two_iff_integrable_sq_norm hc.aestronglyMeasurable).2 (integrable_sq_of_Linf c hc)
+
+theorem lintegral_sq_eq_ofReal (c : Lp ℂ ∞ (volume : Measure R3)) (hc : Integrable (c : R3 → ℂ)) :
+    ∫⁻ x, ‖(c : R3 → ℂ) x‖ₑ ^ 2 = ENNReal.ofReal (∫ x, ‖(c : R3 → ℂ) x‖ ^ 2) := by
+  rw [ofReal_integral_eq_lintegral_ofReal (integrable_sq_of_Linf c hc)
+    (Filter.Eventually.of_forall fun x => by positivity)]
+  refine lintegral_congr fun x => ?_
+  rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+
+/-- `∫ |𝓕c|² = ‖c‖₂²` for `c ∈ L¹ ∩ L∞`. -/
+theorem lintegral_fourier_sq_Linf (c : Lp ℂ ∞ (volume : Measure R3))
+    (hc : Integrable (c : R3 → ℂ)) :
+    ∫⁻ ξ, ‖𝓕 (c : R3 → ℂ) ξ‖ₑ ^ 2 = ENNReal.ofReal (∫ x, ‖(c : R3 → ℂ) x‖ ^ 2) := by
+  rw [lintegral_fourier_sq hc (memLp_two_of_Linf c hc), lintegral_sq_eq_ofReal c hc]
+
+theorem lintegral_comp_smul_eq {g : R3 → ℝ≥0∞} (hg : Measurable g) :
+    ∫⁻ k, g ((2 * π)⁻¹ • k) = ENNReal.ofReal ((2 * π) ^ 3) * ∫⁻ x, g x := by
+  rw [lintegral_smul_inv_two_pi hg, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity),
+    mul_inv_cancel₀ (by positivity), ENNReal.ofReal_one, one_mul]
+
+theorem enorm_sq_eq (z : ℂ) : ‖z‖ₑ ^ 2 = ENNReal.ofReal (‖z‖ ^ 2) := by
+  rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+
+/-- The `G` part of `q̂` at `(2π)⁻¹η`. -/
+theorem enorm_div_part_le (η : R3) (g : Fin 3 → ℂ) :
+    ‖2 * π * Complex.I * ∑ m, ((((2 * π)⁻¹ • η) m : ℝ) : ℂ) * g m‖ₑ ^ 2 ≤
+      3 * ENNReal.ofReal (‖η‖ ^ 2) * ∑ m, ‖g m‖ₑ ^ 2 := by
+  have e : 2 * π * Complex.I * ∑ m, ((((2 * π)⁻¹ • η) m : ℝ) : ℂ) * g m =
+      Complex.I * ∑ m, ((η m : ℝ) : ℂ) * g m := by
+    simp only [PiLp.smul_apply, smul_eq_mul, Complex.ofReal_mul, Complex.ofReal_inv,
+      Complex.ofReal_ofNat, Fin.sum_univ_three]
+    have : (2 * (π : ℂ)) ≠ 0 := by
+      have := Real.pi_pos.ne'; exact_mod_cast mul_ne_zero two_ne_zero this
+    field_simp
+  rw [e, enorm_sq_eq]
+  simp only [enorm_sq_eq]
+  rw [show (3 : ℝ≥0∞) = ENNReal.ofReal 3 by simp, ← ENNReal.ofReal_mul (by norm_num),
+    ← ENNReal.ofReal_sum_of_nonneg (fun _ _ => by positivity),
+    ← ENNReal.ofReal_mul (by positivity)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  rw [norm_mul, Complex.norm_I, one_mul]
+  have hb : ‖∑ m, ((η m : ℝ) : ℂ) * g m‖ ≤ ∑ m, ‖η‖ * ‖g m‖ := by
+    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun m _ => ?_)
+    rw [norm_mul, Complex.norm_real]
+    exact mul_le_mul_of_nonneg_right (PiLp.norm_apply_le η m) (norm_nonneg _)
+  have h0 : 0 ≤ ‖∑ m, ((η m : ℝ) : ℂ) * g m‖ := norm_nonneg _
+  have hsq := pow_le_pow_left₀ h0 hb 2
+  refine hsq.trans ?_
+  simp only [Fin.sum_univ_three] at *
+  nlinarith [sq_nonneg (‖g 0‖ - ‖g 1‖), sq_nonneg (‖g 1‖ - ‖g 2‖), sq_nonneg (‖g 0‖ - ‖g 2‖),
+    sq_nonneg ‖η‖]
+
+
+/-- The `Γ` weight `(‖η‖² + τ‖η‖)⁻¹`. -/
+def wG (τ : ℝ) (η : R3) : ℝ≥0∞ := (ENNReal.ofReal (‖η‖ ^ 2 + τ * ‖η‖))⁻¹
+
+theorem measurable_wG (τ : ℝ) : Measurable (wG τ) := by
+  unfold wG; fun_prop
+
+theorem wG_mul_sq_le (hτ : 0 < τ) (η : R3) : wG τ η * ENNReal.ofReal (‖η‖ ^ 2) ≤ 1 := by
+  rcases eq_or_ne ‖η‖ 0 with h | h
+  · simp [h]
+  have hpos : 0 < ‖η‖ ^ 2 + τ * ‖η‖ := by positivity
+  calc wG τ η * ENNReal.ofReal (‖η‖ ^ 2)
+      ≤ wG τ η * ENNReal.ofReal (‖η‖ ^ 2 + τ * ‖η‖) := by
+        refine mul_le_mul' le_rfl (ENNReal.ofReal_le_ofReal ?_)
+        have : 0 ≤ τ * ‖η‖ := by positivity
+        linarith
+    _ = 1 := by
+        rw [wG, ENNReal.inv_mul_cancel (by simpa using hpos) ENNReal.ofReal_ne_top]
+
+theorem wG_le_one (hτ : 0 < τ) {η : R3} (hη : 1 ≤ ‖η‖) : wG τ η ≤ 1 := by
+  rw [wG, ENNReal.inv_le_one]
+  rw [← ENNReal.ofReal_one]
+  refine ENNReal.ofReal_le_ofReal ?_
+  have : 0 ≤ τ * ‖η‖ := by positivity
+  nlinarith
+
+theorem wG_le_ball (τ : ℝ) (η : R3) : wG τ η ≤ (ENNReal.ofReal (τ * ‖η‖))⁻¹ := by
+  rw [wG]
+  refine ENNReal.inv_le_inv.2 (ENNReal.ofReal_le_ofReal ?_)
+  nlinarith [sq_nonneg ‖η‖]
+
+/-- `∫_{|η| < 1} (τ|η|)⁻¹ < ∞`. -/
+theorem lintegral_ball_inv_lt_top (hτ : 0 < τ) :
+    ∫⁻ η in ball (0 : R3) 1, (ENNReal.ofReal (τ * ‖η‖))⁻¹ < ⊤ := by
+  have hd : Module.finrank ℝ R3 = 3 := finrank_euclideanSpace_fin
+  have hint : IntegrableOn (fun η : R3 => (τ * ‖η‖)⁻¹) (ball (0 : R3) 1) volume := by
+    refine integrableOn_ball_of_norm_le_rpow (C := τ⁻¹) (α := 1) (by rw [hd]; norm_num)
+      (by rw [hd]; norm_num) (Filter.Eventually.of_forall fun η => ?_)
+      (by fun_prop : Measurable fun η : R3 => (τ * ‖η‖)⁻¹).aestronglyMeasurable
+    rw [Real.rpow_neg_one, Real.norm_eq_abs, abs_of_nonneg (by positivity), mul_inv]
+  have h := hint.hasFiniteIntegral
+  refine lt_of_eq_of_lt (lintegral_congr_ae ?_) h
+  have h0 : ∀ᵐ η ∂(volume.restrict (ball (0 : R3) 1)), η ≠ 0 :=
+    ae_restrict_of_ae (compl_mem_ae_iff.2 (measure_singleton (μ := (volume : Measure R3)) 0))
+  filter_upwards [h0] with η hη
+  have hp : 0 < τ * ‖η‖ := mul_pos hτ (norm_pos_iff.2 hη)
+  rw [Real.eNorm_eq_ofReal (by positivity), ENNReal.ofReal_inv_of_pos hp]
+
+
+/-- `|q̂|²` in the frequency variable `k = 2πξ`, `q = V + div G`. -/
+def qSrc (V : Lp ℂ ∞ (volume : Measure R3)) (G : Fin 3 → Lp ℂ ∞ (volume : Measure R3))
+    (η : R3) : ℝ≥0∞ :=
+  ‖qSrcHat V G ((2 * π)⁻¹ • η)‖ₑ ^ 2
+
+theorem gammaW_eq_wG (τ : ℝ) (G : R3 → ℝ≥0∞) : gammaW τ G = ∫⁻ η, wG τ η * G η := rfl
+
+theorem lintegral_fourier_smul_lt_top (c : Lp ℂ ∞ (volume : Measure R3))
+    (hc : Integrable (c : R3 → ℂ)) :
+    ∫⁻ η, ‖𝓕 (c : R3 → ℂ) ((2 * π)⁻¹ • η)‖ₑ ^ 2 < ⊤ := by
+  have hm : Measurable fun ξ => ‖𝓕 (c : R3 → ℂ) ξ‖ₑ ^ 2 :=
+    (continuous_fourier_of_integrable hc).measurable.eNorm.pow_const 2
+  rw [lintegral_comp_smul_eq hm, lintegral_fourier_sq_Linf c hc]
+  exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top ENNReal.ofReal_lt_top
+
+/-- **`Γ_q(τ) < ∞`** for `q = V + div G` with `V, G ∈ L¹ ∩ L∞`. -/
+theorem gammaW_qSrc_lt_top (hτ : 0 < τ) (V : Lp ℂ ∞ (volume : Measure R3))
+    (G : Fin 3 → Lp ℂ ∞ (volume : Measure R3)) (hVi : Integrable (V : R3 → ℂ))
+    (hGi : ∀ m, Integrable (G m : R3 → ℂ)) : gammaW τ (qSrc V G) < ⊤ := by
+  set r : ℝ := (2 * π)⁻¹ with hr
+  set K : ℝ≥0∞ := ENNReal.ofReal ((∫ x, ‖(V : R3 → ℂ) x‖) ^ 2)
+  set a : R3 → ℝ≥0∞ := fun η => ‖𝓕 (V : R3 → ℂ) (r • η)‖ₑ ^ 2 with hadef
+  set b : Fin 3 → R3 → ℝ≥0∞ := fun m η => ‖𝓕 (G m : R3 → ℂ) (r • η)‖ₑ ^ 2 with hbdef
+  set ind : R3 → ℝ≥0∞ := (ball (0 : R3) 1).indicator fun η => (ENNReal.ofReal (τ * ‖η‖))⁻¹ * K
+    with hinddef
+  have ha : Measurable a :=
+    ((continuous_fourier_of_integrable hVi).comp (continuous_const_smul r)).measurable.eNorm.pow_const 2
+  have hb : ∀ m, Measurable (b m) := fun m =>
+    ((continuous_fourier_of_integrable (hGi m)).comp
+      (continuous_const_smul r)).measurable.eNorm.pow_const 2
+  have hind : Measurable ind := by
+    refine Measurable.indicator ?_ measurableSet_ball
+    fun_prop
+  -- pointwise
+  have pt : ∀ η, wG τ η * qSrc V G η ≤ 2 * (ind η + a η) + 6 * (b 0 η + b 1 η + b 2 η) := by
+    intro η
+    have hq : qSrc V G η ≤ 2 * a η + 2 * (3 * ENNReal.ofReal (‖η‖ ^ 2) * ∑ m, b m η) := by
+      refine (enorm_add_sq_le _ _).trans (add_le_add le_rfl (mul_le_mul' le_rfl ?_))
+      exact enorm_div_part_le η fun m => 𝓕 (G m : R3 → ℂ) (r • η)
+    have hwa : wG τ η * a η ≤ ind η + a η := by
+      by_cases hη : η ∈ ball (0 : R3) 1
+      · rw [hinddef, Set.indicator_of_mem hη]
+        refine le_add_right (mul_le_mul' (wG_le_ball τ η) ?_)
+        show ‖𝓕 (V : R3 → ℂ) (r • η)‖ₑ ^ 2 ≤ K
+        rw [enorm_sq_eq]
+        exact ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (norm_nonneg _) (norm_fourier_le _ _) 2)
+      · rw [hinddef, Set.indicator_of_notMem hη, zero_add]
+        have h1 : 1 ≤ ‖η‖ := by simpa [mem_ball, dist_zero_right] using hη
+        calc wG τ η * a η ≤ 1 * a η := mul_le_mul' (wG_le_one hτ h1) le_rfl
+          _ = a η := one_mul _
+    have hws := wG_mul_sq_le hτ η
+    calc wG τ η * qSrc V G η
+        ≤ wG τ η * (2 * a η + 2 * (3 * ENNReal.ofReal (‖η‖ ^ 2) * ∑ m, b m η)) :=
+          mul_le_mul' le_rfl hq
+      _ = 2 * (wG τ η * a η) + 6 * (wG τ η * ENNReal.ofReal (‖η‖ ^ 2)) * ∑ m, b m η := by ring
+      _ ≤ 2 * (ind η + a η) + 6 * 1 * ∑ m, b m η := by gcongr
+      _ = 2 * (ind η + a η) + 6 * (b 0 η + b 1 η + b 2 η) := by
+          rw [mul_one, Fin.sum_univ_three]
+  rw [gammaW_eq_wG]
+  refine lt_of_le_of_lt (lintegral_mono pt) ?_
+  have hia : Measurable fun η => ind η + a η := hind.add ha
+  have hA : Measurable fun η => 2 * (ind η + a η) := measurable_const.mul hia
+  have hb01 : Measurable fun η => b 0 η + b 1 η := (hb 0).add (hb 1)
+  have hb012 : Measurable fun η => b 0 η + b 1 η + b 2 η := hb01.add (hb 2)
+  rw [lintegral_add_left hA, lintegral_const_mul _ hia, lintegral_add_left hind,
+    lintegral_const_mul _ hb012, lintegral_add_left hb01, lintegral_add_left (hb 0)]
+  have hI : ∫⁻ η, ind η < ⊤ := by
+    rw [hinddef, lintegral_indicator measurableSet_ball, lintegral_mul_const' _ _ ENNReal.ofReal_ne_top]
+    exact ENNReal.mul_lt_top (lintegral_ball_inv_lt_top hτ) ENNReal.ofReal_lt_top
+  have hB : ∀ m, ∫⁻ η, b m η < ⊤ := fun m => lintegral_fourier_smul_lt_top (G m) (hGi m)
+  have hAa : ∫⁻ η, a η < ⊤ := lintegral_fourier_smul_lt_top V hVi
+  refine ENNReal.add_lt_top.2 ⟨ENNReal.mul_lt_top (by simp) (ENNReal.add_lt_top.2 ⟨hI, hAa⟩),
+    ENNReal.mul_lt_top (by simp) (ENNReal.add_lt_top.2 ⟨ENNReal.add_lt_top.2 ⟨hB 0, hB 1⟩, hB 2⟩)⟩
+
+end Finite
+
 end MathlibExt.Analysis.Scattering.W12LowPiecesHS3D
