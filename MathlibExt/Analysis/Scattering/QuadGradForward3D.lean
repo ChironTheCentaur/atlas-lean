@@ -866,4 +866,76 @@ theorem fderiv_fderiv_serF {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F
         _ = k1 k * (k1 k * ‖b k‖) * ‖v‖ := by ring)
   rw [hfun, fderiv_serF_apply _ hc0 hc1 x v']
 
+/-! ### Series of `ℓ¹` operations -/
+
+lemma summable_ex_smul (c : L1 Z3) (x : Fin 3 → ℝ) : Summable fun k => ex k x • c k :=
+  Summable.of_norm_bounded (L1.summable c) fun k => by rw [norm_smul, norm_ex, one_mul]
+
+lemma serF_add (c c' : L1 Z3) (x : Fin 3 → ℝ) :
+    serF ⇑(c + c') x = serF ⇑c x + serF ⇑c' x := by
+  simp only [serF, lp.coeFn_add, Pi.add_apply, smul_add]
+  exact (summable_ex_smul c x).tsum_add (summable_ex_smul c' x)
+
+lemma serF_neg (c : L1 Z3) (x : Fin 3 → ℝ) : serF ⇑(-c) x = -serF ⇑c x := by
+  simp only [serF, lp.coeFn_neg, Pi.neg_apply, smul_neg, tsum_neg]
+
+lemma serF_smul (r : ℂ) (c : L1 Z3) (x : Fin 3 → ℝ) : serF ⇑(r • c) x = r * serF ⇑c x := by
+  simp only [serF, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+  rw [← tsum_mul_left]; congr 1 with k; ring
+
+lemma serF_sum {ι' : Type*} (t : Finset ι') (f : ι' → L1 Z3) (x : Fin 3 → ℝ) :
+    serF ⇑(∑ i ∈ t, f i) x = ∑ i ∈ t, serF ⇑(f i) x := by
+  classical
+  induction t using Finset.induction_on with
+  | empty => simp [serF]
+  | insert i t hi ih => rw [Finset.sum_insert hi, serF_add, ih, Finset.sum_insert hi]
+
+lemma serF_cv (c c' : L1 Z3) (x : Fin 3 → ℝ) : serF ⇑(cv c c') x = serF ⇑c x * serF ⇑c' x := by
+  simp only [serF, smul_eq_mul]
+  rw [show (fun k => ex k x * c k) = fun k => c k * ex k x from funext fun _ => mul_comm _ _,
+    show (fun k => ex k x * c' k) = fun k => c' k * ex k x from funext fun _ => mul_comm _ _,
+    tsum_ex_mul]
+  congr 1 with k; ring
+
+/-- The point reflection `x ↦ (σ_i x_i)`. -/
+def flipPt (s : Fin 3 → Bool) (x : Fin 3 → ℝ) : Fin 3 → ℝ := fun i => (sg (s i) : ℝ) * x i
+
+lemma ex_flipE (s : Fin 3 → Bool) (k : Z3) (x : Fin 3 → ℝ) : ex (flipE s k) x = ex k (flipPt s x) := by
+  rw [ex, ex, Lk_apply, Lk_apply]
+  congr 3
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp only [flipE_apply, flipPt, Int.cast_mul]; ring
+
+lemma serF_reix_flipE (s : Fin 3 → Bool) (c : L1 Z3) (x : Fin 3 → ℝ) :
+    serF ⇑(reix (flipE s) c) x = serF ⇑c (flipPt s x) := by
+  have hinv : ∀ k, flipE s (flipE s k) = k := fun k => (flipE s).left_inv k
+  simp only [serF, reix, L1.mk_apply]
+  calc ∑' k, ex k x • c (flipE s k) = ∑' k, ex (flipE s (flipE s k)) x • c (flipE s k) := by
+        simp only [hinv]
+    _ = ∑' k, ex (flipE s k) x • c k := (flipE s).tsum_eq (fun k => ex (flipE s k) x • c k)
+    _ = ∑' k, ex k (flipPt s x) • c k := by simp only [ex_flipE]
+
+lemma serF_Rf (c : L1 Z3) (x : Fin 3 → ℝ) :
+    serF ⇑(Rf c) x = ∑ s : Fin 3 → Bool, sgnProd s * serF ⇑c (flipPt s x) := by
+  rw [Rf, serF_sum]
+  exact Finset.sum_congr rfl fun s _ => by rw [serF_smul, serF_reix_flipE]
+
+/-- `∂_j w` at a fixed point is the series of `Dop (j+1) a`. -/
+theorem fderiv_serF_Wof {d : FwdData} {a : L1 Z3} (hfix : Phi d a = a) (j : Fin 3)
+    (x : Fin 3 → ℝ) :
+    fderiv ℝ (serF ⇑(Wof a)) x (Pi.single j 1) = serF ⇑(Dop j.succ a) x := by
+  have hw := summable_Wof_weight hfix
+  have hk : ∀ k, 0 ≤ k1 k := k1_nonneg
+  rw [fderiv_serF_apply _ (L1.summable _) ((hw).of_nonneg_of_le
+    (fun k => mul_nonneg (hk k) (norm_nonneg _))
+    (fun k => mul_le_mul_of_nonneg_right (by nlinarith [hk k]) (norm_nonneg _))) x]
+  simp only [serF, Dop, Fin.cases_succ, mulE, L1.mk_apply, Wof]
+  congr 1 with k
+  rw [Lk_apply]
+  simp only [smul_eq_mul, dK, invK]
+  split_ifs
+  · simp
+  · simp [Pi.single_apply, mul_left_comm, mul_assoc]
+    ring
+
 end MathlibExt.Analysis.Scattering.QuadGradForward3D
