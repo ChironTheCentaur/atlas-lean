@@ -142,7 +142,10 @@ def SameTraceB (u₁ : R3 → ℂ) (G₁ : Fin 3 → R3 → ℂ) (v₂ : R3 → 
   ∃ w Gw, IsH10B w Gw ∧ (∀ᵐ x ∂μB, w x = u₁ x - v₂ x) ∧ ∀ j, ∀ᵐ x ∂μB, Gw j x = G₁ j x - G₂ j x
 
 /-- **Data error `δ`** in the weak pairing form: `|⟨(Λ₁ − Λ₂) f, h⟩| ≤ δ ‖u₁‖_{H¹(B)} ‖w‖_{H¹(B)}`
-for `f = u₁|∂B`, `h = w|∂B`, with `⟨Λ₁ f, h⟩ = Q₁(u₁, w)` and `⟨Λ₂ f, h⟩ = Q₂(v₂, w)`. -/
+for `f = u₁|∂B`, `h = w|∂B`, with `⟨Λ₁ f, h⟩ = Q₁(u₁, w)` and `⟨Λ₂ f, h⟩ = Q₂(v₂, w)`.
+The operator-norm bound `‖Λ₁ − Λ₂‖ ≤ δ / C_tr²` (`C_tr` the trace constant of `H¹(B)`) implies
+this form; the converse is false in general (its factor is the solution-operator norm, which is not
+uniform over the class), so this weak form is the WEAKER hypothesis and the theorem the stronger. -/
 def MagDataErrLe (P₁ P₂ : MagPot) (δ : ℝ) : Prop :=
   ∀ u₁ G₁, IsMagSolB P₁ u₁ G₁ → ∃ v₂ G₂, IsMagSolB P₂ v₂ G₂ ∧ SameTraceB u₁ G₁ v₂ G₂ ∧
     ∀ w Gw, IsH1B w Gw →
@@ -167,7 +170,9 @@ def curlHm1Sq (H : Fin 3 → R3 → ℝ) : ℝ≥0∞ :=
       ‖(k 0 : ℂ) * 𝓕 (fun x => (H 1 x : ℂ)) k - (k 1 : ℂ) * 𝓕 (fun x => (H 0 x : ℂ)) k‖ₑ ^ 2) /
     ‖k‖ₑ ^ 2
 
-/-- `‖q‖²_{H^{-1}(ℝ³)} = ∫ |q̂(k)|² / (1 + 4π²|k|²) dk`, `q̂ = ĝ₀ + ∑ⱼ 2πi kⱼ ĝⱼ`. -/
+/-- `‖q‖²_{H^{-1}(ℝ³)} = ∫ |q̂(k)|² / (1 + 4π²|k|²) dk`, `q̂ = ĝ₀ + ∑ⱼ 2πi kⱼ ĝⱼ`.
+It depends on `q` only, not on the representation `(g₀, g)`: `q̂` is the Fourier transform of the
+distribution `q = g₀ + ∑ⱼ ∂ⱼgⱼ`. -/
 def qHm1Sq (g0 : R3 → ℂ) (g : Fin 3 → R3 → ℂ) : ℝ≥0∞ :=
   ∫⁻ k, ‖𝓕 g0 k + ∑ j, 2 * (Real.pi : ℂ) * Complex.I * (k j : ℂ) * 𝓕 (g j) k‖ₑ ^ 2 /
     ENNReal.ofReal (1 + 4 * Real.pi ^ 2 * ‖k‖ ^ 2)
