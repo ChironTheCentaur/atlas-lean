@@ -101,6 +101,7 @@ for r_ in range(c):
     L.append('theorem ubar_%d : 0 ≤ ubar %d ∧ ubar %d ≤ (%d : ℤ) / (%d : ℤ) := by\n  decide +kernel\n'
              % (r_, r_, r_, H[r_], E))
 summary = []
+ANYCUT = [False]
 for k, (r, s, q, A, B1, B2, upP) in enumerate(data):
     N = max(len(A), len(B1), len(B2)) - 1
     Lz = q * upP[k]
@@ -112,16 +113,32 @@ for k, (r, s, q, A, B1, B2, upP) in enumerate(data):
         return padd([Lz * E * d ** N], [-x for x in inner])
     # (key, u expr, u value, ua, ub) exactly as pairBound_boxZ states them
     charts = []
-    for nm_, i, j in (('v00', 0, 0), ('v10', 1, 0), ('v01', 0, 1), ('v11', 1, 1)):
+    CUT = H1 + H2 > E   # the mark box goes over a + b = 1: the cut box of T2d/PairCut.pairBound_cutZ (ten charts)
+    if CUT:
+        assert 0 < H1 <= E and 0 < H2 <= E
+        eH1, eH2, eS = '(%d - %d)' % (E, H1), '(%d - %d)' % (E, H2), '(%d + %d - %d)' % (H1, H2, E)
+        for nm_, av, bv, ae, be in (('v00', 0, 0, '0', '0'), ('v10', H1, 0, '%d' % H1, '0'), ('v01', 0, H2, '0', '%d' % H2),
+                                    ('vA', H1, E - H1, '%d' % H1, eH1), ('vB', E - H2, H2, eH2, '%d' % H2)):
+            ue = '[-(%d ^ 2),\n     %s * %d + %s * %s + %s * %s + %d ^ 2]' % (E, zl(Bb), E, zl(W1), ae, zl(W2), be, E)
+            assert Bb * E + W1 * av + W2 * bv + d > 0
+            charts.append((nm_, ue, [-d, Bb * E + W1 * av + W2 * bv + d], [av], [bv], ae, be))
+        S_ = H1 + H2 - E
+        for nm_, pa, pb, da, db, pae, pbe, dae, dbe in (
+                ('g1', 0, 0, H1, 0, '0', '0', '%d' % H1, '0'), ('g2', 0, 0, 0, H2, '0', '0', '0', '%d' % H2),
+                ('g3', H1, 0, 0, E - H1, '%d' % H1, '0', '0', eH1), ('g4', 0, H2, E - H2, 0, '0', '%d' % H2, eH2, '0'),
+                ('g5', E - H2, H2, S_, -S_, eH2, '%d' % H2, eS, '-' + eS)):
+            ue = '[%s * %d + %s * %s + %s * %s,\n     %s * %s + %s * %s]' % (zl(Bb), E, zl(W1), pae, zl(W2), pbe, zl(W1), dae, zl(W2), dbe)
+            charts.append((nm_, ue, [Bb * E + W1 * pa + W2 * pb, W1 * da + W2 * db], [pa, da], [pb, db], '%s, %s' % (pae, dae), '%s, %s' % (pbe, dbe)))
+    for nm_, i, j in ((('v00', 0, 0), ('v10', 1, 0), ('v01', 0, 1), ('v11', 1, 1)) if not CUT else ()):
         a_, b_ = vtx(H1, i), vtx(H2, j)
         ue = '[-(%d ^ 2),\n     %d * %d + %d * %d + %d * %d + %d ^ 2]' % (E, Bb, E, W1, a_, W2, b_, E)
         charts.append((nm_, ue, [-d, Bb * E + W1 * a_ + W2 * b_ + d], [a_], [b_]))
         assert Bb * E + W1 * a_ + W2 * b_ + d > 0
-    for nm_, j in (('ea0', 0), ('ea1', 1)):
+    for nm_, j in ((('ea0', 0), ('ea1', 1)) if not CUT else ()):
         b_ = vtx(H2, j)
         charts.append((nm_, '[%d * %d + %d * %d, %d * %d]' % (Bb, E, W2, b_, W1, H1),
                        [Bb * E + W2 * b_, W1 * H1], [0, H1], [b_]))
-    for nm_, i in (('eb0', 0), ('eb1', 1)):
+    for nm_, i in ((('eb0', 0), ('eb1', 1)) if not CUT else ()):
         a_ = vtx(H1, i)
         charts.append((nm_, '[%d * %d + %d * %d, %d * %d]' % (Bb, E, W1, a_, W2, H2),
                        [Bb * E + W1 * a_, W2 * H2], [a_], [0, H2]))
@@ -136,7 +153,9 @@ for k, (r, s, q, A, B1, B2, upP) in enumerate(data):
     L.append('theorem e_%s : rowZ tab.fd (tab.rowData ubar %s)\n    (%d : Fin %d) (%d : Fin %d) %d lz_%s = rz_%s := by\n  decide +kernel\n'
              % (nm, pr, r, c, s, c, q, nm, nm))
     pieces = 0
-    for key, ue, uv, ua, ub in charts:
+    for ch in charts:
+        key, ue, uv, ua, ub = ch[:5]
+        uas, ubs = (ch[5], ch[6]) if len(ch) > 5 else (', '.join(map(str, ua)), ', '.join(map(str, ub)))
         Q = chartQ(uv, ua, ub)
         M = len(Q) - 1
         lv = cover(Q, M, 0, 1, 0, 1)
@@ -148,8 +167,20 @@ for k, (r, s, q, A, B1, B2, upP) in enumerate(data):
             cd = (D, M, [w * 2 ** (dep - dp) for _, w, dp in lv]); pieces += len(lv)
         L.append('def cv_%s_%s : CoverData :=\n  (%d, %d, [%s])\n' % (key, nm, cd[0], cd[1], ', '.join(map(str, cd[2]))))
         L.append('theorem k%s_%s : coverChk (chartQ rz_%s\n    %s\n    (%d ^ 2) %d %d [%s] [%s]) cv_%s_%s = true := by\n  decide +kernel\n'
-                 % (key, nm, nm, ue, E, N, E, ', '.join(map(str, ua)), ', '.join(map(str, ub)), key, nm))
+                 % (key, nm, nm, ue, E, N, E, uas, ubs, key, nm))
     summary.append(((r, s), N, q.bit_length(), pieces))
+    if CUT:
+        APP = ('  have hB := pairBound_cutZ (E := %d) (H1 := %d) (H2 := %d) hEnc _ hAff\n'
+               '    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)\n'
+               '    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)\n'
+               '    (by norm_num) kv00_%s kv10_%s kv01_%s kvA_%s kvB_%s\n'
+               '    kg1_%s kg2_%s kg3_%s kg4_%s kg5_%s\n') % ((E, H1, H2) + (nm,) * 10)
+    else:
+        APP = ('  have hB := pairBound_boxZ (E := %d) (H1 := %d) (H2 := %d) hEnc _ hAff\n'
+               '    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)\n'
+               '    (by norm_num) (by norm_num) kv00_%s kv10_%s kv01_%s kv11_%s\n'
+               '    kea0_%s kea1_%s keb0_%s keb1_%s\n') % ((E, H1, H2) + (nm,) * 8)
+    ANYCUT[0] = ANYCUT[0] or CUT
     L.append('''/-- **The bound of the pair row `(%d, %d)` on its domain.** -/
 theorem bound_%s {ι : Type} [Fintype ι] (S : System (Fin %d) ι)
     (hh : ∀ r, S.h r = ubar r) (hn : ∀ r, ncl S.cls r = tab.n.getD r 0) :
@@ -173,15 +204,14 @@ theorem bound_%s {ι : Type} [Fintype ι] (S : System (Fin %d) ι)
     have hq : ((%d : ℕ) : ℝ) ≠ 0 := by positivity
     field_simp
   rw [← hL]
-  have hB := pairBound_boxZ (E := %d) (H1 := %d) (H2 := %d) hEnc _ hAff
-    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num) kv00_%s kv10_%s kv01_%s kv11_%s
-    kea0_%s kea1_%s keb0_%s keb1_%s
-  exact hB.mono (by rw [hh %d]; exact ubar_le ubar_%d)
+%s  exact hB.mono (by rw [hh %d]; exact ubar_le ubar_%d)
     (by rw [hh %d]; exact ubar_le ubar_%d)
 ''' % (r, s, nm, c, r, s, Bb, E, W1, E, W2, E, pr, pr, pr, nm, nm, nm, pr, q, nm, q, pr, q,
-       E, H1, H2, nm, nm, nm, nm, nm, nm, nm, nm, r, r, s, s))
+       APP, r, r, s, s))
 L.append('end %s\n' % ons)
+if ANYCUT[0]:
+    L[0] = L[0].replace('public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2d.TabScalars\n',
+        'public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2d.TabScalars\npublic import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2d.PairCut\n')
 txt = '\n'.join(L)
 outl = []
 for line in txt.split('\n'):
