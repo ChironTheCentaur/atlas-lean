@@ -24,6 +24,10 @@ vanishing off `E` (`‖𝓕⁻ g‖_∞ ≤ ‖g‖₁ ≤ vol(E)^{1/2} ‖g‖�
 SP3 `volume_habCube_inter_le`: a cube of side `ℓ` in frame coordinates meets `{habMod ≤ μ}` in
 volume `≤ 48 ℓ (μ/2π)²` (no curvature condition).
 
+SP4 (grid bookkeeping): neighbourhoods `habNbhd` (separation `lt_norm_sub_of_notMem_habNbhd`,
+overlap `sum_indicator_habNbhd_le` ≤ 343), the partition `sum_indicator_habCube`, and the finite
+index box `cubeIdx_mem_cubeBox`.
+
 Plan: `haberman-mag-stab-3d/ms2/sector/HANDOFF_SECTOR.md`.
 -/
 
@@ -283,6 +287,144 @@ theorem volume_habCube_inter_le {τ μ ℓ : ℝ} (hμ : 0 < μ) (h8 : 8 * μ �
         rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
           ← ENNReal.ofReal_add (by positivity) (by positivity)]
         congr 1; ring
+
+/-- Neighbourhood of the cube `c`: the `7³` cubes with index within `3` of `c`. -/
+def habNbhd (τ : ℝ) (F : HabFrame) (ℓ : ℝ) (c : Fin 3 → ℤ) : Set R3 :=
+  {ξ | ∀ i, |cubeIdx τ F ℓ ξ i - c i| ≤ 3}
+
+theorem measurableSet_habNbhd (τ : ℝ) (F : HabFrame) (ℓ : ℝ) (c : Fin 3 → ℤ) :
+    MeasurableSet (habNbhd τ F ℓ c) := by
+  have : habNbhd τ F ℓ c = cubeIdx τ F ℓ ⁻¹' {d | ∀ i, |d i - c i| ≤ 3} := rfl
+  rw [this]
+  exact measurable_cubeIdx τ F ℓ (Set.to_countable _).measurableSet
+
+/-- Separation: a point of the cube `c` and a point outside its neighbourhood are `> 3ℓ` apart. -/
+theorem lt_norm_sub_of_notMem_habNbhd {τ ℓ : ℝ} (hℓ : 0 < ℓ) (F : HabFrame)
+    {c : Fin 3 → ℤ} {η ζ : R3} (hη : η ∈ habCube τ F ℓ c) (hζ : ζ ∉ habNbhd τ F ℓ c) :
+    3 * ℓ < ‖ζ - η‖ := by
+  simp only [habNbhd, mem_ofPred_eq, not_forall, not_le] at hζ
+  obtain ⟨i, hi⟩ := hζ
+  have hηi := cubeCoord_mem_Ico hℓ F hη i
+  have hζi := cubeCoord_mem_Ico hℓ F (show ζ ∈ habCube τ F ℓ (cubeIdx τ F ℓ ζ) from rfl) i
+  have hcoord : |cubeCoord τ F ζ i - cubeCoord τ F η i| ≤ ‖ζ - η‖ := by
+    have : cubeCoord τ F ζ i - cubeCoord τ F η i = inner ℝ (habFrameBasis F i) (ζ - η) := by
+      simp only [cubeCoord, coordEquiv_apply, ← inner_sub_right]
+      congr 1; abel
+    rw [this]
+    refine (abs_real_inner_le_norm _ _).trans ?_
+    rw [(habFrameBasis F).orthonormal.1 i, one_mul]
+  have hc : (3 : ℝ) < |((cubeIdx τ F ℓ ζ i : ℤ) : ℝ) - (c i : ℝ)| := by
+    have : ((3 : ℤ) : ℝ) < ((|cubeIdx τ F ℓ ζ i - c i| : ℤ) : ℝ) := by exact_mod_cast hi
+    push_cast at this; exact this
+  rcases lt_abs.1 hc with h | h
+  · -- `ζ` is at least four cubes above
+    have h4 : (c i : ℝ) + 4 ≤ (cubeIdx τ F ℓ ζ i : ℝ) := by
+      have : c i + 4 ≤ cubeIdx τ F ℓ ζ i := by
+        have : (3 : ℤ) < cubeIdx τ F ℓ ζ i - c i := by exact_mod_cast h
+        omega
+      exact_mod_cast this
+    have := hζi.1; have := hηi.2
+    have : (c i + 4 : ℝ) * ℓ ≤ (cubeIdx τ F ℓ ζ i : ℝ) * ℓ := mul_le_mul_of_nonneg_right h4 hℓ.le
+    have hab := le_abs_self (cubeCoord τ F ζ i - cubeCoord τ F η i)
+    nlinarith
+  · have h4 : (cubeIdx τ F ℓ ζ i : ℝ) + 4 ≤ (c i : ℝ) := by
+      have : cubeIdx τ F ℓ ζ i + 4 ≤ c i := by
+        have : (3 : ℤ) < -(cubeIdx τ F ℓ ζ i - c i) := by exact_mod_cast h
+        omega
+      exact_mod_cast this
+    have := hζi.2; have := hηi.1
+    have : ((cubeIdx τ F ℓ ζ i : ℝ) + 4) * ℓ ≤ (c i : ℝ) * ℓ := mul_le_mul_of_nonneg_right h4 hℓ.le
+    have hab := neg_abs_le (cubeCoord τ F ζ i - cubeCoord τ F η i)
+    nlinarith
+
+/-- The cubes partition: summing `1_{Q_c ∩ E} h` over a finite set containing the index. -/
+theorem sum_indicator_habCube {M : Type*} [AddCommMonoid M] (τ : ℝ) (F : HabFrame) (ℓ : ℝ)
+    (C : Finset (Fin 3 → ℤ)) (E : Set R3) (h : R3 → M) (ξ : R3) :
+    ∑ c ∈ C, (habCube τ F ℓ c ∩ E).indicator h ξ =
+      if cubeIdx τ F ℓ ξ ∈ C then E.indicator h ξ else 0 := by
+  have : ∀ c, (habCube τ F ℓ c ∩ E).indicator h ξ =
+      if cubeIdx τ F ℓ ξ = c then E.indicator h ξ else 0 := by
+    intro c
+    by_cases hc : cubeIdx τ F ℓ ξ = c
+    · simp only [hc, ite_true]
+      by_cases hE : ξ ∈ E
+      · rw [indicator_of_mem (Set.mem_inter (show ξ ∈ habCube τ F ℓ c from hc) hE),
+          indicator_of_mem hE]
+      · rw [indicator_of_notMem (fun (h' : ξ ∈ habCube τ F ℓ c ∩ E) => hE h'.2),
+          indicator_of_notMem hE]
+    · simp only [hc, ite_false]
+      exact indicator_of_notMem (fun (h' : ξ ∈ habCube τ F ℓ c ∩ E) => hc h'.1) _
+  simp_rw [this]
+  exact Finset.sum_ite_eq C _ _
+
+/-- At most `7³ = 343` neighbourhoods contain a point. -/
+theorem sum_indicator_habNbhd_le (τ : ℝ) (F : HabFrame) (ℓ : ℝ) (C : Finset (Fin 3 → ℤ))
+    (ζ : R3) : ∑ c ∈ C, (habNbhd τ F ℓ c).indicator (1 : R3 → ℝ≥0∞) ζ ≤ 343 := by
+  classical
+  set d := cubeIdx τ F ℓ ζ
+  set P : Finset (Fin 3 → ℤ) := Fintype.piFinset fun i => Finset.Icc (d i - 3) (d i + 3)
+  have hsub : C.filter (fun c => ζ ∈ habNbhd τ F ℓ c) ⊆ P := by
+    intro c hc
+    rw [Finset.mem_filter] at hc
+    have hc2 : ∀ i, |cubeIdx τ F ℓ ζ i - c i| ≤ 3 := hc.2
+    simp only [P, Fintype.mem_piFinset, Finset.mem_Icc]
+    intro i
+    have := abs_le.1 (hc2 i)
+    have hd : d i = cubeIdx τ F ℓ ζ i := rfl
+    constructor <;> omega
+  have hP : P.card = 343 := by
+    have h7 : ∀ x : ℤ, (x + 3 + 1 - (x - 3)).toNat = 7 := fun x => by omega
+    simp only [P, Fintype.card_piFinset, Int.card_Icc, h7]
+    simp
+  calc ∑ c ∈ C, (habNbhd τ F ℓ c).indicator (1 : R3 → ℝ≥0∞) ζ
+      = ((C.filter (fun c => ζ ∈ habNbhd τ F ℓ c)).card : ℝ≥0∞) := by
+        rw [Finset.card_filter, Nat.cast_sum]
+        refine Finset.sum_congr rfl fun c _ => ?_
+        by_cases h : ζ ∈ habNbhd τ F ℓ c <;> simp [h]
+    _ ≤ (P.card : ℝ≥0∞) := by exact_mod_cast Finset.card_le_card hsub
+    _ = 343 := by rw [hP]; norm_num
+
+/-- The finite box of cube indices `[-K, K]³`. -/
+def cubeBox (K : ℤ) : Finset (Fin 3 → ℤ) := Fintype.piFinset fun _ => Finset.Icc (-K) K
+
+/-- Points of the shell `{habMod ≤ μ}` have cube index in `[-K, K]³`,
+`K = ⌈(τ + μ)/(2π ℓ)⌉ + 1`. -/
+theorem cubeIdx_mem_cubeBox {τ μ ℓ : ℝ} (hμ : 0 < μ) (h8 : 8 * μ ≤ τ) (hℓ : 0 < ℓ)
+    (F : HabFrame) {ξ : R3} (h : habMod τ F (freq ξ) ≤ μ) :
+    cubeIdx τ F ℓ ξ ∈ cubeBox (⌈(τ / (2 * π) + μ / (2 * π)) / ℓ⌉ + 1) := by
+  have hA := mem_Ann3_cubeCoord hμ h8 F h
+  set y := cubeCoord τ F ξ
+  set R := τ / (2 * π) + μ / (2 * π)
+  have hδ : 0 < μ / (2 * π) := by positivity
+  have ha : 0 < τ / (2 * π) := by
+    have : 0 < τ := by linarith
+    positivity
+  obtain ⟨h0, -, h12⟩ := hA
+  have hy : ∀ i, |y i| ≤ R := by
+    intro i
+    fin_cases i
+    · simp only [Fin.zero_eta]; linarith
+    · simp only [Fin.mk_one]
+      have : y 1 ^ 2 ≤ R ^ 2 := by nlinarith [sq_nonneg (y 2)]
+      exact abs_le_of_sq_le_sq' this (by positivity) |> fun h => abs_le.2 h
+    · have : y 2 ^ 2 ≤ R ^ 2 := by nlinarith [sq_nonneg (y 1)]
+      exact abs_le_of_sq_le_sq' this (by positivity) |> fun h => abs_le.2 h
+  simp only [cubeBox, Fintype.mem_piFinset, Finset.mem_Icc]
+  intro i
+  have hi := abs_le.1 (hy i)
+  have hR : (0 : ℝ) ≤ R / ℓ := by positivity
+  have hfl := Int.floor_le (y i / ℓ)
+  have hfl' := Int.lt_floor_add_one (y i / ℓ)
+  have hce := Int.le_ceil (R / ℓ)
+  have h1 : y i / ℓ ≤ R / ℓ := div_le_div_of_nonneg_right hi.2 hℓ.le
+  have h2 : -(R / ℓ) ≤ y i / ℓ := by rw [← neg_div]; exact div_le_div_of_nonneg_right hi.1 hℓ.le
+  change -(⌈R / ℓ⌉ + 1) ≤ ⌊y i / ℓ⌋ ∧ ⌊y i / ℓ⌋ ≤ ⌈R / ℓ⌉ + 1
+  constructor
+  · have : (-(⌈R / ℓ⌉ + 1) : ℝ) < ⌊y i / ℓ⌋ + 1 := by linarith
+    have : -(⌈R / ℓ⌉ + 1) < ⌊y i / ℓ⌋ + 1 := by exact_mod_cast this
+    omega
+  · have : (⌊y i / ℓ⌋ : ℝ) ≤ ⌈R / ℓ⌉ + 1 := by linarith
+    exact_mod_cast this
 
 end Cubes
 
