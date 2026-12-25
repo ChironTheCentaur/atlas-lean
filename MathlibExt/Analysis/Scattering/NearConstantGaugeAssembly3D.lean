@@ -52,6 +52,7 @@ open MathlibExt.Analysis.Scattering.NearConstantDtNGap3D
 open MathlibExt.Analysis.Scattering.NearConstantGaugeError3D
 open MathlibExt.Analysis.Scattering.NearConstantCoordinates3D
 open MathlibExt.Analysis.Scattering.CubeDiffeoPush3D
+open MathlibExt.Analysis.Scattering.NearConstantFourier3D (hatH)
 open MathlibExt.Analysis.Scattering.NearConstantPushGap3D (divCol continuous_divCol
   sum_integral_eq_neg_divCol divCol_eq_zero_on norm_sum_hatH_le_of_ball abs_bilin_push_sub_one_le)
 
@@ -1619,5 +1620,65 @@ theorem abs_srcDiv_le {L' : ℝ} (D : CubeDiffeo L') {w : Fin 3 → R3 → ℝ}
   have : 3 * ‖iteratedFDeriv ℝ 2 (fun y => gaugeCut hL y * w j y) x‖ ≤ 12 * c * B := by linarith
   exact hlap.trans this
 end GaugeDivInner
+
+/-! ### Ellipticity and the `L¹` divergence bound -/
+
+section Final
+
+/-- A symmetric `1 + H` with entries of `H` at most `1/6` is elliptic with constants `1/2, 2`. -/
+theorem isAnisoElliptic_one_add {H : R3 → Matrix (Fin 3) (Fin 3) ℝ}
+    (hS : ∀ y, (1 + H y).IsSymm) (hb : ∀ y i k, |H y i k| ≤ 1 / 6) :
+    IsAnisoElliptic (1 / 2) 2 fun y => 1 + H y := by
+  intro y
+  refine ⟨hS y, fun v => ?_⟩
+  set S := ∑ i : Fin 3, v i ^ 2
+  have hq : dotProduct v ((1 + H y).mulVec v) = S + ∑ i, ∑ k, v i * (H y i k * v k) := by
+    simp only [Matrix.add_mulVec, Matrix.one_mulVec, dotProduct_add, S]
+    congr 1
+    · simp [dotProduct, sq]
+    · simp [dotProduct, Matrix.mulVec, Finset.mul_sum]
+  have hpt : ∀ i k, |v i * (H y i k * v k)| ≤ (v i ^ 2 + v k ^ 2) / 12 := fun i k => by
+    rw [abs_mul, abs_mul]
+    have h1 := hb y i k
+    have h2 : 2 * (|v i| * |v k|) ≤ v i ^ 2 + v k ^ 2 := by
+      nlinarith [sq_nonneg (|v i| - |v k|), sq_abs (v i), sq_abs (v k)]
+    have h3 : |v i| * (|H y i k| * |v k|) ≤ |v i| * (1 / 6 * |v k|) :=
+      mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right h1 (abs_nonneg _)) (abs_nonneg _)
+    nlinarith
+  have hsum : |∑ i, ∑ k, v i * (H y i k * v k)| ≤ S / 2 := by
+    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+    refine (Finset.sum_le_sum fun i _ => Finset.abs_sum_le_sum_abs _ _).trans ?_
+    refine (Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun k _ => hpt i k).trans ?_
+    simp only [S, Fin.sum_univ_three]
+    linarith
+  have hS0 : 0 ≤ S := Finset.sum_nonneg fun i _ => sq_nonneg _
+  rw [hq]
+  have := abs_le.1 hsum
+  constructor <;> linarith [this.1, this.2]
+
+
+theorem divCol_sub_one {H : R3 → Matrix (Fin 3) (Fin 3) ℝ} (k : Fin 3) (x : R3) :
+    divCol (fun y => H y - 1) k x = divCol H k x := by
+  unfold divCol gradVec
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp only [Matrix.sub_apply]
+  rw [fderiv_sub_const]
+
+/-- **The Fourier clause from the `L¹` divergence bound.** -/
+theorem norm_sum_hatH_push_le {L' : ℝ} (D : CubeDiffeo L') {A : AnisoMatR 3}
+    (hA1 : ∀ i j, ContDiff ℝ 1 fun x => A x i j) {R M : ℝ} (hR : 0 ≤ R)
+    (hHs : ∀ y, y ∉ Metric.closedBall (0 : R3) R → D.push A y - 1 = 0) (k : Fin 3)
+    (hM : ∫ x, |srcDiv D (A := A) k x| ≤ M) (κ : R3) :
+    ‖∑ i, (κ i : ℂ) * hatH (fun y => D.push A y - 1) κ i k‖ ≤ ‖κ‖ * R * M := by
+  have hH : ∀ i j, ContDiff ℝ 1 fun x => (D.push A x - 1) i j := fun i j => by
+    simp only [Matrix.sub_apply]
+    exact (D.contDiff_push hA1 i j).sub contDiff_const
+  refine (norm_sum_hatH_le_of_ball hH hHs κ k).trans ?_
+  have hd : ∫ x, |divCol (fun y => D.push A y - 1) k x| = ∫ x, |srcDiv D (A := A) k x| := by
+    simp only [divCol_sub_one]
+    exact integral_abs_divCol_push D hA1 k
+  rw [hd]
+  exact mul_le_mul_of_nonneg_left hM (by positivity)
+end Final
 
 end MathlibExt.Analysis.Scattering.NearConstantGaugeAssembly3D
