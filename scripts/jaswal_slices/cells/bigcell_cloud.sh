@@ -26,6 +26,10 @@ EH=$(git rev-parse HEAD)
 command -v lake > /dev/null || { echo "PREFLIGHT FAILED: no lake on PATH"; exit 6; }
 python3 -c "import flint" 2>/dev/null || { echo "PREFLIGHT FAILED: python3 cannot import flint"; exit 6; }
 [ -d "$DEP/certificates" ] || { echo "PREFLIGHT FAILED: no deposit at DEP=$DEP"; exit 6; }
+# swap: every cell here has a part near 12.2 GB private memory against the 14.3 GB cap; without swap that part was
+# killed twice in one helper's container (S2355 e209_c0, 21:47Z). CLOUD_NOSWAP=1 runs without.
+sw=$(awk '/^SwapTotal/{print int($2/1048576)}' /proc/meminfo)
+[ "${sw:-0}" -ge 4 ] || [ "${CLOUD_NOSWAP:-0}" = 1 ] || { echo "PREFLIGHT FAILED: ${sw:-0} GiB swap, need 4 (see g4/DEG16_PLAN.md, Cloud big cells, step 0)"; exit 6; }
 n=0; nf=0
 awk -F'\t' 'NR>1{print $1, $2, $3}' "$CL" | while read -r SL PC C; do
   [ "$n" -ge "$MAX" ] && break
