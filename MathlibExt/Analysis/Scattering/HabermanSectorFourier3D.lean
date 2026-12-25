@@ -8,6 +8,7 @@ module
 public import MathlibExt.Analysis.Scattering.HabermanLemma33Strichartz3D
 public import Mathlib.Analysis.Fourier.Convolution
 public import Mathlib.Analysis.Fourier.LpSpace
+public import MathlibExt.Analysis.Scattering.HabermanLemma41Bilinear3D
 
 /-!
 # Haberman's sector bound, rung SP1: Fourier-support separation for triple products
@@ -15,7 +16,11 @@ public import Mathlib.Analysis.Fourier.LpSpace
 `integral_fourierInv_triple_eq_zero`: if `a η ≠ 0` and `b ζ ≠ 0` force `H (ζ − η) = 0`, then
 `∫ 𝓕⁻H · 𝓕⁻a · conj 𝓕⁻b = 0`. Route: `𝓕⁻H · 𝓕⁻a = 𝓕⁻(H ⋆ a)`, `H ⋆ a ∈ L¹ ∩ L^∞ ⊂ L²`, Parseval
 for integrable `L²` functions (`integral_conj_fourier_mul`, via the `L²` Fourier isometry), and
-`H ⋆ a` vanishes on the support of `b`. Plan: `haberman-mag-stab-3d/ms2/sector/HANDOFF_SECTOR.md`.
+`H ⋆ a` vanishes on the support of `b`.
+
+SP2 `eLpNorm_fourierInv_six_le`: `‖𝓕⁻ g‖₆ ≤ vol(E)^{1/3} ‖𝓕⁻ g‖₂` for `g ∈ L¹ ∩ L²`
+vanishing off `E` (`‖𝓕⁻ g‖_∞ ≤ ‖g‖₁ ≤ vol(E)^{1/2} ‖g‖₂`, then `‖·‖₆⁶ ≤ ‖·‖_∞⁴ ‖·‖₂²`).
+Plan: `haberman-mag-stab-3d/ms2/sector/HANDOFF_SECTOR.md`.
 -/
 
 @[expose] public noncomputable section
@@ -102,6 +107,68 @@ theorem integral_fourierInv_triple_eq_zero {H a b : R3 → ℂ} (hH : Integrable
     _ = ∫ x, conj (𝓕 b x) * 𝓕 c x := integral_neg_eq_self (fun x => conj (𝓕 b x) * 𝓕 c x) volume
     _ = ∫ x, conj (b x) * c x := integral_conj_fourier_mul hb hb2 hc hc2
     _ = 0 := by simp [hcb]
+
+/-- `∫ ‖g‖ ≤ vol(E)^{1/2} ‖g‖₂` for `g` vanishing off `E`. -/
+theorem lintegral_enorm_le_volume_mul {g : R3 → ℂ} {E : Set R3} (hE : MeasurableSet E)
+    (hg : AEStronglyMeasurable g volume) (hgE : ∀ ξ, ξ ∉ E → g ξ = 0) :
+    ∫⁻ ξ, ‖g ξ‖ₑ ≤ volume E ^ (1 / 2 : ℝ) * eLpNorm g 2 volume := by
+  have hind : ∀ ξ, ‖g ξ‖ₑ = E.indicator 1 ξ * ‖g ξ‖ₑ := by
+    intro ξ
+    by_cases h : ξ ∈ E
+    · simp [h]
+    · simp [h, hgE ξ h]
+  rw [show (fun ξ => ‖g ξ‖ₑ) = fun ξ => E.indicator 1 ξ * ‖g ξ‖ₑ from funext hind]
+  have hH := ENNReal.lintegral_mul_le_Lp_mul_Lq volume (p := 2) (q := 2)
+    Real.HolderConjugate.two_two
+    ((measurable_one.indicator hE).aemeasurable) hg.eNorm
+  refine hH.trans (le_of_eq ?_)
+  congr 1
+  · congr 1
+    rw [← lintegral_indicator_one hE]
+    congr 1; funext ξ
+    by_cases h : ξ ∈ E <;> simp [h]
+  · rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num) hg]
+    norm_num
+
+/-- **SP2, volume Bernstein**: if `g ∈ L¹ ∩ L²` vanishes off `E`, then
+`‖𝓕⁻ g‖₆ ≤ vol(E)^{1/3} ‖𝓕⁻ g‖₂`. -/
+theorem eLpNorm_fourierInv_six_le {g : R3 → ℂ} {E : Set R3} (hE : MeasurableSet E)
+    (hg : Integrable g) (hg2 : MemLp g 2) (hgE : ∀ ξ, ξ ∉ E → g ξ = 0) :
+    eLpNorm (𝓕⁻ g) 6 volume ≤ volume E ^ (1 / 3 : ℝ) * eLpNorm (𝓕⁻ g) 2 volume := by
+  set φ := 𝓕⁻ g
+  set V := volume E
+  set N := eLpNorm φ 2 volume
+  have hφc : Continuous φ := by
+    have : φ = fun x => 𝓕 g (-x) := funext fun x => Real.fourierInv_eq_fourier_neg g x
+    rw [this]
+    exact (continuous_fourier_of_integrable hg).comp continuous_neg
+  have hφm : AEStronglyMeasurable φ volume := hφc.aestronglyMeasurable
+  have hsup : ∀ x, ‖φ x‖ₑ ≤ V ^ (1 / 2 : ℝ) * N := by
+    intro x
+    have h1 : ‖φ x‖ₑ ≤ ∫⁻ ξ, ‖g ξ‖ₑ := by
+      rw [show φ x = 𝓕 g (-x) from Real.fourierInv_eq_fourier_neg g x]
+      rw [← ofReal_norm, ← ofReal_integral_norm_eq_lintegral_eNorm hg]
+      exact ENNReal.ofReal_le_ofReal (Real.norm_fourier_le_integral_norm g _)
+    refine h1.trans ((lintegral_enorm_le_volume_mul hE hg.aestronglyMeasurable hgE).trans ?_)
+    rw [show N = eLpNorm g 2 volume from eLpNorm_fourierInv_two_eq hg hg2]
+  have h6 : eLpNorm φ 6 volume ^ 6 ≤ V ^ 2 * (N ^ 2) ^ 3 := by
+    rw [eLpNorm_six_pow hφm]
+    calc ∫⁻ x, ‖φ x‖ₑ ^ 6 ≤ ∫⁻ x, (V ^ (1 / 2 : ℝ) * N) ^ 4 * ‖φ x‖ₑ ^ 2 := by
+          refine lintegral_mono fun x => ?_
+          calc ‖φ x‖ₑ ^ 6 = ‖φ x‖ₑ ^ 4 * ‖φ x‖ₑ ^ 2 := by ring
+            _ ≤ (V ^ (1 / 2 : ℝ) * N) ^ 4 * ‖φ x‖ₑ ^ 2 := by gcongr; exact hsup x
+      _ = (V ^ (1 / 2 : ℝ) * N) ^ 4 * N ^ 2 := by
+          rw [lintegral_const_mul _ ((hφc.measurable.eNorm).pow_const 2), ← eLpNorm_two_pow hφm]
+      _ = V ^ 2 * (N ^ 2) ^ 3 := by
+          have hV : (V ^ (1 / 2 : ℝ)) ^ 4 = V ^ 2 := by
+            rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; norm_num
+          rw [mul_pow, hV]; ring
+  have := le_of_pow_six_le h6
+  have hB : (V ^ 2) ^ (1 / 6 : ℝ) = V ^ (1 / 3 : ℝ) := by
+    rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; norm_num
+  have hX : (N ^ 2) ^ (1 / 2 : ℝ) = N := by
+    rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; norm_num
+  rwa [hB, hX] at this
 
 end MathlibExt.Analysis.Scattering.HabermanSectorFourier3D
 
