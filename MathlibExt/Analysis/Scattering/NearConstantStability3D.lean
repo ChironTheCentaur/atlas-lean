@@ -233,4 +233,357 @@ theorem norm_hatH_le_mid {R δ B β Y r₀ ρ : ℝ} {H : R3 → Matrix (Fin 3) 
   refine key.trans ?_
   nlinarith [hE1, hE2, hβe]
 
+theorem pow_three_le_exp {t : ℝ} (ht : 0 ≤ t) : t ^ 3 ≤ 216 * Real.exp (t / 2) := by
+  have h1 : t / 6 + 1 ≤ Real.exp (t / 6) := Real.add_one_le_exp _
+  have h2 : t ≤ 6 * Real.exp (t / 6) := by linarith
+  have h3 : Real.exp (t / 2) = Real.exp (t / 6) ^ 3 := by
+    rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+  rw [h3]
+  calc t ^ 3 ≤ (6 * Real.exp (t / 6)) ^ 3 := pow_le_pow_left₀ ht h2 3
+    _ = 216 * Real.exp (t / 6) ^ 3 := by ring
+
+/-- `(x + y)² ≤ 2x² + 2y²`. -/
+theorem sq_add_le_two (x y : ℝ) : (x + y) ^ 2 ≤ 2 * x ^ 2 + 2 * y ^ 2 := by
+  nlinarith [sq_nonneg (x - y)]
+
+/-- The `ε`-term of the middle frequencies at `ρ ≤ log(1/ε)/(8R)`. -/
+theorem eps_term_le {R ε ρ : ℝ} (hR : 0 < R) (hε : 0 < ε) (hρ : 0 ≤ ρ)
+    (hρε : ρ ≤ Real.log ε⁻¹ / (8 * R)) (ht : 0 ≤ Real.log ε⁻¹) :
+    ρ ^ 3 * ε ^ 2 * Real.exp (4 * R * ρ) ≤ 216 / (8 * R) ^ 3 * ε := by
+  set t := Real.log ε⁻¹
+  have hexp : Real.exp t = ε⁻¹ := Real.exp_log (inv_pos.2 hε)
+  have h1 : ρ ^ 3 ≤ (t / (8 * R)) ^ 3 := pow_le_pow_left₀ hρ hρε 3
+  have h2 : (t / (8 * R)) ^ 3 ≤ 216 * Real.exp (t / 2) / (8 * R) ^ 3 := by
+    rw [div_pow]; gcongr; exact pow_three_le_exp ht
+  have h3 : Real.exp (4 * R * ρ) ≤ Real.exp (t / 2) := by
+    gcongr
+    calc 4 * R * ρ ≤ 4 * R * (t / (8 * R)) := by gcongr
+      _ = t / 2 := by field_simp; ring
+  have h4 : Real.exp (t / 2) * Real.exp (t / 2) = ε⁻¹ := by rw [← Real.exp_add, ← hexp]; ring_nf
+  have hR3 : 0 < (8 * R) ^ 3 := by positivity
+  calc ρ ^ 3 * ε ^ 2 * Real.exp (4 * R * ρ)
+      ≤ (216 * Real.exp (t / 2) / (8 * R) ^ 3) * ε ^ 2 * Real.exp (t / 2) := by
+        gcongr; exact h1.trans h2
+    _ = 216 / (8 * R) ^ 3 * ε ^ 2 * (Real.exp (t / 2) * Real.exp (t / 2)) := by ring
+    _ = 216 / (8 * R) ^ 3 * ε := by rw [h4]; field_simp
+
+/-! ### The stability estimate in divergence-free coordinates -/
+
+set_option maxHeartbeats 4000000 in
+/-- **Stability core** (paper §5-§6). For a continuous symmetric `H` supported in `B̄_R`, with
+divergence `|κ · Ĥ(κ)| ≤ K ε |κ|`, transfer error `K ε` (`TransferLe`) and weighted norm
+`N² = ∑ ∫ (1 + |κ|⁵)|Ĥ|² ≤ η²`: `ε = 0` forces `H = 0`, and for `0 < ε < 1`,
+`∫ |H|² ≤ C ε + C N² / log(1/ε)⁵`. -/
+theorem stability_core {R K : ℝ} (hR : 0 < R) (hK : 0 ≤ K) : ∃ η : ℝ, 0 < η ∧ ∃ C : ℝ, 0 < C ∧
+    ∀ (H : R3 → Matrix (Fin 3) (Fin 3) ℝ) (ε : ℝ), Continuous H →
+      (∀ x, x ∉ Metric.closedBall (0 : R3) R → H x = 0) → (∀ x, (H x).IsSymm) → 0 ≤ ε →
+      (∀ (κ : R3) (j : Fin 3), ‖∑ i, (κ i : ℂ) * hatH H κ i j‖ ≤ K * ε * ‖κ‖) →
+      TransferLe (Metric.closedBall 0 R) (Metric.closedBall 0 R) (Metric.closedBall 0 R) H
+        (K * ε) →
+      (∀ i j, Integrable fun κ => (1 + ‖κ‖ ^ 5) * ‖hatH H κ i j‖ ^ 2) →
+      ∑ i, ∑ j, ∫ κ, (1 + ‖κ‖ ^ 5) * ‖hatH H κ i j‖ ^ 2 ≤ η ^ 2 →
+      (ε = 0 → H = 0) ∧ (0 < ε → ε < 1 → ∫ x, frobSq (H x) ≤
+        C * ε + C * (∑ i, ∑ j, ∫ κ, (1 + ‖κ‖ ^ 5) * ‖hatH H κ i j‖ ^ 2) /
+          Real.log ε⁻¹ ^ 5) := by
+  have hpi := Real.pi_pos
+  set a := 1 + (2 * R + 1) / Real.pi with ha_def
+  have ha0 : 0 ≤ (2 * R + 1) / Real.pi := by positivity
+  have ha : 1 ≤ a := by linarith
+  set A := 44 * a with hA_def
+  set V := volume.real (Metric.closedBall (0 : R3) R) with hV_def
+  have hV : 0 ≤ V := measureReal_nonneg
+  set v := volume.real (Metric.closedBall (0 : R3) 1) with hv_def
+  have hv : 0 ≤ v := measureReal_nonneg
+  set T : ℝ := (2 * Real.pi) ^ 3 with hT_def
+  have hT : 216 ≤ T := by
+    have : (6 : ℝ) ^ 3 ≤ T := by simp only [T]; gcongr; linarith [Real.pi_gt_three]
+    norm_num at this; linarith
+  have hc0 := c0_nonneg
+  set c1 := (T + 1 + c0) / 2 with hc1_def
+  have hc1 : 0 < c1 := by positivity
+  set r₀ := (1 + v * V)⁻¹ with hr₀_def
+  have hvV : 0 ≤ v * V := mul_nonneg hv hV
+  have hr₀ : 0 < r₀ := by positivity
+  have hr₀1 : r₀ ≤ 1 := inv_le_one_of_one_le₀ (by linarith)
+  have hr₀V : V * (r₀ ^ 3 * v) ≤ 1 := by
+    have h1 : r₀ * (v * V) ≤ 1 := by
+      have : r₀ * (1 + v * V) = 1 := inv_mul_cancel₀ (by positivity)
+      nlinarith
+    have h2 : r₀ ^ 3 ≤ r₀ := by
+      have : r₀ ^ 2 ≤ 1 := pow_le_one₀ hr₀.le hr₀1
+      nlinarith
+    have : V * (r₀ ^ 3 * v) = r₀ ^ 3 * (v * V) := by ring
+    rw [this]; nlinarith
+  set G := 22 * V * K * (1 + (r₀ ^ 2)⁻¹) + 500 * K with hG_def
+  have hG : 0 ≤ G := by positivity
+  set D := 1 + 18 * A ^ 2 * v + 12 * a * c1 with hD_def
+  have hD : 0 < D := by positivity
+  set η := D⁻¹ with hη_def
+  have hη : 0 < η := inv_pos.2 hD
+  have hηD : η * D = 1 := inv_mul_cancel₀ hD.ne'
+  have hAv : 0 ≤ 18 * A ^ 2 * v := by positivity
+  have hac : 0 ≤ 12 * a * c1 := by positivity
+  have e3 : η + η * (18 * A ^ 2 * v) + η * (12 * a * c1) = 1 := by rw [← hηD]; ring
+  have hη1 : η ≤ 1 := by nlinarith [mul_nonneg hη.le hAv, mul_nonneg hη.le hac]
+  have hηA' : η * (18 * A ^ 2 * v) ≤ 1 := by nlinarith [mul_nonneg hη.le hac]
+  have hηA : 18 * A ^ 2 * v * η ^ 2 ≤ 1 := by
+    have : 18 * A ^ 2 * v * η ^ 2 = η * (η * (18 * A ^ 2 * v)) := by ring
+    rw [this]; nlinarith [mul_nonneg hη.le hAv]
+  have hηc : η * (12 * a * c1) ≤ 1 := by nlinarith [mul_nonneg hη.le hAv]
+  set C := 18 * G ^ 2 * v * (216 / (8 * R) ^ 3) + (8 * R) ^ 5 + 1 with hC_def
+  have hC1 : 18 * G ^ 2 * v * (216 / (8 * R) ^ 3) ≤ C := by
+    have : 0 ≤ (8 * R) ^ 5 := by positivity
+    linarith
+  have hC2 : (8 * R) ^ 5 ≤ C := by
+    have : 0 ≤ 18 * G ^ 2 * v * (216 / (8 * R) ^ 3) := by positivity
+    linarith
+  have hC : 0 < C := by
+    have : 0 ≤ 18 * G ^ 2 * v * (216 / (8 * R) ^ 3) := by positivity
+    have : 0 ≤ (8 * R) ^ 5 := by positivity
+    linarith
+  refine ⟨η, hη, C, hC, fun H ε hH hHs hsym hε hdv htr hint hsmall => ?_⟩
+  -- each entry
+  set f : Fin 3 → Fin 3 → R3 → ℂ := fun i j x => (H x i j : ℂ) with hf_def
+  have hHe : ∀ i j, Continuous fun x => H x i j := fun i j => hH.matrix_elem i j
+  have hfc : ∀ i j, Continuous (f i j) := fun i j => continuous_ofReal.comp (hHe i j)
+  have hfs : ∀ i j, HasCompactSupport (f i j) := fun i j =>
+    HasCompactSupport.intro (isCompact_closedBall (0 : R3) R) fun x hx => by simp [f, hHs x hx]
+  have hf1 : ∀ i j, Integrable (f i j) := fun i j =>
+    (hfc i j).integrable_of_hasCompactSupport (hfs i j)
+  have hf2 : ∀ i j, MemLp (f i j) 2 := fun i j => (hfc i j).memLp_of_hasCompactSupport (hfs i j)
+  have hhat : ∀ i j κ, hatH H κ i j = hat (f i j) κ := fun i j κ => rfl
+  simp only [hhat] at hint hsmall ⊢
+  have hFc : ∀ i j, Continuous (hat (f i j)) := fun i j => continuous_hat (hf1 i j)
+  have hF2 : ∀ i j, Integrable fun κ => ‖hat (f i j) κ‖ ^ 2 := fun i j =>
+    (hint i j).mono' ((hFc i j).norm.pow 2).aestronglyMeasurable (Eventually.of_forall fun κ => by
+      rw [Real.norm_of_nonneg (by positivity)]
+      exact le_mul_of_one_le_left (by positivity) (by linarith [pow_nonneg (norm_nonneg κ) 5]))
+  have hF5 : ∀ i j, Integrable fun κ => ‖κ‖ ^ 5 * ‖hat (f i j) κ‖ ^ 2 := fun i j =>
+    (hint i j).mono' ((continuous_norm.pow 5).mul ((hFc i j).norm.pow 2)).aestronglyMeasurable
+      (Eventually.of_forall fun κ => by
+        rw [Real.norm_of_nonneg (by positivity)]
+        gcongr; linarith)
+  set P : Fin 3 → Fin 3 → ℝ := fun i j => ∫ κ, ‖hat (f i j) κ‖ ^ 2 with hP_def
+  set Q : Fin 3 → Fin 3 → ℝ := fun i j => ∫ κ, ‖κ‖ ^ 5 * ‖hat (f i j) κ‖ ^ 2 with hQ_def
+  have hP0 : ∀ i j, 0 ≤ P i j := fun i j => integral_nonneg fun κ => by positivity
+  have hQ0 : ∀ i j, 0 ≤ Q i j := fun i j => integral_nonneg fun κ => by positivity
+  set N := ∑ i, ∑ j, ∫ κ, (1 + ‖κ‖ ^ 5) * ‖hat (f i j) κ‖ ^ 2 with hN_def
+  have hNPQ : N = ∑ i, ∑ j, (P i j + Q i j) := by
+    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+    simp only [P, Q, add_mul, one_mul]
+    rw [integral_add (hF2 i j) (hF5 i j)]
+  have hPQ : ∑ i, ∑ j, (P i j + Q i j) ≤ η ^ 2 := hNPQ ▸ hsmall
+  have hsingle : ∀ (a : Fin 3 → Fin 3 → ℝ), (∀ i j, 0 ≤ a i j) → ∀ i j, a i j ≤ ∑ i, ∑ j, a i j :=
+    fun a ha i j => (Finset.single_le_sum (f := fun j => a i j) (fun _ _ => ha _ _)
+      (Finset.mem_univ j)).trans (Finset.single_le_sum (f := fun i => ∑ j, a i j)
+        (fun _ _ => Finset.sum_nonneg fun _ _ => ha _ _) (Finset.mem_univ i))
+  set Y := ∫ x, frobSq (H x) with hY_def
+  have hfrob : ∀ x, 0 ≤ frobSq (H x) := fun x => by unfold frobSq; positivity
+  have h2i : ∀ i j, Integrable fun x => ‖f i j x‖ ^ 2 := fun i j => (hf2 i j).norm.integrable_sq
+  have hYe : Y = ∑ i, ∑ j, ∫ x, ‖f i j x‖ ^ 2 := by
+    have h3 : ∀ x, frobSq (H x) = ∑ i, ∑ j, ‖f i j x‖ ^ 2 := fun x => by
+      simp only [frobSq, f, norm_real, Real.norm_eq_abs, sq_abs]
+    simp only [Y, h3]
+    rw [integral_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => h2i i j]
+    exact Finset.sum_congr rfl fun i _ => integral_finsetSum _ fun j _ => h2i i j
+  have hYH : ∀ i j, ∫ x, ‖f i j x‖ ^ 2 = ∫ x, (H x i j) ^ 2 := fun i j =>
+    integral_congr_ae (Eventually.of_forall fun x => by simp [f, sq_abs])
+  have hPY : ∑ i, ∑ j, P i j = T * Y := by
+    rw [hYe]
+    simp only [P, integral_norm_sq_hat (hf1 _ _) (hf2 _ _), Finset.mul_sum, T]
+  have hY0 : 0 ≤ Y := integral_nonneg hfrob
+  have hQs : 0 ≤ ∑ i, ∑ j, Q i j :=
+    Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ => hQ0 i j
+  have hPs : 0 ≤ ∑ i, ∑ j, P i j :=
+    Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ => hP0 i j
+  have hNsplit : N = T * Y + ∑ i, ∑ j, Q i j := by
+    rw [hNPQ, ← hPY]; simp only [Finset.sum_add_distrib]
+  have hN0 : 0 ≤ N := by rw [hNsplit]; positivity
+  -- `Y = 0` forces `H = 0`
+  have hH0 : Y = 0 → H = 0 := by
+    intro hY
+    have hcont : Continuous fun x => frobSq (H x) := by
+      unfold frobSq
+      exact continuous_finsetSum _ fun i _ => continuous_finsetSum _ fun j _ => (hHe i j).pow 2
+    have hcs : HasCompactSupport fun x => frobSq (H x) :=
+      HasCompactSupport.intro (isCompact_closedBall (0 : R3) R) fun x hx => by
+        simp [frobSq, hHs x hx]
+    funext x
+    by_contra hx
+    have hne : frobSq (H x) ≠ 0 := fun h => hx (by
+      ext i j
+      have h4 := hsingle (fun i j => H x i j ^ 2) (fun _ _ => sq_nonneg _) i j
+      have h5 : H x i j ^ 2 ≤ 0 := h4.trans_eq h
+      simpa using pow_eq_zero_iff (two_ne_zero) |>.1 (le_antisymm h5 (sq_nonneg _)))
+    exact absurd (hcont.integral_pos_of_hasCompactSupport_nonneg_ne_zero hcs hfrob hne)
+      (by rw [← hY_def, hY]; exact lt_irrefl 0)
+  have hlog0 : ∀ ε' : ℝ, 0 < ε' → ε' < 1 → 0 < Real.log ε'⁻¹ := fun ε' h0 h1 =>
+    Real.log_pos (one_lt_inv_iff₀.2 ⟨h0, h1⟩)
+  rcases hY0.eq_or_lt with hY | hY
+  · refine ⟨fun _ => hH0 hY.symm, fun hε0 hε1 => ?_⟩
+    rw [← hY]
+    have := hlog0 ε hε0 hε1
+    positivity
+  -- `Y > 0`: the frequency scale of the sup bound
+  set ρY := (η ^ 2 / Y) ^ ((1 : ℝ) / 5) with hρY_def
+  have hρ5 : ρY ^ 5 = η ^ 2 / Y := by
+    simp only [ρY]
+    rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
+    norm_num
+  have hρYpos : 0 < ρY := by positivity
+  have hYη : Y ≤ η ^ 2 := by
+    have : T * Y ≤ η ^ 2 := by
+      calc T * Y = ∑ i, ∑ j, P i j := hPY.symm
+        _ ≤ ∑ i, ∑ j, (P i j + Q i j) := Finset.sum_le_sum fun i _ =>
+            Finset.sum_le_sum fun j _ => le_add_of_nonneg_right (hQ0 i j)
+        _ ≤ η ^ 2 := hPQ
+    nlinarith
+  have hρY1 : 1 ≤ ρY := Real.one_le_rpow ((one_le_div hY).2 hYη) (by norm_num)
+  have hρYY : ρY ^ 5 * Y = η ^ 2 := by rw [hρ5]; field_simp
+  have hhigh : (∑ i, ∑ j, Q i j) / ρY ^ 5 ≤ Y := by
+    rw [div_le_iff₀ (by positivity), mul_comm, hρYY]
+    have : ∑ i, ∑ j, Q i j ≤ ∑ i, ∑ j, (P i j + Q i j) := Finset.sum_le_sum fun i _ =>
+      Finset.sum_le_sum fun j _ => le_add_of_nonneg_left (hP0 i j)
+    linarith
+  -- the sup bound
+  set δH := 3 * c1 * η / ρY with hδH_def
+  have hent : ∀ i j x, |H x i j| ≤ c1 * η / ρY := fun i j x => by
+    set s := ρY ^ 4 / η
+    have hs : 0 < s := by positivity
+    obtain ⟨hi, hb⟩ := integral_norm_le (hFc i j) (hF2 i j) (hF5 i j) hρYpos hs
+    have h1 := (norm_le_integral_hat (hfc i j) (hf1 i j) hi x).trans hb
+    have h2 : P i j + Q i j / ρY ^ 5 ≤ (T + 1) * Y := by
+      have a1 := hsingle P hP0 i j
+      have a2 := div_le_div_of_nonneg_right (hsingle Q hQ0 i j) (pow_pos hρYpos 5).le
+      linarith
+    have h3 : ‖f i j x‖ = |H x i j| := by simp [f]
+    rw [← h3]
+    refine h1.trans ?_
+    calc (s * (P i j + Q i j / ρY ^ 5) + s⁻¹ * (ρY ^ 3 * c0)) / 2
+        ≤ (s * ((T + 1) * Y) + s⁻¹ * (ρY ^ 3 * c0)) / 2 := by gcongr
+      _ = c1 * η / ρY := by
+          have hYρ : Y = η ^ 2 / ρY ^ 5 := by rw [← hρYY]; field_simp
+          rw [hYρ]
+          simp only [s, c1]
+          field_simp
+  have hδH : 0 ≤ δH := by positivity
+  have hHb : ∀ x, frobSq (H x) ≤ δH ^ 2 := fun x => by
+    calc frobSq (H x) ≤ ∑ _i : Fin 3, ∑ _j : Fin 3, (c1 * η / ρY) ^ 2 := by
+          unfold frobSq
+          exact Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => by
+            rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) (hent i j x) 2
+      _ = δH ^ 2 := by simp [δH]; ring
+  -- the split at any scale `1 ≤ ρ ≤ ρY`
+  have key : ∀ ρ : ℝ, 1 ≤ ρ → ρ ≤ ρY →
+      T * Y ≤ 2 * Y + 18 * G ^ 2 * v * (ρ ^ 3 * ε ^ 2 * Real.exp (4 * R * ρ)) +
+        (∑ i, ∑ j, Q i j) / ρ ^ 5 := by
+    intro ρ hρ1 hρle
+    have hρ : 0 < ρ := by linarith
+    have hsm : (1 + ρ * (2 * R + 1) / Real.pi) * δH ≤ 1 / 4 := by
+      have hK2 : 1 + ρ * (2 * R + 1) / Real.pi ≤ a * ρ := by
+        have : ρ * (2 * R + 1) / Real.pi = (2 * R + 1) / Real.pi * ρ := by ring
+        rw [this, ha_def]; nlinarith
+      have hρρ : ρ / ρY ≤ 1 := (div_le_one hρYpos).2 hρle
+      calc (1 + ρ * (2 * R + 1) / Real.pi) * δH ≤ a * ρ * δH := by gcongr
+        _ = 3 * a * c1 * η * (ρ / ρY) := by simp only [δH]; ring
+        _ ≤ 3 * a * c1 * η * 1 := by gcongr
+        _ ≤ 1 / 4 := by nlinarith
+    have hKε : 0 ≤ K * ε := mul_nonneg hK hε
+    have hmid : ∀ i j (κ : R3), κ ≠ 0 → r₀ ≤ ‖κ‖ → ‖κ‖ ≤ ρ →
+        ‖hat (f i j) κ‖ ≤ A * ρ * Y + G * ε * Real.exp (2 * R * ρ) := by
+      intro i j κ hκ h1 h2
+      have := norm_hatH_le_mid hHe hHs hHb hδH hR hsym hKε hKε htr hdv rfl hr₀ hρ1 hsm hκ h1 h2 i j
+      refine this.trans_eq ?_
+      simp only [A, G]; ring
+    have hlow : ∀ i j (κ : R3), ‖κ‖ < r₀ →
+        ‖hat (f i j) κ‖ ≤ Real.sqrt (V * ∫ x, (H x i j) ^ 2) := fun i j κ _ =>
+      (le_abs_self _).trans (Real.abs_le_sqrt (norm_sq_hatH_le hHe hHs κ i j))
+    have hspl : ∀ i j, P i j ≤ V * (∫ x, (H x i j) ^ 2) * (r₀ ^ 3 * v) +
+        (A * ρ * Y + G * ε * Real.exp (2 * R * ρ)) ^ 2 * (ρ ^ 3 * v) + Q i j / ρ ^ 5 := by
+      intro i j
+      have h := integral_norm_sq_split3 (hF2 i j) (hF5 i j) hr₀ hρ (hlow i j) (hmid i j)
+      rwa [Real.sq_sqrt (mul_nonneg hV (integral_nonneg fun _ => sq_nonneg _))] at h
+    have hsum : T * Y ≤ V * (r₀ ^ 3 * v) * Y +
+        9 * ((A * ρ * Y + G * ε * Real.exp (2 * R * ρ)) ^ 2 * (ρ ^ 3 * v)) +
+          (∑ i, ∑ j, Q i j) / ρ ^ 5 := by
+      calc T * Y = ∑ i, ∑ j, P i j := hPY.symm
+        _ ≤ ∑ i, ∑ j, (V * (∫ x, (H x i j) ^ 2) * (r₀ ^ 3 * v) +
+            (A * ρ * Y + G * ε * Real.exp (2 * R * ρ)) ^ 2 * (ρ ^ 3 * v) + Q i j / ρ ^ 5) :=
+          Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => hspl i j
+        _ = V * (r₀ ^ 3 * v) * Y +
+            9 * ((A * ρ * Y + G * ε * Real.exp (2 * R * ρ)) ^ 2 * (ρ ^ 3 * v)) +
+              (∑ i, ∑ j, Q i j) / ρ ^ 5 := by
+          have e1 : ∑ i, ∑ j, V * (∫ x, (H x i j) ^ 2) * (r₀ ^ 3 * v) = V * (r₀ ^ 3 * v) * Y := by
+            rw [hYe]; simp only [hYH, Finset.mul_sum]
+            exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+          have e2 : ∀ c : ℝ, ∑ _i : Fin 3, ∑ _j : Fin 3, c = 9 * c := fun c => by
+            simp [Finset.sum_const]; ring
+          have e3 : ∑ i, ∑ j, Q i j / ρ ^ 5 = (∑ i, ∑ j, Q i j) / ρ ^ 5 := by
+            simp [Finset.sum_div]
+          simp only [Finset.sum_add_distrib]
+          rw [e1, e2, e3]
+    have hB2 : (A * ρ * Y + G * ε * Real.exp (2 * R * ρ)) ^ 2 ≤
+        2 * (A * ρ * Y) ^ 2 + 2 * (G ^ 2 * ε ^ 2 * Real.exp (4 * R * ρ)) := by
+      have he : Real.exp (2 * R * ρ) ^ 2 = Real.exp (4 * R * ρ) := by
+        rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+      have e : (G * ε * Real.exp (2 * R * ρ)) ^ 2 = G ^ 2 * ε ^ 2 * Real.exp (4 * R * ρ) := by
+        rw [mul_pow, mul_pow, he]
+      have := sq_add_le_two (A * ρ * Y) (G * ε * Real.exp (2 * R * ρ))
+      rwa [e] at this
+    have hρ5 : ρ ^ 5 * Y ≤ η ^ 2 := by
+      rw [← hρYY]; gcongr
+    have hAterm : 9 * (2 * (A * ρ * Y) ^ 2) * (ρ ^ 3 * v) ≤ Y := by
+      have : 9 * (2 * (A * ρ * Y) ^ 2) * (ρ ^ 3 * v) = 18 * A ^ 2 * v * (ρ ^ 5 * Y) * Y := by
+        ring
+      rw [this]
+      calc 18 * A ^ 2 * v * (ρ ^ 5 * Y) * Y ≤ 18 * A ^ 2 * v * η ^ 2 * Y := by gcongr
+        _ ≤ 1 * Y := by gcongr
+        _ = Y := one_mul Y
+    have hlowY : V * (r₀ ^ 3 * v) * Y ≤ Y := by
+      calc V * (r₀ ^ 3 * v) * Y ≤ 1 * Y := by gcongr
+        _ = Y := one_mul Y
+    have hρ3v : 0 ≤ ρ ^ 3 * v := by positivity
+    have hmul := mul_le_mul_of_nonneg_right hB2 hρ3v
+    nlinarith
+  have hTY : T * Y ≤ N := by rw [hNsplit]; linarith
+  have hQN : ∑ i, ∑ j, Q i j ≤ N := by rw [hNsplit]; nlinarith
+  have h216Y : 216 * Y ≤ T * Y := mul_le_mul_of_nonneg_right hT hY.le
+  refine ⟨fun hε0 => ?_, fun hε0 hε1 => ?_⟩
+  · exfalso
+    have hk := key ρY hρY1 le_rfl
+    have h0 : ρY ^ 3 * ε ^ 2 * Real.exp (4 * R * ρY) = 0 := by rw [hε0]; ring
+    rw [h0, mul_zero, add_zero] at hk
+    linarith
+  · have ht := hlog0 ε hε0 hε1
+    rw [mul_div_assoc]
+    set t := Real.log ε⁻¹ with ht_def
+    have hNt : 0 ≤ N / t ^ 5 := by positivity
+    have hCN : (8 * R) ^ 5 * (N / t ^ 5) ≤ C * (N / t ^ 5) := mul_le_mul_of_nonneg_right hC2 hNt
+    have hCe : 0 ≤ C * ε := by positivity
+    rcases lt_or_ge t (8 * R) with hts | hts
+    · have h1 : 1 ≤ (8 * R) ^ 5 / t ^ 5 := by
+        rw [one_le_div (by positivity)]; exact pow_le_pow_left₀ ht.le hts.le 5
+      have h2 : N ≤ (8 * R) ^ 5 * (N / t ^ 5) := by
+        calc N = 1 * N := (one_mul N).symm
+          _ ≤ (8 * R) ^ 5 / t ^ 5 * N := mul_le_mul_of_nonneg_right h1 hN0
+          _ = (8 * R) ^ 5 * (N / t ^ 5) := by ring
+      linarith
+    · have hρε1 : 1 ≤ t / (8 * R) := (one_le_div (by positivity)).2 hts
+      have hρ1 : 1 ≤ min ρY (t / (8 * R)) := le_min hρY1 hρε1
+      have hk := key (min ρY (t / (8 * R))) hρ1 (min_le_left _ _)
+      have he := eps_term_le hR hε0 (by linarith) (min_le_right ρY (t / (8 * R))) ht.le
+      have he' := mul_le_mul_of_nonneg_left he (by positivity : 0 ≤ 18 * G ^ 2 * v)
+      have hεC := mul_le_mul_of_nonneg_right hC1 hε0.le
+      have hQε : (∑ i, ∑ j, Q i j) / (t / (8 * R)) ^ 5 ≤ (8 * R) ^ 5 * (N / t ^ 5) := by
+        have e : (∑ i, ∑ j, Q i j) / (t / (8 * R)) ^ 5 =
+            (8 * R) ^ 5 * ((∑ i, ∑ j, Q i j) / t ^ 5) := by
+          rw [div_pow]; field_simp
+        rw [e]; gcongr
+      have hQ : (∑ i, ∑ j, Q i j) / (min ρY (t / (8 * R))) ^ 5 ≤
+          (∑ i, ∑ j, Q i j) / ρY ^ 5 + (∑ i, ∑ j, Q i j) / (t / (8 * R)) ^ 5 := by
+        have a1 : 0 ≤ (∑ i, ∑ j, Q i j) / ρY ^ 5 := by positivity
+        have a2 : 0 ≤ (∑ i, ∑ j, Q i j) / (t / (8 * R)) ^ 5 := by positivity
+        rcases min_cases ρY (t / (8 * R)) with ⟨h, _⟩ | ⟨h, _⟩ <;> rw [h] <;> linarith
+      linarith
+
 end MathlibExt.Analysis.Scattering.NearConstantStability3D
