@@ -170,4 +170,120 @@ theorem entries_le_of_frames {M : Matrix (Fin 3) (Fin 3) ℂ} (hs : ∀ i j, M i
         · exact huu _ _ _ _
     _ = _ := by ring
 
+/-! ### With a divergence error -/
+
+theorem norm_le_of_sum_sq {a : Fin 3 → ℂ} {r : ℝ} (hr : 0 ≤ r) (h : ∑ j, ‖a j‖ ^ 2 = r ^ 2)
+    (i : Fin 3) : ‖a i‖ ≤ r := by
+  have : ‖a i‖ ^ 2 ≤ r ^ 2 := h ▸ Finset.single_le_sum (f := fun j => ‖a j‖ ^ 2)
+    (fun _ _ => by positivity) (Finset.mem_univ i)
+  exact (pow_le_pow_iff_left₀ (norm_nonneg _) hr two_ne_zero).1 this
+
+/-- **Matrix recovery with a divergence error.** If `M` is symmetric, `|κ · M| ≤ β |κ|`
+entrywise, and the frame values of `M` at `κ` are `≤ |κ|² E`, then `|M_ij| ≤ 11 (E + 45 β) + 5 β`.
+The part `D = e ⊗ w + w ⊗ e - (e · w) e ⊗ e` (`e = κ/|κ|`, `w = e · M`) is removed first. -/
+theorem entries_le_of_frames_div {M : Matrix (Fin 3) (Fin 3) ℂ} (hs : ∀ i j, M i j = M j i)
+    {κ : R3} (hκ : κ ≠ 0) {β : ℝ} (hβ : 0 ≤ β)
+    (hdv : ∀ j, ‖∑ i, (κ i : ℂ) * M i j‖ ≤ β * ‖κ‖) {E : ℝ}
+    (hP : FrameValuesLe M κ E) (i j : Fin 3) : ‖M i j‖ ≤ 11 * (E + 45 * β) + 5 * β := by
+  have hr : 0 < ‖κ‖ := norm_pos_iff.2 hκ
+  set e : Fin 3 → ℂ := fun i => ((‖κ‖⁻¹ * κ i : ℝ) : ℂ) with he
+  have hκe : ∀ i, (κ i : ℂ) = (‖κ‖ : ℂ) * e i := fun i => by
+    simp only [he]
+    rw [ofReal_mul, ← mul_assoc, ← ofReal_mul, mul_inv_cancel₀ hr.ne', ofReal_one, one_mul]
+  have hee : ∑ i, e i * e i = 1 := by
+    have h2 : ∑ i, (κ i) ^ 2 = ‖κ‖ ^ 2 := by
+      rw [EuclideanSpace.norm_eq, Real.sq_sqrt (by positivity)]
+      simp [Real.norm_eq_abs, sq_abs]
+    have : ∑ i, e i * e i = ((‖κ‖⁻¹ ^ 2 * ∑ i, (κ i) ^ 2 : ℝ) : ℂ) := by
+      simp only [he]; push_cast; rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun i _ => by ring
+    rw [this, h2, ← mul_pow, inv_mul_cancel₀ hr.ne', one_pow, ofReal_one]
+  have heb : ∀ i, ‖e i‖ ≤ 1 := fun i => by
+    simp only [he, norm_real, Real.norm_eq_abs, abs_mul, abs_inv, abs_norm]
+    rw [inv_mul_le_iff₀ hr, mul_one, ← Real.norm_eq_abs]
+    exact PiLp.norm_apply_le κ i
+  set w : Fin 3 → ℂ := fun j => ∑ i, e i * M i j with hw
+  have hwb : ∀ j, ‖w j‖ ≤ β := fun j => by
+    have h := hdv j
+    simp only [hκe, mul_assoc, ← Finset.mul_sum, norm_mul, norm_real, norm_norm] at h
+    have h' : ‖κ‖ * ‖w j‖ ≤ ‖κ‖ * β := by rw [mul_comm ‖κ‖ β]; exact h
+    exact le_of_mul_le_mul_left h' hr
+  set sw : ℂ := ∑ k, e k * w k with hsw
+  have hswb : ‖sw‖ ≤ 3 * β := by
+    refine (norm_sum_le _ _).trans ?_
+    calc ∑ k, ‖e k * w k‖ ≤ ∑ _k : Fin 3, β := Finset.sum_le_sum fun k _ => by
+          rw [norm_mul]; exact (mul_le_mul (heb k) (hwb k) (norm_nonneg _) zero_le_one).trans
+            (one_mul β).le
+      _ = 3 * β := by simp
+  set D : Matrix (Fin 3) (Fin 3) ℂ :=
+    Matrix.of fun i j => e i * w j + w i * e j - e i * e j * sw with hD
+  have hDb : ∀ i j, ‖D i j‖ ≤ 5 * β := fun i j => by
+    have h1 : ‖e i * w j‖ ≤ β := by
+      rw [norm_mul]; exact (mul_le_mul (heb i) (hwb j) (norm_nonneg _) zero_le_one).trans
+        (one_mul β).le
+    have h2 : ‖w i * e j‖ ≤ β := by
+      rw [norm_mul]; exact (mul_le_mul (hwb i) (heb j) (norm_nonneg _) hβ).trans (mul_one β).le
+    have h3 : ‖e i * e j * sw‖ ≤ 3 * β := by
+      rw [norm_mul, norm_mul]
+      calc ‖e i‖ * ‖e j‖ * ‖sw‖ ≤ 1 * 1 * (3 * β) := by
+            gcongr
+            · exact heb i
+            · exact heb j
+        _ = 3 * β := by ring
+    calc ‖D i j‖ ≤ ‖e i * w j‖ + ‖w i * e j‖ + ‖e i * e j * sw‖ := by
+          simp only [hD, Matrix.of_apply]; exact (norm_sub_le _ _).trans (add_le_add (norm_add_le _ _) le_rfl)
+      _ ≤ 5 * β := by linarith
+  set M' : Matrix (Fin 3) (Fin 3) ℂ := M - D with hM'
+  have hs' : ∀ i j, M' i j = M' j i := fun i j => by
+    simp only [hM', Matrix.sub_apply, hD, Matrix.of_apply, hs i j]; ring
+  have hdv' : ∀ j, ∑ i, (κ i : ℂ) * M' i j = 0 := fun j => by
+    simp only [hκe, mul_assoc, ← Finset.mul_sum]
+    refine mul_eq_zero_of_right _ ?_
+    simp only [hM', Matrix.sub_apply, hD, Matrix.of_apply, mul_sub, mul_add,
+      Finset.sum_sub_distrib, Finset.sum_add_distrib]
+    have a1 : ∑ i, e i * (e i * w j) = w j := by
+      simp only [← mul_assoc, ← Finset.sum_mul, hee, one_mul]
+    have a2 : ∑ i, e i * (w i * e j) = sw * e j := by
+      rw [hsw, Finset.sum_mul]; exact Finset.sum_congr rfl fun i _ => by ring
+    have a3 : ∑ i, e i * (e i * e j * sw) = sw * e j := by
+      have : ∑ i, e i * (e i * e j * sw) = (∑ i, e i * e i) * (e j * sw) := by
+        rw [Finset.sum_mul]; exact Finset.sum_congr rfl fun i _ => by ring
+      rw [this, hee]; ring
+    rw [a1, a2, a3]
+    simp only [hw]; ring
+  have hP' : FrameValuesLe M' κ (E + 45 * β) := by
+    intro b h1 h2
+    have hPb := hP b h1 h2
+    set η : Fin 3 → ℂ := fun j => (κ j : ℂ) * I - nullVec b (‖κ‖ / √2) j
+    set ζ : Fin 3 → ℂ := fun j => nullVec b (‖κ‖ / √2) j
+    have hηb : ∀ i, ‖η i‖ ≤ ‖κ‖ := norm_le_of_sum_sq hr.le h2
+    have hζ2 : ∑ j, ‖ζ j‖ ^ 2 = ‖κ‖ ^ 2 := by
+      simp only [ζ]
+      rw [sum_norm_sq_nullVec, div_pow, Real.sq_sqrt (by norm_num)]; ring
+    have hζb : ∀ j, ‖ζ j‖ ≤ ‖κ‖ := norm_le_of_sum_sq hr.le hζ2
+    have hsplit : ∑ i, ∑ j, η i * M' i j * ζ j =
+        ∑ i, ∑ j, η i * M i j * ζ j - ∑ i, ∑ j, η i * D i j * ζ j := by
+      rw [← Finset.sum_sub_distrib]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [← Finset.sum_sub_distrib]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      simp only [hM', Matrix.sub_apply]; ring
+    have hDv : ‖∑ i, ∑ j, η i * D i j * ζ j‖ ≤ ‖κ‖ ^ 2 * (45 * β) := by
+      refine (norm_sum_le _ _).trans ?_
+      calc ∑ i, ‖∑ j, η i * D i j * ζ j‖ ≤ ∑ _i : Fin 3, ∑ _j : Fin 3, ‖κ‖ * (5 * β) * ‖κ‖ :=
+            Finset.sum_le_sum fun i _ => (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ => by
+              rw [norm_mul, norm_mul]
+              gcongr
+              · exact hηb i
+              · exact hDb i j
+              · exact hζb j)
+        _ = ‖κ‖ ^ 2 * (45 * β) := by simp; ring
+    change ‖∑ i, ∑ j, η i * M' i j * ζ j‖ ≤ ‖κ‖ ^ 2 * (E + 45 * β)
+    rw [hsplit, mul_add]
+    exact (norm_sub_le _ _).trans (add_le_add hPb hDv)
+  have k := entries_le_of_frames hs' hκ hdv' hP' i j
+  have : M i j = M' i j + D i j := by simp only [hM', Matrix.sub_apply]; ring
+  rw [this]
+  exact (norm_add_le _ _).trans (add_le_add k (hDb i j))
+
 end MathlibExt.Analysis.Scattering.NearConstantApproxFourier3D
