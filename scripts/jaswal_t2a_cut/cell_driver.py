@@ -24,6 +24,15 @@ os.makedirs(STATE + '/mods', exist_ok=True)
 if os.path.exists(STATE + '/PC_OWNS'):  # this type was handed to another machine
     print('PC owns', F, T); sys.exit(0)
 ATL = os.environ.get('ATLAS', '/home/user/atlas-lean')
+# Engine digest of the checkout (same file list and formula as JASWAL-FINISH/engine/check_engine.py),
+# recorded in every .done so the assembly can refuse cells built on another engine.
+_EF = ['T2a/FastFEx.lean', 'T2a/FastFExPieces.lean', 'T2a/FExBridge.lean', 'T2a/FExCut.lean', 'T2a/FastCut.lean',
+       'T2a/FastHom.lean', 'T2a/Layout.lean', 'T2a/PairBox.lean', 'T2a/Certs.lean', 'T2a/Scalars.lean',
+       'T2a/Side.lean', 'T2a/TripleSym.lean', 'RootB/Cells/FExDecEq.lean']
+def _eh(rel):
+    p = '%s/MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/%s' % (ATL, rel)
+    return hashlib.sha256(open(p, 'rb').read()).hexdigest() if os.path.exists(p) else 'MISSING'
+ENGINE = hashlib.sha256(''.join(_eh(k) for k in sorted(_EF)).encode()).hexdigest()
 GEN = os.path.dirname(os.path.abspath(__file__))
 B = 'MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a'
 DATA = 'F27_20_' + F
@@ -102,7 +111,7 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
         rb = subprocess.run(['bash', GEN + '/build_seq.sh'] + mods, capture_output=True, text=True)
         ok = all((' rc=0 ' in l) for l in rb.stdout.strip().split('\n') if l.startswith(B)) and \
             len([l for l in rb.stdout.split('\n') if l.startswith(B)]) == len(mods)
-        rec = dict(cid=cid, gen_s=round(tg), build=rb.stdout.strip().split('\n'),
+        rec = dict(cid=cid, engine=ENGINE, gen_s=round(tg), build=rb.stdout.strip().split('\n'),
                    sha={os.path.basename(f): sha(f) for f in order},
                    stats=json.load(open('%s/%s.json' % (WORK, base)))['stats'])
         if ok:

@@ -13,6 +13,7 @@ module
 
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.Data.F27_20_le
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FExCut
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.RootB.Cells.FExDecEq
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.Triples.F27_20_le.Tab
 
 /-!
