@@ -29,6 +29,7 @@ open MathlibExt.Analysis.Scattering.FaddeevCGOInversionND
   MathlibExt.Analysis.Scattering.AnisotropicCalderon3D
   MathlibExt.Analysis.Scattering.ConformalGeodesicFlow3D
   MathlibExt.Analysis.Scattering.MetricGeodesicFlow3D
+  MathlibExt.Analysis.Scattering.PullbackCube3D
 
 noncomputable section
 
@@ -341,6 +342,134 @@ lemma injective_fderiv_shear (x : E3) : Injective (fderiv ℝ (shear L ε) x) :=
     linarith
   have h1' : v 1 = 0 := (mul_eq_zero.1 h1).resolve_left (stretch_pos hL hε hεL x).ne'
   ext i; fin_cases i <;> simp [h0, h1', h2]
+
+/-! ## The faces, the ball bound, the inverse -/
+
+include hL in
+lemma cw_faceSign (s : Bool) : cw L (faceSign s * L / 2) = 0 := by
+  cases s
+  · rw [show faceSign false * L / 2 = -(L / 2) by simp [faceSign]; ring]; exact cw_neg_half hL
+  · rw [show faceSign true * L / 2 = L / 2 by simp [faceSign]]; exact cw_half hL
+
+lemma psi_eq_zero_of {x : E3} {i : Fin 3} (hx : cw L (x i) = 0) : psi L x = 0 := by
+  fin_cases i <;> simp_all [psi]
+
+lemma shear_eq_self_of {x : E3} {i : Fin 3} (hx : cw L (x i) = 0) : shear L ε x = x := by
+  simp [shear, psi_eq_zero_of hx]
+
+include hL in
+/-- The shear is the identity on the plane `x₀ = -L/2`. -/
+lemma shear_eq_self_of_bottom {x : E3} (hx : x 0 = -(L / 2)) : shear L ε x = x :=
+  shear_eq_self_of (i := 0) (by rw [hx]; exact cw_neg_half hL)
+
+include hL in
+lemma shear_eq_self_of_openFace {i : Fin 3} {s : Bool} {y : E3} (hy : y ∈ openFace L i s) :
+    shear L ε y = y :=
+  shear_eq_self_of (by rw [hy.1]; exact cw_faceSign hL s)
+
+include hL in
+lemma shear_eq_self_of_frontier {y : E3} (hy : y ∈ frontier (openCube 3 L)) :
+    shear L ε y = y := by
+  have hcl := closure_openCube_subset L (frontier_subset_closure hy)
+  have hno : y ∉ openCube 3 L := fun h => hy.2 (by rwa [(isOpen_openCube L).interior_eq])
+  simp only [openCube, mem_ofPred_eq, not_forall, not_lt] at hno
+  obtain ⟨i, hi⟩ := hno
+  have hi' : |y i| = L / 2 := le_antisymm (hcl i) hi
+  refine shear_eq_self_of (i := i) ?_
+  rcases abs_eq (by linarith : (0 : ℝ) ≤ L / 2) |>.1 hi' with h | h
+  · rw [h]; exact cw_half hL
+  · rw [h]; exact cw_neg_half hL
+
+include hL hε hεL in
+/-- **The face condition**: on each open face the shear is the identity and scales the normal
+velocity component by a positive factor. -/
+lemma shear_face (i : Fin 3) (s : Bool) (y : E3) (hy : y ∈ openFace L i s) :
+    shear L ε y = y ∧ ∃ c > 0, ∀ v : E3, fderiv ℝ (shear L ε) y v i = c * v i := by
+  refine ⟨shear_eq_self_of_openFace hL hy, ?_⟩
+  have hcw : cw L (y i) = 0 := by rw [hy.1]; exact cw_faceSign hL s
+  fin_cases i
+  · exact ⟨1, one_pos, fun v => by simp [fderiv_shear_zero]⟩
+  · refine ⟨_, stretch_pos hL hε hεL y, fun v => ?_⟩
+    change fderiv ℝ (shear L ε) y v 1 = _ * v 1
+    have hcw' : cw L (y 1) = 0 := hcw
+    rw [fderiv_shear_one, dpsi, hcw']; ring
+  · exact ⟨1, one_pos, fun v => by simp [fderiv_shear_two]⟩
+
+include hε in
+lemma norm_shear_le (x : E3) : ‖shear L ε x‖ ≤ ‖x‖ + ε := by
+  refine (norm_add_le _ _).trans (add_le_add le_rfl ?_)
+  have he : ‖(e1 : E3)‖ = 1 := by rw [e1, EuclideanSpace.norm_eq]; simp
+  rw [norm_smul, he, mul_one, Real.norm_eq_abs, abs_mul, abs_of_nonneg hε]
+  exact mul_le_of_le_one_right hε (abs_psi_le L x)
+
+include hL hε hεL in
+lemma contDiff_shearInv : ContDiff ℝ (⊤ : ℕ∞) (shearInv L ε) :=
+  contDiff_inverse (contDiff_shear L ε) (injective_fderiv_shear hL hε hεL)
+    (shear_shearInv hε) (shearInv_shear hL hε hεL)
+
+include hL hε hεL in
+lemma image_shear_closure :
+    shear L ε '' closure (openCube 3 L) = closure (openCube 3 L) := by
+  ext y
+  refine ⟨fun ⟨x, hx, hxy⟩ => hxy ▸ (shear_mem_closure_iff hL hε hεL x).2 hx, fun hy => ?_⟩
+  refine ⟨shearInv L ε y, (shear_mem_closure_iff hL hε hεL _).1 ?_, shear_shearInv hε y⟩
+  rwa [shear_shearInv hε]
+
+/-! ## The pulled-back metric is analytic and differs from `g` -/
+
+lemma analyticOnNhd_pbMetric {g : E3 → E3 →L[ℝ] E3} (hga : AnalyticOnNhd ℝ g univ) {F : E3 → E3}
+    (hFa : AnalyticOnNhd ℝ F univ) : AnalyticOnNhd ℝ (pbMetric g F) univ := fun x _ => by
+  have hD : AnalyticAt ℝ (fderiv ℝ F) x := hFa.fderiv x trivial
+  have hgF : AnalyticAt ℝ (fun x => g (F x)) x := (hga (F x) trivial).comp (hFa x trivial)
+  have hcomp : ∀ {A B : E3 → E3 →L[ℝ] E3}, AnalyticAt ℝ A x → AnalyticAt ℝ B x →
+      AnalyticAt ℝ (fun x => (A x).comp (B x)) x := fun {A B} hA hB =>
+    ((ContinuousLinearMap.compL ℝ E3 E3 E3).analyticAt_bilinear (A x, B x)).comp
+      (f := fun y => (A y, B y)) (hA.prod hB)
+  exact hcomp ((adjL.analyticAt _).comp hD) (hcomp hgF hD)
+
+/-- The face point `(0, L/2, 0)`. -/
+def facePt (L : ℝ) : E3 := EuclideanSpace.single 1 (L / 2)
+
+include hL in
+lemma facePt_mem : facePt L ∈ closure (openCube 3 L) := by
+  rw [mem_closure_openCube_iff hL]
+  intro i; fin_cases i <;> simp [facePt, abs_of_pos (half_pos hL)] <;> linarith
+
+include hL hεL in
+/-- **The pulled-back metric is not `g`**: at `(0, L/2, 0)` it scales `g(e₁, e₁)` by
+`(1 - ε π / L)² < 1`. -/
+lemma pbMetric_shear_ne {g : E3 → E3 →L[ℝ] E3} (hg : IsCometric g) (hε0 : 0 < ε) :
+    pbMetric g (shear L ε) (facePt L) ≠ g (facePt L) := by
+  intro h
+  have hfix : shear L ε (facePt L) = facePt L :=
+    shear_eq_self_of (i := 1) (by simp [facePt, cw_half hL])
+  have hD : fderiv ℝ (shear L ε) (facePt L) e1 = (1 - ε * π / L) • e1 := by
+    rw [fderiv_shear]
+    have hp1 : facePt L 1 = L / 2 := by simp [facePt]
+    have h0 : cw L (facePt L 0) = 1 := by simp [facePt, cw]
+    have h2 : cw L (facePt L 2) = 1 := by simp [facePt, cw]
+    have hc1 : cw L (facePt L 1) = 0 := by rw [hp1]; exact cw_half hL
+    have h1 : cwd L (facePt L 1) = -(π / L) := by
+      rw [hp1, cwd, show π * (L / 2) / L = π / 2 by field_simp, sin_pi_div_two, mul_one]
+    have he0 : e1 0 = 0 := by simp [e1]
+    have he1 : e1 1 = 1 := by simp [e1]
+    have he2 : e1 2 = 0 := by simp [e1]
+    have hdpsi : dpsi L (facePt L) e1 = -(π / L) := by
+      rw [dpsi, h0, h2, h1, hc1, he0, he1, he2]; ring
+    rw [hdpsi, show (1 : ℝ) - ε * π / L = 1 + ε * -(π / L) by ring, add_smul, one_smul]
+  have hq := congrArg (fun A : E3 →L[ℝ] E3 => ⟪A e1, e1⟫) h
+  simp only [inner_pbMetric, hfix, hD, map_smul, inner_smul_left, inner_smul_right] at hq
+  have hpos := hg.pos (facePt L) e1 (by simp [e1])
+  have hk0 : 0 < 1 - ε * π / L := by
+    have : ε * π / L < 1 := by rw [div_lt_one hL]; exact hεL
+    linarith
+  have hk1 : 1 - ε * π / L < 1 := by
+    have : 0 < ε * π / L := by positivity
+    linarith
+  have : (1 - ε * π / L) * (1 - ε * π / L) < 1 := by nlinarith
+  rw [real_inner_comm] at hpos
+  simp only [conj_trivial] at hq
+  nlinarith [mul_lt_mul_of_pos_right this hpos]
 
 end
 
