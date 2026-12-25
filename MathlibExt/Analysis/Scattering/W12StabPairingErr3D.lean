@@ -58,7 +58,8 @@ variable {G H : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G] [Complet
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
 theorem sub_five_rearrange (q a b c d e : ℂ) :
-    q - (a - d - e + c - b) = q - (a - b + c - d - e) := by ring
+    q - (a - d - e + c - b) = q - (a - b + c - d - e) := by
+  ring
 
 /-- The five-term right side of the exact pairing identity (proof of Proposition 2.7). -/
 def fiveTerm (T₁ T₂ W₁ W₂ : H →L[ℂ] H) (C₁p C₁m C₂p C₂m : G →L[ℂ] H) (g k : G) : ℂ :=
