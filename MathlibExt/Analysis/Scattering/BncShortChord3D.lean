@@ -369,6 +369,123 @@ theorem exists_bdist_eq_chord (hH : IsBncMetric H) {R : ℝ} (hR : 0 < R) {y : V
     rw [← hlen₀]; exact riemDist_le_riemCurveLen hγ₀
   exact ⟨ζ, hζ, hζa, le_antisymm hup hlow, hchord⟩
 
+/-- **J9d, first variation.** In the setting of `exists_bdist_eq_chord` (stated here as the
+hypothesis `hbd`), a boundary normal geodesic `γ` on `[0, s]` from `(a, w, 0, λ)`, `λ > 0`, that
+stays in the simple ball `U` and is on the boundary at `s`, with both ends within `σ` of `y`,
+minimizes: its length `s |(w, λ)|_g` is `d(a, b)`, and `a' ↦ d(a', b)` has derivative
+`-⟪H(a, 0) w, ·⟫ / |(w, λ)|_g` at `a`. -/
+theorem chordMinimizes_of_inU (hH : IsBncMetric H) {R : ℝ} (hR : 0 < R) {y : V2} {ρ δ σ : ℝ}
+    (hU : IsMetricSimpleOn (isCometric_bncCometric hH) hR (ball (emb y 0) δ))
+    (hbd : ∀ a b : V2, dist a y < σ → dist b y < σ → a ≠ b →
+      ∃ ζ ∈ metricPolarDomain (isCometric_bncCometric hH) hR (emb b 0) (ball (emb y 0) δ),
+        metricExp (isCometric_bncCometric hH) hR (emb b 0) ζ = emb a 0 ∧
+        bdist (halfBox y ρ) H a b = metricNorm (bncCometric H) (emb b 0) ζ)
+    {γ : ℝ → V2 × V2 × ℝ × ℝ} {s : ℝ} (hs : 0 < s) (hγ : IsGeodesicOn H γ s) {a w : V2}
+    {lam : ℝ} (h0 : γ 0 = (a, w, 0, lam)) (hlam : 0 < lam) (hsb : (γ s).2.2.1 = 0)
+    (hin : ∀ t ∈ Icc 0 s, bncPos (γ t) ∈ ball (emb y 0) δ) (ha : dist a y < σ)
+    (hb : dist (γ s).1 y < σ) :
+    a ≠ (γ s).1 ∧ ChordMinimizes (halfBox y ρ) H γ s := by
+  have hGb := isCometric_bncCometric hH
+  set U := ball (emb y 0) δ with hUdef
+  set b := (γ s).1
+  set ξ₀ := bncMom H (γ 0) with hξ₀
+  have hξ₀e : ξ₀ = emb (H a 0 w) lam := by rw [hξ₀, h0]; rfl
+  have hp0 : bncPos (γ 0) = emb a 0 := by rw [h0]; rfl
+  have hps : bncPos (γ s) = emb b 0 := by
+    change emb (γ s).1 (γ s).2.2.1 = emb b 0; rw [hsb]
+  have hξ₀0 : ξ₀ ≠ 0 := by
+    rw [hξ₀, h0]; exact bncMom_ne_zero_of_pos hlam
+  set σ₀ := metricNorm (bncCometric H) (emb a 0) ξ₀ with hσ₀
+  have hσ₀b : σ₀ = bSpeed H a w lam := by
+    rw [hσ₀, ← hp0, hξ₀, h0]; exact metricNorm_bnc_boundary hH a w lam
+  have hσ₀p : 0 < σ₀ := metricNorm_pos hGb hξ₀0
+  have hballR : ∀ t ∈ Icc 0 s, ‖bncPos (γ t)‖ ≤ R := fun t ht =>
+    mem_closedBall_zero_iff.1 (hU.subset_ball (hin t ht))
+  have hexp := metricExp_bnc hH hR hγ hξ₀0 hballR
+  rw [hp0] at hexp
+  -- the exponential vector of the chord
+  set ξ := s • ξ₀
+  have hξdom : ξ ∈ metricPolarDomain hGb hR (emb a 0) U := by
+    refine ⟨smul_ne_zero hs.ne' hξ₀0, fun s' hs' => ?_⟩
+    have hts : s' * s ∈ Icc 0 s := ⟨mul_nonneg hs'.1.le hs.le, by nlinarith [hs'.2]⟩
+    rw [smul_smul, hexp _ hts]; exact hin _ hts
+  have haU : emb a 0 ∈ U := by rw [← hp0]; exact hin 0 ⟨le_rfl, hs.le⟩
+  have hexpξ : metricExp hGb hR (emb a 0) ξ = emb b 0 := by
+    rw [hexp s ⟨hs.le, le_rfl⟩, hps]
+  have hab : a ≠ b := by
+    intro h
+    have := ((hU.bijOn _ haU).mapsTo hξdom).2
+    rw [hexpξ, h] at this; exact this rfl
+  refine ⟨hab, ?_⟩
+  -- unit data at `a` and the reversed geodesic from `b`
+  set θ := metricDir (bncCometric H) (emb a 0) ξ
+  set T := metricNorm (bncCometric H) (emb a 0) ξ
+  set qa : Phase 3 := (emb a 0, θ)
+  have hθ : metricHam (bncCometric H) qa = 1 / 2 := metricHam_metricDir hGb hξdom.1
+  have hT : T = s * σ₀ := metricNorm_smul _ _ hs.le
+  have hTp : 0 < T := by rw [hT]; positivity
+  have hθe : θ = σ₀⁻¹ • ξ₀ := by
+    change metricDir (bncCometric H) (emb a 0) (s • ξ₀) = _
+    rw [metricDir_smul hGb _ _ hs]; rfl
+  have hendT : (metricFlow hGb hR T qa).1 = emb b 0 := hexpξ
+  obtain ⟨hrN, hrD, hrE, hrC⟩ := metricExp_reverse hGb hR hθ hTp
+  set ζ' := T • (-(metricFlow hGb hR T qa).2)
+  rw [hendT] at hrN hrD hrE hrC
+  have hpath : ∀ τ ∈ Icc 0 T, (metricFlow hGb hR τ qa).1 ∈ U := by
+    intro τ hτ
+    rcases hτ.1.eq_or_lt with h | h
+    · rw [← h, metricFlow_zero]; exact haU
+    · have hs' : τ / T ∈ Ioc (0 : ℝ) 1 := ⟨div_pos h hTp, (div_le_one hTp).2 hτ.2⟩
+      have := hξdom.2 _ hs'
+      rwa [metricExp_smul hGb hR _ _ hs'.1, div_mul_cancel₀ _ hTp.ne'] at this
+  have hζ'dom : ζ' ∈ metricPolarDomain hGb hR (emb b 0) U := by
+    have hne : ζ' ≠ 0 := by
+      intro h; have := hrN; rw [h, metricNorm_zero] at this; linarith
+    refine ⟨hne, fun s' hs' => ?_⟩
+    rw [metricExp_smul hGb hR _ _ hs'.1, hrN, hrD]
+    have hflip := metricFlow_reverse hGb hR T (s' * T) qa
+    have hv : velFlip (metricFlow hGb hR T qa) = (emb b 0, -(metricFlow hGb hR T qa).2) := by
+      rw [velFlip, hendT]
+    rw [hv] at hflip
+    rw [hflip]
+    exact hpath _ ⟨by nlinarith [hs'.2], by nlinarith [hs'.1]⟩
+  -- the distance is the length of the chord
+  have hbσ : dist b y < σ := hb
+  obtain ⟨ζ, hζ, hζa, hd⟩ := hbd a b ha hbσ hab
+  have hbU : emb b 0 ∈ U := by rw [← hendT]; exact hpath T ⟨hTp.le, le_rfl⟩
+  have hζζ : ζ = ζ' := (hU.bijOn _ hbU).injOn hζ hζ'dom (by rw [hζa, hrE])
+  have hlen : bdist (halfBox y ρ) H a b = s * bSpeed H a w lam := by
+    rw [hd, hζζ, hrN, hT, hσ₀b]
+  refine ⟨by rw [h0]; exact hlen, ?_⟩
+  -- first variation
+  have hcal : ∀ᶠ a' in 𝓝 a, bdist (halfBox y ρ) H a' b =
+      metricPolarCalib hGb hR U (emb b 0) (emb a' 0) := by
+    have hopen : IsOpen (ball y σ ∩ {b}ᶜ) := isOpen_ball.inter isOpen_compl_singleton
+    filter_upwards [hopen.mem_nhds ⟨mem_ball.2 ha, hab⟩] with a' ha'
+    obtain ⟨ζ₁, hζ₁, hζ₁a, hd₁⟩ := hbd a' b ha'.1 hbσ ha'.2
+    rw [hd₁, ← hζ₁a, metricPolarCalib_metricExp hGb hR hU hbU hζ₁]
+  have hF := hasFDerivAt_metricPolarCalib hGb hR hU hbU hζ'dom
+  rw [hrE] at hF
+  have hF2 : HasFDerivAt (metricPolarCalib hGb hR U (emb b 0))
+      (innerSL ℝ (metricEndCovector hGb hR (emb b 0) ζ')) (embT a) := by
+    rw [embT_apply]; exact hF
+  have hcomp := hF2.comp a (embT.hasFDerivAt (x := a))
+  have hend : metricEndCovector hGb hR (emb b 0) ζ' = -θ := by
+    rw [metricEndCovector]; exact hrC
+  rw [hend] at hcomp
+  have hL : (innerSL ℝ (-θ)).comp embT =
+      -(bSpeed H a w lam)⁻¹ • innerSL ℝ (H a 0 w) := by
+    ext z
+    simp only [comp_apply, embT_apply, innerSL_apply_apply, neg_apply, smul_apply,
+      smul_eq_mul, inner_neg_left, hθe, hξ₀e, inner_smul_left, RCLike.conj_to_real, inner_emb,
+      mul_zero, zero_add, hσ₀b]
+    ring
+  rw [hL] at hcomp
+  rw [h0]
+  refine hcomp.congr_of_eventuallyEq ?_
+  filter_upwards [hcal] with a' ha'
+  rw [ha', Function.comp_apply, embT_apply]
+
 end Bnc
 
 end MathlibExt.Analysis.Scattering.BncMetricFlow3D
