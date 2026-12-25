@@ -133,14 +133,17 @@ theorem contDiff_fieldModelBg {R : ℝ} (hR : 0 < R) {Ξ Λ : ℝ} (hΞ : 0 < Ξ
     exact this
   unfold fieldModelBg
   exact (((((spaceBump hR).contDiff.comp hx).mul (hamBump.contDiff.comp hH)).mul
-    ((radBump (Ed d) hΞ).contDiff.comp hξ)).mul ((radBump (Ed d →L[ℝ] Ed d) hΛ).contDiff.comp hA)).mul
+    ((radBump (Ed d) hΞ).contDiff.comp hξ)).mul
+      ((radBump (Ed d →L[ℝ] Ed d) hΛ).contDiff.comp hA)).mul
       ((radBump (Ed d →L[ℝ] Ed d →L[ℝ] Ed d) hΛ).contDiff.comp hA') |>.smul (hAξ.prodMk hpos.neg)
 
 theorem fieldModelBg_eq_zero_of_large {R : ℝ} (hR : 0 < R) {Ξ Λ : ℝ} (hΞ : 0 < Ξ) (hΛ : 0 < Λ)
     (y : FieldIn d) (hy : max (R + 1) (max (2 * Ξ) (2 * Λ)) ≤ ‖y‖) :
     fieldModelBg hR hΞ hΛ y = 0 := by
-  suffices h : spaceBump hR y.1.1 * hamBump (1 / 2 * ⟪y.1.2, y.2.1 y.1.2⟫) * radBump (Ed d) hΞ y.1.2 *
-      radBump (Ed d →L[ℝ] Ed d) hΛ y.2.1 * radBump (Ed d →L[ℝ] Ed d →L[ℝ] Ed d) hΛ y.2.2 = 0 by simp only [fieldModelBg, h, zero_smul]
+  suffices h : spaceBump hR y.1.1 * hamBump (1 / 2 * ⟪y.1.2, y.2.1 y.1.2⟫) *
+      radBump (Ed d) hΞ y.1.2 * radBump (Ed d →L[ℝ] Ed d) hΛ y.2.1 *
+      radBump (Ed d →L[ℝ] Ed d →L[ℝ] Ed d) hΛ y.2.2 = 0 by
+    simp only [fieldModelBg, h, zero_smul]
   have hy' : max (R + 1) (max (2 * Ξ) (2 * Λ)) ≤
       max (max ‖y.1.1‖ ‖y.1.2‖) (max ‖y.2.1‖ ‖y.2.2‖) := by
     simpa [Prod.norm_def] using hy

@@ -24,9 +24,10 @@ Background `g₀ = e^{2m(x₀)} δ` (cometric `G₀ = heightCometric m`, any smo
 (`m = hypProfile`). This is the curved analogue of `SemigeodesicGaugeSmall3D.exists_gaugeSmall`
 (flat `m = 0`, cube).
 
-Route. On `B` the gauge is `ψ̂_G = π ∘ Φ_G ∘ ι` with `Φ_G` the time-1 flow of the time-lifted cut-off
-field (`liftFlow`) and `ι x = ((c, x'; e^{m(c)} e₀), τ̃(x₀))`, `τ̃` the gauge time `∫_c^{x₀} e^m`
-multiplied by a bump that is `1` on `[-r₁, r₁]` (so `ι` has globally bounded derivatives).
+Route. On `B` the gauge is `ψ̂_G = π ∘ Φ_G ∘ ι` with `Φ_G` the time-1 flow of the time-lifted
+cut-off field (`liftFlow`) and `ι x = ((c, x'; e^{m(c)} e₀), τ̃(x₀))`, `τ̃` the gauge time
+`∫_c^{x₀} e^m` multiplied by a bump that is `1` on `[-r₁, r₁]` (so `ι` has globally bounded
+derivatives).
 `MetricFieldDifferenceBg.exists_fieldDiffBg` + `flowDiffBound` + Faà di Bruno give
 `‖D^j (ψ̂_G - ψ̂_{G₀})‖ ≤ C δ` everywhere, and `ψ̂_{G₀} = id` on `B` since the `x₀`-lines are
 `g₀`-geodesics (`gaugeMap_eq_self_of_segment`).
@@ -420,16 +421,16 @@ theorem exists_localInverse (hm : ContDiff ℝ (⊤ : ℕ∞) m) {ρ : ℝ} (hρ
     have hapos : a ≠ 0 := (Real.exp_pos _).ne'
     have hbw : bw y = a := by simp only [bw, hχ, one_mul, a]
     have hGty : Gt y = a • G y := by
-      show ContinuousLinearMap.id ℝ E3 + bw y • (G y - heightCometric m y) = a • G y
+      change ContinuousLinearMap.id ℝ E3 + bw y • (G y - heightCometric m y) = a • G y
       rw [hbw, heightCometric_apply, ha, smul_sub, smul_smul, mul_inv_cancel₀ hapos, one_smul]
       abel
     have h1 : gt y * Gt y = (a⁻¹ • g y) * Gt y := by
       rw [show gt y * Gt y = (gt y).comp (Gt y) from rfl, hgt y, hGty]
-      show ContinuousLinearMap.id ℝ E3 = (a⁻¹ • g y).comp (a • G y)
+      change ContinuousLinearMap.id ℝ E3 = (a⁻¹ • g y).comp (a • G y)
       rw [ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul, smul_smul,
         inv_mul_cancel₀ hapos, one_smul, hgG y]
     have h2 : gt y = a⁻¹ • g y := (hu y).mul_left_inj.mp h1
-    show g y = a • gt y
+    change g y = a • gt y
     rw [h2, smul_smul, mul_inv_cancel₀ hapos, one_smul]
   · have heq : (fun y => Real.exp (2 * m (y 0)) • gt y - metric0 m y) =
         fun y => Real.exp (2 * m (y 0)) • (gt y - ContinuousLinearMap.id ℝ E3) := by
@@ -489,8 +490,8 @@ theorem norm_iteratedFDeriv_threeTerm_le (i j : Fin 3) {P Pb Ab g0f : E3 → E3 
       2 ^ 16 * (e * b) := by
     intro k hk
     refine (norm_iteratedFDeriv_bilinear_le (compL ℝ E3 E3 E3) (hg0c.of_le (hle k hk))
-      (hPbc.of_le (hle k hk)) x (fun i hi => hg0b i (by omega)) (fun i hi => hPbb i (by omega))).trans
-      ?_
+      (hPbc.of_le (hle k hk)) x (fun i hi => hg0b i (by omega))
+      (fun i hi => hPbb i (by omega))).trans ?_
     refine (mul_le_of_le_one_left (by positivity) (norm_compL_le ℝ E3 E3 E3)).trans ?_
     exact mul_le_mul_of_nonneg_right (hp k hk) (by positivity)
   have hn' := hle n le_rfl
@@ -692,7 +693,7 @@ theorem exists_gaugeSmall_height (hm : ContDiff ℝ (⊤ : ℕ∞) m) {r R : ℝ
     have hyn : ‖ψ y‖ ≤ r + 1 := (mem_ball_zero_iff.mp hy).le
     have hu : u' y = ψ y := by
       have h0' : ψ0 y = y := hy0
-      show y + (ψ y - ψ0 y) = ψ y
+      change y + (ψ y - ψ0 y) = ψ y
       rw [h0']; abel
     simp only [Ab, hu, hFeq (ψ y) hyn, hFeq y (by linarith [(mem_ball_zero_iff.mp hyb)]),
       ← hggl (ψ y) hyn]
@@ -730,6 +731,7 @@ theorem exists_gaugeSmall_height (hm : ContDiff ℝ (⊤ : ℕ∞) m) {r R : ℝ
   · have := hbound 0 (Nat.zero_le _) i j
     rwa [norm_iteratedFDeriv_zero, Real.norm_eq_abs] at this
 
+open HyperbolicBackground3D (hypProfile contDiff_hypProfile) in
 /-- **Gauge smallness on the hyperbolic ball** (`m = hypProfile`, `g₀ = e^{2 m(x₀)} δ`, which is
 the hyperbolic metric `(1 + x₀)^{-2} δ` on `x₀ ≥ -1/2`). -/
 theorem exists_gaugeSmall_hyp {c r R : ℝ} (hr : 0 < r) (hR : 0 < R) (hcr : c ≤ -r)
@@ -737,12 +739,12 @@ theorem exists_gaugeSmall_hyp {c r R : ℝ} (hr : 0 < r) (hR : 0 < R) (hcr : c �
     ∃ δ : ℝ, 0 < δ ∧ ∀ G : E3 → E3 →L[ℝ] E3, ∀ hG : IsCometric G, ∀ g : E3 → E3 →L[ℝ] E3,
       (∀ x, (g x).comp (G x) = ContinuousLinearMap.id ℝ E3) →
       (∀ k ≤ 18, ∀ x,
-        ‖iteratedFDeriv ℝ k (fun y => G y - heightCometric HyperbolicBackground3D.hypProfile y) x‖ ≤ δ) →
+        ‖iteratedFDeriv ℝ k (fun y => G y - heightCometric hypProfile y) x‖ ≤ δ) →
       ∀ x ∈ ball (0 : E3) r,
-        ‖fderiv ℝ (gaugeMap hG hR HyperbolicBackground3D.hypProfile c) x - ContinuousLinearMap.id ℝ E3‖ ≤ ε ∧
-        (∀ i j : Fin 3, ‖iteratedFDeriv ℝ 16 (gaugeTensor hG hR g HyperbolicBackground3D.hypProfile c i j) x‖ ≤ ε) ∧
-        (∀ i j : Fin 3, |gaugeTensor hG hR g HyperbolicBackground3D.hypProfile c i j x| ≤ ε) :=
-  exists_gaugeSmall_height c HyperbolicBackground3D.contDiff_hypProfile hr hR hcr hRr hε
+        ‖fderiv ℝ (gaugeMap hG hR hypProfile c) x - ContinuousLinearMap.id ℝ E3‖ ≤ ε ∧
+        (∀ i j : Fin 3, ‖iteratedFDeriv ℝ 16 (gaugeTensor hG hR g hypProfile c i j) x‖ ≤ ε) ∧
+        (∀ i j : Fin 3, |gaugeTensor hG hR g hypProfile c i j x| ≤ ε) :=
+  exists_gaugeSmall_height c contDiff_hypProfile hr hR hcr hRr hε
 
 end
 
