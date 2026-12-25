@@ -309,7 +309,7 @@ theorem powsEx_abs (x : Ex) (n : ℕ) : (powsEx x n).map Ex.abs = powsEx x.abs n
   | zero => rfl
   | succ n => simp [powsEx, Ex.abs, powsEx_abs_go]
 
-/-- Closed-form Legendre polynomial data `(p2_exp, integer_coeffs)` for `k = 0..16`:
+/-- Closed-form Legendre polynomial data `(p2_exp, integer_coeffs)` for `k = 0..15`:
 `2 ^ p2_exp * H_k(a, b) = a^(k % 2) * ∑_{j=0}^{k/2} c_j * (a^2)^(k/2 - j) * b^j`. -/
 def legData : ℕ → ℕ × List ℤ
   | 0 => (0, [1])
@@ -328,8 +328,6 @@ def legData : ℕ → ℕ × List ℤ
   | 13 => (10, [1300075, -4056234, 4849845, -2771340, 765765, -90090, 3003])
   | 14 => (11, [5014575, -16900975, 22309287, -14549535, 4849845, -765765, 45045, -429])
   | 15 => (11, [9694845, -35102025, 50702925, -37182145, 14549535, -2909907, 255255, -6435])
-  | 16 => (15, [300540195, -1163381400, 1825305300, -1487285800, 669278610, -162954792, 19399380,
-      -875160, 6435])
   | _ => (0, [])
 
 /-- Exponent list for `2 ^ d` along `P` (index `i2` of prime `2` in `P`). -/
