@@ -558,6 +558,81 @@ theorem exists_smooth_approx (hL : 0 < L) (hLL : L < L') {e : R3 → ℝ} (he : 
     _ ≤ eLpNorm B 2 volume := eLpNorm_mono_measure _ Measure.restrict_le_self
     _ ≤ _ := hBn
 
+/-- `H¹₀(Q_{L'})` as a closed subset of the ambient space `L²(Q_{L'}; ℝ⁴)`. -/
+theorem isClosed_H10_ambient (hL' : 0 < L') :
+    IsClosed (Subtype.val '' (H10Box3 L' hL' : Set (H1Box3 L'))) :=
+  (isClosed_H1Box3 L').isClosedEmbedding_subtypeVal.isClosedMap _ (isClosed_H10Box3 L' hL')
+
+/-- **Zero extension maps `H¹₀(Q_L)` into `H¹₀(Q_{L'})`.** -/
+theorem extA_mem_H10_image (hL : 0 < L) (hLL : L < L') {e : H1Box3 L} (he : e ∈ H10Box3 L hL) :
+    extA hLL.le (e : H1Ambient L) ∈
+      Subtype.val '' (H10Box3 L' (hL.trans hLL) : Set (H1Box3 L')) := by
+  have hT := isClosed_H10_ambient (hL.trans hLL)
+  refine H10Box3_closed_prop hL (P := fun u : H1Box3 L =>
+      extA hLL.le (u : H1Ambient L) ∈
+        Subtype.val '' (H10Box3 L' (hL.trans hLL) : Set (H1Box3 L')))
+    (hT.preimage ((extA hLL.le).continuous.comp continuous_subtype_val)) (fun e he hb => ?_) e he
+  rw [← hT.closure_eq, Metric.mem_closure_iff]
+  intro ε hε
+  obtain ⟨g, hg, hgb, hgε⟩ := exists_smooth_approx hL hLL he hb (half_pos hε)
+  refine ⟨_, ⟨_, embH1_mem_H10Box3 (hL.trans hLL) hg hgb, rfl⟩, ?_⟩
+  rw [dist_eq_norm]
+  exact hgε.trans_lt (half_lt_self hε)
+
+theorem extA_mem_H1 (hL : 0 < L) (hLL : L < L') {e : H1Box3 L} (he : e ∈ H10Box3 L hL) :
+    extA hLL.le (e : H1Ambient L) ∈ H1Box3 L' := by
+  obtain ⟨e', -, he'⟩ := extA_mem_H10_image hL hLL he
+  exact he' ▸ e'.2
+
+/-- Zero extension `H¹₀(Q_L) → H¹(Q_{L'})`. -/
+def extH10 (hL : 0 < L) (hLL : L < L') : H10Box3 L hL →L[ℝ] H1Box3 L' :=
+  ((extA hLL.le).comp ((H1Box3 L).subtypeL.comp (H10Box3 L hL).subtypeL)).codRestrict
+    (H1Box3 L') fun e => extA_mem_H1 hL hLL e.2
+
+theorem extH10_coe (hL : 0 < L) (hLL : L < L') (e : H10Box3 L hL) :
+    (extH10 hL hLL e : H1Ambient L') = extA hLL.le ((e : H1Box3 L) : H1Ambient L) := rfl
+
+theorem extH10_mem (hL : 0 < L) (hLL : L < L') (e : H10Box3 L hL) :
+    extH10 hL hLL e ∈ H10Box3 L' (hL.trans hLL) := by
+  obtain ⟨e', he'1, he'2⟩ := extA_mem_H10_image hL hLL e.2
+  have : e' = extH10 hL hLL e := Subtype.ext he'2
+  exact this ▸ he'1
+
+theorem restrH1_extH10 (hL : 0 < L) (hLL : L < L') (e : H10Box3 L hL) :
+    restrH1 hLL.le hL (extH10 hL hLL e) = e :=
+  Subtype.ext (restrA_extA hLL.le _)
+
+/-- Off `Q_L` the zero extension has zero gradient. -/
+theorem ae_extH10_grad_zero (hL : 0 < L) (hLL : L < L') (e : H10Box3 L hL) :
+    ∀ᵐ x ∂(μBox3 L'), x ∉ boxSetND b3 L →
+      ∀ j : Fin 3, ((extH10 hL hLL e).1 x : EuclideanSpace ℝ (Fin 4)) j.succ = 0 := by
+  filter_upwards [coeFn_extA hLL.le ((e : H1Box3 L) : H1Ambient L)] with x hx hxQ j
+  change (extA hLL.le ((e : H1Box3 L) : H1Ambient L) x) j.succ = 0
+  rw [hx, indicator_of_notMem hxQ]
+  rfl
+
+/-- Testing on `Q_{L'}` against a zero extension is testing on `Q_L`. -/
+theorem h1AnisoBilin_extH10_right (hL : 0 < L) (hLL : L < L') (A : AnisoMatR 3)
+    (u : H1Box3 L') (e : H10Box3 L hL) :
+    h1AnisoBilin L' A u (extH10 hL hLL e) = h1AnisoBilin L A (restrH1 hLL.le hL u) e := by
+  rw [h1AnisoBilin_restr hLL.le hL A u _ ?_, restrH1_extH10]
+  filter_upwards [ae_extH10_grad_zero hL hLL e] with x hx hxQ
+  exact bilinDensity_of_grad_zero_right _ _ _ _ (hx hxQ)
+
+theorem h1AnisoBilin_extH10_left (hL : 0 < L) (hLL : L < L') (A : AnisoMatR 3)
+    (u : H1Box3 L') (e : H10Box3 L hL) :
+    h1AnisoBilin L' A (extH10 hL hLL e) u = h1AnisoBilin L A e (restrH1 hLL.le hL u) := by
+  rw [h1AnisoBilin_restr hLL.le hL A _ u ?_, restrH1_extH10]
+  filter_upwards [ae_extH10_grad_zero hL hLL e] with x hx hxQ
+  exact bilinDensity_of_grad_zero_left _ _ _ _ (hx hxQ)
+
+/-- A weak `A`-solution on `Q_{L'}` restricts to a weak `A`-solution on `Q_L`. -/
+theorem restrH1_harmonic (hL : 0 < L) (hLL : L < L') (A : AnisoMatR 3) {u : H1Box3 L'}
+    (hu : ∀ e ∈ H10Box3 L' (hL.trans hLL), h1AnisoBilin L' A u e = 0) :
+    ∀ e ∈ H10Box3 L hL, h1AnisoBilin L A (restrH1 hLL.le hL u) e = 0 := fun e he => by
+  rw [← h1AnisoBilin_extH10_right hL hLL A u ⟨e, he⟩]
+  exact hu _ (extH10_mem hL hLL ⟨e, he⟩)
+
 end ExtH10
 
 end MathlibExt.Analysis.Scattering.NearConstantGaugeAssembly3D
