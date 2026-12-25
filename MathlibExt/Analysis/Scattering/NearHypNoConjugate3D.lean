@@ -1,0 +1,264 @@
+/-
+Copyright (c) 2026 ATLAS Formalization Project. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: ATLAS Formalization Project
+-/
+module
+
+public import MathlibExt.Analysis.Scattering.NearHypSimple3D
+
+/-!
+# No conjugate points near the hyperbolic metric (BR1-Curved, rung R6b) -- PARTIAL
+
+Route (plan v2, `curved-background/R6/PLAN_R6B.md`): compare each Jacobi field of a cometric `G`
+near `G₀ = conformalCometric hypMu` with the `G₀` Jacobi field with the same initial data, and
+bound the `G₀` one from below using `K ≤ 0`.
+
+Done in this file so far:
+
+* `sq_mul_sq_le_of_sqrt_convex` (piece C1): a nonnegative `f` with `f 0 = f' 0 = 0`,
+  `f'' 0 = 2 a²`, `f'' ≥ 0` and `(f')² ≤ 2 f f''` on `[0, N]` has `a² t² ≤ f t` there
+  (`√f` is convex with slope `a` at `0`).
+
+Not yet done: C2 (the conformal Jacobi lower bound), C3 (the bridge to `metricJacobi`),
+A (flow gap), B (Jacobi gap), D (assembly).
+-/
+
+set_option autoImplicit false
+
+@[expose] public section
+
+noncomputable section
+
+namespace MathlibExt.Analysis.Scattering.NearHypNoConjugate3D
+
+open Real Metric Set Filter Function
+open scoped _root_.Topology
+
+/-! ## C1: a quadratic lower bound from convexity of `√f` -/
+
+section SqrtConvex
+
+/-- Slope step: if `f₁` has derivative `2 a²` at `0` with `f₁ 0 = 0`, `f 0 = 0` and `b < a`,
+then `b² s² ≤ f s` for all small `s > 0`. -/
+lemma exists_sq_mul_sq_le {f f₁ f₂ : ℝ → ℝ} {N a b : ℝ} (hN : 0 < N)
+    (hf : ∀ s ∈ Icc 0 N, HasDerivAt f (f₁ s) s) (hf₁ : HasDerivAt f₁ (f₂ 0) 0)
+    (hf0 : f 0 = 0) (hf₁0 : f₁ 0 = 0) (hf₂0 : f₂ 0 = 2 * a ^ 2) (hb : 0 ≤ b) (hba : b < a) :
+    ∃ s₀ ∈ Ioc 0 N, ∀ s ∈ Icc 0 s₀, b ^ 2 * s ^ 2 ≤ f s := by
+  have hlim := hf₁.tendsto_slope_zero_right
+  simp only [zero_add, hf₁0, sub_zero, smul_eq_mul] at hlim
+  have hlt : 2 * b ^ 2 < f₂ 0 := by rw [hf₂0]; nlinarith
+  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhdsWithin_iff.1 (hlim (Ioi_mem_nhds hlt))
+  set s₀ := min (ε / 2) N
+  have hs₀ : 0 < s₀ := lt_min (by linarith) hN
+  have hs₀N : s₀ ≤ N := min_le_right _ _
+  have hs₀ε : s₀ < ε := (min_le_left _ _).trans_lt (by linarith)
+  refine ⟨s₀, ⟨hs₀, hs₀N⟩, ?_⟩
+  have hmono : MonotoneOn (fun s => f s - b ^ 2 * s ^ 2) (Icc 0 s₀) := by
+    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc 0 s₀) (f' := fun s => f₁ s - 2 * b ^ 2 * s)
+      ?_ (fun s hs => ?_) (fun s hs => ?_)
+    · intro s hs
+      exact ((hf s ⟨hs.1, hs.2.trans hs₀N⟩).sub
+        ((hasDerivAt_pow 2 s).const_mul (b ^ 2))).continuousAt.continuousWithinAt
+    · rw [interior_Icc] at hs
+      have h := (hf s ⟨hs.1.le, hs.2.le.trans hs₀N⟩).sub ((hasDerivAt_pow 2 s).const_mul (b ^ 2))
+      convert h.hasDerivWithinAt using 1
+      push_cast; ring
+    · rw [interior_Icc] at hs
+      have hsε : s ∈ ball (0 : ℝ) ε ∩ Ioi 0 := by
+        refine ⟨?_, hs.1⟩
+        rw [mem_ball, dist_zero_right, Real.norm_eq_abs, abs_of_pos hs.1]
+        exact hs.2.trans hs₀ε
+      have h := hball hsε
+      simp only [mem_preimage, mem_Ioi] at h
+      have h' : 2 * b ^ 2 * s < f₁ s :=
+        calc 2 * b ^ 2 * s < (s⁻¹ * f₁ s) * s := mul_lt_mul_of_pos_right h hs.1
+          _ = f₁ s := by field_simp [hs.1.ne']
+      show 0 ≤ f₁ s - 2 * b ^ 2 * s
+      linarith
+  intro s hs
+  have h := hmono ⟨le_rfl, hs₀.le⟩ hs hs.1
+  simp only [hf0] at h
+  linarith
+
+/-- **C1.** If `f` has derivatives `f₁`, `f₂` on `[0, N]` with `f 0 = f₁ 0 = 0`,
+`f₂ 0 = 2 a²`, `f₂ ≥ 0` and `f₁² ≤ 2 f f₂`, then `a² t² ≤ f t` on `[0, N]`. -/
+theorem sq_mul_sq_le_of_sqrt_convex {f f₁ f₂ : ℝ → ℝ} {N a : ℝ} (hN : 0 < N)
+    (hf : ∀ s ∈ Icc 0 N, HasDerivAt f (f₁ s) s) (hf₁ : ∀ s ∈ Icc 0 N, HasDerivAt f₁ (f₂ s) s)
+    (hf₂ : ∀ s ∈ Icc 0 N, 0 ≤ f₂ s) (hcs : ∀ s ∈ Icc 0 N, f₁ s ^ 2 ≤ 2 * f s * f₂ s)
+    (hf0 : f 0 = 0) (hf₁0 : f₁ 0 = 0) (hf₂0 : f₂ 0 = 2 * a ^ 2) :
+    ∀ t ∈ Icc 0 N, a ^ 2 * t ^ 2 ≤ f t := by
+  have h0N : (0 : ℝ) ∈ Icc 0 N := ⟨le_rfl, hN.le⟩
+  -- `f₁ ≥ 0` and `f` is monotone
+  have hmono₁ : MonotoneOn f₁ (Icc 0 N) :=
+    monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc 0 N)
+      (fun s hs => (hf₁ s hs).continuousAt.continuousWithinAt)
+      (fun s hs => by rw [interior_Icc] at hs; exact (hf₁ s (Ioo_subset_Icc_self hs)).hasDerivWithinAt)
+      (fun s hs => by rw [interior_Icc] at hs; exact hf₂ s (Ioo_subset_Icc_self hs))
+  have hmono : MonotoneOn f (Icc 0 N) :=
+    monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc 0 N)
+      (fun s hs => (hf s hs).continuousAt.continuousWithinAt)
+      (fun s hs => by rw [interior_Icc] at hs; exact (hf s (Ioo_subset_Icc_self hs)).hasDerivWithinAt)
+      (fun s hs => by
+        rw [interior_Icc] at hs
+        have := hmono₁ h0N (Ioo_subset_Icc_self hs) hs.1.le
+        rwa [hf₁0] at this)
+  have hfnn : ∀ s ∈ Icc 0 N, 0 ≤ f s := fun s hs => by
+    have := hmono h0N hs hs.1; rwa [hf0] at this
+  -- reduce to `a ≥ 0`
+  wlog ha : 0 ≤ a generalizing a
+  · intro t ht
+    have := this (a := -a) (by rw [hf₂0]; ring) (by linarith)
+    simpa using this t ht
+  rcases ha.eq_or_lt with ha0 | ha0
+  · intro t ht; rw [← ha0]; simpa using hfnn t ht
+  -- positivity of `f` on `(0, N]`
+  obtain ⟨s₁, hs₁, hs₁f⟩ := exists_sq_mul_sq_le hN hf (hf₁ 0 h0N) hf0 hf₁0 hf₂0
+    (b := a / 2) (by positivity) (by linarith)
+  have hpos : ∀ s ∈ Ioc 0 N, 0 < f s := by
+    intro s hs
+    rcases le_total s s₁ with h | h
+    · have := hs₁f s ⟨hs.1.le, h⟩
+      have : 0 < (a / 2) ^ 2 * s ^ 2 := by have := hs.1; positivity
+      linarith
+    · have h1 := hs₁f s₁ ⟨hs₁.1.le, le_rfl⟩
+      have h2 := hmono ⟨hs₁.1.le, hs₁.2⟩ ⟨hs.1.le, hs.2⟩ h
+      have : 0 < (a / 2) ^ 2 * s₁ ^ 2 := by have := hs₁.1; positivity
+      linarith
+  -- `√f` is convex on `[0, N]`
+  have hconv : ConvexOn ℝ (Icc 0 N) fun s => √(f s) := by
+    refine convexOn_of_hasDerivWithinAt2_nonneg (convex_Icc 0 N)
+      (fun s hs => (hf s hs).continuousAt.sqrt.continuousWithinAt)
+      (f' := fun s => f₁ s / (2 * √(f s)))
+      (f'' := fun s => (f₂ s * (2 * √(f s)) - f₁ s * (2 * (f₁ s / (2 * √(f s))))) /
+        (2 * √(f s)) ^ 2) (fun s hs => ?_) (fun s hs => ?_) (fun s hs => ?_)
+    · rw [interior_Icc] at hs ⊢
+      exact ((hf s (Ioo_subset_Icc_self hs)).sqrt (hpos s ⟨hs.1, hs.2.le⟩).ne').hasDerivWithinAt
+    · rw [interior_Icc] at hs ⊢
+      have hs' := Ioo_subset_Icc_self hs
+      have hfs := hpos s ⟨hs.1, hs.2.le⟩
+      have hr : HasDerivAt (fun s => 2 * √(f s)) (2 * (f₁ s / (2 * √(f s)))) s :=
+        ((hf s hs').sqrt hfs.ne').const_mul 2
+      exact ((hf₁ s hs').div hr (by positivity)).hasDerivWithinAt
+    · rw [interior_Icc] at hs
+      have hs' := Ioo_subset_Icc_self hs
+      have hfs := hpos s ⟨hs.1, hs.2.le⟩
+      have hr : 0 < √(f s) := Real.sqrt_pos.2 hfs
+      have hrr : √(f s) ^ 2 = f s := Real.sq_sqrt hfs.le
+      apply div_nonneg _ (sq_nonneg _)
+      have hnum : f₂ s * (2 * √(f s)) - f₁ s * (2 * (f₁ s / (2 * √(f s)))) =
+          (2 * f s * f₂ s - f₁ s ^ 2) / √(f s) := by
+        field_simp
+        rw [hrr]
+      rw [hnum]
+      exact div_nonneg (by linarith [hcs s hs']) hr.le
+  -- slopes of `√f` from `0` increase, and are eventually `≥ b` for each `b < a`
+  intro t ht
+  rcases ht.1.eq_or_lt with ht0 | ht0
+  · rw [← ht0, hf0]; simp
+  have hkey : a * t ≤ √(f t) := by
+    refine le_of_forall_lt_imp_le_of_dense fun c hc => ?_
+    rcases lt_or_ge c 0 with hc0 | hc0
+    · exact hc0.le.trans (Real.sqrt_nonneg _)
+    set b := c / t
+    have hb0 : 0 ≤ b := div_nonneg hc0 ht0.le
+    have hba : b < a := (div_lt_iff₀ ht0).2 hc
+    obtain ⟨s₀, hs₀, hs₀f⟩ := exists_sq_mul_sq_le hN hf (hf₁ 0 h0N) hf0 hf₁0 hf₂0 hb0 hba
+    set s := min s₀ t
+    have hs : 0 < s := lt_min hs₀.1 ht0
+    have hst : s ≤ t := min_le_right _ _
+    have hbs : b * s ≤ √(f s) := by
+      have h := hs₀f s ⟨hs.le, min_le_left _ _⟩
+      rw [← mul_pow] at h
+      calc b * s = √((b * s) ^ 2) := (Real.sqrt_sq (by positivity)).symm
+        _ ≤ √(f s) := Real.sqrt_le_sqrt h
+    have hsN : s ∈ Icc 0 N := ⟨hs.le, hst.trans ht.2⟩
+    have hsec : (√(f s) - √(f 0)) / (s - 0) ≤ (√(f t) - √(f 0)) / (t - 0) := by
+      rcases hst.eq_or_lt with h | h
+      · rw [h]
+      exact hconv.secant_mono h0N hsN ht hs.ne' ht0.ne' hst
+    simp only [hf0, Real.sqrt_zero, sub_zero] at hsec
+    have h1 : b ≤ √(f s) / s := (le_div_iff₀ hs).2 hbs
+    have h2 : b ≤ √(f t) / t := h1.trans hsec
+    have := (le_div_iff₀ ht0).1 h2
+    calc c = b * t := by simp only [b]; field_simp
+      _ ≤ √(f t) := this
+  have hsq := pow_le_pow_left₀ (by positivity) hkey 2
+  rw [Real.sq_sqrt (hfnn t ht), mul_pow] at hsq
+  exact hsq
+
+end SqrtConvex
+
+/-! ## C2: Jacobi fields of a conformal metric with `K ≤ 0` grow at least linearly -/
+
+section ConformalLower
+
+open MathlibExt.Analysis.Scattering.GeodesicFlowXRayPassage2D
+open MathlibExt.Analysis.Scattering.ConformalGeodesicFlow3D
+open MathlibExt.Analysis.Scattering.ConformalNoConjugateSmall3D
+open scoped RealInnerProductSpace
+
+variable {d : ℕ} {μ : Ed d → ℝ}
+
+/-- `‖J‖²_g' = 2 e^{2μ} ⟪J, D_t J⟫`. -/
+lemma jacobiNormDeriv_eq (x v j w : Ed d) :
+    jacobiNormDeriv μ x v j w = 2 * Real.exp (2 * μ x) *
+      ⟪j, w + fderiv ℝ μ x v • j + fderiv ℝ μ x j • v - ⟪v, j⟫ • gradient μ x⟫ := by
+  have hG : ⟪j, gradient μ x⟫ = fderiv ℝ μ x j := by
+    rw [real_inner_comm]; exact inner_gradient μ x j
+  unfold jacobiNormDeriv
+  simp only [inner_add_right, inner_sub_right, inner_smul_right, hG, real_inner_self_eq_norm_sq]
+  rw [real_inner_comm v j]
+  ring
+
+/-- **C2.** Along a geodesic of `e^{2μ} I` with `curvForm ≥ 0`, a Jacobi field with `J 0 = 0`
+has `e^{2μ(X 0)} ‖W 0‖² t² ≤ e^{2μ(X t)} ‖J t‖²` on `[0, N]`: `|J(t)|_g ≥ t |D_t J(0)|_g`. -/
+theorem jacobi_sq_lower_of_curvForm_nonneg (hμ : ContDiff ℝ 3 μ) {X V J W : ℝ → Ed d} {N : ℝ}
+    (hN : 0 < N) (hX : ∀ s ∈ Icc 0 N, HasDerivAt X (V s) s)
+    (hV : ∀ s ∈ Icc 0 N, HasDerivAt V (conformalSpray μ (X s, V s)).2 s)
+    (hJ : ∀ s ∈ Icc 0 N, HasDerivAt J (W s) s)
+    (hW : ∀ s ∈ Icc 0 N, HasDerivAt W (fderiv ℝ (conformalSpray μ) (X s, V s) (J s, W s)).2 s)
+    (hK : ∀ s ∈ Icc 0 N, 0 ≤ curvForm μ (X s) (J s) (V s)) (hJ0 : J 0 = 0) :
+    ∀ t ∈ Icc 0 N, Real.exp (2 * μ (X 0)) * ‖W 0‖ ^ 2 * t ^ 2 ≤
+      Real.exp (2 * μ (X t)) * ‖J t‖ ^ 2 := by
+  have hμ2 : ContDiff ℝ 2 μ := hμ.of_le (by norm_num)
+  set D : ℝ → Ed d := fun s => W s + fderiv ℝ μ (X s) (V s) • J s +
+    fderiv ℝ μ (X s) (J s) • V s - ⟪V s, J s⟫ • gradient μ (X s)
+  have key := sq_mul_sq_le_of_sqrt_convex hN
+    (f := fun s => Real.exp (2 * μ (X s)) * ‖J s‖ ^ 2)
+    (f₁ := fun s => jacobiNormDeriv μ (X s) (V s) (J s) (W s))
+    (f₂ := fun s => 2 * Real.exp (2 * μ (X s)) * (‖D s‖ ^ 2 + curvForm μ (X s) (J s) (V s)))
+    (a := Real.exp (μ (X 0)) * ‖W 0‖)
+    (fun s hs => hasDerivAt_jacobiNorm hμ2 (hX s hs) (hJ s hs))
+    (fun s hs => hasDerivAt_jacobiNormDeriv hμ (hX s hs) (hV s hs) (hJ s hs) (hW s hs))
+    (fun s hs => by have := hK s hs; positivity)
+    (fun s hs => by
+      have hcs := abs_real_inner_le_norm (J s) (D s)
+      have hK' := hK s hs
+      have he := Real.exp_pos (2 * μ (X s))
+      rw [jacobiNormDeriv_eq]
+      have h1 : ⟪J s, D s⟫ ^ 2 ≤ ‖J s‖ ^ 2 * ‖D s‖ ^ 2 := by
+        rw [← mul_pow, ← sq_abs]
+        exact pow_le_pow_left₀ (abs_nonneg _) hcs 2
+      have h2 : 0 ≤ ‖J s‖ ^ 2 * curvForm μ (X s) (J s) (V s) := by positivity
+      have h3 : (2 * Real.exp (2 * μ (X s)) * ⟪J s, D s⟫) ^ 2 =
+          4 * Real.exp (2 * μ (X s)) ^ 2 * ⟪J s, D s⟫ ^ 2 := by ring
+      change (2 * Real.exp (2 * μ (X s)) * ⟪J s, D s⟫) ^ 2 ≤ _
+      rw [h3]
+      have he2 : 0 ≤ Real.exp (2 * μ (X s)) ^ 2 := by positivity
+      nlinarith [mul_le_mul_of_nonneg_left h1 he2, mul_nonneg he2 h2])
+    (by simp [hJ0]) (by simp [jacobiNormDeriv, hJ0])
+    (by
+      simp only [D, hJ0, curvForm, map_zero, smul_zero, add_zero, inner_zero_right, zero_smul,
+        sub_zero, norm_zero, inner_zero_left, zero_apply]
+      rw [mul_pow, ← Real.exp_nat_mul]
+      push_cast; ring_nf)
+  intro t ht
+  have h := key t ht
+  rw [mul_pow, ← Real.exp_nat_mul] at h
+  push_cast at h
+  convert h using 2
+
+end ConformalLower
+
+end MathlibExt.Analysis.Scattering.NearHypNoConjugate3D
