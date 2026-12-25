@@ -83,3 +83,70 @@ info: 'MathlibExt.Analysis.Scattering.UnboundedMagneticStability3D.slobD_convK_l
 -/
 #guard_msgs in
 #print axioms slobD_convK_le
+
+example {χ f : EuclideanSpace ℝ (Fin 3) → ℂ} (hχ : Measurable χ) (hf : Measurable f)
+    {M L σ : ℝ} (hσ0 : 0 < σ) (hM : 0 ≤ M) (hL : 0 ≤ L) (hχM : ∀ a, ‖χ a‖ ≤ M)
+    (hχL : ∀ a b, ‖χ a - χ b‖ ≤ L * ‖a - b‖) :
+    slobD σ (fun a => χ a * f a) ≤
+      4 * (ENNReal.ofReal (M ^ 3) * slobD σ f +
+        (∫⁻ h, cutKer M L σ h) * ∫⁻ a, ‖f a‖ₑ ^ (3 : ℝ)) :=
+  slobD_mul_le hχ hf hσ0 hM hL hχM hχL
+
+example {M L σ : ℝ} (hσ0 : 0 < σ) (hσ1 : σ < 1) : ∫⁻ h, cutKer M L σ h ≠ ⊤ :=
+  lintegral_cutKer_ne_top hσ0 hσ1
+
+/--
+info: 'MathlibExt.Analysis.Scattering.UnboundedMagneticStability3D.real_cut_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms real_cut_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.UnboundedMagneticStability3D.enorm_rpow_div_le_cutKer' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms enorm_rpow_div_le_cutKer
+
+/--
+info: 'MathlibExt.Analysis.Scattering.UnboundedMagneticStability3D.lintegral_cutKer_ne_top' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms lintegral_cutKer_ne_top
+
+/--
+info: 'MathlibExt.Analysis.Scattering.UnboundedMagneticStability3D.measurable_cutKer' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms measurable_cutKer
+
+/--
+info: 'MathlibExt.Analysis.Scattering.UnboundedMagneticStability3D.enorm_mul_sub_rpow_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms enorm_mul_sub_rpow_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.UnboundedMagneticStability3D.slobD_mul_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms slobD_mul_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.UnboundedMagneticStability3D.lintegral_mul_rpow_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms lintegral_mul_rpow_le
