@@ -11,7 +11,12 @@ public import MathlibExt.Analysis.Scattering.W12CalderonCapstone3D
 /-!
 # RC1 PT4f-5b: `W12TraceDecay` for the mollified family, and Theorem 1.4 (`n = 3`)
 
-Status: PARTIAL (PT4f-5b). Not yet done: averaging, `W12TraceDecay`, `calderon_w12`.
+Status: DONE (PT4f-5b).
+
+* `trNormQT_le_frameA`: the per-frame bound `‖Q_T‖₁ ≤ frameA + 2 √K √M_A`.
+* `w12TraceDecay_of_equalDtN`: equal DtN maps give `W12TraceDecay` (Lemma 3.2's conclusion).
+* `calderon_w12`: **Theorem 1.4 (`n = 3`)**, two `W^{1,2}` conductivities with equal DtN maps on a
+  box of side `L ≥ 2(R+2)` are equal a.e.
 
 The per-frame bound `trNormQT_le_frameA` instantiates `trNormQT_le_of_packages_split` at the
 mollified family `γ = e^{2h}`, `χ = χ_T(h)` of two media with equal (measurable, anisotropic,
@@ -115,6 +120,8 @@ open MathlibExt.Analysis.Scattering.W12MollifiedRates3D
 open MathlibExt.Analysis.Scattering.W12MollifiedRate3D
 open MathlibExt.Analysis.Scattering.W12CalderonCapstone3D
 open MathlibExt.Analysis.Scattering.BoxGreensAlessandriniDtN
+open MathlibExt.Analysis.Scattering.W12LogRatioTest3D
+open MathlibExt.Analysis.Scattering.HabermanLogRatioTest3D
 
 
 /-! ## Section 1: scalar facts -/
@@ -325,7 +332,8 @@ theorem trNormQT_le_frameA
     hh₂ hB₂ hR₂ hw₂ ha₂ F he3 h13 h23 hηC1 hφ hηφ T).1
   have hvB := hηr_vB hh₁ hB₁ hR₁ hh₂ hB₂ hR₂ hηC1 hηφ T
   have hvBi := integrable_vB hh₁ hB₁ hR₁ hh₂ hB₂ hR₂ hφ T
-  have hQB := trNormW_freeQ_pot_le (τ := τ) F (continuous_ηC P) (hasCompactSupport_ηC P) he3 _ hvB hvBi
+  have hQB := trNormW_freeQ_pot_le (τ := τ) F (continuous_ηC P) (hasCompactSupport_ηC P) he3 _ hvB
+      hvBi
   have key := trNormQT_le_of_packages_split T hτ0 P h01' hR6 he3 h13 h23 hL hc_min hdtn
     (aesm_expW hh₁) (aesm_expW hh₂) (abs_expW_le_exp hB₁) (abs_expW_le_exp hB₂)
     (contDiff_molChi T (hh₁.locallyIntegrable (by norm_num)))
@@ -337,7 +345,8 @@ theorem trNormQT_le_frameA
     (molVb_nonneg T hh₁ B) (molVb_nonneg T hh₂ B) (molVt_ae hT hh₁ hB₁ hR₁)
     (molVt_ae hT hh₂ hB₂ hR₂) (integrable_molVb hT hh₁ hB₁ hR₁) (integrable_molVb hT hh₂ hB₂ hR₂)
     h₁p h₁m h₂p h₂m (qT_eq_qA_add_qB (continuous_ηC P) (hasCompactSupport_ηC P) T τ F he3 h₁ h₂ φ)
-    hA hQB.1 (trNormW_compress_freeQ_pot_le (τ := τ) F (continuous_ηC P) (hasCompactSupport_ηC P) he3 _
+    hA hQB.1 (trNormW_compress_freeQ_pot_le (τ := τ) F (continuous_ηC P) (hasCompactSupport_ηC P)
+        he3 _
       hvB hvBi _).1
   refine key.trans ?_
   have hC : 0 ≤ molC B := zero_le_one.trans (one_le_molC B)
@@ -365,7 +374,7 @@ theorem trNormQT_le_frameA
         ((∫ x, molVb T h₁ hh₁ B x) + ∫ x, molVb T h₂ hh₂ B x)) / molDelta' B) *
       √(hsKer (kerF (gTil T h₁ a₁ h₂ a₂) fun x => φ x) τ F e3).toReal)) ≤
       ENNReal.ofReal (2 * (√(Kmol B h₁ h₂ hh₁ hh₂ T τ) *
-        √((hsKer (kerF (gTil T h₁ a₁ h₂ a₂) (fun x => φ x)) τ F e3).toReal))) := by
+        √((hsKer (kerF (gTil T h₁ a₁ h₂ a₂) fun x => φ x) τ F e3).toReal))) := by
     refine ENNReal.ofReal_le_ofReal ?_
     gcongr
     exact le_max_right _ _
@@ -380,5 +389,321 @@ theorem trNormQT_le_frameA
     (le_of_eq ?_)
   unfold frameA srcA
   ring
+
+/-! ## Section 4: averages over `τ` and directions -/
+
+theorem frame_map_neg (U : R3 ≃ₗᵢ[ℝ] R3) (F : HabFrame) : (F.map U).neg = F.neg.map U := by
+  cases F
+  simp only [HabFrame.map, HabFrame.neg, map_neg]
+
+theorem norm_rot_e3 {e3 : R3} (he3 : ‖e3‖ = 1) (U : Rot) : ‖(rotU U).symm e3‖ = 1 := by
+  rw [LinearIsometryEquiv.norm_map, he3]
+
+theorem inner_rot_e1 {F : HabFrame} {e3 : R3} (h13 : inner ℝ F.e1 e3 = 0) (U : Rot) :
+    inner ℝ (F.map (rotU U).symm).e1 ((rotU U).symm e3) = 0 := by
+  simp only [HabFrame.map]; rw [LinearIsometryEquiv.inner_map_map, h13]
+
+theorem inner_rot_e2 {F : HabFrame} {e3 : R3} (h23 : inner ℝ F.e2 e3 = 0) (U : Rot) :
+    inner ℝ (F.map (rotU U).symm).e2 ((rotU U).symm e3) = 0 := by
+  simp only [HabFrame.map]; rw [LinearIsometryEquiv.inner_map_map, h23]
+
+theorem lintegral_rot_measurable {f : ℝ → Rot → ℝ≥0∞} (hf : Measurable (Function.uncurry f)) :
+    Measurable fun τ => ∫⁻ U, f τ U ∂rotRho :=
+  hf.lintegral_prod_right'
+
+theorem measurable_rot_slice {f : ℝ → Rot → ℝ≥0∞} (hf : Measurable (Function.uncurry f))
+    (τ : ℝ) : Measurable (f τ) :=
+  hf.comp measurable_prodMk_left
+
+/-- Linearity of `𝔸_T 𝔼_U` on the shape of `frameA`. -/
+theorem avgT_dir_eq {T : ℝ} (hT : 0 < T) {s₁ s₂ s₃ s₄ : ℝ → Rot → ℝ≥0∞}
+    (m₁ : Measurable (Function.uncurry s₁)) (m₂ : Measurable (Function.uncurry s₂))
+    (m₃ : Measurable (Function.uncurry s₃)) (m₄ : Measurable (Function.uncurry s₄))
+    {c c' : ℝ≥0∞} (hc : c ≠ ⊤) (hc' : c' ≠ ⊤) (k₁ k₂ k₃ : ℝ≥0∞) :
+    avgT T (fun τ => ∫⁻ U, (c * (c' * s₁ τ U + c' * s₂ τ U + (c' * s₃ τ U + c' * s₄ τ U) +
+      k₁ + k₂) + k₃) ∂rotRho) =
+    c * (c' * avgT T (fun τ => ∫⁻ U, s₁ τ U ∂rotRho) + c' * avgT T (fun τ => ∫⁻ U, s₂ τ U ∂rotRho) +
+      (c' * avgT T (fun τ => ∫⁻ U, s₃ τ U ∂rotRho) + c' * avgT T (fun τ => ∫⁻ U, s₄ τ U ∂rotRho)) +
+      k₁ + k₂) + k₃ := by
+  have inner : ∀ τ, ∫⁻ U, (c * (c' * s₁ τ U + c' * s₂ τ U + (c' * s₃ τ U + c' * s₄ τ U) +
+      k₁ + k₂) + k₃) ∂rotRho =
+      c * (c' * ∫⁻ U, s₁ τ U ∂rotRho + c' * ∫⁻ U, s₂ τ U ∂rotRho +
+        (c' * ∫⁻ U, s₃ τ U ∂rotRho + c' * ∫⁻ U, s₄ τ U ∂rotRho) + k₁ + k₂) + k₃ := by
+    intro τ
+    have n₁ := (measurable_rot_slice m₁ τ).const_mul c'
+    have n₂ := (measurable_rot_slice m₂ τ).const_mul c'
+    have n₃ := (measurable_rot_slice m₃ τ).const_mul c'
+    have n₄ := (measurable_rot_slice m₄ τ).const_mul c'
+    rw [lintegral_add_right _ measurable_const, lintegral_const_mul' _ _ hc,
+      lintegral_add_right _ measurable_const, lintegral_add_right _ measurable_const,
+      lintegral_add_left (f := fun U => c' * s₁ τ U + c' * s₂ τ U) (n₁.add n₂),
+      lintegral_add_left (f := fun U => c' * s₁ τ U) n₁,
+      lintegral_add_left (f := fun U => c' * s₃ τ U) n₃,
+      lintegral_const_mul' _ _ hc', lintegral_const_mul' _ _ hc', lintegral_const_mul' _ _ hc',
+      lintegral_const_mul' _ _ hc']
+    simp [lintegral_const, measure_univ]
+  simp_rw [inner]
+  have l₁ := lintegral_rot_measurable m₁
+  have l₂ := lintegral_rot_measurable m₂
+  have l₃ := lintegral_rot_measurable m₃
+  have l₄ := lintegral_rot_measurable m₄
+  set I₁ := fun τ => ∫⁻ U, s₁ τ U ∂rotRho
+  set I₂ := fun τ => ∫⁻ U, s₂ τ U ∂rotRho
+  set I₃ := fun τ => ∫⁻ U, s₃ τ U ∂rotRho
+  set I₄ := fun τ => ∫⁻ U, s₄ τ U ∂rotRho
+  have hX : Measurable fun τ => c' * I₁ τ + c' * I₂ τ + (c' * I₃ τ + c' * I₄ τ) := by fun_prop
+  rw [avgT_add_left (f := fun τ => c * (c' * I₁ τ + c' * I₂ τ + (c' * I₃ τ + c' * I₄ τ) + k₁ + k₂))
+      (by fun_prop),
+    avgT_const_mul hc,
+    avgT_add_left (f := fun τ => c' * I₁ τ + c' * I₂ τ + (c' * I₃ τ + c' * I₄ τ) + k₁) (by
+        fun_prop),
+    avgT_add_left (f := fun τ => c' * I₁ τ + c' * I₂ τ + (c' * I₃ τ + c' * I₄ τ)) hX,
+    avgT_add_left (f := fun τ => c' * I₁ τ + c' * I₂ τ) (by fun_prop),
+    avgT_add_left (f := fun τ => c' * I₁ τ) (by fun_prop),
+    avgT_add_left (f := fun τ => c' * I₃ τ) (by fun_prop),
+    avgT_const_mul hc', avgT_const_mul hc', avgT_const_mul hc', avgT_const_mul hc',
+    avgT_const hT, avgT_const hT, avgT_const hT]
+
+/-! ## Section 5: `W12TraceDecay` for two media with equal DtN maps -/
+
+set_option maxHeartbeats 1600000 in
+-- the final averaging: per-frame bound, measurability, three averaged majorants
+/-- **Lemma 3.2 (`n = 3`), PT4f-5b**: for two `W^{1,2}`-type media `γᵢ = e^{2hᵢ}` with equal
+DtN maps on a box of side `L ≥ 2(R+2)`, a smooth cut-off `η₀` with `|η₀| ≤ 1`, `η₀ = 1` on
+`B_{R+1}`, and any frame with unit `e₃ ⊥ F.e₁, F.e₂`, the mollified response has averaged
+trace decay. -/
+theorem w12TraceDecay_of_equalDtN
+    (hh₁ : MemLp h₁ 2 volume) (hB₁ : ∀ x, |h₁ x| ≤ B) (hR₁ : ∀ y, R₀ < ‖y‖ → h₁ y = 0)
+    (hw₁ : HasWeakGrad h₁ a₁) (ha₁ : MemLp a₁ 2 volume)
+    (hh₂ : MemLp h₂ 2 volume) (hB₂ : ∀ x, |h₂ x| ≤ B) (hR₂ : ∀ y, R₀ < ‖y‖ → h₂ y = 0)
+    (hw₂ : HasWeakGrad h₂ a₂) (ha₂ : MemLp a₂ 2 volume)
+    (F : HabFrame) {e3 : R3} (he3 : ‖e3‖ = 1)
+    (h13 : inner ℝ F.e1 e3 = 0) (h23 : inner ℝ F.e2 e3 = 0)
+    {η₀ : R3 → ℝ} (hη0 : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) η₀) (hη0c : HasCompactSupport η₀)
+    (h01 : ∀ x, |η₀ x| ≤ 1) (hone : ∀ x, ‖x‖ ≤ R₀ + 1 → η₀ x = 1)
+    {c_min C_max : ℝ} (hL : 0 < L) (hLR : 2 * (R₀ + 2) ≤ L) (hc_min : 0 < c_min)
+    {hE₁ : IsMeasurableAnisoElliptic L c_min C_max (isoMat3 (expW h₁))}
+    {hE₂ : IsMeasurableAnisoElliptic L c_min C_max (isoMat3 (expW h₂))}
+    (hdtn : HasEqualWeakH1MeasurableAnisoDtN hL hc_min hE₁ hE₂)
+    (hη : Continuous (fun x => (η₀ x : ℂ))) (hηc : HasCompactSupport (fun x => (η₀ x : ℂ))) :
+    W12TraceDecay hη hηc h₁ h₂ F e3 := by
+  have hη1C : ∀ x, ‖x‖ ≤ R₀ + 1 → conj ((η₀ x : ℂ)) * (η₀ x : ℂ) = 1 := fun x hx => by
+    simp [hone x hx]
+  refine W12TraceDecay_of_frameBound hη hηc F e3 (Kmol B h₁ h₂ hh₁ hh₂)
+    (measurable_Kmol hh₁ hh₂) (Kmol_nonneg hh₁ hh₂)
+    (avgT_Kmol_le hh₁ hB₁ hR₁ hw₁ ha₁ hh₂ hB₂ hR₂ hw₂ ha₂) ?_
+  intro ε hε
+  obtain ⟨T₀, -, hT₀⟩ := exists_phiT hh₁ hB₁ hR₁ hw₁ ha₁ hh₂ hB₂ hR₂ hw₂ ha₂ (ε / 4) (by positivity)
+  set φ := phiT T₀ h₁ h₂
+  have hφ : Integrable (fun x => φ x) := integrable_phiT hh₁ hB₁ hR₁ hh₂ hB₂ hR₂ T₀
+  have hφ2 : MemLp (fun x => φ x) 2 volume := memLp_phiT hh₁ hB₁ hR₁ hh₂ hB₂ hR₂ T₀
+  have hηφ := hηr_phiT hh₁ hB₁ hR₁ hh₂ hB₂ hR₂ T₀ hη1C
+  set Cst : ℝ≥0∞ := 2 * (ENNReal.ofReal ((2 * π) ^ 3) * (ENNReal.ofReal (6 * Real.exp (8 * B)) *
+      ((∫⁻ x, ‖a₁ x‖ₑ ^ 2) + ∫⁻ x, ‖a₂ x‖ₑ ^ 2))) + 2 * hdotNegOneSq (fun x => φ x)
+  have hCst : Cst ≠ ⊤ := by
+    have h1 := (lintegral_a_lt_top ha₁ ha₂).ne
+    have h2 := (hdotNegOneSq_lt_top hφ hφ2).ne
+    simp only [Cst]
+    exact ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top (by norm_num) (ENNReal.mul_ne_top
+      ENNReal.ofReal_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top h1)),
+      ENNReal.mul_ne_top (by norm_num) h2⟩
+  refine ⟨3 / (4 * π) * Cst.toReal, by positivity, ?_⟩
+  -- the vanishing part of the averaged majorant
+  set c := ENNReal.ofReal (2 * molC B)
+  set c' := ENNReal.ofReal ((2 * π) ^ 3)⁻¹
+  have hG : Tendsto (fun T => c * (c' * srcBnd T h₁ + c' * srcBnd T h₁ +
+      (c' * srcBnd T h₂ + c' * srcBnd T h₂) + ENNReal.ofReal (2 * ∫ x, molVb T h₁ hh₁ B x) +
+      ENNReal.ofReal (2 * ∫ x, molVb T h₂ hh₂ B x))) atTop (𝓝 0) := by
+    have s₁ := tendsto_srcBnd hh₁ hB₁ hR₁ hw₁ ha₁
+    have s₂ := tendsto_srcBnd hh₂ hB₂ hR₂ hw₂ ha₂
+    have v₁ : Tendsto (fun T => ENNReal.ofReal (2 * ∫ x, molVb T h₁ hh₁ B x)) atTop (𝓝 0) := by
+      have := ENNReal.tendsto_ofReal ((tendsto_integral_molVb hh₁ hB₁ hR₁ hw₁ ha₁).const_mul 2)
+      rwa [mul_zero, ENNReal.ofReal_zero] at this
+    have v₂ : Tendsto (fun T => ENNReal.ofReal (2 * ∫ x, molVb T h₂ hh₂ B x)) atTop (𝓝 0) := by
+      have := ENNReal.tendsto_ofReal ((tendsto_integral_molVb hh₂ hB₂ hR₂ hw₂ ha₂).const_mul 2)
+      rwa [mul_zero, ENNReal.ofReal_zero] at this
+    have m₁ := ENNReal.Tendsto.const_mul s₁ (Or.inr (ENNReal.ofReal_ne_top (r := ((2 * π) ^ 3)⁻¹)))
+    have m₂ := ENNReal.Tendsto.const_mul s₂ (Or.inr (ENNReal.ofReal_ne_top (r := ((2 * π) ^ 3)⁻¹)))
+    have := ENNReal.Tendsto.const_mul ((((m₁.add m₁).add (m₂.add m₂)).add v₁).add v₂)
+      (Or.inr (ENNReal.ofReal_ne_top (r := 2 * molC B)))
+    simp only [mul_zero, add_zero] at this
+    exact this
+  have hε2 : (0 : ℝ≥0∞) < ENNReal.ofReal (ε / 2) := ENNReal.ofReal_pos.2 (by positivity)
+  filter_upwards [eventually_ge_atTop 1, hT₀, hG.eventually (gt_mem_nhds hε2)] with T hT hvB hGT
+  have hT0 : 0 < T := by linarith
+  have ms₁p : Measurable (Function.uncurry fun τ U => srcHS (srcWeight η₀ (fun x => (η₀ x : ℂ))
+      (molR T (expW h₁) h₁) (molVg T h₁) (molG T (expW h₁) h₁) τ) τ (F.map (rotU U).symm) ((rotU
+      U).symm e3)) :=
+    measurable_srcHS_srcWeight_rot _ _ _ hη0.continuous hη hηc F e3
+  have ms₁m : Measurable (Function.uncurry fun τ U => srcHS (srcWeight η₀ (fun x => conj (η₀ x :
+      ℂ)) (molR T (expW h₁) h₁) (molVg T h₁) (molG T (expW h₁) h₁) τ) τ (F.map (rotU U).symm).neg
+      ((rotU U).symm e3)) :=
+    measurable_srcHS_srcWeight_rot_neg _ _ _ hη0.continuous hη hηc F e3
+  have ms₂p : Measurable (Function.uncurry fun τ U => srcHS (srcWeight η₀ (fun x => (η₀ x : ℂ))
+      (molR T (expW h₂) h₂) (molVg T h₂) (molG T (expW h₂) h₂) τ) τ (F.map (rotU U).symm) ((rotU
+      U).symm e3)) :=
+    measurable_srcHS_srcWeight_rot _ _ _ hη0.continuous hη hηc F e3
+  have ms₂m : Measurable (Function.uncurry fun τ U => srcHS (srcWeight η₀ (fun x => conj (η₀ x :
+      ℂ)) (molR T (expW h₂) h₂) (molVg T h₂) (molG T (expW h₂) h₂) τ) τ (F.map (rotU U).symm).neg
+      ((rotU U).symm e3)) :=
+    measurable_srcHS_srcWeight_rot_neg _ _ _ hη0.continuous hη hηc F e3
+  have hconj : Continuous (fun x => conj (η₀ x : ℂ)) := Complex.continuous_conj.comp hη
+  have hconjc : HasCompactSupport (fun x => conj (η₀ x : ℂ)) :=
+    hηc.comp_left (g := conj) (map_zero _)
+  have hn1 : ∀ x, ‖(η₀ x : ℂ)‖ ≤ 1 := fun x => by
+    rw [Complex.norm_real, Real.norm_eq_abs]; exact h01 x
+  have hn1' : ∀ x, ‖conj (η₀ x : ℂ)‖ ≤ 1 := fun x => by rw [RCLike.norm_conj]; exact hn1 x
+  have hcut : ∀ x, ‖x‖ ≤ R₀ + 1 → (η₀ x : ℂ) * (η₀ x : ℂ) = 1 := fun x hx => by simp [hone x hx]
+  have hcut' : ∀ x, ‖x‖ ≤ R₀ + 1 → (η₀ x : ℂ) * conj (η₀ x : ℂ) = 1 := fun x hx => by
+    simp [hone x hx]
+  have hn13 : inner ℝ F.neg.e1 e3 = 0 := by simp [HabFrame.neg, inner_neg_left, h13]
+  have hn23 : inner ℝ F.neg.e2 e3 = 0 := by simp [HabFrame.neg, inner_neg_left, h23]
+  have avgP : ∀ {h : R3 → ℝ}, MemLp h 2 volume → (∀ x, |h x| ≤ B) → (∀ y, R₀ < ‖y‖ → h y = 0) →
+      avgT T (fun τ => ∫⁻ U, srcHS (srcWeight η₀ (fun x => (η₀ x : ℂ)) (molR T (expW h) h) (molVg
+          T h) (molG T (expW h) h) τ) τ (F.map (rotU U).symm) ((rotU U).symm e3) ∂rotRho) ≤ srcBnd
+          T h := fun hh hB hR =>
+    avg_srcHS_le_srcBnd hη0.continuous hη hηc h01 hn1 hcut hh hB hR hT0 F he3 h13 h23
+  have avgM : ∀ {h : R3 → ℝ}, MemLp h 2 volume → (∀ x, |h x| ≤ B) → (∀ y, R₀ < ‖y‖ → h y = 0) →
+      avgT T (fun τ => ∫⁻ U, srcHS (srcWeight η₀ (fun x => conj (η₀ x : ℂ)) (molR T (expW h) h)
+          (molVg T h) (molG T (expW h) h) τ) τ (F.map (rotU U).symm).neg ((rotU U).symm e3)
+          ∂rotRho) ≤ srcBnd T h := fun hh hB hR => by
+    simp_rw [frame_map_neg]
+    exact avg_srcHS_le_srcBnd hη0.continuous hconj hconjc h01 hn1' hcut' hh hB hR hT0 F.neg he3
+      hn13 hn23
+  refine ⟨fun τ U => frameA η₀ B T τ (F.map (rotU U).symm) ((rotU U).symm e3) h₁ h₂ hh₁ hh₂ φ,
+    fun τ U => (hsKer (kerF (gTil T h₁ a₁ h₂ a₂) (fun x => φ x)) τ (F.map (rotU U).symm)
+      ((rotU U).symm e3)).toReal, ?_, ?_, ?_, ?_⟩
+  · unfold frameA srcA
+    exact ((((((ms₁p.const_mul _).add (ms₁m.const_mul _)).add ((ms₂p.const_mul _).add
+      (ms₂m.const_mul _))).add measurable_const).add measurable_const).const_mul _).add
+      measurable_const
+  · have e := avgT_dir_eq hT0 ms₁p ms₁m ms₂p ms₂m (c := c) (c' := c') ENNReal.ofReal_ne_top
+      ENNReal.ofReal_ne_top (ENNReal.ofReal (2 * ∫ x, molVb T h₁ hh₁ B x))
+      (ENNReal.ofReal (2 * ∫ x, molVb T h₂ hh₂ B x)) (2 * ENNReal.ofReal (∫ x, ‖vB T h₁ h₂ φ x‖))
+    refine (le_of_eq e).trans ?_
+    calc _ ≤ c * (c' * srcBnd T h₁ + c' * srcBnd T h₁ + (c' * srcBnd T h₂ + c' * srcBnd T h₂) +
+          ENNReal.ofReal (2 * ∫ x, molVb T h₁ hh₁ B x) +
+          ENNReal.ofReal (2 * ∫ x, molVb T h₂ hh₂ B x)) + 2 * ENNReal.ofReal (ε / 4) := by
+          gcongr
+          · exact avgP hh₁ hB₁ hR₁
+          · exact avgM hh₁ hB₁ hR₁
+          · exact avgP hh₂ hB₂ hR₂
+          · exact avgM hh₂ hB₂ hR₂
+      _ ≤ ENNReal.ofReal (ε / 2) + ENNReal.ofReal (ε / 2) := by
+          gcongr
+          rw [two_mul, ← ENNReal.ofReal_add (by positivity) (by positivity)]
+          exact ENNReal.ofReal_le_ofReal (by linarith)
+      _ = ENNReal.ofReal ε := by
+          rw [← ENNReal.ofReal_add (by positivity) (by positivity)]; congr 1; ring
+  · have e : ∀ τ, ∫⁻ U, ENNReal.ofReal ((hsKer (kerF (gTil T h₁ a₁ h₂ a₂) (fun x => φ x)) τ
+        (F.map (rotU U).symm) ((rotU U).symm e3)).toReal) ∂rotRho =
+        dirAvg (fun F' e' => hsKer (kerF (gTil T h₁ a₁ h₂ a₂) (fun x => φ x)) τ F' e') F e3 :=
+      fun τ => by
+        unfold dirAvg
+        refine lintegral_congr fun U => ENNReal.ofReal_toReal ?_
+        exact (besselBound_QA (τ := τ) hη hηc hh₁ hB₁ hR₁ hw₁ ha₁ hh₂ hB₂ hR₂ hw₂ ha₂ _
+          (norm_rot_e3 he3 U) (inner_rot_e1 h13 U) (inner_rot_e2 h23 U) hη1C hφ hηφ T).2.ne
+    simp_rw [e]
+    refine (window_QA_uniform hh₁ hB₁ hR₁ hw₁ ha₁ hh₂ hB₂ hR₂ hw₂ ha₂ hφ hT0 F he3 h23).trans
+      (le_of_eq ?_)
+    change ENNReal.ofReal (3 / (4 * π * T)) * Cst = _
+    conv_lhs => rw [← ENNReal.ofReal_toReal hCst]
+    rw [← ENNReal.ofReal_mul (by positivity)]
+    congr 1
+    field_simp
+  · intro τ hτ U
+    obtain ⟨P, hPη, hR6⟩ := exists_pieceData (by linarith [hτ.1] : 1 ≤ τ) (F.map (rotU U).symm)
+      hη0 hη0c
+    exact le_add_right (trNormQT_le_frameA hh₁ hB₁ hR₁ hw₁ ha₁ hh₂ hB₂ hR₂ hw₂ ha₂ hT hτ _
+      (norm_rot_e3 he3 U) (inner_rot_e1 h13 U) (inner_rot_e2 h23 U) P hPη hR6 h01 hone hL hLR
+      hc_min hdtn φ hφ hηφ hη hηc)
+
+/-- `w12TraceDecay_of_equalDtN` with the DtN data stated for media `γᵢ = e^{2hᵢ}`. -/
+theorem w12TraceDecay_of_equalDtN' {γ₁ γ₂ : R3 → ℝ} (e₁ : expW h₁ = γ₁) (e₂ : expW h₂ = γ₂)
+    (hh₁ : MemLp h₁ 2 volume) (hB₁ : ∀ x, |h₁ x| ≤ B) (hR₁ : ∀ y, R₀ < ‖y‖ → h₁ y = 0)
+    (hw₁ : HasWeakGrad h₁ a₁) (ha₁ : MemLp a₁ 2 volume)
+    (hh₂ : MemLp h₂ 2 volume) (hB₂ : ∀ x, |h₂ x| ≤ B) (hR₂ : ∀ y, R₀ < ‖y‖ → h₂ y = 0)
+    (hw₂ : HasWeakGrad h₂ a₂) (ha₂ : MemLp a₂ 2 volume)
+    (F : HabFrame) {e3 : R3} (he3 : ‖e3‖ = 1)
+    (h13 : inner ℝ F.e1 e3 = 0) (h23 : inner ℝ F.e2 e3 = 0)
+    {η₀ : R3 → ℝ} (hη0 : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) η₀) (hη0c : HasCompactSupport η₀)
+    (h01 : ∀ x, |η₀ x| ≤ 1) (hone : ∀ x, ‖x‖ ≤ R₀ + 1 → η₀ x = 1)
+    {c_min C_max : ℝ} (hL : 0 < L) (hLR : 2 * (R₀ + 2) ≤ L) (hc_min : 0 < c_min)
+    {hE₁ : IsMeasurableAnisoElliptic L c_min C_max (isoMat3 γ₁)}
+    {hE₂ : IsMeasurableAnisoElliptic L c_min C_max (isoMat3 γ₂)}
+    (hdtn : HasEqualWeakH1MeasurableAnisoDtN hL hc_min hE₁ hE₂)
+    (hη : Continuous (fun x => (η₀ x : ℂ))) (hηc : HasCompactSupport (fun x => (η₀ x : ℂ))) :
+    W12TraceDecay hη hηc h₁ h₂ F e3 := by
+  subst e₁ e₂
+  exact w12TraceDecay_of_equalDtN hh₁ hB₁ hR₁ hw₁ ha₁ hh₂ hB₂ hR₂ hw₂ ha₂ F he3 h13 h23 hη0 hη0c
+    h01 hone hL hLR hc_min hdtn hη hηc
+
+/-! ## Section 6: Theorem 1.4 (`n = 3`) -/
+
+/-- The fixed cut-off: a smooth bump, `1` on `B_{max R 0 + 1}`, supported in `B_{max R 0 + 2}`. -/
+def cutBump (R : ℝ) : ContDiffBump (0 : R3) where
+  rIn := max R 0 + 1
+  rOut := max R 0 + 2
+  rIn_pos := by positivity
+  rIn_lt_rOut := by linarith
+
+/-- The standard frame `e₁ = (1,0,0)`, `e₂ = (0,1,0)`. -/
+def stdFrame3 : HabFrame where
+  e1 := EuclideanSpace.single (0 : Fin 3) (1 : ℝ)
+  e2 := EuclideanSpace.single (1 : Fin 3) (1 : ℝ)
+  norm_e1 := by simp [EuclideanSpace.single, PiLp.norm_single]
+  norm_e2 := by simp [EuclideanSpace.single, PiLp.norm_single]
+  inner_e1_e2 := by simp [EuclideanSpace.inner_single_left]
+
+theorem norm_single_two : ‖(EuclideanSpace.single (2 : Fin 3) (1 : ℝ) : R3)‖ = 1 := by
+  simp [EuclideanSpace.single, PiLp.norm_single]
+
+theorem inner_std_e1 : inner ℝ stdFrame3.e1 (EuclideanSpace.single (2 : Fin 3) (1 : ℝ) : R3) = 0
+    := by
+  simp [stdFrame3, EuclideanSpace.inner_single_left]
+
+theorem inner_std_e2 : inner ℝ stdFrame3.e2 (EuclideanSpace.single (2 : Fin 3) (1 : ℝ) : R3) = 0
+    := by
+  simp [stdFrame3, EuclideanSpace.inner_single_left]
+
+variable {γ₁ γ₂ : R3 → ℝ} {dγ₁ dγ₂ : R3 → R3} {c₁ C₁ c₂ C₂ R : ℝ}
+
+/-- **Theorem 1.4 (`n = 3`), arXiv 2612.17170v3**: two `W^{1,2}` conductivities with
+`c ≤ γⱼ ≤ C` and `γⱼ = 1` off `B_R` whose (measurable, weak `H¹`) Dirichlet-to-Neumann maps on
+a box of side `L ≥ 2(R+2)` agree are equal a.e. -/
+theorem calderon_w12 (hγ₁ : HabConductivityW12 γ₁ dγ₁ c₁ C₁ R)
+    (hγ₂ : HabConductivityW12 γ₂ dγ₂ c₂ C₂ R) {L c_min C_max : ℝ} (hL : 0 < L)
+    (hLR : 2 * (R + 2) ≤ L) (hc_min : 0 < c_min)
+    {hE₁ : IsMeasurableAnisoElliptic L c_min C_max (isoMat3 γ₁)}
+    {hE₂ : IsMeasurableAnisoElliptic L c_min C_max (isoMat3 γ₂)}
+    (hdtn : HasEqualWeakH1MeasurableAnisoDtN hL hc_min hE₁ hE₂) :
+    γ₁ =ᵐ[volume] γ₂ := by
+  set B := habK c₁ C₁ + habK c₂ C₂
+  have hB₁ : ∀ x, |habF γ₁ x| ≤ B := fun x =>
+    (hγ₁.abs_habF_le x).trans (le_add_of_nonneg_right (habK_nonneg _ _))
+  have hB₂ : ∀ x, |habF γ₂ x| ≤ B := fun x =>
+    (hγ₂.abs_habF_le x).trans (le_add_of_nonneg_left (habK_nonneg _ _))
+  set η₀ : R3 → ℝ := fun x => cutBump R x
+  have hη0 : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) η₀ := (cutBump R).contDiff
+  have hη0c : HasCompactSupport η₀ := (cutBump R).hasCompactSupport
+  have h01 : ∀ x, |η₀ x| ≤ 1 := fun x => by
+    rw [abs_of_nonneg ((cutBump R).nonneg)]; exact (cutBump R).le_one
+  have hone : ∀ x, ‖x‖ ≤ R + 1 → η₀ x = 1 := fun x hx =>
+    (cutBump R).one_of_mem_closedBall (by
+      rw [mem_closedBall_zero_iff]; exact hx.trans (by simp [cutBump]))
+  have hη : Continuous (fun x => (η₀ x : ℂ)) :=
+    Complex.continuous_ofReal.comp (cutBump R).continuous
+  have hηc : HasCompactSupport (fun x => (η₀ x : ℂ)) :=
+    hη0c.comp_left (g := Complex.ofReal) Complex.ofReal_zero
+  have hη1 : ∀ x, ‖x‖ ≤ R + 1 → conj ((η₀ x : ℂ)) * (η₀ x : ℂ) = 1 := fun x hx => by
+    simp [hone x hx]
+  have hdecay := w12TraceDecay_of_equalDtN' (h₁ := habF γ₁) (h₂ := habF γ₂)
+    (funext fun x => (hγ₁.exp_two_habF x).symm) (funext fun x => (hγ₂.exp_two_habF x).symm)
+    (hγ₁.memLp_habF 2) hB₁ hγ₁.habF_out hγ₁.hasWeakGrad_habF (hγ₁.memLp_habA (p := 2) le_rfl)
+    (hγ₂.memLp_habF 2) hB₂ hγ₂.habF_out hγ₂.hasWeakGrad_habF (hγ₂.memLp_habA (p := 2) le_rfl)
+    stdFrame3 norm_single_two inner_std_e1 inner_std_e2 hη0 hη0c h01 hone hL hLR hc_min hdtn
+    hη hηc
+  exact calderon_w12_of_traceDecay hγ₁ hγ₂ hη hηc hη1 stdFrame3 norm_single_two inner_std_e1
+    inner_std_e2 hdecay
 
 end MathlibExt.Analysis.Scattering.W12TraceDecayAssembly3D
