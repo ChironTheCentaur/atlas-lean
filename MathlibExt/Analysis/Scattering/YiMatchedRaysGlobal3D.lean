@@ -56,7 +56,8 @@ open MathlibExt.Analysis.Calculus.DefiningFunction
 
 variable {d : ℕ}
 
-/-- An **immersed `C³` chart** of `Σ` on `V`: `C³`, `V` open, `φ '' V ⊆ Σ`, `Dφ` injective on `V`. -/
+/-- An **immersed `C³` chart** of `Σ` on `V`: `C³`, `V` open, `φ '' V ⊆ Σ`, `Dφ` injective on
+`V`. -/
 def IsImmersedChartOn (Sig : Set (Ed d)) (φ : Ed 2 → Ed d) (V : Set (Ed 2)) : Prop :=
   ContDiff ℝ 3 φ ∧ IsOpen V ∧ φ '' V ⊆ Sig ∧ ∀ w ∈ V, Injective (fderiv ℝ φ w)
 
@@ -287,7 +288,8 @@ theorem yi_matchedRay_of_sigma {U : Set (Ed d)} {Sig : Set (Ed d)} {h : Ed d →
     {p : Ed d} (hp : p ∈ Sig) (h1 : ∃ s1 ∈ Ioo 0 (τ p), (metricFlow hG2 hR s1 (p, ξ p)).1 = y0) :
     ∃ ξ2 : Ed d, metricHam G2 (p, ξ2) = 1 / 2 ∧
       (∀ w ∈ tangentConeAt ℝ Sig p, ⟪metricInitCovector hG1 hR U p x - ξ2, w⟫ = 0) ∧
-      ∃ s : ℝ, 0 < s ∧ s • ξ2 ∈ metricPolarDomain hG2 hR p U ∧ y0 = metricExp hG2 hR p (s • ξ2) := by
+      ∃ s : ℝ, 0 < s ∧ s • ξ2 ∈ metricPolarDomain hG2 hR p U ∧
+        y0 = metricExp hG2 hR p (s • ξ2) := by
   obtain ⟨s1, hs1, hy⟩ := h1
   refine ⟨ξ p, hD.hξ1 p hp, fun w hw => ?_, s1, hs1.1, hD.hdom p hp s1 hs1, ?_⟩
   · have hk := tangentConeAt_subset_ker hh0 hp
