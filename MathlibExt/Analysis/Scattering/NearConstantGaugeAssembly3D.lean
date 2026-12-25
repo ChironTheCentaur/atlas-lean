@@ -953,15 +953,19 @@ theorem integral_ball_sq_le (j : Fin 3) {w : R3 → ℝ}
 /-- **Step 6 (paper §2c use).** On the annulus `Q̄_{L+1/2} ∖ Q_{L+3/8}` the derivatives of order
 `k ≤ 6` of the regular representative `w` of `v_j` are bounded by `C_k ‖ψ_j‖`, with `C_k`
 depending on nothing (it comes from `HarmonicInterior` at radius `1/16`). -/
-theorem interior_bound (hHI : HarmonicInterior) (hP0 : ∀ x, x ∉ boxSetND b3 L → P x = 0)
-    {k : ℕ} (hk : k ≤ 6) : ∃ C : ℝ, 0 < C ∧ ∀ (j : Fin 3) (w : R3 → ℝ), ContDiff ℝ 6 w →
-      (∀ᵐ x ∂(volume.restrict (boxSetND b3 (L + 3 / 4))),
-        ((dirCorr hL hPc hE j : H1Box3 (L + 1)).1 x : EuclideanSpace ℝ (Fin 4)) = jet4 w x) →
-      ∀ x : R3, (∀ i, |x i| ≤ (L + 1 / 2) / 2) → (∃ i, (L + 3 / 8) / 2 ≤ |x i|) →
-        ‖iteratedFDeriv ℝ k w x‖ ≤ C * ‖gaugePsi hL hPc hE j‖ := by
-  obtain ⟨C, hC0, hC⟩ := hHI k hk
+theorem interior_bound (hP0 : ∀ x, x ∉ boxSetND b3 L → P x = 0) {k : ℕ} {C : ℝ} (hC0 : 0 ≤ C)
+    (hC : ∀ (w : R3 → ℝ) (x : R3) (r : ℝ), 0 < r → r ≤ 1 → ContDiff ℝ 6 w →
+      (∀ φ : R3 → ℝ, ContDiff ℝ ∞ φ → tsupport φ ⊆ Metric.ball x r →
+        ∫ y, ∑ i : Fin 3, gradVec w y i * gradVec φ y i = 0) →
+      ‖iteratedFDeriv ℝ k w x‖ ≤
+        C * r ^ (-(k : ℝ) - 3 / 2) * Real.sqrt (∫ y in Metric.ball x r, w y ^ 2))
+    (j : Fin 3) (w : R3 → ℝ) (hw6 : ContDiff ℝ 6 w)
+    (hw : ∀ᵐ x ∂(volume.restrict (boxSetND b3 (L + 3 / 4))),
+        ((dirCorr hL hPc hE j : H1Box3 (L + 1)).1 x : EuclideanSpace ℝ (Fin 4)) = jet4 w x)
+    (x : R3) (hx1 : ∀ i, |x i| ≤ (L + 1 / 2) / 2) (hx2 : ∃ i, (L + 3 / 8) / 2 ≤ |x i|) :
+    ‖iteratedFDeriv ℝ k w x‖ ≤
+      C * (1 / 16 : ℝ) ^ (-(k : ℝ) - 3 / 2) * ‖gaugePsi hL hPc hE j‖ := by
   have hr : (0 : ℝ) < 1 / 16 := by norm_num
-  refine ⟨C * (1 / 16 : ℝ) ^ (-(k : ℝ) - 3 / 2), by positivity, fun j w hw6 hw x hx1 hx2 => ?_⟩
   have hcoord : ∀ y ∈ Metric.ball x (1 / 16), ∀ i, |y i - x i| < 1 / 16 := fun y hy i => by
     rw [Metric.mem_ball, dist_eq_norm] at hy
     calc |y i - x i| = ‖(y - x) i‖ := by rw [Real.norm_eq_abs]; rfl
@@ -1329,5 +1333,163 @@ theorem integral_abs_divCol_push (j : Fin 3) :
   rw [hy, abs_mul, abs_abs, smul_eq_mul]
 
 end PushDiv
+
+/-! ### The source divergence vanishes inside `Q_{L+3/8}` (paper §3b) -/
+
+section GaugeDivInner
+
+theorem gradVec_coordFn (j k : Fin 3) (z : R3) :
+    gradVec (coordFn j) z k = if j = k then 1 else 0 := by
+  have : fderiv ℝ (coordFn j) z = (EuclideanSpace.proj j : R3 →L[ℝ] ℝ) :=
+    (EuclideanSpace.proj j : R3 →L[ℝ] ℝ).fderiv
+  simp only [gradVec, this]
+  change (EuclideanSpace.single k (1 : ℝ) : R3) j = _
+  by_cases h : j = k
+  · subst h; simp
+  · simp [h]
+
+/-- A pointwise zero divergence from a weak one, with smooth test functions. -/
+theorem divCol_eq_zero_on' {H : R3 → Matrix (Fin 3) (Fin 3) ℝ}
+    (hH : ∀ i j, ContDiff ℝ 1 fun x => H x i j) (k : Fin 3) {V : Set R3} (hV : IsOpen V)
+    (h : ∀ φ : R3 → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ → tsupport φ ⊆ V →
+      ∑ i, ∫ x, H x i k * gradVec φ x i = 0) :
+    ∀ x ∈ V, divCol H k x = 0 := by
+  have hz := hV.ae_eq_zero_of_integral_contDiff_smul_eq_zero (μ := volume) (f := divCol H k)
+    ((continuous_divCol hH k).locallyIntegrable.locallyIntegrableOn _)
+    fun φ hφ hφc hφV => by
+      have h1 := sum_integral_eq_neg_divCol hH k (hφ.of_le (by simp)) hφc
+      rw [h φ hφ hφc hφV] at h1
+      simpa using h1.symm
+  have hae : divCol H k =ᵐ[volume.restrict V] fun _ => 0 := by
+    rw [EventuallyEq, ae_restrict_iff' hV.measurableSet]
+    filter_upwards [hz] with x hx hxV using hx hxV
+  exact fun x hx => Measure.eqOn_open_of_ae_eq hae hV (continuous_divCol hH k).continuousOn
+    continuousOn_const hx
+
+/-- A `C²` function supported in `Q_{L+3/4}` vanishes on `∂Q_{L+1}`. -/
+theorem vanishes_of_tsupport {L : ℝ} {φ : R3 → ℝ}
+    (hs : tsupport φ ⊆ boxSetND b3 (L + 3 / 4)) : VanishesBoxBdryR (L + 1) φ := by
+  intro k y _
+  have hp : ∀ t, (boxPoint b3 k t y) k = t := fun t => by
+    rw [← BoxC2Dense3D.inner_b3, boxPoint_inner_same]
+  have hz : ∀ t, (t = (L + 1) / 2 ∨ t = -(L + 1) / 2) → φ (boxPoint b3 k t y) = 0 := by
+    intro t ht
+    apply image_eq_zero_of_notMem_tsupport
+    intro hmem
+    have h1 := mem_boxSetND_iff.1 (hs hmem) k
+    rw [hp] at h1
+    rcases ht with rfl | rfl <;> linarith [h1.1, h1.2]
+  exact ⟨hz _ (Or.inl rfl), hz _ (Or.inr rfl)⟩
+
+/-- The open inner cube `{|xᵢ| < (L+3/8)/2}` where the cutoff is `1`. -/
+def innerCube (L : ℝ) : Set R3 := {x | ∀ i : Fin 3, |x i| < cutA L}
+
+theorem isOpen_innerCube (L : ℝ) : IsOpen (innerCube L) := by
+  have : innerCube L = ⋂ i : Fin 3, {x : R3 | |x i| < cutA L} := by ext x; simp [innerCube]
+  rw [this]
+  exact isOpen_iInter_of_finite fun i =>
+    isOpen_lt (EuclideanSpace.proj (𝕜 := ℝ) i : R3 →L[ℝ] ℝ).continuous.abs continuous_const
+
+theorem innerCube_subset {L : ℝ} : innerCube L ⊆ boxSetND b3 (L + 3 / 4) := fun x hx => by
+  rw [mem_boxSetND_iff]
+  intro i
+  have h := abs_lt.1 (hx i)
+  unfold cutA at h
+  constructor <;> linarith [h.1, h.2]
+
+variable {L : ℝ} (hL : 0 < L) {P : R3 → Matrix (Fin 3) (Fin 3) ℝ}
+  (hPc : ∀ i j, Continuous fun x => (1 + P x) i j)
+  (hE : IsAnisoElliptic (1 / 2) 2 fun x => 1 + P x)
+
+theorem gaugeCut_mul_eventuallyEq {f : R3 → ℝ} {x : R3} (hx : x ∈ innerCube L) :
+    (fun y => gaugeCut hL y * f y) =ᶠ[𝓝 x] f := by
+  filter_upwards [(isOpen_innerCube L).mem_nhds hx] with y hy
+  unfold gaugeCut
+  rw [cubeCut_eq_one _ _ fun i => (hy i).le, one_mul]
+
+/-- **Weak `(1+P)`-harmonicity of `F_j` inside.** On `Q_{L+3/8}`, `F_j = x_j + w_j = Y_j`. -/
+theorem weak_colMat_inner {L' : ℝ} (D : CubeDiffeo L') {w : Fin 3 → R3 → ℝ}
+    (hw2 : ∀ l, ContDiff ℝ 2 (w l))
+    (hF : D.F = fun x => x + vecOf (fun l y => gaugeCut hL y * w l y) x) (j : Fin 3)
+    (hwa : ∀ᵐ x ∂(volume.restrict (boxSetND b3 (L + 3 / 4))),
+      ((dirCorr hL hPc hE j : H1Box3 (L + 1)).1 x : EuclideanSpace ℝ (Fin 4)) = jet4 (w j) x)
+    (φ : R3 → ℝ) (hφ : ContDiff ℝ ∞ φ) (hφc : HasCompactSupport φ)
+    (hφs : tsupport φ ⊆ innerCube L) (hA1 : ∀ i k, ContDiff ℝ 1 fun x => (1 + P x) i k) :
+    ∑ i, ∫ x, colMat D (A := fun x => 1 + P x) j x i j * gradVec φ x i = 0 := by
+  have hφ2 : ContDiff ℝ 2 φ := hφ.of_le (by simp)
+  have hvd : ∀ l, Differentiable ℝ fun y => gaugeCut hL y * w l y := fun l =>
+    ((contDiff_cubeCut (n := 2) _ _).mul (hw2 l)).differentiable (by norm_num)
+  have hjac : ∀ x ∈ innerCube L, ∀ k, D.jac x j k =
+      (if j = k then 1 else 0) + gradVec (w j) x k := fun x hx k => by
+    rw [jac_eq D hvd hF x, Matrix.add_apply, Matrix.one_apply, Matrix.of_apply,
+      (gaugeCut_mul_eventuallyEq hL hx).fderiv_eq]
+    rfl
+  set dens : R3 → ℝ := fun x => ∑ i, gradVec φ x i *
+    ∑ k, (1 + P x) i k * ((if j = k then 1 else 0) + gradVec (w j) x k) with hdens
+  have hpt : ∀ x, ∑ i, colMat D (A := fun x => 1 + P x) j x i j * gradVec φ x i = dens x := by
+    intro x
+    by_cases hx : x ∈ tsupport φ
+    · simp only [hdens, colMat, Matrix.of_apply, hjac x (hφs hx)]
+      exact Finset.sum_congr rfl fun i _ => mul_comm _ _
+    · simp [hdens, gradVec_eq_zero_of_notMem_tsupport hx]
+  have hq := contDiff_colMat D hA1 j
+  have hφd : ∀ i, Continuous fun x => gradVec φ x i := continuous_gradVec_coord_h1 (hφ.of_le (by simp))
+  have i1 : ∀ i, Integrable fun x => colMat D (A := fun x => 1 + P x) j x i j * gradVec φ x i :=
+    fun i => ((hq i j).continuous.mul (hφd i)).integrable_of_hasCompactSupport
+      (hφc.fderiv_apply (𝕜 := ℝ) _).mul_left
+  rw [← integral_finsetSum _ fun i _ => i1 i]
+  simp only [hpt]
+  -- the weak equation for `Y_j`
+  have hsub := innerCube_subset (L := L)
+  have hsub1 : boxSetND b3 (L + 3 / 4) ⊆ boxSetND b3 (L + 1) := boxSetND_mono (by linarith)
+  set e := embH1 (L + 1) (pos_succ hL) φ (hφ2.of_le (by norm_num))
+  have he : e ∈ H10Box3 (L + 1) (pos_succ hL) :=
+    embH1_mem_H10Box3 (pos_succ hL) hφ2 (vanishes_of_tsupport (hφs.trans hsub))
+  have hje : ∀ᵐ x ∂(μBox3 (L + 1)), (e.1 x : EuclideanSpace ℝ (Fin 4)) = jet4 φ x :=
+    (memLp_two_μBox3_of_continuous (L + 1) (continuous_jet4 (hφ2.of_le (by norm_num)))).coeFn_toLp
+  set c := embH1 (L + 1) (pos_succ hL) (coordFn j) (contDiff_coordFn j)
+  have hjc : ∀ᵐ x ∂(μBox3 (L + 1)), (c.1 x : EuclideanSpace ℝ (Fin 4)) = jet4 (coordFn j) x :=
+    (memLp_two_μBox3_of_continuous (L + 1) (continuous_jet4 (contDiff_coordFn j))).coeFn_toLp
+  have hYeq : dirCoord hL hPc hE j = dirCorr hL hPc hE j + c := (sub_add_cancel _ _).symm
+  have hY : ∀ᵐ x ∂(μBox3 (L + 1)), ((dirCoord hL hPc hE j : H1Box3 (L + 1)).1 x :
+      EuclideanSpace ℝ (Fin 4)) = (dirCorr hL hPc hE j : H1Box3 (L + 1)).1 x + c.1 x := by
+    rw [hYeq]
+    exact Lp.coeFn_add _ _
+  have hw' : ∀ᵐ x ∂(μBox3 (L + 1)), x ∈ boxSetND b3 (L + 3 / 4) →
+      ((dirCorr hL hPc hE j : H1Box3 (L + 1)).1 x : EuclideanSpace ℝ (Fin 4)) = jet4 (w j) x := by
+    rw [← ae_restrict_iff' (measurableSet_boxSetND b3 _), restrict_μBox3 (by linarith)]
+    exact hwa
+  have h5 := dirCoord_harmonic hL hPc hE j e he
+  rw [h1AnisoBilin_symm (fun x => (hE x).1), h1AnisoBilin_eq] at h5
+  rw [← h5, ← setIntegral_eq_integral_of_forall_compl_eq_zero
+    (s := boxSetND b3 (L + 1)) fun x hx => ?_]
+  · refine integral_congr_ae ?_
+    filter_upwards [hje, hjc, hY, hw'] with x hx1 hx2 hx3 hx4
+    rw [hx3, hx1, hx2]
+    by_cases hxs : x ∈ tsupport φ
+    · rw [hx4 (hsub (hφs hxs))]
+      simp only [hdens, bilinDensity, jet4, dotProduct, Matrix.mulVec, PiLp.add_apply,
+        Fin.cases_succ, gradVec_coordFn]
+      exact Finset.sum_congr rfl fun i _ => by
+        congr 1
+        exact Finset.sum_congr rfl fun k _ => by ring
+    · rw [bilinDensity_of_grad_zero_left _ _ _ x fun i => by
+        simp [jet4, gradVec_eq_zero_of_notMem_tsupport hxs]]
+      simp [hdens, gradVec_eq_zero_of_notMem_tsupport hxs]
+  · have hxs : x ∉ tsupport φ := fun h => hx (hsub1 (hsub (hφs h)))
+    simp [hdens, gradVec_eq_zero_of_notMem_tsupport hxs]
+
+/-- **The source divergence vanishes on the inner cube.** -/
+theorem srcDiv_eq_zero_inner {L' : ℝ} (D : CubeDiffeo L') {w : Fin 3 → R3 → ℝ}
+    (hw2 : ∀ l, ContDiff ℝ 2 (w l))
+    (hF : D.F = fun x => x + vecOf (fun l y => gaugeCut hL y * w l y) x) (j : Fin 3)
+    (hwa : ∀ᵐ x ∂(volume.restrict (boxSetND b3 (L + 3 / 4))),
+      ((dirCorr hL hPc hE j : H1Box3 (L + 1)).1 x : EuclideanSpace ℝ (Fin 4)) = jet4 (w j) x)
+    (hA1 : ∀ i k, ContDiff ℝ 1 fun x => (1 + P x) i k) :
+    ∀ x ∈ innerCube L, srcDiv D (A := fun x => 1 + P x) j x = 0 :=
+  divCol_eq_zero_on' (contDiff_colMat D hA1 j) j (isOpen_innerCube L)
+    fun φ hφ hφc hφs => weak_colMat_inner hL hPc hE D hw2 hF j hwa φ hφ hφc hφs hA1
+
+end GaugeDivInner
 
 end MathlibExt.Analysis.Scattering.NearConstantGaugeAssembly3D
