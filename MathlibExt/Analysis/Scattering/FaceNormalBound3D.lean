@@ -11,7 +11,8 @@ public import MathlibExt.Analysis.Scattering.SlabFacePairing3D
 # A sup bound for the face normal derivative of a harmonic `H¹₀` function (AH106a, piece P4b-1)
 
 For a weakly harmonic `w ∈ H¹₀(Q_L)` near the face `x 0 = L/2`, the front-slab series of
-`slab_harmonic_front_series_rep_explicit` (`SlabSeriesSmoothRep3D`) has coefficients `|A| ≤ C_A e^{-(3/4) μ (L/2 - R₀)}` with
+`slab_harmonic_front_series_rep_explicit` (`SlabSeriesSmoothRep3D`) has coefficients
+`|A| ≤ C_A e^{-(3/4) μ (L/2 - R₀)}` with
 `C_A = slabCoeffConst L R₀ ‖w‖_{L²}`. This file bounds the face normal derivative
 `slabFaceNormal L A` uniformly on the face by `C_A` times an explicit constant, and so bounds the
 patch pairing of `w` against a separable test by `K ‖w‖_{L²} ∫ |η₁ η₂|`.
