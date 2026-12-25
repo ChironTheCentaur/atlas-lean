@@ -31,6 +31,8 @@ grep -v '^#' "$Q" | while IFS=$'\t' read -r n rel sl ty br co nc fg; do
   [ -n "${NOT_SLICES:-}" ] && echo "$sl" | grep -Eqx "$NOT_SLICES" && continue
   PC=$(echo "$ty" | tr t T)_b${br}_k$co
   [ -f "$RUNS/${sl}_$PC/DONE" ] && continue
+  # a PARTIAL piece whose missing cells are all on the big-cell or corner list waits for those lists, not for a rerun
+  scripts/jaswal_slices/cells/partial_settled.sh "$RUNS/${sl}_$PC" "$sl" "$PC" && continue
   # claim: atomic mkdir of claims/<batch>.d holding the OWNER; a plain claims/<batch> file is a claim by a driver
   # of the first version, honoured unless it says `reserved` (left for this version's drivers)
   c=$RUNS/claims/$n
