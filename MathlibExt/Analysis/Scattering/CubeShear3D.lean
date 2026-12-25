@@ -402,6 +402,17 @@ lemma norm_shear_le (x : E3) : ‖shear L ε x‖ ≤ ‖x‖ + ε := by
   rw [norm_smul, he, mul_one, Real.norm_eq_abs, abs_mul, abs_of_nonneg hε]
   exact mul_le_of_le_one_right hε (abs_psi_le L x)
 
+include hε in
+lemma norm_le_norm_shear_add (x : E3) : ‖x‖ ≤ ‖shear L ε x‖ + ε := by
+  have h : ‖(ε * psi L x) • e1‖ ≤ ε := by
+    have he : ‖(e1 : E3)‖ = 1 := by rw [e1, EuclideanSpace.norm_eq]; simp
+    rw [norm_smul, he, mul_one, Real.norm_eq_abs, abs_mul, abs_of_nonneg hε]
+    exact mul_le_of_le_one_right hε (abs_psi_le L x)
+  have h2 := norm_sub_le (shear L ε x) ((ε * psi L x) • e1)
+  simp only [shear, add_sub_cancel_right] at h2
+  change ‖x‖ ≤ ‖x + (ε * psi L x) • e1‖ + ε
+  linarith
+
 include hL hε hεL in
 lemma contDiff_shearInv : ContDiff ℝ (⊤ : ℕ∞) (shearInv L ε) :=
   contDiff_inverse (contDiff_shear L ε) (injective_fderiv_shear hL hε hεL)
@@ -470,6 +481,18 @@ lemma pbMetric_shear_ne {g : E3 → E3 →L[ℝ] E3} (hg : IsCometric g) (hε0 :
   rw [real_inner_comm] at hpos
   simp only [conj_trivial] at hq
   nlinarith [mul_lt_mul_of_pos_right this hpos]
+
+include hL hε hεL in
+/-- The shear as a homeomorphism of `ℝ³`. -/
+def shearHomeo : E3 ≃ₜ E3 where
+  toFun := shear L ε
+  invFun := shearInv L ε
+  left_inv := shearInv_shear hL hε hεL
+  right_inv := shear_shearInv hε
+  continuous_toFun := (contDiff_shear L ε).continuous
+  continuous_invFun := (contDiff_shearInv hL hε hεL).continuous
+
+lemma coe_shearHomeo : (shearHomeo hL hε hεL : E3 → E3) = shear L ε := rfl
 
 end
 
