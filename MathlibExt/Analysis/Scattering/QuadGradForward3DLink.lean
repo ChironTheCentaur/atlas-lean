@@ -211,4 +211,160 @@ theorem wfun_eq_zero_of_boundary {a : L1 Z3} (ha : IsOddC a) {x : R3} (hx : x �
   obtain ⟨i, hi⟩ := exists_face_of_mem_boundary hx
   simp [wfun, serF_eq_zero_of_face (isOddC_Wof ha) hi]
 
+/-! ### Interior derivatives and the Laplacian of a sum -/
+
+lemma isOpen_cubeQ : IsOpen cubeQ :=
+  isOpen_set_pi Set.finite_univ fun _ _ => isOpen_Ioo
+
+lemma cubeQ_subset_cubeQc : cubeQ ⊆ cubeQc :=
+  Set.pi_mono fun _ _ => Set.Ioo_subset_Icc_self
+
+lemma cubeQc_mem_nhds {x : R3} (hx : x ∈ cubeQ) : cubeQc ∈ 𝓝 x :=
+  Filter.mem_of_superset (isOpen_cubeQ.mem_nhds hx) cubeQ_subset_cubeQc
+
+lemma pdW_eq_pd (i : Fin 3) (f : R3 → ℝ) {x : R3} (hx : x ∈ cubeQ) : pdW i f x = pd i f x := by
+  rw [pdW, pd, fderivWithin_of_mem_nhds (cubeQc_mem_nhds hx)]
+
+lemma lapW_eq_lap (f : R3 → ℝ) {x : R3} (hx : x ∈ cubeQ) : lapW f x = lap f x := by
+  refine Finset.sum_congr rfl fun i _ => ?_
+  have hev : pdW i f =ᶠ[𝓝 x] pd i f :=
+    Filter.eventually_of_mem (isOpen_cubeQ.mem_nhds hx) fun y hy => pdW_eq_pd i f hy
+  rw [pdW, fderivWithin_of_mem_nhds (cubeQc_mem_nhds hx), hev.fderiv_eq, pd]
+
+lemma differentiable_pd {f : R3 → ℝ} (hf : ContDiff ℝ 2 f) (i : Fin 3) :
+    Differentiable ℝ (pd i f) := by
+  have h1 : ContDiff ℝ 1 (fun y => fderiv ℝ f y) := hf.fderiv_right (m := 1) (by norm_num)
+  exact (h1.clm_apply contDiff_const).differentiable (by norm_num)
+
+lemma pd_add (i : Fin 3) {f g : R3 → ℝ} (hf : Differentiable ℝ f) (hg : Differentiable ℝ g) :
+    pd i (fun x => f x + g x) = fun x => pd i f x + pd i g x := by
+  funext x; simp only [pd]
+  rw [show (fun x => f x + g x) = f + g from rfl, fderiv_add (hf x) (hg x)]; rfl
+
+lemma lap_add {f g : R3 → ℝ} (hf : ContDiff ℝ 2 f) (hg : ContDiff ℝ 2 g) (x : R3) :
+    lap (fun y => f y + g y) x = lap f x + lap g x := by
+  simp only [lap, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [pd_add i (hf.differentiable (by norm_num)) (hg.differentiable (by norm_num)),
+    pd_add i (differentiable_pd hf i) (differentiable_pd hg i)]
+
+/-! ### The equation in `Q` -/
+
+/-- The box `[−π, π]³` (one period cell, closed). -/
+def boxB : Set R3 := Set.pi univ fun _ => Icc (-π) π
+
+/-- The data coefficients represent the coefficients and the localized data on `[−π, π]³`:
+`χ = 1` on `K`, `A_ij, q = 0` off `K`, and `Σ ĉ_k e^{ik·x}` equals `χ`, `A_ij`, `q`, `χv`, `χ∂_jv` there. -/
+structure FourierRep (aK : ℝ) (P : QGCoeff) (v χ : R3 → ℝ) (d : FwdData) : Prop where
+  chi_one : ∀ x ∈ cubeK aK, χ x = 1
+  A_zero : ∀ i j x, x ∉ cubeK aK → P.A i j x = 0
+  q_zero : ∀ x, x ∉ cubeK aK → P.q x = 0
+  rep_chi : ∀ x ∈ boxB, serF ⇑d.chi x = χ x
+  rep_A : ∀ i j, ∀ x ∈ boxB, serF ⇑(d.α i j) x = P.A i j x
+  rep_q : ∀ x ∈ boxB, serF ⇑d.κ x = P.q x
+  rep_V0 : ∀ x ∈ boxB, serF ⇑(d.V 0) x = χ x * v x
+  rep_V : ∀ j : Fin 3, ∀ x ∈ boxB, serF ⇑(d.V j.succ) x = χ x * pd j v x
+
+/-- `u = v + w`. -/
+def ufun (v : R3 → ℝ) (a : L1 Z3) (x : R3) : ℝ := v x + wfun a x
+
+section pde
+
+variable {aK : ℝ} {P : QGCoeff} {v χ : R3 → ℝ} {d : FwdData} {a : L1 Z3}
+
+lemma serF_Uop_zero (_hfix : Phi d a = a) (har : IsRealC a) (hr : FourierRep aK P v χ d)
+    {x : R3} (hx : x ∈ boxB) : serF ⇑(Uop d 0 a) x = ((χ x * ufun v a x : ℝ) : ℂ) := by
+  have hD : Dop 0 a = Wof a := rfl
+  rw [Uop, serF_add, serF_cv, hr.rep_V0 x hx, hr.rep_chi x hx, hD,
+    ← re_serF_eq (isRealC_Wof har) x]
+  simp only [ufun, wfun]; push_cast; ring
+
+lemma serF_Uop_succ (hfix : Phi d a = a) (har : IsRealC a) (hr : FourierRep aK P v χ d)
+    (hv : ContDiff ℝ 3 v) (j : Fin 3) {x : R3} (hx : x ∈ boxB) :
+    serF ⇑(Uop d j.succ a) x = ((χ x * pd j (ufun v a) x : ℝ) : ℂ) := by
+  rw [Uop, serF_add, serF_cv, hr.rep_V j x hx, hr.rep_chi x hx,
+    ← re_serF_eq (isRealC_Dop j.succ har) x, ← pd_wfun hfix j x]
+  have h := congrFun (pd_add j (f := v) (g := wfun a) (hv.differentiable (by norm_num))
+    ((contDiff_wfun hfix).differentiable (by norm_num))) x
+  rw [show ufun v a = fun y => v y + wfun a y from rfl, h]
+  push_cast; ring
+
+/-- The localized nonlinearity `Σ A_ij (χ∂_iu)(χ∂_ju) + q (χu)²`. -/
+def bloc (P : QGCoeff) (χ u : R3 → ℝ) (x : R3) : ℝ :=
+  (∑ i, ∑ j, P.A i j x * (χ x * pd i u x) * (χ x * pd j u x)) + P.q x * (χ x * u x) ^ 2
+
+lemma serF_bop (hfix : Phi d a = a) (har : IsRealC a) (hr : FourierRep aK P v χ d)
+    (hv : ContDiff ℝ 3 v) {x : R3} (hx : x ∈ boxB) :
+    serF ⇑(bop d a) x = ((bloc P χ (ufun v a) x : ℝ) : ℂ) := by
+  rw [bop, serF_add, serF_sum, serF_cv, serF_cv, hr.rep_q x hx, serF_Uop_zero hfix har hr hx]
+  simp only [serF_sum, serF_cv, hr.rep_A _ _ x hx, serF_Uop_succ hfix har hr hv _ hx, bloc]
+  push_cast
+  congr 1
+  · exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+  · ring
+
+lemma flipPt_mem_boxB (s : Fin 3 → Bool) {x : R3} (hx : x ∈ cubeQ) : flipPt s x ∈ boxB := by
+  simp only [cubeQ, boxB, Set.mem_pi, Set.mem_univ, true_implies, Set.mem_Ioo, Set.mem_Icc] at hx ⊢
+  intro i
+  have := hx i
+  simp only [flipPt]
+  cases s i <;> simp [sg] <;> constructor <;> linarith [Real.pi_pos]
+
+lemma flipPt_not_mem_cubeK (haK : 0 < aK) {s : Fin 3 → Bool} (hs : s ≠ fun _ => false)
+    {x : R3} (hx : x ∈ cubeQ) : flipPt s x ∉ cubeK aK := by
+  obtain ⟨i, hi⟩ : ∃ i, s i = true := by
+    by_contra h
+    exact hs (funext fun i => by simpa using fun h' => h ⟨i, h'⟩)
+  intro hK
+  simp only [cubeK, cubeQ, Set.mem_pi, Set.mem_univ, true_implies, Set.mem_Icc,
+    Set.mem_Ioo] at hK hx
+  have h1 := (hK i).1
+  simp only [flipPt, hi, sg] at h1
+  have := (hx i).1
+  norm_num at h1
+  linarith
+
+lemma flipPt_false (x : R3) : flipPt (fun _ => false) x = x := by
+  funext i; simp [flipPt, sg]
+
+lemma bloc_eq_zero_of_not_mem {u : R3 → ℝ} (hr : FourierRep aK P v χ d) {x : R3}
+    (hx : x ∉ cubeK aK) : bloc P χ u x = 0 := by
+  simp [bloc, hr.A_zero _ _ x hx, hr.q_zero x hx]
+
+lemma bloc_eq_bForm (hr : FourierRep aK P v χ d) {u : R3 → ℝ} {x : R3} (hx : x ∈ cubeQ) :
+    bloc P χ u x = bForm P u x := by
+  by_cases hK : x ∈ cubeK aK
+  · simp only [bloc, bForm, hr.chi_one x hK, one_mul, pdW_eq_pd _ _ hx]
+  · rw [bloc_eq_zero_of_not_mem hr hK]
+    simp [bForm, hr.A_zero _ _ x hK, hr.q_zero x hK]
+
+/-- **Prop. F (ii).** At an odd, real fixed point, `u = v + w` solves `−Δu + B_P(u,u) = 0` in `Q`. -/
+theorem ufun_solves (haK : 0 < aK) (hfix : Phi d a = a) (har : IsRealC a)
+    (hr : FourierRep aK P v χ d) (hv : ContDiff ℝ 3 v) (hharm : ∀ x, lap v x = 0)
+    {x : R3} (hx : x ∈ cubeQ) : -lapW (ufun v a) x + bForm P (ufun v a) x = 0 := by
+  have hu : lapW (ufun v a) x = (serF ⇑(Rf (bop d a)) x).re := by
+    rw [lapW_eq_lap _ hx, show ufun v a = fun y => v y + wfun a y from rfl,
+      lap_add (hv.of_le (by norm_num)) (contDiff_wfun hfix), hharm, zero_add, lap_wfun hfix]
+  have hR : serF ⇑(Rf (bop d a)) x = ((bForm P (ufun v a) x : ℝ) : ℂ) := by
+    rw [serF_Rf, Finset.sum_eq_single (fun _ => false)]
+    · rw [flipPt_false, serF_bop hfix har hr hv (flipPt_false x ▸ flipPt_mem_boxB _ hx),
+        bloc_eq_bForm hr hx]
+      simp [sgnProd, sg]
+    · intro s _ hs
+      rw [serF_bop hfix har hr hv (flipPt_mem_boxB s hx),
+        bloc_eq_zero_of_not_mem hr (flipPt_not_mem_cubeK haK hs hx)]
+      simp
+    · simp
+  rw [hu, hR, Complex.ofReal_re]; ring
+
+end pde
+
+theorem contDiff_ufun {v : R3 → ℝ} {d : FwdData} {a : L1 Z3} (hfix : Phi d a = a)
+    (hv : ContDiff ℝ 3 v) : ContDiff ℝ 2 (ufun v a) :=
+  (hv.of_le (by norm_num)).add (contDiff_wfun hfix)
+
+theorem ufun_eq_on_boundary {v : R3 → ℝ} {a : L1 Z3} (ha : IsOddC a) {x : R3}
+    (hx : x ∈ cubeQc \ cubeQ) : ufun v a x = v x := by
+  simp [ufun, wfun_eq_zero_of_boundary ha hx]
+
 end MathlibExt.Analysis.Scattering.QuadGradForward3D
