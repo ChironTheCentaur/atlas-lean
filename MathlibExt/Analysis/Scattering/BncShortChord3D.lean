@@ -68,11 +68,13 @@ theorem depth_pos_of_concave {f u a : ℝ → ℝ} {N : ℝ} (hN : 0 < N)
       intro s hs
       have hev : f =ᶠ[𝓝 s] fun _ => 0 := by
         filter_upwards [Icc_mem_nhds hs.1 hs.2] with z hz using hf0 z hz
-      exact (hf s (Ioo_subset_Icc_self hs)).unique ((hasDerivAt_const s (0 : ℝ)).congr_of_eventuallyEq hev)
+      exact (hf s (Ioo_subset_Icc_self hs)).unique
+        ((hasDerivAt_const s (0 : ℝ)).congr_of_eventuallyEq hev)
     have hev : u =ᶠ[𝓝 (N / 2)] fun _ => 0 := by
       filter_upwards [Ioo_mem_nhds hN2.1 hN2.2] with z hz using hu0' z hz
     have ha0 : a (N / 2) = 0 :=
-      (hu _ (Ioo_subset_Icc_self hN2)).unique ((hasDerivAt_const _ (0 : ℝ)).congr_of_eventuallyEq hev)
+      (hu _ (Ioo_subset_Icc_self hN2)).unique
+        ((hasDerivAt_const _ (0 : ℝ)).congr_of_eventuallyEq hev)
     have := hdeg _ (Ioo_subset_Icc_self hN2) (hu0' _ hN2)
     linarith
   refine ⟨hu0, fun t ht => ?_⟩
@@ -323,7 +325,8 @@ theorem exists_bdist_eq_chord (hH : IsBncMetric H) {R : ℝ} (hR : 0 < R) {y : V
   have haσ : dist a y < 1 / 2 := ha.trans (hσδ.trans_le hδh)
   have hbσ : dist b y < 1 / 2 := hb.trans (hσδ.trans_le hδh)
   have hseg : AdmissibleCurve U (emb a 0) (emb b 0) (fun s => emb a 0 + s • emb (b - a) 0) := by
-    refine ⟨by simp, by show emb a 0 + (1 : ℝ) • emb (b - a) 0 = emb b 0; rw [one_smul, ← emb_sub_emb]; abel,
+    refine ⟨by simp, by
+      change emb a 0 + (1 : ℝ) • emb (b - a) 0 = emb b 0; rw [one_smul, ← emb_sub_emb]; abel,
       fun s hs => ?_, by fun_prop⟩
     have := (convex_ball p δ).add_smul_sub_mem haU hbU hs
     rwa [emb_sub_emb] at this
@@ -476,7 +479,7 @@ theorem chordMinimizes_of_inU (hH : IsBncMetric H) {R : ℝ} (hR : 0 < R) {y : V
   have hL : (innerSL ℝ (-θ)).comp embT =
       -(bSpeed H a w lam)⁻¹ • innerSL ℝ (H a 0 w) := by
     ext z
-    simp only [comp_apply, embT_apply, innerSL_apply_apply, neg_apply, smul_apply,
+    simp only [comp_apply, embT_apply, innerSL_apply_apply, smul_apply,
       smul_eq_mul, inner_neg_left, hθe, hξ₀e, inner_smul_left, RCLike.conj_to_real, inner_emb,
       mul_zero, zero_add, hσ₀b]
     ring
@@ -493,7 +496,7 @@ lemma eventually_lt_of_hasDerivAt_neg {u : ℝ → ℝ} {d : ℝ} (hu : HasDeriv
     ∀ᶠ t in 𝓝[>] (0 : ℝ), u t < u 0 := by
   have h := (hu.tendsto_slope_zero_right).eventually (Iio_mem_nhds hd)
   filter_upwards [h, self_mem_nhdsWithin] with t ht htp
-  simp only [zero_add, smul_eq_mul, mem_Iio] at ht
+  simp only [zero_add, smul_eq_mul] at ht
   have htp' : 0 < t := htp
   have := (mul_neg_iff.1 ht)
   rcases this with ⟨h1, h2⟩ | ⟨h1, _⟩
@@ -674,6 +677,90 @@ theorem short_of_setup (hH : IsBncMetric H) {R : ℝ} (hR : 0 < R) {y : V2} {ρ 
   refine ⟨mem_ball.2 hb, ?_⟩
   exact (chordMinimizes_of_inU hH hR hU hbd hch.1 hch.2.1 h0 hlam' hch.2.2.2.2.1
     (fun t ht => hBU (hin t ht)) ha hb).2
+
+/-- **J9d, reach.** In the setting of `exists_bdist_eq_chord` (all four clauses, `hbd`), any two
+distinct boundary points within `σ` of `y` are joined by a minimizing chord. -/
+theorem reach_of_setup (hH : IsBncMetric H) {R : ℝ} (hR : 0 < R) {y : V2} {ρ δ σ : ℝ}
+    (hU : IsMetricSimpleOn (isCometric_bncCometric hH) hR (ball (emb y 0) δ)) (hσδ : σ < δ)
+    (hbd : ∀ a b : V2, dist a y < σ → dist b y < σ → a ≠ b →
+      ∃ ζ ∈ metricPolarDomain (isCometric_bncCometric hH) hR (emb b 0) (ball (emb y 0) δ),
+        metricExp (isCometric_bncCometric hH) hR (emb b 0) ζ = emb a 0 ∧
+        bdist (halfBox y ρ) H a b = metricNorm (bncCometric H) (emb b 0) ζ ∧
+        IsChord H (fun t => bncState H (metricFlow (isCometric_bncCometric hH) hR t
+          (emb b 0, metricDir (bncCometric H) (emb b 0) ζ)))
+          (metricNorm (bncCometric H) (emb b 0) ζ))
+    {a b : V2} (ha : dist a y < σ) (hb : dist b y < σ) (hab : a ≠ b) :
+    ∃ γ s, IsChord H γ s ∧ (γ 0).1 = a ∧ (γ s).1 = b ∧ ChordMinimizes (halfBox y ρ) H γ s := by
+  have hGb := isCometric_bncCometric hH
+  obtain ⟨ζ, hζ, hζb, -, hch⟩ := hbd b a hb ha (Ne.symm hab)
+  set N := metricNorm (bncCometric H) (emb a 0) ζ with hNdef
+  set q : Phase 3 := (emb a 0, metricDir (bncCometric H) (emb a 0) ζ) with hq
+  set γ := fun t => bncState H (metricFlow hGb hR t q) with hγ
+  have hN : 0 < N := hch.1
+  have hpos : ∀ t, bncPos (γ t) = (metricFlow hGb hR t q).1 := fun t => bncPos_bncState _ _
+  have hend : (metricFlow hGb hR N q).1 = emb b 0 := hζb
+  have hinU : ∀ t ∈ Icc 0 N, bncPos (γ t) ∈ ball (emb y 0) δ := by
+    intro t ht
+    rw [hpos]
+    rcases ht.1.eq_or_lt with h | h
+    · rw [← h, metricFlow_zero, hq, mem_ball, dist_eq_norm, emb_sub_emb, norm_emb_zero,
+        ← dist_eq_norm]
+      exact ha.trans hσδ
+    · have hs : t / N ∈ Ioc (0 : ℝ) 1 := ⟨div_pos h hN, (div_le_one hN).2 ht.2⟩
+      have := hζ.2 _ hs
+      rwa [metricExp_smul hGb hR _ _ hs.1, div_mul_cancel₀ _ hN.ne'] at this
+  have h1 : (γ 0).1 = a := by
+    simp only [hγ, metricFlow_zero, hq, bncState, tanPart_emb]
+  have h2 : (γ N).1 = b := by
+    simp only [hγ, bncState]; rw [hend, tanPart_emb]
+  have h0 : γ 0 = (a, (γ 0).2.1, 0, (γ 0).2.2.2) :=
+    Prod.ext h1 (Prod.ext rfl (Prod.ext hch.2.2.1 rfl))
+  have hb' : dist (γ N).1 y < σ := by rw [h2]; exact hb
+  refine ⟨γ, N, hch, h1, h2, ?_⟩
+  exact (chordMinimizes_of_inU hH hR hU (fun a' b' ha' hb' hab' => by
+      obtain ⟨ζ', h1', h2', h3', -⟩ := hbd a' b' ha' hb' hab'
+      exact ⟨ζ', h1', h2', h3'⟩) hN hch.2.1 h0 hch.2.2.2.1 hch.2.2.2.2.1 hinU ha hb').2
+
+/-- **J9d, assembly.** In the setting of `exists_bdist_eq_chord`, with the boundary strictly
+convex at every point within `σ` of `y`, chords minimize locally on every smaller ball. -/
+theorem localChordsMinimize_of_setup (hH : IsBncMetric H) {R : ℝ} (hR : 0 < R) {y : V2}
+    {ρ δ σ : ℝ}
+    (hU : IsMetricSimpleOn (isCometric_bncCometric hH) hR (ball (emb y 0) δ)) (hσδ : σ < δ)
+    (hbd : ∀ a b : V2, dist a y < σ → dist b y < σ → a ≠ b →
+      ∃ ζ ∈ metricPolarDomain (isCometric_bncCometric hH) hR (emb b 0) (ball (emb y 0) δ),
+        metricExp (isCometric_bncCometric hH) hR (emb b 0) ζ = emb a 0 ∧
+        bdist (halfBox y ρ) H a b = metricNorm (bncCometric H) (emb b 0) ζ ∧
+        IsChord H (fun t => bncState H (metricFlow (isCometric_bncCometric hH) hR t
+          (emb b 0, metricDir (bncCometric H) (emb b 0) ζ)))
+          (metricNorm (bncCometric H) (emb b 0) ζ))
+    (hconv : ∀ a : V2, dist a y < σ → ∀ w : V2, w ≠ 0 → ⟪dNor H a 0 w, w⟫ < 0)
+    {σ' : ℝ} (hσ' : σ' ≤ σ) :
+    LocalChordsMinimize (halfBox y ρ) H (ball y σ') := by
+  have hbd' : ∀ a b : V2, dist a y < σ' → dist b y < σ' → a ≠ b → _ :=
+    fun a b ha hb hab => hbd a b (ha.trans_le hσ') (hb.trans_le hσ') hab
+  refine ⟨fun a ha w hw => ?_, fun a ha b hb hab =>
+    reach_of_setup hH hR hU (hσ'.trans_lt hσδ) hbd' (mem_ball.1 ha) (mem_ball.1 hb) hab⟩
+  exact short_of_setup hH hR hU (hσ'.trans_lt hσδ) (fun a b ha hb hab => by
+      obtain ⟨ζ', h1', h2', h3', -⟩ := hbd' a b ha hb hab
+      exact ⟨ζ', h1', h2', h3'⟩) (mem_ball.1 ha)
+    (hconv a ((mem_ball.1 ha).trans_le hσ')) hw
+
+/-- **J9d.** If the boundary normal form `H` is strictly convex at `y`, chords minimize locally
+on every small enough ball around `y`, in any half box around `y`. -/
+theorem eventually_localChordsMinimize (hH : IsBncMetric H) {y : V2}
+    (hconv : ∀ w : V2, w ≠ 0 → ⟪dNor H y 0 w, w⟫ < 0) {ρ : ℝ} (hρ : 0 < ρ) :
+    ∀ᶠ σ in 𝓝[>] (0 : ℝ), LocalChordsMinimize (halfBox y ρ) H (ball y σ) := by
+  have hR : (0 : ℝ) < ‖emb y 0‖ + 1 := by positivity
+  obtain ⟨δ, -, hU, σ, hσ, hσδ, hbd⟩ :=
+    exists_bdist_eq_chord hH hR (lt_add_one _) hconv hρ
+  obtain ⟨ε, hε, hεn⟩ := exists_dNor_neg hH hconv
+  filter_upwards [Ioo_mem_nhdsGT (lt_min hσ hε)] with σ' hσ'
+  have hσ'σ : σ' ≤ min σ ε := hσ'.2.le
+  exact localChordsMinimize_of_setup hH hR hU (hσ'σ.trans (min_le_left _ _) |>.trans_lt hσδ)
+    (fun a b ha hb hab => hbd a b (ha.trans_le (hσ'σ.trans (min_le_left _ _)))
+      (hb.trans_le (hσ'σ.trans (min_le_left _ _))) hab)
+    (fun a ha w hw => hεn a 0 (ha.trans_le (hσ'σ.trans (min_le_right _ _)))
+      (by simpa using hε) w hw) le_rfl
 
 end Bnc
 
