@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rows of a cut-cell ladder file (base form: N21 m5-m7, N22 m3, m4) from its finished cells.
+"""Rows of a cut-cell ladder file (N21 m5-m7, N22 m3, m4; N22 m5 with its forms (b)) from its finished cells.
   wire_cut.py row F T CELLS.txt [--stub]   write Ladder/Cut/<F>/Row<T>.lean
   wire_cut.py file F [T...]                write Ladder/Cut/<F>/Tri.lean: the file's named input `Cert.Triples` from its four
                                            rows; the rows T... are hypotheses (a row with open cells has to be listed)
@@ -45,13 +45,14 @@ def gen(F, T, have, stub):
     ns = 'D4Packing.CasePairs.Ladder.Cut.' + F
     mod = P.replace('/', '.') + '.' + F
     imps = [] if stub else ['public import %s.K%s' % (mod, i[1:]) for i in ids if i in have]
+    B = 'def rb :' in open('%s/%s/CutTab.lean' % (P, F)).read()  # forms (b)
     out = '''/-
 Copyright (c) 2026 ATLAS contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.CutAssembly
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.CutAssembly%(b)s
 public import %(mod)s.CutTab
 public import %(mod)s.C%(T)s
 %(imps)s
@@ -74,7 +75,7 @@ open D4Packing.CasePairs.Ladder.%(F)s.Tab
 
 /-- A cell of the row. -/
 abbrev Cell%(T)s (J : Finset (Fin 4)) (cl : Cell) : Prop :=
-  LCut.CellOK (CutTab.bq %(t)s) (CutTab.wq %(t)s) (CutTab.pieces %(t)s) J cl
+  LCut.%(cellok)s J cl
 
 theorem hb : CutTab.bv = Tab.bQ := by
   funext r s; revert r s; decide +kernel
@@ -83,26 +84,35 @@ theorem hw : CutTab.wv = Tab.wQ := by
   funext r s; revert r s; decide +kernel
 
 theorem cells%(H)s :
-    LCut.RowCells (CutTab.bq %(t)s) (CutTab.wq %(t)s) (CutTab.pieces %(t)s) C%(T)s.tab := by
-  unfold LCut.RowCells
+    LCut.%(rowcells)s C%(T)s.tab := by
+  unfold LCut.RowCells%(b)s
   simp only [C%(T)s.tab, %(defs)s, List.forall_mem_cons, List.not_mem_nil,
     IsEmpty.forall_iff, implies_true, and_true]
   exact ⟨%(rows)s⟩
 
 /-- **The triple row `%(t)s` of `%(F)s`** on its domain. -/
 theorem row%(H)s :
-    LCut.RowOK tab ubar upT Tab.bQ Tab.wQ %(t)s := by
-  have h : LCut.RowCells (LCut.bT CutTab.bv %(t)s) (LCut.wT3 CutTab.wv %(t)s)
-      (rowPiecesC tab ubar %(t)s (((tab.ts.zip upT).lookup %(t)s).getD 0 : ℤ) (LCut.bT CutTab.bv %(t)s)
-        (LCut.wT3 CutTab.wv %(t)s)) C%(T)s.tab := cells%(A)s
+    LCut.RowOK%(b)s tab %(rb)subar upT Tab.bQ Tab.wQ %(t)s := by
+  have h : LCut.%(rowcells2)s C%(T)s.tab := cells%(A)s
   rw [hb, hw] at h
   intro ι _ S hS
-  exact LCut.rowOK_of_cells (T := tab) (ubar := ubar) (upT := upT) (b := Tab.bQ) (w := Tab.wQ) (t := %(t)s)
+  exact LCut.rowOK%(b)s_of_cells %(rbh)s(T := tab) (ubar := ubar) (upT := upT) (b := Tab.bQ) (w := Tab.wQ) (t := %(t)s)
     (hA := C%(T)s.hA) (tab := C%(T)s.tab) (by decide +kernel) (by decide +kernel) (by decide +kernel)
     C%(T)s.hcomp C%(T)s.hcov C%(T)s.hfit h S hS
 
 end %(ns)s.Row%(T)s
-''' % dict(mod=mod, T=T, F=F, t=t, ns=ns, imps='\n'.join(imps) + ('\n' if imps else ''), k=len(ids) - len(hyps), n=len(ids), o=len(hyps),
+''' % dict(
+        b='B' if B else '', rb='CutTab.rb ' if B else '',
+        rbh='(rb := CutTab.rb) (S\' := Tab.sysC) CutTab.hsym ⟨Tab.hh_sys, Tab.hn_sys⟩ ' if B else '',
+        cellok=(('CellOKB Tab.sysC tab CutTab.rb %s (CutTab.L %s) (CutTab.bq %s) (CutTab.wq %s)' if B else
+                 'CellOK (CutTab.bq %s) (CutTab.wq %s) (CutTab.pieces %s)') % ((t,) * (4 if B else 3))),
+        rowcells=(('RowCellsB Tab.sysC tab CutTab.rb %s (CutTab.L %s) (CutTab.bq %s) (CutTab.wq %s)' if B else
+                   'RowCells (CutTab.bq %s) (CutTab.wq %s) (CutTab.pieces %s)') % ((t,) * (4 if B else 3))),
+        rowcells2=(('''RowCellsB Tab.sysC tab CutTab.rb T0 (((tab.ts.zip upT).lookup T0).getD 0 : ℤ)
+      (LCut.bT CutTab.bv T0) (LCut.wT3 CutTab.wv T0)''' if B else '''RowCells (LCut.bT CutTab.bv T0) (LCut.wT3 CutTab.wv T0)
+      (rowPiecesC tab ubar T0 (((tab.ts.zip upT).lookup T0).getD 0 : ℤ) (LCut.bT CutTab.bv T0)
+        (LCut.wT3 CutTab.wv T0))''').replace('T0', t)),
+        mod=mod, T=T, F=F, t=t, ns=ns, imps='\n'.join(imps) + ('\n' if imps else ''), k=len(ids) - len(hyps), n=len(ids), o=len(hyps),
            H=''.join('\n    ' + h for h in hyps), A=''.join(' ' + h[1:].split()[0] for h in hyps),
            defs=', '.join('C%s.cells_%s' % (T, n) for n, _, _ in tab), rows=', '.join(rows))
     open('%s/%s/Row%s.lean' % (P, F, T), 'w').write(out)
@@ -113,14 +123,17 @@ def gen_file(F, opened):
     ns, mod, rows = 'D4Packing.CasePairs.Ladder.Cut.' + F, P.replace('/', '.') + '.' + F, sorted(IDX)
     assert set(opened) <= set(rows), opened
     done = [T for T in rows if T not in opened]
+    B = 'def rb :' in open('%s/%s/CutTab.lean' % (P, F)).read()
+    b, rb = ('B', 'Ladder.%s.Tab.CutTab.rb ' % F) if B else ('', '')
     out = '''/-
 Copyright (c) 2026 ATLAS contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.CutAssembly
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.CutAssembly%s
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.Bind.%sCert
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.Cut.%s.CutTab
 %s
 /-!
 # Ladder file `%s`: its triple rows from its cut cells (generated)
@@ -138,13 +151,13 @@ namespace %s.Tri
 theorem triples%s :
     Ladder.%s.Cert.Triples := by
   unfold Ladder.%s.Cert.Triples
-  exact LCut.triples_of_rows rfl %s
+  exact LCut.triples%s_of_rows rfl %s
 
 end %s.Tri
-''' % (F, ''.join('public import %s.Row%s\n' % (mod, T) for T in done), F, ns, F,
-       ''.join('\n    (h%s : LCut.RowOK Ladder.%s.tab Ladder.%s.ubar Ladder.%s.upT Ladder.%s.Tab.bQ Ladder.%s.Tab.wQ %s)'
-               % (T, F, F, F, F, F, IDX[T]) for T in opened),
-       F, F, ' '.join('h' + T if T in opened else 'Row%s.row' % T for T in rows), ns)
+''' % (b, F, F, ''.join('public import %s.Row%s\n' % (mod, T) for T in done), F, ns, F,
+       ''.join('\n    (h%s : LCut.RowOK%s Ladder.%s.tab %sLadder.%s.ubar Ladder.%s.upT Ladder.%s.Tab.bQ Ladder.%s.Tab.wQ %s)'
+               % (T, b, F, rb, F, F, F, F, IDX[T]) for T in opened),
+       F, F, b, ' '.join('h' + T if T in opened else 'Row%s.row' % T for T in rows), ns)
     open('%s/%s/Tri.lean' % (P, F), 'w').write(out)
     print('%s: rows proved %s, open %s' % (F, done, sorted(opened)))
 
