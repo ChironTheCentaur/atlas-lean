@@ -12,10 +12,11 @@ public import MathlibExt.Analysis.Scattering.YiFocusPoint3D
 
 PARTIAL. Yi, arXiv 2612.02842, Prop 3.4: for every `x ∈ M₁°` the matched ray from the fixed
 boundary point `p₀ = φ₀ 0` has a focus time. Proof: the set `A` of interior `x` with a focus whose
-point lies in `M` is nonempty (Prop 3.3), relatively open (Prop 3.1 along nearby rays + the trace
-sign change, `yi_prop34_focus_open`) and relatively closed (`yi_prop34_closed_at`: a limit of foci
-is a critical zero of `R(x, y, ·)` at `p₀`, and then the matched ray reaches `y` at a focus time),
-so `A = M°` (`M°` connected).
+point lies in `M°` is nonempty (Prop 3.3), relatively open (Prop 3.1 along nearby rays + the trace
+sign change, `yi_prop34_focus_open`, with a tube around the focus time keeping the nearby focus
+points in `M°`) and relatively closed (a limit `y` of focus points is not on `∂M` by `hfr`, so
+`y ∈ M°`, `y ≠ p₀`; it is a critical zero of `R(x, y, ·)` at `p₀`, and then the matched ray reaches
+`y` at a focus time), so `A = M°` (`M°` connected).
 
 * `metricHam_initCovector`: `θ_p(z)` is unit.
 * `yi_launch_transverse`: an inward launch covector is transverse to the chart.
@@ -34,9 +35,11 @@ Named inputs, all of them geometric facts of Yi's setting:
   points inward), for both metrics;
 * `hnorm`: the conormal line at `p₀` is spanned by `n` (dimension count, `d = 3`);
 * `hII`: Yi's condition (ii) at `p₀` (`YiCondII` on `{0}`);
-* `hint`: a focus point of an interior point that lies in `M` lies in `M°`. Yi's closedness step
-  states this ("so y interior") but argues only that the limit is not `p₀`; see the handoff.
-* `hseed`: one interior point with a focus in `M` (Prop 3.3; discharged by `yi_focus_seed`, whose
+* `hfr` (`YiFocusAvoidsFrontier`): foci from `p₀` with interior focus points do not accumulate on
+  `∂M` over an interior point. This is the `y ∈ Σ` case of Yi's closedness step (proof of
+  Prop 3.4, p. 14: "If y belongs to Σ, fix p = y. By Proposition 3.2, each yj is the focus from p
+  for xj ... This proves that y ∈ M2°"); it is proved in `YiFocusFrontier3D` the same way.
+* `hseed`: one interior point with a focus in `M°` (Prop 3.3; discharged by `yi_focus_seed`, whose
   inputs are the inward unit conormals `ν₁, ν₂` at `p₀` and their geodesics staying in `M` for a
   short time).
 
@@ -169,8 +172,18 @@ theorem yi_focusTime_unique {U : Set (Ed d)} (hU2 : IsMetricSimpleOn hG2 hR U)
   show yiTraceX hG1 hG2 hR U φ0 (φ0 0) Θ (s, x) = yiTraceX hG1 hG2 hR U φ0 (φ0 0) Θ (s', x)
   rw [yiTraceX_zero_of_focus hG1 hG2 hR hs.2.2, yiTraceX_zero_of_focus hG1 hG2 hR hs'.2.2]
 
+/-- **Foci from `p₀` with interior focus points do not accumulate on `∂M` over `M°`** (the
+`y ∈ Σ` case of Yi's closedness step, Prop 3.4): for `S ⊆ M°` and focus points `Fm x' ∈ M°` from
+`p₀`, no point `(x, y)` with `x ∈ M°`, `y ∈ ∂M` lies in the closure of the graph of `Fm` on `S`.
+Proved from Prop 3.2 over `Σ` and Lemma 3.1 at the launch point `y` in `YiFocusFrontier3D`. -/
+def YiFocusAvoidsFrontier (U M : Set (Ed d)) (φ0 : Ed 2 → Ed d) (n : Ed d) : Prop :=
+  ∀ S : Set (Ed d), ∀ Fm : Ed d → Ed d, S ⊆ interior M →
+    (∀ x' ∈ S, Fm x' ∈ interior M ∧ ∃ s, IsYiFocusTime hG1 hG2 hR U φ0 n x' s ∧
+      (metricFlow hG2 hR s (φ0 0, yiLaunch G2 hG1 hR U φ0 n x')).1 = Fm x') →
+    ∀ x ∈ interior M, ∀ y ∈ frontier M, (x, y) ∉ closure ((fun x' => (x', Fm x')) '' S)
+
 /-- **Yi, Prop 3.4, existence: every interior point has a focus from `p₀ = φ₀ 0`**, with focus
-point in `M`. Clopen argument in `M°`; the named inputs are listed in the module docstring. -/
+point in `M°`. Clopen argument in `M°`; the named inputs are listed in the module docstring. -/
 theorem yi_focus_exists {U M : Set (Ed d)} (hU1 : IsMetricSimpleOn hG1 hR U)
     (hU2 : IsMetricSimpleOn hG2 hR U) (hMc : IsCompact M) (hMU : M ⊆ U)
     (hM2 : IsMetricConvexIn hG2 hR U M) (hΩc : IsPreconnected (interior M))
@@ -182,17 +195,15 @@ theorem yi_focus_exists {U M : Set (Ed d)} (hU1 : IsMetricSimpleOn hG1 hR U)
     (hin1 : ∀ x ∈ M, x ≠ φ0 0 → 0 < ⟪n, G1 (φ0 0) (metricInitCovector hG1 hR U (φ0 0) x)⟫)
     (hin2 : ∀ y ∈ M, y ≠ φ0 0 → 0 < ⟪n, G2 (φ0 0) (metricInitCovector hG2 hR U (φ0 0) y)⟫)
     (hII : YiCondII hG1 hG2 hR U M φ0 {0})
-    (hint : ∀ x ∈ interior M, ∀ s, IsYiFocusTime hG1 hG2 hR U φ0 n x s →
-      (metricFlow hG2 hR s (φ0 0, yiLaunch G2 hG1 hR U φ0 n x)).1 ∈ M →
-      (metricFlow hG2 hR s (φ0 0, yiLaunch G2 hG1 hR U φ0 n x)).1 ∈ interior M)
+    (hfr : YiFocusAvoidsFrontier hG1 hG2 hR U M φ0 n)
     (hseed : ∃ x ∈ interior M, ∃ s, IsYiFocusTime hG1 hG2 hR U φ0 n x s ∧
-      (metricFlow hG2 hR s (φ0 0, yiLaunch G2 hG1 hR U φ0 n x)).1 ∈ M) :
+      (metricFlow hG2 hR s (φ0 0, yiLaunch G2 hG1 hR U φ0 n x)).1 ∈ interior M) :
     ∀ x ∈ interior M, ∃ s, IsYiFocusTime hG1 hG2 hR U φ0 n x s ∧
-      (metricFlow hG2 hR s (φ0 0, yiLaunch G2 hG1 hR U φ0 n x)).1 ∈ M := by
+      (metricFlow hG2 hR s (φ0 0, yiLaunch G2 hG1 hR U φ0 n x)).1 ∈ interior M := by
   set p0 := φ0 0 with hp0_def
   set Θ := yiLaunch G2 hG1 hR U φ0 n with hΘ_def
   set A := {x | ∃ s, IsYiFocusTime hG1 hG2 hR U φ0 n x s ∧
-    (metricFlow hG2 hR s (p0, Θ x)).1 ∈ M} with hA_def
+    (metricFlow hG2 hR s (p0, Θ x)).1 ∈ interior M} with hA_def
   have hp0M : p0 ∈ M := hMc.isClosed.frontier_subset hp0
   have hp0U : p0 ∈ U := hMU hp0M
   have hxp : ∀ x ∈ interior M, x ≠ p0 := fun x hx h => hp0.2 (h ▸ hx)
@@ -274,11 +285,10 @@ theorem yi_focus_exists {U M : Set (Ed d)} (hU1 : IsMetricSimpleOn hG1 hR U)
     exact hsemi x hx hne s hs.1 hsθ (hrayM x hx hne τ hτ hτθ hτM s ⟨hs.1, hs.2.le⟩)
   -- openness
   have hopen : ∀ x0 ∈ A ∩ interior M, ∃ W ∈ 𝓝 x0, W ∩ interior M ⊆ A ∩ interior M := by
-    rintro x0 ⟨⟨s0, hfoc0, hy0M⟩, hx0⟩
+    rintro x0 ⟨⟨s0, hfoc0, hy0i⟩, hx0⟩
     have hx0M := interior_subset hx0
     have hne0 := hxp x0 hx0
     have hu0 := (hspec x0 hx0M hne0).1
-    have hy0i := hint x0 hx0 s0 hfoc0 hy0M
     have hcs : Continuous (fun s : ℝ => (s • Θ x0, (metricFlow hG2 hR s (p0, Θ x0)).1)) :=
       (continuous_id.smul continuous_const).prodMk
         (continuous_fst.comp (hfl.comp (continuous_const.prodMk continuous_id)))
@@ -300,6 +310,26 @@ theorem yi_focus_exists {U M : Set (Ed d)} (hU1 : IsMetricSimpleOn hG1 hR U)
       have h := hpos s0 ⟨hs0, by linarith⟩ (yiBasis 0) (yiBasis_ne_zero 0)
       rw [hfoc0.2.2 _ (yiBasis_ne_zero 0)] at h
       exact lt_irrefl 0 h
+    -- the dichotomy's focus time is `s0`
+    have hs₀eq : s₀ = s0 := by
+      rcases lt_trichotomy s0 s₀ with h | h | h
+      · have h' := hbef s0 ⟨hs0, h⟩ (yiBasis 0) (yiBasis_ne_zero 0)
+        rw [hfoc0.2.2 _ (yiBasis_ne_zero 0)] at h'
+        exact absurd h' (lt_irrefl 0)
+      · exact h.symm
+      · have h' := haft s0 ⟨h, by linarith⟩ (yiBasis 0) (yiBasis_ne_zero 0)
+        rw [hfoc0.2.2 _ (yiBasis_ne_zero 0)] at h'
+        exact absurd h' (lt_irrefl 0)
+    -- a window `[a, b]` around `s0` on which the ray from `x0` stays in `M°`
+    set δ := min ε s0 / 2 with hδ_def
+    have hδ : 0 < δ := by positivity
+    have hδε : δ ≤ ε / 2 := by have := min_le_left ε s0; linarith
+    have hδs : δ ≤ s0 / 2 := by have := min_le_right ε s0; linarith
+    set a := s0 - δ with ha_def
+    set b := s0 + δ / 2 with hb_def
+    have ha : 0 < a := by linarith
+    have hab : a < b := by linarith
+    have hbs1 : b < s1 := by linarith
     have hΘ0 := hΘc x0 hx0
     have hc1 : ContinuousAt (fun x => s1 • Θ x) x0 := hΘ0.continuousAt.const_smul s1
     have hc2 : ContinuousAt (fun x => (metricFlow hG2 hR s1 (p0, Θ x)).1) x0 := by
@@ -312,55 +342,66 @@ theorem yi_focus_exists {U M : Set (Ed d)} (hU1 : IsMetricSimpleOn hG1 hR U)
     have hcx : ContinuousAt (fun x => (s1 • Θ x, (metricFlow hG2 hR s1 (p0, Θ x)).1)) x0 :=
       hc1.prodMk hc2
     have hevx := hcx.eventually (prod_mem_nhds (hPDo.mem_nhds hs1.1) (hΩo.mem_nhds hs1.2))
-    have hsm : 0 < s₀ / 2 := by linarith [hs₀.1]
-    have hsmp : s₀ / 2 < (s₀ + s1) / 2 := by linarith [hs₀.1, hs₀.2]
-    have hspτ : (s₀ + s1) / 2 < s1 := by linarith [hs₀.2]
+    -- tube: near `x0` the rays stay in `M°` on `[a, b]`
+    have htube : ∀ᶠ x in 𝓝 x0, ∀ s ∈ Icc a b, (metricFlow hG2 hR s (p0, Θ x)).1 ∈ interior M := by
+      refine isCompact_Icc.eventually_forall_of_forall_eventually fun s hs => ?_
+      have hsi : (metricFlow hG2 hR s (p0, Θ x0)).1 ∈ interior M := (hball (y := s) (by
+        rw [Real.dist_eq, abs_lt]; constructor <;> linarith [hs.1, hs.2])).2
+      have hin : ContinuousAt (fun z : Ed d × ℝ => (((p0, Θ z.1) : Phase d), z.2)) (x0, s) :=
+        (continuousAt_const.prodMk (ContinuousAt.comp (g := Θ) (f := Prod.fst) (x := (x0, s))
+          hΘ0.continuousAt continuousAt_fst)).prodMk continuousAt_snd
+      have hcz : ContinuousAt (fun z : Ed d × ℝ => (metricFlow hG2 hR z.2 (p0, Θ z.1)).1)
+          (x0, s) :=
+        ContinuousAt.comp (g := Prod.fst)
+          (f := fun z : Ed d × ℝ => metricFlow hG2 hR z.2 (p0, Θ z.1)) (x := (x0, s))
+          continuous_fst.continuousAt (ContinuousAt.comp
+            (g := fun q : Phase d × ℝ => metricFlow hG2 hR q.2 q.1)
+            (f := fun z : Ed d × ℝ => (((p0, Θ z.1) : Phase d), z.2)) (x := (x0, s))
+            hfl.continuousAt hin)
+      exact hcz.eventually (hΩo.mem_nhds hsi)
     have hop := yi_prop34_focus_open hG1 hG2 hR hU1 hU2 hφ0 rfl hp0U hΘ0 hu0 (hMU hx0M) hne0
-      hsm hsmp hspτ hs1.1 (hbef _ ⟨hsm, by linarith [hs₀.1]⟩)
-      (haft _ ⟨by linarith [hs₀.2], hspτ⟩) (τ := fun _ => s1) (by
+      ha hab hbs1 hs1.1 (hbef _ ⟨ha, by linarith⟩) (haft _ ⟨by linarith, hbs1⟩)
+      (τ := fun _ => s1) (by
         filter_upwards [hevx, hΩo.mem_nhds hx0] with x hx hxΩ
-        exact ⟨hspτ, hdich x (interior_subset hxΩ) (hxp x hxΩ) s1 hs1pos hx.1
+        exact ⟨hbs1, hdich x (interior_subset hxΩ) (hxp x hxΩ) s1 hs1pos hx.1
           (interior_subset hx.2)⟩)
-    refine ⟨_, hop.and hevx, fun x ⟨⟨⟨s, hs, hzero⟩, hxPD, hxM1⟩, hxΩ⟩ => ⟨⟨s, ?_, ?_⟩, hxΩ⟩⟩
+    refine ⟨_, hop.and (hevx.and htube),
+      fun x ⟨⟨⟨s, hs, hzero⟩, ⟨hxPD, _⟩, hxt⟩, hxΩ⟩ => ⟨⟨s, ?_, ?_⟩, hxΩ⟩⟩
     · have hu := (hspec x (interior_subset hxΩ) (hxp x hxΩ)).1
-      have hspos : 0 < s := hsm.trans hs.1
+      have hspos : 0 < s := ha.trans hs.1
       exact ⟨hspos, (ray_mem hG2 hR hU2 hp0U hu hs1pos hxPD ⟨hspos, by linarith [hs.2]⟩).1,
         hzero⟩
-    · have hspos : 0 < s := hsm.trans hs.1
-      exact hrayM x (interior_subset hxΩ) (hxp x hxΩ) s1 hs1pos hxPD (interior_subset hxM1) s
-        ⟨hspos, by linarith [hs.2]⟩
-  -- closedness
+    · exact hxt s ⟨hs.1.le, hs.2.le⟩
+  -- closedness: a limit of foci with interior points is a focus with an interior point
   have hclosed : ∀ x ∈ interior M, x ∈ closure (A ∩ interior M) → x ∈ A ∩ interior M := by
     intro x hx hxcl
     have hxM := interior_subset hx
     have hne := hxp x hx
     obtain ⟨hu, hinx⟩ := hspec x hxM hne
     have hS : ∀ x' ∈ A ∩ interior M, ∃ s, IsYiFocusTime hG1 hG2 hR U φ0 n x' s ∧
-        (metricFlow hG2 hR s (p0, Θ x')).1 ∈ M := fun x' h => h.1
+        (metricFlow hG2 hR s (p0, Θ x')).1 ∈ interior M := fun x' h => h.1
     choose! sA hsA using hS
-    have hevu : ∀ᶠ x' in 𝓝 x, metricHam G2 (p0, Θ x') = 1 / 2 := by
-      filter_upwards [hΩo.mem_nhds hx] with x' hx'
-      exact (hspec x' (interior_subset hx') (hxp x' hx')).1
-    have hevt : ∀ᶠ x' in 𝓝 x, ∀ v, v ≠ 0 →
-        fderiv ℝ φ0 0 v ∉ Submodule.span ℝ {G2 p0 (Θ x')} := by
-      filter_upwards [hΩo.mem_nhds hx] with x' hx'
-      exact htr x' (interior_subset hx') (hxp x' hx')
-    obtain ⟨y, hyM, hyp, hcz⟩ := yi_prop34_closed_at hG1 hG2 hR hU1 hU2 hφ0 rfl hp0U (hΘc x hx)
-      (hMU hxM) hne hevu hevt (S := A ∩ interior M) hMc hMU
-      (Fm := fun x' => (metricFlow hG2 hR (sA x') (p0, Θ x')).1)
-      (fun x' hx' => (hsA x' hx').2)
-      (fun x' hx' => ⟨sA x', (hsA x' hx').1.1, (hsA x' hx').1.2.1, rfl, yiBasis 0,
-        yiBasis_ne_zero 0, (hsA x' hx').1.2.2 _ (yiBasis_ne_zero 0)⟩)
-      (fun x' hx' => by
+    set Fm : Ed d → Ed d := fun x' => (metricFlow hG2 hR (sA x') (p0, Θ x')).1 with hFm_def
+    obtain ⟨y, hyM, hy⟩ := exists_mem_closure_graph hMc (S := A ∩ interior M) (f := Fm)
+      (fun x' hx' => interior_subset (hsA x' hx').2) hxcl
+    -- Yi's `y ∈ Σ` case: the limit is not on the boundary
+    have hyi : y ∈ interior M := by
+      by_contra hyi
+      exact hfr (A ∩ interior M) Fm inter_subset_right
+        (fun x' hx' => ⟨(hsA x' hx').2, sA x', (hsA x' hx').1, rfl⟩) x hx y
+        ⟨subset_closure hyM, hyi⟩ hy
+    have hyp : y ≠ p0 := fun h => hp0.2 (by rw [← h]; exact hyi)
+    have hcz := yi_prop34_criticalZero_of_mem_closure hG1 hG2 hR hU1 hU2 hφ0 rfl hp0U (hMU hxM)
+      (hMU hyM) hne hyp (closure_mono (by
+        rintro _ ⟨x', hx', rfl⟩
         have hx'M := interior_subset hx'.2
         have hne' := hxp x' hx'.2
         exact yi_prop32_criticalZero_of_focus hG1 hG2 hR hU1 hU2 hφ0 (w := 0) hp0U (hMU hx'M)
           hne' (hspec x' hx'M hne').1 (hmatch x') (hsA x' hx').1.1 (hsA x' hx').1.2.1
-          (by rw [shiftChart_zero_eq]; exact (hsA x' hx').1.2.2))
-      hxcl
+          (by rw [shiftChart_zero_eq]; exact (hsA x' hx').1.2.2)) hy)
     obtain ⟨hℓ, hℓθ, hreach, hzero⟩ := yi_reach_polar_of_criticalZero hG1 hG2 hR hU1 hU2 hφ0
       (w := 0) hp0U (hMU hxM) (hMU hyM) hne hyp hcz hu (hmatch x) hnorm hinx (hin2 y hyM hyp)
-    refine ⟨⟨_, ⟨hℓ, hℓθ, fun v _ => ?_⟩, by rw [hreach]; exact hyM⟩, hx⟩
+    refine ⟨⟨_, ⟨hℓ, hℓθ, fun v _ => ?_⟩, by rw [hreach]; exact hyi⟩, hx⟩
     have h := hzero v
     rwa [shiftChart_zero_eq] at h
   obtain ⟨xs, hxs, hseed'⟩ := hseed
@@ -384,10 +425,11 @@ theorem yi_focus_seed {U M : Set (Ed d)} (hU1 : IsMetricSimpleOn hG1 hR U)
     (hcon1 : ∀ u, ⟪ν1, fderiv ℝ φ0 0 u⟫ = 0) (hcon2 : ∀ u, ⟪ν2, fderiv ℝ φ0 0 u⟫ = 0)
     (hin1 : 0 < ⟪n, G1 (φ0 0) ν1⟫) (hin2 : 0 < ⟪n, G2 (φ0 0) ν2⟫)
     (hMray : ∃ τM > 0, ∀ s ∈ Ioc 0 τM,
-      (metricFlow hG1 hR s (φ0 0, ν1)).1 ∈ interior M ∧ (metricFlow hG2 hR s (φ0 0, ν2)).1 ∈ M)
+      (metricFlow hG1 hR s (φ0 0, ν1)).1 ∈ interior M ∧
+        (metricFlow hG2 hR s (φ0 0, ν2)).1 ∈ interior M)
     (hII : YiCondII hG1 hG2 hR U M φ0 {0}) :
     ∃ x ∈ interior M, ∃ s, IsYiFocusTime hG1 hG2 hR U φ0 n x s ∧
-      (metricFlow hG2 hR s (φ0 0, yiLaunch G2 hG1 hR U φ0 n x)).1 ∈ M := by
+      (metricFlow hG2 hR s (φ0 0, yiLaunch G2 hG1 hR U φ0 n x)).1 ∈ interior M := by
   set p0 := φ0 0 with hp0_def
   obtain ⟨τM, hτM, hMr⟩ := hMray
   have hbdry : ∀ w ∈ ({0} : Set (Ed 2)), ∀ v,
@@ -399,7 +441,8 @@ theorem yi_focus_seed {U M : Set (Ed d)} (hU1 : IsMetricSimpleOn hG1 hR U)
     (by rintro w rfl; exact hp0U) (by rintro w rfl; exact hν1) (by rintro w rfl; exact hν2)
     (by rintro w rfl; exact hcon1) (by rintro w rfl; exact hcon2) (by rintro w rfl; exact hinj)
     hbdry ⟨τM, hτM, fun w hw s hs => by
-      obtain rfl := hw; exact ⟨interior_subset (hMr s hs).1, (hMr s hs).2⟩⟩ hII
+      obtain rfl := hw
+      exact ⟨interior_subset (hMr s hs).1, interior_subset (hMr s hs).2⟩⟩ hII
   set t := min (t0 / 2) (τM / 4) with ht_def
   have htpos : 0 < t := by positivity
   have htt0 : t < t0 := (min_le_left _ _).trans_lt (by linarith)
@@ -432,7 +475,7 @@ theorem yi_focus_seed {U M : Set (Ed d)} (hU1 : IsMetricSimpleOn hG1 hR U)
     refine smul_mem_metricPolarDomain_of_flow hG2 hR hν2 hs₀pos fun s hs => ?_
     rcases hs.1.eq_or_lt with h | h
     · rw [← h, metricFlow_zero]; exact hp0U
-    · exact hMU (hMr s ⟨h, hs.2.trans hs₀τ⟩).2
+    · exact hMU (interior_subset (hMr s ⟨h, hs.2.trans hs₀τ⟩).2)
   refine ⟨x, hxΩ, s₀, ⟨hs₀pos, by rw [hΘ]; exact hsν2, fun v hv => ?_⟩, ?_⟩
   · have h := hzero v hv
     rw [shiftChart_zero_eq] at h
@@ -453,20 +496,19 @@ theorem yi_focus_all {U M : Set (Ed d)} (hU1 : IsMetricSimpleOn hG1 hR U)
     (hin1 : ∀ x ∈ M, x ≠ φ0 0 → 0 < ⟪n, G1 (φ0 0) (metricInitCovector hG1 hR U (φ0 0) x)⟫)
     (hin2 : ∀ y ∈ M, y ≠ φ0 0 → 0 < ⟪n, G2 (φ0 0) (metricInitCovector hG2 hR U (φ0 0) y)⟫)
     (hII : YiCondII hG1 hG2 hR U M φ0 {0})
-    (hint : ∀ x ∈ interior M, ∀ s, IsYiFocusTime hG1 hG2 hR U φ0 n x s →
-      (metricFlow hG2 hR s (φ0 0, yiLaunch G2 hG1 hR U φ0 n x)).1 ∈ M →
-      (metricFlow hG2 hR s (φ0 0, yiLaunch G2 hG1 hR U φ0 n x)).1 ∈ interior M)
+    (hfr : YiFocusAvoidsFrontier hG1 hG2 hR U M φ0 n)
     {ν1 ν2 : Ed d} (hν1 : metricHam G1 (φ0 0, ν1) = 1 / 2) (hν2 : metricHam G2 (φ0 0, ν2) = 1 / 2)
     (hcon1 : ∀ u, ⟪ν1, fderiv ℝ φ0 0 u⟫ = 0) (hcon2 : ∀ u, ⟪ν2, fderiv ℝ φ0 0 u⟫ = 0)
     (hν1in : 0 < ⟪n, G1 (φ0 0) ν1⟫) (hν2in : 0 < ⟪n, G2 (φ0 0) ν2⟫)
     (hMray : ∃ τM > 0, ∀ s ∈ Ioc 0 τM,
-      (metricFlow hG1 hR s (φ0 0, ν1)).1 ∈ interior M ∧ (metricFlow hG2 hR s (φ0 0, ν2)).1 ∈ M) :
+      (metricFlow hG1 hR s (φ0 0, ν1)).1 ∈ interior M ∧
+        (metricFlow hG2 hR s (φ0 0, ν2)).1 ∈ interior M) :
     ∀ x ∈ interior M, IsYiFocusTime hG1 hG2 hR U φ0 n x (yiFocusTime hG1 hG2 hR U φ0 n x) ∧
       (∀ s, IsYiFocusTime hG1 hG2 hR U φ0 n x s → s = yiFocusTime hG1 hG2 hR U φ0 n x) ∧
       yiF hG1 hG2 hR U φ0 n x ∈ interior M := by
   have hp0U : φ0 0 ∈ U := hMU (hMc.isClosed.frontier_subset hp0)
   have hex := yi_focus_exists hG1 hG2 hR hU1 hU2 hMc hMU hM2 hΩc hφ0 hp0 hn hcon hinj hnorm hbd
-    hin1 hin2 hII hint (yi_focus_seed hG1 hG2 hR hU1 hU2 hMU hφ0 hp0U hn hcon hinj hnorm hbd hν1 hν2
+    hin1 hin2 hII hfr (yi_focus_seed hG1 hG2 hR hU1 hU2 hMU hφ0 hp0U hn hcon hinj hnorm hbd hν1 hν2
       hcon1 hcon2 hν1in hν2in hMray hII)
   intro x hx
   have hxM := interior_subset hx
@@ -480,7 +522,7 @@ theorem yi_focus_all {U M : Set (Ed d)} (hU1 : IsMetricSimpleOn hG1 hR U)
   have heq := yiFocusTime_eq_of_unique hG1 hG2 hR hs huniq
   refine ⟨heq ▸ hs, fun s' hs' => heq ▸ huniq s' hs', ?_⟩
   rw [yiF_eq, heq]
-  exact hint x hx s hs hsM
+  exact hsM
 
 /-- **Yi, Prop 3.4, smoothness: `F = yiF` is differentiable on `M°`** (`C¹` at each interior point;
 the focus time is the unique zero of the trace, so `yiFocusTime` is the local `C¹` focus time of
@@ -496,17 +538,16 @@ theorem yi_focus_contDiffAt {U M : Set (Ed d)} (hU1 : IsMetricSimpleOn hG1 hR U)
     (hin1 : ∀ x ∈ M, x ≠ φ0 0 → 0 < ⟪n, G1 (φ0 0) (metricInitCovector hG1 hR U (φ0 0) x)⟫)
     (hin2 : ∀ y ∈ M, y ≠ φ0 0 → 0 < ⟪n, G2 (φ0 0) (metricInitCovector hG2 hR U (φ0 0) y)⟫)
     (hII : YiCondII hG1 hG2 hR U M φ0 {0})
-    (hint : ∀ x ∈ interior M, ∀ s, IsYiFocusTime hG1 hG2 hR U φ0 n x s →
-      (metricFlow hG2 hR s (φ0 0, yiLaunch G2 hG1 hR U φ0 n x)).1 ∈ M →
-      (metricFlow hG2 hR s (φ0 0, yiLaunch G2 hG1 hR U φ0 n x)).1 ∈ interior M)
+    (hfr : YiFocusAvoidsFrontier hG1 hG2 hR U M φ0 n)
     {ν1 ν2 : Ed d} (hν1 : metricHam G1 (φ0 0, ν1) = 1 / 2) (hν2 : metricHam G2 (φ0 0, ν2) = 1 / 2)
     (hcon1 : ∀ u, ⟪ν1, fderiv ℝ φ0 0 u⟫ = 0) (hcon2 : ∀ u, ⟪ν2, fderiv ℝ φ0 0 u⟫ = 0)
     (hν1in : 0 < ⟪n, G1 (φ0 0) ν1⟫) (hν2in : 0 < ⟪n, G2 (φ0 0) ν2⟫)
     (hMray : ∃ τM > 0, ∀ s ∈ Ioc 0 τM,
-      (metricFlow hG1 hR s (φ0 0, ν1)).1 ∈ interior M ∧ (metricFlow hG2 hR s (φ0 0, ν2)).1 ∈ M) :
+      (metricFlow hG1 hR s (φ0 0, ν1)).1 ∈ interior M ∧
+        (metricFlow hG2 hR s (φ0 0, ν2)).1 ∈ interior M) :
     ∀ x ∈ interior M, ContDiffAt ℝ 1 (yiF hG1 hG2 hR U φ0 n) x := by
   have hall := yi_focus_all hG1 hG2 hR hU1 hU2 hMc hMU hM2 hΩc hφ0 hp0 hn hcon hinj hnorm hbd
-    hin1 hin2 hII hint hν1 hν2 hcon1 hcon2 hν1in hν2in hMray
+    hin1 hin2 hII hfr hν1 hν2 hcon1 hcon2 hν1in hν2in hMray
   set p0 := φ0 0 with hp0_def
   set Θ := yiLaunch G2 hG1 hR U φ0 n with hΘ_def
   have hp0M : p0 ∈ M := hMc.isClosed.frontier_subset hp0
