@@ -480,4 +480,115 @@ theorem exists_abs_pairing_edgeDatum_sub_liftS_le {L c_min C_max : ℝ} (hL : 0 
 
 end Lift
 
+section Green
+
+open MathlibExt.Analysis.Scattering.CalderonEndToEndDtN3D
+open MathlibExt.Analysis.Scattering.NonVacuousPartialDataCalderon3D
+
+/-- The coordinate Laplacian `Σⱼ ∂ⱼ∂ⱼ v`. -/
+def lapR (v : MathlibExt.Analysis.Scattering.HelmholtzVolumeScattering.R3 → ℝ)
+    (x : MathlibExt.Analysis.Scattering.HelmholtzVolumeScattering.R3) : ℝ :=
+  ∑ j : Fin 3, gradVec (fun z => gradVec v z j) x j
+
+theorem divAnisoOpR_isoMat3_one (v : MathlibExt.Analysis.Scattering.HelmholtzVolumeScattering.R3 → ℝ)
+    (x : MathlibExt.Analysis.Scattering.HelmholtzVolumeScattering.R3) :
+    divAnisoOpR (isoMat3 fun _ => 1) v x = lapR v x := by
+  unfold divAnisoOpR lapR
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Finset.sum_eq_single i]
+  · simp [isoMat3_apply, gradVec]
+  · intro j _ hji
+    simp [isoMat3_apply, Ne.symm hji]
+  · simp
+
+/-- **Face Green identity for the Laplace DtN pairing.** For `C²` data `v` and a `C²` test `h`
+whose trace lives on the face `{x₀ = L/2}` only,
+`⟨Λ₁ v, h⟩ = ∫_{x₀ = L/2} h ∂₀v − ∫_Q h Δv − ∫_Q w Δh`, where `w = u_v − v ∈ H¹₀` is the
+correction of the weak lift. -/
+theorem pairing_one_eq_face_sub_interior {L c_min C_max : ℝ} (hL : 0 < L) (hc_min : 0 < c_min)
+    (hA : ∀ i j : Fin 3, Continuous (fun x => isoMat3 (fun _ => 1) x i j))
+    (hE : IsAnisoElliptic c_min C_max (isoMat3 fun _ => 1))
+    {v h : MathlibExt.Analysis.Scattering.HelmholtzVolumeScattering.R3 → ℝ}
+    (hv : ContDiff ℝ 2 v) (hh : ContDiff ℝ 2 h)
+    (hhb : ∀ (j : Fin 3) (y : Fin 2 → ℝ), y ∈ boxCube 2 L →
+      (j ≠ 0 → h (boxPoint b3 j (L / 2) y) = 0) ∧ h (boxPoint b3 j (-L / 2) y) = 0) :
+    weakAnisoDtNPairing hL hc_min hA hE (embH1 L hL v (hv.of_le (by norm_num)))
+        (embH1 L hL h (hh.of_le (by norm_num))) =
+      (∫ y in boxCube 2 L, h (boxPoint b3 0 (L / 2) y) * gradVec v (boxPoint b3 0 (L / 2) y) 0) -
+        (∫ x in boxSetND b3 L, h x * lapR v x) -
+        ∫ x, lapR h x * (((weakAnisoDirichletLift hL hc_min hA hE
+            (embH1 L hL v (hv.of_le (by norm_num))) - embH1 L hL v (hv.of_le (by norm_num))).1 x :
+              EuclideanSpace ℝ (Fin 4)) 0) ∂(μBox3 L) := by
+  set V := embH1 L hL v (hv.of_le (by norm_num))
+  set Hh := embH1 L hL h (hh.of_le (by norm_num))
+  set w := weakAnisoDirichletLift hL hc_min hA hE V - V
+  have hw : w ∈ H10Box3 L hL := weakAnisoDirichletLift_sub_mem hL hc_min hA hE V
+  have hsymm : ∀ x, (isoMat3 (fun _ => (1 : ℝ)) x).IsSymm := fun x => (hE x).1
+  -- split the lift
+  have e0 : weakAnisoDtNPairing hL hc_min hA hE V Hh =
+      h1AnisoBilin L (isoMat3 fun _ => 1) V Hh + h1AnisoBilin L (isoMat3 fun _ => 1) w Hh := by
+    unfold weakAnisoDtNPairing
+    rw [← h1AnisoBilin_add_left hc_min hA hE]
+    congr 1
+    simp [w]
+  -- the correction term
+  have hAc2 : ∀ i j : Fin 3, ContDiff ℝ 2 (fun x => isoMat3 (fun _ => (1 : ℝ)) x i j) :=
+    fun i j => contDiff_isoMat3 contDiff_const i j
+  have e1 : h1AnisoBilin L (isoMat3 fun _ => 1) w Hh =
+      -∫ x, lapR h x * ((w.1 x : EuclideanSpace ℝ (Fin 4)) 0) ∂(μBox3 L) := by
+    rw [h1AnisoBilin_symm hsymm, h1AnisoBilin_embH1_eq_neg_div hL hc_min hAc2 hE hh hw]
+    simp_rw [divAnisoOpR_isoMat3_one]
+  -- the smooth term by Green's first identity
+  have e2 : h1AnisoBilin L (isoMat3 fun _ => 1) V Hh =
+      (∫ y in boxCube 2 L, h (boxPoint b3 0 (L / 2) y) * gradVec v (boxPoint b3 0 (L / 2) y) 0) -
+        ∫ x in boxSetND b3 L, h x * lapR v x := by
+    rw [h1AnisoBilin_embH1]
+    have hgr := box_greens_first_identity_R3 hL hh hv
+    have hdot : ∀ x, dotProduct (gradVec v x) ((isoMat3 (fun _ => (1 : ℝ)) x).mulVec (gradVec h x)) =
+        ∑ j : Fin 3, gradVec h x j * gradVec v x j := by
+      intro x
+      simp only [isoMat3, Matrix.one_mulVec, one_smul, dotProduct]
+      exact Finset.sum_congr rfl fun j _ => mul_comm _ _
+    have hgv : ∀ j, ContDiff ℝ 1 (fun z => gradVec v z j) := fun j =>
+      (ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single j (1 : ℝ))).contDiff.comp
+        (contDiff_succ_iff_fderiv.mp hv).2.2
+    have hc1 : Continuous fun x => h x * lapR v x := by
+      unfold lapR
+      exact hh.continuous.mul (continuous_finsetSum _ fun j _ =>
+        continuous_gradVec_coord_h1 (hgv j) j)
+    have hc2 : Continuous fun x => ∑ j : Fin 3, gradVec h x j * gradVec v x j :=
+      continuous_finsetSum _ fun j _ => (continuous_gradVec_coord_h1 (hh.of_le (by norm_num)) j).mul
+        (continuous_gradVec_coord_h1 (hv.of_le (by norm_num)) j)
+    have hi : ∀ {f : MathlibExt.Analysis.Scattering.HelmholtzVolumeScattering.R3 → ℝ},
+        Continuous f → IntegrableOn f (boxSetND b3 L) := fun hf =>
+      (hf.continuousOn.integrableOn_compact (isCompact_closedBox3 L)).mono_set
+        (boxSetND_subset_closedBox3 L)
+    have hsum : (∑ j : Fin 3, ∫ y in boxCube 2 L,
+        (h (boxPoint b3 j (L / 2) y) * gradVec v (boxPoint b3 j (L / 2) y) j -
+         h (boxPoint b3 j (-L / 2) y) * gradVec v (boxPoint b3 j (-L / 2) y) j)) =
+        ∫ y in boxCube 2 L, h (boxPoint b3 0 (L / 2) y) * gradVec v (boxPoint b3 0 (L / 2) y) 0 := by
+      rw [Fin.sum_univ_three]
+      have hz : ∀ j : Fin 3, ∫ y in boxCube 2 L,
+          (h (boxPoint b3 j (L / 2) y) * gradVec v (boxPoint b3 j (L / 2) y) j -
+           h (boxPoint b3 j (-L / 2) y) * gradVec v (boxPoint b3 j (-L / 2) y) j) =
+          ∫ y in boxCube 2 L, (if j = 0 then h (boxPoint b3 j (L / 2) y) *
+            gradVec v (boxPoint b3 j (L / 2) y) j else 0) := by
+        intro j
+        refine setIntegral_congr_fun (measurableSet_boxCube 2 L) fun y hy => ?_
+        obtain ⟨hp, hn⟩ := hhb j y hy
+        split_ifs with hj
+        · rw [hn]; ring
+        · rw [hp hj, hn]; ring
+      rw [hz 0, hz 1, hz 2]
+      simp
+    unfold anisoWeakBilin anisoWeakEnergy
+    simp_rw [hdot]
+    have hgr' : ∫ x in boxSetND b3 L, (h x * lapR v x +
+        ∑ j : Fin 3, gradVec h x j * gradVec v x j) = _ := hgr
+    rw [← hsum, ← hgr', integral_add (hi hc1) (hi hc2)]
+    ring
+  rw [e0, e1, e2]; ring
+
+end Green
+
 end MathlibExt.Analysis.Scattering.EdgeDtNKernel3D
