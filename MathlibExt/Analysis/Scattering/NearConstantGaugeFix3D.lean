@@ -7,6 +7,8 @@ module
 
 public import MathlibExt.Analysis.Scattering.NearConstantGaugeAssembly3D
 public import MathlibExt.Analysis.Scattering.NearConstantLogStabilityFix3D
+public import MathlibExt.Analysis.Scattering.CollarInterpolation3D
+public import MathlibExt.Analysis.Scattering.GaugeRegularityAssembly3D
 
 /-!
 # A gauge that fixes the measured cube (rung T2-L4)
@@ -638,11 +640,7 @@ section Assembly
 
 open MathlibExt.Analysis.Scattering.NearConstantLogStabilityFix3D (GaugeWithErrorFix)
 
-/-- The closed exterior collar `Q̄_{L+1/2} ∖ Q_L` (as in `CollarInterpolation3D`). -/
-def collarW (L : ℝ) : Set R3 := {x | (∃ j, L / 2 ≤ |x j|) ∧ ∀ j, |x j| ≤ (L + 1 / 2) / 2}
-
-/-- The inner collar of width `2η` inside `Q_L` (as in `CollarInterpolation3D`). -/
-def innerZ (L η : ℝ) : Set R3 := {x | (∃ j, L / 2 - 2 * η ≤ |x j|) ∧ ∀ j, |x j| < L / 2}
+open MathlibExt.Analysis.Scattering.CollarInterpolation3D (collarW innerZ)
 
 /-- **Named input (paper §2-§3, (3.1)).** The `C⁶` representative `w` of the corrector `v_j`
 vanishes on the exterior collar when `ε = 0`, and on the inner collar of width `2η` its
@@ -1053,5 +1051,302 @@ theorem gauge_with_error_fix {L : ℝ} (hL : 0 < L) (hCR : CollarRegularity L hL
       (by linarith) hδ0 hε
 
 end Assembly
+
+/-! ### The collar input from interpolation and ray transfer (rung T2-L4b) -/
+
+section CollarInput
+
+open MathlibExt.Analysis.Scattering.CollarInterpolation3D
+
+variable {L : ℝ} (hL : 0 < L) {P : R3 → Matrix (Fin 3) (Fin 3) ℝ}
+  (hPc : ∀ i j, Continuous fun x => (1 + P x) i j)
+  (hE : IsAnisoElliptic (1 / 2) 2 fun x => 1 + P x)
+
+theorem collarW_subset (L : ℝ) : collarW L ⊆ boxSetND b3 (L + 3 / 4) := fun y hy => by
+  rw [mem_boxSetND_iff]; intro i
+  have h := abs_le.1 (hy.2 i)
+  constructor <;> linarith [h.1, h.2]
+
+/-- Almost every point of the closed collar lies off the half-open cube `Q_L`. -/
+theorem ae_collarW_notMem (L : ℝ) :
+    ∀ᵐ y ∂(volume.restrict (collarW L)), y ∉ boxSetND b3 L := by
+  have hnull : volume (⋃ j : Fin 3, {y : R3 | y j = L / 2}) = 0 :=
+    measure_iUnion_null fun j => BoxC2Dense3D.volume_coord_eq j _
+  have h := measure_eq_zero_iff_ae_notMem.1 hnull
+  filter_upwards [ae_restrict_of_ae h,
+    ae_restrict_mem (isCompact_collarW L).isClosed.measurableSet] with y h1 h2 hB
+  apply h1
+  obtain ⟨⟨j, hj⟩, -⟩ := h2
+  have hb := mem_boxSetND_iff.1 hB j
+  refine mem_iUnion.2 ⟨j, ?_⟩
+  show y j = L / 2
+  rcases le_abs'.1 hj with h' | h' <;> linarith [hb.1, hb.2]
+
+/-- The `L²` mass of `w` on the exterior collar is at most `‖ψ_j‖²`. -/
+theorem integral_collarW_sq_le (j : Fin 3) {w : R3 → ℝ}
+    (hw : ∀ᵐ x ∂(volume.restrict (boxSetND b3 (L + 3 / 4))),
+      ((dirCorr hL hPc hE j : H1Box3 (L + 1)).1 x : EuclideanSpace ℝ (Fin 4)) = jet4 w x) :
+    ∫ y in collarW L, w y ^ 2 ≤ ‖gaugePsi hL hPc hE j‖ ^ 2 := by
+  set ψ := gaugePsi hL hPc hE j
+  have hs : MeasurableSet (collarW L) := (isCompact_collarW L).isClosed.measurableSet
+  have hsub := collarW_subset L
+  have hsub1 : collarW L ⊆ boxSetND b3 (L + 1) := hsub.trans (boxSetND_mono (by linarith))
+  have hμ : volume.restrict (collarW L) = (μBox3 (L + 1)).restrict (collarW L) := by
+    rw [Measure.restrict_restrict hs, inter_eq_left.2 hsub1]
+  have h1 : ∀ᵐ y ∂(volume.restrict (collarW L)),
+      ((dirCorr hL hPc hE j : H1Box3 (L + 1)).1 y : EuclideanSpace ℝ (Fin 4)) = jet4 w y :=
+    ae_restrict_of_ae_restrict_of_subset hsub hw
+  have h2 : ∀ᵐ y ∂(volume.restrict (collarW L)), y ∉ boxSetND b3 L →
+      ((ψ.1 y : EuclideanSpace ℝ (Fin 4))) = (dirCorr hL hPc hE j).1 y := by
+    rw [hμ]; exact ae_restrict_of_ae (ae_gaugePsi_eq hL hPc hE j)
+  have hint : Integrable (fun y => ‖(ψ.1 y : EuclideanSpace ℝ (Fin 4))‖ ^ 2)
+      (volume.restrict (collarW L)) := by
+    rw [hμ]; exact (integrable_norm_sq ψ).restrict
+  calc ∫ y in collarW L, w y ^ 2
+      ≤ ∫ y in collarW L, ‖(ψ.1 y : EuclideanSpace ℝ (Fin 4))‖ ^ 2 := by
+        refine integral_mono_of_nonneg (Eventually.of_forall fun y => sq_nonneg _) hint ?_
+        filter_upwards [h1, h2, ae_collarW_notMem L] with y hy1 hy2 hy3
+        have hwy : w y = (ψ.1 y : EuclideanSpace ℝ (Fin 4)) 0 := by
+          rw [hy2 hy3, hy1]; rfl
+        rw [hwy]
+        have := PiLp.norm_apply_le (ψ.1 y : EuclideanSpace ℝ (Fin 4)) 0
+        rw [← sq_abs, ← Real.norm_eq_abs]
+        exact pow_le_pow_left₀ (norm_nonneg _) this 2
+    _ = ∫ y, ‖(ψ.1 y : EuclideanSpace ℝ (Fin 4))‖ ^ 2 ∂((μBox3 (L + 1)).restrict
+          (collarW L)) := by rw [hμ]
+    _ ≤ ∫ y, ‖(ψ.1 y : EuclideanSpace ℝ (Fin 4))‖ ^ 2 ∂(μBox3 (L + 1)) :=
+        setIntegral_le_integral (integrable_norm_sq ψ)
+          (Eventually.of_forall fun y => sq_nonneg _)
+    _ = ‖ψ‖ ^ 2 := (norm_sq_eq_integral ψ).symm
+
+/-- `S^{2/5} M^{3/5} = M (S/M)^{2/5}`. -/
+theorem rpow_two_fifths_aux {S M : ℝ} (hS : 0 ≤ S) (hM : 0 < M) :
+    S ^ ((2 : ℝ) / 5) * M ^ ((3 : ℝ) / 5) = M * (S / M) ^ ((2 : ℝ) / 5) := by
+  rw [Real.div_rpow hS hM.le]
+  have hp : 0 < M ^ ((2 : ℝ) / 5) := Real.rpow_pos_of_pos hM _
+  rw [mul_div_assoc', eq_div_iff hp.ne', mul_assoc, ← Real.rpow_add hM]
+  norm_num
+  ring
+
+/-- **On the exterior collar the corrector is small (paper §2, Corollary).** With `t = min 1
+((ε/δ)^{1/15})`, the derivatives of order `m ≤ 5` of `w` are at most `B δ t` there, from the
+exterior energy bound (`‖ψ_j‖ ≤ C ε`), Lemma S and Lemma K. -/
+theorem collar_bound {δ ε CS CK CK' K₁ Cψ : ℝ} (hδ0 : 0 ≤ δ) (hε : 0 ≤ ε) (hK₁ : 0 < K₁)
+    (hCψ : 0 < Cψ) (hCS : 0 < CS) (hCK : 0 < CK) {w : R3 → ℝ} (hw6 : Small 6 (K₁ * δ) w)
+    (hsup : ∀ x ∈ collarW L, |w x| ≤
+      CS * ((Cψ * ε) ^ ((2 : ℝ) / 5) * (K₁ * δ) ^ ((3 : ℝ) / 5) + Cψ * ε))
+    (hKs : ∀ (g : R3 → ℝ) (M₀ M₆ : ℝ), ContDiff ℝ 6 g →
+      (∀ x ∈ collarW L, |g x| ≤ M₀) → (∀ x ∈ collarW L, ‖iteratedFDeriv ℝ 6 g x‖ ≤ M₆) →
+      ∀ l : ℝ, 0 < l → l ≤ 1 → ∀ k ≤ 5, ∀ x ∈ collarW L,
+        ‖iteratedFDeriv ℝ k g x‖ * l ^ k ≤ CK * (M₀ + M₆ * l ^ 6))
+    (hKf : ∀ (g : R3 → ℝ) (M₀ M₆ : ℝ), ContDiff ℝ 6 g → 0 ≤ M₀ → 0 ≤ M₆ →
+      (∀ x ∈ collarW L, |g x| ≤ M₀) → (∀ x ∈ collarW L, ‖iteratedFDeriv ℝ 6 g x‖ ≤ M₆) →
+      ∀ k ≤ 5, ∀ x ∈ collarW L,
+        ‖iteratedFDeriv ℝ k g x‖ ≤ CK' * (M₀ ^ (1 - (k : ℝ) / 6) * M₆ ^ ((k : ℝ) / 6) + M₀)) :
+    ∀ m ≤ 5, ∀ y ∈ collarW L, ‖iteratedFDeriv ℝ m w y‖ ≤
+      (CK * (CS * (K₁ * (Cψ / K₁) ^ ((2 : ℝ) / 5) + Cψ) + K₁) + K₁) * δ *
+        min 1 ((ε / δ) ^ ((1 : ℝ) / 15)) := by
+  intro m hm y hy
+  set A₀ := CS * (K₁ * (Cψ / K₁) ^ ((2 : ℝ) / 5) + Cψ) with hA₀
+  set A₁ := CK * (A₀ + K₁) with hA₁
+  have hA₀0 : 0 ≤ A₀ := by positivity
+  have hA₁0 : 0 ≤ A₁ := by positivity
+  have h6 : ∀ x, ‖iteratedFDeriv ℝ 6 w x‖ ≤ K₁ * δ := fun x => hw6.2 6 le_rfl x
+  have hsmall : ‖iteratedFDeriv ℝ m w y‖ ≤ K₁ * δ := hw6.2 m (by omega) y
+  rcases hδ0.eq_or_lt with hd | hd
+  · subst hd
+    have : ‖iteratedFDeriv ℝ m w y‖ ≤ 0 := by simpa using hsmall
+    simp only [mul_zero, zero_mul]; exact this
+  rcases hε.eq_or_lt with he | he
+  · -- `ε = 0`: `w = 0` on the collar, so all its derivatives there vanish
+    subst he
+    have hz : ∀ x ∈ collarW L, |w x| ≤ 0 := fun x hx => by
+      have h := hsup x hx
+      rwa [mul_zero, Real.zero_rpow (by norm_num), zero_mul, add_zero, mul_zero] at h
+    have h := hKf w 0 (K₁ * δ) hw6.1 le_rfl (by positivity) hz (fun x _ => h6 x) m hm y hy
+    have hm6 : (1 - (m : ℝ) / 6) ≠ 0 := by
+      have : (m : ℝ) ≤ 5 := by exact_mod_cast hm
+      intro h0; linarith
+    rw [Real.zero_rpow hm6, zero_mul, add_zero, mul_zero] at h
+    rw [zero_div, Real.zero_rpow (by norm_num), min_eq_right zero_le_one, mul_zero]
+    exact h
+  set r := ε / δ with hr
+  have hr0 : 0 < r := div_pos he hd
+  rcases le_or_gt 1 r with hr1 | hr1
+  · -- `ε ≥ δ`: the `C⁶` bound is enough
+    have h1 : 1 ≤ r ^ ((1 : ℝ) / 15) := Real.one_le_rpow hr1 (by norm_num)
+    rw [min_eq_left h1, mul_one]
+    refine hsmall.trans (mul_le_mul_of_nonneg_right ?_ hδ0)
+    linarith
+  -- `ε < δ`: `ρ = r^{1/15}`, `ε = δ ρ^{15}`, `sup |w| ≤ A₀ δ ρ⁶`
+  set ρ := r ^ ((1 : ℝ) / 15) with hρ
+  have hρ0 : 0 < ρ := Real.rpow_pos_of_pos hr0 _
+  have hρ1 : ρ ≤ 1 := Real.rpow_le_one hr0.le hr1.le (by norm_num)
+  have hρ15 : ρ ^ 15 = r := by
+    rw [hρ, ← Real.rpow_natCast, ← Real.rpow_mul hr0.le]; norm_num
+  have hρ6 : r ^ ((2 : ℝ) / 5) = ρ ^ 6 := by
+    rw [hρ, ← Real.rpow_natCast, ← Real.rpow_mul hr0.le]; norm_num
+  have hερ : ε = δ * ρ ^ 15 := by rw [hρ15, hr]; field_simp
+  rw [min_eq_right hρ1]
+  have hM : 0 < K₁ * δ := mul_pos hK₁ hd
+  have hsup' : ∀ x ∈ collarW L, |w x| ≤ A₀ * δ * ρ ^ 6 := by
+    intro x hx
+    refine (hsup x hx).trans ?_
+    rw [rpow_two_fifths_aux (by positivity) hM]
+    have hq : Cψ * ε / (K₁ * δ) = Cψ / K₁ * r := by rw [hr]; field_simp
+    rw [hq, Real.mul_rpow (by positivity) hr0.le, hρ6]
+    have h15 : ρ ^ 15 ≤ ρ ^ 6 := pow_le_pow_of_le_one hρ0.le hρ1 (by norm_num)
+    have : Cψ * ε ≤ Cψ * δ * ρ ^ 6 := by
+      rw [hερ]; nlinarith [mul_pos hCψ hd]
+    have : K₁ * δ * ((Cψ / K₁) ^ ((2 : ℝ) / 5) * ρ ^ 6) + Cψ * ε ≤
+        (K₁ * (Cψ / K₁) ^ ((2 : ℝ) / 5) + Cψ) * δ * ρ ^ 6 := by nlinarith
+    calc CS * (K₁ * δ * ((Cψ / K₁) ^ ((2 : ℝ) / 5) * ρ ^ 6) + Cψ * ε)
+        ≤ CS * ((K₁ * (Cψ / K₁) ^ ((2 : ℝ) / 5) + Cψ) * δ * ρ ^ 6) :=
+          mul_le_mul_of_nonneg_left this hCS.le
+      _ = A₀ * δ * ρ ^ 6 := by rw [hA₀]; ring
+  have h := hKs w (A₀ * δ * ρ ^ 6) (K₁ * δ) hw6.1 hsup' (fun x _ => h6 x) ρ hρ0 hρ1 m hm y hy
+  have hsplit : ρ ^ 6 = ρ ^ m * ρ ^ (6 - m) := by rw [← pow_add]; congr 1; omega
+  have h' : ‖iteratedFDeriv ℝ m w y‖ * ρ ^ m ≤ A₁ * δ * ρ ^ (6 - m) * ρ ^ m := by
+    refine h.trans (le_of_eq ?_)
+    rw [hA₁, hsplit]; ring
+  have hpm : 0 < ρ ^ m := pow_pos hρ0 m
+  have h'' := le_of_mul_le_mul_right h' hpm
+  have hpow : ρ ^ (6 - m) ≤ ρ := by
+    calc ρ ^ (6 - m) ≤ ρ ^ 1 := pow_le_pow_of_le_one hρ0.le hρ1 (by omega)
+      _ = ρ := pow_one ρ
+  calc ‖iteratedFDeriv ℝ m w y‖ ≤ A₁ * δ * ρ ^ (6 - m) := h''
+    _ ≤ A₁ * δ * ρ := mul_le_mul_of_nonneg_left hpow (by positivity)
+    _ ≤ (A₁ + K₁) * δ * ρ := by nlinarith [mul_pos hd hρ0]
+
+omit hL hPc hE in
+set_option maxHeartbeats 800000 in
+/-- **Rung T2-L4b: the named collar input holds**, from `GaugeRegularity` (proved in
+`GaugeRegularityAssembly3D`), the exterior energy bound, Lemma S, Lemma K and ray transfer. -/
+theorem collarRegularity {L : ℝ} (hL : 0 < L) : CollarRegularity L hL := by
+  obtain ⟨δ₁, hδ₁, K₁, hK₁, hreg⟩ := GaugeRegularityAssembly3D.gaugeRegularity L hL
+  obtain ⟨CS, hCS, hS⟩ := sup_le_of_sq_integral hL
+  obtain ⟨CK, hCK, hKs⟩ := norm_iteratedFDeriv_mul_pow_le hL
+  obtain ⟨CK', -, hKf⟩ := norm_iteratedFDeriv_le_interp hL
+  set Nc : ℝ := ∑ j : Fin 3, ‖embH1 (L + 1) (pos_succ hL) (coordFn j) (contDiff_coordFn j)‖
+  have hNc0 : 0 ≤ Nc := Finset.sum_nonneg fun _ _ => norm_nonneg _
+  set Λ := liftConst (L + 1)
+  have hΛ := liftConst_pos (L + 1)
+  set Cψ : ℝ := (1 + (L + 1) ^ 2 / 12) * (Λ * Nc) + 1 with hCψdef
+  have hCψ : 0 < Cψ := by positivity
+  set B : ℝ := CK * (CS * (K₁ * (Cψ / K₁) ^ ((2 : ℝ) / 5) + Cψ) + K₁) + K₁ with hBdef
+  have hB0 : 0 ≤ B := by positivity
+  set K : ℝ := 6 * B + 6 ^ 6 * K₁ + K₁ + 1 with hKdef
+  refine ⟨δ₁, hδ₁, min (1 / 64) (L / 16), by positivity, K, by positivity, ?_⟩
+  intro δ ε P hPc h1c hE hE1 hδ hP hP0 hε hgap j
+  obtain ⟨w, hw6, hwa⟩ := hreg δ P hPc hE hδ hP hP0 j
+  have hδ0 : 0 ≤ δ := (hP 0 0).nonneg
+  -- the exterior energy bound `‖ψ_j‖ ≤ Cψ ε`
+  have hψ : ‖gaugePsi hL hPc hE j‖ ≤ Cψ * ε := by
+    have h := norm_gaugePsi_le hL hPc hE hP0 hε hgap j
+    have hY : ‖restrH1 (lt_succ L).le hL (dirCoord hL hPc hE j)‖ ≤ Λ * Nc := by
+      refine (norm_restrH1_le _ hL _).trans ?_
+      have h := norm_lift_le (pos_succ hL) (by norm_num : (0 : ℝ) < 1 / 2) hPc hE
+        (embH1 (L + 1) (pos_succ hL) (coordFn j) (contDiff_coordFn j))
+      refine h.trans (mul_le_mul_of_nonneg_left ?_ hΛ.le)
+      exact Finset.single_le_sum (f := fun j : Fin 3 =>
+        ‖embH1 (L + 1) (pos_succ hL) (coordFn j) (contDiff_coordFn j)‖)
+        (fun _ _ => norm_nonneg _) (Finset.mem_univ j)
+    refine h.trans ?_
+    have := mul_le_mul_of_nonneg_left hY (by positivity : (0 : ℝ) ≤ (1 + (L + 1) ^ 2 / 12) * ε)
+    nlinarith [mul_nonneg hε (by positivity : (0 : ℝ) ≤ (1 + (L + 1) ^ 2 / 12) * (Λ * Nc))]
+  have hL2 : ∫ y in collarW L, w y ^ 2 ≤ (Cψ * ε) ^ 2 :=
+    (integral_collarW_sq_le hL hPc hE j hwa).trans
+      (pow_le_pow_left₀ (norm_nonneg _) hψ 2)
+  have hfd : ∀ z, ‖fderiv ℝ w z‖ ≤ K₁ * δ := fun z => by
+    rw [← norm_iteratedFDeriv_one]; exact hw6.2 1 (by norm_num) z
+  have hlip : ∀ x ∈ collarW L, ∀ y ∈ collarW L, |w x - w y| ≤ K₁ * δ * ‖x - y‖ :=
+    fun x _ y _ => by
+      have h := convex_univ.norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ) (f := w)
+        (fun z _ => (hw6.1.differentiable (by norm_num)) z) (fun z _ => hfd z)
+        (mem_univ y) (mem_univ x)
+      rwa [Real.norm_eq_abs] at h
+  have hintg : IntegrableOn (fun x => w x ^ 2) (collarW L) :=
+    (hw6.1.continuous.pow 2).continuousOn.integrableOn_compact (isCompact_collarW L)
+  have hsup := hS w (K₁ * δ) (Cψ * ε) (by positivity) (by positivity) hlip hintg hL2
+  have hcol := collar_bound hδ0 hε hK₁ hCψ hCS hCK hw6 hsup hKs hKf
+  refine ⟨w, hw6.mono (mul_le_mul_of_nonneg_right (by linarith) hδ0), hwa, ?_, ?_⟩
+  · intro h0 x hx
+    have h := hsup x hx
+    rw [h0, mul_zero, Real.zero_rpow (by norm_num), zero_mul, add_zero, mul_zero] at h
+    exact abs_nonpos_iff.1 h
+  · intro η hη0 hη k hk x hx
+    set t := min 1 ((ε / δ) ^ ((1 : ℝ) / 15)) with ht
+    have ht0 : 0 ≤ t := le_min zero_le_one (Real.rpow_nonneg (div_nonneg hε hδ0) _)
+    obtain ⟨hx', -, -⟩ := ray_geometry hL hη0 hη hx
+    have hray := norm_iteratedFDeriv_le_ray hL hη0 hη hx hw6.1 (K := K₁ * δ)
+      (fun y _ => hw6.2 6 le_rfl y) k (by omega)
+    set d := 3 * Real.sqrt 3 * η with hd
+    have hη1 : η ≤ 1 / 64 := hη.trans (min_le_left _ _)
+    have hd0 : 0 ≤ d := by positivity
+    have hd6 : d ≤ 6 * η := by
+      have := sqrt_three_le_two; simp only [hd]; nlinarith
+    have hd1 : d ≤ 1 := by linarith
+    have hsum : ∑ l ∈ Finset.range (6 - k),
+        ‖iteratedFDeriv ℝ (k + l) w (((L / 2 + η) / supAbs x) • x)‖ * d ^ l ≤ 6 * (B * δ * t) := by
+      have hterm : ∀ l ∈ Finset.range (6 - k),
+          ‖iteratedFDeriv ℝ (k + l) w (((L / 2 + η) / supAbs x) • x)‖ * d ^ l ≤ B * δ * t := by
+        intro l hl
+        have hl' := Finset.mem_range.1 hl
+        have h1 := hcol (k + l) (by omega) _ hx'
+        have h2 : d ^ l ≤ 1 := pow_le_one₀ hd0 hd1
+        calc _ ≤ B * δ * t * 1 := mul_le_mul h1 h2 (by positivity) (by positivity)
+          _ = B * δ * t := mul_one _
+      refine (Finset.sum_le_sum hterm).trans ?_
+      rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+      have : ((6 - k : ℕ) : ℝ) ≤ 6 := by exact_mod_cast Nat.sub_le 6 k
+      exact mul_le_mul_of_nonneg_right this (by positivity)
+    have hdpow : d ^ (6 - k) ≤ 6 ^ 6 * η ^ (6 - k) := by
+      calc d ^ (6 - k) ≤ (6 * η) ^ (6 - k) := pow_le_pow_left₀ hd0 hd6 _
+        _ = 6 ^ (6 - k) * η ^ (6 - k) := mul_pow _ _ _
+        _ ≤ 6 ^ 6 * η ^ (6 - k) := mul_le_mul_of_nonneg_right
+            (pow_le_pow_right₀ (by norm_num) (Nat.sub_le 6 k)) (by positivity)
+    have hηp : 0 ≤ η ^ (6 - k) := by positivity
+    calc ‖iteratedFDeriv ℝ k w x‖ ≤ 6 * (B * δ * t) + K₁ * δ * d ^ (6 - k) :=
+          hray.trans (add_le_add hsum le_rfl)
+      _ ≤ 6 * (B * δ * t) + K₁ * δ * (6 ^ 6 * η ^ (6 - k)) :=
+          add_le_add le_rfl (mul_le_mul_of_nonneg_left hdpow (by positivity))
+      _ ≤ K * δ * (t + η ^ (6 - k)) := by
+          simp only [hKdef]
+          have h1 : 0 ≤ δ * t := mul_nonneg hδ0 ht0
+          have h2 : 0 ≤ δ * η ^ (6 - k) := mul_nonneg hδ0 hηp
+          nlinarith [mul_nonneg hB0 h1, mul_nonneg hK₁.le h2, mul_nonneg hK₁.le h1,
+            mul_nonneg hB0 h2]
+
+end CollarInput
+
+/-! ### The theorem (rung T2-L5) -/
+
+section Final
+
+open MathlibExt.Analysis.Scattering.NearConstantLogStabilityFix3D (log_stability_fix)
+open MathlibExt.Analysis.Scattering.NearConstantCorrector3D (frobSq)
+
+/-- **Logarithmic stability near the identity with a gauge that fixes the measured cube
+(Theorem B, unconditional).** For every `C¹⁸`-small symmetric perturbation `P` supported in `Q_L`
+whose weak DtN data on `Q_L` are `ε`-close to those of `1`, there is a `C⁶` change of
+coordinates `D`, the identity wherever some `|x_j| ≥ L/2` (so it fixes `∂Q_L` pointwise and maps
+`Q_L` onto itself), with `ε = 0 ⇒ D_*(1 + P) = 1` and, for `ε < 1`,
+`∫ |D_*(1 + P) - 1|² ≤ C ε^{1/90} + C δ² / log(1/ε)⁵`. -/
+theorem log_stability_fix_uncond {L : ℝ} (hL : 0 < L) :
+    ∃ δ₁ : ℝ, 0 < δ₁ ∧ ∃ C : ℝ, 0 < C ∧
+      ∀ (δ ε : ℝ) (P : R3 → Matrix (Fin 3) (Fin 3) ℝ)
+        (hPc : ∀ i j, Continuous fun x => (1 + P x) i j)
+        (h1c : ∀ i j : Fin 3, Continuous fun _ : R3 => (1 : Matrix (Fin 3) (Fin 3) ℝ) i j)
+        (hE : IsAnisoElliptic (1 / 2) 2 fun x => 1 + P x)
+        (hE1 : IsAnisoElliptic (1 / 2) 2 fun _ : R3 => 1),
+        δ ≤ δ₁ → MSmall 18 δ P → (∀ x, x ∉ boxSetND b3 L → P x = 0) → 0 ≤ ε →
+        GapLe hL (by norm_num : (0 : ℝ) < 1 / 2) hPc h1c hE hE1 ε →
+        ∃ D : CubeDiffeo (L + 1), (∀ x : R3, (∃ j, L / 2 ≤ |x j|) → D.F x = x) ∧
+          (ε = 0 → ∀ y, D.push (fun x => 1 + P x) y = 1) ∧
+          (ε < 1 → ∫ y, frobSq (D.push (fun x => 1 + P x) y - 1) ≤
+            C * ε ^ ((1 : ℝ) / 90) + C * δ ^ 2 / Real.log ε⁻¹ ^ 5) :=
+  log_stability_fix hL (gauge_with_error_fix hL (collarRegularity hL))
+
+end Final
 
 end MathlibExt.Analysis.Scattering.NearConstantGaugeFix3D
