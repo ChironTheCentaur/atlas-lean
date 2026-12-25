@@ -40,6 +40,8 @@ namespace MathlibExt.Analysis.Scattering.BoundaryLensMatch3D
 
 open MathlibExt.Analysis.Scattering.ConformalGeodesicFlow3D
   MathlibExt.Analysis.Scattering.MetricGeodesicFlow3D
+  MathlibExt.Analysis.Scattering.BoundaryRigidity3D
+  MathlibExt.Analysis.Scattering.BncDistanceTransport3D
 
 noncomputable section
 
@@ -508,6 +510,191 @@ theorem exists_inverse_liftL {y : E3} {Ψ : E3 → E3}
   · exact e.apply_symm_apply v
 
 end Lift
+
+/-! ## From equal boundary distances -/
+
+section Data
+
+open MathlibExt.Analysis.Scattering.MetricGlobalIsometry3D
+
+variable {G Gh : E3 → E3 →L[ℝ] E3} (hG : IsCometric G) (hGh : IsCometric Gh) {R : ℝ}
+  (hR : 0 < R)
+
+include hG in
+/-- Non-trapping on an open `U ⊇ Q_L` gives band non-trapping on `Q_L`. -/
+lemma isNonTrappingBand_of_nonTrappingOn {U : Set E3} {T L : ℝ}
+    (hNT : IsMetricNonTrappingOn hG hR U T) (hQU : openCube 3 L ⊆ U) :
+    IsNonTrappingBandMetric hG hR L (1 / 2) (1 / 2) := by
+  intro q hq hE
+  have hE' : metricHam G (q.1, q.2) = 1 / 2 := le_antisymm hE.2 hE.1
+  obtain ⟨t, ht, hout⟩ := hNT q.1 (hQU hq) q.2 hE'
+  exact ⟨t, ht.1.le, fun h => hout (hQU h)⟩
+
+lemma openCube_mono {L₀ L₁ : ℝ} (h : L₀ ≤ L₁) : openCube 3 L₀ ⊆ openCube 3 L₁ :=
+  fun _ hx i => (hx i).trans_le (by linarith)
+
+lemma clmMetric_mulVec {g : E3 → E3 →L[ℝ] E3}
+    (hgG : ∀ x, (g x).comp (G x) = ContinuousLinearMap.id ℝ E3) (x v : E3) :
+    (clmMetric g x).mulVec (G x v).ofLp = v.ofLp := by
+  rw [clmMetric, clmToMat_mulVec]
+  simpa using congrArg (fun f : E3 →L[ℝ] E3 => (f v).ofLp) (hgG x)
+
+include hG hGh in
+/-- **Equal boundary distances match the lens data at a face point.** With both metrics simple
+on open sets containing a larger closed cube `Q̄_{L'}`, cube-convex, and `d_g = d_ĝ` on
+`∂Q × ∂Q`, an inward `ĝ`-unit covector `θ` at `y` and an inward `g`-unit covector `θ'` at `y`
+with the same tangential components have the same travel time. -/
+theorem travelTime_eq_of_riemDist_eq {g gh : E3 → E3 →L[ℝ] E3} (hgc : Continuous g)
+    (hghc : Continuous gh)
+    (hgG : ∀ x, (g x).comp (G x) = ContinuousLinearMap.id ℝ E3)
+    (hghGh : ∀ x, (gh x).comp (Gh x) = ContinuousLinearMap.id ℝ E3)
+    {L L' : ℝ} (hL : 0 < L) (hLL : L < L') (hRL : Real.sqrt 3 * L / 2 ≤ R)
+    {U Uh : Set E3} (hU : IsMetricSimpleOn hG hR U) (hUh : IsMetricSimpleOn hGh hR Uh)
+    (hQU : closure (openCube 3 L') ⊆ U) (hQUh : closure (openCube 3 L') ⊆ Uh)
+    {T Th : ℝ} (hNT : IsMetricNonTrappingOn hG hR U T) (hNTh : IsMetricNonTrappingOn hGh hR Uh Th)
+    (hcube : IsMetricCubeConvex hG hR L) (hcubeh : IsMetricCubeConvex hGh hR L)
+    (hdist : ∀ p ∈ frontier (openCube 3 L), ∀ p' ∈ frontier (openCube 3 L),
+      riemDist (closure (openCube 3 L)) (clmMetric gh) p p' =
+        riemDist (closure (openCube 3 L)) (clmMetric g) p p')
+    {y θh θ : E3} (hq : (y, θh) ∈ unitInflow (G := Gh) L) (hq' : (y, θ) ∈ unitInflow (G := G) L)
+    (htan : ∀ i s, y ∈ openFace L i s → ∀ j, j ≠ i → θ j = θh j) :
+    metricTravelTime hGh hR L (y, θh) = metricTravelTime hG hR L (y, θ) := by
+  have hcl : closure (openCube 3 L) ⊆ closure (openCube 3 L') :=
+    (closure_openCube_subset_openCube_of_lt hLL).trans subset_closure
+  have hQLU : closure (openCube 3 L) ⊆ U := hcl.trans hQU
+  have hQLUh : closure (openCube 3 L) ⊆ Uh := hcl.trans hQUh
+  have hoU : ∀ {L₀}, L₀ ≤ L' → openCube 3 L₀ ⊆ U := fun h =>
+    (openCube_mono h).trans (subset_closure.trans hQU)
+  have hoUh : ∀ {L₀}, L₀ ≤ L' → openCube 3 L₀ ⊆ Uh := fun h =>
+    (openCube_mono h).trans (subset_closure.trans hQUh)
+  have hb := isNonTrappingBand_of_nonTrappingOn hG hR hNT (hoU hLL.le)
+  have hbh := isNonTrappingBand_of_nonTrappingOn hGh hR hNTh (hoUh hLL.le)
+  have hb' := isNonTrappingBand_of_nonTrappingOn hG hR hNT (hoU le_rfl)
+  have hbh' := isNonTrappingBand_of_nonTrappingOn hGh hR hNTh (hoUh le_rfl)
+  have hmg := clmMetric_mulVec hgG
+  have hmgh := clmMetric_mulVec hghGh
+  have hmin := metricChordsMinimize_of_isMetricSimpleOn hG hR (by norm_num) hL hRL
+    (continuous_clmMetric hgc) hmg hb hU hLL hQU hb'
+  have hminh := metricChordsMinimize_of_isMetricSimpleOn hGh hR (by norm_num) hL hRL
+    (continuous_clmMetric hghc) hmgh hbh hUh hLL hQUh hbh'
+  have hfv := hasBoundaryFirstVariation_of_simple hG hR hL hRL hb hU hQLU hcube hmg
+  have hfvh := hasBoundaryFirstVariation_of_simple hGh hR hL hRL hbh hUh hQLUh hcubeh hmgh
+  exact unitTravelTime_eq_of_boundaryDist_eq_tangential (by norm_num) hGh hG hR hL hRL hmgh hmg
+    hbh hb hminh hmin hfvh hfv hdist hq hq' rfl htan
+
+include hG hGh in
+/-- **The extended isometry is a bijection of the cube (rungs 4b + 4c).** Let `g`, `ĝ` be simple
+on open sets `U`, `Û` containing a larger closed cube `Q̄_{L'}`, both cube-convex on `Q_L`, with
+`d_g = d_ĝ` on `∂Q × ∂Q`. Let `Ψ` fix a bottom-face point `y` and the face near `y`, keep the side
+`x₀ ≥ -L/2`, and satisfy `ĝ = Ψ^*g` at `y`. Then the closed cube lies in the iso region of
+`MetricGlobalIsometry3D` (base point `y`), and the candidate isometry
+`Φ = exp^g_y ∘ λ ∘ (exp^ĝ_y)⁻¹` is a bijection of the closed cube onto itself. -/
+theorem closure_subset_isoRegion_and_bijOn {g gh : E3 → E3 →L[ℝ] E3} (hg : IsCometric g)
+    (hgh : IsCometric gh)
+    (hgG : ∀ x, (g x).comp (G x) = ContinuousLinearMap.id ℝ E3)
+    (hGg : ∀ x, (G x).comp (g x) = ContinuousLinearMap.id ℝ E3)
+    (hghGh : ∀ x, (gh x).comp (Gh x) = ContinuousLinearMap.id ℝ E3)
+    {L L' : ℝ} (hL : 0 < L) (hLL : L < L') (hRL : Real.sqrt 3 * L / 2 ≤ R)
+    {U : Set E3} {T : ℝ} (hUo : IsOpen U) (hUb : U ⊆ closedBall 0 R) (hUs : IsSimplyConnected U)
+    (hconj : MetricNoConjugatePointsOn hG hR U) (hconv : IsMetricPolarConvexOn hG hR U)
+    (hNT : IsMetricNonTrappingOn hG hR U T)
+    {Uh : Set E3} {Th : ℝ} (hUho : IsOpen Uh) (hUhb : Uh ⊆ closedBall 0 R)
+    (hUhs : IsSimplyConnected Uh) (hconjh : MetricNoConjugatePointsOn hGh hR Uh)
+    (hconvh : IsMetricPolarConvexOn hGh hR Uh) (hNTh : IsMetricNonTrappingOn hGh hR Uh Th)
+    (hQU : closure (openCube 3 L') ⊆ U) (hQUh : closure (openCube 3 L') ⊆ Uh)
+    (hcube : IsMetricCubeConvex hG hR L) (hcubeh : IsMetricCubeConvex hGh hR L)
+    (hdist : ∀ p ∈ frontier (openCube 3 L), ∀ p' ∈ frontier (openCube 3 L),
+      riemDist (closure (openCube 3 L)) (clmMetric gh) p p' =
+        riemDist (closure (openCube 3 L)) (clmMetric g) p p')
+    {y : E3} (hy : y ∈ openFace L 0 false) {Ψ : E3 → E3} {V : Set E3} (hVo : IsOpen V)
+    (hyV : y ∈ V) (hΨy : Ψ y = y) (hΨd : DifferentiableAt ℝ Ψ y)
+    (hpb : ∀ u u' : E3, ⟪gh y u, u'⟫ = ⟪g (Ψ y) (fderiv ℝ Ψ y u), fderiv ℝ Ψ y u'⟫)
+    (hfix : ∀ z ∈ V, z 0 = -(L / 2) → Ψ z = z)
+    (hin : ∀ z ∈ V, -(L / 2) ≤ z 0 → -(L / 2) ≤ (Ψ z) 0) :
+    closure (openCube 3 L) ⊆ isoRegion hG hGh hR (g := g) Ψ y Uh U ∧
+      BijOn (isoMap hG hGh hR (g := g) Ψ y Uh) (closure (openCube 3 L))
+        (closure (openCube 3 L)) := by
+  set Q := closure (openCube 3 L) with hQ
+  have hcl : Q ⊆ closure (openCube 3 L') :=
+    (closure_openCube_subset_openCube_of_lt hLL).trans subset_closure
+  have hQLU : Q ⊆ U := hcl.trans hQU
+  have hQLUh : Q ⊆ Uh := hcl.trans hQUh
+  have hyQ : y ∈ Q := frontier_subset_closure (openFace_subset_frontier hL 0 false hy)
+  have hyU := hQLU hyQ
+  have hyUh := hQLUh hyQ
+  have hyR : ‖y‖ < R := norm_lt_of_mem_open_subset hR hUho hUhb hyUh
+  have hy0 : y 0 = -(L / 2) := by
+    have h := hy.1; rw [faceSign_false] at h; linarith
+  have hSU := isMetricSimpleOn_of_noConjugatePoints hG hR hUo hUb hUs hconj hconv hNT
+  have hSUh := isMetricSimpleOn_of_noConjugatePoints hGh hR hUho hUhb hUhs hconjh hconvh hNTh
+  have hb := isNonTrappingBand_of_nonTrappingOn hG hR hNT (subset_closure.trans hQLU)
+  have hbh := isNonTrappingBand_of_nonTrappingOn hGh hR hNTh (subset_closure.trans hQLUh)
+  obtain ⟨hK, hA1, htanA, a, ha, hA3⟩ :=
+    liftL_props hy0 hVo hyV hΨy hΨd hpb hfix hin hgh hGg hghGh (G := G) (Gh := Gh)
+  obtain ⟨A', hA'A, hAA'⟩ := exists_inverse_liftL hK
+  set A := liftL Gh g Ψ y with hA
+  have hface : ∀ i s, y ∈ openFace L i s → i = 0 := fun i s h =>
+    ((openFace_unique hL hy h).1).symm
+  -- the lens data, both directions
+  have hlens : ∀ θ, (y, θ) ∈ unitInflow (G := Gh) L →
+      metricTravelTime hGh hR L (y, θ) = metricTravelTime hG hR L (y, A θ) := by
+    intro θ hq
+    have hθ : metricHam Gh (y, θ) = 1 / 2 := le_antisymm hq.2.2 hq.2.1
+    obtain ⟨⟨i, s, hfi, hinw⟩, -⟩ := hq
+    obtain rfl := hface i s hfi
+    obtain ⟨-, rfl⟩ := openFace_unique hL hy hfi
+    rw [momGrad_metricHam hGh, faceSign_false] at hinw
+    have hq' : (y, A θ) ∈ unitInflow (G := G) L :=
+      ⟨⟨0, false, hy, by
+          rw [momGrad_metricHam hG, faceSign_false]
+          change -1 * (G y (A θ)) 0 < 0
+          rw [hA3]; change -1 * (Gh y θ) 0 < 0 at hinw; nlinarith⟩,
+        by rw [hA1, hθ]; exact ⟨le_rfl, le_rfl⟩⟩
+    exact travelTime_eq_of_riemDist_eq hG hGh hR hg.smooth.continuous hgh.smooth.continuous hgG
+      hghGh hL hLL hRL hSU hSUh hQU hQUh hNT hNTh hcube hcubeh hdist ⟨⟨0, false, hy, by
+        rw [momGrad_metricHam hGh, faceSign_false]; exact hinw⟩, by rw [hθ]; exact ⟨le_rfl, le_rfl⟩⟩
+      hq' (fun i s hfi j hj => by obtain rfl := hface i s hfi; exact htanA θ j hj)
+  have hA1' : ∀ θ, metricHam Gh (y, A' θ) = metricHam G (y, θ) := fun θ => by
+    rw [← hA1, hAA']
+  have hA3' : ∀ θ, (Gh y (A' θ)) 0 = a⁻¹ * (G y θ) 0 := fun θ => by
+    have h := hA3 (A' θ); rw [hAA'] at h; rw [h]; field_simp
+  have htanA' : ∀ θ : E3, ∀ j : Fin 3, j ≠ 0 → A' θ j = θ j := fun θ j hj => by
+    have h := htanA (A' θ) j hj; rw [hAA'] at h; exact h.symm
+  have hlens' : ∀ θ, (y, θ) ∈ unitInflow (G := G) L →
+      metricTravelTime hG hR L (y, θ) = metricTravelTime hGh hR L (y, A' θ) := by
+    intro θ hq
+    have hθ : metricHam G (y, θ) = 1 / 2 := le_antisymm hq.2.2 hq.2.1
+    have hq0 := hq
+    obtain ⟨⟨i, s, hfi, hinw⟩, -⟩ := hq
+    obtain rfl := hface i s hfi
+    obtain ⟨-, rfl⟩ := openFace_unique hL hy hfi
+    rw [momGrad_metricHam hG, faceSign_false] at hinw
+    have hq' : (y, A' θ) ∈ unitInflow (G := Gh) L :=
+      ⟨⟨0, false, hy, by
+          rw [momGrad_metricHam hGh, faceSign_false]
+          change -1 * (Gh y (A' θ)) 0 < 0
+          rw [hA3']; change -1 * (G y θ) 0 < 0 at hinw
+          have : 0 < a⁻¹ := inv_pos.2 ha
+          nlinarith⟩,
+        by rw [hA1', hθ]; exact ⟨le_rfl, le_rfl⟩⟩
+    exact travelTime_eq_of_riemDist_eq hGh hG hR hgh.smooth.continuous hg.smooth.continuous hghGh
+      hgG hL hLL hRL hSUh hSU hQUh hQU hNTh hNT hcubeh hcube
+      (fun p hp p' hp' => (hdist p hp p' hp').symm) hq0 hq'
+      (fun i s hfi j hj => by obtain rfl := hface i s hfi; exact htanA' θ j hj)
+  -- the matched segments, both directions
+  have hseg := chord_mem_closure_of_lens hG hGh hR hL hRL hUho hUhb hUhs hconjh hconvh hNTh hQLUh
+    hcubeh hbh hb hy hyR A hA1 ha hA3 hlens
+  have hseg' := chord_mem_closure_of_lens hGh hG hR hL hRL hUo hUb hUs hconj hconv hNT hQLU
+    hcube hb hbh hy hyR A' hA1' (inv_pos.2 ha) hA3' hlens'
+  have hiso : isoMap hG hGh hR (g := g) Ψ y Uh = lensMap hG hGh hR y Uh A := by
+    funext x; simp only [isoMap, lensMap, hΨy, hA]
+  refine ⟨fun x hx => ⟨hQLUh hx, ?_⟩, ?_⟩
+  · rw [hΨy]; exact mem_metricExpDomain_of_segIn hG hR hQLU (hseg x hx)
+  · rw [hiso]
+    exact bijOn_lensMap hG hGh hR hUo hUb hUs hconj hconv hNT hUho hUhb hUhs hconjh hconvh hNTh
+      hyU hyUh hQLU hQLUh hA'A hAA' hseg hseg'
+
+end Data
 
 end
 
