@@ -422,7 +422,8 @@ lemma norm_Phi_sub_le (hχ : ‖d.chi‖ ≤ cχ) (hV : ∀ n, ‖d.V n‖ ≤ m
 
 end estimates
 
-/-- **Prop. F (i), coefficient form, in an invariant closed set.** If `‖χ̂‖₁ ≤ c_χ`, `‖V n‖₁ ≤ m` and `64 Λ c_χ m ≤ 1`
+/-- **Prop. F (i), coefficient form, in an invariant closed set.** If `‖χ̂‖₁ ≤ c_χ`,
+`‖V n‖₁ ≤ m` and `64 Λ c_χ m ≤ 1`
 (`Λ = Σ‖α_ij‖₁ + ‖κ‖₁`),
 then `Φ` has a fixed point `a` with `‖a‖₁ ≤ 32 Λ m²`. -/
 theorem exists_fixedPoint_Phi_mem (d : FwdData) {cχ m : ℝ} (hχ : ‖d.chi‖ ≤ cχ)
@@ -465,7 +466,8 @@ theorem exists_fixedPoint_Phi_mem (d : FwdData) {cχ m : ℝ} (hχ : ‖d.chi‖
           norm_Phi_sub_le d hχ hV hx hy
       _ ≤ 3 / 8 * ‖(x : L1 Z3) - y‖ := by gcongr
   have h0s : (0 : L1 Z3) ∈ s := ⟨Metric.mem_closedBall_self (by positivity), h0S⟩
-  obtain ⟨a, has, hfix, -⟩ := hcon.exists_fixedPoint' (Metric.isClosed_closedBall.inter hS).isComplete hsf h0s
+  obtain ⟨a, has, hfix, -⟩ := hcon.exists_fixedPoint'
+    (Metric.isClosed_closedBall.inter hS).isComplete hsf h0s
     (edist_ne_top _ _)
   refine ⟨a, has.2, ?_, hfix⟩
   have := has.1; simpa only [Metric.mem_closedBall, dist_zero_right] using this
@@ -635,5 +637,134 @@ theorem exists_fixedPoint_Phi_oddReal (d : FwdData) (hd : d.IsReal) {cχ m : ℝ
   obtain ⟨a, ⟨hao, har⟩, ha, hfix⟩ := exists_fixedPoint_Phi_mem d hχ hV hsmall isClosed_odd_real
     ⟨fun s k => by simp, fun k => by simp⟩ (fun a ha => ⟨isOddC_Phi d a, isRealC_Phi hd ha.2⟩)
   exact ⟨a, hao, har, ha, hfix⟩
+
+/-! ### Fourier series on `T³`: products and derivatives -/
+
+/-- `ℓ¹`-weight `Σ_j |k_j|` (bounds the operator norm of `x ↦ k·x` for the sup norm). -/
+def k1 (k : Z3) : ℝ := ∑ j, |(k j : ℝ)|
+
+lemma k1_nonneg (k : Z3) : 0 ≤ k1 k := by unfold k1; positivity
+
+/-- `x ↦ i k·x` as a real-linear map `ℝ³ → ℂ`. -/
+def Lk (k : Z3) : (Fin 3 → ℝ) →L[ℝ] ℂ :=
+  ∑ j, (Complex.I * (k j : ℂ)) • (Complex.ofRealCLM.comp (ContinuousLinearMap.proj j))
+
+lemma Lk_apply (k : Z3) (x : Fin 3 → ℝ) :
+    Lk k x = Complex.I * ((∑ j, (k j : ℝ) * x j : ℝ) : ℂ) := by
+  simp only [Lk, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul,
+    Pi.smul_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
+    ContinuousLinearMap.proj_apply, Complex.ofRealCLM_apply, smul_eq_mul]
+  push_cast
+  rw [Finset.mul_sum]; congr 1 with j; ring
+
+lemma norm_Lk_le (k : Z3) : ‖Lk k‖ ≤ k1 k := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (k1_nonneg k) fun x => ?_
+  rw [Lk_apply, norm_mul, Complex.norm_I, one_mul, Complex.norm_real, Real.norm_eq_abs, k1,
+    Finset.sum_mul]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ => ?_)
+  rw [abs_mul]
+  exact mul_le_mul_of_nonneg_left (by simpa using norm_le_pi_norm x j) (abs_nonneg _)
+
+/-- The character `e_k(x) = e^{i k·x}`. -/
+def ex (k : Z3) (x : Fin 3 → ℝ) : ℂ := Complex.exp (Lk k x)
+
+lemma norm_ex (k : Z3) (x : Fin 3 → ℝ) : ‖ex k x‖ = 1 := by
+  rw [ex, Lk_apply, Complex.norm_exp_I_mul_ofReal]
+
+lemma ex_add (k l : Z3) (x : Fin 3 → ℝ) : ex (k + l) x = ex k x * ex l x := by
+  rw [ex, ex, ex, ← Complex.exp_add, Lk_apply, Lk_apply, Lk_apply]
+  congr 1
+  simp only [Pi.add_apply, Int.cast_add, add_mul, Finset.sum_add_distrib]
+  push_cast; ring
+
+lemma hasFDerivAt_ex (k : Z3) (x : Fin 3 → ℝ) : HasFDerivAt (ex k) (ex k x • Lk k) x :=
+  (Lk k).hasFDerivAt.cexp
+
+lemma continuous_ex (k : Z3) : Continuous (ex k) :=
+  continuous_iff_continuousAt.2 fun x => (hasFDerivAt_ex k x).continuousAt
+
+/-- Coefficients of a product are the convolution: `(Σ c_k e_k)(Σ d_k e_k) = Σ (c⋆d)_k e_k`. -/
+theorem tsum_ex_mul (c d : L1 Z3) (x : Fin 3 → ℝ) :
+    (∑' k, c k * ex k x) * (∑' k, d k * ex k x) = ∑' k, cv c d k * ex k x :=
+  tsum_mul_tsum_eq_tsum_conv (L1.summable c) (L1.summable d) (fun a b => ex_add a b x)
+    (fun a => norm_ex a x)
+
+section series
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+
+/-- A vector-valued Fourier series `Σ_k e_k(x) b_k`. -/
+def serF (b : Z3 → F) (x : Fin 3 → ℝ) : F := ∑' k, ex k x • b k
+
+/-- Coefficients of the derivative series. -/
+def dser (b : Z3 → F) (k : Z3) : (Fin 3 → ℝ) →L[ℝ] F := (Lk k).smulRight (b k)
+
+omit [CompleteSpace F] in
+lemma norm_dser_le (b : Z3 → F) (k : Z3) : ‖dser b k‖ ≤ k1 k * ‖b k‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (mul_nonneg (k1_nonneg k) (norm_nonneg _))
+    fun v => ?_
+  rw [dser, ContinuousLinearMap.smulRight_apply, norm_smul]
+  calc ‖Lk k v‖ * ‖b k‖ ≤ (‖Lk k‖ * ‖v‖) * ‖b k‖ :=
+        mul_le_mul_of_nonneg_right ((Lk k).le_opNorm v) (norm_nonneg _)
+    _ ≤ (k1 k * ‖v‖) * ‖b k‖ := by gcongr; exact norm_Lk_le k
+    _ = k1 k * ‖b k‖ * ‖v‖ := by ring
+
+lemma continuous_serF (b : Z3 → F) (hb : Summable fun k => ‖b k‖) : Continuous (serF b) :=
+  continuous_tsum (fun k => (continuous_ex k).smul continuous_const) hb
+    (fun k x => by rw [norm_smul, norm_ex, one_mul])
+
+theorem hasFDerivAt_serF (b : Z3 → F) (hb : Summable fun k => ‖b k‖)
+    (hb1 : Summable fun k => k1 k * ‖b k‖) (x : Fin 3 → ℝ) :
+    HasFDerivAt (serF b) (serF (dser b) x) x := by
+  have h := hasFDerivAt_tsum (𝕜 := ℝ) (f := fun k y => ex k y • b k)
+    (f' := fun k y => ex k y • dser b k) hb1
+    (fun k y => by
+      have := (hasFDerivAt_ex k y).smul_const (b k)
+      convert this using 1
+      ext v; simp [dser, smul_smul])
+    (fun k y => by rw [norm_smul, norm_ex, one_mul]; exact norm_dser_le b k)
+    (x₀ := 0) (hb.of_norm_bounded fun k => by rw [norm_smul, norm_ex, one_mul]) x
+  exact h
+
+theorem contDiff_serF : ∀ (n : ℕ) {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G]
+    [CompleteSpace G] (b : Z3 → G), Summable (fun k => (1 + k1 k) ^ n * ‖b k‖) →
+    ContDiff ℝ n (serF b)
+  | 0, G, _, _, _, b, hb => by
+      rw [Nat.cast_zero, contDiff_zero]
+      exact continuous_serF b (by simpa using hb)
+  | n + 1, G, _, _, _, b, hb => by
+      have hb0 : Summable fun k => ‖b k‖ := hb.of_nonneg_of_le (fun _ => norm_nonneg _)
+        (fun k => le_mul_of_one_le_left (norm_nonneg _)
+          (one_le_pow₀ (by linarith [k1_nonneg k])))
+      have hb1 : Summable fun k => k1 k * ‖b k‖ := hb.of_nonneg_of_le
+        (fun k => mul_nonneg (k1_nonneg k) (norm_nonneg _))
+        (fun k => mul_le_mul_of_nonneg_right
+          ((le_add_of_nonneg_left zero_le_one).trans
+            (le_self_pow₀ (by linarith [k1_nonneg k]) (by omega))) (norm_nonneg _))
+      rw [Nat.cast_add, Nat.cast_one, contDiff_succ_iff_hasFDerivAt]
+      refine ⟨serF (dser b), contDiff_serF n (dser b) ?_, hasFDerivAt_serF b hb0 hb1⟩
+      refine hb.of_nonneg_of_le (fun k => mul_nonneg (pow_nonneg (by linarith [k1_nonneg k]) _)
+        (norm_nonneg _)) fun k => ?_
+      have h1 : 0 ≤ 1 + k1 k := by linarith [k1_nonneg k]
+      calc (1 + k1 k) ^ n * ‖dser b k‖ ≤ (1 + k1 k) ^ n * (k1 k * ‖b k‖) :=
+            mul_le_mul_of_nonneg_left (norm_dser_le b k) (pow_nonneg h1 n)
+        _ ≤ (1 + k1 k) ^ n * ((1 + k1 k) * ‖b k‖) := by
+            gcongr; linarith
+        _ = (1 + k1 k) ^ (n + 1) * ‖b k‖ := by ring
+
+/-- Directional derivative of a Fourier series: `∂_j Σ e_k b_k = Σ e_k (i k_j) b_k`. -/
+theorem fderiv_serF_apply (b : Z3 → F) (hb : Summable fun k => ‖b k‖)
+    (hb1 : Summable fun k => k1 k * ‖b k‖) (x v : Fin 3 → ℝ) :
+    fderiv ℝ (serF b) x v = serF (fun k => Lk k v • b k) x := by
+  rw [(hasFDerivAt_serF b hb hb1 x).fderiv, serF, serF]
+  have hs : Summable fun k => ex k x • dser b k :=
+    Summable.of_norm_bounded (hb1) fun k => by
+      rw [norm_smul, norm_ex, one_mul]; exact norm_dser_le b k
+  have := (ContinuousLinearMap.apply ℝ F v).map_tsum hs
+  simp only [ContinuousLinearMap.apply_apply] at this
+  rw [this]
+  exact tsum_congr fun k => by simp [dser]
+
+end series
 
 end MathlibExt.Analysis.Scattering.QuadGradForward3D
