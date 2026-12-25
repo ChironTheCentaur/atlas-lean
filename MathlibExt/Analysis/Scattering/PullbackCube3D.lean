@@ -34,6 +34,11 @@ open MathlibExt.Analysis.Scattering.FaddeevCGOInversionND
   MathlibExt.Analysis.Scattering.BoundaryRigidity3D
   MathlibExt.Analysis.Scattering.BncDistanceTransport3D
   MathlibExt.Analysis.Scattering.MetricIsometryFlow
+  MathlibExt.Analysis.Scattering.SemigeodesicGauge3D
+  MathlibExt.Analysis.Scattering.BncCoordinates3D
+  MathlibExt.Analysis.Scattering.BncChartMetric3D
+  MathlibExt.Analysis.Scattering.BncBoundaryDistance3D
+  MathlibExt.Analysis.ODE.BncGeodesicField
 
 noncomputable section
 
@@ -264,7 +269,256 @@ theorem isMetricCubeConvex_transport {L : ℝ}
     rw [hpos t ht'] at h
     exact hop _ h
 
+include hGs hgs hGt hgt hgsGs hGsgs hgtGt hGtgt hΦ hpb hRR hball in
+/-- **The strict-face hypothesis is transported back along a map of the cube** fixing the face
+point `y` and keeping tangent velocities tangent there. -/
+theorem not_stays_transport {L : ℝ} (hRL : Real.sqrt 3 * L / 2 ≤ R)
+    (hcl : ∀ x, Φ x ∈ closure (openCube 3 L) ↔ x ∈ closure (openCube 3 L)) {y : E3}
+    (hfy : Φ y = y) {c : ℝ} (hDc : ∀ v : E3, fderiv ℝ Φ y v 0 = c * v 0)
+    (hstr : ∀ θ, metricHam Gt (y, θ) = 1 / 2 → (Gt y θ) 0 = 0 → ∀ T > 0,
+      ¬ ∀ t ∈ Icc 0 T, (metricFlow hGt hR' t (y, θ)).1 ∈ closure (openCube 3 L)) :
+    ∀ θ, metricHam Gs (y, θ) = 1 / 2 → (Gs y θ) 0 = 0 → ∀ T > 0,
+      ¬ ∀ t ∈ Icc 0 T, (metricFlow hGs hR t (y, θ)).1 ∈ closure (openCube 3 L) := by
+  intro θ hH h0 T hT hall
+  have hb : ∀ s ∈ Icc 0 T, ‖(metricFlow hGs hR s (y, θ)).1‖ ≤ R := fun s hs => by
+    have h := norm_le_of_mem_closure_openCube (by norm_num) (hall s hs)
+    push_cast at h
+    linarith
+  have hband : metricHam Gs (y, θ) ∈ Icc (3 / 8 : ℝ) (5 / 8) := by
+    rw [hH]; constructor <;> norm_num
+  have hpos := fst_metricFlow_coLift hGs hgs hGt hgt hgsGs hGsgs hgtGt hGtgt hΦ hpb hR hR'
+    hRR hball hband hb
+  set θ' := gt y (fderiv ℝ Φ y (Gs y θ)) with hθ'
+  have hco : coLift Gs gt Φ (y, θ) = (y, θ') := by simp [coLift, hfy, hθ']
+  have hen : metricHam Gt (y, θ') = 1 / 2 := by
+    rw [← hco, metricHam_coLift (V := univ) hgsGs hGtgt (fun y _ => hpb y) trivial, hH]
+  have hv : Gt y θ' = fderiv ℝ Φ y (Gs y θ) := by
+    rw [hθ', ← ContinuousLinearMap.comp_apply, hGtgt]; rfl
+  refine hstr θ' hen (by rw [hv, hDc, h0, mul_zero]) T hT fun t ht => ?_
+  have h := hpos t ht
+  rw [hco] at h
+  rw [h]; exact (hcl _).2 (hall t ht)
+
 end Transport
+
+/-! ## Boundary normal charts under a map fixing the plane `x₀ = 0` -/
+
+section BncTransport
+
+lemma metricFlow_velFlip {G : E3 → E3 →L[ℝ] E3} (hG : IsCometric G) {R : ℝ} (hR : 0 < R)
+    (t : ℝ) (q : Phase 3) : metricFlow hG hR t (velFlip q) = velFlip (metricFlow hG hR (-t) q) := by
+  have h := metricFlow_reverse hG hR 0 t q
+  simpa [metricFlow_zero] using h
+
+lemma coLift_velFlip (Gs gt : E3 → E3 →L[ℝ] E3) (Φ : E3 → E3) (q : Phase 3) :
+    coLift Gs gt Φ (velFlip q) = velFlip (coLift Gs gt Φ q) := by
+  simp [coLift, velFlip]
+
+lemma emb_sub_emb (a a' : V2) (t : ℝ) : emb a t - emb a' 0 = emb (a - a') t := by
+  ext i; fin_cases i <;> simp [emb]
+
+/-- As `BncCoordinates3D.exists_ball_confined`, for the image of the trajectory under a
+continuous map fixing the base point. -/
+lemma exists_ball_confined_map {G : E3 → E3 →L[ℝ] E3} (hG : IsCometric G) {R : ℝ}
+    (hR : 0 < R) {Ψ : E3 → E3} (hΨ : Continuous Ψ) {p : E3} (hp0 : p 0 = 0) (hΨp : Ψ p = p)
+    (hp : ‖p‖ < R) :
+    ∃ δ > 0, ∀ x, dist x p < δ → ∀ t ∈ uIcc 0 (x 0),
+      ‖Ψ (metricFlow hG hR t (bncDatum G x)).1‖ ≤ R := by
+  set Φ : E3 × ℝ → E3 := fun z => Ψ (metricFlow hG hR z.2 (bncDatum G z.1)).1
+  have hΦ : Continuous Φ := hΨ.comp ((contDiff_metricFlow_fst hG hR 0).continuous.comp
+      (((differentiable_bncDatum hG).continuous.comp continuous_fst).prodMk continuous_snd))
+  have hΦp : Φ (p, 0) = p := by
+    simp [Φ, metricFlow_zero, bncDatum, gaugeBase_zero_of p hp0, hΨp]
+  obtain ⟨δ, hδ, hball⟩ := Metric.continuousAt_iff.1 hΦ.continuousAt (R - ‖p‖) (by linarith)
+  refine ⟨δ, hδ, fun x hx t ht => ?_⟩
+  have ht' : |t| ≤ dist x p := by
+    have h1 := abs_sub_left_of_mem_uIcc ht
+    simp only [sub_zero] at h1
+    have h2 : |x 0| ≤ dist x p := by
+      rw [dist_eq_norm]
+      have := PiLp.norm_apply_le (x - p) 0
+      simpa [hp0, Real.norm_eq_abs] using this
+    linarith
+  have hz : dist ((x, t) : E3 × ℝ) (p, 0) < δ := by
+    rw [Prod.dist_eq, Real.dist_eq, sub_zero]
+    exact max_lt hx (lt_of_le_of_lt ht' hx)
+  have := hball hz
+  rw [hΦp, dist_eq_norm] at this
+  have h3 := norm_le_norm_add_norm_sub' (Φ (x, t)) p
+  change ‖Φ (x, t)‖ ≤ R
+  linarith [norm_sub_rev (Φ (x, t)) p]
+
+variable {Gs gs Gt gt : E3 → E3 →L[ℝ] E3} (hGs : IsCometric Gs) (hgs : IsCometric gs)
+  (hGt : IsCometric Gt) (hgt : IsCometric gt)
+  (hgsGs : ∀ x, (gs x).comp (Gs x) = ContinuousLinearMap.id ℝ E3)
+  (hGsgs : ∀ x, (Gs x).comp (gs x) = ContinuousLinearMap.id ℝ E3)
+  (hgtGt : ∀ x, (gt x).comp (Gt x) = ContinuousLinearMap.id ℝ E3)
+  (hGtgt : ∀ x, (Gt x).comp (gt x) = ContinuousLinearMap.id ℝ E3)
+  {Φ : E3 → E3} (hΦ : ContDiff ℝ 2 Φ)
+  (hpb : ∀ y u u' : E3, ⟪gs y u, u'⟫ = ⟪gt (Φ y) (fderiv ℝ Φ y u), fderiv ℝ Φ y u'⟫)
+  {R : ℝ} (hR : 0 < R)
+
+include hGs hgs hGt hgt hgsGs hGsgs hgtGt hGtgt hΦ hpb in
+/-- Positions of the lifted trajectory are the images of the source positions, for times of
+either sign. -/
+lemma fst_metricFlow_coLift_uIcc {q : Phase 3} (hq : metricHam Gs q ∈ Icc (3 / 8 : ℝ) (5 / 8))
+    {T : ℝ} (hb : ∀ s ∈ uIcc 0 T, ‖(metricFlow hGs hR s q).1‖ ≤ R)
+    (hbh : ∀ s ∈ uIcc 0 T, ‖Φ (metricFlow hGs hR s q).1‖ ≤ R) :
+    (metricFlow hGt hR T (coLift Gs gt Φ q)).1 = Φ (metricFlow hGs hR T q).1 := by
+  have hl := fun (q : Phase 3) (T : ℝ) (hq : metricHam Gs q ∈ Icc (3 / 8 : ℝ) (5 / 8))
+      (hb : ∀ s ∈ Icc 0 T, ‖(metricFlow hGs hR s q).1‖ ≤ R)
+      (hbh : ∀ s ∈ Icc 0 T, ‖Φ (metricFlow hGs hR s q).1‖ ≤ R) =>
+    coLift_metricFlow hGs hgs hGt hgt hgsGs hGsgs hgtGt hGtgt isOpen_univ
+      (fun y _ => hΦ.contDiffAt) (fun y _ => hpb y) hR (q₀ := q) (T := T) hq
+      (fun _ _ => trivial) hb hbh
+  rcases le_total 0 T with hT | hT
+  · rw [uIcc_of_le hT] at hb hbh
+    rw [← hl q T hq hb hbh T ⟨hT, le_rfl⟩]; rfl
+  · rw [uIcc_of_ge hT] at hb hbh
+    have hq' : metricHam Gs (velFlip q) ∈ Icc (3 / 8 : ℝ) (5 / 8) := by
+      rwa [metricHam_velFlip]
+    have hmem : ∀ s ∈ Icc 0 (-T), -s ∈ Icc T 0 := fun s hs =>
+      ⟨by linarith [hs.2], by linarith [hs.1]⟩
+    have hfl : ∀ s, (metricFlow hGs hR s (velFlip q)).1 = (metricFlow hGs hR (-s) q).1 :=
+      fun s => by rw [metricFlow_velFlip]; rfl
+    have h := hl (velFlip q) (-T) hq' (fun s hs => by rw [hfl]; exact hb _ (hmem s hs))
+      (fun s hs => by rw [hfl]; exact hbh _ (hmem s hs)) (-T) ⟨by linarith, le_rfl⟩
+    simp only [metricFlow_velFlip, coLift_velFlip, neg_neg] at h
+    have h1 := congrArg Prod.fst h
+    simpa [coLift, velFlip] using h1.symm
+
+include hGs hgsGs hGtgt hpb in
+/-- **The lift of the boundary normal datum.** If `Φ` fixes the plane `x₀ = 0` pointwise and
+preserves the coordinate `x₀`, it carries the `gs`-unit conormal datum to the `gt`-one. -/
+lemma coLift_bncDatum (hΦd : Differentiable ℝ Φ) (hpl : ∀ z : E3, z 0 = 0 → Φ z = z)
+    (h0 : ∀ z : E3, Φ z 0 = z 0) (x : E3) :
+    coLift Gs gt Φ (bncDatum Gs x) = bncDatum Gt x := by
+  set b := gaugeBase 0 x with hbdef
+  have hb0 : b 0 = 0 := by simp [b, gaugeBase, e0]
+  have hline : ∀ u : E3, HasDerivAt (fun s : ℝ => b + s • u) u 0 := fun u => by
+    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const u).const_add b
+  have hcomp : ∀ u : E3, HasDerivAt (fun s : ℝ => Φ (b + s • u)) (fderiv ℝ Φ b u) 0 := fun u => by
+    exact (hΦd b).hasFDerivAt.comp_hasDerivAt_of_eq (0 : ℝ) (hline u) (by simp)
+  have hDt : ∀ u : E3, u 0 = 0 → fderiv ℝ Φ b u = u := by
+    intro u hu
+    have hfun : (fun s : ℝ => Φ (b + s • u)) = fun s => b + s • u :=
+      funext fun s => hpl _ (by simp [hb0, hu])
+    have h2 := hcomp u
+    rw [hfun] at h2
+    exact h2.unique (hline u)
+  have hD0 : ∀ v : E3, fderiv ℝ Φ b v 0 = v 0 := by
+    intro v
+    have h1 := (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 3)).hasFDerivAt.comp_hasDerivAt (0 : ℝ)
+      (hcomp v)
+    have h2 := (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 3)).hasFDerivAt.comp_hasDerivAt (0 : ℝ)
+      (hline v)
+    have hfun : (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 3)) ∘ (fun s : ℝ => Φ (b + s • v)) =
+        (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 3)) ∘ (fun s : ℝ => b + s • v) :=
+      funext fun s => by simp [h0]
+    rw [hfun] at h1
+    simpa using h1.unique h2
+  have hΦb : Φ b = b := hpl b hb0
+  set v := Gs b e0 with hv
+  set w := gt b (fderiv ℝ Φ b v) with hw
+  set As := ⟪e0, Gs b e0⟫ with hAs
+  set At := ⟪e0, Gt b e0⟫ with hAt
+  have hAs0 : 0 < As := inner_e0_pos hGs b
+  have hgv : gs b v = e0 := by rw [hv, ← ContinuousLinearMap.comp_apply, hgsGs]; rfl
+  have hGw : Gt b w = fderiv ℝ Φ b v := by rw [hw, ← ContinuousLinearMap.comp_apply, hGtgt]; rfl
+  have hwu : ∀ u : E3, u 0 = 0 → ⟪w, u⟫ = 0 := by
+    intro u hu
+    have h := hpb b v u
+    rw [hΦb, hDt u hu, hgv] at h
+    rw [← h]; simp [e0, EuclideanSpace.inner_single_left, hu]
+  have hwe : w = w 0 • e0 := by
+    ext i; fin_cases i
+    · simp [e0]
+    · have h := hwu (EuclideanSpace.single 1 1) (by simp)
+      simp [EuclideanSpace.inner_single_right] at h
+      simp [e0, h]
+    · have h := hwu (EuclideanSpace.single 2 1) (by simp)
+      simp [EuclideanSpace.inner_single_right] at h
+      simp [e0, h]
+  have hv0 : v 0 = As := by simp [hv, hAs, e0, EuclideanSpace.inner_single_left]
+  have hAt0 : (Gt b e0) 0 = At := by simp [hAt, e0, EuclideanSpace.inner_single_left]
+  have hGe : (Gt b w) 0 = w 0 * At := by
+    have : Gt b w = w 0 • Gt b e0 := by conv_lhs => rw [hwe]
+                                        rw [map_smul]
+    rw [this, PiLp.smul_apply, hAt0, smul_eq_mul]
+  have h1 : w 0 * At = As := by rw [← hGe, hGw, hD0, hv0]
+  have h2 : w 0 * (w 0 * At) = As := by
+    have h := hpb b v v
+    rw [hΦb, hgv, ← hw, ← hGw] at h
+    have hl : ⟪e0, v⟫ = As := by simp [hv0.symm, e0, EuclideanSpace.inner_single_left]
+    have hr : ⟪w, Gt b w⟫ = w 0 * (w 0 * At) := by
+      rw [show ⟪w, Gt b w⟫ = ⟪w 0 • e0, Gt b w⟫ from congrArg (fun z => ⟪z, Gt b w⟫) hwe,
+        real_inner_smul_left, ← hGe]
+      simp [e0, EuclideanSpace.inner_single_left]
+    rw [← hr, ← h, hl]
+  have h3 : w 0 * As = 1 * As := by rw [one_mul]; calc w 0 * As = w 0 * (w 0 * At) := by rw [h1]
+    _ = As := h2
+  have hw1 : w 0 = 1 := mul_right_cancel₀ hAs0.ne' h3
+  have hAt' : At = As := by rw [hw1, one_mul] at h1; exact h1
+  have hwe1 : w = e0 := by rw [hwe, hw1, one_smul]
+  refine Prod.ext hΦb ?_
+  simp only [coLift, bncDatum, ← hbdef, hΦb, map_smul, ← hv, ← hw, hwe1]
+  simp only [bncNorm, ← hAs, ← hAt, hAt']
+
+include hGs hgs hGt hgt hgsGs hGsgs hgtGt hGtgt hΦ hpb in
+/-- **Boundary normal charts correspond under `Φ`**: near a plane point `p`, the chart of `gt`
+is `Φ` after the chart of `gs`, so the two tangential blocks agree. -/
+theorem chartTan_eq_of_map (hpl : ∀ z : E3, z 0 = 0 → Φ z = z) (h0 : ∀ z : E3, Φ z 0 = z 0)
+    {p : E3} (hp0 : p 0 = 0) (hp : ‖p‖ < R) :
+    ∃ ρ > 0, ∀ a : V2, ∀ t : ℝ, dist a (tanPart p) < ρ → |t| < ρ →
+      chartTan hGs hR gs a t = chartTan hGt hR gt a t := by
+  have hΦd : Differentiable ℝ Φ := hΦ.differentiable (by simp)
+  obtain ⟨δ₁, hδ₁, hb₁⟩ := exists_ball_confined hGs hR hp0 hp
+  obtain ⟨δ₂, hδ₂, hb₂⟩ := exists_ball_confined_map hGs hR hΦd.continuous hp0 (hpl p hp0) hp
+  set δ := min δ₁ δ₂
+  have hmap : ∀ x, dist x p < δ → Φ (bncMap hGs hR x) = bncMap hGt hR x := by
+    intro x hx
+    simp only [bncMap]
+    rw [← coLift_bncDatum hGs hgsGs hGtgt hpb hΦd hpl h0 x]
+    exact (fst_metricFlow_coLift_uIcc hGs hgs hGt hgt hgsGs hGsgs hgtGt hGtgt hΦ hpb hR
+      (by rw [metricHam_bncDatum hGs]; constructor <;> norm_num)
+      (hb₁ x (lt_of_lt_of_le hx (min_le_left _ _)))
+      (hb₂ x (lt_of_lt_of_le hx (min_le_right _ _)))).symm
+  have hpbeq : ∀ x, dist x p < δ → ∀ u v : E3, pb hGs hR gs x u v = pb hGt hR gt x u v := by
+    intro x hx u v
+    have hev : (Φ ∘ bncMap hGs hR) =ᶠ[𝓝 x] bncMap hGt hR :=
+      Filter.eventually_of_mem (isOpen_ball.mem_nhds (mem_ball.2 hx)) fun z hz =>
+        hmap z (mem_ball.1 hz)
+    have hd : fderiv ℝ (bncMap hGt hR) x =
+        (fderiv ℝ Φ (bncMap hGs hR x)).comp (fderiv ℝ (bncMap hGs hR) x) := by
+      rw [← hev.fderiv_eq, fderiv_comp x (hΦd _)
+        ((contDiff_bncMap hGs hR 1).differentiable (by simp) x)]
+    simp only [pb]
+    rw [hd, ← hmap x hx, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, ← hpb]
+  refine ⟨δ / 2, by positivity, fun a t ha ht => ?_⟩
+  have hx : dist (emb a t) p < δ := by
+    have hp' : emb (tanPart p) 0 = p := by simpa [hp0] using emb_tanPart p
+    rw [dist_eq_norm, ← hp', emb_sub_emb]
+    have := WarpedCube3D.norm_emb_le (a - tanPart p) t
+    rw [← dist_eq_norm] at this
+    linarith
+  simp only [chartTan, chartEnt, hpbeq _ hx]
+
+include hGs hgs hGt hgt hgsGs hGsgs hgtGt hGtgt hΦ hpb in
+/-- **Strict convexity of the plane in boundary normal coordinates is transported** along a map
+fixing the plane and the coordinate `x₀`. -/
+theorem dNor_neg_of_map (hpl : ∀ z : E3, z 0 = 0 → Φ z = z) (h0 : ∀ z : E3, Φ z 0 = z 0)
+    {p : E3} (hp0 : p 0 = 0) (hp : ‖p‖ < R)
+    (hconv : ∃ κ > 0, ∀ a : V2, dist a (tanPart p) < κ → ∀ w : V2, w ≠ 0 →
+      ⟪dNor (chartTan hGt hR gt) a 0 w, w⟫ < 0) :
+    ∀ w : V2, w ≠ 0 → ⟪dNor (chartTan hGs hR gs) (tanPart p) 0 w, w⟫ < 0 := by
+  obtain ⟨ρ, hρ, hagree⟩ := chartTan_eq_of_map hGs hgs hGt hgt hgsGs hGsgs hgtGt hGtgt hΦ hpb hR
+    hpl h0 hp0 hp
+  obtain ⟨κ, hκ, hc⟩ := hconv
+  intro w hw
+  rw [dNor_eq_of_agree hagree (by simpa using hρ)]
+  exact hc _ (by simpa using hκ) w hw
+
+end BncTransport
 
 end
 
