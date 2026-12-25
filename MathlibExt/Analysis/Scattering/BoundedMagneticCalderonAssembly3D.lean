@@ -39,7 +39,8 @@ open MathlibExt.Analysis.Scattering.BoundedMagneticCalderonCarleman3D
 open MathlibExt.Analysis.Scattering.BoundedMagneticCalderonCGO3D
 open MathlibExt.Analysis.Scattering.BoundedMagneticCalderonSolve3D
 open MathlibExt.Analysis.Scattering.BoundedMagneticCalderonIdentity3D
-  (integrable_mul_of_memLp memLp_two_of_test continuous_pd hasCompactSupport_pd)
+  (integrable_mul_of_memLp memLp_two_of_test continuous_pd hasCompactSupport_pd
+    norm_integral_mul_le memLp_top_mul_two)
 
 /-! ## Section 1: additivity in the solution and the null condition -/
 
@@ -155,5 +156,192 @@ theorem exists_cgo_of_amp (R a Q₀ : ℝ) (hR : 0 < R) (ha : 0 ≤ a) (hQ : 0 �
   ring
 
 end Assembly
+
+/-! ## Section 3: the residual of a smooth amplitude, with the `A = A♯ + (A - A♯)` split -/
+
+section Residual
+
+variable {ζ : Fin 3 → ℂ} {A : Fin 3 → R3 → ℂ} {q : R3 → ℂ}
+
+/-- Integration by parts against `v̄`: `∫ c ∂ⱼv̄ = -∫ (∂ⱼc) v̄` for a smooth compactly supported
+`c` and Schwartz `v`. -/
+theorem integral_mul_pd_conj {c : R3 → ℂ} (hc : IsTest c) (v : 𝓢(R3, ℂ)) (j : Fin 3) :
+    ∫ x, c x * pd j (fun y ↦ conj (v y)) x = -∫ x, pd j c x * conj (v x) := by
+  set cS : 𝓢(R3, ℂ) := hc.2.toSchwartzMap hc.1 with hcS
+  have hpd : pd j c = fun x ↦ ∂_{ej j} cS x := funext fun x ↦ by
+    rw [← pd_schwartz cS j x]; rfl
+  have := integral_bilinear_lineDerivOp_right_eq_neg_left (μ := volume) cS v mulConj (ej j)
+  simp only [mulConj_apply] at this
+  rw [pd_conj_eq, hpd]
+  exact this
+
+/-- `|∫ g w̄| ≤ ‖g‖_{L²} ‖w‖_{L²}`. -/
+theorem norm_integral_mul_conj_le {g : R3 → ℂ} (hg : MemLp g 2 volume) (w : 𝓢(R3, ℂ)) :
+    ‖∫ x, g x * conj (w x)‖ ≤ (eLpNorm g 2 volume).toReal * ‖w.toLp 2‖ := by
+  refine (norm_integral_mul_le (p := 2) (p' := 2) hg (memLp_conj w)).trans (le_of_eq ?_)
+  have e : eLpNorm (fun x ↦ conj (w x)) 2 volume = eLpNorm w 2 volume :=
+    eLpNorm_star (f := ⇑w)
+  rw [e, ENNReal.toReal_mul, SchwartzMap.norm_toLp]
+
+/-- The `∂ⱼ v̄` coefficient that is integrated by parts: `∂ⱼb + i A♯ⱼ b`. -/
+def ampC (As : Fin 3 → R3 → ℂ) (b : R3 → ℂ) (j : Fin 3) (x : R3) : ℂ :=
+  pd j b x + Complex.I * (As j x * b x)
+
+/-- The zeroth-order part of the residual: `∑ⱼ (2ζⱼ - iAⱼ) ∂ⱼb + (A·A + q + 2iA·ζ) b`. -/
+def ampE (ζ : Fin 3 → ℂ) (A : Fin 3 → R3 → ℂ) (q : R3 → ℂ) (b : R3 → ℂ) (x : R3) : ℂ :=
+  (∑ j, (2 * ζ j + -Complex.I * A j x) * pd j b x) + kuZero A q ζ x * b x
+
+/-- The `L²` part of the residual of the amplitude `b`:
+`g = ∑ⱼ (2ζⱼ - iAⱼ) ∂ⱼb + (A·A + q + 2iA·ζ) b - ∑ⱼ ∂ⱼ(∂ⱼb + i A♯ⱼ b)`. -/
+def ampG (ζ : Fin 3 → ℂ) (A : Fin 3 → R3 → ℂ) (q : R3 → ℂ) (As : Fin 3 → R3 → ℂ) (b : R3 → ℂ)
+    (x : R3) : ℂ :=
+  ampE ζ A q b x - ∑ j, pd j (ampC As b j) x
+
+/-- The divergence-form remainder `i (Aⱼ - A♯ⱼ) b`, paired with `∂ⱼ v̄`. -/
+def ampH (A As : Fin 3 → R3 → ℂ) (b : R3 → ℂ) (j : Fin 3) (x : R3) : ℂ :=
+  Complex.I * (A j x - As j x) * b x
+
+theorem kuWeakDens_amp (As : Fin 3 → R3 → ℂ) (b ψ : R3 → ℂ) (x : R3) :
+    kuWeakDens ζ A q b (fun j ↦ pd j b) ψ x =
+      (∑ j, ampC As b j x * pd j ψ x) + (∑ j, ampH A As b j x * pd j ψ x) +
+        ampE ζ A q b x * ψ x := by
+  simp only [kuWeakDens, ampC, ampH, ampE, Fin.sum_univ_three]
+  ring
+
+theorem isTest_ampC {As : Fin 3 → R3 → ℂ} {b : R3 → ℂ} (hAs : ∀ j, ContDiff ℝ (⊤ : ℕ∞) (As j))
+    (hb : IsTest b) (j : Fin 3) : IsTest (ampC As b j) := by
+  have h1 : ContDiff ℝ (⊤ : ℕ∞) (pd j b) := by
+    unfold pd
+    exact (hb.1.fderiv_right (m := ((⊤ : ℕ∞) : WithTop ℕ∞)) (by simp)).clm_apply contDiff_const
+  refine ⟨h1.add (contDiff_const.mul ((hAs j).mul hb.1)), ?_⟩
+  exact (hasCompactSupport_pd hb.2 j).add (hb.2.mul_left.mul_left)
+
+theorem memLp_ampE (hAm : ∀ j, MemLp (A j) ⊤ volume) (hqm : MemLp q ⊤ volume) {b : R3 → ℂ}
+    (hb : IsTest b) : MemLp (ampE ζ A q b) 2 volume := by
+  have hp : ∀ j, MemLp (pd j b) 2 volume := fun j ↦
+    memLp_two_of_test (continuous_pd hb.1 j) (hasCompactSupport_pd hb.2 j)
+  have hb2 := memLp_two_of_test hb.1.continuous hb.2
+  have hc : ∀ j, MemLp (fun x ↦ 2 * ζ j + -Complex.I * A j x) ⊤ volume := fun j ↦
+    (memLp_top_const (2 * ζ j)).add ((hAm j).const_mul (-Complex.I))
+  have e : ampE ζ A q b = (fun x ↦ (2 * ζ 0 + -Complex.I * A 0 x) * pd 0 b x) +
+      (fun x ↦ (2 * ζ 1 + -Complex.I * A 1 x) * pd 1 b x) +
+      (fun x ↦ (2 * ζ 2 + -Complex.I * A 2 x) * pd 2 b x) +
+      (fun x ↦ kuZero A q ζ x * b x) := by
+    funext x; simp [ampE, Fin.sum_univ_three]
+  rw [e]
+  exact (((memLp_top_mul_two (hc 0) (hp 0)).add (memLp_top_mul_two (hc 1) (hp 1))).add
+    (memLp_top_mul_two (hc 2) (hp 2))).add (memLp_top_mul_two (memLp_kuZero hAm hqm) hb2)
+
+theorem memLp_ampG (hAm : ∀ j, MemLp (A j) ⊤ volume) (hqm : MemLp q ⊤ volume)
+    {As : Fin 3 → R3 → ℂ} (hAs : ∀ j, ContDiff ℝ (⊤ : ℕ∞) (As j)) {b : R3 → ℂ} (hb : IsTest b) :
+    MemLp (ampG ζ A q As b) 2 volume := by
+  have hC : ∀ j, MemLp (pd j (ampC As b j)) 2 volume := fun j ↦
+    memLp_two_of_test (continuous_pd (isTest_ampC hAs hb j).1 j)
+      (hasCompactSupport_pd (isTest_ampC hAs hb j).2 j)
+  have e : ampG ζ A q As b = ampE ζ A q b -
+      (pd 0 (ampC As b 0) + pd 1 (ampC As b 1) + pd 2 (ampC As b 2)) := by
+    funext x; simp [ampG, Fin.sum_univ_three]
+  rw [e]
+  exact (memLp_ampE hAm hqm hb).sub (((hC 0).add (hC 1)).add (hC 2))
+
+theorem memLp_ampH (hAm : ∀ j, MemLp (A j) ⊤ volume) {As : Fin 3 → R3 → ℂ}
+    (hAs : ∀ j, ContDiff ℝ (⊤ : ℕ∞) (As j)) {b : R3 → ℂ} (hb : IsTest b) (j : Fin 3) :
+    MemLp (ampH A As b j) 2 volume := by
+  have hb2 := memLp_two_of_test hb.1.continuous hb.2
+  -- `A♯ⱼ b` is a test function, `Aⱼ b ∈ L²`
+  have h1 : MemLp (fun x ↦ A j x * b x) 2 volume := memLp_top_mul_two (hAm j) hb2
+  have h2 : MemLp (fun x ↦ As j x * b x) 2 volume :=
+    memLp_two_of_test ((hAs j).continuous.mul hb.1.continuous) hb.2.mul_left
+  have e : ampH A As b j = Complex.I • ((fun x ↦ A j x * b x) - fun x ↦ As j x * b x) := by
+    funext x; simp only [ampH, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]; ring
+  rw [e]
+  exact (h1.sub h2).const_smul _
+
+/-- **The residual of a smooth amplitude, split.** For a smooth compactly supported `b`, any
+smooth `A♯`, and Schwartz `v` vanishing off `closedBall 0 R`:
+`kuWeak(b, ∇b, v̄) = ∫ 1_{B_R} g v̄ + ∑ⱼ ∫ hⱼ ∂ⱼv̄` with `g = ampG`, `hⱼ = i(Aⱼ - A♯ⱼ) b`. -/
+theorem kuWeak_amp_eq (hAm : ∀ j, MemLp (A j) ⊤ volume) (hqm : MemLp q ⊤ volume)
+    {As : Fin 3 → R3 → ℂ} (hAs : ∀ j, ContDiff ℝ (⊤ : ℕ∞) (As j)) {b : R3 → ℂ} (hb : IsTest b)
+    {R : ℝ} (v : 𝓢(R3, ℂ)) (hv : ∀ x : R3, R < ‖x‖ → v x = 0) :
+    kuWeak ζ A q b (fun j ↦ pd j b) (fun x ↦ conj (v x)) =
+      (∫ x, (closedBall (0 : R3) R).indicator (ampG ζ A q As b) x * conj (v x)) +
+        ∑ j, ∫ x, ampH A As b j x * pd j (fun y ↦ conj (v y)) x := by
+  set ψ : R3 → ℂ := fun x ↦ conj (v x) with hψ
+  have hψ' : ∀ j, MemLp (pd j ψ) 2 volume := fun j ↦ by
+    rw [hψ, pd_conj_eq]; exact memLp_conj _
+  have hψ2 : MemLp ψ 2 volume := memLp_conj v
+  have iC : ∀ j ∈ (Finset.univ : Finset (Fin 3)),
+      Integrable (fun x ↦ ampC As b j x * pd j ψ x) volume := fun j _ ↦
+    integrable_mul_of_memLp (memLp_two_of_test (isTest_ampC hAs hb j).1.continuous
+      (isTest_ampC hAs hb j).2) (hψ' j)
+  have iH : ∀ j ∈ (Finset.univ : Finset (Fin 3)),
+      Integrable (fun x ↦ ampH A As b j x * pd j ψ x) volume := fun j _ ↦
+    integrable_mul_of_memLp (memLp_ampH hAm hAs hb j) (hψ' j)
+  have iE : Integrable (fun x ↦ ampE ζ A q b x * ψ x) volume :=
+    integrable_mul_of_memLp (memLp_ampE hAm hqm hb) hψ2
+  have iP : ∀ j ∈ (Finset.univ : Finset (Fin 3)),
+      Integrable (fun x ↦ pd j (ampC As b j) x * ψ x) volume := fun j _ ↦
+    integrable_mul_of_memLp (memLp_two_of_test (continuous_pd (isTest_ampC hAs hb j).1 j)
+      (hasCompactSupport_pd (isTest_ampC hAs hb j).2 j)) hψ2
+  unfold kuWeak
+  simp_rw [kuWeakDens_amp As b ψ]
+  have sC : Integrable (fun x ↦ ∑ j, ampC As b j x * pd j ψ x) volume :=
+    integrable_finsetSum _ iC
+  have sH : Integrable (fun x ↦ ∑ j, ampH A As b j x * pd j ψ x) volume :=
+    integrable_finsetSum _ iH
+  have sCH : Integrable (fun x ↦ (∑ j, ampC As b j x * pd j ψ x) +
+      ∑ j, ampH A As b j x * pd j ψ x) volume := sC.add sH
+  rw [integral_add sCH iE, integral_add sC sH, integral_finsetSum _ iC, integral_finsetSum _ iH]
+  -- the indicator is invisible against `v̄`
+  have hind : ∀ x, (closedBall (0 : R3) R).indicator (ampG ζ A q As b) x * conj (v x) =
+      ampG ζ A q As b x * ψ x := fun x ↦ by
+    by_cases hx : x ∈ closedBall (0 : R3) R
+    · rw [Set.indicator_of_mem hx]
+    · rw [Set.indicator_of_notMem hx]
+      rw [mem_closedBall_zero_iff, not_le] at hx
+      simp [hψ, hv x hx]
+  simp_rw [hind]
+  have hG : ∀ x, ampG ζ A q As b x * ψ x =
+      ampE ζ A q b x * ψ x - ∑ j, pd j (ampC As b j) x * ψ x := fun x ↦ by
+    rw [ampG, sub_mul, Finset.sum_mul]
+  simp_rw [hG]
+  rw [integral_sub iE (integrable_finsetSum _ iP), integral_finsetSum _ iP]
+  have hibp : ∀ j, ∫ x, ampC As b j x * pd j ψ x = -∫ x, pd j (ampC As b j) x * ψ x :=
+    fun j ↦ integral_mul_pd_conj (isTest_ampC hAs hb j) v j
+  simp_rw [hibp]
+  simp only [Finset.sum_neg_distrib]
+  ring
+
+/-- **The `X^{-1/2}` bound of the residual** (KU's splitting of the divergence term):
+`|kuWeak(b, ∇b, v̄)| ≤ (s^{-1/2} ‖1_{B_R} g‖_{L²} + 4√s ∑ⱼ ‖i(Aⱼ - A♯ⱼ) b‖_{L²}) ‖v‖_{X^{1/2}_ζ}`. -/
+theorem norm_kuWeak_amp_le {s : ℝ} (hζ : IsCRZeta ζ s) (hs1 : 1 ≤ s)
+    (hAm : ∀ j, MemLp (A j) ⊤ volume) (hqm : MemLp q ⊤ volume)
+    {As : Fin 3 → R3 → ℂ} (hAs : ∀ j, ContDiff ℝ (⊤ : ℕ∞) (As j)) {b : R3 → ℂ} (hb : IsTest b)
+    {R : ℝ} (v : 𝓢(R3, ℂ)) (hv : ∀ x : R3, R < ‖x‖ → v x = 0) :
+    ‖kuWeak ζ A q b (fun j ↦ pd j b) (fun x ↦ conj (v x))‖ ≤
+      (s ^ (-(1 / 2) : ℝ) *
+          (eLpNorm ((closedBall (0 : R3) R).indicator (ampG ζ A q As b)) 2 volume).toReal +
+        4 * Real.sqrt s * ∑ j, (eLpNorm (ampH A As b j) 2 volume).toReal) *
+        crX ζ s (1 / 2) v := by
+  rw [kuWeak_amp_eq hAm hqm hAs hb v hv]
+  have hs : 0 < s := by linarith
+  have hgi : MemLp ((closedBall (0 : R3) R).indicator (ampG ζ A q As b)) 2 volume :=
+    (memLp_ampG hAm hqm hAs hb).indicator
+      (measurableSet_closedBall (x := (0 : R3)) (ε := R)).nullMeasurableSet
+  have t1 := (norm_integral_mul_conj_le hgi v).trans
+    (mul_le_mul_of_nonneg_left (norm_toL2_le_crX (ζ := ζ) hs v) ENNReal.toReal_nonneg)
+  have t2 : ∀ j, ‖∫ x, ampH A As b j x * pd j (fun y ↦ conj (v y)) x‖ ≤
+      (eLpNorm (ampH A As b j) 2 volume).toReal * (4 * Real.sqrt s * crX ζ s (1 / 2) v) := by
+    intro j
+    rw [pd_conj_eq]
+    exact (norm_integral_mul_conj_le (memLp_ampH hAm hAs hb j) (∂_{ej j} v)).trans
+      (mul_le_mul_of_nonneg_left (norm_pd_toL2_le_crX hζ hs1 j v) ENNReal.toReal_nonneg)
+  refine (norm_add_le _ _).trans ?_
+  refine (add_le_add t1 ((norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ t2 j))).trans
+    (le_of_eq ?_)
+  rw [← Finset.sum_mul]
+  ring
+
+end Residual
 
 end MathlibExt.Analysis.Scattering.BoundedMagneticCalderonAssembly3D
