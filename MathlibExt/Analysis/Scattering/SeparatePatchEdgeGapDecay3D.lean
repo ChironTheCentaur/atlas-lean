@@ -152,7 +152,8 @@ theorem polyBd_pow {f : ℝ → ℝ} (hf : PolyBd f) (k : ℕ) : PolyBd fun t =>
   | zero => simpa using polyBd_const 1
   | succ k ih => exact polyBd_congr (polyBd_mul ih hf) fun t _ _ => pow_succ _ _
 
-theorem polyBd_max {f g : ℝ → ℝ} (hf : PolyBd f) (hg : PolyBd g) : PolyBd fun t => max (f t) (g t) :=
+theorem polyBd_max {f g : ℝ → ℝ} (hf : PolyBd f) (hg : PolyBd g) :
+    PolyBd fun t => max (f t) (g t) :=
   polyBd_of_abs_le (polyBd_add (polyBd_of_abs_le hf fun t _ _ => (abs_abs _).le)
       (polyBd_of_abs_le hg fun t _ _ => (abs_abs _).le)) fun t _ _ => by
     rw [abs_of_nonneg (add_nonneg (abs_nonneg (f t)) (abs_nonneg (g t)))]
@@ -188,7 +189,8 @@ def bfB (L σ r : ℝ) : ℝ := Real.sqrt (L ^ 3 * ((chiM L σ * (r⁻¹ * r⁻�
   3 * (chiM L σ * (r⁻¹ * (r⁻¹ + unitBumpSlope * (r⁻¹) ^ 2))) ^ 2))
 
 theorem boxNorm_sepOut_bump_le {L σ r c₁ c₂ : ℝ} (hL : 0 < L) (hσL : σ < L / 2) (hr : 0 < r)
-    (pf : ContDiff ℝ 1 (sepTest (chiN L σ) (bumpTest r c₁) (bumpTest r c₂) ∘ (faceIso 0 true).symm)) :
+    (pf : ContDiff ℝ 1
+      (sepTest (chiN L σ) (bumpTest r c₁) (bumpTest r c₂) ∘ (faceIso 0 true).symm)) :
     boxNorm L (embH1 L hL (sepTest (chiN L σ) (bumpTest r c₁) (bumpTest r c₂) ∘
       (faceIso 0 true).symm) pf) ≤ bfB L σ r := by
   have e : (sepTest (chiN L σ) (bumpTest r c₁) (bumpTest r c₂) ∘ (faceIso 0 true).symm) =
@@ -203,7 +205,8 @@ theorem boxNorm_sepOut_bump_le {L σ r c₁ c₂ : ℝ} (hL : 0 < L) (hσL : σ 
     ← Real.sqrt_sq (norm_nonneg _)]
   have h := norm_embH1_bumpTest_sq_le hL ((contDiff_chiN L σ).of_le (by simp))
     (Mχ := chiM L σ) (fun t => (AdjacentFaceStability3D.abs_chiN_le L σ t).trans (le_max_left _ _))
-    (fun t => (AdjacentFaceStability3D.abs_deriv_chiN_le hσL t).trans (le_max_right _ _)) abs_deriv_unitBump_le hr c₁ c₂ pf'
+    (fun t => (AdjacentFaceStability3D.abs_deriv_chiN_le hσL t).trans (le_max_right _ _))
+    abs_deriv_unitBump_le hr c₁ c₂ pf'
   refine (Real.sqrt_le_sqrt h).trans_eq ?_
   unfold bfB
   congr 1
@@ -232,7 +235,8 @@ theorem norm_h1ValLp_embH1_le {L : ℝ} (hL : 0 < L) {u : R3 → ℝ} (hu : Cont
   exact Real.sqrt_le_sqrt hI
 
 theorem norm_h1ValLp_sepIn_thin_le {L β r c₁ c₂ : ℝ} (hL : 0 < L) (hr : 0 < r)
-    (pf : ContDiff ℝ 1 (sepTest (thinP L β) (bumpTest r c₁) (bumpTest r c₂) ∘ (faceIso 1 true).symm)) :
+    (pf : ContDiff ℝ 1
+      (sepTest (thinP L β) (bumpTest r c₁) (bumpTest r c₂) ∘ (faceIso 1 true).symm)) :
     ‖h1ValLp L (embH1 L hL (sepTest (thinP L β) (bumpTest r c₁) (bumpTest r c₂) ∘
       (faceIso 1 true).symm) pf)‖ ≤ Real.sqrt (L ^ 3) * (r⁻¹ * r⁻¹) := by
   refine norm_h1ValLp_embH1_le hL pf fun x => ?_
@@ -561,7 +565,8 @@ theorem edgeGapDecay : EdgeGapDecay := by
   have hKD1 : 1 ≤ KD := by
     have h1 := SeparatePatchFaceContinuation3D.ssKl_nonneg (A := A) hL
     have h2 := edgeUB_nonneg (G := A * (SeparatePatchFaceContinuation3D.liftValConst L c C *
-      bfB L σ (rT ρ t) + Real.sqrt (L ^ 3) * ((rT ρ t)⁻¹ * (rT ρ t)⁻¹))) (by positivity : 0 < t * ρ / 64)
+      bfB L σ (rT ρ t) + Real.sqrt (L ^ 3) * ((rT ρ t)⁻¹ * (rT ρ t)⁻¹)))
+      (by positivity : 0 < t * ρ / 64)
     rw [hKDdef]; unfold kdT edgeKD
     exact le_add_of_nonneg_left (mul_nonneg (mul_nonneg zero_le_two h1) h2)
   have hQ0 : 0 ≤ Q := by

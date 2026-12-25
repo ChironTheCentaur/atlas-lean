@@ -245,7 +245,7 @@ theorem reflRegion_reflO {R₁ β : ℝ} (hR₁ : -L / 2 < R₁) (hβ : 0 ≤ β
     obtain ⟨-, -, h3, h4, h5⟩ := hx
     fin_cases j
     · exact absurd rfl hj
-    · show |x 1| < L / 2
+    · change |x 1| < L / 2
       exact abs_lt.2 ⟨by linarith, by linarith⟩
     · exact h5
   lower := fun x hx => by linarith [hx.1]
@@ -281,9 +281,9 @@ theorem edgeN_bdry (hL : 0 < L) {R₀ β e : ℝ} (hR₀ : 0 ≤ R₀) (hβ : 0 
   have hside : ∀ k : Fin 3, k ≠ 0 → |x k| < L / 2 := fun k hk => by
     fin_cases k
     · exact absurd rfl hk
-    · show |x 1| < L / 2
+    · change |x 1| < L / 2
       exact abs_lt.2 ⟨by linarith, by linarith⟩
-    · show |x 2| < L / 2
+    · change |x 2| < L / 2
       exact lt_of_lt_of_le h3 (by linarith)
   by_cases hj0 : j = 0
   · subst hj0

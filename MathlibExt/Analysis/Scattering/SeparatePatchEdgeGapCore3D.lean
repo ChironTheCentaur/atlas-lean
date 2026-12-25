@@ -259,7 +259,8 @@ theorem edge_gap_core {L c C σ m A u β r w K q0 q2 c₁ c₂ d₁ d₂ Bf Bf' 
   -- the gap is the face integral of `G' D`
   have chain : ∀ {γ : R3 → ℝ} (hγ : Continuous γ) (hb : ∀ x, c ≤ γ x ∧ γ x ≤ C),
       weakAnisoDtNPairing hL hc (continuous_isoMat3 hγ) (isAnisoElliptic_isoMat3 hb)
-          (embH1 L hL gIn (contDiff_one_of_top hgIn)) (embH1 L hL hOut (contDiff_one_of_top hhOut)) =
+          (embH1 L hL gIn (contDiff_one_of_top hgIn))
+          (embH1 L hL hOut (contDiff_one_of_top hhOut)) =
         weakAnisoDtNPairing hL hc (continuous_isoMat3 (hγ.comp (faceIso 1 true).continuous))
           (isAnisoElliptic_isoMat3 (γ := γ ∘ faceIso 1 true) fun x => hb (faceIso 1 true x))
           (embH1 L hL f (contDiff_one_of_top hf)) (embH1 L hL G' (contDiff_one_of_top hG'c)) := by
@@ -282,11 +283,12 @@ theorem edge_gap_core {L c C σ m A u β r w K q0 q2 c₁ c₂ d₁ d₂ Bf Bf' 
     rw [edgeN_eq_edgeBox]
     have := le_abs_self d₂
     have := neg_abs_le d₂
-    exact ⟨abs_lt.2 ⟨by linarith [h0.1], by linarith [h0.2]⟩, by linarith [h1.1], by linarith [h1.2],
+    exact ⟨abs_lt.2 ⟨by linarith [h0.1], by linarith [h0.2]⟩, by linarith [h1.1],
+      by linarith [h1.2],
       abs_lt.2 ⟨by linarith [h2.1], by linarith [h2.2]⟩⟩
   have hXeq : X = |∫ y in boxCube 2 L, G' (boxPoint b3 0 (L / 2) y) *
       D (boxPoint b3 0 (L / 2) y)| := by
-    show |_ - _| = _
+    change |_ - _| = _
     rw [chain hγ₁ hb₁, chain hγ₂ hb₂]
     congr 1
     exact hcur G' hG'c hG'E
@@ -302,8 +304,9 @@ theorem edge_gap_core {L c C σ m A u β r w K q0 q2 c₁ c₂ d₁ d₂ Bf Bf' 
   have hG'cont : Continuous G' := hG'c.continuous
   have hKD0 : 0 < KD := by
     have := SeparatePatchFaceContinuation3D.ssKl_nonneg (A := A) hL
-    have := edgeUB_nonneg (G := A * (SeparatePatchFaceContinuation3D.liftValConst L c C * Bf + Bf')) hβ
-    show 0 < edgeKD _ _ _ _
+    have := edgeUB_nonneg
+      (G := A * (SeparatePatchFaceContinuation3D.liftValConst L c C * Bf + Bf')) hβ
+    change 0 < edgeKD _ _ _ _
     unfold edgeKD; positivity
   have hptIn : ∀ y : Fin 2 → ℝ, G' (boxPoint b3 0 (L / 2) y) ≠ 0 →
       boxPoint b3 0 (L / 2) y ∈ edgeIn L σ β := by

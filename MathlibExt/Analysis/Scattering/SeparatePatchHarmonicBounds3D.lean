@@ -92,7 +92,8 @@ theorem harmonicOnNhd_of (hU : ContDiff ℝ ∞ U) (hV : IsOpen V) (hΔ : ∀ x 
 
 theorem integrable_radK_mul (hU : Continuous U) (s : ℝ) (hs : 0 < s) (z : R3) :
     Integrable (fun y => radK s y * U (z - y)) := by
-  refine ((continuous_radK s).mul (hU.comp (continuous_const.sub continuous_id))).integrable_of_hasCompactSupport ?_
+  refine ((continuous_radK s).mul (hU.comp (continuous_const.sub continuous_id))
+    ).integrable_of_hasCompactSupport ?_
   exact (hasCompactSupport_radK hs).mul_right
 
 /-- **Mean value with the radial bump.** -/
@@ -134,7 +135,8 @@ theorem abs_le_of_harmonic (hU : ContDiff ℝ ∞ U) (hV : IsOpen V) (hΔ : ∀ 
   have hle : |∫ w, radK s (z - w) * U w| ≤ ∫ w in closedBall z s, |U w| := by
     rw [← integral_indicator measurableSet_closedBall]
     refine (abs_integral_le_integral_abs).trans (integral_mono_of_nonneg
-      (Eventually.of_forall fun w => abs_nonneg _) (hint.integrable_indicator measurableSet_closedBall)
+      (Eventually.of_forall fun w => abs_nonneg _)
+      (hint.integrable_indicator measurableSet_closedBall)
       (Eventually.of_forall fun w => ?_))
     beta_reduce
     by_cases hw : w ∈ closedBall z s

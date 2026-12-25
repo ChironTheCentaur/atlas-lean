@@ -174,7 +174,8 @@ theorem bumpTest_edges {L r y : ℝ} (hr : 0 < r) (h : |y| + r ≤ L / 2) :
 /-- The support of a separated output. -/
 theorem tsupport_sepOut_subset {χ η₁ η₂ : ℝ → ℝ} {A B C : Set ℝ} (hχ : tsupport χ ⊆ A)
     (h₁ : tsupport η₁ ⊆ B) (h₂ : tsupport η₂ ⊆ C) :
-    tsupport (sepTest χ η₁ η₂ ∘ (faceIso 0 true).symm) ⊆ {x : R3 | x 0 ∈ A ∧ x 1 ∈ B ∧ x 2 ∈ C} := by
+    tsupport (sepTest χ η₁ η₂ ∘ (faceIso 0 true).symm) ⊆
+      {x : R3 | x 0 ∈ A ∧ x 1 ∈ B ∧ x 2 ∈ C} := by
   have e : (sepTest χ η₁ η₂ ∘ (faceIso 0 true).symm) =
       fun x : R3 => (χ (x 0) * η₁ (x 1)) * η₂ (x 2) := funext fun x => sepOut_apply χ η₁ η₂ x
   rw [e]
@@ -238,7 +239,8 @@ test on the face `{x₀ = L/2}`. -/
 theorem face_patch_weak {L c C : ℝ} (hL : 0 < L) (hc : 0 < c) {γ₁ γ₂ : R3 → ℝ}
     (hγ₁ : Continuous γ₁) (hγ₂ : Continuous γ₂) (hb₁ : ∀ x, c ≤ γ₁ x ∧ γ₁ x ≤ C)
     (hb₂ : ∀ x, c ≤ γ₂ x ∧ γ₂ x ≤ C) {σ β w₁ w₂ R₀' r K : ℝ} {V_D : Set R3}
-    (hσ0 : 0 ≤ σ) (hσL : σ < L / 2) (hR₀'0 : 0 ≤ R₀') (hw₁ : 0 < w₁) (hw₁L : w₁ ≤ L) (hw₂ : 0 < w₂) (hw₂L : w₂ ≤ L)
+    (hσ0 : 0 ≤ σ) (hσL : σ < L / 2) (hR₀'0 : 0 ≤ R₀') (hw₁ : 0 < w₁) (hw₁L : w₁ ≤ L)
+    (hw₂ : 0 < w₂) (hw₂L : w₂ ≤ L)
     (hR₀' : R₀' < L / 2) (hr : 0 < r) {y₀ : ℝ × ℝ} (hy1 : |y₀.1| + r ≤ L / 2)
     (hy2 : |y₀.2| + r ≤ L / 2) {θ₁ θ₂ : ℝ → ℝ} (hθ₁ : ContDiff ℝ ∞ θ₁) (hθ₂ : ContDiff ℝ ∞ θ₂)
     (hθ₁e : θ₁ (L / 2) = 0 ∧ θ₁ (-(L / 2)) = 0) (hθ₂e : θ₂ (L / 2) = 0 ∧ θ₂ (-(L / 2)) = 0)

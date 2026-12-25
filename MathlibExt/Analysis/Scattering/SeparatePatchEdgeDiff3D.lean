@@ -326,7 +326,8 @@ theorem exists_edge_rep {R₀ β : ℝ} (hR₀ : -L / 2 < R₀) (hR₀L : R₀ <
     have hW2 : IntegrableOn (fun z => W z ^ 2) (closedBall y r) :=
       (hWcont.pow 2).integrableOn_compact (isCompact_closedBall y r)
     have hUW2 : ∫ z in closedBall y r, U z ^ 2 ≤ ∫ z in closedBall y r, W z ^ 2 := by
-      refine integral_mono_of_nonneg (ae_of_all _ fun _ => sq_nonneg _) hW2 (ae_of_all _ fun z => ?_)
+      refine integral_mono_of_nonneg (ae_of_all _ fun _ => sq_nonneg _) hW2
+        (ae_of_all _ fun z => ?_)
       have h1 := abs_edgeCut_le L R₀ β z
       change (ψ z * W z) ^ 2 ≤ W z ^ 2
       rw [mul_pow]
