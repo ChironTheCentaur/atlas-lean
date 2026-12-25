@@ -6,6 +6,9 @@
     'F22_6': ('ceil', {
         'charts_all.tgz': '1f294631a2490a81b9b75f8666b7a741fc892d92e313b80d838e41aed38e6d9f',
     }),
+    'F22_7': ('ceil', {
+        'charts_all.tgz': '7799f887315c2f0562145ea064320b9d52381d0f2fdaee9c446e222325d24806',
+    }),
     'F22_8': ('ceil', {
         'charts_all.tgz': '94f5144090ae20394cf87857dc935d5c663fde77f6a390dae7f3b21c30c86d50',
     }),
