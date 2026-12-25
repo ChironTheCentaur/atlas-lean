@@ -115,7 +115,7 @@ theorem yi_image_mem_nhds {U M : Set (Ed d)} (hU1 : IsMetricSimpleOn hG1 hR U)
   have hα : ∀ i, (n i)⁻¹ • e i ∈ (fun p => metricArrCovector hG1 hR U p x0) '' frontier M := by
     intro i
     rw [hcov]
-    show metricNorm G1 x0 ((n i)⁻¹ • e i) = 1
+    change metricNorm G1 x0 ((n i)⁻¹ • e i) = 1
     rw [metricNorm_smul x0 (e i) (inv_nonneg.2 (hnpos i).le)]
     exact inv_mul_cancel₀ (hnpos i).ne'
   choose p hp hpη using hα
