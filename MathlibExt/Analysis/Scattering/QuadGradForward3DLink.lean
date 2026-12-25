@@ -254,7 +254,8 @@ lemma lap_add {f g : R3 → ℝ} (hf : ContDiff ℝ 2 f) (hg : ContDiff ℝ 2 g)
 def boxB : Set R3 := Set.pi univ fun _ => Icc (-π) π
 
 /-- The data coefficients represent the coefficients and the localized data on `[−π, π]³`:
-`χ = 1` on `K`, `A_ij, q = 0` off `K`, and `Σ ĉ_k e^{ik·x}` equals `χ`, `A_ij`, `q`, `χv`, `χ∂_jv` there. -/
+`χ = 1` on `K`, `A_ij, q = 0` off `K`, and `Σ ĉ_k e^{ik·x}` equals `χ`, `A_ij`, `q`, `χv`, `χ∂_jv`
+there. -/
 structure FourierRep (aK : ℝ) (P : QGCoeff) (v χ : R3 → ℝ) (d : FwdData) : Prop where
   chi_one : ∀ x ∈ cubeK aK, χ x = 1
   A_zero : ∀ i j x, x ∉ cubeK aK → P.A i j x = 0
@@ -338,7 +339,8 @@ lemma bloc_eq_bForm (hr : FourierRep aK P v χ d) {u : R3 → ℝ} {x : R3} (hx 
   · rw [bloc_eq_zero_of_not_mem hr hK]
     simp [bForm, hr.A_zero _ _ x hK, hr.q_zero x hK]
 
-/-- **Prop. F (ii).** At an odd, real fixed point, `u = v + w` solves `−Δu + B_P(u,u) = 0` in `Q`. -/
+/-- **Prop. F (ii).** At an odd, real fixed point, `u = v + w` solves `−Δu + B_P(u,u) = 0`
+in `Q`. -/
 theorem ufun_solves (haK : 0 < aK) (hfix : Phi d a = a) (har : IsRealC a)
     (hr : FourierRep aK P v χ d) (hv : ContDiff ℝ 3 v) (hharm : ∀ x, lap v x = 0)
     {x : R3} (hx : x ∈ cubeQ) : -lapW (ufun v a) x + bForm P (ufun v a) x = 0 := by
@@ -384,7 +386,8 @@ lemma sum_sgnProd_ex_flipPt (l : Z3) (x : R3) :
     ∑ s : Fin 3 → Bool, sgnProd s * ex l (flipPt s x) =
       (2 * Complex.I) ^ 3 * (sinProd l x : ℂ) := by
   have hterm : ∀ s : Fin 3 → Bool, sgnProd s * ex l (flipPt s x) =
-      ∏ j, ((sg (s j) : ℂ) * Complex.exp (Complex.I * ((l j : ℝ) * ((sg (s j) : ℝ) * x j) : ℝ))) := by
+      ∏ j, ((sg (s j) : ℂ) *
+        Complex.exp (Complex.I * ((l j : ℝ) * ((sg (s j) : ℝ) * x j) : ℝ))) := by
     intro s
     rw [sgnProd, ex_eq_prod, ← Finset.prod_mul_distrib]
     rfl
@@ -427,5 +430,203 @@ theorem serF_odd_eq_sin {c : L1 Z3} (hc : IsOddC c) (x : R3) :
     ring_nf; rw [show Complex.I ^ 3 = Complex.I ^ 2 * Complex.I by ring, Complex.I_sq]; ring
   rw [hI, mul_assoc] at h8'
   exact mul_left_cancel₀ (by norm_num) h8'
+
+/-! ### Sine orthogonality on `[0, π]` and the sine coefficients of `w` -/
+
+lemma integral_cos_int_mul (p : ℤ) :
+    ∫ t in (0 : ℝ)..π, Real.cos (p * t) = if p = 0 then π else 0 := by
+  split_ifs with hp
+  · subst hp; simp
+  · have hp' : (p : ℝ) ≠ 0 := by exact_mod_cast hp
+    rw [intervalIntegral.integral_comp_mul_left (fun t => Real.cos t) hp', integral_cos]
+    simp [Real.sin_int_mul_pi]
+
+lemma integral_sin_mul_sin (m n : ℤ) :
+    ∫ t in Ioo 0 π, Real.sin (m * t) * Real.sin (n * t) =
+      π / 2 * ((if m = n then 1 else 0) - (if m = -n then 1 else 0)) := by
+  rw [← MeasureTheory.integral_Ioc_eq_integral_Ioo,
+    ← intervalIntegral.integral_of_le Real.pi_pos.le]
+  have h : ∀ t : ℝ, Real.sin (m * t) * Real.sin (n * t) =
+      (Real.cos (((m - n : ℤ) : ℝ) * t) - Real.cos (((m + n : ℤ) : ℝ) * t)) / 2 := by
+    intro t
+    push_cast
+    rw [sub_mul, add_mul, Real.cos_sub, Real.cos_add]; ring
+  simp_rw [h]
+  rw [intervalIntegral.integral_div, intervalIntegral.integral_sub
+    (by apply Continuous.intervalIntegrable; fun_prop)
+    (by apply Continuous.intervalIntegrable; fun_prop),
+    integral_cos_int_mul, integral_cos_int_mul]
+  have e1 : (if m - n = 0 then π else 0) = π * (if m = n then 1 else 0) := by
+    by_cases h : m = n
+    · simp [h]
+    · rw [ite_eq_right (by omega), ite_eq_right h, mul_zero]
+  have e2 : (if m + n = 0 then π else 0) = π * (if m = -n then 1 else 0) := by
+    by_cases h : m = -n
+    · rw [ite_eq_left (by omega), ite_eq_left h, mul_one]
+    · rw [ite_eq_right (by omega), ite_eq_right h, mul_zero]
+  rw [e1, e2]; ring
+
+lemma integral_cubeQ_prod (f : Fin 3 → ℝ → ℝ) :
+    ∫ x in cubeQ, ∏ j, f j (x j) = ∏ j, ∫ t in Ioo 0 π, f j t := by
+  rw [cubeQ, MeasureTheory.volume_pi, MeasureTheory.Measure.restrict_pi_pi]
+  exact MeasureTheory.integral_fintype_prod_eq_prod (𝕜 := ℝ) f
+
+/-- Real sine coefficients `β_l = Im ŵ_l`, so that `w = Σ_l β_l S_l`. -/
+def βc (a : L1 Z3) (l : Z3) : ℝ := (Wof a l).im
+
+/-- `Π σ_i` as a real number. -/
+def sgR (s : Fin 3 → Bool) : ℝ := ∏ i, (sg (s i) : ℝ)
+
+lemma sgnProd_eq_sgR (s : Fin 3 → Bool) : sgnProd s = (sgR s : ℂ) := by
+  simp [sgnProd, sgR]
+
+lemma sgR_mul_self (s : Fin 3 → Bool) : sgR s * sgR s = 1 := by
+  simp only [sgR, ← Finset.prod_mul_distrib]
+  exact Finset.prod_eq_one fun i _ => by cases s i <;> simp [sg]
+
+lemma abs_sinProd_le (l : Z3) (x : R3) : |sinProd l x| ≤ 1 := by
+  rw [sinProd, Finset.abs_prod]
+  exact Finset.prod_le_one₀ (fun _ _ => abs_nonneg _) fun _ _ => Real.abs_sin_le_one _
+
+lemma abs_βc_le (a : L1 Z3) (l : Z3) : |βc a l| ≤ ‖Wof a l‖ := Complex.abs_im_le_norm _
+
+lemma summable_βc (a : L1 Z3) : Summable fun l => |βc a l| :=
+  (L1.summable (Wof a)).of_nonneg_of_le (fun _ => abs_nonneg _) (abs_βc_le a)
+
+theorem wfun_eq_tsum_sin {a : L1 Z3} (ha : IsOddC a) (x : R3) :
+    wfun a x = ∑' l, βc a l * sinProd l x := by
+  have hs : Summable fun l => Wof a l * (sinProd l x : ℂ) :=
+    Summable.of_norm_bounded (L1.summable (Wof a)) fun l => by
+      rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+      exact mul_le_of_le_one_right (norm_nonneg _) (abs_sinProd_le l x)
+  rw [wfun, serF_odd_eq_sin (isOddC_Wof ha)]
+  simp only [neg_mul, Complex.neg_re, Complex.mul_re, Complex.I_re, zero_mul, Complex.I_im,
+    one_mul, zero_sub, neg_neg]
+  rw [Complex.im_tsum hs]
+  congr 1 with l
+  simp [βc, Complex.mul_im]
+
+lemma βc_flipE {a : L1 Z3} (ha : IsOddC a) (s : Fin 3 → Bool) (k : Z3) :
+    βc a (flipE s k) = sgR s * βc a k := by
+  simp only [βc, isOddC_Wof ha s k, sgnProd_eq_sgR, Complex.im_ofReal_mul]
+
+lemma prod_indicator_expand (l k : Z3) :
+    ∏ j, ((if l j = k j then (1 : ℝ) else 0) - (if l j = -k j then 1 else 0)) =
+      ∑ s : Fin 3 → Bool, sgR s * (if l = flipE s k then 1 else 0) := by
+  have h1 : ∀ j, ((if l j = k j then (1 : ℝ) else 0) - (if l j = -k j then 1 else 0)) =
+      ∑ b : Bool, (sg b : ℝ) * (if l j = sg b * k j then 1 else 0) := by
+    intro j; rw [Fintype.sum_bool]; simp only [sg, ite_true, Bool.false_eq_true, ite_false,
+      neg_one_mul, one_mul]; ring
+  simp only [h1]
+  rw [Fintype.prod_sum]
+  refine Finset.sum_congr rfl fun s _ => ?_
+  rw [Finset.prod_mul_distrib, Finset.prod_boole]
+  simp only [sgR, Finset.mem_univ, true_implies]
+  congr 2
+  apply propext
+  constructor
+  · intro h; funext j; exact h j
+  · intro h j; rw [h]; rfl
+
+lemma integral_sinProd_mul (l k : Z3) :
+    ∫ x in cubeQ, sinProd l x * sinProd k x =
+      (π / 2) ^ 3 * ∑ s : Fin 3 → Bool, sgR s * (if l = flipE s k then 1 else 0) := by
+  have h : ∀ x, sinProd l x * sinProd k x =
+      ∏ j, Real.sin (l j * x j) * Real.sin (k j * x j) := fun x => by
+    rw [sinProd, sinProd, ← Finset.prod_mul_distrib]
+  simp_rw [h]
+  rw [integral_cubeQ_prod (fun j t => Real.sin (l j * t) * Real.sin (k j * t))]
+  simp only [integral_sin_mul_sin]
+  rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
+    prod_indicator_expand]
+
+lemma volume_cubeQ_lt_top : MeasureTheory.volume cubeQ < ⊤ := by
+  refine (MeasureTheory.measure_mono cubeQ_subset_cubeQc).trans_lt ?_
+  exact (isCompact_univ_pi fun _ => isCompact_Icc).measure_lt_top
+
+lemma integrableOn_cubeQ_of_continuous {f : R3 → ℝ} (hf : Continuous f) {M : ℝ}
+    (hM : ∀ x, |f x| ≤ M) : MeasureTheory.IntegrableOn f cubeQ := by
+  refine MeasureTheory.Measure.integrableOn_of_bounded (M := M) volume_cubeQ_lt_top.ne
+    hf.aestronglyMeasurable (Filter.Eventually.of_forall fun x => ?_)
+  simpa [Real.norm_eq_abs] using hM x
+
+lemma continuous_sinProd (l : Z3) : Continuous (sinProd l) := by
+  unfold sinProd; fun_prop
+
+/-- **The sine coefficients of `w` are `β_k`.** -/
+theorem sineCoeff_wfun {a : L1 Z3} (ha : IsOddC a) (k : Z3) : sineCoeff (wfun a) k = βc a k := by
+  have hprod : ∀ x, wfun a x * ∏ i, Real.sin (k i * x i) =
+      ∑' l, βc a l * sinProd l x * sinProd k x := fun x => by
+    rw [wfun_eq_tsum_sin ha, ← tsum_mul_right]; rfl
+  have hV := volume_cubeQ_lt_top
+  set V := (MeasureTheory.volume cubeQ).toReal with hVdef
+  have hint : ∀ l, MeasureTheory.Integrable (fun x => βc a l * sinProd l x * sinProd k x)
+      (MeasureTheory.volume.restrict cubeQ) := fun l =>
+    integrableOn_cubeQ_of_continuous (M := |βc a l|)
+      ((continuous_const.mul (continuous_sinProd l)).mul (continuous_sinProd k)) fun x => by
+        rw [abs_mul, abs_mul]
+        have h1 := abs_sinProd_le l x; have h2 := abs_sinProd_le k x
+        calc |βc a l| * |sinProd l x| * |sinProd k x| ≤ |βc a l| * 1 * 1 := by gcongr
+          _ = |βc a l| := by ring
+  have hnorm : Summable fun l => ∫ x in cubeQ, ‖βc a l * sinProd l x * sinProd k x‖ := by
+    refine ((summable_βc a).mul_right V).of_nonneg_of_le
+      (fun l => MeasureTheory.integral_nonneg fun _ => norm_nonneg _) fun l => ?_
+    have : ∀ x, ‖βc a l * sinProd l x * sinProd k x‖ ≤ |βc a l| := fun x => by
+      rw [Real.norm_eq_abs, abs_mul, abs_mul]
+      have h1 := abs_sinProd_le l x; have h2 := abs_sinProd_le k x
+      calc |βc a l| * |sinProd l x| * |sinProd k x| ≤ |βc a l| * 1 * 1 := by gcongr
+        _ = |βc a l| := by ring
+    calc ∫ x in cubeQ, ‖βc a l * sinProd l x * sinProd k x‖ ≤ ∫ x in cubeQ, |βc a l| :=
+          MeasureTheory.setIntegral_mono_on (hint l).norm
+            (MeasureTheory.integrableOn_const hV.ne) (isOpen_cubeQ.measurableSet)
+            fun x _ => this x
+      _ = |βc a l| * V := by
+          rw [MeasureTheory.setIntegral_const, smul_eq_mul, mul_comm]
+          simp [hVdef, MeasureTheory.measureReal_def]
+  rw [sineCoeff]
+  simp_rw [hprod]
+  rw [← MeasureTheory.integral_tsum_of_summable_integral_norm hint hnorm]
+  simp_rw [mul_assoc, MeasureTheory.integral_const_mul, integral_sinProd_mul]
+  have hfin : ∀ s : Fin 3 → Bool, Summable fun l =>
+      βc a l * ((π / 2) ^ 3 * (sgR s * (if l = flipE s k then 1 else 0))) := by
+    intro s
+    refine summable_of_ne_finset_zero (s := {flipE s k}) fun l hl => ?_
+    rw [Finset.mem_singleton] at hl
+    simp [hl]
+  have hsum : (∑' l, βc a l * ((π / 2) ^ 3 *
+      ∑ s : Fin 3 → Bool, sgR s * (if l = flipE s k then 1 else 0))) =
+      ∑ s : Fin 3 → Bool, (π / 2) ^ 3 * (sgR s * βc a (flipE s k)) := by
+    simp only [Finset.mul_sum]
+    rw [Summable.tsum_finsetSum fun s _ => hfin s]
+    refine Finset.sum_congr rfl fun s _ => ?_
+    rw [tsum_eq_single (flipE s k) fun l hl => by simp [hl]]
+    simp; ring
+  rw [hsum]
+  simp only [βc_flipE ha, ← mul_assoc, sgR_mul_self, one_mul, Finset.sum_const,
+    Finset.card_univ, Fintype.card_pi, Fintype.card_bool, Finset.prod_const, Fintype.card_fin,
+    nsmul_eq_mul]
+  field_simp
+  norm_num
+
+/-- **`‖w‖_X ≤ ‖a‖₁`** in the frozen statement's sine-coefficient form. -/
+theorem xNormLe_wfun {a : L1 Z3} (ha : IsOddC a) : XNormLe (wfun a) ‖a‖ := by
+  have hb : ∀ k, kNorm k * |sineCoeff (wfun a) k| ≤ ‖a k‖ := by
+    intro k
+    rw [sineCoeff_wfun ha]
+    by_cases hk : k = 0
+    · subst hk; simp [kNorm]
+    · have h1 := one_le_kn hk
+      calc kNorm k * |βc a k| ≤ kn k * ‖Wof a k‖ :=
+            mul_le_mul_of_nonneg_left (abs_βc_le a k) (Real.sqrt_nonneg _)
+        _ = ‖a k‖ := by
+            simp only [Wof, mulE, L1.mk_apply, invK, hk, ite_false, norm_mul, Complex.norm_real,
+              Real.norm_eq_abs]
+            rw [abs_of_pos (by positivity : (0 : ℝ) < 1 / kn k)]
+            field_simp
+  have hs : Summable fun k => kNorm k * |sineCoeff (wfun a) k| :=
+    (L1.summable a).of_nonneg_of_le (fun k => mul_nonneg (Real.sqrt_nonneg _) (abs_nonneg _)) hb
+  refine ⟨hs, ?_⟩
+  rw [L1.norm_eq a]
+  exact Summable.tsum_le_tsum hb hs (L1.summable a)
 
 end MathlibExt.Analysis.Scattering.QuadGradForward3D
