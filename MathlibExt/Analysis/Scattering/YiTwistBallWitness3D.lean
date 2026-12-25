@@ -54,8 +54,8 @@ noncomputable local instance instNACGEnd3 : NormedAddCommGroup (E3 →L[ℝ] E3)
 noncomputable local instance instNSEnd3 : NormedSpace ℝ (E3 →L[ℝ] E3) := inferInstance
 noncomputable local instance instNREnd3 : NormedRing (E3 →L[ℝ] E3) := inferInstance
 noncomputable local instance instNAEnd3 : NormedAlgebra ℝ (E3 →L[ℝ] E3) := inferInstance
--- the geometric-series instance search on the operator ring exceeds the default budget
 set_option synthInstance.maxHeartbeats 400000 in
+-- the geometric-series instance search on the operator ring exceeds the default budget
 noncomputable local instance instHSGEnd3 : HasSummableGeomSeries (E3 →L[ℝ] E3) := inferInstance
 
 /-! ## The shear `Φ(x) = x + s₀ χ(x) e₀` -/
