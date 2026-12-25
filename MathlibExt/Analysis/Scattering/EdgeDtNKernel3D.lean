@@ -591,4 +591,125 @@ theorem pairing_one_eq_face_sub_interior {L c_min C_max : ℝ} (hL : 0 < L) (hc_
 
 end Green
 
+section Limit
+
+open MathlibExt.Analysis.Scattering.EdgePoissonIntegral3D
+open MathlibExt.Analysis.Scattering.EdgeDipoleImages3D
+
+variable {c b s : ℝ} {g : ℝ × ℝ → ℝ} {ψ : R3 → ℝ}
+
+/-- The normal-derivative kernel of the edge Poisson integral on the Neumann face. -/
+def kerN (c b s : ℝ) (x : R3) (w : ℝ × ℝ) : ℝ :=
+  6 * (b + s - x 1) * (w.1 - c) / ‖x - facePt (b + s) w‖ ^ 5
+
+/-- On the Neumann face the normal derivative of the lift sees only the Poisson integral. -/
+theorem gradVec_liftS_zero_of_neumann (hs : 0 < s) (hgc : HasCompactSupport g)
+    (hg : ContDiff ℝ (⊤ : ℕ∞) g) (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) {x : R3} (hx0 : x 0 = c)
+    (hx1 : x 1 ≤ b) :
+    gradVec (liftS c b s g ψ) x 0 = ψ x * (∫ w, g w * kerN c b s x w) / (2 * Real.pi) := by
+  have hxU : x ∈ belowPoles b s := show x 1 < b + s by linarith
+  have hU := ((contDiffOn_edgePoisson (c := c) hg hgc).differentiableOn (by simp)).differentiableAt
+    ((isOpen_belowPoles b s).mem_nhds hxU)
+  have hχ : Differentiable ℝ (fun y => ψ y * cutS b s y) :=
+    (hψ.mul (contDiff_cutS b s)).differentiable (by simp)
+  have h : HasFDerivAt (fun y => (2 * Real.pi)⁻¹ * (ψ y * cutS b s y * edgePoisson c b s g y))
+      ((2 * Real.pi)⁻¹ • ((ψ x * cutS b s x) • fderiv ℝ (edgePoisson c b s g) x +
+        edgePoisson c b s g x • fderiv ℝ (fun y => ψ y * cutS b s y) x)) x :=
+    ((hχ x).hasFDerivAt.mul hU.hasFDerivAt).const_mul _
+  have hU0 : edgePoisson c b s g x = 0 := edgePoisson_of_eq hx0
+  have hc1 : cutS b s x = 1 := cutS_eq_one hs (by linarith)
+  unfold gradVec
+  rw [show liftS c b s g ψ = fun y => (2 * Real.pi)⁻¹ * (ψ y * cutS b s y * edgePoisson c b s g y)
+    from funext fun y => by unfold liftS; ring, h.fderiv]
+  have hn := fderiv_edgePoisson_normal hg hgc hxU hx0
+  simp only [add_apply, smul_apply, smul_eq_mul, hU0, zero_mul, add_zero, hc1, mul_one, hn]
+  unfold kerN
+  ring
+
+/-- Joint continuity of the kernel integrand when the data stay off the edge line. -/
+theorem continuous_kerN_integrand (hg : Continuous g) (hgs : ∀ w ∈ tsupport g, w.1 < c)
+    {X : Type*} [TopologicalSpace X] {xf : X → R3} (hxf : Continuous xf)
+    (hxc : ∀ q, xf q 0 = c) {sf : X → ℝ} (hsf : Continuous sf) :
+    Continuous (fun p : X × (ℝ × ℝ) => g p.2 * kerN c b (sf p.1) (xf p.1) p.2) := by
+  refine continuous_of_tsupport fun p hp => ?_
+  have hp2 : p.2 ∈ tsupport g := by
+    have h1 := tsupport_mul_subset_left hp
+    exact tsupport_comp_subset_preimage g (f := Prod.snd) continuous_snd h1
+  have hne : xf p.1 - facePt (b + sf p.1) p.2 ≠ 0 := by
+    intro h0
+    have := congrArg (fun z : R3 => z 0) h0
+    simp [hxc p.1] at this
+    linarith [hgs p.2 hp2]
+  have hn : ‖xf p.1 - facePt (b + sf p.1) p.2‖ ^ 5 ≠ 0 := pow_ne_zero _ (norm_ne_zero_iff.2 hne)
+  have hcf : Continuous fun p : X × (ℝ × ℝ) => xf p.1 - facePt (b + sf p.1) p.2 := by
+    have : Continuous fun p : X × (ℝ × ℝ) => facePt (b + sf p.1) p.2 := by
+      unfold facePt; fun_prop
+    exact (hxf.comp continuous_fst).sub this
+  refine ((hg.comp continuous_snd).continuousAt).mul ?_
+  unfold kerN
+  refine ContinuousAt.div ?_ ((hcf.norm.pow 5).continuousAt) hn
+  have : Continuous fun p : X × (ℝ × ℝ) => xf p.1 1 := by
+    exact (EuclideanSpace.proj (1 : Fin 3) : R3 →L[ℝ] ℝ).continuous.comp
+      (hxf.comp (continuous_fst : Continuous (Prod.fst : X × (ℝ × ℝ) → X)))
+  have hw : Continuous fun p : X × (ℝ × ℝ) => p.2.1 - c := by fun_prop
+  exact (((continuous_const.mul ((continuous_const.add (hsf.comp continuous_fst)).sub this)).mul
+    hw)).continuousAt
+
+/-- **Step 4 of P3 (the edge kernel)**: as the poles approach the Dirichlet face, the face term of
+the Green identity for the explicit lift tends to the double integral against the kernel
+`6 (L/2 − x₁)(w₀ − L/2)/|x − (w₀, L/2, w₂)|⁵` (`= −2π K_W`), provided the data stay off the edge
+line. -/
+theorem tendsto_faceTerm_liftS {L : ℝ} (hgc : HasCompactSupport g) (hg : ContDiff ℝ (⊤ : ℕ∞) g)
+    (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (hgs : ∀ w ∈ tsupport g, w.1 < L / 2) {h : R3 → ℝ}
+    (hh : Continuous h) :
+    Tendsto (fun s => ∫ y in boxCube 2 L, h (boxPoint b3 0 (L / 2) y) *
+        gradVec (liftS (L / 2) (L / 2) s g ψ) (boxPoint b3 0 (L / 2) y) 0) (𝓝[>] 0)
+      (𝓝 (∫ y in boxCube 2 L, h (boxPoint b3 0 (L / 2) y) * (ψ (boxPoint b3 0 (L / 2) y) *
+        (∫ w, g w * kerN (L / 2) (L / 2) 0 (boxPoint b3 0 (L / 2) y) w) / (2 * Real.pi)))) := by
+  set bp : (Fin 2 → ℝ) → R3 := fun y => boxPoint b3 0 (L / 2) y
+  have hbp : Continuous bp := continuous_boxPoint b3 0 (L / 2)
+  have hbp0 : ∀ y, bp y 0 = L / 2 := fun y => by simp [bp, boxPoint_coord]
+  have hbp1 : ∀ y, bp y 1 = y 0 := fun y => by simp [bp, boxPoint_coord]
+  set K := tsupport g
+  have hK : IsCompact K := hgc
+  -- inner integral, as a function of (s, y)
+  set G : ℝ × (Fin 2 → ℝ) → ℝ := fun q => ∫ w in K, g w * kerN (L / 2) (L / 2) q.1 (bp q.2) w
+  have hG : Continuous G := by
+    have hf := continuous_kerN_integrand (c := L / 2) (b := L / 2) hg.continuous hgs
+      (X := ℝ × (Fin 2 → ℝ)) (xf := fun q : ℝ × (Fin 2 → ℝ) => bp q.2) (hbp.comp continuous_snd)
+      (fun q => hbp0 q.2) (sf := fun q : ℝ × (Fin 2 → ℝ) => q.1) continuous_fst
+    exact continuous_parametric_integral_of_continuous (f := fun (q : ℝ × (Fin 2 → ℝ)) (w : ℝ × ℝ) =>
+      g w * kerN (L / 2) (L / 2) q.1 (bp q.2) w) hf hK
+  have hGall : ∀ q, G q = ∫ w, g w * kerN (L / 2) (L / 2) q.1 (bp q.2) w := fun q =>
+    setIntegral_eq_integral_of_forall_compl_eq_zero fun w hw => by
+      rw [image_eq_zero_of_notMem_tsupport hw, zero_mul]
+  set Φ : ℝ → (Fin 2 → ℝ) → ℝ := fun s y => h (bp y) * (ψ (bp y) * G (s, y) / (2 * Real.pi))
+  have hΦ : Continuous (Function.uncurry Φ) := by
+    have : Continuous fun p : ℝ × (Fin 2 → ℝ) => G (p.1, p.2) := hG
+    exact ((hh.comp (hbp.comp continuous_snd)).mul
+      (((hψ.continuous.comp (hbp.comp continuous_snd)).mul this).div_const _))
+  set I : Set (Fin 2 → ℝ) := Set.Icc (fun _ => -L / 2) (fun _ => L / 2)
+  have hI : IsCompact I := isCompact_Icc
+  have hcont : Continuous fun s => ∫ y in I, Φ s y :=
+    continuous_parametric_integral_of_continuous hΦ hI
+  have hIoc : ∀ s, ∫ y in boxCube 2 L, Φ s y = ∫ y in I, Φ s y := fun s =>
+    setIntegral_congr_set (by
+      show (Set.univ.pi fun _ : Fin 2 => Set.Ioc (-L / 2) (L / 2)) =ᵐ[volume] I
+      rw [volume_pi]; exact Measure.univ_pi_Ioc_ae_eq_Icc)
+  have hlim : Tendsto (fun s => ∫ y in boxCube 2 L, Φ s y) (𝓝[>] 0)
+      (𝓝 (∫ y in boxCube 2 L, Φ 0 y)) := by
+    simp_rw [hIoc]
+    exact (hcont.tendsto 0).mono_left nhdsWithin_le_nhds
+  have hval : (∫ y in boxCube 2 L, Φ 0 y) = ∫ y in boxCube 2 L, h (bp y) * (ψ (bp y) *
+      (∫ w, g w * kerN (L / 2) (L / 2) 0 (bp y) w) / (2 * Real.pi)) := by
+    simp only [Φ, hGall]
+  rw [hval] at hlim
+  refine hlim.congr' (eventually_nhdsWithin_of_forall fun s (hs : 0 < s) => ?_)
+  refine setIntegral_congr_fun (measurableSet_boxCube 2 L) fun y hy => ?_
+  have hy1 : bp y 1 ≤ L / 2 := by rw [hbp1]; exact (hy 0 (Set.mem_univ _)).2
+  simp only [Φ]
+  rw [gradVec_liftS_zero_of_neumann hs hgc hg hψ (hbp0 y) hy1, hGall]
+
+end Limit
+
 end MathlibExt.Analysis.Scattering.EdgeDtNKernel3D
