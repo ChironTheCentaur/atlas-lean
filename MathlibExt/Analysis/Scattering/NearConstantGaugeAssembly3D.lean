@@ -1094,4 +1094,87 @@ theorem exists_gauge_diffeo {L : ℝ} (hL : 0 < L) (hGR : GaugeRegularity L hL) 
 
 end Diffeo
 
+/-! ### The gap on the larger cube -/
+
+section GapSucc
+
+/-- **The lift is bounded in the full `H¹` norm**: `‖u_A(g)‖ ≤ (1 + √(1+L²/12) (C/c + 1)) ‖g‖`. -/
+theorem norm_lift_le {L c C : ℝ} (hL : 0 < L) (hc : 0 < c) {A : AnisoMatR 3}
+    (hA : ∀ i j : Fin 3, Continuous fun x => A x i j) (hEA : IsAnisoElliptic c C A)
+    (g : H1Box3 L) :
+    ‖weakAnisoDirichletLift hL hc hA hEA g‖ ≤
+      (1 + Real.sqrt (1 + L ^ 2 / 12) * (C / c + 1)) * ‖g‖ := by
+  set u := weakAnisoDirichletLift hL hc hA hEA g
+  have hd : u - g ∈ H10Box3 L hL := weakAnisoDirichletLift_sub_mem hL hc hA hEA g
+  have hsq : ∀ w : H1Box3 L, Real.sqrt (h1GradNormSq L w) = ‖h1GradLp L w‖ := fun w => by
+    unfold h1GradNormSq; exact Real.sqrt_sq (norm_nonneg _)
+  have hgu := gradNorm_lift_le hL hc hA hEA g
+  rw [hsq, hsq] at hgu
+  have hgg : ‖h1GradLp L g‖ ≤ ‖g‖ := by rw [← hsq]; exact sqrt_gradNormSq_le_norm g
+  have hgu' : ‖h1GradLp L u‖ ≤ C / c * ‖g‖ := by
+    rw [div_mul_eq_mul_div, le_div_iff₀ hc]
+    have hC : 0 ≤ C := by
+      have h1 := ((hEA 0).2 ![1, 0, 0]).1; have h2 := ((hEA 0).2 ![1, 0, 0]).2
+      simp [Fin.sum_univ_three] at h1 h2; linarith
+    nlinarith [mul_le_mul_of_nonneg_left hgg hC]
+  have htri : ‖h1GradLp L (u - g)‖ ≤ (C / c + 1) * ‖g‖ := by
+    rw [map_sub]
+    refine (norm_sub_le _ _).trans ?_
+    linarith
+  have hP := h10_norm_sq_le_grad hL hd
+  have hK : 0 ≤ 1 + L ^ 2 / 12 := by positivity
+  have hdn : ‖u - g‖ ≤ Real.sqrt (1 + L ^ 2 / 12) * ((C / c + 1) * ‖g‖) := by
+    rw [← Real.sqrt_sq (norm_nonneg (u - g))]
+    calc Real.sqrt (‖u - g‖ ^ 2) ≤ Real.sqrt ((1 + L ^ 2 / 12) * h1GradNormSq L (u - g)) :=
+          Real.sqrt_le_sqrt hP
+      _ = Real.sqrt (1 + L ^ 2 / 12) * ‖h1GradLp L (u - g)‖ := by
+          rw [Real.sqrt_mul hK, hsq]
+      _ ≤ _ := mul_le_mul_of_nonneg_left htri (Real.sqrt_nonneg _)
+  calc ‖u‖ = ‖(u - g) + g‖ := by rw [sub_add_cancel]
+    _ ≤ ‖u - g‖ + ‖g‖ := norm_add_le _ _
+    _ ≤ _ := by nlinarith [norm_nonneg g]
+
+/-- The lift constant on `Q_L` for ellipticity constants `1/2` and `2`. -/
+def liftConst (L : ℝ) : ℝ := 1 + Real.sqrt (1 + L ^ 2 / 12) * (2 / (1 / 2) + 1)
+
+theorem liftConst_pos (L : ℝ) : 0 < liftConst L := by unfold liftConst; positivity
+
+variable {L : ℝ} (hL : 0 < L) {P : R3 → Matrix (Fin 3) (Fin 3) ℝ}
+  (hPc : ∀ i j, Continuous fun x => (1 + P x) i j)
+  (hE : IsAnisoElliptic (1 / 2) 2 fun x => 1 + P x)
+
+/-- **The gap on `Q_{L+1}` is controlled by the gap on `Q_L`** when `P = 0` off `Q_L`. -/
+theorem gapLe_succ (hP0 : ∀ x, x ∉ boxSetND b3 L → P x = 0) {ε : ℝ} (hε : 0 ≤ ε)
+    (hgap : GapLe hL (by norm_num : (0 : ℝ) < 1 / 2) hPc oneMat_cont hE isAnisoElliptic_oneMat' ε) :
+    GapLe (pos_succ hL) (by norm_num : (0 : ℝ) < 1 / 2) hPc oneMat_cont hE isAnisoElliptic_oneMat'
+      (liftConst (L + 1) ^ 2 * ε) := fun g h => by
+  have hc : (0 : ℝ) < 1 / 2 := by norm_num
+  set u := weakAnisoDirichletLift (pos_succ hL) hc hPc hE g
+  set v := weakAnisoDirichletLift (pos_succ hL) hc oneMat_cont isAnisoElliptic_oneMat' h
+  have hu := restrH1_harmonic hL (lt_succ L) _
+    (weakAnisoDirichletLift_harmonic (pos_succ hL) hc hPc hE g)
+  have hv := restrH1_harmonic hL (lt_succ L) _
+    (weakAnisoDirichletLift_harmonic (pos_succ hL) hc oneMat_cont isAnisoElliptic_oneMat' h)
+  have h1 : dtnGap (pos_succ hL) hc hPc oneMat_cont hE isAnisoElliptic_oneMat' g h =
+      dtnGap hL hc hPc oneMat_cont hE isAnisoElliptic_oneMat'
+        (restrH1 (lt_succ L).le hL u) (restrH1 (lt_succ L).le hL v) := by
+    rw [dtnGap_eq_bilin, dtnGap_of_solutions hL hc hPc oneMat_cont hE isAnisoElliptic_oneMat' hu hv]
+    refine h1AnisoBilin_restr (lt_succ L).le hL _ _ _ (Eventually.of_forall fun x hx =>
+      bilinDensity_of_zero_mat _ _ _ x (by simp [oneMat, hP0 x hx]))
+  have hgu := norm_lift_le (pos_succ hL) hc hPc hE g
+  have hgv := norm_lift_le (pos_succ hL) hc oneMat_cont isAnisoElliptic_oneMat' h
+  have hru := norm_restrH1_le (lt_succ L).le hL u
+  have hrv := norm_restrH1_le (lt_succ L).le hL v
+  rw [h1]
+  refine (hgap _ _).trans ?_
+  have hM := (liftConst_pos (L + 1)).le
+  change ‖u‖ ≤ liftConst (L + 1) * ‖g‖ at hgu
+  change ‖v‖ ≤ liftConst (L + 1) * ‖h‖ at hgv
+  calc ε * ‖restrH1 (lt_succ L).le hL u‖ * ‖restrH1 (lt_succ L).le hL v‖ ≤ ε * ‖u‖ * ‖v‖ := by
+        gcongr
+    _ ≤ ε * (liftConst (L + 1) * ‖g‖) * (liftConst (L + 1) * ‖h‖) := by gcongr
+    _ = liftConst (L + 1) ^ 2 * ε * ‖g‖ * ‖h‖ := by ring
+
+end GapSucc
+
 end MathlibExt.Analysis.Scattering.NearConstantGaugeAssembly3D
