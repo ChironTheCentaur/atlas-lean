@@ -229,8 +229,9 @@ theorem chartTan_wg {R : ℝ} (hR : 0 < R) {a : V2} {t : ℝ} (h : ‖emb a t‖
   rw [inner_chartTan, pb, bncMap_wG hR h.le, fderiv_bncMap_wG hR h]
   simp only [ContinuousLinearMap.id_apply, wg, inner_mk, tanIncl_apply, wH,
     smul_apply, inner_smul_left, RCLike.conj_to_real]
-  simp [emb, PiLp.inner_apply, Fin.sum_univ_two]
-  left; ring
+  have e : (emb u 0) 1 * (emb v 0) 1 + (emb u 0) 2 * (emb v 0) 2 = ⟪u, v⟫ := by
+    simp [emb, PiLp.inner_apply, Fin.sum_univ_two, mul_comm]
+  rw [emb_zero, emb_zero, mul_zero, zero_add, e, emb_zero]
 
 lemma chartTan_wg_box :
     ∀ a : V2, ∀ t : ℝ, dist a 0 < 1 / 2 → |t| < 1 / 2 →
