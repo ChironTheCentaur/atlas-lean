@@ -160,6 +160,90 @@ def DomH1.ofBox (b₀ : OrthonormalBasis (Fin 3) ℝ R3) (hΩ : Ω ⊆ boxSet b 
     rw [v.weakDeriv j h1 h2 h3']
     ring
 
+theorem DomH1.ofBox_u (hΩ : Ω ⊆ boxSet b L) (v : BoxH1 b L) : (DomH1.ofBox b₀ hΩ v).u = v.u := rfl
+
+/-- **Norm under restriction and frame change:** `‖v|_Ω‖_{H¹(Ω), b₀} ≤ 3 ‖v‖_{H¹(Q), b}`. -/
+theorem domH1Norm_ofBox_le (hL : 0 < L) (hΩ : Ω ⊆ boxSet b L) (v : BoxH1 b L) :
+    domH1Norm (DomH1.ofBox b₀ hΩ v) ≤ 3 * boxH1Norm v := by
+  have : IsFiniteMeasure (boxMeasure b L) := isFiniteMeasure_boxMeasure hL
+  set a := (eLpNorm v.u 2 (boxMeasure b L)).toReal
+  set d : Fin 3 → ℝ := fun j => (eLpNorm (v.D j) 2 (boxMeasure b L)).toReal
+  have hfin : ∀ j, eLpNorm (v.D j) 2 (boxMeasure b L) ≠ ⊤ := fun j => (v.memLp_D j).eLpNorm_ne_top
+  have hu : (eLpNorm (DomH1.ofBox b₀ hΩ v).u 2 (domMeasure Ω)).toReal ≤ a :=
+    ENNReal.toReal_mono v.memLp_u.eLpNorm_ne_top (eLpNorm_mono_measure _ (domMeasure_le hΩ))
+  have hD : ∀ i, (eLpNorm ((DomH1.ofBox b₀ hΩ v).D i) 2 (domMeasure Ω)).toReal ≤ ∑ j, d j := by
+    intro i
+    have hfun : (DomH1.ofBox b₀ hΩ v).D i = ∑ j, fun x => frameC b₀ b i j * v.D j x := by
+      funext x; simp [DomH1.ofBox, Finset.sum_apply]
+    have h1 : eLpNorm ((DomH1.ofBox b₀ hΩ v).D i) 2 (domMeasure Ω) ≤
+        ∑ j, eLpNorm (v.D j) 2 (boxMeasure b L) := by
+      rw [hfun]
+      refine (eLpNorm_sum_le (by norm_num)).trans ?_
+      refine Finset.sum_le_sum fun j _ => ?_
+      refine (eLpNorm_mono (((v.memLp_D j).mono_measure
+        (domMeasure_le hΩ)).aestronglyMeasurable.const_mul _) fun x => ?_).trans
+        (eLpNorm_mono_measure _ (domMeasure_le hΩ))
+      rw [norm_mul]
+      exact mul_le_of_le_one_left (norm_nonneg _) (norm_frameC_le b₀ b i j)
+    have h2 := ENNReal.toReal_mono (ENNReal.sum_ne_top.mpr fun j _ => hfin j) h1
+    rwa [ENNReal.toReal_sum fun j _ => hfin j] at h2
+  have hd0 : ∀ j, 0 ≤ d j := fun j => ENNReal.toReal_nonneg
+  have hS0 : 0 ≤ ∑ j, d j := Finset.sum_nonneg fun j _ => hd0 j
+  have hu0 : 0 ≤ (eLpNorm (DomH1.ofBox b₀ hΩ v).u 2 (domMeasure Ω)).toReal := ENNReal.toReal_nonneg
+  have hDi : ∀ i, (eLpNorm ((DomH1.ofBox b₀ hΩ v).D i) 2 (domMeasure Ω)).toReal ^ 2 ≤
+      (∑ j, d j) ^ 2 := fun i => pow_le_pow_left₀ ENNReal.toReal_nonneg (hD i) 2
+  unfold domH1Norm boxH1Norm
+  rw [show (3 : ℝ) = Real.sqrt 9 by
+    rw [show (9 : ℝ) = 3 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)], ← Real.sqrt_mul (by norm_num)]
+  refine Real.sqrt_le_sqrt ?_
+  have hsq : (∑ j, d j) ^ 2 ≤ 3 * ∑ j, d j ^ 2 := by
+    simp only [Fin.sum_univ_three]
+    nlinarith [sq_nonneg (d 0 - d 1), sq_nonneg (d 1 - d 2), sq_nonneg (d 0 - d 2)]
+  have hsum : ∑ i : Fin 3, (eLpNorm ((DomH1.ofBox b₀ hΩ v).D i) 2 (domMeasure Ω)).toReal ^ 2 ≤
+      3 * (∑ j, d j) ^ 2 := by
+    calc _ ≤ ∑ _i : Fin 3, (∑ j, d j) ^ 2 := Finset.sum_le_sum fun i _ => hDi i
+      _ = 3 * (∑ j, d j) ^ 2 := by simp
+  have hu2 : (eLpNorm (DomH1.ofBox b₀ hΩ v).u 2 (domMeasure Ω)).toReal ^ 2 ≤ a ^ 2 :=
+    pow_le_pow_left₀ hu0 hu 2
+  have ha0 : 0 ≤ a ^ 2 := sq_nonneg _
+  show _ ≤ 9 * (a ^ 2 + ∑ j, d j ^ 2)
+  nlinarith
+
+/-- A bounded potential on the box is bounded on `Ω`. -/
+theorem domBounded_of_boxBounded {q : R3 → ℂ} (hΩ : Ω ⊆ boxSet b L) (hq : BoxBounded b L q) :
+    DomBounded Ω q := by
+  obtain ⟨hm, M, hM⟩ := hq
+  exact ⟨hm.mono_measure (domMeasure_le hΩ), M, ae_mono (domMeasure_le hΩ) hM⟩
+
+/-- **Weak solutions restrict:** a weak solution in the box `Q_L(b)` restricts to a weak solution in
+`Ω`, with derivatives in the frame `b₀`. -/
+theorem isDomWeakSol_ofBox {k : ℝ} {q : R3 → ℂ} (hq : BoxBounded b L q) (hΩ : Ω ⊆ boxSet b L)
+    {v : BoxH1 b L} (hv : IsBoxWeakSol b L k q v) :
+    IsDomWeakSol b₀ Ω k q (DomH1.ofBox b₀ hΩ v) := by
+  intro φ hφ
+  have hφb : IsBoxTest b L φ := ⟨hφ.1, hφ.2.1, hφ.2.2.trans hΩ⟩
+  have h0 := hv hφb
+  unfold boxFormRaw at h0
+  unfold domFormRaw
+  rw [hφb.setIntegral_mul,
+    Finset.sum_congr rfl fun j _ => hφb.setIntegral_mul_fderiv _ j] at h0
+  rw [hφ.setIntegral_mul, Finset.sum_congr rfl fun i _ => hφ.setIntegral_mul_fderiv _ i]
+  have hdom : DomBounded Ω q := domBounded_of_boxBounded hΩ hq
+  have iD : ∀ i, Integrable fun x => (DomH1.ofBox b₀ hΩ v).D i x * fderiv ℝ φ x (b₀ i) :=
+    fun i => dom_integrable_mul_of_vanish ((DomH1.ofBox b₀ hΩ v).memLp_D i)
+      (hφ.memLp_fderiv i) fun x hx => hφ.fderiv_eq_zero hx _
+  have iB : ∀ j, Integrable fun x => v.D j x * fderiv ℝ φ x (b j) :=
+    fun j => HelmholtzWeakBoxData3D.integrable_mul_of_vanish (v.memLp_D j)
+      (hφb.memLp_fderiv j) fun x hx => hφb.fderiv_eq_zero hx _
+  have hgrad : ∑ i, ∫ x, (DomH1.ofBox b₀ hΩ v).D i x * fderiv ℝ φ x (b₀ i) =
+      ∑ j, ∫ x, v.D j x * fderiv ℝ φ x (b j) := by
+    rw [← integral_finsetSum _ fun i _ => iD i, ← integral_finsetSum _ fun j _ => iB j]
+    refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+    simp only [DomH1.ofBox, fderiv_frame b₀ b φ x]
+    exact sum_frame_bilin b₀ b (fun j => v.D j x) (fun j => fderiv ℝ φ x (b j))
+  rw [hgrad]
+  simpa [DomH1.ofBox] using h0
+
 end Restrict
 
 end MathlibExt.Analysis.Scattering.HelmholtzFixedDomainStability3D
