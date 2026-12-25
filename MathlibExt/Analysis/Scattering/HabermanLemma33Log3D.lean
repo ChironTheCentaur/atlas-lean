@@ -355,4 +355,81 @@ theorem lintegral_Ann3_slice_le {a δ : ℝ} (hδ : 0 < δ) (haδ : 8 * δ ≤ a
 
 end Outer
 
+section FarGeometry
+
+open Real
+
+/-- **Far-region geometry.** For a planar point `(y, z)` of the annulus and a centre `(q, 0)`,
+`q ≥ 0`, at distance `ρ ∈ (3a/2, 2(a+δ)]`, the gap `a - ρ/2 - 7δ/3` controls the distance of `y`
+to `y* = (q² - 3a²)/(2q)`: `max δ |y - y*| ≤ 40 max δ (a - ρ/2 - 7δ/3)`. -/
+theorem far_geom {a δ q y z : ℝ} (hδ : 0 < δ) (haδ : 64 * δ ≤ a) (hq : 0 ≤ q)
+    (h1 : (a - δ) ^ 2 ≤ z ^ 2 + y ^ 2) (h2 : z ^ 2 + y ^ 2 ≤ (a + δ) ^ 2)
+    (hρ1 : 3 * a / 2 < √((q - y) ^ 2 + z ^ 2)) (hρ2 : √((q - y) ^ 2 + z ^ 2) ≤ 2 * (a + δ)) :
+    max δ |y - (q ^ 2 - 3 * a ^ 2) / (2 * q)| ≤
+      40 * max δ (a - √((q - y) ^ 2 + z ^ 2) / 2 - 7 * δ / 3) := by
+  set ρ := √((q - y) ^ 2 + z ^ 2) with hρdef
+  have ha : 0 < a := by linarith
+  have hρ0 : 0 ≤ ρ := Real.sqrt_nonneg _
+  have hρsq : ρ ^ 2 = (q - y) ^ 2 + z ^ 2 := Real.sq_sqrt (by positivity)
+  have hy : -(a + δ) ≤ y := by nlinarith [sq_nonneg z]
+  -- `ρ ≤ q + a + δ`, so `q > a/2 - δ`
+  have hρq : ρ ≤ q + a + δ := by
+    have : ρ ^ 2 ≤ (q + a + δ) ^ 2 := by nlinarith
+    nlinarith
+  have hq' : a / 2 - δ < q := by linarith
+  have hqpos : 0 < q := by linarith
+  have hδq : 31 * δ < q := by linarith
+  set D := 2 * q * y - q ^ 2 + 3 * a ^ 2 with hD
+  have hyD : y - (q ^ 2 - 3 * a ^ 2) / (2 * q) = D / (2 * q) := by
+    field_simp; ring
+  rw [hyD]
+  have h2q : 0 < 2 * q := by positivity
+  -- cut-off: `D ≥ -11 a δ`, so `D/(2q) ≥ -12 δ`
+  have hDlo : -(11 * a * δ) ≤ D := by nlinarith
+  have hlo : -(12 * δ) ≤ D / (2 * q) := by
+    rw [le_div_iff₀ h2q]; nlinarith
+  rcases le_or_gt (D / (2 * q)) (40 * δ) with hup | hup
+  · have : max δ |D / (2 * q)| ≤ 40 * δ :=
+      max_le (by linarith) (abs_le.mpr ⟨by linarith, hup⟩)
+    exact this.trans (by nlinarith [le_max_left δ (a - ρ / 2 - 7 * δ / 3)])
+  · have hDbig : 80 * q * δ < D := by
+      rw [lt_div_iff₀ h2q] at hup; linarith
+    have e0 : D - 3 * a * δ ≤ (2 * a - ρ) * (2 * a + ρ) := by nlinarith
+    have hpos : 0 < 2 * a - ρ := by
+      by_contra hneg
+      push Not at hneg
+      have : (2 * a - ρ) * (2 * a + ρ) ≤ 0 :=
+        mul_nonpos_of_nonpos_of_nonneg hneg (by linarith)
+      nlinarith
+    have e1 : D - 3 * a * δ ≤ (2 * a - ρ) * (4 * a + 2 * δ) :=
+      e0.trans (mul_le_mul_of_nonneg_left (by linarith) hpos.le)
+    set G := a - ρ / 2 - 7 * δ / 3
+    have e2 : 40 * q * (D - 3 * a * δ) ≤ 40 * q * ((2 * a - ρ) * (4 * a + 2 * δ)) :=
+      mul_le_mul_of_nonneg_left e1 (by positivity)
+    have hD0 : 0 ≤ D := by nlinarith
+    have h9 : 4 * a + 2 * δ ≤ 9 * q := by linarith
+    have e3 : 31 * q * D ≤ D * (40 * q - 4 * a - 2 * δ) := by
+      have := mul_le_mul_of_nonneg_left h9 hD0
+      nlinarith [this]
+    have e4 : 2480 * q ^ 2 * δ ≤ 31 * q * D := by nlinarith
+    have e5 : q * δ * (120 * a + 2240 / 3 * a + 1120 / 3 * δ) ≤ 1900 * q ^ 2 * δ := by
+      have : 120 * a + 2240 / 3 * a + 1120 / 3 * δ ≤ 1900 * q := by linarith
+      have hqd : 0 ≤ q * δ := by positivity
+      calc q * δ * (120 * a + 2240 / 3 * a + 1120 / 3 * δ) ≤ q * δ * (1900 * q) :=
+            mul_le_mul_of_nonneg_left this hqd
+        _ = 1900 * q ^ 2 * δ := by ring
+    have key : (4 * a + 2 * δ) * D ≤ (4 * a + 2 * δ) * (80 * q * G) := by
+      have hq2 : 0 ≤ q ^ 2 * δ := by positivity
+      simp only [G]; linarith [e2, e3, e4, e5]
+    have hG : D ≤ 80 * q * G := le_of_mul_le_mul_left key (by linarith)
+    have hDq : D / (2 * q) ≤ 40 * G := by
+      rw [div_le_iff₀ h2q]
+      calc D ≤ 80 * q * G := hG
+        _ = 40 * G * (2 * q) := by ring
+    have habs : |D / (2 * q)| = D / (2 * q) := abs_of_pos (by linarith)
+    rw [habs, max_eq_right (by linarith)]
+    exact hDq.trans (mul_le_mul_of_nonneg_left (le_max_right δ G) (by norm_num))
+
+end FarGeometry
+
 end MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
