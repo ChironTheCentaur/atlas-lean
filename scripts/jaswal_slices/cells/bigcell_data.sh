@@ -20,6 +20,8 @@ awk -F'\t' 'NR>1 && $3!=""{print $1, $2, $3, $6, $8}' "$BL" | sort -u | while re
   DP=MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2f/Slices/$SL; MP=MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.$SL
   NS=D4Packing.CasePairs.T2f.$SL; TY=$(echo "${PC%%_*}" | tr T t); BR=${PC#*_b}; BR=${BR%%_*}; CO=${PC##*_k}
   case $DU in /*) ;; *) DU=$G4/corner-k16/$DU;; esac
+  # moved extracts: jaswal-sp4-data results/g4b-bigcell-dumps/ (project folder near quota); same file name
+  [ -s "$DU" ] || DU=${DUMP_MIRROR:-/home/user/jaswal-sp4-data/results/g4b-bigcell-dumps}/$(basename "$DU")
   [ -s "$DU" ] || { echo "MISSING dump extract $DU"; exit 1; }
   gunzip -c "$DU" | awk -F'\t' -v c="$C" '$2=="OK"{n++; if($1!=c) b=1} END{exit (n!=1 || b)}' || { echo "$DU does not hold exactly $C"; exit 1; }
   if [ ! -f "$T/tree/$DP/Tab.lean" ]; then mkdir -p "$T/tree/$DP/Cells"
