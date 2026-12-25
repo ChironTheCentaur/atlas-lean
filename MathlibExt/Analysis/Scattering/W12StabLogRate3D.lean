@@ -255,8 +255,6 @@ theorem Pw.of_le {e : ℝ} {f g : ℝ → ℝ} (hg : Pw e g) (h : ∀ᶠ T in at
   rw [one_mul, Real.norm_eq_abs, Real.norm_eq_abs]
   exact hT.trans (le_abs_self _)
 
-theorem Pw.neg_exp {e e' : ℝ} {f : ℝ → ℝ} (hf : Pw e f) (he : e ≤ e') : Pw e' f := hf.mono he
-
 /-- The modulus `ω(t) = M t^s` (`t ≥ 0`). -/
 def omegaS (M s : ℝ) (t : ℝ) : ℝ := M * max t 0 ^ s
 
