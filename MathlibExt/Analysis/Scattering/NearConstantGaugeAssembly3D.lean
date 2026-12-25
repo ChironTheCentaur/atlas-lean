@@ -1544,6 +1544,80 @@ theorem abs_srcDiv_le_outer {L L' : ℝ} {P : R3 → Matrix (Fin 3) (Fin 3) ℝ}
         refine ((iteratedFDeriv ℝ 2 (v j) x).le_opNorm _).trans_eq ?_
         simp [Fin.prod_univ_two, norm_single_eq_one]
     _ = 3 * ‖iteratedFDeriv ℝ 2 (v j) x‖ := by simp
+
+/-- **Pointwise bound for the source divergence (paper §3b, second half).** It vanishes on the
+inner cube and off `Q̄_{L+7/16}`; on the annulus it is at most `12 c B`, where `c` bounds the
+cutoff in `C²` and `B` bounds `w_j` in `C²` on the annulus. -/
+theorem abs_srcDiv_le {L' : ℝ} (D : CubeDiffeo L') {w : Fin 3 → R3 → ℝ}
+    (hw2 : ∀ l, ContDiff ℝ 2 (w l))
+    (hF : D.F = fun x => x + vecOf (fun l y => gaugeCut hL y * w l y) x)
+    (hP0 : ∀ x, x ∉ boxSetND b3 L → P x = 0) (j : Fin 3)
+    (hwa : ∀ᵐ x ∂(volume.restrict (boxSetND b3 (L + 3 / 4))),
+      ((dirCorr hL hPc hE j : H1Box3 (L + 1)).1 x : EuclideanSpace ℝ (Fin 4)) = jet4 (w j) x)
+    (hA1 : ∀ i k, ContDiff ℝ 1 fun x => (1 + P x) i k) {c B : ℝ} (hc : Small 2 c (gaugeCut hL))
+    (hB0 : 0 ≤ B)
+    (hwb : ∀ k ≤ 2, ∀ x : R3, (∀ i, |x i| ≤ (L + 1 / 2) / 2) → (∃ i, (L + 3 / 8) / 2 ≤ |x i|) →
+      ‖iteratedFDeriv ℝ k (w j) x‖ ≤ B) (x : R3) :
+    |srcDiv D (A := fun x => 1 + P x) j x| ≤
+      (InteriorGaugeKernelSubCube3D.closedBox3 (L + 7 / 16)).indicator (fun _ => 12 * c * B) x := by
+  have hc0 := hc.nonneg
+  have hind0 : 0 ≤ (InteriorGaugeKernelSubCube3D.closedBox3 (L + 7 / 16)).indicator
+      (fun _ => 12 * c * B) x := indicator_nonneg (fun _ _ => by positivity) x
+  by_cases h1 : x ∈ innerCube L
+  · rw [srcDiv_eq_zero_inner hL hPc hE D hw2 hF j hwa hA1 x h1, abs_zero]; exact hind0
+  have h1' : ∃ i, cutA L ≤ |x i| := by
+    have : ¬ ∀ i : Fin 3, |x i| < cutA L := h1
+    push_neg at this; exact this
+  have hout : x ∈ outerSet L := by
+    obtain ⟨i, hi⟩ := h1'
+    exact ⟨i, by unfold cutA at hi; linarith⟩
+  have hv2 : ∀ l, ContDiff ℝ 2 fun y => gaugeCut hL y * w l y := fun l =>
+    (contDiff_cubeCut (n := 2) _ _).mul (hw2 l)
+  have hlap := abs_srcDiv_le_outer D hv2 hF hP0 j hout
+  by_cases h2 : ∃ i, cutB L < |x i|
+  · have hz : (fun y => gaugeCut hL y * w j y) =ᶠ[𝓝 x] fun _ => 0 := by
+      have ho : IsOpen {y : R3 | ∃ i : Fin 3, cutB L < |y i|} := by
+        have : {y : R3 | ∃ i : Fin 3, cutB L < |y i|} = ⋃ i : Fin 3, {y : R3 | cutB L < |y i|} := by
+          ext y; simp
+        rw [this]
+        exact isOpen_iUnion fun i =>
+          isOpen_lt continuous_const (EuclideanSpace.proj (𝕜 := ℝ) i : R3 →L[ℝ] ℝ).continuous.abs
+      filter_upwards [ho.mem_nhds h2] with y hy
+      obtain ⟨i, hi⟩ := hy
+      unfold gaugeCut
+      rw [cubeCut_eq_zero _ _ ⟨i, hi.le⟩, zero_mul]
+    have h0 : iteratedFDeriv ℝ 2 (fun y => gaugeCut hL y * w j y) x = 0 := by
+      rw [(EventuallyEq.iteratedFDeriv ℝ hz 2).eq_of_nhds]
+      simp
+    rw [h0, norm_zero, mul_zero] at hlap
+    exact hlap.trans hind0
+  simp only [not_exists, not_lt] at h2
+  have hmem : x ∈ InteriorGaugeKernelSubCube3D.closedBox3 (L + 7 / 16) :=
+    mem_closedBox3_iff.2 fun i => by have := h2 i; unfold cutB at this; exact this
+  rw [indicator_of_mem hmem]
+  have hann1 : ∀ i, |x i| ≤ (L + 1 / 2) / 2 := fun i => by
+    have := h2 i; unfold cutB at this; linarith
+  have hann2 : ∃ i, (L + 3 / 8) / 2 ≤ |x i| := h1'
+  have hprod := norm_iteratedFDeriv_mul_le (n := 2) (N := 2) (contDiff_cubeCut (n := 2)
+    (cutA_pos hL) (cutA_lt_cutB L)) (hw2 j) x le_rfl
+  have hD2 : ‖iteratedFDeriv ℝ 2 (fun y => gaugeCut hL y * w j y) x‖ ≤ 4 * (c * B) := by
+    refine hprod.trans ?_
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
+    have b0 := hc.2 0 (by norm_num) x
+    have b1 := hc.2 1 (by norm_num) x
+    have b2 := hc.2 2 (by norm_num) x
+    have w0 := hwb 0 (by norm_num) x hann1 hann2
+    have w1 := hwb 1 (by norm_num) x hann1 hann2
+    have w2 := hwb 2 (by norm_num) x hann1 hann2
+    unfold gaugeCut at b0 b1 b2
+    simp only [Nat.sub_zero, Nat.sub_self, show 2 - 1 = 1 from rfl, Nat.choose_zero_right,
+      Nat.choose_self, Nat.choose_one_right, Nat.cast_one, Nat.cast_ofNat, one_mul]
+    have := mul_le_mul b0 w2 (norm_nonneg _) hc0
+    have := mul_le_mul b1 w1 (norm_nonneg _) hc0
+    have := mul_le_mul b2 w0 (norm_nonneg _) hc0
+    linarith
+  have : 3 * ‖iteratedFDeriv ℝ 2 (fun y => gaugeCut hL y * w j y) x‖ ≤ 12 * c * B := by linarith
+  exact hlap.trans this
 end GaugeDivInner
 
 end MathlibExt.Analysis.Scattering.NearConstantGaugeAssembly3D
