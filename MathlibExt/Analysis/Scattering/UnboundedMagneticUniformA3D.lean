@@ -993,4 +993,56 @@ theorem sum_habPieceX_le {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (u : 𝓢(R3, 
     rw [Finset.sum_eq_zero fun j hj => by simp [indicator_of_notMem (hex j hj)]]
     exact zero_le
 
+theorem habPieceSet_of_lt {τ : ℝ} {F : HabFrame} {J0 i : ℕ} (h : i < J0) :
+    habPieceSet τ F J0 i = habShell τ F (habLev τ i) := by simp [habPieceSet, h]
+
+theorem habPieceSet_self (τ : ℝ) (F : HabFrame) (J0 : ℕ) :
+    habPieceSet τ F J0 J0 = habTail τ F J0 := by simp [habPieceSet]
+
+/-- The `L⁶` constant of a piece, `C^{1/6} + lowConst a C`. -/
+def pieceK6 (a C : ℝ) : ℝ := C ^ (1 / 6 : ℝ) + lowConst a C
+
+/-- `L⁶` gain of every piece `i ≤ J₀` when the cut level `habLev τ J₀` is in `[1, 2]`. -/
+theorem habPiece_six_le {a C τ : ℝ} (hg : HabShellGain a C) (ha0 : 0 < a) (ha : a ≤ 1 / 2)
+    (hC : 0 ≤ C) (hτ : 0 < τ) (F : HabFrame) (u : 𝓢(R3, ℂ)) {J0 i : ℕ} (hi : i ≤ J0)
+    (hJ1 : 1 ≤ habLev τ J0) (hJ2 : habLev τ J0 ≤ 2) :
+    eLpNorm (𝓕⁻ ((habPieceSet τ F J0 i).indicator ⇑(𝓕 u : 𝓢(R3, ℂ)))) 6 volume ≤
+      ENNReal.ofReal (pieceK6 a C * (habLev τ i / τ) ^ a) *
+        habXHat τ F (1 / 2) ((habPieceSet τ F J0 i).indicator ⇑(𝓕 u : 𝓢(R3, ℂ))) ^
+          (1 / 2 : ℝ) := by
+  have hC6 : 0 ≤ C ^ (1 / 6 : ℝ) := Real.rpow_nonneg hC _
+  have hlc : 0 ≤ lowConst a C := by
+    have hr1 : (1 / 2 : ℝ) ^ a < 1 := Real.rpow_lt_one (by norm_num) (by norm_num) ha0
+    exact add_nonneg (mul_nonneg hC6 (inv_nonneg.2 (by linarith))) (by positivity)
+  have hq : 0 ≤ habLev τ i / τ := div_nonneg (habLev_pos hτ i).le hτ.le
+  rcases lt_or_eq_of_le hi with h | h
+  · rw [habPieceSet_of_lt h]
+    refine (eLpNorm_habQ_six_le_of_gain hg hτ (habLev_pos hτ i) (eight_habLev_le hτ i) F u).trans
+      (mul_le_mul' ?_ le_rfl)
+    rw [ENNReal.ofReal_rpow_of_nonneg (mul_nonneg hC (Real.rpow_nonneg hq _)) (by norm_num),
+      Real.mul_rpow hC (Real.rpow_nonneg hq _), ← Real.rpow_mul hq,
+      show 6 * a * (1 / 6) = a by ring]
+    refine ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right ?_ (Real.rpow_nonneg hq _))
+    simp only [pieceK6]; linarith
+  · subst h
+    rw [habPieceSet_self]
+    exact (eLpNorm_habTail_six_le_lev hg ha0 ha hC hτ F u hJ1 hJ2).trans_eq (by rw [pieceK6])
+
+/-- `L²` weight of every piece `i ≤ J₀` when `habLev τ J₀ ≤ 2`. -/
+theorem habPiece_two_le {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (u : 𝓢(R3, ℂ)) {J0 i : ℕ}
+    (hi : i ≤ J0) (hJ2 : habLev τ J0 ≤ 2) :
+    eLpNorm (𝓕⁻ ((habPieceSet τ F J0 i).indicator ⇑(𝓕 u : 𝓢(R3, ℂ)))) 2 volume ≤
+      ENNReal.ofReal (2 / (τ * habLev τ i)) ^ (1 / 2 : ℝ) *
+        habXHat τ F (1 / 2) ((habPieceSet τ F J0 i).indicator ⇑(𝓕 u : 𝓢(R3, ℂ))) ^
+          (1 / 2 : ℝ) := by
+  rcases lt_or_eq_of_le hi with h | h
+  · rw [habPieceSet_of_lt h]
+    exact eLpNorm_habQ_two_le hτ (habLev_pos hτ i) (eight_habLev_le hτ i) F u
+  · subst h
+    refine (eLpNorm_indicator_two_le_tau hτ F (measurableSet_habPieceSet τ F i i) u).trans
+      (mul_le_mul' (ENNReal.rpow_le_rpow (ENNReal.ofReal_le_ofReal ?_) (by norm_num)) le_rfl)
+    have hl := habLev_pos hτ i
+    rw [div_le_div_iff₀ hτ (by positivity)]
+    nlinarith
+
 end MathlibExt.Analysis.Scattering.UnboundedMagneticUniformA3D
