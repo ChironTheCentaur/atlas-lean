@@ -12,6 +12,9 @@
     'F23_5': ('ceil', {
         'charts_all.tgz': '049d6b72efbe59c448b6ced9a38956b903f5d2431040b6d13f6b29fc860ffdac',
     }),
+    'F23_6': ('ceil', {
+        'charts_all.tgz': '72d165002cc24cccbdabf3e68bd8ee2280870b8619a6313a3acc80e14d6f1a39',
+    }),
     'F23_8': ('ceil', {
         'charts_all.tgz': '86f8c11174c984db3606be56d581ca6b869ec3fd6fdde8cd6e8f9dc340535e2f',
     }),
