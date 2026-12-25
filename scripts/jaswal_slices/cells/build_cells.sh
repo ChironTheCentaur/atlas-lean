@@ -27,11 +27,12 @@ memtry() {
       lim=$(awk "/^hierarchical_memory_limit /{print int(\$2/1048576)-1500}" "$m")
     else a=$(awk "/MemAvailable/{print int(\$2/1024)}" /proc/meminfo); lim=${MEMBUDGET:-10500}; fi
     # an eldest waiter (older than 300 s) holds off younger requests, except a small one (<= 2000 MB) while a big
-    # build (ledger >= 8000 MB) holds the memory the eldest needs anyway: it fits under the hard cap (cgroup limit
-    # less 1500) and the cgroup room now; once the big build ends the ledger drops below 8000, no new small build
+    # build (ledger >= BACKFILL_AT, 4000 MB since 12-25 07:10Z, was 8000: a 6 GB build beside a 10 GB eldest left 3 of
+    # 4 cores idle) holds the memory the eldest needs anyway: it fits under the hard cap (cgroup limit
+    # less 1500) and the cgroup room now; once the big build ends the ledger drops below BACKFILL_AT, no new small build
     # starts, and the eldest goes next (backfill, 12-24 19:20Z; the same small build may also start past MEMBUDGET
     # with no waiter)
-    sm=0; [ "$1" -le 2000 ] && [ "$u" -ge 8000 ] && [ $(( u + $1 )) -le "$lim" ] && [ "$a" -ge "$1" ] && sm=1
+    sm=0; [ "$1" -le 2000 ] && [ "$u" -ge "${BACKFILL_AT:-4000}" ] && [ $(( u + $1 )) -le "$lim" ] && [ "$a" -ge "$1" ] && sm=1
     [ "${bl:-0}" = 1 ] && [ "$sm" = 0 ] && exit 0
     if { [ $(( u + $1 )) -le "${MEMBUDGET:-10500}" ] && [ "$a" -ge "$1" ]; } || [ "$u" = 0 ] || [ "$sm" = 1 ]; then
       echo "$1" > ${G4B_TMP:-/tmp}/g4b_mem.d/$2; rm -f ${G4B_TMP:-/tmp}/g4b_wait.d/$2; echo 1; fi' _ "$1" "$2")" = 1 ]
