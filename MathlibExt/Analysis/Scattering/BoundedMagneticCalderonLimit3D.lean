@@ -31,6 +31,7 @@ set_option autoImplicit false
 namespace MathlibExt.Analysis.Scattering.BoundedMagneticCalderonLimit3D
 
 open MeasureTheory Metric Real Filter Topology
+open scoped ENNReal
 open MathlibExt.Analysis.Scattering.CaroRogersProp24R3Contract
 open MathlibExt.Analysis.Scattering.BoundedMagneticCalderonStatement3D
 open MathlibExt.Analysis.Scattering.BoundedMagneticCalderonCGO3D
@@ -478,5 +479,93 @@ theorem per_s_estimate {ζ0 ζ₁ ζ₂ : Fin 3 → ℂ} {s a B Q₀ : ℝ} (hs 
       (Eventually.of_forall fun x ↦ norm_nonneg _) hYb.1 (Eventually.of_forall hYle)).trans hYb.2)
 
 end Estimate
+
+/-! ## Section 4: sizes of the CGO amplitude -/
+
+section Amp
+
+open MathlibExt.Analysis.Scattering.BoundedMagneticCalderonAssembly3D
+open MathlibExt.Analysis.Scattering.BoundedMagneticCalderonIdentity3D
+  (cutoff contDiff_cutoff hasCompactSupport_cutoff tsupport_cutoff norm_cutoff_le
+    pd_eq_zero_of_notMem_tsupport continuous_pd)
+
+/-- **`L²` norm of a bounded function supported in a ball.** -/
+theorem N2_le_of_bound {f : R3 → ℂ} {M ρ : ℝ} (hf : AEStronglyMeasurable f volume)
+    (hM0 : 0 ≤ M) (hM : ∀ x, ‖f x‖ ≤ M) (h0 : ∀ x, x ∉ closedBall (0 : R3) ρ → f x = 0) :
+    MemLp f 2 volume ∧
+      N2 f ≤ M * (volume (closedBall (0 : R3) ρ)).toReal ^ (1 / 2 : ℝ) := by
+  set S := closedBall (0 : R3) ρ with hS
+  have hSm : MeasurableSet S := measurableSet_closedBall
+  have hfin : volume S ≠ ⊤ := measure_closedBall_lt_top.ne
+  have : IsFiniteMeasure (volume.restrict S) := isFiniteMeasure_restrict.2 hfin
+  have hind : S.indicator f = f := by
+    funext x; by_cases hx : x ∈ S
+    · rw [Set.indicator_of_mem hx]
+    · rw [Set.indicator_of_notMem hx, h0 x hx]
+  have hres : MemLp f 2 (volume.restrict S) :=
+    MemLp.of_bound hf.restrict M (Eventually.of_forall hM)
+  have hmem : MemLp f 2 volume := by
+    rw [← hind]; exact (memLp_indicator_iff_restrict hSm.nullMeasurableSet).2 hres
+  refine ⟨hmem, ?_⟩
+  have h1 : eLpNorm f 2 volume = eLpNorm f 2 (volume.restrict S) := by
+    rw [← eLpNorm_indicator_eq_eLpNorm_restrict hSm.nullMeasurableSet, hind]
+  have h2 := eLpNorm_le_of_ae_bound (p := 2) (μ := volume.restrict S) (f := f) (C := M)
+    hf.restrict (Eventually.of_forall hM)
+  rw [N2, h1]
+  have hne : (volume.restrict S Set.univ ^ (2 : ℝ≥0∞).toReal⁻¹ * ENNReal.ofReal M) ≠ ⊤ :=
+    ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (by norm_num) (measure_ne_top _ _))
+      ENNReal.ofReal_ne_top
+  refine (ENNReal.toReal_mono hne h2).trans (le_of_eq ?_)
+  rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal hM0, Measure.restrict_apply_univ,
+    ← ENNReal.toReal_rpow]
+  norm_num
+  ring
+
+/-- Bounds for the CGO amplitude `χ e^{Φ}` and its derivatives, supported in
+`closedBall 0 (R + 2)`. -/
+theorem exists_cgoAmp_bounds {R : ℝ} (hR : 0 < R) :
+    ∃ Mχ : ℝ, 0 ≤ Mχ ∧ ∀ (Φ : R3 → ℂ), ContDiff ℝ (⊤ : ℕ∞) Φ → ∀ M d : ℝ,
+      (∀ x, ‖Φ x‖ ≤ M) → (∀ x j, ‖pd j Φ x‖ ≤ d) →
+      (∀ x, ‖cgoAmp hR Φ x‖ ≤ Real.exp M) ∧
+      (∀ j x, ‖pd j (cgoAmp hR Φ) x‖ ≤ Real.exp M * (Mχ + d)) ∧
+      (∀ x, x ∉ closedBall (0 : R3) (R + 2) → cgoAmp hR Φ x = 0) ∧
+      (∀ j x, x ∉ closedBall (0 : R3) (R + 2) → pd j (cgoAmp hR Φ) x = 0) := by
+  have h0 : (0 : ℝ) < R + 1 := by linarith
+  have h12 : R + 1 < R + 2 := by linarith
+  have hχ := contDiff_cutoff h0 h12
+  have hb : ∀ j, ∃ C, ∀ x, ‖pd j (cutoff h0 h12) x‖ ≤ C := fun j ↦
+    (continuous_pd hχ j).bounded_above_of_compact_support
+      ((hasCompactSupport_cutoff h0 h12).fderiv_apply (𝕜 := ℝ) _)
+  choose C hC using hb
+  refine ⟨max 0 (C 0 + C 1 + C 2), le_max_left _ _, fun Φ hΦ M d hM hd ↦ ?_⟩
+  have hCj : ∀ j x, ‖pd j (cutoff h0 h12) x‖ ≤ max 0 (C 0 + C 1 + C 2) := fun j x ↦ by
+    have hn : ∀ k, 0 ≤ C k := fun k ↦ (norm_nonneg _).trans (hC k x)
+    refine le_max_of_le_right ?_
+    fin_cases j <;> simp <;> linarith [hC 0 x, hC 1 x, hC 2 x, hn 0, hn 1, hn 2]
+  have hsupp : tsupport (cgoAmp hR Φ) ⊆ closedBall (0 : R3) (R + 2) :=
+    (tsupport_mul_subset_left (f := cutoff h0 h12)).trans (tsupport_cutoff h0 h12)
+  refine ⟨norm_cgoAmp_le hR hM, fun j x ↦ ?_, fun x hx ↦ ?_, fun j x hx ↦ ?_⟩
+  · have e : pd j (cgoAmp hR Φ) x = cutoff h0 h12 x * (Complex.exp (Φ x) * pd j Φ x) +
+        pd j (cutoff h0 h12) x * Complex.exp (Φ x) := by
+      have := pd_mul hχ (Complex.contDiff_exp.comp hΦ) j x
+      have e2 : (Complex.exp ∘ Φ) = fun y ↦ Complex.exp (Φ y) := rfl
+      rw [e2, pd_cexp hΦ] at this
+      exact this
+    rw [e]
+    have hE := norm_cexp_le (hM x)
+    have hEn : 0 ≤ Real.exp M := (Real.exp_pos _).le
+    calc _ ≤ ‖cutoff h0 h12 x * (Complex.exp (Φ x) * pd j Φ x)‖ +
+          ‖pd j (cutoff h0 h12) x * Complex.exp (Φ x)‖ := norm_add_le _ _
+      _ ≤ 1 * (Real.exp M * d) + max 0 (C 0 + C 1 + C 2) * Real.exp M := by
+          rw [norm_mul, norm_mul, norm_mul]
+          gcongr
+          · exact norm_cutoff_le h0 h12 x
+          · exact hd x j
+          · exact hCj j x
+      _ = _ := by ring
+  · exact image_eq_zero_of_notMem_tsupport fun h ↦ hx (hsupp h)
+  · exact pd_eq_zero_of_notMem_tsupport (fun h ↦ hx (hsupp h)) j
+
+end Amp
 
 end MathlibExt.Analysis.Scattering.BoundedMagneticCalderonLimit3D
