@@ -837,4 +837,154 @@ theorem tripleConv_habCyl_le_rpow {e : R3} (he : ‖e‖ = 1) {a δ θ : ℝ} (h
 
 end Assembly
 
+section ShellGain
+
+open Real FourierTransform
+
+local notation "R3" => EuclideanSpace ℝ (Fin 3)
+
+theorem shell_const_rpow_le {τ l θ : ℝ} (hτ : 0 < τ) (hl : 0 < l) (hθ0 : 0 < θ) :
+    10 ^ 6 / θ * (τ / (2 * π)) ^ (1 + θ) * (l / (2 * π)) ^ (5 - θ) * (2 / (τ * l)) ^ 3 ≤
+      10 ^ 5 / θ * (l / τ) ^ (2 - θ) := by
+  have h2π : 0 < 2 * π := by positivity
+  set A := τ / (2 * π) with hA
+  set D := l / (2 * π) with hD
+  have hA0 : 0 < A := by positivity
+  have hD0 : 0 < D := by positivity
+  have hτA : τ = 2 * π * A := by rw [hA]; field_simp
+  have hlD : l = 2 * π * D := by rw [hD]; field_simp
+  have hlt : l / τ = D / A := by rw [hτA, hlD]; field_simp
+  set Aθ := A ^ θ
+  set Dm := D ^ (-θ)
+  have hAθ : 0 < Aθ := Real.rpow_pos_of_pos hA0 _
+  have hDm : 0 < Dm := Real.rpow_pos_of_pos hD0 _
+  have e1 : A ^ (1 + θ) = A * Aθ := by rw [Real.rpow_add hA0, Real.rpow_one]
+  have e2 : D ^ (5 - θ) = D ^ 5 * Dm := by
+    rw [sub_eq_add_neg, Real.rpow_add hD0]; congr 1; exact_mod_cast Real.rpow_natCast D 5
+  have e3 : (D / A) ^ (2 - θ) = D ^ 2 / A ^ 2 * (Dm * Aθ) := by
+    rw [sub_eq_add_neg, Real.rpow_add (by positivity), Real.div_rpow hD0.le hA0.le,
+      Real.div_rpow hD0.le hA0.le, Real.rpow_neg hA0.le]
+    have : (D : ℝ) ^ (2 : ℝ) = D ^ 2 := by exact_mod_cast Real.rpow_natCast D 2
+    have h' : (A : ℝ) ^ (2 : ℝ) = A ^ 2 := by exact_mod_cast Real.rpow_natCast A 2
+    rw [this, h']; field_simp
+    rfl
+  rw [hlt, e1, e2, e3, hτA, hlD]
+  have hpi : (6 : ℝ) ≤ 2 * π := by linarith [Real.pi_gt_three]
+  have hpi6 : (80 : ℝ) ≤ (2 * π) ^ 6 := by
+    have : (6 : ℝ) ^ 6 ≤ (2 * π) ^ 6 := pow_le_pow_left₀ (by norm_num) hpi 6
+    linarith
+  have key : 10 ^ 6 / θ * (A * Aθ) * (D ^ 5 * Dm) * (2 / (2 * π * A * (2 * π * D))) ^ 3 =
+      8 / (2 * π) ^ 6 * (10 ^ 6 / θ * (D ^ 2 / A ^ 2 * (Dm * Aθ))) := by
+    field_simp; ring
+  rw [key]
+  have hX : 0 ≤ 10 ^ 6 / θ * (D ^ 2 / A ^ 2 * (Dm * Aθ)) := by positivity
+  have h8 : 8 / (2 * π) ^ 6 ≤ 1 / 10 := by
+    rw [div_le_div_iff₀ (by positivity) (by norm_num)]; linarith
+  calc 8 / (2 * π) ^ 6 * (10 ^ 6 / θ * (D ^ 2 / A ^ 2 * (Dm * Aθ)))
+      ≤ 1 / 10 * (10 ^ 6 / θ * (D ^ 2 / A ^ 2 * (Dm * Aθ))) := by gcongr
+    _ = 10 ^ 5 / θ * (D ^ 2 / A ^ 2 * (Dm * Aθ)) := by ring
+
+/-- **Haberman's (12) on `ℝ³` with gain `(l/τ)^{(2-θ)/6}` (MS1c).** For `0 < θ < 1`, on a dyadic
+modulation shell `l/2 < m(2πξ) ≤ l` with `8 l ≤ τ`: `‖g‖₆⁶ ≤ (10⁵/θ) (l/τ)^{2-θ} ‖g‖⁶_{X^{1/2}_ζ}`.
+AH81's `habLemma33_12` has `(l/τ)^{5/4}`; the paper's (12) has `(l/τ)^2`. -/
+theorem habLemma33_12_rpow {τ l θ : ℝ} (hτ : 0 < τ) (hl : 0 < l) (h8 : 8 * l ≤ τ)
+    (hθ0 : 0 < θ) (hθ1 : θ < 1) (F : HabFrame)
+    {G : R3 → ℂ} (hGm : Measurable G) (hG1 : Integrable G) (hG2 : MemLp G 2)
+    (hGE : ∀ ξ, G ξ ≠ 0 → l / 2 < habMod τ F (freq ξ) ∧ habMod τ F (freq ξ) ≤ l) :
+    eLpNorm (𝓕⁻ G) 6 volume ^ 6 ≤
+      ENNReal.ofReal (10 ^ 5 / θ * (l / τ) ^ (2 - θ)) * habXHat τ F (1 / 2) G ^ 3 := by
+  have hx0 : 0 < l / τ := div_pos hl hτ
+  rcases lt_or_ge τ (64 * l) with hsmall | hbig
+  · -- `8 l ≤ τ < 64 l`: AH81's bound suffices, since `l/τ > 1/64`
+    refine (habLemma33_12 hτ hl h8 F hGm hG1 hG2 hGE).trans
+      (mul_le_mul' (ENNReal.ofReal_le_ofReal ?_) le_rfl)
+    have hx1 : l / τ ≤ 1 := by rw [div_le_one hτ]; linarith
+    have hx64 : 1 / 64 ≤ l / τ := by
+      rw [div_le_div_iff₀ (by norm_num) hτ]; linarith
+    have h1 : (l / τ) ^ (5 / 4 : ℝ) ≤ 1 := Real.rpow_le_one hx0.le hx1 (by norm_num)
+    have h2 : (1 / 64 : ℝ) ^ (2 : ℝ) ≤ (l / τ) ^ (2 - θ) := by
+      calc (1 / 64 : ℝ) ^ (2 : ℝ) ≤ (1 / 64 : ℝ) ^ (2 - θ) :=
+            Real.rpow_le_rpow_of_exponent_ge (by norm_num) (by norm_num) (by linarith)
+        _ ≤ (l / τ) ^ (2 - θ) := Real.rpow_le_rpow (by norm_num) hx64 (by linarith)
+    have h3 : (1 / 64 : ℝ) ^ (2 : ℝ) = 1 / 4096 := by
+      rw [show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]; norm_num
+    rw [h3] at h2
+    have hθ' : 10 ^ 5 ≤ 10 ^ 5 / θ := by
+      rw [le_div_iff₀ hθ0]; nlinarith
+    have : (16 : ℝ) ≤ 10 ^ 5 / θ * (1 / 4096) := by nlinarith
+    nlinarith [Real.rpow_nonneg hx0.le (5 / 4 : ℝ)]
+  · have h2π : (0 : ℝ) < 2 * π := by positivity
+    set a := τ / (2 * π) with ha_def
+    set δ := l / (2 * π) with hδ_def
+    have hδ : 0 < δ := by positivity
+    have haδ : 64 * δ ≤ a := by
+      rw [hδ_def, ha_def, mul_div_assoc']; exact div_le_div_of_nonneg_right hbig h2π.le
+    set S := {ξ : R3 | ξ - a • F.e2 ∈ habCyl0 F.e1 a δ}
+    have hS : MeasurableSet S :=
+      (measurableSet_habCyl0 _ _ _).preimage (by fun_prop : Measurable fun ξ : R3 => ξ - a • F.e2)
+    have hGS : ∀ ξ, ξ ∉ S → G ξ = 0 := by
+      intro ξ hξ
+      by_contra h0
+      apply hξ
+      have hm := sub_mem_habCyl0_of_habMod_le h8 hl F (hGE ξ h0).2
+      rw [freq_sub_smul] at hm
+      have hm' := mem_habCyl0_of_smul h2π hm
+      change ξ - a • F.e2 ∈ habCyl0 F.e1 a δ
+      exact hm'
+    set K := ENNReal.ofReal (10 ^ 6 / θ * a ^ (1 + θ) * δ ^ (5 - θ))
+    have hK : K ≠ ⊤ := ENNReal.ofReal_ne_top
+    have step1 := eLpNorm_fourierInv_six_pow_le hS hGm hG1 hG2 hGS hK
+      (fun η => tripleConv_habCyl_le_rpow F.norm_e1 hδ haδ hθ0 hθ1 (a • F.e2) η)
+    have hL2 : ∫⁻ ξ, ‖G ξ‖ₑ ^ 2 ≤ ENNReal.ofReal (2 / (τ * l)) * habXHat τ F (1 / 2) G := by
+      rw [habXHat, two_mul_half, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+      refine lintegral_mono fun ξ => ?_
+      by_cases h0 : G ξ = 0
+      · simp [h0]
+      obtain ⟨h1, h2⟩ := hGE ξ h0
+      have hp := habSym_norm_ge hτ hl h8 F h1 h2
+      have h1le : 1 ≤ ENNReal.ofReal (2 / (τ * l)) *
+          (‖habSym τ F (freq ξ)‖ₑ + ENNReal.ofReal τ) ^ (1 : ℝ) := by
+        rw [ENNReal.rpow_one]
+        calc (1 : ℝ≥0∞) = ENNReal.ofReal 1 := ENNReal.ofReal_one.symm
+          _ ≤ ENNReal.ofReal (2 / (τ * l) * ‖habSym τ F (freq ξ)‖) := by
+              refine ENNReal.ofReal_le_ofReal ?_
+              rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]; linarith
+          _ = ENNReal.ofReal (2 / (τ * l)) * ‖habSym τ F (freq ξ)‖ₑ := by
+              rw [ENNReal.ofReal_mul (by positivity), ofReal_norm]
+          _ ≤ _ := mul_le_mul' le_rfl le_self_add
+      calc ‖G ξ‖ₑ ^ 2 = 1 * ‖G ξ‖ₑ ^ 2 := (one_mul _).symm
+        _ ≤ _ := by rw [← mul_assoc]; exact mul_le_mul' h1le le_rfl
+    have step2 : eLpNorm G 2 volume ^ 6 ≤
+        ENNReal.ofReal (2 / (τ * l)) ^ 3 * habXHat τ F (1 / 2) G ^ 3 := by
+      rw [show (6 : ℕ) = 2 * 3 by rfl, pow_mul, eLpNorm_two_pow hGm.aestronglyMeasurable,
+        ← mul_pow]
+      exact pow_le_pow_left₀ zero_le hL2 3
+    have hKr : K * ENNReal.ofReal (2 / (τ * l)) ^ 3 ≤
+        ENNReal.ofReal (10 ^ 5 / θ * (l / τ) ^ (2 - θ)) := by
+      rw [← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+      exact ENNReal.ofReal_le_ofReal (shell_const_rpow_le hτ hl hθ0)
+    calc eLpNorm (𝓕⁻ G) 6 volume ^ 6 ≤ K * eLpNorm G 2 volume ^ 6 := step1
+      _ ≤ K * (ENNReal.ofReal (2 / (τ * l)) ^ 3 * habXHat τ F (1 / 2) G ^ 3) :=
+          mul_le_mul' le_rfl step2
+      _ = (K * ENNReal.ofReal (2 / (τ * l)) ^ 3) * habXHat τ F (1 / 2) G ^ 3 :=
+          (mul_assoc _ _ _).symm
+      _ ≤ _ := mul_le_mul' hKr le_rfl
+
+/-- **The shell gain for every `a ∈ (1/6, 1/3)` (MS1c).** This is the body of the interface
+`HabShellGain a C` (MS2, `UnboundedMagneticUniformA3D`) with `C = 10⁵/(2 - 6a)`; there
+`HabShellGain a (10 ^ 5 / (2 - 6 * a))` follows by `exact habShellGain_body_of_lt_third ha₁ ha₂`. -/
+theorem habShellGain_body_of_lt_third {a : ℝ} (ha₁ : 1 / 6 < a) (ha₂ : a < 1 / 3) :
+    ∀ (τ l : ℝ) (F : HabFrame) (G : R3 → ℂ), 0 < τ → 0 < l → 8 * l ≤ τ → Measurable G →
+      Integrable G → MemLp G 2 →
+      (∀ ξ, G ξ ≠ 0 → l / 2 < habMod τ F (freq ξ) ∧ habMod τ F (freq ξ) ≤ l) →
+      eLpNorm (𝓕⁻ G) 6 volume ^ 6 ≤
+        ENNReal.ofReal (10 ^ 5 / (2 - 6 * a) * (l / τ) ^ (6 * a)) *
+          habXHat τ F (1 / 2) G ^ 3 := by
+  intro τ l F G hτ hl h8 hGm hG1 hG2 hGE
+  have h := habLemma33_12_rpow (θ := 2 - 6 * a) hτ hl h8 (by linarith) (by linarith) F hGm hG1
+    hG2 hGE
+  rwa [show (2 : ℝ) - (2 - 6 * a) = 6 * a by ring] at h
+
+end ShellGain
+
 end MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
