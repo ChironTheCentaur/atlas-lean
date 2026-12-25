@@ -1,0 +1,605 @@
+/-
+Copyright (c) 2026 ATLAS Formalization Project. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: ATLAS Formalization Project
+-/
+module
+
+public import MathlibExt.Analysis.Scattering.W12HighCoercive3D
+public import MathlibExt.Analysis.Scattering.W12ConvolutionFinal3D
+import Mathlib
+
+/-!
+# Sharp Bessel bounds of the low pieces of `T_g - 𝒮` (RC1 positive tail, piece b5)
+
+arXiv 2612.17170v3, proof of `lem:step7c-w12`, the "low rows and columns" of (3.7): for
+`T_g = 𝒯(formR ζ r V G Lφ Ld)` the three pieces `ℒ T_g ℋ`, `ℋ T_g ℒ`, `ℒ (T_g - 𝒯₀) ℒ` obey Bessel
+(Hilbert–Schmidt) bounds `C₁(R) τ³ ‖r‖₂² + C₂(R) τ Γ_q(τ)`, per frame.
+
+## Status
+
+PARTIAL. Section `Symbol` (symbol realisations of `Lφ`, `Ld m` on the low bands) in progress.
+-/
+
+set_option autoImplicit false
+
+@[expose] public noncomputable section
+
+namespace MathlibExt.Analysis.Scattering.W12LowPiecesHS3D
+
+open MeasureTheory Real Set Metric FourierTransform ContinuousLinearMap RCLike SchwartzMap LineDeriv
+open scoped ENNReal _root_.InnerProductSpace ComplexConjugate SchwartzMap
+
+open MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
+open MathlibExt.Analysis.Scattering.HabermanCGOSpaces3D
+open MathlibExt.Analysis.Scattering.W12ConvolutionFinal3D
+open MathlibExt.Analysis.Scattering.W12PartialInverseOps3D
+open MathlibExt.Analysis.Scattering.W12TailHS3D
+open MathlibExt.Analysis.Scattering.W12ReferenceOp3D
+open MathlibExt.Analysis.Scattering.W12HighCoercive3D
+open MathlibExt.Analysis.InnerProductSpace.HSRankBound
+
+local notation "R3" => EuclideanSpace ℝ (Fin 3)
+
+local notation "L2" => Lp ℂ 2 (volume : Measure R3)
+
+/-! ## Section 1: symbol realisations on the low bands -/
+
+section Symbol
+
+variable {τ : ℝ} {F : HabFrame}
+
+/-- **`L` has symbol `a`** on every low band: `L 𝒜 ℒ_{τ,R} v = η 𝓕⁻¹(a k_low 𝓕 v)` a.e. -/
+def SymRealise (hτ : 0 < τ) (F : HabFrame) (η : R3 → ℝ) (L : HabXDotSp τ F →L[ℂ] L2)
+    (a : R3 → ℂ) : Prop :=
+  ∀ R : ℝ, 0 ≤ R → ∀ v : L2, (L (opA hτ.ne' F (lowCut τ R v)) : R3 → ℂ) =ᵐ[volume]
+    fun x => (η x : ℂ) * 𝓕⁻ (fun ξ => a ξ * kLow τ R F ξ * (𝓕 v : L2) ξ) x
+
+/-- The symbol `2πi⟨ξ, m⟩` of `∂_m`. -/
+def dSym (m : R3) (ξ : R3) : ℂ := 2 * π * Complex.I * ((inner ℝ ξ m : ℝ) : ℂ)
+
+theorem continuous_dSym (m : R3) : Continuous (dSym m) := by
+  unfold dSym; fun_prop
+
+theorem norm_dSym_le (m : R3) (ξ : R3) : ‖dSym m ξ‖ ≤ 2 * π * ‖m‖ * ‖ξ‖ := by
+  simp only [dSym, norm_mul, Complex.norm_I, Complex.norm_real, Real.norm_eq_abs,
+    Complex.norm_ofNat, abs_of_pos pi_pos, mul_one]
+  have := abs_real_inner_le_norm ξ m
+  nlinarith [pi_pos, norm_nonneg m, norm_nonneg ξ]
+
+/-- A symbol bounded on the low band times `k_low` is in `L²`. -/
+theorem memLp_sym_mul_kLow {τ R : ℝ} (hτ : 0 < τ) (hR : 0 ≤ R) {a : R3 → ℂ}
+    (ha : AEStronglyMeasurable a volume) {A : ℝ} (hA : ∀ ξ ∈ lowSet τ R, ‖a ξ‖ ≤ A) :
+    MemLp (fun ξ => a ξ * kLow τ R F ξ) 2 volume := by
+  refine (memLp_kLow (F := F) hτ hR).of_le_mul (c := max A 0)
+    (ha.mul (measurable_kLow τ R F).aestronglyMeasurable) (ae_of_all _ fun ξ => ?_)
+  rw [norm_mul]
+  by_cases hl : ξ ∈ lowSet τ R
+  · exact mul_le_mul_of_nonneg_right ((hA ξ hl).trans (le_max_left _ _)) (norm_nonneg _)
+  · simp [kLow, lowIndFn, Set.indicator_of_notMem hl]
+
+theorem integrable_sym_mul_kLow_mul {τ R : ℝ} (hτ : 0 < τ) (hR : 0 ≤ R) {a : R3 → ℂ}
+    (ha : AEStronglyMeasurable a volume) {A : ℝ} (hA : ∀ ξ ∈ lowSet τ R, ‖a ξ‖ ≤ A) (v : L2) :
+    Integrable (fun ξ => a ξ * kLow τ R F ξ * (𝓕 v : L2) ξ) :=
+  (memLp_sym_mul_kLow hτ hR ha hA).integrable_mul (Lp.memLp (𝓕 v : L2))
+
+theorem dSym_bound_low {τ R : ℝ} (m : R3) :
+    ∀ ξ ∈ lowSet τ R, ‖dSym m ξ‖ ≤ ‖m‖ * (R * τ) := by
+  intro ξ hξ
+  have h := norm_dSym_le m ξ
+  have hl : 2 * π * ‖ξ‖ ≤ R * τ := hξ
+  nlinarith [norm_nonneg m]
+
+/-- `Lφ = ηΦ` has symbol `1`. -/
+theorem symRealise_Lφ (hτ : 0 < τ) {Φ : HabXDotSp τ F → R3 → ℂ}
+    (hΦ : ∀ u, Φ (habEmbedDot τ F u) =ᵐ[volume] ⇑u)
+    {η : R3 → ℝ} (hη : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) η) (hηc : HasCompactSupport η)
+    {Lφ : HabXDotSp τ F →L[ℂ] L2} (hL : ∀ ψ, Lφ ψ =ᵐ[volume] fun x => (η x : ℂ) * Φ ψ x) :
+    SymRealise hτ F η Lφ 1 := by
+  intro R hR v
+  simpa only [Pi.one_apply, one_mul] using Lχ_opA_lowCut_ae hτ hR hΦ hη hηc hL v
+
+/-- **`Ld m = η DΦ_m` has symbol `2πi⟨ξ, m⟩`.** -/
+theorem symRealise_Ld (hτ : 0 < τ) {DΦ : R3 → HabXDotSp τ F → R3 → ℂ}
+    (hDΦ : ∀ m u, DΦ m (habEmbedDot τ F u) =ᵐ[volume] ⇑(∂_{m} u : 𝓢(R3, ℂ)))
+    {η : R3 → ℝ} (hη : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) η) (hηc : HasCompactSupport η)
+    (m : R3) {Ld : HabXDotSp τ F →L[ℂ] L2}
+    (hL : ∀ ψ, Ld ψ =ᵐ[volume] fun x => (η x : ℂ) * DΦ m ψ x) :
+    SymRealise hτ F η Ld (dSym m) := by
+  intro R hR v
+  set a := fun ξ => dSym m ξ * kLow τ R F ξ * (𝓕 v : L2) ξ
+  have ha : Integrable a := integrable_sym_mul_kLow_mul hτ hR
+    (continuous_dSym m).aestronglyMeasurable (dSym_bound_low m) v
+  have hcont : Continuous (𝓕⁻ a) := by
+    have : 𝓕⁻ a = fun x => 𝓕 a (-x) := funext fun x => fourierInv_eq_fourier_neg a x
+    rw [this]
+    exact (VectorFourier.fourierIntegral_continuous Real.continuous_fourierChar
+      (innerSL ℝ).continuous₂ ha).comp continuous_neg
+  refine ae_eq_of_integral_contDiff_smul_eq
+    ((Lp.memLp _).locallyIntegrable (by norm_num))
+    ((Complex.continuous_ofReal.comp hη.continuous).mul hcont).locallyIntegrable ?_
+  intro g hg hgc
+  have hgc' : HasCompactSupport (Complex.ofRealCLM ∘ g) := hgc.comp_left rfl
+  set θ : 𝓢(R3, ℂ) := hgc'.toSchwartzMap (Complex.ofRealCLM.contDiff.comp hg)
+  have hθ : ∀ x, θ x = (g x : ℂ) := fun x => rfl
+  have hl : ∫ x, g x • (Ld (opA hτ.ne' F (lowCut τ R v)) : R3 → ℂ) x =
+      ⟪θ.toLp 2, Ld (opA hτ.ne' F (lowCut τ R v))⟫_ℂ := by
+    rw [L2.inner_def]
+    refine integral_congr_ae ?_
+    filter_upwards [θ.coeFn_toLp 2 volume] with x hx
+    rw [hx, hθ, RCLike.inner_apply', Complex.conj_ofReal, Complex.real_smul]
+  rw [hl, inner_Ld_opA hτ hDΦ hη hηc m hL θ]
+  rw [L2.inner_def]
+  have hr : ∫ ξ, ⟪(dualD hτ F hη hηc m θ : R3 → ℂ) ξ, (𝓕 (lowCut τ R v) : L2) ξ⟫_ℂ =
+      ∫ ξ, conj ((𝓕 (cutSchwartz hη hηc θ) : 𝓢(R3, ℂ)) ξ) * a ξ := by
+    refine integral_congr_ae ?_
+    filter_upwards [coeFn_dualD hτ F hη hηc m θ, fourier_lowCut τ R v] with ξ h1 h2
+    rw [h1, fourier_eq_lie, h2, RCLike.inner_apply', map_mul, conj_wInvSqrt, derivSym_apply]
+    simp only [a, kLow, dSym, fourier_eq_lie, map_mul, map_neg, map_ofNat, Complex.conj_ofReal,
+      Complex.conj_I]
+    ring
+  rw [hr, integral_conj_fourier_mul ha]
+  refine integral_congr_ae (ae_of_all _ fun x => ?_)
+  change conj (cutSchwartz hη hηc θ x) * 𝓕⁻ a x = g x • ((η x : ℂ) * 𝓕⁻ a x)
+  rw [cutSchwartz_apply, hθ, map_mul, Complex.conj_ofReal, Complex.conj_ofReal, Complex.real_smul]
+  ring
+
+end Symbol
+
+/-! ## Section 2: Fubini identities for `L¹` data -/
+
+section Fubini
+
+/-- The character `x ↦ e^{2πit}` as a complex number. -/
+abbrev ch (t : ℝ) : ℂ := ((Real.fourierChar t : Circle) : ℂ)
+
+theorem norm_ch (t : ℝ) : ‖ch t‖ = 1 := Circle.norm_coe _
+
+theorem ch_add (s t : ℝ) : ch (s + t) = ch s * ch t := by
+  simp only [ch, AddChar.map_add_eq_mul, Circle.coe_mul]
+
+theorem conj_ch (t : ℝ) : conj (ch t) = ch (-t) := by
+  have := conj_fourierChar_neg (-t)
+  rw [neg_neg] at this
+  exact this
+
+theorem continuous_ch : Continuous ch :=
+  continuous_subtype_val.comp Real.continuous_fourierChar
+
+theorem fourier_eq_ch (f : R3 → ℂ) (w : R3) : 𝓕 f w = ∫ v, ch (-⟪v, w⟫_ℝ) * f v := by
+  rw [Real.fourier_eq]; rfl
+
+theorem fourierInv_eq_ch (f : R3 → ℂ) (w : R3) : 𝓕⁻ f w = ∫ v, ch ⟪v, w⟫_ℝ * f v := by
+  rw [Real.fourierInv_eq]; rfl
+
+theorem integrable_ch_mul {f : R3 → ℂ} (hf : Integrable f) (w : R3) (s : ℝ) :
+    Integrable fun v => ch (s * ⟪v, w⟫_ℝ) * f v := by
+  refine hf.bdd_mul (c := 1) ?_ (ae_of_all _ fun v => (norm_ch _).le)
+  exact (continuous_ch.comp (continuous_const.mul
+    (continuous_id.inner continuous_const))).aestronglyMeasurable
+
+/-- `|𝓕 f| ≤ ‖f‖₁`. -/
+theorem norm_fourier_le (f : R3 → ℂ) (w : R3) : ‖𝓕 f w‖ ≤ ∫ v, ‖f v‖ :=
+  Real.norm_fourier_le_integral_norm f w
+
+theorem continuous_fourier_of_integrable {f : R3 → ℂ} (hf : Integrable f) : Continuous (𝓕 f) :=
+  VectorFourier.fourierIntegral_continuous Real.continuous_fourierChar
+    (innerSL ℝ).continuous₂ hf
+
+theorem continuous_fourierInv_of_integrable {f : R3 → ℂ} (hf : Integrable f) :
+    Continuous (𝓕⁻ f) := by
+  have : 𝓕⁻ f = fun x => 𝓕 f (-x) := funext fun x => fourierInv_eq_fourier_neg f x
+  rw [this]
+  exact (continuous_fourier_of_integrable hf).comp continuous_neg
+
+theorem norm_fourierInv_le (f : R3 → ℂ) (w : R3) : ‖𝓕⁻ f w‖ ≤ ∫ v, ‖f v‖ := by
+  rw [fourierInv_eq_fourier_neg]; exact norm_fourier_le f _
+
+/-- **Fubini.** `∫ conj(𝓕⁻¹h) k = ∫ conj(h) 𝓕k` for integrable `h`, `k`. -/
+theorem integral_conj_fourierInv_mul {h k : R3 → ℂ} (hh : Integrable h) (hk : Integrable k) :
+    ∫ x, conj (𝓕⁻ h x) * k x = ∫ ξ, conj (h ξ) * 𝓕 k ξ := by
+  have hF : Integrable (Function.uncurry fun (x ξ : R3) =>
+      ch (-⟪ξ, x⟫_ℝ) * conj (h ξ) * k x) (volume.prod volume) := by
+    refine Integrable.mono' (g := fun z : R3 × R3 => ‖k z.1‖ * ‖h z.2‖)
+      (hk.norm.mul_prod hh.norm) ?_ (ae_of_all _ fun p => ?_)
+    · refine ((Continuous.aestronglyMeasurable ?_).mul ?_).mul hk.aestronglyMeasurable.comp_fst
+      · exact continuous_ch.comp (continuous_inner.comp
+          (continuous_snd.prodMk continuous_fst)).neg
+      · exact (Complex.continuous_conj.comp_aestronglyMeasurable hh.aestronglyMeasurable).comp_snd
+    · simp only [Function.uncurry, norm_mul, norm_ch, one_mul, RCLike.norm_conj]
+      apply le_of_eq; ring
+  have h1 : ∀ x, conj (𝓕⁻ h x) = ∫ ξ, ch (-⟪ξ, x⟫_ℝ) * conj (h ξ) := by
+    intro x
+    rw [fourierInv_eq_ch, ← integral_conj]
+    congr 1; funext ξ
+    rw [map_mul, conj_ch]
+  simp_rw [h1, ← integral_mul_const]
+  rw [integral_integral_swap hF]
+  congr 1; funext ξ
+  rw [fourier_eq_ch, ← integral_const_mul]
+  congr 1; funext x
+  rw [real_inner_comm]
+  ring
+
+/-- **Convolution.** `𝓕(c 𝓕⁻¹g)(ξ) = ∫ 𝓕c(ξ - ξ') g(ξ') dξ'` for integrable `c`, `g`. -/
+theorem fourier_mul_fourierInv {c g : R3 → ℂ} (hc : Integrable c) (hg : Integrable g) (ξ : R3) :
+    𝓕 (fun x => c x * 𝓕⁻ g x) ξ = ∫ ξ', 𝓕 c (ξ - ξ') * g ξ' := by
+  have hF : Integrable (Function.uncurry fun (x ξ' : R3) =>
+      ch (-⟪x, ξ⟫_ℝ) * c x * (ch ⟪ξ', x⟫_ℝ * g ξ')) (volume.prod volume) := by
+    refine Integrable.mono' (g := fun z : R3 × R3 => ‖c z.1‖ * ‖g z.2‖)
+      (hc.norm.mul_prod hg.norm) ?_ (ae_of_all _ fun p => ?_)
+    · refine (((Continuous.aestronglyMeasurable ?_).mul hc.aestronglyMeasurable.comp_fst).mul
+        ((Continuous.aestronglyMeasurable ?_).mul hg.aestronglyMeasurable.comp_snd))
+      · exact continuous_ch.comp (continuous_fst.inner continuous_const).neg
+      · exact continuous_ch.comp (continuous_snd.inner continuous_fst)
+    · simp only [Function.uncurry, norm_mul, norm_ch, one_mul]
+      exact le_rfl
+  rw [fourier_eq_ch]
+  have e1 : ∀ x, ch (-⟪x, ξ⟫_ℝ) * (c x * 𝓕⁻ g x) =
+      ∫ ξ', ch (-⟪x, ξ⟫_ℝ) * c x * (ch ⟪ξ', x⟫_ℝ * g ξ') := by
+    intro x
+    rw [fourierInv_eq_ch, ← integral_const_mul, ← integral_const_mul]
+    congr 1; funext ξ'; ring
+  simp_rw [e1]
+  rw [integral_integral_swap hF]
+  congr 1; funext ξ'
+  rw [fourier_eq_ch, ← integral_mul_const]
+  congr 1; funext x
+  have : ch (-⟪x, ξ⟫_ℝ) * ch ⟪ξ', x⟫_ℝ = ch (-⟪x, ξ - ξ'⟫_ℝ) := by
+    rw [← ch_add, inner_sub_right, real_inner_comm ξ' x]; congr 1; ring
+  calc ch (-⟪x, ξ⟫_ℝ) * c x * (ch ⟪ξ', x⟫_ℝ * g ξ')
+      = (ch (-⟪x, ξ⟫_ℝ) * ch ⟪ξ', x⟫_ℝ) * c x * g ξ' := by ring
+    _ = _ := by rw [this]
+
+end Fubini
+
+
+theorem lintegral_enorm_sq_ne_top (f : L2) : ∫⁻ x, ‖(f : R3 → ℂ) x‖ₑ ^ 2 ≠ ⊤ := by
+  have := Lp.eLpNorm_lt_top f
+  rw [eLpNorm_two_eq_lintegral (Lp.aestronglyMeasurable f)] at this
+  exact ((ENNReal.rpow_lt_top_iff_of_pos (by norm_num)).mp this).ne
+
+theorem norm_sq_eq_toReal (f : L2) : ‖f‖ ^ 2 = (∫⁻ x, ‖(f : R3 → ℂ) x‖ₑ ^ 2).toReal := by
+  rw [Lp.norm_def, eLpNorm_two_eq_lintegral (Lp.aestronglyMeasurable f), ← ENNReal.toReal_rpow,
+    ← Real.rpow_natCast, ← Real.rpow_mul ENNReal.toReal_nonneg]
+  norm_num
+
+theorem ofReal_norm_sq (f : L2) :
+    ENNReal.ofReal (‖f‖ ^ 2) = ∫⁻ x, ‖(f : R3 → ℂ) x‖ₑ ^ 2 := by
+  rw [norm_sq_eq_toReal, ENNReal.ofReal_toReal (lintegral_enorm_sq_ne_top f)]
+
+/-- **Hilbert–Schmidt kernel bound.** If `𝓕(A v)(ξ) = w(ξ) ⟪K_ξ, 𝓕 v⟫` for all `v`, then
+`Σ ‖A vᵢ‖² ≤ ∫ |w|² ‖K_ξ‖²` over orthonormal `vᵢ`. -/
+theorem besselBound_of_fourier_kernel {A : L2 →L[ℂ] L2} (w : R3 → ℂ) (K : R3 → L2) {M : ℝ}
+    (hM0 : 0 ≤ M)
+    (hA : ∀ v, (𝓕 (A v) : L2) =ᵐ[volume] fun ξ => w ξ * ⟪K ξ, (𝓕 v : L2)⟫_ℂ)
+    (hM : ∫⁻ ξ, ‖w ξ‖ₑ ^ 2 * ENNReal.ofReal (‖K ξ‖ ^ 2) ≤ ENNReal.ofReal M) :
+    BesselBound A M := by
+  intro n v hv
+  have hFv : Orthonormal ℂ (fun j => (𝓕 (v j) : L2)) :=
+    hv.comp_linearIsometryEquiv (Lp.fourierTransformₗᵢ R3 ℂ)
+  have hpt : ∀ ξ, ∑ j, ‖⟪K ξ, (𝓕 (v j) : L2)⟫_ℂ‖ ^ 2 ≤ ‖K ξ‖ ^ 2 := by
+    intro ξ
+    have hb := Orthonormal.sum_inner_products_le (K ξ) hFv (s := Finset.univ)
+    simpa only [norm_inner_symm] using hb
+  have hn : ∀ j, ‖A (v j)‖ ^ 2 = (∫⁻ ξ, ‖w ξ * ⟪K ξ, (𝓕 (v j) : L2)⟫_ℂ‖ₑ ^ 2).toReal := by
+    intro j
+    rw [← (Lp.fourierTransformₗᵢ R3 ℂ).norm_map, ← fourier_eq_lie,
+      ← ENNReal.toReal_ofReal (sq_nonneg ‖(𝓕 (A (v j)) : L2)‖), ofReal_norm_sq]
+    congr 1
+    exact lintegral_congr_ae (by filter_upwards [hA (v j)] with ξ h; rw [h])
+  have hfin : ∀ j, ∫⁻ ξ, ‖w ξ * ⟪K ξ, (𝓕 (v j) : L2)⟫_ℂ‖ₑ ^ 2 ≠ ⊤ := by
+    intro j
+    have := lintegral_enorm_sq_ne_top (𝓕 (A (v j)) : L2)
+    rwa [lintegral_congr_ae (by filter_upwards [hA (v j)] with ξ h; rw [h])] at this
+  simp only [hn]
+  rw [← ENNReal.toReal_sum fun j _ => hfin j]
+  have hmeas : ∀ j, AEMeasurable (fun ξ => ‖w ξ * ⟪K ξ, (𝓕 (v j) : L2)⟫_ℂ‖ₑ ^ 2) volume := by
+    intro j
+    have h1 : AEStronglyMeasurable (fun ξ => w ξ * ⟪K ξ, (𝓕 (v j) : L2)⟫_ℂ) volume :=
+      ((Lp.aestronglyMeasurable (𝓕 (A (v j)) : L2)).congr (hA (v j)))
+    exact h1.eNorm.pow_const 2
+  rw [← lintegral_finsetSum' _ fun j _ => hmeas j]
+  refine ENNReal.toReal_le_of_le_ofReal hM0 ((lintegral_mono fun ξ => ?_).trans hM)
+  calc ∑ j, ‖w ξ * ⟪K ξ, (𝓕 (v j) : L2)⟫_ℂ‖ₑ ^ 2
+        = ‖w ξ‖ₑ ^ 2 * ENNReal.ofReal (∑ j, ‖⟪K ξ, (𝓕 (v j) : L2)⟫_ℂ‖ ^ 2) := by
+          rw [ENNReal.ofReal_sum_of_nonneg (fun j _ => sq_nonneg _), Finset.mul_sum]
+          refine Finset.sum_congr rfl fun j _ => ?_
+          rw [eNorm_mul, mul_pow, ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+      _ ≤ ‖w ξ‖ₑ ^ 2 * ENNReal.ofReal (‖K ξ‖ ^ 2) := by
+          gcongr; exact hpt ξ
+
+/-! ## Section 3: the Fourier side of `𝒜 ℛ 𝒜 ℒ_τ` -/
+
+section Kernel
+
+variable {τ : ℝ} {F : HabFrame}
+
+/-- The low-band input `a k_low 𝓕v`. -/
+def gIn (τ R : ℝ) (F : HabFrame) (a : R3 → ℂ) (v : L2) (ξ : R3) : ℂ :=
+  a ξ * kLow τ R F ξ * (𝓕 v : L2) ξ
+
+/-- The convolution `∫ 𝓕c(ξ - ξ') g(ξ') dξ'`. -/
+def convFn (c g : R3 → ℂ) (ξ : R3) : ℂ := ∫ ξ', 𝓕 c (ξ - ξ') * g ξ'
+
+theorem convFn_eq {c g : R3 → ℂ} (hc : Integrable c) (hg : Integrable g) :
+    convFn c g = 𝓕 (fun x => c x * 𝓕⁻ g x) :=
+  funext fun ξ => (fourier_mul_fourierInv hc hg ξ).symm
+
+theorem integrable_mul_fourierInv {c g : R3 → ℂ} (hc : Integrable c) (hg : Integrable g) :
+    Integrable fun x => c x * 𝓕⁻ g x := by
+  refine hc.mul_bdd (c := ∫ v, ‖g v‖) (continuous_fourierInv_of_integrable hg).aestronglyMeasurable
+    (ae_of_all _ fun x => norm_fourierInv_le g x)
+
+theorem continuous_convFn {c g : R3 → ℂ} (hc : Integrable c) (hg : Integrable g) :
+    Continuous (convFn c g) := by
+  rw [convFn_eq hc hg]
+  exact continuous_fourier_of_integrable (integrable_mul_fourierInv hc hg)
+
+theorem norm_convFn_le {c g : R3 → ℂ} (hc : Integrable c) (hg : Integrable g) (ξ : R3) :
+    ‖convFn c g ξ‖ ≤ (∫ x, ‖c x‖) * ∫ v, ‖g v‖ := by
+  rw [convFn_eq hc hg]
+  refine (norm_fourier_le _ ξ).trans ?_
+  rw [← integral_mul_const]
+  refine integral_mono (integrable_mul_fourierInv hc hg).norm (hc.norm.mul_const _)
+    fun x => ?_
+  rw [norm_mul]
+  exact mul_le_mul_of_nonneg_left (norm_fourierInv_le g x) (norm_nonneg _)
+
+theorem kLow_conj (τ R : ℝ) (F : HabFrame) (ξ : R3) : conj (kLow τ R F ξ) = kLow τ R F ξ := by
+  simp only [kLow, map_mul, conj_wInvSqrt, lowIndFn_conj]
+
+/-- **One term.** `⟪L₂ 𝒜 ℒ_{R'} y, c L₁ 𝒜 ℒ_R v⟫ = ∫ conj(b k_low' 𝓕y) · (𝓕c ⋆ a k_low 𝓕v)`. -/
+theorem inner_term (hτ : 0 < τ) {η : R3 → ℝ} {R R' : ℝ} (hR : 0 ≤ R) (hR' : 0 ≤ R')
+    {c : Lp ℂ ∞ (volume : Measure R3)} (hci : Integrable (c : R3 → ℂ))
+    (hη2 : ∀ᵐ x ∂volume, ((η x : ℂ)) ^ 2 * c x = c x)
+    {L₁ L₂ : HabXDotSp τ F →L[ℂ] L2} {a b : R3 → ℂ}
+    (h₁ : SymRealise hτ F η L₁ a) (h₂ : SymRealise hτ F η L₂ b)
+    (ha : AEStronglyMeasurable a volume) (hb : AEStronglyMeasurable b volume)
+    {A B : ℝ} (hA : ∀ ξ ∈ lowSet τ R, ‖a ξ‖ ≤ A) (hB : ∀ ξ ∈ lowSet τ R', ‖b ξ‖ ≤ B)
+    (y v : L2) :
+    ⟪L₂ (opA hτ.ne' F (lowCut τ R' y)), mulCoef c (L₁ (opA hτ.ne' F (lowCut τ R v)))⟫_ℂ =
+      ∫ ξ, conj (gIn τ R' F b y ξ) * convFn c (gIn τ R F a v) ξ := by
+  have ig : Integrable (gIn τ R F a v) := integrable_sym_mul_kLow_mul hτ hR ha hA v
+  have ih : Integrable (gIn τ R' F b y) := integrable_sym_mul_kLow_mul hτ hR' hb hB y
+  rw [L2.inner_def]
+  have e : ∫ x, ⟪(L₂ (opA hτ.ne' F (lowCut τ R' y)) : R3 → ℂ) x,
+      (mulCoef c (L₁ (opA hτ.ne' F (lowCut τ R v))) : R3 → ℂ) x⟫_ℂ =
+      ∫ x, conj (𝓕⁻ (gIn τ R' F b y) x) * (c x * 𝓕⁻ (gIn τ R F a v) x) := by
+    refine integral_congr_ae ?_
+    filter_upwards [h₂ R' hR' y, coeFn_mulCoef c (L₁ (opA hτ.ne' F (lowCut τ R v))),
+      h₁ R hR v, hη2] with x e2 em e1 eη
+    rw [e2, em, e1, RCLike.inner_apply', map_mul, Complex.conj_ofReal]
+    unfold gIn
+    linear_combination (conj (𝓕⁻ (fun ξ => b ξ * kLow τ R' F ξ * (𝓕 y : L2) ξ) x) *
+      𝓕⁻ (fun ξ => a ξ * kLow τ R F ξ * (𝓕 v : L2) ξ) x) * eη
+  rw [e, integral_conj_fourierInv_mul ih (integrable_mul_fourierInv hci ig), convFn_eq hci ig]
+
+theorem exists_bound_lowSet {a : R3 → ℂ} (ha : Continuous a) (τ R : ℝ) :
+    ∃ A, ∀ ξ ∈ lowSet τ R, ‖a ξ‖ ≤ A := by
+  have hs : lowSet τ R = closedBall (0 : R3) (R * τ / (2 * π)) := by
+    ext ξ
+    rw [mem_closedBall, dist_zero_right, le_div_iff₀ (by positivity), mul_comm]
+    rfl
+  have hk : IsCompact (lowSet τ R) := hs ▸ isCompact_closedBall _ _
+  obtain ⟨A, hA⟩ := hk.exists_bound_of_continuousOn ha.continuousOn
+  exact ⟨A, hA⟩
+
+/-- **A finite family of coefficient terms** `Σ_j ∫ c_j (L₁ⱼ z) conj(L₂ⱼ w)`, each realisation with
+a continuous symbol. -/
+structure LowFamily (hτ : 0 < τ) (F : HabFrame) (η : R3 → ℝ) (ι : Type*) where
+  c : ι → Lp ℂ ∞ (volume : Measure R3)
+  L₁ : ι → HabXDotSp τ F →L[ℂ] L2
+  L₂ : ι → HabXDotSp τ F →L[ℂ] L2
+  a : ι → R3 → ℂ
+  b : ι → R3 → ℂ
+  hci : ∀ j, Integrable (c j : R3 → ℂ)
+  hη2 : ∀ j, ∀ᵐ x ∂volume, ((η x : ℂ)) ^ 2 * c j x = c j x
+  h₁ : ∀ j, SymRealise hτ F η (L₁ j) (a j)
+  h₂ : ∀ j, SymRealise hτ F η (L₂ j) (b j)
+  ha : ∀ j, Continuous (a j)
+  hb : ∀ j, Continuous (b j)
+
+namespace LowFamily
+
+variable {hτ : 0 < τ} {η : R3 → ℝ} {ι : Type*} [Fintype ι] (P : LowFamily hτ F η ι)
+
+/-- The form `Σ_j coefForm c_j L₁ⱼ L₂ⱼ`. -/
+def form : HabXDotSp τ F →L⋆[ℂ] HabXDotSp τ F →L[ℂ] ℂ :=
+  ∑ j, coefForm (P.c j) (P.L₁ j) (P.L₂ j)
+
+/-- The output symbol `Ψ_v(ξ) = |p_ζ|^{-1/2} Σ_j conj(b_j(ξ)) (𝓕c_j ⋆ a_j k_low 𝓕v)(ξ)`. -/
+def psi (R : ℝ) (v : L2) (ξ : R3) : ℂ :=
+  wInvSqrt (habWDot τ F) ξ * ∑ j, conj (P.b j ξ) * convFn (P.c j) (gIn τ R F (P.a j) v) ξ
+
+omit [Fintype ι] in
+theorem integrable_gIn {R : ℝ} (hR : 0 ≤ R) (j : ι) (v : L2) :
+    Integrable (gIn τ R F (P.a j) v) := by
+  obtain ⟨A, hA⟩ := exists_bound_lowSet (P.ha j) τ R
+  exact integrable_sym_mul_kLow_mul hτ hR (P.ha j).aestronglyMeasurable hA v
+
+/-- **The pairing.** `⟪ℒ_{R'} y, 𝒜ℛ𝒜 ℒ_R v⟫ = ∫ conj(𝓕y) 1_{low R'} Ψ_v`. -/
+theorem inner_lowCut_opPert {R R' : ℝ} (hR : 0 ≤ R) (hR' : 0 ≤ R') (y v : L2) :
+    ⟪lowCut τ R' y, opPert hτ.ne' F P.form (lowCut τ R v)⟫_ℂ =
+      ∫ ξ, conj ((𝓕 y : L2) ξ) * (lowIndFn τ R' ξ * P.psi R v ξ) := by
+  rw [inner_opPert, form, sum_apply, sum_apply]
+  have hterm : ∀ j, coefForm (P.c j) (P.L₁ j) (P.L₂ j) (opA hτ.ne' F (lowCut τ R' y))
+      (opA hτ.ne' F (lowCut τ R v)) =
+      ∫ ξ, conj (gIn τ R' F (P.b j) y ξ) * convFn (P.c j) (gIn τ R F (P.a j) v) ξ := by
+    intro j
+    obtain ⟨A, hA⟩ := exists_bound_lowSet (P.ha j) τ R
+    obtain ⟨B, hB⟩ := exists_bound_lowSet (P.hb j) τ R'
+    rw [coefForm_apply]
+    exact inner_term hτ hR hR' (P.hci j) (P.hη2 j) (P.h₁ j) (P.h₂ j)
+      (P.ha j).aestronglyMeasurable (P.hb j).aestronglyMeasurable hA hB y v
+  simp_rw [hterm]
+  have hint : ∀ j, Integrable fun ξ =>
+      conj (gIn τ R' F (P.b j) y ξ) * convFn (P.c j) (gIn τ R F (P.a j) v) ξ := by
+    intro j
+    obtain ⟨B, hB⟩ := exists_bound_lowSet (P.hb j) τ R'
+    have ih := integrable_sym_mul_kLow_mul (F := F) hτ hR' (P.hb j).aestronglyMeasurable hB y
+    have ig := P.integrable_gIn hR j v
+    have ihc : Integrable fun ξ => conj (gIn τ R' F (P.b j) y ξ) :=
+      Complex.conjCLE.toContinuousLinearMap.integrable_comp ih
+    exact ihc.mul_bdd (continuous_convFn (P.hci j) ig).aestronglyMeasurable
+      (ae_of_all _ fun ξ => norm_convFn_le (P.hci j) ig ξ)
+  rw [← integral_finsetSum _ fun j _ => hint j]
+  refine integral_congr_ae (ae_of_all _ fun ξ => ?_)
+  simp only [psi, Finset.mul_sum, gIn, kLow, map_mul, conj_wInvSqrt, lowIndFn_conj]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  ring
+
+theorem measurable_wInvSqrt_hab (τ : ℝ) (F : HabFrame) : Measurable (wInvSqrt (habWDot τ F)) :=
+  measurable_wInvSqrt (continuous_habWDot τ F).measurable
+
+theorem aestronglyMeasurable_psi {R : ℝ} (hR : 0 ≤ R) (v : L2) :
+    AEStronglyMeasurable (P.psi R v) volume := by
+  refine (measurable_wInvSqrt_hab τ F).aestronglyMeasurable.mul ?_
+  refine Finset.aestronglyMeasurable_fun_sum _ fun j _ => ?_
+  exact ((Complex.continuous_conj.comp (P.hb j)).mul
+    (continuous_convFn (P.hci j) (P.integrable_gIn hR j v))).aestronglyMeasurable
+
+theorem memLp_low_psi {R R' : ℝ} (hR : 0 ≤ R) (hR' : 0 ≤ R') (v : L2) :
+    MemLp (fun ξ => lowIndFn τ R' ξ * P.psi R v ξ) 2 volume := by
+  choose B hB using fun j => exists_bound_lowSet (P.hb j) τ R'
+  set C := ∑ j, max (B j) 0 * ((∫ x, ‖(P.c j : R3 → ℂ) x‖) * ∫ ξ, ‖gIn τ R F (P.a j) v ξ‖)
+  refine (memLp_kLow (F := F) hτ hR').of_le_mul (c := C)
+    (((measurable_one.indicator (measurableSet_lowSet τ R')).aestronglyMeasurable).mul
+      (P.aestronglyMeasurable_psi hR v)) (ae_of_all _ fun ξ => ?_)
+  by_cases hl : ξ ∈ lowSet τ R'
+  · have e : lowIndFn τ R' ξ * P.psi R v ξ = kLow τ R' F ξ *
+        ∑ j, conj (P.b j ξ) * convFn (P.c j) (gIn τ R F (P.a j) v) ξ := by
+      simp only [psi, kLow]; ring
+    rw [e, norm_mul, mul_comm]
+    refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
+    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ => ?_)
+    rw [norm_mul, RCLike.norm_conj]
+    exact mul_le_mul ((hB j ξ hl).trans (le_max_left _ _))
+      (norm_convFn_le (P.hci j) (P.integrable_gIn hR j v) ξ) (norm_nonneg _) (le_max_right _ _)
+  · simp only [lowIndFn, Set.indicator_of_notMem hl, zero_mul, norm_zero]
+    exact mul_nonneg (Finset.sum_nonneg fun j _ => mul_nonneg (le_max_right _ _)
+      (mul_nonneg (integral_nonneg fun _ => norm_nonneg _)
+        (integral_nonneg fun _ => norm_nonneg _))) (norm_nonneg _)
+
+/-- **Identification on each band**: `1_{low R'} 𝓕(𝒜ℛ𝒜 ℒ_R v) = 1_{low R'} Ψ_v`. -/
+theorem fourier_opPert_lowCut_low {R R' : ℝ} (hR : 0 ≤ R) (hR' : 0 ≤ R') (v : L2) :
+    ∀ᵐ ξ ∂volume, lowIndFn τ R' ξ * (𝓕 (opPert hτ.ne' F P.form (lowCut τ R v)) : L2) ξ =
+      lowIndFn τ R' ξ * P.psi R v ξ := by
+  set X := opPert hτ.ne' F P.form (lowCut τ R v)
+  set e := Lp.fourierTransformₗᵢ R3 ℂ
+  set Ψ := (P.memLp_low_psi hR hR' v).toLp _
+  set D : L2 := mulCoef (lowInd τ R') (e X) - Ψ
+  have hD : ∀ w : L2, ⟪w, D⟫_ℂ = 0 := by
+    intro w
+    set y := e.symm w
+    have hw : e y = w := e.apply_symm_apply w
+    have h1 : ⟪w, mulCoef (lowInd τ R') (e X)⟫_ℂ = ⟪lowCut τ R' y, X⟫_ℂ := by
+      rw [← inner_mulCoef_lowInd, ← hw, ← e.inner_map_map (lowCut τ R' y) X, lowCut_apply]
+      exact congrArg (fun t => ⟪t, e X⟫_ℂ) (e.apply_symm_apply _).symm
+    have h2 : ⟪w, Ψ⟫_ℂ = ∫ ξ, conj ((𝓕 y : L2) ξ) * (lowIndFn τ R' ξ * P.psi R v ξ) := by
+      rw [L2.inner_def]
+      refine integral_congr_ae ?_
+      filter_upwards [(P.memLp_low_psi hR hR' v).coeFn_toLp] with ξ hξ
+      rw [hξ, RCLike.inner_apply', fourier_eq_lie, hw]
+    rw [inner_sub_right, h1, h2, P.inner_lowCut_opPert hR hR', sub_self]
+  have hD0 : D = 0 := by
+    have := hD D
+    rwa [inner_self_eq_zero] at this
+  have hc : (mulCoef (lowInd τ R') (e X) : R3 → ℂ) =ᵐ[volume] Ψ := by
+    have := sub_eq_zero.mp hD0
+    rw [this]
+  filter_upwards [hc, coeFn_mulCoef (lowInd τ R') (e X), coeFn_lowInd τ R',
+    (P.memLp_low_psi hR hR' v).coeFn_toLp] with ξ h1 h2 h3 h4
+  rw [← h4, ← h1, h2, h3, fourier_eq_lie]
+
+/-- **Identification**: `𝓕(𝒜ℛ𝒜 ℒ_R v) = Ψ_v` a.e. -/
+theorem fourier_opPert_lowCut {R : ℝ} (hR : 0 ≤ R) (v : L2) :
+    (𝓕 (opPert hτ.ne' F P.form (lowCut τ R v)) : L2) =ᵐ[volume] P.psi R v := by
+  have h := ae_all_iff.mpr fun n : ℕ => P.fourier_opPert_lowCut_low hR (Nat.cast_nonneg n) v
+  filter_upwards [h] with ξ hξ
+  obtain ⟨n, hn⟩ := exists_nat_ge (2 * π * ‖ξ‖ / τ)
+  have hl : ξ ∈ lowSet τ (n : ℝ) := by
+    change 2 * π * ‖ξ‖ ≤ n * τ
+    rwa [div_le_iff₀ hτ] at hn
+  have := hξ n
+  simpa [lowIndFn, Set.indicator_of_mem hl] using this
+
+/-- The kernel `k(ξ, ξ') = Σ_j conj(b_j(ξ)) 𝓕c_j(ξ - ξ') a_j(ξ') k_low(ξ')`. -/
+def kern (R : ℝ) (ξ ξ' : R3) : ℂ :=
+  ∑ j, conj (P.b j ξ) * 𝓕 (P.c j : R3 → ℂ) (ξ - ξ') * P.a j ξ' * kLow τ R F ξ'
+
+/-- The Hilbert–Schmidt integral `∫ |p_ζ(ξ)|⁻¹ ∫ |k(ξ, ξ')|² dξ' dξ`. -/
+def kerM (R : ℝ) : ℝ≥0∞ :=
+  ∫⁻ ξ, (ENNReal.ofReal (habWDot τ F ξ))⁻¹ * ∫⁻ ξ', ‖P.kern R ξ ξ'‖ₑ ^ 2
+
+theorem memLp_conj_kern {R : ℝ} (hR : 0 ≤ R) (ξ : R3) :
+    MemLp (fun ξ' => conj (P.kern R ξ ξ')) 2 volume := by
+  choose A hA using fun j => exists_bound_lowSet (P.ha j) τ R
+  set C := ∑ j, ‖P.b j ξ‖ * (∫ x, ‖(P.c j : R3 → ℂ) x‖) * max (A j) 0
+  have hm : AEStronglyMeasurable (fun ξ' => P.kern R ξ ξ') volume := by
+    refine Finset.aestronglyMeasurable_fun_sum _ fun j _ => ?_
+    refine (Continuous.aestronglyMeasurable ?_).mul (measurable_kLow τ R F).aestronglyMeasurable
+    exact (continuous_const.mul ((continuous_fourier_of_integrable (P.hci j)).comp
+      (continuous_const.sub continuous_id))).mul (P.ha j)
+  refine (memLp_kLow (F := F) hτ hR).of_le_mul (c := C)
+    (Complex.continuous_conj.comp_aestronglyMeasurable hm) (ae_of_all _ fun ξ' => ?_)
+  rw [RCLike.norm_conj]
+  by_cases hl : ξ' ∈ lowSet τ R
+  · rw [kern, Finset.sum_mul]
+    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ => ?_)
+    rw [norm_mul, norm_mul, norm_mul, RCLike.norm_conj]
+    gcongr
+    · exact norm_fourier_le _ _
+    · exact (hA j ξ' hl).trans (le_max_left _ _)
+  · simp only [kern, kLow, lowIndFn, Set.indicator_of_notMem hl, zero_mul, mul_zero,
+      Finset.sum_const_zero, norm_zero]
+    exact le_rfl
+
+/-- `Ψ_v(ξ) = |p_ζ(ξ)|^{-1/2} ⟪K_ξ, 𝓕v⟫` with `K_ξ = conj k(ξ, ·)`. -/
+theorem psi_eq_inner {R : ℝ} (hR : 0 ≤ R) (v : L2) (ξ : R3) :
+    P.psi R v ξ = wInvSqrt (habWDot τ F) ξ *
+      ⟪(P.memLp_conj_kern hR ξ).toLp _, (𝓕 v : L2)⟫_ℂ := by
+  rw [psi]
+  congr 1
+  rw [L2.inner_def]
+  have e2 : ∫ ξ', ⟪((P.memLp_conj_kern hR ξ).toLp _ : R3 → ℂ) ξ', (𝓕 v : L2) ξ'⟫_ℂ =
+      ∫ ξ', P.kern R ξ ξ' * (𝓕 v : L2) ξ' := by
+    refine integral_congr_ae ?_
+    filter_upwards [(P.memLp_conj_kern hR ξ).coeFn_toLp] with ξ' h
+    rw [h, RCLike.inner_apply', Complex.conj_conj]
+  rw [e2]
+  have hint : ∀ j, Integrable fun ξ' =>
+      conj (P.b j ξ) * (𝓕 (P.c j : R3 → ℂ) (ξ - ξ') * gIn τ R F (P.a j) v ξ') := by
+    intro j
+    refine ((P.integrable_gIn hR j v).bdd_mul (c := ∫ x, ‖(P.c j : R3 → ℂ) x‖) ?_
+      (ae_of_all _ fun ξ' => norm_fourier_le _ _)).const_mul _
+    exact ((continuous_fourier_of_integrable (P.hci j)).comp
+      (continuous_const.sub continuous_id)).aestronglyMeasurable
+  simp only [convFn, ← integral_const_mul]
+  rw [← integral_finsetSum _ fun j _ => hint j]
+  congr 1; funext ξ'
+  simp only [kern, Finset.sum_mul, gIn]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  ring
+
+/-- **The column Bessel bound** `‖𝒜ℛ𝒜 ℒ_τ‖²_{𝔖₂} ≤ ∫ |p_ζ|⁻¹ ∫ |k|²`. -/
+theorem besselBound_opPert_lowCut {R : ℝ} (hR : 0 ≤ R) {M : ℝ} (hM0 : 0 ≤ M)
+    (hM : P.kerM R ≤ ENNReal.ofReal M) :
+    BesselBound (opPert hτ.ne' F P.form ∘L lowCut τ R) M := by
+  refine besselBound_of_fourier_kernel (wInvSqrt (habWDot τ F))
+    (fun ξ => (P.memLp_conj_kern hR ξ).toLp _) hM0 (fun v => ?_) ?_
+  · filter_upwards [P.fourier_opPert_lowCut hR v] with ξ h
+    rw [ContinuousLinearMap.comp_apply, h, P.psi_eq_inner hR]
+  · refine le_of_eq_of_le (lintegral_congr_ae ?_) hM
+    filter_upwards [habWDot_pos_ae hτ.ne' F] with ξ hξ
+    rw [enorm_wInvSqrt_sq hξ, ofReal_norm_sq]
+    congr 1
+    refine lintegral_congr_ae ?_
+    filter_upwards [(P.memLp_conj_kern hR ξ).coeFn_toLp] with ξ' h
+    rw [h, RCLike.eNorm_conj]
+
+end LowFamily
+
+end Kernel
+
+end MathlibExt.Analysis.Scattering.W12LowPiecesHS3D
