@@ -24,3 +24,17 @@ info: 'MathlibExt.Analysis.Scattering.MetricGeodesicFlow3D.norm_sub_le_of_sphere
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms norm_sub_le_of_sphere
+
+/--
+info: 'MathlibExt.Analysis.Scattering.MetricGeodesicFlow3D.norm_sub_le_of_lens_join' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms norm_sub_le_of_lens_join
+
+/--
+info: 'MathlibExt.Analysis.Scattering.MetricGeodesicFlow3D.norm_sub_le_above_exit' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms norm_sub_le_above_exit
