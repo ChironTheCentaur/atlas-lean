@@ -10,6 +10,7 @@ public import MathlibExt.Analysis.Scattering.NearConstantLocalUniqueness3D
 public import MathlibExt.Analysis.Scattering.BoxC2Dense3D
 public import MathlibExt.Analysis.Scattering.CaroRogersMollifierDensity3D
 public import MathlibExt.Analysis.Scattering.NearConstantCoordinates3D
+public import MathlibExt.Analysis.Scattering.NearConstantPushGap3D
 
 /-!
 # Restriction and zero extension between nested cubes
@@ -51,6 +52,8 @@ open MathlibExt.Analysis.Scattering.NearConstantDtNGap3D
 open MathlibExt.Analysis.Scattering.NearConstantGaugeError3D
 open MathlibExt.Analysis.Scattering.NearConstantCoordinates3D
 open MathlibExt.Analysis.Scattering.CubeDiffeoPush3D
+open MathlibExt.Analysis.Scattering.NearConstantPushGap3D (divCol continuous_divCol
+  sum_integral_eq_neg_divCol divCol_eq_zero_on norm_sum_hatH_le_of_ball abs_bilin_push_sub_one_le)
 
 /-! ### Nested cubes -/
 
@@ -1176,5 +1179,155 @@ theorem gapLe_succ (hP0 : ∀ x, x ∉ boxSetND b3 L → P x = 0) {ε : ℝ} (h�
     _ = liftConst (L + 1) ^ 2 * ε * ‖g‖ * ‖h‖ := by ring
 
 end GapSucc
+
+/-! ### The divergence of the push-forward, by change of variables (paper §3b) -/
+
+section PushDiv
+
+variable {L' : ℝ} (D : CubeDiffeo L') {A : AnisoMatR 3}
+  (hA : ∀ i j, ContDiff ℝ 1 fun x => A x i j)
+
+/-- The field `A ∇F_j` in the source coordinates, as a matrix with all columns equal. -/
+def colMat (j : Fin 3) (x : R3) : Matrix (Fin 3) (Fin 3) ℝ :=
+  Matrix.of fun i _ => ∑ k, A x i k * D.jac x j k
+
+include hA in
+theorem contDiff_colMat (j : Fin 3) (i l : Fin 3) : ContDiff ℝ 1 fun x => colMat D (A := A) j x i l := by
+  simp only [colMat, Matrix.of_apply]
+  exact ContDiff.sum fun k _ => (hA i k).mul ((D.contDiff_jac j k).of_le (by norm_num))
+
+include hA in
+/-- Change of variables in the weak divergence. -/
+theorem integral_push_eq (j : Fin 3) {φ : R3 → ℝ} (hφ : ContDiff ℝ 1 φ) (hφc : HasCompactSupport φ) :
+    ∑ i, ∫ y, D.push A y i j * gradVec φ y i =
+      ∑ i, ∫ x, colMat D (A := A) j x i j * gradVec (φ ∘ D.F) x i := by
+  let e : R3 ≃ₜ R3 := ⟨⟨D.F, D.G, D.left_inv, D.right_inv⟩, D.smooth_F.continuous,
+    D.smooth_G.continuous⟩
+  have hq := contDiff_colMat D hA j
+  have hψ : ContDiff ℝ 1 (φ ∘ D.F) := hφ.comp (D.smooth_F.of_le (by norm_num))
+  have hψc : HasCompactSupport (φ ∘ D.F) := hφc.comp_homeomorph e
+  have hφd : ∀ i, Continuous fun x => gradVec φ x i := continuous_gradVec_coord_h1 hφ
+  have i1 : ∀ i, Integrable fun y => D.push A y i j * gradVec φ y i := fun i =>
+    ((D.contDiff_push hA i j).continuous.mul (hφd i)).integrable_of_hasCompactSupport
+      (hφc.fderiv_apply (𝕜 := ℝ) _).mul_left
+  have i2 : ∀ i, Integrable fun x => colMat D (A := A) j x i j * gradVec (φ ∘ D.F) x i :=
+    fun i => ((hq i j).continuous.mul
+      (continuous_gradVec_coord_h1 hψ i)).integrable_of_hasCompactSupport
+      (hψc.fderiv_apply (𝕜 := ℝ) _).mul_left
+  rw [← integral_finsetSum _ fun i _ => i1 i, ← integral_finsetSum _ fun i _ => i2 i]
+  have hcv := integral_image_eq_integral_abs_det_fderiv_smul (volume : Measure R3)
+    MeasurableSet.univ (f := D.F) (f' := fderiv ℝ D.F)
+    (fun x _ => (D.differentiable_F x).hasFDerivAt.hasFDerivWithinAt) e.injective.injOn
+    (fun y => ∑ i, D.push A y i j * gradVec φ y i)
+  have hr : range D.F = univ := e.surjective.range_eq
+  rw [image_univ, hr, Measure.restrict_univ] at hcv
+  rw [hcv]
+  refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+  have hgrad : ∀ i, gradVec (φ ∘ D.F) x i = ∑ k, gradVec φ (D.F x) k * D.jac x k i := by
+    intro i
+    have hc := ((hφ.differentiable (by norm_num) (D.F x)).hasFDerivAt.comp x
+      (D.differentiable_F x).hasFDerivAt).fderiv
+    rw [gradVec, hc, ContinuousLinearMap.comp_apply]
+    set w := fderiv ℝ D.F x (EuclideanSpace.single i 1) with hw
+    have hw' : w = ∑ k, D.jac x k i • (EuclideanSpace.single k (1 : ℝ) : R3) := by
+      ext l
+      simp only [D.jac_apply, ← hw]
+      fin_cases l <;> simp [Fin.sum_univ_three]
+    rw [hw', map_sum]
+    exact Finset.sum_congr rfl fun k _ => by
+      rw [map_smul, smul_eq_mul, mul_comm]; rfl
+  have hdet : |(fderiv ℝ D.F x).det| = |(D.jac x).det| := by
+    rw [CubeDiffeo.jac, clmToMat_det_eq]
+  have hd := abs_pos.2 (D.det_jac_ne x)
+  simp only [smul_eq_mul, hdet, D.push_F, pushforwardMatAt, hgrad, Matrix.smul_apply,
+    Matrix.mul_apply, Matrix.transpose_apply, colMat, Matrix.of_apply, Function.comp]
+  generalize |(D.jac x).det| = t at hd
+  have ht : ∀ a, t * (t⁻¹ * a) = a := fun a => by rw [← mul_assoc, mul_inv_cancel₀ hd.ne', one_mul]
+  rw [Finset.mul_sum]
+  simp only [mul_assoc, ht, Fin.sum_univ_three]
+  ring
+
+/-- The source divergence `g_j = div (A ∇F_j)`. -/
+def srcDiv (j : Fin 3) (x : R3) : ℝ := divCol (colMat D (A := A) j) j x
+
+include hA in
+theorem continuous_srcDiv (j : Fin 3) : Continuous (srcDiv D (A := A) j) :=
+  continuous_divCol (contDiff_colMat D hA j) j
+
+include hA in
+/-- Weak form: `∫ φ div(D_* A)_j = ∫ (φ ∘ F) g_j`. -/
+theorem integral_mul_divCol_push (j : Fin 3) {φ : R3 → ℝ} (hφ : ContDiff ℝ 1 φ)
+    (hφc : HasCompactSupport φ) :
+    ∫ y, φ y * divCol (D.push A) j y = ∫ x, φ (D.F x) * srcDiv D (A := A) j x := by
+  let e : R3 ≃ₜ R3 := ⟨⟨D.F, D.G, D.left_inv, D.right_inv⟩, D.smooth_F.continuous,
+    D.smooth_G.continuous⟩
+  have hψ : ContDiff ℝ 1 (φ ∘ D.F) := hφ.comp (D.smooth_F.of_le (by norm_num))
+  have hψc : HasCompactSupport (φ ∘ D.F) := hφc.comp_homeomorph e
+  have h1 := sum_integral_eq_neg_divCol (D.contDiff_push hA) j hφ hφc
+  have h2 := sum_integral_eq_neg_divCol (contDiff_colMat D hA j) j hψ hψc
+  rw [integral_push_eq D hA j hφ hφc, h2] at h1
+  simp only [Function.comp] at h1
+  unfold srcDiv
+  linarith
+
+include hA in
+/-- Pointwise (a.e.) Piola identity: `div(D_* A)_j = |det DG| · g_j ∘ G`. -/
+theorem divCol_push_ae (j : Fin 3) :
+    ∀ᵐ y, divCol (D.push A) j y = |(fderiv ℝ D.G y).det| * srcDiv D (A := A) j (D.G y) := by
+  let e : R3 ≃ₜ R3 := ⟨⟨D.G, D.F, D.right_inv, D.left_inv⟩, D.smooth_G.continuous,
+    D.smooth_F.continuous⟩
+  have hGd : Differentiable ℝ D.G := D.symm.differentiable_F
+  have hdc : Continuous fun y => |(fderiv ℝ D.G y).det| := by
+    refine continuous_abs.comp ?_
+    exact (ContinuousLinearMap.continuous_det).comp
+      (D.smooth_G.continuous_fderiv (by norm_num))
+  have hc : Continuous fun y =>
+      divCol (D.push A) j y - |(fderiv ℝ D.G y).det| * srcDiv D (A := A) j (D.G y) :=
+    (continuous_divCol (D.contDiff_push hA) j).sub
+      (hdc.mul ((continuous_srcDiv D hA j).comp D.smooth_G.continuous))
+  have hz := ae_eq_zero_of_integral_contDiff_smul_eq_zero (μ := volume) hc.locallyIntegrable
+    fun φ hφ hφc => by
+      have hφ1 : ContDiff ℝ 1 φ := hφ.of_le (by simp)
+      have hw := integral_mul_divCol_push D hA j hφ1 hφc
+      have hcv := integral_image_eq_integral_abs_det_fderiv_smul (volume : Measure R3)
+        MeasurableSet.univ (f := D.G) (f' := fderiv ℝ D.G)
+        (fun y _ => (hGd y).hasFDerivAt.hasFDerivWithinAt) e.injective.injOn
+        (fun x => φ (D.F x) * srcDiv D (A := A) j x)
+      have hr : range D.G = univ := e.surjective.range_eq
+      rw [image_univ, hr, Measure.restrict_univ] at hcv
+      simp only [D.right_inv, smul_eq_mul] at hcv
+      have i1 : Integrable fun y => φ y * divCol (D.push A) j y :=
+        (hφ.continuous.mul (continuous_divCol (D.contDiff_push hA) j)).integrable_of_hasCompactSupport
+          hφc.mul_right
+      have i2 : Integrable fun y => φ y * (|(fderiv ℝ D.G y).det| * srcDiv D (A := A) j (D.G y)) :=
+        (hφ.continuous.mul (hdc.mul ((continuous_srcDiv D hA j).comp
+          D.smooth_G.continuous))).integrable_of_hasCompactSupport hφc.mul_right
+      simp only [smul_eq_mul, mul_sub]
+      rw [integral_sub i1 i2, hw, hcv, sub_eq_zero]
+      refine integral_congr_ae (Eventually.of_forall fun y => ?_)
+      dsimp only
+      ring
+  filter_upwards [hz] with y hy
+  exact sub_eq_zero.1 hy
+
+include hA in
+/-- **`L¹` norm of the divergence is invariant**: `∫ |div(D_* A)_j| = ∫ |div(A ∇F_j)|`. -/
+theorem integral_abs_divCol_push (j : Fin 3) :
+    ∫ y, |divCol (D.push A) j y| = ∫ x, |srcDiv D (A := A) j x| := by
+  let e : R3 ≃ₜ R3 := ⟨⟨D.G, D.F, D.right_inv, D.left_inv⟩, D.smooth_G.continuous,
+    D.smooth_F.continuous⟩
+  have hGd : Differentiable ℝ D.G := D.symm.differentiable_F
+  have hcv := integral_image_eq_integral_abs_det_fderiv_smul (volume : Measure R3)
+    MeasurableSet.univ (f := D.G) (f' := fderiv ℝ D.G)
+    (fun y _ => (hGd y).hasFDerivAt.hasFDerivWithinAt) e.injective.injOn
+    (fun x => |srcDiv D (A := A) j x|)
+  have hr : range D.G = univ := e.surjective.range_eq
+  rw [image_univ, hr, Measure.restrict_univ] at hcv
+  rw [hcv]
+  refine integral_congr_ae ?_
+  filter_upwards [divCol_push_ae D hA j] with y hy
+  rw [hy, abs_mul, abs_abs, smul_eq_mul]
+
+end PushDiv
 
 end MathlibExt.Analysis.Scattering.NearConstantGaugeAssembly3D
