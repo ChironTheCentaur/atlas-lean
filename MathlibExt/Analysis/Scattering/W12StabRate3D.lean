@@ -374,7 +374,7 @@ def cstA (B A₁ A₂ : ℝ) (ω₁ ω₂ : ℝ → ℝ) (T₀ : ℝ) : ℝ≥0�
   2 * (ENNReal.ofReal ((2 * π) ^ 3) * (ENNReal.ofReal (6 * Real.exp (8 * B)) *
     (ENNReal.ofReal A₁ + ENNReal.ofReal A₂))) + 2 * phiHdot B A₁ A₂ ω₁ ω₂ T₀
 
-theorem lintegral_enorm_sq_eq' {a : R3 → R3} (ha : MemLp a 2 volume) :
+theorem lintegral_enorm_sq_eq_vec {a : R3 → R3} (ha : MemLp a 2 volume) :
     ∫⁻ x, ‖a x‖ₑ ^ 2 = ENNReal.ofReal (∫ y, ‖a y‖ ^ 2) := by
   rw [ofReal_integral_eq_lintegral_ofReal (ha.integrable_norm_pow (by norm_num))
     (Eventually.of_forall fun x => by positivity)]
@@ -519,7 +519,7 @@ theorem avg_trNormQT_le_ennreal
           (norm_rot_e3 he3 U) (inner_rot_e1 h13 U) (inner_rot_e2 h23 U) hη1C hφ hηφ T).2.ne
     simp_rw [e]
     refine (window_QA_uniform hh₁ hB₁ hR₁ hw₁ ha₁ hh₂ hB₂ hR₂ hw₂ ha₂ hφ hT0 F he3 h23).trans ?_
-    rw [lintegral_enorm_sq_eq' ha₁, lintegral_enorm_sq_eq' ha₂]
+    rw [lintegral_enorm_sq_eq_vec ha₁, lintegral_enorm_sq_eq_vec ha₂]
     unfold cstA
     gcongr
     exact hdotNegOneSq_phiT_le hh₁ hB₁ hR₁ hw₁ ha₁ hωm₁ hω0₁ hω₁ hh₂ hB₂ hR₂ hw₂ ha₂ hωm₂

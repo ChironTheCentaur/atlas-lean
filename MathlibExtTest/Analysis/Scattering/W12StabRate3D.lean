@@ -76,12 +76,12 @@ info: 'MathlibExt.Analysis.Scattering.W12StabRate3D.avgT_dirAvg_le_of_frameBound
 #print axioms avgT_dirAvg_le_of_frameBound
 
 /--
-info: 'MathlibExt.Analysis.Scattering.W12StabRate3D.lintegral_enorm_sq_eq'' depends on axioms: [propext,
+info: 'MathlibExt.Analysis.Scattering.W12StabRate3D.lintegral_enorm_sq_eq_vec' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms lintegral_enorm_sq_eq'
+#print axioms lintegral_enorm_sq_eq_vec
 
 /--
 info: 'MathlibExt.Analysis.Scattering.W12StabRate3D.avg_trNormQT_le_ennreal' depends on axioms: [propext,
