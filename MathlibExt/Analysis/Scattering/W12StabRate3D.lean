@@ -739,4 +739,309 @@ theorem avg_trNormQT_le
 
 end Rate
 
+
+/-! ## Section 6: the data error varying with `τ` and the frame (SB6c interface) -/
+
+section Rot
+
+variable {h₁ h₂ : R3 → ℝ} {a₁ a₂ : R3 → R3} {B R : ℝ} {ω₁ ω₂ : ℝ → ℝ}
+
+/-- `avgT_dirAvg_le_of_frameBound` with a data error `Dd τ U` that varies with `τ` and the
+rotation (jointly measurable) and is kept inside the averages. -/
+theorem avgT_dirAvg_le_of_frameBound_rot {Φ : ℝ → HabFrame → R3 → ℝ≥0∞} {T : ℝ} (hT : 0 < T)
+    (F : HabFrame) (e3 : R3) (K : ℝ → ℝ) (hKm : Measurable K) (hK0 : ∀ τ, 0 ≤ K τ)
+    (A : ℝ → Rot → ℝ≥0∞) (hAm : Measurable (Function.uncurry A)) (MA : ℝ → Rot → ℝ)
+    (Dd : ℝ → Rot → ℝ≥0∞) (hDm : Measurable (Function.uncurry Dd))
+    {lam : ℝ} (hlam : 0 < lam)
+    (hpt : ∀ τ ∈ Icc T (2 * T), ∀ U : Rot,
+      Φ τ (F.map (rotU U).symm) ((rotU U).symm e3) ≤
+        A τ U + ENNReal.ofReal (2 * (√(K τ) * √(MA τ U))) + Dd τ U) :
+    avgT T (fun τ => dirAvg (Φ τ) F e3) ≤
+      avgT T (fun τ => ∫⁻ U, Dd τ U ∂rotRho) +
+        (avgT T (fun τ => ∫⁻ U, A τ U ∂rotRho) +
+          ENNReal.ofReal lam * avgT T (fun τ => ENNReal.ofReal (K τ)) +
+          ENNReal.ofReal lam⁻¹ * avgT T (fun τ => ∫⁻ U, ENNReal.ofReal (MA τ U) ∂rotRho)) := by
+  have hAU : ∀ τ, Measurable (A τ) := fun τ => hAm.comp measurable_prodMk_left
+  have hDU : ∀ τ, Measurable (Dd τ) := fun τ => hDm.comp measurable_prodMk_left
+  have hfr : ∀ τ ∈ Icc T (2 * T), dirAvg (Φ τ) F e3 ≤
+      (∫⁻ U, Dd τ U ∂rotRho) + ((∫⁻ U, A τ U ∂rotRho) +
+        ENNReal.ofReal lam * ENNReal.ofReal (K τ) +
+        ENNReal.ofReal lam⁻¹ * ∫⁻ U, ENNReal.ofReal (MA τ U) ∂rotRho) := by
+    intro τ hτ
+    rw [← lintegral_majorant_eq (hAU τ) _ _ ENNReal.ofReal_ne_top,
+      ← lintegral_add_left (hDU τ)]
+    refine lintegral_mono fun U => (hpt τ hτ U).trans ?_
+    have := ofReal_two_sqrt_mul_le (m := MA τ U) (hK0 τ) hlam
+    calc A τ U + ENNReal.ofReal (2 * (√(K τ) * √(MA τ U))) + Dd τ U
+        ≤ A τ U + (ENNReal.ofReal lam * ENNReal.ofReal (K τ) +
+          ENNReal.ofReal lam⁻¹ * ENNReal.ofReal (MA τ U)) + Dd τ U := by gcongr
+      _ = _ := by ring
+  have hmeasD : Measurable fun τ => ∫⁻ U, Dd τ U ∂rotRho := hDm.lintegral_prod_right'
+  have hmeasA : Measurable fun τ => ∫⁻ U, A τ U ∂rotRho := hAm.lintegral_prod_right'
+  have hmeasK : Measurable fun τ => ENNReal.ofReal lam * ENNReal.ofReal (K τ) :=
+    (ENNReal.measurable_ofReal.comp hKm).const_mul _
+  calc avgT T (fun τ => dirAvg (Φ τ) F e3)
+      ≤ avgT T (fun τ => (∫⁻ U, Dd τ U ∂rotRho) + ((∫⁻ U, A τ U ∂rotRho) +
+          ENNReal.ofReal lam * ENNReal.ofReal (K τ) +
+          ENNReal.ofReal lam⁻¹ * ∫⁻ U, ENNReal.ofReal (MA τ U) ∂rotRho)) :=
+        avgT_mono_Icc hfr
+    _ = _ := by
+        rw [avgT_add_left hmeasD,
+          avgT_add_left (f := fun τ => (∫⁻ U, A τ U ∂rotRho) +
+            ENNReal.ofReal lam * ENNReal.ofReal (K τ)) (hmeasA.add hmeasK),
+          avgT_add_left hmeasA, avgT_const_mul ENNReal.ofReal_ne_top,
+          avgT_const_mul ENNReal.ofReal_ne_top]
+
+set_option maxHeartbeats 1600000 in
+-- `avg_trNormQT_le_ennreal` with the data error inside the averages
+/-- **SB6b, `ℝ≥0∞` form, frame-dependent data error.** As `avg_trNormQT_le_ennreal`, but the input
+`FrameDataBound … (Dd τ U).toReal` is asked only for the piece data the proof uses
+(`P.η = η₀`, `HabRealise6`) and its size `Dd τ U` may vary with `τ` and the rotation `U`
+(jointly measurable); it enters as `𝔸_T 𝔼_U Dd`. -/
+theorem avg_trNormQT_le_ennreal_rot
+    (hh₁ : MemLp h₁ 2 volume) (hB₁ : ∀ x, |h₁ x| ≤ B) (hR₁ : ∀ y, R < ‖y‖ → h₁ y = 0)
+    (hw₁ : HasWeakGrad h₁ a₁) (ha₁ : MemLp a₁ 2 volume)
+    (hωm₁ : Monotone ω₁) (hω0₁ : ∀ t, 0 ≤ ω₁ t)
+    (hω₁ : ∀ z : R3, ∫⁻ x, ENNReal.ofReal (‖a₁ (x - z) - a₁ x‖ ^ 2) ≤
+      ENNReal.ofReal (ω₁ ‖z‖ ^ 2))
+    (hh₂ : MemLp h₂ 2 volume) (hB₂ : ∀ x, |h₂ x| ≤ B) (hR₂ : ∀ y, R < ‖y‖ → h₂ y = 0)
+    (hw₂ : HasWeakGrad h₂ a₂) (ha₂ : MemLp a₂ 2 volume)
+    (hωm₂ : Monotone ω₂) (hω0₂ : ∀ t, 0 ≤ ω₂ t)
+    (hω₂ : ∀ z : R3, ∫⁻ x, ENNReal.ofReal (‖a₂ (x - z) - a₂ x‖ ^ 2) ≤
+      ENNReal.ofReal (ω₂ ‖z‖ ^ 2))
+    (F : HabFrame) {e3 : R3} (he3 : ‖e3‖ = 1)
+    (h13 : inner ℝ F.e1 e3 = 0) (h23 : inner ℝ F.e2 e3 = 0)
+    {η₀ : R3 → ℝ} (hη0 : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) η₀) (hη0c : HasCompactSupport η₀)
+    (h01 : ∀ x, |η₀ x| ≤ 1) (hone : ∀ x, ‖x‖ ≤ R + 1 → η₀ x = 1)
+    (hη : Continuous (fun x => (η₀ x : ℂ))) (hηc : HasCompactSupport (fun x => (η₀ x : ℂ)))
+    {T T₀ T' ρ₁ ρ₂ lam : ℝ} (hT : 1 ≤ T) (hT₀ : 1 ≤ T₀) (hT' : 1 ≤ T')
+    (hρ₁ : 0 < ρ₁) (hρ₂ : 0 < ρ₂) (hlam : 0 < lam)
+    (Dd : ℝ → Rot → ℝ≥0∞) (hDm : Measurable (Function.uncurry Dd))
+    (hD : ∀ (τ : ℝ) (hτ : τ ∈ Icc T (2 * T)) (U : Rot) (P : PieceData τ (F.map (rotU U).symm)),
+      P.η = η₀ → HabRealise6 τ (F.map (rotU U).symm) P.Φ P.DΦ →
+        FrameDataBound hh₁ hB₁ hh₂ hB₂ hT hτ P (norm_rot_e3 he3 U) (Dd τ U).toReal) :
+    avgT T (fun τ => dirAvg (trNormQT hη hηc h₁ h₂ T τ) F e3) ≤
+      avgT T (fun τ => ∫⁻ U, Dd τ U ∂rotRho) +
+        (ENNReal.ofReal (2 * molC B) * (ENNReal.ofReal ((2 * π) ^ 3)⁻¹ * srcBnd T h₁ +
+            ENNReal.ofReal ((2 * π) ^ 3)⁻¹ * srcBnd T h₁ +
+            (ENNReal.ofReal ((2 * π) ^ 3)⁻¹ * srcBnd T h₂ +
+              ENNReal.ofReal ((2 * π) ^ 3)⁻¹ * srcBnd T h₂) +
+            ENNReal.ofReal (2 * ∫ x, molVb T h₁ hh₁ B x) +
+            ENNReal.ofReal (2 * ∫ x, molVb T h₂ hh₂ B x)) +
+          2 * ENNReal.ofReal (∫ x, ‖vB T h₁ h₂ (phiT T₀ h₁ h₂) x‖) +
+          ENNReal.ofReal lam * ENNReal.ofReal (T * kRateExplicit B (∫ y, ‖a₁ y‖ ^ 2)
+              (∫ y, ‖a₂ y‖ ^ 2) ω₁ ω₂ T T' ρ₁ ρ₂) +
+          ENNReal.ofReal lam⁻¹ * (ENNReal.ofReal (3 / (4 * π * T)) *
+            cstA B (∫ y, ‖a₁ y‖ ^ 2) (∫ y, ‖a₂ y‖ ^ 2) ω₁ ω₂ T₀)) := by
+  have hT0 : 0 < T := by linarith
+  have hη1C : ∀ x, ‖x‖ ≤ R + 1 → conj ((η₀ x : ℂ)) * (η₀ x : ℂ) = 1 := fun x hx => by
+    simp [hone x hx]
+  set φ := phiT T₀ h₁ h₂
+  have hφ : Integrable (fun x => φ x) := integrable_phiT hh₁ hB₁ hR₁ hh₂ hB₂ hR₂ T₀
+  have hηφ := hηr_phiT hh₁ hB₁ hR₁ hh₂ hB₂ hR₂ T₀ hη1C
+  set c := ENNReal.ofReal (2 * molC B)
+  set c' := ENNReal.ofReal ((2 * π) ^ 3)⁻¹
+  have ms₁p : Measurable (Function.uncurry fun τ U => srcHS (srcWeight η₀ (fun x => (η₀ x : ℂ))
+      (molR T (expW h₁) h₁) (molVg T h₁) (molG T (expW h₁) h₁) τ) τ (F.map (rotU U).symm) ((rotU
+      U).symm e3)) :=
+    measurable_srcHS_srcWeight_rot _ _ _ hη0.continuous hη hηc F e3
+  have ms₁m : Measurable (Function.uncurry fun τ U => srcHS (srcWeight η₀ (fun x => conj (η₀ x :
+      ℂ)) (molR T (expW h₁) h₁) (molVg T h₁) (molG T (expW h₁) h₁) τ) τ (F.map (rotU U).symm).neg
+      ((rotU U).symm e3)) :=
+    measurable_srcHS_srcWeight_rot_neg _ _ _ hη0.continuous hη hηc F e3
+  have ms₂p : Measurable (Function.uncurry fun τ U => srcHS (srcWeight η₀ (fun x => (η₀ x : ℂ))
+      (molR T (expW h₂) h₂) (molVg T h₂) (molG T (expW h₂) h₂) τ) τ (F.map (rotU U).symm) ((rotU
+      U).symm e3)) :=
+    measurable_srcHS_srcWeight_rot _ _ _ hη0.continuous hη hηc F e3
+  have ms₂m : Measurable (Function.uncurry fun τ U => srcHS (srcWeight η₀ (fun x => conj (η₀ x :
+      ℂ)) (molR T (expW h₂) h₂) (molVg T h₂) (molG T (expW h₂) h₂) τ) τ (F.map (rotU U).symm).neg
+      ((rotU U).symm e3)) :=
+    measurable_srcHS_srcWeight_rot_neg _ _ _ hη0.continuous hη hηc F e3
+  have hconj : Continuous (fun x => conj (η₀ x : ℂ)) := Complex.continuous_conj.comp hη
+  have hconjc : HasCompactSupport (fun x => conj (η₀ x : ℂ)) :=
+    hηc.comp_left (g := conj) (map_zero _)
+  have hn1 : ∀ x, ‖(η₀ x : ℂ)‖ ≤ 1 := fun x => by
+    rw [Complex.norm_real, Real.norm_eq_abs]; exact h01 x
+  have hn1' : ∀ x, ‖conj (η₀ x : ℂ)‖ ≤ 1 := fun x => by rw [RCLike.norm_conj]; exact hn1 x
+  have hcut : ∀ x, ‖x‖ ≤ R + 1 → (η₀ x : ℂ) * (η₀ x : ℂ) = 1 := fun x hx => by simp [hone x hx]
+  have hcut' : ∀ x, ‖x‖ ≤ R + 1 → (η₀ x : ℂ) * conj (η₀ x : ℂ) = 1 := fun x hx => by
+    simp [hone x hx]
+  have hn13 : inner ℝ F.neg.e1 e3 = 0 := by simp [HabFrame.neg, inner_neg_left, h13]
+  have hn23 : inner ℝ F.neg.e2 e3 = 0 := by simp [HabFrame.neg, inner_neg_left, h23]
+  have avgP : ∀ {h : R3 → ℝ}, MemLp h 2 volume → (∀ x, |h x| ≤ B) → (∀ y, R < ‖y‖ → h y = 0) →
+      avgT T (fun τ => ∫⁻ U, srcHS (srcWeight η₀ (fun x => (η₀ x : ℂ)) (molR T (expW h) h) (molVg
+          T h) (molG T (expW h) h) τ) τ (F.map (rotU U).symm) ((rotU U).symm e3) ∂rotRho) ≤ srcBnd
+          T h := fun hh hB hR =>
+    avg_srcHS_le_srcBnd hη0.continuous hη hηc h01 hn1 hcut hh hB hR hT0 F he3 h13 h23
+  have avgM : ∀ {h : R3 → ℝ}, MemLp h 2 volume → (∀ x, |h x| ≤ B) → (∀ y, R < ‖y‖ → h y = 0) →
+      avgT T (fun τ => ∫⁻ U, srcHS (srcWeight η₀ (fun x => conj (η₀ x : ℂ)) (molR T (expW h) h)
+          (molVg T h) (molG T (expW h) h) τ) τ (F.map (rotU U).symm).neg ((rotU U).symm e3)
+          ∂rotRho) ≤ srcBnd T h := fun hh hB hR => by
+    simp_rw [frame_map_neg]
+    exact avg_srcHS_le_srcBnd hη0.continuous hconj hconjc h01 hn1' hcut' hh hB hR hT0 F.neg he3
+      hn13 hn23
+  set A : ℝ → Rot → ℝ≥0∞ := fun τ U =>
+    frameA η₀ B T τ (F.map (rotU U).symm) ((rotU U).symm e3) h₁ h₂ hh₁ hh₂ φ with hAdef
+  set MA : ℝ → Rot → ℝ := fun τ U => (hsKer (kerF (gTil T h₁ a₁ h₂ a₂) (fun x => φ x)) τ
+      (F.map (rotU U).symm) ((rotU U).symm e3)).toReal with hMAdef
+  have hAm : Measurable (Function.uncurry A) := by
+    simp only [hAdef]
+    unfold frameA srcA
+    exact ((((((ms₁p.const_mul _).add (ms₁m.const_mul _)).add ((ms₂p.const_mul _).add
+      (ms₂m.const_mul _))).add measurable_const).add measurable_const).const_mul _).add
+      measurable_const
+  have key := avgT_dirAvg_le_of_frameBound_rot (Φ := trNormQT hη hηc h₁ h₂ T) hT0 F e3
+    (Kmol B h₁ h₂ hh₁ hh₂ T) (measurable_Kmol hh₁ hh₂ T) (Kmol_nonneg hh₁ hh₂ T) A hAm MA Dd hDm
+    hlam (fun τ hτ U => by
+      obtain ⟨P, hPη, hR6⟩ := exists_pieceData (by linarith [hτ.1] : 1 ≤ τ) (F.map (rotU U).symm)
+        hη0 hη0c
+      refine (trNormQT_le_frameA_err hh₁ hB₁ hR₁ hw₁ ha₁ hh₂ hB₂ hR₂ hw₂ ha₂ hT hτ _
+        (norm_rot_e3 he3 U) (inner_rot_e1 h13 U) (inner_rot_e2 h23 U) P hPη hR6 h01 hone φ hφ
+        hηφ hη hηc (hD τ hτ U P hPη hR6)).trans ?_
+      gcongr
+      exact ENNReal.ofReal_toReal_le)
+  refine key.trans ?_
+  -- the three averages
+  have hAavg : avgT T (fun τ => ∫⁻ U, A τ U ∂rotRho) ≤ c * (c' * srcBnd T h₁ + c' * srcBnd T h₁ +
+      (c' * srcBnd T h₂ + c' * srcBnd T h₂) + ENNReal.ofReal (2 * ∫ x, molVb T h₁ hh₁ B x) +
+      ENNReal.ofReal (2 * ∫ x, molVb T h₂ hh₂ B x)) +
+      2 * ENNReal.ofReal (∫ x, ‖vB T h₁ h₂ φ x‖) := by
+    have e := avgT_dir_eq hT0 ms₁p ms₁m ms₂p ms₂m (c := c) (c' := c') ENNReal.ofReal_ne_top
+      ENNReal.ofReal_ne_top (ENNReal.ofReal (2 * ∫ x, molVb T h₁ hh₁ B x))
+      (ENNReal.ofReal (2 * ∫ x, molVb T h₂ hh₂ B x)) (2 * ENNReal.ofReal (∫ x, ‖vB T h₁ h₂ φ x‖))
+    refine (le_of_eq e).trans ?_
+    gcongr
+    · exact avgP hh₁ hB₁ hR₁
+    · exact avgM hh₁ hB₁ hR₁
+    · exact avgP hh₂ hB₂ hR₂
+    · exact avgM hh₂ hB₂ hR₂
+  have hKavg : avgT T (fun τ => ENNReal.ofReal (Kmol B h₁ h₂ hh₁ hh₂ T τ)) ≤
+      ENNReal.ofReal (T * kRateExplicit B (∫ y, ‖a₁ y‖ ^ 2) (∫ y, ‖a₂ y‖ ^ 2) ω₁ ω₂ T T' ρ₁ ρ₂) := by
+    refine (avgT_mono_Icc (g := fun _ => ENNReal.ofReal (T * kRateExplicit B (∫ y, ‖a₁ y‖ ^ 2)
+      (∫ y, ‖a₂ y‖ ^ 2) ω₁ ω₂ T T' ρ₁ ρ₂)) fun τ hτ => ENNReal.ofReal_le_ofReal
+        (Kmol_le_explicit hh₁ hB₁ hR₁ hw₁ ha₁ hωm₁ hω0₁ hω₁ hh₂ hB₂ hR₂ hw₂ ha₂ hωm₂ hω0₂ hω₂
+          hT hT' hτ hρ₁ hρ₂)).trans (le_of_eq ?_)
+    exact avgT_const hT0 _
+  have hMavg : avgT T (fun τ => ∫⁻ U, ENNReal.ofReal (MA τ U) ∂rotRho) ≤
+      ENNReal.ofReal (3 / (4 * π * T)) *
+        cstA B (∫ y, ‖a₁ y‖ ^ 2) (∫ y, ‖a₂ y‖ ^ 2) ω₁ ω₂ T₀ := by
+    have e : ∀ τ, ∫⁻ U, ENNReal.ofReal (MA τ U) ∂rotRho =
+        dirAvg (fun F' e' => hsKer (kerF (gTil T h₁ a₁ h₂ a₂) (fun x => φ x)) τ F' e') F e3 :=
+      fun τ => by
+        unfold dirAvg
+        refine lintegral_congr fun U => ENNReal.ofReal_toReal ?_
+        exact (besselBound_QA (τ := τ) hη hηc hh₁ hB₁ hR₁ hw₁ ha₁ hh₂ hB₂ hR₂ hw₂ ha₂ _
+          (norm_rot_e3 he3 U) (inner_rot_e1 h13 U) (inner_rot_e2 h23 U) hη1C hφ hηφ T).2.ne
+    simp_rw [e]
+    refine (window_QA_uniform hh₁ hB₁ hR₁ hw₁ ha₁ hh₂ hB₂ hR₂ hw₂ ha₂ hφ hT0 F he3 h23).trans ?_
+    rw [lintegral_enorm_sq_eq_vec ha₁, lintegral_enorm_sq_eq_vec ha₂]
+    unfold cstA
+    gcongr
+    exact hdotNegOneSq_phiT_le hh₁ hB₁ hR₁ hw₁ ha₁ hωm₁ hω0₁ hω₁ hh₂ hB₂ hR₂ hw₂ ha₂ hωm₂
+        hω0₂ hω₂ hT₀
+  gcongr
+
+
+
+theorem shape_eq0 (a e s₁ s₂ v₁ v₂ d l k l' m c : ℝ≥0) :
+    ENNReal.ofReal a * (ENNReal.ofReal e * ENNReal.ofReal s₁ + ENNReal.ofReal e * ENNReal.ofReal s₁ +
+        (ENNReal.ofReal e * ENNReal.ofReal s₂ + ENNReal.ofReal e * ENNReal.ofReal s₂) +
+        ENNReal.ofReal (2 * v₁) + ENNReal.ofReal (2 * v₂)) + 2 * ENNReal.ofReal d +
+      ENNReal.ofReal l * ENNReal.ofReal k +
+      ENNReal.ofReal l' * (ENNReal.ofReal m * ENNReal.ofReal c) =
+    ENNReal.ofReal ((a : ℝ) * (e * s₁ + e * s₁ + (e * s₂ + e * s₂) + 2 * v₁ + 2 * v₂) + 2 * d +
+      l * k + l' * (m * c)) := by
+  rw [show ((a : ℝ) * (e * s₁ + e * s₁ + (e * s₂ + e * s₂) + 2 * v₁ + 2 * v₂) + 2 * d +
+      l * k + l' * (m * c)) = ((a * (e * s₁ + e * s₁ + (e * s₂ + e * s₂) + 2 * v₁ + 2 * v₂) +
+        2 * d + l * k + l' * (m * c) : ℝ≥0) : ℝ) by push_cast; ring,
+    show (2 * (v₁ : ℝ)) = ((2 * v₁ : ℝ≥0) : ℝ) by push_cast; ring,
+    show (2 * (v₂ : ℝ)) = ((2 * v₂ : ℝ≥0) : ℝ) by push_cast; ring]
+  simp only [ENNReal.ofReal_coe_nnreal]
+  push_cast
+  ring
+
+set_option maxHeartbeats 1600000 in
+-- assembling the explicit rate, frame-dependent data error
+/-- **SB6b headline, frame-dependent data error (SB6c interface).** `avg_trNormQT_le` with the
+data-error input of `avg_trNormQT_le_ennreal_rot`:
+`𝔸_T 𝔼 ‖Q_T‖₁ ≤ stabRate(…) + 𝔸_T 𝔼_U Dd`. -/
+theorem avg_trNormQT_le_rot
+    (hh₁ : MemLp h₁ 2 volume) (hB₁ : ∀ x, |h₁ x| ≤ B) (hR₁ : ∀ y, R < ‖y‖ → h₁ y = 0)
+    (hw₁ : HasWeakGrad h₁ a₁) (ha₁ : MemLp a₁ 2 volume)
+    (hωm₁ : Monotone ω₁) (hω0₁ : ∀ t, 0 ≤ ω₁ t)
+    (hω₁ : ∀ z : R3, ∫⁻ x, ENNReal.ofReal (‖a₁ (x - z) - a₁ x‖ ^ 2) ≤
+      ENNReal.ofReal (ω₁ ‖z‖ ^ 2))
+    (hh₂ : MemLp h₂ 2 volume) (hB₂ : ∀ x, |h₂ x| ≤ B) (hR₂ : ∀ y, R < ‖y‖ → h₂ y = 0)
+    (hw₂ : HasWeakGrad h₂ a₂) (ha₂ : MemLp a₂ 2 volume)
+    (hωm₂ : Monotone ω₂) (hω0₂ : ∀ t, 0 ≤ ω₂ t)
+    (hω₂ : ∀ z : R3, ∫⁻ x, ENNReal.ofReal (‖a₂ (x - z) - a₂ x‖ ^ 2) ≤
+      ENNReal.ofReal (ω₂ ‖z‖ ^ 2))
+    (F : HabFrame) {e3 : R3} (he3 : ‖e3‖ = 1)
+    (h13 : inner ℝ F.e1 e3 = 0) (h23 : inner ℝ F.e2 e3 = 0)
+    {η₀ : R3 → ℝ} (hη0 : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) η₀) (hη0c : HasCompactSupport η₀)
+    (h01 : ∀ x, |η₀ x| ≤ 1) (hone : ∀ x, ‖x‖ ≤ R + 1 → η₀ x = 1)
+    (hη : Continuous (fun x => (η₀ x : ℂ))) (hηc : HasCompactSupport (fun x => (η₀ x : ℂ)))
+    {T T₀ T' ρ₁ ρ₂ lam : ℝ} (hT : 1 ≤ T) (hT₀ : 1 ≤ T₀) (hT' : 1 ≤ T')
+    (hρ₁ : 0 < ρ₁) (hρ₂ : 0 < ρ₂) (hlam : 0 < lam)
+    (Dd : ℝ → Rot → ℝ≥0∞) (hDm : Measurable (Function.uncurry Dd))
+    (hD : ∀ (τ : ℝ) (hτ : τ ∈ Icc T (2 * T)) (U : Rot) (P : PieceData τ (F.map (rotU U).symm)),
+      P.η = η₀ → HabRealise6 τ (F.map (rotU U).symm) P.Φ P.DΦ →
+        FrameDataBound hh₁ hB₁ hh₂ hB₂ hT hτ P (norm_rot_e3 he3 U) (Dd τ U).toReal) :
+    avgT T (fun τ => dirAvg (trNormQT hη hηc h₁ h₂ T τ) F e3) ≤
+      ENNReal.ofReal (stabRate B (∫ y, ‖a₁ y‖ ^ 2) (∫ y, ‖a₂ y‖ ^ 2) ω₁ ω₂ T T₀ T' ρ₁ ρ₂ lam) +
+        avgT T (fun τ => ∫⁻ U, Dd τ U ∂rotRho) := by
+  have hT0 : 0 < T := by linarith
+  have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB₁ 0)
+  set A₁ := ∫ y, ‖a₁ y‖ ^ 2
+  set A₂ := ∫ y, ‖a₂ y‖ ^ 2
+  have hA₁ : 0 ≤ A₁ := integral_nonneg fun _ => sq_nonneg _
+  have hA₂ : 0 ≤ A₂ := integral_nonneg fun _ => sq_nonneg _
+  refine (avg_trNormQT_le_ennreal_rot hh₁ hB₁ hR₁ hw₁ ha₁ hωm₁ hω0₁ hω₁ hh₂ hB₂ hR₂ hw₂ ha₂ hωm₂
+    hω0₂ hω₂ F he3 h13 h23 hη0 hη0c h01 hone hη hηc hT hT₀ hT' hρ₁ hρ₂ hlam Dd hDm hD).trans ?_
+  rw [add_comm (avgT T _)]
+  gcongr ?_ + _
+  have s₁ := srcBnd_le hh₁ hB₁ hR₁ hw₁ ha₁ hωm₁ hω0₁ hω₁ hT hρ₁ hρ₂
+  have s₂ := srcBnd_le hh₂ hB₂ hR₂ hw₂ ha₂ hωm₂ hω0₂ hω₂ hT hρ₁ hρ₂
+  have v₁ := integral_molVb_le_omega hh₁ hB₁ hR₁ hw₁ ha₁ hωm₁ hω0₁ hω₁ hT hT'
+  have v₂ := integral_molVb_le_omega hh₂ hB₂ hR₂ hw₂ ha₂ hωm₂ hω0₂ hω₂ hT hT'
+  have dB := integral_norm_vB_le hh₁ hB₁ hR₁ ha₁ hh₂ hB₂ hR₂ ha₂ T T₀
+  have d₁ := dV_le_dVOmega hh₁ hB₁ hR₁ hw₁ ha₁ hωm₁ hω0₁ hω₁ hh₂ hB₂ hR₂ hw₂ ha₂ hωm₂ hω0₂ hω₂ hT
+  have d₂ := dV_le_dVOmega hh₁ hB₁ hR₁ hw₁ ha₁ hωm₁ hω0₁ hω₁ hh₂ hB₂ hR₂ hw₂ ha₂ hωm₂ hω0₂ hω₂ hT₀
+  have cA := cstA_le (ω₁ := ω₁) (ω₂ := ω₂) hA₁ hA₂ hB0 hω0₁ hω0₂ T₀
+  -- nonnegativity of every real entry
+  have n₀ : 0 ≤ 2 * molC B := by linarith [W12TraceDecayAssembly3D.one_le_molC B]
+  have n₁ := srcOmega_nonneg hh₁ hB₁ hR₁ hw₁ ha₁ hωm₁ hω0₁ hω₁ hT hρ₁ hρ₂
+  have n₂ := srcOmega_nonneg hh₂ hB₂ hR₂ hw₂ ha₂ hωm₂ hω0₂ hω₂ hT hρ₁ hρ₂
+  have nv₁ : 0 ≤ vbOmega B A₁ ω₁ T T' := (integral_nonneg fun x => molVb_nonneg T hh₁ B x).trans v₁
+  have nv₂ : 0 ≤ vbOmega B A₂ ω₂ T T' := (integral_nonneg fun x => molVb_nonneg T hh₂ B x).trans v₂
+  have nd : 0 ≤ dVOmega B A₁ A₂ ω₁ ω₂ T + dVOmega B A₁ A₂ ω₁ ω₂ T₀ := by
+    have := hω0₁ T⁻¹; have := hω0₂ T⁻¹; have := hω0₁ T₀⁻¹; have := hω0₂ T₀⁻¹
+    have := molKap_nonneg
+    unfold dVOmega; positivity
+  have nk : 0 ≤ T * kRateExplicit B A₁ A₂ ω₁ ω₂ T T' ρ₁ ρ₂ :=
+    mul_nonneg hT0.le (le_max_left _ _)
+  have nc : 0 ≤ cstR B A₁ A₂ ω₁ ω₂ T₀ := by
+    have hp : 0 ≤ phiMass B A₁ A₂ ω₁ ω₂ T₀ :=
+      add_nonneg (vgMass_nonneg B A₁ ω₁ hA₁ hB0 hω0₁ T₀) (vgMass_nonneg B A₂ ω₂ hA₂ hB0 hω0₂ T₀)
+    have := vMax_nonneg B T₀
+    unfold cstR; positivity
+  calc _ ≤ ENNReal.ofReal (2 * molC B) *
+        (ENNReal.ofReal ((2 * π) ^ 3)⁻¹ * ENNReal.ofReal (srcOmega B A₁ ω₁ T ρ₁ ρ₂) +
+          ENNReal.ofReal ((2 * π) ^ 3)⁻¹ * ENNReal.ofReal (srcOmega B A₁ ω₁ T ρ₁ ρ₂) +
+          (ENNReal.ofReal ((2 * π) ^ 3)⁻¹ * ENNReal.ofReal (srcOmega B A₂ ω₂ T ρ₁ ρ₂) +
+            ENNReal.ofReal ((2 * π) ^ 3)⁻¹ * ENNReal.ofReal (srcOmega B A₂ ω₂ T ρ₁ ρ₂)) +
+          ENNReal.ofReal (2 * vbOmega B A₁ ω₁ T T') + ENNReal.ofReal (2 * vbOmega B A₂ ω₂ T T')) +
+        2 * ENNReal.ofReal (dVOmega B A₁ A₂ ω₁ ω₂ T + dVOmega B A₁ A₂ ω₁ ω₂ T₀) +
+        ENNReal.ofReal lam * ENNReal.ofReal (T * kRateExplicit B A₁ A₂ ω₁ ω₂ T T' ρ₁ ρ₂) +
+        ENNReal.ofReal lam⁻¹ * (ENNReal.ofReal (3 / (4 * π * T)) *
+          ENNReal.ofReal (cstR B A₁ A₂ ω₁ ω₂ T₀)) := by
+        gcongr
+        first | exact s₁ | exact s₂ | exact cA |
+          exact ENNReal.ofReal_le_ofReal (by linarith) | linarith
+    _ = _ := shape_eq0 ⟨_, n₀⟩ ⟨((2 * π) ^ 3)⁻¹, by positivity⟩ ⟨_, n₁⟩ ⟨_, n₂⟩ ⟨_, nv₁⟩ ⟨_, nv₂⟩
+          ⟨_, nd⟩ ⟨lam, hlam.le⟩ ⟨_, nk⟩ ⟨lam⁻¹, inv_nonneg.2 hlam.le⟩
+          ⟨3 / (4 * π * T), by positivity⟩ ⟨_, nc⟩
+
+end Rot
+
 end MathlibExt.Analysis.Scattering.W12StabRate3D

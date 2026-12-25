@@ -38,6 +38,10 @@ open MathlibExt.Analysis.Scattering.HabermanBrownProduct3D
 open MathlibExt.Analysis.Scattering.RoughJumpWitness3D
 open MathlibExt.Analysis.Scattering.W12StabEnergy3D
 open MathlibExt.Analysis.Scattering.W12StabFrameErr3D
+open MathlibExt.Analysis.Scattering.W12TraceDecayAssembly3D
+open MathlibExt.Analysis.Scattering.HabermanCGOWeakSol3D
+open MathlibExt.Analysis.Scattering.W12WindowLemma3D
+open MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
 open MathlibExt.Analysis.Scattering.W12StabFinal3D
 open MathlibExt.Analysis.Scattering.W12StabRate3D
 open MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
@@ -150,21 +154,25 @@ theorem lintegral_translate_sub_le {a : R3 → R3} (ham : Measurable a) (ha : Me
 /-! ## The instance -/
 
 /-- **`stability_w12` on `γ₁ = 1`, `γ₂ = β`** (two different conductivities, the second rough):
-every hypothesis but the data-error input `FrameDataBound … D` is discharged. -/
-theorem stability_w12_example {T T₀ T' ρ₁ ρ₂ lamA ρ lam T₁ D : ℝ} (hT : 1 ≤ T) (hT₀ : 1 ≤ T₀)
+every hypothesis but the data-error input `FrameDataBound … (Dd τ U).toReal` is discharged. -/
+theorem stability_w12_example {T T₀ T' ρ₁ ρ₂ lamA ρ lam T₁ : ℝ} (hT : 1 ≤ T) (hT₀ : 1 ≤ T₀)
     (hT' : 1 ≤ T') (hρ₁ : 0 < ρ₁) (hρ₂ : 0 < ρ₂) (hlamA : 0 < lamA) (hρ : 0 < ρ)
     (hρT : 2 * Real.pi * ρ ≤ T) (hlam : 0 < lam)
-    (hD : ∀ (τ : ℝ) (hτ : τ ∈ Icc T (2 * T)) (F' : HabFrame) (e3' : R3) (he3' : ‖e3'‖ = 1)
-      (P : PieceData τ F'), FrameDataBound (one_habConductivityW12.memLp_habF 2)
-        (abs_habF_le_left one_habConductivityW12 1 (5 / 4))
-        (betaW_habConductivityW12.memLp_habF 2) (abs_habF_le_right betaW_habConductivityW12 1 1)
-        hT hτ P he3' D) :
+    (Dd : ℝ → Rot → ℝ≥0∞) (hDm : Measurable (Function.uncurry Dd))
+    (hD : ∀ (τ : ℝ) (hτ : τ ∈ Icc T (2 * T)) (U : Rot)
+      (P : PieceData τ (stdFrame3.map (rotU U).symm)), P.η = (fun x => cutBump 1 x) →
+        HabRealise6 τ (stdFrame3.map (rotU U).symm) P.Φ P.DΦ →
+        FrameDataBound (one_habConductivityW12.memLp_habF 2)
+          (abs_habF_le_left one_habConductivityW12 1 (5 / 4))
+          (betaW_habConductivityW12.memLp_habF 2) (abs_habF_le_right betaW_habConductivityW12 1 1)
+          hT hτ P (norm_rot_e3 norm_single_two U) (Dd τ U).toReal) :
     ENNReal.ofReal (Real.exp (-energyK 1 1 1 (5 / 4)) *
         ∫ x, ‖dA (fun _ => (1 : ℝ)) (fun _ => (0 : R3)) betaW dphiW x‖ ^ 2) ≤
       finalBound 1 1 1 (5 / 4) 1 (∫ y, ‖habA (fun _ => (1 : ℝ)) (fun _ => (0 : R3)) y‖ ^ 2)
         (∫ y, ‖habA betaW dphiW y‖ ^ 2)
         (fun _ => 2 * √(∫ y, ‖habA (fun _ => (1 : ℝ)) (fun _ => (0 : R3)) y‖ ^ 2))
-        (fun _ => 2 * √(∫ y, ‖habA betaW dphiW y‖ ^ 2)) T T₀ T' ρ₁ ρ₂ lamA ρ lam T₁ D :=
+        (fun _ => 2 * √(∫ y, ‖habA betaW dphiW y‖ ^ 2)) T T₀ T' ρ₁ ρ₂ lamA ρ lam T₁
+        (avgT T (fun τ => ∫⁻ U, Dd τ U ∂rotRho)) :=
   stability_w12 one_habConductivityW12 betaW_habConductivityW12 monotone_const
     (fun _ => by positivity)
     (lintegral_translate_sub_le one_habConductivityW12.measurable_habA
@@ -172,6 +180,6 @@ theorem stability_w12_example {T T₀ T' ρ₁ ρ₂ lamA ρ lam T₁ D : ℝ} (
     monotone_const (fun _ => by positivity)
     (lintegral_translate_sub_le betaW_habConductivityW12.measurable_habA
       betaW_habConductivityW12.memLp_habA_two)
-    hT hT₀ hT' hρ₁ hρ₂ hlamA hρ hρT hlam hD
+    hT hT₀ hT' hρ₁ hρ₂ hlamA hρ hρT hlam Dd hDm hD
 
 end MathlibExt.Analysis.Scattering.W12StabExample3D

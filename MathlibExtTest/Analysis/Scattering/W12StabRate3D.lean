@@ -136,3 +136,33 @@ info: 'MathlibExt.Analysis.Scattering.W12StabRate3D.avg_trNormQT_le' depends on 
 -/
 #guard_msgs in
 #print axioms avg_trNormQT_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.W12StabRate3D.avgT_dirAvg_le_of_frameBound_rot' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms avgT_dirAvg_le_of_frameBound_rot
+
+/--
+info: 'MathlibExt.Analysis.Scattering.W12StabRate3D.avg_trNormQT_le_ennreal_rot' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms avg_trNormQT_le_ennreal_rot
+
+/--
+info: 'MathlibExt.Analysis.Scattering.W12StabRate3D.shape_eq0' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms shape_eq0
+
+/--
+info: 'MathlibExt.Analysis.Scattering.W12StabRate3D.avg_trNormQT_le_rot' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms avg_trNormQT_le_rot

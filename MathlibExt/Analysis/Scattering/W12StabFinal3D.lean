@@ -24,7 +24,7 @@ CAL-STAB-ROUGH-W12-3D, rung SB6c (plan `cal-stab-rough-w12/sb6/b/HANDOFF_SB6c.md
 * `stability_w12` (headline, rung 6): for **any two** `W^{1,2}` conductivities,
   `e^{-K} ‖∇ log √γ₁ − ∇ log √γ₂‖₂² ≤ finalBound(…, D)`, with `finalBound` an explicit expression
   in the a priori data `c_j, C_j, R, ‖a_j‖₂², ω_j`, the free parameters, and the data error `D`
-  of the only named input `FrameDataBound … D`.
+  of the only named input `FrameDataBound`, entering averaged over `τ ∈ [T, 2T]` and rotations.
 
 Every constant in `finalBound` is a closed expression in the a priori bounds and the free
 parameters (plus absolute integrals of the fixed mollifier/cut-off, as in SB3/SB6b).
@@ -272,15 +272,17 @@ theorem lintegral_ball_limSym_le
     {η₀ : R3 → ℝ} (hη0 : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) η₀) (hη0c : HasCompactSupport η₀)
     (h01 : ∀ x, |η₀ x| ≤ 1) (hone : ∀ x, ‖x‖ ≤ R + 1 → η₀ x = 1)
     (hη : Continuous (fun x => (η₀ x : ℂ))) (hηc : HasCompactSupport (fun x => (η₀ x : ℂ)))
-    {T T₀ T' ρ₁ ρ₂ lam D ρ : ℝ} (hT : 1 ≤ T) (hT₀ : 1 ≤ T₀) (hT' : 1 ≤ T')
+    {T T₀ T' ρ₁ ρ₂ lam ρ : ℝ} (hT : 1 ≤ T) (hT₀ : 1 ≤ T₀) (hT' : 1 ≤ T')
     (hρ₁ : 0 < ρ₁) (hρ₂ : 0 < ρ₂) (hlam : 0 < lam) (hρ : 0 < ρ) (hρT : ρ ≤ T)
-    (hD : ∀ (τ : ℝ) (hτ : τ ∈ Icc T (2 * T)) (F' : HabFrame) (e3' : R3) (he3' : ‖e3'‖ = 1)
-      (P : PieceData τ F'), FrameDataBound hh₁ hB₁ hh₂ hB₂ hT hτ P he3' D) :
+    (Dd : ℝ → Rot → ℝ≥0∞) (hDm : Measurable (Function.uncurry Dd))
+    (hD : ∀ (τ : ℝ) (hτ : τ ∈ Icc T (2 * T)) (U : Rot) (P : PieceData τ (F.map (rotU U).symm)),
+      P.η = η₀ → HabRealise6 τ (F.map (rotU U).symm) P.Φ P.DΦ →
+        FrameDataBound hh₁ hB₁ hh₂ hB₂ hT hτ P (norm_rot_e3 he3 U) (Dd τ U).toReal) :
     ∫⁻ ξ in closedBall (0 : R3) ρ, ENNReal.ofReal (‖limSym a₁ a₂ ξ‖ ^ 2) ≤
       ENNReal.ofReal (4 * π / 3 * ρ ^ 3) *
         (ENNReal.ofReal (symM R (∫ y, ‖a₁ y‖ ^ 2) (∫ y, ‖a₂ y‖ ^ 2) ρ) *
             (ENNReal.ofReal (stabRate B (∫ y, ‖a₁ y‖ ^ 2) (∫ y, ‖a₂ y‖ ^ 2) ω₁ ω₂ T T₀ T' ρ₁ ρ₂
-              lam) + ENNReal.ofReal D) +
+              lam) + avgT T (fun τ => ∫⁻ U, Dd τ U ∂rotRho)) +
           ENNReal.ofReal (symM R (∫ y, ‖a₁ y‖ ^ 2) (∫ y, ‖a₂ y‖ ^ 2) ρ *
             (kerOmega B R (∫ y, ‖a₁ y‖ ^ 2) ω₁ ρ T + kerOmega B R (∫ y, ‖a₂ y‖ ^ 2) ω₂ ρ T))) := by
   have hT0 : 0 < T := by linarith
@@ -298,8 +300,8 @@ theorem lintegral_ball_limSym_le
       hω0₂ hω₂ hT hρ hρT) F he3 h13 h23
   refine hb.trans ?_
   gcongr
-  exact avg_trNormQT_le hh₁ hB₁ hR₁ hw₁ ha₁ hωm₁ hω0₁ hω₁ hh₂ hB₂ hR₂ hw₂ ha₂ hωm₂ hω0₂ hω₂
-    F he3 h13 h23 hη0 hη0c h01 hone hη hηc hT hT₀ hT' hρ₁ hρ₂ hlam hD
+  exact avg_trNormQT_le_rot hh₁ hB₁ hR₁ hw₁ ha₁ hωm₁ hω0₁ hω₁ hh₂ hB₂ hR₂ hw₂ ha₂ hωm₂ hω0₂
+    hω₂ F he3 h13 h23 hη0 hη0c h01 hone hη hηc hT hT₀ hT' hρ₁ hρ₂ hlam Dd hDm hD
 
 end Ball
 
@@ -489,23 +491,24 @@ end Gamma
 /-! ## Rung 6: the final explicit stability theorem -/
 
 /-- The low-frequency ball term after `ξ = −2πk`, at energy radius `ρ`. -/
-def ballHab (B R A₁ A₂ : ℝ) (ω₁ ω₂ : ℝ → ℝ) (T T₀ T' ρ₁ ρ₂ lamA ρ D : ℝ) : ℝ≥0∞ :=
+def ballHab (B R A₁ A₂ : ℝ) (ω₁ ω₂ : ℝ → ℝ) (T T₀ T' ρ₁ ρ₂ lamA ρ : ℝ) (Dav : ℝ≥0∞) : ℝ≥0∞ :=
   ENNReal.ofReal (((2 * π) ^ 3)⁻¹) *
     (ENNReal.ofReal (4 * π / 3 * (2 * π * ρ) ^ 3) *
       (ENNReal.ofReal (symM R A₁ A₂ (2 * π * ρ)) *
-          (ENNReal.ofReal (stabRate B A₁ A₂ ω₁ ω₂ T T₀ T' ρ₁ ρ₂ lamA) + ENNReal.ofReal D) +
+          (ENNReal.ofReal (stabRate B A₁ A₂ ω₁ ω₂ T T₀ T' ρ₁ ρ₂ lamA) + Dav) +
         ENNReal.ofReal (symM R A₁ A₂ (2 * π * ρ) *
           (kerOmega B R A₁ ω₁ (2 * π * ρ) T + kerOmega B R A₂ ω₂ (2 * π * ρ) T))))
 
 /-- **The explicit right-hand side of the final theorem.** Inputs: the a priori data
 `c_j, C_j` (through `K = energyK`), `R`, `A_j = ‖∇ log √γ_j‖₂²`, the `L²` moduli `ω_j`; the free
 parameters `T, T₀, T', ρ₁, ρ₂, λ_A` (SB6b), `ρ` (energy split radius), `λ` (level cut), `T₁`
-(Lemma U scale); and the data error `D`. Nothing else about the media enters. -/
+(Lemma U scale); and the averaged data error `Dav = 𝔸_T 𝔼_U Dd`. Nothing else about the media
+enters. -/
 def finalBound (c₁ C₁ c₂ C₂ R A₁ A₂ : ℝ) (ω₁ ω₂ : ℝ → ℝ)
-    (T T₀ T' ρ₁ ρ₂ lamA ρ lam T₁ D : ℝ) : ℝ≥0∞ :=
+    (T T₀ T' ρ₁ ρ₂ lamA ρ lam T₁ : ℝ) (Dav : ℝ≥0∞) : ℝ≥0∞ :=
   (ENNReal.ofReal ((Real.exp (energyK c₁ C₁ c₂ C₂) * energyK c₁ C₁ c₂ C₂) ^ 2) *
       volume (closedBall (0 : R3) R)) ^ (1 / 2 : ℝ) *
-      ((ballHab (energyK c₁ C₁ c₂ C₂) R A₁ A₂ ω₁ ω₂ T T₀ T' ρ₁ ρ₂ lamA ρ D) ^ (1 / 2 : ℝ) +
+      ((ballHab (energyK c₁ C₁ c₂ C₂) R A₁ A₂ ω₁ ω₂ T T₀ T' ρ₁ ρ₂ lamA ρ Dav) ^ (1 / 2 : ℝ) +
         (ENNReal.ofReal ((epsU A₁ ω₁ lam T₁ + epsU A₂ ω₂ lam T₁) ^ 2) *
           volume (closedBall (0 : R3) ρ)) ^ (1 / 2 : ℝ)) +
     3 * ((ENNReal.ofReal (2 * (Real.exp (energyK c₁ C₁ c₂ C₂) *
@@ -549,8 +552,9 @@ set_option maxHeartbeats 1600000 in
 For `γ₁, γ₂ ∈ W^{1,2}` in Haberman's setting (`c_j ≤ γ_j ≤ C_j`, `γ_j = 1` off `B_R`), with
 `a_j = ∇ log √γ_j` having `L²` translation moduli `ω_j` (monotone, `≥ 0`), free parameters
 `T, T₀, T' ≥ 1`, `ρ₁, ρ₂, λ_A, ρ, λ > 0` with `2πρ ≤ T`, any `T₁`, and the data-error input
-`FrameDataBound … D` (the only named input, in SB6b's form, for the standard cut-off and frame):
-`e^{-K} ‖a₁ − a₂‖₂² ≤ finalBound(c, C, R, ‖a_j‖₂², ω_j; parameters; D)`. -/
+`FrameDataBound … (Dd τ U).toReal` (the only named input, asked for the standard cut-off and frame
+and the piece data with `P.η = η₀`, `HabRealise6`; `Dd` jointly measurable in `(τ, U)`):
+`e^{-K} ‖a₁ − a₂‖₂² ≤ finalBound(c, C, R, ‖a_j‖₂², ω_j; parameters; 𝔸_T 𝔼_U Dd)`. -/
 theorem stability_w12 (hγ₁ : HabConductivityW12 γ₁ dγ₁ c₁ C₁ R)
     (hγ₂ : HabConductivityW12 γ₂ dγ₂ c₂ C₂ R)
     (hωm₁ : Monotone ω₁) (hω0₁ : ∀ t, 0 ≤ ω₁ t)
@@ -559,15 +563,19 @@ theorem stability_w12 (hγ₁ : HabConductivityW12 γ₁ dγ₁ c₁ C₁ R)
     (hωm₂ : Monotone ω₂) (hω0₂ : ∀ t, 0 ≤ ω₂ t)
     (hω₂ : ∀ z : R3, ∫⁻ x, ENNReal.ofReal (‖habA γ₂ dγ₂ (x - z) - habA γ₂ dγ₂ x‖ ^ 2) ≤
       ENNReal.ofReal (ω₂ ‖z‖ ^ 2))
-    {T T₀ T' ρ₁ ρ₂ lamA ρ lam T₁ D : ℝ} (hT : 1 ≤ T) (hT₀ : 1 ≤ T₀) (hT' : 1 ≤ T')
+    {T T₀ T' ρ₁ ρ₂ lamA ρ lam T₁ : ℝ} (hT : 1 ≤ T) (hT₀ : 1 ≤ T₀) (hT' : 1 ≤ T')
     (hρ₁ : 0 < ρ₁) (hρ₂ : 0 < ρ₂) (hlamA : 0 < lamA) (hρ : 0 < ρ) (hρT : 2 * π * ρ ≤ T)
     (hlam : 0 < lam)
-    (hD : ∀ (τ : ℝ) (hτ : τ ∈ Icc T (2 * T)) (F' : HabFrame) (e3' : R3) (he3' : ‖e3'‖ = 1)
-      (P : PieceData τ F'), FrameDataBound (hγ₁.memLp_habF 2) (abs_habF_le_left hγ₁ c₂ C₂)
-        (hγ₂.memLp_habF 2) (abs_habF_le_right hγ₂ c₁ C₁) hT hτ P he3' D) :
+    (Dd : ℝ → Rot → ℝ≥0∞) (hDm : Measurable (Function.uncurry Dd))
+    (hD : ∀ (τ : ℝ) (hτ : τ ∈ Icc T (2 * T)) (U : Rot)
+      (P : PieceData τ (stdFrame3.map (rotU U).symm)), P.η = (fun x => cutBump R x) →
+        HabRealise6 τ (stdFrame3.map (rotU U).symm) P.Φ P.DΦ →
+        FrameDataBound (hγ₁.memLp_habF 2) (abs_habF_le_left hγ₁ c₂ C₂)
+          (hγ₂.memLp_habF 2) (abs_habF_le_right hγ₂ c₁ C₁) hT hτ P (norm_rot_e3 norm_single_two U)
+          (Dd τ U).toReal) :
     ENNReal.ofReal (Real.exp (-energyK c₁ C₁ c₂ C₂) * ∫ x, ‖dA γ₁ dγ₁ γ₂ dγ₂ x‖ ^ 2) ≤
       finalBound c₁ C₁ c₂ C₂ R (∫ y, ‖habA γ₁ dγ₁ y‖ ^ 2) (∫ y, ‖habA γ₂ dγ₂ y‖ ^ 2) ω₁ ω₂
-        T T₀ T' ρ₁ ρ₂ lamA ρ lam T₁ D := by
+        T T₀ T' ρ₁ ρ₂ lamA ρ lam T₁ (avgT T (fun τ => ∫⁻ U, Dd τ U ∂rotRho)) := by
   set K := energyK c₁ C₁ c₂ C₂ with hK
   set A₁ := ∫ y, ‖habA γ₁ dγ₁ y‖ ^ 2 with hA₁def
   set A₂ := ∫ y, ‖habA γ₂ dγ₂ y‖ ^ 2 with hA₂def
@@ -596,7 +604,7 @@ theorem stability_w12 (hγ₁ : HabConductivityW12 γ₁ dγ₁ c₁ C₁ R)
     lintegral_enorm_sq_eq_vec hγ₂.memLp_habA_two] at hdg
   have hball : ∫⁻ k in closedBall (0 : R3) ρ,
       ‖habPotHat (habA γ₁ dγ₁) k - habPotHat (habA γ₂ dγ₂) k‖ₑ ^ 2 ≤
-      ballHab K R A₁ A₂ ω₁ ω₂ T T₀ T' ρ₁ ρ₂ lamA ρ D := by
+      ballHab K R A₁ A₂ ω₁ ω₂ T T₀ T' ρ₁ ρ₂ lamA ρ (avgT T (fun τ => ∫⁻ U, Dd τ U ∂rotRho)) := by
     rw [lintegral_ball_habPotHat_eq (hγ₁.memLp_habF 2) hγ₁.habF_out hγ₁.hasWeakGrad_habF
       hγ₁.memLp_habA_two (hγ₂.memLp_habF 2) hγ₂.habF_out hγ₂.hasWeakGrad_habF
       hγ₂.memLp_habA_two ρ]
@@ -607,7 +615,7 @@ theorem stability_w12 (hγ₁ : HabConductivityW12 γ₁ dγ₁ c₁ C₁ R)
       (hγ₂.memLp_habF 2) (abs_habF_le_right hγ₂ c₁ C₁) hγ₂.habF_out
       hγ₂.hasWeakGrad_habF hγ₂.memLp_habA_two hωm₂ hω0₂ hω₂
       stdFrame3 norm_single_two inner_std_e1 inner_std_e2 hη0 hη0c h01 hone hη hηc
-      hT hT₀ hT' hρ₁ hρ₂ hlamA (by positivity) hρT hD
+      hT hT₀ hT' hρ₁ hρ₂ hlamA (by positivity) hρT Dd hDm hD
   have heps := epsLam_le hγ₁ hγ₂ hωm₁ hω0₁ hω₁ hωm₂ hω0₂ hω₂ T₁ hlam
   have heps0 : 0 ≤ epsLam lam (wSq γ₁ dγ₁ γ₂ dγ₂) := integral_nonneg fun _ => abs_nonneg _
   have hw1 := integral_abs_wSq_le hγ₁ hγ₂
