@@ -64,6 +64,7 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
         if os.environ.get('SHARD'):  # SHARD=k/n: cell number i (cids of this file+type, sorted) goes to i % n == k
             _k, _n = map(int, os.environ['SHARD'].split('/'))
             if SHARDIX[cid] % _n != _k: continue
+        if cid in os.environ.get('EXCL', '').split(','): continue  # done elsewhere (does not change shard numbering)
         if not a.only and os.environ.get('SKIP_RE') and re.search(os.environ['SKIP_RE'], cid): continue  # left for a lone pass
         tag = cid + ('_' + a.plant if a.plant else '')
         if os.path.exists('%s/%s.done' % (STATE, tag)) and not a.only: continue
