@@ -382,7 +382,7 @@ class Eng:
         return ((den * x + num * (self.R * K - y) + self.R * ((1 << (self.W - 1)) - T)) & self.guard) == self.guard
 
 
-WR = Br + max(shape) + 2
+WR = Br + max(shape) + 2 + int(os.environ.get('LCUT_WEXTRA', '0'))   # WEXTRA: room for multipliers with large denominators (M leaves near a tight Gram edge)
 EN = Eng(shape, Br, WR)
 x_tot = EN.pack(xroot)
 
@@ -611,7 +611,12 @@ if os.environ.get('LCUT_FAILBOX') and FAILREC:
         # least Bernstein coefficient of the piece net and of each constraint net, over the offset O (a negative value
         # that does not shrink with depth points at a real violation; one shrinking like the box width at a tight set)
         mn = lambda v: min(w - EN.O for w in EN.unpack(v)) / EN.O
-        fb.append(dict(depth=d_, box=[[float(l), float(h)] for l, h in iv], minx=mn(xx), miny=[mn(yy) for yy in ys]))
+        px_, py_ = [w - EN.O for w in EN.unpack(xx)], [w - EN.O for w in EN.unpack(ys[0])]
+        blk = sum(1 for u_, v_ in zip(px_, py_) if v_ > 0 and u_ < 0) + sum(1 for u_, v_ in zip(px_, py_) if v_ == 0 and u_ < 0)
+        lo_ = max([Fraction(u_, v_) for u_, v_ in zip(px_, py_) if v_ < 0 and u_ < 0] + [Fraction(0)])
+        hi_ = min([Fraction(u_, v_) for u_, v_ in zip(px_, py_) if v_ > 0 and u_ >= 0] + [Fraction(10 ** 30)])
+        fb.append(dict(depth=d_, box=[[float(l), float(h)] for l, h in iv], minx=mn(xx), miny=[mn(yy) for yy in ys],
+                       mblock=blk, mlo=float(lo_), mhi=float(hi_), nneg_x=sum(1 for u_ in px_ if u_ < 0), N=len(px_)))
     print('FAILBOXES', json.dumps(fb))
 info = dict(cid=args.cid, shape=shape, pieces=[dict(dg=p['dg'], F=p['F']) for p in PD], S=S, extra=extra,
             shL=shL, shR=shR, We=We, kg=kg, FG=FG, EG=EG, groups=GR, stats=stats)
