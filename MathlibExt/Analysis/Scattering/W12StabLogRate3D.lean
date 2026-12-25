@@ -627,6 +627,55 @@ theorem pw_stabRate (hB : 0 ≤ B) (hA : 0 ≤ A) (hM : 0 ≤ M) (hs : 0 < s) (h
   refine this.congr (Eventually.of_forall fun T => ?_)
   simp only [stabRate]; ring
 
+theorem pw_rho (a : ℝ) : Pw a (fun T => 2 * π * (2 * T ^ a)) :=
+  ((pw_rpow a).const_mul (2 * π * 2)).congr (Eventually.of_forall fun T => by ring)
+
+theorem pw_kerOmega (R : ℝ) (hB : 0 ≤ B) (hA : 0 ≤ A) (hM : 0 ≤ M) (hs : 0 < s) (hs1 : s ≤ 1) :
+    Pw (-(s / 2)) (fun T => kerOmega B R A (omegaS M s) (2 * π * (2 * T ^ (s ^ 2 / 192))) T) := by
+  have hs2 : s ^ 2 ≤ s := by nlinarith
+  have ha0 : 0 ≤ s ^ 2 / 192 := by positivity
+  have hρ := pw_rho (s ^ 2 / 192)
+  have hw := pw_omegaS_inv (M := M) (s := s)
+  have er := ((hw.const_mul (18 * Real.exp (4 * B))).mul Pw.inv).const_mul √(volB R)
+  have eG := ((pw_gL2 (B := B) (M := M) (s := s)).sqrt.const_mul √(volB R)).const_mul 3
+  have eV := hw.const_mul (3 * (18 * B * molKap * Real.exp (4 * B) + 2) * √A)
+  have sl : Pw (s ^ 2 / 192) (fun T => 3 * (√(volB R) * √A) +
+      2 * π * (2 * T ^ (s ^ 2 / 192)) * (|R| + 1) * (3 * (√(volB R) * √A)) + (|R| + 1) * (3 * A)) :=
+    ((pw_const _).add' ((hρ.mul_const (|R| + 1)).mul_const (3 * (√(volB R) * √A)))
+      ha0 (by simp)).add' (pw_const _) le_rfl ha0
+  have k1 := (hρ.pow_two.mul_const (1 / 2)).mul er
+  have k2 := hρ.mul eG
+  have k4 := (hρ.pow_two.mul Pw.inv).mul sl
+  have := ((k1.add' k2 (e := -(s / 2)) (by push_cast; nlinarith) (by nlinarith)).add' eV le_rfl
+    (by linarith)).add' k4 le_rfl (by push_cast; nlinarith)
+  refine this.congr (Eventually.of_forall fun T => ?_)
+  simp only [kerOmega, kerErr, symLip]; ring
+
+theorem pw_symM (R : ℝ) (hs : 0 < s) :
+    Pw (s ^ 2 / 192) (fun T => symM R A A (2 * π * (2 * T ^ (s ^ 2 / 192)))) := by
+  have := (pw_const (3 * A + 3 * A)).add' ((pw_rho (s ^ 2 / 192)).mul_const
+    (3 * (√(volB R) * √A) + 3 * (√(volB R) * √A))) (e := s ^ 2 / 192) (by positivity) le_rfl
+  exact this.congr (Eventually.of_forall fun T => by simp only [symM])
+
+theorem pw_epsU (hA : 0 ≤ A) (hM : 0 ≤ M) (hs : 0 < s) (hs1 : s ≤ 1) :
+    Pw (-(s ^ 3 / 576)) (fun T => epsU A (omegaS M s) (T ^ (s ^ 2 / 192)) (T ^ (s ^ 2 / 1152))) := by
+  have hs3 : s ^ 3 ≤ s ^ 2 := by nlinarith [sq_nonneg s]
+  have hh : 0 ≤ s ^ 2 / 1152 := by positivity
+  have hme : ∀ᶠ T in atTop, molEps (T ^ (s ^ 2 / 1152)) = 1 / T ^ (s ^ 2 / 1152) := by
+    filter_upwards [eventually_one_le_rpow hh] with T hT
+    rw [molEps, max_eq_left hT, one_div]
+  have hw := (pw_omegaS (M := M) (s := s) 1 (s ^ 2 / 1152) zero_le_one hme).pow_two
+  have hi : Pw (3 * (s ^ 2 / 1152)) (fun T => (molEps (T ^ (s ^ 2 / 1152)))⁻¹ ^ 3) := by
+    refine ((pw_rpow (s ^ 2 / 1152)).pow 3).congr ?_ |>.mono (by push_cast; linarith)
+    filter_upwards [hme] with T hT; rw [hT, one_div, inv_inv]
+  have t2 := ((hi.mul_const ((∫ y, molKer 1 y ^ 2) * A ^ 2)).mul
+    (Pw.inv_rpow (a := s ^ 2 / 192))).mul_const 2
+  have := ((hw.const_mul 2).add' (t2.const_mul 2) (e := -(s ^ 3 / 576)) (by push_cast; nlinarith)
+    (by nlinarith)).const_mul 2
+  refine this.congr (Eventually.of_forall fun T => ?_)
+  simp only [epsU]; field_simp
+
+
 end Decay
 
 
