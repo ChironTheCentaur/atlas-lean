@@ -179,7 +179,8 @@ lemma analyticAt_bncNorm {z₀ : E3} (hGa : AnalyticAt ℝ G z₀) :
     have h1 : AnalyticAt ℝ (fun z : E3 => G z e0) z₀ := analyticAt_apply hGa analyticAt_const
     have h2 := analyticAt_bilin (innerSL ℝ) (analyticAt_const (v := (e0 : E3))) h1
     exact h2.congr (Eventually.of_forall fun z => innerSL_apply_apply ℝ _ _)
-  have hl := ((analyticAt_log (inner_e0_pos hG z₀)).comp_of_eq ha rfl).mul (analyticAt_const (v := (1 / 2 : ℝ)))
+  have hl := ((analyticAt_log (inner_e0_pos hG z₀)).comp_of_eq ha rfl).mul
+    (analyticAt_const (v := (1 / 2 : ℝ)))
   have he := analyticAt_rexp.comp_of_eq hl.neg rfl
   exact he.congr (Eventually.of_forall fun z => (bncNorm_eq_exp hG z).symm)
 

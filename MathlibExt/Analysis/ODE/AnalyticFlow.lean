@@ -83,7 +83,8 @@ lemma intervalIntegrable_ext (y : C(I01, E)) (a b : ℝ) :
 /-- The primitive `s ↦ ∫₀^s y` as a linear map. -/
 def primLin : C(I01, E) →ₗ[ℝ] C(I01, E) where
   toFun y := ⟨fun s => ∫ σ in (0 : ℝ)..(s : ℝ), ext y σ,
-    (intervalIntegral.continuous_primitive (intervalIntegrable_ext y) 0).comp continuous_subtype_val⟩
+    (intervalIntegral.continuous_primitive (intervalIntegrable_ext y) 0).comp
+      continuous_subtype_val⟩
   map_add' y z := by
     ext s
     simp only [ContinuousMap.coe_mk, ContinuousMap.add_apply]
@@ -120,7 +121,8 @@ def constCLM : E →L[ℝ] C(I01, E) :=
     { toFun := fun q => ContinuousMap.const I01 q
       map_add' := fun _ _ => rfl
       map_smul' := fun _ _ => rfl } 1
-    (fun q => (ContinuousMap.norm_le _ (by positivity)).2 fun _ => by simp only [one_mul]; exact le_rfl)
+    (fun q => (ContinuousMap.norm_le _ (by positivity)).2 fun _ => by
+      simp only [one_mul]; exact le_rfl)
 
 omit [CompleteSpace E] in
 @[simp] lemma constCLM_apply (q : E) (s : I01) : constCLM q s = q := rfl
@@ -193,8 +195,10 @@ omit [CompleteSpace E] in
 /-- The derivative as a continuous linear equivalence. -/
 def thetaDerivEquiv (w : C(I01, E)) : (ℝ × E × C(I01, E)) ≃L[ℝ] (ℝ × E × C(I01, E)) :=
   ContinuousLinearEquiv.equivOfInverse (thetaDeriv w) (thetaDerivInv w)
-    (fun z => Prod.ext rfl (Prod.ext rfl (by simp only [thetaDeriv_apply, thetaDerivInv_apply]; abel)))
-    (fun z => Prod.ext rfl (Prod.ext rfl (by simp only [thetaDeriv_apply, thetaDerivInv_apply]; abel)))
+    (fun z => Prod.ext rfl (Prod.ext rfl (by
+      simp only [thetaDeriv_apply, thetaDerivInv_apply]; abel)))
+    (fun z => Prod.ext rfl (Prod.ext rfl (by
+      simp only [thetaDeriv_apply, thetaDerivInv_apply]; abel)))
 
 lemma hasFDerivAt_theta (f : C(E, E)) {q₀ : E} (hf : AnalyticAt ℝ f q₀) :
     HasFDerivAt (theta f)
@@ -258,7 +262,7 @@ theorem analyticAt_of_eq_const_add_smul_prim (f : C(E, E)) {q₀ : E} (hf : Anal
   have hEq : ∀ᶠ z in 𝓝 ((0 : ℝ), q₀), Y z = (T.symm (z.1, z.2, 0)).2.2 := by
     filter_upwards [hWsrc, hYeq] with z hz hze
     have hT : T (W z) = (z.1, z.2, 0) := by
-      show theta f (W z) = _
+      change theta f (W z) = _
       simp only [theta, W]
       rw [sub_sub, ← hze, sub_self]
     rw [← hT, T.left_inv hz]

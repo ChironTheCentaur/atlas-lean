@@ -57,7 +57,7 @@ def pointwiseMM {n : ℕ} (m : ContinuousMultilinearMap ℝ (fun _ : Fin n => E)
       funext j; by_cases hj : j = i
       · subst hj; simp
       · simp [Function.update_of_ne hj]
-    show m (fun j => Function.update h i (x + y) j k) =
+    change m (fun j => Function.update h i (x + y) j k) =
       m (fun j => Function.update h i x j k) + m (fun j => Function.update h i y j k)
     rw [e, e, e]; simp
   map_update_smul' h i a x := by
@@ -67,7 +67,7 @@ def pointwiseMM {n : ℕ} (m : ContinuousMultilinearMap ℝ (fun _ : Fin n => E)
       funext j; by_cases hj : j = i
       · subst hj; simp
       · simp [Function.update_of_ne hj]
-    show m (fun j => Function.update h i (a • x) j k) = a • m (fun j => Function.update h i x j k)
+    change m (fun j => Function.update h i (a • x) j k) = a • m (fun j => Function.update h i x j k)
     rw [e, e]; simp
 
 lemma norm_pointwiseMM_le {n : ℕ} (m : ContinuousMultilinearMap ℝ (fun _ : Fin n => E) F)
