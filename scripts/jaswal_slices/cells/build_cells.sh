@@ -85,6 +85,10 @@ one() {
   [ "$FF" = " --small" ] && [ $sm = 1 ] && est=$(( est * 18 / 10 ))   # small form: 1.7x private memory measured (S2275 e20_c0); eval: as stored
   # CPU of the build itself (user+sys of lake and lean), not wall time: lock waiting is not counted
   # at most SLOTS (default 3) cell builds at once in this container, whatever the number of drivers
+  # an estimate over BIGCELL_EST MB goes to the big-cell list untried: every cell at 15,300 coefficients (estimate
+  # 16,860) was killed at about 13 GB on all three tries, each holding the whole container for 8-12 min (helper 4,
+  # S2440 T001_b1_k011, 12 cells); the largest that passed in a 15 GB container had 16,346 (e191_c0)
+  [ "$est" -gt "${BIGCELL_EST:-16500}" ] && { echo "$cid DEFER oom=0 est=$est tier=big"; return; }
   me=$BASHPID; slotmem "$est" "$me"; fd=$SLOTFD
   # a build killed for memory (lean exit 137) is retried, at most twice, after the others have had a minute
   for try in 1 2 3; do
@@ -95,7 +99,10 @@ one() {
     grep -q "exited with code 137" "$LOG/$cid.log" || break; echo "$(date -u +%T) $cid OOMRETRY try=$try" >> "$LOG/oomretry.log"
     # an eval- or small-form cell that runs out of memory is regenerated in the stored form (same tier) and built again
     if [ $sm = 1 ]; then sm=0; G=${G%$FF}; echo "$(date -u +%T) $cid STORED fallback" >> "$LOG/oomretry.log"
-      case $tier in 1) $G --max-boxes ${T1BOXES:-2500};; *) $G --Br 44 --Bp 60;; esac > "$LOG/$cid.gen" 2>&1 || break; fi
+      case $tier in 1) $G --max-boxes ${T1BOXES:-2500};; *) $G --Br 44 --Bp 60;; esac > "$LOG/$cid.gen" 2>&1 || break
+      # the regenerated module needs the degree-16 conversion too (12-25: S2355 T001_b1_k011 e170_c0 failed on
+      # fastTab.matchesK16 vs matches, its stored fallback had not been through k16.sh)
+      scripts/jaswal_slices/cells/k16.sh "$SL" "$f" > "$LOG/$cid.k16" 2>&1 || { echo "$cid GENFAIL k16"; exec {fd}>&-; rm -f ${G4B_TMP:-/tmp}/g4b_mem.d/$me; return; }; fi
     sleep 60; done
   exec {fd}>&-; rm -f ${G4B_TMP:-/tmp}/g4b_mem.d/$me
   # killed for memory on every try (stored fallback included): too big for this container, not a wrong cell.
