@@ -395,4 +395,109 @@ theorem toReal_eLpNorm_le_of_pointwise {f : R3 → ℂ} (hf : AEStronglyMeasurab
 
 end L2Bound
 
+/-! ## Section 5: the CGO amplitude `χ e^{Φ♯}` -/
+
+section Amplitude
+
+open MathlibExt.Analysis.Scattering.BoundedMagneticCalderonIdentity3D
+  (cutoff contDiff_cutoff cutoff_eq_one hasCompactSupport_cutoff norm_cutoff_le pd_mul)
+
+/-- **The phase inputs at one scale `ε`, as a named hypothesis.** This is what the phase file
+(`BoundedMagneticCalderonPhase3D`: `mollR`, `exists_norm_pd_mollR_le`, `kuPhase_spec`, items 1-2
+of HANDOFF_M3c) provides for `A♯ = mollR ε A` and `Φ♯ = kuPhase ζ s ε A`, with one constant `Cp`:
+`A♯` smooth with `|A♯| ≤ a`, `|∂A♯| ≤ Cp ε⁻¹ a`; `Φ♯` smooth with `ζ·∇Φ♯ + i ζ·A♯ = 0`,
+`|Φ♯| ≤ Cp a`, `|∂Φ♯| ≤ Cp ε⁻¹ a`, `|∂∂Φ♯| ≤ Cp ε⁻² a`. -/
+def IsKUPhaseData (ζ : Fin 3 → ℂ) (ε a Cp : ℝ) (As : Fin 3 → R3 → ℂ) (Φ : R3 → ℂ) : Prop :=
+  (∀ j, ContDiff ℝ (⊤ : ℕ∞) (As j)) ∧ (∀ j x, ‖As j x‖ ≤ a) ∧
+  (∀ j x, ‖pd j (As j) x‖ ≤ Cp * ε⁻¹ * a) ∧ ContDiff ℝ (⊤ : ℕ∞) Φ ∧
+  (∀ x, ∑ j, ζ j * pd j Φ x + Complex.I * ∑ j, ζ j * As j x = 0) ∧
+  (∀ x, ‖Φ x‖ ≤ Cp * a) ∧ (∀ x j, ‖pd j Φ x‖ ≤ Cp * ε⁻¹ * a) ∧
+  (∀ x j k, ‖pd j (pd k Φ) x‖ ≤ Cp * ε⁻¹ ^ 2 * a)
+
+/-- The CGO amplitude `χ e^{Φ}`, `χ = 1` on `closedBall 0 (R + 1)`, `χ = 0` off
+`closedBall 0 (R + 2)`. -/
+def cgoAmp {R : ℝ} (hR : 0 < R) (Φ : R3 → ℂ) (x : R3) : ℂ :=
+  cutoff (r₁ := R + 1) (r₂ := R + 2) (by linarith) (by linarith) x * Complex.exp (Φ x)
+
+theorem contDiff_pd' {f : R3 → ℂ} (hf : ContDiff ℝ (⊤ : ℕ∞) f) (j : Fin 3) :
+    ContDiff ℝ (⊤ : ℕ∞) (pd j f) := by
+  unfold pd
+  exact (hf.fderiv_right (m := ((⊤ : ℕ∞) : WithTop ℕ∞)) (by simp)).clm_apply contDiff_const
+
+theorem pd_eqOn {f g : R3 → ℂ} {U : Set R3} (hU : IsOpen U) (h : Set.EqOn f g U) {x : R3}
+    (hx : x ∈ U) (j : Fin 3) : pd j f x = pd j g x := by
+  have : f =ᶠ[nhds x] g := Filter.eventuallyEq_of_mem (hU.mem_nhds hx) h
+  simp [pd, this.fderiv_eq]
+
+theorem pd_cexp {Φ : R3 → ℂ} (hΦ : ContDiff ℝ (⊤ : ℕ∞) Φ) (j : Fin 3) (x : R3) :
+    pd j (fun y ↦ Complex.exp (Φ y)) x = Complex.exp (Φ x) * pd j Φ x := by
+  have hd := (hΦ.differentiable (by simp)) x
+  have h : HasFDerivAt (fun y ↦ Complex.exp (Φ y)) (Complex.exp (Φ x) • fderiv ℝ Φ x) x :=
+    (Complex.hasDerivAt_exp (Φ x)).comp_hasFDerivAt x hd.hasFDerivAt
+  rw [pd, h.fderiv]
+  simp [pd]
+
+theorem pd_add_const_mul {f g : R3 → ℂ} (hf : ContDiff ℝ (⊤ : ℕ∞) f)
+    (hg : ContDiff ℝ (⊤ : ℕ∞) g) (c : ℂ) (j : Fin 3) (x : R3) :
+    pd j (fun y ↦ f y + c * g y) x = pd j f x + c * pd j g x := by
+  have hdf := (hf.differentiable (by simp)) x
+  have hdg := (hg.differentiable (by simp)) x
+  have h : HasFDerivAt (fun y ↦ f y + c * g y) (fderiv ℝ f x + c • fderiv ℝ g x) x :=
+    hdf.hasFDerivAt.add (hdg.hasFDerivAt.const_mul c)
+  rw [pd, h.fderiv]
+  simp [pd]
+
+variable {R : ℝ} (hR : 0 < R)
+
+theorem isTest_cgoAmp {Φ : R3 → ℂ} (hΦ : ContDiff ℝ (⊤ : ℕ∞) Φ) : IsTest (cgoAmp hR Φ) :=
+  ⟨(contDiff_cutoff _ _).mul (Complex.contDiff_exp.comp hΦ),
+    (hasCompactSupport_cutoff _ _).mul_right⟩
+
+theorem norm_cexp_le {z : ℂ} {M : ℝ} (h : ‖z‖ ≤ M) : ‖Complex.exp z‖ ≤ Real.exp M := by
+  rw [Complex.norm_exp]
+  exact Real.exp_le_exp.2 ((Complex.re_le_norm z).trans h)
+
+theorem norm_cgoAmp_le {Φ : R3 → ℂ} {M : ℝ} (hΦ : ∀ x, ‖Φ x‖ ≤ M) (x : R3) :
+    ‖cgoAmp hR Φ x‖ ≤ Real.exp M := by
+  rw [cgoAmp, norm_mul]
+  exact (mul_le_of_le_one_left (norm_nonneg _) (norm_cutoff_le _ _ x)).trans (norm_cexp_le (hΦ x))
+
+theorem cgoAmp_eqOn (Φ : R3 → ℂ) :
+    Set.EqOn (cgoAmp hR Φ) (fun y ↦ Complex.exp (Φ y)) (ball (0 : R3) (R + 1)) := fun y hy ↦ by
+  rw [cgoAmp, cutoff_eq_one _ _ (ball_subset_closedBall hy), one_mul]
+
+/-- The per-direction lower-order part of the residual of `e^{Φ}`. -/
+def cgoT (A As : Fin 3 → R3 → ℂ) (Φ : R3 → ℂ) (j : Fin 3) (x : R3) : ℂ :=
+  -Complex.I * A j x * pd j Φ x + A j x ^ 2 -
+    (pd j Φ x * (pd j Φ x + Complex.I * As j x) + (pd j (pd j Φ) x + Complex.I * pd j (As j) x))
+
+/-- **The residual of `χ e^{Φ♯}` inside the ball** (where `χ = 1`): the transport equation
+`ζ·∇Φ♯ + iζ·A♯ = 0` cancels the `O(s)` terms up to `2i ζ·(A - A♯)`. -/
+theorem ampG_cgoAmp {ζ : Fin 3 → ℂ} {A As : Fin 3 → R3 → ℂ} {q Φ : R3 → ℂ}
+    (hAs : ∀ j, ContDiff ℝ (⊤ : ℕ∞) (As j)) (hΦ : ContDiff ℝ (⊤ : ℕ∞) Φ)
+    (heq : ∀ x, ∑ j, ζ j * pd j Φ x + Complex.I * ∑ j, ζ j * As j x = 0)
+    {x : R3} (hx : x ∈ ball (0 : R3) (R + 1)) :
+    ampG ζ A q As (cgoAmp hR Φ) x = Complex.exp (Φ x) *
+      (2 * Complex.I * ∑ j, ζ j * (A j x - As j x) + (∑ j, cgoT A As Φ j x) + q x) := by
+  set E : R3 → ℂ := fun y ↦ Complex.exp (Φ y) with hE
+  have hEc : ContDiff ℝ (⊤ : ℕ∞) E := Complex.contDiff_exp.comp hΦ
+  have hb : ∀ y ∈ ball (0 : R3) (R + 1), cgoAmp hR Φ y = E y := fun y hy ↦ cgoAmp_eqOn hR Φ hy
+  have h1 : ∀ j, ∀ y ∈ ball (0 : R3) (R + 1), pd j (cgoAmp hR Φ) y = E y * pd j Φ y :=
+    fun j y hy ↦ by rw [pd_eqOn isOpen_ball (cgoAmp_eqOn hR Φ) hy j, pd_cexp hΦ]
+  have h2 : ∀ j, pd j (ampC As (cgoAmp hR Φ) j) x =
+      E x * (pd j (pd j Φ) x + Complex.I * pd j (As j) x) +
+        E x * pd j Φ x * (pd j Φ x + Complex.I * As j x) := fun j ↦ by
+    have hon : Set.EqOn (ampC As (cgoAmp hR Φ) j)
+        (fun y ↦ E y * (pd j Φ y + Complex.I * As j y)) (ball (0 : R3) (R + 1)) :=
+      fun y hy ↦ by
+        simp only [ampC]; rw [h1 j y hy, hb y hy]; ring
+    rw [pd_eqOn isOpen_ball hon hx j,
+      pd_mul hEc ((contDiff_pd' hΦ j).add (contDiff_const.mul (hAs j))) j x,
+      pd_add_const_mul (contDiff_pd' hΦ j) (hAs j), pd_cexp hΦ]
+  have hph := heq x
+  simp only [ampG, ampE, h2, h1 _ x hx, hb x hx, kuZero, cgoT, Fin.sum_univ_three] at hph ⊢
+  linear_combination (2 * E x) * hph
+
+end Amplitude
+
 end MathlibExt.Analysis.Scattering.BoundedMagneticCalderonAssembly3D
