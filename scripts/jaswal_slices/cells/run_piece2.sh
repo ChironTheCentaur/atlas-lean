@@ -52,7 +52,19 @@ cp "$R/table.json" "$L/table.json"
 # a restart keeps the earlier lines (their CPU counts in DONE) in cells.prev
 [ -s "$R/cells.out" ] && cat "$R/cells.out" >> "$R/cells.prev"
 DONELIST=$R/done.tsv scripts/jaswal_slices/cells/build_cells.sh "$D" "$SL" "$PC" "$TY" "$J" "$L" > "$R/cells.out" 2>&1
-if grep -qv "PASS\|SKIP" "$R/cells.out"; then echo "some cells FAILED:"; grep -v "PASS\|SKIP" "$R/cells.out"; exit 1; fi
+# CORNERS=0 (degree 16 until the corner thread has a rule): a cell failing tiers 1 and 2 is DEFERred, not tried at tier 3.
+# If the deferred cells are the only ones not passing, each goes to the corner list (one line per cell, kept once) and
+# the piece stops PARTIAL (exit 5): its passing cells stay, no piece module or gate until the corners are settled.
+if grep -qv "PASS\|SKIP" "$R/cells.out"; then
+  if ! grep -v "PASS\|SKIP" "$R/cells.out" | grep -qv "^[^ ]* DEFER"; then
+    GL=${GENFAIL_LIST:-/mnt/project-files/board-1215-sidework/BB7-T2f/g4/corner-k16/GENFAIL.tsv}; mkdir -p "$(dirname "$GL")"
+    grep "^[^ ]* DEFER" "$R/cells.out" | while read -r c _ fl bx; do
+      ( flock 8; [ -s "$GL" ] || printf 'slice\tpiece\tcell\tstatus\tboxes_failing\tboxes\twhen\tdump\n' > "$GL"
+        grep -q "^$SL	$PC	$c	" "$GL" || printf '%s\t%s\t%s\tGENFAIL tiers 1-2 (tier 3 not tried)\t%s\t%s\t%s\t%s\n' "$SL" "$PC" "$c" "${fl#fail=}" "${bx#boxes=}" "$(date -u +%FT%TZ)" "dumps/${SL}_${PC}_$c.dump.tsv.gz" >> "$GL" ) 8> "$GL.lock"
+    done
+    echo "PARTIAL: $(grep -c "^[^ ]* DEFER" "$R/cells.out") cells deferred to the corner list $GL"; exit 5
+  fi
+  echo "some cells FAILED:"; grep -v "PASS\|SKIP" "$R/cells.out"; exit 1; fi
 echo "[$(date -u +%T)] piece + gate"
 python3 -I scripts/jaswal_slices/cells/gen_piece.py "$D" "$DP/Pieces/$PC.lean" --slice "$SL" --piece "$PC" \
   --tname "$TY" --cls "$CLS" --branch "$BR" --combo "$CO" || exit 1

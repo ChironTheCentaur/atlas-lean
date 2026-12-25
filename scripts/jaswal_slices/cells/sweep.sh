@@ -34,8 +34,9 @@ grep -v '^#' "$Q" | while IFS=$'\t' read -r n rel sl ty br co nc fg; do
   # a piece without cells has nothing to plant in: its slice's plants run on another piece (SWEEP_QUEUE full_gate)
   [ "$nc" = 0 ] && fg=0
   scripts/jaswal_slices/cells/prep_slice.sh "$DEP" "$rel" "$sl" || { echo "batch $n PREP FAILED"; echo "prep" > "$RUNS/claims/$n.failed"; continue; }
-  GATE_FULL=$fg scripts/jaswal_slices/cells/run_piece3.sh "$DEP" "$rel" "$sl" "$ty" "$br" "$co" "$J" "$RUNS" ||
-    { echo "batch $n FAILED"; date -u +%FT%TZ > "$RUNS/claims/$n.failed"; }
+  GATE_FULL=$fg scripts/jaswal_slices/cells/run_piece3.sh "$DEP" "$rel" "$sl" "$ty" "$br" "$co" "$J" "$RUNS"; prc=$?
+  if [ $prc = 5 ]; then echo "batch $n PARTIAL (corner cells deferred)"; date -u +%FT%TZ > "$RUNS/claims/$n.partial"
+  elif [ $prc != 0 ]; then echo "batch $n FAILED"; date -u +%FT%TZ > "$RUNS/claims/$n.failed"; fi
   echo "[$(date -u +%FT%TZ)] batch $n end"
 done
 echo "[$(date -u +%FT%TZ)] $OWNER: queue walked"

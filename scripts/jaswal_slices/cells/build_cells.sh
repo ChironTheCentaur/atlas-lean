@@ -64,7 +64,7 @@ one() {
   g0=$(date +%s); tier=1
   $G --max-boxes ${T1BOXES:-2500} > "$LOG/$cid.gen" 2>&1 || { tier=2; $G --Br 44 --Bp 60 > "$LOG/$cid.gen" 2>&1; } || {
     if [ "${CORNERS:-0}" = 1 ]; then tier=3; [ $sm = 1 ] && { sm=0; G=${G%$FF}; }; $G --Br 64 --Bp 80 --depth 60 --max-boxes 150000 > "$LOG/$cid.gen" 2>&1 || { echo "$cid GENFAIL tier=3"; return; }
-    else echo "$cid DEFER"; return; fi; }
+    else echo "$cid DEFER fail=$(python3 -I -c 'import json,sys; s=json.loads(open(sys.argv[1]).readline())["stats"]; print("%d boxes=%d" % (s["fail"], s["boxes"]))' "$LOG/$cid.gen" 2>/dev/null)"; return; fi; }
   scripts/jaswal_slices/cells/k16.sh "$SL" "$f" > "$LOG/$cid.k16" 2>&1 || { echo "$cid GENFAIL k16"; return; }
   gs=$(( $(date +%s) - g0 ))
   s=$(date +%s)

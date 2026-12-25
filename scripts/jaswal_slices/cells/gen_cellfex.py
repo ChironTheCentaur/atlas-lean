@@ -35,6 +35,7 @@ ap.add_argument('--stats', default='')
 ap.add_argument('--small', action='store_true')   # piece and Gram nets computed in Lean (T2a/FastNet), not stored
 ap.add_argument('--eval', action='store_true')    # every net computed while elaborating (T2a/EvalNat, T2a/FastNet), not stored; the checks are the stored form's
 ap.add_argument('--egroup', type=float, default=6e7)
+ap.add_argument('--fail-list', default=None)   # write each failing box (depth/budget, t-box per axis) as JSON lines; output only
 ap.add_argument('--max-boxes', type=int, default=40000)   # tree budget (cells that pass need < 10^4)
 args = ap.parse_args()
 
@@ -451,7 +452,10 @@ def pick_axis(xx, depth):
     return ba
 
 
-def search(xx, yy, depth):
+FAILS = []
+
+
+def search(xx, yy, depth, path=()):
     stats['boxes'] += 1
     stats['maxdepth'] = max(stats['maxdepth'], depth)
     lf = leaf(xx, yy)
@@ -460,9 +464,11 @@ def search(xx, yy, depth):
         return lf
     if depth >= args.depth or stats['boxes'] > args.max_boxes:
         stats['fail'] += 1
+        if args.fail_list is not None:
+            FAILS.append((depth >= args.depth, path))
         return 'F'
     a = pick_axis(xx, depth)
-    return [a] + [search(EN.halve(xx, a, s_, False), EN.halve(yy, a, s_, True), depth + 1) for s_ in (0, 1)]
+    return [a] + [search(EN.halve(xx, a, s_, False), EN.halve(yy, a, s_, True), depth + 1, path + ((a, s_),)) for s_ in (0, 1)]
 
 
 tree = search(x_tot, y_tot, 0)
@@ -471,6 +477,16 @@ info = dict(cid=args.cid, shape=shape, pieces=[dict(dg=p['dg'], F=p['F']) for p 
 print(json.dumps(info))
 if args.stats:
     json.dump(info, open(args.stats, 'w'))
+if args.fail_list is not None:
+    with open(args.fail_list, 'w') as fl:
+        for dl, pth in FAILS:
+            box = [[Fraction(0), Fraction(1)] for _ in range(3)]   # cell coordinates t in [0,1]^3, halved along each split
+            for a, s_ in pth:
+                lo, hi = box[a]; mid = (lo + hi) / 2
+                box[a] = [lo, mid] if s_ == 0 else [mid, hi]
+            fl.write(json.dumps(dict(reason='depth' if dl else 'budget', depth=len(pth),
+                                     path=''.join('%d%d' % (a, s_) for a, s_ in pth),
+                                     box=[[str(lo), str(hi)] for lo, hi in box])) + '\n')
 if stats['fail']:
     sys.exit(2)
 

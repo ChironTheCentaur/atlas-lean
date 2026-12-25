@@ -11,6 +11,18 @@ DP=MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2f/Slices/$SL
 [ -f "$R/DONE" ] && { echo "$SL $PC already DONE"; exit 0; }
 t0=$(date +%s)
 scripts/jaswal_slices/cells/run_piece2.sh "$DEP" "$REL" "$SL" "$TY" "$BR" "$CO" "$J" "$RUNS"; rc=$?
+if [ $rc -eq 5 ]; then   # corner cells deferred (run_piece2.sh): keep the passing cells (done list, local modules), drop the dump
+  nd=$(grep -c "^[^ ]* DEFER" "$R/cells.out"); np=$(grep -c " PASS \| SKIP" "$R/cells.out")
+  printf 'slice %s piece %s cells_pass %s deferred %s PARTIAL (corner cells, tier 3 not tried)\n' "$SL" "$PC" "$np" "$nd" > "$R/PARTIAL"
+  # each deferred cell's slice of the dump (its own rows + P/T/END, which is all gen_cellfex.py reads for it: same
+  # output as the full dump, checked on S2385 T000_b0_k011 e1_c0) goes next to the corner list, then the dump goes
+  GD=$(dirname "${GENFAIL_LIST:-/mnt/project-files/board-1215-sidework/BB7-T2f/g4/corner-k16/GENFAIL.tsv}")/dumps; mkdir -p "$GD"
+  Dl=${WORK:-/home/user/work}/cells/${SL}_$PC.tsv; keep=0
+  if [ -s "$Dl" ]; then for c in $(grep "^[^ ]* DEFER" "$R/cells.out" | cut -d' ' -f1); do o=$GD/${SL}_${PC}_$c.dump.tsv.gz
+    awk -F'\t' -v c="$c" '$1=="P"||$1=="T"||$1=="END"||$1==c' "$Dl" | gzip > "$o.tmp" &&
+      gunzip -c "$o.tmp" | awk -F'\t' -v c="$c" '$1==c && $2=="OK"{k=1} END{exit !k}' && mv "$o.tmp" "$o" || keep=1; done
+    [ $keep = 0 ] && rm -f "$Dl"; fi
+  cat "$R/PARTIAL"; exit 5; fi
 v=$(grep "^VERDICT" "$R/GATE.md" 2>/dev/null | tail -1)
 n=$(grep -c " PASS \| SKIP" "$R/cells.out" 2>/dev/null); nf=$(grep -vc " PASS \| SKIP" "$R/cells.out" 2>/dev/null)
 cpu=$(cat "$R/cells.prev" "$R/cells.out" 2>/dev/null | grep -o "cpu=[0-9]*" | cut -d= -f2 | paste -sd+ | bc 2>/dev/null)
