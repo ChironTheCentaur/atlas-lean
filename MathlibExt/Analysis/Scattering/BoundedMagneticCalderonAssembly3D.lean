@@ -572,4 +572,172 @@ theorem norm_ampG_cgoAmp_le {R : ℝ} (hR : 0 < R) {ζ : Fin 3 → ℂ} {s ε a 
 
 end Size
 
+/-! ## Section 7: the CGO solutions -/
+
+section CGO
+
+theorem integral_mul_pd_test {b φ : R3 → ℂ} (hb : IsTest b) (hφ : IsTest φ) (j : Fin 3) :
+    ∫ x, b x * pd j φ x = -∫ x, pd j b x * φ x := by
+  set bS : 𝓢(R3, ℂ) := hb.2.toSchwartzMap hb.1
+  set φS : 𝓢(R3, ℂ) := hφ.2.toSchwartzMap hφ.1
+  have hb' : pd j b = fun x ↦ ∂_{ej j} bS x := funext fun x ↦ by rw [← pd_schwartz bS j x]; rfl
+  have hφ' : pd j φ = fun x ↦ ∂_{ej j} φS x := funext fun x ↦ by rw [← pd_schwartz φS j x]; rfl
+  have := integral_bilinear_lineDerivOp_right_eq_neg_left (μ := volume) bS φS
+    (ContinuousLinearMap.mul ℝ ℂ) (ej j)
+  simp only [ContinuousLinearMap.mul_apply'] at this
+  rw [hb', hφ']
+  exact this
+
+theorem rpow_neg_half_mul_sqrt {s : ℝ} (hs : 0 < s) : s ^ (-(1 / 2) : ℝ) * Real.sqrt s = 1 := by
+  rw [Real.sqrt_eq_rpow, ← Real.rpow_add hs]; norm_num
+
+theorem rpow_neg_half_mul_self {s : ℝ} (hs : 0 < s) :
+    s ^ (-(1 / 2) : ℝ) * s ^ (-(1 / 2) : ℝ) = s⁻¹ := by
+  rw [← Real.rpow_add hs]; norm_num; exact Real.rpow_neg_one s
+
+theorem sqrt_mul_rpow_neg_half {s : ℝ} (hs : 0 < s) :
+    Real.sqrt s * s ^ (-(1 / 2) : ℝ) = 1 := by
+  rw [mul_comm, rpow_neg_half_mul_sqrt hs]
+
+/-- The `X^{-1/2}` size of the residual of `χ e^{Φ♯}`:
+`N = √s K₁ ∑ⱼ ‖Aⱼ - A♯ⱼ‖_{L²} + s^{-1/2} K₂ ε⁻²`. -/
+theorem norm_kuWeak_cgoAmp_le (R a Q₀ Cp : ℝ) (hR : 0 < R) (ha : 0 ≤ a) (hQ : 0 ≤ Q₀)
+    (hCp : 0 ≤ Cp) :
+    ∃ K₁ K₂ : ℝ, 0 ≤ K₁ ∧ 0 ≤ K₂ ∧ ∀ (ζ : Fin 3 → ℂ) (s ε : ℝ), IsCRZeta ζ s → 1 ≤ s →
+      0 < ε → ε ≤ 1 → ∀ (A As : Fin 3 → R3 → ℂ) (q Φ : R3 → ℂ), (∀ j, MemLp (A j) ⊤ volume) →
+      MemLp q ⊤ volume → (∀ j x, ‖A j x‖ ≤ a) → (∀ x, ‖q x‖ ≤ Q₀) →
+      IsKUPhaseData ζ ε a Cp As Φ → (∀ j, MemLp (fun x ↦ A j x - As j x) 2 volume) →
+      ∀ v : 𝓢(R3, ℂ), (∀ x : R3, R < ‖x‖ → v x = 0) →
+        ‖kuWeak ζ A q (cgoAmp hR Φ) (fun j ↦ pd j (cgoAmp hR Φ)) (fun x ↦ conj (v x))‖ ≤
+          (Real.sqrt s * K₁ * ∑ j, (eLpNorm (fun x ↦ A j x - As j x) 2 volume).toReal +
+            s ^ (-(1 / 2) : ℝ) * K₂ * ε⁻¹ ^ 2) * crX ζ s (1 / 2) v := by
+  set K := Real.exp (Cp * a) with hK
+  set V := (volume (closedBall (0 : R3) R) ^ (1 / 2 : ℝ)).toReal with hV
+  have hK0 : 0 ≤ K := (Real.exp_pos _).le
+  have hV0 : 0 ≤ V := ENNReal.toReal_nonneg
+  have hM0 : 0 ≤ 3 * cgoM a Cp + Q₀ := by unfold cgoM; positivity
+  refine ⟨16 * K, K * (3 * cgoM a Cp + Q₀) * V, by positivity, by positivity, ?_⟩
+  intro ζ s ε hζ hs1 hε hε1 A As q Φ hAm hqm hA hq hP hD v hv
+  have hs : 0 < s := by linarith
+  have hbT := isTest_cgoAmp hR hP.2.2.2.1
+  set D : ℝ := ∑ j, (eLpNorm (fun x ↦ A j x - As j x) 2 volume).toReal with hDdef
+  have hD0 : 0 ≤ D := Finset.sum_nonneg fun j _ ↦ ENNReal.toReal_nonneg
+  have base := norm_kuWeak_amp_le hζ hs1 hAm hqm hP.1 hbT v hv
+  -- the `L²` part, inside the ball
+  have hGn : (eLpNorm ((closedBall (0 : R3) R).indicator (ampG ζ A q As (cgoAmp hR Φ))) 2
+      volume).toReal ≤ K * 4 * s * D + K * (3 * cgoM a Cp + Q₀) * ε⁻¹ ^ 2 * V := by
+    have hgm : AEStronglyMeasurable ((closedBall (0 : R3) R).indicator
+        (ampG ζ A q As (cgoAmp hR Φ))) volume :=
+      ((memLp_ampG hAm hqm hP.1 hbT).indicator
+        (measurableSet_closedBall (x := (0 : R3)) (ε := R)).nullMeasurableSet).aestronglyMeasurable
+    have := toReal_eLpNorm_le_of_pointwise hgm hD (c₁ := K * 4 * s)
+      (c₂ := K * (3 * cgoM a Cp + Q₀) * ε⁻¹ ^ 2) (by positivity) (by positivity)
+      (measurableSet_closedBall (x := (0 : R3)) (ε := R)) measure_closedBall_lt_top.ne
+      (fun x ↦ by
+        by_cases hx : x ∈ closedBall (0 : R3) R
+        · rw [Set.indicator_of_mem hx, Set.indicator_of_mem hx]
+          have hx' : x ∈ ball (0 : R3) (R + 1) := by
+            rw [mem_closedBall_zero_iff] at hx; rw [mem_ball_zero_iff]; linarith
+          have := norm_ampG_cgoAmp_le hR hζ hε hε1 ha hQ hCp hA hq hP hx'
+          nlinarith
+        · rw [Set.indicator_of_notMem hx, Set.indicator_of_notMem hx, norm_zero, add_zero]
+          exact mul_nonneg (by positivity) (Finset.sum_nonneg fun j _ ↦ norm_nonneg _))
+    rw [← hDdef, ← hV] at this
+    linarith
+  -- the divergence remainder
+  have hHn : ∀ j, (eLpNorm (ampH A As (cgoAmp hR Φ) j) 2 volume).toReal ≤ K * D := by
+    intro j
+    have := toReal_eLpNorm_le_of_pointwise (memLp_ampH hAm hP.1 hbT j).aestronglyMeasurable hD
+      (c₁ := K) (c₂ := 0) hK0 le_rfl MeasurableSet.empty (by simp) (fun x ↦ by
+        simp only [Set.indicator_empty, add_zero]
+        have hb := norm_cgoAmp_le hR hP.2.2.2.2.2.1 x
+        have hle : ‖A j x - As j x‖ ≤ ∑ k, ‖A k x - As k x‖ :=
+          Finset.single_le_sum (f := fun k ↦ ‖A k x - As k x‖) (fun k _ ↦ norm_nonneg _)
+            (Finset.mem_univ j)
+        rw [ampH, norm_mul, norm_mul, Complex.norm_I, one_mul]
+        calc ‖A j x - As j x‖ * ‖cgoAmp hR Φ x‖ ≤ (∑ k, ‖A k x - As k x‖) * K :=
+              mul_le_mul hle hb (norm_nonneg _) (Finset.sum_nonneg fun k _ ↦ norm_nonneg _)
+          _ = K * ∑ k, ‖A k x - As k x‖ := mul_comm _ _)
+    rw [← hDdef, zero_mul, add_zero] at this
+    exact this
+  have hHs : ∑ j, (eLpNorm (ampH A As (cgoAmp hR Φ) j) 2 volume).toReal ≤ 3 * (K * D) := by
+    rw [Fin.sum_univ_three]; linarith [hHn 0, hHn 1, hHn 2]
+  refine base.trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+  have hsq : 0 ≤ Real.sqrt s := Real.sqrt_nonneg _
+  have hrp : 0 ≤ s ^ (-(1 / 2) : ℝ) := Real.rpow_nonneg hs.le _
+  have e1 : s ^ (-(1 / 2) : ℝ) * s = Real.sqrt s := by
+    calc s ^ (-(1 / 2) : ℝ) * s = s ^ (-(1 / 2) : ℝ) * (Real.sqrt s * Real.sqrt s) := by
+          rw [Real.mul_self_sqrt hs.le]
+      _ = (s ^ (-(1 / 2) : ℝ) * Real.sqrt s) * Real.sqrt s := by ring
+      _ = Real.sqrt s := by rw [rpow_neg_half_mul_sqrt hs, one_mul]
+  calc s ^ (-(1 / 2) : ℝ) * (eLpNorm ((closedBall (0 : R3) R).indicator
+          (ampG ζ A q As (cgoAmp hR Φ))) 2 volume).toReal +
+        4 * Real.sqrt s * ∑ j, (eLpNorm (ampH A As (cgoAmp hR Φ) j) 2 volume).toReal
+      ≤ s ^ (-(1 / 2) : ℝ) * (K * 4 * s * D + K * (3 * cgoM a Cp + Q₀) * ε⁻¹ ^ 2 * V) +
+        4 * Real.sqrt s * (3 * (K * D)) :=
+        add_le_add (mul_le_mul_of_nonneg_left hGn hrp)
+          (mul_le_mul_of_nonneg_left hHs (by positivity))
+    _ = Real.sqrt s * (16 * K) * D + s ^ (-(1 / 2) : ℝ) * (K * (3 * cgoM a Cp + Q₀) * V) *
+          ε⁻¹ ^ 2 := by
+        have : s ^ (-(1 / 2) : ℝ) * (K * 4 * s * D) = Real.sqrt s * (4 * K * D) := by
+          rw [← e1]; ring
+        rw [mul_add, this]; ring
+
+/-- **Krupchyk–Uhlmann CGO solutions, assembled** (conditional on the phase inputs
+`IsKUPhaseData`, which the phase file provides). For `R > 0`, `a, Q₀, Cp ≥ 0` there are constants
+such that for every CGO vector `ζ` of size `s ≥ S`, scale `0 < ε ≤ 1`, bounded complex `A`, `q`,
+and phase data `(A♯, Φ♯)` at scale `ε`, there is `r ∈ H¹(ℝ³)` with
+* `‖r‖_{L²} ≤ C (K₁ ∑ⱼ ‖Aⱼ - A♯ⱼ‖_{L²} + K₂ ε⁻² / s)`,
+* `‖∇r‖_{L²} ≤ 4C (s K₁ ∑ⱼ ‖Aⱼ - A♯ⱼ‖_{L²} + K₂ ε⁻²)`,
+* `u = e^{-x·ζ}(χ e^{Φ♯} + r)` a weak solution of `L_{A,q} u = 0` in `ball 0 R'`, `R' ≤ R`.
+With `ε = s^{-1/4}` and `A♯ = A ⋆ ρ_ε → A` in `L²` this is KU's `‖r‖_{H¹_scl} = o(1)`. -/
+theorem exists_cgo_ku (R a Q₀ Cp : ℝ) (hR : 0 < R) (ha : 0 ≤ a) (hQ : 0 ≤ Q₀) (hCp : 0 ≤ Cp) :
+    ∃ C S K₁ K₂ : ℝ, 0 ≤ C ∧ 1 ≤ S ∧ 0 ≤ K₁ ∧ 0 ≤ K₂ ∧
+      ∀ (ζ : Fin 3 → ℂ) (s ε : ℝ), S ≤ s → IsCRZeta ζ s → 0 < ε → ε ≤ 1 →
+      ∀ (A As : Fin 3 → R3 → ℂ) (q Φ : R3 → ℂ), (∀ j, MemLp (A j) ⊤ volume) →
+      MemLp q ⊤ volume → (∀ j x, ‖A j x‖ ≤ a) → (∀ x, ‖q x‖ ≤ Q₀) →
+      IsKUPhaseData ζ ε a Cp As Φ → (∀ j, MemLp (fun x ↦ A j x - As j x) 2 volume) →
+      ∃ (r : L2) (G : Fin 3 → L2),
+        ‖r‖ ≤ C * (K₁ * ∑ j, (eLpNorm (fun x ↦ A j x - As j x) 2 volume).toReal +
+          K₂ * (ε⁻¹ ^ 2 / s)) ∧
+        (∀ j, ‖G j‖ ≤ 4 * C * (s * K₁ * ∑ j, (eLpNorm (fun x ↦ A j x - As j x) 2 volume).toReal +
+          K₂ * ε⁻¹ ^ 2)) ∧
+        (∀ φ, IsTest φ → ∀ j, ∫ x, r x * pd j φ x = -∫ x, G j x * φ x) ∧
+        ∀ R' : ℝ, R' ≤ R → IsMagSol R' A q (fun x ↦ ez (-ζ) x * (cgoAmp hR Φ x + r x)) := by
+  obtain ⟨C, S, hC, hS, hsol⟩ := exists_cgo_of_amp R a Q₀ hR ha hQ
+  obtain ⟨K₁, K₂, hK₁, hK₂, hN⟩ := norm_kuWeak_cgoAmp_le R a Q₀ Cp hR ha hQ hCp
+  refine ⟨C, S, K₁, K₂, hC, hS, hK₁, hK₂, ?_⟩
+  intro ζ s ε hs hζ hε hε1 A As q Φ hAm hqm hA hq hP hD
+  have hs1 : 1 ≤ s := hS.trans hs
+  have hs0 : 0 < s := by linarith
+  have hbT := isTest_cgoAmp hR hP.2.2.2.1
+  set D : ℝ := ∑ j, (eLpNorm (fun x ↦ A j x - As j x) 2 volume).toReal with hDdef
+  have hD0 : 0 ≤ D := Finset.sum_nonneg fun j _ ↦ ENNReal.toReal_nonneg
+  set N := Real.sqrt s * K₁ * D + s ^ (-(1 / 2) : ℝ) * K₂ * ε⁻¹ ^ 2 with hNdef
+  have hN0 : 0 ≤ N := by
+    have := Real.rpow_nonneg hs0.le (-(1 / 2) : ℝ)
+    positivity
+  obtain ⟨r, G, hr, hG, hw, hm⟩ := hsol ζ s hs hζ A q hAm hqm hA hq (cgoAmp hR Φ)
+    (fun j ↦ pd j (cgoAmp hR Φ)) (memLp_two_of_test hbT.1.continuous hbT.2)
+    (fun j ↦ memLp_two_of_test (continuous_pd hbT.1 j) (hasCompactSupport_pd hbT.2 j))
+    (fun φ hφ j ↦ integral_mul_pd_test hbT hφ j) N hN0
+    (fun v hv ↦ hN ζ s ε hζ hs1 hε hε1 A As q Φ hAm hqm hA hq hP hD v hv)
+  refine ⟨r, G, hr.trans (le_of_eq ?_), fun j ↦ (hG j).trans (le_of_eq ?_), hw, hm⟩
+  · rw [hNdef]
+    have h1 := rpow_neg_half_mul_sqrt hs0
+    have h2 := rpow_neg_half_mul_self hs0
+    calc s ^ (-(1 / 2) : ℝ) * (C * (Real.sqrt s * K₁ * D + s ^ (-(1 / 2) : ℝ) * K₂ * ε⁻¹ ^ 2))
+        = C * ((s ^ (-(1 / 2) : ℝ) * Real.sqrt s) * K₁ * D +
+            (s ^ (-(1 / 2) : ℝ) * s ^ (-(1 / 2) : ℝ)) * K₂ * ε⁻¹ ^ 2) := by ring
+      _ = _ := by rw [h1, h2]; field_simp
+  · rw [hNdef]
+    have h1 := sqrt_mul_rpow_neg_half hs0
+    have h3 : Real.sqrt s * Real.sqrt s = s := Real.mul_self_sqrt hs0.le
+    calc 4 * Real.sqrt s * (C * (Real.sqrt s * K₁ * D + s ^ (-(1 / 2) : ℝ) * K₂ * ε⁻¹ ^ 2))
+        = 4 * C * ((Real.sqrt s * Real.sqrt s) * K₁ * D +
+            (Real.sqrt s * s ^ (-(1 / 2) : ℝ)) * K₂ * ε⁻¹ ^ 2) := by ring
+      _ = _ := by rw [h1, h3]; ring
+
+end CGO
+
 end MathlibExt.Analysis.Scattering.BoundedMagneticCalderonAssembly3D
