@@ -33,8 +33,8 @@ of `ξ₁(x, p)`), the ray `y_x(s) = π (metricFlow s (p, Θ x))` and the chart 
 The final step `U = M₁°` is `isPreconnected_subset_of_relClopen` (`YiFocusClopen3D`).
 
 Named inputs: `C³` dependence of `Θ` on `x` (global `C³` for the uniform bound; Yi's matched
-covector is locally `C³`; cutting a local family off to a global one is not done here), transversality of the
-chart to the rays, the Prop 3.1 dichotomy for nearby `x` (`yi_prop31_focus_dichotomy` gives it
+covector is locally `C³`; cutting a local family off to a global one is not done here),
+transversality of the chart to the rays, the Prop 3.1 dichotomy for nearby `x` (`yi_prop31_focus_dichotomy` gives it
 along each ray under Yi's condition), and compactness of `M₂` for extracting `F xⱼ → y` (used in
 Yi's proof, not formalized here). Not done: one statement over all of `Σ` and `M₁°` (needs `Σ` as
 an embedded surface with chart changes; same gap as Prop 3.2, rung W2), and wiring `Θ` to the
