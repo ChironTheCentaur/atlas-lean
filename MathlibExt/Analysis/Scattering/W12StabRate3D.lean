@@ -796,7 +796,7 @@ set_option maxHeartbeats 1600000 in
 -- `avg_trNormQT_le_ennreal` with the data error inside the averages
 /-- **SB6b, `ℝ≥0∞` form, frame-dependent data error.** As `avg_trNormQT_le_ennreal`, but the input
 `FrameDataBound … (Dd τ U).toReal` is asked only for the piece data the proof uses
-(`P.η = η₀`, `HabRealise6`) and its size `Dd τ U` may vary with `τ` and the rotation `U`
+(`P.η = η₀`, `HabRealise6`) and only where `Dd τ U ≠ ⊤`, and its size `Dd τ U` may vary with `τ` and the rotation `U`
 (jointly measurable); it enters as `𝔸_T 𝔼_U Dd`. -/
 theorem avg_trNormQT_le_ennreal_rot
     (hh₁ : MemLp h₁ 2 volume) (hB₁ : ∀ x, |h₁ x| ≤ B) (hR₁ : ∀ y, R < ‖y‖ → h₁ y = 0)
@@ -818,7 +818,7 @@ theorem avg_trNormQT_le_ennreal_rot
     (hρ₁ : 0 < ρ₁) (hρ₂ : 0 < ρ₂) (hlam : 0 < lam)
     (Dd : ℝ → Rot → ℝ≥0∞) (hDm : Measurable (Function.uncurry Dd))
     (hD : ∀ (τ : ℝ) (hτ : τ ∈ Icc T (2 * T)) (U : Rot) (P : PieceData τ (F.map (rotU U).symm)),
-      P.η = η₀ → HabRealise6 τ (F.map (rotU U).symm) P.Φ P.DΦ →
+      P.η = η₀ → HabRealise6 τ (F.map (rotU U).symm) P.Φ P.DΦ → Dd τ U ≠ ⊤ →
         FrameDataBound hh₁ hB₁ hh₂ hB₂ hT hτ P (norm_rot_e3 he3 U) (Dd τ U).toReal) :
     avgT T (fun τ => dirAvg (trNormQT hη hηc h₁ h₂ T τ) F e3) ≤
       avgT T (fun τ => ∫⁻ U, Dd τ U ∂rotRho) +
@@ -893,11 +893,13 @@ theorem avg_trNormQT_le_ennreal_rot
   have key := avgT_dirAvg_le_of_frameBound_rot (Φ := trNormQT hη hηc h₁ h₂ T) hT0 F e3
     (Kmol B h₁ h₂ hh₁ hh₂ T) (measurable_Kmol hh₁ hh₂ T) (Kmol_nonneg hh₁ hh₂ T) A hAm MA Dd hDm
     hlam (fun τ hτ U => by
+      by_cases hDt : Dd τ U = ⊤
+      · rw [hDt, add_top]; exact le_top
       obtain ⟨P, hPη, hR6⟩ := exists_pieceData (by linarith [hτ.1] : 1 ≤ τ) (F.map (rotU U).symm)
         hη0 hη0c
       refine (trNormQT_le_frameA_err hh₁ hB₁ hR₁ hw₁ ha₁ hh₂ hB₂ hR₂ hw₂ ha₂ hT hτ _
         (norm_rot_e3 he3 U) (inner_rot_e1 h13 U) (inner_rot_e2 h23 U) P hPη hR6 h01 hone φ hφ
-        hηφ hη hηc (hD τ hτ U P hPη hR6)).trans ?_
+        hηφ hη hηc (hD τ hτ U P hPη hR6 hDt)).trans ?_
       gcongr
       exact ENNReal.ofReal_toReal_le)
   refine key.trans ?_
@@ -985,7 +987,7 @@ theorem avg_trNormQT_le_rot
     (hρ₁ : 0 < ρ₁) (hρ₂ : 0 < ρ₂) (hlam : 0 < lam)
     (Dd : ℝ → Rot → ℝ≥0∞) (hDm : Measurable (Function.uncurry Dd))
     (hD : ∀ (τ : ℝ) (hτ : τ ∈ Icc T (2 * T)) (U : Rot) (P : PieceData τ (F.map (rotU U).symm)),
-      P.η = η₀ → HabRealise6 τ (F.map (rotU U).symm) P.Φ P.DΦ →
+      P.η = η₀ → HabRealise6 τ (F.map (rotU U).symm) P.Φ P.DΦ → Dd τ U ≠ ⊤ →
         FrameDataBound hh₁ hB₁ hh₂ hB₂ hT hτ P (norm_rot_e3 he3 U) (Dd τ U).toReal) :
     avgT T (fun τ => dirAvg (trNormQT hη hηc h₁ h₂ T τ) F e3) ≤
       ENNReal.ofReal (stabRate B (∫ y, ‖a₁ y‖ ^ 2) (∫ y, ‖a₂ y‖ ^ 2) ω₁ ω₂ T T₀ T' ρ₁ ρ₂ lam) +

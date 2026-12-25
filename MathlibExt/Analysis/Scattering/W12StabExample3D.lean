@@ -161,7 +161,7 @@ theorem stability_w12_example {T T₀ T' ρ₁ ρ₂ lamA ρ lam T₁ : ℝ} (hT
     (Dd : ℝ → Rot → ℝ≥0∞) (hDm : Measurable (Function.uncurry Dd))
     (hD : ∀ (τ : ℝ) (hτ : τ ∈ Icc T (2 * T)) (U : Rot)
       (P : PieceData τ (stdFrame3.map (rotU U).symm)), P.η = (fun x => cutBump 1 x) →
-        HabRealise6 τ (stdFrame3.map (rotU U).symm) P.Φ P.DΦ →
+        HabRealise6 τ (stdFrame3.map (rotU U).symm) P.Φ P.DΦ → Dd τ U ≠ ⊤ →
         FrameDataBound (one_habConductivityW12.memLp_habF 2)
           (abs_habF_le_left one_habConductivityW12 1 (5 / 4))
           (betaW_habConductivityW12.memLp_habF 2) (abs_habF_le_right betaW_habConductivityW12 1 1)

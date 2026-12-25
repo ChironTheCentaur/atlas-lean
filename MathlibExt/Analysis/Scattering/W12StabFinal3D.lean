@@ -276,7 +276,7 @@ theorem lintegral_ball_limSym_le
     (hρ₁ : 0 < ρ₁) (hρ₂ : 0 < ρ₂) (hlam : 0 < lam) (hρ : 0 < ρ) (hρT : ρ ≤ T)
     (Dd : ℝ → Rot → ℝ≥0∞) (hDm : Measurable (Function.uncurry Dd))
     (hD : ∀ (τ : ℝ) (hτ : τ ∈ Icc T (2 * T)) (U : Rot) (P : PieceData τ (F.map (rotU U).symm)),
-      P.η = η₀ → HabRealise6 τ (F.map (rotU U).symm) P.Φ P.DΦ →
+      P.η = η₀ → HabRealise6 τ (F.map (rotU U).symm) P.Φ P.DΦ → Dd τ U ≠ ⊤ →
         FrameDataBound hh₁ hB₁ hh₂ hB₂ hT hτ P (norm_rot_e3 he3 U) (Dd τ U).toReal) :
     ∫⁻ ξ in closedBall (0 : R3) ρ, ENNReal.ofReal (‖limSym a₁ a₂ ξ‖ ^ 2) ≤
       ENNReal.ofReal (4 * π / 3 * ρ ^ 3) *
@@ -569,7 +569,7 @@ theorem stability_w12 (hγ₁ : HabConductivityW12 γ₁ dγ₁ c₁ C₁ R)
     (Dd : ℝ → Rot → ℝ≥0∞) (hDm : Measurable (Function.uncurry Dd))
     (hD : ∀ (τ : ℝ) (hτ : τ ∈ Icc T (2 * T)) (U : Rot)
       (P : PieceData τ (stdFrame3.map (rotU U).symm)), P.η = (fun x => cutBump R x) →
-        HabRealise6 τ (stdFrame3.map (rotU U).symm) P.Φ P.DΦ →
+        HabRealise6 τ (stdFrame3.map (rotU U).symm) P.Φ P.DΦ → Dd τ U ≠ ⊤ →
         FrameDataBound (hγ₁.memLp_habF 2) (abs_habF_le_left hγ₁ c₂ C₂)
           (hγ₂.memLp_habF 2) (abs_habF_le_right hγ₂ c₁ C₁) hT hτ P (norm_rot_e3 norm_single_two U)
           (Dd τ U).toReal) :
