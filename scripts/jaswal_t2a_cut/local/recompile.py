@@ -33,8 +33,11 @@ def claim(tag):
 print('engine', ENGINE, flush=True)
 for T in sys.argv[1:]:
     S = '%s/%s' % (ROOT, T)
-    for f in sorted(glob.glob(S + '/*.done')):
+    for i, f in enumerate(sorted(glob.glob(S + '/*.done'))):
         tag = os.path.basename(f)[:-5]
+        if os.environ.get('SHARD'):  # SHARD=k/n: the i-th .done of this type (sorted) goes to i % n == k
+            _k, _n = map(int, os.environ['SHARD'].split('/'))
+            if i % _n != _k: continue
         rec = json.load(open(f))
         if rec.get('engine') == ENGINE: continue
         if os.path.exists('%s/%s.rfail' % (S, tag)): continue
