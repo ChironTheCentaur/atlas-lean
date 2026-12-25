@@ -194,4 +194,55 @@ theorem cf_lap {f : R3 → ℝ} (hf : ContDiff ℝ 2 f) (hfc : HasCompactSupport
     MeasureTheory.integral_const_mul]
   ring
 
+/-! ### The zero mode: `∫ f = ∫ Δf · |x|²/6` -/
+
+/-- `φ(x) = |x|²/6`, so that `Δφ = 1`. -/
+def phi6 (x : R3) : ℂ := (1 / 6 : ℂ) * ∑ i, (x i : ℂ) * (x i : ℂ)
+
+lemma hasFDerivAt_coordC (i : Fin 3) (x : R3) :
+    HasFDerivAt (fun y : R3 => (y i : ℂ))
+      (Complex.ofRealCLM.comp (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) i)) x :=
+  (Complex.ofRealCLM.comp (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) i)).hasFDerivAt
+
+lemma pdC_coordC (i j : Fin 3) : pdC j (fun y : R3 => (y i : ℂ)) = fun _ => if j = i then 1 else 0 := by
+  funext x
+  rw [pdC, (hasFDerivAt_coordC i x).fderiv]
+  by_cases h : j = i
+  · subst h; simp
+  · simp [Ne.symm h, h]
+
+lemma pdC_phi6 (j : Fin 3) : pdC j phi6 = fun x => (1 / 3 : ℂ) * (x j : ℂ) := by
+  funext x
+  have hs : HasFDerivAt (fun y : R3 => ∑ i, (y i : ℂ) * (y i : ℂ))
+      (∑ i, ((x i : ℂ) • (Complex.ofRealCLM.comp (ContinuousLinearMap.proj i)) +
+        (x i : ℂ) • (Complex.ofRealCLM.comp (ContinuousLinearMap.proj i)))) x :=
+    HasFDerivAt.fun_sum fun i _ => (hasFDerivAt_coordC i x).mul (hasFDerivAt_coordC i x)
+  have h := hs.const_mul (1 / 6 : ℂ)
+  rw [pdC, show phi6 = fun y => (1 / 6 : ℂ) * ∑ i, (y i : ℂ) * (y i : ℂ) from rfl, h.fderiv]
+  simp [Pi.single_apply]
+  rw [Finset.sum_eq_single j (fun i _ hi => by simp [hi]) (by simp)]
+  simp; ring
+
+lemma sum_pdC_pdC_phi6 (x : R3) : ∑ j, pdC j (pdC j phi6) x = 1 := by
+  have h : ∀ j : Fin 3, pdC j (pdC j phi6) x = 1 / 3 := by
+    intro j
+    rw [pdC_phi6]
+    have := (hasFDerivAt_coordC j x).const_mul (1 / 3 : ℂ)
+    rw [pdC, this.fderiv]
+    simp
+  simp only [h]; norm_num
+
+lemma contDiff_phi6 : ContDiff ℝ 2 phi6 := by
+  unfold phi6
+  refine contDiff_const.mul (ContDiff.sum fun i _ => ?_)
+  have : ContDiff ℝ 2 (fun y : R3 => (y i : ℂ)) :=
+    (Complex.ofRealCLM.comp (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) i)).contDiff
+  exact this.mul this
+
+/-- `∫ f = ∫ Δf · φ` for `f ∈ C²_c`. -/
+theorem integral_eq_integral_lap_mul_phi6 {f : R3 → ℝ} (hf : ContDiff ℝ 2 f)
+    (hfc : HasCompactSupport f) : ∫ x, (f x : ℂ) = ∫ x, (lap f x : ℂ) * phi6 x := by
+  rw [integral_lap_mul hf hfc contDiff_phi6]
+  simp [sum_pdC_pdC_phi6]
+
 end MathlibExt.Analysis.Scattering.QuadGradForward3D
