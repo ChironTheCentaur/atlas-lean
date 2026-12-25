@@ -139,4 +139,76 @@ theorem lap_wfun (x : R3) : lap (wfun a) x = (serF ⇑(Rf (bop d a)) x).re := by
 
 end fixed2
 
+/-! ### `w` vanishes on `∂Q` -/
+
+lemma serF_flipPt_of_isOddC {c : L1 Z3} (hc : IsOddC c) (s : Fin 3 → Bool) (x : R3) :
+    serF ⇑c (flipPt s x) = sgnProd s * serF ⇑c x := by
+  rw [← serF_reix_flipE, ← serF_smul]
+  congr 1
+  ext k
+  simp [reix, hc s k]
+
+/-- Flip only the `i`-th coordinate. -/
+def flip1 (i : Fin 3) : Fin 3 → Bool := fun j => decide (j = i)
+
+lemma sgnProd_flip1 (i : Fin 3) : sgnProd (flip1 i) = -1 := by
+  fin_cases i <;> simp [sgnProd, flip1, sg]
+
+lemma ex_sub_two_pi (k : Z3) (x : R3) (i : Fin 3) :
+    ex k (x - Pi.single i (2 * π)) = ex k x := by
+  rw [ex, ex, Lk_apply, Lk_apply]
+  have : (∑ j, (k j : ℝ) * (x - Pi.single i (2 * π) : R3) j) =
+      (∑ j, (k j : ℝ) * x j) - (k i : ℝ) * (2 * π) := by
+    simp only [Pi.sub_apply, mul_sub, Finset.sum_sub_distrib]
+    congr 1
+    rw [Finset.sum_eq_single i (fun j _ hj => by simp [hj]) (by simp)]
+    simp
+  rw [this]
+  push_cast
+  rw [mul_sub, Complex.exp_sub]
+  have h2 : Complex.exp (Complex.I * ((k i : ℂ) * (2 * π))) = 1 := by
+    rw [show Complex.I * ((k i : ℂ) * (2 * π)) = (k i : ℂ) * (2 * π * Complex.I) by ring]
+    exact Complex.exp_int_mul_two_pi_mul_I (k i)
+  rw [h2, div_one]
+
+lemma serF_sub_two_pi (c : L1 Z3) (x : R3) (i : Fin 3) :
+    serF ⇑c (x - Pi.single i (2 * π)) = serF ⇑c x := by
+  simp only [serF, ex_sub_two_pi]
+
+theorem serF_eq_zero_of_face {c : L1 Z3} (hc : IsOddC c) {x : R3} {i : Fin 3}
+    (hx : x i = 0 ∨ x i = π) : serF ⇑c x = 0 := by
+  have h := serF_flipPt_of_isOddC hc (flip1 i) x
+  rw [sgnProd_flip1] at h
+  rcases hx with h0 | hπ
+  · have hfx : flipPt (flip1 i) x = x := by
+      funext j; by_cases hj : j = i
+      · subst hj; simp [flipPt, flip1, sg, h0]
+      · simp [flipPt, flip1, sg, hj]
+    rw [hfx] at h
+    linear_combination h / 2
+  · have hfx : flipPt (flip1 i) x = x - Pi.single i (2 * π) := by
+      funext j; by_cases hj : j = i
+      · subst hj; simp [flipPt, flip1, sg, hπ]; ring
+      · simp [flipPt, flip1, sg, hj]
+    rw [hfx, serF_sub_two_pi] at h
+    linear_combination h / 2
+
+lemma exists_face_of_mem_boundary {x : R3} (hx : x ∈ cubeQc \ cubeQ) :
+    ∃ i, x i = 0 ∨ x i = π := by
+  obtain ⟨hc, hnq⟩ := hx
+  simp only [cubeQc, cubeQ, Set.mem_pi, Set.mem_univ, true_implies, Set.mem_Icc,
+    Set.mem_Ioo, not_forall] at hc hnq
+  obtain ⟨i, hi⟩ := hnq
+  refine ⟨i, ?_⟩
+  rcases (hc i).1.eq_or_lt with h | h
+  · exact Or.inl h.symm
+  · rcases (hc i).2.eq_or_lt with h' | h'
+    · exact Or.inr h'
+    · exact absurd ⟨h, h'⟩ hi
+
+theorem wfun_eq_zero_of_boundary {a : L1 Z3} (ha : IsOddC a) {x : R3} (hx : x ∈ cubeQc \ cubeQ) :
+    wfun a x = 0 := by
+  obtain ⟨i, hi⟩ := exists_face_of_mem_boundary hx
+  simp [wfun, serF_eq_zero_of_face (isOddC_Wof ha) hi]
+
 end MathlibExt.Analysis.Scattering.QuadGradForward3D
