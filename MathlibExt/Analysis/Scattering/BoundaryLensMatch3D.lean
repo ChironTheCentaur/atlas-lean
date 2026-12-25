@@ -373,6 +373,142 @@ theorem bijOn_lensMap {U : Set E3} {T : ℝ} (hUo : IsOpen U) (hUb : U ⊆ close
 
 end Bij
 
+/-! ## The cotangent lift of a boundary-fixing local isometry -/
+
+section Lift
+
+open MathlibExt.Analysis.Scattering.MetricGlobalIsometry3D
+
+variable {G g Gh gh : E3 → E3 →L[ℝ] E3}
+
+/-- If `Ψ` is the identity along the line `t ↦ y + t v` near `t = 0`, then `DΨ(y) v = v`. -/
+lemma fderiv_apply_of_eq_on_line {Ψ : E3 → E3} {y v : E3} (hΨd : DifferentiableAt ℝ Ψ y)
+    (h : ∀ᶠ t in 𝓝 (0 : ℝ), Ψ (y + t • v) = y + t • v) : fderiv ℝ Ψ y v = v := by
+  have hl : HasDerivAt (fun t : ℝ => y + t • v) v 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const v).const_add y
+  have hΨ' : HasFDerivAt Ψ (fderiv ℝ Ψ y) (y + (0 : ℝ) • v) := by
+    rw [zero_smul, add_zero]; exact hΨd.hasFDerivAt
+  have h1 : HasDerivAt (fun t : ℝ => Ψ (y + t • v)) (fderiv ℝ Ψ y v) 0 := hΨ'.comp_hasDerivAt 0 hl
+  have h2 : HasDerivAt (fun t : ℝ => Ψ (y + t • v)) v 0 := hl.congr_of_eventuallyEq h
+  exact h1.unique h2
+
+/-- The basis vector `e_j`. -/
+abbrev eb (j : Fin 3) : E3 := EuclideanSpace.single j (1 : ℝ)
+
+lemma eb_apply (j i : Fin 3) : eb j i = if i = j then 1 else 0 := by
+  simp [eb, EuclideanSpace.single]
+
+lemma decomp_eb (v : E3) : v = v 0 • eb 0 + (v 1 • eb 1 + v 2 • eb 2) := by
+  ext i; fin_cases i <;> simp
+
+/-- **The cotangent lift at a boundary point.** Let `ĝ = Ψ^*g` at `y` (`Ψ y = y`), `Ψ` fix the
+face `x₀ = -L/2` near `y` and keep the side `x₀ ≥ -L/2`. Then `λ = g(y) DΨ(y) Ĝ(y)` satisfies
+`⟨λ θ, DΨ u⟩ = ⟨θ, u⟩`, maps `ĝ`-unit covectors to `g`-unit covectors, keeps the tangential
+components and scales the normal velocity component by some `a > 0`. -/
+theorem liftL_props {L : ℝ} {y : E3} (hy0 : y 0 = -(L / 2)) {Ψ : E3 → E3} {V : Set E3}
+    (hVo : IsOpen V) (hyV : y ∈ V) (hΨy : Ψ y = y) (hΨd : DifferentiableAt ℝ Ψ y)
+    (hpb : ∀ u u' : E3, ⟪gh y u, u'⟫ = ⟪g (Ψ y) (fderiv ℝ Ψ y u), fderiv ℝ Ψ y u'⟫)
+    (hfix : ∀ z ∈ V, z 0 = -(L / 2) → Ψ z = z)
+    (hin : ∀ z ∈ V, -(L / 2) ≤ z 0 → -(L / 2) ≤ (Ψ z) 0)
+    (hgh : IsCometric gh) (hGg : ∀ x, (G x).comp (g x) = ContinuousLinearMap.id ℝ E3)
+    (hghGh : ∀ x, (gh x).comp (Gh x) = ContinuousLinearMap.id ℝ E3) :
+    (∀ θ u, ⟪liftL Gh g Ψ y θ, fderiv ℝ Ψ y u⟫ = ⟪θ, u⟫) ∧
+      (∀ θ, metricHam G (y, liftL Gh g Ψ y θ) = metricHam Gh (y, θ)) ∧
+      (∀ θ : E3, ∀ j : Fin 3, j ≠ 0 → liftL Gh g Ψ y θ j = θ j) ∧
+      ∃ a > 0, ∀ θ, (G y (liftL Gh g Ψ y θ)) 0 = a * (Gh y θ) 0 := by
+  set D := fderiv ℝ Ψ y with hD
+  set A := liftL Gh g Ψ y with hA
+  have hAapp : ∀ θ, A θ = g y (D (Gh y θ)) := fun θ => by
+    simp [hA, liftL, hΨy, hD]
+  have hK : ∀ θ u, ⟪A θ, D u⟫ = ⟪θ, u⟫ := fun θ u => by
+    have h := hpb (Gh y θ) u
+    have hgg : gh y (Gh y θ) = θ := by
+      simpa using congrArg (fun f : E3 →L[ℝ] E3 => f θ) (hghGh y)
+    rw [hgg, hΨy] at h
+    rw [hAapp, h]
+  have hGA : ∀ θ, G y (A θ) = D (Gh y θ) := fun θ => by
+    rw [hAapp]; simpa using congrArg (fun f : E3 →L[ℝ] E3 => f (D (Gh y θ))) (hGg y)
+  -- `DΨ e_j = e_j` along the face
+  have htanD : ∀ j : Fin 3, j ≠ 0 → D (eb j) = eb j := by
+    intro j hj
+    refine fderiv_apply_of_eq_on_line hΨd ?_
+    have hc : Continuous fun t : ℝ => y + t • eb j := continuous_const.add
+      (continuous_id.smul continuous_const)
+    have hmem : ∀ᶠ t in 𝓝 (0 : ℝ), y + t • eb j ∈ V :=
+      hc.continuousAt.preimage_mem_nhds (by simpa using hVo.mem_nhds hyV)
+    filter_upwards [hmem] with t ht
+    refine hfix _ ht ?_
+    simp [hj.symm, hy0]
+  refine ⟨hK, fun θ => ?_, fun θ j hj => ?_, ?_⟩
+  · simp only [metricHam]
+    rw [hGA, hK]
+  · have h := hK θ (eb j)
+    rw [htanD j hj] at h
+    simpa [eb, EuclideanSpace.inner_single_right] using h
+  -- the normal component
+  set w := D (eb 0) with hw
+  have hD0 : ∀ v : E3, (D v) 0 = v 0 * w 0 := by
+    intro v
+    conv_lhs => rw [decomp_eb v]
+    simp only [map_add, map_smul, htanD 1 (by decide), htanD 2 (by decide), PiLp.add_apply,
+      PiLp.smul_apply, smul_eq_mul, eb_apply]
+    simp [← hw]
+  have ha0 : 0 ≤ w 0 := by
+    have hc : Continuous fun t : ℝ => y + t • eb 0 := continuous_const.add
+      (continuous_id.smul continuous_const)
+    have hl : HasDerivAt (fun t : ℝ => y + t • eb 0) (eb 0) 0 := by
+      simpa using ((hasDerivAt_id (0 : ℝ)).smul_const (eb 0)).const_add y
+    have hΨ' : HasFDerivAt Ψ D (y + (0 : ℝ) • eb 0) := by
+      rw [zero_smul, add_zero]; exact hΨd.hasFDerivAt
+    have hf := ((EuclideanSpace.proj (0 : Fin 3)).hasFDerivAt.comp_hasDerivAt (0 : ℝ)
+      (hΨ'.comp_hasDerivAt 0 hl))
+    have hsl := hf.tendsto_slope_zero_right
+    have hmem : ∀ᶠ t in 𝓝 (0 : ℝ), y + t • eb 0 ∈ V :=
+      hc.continuousAt.preimage_mem_nhds (by simpa using hVo.mem_nhds hyV)
+    refine ge_of_tendsto hsl ?_
+    filter_upwards [nhdsWithin_le_nhds hmem, self_mem_nhdsWithin] with t ht htpos
+    have htp : (0 : ℝ) < t := htpos
+    have h1 := hin _ ht (by simp [hy0]; linarith)
+    simp only [Function.comp_apply, zero_add, zero_smul, add_zero, hΨy, smul_eq_mul]
+    change 0 ≤ t⁻¹ * ((Ψ (y + t • eb 0)) 0 - y 0)
+    exact mul_nonneg (inv_nonneg.2 htp.le) (by linarith)
+  have hane : w 0 ≠ 0 := by
+    intro h0
+    set u : E3 := eb 0 - (w 1 • eb 1 + w 2 • eb 2) with hu
+    have hDu : D u = 0 := by
+      rw [hu, map_sub, map_add, map_smul, map_smul, htanD 1 (by decide), htanD 2 (by decide), ← hw]
+      ext i; fin_cases i <;> simp [h0]
+    have hu0 : u ≠ 0 := by
+      intro h
+      have := congrArg (fun v : E3 => v 0) h
+      simp [hu] at this
+    have hp := hgh.pos y u hu0
+    have h := hpb u u
+    rw [hDu, map_zero, inner_zero_left, real_inner_comm] at h
+    linarith
+  refine ⟨w 0, lt_of_le_of_ne ha0 (Ne.symm hane), fun θ => ?_⟩
+  rw [hGA, hD0, mul_comm]
+
+/-- The lift is invertible. -/
+theorem exists_inverse_liftL {y : E3} {Ψ : E3 → E3}
+    (hK : ∀ θ u, ⟪liftL Gh g Ψ y θ, fderiv ℝ Ψ y u⟫ = ⟪θ, u⟫) :
+    ∃ A' : E3 →L[ℝ] E3, (∀ v, A' (liftL Gh g Ψ y v) = v) ∧ ∀ v, liftL Gh g Ψ y (A' v) = v := by
+  set A := liftL Gh g Ψ y
+  have hinj : Injective A := by
+    intro θ θ' h
+    have : ∀ u, ⟪θ - θ', u⟫ = 0 := fun u => by
+      rw [inner_sub_left, ← hK θ u, ← hK θ' u, h, sub_self]
+    have h0 := this (θ - θ')
+    rw [real_inner_self_eq_norm_sq] at h0
+    have : θ - θ' = 0 := by simpa using h0
+    exact sub_eq_zero.1 this
+  set e := LinearEquiv.ofInjectiveEndo (A : E3 →ₗ[ℝ] E3) hinj
+  refine ⟨LinearMap.toContinuousLinearMap (e.symm : E3 →ₗ[ℝ] E3), fun v => ?_, fun v => ?_⟩
+  · exact e.symm_apply_apply v
+  · exact e.apply_symm_apply v
+
+end Lift
+
 end
 
 end MathlibExt.Analysis.Scattering.BoundaryLensMatch3D
