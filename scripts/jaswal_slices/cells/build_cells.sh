@@ -88,7 +88,10 @@ one() {
   me=$BASHPID; slotmem "$est" "$me"; fd=$SLOTFD
   # a build killed for memory (lean exit 137) is retried, at most twice, after the others have had a minute
   for try in 1 2 3; do
-    cpu=$( { TIMEFORMAT='%U %S'; time flock $lk /tmp/g4b_build.lock lake build "$MP.${PC}_$cid" > "$LOG/$cid.log" 2>&1; } 2>&1 )
+    cpu=$( { TIMEFORMAT='%U %S'; time flock $lk /tmp/g4b_build.lock lake build "$MP.${PC}_$cid" > "$LOG/$cid.log" 2>&1; } 2>&1 ); lrc=$?
+    # killed for memory: lean's exit 137 in the log, or lake itself killed (exit 137, nothing in the log: 12-25 11:42Z,
+    # S2330 T001_b1_k100 e183_c0 was reported FAIL with only warnings in its log)
+    [ $lrc = 137 ] && echo "lake exited with code 137 (killed)" >> "$LOG/$cid.log"
     grep -q "exited with code 137" "$LOG/$cid.log" || break; echo "$(date -u +%T) $cid OOMRETRY try=$try" >> "$LOG/oomretry.log"
     # an eval- or small-form cell that runs out of memory is regenerated in the stored form (same tier) and built again
     if [ $sm = 1 ]; then sm=0; G=${G%$FF}; echo "$(date -u +%T) $cid STORED fallback" >> "$LOG/oomretry.log"
