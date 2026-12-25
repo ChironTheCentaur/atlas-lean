@@ -144,7 +144,8 @@ theorem exists_cgo_of_amp (R a Q₀ : ℝ) (hR : 0 < R) (ha : 0 ≤ a) (hQ : 0 �
     simp_rw [add_mul]
     rw [integral_add i1 i2, integral_add i3 i4, hbw φ hφ j, hrw φ hφ j]
     ring
-  have hH1 := hasWeakGradIn_of_global (G := fun j x ↦ Gb j x + G j x) R' (hb.add hr2) (fun j ↦ (hGb j).add (hG2 j)) hsum
+  have hH1 := hasWeakGradIn_of_global (G := fun j x ↦ Gb j x + G j x) R' (hb.add hr2)
+    (fun j ↦ (hGb j).add (hG2 j)) hsum
   refine isMagSol_of_kuWeak (sum_sq_eq_zero hζ) hH1 hAm hqm fun ψ hψ ↦ ?_
   have hψT : IsTest ψ := ⟨hψ.1, hψ.2.1⟩
   rw [kuWeak_add hb hGb hr2 hG2 (memLp_kuα_test hAm hψT) (memLp_kuβ_test hAm hqm hψT)]
@@ -313,7 +314,8 @@ theorem kuWeak_amp_eq (hAm : ∀ j, MemLp (A j) ⊤ volume) (hqm : MemLp q ⊤ v
   ring
 
 /-- **The `X^{-1/2}` bound of the residual** (KU's splitting of the divergence term):
-`|kuWeak(b, ∇b, v̄)| ≤ (s^{-1/2} ‖1_{B_R} g‖_{L²} + 4√s ∑ⱼ ‖i(Aⱼ - A♯ⱼ) b‖_{L²}) ‖v‖_{X^{1/2}_ζ}`. -/
+`|kuWeak(b, ∇b, v̄)| ≤ (s^{-1/2} ‖1_{B_R} g‖_{L²} + 4√s ∑ⱼ ‖i(Aⱼ - A♯ⱼ) b‖_{L²})
+‖v‖_{X^{1/2}_ζ}`. -/
 theorem norm_kuWeak_amp_le {s : ℝ} (hζ : IsCRZeta ζ s) (hs1 : 1 ≤ s)
     (hAm : ∀ j, MemLp (A j) ⊤ volume) (hqm : MemLp q ⊤ volume)
     {As : Fin 3 → R3 → ℂ} (hAs : ∀ j, ContDiff ℝ (⊤ : ℕ∞) (As j)) {b : R3 → ℂ} (hb : IsTest b)
@@ -343,5 +345,54 @@ theorem norm_kuWeak_amp_le {s : ℝ} (hζ : IsCRZeta ζ s) (hs1 : 1 ≤ s)
   ring
 
 end Residual
+
+/-! ## Section 4: an `L²` bound from a pointwise one -/
+
+section L2Bound
+
+/-- If `|f| ≤ c₁ ∑ⱼ |Dⱼ| + c₂ 1_U` pointwise, then
+`‖f‖_{L²} ≤ c₁ ∑ⱼ ‖Dⱼ‖_{L²} + c₂ |U|^{1/2}`. -/
+theorem toReal_eLpNorm_le_of_pointwise {f : R3 → ℂ} (hf : AEStronglyMeasurable f volume)
+    {D : Fin 3 → R3 → ℂ} (hD : ∀ j, MemLp (D j) 2 volume) {c₁ c₂ : ℝ} (hc₁ : 0 ≤ c₁)
+    (hc₂ : 0 ≤ c₂) {U : Set R3} (hU : MeasurableSet U) (hUf : volume U ≠ ⊤)
+    (h : ∀ x, ‖f x‖ ≤ c₁ * ∑ j, ‖D j x‖ + U.indicator (fun _ ↦ c₂) x) :
+    (eLpNorm f 2 volume).toReal ≤
+      c₁ * ∑ j, (eLpNorm (D j) 2 volume).toReal + c₂ * (volume U ^ (1 / 2 : ℝ)).toReal := by
+  set g₁ : R3 → ℝ := c₁ • ∑ j, fun x ↦ ‖D j x‖ with hg₁
+  set g₂ : R3 → ℝ := U.indicator (fun _ ↦ c₂) with hg₂
+  have hm : ∀ j, AEStronglyMeasurable (fun x ↦ ‖D j x‖) volume := fun j ↦ (hD j).aestronglyMeasurable.norm
+  have hg₁m : AEStronglyMeasurable g₁ volume :=
+    (Finset.aestronglyMeasurable_sum _ fun j _ ↦ hm j).const_smul c₁
+  have hg₂m : AEStronglyMeasurable g₂ volume :=
+    (aestronglyMeasurable_const.indicator hU)
+  have hpt : ∀ x, ‖f x‖ ≤ (g₁ + g₂) x := fun x ↦ by
+    simpa [hg₁, hg₂, Finset.sum_apply] using h x
+  have e₁ : eLpNorm g₁ 2 volume ≤ ‖c₁‖ₑ * ∑ j, eLpNorm (D j) 2 volume := by
+    rw [hg₁, eLpNorm_const_smul]
+    gcongr
+    refine (eLpNorm_sum_le (by norm_num)).trans (le_of_eq ?_)
+    exact Finset.sum_congr rfl fun j _ ↦ eLpNorm_norm _ (hD j).aestronglyMeasurable
+  have e₂ : eLpNorm g₂ 2 volume = ‖c₂‖ₑ * volume U ^ (1 / (2 : ENNReal).toReal) :=
+    eLpNorm_indicator_const hU.nullMeasurableSet (by norm_num) (by norm_num)
+  have hfin : ∀ j, eLpNorm (D j) 2 volume ≠ ⊤ := fun j ↦ (hD j).eLpNorm_ne_top
+  have hUr : volume U ^ (1 / 2 : ℝ) ≠ ⊤ :=
+    ENNReal.rpow_ne_top_of_nonneg (by norm_num) hUf
+  have key : eLpNorm f 2 volume ≤
+      ‖c₁‖ₑ * ∑ j, eLpNorm (D j) 2 volume + ‖c₂‖ₑ * volume U ^ (1 / 2 : ℝ) := by
+    refine (eLpNorm_mono_real hf hpt).trans ((eLpNorm_add_le (by norm_num)).trans ?_)
+    rw [e₂]
+    norm_num
+    exact add_le_add e₁ le_rfl
+  have hR : ‖c₁‖ₑ * ∑ j, eLpNorm (D j) 2 volume + ‖c₂‖ₑ * volume U ^ (1 / 2 : ℝ) ≠ ⊤ := by
+    refine ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top eNorm_ne_top ?_,
+      ENNReal.mul_ne_top eNorm_ne_top hUr⟩
+    exact ENNReal.sum_ne_top.2 fun j _ ↦ hfin j
+  refine (ENNReal.toReal_mono hR key).trans (le_of_eq ?_)
+  rw [ENNReal.toReal_add (ENNReal.mul_ne_top eNorm_ne_top
+      (ENNReal.sum_ne_top.2 fun j _ ↦ hfin j)) (ENNReal.mul_ne_top eNorm_ne_top hUr),
+    ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_sum fun j _ ↦ hfin j,
+    toReal_eNorm, toReal_eNorm, Real.norm_of_nonneg hc₁, Real.norm_of_nonneg hc₂]
+
+end L2Bound
 
 end MathlibExt.Analysis.Scattering.BoundedMagneticCalderonAssembly3D
