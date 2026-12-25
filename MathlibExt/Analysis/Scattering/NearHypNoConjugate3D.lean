@@ -261,4 +261,123 @@ theorem jacobi_sq_lower_of_curvForm_nonneg (hμ : ContDiff ℝ 3 μ) {X V J W : 
 
 end ConformalLower
 
+/-! ## C3: the bridge to the metric-form Jacobi field of `conformalCometric μ` -/
+
+section Bridge
+
+open MathlibExt.Analysis.Scattering.GeodesicFlowXRayPassage2D
+open MathlibExt.Analysis.Scattering.ConformalGeodesicFlow3D
+open MathlibExt.Analysis.Scattering.ConformalNoConjugateSmall3D
+open MathlibExt.Analysis.Scattering.MetricGeodesicFlow3D
+open scoped RealInnerProductSpace
+
+variable {d : ℕ} {μ : Ed d → ℝ} (hμ : ContDiff ℝ (⊤ : ℕ∞) μ) {R : ℝ} (hR : 0 < R)
+
+local notation "φ" => conformalGeodesicFlow hμ hR
+
+include hμ in
+/-- The position part of the metric Jacobi field of `conformalCometric μ` from `(p, θ)` with
+data `(0, c)` is the position part of the conformal Jacobi field from `(p, e^{-2μ p} θ)` with
+data `(0, e^{-2μ p} c)`. -/
+lemma metricJacobi_conformal_fst (p θ c : Ed d) (t : ℝ) :
+    (metricJacobi (isCometric_conformal hμ) hR p θ c t).1 =
+      (fderiv ℝ (φ t) (p, Real.exp (-2 * μ p) • θ) (0, Real.exp (-2 * μ p) • c)).1 := by
+  set e := Real.exp (-2 * μ p)
+  set q0 : Phase d := (p, e • θ)
+  have hL : HasDerivAt (fun u : ℝ => ((p, θ + u • c) : Phase d)) ((0 : Ed d), c) 0 :=
+    (hasDerivAt_const 0 p).prodMk ((hasDerivAt_id (0 : ℝ)).smul_const c |>.const_add θ
+      |>.congr_deriv (by simp))
+  have hL' : HasDerivAt (fun u : ℝ => q0 + u • ((0 : Ed d), e • c)) ((0 : Ed d), e • c) 0 :=
+    ((hasDerivAt_id (0 : ℝ)).smul_const ((0 : Ed d), e • c)).const_add q0 |>.congr_deriv
+      (by simp)
+  have h1 := ((ContinuousLinearMap.fst ℝ (Ed d) (Ed d)).hasFDerivAt.comp _
+    (differentiableAt_metricFlow (isCometric_conformal hμ) hR t (p, θ)).hasFDerivAt
+    ).comp_hasDerivAt_of_eq 0 hL (by simp)
+  have h2 := ((ContinuousLinearMap.fst ℝ (Ed d) (Ed d)).hasFDerivAt.comp _
+    ((differentiable_conformalGeodesicFlow hμ hR t) q0).hasFDerivAt).comp_hasDerivAt_of_eq 0 hL'
+    (by simp)
+  have hfun : (fun u : ℝ => (metricFlow (isCometric_conformal hμ) hR t (p, θ + u • c)).1) =
+      fun u : ℝ => (φ t (q0 + u • ((0 : Ed d), e • c))).1 := by
+    funext u
+    have hm : toMomentum μ (q0 + u • ((0 : Ed d), e • c)) = (p, θ + u • c) := by
+      simp only [toMomentum, q0, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd,
+        smul_zero, add_zero, smul_add, smul_smul]
+      have : Real.exp (2 * μ p) * e = 1 := by
+        rw [← Real.exp_add]; simp
+      rw [mul_comm u, ← mul_assoc, this, one_mul, one_smul]
+    rw [← hm, ← toMomentum_conformalGeodesicFlow hμ hR]
+    rfl
+  have h1' : HasDerivAt (fun u : ℝ => (metricFlow (isCometric_conformal hμ) hR t (p, θ + u • c)).1)
+      (metricJacobi (isCometric_conformal hμ) hR p θ c t).1 0 := by
+    rw [metricJacobi_eq_fderiv]; exact h1
+  rw [hfun] at h1'
+  exact h1'.unique h2
+
+include hμ in
+/-- **C3.** For `G₀ = conformalCometric μ` along a unit trajectory from `(p, θ)` that stays in
+`ball 0 R` on `[0, N]` where `curvForm μ ≥ 0`, the metric Jacobi field with data `(0, c)` has
+`e^{-2μ p} ‖c‖² t² ≤ e^{2μ(x t)} ‖J_x(t)‖²` on `[0, N]`. -/
+theorem metricJacobi_conformal_sq_lower {p θ c : Ed d}
+    (hθ : metricHam (conformalCometric μ) (p, θ) = 1 / 2) {N : ℝ} (hN : 0 < N)
+    (hlt : ∀ s ∈ Icc 0 N, ‖(metricFlow (isCometric_conformal hμ) hR s (p, θ)).1‖ < R)
+    (hK : ∀ s ∈ Icc 0 N, ∀ X Y : Ed d,
+      0 ≤ curvForm μ (metricFlow (isCometric_conformal hμ) hR s (p, θ)).1 X Y) :
+    ∀ t ∈ Icc 0 N, Real.exp (-2 * μ p) * ‖c‖ ^ 2 * t ^ 2 ≤
+      Real.exp (2 * μ (metricFlow (isCometric_conformal hμ) hR t (p, θ)).1) *
+        ‖(metricJacobi (isCometric_conformal hμ) hR p θ c t).1‖ ^ 2 := by
+  have hμ3 : ContDiff ℝ 3 μ := hμ.of_le (WithTop.coe_le_coe.2 le_top)
+  have hμ2 : ContDiff ℝ 2 μ := hμ.of_le (WithTop.coe_le_coe.2 le_top)
+  set e := Real.exp (-2 * μ p)
+  set q0 : Phase d := (p, e • θ)
+  have hq : toMomentum μ q0 = (p, θ) := by
+    simp only [toMomentum, q0, smul_smul, e]
+    rw [← Real.exp_add, show 2 * μ p + -2 * μ p = 0 by ring, Real.exp_zero, one_smul]
+  have hE : conformalEnergy μ q0 = 1 := by
+    have h' := metricHam_toMomentum (μ := μ) q0
+    rw [hq, hθ] at h'
+    linarith
+  have hEs : ∀ s, conformalEnergy μ (φ s q0) = 1 := fun s => by
+    rw [conformalGeodesicFlow_energy, hE]
+  have hpos : ∀ s, (metricFlow (isCometric_conformal hμ) hR s (p, θ)).1 = (φ s q0).1 := by
+    intro s
+    rw [← hq, ← toMomentum_conformalGeodesicFlow hμ hR]
+    rfl
+  have hlt' : ∀ s ∈ Icc 0 N, ‖(φ s q0).1‖ < R := fun s hs => by rw [← hpos]; exact hlt s hs
+  have hband : ∀ s ∈ Icc 0 N, fderiv ℝ (cutoffField μ hR) (φ s q0) =
+      fderiv ℝ (conformalSpray μ) (φ s q0) := fun s hs =>
+    fderiv_cutoffField_eq_spray hμ hR (hlt' s hs) (by rw [hEs]; norm_num)
+  set Y : ℝ → Phase d := fun s => fderiv ℝ (φ s) q0 (0, e • c) with hYdef
+  have hYd : ∀ s ∈ Icc 0 N, HasDerivAt Y
+      (fderiv ℝ (conformalSpray μ) (φ s q0) (Y s)) s := fun s hs => by
+    rw [← hband s hs]; exact hasDerivAt_jacobi hμ hR q0 (0, e • c) s
+  have hY0 : Y 0 = (0, e • c) := fderiv_flow_zero_apply hμ hR q0 (0, e • c)
+  have hgeo : ∀ s ∈ Icc 0 N, HasDerivAt (fun s => (φ s q0).1) (φ s q0).2 s ∧
+      HasDerivAt (fun s => (φ s q0).2) (conformalSpray μ ((φ s q0).1, (φ s q0).2)).2 s :=
+    fun s hs => by
+      obtain ⟨-, h1, h2, -⟩ := conformalGeodesicFlow_isGeodesic hμ hR hE (hlt' s hs).le
+      exact ⟨h1, h2⟩
+  have hJd : ∀ s ∈ Icc 0 N, HasDerivAt (fun s => (Y s).1) (Y s).2 s := fun s hs => by
+    have := (ContinuousLinearMap.fst ℝ (Ed d) (Ed d)).hasFDerivAt.comp_hasDerivAt s (hYd s hs)
+    convert this using 1
+    · rfl
+    · rw [fderiv_conformalSpray_apply hμ2]; rfl
+  have hWd : ∀ s ∈ Icc 0 N, HasDerivAt (fun s => (Y s).2)
+      (fderiv ℝ (conformalSpray μ) ((φ s q0).1, (φ s q0).2) ((Y s).1, (Y s).2)).2 s :=
+    fun s hs => (ContinuousLinearMap.snd ℝ (Ed d) (Ed d)).hasFDerivAt.comp_hasDerivAt s (hYd s hs)
+  have key := jacobi_sq_lower_of_curvForm_nonneg hμ3 hN (fun s hs => (hgeo s hs).1)
+    (fun s hs => (hgeo s hs).2) hJd hWd
+    (fun s hs => by rw [← hpos]; exact hK s hs _ _) (by simp [hY0])
+  intro t ht
+  have h := key t ht
+  rw [hpos, metricJacobi_conformal_fst hμ hR]
+  simp only [hY0, conformalGeodesicFlow_zero, q0] at h
+  refine le_of_eq_of_le ?_ h
+  rw [norm_smul, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), mul_pow, ← Real.exp_nat_mul]
+  rw [show ((2 : ℕ) : ℝ) * (-2 * μ p) = -4 * μ p by push_cast; ring]
+  have : Real.exp (2 * μ p) * Real.exp (-4 * μ p) = Real.exp (-2 * μ p) := by
+    rw [← Real.exp_add]; ring_nf
+  rw [show e = Real.exp (-2 * μ p) from rfl, ← this]; ring
+
+end Bridge
+
 end MathlibExt.Analysis.Scattering.NearHypNoConjugate3D
