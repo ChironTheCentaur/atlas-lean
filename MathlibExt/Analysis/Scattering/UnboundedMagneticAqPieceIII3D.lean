@@ -15,7 +15,8 @@ Haberman, arXiv 1512.01580, Lemma aq, piece `III` (`magnetic-paper.tex` l.766-77
 `μ_j < A(λ_k, τ)` with amplitude `b_{[λ, N]}`. Each term is `∫ q_λ b_{[λ,N]} conj(Q_μ v)`,
 bounded by Hölder `(3, 2, 6)`: `‖q_λ‖₃ ≲ λ^{1-t} M`, `‖b_{[λ,N]}‖₂ ≤ λ⁻¹ ‖∇b‖₂` (Plancherel), and
 the shell Strichartz bound `‖Q_μ v‖₆ ≲ (μ/τ)^{5/24} X^{1/2}`; the bottom shell `Q_{≤μ_J} v` by
-the volume bound `‖·‖₆ ≤ vol^{1/3} ‖·‖₂`. Rate `τ^{-ε}`, `0 < ε < t`, `ε ≤ 1/4`.
+the volume bound `‖·‖₆ ≤ vol^{1/3} ‖·‖₂` (bottom shell at modulation `≤ 1`). Rate `τ^{-ε}`,
+`0 < ε < t`, `ε ≤ 1/6`.
 -/
 
 @[expose] public noncomputable section
