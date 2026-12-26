@@ -1084,4 +1084,88 @@ theorem q0V_le {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) {g0 : R3 → ℂ} {g : Fi
         · calc cD t ≤ 6 * cD t := le_mul_of_one_le_left' (by norm_num : (1 : ℝ≥0∞) ≤ 6)
             _ ≤ _ := le_add_self
 
+
+/-! ### The rotation average of `YV` -/
+
+theorem measurable_vKJ_rot {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (J : ℕ) (ε a C : ℝ)
+    {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ} (hg0 : Integrable g0) (hg : ∀ i, Integrable (g i))
+    (k j : ℕ) : Measurable fun U : Rot => vKJ τ (F.map (rotU U)) J ε a C g0 g k j := by
+  unfold vKJ
+  by_cases hk : k = 0
+  · simp only [hk, ↓reduceIte]; exact measurable_const
+  · simp only [hk, ↓reduceIte]
+    have hl : (0 : ℝ) < 2 ^ k := by positivity
+    have hB : 0 < cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ := cutB_pos (habLev_pos hτ j) hl hτ
+    refine Finset.measurable_sum _ fun m _ =>
+      (measurable_slabQ_rot (nuS_pos (habLev_pos hτ j).le ?_) hl F hg0 hg).mul_const _
+    unfold bandHi; exact lt_min (by positivity) hl
+
+/-- **(b)**: `U ↦ YV τ (F.map (rotU U)) …` is measurable. -/
+theorem measurable_YV_rot {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (K J : ℕ) (ε a C : ℝ)
+    {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ} (hg0 : Integrable g0) (hg : ∀ i, Integrable (g i)) :
+    Measurable fun U : Rot => YV τ (F.map (rotU U)) K J ε a C g0 g := by
+  unfold YV
+  refine Finset.measurable_sum _ fun k _ => Finset.measurable_sum _ fun j _ => ?_
+  by_cases h : isI ε τ k j
+  · simp only [h, ↓reduceIte]; exact measurable_const
+  · simp only [h, ↓reduceIte]; exact measurable_vKJ_rot hτ F J ε a C hg0 hg k j
+
+theorem rV_nonneg {a C t ε τ : ℝ} (ha0 : 0 < a) (hC : 0 ≤ C) (hτ : 0 < τ) (J k j : ℕ) :
+    0 ≤ rV a C t ε τ J k j := by
+  have hW := Wv_nonneg ha0 hC hτ J j
+  have hB : 0 < cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ := cutB_pos (habLev_pos hτ j) (by positivity) hτ
+  unfold rV; split_ifs
+  · exact mul_nonneg (inv_nonneg.2 hB.le) hW
+  · refine Finset.sum_nonneg fun m _ => ?_
+    have hBm' : 0 < cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ * 2 ^ m := mul_pos hB (by positivity)
+    have hBm : 0 ≤ (cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ * 2 ^ m)⁻¹ * Wv a C τ J j :=
+      mul_nonneg (inv_nonneg.2 hBm'.le) hW
+    have hX : 0 ≤ cAv * (nuS (habLev τ j) (cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ * 2 ^ m)
+      (bandHi (cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ) ((2 : ℝ) ^ k) m) / (2 : ℝ) ^ k) :=
+      mul_nonneg cAv_nonneg (div_nonneg (nuS_pos (habLev_pos hτ j).le
+        (by unfold bandHi; exact lt_min (mul_pos hB (by positivity)) (by positivity))).le
+        (by positivity))
+    exact mul_nonneg (mul_nonneg (Real.rpow_nonneg hX _)
+      (Real.rpow_nonneg (by positivity) _)) hBm
+
+theorem lintegral_vKJ_le {a C t ε τ : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) (ha0 : 0 < a) (hC : 0 ≤ C)
+    (hτ : 0 < τ) (F : HabFrame) (J k j : ℕ) {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ}
+    (hg0 : Integrable g0) (hg : ∀ i, Integrable (g i)) :
+    ∫⁻ U, vKJ τ (F.map (rotU U)) J ε a C g0 g k j ∂rotRho ≤
+      qVc t * dataNorm t g0 g * ENNReal.ofReal (rV a C t ε τ J k j) := by
+  have hW := Wv_nonneg ha0 hC hτ J j
+  have hl : (0 : ℝ) < 2 ^ k := by positivity
+  have hB : 0 < cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ := cutB_pos (habLev_pos hτ j) hl hτ
+  unfold vKJ rV
+  by_cases hk : k = 0
+  · simp only [hk, ↓reduceIte, lintegral_const, measure_univ, mul_one]
+    simp only [hk, pow_zero] at hB ⊢
+    exact mul_le_mul' (q0V_le ht0 ht1 hg0 hg) le_rfl
+  · simp only [hk, ↓reduceIte]
+    set B := cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ
+    have hν : ∀ m, 0 < nuS (habLev τ j) (B * 2 ^ m) (bandHi B ((2 : ℝ) ^ k) m) := fun m =>
+      nuS_pos (habLev_pos hτ j).le (by unfold bandHi; exact lt_min (by positivity) hl)
+    rw [lintegral_finsetSum _ fun m _ =>
+      ((measurable_slabQ_rot (hν m) hl F hg0 hg).mul_const _)]
+    have hnn : ∀ m, 0 ≤ (cAv * (nuS (habLev τ j) (B * 2 ^ m) (bandHi B ((2 : ℝ) ^ k) m) /
+        (2 : ℝ) ^ k)) ^ (1 / (3 : ℝ)) :=
+      fun m => Real.rpow_nonneg (mul_nonneg cAv_nonneg (div_nonneg (hν m).le hl.le)) _
+    rw [ENNReal.ofReal_sum_of_nonneg fun m _ => by
+      have := hnn m; have := Real.rpow_nonneg hl.le (1 - t); positivity, Finset.mul_sum]
+    refine Finset.sum_le_sum fun m _ => ?_
+    rw [lintegral_mul_const _ (measurable_slabQ_rot (hν m) hl F hg0 hg)]
+    have hk1 : (1 : ℝ) ≤ 2 ^ k := one_le_pow₀ (by norm_num)
+    calc (∫⁻ U, slabQ (F.map (rotU U)) _ _ g0 g ∂rotRho) * ENNReal.ofReal ((B * 2 ^ m)⁻¹ * Wv a C τ J j)
+        ≤ ENNReal.ofReal ((cAv * (nuS (habLev τ j) (B * 2 ^ m) (bandHi B ((2 : ℝ) ^ k) m) /
+            (2 : ℝ) ^ k)) ^ (1 / (3 : ℝ))) *
+          (qVc t * ENNReal.ofReal (((2 : ℝ) ^ k) ^ (1 - t)) * dataNorm t g0 g) *
+          ENNReal.ofReal ((B * 2 ^ m)⁻¹ * Wv a C τ J j) := by
+          refine mul_le_mul' ((lintegral_slabQ_rot_le (hν m) hl F hg0 hg).trans ?_) le_rfl
+          rw [← mul_div_assoc]
+          exact mul_le_mul' le_rfl (qPieceV_le ht0 ht1 hk1 hg0 hg)
+      _ = _ := by
+          rw [ENNReal.ofReal_mul (mul_nonneg (hnn m) (Real.rpow_nonneg hl.le _)),
+            ENNReal.ofReal_mul (hnn m)]
+          ring
+
 end MathlibExt.Analysis.Scattering.HabermanAvgPieceV3D
