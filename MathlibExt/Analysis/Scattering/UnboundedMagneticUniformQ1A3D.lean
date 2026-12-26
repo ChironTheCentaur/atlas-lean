@@ -530,4 +530,110 @@ theorem sum_mcut_divDS {N : ℝ} (hN : 0 < N) {G : R3 → ℂ} (hG : Integrable 
       (c := 1) (continuous_phase.comp (by fun_prop)).aestronglyMeasurable
       (Filter.Eventually.of_forall fun ξ => by simp [norm_phase])
 
+theorem fourier_hDiv' (e : R3) {N : ℝ} (hN : 0 < N) {G : R3 → ℂ} (hG : Integrable G) (w : R3) :
+    𝓕 (hDiv e N G) w = (N⁻¹ : ℂ) * (divHat e (N⁻¹ • w) * 𝓕 G w) := by
+  have h1 : 𝓕 (hDiv e N G) w = (N⁻¹ : ℂ) * 𝓕 (mcut (divS e) N G) w := by
+    rw [fourier_eq_phase, fourier_eq_phase, ← integral_const_mul]
+    refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
+    simp only [hDiv]; ring
+  rw [h1, fourier_mcut hN _ hG]; rfl
+
+/-- The divergence potential has no frequencies below `N/2`: `lpLow (N/4) h = 0`. -/
+theorem lpLow_hDiv_eq_zero (e : R3) {N : ℝ} (hN : 0 < N) {G : R3 → ℂ} (hG : Integrable G) :
+    lpLow (N / 4) (hDiv e N G) = 0 := by
+  have h0 : (fun ξ => bumpF ((N / 4)⁻¹ • ξ) * 𝓕 (hDiv e N G) ξ) = fun _ => 0 := by
+    funext ξ
+    rw [fourier_hDiv' e hN hG]
+    by_cases hs : ‖N⁻¹ • ξ‖ ≤ 1 / 2
+    · simp [divHat, dBumpF_eq_zero_small hs]
+    · have : 2 ≤ ‖(N / 4)⁻¹ • ξ‖ := by
+        push Not at hs
+        rw [norm_smul, Real.norm_of_nonneg (by positivity)] at hs ⊢
+        rw [inv_div]
+        have : ‖ξ‖ > N / 2 := by
+          rw [inv_mul_eq_div, lt_div_iff₀ hN] at hs; linarith
+        rw [div_mul_eq_mul_div, le_div_iff₀ hN]; linarith
+      rw [bumpF_eq_zero this, zero_mul]
+  funext x
+  rw [lpLow, h0]
+  simp [Real.fourierInv_eq_fourier_neg, fourier_eq_phase]
+
+/-- **High piece, divergence form**: for `N ≥ 4τ`,
+`|∫ P_N G · u · v̄| ≤ C N^{-1/2} ‖G‖₂ X(u)^½ X(v)^½`. -/
+theorem pair_piece_high_le :
+    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ {τ : ℝ}, 8 ≤ τ → ∀ (F : HabFrame) {N : ℝ}, 4 * τ ≤ N →
+      ∀ {G : R3 → ℂ}, Integrable G → eLpNorm G 2 volume ≠ ⊤ → ∀ (u v : 𝓢(R3, ℂ)),
+      ‖∫ x, lpPiece N G x * u x * conj (v x)‖ₑ ≤ C * ENNReal.ofReal (N ^ (-(1 / 2) : ℝ)) *
+        eLpNorm G 2 volume *
+        (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) := by
+  choose Cj hCj hj using fun j : Fin 3 => dPair_high_le (habE j)
+  set Lj : Fin 3 → ℝ≥0∞ := fun j => eLpNorm (𝓕⁻ (divS (habE j) : R3 → ℂ)) 1 volume ^ (2 / 3 : ℝ) *
+    eLpNorm (𝓕⁻ (divS (habE j) : R3 → ℂ)) 2 volume ^ (1 / 3 : ℝ)
+  have hLj : ∀ j, Lj j ≠ ⊤ := fun j => by
+    have hk := (𝓕⁻ (divS (habE j)) : 𝓢(R3, ℂ))
+    simp only [Lj, ← SchwartzMap.fourierInv_coe]
+    exact ENNReal.mul_ne_top
+      (ENNReal.rpow_ne_top_of_nonneg (by norm_num) (((𝓕⁻ (divS (habE j))) : 𝓢(R3, ℂ)).memLp 1).eLpNorm_ne_top)
+      (ENNReal.rpow_ne_top_of_nonneg (by norm_num) (((𝓕⁻ (divS (habE j))) : 𝓢(R3, ℂ)).memLp 2).eLpNorm_ne_top)
+  refine ⟨∑ j, Cj j * Lj j, ENNReal.sum_ne_top.2 fun j _ => ENNReal.mul_ne_top (hCj j) (hLj j),
+    ?_⟩
+  intro τ hτ8 F N hN G hG hG2 u v
+  have hτ : 0 < τ := by linarith
+  have hN0 : 0 < N := by linarith
+  set X := habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)
+  set G2 := eLpNorm G 2 volume
+  -- the derivative potentials and their bounds
+  have hD3 : ∀ j, eLpNorm (mcut (divDS (habE j)) N G) 3 volume ≠ ⊤ := fun j =>
+    ((eLpNorm_mcut_three_le_two hN0 _ hG).trans_lt (ENNReal.mul_lt_top (ENNReal.mul_lt_top
+      ENNReal.ofReal_lt_top (ENNReal.mul_lt_top
+        (ENNReal.rpow_lt_top_of_nonneg (by norm_num) (by
+          rw [← SchwartzMap.fourierInv_coe]
+          exact (((𝓕⁻ (divDS (habE j))) : 𝓢(R3, ℂ)).memLp 1).eLpNorm_ne_top))
+        (ENNReal.rpow_lt_top_of_nonneg (by norm_num) (by
+          rw [← SchwartzMap.fourierInv_coe]
+          exact (((𝓕⁻ (divDS (habE j))) : 𝓢(R3, ℂ)).memLp 2).eLpNorm_ne_top))))
+      hG2.lt_top)).ne
+  have hh3 : ∀ j, eLpNorm (hDiv (habE j) N G) 3 volume ≤
+      ENNReal.ofReal (N ^ (-(1 / 2) : ℝ)) * Lj j * G2 := by
+    intro j
+    have e1 : hDiv (habE j) N G = (N⁻¹ : ℂ) • mcut (divS (habE j)) N G := rfl
+    rw [e1, eLpNorm_const_smul]
+    refine (mul_le_mul' le_rfl (eLpNorm_mcut_three_le_two hN0 _ hG)).trans (le_of_eq ?_)
+    have : ‖(N⁻¹ : ℂ)‖ₑ = ENNReal.ofReal (N⁻¹) := by
+      rw [← ofReal_norm, norm_inv, Complex.norm_real, Real.norm_of_nonneg hN0.le]
+    have hr : N⁻¹ * N ^ (1 / 2 : ℝ) = N ^ (-(1 / 2) : ℝ) := by
+      rw [← Real.rpow_neg_one, ← Real.rpow_add hN0]; norm_num
+    rw [this, ← mul_assoc, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity), hr]
+  have hhm : ∀ j, MemLp (hDiv (habE j) N G) 3 := fun j =>
+    memLp_iff.2 ((hh3 j).trans_lt (ENNReal.mul_lt_top (ENNReal.mul_lt_top
+      ENNReal.ofReal_lt_top (hLj j).lt_top) hG2.lt_top))
+  -- split the piece
+  have hsplit : ∫ x, lpPiece N G x * u x * conj (v x) =
+      ∑ j : Fin 3, ∫ x, mcut (divDS (habE j)) N G x * u x * conj (v x) := by
+    rw [← integral_finsetSum _ fun j _ => integrable_mul_conj_of
+      (integrable_mcut hN0 _ hG).1 (hD3 j) u.continuous.aestronglyMeasurable
+      (u.memLp 6).eLpNorm_ne_top v.continuous.aestronglyMeasurable (v.memLp 2).eLpNorm_ne_top]
+    refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
+    simp only [← Finset.sum_mul, sum_mcut_divDS hN0 hG]
+  have hterm : ∀ j : Fin 3, ‖∫ x, mcut (divDS (habE j)) N G x * u x * conj (v x)‖ₑ ≤
+      Cj j * Lj j * ENNReal.ofReal (N ^ (-(1 / 2) : ℝ)) * G2 * X := by
+    intro j
+    have hibp := integral_deriv_pair (habE j) (integrable_hDiv _ hN0 hG)
+      (integrable_mcut hN0 _ hG) (fourier_hDiv _ hN0 hG) u v
+    have heq : ∫ x, mcut (divDS (habE j)) N G x * u x * conj (v x) =
+        -dPair (habE j) (hDiv (habE j) N G - lpLow (N / 4) (hDiv (habE j) N G)) u v := by
+      rw [lpLow_hDiv_eq_zero _ hN0 hG, sub_zero, dPair, hibp, neg_neg]
+    rw [heq, eNorm_neg]
+    refine (hj j hτ8 F (by linarith) (integrable_hDiv _ hN0 hG) (hhm j) u v).trans ?_
+    rw [lpLow_hDiv_eq_zero _ hN0 hG, sub_zero]
+    calc Cj j * eLpNorm (hDiv (habE j) N G) 3 volume * X
+        ≤ Cj j * (ENNReal.ofReal (N ^ (-(1 / 2) : ℝ)) * Lj j * G2) * X := by gcongr; exact hh3 j
+      _ = _ := by ring
+  rw [hsplit]
+  calc ‖∑ j : Fin 3, ∫ x, mcut (divDS (habE j)) N G x * u x * conj (v x)‖ₑ
+      ≤ ∑ j : Fin 3, ‖∫ x, mcut (divDS (habE j)) N G x * u x * conj (v x)‖ₑ := eNorm_sum_le _ _
+    _ ≤ ∑ j : Fin 3, Cj j * Lj j * ENNReal.ofReal (N ^ (-(1 / 2) : ℝ)) * G2 * X :=
+        Finset.sum_le_sum fun j _ => hterm j
+    _ = _ := by rw [Finset.sum_mul, Finset.sum_mul, Finset.sum_mul]
+
 end MathlibExt.Analysis.Scattering.UnboundedMagneticUniformQ1A3D
