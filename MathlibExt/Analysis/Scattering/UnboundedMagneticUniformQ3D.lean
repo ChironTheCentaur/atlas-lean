@@ -776,4 +776,81 @@ theorem dPair_low_le {a t : ℝ} (ha14 : 1 / 4 < a) (ha3 : a < 1 / 3) (ht0 : -1 
           (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) := by gcongr
     _ = _ := by ring
 
+/-! ### Summing the pieces -/
+
+theorem exists_dyadic_between {τ : ℝ} (hτ : 1 ≤ τ) :
+    ∃ K : ℕ, τ ≤ (2 : ℝ) ^ K ∧ (2 : ℝ) ^ K ≤ 2 * τ := by
+  have hex : ∃ K : ℕ, τ ≤ (2 : ℝ) ^ K := by
+    obtain ⟨K, hK⟩ := pow_unbounded_of_one_lt τ (by norm_num : (1 : ℝ) < 2)
+    exact ⟨K, hK.le⟩
+  classical
+  refine ⟨Nat.find hex, Nat.find_spec hex, ?_⟩
+  rcases Nat.eq_zero_or_pos (Nat.find hex) with h0 | hpos
+  · rw [h0]; simp; linarith
+  · have hlt := Nat.find_min hex (Nat.sub_lt hpos one_pos)
+    push Not at hlt
+    have : (2 : ℝ) ^ Nat.find hex = 2 * 2 ^ (Nat.find hex - 1) := by
+      rw [← pow_succ']; congr 1; omega
+    rw [this]; linarith
+
+theorem ofReal_div_tau {τ β : ℝ} (hτ : 0 < τ) {x Y : ℝ≥0∞}
+    (h : ENNReal.ofReal τ * x ≤ Y * ENNReal.ofReal (τ ^ β)) :
+    x ≤ Y * ENNReal.ofReal (τ ^ (β - 1)) := by
+  have he : ENNReal.ofReal (τ ^ β) = ENNReal.ofReal τ * ENNReal.ofReal (τ ^ (β - 1)) := by
+    rw [← ENNReal.ofReal_mul hτ.le, show τ ^ β = τ ^ (1 + (β - 1)) by ring_nf,
+      Real.rpow_add hτ, Real.rpow_one]
+  rw [he, show Y * (ENNReal.ofReal τ * ENNReal.ofReal (τ ^ (β - 1))) =
+    ENNReal.ofReal τ * (Y * ENNReal.ofReal (τ ^ (β - 1))) by ring] at h
+  exact (ENNReal.mul_le_mul_iff_right (by simpa using hτ) ENNReal.ofReal_ne_top).1 h
+
+/-- The weighted dyadic sum: `Σ_{k<K} N_k^{1-t}(1 + N_k^{1-2a} + N_k^{1/3}) ≤ C τ^{2-2a-t}`
+when `2^K ≤ 2τ` (`N_k = 2^{k+1}`). -/
+theorem sum_piece_weights_le {a t τ : ℝ} (ha3 : a < 1 / 3) (hβ : 0 < 2 - 2 * a - t)
+    (hτ : 0 < τ) {K : ℕ} (hK : (2 : ℝ) ^ K ≤ 2 * τ) :
+    ∑ k ∈ Finset.range K, ((2 : ℝ) ^ (k + 1)) ^ (1 - t) *
+        (1 + ((2 : ℝ) ^ (k + 1)) ^ (1 - 2 * a) + ((2 : ℝ) ^ (k + 1)) ^ (1 / 3 : ℝ)) ≤
+      3 * 4 ^ (2 - 2 * a - t) / (2 ^ (2 - 2 * a - t) - 1) * τ ^ (2 - 2 * a - t) := by
+  set β := 2 - 2 * a - t
+  set r : ℝ := 2 ^ β
+  have hr1 : 1 < r := Real.one_lt_rpow (by norm_num) hβ
+  have hterm : ∀ k : ℕ, ((2 : ℝ) ^ (k + 1)) ^ (1 - t) *
+      (1 + ((2 : ℝ) ^ (k + 1)) ^ (1 - 2 * a) + ((2 : ℝ) ^ (k + 1)) ^ (1 / 3 : ℝ)) ≤
+      3 * r ^ (k + 1) := by
+    intro k
+    set N : ℝ := (2 : ℝ) ^ (k + 1)
+    have hN1 : 1 ≤ N := one_le_pow₀ (by norm_num)
+    have h1 : 1 ≤ N ^ (1 - 2 * a) := Real.one_le_rpow hN1 (by linarith)
+    have h2 : N ^ (1 / 3 : ℝ) ≤ N ^ (1 - 2 * a) := Real.rpow_le_rpow_of_exponent_le hN1 (by linarith)
+    have hNr : r ^ (k + 1) = N ^ β := by
+      simp only [r, N]; rw [← Real.rpow_natCast, ← Real.rpow_natCast, ← Real.rpow_mul (by norm_num),
+        ← Real.rpow_mul (by norm_num), mul_comm]
+    rw [hNr]
+    have hNβ : N ^ (1 - t) * N ^ (1 - 2 * a) = N ^ β := by
+      rw [← Real.rpow_add (by linarith)]; congr 1; simp only [β]; ring
+    have h0 : 0 ≤ N ^ (1 - t) := Real.rpow_nonneg (by linarith) _
+    calc N ^ (1 - t) * (1 + N ^ (1 - 2 * a) + N ^ (1 / 3 : ℝ))
+        ≤ N ^ (1 - t) * (3 * N ^ (1 - 2 * a)) := by gcongr; linarith
+      _ = 3 * N ^ β := by rw [← hNβ]; ring
+  have hgeom0 : ∀ n : ℕ, (∑ k ∈ Finset.range n, r ^ (k + 1)) * (r - 1) ≤ r ^ (n + 1) := by
+    intro n
+    induction n with
+    | zero => simp; linarith
+    | succ n ih =>
+      rw [Finset.sum_range_succ, add_mul]
+      have e1 : r ^ (n + 1 + 1) = r ^ (n + 1) * r := pow_succ r (n + 1)
+      nlinarith
+  have hgeom : ∑ k ∈ Finset.range K, r ^ (k + 1) ≤ r ^ (K + 1) / (r - 1) :=
+    (le_div_iff₀ (by linarith)).2 (hgeom0 K)
+  have hrK : r ^ (K + 1) ≤ 4 ^ β * τ ^ β := by
+    have : r ^ (K + 1) = ((2 : ℝ) ^ (K + 1)) ^ β := by
+      simp only [r]; rw [← Real.rpow_natCast, ← Real.rpow_natCast, ← Real.rpow_mul (by norm_num),
+        ← Real.rpow_mul (by norm_num), mul_comm]
+    rw [this, ← Real.mul_rpow (by norm_num) hτ.le]
+    exact Real.rpow_le_rpow (by positivity) (by rw [pow_succ]; linarith) hβ.le
+  calc _ ≤ ∑ k ∈ Finset.range K, 3 * r ^ (k + 1) := Finset.sum_le_sum fun k _ => hterm k
+    _ = 3 * ∑ k ∈ Finset.range K, r ^ (k + 1) := by rw [Finset.mul_sum]
+    _ ≤ 3 * (r ^ (K + 1) / (r - 1)) := by gcongr
+    _ ≤ 3 * (4 ^ β * τ ^ β / (r - 1)) := by gcongr
+    _ = _ := by ring
+
 end MathlibExt.Analysis.Scattering.UnboundedMagneticUniformQ3D
