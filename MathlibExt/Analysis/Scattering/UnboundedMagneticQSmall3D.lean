@@ -426,4 +426,107 @@ theorem slobD_le_interp {s s₂ δ : ℝ} (hs : 0 < s) (hss : s ≤ s₂) (hδ :
         rfl
     _ = _ := by rw [hIKv]; ring
 
+/-! ### The Slobodeckij integral of a convolution -/
+
+/-- `(∫ |k| D)³ ≤ (∫ |k|)² ∫ |k| D³` (Hölder with exponents `3/2, 3`). -/
+theorem lintegral_mul_cube_le {k D : R3 → ℝ≥0∞} (hk : AEMeasurable k volume)
+    (hD : AEMeasurable D volume) :
+    (∫⁻ z, k z * D z) ^ (3 : ℝ) ≤ (∫⁻ z, k z) ^ (2 : ℝ) * ∫⁻ z, k z * D z ^ (3 : ℝ) := by
+  have hf : AEMeasurable (fun z => k z ^ (2 / 3 : ℝ)) volume := hk.pow_const _
+  have hg : AEMeasurable (fun z => k z ^ (1 / 3 : ℝ) * D z) volume :=
+    (hk.pow_const _).mul hD
+  have hH := ENNReal.lintegral_mul_le_Lp_mul_Lq volume
+    (⟨by norm_num, by norm_num, by norm_num⟩ : Real.HolderConjugate (3 / 2) 3) hf hg
+  have hsplit : ∀ z, k z * D z = k z ^ (2 / 3 : ℝ) * (k z ^ (1 / 3 : ℝ) * D z) := fun z => by
+    rw [← mul_assoc, ← ENNReal.rpow_add_of_nonneg _ _ (by norm_num) (by norm_num)]; norm_num
+  have h1 : ∀ z, (k z ^ (2 / 3 : ℝ)) ^ (3 / 2 : ℝ) = k z := fun z => by
+    rw [← ENNReal.rpow_mul]; norm_num
+  have h2 : ∀ z, (k z ^ (1 / 3 : ℝ) * D z) ^ (3 : ℝ) = k z * D z ^ (3 : ℝ) := fun z => by
+    rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← ENNReal.rpow_mul]; norm_num
+  have hH' : ∫⁻ z, k z * D z ≤
+      (∫⁻ z, k z) ^ (1 / (3 / 2) : ℝ) * (∫⁻ z, k z * D z ^ (3 : ℝ)) ^ (1 / 3 : ℝ) := by
+    calc ∫⁻ z, k z * D z = ∫⁻ z, k z ^ (2 / 3 : ℝ) * (k z ^ (1 / 3 : ℝ) * D z) :=
+          lintegral_congr fun z => hsplit z
+      _ ≤ _ := hH
+      _ = _ := by
+          congr 2
+          · exact lintegral_congr fun z => h1 z
+          · exact lintegral_congr fun z => h2 z
+  calc (∫⁻ z, k z * D z) ^ (3 : ℝ)
+      ≤ ((∫⁻ z, k z) ^ (1 / (3 / 2) : ℝ) * (∫⁻ z, k z * D z ^ (3 : ℝ)) ^ (1 / 3 : ℝ)) ^ (3 : ℝ) :=
+        ENNReal.rpow_le_rpow hH' (by norm_num)
+    _ = _ := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← ENNReal.rpow_mul, ← ENNReal.rpow_mul]
+        norm_num
+
+/-- **Convolution**: `D_s(k ∗ A) ≤ ‖k‖₁³ D_s(A)` for measurable `k, A` with `k A(x − ·)`
+integrable for every `x`. -/
+theorem slobD_conv_le (s : ℝ) {k A : R3 → ℂ} (hk : Measurable k) (hki : Integrable k)
+    (hA : Measurable A) (hI : ∀ x, Integrable (fun z => k z * A (x - z))) :
+    slobD s (fun x => ∫ z, k z * A (x - z)) ≤ (∫⁻ z, ‖k z‖ₑ) ^ (3 : ℝ) * slobD s A := by
+  set Kn := ∫⁻ z, ‖k z‖ₑ
+  set p := 3 + 3 * s
+  -- pointwise
+  have hpt : ∀ x y, ‖(∫ z, k z * A (x - z)) - ∫ z, k z * A (y - z)‖ₑ ^ (3 : ℝ) ≤
+      Kn ^ (2 : ℝ) * ∫⁻ z, ‖k z‖ₑ * ‖A (x - z) - A (y - z)‖ₑ ^ (3 : ℝ) := by
+    intro x y
+    rw [← integral_sub (hI x) (hI y)]
+    have hle : ‖∫ z, (k z * A (x - z) - k z * A (y - z))‖ₑ ≤
+        ∫⁻ z, ‖k z‖ₑ * ‖A (x - z) - A (y - z)‖ₑ := by
+      refine (eNorm_integral_le_lintegral_eNorm _).trans (le_of_eq ?_)
+      congr 1; funext z; rw [← mul_sub, eNorm_mul]
+    refine (ENNReal.rpow_le_rpow hle (by norm_num)).trans ?_
+    exact lintegral_mul_cube_le hk.eNorm.aemeasurable
+      ((hA.comp (measurable_const.sub measurable_id)).sub
+        (hA.comp (measurable_const.sub measurable_id))).eNorm.aemeasurable
+  have hF : ∀ x, Measurable fun q : R3 × R3 =>
+      ‖k q.1‖ₑ * ‖A (x - q.1) - A (q.2 - q.1)‖ₑ ^ (3 : ℝ) / ‖x - q.2‖ₑ ^ p := fun x => by
+    fun_prop
+  have hKn : Kn ≠ ⊤ := hki.2.ne
+  have hK2 : Kn ^ (2 : ℝ) ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg (by norm_num) hKn
+  have hG : ∀ x y, Measurable fun z : R3 => ‖k z‖ₑ * ‖A (x - z) - A (y - z)‖ₑ ^ (3 : ℝ) :=
+    fun x y => by fun_prop
+  have h3 : Measurable fun q : (R3 × R3) × R3 =>
+      ‖k q.1.2‖ₑ * ‖A (q.1.1 - q.1.2) - A (q.2 - q.1.2)‖ₑ ^ (3 : ℝ) / ‖q.1.1 - q.2‖ₑ ^ p := by
+    fun_prop
+  calc slobD s (fun x => ∫ z, k z * A (x - z))
+      ≤ ∫⁻ x, ∫⁻ y, Kn ^ (2 : ℝ) *
+          (∫⁻ z, ‖k z‖ₑ * ‖A (x - z) - A (y - z)‖ₑ ^ (3 : ℝ)) / ‖x - y‖ₑ ^ p := by
+        unfold slobD
+        exact lintegral_mono fun x => lintegral_mono fun y => by gcongr; exact hpt x y
+    _ = Kn ^ (2 : ℝ) * ∫⁻ x, ∫⁻ z, ∫⁻ y,
+          ‖k z‖ₑ * ‖A (x - z) - A (y - z)‖ₑ ^ (3 : ℝ) / ‖x - y‖ₑ ^ p := by
+        rw [← lintegral_const_mul' _ _ hK2]
+        refine lintegral_congr fun x => ?_
+        rw [lintegral_lintegral_swap (hF x).aemeasurable, ← lintegral_const_mul' _ _ hK2]
+        refine lintegral_congr fun y => ?_
+        simp_rw [div_eq_mul_inv]
+        rw [lintegral_mul_const _ (hG x y), mul_assoc]
+    _ = Kn ^ (2 : ℝ) * ∫⁻ z, ‖k z‖ₑ * slobD s A := by
+        congr 1
+        rw [lintegral_lintegral_swap h3.lintegral_prod_right'.aemeasurable]
+        refine lintegral_congr fun z => ?_
+        simp_rw [mul_div_assoc]
+        rw [show (fun x => ∫⁻ y, ‖k z‖ₑ * (‖A (x - z) - A (y - z)‖ₑ ^ (3 : ℝ) / ‖x - y‖ₑ ^ p)) =
+            fun x => ‖k z‖ₑ * ∫⁻ y, ‖A (x - z) - A (y - z)‖ₑ ^ (3 : ℝ) / ‖x - y‖ₑ ^ p from
+          funext fun x => lintegral_const_mul' _ _ eNorm_ne_top,
+          lintegral_const_mul' _ _ eNorm_ne_top]
+        congr 1
+        have htr : ∀ x : R3, ∫⁻ y, ‖A (x - z) - A (y - z)‖ₑ ^ (3 : ℝ) / ‖x - y‖ₑ ^ p =
+            ∫⁻ y, ‖A (x - z) - A y‖ₑ ^ (3 : ℝ) / ‖(x - z) - y‖ₑ ^ p := by
+          intro x
+          rw [← lintegral_sub_right_eq_self
+            (fun y => ‖A (x - z) - A y‖ₑ ^ (3 : ℝ) / ‖(x - z) - y‖ₑ ^ p) z]
+          congr 1; funext y; rw [sub_sub_sub_cancel_right]
+        simp_rw [htr]
+        unfold slobD
+        exact lintegral_sub_right_eq_self
+          (fun x => ∫⁻ y, ‖A x - A y‖ₑ ^ (3 : ℝ) / ‖x - y‖ₑ ^ p) z
+    _ = _ := by
+        rw [lintegral_mul_const _ hk.eNorm, ← mul_assoc]
+        congr 1
+        rw [show (3 : ℝ) = ((3 : ℕ) : ℝ) by norm_num, show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num,
+          ENNReal.rpow_natCast, ENNReal.rpow_natCast]
+        ring
+
 end MathlibExt.Analysis.Scattering.UnboundedMagneticQSmall3D
