@@ -97,4 +97,95 @@ theorem tri_fourierInv_indicator_eq {G β w : R3 → ℂ} (hG : Integrable G)
   · simp [hξ]
   · simp [hT ξ hξ]
 
+/-! ### The shift for an amplitude cut `b_{≤c}` against a modulation cut of `v` -/
+
+open MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
+open MathlibExt.Analysis.Scattering.HabermanAvgInterp3D
+
+/-- The low-modulation set `{ξ : m(2πξ) ≤ ν}`. -/
+def lowSet (τ : ℝ) (F : HabFrame) (ν : ℝ) : Set R3 := {ξ | habMod τ F (freq ξ) ≤ ν}
+
+theorem measurableSet_lowSet (τ : ℝ) (F : HabFrame) (ν : ℝ) : MeasurableSet (lowSet τ F ν) :=
+  (isClosed_le (HabermanAveragedBourgain3D.continuous_habMod τ F) continuous_const).measurableSet
+
+theorem habMod_freq_le_of_dist {τ : ℝ} {F : HabFrame} {ζ ξ : R3} {m r : ℝ}
+    (hζ : habMod τ F (freq ζ) ≤ m) (h : ‖ζ - ξ‖ ≤ r) :
+    habMod τ F (freq ξ) ≤ m + 2 * Real.pi * r := by
+  have h1 := abs_habMod_sub_le τ F (freq ξ) (freq ζ)
+  have h2 : ‖freq ξ - freq ζ‖ = 2 * Real.pi * ‖ζ - ξ‖ := by
+    rw [freq, freq, ← smul_sub, norm_smul, Real.norm_eq_abs, abs_of_pos Real.two_pi_pos,
+      norm_sub_rev]
+  have h3 : 2 * Real.pi * ‖ζ - ξ‖ ≤ 2 * Real.pi * r :=
+    mul_le_mul_of_nonneg_left h Real.two_pi_pos.le
+  have := (abs_le.1 h1).2
+  linarith
+
+/-- `𝓕 (b_{≤c})` vanishes for `‖η‖ > 2c`. -/
+theorem fourier_lpLow_eq_zero {c : ℝ} (hc : 0 < c) {b : R3 → ℂ} (hb : Integrable b) {η : R3}
+    (hη : 2 * c < ‖η‖) : 𝓕 (lpLow c b) η = 0 := by
+  rw [fourier_lpLow hc hb]
+  have : 2 ≤ ‖c⁻¹ • η‖ := by
+    rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.2 hc), ← div_eq_inv_mul,
+      le_div_iff₀ hc]
+    linarith
+  simp [bumpF_eq_zero this]
+
+/-- **Shift for `II`**: against `w = vCut S v` with `S` of modulation `≤ m`, the amplitude
+`b_{≤c}` lets one cut the `q`-side to modulation `≤ m + 4πc`. -/
+theorem tri_lpLow_vCut_shift {τ : ℝ} {F : HabFrame} {G b : R3 → ℂ} (hG : Integrable G)
+    (hb : Integrable b) {c : ℝ} (hc : 0 < c) {S : Set R3} (hS : MeasurableSet S) {m : ℝ}
+    (hSm : ∀ ζ ∈ S, habMod τ F (freq ζ) ≤ m) (v : 𝓢(R3, ℂ)) :
+    tri (𝓕⁻ G) (lpLow c b) (vCut S v) =
+      tri (𝓕⁻ ((lowSet τ F (m + 4 * Real.pi * c)).indicator G)) (lpLow c b) (vCut S v) := by
+  have hβ : Integrable (lpLow c b) := integrable_lpLow hc hb
+  have hW : Integrable (S.indicator ⇑(𝓕 v : 𝓢(R3, ℂ))) := (𝓕 v).integrable.indicator hS
+  have hh : Integrable fun x => conj (lpLow c b x) * vCut S v x :=
+    (Complex.conjCLE.toContinuousLinearMap.integrable_comp hβ).mul_of_top_left
+      (memLp_top_vCut hS v)
+  refine tri_fourierInv_indicator_eq hG hh (measurableSet_lowSet τ F _) fun ξ hξ => ?_
+  refine fourier_conj_mul_fourierInv_eq_zero hβ hW (r := 2 * c)
+    (fun η hη => fourier_lpLow_eq_zero hc hb hη) (S := S) (fun ζ hζ => by simp [hζ])
+    (fun ζ hζ ξ h => ?_) hξ
+  have := habMod_freq_le_of_dist (hSm ζ hζ) h
+  simp only [lowSet, mem_ofPred_eq]
+  linarith
+
+/-- `𝓕 (b_{(c₁, c₂]})` vanishes for `‖η‖ > 2 max c₁ c₂`. -/
+theorem fourier_bBand_eq_zero {c1 c2 : ℝ} (h1 : 0 < c1) (h2 : 0 < c2) {b : R3 → ℂ}
+    (hb : Integrable b) {η : R3} (hη : 2 * max c1 c2 < ‖η‖) : 𝓕 (bBand c1 c2 b) η = 0 := by
+  have e : 𝓕 (bBand c1 c2 b) η = 𝓕 (lpLow c2 b) η - 𝓕 (lpLow c1 b) η := by
+    rw [bBand, show (lpLow c2 b - lpLow c1 b) = fun x => lpLow c2 b x - lpLow c1 b x from rfl,
+      fourier_eq_phase, fourier_eq_phase, fourier_eq_phase, ← integral_sub]
+    · refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
+      simp only; ring
+    · exact (integrable_lpLow h2 hb).bdd_mul (c := 1)
+        (continuous_phase.comp (by fun_prop)).aestronglyMeasurable
+        (Filter.Eventually.of_forall fun x => (norm_phase _).le)
+    · exact (integrable_lpLow h1 hb).bdd_mul (c := 1)
+        (continuous_phase.comp (by fun_prop)).aestronglyMeasurable
+        (Filter.Eventually.of_forall fun x => (norm_phase _).le)
+  rw [e, fourier_lpLow_eq_zero h2 hb (lt_of_le_of_lt (by linarith [le_max_right c1 c2]) hη),
+    fourier_lpLow_eq_zero h1 hb (lt_of_le_of_lt (by linarith [le_max_left c1 c2]) hη), sub_zero]
+
+/-- **Shift for `IV`**: the amplitude `b_{(c₁, c₂]}` lets one cut the `q`-side to modulation
+`≤ m + 4π max c₁ c₂`. -/
+theorem tri_bBand_vCut_shift {τ : ℝ} {F : HabFrame} {G b : R3 → ℂ} (hG : Integrable G)
+    (hb : Integrable b) {c1 c2 : ℝ} (h1 : 0 < c1) (h2 : 0 < c2) {S : Set R3}
+    (hS : MeasurableSet S) {m : ℝ} (hSm : ∀ ζ ∈ S, habMod τ F (freq ζ) ≤ m) (v : 𝓢(R3, ℂ)) :
+    tri (𝓕⁻ G) (bBand c1 c2 b) (vCut S v) =
+      tri (𝓕⁻ ((lowSet τ F (m + 4 * Real.pi * max c1 c2)).indicator G)) (bBand c1 c2 b)
+        (vCut S v) := by
+  have hβ : Integrable (bBand c1 c2 b) := (integrable_lpLow h2 hb).sub (integrable_lpLow h1 hb)
+  have hW : Integrable (S.indicator ⇑(𝓕 v : 𝓢(R3, ℂ))) := (𝓕 v).integrable.indicator hS
+  have hh : Integrable fun x => conj (bBand c1 c2 b x) * vCut S v x :=
+    (Complex.conjCLE.toContinuousLinearMap.integrable_comp hβ).mul_of_top_left
+      (memLp_top_vCut hS v)
+  refine tri_fourierInv_indicator_eq hG hh (measurableSet_lowSet τ F _) fun ξ hξ => ?_
+  refine fourier_conj_mul_fourierInv_eq_zero hβ hW (r := 2 * max c1 c2)
+    (fun η hη => fourier_bBand_eq_zero h1 h2 hb hη) (S := S) (fun ζ hζ => by simp [hζ])
+    (fun ζ hζ ξ h => ?_) hξ
+  have := habMod_freq_le_of_dist (hSm ζ hζ) h
+  simp only [lowSet, mem_ofPred_eq]
+  linarith
+
 end MathlibExt.Analysis.Scattering.HabermanAvgPieceII3D
