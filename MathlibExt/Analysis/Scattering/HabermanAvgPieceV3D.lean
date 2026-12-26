@@ -1168,4 +1168,117 @@ theorem lintegral_vKJ_le {a C t ε τ : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) (ha0 
             ENNReal.ofReal_mul (hnn m)]
           ring
 
+
+/-- The real total of `V`: `Σ_k Σ_j [¬I] rV`. -/
+def RV (a C t ε τ : ℝ) (K J : ℕ) : ℝ :=
+  ∑ k ∈ Finset.range (K + 1), ∑ j ∈ Finset.range (J + 1),
+    if isI ε τ k j then 0 else rV a C t ε τ J k j
+
+theorem lintegral_YV_le {a C t ε τ : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) (ha0 : 0 < a) (hC : 0 ≤ C)
+    (hτ : 0 < τ) (F : HabFrame) (K J : ℕ) {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ}
+    (hg0 : Integrable g0) (hg : ∀ i, Integrable (g i)) :
+    ∫⁻ U, YV τ (F.map (rotU U)) K J ε a C g0 g ∂rotRho ≤
+      qVc t * dataNorm t g0 g * ENNReal.ofReal (RV a C t ε τ K J) := by
+  have hmeas : ∀ k j, Measurable fun U : Rot =>
+      (if isI ε τ k j then 0 else vKJ τ (F.map (rotU U)) J ε a C g0 g k j) := by
+    intro k j
+    by_cases h : isI ε τ k j
+    · simp only [h, ↓reduceIte]; exact measurable_const
+    · simp only [h, ↓reduceIte]; exact measurable_vKJ_rot hτ F J ε a C hg0 hg k j
+  have hnn : ∀ k j, 0 ≤ (if isI ε τ k j then 0 else rV a C t ε τ J k j) := fun k j => by
+    split_ifs
+    · exact le_rfl
+    · exact rV_nonneg ha0 hC hτ J k j
+  unfold YV RV
+  rw [lintegral_finsetSum _ fun k _ => Finset.measurable_sum _ fun j _ => hmeas k j,
+    ENNReal.ofReal_sum_of_nonneg fun k _ => Finset.sum_nonneg fun j _ => hnn k j,
+    Finset.mul_sum]
+  refine Finset.sum_le_sum fun k _ => ?_
+  rw [lintegral_finsetSum _ fun j _ => hmeas k j,
+    ENNReal.ofReal_sum_of_nonneg fun j _ => hnn k j, Finset.mul_sum]
+  refine Finset.sum_le_sum fun j _ => ?_
+  by_cases h : isI ε τ k j
+  · simp [h]
+  · simp only [h, ↓reduceIte]
+    exact lintegral_vKJ_le ht0 ht1 ha0 hC hτ F J k j hg0 hg
+
+
+/-! ### The real total -/
+
+section RealTotal
+
+open Real
+
+/-- **The `k = 0` slice**: only the bottom shell survives, `B ≥ 1/2`. -/
+theorem slice0_le {a C t ε τ : ℝ} (ha0 : 0 < a) (hC : 0 ≤ C) (hτ : 1 ≤ τ) (hε0 : 0 ≤ ε)
+    (hε : ε ≤ 1 / 6) {J : ℕ} (hJlo : 1 / 2 < habLev τ J) (hJ : habLev τ J ≤ 1) :
+    ∑ j ∈ Finset.range (J + 1), (if isI ε τ 0 j then 0 else rV a C t ε τ J 0 j) ≤
+      2 * (lowConst a C * τ ^ (-a)) := by
+  have hτ0 : 0 < τ := by linarith
+  have hlc : 0 ≤ lowConst a C * τ ^ (-a) := by
+    have := Wv_nonneg ha0 hC hτ0 J J; unfold Wv at this; rwa [if_neg (lt_irrefl J)] at this
+  rw [Finset.sum_range_succ]
+  have hzero : ∑ j ∈ Finset.range J, (if isI ε τ 0 j then 0 else rV a C t ε τ J 0 j) = 0 := by
+    refine Finset.sum_eq_zero fun j hj => ?_
+    have hjJ := Finset.mem_range.1 hj
+    have hI : isI ε τ 0 j := by
+      unfold isI cutA
+      rw [pow_zero, Real.one_rpow, one_mul]
+      have h1 : τ ^ (-1 + 2 * ε) ≤ 1 := Real.rpow_le_one_of_one_le_of_nonpos hτ (by linarith)
+      have h2 : 1 ≤ habLev τ j := by
+        rw [habLev_eq_mul hjJ.le]
+        have : (2 : ℝ) ≤ 2 ^ (J - j) := by
+          calc (2 : ℝ) = 2 ^ 1 := (pow_one 2).symm
+            _ ≤ 2 ^ (J - j) := pow_le_pow_right₀ (by norm_num) (by omega)
+        nlinarith
+      linarith
+    simp [hI]
+  rw [hzero, zero_add]
+  split_ifs
+  · positivity
+  · unfold rV Wv
+    simp only [↓reduceIte, lt_irrefl, pow_zero]
+    have hB : 1 / 2 ≤ cutB ε (habLev τ J) 1 τ := by
+      unfold cutB
+      rw [Real.one_rpow, mul_one]
+      refine le_min (by norm_num) ?_
+      have hμ := habLev_pos hτ0 J
+      have h1 : habLev τ J ≤ habLev τ J ^ (1 / 2 : ℝ) := by
+        calc habLev τ J = habLev τ J ^ (1 : ℝ) := (Real.rpow_one _).symm
+          _ ≤ _ := Real.rpow_le_rpow_of_exponent_ge hμ hJ (by norm_num)
+      have h2 : 1 ≤ τ ^ (1 / 2 - 2 * ε) := Real.one_le_rpow hτ (by linarith)
+      nlinarith [Real.rpow_nonneg hμ.le (1 / 2 : ℝ)]
+    have hBp : 0 < cutB ε (habLev τ J) 1 τ := by linarith
+    have : (cutB ε (habLev τ J) 1 τ)⁻¹ ≤ 2 := by
+      rw [inv_le_comm₀ hBp (by norm_num)]; linarith
+    calc (cutB ε (habLev τ J) 1 τ)⁻¹ * (lowConst a C * τ ^ (-a)) ≤ 2 * (lowConst a C * τ ^ (-a)) :=
+        mul_le_mul_of_nonneg_right this hlc
+
+/-- **The `k`-sum**: `Σ_{k<K} (2^{k+1})^e ≤ r/(r-1) (2τ)^{e'}`, `e' = max e δ`, `r = 2^{e'}`. -/
+theorem ksum_le {e δ τ : ℝ} (hδ : 0 < δ) (hτ : 0 < τ) {K : ℕ} (hK : (2 : ℝ) ^ K ≤ 2 * τ) :
+    ∑ k ∈ Finset.range K, ((2 : ℝ) ^ (k + 1)) ^ e ≤
+      (2 : ℝ) ^ max e δ / ((2 : ℝ) ^ max e δ - 1) * (2 * τ) ^ max e δ := by
+  set e' := max e δ
+  set r := (2 : ℝ) ^ e'
+  have he' : 0 < e' := lt_of_lt_of_le hδ (le_max_right _ _)
+  have hr : 1 < r := Real.one_lt_rpow (by norm_num) he'
+  have hterm : ∀ k ∈ Finset.range K, ((2 : ℝ) ^ (k + 1)) ^ e ≤ r * r ^ k := by
+    intro k _
+    calc ((2 : ℝ) ^ (k + 1)) ^ e ≤ ((2 : ℝ) ^ (k + 1)) ^ e' :=
+          Real.rpow_le_rpow_of_exponent_le (one_le_pow₀ (by norm_num)) (le_max_left _ _)
+      _ = r ^ (k + 1) := HabermanAvgPieceII3D.pow_rpow_swap (by norm_num) _ _
+      _ = r * r ^ k := by ring
+  refine (Finset.sum_le_sum hterm).trans ?_
+  rw [← Finset.mul_sum, geom_sum_eq hr.ne' K]
+  have hrK : r ^ K ≤ (2 * τ) ^ e' := by
+    rw [← HabermanAvgPieceII3D.pow_rpow_swap (by norm_num)]
+    exact Real.rpow_le_rpow (by positivity) hK he'.le
+  have hr1 : 0 < r - 1 := by linarith
+  rw [div_mul_eq_mul_div, mul_div_assoc]
+  calc r * ((r ^ K - 1) / (r - 1)) ≤ r * ((2 * τ) ^ e' / (r - 1)) := by
+        gcongr; linarith
+    _ = _ := by ring
+
+end RealTotal
+
 end MathlibExt.Analysis.Scattering.HabermanAvgPieceV3D
