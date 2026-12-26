@@ -5,6 +5,10 @@
 # with exit 0 and no `error` (built by `lake build`, so the dispatch module finds its .olean); a cell whose .ok matches its module is skipped. Each cell is one module of
 # about a minute, so a restart loses at most the cells in flight.
 set -u
+# cell builds are the memory kill's first choice (oom_score_adj 1000, inherited by lake and lean), so a cell over its
+# estimate is killed itself rather than another driver's dump, gate or axiom check beside it (12-26: helper 8 batches
+# 193, 194, 216 failed that way). Its own OOM retry handles it as before.
+echo 1000 > /proc/self/oom_score_adj 2>/dev/null || true
 DUMP=$1; SL=$2; PC=$3; TN=$4; J=$5; LOG=$6
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd); cd "$ROOT"
 MP=MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.$SL.Cells
