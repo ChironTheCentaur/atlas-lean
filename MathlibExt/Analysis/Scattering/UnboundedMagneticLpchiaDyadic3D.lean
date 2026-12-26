@@ -7,6 +7,7 @@ module
 
 public import MathlibExt.Analysis.Scattering.UnboundedMagneticLpchiaMid3D
 public import MathlibExt.Analysis.Scattering.UnboundedMagneticLpchiaNsAvg3D
+public import MathlibExt.Analysis.Scattering.UnboundedMagneticLpchiaHigh3D
 
 /-!
 # Dyadic weight sums for the d4 assembly of Lemma lpchia
@@ -32,11 +33,7 @@ open scoped ENNReal
 
 local notation "R3" => EuclideanSpace ℝ (Fin 3)
 
-/-- plane-frequency shell `κ/16 ≤ max(|ξ₁|,|ξ₂|)`, `|ξ₁|, |ξ₂| ≤ 6κ`
-(as frozen in `a2/D4_HIGH_FREEZE.md`). -/
-def shellS (κ : ℝ) : Set R3 :=
-  {ξ | (κ / 16 ≤ |inner ℝ (ev 0) ξ| ∨ κ / 16 ≤ |inner ℝ (ev 1) ξ|) ∧
-    |inner ℝ (ev 0) ξ| ≤ 6 * κ ∧ |inner ℝ (ev 1) ξ| ≤ 6 * κ}
+-- `shellS` (frozen in `a2/D4_HIGH_FREEZE.md`) is defined in `UnboundedMagneticLpchiaHigh3D`.
 
 /-! ### Elementary real bounds -/
 
