@@ -1321,6 +1321,50 @@ theorem RV_le {a C t ε τ : ℝ} (ha0 : 0 < a) (ha : a < 1 / 3) (hC : 0 ≤ C) 
   rw [← Finset.mul_sum]
   exact mul_le_mul_of_nonneg_left (ksum_le (by norm_num) hτ0 hK) hP0
 
+/-- The constant of the real total. -/
+def cRV (a C t ε : ℝ) : ℝ :=
+  2 * lowConst a C + 3 * (5 * cAv) ^ (1 / (3 : ℝ)) * kJV a C *
+    ((2 : ℝ) ^ eV t ε / ((2 : ℝ) ^ eV t ε - 1) * (2 : ℝ) ^ eV t ε)
+
+/-- **The real total decays**: `RV ≤ cRV · τ^{-c}` whenever `c ≤ a` and `c ≤ a + t - 1/3`. -/
+theorem RV_le_rate {a C t ε τ c : ℝ} (ha0 : 0 < a) (ha : a < 1 / 3) (hC : 0 ≤ C) (hτ : 1 ≤ τ)
+    (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 6) (hca : c ≤ a) (hct : c ≤ a + t - 1 / 3) {K J : ℕ}
+    (hJlo : 1 / 2 < habLev τ J) (hJ : habLev τ J ≤ 1) (hK : (2 : ℝ) ^ K ≤ 2 * τ) :
+    RV a C t ε τ K J ≤ cRV a C t ε * τ ^ (-c) := by
+  have hτ0 : 0 < τ := by linarith
+  refine (RV_le ha0 ha hC hτ hε0 hε hJlo hJ hK).trans ?_
+  have he : 0 < eV t ε := lt_of_lt_of_le (by norm_num) (le_max_right _ _)
+  have hr : 1 < (2 : ℝ) ^ eV t ε := Real.one_lt_rpow (by norm_num) he
+  have hq : 0 ≤ (2 : ℝ) ^ eV t ε / ((2 : ℝ) ^ eV t ε - 1) * (2 : ℝ) ^ eV t ε := by
+    have : 0 < (2 : ℝ) ^ eV t ε - 1 := by linarith
+    positivity
+  have hG : 0 ≤ 3 * (5 * cAv) ^ (1 / (3 : ℝ)) * kJV a C := by
+    have := cAv_nonneg; have := kJV_nonneg ha0 ha hC; positivity
+  have hlc : 0 ≤ lowConst a C := by
+    have := Wv_nonneg ha0 hC hτ0 0 0; unfold Wv at this
+    rw [if_neg (lt_irrefl 0)] at this
+    exact nonneg_of_mul_nonneg_left this (Real.rpow_pos_of_pos hτ0 _)
+  have h1 : τ ^ (-a) ≤ τ ^ (-c) := Real.rpow_le_rpow_of_exponent_le hτ (by linarith)
+  have h2 : τ ^ (-((1 - 4 * ε) / 3)) * τ ^ (-a) * τ ^ eV t ε ≤ τ ^ (-c) := by
+    rw [← Real.rpow_add hτ0, ← Real.rpow_add hτ0]
+    refine Real.rpow_le_rpow_of_exponent_le hτ ?_
+    unfold eV
+    rcases le_total (2 / 3 - t - 4 * ε / 3) (1 / 36) with h | h
+    · rw [max_eq_right h]; linarith
+    · rw [max_eq_left h]; linarith
+  rw [Real.mul_rpow (by norm_num) hτ0.le]
+  unfold cRV
+  calc 2 * (lowConst a C * τ ^ (-a)) +
+        3 * (5 * cAv) ^ (1 / (3 : ℝ)) * τ ^ (-((1 - 4 * ε) / 3)) * τ ^ (-a) * kJV a C *
+          ((2 : ℝ) ^ eV t ε / ((2 : ℝ) ^ eV t ε - 1) * ((2 : ℝ) ^ eV t ε * τ ^ eV t ε))
+      = 2 * lowConst a C * τ ^ (-a) + (3 * (5 * cAv) ^ (1 / (3 : ℝ)) * kJV a C *
+          ((2 : ℝ) ^ eV t ε / ((2 : ℝ) ^ eV t ε - 1) * (2 : ℝ) ^ eV t ε)) *
+          (τ ^ (-((1 - 4 * ε) / 3)) * τ ^ (-a) * τ ^ eV t ε) := by ring
+    _ ≤ 2 * lowConst a C * τ ^ (-c) + (3 * (5 * cAv) ^ (1 / (3 : ℝ)) * kJV a C *
+          ((2 : ℝ) ^ eV t ε / ((2 : ℝ) ^ eV t ε - 1) * (2 : ℝ) ^ eV t ε)) * τ ^ (-c) := by
+        gcongr
+    _ = _ := by ring
+
 end RealTotal
 
 end MathlibExt.Analysis.Scattering.HabermanAvgPieceV3D
