@@ -853,4 +853,129 @@ theorem sum_piece_weights_le {a t τ : ℝ} (ha3 : a < 1 / 3) (hβ : 0 < 2 - 2 *
     _ ≤ 3 * (4 ^ β * τ ^ β / (r - 1)) := by gcongr
     _ = _ := by ring
 
+/-! ### The derivative pairing decays on every frame (`t > 1/3`) -/
+
+/-- **Derivative pairing, every frame**: for `1/4 < a < 1/3` and `1 - 2a < t ≤ 1`,
+`|∫ A ∂_e(u v̄)| ≤ C τ^{-(2a+t-1)} D_t(A)^{1/3} X(u)^½ X(v)^½`. -/
+theorem habDPair_decay {a t : ℝ} (ha14 : 1 / 4 < a) (ha3 : a < 1 / 3) (hat : 1 - 2 * a < t)
+    (ht1 : t ≤ 1) (e : R3) :
+    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ {τ : ℝ}, 8 ≤ τ → ∀ (F : HabFrame) {A : R3 → ℂ}, Integrable A →
+      MemLp A 3 → slobD t A ≠ ⊤ → ∀ (u v : 𝓢(R3, ℂ)),
+      ‖dPair e A u v‖ₑ ≤ C * ENNReal.ofReal (τ ^ (-(2 * a + t - 1))) *
+        slobD t A ^ (1 / 3 : ℝ) *
+        (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) := by
+  have ht0 : 0 < t := by linarith
+  have hβ : 0 < 2 - 2 * a - t := by linarith
+  obtain ⟨Ch, hCh, hh⟩ := dPair_high_le e
+  obtain ⟨Cl, hCl, hl⟩ := dPair_low_le ha14 ha3 (by linarith) ht1 e
+  obtain ⟨Cp, hCp, hp⟩ := dPair_piece_le ha14 ha3 (by linarith) ht1 e
+  set Wb := kerW t (𝓕⁻ (lpBump : R3 → ℂ)) ^ (2 / 3 : ℝ)
+  have hWb : Wb ≠ ⊤ := by
+    have : kerW t (𝓕⁻ (lpBump : R3 → ℂ)) < ⊤ := by
+      rw [← SchwartzMap.fourierInv_coe]; exact kerW_lt_top (by linarith) ht1 _
+    exact ENNReal.rpow_ne_top_of_nonneg (by norm_num) this.ne
+  set CS : ℝ := 3 * 4 ^ (2 - 2 * a - t) / (2 ^ (2 - 2 * a - t) - 1)
+  have hCS : 0 ≤ CS := by
+    have : 1 < (2 : ℝ) ^ (2 - 2 * a - t) := Real.one_lt_rpow (by norm_num) hβ
+    have : 0 < (4 : ℝ) ^ (2 - 2 * a - t) := by positivity
+    simp only [CS]; positivity
+  refine ⟨Ch * Wb + (Cl + Cp * ENNReal.ofReal CS), ENNReal.add_ne_top.2
+    ⟨ENNReal.mul_ne_top hCh hWb, ENNReal.add_ne_top.2 ⟨hCl,
+      ENNReal.mul_ne_top hCp ENNReal.ofReal_ne_top⟩⟩, ?_⟩
+  intro τ hτ8 F A hA hA3 hD u v
+  have hτ : 0 < τ := by linarith
+  obtain ⟨K, hK1, hK2⟩ := exists_dyadic_between (by linarith : (1 : ℝ) ≤ τ)
+  set N : ℝ := 2 ^ K
+  have hN : 0 < N := by positivity
+  set X := habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)
+  set D3 := slobD t A ^ (1 / 3 : ℝ)
+  set c := 2 * a + t - 1
+  -- measurability and L³ facts
+  have hD3f : D3 ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg (by norm_num) hD
+  have hB3 : eLpNorm (lpLow N A) 3 volume ≠ ⊤ :=
+    ((eLpNorm_lpLow_le hN hA).trans_lt
+      (ENNReal.mul_lt_top lintegral_fourierInv_lpBump_lt_top hA3.eLpNorm_lt_top)).ne
+  have hBm : AEStronglyMeasurable (lpLow N A) volume :=
+    (continuous_lpLow hN hA).aestronglyMeasurable
+  have hGm : AEStronglyMeasurable (A - lpLow N A) volume := hA.1.sub hBm
+  have hG3 : eLpNorm (A - lpLow N A) 3 volume ≠ ⊤ :=
+    ((eLpNorm_sub_le (by norm_num)).trans_lt
+      (ENNReal.add_lt_top.2 ⟨hA3.eLpNorm_lt_top, hB3.lt_top⟩)).ne
+  have hsplit : dPair e A u v = dPair e (lpLow N A) u v + dPair e (A - lpLow N A) u v := by
+    rw [← dPair_add hBm hB3 hGm hG3]; congr 1; abel
+  -- the low frequencies, as pieces
+  have hpc : ∀ k : ℕ, 𝓕⁻ (UnboundedMagneticUniformA3D.pieceH A k) = lpPiece (2 ^ (k + 1)) A :=
+    fun k => rfl
+  have hlow : 𝓕⁻ (UnboundedMagneticUniformA3D.lowH A) = lpLow 1 A := rfl
+  have hdec := lpLow_eq_pieces A hA K
+  rw [hlow] at hdec
+  simp only [hpc] at hdec
+  have hPm : ∀ k : ℕ, AEStronglyMeasurable (lpPiece (2 ^ (k + 1)) A) volume := fun k =>
+    (continuous_fourierInv_of_integrable (integrable_piece (by positivity) dBump hA)).aestronglyMeasurable
+  have hP3 : ∀ k : ℕ, eLpNorm (lpPiece (2 ^ (k + 1)) A) 3 volume ≠ ⊤ := fun k =>
+    ne_top_of_le_ne_top (ENNReal.mul_ne_top (ENNReal.mul_ne_top
+      (ENNReal.rpow_ne_top_of_nonneg (by norm_num) (by
+        rw [← SchwartzMap.fourierInv_coe]; exact (kerW_lt_top (by linarith) ht1 _).ne))
+      ENNReal.ofReal_ne_top) hD3f) (eLpNorm_lpPiece_le (by linarith) ht1 (by positivity) hA)
+  have hL1m : AEStronglyMeasurable (lpLow 1 A) volume :=
+    (continuous_lpLow one_pos hA).aestronglyMeasurable
+  have hL13 : eLpNorm (lpLow 1 A) 3 volume ≠ ⊤ :=
+    ((eLpNorm_lpLow_le one_pos hA).trans_lt
+      (ENNReal.mul_lt_top lintegral_fourierInv_lpBump_lt_top hA3.eLpNorm_lt_top)).ne
+  have hSm : AEStronglyMeasurable (∑ k ∈ Finset.range K, lpPiece (2 ^ (k + 1)) A) volume :=
+    Finset.aestronglyMeasurable_sum _ fun k _ => hPm k
+  have hS3 : eLpNorm (∑ k ∈ Finset.range K, lpPiece (2 ^ (k + 1)) A) 3 volume ≠ ⊤ :=
+    (memLp_finsetSum' (Finset.range K) fun k _ =>
+      (memLp_iff.2 (hP3 k).lt_top : MemLp (lpPiece (2 ^ (k + 1)) A) 3)).eLpNorm_ne_top
+  have hlowdec : dPair e (lpLow N A) u v = dPair e (lpLow 1 A) u v +
+      ∑ k ∈ Finset.range K, dPair e (lpPiece (2 ^ (k + 1)) A) u v := by
+    rw [show lpLow N A = lpLow 1 A + ∑ k ∈ Finset.range K, lpPiece (2 ^ (k + 1)) A from hdec,
+      dPair_add hL1m hL13 hSm hS3, dPair_sum _ (fun k _ => hPm k) (fun k _ => hP3 k)]
+  -- τ times the low part
+  set wt : ℕ → ℝ := fun k => ((2 : ℝ) ^ (k + 1)) ^ (1 - t) *
+    (1 + ((2 : ℝ) ^ (k + 1)) ^ (1 - 2 * a) + ((2 : ℝ) ^ (k + 1)) ^ (1 / 3 : ℝ))
+  have hwt0 : ∀ k, 0 ≤ wt k := fun k => by simp only [wt]; positivity
+  have hsum := sum_piece_weights_le ha3 hβ hτ hK2
+  have hτβ : 1 ≤ τ ^ (2 - 2 * a - t) := Real.one_le_rpow (by linarith) hβ.le
+  have hLow : ENNReal.ofReal τ * ‖dPair e (lpLow N A) u v‖ₑ ≤
+      (Cl + Cp * ENNReal.ofReal CS) * D3 * X * ENNReal.ofReal (τ ^ (2 - 2 * a - t)) := by
+    rw [hlowdec]
+    calc ENNReal.ofReal τ * ‖dPair e (lpLow 1 A) u v +
+          ∑ k ∈ Finset.range K, dPair e (lpPiece (2 ^ (k + 1)) A) u v‖ₑ
+        ≤ ENNReal.ofReal τ * ‖dPair e (lpLow 1 A) u v‖ₑ +
+          ∑ k ∈ Finset.range K, ENNReal.ofReal τ * ‖dPair e (lpPiece (2 ^ (k + 1)) A) u v‖ₑ := by
+          rw [← Finset.mul_sum, ← mul_add]; gcongr
+          exact (eNorm_add_le _ _).trans (add_le_add le_rfl (eNorm_sum_le _ _))
+      _ ≤ Cl * D3 * X + ∑ k ∈ Finset.range K, Cp * ENNReal.ofReal (wt k) * D3 * X := by
+          refine add_le_add (hl hτ8 F hA hD u v) (Finset.sum_le_sum fun k _ => ?_)
+          exact hp hτ8 F (by positivity) hA hD u v
+      _ = Cl * D3 * X + Cp * ENNReal.ofReal (∑ k ∈ Finset.range K, wt k) * D3 * X := by
+          rw [ENNReal.ofReal_sum_of_nonneg fun k _ => hwt0 k, Finset.mul_sum, Finset.sum_mul,
+            Finset.sum_mul]
+      _ ≤ Cl * D3 * X * ENNReal.ofReal (τ ^ (2 - 2 * a - t)) +
+          Cp * ENNReal.ofReal (CS * τ ^ (2 - 2 * a - t)) * D3 * X := by
+          refine add_le_add (le_mul_of_one_le_right' (by
+            rw [← ENNReal.ofReal_one]; exact ENNReal.ofReal_le_ofReal hτβ)) ?_
+          gcongr
+      _ = _ := by rw [ENNReal.ofReal_mul hCS]; ring
+  have hLow' := ofReal_div_tau hτ hLow
+  rw [show 2 - 2 * a - t - 1 = -c by simp only [c]; ring] at hLow'
+  -- the high part
+  have hHigh : ‖dPair e (A - lpLow N A) u v‖ₑ ≤ Ch * Wb * ENNReal.ofReal (τ ^ (-c)) * D3 * X := by
+    calc ‖dPair e (A - lpLow N A) u v‖ₑ ≤ Ch * eLpNorm (A - lpLow N A) 3 volume * X :=
+          hh hτ8 F hK1 hA hA3 u v
+      _ ≤ Ch * (Wb * ENNReal.ofReal (N ^ (-t)) * D3) * X := by
+          gcongr; exact eLpNorm_sub_lpLow_le (by linarith) ht1 hN hA
+      _ ≤ Ch * (Wb * ENNReal.ofReal (τ ^ (-c)) * D3) * X := by
+          gcongr
+          calc N ^ (-t) ≤ τ ^ (-t) := Real.rpow_le_rpow_of_nonpos hτ hK1 (by linarith)
+            _ ≤ τ ^ (-c) := Real.rpow_le_rpow_of_exponent_le (by linarith) (by simp only [c]; linarith)
+      _ = _ := by ring
+  rw [hsplit]
+  calc ‖dPair e (lpLow N A) u v + dPair e (A - lpLow N A) u v‖ₑ
+      ≤ ‖dPair e (lpLow N A) u v‖ₑ + ‖dPair e (A - lpLow N A) u v‖ₑ := eNorm_add_le _ _
+    _ ≤ (Cl + Cp * ENNReal.ofReal CS) * D3 * X * ENNReal.ofReal (τ ^ (-c)) +
+        Ch * Wb * ENNReal.ofReal (τ ^ (-c)) * D3 * X := add_le_add hLow' hHigh
+    _ = _ := by ring
+
 end MathlibExt.Analysis.Scattering.UnboundedMagneticUniformQ3D
