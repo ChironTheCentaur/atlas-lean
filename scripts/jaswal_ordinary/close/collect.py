@@ -11,13 +11,15 @@ Checks, all before anything is installed:
      in this checkout (ATLAS), so each olean is bound to the source on the pinned branch;
   3. every inner .tgz holds only regular files under the chart's own path in lib/lean (no absolute path,
      no '..', no link), and its .olean hashes to the .done's olean sha;
+     A split chart's .done also lists every module {module: [src sha, olean sha]}; that set must equal the
+     chart's split on this checkout, and every module's source and olean are checked the same way;
   4. set check by name: the union of charts over all sources equals the expected rows (default: the file's
      rows of canonical_charts.tsv). A chart seen again (a later part, another source) keeps its first verified copy.
 Sources may hold per-file bundles ordinary-oleans-B/<FILE>.tgz (+ inner sha list) and part tars
 ordinary-oleans-B/<dir>/part_*.tar (+ whole-tar .sha256), members <FILE>/<T>_<cid>.{tgz,done}.
 Prints COLLECT_OK <file> <n> and installs into ATLAS/.lake/build/lib/lean (not with --dry), or COLLECT_BAD with
 the failing items (exit 1)."""
-import hashlib, io, json, os, sys, tarfile
+import hashlib, io, json, os, re, sys, tarfile
 args = [x for x in sys.argv[1:] if not x.startswith('--')]
 F, SRCS = args[0], args[1:]
 opt = lambda k: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else None
@@ -75,16 +77,26 @@ for S in SRCS:
         srcp = os.path.join(ATLAS, REL, c + '.lean')
         if not os.path.exists(srcp) or d.get('src') != sha(open(srcp, 'rb').read()):
             bad.append('%s %s: src sha != module on this checkout' % (origin, c)); continue
+        # a split chart (split/split_chart_ord.py) records every module: {module: [src sha, olean sha]}
+        subs_here = {x[:-5] for x in os.listdir(os.path.dirname(srcp)) if re.fullmatch(
+            re.escape(c) + r'_(D|P\d+|K_\w+)\.lean', x)}
+        mods = d.get('mods', {c: [d.get('src'), d.get('olean')]})
+        if set(mods) != subs_here | {c} or mods.get(c) != [d.get('src'), d.get('olean')]:
+            bad.append('%s %s: module set %d != split on this checkout %d' % (origin, c, len(mods), len(subs_here) + 1))
+            continue
+        if any(mods[m][0] != sha(open(os.path.join(ATLAS, REL, m + '.lean'), 'rb').read()) for m in mods):
+            bad.append('%s %s: a sub-module src sha != this checkout' % (origin, c)); continue
         inner = tarfile.open(fileobj=io.BytesIO(data)); files = {}
         for x in inner.getmembers():
             p = os.path.normpath(x.name)
             if not x.isfile() or x.name.startswith('/') or '..' in x.name.split('/') or \
-               not p.startswith(os.path.join(REL, c) + '.'):
+               not any(p.startswith(os.path.join(REL, m) + '.') for m in mods):
                 bad.append('%s %s: refused member %s' % (origin, c, x.name)); files = None; break
             files[p] = inner.extractfile(x).read()
         if files is None: continue
-        ol = files.get(os.path.join(REL, c + '.olean'))
-        if ol is None or sha(ol) != d.get('olean'): bad.append('%s %s: olean sha != .done' % (origin, c)); continue
+        if any(files.get(os.path.join(REL, m + '.olean')) is None or
+               sha(files[os.path.join(REL, m + '.olean')]) != mods[m][1] for m in mods):
+            bad.append('%s %s: olean sha != .done' % (origin, c)); continue
         if c in have: dups += 1; continue          # same chart again (later part, or another machine): keep the first
         have[c] = S; install.update(files)
 missing, extra = want - set(have), set(have) - want
