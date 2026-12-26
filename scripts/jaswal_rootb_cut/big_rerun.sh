@@ -9,18 +9,20 @@
 # (ledger record + batch tar in ROOT), then move the batch tar to the results branch (move_batches.sh). A cell whose
 # ledger record exists is skipped, so a rerun after a restart resumes; a restart loses at most the cell in flight
 # (< 1 h). The .big marker stays: the PC list is left as it is until the whole set is rebuilt.
-# usage: big_rerun.sh LIST RESULTS_CHECKOUT    LIST lines: "FILE TYPE CID" (e.g. "F28_20_m8 000 T000_mm0_j01_c0")
+# usage: big_rerun.sh LIST RESULTS_CHECKOUT    LIST lines: "FILE TYPE CID [EGROUP]" (e.g. "F28_20_m8 000 T000_mm0_j01_c0")
 set -u
 GEN=$(cd "$(dirname "$0")" && pwd); LIST=$1; RES=$2
 export R2820_ROOT=${R2820_ROOT:-/mnt/project-files/board-1215-sidework/BB7-rootb/c2820}
 export R2820_WORK=${R2820_WORK:-/home/user/wb}; mkdir -p $R2820_WORK/dump
 EG=${R2820_EGROUP:-1.2e8}
-export R2820_HEAVYSPLIT=1 R2820_GENARGS="--Bp 64 --Br 48 --egroup $EG;--Bp 96 --Br 64 --depth 96 --maxboxes 60000 --egroup $EG"
+export R2820_HEAVYSPLIT=1
 export PATH=$HOME/.elan/bin:$PATH
 B=MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.RootB.Cells
 cd ${ATLAS:-/home/user/atlas-lean}; mkdir -p scratch
-while read -r F T C; do
+while read -r F T C E; do
   [ -z "${C:-}" ] && continue
+  e=${E:-$EG}   # optional 4th field: this cell's --egroup (three-free cells need a bigger one)
+  export R2820_GENARGS="--Bp 64 --Br 48 --egroup $e;--Bp 96 --Br 64 --depth 96 --maxboxes 60000 --egroup $e"
   if python3 -I -c "import sys; sys.path.insert(0, '$GEN'); import ledger; sys.exit(0 if ledger.is_done('$F', '$T', '$C') else 1)"; then
     echo "SKIP $F $T $C (in the ledger)"; continue; fi
   d=$R2820_WORK/dump/$C.tsv
