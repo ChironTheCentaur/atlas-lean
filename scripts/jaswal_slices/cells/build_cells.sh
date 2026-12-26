@@ -171,7 +171,13 @@ wrap() {
   cid=$1; host=$2; f=$DP/${PC}_$cid.lean
   if [ -f "$LOG/$cid.ok" ] && [ -f "$f" ] && [ -f ".lake/build/lib/lean/$DP/${PC}_$cid.olean" ] && [ "$(cat "$LOG/$cid.ok")" = "$(sha256sum "$f" | cut -c1-64)" ]; then
     echo "$cid SKIP"; return; fi
-  [ -f "$LOG/$host.ok" ] || { echo "$cid NOHOST host=$host"; return; }
+  # a host that was DEFERred (killed for memory, or failed generation) takes its wrapped cells along to the same list,
+  # with the host's fields (same content key, so the same size); a big-cell wrap is noted oom=host:<host>. Before this
+  # (12-26, batch 325) such a cell was NOHOST, so the piece failed instead of ending PARTIAL and no extract was written
+  if [ ! -f "$LOG/$host.ok" ]; then hl=$(grep "^$host DEFER " "$LOG/hosts.res" 2>/dev/null | tail -n 1)
+    if [ -n "$hl" ]; then set -- ${hl#* DEFER }
+      if [ "${3:-}" = tier=big ]; then echo "$cid DEFER oom=host:$host $2 tier=big"; else echo "$cid DEFER $*"; fi; return; fi
+    echo "$cid NOHOST host=$host"; return; fi
   python3 -I scripts/jaswal_slices/cells/gen_wrap.py "$f" --mod "$MP.${PC}_$cid" --slice "$SL" --cells "$MP.$PC" \
     --cellns "$NS" --tname "$TN" --cid "$cid" --host "$host" || { echo "$cid GENFAIL wrap"; return; }
   scripts/jaswal_slices/cells/k16.sh "$SL" --wrap "$f" > "$LOG/$cid.k16" 2>&1 || { echo "$cid GENFAIL k16"; return; }
@@ -183,9 +189,10 @@ wrap() {
   if [ $rc -eq 0 ] && ! grep -q "error" "$LOG/$cid.log"; then sha256sum "$f" | cut -c1-64 > "$LOG/$cid.ok"; [ -n "${DONELIST:-}" ] && echo "$cid $(cat "$LOG/$cid.ok")" >> "$DONELIST"; st=PASS; else st=FAIL; fi
   echo "$cid $st rc=$rc secs=$(( $(date +%s) - s )) cpu=$cpu gen=0 tier=wrap host=$host"
 }
+onerec() { one "$@" | tee -a "$LOG/hosts.res"; }
 # pool J FN: FN on each input line (up to two words), at most J at once, each in its own subshell
 pool() { local n=$1 f=$2 a b; while read -r a b; do while [ "$(jobs -rp | wc -l)" -ge "$n" ]; do wait -n; done; ( set +u; $f "$a" $b ) & done; wait; }   # set +u: as under the former xargs bash -c
-export -f memtry slotmem one wrap splitbuild; export DUMP SL PC TN DP MP NS LOG DONELIST
+export -f memtry slotmem one onerec wrap splitbuild; export DUMP SL PC TN DP MP NS LOG DONELIST
 awk -F'\t' '$2=="OK"{print $1}' "$DUMP" > "$LOG/ok.list"
 if [ "${SHARE:-1}" = 1 ] && [ -f "$LOG/table.json" ]; then
   python3 -I scripts/jaswal_slices/cells/share.py "$LOG/table.json" "$LOG/share" || exit 1
@@ -199,7 +206,9 @@ if [ "${SHARE:-1}" = 1 ] && [ -f "$LOG/table.json" ]; then
   # cell. xargs stops at the first child killed by a signal, which left the rest of the piece untried (helper 1,
   # batch 010: 13 cells)
   if [ -n "${ONLY:-}" ]; then awk 'NR==FNR{k[$1]=1; next} ($1 in k)' "$ONLY" "$LOG/hosts_need.txt" > "$LOG/hosts_need.only"; mv "$LOG/hosts_need.only" "$LOG/hosts_need.txt"; fi
-  pool "$J" one < "$LOG/hosts_need.txt"
+  # each host's result line is kept in hosts.res too, for wrap() (a deferred host's wrapped cells are deferred with it)
+  [ -z "${ONLY:-}" ] && rm -f "$LOG/hosts.res"
+  pool "$J" onerec < "$LOG/hosts_need.txt"
   awk '$1!=$2{print $1, $2}' "$LOG/hosts.txt" | { if [ -n "${ONLY:-}" ]; then awk 'NR==FNR{k[$1]=1; next} ($1 in k)' "$ONLY" -; else cat; fi; } |
     pool "$J" wrap
 else
