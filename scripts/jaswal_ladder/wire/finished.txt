@@ -16,6 +16,9 @@
         'charts.tgz': 'c23f3c0735834f143d3822fcba9eb10b493c8b89750d56e725a2d383adb3f892',
         'tri.tgz': '538347cd379144b1fbe7a322cda461e8c63d6554095c06d2072f2673faf0097f',
     }),
+    'F22_3': ('cut', {
+        'cells.tgz': 'c844aef47147329220db08010753d84e0d577a0c714f780687d8e7aaa3ec007e',
+    }),
     'F22_6': ('ceil', {
         'charts_all.tgz': '1f294631a2490a81b9b75f8666b7a741fc892d92e313b80d838e41aed38e6d9f',
     }),
