@@ -204,4 +204,139 @@ theorem lemmaG {P₁ P₂ : QGCoeff} {r₀ : ℝ} {v u₁ u₂ : R3 → ℝ} (h�
   rw [MeasureTheory.setIntegral_congr_fun measurableSet_Icc (hface i π (Or.inr rfl)),
     MeasureTheory.setIntegral_congr_fun measurableSet_Icc (hface i 0 (Or.inl rfl))]
 
+
+/-! ### The pairing bound (Cauchy–Schwarz on the faces) -/
+
+/-- `L²(∂Q)` norm squared, face by face. -/
+def faceL2Sq (g : R3 → ℝ) : ℝ :=
+  ∑ i : Fin 3,
+    ((∫ y in Icc (0 : Fin 2 → ℝ) (fun _ => π), (g (Fin.insertNth i 0 y)) ^ 2) +
+      ∫ y in Icc (0 : Fin 2 → ℝ) (fun _ => π), (g (Fin.insertNth i π y)) ^ 2)
+
+lemma le_sqrt_mul_sqrt_of_forall {A B X : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B)
+    (h : ∀ t : ℝ, 0 < t → 2 * X ≤ t * A + B / t) : X ≤ √A * √B := by
+  rcases hA.eq_or_lt with hA0 | hApos
+  · subst hA0
+    rw [Real.sqrt_zero, zero_mul]
+    by_contra hX
+    push Not at hX
+    have ht : 0 < B / X + 1 := by positivity
+    have := h _ ht
+    rw [mul_zero, zero_add, le_div_iff₀ ht] at this
+    have e : 2 * X * (B / X + 1) = 2 * B + 2 * X := by field_simp
+    linarith
+  rcases hB.eq_or_lt with hB0 | hBpos
+  · subst hB0
+    rw [Real.sqrt_zero, mul_zero]
+    by_contra hX
+    push Not at hX
+    have := h (X / A) (by positivity)
+    rw [zero_div, add_zero, div_mul_cancel₀ _ hApos.ne'] at this
+    linarith
+  have hsA := Real.sqrt_pos.2 hApos
+  have hsB := Real.sqrt_pos.2 hBpos
+  have := h (√B / √A) (by positivity)
+  have e1 : √B / √A * A = √A * √B := by
+    have := Real.sq_sqrt hA
+    field_simp; nlinarith
+  have e2 : B / (√B / √A) = √A * √B := by
+    have := Real.sq_sqrt hB
+    field_simp; nlinarith
+  rw [e1, e2] at this
+  linarith
+
+/-- Cauchy–Schwarz on a face. -/
+lemma abs_integral_face_mul_le {p q : (Fin 2 → ℝ) → ℝ}
+    (hp : ContinuousOn p (Icc (0 : Fin 2 → ℝ) (fun _ => π)))
+    (hq : ContinuousOn q (Icc (0 : Fin 2 → ℝ) (fun _ => π))) :
+    |∫ y in Icc (0 : Fin 2 → ℝ) (fun _ => π), p y * q y| ≤
+      √(∫ y in Icc (0 : Fin 2 → ℝ) (fun _ => π), p y ^ 2) *
+        √(∫ y in Icc (0 : Fin 2 → ℝ) (fun _ => π), q y ^ 2) := by
+  set F := Icc (0 : Fin 2 → ℝ) (fun _ => π)
+  have hK : IsCompact F := isCompact_Icc
+  have ip2 : MeasureTheory.IntegrableOn (fun y => p y ^ 2) F := (hp.pow 2).integrableOn_compact hK
+  have iq2 : MeasureTheory.IntegrableOn (fun y => q y ^ 2) F := (hq.pow 2).integrableOn_compact hK
+  have ipq : MeasureTheory.IntegrableOn (fun y => |p y * q y|) F :=
+    (hp.mul hq).abs.integrableOn_compact hK
+  refine le_sqrt_mul_sqrt_of_forall (MeasureTheory.setIntegral_nonneg measurableSet_Icc
+    fun y _ => sq_nonneg _) (MeasureTheory.setIntegral_nonneg measurableSet_Icc
+    fun y _ => sq_nonneg _) fun t ht => ?_
+  have hpt : ∀ y, 2 * |p y * q y| ≤ t * p y ^ 2 + q y ^ 2 / t := fun y => by
+    rw [abs_mul]
+    have h0 : 0 ≤ (t * |p y| - |q y|) ^ 2 := sq_nonneg _
+    rw [show t * p y ^ 2 + q y ^ 2 / t = ((t * |p y| - |q y|) ^ 2 + 2 * t * (|p y| * |q y|)) / t
+      by field_simp; rw [← sq_abs (p y), ← sq_abs (q y)]; ring]
+    rw [le_div_iff₀ ht]; nlinarith
+  calc 2 * |∫ y in F, p y * q y| ≤ 2 * ∫ y in F, |p y * q y| := by
+        gcongr; exact MeasureTheory.abs_integral_le_integral_abs
+    _ = ∫ y in F, 2 * |p y * q y| := (MeasureTheory.integral_const_mul _ _).symm
+    _ ≤ ∫ y in F, (t * p y ^ 2 + q y ^ 2 / t) :=
+        MeasureTheory.setIntegral_mono (ipq.const_mul 2)
+          ((ip2.const_mul t).fun_add (iq2.div_const t)) hpt
+    _ = t * (∫ y in F, p y ^ 2) + (∫ y in F, q y ^ 2) / t := by
+        rw [MeasureTheory.integral_add (ip2.const_mul t) (iq2.div_const t),
+          MeasureTheory.integral_const_mul, MeasureTheory.integral_div]
+
+lemma continuousOn_comp_insertNth {g : R3 → ℝ} (hg : ContinuousOn g cubeQc) (i : Fin 3) {c : ℝ}
+    (hc : c ∈ Icc 0 π) :
+    ContinuousOn (fun y => g (Fin.insertNth i c y)) (Icc (0 : Fin 2 → ℝ) (fun _ => π)) :=
+  hg.comp (Continuous.continuousOn (by fun_prop)) fun y hy => insertNth_mem_cubeQc i hc hy
+
+/-- **Pairing bound.**
+`|∫_Q (B_{P₁}(u₁) − B_{P₂}(u₂)) v₀| ≤ ‖∂_ν(u₁−u₂)‖_{L²(∂Q)} ‖v₀‖_{L²(∂Q)}`. -/
+theorem abs_pairing_le {P₁ P₂ : QGCoeff} {r₀ : ℝ} {v u₁ u₂ : R3 → ℝ} (h₁ : IsSmallSol P₁ r₀ v u₁)
+    (h₂ : IsSmallSol P₂ r₀ v u₂) {v₀ : R3 → ℝ} (hv₀ : ContDiff ℝ 2 v₀)
+    (hharm : ∀ x, lap v₀ x = 0) :
+    |∫ x in cubeQ, (bForm P₁ u₁ x - bForm P₂ u₂ x) * v₀ x| ≤
+      √(faceSq (fun x => u₁ x - u₂ x)) * √(faceL2Sq v₀) := by
+  rw [lemmaG h₁ h₂ hv₀ hharm]
+  set F := Icc (0 : Fin 2 → ℝ) (fun _ => π)
+  set d : R3 → ℝ := fun x => u₁ x - u₂ x
+  have h0 : (0 : ℝ) ∈ Icc 0 π := ⟨le_rfl, Real.pi_pos.le⟩
+  have hπ : π ∈ Icc 0 π := ⟨Real.pi_pos.le, le_rfl⟩
+  set a : Fin 3 → ℝ := fun i => √(∫ y in F, pdW i d (Fin.insertNth i π y) ^ 2)
+  set b : Fin 3 → ℝ := fun i => √(∫ y in F, v₀ (Fin.insertNth i π y) ^ 2)
+  set c : Fin 3 → ℝ := fun i => √(∫ y in F, pdW i d (Fin.insertNth i 0 y) ^ 2)
+  set e : Fin 3 → ℝ := fun i => √(∫ y in F, v₀ (Fin.insertNth i 0 y) ^ 2)
+  have hface : ∀ i (t : ℝ), t ∈ Icc 0 π →
+      |∫ y in F, pdW i d (Fin.insertNth i t y) * v₀ (Fin.insertNth i t y)| ≤
+        √(∫ y in F, pdW i d (Fin.insertNth i t y) ^ 2) *
+          √(∫ y in F, v₀ (Fin.insertNth i t y) ^ 2) := fun i t ht =>
+    abs_integral_face_mul_le (continuousOn_comp_insertNth (continuousOn_pdW (h₁.1.sub h₂.1) i) i ht)
+      (continuousOn_comp_insertNth hv₀.continuous.continuousOn i ht)
+  have step1 : |∑ i : Fin 3, ((∫ y in F, pdW i d (Fin.insertNth i π y) * v₀ (Fin.insertNth i π y)) -
+      ∫ y in F, pdW i d (Fin.insertNth i 0 y) * v₀ (Fin.insertNth i 0 y))| ≤
+      ∑ i, (a i * b i + c i * e i) := by
+    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
+    exact (abs_sub _ _).trans (add_le_add (hface i π hπ) (hface i 0 h0))
+  have step2 : ∑ i, (a i * b i + c i * e i) ≤
+      √(∑ i, (a i ^ 2 + c i ^ 2)) * √(∑ i, (b i ^ 2 + e i ^ 2)) := by
+    have := Real.sum_mul_le_sqrt_mul_sqrt Finset.univ (Sum.elim a c) (Sum.elim b e)
+    simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr] at this
+    rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_add_distrib]
+    exact this
+  have hsq : ∀ (g : (Fin 2 → ℝ) → ℝ), √(∫ y in F, g y ^ 2) ^ 2 = ∫ y in F, g y ^ 2 := fun g =>
+    Real.sq_sqrt (MeasureTheory.setIntegral_nonneg measurableSet_Icc fun y _ => sq_nonneg _)
+  have e1 : ∑ i, (a i ^ 2 + c i ^ 2) = faceSq d := by
+    simp only [a, c, hsq, faceSq]
+    exact Finset.sum_congr rfl fun i _ => add_comm _ _
+  have e2 : ∑ i, (b i ^ 2 + e i ^ 2) = faceL2Sq v₀ := by
+    simp only [b, e, hsq, faceL2Sq]
+    exact Finset.sum_congr rfl fun i _ => add_comm _ _
+  rw [e1, e2] at step2
+  exact step1.trans step2
+
+
+/-- **Lemma G with the data hypothesis `D(δ)`.** For small entire harmonic data `v`, the two small
+solutions satisfy `|∫_Q (B_{P₁}(u₁) − B_{P₂}(u₂)) v₀| ≤ δ ‖v₀‖_{L²(∂Q)}` for every harmonic `v₀`. -/
+theorem abs_pairing_le_of_dataClose {ρ₀ r₀ δ : ℝ} {P₁ P₂ : QGCoeff} (hD : QGDataClose ρ₀ r₀ δ P₁ P₂)
+    (hδ : 0 ≤ δ) {v : R3 → ℝ} (hv : IsEntireHarmonic v) (hvρ : C3Le v ρ₀) {u₁ u₂ : R3 → ℝ}
+    (h₁ : IsSmallSol P₁ r₀ v u₁) (h₂ : IsSmallSol P₂ r₀ v u₂) {v₀ : R3 → ℝ}
+    (hv₀ : ContDiff ℝ 2 v₀) (hharm : ∀ x, lap v₀ x = 0) :
+    |∫ x in cubeQ, (bForm P₁ u₁ x - bForm P₂ u₂ x) * v₀ x| ≤ δ * √(faceL2Sq v₀) := by
+  refine (abs_pairing_le h₁ h₂ hv₀ hharm).trans ?_
+  gcongr
+  calc √(faceSq fun x => u₁ x - u₂ x) ≤ √(δ ^ 2) := Real.sqrt_le_sqrt (hD v hv hvρ u₁ u₂ h₁ h₂)
+    _ = δ := Real.sqrt_sq hδ
+
 end MathlibExt.Analysis.Scattering.QuadGradForward3D
