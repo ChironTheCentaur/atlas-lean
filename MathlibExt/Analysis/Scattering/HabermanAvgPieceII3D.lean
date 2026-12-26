@@ -605,4 +605,51 @@ theorem freq_bounds_of_qmF_ne_zero {k : ℕ} (hk : 1 ≤ k) {ξ : R3}
   rw [hf]
   constructor <;> nlinarith [Real.pi_pos]
 
+/-! ### The averaged `(k, j)` factor of `II` (`k ≥ 1`, `4π 2^k ≤ τ/4`) -/
+
+/-- The `q`-side factor of one `(k, j)` term. -/
+def qFac (τ : ℝ) (F : HabFrame) (ν : ℝ) (k : ℕ) (g0 : R3 → ℂ) (g : Fin 3 → R3 → ℂ) : ℝ≥0∞ :=
+  cutL2 τ F ν (qG0 k g0) + ∑ i, cutL2 τ F ν (qGi k g i)
+
+theorem eLpNorm_qG0_eq (k : ℕ) {g0 : R3 → ℂ} (hg0 : Integrable g0) :
+    eLpNorm (qG0 k g0) 2 volume = eLpNorm (qLad k g0) 2 volume := by
+  rw [← eLpNorm_fourierInv_two_eq (integrable_qG0 k hg0) (memLp_two_qG0 k hg0), qLad_eq_mcut]
+  rfl
+
+theorem eLpNorm_qGi_eq (k : ℕ) {g : Fin 3 → R3 → ℂ} (hg : ∀ i, Integrable (g i)) (i : Fin 3) :
+    eLpNorm (qGi k g i) 2 volume = eLpNorm (mcutD (qm k) ((2 : ℝ) ^ k) (g i) i) 2 volume := by
+  rw [← eLpNorm_fourierInv_two_eq (integrable_qGi k hg i) (memLp_two_qGi k hg i)]
+  rfl
+
+theorem lintegral_rot_qFac_le (F : HabFrame) {τ ν : ℝ} (hτ : 0 < τ) (hν0 : 0 ≤ ν) (hντ : ν ≤ τ)
+    {k : ℕ} (hk : 1 ≤ k) (hkτ : 4 * Real.pi * 2 ^ k ≤ τ / 4) {g0 : R3 → ℂ}
+    {g : Fin 3 → R3 → ℂ} (hg0 : Integrable g0) (hg : ∀ i, Integrable (g i)) :
+    ∫⁻ U, qFac τ (F.map (rotU U)) ν k g0 g ∂rotRho ≤
+      ENNReal.ofReal (32 * (ν / (2 * Real.pi * 2 ^ k)) ^ 2) ^ (1 / 2 : ℝ) *
+        (eLpNorm (qLad k g0) 2 volume +
+          ∑ i, eLpNorm (mcutD (qm k) ((2 : ℝ) ^ k) (g i) i) 2 volume) := by
+  have hlam : 0 < 2 * Real.pi * (2 : ℝ) ^ k := by positivity
+  have hs : ∀ {G : R3 → ℂ}, (∀ ξ, G ξ ≠ 0 → qm k (((2 : ℝ) ^ k)⁻¹ • ξ) ≠ 0) →
+      ∀ ξ, G ξ ≠ 0 → (2 * Real.pi * 2 ^ k) / 2 ≤ ‖freq ξ‖ ∧ ‖freq ξ‖ ≤ τ / 4 := by
+    intro G hG ξ hξ
+    obtain ⟨h1, h2⟩ := freq_bounds_of_qmF_ne_zero hk (hG ξ hξ)
+    exact ⟨h1, h2.trans hkτ⟩
+  have hs0 : ∀ ξ, qG0 k g0 ξ ≠ 0 → qm k (((2 : ℝ) ^ k)⁻¹ • ξ) ≠ 0 :=
+    fun ξ h h' => h (by simp [qG0, h'])
+  have hsi : ∀ i ξ, qGi k g i ξ ≠ 0 → qm k (((2 : ℝ) ^ k)⁻¹ • ξ) ≠ 0 :=
+    fun i ξ h h' => h (by simp [qGi, dMul, h'])
+  have m0 := measurable_cutL2_rot F (τ := τ) (ν := ν) (integrable_qG0 k hg0) (memLp_two_qG0 k hg0)
+    (continuous_qG0 k hg0).measurable
+  have mi := fun i => measurable_cutL2_rot F (τ := τ) (ν := ν) (integrable_qGi k hg i)
+    (memLp_two_qGi k hg i) (continuous_qGi k hg i).measurable
+  unfold qFac
+  rw [lintegral_add_left m0, lintegral_finsetSum _ fun i _ => mi i, mul_add, Finset.mul_sum]
+  refine add_le_add ?_ (Finset.sum_le_sum fun i _ => ?_)
+  · rw [← eLpNorm_qG0_eq k hg0]
+    exact lintegral_rot_cutL2_le F hτ hν0 hντ hlam (integrable_qG0 k hg0) (memLp_two_qG0 k hg0)
+      (continuous_qG0 k hg0).measurable (hs hs0)
+  · rw [← eLpNorm_qGi_eq k hg i]
+    exact lintegral_rot_cutL2_le F hτ hν0 hντ hlam (integrable_qGi k hg i) (memLp_two_qGi k hg i)
+      (continuous_qGi k hg i).measurable (hs (hsi i))
+
 end MathlibExt.Analysis.Scattering.HabermanAvgPieceII3D
