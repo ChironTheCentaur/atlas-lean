@@ -14,6 +14,13 @@ public import MathlibExt.Analysis.Scattering.UnboundedMagneticDyadicU1i3D
 `u, v` (not only their low-modulation parts), uniformly in `K`, `τ ≥ 8` and the frame. Haberman's
 split (H:l.927-937): `u = Q_l u + Q_h u`; the `Q_h` terms by the high-modulation estimate and
 Strichartz, the low–low term by `habU1i_slob`.
+
+`habU1_grad`: `|∫ A (∂_e u) conj w| ≤ C (‖A‖₃ + D_s(A)^{1/3}) X(u)^{1/2} X(w)^{1/2}`
+for the full `A`
+(H:l.990-1041). The low–low term keeps only frequencies `≤ τ` of `A`
+(`integral_lpLow_habLow_eq`, by Fubini on the Fourier side), and `∂_e u` is replaced there by the
+gradient lift `gradLift` with `X(gradLift) ≤ (4πτ‖e‖)² X(u)`.
+`habU1_full_slobNorm`, `habU1_grad_slobNorm`: the same in MS0's `slobNorm`.
 -/
 
 @[expose] public noncomputable section
@@ -373,5 +380,172 @@ theorem habX_gradLift_half_le {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (e : R3) 
       ← Real.rpow_mul h0]
     norm_num
   rwa [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), hc] at h
+
+/-! ### MR3: the `A·∇` term for the full `A` -/
+
+/-- **Lemma U1(i), second half, one direction**:
+`|∫ A (∂_e u) conj w| ≤ C ‖A‖_{W^{s,3}} X(u)^½ X(w)^½` for the full `A`
+(all frequencies), uniformly in `τ ≥ 8` and the frame. -/
+theorem habU1_grad {a s : ℝ} (ha14 : 1 / 4 < a) (ha3 : a < 1 / 3) (h1 : 1 - 2 * a < s)
+    (h2 : 1 / 3 < s) (hs1 : s ≤ 1) (e : R3) :
+    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ {τ : ℝ}, 8 ≤ τ → ∀ (F : HabFrame) {A : R3 → ℂ}, Integrable A →
+      MemLp A 3 → slobD s A ≠ ⊤ → ∀ (u w : 𝓢(R3, ℂ)),
+      ‖∫ x, A x * (∂_{e} u) x * conj (w x)‖ₑ ≤
+        C * (eLpNorm A 3 volume + slobD s A ^ (1 / 3 : ℝ)) *
+          (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) w ^ (1 / 2 : ℝ)) := by
+  obtain ⟨C13, hC13, h13⟩ := habLemma33_13
+  set L := habLowConst
+  set S5 := ENNReal.ofReal 5 ^ (1 / 2 : ℝ)
+  set Kb := eLpNorm (habBernKer e : R3 → ℂ) 1 volume
+  set R80 := ENNReal.ofReal (80 * ‖e‖ ^ 2) ^ (1 / 2 : ℝ)
+  set P := ENNReal.ofReal (4 * π * ‖e‖)
+  have hKb : Kb ≠ ⊤ := ((habBernKer e).memLp 1).eLpNorm_ne_top
+  refine ⟨R80 * C13 + ENNReal.ofReal (1 / 2) * S5 * Kb * L + P * dyConst s a, ?_, ?_⟩
+  · have hR : R80 ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg (by norm_num) ENNReal.ofReal_ne_top
+    have hS : S5 ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg (by norm_num) ENNReal.ofReal_ne_top
+    refine ENNReal.add_ne_top.2 ⟨ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top hR hC13, ?_⟩,
+      ENNReal.mul_ne_top ENNReal.ofReal_ne_top (dyConst_lt_top (by linarith) hs1).ne⟩
+    exact ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hS)
+      hKb) habLowConst_ne_top
+  intro τ hτ8 F A hA hA3 hD u w
+  have hτ : 0 < τ := by linarith
+  set du : 𝓢(R3, ℂ) := ∂_{e} u
+  set dl := habLowPart τ F (𝓕 du : 𝓢(R3, ℂ))
+  set dh := habHighPart τ F (𝓕 du : 𝓢(R3, ℂ))
+  set wl := habLowPart τ F (𝓕 w : 𝓢(R3, ℂ))
+  set wh := habHighPart τ F (𝓕 w : 𝓢(R3, ℂ))
+  set Xu := habX τ F (1 / 2) u ^ (1 / 2 : ℝ)
+  set Xw := habX τ F (1 / 2) w ^ (1 / 2 : ℝ)
+  set A3 := eLpNorm A 3 volume
+  set D3 := slobD s A ^ (1 / 3 : ℝ)
+  have hAm : AEStronglyMeasurable A volume := hA.1
+  have hA3f : A3 ≠ ⊤ := hA3.eLpNorm_ne_top
+  have hS := measurableSet_habLow τ F
+  have fd := habPiece_facts hτ F hS subset_rfl (𝓕 du : 𝓢(R3, ℂ))
+  have fw := habPiece_facts hτ F hS subset_rfl (𝓕 w : 𝓢(R3, ℂ))
+  have hdh2 : eLpNorm dh 2 volume ≠ ⊤ :=
+    (memLp_fourierInv_two ((𝓕 du : 𝓢(R3, ℂ)).integrable.indicator hS.compl)
+      (((𝓕 du : 𝓢(R3, ℂ)).memLp 2).indicator hS.compl.nullMeasurableSet)).eLpNorm_ne_top
+  have hwh2 : eLpNorm wh 2 volume ≠ ⊤ :=
+    (memLp_fourierInv_two ((𝓕 w : 𝓢(R3, ℂ)).integrable.indicator hS.compl)
+      (((𝓕 w : 𝓢(R3, ℂ)).memLp 2).indicator hS.compl.nullMeasurableSet)).eLpNorm_ne_top
+  have hdhm : AEStronglyMeasurable dh volume :=
+    (continuous_habHighPart τ F du).aestronglyMeasurable
+  have hwhm : AEStronglyMeasurable wh volume :=
+    (continuous_habHighPart τ F w).aestronglyMeasurable
+  have hw6 : eLpNorm (⇑w) 6 volume ≠ ⊤ := (w.memLp 6).eLpNorm_ne_top
+  have hdl6 : eLpNorm dl 6 volume ≠ ⊤ := ne_top_of_le_ne_top (habK_ne_top _ _) fd.2.1
+  have I1 : Integrable (fun x => A x * dh x * conj (w x)) :=
+    integrable_mul_conj_of' hAm hA3f hdhm hdh2 w.continuous.aestronglyMeasurable hw6
+  have I2 : Integrable (fun x => A x * dl x * conj (wh x)) :=
+    integrable_mul_conj_of hAm hA3f fd.1 hdl6 hwhm hwh2
+  have I3 : Integrable (fun x => A x * dl x * conj (wl x)) :=
+    integrable_mul_conj_of hAm hA3f fd.1 hdl6 fw.1 fw.2.2
+  have hsplit : ∫ x, A x * du x * conj (w x) = (∫ x, A x * dh x * conj (w x)) +
+      (∫ x, A x * dl x * conj (wh x)) + (∫ x, A x * dl x * conj (wl x)) := by
+    have I12 : Integrable (fun x => A x * dh x * conj (w x) + A x * dl x * conj (wh x)) :=
+      I1.add I2
+    rw [← integral_add I1 I2, ← integral_add I12 I3]
+    refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
+    have eu := habLowPart_add_habHighPart τ F du x
+    have ev := habLowPart_add_habHighPart τ F w x
+    dsimp only
+    rw [← eu, ← ev, map_add]
+    ring
+  have T1 : ‖∫ x, A x * dh x * conj (w x)‖ₑ ≤ R80 * C13 * A3 * (Xu * Xw) := by
+    calc ‖∫ x, A x * dh x * conj (w x)‖ₑ
+        ≤ A3 * eLpNorm (⇑w) 6 volume * eLpNorm dh 2 volume :=
+          enorm_integral_mul_conj_le hAm hdhm w.continuous.aestronglyMeasurable
+      _ ≤ A3 * (C13 * Xw) * (R80 * Xu) := by
+          gcongr
+          · exact h13 hτ F w
+          · exact rpow_half_le_of_sq_le (eLpNorm_habHighPart_deriv_two_sq_le hτ F u e)
+      _ = _ := by ring
+  have T2 : ‖∫ x, A x * dl x * conj (wh x)‖ₑ ≤
+      ENNReal.ofReal (1 / 2) * S5 * Kb * L * A3 * (Xu * Xw) := by
+    have hdl : eLpNorm dl 6 volume ≤ ENNReal.ofReal (τ / 2) * Kb * (L * Xu) :=
+      (eLpNorm_habLowPart_deriv_six_le hτ F u e).trans
+        (mul_le_mul' le_rfl (eLpNorm_habLowPart_six_le hτ F u))
+    have hwh : eLpNorm wh 2 volume ≤ ENNReal.ofReal (5 / τ ^ 2) ^ (1 / 2 : ℝ) * Xw :=
+      rpow_half_le_of_sq_le (eLpNorm_habHighPart_two_sq_le hτ F w)
+    have hh : ENNReal.ofReal (τ / 2) = ENNReal.ofReal (1 / 2) * ENNReal.ofReal τ := by
+      rw [← ENNReal.ofReal_mul (by norm_num)]; ring_nf
+    calc ‖∫ x, A x * dl x * conj (wh x)‖ₑ
+        ≤ A3 * eLpNorm dl 6 volume * eLpNorm wh 2 volume :=
+          enorm_integral_mul_conj_le' hAm fd.1 hwhm
+      _ ≤ A3 * (ENNReal.ofReal (τ / 2) * Kb * (L * Xu)) *
+            (ENNReal.ofReal (5 / τ ^ 2) ^ (1 / 2 : ℝ) * Xw) := by gcongr
+      _ = ENNReal.ofReal (1 / 2) * (ENNReal.ofReal τ *
+            ENNReal.ofReal (5 / τ ^ 2) ^ (1 / 2 : ℝ)) * Kb * L * A3 * (Xu * Xw) := by
+          rw [hh]; ring
+      _ = _ := by rw [ofReal_mul_rpow_five hτ]
+  have T3 : ‖∫ x, A x * dl x * conj (wl x)‖ₑ ≤ P * dyConst s a * (A3 + D3) * (Xu * Xw) := by
+    obtain ⟨K, hK⟩ := pow_unbounded_of_one_lt τ (by norm_num : (1 : ℝ) < 2)
+    have e1 := integral_lpLow_habLow_eq hτ hK.le F hA du w
+    have e2 := habLowPart_gradLift hτ F e u
+    have hb := habU1i_slob ha14 ha3 h1 h2 hs1 hτ8 F hA hA3 hD K (gradLift hτ e u) w
+    rw [e2, e1] at hb
+    have hP : ENNReal.ofReal (4 * π * τ * ‖e‖) = ENNReal.ofReal τ * P := by
+      rw [← ENNReal.ofReal_mul hτ.le]; ring_nf
+    have hb' : ENNReal.ofReal τ * ‖∫ x, A x * dl x * conj (wl x)‖ₑ ≤
+        ENNReal.ofReal τ * (P * dyConst s a * (A3 + D3) * (Xu * Xw)) := by
+      refine hb.trans ?_
+      calc dyConst s a * (A3 + D3) *
+            (habX τ F (1 / 2) (gradLift hτ e u) ^ (1 / 2 : ℝ) * Xw)
+          ≤ dyConst s a * (A3 + D3) * (ENNReal.ofReal (4 * π * τ * ‖e‖) * Xu * Xw) := by
+            gcongr; exact habX_gradLift_half_le hτ F e u
+        _ = _ := by rw [hP]; ring
+    exact (ENNReal.mul_le_mul_iff_right (by simpa using hτ) ENNReal.ofReal_ne_top).1 hb'
+  rw [hsplit]
+  calc ‖(∫ x, A x * dh x * conj (w x)) + (∫ x, A x * dl x * conj (wh x)) +
+        (∫ x, A x * dl x * conj (wl x))‖ₑ
+      ≤ ‖∫ x, A x * dh x * conj (w x)‖ₑ + ‖∫ x, A x * dl x * conj (wh x)‖ₑ +
+        ‖∫ x, A x * dl x * conj (wl x)‖ₑ :=
+        (eNorm_add_le _ _).trans (add_le_add (eNorm_add_le _ _) le_rfl)
+    _ ≤ R80 * C13 * A3 * (Xu * Xw) + ENNReal.ofReal (1 / 2) * S5 * Kb * L * A3 * (Xu * Xw) +
+        P * dyConst s a * (A3 + D3) * (Xu * Xw) := add_le_add (add_le_add T1 T2) T3
+    _ ≤ R80 * C13 * A3 * (Xu * Xw) + ENNReal.ofReal (1 / 2) * S5 * Kb * L * A3 * (Xu * Xw) +
+        P * dyConst s a * (A3 + D3) * (Xu * Xw) +
+        (R80 * C13 + ENNReal.ofReal (1 / 2) * S5 * Kb * L) * D3 * (Xu * Xw) := le_self_add
+    _ = _ := by ring
+
+/-! ### Lemma U1(i) in MS0's `slobNorm` -/
+
+theorem memLp_slobD_of_slobNorm {s : ℝ} {A : R3 → ℂ}
+    (hS : UnboundedMagneticStability3D.slobNorm s A ≠ ⊤) : MemLp A 3 ∧ slobD s A ≠ ⊤ := by
+  have hS' : eLpNorm A 3 volume + slobD s A ^ (1 / 3 : ℝ) ≠ ⊤ := hS
+  refine ⟨memLp_iff.2 (ENNReal.add_ne_top.1 hS').1.lt_top, fun h => ?_⟩
+  exact (ENNReal.add_ne_top.1 hS').2 (by rw [h, ENNReal.top_rpow_of_pos (by norm_num)])
+
+/-- **Lemma U1(i), `A_{≤N}` part, MS0 norm**: `τ |⟨A_{≤2^K} u, v⟩| ≤ C ‖A‖_{W^{s,3}} X(u)^½ X(v)^½`
+for Schwartz `u, v`, uniformly in `K`, `τ ≥ 8` and the frame. -/
+theorem habU1_full_slobNorm {a s : ℝ} (ha14 : 1 / 4 < a) (ha3 : a < 1 / 3)
+    (h1 : 1 - 2 * a < s) (h2 : 1 / 3 < s) (hs1 : s ≤ 1) :
+    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ {τ : ℝ}, 8 ≤ τ → ∀ (F : HabFrame) {A : R3 → ℂ}, Integrable A →
+      UnboundedMagneticStability3D.slobNorm s A ≠ ⊤ → ∀ (K : ℕ) (u v : 𝓢(R3, ℂ)),
+      ENNReal.ofReal τ * ‖∫ x, lpLow ((2 : ℝ) ^ K) A x * u x * conj (v x)‖ₑ ≤
+        C * UnboundedMagneticStability3D.slobNorm s A *
+          (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) := by
+  obtain ⟨C, hC, hb⟩ := habU1_full ha14 ha3 h1 h2 hs1
+  refine ⟨C, hC, fun hτ8 F A hA hS K u v => ?_⟩
+  obtain ⟨hA3, hD⟩ := memLp_slobD_of_slobNorm hS
+  exact hb hτ8 F hA hA3 hD K u v
+
+/-- **Lemma U1(i), `A·∇` part, MS0 norm, all three directions with one constant**:
+`|⟨A ∂_j u, w⟩| ≤ C ‖A‖_{W^{s,3}} X(u)^½ X(w)^½` for the full `A`. -/
+theorem habU1_grad_slobNorm {a s : ℝ} (ha14 : 1 / 4 < a) (ha3 : a < 1 / 3)
+    (h1 : 1 - 2 * a < s) (h2 : 1 / 3 < s) (hs1 : s ≤ 1) :
+    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ {τ : ℝ}, 8 ≤ τ → ∀ (F : HabFrame) {A : R3 → ℂ}, Integrable A →
+      UnboundedMagneticStability3D.slobNorm s A ≠ ⊤ → ∀ (j : Fin 3) (u w : 𝓢(R3, ℂ)),
+      ‖∫ x, A x * (∂_{habE j} u) x * conj (w x)‖ₑ ≤
+        C * UnboundedMagneticStability3D.slobNorm s A *
+          (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) w ^ (1 / 2 : ℝ)) := by
+  choose C hC hb using fun j : Fin 3 => habU1_grad ha14 ha3 h1 h2 hs1 (habE j)
+  refine ⟨∑ j, C j, ENNReal.sum_ne_top.2 fun j _ => hC j, fun hτ8 F A hA hS j u w => ?_⟩
+  obtain ⟨hA3, hD⟩ := memLp_slobD_of_slobNorm hS
+  refine (hb j hτ8 F hA hA3 hD u w).trans ?_
+  gcongr
+  · exact Finset.single_le_sum (f := C) (fun _ _ => zero_le) (Finset.mem_univ j)
+  · exact le_rfl
 
 end MathlibExt.Analysis.Scattering.UnboundedMagneticUniformA3D
