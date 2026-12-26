@@ -1368,4 +1368,192 @@ theorem YqS_band_le_Yb {τ T : ℝ} (hT : 0 < T) (hTτ : T ≤ τ) (hτT : τ �
       nlinarith
     exact mul_le_mul' (qFac_mono F hν k hg0 hg) (shellR_le_sB hT hTτ hjJ hJ2)
 
+/-! ### The band of `II`: its `(τ, U)` average and rate -/
+
+section RateB
+
+open Real
+
+/-- The band term, `ν = (1+4π) (2T)/(8·2^j)`, `λ = 2^k`. -/
+theorem band_term_eq {t T b : ℝ} (hT : 0 < T) (hb : 0 ≤ b) (k j : ℕ) :
+    (b * (2 * ((2 * T) / (8 * 2 ^ j) + 4 * π * ((2 * T) / (8 * 2 ^ j))) /
+        (2 * π * 2 ^ k)) ^ 2) ^ (1 / 2 : ℝ) * ((2 : ℝ) ^ k) ^ (1 - 3 * t / 4) *
+        (16 * 2 ^ j / T ^ 2) ^ (1 / 2 : ℝ) =
+      b ^ (1 / 2 : ℝ) * (1 + 4 * π) / π * (((2 : ℝ) ^ (-(1 / 2 : ℝ))) ^ j *
+        ((2 : ℝ) ^ k) ^ (-(3 * t / 4))) := by
+  have hpi := Real.pi_pos
+  have hl : (0 : ℝ) < 2 ^ k := by positivity
+  have hj : (0 : ℝ) < 2 ^ j := by positivity
+  have hz : 0 ≤ 2 * ((2 * T) / (8 * 2 ^ j) + 4 * π * ((2 * T) / (8 * 2 ^ j))) /
+      (2 * π * 2 ^ k) := by positivity
+  rw [Real.mul_rpow hb (by positivity), ← Real.sqrt_eq_rpow (_ ^ 2), Real.sqrt_sq hz,
+    show (1 - 3 * t / 4) = 1 + (-(3 * t / 4)) by ring, Real.rpow_add hl, Real.rpow_one,
+    Real.div_rpow (by positivity) (by positivity), Real.mul_rpow (by norm_num) hj.le,
+    ← Real.sqrt_eq_rpow (T ^ 2), Real.sqrt_sq hT.le,
+    show (16 : ℝ) ^ (1 / 2 : ℝ) = 4 by
+      rw [← Real.sqrt_eq_rpow, show (16 : ℝ) = 4 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)],
+    ← pow_rpow_swap (by norm_num), Real.rpow_neg hj.le]
+  obtain ⟨s, hs_def⟩ : ∃ s, s = ((2 : ℝ) ^ j) ^ (1 / 2 : ℝ) := ⟨_, rfl⟩
+  have e : (2 : ℝ) ^ j = s * s := by rw [hs_def, ← Real.rpow_add hj]; norm_num
+  have hs : s ≠ 0 := by rw [hs_def]; positivity
+  have hlk : ((2 : ℝ) ^ k) ^ (-(3 * t / 4)) ≠ 0 := by positivity
+  generalize ((2 : ℝ) ^ k) ^ (-(3 * t / 4)) = u at hlk ⊢
+  generalize b ^ (1 / 2 : ℝ) = c
+  rw [← hs_def, e]
+  have hl' : (2 : ℝ) ^ k ≠ 0 := hl.ne'
+  generalize (2 : ℝ) ^ k = l at hl' ⊢
+  field_simp
+  ring
+
+theorem band_decay_le {t T : ℝ} (ht : 0 ≤ t) (hT : 0 < T) {k : ℕ}
+    (hk : T / (16 * π) ≤ 2 ^ k) :
+    ((2 : ℝ) ^ k) ^ (-(3 * t / 4)) ≤
+      (T / (16 * π)) ^ (-(3 * t / 8)) * ((2 : ℝ) ^ (-(3 * t / 8))) ^ k := by
+  have hpi := Real.pi_pos
+  have hl : (0 : ℝ) < 2 ^ k := by positivity
+  rw [show -(3 * t / 4) = -(3 * t / 8) + -(3 * t / 8) by ring, Real.rpow_add hl,
+    ← pow_rpow_swap (by norm_num)]
+  have hz : -(3 * t / 8) ≤ 0 := by linarith
+  exact mul_le_mul_of_nonneg_right (Real.rpow_le_rpow_of_nonpos (by positivity) hk hz)
+    (by positivity)
+
+/-- The rate of the band of `II`: `≍ T^{-3t/8}`. -/
+def rateB (t T : ℝ) : ℝ :=
+  HabermanAvgInterp3D.boxC 16 ^ (1 / 2 : ℝ) * (1 + 4 * π) / π * (T / (16 * π)) ^ (-(3 * t / 8)) *
+    ((1 / (1 - (2 : ℝ) ^ (-(1 / 2 : ℝ)))) * (1 / (1 - (2 : ℝ) ^ (-(3 * t / 8)))))
+
+/-- The real factor of the band term `(k, j)`. -/
+def tB (t T : ℝ) (k j : ℕ) : ℝ :=
+  (HabermanAvgInterp3D.boxC 16 * (2 * nuB T j / (2 * π * 2 ^ k)) ^ 2) ^ (1 / 2 : ℝ) *
+    ((2 : ℝ) ^ k) ^ (1 - 3 * t / 4) * sB T j
+
+theorem sum_tB_le {t T : ℝ} (ht : 0 < t) (hT : 0 < T) (Km Jm : ℕ) :
+    ∑ k ∈ bandS T Km, ∑ j ∈ Finset.range (Jm + 1), tB t T k j ≤ rateB t T := by
+  have hpi := Real.pi_pos
+  have hb : 0 ≤ HabermanAvgInterp3D.boxC 16 := by unfold HabermanAvgInterp3D.boxC; norm_num
+  set c0 := HabermanAvgInterp3D.boxC 16 ^ (1 / 2 : ℝ) * (1 + 4 * π) / π
+  set L := (T / (16 * π)) ^ (-(3 * t / 8))
+  set r2 := (2 : ℝ) ^ (-(1 / 2 : ℝ))
+  set r3 := (2 : ℝ) ^ (-(3 * t / 8))
+  have hc0 : 0 ≤ c0 := by positivity
+  have hL : 0 ≤ L := by positivity
+  have hr2 : r2 < 1 := Real.rpow_lt_one_of_one_lt_of_neg (by norm_num) (by norm_num)
+  have hr3 : r3 < 1 := Real.rpow_lt_one_of_one_lt_of_neg (by norm_num) (by linarith)
+  have hr20 : 0 ≤ r2 := by positivity
+  have hr30 : 0 ≤ r3 := by positivity
+  have hterm : ∀ k ∈ bandS T Km, ∀ j, tB t T k j ≤ c0 * L * (r2 ^ j * r3 ^ k) := by
+    intro k hk j
+    have hk' : T / (16 * π) ≤ 2 ^ k := by
+      simp only [bandS, Finset.mem_filter] at hk
+      rw [div_le_iff₀ (by positivity)]; linarith [hk.2]
+    unfold tB nuB nuII habLev
+    rw [show (2 : ℝ) * T / (8 * 2 ^ j) = (2 * T) / (8 * 2 ^ j) by ring]
+    unfold sB
+    rw [band_term_eq hT hb k j]
+    have hd := band_decay_le ht.le hT hk'
+    calc HabermanAvgInterp3D.boxC 16 ^ (1 / 2 : ℝ) * (1 + 4 * π) / π *
+          (r2 ^ j * ((2 : ℝ) ^ k) ^ (-(3 * t / 4)))
+        ≤ c0 * (r2 ^ j * (L * r3 ^ k)) := by gcongr
+      _ = c0 * L * (r2 ^ j * r3 ^ k) := by ring
+  calc ∑ k ∈ bandS T Km, ∑ j ∈ Finset.range (Jm + 1), tB t T k j
+      ≤ ∑ k ∈ bandS T Km, ∑ j ∈ Finset.range (Jm + 1), c0 * L * (r2 ^ j * r3 ^ k) :=
+        Finset.sum_le_sum fun k hk => Finset.sum_le_sum fun j _ => hterm k hk j
+    _ = c0 * L * ((∑ j ∈ Finset.range (Jm + 1), r2 ^ j) * ∑ k ∈ bandS T Km, r3 ^ k) := by
+        rw [Finset.sum_mul_sum, Finset.mul_sum, Finset.sum_comm]
+        refine Finset.sum_congr rfl fun k _ => ?_
+        rw [Finset.mul_sum]
+    _ ≤ c0 * L * ((1 / (1 - r2)) * (1 / (1 - r3))) := by
+        have h1 := geom_range_le hr20 hr2 (Jm + 1)
+        have h2 : ∑ k ∈ bandS T Km, r3 ^ k ≤ 1 / (1 - r3) :=
+          (Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+            fun _ _ _ => by positivity).trans (geom_range_le hr30 hr3 (Km + 1))
+        have : 0 ≤ ∑ k ∈ bandS T Km, r3 ^ k := Finset.sum_nonneg fun _ _ => by positivity
+        have : 0 ≤ 1 / (1 - r2) := by rw [one_div_nonneg]; linarith
+        gcongr
+    _ = rateB t T := by unfold rateB; ring
+
+
+theorem tB_nonneg (t : ℝ) {T : ℝ} (hT : 0 < T) (k j : ℕ) : 0 ≤ tB t T k j := by
+  have hb : 0 ≤ HabermanAvgInterp3D.boxC 16 := by unfold HabermanAvgInterp3D.boxC; norm_num
+  unfold tB sB
+  exact mul_nonneg (mul_nonneg (Real.rpow_nonneg (mul_nonneg hb (sq_nonneg _)) _)
+    (by positivity)) (by positivity)
+
+/-- **The band of `II`, `(τ, U)`-averaged over `τ ∈ [T, 2T]`**, with the rate
+`rateB ≍ T^{-3t/8}`. -/
+theorem lintegral_tau_rot_Yb_rate (F : HabFrame) {t T : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1)
+    (hT : 16 * π ≤ T) (Km Jm : ℕ) {ρ : ℝ} (hρ : ρ ≤ 1)
+    {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ} (hg0 : Integrable g0) (hg0m : Measurable g0)
+    (hs0 : Function.support g0 ⊆ Metric.closedBall 0 ρ) (hg : ∀ i, Integrable (g i))
+    (hgm : ∀ i, Measurable (g i)) (hs : ∀ i, Function.support (g i) ⊆ Metric.closedBall 0 ρ) :
+    ∫⁻ τ in Icc T (2 * T), ∫⁻ U, Yb τ T (F.map (rotU U)) Km Jm g0 g ∂rotRho ≤
+      ENNReal.ofReal T * (Dq t g0 g * ENNReal.ofReal (rateB t T)) := by
+  have hpi := Real.pi_pos
+  have hT0 : 0 < T := lt_of_lt_of_le (by positivity) hT
+  have hm : ∀ ν k, Measurable fun q : ℝ × Rot => qFac q.1 (F.map (rotU q.2)) ν k g0 g :=
+    fun ν k => measurable_qFac_tau_rot F ν k hg0 hg
+  have hmU : ∀ τ ν k, Measurable fun U : Rot => qFac τ (F.map (rotU U)) ν k g0 g :=
+    fun τ ν k => (hm ν k).comp (f := fun U : Rot => ((τ, U) : ℝ × Rot)) measurable_prodMk_left
+  have hmT : ∀ ν k, Measurable fun τ : ℝ => ∫⁻ U, qFac τ (F.map (rotU U)) ν k g0 g ∂rotRho :=
+    fun ν k => (hm ν k).lintegral_prod_right' (ν := rotRho)
+  have hinner : ∀ τ, ∫⁻ U, Yb τ T (F.map (rotU U)) Km Jm g0 g ∂rotRho =
+      ∑ k ∈ bandS T Km, ∑ j ∈ Finset.range (Jm + 1),
+        (∫⁻ U, qFac τ (F.map (rotU U)) (nuB T j) k g0 g ∂rotRho) * ENNReal.ofReal (sB T j) := by
+    intro τ
+    unfold Yb
+    rw [lintegral_finsetSum _ fun k _ => Finset.measurable_sum _ fun j _ =>
+      (hmU τ _ k).mul_const _]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [lintegral_finsetSum _ fun j _ => (hmU τ _ k).mul_const _]
+    exact Finset.sum_congr rfl fun j _ => lintegral_mul_const _ (hmU τ _ k)
+  simp_rw [hinner]
+  rw [lintegral_finsetSum _ fun k _ => Finset.measurable_sum _ fun j _ =>
+    (hmT _ k).mul_const _]
+  have hterm : ∀ k ∈ bandS T Km, ∀ j, ∫⁻ τ in Icc T (2 * T),
+      (∫⁻ U, qFac τ (F.map (rotU U)) (nuB T j) k g0 g ∂rotRho) * ENNReal.ofReal (sB T j) ≤
+      ENNReal.ofReal T * (Dq t g0 g * ENNReal.ofReal (tB t T k j)) := by
+    intro k hk j
+    simp only [bandS, Finset.mem_filter] at hk
+    have hk1 : 1 ≤ k := by
+      rcases Nat.eq_zero_or_pos k with h | h
+      · subst h; have := hk.2; simp only [pow_zero, mul_one] at this; linarith
+      · exact h
+    have hkT : T ≤ 16 * (π * 2 ^ k) := by linarith [hk.2]
+    rw [lintegral_mul_const _ (hmT _ k)]
+    have hnu : 0 ≤ nuB T j := by unfold nuB nuII habLev; positivity
+    calc (∫⁻ τ in Icc T (2 * T), ∫⁻ U, qFac τ (F.map (rotU U)) (nuB T j) k g0 g ∂rotRho) *
+          ENNReal.ofReal (sB T j)
+        ≤ ENNReal.ofReal T * (ENNReal.ofReal (HabermanAvgInterp3D.boxC 16 *
+            (2 * nuB T j / (2 * π * 2 ^ k)) ^ 2) ^ (1 / 2 : ℝ) *
+            (Dq t g0 g * ENNReal.ofReal (((2 : ℝ) ^ k) ^ (1 - 3 * t / 4)))) *
+            ENNReal.ofReal (sB T j) := by
+          gcongr
+          refine (lintegral_tau_rot_qFac_le F hT0 hnu hk1 hkT hg0 hg).trans ?_
+          gcongr
+          exact qSum_le ht0 ht1 k hρ hg0 hg0m hs0 hg hgm hs
+      _ = ENNReal.ofReal T * (Dq t g0 g * ENNReal.ofReal (tB t T k j)) := by
+          have hb : 0 ≤ HabermanAvgInterp3D.boxC 16 := by
+            unfold HabermanAvgInterp3D.boxC; norm_num
+          rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num)]
+          unfold tB
+          rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity)]
+          ring
+  calc _ ≤ ∑ k ∈ bandS T Km, ∑ j ∈ Finset.range (Jm + 1),
+        ENNReal.ofReal T * (Dq t g0 g * ENNReal.ofReal (tB t T k j)) := by
+        refine Finset.sum_le_sum fun k hk => ?_
+        rw [lintegral_finsetSum _ fun j _ => (hmT _ k).mul_const _]
+        exact Finset.sum_le_sum fun j _ => hterm k hk j
+    _ = ENNReal.ofReal T * (Dq t g0 g * ENNReal.ofReal (∑ k ∈ bandS T Km,
+          ∑ j ∈ Finset.range (Jm + 1), tB t T k j)) := by
+        rw [ENNReal.ofReal_sum_of_nonneg fun k _ => Finset.sum_nonneg fun j _ =>
+          tB_nonneg t hT0 k j, Finset.mul_sum, Finset.mul_sum]
+        refine Finset.sum_congr rfl fun k _ => ?_
+        rw [ENNReal.ofReal_sum_of_nonneg fun j _ => tB_nonneg t hT0 k j, Finset.mul_sum,
+          Finset.mul_sum]
+    _ ≤ _ := by
+        gcongr
+        exact sum_tB_le ht0 hT0 Km Jm
+
+end RateB
+
 end MathlibExt.Analysis.Scattering.HabermanAvgPieceII3D
