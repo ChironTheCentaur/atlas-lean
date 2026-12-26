@@ -529,4 +529,54 @@ theorem slobD_conv_le (s : ℝ) {k A : R3 → ℂ} (hk : Measurable k) (hki : In
           ENNReal.rpow_natCast, ENNReal.rpow_natCast]
         ring
 
+/-! ### The Slobodeckij integral of the high part -/
+
+/-- `D_s(f − h) ≤ 4 (D_s f + D_s h)`. -/
+theorem slobD_sub_le (s : ℝ) {f h : R3 → ℂ} (hf : Measurable f) (hh : Measurable h) :
+    slobD s (fun x => f x - h x) ≤ 4 * (slobD s f + slobD s h) := by
+  have hpt : ∀ x y, ‖(f x - h x) - (f y - h y)‖ₑ ^ (3 : ℝ) / ‖x - y‖ₑ ^ (3 + 3 * s) ≤
+      4 * (‖f x - f y‖ₑ ^ (3 : ℝ) / ‖x - y‖ₑ ^ (3 + 3 * s) +
+        ‖h x - h y‖ₑ ^ (3 : ℝ) / ‖x - y‖ₑ ^ (3 + 3 * s)) := by
+    intro x y
+    rw [← ENNReal.add_div, ← mul_div_assoc]
+    gcongr
+    calc ‖(f x - h x) - (f y - h y)‖ₑ ^ (3 : ℝ) ≤ (‖f x - f y‖ₑ + ‖h x - h y‖ₑ) ^ (3 : ℝ) := by
+          gcongr
+          rw [show (f x - h x) - (f y - h y) = (f x - f y) - (h x - h y) by ring]
+          exact enorm_sub_le
+      _ ≤ (2 : ℝ≥0∞) ^ ((3 : ℝ) - 1) * (‖f x - f y‖ₑ ^ (3 : ℝ) + ‖h x - h y‖ₑ ^ (3 : ℝ)) :=
+          ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ (by norm_num)
+      _ = _ := by
+          congr 1
+          rw [show (3 : ℝ) - 1 = (2 : ℕ) by norm_num, ENNReal.rpow_natCast]; norm_num
+  have hm : ∀ x, Measurable fun y : R3 => ‖f x - f y‖ₑ ^ (3 : ℝ) / ‖x - y‖ₑ ^ (3 + 3 * s) :=
+    fun x => by fun_prop
+  have hm2 : Measurable fun x : R3 => ∫⁻ y, ‖f x - f y‖ₑ ^ (3 : ℝ) / ‖x - y‖ₑ ^ (3 + 3 * s) := by
+    have : Measurable fun q : R3 × R3 => ‖f q.1 - f q.2‖ₑ ^ (3 : ℝ) / ‖q.1 - q.2‖ₑ ^ (3 + 3 * s) :=
+      by fun_prop
+    exact this.lintegral_prod_right'
+  unfold slobD
+  calc ∫⁻ x, ∫⁻ y, ‖(f x - h x) - (f y - h y)‖ₑ ^ (3 : ℝ) / ‖x - y‖ₑ ^ (3 + 3 * s)
+      ≤ ∫⁻ x, 4 * ((∫⁻ y, ‖f x - f y‖ₑ ^ (3 : ℝ) / ‖x - y‖ₑ ^ (3 + 3 * s)) +
+          ∫⁻ y, ‖h x - h y‖ₑ ^ (3 : ℝ) / ‖x - y‖ₑ ^ (3 + 3 * s)) := by
+        refine lintegral_mono fun x => ?_
+        rw [← lintegral_add_left (hm x), ← lintegral_const_mul' _ _ (by norm_num)]
+        exact lintegral_mono fun y => hpt x y
+    _ = _ := by
+        rw [lintegral_const_mul' _ _ (by norm_num), lintegral_add_left hm2]
+
+theorem measurable_lpKer {N : ℝ} (hN : 0 < N) : Measurable (lpKer N) := by
+  have hc : Continuous (𝓕⁻ (lpBump : R3 → ℂ)) := by
+    rw [← SchwartzMap.fourierInv_coe]; exact (𝓕⁻ lpBump : 𝓢(R3, ℂ)).continuous
+  exact (continuous_const.mul (hc.comp (continuous_const_smul N))).measurable
+
+/-- `D_s(H_{≤N}) ≤ ‖𝓕⁻ b‖₁³ D_s(H)`. -/
+theorem slobD_lpLow_le (s : ℝ) {N : ℝ} (hN : 0 < N) {H : R3 → ℂ} (hH : Integrable H)
+    (hHm : Measurable H) :
+    slobD s (lpLow N H) ≤ (∫⁻ z, ‖𝓕⁻ (lpBump : R3 → ℂ) z‖ₑ) ^ (3 : ℝ) * slobD s H := by
+  rw [show lpLow N H = fun x => ∫ z, lpKer N z * H (x - z) from funext (lpLow_eq_conv hN hH),
+    ← lintegral_lpKer hN]
+  exact slobD_conv_le s (measurable_lpKer hN) (integrable_lpKer hN) hHm
+    (integrable_lpKer_mul hN hH)
+
 end MathlibExt.Analysis.Scattering.UnboundedMagneticQSmall3D
