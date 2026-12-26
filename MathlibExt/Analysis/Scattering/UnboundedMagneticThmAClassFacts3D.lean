@@ -49,7 +49,7 @@ theorem eLpNorm_one_le_of_ball {f : R3 → ℂ} {R : ℝ} (hf : MemLp f 3 volume
   have hS : MeasurableSet S := Metric.isClosed_closedBall.measurableSet
   have hfi := ae_eq_indicator_of_ball h
   rw [eLpNorm_congr_ae hfi, eLpNorm_indicator_eq_eLpNorm_restrict hS.nullMeasurableSet]
-  haveI : IsFiniteMeasure (volume.restrict S) :=
+  have : IsFiniteMeasure (volume.restrict S) :=
     isFiniteMeasure_restrict.2 measure_closedBall_lt_top.ne
   calc eLpNorm f 1 (volume.restrict S)
       ≤ eLpNorm f 3 (volume.restrict S) * (volume.restrict S) univ ^
@@ -134,7 +134,8 @@ theorem norm_fourier_hDiff_le {ε₀ s t M : ℝ} (hε₀ : 0 ≤ ε₀) {P₁ P
             eLpNorm (fun x => (P₂.A j x : ℂ)) 3 volume :=
           eLpNorm_sub_le (f := fun x => (P₁.A j x : ℂ)) (g := fun x => (P₂.A j x : ℂ))
             (by norm_num)
-      _ ≤ ENNReal.ofReal ε₀ + ENNReal.ofReal ε₀ := add_le_add (eLpNorm_A_le h₁ j) (eLpNorm_A_le h₂ j)
+      _ ≤ ENNReal.ofReal ε₀ + ENNReal.ofReal ε₀ :=
+          add_le_add (eLpNorm_A_le h₁ j) (eLpNorm_A_le h₂ j)
       _ = ENNReal.ofReal (2 * ε₀) := by
           rw [← ENNReal.ofReal_add hε₀ hε₀, two_mul]
   have h1 : eLpNorm H 1 volume ≤ ENNReal.ofReal (2 * ε₀) *
