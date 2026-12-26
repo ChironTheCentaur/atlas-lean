@@ -138,4 +138,74 @@ theorem lintegral_rot_symbol_le (ξ : R3) :
     _ = ENNReal.ofReal (h1Bound ‖ξ‖) := by
         rw [h1Bound, ENNReal.ofReal_div_of_pos hpi, ENNReal.div_eq_inv_mul]
 
+theorem continuous_projC_rotFrameZ :
+    Continuous fun p : Rot × R3 => projC (rotFrameZ p.1) p.2 := by
+  have hU : ∀ j : Fin 3, Continuous fun p : Rot × R3 => rotU p.1 (bv j) := fun j =>
+    (continuous_rotU_apply (bv j)).comp continuous_fst
+  have h : (fun p : Rot × R3 => projC (rotFrameZ p.1) p.2) = fun p =>
+      Complex.equivRealProdCLM.symm (inner ℝ p.2 (rotU p.1 (bv 0)), inner ℝ p.2 (rotU p.1 (bv 1))) := by
+    funext p; apply Complex.ext <;> simp [projC, reVec_rotFrameZ, imVec_rotFrameZ]
+  rw [h]
+  exact Complex.equivRealProdCLM.symm.continuous.comp
+    ((continuous_snd.inner (hU 0)).prodMk (continuous_snd.inner (hU 1)))
+
+theorem enorm_sq_eq (z : ℂ) : ‖z‖ₑ ^ 2 = ENNReal.ofReal (‖z‖ ^ 2) := by
+  rw [← ofReal_norm, ENNReal.ofReal_pow (norm_nonneg _)]
+
+/-- **Haberman's Lemma h1** (operator form, frame-averaged): for continuous, bounded, integrable
+`g` whose transform is controlled by `|𝓕 g(ξ)| ≤ 2π |ξ| |𝓕 f(ξ)|` (e.g. `g = ∂ⱼ f`),
+`∫_{O(3)} ‖Φ_κ^U g‖²_{L²} dρ(U) ≤ ∫ 4π² h1Bound(|ξ|) |𝓕 f(ξ)|² dξ`. -/
+theorem lintegral_rot_phiK_le {g f : R3 → ℂ} (hg : Continuous g) (hgi : Integrable g) {M : ℝ}
+    (hM : ∀ x, ‖g x‖ ≤ M) (hf : Integrable f)
+    (hgf : ∀ ξ, ‖𝓕 g ξ‖ ≤ 2 * π * ‖ξ‖ * ‖𝓕 f ξ‖) :
+    ∫⁻ U, (∫⁻ x, ‖phiK (rotFrameZ U) g x‖ₑ ^ 2) ∂rotRho ≤
+      ∫⁻ ξ, ENNReal.ofReal (4 * π ^ 2 * h1Bound ‖ξ‖) * ‖𝓕 f ξ‖ₑ ^ 2 := by
+  have hfc : Continuous (𝓕 f) :=
+    VectorFourier.fourierIntegral_continuous Real.continuous_fourierChar
+      (innerSL ℝ).continuous₂ hf
+  simp_rw [lintegral_phiK_sq hg hgi hM]
+  -- pointwise: `|κ̂|² |ĝ|² ≤ ofReal(|ξ|² |κ̂|²) · 4π² |f̂|²`
+  have hpt : ∀ (U : Rot) (ξ : R3), ‖𝓕 kapC (projC (rotFrameZ U) ξ)‖ₑ ^ 2 * ‖𝓕 g ξ‖ₑ ^ 2 ≤
+      ENNReal.ofReal (‖ξ‖ ^ 2 * ‖𝓕 kapC (projC (rotFrameZ U) ξ)‖ ^ 2) *
+        (ENNReal.ofReal (4 * π ^ 2) * ‖𝓕 f ξ‖ₑ ^ 2) := by
+    intro U ξ
+    rw [enorm_sq_eq, enorm_sq_eq, enorm_sq_eq, ← ENNReal.ofReal_mul (by positivity),
+      ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+    apply ENNReal.ofReal_le_ofReal
+    have h := hgf ξ
+    have h0 := norm_nonneg (𝓕 g ξ)
+    have hsq : ‖𝓕 g ξ‖ ^ 2 ≤ (2 * π * ‖ξ‖ * ‖𝓕 f ξ‖) ^ 2 := pow_le_pow_left₀ h0 h 2
+    calc ‖𝓕 kapC (projC (rotFrameZ U) ξ)‖ ^ 2 * ‖𝓕 g ξ‖ ^ 2
+        ≤ ‖𝓕 kapC (projC (rotFrameZ U) ξ)‖ ^ 2 * (2 * π * ‖ξ‖ * ‖𝓕 f ξ‖) ^ 2 :=
+          mul_le_mul_of_nonneg_left hsq (by positivity)
+      _ = ‖ξ‖ ^ 2 * ‖𝓕 kapC (projC (rotFrameZ U) ξ)‖ ^ 2 * (4 * π ^ 2 * ‖𝓕 f ξ‖ ^ 2) := by ring
+  have hmeas : Measurable (Function.uncurry fun (U : Rot) (ξ : R3) =>
+      ENNReal.ofReal (‖ξ‖ ^ 2 * ‖𝓕 kapC (projC (rotFrameZ U) ξ)‖ ^ 2) *
+        (ENNReal.ofReal (4 * π ^ 2) * ‖𝓕 f ξ‖ₑ ^ 2)) := by
+    have hc1 : Continuous fun p : Rot × R3 =>
+        ‖p.2‖ ^ 2 * ‖𝓕 kapC (projC (rotFrameZ p.1) p.2)‖ ^ 2 :=
+      ((continuous_norm.comp continuous_snd).pow 2).mul
+        ((continuous_fourier_kapC.comp continuous_projC_rotFrameZ).norm.pow 2)
+    exact hc1.measurable.ennreal_ofReal.mul
+      ((((hfc.comp continuous_snd).measurable.eNorm).pow_const 2).const_mul _)
+  calc ∫⁻ U, (∫⁻ ξ, ‖𝓕 kapC (projC (rotFrameZ U) ξ)‖ₑ ^ 2 * ‖𝓕 g ξ‖ₑ ^ 2) ∂rotRho
+      ≤ ∫⁻ U, (∫⁻ ξ, ENNReal.ofReal (‖ξ‖ ^ 2 * ‖𝓕 kapC (projC (rotFrameZ U) ξ)‖ ^ 2) *
+          (ENNReal.ofReal (4 * π ^ 2) * ‖𝓕 f ξ‖ₑ ^ 2)) ∂rotRho :=
+        lintegral_mono fun U => lintegral_mono fun ξ => hpt U ξ
+    _ = ∫⁻ ξ, (∫⁻ U, ENNReal.ofReal (‖ξ‖ ^ 2 * ‖𝓕 kapC (projC (rotFrameZ U) ξ)‖ ^ 2) *
+          (ENNReal.ofReal (4 * π ^ 2) * ‖𝓕 f ξ‖ₑ ^ 2) ∂rotRho) :=
+        lintegral_lintegral_swap hmeas.aemeasurable
+    _ = ∫⁻ ξ, (∫⁻ U, ENNReal.ofReal (‖ξ‖ ^ 2 * ‖𝓕 kapC (projC (rotFrameZ U) ξ)‖ ^ 2) ∂rotRho) *
+          (ENNReal.ofReal (4 * π ^ 2) * ‖𝓕 f ξ‖ₑ ^ 2) := by
+        refine lintegral_congr fun ξ => ?_
+        refine lintegral_mul_const _ ?_
+        exact (continuous_const.mul ((continuous_fourier_kapC.comp
+          (continuous_projC_rotFrameZ.comp (continuous_id.prodMk continuous_const))).norm.pow 2)
+          ).measurable.ennreal_ofReal
+    _ ≤ ∫⁻ ξ, ENNReal.ofReal (h1Bound ‖ξ‖) * (ENNReal.ofReal (4 * π ^ 2) * ‖𝓕 f ξ‖ₑ ^ 2) :=
+        lintegral_mono fun ξ => by gcongr; exact lintegral_rot_symbol_le ξ
+    _ = ∫⁻ ξ, ENNReal.ofReal (4 * π ^ 2 * h1Bound ‖ξ‖) * ‖𝓕 f ξ‖ₑ ^ 2 := by
+        refine lintegral_congr fun ξ => ?_
+        rw [← mul_assoc, ← ENNReal.ofReal_mul' (by positivity), mul_comm (h1Bound ‖ξ‖)]
+
 end MathlibExt.Analysis.Scattering.HabermanLemmaH1
