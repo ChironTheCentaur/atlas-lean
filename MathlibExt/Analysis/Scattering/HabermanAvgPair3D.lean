@@ -352,4 +352,363 @@ theorem habPair_upper_le_avg {a K6 Cs τ lam μ ν : ℝ} {k : ℕ} (ha2 : a ≤
   calc _ ≤ _ := key
     _ = _ := by ring
 
+/-! ### K1c: the sum over modulation pairs, with the slab projection of the higher level -/
+
+/-- `P^{e₁}_{≤ν}` on the Fourier side. -/
+def slabH (F : HabFrame) (ν : ℝ) (H : R3 → ℂ) : R3 → ℂ :=
+  fun ξ => psi1 (ν⁻¹ * inner ℝ F.e1 ξ) * H ξ
+
+theorem integrable_slabH (F : HabFrame) (ν : ℝ) {H : R3 → ℂ} (hH : Integrable H) :
+    Integrable (slabH F ν H) :=
+  hH.bdd_mul (c := 1) ((continuous_psi1.comp (continuous_const.mul
+    (continuous_const.inner continuous_id))).aestronglyMeasurable)
+    (Filter.Eventually.of_forall fun _ => norm_psi1_le _)
+
+theorem slabH_supp (F : HabFrame) (ν : ℝ) {H : R3 → ℂ} {lam : ℝ}
+    (hHs : ∀ ξ, 2 * lam < ‖ξ‖ → H ξ = 0) : ∀ ξ, 2 * lam < ‖ξ‖ → slabH F ν H ξ = 0 :=
+  fun ξ h => by simp [slabH, hHs ξ h]
+
+/-- The per-level weight `pairConst · ((λ/ν)^{1-2a} + (λ/ν)^{1/3})`. -/
+def slabW (a K6 Cs lam ν : ℝ) : ℝ :=
+  pairConst K6 Cs * ((lam / ν) ^ (1 - 2 * a) + (lam / ν) ^ (1 / 3 : ℝ))
+
+theorem le_rpow_sum_cube (s : Finset ℕ) (x : ℕ → ℝ≥0∞) {j : ℕ} (hj : j ∈ s) :
+    x j ≤ (∑ i ∈ s, x i ^ (3 : ℝ)) ^ (1 / 3 : ℝ) := by
+  have h : x j = (x j ^ (3 : ℝ)) ^ (1 / 3 : ℝ) := by
+    rw [← ENNReal.rpow_mul]; norm_num
+  rw [h]
+  exact ENNReal.rpow_le_rpow (Finset.single_le_sum (f := fun i => x i ^ (3 : ℝ))
+    (fun _ _ => zero_le) hj) (by norm_num)
+
+/-- **K1c**: Lemma U1(i) for one piece, every frame, with the potential of each pair replaced by
+its slab projection at the higher level: `τ |⟨A L u, L v⟩| ≤ 2 (1-r)⁻¹ Z^{1/3} X^½ X^½`,
+`Z = Σ_{j ≤ J₀} (w_j ‖P^{e₁}_{≤ν_j} A‖₃)³`, `ν_j = habLev τ j`. -/
+theorem habU1i_slab {a C Cs τ lam : ℝ} (hg : HabShellGain a C) (ha14 : 1 / 4 < a)
+    (ha2 : a ≤ 1 / 2) (hC : 0 ≤ C) (hs : HabSectorPair Cs) (hCs : 0 ≤ Cs) (hτ8 : 8 ≤ τ)
+    (hlam : 0 < lam) (F : HabFrame) {H : R3 → ℂ} (hH : Integrable H)
+    (hHs : ∀ ξ, 2 * lam < ‖ξ‖ → H ξ = 0) {J0 : ℕ} (hJ1 : 1 ≤ habLev τ J0)
+    (hJ2 : habLev τ J0 ≤ 2) (u v : 𝓢(R3, ℂ)) :
+    ENNReal.ofReal τ * ‖∫ x, 𝓕⁻ H x * habLowPart τ F (𝓕 u : 𝓢(R3, ℂ)) x *
+        conj (habLowPart τ F (𝓕 v : 𝓢(R3, ℂ)) x)‖ₑ ≤
+      2 * ENNReal.ofReal (1 - pairRatio a)⁻¹ *
+        (∑ j ∈ Finset.range (J0 + 1), (ENNReal.ofReal (slabW a (pieceK6 a C) Cs lam
+          (habLev τ j)) * eLpNorm (𝓕⁻ (slabH F (habLev τ j) H)) 3 volume) ^ (3 : ℝ)) ^
+            (1 / 3 : ℝ) *
+        (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) := by
+  have hτ : 0 < τ := by linarith
+  have ha0 : 0 < a := by linarith
+  set n := J0 + 1
+  set S : ℕ → Set R3 := habPieceSet τ F J0
+  set Pu : ℕ → R3 → ℂ := fun i => 𝓕⁻ ((S i).indicator ⇑(𝓕 u : 𝓢(R3, ℂ)))
+  set Pv : ℕ → R3 → ℂ := fun i => 𝓕⁻ ((S i).indicator ⇑(𝓕 v : 𝓢(R3, ℂ)))
+  set Xu : ℕ → ℝ≥0∞ := fun i => habXHat τ F (1 / 2) ((S i).indicator ⇑(𝓕 u : 𝓢(R3, ℂ)))
+  set Xv : ℕ → ℝ≥0∞ := fun i => habXHat τ F (1 / 2) ((S i).indicator ⇑(𝓕 v : 𝓢(R3, ℂ)))
+  set A := 𝓕⁻ H
+  set K6 := pieceK6 a C
+  have hK6 : 0 ≤ K6 := by
+    have hC6 : 0 ≤ C ^ (1 / 6 : ℝ) := Real.rpow_nonneg hC _
+    have hr1 : (1 / 2 : ℝ) ^ a < 1 := Real.rpow_lt_one (by norm_num) (by norm_num) ha0
+    exact add_nonneg hC6 (add_nonneg (mul_nonneg hC6 (inv_nonneg.2 (by linarith)))
+      (by positivity))
+  set r := pairRatio a
+  have hr0 : 0 ≤ r := by unfold r pairRatio; positivity
+  have hr1 : r < 1 := pairRatio_lt_one ha14
+  set N : ℕ → ℝ≥0∞ := fun j => ENNReal.ofReal (slabW a K6 Cs lam (habLev τ j)) *
+    eLpNorm (𝓕⁻ (slabH F (habLev τ j) H)) 3 volume
+  set Z := (∑ j ∈ Finset.range n, N j ^ (3 : ℝ)) ^ (1 / 3 : ℝ)
+  have hlev1 : ∀ i, i ≤ J0 → 1 ≤ habLev τ i := fun i hi => hJ1.trans (habLev_antitone hτ hi)
+  have hSm : ∀ i, MeasurableSet (S i) := measurableSet_habPieceSet τ F J0
+  have hLu : habLowPart τ F (𝓕 u : 𝓢(R3, ℂ)) = ∑ i ∈ Finset.range n, Pu i :=
+    habLowPart_eq_pieces τ F u J0
+  have hLv : habLowPart τ F (𝓕 v : 𝓢(R3, ℂ)) = ∑ i ∈ Finset.range n, Pv i :=
+    habLowPart_eq_pieces τ F v J0
+  have hU2 : ∀ (w : 𝓢(R3, ℂ)) i, MemLp (𝓕⁻ ((S i).indicator ⇑(𝓕 w : 𝓢(R3, ℂ)))) 2 :=
+    fun w i => memLp_fourierInv_two ((𝓕 w : 𝓢(R3, ℂ)).integrable.indicator (hSm i))
+      (((𝓕 w : 𝓢(R3, ℂ)).memLp 2).indicator (hSm i).nullMeasurableSet)
+  have hI : ∀ i i', Integrable (fun x => A x * Pu i x * conj (Pv i' x)) := fun i i' =>
+    integrable_triple hH (hU2 u i) (hU2 v i')
+  have hint : ∫ x, A x * habLowPart τ F (𝓕 u : 𝓢(R3, ℂ)) x *
+      conj (habLowPart τ F (𝓕 v : 𝓢(R3, ℂ)) x) =
+      ∑ i ∈ Finset.range n, ∑ i' ∈ Finset.range n, ∫ x, A x * Pu i x * conj (Pv i' x) := by
+    have hpt : (fun x => A x * habLowPart τ F (𝓕 u : 𝓢(R3, ℂ)) x *
+        conj (habLowPart τ F (𝓕 v : 𝓢(R3, ℂ)) x)) =
+        fun x => ∑ i ∈ Finset.range n, ∑ i' ∈ Finset.range n, A x * Pu i x * conj (Pv i' x) := by
+      funext x
+      rw [hLu, hLv, Finset.sum_apply, Finset.sum_apply, map_sum]
+      simp only [Finset.mul_sum, Finset.sum_mul]
+      exact Finset.sum_comm
+    rw [hpt, integral_finsetSum _ fun i _ => integrable_finsetSum _ fun i' _ => hI i i']
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [integral_finsetSum _ fun i' _ => hI i i']
+  -- the slab projection at the higher level
+  have hslab : ∀ i ∈ Finset.range n, ∀ i' ∈ Finset.range n,
+      ∫ x, A x * Pu i x * conj (Pv i' x) =
+        ∫ x, 𝓕⁻ (slabH F (habLev τ (min i i')) H) x * Pu i x * conj (Pv i' x) := by
+    intro i hi i' hi'
+    have hiJ : i ≤ J0 := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
+    have hi'J : i' ≤ J0 := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi')
+    set ν := habLev τ (min i i')
+    have hν : 0 < ν := habLev_pos hτ _
+    refine integral_pair_slab_eq (τ := τ) hν le_rfl F hH
+      ((𝓕 u : 𝓢(R3, ℂ)).integrable.indicator (hSm i))
+      (K := SchwartzMap.seminorm ℝ 0 0 (𝓕 u : 𝓢(R3, ℂ)))
+      (fun ξ => (norm_indicator_le_norm_self _ ξ).trans (SchwartzMap.norm_le_seminorm ℝ _ ξ))
+      (((𝓕 u : 𝓢(R3, ℂ)).memLp 2).indicator (hSm i).nullMeasurableSet)
+      ((𝓕 v : 𝓢(R3, ℂ)).integrable.indicator (hSm i'))
+      (((𝓕 v : 𝓢(R3, ℂ)).memLp 2).indicator (hSm i').nullMeasurableSet) ?_ ?_
+    · intro η hη
+      exact (habPieceSet_subset_band τ F hiJ (Set.mem_of_indicator_ne_zero hη)).trans
+        (habLev_antitone hτ (min_le_left i i'))
+    · intro ζ hζ
+      exact (habPieceSet_subset_band τ F hi'J (Set.mem_of_indicator_ne_zero hζ)).trans
+        (habLev_antitone hτ (min_le_right i i'))
+  -- one pair
+  have hpair : ∀ i ∈ Finset.range n, ∀ i' ∈ Finset.range n,
+      ENNReal.ofReal τ * ‖∫ x, A x * Pu i x * conj (Pv i' x)‖ₑ ≤
+        Z * ((if i' ≤ i then ENNReal.ofReal r ^ (i - i')
+          else ENNReal.ofReal r ^ (i' - i)) * Xu i ^ (1 / 2 : ℝ) * Xv i' ^ (1 / 2 : ℝ)) := by
+    intro i hi i' hi'
+    have hiJ : i ≤ J0 := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
+    have hi'J : i' ≤ J0 := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi')
+    rw [hslab i hi i' hi']
+    have hZ : ∀ j ∈ Finset.range n, N j ≤ Z := fun j hj => le_rpow_sum_cube _ N hj
+    have hW : ∀ ν, 0 < ν → 0 ≤ slabW a K6 Cs lam ν := fun ν hν => by
+      unfold slabW pairConst
+      exact mul_nonneg (add_nonneg (mul_nonneg (by positivity) hK6) (by linarith)) (by positivity)
+    split_ifs with hii
+    · obtain ⟨k, rfl⟩ : ∃ k, i = i' + k := ⟨i - i', by omega⟩
+      have hm : min (i' + k) i' = i' := by omega
+      rw [hm]
+      have h := habPair_lower_le_avg ha2 hK6 hCs hτ hlam (hlev1 i' hi'J) (habLev_add τ i' k)
+        (eight_habLev_le hτ _) hs F (integrable_slabH F (habLev τ i') hH)
+        (slabH_supp F (habLev τ i') hHs) (hSm _) (hSm i') (habPieceSet_subset_band τ F hiJ)
+        (habPieceSet_subset_low hτ F J0 i') u v
+        (habPiece_six_le hg ha0 ha2 hC hτ F u hiJ hJ1 hJ2) (habPiece_two_le hτ F u hiJ hJ2)
+        (habPiece_two_le hτ F v hi'J hJ2)
+      refine h.trans ?_
+      rw [Nat.add_sub_cancel_left, show pairConst K6 Cs * r ^ k *
+          ((lam / habLev τ i') ^ (1 - 2 * a) + (lam / habLev τ i') ^ (1 / 3 : ℝ)) =
+          slabW a K6 Cs lam (habLev τ i') * r ^ k by simp only [slabW]; ring,
+        ENNReal.ofReal_mul (hW _ (habLev_pos hτ _)), ENNReal.ofReal_pow hr0]
+      calc _ = N i' * (ENNReal.ofReal r ^ k * Xu (i' + k) ^ (1 / 2 : ℝ) *
+            Xv i' ^ (1 / 2 : ℝ)) := by simp only [N, Xu, Xv]; ring
+        _ ≤ _ := mul_le_mul' (hZ i' hi') le_rfl
+    · obtain ⟨k, rfl⟩ : ∃ k, i' = i + k := ⟨i' - i, by omega⟩
+      have hm : min i (i + k) = i := by omega
+      rw [hm]
+      have h := habPair_upper_le_avg ha2 hK6 hCs hτ hlam (hlev1 i hiJ) (habLev_add τ i k)
+        (eight_habLev_le hτ _) hs F (integrable_slabH F (habLev τ i) hH)
+        (slabH_supp F (habLev τ i) hHs) (hSm i) (hSm _) (habPieceSet_subset_band τ F hi'J)
+        (habPieceSet_subset_low hτ F J0 i) u v
+        (habPiece_six_le hg ha0 ha2 hC hτ F v hi'J hJ1 hJ2) (habPiece_two_le hτ F v hi'J hJ2)
+        (habPiece_two_le hτ F u hiJ hJ2)
+      refine h.trans ?_
+      rw [Nat.add_sub_cancel_left, show pairConst K6 Cs * r ^ k *
+          ((lam / habLev τ i) ^ (1 - 2 * a) + (lam / habLev τ i) ^ (1 / 3 : ℝ)) =
+          slabW a K6 Cs lam (habLev τ i) * r ^ k by simp only [slabW]; ring,
+        ENNReal.ofReal_mul (hW _ (habLev_pos hτ _)), ENNReal.ofReal_pow hr0]
+      calc _ = N i * (ENNReal.ofReal r ^ k * Xu i ^ (1 / 2 : ℝ) *
+            Xv (i + k) ^ (1 / 2 : ℝ)) := by simp only [N, Xu, Xv]; ring
+        _ ≤ _ := mul_le_mul' (hZ i hi) le_rfl
+  -- Schur
+  have hsch := finite_schur (r := ENNReal.ofReal r) (fun i => Xu i ^ (1 / 2 : ℝ))
+    (fun i => Xv i ^ (1 / 2 : ℝ)) n
+  have hsq : ∀ (X : ℕ → ℝ≥0∞) i, (X i ^ (1 / 2 : ℝ)) ^ 2 = X i := fun X i => by
+    rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; norm_num
+  simp only [hsq] at hsch
+  have hgeom : (1 - ENNReal.ofReal r)⁻¹ = ENNReal.ofReal (1 - r)⁻¹ := by
+    rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_sub _ hr0, ENNReal.ofReal_inv_of_pos (by linarith)]
+  have hXu := sum_habPieceX_le hτ F u J0
+  have hXv := sum_habPieceX_le hτ F v J0
+  rw [hint]
+  calc ENNReal.ofReal τ * ‖∑ i ∈ Finset.range n, ∑ i' ∈ Finset.range n,
+        ∫ x, A x * Pu i x * conj (Pv i' x)‖ₑ
+      ≤ ∑ i ∈ Finset.range n, ∑ i' ∈ Finset.range n,
+          ENNReal.ofReal τ * ‖∫ x, A x * Pu i x * conj (Pv i' x)‖ₑ := by
+        refine (mul_le_mul' le_rfl ((eNorm_sum_le _ _).trans
+          (Finset.sum_le_sum fun i _ => eNorm_sum_le _ _))).trans (le_of_eq ?_)
+        simp only [Finset.mul_sum]
+    _ ≤ ∑ i ∈ Finset.range n, ∑ i' ∈ Finset.range n, Z *
+          ((if i' ≤ i then ENNReal.ofReal r ^ (i - i') else ENNReal.ofReal r ^ (i' - i)) *
+            Xu i ^ (1 / 2 : ℝ) * Xv i' ^ (1 / 2 : ℝ)) :=
+        Finset.sum_le_sum fun i hi => Finset.sum_le_sum fun i' hi' => hpair i hi i' hi'
+    _ = Z * ∑ i ∈ Finset.range n, ∑ i' ∈ Finset.range n,
+          (if i' ≤ i then ENNReal.ofReal r ^ (i - i') else ENNReal.ofReal r ^ (i' - i)) *
+            Xu i ^ (1 / 2 : ℝ) * Xv i' ^ (1 / 2 : ℝ) := by
+        rw [Finset.mul_sum]; simp_rw [Finset.mul_sum]
+    _ ≤ Z * (2 * ENNReal.ofReal (1 - r)⁻¹ *
+          habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) := by
+        refine mul_le_mul' le_rfl (hsch.trans ?_)
+        rw [hgeom]
+        gcongr
+    _ = _ := by ring
+
+/-! ### K1d: the sphere average of the pair sum -/
+
+/-- The pair-sum weight of K1c as a function of the direction `ω = e₁` on the sphere. -/
+def zSum (a K6 Cs τ lam : ℝ) (J0 : ℕ) (A : R3 → ℂ) (ω : Metric.sphere (0 : R3) 1) : ℝ≥0∞ :=
+  ∑ j ∈ Finset.range (J0 + 1), (ENNReal.ofReal (slabW a K6 Cs lam (habLev τ j)) *
+    eLpNorm (avgOp (slabM (habLev τ j) lam) ω A) 3 volume) ^ (3 : ℝ)
+
+/-- The direction `e₁` of a frame, as a point of the sphere. -/
+def frameDir (F : HabFrame) : Metric.sphere (0 : R3) 1 :=
+  ⟨F.e1, by simp [F.norm_e1]⟩
+
+/-- Bridge: for the dyadic piece `H = pieceH A k`, `λ = 2^{k+1}`, the slab projection of K1c is
+the averaging operator of K0 at `ω = e₁`. -/
+theorem fourierInv_slabH_pieceH (F : HabFrame) (ν : ℝ) (A : R3 → ℂ) (k : ℕ) :
+    𝓕⁻ (slabH F ν (pieceH A k)) = avgOp (slabM ν (2 ^ (k + 1))) (frameDir F) A := by
+  unfold avgOp
+  congr 1
+  funext ξ
+  simp only [slabH, pieceH, slabM, frameDir]
+  ring
+
+theorem integrable_pieceH (A : R3 → ℂ) (hA : Integrable A) (k : ℕ) : Integrable (pieceH A k) :=
+  integrable_piece (by positivity : (0 : ℝ) < 2 ^ (k + 1)) dBump hA
+
+theorem pieceH_supp (A : R3 → ℂ) (k : ℕ) :
+    ∀ ξ, 2 * (2 : ℝ) ^ (k + 1) < ‖ξ‖ → pieceH A k ξ = 0 := fun ξ hξ => by
+  have hN : (0 : ℝ) < 2 ^ (k + 1) := by positivity
+  simp only [pieceH]
+  rw [dBumpF_eq_zero, zero_mul]
+  rw [norm_smul, norm_inv, Real.norm_of_nonneg hN.le, le_inv_mul_iff₀ hN]
+  linarith
+
+/-- K1c and the bridge: the frame's pair-sum weight is `zSum` at `e₁`. -/
+theorem habU1i_piece_zSum {a C Cs τ : ℝ} (hg : HabShellGain a C) (ha14 : 1 / 4 < a)
+    (ha2 : a ≤ 1 / 2) (hC : 0 ≤ C) (hs : HabSectorPair Cs) (hCs : 0 ≤ Cs) (hτ8 : 8 ≤ τ)
+    (F : HabFrame) {A : R3 → ℂ} (hA : Integrable A) (k : ℕ) {J0 : ℕ}
+    (hJ1 : 1 ≤ habLev τ J0) (hJ2 : habLev τ J0 ≤ 2) (u v : 𝓢(R3, ℂ)) :
+    ENNReal.ofReal τ * ‖∫ x, 𝓕⁻ (pieceH A k) x * habLowPart τ F (𝓕 u : 𝓢(R3, ℂ)) x *
+        conj (habLowPart τ F (𝓕 v : 𝓢(R3, ℂ)) x)‖ₑ ≤
+      2 * ENNReal.ofReal (1 - pairRatio a)⁻¹ *
+        zSum a (pieceK6 a C) Cs τ (2 ^ (k + 1)) J0 A (frameDir F) ^ (1 / 3 : ℝ) *
+        (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) := by
+  have h := habU1i_slab hg ha14 ha2 hC hs hCs hτ8 (by positivity) F
+    (integrable_pieceH A hA k) (pieceH_supp A k) hJ1 hJ2 u v
+  simpa only [fourierInv_slabH_pieceH, zSum] using h
+
+theorem eLpNorm_three_eq {f : R3 → ℂ} (hf : AEStronglyMeasurable f volume) :
+    eLpNorm f 3 volume = (∫⁻ x, ‖f x‖ₑ ^ (3 : ℝ)) ^ (1 / (3 : ℝ)) := by
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num) hf]; norm_num
+
+theorem eLpNorm_three_rpow {f : R3 → ℂ} (hf : AEStronglyMeasurable f volume) :
+    eLpNorm f 3 volume ^ (3 : ℝ) = ∫⁻ x, ‖f x‖ₑ ^ (3 : ℝ) := by
+  rw [eLpNorm_three_eq hf, ← ENNReal.rpow_mul]; norm_num
+
+theorem aestronglyMeasurable_avgOp_slabM {ν lam : ℝ} (hν : 0 < ν) (hlam : 0 < lam)
+    {f : R3 → ℂ} (hf : Integrable f) (ω : Metric.sphere (0 : R3) 1) :
+    AEStronglyMeasurable (avgOp (slabM ν lam) ω f) volume :=
+  (((avgMult_slabM hν hlam).stronglyMeasurable_avgOp hf).comp_measurable
+    measurable_prodMk_left).aestronglyMeasurable
+
+theorem lintegral_avgOp_slabM_sph {ν lam : ℝ} (hν : 0 < ν) (hlam : 0 < lam) {f : R3 → ℂ}
+    (hfm : Measurable f) (hf : Integrable f) (hf2 : MemLp f 2) :
+    ∫⁻ ω, eLpNorm (avgOp (slabM ν lam) ω f) 3 volume ^ (3 : ℝ) ∂sph ≤
+      24 * ENNReal.ofReal (96 * ν / lam) * ENNReal.ofReal (kapB * annB + 1) *
+        ∫⁻ x, ‖f x‖ₑ ^ (3 : ℝ) := by
+  have hsm := (avgMult_slabM hν hlam).stronglyMeasurable_avgOp hf
+  simp_rw [eLpNorm_three_rpow (aestronglyMeasurable_avgOp_slabM hν hlam hf _)]
+  rw [← lintegral_prod _ (hsm.measurable.eNorm.pow_const _).aemeasurable]
+  exact avg_lineProj_three_le hν hlam hfm hf hf2
+
+theorem measurable_eLpNorm_avgOp_slabM {ν lam : ℝ} (hν : 0 < ν) (hlam : 0 < lam)
+    {f : R3 → ℂ} (hf : Integrable f) :
+    Measurable fun ω : Metric.sphere (0 : R3) 1 => eLpNorm (avgOp (slabM ν lam) ω f) 3 volume := by
+  have hsm := (avgMult_slabM hν hlam).stronglyMeasurable_avgOp hf
+  simp_rw [eLpNorm_three_eq (aestronglyMeasurable_avgOp_slabM hν hlam hf _)]
+  exact ((hsm.measurable.eNorm.pow_const _).lintegral_prod_right').pow_const _
+
+theorem cube_add_le {p q : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q) : (p + q) ^ 3 ≤ 4 * (p ^ 3 + q ^ 3) := by
+  nlinarith [mul_nonneg (add_nonneg hp hq) (sq_nonneg (p - q))]
+
+/-- The weight bound: `w³ · ν/λ ≤ 4 pc³ (max 1 λ^{2-6a} + 1)` for `ν ≥ 1`, `a ≤ 1/3`. -/
+theorem slabW_cube_le {a K6 Cs lam ν : ℝ} (ha3 : a ≤ 1 / 3) (hK6 : 0 ≤ K6) (hCs : 0 ≤ Cs)
+    (hlam : 0 < lam) (hν : 1 ≤ ν) :
+    slabW a K6 Cs lam ν ^ 3 * (ν / lam) ≤
+      4 * pairConst K6 Cs ^ 3 * (max 1 lam ^ (2 - 6 * a) + 1) := by
+  have hν0 : 0 < ν := by linarith
+  set x := lam / ν with hx
+  have hx0 : 0 < x := div_pos hlam hν0
+  have hpc : 0 ≤ pairConst K6 Cs := by
+    unfold pairConst; exact add_nonneg (mul_nonneg (by positivity) hK6) (by linarith)
+  have hp := Real.rpow_nonneg hx0.le (1 - 2 * a)
+  have hq := Real.rpow_nonneg hx0.le (1 / 3 : ℝ)
+  have hinv : ν / lam = x⁻¹ := by rw [hx, inv_div]
+  have hp3 : (x ^ (1 - 2 * a)) ^ 3 * x⁻¹ = x ^ (2 - 6 * a) := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul hx0.le, ← Real.rpow_neg_one, ← Real.rpow_add hx0]
+    norm_num; ring_nf
+  have hq3 : (x ^ (1 / 3 : ℝ)) ^ 3 * x⁻¹ = 1 := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul hx0.le]; norm_num; exact mul_inv_cancel₀ hx0.ne'
+  have hxm : x ^ (2 - 6 * a) ≤ max 1 lam ^ (2 - 6 * a) := by
+    refine Real.rpow_le_rpow hx0.le ?_ (by linarith)
+    calc x ≤ lam := div_le_self hlam.le hν
+      _ ≤ max 1 lam := le_max_right _ _
+  unfold slabW
+  rw [hinv, mul_pow]
+  calc pairConst K6 Cs ^ 3 * (x ^ (1 - 2 * a) + x ^ (1 / 3 : ℝ)) ^ 3 * x⁻¹
+      ≤ pairConst K6 Cs ^ 3 * (4 * ((x ^ (1 - 2 * a)) ^ 3 + (x ^ (1 / 3 : ℝ)) ^ 3)) * x⁻¹ := by
+        gcongr; exact cube_add_le hp hq
+    _ = 4 * pairConst K6 Cs ^ 3 * ((x ^ (1 - 2 * a)) ^ 3 * x⁻¹ + (x ^ (1 / 3 : ℝ)) ^ 3 * x⁻¹) := by
+        ring
+    _ ≤ _ := by rw [hp3, hq3]; gcongr
+
+/-- The averaged constant. -/
+def zConst (a K6 Cs lam : ℝ) : ℝ :=
+  24 * 96 * (kapB * annB + 1) * (4 * pairConst K6 Cs ^ 3 * (max 1 lam ^ (2 - 6 * a) + 1))
+
+/-- **K1d**: the sphere average of the pair-sum weight,
+`∫_{S²} zSum dσ ≤ (J₀+1) · zConst · ‖A‖₃³`, with `zConst ≲ max(1,λ)^{2-6a}`. -/
+theorem lintegral_zSum_le {a K6 Cs τ lam : ℝ} (ha3 : a ≤ 1 / 3) (hK6 : 0 ≤ K6) (hCs : 0 ≤ Cs)
+    (hτ : 0 < τ) (hlam : 0 < lam) {J0 : ℕ} (hJ1 : 1 ≤ habLev τ J0) {A : R3 → ℂ}
+    (hAm : Measurable A) (hA : Integrable A) (hA2 : MemLp A 2) :
+    ∫⁻ ω, zSum a K6 Cs τ lam J0 A ω ∂sph ≤
+      (J0 + 1 : ℕ) * ENNReal.ofReal (zConst a K6 Cs lam) * ∫⁻ x, ‖A x‖ₑ ^ (3 : ℝ) := by
+  set I := ∫⁻ x, ‖A x‖ₑ ^ (3 : ℝ)
+  have hterm : ∀ j ∈ Finset.range (J0 + 1),
+      ∫⁻ ω, (ENNReal.ofReal (slabW a K6 Cs lam (habLev τ j)) *
+        eLpNorm (avgOp (slabM (habLev τ j) lam) ω A) 3 volume) ^ (3 : ℝ) ∂sph ≤
+      ENNReal.ofReal (zConst a K6 Cs lam) * I := by
+    intro j hj
+    have hjJ : j ≤ J0 := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
+    set ν := habLev τ j
+    have hν1 : 1 ≤ ν := hJ1.trans (habLev_antitone hτ hjJ)
+    have hν0 : 0 < ν := by linarith
+    set w := slabW a K6 Cs lam ν
+    have hw : 0 ≤ w := by
+      unfold w slabW pairConst
+      exact mul_nonneg (add_nonneg (mul_nonneg (by positivity) hK6) (by linarith)) (by positivity)
+    simp_rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 3)]
+    rw [lintegral_const_mul' _ _ (by simp)]
+    calc ENNReal.ofReal w ^ (3 : ℝ) *
+          ∫⁻ ω, eLpNorm (avgOp (slabM ν lam) ω A) 3 volume ^ (3 : ℝ) ∂sph
+        ≤ ENNReal.ofReal w ^ (3 : ℝ) * (24 * ENNReal.ofReal (96 * ν / lam) *
+            ENNReal.ofReal (kapB * annB + 1) * I) :=
+          mul_le_mul' le_rfl (lintegral_avgOp_slabM_sph hν0 hlam hAm hA hA2)
+      _ = ENNReal.ofReal (w ^ (3 : ℝ) * (24 * (96 * ν / lam) * (kapB * annB + 1))) * I := by
+          rw [ENNReal.ofReal_mul (Real.rpow_nonneg hw _), ENNReal.ofReal_mul (by positivity),
+            ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_rpow_of_nonneg hw (by norm_num),
+            ENNReal.ofReal_ofNat]
+          ring
+      _ ≤ ENNReal.ofReal (zConst a K6 Cs lam) * I := by
+          refine mul_le_mul' (ENNReal.ofReal_le_ofReal ?_) le_rfl
+          have hk : 0 ≤ kapB * annB + 1 := by linarith [mul_nonneg kapB_nonneg annB_nonneg]
+          have h3 := slabW_cube_le ha3 hK6 hCs hlam hν1
+          rw [show w ^ (3 : ℝ) = w ^ 3 by exact_mod_cast Real.rpow_natCast w 3]
+          calc w ^ 3 * (24 * (96 * ν / lam) * (kapB * annB + 1))
+              = (w ^ 3 * (ν / lam)) * (24 * 96 * (kapB * annB + 1)) := by ring
+            _ ≤ (4 * pairConst K6 Cs ^ 3 * (max 1 lam ^ (2 - 6 * a) + 1)) *
+                (24 * 96 * (kapB * annB + 1)) := mul_le_mul_of_nonneg_right h3 (by positivity)
+            _ = _ := by unfold zConst; ring
+  unfold zSum
+  rw [lintegral_finsetSum']
+  · calc ∑ j ∈ Finset.range (J0 + 1), _ ≤
+          ∑ j ∈ Finset.range (J0 + 1), ENNReal.ofReal (zConst a K6 Cs lam) * I :=
+          Finset.sum_le_sum hterm
+      _ = _ := by rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_assoc]
+  · intro j _
+    exact ((measurable_eLpNorm_avgOp_slabM (habLev_pos hτ j) hlam hA).const_mul _).pow_const _
+      |>.aemeasurable
+
 end MathlibExt.Analysis.Scattering.HabermanAvgInterp3D
