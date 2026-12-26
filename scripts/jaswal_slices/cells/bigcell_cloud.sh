@@ -34,13 +34,17 @@ sw=$(awk '/^SwapTotal/{print int($2/1048576)}' /proc/meminfo)
 n=0; nf=0
 # CLOUD2.tsv (12-26): cells whose largest piece net is over 12,000 fields (up to 17,576), measured to fit once split
 CL2=${CLOUD_LIST2:-$G4/bigcell/CLOUD2.tsv}; [ -n "${CLOUD_LIST:-}" ] && [ -z "${CLOUD_LIST2:-}" ] && CL2=/dev/null
+# CLOUD3.tsv (12-26 23:20Z): largest piece net over 17,576 and at most CLOUD3_MAXF fields (bigcell_data.sh), read only
+# with at least BIGSWAP_GIB swap; their parts are built with that limit in place of CLOUD_MAXF
+CL3=${CLOUD_LIST3:-$G4/bigcell/CLOUD3.tsv}; [ -n "${CLOUD_LIST:-}" ] && [ -z "${CLOUD_LIST3:-}" ] && CL3=/dev/null
+[ "$sw" -ge "${BIGSWAP_GIB:-12}" ] || CL3=/dev/null
 # small swap (12-26, helper 4 with 6 GB: 17 of 41 cells killed, each after ~10 min, all max_piece_fields 11700): under
 # BIGSWAP_GIB of swap, skip rows whose largest piece size is one that has been killed for memory (an oom=split .fail)
 # in any container; they are left to containers with 14 GB swap. Sizes come from the .fail files, never typed here.
 # <K>.fail-lowswap: a kill in a container under BIGSWAP_GIB, renamed so 14 GB runners retry the cell; it still counts here.
 KILLED=" "; [ "$sw" -lt "${BIGSWAP_GIB:-12}" ] && KILLED=" $(grep -ho 'oom=split.*maxf=[0-9]*' "$OUT"/*.fail "$OUT"/*.fail-lowswap 2>/dev/null | grep -o '[0-9]*$' | sort -u | tr '\n' ' ')"
 [ "$KILLED" = " " ] || echo "[$(date -u +%FT%TZ)] $OWNER: ${sw} GiB swap < ${BIGSWAP_GIB:-12}: skipping rows with largest piece of${KILLED}fields"
-awk -F'\t' 'FNR>1{print $1, $2, $3, $4}' "$CL" "$CL2" 2>/dev/null | while read -r SL PC C MF; do
+awk -F'\t' 'FNR>1{print $1, $2, $3, $4}' "$CL" "$CL2" "$CL3" 2>/dev/null | while read -r SL PC C MF; do
   [ "$n" -ge "$MAX" ] && break
   K=${SL}_${PC}_$C; [ -f "$OUT/$K.done" ] || [ -f "$OUT/$K.fail" ] && continue
   case "$KILLED" in *" $MF "*) continue;; esac
@@ -86,7 +90,7 @@ awk -F'\t' 'FNR>1{print $1, $2, $3, $4}' "$CL" "$CL2" 2>/dev/null | while read -
   # no extract here (moved to the mirror and no clone of it in this container): leave the cell to a container with one
   [ -s "$D" ] || { rm -rf "$OUT/claims/$K.d"; rm -f "$D"; echo "[$(date -u +%FT%TZ)] $K SKIPPED: no dump extract here (set SP4= or DUMP_MIRROR=)"; continue; }
   [ "$(awk -F'\t' '$2=="OK"{print $1}' "$D" 2>/dev/null)" = "$C" ] || { fail "dump extract does not hold exactly $C"; continue; }
-  SHARE=0 CORNERS=1 EVAL=1 DONELIST= SPLIT=1 SPLIT_EST=0 SPLIT_TRIES=1 SPLIT_MAXF=${CLOUD_MAXF:-17576} \
+  SHARE=0 CORNERS=1 EVAL=1 DONELIST= SPLIT=1 SPLIT_EST=0 SPLIT_TRIES=1 SPLIT_MAXF=$([ "$CL3" = /dev/null ] && echo "${CLOUD_MAXF:-17576}" || echo "${CLOUD3_MAXF:-20000}") \
     bash scripts/jaswal_slices/cells/build_cells.sh "$D" "$SL" "$PC" "$TY" 1 "$L" > "$L/cells.out" 2>&1
   f=$DP/Cells/${PC}_$C.lean; line=$(grep "^$C " "$L/cells.out" | tail -1)
   us=$(echo "$line" | grep -oP ' unsplit=\K[0-9a-f]{64}')

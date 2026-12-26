@@ -22,7 +22,10 @@ printf 'cell\tslice\tpiece\test_MB\ttier\tform\tsha256\tatlas_commit\tmodule\n' 
 # the list grows while this runs (helpers append): every step reads one snapshot of it
 S=$(mktemp); cp "$BL" "$S"; BL=$S; trap 'rm -rf "$T" "$S"' EXIT
 PL=${2:-}; CL=${CLOUD_LIST:-$G4/bigcell/CLOUD.tsv}; CL2=${CLOUD_LIST2:-$G4/bigcell/CLOUD2.tsv}
-for x in "$CL" "$CL2"; do [ -s "$x" ] || printf 'slice\tpiece\tcell\tmax_piece_fields\n' > "$x"; done
+# CLOUD3.tsv (12-26 23:20Z): largest piece net over CLOUD_MAXF and at most CLOUD3_MAXF fields (the T000 pieces, 19,652
+# fields), for runners with at least BIGSWAP_GIB swap, which only bigcell_cloud.sh from this commit on reads
+CL3=${CLOUD_LIST3:-$G4/bigcell/CLOUD3.tsv}
+for x in "$CL" "$CL2" "$CL3"; do [ -s "$x" ] || printf 'slice\tpiece\tcell\tmax_piece_fields\n' > "$x"; done
 # cloud: a cell that fits once split (see above); the cell's row goes to CLOUD_LIST once (flock)
 cloud() { local mf; mf=$(python3 -I scripts/jaswal_slices/cells/split_cell.py "$1" x --fields) || { echo "split_cell --fields failed on $1"; exit 1; }
   # the planted cell stays in the pack (the PC's refusal check)
@@ -30,18 +33,19 @@ cloud() { local mf; mf=$(python3 -I scripts/jaswal_slices/cells/split_cell.py "$
   # built already (a cloud runner's .done, or a PC result taken in by pcsync): not packed; its row stays in or joins a
   # cloud list, where runners skip it
   if [ -f "${CLOUD_OUT:-$G4/bigcell/cloud-results}/${SL}_${PC}_$C.done" ]; then
-    ( flock 8; grep -q "^$SL	$PC	$C	" "$CL" "$CL2" || printf '%s\t%s\t%s\t%s\n' "$SL" "$PC" "$C" "$mf" >> "$CL2" ) 8> "$CL.lock"; return 0; fi
+    ( flock 8; grep -q "^$SL	$PC	$C	" "$CL" "$CL2" "$CL3" || printf '%s\t%s\t%s\t%s\n' "$SL" "$PC" "$C" "$mf" >> "$CL2" ) 8> "$CL.lock"; return 0; fi
   # a cloud runner's part killed for memory (cloud-results/<K>.fail, oom=split): the cell goes to the PC, its row off
   # CLOUD_LIST (12-26: S2385 T001_b1_k110 e181_c0, piece part about 19 GB, while e181_c1 of the same piece passed)
   if grep -qs "oom=split" "${CLOUD_OUT:-$G4/bigcell/cloud-results}/${SL}_${PC}_$C.fail"; then
-    ( flock 8; for x in "$CL" "$CL2"; do awk -F'\t' -v s="$SL" -v p="$PC" -v c="$C" '!($1==s && $2==p && $3==c)' "$x" > "$x.new" && mv "$x.new" "$x"; done ) 8> "$CL.lock"; return 1; fi
+    ( flock 8; for x in "$CL" "$CL2" "$CL3"; do awk -F'\t' -v s="$SL" -v p="$PC" -v c="$C" '!($1==s && $2==p && $3==c)' "$x" > "$x.new" && mv "$x.new" "$x"; done ) 8> "$CL.lock"; return 1; fi
   # a cell killed as split parts counts too (12-26: those kills were in containers without swap; bigcell_cloud.sh
   # requires 4 GiB swap, and a cell that still does not fit there ends in .fail and goes back to the PC by hand)
   # 12-26 08:50Z: largest piece nets of 15,300 and 17,576 fields also fit a container once split (S2385 T001_b0_k110
   # e211_c0 and S2420 T001_b1_k011 e191_c0 PASS in engB, parts at most 13.1 GB + 2.1 GB swap): those cells go to
   # CLOUD_LIST2 (CLOUD2.tsv), which only runners from this commit on read (older ones would defer them untried)
-  local to=$CL; [ "$mf" -le "${SPLIT_MAXF:-12000}" ] || to=$CL2; [ "$mf" -le "${CLOUD_MAXF:-17576}" ] || return 1
-  ( flock 8; grep -q "^$SL	$PC	$C	" "$CL" "$CL2" || printf '%s\t%s\t%s\t%s\n' "$SL" "$PC" "$C" "$mf" >> "$to" ) 8> "$CL.lock"; return 0; }
+  local to=$CL; [ "$mf" -le "${SPLIT_MAXF:-12000}" ] || to=$CL2; [ "$mf" -le "${CLOUD_MAXF:-17576}" ] || to=$CL3
+  [ "$mf" -le "${CLOUD3_MAXF:-20000}" ] || return 1
+  ( flock 8; grep -q "^$SL	$PC	$C	" "$CL" "$CL2" "$CL3" || printf '%s\t%s\t%s\t%s\n' "$SL" "$PC" "$C" "$mf" >> "$to" ) 8> "$CL.lock"; return 0; }
 awk -F'\t' 'NR>1 && $3!=""{print $1, $2, $3, $6, $8, $5}' "$BL" | sort -u | while read -r SL PC C ES DU OO; do
   ES=${ES%%,*}   # est=N[,maxf=M]
   DP=MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2f/Slices/$SL; MP=MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.$SL
@@ -61,7 +65,7 @@ awk -F'\t' 'NR>1 && $3!=""{print $1, $2, $3, $6, $8, $5}' "$BL" | sort -u | whil
       [ "$(diff "$pf" "$pp" | grep -c '^[<>]')" = 2 ] || { echo "PREV plant differs from the module in other than one line"; exit 1; }
       echo "$SL $PC $C" > "$T/planted/.done"; fi
     continue; fi
-  grep -q "^$SL	$PC	$C	" "$CL" "$CL2" && ! grep -qs "oom=split" "${CLOUD_OUT:-$G4/bigcell/cloud-results}/${SL}_${PC}_$C.fail" && continue
+  grep -q "^$SL	$PC	$C	" "$CL" "$CL2" "$CL3" && ! grep -qs "oom=split" "${CLOUD_OUT:-$G4/bigcell/cloud-results}/${SL}_${PC}_$C.fail" && continue
   case $DU in /*) ;; *) DU=$G4/corner-k16/$DU;; esac
   # moved extracts: jaswal-sp4-data results/g4b-bigcell-dumps/ (project folder near quota); same file name
   [ -s "$DU" ] || DU=${DUMP_MIRROR:-/home/user/jaswal-sp4-data/results/g4b-bigcell-dumps}/$(basename "$DU")
@@ -101,11 +105,11 @@ done || exit 1
 mv "$T/planted/.done" "$T/planted/PLANTED_CELL.txt"; rm -rf "$T/gen"
 # the packed cells, the cloud cells and the skipped cells (no extract yet) are, as sets, the list's cells (each once)
 comm -3 <(awk -F'\t' 'NR>1 && $3!=""{print $1, $2, $3}' "$BL" | sort -u) \
-  <({ cat "$T/.skipped" 2>/dev/null; awk -F'\t' 'NR>1{print $2, $3, $1}' "$T/CELLS.tsv"; awk -F'\t' 'NR==FNR{if(FNR>1 && $3!="") k[$1" "$2" "$3]=1; next} FNR>1 && (($1" "$2" "$3) in k){print $1, $2, $3}' "$BL" "$CL" "$CL2"; } | sort) |
+  <({ cat "$T/.skipped" 2>/dev/null; awk -F'\t' 'NR>1{print $2, $3, $1}' "$T/CELLS.tsv"; awk -F'\t' 'NR==FNR{if(FNR>1 && $3!="") k[$1" "$2" "$3]=1; next} FNR>1 && (($1" "$2" "$3) in k){print $1, $2, $3}' "$BL" "$CL" "$CL2" "$CL3"; } | sort) |
   grep -q . && { echo "packed + cloud cells differ from the list"; exit 1; }
 rm -f "$T/.skipped"
 n=$(($(wc -l < "$T/CELLS.tsv") - 1))
-awk -F'\t' -v bl="$BL" 'FILENAME!=bl{if(FNR>1) k[$1" "$2" "$3]=1; next} FNR==1 || !(($1" "$2" "$3) in k)' "$CL" "$CL2" "$BL" > "$T/BIGCELL.tsv"
+awk -F'\t' -v bl="$BL" 'FILENAME!=bl{if(FNR>1) k[$1" "$2" "$3]=1; next} FNR==1 || !(($1" "$2" "$3) in k)' "$CL" "$CL2" "$CL3" "$BL" > "$T/BIGCELL.tsv"
 ( cd "$T" && find . -type f ! -name SHA256SUMS | sort | sed 's|^\./||' | xargs sha256sum > SHA256SUMS )
 mkdir -p "$O"; cp -r "$T"/. "$O"/; ( cd "$O" && sha256sum -c --quiet SHA256SUMS ) || { echo "read-back of $O failed"; exit 1; }
 echo "packed $n cells into $O (atlas $AC)"
