@@ -735,8 +735,9 @@ theorem ampNorm_real_le {M Q Sψ A K1 cν Z ρ t L : ℝ} (hM0 : 0 ≤ M) (hQ0 :
     _ = _ := by ring
 
 /-- **A2-4 (v)**: `ampNorm τ (ψ' a) ≤ C (1+ρ)² (1 + Z(U))` for `τ ≥ N/200`, given the named
-input `HabPhiSup`. -/
-theorem habAmp_ampNorm {s : ℝ} (hs : 1 / 3 < s) (hs1 : s < 1) (D₀ K : ℝ) (hK : 0 ≤ K)
+input `HabPhiSup` at any exponent `s' ≥ 0` (only `‖DᵏΦ‖ ≲ Nᵏ` is used; `s' = 0` suffices). -/
+theorem habAmp_ampNorm {s : ℝ} (hs : 1 / 3 < s) (hs1 : s < 1) {s' : ℝ} (hs' : 0 ≤ s')
+    (D₀ K : ℝ) (hK : 0 ≤ K)
     {χ ψ ψ' : 𝓢(R3, ℂ)}
     (hχc : HasCompactSupport (χ : R3 → ℂ)) (hψc : HasCompactSupport (ψ : R3 → ℂ))
     (hψ'c : HasCompactSupport (ψ' : R3 → ℂ)) {Rχ : ℝ}
@@ -745,7 +746,7 @@ theorem habAmp_ampNorm {s : ℝ} (hs : 1 / 3 < s) (hs1 : s < 1) (D₀ K : ℝ) (
     (hψ's : tsupport (ψ' : R3 → ℂ) ⊆ closedBall 0 1) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (P : MagPot), (∀ j, Integrable (fun y => (P.A j y : ℂ))) →
       (∀ j, Measurable (P.A j)) → (∀ j, slobNorm s (fun y => (P.A j y : ℂ)) ≠ ⊤) →
-      ∑ j, (slobNorm s (fun y => (P.A j y : ℂ))).toReal ≤ D₀ → HabPhiSup ψ P s K →
+      ∑ j, (slobNorm s (fun y => (P.A j y : ℂ))).toReal ≤ D₀ → HabPhiSup ψ P s' K →
       ∀ (U : Rot) (N : ℝ), 1 ≤ N → ∀ τ : ℝ, N / 200 ≤ τ → ∀ (ρ r : ℝ), |r| ≤ ρ →
         ampNorm τ (fun x => ψ' x * habAmp χ ψ N U P r x) ≤
           ENNReal.ofReal (C * (1 + ρ) ^ 2 * (1 + habZ ψ N U P Rχ)) := by
@@ -803,16 +804,16 @@ theorem habAmp_ampNorm {s : ℝ} (hs : 1 / 3 < s) (hs1 : s < 1) (D₀ K : ℝ) (
           ((K + 1) * N) ^ i := fun i hi1 hi2 => by
         interval_cases i
         · refine h1.trans ?_
-          have : N ^ (1 - s) ≤ N := by
-            calc N ^ (1 - s) ≤ N ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le hN (by linarith only [hs])
+          have : N ^ (1 - s') ≤ N := by
+            calc N ^ (1 - s') ≤ N ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le hN (by linarith only [hs'])
               _ = N := Real.rpow_one N
-          calc K * N ^ (1 - s) ≤ K * N := by gcongr
+          calc K * N ^ (1 - s') ≤ K * N := by gcongr
             _ ≤ ((K + 1) * N) ^ 1 := by rw [pow_one, add_mul, one_mul]; linarith only [hN0]
         · refine h2.trans ?_
-          have : N ^ (2 - s) ≤ N ^ 2 := by
-            calc N ^ (2 - s) ≤ N ^ (2 : ℝ) := Real.rpow_le_rpow_of_exponent_le hN (by linarith only [hs])
+          have : N ^ (2 - s') ≤ N ^ 2 := by
+            calc N ^ (2 - s') ≤ N ^ (2 : ℝ) := Real.rpow_le_rpow_of_exponent_le hN (by linarith only [hs'])
               _ = N ^ 2 := Real.rpow_natCast N 2
-          calc K * N ^ (2 - s) ≤ K * N ^ 2 := by gcongr
+          calc K * N ^ (2 - s') ≤ K * N ^ 2 := by gcongr
             _ ≤ ((K + 1) * N) ^ 2 := by
                 rw [mul_pow]; gcongr; nlinarith only [sq_nonneg K, hK]
       have hF : ∀ i ≤ n, ‖iteratedFDeriv ℝ i (habAmpF χ ψ N U P r) x‖ ≤ K0 * L ^ i :=
