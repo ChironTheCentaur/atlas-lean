@@ -243,4 +243,200 @@ theorem sqrt_two_mul_sphAvg_perpG_le (Hh : Fin 3 → R3 → ℂ) (hH : ∀ j, Me
 
 end Frame
 
+section Ball
+
+/-! ## MS7b: the good/bad split and the ball bound
+
+Polar coordinates on a ball (`lintegral_closedBall_eq`, `lintegral_Ioc_sq`, `lintegral_closedBall_le`)
+are re-proved here from `lintegral_eq_sphere_radial` with the same proof as
+`W12RotationQuant3D.lean` (#1394 lineage), which this file does not import. -/
+
+theorem sph_univ_mul_sphAvg (G : R3 → ℝ≥0∞) (t : ℝ) :
+    ENNReal.ofReal (4 * π) * sphAvg G t = ∫⁻ ω, G (t • (ω : R3)) ∂sph := by
+  unfold sphAvg
+  rw [← sph_univ, ← mul_assoc, ENNReal.mul_inv_cancel (by rw [sph_univ]; positivity)
+    (by rw [sph_univ]; exact ENNReal.ofReal_ne_top), one_mul]
+
+/-- **Polar coordinates on a ball**: `∫_{‖ξ‖ ≤ ρ} G = 4π ∫_0^ρ t² ⨍_{S²} G(tω) dσ(ω) dt`. -/
+theorem lintegral_closedBall_eq {G : R3 → ℝ≥0∞} (hG : Measurable G) (ρ : ℝ) :
+    ∫⁻ ξ in Metric.closedBall (0 : R3) ρ, G ξ =
+      ENNReal.ofReal (4 * π) * ∫⁻ t in Ioc 0 ρ, ENNReal.ofReal (t ^ 2) * sphAvg G t := by
+  have hB : MeasurableSet (Metric.closedBall (0 : R3) ρ) :=
+    Metric.isClosed_closedBall.measurableSet
+  rw [← lintegral_indicator hB, lintegral_eq_sphere_radial _ (hG.indicator hB)]
+  have hpt : ∀ ω : Metric.sphere (0 : R3) 1,
+      ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ 2) *
+          (Metric.closedBall (0 : R3) ρ).indicator G (t • (ω : R3)) =
+        ∫⁻ t in Ioc 0 ρ, ENNReal.ofReal (t ^ 2) * G (t • (ω : R3)) := by
+    intro ω
+    have hω : ‖(ω : R3)‖ = 1 := by simp
+    have h1 : ∀ t ∈ Ioi (0 : ℝ), ENNReal.ofReal (t ^ 2) *
+          (Metric.closedBall (0 : R3) ρ).indicator G (t • (ω : R3)) =
+        (Iic ρ).indicator (fun t => ENNReal.ofReal (t ^ 2) * G (t • (ω : R3))) t := by
+      intro t ht
+      have hn : ‖t • (ω : R3)‖ = t := by
+        rw [norm_smul, hω, mul_one, Real.norm_of_nonneg (le_of_lt ht)]
+      by_cases h : t ≤ ρ
+      · rw [indicator_of_mem (show t • (ω : R3) ∈ Metric.closedBall (0 : R3) ρ by
+            rw [mem_closedBall_zero_iff, hn]; exact h),
+          indicator_of_mem (show t ∈ Iic ρ from h)]
+      · rw [indicator_of_notMem (show t • (ω : R3) ∉ Metric.closedBall (0 : R3) ρ by
+            rw [mem_closedBall_zero_iff, hn]; exact h),
+          indicator_of_notMem (show t ∉ Iic ρ from h), mul_zero]
+    rw [setLIntegral_congr_fun measurableSet_Ioi h1, lintegral_indicator measurableSet_Iic,
+      Measure.restrict_restrict measurableSet_Iic, Iic_inter_Ioi]
+  simp_rw [hpt]
+  have hm : Measurable fun p : Metric.sphere (0 : R3) 1 × ℝ =>
+      ENNReal.ofReal (p.2 ^ 2) * G (p.2 • (p.1 : R3)) :=
+    (ENNReal.measurable_ofReal.comp (measurable_snd.pow_const 2)).mul
+      (hG.comp (measurable_snd.smul (measurable_subtype_coe.comp measurable_fst)))
+  rw [lintegral_lintegral_swap (f := fun (ω : Metric.sphere (0 : R3) 1) (t : ℝ) =>
+      ENNReal.ofReal (t ^ 2) * G (t • (ω : R3))) hm.aemeasurable,
+    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine setLIntegral_congr_fun measurableSet_Ioc fun t _ => ?_
+  have hmt : Measurable fun ω : Metric.sphere (0 : R3) 1 => G (t • (ω : R3)) :=
+    hG.comp (show Continuous fun ω : Metric.sphere (0 : R3) 1 => t • (ω : R3) by
+      fun_prop).measurable
+  rw [lintegral_const_mul _ hmt, ← sph_univ_mul_sphAvg]
+  ring
+
+theorem lintegral_Ioc_sq {ρ : ℝ} (hρ : 0 ≤ ρ) :
+    ∫⁻ t in Ioc 0 ρ, ENNReal.ofReal (t ^ 2) = ENNReal.ofReal (ρ ^ 3 / 3) := by
+  rw [← ofReal_integral_eq_lintegral_ofReal
+    ((continuous_pow 2).integrableOn_Icc.mono_set Ioc_subset_Icc_self)
+    (Filter.Eventually.of_forall fun t => by positivity),
+    ← intervalIntegral.integral_of_le hρ, integral_pow]
+  norm_num
+
+/-- If every sphere mean of `G` at radius `0 < t ≤ ρ` is `≤ S`, then `∫_{‖ξ‖ ≤ ρ} G ≤ (4π/3) ρ³ S`. -/
+theorem lintegral_closedBall_le {G : R3 → ℝ≥0∞} (hG : Measurable G) {ρ : ℝ} (hρ : 0 ≤ ρ)
+    {S : ℝ≥0∞} (hS : ∀ t ∈ Ioc 0 ρ, sphAvg G t ≤ S) :
+    ∫⁻ ξ in Metric.closedBall (0 : R3) ρ, G ξ ≤ ENNReal.ofReal (4 * π / 3 * ρ ^ 3) * S := by
+  rw [lintegral_closedBall_eq hG]
+  calc ENNReal.ofReal (4 * π) * ∫⁻ t in Ioc 0 ρ, ENNReal.ofReal (t ^ 2) * sphAvg G t
+      ≤ ENNReal.ofReal (4 * π) * ∫⁻ t in Ioc 0 ρ, ENNReal.ofReal (t ^ 2) * S := by
+        gcongr ENNReal.ofReal (4 * π) * ?_
+        exact setLIntegral_mono' measurableSet_Ioc fun t ht => mul_le_mul' le_rfl (hS t ht)
+    _ = ENNReal.ofReal (4 * π / 3 * ρ ^ 3) * S := by
+        have hm : Measurable fun t : ℝ => ENNReal.ofReal (t ^ 2) :=
+          ENNReal.measurable_ofReal.comp (measurable_id.pow_const 2)
+        rw [lintegral_mul_const _ hm,
+          lintegral_Ioc_sq hρ, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
+        congr 2
+        ring
+
+/-- **Haberman's Step 2 output** (PAPER_STEP Step 2, the MS6 → MS7 interface): one bad set of
+frames of Haar mass `≤ β`, off which `|J(r, U)| ≤ η` for every `0 < r ≤ ρ`. -/
+def HabStep2Bound (Hh : Fin 3 → R3 → ℂ) (ρ η β : ℝ) : Prop :=
+  ∃ Bad : Set Rot, MeasurableSet Bad ∧ rotRho Bad ≤ ENNReal.ofReal β ∧
+    ∀ r ∈ Ioc 0 ρ, ∀ U ∉ Bad, ‖habJ Hh r U‖ ≤ η
+
+theorem perpSq_le_sum (v : Fin 3 → ℂ) (ω : R3) : perpSq v ω ≤ ∑ j, ‖v j‖ ^ 2 := by
+  unfold perpSq; linarith [sq_nonneg ‖∑ j, (ω j : ℂ) * v j‖]
+
+/-- `|J(r, U)| ≤ √2 K` when `|Ĥ| ≤ K`. -/
+theorem norm_habJ_le (Hh : Fin 3 → R3 → ℂ) {K : ℝ} (hK : ∀ x, ∑ j, ‖Hh j x‖ ^ 2 ≤ K ^ 2)
+    (hK0 : 0 ≤ K) (r : ℝ) (U : Rot) : ‖habJ Hh r U‖ ≤ Real.sqrt 2 * K := by
+  set v : Fin 3 → ℂ := fun j => Hh j (r • rotU U (bv 2))
+  have hp := (perpSq_eq U v).symm.trans_le ((perpSq_le_sum v _).trans (hK _))
+  rw [habJ_eq]
+  set a := frameCoord U 0 v; set b := frameCoord U 1 v
+  have h1 : ‖a + Complex.I * b‖ ≤ ‖a‖ + ‖b‖ := by
+    simpa [norm_mul, Complex.norm_I] using norm_add_le a (Complex.I * b)
+  refine h1.trans ?_
+  rw [← Real.sqrt_sq hK0, ← Real.sqrt_mul (by norm_num)]
+  refine Real.le_sqrt_of_sq_le ?_
+  nlinarith [sq_nonneg (‖a‖ - ‖b‖)]
+
+/-- **The good/bad split** at one radius: `∫_{O(3)} |J(r, ·)| ≤ η + √2 K β`. -/
+theorem lintegral_enorm_habJ_le (Hh : Fin 3 → R3 → ℂ) {K : ℝ}
+    (hK : ∀ x, ∑ j, ‖Hh j x‖ ^ 2 ≤ K ^ 2) (hK0 : 0 ≤ K) {r η : ℝ} {Bad : Set Rot}
+    (hBad : MeasurableSet Bad) (hgood : ∀ U ∉ Bad, ‖habJ Hh r U‖ ≤ η) :
+    ∫⁻ U, ‖habJ Hh r U‖ₑ ∂rotRho ≤
+      ENNReal.ofReal η + ENNReal.ofReal (Real.sqrt 2 * K) * rotRho Bad := by
+  rw [← lintegral_add_compl _ hBad, add_comm]
+  gcongr
+  · calc ∫⁻ U in Badᶜ, ‖habJ Hh r U‖ₑ ∂rotRho ≤ ∫⁻ _ in Badᶜ, ENNReal.ofReal η ∂rotRho :=
+          setLIntegral_mono measurable_const fun U hU => by
+            rw [← ofReal_norm]; exact ENNReal.ofReal_le_ofReal (hgood U hU)
+      _ ≤ ENNReal.ofReal η := by
+          rw [setLIntegral_const]
+          exact mul_le_of_le_one_right' (prob_le_one)
+  · calc ∫⁻ U in Bad, ‖habJ Hh r U‖ₑ ∂rotRho
+          ≤ ∫⁻ _ in Bad, ENNReal.ofReal (Real.sqrt 2 * K) ∂rotRho :=
+          setLIntegral_mono measurable_const fun U _ => by
+            rw [← ofReal_norm]; exact ENNReal.ofReal_le_ofReal (norm_habJ_le Hh hK hK0 r U)
+      _ = _ := by rw [setLIntegral_const]
+
+/-- The integrand `|Ĥ_⊥(ξ)|²` with `⊥` against `ξ/|ξ|` (`= |ξ × Ĥ(ξ)|²/|ξ|²`, MS7c). -/
+def perpSqG (Hh : Fin 3 → R3 → ℂ) (ξ : R3) : ℝ≥0∞ :=
+  ENNReal.ofReal (perpSq (fun j => Hh j ξ) (‖ξ‖⁻¹ • ξ))
+
+theorem continuous_perpSq : Continuous fun p : (Fin 3 → ℂ) × R3 => perpSq p.1 p.2 := by
+  unfold perpSq
+  have hv : ∀ j : Fin 3, Continuous fun p : (Fin 3 → ℂ) × R3 => p.1 j := fun j =>
+    (continuous_apply j).comp continuous_fst
+  have hw : ∀ j : Fin 3, Continuous fun p : (Fin 3 → ℂ) × R3 => ((p.2 j : ℝ) : ℂ) := fun j =>
+    Complex.continuous_ofReal.comp ((continuous_apply j).comp
+      ((PiLp.continuous_ofLp 2 _).comp continuous_snd))
+  exact (continuous_finsetSum _ fun j _ => (hv j).norm.pow 2).sub
+    ((continuous_finsetSum _ fun j _ => (hw j).mul (hv j)).norm.pow 2)
+
+theorem measurable_perpSqG (Hh : Fin 3 → R3 → ℂ) (hH : ∀ j, Measurable (Hh j)) :
+    Measurable (perpSqG Hh) := by
+  have h1 : Measurable fun ξ : R3 => (fun j => Hh j ξ : Fin 3 → ℂ) := Measurable.of_eval hH
+  have h2 : Measurable fun ξ : R3 => ‖ξ‖⁻¹ • ξ :=
+    (continuous_norm.measurable.inv).smul measurable_id
+  exact ENNReal.measurable_ofReal.comp (continuous_perpSq.measurable.comp (h1.prodMk h2))
+
+theorem sphAvg_perpSqG_le (Hh : Fin 3 → R3 → ℂ) {K : ℝ}
+    (hK : ∀ x, ∑ j, ‖Hh j x‖ ^ 2 ≤ K ^ 2) (hK0 : 0 ≤ K) {r : ℝ} (hr : 0 < r) :
+    sphAvg (perpSqG Hh) r ≤ ENNReal.ofReal K * sphAvg (perpG Hh r) 1 := by
+  unfold sphAvg
+  rw [mul_left_comm, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  gcongr with ω
+  have hω : ‖(ω : R3)‖ = 1 := by simp
+  have hn : ‖r • (ω : R3)‖⁻¹ • (r • (ω : R3)) = (ω : R3) := by
+    rw [norm_smul, hω, mul_one, Real.norm_of_nonneg hr.le, smul_smul, inv_mul_cancel₀ hr.ne', one_smul]
+  rw [perpSqG, perpG, hn, one_smul, ← ENNReal.ofReal_mul hK0]
+  refine ENNReal.ofReal_le_ofReal ?_
+  set p := perpSq (fun j => Hh j (r • (ω : R3))) (ω : R3)
+  rcases le_or_gt p 0 with h | h
+  · exact h.trans (by positivity)
+  · have hs : Real.sqrt p ≤ K := by
+      rw [← Real.sqrt_sq hK0]; exact Real.sqrt_le_sqrt ((perpSq_le_sum _ _).trans (hK _))
+    calc p = Real.sqrt p * Real.sqrt p := (Real.mul_self_sqrt h.le).symm
+      _ ≤ K * Real.sqrt p := by gcongr
+
+/-- **MS7b, the ball bound** (PAPER_STEP Step 4b): under Step 2's output and `|Ĥ| ≤ K`,
+`∫_{|ξ| ≤ ρ} |Ĥ_⊥|² ≤ (4π/3) ρ³ K (√2 η + 2 K β)`. -/
+theorem lintegral_closedBall_perpSqG_le (Hh : Fin 3 → R3 → ℂ) (hH : ∀ j, Measurable (Hh j))
+    {K ρ η β : ℝ} (hK : ∀ x, ∑ j, ‖Hh j x‖ ^ 2 ≤ K ^ 2) (hK0 : 0 ≤ K) (hρ : 0 ≤ ρ) (hη : 0 ≤ η)
+    (hβ : 0 ≤ β) (hstep : HabStep2Bound Hh ρ η β) :
+    ∫⁻ ξ in Metric.closedBall (0 : R3) ρ, perpSqG Hh ξ ≤
+      ENNReal.ofReal (4 * π / 3 * ρ ^ 3) *
+        ENNReal.ofReal (K * (Real.sqrt 2 * η + 2 * K * β)) := by
+  obtain ⟨Bad, hBad, hmass, hgood⟩ := hstep
+  refine lintegral_closedBall_le (measurable_perpSqG Hh hH) hρ fun r hr => ?_
+  refine (sphAvg_perpSqG_le Hh hK hK0 hr.1).trans ?_
+  rw [ENNReal.ofReal_mul hK0]
+  gcongr
+  have h2 : (0 : ℝ≥0∞) < ENNReal.ofReal (Real.sqrt 2) := by simp
+  refine (ENNReal.mul_le_mul_iff_right h2.ne' ENNReal.ofReal_ne_top).1 ?_
+  refine (sqrt_two_mul_sphAvg_perpG_le Hh hH r).trans ?_
+  have hJ := lintegral_enorm_habJ_le Hh hK hK0 hBad (hgood r hr)
+  calc 2 * ∫⁻ U, ‖habJ Hh r U‖ₑ ∂rotRho
+      ≤ 2 * (ENNReal.ofReal η + ENNReal.ofReal (Real.sqrt 2 * K) * ENNReal.ofReal β) := by
+        gcongr
+        exact hJ.trans (by gcongr)
+    _ = ENNReal.ofReal (Real.sqrt 2) * ENNReal.ofReal (Real.sqrt 2 * η + 2 * K * β) := by
+        have hs : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
+        rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
+          ← ENNReal.ofReal_add hη (by positivity), ← ENNReal.ofReal_ofNat 2,
+          ← ENNReal.ofReal_mul (by norm_num)]
+        congr 1
+        linear_combination (-η) * hs
+
+end Ball
+
 end MathlibExt.Analysis.Scattering.UnboundedMagneticFrameAvg3D
