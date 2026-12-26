@@ -70,7 +70,7 @@ awk -F'\t' 'NR>1 && $3!=""{print $1, $2, $3, $6, $8, $5}' "$BL" | sort -u | whil
     git -C "${SP4:-/home/user/sp4}" show "origin/claude/project-thread-c1t2gg:results/g4b-bigcell-dumps/$bn" > "$DU" 2>/dev/null || rm -f "$DU"; }
   # no extract anywhere (12-26: batch 325 failed right after writing the cell's BIGCELL row, before its extract): the
   # cell is left out of this pack and the cloud lists, named here, and taken up once the batch reruns and writes it
-  [ -s "$DU" ] || { echo "SKIPPED $SL $PC $C: no dump extract yet ($(basename "$DU"))" >&2; continue; }
+  [ -s "$DU" ] || { echo "SKIPPED $SL $PC $C: no dump extract yet ($(basename "$DU"))" >&2; echo "$SL $PC $C" >> "$T/.skipped"; continue; }
   gunzip -c "$DU" | awk -F'\t' -v c="$C" '$2=="OK"{n++; if($1!=c) b=1} END{exit (n!=1 || b)}' || { echo "$DU does not hold exactly $C"; exit 1; }
   if [ ! -f "$T/tree/$DP/Tab.lean" ]; then mkdir -p "$T/tree/$DP/Cells"
     for m in Tab CellTab; do [ -s "$RUNS/slices/$SL/$m.lean" ] || { echo "MISSING $RUNS/slices/$SL/$m.lean"; exit 1; }; cp "$RUNS/slices/$SL/$m.lean" "$T/tree/$DP/"; done; fi
@@ -99,10 +99,11 @@ awk -F'\t' 'NR>1 && $3!=""{print $1, $2, $3, $6, $8, $5}' "$BL" | sort -u | whil
     echo "$SL $PC $C" > "$T/planted/.done"; fi
 done || exit 1
 mv "$T/planted/.done" "$T/planted/PLANTED_CELL.txt"; rm -rf "$T/gen"
-# the packed cells and the cloud cells are, as sets, the list's cells (each exactly once)
+# the packed cells, the cloud cells and the skipped cells (no extract yet) are, as sets, the list's cells (each once)
 comm -3 <(awk -F'\t' 'NR>1 && $3!=""{print $1, $2, $3}' "$BL" | sort -u) \
-  <({ awk -F'\t' 'NR>1{print $2, $3, $1}' "$T/CELLS.tsv"; awk -F'\t' 'NR==FNR{if(FNR>1 && $3!="") k[$1" "$2" "$3]=1; next} FNR>1 && (($1" "$2" "$3) in k){print $1, $2, $3}' "$BL" "$CL" "$CL2"; } | sort) |
+  <({ cat "$T/.skipped" 2>/dev/null; awk -F'\t' 'NR>1{print $2, $3, $1}' "$T/CELLS.tsv"; awk -F'\t' 'NR==FNR{if(FNR>1 && $3!="") k[$1" "$2" "$3]=1; next} FNR>1 && (($1" "$2" "$3) in k){print $1, $2, $3}' "$BL" "$CL" "$CL2"; } | sort) |
   grep -q . && { echo "packed + cloud cells differ from the list"; exit 1; }
+rm -f "$T/.skipped"
 n=$(($(wc -l < "$T/CELLS.tsv") - 1))
 awk -F'\t' -v bl="$BL" 'FILENAME!=bl{if(FNR>1) k[$1" "$2" "$3]=1; next} FNR==1 || !(($1" "$2" "$3) in k)' "$CL" "$CL2" "$BL" > "$T/BIGCELL.tsv"
 ( cd "$T" && find . -type f ! -name SHA256SUMS | sort | sed 's|^\./||' | xargs sha256sum > SHA256SUMS )
