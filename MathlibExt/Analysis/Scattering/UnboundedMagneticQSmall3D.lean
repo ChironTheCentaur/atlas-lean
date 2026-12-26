@@ -6,6 +6,8 @@ Authors: ATLAS Formalization Project
 module
 
 public import MathlibExt.Analysis.Scattering.UnboundedMagneticQSplit3D
+public import MathlibExt.Analysis.Scattering.HabermanLemma52Sphere3D
+public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 
 /-!
 # Unbounded magnetic stability, q step, rung Q6c: a small `A·∇` pairing
@@ -141,5 +143,287 @@ theorem enorm_grad_pair_lpLow_le {τ : ℝ} (hτ : 1 ≤ τ) (F : HabFrame) {e :
           (∫⁻ ξ, ‖𝓕 H ξ‖ₑ ^ 2) ^ (1 / 2 : ℝ)) *
         (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) w ^ (1 / 2 : ℝ)) :=
   enorm_grad_pair_le_of_bdd hτ F he (enorm_lpLow_le hN hH) u w
+
+/-! ### The high part `H − H_{≤N}` in `L³` -/
+
+/-- Mean-one kernels: `|A(x) − (k ∗ A)(x)| ≤ W(k)^{2/3} (∫ |A(x−y) − A(x)|³ / |y|^{3+3s})^{1/3}`. -/
+theorem enorm_sub_conv_le_of_mean_one {s : ℝ} (hs : -1 < s) {k A : R3 → ℂ} (hk : Integrable k)
+    (hk1 : ∫ y, k y = 1) (hA : AEStronglyMeasurable A volume) (x : R3)
+    (hI : Integrable (fun y => k y * A (x - y))) :
+    ‖A x - ∫ y, k y * A (x - y)‖ₑ ≤ kerW s k ^ (2 / 3 : ℝ) *
+      (∫⁻ y, ‖A (x - y) - A x‖ₑ ^ (3 : ℝ) / ‖y‖ₑ ^ (3 + 3 * s)) ^ (1 / 3 : ℝ) := by
+  have heq : A x - ∫ y, k y * A (x - y) = -∫ y, k y * (A (x - y) - A x) := by
+    have h2 : Integrable (fun y => k y * A x) := hk.mul_const _
+    simp_rw [mul_sub]
+    rw [integral_sub hI h2, integral_mul_const, hk1, one_mul]; ring
+  rw [heq, enorm_neg]
+  have hAx : AEMeasurable (fun y => A (x - y)) volume :=
+    (hA.comp_measurePreserving ((volume : Measure R3).measurePreserving_sub_left x)).aemeasurable
+  have hy0 : ∀ᵐ y ∂(volume : Measure R3), y ≠ 0 := by
+    have : (volume : Measure R3) {0} = 0 := measure_singleton 0
+    exact measure_eq_zero_iff_ae_notMem.1 this
+  calc ‖∫ y, k y * (A (x - y) - A x)‖ₑ
+      ≤ ∫⁻ y, ‖k y * (A (x - y) - A x)‖ₑ := eNorm_integral_le_lintegral_eNorm _
+    _ = ∫⁻ y, (‖k y‖ₑ * ‖y‖ₑ ^ (1 + s)) * (‖A (x - y) - A x‖ₑ / ‖y‖ₑ ^ (1 + s)) := by
+        refine lintegral_congr_ae (hy0.mono fun y hy => ?_)
+        have h1 : ‖y‖ₑ ^ (1 + s) ≠ 0 := by
+          have : ‖y‖ₑ ≠ 0 := by simpa using hy
+          exact (ENNReal.rpow_pos (pos_iff_ne_zero.2 this) eNorm_ne_top).ne'
+        have h2 : ‖y‖ₑ ^ (1 + s) ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg (by linarith) eNorm_ne_top
+        simp only []
+        rw [eNorm_mul, mul_assoc, ENNReal.mul_div_cancel h1 h2]
+    _ ≤ (∫⁻ y, (‖k y‖ₑ * ‖y‖ₑ ^ (1 + s)) ^ (3 / 2 : ℝ)) ^ (1 / (3 / 2) : ℝ) *
+        (∫⁻ y, (‖A (x - y) - A x‖ₑ / ‖y‖ₑ ^ (1 + s)) ^ (3 : ℝ)) ^ (1 / 3 : ℝ) := by
+        refine ENNReal.lintegral_mul_le_Lp_mul_Lq _ ⟨by norm_num, by norm_num, by norm_num⟩ ?_ ?_
+        · exact hk.aestronglyMeasurable.eNorm.mul (by fun_prop)
+        · exact ((hAx.sub aemeasurable_const).eNorm).div (by fun_prop)
+    _ = _ := by
+        congr 1
+        · rw [show (1 / (3 / 2) : ℝ) = 2 / 3 by norm_num, kerW]
+          congr 2; funext y
+          rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← ENNReal.rpow_mul]
+          congr 2; ring
+        · congr 2; funext y
+          rw [ENNReal.div_rpow_of_nonneg _ _ (by norm_num), ← ENNReal.rpow_mul]
+          congr 2; ring
+
+open FourierTransform in
+/-- The low-pass kernel has mean one. -/
+theorem integral_lpKer {N : ℝ} (hN : 0 < N) : ∫ y, lpKer N y = 1 := by
+  simp only [lpKer, kerDil]
+  rw [integral_const_mul]
+  have h := integral_comp_smul_three hN (𝓕⁻ (lpBump : R3 → ℂ))
+  rw [h, integral_fourierInv_schwartz, lpBump_apply, bumpF_eq_one (by simp), Complex.real_smul,
+    mul_one, ← Complex.ofReal_mul, mul_inv_cancel₀ (by positivity), Complex.ofReal_one]
+
+open FourierTransform in
+/-- `y ↦ lpKer N y · H(x − y)` is integrable for every `x` (bounded kernel, `H ∈ L¹`). -/
+theorem integrable_lpKer_mul {N : ℝ} (hN : 0 < N) {H : R3 → ℂ} (hH : Integrable H) (x : R3) :
+    Integrable (fun y => lpKer N y * H (x - y)) := by
+  set f : 𝓢(R3, ℂ) := 𝓕⁻ lpBump
+  have hf : ∀ y, (𝓕⁻ (lpBump : R3 → ℂ)) y = f y := fun y => by
+    rw [← SchwartzMap.fourierInv_coe]
+  refine (hH.comp_sub_left x).bdd_mul (c := N ^ 3 * SchwartzMap.seminorm ℝ 0 0 f)
+    (integrable_lpKer hN).aestronglyMeasurable (Filter.Eventually.of_forall fun y => ?_)
+  simp only [lpKer, kerDil, hf, norm_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity :
+    (0 : ℝ) ≤ N ^ 3)]
+  gcongr
+  exact SchwartzMap.norm_le_seminorm ℝ f _
+
+/-- **High part in `L³`**: `‖H − H_{≤N}‖₃ ≤ W(𝓕⁻ b)^{2/3} N^{-s} D_s(H)^{1/3}`. -/
+theorem eLpNorm_sub_lpLow_le {s N : ℝ} (hs0 : -1 < s) (hs1 : s ≤ 1) (hN : 0 < N) {H : R3 → ℂ}
+    (hH : Integrable H) :
+    eLpNorm (fun x => H x - lpLow N H x) 3 volume ≤
+      kerW s (𝓕⁻ (lpBump : R3 → ℂ)) ^ (2 / 3 : ℝ) * ENNReal.ofReal (N ^ (-s)) *
+        slobD s H ^ (1 / 3 : ℝ) := by
+  set k := lpKer N
+  have hk := integrable_lpKer hN
+  have hW : kerW s (𝓕⁻ (lpBump : R3 → ℂ)) < ⊤ := by
+    rw [← SchwartzMap.fourierInv_coe]; exact kerW_lt_top hs0.le hs1 _
+  have hWN : kerW s k ≠ ⊤ := by
+    simp only [k, lpKer]; rw [kerW_kerDil hs0 hN]; exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top hW.ne
+  have hconv : (fun x => H x - lpLow N H x) = fun x => H x - ∫ y, k y * H (x - y) :=
+    funext fun x => by rw [lpLow_eq_conv hN hH]
+  have hmeas : AEStronglyMeasurable (fun x => H x - ∫ y, k y * H (x - y)) volume :=
+    hH.aestronglyMeasurable.sub (aestronglyMeasurable_conv hk.aestronglyMeasurable
+      hH.aestronglyMeasurable)
+  have hpt := fun x => enorm_sub_conv_le_of_mean_one hs0 hk (integral_lpKer hN)
+    hH.aestronglyMeasurable x (integrable_lpKer_mul hN hH x)
+  have hmain : eLpNorm (fun x => H x - ∫ y, k y * H (x - y)) 3 volume ≤
+      kerW s k ^ (2 / 3 : ℝ) * slobD s H ^ (1 / 3 : ℝ) := by
+    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num) hmeas]
+    simp only [show (3 : ℝ≥0∞).toReal = 3 by norm_num]
+    calc (∫⁻ x, ‖H x - ∫ y, k y * H (x - y)‖ₑ ^ (3 : ℝ)) ^ (1 / 3 : ℝ)
+        ≤ (∫⁻ x, kerW s k ^ (2 : ℝ) *
+            ∫⁻ y, ‖H (x - y) - H x‖ₑ ^ (3 : ℝ) / ‖y‖ₑ ^ (3 + 3 * s)) ^ (1 / 3 : ℝ) := by
+          gcongr with x
+          calc ‖H x - ∫ y, k y * H (x - y)‖ₑ ^ (3 : ℝ)
+              ≤ (kerW s k ^ (2 / 3 : ℝ) * (∫⁻ y, ‖H (x - y) - H x‖ₑ ^ (3 : ℝ) /
+                  ‖y‖ₑ ^ (3 + 3 * s)) ^ (1 / 3 : ℝ)) ^ (3 : ℝ) :=
+                ENNReal.rpow_le_rpow (hpt x) (by norm_num)
+            _ = _ := by
+                rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← ENNReal.rpow_mul,
+                  ← ENNReal.rpow_mul]
+                norm_num
+      _ = (kerW s k ^ (2 : ℝ) * slobD s H) ^ (1 / 3 : ℝ) := by
+          rw [lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg (by norm_num) hWN),
+            lintegral_shift_slob]
+      _ = _ := by
+          rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← ENNReal.rpow_mul]; norm_num
+  rw [hconv]
+  refine hmain.trans (le_of_eq ?_)
+  simp only [k, lpKer]
+  rw [kerW_kerDil hs0 hN, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num),
+    ENNReal.ofReal_rpow_of_pos (by positivity), ← Real.rpow_mul hN.le,
+    show (-(3 * s) / 2 * (2 / 3) : ℝ) = -s by ring, mul_comm (ENNReal.ofReal _)]
+
+/-! ### Interpolation of the Slobodeckij integral -/
+
+/-- The far kernel `1_{|z| ≥ δ} |z|^{-(3+3s)}`. -/
+def farK (s δ : ℝ) (z : R3) : ℝ≥0∞ :=
+  {z : R3 | δ ≤ ‖z‖}.indicator (fun z => (‖z‖ₑ ^ (3 + 3 * s))⁻¹) z
+
+theorem measurable_farK (s δ : ℝ) : Measurable (farK s δ) :=
+  (measurable_enorm.pow_const _).inv.indicator (measurableSet_le measurable_const measurable_norm)
+
+/-- `∫_{|z| ≥ δ} |z|^{-(3+3s)} dz = 4π δ^{-3s} / (3s)`. -/
+theorem lintegral_farK {s δ : ℝ} (hs : 0 < s) (hδ : 0 < δ) :
+    ∫⁻ z, farK s δ z = ENNReal.ofReal (4 * π * (δ ^ (-(3 * s)) / (3 * s))) := by
+  rw [lintegral_eq_sphere_radial _ (measurable_farK s δ)]
+  have ha : -1 - 3 * s < -1 := by linarith
+  have hint := integrableOn_Ioi_rpow_of_lt ha hδ
+  have hval : ∫ t in Ioi δ, t ^ (-1 - 3 * s) = δ ^ (-(3 * s)) / (3 * s) := by
+    rw [integral_Ioi_rpow_of_lt ha hδ, show -1 - 3 * s + 1 = -(3 * s) by ring]; field_simp
+  have hinner : ∀ ω : Metric.sphere (0 : R3) 1,
+      ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ 2) * farK s δ (t • (ω : R3)) =
+        ENNReal.ofReal (δ ^ (-(3 * s)) / (3 * s)) := by
+    intro ω
+    have hω : ‖(ω : R3)‖ = 1 := by simp
+    have hpt : ∀ t ∈ Ioi (0 : ℝ), ENNReal.ofReal (t ^ 2) * farK s δ (t • (ω : R3)) =
+        (Ici δ).indicator (fun t => ENNReal.ofReal (t ^ (-1 - 3 * s))) t := by
+      intro t ht
+      have ht : (0 : ℝ) < t := ht
+      have hn : ‖t • (ω : R3)‖ = t := by rw [norm_smul, hω, mul_one, Real.norm_of_nonneg ht.le]
+      have hne : ‖t • (ω : R3)‖ₑ = ENNReal.ofReal t := by rw [← ofReal_norm, hn]
+      by_cases hdt : δ ≤ t
+      · rw [farK, indicator_of_mem (show t • (ω : R3) ∈ {z : R3 | δ ≤ ‖z‖} by
+          simp only [mem_ofPred_eq, hn]; exact hdt), indicator_of_mem (show t ∈ Ici δ from hdt),
+          hne, ENNReal.ofReal_rpow_of_pos ht, ← ENNReal.ofReal_inv_of_pos (by positivity),
+          ← ENNReal.ofReal_mul (by positivity)]
+        congr 1
+        rw [← Real.rpow_neg ht.le, ← Real.rpow_natCast, ← Real.rpow_add ht]
+        congr 1; push_cast; ring
+      · rw [farK, indicator_of_notMem (show t • (ω : R3) ∉ {z : R3 | δ ≤ ‖z‖} by
+          simp only [mem_ofPred_eq, hn]; exact hdt),
+          indicator_of_notMem (show t ∉ Ici δ from hdt), mul_zero]
+    rw [setLIntegral_congr_fun measurableSet_Ioi hpt, lintegral_indicator measurableSet_Ici,
+      Measure.restrict_restrict measurableSet_Ici,
+      show Ici δ ∩ Ioi (0 : ℝ) = Ici δ from inter_eq_left.2 fun t (ht : δ ≤ t) => hδ.trans_le ht,
+      Measure.restrict_congr_set Ioi_ae_eq_Ici.symm,
+      ← ofReal_integral_eq_lintegral_ofReal hint, hval]
+    exact ae_restrict_of_forall_mem measurableSet_Ioi fun t (ht : δ < t) =>
+      Real.rpow_nonneg (hδ.trans ht).le _
+  simp_rw [hinner]
+  rw [lintegral_const, sph_univ, ← ENNReal.ofReal_mul (by positivity), mul_comm]
+
+theorem farK_neg (s δ : ℝ) (z : R3) : farK s δ (-z) = farK s δ z := by
+  simp only [farK, indicator_apply, mem_ofPred_eq, norm_neg, enorm_neg]
+
+/-- Pointwise interpolation of the Slobodeckij integrand. -/
+theorem slob_integrand_le {s s₂ δ : ℝ} (hs : 0 < s) (hss : s ≤ s₂) (hδ : 0 < δ) (a b : ℂ)
+    (x y : R3) :
+    ‖a - b‖ₑ ^ (3 : ℝ) / ‖x - y‖ₑ ^ (3 + 3 * s) ≤
+      ENNReal.ofReal (δ ^ (3 * (s₂ - s))) * (‖a - b‖ₑ ^ (3 : ℝ) / ‖x - y‖ₑ ^ (3 + 3 * s₂)) +
+        4 * (‖a‖ₑ ^ (3 : ℝ) + ‖b‖ₑ ^ (3 : ℝ)) * farK s δ (x - y) := by
+  set r := ‖x - y‖ₑ
+  by_cases hxy : x = y
+  · subst hxy
+    by_cases hab : a - b = 0
+    · rw [hab, enorm_zero, ENNReal.zero_rpow_of_pos (by norm_num), ENNReal.zero_div]; exact bot_le
+    · -- `‖x - x‖ = 0 < δ`, the near case with `r = 0` gives `⊤` on both sides
+      have hr : r = 0 := by simp [r]
+      have h1 : r ^ (3 + 3 * s₂) = 0 := by rw [hr]; exact ENNReal.zero_rpow_of_pos (by linarith)
+      have hne : ‖a - b‖ₑ ^ (3 : ℝ) ≠ 0 := by
+        have : ‖a - b‖ₑ ≠ 0 := by simpa using hab
+        exact (ENNReal.rpow_pos (pos_iff_ne_zero.2 this) enorm_ne_top).ne'
+      have hd : ENNReal.ofReal (δ ^ (3 * (s₂ - s))) ≠ 0 := by
+        rw [ENNReal.ofReal_ne_zero_iff]; exact Real.rpow_pos_of_pos hδ _
+      rw [h1, ENNReal.div_zero hne, ENNReal.mul_top hd]
+      exact le_top.trans le_self_add
+  have hr0 : r ≠ 0 := by simpa [r, sub_eq_zero] using hxy
+  have hrt : r ≠ ⊤ := enorm_ne_top
+  by_cases hnear : ‖x - y‖ < δ
+  · refine le_trans ?_ le_self_add
+    have hsplit : r ^ (3 + 3 * s₂) = r ^ (3 + 3 * s) * r ^ (3 * (s₂ - s)) := by
+      rw [← ENNReal.rpow_add _ _ hr0 hrt]; congr 1; ring
+    have hrd : r ^ (3 * (s₂ - s)) ≤ ENNReal.ofReal (δ ^ (3 * (s₂ - s))) := by
+      rw [← ENNReal.ofReal_rpow_of_pos hδ]
+      refine ENNReal.rpow_le_rpow ?_ (by linarith)
+      rw [show r = ENNReal.ofReal ‖x - y‖ from (ofReal_norm _).symm]
+      exact ENNReal.ofReal_le_ofReal hnear.le
+    have hp0 : r ^ (3 + 3 * s) ≠ 0 := (ENNReal.rpow_pos (pos_iff_ne_zero.2 hr0) hrt).ne'
+    have hpt : r ^ (3 + 3 * s) ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg (by linarith) hrt
+    have hq0 : r ^ (3 * (s₂ - s)) ≠ 0 := (ENNReal.rpow_pos (pos_iff_ne_zero.2 hr0) hrt).ne'
+    have hqt : r ^ (3 * (s₂ - s)) ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg (by linarith) hrt
+    calc ‖a - b‖ₑ ^ (3 : ℝ) / r ^ (3 + 3 * s)
+        = r ^ (3 * (s₂ - s)) * (‖a - b‖ₑ ^ (3 : ℝ) / r ^ (3 + 3 * s₂)) := by
+          rw [hsplit, ENNReal.div_eq_inv_mul, ENNReal.div_eq_inv_mul,
+            ENNReal.mul_inv (Or.inl hp0) (Or.inl hpt)]
+          rw [show r ^ (3 * (s₂ - s)) * ((r ^ (3 + 3 * s))⁻¹ * (r ^ (3 * (s₂ - s)))⁻¹ *
+              ‖a - b‖ₑ ^ (3 : ℝ)) = (r ^ (3 + 3 * s))⁻¹ * ‖a - b‖ₑ ^ (3 : ℝ) *
+              (r ^ (3 * (s₂ - s)) * (r ^ (3 * (s₂ - s)))⁻¹) by ring,
+            ENNReal.mul_inv_cancel hq0 hqt, mul_one]
+      _ ≤ _ := by gcongr
+  · refine le_trans ?_ le_add_self
+    have hfar : farK s δ (x - y) = (r ^ (3 + 3 * s))⁻¹ := by
+      rw [farK, indicator_of_mem (show x - y ∈ {z : R3 | δ ≤ ‖z‖} from not_lt.1 hnear)]
+    rw [hfar, ENNReal.div_eq_inv_mul, mul_comm]
+    gcongr
+    calc ‖a - b‖ₑ ^ (3 : ℝ) ≤ (‖a‖ₑ + ‖b‖ₑ) ^ (3 : ℝ) := by
+          gcongr; exact enorm_sub_le
+      _ ≤ (2 : ℝ≥0∞) ^ ((3 : ℝ) - 1) * (‖a‖ₑ ^ (3 : ℝ) + ‖b‖ₑ ^ (3 : ℝ)) :=
+          ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ (by norm_num)
+      _ = _ := by
+          congr 1
+          rw [show (3 : ℝ) - 1 = (2 : ℕ) by norm_num, ENNReal.rpow_natCast]; norm_num
+
+/-- **Interpolation**: `D_s(g) ≤ δ^{3(s₂−s)} D_{s₂}(g) + 8 (4π δ^{-3s}/(3s)) ‖g‖₃³`. -/
+theorem slobD_le_interp {s s₂ δ : ℝ} (hs : 0 < s) (hss : s ≤ s₂) (hδ : 0 < δ) {g : R3 → ℂ}
+    (hg : AEStronglyMeasurable g volume) :
+    slobD s g ≤ ENNReal.ofReal (δ ^ (3 * (s₂ - s))) * slobD s₂ g +
+      8 * ENNReal.ofReal (4 * π * (δ ^ (-(3 * s)) / (3 * s))) * ∫⁻ x, ‖g x‖ₑ ^ (3 : ℝ) := by
+  set c := ENNReal.ofReal (δ ^ (3 * (s₂ - s)))
+  set G : R3 → ℝ≥0∞ := fun x => ‖g x‖ₑ ^ (3 : ℝ)
+  set K := farK s δ
+  set IK := ∫⁻ z, K z
+  have hG : AEMeasurable G volume := hg.aemeasurable.enorm.pow_const _
+  have hK : Measurable K := measurable_farK s δ
+  have hKx : ∀ x : R3, Measurable fun y : R3 => K (x - y) :=
+    fun x => hK.comp (measurable_const.sub measurable_id)
+  have hIK : ∀ x : R3, ∫⁻ y, K (x - y) = IK := fun x =>
+    lintegral_sub_left_eq_self (fun z => K z) x
+  have hIK' : ∀ y : R3, ∫⁻ x, K (x - y) = IK := fun y =>
+    lintegral_sub_right_eq_self (fun z => K z) y
+  -- pointwise
+  have h1 : slobD s g ≤ ∫⁻ x, ∫⁻ y, (c * (‖g x - g y‖ₑ ^ (3 : ℝ) / ‖x - y‖ₑ ^ (3 + 3 * s₂)) +
+      4 * (G x + G y) * K (x - y)) := by
+    unfold slobD
+    exact lintegral_mono fun x => lintegral_mono fun y =>
+      slob_integrand_le hs hss hδ (g x) (g y) x y
+  -- the far part
+  have hfar : ∀ x, ∫⁻ y, 4 * (G x + G y) * K (x - y) =
+      4 * (G x * IK + ∫⁻ y, G y * K (x - y)) := by
+    intro x
+    calc ∫⁻ y, 4 * (G x + G y) * K (x - y) = ∫⁻ y, 4 * (G x * K (x - y) + G y * K (x - y)) := by
+          simp_rw [mul_assoc, add_mul]
+      _ = 4 * ∫⁻ y, (G x * K (x - y) + G y * K (x - y)) := lintegral_const_mul' _ _ (by norm_num)
+      _ = _ := by
+          rw [lintegral_add_left' ((hKx x).aemeasurable.const_mul _), lintegral_const_mul _ (hKx x),
+            hIK]
+  have hprod : AEMeasurable (Function.uncurry fun (x y : R3) => G y * K (x - y))
+      ((volume : Measure R3).prod volume) :=
+    hG.comp_snd.mul (hK.comp (measurable_fst.sub measurable_snd)).aemeasurable
+  have hconv : ∫⁻ x, ∫⁻ y, G y * K (x - y) = (∫⁻ y, G y) * IK := by
+    rw [lintegral_lintegral_swap hprod]
+    calc ∫⁻ y, ∫⁻ x, G y * K (x - y) = ∫⁻ y, G y * IK := lintegral_congr fun y => by
+          rw [lintegral_const_mul _ (show Measurable fun x : R3 => K (x - y) from
+            hK.comp (measurable_id.sub measurable_const)), hIK']
+      _ = _ := lintegral_mul_const'' _ hG
+  have hIKv : IK = ENNReal.ofReal (4 * π * (δ ^ (-(3 * s)) / (3 * s))) := lintegral_farK hs hδ
+  have hfarm : ∀ x : R3, AEMeasurable (fun y => 4 * (G x + G y) * K (x - y)) volume := fun x =>
+    ((aemeasurable_const.add hG).const_mul 4).mul (hKx x).aemeasurable
+  have hFm : AEMeasurable (fun x => 4 * (G x * IK + ∫⁻ y, G y * K (x - y))) volume :=
+    ((hG.mul_const IK).add hprod.lintegral_prod_right').const_mul 4
+  calc slobD s g ≤ _ := h1
+    _ = ∫⁻ x, (c * ∫⁻ y, ‖g x - g y‖ₑ ^ (3 : ℝ) / ‖x - y‖ₑ ^ (3 + 3 * s₂)) +
+          4 * (G x * IK + ∫⁻ y, G y * K (x - y)) := lintegral_congr fun x => by
+        rw [lintegral_add_right' _ (hfarm x), lintegral_const_mul' c _ ENNReal.ofReal_ne_top,
+          hfar]
+    _ = c * slobD s₂ g + 4 * ((∫⁻ x, G x) * IK + (∫⁻ y, G y) * IK) := by
+        rw [lintegral_add_right' _ hFm, lintegral_const_mul' c _ ENNReal.ofReal_ne_top,
+          lintegral_const_mul' _ _ (by norm_num),
+          lintegral_add_left' (hG.mul_const IK), lintegral_mul_const'' _ hG, hconv]
+        rfl
+    _ = _ := by rw [hIKv]; ring
 
 end MathlibExt.Analysis.Scattering.UnboundedMagneticQSmall3D
