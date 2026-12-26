@@ -624,3 +624,11 @@ info: 'MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D.habLemma33_13' 
 -/
 #guard_msgs in
 #print axioms habLemma33_13
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D.habLemma33_low_of_measurable' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms habLemma33_low_of_measurable
