@@ -285,4 +285,55 @@ theorem eLpNorm_two_le_one_three {f : R3 → ℂ} (hf : AEStronglyMeasurable f v
           ← ENNReal.rpow_mul, ← ENNReal.rpow_mul]
         norm_num
 
+open MathlibExt.Analysis.Scattering.UnboundedMagneticAqPieceI3D
+open MathlibExt.Analysis.Scattering.UnboundedMagneticStability3D (slobNorm)
+
+/-- On the unit ball, `‖g‖₁ ≤ |B₁|^{2/3} ‖g‖₃`. -/
+theorem eLpNorm_one_le_three_ball {ρ : ℝ} (hρ : ρ ≤ 1) {g : R3 → ℂ}
+    (hg : AEStronglyMeasurable g volume) (hs : Function.support g ⊆ Metric.closedBall 0 ρ) :
+    eLpNorm g 1 volume ≤
+      eLpNorm g 3 volume * volume (Metric.closedBall (0 : R3) 1) ^ (2 / 3 : ℝ) := by
+  set B := Metric.closedBall (0 : R3) ρ
+  have h1 := eLpNorm_restrict_eq_of_support_subset (p := 1) hg hs
+  have h3 := eLpNorm_restrict_eq_of_support_subset (p := 3) hg hs
+  rw [← h1, ← h3]
+  refine (eLpNorm_le_eLpNorm_mul_rpow_measure_univ (by norm_num : (1 : ℝ≥0∞) ≤ 3)
+    hg.restrict).trans ?_
+  rw [Measure.restrict_apply_univ]
+  have e : (1 : ℝ) / (1 : ℝ≥0∞).toReal - 1 / (3 : ℝ≥0∞).toReal = 2 / 3 := by norm_num
+  rw [e]
+  gcongr
+  exact Metric.closedBall_subset_closedBall hρ
+
+/-- `cQ` bounds `‖𝓕⁻ (qm k)‖₁` for every `k`. -/
+def cQ : ℝ≥0∞ :=
+  eLpNorm (𝓕⁻ (lpBump : R3 → ℂ)) 1 volume + eLpNorm (𝓕⁻ (dBump : R3 → ℂ)) 1 volume
+
+theorem eLpNorm_qm_le (k : ℕ) : eLpNorm (𝓕⁻ (qm k : R3 → ℂ)) 1 volume ≤ cQ := by
+  unfold qm cQ; split_ifs
+  · exact le_self_add
+  · exact le_add_self
+
+/-- **`L²` size of a `q` ladder piece**: `‖q_λ‖₂ ≤ ‖q_λ‖₁^{1/4} ‖q_λ‖₃^{3/4}` with
+`‖q_λ‖₁ ≤ cQ |B₁|^{2/3} ‖g‖₃`. -/
+theorem eLpNorm_qLad_two_le {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) (k : ℕ) {ρ : ℝ} (hρ : ρ ≤ 1)
+    {g : R3 → ℂ} (hg : Integrable g) (hgm : Measurable g)
+    (hs : Function.support g ⊆ Metric.closedBall 0 ρ) :
+    eLpNorm (qLad k g) 2 volume ≤
+      (cQ * (slobNorm t g * volume (Metric.closedBall (0 : R3) 1) ^ (2 / 3 : ℝ))) ^
+          (1 / 4 : ℝ) *
+        ((kLow + wD t) * ENNReal.ofReal (((2 : ℝ) ^ k) ^ (1 - t)) * slobNorm t g) ^
+          (3 / 4 : ℝ) := by
+  have hq : AEStronglyMeasurable (qLad k g) volume := (integrable_qLad k hg).aestronglyMeasurable
+  refine (eLpNorm_two_le_one_three hq).trans ?_
+  gcongr
+  · rw [qLad_eq_mcut]
+    refine (eLpNorm_mcut_one_le (by positivity) (qm k) hg hgm).trans ?_
+    gcongr
+    · exact eLpNorm_qm_le k
+    · refine (eLpNorm_one_le_three_ball hρ hg.aestronglyMeasurable hs).trans ?_
+      gcongr
+      exact le_self_add
+  · exact eLpNorm_qLad_le ht0 ht1 k hg
+
 end MathlibExt.Analysis.Scattering.HabermanAvgPieceII3D
