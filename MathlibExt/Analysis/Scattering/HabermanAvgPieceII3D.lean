@@ -473,4 +473,75 @@ theorem aqKJ_II_le {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) {J j : ℕ} (hjJ : j
     _ = _ := by
         simp only [mul_assoc, ← Finset.sum_mul, add_mul]
 
+/-! ### Rotation average of `cutL2` -/
+
+theorem cutL2_sq_eq {τ ν : ℝ} (F : HabFrame) {G : R3 → ℂ} (hG1 : Integrable G) (hG2 : MemLp G 2) :
+    cutL2 τ F ν G ^ 2 = ∫⁻ ξ, (lowSet τ F ν).indicator (fun ξ => ‖G ξ‖ₑ ^ 2) ξ := by
+  have hm := measurableSet_lowSet τ F ν
+  rw [cutL2, eLpNorm_fourierInv_two_sq (hG1.indicator hm) (hG2.indicator hm.nullMeasurableSet)]
+  refine lintegral_congr fun ξ => ?_
+  by_cases hξ : ξ ∈ lowSet τ F ν
+  · simp [indicator_of_mem hξ]
+  · simp [indicator_of_notMem hξ]
+
+theorem cutL2_eq_rpow {τ ν : ℝ} (F : HabFrame) {G : R3 → ℂ} (hG1 : Integrable G)
+    (hG2 : MemLp G 2) :
+    cutL2 τ F ν G = (∫⁻ ξ, (lowSet τ F ν).indicator (fun ξ => ‖G ξ‖ₑ ^ 2) ξ) ^ (1 / 2 : ℝ) := by
+  rw [← cutL2_sq_eq F hG1 hG2, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
+  norm_num
+
+theorem lowSet_map_indicator (τ ν : ℝ) (F : HabFrame) (U : Rot) (h : R3 → ℝ≥0∞) (ξ : R3) :
+    (lowSet τ (F.map (rotU U)) ν).indicator h ξ =
+      {x : R3 | habMod τ F x ≤ ν}.indicator 1 ((rotU U).symm (freq ξ)) * h ξ := by
+  by_cases hx : habMod τ F ((rotU U).symm (freq ξ)) ≤ ν
+  · rw [indicator_of_mem (by simpa [lowSet, habMod_map] using hx), indicator_of_mem (by exact hx),
+      Pi.one_apply, one_mul]
+  · rw [indicator_of_notMem (by simpa [lowSet, habMod_map] using hx),
+      indicator_of_notMem (by exact hx), zero_mul]
+
+theorem measurable_cutL2_rot (F : HabFrame) {τ ν : ℝ} {G : R3 → ℂ} (hG1 : Integrable G)
+    (hG2 : MemLp G 2) (hGm : Measurable G) :
+    Measurable fun U : Rot => cutL2 τ (F.map (rotU U)) ν G := by
+  set S : Set R3 := {x : R3 | habMod τ F x ≤ ν}
+  have hS : MeasurableSet S :=
+    measurableSet_le (HabermanAvgInterp3D.continuous_habMod τ F).measurable measurable_const
+  have hh : Measurable fun ξ => ‖G ξ‖ₑ ^ 2 := hGm.eNorm.pow_const 2
+  have hfm : Measurable (Function.uncurry fun (U : Rot) (ξ : R3) =>
+      S.indicator 1 ((rotU U).symm (freq ξ)) * ‖G ξ‖ₑ ^ 2) := by
+    have hc : Continuous fun p : Rot × R3 => (rotU p.1).symm (freq p.2) :=
+      continuous_rotU_inv_apply.comp (continuous_fst.prodMk
+        (continuous_snd.const_smul (2 * Real.pi)))
+    exact ((measurable_one.indicator hS).comp hc.measurable).mul (hh.comp measurable_snd)
+  have e : (fun U : Rot => cutL2 τ (F.map (rotU U)) ν G) = fun U =>
+      (∫⁻ ξ, S.indicator 1 ((rotU U).symm (freq ξ)) * ‖G ξ‖ₑ ^ 2) ^ (1 / 2 : ℝ) := by
+    funext U
+    rw [cutL2_eq_rpow _ hG1 hG2]
+    congr 1
+    exact lintegral_congr fun ξ => lowSet_map_indicator τ ν F U _ ξ
+  rw [e]
+  exact (hfm.lintegral_prod_right').pow_const _
+
+/-- **Averaged `cutL2`** (`λ ≪ τ`): `∫_U cutL2 ≤ (32 (ν/λ)²)^{1/2} ‖G‖₂`. -/
+theorem lintegral_rot_cutL2_le (F : HabFrame) {τ ν lam : ℝ} (hτ : 0 < τ) (hν0 : 0 ≤ ν)
+    (hντ : ν ≤ τ) (hlam : 0 < lam) {G : R3 → ℂ} (hG1 : Integrable G) (hG2 : MemLp G 2)
+    (hGm : Measurable G) (hsupp : ∀ ξ, G ξ ≠ 0 → lam / 2 ≤ ‖freq ξ‖ ∧ ‖freq ξ‖ ≤ τ / 4) :
+    ∫⁻ U, cutL2 τ (F.map (rotU U)) ν G ∂rotRho ≤
+      ENNReal.ofReal (32 * (ν / lam) ^ 2) ^ (1 / 2 : ℝ) * eLpNorm G 2 volume := by
+  have hm := measurable_cutL2_rot F (ν := ν) (τ := τ) hG1 hG2 hGm
+  have hCS := ENNReal.lintegral_mul_le_Lp_mul_Lq rotRho (p := 2) (q := 2)
+    Real.HolderConjugate.two_two hm.aemeasurable (aemeasurable_const (b := (1 : ℝ≥0∞)))
+  simp only [Pi.mul_apply, mul_one, ENNReal.one_rpow, lintegral_const, measure_univ] at hCS
+  refine hCS.trans ?_
+  have hsq : ∫⁻ U, cutL2 τ (F.map (rotU U)) ν G ^ (2 : ℝ) ∂rotRho ≤
+      ENNReal.ofReal (32 * (ν / lam) ^ 2) * ∫⁻ ξ, ‖G ξ‖ₑ ^ 2 := by
+    refine le_trans (le_of_eq ?_) (lintegral_rot_cut_sq_le F hτ hν0 hντ hlam hG1 hG2 hGm hsupp)
+    refine lintegral_congr fun U => ?_
+    rw [cutL2, ENNReal.rpow_two]
+  calc (∫⁻ U, cutL2 τ (F.map (rotU U)) ν G ^ (2 : ℝ) ∂rotRho) ^ (1 / 2 : ℝ)
+      ≤ (ENNReal.ofReal (32 * (ν / lam) ^ 2) * ∫⁻ ξ, ‖G ξ‖ₑ ^ 2) ^ (1 / 2 : ℝ) := by gcongr
+    _ = _ := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← eLpNorm_two_pow hG1.1,
+          ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
+        norm_num
+
 end MathlibExt.Analysis.Scattering.HabermanAvgPieceII3D
