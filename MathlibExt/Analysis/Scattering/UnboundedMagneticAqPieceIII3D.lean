@@ -375,34 +375,28 @@ theorem cutA_div_rpow {ε τ lam : ℝ} (hε1 : ε < 1) (hτ : 0 < τ) (hl : 0 <
   rw [e, ← Real.rpow_mul (by positivity)]
   congr 1; field_simp
 
-/-- The bottom-shell factor: `(77 (τ/2π)(μ/2π)²)^{1/3} τ^{-1/2} ≤ τ^{-ε}` once `μ < τ^{-1+2ε}`. -/
-theorem tail_factor_le {ε τ μ : ℝ} (hε0 : 0 < ε) (hε : ε ≤ 1 / 4) (hτ : 1 ≤ τ) (hμ : 0 < μ)
-    (hμA : μ < τ ^ (-1 + 2 * ε)) :
+/-- The bottom-shell factor: `(77 (τ/2π)(μ/2π)²)^{1/3} τ^{-1/2} ≤ τ^{-1/6} ≤ τ^{-ε}` once `μ ≤ 1`
+(Haberman's bottom shell `Q₁`). -/
+theorem tail_factor_le {ε τ μ : ℝ} (hε : ε ≤ 1 / 6) (hτ : 1 ≤ τ) (hμ : 0 < μ) (hμ1 : μ ≤ 1) :
     (77 * (τ / (2 * π)) * (μ / (2 * π)) ^ 2) ^ (1 / 3 : ℝ) * τ⁻¹ ^ (1 / 2 : ℝ) ≤ τ ^ (-ε) := by
   have hτ0 : 0 < τ := by linarith
   have h2π : 6 < 2 * π := by linarith [pi_gt_three]
-  have hb : 77 * (τ / (2 * π)) * (μ / (2 * π)) ^ 2 ≤ τ ^ (-1 + 4 * ε) := by
+  have hb : 77 * (τ / (2 * π)) * (μ / (2 * π)) ^ 2 ≤ τ := by
     have h1 : 77 * (τ / (2 * π)) * (μ / (2 * π)) ^ 2 = 77 / (2 * π) ^ 3 * (τ * μ ^ 2) := by
       field_simp
     have h2 : 77 / (2 * π) ^ 3 ≤ 1 := by
       rw [div_le_one (by positivity)]; nlinarith [pow_le_pow_left₀ (by norm_num) h2π.le 3]
-    have h3 : τ * μ ^ 2 ≤ τ ^ (-1 + 4 * ε) := by
-      have : μ ^ 2 ≤ (τ ^ (-1 + 2 * ε)) ^ 2 := pow_le_pow_left₀ hμ.le hμA.le 2
-      calc τ * μ ^ 2 ≤ τ * (τ ^ (-1 + 2 * ε)) ^ 2 := by gcongr
-        _ = τ ^ (-1 + 4 * ε) := by
-            rw [← Real.rpow_natCast, ← Real.rpow_mul hτ0.le]
-            nth_rewrite 1 [← Real.rpow_one τ]
-            rw [← Real.rpow_add hτ0]
-            congr 1; push_cast; ring
+    have h3 : τ * μ ^ 2 ≤ τ := by
+      have : μ ^ 2 ≤ 1 := pow_le_one₀ hμ.le hμ1
+      nlinarith
     rw [h1]
     calc 77 / (2 * π) ^ 3 * (τ * μ ^ 2) ≤ 1 * (τ * μ ^ 2) := by gcongr
       _ ≤ _ := by rw [one_mul]; exact h3
   calc (77 * (τ / (2 * π)) * (μ / (2 * π)) ^ 2) ^ (1 / 3 : ℝ) * τ⁻¹ ^ (1 / 2 : ℝ)
-      ≤ (τ ^ (-1 + 4 * ε)) ^ (1 / 3 : ℝ) * τ⁻¹ ^ (1 / 2 : ℝ) := by gcongr
-    _ = τ ^ ((-1 + 4 * ε) / 3 - 1 / 2) := by
-        rw [← Real.rpow_mul hτ0.le, Real.inv_rpow hτ0.le, ← Real.rpow_neg hτ0.le,
-          ← Real.rpow_add hτ0]
-        congr 1; ring
+      ≤ τ ^ (1 / 3 : ℝ) * τ⁻¹ ^ (1 / 2 : ℝ) := by gcongr
+    _ = τ ^ ((1 : ℝ) / 3 - 1 / 2) := by
+        rw [Real.inv_rpow hτ0.le, ← Real.rpow_neg hτ0.le, ← Real.rpow_add hτ0]
+        norm_num
     _ ≤ τ ^ (-ε) := Real.rpow_le_rpow_of_exponent_le hτ (by linarith)
 
 theorem shellW_le {x : ℝ} (hx : 0 ≤ x) :
@@ -417,8 +411,8 @@ theorem shellW_le {x : ℝ} (hx : 0 ≤ x) :
   gcongr
 
 /-- The full dyadic sum of piece `III`: rate `τ^{-ε}`, `0 < ε < t`, `ε ≤ 1/4`. -/
-theorem sumIII_real_le {ε t τ : ℝ} (hε0 : 0 < ε) (hε : ε ≤ 1 / 4) (hεt : ε < t) (hτ : 1 ≤ τ)
-    (K J : ℕ) (hJ : τ / (8 * 2 ^ J) < τ ^ (-1 + 2 * ε)) :
+theorem sumIII_real_le {ε t τ : ℝ} (hε0 : 0 < ε) (hε : ε ≤ 1 / 6) (hεt : ε < t) (hτ : 1 ≤ τ)
+    (K J : ℕ) (hJ : τ / (8 * 2 ^ J) ≤ 1) :
     ∑ k ∈ Finset.range (K + 1), ∑ j ∈ Finset.range (J + 1),
       (if ((2 : ℝ) ^ k) ^ (2 - 2 * ε) * τ ^ (-1 + 2 * ε) ≤ τ / (8 * 2 ^ j) then 0 else
         ((2 : ℝ) ^ k) ^ (-t) * (if j < J then (16 * (τ / (8 * 2 ^ j) / τ) ^ (5 / 4 : ℝ)) ^ (1 / 6 : ℝ)
@@ -440,7 +434,7 @@ theorem sumIII_real_le {ε t τ : ℝ} (hε0 : 0 < ε) (hε : ε ≤ 1 / 4) (hε
   have hrk : rk < 1 := Real.rpow_lt_one_of_one_lt_of_neg (by norm_num) (by linarith)
   have hTt0 : 0 ≤ Tt := by positivity
   have hTt : Tt ≤ τ ^ (-ε) :=
-    tail_factor_le hε0 hε hτ (by positivity) hJ
+    tail_factor_le hε hτ (by positivity) hJ
   set C1 := 2 / (1 - ra) + 1
   have hC1 : 0 ≤ C1 := by have : 0 < 1 - ra := by linarith
                           positivity
@@ -574,11 +568,11 @@ theorem aqKJ_band_le {t τ : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) (F : HabFrame) {
         exact add_le_add (mul_le_mul' le_self_add le_rfl) (mul_le_mul' le_add_self le_rfl)
     _ = _ := by ring
 
-/-- **Piece `III` on every frame** (H:l.766-773): rate `τ^{-ε}` for `0 < ε < t ≤ 1`, `ε ≤ 1/4`,
-with the bottom shell below `A(1, τ)` (`hJ`, as for piece `I`). -/
-theorem aqIII_le {ε t : ℝ} (hε : 0 < ε) (hε4 : ε ≤ 1 / 4) (hεt : ε < t) (ht1 : t ≤ 1) :
+/-- **Piece `III` on every frame** (H:l.766-773): rate `τ^{-ε}` for `0 < ε < t ≤ 1`, `ε ≤ 1/6`,
+with the bottom shell `Q_{≤ habLev τ J}` at modulation at most `1` (Haberman's `Q₁`). -/
+theorem aqIII_le {ε t : ℝ} (hε : 0 < ε) (hε4 : ε ≤ 1 / 6) (hεt : ε < t) (ht1 : t ≤ 1) :
     ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ {τ : ℝ}, 1 ≤ τ → ∀ (F : HabFrame) (K J : ℕ),
-      habLev τ J < cutA ε 1 τ → ∀ {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ} {b : R3 → ℂ}
+      habLev τ J ≤ 1 → ∀ {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ} {b : R3 → ℂ}
       {db : Fin 3 → R3 → ℂ}, Integrable g0 → (∀ i, Integrable (g i)) → Integrable b →
       Differentiable ℝ b → Integrable (fderiv ℝ b) → MemLp (fderiv ℝ b) 2 volume →
       (∀ i, db i = fun x => fderiv ℝ b x (habE i)) → ∀ v : 𝓢(R3, ℂ),
@@ -601,8 +595,7 @@ theorem aqIII_le {ε t : ℝ} (hε : 0 < ε) (hε4 : ε ≤ 1 / 4) (hεt : ε < 
   refine ⟨cIII * ENNReal.ofReal c, ENNReal.mul_ne_top hcIII ENNReal.ofReal_ne_top, ?_⟩
   intro τ hτ1 F K J hJ g0 g b db hg0 hg hb hbd hb' hb2 hdb v
   have hτ : 0 < τ := by linarith
-  have hJ' : τ / (8 * 2 ^ J) < τ ^ (-1 + 2 * ε) := by
-    have := hJ; simp only [habLev, cutA, Real.one_rpow, one_mul] at this; exact this
+  have hJ' : τ / (8 * 2 ^ J) ≤ 1 := hJ
   set P := dataNorm t g0 g * eLpNorm (fderiv ℝ b) 2 volume * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)
   set Tt := (77 * (τ / (2 * π)) * (τ / (8 * 2 ^ J) / (2 * π)) ^ 2) ^ (1 / 3 : ℝ) *
     τ⁻¹ ^ (1 / 2 : ℝ)

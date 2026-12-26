@@ -363,9 +363,52 @@ theorem eLpNorm_vCut_shell_le {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) {J j : �
   gcongr
   exact (ENNReal.le_tsum j).trans (tsum_habQX_le hτ F v)
 
+/-- Every cut of `v` has `‖vCut S v‖₂ ≤ τ^{-1/2} X^{1/2}`: the weight `(|p| + τ)` is at least `τ`. -/
+theorem eLpNorm_vCut_two_le {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) {S : Set R3}
+    (hS : MeasurableSet S) (v : 𝓢(R3, ℂ)) :
+    eLpNorm (vCut S v) 2 volume ≤
+      ENNReal.ofReal (τ⁻¹) ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ) := by
+  set H : 𝓢(R3, ℂ) := 𝓕 v
+  set g := S.indicator ⇑H
+  have hg1 : Integrable g := H.integrable.indicator hS
+  have hg2 : MemLp g 2 volume := (H.memLp 2).indicator hS.nullMeasurableSet
+  rw [vCut, eLpNorm_fourierInv_two_eq hg1 hg2]
+  refine rpow_half_le_of_sq_le ?_
+  rw [eLpNorm_two_pow hg1.aestronglyMeasurable, habX, habXHat, two_mul_half,
+    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine lintegral_mono fun ξ => ?_
+  have hgξ : ‖g ξ‖ₑ ≤ ‖H ξ‖ₑ := by
+    simp only [g]; by_cases h : ξ ∈ S
+    · rw [indicator_of_mem h]
+    · rw [indicator_of_notMem h]; simp
+  have h1le : 1 ≤ ENNReal.ofReal τ⁻¹ * (‖habSym τ F (freq ξ)‖ₑ + ENNReal.ofReal τ) ^ (1 : ℝ) := by
+    rw [ENNReal.rpow_one, ← ENNReal.ofReal_one]
+    calc ENNReal.ofReal 1 = ENNReal.ofReal τ⁻¹ * ENNReal.ofReal τ := by
+          rw [← ENNReal.ofReal_mul (by positivity), inv_mul_cancel₀ hτ.ne']
+      _ ≤ _ := mul_le_mul' le_rfl le_add_self
+  calc ‖g ξ‖ₑ ^ 2 ≤ 1 * ‖H ξ‖ₑ ^ 2 := by rw [one_mul]; gcongr
+    _ ≤ _ := by rw [← mul_assoc]; exact mul_le_mul' h1le le_rfl
+
+/-- The `L²` bound of a modulation cut for every `j ≤ J`, the bottom shell included once
+`habLev τ J ≤ 2`. -/
+theorem eLpNorm_vCut_mod_le {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) {J j : ℕ} (hj : j ≤ J)
+    (hJ : habLev τ J ≤ 2) (v : 𝓢(R3, ℂ)) :
+    eLpNorm (vCut (modSet τ F J j) v) 2 volume ≤
+      ENNReal.ofReal ((2 / (τ * habLev τ j)) ^ (1 / 2 : ℝ)) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ) := by
+  rcases hj.lt_or_eq with hj | rfl
+  · exact eLpNorm_vCut_shell_le hτ F hj v
+  · refine (eLpNorm_vCut_two_le hτ F (measurableSet_modSet τ F j j) v).trans ?_
+    rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num)]
+    gcongr
+    have hl : 0 < habLev τ j := by unfold habLev; positivity
+    rw [le_div_iff₀ (by positivity)]
+    calc τ⁻¹ * (τ * habLev τ j) = habLev τ j := by field_simp
+      _ ≤ 2 := hJ
+
 /-- **One term of `I`**: `‖(k, j)-term‖ₑ ≤ cI · λ^{1-t} (2/(τμ_j))^{1/2} · M · ‖b‖∞ · X^{1/2}`. -/
 theorem aqKJ_low_le {t τ N ρ : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) (hτ : 0 < τ) (hN : 0 < N)
-    (hρ : ρ ≤ 1) (F : HabFrame) {J j : ℕ} (hj : j < J) (k : ℕ) {g0 : R3 → ℂ}
+    (hρ : ρ ≤ 1) (F : HabFrame) {J j : ℕ} (hj : j ≤ J) (hJ : habLev τ J ≤ 2) (k : ℕ)
+    {g0 : R3 → ℂ}
     {g : Fin 3 → R3 → ℂ} (hg0 : Integrable g0) (hg : ∀ i, Integrable (g i)) {b : R3 → ℂ}
     (hb : Integrable b) (hbd : Differentiable ℝ b) (hb' : Integrable (fderiv ℝ b))
     (hsb : Function.support b ⊆ Metric.closedBall 0 ρ) {db : Fin 3 → R3 → ℂ}
@@ -384,7 +427,7 @@ theorem aqKJ_low_le {t τ N ρ : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) (hτ : 0 < �
     (memLp_top_vCut (measurableSet_modSet τ F J j) v).aestronglyMeasurable
   have hβm : AEStronglyMeasurable β volume := (memLp_top_lpLow hN hb).aestronglyMeasurable
   have hβ6 : eLpNorm β 6 volume ≤ c6 * E := eLpNorm_lpLow_six_le hN hρ hb hsb
-  have hw2 : eLpNorm w 2 volume ≤ R * Xh := eLpNorm_vCut_shell_le hτ F hj v
+  have hw2 : eLpNorm w 2 volume ≤ R * Xh := eLpNorm_vCut_mod_le hτ F hj hJ v
   have hBW : eLpNorm β 6 volume * eLpNorm w 2 volume ≤ c6 * E * (R * Xh) :=
     mul_le_mul' hβ6 hw2
   have h0 : ‖tri (qLad k g0) β w‖ₑ ≤ (kLow + wD t) * Λ * slobNorm t g0 * (c6 * E * (R * Xh)) :=
@@ -425,11 +468,11 @@ theorem cutA_one_le {ε τ : ℝ} (hε1 : ε ≤ 1) (hτ : 0 < τ) (k : ℕ) :
   exact le_mul_of_one_le_left (by positivity)
     (Real.one_le_rpow (one_le_pow₀ (by norm_num)) (by linarith))
 
-/-- **Piece `I` on every frame** (H:l.743-752): rate `τ^{-ε}` for `0 < ε < t ≤ 1`, provided the
-bottom shell is below every cut `A(λ, τ)` (`hJ`). -/
+/-- **Piece `I` on every frame** (H:l.743-752): rate `τ^{-ε}` for `0 < ε < t ≤ 1`, with the
+bottom shell `Q_{≤ habLev τ J}` at modulation at most `1` (Haberman's `Q₁`). -/
 theorem aqI_le {ε t : ℝ} (hε : 0 < ε) (hεt : ε < t) (ht1 : t ≤ 1) :
     ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ {τ : ℝ}, 1 ≤ τ → ∀ (F : HabFrame) {ρ : ℝ}, ρ ≤ 1 → ∀ (K J : ℕ),
-      habLev τ J < cutA ε 1 τ → ∀ {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ} {b : R3 → ℂ}
+      habLev τ J ≤ 1 → ∀ {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ} {b : R3 → ℂ}
       {db : Fin 3 → R3 → ℂ}, Integrable g0 → (∀ i, Integrable (g i)) → Integrable b →
       Differentiable ℝ b → Integrable (fderiv ℝ b) →
       Function.support b ⊆ Metric.closedBall 0 ρ →
@@ -455,11 +498,9 @@ theorem aqI_le {ε t : ℝ} (hε : 0 < ε) (hεt : ε < t) (ht1 : t ≤ 1) :
     intro k _ j hj
     simp only [s]
     split_ifs with h1 h2
-    · have hjJ : j < J := by
-        refine lt_of_le_of_ne (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)) fun hjJ => ?_
-        subst hjJ
-        exact absurd (hJ.trans_le (cutA_one_le (by linarith) hτ k)) (not_lt.2 h1)
-      refine (aqKJ_low_le ht0 ht1 hτ (by positivity) hρ F hjJ k hg0 hg hb hbd hb' hsb hdb v).trans
+    · have hjJ : j ≤ J := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
+      refine (aqKJ_low_le ht0 ht1 hτ (by positivity) hρ F hjJ (by linarith) k hg0 hg hb hbd hb'
+        hsb hdb v).trans
         (le_of_eq ?_)
       simp only [P, habLev]; ring
     · exact absurd h1 h2
