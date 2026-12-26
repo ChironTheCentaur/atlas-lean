@@ -110,6 +110,33 @@ depends on axioms: [propext,
 #print axioms captureA
 
 /--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.c2724'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms c2724
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.c2824'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms c2824
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.c2720'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms c2720
+
+/--
 info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.tammes8'
 depends on axioms: [propext,
  Classical.choice,
