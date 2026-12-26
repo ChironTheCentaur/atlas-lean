@@ -711,4 +711,122 @@ theorem lintegral_slabQ_rot_le {ν lam : ℝ} (hν : 0 < ν) (hlam : 0 < lam) (F
     (memLp_two_fqi hlam hg i)
 
 
+/-! ### The real sums of `V` -/
+
+section RealSums
+
+open Real
+
+theorem two_rpow_neg_two_thirds_le : (2 : ℝ) ^ (-(2 / 3 : ℝ)) ≤ 2 / 3 := by
+  have h0 : (0 : ℝ) ≤ 2 ^ (-(2 / 3 : ℝ)) := by positivity
+  have h3 : ((2 : ℝ) ^ (-(2 / 3 : ℝ))) ^ (3 : ℕ) = 1 / 4 := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num)]
+    norm_num
+  have : ((2 : ℝ) ^ (-(2 / 3 : ℝ))) ^ (3 : ℕ) ≤ (2 / 3) ^ (3 : ℕ) := by rw [h3]; norm_num
+  exact (pow_le_pow_iff_left₀ h0 (by norm_num) (by norm_num)).1 this
+
+theorem geom_two_thirds (M : ℕ) : ∑ m ∈ Finset.range M, ((2 : ℝ) ^ m) ^ (-(2 / 3 : ℝ)) ≤ 3 := by
+  simp_rw [HabermanAvgPieceII3D.pow_rpow_swap (by norm_num : (0 : ℝ) ≤ 2)]
+  refine (HabermanAvgPieceII3D.geom_range_le (by positivity)
+    (by linarith [two_rpow_neg_two_thirds_le]) M).trans ?_
+  rw [div_le_iff₀ (by linarith [two_rpow_neg_two_thirds_le])]
+  linarith [two_rpow_neg_two_thirds_le]
+
+theorem nuS_band_le {B lam μ : ℝ} (hB : 0 < B) (_hμ0 : 0 ≤ μ) (hμ : μ ≤ 2 * B) (m : ℕ) :
+    nuS μ (B * 2 ^ m) (bandHi B lam m) ≤ 5 * (B * 2 ^ m) := by
+  have hx : 0 < B * 2 ^ m := by positivity
+  have h1 : 1 ≤ (2 : ℝ) ^ m := one_le_pow₀ (by norm_num)
+  have hmax : max (B * 2 ^ m) (bandHi B lam m) ≤ 2 * (B * 2 ^ m) := by
+    refine max_le (by linarith) ((min_le_left _ _).trans (le_of_eq ?_))
+    rw [pow_succ]; ring
+  have hπ : 3 < π := Real.pi_gt_three
+  unfold nuS
+  rw [div_le_iff₀ (by positivity)]
+  have hμx : μ ≤ 2 * (B * 2 ^ m) := hμ.trans (by nlinarith)
+  nlinarith [mul_le_mul_of_nonneg_left hmax (by positivity : (0 : ℝ) ≤ 4 * π)]
+
+/-- **The band sum of one `(k, j)`**: `Σ_m (c ν_m/λ)^{1/3} (B 2^m)⁻¹ ≤ 3 (5c)^{1/3} λ^{-1/3} B^{-2/3}`. -/
+theorem msum_le {B lam μ : ℝ} (hB : 0 < B) (hlam : 0 < lam) (hμ0 : 0 ≤ μ) (hμ : μ ≤ 2 * B)
+    (M : ℕ) :
+    ∑ m ∈ Finset.range M, (cAv * (nuS μ (B * 2 ^ m) (bandHi B lam m) / lam)) ^ (1 / (3 : ℝ)) *
+        (B * 2 ^ m)⁻¹ ≤
+      3 * (5 * cAv) ^ (1 / (3 : ℝ)) * lam ^ (-(1 / 3 : ℝ)) * B ^ (-(2 / 3 : ℝ)) := by
+  have hc := cAv_nonneg
+  have hterm : ∀ m, (cAv * (nuS μ (B * 2 ^ m) (bandHi B lam m) / lam)) ^ (1 / (3 : ℝ)) *
+      (B * 2 ^ m)⁻¹ ≤ (5 * cAv) ^ (1 / (3 : ℝ)) * lam ^ (-(1 / 3 : ℝ)) * B ^ (-(2 / 3 : ℝ)) *
+        ((2 : ℝ) ^ m) ^ (-(2 / 3 : ℝ)) := by
+    intro m
+    have hx : 0 < B * 2 ^ m := by positivity
+    have hn0 : 0 ≤ nuS μ (B * 2 ^ m) (bandHi B lam m) := by
+      unfold nuS; have : 0 < max (B * 2 ^ m) (bandHi B lam m) := lt_max_of_lt_left hx
+      positivity
+    calc (cAv * (nuS μ (B * 2 ^ m) (bandHi B lam m) / lam)) ^ (1 / (3 : ℝ)) * (B * 2 ^ m)⁻¹
+        ≤ (5 * cAv * (B * 2 ^ m) * lam⁻¹) ^ (1 / (3 : ℝ)) * (B * 2 ^ m)⁻¹ := by
+          have hle : cAv * (nuS μ (B * 2 ^ m) (bandHi B lam m) / lam) ≤
+              5 * cAv * (B * 2 ^ m) * lam⁻¹ := by
+            rw [div_eq_mul_inv]
+            have h1 := mul_le_mul_of_nonneg_left (nuS_band_le (lam := lam) hB hμ0 hμ m) hc
+            have hi : 0 ≤ lam⁻¹ := by positivity
+            nlinarith
+          exact mul_le_mul_of_nonneg_right (Real.rpow_le_rpow (by positivity) hle (by norm_num))
+            (by positivity)
+      _ = (5 * cAv) ^ (1 / (3 : ℝ)) * lam ^ (-(1 / 3 : ℝ)) *
+            ((B * 2 ^ m) ^ (1 / (3 : ℝ)) * (B * 2 ^ m) ^ (-1 : ℝ)) := by
+          rw [Real.mul_rpow (by positivity) (by positivity),
+            Real.mul_rpow (by positivity) hx.le, Real.inv_rpow hlam.le, ← Real.rpow_neg hlam.le,
+            Real.rpow_neg_one]
+          ring
+      _ = _ := by
+          rw [← Real.rpow_add hx, Real.mul_rpow hB.le (by positivity)]
+          norm_num
+          ring
+  calc _ ≤ ∑ m ∈ Finset.range M, (5 * cAv) ^ (1 / (3 : ℝ)) * lam ^ (-(1 / 3 : ℝ)) *
+        B ^ (-(2 / 3 : ℝ)) * ((2 : ℝ) ^ m) ^ (-(2 / 3 : ℝ)) := Finset.sum_le_sum fun m _ => hterm m
+    _ = (5 * cAv) ^ (1 / (3 : ℝ)) * lam ^ (-(1 / 3 : ℝ)) * B ^ (-(2 / 3 : ℝ)) *
+        ∑ m ∈ Finset.range M, ((2 : ℝ) ^ m) ^ (-(2 / 3 : ℝ)) := by rw [Finset.mul_sum]
+    _ ≤ (5 * cAv) ^ (1 / (3 : ℝ)) * lam ^ (-(1 / 3 : ℝ)) * B ^ (-(2 / 3 : ℝ)) * 3 := by
+        gcongr; exact geom_two_thirds M
+    _ = _ := by ring
+
+/-- **`B` on `V`**: if `μ < A(λ,τ)`, `λ ≤ 2τ` and `B < λ`, then `μ ≤ 2B` and
+`B^{-2/3} = μ^{-1/3} τ^{-(1-4ε)/3} λ^{-4ε/3}`. -/
+theorem cutB_facts {ε μ lam τ : ℝ} (hτ : 0 < τ) (hlam : 0 < lam) (hlτ : lam ≤ 2 * τ)
+    (hμ : 0 < μ) (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 6) (hA : μ < cutA ε lam τ)
+    (hB : cutB ε μ lam τ < lam) :
+    μ ≤ 2 * cutB ε μ lam τ ∧ cutB ε μ lam τ ^ (-(2 / 3 : ℝ)) =
+      μ ^ (-(1 / 3 : ℝ)) * τ ^ (-((1 - 4 * ε) / 3)) * lam ^ (-(4 * ε / 3)) := by
+  have eB : cutB ε μ lam τ = μ ^ (1 / 2 : ℝ) * τ ^ (1 / 2 - 2 * ε) * lam ^ (2 * ε) := by
+    unfold cutB at hB ⊢
+    exact min_eq_right (le_of_not_ge fun h => by rw [min_eq_left h] at hB; exact lt_irrefl _ hB)
+  rw [eB]
+  unfold cutA at hA
+  simp only [Real.rpow_def_of_pos hμ, Real.rpow_def_of_pos hτ, Real.rpow_def_of_pos hlam] at hA ⊢
+  set x := Real.log μ
+  set y := Real.log τ
+  set z := Real.log lam
+  have hμe : μ = Real.exp x := (Real.exp_log hμ).symm
+  rw [hμe] at hA ⊢
+  rw [← Real.exp_add] at hA
+  constructor
+  · rw [← Real.exp_add, ← Real.exp_add]
+    have hA' := Real.exp_lt_exp.1 hA
+    have hzy : z - y ≤ Real.log 2 := by
+      have := Real.log_le_log hlam hlτ
+      rw [Real.log_mul (by norm_num) hτ.ne'] at this
+      linarith
+    have hl2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
+    have key : x ≤ Real.log 2 + (x * (1 / 2) + y * (1 / 2 - 2 * ε) + z * (2 * ε)) := by
+      rcases le_total 0 (z - y) with h | h
+      · nlinarith [mul_le_mul_of_nonneg_left hzy (by linarith : (0 : ℝ) ≤ 1 - 3 * ε)]
+      · nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ 1 - 3 * ε) (neg_nonneg.2 h)]
+    have := Real.exp_le_exp.2 key
+    rwa [Real.exp_add, Real.exp_log (x := 2) (by norm_num)] at this
+  · rw [← Real.exp_add, ← Real.exp_add, Real.rpow_def_of_pos (Real.exp_pos _), Real.log_exp,
+      ← Real.exp_add, ← Real.exp_add]
+    congr 1
+    ring
+
+end RealSums
+
+
 end MathlibExt.Analysis.Scattering.HabermanAvgPieceV3D
