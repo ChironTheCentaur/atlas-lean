@@ -9,10 +9,10 @@ Copies the .done into /home/user/w/state/cells-v2/<F>/<T>/ for OK cells that are
 """
 import glob, hashlib, io, json, os, shutil, subprocess, sys, tarfile
 F, ST, OUT = sys.argv[1:4]
-A = '/home/user/atlas-lean'
+A = os.environ.get('ATL', '/home/user/atlas-lean')
 B = 'MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.Triples.F27_20_' + F
 DIR = A + '/' + B.replace('.', '/')
-env = dict(os.environ, PATH=os.path.expanduser('~/.elan/bin') + ':' + os.environ['PATH'])
+env = dict(os.environ, PATH=os.environ.get('ELAN_BIN', os.path.expanduser('~/.elan/bin')) + ':' + os.environ['PATH'])
 res = {}
 for d in sorted(glob.glob(ST + '/*/*.done')):
     T = os.path.basename(os.path.dirname(d)); cid = os.path.basename(d)[:-5]; base = 'K' + cid[1:]
@@ -35,10 +35,12 @@ for d in sorted(glob.glob(ST + '/*/*.done')):
     r = subprocess.run(['lake', 'build', '%s.%s' % (B, base), '--no-build'], cwd=A, env=env, capture_output=True, text=True)
     ok = r.returncode == 0 and 'All targets up-to-date' in r.stdout
     res[cid] = 'OK' if ok else 'STALE'; print(cid, res[cid], flush=True)
-    if ok:
+    if ok and not os.environ.get('NO_STATE_COPY'):
         dst = '/home/user/w/state/cells-v2/%s/%s' % (F, T); os.makedirs(dst + '/mods', exist_ok=True)
         if not os.path.exists('%s/%s.done' % (dst, cid)) or not json.load(open('%s/%s.done' % (dst, cid))).get('engine', '').startswith('62beb'):
-            shutil.copy(d, dst); shutil.copy('%s/%s/mods/%s.tgz' % (ST, T, cid), dst + '/mods')
+            shutil.copy(d, dst)
+            src = '%s/%s/mods/%s.tgz' % (ST, T, cid); tgt = '%s/mods/%s.tgz' % (dst, cid)
+            if not (os.path.exists(tgt) and os.path.samefile(src, tgt)): shutil.copy(src, tgt)
 from collections import Counter
 print('SUMMARY', dict(Counter(res.values())))
 sys.exit(0 if res and all(v == 'OK' for v in res.values()) else 1)

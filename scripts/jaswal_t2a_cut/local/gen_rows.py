@@ -15,7 +15,7 @@ T, OUT = sys.argv[1], sys.argv[2]
 FILE = os.environ.get('FILE', 'le')  # le | ge
 DATA = 'F27_20_' + FILE
 CUT = 'L' + T if FILE == 'le' else 'Lone'  # ge: one cut table (mark box 1,1,1) for every type
-ATL = '/home/user/atlas-lean'
+ATL = os.environ.get('ATL', '/home/user/atlas-lean')
 B = 'MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a'
 BD = ATL + '/' + B.replace('.', '/')
 s = open('%s/Cut/%s.lean' % (BD, CUT)).read()
@@ -57,6 +57,7 @@ module
 L.append('public import %s.Triples.F27_20_le.CutTab' % B)
 L.append('public import %s.Cut.%s' % (B, CUT))
 for *_, m in need:
+    if '--stub-missing' in sys.argv and m in miss: continue
     L.append('public import %s.Triples.F27_20_le.%s' % (B, m))
 L.append('''
 /-!
@@ -74,7 +75,7 @@ set_option maxHeartbeats 0
 
 namespace %s.Rows%s
 
-open D4Packing.MarkedBridge D4Packing.CasePairs.Ordinary D4Packing.CasePairs.Ordinary.TripleEx
+open D4Packing.Marked D4Packing.MarkedBridge D4Packing.CasePairs.Ordinary D4Packing.CasePairs.Ordinary.TripleEx
 open D4Packing.CasePairs.T2a D4Packing.CasePairs.T2a.F27_20_le
 
 /-- The triple of the row. -/
@@ -84,19 +85,25 @@ LT = 'D4Packing.CasePairs.T2aCut.' + CUT
 L.append('theorem H : ∀ q ∈ %s.tab, ∀ cl ∈ q.2.2, ∀ z : Fin 3 → ℝ, (∀ i, z i ∈ Set.Icc 0 1) →' % LT)
 L.append('    0 ≤ Charts.gram (fun e => (chartXC (CutTab.bq tt) (CutTab.wq tt) q.2.1 cl e).ev z) →')
 L.append('      0 ≤ ((rowPiecesC tab ubar tt (CutTab.L tt) (CutTab.bq tt) (CutTab.wq tt) q.2.1 cl).map (QE.ev z)).sum := by')
-L.append('  intro q hq')
-L.append('  simp only [%s.tab, List.mem_cons, List.not_mem_nil, or_false] at hq' % LT)
-L.append('  rcases hq with ' + ' | '.join(['rfl'] * len(order)))
+# term proof over the table (no 96-way rcases: the PC hit "maximum recursion depth" on a 46-way one)
+L.append('  unfold %s.tab' % LT)
+comps = []
+STUB = '--stub-missing' in sys.argv  # TEST ONLY: `sorry` for cells without an .olean (never ships)
 for f, j in order:
     cs = lists[(f, j)]
-    L.append('  · intro cl hc')
     if not cs:
-        L.append('    simp [%s.cells_c%s_j%s] at hc' % (LT, f, j))
-        continue
-    L.append('    simp only [%s.cells_c%s_j%s, List.mem_cons, List.not_mem_nil, or_false] at hc' % (LT, f, j))
-    L.append('    rcases hc with ' + ' | '.join(['rfl'] * len(cs)))
+        comps.append('(by intro cl hc; simp [%s.cells_c%s_j%s] at hc)' % (LT, f, j)); continue
+    b = ['(by', '      intro cl hc',
+         '      simp only [%s.cells_c%s_j%s, List.mem_cons, List.not_mem_nil, or_false] at hc' % (LT, f, j),
+         '      rcases hc with ' + ' | '.join(['rfl'] * len(cs))]
     for k in range(len(cs)):
-        L.append('    · exact %s.K%s_%s_j%s_c%d.cell' % (NS, T, f, j, k))
+        m = 'K%s_%s_j%s_c%d' % (T, f, j, k)
+        b.append('      · ' + ('sorry' if STUB and m in miss else 'exact %s.%s.cell' % (NS, m)))
+    comps.append('\n'.join(b) + ')')
+term = 'List.forall_mem_nil _'
+for c in reversed(comps):
+    term = 'List.forall_mem_cons.2 ⟨%s,\n    %s⟩' % (c, term)
+L.append('  exact ' + term)
 L.append('''
 /-- **Triple row `%s` of `F27_20_le`**: its `TripleBound` on the cut box, for every System of the file. -/
 theorem row {ι : Type} [Fintype ι] (S : System (Fin 2) ι) (hh : ∀ r, S.h r = ubar r)
