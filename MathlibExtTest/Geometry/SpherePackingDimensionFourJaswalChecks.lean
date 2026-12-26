@@ -101,6 +101,15 @@ depends on axioms: [propext,
 #print axioms ordinary
 
 /--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.captureA'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms captureA
+
+/--
 info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.tammes8'
 depends on axioms: [propext,
  Classical.choice,

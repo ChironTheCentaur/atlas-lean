@@ -654,9 +654,9 @@ def JaswalCapBContract (C : JaswalCheckProps) : Prop :=
   D4Packing.Capture.Files.CapBOrbitSound C.capBOrbit
 
 /-- **What of the hypotheses is still open in ATLAS.** The fields of `JaswalHypotheses C` that
-are not proved: `captureB` and 20 restated checks. The thirteen proved checks (`tri9`, `tri10`,
+are not proved: `captureB` and 19 restated checks. The fourteen proved checks (`tri9`, `tri10`,
 `tri11`, `lines`, `exclusions`, `boxes`, `cover18`, `near`, `thirtyThree`, `radial`, `level`,
-`c2725`, `ordinary`) and both Tammes values are left out;
+`c2725`, `ordinary`, `captureA`) and both Tammes values are left out;
 `SpherePackingDimensionFourJaswalChecks.jaswalHypotheses_iff_open` shows
 `JaswalHypotheses C ↔ JaswalOpen C`. -/
 structure JaswalOpen (C : JaswalCheckProps) : Prop where
@@ -666,8 +666,6 @@ structure JaswalOpen (C : JaswalCheckProps) : Prop where
   mixedA : D4Packing.Reduction.MixedACheck
   /-- `HYPOTHESES.md` row `reduction.mixedB`, restated verbatim (`MixedBCheck`). -/
   mixedB : D4Packing.Reduction.MixedBCheck
-  /-- `HYPOTHESES.md` row `captureA`, restated verbatim (`CapADataCheck`). -/
-  captureA : SpherePackingDimensionFour.Capture.CapADataCheck
   /-- `HYPOTHESES.md` row `captureB`: Jaswal's `CapBDataCheck`, or the other certificate
   `C.capBOrbit` (Sky's directive; it counts through `JaswalCapBContract C`). -/
   captureB : D4Packing.Capture.Files.CapBDataCheck ∨ C.capBOrbit
