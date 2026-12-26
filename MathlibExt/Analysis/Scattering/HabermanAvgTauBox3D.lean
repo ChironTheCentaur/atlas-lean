@@ -394,4 +394,20 @@ theorem lintegral_tau_rot_lowMod_le (F : HabFrame) {T ν a lam : ℝ} (hT : 0 < 
   have : 0 ≤ T * boxC a := by positivity
   nlinarith
 
+theorem measurable_indTU_TUX (F : HabFrame) (ν : ℝ) :
+    Measurable fun p : (ℝ × Rot) × R3 => indTU F ν p.1.1 p.1.2 p.2 := by
+  have hc : Continuous fun p : (ℝ × Rot) × R3 => habMod p.1.1 F (rotU p.1.2⁻¹ (freq p.2)) :=
+    (continuous_habMod_tau F).comp ((continuous_fst.comp continuous_fst).prodMk
+      (continuous_rotU_inv_apply.comp ((continuous_snd.comp continuous_fst).prodMk
+        (continuous_snd.const_smul (2 * Real.pi)))))
+  have hS : MeasurableSet {p : (ℝ × Rot) × R3 | habMod p.1.1 F (rotU p.1.2⁻¹ (freq p.2)) ≤ ν} :=
+    measurableSet_le hc.measurable measurable_const
+  have e : (fun p : (ℝ × Rot) × R3 => indTU F ν p.1.1 p.1.2 p.2) =
+      {p : (ℝ × Rot) × R3 | habMod p.1.1 F (rotU p.1.2⁻¹ (freq p.2)) ≤ ν}.indicator 1 := by
+    funext p
+    by_cases hx : habMod p.1.1 F (rotU p.1.2⁻¹ (freq p.2)) ≤ ν
+    · unfold indTU; rw [indicator_of_mem (by exact hx), indicator_of_mem (by exact hx)]; rfl
+    · unfold indTU; rw [indicator_of_notMem (by exact hx), indicator_of_notMem (by exact hx)]
+  rw [e]; exact measurable_one.indicator hS
+
 end MathlibExt.Analysis.Scattering.HabermanAvgInterp3D

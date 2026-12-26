@@ -8,6 +8,7 @@ module
 public import MathlibExt.Analysis.Scattering.UnboundedMagneticAqPieceI3D
 public import MathlibExt.Analysis.Scattering.UnboundedMagneticU1Full3D
 public import MathlibExt.Analysis.Scattering.HabermanAvgQavgRot3D
+public import MathlibExt.Analysis.Scattering.HabermanAvgTauBox3D
 
 /-!
 # Unbounded magnetic stability: pieces `II` and `IV` of Haberman's Lemma aq, averaged
@@ -1150,5 +1151,75 @@ theorem lintegral_rot_Yq_rate (F : HabFrame) {t ε τ : ℝ} (ht0 : 0 < t) (ht1 
     ∫⁻ U, Yq τ (F.map (rotU U)) K J ε g0 g ∂rotRho ≤
       Dq t g0 g * ENNReal.ofReal (rateII t τ) :=
   lintegral_rot_YqS_rate F ht0 ht1 hε hτ hK subset_rfl hJ hJlow hρ hg0 hg0m hs0 hg hgm hs
+
+/-! ### The `(τ, U)` average of `cutL2` (`λ ≍ τ`) -/
+
+theorem measurable_cutL2_tau_rot (F : HabFrame) {ν : ℝ} {G : R3 → ℂ} (hG1 : Integrable G)
+    (hG2 : MemLp G 2) (hGm : Measurable G) :
+    Measurable fun q : ℝ × Rot => cutL2 q.1 (F.map (rotU q.2)) ν G := by
+  have hh : Measurable fun ξ => ‖G ξ‖ₑ ^ 2 := hGm.eNorm.pow_const 2
+  have hfm : Measurable (Function.uncurry fun (q : ℝ × Rot) (ξ : R3) =>
+      HabermanAvgInterp3D.indTU F ν q.1 q.2 ξ * ‖G ξ‖ₑ ^ 2) :=
+    (HabermanAvgInterp3D.measurable_indTU_TUX F ν).mul (hh.comp measurable_snd)
+  have e : (fun q : ℝ × Rot => cutL2 q.1 (F.map (rotU q.2)) ν G) = fun q =>
+      (∫⁻ ξ, HabermanAvgInterp3D.indTU F ν q.1 q.2 ξ * ‖G ξ‖ₑ ^ 2) ^ (1 / 2 : ℝ) := by
+    funext q
+    rw [cutL2_eq_rpow _ hG1 hG2]
+    congr 1
+    exact lintegral_congr fun ξ => lowSet_map_indicator q.1 ν F q.2 _ ξ
+  rw [e]
+  exact (hfm.lintegral_prod_right').pow_const _
+
+/-- **Averaged `cutL2` over `τ ∈ [T, 2T]` and rotations** (`λ ≍ τ`):
+`∫_τ ∫_U cutL2 ≤ T · (boxC a (2ν/λ)²)^{1/2} ‖G‖₂` for `G` on `λ/2 ≤ |2πξ|`, `T ≤ a|2πξ|`. -/
+theorem lintegral_tau_rot_cutL2_le (F : HabFrame) {T ν a lam : ℝ} (hT : 0 < T) (ha : 1 ≤ a)
+    (hν0 : 0 ≤ ν) (hlam : 0 < lam) {G : R3 → ℂ} (hG1 : Integrable G) (hG2 : MemLp G 2)
+    (hGm : Measurable G) (hsupp : ∀ ξ, G ξ ≠ 0 → lam / 2 ≤ ‖freq ξ‖ ∧ T ≤ a * ‖freq ξ‖) :
+    ∫⁻ τ in Icc T (2 * T), ∫⁻ U, cutL2 τ (F.map (rotU U)) ν G ∂rotRho ≤
+      ENNReal.ofReal T * (ENNReal.ofReal (HabermanAvgInterp3D.boxC a * (2 * ν / lam) ^ 2) ^
+        (1 / 2 : ℝ) * eLpNorm G 2 volume) := by
+  set μ := (volume.restrict (Icc T (2 * T))).prod rotRho
+  have hf := measurable_cutL2_tau_rot F (ν := ν) hG1 hG2 hGm
+  rw [← lintegral_prod _ hf.aemeasurable]
+  have hCS := ENNReal.lintegral_mul_le_Lp_mul_Lq μ (p := 2) (q := 2)
+    Real.HolderConjugate.two_two hf.aemeasurable (aemeasurable_const (b := (1 : ℝ≥0∞)))
+  simp only [Pi.mul_apply, mul_one, ENNReal.one_rpow, lintegral_const, one_mul] at hCS
+  refine hCS.trans ?_
+  have hμ : μ univ = ENNReal.ofReal T := by
+    rw [← univ_prod_univ, Measure.prod_prod, measure_univ (μ := rotRho), mul_one,
+      Measure.restrict_apply MeasurableSet.univ, univ_inter, Real.volume_Icc]
+    congr 1; ring
+  have hsq : ∫⁻ q, cutL2 q.1 (F.map (rotU q.2)) ν G ^ (2 : ℝ) ∂μ ≤
+      ENNReal.ofReal (T * (HabermanAvgInterp3D.boxC a * (2 * ν / lam) ^ 2)) *
+        ∫⁻ ξ, ‖G ξ‖ₑ ^ 2 := by
+    rw [lintegral_prod _ (hf.pow_const _).aemeasurable]
+    refine le_trans (le_of_eq ?_)
+      (HabermanAvgInterp3D.lintegral_tau_rot_lowMod_le F hT ha hν0 hlam hGm hsupp)
+    refine lintegral_congr fun τ => lintegral_congr fun U => ?_
+    rw [ENNReal.rpow_two, cutL2_sq_eq _ hG1 hG2]
+    rfl
+  have hT0 : ENNReal.ofReal T ≠ 0 := by simpa using hT
+  have hTt : ENNReal.ofReal T ≠ ⊤ := ENNReal.ofReal_ne_top
+  rw [hμ]
+  calc (∫⁻ q, cutL2 q.1 (F.map (rotU q.2)) ν G ^ (2 : ℝ) ∂μ) ^ (1 / 2 : ℝ) *
+        ENNReal.ofReal T ^ (1 / 2 : ℝ)
+      ≤ (ENNReal.ofReal (T * (HabermanAvgInterp3D.boxC a * (2 * ν / lam) ^ 2)) *
+          ∫⁻ ξ, ‖G ξ‖ₑ ^ 2) ^ (1 / 2 : ℝ) * ENNReal.ofReal T ^ (1 / 2 : ℝ) := by gcongr
+    _ = _ := by
+        have hG : (∫⁻ ξ, ‖G ξ‖ₑ ^ 2) ^ (1 / 2 : ℝ) = eLpNorm G 2 volume := by
+          rw [← eLpNorm_two_pow hG1.1, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
+          norm_num
+        have hTT : ENNReal.ofReal T ^ (1 / 2 : ℝ) * ENNReal.ofReal T ^ (1 / 2 : ℝ) =
+            ENNReal.ofReal T := by
+          rw [← ENNReal.rpow_add _ _ hT0 hTt]; norm_num
+        rw [ENNReal.ofReal_mul hT.le, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num),
+          ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), hG]
+        calc ENNReal.ofReal T ^ (1 / 2 : ℝ) *
+              ENNReal.ofReal (HabermanAvgInterp3D.boxC a * (2 * ν / lam) ^ 2) ^ (1 / 2 : ℝ) *
+              eLpNorm G 2 volume * ENNReal.ofReal T ^ (1 / 2 : ℝ)
+            = (ENNReal.ofReal T ^ (1 / 2 : ℝ) * ENNReal.ofReal T ^ (1 / 2 : ℝ)) *
+              (ENNReal.ofReal (HabermanAvgInterp3D.boxC a * (2 * ν / lam) ^ 2) ^ (1 / 2 : ℝ) *
+                eLpNorm G 2 volume) := by ring
+          _ = _ := by rw [hTT]
 
 end MathlibExt.Analysis.Scattering.HabermanAvgPieceII3D
