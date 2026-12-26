@@ -140,4 +140,350 @@ theorem aqIV_le_frame {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (K J : ℕ) (ε :
     unfold nuIV
     exact le_of_eq (by ring)
 
+
+/-! ### The `B`-part of `IV`: real arithmetic -/
+
+section RateIV
+
+open Real
+
+theorem min_le_rpow_mul {a b t : ℝ} (ha : 0 < a) (hb : 0 < b) (ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
+    min a b ≤ a ^ t * b ^ (1 - t) := by
+  have hm : 0 < min a b := lt_min ha hb
+  calc min a b = (min a b) ^ t * (min a b) ^ (1 - t) := by
+        rw [← Real.rpow_add hm]; simp
+    _ ≤ a ^ t * b ^ (1 - t) := by
+        exact mul_le_mul (Real.rpow_le_rpow hm.le (min_le_left _ _) ht0)
+          (Real.rpow_le_rpow hm.le (min_le_right _ _) (by linarith)) (by positivity)
+          (by positivity)
+
+theorem core_IV_eq {t ε l m s : ℝ} (hl : 0 < l) (hm : 0 < m) (hs : 0 < s) :
+    l ^ t * (m ^ (1 / 2 : ℝ) * s ^ (1 / 2 - 2 * ε) * l ^ (2 * ε)) ^ (1 - t) *
+        l ^ (-(3 * t / 4)) * (s * m) ^ (-(1 / 2 : ℝ)) =
+      l ^ (t / 4 + 2 * ε * (1 - t)) * m ^ (-(t / 2)) * s ^ (-(t / 2) - 2 * ε * (1 - t)) := by
+  rw [Real.rpow_def_of_pos (by positivity : 0 < s * m), Real.log_mul hs.ne' hm.ne']
+  simp only [Real.rpow_def_of_pos hl, Real.rpow_def_of_pos hm, Real.rpow_def_of_pos hs,
+    ← Real.exp_add, ← Real.exp_mul]
+  congr 1
+  ring
+
+/-- The real factor of the `B`-part of the `(k, j)` term of `IV`. -/
+def tIV (σ ε t : ℝ) (k j : ℕ) : ℝ :=
+  cutB ε (habLev σ j) ((2 : ℝ) ^ k) σ * ((2 : ℝ) ^ k) ^ (-(3 * t / 4)) *
+    (σ * habLev σ j) ^ (-(1 / 2 : ℝ))
+
+theorem tIV_nonneg {σ : ℝ} (hσ : 0 < σ) (ε t : ℝ) (k j : ℕ) : 0 ≤ tIV σ ε t k j := by
+  have hl : 0 < habLev σ j := by unfold habLev; positivity
+  have := (cutB_pos (ε := ε) hσ j k).le
+  unfold tIV; positivity
+
+theorem habLev_eq_mul {σ : ℝ} {j J : ℕ} (hj : j ≤ J) :
+    habLev σ j = habLev σ J * 2 ^ (J - j) := by
+  unfold habLev
+  have e : (2 : ℝ) ^ J = 2 ^ j * 2 ^ (J - j) := by rw [← pow_add, Nat.add_sub_cancel' hj]
+  rw [e]
+  have : (0 : ℝ) < 2 ^ (J - j) := by positivity
+  have : (0 : ℝ) < 2 ^ j := by positivity
+  field_simp
+
+theorem tIV_le {σ ε t : ℝ} (hσ : 0 < σ) (ht0 : 0 ≤ t) (ht1 : t ≤ 1) {J : ℕ}
+    {k j : ℕ} (hj : j ≤ J) :
+    tIV σ ε t k j ≤ ((2 : ℝ) ^ (t / 4 + 2 * ε * (1 - t))) ^ k *
+      (habLev σ J ^ (-(t / 2)) * ((2 : ℝ) ^ (-(t / 2))) ^ (J - j)) *
+      σ ^ (-(t / 2) - 2 * ε * (1 - t)) := by
+  have hm : 0 < habLev σ j := by unfold habLev; positivity
+  have hmJ : 0 < habLev σ J := by unfold habLev; positivity
+  have hl : (0 : ℝ) < 2 ^ k := by positivity
+  have hB := min_le_rpow_mul (a := (2 : ℝ) ^ k)
+    (b := habLev σ j ^ (1 / 2 : ℝ) * σ ^ (1 / 2 - 2 * ε) * ((2 : ℝ) ^ k) ^ (2 * ε)) hl
+    (by positivity) ht0 ht1
+  unfold tIV cutB
+  calc min ((2 : ℝ) ^ k) (habLev σ j ^ (1 / 2 : ℝ) * σ ^ (1 / 2 - 2 * ε) *
+          ((2 : ℝ) ^ k) ^ (2 * ε)) * ((2 : ℝ) ^ k) ^ (-(3 * t / 4)) *
+        (σ * habLev σ j) ^ (-(1 / 2 : ℝ))
+      ≤ ((2 : ℝ) ^ k) ^ t * (habLev σ j ^ (1 / 2 : ℝ) * σ ^ (1 / 2 - 2 * ε) *
+          ((2 : ℝ) ^ k) ^ (2 * ε)) ^ (1 - t) * ((2 : ℝ) ^ k) ^ (-(3 * t / 4)) *
+        (σ * habLev σ j) ^ (-(1 / 2 : ℝ)) := by gcongr
+    _ = ((2 : ℝ) ^ k) ^ (t / 4 + 2 * ε * (1 - t)) * habLev σ j ^ (-(t / 2)) *
+          σ ^ (-(t / 2) - 2 * ε * (1 - t)) := core_IV_eq hl hm hσ
+    _ = _ := by
+        rw [pow_rpow_swap (by norm_num), habLev_eq_mul hj,
+          Real.mul_rpow hmJ.le (by positivity), pow_rpow_swap (by norm_num)]
+
+theorem geom_rev_le {q : ℝ} (hq : 1 < q) (K : ℕ) :
+    ∑ k ∈ Finset.range (K + 1), q ^ k ≤ q ^ K * (1 / (1 - q⁻¹)) := by
+  have hq0 : 0 < q := by linarith
+  have hi0 : 0 ≤ q⁻¹ := by positivity
+  have hi1 : q⁻¹ < 1 := inv_lt_one_of_one_lt₀ hq
+  have e : ∑ k ∈ Finset.range (K + 1), q ^ k = q ^ K * ∑ i ∈ Finset.range (K + 1), q⁻¹ ^ i := by
+    rw [← Finset.sum_range_reflect, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i hi => ?_
+    have hiK : i ≤ K := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
+    rw [show K + 1 - 1 - i = K - i by omega, inv_pow, ← div_eq_mul_inv,
+      eq_div_iff (by positivity), ← pow_add, Nat.sub_add_cancel hiK]
+  rw [e]
+  gcongr
+  exact geom_range_le hi0 hi1 (K + 1)
+
+/-- The rate of the `B`-part of `IV`. -/
+def rateIVc (σ ε t : ℝ) (K J : ℕ) : ℝ :=
+  ((2 : ℝ) ^ K) ^ (t / 4 + 2 * ε * (1 - t)) *
+      (1 / (1 - ((2 : ℝ) ^ (t / 4 + 2 * ε * (1 - t)))⁻¹)) *
+    (habLev σ J ^ (-(t / 2)) * (1 / (1 - (2 : ℝ) ^ (-(t / 2))))) *
+    σ ^ (-(t / 2) - 2 * ε * (1 - t))
+
+theorem sum_tIV_le {σ ε t : ℝ} (hσ : 0 < σ) (hε : 0 ≤ ε) (ht0 : 0 < t) (ht1 : t ≤ 1)
+    (K J : ℕ) :
+    ∑ k ∈ Finset.range (K + 1), ∑ j ∈ Finset.range (J + 1), tIV σ ε t k j ≤
+      rateIVc σ ε t K J := by
+  have hmJ : 0 < habLev σ J := by unfold habLev; positivity
+  set a := t / 4 + 2 * ε * (1 - t)
+  have ha : 0 < a := by
+    have : 0 ≤ 2 * ε * (1 - t) := by have := sub_nonneg.2 ht1; positivity
+    simp only [a]; linarith
+  set q := (2 : ℝ) ^ a
+  set r := (2 : ℝ) ^ (-(t / 2))
+  have hq : 1 < q := Real.one_lt_rpow (by norm_num) ha
+  have hr0 : 0 ≤ r := by positivity
+  have hr1 : r < 1 := Real.rpow_lt_one_of_one_lt_of_neg (by norm_num) (by linarith)
+  set c := σ ^ (-(t / 2) - 2 * ε * (1 - t))
+  have hc : 0 ≤ c := by positivity
+  set m := habLev σ J ^ (-(t / 2))
+  have hm : 0 ≤ m := by positivity
+  calc ∑ k ∈ Finset.range (K + 1), ∑ j ∈ Finset.range (J + 1), tIV σ ε t k j
+      ≤ ∑ k ∈ Finset.range (K + 1), ∑ j ∈ Finset.range (J + 1), q ^ k * (m * r ^ (J - j)) * c :=
+        Finset.sum_le_sum fun k _ => Finset.sum_le_sum fun j hj =>
+          tIV_le hσ ht0.le ht1 (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj))
+    _ = (∑ k ∈ Finset.range (K + 1), q ^ k) * (m * ∑ j ∈ Finset.range (J + 1), r ^ j) * c := by
+        rw [Finset.sum_mul, Finset.sum_mul]
+        refine Finset.sum_congr rfl fun k _ => ?_
+        rw [← Finset.sum_range_reflect (fun j => r ^ j), Finset.mul_sum, Finset.mul_sum,
+          Finset.sum_mul]
+        refine Finset.sum_congr rfl fun j _ => ?_
+        rw [show J + 1 - 1 - j = J - j by omega]
+    _ ≤ (q ^ K * (1 / (1 - q⁻¹))) * (m * (1 / (1 - r))) * c := by
+        have h1 := geom_rev_le hq K
+        have h2 := geom_range_le hr0 hr1 (J + 1)
+        have : 0 ≤ ∑ k ∈ Finset.range (K + 1), q ^ k :=
+          Finset.sum_nonneg fun _ _ => by positivity
+        have : 0 ≤ q ^ K * (1 / (1 - q⁻¹)) := by
+          have : q⁻¹ < 1 := inv_lt_one_of_one_lt₀ hq
+          have : 0 < 1 - q⁻¹ := by linarith
+          positivity
+        gcongr
+    _ = rateIVc σ ε t K J := by
+        unfold rateIVc
+        rw [← pow_rpow_swap (by norm_num)]
+
+theorem lowB_eq {t ε τ : ℝ} (hτ : 0 < τ) (k j : ℕ) :
+    (32 : ℝ) ^ (1 / 2 : ℝ) * (4 * π * cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ / (2 * π * 2 ^ k)) *
+        ((2 : ℝ) ^ k) ^ (1 - 3 * t / 4) * sB τ j = 16 * tIV τ ε t k j := by
+  have hpi := Real.pi_pos
+  have hm : 0 < habLev τ j := by unfold habLev; positivity
+  have hl : (0 : ℝ) < 2 ^ k := by positivity
+  have e : 16 * 2 ^ j / τ ^ 2 = 2 / (τ * habLev τ j) := by
+    unfold habLev; field_simp; ring
+  unfold sB tIV
+  rw [e, Real.div_rpow (by norm_num) (by positivity),
+    Real.rpow_neg (x := τ * habLev τ j) (by positivity),
+    show (1 - 3 * t / 4) = 1 + (-(3 * t / 4)) by ring, Real.rpow_add hl, Real.rpow_one]
+  have h8 := sqrt32_mul_sqrt2
+  have hs : (τ * habLev τ j) ^ (1 / 2 : ℝ) ≠ 0 := by positivity
+  generalize (τ * habLev τ j) ^ (1 / 2 : ℝ) = S at hs ⊢
+  generalize ((2 : ℝ) ^ k) ^ (-(3 * t / 4)) = u
+  generalize cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ = B
+  have hl' : (2 : ℝ) ^ k ≠ 0 := hl.ne'
+  generalize (2 : ℝ) ^ k = l at hl' ⊢
+  generalize (32 : ℝ) ^ (1 / 2 : ℝ) = a at h8 ⊢
+  generalize (2 : ℝ) ^ (1 / 2 : ℝ) = c at h8 ⊢
+  field_simp
+  linear_combination (4 * B * u) * h8
+
+end RateIV
+
+/-! ### Piece `IV`, rotation-averaged, low ladder steps -/
+
+theorem habLev_le_of_not_isI {ε τ : ℝ} (hε : ε ≤ 1 / 2) (hτ : 0 < τ) {k j : ℕ}
+    (hkτ : 4 * Real.pi * 2 ^ k ≤ τ / 4) (h : ¬ isI ε τ k j) :
+    habLev τ j ≤ τ / (16 * Real.pi) := by
+  unfold isI at h
+  replace h := not_le.mp h
+  have hpi := Real.pi_pos
+  have h3 := Real.pi_gt_three
+  have hl0 : (0 : ℝ) ≤ 2 ^ k := by positivity
+  have hq : (2 : ℝ) ^ k / τ ≤ 1 / (16 * Real.pi) := by
+    rw [div_le_div_iff₀ hτ (by positivity)]; nlinarith
+  have hq1 : (2 : ℝ) ^ k / τ ≤ 1 := hq.trans (by rw [div_le_one (by positivity)]; nlinarith)
+  have hA : cutA ε ((2 : ℝ) ^ k) τ ≤ τ / (16 * Real.pi) := by
+    rw [cutA_eq hl0 hτ]
+    have : ((2 : ℝ) ^ k / τ) ^ (2 - 2 * ε) ≤ ((2 : ℝ) ^ k / τ) ^ (1 : ℝ) :=
+      Real.rpow_le_rpow_of_exponent_ge (by positivity) hq1 (by linarith)
+    rw [Real.rpow_one] at this
+    calc τ * ((2 : ℝ) ^ k / τ) ^ (2 - 2 * ε) ≤ τ * (1 / (16 * Real.pi)) :=
+          mul_le_mul_of_nonneg_left (this.trans hq) hτ.le
+      _ = τ / (16 * Real.pi) := by ring
+  exact h.le.trans hA
+
+theorem nuIV_le {ε τ : ℝ} (hτ : 0 < τ) (k j : ℕ) :
+    nuIV τ ε k j ≤ nuII τ j + 4 * Real.pi * cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ := by
+  have hpi := Real.pi_pos
+  have hm : 0 < habLev τ j := by unfold habLev; positivity
+  have hB := cutB_pos (ε := ε) hτ j k
+  have : max (habLev τ j) (cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ) ≤
+      habLev τ j + cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ :=
+    max_le (by linarith) (by linarith)
+  unfold nuIV nuII
+  nlinarith
+
+theorem nuIV_nonneg {ε τ : ℝ} (hτ : 0 < τ) (k j : ℕ) : 0 ≤ nuIV τ ε k j := by
+  have hpi := Real.pi_pos
+  have hm : 0 < habLev τ j := by unfold habLev; positivity
+  have : 0 ≤ max (habLev τ j) (cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ) := le_max_of_le_left hm.le
+  unfold nuIV; positivity
+
+theorem nuIV_le_tau {ε τ : ℝ} (hε : ε ≤ 1 / 2) (hτ : 0 < τ) {k j : ℕ}
+    (hkτ : 4 * Real.pi * 2 ^ k ≤ τ / 4) (h : ¬ isI ε τ k j) : nuIV τ ε k j ≤ τ := by
+  have hpi := Real.pi_pos
+  have h3 := Real.pi_gt_three
+  have hμ := habLev_le_of_not_isI hε hτ hkτ h
+  have hB : cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ ≤ τ / (16 * Real.pi) := by
+    refine (min_le_left _ _).trans ?_
+    rw [le_div_iff₀ (by positivity)]; nlinarith
+  have hmax : max (habLev τ j) (cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ) ≤ τ / (16 * Real.pi) :=
+    max_le hμ hB
+  have e : τ / (16 * Real.pi) + 4 * Real.pi * (τ / (16 * Real.pi)) =
+      τ / (16 * Real.pi) + τ / 4 := by
+    field_simp; ring
+  have h16 : τ / (16 * Real.pi) ≤ τ / 4 := by
+    rw [div_le_div_iff₀ (by positivity) (by norm_num)]; nlinarith
+  unfold nuIV
+  calc habLev τ j + 4 * Real.pi * max (habLev τ j) (cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ)
+      ≤ τ / (16 * Real.pi) + 4 * Real.pi * (τ / (16 * Real.pi)) := by gcongr
+    _ ≤ τ := by rw [e]; linarith
+
+
+/-- **Piece `IV`, rotation-averaged, low ladder steps** (`4π 2^k ≤ τ/4` on `s`, `μ_J ≤ 1`,
+`A(1) ≤ μ_J`): `∫_U YIVq ≤ Dq · (rateII + 16 · rateIVc)`. -/
+theorem lintegral_rot_YIVq_low (F : HabFrame) {t ε τ : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1)
+    (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 8) (hτ : 0 < τ) {s : Finset ℕ}
+    (hs : ∀ k ∈ s, 4 * Real.pi * 2 ^ k ≤ τ / 4) {K : ℕ} (hsK : s ⊆ Finset.range (K + 1)) {J : ℕ}
+    (hJ : habLev τ J ≤ 1) (hJlow : cutA ε 1 τ ≤ habLev τ J) {ρ : ℝ} (hρ : ρ ≤ 1)
+    {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ} (hg0 : Integrable g0) (hg0m : Measurable g0)
+    (hs0 : Function.support g0 ⊆ Metric.closedBall 0 ρ) (hg : ∀ i, Integrable (g i))
+    (hgm : ∀ i, Measurable (g i)) (hsg : ∀ i, Function.support (g i) ⊆ Metric.closedBall 0 ρ) :
+    ∫⁻ U, YIVq τ (F.map (rotU U)) s J ε g0 g ∂rotRho ≤
+      Dq t g0 g * ENNReal.ofReal (rateII t τ) +
+        Dq t g0 g * ENNReal.ofReal (16 * rateIVc τ ε t K J) := by
+  have hpi := Real.pi_pos
+  have hm : ∀ k j, Measurable fun U : Rot => (if isI ε τ k j then 0 else
+      qFac τ (F.map (rotU U)) (nuIV τ ε k j) k g0 g * shellR τ J j) := by
+    intro k j
+    by_cases h : isI ε τ k j
+    · simp only [h, ↓reduceIte]; exact measurable_const
+    · simp only [h, ↓reduceIte]; exact (measurable_qFac_rot F τ _ k hg0 hg).mul_const _
+  set IIt : ℕ → ℕ → ℝ≥0∞ := fun k j => if isI ε τ k j then 0 else
+    ENNReal.ofReal (32 * (nuII τ j / (2 * Real.pi * 2 ^ k)) ^ 2) ^ (1 / 2 : ℝ) *
+      qSum k g0 g * shellR τ J j with hIIt
+  have hterm : ∀ k ∈ s, ∀ j ∈ Finset.range (J + 1),
+      ∫⁻ U, (if isI ε τ k j then 0 else
+        qFac τ (F.map (rotU U)) (nuIV τ ε k j) k g0 g * shellR τ J j) ∂rotRho ≤
+      IIt k j + Dq t g0 g * ENNReal.ofReal (16 * tIV τ ε t k j) := by
+    intro k hk j hj
+    have hjJ : j ≤ J := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
+    by_cases h : isI ε τ k j
+    · simp [h]
+    · simp only [h, ↓reduceIte, hIIt]
+      have hk1 : 1 ≤ k := by
+        rcases Nat.eq_zero_or_pos k with h0 | h0
+        · exact absurd (h0 ▸ isI_zero hjJ hJlow hτ) h
+        · exact h0
+      have hkτ := hs k hk
+      have hl : (0 : ℝ) < 2 * Real.pi * 2 ^ k := by positivity
+      have hB := cutB_pos (ε := ε) hτ j k
+      rw [lintegral_mul_const _ (measurable_qFac_rot F τ _ k hg0 hg)]
+      have h1 := lintegral_rot_qFac_le F hτ (nuIV_nonneg hτ k j)
+        (nuIV_le_tau (by linarith) hτ hkτ h) hk1 hkτ hg0 hg
+      have hnu := nuIV_le (ε := ε) hτ k j
+      have hn0 := nuII_nonneg hτ j
+      -- the cut factor splits into the `II` factor and the `B` factor
+      have hsplit : ENNReal.ofReal (32 * (nuIV τ ε k j / (2 * Real.pi * 2 ^ k)) ^ 2) ^ (1 / 2 : ℝ) ≤
+          ENNReal.ofReal (32 * (nuII τ j / (2 * Real.pi * 2 ^ k)) ^ 2) ^ (1 / 2 : ℝ) +
+          ENNReal.ofReal ((32 : ℝ) ^ (1 / 2 : ℝ) *
+            (4 * Real.pi * cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ / (2 * Real.pi * 2 ^ k))) := by
+        rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num),
+          ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num),
+          sqrt32_sq (by have := nuIV_nonneg (ε := ε) hτ k j; positivity),
+          sqrt32_sq (by positivity), ← ENNReal.ofReal_add (by positivity) (by positivity)]
+        refine ENNReal.ofReal_le_ofReal ?_
+        rw [← mul_add, ← add_div]
+        gcongr
+      have hq := qSum_le ht0 ht1 k hρ hg0 hg0m hs0 hg hgm hsg
+      have hsh := shellR_le_sB hτ le_rfl hjJ (hJ.trans (by norm_num))
+      calc (∫⁻ U, qFac τ (F.map (rotU U)) (nuIV τ ε k j) k g0 g ∂rotRho) * shellR τ J j
+          ≤ (ENNReal.ofReal (32 * (nuIV τ ε k j / (2 * Real.pi * 2 ^ k)) ^ 2) ^ (1 / 2 : ℝ) *
+              qSum k g0 g) * shellR τ J j := by gcongr; exact h1
+        _ ≤ ((ENNReal.ofReal (32 * (nuII τ j / (2 * Real.pi * 2 ^ k)) ^ 2) ^ (1 / 2 : ℝ) +
+              ENNReal.ofReal ((32 : ℝ) ^ (1 / 2 : ℝ) *
+                (4 * Real.pi * cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ / (2 * Real.pi * 2 ^ k)))) *
+              qSum k g0 g) * shellR τ J j := by gcongr
+        _ = ENNReal.ofReal (32 * (nuII τ j / (2 * Real.pi * 2 ^ k)) ^ 2) ^ (1 / 2 : ℝ) *
+              qSum k g0 g * shellR τ J j +
+            ENNReal.ofReal ((32 : ℝ) ^ (1 / 2 : ℝ) *
+                (4 * Real.pi * cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ / (2 * Real.pi * 2 ^ k))) *
+              qSum k g0 g * shellR τ J j := by ring
+        _ ≤ ENNReal.ofReal (32 * (nuII τ j / (2 * Real.pi * 2 ^ k)) ^ 2) ^ (1 / 2 : ℝ) *
+              qSum k g0 g * shellR τ J j +
+            ENNReal.ofReal ((32 : ℝ) ^ (1 / 2 : ℝ) *
+                (4 * Real.pi * cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ / (2 * Real.pi * 2 ^ k))) *
+              (Dq t g0 g * ENNReal.ofReal (((2 : ℝ) ^ k) ^ (1 - 3 * t / 4))) *
+              ENNReal.ofReal (sB τ j) := by gcongr
+        _ = _ := by
+            have hA : 0 ≤ (32 : ℝ) ^ (1 / 2 : ℝ) *
+                (4 * Real.pi * cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ / (2 * Real.pi * 2 ^ k)) := by
+              positivity
+            have hL : 0 ≤ ((2 : ℝ) ^ k) ^ (1 - 3 * t / 4) := by positivity
+            rw [← lowB_eq hτ k j, ENNReal.ofReal_mul (mul_nonneg hA hL), ENNReal.ofReal_mul hA]
+            ring
+  have hII : ∑ k ∈ s, ∑ j ∈ Finset.range (J + 1), IIt k j ≤
+      Dq t g0 g * ENNReal.ofReal (rateII t τ) := by
+    rcases s.eq_empty_or_nonempty with h0 | hne
+    · subst h0; simp
+    · have hK0 := hs _ (s.max'_mem hne)
+      have hKτ : (2 : ℝ) ^ s.max' hne ≤ τ := by
+        have := Real.pi_gt_three
+        have : (0 : ℝ) ≤ 2 ^ s.max' hne := by positivity
+        nlinarith
+      exact sumII_le ht0 ht1 hε hτ hKτ (fun k hk => Finset.mem_range.2
+        (Nat.lt_succ_of_le (s.le_max' k hk))) hJ hρ hg0 hg0m hs0 hg hgm hsg
+  have hIV : ∑ k ∈ s, ∑ j ∈ Finset.range (J + 1), tIV τ ε t k j ≤ rateIVc τ ε t K J :=
+    (Finset.sum_le_sum_of_subset_of_nonneg hsK fun k _ _ =>
+      Finset.sum_nonneg fun j _ => tIV_nonneg hτ ε t k j).trans (sum_tIV_le hτ hε0 ht0 ht1 K J)
+  unfold YIVq
+  rw [lintegral_finsetSum _ fun k _ => Finset.measurable_sum _ fun j _ => hm k j]
+  calc ∑ k ∈ s, ∫⁻ U, ∑ j ∈ Finset.range (J + 1), (if isI ε τ k j then 0 else
+          qFac τ (F.map (rotU U)) (nuIV τ ε k j) k g0 g * shellR τ J j) ∂rotRho
+      ≤ ∑ k ∈ s, ∑ j ∈ Finset.range (J + 1),
+          (IIt k j + Dq t g0 g * ENNReal.ofReal (16 * tIV τ ε t k j)) := by
+        refine Finset.sum_le_sum fun k hk => ?_
+        rw [lintegral_finsetSum _ fun j _ => hm k j]
+        exact Finset.sum_le_sum fun j hj => hterm k hk j hj
+    _ = ∑ k ∈ s, ∑ j ∈ Finset.range (J + 1), IIt k j +
+          ∑ k ∈ s, ∑ j ∈ Finset.range (J + 1), Dq t g0 g * ENNReal.ofReal (16 * tIV τ ε t k j) := by
+        simp only [Finset.sum_add_distrib]
+    _ ≤ _ := by
+        refine add_le_add hII ?_
+        have hnn : ∀ k j, 0 ≤ 16 * tIV τ ε t k j := fun k j => by
+          have := tIV_nonneg hτ ε t k j; positivity
+        calc ∑ k ∈ s, ∑ j ∈ Finset.range (J + 1), Dq t g0 g * ENNReal.ofReal (16 * tIV τ ε t k j)
+            = Dq t g0 g * ENNReal.ofReal (∑ k ∈ s, ∑ j ∈ Finset.range (J + 1),
+                16 * tIV τ ε t k j) := by
+              rw [ENNReal.ofReal_sum_of_nonneg fun k _ => Finset.sum_nonneg fun j _ => hnn k j,
+                Finset.mul_sum]
+              refine Finset.sum_congr rfl fun k _ => ?_
+              rw [ENNReal.ofReal_sum_of_nonneg fun j _ => hnn k j, Finset.mul_sum]
+          _ ≤ _ := by
+              gcongr
+              simp only [← Finset.mul_sum]
+              linarith
+
 end MathlibExt.Analysis.Scattering.HabermanAvgPieceIV3D
