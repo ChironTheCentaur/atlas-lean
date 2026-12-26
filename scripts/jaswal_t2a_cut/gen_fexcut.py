@@ -36,6 +36,7 @@ ap.add_argument('--Cm', type=int, default=24)
 ap.add_argument('--depth', type=int, default=40)
 ap.add_argument('--plant', default='')
 ap.add_argument('--chunk', type=int, default=500)
+ap.add_argument('--maxboxes', type=int, default=200000)
 ap.add_argument('--stats', default='')
 ap.add_argument('--egroup', type=float, default=6e7)  # elevation cost budget per group (n0 n1 n2 F); 0 = one level
 args = ap.parse_args()
@@ -433,7 +434,7 @@ def search(xx, yy, depth):
     if lf is not None:
         stats[lf if isinstance(lf, str) else 'M'] += 1
         return lf
-    if depth >= args.depth or stats['boxes'] > 200000:
+    if depth >= args.depth or stats['boxes'] > args.maxboxes:
         stats['fail'] += 1
         return 'F'
     a = live[depth % len(live)]
@@ -535,6 +536,7 @@ at its own degree grid, elevated into the root, and the engine's tree.
 
 set_option autoImplicit false
 set_option maxRecDepth 100000
+set_option maxHeartbeats 0
 set_option Elab.async false
 
 namespace %s
@@ -598,7 +600,7 @@ L.append('private theorem hcut : cutOK CutTab.P ubar tt Fc (CutTab.bq tt) (CutTa
 L.append('private theorem ht : tt ∈ tab.ts := by decide')
 L.append('private theorem hg3 : (CutTab.cpieces tt Fc Jc cl).all FExBridge.g3ok = true := by\n  decide +kernel')
 L.append('private theorem hc : cfg.Good := by decide')
-L.append('private theorem hps : ps.map Prod.fst = CutTab.fpieces tt Fc Jc cl := by rfl')
+L.append('private theorem hps : ps.map Prod.fst = CutTab.fpieces tt Fc Jc cl := by\n  decide +kernel')
 for j, p in enumerate(PD):
     L.append('private theorem hp_%d :\n    bindFExScaled cp_%d CutTab.P 2 (pcs.getD %d (.c 0 [])) ks_%d %d\n      (%d + %d) %d x_%d = true := by\n  decide +kernel'
              % (j, j, j, j, p['F'], shL, extra, shR, j))

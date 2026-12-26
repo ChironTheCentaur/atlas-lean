@@ -32,6 +32,7 @@ def main : IO Unit := do
   let lo := ((← IO.getEnv "DUMP_LO").bind String.toNat?).getD 0
   let hi := ((← IO.getEnv "DUMP_HI").bind String.toNat?).getD 1000000
   let gi ← IO.mkRef 0
+  let skipM := (← IO.getEnv "DUMP_SKIPMMM").isSome || (← System.FilePath.pathExists "/home/user/w/SKIPMMM")
   let h ← IO.FS.Handle.mk (out.getD "/tmp/dump.tsv") .write
   h.putStrLn s!"P\t{PP}"
   let ts := tab.ts
@@ -50,7 +51,7 @@ def main : IO Unit := do
       let cid := s!"{base}_c{k}"
       let g ← gi.get
       gi.set (g + 1)
-      if (only.isNone && lo ≤ g && g < hi) || only == some cid then
+      if ((only.isNone && lo ≤ g && g < hi) || only == some cid) && !(skipM && (cid.splitOn "_mmm_").length > 1) then
         let ps := CutTab.fpieces t F J cl
         h.putStrLn s!"{cid}\tOK\t0\t{CutTab.fOK t F J cl}"
         for (j, e) in (List.range ps.length).zip ps do
