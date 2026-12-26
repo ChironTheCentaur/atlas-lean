@@ -670,4 +670,128 @@ theorem tendsto_pair_lpLow {G : R3 → ℂ} (hG : Integrable G) (u v : 𝓢(R3, 
     · rw [norm_smul, Real.norm_of_nonneg (by positivity), inv_mul_le_iff₀ (by positivity)]
       linarith
 
+theorem eLpNorm_mcut_three_ne_top {N : ℝ} (hN : 0 < N) (m : 𝓢(R3, ℂ)) {G : R3 → ℂ}
+    (hG : Integrable G) (hG2 : eLpNorm G 2 volume ≠ ⊤) :
+    eLpNorm (mcut m N G) 3 volume ≠ ⊤ := by
+  refine ne_top_of_le_ne_top ?_ (eLpNorm_mcut_three_le_two hN m hG)
+  refine ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ENNReal.mul_ne_top
+    (ENNReal.rpow_ne_top_of_nonneg (by norm_num) ?_)
+    (ENNReal.rpow_ne_top_of_nonneg (by norm_num) ?_))) hG2
+  · rw [← SchwartzMap.fourierInv_coe]; exact ((𝓕⁻ m : 𝓢(R3, ℂ)).memLp 1).eLpNorm_ne_top
+  · rw [← SchwartzMap.fourierInv_coe]; exact ((𝓕⁻ m : 𝓢(R3, ℂ)).memLp 2).eLpNorm_ne_top
+
+/-- **Low piece of an `L²` potential**:
+`τ |∫ mcut m N G · u v̄| ≤ C N^{1/2}(1 + N^{1-2a} + N^{1/3}) ‖G‖₂ XX` for `m` cut at `‖η‖ < 2`. -/
+theorem pair_band_two_le {a : ℝ} (ha14 : 1 / 4 < a) (ha3 : a < 1 / 3) (m : 𝓢(R3, ℂ))
+    (hm : ∀ η, 2 ≤ ‖η‖ → m η = 0) :
+    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ {τ : ℝ}, 8 ≤ τ → ∀ (F : HabFrame) {N : ℝ}, 0 < N →
+      ∀ {G : R3 → ℂ}, Integrable G → eLpNorm G 2 volume ≠ ⊤ → ∀ (u v : 𝓢(R3, ℂ)),
+      ENNReal.ofReal τ * ‖∫ x, mcut m N G x * u x * conj (v x)‖ₑ ≤
+        C * ENNReal.ofReal (N ^ (1 - 1 / 2 : ℝ) * (1 + N ^ (1 - 2 * a) + N ^ (1 / 3 : ℝ))) *
+          eLpNorm G 2 volume *
+          (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) := by
+  obtain ⟨Cb, hCb, hb⟩ := habZero_band ha14 ha3
+  set L := eLpNorm (𝓕⁻ (m : R3 → ℂ)) 1 volume ^ (2 / 3 : ℝ) *
+    eLpNorm (𝓕⁻ (m : R3 → ℂ)) 2 volume ^ (1 / 3 : ℝ)
+  have hL : L ≠ ⊤ := by
+    refine ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (by norm_num) ?_)
+      (ENNReal.rpow_ne_top_of_nonneg (by norm_num) ?_)
+    · rw [← SchwartzMap.fourierInv_coe]; exact ((𝓕⁻ m : 𝓢(R3, ℂ)).memLp 1).eLpNorm_ne_top
+    · rw [← SchwartzMap.fourierInv_coe]; exact ((𝓕⁻ m : 𝓢(R3, ℂ)).memLp 2).eLpNorm_ne_top
+  refine ⟨Cb * L, ENNReal.mul_ne_top hCb hL, ?_⟩
+  intro τ hτ8 F N hN G hG hG2 u v
+  refine (hb hτ8 F hN m hm hG (eLpNorm_mcut_three_ne_top hN m hG hG2) u v).trans ?_
+  calc Cb * ENNReal.ofReal (1 + N ^ (1 - 2 * a) + N ^ (1 / 3 : ℝ)) *
+        eLpNorm (mcut m N G) 3 volume *
+        (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ))
+      ≤ Cb * ENNReal.ofReal (1 + N ^ (1 - 2 * a) + N ^ (1 / 3 : ℝ)) *
+        (ENNReal.ofReal (N ^ (1 / 2 : ℝ)) * L * eLpNorm G 2 volume) *
+        (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) := by
+        gcongr; exact eLpNorm_mcut_three_le_two hN m hG
+    _ = _ := by
+        rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, ENNReal.ofReal_mul (by positivity)]
+        ring
+
+theorem integrable_cut_pair {N : ℝ} (hN : 0 < N) (m : 𝓢(R3, ℂ)) {G : R3 → ℂ}
+    (hG : Integrable G) (hG2 : eLpNorm G 2 volume ≠ ⊤) (u v : 𝓢(R3, ℂ)) :
+    Integrable (fun x => mcut m N G x * u x * conj (v x)) :=
+  integrable_mul_conj_of (integrable_mcut hN m hG).1 (eLpNorm_mcut_three_ne_top hN m hG hG2)
+    u.continuous.aestronglyMeasurable (u.memLp 6).eLpNorm_ne_top
+    v.continuous.aestronglyMeasurable (v.memLp 2).eLpNorm_ne_top
+
+/-- The low pairing as low part plus pieces. -/
+theorem pair_lpLow_eq_pieces {G : R3 → ℂ} (hG : Integrable G) (hG2 : eLpNorm G 2 volume ≠ ⊤)
+    (u v : 𝓢(R3, ℂ)) (M : ℕ) :
+    ∫ x, lpLow ((2 : ℝ) ^ M) G x * u x * conj (v x) =
+      (∫ x, lpLow 1 G x * u x * conj (v x)) +
+        ∑ k ∈ Finset.range M, ∫ x, lpPiece ((2 : ℝ) ^ (k + 1)) G x * u x * conj (v x) := by
+  rw [lpLow_eq_pieces G hG M, lowH_eq]
+  simp_rw [pieceH_eq]
+  have h1 : Integrable (fun x => lpLow 1 G x * u x * conj (v x)) :=
+    integrable_cut_pair one_pos lpBump hG hG2 u v
+  have h2 : ∀ k ∈ Finset.range M,
+      Integrable (fun x => lpPiece ((2 : ℝ) ^ (k + 1)) G x * u x * conj (v x)) :=
+    fun k _ => integrable_cut_pair (by positivity) dBump hG hG2 u v
+  rw [← integral_finsetSum _ h2, ← integral_add h1 (integrable_finsetSum _ h2)]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
+  simp only [Pi.add_apply, Finset.sum_apply, add_mul, Finset.sum_mul]
+
+/-- **The high tail**: for `2^K ≥ 2τ`,
+`|∫ G u v̄ − ∫ G_{≤2^K} u v̄| ≤ C ρ^{K+1} (1-ρ)⁻¹ ‖G‖₂ XX`, `ρ = 2^{-1/2}`. -/
+theorem pair_tail_le :
+    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ {τ : ℝ}, 8 ≤ τ → ∀ (F : HabFrame) {K : ℕ}, 2 * τ ≤ (2 : ℝ) ^ K →
+      ∀ {G : R3 → ℂ}, Integrable G → eLpNorm G 2 volume ≠ ⊤ → ∀ (u v : 𝓢(R3, ℂ)),
+      ‖(∫ x, G x * u x * conj (v x)) - ∫ x, lpLow ((2 : ℝ) ^ K) G x * u x * conj (v x)‖ₑ ≤
+        C * ENNReal.ofReal ((2 : ℝ) ^ (-(1 / 2) : ℝ)) ^ (K + 1) * eLpNorm G 2 volume *
+          (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) := by
+  obtain ⟨Ch, hCh, hh⟩ := pair_piece_high_le
+  set ρ : ℝ≥0∞ := ENNReal.ofReal ((2 : ℝ) ^ (-(1 / 2) : ℝ))
+  have hρ : ρ < 1 := by
+    simp only [ρ]; rw [ENNReal.ofReal_lt_one]
+    exact Real.rpow_lt_one_of_one_lt_of_neg (by norm_num) (by norm_num)
+  have hI : (1 - ρ)⁻¹ ≠ ⊤ := ENNReal.inv_ne_top.2 (tsub_pos_of_lt hρ).ne'
+  refine ⟨Ch * (1 - ρ)⁻¹, ENNReal.mul_ne_top hCh hI, ?_⟩
+  intro τ hτ8 F K hK G hG hG2 u v
+  set X := habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)
+  set G2 := eLpNorm G 2 volume
+  set f : ℕ → ℂ := fun M => ∫ x, lpLow ((2 : ℝ) ^ M) G x * u x * conj (v x)
+  set p : ℕ → ℂ := fun k => ∫ x, lpPiece ((2 : ℝ) ^ (k + 1)) G x * u x * conj (v x)
+  have hpk : ∀ k, K ≤ k → ‖p k‖ₑ ≤ Ch * ρ ^ (k + 1) * G2 * X := by
+    intro k hk
+    have hN : 4 * τ ≤ (2 : ℝ) ^ (k + 1) := by
+      rw [pow_succ]
+      have : (2 : ℝ) ^ K ≤ 2 ^ k := pow_le_pow_right₀ (by norm_num) hk
+      nlinarith
+    refine (hh hτ8 F hN hG hG2 u v).trans (le_of_eq ?_)
+    congr 3
+    simp only [ρ]
+    rw [← ENNReal.ofReal_pow (by positivity), ← Real.rpow_natCast ((2 : ℝ) ^ (-(1 / 2) : ℝ)),
+      ← Real.rpow_mul (by norm_num), ← Real.rpow_natCast (2 : ℝ), ← Real.rpow_mul (by norm_num),
+      mul_comm]
+  have hdiff : ∀ M, K ≤ M → ‖f M - f K‖ₑ ≤ Ch * (1 - ρ)⁻¹ * ρ ^ (K + 1) * G2 * X := by
+    intro M hM
+    have e : f M - f K = ∑ k ∈ Finset.Ico K M, p k := by
+      simp only [f, p, pair_lpLow_eq_pieces hG hG2 u v]
+      rw [Finset.sum_Ico_eq_sub _ hM]; ring
+    rw [e]
+    calc ‖∑ k ∈ Finset.Ico K M, p k‖ₑ ≤ ∑ k ∈ Finset.Ico K M, ‖p k‖ₑ := eNorm_sum_le _ _
+      _ ≤ ∑ k ∈ Finset.Ico K M, Ch * ρ ^ (k + 1) * G2 * X :=
+          Finset.sum_le_sum fun k hk => hpk k (Finset.mem_Ico.1 hk).1
+      _ = Ch * (∑ k ∈ Finset.Ico K M, ρ ^ (k + 1)) * G2 * X := by
+          rw [Finset.mul_sum, Finset.sum_mul, Finset.sum_mul]
+      _ ≤ Ch * (ρ ^ (K + 1) * (1 - ρ)⁻¹) * G2 * X := by
+          gcongr
+          rw [Finset.sum_Ico_eq_sum_range, ← ENNReal.tsum_geometric, ← ENNReal.tsum_mul_left]
+          refine (Summable.sum_le_tsum _ (fun _ _ => zero_le) CompleteLattice.summable).trans'
+            (le_of_eq (Finset.sum_congr rfl fun i _ => ?_))
+          rw [← pow_add]; congr 1; ring
+      _ = _ := by ring
+  have hlim := tendsto_pair_lpLow hG u v
+  have hcont : Tendsto (fun M => ‖f M - f K‖ₑ) atTop
+      (𝓝 ‖(∫ x, G x * u x * conj (v x)) - f K‖ₑ) :=
+    (continuous_eNorm.tendsto _).comp (hlim.sub_const (f K))
+  refine (le_of_tendsto hcont ((Filter.eventually_ge_atTop K).mono fun M hM => hdiff M hM)).trans
+    (le_of_eq ?_)
+  ring
+
 end MathlibExt.Analysis.Scattering.UnboundedMagneticUniformQ1A3D
