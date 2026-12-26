@@ -359,6 +359,7 @@ theorem tri_sum_mid {f w : R3 → ℂ} {ι : Type*} (s : Finset ι) {β : ι →
 /-! ### One `(k, j)` term of `V` -/
 
 open MathlibExt.Analysis.Scattering.UnboundedMagneticAqPieceIII3D
+open MathlibExt.Analysis.Scattering.UnboundedMagneticUniformA3D
 
 /-- The `m`-th dyadic band term of `V`, with the derivative moved onto `q`. -/
 def termV (τ : ℝ) (F : HabFrame) (J : ℕ) (g0 : R3 → ℂ) (g : Fin 3 → R3 → ℂ) (b : R3 → ℂ)
@@ -476,6 +477,144 @@ theorem termV_zero_le {τ : ℝ} (F : HabFrame) (J j : ℕ) {g0 : R3 → ℂ} {g
   · exact tri_le' (integrable_qLad 0 hg0).aestronglyMeasurable hβm hwm
   · exact tri_le' (integrable_fourierInv_dMul_piece _ (by positivity) (qm 0) (hg i)).aestronglyMeasurable
       hβm hwm
+
+
+/-! ### `L⁶` bounds of the modulation cuts from a shell gain `HabShellGain a C`
+
+Shells by the gain; the bottom `Q_{≤ habLev τ J}` (`habLev τ J ≤ 1`) by MS2's `eLpNorm_habTail_six_le`,
+which sums the shells below `1` (Haberman's `Q₁`). With `C = 10⁵/(2 - 6a)` the gain holds for every
+`a ∈ (1/6, 1/3)` (`habShellGain_body_of_lt_third`). -/
+
+/-- The `L⁶` factor of `vCut (modSet τ F J j) v`: `(C (μ_j/τ)^{6a})^{1/6}` on a shell, `lowConst · τ^{-a}`
+at the bottom. -/
+def Wv (a C τ : ℝ) (J j : ℕ) : ℝ :=
+  if j < J then (C * (habLev τ j / τ) ^ (6 * a)) ^ (1 / 6 : ℝ) else lowConst a C * τ ^ (-a)
+
+theorem eLpNorm_vCut_modSet_six_le {a C τ : ℝ} (hg : HabShellGain a C) (ha0 : 0 < a)
+    (ha : a ≤ 1 / 2) (hC : 0 ≤ C) (hτ : 0 < τ) (F : HabFrame) {J : ℕ} (hJ : habLev τ J ≤ 1)
+    (j : ℕ) (v : 𝓢(R3, ℂ)) :
+    eLpNorm (vCut (modSet τ F J j) v) 6 volume ≤
+      ENNReal.ofReal (Wv a C τ J j) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ) := by
+  unfold Wv
+  split_ifs with hj
+  · have e : vCut (modSet τ F J j) v = habQ τ F (habLev τ j) v := by
+      simp only [modSet, hj, ↓reduceIte]; rfl
+    rw [e]
+    refine (eLpNorm_habQ_six_le_of_gain hg hτ (habLev_pos hτ j) (eight_habLev_le hτ j) F v).trans ?_
+    rw [ENNReal.ofReal_rpow_of_nonneg (by have := habLev_pos hτ j; positivity) (by norm_num)]
+    gcongr
+    exact (le_tsum _ j).trans (tsum_habQX_le hτ F v)
+  · have e : vCut (modSet τ F J j) v =
+        𝓕⁻ ((habTail τ F J).indicator ⇑(𝓕 v : 𝓢(R3, ℂ))) := by
+      simp only [modSet, hj, ↓reduceIte]; rfl
+    rw [e]
+    refine (eLpNorm_habTail_six_le hg ha0 ha hC hτ F v hJ).trans ?_
+    gcongr
+    refine habXHat_mono F fun ξ => ?_
+    by_cases h : ξ ∈ habTail τ F J
+    · rw [indicator_of_mem h]
+    · rw [indicator_of_notMem h, norm_zero]; exact norm_nonneg _
+
+/-! ### `V` on any frame -/
+
+/-- The `(k, j)` factor of `V` (all its dyadic bands), without the amplitude and `v`. -/
+def vKJ (τ : ℝ) (F : HabFrame) (J : ℕ) (ε a C : ℝ) (g0 : R3 → ℂ) (g : Fin 3 → R3 → ℂ)
+    (k j : ℕ) : ℝ≥0∞ :=
+  if k = 0 then
+    q0V g0 g * ENNReal.ofReal ((cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ)⁻¹ * Wv a C τ J j)
+  else ∑ m ∈ Finset.range (nBand (cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ) ((2 : ℝ) ^ k)),
+    slabQ F (nuS (habLev τ j) (cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ * 2 ^ m)
+        (bandHi (cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ) ((2 : ℝ) ^ k) m)) ((2 : ℝ) ^ k) g0 g *
+      ENNReal.ofReal ((cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ * 2 ^ m)⁻¹ * Wv a C τ J j)
+
+/-- **The frame factor of `V`**: `‖aqV‖ ≤ YV · ‖∇b‖₂ · ‖v‖_{X^{1/2}}`; `YV` does not depend on `b` or `v`. -/
+def YV (τ : ℝ) (F : HabFrame) (K J : ℕ) (ε a C : ℝ) (g0 : R3 → ℂ) (g : Fin 3 → R3 → ℂ) : ℝ≥0∞ :=
+  ∑ k ∈ Finset.range (K + 1), ∑ j ∈ Finset.range (J + 1),
+    if isI ε τ k j then 0 else vKJ τ F J ε a C g0 g k j
+
+theorem cutB_pos {ε mu lam τ : ℝ} (hmu : 0 < mu) (hlam : 0 < lam) (hτ : 0 < τ) :
+    0 < cutB ε mu lam τ := by
+  unfold cutB; exact lt_min hlam (by positivity)
+
+theorem aqKJ_V_le {a C τ ε : ℝ} (hg : HabShellGain a C) (ha0 : 0 < a) (ha : a ≤ 1 / 2)
+    (hC : 0 ≤ C) (hτ : 0 < τ) (F : HabFrame) {J : ℕ} (hJ : habLev τ J ≤ 1) {j : ℕ} (hjJ : j ≤ J)
+    (k : ℕ) {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ} (hg0 : Integrable g0) (hg' : ∀ i, Integrable (g i))
+    {b : R3 → ℂ} (hb : Integrable b) (hbd : Differentiable ℝ b) (hb' : Integrable (fderiv ℝ b))
+    (hb2 : MemLp (fderiv ℝ b) 2 volume) {db : Fin 3 → R3 → ℂ}
+    (hdb : ∀ i, db i = fun x => fderiv ℝ b x (habE i)) (v : 𝓢(R3, ℂ)) :
+    ‖aqKJ τ F J g0 g (bBand (cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ) ((2 : ℝ) ^ k) b)
+        (fun i => bBand (cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ) ((2 : ℝ) ^ k) (db i)) v k j‖ₑ ≤
+      vKJ τ F J ε a C g0 g k j * eLpNorm (fderiv ℝ b) 2 volume *
+        habX τ F (1 / 2) v ^ (1 / 2 : ℝ) := by
+  have hl : (0 : ℝ) < 2 ^ k := by positivity
+  set B := cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ
+  have hB : 0 < B := cutB_pos (habLev_pos hτ j) hl hτ
+  have hBl : B ≤ (2 : ℝ) ^ k := min_le_left _ _
+  set D := eLpNorm (fderiv ℝ b) 2 volume
+  set Xh := habX τ F (1 / 2) v ^ (1 / 2 : ℝ)
+  have hW := eLpNorm_vCut_modSet_six_le hg ha0 ha hC hτ F hJ j v
+  have hWv : 0 ≤ Wv a C τ J j := by
+    unfold Wv lowConst; split_ifs
+    · exact Real.rpow_nonneg (by have := habLev_pos hτ j; positivity) _
+    · have : 0 ≤ 1 - (1 / 2 : ℝ) ^ a := by
+        rw [sub_nonneg]; exact Real.rpow_le_one (by norm_num) (by norm_num) ha0.le
+      have := Real.rpow_nonneg hC (1 / 6 : ℝ)
+      positivity
+  rw [aqKJ_V_eq hB hBl F J hg0 hg' hb hbd hb' hdb v j]
+  have hband : ∀ m, m < nBand B ((2 : ℝ) ^ k) →
+      eLpNorm (bBand (B * 2 ^ m) (bandHi B ((2 : ℝ) ^ k) m) b) 2 volume *
+      eLpNorm (vCut (modSet τ F J j) v) 6 volume ≤
+        ENNReal.ofReal ((B * 2 ^ m)⁻¹ * Wv a C τ J j) * D * Xh := fun m hm => by
+    have hc : B * 2 ^ m ≤ bandHi B ((2 : ℝ) ^ k) m :=
+      le_min (by gcongr; norm_num; omega) (lt_of_lt_nBand hB hm).le
+    calc _ ≤ ENNReal.ofReal (B * 2 ^ m)⁻¹ * D * (ENNReal.ofReal (Wv a C τ J j) * Xh) :=
+          mul_le_mul' (eLpNorm_bBand_two_le (by positivity) hc hb hbd hb' hb2 hdb) hW
+      _ = _ := by rw [ENNReal.ofReal_mul (by positivity)]; ring
+  unfold vKJ
+  split_ifs with hk
+  · subst hk
+    -- `nBand B 1 ≤ 1` bands, each bounded crudely; here we use the full band `[B, 1)`
+    rw [← aqKJ_V_eq hB hBl F J hg0 hg' hb hbd hb' hdb v j,
+      aqKJ_band_eq hB hl F J hg' hb hbd hb' hdb v 0 j]
+    have h1 := termV_zero_le (τ := τ) F J j hg0 hg' hb hB hl v
+    unfold termV at h1
+    refine h1.trans ?_
+    have hc := eLpNorm_bBand_two_le hB hBl hb hbd hb' hb2 hdb
+    calc q0V g0 g * (eLpNorm (bBand B ((2 : ℝ) ^ 0) b) 2 volume *
+          eLpNorm (vCut (modSet τ F J j) v) 6 volume)
+        ≤ q0V g0 g * (ENNReal.ofReal B⁻¹ * D * (ENNReal.ofReal (Wv a C τ J j) * Xh)) := by
+          gcongr
+      _ = _ := by rw [ENNReal.ofReal_mul (by positivity)]; ring
+  · have hk1 : 1 ≤ k := Nat.one_le_iff_ne_zero.2 hk
+    rw [Finset.sum_mul, Finset.sum_mul]
+    refine (eNorm_sum_le _ _).trans (Finset.sum_le_sum fun m hm => ?_)
+    have hc2 : 0 < bandHi B ((2 : ℝ) ^ k) m := lt_min (by positivity) hl
+    refine (termV_le hτ F hjJ hk1 hg0 hg' hb (by positivity) hc2 v).trans ?_
+    calc _ ≤ slabQ F (nuS (habLev τ j) (B * 2 ^ m) (bandHi B ((2 : ℝ) ^ k) m)) ((2 : ℝ) ^ k) g0 g *
+          (ENNReal.ofReal ((B * 2 ^ m)⁻¹ * Wv a C τ J j) * D * Xh) :=
+          mul_le_mul' le_rfl (hband m (Finset.mem_range.1 hm))
+      _ = _ := by ring
+
+/-- **Piece `V` on any frame** (H:l.776-805): `‖aqV‖ ≤ YV · ampNorm τ b · ‖v‖_{X^{1/2}}`. -/
+theorem aqV_le_frame {a C τ : ℝ} (hg : HabShellGain a C) (ha0 : 0 < a) (ha : a ≤ 1 / 2)
+    (hC : 0 ≤ C) (hτ : 0 < τ) (F : HabFrame) (K J : ℕ) (hJ : habLev τ J ≤ 1) (ε : ℝ)
+    {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ} (hg0 : Integrable g0) (hg' : ∀ i, Integrable (g i))
+    {b : R3 → ℂ} (hb : Integrable b) (hbd : Differentiable ℝ b) (hb' : Integrable (fderiv ℝ b))
+    (hb2 : MemLp (fderiv ℝ b) 2 volume) {db : Fin 3 → R3 → ℂ}
+    (hdb : ∀ i, db i = fun x => fderiv ℝ b x (habE i)) (v : 𝓢(R3, ℂ)) :
+    ‖aqV τ F K J ε g0 g b db v‖ₑ ≤
+      YV τ F K J ε a C g0 g * ampNorm τ b * habX τ F (1 / 2) v ^ (1 / 2 : ℝ) := by
+  unfold aqV YV
+  rw [Finset.sum_mul, Finset.sum_mul]
+  refine (eNorm_sum_le _ _).trans (Finset.sum_le_sum fun k _ => ?_)
+  rw [Finset.sum_mul, Finset.sum_mul]
+  refine (eNorm_sum_le _ _).trans (Finset.sum_le_sum fun j hj => ?_)
+  have hjJ : j ≤ J := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
+  split_ifs with h
+  · simp
+  · refine (aqKJ_V_le hg ha0 ha hC hτ F hJ hjJ k hg0 hg' hb hbd hb' hb2 hdb v).trans ?_
+    gcongr
+    exact UnboundedMagneticAqPieceHH3D.ampNorm_ge_two τ b
 
 
 end MathlibExt.Analysis.Scattering.HabermanAvgPieceV3D
