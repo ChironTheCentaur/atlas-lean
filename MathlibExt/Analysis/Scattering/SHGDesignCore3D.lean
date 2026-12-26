@@ -461,5 +461,3 @@ theorem leftInv_16 (J u : ℂ) (hJ : J ^ 2 = -1) (s : Fin 3 → Fin 6 → ℂ) :
   linear_combination (16*J*(s 1 5)*u^19 + 48*J*(s 1 5)*u^17 - 128*J*(s 1 5)*u^13 - 96*J*(s 1 5)*u^11 + 96*J*(s 1 5)*u^9 + 128*J*(s 1 5)*u^7 - 48*J*(s 1 5)*u^3 - 16*J*(s 1 5)*u - 4*(s 2 2)*u^20 + 84*(s 2 2)*u^16 + 256*(s 2 2)*u^14 + 280*(s 2 2)*u^12 - 280*(s 2 2)*u^8 - 256*(s 2 2)*u^6 - 84*(s 2 2)*u^4 + 4*(s 2 2) + 64*(s 0 5)*u^17 + 320*(s 0 5)*u^15 + 576*(s 0 5)*u^13 + 320*(s 0 5)*u^11 - 320*(s 0 5)*u^9 - 576*(s 0 5)*u^7 - 320*(s 0 5)*u^5 - 64*(s 0 5)*u^3) * hJ
 
 end MathlibExt.Analysis.Scattering.SHGDesignCore3D
-
--- gate control: comment only
