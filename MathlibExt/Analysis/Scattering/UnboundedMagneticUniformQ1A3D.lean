@@ -890,4 +890,65 @@ theorem habZero_two_decay {a : ℝ} (ha14 : 1 / 4 < a) (ha3 : a < 1 / 3) :
         add_le_add hLow' (hHigh.trans (by gcongr))
     _ = _ := by ring
 
+theorem sq_le_add_cube {x : ℝ} (hx : 0 ≤ x) : x ^ 2 ≤ x + x ^ 3 := by
+  rcases le_total x 1 with h | h
+  · nlinarith [mul_le_mul_of_nonneg_left h hx]
+  · nlinarith [mul_le_mul_of_nonneg_left h (sq_nonneg x)]
+
+/-- `A, B ∈ L¹ ∩ L³` gives `A B ∈ L¹`. -/
+theorem integrable_mul_of_L1_L3 {A B : R3 → ℂ} (hA : Integrable A) (hB : Integrable B)
+    (hA3 : MemLp A 3) (hB3 : MemLp B 3) : Integrable (fun x => A x * B x) := by
+  have iA := hA3.integrable_norm_rpow (by norm_num) (by norm_num)
+  have iB := hB3.integrable_norm_rpow (by norm_num) (by norm_num)
+  simp only [show (3 : ℝ≥0∞).toReal = 3 by norm_num] at iA iB
+  refine ((hA.norm.add iA).add (hB.norm.add iB)).mono' (hA.1.mul hB.1)
+    (Filter.Eventually.of_forall fun x => ?_)
+  simp only [norm_mul, Pi.add_apply]
+  have a0 := norm_nonneg (A x)
+  have b0 := norm_nonneg (B x)
+  have ha := sq_le_add_cube a0
+  have hb := sq_le_add_cube b0
+  rw [show (3 : ℝ) = (3 : ℕ) by norm_num, Real.rpow_natCast, Real.rpow_natCast]
+  nlinarith [sq_nonneg (‖A x‖ - ‖B x‖)]
+
+instance holder_four_four_two : ENNReal.HolderTriple 4 4 2 :=
+  ⟨by rw [← two_mul, show (4 : ℝ≥0∞) = 2 * 2 by norm_num, ENNReal.mul_inv (by simp) (by simp),
+    ← mul_assoc, ENNReal.mul_inv_cancel (by simp) (by simp), one_mul]⟩
+
+/-- **Q1, the `A_j A_k` term on every frame** (`1/3 < s ≤ 1`, no Sobolev embedding):
+`|∫ A B u v̄| ≤ C τ^{-1/12} (‖A‖₃ + D_s(A)^{1/3})(‖B‖₃ + D_s(B)^{1/3}) X(u)^½ X(v)^½`. -/
+theorem habAA_decay {s : ℝ} (hs : 1 / 3 < s) (hs1 : s ≤ 1) :
+    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ {τ : ℝ}, 8 ≤ τ → ∀ (F : HabFrame) {A B : R3 → ℂ},
+      Integrable A → Integrable B → MemLp A 3 → MemLp B 3 → slobD s A ≠ ⊤ → slobD s B ≠ ⊤ →
+      ∀ (u v : 𝓢(R3, ℂ)),
+      ‖∫ x, A x * B x * u x * conj (v x)‖ₑ ≤ C * ENNReal.ofReal (τ ^ (-(1 / 12 : ℝ))) *
+        (eLpNorm A 3 volume + slobD s A ^ (1 / 3 : ℝ)) *
+        (eLpNorm B 3 volume + slobD s B ^ (1 / 3 : ℝ)) *
+        (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) := by
+  obtain ⟨C4, hC4, h4⟩ := eLpNorm_four_le hs hs1
+  obtain ⟨C0, hC0, h0⟩ := habZero_two_decay (a := 7 / 24) (by norm_num) (by norm_num)
+  refine ⟨C0 * (C4 * C4), ENNReal.mul_ne_top hC0 (ENNReal.mul_ne_top hC4 hC4), ?_⟩
+  intro τ hτ8 F A B hA hB hA3 hB3 hDA hDB u v
+  set SA := eLpNorm A 3 volume + slobD s A ^ (1 / 3 : ℝ)
+  set SB := eLpNorm B 3 volume + slobD s B ^ (1 / 3 : ℝ)
+  have hA4 := h4 hA hDA
+  have hB4 := h4 hB hDB
+  have hSA : SA ≠ ⊤ := ENNReal.add_ne_top.2 ⟨hA3.eLpNorm_ne_top,
+    ENNReal.rpow_ne_top_of_nonneg (by norm_num) hDA⟩
+  have hSB : SB ≠ ⊤ := ENNReal.add_ne_top.2 ⟨hB3.eLpNorm_ne_top,
+    ENNReal.rpow_ne_top_of_nonneg (by norm_num) hDB⟩
+  have hG2 : eLpNorm (fun x => A x * B x) 2 volume ≤ (C4 * SA) * (C4 * SB) := by
+    have : (fun x => A x * B x) = A • B := rfl
+    rw [this]
+    exact (eLpNorm_smul_le_mul_eLpNorm hA.1 hB.1).trans (mul_le_mul' hA4 hB4)
+  have hG2f : eLpNorm (fun x => A x * B x) 2 volume ≠ ⊤ :=
+    ne_top_of_le_ne_top (ENNReal.mul_ne_top (ENNReal.mul_ne_top hC4 hSA)
+      (ENNReal.mul_ne_top hC4 hSB)) hG2
+  have h := h0 hτ8 F (integrable_mul_of_L1_L3 hA hB hA3 hB3) hG2f u v
+  rw [show -(2 * (7 / 24 : ℝ) - 1 / 2) = -(1 / 12) by norm_num] at h
+  calc _ ≤ _ := h
+    _ ≤ C0 * ENNReal.ofReal (τ ^ (-(1 / 12 : ℝ))) * ((C4 * SA) * (C4 * SB)) *
+          (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) := by gcongr
+    _ = _ := by ring
+
 end MathlibExt.Analysis.Scattering.UnboundedMagneticUniformQ1A3D
