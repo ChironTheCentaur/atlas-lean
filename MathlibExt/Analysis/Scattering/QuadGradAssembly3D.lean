@@ -329,13 +329,16 @@ lemma final_diff {a M : ℝ} (ha : 0 < a) {g : R3 → ℝ} (hg : ContDiff ℝ 2 
 
 /-! ### The frozen theorem -/
 
-/-- **Theorem Q** (R7c): log stability for `−Δu + ⟨A∇u,∇u⟩ + qu² = 0` on `(0,π)³`,
-with `C = 144κ²√(1+4M²)`, `κ = 78π + 1/2` (`δ₀` not explicit). Possibly new, medium confidence.
+/-- **Theorem Q** (R7c): log stability for `−Δu + ⟨A∇u,∇u⟩ + qu² = 0` on `(0,π)³`.
+`C = 144κ²√(1+4M²)`, `κ = 78π + 1/2`, is explicit and independent of `a`, `ρ₀`, `r₀`; `δ₀` exists
+but is not explicit. Possibly new, medium confidence.
 
-Caveats: (1) the data hypothesis `QGDataClose` covers *every* pair of small solutions, while
-only existence of small solutions is proved here (no uniqueness), so this is an implication
-from that hypothesis; (2) the coefficients are `C²` (the paper allows `H²`); (3) frequency zero
-is handled by one nearby frequency `(s,0,0)`, not by the paper's half-integer lattice. -/
+Caveats: (1) the hypothesis `QGDataClose` says *every pair of small solutions has δ-close Neumann
+data*. Uniqueness of small solutions is not formalized (only existence), so this is the usual
+DN-map closeness only where uniqueness holds; the frozen file's line on uniqueness is a paper
+claim (Prop. F), not a Lean fact. Non-vacuity of the hypothesis is shown only for `P₁ = P₂ = 0`
+(`qgDataClose_zero`). (2) The coefficients are `C²` (the paper allows `H²`). (3) Frequency zero is
+handled by one nearby frequency `(s,0,0)`, not by the paper's half-integer lattice. -/
 theorem quadGradStabThmQ : QuadGradStabThmQ := by
   intro a ha ha2 M hM ρ₀ r₀ hρ₀ hr₀
   obtain ⟨ρ₁, hρ₁, E, hE, hF⟩ := freq_bound ha ha2 M hr₀
