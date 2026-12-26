@@ -25,6 +25,10 @@ PL=${2:-}; CL=${CLOUD_LIST:-$G4/bigcell/CLOUD.tsv}
 [ -s "$CL" ] || printf 'slice\tpiece\tcell\tmax_piece_fields\n' > "$CL"
 # cloud: a cell that fits once split (see above); the cell's row goes to CLOUD_LIST once (flock)
 cloud() { local mf; mf=$(python3 -I scripts/jaswal_slices/cells/split_cell.py "$1" x --fields) || { echo "split_cell --fields failed on $1"; exit 1; }
+  # a cloud runner's part killed for memory (cloud-results/<K>.fail, oom=split): the cell goes to the PC, its row off
+  # CLOUD_LIST (12-26: S2385 T001_b1_k110 e181_c0, piece part about 19 GB, while e181_c1 of the same piece passed)
+  if grep -qs "oom=split" "${CLOUD_OUT:-$G4/bigcell/cloud-results}/${SL}_${PC}_$C.fail"; then
+    ( flock 8; awk -F'\t' -v s="$SL" -v p="$PC" -v c="$C" '!($1==s && $2==p && $3==c)' "$CL" > "$CL.new" && mv "$CL.new" "$CL" ) 8> "$CL.lock"; return 1; fi
   # a cell killed as split parts counts too (12-26: those kills were in containers without swap; bigcell_cloud.sh
   # requires 4 GiB swap, and a cell that still does not fit there ends in .fail and goes back to the PC by hand)
   [ "$mf" -le "${SPLIT_MAXF:-12000}" ] || return 1
@@ -48,10 +52,13 @@ awk -F'\t' 'NR>1 && $3!=""{print $1, $2, $3, $6, $8, $5}' "$BL" | sort -u | whil
       [ "$(diff "$pf" "$pp" | grep -c '^[<>]')" = 2 ] || { echo "PREV plant differs from the module in other than one line"; exit 1; }
       echo "$SL $PC $C" > "$T/planted/.done"; fi
     continue; fi
-  grep -q "^$SL	$PC	$C	" "$CL" && continue
+  grep -q "^$SL	$PC	$C	" "$CL" && ! grep -qs "oom=split" "${CLOUD_OUT:-$G4/bigcell/cloud-results}/${SL}_${PC}_$C.fail" && continue
   case $DU in /*) ;; *) DU=$G4/corner-k16/$DU;; esac
   # moved extracts: jaswal-sp4-data results/g4b-bigcell-dumps/ (project folder near quota); same file name
   [ -s "$DU" ] || DU=${DUMP_MIRROR:-/home/user/jaswal-sp4-data/results/g4b-bigcell-dumps}/$(basename "$DU")
+  # or only in git (a jaswal-sp4-data clone at SP4, blobless: the one extract is fetched)
+  [ -s "$DU" ] || { bn=$(basename "$DU"); DU=$T/gen/$bn
+    git -C "${SP4:-/home/user/sp4}" show "origin/claude/project-thread-c1t2gg:results/g4b-bigcell-dumps/$bn" > "$DU" 2>/dev/null || rm -f "$DU"; }
   [ -s "$DU" ] || { echo "MISSING dump extract $DU"; exit 1; }
   gunzip -c "$DU" | awk -F'\t' -v c="$C" '$2=="OK"{n++; if($1!=c) b=1} END{exit (n!=1 || b)}' || { echo "$DU does not hold exactly $C"; exit 1; }
   if [ ! -f "$T/tree/$DP/Tab.lean" ]; then mkdir -p "$T/tree/$DP/Cells"

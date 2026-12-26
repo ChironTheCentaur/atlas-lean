@@ -39,7 +39,9 @@ awk -F'\t' 'NR>1{print $1, $2, $3}' "$CL" | while read -r SL PC C; do
   elif [ "$(cat "$OUT/claims/$K.d/owner" 2>/dev/null)" != "$OWNER" ]; then continue; fi
   n=$((n+1)); L=$OUT/$K; mkdir -p "$L"; echo "[$(date -u +%FT%TZ)] $OWNER cell $K start"
   # FAILSTOP (3) failures in a row stop the runner: more likely the setup than the cells
-  fail() { echo "$C FAIL: $*" > "$OUT/$K.fail"; echo "[$(date -u +%FT%TZ)] $K FAIL: $*"; nf=$((nf+1)); }
+  # a part killed for memory is the cell's own size, not the setup: it does not count, and the next pack sends the
+  # cell to the PC (bigcell_data.sh)
+  fail() { echo "$C FAIL: $*" > "$OUT/$K.fail"; echo "[$(date -u +%FT%TZ)] $K FAIL: $*"; case "$*" in *oom=split*) ;; *) nf=$((nf+1));; esac; }
   [ "$nf" -ge "${FAILSTOP:-3}" ] && { rm -rf "$OUT/claims/$K.d"; echo "[$(date -u +%FT%TZ)] $OWNER: STOPPED after $nf failed cells in a row (check the setup)"; exit 7; }
   DP=MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2f/Slices/$SL
   MP=MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.$SL; NS=D4Packing.CasePairs.T2f.$SL
@@ -65,7 +67,7 @@ awk -F'\t' 'NR>1{print $1, $2, $3}' "$CL" | while read -r SL PC C; do
   # no extract here (moved to the mirror and no clone of it in this container): leave the cell to a container with one
   [ -s "$D" ] || { rm -rf "$OUT/claims/$K.d"; rm -f "$D"; echo "[$(date -u +%FT%TZ)] $K SKIPPED: no dump extract here (set SP4= or DUMP_MIRROR=)"; continue; }
   [ "$(awk -F'\t' '$2=="OK"{print $1}' "$D" 2>/dev/null)" = "$C" ] || { fail "dump extract does not hold exactly $C"; continue; }
-  SHARE=0 CORNERS=1 EVAL=1 DONELIST= SPLIT=1 SPLIT_EST=0 \
+  SHARE=0 CORNERS=1 EVAL=1 DONELIST= SPLIT=1 SPLIT_EST=0 SPLIT_TRIES=1 \
     bash scripts/jaswal_slices/cells/build_cells.sh "$D" "$SL" "$PC" "$TY" 1 "$L" > "$L/cells.out" 2>&1
   f=$DP/Cells/${PC}_$C.lean; line=$(grep "^$C " "$L/cells.out" | tail -1)
   us=$(echo "$line" | grep -oP ' unsplit=\K[0-9a-f]{64}')

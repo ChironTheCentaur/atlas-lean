@@ -140,7 +140,7 @@ splitbuild() {
       *) pe=1500;;
     esac
     me=$BASHPID; slotmem "$pe" "$me"; fd=$SLOTFD
-    for try in 1 2; do
+    for try in $(seq 1 "${SPLIT_TRIES:-2}"); do   # bigcell_cloud.sh: 1 (alone in its container, a retry is the same run)
       c=$( { TIMEFORMAT='%U %S'; time flock -s /tmp/g4b_build.lock lake build "$mod" > "$LOG/$cid.part.log" 2>&1; } 2>&1 ); lrc=$?
       [ $lrc = 137 ] && echo "lake exited with code 137 (killed)" >> "$LOG/$cid.part.log"
       grep -q "exited with code 137" "$LOG/$cid.part.log" || break; echo "$(date -u +%T) $cid OOMRETRY part=${p:-top} try=$try" >> "$LOG/oomretry.log"; sleep 60; done
