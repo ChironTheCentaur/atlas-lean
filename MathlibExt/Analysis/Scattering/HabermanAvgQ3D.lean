@@ -470,4 +470,147 @@ theorem lintegral_zDerS_le {a t τ : ℝ} (ha14 : 1 / 4 < a) (ha3 : a < 1 / 3) (
   exact lintegral_zSum_mcut_le ha3.le hK6 sectorConst_nonneg hτ (by positivity) ht0 ht1 hJ1 _
     (fatDer_zero e) hA
 
+theorem zConst_le {a K6 Cs N : ℝ} (ha3 : a ≤ 1 / 3) (hK6 : 0 ≤ K6) (hCs : 0 ≤ Cs) (hN : 1 ≤ N) :
+    zConst a K6 Cs N ≤
+      2 * (24 * 96 * (kapB * annB + 1) * (4 * pairConst K6 Cs ^ 3)) * N ^ (2 - 6 * a) := by
+  have hk : 0 ≤ kapB * annB + 1 := by linarith [mul_nonneg kapB_nonneg annB_nonneg]
+  have hpc : 0 ≤ pairConst K6 Cs := by
+    unfold pairConst; exact add_nonneg (mul_nonneg (by positivity) hK6) (by linarith)
+  have h1 : 1 ≤ N ^ (2 - 6 * a) := Real.one_le_rpow hN (by linarith)
+  unfold zConst
+  rw [max_eq_right hN]
+  have : 0 ≤ 24 * 96 * (kapB * annB + 1) * (4 * pairConst K6 Cs ^ 3) := by positivity
+  nlinarith
+
+/-- **Q2c (rate)**: with `t' = t − (2 − 6a)/3 > 0`,
+`τ⁻¹ ∫_{S²} zDerS ≤ C (J₀+1)^{1/3} τ^{-t'} D_t(A)^{1/3}`; `J₀ ≤ log₂ τ`. -/
+theorem lintegral_zDerS_rate {a t : ℝ} (ha14 : 1 / 4 < a) (ha3 : a < 1 / 3)
+    (hat : 0 < t - (2 - 6 * a) / 3) (ht1 : t ≤ 1) (e : R3) :
+    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ {τ : ℝ}, 8 ≤ τ → ∀ {J0 : ℕ}, 1 ≤ habLev τ J0 → ∀ {K : ℕ},
+      (2 : ℝ) ^ K ≤ 2 * τ → ∀ {A : R3 → ℂ}, Integrable A →
+      ENNReal.ofReal τ⁻¹ * ∫⁻ w, zDerS a τ J0 K e A w ∂sph ≤
+        C * ENNReal.ofReal (((J0 : ℝ) + 1) ^ (1 / 3 : ℝ)) *
+          ENNReal.ofReal (τ ^ (-(t - (2 - 6 * a) / 3))) * slobD t A ^ (1 / 3 : ℝ) := by
+  set p := (2 - 6 * a) / 3
+  set t' := t - p
+  have hp : 0 < p := by simp only [p]; linarith
+  have ht'1 : t' < 1 := by simp only [t']; linarith
+  set K6 := pieceK6 a (10 ^ 5 / (2 - 6 * a))
+  have hK6 : 0 ≤ K6 := by
+    have hC : 0 ≤ (10 : ℝ) ^ 5 / (2 - 6 * a) := div_nonneg (by norm_num) (by linarith)
+    have hC6 : 0 ≤ ((10 : ℝ) ^ 5 / (2 - 6 * a)) ^ (1 / 6 : ℝ) := Real.rpow_nonneg hC _
+    have hr1 : (1 / 2 : ℝ) ^ a < 1 := Real.rpow_lt_one (by norm_num) (by norm_num) (by linarith)
+    exact add_nonneg hC6 (add_nonneg (mul_nonneg hC6 (inv_nonneg.2 (by linarith)))
+      (by positivity))
+  set Cz : ℝ := 2 * (24 * 96 * (kapB * annB + 1) * (4 * pairConst K6 sectorConst ^ 3))
+  have hCz : 0 ≤ Cz := by
+    have hk : 0 ≤ kapB * annB + 1 := by linarith [mul_nonneg kapB_nonneg annB_nonneg]
+    have hpc : 0 ≤ pairConst K6 sectorConst := by
+      unfold pairConst
+      exact add_nonneg (mul_nonneg (by positivity) hK6) (by linarith [sectorConst_nonneg])
+    simp only [Cz]; positivity
+  set W := kerW t (𝓕⁻ (fatDer e : R3 → ℂ)) ^ (2 / 3 : ℝ)
+  have hW : W ≠ ⊤ := by
+    have : kerW t (𝓕⁻ (fatDer e : R3 → ℂ)) < ⊤ := by
+      rw [← SchwartzMap.fourierInv_coe]; exact kerW_lt_top (by linarith) ht1 _
+    exact ENNReal.rpow_ne_top_of_nonneg (by norm_num) this.ne
+  set CS : ℝ := 4 ^ (1 - t') / (2 ^ (1 - t') - 1)
+  have hCS : 0 ≤ CS := by
+    have : 1 < (2 : ℝ) ^ (1 - t') := Real.one_lt_rpow (by norm_num) (by linarith)
+    have : 0 < (4 : ℝ) ^ (1 - t') := by positivity
+    simp only [CS]; positivity
+  set c0 := 2 * ENNReal.ofReal (1 - pairRatio a)⁻¹ * sph univ ^ (2 / 3 : ℝ) * W *
+    ENNReal.ofReal (Cz ^ (1 / 3 : ℝ))
+  have hc0 : c0 ≠ ⊤ := by
+    refine ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.mul_ne_top
+      (by norm_num) ENNReal.ofReal_ne_top) ?_) hW) ENNReal.ofReal_ne_top
+    exact ENNReal.rpow_ne_top_of_nonneg (by norm_num) (measure_ne_top _ _)
+  refine ⟨c0 * ENNReal.ofReal CS, ENNReal.mul_ne_top hc0 ENNReal.ofReal_ne_top, ?_⟩
+  intro τ hτ8 J0 hJ1 K hK2 A hA
+  have hτ : 0 < τ := by linarith
+  set D := slobD t A ^ (1 / 3 : ℝ)
+  set J := ENNReal.ofReal (((J0 : ℝ) + 1) ^ (1 / 3 : ℝ))
+  have hraw := lintegral_zDerS_le ha14 ha3 (by linarith) ht1 hτ hJ1 K e hA
+  have hterm : ∀ k : ℕ, ENNReal.ofReal ((2 : ℝ) ^ (k + 1)) *
+      (2 * ENNReal.ofReal (1 - pairRatio a)⁻¹ *
+        (((J0 + 1 : ℕ) * ENNReal.ofReal (zConst a K6 sectorConst (2 ^ (k + 1))) *
+          (W * ENNReal.ofReal (((2 : ℝ) ^ (k + 1)) ^ (-t)) * D) ^ (3 : ℝ)) ^ (1 / 3 : ℝ) *
+          sph univ ^ (2 / 3 : ℝ))) ≤
+      c0 * J * D * ENNReal.ofReal (((2 : ℝ) ^ (k + 1)) ^ (1 - t')) := by
+    intro k
+    set N : ℝ := (2 : ℝ) ^ (k + 1)
+    have hN1 : 1 ≤ N := one_le_pow₀ (by norm_num)
+    have hN0 : 0 < N := by linarith
+    have hJ : ((J0 + 1 : ℕ) : ℝ≥0∞) ^ (1 / 3 : ℝ) = J := by
+      rw [show ((J0 + 1 : ℕ) : ℝ≥0∞) = ENNReal.ofReal ((J0 : ℝ) + 1) by
+        rw [← ENNReal.ofReal_natCast]; push_cast; rfl,
+        ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num)]
+    have hZ : ENNReal.ofReal (zConst a K6 sectorConst N) ^ (1 / 3 : ℝ) ≤
+        ENNReal.ofReal (Cz ^ (1 / 3 : ℝ) * N ^ p) := by
+      rw [ENNReal.ofReal_rpow_of_nonneg (by
+        unfold zConst
+        have hk : 0 ≤ kapB * annB + 1 := by linarith [mul_nonneg kapB_nonneg annB_nonneg]
+        have hpc : 0 ≤ pairConst K6 sectorConst := by
+          unfold pairConst
+          exact add_nonneg (mul_nonneg (by positivity) hK6) (by linarith [sectorConst_nonneg])
+        have := Real.rpow_nonneg (le_max_left 1 N |>.trans' zero_le_one) (2 - 6 * a)
+        positivity) (by norm_num)]
+      refine ENNReal.ofReal_le_ofReal ?_
+      calc zConst a K6 sectorConst N ^ (1 / 3 : ℝ) ≤ (Cz * N ^ (2 - 6 * a)) ^ (1 / 3 : ℝ) := by
+            refine Real.rpow_le_rpow ?_ (zConst_le ha3.le hK6 sectorConst_nonneg hN1) (by norm_num)
+            unfold zConst
+            have hk : 0 ≤ kapB * annB + 1 := by linarith [mul_nonneg kapB_nonneg annB_nonneg]
+            have hpc : 0 ≤ pairConst K6 sectorConst := by
+              unfold pairConst
+              exact add_nonneg (mul_nonneg (by positivity) hK6) (by linarith [sectorConst_nonneg])
+            have := Real.rpow_nonneg (le_max_left 1 N |>.trans' zero_le_one) (2 - 6 * a)
+            positivity
+        _ = Cz ^ (1 / 3 : ℝ) * N ^ p := by
+            rw [Real.mul_rpow hCz (Real.rpow_nonneg hN0.le _), ← Real.rpow_mul hN0.le]
+            congr 2; simp only [p]; ring
+    have hcube : ((W * ENNReal.ofReal (N ^ (-t)) * D) ^ (3 : ℝ)) ^ (1 / 3 : ℝ) =
+        W * ENNReal.ofReal (N ^ (-t)) * D := by
+      rw [← ENNReal.rpow_mul]; norm_num
+    have hpow : ENNReal.ofReal N * ENNReal.ofReal (Cz ^ (1 / 3 : ℝ) * N ^ p) *
+        ENNReal.ofReal (N ^ (-t)) =
+        ENNReal.ofReal (Cz ^ (1 / 3 : ℝ)) * ENNReal.ofReal (N ^ (1 - t')) := by
+      rw [← ENNReal.ofReal_mul hN0.le, ← ENNReal.ofReal_mul (by positivity),
+        ← ENNReal.ofReal_mul (Real.rpow_nonneg hCz _)]
+      congr 1
+      have : N ^ (1 - t') = N * N ^ p * N ^ (-t) := by
+        rw [show 1 - t' = 1 + p + (-t) by simp only [t']; ring, Real.rpow_add hN0,
+          Real.rpow_add hN0, Real.rpow_one]
+      rw [this]; ring
+    rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ENNReal.mul_rpow_of_nonneg _ _ (by norm_num),
+      hJ, hcube]
+    calc ENNReal.ofReal N * (2 * ENNReal.ofReal (1 - pairRatio a)⁻¹ *
+          (J * ENNReal.ofReal (zConst a K6 sectorConst N) ^ (1 / 3 : ℝ) *
+            (W * ENNReal.ofReal (N ^ (-t)) * D) * sph univ ^ (2 / 3 : ℝ)))
+        ≤ ENNReal.ofReal N * (2 * ENNReal.ofReal (1 - pairRatio a)⁻¹ *
+          (J * ENNReal.ofReal (Cz ^ (1 / 3 : ℝ) * N ^ p) *
+            (W * ENNReal.ofReal (N ^ (-t)) * D) * sph univ ^ (2 / 3 : ℝ))) := by gcongr
+      _ = 2 * ENNReal.ofReal (1 - pairRatio a)⁻¹ * sph univ ^ (2 / 3 : ℝ) * W * J * D *
+          (ENNReal.ofReal N * ENNReal.ofReal (Cz ^ (1 / 3 : ℝ) * N ^ p) *
+            ENNReal.ofReal (N ^ (-t))) := by ring
+      _ = _ := by rw [hpow]; simp only [c0]; ring
+  have hsum := sum_pow_one_sub_le ht'1 hτ hK2
+  have hsum' : ∑ k ∈ Finset.range K, ENNReal.ofReal (((2 : ℝ) ^ (k + 1)) ^ (1 - t')) ≤
+      ENNReal.ofReal (CS * τ ^ (1 - t')) := by
+    rw [← ENNReal.ofReal_sum_of_nonneg fun k _ => by positivity]
+    exact ENNReal.ofReal_le_ofReal hsum
+  have hτpow : ENNReal.ofReal τ⁻¹ * ENNReal.ofReal (CS * τ ^ (1 - t')) =
+      ENNReal.ofReal CS * ENNReal.ofReal (τ ^ (-t')) := by
+    rw [← ENNReal.ofReal_mul (inv_nonneg.2 hτ.le), ← ENNReal.ofReal_mul hCS]
+    congr 1
+    rw [show -t' = (1 - t') + (-1) by ring, Real.rpow_add hτ, Real.rpow_neg_one]
+    ring
+  calc ENNReal.ofReal τ⁻¹ * ∫⁻ w, zDerS a τ J0 K e A w ∂sph
+      ≤ ENNReal.ofReal τ⁻¹ * ∑ k ∈ Finset.range K,
+          c0 * J * D * ENNReal.ofReal (((2 : ℝ) ^ (k + 1)) ^ (1 - t')) :=
+        mul_le_mul' le_rfl (hraw.trans (Finset.sum_le_sum fun k _ => hterm k))
+    _ = c0 * J * D * (ENNReal.ofReal τ⁻¹ * ∑ k ∈ Finset.range K,
+          ENNReal.ofReal (((2 : ℝ) ^ (k + 1)) ^ (1 - t'))) := by rw [← Finset.mul_sum]; ring
+    _ ≤ c0 * J * D * (ENNReal.ofReal τ⁻¹ * ENNReal.ofReal (CS * τ ^ (1 - t'))) := by gcongr
+    _ = _ := by rw [hτpow]; ring
+
 end MathlibExt.Analysis.Scattering.HabermanAvgInterp3D
