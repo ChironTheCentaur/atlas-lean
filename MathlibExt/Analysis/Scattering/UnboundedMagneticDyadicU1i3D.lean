@@ -7,6 +7,7 @@ module
 
 public import MathlibExt.Analysis.Scattering.UnboundedMagneticU1i3D
 public import MathlibExt.Analysis.Scattering.HabermanDyadicSlob3D
+public import MathlibExt.Analysis.Scattering.UnboundedMagneticStability3D
 
 /-!
 # Unbounded magnetic stability, MS2 done: Lemma U1(i) for `A_{≤N}` against `W^{s,3}`
@@ -213,5 +214,21 @@ theorem habU1i_slob {a s τ : ℝ} (ha14 : 1 / 4 < a) (ha3 : a < 1 / 3) (h1 : 1 
           (U * ENNReal.ofReal 2 * (Lb * D3) * XX +
             U * ENNReal.ofReal (dyGeom s a) * (Wd * eLpNorm A 3 volume) * XX) := le_self_add
     _ = _ := by simp only [dyConst, U, Lb, Wd, D3]; ring
+
+/-- **`habU1i_slob` with MS0's `slobNorm`** (the two norms are equal by definition). -/
+theorem habU1i_slobNorm {a s τ : ℝ} (ha14 : 1 / 4 < a) (ha3 : a < 1 / 3) (h1 : 1 - 2 * a < s)
+    (h2 : 1 / 3 < s) (hs1 : s ≤ 1) (hτ8 : 8 ≤ τ) (F : HabFrame) {A : R3 → ℂ}
+    (hA : Integrable A) (hS : UnboundedMagneticStability3D.slobNorm s A ≠ ⊤) (K : ℕ)
+    (u v : 𝓢(R3, ℂ)) :
+    ENNReal.ofReal τ * ‖∫ x, lpLow ((2 : ℝ) ^ K) A x * habLowPart τ F (𝓕 u : 𝓢(R3, ℂ)) x *
+        conj (habLowPart τ F (𝓕 v : 𝓢(R3, ℂ)) x)‖ₑ ≤
+      dyConst s a * UnboundedMagneticStability3D.slobNorm s A *
+        (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) := by
+  have hS' : eLpNorm A 3 volume + slobD s A ^ (1 / 3 : ℝ) ≠ ⊤ := hS
+  have hA3 : MemLp A 3 := memLp_iff.2 (ENNReal.add_ne_top.1 hS').1.lt_top
+  have hD : slobD s A ≠ ⊤ := by
+    intro h
+    exact (ENNReal.add_ne_top.1 hS').2 (by rw [h, ENNReal.top_rpow_of_pos (by norm_num)])
+  exact habU1i_slob ha14 ha3 h1 h2 hs1 hτ8 F hA hA3 hD K u v
 
 end MathlibExt.Analysis.Scattering.UnboundedMagneticUniformA3D
