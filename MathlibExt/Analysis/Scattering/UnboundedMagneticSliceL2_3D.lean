@@ -27,6 +27,8 @@ namespace MathlibExt.Analysis.Scattering.UnboundedMagneticStability3D
 open MeasureTheory Set Metric
 open scoped ENNReal
 open MathlibExt.Analysis.Scattering.BoundedMagneticCalderonStatement3D
+open MathlibExt.Analysis.Scattering.BoundedMagneticCalderonPhase3D
+open Filter Topology
 
 theorem lintegral_plane_sq_rpow_le {σ : ℝ} (hσ : 1 / 3 < σ) (ρ : ℝ) :
     ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ f : R3 → ℂ, Continuous f → (∀ z, ρ < ‖z‖ → f z = 0) →
@@ -95,5 +97,106 @@ theorem lintegral_plane_sq_rpow_le_slobNorm {σ : ℝ} (hσ : 1 / 3 < σ) (ρ : 
         ENNReal.rpow_le_rpow (Qf_le_two_slobNorm σ hf.aestronglyMeasurable) (by norm_num)
     _ = 4 * slobNorm σ f ^ (6 : ℝ) := by
         rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← ENNReal.rpow_mul]; norm_num
+
+/-! ## Every `A ∈ L¹ ∩ L³` with compact support: the bound on almost every plane -/
+
+/-- A null set meets almost every translate of a plane in a null set. -/
+theorem ae_ae_notMem_of_null (P : ℂ →ₗᵢ[ℝ] R3) {E : Set R3} (hE : MeasurableSet E)
+    (h0 : volume E = 0) : ∀ᵐ x : R3, ∀ᵐ w : ℂ, x - P w ∉ E := by
+  have hm : Measurable fun q : R3 × ℂ => E.indicator (1 : R3 → ℝ≥0∞) (q.1 - P q.2) :=
+    (measurable_one.indicator hE).comp (measurable_fst.sub (P.continuous.measurable.comp
+      measurable_snd))
+  have hzero : ∫⁻ x : R3, ∫⁻ w : ℂ, E.indicator (1 : R3 → ℝ≥0∞) (x - P w) = 0 := by
+    rw [lintegral_lintegral_swap hm.aemeasurable]
+    have : ∀ w : ℂ, ∫⁻ x : R3, E.indicator (1 : R3 → ℝ≥0∞) (x - P w) = 0 := fun w => by
+      simp_rw [sub_eq_add_neg]
+      rw [lintegral_add_right_eq_self (fun x => E.indicator (1 : R3 → ℝ≥0∞) x) (-(P w)),
+        lintegral_indicator_one hE, h0]
+    simp [this]
+  have h1 := (lintegral_eq_zero_iff (hm.lintegral_prod_right')).1 hzero
+  filter_upwards [h1] with x hx
+  have hmx : Measurable fun w : ℂ => E.indicator (1 : R3 → ℝ≥0∞) (x - P w) :=
+    (measurable_one.indicator hE).comp (measurable_const.sub P.continuous.measurable)
+  filter_upwards [(lintegral_eq_zero_iff hmx).1 hx] with w hw
+  intro hmem
+  simp [indicator_of_mem hmem] at hw
+
+theorem mollR_eq_convK (ε : ℝ) (f : R3 → ℂ) : mollR ε f = convK (mollK ε) f := by
+  funext x
+  rw [convK_eq_sub, mollR, convolution_def]
+  rfl
+
+theorem lintegral_enorm_mollK (ε : ℝ) : ∫⁻ z, ‖mollK ε z‖ₑ = 1 := by
+  have hi : Integrable (mollK ε) :=
+    (contDiff_mollK ε).continuous.integrable_of_hasCompactSupport (hasCompactSupport_mollK ε)
+  rw [← ofReal_integral_norm_eq_lintegral_eNorm hi, integral_norm_mollK, ENNReal.ofReal_one]
+
+theorem Qf_mollR_le (ε : ℝ) {f : R3 → ℂ} (hf : Integrable f) (hfm : Measurable f) (σ : ℝ) :
+    Qf σ (mollR ε f) ≤ Qf σ f := by
+  obtain ⟨B, hB⟩ := (contDiff_mollK ε).continuous.bounded_above_of_compact_support
+    (hasCompactSupport_mollK ε)
+  have hint : ∀ a, Integrable (fun z => mollK ε z * f (a - z)) := fun a =>
+    (hf.comp_sub_left a).bdd_mul (contDiff_mollK ε).continuous.aestronglyMeasurable
+      (Eventually.of_forall hB)
+  rw [mollR_eq_convK]
+  calc Qf σ (convK (mollK ε) f) ≤ (∫⁻ z, ‖mollK ε z‖ₑ) ^ (3 : ℝ) * Qf σ f :=
+        Qf_convK_le (contDiff_mollK ε).continuous.measurable hfm σ hint
+    _ = Qf σ f := by rw [lintegral_enorm_mollK, ENNReal.one_rpow, one_mul]
+
+/-- **`L^∞L²_{Ue}` for every compactly supported `A ∈ L¹ ∩ L³`** (essential sup over the parallel
+planes): for almost every `x`, `(∫_ℂ |A(x − P w)|² dw)³ ≤ C · (∫|A|³ + slobD σ A)²`. -/
+theorem ae_lintegral_plane_sq_rpow_le {σ : ℝ} (hσ : 1 / 3 < σ) (ρ : ℝ) :
+    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ A : R3 → ℂ, Integrable A → Measurable A → MemLp A 3 volume →
+      (∀ z, ρ < ‖z‖ → A z = 0) → ∀ P : ℂ →ₗᵢ[ℝ] R3, ∀ᵐ x : R3,
+        (∫⁻ w : ℂ, ‖A (x - P w)‖ₑ ^ (2 : ℝ)) ^ (3 : ℝ) ≤ C * Qf σ A ^ (2 : ℝ) := by
+  obtain ⟨C, hC, hb⟩ := lintegral_plane_sq_rpow_le hσ (ρ + 1)
+  refine ⟨C, hC, fun A hAi hAm hA3 hAρ P => ?_⟩
+  set B := C * Qf σ A ^ (2 : ℝ)
+  -- a sequence of mollifications converging almost everywhere
+  have hT := tendsto_eLpNorm_mollR_sub (p := 3) (by norm_num) (by norm_num) hA3
+  obtain ⟨ns, hns, hae⟩ :=
+    (tendstoInMeasure_of_tendsto_eLpNorm (by norm_num) hT).exists_seq_tendsto_ae'
+  have hpos : ∀ᶠ i in atTop, 0 < ns i := hns.eventually self_mem_nhdsWithin
+  have hlt1 : ∀ᶠ i in atTop, ns i < 1 :=
+    (tendsto_nhdsWithin_iff.1 hns).1.eventually (gt_mem_nhds one_pos)
+  -- the bound for the mollified functions, uniformly in the point
+  have hAloc : LocallyIntegrable A volume := hAi.locallyIntegrable
+  have hsupp : ∀ᵐ y ∂volume, y ∉ closedBall (0 : R3) ρ → A y = 0 :=
+    Eventually.of_forall fun y hy => hAρ y (by simpa using hy)
+  have hbd : ∀ᶠ i in atTop, ∀ x : R3,
+      ∫⁻ w : ℂ, ‖mollR (ns i) A (x - P w)‖ₑ ^ (2 : ℝ) ≤ B ^ (1 / (3 : ℝ)) := by
+    filter_upwards [hpos, hlt1] with i hi0 hi1 x
+    have hv : ∀ z, ρ + 1 < ‖z‖ → mollR (ns i) A z = 0 := fun z hz =>
+      mollR_eq_zero hi0 hsupp (by linarith)
+    have h3 := hb _ (continuous_mollR _ hAloc) hv P x
+    have h4 : (∫⁻ w : ℂ, ‖mollR (ns i) A (x - P w)‖ₑ ^ (2 : ℝ)) ^ (3 : ℝ) ≤ B :=
+      h3.trans (mul_le_mul' le_rfl (ENNReal.rpow_le_rpow (Qf_mollR_le _ hAi hAm σ)
+        (by norm_num)))
+    calc _ = ((∫⁻ w : ℂ, ‖mollR (ns i) A (x - P w)‖ₑ ^ (2 : ℝ)) ^ (3 : ℝ)) ^ (1 / (3 : ℝ)) := by
+          rw [← ENNReal.rpow_mul]; norm_num
+      _ ≤ _ := ENNReal.rpow_le_rpow h4 (by norm_num)
+  -- the exceptional set, and almost every plane avoiding it
+  set E := toMeasurable volume
+    {y : R3 | ¬ Tendsto (fun i => mollR (ns i) A y) atTop (𝓝 (A y))}
+  have hE0 : volume E = 0 := by rw [measure_toMeasurable]; exact ae_iff.1 hae
+  filter_upwards [ae_ae_notMem_of_null P (measurableSet_toMeasurable _ _) hE0] with x hx
+  have hconv : ∀ᵐ w : ℂ, Tendsto (fun i => ‖mollR (ns i) A (x - P w)‖ₑ ^ (2 : ℝ)) atTop
+      (𝓝 (‖A (x - P w)‖ₑ ^ (2 : ℝ))) := by
+    filter_upwards [hx] with w hw
+    have ht : Tendsto (fun i => mollR (ns i) A (x - P w)) atTop (𝓝 (A (x - P w))) := by
+      by_contra hn; exact hw (subset_toMeasurable _ _ hn)
+    exact ((continuous_eNorm.tendsto _).comp ht).ennrpow_const _
+  have hmeas : ∀ i, Measurable fun w : ℂ => ‖mollR (ns i) A (x - P w)‖ₑ ^ (2 : ℝ) := fun i =>
+    (((continuous_mollR _ hAloc).comp (continuous_const.sub P.continuous)).measurable.eNorm
+      ).pow_const _
+  have hF : ∫⁻ w : ℂ, ‖A (x - P w)‖ₑ ^ (2 : ℝ) ≤ B ^ (1 / (3 : ℝ)) := by
+    calc ∫⁻ w : ℂ, ‖A (x - P w)‖ₑ ^ (2 : ℝ)
+        = ∫⁻ w : ℂ, liminf (fun i => ‖mollR (ns i) A (x - P w)‖ₑ ^ (2 : ℝ)) atTop :=
+          lintegral_congr_ae (hconv.mono fun w hw => hw.liminf_eq.symm)
+      _ ≤ liminf (fun i => ∫⁻ w : ℂ, ‖mollR (ns i) A (x - P w)‖ₑ ^ (2 : ℝ)) atTop :=
+          lintegral_liminf_le hmeas
+      _ ≤ _ := liminf_le_of_frequently_le' (hbd.mono fun i hi => hi x).frequently
+  calc _ ≤ (B ^ (1 / (3 : ℝ))) ^ (3 : ℝ) := ENNReal.rpow_le_rpow hF (by norm_num)
+    _ = B := by rw [← ENNReal.rpow_mul]; norm_num
 
 end MathlibExt.Analysis.Scattering.UnboundedMagneticStability3D

@@ -24,3 +24,9 @@ example {σ : ℝ} (hσ : 1 / 3 < σ) (ρ : ℝ) :
       ∀ (P : ℂ →ₗᵢ[ℝ] R3) (x : R3),
         (∫⁻ w : ℂ, ‖f (x - P w)‖ₑ ^ (2 : ℝ)) ^ (3 : ℝ) ≤ C * slobNorm σ f ^ (6 : ℝ) :=
   lintegral_plane_sq_rpow_le_slobNorm hσ ρ
+
+example {σ : ℝ} (hσ : 1 / 3 < σ) (ρ : ℝ) :
+    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ A : R3 → ℂ, Integrable A → Measurable A → MemLp A 3 volume →
+      (∀ z, ρ < ‖z‖ → A z = 0) → ∀ P : ℂ →ₗᵢ[ℝ] R3, ∀ᵐ x : R3,
+        (∫⁻ w : ℂ, ‖A (x - P w)‖ₑ ^ (2 : ℝ)) ^ (3 : ℝ) ≤ C * Qf σ A ^ (2 : ℝ) :=
+  ae_lintegral_plane_sq_rpow_le hσ ρ
