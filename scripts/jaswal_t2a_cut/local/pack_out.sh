@@ -21,10 +21,12 @@ for m in $S/*/*.done; do
   mkdir -p $DEST/$T
   ip=/home/user/w/irpack/${F}_$base.tgz
   [ -e $ip ] && tar xzf $ip -C /
-  ls $L/${base}.* $L/${base}_*.* $I/${base}.* $I/${base}_*.* 2>/dev/null | grep -v '\.setup\.json$' > /tmp/po.list
+  # only the modules of the record (an older split of the same cell may have left extra outputs)
+  python3 -I -c "import json,sys; print('\n'.join(n[:-5] for n in json.load(open(sys.argv[1]))['sha']))" $m > /tmp/po.mods
+  : > /tmp/po.list; while read mo; do ls $L/$mo.* $I/$mo.* 2>/dev/null | grep -v '\.setup\.json$' >> /tmp/po.list; done < /tmp/po.mods
   no=$(grep -c '\.olean$' /tmp/po.list); nc=$(grep -c '\.c$' /tmp/po.list)
   [ "$no" = 0 ] && { echo "skip $c: no outputs on this disk (built elsewhere)"; continue; }
-  [ "$no" -gt 0 ] && [ "$no" = "$nc" ] || { echo "MISMATCH $c olean=$no c=$nc"; exit 1; }
+  [ "$no" = "$(wc -l < /tmp/po.mods)" ] && [ "$no" = "$nc" ] || { echo "MISMATCH $c olean=$no c=$nc mods=$(wc -l < /tmp/po.mods)"; exit 1; }
   tar czf $out.part -T /tmp/po.list || { rm -f $out.part; echo "TAR FAIL $c"; exit 1; }
   [ "$(tar tzf $out.part | wc -l)" = "$(wc -l < /tmp/po.list)" ] || { rm -f $out.part; echo "COUNT FAIL $c"; exit 1; }
   if [ $(stat -c %s $out.part) -gt 94000000 ]; then split -b 90M -d $out.part $out.p; rm -f $out.part; else mv $out.part $out; fi
