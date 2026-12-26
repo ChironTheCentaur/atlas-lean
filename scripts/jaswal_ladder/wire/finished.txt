@@ -28,6 +28,9 @@
     'F22_9': ('ceil', {
         'charts_all.tgz': 'a612df00a0f3f35f90e41c52a70871e22905ebf66e17adef4592ea25d81efe6a',
     }),
+    'F23_3': ('cut', {
+        'cells.tgz': 'eeec0b50d683b3034ef5ad43e3f9e1022a5f7dc904926cc5400f1c187c1db8af',
+    }),
     'F23_4': ('cut', {
         'cells.tgz': '7240848a6e20d39c3738d3e61e3a0c095dfd3fa7f9e4221a155a21b9c8e1a2bd',
     }),
