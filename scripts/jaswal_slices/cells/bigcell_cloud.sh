@@ -94,6 +94,13 @@ awk -F'\t' 'FNR>1{print $1, $2, $3}' "$CL" "$CL2" 2>/dev/null | while read -r SL
     [ "$(tar xzOf "$OUT/$K.tgz.$$.tmp" "$f" | sha256sum | cut -c1-64)" = "$(cat "$L/$C.ok")" ] &&
     mv "$OUT/$K.tgz.$$.tmp" "$OUT/$K.tgz" || { rm -f "$OUT/$K.tgz.$$.tmp"; fail "checkpoint tar of the built cell did not read back"; continue; }
   printf '%s %s unsplit=%s engine=%s\n' "$C" "$(cat "$L/$C.ok")" "$us" "$EH" > "$OUT/$K.done"
-  nf=0; rm -f "$D"; echo "[$(date -u +%FT%TZ)] $K PASS $(cat "$OUT/$K.done")"
-done; r=$?; [ $r = 7 ] && exit 7
+  # read back: the project folder can refuse new files silently once it is at its file limit (12-26)
+  [ -s "$OUT/$K.done" ] && [ "$(cut -d' ' -f2 "$OUT/$K.done")" = "$(cat "$L/$C.ok")" ] && [ -s "$OUT/$K.tgz" ] ||
+    { echo "[$(date -u +%FT%TZ)] $K: .done or .tgz did not read back from $OUT: STOPPED (project folder full?)"; exit 9; }
+  # the work folder (about 15 files) becomes one tar, cloud-results/logs/<K>.<OWNER>.tgz (file-count limit)
+  mkdir -p "$OUT/logs"; rm -f "$D"; tar czf "$OUT/logs/$K.$OWNER.tgz.tmp" -C "$OUT" "$K/$OWNER" &&
+    mv "$OUT/logs/$K.$OWNER.tgz.tmp" "$OUT/logs/$K.$OWNER.tgz" && [ -s "$OUT/logs/$K.$OWNER.tgz" ] && rm -rf -- "${L:?}" &&
+    rmdir "$OUT/$K" 2>/dev/null; rm -rf -- "${OUT:?}/claims/${K:?}.d"
+  nf=0; echo "[$(date -u +%FT%TZ)] $K PASS $(cat "$OUT/$K.done")"
+done; r=$?; [ $r = 7 ] && exit 7; [ $r = 9 ] && exit 9
 echo "[$(date -u +%FT%TZ)] $OWNER: cloud list walked"

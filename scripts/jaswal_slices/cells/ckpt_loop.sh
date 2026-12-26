@@ -21,5 +21,5 @@ while :; do
     if [ -z "$why" ] && [ -n "$n" ] && [ ! -d "$RUNS/claims/$n.d" ]; then
       nt=$(ls -t "$K"/*.tgz 2>/dev/null | head -1); [ -n "$nt" ] && [ $(( $(date +%s) - $(stat -c %Y "$nt") )) -gt $(( ${CKPT_STALE_H:-12} * 3600 )) ] && why="abandoned (no claim, newest tar over ${CKPT_STALE_H:-12} h old)"; fi
     [ -n "$why" ] && { echo "$(date -u +%FT%TZ) $p: $why"; bash "$C" drop "$R" "$ROOT" "$SL" "$PC"; } >> "$W/ckpt_loop.log" 2>&1; done
-  echo "$(date -u +%FT%TZ) live checkpoints $(du -cm "$RUNS"/*/ckpt/*.tgz 2>/dev/null | tail -1 | cut -f1) MB (cap ${CKPT_CAP_MB:-1536})" >> "$W/ckpt_loop.log"
+  echo "$(date -u +%FT%TZ) live checkpoints $(du -cm "$RUNS"/*/ckpt/*.tgz 2>/dev/null | tail -1 | cut -f1) MB (cap ${CKPT_CAP_MB:-2048})" >> "$W/ckpt_loop.log"
   sleep "${CKPT_EVERY:-1200}"; done

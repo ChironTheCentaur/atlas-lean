@@ -42,8 +42,8 @@ if [ "$OP" = save ]; then
   # cap over all batches, held under one lock so two helpers cannot both pass it
   exec 6> "$(dirname "$R")/.ckpt_cap.lock"; flock 6
   u=$(ckpt_mb); nw=$(( ($(stat -c %s "$o.tmp") + 1048575) / 1048576 ))
-  if [ $(( ${u:-0} + nw )) -gt "${CKPT_CAP_MB:-1536}" ]; then rm -f "$o.tmp"
-    echo "ckpt: SKIPPED $SL $PC ($(wc -l < "$T") cells, $nw MB): live checkpoints $u MB + $nw MB > cap ${CKPT_CAP_MB:-1536} MB"; exit 0; fi
+  if [ $(( ${u:-0} + nw )) -gt "${CKPT_CAP_MB:-2048}" ]; then rm -f "$o.tmp"
+    echo "ckpt: SKIPPED $SL $PC ($(wc -l < "$T") cells, $nw MB): live checkpoints $u MB + $nw MB > cap ${CKPT_CAP_MB:-2048} MB"; exit 0; fi
   mv "$o.tmp" "$o"; while read -r c h; do printf '%s\t%s\t%s\n' "$c" "$h" "$(basename "$o")"; done < "$T" >> "$IX"
   echo "ckpt: $(wc -l < "$T") cells -> $o"
 elif [ "$OP" = drop ]; then
