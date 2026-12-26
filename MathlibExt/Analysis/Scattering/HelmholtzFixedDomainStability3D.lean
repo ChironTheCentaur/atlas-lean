@@ -15,8 +15,11 @@ Rung R5 of the `k`-explicit Helmholtz/Schrödinger stability line. R4
 (`HelmholtzLogStability3D`) needs the weak Cauchy data on every rotated cube `Q_L(cgoFrame ξ)`.
 Here the data are given on **one fixed set `Ω`**, in **one fixed frame `b₀`**, with
 `X ⊆ Ω ⊆ closedBall 0 R'` and `2R' < L` (so `Ω` lies in every centred cube of side `L`;
-e.g. `Ω` = a ball of radius `R'` around the support). This is a formalization of known
-mathematics (Isakov 2011; Krupchyk–Uhlmann 2019, §4). Nothing here is new.
+e.g. `Ω` = a ball of radius `R'` around the support). It follows the argument of
+Krupchyk–Uhlmann 2019 §4 and Isakov 2011, with full weak Cauchy data and an a priori `Ḣ^α` bound
+on `q₁ − q₂` in place of their hypotheses; the theorem is not literally theirs. The mathematics
+is known; nothing here is new. Read the `k`-gain of the KU-type schedule with a fixed potential
+bound `M_q = k² M` (see `helmholtz_increasing_stability_KU_fixedDomain`).
 
 ## How
 
@@ -488,8 +491,8 @@ For `0 < δ < 1` with `ℓ = log(1/δ) ≥ max(8L, 8L(Lk²M/π), (8πL)^{(2α+3)
 `q₁ − q₂ = 1_X k²(η₁ − η₂)`. All constants explicit and polynomial in `k`; the data part is
 `O(√δ · polylog)`, the error part `O((log 1/δ)^{-2α/(2α+3)})`.
 Scope: weak Cauchy data at wavenumber `k` on ONE fixed set `Ω` with `X ⊆ Ω ⊆ closedBall 0 R'`,
-`2R' < L`, in one fixed frame `b₀` (data term has the extra factor `9`); a priori Sobolev bound
-`S_H`; potentials `k² 1_X η`. -/
+`2R' < L`, in one fixed frame `b₀` (data term has the extra factor `9`); a priori `Ḣ^α`
+bound `S_H` on `q₁ − q₂`; potentials `k² 1_X η`. -/
 theorem helmholtz_log_stability_fixedDomain (hX : MeasurableSet X) {R : ℝ} (hR : 0 < R)
     (hXsub : X ⊆ Metric.closedBall (0 : R3) R) (k : ℝ) (η₁ η₂ : LInfR3 X) {L M δ α S_H : ℝ}
     (hRL : 2 * R < L) (hM₁ : ‖η₁‖ ≤ M) (hM₂ : ‖η₂‖ ≤ M) (hδ0 : 0 < δ)
@@ -522,9 +525,12 @@ theorem helmholtz_log_stability_fixedDomain (hX : MeasurableSet X) {R : ℝ} (hR
 Same hypotheses as `helmholtz_log_stability`. Then
 `‖q₁ − q₂‖_{L²} ≤ 9 √(4π/3) e^{4L|k|} √δ (P₀ + P₁ T/(8L))² ρ_T^{3/2} +
   (√(4π/3) C_E + S_H) (log(1/δ) + 8L|k|)^{-2α/(2α+3)}`:
-the error part decreases as `|k|` grows, at the price of a Hölder constant `e^{4L|k|}` (as in
-Krupchyk–Uhlmann 2019, Thm 1.2; NOT the polynomial-constant form of INUW 2014, Thm 1.1).
-Note `C_E` itself grows like `k⁴`, so the gain in `k` holds for the rate in `T`, at fixed `C_E`.
+at the price of a Hölder constant `e^{4L|k|}` (Krupchyk–Uhlmann type, cf. their Thm 1.2; NOT the
+polynomial-constant form of INUW 2014, Thm 1.1). The `k`-gain must be read with a FIXED potential
+bound `M_q` (`M = M_q / k²`, `k ≠ 0`): then `C_E = 48 L⁵ M_q² / π` and the thresholds are
+`k`-free, and the error part decreases as `|k|` grows. With `M` (the bound on `η`) fixed instead,
+`C_E` grows like `k⁴` and the error part grows with `k`. This substitution is not a separate Lean
+statement here.
 Scope as in `helmholtz_log_stability_fixedDomain` (data on one fixed set `Ω`). -/
 theorem helmholtz_increasing_stability_KU_fixedDomain (hX : MeasurableSet X) {R : ℝ} (hR : 0 < R)
     (hXsub : X ⊆ Metric.closedBall (0 : R3) R) (k : ℝ) (η₁ η₂ : LInfR3 X) {L M δ α S_H : ℝ}
@@ -565,7 +571,8 @@ theorem helmholtz_increasing_stability_KU_fixedDomain (hX : MeasurableSet X) {R 
 
 /-- **The hypotheses of `helmholtz_log_stability_fixedDomain` hold together** (with `η₁ = η₂`,
 for any set `Ω` and frame `b₀`: the data, Sobolev and threshold hypotheses are not
-contradictory; the geometric ones hold with `Ω = R' = closedBall 0 R`, `R' = R`). -/
+contradictory). Non-vacuity is shown only for `η₁ = η₂`; the geometric hypotheses are not part of
+this lemma. -/
 theorem helmholtz_log_stability_fixedDomain_hyps_consistent (hX : MeasurableSet X) (k : ℝ)
     (η : LInfR3 X) {L α : ℝ} (hL : 0 < L) (b₀ : OrthonormalBasis (Fin 3) ℝ R3) (Ω : Set R3) :
     ∃ M δ S_H : ℝ, ‖η‖ ≤ M ∧ 0 < δ ∧ 0 ≤ S_H ∧
