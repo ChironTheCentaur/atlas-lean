@@ -72,7 +72,10 @@ awk -F'\t' 'FNR>1{print $1, $2, $3}' "$CL" "$CL2" 2>/dev/null | while read -r SL
   D=$L/dump.tsv
   if [ -s "$DU" ]; then gunzip -c "$DU" > "$D"
   else gunzip -c "${DUMP_MIRROR:-/home/user/sp4/results/g4b-bigcell-dumps}/$K.dump.tsv.gz" > "$D" 2>/dev/null ||
-    git -C "${SP4:-/home/user/sp4}" show "origin/claude/project-thread-c1t2gg:results/g4b-bigcell-dumps/$K.dump.tsv.gz" 2>/dev/null | gunzip > "$D"; fi
+    git -C "${SP4:-/home/user/sp4}" show "origin/claude/project-thread-c1t2gg:results/g4b-bigcell-dumps/$K.dump.tsv.gz" 2>/dev/null | gunzip > "$D" ||
+    # moved since the clone's last fetch (12-26, ord4: 3 cells skipped): fetch once and try again
+    { git -C "${SP4:-/home/user/sp4}" fetch -q origin claude/project-thread-c1t2gg 2>/dev/null
+      git -C "${SP4:-/home/user/sp4}" show "origin/claude/project-thread-c1t2gg:results/g4b-bigcell-dumps/$K.dump.tsv.gz" 2>/dev/null | gunzip > "$D"; }; fi
   # no extract here (moved to the mirror and no clone of it in this container): leave the cell to a container with one
   [ -s "$D" ] || { rm -rf "$OUT/claims/$K.d"; rm -f "$D"; echo "[$(date -u +%FT%TZ)] $K SKIPPED: no dump extract here (set SP4= or DUMP_MIRROR=)"; continue; }
   [ "$(awk -F'\t' '$2=="OK"{print $1}' "$D" 2>/dev/null)" = "$C" ] || { fail "dump extract does not hold exactly $C"; continue; }
