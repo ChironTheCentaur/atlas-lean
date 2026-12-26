@@ -68,8 +68,9 @@ def QPairInput (bq c s C3 B : ℝ) (P₁ P₂ : MagPot) (T : ℝ) : Prop :=
     HabStep6Bound (qHat (g0Diff P₁ P₂) (gDiff P₁ P₂)) (T ^ bq) η β ∧
     η ^ 2 + Kq ^ 2 * β ≤ C3 * T ^ (-c)
 
-/-- **The named open inputs of Theorem A**, at `T = κ log(1/δ)` (`0 < κ ≤ 1` chosen by the inputs, so
-that the CGO growth `e^{Cτ}`, `τ ≍ T`, is beaten by `δ`), with constants depending only on `s, t, M`. -/
+/-- **The named open inputs of Theorem A**, at `T = κ log(1/δ)` (`0 < κ ≤ 1` chosen by the
+inputs, so that the CGO growth `e^{Cτ}`, `τ ≍ T`, is beaten by `δ`), with constants depending
+only on `s, t, M`. -/
 def HabThmAInputs : Prop :=
   ∀ s : ℝ, 1 / 3 < s → s < 1 → ∃ ε₀ : ℝ, 0 < ε₀ ∧
   ∀ t M : ℝ, 0 < t → t < 1 → 1 ≤ M →
@@ -87,8 +88,8 @@ theorem le_log_one_div {T₀ δ : ℝ} (hδ : 0 < δ) (h : δ ≤ Real.exp (-T�
   calc Real.log δ ≤ Real.log (Real.exp (-T₀)) := Real.log_le_log hδ h
     _ = -T₀ := Real.log_exp _
 
-/-- `(κ L)^{-θ} ≤ κ^{-Θ} L^{-θ}` for `0 < κ ≤ 1`, `L > 0`, `0 ≤ θ ≤ Θ`. -/
-theorem rpow_kappa_le {κ L θ Θ : ℝ} (hκ : 0 < κ) (hκ1 : κ ≤ 1) (hL : 0 < L) (hθ : 0 ≤ θ)
+/-- `(κ L)^{-θ} ≤ κ^{-Θ} L^{-θ}` for `0 < κ ≤ 1`, `L > 0`, `θ ≤ Θ`. -/
+theorem rpow_kappa_le {κ L θ Θ : ℝ} (hκ : 0 < κ) (hκ1 : κ ≤ 1) (hL : 0 < L)
     (hθΘ : θ ≤ Θ) : (κ * L) ^ (-θ) ≤ κ ^ (-Θ) * L ^ (-θ) := by
   rw [Real.mul_rpow hκ.le hL.le]
   exact mul_le_mul_of_nonneg_right (Real.rpow_le_rpow_of_exponent_ge hκ hκ1 (by linarith))
@@ -132,13 +133,13 @@ theorem thmA_of_inputs (hI : HabThmAInputs) : UnboundedMagStabThmA := by
   · refine (habCurlRate (hDiff P₁ P₂) hm hN0 hN1 hc1 hs₁ hC1 hC2 hK0 hB0 hT hη0 hβ0 hK hstep
       hη hβ hBm).trans (ENNReal.ofReal_le_ofReal ?_)
     calc Cc * (κ * L) ^ (-θ₁) ≤ Cc * (κ ^ (-(θ₁ + θ₂)) * L ^ (-θ₁)) := by
-          gcongr; exact rpow_kappa_le hκ hκ1 hL0 hθ₁.le (by linarith)
+          gcongr; exact rpow_kappa_le hκ hκ1 hL0 (by linarith)
       _ ≤ (Cc + Cq + 1) * κ ^ (-(θ₁ + θ₂)) * L ^ (-θ₁) := by
           rw [← mul_assoc]; gcongr; linarith
   · refine (habQRate (g0Diff P₁ P₂) (gDiff P₁ P₂) hqm hs₂.le hC3 hBq hT hβq0 hKq hstepq hηβq
       hBqm).trans (ENNReal.ofReal_le_ofReal ?_)
     calc Cq * (κ * L) ^ (-θ₂) ≤ Cq * (κ ^ (-(θ₁ + θ₂)) * L ^ (-θ₂)) := by
-          gcongr; exact rpow_kappa_le hκ hκ1 hL0 hθ₂.le (by linarith)
+          gcongr; exact rpow_kappa_le hκ hκ1 hL0 (by linarith)
       _ ≤ (Cc + Cq + 1) * κ ^ (-(θ₁ + θ₂)) * L ^ (-θ₂) := by
           rw [← mul_assoc]; gcongr; linarith
 
