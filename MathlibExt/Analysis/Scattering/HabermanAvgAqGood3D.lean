@@ -292,4 +292,160 @@ theorem rate_IV_le {t T : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) (hT : 16 * π ≤ T
   unfold aIV
   nlinarith [mul_le_mul_of_nonneg_left h2 hk]
 
+/-! ### The `(τ, U)` mean of `Yav` -/
+
+/-- The data of Lemma aq: supported in `closedBall 0 ρ`. -/
+def HabAqData (ρ : ℝ) (g0 : R3 → ℂ) (g : Fin 3 → R3 → ℂ) : Prop :=
+  Integrable g0 ∧ Measurable g0 ∧ Function.support g0 ⊆ Metric.closedBall 0 ρ ∧
+    ∀ i, Integrable (g i) ∧ Measurable (g i) ∧ Function.support (g i) ⊆ Metric.closedBall 0 ρ
+
+/-- The constant of the `(τ, U)` mean of `Yav`. -/
+def cAv (t : ℝ) : ℝ≥0∞ :=
+  kLow * cDq t * ENNReal.ofReal (aII t) + 2 * kLow * cDq t * ENNReal.ofReal (aIV t) +
+    CVtot t (epsAq t)
+
+theorem cAv_ne_top {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) : cAv t ≠ ⊤ := by
+  have h1 := kLow_ne_top; have h2 := cDq_ne_top ht0 ht1; have h3 := CVtot_ne_top ht0 ht1 (epsAq t)
+  unfold cAv
+  exact ENNReal.add_ne_top.2 ⟨ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top (ENNReal.mul_ne_top h1 h2)
+    ENNReal.ofReal_ne_top, ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.mul_ne_top
+      (by norm_num) h1) h2) ENNReal.ofReal_ne_top⟩, h3⟩
+
+theorem cutA_one_le_half {ε τ : ℝ} (hε : ε ≤ 1 / 4) (hτ : 4 ≤ τ) : cutA ε 1 τ ≤ 1 / 2 := by
+  have hτ0 : 0 < τ := by linarith
+  unfold cutA
+  rw [Real.one_rpow, one_mul]
+  have h1 : τ ^ (-1 + 2 * ε) ≤ τ ^ (-(1 / 2 : ℝ)) :=
+    Real.rpow_le_rpow_of_exponent_le (by linarith) (by linarith)
+  have h2 : (2 : ℝ) ≤ τ ^ (1 / 2 : ℝ) := by
+    have e : (4 : ℝ) ^ (1 / 2 : ℝ) = 2 := by
+      rw [show (4 : ℝ) = 2 ^ (2 : ℝ) by norm_num, ← Real.rpow_mul (by norm_num : (0 : ℝ) ≤ 2)]
+      norm_num
+    calc (2 : ℝ) = (4 : ℝ) ^ (1 / 2 : ℝ) := e.symm
+      _ ≤ τ ^ (1 / 2 : ℝ) := Real.rpow_le_rpow (by norm_num) hτ (by norm_num)
+  rw [Real.rpow_neg hτ0.le] at h1
+  calc τ ^ (-1 + 2 * ε) ≤ (τ ^ (1 / 2 : ℝ))⁻¹ := h1
+    _ ≤ 2⁻¹ := inv_anti₀ (by norm_num) h2
+    _ = 1 / 2 := by norm_num
+
+theorem cAq_le_cV {t : ℝ} (ht0 : 0 < t) : cAq t ≤ cV t := by
+  unfold cAq cV; exact min_le_min (by linarith) (by norm_num)
+
+/-- **The `(τ, U)` mean of the frame constant of `II + IV + V`**:
+`∫_{[T,2T] × O(3)} Yav ≤ T · cAv · T^{-c} · dataNorm`. -/
+theorem lintegral_Yav_le {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) (F : HabFrame) {ρ : ℝ}
+    (hρ : ρ ≤ 1) {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ} (hd : HabAqData ρ g0 g) {T : ℝ}
+    (hT : 16 * π ≤ T) :
+    ∫⁻ q, Yav t F g0 g q ∂((volume.restrict (Icc T (2 * T))).prod rotRho) ≤
+      ENNReal.ofReal T * (cAv t * ENNReal.ofReal (T ^ (-cAq t)) * dataNorm t g0 g) := by
+  obtain ⟨hg0, hg0m, hs0, hgd⟩ := hd
+  have hg : ∀ i, Integrable (g i) := fun i => (hgd i).1
+  have hgm : ∀ i, Measurable (g i) := fun i => (hgd i).2.1
+  have hsg : ∀ i, Function.support (g i) ⊆ Metric.closedBall 0 ρ := fun i => (hgd i).2.2
+  have hpi := Real.pi_gt_three
+  have hT8 : 8 ≤ T := by nlinarith
+  have hT0 : 0 < T := by linarith
+  obtain ⟨hε0, _, hε8, _, _⟩ := epsAq_facts ht0
+  set ε := epsAq t with hεdef
+  -- the cut-off facts on the window
+  have hK : ∀ τ ∈ Icc T (2 * T), Kc τ ≤ Kc (2 * T) := fun τ hτ =>
+    clog2_mono (by linarith [hτ.1]) hτ.2
+  have hJm : ∀ τ ∈ Icc T (2 * T), Jc τ ≤ Jc (2 * T) := fun τ hτ =>
+    clog2_mono (by linarith [hτ.1]) (by linarith [hτ.2])
+  have hKm : (2 : ℝ) ^ Kc (2 * T) ≤ 4 * T := by
+    have := (Kc_spec (τ := 2 * T) (by linarith)).2; linarith
+  have hJ : ∀ τ ∈ Icc T (2 * T), habLev τ (Jc τ) ≤ 1 := fun τ hτ =>
+    (habLev_Jc (by linarith [hτ.1])).2
+  have hJh : ∀ τ ∈ Icc T (2 * T), 1 / 2 ≤ habLev τ (Jc τ) := fun τ hτ =>
+    (habLev_Jc (by linarith [hτ.1])).1.le
+  have hJmh : 1 / 2 ≤ habLev (2 * T) (Jc (2 * T)) := (habLev_Jc (by linarith)).1.le
+  have hJlow : ∀ τ ∈ Icc T (2 * T), cutA ε 1 τ ≤ habLev τ (Jc τ) := fun τ hτ =>
+    (cutA_one_le_half (by linarith) (by linarith [hτ.1])).trans (hJh τ hτ)
+  -- measurability
+  have m1 := measurable_Yq_tau_rot F measurable_Kc measurable_Jc ε hg0 hg
+  have m2 := measurable_YIVq_tau_rot F measurable_Kc measurable_Jc ε hg0 hg
+  have m3 := measurable_YVt_tau_rot t F measurable_Kc measurable_Jc ε hg0 hg
+  set μ := (volume.restrict (Icc T (2 * T))).prod rotRho with hμ
+  -- the three means
+  have I1 : ∫⁻ q, Yq q.1 (F.map (rotU q.2)) (Kc q.1) (Jc q.1) ε g0 g ∂μ ≤
+      ENNReal.ofReal T * (Dq t g0 g * ENNReal.ofReal (rateII t T + rateB t T)) := by
+    rw [hμ, lintegral_prod _ m1.aemeasurable]
+    exact lintegral_tau_rot_Yq_rate F ht0 ht1 hε8 hT Kc Jc (Kc (2 * T)) (Jc (2 * T)) hK hJm hJ
+      hJlow hρ hg0 hg0m hs0 hg hgm hsg
+  have I2 : ∫⁻ q, YIVq q.1 (F.map (rotU q.2)) (Finset.range (Kc q.1 + 1)) (Jc q.1) ε g0 g ∂μ ≤
+      ENNReal.ofReal T * (Dq t g0 g * ENNReal.ofReal (rateII t T + 16 * rateIVT t ε T +
+        (rateB t T + 4 * 8 ^ (1 / 2 : ℝ) * HabermanAvgInterp3D.boxC 16 ^ (1 / 2 : ℝ) *
+          rateIVT t ε T))) := by
+    rw [hμ, lintegral_prod _ m2.aemeasurable]
+    exact lintegral_tau_rot_YIVq_rate F ht0 ht1 hε0.le hε8 hT Kc Jc (Kc (2 * T)) (Jc (2 * T))
+      hK hJm hKm hJ hJh hJmh hJlow hρ hg0 hg0m hs0 hg hgm hsg
+  have I3 : ∫⁻ q, YVt t q.1 (F.map (rotU q.2)) (Kc q.1) (Jc q.1) ε g0 g ∂μ ≤
+      ENNReal.ofReal T * (CVtot t ε * ENNReal.ofReal (T ^ (-cAq t)) * dataNorm t g0 g) := by
+    rw [hμ, lintegral_prod _ m3.aemeasurable]
+    calc ∫⁻ τ in Icc T (2 * T), ∫⁻ U, YVt t τ (F.map (rotU U)) (Kc τ) (Jc τ) ε g0 g ∂rotRho
+        ≤ ∫⁻ _ in Icc T (2 * T), CVtot t ε * ENNReal.ofReal (T ^ (-cAq t)) * dataNorm t g0 g := by
+          refine setLIntegral_mono measurable_const fun τ hτ => ?_
+          have hτ1 : 1 ≤ τ := by linarith [hτ.1]
+          have hτ0 : 0 < τ := by linarith
+          obtain ⟨hJlo, hJ1⟩ := habLev_Jc (τ := τ) (by linarith [hτ.1])
+          obtain ⟨hKlo, hKhi⟩ := Kc_spec hτ1
+          refine (lintegral_rot_YVt_le ht0 ht1 hτ1 hε0.le (by linarith) F hJlo hJ1 hKlo hKhi
+            hg0 hg).trans ?_
+          gcongr
+          calc τ ^ (-cV t) ≤ τ ^ (-cAq t) := rpow_neg_le_cAq hτ1 (cAq_le_cV ht0)
+            _ ≤ T ^ (-cAq t) := Real.rpow_le_rpow_of_nonpos hT0 hτ.1
+                (by linarith [(epsAq_facts ht0).2.2.2.2])
+      _ = ENNReal.ofReal T * (CVtot t ε * ENNReal.ofReal (T ^ (-cAq t)) * dataNorm t g0 g) := by
+          rw [setLIntegral_const, Real.volume_Icc, show 2 * T - T = T by ring, mul_comm]
+  -- combine
+  have hY : (fun q => Yav t F g0 g q) = fun q =>
+      kLow * Yq q.1 (F.map (rotU q.2)) (Kc q.1) (Jc q.1) ε g0 g +
+        2 * kLow * YIVq q.1 (F.map (rotU q.2)) (Finset.range (Kc q.1 + 1)) (Jc q.1) ε g0 g +
+        YVt t q.1 (F.map (rotU q.2)) (Kc q.1) (Jc q.1) ε g0 g := rfl
+  have hm12 : Measurable fun q : ℝ × Rot =>
+      kLow * Yq q.1 (F.map (rotU q.2)) (Kc q.1) (Jc q.1) ε g0 g +
+        2 * kLow * YIVq q.1 (F.map (rotU q.2)) (Finset.range (Kc q.1 + 1)) (Jc q.1) ε g0 g :=
+    (m1.const_mul _).add (m2.const_mul _)
+  have eA : ∫⁻ q, (kLow * Yq q.1 (F.map (rotU q.2)) (Kc q.1) (Jc q.1) ε g0 g +
+        2 * kLow * YIVq q.1 (F.map (rotU q.2)) (Finset.range (Kc q.1 + 1)) (Jc q.1) ε g0 g +
+        YVt t q.1 (F.map (rotU q.2)) (Kc q.1) (Jc q.1) ε g0 g) ∂μ =
+      ∫⁻ q, (kLow * Yq q.1 (F.map (rotU q.2)) (Kc q.1) (Jc q.1) ε g0 g +
+        2 * kLow * YIVq q.1 (F.map (rotU q.2)) (Finset.range (Kc q.1 + 1)) (Jc q.1) ε g0 g) ∂μ +
+      ∫⁻ q, YVt t q.1 (F.map (rotU q.2)) (Kc q.1) (Jc q.1) ε g0 g ∂μ :=
+    lintegral_add_left hm12 _
+  have eB : ∫⁻ q, (kLow * Yq q.1 (F.map (rotU q.2)) (Kc q.1) (Jc q.1) ε g0 g +
+        2 * kLow * YIVq q.1 (F.map (rotU q.2)) (Finset.range (Kc q.1 + 1)) (Jc q.1) ε g0 g) ∂μ =
+      kLow * ∫⁻ q, Yq q.1 (F.map (rotU q.2)) (Kc q.1) (Jc q.1) ε g0 g ∂μ +
+      2 * kLow * ∫⁻ q, YIVq q.1 (F.map (rotU q.2)) (Finset.range (Kc q.1 + 1)) (Jc q.1) ε
+        g0 g ∂μ := by
+    rw [lintegral_add_left (m1.const_mul _), lintegral_const_mul _ m1, lintegral_const_mul _ m2]
+  rw [hY, eA, eB]
+  have hII := rate_II_le ht0 hT
+  have hIV := rate_IV_le ht0 ht1 hT
+  have hD := Dq_le t g0 g
+  have e1 : ENNReal.ofReal (aII t * T ^ (-cAq t)) =
+      ENNReal.ofReal (aII t) * ENNReal.ofReal (T ^ (-cAq t)) := ENNReal.ofReal_mul (aII_nonneg ht0)
+  have e2 : ENNReal.ofReal (aIV t * T ^ (-cAq t)) =
+      ENNReal.ofReal (aIV t) * ENNReal.ofReal (T ^ (-cAq t)) :=
+    ENNReal.ofReal_mul (aIV_nonneg ht0 ht1)
+  calc kLow * (∫⁻ q, Yq q.1 (F.map (rotU q.2)) (Kc q.1) (Jc q.1) ε g0 g ∂μ) +
+        2 * kLow * (∫⁻ q, YIVq q.1 (F.map (rotU q.2)) (Finset.range (Kc q.1 + 1)) (Jc q.1) ε
+          g0 g ∂μ) + ∫⁻ q, YVt t q.1 (F.map (rotU q.2)) (Kc q.1) (Jc q.1) ε g0 g ∂μ
+      ≤ kLow * (ENNReal.ofReal T * (cDq t * dataNorm t g0 g *
+          (ENNReal.ofReal (aII t) * ENNReal.ofReal (T ^ (-cAq t))))) +
+        2 * kLow * (ENNReal.ofReal T * (cDq t * dataNorm t g0 g *
+          (ENNReal.ofReal (aIV t) * ENNReal.ofReal (T ^ (-cAq t))))) +
+        ENNReal.ofReal T * (CVtot t ε * ENNReal.ofReal (T ^ (-cAq t)) * dataNorm t g0 g) := by
+        refine add_le_add (add_le_add ?_ ?_) I3
+        · gcongr
+          refine I1.trans ?_
+          gcongr
+          rw [← e1]; exact ENNReal.ofReal_le_ofReal hII
+        · gcongr
+          refine I2.trans ?_
+          gcongr
+          rw [← e2]; exact ENNReal.ofReal_le_ofReal hIV
+    _ = ENNReal.ofReal T * (cAv t * ENNReal.ofReal (T ^ (-cAq t)) * dataNorm t g0 g) := by
+        unfold cAv; ring
+
 end MathlibExt.Analysis.Scattering.HabermanAvgAqGood3D
