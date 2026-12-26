@@ -19,7 +19,7 @@ Kill test B2: when the low–low pairings of `A` vanish (true for `A − A_{≤N
 @[expose] public noncomputable section
 
 open MeasureTheory Set FourierTransform
-open scoped ENNReal SchwartzMap ComplexConjugate
+open scoped ENNReal SchwartzMap ComplexConjugate ContDiff
 
 namespace MathlibExt.Analysis.Scattering.UnboundedMagneticUniformQ3D
 
@@ -344,5 +344,173 @@ theorem eLpNorm_sub_lpLow_le {s N : ℝ} (hs0 : -1 < s) (hs1 : s ≤ 1) (hN : 0 
           ENNReal.ofReal_rpow_of_pos (by positivity), ← Real.rpow_mul hN.le,
           show (-(3 * s) / 2 * (2 / 3) : ℝ) = -s by ring]
         ring
+
+/-! ### B1: moving a derivative onto a band-limited potential (Fourier side) -/
+
+theorem coe_eq_fourierInv_fourier (u : 𝓢(R3, ℂ)) :
+    (⇑u : R3 → ℂ) = 𝓕⁻ (⇑(𝓕 u : 𝓢(R3, ℂ))) := by
+  rw [← SchwartzMap.fourierInv_coe, FourierTransform.fourierInv_fourier_eq]
+
+theorem integrable_pair {A a b : R3 → ℂ} (hA : Integrable A) (ha : Integrable a)
+    (hb : Integrable b) :
+    Integrable (fun p : R3 × R3 => a p.1 * conj (b p.2) * 𝓕 A (p.2 - p.1)) := by
+  have h0 : Integrable (fun p : R3 × R3 => a p.1 * conj (b p.2)) :=
+    ha.mul_prod (Complex.conjCLE.toContinuousLinearMap.integrable_comp hb)
+  refine h0.mul_bdd (c := ∫ v, ‖A v‖) ?_ ?_
+  · exact ((VectorFourier.fourierIntegral_continuous Real.continuous_fourierChar
+      (by exact continuous_inner) hA).comp (by fun_prop :
+        Continuous fun p : R3 × R3 => p.2 - p.1)).aestronglyMeasurable
+  · exact Filter.Eventually.of_forall fun p => Real.norm_fourier_le_integral_norm A _
+
+/-- **B1, identity**: if `𝓕 D = 2πi⟨·, e⟩ 𝓕 A`, then
+`∫ A (∂_e u) v̄ + ∫ A u conj(∂_e v) = −∫ D u v̄` (the weak derivative moves onto `A`). -/
+theorem integral_deriv_pair (e : R3) {A D : R3 → ℂ} (hA : Integrable A) (hD : Integrable D)
+    (hDF : ∀ w, 𝓕 D w = (2 * π * Complex.I) * (inner ℝ w e : ℝ) * 𝓕 A w) (u v : 𝓢(R3, ℂ)) :
+    (∫ x, A x * (∂_{e} u) x * conj (v x)) + (∫ x, A x * u x * conj ((∂_{e} v) x)) =
+      -∫ x, D x * u x * conj (v x) := by
+  set U : R3 → ℂ := ⇑(𝓕 u : 𝓢(R3, ℂ))
+  set V : R3 → ℂ := ⇑(𝓕 v : 𝓢(R3, ℂ))
+  set dU : R3 → ℂ := ⇑(𝓕 (∂_{e} u) : 𝓢(R3, ℂ))
+  set dV : R3 → ℂ := ⇑(𝓕 (∂_{e} v) : 𝓢(R3, ℂ))
+  have hU : Integrable U := (𝓕 u : 𝓢(R3, ℂ)).integrable
+  have hV : Integrable V := (𝓕 v : 𝓢(R3, ℂ)).integrable
+  have hdU : Integrable dU := (𝓕 (∂_{e} u) : 𝓢(R3, ℂ)).integrable
+  have hdV : Integrable dV := (𝓕 (∂_{e} v) : 𝓢(R3, ℂ)).integrable
+  have e1 : ∫ x, A x * (∂_{e} u) x * conj (v x) =
+      ∫ p : R3 × R3, dU p.1 * conj (V p.2) * 𝓕 A (p.2 - p.1) := by
+    rw [← integral_mul_fourierInv_conj hA hdU hV, ← coe_eq_fourierInv_fourier,
+      ← coe_eq_fourierInv_fourier]
+  have e2 : ∫ x, A x * u x * conj ((∂_{e} v) x) =
+      ∫ p : R3 × R3, U p.1 * conj (dV p.2) * 𝓕 A (p.2 - p.1) := by
+    rw [← integral_mul_fourierInv_conj hA hU hdV, ← coe_eq_fourierInv_fourier,
+      ← coe_eq_fourierInv_fourier]
+  have e3 : ∫ x, D x * u x * conj (v x) =
+      ∫ p : R3 × R3, U p.1 * conj (V p.2) * 𝓕 D (p.2 - p.1) := by
+    rw [← integral_mul_fourierInv_conj hD hU hV, ← coe_eq_fourierInv_fourier,
+      ← coe_eq_fourierInv_fourier]
+  rw [e1, e2, e3, ← integral_add (integrable_pair hA hdU hV) (integrable_pair hA hU hdV),
+    ← integral_neg]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun p => ?_)
+  simp only [dU, dV, U, V, fourier_lineDeriv_apply, hDF, map_mul, Complex.conj_ofReal]
+  rw [Complex.conj_I, map_ofNat, inner_sub_left]
+  push_cast
+  ring
+
+/-- A generic smooth frequency cut `mcut m N A = 𝓕⁻(m(N⁻¹·) 𝓕A)`, `m` Schwartz. -/
+def mcut (m : 𝓢(R3, ℂ)) (N : ℝ) (A : R3 → ℂ) : R3 → ℂ := 𝓕⁻ (fun ξ => m (N⁻¹ • ξ) * 𝓕 A ξ)
+
+theorem integrable_kerDil_schwartz {N : ℝ} (hN : 0 < N) (m : 𝓢(R3, ℂ)) :
+    Integrable (kerDil N (𝓕⁻ (m : R3 → ℂ))) := by
+  have hk : Integrable (𝓕⁻ (m : R3 → ℂ)) := by
+    rw [← SchwartzMap.fourierInv_coe]; exact (𝓕⁻ m : 𝓢(R3, ℂ)).integrable
+  have : Integrable (fun y : R3 => 𝓕⁻ (m : R3 → ℂ) (N • y)) := hk.comp_smul hN.ne'
+  exact this.const_mul _
+
+theorem integrable_mcut {N : ℝ} (hN : 0 < N) (m : 𝓢(R3, ℂ)) {A : R3 → ℂ} (hA : Integrable A) :
+    Integrable (mcut m N A) := by
+  have : mcut m N A = convolution (kerDil N (𝓕⁻ (m : R3 → ℂ))) A
+      (ContinuousLinearMap.mul ℂ ℂ) volume := by
+    funext x; rw [mcut, fourierInv_mul_fourier_eq_conv hN m.integrable hA, convolution_def]; rfl
+  rw [this]; exact (integrable_kerDil_schwartz hN m).integrable_convolution _ hA
+
+theorem fourier_mcut {N : ℝ} (hN : 0 < N) (m : 𝓢(R3, ℂ)) {A : R3 → ℂ} (hA : Integrable A) :
+    𝓕 (mcut m N A) = fun ξ => m (N⁻¹ • ξ) * 𝓕 A ξ := by
+  have hc : Continuous fun ξ : R3 => m (N⁻¹ • ξ) * 𝓕 A ξ :=
+    (m.continuous.comp (continuous_const_smul _)).mul
+      (VectorFourier.fourierIntegral_continuous Real.continuous_fourierChar
+        (by exact continuous_inner) hA)
+  have hF : 𝓕 (fun ξ : R3 => m (N⁻¹ • ξ) * 𝓕 A ξ) = fun x => mcut m N A (-x) := by
+    funext x; rw [mcut, Real.fourierInv_eq_fourier_neg, neg_neg]
+  refine hc.fourier_fourierInv_eq (integrable_piece hN m hA) ?_
+  rw [hF]
+  exact (Measure.measurePreserving_neg volume).integrable_comp_of_integrable
+    (integrable_mcut hN m hA)
+
+/-- Bernstein for a mean-zero Schwartz cut: if `m 0 = 0`,
+`‖mcut m N A‖₃ ≤ W(𝓕⁻m)^{2/3} N^{-s} D_s(A)^{1/3}`. -/
+theorem eLpNorm_mcut_le {s N : ℝ} (hs0 : -1 < s) (hs1 : s ≤ 1) (hN : 0 < N) (m : 𝓢(R3, ℂ))
+    (hm0 : m 0 = 0) {A : R3 → ℂ} (hA : Integrable A) :
+    eLpNorm (mcut m N A) 3 volume ≤
+      kerW s (𝓕⁻ (m : R3 → ℂ)) ^ (2 / 3 : ℝ) * ENNReal.ofReal (N ^ (-s)) *
+        slobD s A ^ (1 / 3 : ℝ) := by
+  set k := 𝓕⁻ (m : R3 → ℂ)
+  have hW : kerW s k < ⊤ := by
+    simp only [k]; rw [← SchwartzMap.fourierInv_coe]; exact kerW_lt_top hs0.le hs1 _
+  have hkN := integrable_kerDil_schwartz hN m
+  have h0 : ∫ y, kerDil N k y = 0 := by
+    simp only [kerDil]
+    rw [integral_const_mul, integral_comp_smul_three hN, integral_fourierInv_schwartz, hm0,
+      smul_zero, mul_zero]
+  rw [show mcut m N A = fun x => ∫ z, kerDil N k z * A (x - z) from
+    funext (fourierInv_mul_fourier_eq_conv hN m.integrable hA)]
+  have hWN : kerW s (kerDil N k) ≠ ⊤ := by
+    rw [kerW_kerDil hs0 hN]; exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top hW.ne
+  refine (eLpNorm_conv_le_slob hs0 hkN h0 hWN hA.aestronglyMeasurable).trans (le_of_eq ?_)
+  rw [kerW_kerDil hs0 hN, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num),
+    ENNReal.ofReal_rpow_of_pos (by positivity), ← Real.rpow_mul hN.le,
+    show (-(3 * s) / 2 * (2 / 3) : ℝ) = -s by ring, mul_comm (ENNReal.ofReal _)]
+
+/-- The derivative symbol of the dyadic bump: `η ↦ 2πi⟨η, e⟩ d(η)`, a Schwartz map. -/
+def dBumpDerHat (e : R3) (η : R3) : ℂ := (2 * π * Complex.I) * (inner ℝ η e : ℝ) * dBumpF η
+
+theorem contDiff_dBumpDerHat (e : R3) : ContDiff ℝ ∞ (dBumpDerHat e) := by
+  unfold dBumpDerHat
+  refine (contDiff_const.mul ?_).mul contDiff_dBumpF
+  exact Complex.ofRealCLM.contDiff.comp ((contDiff_id.inner ℝ contDiff_const))
+
+theorem hasCompactSupport_dBumpDerHat (e : R3) : HasCompactSupport (dBumpDerHat e) := by
+  change HasCompactSupport (fun η => ((2 * π * Complex.I) * (inner ℝ η e : ℝ)) * dBumpF η)
+  exact hasCompactSupport_dBumpF.mul_left
+
+def dBumpDer (e : R3) : 𝓢(R3, ℂ) :=
+  (hasCompactSupport_dBumpDerHat e).toSchwartzMap (contDiff_dBumpDerHat e)
+
+theorem dBumpDer_apply (e η : R3) : dBumpDer e η = dBumpDerHat e η := rfl
+
+/-- **B1, the derivative of a dyadic piece**: `D = N · mcut (dBumpDer e) N A` has
+`𝓕 D = 2πi⟨·, e⟩ 𝓕(lpPiece N A)` and `‖D‖₃ ≤ W^{2/3} N^{1-s} D_s(A)^{1/3}`. -/
+def dPiece (e : R3) (N : ℝ) (A : R3 → ℂ) : R3 → ℂ := fun x => (N : ℂ) * mcut (dBumpDer e) N A x
+
+theorem integrable_lpPiece {N : ℝ} (hN : 0 < N) {A : R3 → ℂ} (hA : Integrable A) :
+    Integrable (lpPiece N A) := integrable_mcut hN dBump hA
+
+theorem fourier_lpPiece {N : ℝ} (hN : 0 < N) {A : R3 → ℂ} (hA : Integrable A) :
+    𝓕 (lpPiece N A) = fun ξ => dBumpF (N⁻¹ • ξ) * 𝓕 A ξ := fourier_mcut hN dBump hA
+
+theorem integrable_dPiece (e : R3) {N : ℝ} (hN : 0 < N) {A : R3 → ℂ} (hA : Integrable A) :
+    Integrable (dPiece e N A) := (integrable_mcut hN (dBumpDer e) hA).const_mul _
+
+theorem fourier_dPiece (e : R3) {N : ℝ} (hN : 0 < N) {A : R3 → ℂ} (hA : Integrable A) (w : R3) :
+    𝓕 (dPiece e N A) w =
+      (2 * π * Complex.I) * (inner ℝ w e : ℝ) * 𝓕 (lpPiece N A) w := by
+  have h1 : 𝓕 (dPiece e N A) w = (N : ℂ) * 𝓕 (mcut (dBumpDer e) N A) w := by
+    rw [fourier_eq_phase, fourier_eq_phase, ← integral_const_mul]
+    refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
+    simp only [dPiece]; ring
+  rw [h1, fourier_mcut hN _ hA, fourier_lpPiece hN hA]
+  simp only [dBumpDer_apply, dBumpDerHat, inner_smul_left, RCLike.conj_to_real]
+  have hN' : (N : ℂ) ≠ 0 := by exact_mod_cast hN.ne'
+  push_cast
+  field_simp
+
+theorem eLpNorm_dPiece_le {s N : ℝ} (hs0 : -1 < s) (hs1 : s ≤ 1) (hN : 0 < N) (e : R3)
+    {A : R3 → ℂ} (hA : Integrable A) :
+    eLpNorm (dPiece e N A) 3 volume ≤
+      kerW s (𝓕⁻ (dBumpDer e : R3 → ℂ)) ^ (2 / 3 : ℝ) * ENNReal.ofReal (N ^ (1 - s)) *
+        slobD s A ^ (1 / 3 : ℝ) := by
+  have hm0 : dBumpDer e 0 = 0 := by simp [dBumpDer_apply, dBumpDerHat]
+  have hb := eLpNorm_mcut_le hs0 hs1 hN (dBumpDer e) hm0 hA
+  have hs : dPiece e N A = (N : ℂ) • mcut (dBumpDer e) N A := rfl
+  rw [hs, eLpNorm_const_smul]
+  have hn : ‖(N : ℂ)‖ₑ = ENNReal.ofReal N := by
+    rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg hN.le]
+  rw [hn]
+  calc ENNReal.ofReal N * eLpNorm (mcut (dBumpDer e) N A) 3 volume
+      ≤ ENNReal.ofReal N * (kerW s (𝓕⁻ (dBumpDer e : R3 → ℂ)) ^ (2 / 3 : ℝ) *
+          ENNReal.ofReal (N ^ (-s)) * slobD s A ^ (1 / 3 : ℝ)) := by gcongr
+    _ = _ := by
+        have : ENNReal.ofReal N * ENNReal.ofReal (N ^ (-s)) = ENNReal.ofReal (N ^ (1 - s)) := by
+          rw [← ENNReal.ofReal_mul hN.le, sub_eq_add_neg, Real.rpow_add hN, Real.rpow_one]
+        rw [← this]; ring
 
 end MathlibExt.Analysis.Scattering.UnboundedMagneticUniformQ3D
