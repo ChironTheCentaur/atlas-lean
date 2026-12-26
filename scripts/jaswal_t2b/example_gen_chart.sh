@@ -1,0 +1,14 @@
+#!/bin/bash
+# gen_chart.sh MOD t F J cid [plant]   (MOD e.g. F27_24A_1)
+M=$1; t=$2; F=$3; J=$4; cid=$5; plant=${6:-}
+B=MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b
+rel=$(awk -v m=$M '$1==m {print $2}' /home/user/work/files.tsv)
+sha=$(sha256sum /home/user/dep/dl/sphere-packing-dimension-4-data/certificates/$rel | cut -c1-64)
+TT=$(echo $t | tr a-z A-Z)
+out=/home/user/atlas-lean/MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2b/Triples/$M/${TT}_$cid${plant:+_$plant}.lean
+mkdir -p /home/user/work/charts/$M
+python3 /mnt/project-files/board-1215-sidework/JASWAL-FINISH/generators/gen_chart_fex.py --atlas /home/user/atlas-lean \
+  --tab-import $B.Triples.$M.Tab --tab-pkg D4Packing.CasePairs.T2b.Triples.$M --data-ns D4Packing.CasePairs.T2b.$M \
+  --sys D4Packing.CasePairs.T2b.sys_$M --deposit "$rel" --sha $sha --t $t --F $F --J $J --cid $cid \
+  --out $out --ns D4Packing.CasePairs.T2b.Triples.$M.${TT}_$cid${plant:+_$plant} \
+  --stats /home/user/work/charts/$M/${t}_$cid${plant:+_$plant}.json --mode ${MODE:-auto} --probe-cache /home/user/work/charts/$M/${t}_$cid.probe ${plant:+--plant $plant}
