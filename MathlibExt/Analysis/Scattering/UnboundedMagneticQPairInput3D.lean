@@ -12,7 +12,7 @@ public import MathlibExt.Analysis.Scattering.UnboundedMagneticQPairRate3D
 
 `qPairInput_of_rate` (statement frozen in `ms9/r6b/A3_CLOSE_STATEMENT.lean`): `QPairInput` for class
 pairs at `T = (κ log 1/δ)^{γ₂}`, from A2's exports `HabA2RateIn` and `HabA2RateInR (4/5)` (named
-inputs). The pair is represented (`repPot`) and gauged (`habGaugeP`); `gQ₁`, `gQ₂` name the two
+inputs). The pair is represented (`repPot`) and gauged (`habGaugeP`); `gQone`, `gQtwo` name the two
 potentials the `q` chain runs on, and `gaugedPair_facts` collects what the chain needs of them.
 -/
 
@@ -144,23 +144,23 @@ open MathlibExt.Analysis.Scattering.UnboundedMagneticQPairRate3D
 local notation "R3" => EuclideanSpace ℝ (Fin 3)
 
 /-- The first potential of the `q` chain: the represented, cleaned `P₁`. -/
-def gQ₁ (P₁ : MagPot) : MagPot := (repPot P₁).clean
+def gQone (P₁ : MagPot) : MagPot := (repPot P₁).clean
 
 /-- The second potential of the `q` chain: the represented `P₂` in the gauge `S` of the pair. -/
-def gQ₂ (P₁ P₂ : MagPot) (S : Finset ℤ) : MagPot := habGaugeP (repPot P₁) (repPot P₂) S
+def gQtwo (P₁ P₂ : MagPot) (S : Finset ℤ) : MagPot := habGaugeP (repPot P₁) (repPot P₂) S
 
 theorem gQ_qHat {ε s t M : ℝ} {P₁ P₂ : MagPot} (h₁ : HabMagClass ε s t M P₁)
     (h₂ : HabMagClass ε s t M P₂) (S : Finset ℤ) :
-    qHat (g0Diff (gQ₁ P₁) (gQ₂ P₁ P₂ S)) (gDiff (gQ₁ P₁) (gQ₂ P₁ P₂ S)) =
+    qHat (g0Diff (gQone P₁) (gQtwo P₁ P₂ S)) (gDiff (gQone P₁) (gQtwo P₁ P₂ S)) =
       qHat (g0Diff P₁ P₂) (gDiff P₁ P₂) := by
   have a₁ := aeEqPot_repPot h₁
   have a₂ := aeEqPot_repPot h₂
-  have e0 : 𝓕 (g0Diff (gQ₁ P₁) (gQ₂ P₁ P₂ S)) = 𝓕 (g0Diff P₁ P₂) := by
+  have e0 : 𝓕 (g0Diff (gQone P₁) (gQtwo P₁ P₂ S)) = 𝓕 (g0Diff P₁ P₂) := by
     refine fourier_congr_ae ?_
     filter_upwards [a₁.2.1, a₂.2.1] with x a b
     show (repPot P₁).g0 x - (repPot P₂).g0 x = P₁.g0 x - P₂.g0 x
     rw [a, b]
-  have ej : ∀ j, 𝓕 (gDiff (gQ₁ P₁) (gQ₂ P₁ P₂ S) j) = 𝓕 (gDiff P₁ P₂ j) := fun j => by
+  have ej : ∀ j, 𝓕 (gDiff (gQone P₁) (gQtwo P₁ P₂ S) j) = 𝓕 (gDiff P₁ P₂ j) := fun j => by
     refine fourier_congr_ae ?_
     filter_upwards [a₁.2.2 j, a₂.2.2 j] with x a b
     show (repPot P₁).g j x - (repPot P₂).g j x = P₁.g j x - P₂.g j x
@@ -196,12 +196,12 @@ theorem gQFacts_of {ε ε' s t M : ℝ} {P Q : MagPot} (h : HabMagClass ε s t M
 theorem gaugedPair_facts {s : ℝ} (hs0 : 0 < s) (hs1 : s < 1) :
     ∃ c : ℝ, 0 ≤ c ∧ ∀ {ε t M : ℝ} {P₁ P₂ : MagPot}, HabMagClass ε s t M P₁ →
       HabMagClass ε s t M P₂ → ∀ S : Finset ℤ,
-      HabMagClassR (4 / 5) ε s t M (gQ₁ P₁) ∧ HabMagClassR (4 / 5) (c * ε) s t M (gQ₂ P₁ P₂ S) ∧
-      (∀ j x, 4 / 5 < ‖x‖ → (gQ₁ P₁).A j x = 0) ∧
-      (∀ j x, 4 / 5 < ‖x‖ → (gQ₂ P₁ P₂ S).A j x = 0) ∧
-      ∑ j, slobNorm s (fun x => ((gQ₁ P₁).A j x : ℂ)) ≤ ENNReal.ofReal ε ∧
-      ∑ j, slobNorm s (fun x => ((gQ₂ P₁ P₂ S).negA.A j x : ℂ)) ≤ ENNReal.ofReal (c * ε) ∧
-      GQFacts (gQ₁ P₁) ∧ GQFacts (gQ₂ P₁ P₂ S) := by
+      HabMagClassR (4 / 5) ε s t M (gQone P₁) ∧ HabMagClassR (4 / 5) (c * ε) s t M (gQtwo P₁ P₂ S) ∧
+      (∀ j x, 4 / 5 < ‖x‖ → (gQone P₁).A j x = 0) ∧
+      (∀ j x, 4 / 5 < ‖x‖ → (gQtwo P₁ P₂ S).A j x = 0) ∧
+      ∑ j, slobNorm s (fun x => ((gQone P₁).A j x : ℂ)) ≤ ENNReal.ofReal ε ∧
+      ∑ j, slobNorm s (fun x => ((gQtwo P₁ P₂ S).negA.A j x : ℂ)) ≤ ENNReal.ofReal (c * ε) ∧
+      GQFacts (gQone P₁) ∧ GQFacts (gQtwo P₁ P₂ S) := by
   obtain ⟨c, hc, hcl⟩ := habGaugeP_classR hs0 hs1
   refine ⟨c, hc, fun {ε t M P₁ P₂} h₁ h₂ S => ?_⟩
   have r₁ := habMagClass_repPot h₁
@@ -539,7 +539,7 @@ theorem qPair_rate_bound {s : ℝ} (hs : 1 / 3 < s) (hs1 : s < 1)
   obtain ⟨-, -, hN, hAr₁, hAr₂⟩ := hB (by positivity) hML0 kr₁ kr₂ le_rfl mc₁ mc₂ S
   rw [min_eq_left ht''s'] at hN
   -- the size of the gauged difference
-  have hH : ∀ j, eLpNorm (potDiff (gQ₁ P₁) (gQ₂ P₁ P₂ S) j) 2 volume ≤
+  have hH : ∀ j, eLpNorm (potDiff (gQone P₁) (gQtwo P₁ P₂ S) j) 2 volume ≤
       ENNReal.ofReal (Dg1 * L ^ (-ϑ)) := fun j => by
     rw [potDiff_eq_ofReal]
     exact (hHS j).trans (ENNReal.ofReal_le_ofReal
@@ -550,7 +550,7 @@ theorem qPair_rate_bound {s : ℝ} (hs : 1 / 3 < s) (hs1 : s < 1)
   have hpw : ∀ e, εL ^ e = Dg1 ^ e * L ^ (-(ϑ * e)) := fun e => rpow_mul_rpow_neg hDg1.le hL0
   have hle1 : ε₀ ≤ (1 + cG) * ε₀ := by nlinarith
   have hle2 : cG * ε₀ ≤ (1 + cG) * ε₀ := by nlinarith
-  obtain ⟨pXA, pXr, pXj, pXG, pXI, pJ⟩ := hPS (gQ₁ P₁) (gQ₂ P₁ P₂ S)
+  obtain ⟨pXA, pXr, pXj, pXG, pXI, pJ⟩ := hPS (gQone P₁) (gQtwo P₁ P₂ S)
     (HabMagClassR.mono q₁R le_rfl hle1) (HabMagClassR.mono q₂R le_rfl hle2) F₁.1.1 F₂.1.1
     F₁.1.2.1 F₂.1.2.1 εL hεL0 hεL1 hH
   rw [← hs'def] at pXA
@@ -560,39 +560,39 @@ theorem qPair_rate_bound {s : ℝ} (hs : 1 / 3 < s) (hs1 : s < 1)
     calc T ^ bq ≤ T ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le hT1 hbq1
       _ = T := Real.rpow_one T
   have hLZ : 1 ≤ T ^ εZ := Real.one_le_rpow hT1 hεZ.le
-  obtain ⟨SA, M', K, mA, hSA, hM', hK, hX, hmA, hmAle, hblock⟩ := hAR (gQ₁ P₁) (gQ₂ P₁ P₂ S)
+  obtain ⟨SA, M', K, mA, hSA, hM', hK, hX, hmA, hmAle, hblock⟩ := hAR (gQone P₁) (gQtwo P₁ P₂ S)
     (HabMagClassR.mono q₁R le_rfl hle1) (HabMagClassR.mono q₂R le_rfl hle2) F₁.1 F₂.1 T
     (hT₁A.trans hT) (T ^ bq) (T ^ εZ) hρ1 hρT hLZ
   -- the phase sizes
   have hAi₁ := F₁.2.2.2.2.2.2.2.2
   have hAi₂ := F₂.2.2.2.2.2.2.2.2
-  have hHne : ∀ j, eLpNorm (potDiff (gQ₁ P₁) (gQ₂ P₁ P₂ S) j) 2 volume ≠ ⊤ := fun j =>
+  have hHne : ∀ j, eLpNorm (potDiff (gQone P₁) (gQtwo P₁ P₂ S) j) 2 volume ≠ ⊤ := fun j =>
     ne_top_of_le_ne_top ENNReal.ofReal_ne_top (hH j)
-  have hS1ne : ∀ j, slobNorm s (fun y => ((gQ₁ P₁).A j y : ℂ)) ≠ ⊤ := fun j =>
+  have hS1ne : ∀ j, slobNorm s (fun y => ((gQone P₁).A j y : ℂ)) ≠ ⊤ := fun j =>
     ne_top_of_le_ne_top ENNReal.ofReal_ne_top ((Finset.single_le_sum
-      (f := fun l => slobNorm s (fun y => ((gQ₁ P₁).A l y : ℂ))) (fun _ _ => zero_le)
+      (f := fun l => slobNorm s (fun y => ((gQone P₁).A l y : ℂ))) (fun _ _ => zero_le)
       (Finset.mem_univ j)).trans qn₁)
-  have hS2ne : ∀ j, slobNorm s (fun y => ((gQ₂ P₁ P₂ S).A j y : ℂ)) ≠ ⊤ := fun j =>
+  have hS2ne : ∀ j, slobNorm s (fun y => ((gQtwo P₁ P₂ S).A j y : ℂ)) ≠ ⊤ := fun j =>
     ne_top_of_le_ne_top ENNReal.ofReal_ne_top ((Finset.single_le_sum
-      (f := fun l => slobNorm s (fun y => ((gQ₂ P₁ P₂ S).A l y : ℂ))) (fun _ _ => zero_le)
+      (f := fun l => slobNorm s (fun y => ((gQtwo P₁ P₂ S).A l y : ℂ))) (fun _ _ => zero_le)
       (Finset.mem_univ j)).trans q₂R.2.2.1)
-  set Sφ := CΦ * ∑ j, ((slobNorm s (fun y => ((gQ₁ P₁).A j y : ℂ))).toReal +
-    (slobNorm s (fun y => ((gQ₂ P₁ P₂ S).A j y : ℂ))).toReal) with hSφdef
-  have hSφ : ∀ U x, ‖cauchyPhase (rotFrameZ U) (qGsA2 (gQ₁ P₁) (gQ₂ P₁ P₂ S) ψ (100 * T) U) x‖
+  set Sφ := CΦ * ∑ j, ((slobNorm s (fun y => ((gQone P₁).A j y : ℂ))).toReal +
+    (slobNorm s (fun y => ((gQtwo P₁ P₂ S).A j y : ℂ))).toReal) with hSφdef
+  have hSφ : ∀ U x, ‖cauchyPhase (rotFrameZ U) (qGsA2 (gQone P₁) (gQtwo P₁ P₂ S) ψ (100 * T) U) x‖
       ≤ Sφ := fun U x => hΦ ψ hψc.continuous.measurable hψb hψ0 U (100 * T) (by linarith) _ _
     hAi₁ hAi₂ F₁.1.1 F₂.1.1 hS1ne hS2ne x
   have hSφC' : Sφ ≤ SφC := by
     rw [hSφdef, hSφC, Finset.sum_add_distrib]
     exact mul_le_mul_of_nonneg_left (add_le_add (sum_toReal_le qn₁ hε₀.le)
       (sum_toReal_le q₂R.2.2.1 (by positivity))) hCΦ
-  set Lφ := qLphiC * ∑ j, (eLpNorm (potDiff (gQ₁ P₁) (gQ₂ P₁ P₂ S) j) 2 volume).toReal
+  set Lφ := qLphiC * ∑ j, (eLpNorm (potDiff (gQone P₁) (gQtwo P₁ P₂ S) j) 2 volume).toReal
     with hLφdef
-  have hLφ : ∀ U, ∫ z, ‖qGsA2 (gQ₁ P₁) (gQ₂ P₁ P₂ S) ψ (100 * T) U z‖ ≤ Lφ := fun U =>
+  have hLφ : ∀ U, ∫ z, ‖qGsA2 (gQone P₁) (gQtwo P₁ P₂ S) ψ (100 * T) U z‖ ≤ Lφ := fun U =>
     integral_norm_qGsA2_le hAi₁ hAi₂ hψc.continuous hψb hψ0 (by linarith) hHne U
-  have hHj : ∀ j, (eLpNorm (potDiff (gQ₁ P₁) (gQ₂ P₁ P₂ S) j) 2 volume).toReal ≤ εL :=
+  have hHj : ∀ j, (eLpNorm (potDiff (gQone P₁) (gQtwo P₁ P₂ S) j) 2 volume).toReal ≤ εL :=
     fun j => ofReal_toReal_le (hH j) hεL0.le
   have hLφb : Lφ ≤ DH * L ^ (-ϑ) := by
-    have h3 : ∑ j, (eLpNorm (potDiff (gQ₁ P₁) (gQ₂ P₁ P₂ S) j) 2 volume).toReal ≤ 3 * εL := by
+    have h3 : ∑ j, (eLpNorm (potDiff (gQone P₁) (gQtwo P₁ P₂ S) j) 2 volume).toReal ≤ 3 * εL := by
       calc _ ≤ ∑ _j : Fin 3, εL := Finset.sum_le_sum fun j _ => hHj j
         _ = 3 * εL := by simp
     have hq := qLphiC_nonneg
@@ -605,10 +605,10 @@ theorem qPair_rate_bound {s : ℝ} (hs : 1 / 3 < s) (hs1 : s < 1)
   have hmφ := lintegral_qWphi_le hAi₁ hAi₂ hψc hψb hψd hψ0 (show (1 : ℝ) ≤ 100 * T by linarith)
     hHne
   have hmφX : ENNReal.ofReal (qPhiC Bd * (h1Bound (100 * T) + 1) *
-      ∑ j, (eLpNorm (potDiff (gQ₁ P₁) (gQ₂ P₁ P₂ S) j) 2 volume).toReal ^ 2) ≤
+      ∑ j, (eLpNorm (potDiff (gQone P₁) (gQtwo P₁ P₂ S) j) 2 volume).toReal ^ 2) ≤
       ENNReal.ofReal Xm := by
     refine ENNReal.ofReal_le_ofReal ?_
-    have h3 : ∑ j, (eLpNorm (potDiff (gQ₁ P₁) (gQ₂ P₁ P₂ S) j) 2 volume).toReal ^ 2 ≤
+    have h3 : ∑ j, (eLpNorm (potDiff (gQone P₁) (gQtwo P₁ P₂ S) j) 2 volume).toReal ^ 2 ≤
         3 * εL ^ 2 := by
       calc _ ≤ ∑ _j : Fin 3, εL ^ 2 := Finset.sum_le_sum fun j _ =>
             pow_le_pow_left₀ ENNReal.toReal_nonneg (hHj j) 2
@@ -621,7 +621,7 @@ theorem qPair_rate_bound {s : ℝ} (hs : 1 / 3 < s) (hs1 : s < 1)
     have hT2 : T ^ (2 : ℝ) = T ^ 2 := Real.rpow_two T
     have hLp : 0 ≤ L ^ (-(2 * ϑ)) := Real.rpow_nonneg hL0.le _
     calc qPhiC Bd * (h1Bound (100 * T) + 1) *
-          ∑ j, (eLpNorm (potDiff (gQ₁ P₁) (gQ₂ P₁ P₂ S) j) 2 volume).toReal ^ 2
+          ∑ j, (eLpNorm (potDiff (gQone P₁) (gQtwo P₁ P₂ S) j) 2 volume).toReal ^ 2
         ≤ qPhiC Bd * (ch * T ^ 2) * (3 * εL ^ 2) := by
           gcongr
       _ = (qPhiC Bd * ch * 3 * Dg1 ^ 2) * T ^ (2 : ℝ) * L ^ (-(2 * ϑ)) := by
@@ -632,10 +632,10 @@ theorem qPair_rate_bound {s : ℝ} (hs : 1 / 3 < s) (hs1 : s < 1)
             (by positivity)) hLp
   -- the split q block
   have hT0 : 0 < T := by linarith
-  have hsm₁ : ∑ j, slobNorm s' (fun x => ((gQ₁ P₁).A j x : ℂ)) ≤ ENNReal.ofReal εq :=
+  have hsm₁ : ∑ j, slobNorm s' (fun x => ((gQone P₁).A j x : ℂ)) ≤ ENNReal.ofReal εq :=
     qn₁'.trans (ENNReal.ofReal_le_ofReal
       (by linarith only [mul_nonneg (mul_nonneg hKs0.le hcG') hε₀.le, hε₀q]))
-  have hsm₂ : ∑ j, slobNorm s' (fun x => ((gQ₂ P₁ P₂ S).negA.A j x : ℂ)) ≤ ENNReal.ofReal εq :=
+  have hsm₂ : ∑ j, slobNorm s' (fun x => ((gQtwo P₁ P₂ S).negA.A j x : ℂ)) ≤ ENNReal.ofReal εq :=
     qn₂'.trans (ENNReal.ofReal_le_ofReal
       (by linarith only [mul_nonneg hKs0.le hε₀.le, hε₀q]))
   obtain ⟨η, β, hHB, hη, hβ⟩ := hRt (habQFacts_of_classR q₁R') (habQFacts_of_classR q₂R')
@@ -666,7 +666,7 @@ theorem qPair_rate_bound {s : ℝ} (hs : 1 / 3 < s) (hs1 : s < 1)
     rw [hXmdef, mul_assoc, mul_assoc]
     exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_left (by have := qLphiC_nonneg; positivity))
       hTL
-  have eH := qEtaH_rate (P₁ := gQ₁ P₁) (P₂ := gQ₂ P₁ P₂ S) (Q := Q) (D := DH) (L := L) (a := ϑ)
+  have eH := qEtaH_rate (P₁ := gQone P₁) (P₂ := gQtwo P₁ P₂ S) (Q := Q) (D := DH) (L := L) (a := ϑ)
     (Mc := 2 * Mc) hK hSφ0 hLφ0 hXm0.le hT1 hbq.le (by positivity) hDH0 hL0 hQ1 hKQ hSφQ hLφb
     hXmb n0 nj
   -- the inputs of the remainder row
@@ -708,9 +708,9 @@ theorem qPair_rate_bound {s : ℝ} (hs : 1 / 3 < s) (hs1 : s < 1)
     rw [hpw, ← mul_assoc]
     exact mul_le_mul_of_nonneg_right (by rw [hDR]; exact le_add_of_nonneg_left (by positivity))
       (by positivity)
-  have hIb : (magHDat (gQ₁ P₁) (gQ₂ P₁ P₂ S) * (ENNReal.ofReal M' * ENNReal.ofReal M')).toReal ≤
+  have hIb : (magHDat (gQone P₁) (gQtwo P₁ P₂ S) * (ENNReal.ofReal M' * ENNReal.ofReal M')).toReal ≤
       DR * Q ^ 2 * L ^ (-(ϑ * θ₁)) := by
-    have hm : magHDat (gQ₁ P₁) (gQ₂ P₁ P₂ S) * (ENNReal.ofReal M' * ENNReal.ofReal M') ≤
+    have hm : magHDat (gQone P₁) (gQtwo P₁ P₂ S) * (ENNReal.ofReal M' * ENNReal.ofReal M') ≤
         ENNReal.ofReal (Dp * εL ^ θ₁ * (M' * M')) := by
       rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul hM']
       exact mul_le_mul_left pXI _
