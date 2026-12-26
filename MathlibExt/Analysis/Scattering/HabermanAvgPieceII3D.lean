@@ -377,4 +377,100 @@ theorem eLpNorm_qLadD_two_le {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) (k : ℕ) {
       exact le_self_add
   · exact eLpNorm_qLadD_le ht0 ht1 k hg i
 
+/-! ### One `(k, j)` term of `II`, on any frame -/
+
+open MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
+
+/-- Fourier side of the ladder piece `qLad k g0`. -/
+def qG0 (k : ℕ) (g0 : R3 → ℂ) : R3 → ℂ := fun ξ => qm k (((2 : ℝ) ^ k)⁻¹ • ξ) * 𝓕 g0 ξ
+
+/-- Fourier side of the derivative ladder piece `mcutD (qm k) 2^k (g i) i`. -/
+def qGi (k : ℕ) (g : Fin 3 → R3 → ℂ) (i : Fin 3) : R3 → ℂ :=
+  dMul (habE i) (fun ξ => qm k (((2 : ℝ) ^ k)⁻¹ • ξ) * 𝓕 (g i) ξ)
+
+/-- The `L²` size of the low-modulation cut of a Fourier side `G`. -/
+def cutL2 (τ : ℝ) (F : HabFrame) (ν : ℝ) (G : R3 → ℂ) : ℝ≥0∞ :=
+  eLpNorm (𝓕⁻ ((lowSet τ F ν).indicator G)) 2 volume
+
+/-- The `L²` factor of `vCut (modSet τ F J j) v`: `(2/(τμ_j))^{1/2}` on a shell, `τ^{-1/2}` at the
+bottom. -/
+def shellR (τ : ℝ) (J j : ℕ) : ℝ≥0∞ :=
+  if j < J then ENNReal.ofReal ((2 / (τ * habLev τ j)) ^ (1 / 2 : ℝ))
+  else ENNReal.ofReal τ⁻¹ ^ (1 / 2 : ℝ)
+
+theorem eLpNorm_vCut_modSet_le {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (J j : ℕ) (v : 𝓢(R3, ℂ)) :
+    eLpNorm (vCut (modSet τ F J j) v) 2 volume ≤
+      shellR τ J j * habX τ F (1 / 2) v ^ (1 / 2 : ℝ) := by
+  unfold shellR
+  split_ifs with hj
+  · exact eLpNorm_vCut_shell_le hτ F hj v
+  · exact eLpNorm_vCut_two_le hτ F (measurableSet_modSet τ F J j) v
+
+theorem habMod_le_of_mem_modSet {τ : ℝ} {F : HabFrame} {J j : ℕ} (hjJ : j ≤ J) {ζ : R3}
+    (h : ζ ∈ modSet τ F J j) : habMod τ F (freq ζ) ≤ habLev τ j := by
+  unfold modSet at h
+  split_ifs at h with hj
+  · exact h.2
+  · have : j = J := le_antisymm hjJ (not_lt.1 hj)
+    subst this
+    exact h
+
+theorem integrable_qG0 (k : ℕ) {g0 : R3 → ℂ} (hg0 : Integrable g0) : Integrable (qG0 k g0) :=
+  integrable_piece (by positivity) (qm k) hg0
+
+theorem integrable_qGi (k : ℕ) {g : Fin 3 → R3 → ℂ} (hg : ∀ i, Integrable (g i)) (i : Fin 3) :
+    Integrable (qGi k g i) :=
+  integrable_dMul _ (moment_piece (by positivity) (qm k) (hg i))
+    (integrable_piece (by positivity) (qm k) (hg i)).aestronglyMeasurable
+
+/-- One shifted pairing: `‖tri (𝓕⁻ G) b_{≤μ_j} w‖ ≤ cutL2 · ‖b_{≤μ_j}‖∞ · ‖w‖₂`. -/
+theorem tri_II_le {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) {J j : ℕ} (hjJ : j ≤ J) {G b : R3 → ℂ}
+    (hG : Integrable G) (hb : Integrable b) (v : 𝓢(R3, ℂ)) :
+    ‖tri (𝓕⁻ G) (lpLow (habLev τ j) b) (vCut (modSet τ F J j) v)‖ₑ ≤
+      cutL2 τ F (habLev τ j + 4 * Real.pi * habLev τ j) G *
+        eLpNorm (lpLow (habLev τ j) b) ⊤ volume *
+        (shellR τ J j * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) := by
+  have hN : 0 < habLev τ j := by unfold habLev; positivity
+  have hS := measurableSet_modSet τ F J j
+  rw [tri_lpLow_vCut_shift hG hb hN hS (fun ζ hζ => habMod_le_of_mem_modSet hjJ hζ) v]
+  have hGi := hG.indicator (measurableSet_lowSet τ F (habLev τ j + 4 * Real.pi * habLev τ j))
+  refine (tri_le_two_top_two
+    (HabermanAvgInterp3D.continuous_fourierInv_of_integrable hGi).aestronglyMeasurable
+    (integrable_lpLow hN hb).aestronglyMeasurable
+    (memLp_top_vCut hS v).aestronglyMeasurable).trans ?_
+  exact mul_le_mul' le_rfl (eLpNorm_vCut_modSet_le hτ F J j v)
+
+/-- **One `(k, j)` term of `II` on any frame**: `‖·‖ ≤ (Σ cutL2) · ‖b_{≤μ_j}‖∞ · R_j · X^{1/2}`,
+with the `q`-side cut to modulation `≤ (1 + 4π) μ_j`. -/
+theorem aqKJ_II_le {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) {J j : ℕ} (hjJ : j ≤ J) (k : ℕ)
+    {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ} (hg0 : Integrable g0) (hg : ∀ i, Integrable (g i))
+    {b : R3 → ℂ} (hb : Integrable b) (hbd : Differentiable ℝ b) (hb' : Integrable (fderiv ℝ b))
+    {db : Fin 3 → R3 → ℂ} (hdb : ∀ i, db i = fun x => fderiv ℝ b x (habE i)) (v : 𝓢(R3, ℂ)) :
+    ‖aqKJ τ F J g0 g (lpLow (habLev τ j) b) (fun i => lpLow (habLev τ j) (db i)) v k j‖ₑ ≤
+      (cutL2 τ F (habLev τ j + 4 * Real.pi * habLev τ j) (qG0 k g0) +
+          ∑ i, cutL2 τ F (habLev τ j + 4 * Real.pi * habLev τ j) (qGi k g i)) *
+        eLpNorm (lpLow (habLev τ j) b) ⊤ volume *
+        (shellR τ J j * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) := by
+  have hN : 0 < habLev τ j := by unfold habLev; positivity
+  rw [aqKJ_low_eq hN F J hg hb hbd hb' hdb v k j]
+  have e0 : qLad k g0 = 𝓕⁻ (qG0 k g0) := by rw [qLad_eq_mcut]; rfl
+  have ei : ∀ i, mcutD (qm k) ((2 : ℝ) ^ k) (g i) i = 𝓕⁻ (qGi k g i) := fun i => rfl
+  rw [e0]
+  simp only [ei]
+  set ν := habLev τ j + 4 * Real.pi * habLev τ j
+  have h0 := tri_II_le hτ F hjJ (integrable_qG0 k hg0) hb v
+  have hi := fun i => tri_II_le hτ F hjJ (integrable_qGi k hg i) hb v
+  calc ‖tri (𝓕⁻ (qG0 k g0)) (lpLow (habLev τ j) b) (vCut (modSet τ F J j) v) +
+        ∑ i, tri (𝓕⁻ (qGi k g i)) (lpLow (habLev τ j) b) (vCut (modSet τ F J j) v)‖ₑ
+      ≤ ‖tri (𝓕⁻ (qG0 k g0)) (lpLow (habLev τ j) b) (vCut (modSet τ F J j) v)‖ₑ +
+        ∑ i, ‖tri (𝓕⁻ (qGi k g i)) (lpLow (habLev τ j) b) (vCut (modSet τ F J j) v)‖ₑ :=
+        (eNorm_add_le _ _).trans (add_le_add le_rfl (eNorm_sum_le _ _))
+    _ ≤ cutL2 τ F ν (qG0 k g0) * eLpNorm (lpLow (habLev τ j) b) ⊤ volume *
+          (shellR τ J j * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) +
+        ∑ i, cutL2 τ F ν (qGi k g i) * eLpNorm (lpLow (habLev τ j) b) ⊤ volume *
+          (shellR τ J j * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) :=
+        add_le_add h0 (Finset.sum_le_sum fun i _ => hi i)
+    _ = _ := by
+        simp only [mul_assoc, ← Finset.sum_mul, add_mul]
+
 end MathlibExt.Analysis.Scattering.HabermanAvgPieceII3D
