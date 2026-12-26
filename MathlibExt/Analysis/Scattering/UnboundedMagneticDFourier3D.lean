@@ -27,12 +27,29 @@ open UnboundedMagneticStability3D HabermanAveragedBourgain3D UnboundedMagneticA2
 
 local notation "R3" => EuclideanSpace ℝ (Fin 3)
 
+/-- `Aⱼ ∈ L³`, vanishing off `B_R`, is integrable (only these facts are used, no class). -/
+theorem integrable_A_of_memLp {R : ℝ} {P : MagPot} (hL3 : ∀ j, MemLp (P.A j) 3 volume)
+    (hv : ∀ j x, x ∉ closedBall (0 : R3) R → P.A j x = 0) (j : Fin 3) :
+    Integrable (fun y => (P.A j y : ℂ)) := by
+  have : IsFiniteMeasure (volume.restrict (closedBall (0 : R3) R)) :=
+    isFiniteMeasure_restrict.2 measure_closedBall_lt_top.ne
+  have hi : IntegrableOn (P.A j) (closedBall (0 : R3) R) :=
+    ((hL3 j).restrict _).integrable (by norm_num)
+  have he : P.A j = (closedBall (0 : R3) R).indicator (P.A j) := by
+    funext x
+    by_cases hx : x ∈ closedBall (0 : R3) R
+    · rw [indicator_of_mem hx]
+    · rw [indicator_of_notMem hx, hv j x hx]
+  have : Integrable (P.A j) := by rw [he]; exact hi.integrable_indicator measurableSet_closedBall
+  exact this.ofReal
+
 /-- **d4.** The uniform weighted Fourier bound on `nsH ψ N P j`. -/
-theorem nsH_fourier_le (R ε₀ s t M : ℝ) (hs : 0 < s) (hs1 : s < 1) (ψ : 𝓢(R3, ℂ))
+theorem nsH_fourier_le (R ε₀ s : ℝ) (hs : 0 < s) (hs1 : s < 1) (ψ : 𝓢(R3, ℂ))
     (hψ1 : ∀ x, ‖ψ x‖ ≤ 1) (hψs : tsupport (ψ : R3 → ℂ) ⊆ closedBall 0 1) {r : ℝ} (hr : 0 < r)
     (hrs : r < s) :
     ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ P : MagPot,
-      UnboundedMagneticClassR3D.HabMagClassR R ε₀ s t M P →
+      (∀ j, MemLp (P.A j) 3 volume) →
+      ∑ j, slobNorm s (fun y => (P.A j y : ℂ)) ≤ ENNReal.ofReal ε₀ →
       (∀ j, Measurable (P.A j)) → (∀ j x, x ∉ closedBall (0 : R3) R → P.A j x = 0) →
       ∀ N : ℝ, 1 ≤ N → ∀ j,
         Continuous (nsH ψ N P j) ∧ HasCompactSupport (nsH ψ N P j) ∧
@@ -59,9 +76,9 @@ theorem nsH_fourier_le (R ε₀ s t M : ℝ) (hs : 0 < s) (hs1 : s < 1) (ψ : �
       (ENNReal.mul_ne_top (by norm_num)
         (ENNReal.rpow_ne_top_of_nonneg (by norm_num) ENNReal.ofReal_ne_top)))
   refine ⟨W * (1 + B), ENNReal.mul_ne_top hW (ENNReal.add_ne_top.2 ⟨ENNReal.one_ne_top, hB⟩),
-    fun P hP hm hv N hN j => ?_⟩
+    fun P hL3 hsl hm hv N hN j => ?_⟩
   have hN0 : 0 < N := by linarith
-  have hA := integrable_A_of_classR hP hv
+  have hA := integrable_A_of_memLp hL3 hv
   have hHc : Continuous (nsH ψ N P j) := ψ.continuous.mul (continuous_convK_dil nsKer hN0 (hA j))
   have hHcs : HasCompactSupport (nsH ψ N P j) := hψc.mul_right
   have hH0 : ∀ z, 1 < ‖z‖ → nsH ψ N P j z = 0 := fun z hz => by simp [nsH, hψ0 z hz]
@@ -75,7 +92,7 @@ theorem nsH_fourier_le (R ε₀ s t M : ℝ) (hs : 0 < s) (hs1 : s < 1) (ψ : �
       _ ≤ 2 * ENNReal.ofReal ε₀ ^ (3 : ℝ) := by
           gcongr
           exact (Finset.single_le_sum (f := fun j => slobNorm s (fun y => (P.A j y : ℂ)))
-            (fun _ _ => zero_le) (Finset.mem_univ j)).trans hP.2.2.1
+            (fun _ _ => zero_le) (Finset.mem_univ j)).trans hsl
   exact ⟨hHc, hHcs, hH0, (hw _ hHc hHcs hH0).trans (by gcongr)⟩
 
 end MathlibExt.Analysis.Scattering.UnboundedMagneticDFourier3D

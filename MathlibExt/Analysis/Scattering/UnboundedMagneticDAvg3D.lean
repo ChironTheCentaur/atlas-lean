@@ -43,21 +43,22 @@ theorem sq_sum_two_le (a : Fin 3 → ℝ) : (∑ j, 2 * a j) ^ 2 ≤ 12 * ∑ j,
   exact Finset.sum_congr rfl fun j _ => by ring
 
 /-- The frequency weight left by the frame-dependent Lemma h1. -/
-theorem lintegral_h1_weight_le (R ε₀ s t M : ℝ) (hs : 0 < s) (hs1 : s < 1) (ψ : 𝓢(R3, ℂ))
+theorem lintegral_h1_weight_le (R ε₀ s : ℝ) (hs : 0 < s) (hs1 : s < 1) (ψ : 𝓢(R3, ℂ))
     (hψ1 : ∀ x, ‖ψ x‖ ≤ 1) (hψs : tsupport (ψ : R3 → ℂ) ⊆ closedBall 0 1) {Rb σ' ε : ℝ}
     (hRb : 0 ≤ Rb) (hσ : 0 ≤ σ') (hε : 0 < ε) (hr : σ' + 2 * ε < s) :
     ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ P : MagPot,
-      UnboundedMagneticClassR3D.HabMagClassR R ε₀ s t M P →
+      (∀ j, MemLp (P.A j) 3 volume) →
+      ∑ j, slobNorm s (fun y => (P.A j y : ℂ)) ≤ ENNReal.ofReal ε₀ →
       (∀ j, Measurable (P.A j)) → (∀ j x, x ∉ closedBall (0 : R3) R → P.A j x = 0) →
       ∀ N : ℝ, 1 ≤ N →
         ∫⁻ ξ, ENNReal.ofReal (h1Bound (Rb * ‖ξ‖) * (1 + ‖ξ‖ ^ (2 * (σ' + ε))) *
           (∑ j, 2 * ‖𝓕 (nsH ψ N P j) ξ‖) ^ 2) ≤ C := by
   obtain ⟨Ch, hCh, hh⟩ := h1Bound_mul_le hRb hσ hε
-  obtain ⟨C4, hC4, h4⟩ := nsH_fourier_le R ε₀ s t M hs hs1 ψ hψ1 hψs (r := σ' + 2 * ε)
+  obtain ⟨C4, hC4, h4⟩ := nsH_fourier_le R ε₀ s hs hs1 ψ hψ1 hψs (r := σ' + 2 * ε)
     (by positivity) hr
   refine ⟨ENNReal.ofReal (12 * Ch) * (3 * C4), ENNReal.mul_ne_top ENNReal.ofReal_ne_top
-    (ENNReal.mul_ne_top (by norm_num) hC4), fun P hP hm hv N hN => ?_⟩
-  have hb := fun j => h4 P hP hm hv N hN j
+    (ENNReal.mul_ne_top (by norm_num) hC4), fun P hL3 hsl hm hv N hN => ?_⟩
+  have hb := fun j => h4 P hL3 hsl hm hv N hN j
   have hHi : ∀ j, Integrable (nsH ψ N P j) := fun j =>
     (hb j).1.integrable_of_hasCompactSupport (hb j).2.1
   have hFc : ∀ j, Continuous (𝓕 (nsH ψ N P j)) := fun j =>
@@ -115,23 +116,24 @@ theorem enorm_fourier_gsOne_le {ψ : R3 → ℂ} {N : ℝ} (hN : 0 < N) (U : Rot
   exact norm_le_two_of_isUnitCR (isUnitCR_rotFrameZ U) j
 
 /-- **d5c-2a.** The frame average of `∫_{B_R} |pd l Φ_U|²`. -/
-theorem avg_pdPhase_sq_le (R ε₀ s t M : ℝ) (hs : 0 < s) (hs1 : s < 1) (ψ : 𝓢(R3, ℂ))
+theorem avg_pdPhase_sq_le (R ε₀ s : ℝ) (hs : 0 < s) (hs1 : s < 1) (ψ : 𝓢(R3, ℂ))
     (hψ1 : ∀ x, ‖ψ x‖ ≤ 1) (hψs : tsupport (ψ : R3 → ℂ) ⊆ closedBall 0 1) {Rb : ℝ}
     (hRb : 1 ≤ Rb) :
     ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ P : MagPot,
-      UnboundedMagneticClassR3D.HabMagClassR R ε₀ s t M P →
+      (∀ j, MemLp (P.A j) 3 volume) →
+      ∑ j, slobNorm s (fun y => (P.A j y : ℂ)) ≤ ENNReal.ofReal ε₀ →
       (∀ j, Measurable (P.A j)) → (∀ j x, x ∉ closedBall (0 : R3) R → P.A j x = 0) →
       ∀ N : ℝ, 1 ≤ N → ∀ l : Fin 3,
         ∫⁻ U, (∫⁻ x in closedBall (0 : R3) Rb,
           ‖pd l (cauchyPhase (rotFrameZ U) (gsOne ψ N U P)) x‖ₑ ^ 2) ∂rotRho ≤ C := by
-  obtain ⟨C, hC, hw⟩ := lintegral_h1_weight_le R ε₀ s t M hs hs1 ψ hψ1 hψs (Rb := Rb) (σ' := 0)
+  obtain ⟨C, hC, hw⟩ := lintegral_h1_weight_le R ε₀ s hs hs1 ψ hψ1 hψs (Rb := Rb) (σ' := 0)
     (ε := s / 4) (by linarith) le_rfl (by positivity) (by linarith)
-  obtain ⟨C4, hC4, h4⟩ := nsH_fourier_le R ε₀ s t M hs hs1 ψ hψ1 hψs (r := s / 2)
+  obtain ⟨C4, hC4, h4⟩ := nsH_fourier_le R ε₀ s hs hs1 ψ hψ1 hψs (r := s / 2)
     (by positivity) (by linarith)
-  refine ⟨C, hC, fun P hP hm hv N hN l => ?_⟩
+  refine ⟨C, hC, fun P hL3 hsl hm hv N hN l => ?_⟩
   have hN0 : 0 < N := by linarith
-  have hA := UnboundedMagneticLpchiaWeight3D.integrable_A_of_classR hP hv
-  have hb := fun j => h4 P hP hm hv N hN j
+  have hA := integrable_A_of_memLp hL3 hv
+  have hb := fun j => h4 P hL3 hsl hm hv N hN j
   have hHi : ∀ j, Integrable (nsH ψ N P j) := fun j =>
     (hb j).1.integrable_of_hasCompactSupport (hb j).2.1
   have hψc : HasCompactSupport (ψ : R3 → ℂ) :=
@@ -150,7 +152,7 @@ theorem avg_pdPhase_sq_le (R ε₀ s t M : ℝ) (hs : 0 < s) (hs1 : s < 1) (ψ :
     (fun U => contDiff_gsOne (ψ.smooth ⊤) hN0 U hA) (fun U => hasCompactSupport_gsOne hψc N U P)
     (fun U y hy => by rw [gsOne_apply, hψ0 y hy, zero_mul]) l hWm
     (fun U ξ => enorm_fourier_gsOne_le hN0 U hA hHi ξ) hRb
-  refine hH.trans ((lintegral_mono fun ξ => ?_).trans (hw P hP hm hv N hN))
+  refine hH.trans ((lintegral_mono fun ξ => ?_).trans (hw P hL3 hsl hm hv N hN))
   rw [← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul
     (UnboundedMagneticQPhaseRate3D.h1Bound_nonneg' _)]
   refine ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right ?_ (by positivity))
@@ -231,11 +233,12 @@ theorem norm_fourierChar_sub_one_le_rpow {β : ℝ} (h0 : 0 ≤ β) (h1 : β ≤
 
 /-- **d5c-2b.** The frame average of the plane-difference term of `F_U = pd l Φ_U`,
 given joint continuity of `(U, x) ↦ pd l Φ_U x` (frozen `DJointStmt`). -/
-theorem avg_delta_le (R ε₀ s t M : ℝ) (hs : 0 < s) (hs1 : s < 1) (ψ : 𝓢(R3, ℂ))
+theorem avg_delta_le (R ε₀ s : ℝ) (hs : 0 < s) (hs1 : s < 1) (ψ : 𝓢(R3, ℂ))
     (hψ1 : ∀ x, ‖ψ x‖ ≤ 1) (hψs : tsupport (ψ : R3 → ℂ) ⊆ closedBall 0 1) {σ' : ℝ}
     (h0 : 0 < σ') (hσs : σ' < s) {Rb : ℝ} (hRb : 2 ≤ Rb) :
     ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ P : MagPot,
-      UnboundedMagneticClassR3D.HabMagClassR R ε₀ s t M P →
+      (∀ j, MemLp (P.A j) 3 volume) →
+      ∑ j, slobNorm s (fun y => (P.A j y : ℂ)) ≤ ENNReal.ofReal ε₀ →
       (∀ j, Measurable (P.A j)) → (∀ j x, x ∉ closedBall (0 : R3) R → P.A j x = 0) →
       ∀ N : ℝ, 1 ≤ N → ∀ l : Fin 3,
       Continuous (fun p : Rot × R3 => pd l (cauchyPhase (rotFrameZ p.1) (gsOne ψ N p.1 P)) p.2) →
@@ -250,18 +253,18 @@ theorem avg_delta_le (R ε₀ s t M : ℝ) (hs : 0 < s) (hs1 : s < 1) (ψ : 𝓢
   have hβ0 : 0 < β := by positivity
   have hβ1 : β ≤ 1 := by simp only [β, hε]; linarith
   set p : ℝ := 2 + 2 * σ'
-  obtain ⟨Cw, hCw, hw⟩ := lintegral_h1_weight_le R ε₀ s t M hs hs1 ψ hψ1 hψs (Rb := Rb)
+  obtain ⟨Cw, hCw, hw⟩ := lintegral_h1_weight_le R ε₀ s hs hs1 ψ hψ1 hψs (Rb := Rb)
     (σ' := σ') (ε := ε) (by linarith) h0.le hε0 (by rw [hε]; linarith)
   set I := ∫⁻ w in ball (0 : ℂ) 1, ENNReal.ofReal (‖w‖ ^ (-(p - 2 * β)))
   have hI : I ≠ ⊤ := (UnboundedMagneticDKernel3D.lintegral_ball_rpow_lt_top (by simp only [p, β]; linarith)).ne
   set K : ℝ≥0∞ := ENNReal.ofReal (4 * ((2 * π) ^ β) ^ 2)
-  obtain ⟨C4, hC4, h4⟩ := nsH_fourier_le R ε₀ s t M hs hs1 ψ hψ1 hψs (r := s / 2)
+  obtain ⟨C4, hC4, h4⟩ := nsH_fourier_le R ε₀ s hs hs1 ψ hψ1 hψs (r := s / 2)
     (by positivity) (by linarith)
   refine ⟨K * Cw * I, ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hCw) hI,
-    fun P hP hm hv N hN l hjoint => ?_⟩
+    fun P hL3 hsl hm hv N hN l hjoint => ?_⟩
   have hN0 : 0 < N := by linarith
-  have hA := UnboundedMagneticLpchiaWeight3D.integrable_A_of_classR hP hv
-  have hb := fun j => h4 P hP hm hv N hN j
+  have hA := integrable_A_of_memLp hL3 hv
+  have hb := fun j => h4 P hL3 hsl hm hv N hN j
   have hHi : ∀ j, Integrable (nsH ψ N P j) := fun j =>
     (hb j).1.integrable_of_hasCompactSupport (hb j).2.1
   have hψc : HasCompactSupport (ψ : R3 → ℂ) :=
@@ -383,7 +386,7 @@ theorem avg_delta_le (R ε₀ s t M : ℝ) (hs : 0 < s) (hs1 : s < 1) (ψ : 𝓢
       _ = K * ENNReal.ofReal (‖w‖ ^ (2 * β)) * ∫⁻ ξ, ENNReal.ofReal (h1Bound (Rb * ‖ξ‖) *
           (1 + ‖ξ‖ ^ (2 * (σ' + ε))) * (∑ j, 2 * ‖𝓕 (nsH ψ N P j) ξ‖) ^ 2) :=
           lintegral_const_mul _ hmeasW
-      _ ≤ _ := by gcongr; exact hw P hP hm hv N hN
+      _ ≤ _ := by gcongr; exact hw P hL3 hsl hm hv N hN
   -- Tonelli and the `w` integral
   calc ∫⁻ U, (∫⁻ w in ball (0 : ℂ) 1, (∫⁻ x in closedBall (0 : R3) Rb,
           ‖Fu U (x + planeV (habV U) w) - Fu U x‖ₑ ^ 2) / ‖w‖ₑ ^ p) ∂rotRho
