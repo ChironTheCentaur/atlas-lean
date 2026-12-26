@@ -134,4 +134,74 @@ theorem green_cube {u w : R3 → ℝ} (hu : ContDiffOn ℝ 2 u cubeQc) (hw : Con
   rw [key]
   rfl
 
+
+/-! ### Lemma G -/
+
+lemma lapW_sub {f g : R3 → ℝ} (hf : ContDiffOn ℝ 2 f cubeQc) (hg : ContDiffOn ℝ 2 g cubeQc)
+    {x : R3} (hx : x ∈ cubeQ) : lapW (fun y => f y - g y) x = lapW f x - lapW g x := by
+  rw [lapW_eq_lap _ hx, lapW_eq_lap _ hx, lapW_eq_lap _ hx, lap, lap, lap, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  have hev : pd i (fun y => f y - g y) =ᶠ[𝓝 x] fun y => pd i f y - pd i g y := by
+    filter_upwards [isOpen_cubeQ.mem_nhds hx] with y hy
+    have hfy := (hf.contDiffAt (cubeQc_mem_nhds hy)).differentiableAt (by norm_num)
+    have hgy := (hg.contDiffAt (cubeQc_mem_nhds hy)).differentiableAt (by norm_num)
+    simp only [pd]
+    rw [fderiv_fun_sub hfy hgy]; rfl
+  have hpf := differentiableAt_pd (hf.contDiffAt (cubeQc_mem_nhds hx)) i
+  have hpg := differentiableAt_pd (hg.contDiffAt (cubeQc_mem_nhds hx)) i
+  change fderiv ℝ (pd i (fun y => f y - g y)) x (Pi.single i 1) = _
+  rw [hev.fderiv_eq, fderiv_fun_sub hpf hpg]; rfl
+
+lemma insertNth_mem_cubeQc (i : Fin 3) {c : ℝ} (hc : c ∈ Icc 0 π) {y : Fin 2 → ℝ}
+    (hy : y ∈ Icc (0 : Fin 2 → ℝ) (fun _ => π)) : Fin.insertNth i c y ∈ cubeQc := by
+  intro j _
+  rcases Fin.eq_self_or_eq_succAbove i j with rfl | ⟨k, rfl⟩
+  · simpa using hc
+  · simp only [Fin.insertNth_apply_succAbove]
+    exact ⟨hy.1 k, hy.2 k⟩
+
+lemma insertNth_not_mem_cubeQ (i : Fin 3) {c : ℝ} (hc : c = 0 ∨ c = π) (y : Fin 2 → ℝ) :
+    Fin.insertNth i c y ∉ cubeQ := fun h => by
+  have := h i (mem_univ i)
+  simp only [Fin.insertNth_apply_same, Set.mem_Ioo] at this
+  rcases hc with rfl | rfl
+  · exact lt_irrefl _ this.1
+  · exact lt_irrefl _ this.2
+
+/-- **Lemma G.** For two small solutions with the same data `v` and a harmonic `v₀ ∈ C²`:
+`∫_Q (B_{P₁}(u₁) − B_{P₂}(u₂)) v₀ = Σᵢ (∫_{xᵢ=π} − ∫_{xᵢ=0}) ∂ᵢ(u₁ − u₂) · v₀`. -/
+theorem lemmaG {P₁ P₂ : QGCoeff} {r₀ : ℝ} {v u₁ u₂ : R3 → ℝ} (h₁ : IsSmallSol P₁ r₀ v u₁)
+    (h₂ : IsSmallSol P₂ r₀ v u₂) {v₀ : R3 → ℝ} (hv₀ : ContDiff ℝ 2 v₀)
+    (hharm : ∀ x, lap v₀ x = 0) :
+    ∫ x in cubeQ, (bForm P₁ u₁ x - bForm P₂ u₂ x) * v₀ x =
+      ∑ i : Fin 3, ((∫ y in Icc (0 : Fin 2 → ℝ) (fun _ => π),
+          pdW i (fun x => u₁ x - u₂ x) (Fin.insertNth i π y) * v₀ (Fin.insertNth i π y)) -
+        ∫ y in Icc (0 : Fin 2 → ℝ) (fun _ => π),
+          pdW i (fun x => u₁ x - u₂ x) (Fin.insertNth i 0 y) * v₀ (Fin.insertNth i 0 y)) := by
+  have hd : ContDiffOn ℝ 2 (fun x => u₁ x - u₂ x) cubeQc := h₁.1.sub h₂.1
+  have hG := green_cube hd hv₀.contDiffOn
+  have hL : ∀ x ∈ cubeQ, (lapW (fun x => u₁ x - u₂ x) x * v₀ x - (u₁ x - u₂ x) * lapW v₀ x) =
+      (bForm P₁ u₁ x - bForm P₂ u₂ x) * v₀ x := by
+    intro x hx
+    rw [lapW_sub h₁.1 h₂.1 hx, lapW_eq_lap v₀ hx, hharm]
+    have e1 := h₁.2.1 x hx; have e2 := h₂.2.1 x hx
+    have : lapW u₁ x - lapW u₂ x = bForm P₁ u₁ x - bForm P₂ u₂ x := by linarith
+    rw [this]; ring
+  rw [MeasureTheory.setIntegral_congr_fun isOpen_cubeQ.measurableSet hL] at hG
+  rw [hG]
+  have hface : ∀ i : Fin 3, ∀ c : ℝ, c = 0 ∨ c = π → ∀ y ∈ Icc (0 : Fin 2 → ℝ) (fun _ => π),
+      gFlux (fun x => u₁ x - u₂ x) v₀ i (Fin.insertNth i c y) =
+        pdW i (fun x => u₁ x - u₂ x) (Fin.insertNth i c y) * v₀ (Fin.insertNth i c y) := by
+    intro i c hc y hy
+    have hcI : c ∈ Icc 0 π := by
+      rcases hc with rfl | rfl
+      · exact ⟨le_rfl, Real.pi_pos.le⟩
+      · exact ⟨Real.pi_pos.le, le_rfl⟩
+    have hb : Fin.insertNth i c y ∈ cubeQc \ cubeQ :=
+      ⟨insertNth_mem_cubeQc i hcI hy, insertNth_not_mem_cubeQ i hc y⟩
+    rw [gFlux, h₁.2.2.1 _ hb, h₂.2.2.1 _ hb, sub_self, zero_mul, sub_zero]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [MeasureTheory.setIntegral_congr_fun measurableSet_Icc (hface i π (Or.inr rfl)),
+    MeasureTheory.setIntegral_congr_fun measurableSet_Icc (hface i 0 (Or.inl rfl))]
+
 end MathlibExt.Analysis.Scattering.QuadGradForward3D
