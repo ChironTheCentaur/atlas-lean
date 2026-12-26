@@ -34,6 +34,10 @@ example (F : HabFrame) {τ ν lam : ℝ} (hτ : 0 < τ) (hν0 : 0 ≤ ν)
       ENNReal.ofReal (32 * (ν / lam) ^ 2) * ∫⁻ ξ, ‖g ξ‖ₑ ^ 2 :=
   lintegral_rot_lowMod_le (F := F) (τ := τ) (ν := ν) (lam := lam) (hτ := hτ) (hν0 := hν0) (hντ := hντ) (hlam := hlam) (g := g) (hg := hg) (hsupp := hsupp)
 
+example (τ : ℝ) (F : HabFrame) (k k' : R3) :
+    |habMod τ F k - habMod τ F k'| ≤ ‖k - k'‖ :=
+  abs_habMod_sub_le (τ := τ) (F := F) (k := k) (k' := k')
+
 /--
 info: 'MathlibExt.Analysis.Scattering.HabermanAvgInterp3D.habMod_map' depends on axioms: [propext,
  Classical.choice,
@@ -73,5 +77,21 @@ info: 'MathlibExt.Analysis.Scattering.HabermanAvgInterp3D.lintegral_rot_lowMod_l
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms lintegral_rot_lowMod_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanAvgInterp3D.sqrt_perpSq_eq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms sqrt_perpSq_eq
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HabermanAvgInterp3D.abs_habMod_sub_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms abs_habMod_sub_le
 
 end MathlibExt.Analysis.Scattering.HabermanAvgInterp3D
