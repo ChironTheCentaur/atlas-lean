@@ -547,4 +547,161 @@ theorem summable_norm_cf_and_le {a : ℝ} (ha : 0 < a) {f : R3 → ℝ} (hf : Co
         rw [hs1.tsum_add hs2, tsum_ite_eq, tsum_mul_left]
     _ ≤ _ := by linarith
 
+
+/-! ### Supports and the zero mode -/
+
+lemma tsupport_pd_subset (f : R3 → ℝ) (i : Fin 3) : tsupport (pd i f) ⊆ tsupport f := by
+  refine (closure_mono fun x hx => ?_).trans (tsupport_fderiv_subset (𝕜 := ℝ) (f := f))
+  intro h0
+  apply hx
+  simp only [pd]
+  rw [show fderiv ℝ f x = 0 from h0]; rfl
+
+lemma tsupport_lap_subset (f : R3 → ℝ) : tsupport (lap f) ⊆ tsupport f := by
+  refine closure_minimal (fun x hx => ?_) (isClosed_tsupport f)
+  obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero hx
+  exact tsupport_pd_subset f i (tsupport_pd_subset (pd i f) i (subset_tsupport _ hi))
+
+lemma hasCompactSupport_of_cubeK {a : ℝ} {f : R3 → ℝ} (h : tsupport f ⊆ cubeK a) :
+    HasCompactSupport f :=
+  IsCompact.of_isClosed_subset (isCompact_univ_pi fun _ => isCompact_Icc) (isClosed_tsupport f) h
+
+lemma cubeK_subset_boxB {a : ℝ} (ha : 0 ≤ a) : cubeK a ⊆ boxB := fun x hx i _ => by
+  have := hx i (mem_univ i)
+  exact ⟨by linarith [this.1, Real.pi_pos], by linarith [this.2]⟩
+
+lemma nearFace_of_tsupport {a : ℝ} (ha : 0 ≤ a) {f : R3 → ℝ} (h : tsupport f ⊆ cubeK a) :
+    NearFaceZero a f := fun x ⟨i, hi⟩ => image_eq_zero_of_notMem_tsupport fun hx => by
+  have := (h hx) i (mem_univ i)
+  rw [abs_of_nonneg (by linarith [this.1])] at hi
+  linarith [this.2]
+
+lemma ex_zero (x : R3) : ex 0 x = 1 := by
+  simp [ex, Lk_apply]
+
+lemma norm_phi6_le {x : R3} (hx : x ∈ boxB) : ‖phi6 x‖ ≤ π ^ 2 / 2 := by
+  have e : phi6 x = (((1 / 6 : ℝ) * ∑ i, x i ^ 2 : ℝ) : ℂ) := by
+    simp only [phi6]; push_cast; simp only [sq]
+  have hs : ∀ i, x i ^ 2 ≤ π ^ 2 := fun i => by
+    have := hx i (mem_univ i)
+    exact sq_le_sq' this.1 this.2
+  rw [e, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+  have : ∑ i, x i ^ 2 ≤ ∑ _i : Fin 3, π ^ 2 := Finset.sum_le_sum fun i _ => hs i
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at this
+  push_cast at this
+  linarith
+
+lemma volume_real_boxB : MeasureTheory.volume.real boxB = (2 * π) ^ 3 := by
+  rw [MeasureTheory.measureReal_def, boxB, Set.pi_univ_Icc, Real.volume_Icc_pi]
+  simp only [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ENNReal.toReal_pow,
+    ENNReal.toReal_ofReal (by linarith [Real.pi_pos] : (0 : ℝ) ≤ π - -π)]
+  ring
+
+lemma measurableSet_boxB : MeasurableSet boxB :=
+  MeasurableSet.univ_pi fun _ => measurableSet_Icc
+
+/-- `∫|g| ≤ √((2π)³) √(∫ g²)` for continuous `g` supported in `[−π, π]³`. -/
+lemma integral_abs_le_sqrt {g : R3 → ℝ} (hg : Continuous g) (hgc : HasCompactSupport g)
+    (hsupp : tsupport g ⊆ boxB) :
+    ∫ x, |g x| ≤ √((2 * π) ^ 3) * √(∫ x, g x ^ 2) := by
+  set ψ : R3 → ℝ := boxB.indicator 1
+  have e1 : ∫ x, |g x| = ∫ x, |g x| * ψ x := by
+    congr 1; funext x
+    by_cases hx : x ∈ boxB
+    · simp [ψ, hx]
+    · simp [ψ, hx, image_eq_zero_of_notMem_tsupport fun h => hx (hsupp h)]
+  have hm1 : MeasureTheory.MemLp (fun x => |g x|) (ENNReal.ofReal 2) := by
+    exact (hg.memLp_of_hasCompactSupport hgc).norm
+  have hm2 : MeasureTheory.MemLp ψ (ENNReal.ofReal 2) :=
+    MeasureTheory.memLp_indicator_const _ measurableSet_boxB.nullMeasurableSet 1
+      (Or.inr (by
+        rw [boxB, Set.pi_univ_Icc, Real.volume_Icc_pi]
+        exact ENNReal.prod_ne_top fun _ _ => ENNReal.ofReal_ne_top))
+  have H := MeasureTheory.integral_mul_le_Lp_mul_Lq_of_nonneg Real.HolderConjugate.two_two
+    (Filter.Eventually.of_forall fun x => abs_nonneg (g x))
+    (Filter.Eventually.of_forall fun x => by
+      simp only [Pi.zero_apply, ψ]; exact Set.indicator_nonneg (fun _ _ => zero_le_one) x) hm1 hm2
+  have e2 : (fun x => |g x| ^ (2 : ℝ)) = fun x => g x ^ 2 := funext fun x => by
+    rw [Real.rpow_two, sq_abs]
+  have e3 : (fun x => ψ x ^ (2 : ℝ)) = ψ := funext fun x => by
+    rw [Real.rpow_two]
+    by_cases hx : x ∈ boxB <;> simp [ψ, hx]
+  rw [e2, e3, ← Real.sqrt_eq_rpow, ← Real.sqrt_eq_rpow,
+    MeasureTheory.integral_indicator_one measurableSet_boxB, volume_real_boxB] at H
+  rw [e1]; linarith
+
+/-- **Zero mode**: `‖f̂_0‖ ≤ (2π)⁻³ (π²/2) √((2π)³) √(∫(Δf)²)`. -/
+theorem norm_cf_zero_le {a : ℝ} (ha : 0 ≤ a) {f : R3 → ℝ} (hf : ContDiff ℝ 2 f)
+    (hsupp : tsupport f ⊆ cubeK a) :
+    ‖cf f 0‖ ≤ ((2 * π) ^ 3)⁻¹ * (π ^ 2 / 2) * √((2 * π) ^ 3) * √(∫ x, lap f x ^ 2) := by
+  have hfc := hasCompactSupport_of_cubeK hsupp
+  have hcl := continuous_lap_of_contDiff hf
+  have hlc : HasCompactSupport (lap f) := hfc.mono' ((subset_tsupport _).trans (tsupport_lap_subset f))
+  have hls : tsupport (lap f) ⊆ boxB :=
+    (tsupport_lap_subset f).trans (hsupp.trans (cubeK_subset_boxB ha))
+  have e0 : cf f 0 = (1 / (2 * π) ^ 3 : ℂ) * ∫ x, (lap f x : ℂ) * phi6 x := by
+    rw [cf, ← integral_eq_integral_lap_mul_phi6 hf hfc]
+    simp [ex_zero]
+  rw [e0, norm_mul]
+  have hn : ‖(1 / (2 * π) ^ 3 : ℂ)‖ = ((2 * π) ^ 3)⁻¹ := by
+    rw [one_div, norm_inv, norm_pow, norm_mul, Complex.norm_real, Complex.norm_ofNat,
+      Real.norm_eq_abs, abs_of_pos Real.pi_pos]
+  rw [hn]
+  have hb : ‖∫ x, (lap f x : ℂ) * phi6 x‖ ≤ (π ^ 2 / 2) * ∫ x, |lap f x| := by
+    refine (MeasureTheory.norm_integral_le_integral_norm _).trans ?_
+    rw [← MeasureTheory.integral_const_mul]
+    refine MeasureTheory.integral_mono_of_nonneg (Filter.Eventually.of_forall fun x => norm_nonneg _)
+      ((hcl.integrable_of_hasCompactSupport hlc).norm.const_mul _) (Filter.Eventually.of_forall
+        fun x => ?_)
+    simp only [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+    by_cases hx : x ∈ tsupport (lap f)
+    · rw [mul_comm (π ^ 2 / 2)]
+      exact mul_le_mul_of_nonneg_left (norm_phi6_le (hls hx)) (abs_nonneg _)
+    · simp [image_eq_zero_of_notMem_tsupport hx]
+  have hI := integral_abs_le_sqrt hcl hlc hls
+  have h1 : 0 ≤ ((2 * π) ^ 3)⁻¹ := by positivity
+  calc ((2 * π) ^ 3)⁻¹ * ‖∫ x, (lap f x : ℂ) * phi6 x‖
+      ≤ ((2 * π) ^ 3)⁻¹ * ((π ^ 2 / 2) * (√((2 * π) ^ 3) * √(∫ x, lap f x ^ 2))) := by
+        gcongr
+        exact hb.trans (mul_le_mul_of_nonneg_left hI (by positivity))
+    _ = _ := by ring
+
+
+/-! ### The packaged Wiener representation -/
+
+/-- The Wiener constant `C_W`. -/
+def CW : ℝ := ((2 * π) ^ 3)⁻¹ * (π ^ 2 / 2) * √((2 * π) ^ 3) +
+  2 * (√(∑' k, wK k ^ 2) * √(((2 * π) ^ 3)⁻¹))
+
+lemma cf_neg (f : R3 → ℝ) (k : Z3) : cf f (-k) = (starRingEnd ℂ) (cf f k) := by
+  rw [cf, cf, map_mul, ← integral_conj]
+  congr 1
+  · simp [map_ofNat]
+  · congr 1; funext x
+    rw [map_mul, Complex.conj_ofReal, neg_neg, ex_neg k, Complex.conj_conj]
+
+/-- **Lemma W.** A `C²` function supported in `K = [a, π−a]³` is the sum of an absolutely
+convergent Fourier series on `[−π, π]³`, with real-symmetric coefficients and
+`‖ĉ‖₁ ≤ C_W ‖Δf‖_{L²}`. -/
+theorem exists_wienerRep {a : ℝ} (ha : 0 < a) {f : R3 → ℝ} (hf : ContDiff ℝ 2 f)
+    (hsupp : tsupport f ⊆ cubeK a) :
+    ∃ c : L1 Z3, IsRealC c ∧ (∀ x ∈ boxB, serF ⇑c x = f x) ∧
+      ‖c‖ ≤ CW * √(∫ x, lap f x ^ 2) := by
+  have hfc := hasCompactSupport_of_cubeK hsupp
+  have hzl : NearFaceZero a (lap f) :=
+    nearFace_of_tsupport ha.le ((tsupport_lap_subset f).trans hsupp)
+  have hz : NearFaceZero a f := nearFace_of_tsupport ha.le hsupp
+  obtain ⟨hS, hle⟩ := summable_norm_cf_and_le ha hf hfc hzl
+  refine ⟨L1.mk (cf f) hS, fun k => by rw [L1.mk_apply, L1.mk_apply, cf_neg], fun x hx => ?_, ?_⟩
+  · exact serF_cf_eq ha hf.continuous hz hS hx
+  · rw [L1.norm_mk]
+    have h0 := norm_cf_zero_le ha.le hf hsupp
+    rw [Real.sqrt_mul (by positivity)] at hle
+    have : 0 ≤ √(∫ x, lap f x ^ 2) := Real.sqrt_nonneg _
+    calc ∑' k, ‖cf f k‖ ≤ _ := hle
+      _ ≤ ((2 * π) ^ 3)⁻¹ * (π ^ 2 / 2) * √((2 * π) ^ 3) * √(∫ x, lap f x ^ 2) +
+          2 * (√(∑' k, wK k ^ 2) * (√(((2 * π) ^ 3)⁻¹) * √(∫ x, lap f x ^ 2))) := by
+        linarith
+      _ = _ := by rw [CW]; ring
+
 end MathlibExt.Analysis.Scattering.QuadGradForward3D
