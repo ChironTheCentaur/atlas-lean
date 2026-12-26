@@ -35,13 +35,20 @@ n=0; nf=0
 awk -F'\t' 'NR>1{print $1, $2, $3}' "$CL" | while read -r SL PC C; do
   [ "$n" -ge "$MAX" ] && break
   K=${SL}_${PC}_$C; [ -f "$OUT/$K.done" ] || [ -f "$OUT/$K.fail" ] && continue
-  if mkdir "$OUT/claims/$K.d" 2>/dev/null; then echo "$OWNER" > "$OUT/claims/$K.d/owner"
-  elif [ "$(cat "$OUT/claims/$K.d/owner" 2>/dev/null)" != "$OWNER" ]; then continue; fi
-  n=$((n+1)); L=$OUT/$K; mkdir -p "$L"; echo "[$(date -u +%FT%TZ)] $OWNER cell $K start"
+  # the project folder is a network mount where mkdir is not atomic between containers (12-26 07:29Z: ord3 and another
+  # runner both took S2420 T001_b0_k010 e209_c1): the claim holds a token, read back after CLAIM_SETTLE s; the last
+  # writer keeps it, the other runner moves on. A runner resumes a claim of its own OWNER after a restart.
+  tok="$OWNER $(hostname) $$ $RANDOM"
+  if mkdir "$OUT/claims/$K.d" 2>/dev/null; then echo "$tok" > "$OUT/claims/$K.d/owner"; sleep "${CLAIM_SETTLE:-45}"
+    [ "$(cat "$OUT/claims/$K.d/owner" 2>/dev/null)" = "$tok" ] || { echo "[$(date -u +%FT%TZ)] $K: claim lost to $(cat "$OUT/claims/$K.d/owner" 2>/dev/null)"; continue; }
+  elif [ "$(cut -d' ' -f1 "$OUT/claims/$K.d/owner" 2>/dev/null)" != "$OWNER" ]; then continue; fi
+  [ -f "$OUT/$K.done" ] && continue
+  n=$((n+1)); L=$OUT/$K/$OWNER; mkdir -p "$L"; echo "[$(date -u +%FT%TZ)] $OWNER cell $K start"
   # FAILSTOP (3) failures in a row stop the runner: more likely the setup than the cells
   # a part killed for memory is the cell's own size, not the setup: it does not count, and the next pack sends the
   # cell to the PC (bigcell_data.sh)
-  fail() { echo "$C FAIL: $*" > "$OUT/$K.fail"; echo "[$(date -u +%FT%TZ)] $K FAIL: $*"; case "$*" in *oom=split*) ;; *) nf=$((nf+1));; esac; }
+  fail() { [ -f "$OUT/$K.done" ] && { echo "[$(date -u +%FT%TZ)] $K: another runner finished it first ($*)"; return; }
+    echo "$C FAIL: $*" > "$OUT/$K.fail"; echo "[$(date -u +%FT%TZ)] $K FAIL: $*"; case "$*" in *oom=split*) ;; *) nf=$((nf+1));; esac; }
   [ "$nf" -ge "${FAILSTOP:-3}" ] && { rm -rf "$OUT/claims/$K.d"; echo "[$(date -u +%FT%TZ)] $OWNER: STOPPED after $nf failed cells in a row (check the setup)"; exit 7; }
   DP=MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2f/Slices/$SL
   MP=MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.$SL; NS=D4Packing.CasePairs.T2f.$SL
@@ -80,9 +87,10 @@ awk -F'\t' 'NR>1{print $1, $2, $3}' "$CL" | while read -r SL PC C; do
   # its parts, about 1.2 MB), read back, so the batch that waits for it restores it instead of rebuilding it
   P=$DP/Cells/${PC}_$C; ls "$P".lean "$P"_[DPR]*.lean .lake/build/lib/lean/"$P".* .lake/build/lib/lean/"$P"_[DPR]*.* \
     .lake/build/ir/"$P".* .lake/build/ir/"$P"_[DPR]*.* 2>/dev/null | grep -v '\.setup\.json$' > "$L/files.list"
-  tar czf "$OUT/$K.tgz.tmp" -T "$L/files.list" && [ "$(tar tzf "$OUT/$K.tgz.tmp" | sort)" = "$(sort "$L/files.list")" ] &&
-    [ "$(tar xzOf "$OUT/$K.tgz.tmp" "$f" | sha256sum | cut -c1-64)" = "$(cat "$L/$C.ok")" ] &&
-    mv "$OUT/$K.tgz.tmp" "$OUT/$K.tgz" || { rm -f "$OUT/$K.tgz.tmp"; fail "checkpoint tar of the built cell did not read back"; continue; }
+  [ -f "$OUT/$K.done" ] && { echo "[$(date -u +%FT%TZ)] $K: another runner finished it first"; continue; }
+  tar czf "$OUT/$K.tgz.$$.tmp" -T "$L/files.list" && [ "$(tar tzf "$OUT/$K.tgz.$$.tmp" | sort)" = "$(sort "$L/files.list")" ] &&
+    [ "$(tar xzOf "$OUT/$K.tgz.$$.tmp" "$f" | sha256sum | cut -c1-64)" = "$(cat "$L/$C.ok")" ] &&
+    mv "$OUT/$K.tgz.$$.tmp" "$OUT/$K.tgz" || { rm -f "$OUT/$K.tgz.$$.tmp"; fail "checkpoint tar of the built cell did not read back"; continue; }
   printf '%s %s unsplit=%s engine=%s\n' "$C" "$(cat "$L/$C.ok")" "$us" "$EH" > "$OUT/$K.done"
   nf=0; rm -f "$D"; echo "[$(date -u +%FT%TZ)] $K PASS $(cat "$OUT/$K.done")"
 done; r=$?; [ $r = 7 ] && exit 7
