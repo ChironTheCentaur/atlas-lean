@@ -44,6 +44,9 @@ def mk(name, imports, decls_):
     if imports:  # data imports already pull the cell table
         pass
     txt = h + '\n\n'.join(decls_) + '\n' + ns_end
+    if 'bindUpFast_of_salted' in txt:   # tagged Gram digits: no numeral hash collisions on large grids
+        j = [m.end() for m in re.finditer(r'public import [^\n]+\n', txt)][-1]
+        txt = txt[:j] + 'public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FExUpSalted\n' + txt[j:]
     open('%s/%s.lean' % (outdir, name), 'w').write(txt)
 # piece bindings grouped so each module's kernel work stays under BUDGET (cost ~ grid size * F)
 import os

@@ -950,8 +950,8 @@ else:
 private theorem hGOK : gramTermsOKC (CutTab.bq tt) (CutTab.wq tt) Jc cl %d G_ch = true := by
   decide +kernel
 private theorem hG : Terms.fits cfg G_ch = true := by decide +kernel
-private theorem hbG : bindUpFast cfg y_tot %d %d (Terms.conv cfg G_ch) = true := by
-  decide +kernel''' % (EG, kg, FG)
+private theorem hbG : bindUpFast cfg y_tot %d %d (Terms.conv cfg G_ch) = true :=
+  bindUpFast_of_salted (by decide +kernel)''' % (EG, kg, FG)
     HYPK, KARG, CONARGS = '', '', 'hy hGOK hG hbG'
 L.append(HEL + '''private theorem hx : okBFast cfg x_tot = true := by decide +kernel
 %s
