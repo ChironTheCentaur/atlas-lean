@@ -10,9 +10,13 @@ public import MathlibExt.Analysis.Scattering.BoundedMagneticCalderonQ3D
 /-!
 # Krupchyk–Uhlmann bounded magnetic Calderón in 3D: the theorem (rung M6)
 
-Krupchyk–Uhlmann (arXiv:1206.4727, Comm. Math. Phys. 327 (2014)), Theorem 1.1 for `n = 3`, in
-the exterior Cauchy-data form frozen in `BoundedMagneticCalderonStatement3D`. This is published
-mathematics; the file is its first formalization.
+First Lean formalization of Krupchyk–Uhlmann (arXiv:1206.4727, Comm. Math. Phys. 327 (2014))
+Theorem 1.1 in dimension 3, in exterior form (the statement frozen in
+`BoundedMagneticCalderonStatement3D`): complex `L^∞` magnetic and electric potentials supported
+in a closed ball; if every `H¹` solution for `(A₁, q₁)` on a larger ball agrees near the outer
+sphere with a solution for `(A₂, q₂)` (one-way inclusion), then `curl A₁ = curl A₂` as
+distributions and `q₁ = q₂` a.e. Standard axioms only. The reduction from Cauchy data on an
+arbitrary bounded open set to this exterior form is standard and not formalized.
 
 Rungs M4b-M5c assume representatives that are strongly measurable, bounded at every point and
 zero at every point off `closedBall 0 R`. Here every `IsBddMagPot` function is replaced by such a
@@ -118,9 +122,12 @@ theorem isBddMagPot_of_rep {R C : ℝ} {g : R3 → ℂ} (hm : StronglyMeasurable
     IsBddMagPot R g :=
   ⟨memLp_top_of_bound hm.aestronglyMeasurable C (Eventually.of_forall hb), ae_of_all _ h0⟩
 
-/-- **Krupchyk–Uhlmann (2014), Theorem 1.1, `n = 3`, exterior Cauchy-data form.** First
-formalization: bounded complex magnetic and electric potentials supported in `closedBall 0 R`
-whose data satisfy the one-way inclusion have `curl A₁ = curl A₂` and `q₁ = q₂` a.e. -/
+/-- **Krupchyk–Uhlmann (2014), Theorem 1.1, `n = 3`, exterior form.** First formalization:
+complex `L^∞` magnetic and electric potentials supported in `closedBall 0 R`; if every `H¹` solution
+for `(A₁, q₁)` on `ball 0 R'` agrees on the shell `R < |x| < R'` with a solution for `(A₂, q₂)`
+(one-way inclusion), then `curl A₁ = curl A₂` as distributions and `q₁ = q₂` a.e. The reduction
+from Cauchy data on an arbitrary bounded open set to this exterior form is standard and not
+formalized. -/
 theorem krupchykUhlmannUniqueness3D : KrupchykUhlmannUniqueness3D := by
   intro R R' hR hRR' A₁ A₂ q₁ q₂ hA₁ hA₂ hq₁ hq₂ hdata
   choose g₁ C₁ hC₁ hm₁ hb₁ h0₁ he₁ using fun j ↦ exists_rep (hA₁ j)
