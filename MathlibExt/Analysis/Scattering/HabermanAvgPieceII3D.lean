@@ -1292,4 +1292,80 @@ theorem lintegral_tau_rot_qFac_le (F : HabFrame) {T ν : ℝ} (hT : 0 < T) (hν0
     exact lintegral_tau_rot_cutL2_le F hT (by norm_num) hν0 hlam (integrable_qGi k hg i)
       (memLp_two_qGi k hg i) (continuous_qGi k hg i).measurable (hs (hsi i))
 
+/-! ### The band `λ ≍ τ` of `II`: pointwise domination by a `τ`-uniform sum -/
+
+/-- The ladder steps of the band at window `[T, 2T]`, up to `Km`. -/
+def bandS (T : ℝ) (Km : ℕ) : Finset ℕ :=
+  (Finset.range (Km + 1)).filter fun k => T / 4 < 4 * Real.pi * 2 ^ k
+
+/-- The `q`-cut modulation of shell `j`, uniform over `τ ≤ 2T`. -/
+def nuB (T : ℝ) (j : ℕ) : ℝ := nuII (2 * T) j
+
+/-- The shell factor of shell `j`, uniform over `τ ≥ T`. -/
+def sB (T : ℝ) (j : ℕ) : ℝ := (16 * 2 ^ j / T ^ 2) ^ (1 / 2 : ℝ)
+
+/-- The `τ`-uniform dominating sum of the band. -/
+def Yb (τ T : ℝ) (F : HabFrame) (Km Jm : ℕ) (g0 : R3 → ℂ) (g : Fin 3 → R3 → ℂ) : ℝ≥0∞ :=
+  ∑ k ∈ bandS T Km, ∑ j ∈ Finset.range (Jm + 1),
+    qFac τ F (nuB T j) k g0 g * ENNReal.ofReal (sB T j)
+
+theorem qFac_mono {τ ν ν' : ℝ} (F : HabFrame) (h : ν ≤ ν') (k : ℕ) {g0 : R3 → ℂ}
+    {g : Fin 3 → R3 → ℂ} (hg0 : Integrable g0) (hg : ∀ i, Integrable (g i)) :
+    qFac τ F ν k g0 g ≤ qFac τ F ν' k g0 g := by
+  unfold qFac
+  exact add_le_add (cutL2_mono F h (integrable_qG0 k hg0) (memLp_two_qG0 k hg0))
+    (Finset.sum_le_sum fun i _ => cutL2_mono F h (integrable_qGi k hg i) (memLp_two_qGi k hg i))
+
+theorem shellR_le_sB {τ T : ℝ} (hT : 0 < T) (hTτ : T ≤ τ) {J j : ℕ} (hjJ : j ≤ J)
+    (hJ2 : habLev τ J ≤ 2) : shellR τ J j ≤ ENNReal.ofReal (sB T j) := by
+  have hτ : 0 < τ := hT.trans_le hTτ
+  have hμ : 0 < habLev τ j := by unfold habLev; positivity
+  have e : 2 / (τ * habLev τ j) = 16 * 2 ^ j / τ ^ 2 := by
+    unfold habLev; field_simp; ring
+  have hmono : (16 * 2 ^ j / τ ^ 2) ^ (1 / 2 : ℝ) ≤ sB T j := by
+    unfold sB
+    refine Real.rpow_le_rpow (by positivity) ?_ (by norm_num)
+    gcongr
+  unfold shellR
+  split_ifs with h
+  · rw [e]; exact ENNReal.ofReal_le_ofReal hmono
+  · have hjJ' : j = J := le_antisymm hjJ (not_lt.mp h)
+    subst hjJ'
+    rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num)]
+    refine ENNReal.ofReal_le_ofReal (le_trans ?_ hmono)
+    rw [← e]
+    refine Real.rpow_le_rpow (by positivity) ?_ (by norm_num)
+    rw [inv_eq_one_div, div_le_div_iff₀ hτ (by positivity)]
+    nlinarith
+
+/-- **The band of `II` is dominated by `Yb`** for `τ ∈ [T, 2T]`, `K ≤ Km`, `J ≤ Jm`,
+`habLev τ J ≤ 2`. -/
+theorem YqS_band_le_Yb {τ T : ℝ} (hT : 0 < T) (hTτ : T ≤ τ) (hτT : τ ≤ 2 * T) (F : HabFrame)
+    {K J Km Jm : ℕ} (hK : K ≤ Km) (hJ : J ≤ Jm) (hJ2 : habLev τ J ≤ 2) (ε : ℝ) {g0 : R3 → ℂ}
+    {g : Fin 3 → R3 → ℂ} (hg0 : Integrable g0) (hg : ∀ i, Integrable (g i)) :
+    YqS τ F ((Finset.range (K + 1)).filter fun k => τ / 4 < 4 * Real.pi * 2 ^ k) J ε g0 g ≤
+      Yb τ T F Km Jm g0 g := by
+  have hτ : 0 < τ := hT.trans_le hTτ
+  unfold YqS Yb
+  have hsub : ((Finset.range (K + 1)).filter fun k => τ / 4 < 4 * Real.pi * 2 ^ k) ⊆
+      bandS T Km := by
+    intro k hk
+    simp only [Finset.mem_filter, Finset.mem_range] at hk
+    simp only [bandS, Finset.mem_filter, Finset.mem_range]
+    exact ⟨by omega, by linarith [hk.2]⟩
+  refine le_trans (Finset.sum_le_sum fun k _ => ?_)
+    (Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ => zero_le)
+  refine le_trans (Finset.sum_le_sum fun j hj => ?_)
+    (Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono (Nat.succ_le_succ hJ))
+      fun _ _ _ => zero_le)
+  have hjJ : j ≤ J := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
+  split_ifs
+  · exact zero_le
+  · have hν : nuII τ j ≤ nuB T j := by
+      unfold nuB nuII habLev
+      have := Real.pi_pos
+      have h1 : τ / (8 * 2 ^ j) ≤ 2 * T / (8 * 2 ^ j) := by gcongr
+      nlinarith
+    exact mul_le_mul' (qFac_mono F hν k hg0 hg) (shellR_le_sB hT hTτ hjJ hJ2)
+
 end MathlibExt.Analysis.Scattering.HabermanAvgPieceII3D
