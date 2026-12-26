@@ -544,4 +544,65 @@ theorem lintegral_rot_cutL2_le (F : HabFrame) {τ ν lam : ℝ} (hτ : 0 < τ) (
           ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
         norm_num
 
+/-! ### Regularity and support of the Fourier sides -/
+
+theorem qm_eq (k : ℕ) (ξ : R3) : qm k ξ = if k = 0 then bumpF ξ else dBumpF ξ := by
+  unfold qm; split_ifs <;> rfl
+
+theorem continuous_qmF (k : ℕ) : Continuous fun ξ : R3 => qm k (((2 : ℝ) ^ k)⁻¹ • ξ) :=
+  (qm k).continuous.comp (continuous_const_smul _)
+
+theorem hasCompactSupport_qmF (k : ℕ) :
+    HasCompactSupport fun ξ : R3 => qm k (((2 : ℝ) ^ k)⁻¹ • ξ) := by
+  have h : HasCompactSupport (qm k : R3 → ℂ) := by
+    have e : (qm k : R3 → ℂ) = if k = 0 then bumpF else dBumpF := by
+      funext ξ; rw [qm_eq]; split_ifs <;> rfl
+    rw [e]; split_ifs
+    · exact hasCompactSupport_bumpF
+    · exact hasCompactSupport_dBumpF
+  exact h.comp_smul (inv_ne_zero (by positivity))
+
+theorem continuous_fourier_of_integrable {g : R3 → ℂ} (hg : Integrable g) : Continuous (𝓕 g) :=
+  VectorFourier.fourierIntegral_continuous Real.continuous_fourierChar
+    (by exact continuous_inner) hg
+
+theorem continuous_qG0 (k : ℕ) {g0 : R3 → ℂ} (hg0 : Integrable g0) : Continuous (qG0 k g0) :=
+  (continuous_qmF k).mul (continuous_fourier_of_integrable hg0)
+
+theorem continuous_qGi (k : ℕ) {g : Fin 3 → R3 → ℂ} (hg : ∀ i, Integrable (g i)) (i : Fin 3) :
+    Continuous (qGi k g i) :=
+  (continuous_const.mul (Complex.continuous_ofReal.comp (by fun_prop))).mul
+    ((continuous_qmF k).mul (continuous_fourier_of_integrable (hg i)))
+
+theorem hasCompactSupport_qG0 (k : ℕ) (g0 : R3 → ℂ) : HasCompactSupport (qG0 k g0) :=
+  (hasCompactSupport_qmF k).mul_right
+
+theorem hasCompactSupport_qGi (k : ℕ) (g : Fin 3 → R3 → ℂ) (i : Fin 3) :
+    HasCompactSupport (qGi k g i) :=
+  ((hasCompactSupport_qmF k).mul_right).mul_left
+
+theorem memLp_two_qG0 (k : ℕ) {g0 : R3 → ℂ} (hg0 : Integrable g0) : MemLp (qG0 k g0) 2 :=
+  (continuous_qG0 k hg0).memLp_of_hasCompactSupport (hasCompactSupport_qG0 k g0)
+
+theorem memLp_two_qGi (k : ℕ) {g : Fin 3 → R3 → ℂ} (hg : ∀ i, Integrable (g i)) (i : Fin 3) :
+    MemLp (qGi k g i) 2 :=
+  (continuous_qGi k hg i).memLp_of_hasCompactSupport (hasCompactSupport_qGi k g i)
+
+/-- For `k ≥ 1` the Fourier side lives on `π 2^k < |2πξ| < 4π 2^k`. -/
+theorem freq_bounds_of_qmF_ne_zero {k : ℕ} (hk : 1 ≤ k) {ξ : R3}
+    (h : qm k (((2 : ℝ) ^ k)⁻¹ • ξ) ≠ 0) :
+    (2 * Real.pi * 2 ^ k) / 2 ≤ ‖freq ξ‖ ∧ ‖freq ξ‖ ≤ 4 * Real.pi * 2 ^ k := by
+  simp only [qm_eq, show k ≠ 0 by omega, ↓reduceIte] at h
+  have hc : (0 : ℝ) < 2 ^ k := by positivity
+  have hn : ‖((2 : ℝ) ^ k)⁻¹ • ξ‖ = ‖ξ‖ / 2 ^ k := by
+    rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.2 hc), inv_mul_eq_div]
+  have h1 : 1 / 2 < ‖((2 : ℝ) ^ k)⁻¹ • ξ‖ := lt_of_not_ge fun h' => h (dBumpF_eq_zero_small h')
+  have h2 : ‖((2 : ℝ) ^ k)⁻¹ • ξ‖ < 2 := lt_of_not_ge fun h' => h (dBumpF_eq_zero h')
+  rw [hn, lt_div_iff₀ hc] at h1
+  rw [hn, div_lt_iff₀ hc] at h2
+  have hf : ‖freq ξ‖ = 2 * Real.pi * ‖ξ‖ := by
+    rw [freq, norm_smul, Real.norm_eq_abs, abs_of_pos Real.two_pi_pos]
+  rw [hf]
+  constructor <;> nlinarith [Real.pi_pos]
+
 end MathlibExt.Analysis.Scattering.HabermanAvgPieceII3D
