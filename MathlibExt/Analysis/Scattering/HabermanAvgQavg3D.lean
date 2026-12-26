@@ -12,9 +12,10 @@ public import MathlibExt.Analysis.Scattering.HabermanLemma33Strichartz3D
 /-!
 # MS4 Q3a: two-band area on the sphere (the geometric core of (qavg) at `p = 2`)
 
-`σ{ω ∈ S² : |⟨ω, u₁⟩| ≤ a, |⟨ω, u₂⟩ − κ| ≤ b} ≤ 48 a b` for orthonormal `u₁, u₂` and `0 ≤ κ ≤ 1/2`.
-Haberman's modulation condition `habMod τ F k ≤ ν` at `|k| ≤ τ/4` puts `ω = k/|k|` (in the rotated frame)
-in such a set with `a ≍ b ≍ ν/|k|`, which gives (qavg) at `p = 2` for `λ ≪ τ` without the `τ`-average.
+`σ{ω ∈ S² : |⟨ω, u₁⟩| ≤ a, |⟨ω, u₂⟩ − κ| ≤ b} ≤ 48 a b` for orthonormal `u₁, u₂` and
+`0 ≤ κ ≤ 1/2`. Haberman's modulation condition `habMod τ F k ≤ ν` at `|k| ≤ τ/4` puts
+`ω = k/|k|` (in the rotated frame) in such a set with `a ≍ b ≍ ν/|k|`, which gives (qavg) at
+`p = 2` for `λ ≪ τ` without the `τ`-average.
 Proof: polar formula, and for fixed `y₀, y₂` the map `y₁ ↦ y₁ − κ|y|` has slope `≥ 1 − κ ≥ 1/2`.
 -/
 
@@ -128,7 +129,8 @@ theorem volume_twoBandC_le {a b κ : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hκ0 : 
   calc volume (twoBandC a b κ)
       = ((volume : Measure ℝ).prod (volume : Measure (Fin 2 → ℝ))) (e.symm ⁻¹' twoBandC a b κ) :=
         (hmp.measure_preimage hT.nullMeasurableSet).symm
-    _ = ∫⁻ z, volume ((fun t => (t, z)) ⁻¹' (e.symm ⁻¹' twoBandC a b κ)) := Measure.prod_apply_symm hT'
+    _ = ∫⁻ z, volume ((fun t => (t, z)) ⁻¹' (e.symm ⁻¹' twoBandC a b κ)) :=
+        Measure.prod_apply_symm hT'
     _ ≤ ∫⁻ z, box.indicator (fun _ => ENNReal.ofReal (4 * b)) z := lintegral_mono hfib
     _ = ENNReal.ofReal (4 * b) * volume box := lintegral_indicator_const hbox _
     _ = ENNReal.ofReal (16 * a * b) := by
@@ -148,13 +150,13 @@ theorem eNorm3_coordEquiv (b : OrthonormalBasis (Fin 3) ℝ R3) (x : R3) :
 theorem exists_basis_two {u₁ u₂ : R3} (h1 : ‖u₁‖ = 1) (h2 : ‖u₂‖ = 1) (h12 : inner ℝ u₁ u₂ = 0) :
     ∃ b : OrthonormalBasis (Fin 3) ℝ R3, b 0 = u₁ ∧ b 1 = u₂ := by
   set v : Fin 3 → R3 := ![u₁, u₂, u₂]
-  have hv : Orthonormal ℝ (({0, 1} : Set (Fin 3)).restrict v) := by
+  have hv : Orthonormal ℝ (({0, 1} : Set (Fin 3)).domRestrict v) := by
     rw [orthonormal_iff_ite]
     rintro ⟨i, hi⟩ ⟨j, hj⟩
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hi hj
     have h21 : inner ℝ u₂ u₁ = 0 := by rw [real_inner_comm]; exact h12
     rcases hi with rfl | rfl <;> rcases hj with rfl | rfl <;>
-      simp [Set.restrict, v, h1, h2, h12, h21, real_inner_self_eq_norm_sq]
+      simp [Set.domRestrict, v, h1, h2, h12, h21]
   obtain ⟨b, hb⟩ := hv.exists_orthonormalBasis_extension_of_card_eq (by simp)
   exact ⟨b, hb 0 (by simp), hb 1 (by simp)⟩
 
@@ -167,7 +169,8 @@ theorem measurableSet_twoBand (u₁ u₂ : R3) (a b κ : ℝ) :
     ((continuous_subtype_val.inner continuous_const).sub continuous_const).abs
   exact ((isClosed_le c1 continuous_const).inter (isClosed_le c2 continuous_const)).measurableSet
 
-/-- **Two-band area**: `σ{ω ∈ S² : |⟨ω,u₁⟩| ≤ a, |⟨ω,u₂⟩ − κ| ≤ b} ≤ 48 a b` for orthonormal `u₁, u₂`
+/-- **Two-band area**: `σ{ω ∈ S² : |⟨ω,u₁⟩| ≤ a, |⟨ω,u₂⟩ − κ| ≤ b} ≤ 48 a b` for orthonormal
+`u₁, u₂`
 and `0 ≤ κ ≤ 1/2`. -/
 theorem sph_twoBand_le {u₁ u₂ : R3} (h1 : ‖u₁‖ = 1) (h2 : ‖u₂‖ = 1) (h12 : inner ℝ u₁ u₂ = 0)
     {a b κ : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hκ0 : 0 ≤ κ) (hκ : κ ≤ 1 / 2) :
@@ -176,13 +179,14 @@ theorem sph_twoBand_le {u₁ u₂ : R3} (h1 : ‖u₁‖ = 1) (h2 : ‖u₂‖ =
   set B := {ω : Metric.sphere (0 : R3) 1 |
       |inner ℝ (ω : R3) u₁| ≤ a ∧ |inner ℝ (ω : R3) u₂ - κ| ≤ b} with hB
   obtain ⟨β, hb0, hb1⟩ := exists_basis_two h1 h2 h12
-  rw [sph, Measure.toSphere_apply' _ (measurableSet_twoBand u₁ u₂ a b κ), finrank_euclideanSpace_fin]
+  rw [sph, Measure.toSphere_apply' _ (measurableSet_twoBand u₁ u₂ a b κ),
+    finrank_euclideanSpace_fin]
   have hsub : Ioo (0 : ℝ) 1 • ((↑) '' B) ⊆ coordEquiv β ⁻¹' twoBandC a b κ := by
     rintro x ⟨r, hr, y, ⟨ω, hω, rfl⟩, rfl⟩
     simp only [hB, mem_ofPred_eq] at hω
     have hn : ‖(ω : R3)‖ = 1 := by simp
     have hxn : ‖r • (ω : R3)‖ = r := by rw [norm_smul, hn, mul_one, Real.norm_of_nonneg hr.1.le]
-    simp only [mem_preimage, twoBandC, mem_setOf_eq, eNorm3_coordEquiv, hxn, coordEquiv_apply,
+    simp only [mem_preimage, twoBandC, mem_ofPred_eq, eNorm3_coordEquiv, hxn, coordEquiv_apply,
       hb0, hb1]
     refine ⟨?_, ?_, ?_⟩
     · rw [real_inner_comm, real_inner_smul_left, abs_mul, abs_of_pos hr.1]
@@ -193,7 +197,8 @@ theorem sph_twoBand_le {u₁ u₂ : R3} (h1 : ‖u₁‖ = 1) (h2 : ‖u₂‖ =
       linarith [hr.2]
     · rw [real_inner_comm, real_inner_smul_left, show r * inner ℝ (ω : R3) u₂ - κ * r =
         r * (inner ℝ (ω : R3) u₂ - κ) by ring, abs_mul, abs_of_pos hr.1]
-      calc r * |inner ℝ (ω : R3) u₂ - κ| ≤ 1 * b := mul_le_mul hr.2.le hω.2 (abs_nonneg _) zero_le_one
+      calc r * |inner ℝ (ω : R3) u₂ - κ| ≤ 1 * b :=
+            mul_le_mul hr.2.le hω.2 (abs_nonneg _) zero_le_one
         _ = b := one_mul b
   calc ((3 : ℕ) : ℝ≥0∞) * volume (Ioo (0 : ℝ) 1 • (Subtype.val '' B : Set R3))
       ≤ 3 * ENNReal.ofReal (16 * a * b) := by
@@ -235,7 +240,8 @@ theorem habMod_twoBand (F : HabFrame) {τ ν r : ℝ} (hτ : 0 < τ) (hr : 0 < r
   -- `|q² − τ²| ≤ ν (2τ + ν) ≤ 3τν`
   have hqt := abs_le.1 hB
   have hsq : |q ^ 2 - τ ^ 2| ≤ 3 * τ * ν := by
-    rw [show q ^ 2 - τ ^ 2 = (q - τ) * (q + τ) by ring, abs_mul, abs_of_nonneg (by linarith : 0 ≤ q + τ)]
+    rw [show q ^ 2 - τ ^ 2 = (q - τ) * (q + τ) by ring, abs_mul,
+      abs_of_nonneg (by linarith : 0 ≤ q + τ)]
     calc |q - τ| * (q + τ) ≤ ν * (2 * τ + ν) :=
           mul_le_mul hB (by linarith) (by linarith) hν0
       _ ≤ 3 * τ * ν := by nlinarith
