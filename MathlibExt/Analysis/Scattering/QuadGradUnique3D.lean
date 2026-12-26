@@ -287,7 +287,7 @@ theorem mFourierCoeff_perT_oddP {w : R3 → ℝ} (hw : ContinuousOn w cubeQc)
       ∫ x, (boxBo.indicator g) ((2 * π) • x) := by
     rw [← integral_indicator measurableSet_boxS]
     refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
-    show _ = boxBo.indicator g ((2 * π) • x)
+    change _ = boxBo.indicator g ((2 * π) • x)
     by_cases hx : x ∈ boxS
     · rw [indicator_of_mem hx, indicator_of_mem ((mem_boxS_iff x).1 hx), perT_oddP_comp,
         mFourier_coe, smul_eq_mul]
@@ -295,7 +295,8 @@ theorem mFourierCoeff_perT_oddP {w : R3 → ℝ} (hw : ContinuousOn w cubeQc)
     · rw [indicator_of_notMem hx, indicator_of_notMem (fun h => hx ((mem_boxS_iff x).2 h))]
   rw [h1, integral_comp_two_pi_smul, integral_indicator measurableSet_boxBo,
     setIntegral_congr_set boxBo_ae_eq,
-    integral_boxB_eq_sum (hgc.continuousOn.integrableOn_compact (isCompact_univ_pi fun _ => isCompact_Icc))]
+    integral_boxB_eq_sum (hgc.continuousOn.integrableOn_compact
+      (isCompact_univ_pi fun _ => isCompact_Icc))]
   have hterm : ∀ s : Fin 3 → Bool, ∀ x ∈ cubeQ, g (flipPt s x) =
       (w x : ℂ) * (sgnProd s * ex (-n) (flipPt s x)) := fun s x hx => by
     simp only [g, oddP_flipPt, oddP_eq_of_mem w hx, sgnProd_eq_sgR]
