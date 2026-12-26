@@ -42,11 +42,25 @@ is `e(Ω₂)`. This file adds that 6-DOF error next to the intrinsic surface err
   `εt ≤ B / (2 P)` and `εr ≤ B / (2 P R)`.
 * `ball_se3_term_le_fraction`: for a ball prior of radius `r`, a budget of a fraction `β` of the
   ball's volume is met by `εt ≤ β r / 16` and `εr ≤ β r / (16 R)`.
-* `misalignment_hyps_consistent`: the new hypotheses hold together with `t ≠ 0` and `Q ≠ 1`.
+* `misalignment_hyps_consistent`: the new hypotheses hold together with `t ≠ 0` (shown with
+  `Q = 1`), and the misregistered prior differs from the true one.
 
 The layer bound charges the whole two-sided layer: for a ball translated by a small `‖t‖` the
 bound `P ‖t‖ = 32 π r² ‖t‖ / 3` is about `16 / 3` times the true `|Ω △ (Ω + t)| ≈ 2 π r² ‖t‖`,
-so the tolerances it gives are safe, not tight.
+so the tolerances it gives are safe, not tight. For a ball prior, Section 4b gives the sharp
+version:
+
+* `volume_symmDiff_closedBall_le`: `|B(c, r) △ B(c', r)| ≤ 2 π r² ‖c - c'‖` for any centres
+  (exact value `2 π r² d - π d³ / 6` for `d ≤ 2 r`, so tight to first order).
+* `rigidImage_closedBall`: `e(B(c, r)) = B(Q c + t, r)`, so only the centre's displacement
+  `‖Q c + t - c‖ ≤ ‖t‖ + ‖Q c - c‖` matters. For a rotation by `θ` about an axis at distance `ρ`
+  from the centre, `‖Q c - c‖ = 2 sin (θ / 2) ρ ≤ θ ρ`; a rotation about an axis through the
+  centre costs nothing.
+* `toReal_volume_symmDiff_rigidImage_closedBall_le`, `misaligned_ball_helmholtz_log_stability`,
+  `misaligned_ball_helmholtz_increasing_stability_KU`: the surface term becomes
+  `J (|Ω₁ △ B(c, r)| + 2 π r² (εt + εr ρ))`, for a ball anywhere in the frame.
+* `ball_sharp_term_le_fraction`: a budget of a fraction `β` of the ball's volume is met by
+  `εt ≤ β r / 3` and `εr ≤ β r / (3 ρ)`.
 -/
 
 @[expose] public section
@@ -358,6 +372,338 @@ theorem misaligned_helmholtz_increasing_stability_KU {Ω₁ Ω₂ : Set R3}
     (rigidImage_subset_closedBall Q t hΩ₂sub) k η₁ η₂ (by linarith) hM₁ hM₂ hδ0 hdata hα hSH
     hJ hfJ hsob_int hsob_le hℓ1 hℓ2 hℓ3
   have hV := toReal_volume_symmDiff_rigidImage_le Q t hεr hQ ht hR.le hΩ₁sub hΩ₂sub hlayer hd₀ hP
+  have hL : 0 < L := by linarith [norm_nonneg t]
+  have hT0 : 0 < Real.log (1 / δ) + 8 * L * |k| := by
+    have : 0 ≤ 8 * L * |k| := by positivity
+    linarith
+  have hB : 0 ≤ bandRadius α (Real.log (1 / δ) + 8 * L * |k|) ^ ((3 : ℝ) / 2) :=
+    Real.rpow_nonneg (bandRadius_pos hT0).le _
+  refine h.trans ?_
+  gcongr
+
+/-! ### Section 4b: sharp constant for a ball prior
+
+For a ball the boundary layer charges about `16 / 3` times too much. The bound below is
+exact to first order: slicing along the direction of the centre shift, each chord loses at
+most an interval of length `d`, and the chords sweep a disk of area `π r²`. -/
+theorem fiber_subset {r d s : ℝ} (hd : 0 ≤ d) (hs : s ≤ r ^ 2) :
+    {x : ℝ | x ^ 2 + s ≤ r ^ 2 ∧ ¬ ((x - d) ^ 2 + s ≤ r ^ 2)} ⊆
+      Icc (-Real.sqrt (r ^ 2 - s)) (-Real.sqrt (r ^ 2 - s) + d) := by
+  rintro x ⟨h1, h2⟩
+  have h2' := lt_of_not_ge h2
+  set a := Real.sqrt (r ^ 2 - s)
+  have ha : a ^ 2 = r ^ 2 - s := Real.sq_sqrt (by linarith)
+  have ha0 : 0 ≤ a := Real.sqrt_nonneg _
+  have hxa : x ≤ a := by
+    by_contra h
+    have h' : a < x := lt_of_not_ge h
+    nlinarith [mul_lt_mul'' h' h' ha0 ha0]
+  have hxa' : -a ≤ x := by
+    by_contra h
+    have h' : x < -a := lt_of_not_ge h
+    have h'' : a < -x := by linarith
+    nlinarith [mul_lt_mul'' h'' h'' ha0 ha0]
+  refine ⟨hxa', ?_⟩
+  by_contra h
+  have h' : -a + d < x := lt_of_not_ge h
+  nlinarith [mul_nonneg (by linarith : 0 ≤ a - (x - d)) (by linarith : 0 ≤ x - d + a)]
+
+theorem volume_fiber_le {r d s : ℝ} (hd : 0 ≤ d) :
+    volume {x : ℝ | x ^ 2 + s ≤ r ^ 2 ∧ ¬ ((x - d) ^ 2 + s ≤ r ^ 2)} ≤
+      if s ≤ r ^ 2 then ENNReal.ofReal d else 0 := by
+  split_ifs with hs
+  · refine (measure_mono (fiber_subset hd hs)).trans ?_
+    rw [Real.volume_Icc]
+    apply le_of_eq; congr 1; ring
+  · have : {x : ℝ | x ^ 2 + s ≤ r ^ 2 ∧ ¬ ((x - d) ^ 2 + s ≤ r ^ 2)} = ∅ := by
+      refine eq_empty_of_forall_notMem fun x hx => hs ?_
+      nlinarith [hx.1, sq_nonneg x]
+    rw [this, measure_empty]
+
+/-- The disk in coordinates. -/
+theorem volume_disk_le {r : ℝ} (hr : 0 ≤ r) :
+    volume {y : Fin 2 → ℝ | y 0 ^ 2 + y 1 ^ 2 ≤ r ^ 2} ≤
+      ENNReal.ofReal r ^ 2 * ENNReal.ofReal Real.pi := by
+  have hsub : {y : Fin 2 → ℝ | y 0 ^ 2 + y 1 ^ 2 ≤ r ^ 2} ⊆
+      (WithLp.toLp 2) ⁻¹' closedBall (0 : EuclideanSpace ℝ (Fin 2)) r := by
+    intro y hy
+    rw [mem_preimage, mem_closedBall_zero_iff, EuclideanSpace.norm_eq]
+    rw [← Real.sqrt_sq hr]
+    apply Real.sqrt_le_sqrt
+    simpa [Fin.sum_univ_two, sq_abs] using hy
+  calc _ ≤ volume ((WithLp.toLp 2) ⁻¹' closedBall (0 : EuclideanSpace ℝ (Fin 2)) r) :=
+        measure_mono hsub
+    _ = volume (closedBall (0 : EuclideanSpace ℝ (Fin 2)) r) :=
+        (PiLp.volume_preserving_toLp (Fin 2)).measure_preimage
+          measurableSet_closedBall.nullMeasurableSet
+    _ = _ := EuclideanSpace.volume_closedBall_fin_two _ _
+
+/-- Slice bound in coordinates. -/
+theorem volume_coord_shell_le {r d : ℝ} (hr : 0 ≤ r) (hd : 0 ≤ d) :
+    volume {p : Fin 3 → ℝ | p 0 ^ 2 + p 1 ^ 2 + p 2 ^ 2 ≤ r ^ 2 ∧
+      ¬ ((p 0 - d) ^ 2 + p 1 ^ 2 + p 2 ^ 2 ≤ r ^ 2)} ≤
+      ENNReal.ofReal (Real.pi * r ^ 2 * d) := by
+  set A' : Set (ℝ × (Fin 2 → ℝ)) := {q | q.1 ^ 2 + (q.2 0 ^ 2 + q.2 1 ^ 2) ≤ r ^ 2 ∧
+      ¬ ((q.1 - d) ^ 2 + (q.2 0 ^ 2 + q.2 1 ^ 2) ≤ r ^ 2)} with hA'
+  have hA'm : MeasurableSet A' := by
+    have h1 : MeasurableSet {q : ℝ × (Fin 2 → ℝ) | q.1 ^ 2 + (q.2 0 ^ 2 + q.2 1 ^ 2) ≤ r ^ 2} :=
+      measurableSet_le (by fun_prop) (by fun_prop)
+    have h2 : MeasurableSet
+        {q : ℝ × (Fin 2 → ℝ) | (q.1 - d) ^ 2 + (q.2 0 ^ 2 + q.2 1 ^ 2) ≤ r ^ 2} :=
+      measurableSet_le (by fun_prop) (by fun_prop)
+    exact h1.inter h2.compl
+  have hpre : {p : Fin 3 → ℝ | p 0 ^ 2 + p 1 ^ 2 + p 2 ^ 2 ≤ r ^ 2 ∧
+      ¬ ((p 0 - d) ^ 2 + p 1 ^ 2 + p 2 ^ 2 ≤ r ^ 2)} =
+      (MeasurableEquiv.piFinSuccAbove (fun _ : Fin 3 => ℝ) 0) ⁻¹' A' := by
+    ext p
+    simp only [mem_preimage, hA', MeasurableEquiv.piFinSuccAbove]
+    simp [add_assoc]
+    rfl
+  rw [hpre, (volume_preserving_piFinSuccAbove (fun _ : Fin 3 => ℝ) 0).measure_preimage
+    hA'm.nullMeasurableSet]
+  rw [Measure.volume_eq_prod, Measure.prod_apply_symm hA'm]
+  set D : Set (Fin 2 → ℝ) := {y | y 0 ^ 2 + y 1 ^ 2 ≤ r ^ 2} with hD
+  have hDm : MeasurableSet D := measurableSet_le (by fun_prop) (by fun_prop)
+  calc ∫⁻ y, volume ((fun x => (x, y)) ⁻¹' A') ∂(volume : Measure (Fin 2 → ℝ))
+      ≤ ∫⁻ y, D.indicator (fun _ => ENNReal.ofReal d) y := by
+        refine lintegral_mono fun y => ?_
+        refine (volume_fiber_le (s := y 0 ^ 2 + y 1 ^ 2) hd).trans (le_of_eq ?_)
+        simp [Set.indicator_apply, D]
+    _ = ENNReal.ofReal d * volume D := lintegral_indicator_const hDm _
+    _ ≤ ENNReal.ofReal d * (ENNReal.ofReal r ^ 2 * ENNReal.ofReal Real.pi) := by
+        gcongr; exact volume_disk_le hr
+    _ = ENNReal.ofReal (Real.pi * r ^ 2 * d) := by
+        rw [← ENNReal.ofReal_pow hr, ← ENNReal.ofReal_mul (by positivity),
+          ← ENNReal.ofReal_mul hd]
+        congr 1; ring
+
+/-- The axis-aligned case in `R3`. -/
+theorem volume_closedBall_diff_single_le {r d : ℝ} (hr : 0 ≤ r) (hd : 0 ≤ d) :
+    volume (closedBall (0 : R3) r \ closedBall (EuclideanSpace.single 0 d) r) ≤
+      ENNReal.ofReal (Real.pi * r ^ 2 * d) := by
+  have hsub : (WithLp.toLp 2) ⁻¹'
+      (closedBall (0 : R3) r \ closedBall (EuclideanSpace.single 0 d) r) ⊆
+      {p : Fin 3 → ℝ | p 0 ^ 2 + p 1 ^ 2 + p 2 ^ 2 ≤ r ^ 2 ∧
+        ¬ ((p 0 - d) ^ 2 + p 1 ^ 2 + p 2 ^ 2 ≤ r ^ 2)} := by
+    rintro p ⟨h1, h2⟩
+    rw [mem_closedBall_zero_iff, EuclideanSpace.norm_eq] at h1
+    rw [mem_closedBall, dist_eq_norm, EuclideanSpace.norm_eq] at h2
+    refine ⟨?_, fun h => h2 ?_⟩
+    · have h0 : 0 ≤ ∑ i, ‖(WithLp.toLp 2 p : R3) i‖ ^ 2 := by positivity
+      have h3 := pow_le_pow_left₀ (Real.sqrt_nonneg _) h1 2
+      rw [Real.sq_sqrt h0] at h3
+      simpa [Fin.sum_univ_three, sq_abs, add_assoc] using h3
+    · rw [← Real.sqrt_sq hr]
+      apply Real.sqrt_le_sqrt
+      simpa [Fin.sum_univ_three, sq_abs, PiLp.single_apply, Pi.single_apply] using h
+  calc _ = volume ((WithLp.toLp 2) ⁻¹'
+        (closedBall (0 : R3) r \ closedBall (EuclideanSpace.single 0 d) r)) :=
+        ((PiLp.volume_preserving_toLp (Fin 3)).measure_preimage
+          (measurableSet_closedBall.diff measurableSet_closedBall).nullMeasurableSet).symm
+    _ ≤ _ := (measure_mono hsub).trans (volume_coord_shell_le hr hd)
+
+/-- **One-sided sharp ball bound.** Two balls of the same radius `r` whose centres are `‖c' - c‖`
+apart: the part of the first outside the second has volume at most `π r² ‖c' - c‖`. -/
+theorem volume_closedBall_diff_closedBall_le (c c' : R3) {r : ℝ} (hr : 0 ≤ r) :
+    volume (closedBall c r \ closedBall c' r) ≤
+      ENNReal.ofReal (Real.pi * r ^ 2 * ‖c' - c‖) := by
+  set d := ‖c' - c‖
+  set w : R3 := EuclideanSpace.single 0 d
+  have hw : ‖c' - c‖ = ‖w‖ := by simp [w, d]
+  set T : R3 ≃ₗᵢ[ℝ] R3 := Submodule.reflection (ℝ ∙ ((c' - c) - w))ᗮ
+  have hT : T (c' - c) = w := Submodule.reflection_sub hw
+  have hmp : MeasurePreserving (fun x : R3 => T (x - c)) volume volume :=
+    T.measurePreserving.comp (measurePreserving_sub_right volume c)
+  have hset : closedBall c r \ closedBall c' r =
+      (fun x : R3 => T (x - c)) ⁻¹' (closedBall (0 : R3) r \ closedBall w r) := by
+    ext x
+    simp only [mem_sdiff, mem_closedBall, mem_preimage, dist_eq_norm, sub_zero,
+      LinearIsometryEquiv.norm_map]
+    rw [← hT, ← map_sub, LinearIsometryEquiv.norm_map, sub_sub_sub_cancel_right]
+  rw [hset, hmp.measure_preimage
+    (measurableSet_closedBall.diff measurableSet_closedBall).nullMeasurableSet]
+  exact volume_closedBall_diff_single_le hr (norm_nonneg _)
+
+/-- **Sharp ball bound.** `|B(c, r) △ B(c', r)| ≤ 2 π r² ‖c - c'‖`. The exact value is
+`2 π r² d - π d³ / 6` for `d = ‖c - c'‖ ≤ 2 r`, so the bound is tight to first order. -/
+theorem volume_symmDiff_closedBall_le (c c' : R3) {r : ℝ} (hr : 0 ≤ r) :
+    volume (symmDiff (closedBall c r) (closedBall c' r)) ≤
+      ENNReal.ofReal (2 * Real.pi * r ^ 2 * ‖c - c'‖) := by
+  calc volume (symmDiff (closedBall c r) (closedBall c' r))
+      ≤ volume (closedBall c r \ closedBall c' r) + volume (closedBall c' r \ closedBall c r) :=
+        measure_union_le _ _
+    _ ≤ ENNReal.ofReal (Real.pi * r ^ 2 * ‖c' - c‖) +
+          ENNReal.ofReal (Real.pi * r ^ 2 * ‖c - c'‖) :=
+        add_le_add (volume_closedBall_diff_closedBall_le c c' hr)
+          (volume_closedBall_diff_closedBall_le c' c hr)
+    _ = _ := by
+        rw [norm_sub_rev c' c, ← ENNReal.ofReal_add (by positivity) (by positivity)]
+        congr 1; ring
+
+/-- A rigid motion maps a ball to the ball of the same radius around the moved centre. -/
+theorem rigidImage_closedBall (Q : R3 ≃ₗᵢ[ℝ] R3) (t c : R3) (r : ℝ) :
+    rigidImage Q t (closedBall c r) = closedBall (Q c + t) r := by
+  rw [rigidImage_eq_preimage]
+  ext x
+  simp only [mem_preimage, mem_closedBall, dist_eq_norm]
+  rw [← LinearIsometryEquiv.norm_map Q, map_sub, LinearIsometryEquiv.apply_symm_apply]
+  abel_nf
+
+/-- **Sharp `SE(3)` term for a ball prior.** If `‖t‖ ≤ εt` and the centre moves by at most
+`εr ρ` under `Q`, then `|Ω₁ △ e(B(c, r))| ≤ |Ω₁ △ B(c, r)| + 2 π r² (εt + εr ρ)`. -/
+theorem toReal_volume_symmDiff_rigidImage_closedBall_le {Ω₁ : Set R3} (c : R3) {r : ℝ}
+    (hr : 0 ≤ r) (Q : R3 ≃ₗᵢ[ℝ] R3) (t : R3) {εt εr ρ R : ℝ}
+    (hQc : ‖Q c - c‖ ≤ εr * ρ) (ht : ‖t‖ ≤ εt)
+    (hΩ₁ : Ω₁ ⊆ closedBall (0 : R3) R) (hB : closedBall c r ⊆ closedBall (0 : R3) R) :
+    (volume (symmDiff Ω₁ (rigidImage Q t (closedBall c r)))).toReal ≤
+      (volume (symmDiff Ω₁ (closedBall c r))).toReal + 2 * Real.pi * r ^ 2 * (εt + εr * ρ) := by
+  have hSfin : volume (symmDiff Ω₁ (closedBall c r)) ≠ ⊤ := by
+    refine ((measure_mono ?_).trans_lt (measure_closedBall_lt_top (x := (0 : R3)) (r := R))).ne
+    intro x hx
+    exact hx.elim (fun h => hΩ₁ h.1) (fun h => hB h.1)
+  have hshift : ‖c - (Q c + t)‖ ≤ εt + εr * ρ := by
+    calc ‖c - (Q c + t)‖ = ‖(Q c - c) + t‖ := by rw [← norm_neg]; congr 1; abel
+      _ ≤ ‖Q c - c‖ + ‖t‖ := norm_add_le _ _
+      _ ≤ εt + εr * ρ := by linarith
+  have hnn : 0 ≤ 2 * Real.pi * r ^ 2 * (εt + εr * ρ) :=
+    mul_nonneg (by positivity) ((norm_nonneg _).trans hshift)
+  have hbound : volume (symmDiff Ω₁ (rigidImage Q t (closedBall c r))) ≤
+      volume (symmDiff Ω₁ (closedBall c r)) +
+        ENNReal.ofReal (2 * Real.pi * r ^ 2 * (εt + εr * ρ)) := by
+    calc volume (symmDiff Ω₁ (rigidImage Q t (closedBall c r)))
+        ≤ volume (symmDiff Ω₁ (closedBall c r) ∪
+            symmDiff (closedBall c r) (rigidImage Q t (closedBall c r))) :=
+          measure_mono (symmDiff_triangle _ _ _)
+      _ ≤ volume (symmDiff Ω₁ (closedBall c r)) +
+            volume (symmDiff (closedBall c r) (rigidImage Q t (closedBall c r))) :=
+          measure_union_le _ _
+      _ ≤ _ := by
+          gcongr
+          rw [rigidImage_closedBall]
+          refine (volume_symmDiff_closedBall_le c (Q c + t) hr).trans
+            (ENNReal.ofReal_le_ofReal ?_)
+          gcongr
+  calc (volume (symmDiff Ω₁ (rigidImage Q t (closedBall c r)))).toReal
+      ≤ (volume (symmDiff Ω₁ (closedBall c r)) +
+          ENNReal.ofReal (2 * Real.pi * r ^ 2 * (εt + εr * ρ))).toReal :=
+        ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨hSfin, ENNReal.ofReal_ne_top⟩) hbound
+    _ = _ := by
+        rw [ENNReal.toReal_add hSfin ENNReal.ofReal_ne_top, ENNReal.toReal_ofReal hnn]
+
+/-- A rotation bound `‖Q x - x‖ ≤ εr ‖x‖` gives the centre hypothesis with `ρ = ‖c‖`. -/
+theorem norm_map_center_sub_le (Q : R3 ≃ₗᵢ[ℝ] R3) {εr : ℝ}
+    (hQ : ∀ x : R3, ‖Q x - x‖ ≤ εr * ‖x‖) (c : R3) : ‖Q c - c‖ ≤ εr * ‖c‖ := hQ c
+
+/-- **Sharp ball tolerances in relative form.** A budget of a fraction `β` of the ball's volume
+is met when `εt ≤ β r / 3` and `εr ≤ β r / (3 ρ)`: `16 / 3` times looser than
+`ball_se3_term_le_fraction`, with `ρ` the centre's lever arm instead of the body's. -/
+theorem ball_sharp_term_le_fraction {r ρ β εt εr : ℝ} (hr : 0 < r) (hρ : 0 < ρ)
+    (ht : εt ≤ β * r / 3) (hεr : εr ≤ β * r / (3 * ρ)) :
+    2 * Real.pi * r ^ 2 * (εt + εr * ρ) ≤ β * (4 * Real.pi * r ^ 3 / 3) := by
+  have hP : 0 < 2 * Real.pi * r ^ 2 := by positivity
+  refine se3_term_le_of_tolerances hP hρ ?_ ?_
+  · convert ht using 1; field_simp; ring
+  · convert hεr using 1; field_simp; ring
+
+/-- **Sharp ball-prior log stability under `SE(3)` misregistration.** The prior is the ball
+`B(c, r)` and the prior used is `e(B(c, r)) = B(Q c + t, r)`. The surface term becomes
+`J (|Ω₁ △ B(c, r)| + 2 π r² (εt + εr ρ))`, where `‖Q c - c‖ ≤ εr ρ`: the rotation enters only
+through the displacement of the centre (for a rotation by `θ`, `ρ` may be the centre's distance
+from the rotation axis, and `εr = θ`). -/
+theorem misaligned_ball_helmholtz_log_stability {Ω₁ : Set R3} (c : R3) {r : ℝ}
+    (hr : 0 ≤ r)
+    (hΩ₁ : MeasurableSet Ω₁) {R : ℝ} (hR : 0 < R)
+    (hΩ₁sub : Ω₁ ⊆ closedBall (0 : R3) R) (hΩ₂sub : closedBall c r ⊆ closedBall (0 : R3) R)
+    (Q : R3 ≃ₗᵢ[ℝ] R3) (t : R3) {εt εr ρ : ℝ}
+    (hQc : ‖Q c - c‖ ≤ εr * ρ) (ht : ‖t‖ ≤ εt)
+    (k : ℝ) (η₁ η₂ : LInfR3 (Ω₁ ∪ rigidImage Q t (closedBall c r))) {L M δ α S_H J : ℝ}
+    (hRL : 2 * (R + εt) < L) (hM₁ : ‖η₁‖ ≤ M) (hM₂ : ‖η₂‖ ≤ M) (hδ0 : 0 < δ)
+    (hdata : ∀ ξ : R3,
+      HasBoxDataDistLe (cgoFrame ξ) L k
+        (cgoPotential k (Ω₁ ∪ rigidImage Q t (closedBall c r)) η₁)
+        (cgoPotential k (Ω₁ ∪ rigidImage Q t (closedBall c r)) η₂) δ)
+    (hα : 0 < α) (hSH : 0 ≤ S_H) (hJ : 0 ≤ J)
+    (hfJ : ∀ᵐ x ∂volume.restrict (symmDiff Ω₁ (rigidImage Q t (closedBall c r))),
+      ‖contrastExt (Ω₁ ∪ rigidImage Q t (closedBall c r)) (((k : ℂ) ^ 2) • (η₁ - η₂)) x‖ ≤ J)
+    (hsob_int : Integrable (fun ζ : R3 => ‖ζ‖ ^ (2 * α) *
+      ‖𝓕 (contrastExt (Ω₁ ∩ rigidImage Q t (closedBall c r))
+        (interiorRestrict (((k : ℂ) ^ 2) • (η₁ - η₂)))) ζ‖ ^ 2) volume)
+    (hsob_le : ∫ ζ : R3, ‖ζ‖ ^ (2 * α) *
+      ‖𝓕 (contrastExt (Ω₁ ∩ rigidImage Q t (closedBall c r))
+        (interiorRestrict (((k : ℂ) ^ 2) • (η₁ - η₂)))) ζ‖ ^ 2 ≤ S_H ^ 2)
+    (hℓ1 : 8 * L ≤ Real.log (1 / δ))
+    (hℓ2 : 8 * L * (L * k ^ 2 * M / Real.pi) ≤ Real.log (1 / δ))
+    (hℓ3 : (8 * Real.pi * L) ^ ((2 * α + 3) / (2 * α + 1)) ≤ Real.log (1 / δ)) :
+    ‖(memLp_two_contrastExt (hΩ₁.inter (measurableSet_rigidImage Q t measurableSet_closedBall)) hR
+        (Set.inter_subset_left.trans hΩ₁sub)
+        (interiorRestrict (((k : ℂ) ^ 2) • (η₁ - η₂)))).toLp
+        (contrastExt (Ω₁ ∩ rigidImage Q t (closedBall c r))
+          (interiorRestrict (((k : ℂ) ^ 2) • (η₁ - η₂))))‖ ≤
+      Real.sqrt (4 * Real.pi / 3) *
+          (Real.sqrt δ * (helmP0 L k M + helmP1 L * (Real.log (1 / δ) / (8 * L))) ^ 2 +
+            J * ((volume (symmDiff Ω₁ (closedBall c r))).toReal +
+              2 * Real.pi * r ^ 2 * (εt + εr * ρ))) *
+          bandRadius α (Real.log (1 / δ)) ^ ((3 : ℝ) / 2) +
+        (Real.sqrt (4 * Real.pi / 3) * helmCE L k M + S_H) *
+          ((Real.log (1 / δ))⁻¹) ^ (2 * α / (2 * α + 3)) := by
+  have hRt : 0 < R + ‖t‖ := by positivity
+  have h := knownBoundary_helmholtz_log_stability hΩ₁
+    (measurableSet_rigidImage Q t measurableSet_closedBall) hRt
+    (hΩ₁sub.trans (closedBall_subset_closedBall (by linarith [norm_nonneg t])))
+    (rigidImage_subset_closedBall Q t hΩ₂sub) k η₁ η₂ (by linarith) hM₁ hM₂ hδ0 hdata hα hSH
+    hJ hfJ hsob_int hsob_le hℓ1 hℓ2 hℓ3
+  have hV := toReal_volume_symmDiff_rigidImage_closedBall_le c hr Q t hQc ht hΩ₁sub hΩ₂sub
+  have hℓ0 : 0 < Real.log (1 / δ) := by linarith
+  have hB : 0 ≤ bandRadius α (Real.log (1 / δ)) ^ ((3 : ℝ) / 2) :=
+    Real.rpow_nonneg (bandRadius_pos hℓ0).le _
+  refine h.trans ?_
+  gcongr
+
+/-- **Sharp ball-prior Krupchyk–Uhlmann `k`-increasing stability with the `SE(3)` term.** -/
+theorem misaligned_ball_helmholtz_increasing_stability_KU {Ω₁ : Set R3} (c : R3) {r : ℝ}
+    (hr : 0 ≤ r)
+    (hΩ₁ : MeasurableSet Ω₁) {R : ℝ} (hR : 0 < R)
+    (hΩ₁sub : Ω₁ ⊆ closedBall (0 : R3) R) (hΩ₂sub : closedBall c r ⊆ closedBall (0 : R3) R)
+    (Q : R3 ≃ₗᵢ[ℝ] R3) (t : R3) {εt εr ρ : ℝ}
+    (hQc : ‖Q c - c‖ ≤ εr * ρ) (ht : ‖t‖ ≤ εt)
+    (k : ℝ) (η₁ η₂ : LInfR3 (Ω₁ ∪ rigidImage Q t (closedBall c r))) {L M δ α S_H J : ℝ}
+    (hRL : 2 * (R + εt) < L) (hM₁ : ‖η₁‖ ≤ M) (hM₂ : ‖η₂‖ ≤ M) (hδ0 : 0 < δ)
+    (hdata : ∀ ξ : R3,
+      HasBoxDataDistLe (cgoFrame ξ) L k
+        (cgoPotential k (Ω₁ ∪ rigidImage Q t (closedBall c r)) η₁)
+        (cgoPotential k (Ω₁ ∪ rigidImage Q t (closedBall c r)) η₂) δ)
+    (hα : 0 < α) (hSH : 0 ≤ S_H) (hJ : 0 ≤ J)
+    (hfJ : ∀ᵐ x ∂volume.restrict (symmDiff Ω₁ (rigidImage Q t (closedBall c r))),
+      ‖contrastExt (Ω₁ ∪ rigidImage Q t (closedBall c r)) (((k : ℂ) ^ 2) • (η₁ - η₂)) x‖ ≤ J)
+    (hsob_int : Integrable (fun ζ : R3 => ‖ζ‖ ^ (2 * α) *
+      ‖𝓕 (contrastExt (Ω₁ ∩ rigidImage Q t (closedBall c r))
+        (interiorRestrict (((k : ℂ) ^ 2) • (η₁ - η₂)))) ζ‖ ^ 2) volume)
+    (hsob_le : ∫ ζ : R3, ‖ζ‖ ^ (2 * α) *
+      ‖𝓕 (contrastExt (Ω₁ ∩ rigidImage Q t (closedBall c r))
+        (interiorRestrict (((k : ℂ) ^ 2) • (η₁ - η₂)))) ζ‖ ^ 2 ≤ S_H ^ 2)
+    (hℓ1 : 8 * L ≤ Real.log (1 / δ))
+    (hℓ2 : 8 * L * (L * k ^ 2 * M / Real.pi) ≤ Real.log (1 / δ))
+    (hℓ3 : (8 * Real.pi * L) ^ ((2 * α + 3) / (2 * α + 1)) ≤ Real.log (1 / δ)) :
+    ‖(memLp_two_contrastExt (hΩ₁.inter (measurableSet_rigidImage Q t measurableSet_closedBall)) hR
+        (Set.inter_subset_left.trans hΩ₁sub)
+        (interiorRestrict (((k : ℂ) ^ 2) • (η₁ - η₂)))).toLp
+        (contrastExt (Ω₁ ∩ rigidImage Q t (closedBall c r))
+          (interiorRestrict (((k : ℂ) ^ 2) • (η₁ - η₂))))‖ ≤
+      Real.sqrt (4 * Real.pi / 3) *
+          (Real.exp (4 * L * |k|) * Real.sqrt δ *
+            (helmP0 L k M + helmP1 L * ((Real.log (1 / δ) + 8 * L * |k|) / (8 * L))) ^ 2 +
+            J * ((volume (symmDiff Ω₁ (closedBall c r))).toReal +
+              2 * Real.pi * r ^ 2 * (εt + εr * ρ))) *
+          bandRadius α (Real.log (1 / δ) + 8 * L * |k|) ^ ((3 : ℝ) / 2) +
+        (Real.sqrt (4 * Real.pi / 3) * helmCE L k M + S_H) *
+          ((Real.log (1 / δ) + 8 * L * |k|)⁻¹) ^ (2 * α / (2 * α + 3)) := by
+  have hRt : 0 < R + ‖t‖ := by positivity
+  have h := knownBoundary_helmholtz_increasing_stability_KU hΩ₁
+    (measurableSet_rigidImage Q t measurableSet_closedBall)
+    hRt (hΩ₁sub.trans (closedBall_subset_closedBall (by linarith [norm_nonneg t])))
+    (rigidImage_subset_closedBall Q t hΩ₂sub) k η₁ η₂ (by linarith) hM₁ hM₂ hδ0 hdata hα hSH
+    hJ hfJ hsob_int hsob_le hℓ1 hℓ2 hℓ3
+  have hV := toReal_volume_symmDiff_rigidImage_closedBall_le c hr Q t hQc ht hΩ₁sub hΩ₂sub
   have hL : 0 < L := by linarith [norm_nonneg t]
   have hT0 : 0 < Real.log (1 / δ) + 8 * L * |k| := by
     have : 0 ≤ 8 * L * |k| := by positivity
