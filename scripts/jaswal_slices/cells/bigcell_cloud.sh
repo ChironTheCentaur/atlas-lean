@@ -32,7 +32,9 @@ python3 -c "import flint" 2>/dev/null || { echo "PREFLIGHT FAILED: python3 canno
 sw=$(awk '/^SwapTotal/{print int($2/1048576)}' /proc/meminfo)
 [ "${sw:-0}" -ge 4 ] || [ "${CLOUD_NOSWAP:-0}" = 1 ] || { echo "PREFLIGHT FAILED: ${sw:-0} GiB swap, need 4 (see g4/DEG16_PLAN.md, Cloud big cells, step 0)"; exit 6; }
 n=0; nf=0
-awk -F'\t' 'NR>1{print $1, $2, $3}' "$CL" | while read -r SL PC C; do
+# CLOUD2.tsv (12-26): cells whose largest piece net is over 12,000 fields (up to 17,576), measured to fit once split
+CL2=${CLOUD_LIST2:-$G4/bigcell/CLOUD2.tsv}; [ -n "${CLOUD_LIST:-}" ] && [ -z "${CLOUD_LIST2:-}" ] && CL2=/dev/null
+awk -F'\t' 'FNR>1{print $1, $2, $3}' "$CL" "$CL2" 2>/dev/null | while read -r SL PC C; do
   [ "$n" -ge "$MAX" ] && break
   K=${SL}_${PC}_$C; [ -f "$OUT/$K.done" ] || [ -f "$OUT/$K.fail" ] && continue
   # the project folder is a network mount where mkdir is not atomic between containers (12-26 07:29Z: ord3 and another
@@ -74,7 +76,7 @@ awk -F'\t' 'NR>1{print $1, $2, $3}' "$CL" | while read -r SL PC C; do
   # no extract here (moved to the mirror and no clone of it in this container): leave the cell to a container with one
   [ -s "$D" ] || { rm -rf "$OUT/claims/$K.d"; rm -f "$D"; echo "[$(date -u +%FT%TZ)] $K SKIPPED: no dump extract here (set SP4= or DUMP_MIRROR=)"; continue; }
   [ "$(awk -F'\t' '$2=="OK"{print $1}' "$D" 2>/dev/null)" = "$C" ] || { fail "dump extract does not hold exactly $C"; continue; }
-  SHARE=0 CORNERS=1 EVAL=1 DONELIST= SPLIT=1 SPLIT_EST=0 SPLIT_TRIES=1 \
+  SHARE=0 CORNERS=1 EVAL=1 DONELIST= SPLIT=1 SPLIT_EST=0 SPLIT_TRIES=1 SPLIT_MAXF=${CLOUD_MAXF:-17576} \
     bash scripts/jaswal_slices/cells/build_cells.sh "$D" "$SL" "$PC" "$TY" 1 "$L" > "$L/cells.out" 2>&1
   f=$DP/Cells/${PC}_$C.lean; line=$(grep "^$C " "$L/cells.out" | tail -1)
   us=$(echo "$line" | grep -oP ' unsplit=\K[0-9a-f]{64}')
