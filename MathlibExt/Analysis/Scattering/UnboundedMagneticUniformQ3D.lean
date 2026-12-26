@@ -1018,4 +1018,127 @@ theorem qPair_schwartz (g0 : R3 → ℂ) {g : Fin 3 → R3 → ℂ}
   rw [← integral_add h1 h2]
   congr 1; funext x; ring
 
+/-- **Zero-order term, every frame**: `|∫ g₀ u v̄| ≤ C τ^{-1} (‖g₀‖₃ + D_t(g₀)^{1/3}) XX`. -/
+theorem habZero_full_le {a t : ℝ} (ha14 : 1 / 4 < a) (ha3 : a < 1 / 3) (h1 : 1 - 2 * a < t)
+    (h2 : 1 / 3 < t) (ht1 : t ≤ 1) :
+    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ {τ : ℝ}, 8 ≤ τ → ∀ (F : HabFrame) {A : R3 → ℂ}, Integrable A →
+      MemLp A 3 → slobD t A ≠ ⊤ → ∀ (u v : 𝓢(R3, ℂ)),
+      ‖∫ x, A x * u x * conj (v x)‖ₑ ≤ C * ENNReal.ofReal (τ ^ (-1 : ℝ)) *
+        (eLpNorm A 3 volume + slobD t A ^ (1 / 3 : ℝ)) *
+        (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) := by
+  obtain ⟨CL, hCL, hL⟩ := habU1_full ha14 ha3 h1 h2 ht1
+  obtain ⟨CH, hCH, hH⟩ := habZero_of_lowLow
+  set Wb := kerW t (𝓕⁻ (lpBump : R3 → ℂ)) ^ (2 / 3 : ℝ)
+  have hWb : Wb ≠ ⊤ := by
+    have : kerW t (𝓕⁻ (lpBump : R3 → ℂ)) < ⊤ := by
+      rw [← SchwartzMap.fourierInv_coe]; exact kerW_lt_top (by linarith) ht1 _
+    exact ENNReal.rpow_ne_top_of_nonneg (by norm_num) this.ne
+  refine ⟨CL + CH * Wb, ENNReal.add_ne_top.2 ⟨hCL, ENNReal.mul_ne_top hCH hWb⟩, ?_⟩
+  intro τ hτ8 F A hA hA3 hD u v
+  have hτ : 0 < τ := by linarith
+  obtain ⟨K, hK1, -⟩ := exists_dyadic_between (by linarith : (1 : ℝ) ≤ τ)
+  set N : ℝ := 2 ^ K
+  have hN : 0 < N := by positivity
+  set X := habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)
+  set S := eLpNorm A 3 volume + slobD t A ^ (1 / 3 : ℝ)
+  have hB3 : eLpNorm (lpLow N A) 3 volume ≠ ⊤ :=
+    ((eLpNorm_lpLow_le hN hA).trans_lt
+      (ENNReal.mul_lt_top lintegral_fourierInv_lpBump_lt_top hA3.eLpNorm_lt_top)).ne
+  have hBm : AEStronglyMeasurable (lpLow N A) volume :=
+    (continuous_lpLow hN hA).aestronglyMeasurable
+  have hGm : AEStronglyMeasurable (A - lpLow N A) volume := hA.1.sub hBm
+  have hG3 : eLpNorm (A - lpLow N A) 3 volume ≠ ⊤ :=
+    ((eLpNorm_sub_le (by norm_num)).trans_lt
+      (ENNReal.add_lt_top.2 ⟨hA3.eLpNorm_lt_top, hB3.lt_top⟩)).ne
+  have I1 := integrable_mul_conj_of hBm hB3 u.continuous.aestronglyMeasurable
+    (u.memLp 6).eLpNorm_ne_top v.continuous.aestronglyMeasurable (v.memLp 2).eLpNorm_ne_top
+  have I2 := integrable_mul_conj_of hGm hG3 u.continuous.aestronglyMeasurable
+    (u.memLp 6).eLpNorm_ne_top v.continuous.aestronglyMeasurable (v.memLp 2).eLpNorm_ne_top
+  have hsplit : ∫ x, A x * u x * conj (v x) = (∫ x, lpLow N A x * u x * conj (v x)) +
+      ∫ x, (A - lpLow N A) x * u x * conj (v x) := by
+    rw [← integral_add I1 I2]; congr 1; funext x; simp only [Pi.sub_apply]; ring
+  have hlo := hL hτ8 F hA hA3 hD K u v
+  have hhi := hH hτ8 F hGm hG3 u v (lowLow_sub_lpLow_eq_zero hτ hK1 F hA hA3 u v)
+  have hG : eLpNorm (A - lpLow N A) 3 volume ≤ Wb * S := by
+    calc _ ≤ Wb * ENNReal.ofReal (N ^ (-t)) * slobD t A ^ (1 / 3 : ℝ) :=
+          eLpNorm_sub_lpLow_le (by linarith) ht1 hN hA
+      _ ≤ Wb * 1 * slobD t A ^ (1 / 3 : ℝ) := by
+          gcongr
+          rw [← ENNReal.ofReal_one]
+          exact ENNReal.ofReal_le_ofReal (Real.rpow_le_one_of_one_le_of_nonpos
+            (one_le_pow₀ (by norm_num)) (by linarith))
+      _ ≤ Wb * S := by rw [mul_one]; gcongr; exact le_add_self
+  have hτb : ENNReal.ofReal τ * ‖∫ x, A x * u x * conj (v x)‖ₑ ≤
+      (CL + CH * Wb) * S * X * ENNReal.ofReal (τ ^ (0 : ℝ)) := by
+    rw [Real.rpow_zero, ENNReal.ofReal_one, mul_one, hsplit]
+    calc ENNReal.ofReal τ * ‖(∫ x, lpLow N A x * u x * conj (v x)) +
+          ∫ x, (A - lpLow N A) x * u x * conj (v x)‖ₑ
+        ≤ ENNReal.ofReal τ * ‖∫ x, lpLow N A x * u x * conj (v x)‖ₑ +
+          ENNReal.ofReal τ * ‖∫ x, (A - lpLow N A) x * u x * conj (v x)‖ₑ := by
+          rw [← mul_add]; gcongr; exact eNorm_add_le _ _
+      _ ≤ CL * S * X + CH * (Wb * S) * X := add_le_add hlo (hhi.trans (by gcongr))
+      _ = _ := by ring
+  have := ofReal_div_tau hτ hτb
+  rw [show (0 : ℝ) - 1 = -1 by norm_num] at this
+  calc _ ≤ _ := this
+    _ = _ := by ring
+
+/-- **Q2u (`habU2a_uniform`)**: for `1/3 < t ≤ 1` there are `C`, `c > 0` such that on every frame
+and every `τ ≥ 8`, `|⟨q, u v̄⟩| ≤ C τ^{-c} M X(u)^½ X(v)^½`, `q = g₀ + Σⱼ ∂ⱼ gⱼ`,
+`M = ‖g₀‖_{W^{t,3}} + Σⱼ ‖gⱼ‖_{W^{t,3}}` (MS0's `slobNorm`). -/
+theorem habU2a_uniform {t : ℝ} (ht : 1 / 3 < t) (ht1 : t ≤ 1) :
+    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∃ c : ℝ, 0 < c ∧ ∀ {τ : ℝ}, 8 ≤ τ → ∀ (F : HabFrame)
+      {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ}, Integrable g0 → (∀ j, Integrable (g j)) →
+      UnboundedMagneticStability3D.slobNorm t g0 ≠ ⊤ →
+      (∀ j, UnboundedMagneticStability3D.slobNorm t (g j) ≠ ⊤) → ∀ (u v : 𝓢(R3, ℂ)),
+      ‖qPair g0 g u v‖ₑ ≤ C * ENNReal.ofReal (τ ^ (-c)) *
+        (UnboundedMagneticStability3D.slobNorm t g0 +
+          ∑ j, UnboundedMagneticStability3D.slobNorm t (g j)) *
+        (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) := by
+  set a : ℝ := (1 / 3 + max (1 / 4) ((1 - t) / 2)) / 2
+  have hm1 : 1 / 4 ≤ max (1 / 4) ((1 - t) / 2) := le_max_left _ _
+  have hm2 : (1 - t) / 2 ≤ max (1 / 4) ((1 - t) / 2) := le_max_right _ _
+  have hm3 : max (1 / 4) ((1 - t) / 2) < 1 / 3 := max_lt (by norm_num) (by linarith)
+  have ha14 : 1 / 4 < a := by simp only [a]; linarith
+  have ha3 : a < 1 / 3 := by simp only [a]; linarith
+  have hat : 1 - 2 * a < t := by simp only [a]; linarith
+  obtain ⟨C0, hC0, h0⟩ := habZero_full_le ha14 ha3 hat ht ht1
+  choose Cj hCj hj using fun j : Fin 3 => habDPair_decay ha14 ha3 hat ht1 (habE j)
+  set c := 2 * a + t - 1
+  have hc : 0 < c := by simp only [c]; linarith
+  have hc1 : c ≤ 1 := by simp only [c]; linarith
+  refine ⟨C0 + ∑ j, Cj j, ENNReal.add_ne_top.2 ⟨hC0, ENNReal.sum_ne_top.2 fun j _ => hCj j⟩,
+    c, hc, ?_⟩
+  intro τ hτ8 F g0 g hg0 hg hS0 hSj u v
+  have hτ : 0 < τ := by linarith
+  obtain ⟨h03, hD0⟩ := memLp_slobD_of_slobNorm hS0
+  have hj3 := fun j => memLp_slobD_of_slobNorm (hSj j)
+  have hgm : ∀ j, AEStronglyMeasurable (g j) volume := fun j => (hg j).1
+  have hg3 : ∀ j, eLpNorm (g j) 3 volume ≠ ⊤ := fun j => (hj3 j).1.eLpNorm_ne_top
+  set X := habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)
+  set M := UnboundedMagneticStability3D.slobNorm t g0 +
+    ∑ j, UnboundedMagneticStability3D.slobNorm t (g j)
+  set E := ENNReal.ofReal (τ ^ (-c))
+  have hE : ENNReal.ofReal (τ ^ (-1 : ℝ)) ≤ E :=
+    ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow_of_exponent_le (by linarith) (by linarith))
+  have hS0le : UnboundedMagneticStability3D.slobNorm t g0 ≤ M := le_self_add
+  have hSjle : ∀ j, UnboundedMagneticStability3D.slobNorm t (g j) ≤ M := fun j =>
+    (Finset.single_le_sum (f := fun j => UnboundedMagneticStability3D.slobNorm t (g j))
+      (fun _ _ => zero_le) (Finset.mem_univ j)).trans le_add_self
+  have hDj : ∀ j, slobD t (g j) ^ (1 / 3 : ℝ) ≤ M := fun j => le_add_self.trans (hSjle j)
+  rw [qPair_schwartz g0 hgm hg3 u v]
+  calc ‖(∫ x, g0 x * u x * conj (v x)) - ∑ j, dPair (habE j) (g j) u v‖ₑ
+      ≤ ‖∫ x, g0 x * u x * conj (v x)‖ₑ + ∑ j, ‖dPair (habE j) (g j) u v‖ₑ :=
+        eNorm_sub_le.trans (add_le_add le_rfl (eNorm_sum_le _ _))
+    _ ≤ C0 * E * M * X + ∑ j, Cj j * E * M * X := by
+        refine add_le_add ?_ (Finset.sum_le_sum fun j _ => ?_)
+        · calc _ ≤ C0 * ENNReal.ofReal (τ ^ (-1 : ℝ)) *
+                (eLpNorm g0 3 volume + slobD t g0 ^ (1 / 3 : ℝ)) * X :=
+                h0 hτ8 F hg0 h03 hD0 u v
+            _ ≤ C0 * E * M * X := by gcongr; exact hS0le
+        · calc _ ≤ Cj j * E * slobD t (g j) ^ (1 / 3 : ℝ) * X :=
+                hj j hτ8 F (hg j) (hj3 j).1 (hj3 j).2 u v
+            _ ≤ Cj j * E * M * X := by gcongr; exact hDj j
+    _ = _ := by rw [add_mul, add_mul, add_mul, Finset.sum_mul, Finset.sum_mul, Finset.sum_mul]
+
 end MathlibExt.Analysis.Scattering.UnboundedMagneticUniformQ3D
