@@ -211,4 +211,165 @@ theorem norm_annOp_le {lam : ℝ} (hlam : 0 < lam) {h : R3 → ℂ} (hh : Integr
   rw [← ENNReal.ofReal_mul annB_nonneg, ← ofReal_norm] at he
   exact (ENNReal.ofReal_le_ofReal_iff (mul_nonneg annB_nonneg hc0)).1 he
 
+/-! ### The slab multiplier and its factorisation -/
+
+/-- `m_ω(ξ) = Ψ(ν⁻¹⟨ω, ξ⟩) d(λ⁻¹ξ)`: the multiplier of `P^ω_{≤ν} P_λ`. -/
+def slabM (ν lam : ℝ) (ω : Metric.sphere (0 : R3) 1) (ξ : R3) : ℂ :=
+  psi1 (ν⁻¹ * inner ℝ (ω : R3) ξ) * dBumpF (lam⁻¹ • ξ)
+
+/-- `P^ω_{≤ν} P_λ h (x) = ∫ ν κ(ν s) P_λ h (x - s ω) ds`. -/
+theorem avgOp_slabM_eq {ν lam : ℝ} (hν : 0 < ν) (hlam : 0 < lam) (ω : Metric.sphere (0 : R3) 1)
+    {h : R3 → ℂ} (hh : Integrable h) (x : R3) :
+    avgOp (slabM ν lam) ω h x =
+      ∫ s : ℝ, ((ν : ℂ) * kap (ν * s)) * annOp lam h (x - s • (ω : R3)) := by
+  set G : R3 → ℂ := fun ξ => dBumpF (lam⁻¹ • ξ) * 𝓕 h ξ with hG_def
+  have hG : Integrable G := integrable_piece hlam dBump hh
+  have hk : Integrable (fun s : ℝ => (ν : ℂ) * kap (ν * s)) :=
+    (integrable_kap.comp_mul_left' hν.ne').const_mul _
+  set F : ℝ → R3 → ℂ := fun s ξ =>
+    ((ν : ℂ) * kap (ν * s)) * (phase (inner ℝ ξ (x - s • (ω : R3))) * G ξ) with hF_def
+  have hF : Integrable (Function.uncurry F) (volume.prod volume) := by
+    refine (hk.norm.mul_prod hG.norm).mono' ?_ (Filter.Eventually.of_forall fun p => ?_)
+    · exact hk.aestronglyMeasurable.comp_fst.mul
+        (((continuous_phase.comp (by fun_prop)).aestronglyMeasurable).mul
+          hG.aestronglyMeasurable.comp_snd)
+    · simp only [Function.uncurry, F, norm_mul, norm_phase, one_mul]
+      exact le_rfl
+  symm
+  calc ∫ s : ℝ, ((ν : ℂ) * kap (ν * s)) * annOp lam h (x - s • (ω : R3))
+      = ∫ s, ∫ ξ, F s ξ := by
+        refine integral_congr_ae (Filter.Eventually.of_forall fun s => ?_)
+        simp only [annOp, fourierInv_eq_phase]
+        rw [← integral_const_mul]
+    _ = ∫ ξ, ∫ s, F s ξ := integral_integral_swap hF
+    _ = avgOp (slabM ν lam) ω h x := by
+        rw [avgOp, fourierInv_eq_phase]
+        refine integral_congr_ae (Filter.Eventually.of_forall fun ξ => ?_)
+        have hs : ∀ s : ℝ, F s ξ = (phase (inner ℝ ξ x) * G ξ) *
+            (((ν : ℂ) * kap (ν * s)) * phase (-(s * inner ℝ (ω : R3) ξ))) := by
+          intro s
+          simp only [hF_def, inner_sub_right, inner_smul_right, real_inner_comm (ω : R3) ξ]
+          rw [sub_eq_add_neg, phase_add]
+          ring
+        change ∫ s, F s ξ = phase (inner ℝ ξ x) * (slabM ν lam ω ξ * 𝓕 h ξ)
+        simp_rw [hs]
+        rw [integral_const_mul, integral_kapDil_phase hν]
+        simp only [hG_def, slabM]
+        ring
+
+theorem norm_avgOp_slabM_le {ν lam : ℝ} (hν : 0 < ν) (hlam : 0 < lam)
+    (ω : Metric.sphere (0 : R3) 1) {h : R3 → ℂ} (hh : Integrable h) {c : ℝ}
+    (hc : ∀ x, ‖h x‖ ≤ c) (x : R3) : ‖avgOp (slabM ν lam) ω h x‖ ≤ kapB * annB * c := by
+  rw [avgOp_slabM_eq hν hlam ω hh x]
+  have hk : Integrable (fun s : ℝ => (ν : ℂ) * kap (ν * s)) :=
+    (integrable_kap.comp_mul_left' hν.ne').const_mul _
+  calc ‖∫ s : ℝ, ((ν : ℂ) * kap (ν * s)) * annOp lam h (x - s • (ω : R3))‖
+      ≤ ∫ s : ℝ, ‖(ν : ℂ) * kap (ν * s)‖ * (annB * c) := by
+        refine norm_integral_le_of_norm_le (hk.norm.mul_const _)
+          (Filter.Eventually.of_forall fun s => ?_)
+        rw [norm_mul]
+        exact mul_le_mul_of_nonneg_left (norm_annOp_le hlam hh hc _) (norm_nonneg _)
+    _ = kapB * annB * c := by
+        rw [integral_mul_const, integral_norm_kapDil hν, kapB]; ring
+
+theorem norm_dBumpF_le (ξ : R3) : ‖dBumpF ξ‖ ≤ 1 := by
+  rw [dBumpF, bumpF, bumpF, ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs,
+    abs_sub_le_iff]
+  constructor <;> linarith [lpBumpR.nonneg (x := ξ), lpBumpR.le_one (x := ξ),
+    lpBumpR.nonneg (x := (2 : ℝ) • ξ), lpBumpR.le_one (x := (2 : ℝ) • ξ)]
+
+theorem dBumpF_eq_zero_of_le {ξ : R3} (h : ‖ξ‖ ≤ 1 / 2) : dBumpF ξ = 0 := by
+  have h2 : ‖(2 : ℝ) • ξ‖ ≤ 1 := by rw [norm_smul, Real.norm_two]; linarith
+  rw [dBumpF, bumpF_eq_one (by linarith), bumpF_eq_one h2, sub_self]
+
+theorem norm_slabM_le (ν lam : ℝ) (ω : Metric.sphere (0 : R3) 1) (ξ : R3) :
+    ‖slabM ν lam ω ξ‖ ≤ 1 := by
+  rw [slabM, norm_mul]
+  calc ‖psi1 _‖ * ‖dBumpF _‖ ≤ 1 * 1 :=
+        mul_le_mul (norm_psi1_le _) (norm_dBumpF_le _) (norm_nonneg _) zero_le_one
+    _ = 1 := one_mul 1
+
+/-- Slab bound: `∫_{S²} |m_ω(ξ)|² dσ(ω) ≤ 96 ν/λ`. -/
+theorem lintegral_slabM_sq_le {ν lam : ℝ} (hν : 0 < ν) (hlam : 0 < lam) (ξ : R3) :
+    ∫⁻ ω, ‖slabM ν lam ω ξ‖ₑ ^ 2 ∂sph ≤ ENNReal.ofReal (96 * ν / lam) := by
+  by_cases hd : ‖lam⁻¹ • ξ‖ ≤ 1 / 2
+  · simp only [slabM, dBumpF_eq_zero_of_le hd, mul_zero, eNorm_zero]
+    simp
+  push Not at hd
+  rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hlam.le)] at hd
+  have hξ : lam / 2 < ‖ξ‖ := by
+    rw [inv_mul_eq_div, lt_div_iff₀ hlam] at hd; linarith
+  have hξ0 : 0 < ‖ξ‖ := lt_trans (by positivity) hξ
+  set u : R3 := ‖ξ‖⁻¹ • ξ
+  have hu : ‖u‖ = 1 := by
+    simp only [u, norm_smul, norm_inv, norm_norm]; exact inv_mul_cancel₀ hξ0.ne'
+  set hgt : ℝ := 4 * ν / lam
+  have hpt : ∀ ω : Metric.sphere (0 : R3) 1, ‖slabM ν lam ω ξ‖ₑ ^ 2 ≤
+      {ω : Metric.sphere (0 : R3) 1 | |inner ℝ (ω : R3) u| ≤ hgt}.indicator 1 ω := by
+    intro ω
+    by_cases hω : |inner ℝ (ω : R3) u| ≤ hgt
+    · rw [indicator_of_mem (show ω ∈ {ω : Metric.sphere (0 : R3) 1 |
+          |inner ℝ (ω : R3) u| ≤ hgt} from hω), Pi.one_apply]
+      calc ‖slabM ν lam ω ξ‖ₑ ^ 2 ≤ 1 ^ 2 := by
+            gcongr
+            rw [← ofReal_norm, ← ENNReal.ofReal_one]
+            exact ENNReal.ofReal_le_ofReal (norm_slabM_le _ _ _ _)
+        _ = 1 := one_pow 2
+    · rw [indicator_of_notMem (show ω ∉ {ω : Metric.sphere (0 : R3) 1 |
+          |inner ℝ (ω : R3) u| ≤ hgt} from hω)]
+      push Not at hω
+      have hin : inner ℝ (ω : R3) u = ‖ξ‖⁻¹ * inner ℝ (ω : R3) ξ := by
+        simp only [u, real_inner_smul_right]
+      rw [hin, abs_mul, abs_of_pos (inv_pos.2 hξ0), inv_mul_eq_div, lt_div_iff₀ hξ0] at hω
+      have h2 : 2 ≤ |ν⁻¹ * inner ℝ (ω : R3) ξ| := by
+        rw [abs_mul, abs_of_pos (inv_pos.2 hν), inv_mul_eq_div, le_div_iff₀ hν]
+        have : hgt * ‖ξ‖ ≥ 2 * ν := by
+          simp only [hgt]
+          rw [div_mul_eq_mul_div, ge_iff_le, le_div_iff₀ hlam]
+          nlinarith
+        linarith
+      simp [slabM, psi1_eq_zero h2]
+  calc ∫⁻ ω, ‖slabM ν lam ω ξ‖ₑ ^ 2 ∂sph
+      ≤ ∫⁻ ω, {ω : Metric.sphere (0 : R3) 1 | |inner ℝ (ω : R3) u| ≤ hgt}.indicator 1 ω ∂sph :=
+        lintegral_mono hpt
+    _ = sph {ω : Metric.sphere (0 : R3) 1 | |inner ℝ (ω : R3) u| ≤ hgt} :=
+        lintegral_indicator_one (measurableSet_band u hgt)
+    _ ≤ ENNReal.ofReal (24 * hgt) := sph_band_le hu (by positivity)
+    _ = ENNReal.ofReal (96 * ν / lam) := by congr 1; simp only [hgt]; ring
+
+theorem measurable_slabM (ν lam : ℝ) : Measurable (Function.uncurry (slabM ν lam)) := by
+  have hc : Continuous (Function.uncurry (slabM ν lam)) := by
+    refine (contDiff_psi1.continuous.comp (continuous_const.mul
+      ((continuous_subtype_val.comp continuous_fst).inner continuous_snd))).mul
+      (contDiff_dBumpF.continuous.comp ((continuous_const_smul _).comp continuous_snd))
+  exact hc.measurable
+
+/-- The slab family satisfies the K0 hypotheses on `(S², σ)`. -/
+theorem avgMult_slabM {ν lam : ℝ} (hν : 0 < ν) (hlam : 0 < lam) :
+    AvgMult sph (slabM ν lam) (2 * lam) (96 * ν / lam) (kapB * annB + 1) where
+  meas := measurable_slabM ν lam
+  bdd := norm_slabM_le ν lam
+  supp ω ξ hξ := by
+    have h2 : 2 ≤ ‖lam⁻¹ • ξ‖ := by
+      rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hlam.le), inv_mul_eq_div, le_div_iff₀ hlam]
+      linarith
+    simp [slabM, dBumpF_eq_zero h2]
+  sup ω f hf c hc x := by
+    have hc0 : 0 ≤ c := (norm_nonneg _).trans (hc 0)
+    rw [← ENNReal.ofReal_mul (by linarith [mul_nonneg kapB_nonneg annB_nonneg]), ← ofReal_norm]
+    refine ENNReal.ofReal_le_ofReal ((norm_avgOp_slabM_le hν hlam ω hf hc x).trans ?_)
+    nlinarith
+  slab ξ := lintegral_slabM_sq_le hν hlam ξ
+
+/-- **K0 PASSED** (kill test for MS4): Haberman's (pavg) at `p = 3`,
+`∫_{S²} ‖P^ω_{≤ν} P_λ f‖₃³ dσ(ω) ≤ C (ν/λ) ‖f‖₃³` with `C = 24 · 96 · (‖κ‖₁ ‖𝓕⁻ d‖₁ + 1)`,
+uniform in `ν, λ > 0`. -/
+theorem avg_lineProj_three_le {ν lam : ℝ} (hν : 0 < ν) (hlam : 0 < lam) {f : R3 → ℂ}
+    (hfm : Measurable f) (hf : Integrable f) (hf2 : MemLp f 2) :
+    ∫⁻ p, ‖avgOp (slabM ν lam) p.1 f p.2‖ₑ ^ (3 : ℝ) ∂(sph.prod volume) ≤
+      24 * ENNReal.ofReal (96 * ν / lam) * ENNReal.ofReal (kapB * annB + 1) *
+        ∫⁻ x, ‖f x‖ₑ ^ (3 : ℝ) := by
+  exact (avgMult_slabM hν hlam).lintegral_avgOp_three_le
+    (by linarith [mul_nonneg kapB_nonneg annB_nonneg]) hfm hf hf2
+
 end MathlibExt.Analysis.Scattering.HabermanAvgInterp3D
