@@ -92,6 +92,15 @@ depends on axioms: [propext,
 #print axioms c2725
 
 /--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.ordinary'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ordinary
+
+/--
 info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.tammes8'
 depends on axioms: [propext,
  Classical.choice,
