@@ -425,4 +425,109 @@ theorem eLpNorm_mcut_three_le_two {N : ℝ} (hN : 0 < N) (m : 𝓢(R3, ℂ)) {G 
           ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num), ← Real.rpow_mul hN.le]
         norm_num
 
+/-! ### Divergence form of a dyadic piece -/
+
+theorem dBumpF_eq_zero_small {ξ : R3} (h : ‖ξ‖ ≤ 1 / 2) : dBumpF ξ = 0 := by
+  have h2 : ‖(2 : ℝ) • ξ‖ ≤ 1 := by rw [norm_smul, Real.norm_two]; linarith
+  rw [dBumpF, bumpF_eq_one (by linarith), bumpF_eq_one h2, sub_self]
+
+/-- The symbol `η ↦ (2πi)⁻¹ ⟨η, e⟩ |η|^{-2} d(η)` (smooth: `d` vanishes near `0`). -/
+def divHat (e : R3) (η : R3) : ℂ :=
+  (2 * π * Complex.I)⁻¹ * (inner ℝ η e : ℝ) * (((‖η‖ ^ 2)⁻¹ : ℝ) : ℂ) * dBumpF η
+
+theorem contDiff_divHat (e : R3) : ContDiff ℝ ∞ (divHat e) := by
+  rw [contDiff_iff_contDiffAt]
+  intro x
+  by_cases hx : ‖x‖ < 1 / 2
+  · refine contDiffAt_const (c := (0 : ℂ)).congr_of_eventuallyEq ?_
+    have : Metric.ball (0 : R3) (1 / 2) ∈ nhds x :=
+      Metric.isOpen_ball.mem_nhds (by simpa using hx)
+    filter_upwards [this] with y hy
+    have : ‖y‖ ≤ 1 / 2 := by simpa using (Metric.mem_ball.1 hy).le
+    simp [divHat, dBumpF_eq_zero_small this]
+  · have hx0 : ‖x‖ ^ 2 ≠ 0 := by
+      have : 0 < ‖x‖ := by linarith
+      positivity
+    unfold divHat
+    refine ((contDiffAt_const.mul ?_).mul ?_).mul contDiff_dBumpF.contDiffAt
+    · exact (Complex.ofRealCLM.contDiff.comp (contDiff_id.inner ℝ contDiff_const)).contDiffAt
+    · exact Complex.ofRealCLM.contDiff.contDiffAt.comp x
+        ((contDiff_norm_sq ℝ).contDiffAt.inv hx0)
+
+theorem hasCompactSupport_divHat (e : R3) : HasCompactSupport (divHat e) := by
+  change HasCompactSupport (fun η => ((2 * π * Complex.I)⁻¹ * (inner ℝ η e : ℝ) *
+    (((‖η‖ ^ 2)⁻¹ : ℝ) : ℂ)) * dBumpF η)
+  exact hasCompactSupport_dBumpF.mul_left
+
+def divS (e : R3) : 𝓢(R3, ℂ) := (hasCompactSupport_divHat e).toSchwartzMap (contDiff_divHat e)
+
+theorem divS_apply (e η : R3) : divS e η = divHat e η := rfl
+
+/-- Its derivative symbol `(2πi)⟨η, e⟩ · divHat e η = ⟨η,e⟩² |η|^{-2} d(η)`. -/
+def divDHat (e : R3) (η : R3) : ℂ := (2 * π * Complex.I) * (inner ℝ η e : ℝ) * divHat e η
+
+theorem contDiff_divDHat (e : R3) : ContDiff ℝ ∞ (divDHat e) := by
+  unfold divDHat
+  refine (contDiff_const.mul ?_).mul (contDiff_divHat e)
+  exact Complex.ofRealCLM.contDiff.comp ((contDiff_id.inner ℝ contDiff_const))
+
+theorem hasCompactSupport_divDHat (e : R3) : HasCompactSupport (divDHat e) := by
+  change HasCompactSupport (fun η => ((2 * π * Complex.I) * (inner ℝ η e : ℝ)) * divHat e η)
+  exact (hasCompactSupport_divHat e).mul_left
+
+def divDS (e : R3) : 𝓢(R3, ℂ) :=
+  (hasCompactSupport_divDHat e).toSchwartzMap (contDiff_divDHat e)
+
+theorem divDS_apply (e η : R3) : divDS e η = divDHat e η := rfl
+
+theorem sum_divDHat (η : R3) : ∑ j : Fin 3, divDHat (habE j) η = dBumpF η := by
+  by_cases h0 : η = 0
+  · subst h0; simp only [divDHat, divHat, dBumpF_eq_zero_small (by simp : ‖(0 : R3)‖ ≤ 1 / 2)]
+    simp
+  have hn : ‖η‖ ^ 2 ≠ 0 := by positivity
+  have hsq : ∑ j : Fin 3, (inner ℝ η (habE j)) ^ 2 = ‖η‖ ^ 2 := by
+    rw [EuclideanSpace.norm_eq, Real.sq_sqrt (Finset.sum_nonneg fun _ _ => sq_nonneg _)]
+    simp [habE, EuclideanSpace.inner_single_right, Real.norm_eq_abs, sq_abs]
+  have hI : (2 * π * Complex.I) ≠ 0 := by simp [Real.pi_ne_zero]
+  simp only [divDHat, divHat]
+  have : ∑ j : Fin 3, (2 * π * Complex.I) * ((inner ℝ η (habE j) : ℝ) : ℂ) *
+      ((2 * π * Complex.I)⁻¹ * ((inner ℝ η (habE j) : ℝ) : ℂ) * (((‖η‖ ^ 2)⁻¹ : ℝ) : ℂ) *
+        dBumpF η) = ((∑ j : Fin 3, (inner ℝ η (habE j)) ^ 2 : ℝ) : ℂ) *
+          (((‖η‖ ^ 2)⁻¹ : ℝ) : ℂ) * dBumpF η := by
+    push_cast
+    rw [Finset.sum_mul, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    field_simp
+  rw [this, hsq, ← Complex.ofReal_mul, mul_inv_cancel₀ hn, Complex.ofReal_one, one_mul]
+
+/-- The divergence potential of a piece: `h_e = N⁻¹ mcut (divS e) N G`. -/
+def hDiv (e : R3) (N : ℝ) (G : R3 → ℂ) : R3 → ℂ := fun x => (N⁻¹ : ℂ) * mcut (divS e) N G x
+
+theorem integrable_hDiv (e : R3) {N : ℝ} (hN : 0 < N) {G : R3 → ℂ} (hG : Integrable G) :
+    Integrable (hDiv e N G) := (integrable_mcut hN (divS e) hG).const_mul _
+
+theorem fourier_hDiv (e : R3) {N : ℝ} (hN : 0 < N) {G : R3 → ℂ} (hG : Integrable G) (w : R3) :
+    𝓕 (mcut (divDS e) N G) w = (2 * π * Complex.I) * (inner ℝ w e : ℝ) * 𝓕 (hDiv e N G) w := by
+  have h1 : 𝓕 (hDiv e N G) w = (N⁻¹ : ℂ) * 𝓕 (mcut (divS e) N G) w := by
+    rw [fourier_eq_phase, fourier_eq_phase, ← integral_const_mul]
+    refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
+    simp only [hDiv]; ring
+  rw [h1, fourier_mcut hN _ hG, fourier_mcut hN _ hG]
+  simp only [divDS_apply, divS_apply, divDHat, inner_smul_left, RCLike.conj_to_real]
+  push_cast
+  ring
+
+/-- `P_N G = Σ_j mcut (divDS e_j) N G`. -/
+theorem sum_mcut_divDS {N : ℝ} (hN : 0 < N) {G : R3 → ℂ} (hG : Integrable G) (x : R3) :
+    ∑ j : Fin 3, mcut (divDS (habE j)) N G x = lpPiece N G x := by
+  simp only [mcut, lpPiece, Real.fourierInv_eq_fourier_neg, fourier_eq_phase]
+  rw [← integral_finsetSum _ fun j _ => ?_]
+  · refine integral_congr_ae (Filter.Eventually.of_forall fun ξ => ?_)
+    simp only
+    rw [← Finset.mul_sum, ← Finset.sum_mul]
+    simp only [divDS_apply, sum_divDHat]
+  · exact (integrable_piece hN (divDS (habE j)) hG).bdd_mul
+      (c := 1) (continuous_phase.comp (by fun_prop)).aestronglyMeasurable
+      (Filter.Eventually.of_forall fun ξ => by simp [norm_phase])
+
 end MathlibExt.Analysis.Scattering.UnboundedMagneticUniformQ1A3D
