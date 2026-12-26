@@ -978,4 +978,44 @@ theorem habDPair_decay {a t : ℝ} (ha14 : 1 / 4 < a) (ha3 : a < 1 / 3) (hat : 1
         Ch * Wb * ENNReal.ofReal (τ ^ (-c)) * D3 * X := add_le_add hLow' hHigh
     _ = _ := by ring
 
+/-! ### Q2u: the electric potential `q = g₀ + Σ ∂ⱼ gⱼ` on every frame -/
+
+open MathlibExt.Analysis.Scattering.BoundedMagneticCalderonStatement3D in
+/-- Product rule for MS0's `pd` on `u · conj v`. -/
+theorem pd_mul_conj (j : Fin 3) (u v : 𝓢(R3, ℂ)) (x : R3) :
+    pd j (fun y => u y * conj (v y)) x =
+      (∂_{habE j} u) x * conj (v x) + u x * conj ((∂_{habE j} v) x) := by
+  have hu : DifferentiableAt ℝ u x := (u.differentiableAt)
+  have hv : DifferentiableAt ℝ (fun y => conj (v y)) x :=
+    (Complex.conjCLE.toContinuousLinearMap.differentiableAt).comp x v.differentiableAt
+  have hcv : fderiv ℝ (fun y => conj (v y)) x =
+      Complex.conjCLE.toContinuousLinearMap.comp (fderiv ℝ v x) :=
+    (Complex.conjCLE.toContinuousLinearMap.hasFDerivAt.comp x
+      v.differentiableAt.hasFDerivAt).fderiv
+  simp only [pd]
+  rw [fderiv_fun_mul hu hv, hcv, SchwartzMap.lineDerivOp_apply_eq_fderiv,
+    SchwartzMap.lineDerivOp_apply_eq_fderiv]
+  simp only [add_apply, smul_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
+    smul_eq_mul, habE]
+  simp
+  ring
+
+/-- MS0's `q` paired against `b · conj v` (the KU interface `qPair`). -/
+def qPair (g0 : R3 → ℂ) (g : Fin 3 → R3 → ℂ) (b : R3 → ℂ) (v : 𝓢(R3, ℂ)) : ℂ :=
+  (∫ x, g0 x * b x * conj (v x)) -
+    ∑ j, ∫ x, g j x *
+      MathlibExt.Analysis.Scattering.BoundedMagneticCalderonStatement3D.pd j
+        (fun y => b y * conj (v y)) x
+
+theorem qPair_schwartz (g0 : R3 → ℂ) {g : Fin 3 → R3 → ℂ}
+    (hgm : ∀ j, AEStronglyMeasurable (g j) volume) (hg3 : ∀ j, eLpNorm (g j) 3 volume ≠ ⊤)
+    (u v : 𝓢(R3, ℂ)) :
+    qPair g0 g u v = (∫ x, g0 x * u x * conj (v x)) - ∑ j, dPair (habE j) (g j) u v := by
+  simp only [qPair, pd_mul_conj, dPair]
+  congr 1
+  refine Finset.sum_congr rfl fun j _ => ?_
+  obtain ⟨h1, h2⟩ := integrable_pair_terms (hgm j) (hg3 j) (habE j) u v
+  rw [← integral_add h1 h2]
+  congr 1; funext x; ring
+
 end MathlibExt.Analysis.Scattering.UnboundedMagneticUniformQ3D
