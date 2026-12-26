@@ -68,7 +68,9 @@ awk -F'\t' 'NR>1 && $3!=""{print $1, $2, $3, $6, $8, $5}' "$BL" | sort -u | whil
   # or only in git (a jaswal-sp4-data clone at SP4, blobless: the one extract is fetched)
   [ -s "$DU" ] || { bn=$(basename "$DU"); DU=$T/gen/$bn
     git -C "${SP4:-/home/user/sp4}" show "origin/claude/project-thread-c1t2gg:results/g4b-bigcell-dumps/$bn" > "$DU" 2>/dev/null || rm -f "$DU"; }
-  [ -s "$DU" ] || { echo "MISSING dump extract $DU"; exit 1; }
+  # no extract anywhere (12-26: batch 325 failed right after writing the cell's BIGCELL row, before its extract): the
+  # cell is left out of this pack and the cloud lists, named here, and taken up once the batch reruns and writes it
+  [ -s "$DU" ] || { echo "SKIPPED $SL $PC $C: no dump extract yet ($(basename "$DU"))" >&2; continue; }
   gunzip -c "$DU" | awk -F'\t' -v c="$C" '$2=="OK"{n++; if($1!=c) b=1} END{exit (n!=1 || b)}' || { echo "$DU does not hold exactly $C"; exit 1; }
   if [ ! -f "$T/tree/$DP/Tab.lean" ]; then mkdir -p "$T/tree/$DP/Cells"
     for m in Tab CellTab; do [ -s "$RUNS/slices/$SL/$m.lean" ] || { echo "MISSING $RUNS/slices/$SL/$m.lean"; exit 1; }; cp "$RUNS/slices/$SL/$m.lean" "$T/tree/$DP/"; done; fi
