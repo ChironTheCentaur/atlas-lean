@@ -34,9 +34,15 @@ sw=$(awk '/^SwapTotal/{print int($2/1048576)}' /proc/meminfo)
 n=0; nf=0
 # CLOUD2.tsv (12-26): cells whose largest piece net is over 12,000 fields (up to 17,576), measured to fit once split
 CL2=${CLOUD_LIST2:-$G4/bigcell/CLOUD2.tsv}; [ -n "${CLOUD_LIST:-}" ] && [ -z "${CLOUD_LIST2:-}" ] && CL2=/dev/null
-awk -F'\t' 'FNR>1{print $1, $2, $3}' "$CL" "$CL2" 2>/dev/null | while read -r SL PC C; do
+# small swap (12-26, helper 4 with 6 GB: 17 of 41 cells killed, each after ~10 min, all max_piece_fields 11700): under
+# BIGSWAP_GIB of swap, skip rows whose largest piece size is one that has been killed for memory (an oom=split .fail)
+# in any container; they are left to containers with 14 GB swap. Sizes come from the .fail files, never typed here.
+KILLED=" "; [ "$sw" -lt "${BIGSWAP_GIB:-12}" ] && KILLED=" $(grep -ho 'oom=split.*maxf=[0-9]*' "$OUT"/*.fail 2>/dev/null | grep -o '[0-9]*$' | sort -u | tr '\n' ' ')"
+[ "$KILLED" = " " ] || echo "[$(date -u +%FT%TZ)] $OWNER: ${sw} GiB swap < ${BIGSWAP_GIB:-12}: skipping rows with largest piece of${KILLED}fields"
+awk -F'\t' 'FNR>1{print $1, $2, $3, $4}' "$CL" "$CL2" 2>/dev/null | while read -r SL PC C MF; do
   [ "$n" -ge "$MAX" ] && break
   K=${SL}_${PC}_$C; [ -f "$OUT/$K.done" ] || [ -f "$OUT/$K.fail" ] && continue
+  case "$KILLED" in *" $MF "*) continue;; esac
   # the project folder is a network mount where mkdir is not atomic between containers (12-26 07:29Z: ord3 and another
   # runner both took S2420 T001_b0_k010 e209_c1): the claim holds a token, read back after CLAIM_SETTLE s; the last
   # writer keeps it, the other runner moves on. A runner resumes a claim of its own OWNER after a restart.
