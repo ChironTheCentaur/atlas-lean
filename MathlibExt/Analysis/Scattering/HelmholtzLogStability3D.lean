@@ -12,9 +12,11 @@ public import MathlibExt.Analysis.Scattering.NoisyFaddeevCGOInversion3D
 # `k`-explicit `L²` stability for the Schrödinger/Helmholtz boundary problem at wavenumber `k` (3D)
 
 Rung R4 (assembly) of the `k`-explicit Helmholtz stability line
-(plan: `helmholtz-incr-stab-3d/PLAN.md` §2b, §6). This is a **formalization of known mathematics**
-(Isakov 2011; Krupchyk–Uhlmann 2019, §4; the full-data argument of
-Isakov–Nagayasu–Uhlmann–Wang 2014 with the sound `L^∞` remainder). Nothing here is new.
+(plan: `helmholtz-incr-stab-3d/PLAN.md` §2b, §6). It **follows the argument of**
+Krupchyk–Uhlmann 2019 §4 and Isakov 2011 (and the full-data argument of
+Isakov–Nagayasu–Uhlmann–Wang 2014 with the sound `L^∞` remainder), with full weak Cauchy data
+and an a priori `Ḣ^α` bound on `q₁ − q₂` in place of their hypotheses; the theorem is not
+literally theirs. The mathematics is known; nothing here is new.
 
 ## Setting
 
@@ -24,8 +26,8 @@ Isakov–Nagayasu–Uhlmann–Wang 2014 with the sound `L^∞` remainder). Nothi
 `HasBoxDataDistLe (cgoFrame ξ) L k q₁ q₂ δ`, **for every frequency `ξ`**: the box `Q_L(cgoFrame ξ)`
 is the cube of side `L` turned to the Sylvester–Uhlmann frame of `ξ`, so this asks for the data on
 **every rotated cube of side `L`**, not on one fixed domain. No resonance assumption is made.
-As in INUW 2014 (their `H^s` bound) we assume an a priori Sobolev bound
-`∫ ‖ζ‖^{2α} |𝓕(1_X f)(ζ)|² ≤ S_H²`.
+We assume an a priori `Ḣ^α` bound on `q₁ − q₂`, `∫ ‖ζ‖^{2α} |𝓕(1_X f)(ζ)|² ≤ S_H²` (weaker than
+the `H^s` bounds on each `q_j` in INUW 2014, since it follows from them).
 
 ## Main results
 
@@ -41,7 +43,10 @@ As in INUW 2014 (their `H^s` bound) we assume an a priori Sobolev bound
   `ℓ = log(1/δ)`: `k`-explicit logarithmic stability, constants polynomial in `k`.
 * `helmholtz_increasing_stability_KU`: schedule `T = log(1/δ) + 8L|k|` (Krupchyk–Uhlmann type):
   data part `e^{4L|k|} √δ · poly`, error part `(√(4π/3) C_E + S_H) (log(1/δ) + 8L|k|)^{-2α/(2α+3)}`,
-  which decreases in `|k|` for fixed `δ`. This is increasing stability **in the Krupchyk–Uhlmann
+  **Read the `k`-behaviour in terms of a fixed potential bound `M_q`** (`‖q_j‖_∞ ≤ M_q`, i.e.
+  `M = M_q / k²`): then `C_E = 48 L⁵ M_q² / π` and the `δ`-thresholds do not depend on `k`, `P₀` is
+  polynomial in `k`, and the error part decreases as `|k|` grows. At a fixed bound `M` on `η` the
+  error part grows with `k` (`C_E ∝ k⁴`). This is increasing stability **in the Krupchyk–Uhlmann
   sense** (exponential-in-`k` Hölder constant); it is not the polynomial-constant form printed in
   INUW 2014 Theorem 1.1 (whose proof step we could not justify).
 * `helmholtz_log_stability_hyps_consistent`: the hypotheses hold together (with `η₁ = η₂`).
@@ -55,7 +60,7 @@ As in INUW 2014 (their `H^s` bound) we assume an a priori Sobolev bound
 `B(0, L/2)`, which lies in every such cube) needs R2's weak-data framework restated on a general
 domain plus a frame-change lemma; it is not proved here.
 Further: potentials of the form `k² 1_X η` (at `k = 0` both sides
-vanish); an a priori Sobolev bound on `q₁ − q₂`; weak Cauchy data (no trace or DtN operator norm).
+vanish); an a priori `Ḣ^α` bound on `q₁ − q₂`; weak Cauchy data (no trace or DtN operator norm).
 -/
 
 @[expose] public section
@@ -422,7 +427,7 @@ For `0 < δ < 1` with `ℓ = log(1/δ) ≥ max(8L, 8L(Lk²M/π), (8πL)^{(2α+3)
 `q₁ − q₂ = 1_X k²(η₁ − η₂)`. All constants explicit and polynomial in `k`; the data part is
 `O(√δ · polylog)`, the error part `O((log 1/δ)^{-2α/(2α+3)})`.
 Scope: data (weak Cauchy data at wavenumber `k`) on EVERY rotated cube `Q_L(cgoFrame ξ)`, not on
-one fixed domain; a priori Sobolev bound `S_H`; potentials `k² 1_X η`. -/
+one fixed domain; a priori `Ḣ^α` bound `S_H` on `q₁ − q₂`; potentials `k² 1_X η`. -/
 theorem helmholtz_log_stability (hX : MeasurableSet X) {R : ℝ} (hR : 0 < R)
     (hXsub : X ⊆ Metric.closedBall (0 : R3) R) (k : ℝ) (η₁ η₂ : LInfR3 X) {L M δ α S_H : ℝ}
     (hRL : 2 * R < L) (hM₁ : ‖η₁‖ ≤ M) (hM₂ : ‖η₂‖ ≤ M) (hδ0 : 0 < δ)
@@ -453,9 +458,12 @@ theorem helmholtz_log_stability (hX : MeasurableSet X) {R : ℝ} (hR : 0 < R)
 Same hypotheses as `helmholtz_log_stability`. Then
 `‖q₁ − q₂‖_{L²} ≤ √(4π/3) e^{4L|k|} √δ (P₀ + P₁ T/(8L))² ρ_T^{3/2} +
   (√(4π/3) C_E + S_H) (log(1/δ) + 8L|k|)^{-2α/(2α+3)}`:
-the error part decreases as `|k|` grows, at the price of a Hölder constant `e^{4L|k|}` (as in
-Krupchyk–Uhlmann 2019, Thm 1.2; NOT the polynomial-constant form of INUW 2014, Thm 1.1).
-Note `C_E` itself grows like `k⁴`, so the gain in `k` holds for the rate in `T`, at fixed `C_E`.
+at the price of a Hölder constant `e^{4L|k|}` (Krupchyk–Uhlmann type, cf. their Thm 1.2; NOT the
+polynomial-constant form of INUW 2014, Thm 1.1). The `k`-gain must be read with a FIXED potential
+bound `M_q` (`M = M_q / k²`, `k ≠ 0`): then `C_E = 48 L⁵ M_q² / π` and the thresholds are
+`k`-free, and the error part decreases as `|k|` grows. With `M` (the bound on `η`) fixed instead,
+`C_E` grows like `k⁴` and the error part grows with `k`. This substitution is not a separate Lean
+statement here.
 Scope as in `helmholtz_log_stability` (data on every rotated cube). -/
 theorem helmholtz_increasing_stability_KU (hX : MeasurableSet X) {R : ℝ} (hR : 0 < R)
     (hXsub : X ⊆ Metric.closedBall (0 : R3) R) (k : ℝ) (η₁ η₂ : LInfR3 X) {L M δ α S_H : ℝ}
@@ -493,7 +501,8 @@ theorem helmholtz_increasing_stability_KU (hX : MeasurableSet X) {R : ℝ} (hR :
   rwa [he] at h
 
 /-- **The hypotheses of `helmholtz_log_stability` hold together** (with `η₁ = η₂`, so the
-data, Sobolev and threshold hypotheses are not contradictory). -/
+data, Sobolev and threshold hypotheses are not contradictory). Non-vacuity is shown only for
+`η₁ = η₂`: no lemma here shows small `δ` for two different potentials. -/
 theorem helmholtz_log_stability_hyps_consistent (hX : MeasurableSet X) (k : ℝ) (η : LInfR3 X)
     {L α : ℝ} (hL : 0 < L) :
     ∃ M δ S_H : ℝ, ‖η‖ ≤ M ∧ 0 < δ ∧ 0 ≤ S_H ∧
