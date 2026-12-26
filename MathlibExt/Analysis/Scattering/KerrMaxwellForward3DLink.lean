@@ -129,28 +129,28 @@ theorem hasSum_curlG_curlG_wfunK (k : ℝ) (a : VC) (x : R3) (l : Fin 3) :
   fin_cases l
   · convert (((hS 1 0 1).sub (hS 1 1 0)).sub ((hS 2 2 0).sub (hS 2 0 2))).sub
       ((h0 0).mul_left ((k ^ 2 : ℝ) : ℂ)) using 1
-    funext n
-    simp only [Lsym, sqn, Fin.sum_univ_three, smul_eq_mul]
-    push_cast
-    simp
-    ring
-    rfl
+    · funext n
+      simp only [Lsym, sqn, Fin.sum_univ_three, smul_eq_mul]
+      push_cast
+      simp
+      ring
+    · rfl
   · convert (((hS 2 1 2).sub (hS 2 2 1)).sub ((hS 0 0 1).sub (hS 0 1 0))).sub
       ((h0 1).mul_left ((k ^ 2 : ℝ) : ℂ)) using 1
-    funext n
-    simp only [Lsym, sqn, Fin.sum_univ_three, smul_eq_mul]
-    push_cast
-    simp
-    ring
-    rfl
+    · funext n
+      simp only [Lsym, sqn, Fin.sum_univ_three, smul_eq_mul]
+      push_cast
+      simp
+      ring
+    · rfl
   · convert (((hS 0 2 0).sub (hS 0 0 2)).sub ((hS 1 1 2).sub (hS 1 2 1))).sub
       ((h0 2).mul_left ((k ^ 2 : ℝ) : ℂ)) using 1
-    funext n
-    simp only [Lsym, sqn, Fin.sum_univ_three, smul_eq_mul]
-    push_cast
-    simp
-    ring
-    rfl
+    · funext n
+      simp only [Lsym, sqn, Fin.sum_univ_three, smul_eq_mul]
+      push_cast
+      simp
+      ring
+    · rfl
 
 theorem curlG_curlG_wfunK (k : ℝ) (a : VC) (x : R3) (l : Fin 3) :
     curlG (curlG (wfunK a)) x l - ((k ^ 2 : ℝ) : ℂ) * wfunK a x l =
