@@ -826,7 +826,71 @@ theorem cutB_facts {ε μ lam τ : ℝ} (hτ : 0 < τ) (hlam : 0 < lam) (hlτ : 
     congr 1
     ring
 
+/-- The real factor of the averaged `(k, j)` term of `V` (without the data norm). -/
+def rV (a C t ε τ : ℝ) (J k j : ℕ) : ℝ :=
+  if k = 0 then (cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ)⁻¹ * Wv a C τ J j
+  else ∑ m ∈ Finset.range (nBand (cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ) ((2 : ℝ) ^ k)),
+    (cAv * (nuS (habLev τ j) (cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ * 2 ^ m)
+      (bandHi (cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ) ((2 : ℝ) ^ k) m) / (2 : ℝ) ^ k)) ^ (1 / (3 : ℝ)) *
+      ((2 : ℝ) ^ k) ^ (1 - t) *
+      ((cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ * 2 ^ m)⁻¹ * Wv a C τ J j)
+
+theorem Wv_nonneg {a C τ : ℝ} (ha0 : 0 < a) (hC : 0 ≤ C) (hτ : 0 < τ) (J j : ℕ) :
+    0 ≤ Wv a C τ J j := by
+  unfold Wv lowConst; split_ifs
+  · exact Real.rpow_nonneg (by have := habLev_pos hτ j; positivity) _
+  · have : 0 ≤ 1 - (1 / 2 : ℝ) ^ a := by
+      rw [sub_nonneg]; exact Real.rpow_le_one (by norm_num) (by norm_num) ha0.le
+    have := Real.rpow_nonneg hC (1 / 6 : ℝ)
+    positivity
+
+theorem nBand_eq_zero {B lam : ℝ} (hB : 0 < B) (h : lam ≤ B) : nBand B lam = 0 := by
+  by_contra h0
+  have := lt_of_lt_nBand hB (Nat.pos_of_ne_zero h0)
+  simp at this; linarith
+
+/-- **One `(k, j)` with `k ≥ 1`, `μ_j < A`**:
+`rV ≤ 3 (5c)^{1/3} λ^{2/3 - t - 4ε/3} τ^{-(1-4ε)/3} μ_j^{-1/3} W_j`. -/
+theorem rV_le {a C t ε τ : ℝ} (ha0 : 0 < a) (hC : 0 ≤ C) (hτ : 0 < τ) (hε0 : 0 ≤ ε)
+    (hε : ε ≤ 1 / 6) {J k j : ℕ} (hk : k ≠ 0) (hlτ : (2 : ℝ) ^ k ≤ 2 * τ)
+    (hI : ¬ isI ε τ k j) :
+    rV a C t ε τ J k j ≤ 3 * (5 * cAv) ^ (1 / (3 : ℝ)) * ((2 : ℝ) ^ k) ^ (2 / 3 - t - 4 * ε / 3) *
+      τ ^ (-((1 - 4 * ε) / 3)) * habLev τ j ^ (-(1 / 3 : ℝ)) * Wv a C τ J j := by
+  unfold rV
+  simp only [hk, ↓reduceIte]
+  have hl : (0 : ℝ) < 2 ^ k := by positivity
+  have hμ := habLev_pos hτ j
+  set B := cutB ε (habLev τ j) ((2 : ℝ) ^ k) τ
+  have hB : 0 < B := cutB_pos hμ hl hτ
+  have hW := Wv_nonneg ha0 hC hτ J j
+  have hR : 0 ≤ 3 * (5 * cAv) ^ (1 / (3 : ℝ)) * ((2 : ℝ) ^ k) ^ (2 / 3 - t - 4 * ε / 3) *
+      τ ^ (-((1 - 4 * ε) / 3)) * habLev τ j ^ (-(1 / 3 : ℝ)) * Wv a C τ J j := by
+    have := cAv_nonneg; positivity
+  by_cases hBl : B < (2 : ℝ) ^ k
+  · have hA : habLev τ j < cutA ε ((2 : ℝ) ^ k) τ := lt_of_not_ge hI
+    obtain ⟨h2B, hBe⟩ := cutB_facts hτ hl hlτ hμ hε0 hε hA hBl
+    have hm := msum_le (lam := (2 : ℝ) ^ k) hB hl hμ.le h2B (nBand B ((2 : ℝ) ^ k))
+    have e : ∀ m, (cAv * (nuS (habLev τ j) (B * 2 ^ m) (bandHi B ((2 : ℝ) ^ k) m) /
+        (2 : ℝ) ^ k)) ^ (1 / (3 : ℝ)) * ((2 : ℝ) ^ k) ^ (1 - t) * ((B * 2 ^ m)⁻¹ * Wv a C τ J j) =
+        ((cAv * (nuS (habLev τ j) (B * 2 ^ m) (bandHi B ((2 : ℝ) ^ k) m) /
+          (2 : ℝ) ^ k)) ^ (1 / (3 : ℝ)) * (B * 2 ^ m)⁻¹) *
+          (((2 : ℝ) ^ k) ^ (1 - t) * Wv a C τ J j) := fun m => by ring
+    simp_rw [e]
+    rw [← Finset.sum_mul]
+    calc _ ≤ 3 * (5 * cAv) ^ (1 / (3 : ℝ)) * ((2 : ℝ) ^ k) ^ (-(1 / 3 : ℝ)) * B ^ (-(2 / 3 : ℝ)) *
+          (((2 : ℝ) ^ k) ^ (1 - t) * Wv a C τ J j) :=
+          mul_le_mul_of_nonneg_right hm (by positivity)
+      _ = _ := by
+          rw [hBe]
+          have e2 : ((2 : ℝ) ^ k) ^ (-(1 / 3 : ℝ)) * ((2 : ℝ) ^ k) ^ (-(4 * ε / 3)) *
+              ((2 : ℝ) ^ k) ^ (1 - t) = ((2 : ℝ) ^ k) ^ (2 / 3 - t - 4 * ε / 3) := by
+            rw [← Real.rpow_add hl, ← Real.rpow_add hl]; congr 1; ring
+          rw [← e2]; ring
+  · rw [nBand_eq_zero hB (not_lt.1 hBl), Finset.sum_range_zero]
+    exact hR
+
 end RealSums
+
 
 
 end MathlibExt.Analysis.Scattering.HabermanAvgPieceV3D
