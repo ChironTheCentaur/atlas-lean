@@ -334,11 +334,13 @@ lemma final_diff {a M : ℝ} (ha : 0 < a) {g : R3 → ℝ} (hg : ContDiff ℝ 2 
 but is not explicit. Possibly new, medium confidence.
 
 Caveats: (1) the hypothesis `QGDataClose` says *every pair of small solutions has δ-close Neumann
-data*. Uniqueness of small solutions is not formalized (only existence), so this is the usual
-DN-map closeness only where uniqueness holds; the frozen file's line on uniqueness is a paper
-claim (Prop. F), not a Lean fact. Non-vacuity of the hypothesis is shown only for `P₁ = P₂ = 0`
-(`qgDataClose_zero`). (2) The coefficients are `C²` (the paper allows `H²`). (3) Frequency zero is
-handled by one nearby frequency `(s,0,0)`, not by the paper's half-integer lattice. -/
+data*. Uniqueness of small solutions is proved separately for `ρ₀, r₀ ≤ uniqRad M` (explicit
+in `M`; `isSmallSol_unique` in `QuadGradUnique3D`), and there `quadGradStab_neumannClose` gives
+the bound from δ-close Neumann maps; for larger `ρ₀, r₀` the frozen file's line on uniqueness is
+a paper claim (Prop. F), not a Lean fact. Non-vacuity of the hypothesis is shown only for
+`P₁ = P₂ = 0` (`qgDataClose_zero`). (2) The coefficients are `C²` (the paper allows `H²`).
+(3) Frequency zero is handled by one nearby frequency `(s,0,0)`, not by the paper's half-integer
+lattice. -/
 theorem quadGradStabThmQ : QuadGradStabThmQ := by
   intro a ha ha2 M hM ρ₀ r₀ hρ₀ hr₀
   obtain ⟨ρ₁, hρ₁, E, hE, hF⟩ := freq_bound ha ha2 M hr₀
