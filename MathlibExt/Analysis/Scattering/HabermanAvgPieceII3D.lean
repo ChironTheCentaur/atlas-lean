@@ -807,4 +807,178 @@ theorem lintegral_rot_Yq_le (F : HabFrame) {τ ε : ℝ} (hτ : 0 < τ) (hε : �
     exact mul_le_mul_left (lintegral_rot_qFac_le F hτ (nuII_nonneg hτ j)
       (nuII_le_of_not_isI hε hτ hkτ h) hk1 hkτ hg0 hg) _
 
+/-! ### The explicit rate of the averaged `II` (real arithmetic) -/
+
+section RateII
+
+open Real
+
+theorem core_shell {t ε x y : ℝ} (_ht0 : 0 ≤ t) (ht1 : t ≤ 1) (hε : ε ≤ 1 / 8) (hx0 : 0 < x)
+    (hx1 : x ≤ 1) (hy0 : 0 < y) (hy : y < x ^ (2 - 2 * ε)) :
+    y ^ (1 / 2 : ℝ) * x ^ (-(3 * t / 4)) ≤ x ^ (1 / 64 : ℝ) * y ^ (1 / 16 : ℝ) := by
+  have h1 : y ^ (1 / 2 : ℝ) = y ^ (7 / 16 : ℝ) * y ^ (1 / 16 : ℝ) := by
+    rw [← Real.rpow_add hy0]; norm_num
+  have h2 : y ^ (7 / 16 : ℝ) ≤ x ^ ((2 - 2 * ε) * (7 / 16)) := by
+    rw [Real.rpow_mul hx0.le]
+    exact Real.rpow_le_rpow hy0.le hy.le (by norm_num)
+  have h3 : x ^ ((2 - 2 * ε) * (7 / 16)) ≤ x ^ (1 / 64 + 3 * t / 4) :=
+    Real.rpow_le_rpow_of_exponent_ge hx0 hx1 (by nlinarith)
+  have h4 : x ^ (1 / 64 + 3 * t / 4) * x ^ (-(3 * t / 4)) = x ^ (1 / 64 : ℝ) := by
+    rw [← Real.rpow_add hx0]; ring_nf
+  rw [h1]
+  calc y ^ (7 / 16 : ℝ) * y ^ (1 / 16 : ℝ) * x ^ (-(3 * t / 4))
+      = y ^ (7 / 16 : ℝ) * x ^ (-(3 * t / 4)) * y ^ (1 / 16 : ℝ) := by ring
+    _ ≤ x ^ (1 / 64 + 3 * t / 4) * x ^ (-(3 * t / 4)) * y ^ (1 / 16 : ℝ) := by
+        gcongr; exact h2.trans h3
+    _ = _ := by rw [h4]
+
+theorem sqrt32_sq {z : ℝ} (hz : 0 ≤ z) : (32 * z ^ 2) ^ (1 / 2 : ℝ) = 32 ^ (1 / 2 : ℝ) * z := by
+  rw [Real.mul_rpow (by norm_num) (by positivity), ← Real.sqrt_eq_rpow (z ^ 2), Real.sqrt_sq hz]
+
+theorem sqrt32_mul_sqrt2 : (32 : ℝ) ^ (1 / 2 : ℝ) * 2 ^ (1 / 2 : ℝ) = 8 := by
+  rw [← Real.mul_rpow (by norm_num) (by norm_num), ← Real.sqrt_eq_rpow,
+    show (32 : ℝ) * 2 = 8 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+
+/-- The shell term, in the variables `x = λ/τ`, `y = μ/τ`. -/
+theorem shell_term_eq {t τ lam mu : ℝ} (hτ : 0 < τ) (hlam : 0 < lam) (hmu : 0 < mu) :
+    (32 * ((mu + 4 * π * mu) / (2 * π * lam)) ^ 2) ^ (1 / 2 : ℝ) * lam ^ (1 - 3 * t / 4) *
+        (2 / (τ * mu)) ^ (1 / 2 : ℝ) =
+      (4 * (1 + 4 * π) / π) * ((mu / τ) ^ (1 / 2 : ℝ) * (lam / τ) ^ (-(3 * t / 4))) *
+        τ ^ (-(3 * t / 4)) := by
+  have hpi := Real.pi_pos
+  rw [sqrt32_sq (by positivity), Real.div_rpow (by norm_num) (by positivity),
+    Real.mul_rpow hτ.le hmu.le, Real.div_rpow hmu.le hτ.le, Real.div_rpow hlam.le hτ.le,
+    show (1 - 3 * t / 4) = 1 + (-(3 * t / 4)) by ring, Real.rpow_add hlam, Real.rpow_one]
+  have e1 : mu ^ (1 / 2 : ℝ) * mu ^ (1 / 2 : ℝ) = mu := by
+    rw [← Real.rpow_add hmu]; norm_num
+  have e3 : (32 : ℝ) ^ (1 / 2 : ℝ) = 8 / 2 ^ (1 / 2 : ℝ) := by
+    rw [eq_div_iff (by positivity), sqrt32_mul_sqrt2]
+  have hm2 : mu ^ (1 / 2 : ℝ) ≠ 0 := by positivity
+  have ht2 : τ ^ (1 / 2 : ℝ) ≠ 0 := by positivity
+  have hl : lam ^ (-(3 * t / 4)) ≠ 0 := by positivity
+  have htt : τ ^ (-(3 * t / 4)) ≠ 0 := by positivity
+  have hs : (2 : ℝ) ^ (1 / 2 : ℝ) ≠ 0 := by positivity
+  rw [e3]
+  generalize mu ^ (1 / 2 : ℝ) = m at e1 hm2 ⊢
+  subst e1
+  generalize (2 : ℝ) ^ (1 / 2 : ℝ) = s at hs ⊢
+  generalize τ ^ (1 / 2 : ℝ) = r at ht2 ⊢
+  generalize lam ^ (-(3 * t / 4)) = l at hl ⊢
+  generalize τ ^ (-(3 * t / 4)) = u at htt ⊢
+  field_simp
+  ring
+
+theorem shell_term_le {t ε τ lam mu : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (hε : ε ≤ 1 / 8)
+    (hτ : 0 < τ) (hlam : 0 < lam) (hlamτ : lam ≤ τ) (hmu : 0 < mu)
+    (hA : mu < τ * (lam / τ) ^ (2 - 2 * ε)) :
+    (32 * ((mu + 4 * π * mu) / (2 * π * lam)) ^ 2) ^ (1 / 2 : ℝ) * lam ^ (1 - 3 * t / 4) *
+        (2 / (τ * mu)) ^ (1 / 2 : ℝ) ≤
+      (4 * (1 + 4 * π) / π) * τ ^ (-(3 * t / 4)) *
+        ((lam / τ) ^ (1 / 64 : ℝ) * (mu / τ) ^ (1 / 16 : ℝ)) := by
+  rw [shell_term_eq hτ hlam hmu]
+  have hy : mu / τ < (lam / τ) ^ (2 - 2 * ε) := by
+    rw [div_lt_iff₀ hτ, mul_comm]; exact hA
+  have hc := core_shell ht0 ht1 hε (div_pos hlam hτ) ((div_le_one hτ).2 hlamτ)
+    (div_pos hmu hτ) hy
+  have hpi := Real.pi_pos
+  calc 4 * (1 + 4 * π) / π * ((mu / τ) ^ (1 / 2 : ℝ) * (lam / τ) ^ (-(3 * t / 4))) *
+        τ ^ (-(3 * t / 4))
+      ≤ 4 * (1 + 4 * π) / π * ((lam / τ) ^ (1 / 64 : ℝ) * (mu / τ) ^ (1 / 16 : ℝ)) *
+        τ ^ (-(3 * t / 4)) := by gcongr
+    _ = _ := by ring
+
+theorem bottom_term_le {t τ lam mu : ℝ} (hτ : 0 < τ) (hlam : 0 < lam) (hmu0 : 0 ≤ mu)
+    (hmu1 : mu ≤ 1) :
+    (32 * ((mu + 4 * π * mu) / (2 * π * lam)) ^ 2) ^ (1 / 2 : ℝ) * lam ^ (1 - 3 * t / 4) *
+        τ⁻¹ ^ (1 / 2 : ℝ) ≤
+      (32 ^ (1 / 2 : ℝ) * (1 + 4 * π) / (2 * π)) * τ⁻¹ ^ (1 / 2 : ℝ) * lam ^ (-(3 * t / 4)) := by
+  have hpi := Real.pi_pos
+  rw [sqrt32_sq (by positivity), show (1 - 3 * t / 4) = 1 + (-(3 * t / 4)) by ring,
+    Real.rpow_add hlam, Real.rpow_one]
+  have e : (mu + 4 * π * mu) / (2 * π * lam) * lam = (1 + 4 * π) / (2 * π) * mu := by
+    field_simp
+  have h1 : (1 + 4 * π) / (2 * π) * mu ≤ (1 + 4 * π) / (2 * π) := by
+    have : 0 ≤ (1 + 4 * π) / (2 * π) := by positivity
+    nlinarith
+  calc (32 : ℝ) ^ (1 / 2 : ℝ) * ((mu + 4 * π * mu) / (2 * π * lam)) *
+        (lam * lam ^ (-(3 * t / 4))) * τ⁻¹ ^ (1 / 2 : ℝ)
+      = (32 : ℝ) ^ (1 / 2 : ℝ) * ((mu + 4 * π * mu) / (2 * π * lam) * lam) *
+        τ⁻¹ ^ (1 / 2 : ℝ) * lam ^ (-(3 * t / 4)) := by ring
+    _ ≤ (32 : ℝ) ^ (1 / 2 : ℝ) * ((1 + 4 * π) / (2 * π)) *
+        τ⁻¹ ^ (1 / 2 : ℝ) * lam ^ (-(3 * t / 4)) := by rw [e]; gcongr
+    _ = _ := by ring
+
+theorem pow_rpow_swap {b : ℝ} (hb : 0 ≤ b) (k : ℕ) (y : ℝ) : (b ^ k) ^ y = (b ^ y) ^ k := by
+  rw [← Real.rpow_natCast, ← Real.rpow_mul hb, mul_comm, Real.rpow_mul hb, Real.rpow_natCast]
+
+theorem geom_range_le {r : ℝ} (h0 : 0 ≤ r) (h1 : r < 1) (n : ℕ) :
+    ∑ i ∈ Finset.range n, r ^ i ≤ 1 / (1 - r) := by
+  rw [geom_sum_eq h1.ne n, show (r ^ n - 1) / (r - 1) = (1 - r ^ n) / (1 - r) by
+    rw [div_eq_div_iff (by linarith) (by linarith)]; ring]
+  exact div_le_div_of_nonneg_right (by linarith [pow_nonneg h0 n]) (by linarith)
+
+
+/-- The real factor of the averaged `(k, j)` term of `II`, without the `q` data. -/
+def tR (τ : ℝ) (J : ℕ) (t : ℝ) (k j : ℕ) : ℝ :=
+  (32 * (nuII τ j / (2 * π * 2 ^ k)) ^ 2) ^ (1 / 2 : ℝ) * ((2 : ℝ) ^ k) ^ (1 - 3 * t / 4) *
+    (if j < J then (2 / (τ * habLev τ j)) ^ (1 / 2 : ℝ) else τ⁻¹ ^ (1 / 2 : ℝ))
+
+/-- The rate of the averaged `II`: `≍ τ^{-3t/4} + τ^{-1/2}`. -/
+def rateII (t τ : ℝ) : ℝ :=
+  4 * (1 + 4 * π) / π * τ ^ (-(3 * t / 4)) *
+      (1 / (1 - (1 / 2 : ℝ) ^ (1 / 64 : ℝ)) * (1 / (1 - (1 / 2 : ℝ) ^ (1 / 16 : ℝ)))) +
+    32 ^ (1 / 2 : ℝ) * (1 + 4 * π) / (2 * π) * τ⁻¹ ^ (1 / 2 : ℝ) *
+      (1 / (1 - (2 : ℝ) ^ (-(3 * t / 4))))
+
+theorem tR_le {t ε τ : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (hε : ε ≤ 1 / 8) (hτ : 0 < τ) {K J : ℕ}
+    (hKτ : (2 : ℝ) ^ K ≤ τ) (hJ : habLev τ J ≤ 1) {k j : ℕ} (hkK : k ≤ K) (hjJ : j ≤ J) :
+    (if isI ε τ k j then 0 else tR τ J t k j) ≤
+      4 * (1 + 4 * π) / π * τ ^ (-(3 * t / 4)) *
+          (((1 / 2 : ℝ) ^ (1 / 64 : ℝ)) ^ (K - k) * ((1 / 2 : ℝ) ^ (1 / 16 : ℝ)) ^ j) +
+        (if j = J then 32 ^ (1 / 2 : ℝ) * (1 + 4 * π) / (2 * π) * τ⁻¹ ^ (1 / 2 : ℝ) *
+          ((2 : ℝ) ^ (-(3 * t / 4))) ^ k else 0) := by
+  have hpi := Real.pi_pos
+  have hA0 : 0 ≤ 4 * (1 + 4 * π) / π * τ ^ (-(3 * t / 4)) *
+      (((1 / 2 : ℝ) ^ (1 / 64 : ℝ)) ^ (K - k) * ((1 / 2 : ℝ) ^ (1 / 16 : ℝ)) ^ j) := by
+    positivity
+  have hB0 : 0 ≤ (if j = J then 32 ^ (1 / 2 : ℝ) * (1 + 4 * π) / (2 * π) *
+      τ⁻¹ ^ (1 / 2 : ℝ) * ((2 : ℝ) ^ (-(3 * t / 4))) ^ k else 0) := by
+    split_ifs <;> positivity
+  by_cases hI : isI ε τ k j
+  · simp only [hI, ↓reduceIte]; exact add_nonneg hA0 hB0
+  simp only [hI, ↓reduceIte]
+  have hlam : (0 : ℝ) < 2 ^ k := by positivity
+  have hlamK : (2 : ℝ) ^ k ≤ 2 ^ K := pow_le_pow_right₀ (by norm_num) hkK
+  have hmu : 0 < habLev τ j := by unfold habLev; positivity
+  unfold tR nuII
+  by_cases hj : j < J
+  · simp only [hj, ↓reduceIte, show j ≠ J from hj.ne, add_zero]
+    have hA : habLev τ j < τ * ((2 : ℝ) ^ k / τ) ^ (2 - 2 * ε) := by
+      unfold isI at hI; rw [cutA_eq hlam.le hτ] at hI; exact not_le.mp hI
+    refine (shell_term_le ht0 ht1 hε hτ hlam (hlamK.trans hKτ) hmu hA).trans ?_
+    gcongr
+    · have hx : (2 : ℝ) ^ k / τ ≤ (1 / 2 : ℝ) ^ (K - k) := by
+        have e : (2 : ℝ) ^ K = 2 ^ k * 2 ^ (K - k) := by rw [← pow_add, Nat.add_sub_cancel' hkK]
+        calc (2 : ℝ) ^ k / τ ≤ 2 ^ k / 2 ^ K :=
+              div_le_div_of_nonneg_left hlam.le (by positivity) hKτ
+          _ = (1 / 2 : ℝ) ^ (K - k) := by
+              rw [e, one_div_pow]; field_simp
+      calc ((2 : ℝ) ^ k / τ) ^ (1 / 64 : ℝ) ≤ ((1 / 2 : ℝ) ^ (K - k)) ^ (1 / 64 : ℝ) :=
+            Real.rpow_le_rpow (by positivity) hx (by norm_num)
+        _ = _ := pow_rpow_swap (by norm_num) _ _
+    · have hy : habLev τ j / τ ≤ (1 / 2 : ℝ) ^ j := by
+        unfold habLev
+        rw [div_div, one_div_pow, div_le_div_iff₀ (by positivity) (by positivity)]
+        nlinarith [pow_pos (two_pos : (0 : ℝ) < 2) j]
+      calc (habLev τ j / τ) ^ (1 / 16 : ℝ) ≤ ((1 / 2 : ℝ) ^ j) ^ (1 / 16 : ℝ) :=
+            Real.rpow_le_rpow (by positivity) hy (by norm_num)
+        _ = _ := pow_rpow_swap (by norm_num) _ _
+  · have hjJ' : j = J := le_antisymm hjJ (not_lt.mp hj)
+    subst hjJ'
+    simp only [lt_irrefl, ↓reduceIte]
+    refine (bottom_term_le (t := t) hτ hlam hmu.le hJ).trans (le_add_of_nonneg_of_le hA0 ?_)
+    rw [pow_rpow_swap (by norm_num)]
+
+end RateII
+
 end MathlibExt.Analysis.Scattering.HabermanAvgPieceII3D
