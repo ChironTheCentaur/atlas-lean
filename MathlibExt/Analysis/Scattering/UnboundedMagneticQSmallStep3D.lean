@@ -74,7 +74,7 @@ theorem habA_pair_small {a s s₂ : ℝ} (ha14 : 1 / 4 < a) (ha3 : a < 1 / 3)
     rw [← integral_add I1 I2]
     exact integral_congr_ae (Filter.Eventually.of_forall fun x => by dsimp only; ring)
   rw [hsplit, add_mul]
-  refine (enorm_add_le _ _).trans (add_le_add (hU hτ F hN hH hHm hD u w) ?_)
+  refine (eNorm_add_le _ _).trans (add_le_add (hU hτ F hN hH hHm hD u w) ?_)
   exact enorm_grad_pair_lpLow_le (by linarith) F he hN0 hH u w
 
 /-- The A-difference `Hⱼ = A₁ⱼ − A₂ⱼ` as a complex function. -/
@@ -83,7 +83,8 @@ def aDiff (P₁ P₂ : MagPot) (j : Fin 3) : R3 → ℂ := fun x => (P₁.A j x 
 /-- **Q6c: Step 0 with a small A-part.** There are constants `C j < ∞` such that, for every
 `τ ≥ 8`, frame `F`, cut `N ≥ 1`, and potentials whose A-differences `Hⱼ` are measurable with
 `D_{s₂}(Hⱼ) < ∞`, the q-part bound `CQ` gives
-`HabStepZeroSmall τ F P₁ P₂ ((2 ∑ⱼ (C j N^{-(s₂−s)} D_{s₂}(Hⱼ)^{1/3} + √6|B(0,2N)|^½‖𝓕Hⱼ‖₂) + CQ)²)`. -/
+`HabStepZeroSmall τ F P₁ P₂ ((2 ∑ⱼ (C j N^{-(s₂−s)} D_{s₂}(Hⱼ)^{1/3} + lowC N Hⱼ) + CQ)²)`,
+`lowC N H = √6 |B(0,2N)|^½ ‖𝓕H‖₂`. -/
 theorem habStepZeroSmall_small {a s s₂ : ℝ} (ha14 : 1 / 4 < a) (ha3 : a < 1 / 3)
     (h1 : 1 - 2 * a < s) (h2 : 1 / 3 < s) (hss : s ≤ s₂) (hs₂ : s₂ ≤ 1) :
     ∃ C : Fin 3 → ℝ≥0∞, (∀ j, C j ≠ ⊤) ∧ ∀ {P₁ P₂ : MagPot}, MagIntCoeff P₁ → MagIntCoeff P₂ →
