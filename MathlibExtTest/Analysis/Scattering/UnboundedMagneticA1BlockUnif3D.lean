@@ -103,13 +103,14 @@ example {a s : ℝ} (ha14 : 1 / 4 < a) (ha3 : a < 1 / 3)
 /-- `habStep2Bound_block_unif`, as stated. -/
 example {s a : ℝ} (ha14 : 1 / 4 < a) (ha3 : a < 1 / 3)
     (h1 : 1 - 2 * a < s) (h2 : 1 / 3 < s) (hs1 : s ≤ 1)
-    {R₀ : ℝ} (hR₀ : R₀ ≤ 1 / 2)
+    {R₀ : ℝ} (hR₀ : R₀ < 1)
     {θ : 𝓢(R3, ℂ)} {Rθ : ℝ} (hθ : ∀ x ∈ ball (0 : R3) 2, θ x = 1)
     (hθs : ∀ x, Rθ < ‖x‖ → θ x = 0) :
     ∃ C : ℝ, 0 ≤ C ∧ ∃ CA' CZ : ℝ≥0∞, CA' ≠ ⊤ ∧ CZ ≠ ⊤ ∧ ∀ {t : ℝ}, 0 < t → t < 1 →
     ∃ CA CQ CQ' CQj C' Cq : ℝ≥0∞, CA ≠ ⊤ ∧ CQ ≠ ⊤ ∧ CQ' ≠ ⊤ ∧ CQj ≠ ⊤ ∧ C' ≠ ⊤ ∧ Cq ≠ ⊤ ∧
     ∃ cq T₀ : ℝ, 0 < cq ∧ 8 ≤ T₀ ∧
       ∀ {P₁ P₂ : MagPot} (hP₁ : MagCoeff P₁ R₀) (hP₂ : MagCoeff P₂ R₀)
+        (hAs₁ : ∀ j x, 1 / 2 < ‖x‖ → P₁.A j x = 0) (hAs₂ : ∀ j x, 1 / 2 < ‖x‖ → P₂.A j x = 0)
         (hg0₁ : MemLp P₁.g0 3 μB) (hg₁ : ∀ j, MemLp (P₁.g j) 3 μB)
         (hg0₂ : MemLp P₂.g0 3 μB) (hg₂ : ∀ j, MemLp (P₂.g j) 3 μB)
         {ψ : R3 → ℂ} (hψ1 : ∀ x : R3, ‖x‖ ≤ 1 / 2 → ψ x = 1)

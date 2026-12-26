@@ -196,13 +196,14 @@ three frame-term sets (thresholds `1, λ, λ`). The constants are chosen before 
 depend only on `s, t, a, R₀, θ`. (The binder names in the statement are documentation only.) -/
 theorem habStep2Bound_block_unif {s a : ℝ} (ha14 : 1 / 4 < a) (ha3 : a < 1 / 3)
     (h1 : 1 - 2 * a < s) (h2 : 1 / 3 < s) (hs1 : s ≤ 1)
-    {R₀ : ℝ} (hR₀ : R₀ ≤ 1 / 2)
+    {R₀ : ℝ} (hR₀ : R₀ < 1)
     {θ : 𝓢(R3, ℂ)} {Rθ : ℝ} (hθ : ∀ x ∈ ball (0 : R3) 2, θ x = 1)
     (hθs : ∀ x, Rθ < ‖x‖ → θ x = 0) :
     ∃ C : ℝ, 0 ≤ C ∧ ∃ CA' CZ : ℝ≥0∞, CA' ≠ ⊤ ∧ CZ ≠ ⊤ ∧ ∀ {t : ℝ}, 0 < t → t < 1 →
     ∃ CA CQ CQ' CQj C' Cq : ℝ≥0∞, CA ≠ ⊤ ∧ CQ ≠ ⊤ ∧ CQ' ≠ ⊤ ∧ CQj ≠ ⊤ ∧ C' ≠ ⊤ ∧ Cq ≠ ⊤ ∧
     ∃ cq T₀ : ℝ, 0 < cq ∧ 8 ≤ T₀ ∧
       ∀ {P₁ P₂ : MagPot} (hP₁ : MagCoeff P₁ R₀) (hP₂ : MagCoeff P₂ R₀)
+        (hAs₁ : ∀ j x, 1 / 2 < ‖x‖ → P₁.A j x = 0) (hAs₂ : ∀ j x, 1 / 2 < ‖x‖ → P₂.A j x = 0)
         (hg0₁ : MemLp P₁.g0 3 μB) (hg₁ : ∀ j, MemLp (P₁.g j) 3 μB)
         (hg0₂ : MemLp P₂.g0 3 μB) (hg₂ : ∀ j, MemLp (P₂.g j) 3 μB)
         {ψ : R3 → ℂ} (hψ1 : ∀ x : R3, ‖x‖ ≤ 1 / 2 → ψ x = 1)
@@ -258,7 +259,7 @@ theorem habStep2Bound_block_unif {s a : ℝ} (ha14 : 1 / 4 < a) (ha3 : a < 1 / 3
       HabStep2Bound (fun j => 𝓕 (potDiff P₁ P₂ j)) ρ
         (habEta C T δ ε₀ εj (Real.sqrt (2 * SA + 2 * (Sq * M) ^ 2)) M K
           (stepZeroHDat P₁ P₂ * (ENNReal.ofReal M * ENNReal.ofReal M)).toReal E G) β := by
-  have hR' : R₀ < 1 := by linarith
+  have hR' : R₀ < 1 := hR₀
   obtain ⟨C, hC, hJ⟩ := exists_habJ_le_small_unif hR' hθ hθs
   obtain ⟨CA', hCA', CZ, hCZ, hlemB'⟩ := habMagBilinSmall_of_lemmas_unif ha14 ha3 h1 h2 hs1
   refine ⟨C, hC, CA', CZ, hCA', hCZ, fun {t} ht0 ht1 => ?_⟩
@@ -272,7 +273,7 @@ theorem habStep2Bound_block_unif {s a : ℝ} (ha14 : 1 / 4 < a) (ha3 : a < 1 / 3
   obtain ⟨Kf, hKf⟩ := exists_dyadic_fun
   refine ⟨CA, CQ, CQ', CQj, C', Cq, hCA, hCQ, hCQ', hCQj, hC'', hCq, cq, max Tq 8, hcq,
     le_max_right _ _, ?_⟩
-  intro P₁ P₂ hP₁ hP₂ hg0₁ hg₁ hg0₂ hg₂ ψ hψ1 hψ0 hψb hAm₁ hAm₂ rq Rq hd₁ hd₂ hrR hRq hv0₁ hv₁
+  intro P₁ P₂ hP₁ hP₂ hAs₁ hAs₂ hg0₁ hg₁ hg0₂ hg₂ ψ hψ1 hψ0 hψb hAm₁ hAm₂ rq Rq hd₁ hd₂ hrR hRq hv0₁ hv₁
     hv0₂ hv₂ hfA hfd0 hfg hfA₁ hfA₂ hfc₁ hfc₂ hfcg₁ hfcg₂ hfj hD T hT ρ δ ηq lam SA M K ε₀ εj ε Sq
     E G β mA hηq hlam hδ hSA hM hK hε₀0 hεj0 hε0 hSq0
     hE0 hG0 hdat hCε hA2 hε₀ hεj hε hSq hE hG hβ
@@ -477,8 +478,8 @@ theorem habStep2Bound_block_unif {s a : ℝ} (ha14 : 1 / 4 < a) (ha3 : a < 1 / 3
   have hEi := integral_norm_le_of_lintegral
     (hjm.aestronglyMeasurable.sub hgs.continuous.aestronglyMeasurable) hE0
     (le_trans (lintegral_jDot_sub_gs_re_le U (by linarith) hs1 (by positivity : (0 : ℝ) < 100 * T)
-      (fun j x => rfl) hIP₁.A hIP₂.A (fun j x hx => hP₁.A0 j x (by linarith))
-      (fun j x hx => hP₂.A0 j x (by linarith)) hψ1 hψ0 hψb) hE)
+      (fun j x => rfl) hIP₁.A hIP₂.A hAs₁
+      hAs₂ hψ1 hψ0 hψb) hE)
   have hGF := habGoodFrame_of_A2 hP₁ hP₂ hSA hSq0 hM hfr hQ₁ hQ₂ h0 hj hb₁ hb₂ hR hD hEi
   obtain ⟨h0', hj', hb1, hb2, a₁, a₂, gs, hs1', hs2', hm1, hm2, hd1, hd2, hM1, hM2, h61, h62, hgs',
     hgc, hK', hamp, hIle, hEle⟩ := hGF

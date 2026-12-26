@@ -556,12 +556,13 @@ set_option maxHeartbeats 1000000 in
 -- one declaration threads about forty bounds through the block theorem
 set_option linter.unusedVariables false in
 /-- **Row c4: the A1 rate corollary (inputs `HabA2Block`, `HabA2Sq` OPEN).** -/
-theorem habStep2Bound_rate {s : ℝ} (h2 : 1 / 3 < s) (hs1 : s ≤ 1) {R₀ : ℝ} (hR₀ : R₀ ≤ 1 / 2)
+theorem habStep2Bound_rate {s : ℝ} (h2 : 1 / 3 < s) (hs1 : s ≤ 1) {R₀ : ℝ} (hR₀ : R₀ < 1)
     {θ : 𝓢(R3, ℂ)} {Rθ : ℝ} (hθ : ∀ x ∈ ball (0 : R3) 2, θ x = 1)
     (hθs : ∀ x, Rθ < ‖x‖ → θ x = 0) :
     ∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ {t : ℝ}, 0 < t → t < 1 → ∀ {Mc : ℝ}, 0 ≤ Mc →
     ∃ C₁ C₂ c₀ c₁ T₀ : ℝ, 0 ≤ C₁ ∧ 0 ≤ C₂ ∧ 0 < c₀ ∧ 0 < c₁ ∧ 1 ≤ T₀ ∧
       ∀ {P₁ P₂ : MagPot} (hP₁ : MagCoeff P₁ R₀) (hP₂ : MagCoeff P₂ R₀)
+        (hAs₁ : ∀ j x, 1 / 2 < ‖x‖ → P₁.A j x = 0) (hAs₂ : ∀ j x, 1 / 2 < ‖x‖ → P₂.A j x = 0)
         (hg0₁ : MemLp P₁.g0 3 μB) (hg₁ : ∀ j, MemLp (P₁.g j) 3 μB)
         (hg0₂ : MemLp P₂.g0 3 μB) (hg₂ : ∀ j, MemLp (P₂.g j) 3 μB)
         {ψ : R3 → ℂ} (hψ1 : ∀ x : R3, ‖x‖ ≤ 1 / 2 → ψ x = 1)
@@ -627,7 +628,7 @@ theorem habStep2Bound_rate {s : ℝ} (h2 : 1 / 3 < s) (hs1 : s ≤ 1) {R₀ : �
   set c' := C'.toReal with hc'
   set C₂ := Cq.toReal * (4 * Mc) + σ * (c' * Lg * (4 * Mc + 8 * Mc * lam⁻¹)) with hC₂
   refine ⟨Ĉ, C₂, c₀, c₁, T₀, hĈ0, by positivity, hc₀0, hc₁0, le_max_right _ _, ?_⟩
-  intro P₁ P₂ hP₁ hP₂ hg0₁ hg₁ hg0₂ hg₂ ψ hψ1 hψ0 hψb hAm₁ hAm₂ rq Rq hd₁ hd₂ hrR hRq hv0₁ hv₁
+  intro P₁ P₂ hP₁ hP₂ hAs₁ hAs₂ hg0₁ hg₁ hg0₂ hg₂ ψ hψ1 hψ0 hψb hAm₁ hAm₂ rq Rq hd₁ hd₂ hrR hRq hv0₁ hv₁
     hv0₂ hv₂ hN hA2 hsm₁ hsm₂ T hT δ hδ0 hδ hδE ρ SA M K mA hSA hM hK hmA hA2B
   obtain ⟨nAd, ngd, nA₁, nA₂, nA₂n, ncg₁, ncg₂, npd, nH, ndn₁, ndn₂, nL3⟩ := hN
   obtain ⟨nZ, nZ₁, nZ₂⟩ := hA2
@@ -712,7 +713,7 @@ theorem habStep2Bound_rate {s : ℝ} (h2 : 1 / 3 < s) (hs1 : s ≤ 1) {R₀ : �
     gcongr
     · exact habBeta1_le_rate hCq hT0 hMc ndn₁ ndn₂
     · exact habBeta2_le_rate hC' hT0 hMc hlam0 hLg0 (hLg hT1) nZ nZ₁ nZ₂ ngd ncg₁ ncg₂
-  have key := hBt hP₁ hP₂ hg0₁ hg₁ hg0₂ hg₂ hψ1 hψ0 hψb hAm₁ hAm₂ hd₁ hd₂ hrR hRq hv0₁ hv₁ hv0₂
+  have key := hBt hP₁ hP₂ hAs₁ hAs₂ hg0₁ hg₁ hg0₂ hg₂ hψ1 hψ0 hψb hAm₁ hAm₂ hd₁ hd₂ hrR hRq hv0₁ hv₁ hv0₂
     hv₂ (fun j => fin (nAd j)) (fin nZ) (fun j => fin (ngd j)) (fun j => fin (nA₁ j))
     (fun j => fin (nA₂n j)) (fin nZ₁) (fin nZ₂) (fun j => fin (ncg₁ j)) (fun j => fin (ncg₂ j))
     hfj (fin nH) hTb hηq hlam0 hδ0 hSA hM hK he00 hεj0 hε0 hSq0 hE0 hG0 hδE hCε hA2B hD0 hJ hDB
