@@ -617,4 +617,98 @@ theorem aqV_le_frame {a C τ : ℝ} (hg : HabShellGain a C) (ha0 : 0 < a) (ha : 
     exact UnboundedMagneticAqPieceHH3D.ampNorm_ge_two τ b
 
 
+/-! ### Measurability in the rotation, and the rotation average of the `q`-side -/
+
+theorem memLp_two_fourierInv {G : R3 → ℂ} (_hG : Integrable G) (hGi : Integrable (𝓕⁻ G)) :
+    MemLp (𝓕⁻ G) 2 volume := by
+  refine UnboundedMagneticAqPieceHH3D.memLp_two_of_bdd hGi (M := ENNReal.ofReal (∫ ξ, ‖G ξ‖))
+    (fun x => ?_) ENNReal.ofReal_ne_top
+  rw [← ofReal_norm, Real.fourierInv_eq_fourier_neg]
+  exact ENNReal.ofReal_le_ofReal (Real.norm_fourier_le_integral_norm G (-x))
+
+theorem memLp_two_mcut {c : ℝ} (hc : 0 < c) (m : 𝓢(R3, ℂ)) {A : R3 → ℂ} (hA : Integrable A) :
+    MemLp (mcut m c A) 2 volume :=
+  memLp_two_fourierInv (integrable_piece hc m hA) (integrable_mcut hc m hA)
+
+theorem memLp_two_fq0 {lam : ℝ} (hlam : 0 < lam) {g0 : R3 → ℂ} (hg0 : Integrable g0) :
+    MemLp (fq0 lam g0) 2 volume :=
+  (memLp_two_fourierInv (integrable_piece (by positivity) lpBump hg0)
+    (integrable_lpLow (by positivity) hg0)).sub
+    (memLp_two_fourierInv (integrable_piece (by positivity) lpBump hg0)
+      (integrable_lpLow (by positivity) hg0))
+
+theorem memLp_two_mcutD {c : ℝ} (hc : 0 < c) (m : 𝓢(R3, ℂ)) {A : R3 → ℂ} (hA : Integrable A)
+    (i : Fin 3) : MemLp (mcutD m c A i) 2 volume := by
+  rw [mcutD_eq hc]
+  exact (memLp_two_mcut hc _ hA).const_smul _
+
+theorem memLp_two_fqi {lam : ℝ} (hlam : 0 < lam) {g : Fin 3 → R3 → ℂ}
+    (hg : ∀ i, Integrable (g i)) (i : Fin 3) : MemLp (fqi lam g i) 2 volume :=
+  (memLp_two_mcutD (by positivity) lpBump (hg i) i).sub
+    (memLp_two_mcutD (by positivity) lpBump (hg i) i)
+
+theorem measurable_fq0 {lam : ℝ} (hlam : 0 < lam) {g0 : R3 → ℂ} (hg0 : Integrable g0) :
+    Measurable (fq0 lam g0) :=
+  ((HabermanAvgInterp3D.continuous_fourierInv_of_integrable
+    (integrable_piece (by positivity) lpBump hg0)).measurable).sub
+    ((HabermanAvgInterp3D.continuous_fourierInv_of_integrable
+      (integrable_piece (by positivity) lpBump hg0)).measurable)
+
+theorem measurable_mcutD {c : ℝ} (hc : 0 < c) (m : 𝓢(R3, ℂ)) {A : R3 → ℂ} (hA : Integrable A)
+    (i : Fin 3) : Measurable (mcutD m c A i) := by
+  rw [mcutD_eq hc]
+  exact ((HabermanAvgInterp3D.continuous_fourierInv_of_integrable
+    (integrable_piece hc (mDer (habE i) m) hA)).measurable).const_smul _
+
+theorem measurable_fqi {lam : ℝ} (hlam : 0 < lam) {g : Fin 3 → R3 → ℂ}
+    (hg : ∀ i, Integrable (g i)) (i : Fin 3) : Measurable (fqi lam g i) :=
+  (measurable_mcutD (by positivity) lpBump (hg i) i).sub
+    (measurable_mcutD (by positivity) lpBump (hg i) i)
+
+theorem slabQ_map_eq (F : HabFrame) (ν lam : ℝ) (g0 : R3 → ℂ) (g : Fin 3 → R3 → ℂ) (U : Rot) :
+    slabQ (F.map (rotU U)) ν lam g0 g = eLpNorm (avgOp (slabR ν lam F) U (fq0 lam g0)) 3 volume +
+      ∑ i, eLpNorm (avgOp (slabR ν lam F) U (fqi lam g i)) 3 volume := rfl
+
+theorem measurable_slabQ_rot {ν lam : ℝ} (hν : 0 < ν) (hlam : 0 < lam) (F : HabFrame)
+    {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ} (hg0 : Integrable g0) (hg : ∀ i, Integrable (g i)) :
+    Measurable fun U : Rot => slabQ (F.map (rotU U)) ν lam g0 g := by
+  simp_rw [slabQ_map_eq]
+  exact (measurable_eLpNorm_slabR hν hlam F (integrable_fq0 hlam hg0)).add
+    (Finset.measurable_sum _ fun i _ =>
+      measurable_eLpNorm_slabR hν hlam F (integrable_fqi hlam hg i))
+
+/-- The `L³` size of the fattened `q`-pieces at `λ`. -/
+def qPieceV (lam : ℝ) (g0 : R3 → ℂ) (g : Fin 3 → R3 → ℂ) : ℝ≥0∞ :=
+  eLpNorm (fq0 lam g0) 3 volume + ∑ i, eLpNorm (fqi lam g i) 3 volume
+
+/-- The constant of the averaged slab gain, `(24 · 96 · (‖κ‖₁‖𝓕⁻d‖₁ + 1))`. -/
+def cAv : ℝ := 24 * 96 * (kapB * annB + 1)
+
+theorem cAv_nonneg : 0 ≤ cAv := by
+  unfold cAv; have := mul_nonneg kapB_nonneg annB_nonneg; positivity
+
+theorem lintegral_slabQ_rot_le {ν lam : ℝ} (hν : 0 < ν) (hlam : 0 < lam) (F : HabFrame)
+    {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ} (hg0 : Integrable g0) (hg : ∀ i, Integrable (g i)) :
+    ∫⁻ U, slabQ (F.map (rotU U)) ν lam g0 g ∂rotRho ≤
+      ENNReal.ofReal ((cAv * (ν / lam)) ^ (1 / (3 : ℝ))) * qPieceV lam g0 g := by
+  have hK : (24 * ENNReal.ofReal (96 * ν / lam) * ENNReal.ofReal (kapB * annB + 1)) ^
+      (1 / (3 : ℝ)) = ENNReal.ofReal ((cAv * (ν / lam)) ^ (1 / (3 : ℝ))) := by
+    have hb : 0 ≤ kapB * annB + 1 := by linarith [mul_nonneg kapB_nonneg annB_nonneg]
+    rw [← ENNReal.ofReal_rpow_of_nonneg (by have := cAv_nonneg; positivity) (by norm_num)]
+    congr 1
+    rw [show (24 : ℝ≥0∞) = ENNReal.ofReal 24 by norm_num, ← ENNReal.ofReal_mul (by norm_num),
+      ← ENNReal.ofReal_mul (by positivity), cAv]
+    congr 1; ring
+  simp_rw [slabQ_map_eq]
+  rw [lintegral_add_left (measurable_eLpNorm_slabR hν hlam F (integrable_fq0 hlam hg0)),
+    lintegral_finsetSum _ fun i _ =>
+      measurable_eLpNorm_slabR hν hlam F (integrable_fqi hlam hg i)]
+  unfold qPieceV
+  rw [mul_add, Finset.mul_sum, ← hK]
+  refine add_le_add (lintegral_rot_slab_le hν hlam F (measurable_fq0 hlam hg0)
+    (integrable_fq0 hlam hg0) (memLp_two_fq0 hlam hg0)) (Finset.sum_le_sum fun i _ => ?_)
+  exact lintegral_rot_slab_le hν hlam F (measurable_fqi hlam hg i) (integrable_fqi hlam hg i)
+    (memLp_two_fqi hlam hg i)
+
+
 end MathlibExt.Analysis.Scattering.HabermanAvgPieceV3D
