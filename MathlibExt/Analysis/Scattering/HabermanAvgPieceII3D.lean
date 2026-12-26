@@ -1031,4 +1031,102 @@ theorem sum_tR_le {t ε τ : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) (hε : ε ≤ 1 
 
 end RateII
 
+/-! ### Piece `II`, averaged, with its explicit rate -/
+
+/-- The `q` data constant of `II` (independent of `k`). -/
+def Dq (t : ℝ) (g0 : R3 → ℂ) (g : Fin 3 → R3 → ℂ) : ℝ≥0∞ :=
+  (cQ * (slobNorm t g0 * volume (Metric.closedBall (0 : R3) 1) ^ (2 / 3 : ℝ))) ^ (1 / 4 : ℝ) *
+      ((kLow + wD t) * slobNorm t g0) ^ (3 / 4 : ℝ) +
+    ∑ i, (cQD * (slobNorm t (g i) * volume (Metric.closedBall (0 : R3) 1) ^ (2 / 3 : ℝ))) ^
+        (1 / 4 : ℝ) * (cD t * slobNorm t (g i)) ^ (3 / 4 : ℝ)
+
+theorem rpow_three_quarter_le {t lam : ℝ} (_ht : 0 ≤ t) (hlam : 1 ≤ lam) :
+    (lam ^ (1 - t)) ^ (3 / 4 : ℝ) ≤ lam ^ (1 - 3 * t / 4) := by
+  rw [← Real.rpow_mul (by linarith)]
+  exact Real.rpow_le_rpow_of_exponent_le hlam (by nlinarith)
+
+theorem rpow_quarter_mul_eq {t lam : ℝ} (hlam : 0 < lam) :
+    lam ^ (1 / 4 : ℝ) * (lam ^ (1 - t)) ^ (3 / 4 : ℝ) = lam ^ (1 - 3 * t / 4) := by
+  rw [← Real.rpow_mul hlam.le, ← Real.rpow_add hlam]; ring_nf
+
+theorem qSum_le {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) (k : ℕ) {ρ : ℝ} (hρ : ρ ≤ 1)
+    {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ} (hg0 : Integrable g0) (hg0m : Measurable g0)
+    (hs0 : Function.support g0 ⊆ Metric.closedBall 0 ρ) (hg : ∀ i, Integrable (g i))
+    (hgm : ∀ i, Measurable (g i)) (hs : ∀ i, Function.support (g i) ⊆ Metric.closedBall 0 ρ) :
+    qSum k g0 g ≤ Dq t g0 g * ENNReal.ofReal (((2 : ℝ) ^ k) ^ (1 - 3 * t / 4)) := by
+  have hl : (1 : ℝ) ≤ 2 ^ k := one_le_pow₀ (by norm_num)
+  have hl0 : (0 : ℝ) < 2 ^ k := by positivity
+  have hx : (0 : ℝ) ≤ ((2 : ℝ) ^ k) ^ (1 - t) := by positivity
+  have h34 : (0 : ℝ) ≤ 3 / 4 := by norm_num
+  have h14 : (0 : ℝ) ≤ 1 / 4 := by norm_num
+  unfold qSum Dq
+  rw [add_mul, Finset.sum_mul]
+  refine add_le_add ?_ (Finset.sum_le_sum fun i _ => ?_)
+  · refine (eLpNorm_qLad_two_le ht0 ht1 k hρ hg0 hg0m hs0).trans ?_
+    rw [show (kLow + wD t) * ENNReal.ofReal (((2 : ℝ) ^ k) ^ (1 - t)) * slobNorm t g0 =
+        (kLow + wD t) * slobNorm t g0 * ENNReal.ofReal (((2 : ℝ) ^ k) ^ (1 - t)) by ring,
+      ENNReal.mul_rpow_of_nonneg _ _ h34, ENNReal.ofReal_rpow_of_nonneg hx h34, mul_assoc]
+    gcongr
+    exact rpow_three_quarter_le ht0.le hl
+  · refine (eLpNorm_qLadD_two_le ht0 ht1 k hρ (hg i) (hgm i) (hs i) i).trans ?_
+    rw [show cD t * ENNReal.ofReal (((2 : ℝ) ^ k) ^ (1 - t)) * slobNorm t (g i) =
+        cD t * slobNorm t (g i) * ENNReal.ofReal (((2 : ℝ) ^ k) ^ (1 - t)) by ring,
+      ENNReal.mul_rpow_of_nonneg _ _ h34, ENNReal.ofReal_rpow_of_nonneg hx h34,
+      ENNReal.mul_rpow_of_nonneg _ _ h14, ENNReal.ofReal_rpow_of_nonneg hl0.le h14,
+      ← rpow_quarter_mul_eq (t := t) hl0, ENNReal.ofReal_mul (by positivity)]
+    apply le_of_eq
+    ring
+
+/-- **Piece `II`, rotation-averaged, with its rate** (`4π 2^K ≤ τ/4`, `A(1) ≤ μ_J ≤ 1`):
+`∫_U Yq ≤ Dq · rateII`, and `rateII t τ ≍ τ^{-3t/4} + τ^{-1/2}`. -/
+theorem lintegral_rot_Yq_rate (F : HabFrame) {t ε τ : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1)
+    (hε : ε ≤ 1 / 8) (hτ : 0 < τ) {K J : ℕ} (hK : 4 * Real.pi * 2 ^ K ≤ τ / 4)
+    (hJ : habLev τ J ≤ 1) (hJlow : cutA ε 1 τ ≤ habLev τ J) {ρ : ℝ} (hρ : ρ ≤ 1)
+    {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ} (hg0 : Integrable g0) (hg0m : Measurable g0)
+    (hs0 : Function.support g0 ⊆ Metric.closedBall 0 ρ) (hg : ∀ i, Integrable (g i))
+    (hgm : ∀ i, Measurable (g i)) (hs : ∀ i, Function.support (g i) ⊆ Metric.closedBall 0 ρ) :
+    ∫⁻ U, Yq τ (F.map (rotU U)) K J ε g0 g ∂rotRho ≤
+      Dq t g0 g * ENNReal.ofReal (rateII t τ) := by
+  have hpi := Real.pi_pos
+  have h3 := Real.pi_gt_three
+  have hKτ : (2 : ℝ) ^ K ≤ τ := by
+    have : (0 : ℝ) ≤ 2 ^ K := by positivity
+    nlinarith
+  refine (lintegral_rot_Yq_le F hτ (by linarith) hK hJlow hg0 hg).trans ?_
+  have hnn : ∀ k j, 0 ≤ (if isI ε τ k j then 0 else tR τ J t k j) := by
+    intro k j; split_ifs
+    · exact le_rfl
+    · unfold tR nuII habLev; split_ifs <;> positivity
+  calc _ ≤ ∑ k ∈ Finset.range (K + 1), ∑ j ∈ Finset.range (J + 1),
+        Dq t g0 g * ENNReal.ofReal (if isI ε τ k j then 0 else tR τ J t k j) := by
+        refine Finset.sum_le_sum fun k _ => Finset.sum_le_sum fun j _ => ?_
+        by_cases h : isI ε τ k j
+        · simp [h]
+        · simp only [h, ↓reduceIte]
+          have hsR : shellR τ J j = ENNReal.ofReal
+              (if j < J then (2 / (τ * habLev τ j)) ^ (1 / 2 : ℝ) else τ⁻¹ ^ (1 / 2 : ℝ)) := by
+            unfold shellR; split_ifs
+            · rfl
+            · exact ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num)
+          rw [hsR, ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num)]
+          calc ENNReal.ofReal ((32 * (nuII τ j / (2 * Real.pi * 2 ^ k)) ^ 2) ^ (1 / 2 : ℝ)) *
+                qSum k g0 g * ENNReal.ofReal (if j < J then (2 / (τ * habLev τ j)) ^ (1 / 2 : ℝ)
+                  else τ⁻¹ ^ (1 / 2 : ℝ))
+              ≤ ENNReal.ofReal ((32 * (nuII τ j / (2 * Real.pi * 2 ^ k)) ^ 2) ^ (1 / 2 : ℝ)) *
+                (Dq t g0 g * ENNReal.ofReal (((2 : ℝ) ^ k) ^ (1 - 3 * t / 4))) *
+                ENNReal.ofReal (if j < J then (2 / (τ * habLev τ j)) ^ (1 / 2 : ℝ)
+                  else τ⁻¹ ^ (1 / 2 : ℝ)) := by
+                gcongr; exact qSum_le ht0 ht1 k hρ hg0 hg0m hs0 hg hgm hs
+            _ = _ := by
+                unfold tR
+                rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity)]
+                ring
+    _ = Dq t g0 g * ENNReal.ofReal (∑ k ∈ Finset.range (K + 1), ∑ j ∈ Finset.range (J + 1),
+          (if isI ε τ k j then 0 else tR τ J t k j)) := by
+        rw [ENNReal.ofReal_sum_of_nonneg fun k _ => Finset.sum_nonneg fun j _ => hnn k j,
+          Finset.mul_sum]
+        refine Finset.sum_congr rfl fun k _ => ?_
+        rw [ENNReal.ofReal_sum_of_nonneg fun j _ => hnn k j, Finset.mul_sum]
+    _ ≤ _ := by gcongr; exact sum_tR_le ht0 ht1 hε hτ hKτ hJ
+
 end MathlibExt.Analysis.Scattering.HabermanAvgPieceII3D
