@@ -403,4 +403,71 @@ theorem habDPair_avg {a t : ℝ} (ha14 : 1 / 4 < a) (ha3 : a < 1 / 3) (ht0 : 0 <
         rw [hτpow]; gcongr
     _ = _ := by ring
 
+/-! ### Q2c: the sphere average of the frame-dependent part -/
+
+/-- `zDer` as a function of the direction `w = e₁`. -/
+def zDerS (a τ : ℝ) (J0 K : ℕ) (e : R3) (A : R3 → ℂ) (w : Metric.sphere (0 : R3) 1) : ℝ≥0∞ :=
+  ∑ k ∈ Finset.range K, ENNReal.ofReal ((2 : ℝ) ^ (k + 1)) *
+    (2 * ENNReal.ofReal (1 - pairRatio a)⁻¹ *
+      zSum a (pieceK6 a (10 ^ 5 / (2 - 6 * a))) sectorConst τ (2 ^ (k + 1)) J0
+        (mcut (fatDer e) (2 ^ (k + 1)) A) w ^ (1 / 3 : ℝ))
+
+theorem zDer_eq_zDerS (a τ : ℝ) (J0 K : ℕ) (e : R3) (A : R3 → ℂ) (F : HabFrame) :
+    zDer a τ J0 K e A F = zDerS a τ J0 K e A (frameDir F) := rfl
+
+theorem measurable_zSum {a K6 Cs τ lam : ℝ} (hτ : 0 < τ) (hlam : 0 < lam) (J0 : ℕ)
+    {f : R3 → ℂ} (hf : Integrable f) :
+    Measurable (zSum a K6 Cs τ lam J0 f) := by
+  unfold zSum
+  refine Finset.measurable_sum _ fun j _ => ?_
+  exact ((measurable_eLpNorm_avgOp_slabM (habLev_pos hτ j) hlam hf).const_mul _).pow_const _
+
+/-- Hölder on a finite measure: `∫ f^{1/3} ≤ (∫ f)^{1/3} μ(univ)^{2/3}`. -/
+theorem lintegral_rpow_third_le {α : Type*} [MeasurableSpace α] (μ : Measure α) {f : α → ℝ≥0∞}
+    (hf : AEMeasurable f μ) :
+    ∫⁻ x, f x ^ (1 / 3 : ℝ) ∂μ ≤ (∫⁻ x, f x ∂μ) ^ (1 / 3 : ℝ) * μ univ ^ (2 / 3 : ℝ) := by
+  have hpq : (3 : ℝ).HolderConjugate (3 / 2) :=
+    (Real.holderConjugate_iff_eq_conjExponent (by norm_num)).2 (by norm_num)
+  have h := ENNReal.lintegral_mul_le_Lp_mul_Lq μ hpq (hf.pow_const (1 / 3 : ℝ))
+    (aemeasurable_const (b := (1 : ℝ≥0∞)))
+  have e1 : ∀ x, (f x ^ (1 / 3 : ℝ)) ^ (3 : ℝ) = f x := fun x => by
+    rw [← ENNReal.rpow_mul]; norm_num
+  simp only [Pi.mul_apply, mul_one, e1, ENNReal.one_rpow, lintegral_const, one_mul] at h
+  refine h.trans (le_of_eq ?_)
+  norm_num
+
+/-- **Q2c (raw)**:
+`∫_{S²} zDerS ≤ Σ_k N_k · 2(1-r)⁻¹ · σ(S²)^{2/3} ((J₀+1) zConst_k (W N_k^{-t} D)³)^{1/3}`. -/
+theorem lintegral_zDerS_le {a t τ : ℝ} (ha14 : 1 / 4 < a) (ha3 : a < 1 / 3) (ht0 : -1 < t)
+    (ht1 : t ≤ 1) (hτ : 0 < τ) {J0 : ℕ} (hJ1 : 1 ≤ habLev τ J0) (K : ℕ) (e : R3) {A : R3 → ℂ}
+    (hA : Integrable A) :
+    ∫⁻ w, zDerS a τ J0 K e A w ∂sph ≤
+      ∑ k ∈ Finset.range K, ENNReal.ofReal ((2 : ℝ) ^ (k + 1)) *
+        (2 * ENNReal.ofReal (1 - pairRatio a)⁻¹ *
+          (((J0 + 1 : ℕ) * ENNReal.ofReal (zConst a (pieceK6 a (10 ^ 5 / (2 - 6 * a)))
+            sectorConst (2 ^ (k + 1))) *
+            (kerW t (𝓕⁻ (fatDer e : R3 → ℂ)) ^ (2 / 3 : ℝ) *
+              ENNReal.ofReal (((2 : ℝ) ^ (k + 1)) ^ (-t)) * slobD t A ^ (1 / 3 : ℝ)) ^ (3 : ℝ)) ^
+            (1 / 3 : ℝ) * sph univ ^ (2 / 3 : ℝ))) := by
+  have hK6 : 0 ≤ pieceK6 a (10 ^ 5 / (2 - 6 * a)) := by
+    have hC : 0 ≤ (10 : ℝ) ^ 5 / (2 - 6 * a) := div_nonneg (by norm_num) (by linarith)
+    have hC6 : 0 ≤ ((10 : ℝ) ^ 5 / (2 - 6 * a)) ^ (1 / 6 : ℝ) := Real.rpow_nonneg hC _
+    have hr1 : (1 / 2 : ℝ) ^ a < 1 := Real.rpow_lt_one (by norm_num) (by norm_num) (by linarith)
+    exact add_nonneg hC6 (add_nonneg (mul_nonneg hC6 (inv_nonneg.2 (by linarith)))
+      (by positivity))
+  have hmeas : ∀ k : ℕ, Measurable (zSum a (pieceK6 a (10 ^ 5 / (2 - 6 * a))) sectorConst τ
+      (2 ^ (k + 1)) J0 (mcut (fatDer e) (2 ^ (k + 1)) A)) := fun k =>
+    measurable_zSum hτ (by positivity) J0 (integrable_mcut (by positivity) _ hA)
+  unfold zDerS
+  rw [lintegral_finsetSum' _ fun k _ => ((((hmeas k).pow_const _).const_mul _).const_mul
+    _).aemeasurable]
+  refine Finset.sum_le_sum fun k _ => ?_
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+    lintegral_const_mul' _ _ (ENNReal.mul_ne_top (by norm_num) ENNReal.ofReal_ne_top)]
+  gcongr
+  refine (lintegral_rpow_third_le sph (hmeas k).aemeasurable).trans ?_
+  gcongr
+  exact lintegral_zSum_mcut_le ha3.le hK6 sectorConst_nonneg hτ (by positivity) ht0 ht1 hJ1 _
+    (fatDer_zero e) hA
+
 end MathlibExt.Analysis.Scattering.HabermanAvgInterp3D
