@@ -129,4 +129,38 @@ theorem lintegral_rot_lowMod_le (F : HabFrame) {τ ν lam : ℝ} (hτ : 0 < τ) 
   have h0 : 0 ≤ ν / ‖freq ξ‖ := by positivity
   nlinarith [pow_le_pow_left₀ h0 h1 2]
 
+/-- `√(perpSq e v) = ‖v − ⟨e,v⟩ e‖` for a unit `e`. -/
+theorem sqrt_perpSq_eq {e : R3} (he : ‖e‖ = 1) (v : R3) :
+    √(perpSq e v) = ‖v - inner ℝ e v • e‖ := by
+  have h : ‖v - inner ℝ e v • e‖ ^ 2 = perpSq e v := by
+    rw [perpSq, norm_sub_sq_real, inner_smul_right, norm_smul, he, Real.norm_eq_abs,
+      real_inner_comm]
+    simp only [mul_one, sq_abs]
+    ring
+  rw [← h, Real.sqrt_sq (norm_nonneg _)]
+
+/-- **The modulation is 1-Lipschitz**: `|habMod τ F k − habMod τ F k'| ≤ ‖k − k'‖`. -/
+theorem abs_habMod_sub_le (τ : ℝ) (F : HabFrame) (k k' : R3) :
+    |habMod τ F k - habMod τ F k'| ≤ ‖k - k'‖ := by
+  have hP : ∀ v w : R3, ‖(v - inner ℝ F.e1 v • F.e1) - (w - inner ℝ F.e1 w • F.e1)‖ ≤ ‖v - w‖ := by
+    intro v w
+    have e : (v - inner ℝ F.e1 v • F.e1) - (w - inner ℝ F.e1 w • F.e1) =
+        (v - w) - inner ℝ F.e1 (v - w) • F.e1 := by
+      rw [inner_sub_right, sub_smul]; abel
+    rw [e, ← sqrt_perpSq_eq F.norm_e1, perpSq]
+    refine Real.sqrt_le_iff.2 ⟨norm_nonneg _, ?_⟩
+    nlinarith [sq_nonneg (inner ℝ F.e1 (v - w))]
+  have h1 : abs (|inner ℝ F.e1 k| - |inner ℝ F.e1 k'|) ≤ ‖k - k'‖ := by
+    refine (abs_abs_sub_abs_le_abs_sub _ _).trans ?_
+    rw [← inner_sub_right]
+    exact (abs_real_inner_le_norm _ _).trans (by rw [F.norm_e1, one_mul])
+  have h2 : abs (|√(perpSq F.e1 (k - τ • F.e2)) - τ| - |√(perpSq F.e1 (k' - τ • F.e2)) - τ|) ≤
+      ‖k - k'‖ := by
+    refine (abs_abs_sub_abs_le_abs_sub _ _).trans ?_
+    rw [sub_sub_sub_cancel_right, sqrt_perpSq_eq F.norm_e1, sqrt_perpSq_eq F.norm_e1]
+    refine (abs_norm_sub_norm_le _ _).trans ?_
+    refine (hP _ _).trans (le_of_eq ?_)
+    congr 1; abel
+  exact (abs_max_sub_max_le_max _ _ _ _).trans (max_le h1 h2)
+
 end MathlibExt.Analysis.Scattering.HabermanAvgInterp3D
