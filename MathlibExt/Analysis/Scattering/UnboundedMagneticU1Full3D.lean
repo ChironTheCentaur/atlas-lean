@@ -276,4 +276,102 @@ theorem integral_lpLow_habLow_eq {τ N : ℝ} (hτ : 0 < τ) (hN : τ ≤ N) (F 
     · simp [Set.indicator_of_notMem h2]
   · simp [Set.indicator_of_notMem h1]
 
+/-! ### MR2: gradient lift -/
+
+open Real LineDeriv
+open scoped ContDiff
+
+/-- Fourier side of the lift: `b(ξ/τ) 𝓕(∂_e u)(ξ)`. -/
+def gradLiftHat (τ : ℝ) (e : R3) (u : 𝓢(R3, ℂ)) : R3 → ℂ :=
+  fun ξ => bumpF (τ⁻¹ • ξ) * (𝓕 (∂_{e} u) : 𝓢(R3, ℂ)) ξ
+
+theorem contDiff_gradLiftHat (τ : ℝ) (e : R3) (u : 𝓢(R3, ℂ)) :
+    ContDiff ℝ ∞ (gradLiftHat τ e u) :=
+  (contDiff_bumpF.comp (contDiff_const_smul _)).mul ((𝓕 (∂_{e} u) : 𝓢(R3, ℂ)).smooth ⊤)
+
+theorem hasCompactSupport_gradLiftHat {τ : ℝ} (hτ : 0 < τ) (e : R3) (u : 𝓢(R3, ℂ)) :
+    HasCompactSupport (gradLiftHat τ e u) := by
+  change HasCompactSupport ((fun ξ : R3 => bumpF (τ⁻¹ • ξ)) * ⇑(𝓕 (∂_{e} u) : 𝓢(R3, ℂ)))
+  exact (hasCompactSupport_bumpF.comp_smul (inv_ne_zero hτ.ne')).mul_right
+
+/-- **The gradient lift** `w = 𝓕⁻(b(·/τ) 𝓕(∂_e u))`: Schwartz, same low part as `∂_e u`,
+`X(w) ≤ (4πτ‖e‖)² X(u)`. -/
+def gradLift {τ : ℝ} (hτ : 0 < τ) (e : R3) (u : 𝓢(R3, ℂ)) : 𝓢(R3, ℂ) :=
+  𝓕⁻ ((hasCompactSupport_gradLiftHat hτ e u).toSchwartzMap (contDiff_gradLiftHat τ e u))
+
+theorem fourier_gradLift {τ : ℝ} (hτ : 0 < τ) (e : R3) (u : 𝓢(R3, ℂ)) (ξ : R3) :
+    (𝓕 (gradLift hτ e u) : 𝓢(R3, ℂ)) ξ = gradLiftHat τ e u ξ := by
+  have h0 : (𝓕 (gradLift hτ e u) : 𝓢(R3, ℂ)) =
+      (hasCompactSupport_gradLiftHat hτ e u).toSchwartzMap (contDiff_gradLiftHat τ e u) :=
+    FourierTransform.fourier_fourierInv_eq _
+  rw [h0]; rfl
+
+theorem habLowPart_gradLift {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (e : R3) (u : 𝓢(R3, ℂ)) :
+    habLowPart τ F (𝓕 (gradLift hτ e u) : 𝓢(R3, ℂ)) =
+      habLowPart τ F (𝓕 (∂_{e} u) : 𝓢(R3, ℂ)) := by
+  simp only [habLowPart]
+  congr 1
+  ext ξ
+  by_cases h : ξ ∈ habLow τ F
+  · rw [indicator_of_mem h, indicator_of_mem h, fourier_gradLift, gradLiftHat, bumpF_eq_one,
+      one_mul]
+    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hτ.le)]
+    have := norm_le_of_mem_habLow hτ F h
+    rw [inv_mul_le_iff₀ hτ]; linarith
+  · rw [indicator_of_notMem h, indicator_of_notMem h]
+
+theorem norm_gradLiftHat_le {τ : ℝ} (hτ : 0 < τ) (e : R3) (u : 𝓢(R3, ℂ)) (ξ : R3) :
+    ‖gradLiftHat τ e u ξ‖ ≤ 4 * π * τ * ‖e‖ * ‖(𝓕 u : 𝓢(R3, ℂ)) ξ‖ := by
+  have hp := Real.pi_pos
+  have h0 := norm_nonneg ((𝓕 u : 𝓢(R3, ℂ)) ξ)
+  by_cases h : 2 ≤ ‖τ⁻¹ • ξ‖
+  · rw [gradLiftHat, bumpF_eq_zero h, zero_mul, norm_zero]; positivity
+  have hξ : ‖ξ‖ ≤ 2 * τ := by
+    rw [not_le, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hτ.le), inv_mul_lt_iff₀ hτ] at h
+    linarith
+  rw [gradLiftHat, norm_mul, fourier_lineDeriv_apply, norm_mul, norm_mul]
+  have h2 : ‖(2 * π * Complex.I : ℂ)‖ = 2 * π := by
+    rw [norm_mul, Complex.norm_I, mul_one, Complex.norm_mul, Complex.norm_ofNat,
+      Complex.norm_real, Real.norm_of_nonneg Real.pi_pos.le]
+  rw [h2, Complex.norm_real, Real.norm_eq_abs]
+  have hi : |inner ℝ ξ e| ≤ ‖ξ‖ * ‖e‖ := abs_real_inner_le_norm ξ e
+  have hb := norm_bumpF_le (τ⁻¹ • ξ)
+  have he := norm_nonneg e
+  calc ‖bumpF (τ⁻¹ • ξ)‖ * (2 * π * |inner ℝ ξ e| * ‖(𝓕 u : 𝓢(R3, ℂ)) ξ‖)
+      ≤ 1 * (2 * π * (‖ξ‖ * ‖e‖) * ‖(𝓕 u : 𝓢(R3, ℂ)) ξ‖) := by gcongr
+    _ ≤ 1 * (2 * π * ((2 * τ) * ‖e‖) * ‖(𝓕 u : 𝓢(R3, ℂ)) ξ‖) := by gcongr
+    _ = _ := by ring
+
+theorem habX_gradLift_le {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (e : R3) (u : 𝓢(R3, ℂ)) :
+    habX τ F (1 / 2) (gradLift hτ e u) ≤
+      ENNReal.ofReal ((4 * π * τ * ‖e‖) ^ 2) * habX τ F (1 / 2) u := by
+  simp only [habX, habXHat]
+  rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine lintegral_mono fun ξ => ?_
+  rw [fourier_gradLift]
+  have hn := norm_gradLiftHat_le hτ e u ξ
+  have hsq : ‖gradLiftHat τ e u ξ‖ₑ ^ 2 ≤
+      ENNReal.ofReal ((4 * π * τ * ‖e‖) ^ 2) * ‖(𝓕 u : 𝓢(R3, ℂ)) ξ‖ₑ ^ 2 := by
+    rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
+      ← ENNReal.ofReal_pow (norm_nonneg _), ← ENNReal.ofReal_mul (by positivity)]
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [← mul_pow]
+    exact pow_le_pow_left₀ (norm_nonneg _) hn 2
+  calc _ ≤ (‖habSym τ F (freq ξ)‖ₑ + ENNReal.ofReal τ) ^ (2 * (1 / 2 : ℝ)) *
+        (ENNReal.ofReal ((4 * π * τ * ‖e‖) ^ 2) * ‖(𝓕 u : 𝓢(R3, ℂ)) ξ‖ₑ ^ 2) :=
+        mul_le_mul' le_rfl hsq
+    _ = _ := by ring
+
+theorem habX_gradLift_half_le {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (e : R3) (u : 𝓢(R3, ℂ)) :
+    habX τ F (1 / 2) (gradLift hτ e u) ^ (1 / 2 : ℝ) ≤
+      ENNReal.ofReal (4 * π * τ * ‖e‖) * habX τ F (1 / 2) u ^ (1 / 2 : ℝ) := by
+  have h := ENNReal.rpow_le_rpow (habX_gradLift_le hτ F e u) (by norm_num : (0 : ℝ) ≤ 1 / 2)
+  have hc : ENNReal.ofReal ((4 * π * τ * ‖e‖) ^ 2) ^ (1 / 2 : ℝ) =
+      ENNReal.ofReal (4 * π * τ * ‖e‖) := by
+    have h0 : 0 ≤ 4 * π * τ * ‖e‖ := by have := Real.pi_pos; positivity
+    rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num), ← Real.rpow_natCast,
+      ← Real.rpow_mul h0]
+    norm_num
+  rwa [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), hc] at h
+
 end MathlibExt.Analysis.Scattering.UnboundedMagneticUniformA3D
