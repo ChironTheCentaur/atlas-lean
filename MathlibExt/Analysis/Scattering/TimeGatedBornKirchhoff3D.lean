@@ -29,8 +29,12 @@ proved here, is suppression exponential in the **time–bandwidth product**: for
 
 `leak a β Δ = √(π/a) e^{-Δ²/a} + √(2π/a) e^{-a β²/2}`,
 
-and at the optimal width `a = √2 Δ / β` both terms carry `exp (-(β Δ) / √2)`. The gap `Δ` between
-the skin range and the gated interior range is an explicit hypothesis.
+and at the optimal width `a = √2 Δ / β` both terms carry `exp (-(β Δ) / √2)`. The gap `Δ` is a
+one-way range offset `|⟪θ, x⟫ - t|` (the round-trip path difference is `2Δ`), and it is an explicit
+hypothesis for every point of the echo: all of the skin the radar sees must lie at range `≥ Δ`
+from the gate. This covers a front skin patch, not a closed skin shell, whose lateral parts reach
+every range of the body. The bound is per unit echo strength: it multiplies `∫ ‖g‖`, so a strong
+skin echo scales the leak up in proportion.
 
 ## Main results
 
@@ -56,7 +60,8 @@ the skin range and the gated interior range is an explicit hypothesis.
 The model is single-scattering in a homogeneous background with a frequency-flat amplitude
 `g` (Born after dividing by `k²`, Kirchhoff after dividing by `i k`). Multiple scattering, the
 slower speed inside tissue and dispersive skin reflectance are not modelled, and the
-distorted-wave setting of `#1429` is not wired here.
+distorted-wave setting of `#1429` is handled in `TimeGatedDWBA3D`. Ranges are plane-wave ranges
+along `θ`; the antenna footprint that would keep lateral skin out of view is not modelled.
 -/
 
 @[expose] public section
