@@ -486,4 +486,243 @@ theorem lintegral_rot_YIVq_low (F : HabFrame) {t ε τ : ℝ} (ht0 : 0 < t) (ht1
               simp only [← Finset.mul_sum]
               linarith
 
+
+/-! ### Piece `IV` at `λ ≍ τ`: the band, `(τ, U)`-averaged -/
+
+section BandIV
+
+open Real
+
+/-- The generic band sum with a `τ`-free modulation `ν k j`. -/
+def YbG (τ T : ℝ) (F : HabFrame) (Km Jm : ℕ) (ν : ℕ → ℕ → ℝ) (g0 : R3 → ℂ)
+    (g : Fin 3 → R3 → ℂ) : ℝ≥0∞ :=
+  ∑ k ∈ bandS T Km, ∑ j ∈ Finset.range (Jm + 1), qFac τ F (ν k j) k g0 g * ENNReal.ofReal (sB T j)
+
+/-- The real factor of the generic band term. -/
+def tG (t T : ℝ) (ν : ℕ → ℕ → ℝ) (k j : ℕ) : ℝ :=
+  (HabermanAvgInterp3D.boxC 16 * (2 * ν k j / (2 * π * 2 ^ k)) ^ 2) ^ (1 / 2 : ℝ) *
+    ((2 : ℝ) ^ k) ^ (1 - 3 * t / 4) * sB T j
+
+theorem tG_nonneg (t : ℝ) {T : ℝ} (ν : ℕ → ℕ → ℝ) (k j : ℕ) : 0 ≤ tG t T ν k j := by
+  have hb : 0 ≤ HabermanAvgInterp3D.boxC 16 := by unfold HabermanAvgInterp3D.boxC; norm_num
+  unfold tG sB
+  exact mul_nonneg (mul_nonneg (Real.rpow_nonneg (mul_nonneg hb (sq_nonneg _)) _)
+    (by positivity)) (by positivity)
+
+theorem measurable_YbG_tau_rot (F : HabFrame) (T : ℝ) (Km Jm : ℕ) (ν : ℕ → ℕ → ℝ)
+    {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ} (hg0 : Integrable g0) (hg : ∀ i, Integrable (g i)) :
+    Measurable fun q : ℝ × Rot => YbG q.1 T (F.map (rotU q.2)) Km Jm ν g0 g := by
+  unfold YbG
+  exact Finset.measurable_sum _ fun k _ => Finset.measurable_sum _ fun j _ =>
+    (measurable_qFac_tau_rot F _ k hg0 hg).mul_const _
+
+/-- **The generic band sum, `(τ, U)`-averaged over `τ ∈ [T, 2T]`.** -/
+theorem lintegral_tau_rot_YbG_le (F : HabFrame) {t T : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1)
+    (hT : 16 * π ≤ T) (Km Jm : ℕ) {ν : ℕ → ℕ → ℝ} (hν : ∀ k j, 0 ≤ ν k j) {ρ : ℝ} (hρ : ρ ≤ 1)
+    {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ} (hg0 : Integrable g0) (hg0m : Measurable g0)
+    (hs0 : Function.support g0 ⊆ Metric.closedBall 0 ρ) (hg : ∀ i, Integrable (g i))
+    (hgm : ∀ i, Measurable (g i)) (hs : ∀ i, Function.support (g i) ⊆ Metric.closedBall 0 ρ) :
+    ∫⁻ τ in Icc T (2 * T), ∫⁻ U, YbG τ T (F.map (rotU U)) Km Jm ν g0 g ∂rotRho ≤
+      ENNReal.ofReal T * (Dq t g0 g * ENNReal.ofReal
+        (∑ k ∈ bandS T Km, ∑ j ∈ Finset.range (Jm + 1), tG t T ν k j)) := by
+  have hpi := Real.pi_pos
+  have hT0 : 0 < T := lt_of_lt_of_le (by positivity) hT
+  have hm : ∀ (ν' : ℝ) k, Measurable fun q : ℝ × Rot => qFac q.1 (F.map (rotU q.2)) ν' k g0 g :=
+    fun ν' k => measurable_qFac_tau_rot F ν' k hg0 hg
+  have hmU : ∀ τ ν' k, Measurable fun U : Rot => qFac τ (F.map (rotU U)) ν' k g0 g :=
+    fun τ ν' k => (hm ν' k).comp (f := fun U : Rot => ((τ, U) : ℝ × Rot)) measurable_prodMk_left
+  have hmT : ∀ ν' k, Measurable fun τ : ℝ => ∫⁻ U, qFac τ (F.map (rotU U)) ν' k g0 g ∂rotRho :=
+    fun ν' k => (hm ν' k).lintegral_prod_right' (ν := rotRho)
+  have hinner : ∀ τ, ∫⁻ U, YbG τ T (F.map (rotU U)) Km Jm ν g0 g ∂rotRho =
+      ∑ k ∈ bandS T Km, ∑ j ∈ Finset.range (Jm + 1),
+        (∫⁻ U, qFac τ (F.map (rotU U)) (ν k j) k g0 g ∂rotRho) * ENNReal.ofReal (sB T j) := by
+    intro τ
+    unfold YbG
+    rw [lintegral_finsetSum _ fun k _ => Finset.measurable_sum _ fun j _ =>
+      (hmU τ _ k).mul_const _]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [lintegral_finsetSum _ fun j _ => (hmU τ _ k).mul_const _]
+    exact Finset.sum_congr rfl fun j _ => lintegral_mul_const _ (hmU τ _ k)
+  simp_rw [hinner]
+  rw [lintegral_finsetSum _ fun k _ => Finset.measurable_sum _ fun j _ =>
+    (hmT _ k).mul_const _]
+  have hterm : ∀ k ∈ bandS T Km, ∀ j, ∫⁻ τ in Icc T (2 * T),
+      (∫⁻ U, qFac τ (F.map (rotU U)) (ν k j) k g0 g ∂rotRho) * ENNReal.ofReal (sB T j) ≤
+      ENNReal.ofReal T * (Dq t g0 g * ENNReal.ofReal (tG t T ν k j)) := by
+    intro k hk j
+    simp only [bandS, Finset.mem_filter] at hk
+    have hk1 : 1 ≤ k := by
+      rcases Nat.eq_zero_or_pos k with h | h
+      · subst h; have := hk.2; simp only [pow_zero, mul_one] at this; linarith
+      · exact h
+    have hkT : T ≤ 16 * (π * 2 ^ k) := by linarith [hk.2]
+    rw [lintegral_mul_const _ (hmT _ k)]
+    calc (∫⁻ τ in Icc T (2 * T), ∫⁻ U, qFac τ (F.map (rotU U)) (ν k j) k g0 g ∂rotRho) *
+          ENNReal.ofReal (sB T j)
+        ≤ ENNReal.ofReal T * (ENNReal.ofReal (HabermanAvgInterp3D.boxC 16 *
+            (2 * ν k j / (2 * π * 2 ^ k)) ^ 2) ^ (1 / 2 : ℝ) *
+            (Dq t g0 g * ENNReal.ofReal (((2 : ℝ) ^ k) ^ (1 - 3 * t / 4)))) *
+            ENNReal.ofReal (sB T j) := by
+          gcongr
+          refine (lintegral_tau_rot_qFac_le F hT0 (hν k j) hk1 hkT hg0 hg).trans ?_
+          gcongr
+          exact qSum_le ht0 ht1 k hρ hg0 hg0m hs0 hg hgm hs
+      _ = ENNReal.ofReal T * (Dq t g0 g * ENNReal.ofReal (tG t T ν k j)) := by
+          have hb : 0 ≤ HabermanAvgInterp3D.boxC 16 := by
+            unfold HabermanAvgInterp3D.boxC; norm_num
+          rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num)]
+          unfold tG
+          rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity)]
+          ring
+  calc _ ≤ ∑ k ∈ bandS T Km, ∑ j ∈ Finset.range (Jm + 1),
+        ENNReal.ofReal T * (Dq t g0 g * ENNReal.ofReal (tG t T ν k j)) := by
+        refine Finset.sum_le_sum fun k hk => ?_
+        rw [lintegral_finsetSum _ fun j _ => (hmT _ k).mul_const _]
+        exact Finset.sum_le_sum fun j _ => hterm k hk j
+    _ = _ := by
+        rw [ENNReal.ofReal_sum_of_nonneg fun k _ => Finset.sum_nonneg fun j _ =>
+          tG_nonneg t ν k j, Finset.mul_sum, Finset.mul_sum]
+        refine Finset.sum_congr rfl fun k _ => ?_
+        rw [ENNReal.ofReal_sum_of_nonneg fun j _ => tG_nonneg t ν k j, Finset.mul_sum,
+          Finset.mul_sum]
+
+theorem cutB_mono {ε lam μ μ' τ τ' : ℝ} (hε : ε ≤ 1 / 4) (hl : 0 ≤ lam) (hμ : 0 ≤ μ)
+    (hμμ : μ ≤ μ') (hτ : 0 ≤ τ) (hττ : τ ≤ τ') : cutB ε μ lam τ ≤ cutB ε μ' lam τ' := by
+  unfold cutB
+  refine min_le_min le_rfl ?_
+  have h1 : μ ^ (1 / 2 : ℝ) ≤ μ' ^ (1 / 2 : ℝ) := Real.rpow_le_rpow hμ hμμ (by norm_num)
+  have h2 : τ ^ (1 / 2 - 2 * ε) ≤ τ' ^ (1 / 2 - 2 * ε) := Real.rpow_le_rpow hτ hττ (by linarith)
+  exact mul_le_mul_of_nonneg_right (mul_le_mul h1 h2 (Real.rpow_nonneg hτ _)
+    (Real.rpow_nonneg (hμ.trans hμμ) _)) (Real.rpow_nonneg hl _)
+
+end BandIV
+
+
+/-- The `τ`-uniform modulation of the band of `IV` (`τ ≤ 2T`). -/
+def nuIVB (T ε : ℝ) (k j : ℕ) : ℝ := nuIV (2 * T) ε k j
+
+theorem nuIV_mono {ε τ T : ℝ} (hε : ε ≤ 1 / 4) (hτ : 0 < τ) (hτT : τ ≤ 2 * T) (k j : ℕ) :
+    nuIV τ ε k j ≤ nuIVB T ε k j := by
+  have hpi := Real.pi_pos
+  have hm : 0 ≤ habLev τ j := by unfold habLev; positivity
+  have hmm : habLev τ j ≤ habLev (2 * T) j := by unfold habLev; gcongr
+  have hB := cutB_mono (ε := ε) (lam := (2 : ℝ) ^ k) hε (by positivity) hm hmm hτ.le hτT
+  unfold nuIVB nuIV
+  gcongr
+
+/-- **The band of `IV` is dominated by a `τ`-uniform sum** for `τ ∈ [T, 2T]`. -/
+theorem YIVq_band_le {τ T : ℝ} (hT : 0 < T) (hTτ : T ≤ τ) (hτT : τ ≤ 2 * T) (F : HabFrame)
+    {K J Km Jm : ℕ} (hK : K ≤ Km) (hJ : J ≤ Jm) (hJ2 : habLev τ J ≤ 2) {ε : ℝ}
+    (hε : ε ≤ 1 / 4) {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ} (hg0 : Integrable g0)
+    (hg : ∀ i, Integrable (g i)) :
+    YIVq τ F ((Finset.range (K + 1)).filter fun k => τ / 4 < 4 * Real.pi * 2 ^ k) J ε g0 g ≤
+      YbG τ T F Km Jm (nuIVB T ε) g0 g := by
+  have hτ : 0 < τ := hT.trans_le hTτ
+  unfold YIVq YbG
+  have hsub : ((Finset.range (K + 1)).filter fun k => τ / 4 < 4 * Real.pi * 2 ^ k) ⊆
+      bandS T Km := by
+    intro k hk
+    simp only [Finset.mem_filter, Finset.mem_range] at hk
+    simp only [bandS, Finset.mem_filter, Finset.mem_range]
+    exact ⟨by omega, by linarith [hk.2]⟩
+  refine le_trans (Finset.sum_le_sum fun k _ => ?_)
+    (Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ => zero_le)
+  refine le_trans (Finset.sum_le_sum fun j hj => ?_)
+    (Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono (Nat.succ_le_succ hJ))
+      fun _ _ _ => zero_le)
+  have hjJ : j ≤ J := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
+  split_ifs
+  · exact zero_le
+  · exact mul_le_mul' (qFac_mono F (nuIV_mono hε hτ hτT k j) k hg0 hg)
+      (shellR_le_sB hT hTτ hjJ hJ2)
+
+section RateBIV
+
+open Real
+
+theorem sqrt_boxC_sq {x : ℝ} (hx : 0 ≤ x) :
+    (HabermanAvgInterp3D.boxC 16 * x ^ 2) ^ (1 / 2 : ℝ) =
+      HabermanAvgInterp3D.boxC 16 ^ (1 / 2 : ℝ) * x := by
+  have hb : 0 ≤ HabermanAvgInterp3D.boxC 16 := by unfold HabermanAvgInterp3D.boxC; norm_num
+  rw [Real.mul_rpow hb (by positivity), ← Real.sqrt_eq_rpow (x ^ 2), Real.sqrt_sq hx]
+
+theorem bandB_eq {t ε T : ℝ} (hT : 0 < T) (k j : ℕ) :
+    HabermanAvgInterp3D.boxC 16 ^ (1 / 2 : ℝ) *
+        (2 * (4 * π * cutB ε (habLev (2 * T) j) ((2 : ℝ) ^ k) (2 * T)) / (2 * π * 2 ^ k)) *
+        ((2 : ℝ) ^ k) ^ (1 - 3 * t / 4) * sB T j =
+      4 * 8 ^ (1 / 2 : ℝ) * HabermanAvgInterp3D.boxC 16 ^ (1 / 2 : ℝ) * tIV (2 * T) ε t k j := by
+  have hpi := Real.pi_pos
+  have hm : 0 < habLev (2 * T) j := by unfold habLev; positivity
+  have hl : (0 : ℝ) < 2 ^ k := by positivity
+  have e : 16 * 2 ^ j / T ^ 2 = 8 / (2 * T * habLev (2 * T) j) := by
+    unfold habLev; field_simp; ring
+  unfold sB tIV
+  rw [e, Real.div_rpow (by norm_num) (by positivity),
+    Real.rpow_neg (x := 2 * T * habLev (2 * T) j) (by positivity),
+    show (1 - 3 * t / 4) = 1 + (-(3 * t / 4)) by ring, Real.rpow_add hl, Real.rpow_one]
+  have hs : (2 * T * habLev (2 * T) j) ^ (1 / 2 : ℝ) ≠ 0 := by positivity
+  generalize (2 * T * habLev (2 * T) j) ^ (1 / 2 : ℝ) = S at hs ⊢
+  generalize ((2 : ℝ) ^ k) ^ (-(3 * t / 4)) = u
+  generalize cutB ε (habLev (2 * T) j) ((2 : ℝ) ^ k) (2 * T) = B
+  have hl' : (2 : ℝ) ^ k ≠ 0 := hl.ne'
+  generalize (2 : ℝ) ^ k = l at hl' ⊢
+  field_simp
+
+/-- The rate of the band of `IV`. -/
+def rateBIV (t ε T : ℝ) (Km Jm : ℕ) : ℝ :=
+  rateB t T + 4 * 8 ^ (1 / 2 : ℝ) * HabermanAvgInterp3D.boxC 16 ^ (1 / 2 : ℝ) *
+    rateIVc (2 * T) ε t Km Jm
+
+theorem sum_tG_IV_le {t ε T : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) (hε0 : 0 ≤ ε) (hT : 0 < T)
+    (Km Jm : ℕ) :
+    ∑ k ∈ bandS T Km, ∑ j ∈ Finset.range (Jm + 1), tG t T (nuIVB T ε) k j ≤
+      rateBIV t ε T Km Jm := by
+  have hpi := Real.pi_pos
+  have hT2 : 0 < 2 * T := by positivity
+  set c := 4 * 8 ^ (1 / 2 : ℝ) * HabermanAvgInterp3D.boxC 16 ^ (1 / 2 : ℝ)
+  have hc : 0 ≤ c := by
+    have hb : 0 ≤ HabermanAvgInterp3D.boxC 16 := by unfold HabermanAvgInterp3D.boxC; norm_num
+    positivity
+  have hterm : ∀ k j, tG t T (nuIVB T ε) k j ≤ tB t T k j + c * tIV (2 * T) ε t k j := by
+    intro k j
+    have hnu := nuIV_le (ε := ε) hT2 k j
+    have hn0 := nuIV_nonneg (ε := ε) hT2 k j
+    have hB := (cutB_pos (ε := ε) hT2 j k).le
+    have hnB : 0 ≤ nuB T j := nuII_nonneg hT2 j
+    have hl : (0 : ℝ) < 2 * π * 2 ^ k := by positivity
+    have hL : 0 ≤ ((2 : ℝ) ^ k) ^ (1 - 3 * t / 4) := by positivity
+    have hS : 0 ≤ sB T j := by unfold sB; positivity
+    have hb : 0 ≤ HabermanAvgInterp3D.boxC 16 := by unfold HabermanAvgInterp3D.boxC; norm_num
+    unfold tG tB
+    rw [sqrt_boxC_sq (div_nonneg (by unfold nuIVB; linarith) hl.le),
+      sqrt_boxC_sq (div_nonneg (by linarith) hl.le), ← bandB_eq hT k j]
+    unfold nuIVB
+    have : 2 * nuIV (2 * T) ε k j / (2 * π * 2 ^ k) ≤ 2 * nuB T j / (2 * π * 2 ^ k) +
+        2 * (4 * π * cutB ε (habLev (2 * T) j) ((2 : ℝ) ^ k) (2 * T)) / (2 * π * 2 ^ k) := by
+      rw [← add_div]; gcongr; unfold nuB; linarith
+    calc HabermanAvgInterp3D.boxC 16 ^ (1 / 2 : ℝ) * (2 * nuIV (2 * T) ε k j / (2 * π * 2 ^ k)) *
+          ((2 : ℝ) ^ k) ^ (1 - 3 * t / 4) * sB T j
+        ≤ HabermanAvgInterp3D.boxC 16 ^ (1 / 2 : ℝ) * (2 * nuB T j / (2 * π * 2 ^ k) +
+            2 * (4 * π * cutB ε (habLev (2 * T) j) ((2 : ℝ) ^ k) (2 * T)) / (2 * π * 2 ^ k)) *
+          ((2 : ℝ) ^ k) ^ (1 - 3 * t / 4) * sB T j := by gcongr
+      _ = _ := by ring
+  have hIV : ∑ k ∈ bandS T Km, ∑ j ∈ Finset.range (Jm + 1), tIV (2 * T) ε t k j ≤
+      rateIVc (2 * T) ε t Km Jm :=
+    (Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) fun k _ _ =>
+      Finset.sum_nonneg fun j _ => tIV_nonneg hT2 ε t k j).trans
+      (sum_tIV_le hT2 hε0 ht0 ht1 Km Jm)
+  calc ∑ k ∈ bandS T Km, ∑ j ∈ Finset.range (Jm + 1), tG t T (nuIVB T ε) k j
+      ≤ ∑ k ∈ bandS T Km, ∑ j ∈ Finset.range (Jm + 1),
+          (tB t T k j + c * tIV (2 * T) ε t k j) :=
+        Finset.sum_le_sum fun k _ => Finset.sum_le_sum fun j _ => hterm k j
+    _ = ∑ k ∈ bandS T Km, ∑ j ∈ Finset.range (Jm + 1), tB t T k j +
+          c * ∑ k ∈ bandS T Km, ∑ j ∈ Finset.range (Jm + 1), tIV (2 * T) ε t k j := by
+        simp only [Finset.sum_add_distrib, Finset.mul_sum]
+    _ ≤ rateB t T + c * rateIVc (2 * T) ε t Km Jm := by
+        gcongr
+        exact sum_tB_le ht0 hT Km Jm
+    _ = _ := rfl
+
+end RateBIV
+
 end MathlibExt.Analysis.Scattering.HabermanAvgPieceIV3D
