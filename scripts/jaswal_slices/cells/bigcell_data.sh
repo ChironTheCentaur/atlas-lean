@@ -19,6 +19,8 @@ BL=${BIGCELL_LIST:-$G4/bigcell/BIGCELL.tsv}; DEP=${DEP:-/tmp/dep/sphere-packing-
 AC=$(git rev-parse HEAD); [ -z "$(git status --porcelain --untracked-files=no scripts/jaswal_slices)" ] || { echo "scripts not committed"; exit 1; }
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; mkdir -p "$T/tree" "$T/planted" "$T/gen"
 printf 'cell\tslice\tpiece\test_MB\ttier\tform\tsha256\tatlas_commit\tmodule\n' > "$T/CELLS.tsv"
+# the list grows while this runs (helpers append): every step reads one snapshot of it
+S=$(mktemp); cp "$BL" "$S"; BL=$S; trap 'rm -rf "$T" "$S"' EXIT
 PL=${2:-}; CL=${CLOUD_LIST:-$G4/bigcell/CLOUD.tsv}
 [ -s "$CL" ] || printf 'slice\tpiece\tcell\tmax_piece_fields\n' > "$CL"
 # cloud: a cell that fits once split (see above); the cell's row goes to CLOUD_LIST once (flock)
