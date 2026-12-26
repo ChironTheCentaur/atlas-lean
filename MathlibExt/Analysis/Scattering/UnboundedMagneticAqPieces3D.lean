@@ -31,6 +31,7 @@ open MathlibExt.Analysis.Scattering.HabermanDyadicSlob3D
 open MathlibExt.Analysis.Scattering.UnboundedMagneticUniformA3D
 open MathlibExt.Analysis.Scattering.UnboundedMagneticUniformQ3D
 open MathlibExt.Analysis.Scattering.UnboundedMagneticUniformQ1A3D
+open MathlibExt.Analysis.Scattering.UnboundedMagneticStability3D (slobNorm)
 open Real Filter Topology LineDeriv
 
 local notation "R3" => EuclideanSpace ℝ (Fin 3)
@@ -613,6 +614,86 @@ theorem fourier_fderiv_apply {b : R3 → ℂ} (hb : Integrable b) (hbd : Differe
   push_cast
   ring
 
+/-- **Fourier product rule**, second factor any `C¹` function with `f₂`, `∇f₂` bounded. -/
+theorem fourier_deriv_mul_gen {G1 f2 : R3 → ℂ} (h1 : Integrable G1)
+    (hv1 : Integrable (fun ξ => ‖ξ‖ * ‖G1 ξ‖)) (hf1 : Integrable (𝓕⁻ G1))
+    (hd1 : ∀ e, Integrable (𝓕⁻ (dMul e G1))) (hf2 : Differentiable ℝ f2) {B B' : ℝ}
+    (hB : ∀ x, ‖f2 x‖ ≤ B) (hB' : ∀ x, ‖fderiv ℝ f2 x‖ ≤ B') (e ξ : R3) :
+    𝓕 (fun x => 𝓕⁻ (dMul e G1) x * f2 x + 𝓕⁻ G1 x * fderiv ℝ f2 x e) ξ =
+      (2 * π * Complex.I) * (inner ℝ ξ e : ℝ) * 𝓕 (fun x => 𝓕⁻ G1 x * f2 x) ξ := by
+  choose L1 hL1 hL1e using hasFDerivAt_fourierInv h1 hv1
+  have hL1e' : ∀ x e, L1 x e = 𝓕⁻ (dMul e G1) x := hL1e
+  set f1 := 𝓕⁻ G1
+  set φ : R3 → ℂ := fun x => f1 x * f2 x
+  have hφd : ∀ x, HasFDerivAt φ (f1 x • fderiv ℝ f2 x + f2 x • L1 x) x :=
+    fun x => (hL1 x).mul (hf2 x).hasFDerivAt
+  have hfd : fderiv ℝ φ = fun x => f1 x • fderiv ℝ f2 x + f2 x • L1 x :=
+    funext fun x => (hφd x).fderiv
+  have hdiff : Differentiable ℝ φ := fun x => (hφd x).differentiableAt
+  have hφ : Integrable φ :=
+    hf1.mul_bdd (c := B) hf2.continuous.aestronglyMeasurable (Filter.Eventually.of_forall hB)
+  have hφ' : Integrable (fderiv ℝ φ) := by
+    have hsum : Integrable (fun x => B' * ‖f1 x‖ +
+        B * ∑ j, ‖𝓕⁻ (dMul (EuclideanSpace.single j (1 : ℝ)) G1) x‖) :=
+      (hf1.norm.const_mul B').add ((integrable_finsetSum _ fun j _ => (hd1 _).norm).const_mul B)
+    refine hsum.mono' (measurable_fderiv ℝ φ).aestronglyMeasurable
+      (Filter.Eventually.of_forall fun x => ?_)
+    rw [hfd]
+    calc ‖f1 x • fderiv ℝ f2 x + f2 x • L1 x‖ ≤ ‖f1 x‖ * ‖fderiv ℝ f2 x‖ + ‖f2 x‖ * ‖L1 x‖ := by
+          refine (norm_add_le _ _).trans ?_; rw [norm_smul, norm_smul]
+      _ ≤ ‖f1 x‖ * B' + B * ∑ j, ‖𝓕⁻ (dMul (EuclideanSpace.single j (1 : ℝ)) G1) x‖ := by
+          have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB 0)
+          have hL : ‖L1 x‖ ≤ ∑ j, ‖𝓕⁻ (dMul (EuclideanSpace.single j (1 : ℝ)) G1) x‖ :=
+            (opNorm_le_sum_basis _).trans (le_of_eq (Finset.sum_congr rfl fun j _ => by
+              rw [hL1e' x]))
+          exact add_le_add (mul_le_mul_of_nonneg_left (hB' x) (norm_nonneg _))
+            (mul_le_mul (hB x) hL (norm_nonneg _) hB0)
+      _ = _ := by ring
+  have hF := congrArg (fun T => T ξ e) (fourier_fderiv hφ hdiff hφ')
+  simp only [VectorFourier.fourierSMulRight_apply] at hF
+  have hint : Integrable (fun x : R3 => 𝐞 (-inner ℝ x ξ) • fderiv ℝ φ x) :=
+    (hφ'.norm).mono' (((Real.continuous_fourierChar.comp (by fun_prop :
+        Continuous fun x : R3 => -inner ℝ x ξ)).aestronglyMeasurable).smul
+        (measurable_fderiv ℝ φ).aestronglyMeasurable)
+      (Filter.Eventually.of_forall fun x => by rw [Circle.smul_def, norm_smul, Circle.norm_coe, one_mul])
+  rw [Real.fourier_eq, ContinuousLinearMap.integral_apply hint] at hF
+  have hlhs : 𝓕 (fun x => 𝓕⁻ (dMul e G1) x * f2 x + 𝓕⁻ G1 x * fderiv ℝ f2 x e) ξ =
+      ∫ x, (𝐞 (-inner ℝ x ξ) • fderiv ℝ φ x) e := by
+    rw [Real.fourier_eq]
+    refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
+    rw [hfd]
+    simp only [Circle.smul_def, f1]
+    simp
+    rw [hL1e']
+    ring
+  rw [hlhs, hF]
+  rw [show ((-innerSL ℝ) ξ) e = -inner ℝ ξ e from rfl]
+  simp only [smul_eq_mul, φ, f1, Complex.real_smul]
+  push_cast
+  ring
+
+/-- **`aqW_ibp_amp`**: `aqW_ibp` for ladder pieces `fᵢ = mcut m_q c_q gᵢ` against a `C¹` amplitude `b`
+with `b`, `∇b` bounded, `dβᵢ = ∂ᵢ b`. -/
+theorem aqW_ibp_amp {cq : ℝ} (hcq : 0 < cq) (mq : 𝓢(R3, ℂ)) (f0 : R3 → ℂ)
+    {g : Fin 3 → R3 → ℂ} (hg : ∀ i, Integrable (g i)) {b : R3 → ℂ} (hbd : Differentiable ℝ b)
+    {B B' : ℝ} (hB : ∀ x, ‖b x‖ ≤ B) (hB' : ∀ x, ‖fderiv ℝ b x‖ ≤ B') {S : Set R3}
+    (hS : MeasurableSet S) (v : 𝓢(R3, ℂ)) :
+    aqW f0 (fun i => mcut mq cq (g i)) b (fun i x => fderiv ℝ b x (habE i)) (vCut S v)
+      (vCutD S v) =
+      tri f0 b (vCut S v) + ∑ i, tri (mcutD mq cq (g i) i) b (vCut S v) := by
+  have hbt : MemLp b ⊤ volume :=
+    memLp_top_of_bound hbd.continuous.aestronglyMeasurable B (Filter.Eventually.of_forall hB)
+  have hdbt : ∀ i, MemLp (fun x => fderiv ℝ b x (habE i)) ⊤ volume := fun i =>
+    memLp_top_of_bound (measurable_fderiv_apply_const ℝ b (habE i)).aestronglyMeasurable
+      B' (Filter.Eventually.of_forall fun x => by
+        refine ((fderiv ℝ b x).le_opNorm _).trans ?_
+        rw [norm_habE, mul_one]; exact hB' x)
+  refine aqW_ibp (fun i => integrable_mcut hcq mq (hg i))
+    (fun i => integrable_fourierInv_dMul_piece _ hcq mq (hg i)) hbt hdbt (fun i ξ => ?_) hS v
+  exact fourier_deriv_mul_gen (integrable_piece hcq mq (hg i)) (moment_piece hcq mq (hg i))
+    (integrable_mcut hcq mq (hg i)) (fun e => integrable_fourierInv_dMul_piece e hcq mq (hg i))
+    hbd hB hB' (habE i) ξ
+
 /-! ### The decomposition -/
 
 open MathlibExt.Analysis.Scattering.BoundedMagneticCalderonStatement3D in
@@ -746,5 +827,320 @@ theorem qPair_eq_pieces {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (K J : ℕ) (ε
   rw [Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun j _ => hE k j]
   simp only [Finset.sum_add_distrib, aqI, aqII, aqIII, aqIV, aqV]
   ring
+
+/-! ### Bound: the high-modulation piece `HM` (H:l.700-715) -/
+
+theorem tri_le {f β w : R3 → ℂ} (hf : AEStronglyMeasurable f volume)
+    (hβ : AEStronglyMeasurable β volume) (hw : AEStronglyMeasurable w volume) :
+    ‖tri f β w‖ₑ ≤ eLpNorm f 3 volume * (eLpNorm β 6 volume * eLpNorm w 2 volume) := by
+  refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
+  have hwc : AEStronglyMeasurable (fun x => conj (w x)) volume :=
+    Complex.continuous_conj.comp_aestronglyMeasurable hw
+  calc ∫⁻ x, ‖f x * β x * conj (w x)‖ₑ = ∫⁻ x, ‖f x‖ₑ * (‖β x‖ₑ * ‖conj (w x)‖ₑ) := by
+        congr 1; funext x; rw [eNorm_mul, eNorm_mul, mul_assoc]
+    _ ≤ eLpNorm f 3 volume * (eLpNorm β 6 volume * eLpNorm (fun x => conj (w x)) 2 volume) :=
+        lintegral_mul_mul_le hf hβ hwc
+    _ = _ := by rw [eLpNorm_conj]
+
+theorem tri_add_left {f1 f2 β w : R3 → ℂ} (h1 : Integrable f1) (h2 : Integrable f2)
+    (hβ : MemLp β ⊤ volume) (hw : MemLp w ⊤ volume) :
+    tri (f1 + f2) β w = tri f1 β w + tri f2 β w := by
+  unfold tri
+  rw [← integral_add (integrable_tri h1 hβ hw) (integrable_tri h2 hβ hw)]
+  congr 1; funext x; simp only [Pi.add_apply]; ring
+
+theorem aqW_add_q {f0 f0' : R3 → ℂ} {f f' : Fin 3 → R3 → ℂ} {β : R3 → ℂ}
+    {dβ : Fin 3 → R3 → ℂ} {w : R3 → ℂ} {dw : Fin 3 → R3 → ℂ} (h0 : Integrable f0)
+    (h0' : Integrable f0') (hf : ∀ i, Integrable (f i)) (hf' : ∀ i, Integrable (f' i))
+    (hβ : MemLp β ⊤ volume) (hdβ : ∀ i, MemLp (dβ i) ⊤ volume) (hw : MemLp w ⊤ volume)
+    (hdw : ∀ i, MemLp (dw i) ⊤ volume) :
+    aqW (f0 + f0') (fun i => f i + f' i) β dβ w dw =
+      aqW f0 f β dβ w dw + aqW f0' f' β dβ w dw := by
+  simp only [aqW]
+  rw [tri_add_left h0 h0' hβ hw]
+  have : ∀ i, tri (f i + f' i) (dβ i) w + tri (f i + f' i) β (dw i) =
+      (tri (f i) (dβ i) w + tri (f i) β (dw i)) + (tri (f' i) (dβ i) w + tri (f' i) β (dw i)) :=
+    fun i => by
+      rw [show (f i + f' i) = f i + f' i from rfl, tri_add_left (hf i) (hf' i) (hdβ i) hw,
+        tri_add_left (hf i) (hf' i) hβ (hdw i)]; ring
+  simp only [this, Finset.sum_add_distrib]; ring
+
+theorem vCut_compl_eq (τ : ℝ) (F : HabFrame) (u : 𝓢(R3, ℂ)) :
+    vCut (habLow τ F)ᶜ u = habHighPart τ F (𝓕 u : 𝓢(R3, ℂ)) := rfl
+
+theorem eLpNorm_vCut_high_le {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (v : 𝓢(R3, ℂ)) :
+    eLpNorm (vCut (habLow τ F)ᶜ v) 2 volume ≤
+      ENNReal.ofReal (3 * τ⁻¹) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ) := by
+  rw [vCut_compl_eq]
+  refine (rpow_half_le_of_sq_le (eLpNorm_habHighPart_two_sq_le hτ F v)).trans ?_
+  gcongr
+  rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  rw [show 3 * τ⁻¹ = (9 / τ ^ 2) ^ (1 / 2 : ℝ) by
+    rw [div_eq_mul_inv, Real.mul_rpow (by norm_num) (by positivity), ← Real.sqrt_eq_rpow,
+      show (9 : ℝ) = 3 ^ 2 by norm_num, Real.sqrt_sq (by norm_num), ← inv_pow,
+      ← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
+    norm_num]
+  exact Real.rpow_le_rpow (by positivity) (by gcongr; norm_num) (by norm_num)
+
+theorem eLpNorm_vCutD_high_le {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (v : 𝓢(R3, ℂ)) (i : Fin 3) :
+    eLpNorm (vCutD (habLow τ F)ᶜ v i) 2 volume ≤
+      ENNReal.ofReal 9 * habX τ F (1 / 2) v ^ (1 / 2 : ℝ) := by
+  rw [vCutD, vCut_compl_eq]
+  refine (rpow_half_le_of_sq_le (eLpNorm_habHighPart_deriv_two_sq_le hτ F v (habE i))).trans ?_
+  gcongr
+  rw [norm_habE, ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  calc (80 * (1 : ℝ) ^ 2) ^ (1 / 2 : ℝ) ≤ (81 : ℝ) ^ (1 / 2 : ℝ) :=
+        Real.rpow_le_rpow (by norm_num) (by norm_num) (by norm_num)
+    _ = 9 := by
+        rw [← Real.sqrt_eq_rpow, show (81 : ℝ) = 9 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+
+theorem mDer_zero (e : R3) (m : 𝓢(R3, ℂ)) : mDer e m 0 = 0 := by
+  rw [mDer_apply]; simp
+
+theorem mcutD_eq {c : ℝ} (hc : 0 < c) (m : 𝓢(R3, ℂ)) (g : R3 → ℂ) (i : Fin 3) :
+    mcutD m c g i = (c : ℂ) • mcut (mDer (habE i) m) c g := by
+  rw [mcutD, dMul_piece _ hc, fourierInv_const_mul]; rfl
+
+/-- Bernstein for the derivative of a low piece: `‖∂ᵢ (mcut m c g)‖₃ ≤ c · K c^{-s} D_s(g)^{1/3}`. -/
+theorem eLpNorm_mcutD_le {s c : ℝ} (hs0 : -1 < s) (hs1 : s ≤ 1) (hc : 0 < c) (m : 𝓢(R3, ℂ))
+    {g : R3 → ℂ} (hg : Integrable g) (i : Fin 3) :
+    eLpNorm (mcutD m c g i) 3 volume ≤ ENNReal.ofReal c *
+      (kerW s (𝓕⁻ (⇑(mDer (habE i) m) : R3 → ℂ)) ^ (2 / 3 : ℝ) * ENNReal.ofReal (c ^ (-s)) *
+        slobD s g ^ (1 / 3 : ℝ)) := by
+  rw [mcutD_eq hc, eLpNorm_const_smul, show ‖(c : ℂ)‖ₑ = ENNReal.ofReal c by
+    rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg hc.le]]
+  gcongr
+  exact eLpNorm_mcut_le hs0 hs1 hc _ (mDer_zero _ _) hg
+
+/-- **HM on every frame** (Haberman's high-modulation estimate, H:l.700-715): for `0 < t ≤ 1`,
+`|HM| ≤ C τ^{-t} (‖g₀‖₃ + Σ D_t(gᵢ)^{1/3}) (‖b‖₆ + τ⁻¹ Σ ‖∂ᵢb‖₆) X(v)^½`. -/
+theorem aqHM_le {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) :
+    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ {τ : ℝ}, 1 ≤ τ → ∀ (F : HabFrame) {g0 : R3 → ℂ}
+      {g : Fin 3 → R3 → ℂ} {b : R3 → ℂ} {db : Fin 3 → R3 → ℂ}, Integrable g0 →
+      (∀ i, Integrable (g i)) → Differentiable ℝ b → ∀ {B B' : ℝ}, (∀ x, ‖b x‖ ≤ B) →
+      (∀ x, ‖fderiv ℝ b x‖ ≤ B') → (∀ i, db i = fun x => fderiv ℝ b x (habE i)) →
+      ∀ v : 𝓢(R3, ℂ),
+      ‖aqHM τ F g0 g b db v‖ₑ ≤ C * ENNReal.ofReal (τ ^ (-t)) *
+        (eLpNorm g0 3 volume + ∑ i, slobD t (g i) ^ (1 / 3 : ℝ)) *
+        (eLpNorm b 6 volume + ENNReal.ofReal τ⁻¹ * ∑ i, eLpNorm (db i) 6 volume) *
+        habX τ F (1 / 2) v ^ (1 / 2 : ℝ) := by
+  set Kd : Fin 3 → ℝ≥0∞ := fun i => kerW t (𝓕⁻ (⇑(mDer (habE i) lpBump) : R3 → ℂ)) ^ (2 / 3 : ℝ)
+  set Wb := kerW t (𝓕⁻ (lpBump : R3 → ℂ)) ^ (2 / 3 : ℝ)
+  have hKd : ∀ i, Kd i ≠ ⊤ := fun i => by
+    have : kerW t (𝓕⁻ (⇑(mDer (habE i) lpBump) : R3 → ℂ)) < ⊤ := by
+      rw [← SchwartzMap.fourierInv_coe]; exact kerW_lt_top (by linarith) ht1 _
+    exact ENNReal.rpow_ne_top_of_nonneg (by norm_num) this.ne
+  have hWb : Wb ≠ ⊤ := by
+    have : kerW t (𝓕⁻ (lpBump : R3 → ℂ)) < ⊤ := by
+      rw [← SchwartzMap.fourierInv_coe]; exact kerW_lt_top (by linarith) ht1 _
+    exact ENNReal.rpow_ne_top_of_nonneg (by norm_num) this.ne
+  refine ⟨3 + 3 * ∑ i, Kd i + 36 * Wb, by
+    refine ENNReal.add_ne_top.2 ⟨ENNReal.add_ne_top.2 ⟨by norm_num, ENNReal.mul_ne_top
+      (by norm_num) (ENNReal.sum_ne_top.2 fun i _ => hKd i)⟩, ENNReal.mul_ne_top (by norm_num) hWb⟩,
+    ?_⟩
+  intro τ hτ1 F g0 g b db hg0 hg hbd B B' hB hB' hdb v
+  have hτ : 0 < τ := by linarith
+  set T := ENNReal.ofReal (τ ^ (-t))
+  set Xh := habX τ F (1 / 2) v ^ (1 / 2 : ℝ)
+  set S := eLpNorm g0 3 volume + ∑ i, slobD t (g i) ^ (1 / 3 : ℝ)
+  set A := eLpNorm b 6 volume + ENNReal.ofReal τ⁻¹ * ∑ i, eLpNorm (db i) 6 volume
+  have hL := (measurableSet_habLow τ F).compl
+  set w := vCut (habLow τ F)ᶜ v
+  have hwt : MemLp w ⊤ volume := memLp_top_vCut hL v
+  have hdwt : ∀ i, MemLp (vCutD (habLow τ F)ᶜ v i) ⊤ volume := fun i => memLp_top_vCut hL _
+  have hbt : MemLp b ⊤ volume :=
+    memLp_top_of_bound hbd.continuous.aestronglyMeasurable B (Filter.Eventually.of_forall hB)
+  have hdbt : ∀ i, MemLp (db i) ⊤ volume := fun i => by
+    rw [hdb i]
+    exact memLp_top_of_bound (measurable_fderiv_apply_const ℝ b (habE i)).aestronglyMeasurable
+      B' (Filter.Eventually.of_forall fun x => by
+        refine ((fderiv ℝ b x).le_opNorm _).trans ?_
+        rw [norm_habE, mul_one]; exact hB' x)
+  have hlow : ∀ i, Integrable (lpLow τ (g i)) := fun i => integrable_mcut hτ lpBump (hg i)
+  have hhigh : ∀ i, Integrable (g i - lpLow τ (g i)) := fun i => (hg i).sub (hlow i)
+  -- the split
+  have hsplit : aqHM τ F g0 g b db v = aqW g0 (fun i => lpLow τ (g i)) b db w
+      (vCutD (habLow τ F)ᶜ v) + aqW 0 (fun i => g i - lpLow τ (g i)) b db w
+      (vCutD (habLow τ F)ᶜ v) := by
+    rw [← aqW_add_q hg0 (integrable_zero _ _ _) hlow hhigh hbt hdbt hwt hdwt, add_zero]
+    rw [aqHM, aqP_eq]
+    congr 1; funext i; abel
+  -- the low part, after moving the derivative
+  have hdb' : db = fun i x => fderiv ℝ b x (habE i) := funext hdb
+  have hlowE : aqW g0 (fun i => lpLow τ (g i)) b db w (vCutD (habLow τ F)ᶜ v) =
+      tri g0 b w + ∑ i, tri (mcutD lpBump τ (g i) i) b w := by
+    rw [hdb']; exact aqW_ibp_amp hτ lpBump g0 hg hbd hB hB' hL v
+  have hhighE : aqW 0 (fun i => g i - lpLow τ (g i)) b db w (vCutD (habLow τ F)ᶜ v) =
+      -∑ i, (tri (g i - lpLow τ (g i)) (db i) w + tri (g i - lpLow τ (g i)) b
+        (vCutD (habLow τ F)ᶜ v i)) := by
+    simp [aqW, tri]
+  -- norms
+  have hw2 := eLpNorm_vCut_high_le hτ F v
+  have hdw2 := eLpNorm_vCutD_high_le hτ F v
+  have hTinv : ENNReal.ofReal (3 * τ⁻¹) ≤ 3 * T := by
+    rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
+    refine mul_le_mul' le_rfl (ENNReal.ofReal_le_ofReal ?_)
+    rw [← Real.rpow_neg_one]
+    exact Real.rpow_le_rpow_of_exponent_le hτ1 (by linarith)
+  have hτ3 : ENNReal.ofReal τ * ENNReal.ofReal (3 * τ⁻¹) = 3 := by
+    rw [← ENNReal.ofReal_mul hτ.le, show τ * (3 * τ⁻¹) = 3 by field_simp, ENNReal.ofReal_ofNat]
+  have hDS : ∀ i, slobD t (g i) ^ (1 / 3 : ℝ) ≤ S := fun i =>
+    (Finset.single_le_sum (f := fun i => slobD t (g i) ^ (1 / 3 : ℝ)) (fun _ _ => bot_le)
+      (Finset.mem_univ i)).trans le_add_self
+  have hbA : eLpNorm b 6 volume ≤ A := le_self_add
+  have hdbA : ∀ i, ENNReal.ofReal τ⁻¹ * eLpNorm (db i) 6 volume ≤ A := fun i =>
+    (mul_le_mul' le_rfl (Finset.single_le_sum (f := fun i => eLpNorm (db i) 6 volume)
+      (fun _ _ => bot_le) (Finset.mem_univ i))).trans le_add_self
+  have hG3 : ∀ i, eLpNorm (g i - lpLow τ (g i)) 3 volume ≤ Wb * T * S := fun i =>
+    (eLpNorm_sub_lpLow_le (by linarith) ht1 hτ (hg i)).trans (by gcongr; exact hDS i)
+  have hwm : AEStronglyMeasurable w volume := hwt.aestronglyMeasurable
+  have e0 : ‖tri g0 b w‖ₑ ≤ 3 * T * S * A * Xh := by
+    calc ‖tri g0 b w‖ₑ ≤ eLpNorm g0 3 volume * (eLpNorm b 6 volume * eLpNorm w 2 volume) :=
+          tri_le hg0.aestronglyMeasurable hbt.aestronglyMeasurable hwm
+      _ ≤ S * (A * (3 * T * Xh)) := by
+          gcongr
+          · exact le_self_add
+          · exact hw2.trans (mul_le_mul' hTinv le_rfl)
+      _ = _ := by ring
+  have e1 : ∀ i, ‖tri (mcutD lpBump τ (g i) i) b w‖ₑ ≤ 3 * Kd i * T * S * A * Xh := by
+    intro i
+    calc ‖tri (mcutD lpBump τ (g i) i) b w‖ₑ ≤ eLpNorm (mcutD lpBump τ (g i) i) 3 volume *
+          (eLpNorm b 6 volume * eLpNorm w 2 volume) :=
+          tri_le (integrable_fourierInv_dMul_piece _ hτ lpBump (hg i)).aestronglyMeasurable
+            hbt.aestronglyMeasurable hwm
+      _ ≤ ENNReal.ofReal τ * (Kd i * T * S) * (A * (ENNReal.ofReal (3 * τ⁻¹) * Xh)) := by
+          gcongr
+          exact (eLpNorm_mcutD_le (by linarith) ht1 hτ lpBump (hg i) i).trans
+            (by gcongr; exact hDS i)
+      _ = (ENNReal.ofReal τ * ENNReal.ofReal (3 * τ⁻¹)) * Kd i * T * S * A * Xh := by ring
+      _ = _ := by rw [hτ3]
+  have e2 : ∀ i, ‖tri (g i - lpLow τ (g i)) (db i) w‖ₑ ≤ 3 * Wb * T * S * A * Xh := by
+    intro i
+    calc ‖tri (g i - lpLow τ (g i)) (db i) w‖ₑ ≤ eLpNorm (g i - lpLow τ (g i)) 3 volume *
+          (eLpNorm (db i) 6 volume * eLpNorm w 2 volume) :=
+          tri_le (hhigh i).aestronglyMeasurable (hdbt i).aestronglyMeasurable hwm
+      _ ≤ Wb * T * S * (eLpNorm (db i) 6 volume * (ENNReal.ofReal (3 * τ⁻¹) * Xh)) := by
+          gcongr; exact hG3 i
+      _ = 3 * Wb * T * S * (ENNReal.ofReal τ⁻¹ * eLpNorm (db i) 6 volume) * Xh := by
+          rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]; ring
+      _ ≤ _ := by gcongr; exact hdbA i
+  have e3 : ∀ i, ‖tri (g i - lpLow τ (g i)) b (vCutD (habLow τ F)ᶜ v i)‖ₑ ≤
+      9 * Wb * T * S * A * Xh := by
+    intro i
+    calc ‖tri (g i - lpLow τ (g i)) b (vCutD (habLow τ F)ᶜ v i)‖ₑ ≤
+          eLpNorm (g i - lpLow τ (g i)) 3 volume *
+            (eLpNorm b 6 volume * eLpNorm (vCutD (habLow τ F)ᶜ v i) 2 volume) :=
+          tri_le (hhigh i).aestronglyMeasurable hbt.aestronglyMeasurable
+            (hdwt i).aestronglyMeasurable
+      _ ≤ Wb * T * S * (A * (ENNReal.ofReal 9 * Xh)) := by
+          gcongr
+          · exact hG3 i
+          · exact hdw2 i
+      _ = _ := by rw [ENNReal.ofReal_ofNat]; ring
+  rw [hsplit, hlowE, hhighE]
+  calc ‖tri g0 b w + ∑ i, tri (mcutD lpBump τ (g i) i) b w + -∑ i,
+        (tri (g i - lpLow τ (g i)) (db i) w +
+          tri (g i - lpLow τ (g i)) b (vCutD (habLow τ F)ᶜ v i))‖ₑ
+      ≤ ‖tri g0 b w‖ₑ + ∑ i, ‖tri (mcutD lpBump τ (g i) i) b w‖ₑ +
+        ∑ i, (‖tri (g i - lpLow τ (g i)) (db i) w‖ₑ +
+          ‖tri (g i - lpLow τ (g i)) b (vCutD (habLow τ F)ᶜ v i)‖ₑ) := by
+        refine (eNorm_add_le _ _).trans (add_le_add ((eNorm_add_le _ _).trans
+          (add_le_add le_rfl (eNorm_sum_le _ _))) ?_)
+        rw [eNorm_neg]
+        exact (eNorm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => eNorm_add_le _ _)
+    _ ≤ 3 * T * S * A * Xh + ∑ i, 3 * Kd i * T * S * A * Xh +
+        ∑ i, (3 * Wb * T * S * A * Xh + 9 * Wb * T * S * A * Xh) := by
+        exact add_le_add (add_le_add e0 (Finset.sum_le_sum fun i _ => e1 i))
+          (Finset.sum_le_sum fun i _ => add_le_add (e2 i) (e3 i))
+    _ = (3 + 3 * ∑ i, Kd i + 36 * Wb) * T * S * A * Xh := by
+        simp only [Finset.sum_add_distrib, ← Finset.sum_mul, ← Finset.mul_sum, Finset.sum_const,
+          Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+        push_cast
+        ring
+
+/-! ### `HM` in the agreed form (`slobNorm`, `ampNorm`, support in a ball) -/
+
+/-- The data norm `M = slobNorm t g₀ + Σ slobNorm t gᵢ` of the agreed interface. -/
+def dataNorm (t : ℝ) (g0 : R3 → ℂ) (g : Fin 3 → R3 → ℂ) : ℝ≥0∞ :=
+  slobNorm t g0 + ∑ i, slobNorm t (g i)
+
+theorem slobD_rpow_le_slobNorm (t : ℝ) (f : R3 → ℂ) :
+    slobD t f ^ (1 / 3 : ℝ) ≤ slobNorm t f :=
+  le_add_self
+
+theorem eLpNorm_six_le_top {ρ : ℝ} {f : R3 → ℂ} (hf : AEStronglyMeasurable f volume)
+    (hs : Function.support f ⊆ Metric.closedBall 0 ρ) (hρ : ρ ≤ 1) :
+    eLpNorm f 6 volume ≤ volume (Metric.closedBall (0 : R3) 1) ^ (1 / 6 : ℝ) *
+      eLpNorm f ⊤ volume := by
+  rw [← eLpNorm_restrict_eq_of_support_subset hf hs]
+  refine (eLpNorm_le_eLpNorm_mul_rpow_measure_univ (q := ⊤) le_top hf.restrict).trans ?_
+  rw [mul_comm]
+  refine mul_le_mul' ?_ (eLpNorm_mono_measure _ Measure.restrict_le_self)
+  rw [Measure.restrict_apply_univ, show (1 / (6 : ℝ≥0∞).toReal - 1 / (⊤ : ℝ≥0∞).toReal) =
+    (1 / 6 : ℝ) by norm_num]
+  exact ENNReal.rpow_le_rpow (measure_mono (Metric.closedBall_subset_closedBall hρ))
+    (by norm_num)
+
+/-- **HM, agreed form**: `‖HM‖ₑ ≤ C τ^{-t} M ampNorm(τ, b) X(v)^½` for `b` supported in
+`closedBall 0 ρ`, `ρ ≤ 1`; rate `c = t`. -/
+theorem aqHM_le_amp {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) :
+    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ {τ : ℝ}, 1 ≤ τ → ∀ (F : HabFrame) {ρ : ℝ}, ρ ≤ 1 → ∀ {g0 : R3 → ℂ}
+      {g : Fin 3 → R3 → ℂ} {b : R3 → ℂ} {db : Fin 3 → R3 → ℂ}, Integrable g0 →
+      (∀ i, Integrable (g i)) → Differentiable ℝ b →
+      Function.support b ⊆ Metric.closedBall 0 ρ → ∀ {B B' : ℝ}, (∀ x, ‖b x‖ ≤ B) →
+      (∀ x, ‖fderiv ℝ b x‖ ≤ B') → (∀ i, db i = fun x => fderiv ℝ b x (habE i)) →
+      ∀ v : 𝓢(R3, ℂ),
+      ‖aqHM τ F g0 g b db v‖ₑ ≤ C * ENNReal.ofReal (τ ^ (-t)) * dataNorm t g0 g *
+        ampNorm τ b * habX τ F (1 / 2) v ^ (1 / 2 : ℝ) := by
+  obtain ⟨C, hC, h⟩ := aqHM_le ht0 ht1
+  set V := volume (Metric.closedBall (0 : R3) 1) ^ (1 / 6 : ℝ)
+  have hV : V ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg (by norm_num) measure_closedBall_lt_top.ne
+  refine ⟨C * (4 * V), ENNReal.mul_ne_top hC (ENNReal.mul_ne_top (by norm_num) hV), ?_⟩
+  intro τ hτ1 F ρ hρ g0 g b db hg0 hg hbd hsb B B' hB hB' hdb v
+  refine (h hτ1 F hg0 hg hbd hB hB' hdb v).trans ?_
+  have hS : eLpNorm g0 3 volume + ∑ i, slobD t (g i) ^ (1 / 3 : ℝ) ≤ dataNorm t g0 g :=
+    add_le_add le_self_add (Finset.sum_le_sum fun i _ => slobD_rpow_le_slobNorm t (g i))
+  have hsD : Function.support (fderiv ℝ b) ⊆ Metric.closedBall 0 ρ :=
+    (support_fderiv_subset ℝ).trans (closure_minimal hsb Metric.isClosed_closedBall)
+  have hdb6 : ∀ i, eLpNorm (db i) 6 volume ≤ V * eLpNorm (fderiv ℝ b) ⊤ volume := by
+    intro i
+    rw [hdb i]
+    refine (eLpNorm_six_le_top
+      (measurable_fderiv_apply_const ℝ b (habE i)).aestronglyMeasurable ?_ hρ).trans ?_
+    · intro x hx
+      refine hsD fun h0 => hx ?_
+      simp [h0]
+    · refine mul_le_mul' le_rfl (eLpNorm_mono (measurable_fderiv_apply_const ℝ b (habE i)).aestronglyMeasurable fun x => ?_)
+      refine ((fderiv ℝ b x).le_opNorm _).trans ?_
+      rw [norm_habE, mul_one]
+  have hA : eLpNorm b 6 volume + ENNReal.ofReal τ⁻¹ * ∑ i, eLpNorm (db i) 6 volume ≤
+      4 * V * ampNorm τ b := by
+    have hb6 := eLpNorm_six_le_top hbd.continuous.aestronglyMeasurable hsb hρ
+    calc eLpNorm b 6 volume + ENNReal.ofReal τ⁻¹ * ∑ i, eLpNorm (db i) 6 volume
+        ≤ V * eLpNorm b ⊤ volume + ENNReal.ofReal τ⁻¹ *
+            ∑ _i : Fin 3, V * eLpNorm (fderiv ℝ b) ⊤ volume :=
+          add_le_add hb6 (mul_le_mul' le_rfl (Finset.sum_le_sum fun i _ => hdb6 i))
+      _ = V * (eLpNorm b ⊤ volume + 3 * (ENNReal.ofReal τ⁻¹ *
+            eLpNorm (fderiv ℝ b) ⊤ volume)) := by
+          simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+          push_cast; ring
+      _ ≤ V * (4 * ampNorm τ b) := by
+          refine mul_le_mul' le_rfl ?_
+          have h1 : eLpNorm b ⊤ volume ≤ ampNorm τ b :=
+            le_self_add.trans (le_self_add.trans le_self_add)
+          have h2 : ENNReal.ofReal τ⁻¹ * eLpNorm (fderiv ℝ b) ⊤ volume ≤ ampNorm τ b :=
+            (le_add_self.trans le_self_add).trans le_self_add
+          calc eLpNorm b ⊤ volume + 3 * (ENNReal.ofReal τ⁻¹ * eLpNorm (fderiv ℝ b) ⊤ volume)
+              ≤ ampNorm τ b + 3 * ampNorm τ b := add_le_add h1 (mul_le_mul' le_rfl h2)
+            _ = 4 * ampNorm τ b := by ring
+      _ = _ := by ring
+  calc C * ENNReal.ofReal (τ ^ (-t)) * (eLpNorm g0 3 volume + ∑ i, slobD t (g i) ^ (1 / 3 : ℝ)) *
+        (eLpNorm b 6 volume + ENNReal.ofReal τ⁻¹ * ∑ i, eLpNorm (db i) 6 volume) *
+        habX τ F (1 / 2) v ^ (1 / 2 : ℝ)
+      ≤ C * ENNReal.ofReal (τ ^ (-t)) * dataNorm t g0 g * (4 * V * ampNorm τ b) *
+        habX τ F (1 / 2) v ^ (1 / 2 : ℝ) := by gcongr
+    _ = _ := by ring
 
 end MathlibExt.Analysis.Scattering.UnboundedMagneticAqPieces3D
