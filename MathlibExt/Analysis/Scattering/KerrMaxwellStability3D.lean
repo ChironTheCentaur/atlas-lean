@@ -12,7 +12,8 @@ public import MathlibExt.Analysis.Scattering.QuadGradWiener3D
 
 Line "Kerr coefficient in time-harmonic Maxwell" (paper step
 `diffraction-tomography/kerr/PAPER_STEP.md`, Theorem K, which passed an independent review with
-fixes on 2026-12-26). This file **fixes the statement** `KerrStabThmK : Prop`; it is **not proved here**.
+fixes on 2026-12-26). This file **fixes the statement** `KerrStabThmK : Prop`; it is **not proved
+here**.
 Later rungs (R1 forward problem, R2 Green identity and uniqueness, R3 polarization, R4 plane-wave
 design, R5 assembly, R6 a pair with `q ≠ q′`) must prove exactly this statement.
 
