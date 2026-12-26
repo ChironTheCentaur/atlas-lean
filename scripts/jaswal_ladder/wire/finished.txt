@@ -5,6 +5,9 @@
     'F21_6': ('cut', {
         'cells.tgz': '0e4a03d265c229afc12fdfdb7256a43422e5cd30d6cdf424ea3eb4a26e58d6c6',
     }),
+    'F21_7': ('cut', {
+        'cells.tgz': '1fb6398bfad50fc7fa092d7c672f356b7fe2e27517a2b79f860414dc49274a49',
+    }),
     'F21_8': ('linear', {
         'charts.tgz': 'b1463dc96e8e0b10142bf45a0e9b928d1ce5d9f0a93fc3dc8f7c647b4cc3f263',
         'tri.tgz': '4f405591c28c7d0d6751e0c9d15d4b9e73d6934b0fdc68c4226e5e676dce00f2',
