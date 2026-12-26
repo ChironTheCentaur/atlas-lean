@@ -60,7 +60,18 @@ def HabA2RateIn (s t ε₀ M : ℝ) (θ : 𝓢(R3, ℂ)) (ψ : R3 → ℂ) : Pro
         ∃ (SA M' K : ℝ) (mA : ℝ≥0∞), 0 ≤ SA ∧ 0 ≤ M' ∧ 0 ≤ K ∧
           SA + M' + K ≤ C * (1 + ρ) ^ n * (1 + L) ^ n ∧ mA ≠ ⊤ ∧
           mA.toReal ≤ C * (T ^ (-cA) + L ^ (-(2 : ℝ))) ∧
-          HabA2Block P₁ P₂ θ ψ (100 * T) T ρ SA M' K 1 mA
+          HabA2Block P₁ P₂ θ ψ (100 * T) T ρ SA M' K (9 / 10) mA
+
+/-- Statement pin: A2's block is taken at radius `9/10` (at `1` it is empty). -/
+theorem HabA2RateIn_radius (s t ε₀ M : ℝ) (θ : 𝓢(R3, ℂ)) (ψ : R3 → ℂ) :
+    HabA2RateIn s t ε₀ M θ ψ ↔
+  ∃ C cA T₀ : ℝ, ∃ n : ℕ, 0 ≤ C ∧ 0 < cA ∧ 1 ≤ T₀ ∧
+    ∀ P₁ P₂ : MagPot, HabMagClass ε₀ s t M P₁ → HabMagClass ε₀ s t M P₂ → RepFacts P₁ →
+      RepFacts P₂ → ∀ T : ℝ, T₀ ≤ T → ∀ ρ L : ℝ, 1 ≤ ρ → ρ ≤ T → 1 ≤ L →
+        ∃ (SA M' K : ℝ) (mA : ℝ≥0∞), 0 ≤ SA ∧ 0 ≤ M' ∧ 0 ≤ K ∧
+          SA + M' + K ≤ C * (1 + ρ) ^ n * (1 + L) ^ n ∧ mA ≠ ⊤ ∧
+          mA.toReal ≤ C * (T ^ (-cA) + L ^ (-(2 : ℝ))) ∧
+          HabA2Block P₁ P₂ θ ψ (100 * T) T ρ SA M' K (9 / 10) mA := Iff.rfl
 
 /-- **Named input (A1, to be removed via `a2Rep`)**: `HabA2Sq` on the class, at `t' = min(t, s)`. -/
 def HabA2SqIn (s t ε₀ M : ℝ) : Prop :=
@@ -245,7 +256,7 @@ theorem curlPairInput_of_rate {s : ℝ} (hs : 1 / 3 < s) (hs1 : s < 1)
     hA (repPot P₁) (repPot P₂) r₁ r₂ (repFacts_rep h₁) (repFacts_rep h₂) T hTa' ρ (T ^ lam) hρ1
       hρT hL1
   obtain ⟨η, β, hHB, hη, hβ⟩ := hRt f₁c f₂c f₁s f₂s f₁g0 f₁g f₂g0 f₂g hψ1 hψ0 hψb f₁m f₂m
-    (rq := 3 / 4) (Rq := 1) f₁d f₂d (by norm_num) (by norm_num) f₁v0 f₁v f₂v0 f₂v
+    (rq := 3 / 4) (Rq := 9 / 10) f₁d f₂d (by norm_num) (by norm_num) f₁v0 f₁v f₂v0 f₂v
     (habRateNorms_mono (hMn h₁ h₂) (le_add_of_nonneg_right (le_max_right _ _)))
     (habA2Sq_mono (hMq _ _ r₁ r₂ (repFacts_rep h₁) (repFacts_rep h₂))
       ((le_max_left _ _).trans (le_add_of_nonneg_left hMn0)))

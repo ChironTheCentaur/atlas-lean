@@ -130,7 +130,7 @@ theorem curlPairInput_of_rate_a2_le {s : ℝ} (hs : 1 / 3 < s) (hs1 : s < 1)
     hA (repPot P₁) (repPot P₂) (habMagClass_repPot h₁e) (habMagClass_repPot h₂e) (repFacts_rep h₁) (repFacts_rep h₂) T hTa' ρ (T ^ lam) hρ1
       hρT hL1
   obtain ⟨η, β, hHB, hη, hβ⟩ := hRt f₁c f₂c f₁s f₂s f₁g0 f₁g f₂g0 f₂g hψ1 hψ0 hψb f₁m f₂m
-    (rq := 3 / 4) (Rq := 1) f₁d f₂d (by norm_num) (by norm_num) f₁v0 f₁v f₂v0 f₂v
+    (rq := 3 / 4) (Rq := 9 / 10) f₁d f₂d (by norm_num) (by norm_num) f₁v0 f₁v f₂v0 f₂v
     (habRateNorms_mono (hMn h₁ h₂) (le_add_of_nonneg_right ENNReal.toReal_nonneg))
     (repPot_g0_measurable P₁) (repPot_g_measurable P₁) (repPot_g0_measurable P₂)
     (repPot_g_measurable P₂) (hAr r₁ f₁m) (hAr r₂ f₂m)
