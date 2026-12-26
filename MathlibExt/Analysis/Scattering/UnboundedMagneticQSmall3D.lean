@@ -156,7 +156,7 @@ theorem enorm_sub_conv_le_of_mean_one {s : ℝ} (hs : -1 < s) {k A : R3 → ℂ}
     have h2 : Integrable (fun y => k y * A x) := hk.mul_const _
     simp_rw [mul_sub]
     rw [integral_sub hI h2, integral_mul_const, hk1, one_mul]; ring
-  rw [heq, enorm_neg]
+  rw [heq, eNorm_neg]
   have hAx : AEMeasurable (fun y => A (x - y)) volume :=
     (hA.comp_measurePreserving ((volume : Measure R3).measurePreserving_sub_left x)).aemeasurable
   have hy0 : ∀ᵐ y ∂(volume : Measure R3), y ≠ 0 := by
@@ -221,7 +221,8 @@ theorem eLpNorm_sub_lpLow_le {s N : ℝ} (hs0 : -1 < s) (hs1 : s ≤ 1) (hN : 0 
   have hW : kerW s (𝓕⁻ (lpBump : R3 → ℂ)) < ⊤ := by
     rw [← SchwartzMap.fourierInv_coe]; exact kerW_lt_top hs0.le hs1 _
   have hWN : kerW s k ≠ ⊤ := by
-    simp only [k, lpKer]; rw [kerW_kerDil hs0 hN]; exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top hW.ne
+    simp only [k, lpKer]; rw [kerW_kerDil hs0 hN]
+    exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top hW.ne
   have hconv : (fun x => H x - lpLow N H x) = fun x => H x - ∫ y, k y * H (x - y) :=
     funext fun x => by rw [lpLow_eq_conv hN hH]
   have hmeas : AEStronglyMeasurable (fun x => H x - ∫ y, k y * H (x - y)) volume :=
@@ -264,7 +265,7 @@ def farK (s δ : ℝ) (z : R3) : ℝ≥0∞ :=
   {z : R3 | δ ≤ ‖z‖}.indicator (fun z => (‖z‖ₑ ^ (3 + 3 * s))⁻¹) z
 
 theorem measurable_farK (s δ : ℝ) : Measurable (farK s δ) :=
-  (measurable_enorm.pow_const _).inv.indicator (measurableSet_le measurable_const measurable_norm)
+  (measurable_eNorm.pow_const _).inv.indicator (measurableSet_le measurable_const measurable_norm)
 
 /-- `∫_{|z| ≥ δ} |z|^{-(3+3s)} dz = 4π δ^{-3s} / (3s)`. -/
 theorem lintegral_farK {s δ : ℝ} (hs : 0 < s) (hδ : 0 < δ) :
@@ -307,7 +308,7 @@ theorem lintegral_farK {s δ : ℝ} (hs : 0 < s) (hδ : 0 < δ) :
   rw [lintegral_const, sph_univ, ← ENNReal.ofReal_mul (by positivity), mul_comm]
 
 theorem farK_neg (s δ : ℝ) (z : R3) : farK s δ (-z) = farK s δ z := by
-  simp only [farK, indicator_apply, mem_ofPred_eq, norm_neg, enorm_neg]
+  simp only [farK, indicator_apply, mem_ofPred_eq, norm_neg, eNorm_neg]
 
 /-- Pointwise interpolation of the Slobodeckij integrand. -/
 theorem slob_integrand_le {s s₂ δ : ℝ} (hs : 0 < s) (hss : s ≤ s₂) (hδ : 0 < δ) (a b : ℂ)
@@ -319,19 +320,19 @@ theorem slob_integrand_le {s s₂ δ : ℝ} (hs : 0 < s) (hss : s ≤ s₂) (hδ
   by_cases hxy : x = y
   · subst hxy
     by_cases hab : a - b = 0
-    · rw [hab, enorm_zero, ENNReal.zero_rpow_of_pos (by norm_num), ENNReal.zero_div]; exact bot_le
+    · rw [hab, eNorm_zero, ENNReal.zero_rpow_of_pos (by norm_num), ENNReal.zero_div]; exact bot_le
     · -- `‖x - x‖ = 0 < δ`, the near case with `r = 0` gives `⊤` on both sides
       have hr : r = 0 := by simp [r]
       have h1 : r ^ (3 + 3 * s₂) = 0 := by rw [hr]; exact ENNReal.zero_rpow_of_pos (by linarith)
       have hne : ‖a - b‖ₑ ^ (3 : ℝ) ≠ 0 := by
         have : ‖a - b‖ₑ ≠ 0 := by simpa using hab
-        exact (ENNReal.rpow_pos (pos_iff_ne_zero.2 this) enorm_ne_top).ne'
+        exact (ENNReal.rpow_pos (pos_iff_ne_zero.2 this) eNorm_ne_top).ne'
       have hd : ENNReal.ofReal (δ ^ (3 * (s₂ - s))) ≠ 0 := by
         rw [ENNReal.ofReal_ne_zero_iff]; exact Real.rpow_pos_of_pos hδ _
       rw [h1, ENNReal.div_zero hne, ENNReal.mul_top hd]
       exact le_top.trans le_self_add
   have hr0 : r ≠ 0 := by simpa [r, sub_eq_zero] using hxy
-  have hrt : r ≠ ⊤ := enorm_ne_top
+  have hrt : r ≠ ⊤ := eNorm_ne_top
   by_cases hnear : ‖x - y‖ < δ
   · refine le_trans ?_ le_self_add
     have hsplit : r ^ (3 + 3 * s₂) = r ^ (3 + 3 * s) * r ^ (3 * (s₂ - s)) := by
@@ -360,7 +361,7 @@ theorem slob_integrand_le {s s₂ δ : ℝ} (hs : 0 < s) (hss : s ≤ s₂) (hδ
     rw [hfar, ENNReal.div_eq_inv_mul, mul_comm]
     gcongr
     calc ‖a - b‖ₑ ^ (3 : ℝ) ≤ (‖a‖ₑ + ‖b‖ₑ) ^ (3 : ℝ) := by
-          gcongr; exact enorm_sub_le
+          gcongr; exact eNorm_sub_le
       _ ≤ (2 : ℝ≥0∞) ^ ((3 : ℝ) - 1) * (‖a‖ₑ ^ (3 : ℝ) + ‖b‖ₑ ^ (3 : ℝ)) :=
           ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ (by norm_num)
       _ = _ := by
@@ -376,7 +377,7 @@ theorem slobD_le_interp {s s₂ δ : ℝ} (hs : 0 < s) (hss : s ≤ s₂) (hδ :
   set G : R3 → ℝ≥0∞ := fun x => ‖g x‖ₑ ^ (3 : ℝ)
   set K := farK s δ
   set IK := ∫⁻ z, K z
-  have hG : AEMeasurable G volume := hg.aemeasurable.enorm.pow_const _
+  have hG : AEMeasurable G volume := hg.aemeasurable.eNorm.pow_const _
   have hK : Measurable K := measurable_farK s δ
   have hKx : ∀ x : R3, Measurable fun y : R3 => K (x - y) :=
     fun x => hK.comp (measurable_const.sub measurable_id)
@@ -532,7 +533,7 @@ theorem slobD_conv_le (s : ℝ) {k A : R3 → ℂ} (hk : Measurable k) (hki : In
 /-! ### The Slobodeckij integral of the high part -/
 
 /-- `D_s(f − h) ≤ 4 (D_s f + D_s h)`. -/
-theorem slobD_sub_le (s : ℝ) {f h : R3 → ℂ} (hf : Measurable f) (hh : Measurable h) :
+theorem slobD_sub_le (s : ℝ) {f h : R3 → ℂ} (hf : Measurable f) :
     slobD s (fun x => f x - h x) ≤ 4 * (slobD s f + slobD s h) := by
   have hpt : ∀ x y, ‖(f x - h x) - (f y - h y)‖ₑ ^ (3 : ℝ) / ‖x - y‖ₑ ^ (3 + 3 * s) ≤
       4 * (‖f x - f y‖ₑ ^ (3 : ℝ) / ‖x - y‖ₑ ^ (3 + 3 * s) +
@@ -543,7 +544,7 @@ theorem slobD_sub_le (s : ℝ) {f h : R3 → ℂ} (hf : Measurable f) (hh : Meas
     calc ‖(f x - h x) - (f y - h y)‖ₑ ^ (3 : ℝ) ≤ (‖f x - f y‖ₑ + ‖h x - h y‖ₑ) ^ (3 : ℝ) := by
           gcongr
           rw [show (f x - h x) - (f y - h y) = (f x - f y) - (h x - h y) by ring]
-          exact enorm_sub_le
+          exact eNorm_sub_le
       _ ≤ (2 : ℝ≥0∞) ^ ((3 : ℝ) - 1) * (‖f x - f y‖ₑ ^ (3 : ℝ) + ‖h x - h y‖ₑ ^ (3 : ℝ)) :=
           ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ (by norm_num)
       _ = _ := by
@@ -565,7 +566,7 @@ theorem slobD_sub_le (s : ℝ) {f h : R3 → ℂ} (hf : Measurable f) (hh : Meas
     _ = _ := by
         rw [lintegral_const_mul' _ _ (by norm_num), lintegral_add_left hm2]
 
-theorem measurable_lpKer {N : ℝ} (hN : 0 < N) : Measurable (lpKer N) := by
+theorem measurable_lpKer (N : ℝ) : Measurable (lpKer N) := by
   have hc : Continuous (𝓕⁻ (lpBump : R3 → ℂ)) := by
     rw [← SchwartzMap.fourierInv_coe]; exact (𝓕⁻ lpBump : 𝓢(R3, ℂ)).continuous
   exact (continuous_const.mul (hc.comp (continuous_const_smul N))).measurable
@@ -576,7 +577,150 @@ theorem slobD_lpLow_le (s : ℝ) {N : ℝ} (hN : 0 < N) {H : R3 → ℂ} (hH : I
     slobD s (lpLow N H) ≤ (∫⁻ z, ‖𝓕⁻ (lpBump : R3 → ℂ) z‖ₑ) ^ (3 : ℝ) * slobD s H := by
   rw [show lpLow N H = fun x => ∫ z, lpKer N z * H (x - z) from funext (lpLow_eq_conv hN hH),
     ← lintegral_lpKer hN]
-  exact slobD_conv_le s (measurable_lpKer hN) (integrable_lpKer hN) hHm
+  exact slobD_conv_le s (measurable_lpKer N) (integrable_lpKer hN) hHm
     (integrable_lpKer_mul hN hH)
+
+theorem lintegral_cube_eq {g : R3 → ℂ} (hg : AEStronglyMeasurable g volume) :
+    ∫⁻ x, ‖g x‖ₑ ^ (3 : ℝ) = eLpNorm g 3 volume ^ (3 : ℝ) := by
+  rw [eLpNorm_eq_eLpNorm' (by norm_num) (by norm_num) hg,
+    show ((3 : ℝ≥0∞)).toReal = 3 by norm_num]
+  exact lintegral_rpow_eNorm_eq_rpow_eLpNorm' (by norm_num)
+
+/-- The constant in the high-part Slobodeckij bound. -/
+def highConst (s s₂ : ℝ) : ℝ≥0∞ :=
+  4 * (1 + (∫⁻ z, ‖𝓕⁻ (lpBump : R3 → ℂ) z‖ₑ) ^ (3 : ℝ)) +
+    8 * ENNReal.ofReal (4 * π / (3 * s)) *
+      (kerW s₂ (𝓕⁻ (lpBump : R3 → ℂ)) ^ (2 / 3 : ℝ)) ^ (3 : ℝ)
+
+theorem highConst_ne_top {s s₂ : ℝ} (hs₂0 : 0 ≤ s₂) (hs₂ : s₂ ≤ 1) : highConst s s₂ ≠ ⊤ := by
+  have hW : kerW s₂ (𝓕⁻ (lpBump : R3 → ℂ)) ≠ ⊤ := by
+    rw [← SchwartzMap.fourierInv_coe]; exact (kerW_lt_top (by linarith) hs₂ _).ne
+  unfold highConst
+  refine ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top (by norm_num) (ENNReal.add_ne_top.2
+    ⟨by norm_num, ENNReal.rpow_ne_top_of_nonneg (by norm_num)
+      lintegral_fourierInv_lpBump_lt_top.ne⟩), ENNReal.mul_ne_top (ENNReal.mul_ne_top
+      (by norm_num) ENNReal.ofReal_ne_top) (ENNReal.rpow_ne_top_of_nonneg (by norm_num)
+        (ENNReal.rpow_ne_top_of_nonneg (by norm_num) hW))⟩
+
+/-- **High part, Slobodeckij integral**: for `N ≥ 1` and `0 < s ≤ s₂ ≤ 1`,
+`D_s(H − H_{≤N}) ≤ N^{-3(s₂−s)} · c · D_{s₂}(H)`. -/
+theorem slobD_high_le {s s₂ N : ℝ} (hs : 0 < s) (hss : s ≤ s₂) (hs₂ : s₂ ≤ 1) (hN : 1 ≤ N)
+    {H : R3 → ℂ} (hH : Integrable H) (hHm : Measurable H) :
+    slobD s (fun x => H x - lpLow N H x) ≤
+      ENNReal.ofReal (N ^ (-(3 * (s₂ - s)))) * (highConst s s₂ * slobD s₂ H) := by
+  have hN0 : 0 < N := by linarith
+  set g := fun x => H x - lpLow N H x
+  set D := slobD s₂ H
+  set Kb := ∫⁻ z, ‖𝓕⁻ (lpBump : R3 → ℂ) z‖ₑ
+  set W := kerW s₂ (𝓕⁻ (lpBump : R3 → ℂ)) ^ (2 / 3 : ℝ)
+  have hgm : AEStronglyMeasurable g volume :=
+    hH.1.sub (continuous_lpLow hN0 hH).aestronglyMeasurable
+  have hi := slobD_le_interp hs hss (inv_pos.2 hN0) hgm
+  have hD2 : slobD s₂ g ≤ 4 * (1 + Kb ^ (3 : ℝ)) * D := by
+    calc slobD s₂ g ≤ 4 * (D + slobD s₂ (lpLow N H)) := slobD_sub_le s₂ (h := lpLow N H) hHm
+      _ ≤ 4 * (D + Kb ^ (3 : ℝ) * D) := by gcongr; exact slobD_lpLow_le s₂ hN0 hH hHm
+      _ = _ := by ring
+  have hL3 : ∫⁻ x, ‖g x‖ₑ ^ (3 : ℝ) ≤ (W * ENNReal.ofReal (N ^ (-s₂))) ^ (3 : ℝ) * D := by
+    rw [lintegral_cube_eq hgm]
+    calc eLpNorm g 3 volume ^ (3 : ℝ) ≤ (W * ENNReal.ofReal (N ^ (-s₂)) * D ^ (1 / 3 : ℝ)) ^
+          (3 : ℝ) := by
+          gcongr; exact eLpNorm_sub_lpLow_le (by linarith) hs₂ hN0 hH
+      _ = _ := by
+          rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← ENNReal.rpow_mul]; norm_num
+  have e1 : ENNReal.ofReal (N⁻¹ ^ (3 * (s₂ - s))) = ENNReal.ofReal (N ^ (-(3 * (s₂ - s)))) := by
+    rw [Real.inv_rpow hN0.le, Real.rpow_neg hN0.le]
+  have e2 : ENNReal.ofReal (4 * π * (N⁻¹ ^ (-(3 * s)) / (3 * s))) *
+      (ENNReal.ofReal (N ^ (-s₂))) ^ (3 : ℝ) =
+      ENNReal.ofReal (N ^ (-(3 * (s₂ - s)))) * ENNReal.ofReal (4 * π / (3 * s)) := by
+    rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num), ← ENNReal.ofReal_mul
+      (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+    congr 1
+    rw [← Real.rpow_mul hN0.le, Real.inv_rpow hN0.le, ← Real.rpow_neg hN0.le]
+    have : N ^ (-(-(3 * s))) * N ^ (-s₂ * 3) = N ^ (-(3 * (s₂ - s))) := by
+      rw [← Real.rpow_add hN0]; ring_nf
+    rw [← this]; field_simp
+  calc slobD s g ≤ ENNReal.ofReal (N⁻¹ ^ (3 * (s₂ - s))) * slobD s₂ g +
+        8 * ENNReal.ofReal (4 * π * (N⁻¹ ^ (-(3 * s)) / (3 * s))) *
+          ∫⁻ x, ‖g x‖ₑ ^ (3 : ℝ) := hi
+    _ ≤ ENNReal.ofReal (N⁻¹ ^ (3 * (s₂ - s))) * (4 * (1 + Kb ^ (3 : ℝ)) * D) +
+        8 * ENNReal.ofReal (4 * π * (N⁻¹ ^ (-(3 * s)) / (3 * s))) *
+          ((W * ENNReal.ofReal (N ^ (-s₂))) ^ (3 : ℝ) * D) := by gcongr
+    _ = _ := by
+        rw [e1, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num)]
+        unfold highConst
+        rw [show 8 * ENNReal.ofReal (4 * π * (N⁻¹ ^ (-(3 * s)) / (3 * s))) *
+            (W ^ (3 : ℝ) * ENNReal.ofReal (N ^ (-s₂)) ^ (3 : ℝ) * D) =
+            8 * (ENNReal.ofReal (4 * π * (N⁻¹ ^ (-(3 * s)) / (3 * s))) *
+              ENNReal.ofReal (N ^ (-s₂)) ^ (3 : ℝ)) * W ^ (3 : ℝ) * D by ring, e2]
+        ring
+
+/-- **High part of the gradient pairing** (Lemma U1 on `H − H_{≤N}`): for `N ≥ 1` and
+`s ≤ s₂ ≤ 1`, `|∫ (H − H_{≤N}) ∂_e u conj w| ≤ C N^{-(s₂−s)} D_{s₂}(H)^{1/3} X(u)^½ X(w)^½`. -/
+theorem habU1_grad_high {a s s₂ : ℝ} (ha14 : 1 / 4 < a) (ha3 : a < 1 / 3) (h1 : 1 - 2 * a < s)
+    (h2 : 1 / 3 < s) (hss : s ≤ s₂) (hs₂ : s₂ ≤ 1) (e : R3) :
+    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ {τ : ℝ}, 8 ≤ τ → ∀ (F : HabFrame) {N : ℝ}, 1 ≤ N →
+      ∀ {H : R3 → ℂ}, Integrable H → Measurable H → slobD s₂ H ≠ ⊤ → ∀ (u w : 𝓢(R3, ℂ)),
+      ‖∫ x, (H x - lpLow N H x) * (∂_{e} u) x * conj (w x)‖ₑ ≤
+        C * ENNReal.ofReal (N ^ (-(s₂ - s))) * slobD s₂ H ^ (1 / 3 : ℝ) *
+          (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) w ^ (1 / 2 : ℝ)) := by
+  have hs0 : 0 < s := by linarith
+  have hs1 : s ≤ 1 := hss.trans hs₂
+  obtain ⟨C, hC, hU⟩ := habU1_grad ha14 ha3 h1 h2 hs1 e
+  set W := kerW s₂ (𝓕⁻ (lpBump : R3 → ℂ)) ^ (2 / 3 : ℝ)
+  have hW : W ≠ ⊤ := by
+    refine ENNReal.rpow_ne_top_of_nonneg (by norm_num) ?_
+    rw [← SchwartzMap.fourierInv_coe]; exact (kerW_lt_top (by linarith) hs₂ _).ne
+  set M := highConst s s₂ ^ (1 / 3 : ℝ)
+  have hM : M ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg (by norm_num)
+    (highConst_ne_top (by linarith) hs₂)
+  refine ⟨C * (W + M), ENNReal.mul_ne_top hC (ENNReal.add_ne_top.2 ⟨hW, hM⟩), ?_⟩
+  intro τ hτ F N hN H hH hHm hD u w
+  have hN0 : 0 < N := by linarith
+  set g := fun x => H x - lpLow N H x
+  set D3 := slobD s₂ H ^ (1 / 3 : ℝ)
+  set r := ENNReal.ofReal (N ^ (-(s₂ - s)))
+  have hgm : AEStronglyMeasurable g volume :=
+    hH.1.sub (continuous_lpLow hN0 hH).aestronglyMeasurable
+  have hgi : Integrable g := hH.sub (integrable_lpLow hN0 hH)
+  -- L³ part
+  have hL : eLpNorm g 3 volume ≤ W * r * D3 := by
+    calc eLpNorm g 3 volume ≤ W * ENNReal.ofReal (N ^ (-s₂)) * D3 :=
+          eLpNorm_sub_lpLow_le (by linarith) hs₂ hN0 hH
+      _ ≤ W * r * D3 := by
+          refine mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
+            (ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow_of_exponent_le hN ?_)) (by positivity))
+            (by positivity)
+          linarith
+  -- Slobodeckij part
+  have hS : slobD s g ^ (1 / 3 : ℝ) ≤ M * r * D3 := by
+    calc slobD s g ^ (1 / 3 : ℝ) ≤
+          (ENNReal.ofReal (N ^ (-(3 * (s₂ - s)))) * (highConst s s₂ * slobD s₂ H)) ^
+            (1 / 3 : ℝ) := by
+          gcongr; exact slobD_high_le hs0 hss hs₂ hN hH hHm
+      _ = M * r * D3 := by
+          rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num),
+            ENNReal.mul_rpow_of_nonneg _ _ (by norm_num),
+            ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num),
+            ← Real.rpow_mul hN0.le]
+          have : -(3 * (s₂ - s)) * (1 / 3) = -(s₂ - s) := by ring
+          rw [this]; ring
+  have hD3 : D3 ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg (by norm_num) hD
+  have hgL : MemLp g 3 volume :=
+    have hlt : eLpNorm g 3 volume < ⊤ := hL.trans_lt (ENNReal.mul_lt_top
+      (ENNReal.mul_lt_top hW.lt_top ENNReal.ofReal_lt_top) hD3.lt_top)
+    hlt
+  have hgD : slobD s g ≠ ⊤ := by
+    have := hS.trans_lt (ENNReal.mul_lt_top (ENNReal.mul_lt_top hM.lt_top
+      ENNReal.ofReal_lt_top) hD3.lt_top)
+    intro htop; rw [htop, ENNReal.top_rpow_of_pos (by norm_num)] at this
+    exact lt_irrefl _ this
+  calc ‖∫ x, g x * (∂_{e} u) x * conj (w x)‖ₑ ≤
+        C * (eLpNorm g 3 volume + slobD s g ^ (1 / 3 : ℝ)) *
+          (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) w ^ (1 / 2 : ℝ)) :=
+        hU hτ F hgi hgL hgD u w
+    _ ≤ C * (W * r * D3 + M * r * D3) *
+          (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) w ^ (1 / 2 : ℝ)) := by
+        gcongr
+    _ = _ := by ring
 
 end MathlibExt.Analysis.Scattering.UnboundedMagneticQSmall3D
