@@ -302,4 +302,166 @@ theorem x2NormLe_wfunT {a : L1 Z3} (ha : IsOddC a) : X2NormLe (wfunT a) ‖a‖ 
   rw [L1.norm_eq a]
   exact Summable.tsum_le_tsum hb hs (L1.summable a)
 
+/-! ### The equation in `Q` -/
+
+/-- The data coefficients (weighted forms) represent `χ`, the `Aₖ` entries, `χv`, `χ∂ⱼv` on
+`[−π, π]³`; `χ = 1` on `K`; the `Aₖ` vanish off `K`. -/
+structure FourierRepT (aK : ℝ) (P : TCoeff N) (v χ : R3 → ℝ) (d : FwdDataT N) : Prop where
+  chi_one : ∀ x ∈ cubeK aK, χ x = 1
+  A_zero : ∀ k i j x, x ∉ cubeK aK → P k i j x = 0
+  rep_chi : ∀ x ∈ boxB, serF ⇑(uwL d.chi) x = χ x
+  rep_A : ∀ k i j, ∀ x ∈ boxB, serF ⇑(uwL (d.A k i j)) x = P k i j x
+  rep_V0 : ∀ x ∈ boxB, serF ⇑(uwL (d.V 0)) x = χ x * v x
+  rep_V : ∀ j : Fin 3, ∀ x ∈ boxB, serF ⇑(uwL (d.V j.succ)) x = χ x * pd j v x
+
+/-- `u = v + w`. -/
+def ufunT (v : R3 → ℝ) (a : L1 Z3) (x : R3) : ℝ := v x + wfunT a x
+
+lemma uwL_add (x y : L1 Z3) : uwL (x + y) = uwL x + uwL y := by
+  ext k; simp [uwL, add_div]
+
+lemma uwL_cvw (x y : L1 Z3) : uwL (cvw x y) = cv (uwL x) (uwL y) := by
+  ext k
+  have hwt : (wt k : ℂ) ≠ 0 := by exact_mod_cast (wt_pos k).ne'
+  simp only [uwL, cvw, L1.mk_apply]
+  field_simp
+
+lemma serF_uwL_cvw (x y : L1 Z3) (z : R3) :
+    serF ⇑(uwL (cvw x y)) z = serF ⇑(uwL x) z * serF ⇑(uwL y) z := by
+  rw [uwL_cvw, serF_cv]
+
+lemma serF_uwL_pwS (x : L1 Z3) (n : ℕ) (z : R3) :
+    serF ⇑(uwL (pwS x n)) z = serF ⇑(uwL x) z ^ (n + 1) := by
+  induction n with
+  | zero => simp [pwS]
+  | succ n ih => rw [pwS, serF_uwL_cvw, ih, pow_succ' _ (n + 1)]
+
+lemma uwL_Rm (i : Fin 3) (x : L1 Z3) : uwL (Rm i x) = Rm i (uwL x) := by
+  ext k
+  rw [Rm_apply]
+  simp only [uwL, L1.mk_apply, Rm_apply, Finset.sum_div, wt_flipE, mul_div_assoc]
+
+lemma serF_Rm (i : Fin 3) (c : L1 Z3) (z : R3) :
+    serF ⇑(Rm i c) z = ∑ s : Fin 3 → Bool, sgnEx i s * serF ⇑c (flipPt s z) := by
+  rw [Rm, serF_sum]
+  exact Finset.sum_congr rfl fun s _ => by rw [serF_smul, serF_reix_flipE]
+
+/-- The localized flux `Σₖ Σⱼ (Aₖ)ᵢⱼ (χu)^(k+1) (χ∂ⱼu)`. -/
+def floc (P : TCoeff N) (χ u : R3 → ℝ) (i : Fin 3) (x : R3) : ℝ :=
+  ∑ k : Fin N, ∑ j, P k i j x * ((χ x * u x) ^ (k.val + 1) * (χ x * pd j u x))
+
+section pde
+
+variable {aK : ℝ} {P : TCoeff N} {v χ : R3 → ℝ} {d : FwdDataT N} {a : L1 Z3}
+
+lemma serF_UopT_zero (har : IsRealC a) (hr : FourierRepT aK P v χ d) {x : R3} (hx : x ∈ boxB) :
+    serF ⇑(uwL (UopT d 0 a)) x = ((χ x * ufunT v a x : ℝ) : ℂ) := by
+  have hR : IsRealC (Wt a) := isRealC_uwL (isRealC_DopT 0 har)
+  rw [UopT, uwL_add, serF_add, serF_uwL_cvw, hr.rep_V0 x hx, hr.rep_chi x hx]
+  change _ + _ * serF ⇑(Wt a) x = _
+  rw [← re_serF_eq hR x]
+  simp only [ufunT, wfunT, Wt]; push_cast; ring
+
+lemma serF_UopT_succ (har : IsRealC a) (hr : FourierRepT aK P v χ d) (hv : ContDiff ℝ 2 v)
+    (j : Fin 3) {x : R3} (hx : x ∈ boxB) :
+    serF ⇑(uwL (UopT d j.succ a)) x = ((χ x * pd j (ufunT v a) x : ℝ) : ℂ) := by
+  rw [UopT, uwL_add, serF_add, serF_uwL_cvw, hr.rep_V j x hx, hr.rep_chi x hx,
+    ← re_serF_eq (isRealC_uwL (isRealC_DopT j.succ har)) x, ← pd_wfunT a j x]
+  have h := congrFun (pd_add j (f := v) (g := wfunT a) (hv.differentiable (by norm_num))
+    ((contDiff_wfunT a).differentiable (by norm_num))) x
+  rw [show ufunT v a = fun y => v y + wfunT a y from rfl, h]
+  push_cast; ring
+
+lemma serF_fluxT (har : IsRealC a) (hr : FourierRepT aK P v χ d) (hv : ContDiff ℝ 2 v)
+    (i : Fin 3) {x : R3} (hx : x ∈ boxB) :
+    serF ⇑(uwL (fluxT d i a)) x = ((floc P χ (ufunT v a) i x : ℝ) : ℂ) := by
+  have hsum : ∀ (t : Finset (Fin N)) (f : Fin N → L1 Z3),
+      uwL (∑ k ∈ t, f k) = ∑ k ∈ t, uwL (f k) := by
+    intro t f
+    induction t using Finset.induction_on with
+    | empty => ext k; simp [uwL]
+    | insert b t hb ih => rw [Finset.sum_insert hb, Finset.sum_insert hb, uwL_add, ih]
+  have hsum3 : ∀ f : Fin 3 → L1 Z3, uwL (∑ j, f j) = ∑ j, uwL (f j) := by
+    intro f; simp only [Fin.sum_univ_three, uwL_add]
+  rw [fluxT, hsum, serF_sum]
+  simp only [hsum3, serF_sum, termT, serF_uwL_cvw, serF_uwL_pwS, hr.rep_A _ _ _ x hx,
+    serF_UopT_zero har hr hx, serF_UopT_succ har hr hv _ hx, floc]
+  push_cast
+  rfl
+
+lemma floc_eq_zero_of_not_mem (hr : FourierRepT aK P v χ d) {u : R3 → ℝ} {i : Fin 3} {x : R3}
+    (hx : x ∉ cubeK aK) : floc P χ u i x = 0 := by
+  simp [floc, hr.A_zero _ _ _ x hx]
+
+lemma floc_eq_tFlux (hr : FourierRepT aK P v χ d) {u : R3 → ℝ} (i : Fin 3) {x : R3}
+    (hx : x ∈ cubeQ) : floc P χ u i x = tFlux P u i x := by
+  by_cases hK : x ∈ cubeK aK
+  · simp only [floc, tFlux, hr.chi_one x hK, one_mul, pdW_eq_pd _ _ hx]
+    refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun j _ => by ring
+  · rw [floc_eq_zero_of_not_mem hr hK]
+    simp [tFlux, hr.A_zero _ _ _ x hK]
+
+/-- On `Q` the reflected flux series is the flux. -/
+lemma gfun_eq_tFlux (haK : 0 < aK) (har : IsRealC a) (hr : FourierRepT aK P v χ d)
+    (hv : ContDiff ℝ 2 v) (i : Fin 3) {x : R3} (hx : x ∈ cubeQ) :
+    gfun d i a x = tFlux P (ufunT v a) i x := by
+  have hR : serF ⇑(Gc d i a) x = ((tFlux P (ufunT v a) i x : ℝ) : ℂ) := by
+    rw [Gc, uwL_Rm, serF_Rm, Finset.sum_eq_single (fun _ => false)]
+    · rw [flipPt_false, serF_fluxT har hr hv i (flipPt_false x ▸ flipPt_mem_boxB _ hx),
+        floc_eq_tFlux hr i hx]
+      simp [sgnEx, sg]
+    · intro s _ hs
+      rw [serF_fluxT har hr hv i (flipPt_mem_boxB s hx),
+        floc_eq_zero_of_not_mem hr (flipPt_not_mem_cubeK haK hs hx)]
+      simp
+    · simp
+  rw [gfun, hR, Complex.ofReal_re]
+
+/-- **Prop. F′ (ii).** At an odd, real fixed point, `u = v + w` solves the divergence-form
+equation `Δu + ∇·F_P(u) = 0` in `Q`. -/
+theorem ufunT_solves (haK : 0 < aK) (hfix : PhiT d a = a) (har : IsRealC a)
+    (hr : FourierRepT aK P v χ d) (hv : ContDiff ℝ 2 v) (hharm : ∀ x, lap v x = 0)
+    {x : R3} (hx : x ∈ cubeQ) :
+    lapW (ufunT v a) x + ∑ i, pdW i (tFlux P (ufunT v a) i) x = 0 := by
+  have hu : lapW (ufunT v a) x = -∑ i, pd i (gfun d i a) x := by
+    rw [lapW_eq_lap _ hx, show ufunT v a = fun y => v y + wfunT a y from rfl,
+      lap_add hv (contDiff_wfunT a), hharm, zero_add, lap_wfunT hfix]
+  have hg : ∀ i, pd i (gfun d i a) x = pdW i (tFlux P (ufunT v a) i) x := by
+    intro i
+    rw [pdW_eq_pd _ _ hx, pd, pd]
+    have hev : gfun d i a =ᶠ[𝓝 x] tFlux P (ufunT v a) i :=
+      Filter.eventually_of_mem (isOpen_cubeQ.mem_nhds hx) fun y hy =>
+        gfun_eq_tFlux haK har hr hv i hy
+    rw [hev.fderiv_eq]
+  rw [hu]
+  simp only [hg]
+  ring
+
+end pde
+
+theorem contDiff_ufunT {v : R3 → ℝ} (a : L1 Z3) (hv : ContDiff ℝ 2 v) :
+    ContDiff ℝ 2 (ufunT v a) :=
+  hv.add (contDiff_wfunT a)
+
+theorem ufunT_eq_on_boundary {v : R3 → ℝ} {a : L1 Z3} (ha : IsOddC a) {x : R3}
+    (hx : x ∈ cubeQc \ cubeQ) : ufunT v a x = v x := by
+  simp [ufunT, wfunT_eq_zero_of_boundary ha hx]
+
+/-- **Prop. F′, conditional on the Fourier representation.** For real represented data with
+`‖χ‖ ≤ c_χ`, `‖V n‖ ≤ m ≤ 1/3`, `Σᵢⱼ‖(Aₖ)ᵢⱼ‖ ≤ Λ`, `128√3 Λ c_χ m ≤ 1` and `64√3 Λ m² ≤ r₀`,
+the Dirichlet problem has a small solution in the sense of `IsSmallSolT`. -/
+theorem exists_isSmallSolT_of_rep {aK : ℝ} (haK : 0 < aK) {P : TCoeff N} {v χ : R3 → ℝ}
+    {d : FwdDataT N} (hr : FourierRepT aK P v χ d) (hd : d.IsReal) (hv : ContDiff ℝ 2 v)
+    (hharm : ∀ x, lap v x = 0) {cχ m Λ r₀ : ℝ} (hΛ : 0 ≤ Λ)
+    (hA : ∀ k, ∑ i, ∑ j, ‖d.A k i j‖ ≤ Λ) (hχ : ‖d.chi‖ ≤ cχ) (hV : ∀ n, ‖d.V n‖ ≤ m)
+    (hm : m ≤ 1 / 3) (hsmall : 128 * √3 * Λ * cχ * m ≤ 1) (hr₀ : 64 * √3 * Λ * m ^ 2 ≤ r₀) :
+    ∃ u, IsSmallSolT P r₀ v u := by
+  obtain ⟨a, hao, har, ha, hfix⟩ := exists_fixedPoint_PhiT_oddReal d hd hΛ hA hχ hV hm hsmall
+  refine ⟨ufunT v a, (contDiff_ufunT a hv).contDiffOn, fun x hx => ufunT_solves haK hfix har hr
+    hv hharm hx, fun x hx => ufunT_eq_on_boundary hao hx, ?_⟩
+  have hw : (fun x => ufunT v a x - v x) = wfunT a := funext fun x => by simp [ufunT]
+  rw [hw]
+  obtain ⟨hs, hle⟩ := x2NormLe_wfunT hao
+  exact ⟨hs, hle.trans (ha.trans hr₀)⟩
+
 end MathlibExt.Analysis.Scattering.QuasiTensorForward3D
