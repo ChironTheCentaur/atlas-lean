@@ -221,4 +221,82 @@ theorem lemma_h1_ball_dep {g : Rot → R3 → ℂ} (hg : ∀ U, ContDiff ℝ ∞
   rw [hLU, hRt] at h1
   exact (ENNReal.mul_le_mul_iff_right hc0 hct).1 h1
 
+/-- **d2, support radius `a`.** For `g U` vanishing off the ball of radius `a > 0` and `R ≥ a`, the same
+bound holds: `∫_U ∫_{|x| ≤ R} |∂ⱼ Φ_U (g U)|² ≤ ∫ h1Bound(R |ξ|) W(ξ)²`. -/
+theorem lemma_h1_ball_dep_rad {g : Rot → R3 → ℂ} (hg : ∀ U, ContDiff ℝ ∞ (g U))
+    (hgc : ∀ U, HasCompactSupport (g U)) {a : ℝ} (ha : 0 < a)
+    (hgs : ∀ U y, a < ‖y‖ → g U y = 0) (j : Fin 3)
+    {W : R3 → ℝ≥0∞} (hW : Measurable W) (hgW : ∀ U ξ, ‖𝓕 (g U) ξ‖ₑ ≤ W ξ) {R : ℝ} (hR : a ≤ R) :
+    ∫⁻ U, (∫⁻ x in Metric.closedBall (0 : R3) R,
+        ‖pd j (cauchyPhase (rotFrameZ U) (g U)) x‖ₑ ^ 2) ∂rotRho ≤
+      ∫⁻ ξ, ENNReal.ofReal (h1Bound (R * ‖ξ‖)) * W ξ ^ 2 := by
+  set ga : Rot → R3 → ℂ := fun U z => g U (a • z)
+  have hga : ∀ U, ContDiff ℝ ∞ (ga U) := fun U => (hg U).comp (contDiff_const_smul a)
+  have hgac : ∀ U, HasCompactSupport (ga U) := fun U => (hgc U).comp_smul ha.ne'
+  have hgas : ∀ U y, 1 < ‖y‖ → ga U y = 0 := fun U y hy => by
+    apply hgs
+    rw [norm_smul, Real.norm_of_nonneg ha.le]
+    nlinarith
+  set c : ℝ≥0∞ := ENNReal.ofReal (a ^ 3)⁻¹
+  have hc0 : c ≠ 0 := by simp [c]; positivity
+  have hct : c ≠ ⊤ := ENNReal.ofReal_ne_top
+  have hai : 0 < a⁻¹ := inv_pos.2 ha
+  set Wa : R3 → ℝ≥0∞ := fun ξ => c * W (a⁻¹ • ξ)
+  have hWa : Measurable Wa := (hW.comp (measurable_const_smul a⁻¹)).const_mul c
+  have hgaW : ∀ U ξ, ‖𝓕 (ga U) ξ‖ₑ ≤ Wa ξ := by
+    intro U ξ
+    simp only [ga, Wa]
+    rw [fourier_dil ha, eNorm_smul]
+    have : ‖((a ^ 3)⁻¹ : ℝ)‖ₑ = c := by
+      rw [← ofReal_norm, Real.norm_of_nonneg (by positivity)]
+    rw [this]; gcongr; exact hgW U _
+  have hRa : 1 ≤ R / a := by rw [le_div_iff₀ ha]; linarith
+  have h1 := lemma_h1_ball_dep hga hgac hgas j hWa hgaW hRa
+  have hL : ∀ U : Rot, ∫⁻ x in Metric.closedBall (0 : R3) (R / a),
+      ‖pd j (cauchyPhase (rotFrameZ U) (ga U)) x‖ₑ ^ 2 =
+      c * ∫⁻ x in Metric.closedBall (0 : R3) R,
+        ‖pd j (cauchyPhase (rotFrameZ U) (g U)) x‖ₑ ^ 2 := by
+    intro U
+    set F : R3 → ℝ≥0∞ := (Metric.closedBall (0 : R3) R).indicator
+      (fun x => ‖pd j (cauchyPhase (rotFrameZ U) (g U)) x‖ₑ ^ 2)
+    have hB : ∀ r : ℝ, MeasurableSet (Metric.closedBall (0 : R3) r) :=
+      fun r => Metric.isClosed_closedBall.measurableSet
+    rw [← lintegral_indicator (hB (R / a)), ← lintegral_indicator (hB R)]
+    rw [← lintegral_comp_smul_pos ha F]
+    refine lintegral_congr fun x => ?_
+    simp only [F]
+    have hmem : x ∈ Metric.closedBall (0 : R3) (R / a) ↔
+        a • x ∈ Metric.closedBall (0 : R3) R := by
+      simp only [Metric.mem_closedBall, dist_zero_right, norm_smul, Real.norm_of_nonneg ha.le]
+      rw [le_div_iff₀ ha, mul_comm]
+    by_cases hx : x ∈ Metric.closedBall (0 : R3) (R / a)
+    · rw [Set.indicator_of_mem hx, Set.indicator_of_mem (hmem.1 hx),
+        pd_cauchyPhase_dil (isUnitCR_rotFrameZ U) (hg U) (hgc U) ha]
+    · rw [Set.indicator_of_notMem hx, Set.indicator_of_notMem (fun h => hx (hmem.2 h))]
+  have hRt : ∫⁻ ξ, ENNReal.ofReal (h1Bound (R / a * ‖ξ‖)) * Wa ξ ^ 2 =
+      c * ∫⁻ ξ, ENNReal.ofReal (h1Bound (R * ‖ξ‖)) * W ξ ^ 2 := by
+    set f : R3 → ℝ≥0∞ := fun η => ENNReal.ofReal (h1Bound (R * ‖η‖)) * W η ^ 2
+    have hsub := lintegral_comp_smul_pos hai f
+    have hpt : ∀ ξ : R3, ENNReal.ofReal (h1Bound (R / a * ‖ξ‖)) * Wa ξ ^ 2 =
+        c ^ 2 * f (a⁻¹ • ξ) := by
+      intro ξ
+      have hn : R * ‖a⁻¹ • ξ‖ = R / a * ‖ξ‖ := by
+        rw [norm_smul, Real.norm_of_nonneg hai.le]; ring
+      simp only [f, Wa, hn, mul_pow]
+      ring
+    simp_rw [hpt]
+    rw [lintegral_const_mul' _ _ (by simp [hct]), hsub]
+    have hcc : c ^ 2 * ENNReal.ofReal ((a⁻¹) ^ 3)⁻¹ = c := by
+      simp only [c, inv_pow, inv_inv]
+      rw [sq, mul_assoc, ← ENNReal.ofReal_mul (by positivity),
+        inv_mul_cancel₀ (by positivity), ENNReal.ofReal_one, mul_one]
+    rw [← mul_assoc, hcc]
+  have hLU : ∫⁻ U, (∫⁻ x in Metric.closedBall (0 : R3) (R / a),
+      ‖pd j (cauchyPhase (rotFrameZ U) (ga U)) x‖ₑ ^ 2) ∂rotRho =
+      c * ∫⁻ U, (∫⁻ x in Metric.closedBall (0 : R3) R,
+        ‖pd j (cauchyPhase (rotFrameZ U) (g U)) x‖ₑ ^ 2) ∂rotRho := by
+    simp_rw [hL]; rw [lintegral_const_mul' _ _ hct]
+  rw [hLU, hRt] at h1
+  exact (ENNReal.mul_le_mul_iff_right hc0 hct).1 h1
+
 end MathlibExt.Analysis.Scattering.UnboundedMagneticDH1Dep3D
