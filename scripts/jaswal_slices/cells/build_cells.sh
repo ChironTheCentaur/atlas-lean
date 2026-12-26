@@ -96,6 +96,11 @@ one() {
   if [ "$est" -gt "${SPLIT_EST:-${BIGCELL_EST:-16500}}" ]; then
     mf=$(python3 -I scripts/jaswal_slices/cells/split_cell.py "$f" "$MP.${PC}_$cid" --fields) || { echo "$cid GENFAIL split"; return; }
     if { [ "${SPLIT:-1}" != 1 ] && [ "$est" -gt "${BIGCELL_EST:-16500}" ]; } || [ "$mf" -gt "${SPLIT_MAXF:-12000}" ]; then echo "$cid DEFER oom=0 est=$est,maxf=$mf tier=big"; return; fi
+    # in a sweep driver (beside other drivers and their gates) a piece net over SPLIT_LOCAL_MAXF fields (10,000) is
+    # not tried: such parts took 12-19 GB and their memory kills took out other drivers' builds and gates (12-26
+    # helper 8, batches 193 and 194). The cell goes to the big-cell list, and from there to a cloud runner, which runs
+    # alone (it sets SPLIT_EST=0 and so skips this rule).
+    if [ "${SPLIT_EST-x}" != 0 ] && [ "$mf" -gt "${SPLIT_LOCAL_MAXF:-10000}" ]; then echo "$cid DEFER oom=0 est=$est,maxf=$mf tier=big"; return; fi
     [ "${SPLIT:-1}" = 1 ] && { splitbuild; return; }; fi
   me=$BASHPID; slotmem "$est" "$me"; fd=$SLOTFD
   # a build killed for memory (lean exit 137) is retried, at most twice, after the others have had a minute
