@@ -175,9 +175,11 @@ theorem measurable_vKJ_tau_rot (F : HabFrame) (J : ℕ) (ε a C : ℝ) {g0 : R3 
     have hl : (0 : ℝ) < 2 ^ k := by positivity
     have hterm : ∀ n : ℕ, Measurable fun q : ℝ × Rot =>
         ∑ m ∈ Finset.range n,
-          slabQ (F.map (rotU q.2)) (nuS (habLev q.1 j) (cutB ε (habLev q.1 j) ((2 : ℝ) ^ k) q.1 * 2 ^ m)
+          slabQ (F.map (rotU q.2))
+            (nuS (habLev q.1 j) (cutB ε (habLev q.1 j) ((2 : ℝ) ^ k) q.1 * 2 ^ m)
             (bandHi (cutB ε (habLev q.1 j) ((2 : ℝ) ^ k) q.1) ((2 : ℝ) ^ k) m)) ((2 : ℝ) ^ k) g0 g *
-          ENNReal.ofReal ((cutB ε (habLev q.1 j) ((2 : ℝ) ^ k) q.1 * 2 ^ m)⁻¹ * Wv a C q.1 J j) := by
+          ENNReal.ofReal ((cutB ε (habLev q.1 j) ((2 : ℝ) ^ k) q.1 * 2 ^ m)⁻¹ *
+            Wv a C q.1 J j) := by
       intro n
       refine Finset.measurable_sum _ fun m _ => ?_
       have hν : Measurable fun τ : ℝ => nuS (habLev τ j)
@@ -193,7 +195,8 @@ theorem measurable_vKJ_tau_rot (F : HabFrame) (J : ℕ) (ε a C : ℝ) {g0 : R3 
     have h := measurable_of_nat1
       (N := fun q : ℝ × Rot => nBand (cutB ε (habLev q.1 j) ((2 : ℝ) ^ k) q.1) ((2 : ℝ) ^ k))
       (Φ := fun (n : ℕ) (q : ℝ × Rot) => ∑ m ∈ Finset.range n,
-          slabQ (F.map (rotU q.2)) (nuS (habLev q.1 j) (cutB ε (habLev q.1 j) ((2 : ℝ) ^ k) q.1 * 2 ^ m)
+          slabQ (F.map (rotU q.2))
+            (nuS (habLev q.1 j) (cutB ε (habLev q.1 j) ((2 : ℝ) ^ k) q.1 * 2 ^ m)
             (bandHi (cutB ε (habLev q.1 j) ((2 : ℝ) ^ k) q.1) ((2 : ℝ) ^ k) m)) ((2 : ℝ) ^ k) g0 g *
           ENNReal.ofReal ((cutB ε (habLev q.1 j) ((2 : ℝ) ^ k) q.1 * 2 ^ m)⁻¹ * Wv a C q.1 J j))
       hterm hN

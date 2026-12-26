@@ -35,6 +35,8 @@ open MathlibExt.Analysis.Scattering.UnboundedMagneticUniformQ3D
 open MathlibExt.Analysis.Scattering.UnboundedMagneticUniformA3D
 open MathlibExt.Analysis.Scattering.UnboundedMagneticAqPieces3D
 open MathlibExt.Analysis.Scattering.UnboundedMagneticAqPieceI3D
+open MathlibExt.Analysis.Scattering.UnboundedMagneticAqPieceIII3D
+open MathlibExt.Analysis.Scattering.UnboundedMagneticAqPieceHH3D
 open MathlibExt.Analysis.Scattering.HabermanAvgPieceII3D
 open MathlibExt.Analysis.Scattering.HabermanAvgPieceIV3D
 open MathlibExt.Analysis.Scattering.HabermanAvgPieceV3D
@@ -180,8 +182,10 @@ theorem rateII_le_rate {t T : ℝ} (ht0 : 0 < t) (hT : 1 ≤ T) :
   have hpi := Real.pi_pos
   have hT0 : 0 < T := by linarith
   have hc := epsAq_facts ht0
-  have r1 : (1 / 2 : ℝ) ^ (1 / 64 : ℝ) < 1 := Real.rpow_lt_one (by norm_num) (by norm_num) (by norm_num)
-  have r2 : (1 / 2 : ℝ) ^ (1 / 16 : ℝ) < 1 := Real.rpow_lt_one (by norm_num) (by norm_num) (by norm_num)
+  have r1 : (1 / 2 : ℝ) ^ (1 / 64 : ℝ) < 1 :=
+    Real.rpow_lt_one (by norm_num) (by norm_num) (by norm_num)
+  have r2 : (1 / 2 : ℝ) ^ (1 / 16 : ℝ) < 1 :=
+    Real.rpow_lt_one (by norm_num) (by norm_num) (by norm_num)
   have r3 : (2 : ℝ) ^ (-(3 * t / 4)) < 1 :=
     Real.rpow_lt_one_of_one_lt_of_neg (by norm_num) (by linarith)
   set A : ℝ := 4 * (1 + 4 * π) / π *
@@ -447,5 +451,150 @@ theorem lintegral_Yav_le {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) (F : HabFrame) 
           rw [← e2]; exact ENNReal.ofReal_le_ofReal hIV
     _ = ENNReal.ofReal T * (cAv t * ENNReal.ofReal (T ^ (-cAq t)) * dataNorm t g0 g) := by
         unfold cAv; ring
+
+/-! ### Lemma aq on one frame: four fixed pieces plus `Yav` -/
+
+/-- Lemma aq on one frame, with constant `C`. -/
+def HabAqLe (τ : ℝ) (F : HabFrame) (g0 : R3 → ℂ) (g : Fin 3 → R3 → ℂ) (b : R3 → ℂ)
+    (C : ℝ≥0∞) : Prop :=
+  ∀ v : 𝓢(R3, ℂ), ‖qPair g0 g b v‖ₑ ≤ C * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)
+
+/-- The amplitudes of Lemma aq. -/
+def HabAqAmp (ρ : ℝ) (b : R3 → ℂ) : Prop :=
+  Integrable b ∧ Differentiable ℝ b ∧ Integrable (fderiv ℝ b) ∧ MemLp (fderiv ℝ b) 2 volume ∧
+    Function.support b ⊆ Metric.closedBall 0 ρ ∧ (∃ B : ℝ, ∀ x, ‖b x‖ ≤ B) ∧
+    (∃ B' : ℝ, ∀ x, ‖fderiv ℝ b x‖ ≤ B')
+
+theorem enorm_add7 (a b c d e f g : ℂ) :
+    ‖a + b + c + d + e + f + g‖ₑ ≤ ‖a‖ₑ + ‖b‖ₑ + ‖c‖ₑ + ‖d‖ₑ + ‖e‖ₑ + ‖f‖ₑ + ‖g‖ₑ := by
+  refine (eNorm_add_le _ _).trans (add_le_add ?_ le_rfl)
+  refine (eNorm_add_le _ _).trans (add_le_add ?_ le_rfl)
+  refine (eNorm_add_le _ _).trans (add_le_add ?_ le_rfl)
+  refine (eNorm_add_le _ _).trans (add_le_add ?_ le_rfl)
+  refine (eNorm_add_le _ _).trans (add_le_add ?_ le_rfl)
+  exact eNorm_add_le _ _
+
+theorem eLpNorm_top_le_ampNorm (τ : ℝ) (b : R3 → ℂ) : eLpNorm b ⊤ volume ≤ ampNorm τ b := by
+  unfold ampNorm
+  exact le_self_add.trans (le_self_add.trans le_self_add)
+
+/-- **Lemma aq on one rotated frame**: `‖qPair‖ ≤ (C τ^{-c} dataNorm + Yav) · ampNorm · X^{1/2}`
+for `τ ≥ 16π`, every frame and every amplitude. -/
+theorem qPair_le_Yav {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) :
+    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ (F : HabFrame) {ρ : ℝ}, ρ ≤ 1 → ∀ {g0 : R3 → ℂ}
+      {g : Fin 3 → R3 → ℂ}, HabAqData ρ g0 g → ∀ {τ : ℝ}, 16 * π ≤ τ → ∀ (U : Rot)
+      {b : R3 → ℂ}, HabAqAmp ρ b → ∀ v : 𝓢(R3, ℂ),
+      ‖qPair g0 g b v‖ₑ ≤ (C * ENNReal.ofReal (τ ^ (-cAq t)) * dataNorm t g0 g +
+        Yav t F g0 g (τ, U)) * ampNorm τ b * habX τ (F.map (rotU U)) (1 / 2) v ^ (1 / 2 : ℝ) := by
+  obtain ⟨hε0, hεt, hε8, hcε, hc0⟩ := epsAq_facts ht0
+  obtain ⟨C1, hC1, h1⟩ := aqHM_le_amp ht0 ht1
+  obtain ⟨C2, hC2, h2⟩ := aqI_le hε0 hεt ht1
+  obtain ⟨C3, hC3, h3⟩ := aqIII_le hε0 (by linarith) hεt ht1
+  obtain ⟨C4, hC4, h4⟩ := aqHH_le ht0 ht1
+  refine ⟨C1 + C2 + C3 + C4, by simp [hC1, hC2, hC3, hC4], ?_⟩
+  intro F ρ hρ g0 g hd τ hτ U b hamp v
+  obtain ⟨hg0, -, -, hgd⟩ := hd
+  have hg : ∀ i, Integrable (g i) := fun i => (hgd i).1
+  obtain ⟨hb, hbd, hb', hb2, hsb, ⟨B, hB⟩, ⟨B', hB'⟩⟩ := hamp
+  have hpi := Real.pi_gt_three
+  have hτ8 : 8 ≤ τ := by nlinarith
+  have hτ1 : 1 ≤ τ := by linarith
+  have hτ0 : 0 < τ := by linarith
+  set ε := epsAq t with hεdef
+  set F' := F.map (rotU U) with hF'
+  set K := Kc τ
+  set J := Jc τ
+  have hJ : habLev τ J ≤ 1 := (habLev_Jc hτ8).2
+  have hK : τ ≤ (2 : ℝ) ^ K := (Kc_spec hτ1).1
+  set db : Fin 3 → R3 → ℂ := fun i x => fderiv ℝ b x (habE i) with hdbdef
+  have hdbeq : ∀ i, db i = fun x => fderiv ℝ b x (habE i) := fun i => rfl
+  have hdbi : ∀ i, Integrable (db i) := fun i =>
+    (ContinuousLinearMap.apply ℝ ℂ (habE i)).integrable_comp hb'
+  have hbt : MemLp b ⊤ volume :=
+    memLp_top_of_bound hbd.continuous.aestronglyMeasurable B (ae_of_all _ hB)
+  have hdbt : ∀ i, MemLp (db i) ⊤ volume := by
+    intro i
+    refine memLp_top_of_bound (hdbi i).aestronglyMeasurable B' (ae_of_all _ fun x => ?_)
+    calc ‖fderiv ℝ b x (habE i)‖ ≤ ‖fderiv ℝ b x‖ * ‖habE i‖ := (fderiv ℝ b x).le_opNorm _
+      _ = ‖fderiv ℝ b x‖ := by
+          rw [show ‖habE i‖ = 1 by unfold habE; simp, mul_one]
+      _ ≤ B' := hB' x
+  rw [qPair_eq_pieces hτ0 F' K J ε hg0 hg hb hbt hdbi hdbt hbd (fun i x => rfl) v]
+  set X := habX τ F' (1 / 2) v ^ (1 / 2 : ℝ)
+  set A := ampNorm τ b
+  set D := dataNorm t g0 g
+  set r := ENNReal.ofReal (τ ^ (-cAq t))
+  have rt : ENNReal.ofReal (τ ^ (-t)) ≤ r :=
+    ENNReal.ofReal_le_ofReal (rpow_neg_le_cAq hτ1 (by linarith))
+  have rε : ENNReal.ofReal (τ ^ (-ε)) ≤ r := ENNReal.ofReal_le_ofReal (rpow_neg_le_cAq hτ1 hcε)
+  have ha := eLpNorm_top_le_ampNorm τ b
+  have bHM := h1 hτ1 F' hρ hg0 hg hbd hsb hB hB' hdbeq v
+  have bI := h2 hτ1 F' hρ K J hJ hg0 hg hb hbd hb' hsb hdbeq v
+  have bIII := h3 hτ1 F' K J hJ hg0 hg hb hbd hb' hb2 hdbeq v
+  have bHH := h4 hτ1 F' hρ K hK hg0 hg hb hbd hb' hb2 hsb hB hB' hdbeq v
+  have bII := aqII_le_frame hτ0 F' K J ε hg0 hg hb hbd hb' hdbeq v
+  rw [YII_eq] at bII
+  have bIV := aqIV_le_frame hτ0 F' K J ε hg0 hg hb hbd hb' hdbeq v
+  have bV := aqV_le_YVt (t := t) ht0 hτ0 F' K J hJ ε hg0 hg hb hbd hb' hb2 hdbeq v
+  refine (enorm_add7 _ _ _ _ _ _ _).trans ?_
+  calc _ ≤ C1 * r * D * A * X + C2 * r * D * A * X +
+        Yq τ F' K J ε g0 g * (kLow * A) * X + C3 * r * D * A * X +
+        YIVq τ F' (Finset.range (K + 1)) J ε g0 g * (2 * kLow * A) * X +
+        YVt t τ F' K J ε g0 g * A * X + C4 * r * D * A * X := by
+        gcongr
+        · exact bHM.trans (by gcongr)
+        · exact bI.trans (by gcongr)
+        · exact bII.trans (by gcongr)
+        · exact bIII.trans (by gcongr)
+        · exact bIV.trans (by gcongr)
+        · exact bHH.trans (by gcongr)
+    _ = ((C1 + C2 + C3 + C4) * r * D + Yav t F g0 g (τ, U)) * A * X := by
+        unfold Yav; ring
+
+/-! ### The averaged Lemma aq -/
+
+/-- **Averaged Lemma aq.** For `0 < t ≤ 1` there are `C ≠ ⊤`, `c > 0`, `T₀` such that for every
+frame `F`, data in `closedBall 0 ρ` (`ρ ≤ 1`), window `[T, 2T]` with `T₀ ≤ T` and threshold
+`η ≠ 0`, a measurable `Bad ⊆ ℝ × Rot` of `(Leb|[T,2T] ⊗ rotRho)`-measure
+`≤ T · C T^{-c} dataNorm / η` has: off `Bad`, Lemma aq holds on the frame `F.map (rotU U)` with
+constant `(C τ^{-c} dataNorm + η) · ampNorm τ b`, for EVERY amplitude `b` at once (the bad set does
+not depend on `b`, so `b` may depend on `(τ, U)`). -/
+theorem habAqGood {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) :
+    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∃ c : ℝ, 0 < c ∧ ∃ T₀ : ℝ, 1 ≤ T₀ ∧
+      ∀ (F : HabFrame) {ρ : ℝ}, ρ ≤ 1 → ∀ {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ},
+      HabAqData ρ g0 g → ∀ {T : ℝ}, T₀ ≤ T → ∀ {η : ℝ≥0∞}, η ≠ 0 →
+      ∃ Bad : Set (ℝ × Rot), MeasurableSet Bad ∧
+        ((volume.restrict (Icc T (2 * T))).prod rotRho) Bad ≤
+          ENNReal.ofReal T * (C * ENNReal.ofReal (T ^ (-c)) * dataNorm t g0 g) / η ∧
+        ∀ τ ∈ Icc T (2 * T), ∀ U : Rot, (τ, U) ∉ Bad → ∀ b : R3 → ℂ, HabAqAmp ρ b →
+          HabAqLe τ (F.map (rotU U)) g0 g b
+            ((C * ENNReal.ofReal (τ ^ (-c)) * dataNorm t g0 g + η) * ampNorm τ b) := by
+  obtain ⟨Cp, hCp, hp⟩ := qPair_le_Yav ht0 ht1
+  have hpi := Real.pi_gt_three
+  refine ⟨Cp + cAv t, ENNReal.add_ne_top.2 ⟨hCp, cAv_ne_top ht0 ht1⟩, cAq t,
+    (epsAq_facts ht0).2.2.2.2, 16 * π, by nlinarith, ?_⟩
+  intro F ρ hρ g0 g hd T hT η hη
+  have hg0 := hd.1
+  have hg : ∀ i, Integrable (g i) := fun i => (hd.2.2.2 i).1
+  have hm := measurable_Yav t F hg0 hg
+  refine ⟨{q | η < Yav t F g0 g q}, measurableSet_lt measurable_const hm, ?_, ?_⟩
+  · set μ := (volume.restrict (Icc T (2 * T))).prod rotRho
+    have hI := lintegral_Yav_le ht0 ht1 F hρ hd hT
+    by_cases hηt : η = ⊤
+    · have : {q | η < Yav t F g0 g q} = ∅ := by
+        ext q; simp [hηt]
+      rw [this, measure_empty]; exact zero_le
+    calc μ {q | η < Yav t F g0 g q} ≤ μ {q | η ≤ Yav t F g0 g q} :=
+          measure_mono fun q (hq : η < Yav t F g0 g q) => (show η ≤ Yav t F g0 g q from hq.le)
+      _ ≤ (∫⁻ q, Yav t F g0 g q ∂μ) / η := meas_ge_le_lintegral_div hm.aemeasurable hη hηt
+      _ ≤ ENNReal.ofReal T * (cAv t * ENNReal.ofReal (T ^ (-cAq t)) * dataNorm t g0 g) / η := by
+          gcongr
+      _ ≤ ENNReal.ofReal T * ((Cp + cAv t) * ENNReal.ofReal (T ^ (-cAq t)) * dataNorm t g0 g) /
+          η := by gcongr; exact le_add_self
+  · intro τ hτ U hU b hb v
+    have hY : Yav t F g0 g (τ, U) ≤ η := not_lt.1 hU
+    refine (hp F hρ hd (le_trans hT hτ.1) U hb v).trans ?_
+    gcongr
+    · exact le_self_add
 
 end MathlibExt.Analysis.Scattering.HabermanAvgAqGood3D
