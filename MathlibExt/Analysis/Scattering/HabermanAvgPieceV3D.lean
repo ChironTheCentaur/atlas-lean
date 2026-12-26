@@ -983,4 +983,105 @@ end RealSums
 
 
 
+
+/-! ### The q-side constants -/
+
+open MathlibExt.Analysis.Scattering.UnboundedMagneticStability3D (slobNorm)
+
+/-- The q-side constant of `V`. -/
+def qVc (t : ℝ) : ℝ≥0∞ := 2 * kLow + wD t + 6 * cD t
+
+theorem qVc_ne_top {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) : qVc t ≠ ⊤ := by
+  unfold qVc
+  have := kLow_ne_top; have := wD_ne_top ht0 ht1; have := cD_ne_top ht0 ht1
+  simp_all [ENNReal.mul_ne_top]
+
+theorem rpow_le_two_mul {t c lam : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (hc : 0 < c) (hcl : c ≤ 2 * lam) :
+    c ^ (1 - t) ≤ 2 * lam ^ (1 - t) := by
+  have hl : 0 < lam := by linarith
+  calc c ^ (1 - t) ≤ (2 * lam) ^ (1 - t) := Real.rpow_le_rpow hc.le hcl (by linarith)
+    _ = 2 ^ (1 - t) * lam ^ (1 - t) := Real.mul_rpow (by norm_num) hl.le
+    _ ≤ 2 * lam ^ (1 - t) := by
+        gcongr
+        calc (2 : ℝ) ^ (1 - t) ≤ 2 ^ (1 : ℝ) :=
+              Real.rpow_le_rpow_of_exponent_le (by norm_num) (by linarith)
+          _ = 2 := Real.rpow_one 2
+
+theorem eLpNorm_mcutD_lpBump_le {t c lam : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) (hc : 0 < c)
+    (hcl : c ≤ 2 * lam) {g : R3 → ℂ} (hg : Integrable g) (i : Fin 3) :
+    eLpNorm (mcutD lpBump c g i) 3 volume ≤
+      2 * cD t * ENNReal.ofReal (lam ^ (1 - t)) * slobNorm t g := by
+  refine (eLpNorm_mcutD_le (by linarith) ht1 hc lpBump hg i).trans ?_
+  have hK : kD t lpBump i ≤ cD t :=
+    le_trans le_self_add (Finset.single_le_sum (f := fun i => kD t lpBump i + kD t dBump i)
+      (fun _ _ => bot_le) (Finset.mem_univ i))
+  have hpow : ENNReal.ofReal c * ENNReal.ofReal (c ^ (-t)) ≤ 2 * ENNReal.ofReal (lam ^ (1 - t)) := by
+    rw [← ENNReal.ofReal_mul hc.le, show c * c ^ (-t) = c ^ (1 - t) by
+        rw [sub_eq_add_neg, Real.rpow_add hc, Real.rpow_one], ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul (by norm_num)]
+    exact ENNReal.ofReal_le_ofReal (rpow_le_two_mul ht0.le ht1 hc hcl)
+  calc ENNReal.ofReal c * (kD t lpBump i * ENNReal.ofReal (c ^ (-t)) * slobD t g ^ (1 / 3 : ℝ))
+      = kD t lpBump i * (ENNReal.ofReal c * ENNReal.ofReal (c ^ (-t))) *
+        slobD t g ^ (1 / 3 : ℝ) := by ring
+    _ ≤ cD t * (2 * ENNReal.ofReal (lam ^ (1 - t))) * slobNorm t g := by
+        gcongr; exact slobD_rpow_le_slobNorm t g
+    _ = _ := by ring
+
+theorem eLpNorm_le_slobNorm (t : ℝ) (g : R3 → ℂ) : eLpNorm g 3 volume ≤ slobNorm t g :=
+  le_self_add
+
+/-- `qPieceV λ ≤ qVc · λ^{1-t} · dataNorm` for `λ ≥ 1`. -/
+theorem qPieceV_le {t lam : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) (hlam : 1 ≤ lam) {g0 : R3 → ℂ}
+    {g : Fin 3 → R3 → ℂ} (hg0 : Integrable g0) (hg : ∀ i, Integrable (g i)) :
+    qPieceV lam g0 g ≤ qVc t * ENNReal.ofReal (lam ^ (1 - t)) * dataNorm t g0 g := by
+  have hl : 0 < lam := by linarith
+  have h1 : 1 ≤ ENNReal.ofReal (lam ^ (1 - t)) := by
+    rw [← ENNReal.ofReal_one]
+    exact ENNReal.ofReal_le_ofReal (Real.one_le_rpow hlam (by linarith))
+  set L := ENNReal.ofReal (lam ^ (1 - t))
+  have hq0 : eLpNorm (fq0 lam g0) 3 volume ≤ 2 * kLow * L * slobNorm t g0 := by
+    refine (eLpNorm_sub_le (by norm_num)).trans ?_
+    have hN : ∀ N : ℝ, 0 < N → eLpNorm (lpLow N g0) 3 volume ≤ kLow * L * slobNorm t g0 :=
+      fun N hN => (eLpNorm_lpLow_le hN hg0).trans (by
+        rw [← kLow, mul_assoc]
+        gcongr
+        calc eLpNorm g0 3 volume ≤ 1 * slobNorm t g0 := by rw [one_mul]; exact le_self_add
+          _ ≤ L * slobNorm t g0 := by gcongr)
+    calc _ ≤ kLow * L * slobNorm t g0 + kLow * L * slobNorm t g0 :=
+          add_le_add (hN _ (by positivity)) (hN _ (by positivity))
+      _ = _ := by ring
+  have hqi : ∀ i, eLpNorm (fqi lam g i) 3 volume ≤ 6 * cD t * L * slobNorm t (g i) := by
+    intro i
+    refine (eLpNorm_sub_le (by norm_num)).trans ?_
+    calc _ ≤ 2 * cD t * L * slobNorm t (g i) + 2 * cD t * L * slobNorm t (g i) :=
+          add_le_add (eLpNorm_mcutD_lpBump_le ht0 ht1 (by positivity) le_rfl (hg i) i)
+            (eLpNorm_mcutD_lpBump_le ht0 ht1 (by positivity) (by linarith) (hg i) i)
+      _ = 4 * cD t * L * slobNorm t (g i) := by ring
+      _ ≤ _ := by gcongr; norm_num
+  unfold qPieceV dataNorm qVc
+  calc _ ≤ 2 * kLow * L * slobNorm t g0 + ∑ i, 6 * cD t * L * slobNorm t (g i) :=
+        add_le_add hq0 (Finset.sum_le_sum fun i _ => hqi i)
+    _ ≤ (2 * kLow + wD t + 6 * cD t) * L * (slobNorm t g0 + ∑ i, slobNorm t (g i)) := by
+        rw [← Finset.mul_sum, mul_add]
+        exact add_le_add (mul_le_mul' (mul_le_mul' (le_self_add.trans le_self_add) le_rfl) le_rfl)
+          (mul_le_mul' (mul_le_mul' le_add_self le_rfl) le_rfl)
+
+/-- `q0V ≤ qVc · dataNorm`. -/
+theorem q0V_le {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ}
+    (hg0 : Integrable g0) (hg : ∀ i, Integrable (g i)) :
+    q0V g0 g ≤ qVc t * dataNorm t g0 g := by
+  have e := eLpNorm_qLad_le ht0 ht1 0 hg0
+  have ei := fun i => eLpNorm_qLadD_le ht0 ht1 0 (hg i) i
+  simp only [pow_zero, Real.one_rpow, ENNReal.ofReal_one, mul_one] at e ei
+  unfold q0V dataNorm qVc
+  calc _ ≤ (kLow + wD t) * slobNorm t g0 + ∑ i, cD t * slobNorm t (g i) :=
+        add_le_add e (Finset.sum_le_sum fun i _ => ei i)
+    _ ≤ _ := by
+        rw [← Finset.mul_sum, mul_add]
+        refine add_le_add (mul_le_mul' ?_ le_rfl) (mul_le_mul' ?_ le_rfl)
+        · calc kLow + wD t ≤ 2 * kLow + wD t :=
+              add_le_add (le_mul_of_one_le_left' (by norm_num : (1 : ℝ≥0∞) ≤ 2)) le_rfl
+            _ ≤ _ := le_self_add
+        · calc cD t ≤ 6 * cD t := le_mul_of_one_le_left' (by norm_num : (1 : ℝ≥0∞) ≤ 6)
+            _ ≤ _ := le_add_self
+
 end MathlibExt.Analysis.Scattering.HabermanAvgPieceV3D
