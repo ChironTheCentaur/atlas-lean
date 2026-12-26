@@ -10,7 +10,6 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01HBkseFN8WCCsZut5degXrv"
 cd $R || exit 1
 if git log -1 --format=%s | grep -q '^SNAPSHOT'; then git reset -q --soft HEAD~1; git reset -q; fi
-git ls-tree -r --name-only HEAD c2720/out 2>/dev/null | sed 's#.*/##; s/\.tgz.*//' | sort -u > /tmp/po_have.txt
 push() {
   for i in 1 2 3 4; do
     git push -q --force-with-lease origin claude/project-thread-sgoqlv 2>/dev/null && \
@@ -18,7 +17,8 @@ push() {
     sleep $((i*10))
   done; return 1
 }
-for F in le ge; do
+for F in ${FILES:-le ge}; do
+  git ls-tree -r --name-only HEAD c2720/out/$F 2>/dev/null | sed 's#.*/##; s/\.tgz.*//' | sort -u > /tmp/po_have.txt
   rm -rf $S; mkdir -p $S
   bash /home/user/w/gen/pack_out.sh $F $S | tail -1
   files=$(cd $S && ls */* | sort); acc=0; batch=()
