@@ -31,6 +31,14 @@ info: 'MathlibExt.Analysis.Scattering.UnboundedMagneticLpchiaWeight3D.habNs_avg_
 #print axioms habNs_avg_le
 
 /--
+info: 'MathlibExt.Analysis.Scattering.UnboundedMagneticLpchiaWeight3D.habNs_avg_le_R' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms habNs_avg_le_R
+
+/--
 info: 'MathlibExt.Analysis.Scattering.UnboundedMagneticLpchiaWeight3D.lintegral_weight_le' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
@@ -70,6 +78,18 @@ example (ε₀ s t M : ℝ) (hs : 0 < s) (hs1 : s < 1) (ψ : 𝓢(R3, ℂ))
         ∫⁻ U, ∑ l : Fin 3, habNs (habV U) σ (pd l (gsOne ψ N U P)) ∂rotRho ≤
           ENNReal.ofReal C :=
   habNs_avg_le ε₀ s t M hs hs1 ψ hψ1 hψs
+
+/-- The same bound for the class at any `A`-support radius `R` (`HabMagClassR`). -/
+example (R ε₀ s t M : ℝ) (hs : 0 < s) (hs1 : s < 1) (ψ : 𝓢(R3, ℂ))
+    (hψ1 : ∀ x, ‖ψ x‖ ≤ 1) (hψs : tsupport (ψ : R3 → ℂ) ⊆ closedBall 0 1) :
+    ∃ σ C : ℝ, 0 < σ ∧ 0 ≤ C ∧ ∀ P : MagPot,
+      MathlibExt.Analysis.Scattering.UnboundedMagneticClassR3D.HabMagClassR R ε₀ s t M P →
+      (∀ j, Measurable (P.A j)) → (∀ j x, x ∉ closedBall (0 : R3) R → P.A j x = 0) →
+      ∀ N : ℝ, 1 ≤ N →
+        Measurable (fun U : Rot => ∑ l : Fin 3, habNs (habV U) σ (pd l (gsOne ψ N U P))) ∧
+        ∫⁻ U, ∑ l : Fin 3, habNs (habV U) σ (pd l (gsOne ψ N U P)) ∂rotRho ≤
+          ENNReal.ofReal C :=
+  habNs_avg_le_R R ε₀ s t M hs hs1 ψ hψ1 hψs
 
 /-- The weight bound at the exponent the frame average uses (`r = s/2`). -/
 example {s : ℝ} (hs : 0 < s) :

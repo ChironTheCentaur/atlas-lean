@@ -9,6 +9,7 @@ public import MathlibExt.Analysis.Scattering.UnboundedMagneticLpchiaA3Term3D
 public import MathlibExt.Analysis.Scattering.UnboundedMagneticA2AmpNorms3D
 public import MathlibExt.Analysis.Scattering.HabermanPAvgTwo3D
 public import MathlibExt.Analysis.Scattering.UnboundedMagneticSrcHighTail3D
+public import MathlibExt.Analysis.Scattering.UnboundedMagneticClassR3D
 
 /-!
 # Lemma lpchia (d4): the frame average of Haberman's two norms of `∇gs`
@@ -19,7 +20,9 @@ Frozen in `a2/A2_NS_AVG_FREEZE.md`.
   `0 < r`, `c ∫ |ξ|^{2r} |𝓕 g|² ≤ ∫∫ |g(x+h) − g(x)|² / |h|^{3+2r}` (`lintegral_rpow_fourier_le`).
 * Part B: for `g` vanishing off the unit ball and `0 < r < s < 1`, the `L²` double integral is at
   most `C (1 + Qf s g)` (Young in the near region, the tails in the far region).
-* Part C: the frame average (`HabermanPAvgTwo3D`) and the class bound give `habNs_avg_le`.
+* Part C: the frame average (`HabermanPAvgTwo3D`) and the class bound give `habNs_avg_le`;
+  `habNs_avg_le_R` is the same bound for the class `HabMagClassR R` at any `A`-support radius `R`,
+  and `habNs_avg_le` is its case `R = 1/2`.
 -/
 
 set_option autoImplicit false
@@ -655,21 +658,27 @@ theorem enorm_sum_sq_le {c F : Fin 3 → ℂ} (hc : ∀ j, ‖c j‖ ≤ 2) :
     show (12 : ℝ≥0∞) = ENNReal.ofReal 12 by norm_num, ← ENNReal.ofReal_mul (by norm_num)]
   exact ENNReal.ofReal_le_ofReal hr
 
-theorem integrable_A_of_class {ε₀ s t M : ℝ} {P : MagPot} (hP : HabMagClass ε₀ s t M P)
-    (hv : ∀ j x, x ∉ closedBall (0 : R3) (1 / 2) → P.A j x = 0) (j : Fin 3) :
+theorem integrable_A_of_classR {R ε₀ s t M : ℝ} {P : MagPot}
+    (hP : UnboundedMagneticClassR3D.HabMagClassR R ε₀ s t M P)
+    (hv : ∀ j x, x ∉ closedBall (0 : R3) R → P.A j x = 0) (j : Fin 3) :
     Integrable (fun y => (P.A j y : ℂ)) := by
   have hm : MemLp (P.A j) 3 volume := hP.1 j
-  have : IsFiniteMeasure (volume.restrict (closedBall (0 : R3) (1 / 2))) :=
+  have : IsFiniteMeasure (volume.restrict (closedBall (0 : R3) R)) :=
     isFiniteMeasure_restrict.2 measure_closedBall_lt_top.ne
-  have hi : IntegrableOn (P.A j) (closedBall (0 : R3) (1 / 2)) :=
+  have hi : IntegrableOn (P.A j) (closedBall (0 : R3) R) :=
     (hm.restrict _).integrable (by norm_num)
-  have he : P.A j = (closedBall (0 : R3) (1 / 2)).indicator (P.A j) := by
+  have he : P.A j = (closedBall (0 : R3) R).indicator (P.A j) := by
     funext x
-    by_cases hx : x ∈ closedBall (0 : R3) (1 / 2)
+    by_cases hx : x ∈ closedBall (0 : R3) R
     · rw [indicator_of_mem hx]
     · rw [indicator_of_notMem hx, hv j x hx]
   have : Integrable (P.A j) := by rw [he]; exact hi.integrable_indicator measurableSet_closedBall
   exact this.ofReal
+
+theorem integrable_A_of_class {ε₀ s t M : ℝ} {P : MagPot} (hP : HabMagClass ε₀ s t M P)
+    (hv : ∀ j x, x ∉ closedBall (0 : R3) (1 / 2) → P.A j x = 0) (j : Fin 3) :
+    Integrable (fun y => (P.A j y : ℂ)) :=
+  integrable_A_of_classR ((UnboundedMagneticClassR3D.habMagClassR_half ε₀ s t M P).2 hP) hv j
 
 /-- The `U`-free majorant `4π² · 12 Σⱼ |𝓕(ψ P_{≤N}Aⱼ)|²`. -/
 def nsF (ψ : R3 → ℂ) (N : ℝ) (P : MagPot) (ξ : R3) : ℝ≥0∞ :=
@@ -690,11 +699,13 @@ theorem continuous_rotFrameZ (j : Fin 3) : Continuous fun U : Rot => rotFrameZ U
     (continuous_const.mul
       (Complex.continuous_ofReal.comp ((continuous_coord j).comp (continuous_rotU_apply (bv 1)))))
 
-/-- **Frame average, uniform in N and in the pair.** -/
-theorem habNs_avg_le (ε₀ s t M : ℝ) (hs : 0 < s) (hs1 : s < 1) (ψ : 𝓢(R3, ℂ))
+/-- **Frame average, uniform in N and in the pair**, for the class at any `A`-support radius `R`
+(`R < 1` in use; nothing here needs it). -/
+theorem habNs_avg_le_R (R ε₀ s t M : ℝ) (hs : 0 < s) (hs1 : s < 1) (ψ : 𝓢(R3, ℂ))
     (hψ1 : ∀ x, ‖ψ x‖ ≤ 1) (hψs : tsupport (ψ : R3 → ℂ) ⊆ closedBall 0 1) :
-    ∃ σ C : ℝ, 0 < σ ∧ 0 ≤ C ∧ ∀ P : MagPot, HabMagClass ε₀ s t M P →
-      (∀ j, Measurable (P.A j)) → (∀ j x, x ∉ closedBall (0 : R3) (1 / 2) → P.A j x = 0) →
+    ∃ σ C : ℝ, 0 < σ ∧ 0 ≤ C ∧ ∀ P : MagPot,
+      UnboundedMagneticClassR3D.HabMagClassR R ε₀ s t M P →
+      (∀ j, Measurable (P.A j)) → (∀ j x, x ∉ closedBall (0 : R3) R → P.A j x = 0) →
       ∀ N : ℝ, 1 ≤ N →
         Measurable (fun U : Rot => ∑ l : Fin 3, habNs (habV U) σ (pd l (gsOne ψ N U P))) ∧
         ∫⁻ U, ∑ l : Fin 3, habNs (habV U) σ (pd l (gsOne ψ N U P)) ∂rotRho ≤ ENNReal.ofReal C := by
@@ -736,7 +747,7 @@ theorem habNs_avg_le (ε₀ s t M : ℝ) (hs : 0 < s) (hs1 : s < 1) (ψ : 𝓢(R
       ENNReal.mul_ne_top hC12 (hk W2 hW2)⟩
   refine ⟨σ, T.toReal, hσ0, ENNReal.toReal_nonneg, fun P hP hm hv N hN => ?_⟩
   have hN0 : 0 < N := by linarith
-  have hA := integrable_A_of_class hP hv
+  have hA := integrable_A_of_classR hP hv
   have hHc : ∀ j, Continuous (nsH ψ N P j) := fun j =>
     ψ.continuous.mul (continuous_convK_dil nsKer hN0 (hA j))
   have hHcs : ∀ j, HasCompactSupport (nsH ψ N P j) := fun j => hψc.mul_right
@@ -858,6 +869,19 @@ theorem habNs_avg_le (ε₀ s t M : ℝ) (hs : 0 < s) (hs1 : s < 1) (ψ : 𝓢(R
     _ ≤ T := add_le_add (mul_le_mul' le_rfl (hWj (2 * σ) W1 hw1))
           (mul_le_mul' le_rfl (hWj σ W2 hw2))
     _ = ENNReal.ofReal T.toReal := (ENNReal.ofReal_toReal hT).symm
+
+/-- **Frame average at the class radius `1/2`** (as frozen in `a2/A2_NS_AVG_FREEZE.md`): the case
+`R = 1/2` of `habNs_avg_le_R`. -/
+theorem habNs_avg_le (ε₀ s t M : ℝ) (hs : 0 < s) (hs1 : s < 1) (ψ : 𝓢(R3, ℂ))
+    (hψ1 : ∀ x, ‖ψ x‖ ≤ 1) (hψs : tsupport (ψ : R3 → ℂ) ⊆ closedBall 0 1) :
+    ∃ σ C : ℝ, 0 < σ ∧ 0 ≤ C ∧ ∀ P : MagPot, HabMagClass ε₀ s t M P →
+      (∀ j, Measurable (P.A j)) → (∀ j x, x ∉ closedBall (0 : R3) (1 / 2) → P.A j x = 0) →
+      ∀ N : ℝ, 1 ≤ N →
+        Measurable (fun U : Rot => ∑ l : Fin 3, habNs (habV U) σ (pd l (gsOne ψ N U P))) ∧
+        ∫⁻ U, ∑ l : Fin 3, habNs (habV U) σ (pd l (gsOne ψ N U P)) ∂rotRho ≤ ENNReal.ofReal C := by
+  obtain ⟨σ, C, hσ, hC, h⟩ := habNs_avg_le_R (1 / 2) ε₀ s t M hs hs1 ψ hψ1 hψs
+  exact ⟨σ, C, hσ, hC, fun P hP =>
+    h P ((UnboundedMagneticClassR3D.habMagClassR_half ε₀ s t M P).2 hP)⟩
 
 end PartC
 
