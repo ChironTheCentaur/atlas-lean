@@ -14,7 +14,9 @@ NS=D4Packing.CasePairs.T2f.$SL
 R=$RUNS/${SL}_$PC; mkdir -p "$R" "$DP/Cells" "$DP/Pieces" scratch
 CLS=$(echo "${TY#t}" | sed 's/./&,/g; s/,$//')
 echo "[$(date -u +%T)] $SL $PC: table"
-if [ ! -f "$DP/Cells/$PC.lean" ]; then
+# an empty table file (12-26, shard 3: written as 0 bytes while the disk was full, then "built" with no definitions and
+# the dump failed) is regenerated, not reused
+if [ ! -s "$DP/Cells/$PC.lean" ]; then
   python3 -I scripts/jaswal_slices/cells/gen_cells.py "$DEP" "$REL" "$TY" "$BR" "$CO" "$R/table.json" \
     --lean "$DP/Cells/$PC.lean" --ns "$NS.Cells.$PC" --mod "$MP.Cells.$PC" || exit 1
 fi
