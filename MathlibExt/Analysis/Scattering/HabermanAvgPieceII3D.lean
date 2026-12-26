@@ -979,6 +979,56 @@ theorem tR_le {t ε τ : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (hε : ε ≤ 1 / 
     refine (bottom_term_le (t := t) hτ hlam hmu.le hJ).trans (le_add_of_nonneg_of_le hA0 ?_)
     rw [pow_rpow_swap (by norm_num)]
 
+theorem sum_tR_le {t ε τ : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) (hε : ε ≤ 1 / 8) (hτ : 0 < τ)
+    {K J : ℕ} (hKτ : (2 : ℝ) ^ K ≤ τ) (hJ : habLev τ J ≤ 1) :
+    ∑ k ∈ Finset.range (K + 1), ∑ j ∈ Finset.range (J + 1),
+      (if isI ε τ k j then 0 else tR τ J t k j) ≤ rateII t τ := by
+  have hpi := Real.pi_pos
+  set A := 4 * (1 + 4 * π) / π * τ ^ (-(3 * t / 4)) with hA
+  set B := 32 ^ (1 / 2 : ℝ) * (1 + 4 * π) / (2 * π) * τ⁻¹ ^ (1 / 2 : ℝ) with hB
+  set r1 := (1 / 2 : ℝ) ^ (1 / 64 : ℝ)
+  set r2 := (1 / 2 : ℝ) ^ (1 / 16 : ℝ)
+  set r3 := (2 : ℝ) ^ (-(3 * t / 4))
+  have hA0 : 0 ≤ A := by positivity
+  have hB0 : 0 ≤ B := by positivity
+  have hr1 : r1 < 1 := Real.rpow_lt_one (by norm_num) (by norm_num) (by norm_num)
+  have hr2 : r2 < 1 := Real.rpow_lt_one (by norm_num) (by norm_num) (by norm_num)
+  have hr3 : r3 < 1 := Real.rpow_lt_one_of_one_lt_of_neg (by norm_num) (by linarith)
+  have hr10 : 0 ≤ r1 := by positivity
+  have hr20 : 0 ≤ r2 := by positivity
+  have hr30 : 0 ≤ r3 := by positivity
+  have hS : ∀ k ∈ Finset.range (K + 1), ∑ j ∈ Finset.range (J + 1),
+      (if isI ε τ k j then 0 else tR τ J t k j) ≤
+        A * r1 ^ (K - k) * (1 / (1 - r2)) + B * r3 ^ k := by
+    intro k hk
+    have hkK : k ≤ K := Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
+    calc _ ≤ ∑ j ∈ Finset.range (J + 1), (A * (r1 ^ (K - k) * r2 ^ j) +
+          (if j = J then B * r3 ^ k else 0)) :=
+          Finset.sum_le_sum fun j hj =>
+            tR_le ht0.le ht1 hε hτ hKτ hJ hkK (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj))
+      _ = A * r1 ^ (K - k) * ∑ j ∈ Finset.range (J + 1), r2 ^ j + B * r3 ^ k := by
+          rw [Finset.sum_add_distrib, Finset.sum_ite_eq',
+            ite_eq_left (Finset.self_mem_range_succ J), Finset.mul_sum]
+          congr 1
+          exact Finset.sum_congr rfl fun j _ => by ring
+      _ ≤ _ := by gcongr; exact geom_range_le hr20 hr2 _
+  calc _ ≤ ∑ k ∈ Finset.range (K + 1), (A * r1 ^ (K - k) * (1 / (1 - r2)) + B * r3 ^ k) :=
+        Finset.sum_le_sum hS
+    _ = A * (1 / (1 - r2)) * ∑ k ∈ Finset.range (K + 1), r1 ^ (K + 1 - 1 - k) +
+          B * ∑ k ∈ Finset.range (K + 1), r3 ^ k := by
+        rw [Finset.sum_add_distrib, Finset.mul_sum, Finset.mul_sum]
+        congr 1
+        exact Finset.sum_congr rfl fun k _ => by rw [Nat.add_sub_cancel]; ring
+    _ = A * (1 / (1 - r2)) * ∑ k ∈ Finset.range (K + 1), r1 ^ k +
+          B * ∑ k ∈ Finset.range (K + 1), r3 ^ k := by
+        rw [Finset.sum_range_reflect (fun k => r1 ^ k)]
+    _ ≤ A * (1 / (1 - r2)) * (1 / (1 - r1)) + B * (1 / (1 - r3)) := by
+        have : 0 ≤ 1 / (1 - r2) := by rw [one_div_nonneg]; linarith
+        gcongr
+        · exact geom_range_le hr10 hr1 _
+        · exact geom_range_le hr30 hr3 _
+    _ = rateII t τ := by unfold rateII; ring
+
 end RateII
 
 end MathlibExt.Analysis.Scattering.HabermanAvgPieceII3D
