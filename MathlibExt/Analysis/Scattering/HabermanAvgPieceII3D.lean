@@ -188,4 +188,33 @@ theorem tri_bBand_vCut_shift {τ : ℝ} {F : HabFrame} {G b : R3 → ℂ} (hG : 
   simp only [lowSet, mem_ofPred_eq]
   linarith
 
+/-! ### Per frame and averaged sizes of the cut `q`-side -/
+
+/-- `L²·L∞·L²` bound for `tri`. -/
+theorem tri_le_two_top_two {f β w : R3 → ℂ} (hf : AEStronglyMeasurable f volume)
+    (hβ : AEStronglyMeasurable β volume) (hw : AEStronglyMeasurable w volume) :
+    ‖tri f β w‖ₑ ≤ eLpNorm f 2 volume * eLpNorm β ⊤ volume * eLpNorm w 2 volume := by
+  refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
+  have hb : ∀ᵐ x ∂volume, ‖β x‖ₑ ≤ eLpNorm β ⊤ volume := by
+    rw [eLpNorm_exponent_top]
+    all_goals first | exact ae_le_eLpNormEssSup (f := β) | exact hβ
+  calc ∫⁻ x, ‖f x * β x * conj (w x)‖ₑ ≤ ∫⁻ x, eLpNorm β ⊤ volume * (‖f x‖ₑ * ‖w x‖ₑ) := by
+        refine lintegral_mono_ae (hb.mono fun x hx => ?_)
+        rw [eNorm_mul, eNorm_mul, RCLike.eNorm_conj]
+        calc ‖f x‖ₑ * ‖β x‖ₑ * ‖w x‖ₑ = ‖β x‖ₑ * (‖f x‖ₑ * ‖w x‖ₑ) := by ring
+          _ ≤ _ := mul_le_mul_left hx _
+    _ = eLpNorm β ⊤ volume * ∫⁻ x, ‖f x‖ₑ * ‖w x‖ₑ :=
+        lintegral_const_mul'' _ (hf.eNorm.mul hw.eNorm)
+    _ ≤ eLpNorm β ⊤ volume * (eLpNorm f 2 volume * eLpNorm w 2 volume) := by
+        gcongr
+        have h := ENNReal.lintegral_mul_le_Lp_mul_Lq volume (p := 2) (q := 2)
+          Real.HolderConjugate.two_two hf.eNorm hw.eNorm
+        rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num : (2 : ℝ≥0∞) ≠ 0)
+          (by norm_num : (2 : ℝ≥0∞) ≠ ⊤), eLpNorm_eq_lintegral_rpow_eNorm_toReal
+          (by norm_num : (2 : ℝ≥0∞) ≠ 0) (by norm_num : (2 : ℝ≥0∞) ≠ ⊤)]
+        · convert h using 3 <;> norm_num
+        · exact hw
+        · exact hf
+    _ = _ := by ring
+
 end MathlibExt.Analysis.Scattering.HabermanAvgPieceII3D
