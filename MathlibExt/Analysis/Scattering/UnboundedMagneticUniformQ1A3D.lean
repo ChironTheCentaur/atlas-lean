@@ -1,0 +1,306 @@
+/-
+Copyright (c) 2026 ATLAS Formalization Project. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: ATLAS Formalization Project
+-/
+module
+
+public import MathlibExt.Analysis.Scattering.UnboundedMagneticUniformQ3D
+
+/-!
+# Unbounded magnetic stability, MS4-uniform Q1: the `A_j A_k` term on every frame
+
+Route (b) of `ms4/uniform/Q1_A2_ROUTE.md`: no Sobolev embedding. Dyadic pieces of `A` are in `L⁴`
+by interpolating `L³` (with decay `λ^{-s}`) against `L^∞` (Hölder, cost `λ`), summable for `s > 1/3`;
+then `G = A_j A_k ∈ L²`, and the pieces of `G` are paired on every frame by the `L³` band bound
+(low pieces) and the divergence form (high pieces).
+-/
+
+@[expose] public noncomputable section
+
+open MeasureTheory Set FourierTransform
+open scoped ENNReal SchwartzMap ComplexConjugate ContDiff
+
+namespace MathlibExt.Analysis.Scattering.UnboundedMagneticUniformQ1A3D
+
+open MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
+open MathlibExt.Analysis.Scattering.HabermanDyadicSlob3D
+open MathlibExt.Analysis.Scattering.UnboundedMagneticUniformA3D
+open MathlibExt.Analysis.Scattering.UnboundedMagneticUniformQ3D
+open Real Filter Topology
+
+local notation "R3" => EuclideanSpace ℝ (Fin 3)
+
+/-- Pointwise Hölder for a convolution: `|∫ k(y) A(x - y) dy| ≤ ‖k‖_p ‖A‖_q`. -/
+theorem enorm_conv_le_holder {p q : ℝ} (hpq : p.HolderConjugate q) {k A : R3 → ℂ}
+    (hk : AEStronglyMeasurable k volume) (hA : AEStronglyMeasurable A volume) (x : R3) :
+    ‖∫ y, k y * A (x - y)‖ₑ ≤
+      eLpNorm k (ENNReal.ofReal p) volume * eLpNorm A (ENNReal.ofReal q) volume := by
+  have hp : 0 < p := hpq.pos
+  have hq : 0 < q := hpq.symm.pos
+  have hAx : AEStronglyMeasurable (fun y => A (x - y)) volume :=
+    hA.comp_measurePreserving ((volume : Measure R3).measurePreserving_sub_left x)
+  have hshift : ∫⁻ y, ‖A (x - y)‖ₑ ^ q = ∫⁻ y, ‖A y‖ₑ ^ q :=
+    lintegral_sub_left_eq_self (fun y => ‖A y‖ₑ ^ q) x
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by simpa using hp) ENNReal.ofReal_ne_top hk,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal (by simpa using hq) ENNReal.ofReal_ne_top hA,
+    ENNReal.toReal_ofReal hp.le, ENNReal.toReal_ofReal hq.le, ← hshift]
+  refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
+  simp only [eNorm_mul]
+  exact ENNReal.lintegral_mul_le_Lp_mul_Lq volume hpq hk.eNorm hAx.eNorm
+
+/-- The `L^p` norm of the dilate `k_λ = λ³ k(λ ·)` is `λ^{3 - 3/p} ‖k‖_p`. -/
+theorem eLpNorm_kerDil {p lam : ℝ} (hp : 0 < p) (hlam : 0 < lam) {k : R3 → ℂ}
+    (hk : Continuous k) :
+    eLpNorm (kerDil lam k) (ENNReal.ofReal p) volume =
+      ENNReal.ofReal (lam ^ (3 - 3 / p)) * eLpNorm k (ENNReal.ofReal p) volume := by
+  have hkd : Continuous (kerDil lam k) :=
+    continuous_const.mul (hk.comp (continuous_const_smul _))
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by simpa using hp) ENNReal.ofReal_ne_top
+      hkd.aestronglyMeasurable,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal (by simpa using hp) ENNReal.ofReal_ne_top
+      hk.aestronglyMeasurable, ENNReal.toReal_ofReal hp.le]
+  have h1 : ∀ y, ‖kerDil lam k y‖ₑ ^ p = ENNReal.ofReal (lam ^ (3 * p)) * ‖k (lam • y)‖ₑ ^ p := by
+    intro y
+    simp only [kerDil, eNorm_mul]
+    rw [ENNReal.mul_rpow_of_nonneg _ _ hp.le]
+    congr 1
+    rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg (by positivity),
+      ENNReal.ofReal_rpow_of_nonneg (by positivity) hp.le, ← Real.rpow_natCast,
+      ← Real.rpow_mul hlam.le]
+    norm_num
+  simp_rw [h1]
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+    lintegral_comp_smul_pos hlam (fun z => ‖k z‖ₑ ^ p), ← mul_assoc,
+    ENNReal.mul_rpow_of_nonneg _ _ (by positivity : (0:ℝ) ≤ 1 / p)]
+  congr 1
+  rw [← ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_rpow_of_nonneg (by positivity)
+    (by positivity), ← Real.rpow_natCast, ← Real.rpow_neg_one, ← Real.rpow_mul hlam.le,
+    ← Real.rpow_add hlam, ← Real.rpow_mul hlam.le]
+  congr 2
+  field_simp
+  ring
+
+/-- Interpolation: if `‖f‖ ≤ M` everywhere and `0 < p ≤ r`, then
+`‖f‖_r ≤ ‖f‖_p^{p/r} M^{1 - p/r}`. -/
+theorem eLpNorm_le_interp {p r : ℝ} (hp : 0 < p) (hpr : p ≤ r) {f : R3 → ℂ}
+    (hf : AEStronglyMeasurable f volume) {M : ℝ≥0∞} (hM : ∀ x, ‖f x‖ₑ ≤ M) :
+    eLpNorm f (ENNReal.ofReal r) volume ≤
+      eLpNorm f (ENNReal.ofReal p) volume ^ (p / r) * M ^ (1 - p / r) := by
+  have hr : 0 < r := hp.trans_le hpr
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by simpa using hr) ENNReal.ofReal_ne_top hf,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal (by simpa using hp) ENNReal.ofReal_ne_top hf,
+    ENNReal.toReal_ofReal hp.le, ENNReal.toReal_ofReal hr.le]
+  have hpt : ∀ x, ‖f x‖ₑ ^ r ≤ M ^ (r - p) * ‖f x‖ₑ ^ p := by
+    intro x
+    rw [show r = (r - p) + p by ring, ENNReal.rpow_add_of_nonneg _ _ (by linarith) hp.le]
+    rw [show r - p + p - p = r - p by ring]
+    gcongr
+    exact hM x
+  calc (∫⁻ x, ‖f x‖ₑ ^ r) ^ (1 / r) ≤ (M ^ (r - p) * ∫⁻ x, ‖f x‖ₑ ^ p) ^ (1 / r) := by
+        gcongr
+        exact (lintegral_mono hpt).trans_eq
+          (lintegral_const_mul'' _ (hf.eNorm.pow_const _))
+    _ = _ := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul, mul_comm,
+          ← ENNReal.rpow_mul]
+        congr 2
+        · field_simp
+        · field_simp
+
+theorem ofReal_three_halves : ENNReal.ofReal (3 / 2) = 3 / 2 := by
+  rw [ENNReal.ofReal_div_of_pos (by norm_num)]; norm_num
+
+/-- `L^∞` Bernstein by Hölder: `|mcut m N A (x)| ≤ N ‖𝓕⁻ m‖_{3/2} ‖A‖₃`. -/
+theorem enorm_mcut_le {N : ℝ} (hN : 0 < N) (m : 𝓢(R3, ℂ)) {A : R3 → ℂ} (hA : Integrable A)
+    (x : R3) :
+    ‖mcut m N A x‖ₑ ≤ ENNReal.ofReal N * eLpNorm (𝓕⁻ (m : R3 → ℂ)) (3 / 2) volume *
+      eLpNorm A 3 volume := by
+  have hk : Continuous (𝓕⁻ (m : R3 → ℂ)) := by
+    rw [← SchwartzMap.fourierInv_coe]; exact (𝓕⁻ m : 𝓢(R3, ℂ)).continuous
+  rw [mcut, fourierInv_mul_fourier_eq_conv hN m.integrable hA]
+  have hpq : (3 / 2 : ℝ).HolderConjugate 3 := by
+    rw [Real.holderConjugate_iff]; norm_num
+  have h := enorm_conv_le_holder hpq (k := kerDil N (𝓕⁻ (m : R3 → ℂ)))
+    (continuous_const.mul (hk.comp (continuous_const_smul N))).aestronglyMeasurable
+    hA.aestronglyMeasurable x
+  rw [eLpNorm_kerDil (by norm_num) hN hk, ofReal_three_halves,
+    show ENNReal.ofReal 3 = 3 by simp] at h
+  refine h.trans (le_of_eq ?_)
+  norm_num
+
+/-- `L⁴` by interpolation: `‖mcut m N A‖₄ ≤ ‖mcut m N A‖₃^{3/4} (N ‖𝓕⁻m‖_{3/2} ‖A‖₃)^{1/4}`. -/
+theorem eLpNorm_mcut_four_le {N : ℝ} (hN : 0 < N) (m : 𝓢(R3, ℂ)) {A : R3 → ℂ}
+    (hA : Integrable A) :
+    eLpNorm (mcut m N A) 4 volume ≤ eLpNorm (mcut m N A) 3 volume ^ (3 / 4 : ℝ) *
+      (ENNReal.ofReal N * eLpNorm (𝓕⁻ (m : R3 → ℂ)) (3 / 2) volume *
+        eLpNorm A 3 volume) ^ (1 / 4 : ℝ) := by
+  have h := eLpNorm_le_interp (p := 3) (r := 4) (by norm_num) (by norm_num)
+    (integrable_mcut hN m hA).aestronglyMeasurable (enorm_mcut_le hN m hA)
+  rw [show ENNReal.ofReal 3 = 3 by simp, show ENNReal.ofReal 4 = 4 by simp] at h
+  refine h.trans (le_of_eq ?_)
+  norm_num
+
+theorem mcut_dBump (N : ℝ) (A : R3 → ℂ) : mcut dBump N A = lpPiece N A := rfl
+
+theorem mcut_lpBump (N : ℝ) (A : R3 → ℂ) : mcut lpBump N A = lpLow N A := rfl
+
+theorem pieceH_eq (A : R3 → ℂ) (k : ℕ) : 𝓕⁻ (pieceH A k) = lpPiece ((2 : ℝ) ^ (k + 1)) A := rfl
+
+theorem lowH_eq (A : R3 → ℂ) : 𝓕⁻ (lowH A) = lpLow 1 A := rfl
+
+/-- `x^{3/4} y^{1/4} ≤ x + y`. -/
+theorem rpow_mul_rpow_le_add (x y : ℝ≥0∞) :
+    x ^ (3 / 4 : ℝ) * y ^ (1 / 4 : ℝ) ≤ x + y := by
+  calc x ^ (3 / 4 : ℝ) * y ^ (1 / 4 : ℝ) ≤ (x + y) ^ (3 / 4 : ℝ) * (x + y) ^ (1 / 4 : ℝ) := by
+        gcongr
+        · exact le_self_add
+        · exact le_add_self
+    _ = x + y := by
+        rw [← ENNReal.rpow_add_of_nonneg _ _ (by norm_num) (by norm_num)]; norm_num
+
+/-- **Piece in `L⁴`**: `‖P_N A‖₄ ≤ K N^{1/4 - 3s/4} (‖A‖₃ + D_s(A)^{1/3})`. -/
+theorem eLpNorm_lpPiece_four_le {s : ℝ} (hs0 : -1 < s) (hs1 : s ≤ 1) :
+    ∃ K : ℝ≥0∞, K ≠ ⊤ ∧ ∀ {N : ℝ}, 0 < N → ∀ {A : R3 → ℂ}, Integrable A →
+      eLpNorm (lpPiece N A) 4 volume ≤
+        K * ENNReal.ofReal (N ^ (1 / 4 - 3 * s / 4)) *
+          (eLpNorm A 3 volume + slobD s A ^ (1 / 3 : ℝ)) := by
+  set W := kerW s (𝓕⁻ (dBump : R3 → ℂ)) ^ (2 / 3 : ℝ)
+  set L := eLpNorm (𝓕⁻ (dBump : R3 → ℂ)) (3 / 2) volume
+  have hW : W ≠ ⊤ := by
+    have : kerW s (𝓕⁻ (dBump : R3 → ℂ)) < ⊤ := by
+      rw [← SchwartzMap.fourierInv_coe]; exact kerW_lt_top hs0.le hs1 _
+    exact ENNReal.rpow_ne_top_of_nonneg (by norm_num) this.ne
+  have hL : L ≠ ⊤ := by
+    simp only [L]; rw [← SchwartzMap.fourierInv_coe]
+    exact ((𝓕⁻ dBump : 𝓢(R3, ℂ)).memLp (3 / 2)).eLpNorm_ne_top
+  refine ⟨W ^ (3 / 4 : ℝ) * L ^ (1 / 4 : ℝ), ENNReal.mul_ne_top
+    (ENNReal.rpow_ne_top_of_nonneg (by norm_num) hW)
+    (ENNReal.rpow_ne_top_of_nonneg (by norm_num) hL), ?_⟩
+  intro N hN A hA
+  set S3 := eLpNorm A 3 volume
+  set D := slobD s A ^ (1 / 3 : ℝ)
+  have h4 := eLpNorm_mcut_four_le hN dBump hA
+  rw [mcut_dBump] at h4
+  have h3 := eLpNorm_lpPiece_le hs0 hs1 hN hA
+  calc eLpNorm (lpPiece N A) 4 volume
+      ≤ (W * ENNReal.ofReal (N ^ (-s)) * D) ^ (3 / 4 : ℝ) *
+          (ENNReal.ofReal N * L * S3) ^ (1 / 4 : ℝ) := by
+        refine h4.trans ?_; gcongr
+    _ = W ^ (3 / 4 : ℝ) * L ^ (1 / 4 : ℝ) *
+          (ENNReal.ofReal (N ^ (-s)) ^ (3 / 4 : ℝ) * ENNReal.ofReal N ^ (1 / 4 : ℝ)) *
+          (D ^ (3 / 4 : ℝ) * S3 ^ (1 / 4 : ℝ)) := by
+        simp only [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0:ℝ) ≤ 3 / 4),
+          ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0:ℝ) ≤ 1 / 4)]
+        ring
+    _ ≤ W ^ (3 / 4 : ℝ) * L ^ (1 / 4 : ℝ) * ENNReal.ofReal (N ^ (1 / 4 - 3 * s / 4)) *
+          (S3 + D) := by
+        gcongr
+        · rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num),
+            ENNReal.ofReal_rpow_of_nonneg hN.le (by norm_num), ← ENNReal.ofReal_mul
+              (by positivity), ← Real.rpow_mul hN.le, ← Real.rpow_add hN]
+          exact le_of_eq (by congr 2; ring)
+        · rw [add_comm]; exact rpow_mul_rpow_le_add D S3
+
+/-- The low part in `L⁴`: `‖A_{≤1}‖₄ ≤ K ‖A‖₃`. -/
+theorem eLpNorm_lpLow_one_four_le :
+    ∃ K : ℝ≥0∞, K ≠ ⊤ ∧ ∀ {A : R3 → ℂ}, Integrable A →
+      eLpNorm (lpLow 1 A) 4 volume ≤ K * eLpNorm A 3 volume := by
+  set c := ∫⁻ z, ‖𝓕⁻ (lpBump : R3 → ℂ) z‖ₑ
+  set L := eLpNorm (𝓕⁻ (lpBump : R3 → ℂ)) (3 / 2) volume
+  have hc : c ≠ ⊤ := lintegral_fourierInv_lpBump_lt_top.ne
+  have hL : L ≠ ⊤ := by
+    simp only [L]; rw [← SchwartzMap.fourierInv_coe]
+    exact ((𝓕⁻ lpBump : 𝓢(R3, ℂ)).memLp (3 / 2)).eLpNorm_ne_top
+  refine ⟨c ^ (3 / 4 : ℝ) * L ^ (1 / 4 : ℝ), ENNReal.mul_ne_top
+    (ENNReal.rpow_ne_top_of_nonneg (by norm_num) hc)
+    (ENNReal.rpow_ne_top_of_nonneg (by norm_num) hL), ?_⟩
+  intro A hA
+  have h4 := eLpNorm_mcut_four_le one_pos lpBump hA
+  rw [mcut_lpBump, ENNReal.ofReal_one, one_mul] at h4
+  calc _ ≤ (c * eLpNorm A 3 volume) ^ (3 / 4 : ℝ) * (L * eLpNorm A 3 volume) ^ (1 / 4 : ℝ) :=
+        h4.trans (by gcongr; exact eLpNorm_lpLow_le one_pos hA)
+    _ = c ^ (3 / 4 : ℝ) * L ^ (1 / 4 : ℝ) *
+          (eLpNorm A 3 volume ^ (3 / 4 : ℝ) * eLpNorm A 3 volume ^ (1 / 4 : ℝ)) := by
+        simp only [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0:ℝ) ≤ 3 / 4),
+          ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0:ℝ) ≤ 1 / 4)]
+        ring
+    _ = _ := by
+        rw [← ENNReal.rpow_add_of_nonneg _ _ (by norm_num) (by norm_num)]; norm_num
+
+/-- **Step 1 of route (b)**: for `1/3 < s ≤ 1`, `‖A‖₄ ≤ C (‖A‖₃ + D_s(A)^{1/3})`. No Sobolev
+embedding: dyadic pieces, `L³`–`L^∞` interpolation, and Fatou along an a.e. subsequence. -/
+theorem eLpNorm_four_le {s : ℝ} (hs : 1 / 3 < s) (hs1 : s ≤ 1) :
+    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ {A : R3 → ℂ}, Integrable A → slobD s A ≠ ⊤ →
+      eLpNorm A 4 volume ≤ C * (eLpNorm A 3 volume + slobD s A ^ (1 / 3 : ℝ)) := by
+  obtain ⟨K0, hK0, h0⟩ := eLpNorm_lpLow_one_four_le
+  obtain ⟨K, hK, hP⟩ := eLpNorm_lpPiece_four_le (s := s) (by linarith) hs1
+  set β : ℝ := 1 / 4 - 3 * s / 4
+  have hβ : β < 0 := by simp only [β]; linarith
+  set ρ : ℝ≥0∞ := ENNReal.ofReal ((2 : ℝ) ^ β)
+  have hρ : ρ < 1 := by
+    simp only [ρ]; rw [ENNReal.ofReal_lt_one]
+    exact Real.rpow_lt_one_of_one_lt_of_neg (by norm_num) hβ
+  have hG : ρ * (1 - ρ)⁻¹ ≠ ⊤ :=
+    ENNReal.mul_ne_top (hρ.trans ENNReal.one_lt_top).ne
+      (ENNReal.inv_ne_top.2 (tsub_pos_of_lt hρ).ne')
+  refine ⟨K0 + K * (ρ * (1 - ρ)⁻¹), ENNReal.add_ne_top.2 ⟨hK0, ENNReal.mul_ne_top hK hG⟩, ?_⟩
+  intro A hA hD
+  set S := eLpNorm A 3 volume + slobD s A ^ (1 / 3 : ℝ)
+  have hterm : ∀ k : ℕ, ENNReal.ofReal (((2 : ℝ) ^ (k + 1)) ^ β) = ρ ^ (k + 1) := by
+    intro k
+    rw [← ENNReal.ofReal_pow (by positivity), ← Real.rpow_natCast ((2 : ℝ) ^ β),
+      ← Real.rpow_mul (by norm_num), ← Real.rpow_natCast (2 : ℝ), ← Real.rpow_mul (by norm_num),
+      mul_comm]
+  have hbound : ∀ n : ℕ, eLpNorm (lpLow ((2 : ℝ) ^ n) A) 4 volume ≤
+      (K0 + K * (ρ * (1 - ρ)⁻¹)) * S := by
+    intro n
+    rw [lpLow_eq_pieces A hA n, lowH_eq]
+    have hm : ∀ k ∈ Finset.range n, AEStronglyMeasurable (𝓕⁻ (pieceH A k)) volume :=
+      fun k _ => by rw [pieceH_eq]; exact (integrable_lpPiece (by positivity) hA).1
+    calc eLpNorm (lpLow 1 A + ∑ k ∈ Finset.range n, 𝓕⁻ (pieceH A k)) 4 volume
+        ≤ eLpNorm (lpLow 1 A) 4 volume +
+            ∑ k ∈ Finset.range n, eLpNorm (𝓕⁻ (pieceH A k)) 4 volume :=
+          (eLpNorm_add_le (by norm_num)).trans
+            (add_le_add le_rfl (eLpNorm_sum_le (by norm_num)))
+      _ ≤ K0 * S + ∑ k ∈ Finset.range n, K * ρ ^ (k + 1) * S := by
+          refine add_le_add ((h0 hA).trans (by gcongr; exact le_self_add))
+            (Finset.sum_le_sum fun k _ => ?_)
+          rw [pieceH_eq, ← hterm k]; exact hP (by positivity) hA
+      _ ≤ K0 * S + K * (ρ * (1 - ρ)⁻¹) * S := by
+          gcongr
+          rw [← Finset.sum_mul, ← Finset.mul_sum]
+          gcongr
+          rw [← ENNReal.tsum_geometric_add_one]
+          exact Summable.sum_le_tsum _ (fun _ _ => zero_le) CompleteLattice.summable
+      _ = _ := by ring
+  -- `A_{≤2^n} → A` in `L³`, hence a.e. along a subsequence
+  set Wb := kerW s (𝓕⁻ (lpBump : R3 → ℂ)) ^ (2 / 3 : ℝ)
+  have hWb : Wb ≠ ⊤ := by
+    have : kerW s (𝓕⁻ (lpBump : R3 → ℂ)) < ⊤ := by
+      rw [← SchwartzMap.fourierInv_coe]; exact kerW_lt_top (by linarith) hs1 _
+    exact ENNReal.rpow_ne_top_of_nonneg (by norm_num) this.ne
+  have hlim : Tendsto (fun n : ℕ => eLpNorm (lpLow ((2 : ℝ) ^ n) A - A) 3 volume) atTop (𝓝 0) := by
+    have hup : ∀ n : ℕ, eLpNorm (lpLow ((2 : ℝ) ^ n) A - A) 3 volume ≤
+        Wb * slobD s A ^ (1 / 3 : ℝ) * ENNReal.ofReal (((2 : ℝ) ^ (-s)) ^ n) := by
+      intro n
+      rw [eLpNorm_sub_comm]
+      refine (eLpNorm_sub_lpLow_le (by linarith) hs1 (by positivity) hA).trans (le_of_eq ?_)
+      rw [← Real.rpow_natCast ((2 : ℝ) ^ (-s)), ← Real.rpow_mul (by norm_num),
+        ← Real.rpow_natCast (2 : ℝ), ← Real.rpow_mul (by norm_num), mul_comm (n : ℝ)]
+      ring
+    have h0' : Tendsto (fun n : ℕ => Wb * slobD s A ^ (1 / 3 : ℝ) *
+        ENNReal.ofReal (((2 : ℝ) ^ (-s)) ^ n)) atTop (𝓝 0) := by
+      have : Tendsto (fun n : ℕ => ENNReal.ofReal (((2 : ℝ) ^ (-s)) ^ n)) atTop (𝓝 0) := by
+        rw [← ENNReal.ofReal_zero]
+        exact ENNReal.tendsto_ofReal (tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity)
+          (Real.rpow_lt_one_of_one_lt_of_neg (by norm_num) (by linarith)))
+      simpa using ENNReal.Tendsto.const_mul this (Or.inr (ENNReal.mul_ne_top hWb
+        (ENNReal.rpow_ne_top_of_nonneg (by norm_num) hD)))
+    exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h0'
+      (fun n => zero_le) hup
+  obtain ⟨ns, -, hns⟩ := (tendstoInMeasure_of_tendsto_eLpNorm (by norm_num) hlim).exists_seq_tendsto_ae
+  exact Lp.eLpNorm_le_of_ae_tendsto (Filter.Eventually.of_forall fun i => hbound (ns i))
+    (fun i => (continuous_lpLow (by positivity) hA).aestronglyMeasurable) hA.1 hns
+
+end MathlibExt.Analysis.Scattering.UnboundedMagneticUniformQ1A3D
