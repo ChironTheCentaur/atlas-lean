@@ -420,4 +420,131 @@ theorem hasSum_norm_cf_sq {a : ℝ} (ha : 0 < a) {h : R3 → ℝ} (hc : Continuo
     simp [nearFace_of_not_mem_boxS ha hz hx]), integral_comp_two_pi_smul (fun x => h x ^ 2),
     smul_eq_mul]
 
+
+/-- **Pointwise inversion** on `[−π, π]³` when the coefficients are summable. -/
+theorem serF_cf_eq {a : ℝ} (ha : 0 < a) {h : R3 → ℝ} (hc : Continuous h) (hz : NearFaceZero a h)
+    (hs : Summable fun n => ‖cf h n‖) {x : R3} (hx : x ∈ boxB) : serF (cf h) x = h x := by
+  have hcoef : UnitAddTorus.mFourierCoeff (perC ha hc hz) = cf h :=
+    funext fun n => mFourierCoeff_perT ha hz n
+  set z : UnitAddTorus (Fin 3) := fun i => ((x i / (2 * π) : ℝ) : UnitAddCircle)
+  have H := UnitAddTorus.hasSum_mFourier_series_apply_of_summable (f := perC ha hc hz)
+    (by rw [hcoef]; exact hs.of_norm) z
+  rw [hcoef] at H
+  have hx2 : (2 * π) • (fun i => x i / (2 * π)) = x := by
+    funext i; simp only [Pi.smul_apply, smul_eq_mul]; field_simp
+  have hm : ∀ n, UnitAddTorus.mFourier n z = ex n x := fun n => by
+    rw [show z = fun i => (((fun i => x i / (2 * π)) i : ℝ) : UnitAddCircle) from rfl,
+      mFourier_coe, hx2]
+  simp only [hm, smul_eq_mul] at H
+  rw [serF]
+  rw [show (fun k => ex k x • cf h k) = fun k => cf h k * ex k x from
+    funext fun k => by rw [smul_eq_mul, mul_comm], H.tsum_eq]
+  change perT h z = _
+  have hpi : 0 < 2 * π := by positivity
+  by_cases hb : ∀ i, x i ≠ -π
+  · have : (fun i => 2 * π * toIocMod one_pos (-1 / 2) (x i / (2 * π))) = x := by
+      funext i
+      have hxi := hx i (Set.mem_univ i)
+      rw [(toIocMod_eq_self one_pos).2 ⟨?_, ?_⟩]
+      · field_simp
+      · rw [lt_div_iff₀ hpi]
+        have := lt_of_le_of_ne hxi.1 (Ne.symm (hb i)); linarith
+      · rw [div_le_iff₀ hpi]; linarith [hxi.2]
+    change (h fun i => 2 * π * toIocMod one_pos (-1 / 2) (x i / (2 * π)) : ℂ) = _
+    rw [this]
+  · push Not at hb
+    obtain ⟨i, hi⟩ := hb
+    have hpa : π - a < π := by linarith
+    rw [hz x ⟨i, by rw [hi, abs_neg, abs_of_pos Real.pi_pos]; exact hpa⟩]
+    change (h fun i => 2 * π * toIocMod one_pos (-1 / 2) (x i / (2 * π)) : ℂ) = _
+    rw [hz _ ⟨i, ?_⟩, Complex.ofReal_zero]
+    have : toIocMod one_pos (-1 / 2) (x i / (2 * π)) = 1 / 2 := by
+      rw [hi, show -π / (2 * π) = -1 / 2 by field_simp]
+      have := (AddCommGroup.modEq_iff_toIocMod_eq_right one_pos).1
+        (AddCommGroup.modEq_refl (p := (1 : ℝ)) (-1 / 2 : ℝ))
+      rw [this]; norm_num
+    simp only [this]
+    rw [show 2 * π * (1 / 2) = π by ring, abs_of_pos Real.pi_pos]; exact hpa
+
+
+lemma kn_nonneg' (k : Z3) : 0 ≤ kn k := Real.sqrt_nonneg _
+
+lemma contDiff_pd {n : ℕ} {f : R3 → ℝ} (hf : ContDiff ℝ (n + 1) f) (i : Fin 3) :
+    ContDiff ℝ n (pd i f) := by
+  unfold pd
+  exact (hf.fderiv_right (m := n) le_rfl).clm_apply contDiff_const
+
+lemma contDiff_lap {n : ℕ} {f : R3 → ℝ} (hf : ContDiff ℝ (n + 2) f) : ContDiff ℝ n (lap f) := by
+  unfold lap
+  exact ContDiff.sum fun i _ => contDiff_pd (contDiff_pd (n := n + 1) hf i) i
+
+lemma continuous_lap_of_contDiff {f : R3 → ℝ} (hf : ContDiff ℝ 2 f) : Continuous (lap f) :=
+  (contDiff_lap (n := 0) hf).continuous
+
+/-- Cauchy–Schwarz for nonnegative sequences with square-summable factors. -/
+lemma summable_and_tsum_mul_le_sqrt {f g : Z3 → ℝ} (hf : ∀ i, 0 ≤ f i) (hg : ∀ i, 0 ≤ g i)
+    (hf2 : Summable fun i => f i ^ 2) (hg2 : Summable fun i => g i ^ 2) :
+    Summable (fun i => f i * g i) ∧
+      ∑' i, f i * g i ≤ √(∑' i, f i ^ 2) * √(∑' i, g i ^ 2) := by
+  have e : ∀ u : Z3 → ℝ, (fun i => u i ^ (2 : ℝ)) = fun i => u i ^ 2 := fun u =>
+    funext fun i => Real.rpow_two (u i)
+  have H := Real.summable_and_inner_le_Lp_mul_Lq_tsum_of_nonneg Real.HolderConjugate.two_two hf hg
+    (by rw [e]; exact hf2) (by rw [e]; exact hg2)
+  rw [e, e] at H
+  simpa only [← Real.sqrt_eq_rpow] using H
+
+/-- The weight `(1 + |k|²)⁻¹`. -/
+def wK (k : Z3) : ℝ := (1 + kn k ^ 2)⁻¹
+
+lemma wK_pos (k : Z3) : 0 < wK k := by unfold wK; positivity
+
+lemma summable_wK_sq : Summable fun k => wK k ^ 2 := by
+  simpa [wK, inv_pow] using summable_one_add_kn_sq_inv_sq
+
+/-- `‖f̂_k‖ ≤ 2 (1+|k|²)⁻¹ ‖(Δf)^_k‖` for `k ≠ 0`. -/
+lemma norm_cf_le_of_ne {f : R3 → ℝ} (hf : ContDiff ℝ 2 f) (hfc : HasCompactSupport f) {k : Z3}
+    (hk : k ≠ 0) : ‖cf f k‖ ≤ 2 * (wK k * ‖cf (lap f) k‖) := by
+  rw [cf_lap hf hfc, norm_mul, norm_neg, norm_pow, Complex.norm_real, Real.norm_eq_abs,
+    abs_of_nonneg (kn_nonneg' k), wK]
+  have h1 := one_le_kn hk
+  have hpos : 0 < 1 + kn k ^ 2 := by positivity
+  have : 1 ≤ 2 * (1 + kn k ^ 2)⁻¹ * kn k ^ 2 := by
+    rw [mul_assoc, inv_mul_eq_div, mul_div_assoc', le_div_iff₀ hpos]; nlinarith
+  calc ‖cf f k‖ = 1 * ‖cf f k‖ := (one_mul _).symm
+    _ ≤ 2 * (1 + kn k ^ 2)⁻¹ * kn k ^ 2 * ‖cf f k‖ :=
+        mul_le_mul_of_nonneg_right this (norm_nonneg _)
+    _ = _ := by ring
+
+/-- **Wiener bound**: the coefficients of `f` are absolutely summable, with
+`Σ‖f̂_k‖ ≤ ‖f̂_0‖ + 2 √(Σ(1+|k|²)⁻²) √((2π)⁻³ ∫ (Δf)²)`. -/
+theorem summable_norm_cf_and_le {a : ℝ} (ha : 0 < a) {f : R3 → ℝ} (hf : ContDiff ℝ 2 f)
+    (hfc : HasCompactSupport f) (hzl : NearFaceZero a (lap f)) :
+    Summable (fun k => ‖cf f k‖) ∧
+      ∑' k, ‖cf f k‖ ≤ ‖cf f 0‖ + 2 * (√(∑' k, wK k ^ 2) *
+        √(((2 * π) ^ 3)⁻¹ * ∫ x, lap f x ^ 2)) := by
+  have hcl : Continuous (lap f) := continuous_lap_of_contDiff hf
+  have hP := hasSum_norm_cf_sq ha hcl hzl
+  obtain ⟨hsm, hle⟩ := summable_and_tsum_mul_le_sqrt (fun k => (wK_pos k).le)
+    (fun k => norm_nonneg (cf (lap f) k)) summable_wK_sq hP.summable
+  rw [hP.tsum_eq] at hle
+  have hdom : ∀ k, ‖cf f k‖ ≤ (if k = 0 then ‖cf f 0‖ else 0) + 2 * (wK k * ‖cf (lap f) k‖) := by
+    intro k
+    by_cases hk : k = 0
+    · subst hk; simp only [if_true]
+      have : 0 ≤ 2 * (wK 0 * ‖cf (lap f) 0‖) := by
+        have := (wK_pos 0).le; positivity
+      linarith
+    · simp only [hk, if_false, zero_add]; exact norm_cf_le_of_ne hf hfc hk
+  have hs1 : Summable fun k : Z3 => if k = 0 then ‖cf f 0‖ else 0 :=
+    (hasSum_ite_eq (0 : Z3) ‖cf f 0‖).summable
+  have hs2 : Summable fun k => 2 * (wK k * ‖cf (lap f) k‖) := hsm.mul_left 2
+  have hS : Summable fun k => ‖cf f k‖ :=
+    Summable.of_nonneg_of_le (fun k => norm_nonneg _) hdom (hs1.add hs2)
+  refine ⟨hS, ?_⟩
+  calc ∑' k, ‖cf f k‖ ≤ ∑' k, ((if k = 0 then ‖cf f 0‖ else 0) + 2 * (wK k * ‖cf (lap f) k‖)) :=
+        hS.tsum_le_tsum hdom (hs1.add hs2)
+    _ = ‖cf f 0‖ + 2 * ∑' k, wK k * ‖cf (lap f) k‖ := by
+        rw [hs1.tsum_add hs2, tsum_ite_eq, tsum_mul_left]
+    _ ≤ _ := by linarith
+
 end MathlibExt.Analysis.Scattering.QuadGradForward3D
