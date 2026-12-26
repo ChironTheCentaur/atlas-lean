@@ -694,4 +694,117 @@ theorem aqII_le_frame {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (K J : ℕ) (ε :
           (shellR τ J j * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) := by gcongr
       _ = _ := by ring
 
+/-! ### The rotation average of piece `II` -/
+
+/-- The `q`-side data of the `k`-th ladder step. -/
+def qSum (k : ℕ) (g0 : R3 → ℂ) (g : Fin 3 → R3 → ℂ) : ℝ≥0∞ :=
+  eLpNorm (qLad k g0) 2 volume + ∑ i, eLpNorm (mcutD (qm k) ((2 : ℝ) ^ k) (g i) i) 2 volume
+
+/-- The `q`-side of `YII`, without the amplitude. -/
+def Yq (τ : ℝ) (F : HabFrame) (K J : ℕ) (ε : ℝ) (g0 : R3 → ℂ) (g : Fin 3 → R3 → ℂ) : ℝ≥0∞ :=
+  ∑ k ∈ Finset.range (K + 1), ∑ j ∈ Finset.range (J + 1),
+    if isI ε τ k j then 0 else qFac τ F (nuII τ j) k g0 g * shellR τ J j
+
+theorem YII_eq (τ : ℝ) (F : HabFrame) (K J : ℕ) (ε : ℝ) (g0 : R3 → ℂ) (g : Fin 3 → R3 → ℂ)
+    (b : R3 → ℂ) : YII τ F K J ε g0 g b = Yq τ F K J ε g0 g * (kLow * eLpNorm b ⊤ volume) := by
+  unfold YII Yq
+  rw [Finset.sum_mul]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [Finset.sum_mul]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  split_ifs
+  · simp
+  · ring
+
+theorem measurable_qFac_rot (F : HabFrame) (τ ν : ℝ) (k : ℕ) {g0 : R3 → ℂ}
+    {g : Fin 3 → R3 → ℂ} (hg0 : Integrable g0) (hg : ∀ i, Integrable (g i)) :
+    Measurable fun U : Rot => qFac τ (F.map (rotU U)) ν k g0 g :=
+  (measurable_cutL2_rot F (integrable_qG0 k hg0) (memLp_two_qG0 k hg0)
+      (continuous_qG0 k hg0).measurable).add
+    (Finset.measurable_sum _ fun i _ => measurable_cutL2_rot F (integrable_qGi k hg i)
+      (memLp_two_qGi k hg i) (continuous_qGi k hg i).measurable)
+
+theorem cutA_eq {ε lam τ : ℝ} (hlam : 0 ≤ lam) (hτ : 0 < τ) :
+    cutA ε lam τ = τ * (lam / τ) ^ (2 - 2 * ε) := by
+  unfold cutA
+  rw [Real.div_rpow hlam hτ.le, show (-1 + 2 * ε) = 1 - (2 - 2 * ε) by ring, Real.rpow_sub hτ,
+    Real.rpow_one]
+  ring
+
+/-- A term of `II` that is not of type `I` has its `q`-cut modulation below `τ`. -/
+theorem nuII_le_of_not_isI {ε τ : ℝ} (hε : ε ≤ 1 / 2) (hτ : 0 < τ) {k j : ℕ}
+    (hkτ : 4 * Real.pi * 2 ^ k ≤ τ / 4) (h : ¬ isI ε τ k j) : nuII τ j ≤ τ := by
+  unfold isI at h
+  replace h := not_le.mp h
+  have hpi := Real.pi_pos
+  have h3 := Real.pi_gt_three
+  have hl0 : (0 : ℝ) ≤ 2 ^ k := by positivity
+  have hq : (2 : ℝ) ^ k / τ ≤ 1 / (16 * Real.pi) := by
+    rw [div_le_div_iff₀ hτ (by positivity)]; nlinarith
+  have hq1 : (2 : ℝ) ^ k / τ ≤ 1 := hq.trans (by rw [div_le_one (by positivity)]; nlinarith)
+  have hA : cutA ε ((2 : ℝ) ^ k) τ ≤ τ / (16 * Real.pi) := by
+    rw [cutA_eq hl0 hτ]
+    have : ((2 : ℝ) ^ k / τ) ^ (2 - 2 * ε) ≤ ((2 : ℝ) ^ k / τ) ^ (1 : ℝ) :=
+      Real.rpow_le_rpow_of_exponent_ge (by positivity) hq1 (by linarith)
+    rw [Real.rpow_one] at this
+    calc τ * ((2 : ℝ) ^ k / τ) ^ (2 - 2 * ε) ≤ τ * (1 / (16 * Real.pi)) :=
+          mul_le_mul_of_nonneg_left (this.trans hq) hτ.le
+      _ = τ / (16 * Real.pi) := by ring
+  have hμ := h.le.trans hA
+  unfold nuII
+  calc habLev τ j + 4 * Real.pi * habLev τ j = (1 + 4 * Real.pi) * habLev τ j := by ring
+    _ ≤ (1 + 4 * Real.pi) * (τ / (16 * Real.pi)) := by gcongr
+    _ ≤ τ := by
+        rw [mul_div_assoc', div_le_iff₀ (by positivity)]; nlinarith [mul_pos hτ hpi]
+
+/-- Under `A(1) ≤ μ_J`, no `k = 0` term of `II` survives. -/
+theorem isI_zero {ε τ : ℝ} {J j : ℕ} (hjJ : j ≤ J) (hJlow : cutA ε 1 τ ≤ habLev τ J)
+    (hτ : 0 < τ) : isI ε τ 0 j := by
+  unfold isI
+  rw [pow_zero]
+  refine hJlow.trans ?_
+  unfold habLev
+  gcongr
+  exact one_le_two
+
+theorem nuII_nonneg {τ : ℝ} (hτ : 0 < τ) (j : ℕ) : 0 ≤ nuII τ j := by
+  unfold nuII habLev; have := Real.pi_pos; positivity
+
+/-- **The rotation average of the `q`-side of `II`** (`4π 2^K ≤ τ/4`, `A(1) ≤ μ_J`). -/
+theorem lintegral_rot_Yq_le (F : HabFrame) {τ ε : ℝ} (hτ : 0 < τ) (hε : ε ≤ 1 / 2) {K J : ℕ}
+    (hK : 4 * Real.pi * 2 ^ K ≤ τ / 4) (hJlow : cutA ε 1 τ ≤ habLev τ J) {g0 : R3 → ℂ}
+    {g : Fin 3 → R3 → ℂ} (hg0 : Integrable g0) (hg : ∀ i, Integrable (g i)) :
+    ∫⁻ U, Yq τ (F.map (rotU U)) K J ε g0 g ∂rotRho ≤
+      ∑ k ∈ Finset.range (K + 1), ∑ j ∈ Finset.range (J + 1),
+        if isI ε τ k j then 0 else
+          ENNReal.ofReal (32 * (nuII τ j / (2 * Real.pi * 2 ^ k)) ^ 2) ^ (1 / 2 : ℝ) *
+            qSum k g0 g * shellR τ J j := by
+  have hm : ∀ k j, Measurable fun U : Rot => (if isI ε τ k j then 0 else
+      qFac τ (F.map (rotU U)) (nuII τ j) k g0 g * shellR τ J j) := by
+    intro k j
+    by_cases h : isI ε τ k j
+    · simp only [h, ↓reduceIte]; exact measurable_const
+    · simp only [h, ↓reduceIte]; exact (measurable_qFac_rot F τ _ k hg0 hg).mul_const _
+  unfold Yq
+  rw [lintegral_finsetSum _ fun k _ => Finset.measurable_sum _ fun j _ => hm k j]
+  refine Finset.sum_le_sum fun k hk => ?_
+  rw [lintegral_finsetSum _ fun j _ => hm k j]
+  refine Finset.sum_le_sum fun j hj => ?_
+  have hkK : k ≤ K := Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
+  have hjJ : j ≤ J := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
+  by_cases h : isI ε τ k j
+  · simp [h]
+  · simp only [h, ↓reduceIte]
+    have hk1 : 1 ≤ k := by
+      rcases Nat.eq_zero_or_pos k with h0 | h0
+      · exact absurd (h0 ▸ isI_zero hjJ hJlow hτ) h
+      · exact h0
+    have hkτ : 4 * Real.pi * 2 ^ k ≤ τ / 4 := le_trans (by
+      have := Real.pi_pos
+      gcongr
+      norm_num) hK
+    rw [lintegral_mul_const _ (measurable_qFac_rot F τ _ k hg0 hg)]
+    exact mul_le_mul_left (lintegral_rot_qFac_le F hτ (nuII_nonneg hτ j)
+      (nuII_le_of_not_isI hε hτ hkτ h) hk1 hkτ hg0 hg) _
+
 end MathlibExt.Analysis.Scattering.HabermanAvgPieceII3D
