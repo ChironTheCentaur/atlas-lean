@@ -35,7 +35,7 @@ example (h : KerrStabThmKk) {a M : ℝ} (ha : 0 < a) (ha2 : a < π / 2) (hM : 0 
       ∀ k : ℝ, 0 < k → KGap k → ∀ q q' : R3 → ℝ, KClass a M q → KClass a M q' →
         ∀ δ : ℝ, 0 < δ → δ * (1 + k) ^ 20 ≤ c₀ → KDataClose k r₁ r₁ δ q q' →
           √(∫ x in cubeQ, (q x - q' x) ^ 2) ≤
-            C₁ * (1 + k) ^ 26 * δ ^ (1 / 5 : ℝ) + C₂ * (k + Real.log (1 / δ)) ^ (-4 : ℝ) := by
+            C₁ * (1 + k) ^ 26 * δ ^ (2 / 5 : ℝ) + C₂ * (k + Real.log (1 / δ)) ^ (-4 : ℝ) := by
   obtain ⟨C₁, -, C₂, -, r₁, hr₁, H⟩ := h a ha ha2 M hM
   obtain ⟨c₀, hc₀, -, H'⟩ := H r₁ r₁ hr₁ hr₁ le_rfl le_rfl
   exact ⟨C₁, C₂, r₁, hr₁, c₀, hc₀, H'⟩
