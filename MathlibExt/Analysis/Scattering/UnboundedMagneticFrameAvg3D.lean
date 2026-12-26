@@ -6,20 +6,28 @@ Authors: ATLAS Formalization Project
 module
 
 public import MathlibExt.Analysis.Scattering.HabermanRotationAverage3D
+public import MathlibExt.Analysis.Scattering.UnboundedMagneticStability3D
 
 /-!
-# Unbounded magnetic stability, Theorem A, rung MS7a: the fibre average over frames
+# Unbounded magnetic stability, Theorem A, rung MS7: frame selection, fibre average, ball/tail, rate
 
-PAPER_STEP (haberman-mag-stab-3d) Step 4a. For `H : ℝ³ → ℝ³` with transform `Ĥ`, Haberman's
-quantity `J(r, U) = U(e₁ + i e₂)·Ĥ(r U e₃)` (arXiv 1512.01580, l.1211) controls the part of `Ĥ`
-orthogonal to the ray: averaged over `O(3)`, `|J(r, ·)|` bounds the sphere mean of `|Ĥ_⊥(r ω)|`.
-The two frames `U` and `U R`, `R` the reflection in the plane `e₂^⊥`, have the same `e₃` axis and
-give `J = α + iβ` and `α - iβ`; `|α + iβ| + |α - iβ| ≥ √2 (|α|² + |β|²)^{1/2}`.
+PAPER_STEP (haberman-mag-stab-3d) Steps 3-4 and §4.1. For `H : ℝ³ → ℝ³` with transform `Ĥ`,
+Haberman's quantity `J(r, U) = U(e₁ + i e₂)·Ĥ(r U e₃)` (arXiv 1512.01580, l.1211) controls the part
+of `Ĥ` orthogonal to the ray.
 
-This section first gives the two invariances of the Haar probability `rotRho` on `O(3)` that the
-average needs and that Mathlib provides only for left translations: right translations
-(`rotRho_map_mul_right`) and inversion (`rotRho_inv`), both from uniqueness of Haar measure on
-the compact group.
+* MS7a, `sqrt_two_mul_sphAvg_perpG_le`: `√2 ⨍_{S²} |Ĥ_⊥(r ω)| ≤ 2 ∫_{O(3)} |J(r, U)| dρ(U)`. The
+  frames `U` and `U R`, `R` the reflection in `e₂^⊥`, share the axis `U e₃` and give `J = α ± iβ`;
+  `|α + iβ| + |α - iβ| ≥ √2 (|α|² + |β|²)^{1/2}`. This needs right and inversion invariance of the
+  Haar probability on the non-abelian `O(3)`, which Mathlib gives only for left translations; both
+  are proved here from uniqueness of Haar measure (`rotRho_map_mul_right`, `rotRho_inv`).
+* MS7b, `lintegral_closedBall_perpSqG_le`: from Step 2's output `HabStep2Bound` (one bad set of
+  frames of mass `≤ β`, `|J| ≤ η` off it, for all `0 < r ≤ ρ`) and `|Ĥ| ≤ K`,
+  `∫_{|ξ| ≤ ρ} |Ĥ_⊥|² ≤ (4π/3) ρ³ K (√2 η + 2 K β)`.
+* MS7c: `curlHm1Sq_le` (Lagrange's identity, `|k × v|²/|k|² = |v_⊥|²`), the tail
+  `∫_{|k| > ρ} |Ĥ_⊥|² ≤ ρ^{-2s} B` under `∫ |k|^{2s}|Ĥ|² ≤ B`, and the headline `habCurlRate`:
+  `‖curl H‖_{Ḣ^{-1}} ≤ C T^{-θ₁}` with `a, b, θ₁` and `C` explicit and `θ₁ > 0` (`habTheta1_pos`).
+
+`HabStep2Bound` and the moment bound `B` are hypotheses here: they are MS6's and MS8's outputs.
 -/
 
 set_option autoImplicit false
@@ -31,6 +39,8 @@ namespace MathlibExt.Analysis.Scattering.UnboundedMagneticFrameAvg3D
 open MeasureTheory Set Real
 open scoped ENNReal
 open MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
+open MathlibExt.Analysis.Scattering.UnboundedMagneticStability3D
+open scoped FourierTransform
 
 local notation "R3" => EuclideanSpace ℝ (Fin 3)
 
@@ -77,11 +87,11 @@ def bv (j : Fin 3) : R3 := EuclideanSpace.single j 1
 
 /-- Haberman's frame vector `U(e₁ + i e₂)` (Lean indices `0, 1`), read off `U`'s columns; the same
 convention as `UnboundedMagneticPhaseFrame3D.frameZ`. -/
-def frameZ (U : Rot) (j : Fin 3) : ℂ := (rotU U (bv 0) j : ℂ) + Complex.I * (rotU U (bv 1) j : ℂ)
+def rotFrameZ (U : Rot) (j : Fin 3) : ℂ := (rotU U (bv 0) j : ℂ) + Complex.I * (rotU U (bv 1) j : ℂ)
 
 /-- **Haberman's `J(r, U) = U(e₁ + i e₂)·Ĥ(r U e₃)`** (arXiv 1512.01580, l.1211), `Hh j = 𝓕(Hⱼ)`. -/
 def habJ (Hh : Fin 3 → R3 → ℂ) (r : ℝ) (U : Rot) : ℂ :=
-  ∑ j, frameZ U j * Hh j (r • rotU U (bv 2))
+  ∑ j, rotFrameZ U j * Hh j (r • rotU U (bv 2))
 
 /-- `|v_⊥|² = |v|² - |ω·v|²`, the part of `v ∈ ℂ³` orthogonal to the unit vector `ω`. -/
 def perpSq (v : Fin 3 → ℂ) (ω : R3) : ℝ := ∑ j, ‖v j‖ ^ 2 - ‖∑ j, (ω j : ℂ) * v j‖ ^ 2
@@ -130,7 +140,7 @@ theorem sum_norm_sq_frameCoord (U : Rot) (v : Fin 3 → ℂ) :
 theorem habJ_eq (Hh : Fin 3 → R3 → ℂ) (r : ℝ) (U : Rot) :
     habJ Hh r U = frameCoord U 0 (fun j => Hh j (r • rotU U (bv 2))) +
       Complex.I * frameCoord U 1 (fun j => Hh j (r • rotU U (bv 2))) := by
-  simp only [habJ, frameZ, frameCoord, Finset.mul_sum, ← Finset.sum_add_distrib]
+  simp only [habJ, rotFrameZ, frameCoord, Finset.mul_sum, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun j _ => by ring
 
 /-- `|J|² ≤ ...`: the two in-plane frame coordinates give the orthogonal part. -/
@@ -167,7 +177,7 @@ theorem habJ_mul_reflR (Hh : Fin 3 → R3 → ℂ) (r : ℝ) (U : Rot) :
     rw [rotU_mul_apply, rotU_reflR_bv1, map_neg]
   have h2 : rotU (U * reflR) (bv 2) = rotU U (bv 2) := by
     rw [rotU_mul_apply, rotU_reflR_of_ne (by decide)]
-  simp only [habJ, frameZ, frameCoord, h0, h1, h2, PiLp.neg_apply, Complex.ofReal_neg,
+  simp only [habJ, rotFrameZ, frameCoord, h0, h1, h2, PiLp.neg_apply, Complex.ofReal_neg,
     Finset.mul_sum, ← Finset.sum_sub_distrib]
   exact Finset.sum_congr rfl fun j _ => by ring
 
@@ -224,7 +234,8 @@ theorem measurable_habJ (Hh : Fin 3 → R3 → ℂ) (hH : ∀ j, Measurable (Hh 
 
 theorem norm_bv (j : Fin 3) : ‖bv j‖ = 1 := by simp [bv]
 
-/-- **MS7a, the fibre average** (PAPER_STEP Step 4a): `√2 ⨍_{S²} |Ĥ_⊥(r ω)| ≤ 2 ∫_{O(3)} |J(r, U)|`. -/
+/-- **MS7a, the fibre average** (PAPER_STEP Step 4a):
+`√2 ⨍_{S²} |Ĥ_⊥(r ω)| ≤ 2 ∫_{O(3)} |J(r, U)|`. -/
 theorem sqrt_two_mul_sphAvg_perpG_le (Hh : Fin 3 → R3 → ℂ) (hH : ∀ j, Measurable (Hh j))
     (r : ℝ) :
     ENNReal.ofReal (Real.sqrt 2) * sphAvg (perpG Hh r) 1 ≤ 2 * ∫⁻ U, ‖habJ Hh r U‖ₑ ∂rotRho := by
@@ -247,9 +258,9 @@ section Ball
 
 /-! ## MS7b: the good/bad split and the ball bound
 
-Polar coordinates on a ball (`lintegral_closedBall_eq`, `lintegral_Ioc_sq`, `lintegral_closedBall_le`)
-are re-proved here from `lintegral_eq_sphere_radial` with the same proof as
-`W12RotationQuant3D.lean` (#1394 lineage), which this file does not import. -/
+Polar coordinates on a ball (`lintegral_closedBall_eq`, `lintegral_Ioc_sq`,
+`lintegral_closedBall_le`) are re-proved here from `lintegral_eq_sphere_radial` with the same proof
+as `W12RotationQuant3D.lean` (#1394 lineage), which this file does not import. -/
 
 theorem sph_univ_mul_sphAvg (G : R3 → ℝ≥0∞) (t : ℝ) :
     ENNReal.ofReal (4 * π) * sphAvg G t = ∫⁻ ω, G (t • (ω : R3)) ∂sph := by
@@ -308,7 +319,8 @@ theorem lintegral_Ioc_sq {ρ : ℝ} (hρ : 0 ≤ ρ) :
     ← intervalIntegral.integral_of_le hρ, integral_pow]
   norm_num
 
-/-- If every sphere mean of `G` at radius `0 < t ≤ ρ` is `≤ S`, then `∫_{‖ξ‖ ≤ ρ} G ≤ (4π/3) ρ³ S`. -/
+/-- If every sphere mean of `G` at radius `0 < t ≤ ρ` is `≤ S`, then
+`∫_{‖ξ‖ ≤ ρ} G ≤ (4π/3) ρ³ S`. -/
 theorem lintegral_closedBall_le {G : R3 → ℝ≥0∞} (hG : Measurable G) {ρ : ℝ} (hρ : 0 ≤ ρ)
     {S : ℝ≥0∞} (hS : ∀ t ∈ Ioc 0 ρ, sphAvg G t ≤ S) :
     ∫⁻ ξ in Metric.closedBall (0 : R3) ρ, G ξ ≤ ENNReal.ofReal (4 * π / 3 * ρ ^ 3) * S := by
@@ -397,7 +409,8 @@ theorem sphAvg_perpSqG_le (Hh : Fin 3 → R3 → ℂ) {K : ℝ}
   gcongr with ω
   have hω : ‖(ω : R3)‖ = 1 := by simp
   have hn : ‖r • (ω : R3)‖⁻¹ • (r • (ω : R3)) = (ω : R3) := by
-    rw [norm_smul, hω, mul_one, Real.norm_of_nonneg hr.le, smul_smul, inv_mul_cancel₀ hr.ne', one_smul]
+    rw [norm_smul, hω, mul_one, Real.norm_of_nonneg hr.le, smul_smul, inv_mul_cancel₀ hr.ne',
+      one_smul]
   rw [perpSqG, perpG, hn, one_smul, ← ENNReal.ofReal_mul hK0]
   refine ENNReal.ofReal_le_ofReal ?_
   set p := perpSq (fun j => Hh j (r • (ω : R3))) (ω : R3)
@@ -438,5 +451,225 @@ theorem lintegral_closedBall_perpSqG_le (Hh : Fin 3 → R3 → ℂ) (hH : ∀ j,
         linear_combination (-η) * hs
 
 end Ball
+
+section Curl
+
+/-! ## MS7c: the curl integrand, the tail, and the §4.1 rate -/
+
+theorem norm_sq_eq_re_im (z : ℂ) : ‖z‖ ^ 2 = z.re ^ 2 + z.im ^ 2 := by
+  rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; ring
+
+/-- **Lagrange's identity** for real `k`, complex `v`: `|k × v|² = |k|²|v|² - |k·v|²`. -/
+theorem lagrange (k : R3) (v : Fin 3 → ℂ) :
+    ‖(k 1 : ℂ) * v 2 - (k 2 : ℂ) * v 1‖ ^ 2 + ‖(k 2 : ℂ) * v 0 - (k 0 : ℂ) * v 2‖ ^ 2 +
+        ‖(k 0 : ℂ) * v 1 - (k 1 : ℂ) * v 0‖ ^ 2 =
+      ‖k‖ ^ 2 * ∑ j, ‖v j‖ ^ 2 - ‖∑ j, (k j : ℂ) * v j‖ ^ 2 := by
+  rw [EuclideanSpace.norm_sq_eq]
+  simp only [Fin.sum_univ_three, norm_sq_eq_re_im, Real.norm_eq_abs, sq_abs, Complex.add_re,
+    Complex.add_im, Complex.sub_re, Complex.sub_im, Complex.mul_re, Complex.mul_im,
+    Complex.ofReal_re, Complex.ofReal_im]
+  ring
+
+/-- `|k × v|²/|k|² = |v_⊥|²` with `⊥` against `k/|k|` (`≤`, with equality off `k = 0`). -/
+theorem curl_integrand_le (k : R3) (v : Fin 3 → ℂ) :
+    (‖(k 1 : ℂ) * v 2 - (k 2 : ℂ) * v 1‖ₑ ^ 2 + ‖(k 2 : ℂ) * v 0 - (k 0 : ℂ) * v 2‖ₑ ^ 2 +
+        ‖(k 0 : ℂ) * v 1 - (k 1 : ℂ) * v 0‖ₑ ^ 2) / ‖k‖ₑ ^ 2 ≤
+      ENNReal.ofReal (perpSq v (‖k‖⁻¹ • k)) := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · simp
+  have hn : 0 < ‖k‖ := norm_pos_iff.2 hk
+  simp only [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
+  rw [← ENNReal.ofReal_add (by positivity) (by positivity),
+    ← ENNReal.ofReal_add (by positivity) (by positivity),
+    ← ENNReal.ofReal_div_of_pos (by positivity), lagrange]
+  refine le_of_eq (congrArg ENNReal.ofReal ?_)
+  have hs : ∑ j, ((‖k‖⁻¹ • k) j : ℂ) * v j = ((‖k‖⁻¹ : ℝ) : ℂ) * ∑ j, (k j : ℂ) * v j := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    simp only [PiLp.smul_apply, smul_eq_mul, Complex.ofReal_mul]; ring
+  rw [perpSq, hs, norm_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+  field_simp
+
+/-- **The bridge to MS0's statement**: `curlHm1Sq H ≤ ∫ |Ĥ_⊥|²`. -/
+theorem curlHm1Sq_le (H : Fin 3 → R3 → ℝ) :
+    curlHm1Sq H ≤ ∫⁻ k, perpSqG (fun j => 𝓕 (fun x => (H j x : ℂ))) k :=
+  lintegral_mono fun k => curl_integrand_le k (fun j => 𝓕 (fun x => (H j x : ℂ)) k)
+
+/-- **The tail**: under `∫ |k|^{2s} |Ĥ|² ≤ B`, `∫_{|k| > ρ} |Ĥ_⊥|² ≤ ρ^{-2s} B`. -/
+theorem lintegral_tail_perpSqG_le (Hh : Fin 3 → R3 → ℂ) {ρ s B : ℝ} (hρ : 0 < ρ) (hs : 0 ≤ s)
+    (hB : ∫⁻ k, ENNReal.ofReal (‖k‖ ^ (2 * s)) * ENNReal.ofReal (∑ j, ‖Hh j k‖ ^ 2) ≤
+      ENNReal.ofReal B) :
+    ∫⁻ k in (Metric.closedBall (0 : R3) ρ)ᶜ, perpSqG Hh k ≤
+      ENNReal.ofReal (ρ ^ (-(2 * s))) * ENNReal.ofReal B := by
+  calc ∫⁻ k in (Metric.closedBall (0 : R3) ρ)ᶜ, perpSqG Hh k
+      ≤ ∫⁻ k in (Metric.closedBall (0 : R3) ρ)ᶜ, ENNReal.ofReal (ρ ^ (-(2 * s))) *
+          (ENNReal.ofReal (‖k‖ ^ (2 * s)) * ENNReal.ofReal (∑ j, ‖Hh j k‖ ^ 2)) := by
+        refine setLIntegral_mono' Metric.isClosed_closedBall.measurableSet.compl fun k hk => ?_
+        have hk' : ρ < ‖k‖ := by simpa using hk
+        rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+        refine ENNReal.ofReal_le_ofReal ((perpSq_le_sum _ _).trans ?_)
+        have h1 : 1 ≤ ρ ^ (-(2 * s)) * ‖k‖ ^ (2 * s) := by
+          rw [Real.rpow_neg hρ.le, ← Real.inv_rpow hρ.le, ← Real.mul_rpow (by positivity)
+            (norm_nonneg _)]
+          exact Real.one_le_rpow (by rw [inv_mul_eq_div, one_le_div hρ]; exact hk'.le)
+            (by positivity)
+        rw [← mul_assoc]
+        exact le_mul_of_one_le_left (by positivity) h1
+    _ ≤ ∫⁻ k, ENNReal.ofReal (ρ ^ (-(2 * s))) *
+          (ENNReal.ofReal (‖k‖ ^ (2 * s)) * ENNReal.ofReal (∑ j, ‖Hh j k‖ ^ 2)) :=
+        setLIntegral_le_lintegral _ _
+    _ ≤ _ := by
+        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+        gcongr
+
+/-- **Ball plus tail**: `curlHm1Sq H ≤ (4π/3)ρ³K(√2η + 2Kβ) + ρ^{-2s}B`. -/
+theorem curlHm1Sq_le_ball_tail (H : Fin 3 → R3 → ℝ)
+    (hH : ∀ j, Measurable (𝓕 (fun x => (H j x : ℂ))))
+    {K ρ η β s B : ℝ}
+    (hK : ∀ x, ∑ j, ‖𝓕 (fun x => (H j x : ℂ)) x‖ ^ 2 ≤ K ^ 2) (hK0 : 0 ≤ K) (hρ : 0 < ρ)
+    (hη : 0 ≤ η) (hβ : 0 ≤ β) (hs : 0 ≤ s) (hB0 : 0 ≤ B)
+    (hstep : HabStep2Bound (fun j => 𝓕 (fun x => (H j x : ℂ))) ρ η β)
+    (hB : ∫⁻ k, ENNReal.ofReal (‖k‖ ^ (2 * s)) *
+      ENNReal.ofReal (∑ j, ‖𝓕 (fun x => (H j x : ℂ)) k‖ ^ 2) ≤ ENNReal.ofReal B) :
+    curlHm1Sq H ≤ ENNReal.ofReal (4 * π / 3 * ρ ^ 3 * (K * (Real.sqrt 2 * η + 2 * K * β)) +
+      ρ ^ (-(2 * s)) * B) := by
+  refine (curlHm1Sq_le H).trans ?_
+  have hb : MeasurableSet (Metric.closedBall (0 : R3) ρ) :=
+    Metric.isClosed_closedBall.measurableSet
+  rw [← lintegral_add_compl _ hb, ENNReal.ofReal_add (by positivity) (by positivity),
+    ENNReal.ofReal_mul (show 0 ≤ 4 * π / 3 * ρ ^ 3 by positivity),
+    ENNReal.ofReal_mul (show 0 ≤ ρ ^ (-(2 * s)) by positivity)]
+  exact add_le_add (lintegral_closedBall_perpSqG_le _ hH hK hK0 hρ.le hη hβ hstep)
+    (lintegral_tail_perpSqG_le _ hρ hs hB)
+
+end Curl
+
+section Rate
+
+/-! ## MS7c: the §4.1 rate arithmetic
+
+PAPER_STEP §4.1: with `L = T^a`, `ρ = T^b`, `η ≤ C₁ ρ^{N₀} L^{2N₁} T^{-1/2}` (the `δ^{1/2}` term is
+absorbed into `T^{-1/2}` by the caller) and `β ≤ C₂ (T^{-c₁} + L^{-1})`, every term of the
+ball-plus-tail bound is a power of `T`, and `a = 1/(8N₁)`, `b = min(1/(8(3+N₀)), a/6, c₁/6)` make
+all of them `≤ T^{-2θ₁}`,
+`θ₁ = (1/2) min(1/8, c₁ - 3b, a - 3b, 2s b)`. -/
+
+/-- The four exponent conditions give `ball + tail ≤ C T^{-2θ}`. -/
+theorem ball_tail_le_rpow {T a b θ N0 N1 c1 C1 C2 K s B η β : ℝ} (hT : 1 ≤ T) (hK0 : 0 ≤ K)
+    (hC1 : 0 ≤ C1) (hC2 : 0 ≤ C2) (hB0 : 0 ≤ B)
+    (hη : η ≤ C1 * (T ^ b) ^ N0 * (T ^ a) ^ (2 * N1) * T ^ (-(1 / 2 : ℝ)))
+    (hβ : β ≤ C2 * (T ^ (-c1) + (T ^ a) ^ (-1 : ℝ)))
+    (e1 : 3 * b + b * N0 + a * (2 * N1) + -(1 / 2) ≤ -(2 * θ))
+    (e2 : 3 * b + -c1 ≤ -(2 * θ)) (e3 : 3 * b + a * (-1) ≤ -(2 * θ))
+    (e4 : b * (-(2 * s)) ≤ -(2 * θ)) :
+    4 * π / 3 * (T ^ b) ^ 3 * (K * (Real.sqrt 2 * η + 2 * K * β)) + (T ^ b) ^ (-(2 * s)) * B ≤
+      (4 * π / 3 * K * (Real.sqrt 2 * C1 + 4 * K * C2) + B) * T ^ (-(2 * θ)) := by
+  have hT0 : 0 < T := lt_of_lt_of_le one_pos hT
+  have hm : ∀ x y : ℝ, x ≤ y → T ^ x ≤ T ^ y := fun x y h => Real.rpow_le_rpow_of_exponent_le hT h
+  have hc : ∀ x y : ℝ, (T ^ x) ^ y = T ^ (x * y) := fun x y => (Real.rpow_mul hT0.le x y).symm
+  have h3 : (T ^ b) ^ 3 = T ^ (3 * b) := by
+    rw [← Real.rpow_natCast, hc]; ring_nf
+  set P := T ^ (-(2 * θ))
+  have hA : (T ^ b) ^ 3 * η ≤ C1 * P := by
+    rw [h3]
+    calc T ^ (3 * b) * η ≤ T ^ (3 * b) * (C1 * (T ^ b) ^ N0 * (T ^ a) ^ (2 * N1) *
+          T ^ (-(1 / 2 : ℝ))) := by gcongr
+      _ = C1 * T ^ (3 * b + b * N0 + a * (2 * N1) + -(1 / 2)) := by
+          rw [hc, hc, Real.rpow_add hT0, Real.rpow_add hT0, Real.rpow_add hT0]; ring
+      _ ≤ C1 * P := by gcongr; exact hm _ _ e1
+  have hBt : (T ^ b) ^ 3 * β ≤ 2 * C2 * P := by
+    rw [h3]
+    calc T ^ (3 * b) * β ≤ T ^ (3 * b) * (C2 * (T ^ (-c1) + (T ^ a) ^ (-1 : ℝ))) := by gcongr
+      _ = C2 * (T ^ (3 * b + -c1) + T ^ (3 * b + a * (-1))) := by
+          rw [hc, Real.rpow_add hT0, Real.rpow_add hT0]; ring
+      _ ≤ C2 * (P + P) := by gcongr; exacts [hm _ _ e2, hm _ _ e3]
+      _ = 2 * C2 * P := by ring
+  have htail : (T ^ b) ^ (-(2 * s)) * B ≤ B * P := by
+    rw [hc, mul_comm]; gcongr; exact hm _ _ e4
+  calc 4 * π / 3 * (T ^ b) ^ 3 * (K * (Real.sqrt 2 * η + 2 * K * β)) + (T ^ b) ^ (-(2 * s)) * B
+      = 4 * π / 3 * K * (Real.sqrt 2 * ((T ^ b) ^ 3 * η) + 2 * K * ((T ^ b) ^ 3 * β)) +
+          (T ^ b) ^ (-(2 * s)) * B := by ring
+    _ ≤ 4 * π / 3 * K * (Real.sqrt 2 * (C1 * P) + 2 * K * (2 * C2 * P)) + B * P := by
+        gcongr
+    _ = _ := by ring
+
+/-- `a = 1/(8N₁)` (PAPER_STEP §4.1). -/
+def habA (N1 : ℝ) : ℝ := 1 / (8 * N1)
+
+/-- `b = min(1/(8(3+N₀)), a/6, c₁/6)`. -/
+def habB (N0 N1 c1 : ℝ) : ℝ := min (1 / (8 * (3 + N0))) (min (habA N1 / 6) (c1 / 6))
+
+/-- `θ₁ = (1/2) min(1/8, c₁ - 3b, a - 3b, 2s'b)`. -/
+def habTheta1 (N0 N1 c1 s : ℝ) : ℝ :=
+  1 / 2 * min (1 / 8) (min (c1 - 3 * habB N0 N1 c1) (min (habA N1 - 3 * habB N0 N1 c1)
+    (2 * s * habB N0 N1 c1)))
+
+theorem habB_pos {N0 N1 c1 : ℝ} (hN0 : 0 ≤ N0) (hN1 : 0 < N1) (hc1 : 0 < c1) :
+    0 < habB N0 N1 c1 := by
+  unfold habB habA
+  refine lt_min (by positivity) (lt_min (by positivity) (by positivity))
+
+/-- `θ₁ > 0`: the rate is a genuine power of `T`, no floor (PAPER_STEP §4.1). -/
+theorem habTheta1_pos {N0 N1 c1 s : ℝ} (hN0 : 0 ≤ N0) (hN1 : 0 < N1) (hc1 : 0 < c1) (hs : 0 < s) :
+    0 < habTheta1 N0 N1 c1 s := by
+  have hb := habB_pos hN0 hN1 hc1
+  have hb2 : habB N0 N1 c1 ≤ habA N1 / 6 := (min_le_right _ _).trans (min_le_left _ _)
+  have hb3 : habB N0 N1 c1 ≤ c1 / 6 := (min_le_right _ _).trans (min_le_right _ _)
+  have ha : 0 < habA N1 := by unfold habA; positivity
+  unfold habTheta1
+  refine mul_pos (by norm_num) (lt_min (by norm_num) (lt_min (by linarith) (lt_min (by linarith)
+    (by positivity))))
+
+/-- **MS7c headline (PAPER_STEP §4.1, Theorem A's curl half given Step 2)**: for `T ≥ 1`, with
+`ρ = T^b`, `L = T^a` and Step 2's output at `(ρ, η, β)`,
+`‖curl H‖_{Ḣ^{-1}} ≤ C T^{-θ₁}`, `C = ((4π/3) K (√2 C₁ + 4 K C₂) + B)^{1/2}`, `θ₁ > 0`. -/
+theorem habCurlRate (H : Fin 3 → R3 → ℝ) (hH : ∀ j, Measurable (𝓕 (fun x => (H j x : ℂ))))
+    {N0 N1 c1 s C1 C2 K B T η β : ℝ} (hN0 : 0 ≤ N0) (hN1 : 0 < N1) (hc1 : 0 < c1) (hs : 0 < s)
+    (hC1 : 0 ≤ C1) (hC2 : 0 ≤ C2) (hK0 : 0 ≤ K) (hB0 : 0 ≤ B) (hT : 1 ≤ T) (hη0 : 0 ≤ η)
+    (hβ0 : 0 ≤ β)
+    (hK : ∀ x, ∑ j, ‖𝓕 (fun x => (H j x : ℂ)) x‖ ^ 2 ≤ K ^ 2)
+    (hstep : HabStep2Bound (fun j => 𝓕 (fun x => (H j x : ℂ))) (T ^ habB N0 N1 c1) η β)
+    (hη : η ≤ C1 * (T ^ habB N0 N1 c1) ^ N0 * (T ^ habA N1) ^ (2 * N1) * T ^ (-(1 / 2 : ℝ)))
+    (hβ : β ≤ C2 * (T ^ (-c1) + (T ^ habA N1) ^ (-1 : ℝ)))
+    (hB : ∫⁻ k, ENNReal.ofReal (‖k‖ ^ (2 * s)) *
+      ENNReal.ofReal (∑ j, ‖𝓕 (fun x => (H j x : ℂ)) k‖ ^ 2) ≤ ENNReal.ofReal B) :
+    curlHm1Sq H ^ (1 / 2 : ℝ) ≤
+      ENNReal.ofReal (Real.sqrt (4 * π / 3 * K * (Real.sqrt 2 * C1 + 4 * K * C2) + B) *
+        T ^ (-habTheta1 N0 N1 c1 s)) := by
+  have hT0 : 0 < T := lt_of_lt_of_le one_pos hT
+  set b := habB N0 N1 c1 with hbdef
+  set a := habA N1
+  set θ := habTheta1 N0 N1 c1 s with hθdef
+  have hb := habB_pos hN0 hN1 hc1
+  have hb1 : b ≤ 1 / (8 * (3 + N0)) := min_le_left _ _
+  have h2θ : 2 * θ = min (1 / 8) (min (c1 - 3 * b) (min (a - 3 * b) (2 * s * b))) := by
+    rw [hθdef, habTheta1]; ring
+  have hθ8 : 2 * θ ≤ 1 / 8 := h2θ ▸ min_le_left _ _
+  have hθc : 2 * θ ≤ c1 - 3 * b := h2θ ▸ (min_le_right _ _).trans (min_le_left _ _)
+  have hθa : 2 * θ ≤ a - 3 * b :=
+    h2θ ▸ (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_left _ _))
+  have hθs : 2 * θ ≤ 2 * s * b :=
+    h2θ ▸ (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_right _ _))
+  have hbN : b * (3 + N0) ≤ 1 / 8 := by
+    have := mul_le_mul_of_nonneg_right hb1 (show 0 ≤ 3 + N0 by linarith)
+    rwa [show 1 / (8 * (3 + N0)) * (3 + N0) = 1 / 8 by field_simp] at this
+  have haN : a * (2 * N1) = 1 / 4 := by
+    change 1 / (8 * N1) * (2 * N1) = 1 / 4; field_simp; ring
+  have hmain := ball_tail_le_rpow (θ := θ) (s := s) (K := K) (B := B) hT hK0 hC1 hC2 hB0 hη hβ
+    (by nlinarith) (by linarith) (by linarith) (by nlinarith)
+  have hcurl := curlHm1Sq_le_ball_tail H hH hK hK0 (Real.rpow_pos_of_pos hT0 b) hη0 hβ0 hs.le hB0
+    hstep hB
+  calc curlHm1Sq H ^ (1 / 2 : ℝ)
+      ≤ ENNReal.ofReal ((4 * π / 3 * K * (Real.sqrt 2 * C1 + 4 * K * C2) + B) *
+          T ^ (-(2 * θ))) ^ (1 / 2 : ℝ) := by
+        gcongr
+        exact hcurl.trans (ENNReal.ofReal_le_ofReal hmain)
+    _ = _ := by
+        rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num),
+          Real.mul_rpow (by positivity) (by positivity), ← Real.sqrt_eq_rpow,
+          ← Real.rpow_mul hT0.le]
+        congr 3; ring
+
+end Rate
 
 end MathlibExt.Analysis.Scattering.UnboundedMagneticFrameAvg3D
