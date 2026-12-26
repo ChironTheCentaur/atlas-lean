@@ -794,4 +794,100 @@ theorem pair_tail_le :
     (le_of_eq ?_)
   ring
 
+theorem lpBump_eq_zero {η : R3} (h : 2 ≤ ‖η‖) : lpBump η = 0 := by
+  rw [lpBump_apply, bumpF_eq_zero h]
+
+theorem dBump_eq_zero {η : R3} (h : 2 ≤ ‖η‖) : dBump η = 0 := by
+  rw [dBump_apply, dBumpF_eq_zero h]
+
+/-- **Zero-order pairing of an `L¹ ∩ L²` potential on every frame**:
+`|∫ G u v̄| ≤ C τ^{-(2a - 1/2)} ‖G‖₂ X(u)^½ X(v)^½`, `1/4 < a < 1/3`. -/
+theorem habZero_two_decay {a : ℝ} (ha14 : 1 / 4 < a) (ha3 : a < 1 / 3) :
+    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ {τ : ℝ}, 8 ≤ τ → ∀ (F : HabFrame) {G : R3 → ℂ}, Integrable G →
+      eLpNorm G 2 volume ≠ ⊤ → ∀ (u v : 𝓢(R3, ℂ)),
+      ‖∫ x, G x * u x * conj (v x)‖ₑ ≤ C * ENNReal.ofReal (τ ^ (-(2 * a - 1 / 2))) *
+        eLpNorm G 2 volume *
+        (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) := by
+  obtain ⟨C1, hC1, h1⟩ := pair_band_two_le ha14 ha3 lpBump (fun η h => lpBump_eq_zero h)
+  obtain ⟨Cp, hCp, hp⟩ := pair_band_two_le ha14 ha3 dBump (fun η h => dBump_eq_zero h)
+  obtain ⟨Ct, hCt, ht⟩ := pair_tail_le
+  set β : ℝ := 2 - 2 * a - 1 / 2
+  have hβ : 0 < β := by simp only [β]; linarith
+  set CS : ℝ := 3 * 4 ^ β / (2 ^ β - 1)
+  have hCS : 0 ≤ CS := by
+    have : 1 < (2 : ℝ) ^ β := Real.one_lt_rpow (by norm_num) hβ
+    have : 0 < (4 : ℝ) ^ β := by positivity
+    simp only [CS]; positivity
+  set CL := C1 * 3 + Cp * ENNReal.ofReal (CS * 2 ^ β)
+  refine ⟨CL + Ct, ENNReal.add_ne_top.2 ⟨ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top hC1
+    (by norm_num), ENNReal.mul_ne_top hCp ENNReal.ofReal_ne_top⟩, hCt⟩, ?_⟩
+  intro τ hτ8 F G hG hG2 u v
+  have hτ : 0 < τ := by linarith
+  obtain ⟨K, hK1, hK2⟩ := exists_dyadic_between (by linarith : (1 : ℝ) ≤ 2 * τ)
+  set X := habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)
+  set G2 := eLpNorm G 2 volume
+  set c := 2 * a - 1 / 2
+  -- low part
+  set wt : ℕ → ℝ := fun k => ((2 : ℝ) ^ (k + 1)) ^ (1 - 1 / 2 : ℝ) *
+    (1 + ((2 : ℝ) ^ (k + 1)) ^ (1 - 2 * a) + ((2 : ℝ) ^ (k + 1)) ^ (1 / 3 : ℝ))
+  have hwt0 : ∀ k, 0 ≤ wt k := fun k => by simp only [wt]; positivity
+  have hsum := sum_piece_weights_le (t := 1 / 2) ha3 hβ (by linarith : (0 : ℝ) < 2 * τ) hK2
+  have hτβ : 1 ≤ τ ^ β := Real.one_le_rpow (by linarith) hβ.le
+  have h2τ : (2 * τ) ^ β = 2 ^ β * τ ^ β := Real.mul_rpow (by norm_num) hτ.le
+  have hLow : ENNReal.ofReal τ * ‖∫ x, lpLow ((2 : ℝ) ^ K) G x * u x * conj (v x)‖ₑ ≤
+      CL * G2 * X * ENNReal.ofReal (τ ^ β) := by
+    rw [pair_lpLow_eq_pieces hG hG2 u v K]
+    have h1' := h1 hτ8 F one_pos hG hG2 u v
+    rw [mcut_lpBump] at h1'
+    simp only [Real.one_rpow] at h1'
+    calc ENNReal.ofReal τ * ‖(∫ x, lpLow 1 G x * u x * conj (v x)) +
+          ∑ k ∈ Finset.range K, ∫ x, lpPiece ((2 : ℝ) ^ (k + 1)) G x * u x * conj (v x)‖ₑ
+        ≤ ENNReal.ofReal τ * ‖∫ x, lpLow 1 G x * u x * conj (v x)‖ₑ +
+          ∑ k ∈ Finset.range K, ENNReal.ofReal τ *
+            ‖∫ x, lpPiece ((2 : ℝ) ^ (k + 1)) G x * u x * conj (v x)‖ₑ := by
+          rw [← Finset.mul_sum, ← mul_add]; gcongr
+          exact (eNorm_add_le _ _).trans (add_le_add le_rfl (eNorm_sum_le _ _))
+      _ ≤ C1 * 3 * G2 * X + ∑ k ∈ Finset.range K, Cp * ENNReal.ofReal (wt k) * G2 * X := by
+          refine add_le_add (h1'.trans (le_of_eq ?_)) (Finset.sum_le_sum fun k _ => ?_)
+          · norm_num; rfl
+          · have := hp hτ8 F (by positivity : (0 : ℝ) < 2 ^ (k + 1)) hG hG2 u v
+            rw [mcut_dBump] at this
+            exact this
+      _ = C1 * 3 * G2 * X + Cp * ENNReal.ofReal (∑ k ∈ Finset.range K, wt k) * G2 * X := by
+          rw [ENNReal.ofReal_sum_of_nonneg fun k _ => hwt0 k, Finset.mul_sum, Finset.sum_mul,
+            Finset.sum_mul]
+      _ ≤ C1 * 3 * G2 * X * ENNReal.ofReal (τ ^ β) +
+          Cp * ENNReal.ofReal (CS * 2 ^ β * τ ^ β) * G2 * X := by
+          refine add_le_add (le_mul_of_one_le_right' (by
+            rw [← ENNReal.ofReal_one]; exact ENNReal.ofReal_le_ofReal hτβ)) ?_
+          gcongr
+          refine hsum.trans (le_of_eq ?_)
+          rw [h2τ]; ring
+      _ = _ := by
+          rw [ENNReal.ofReal_mul (by positivity : 0 ≤ CS * 2 ^ β)]; simp only [CL]; ring
+  have hLow' := ofReal_div_tau hτ hLow
+  rw [show β - 1 = -c by simp only [β, c]; ring] at hLow'
+  -- high part
+  have hHigh := ht hτ8 F hK1 hG hG2 u v
+  have hρ : ENNReal.ofReal ((2 : ℝ) ^ (-(1 / 2) : ℝ)) ^ (K + 1) ≤ ENNReal.ofReal (τ ^ (-c)) := by
+    rw [← ENNReal.ofReal_pow (by positivity)]
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [← Real.rpow_natCast ((2 : ℝ) ^ (-(1 / 2) : ℝ)), ← Real.rpow_mul (by norm_num),
+      mul_comm, Real.rpow_mul (by norm_num), Real.rpow_natCast]
+    have hτK : τ ≤ (2 : ℝ) ^ (K + 1) := by rw [pow_succ]; nlinarith
+    calc ((2 : ℝ) ^ (K + 1)) ^ (-(1 / 2) : ℝ) ≤ τ ^ (-(1 / 2) : ℝ) :=
+          Real.rpow_le_rpow_of_nonpos hτ hτK (by norm_num)
+      _ ≤ τ ^ (-c) := Real.rpow_le_rpow_of_exponent_le (by linarith) (by simp only [c]; linarith)
+  have hsplit : ∫ x, G x * u x * conj (v x) =
+      (∫ x, lpLow ((2 : ℝ) ^ K) G x * u x * conj (v x)) +
+      ((∫ x, G x * u x * conj (v x)) - ∫ x, lpLow ((2 : ℝ) ^ K) G x * u x * conj (v x)) := by
+    ring
+  rw [hsplit]
+  calc _ ≤ ‖∫ x, lpLow ((2 : ℝ) ^ K) G x * u x * conj (v x)‖ₑ +
+        ‖(∫ x, G x * u x * conj (v x)) - ∫ x, lpLow ((2 : ℝ) ^ K) G x * u x * conj (v x)‖ₑ :=
+        eNorm_add_le _ _
+    _ ≤ CL * G2 * X * ENNReal.ofReal (τ ^ (-c)) + Ct * ENNReal.ofReal (τ ^ (-c)) * G2 * X :=
+        add_le_add hLow' (hHigh.trans (by gcongr))
+    _ = _ := by ring
+
 end MathlibExt.Analysis.Scattering.UnboundedMagneticUniformQ1A3D
