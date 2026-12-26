@@ -245,4 +245,179 @@ theorem integral_eq_integral_lap_mul_phi6 {f : R3 → ℝ} (hf : ContDiff ℝ 2 
   rw [integral_lap_mul hf hfc contDiff_phi6]
   simp [sum_pdC_pdC_phi6]
 
+
+/-! ### Transport to the unit torus -/
+
+-- Mathlib's measure on `UnitAddCircle` (a local instance in `Mathlib.Analysis.Fourier.AddCircleMulti`).
+local instance : MeasureTheory.MeasureSpace UnitAddCircle := ⟨AddCircle.haarAddCircle⟩
+
+local instance : MeasureTheory.Measure.IsAddHaarMeasure (MeasureTheory.volume : MeasureTheory.Measure UnitAddCircle) :=
+  inferInstanceAs (MeasureTheory.Measure.IsAddHaarMeasure AddCircle.haarAddCircle)
+
+local instance : MeasureTheory.IsProbabilityMeasure (MeasureTheory.volume : MeasureTheory.Measure UnitAddCircle) :=
+  inferInstanceAs (MeasureTheory.IsProbabilityMeasure AddCircle.haarAddCircle)
+
+lemma mFourier_coe (n : Z3) (x : R3) :
+    UnitAddTorus.mFourier n (fun i => ((x i : ℝ) : UnitAddCircle)) = ex n ((2 * π) • x) := by
+  simp only [UnitAddTorus.mFourier, ContinuousMap.coe_mk, fourier_coe_apply, ex, Lk_apply,
+    Pi.smul_apply, smul_eq_mul]
+  rw [← Complex.exp_sum]
+  congr 1
+  push_cast
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  ring
+
+/-- `|t| ≥ 1/2 − |s − t₀|` near the seam `t₀ ≡ −1/2`. -/
+lemma seam_bound {t₀ s : ℝ} (h : t₀ ≡ -1 / 2 [PMOD (1 : ℝ)]) :
+    1 / 2 - |s - t₀| ≤ |toIocMod one_pos (-1 / 2) s| := by
+  obtain ⟨z, hz⟩ := ((toIocMod_eq_iff one_pos (a := (-1 / 2 : ℝ)) (b := s)).1 rfl).2
+  obtain ⟨m, hm⟩ := AddCommGroup.modEq_iff_zsmul.1 h
+  simp only [zsmul_eq_mul, mul_one] at hz hm
+  set t := toIocMod one_pos (-1 / 2) s
+  have hj : (1 / 2 : ℝ) ≤ |((-(m + z) : ℤ) : ℝ) - 1 / 2| := by
+    rcases le_or_gt (-(m + z)) 0 with hmz | hmz
+    · have : ((-(m + z) : ℤ) : ℝ) ≤ 0 := by exact_mod_cast hmz
+      rw [abs_of_neg (by linarith)]; linarith
+    · have : (1 : ℝ) ≤ ((-(m + z) : ℤ) : ℝ) := by exact_mod_cast hmz
+      rw [abs_of_pos (by linarith)]; linarith
+  have : ((-(m + z) : ℤ) : ℝ) - 1 / 2 = t - (s - t₀) := by push_cast; linarith
+  rw [this] at hj
+  have := abs_sub t (s - t₀)
+  linarith
+
+/-- The `2π`-periodization of `h`, as a function on the unit torus (representatives in
+`(−π, π]`). -/
+def perT (h : R3 → ℝ) (z : UnitAddTorus (Fin 3)) : ℂ :=
+  (h fun i => 2 * π * (AddCircle.equivIoc 1 (-1 / 2) (z i) : ℝ) : ℂ)
+
+lemma perT_coe (h : R3 → ℝ) (x : R3) :
+    perT h (fun i => ((x i : ℝ) : UnitAddCircle)) =
+      (h fun i => 2 * π * toIocMod one_pos (-1 / 2) (x i) : ℂ) := rfl
+
+/-- Vanishing near the faces of `[−π, π]³`. -/
+def NearFaceZero (a : ℝ) (h : R3 → ℝ) : Prop := ∀ x, (∃ i, π - a < |x i|) → h x = 0
+
+lemma continuous_perT {a : ℝ} (ha : 0 < a) {h : R3 → ℝ} (hc : Continuous h)
+    (hz : NearFaceZero a h) : Continuous (perT h) := by
+  rw [← (IsOpenQuotientMap.piMap fun _ : Fin 3 =>
+    (QuotientAddGroup.isOpenQuotientMap_mk (N := AddSubgroup.zmultiples (1 : ℝ)))).continuous_comp_iff]
+  rw [continuous_iff_continuousAt]
+  intro y
+  by_cases hs : ∃ i, y i ≡ -1 / 2 [PMOD (1 : ℝ)]
+  · obtain ⟨i, hi⟩ := hs
+    have hval : ∀ y' : R3, |y' i - y i| < a / (2 * π) →
+        (perT h ∘ Pi.map fun _ => QuotientAddGroup.mk) y' = 0 := by
+      intro y' hy'
+      change (h fun i => 2 * π * toIocMod one_pos (-1 / 2) (y' i) : ℂ) = 0
+      rw [hz _ ⟨i, ?_⟩, Complex.ofReal_zero]
+      have hb := seam_bound (s := y' i) hi
+      rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 * π)]
+      have hpi : 0 < 2 * π := by positivity
+      have : 2 * π * |y' i - y i| < a := by
+        rw [lt_div_iff₀ hpi] at hy'; linarith
+      nlinarith
+    have hev : (fun _ => (0 : ℂ)) =ᶠ[nhds y] (perT h ∘ Pi.map fun _ => QuotientAddGroup.mk) := by
+      have : ∀ᶠ y' in nhds y, |y' i - y i| < a / (2 * π) := by
+        have hc' : Continuous fun y' : R3 => |y' i - y i| := by fun_prop
+        have h0 : |y i - y i| < a / (2 * π) := by
+          rw [sub_self, abs_zero]; positivity
+        exact hc'.continuousAt (x := y) |>.eventually (gt_mem_nhds h0)
+      filter_upwards [this] with y' hy' using (hval y' hy').symm
+    exact continuousAt_const.congr hev
+  · push Not at hs
+    have hcomp : ContinuousAt (fun y' : R3 => fun i => 2 * π * toIocMod one_pos (-1 / 2) (y' i))
+        y := by
+      refine continuousAt_pi.2 fun i => ?_
+      have h1 : ContinuousAt (fun y' : R3 => toIocMod one_pos (-1 / 2) (y' i)) y :=
+        ContinuousAt.comp (f := fun p : R3 => p i) (x := y)
+          (continuousAt_toIocMod one_pos (-1 / 2) (hs i)) (continuous_apply i).continuousAt
+      exact h1.const_mul _
+    exact Complex.continuous_ofReal.continuousAt.comp (hc.continuousAt.comp hcomp)
+
+
+/-- The periodization as a continuous function on the torus. -/
+def perC {a : ℝ} (ha : 0 < a) {h : R3 → ℝ} (hc : Continuous h) (hz : NearFaceZero a h) :
+    C(UnitAddTorus (Fin 3), ℂ) := ⟨perT h, continuous_perT ha hc hz⟩
+
+/-- The box `(−1/2, 1/2]³` used to compute torus integrals. -/
+def boxS : Set R3 := {x | ∀ i, x i ∈ Ioc ((fun _ : Fin 3 => (-1 / 2 : ℝ)) i)
+  ((fun _ : Fin 3 => (-1 / 2 : ℝ)) i + 1)}
+
+lemma measurableSet_boxS : MeasurableSet boxS := by
+  have : boxS = Set.pi univ fun _ => Ioc (-1 / 2 : ℝ) (-1 / 2 + 1) := by
+    ext x; simp [boxS]
+  rw [this]; exact MeasurableSet.univ_pi fun _ => measurableSet_Ioc
+
+lemma perT_coe_of_mem {h : R3 → ℝ} {x : R3} (hx : x ∈ boxS) :
+    perT h (fun i => ((x i : ℝ) : UnitAddCircle)) = (h ((2 * π) • x) : ℂ) := by
+  rw [perT_coe]
+  congr 2
+  funext i
+  rw [(toIocMod_eq_self one_pos).2 (hx i)]
+  rfl
+
+lemma nearFace_of_not_mem_boxS {a : ℝ} (ha : 0 < a) {h : R3 → ℝ} (hz : NearFaceZero a h) {x : R3}
+    (hx : x ∉ boxS) : h ((2 * π) • x) = 0 := by
+  simp only [boxS, Set.mem_setOf_eq, not_forall, Set.mem_Ioc, not_and_or, not_lt, not_le] at hx
+  obtain ⟨i, hi⟩ := hx
+  refine hz _ ⟨i, ?_⟩
+  simp only [Pi.smul_apply, smul_eq_mul, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 * π)]
+  rcases hi with hi | hi
+  · have : 1 / 2 ≤ |x i| := by rw [abs_of_neg (by linarith)]; linarith
+    nlinarith [Real.pi_pos]
+  · have : 1 / 2 < |x i| := by rw [abs_of_pos (by linarith)]; linarith
+    nlinarith [Real.pi_pos]
+
+lemma integral_comp_two_pi_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (F : R3 → E) :
+    ∫ x, F ((2 * π) • x) = ((2 * π) ^ 3)⁻¹ • ∫ x, F x := by
+  rw [MeasureTheory.Measure.integral_comp_smul, Module.finrank_fin_fun,
+    abs_of_pos (by positivity)]
+
+/-- The torus Fourier coefficients of the periodization are the `cf`. -/
+theorem mFourierCoeff_perT {a : ℝ} (ha : 0 < a) {h : R3 → ℝ} (hz : NearFaceZero a h) (n : Z3) :
+    UnitAddTorus.mFourierCoeff (perT h) n = cf h n := by
+  rw [UnitAddTorus.mFourierCoeff_eq_integral _ n (fun _ => -1 / 2)]
+  change ∫ x in boxS, _ = _
+  have h1 : ∫ x in boxS, UnitAddTorus.mFourier (-n) (fun i => ((x i : ℝ) : UnitAddCircle)) •
+      perT h (fun i => ((x i : ℝ) : UnitAddCircle)) =
+      ∫ x in boxS, (fun y => (h y : ℂ) * ex (-n) y) ((2 * π) • x) := by
+    refine MeasureTheory.setIntegral_congr_fun measurableSet_boxS fun x hx => ?_
+    simp only [perT_coe_of_mem hx, mFourier_coe, smul_eq_mul]
+    ring
+  rw [h1, MeasureTheory.setIntegral_eq_integral_of_forall_compl_eq_zero (fun x hx => by
+    simp [nearFace_of_not_mem_boxS ha hz hx]),
+    integral_comp_two_pi_smul (fun y => (h y : ℂ) * ex (-n) y), cf]
+  rw [Complex.real_smul]
+  push_cast
+  ring
+
+/-- Parseval for the periodization. -/
+theorem hasSum_norm_cf_sq {a : ℝ} (ha : 0 < a) {h : R3 → ℝ} (hc : Continuous h)
+    (hz : NearFaceZero a h) :
+    HasSum (fun n => ‖cf h n‖ ^ 2) (((2 * π) ^ 3)⁻¹ * ∫ x, h x ^ 2) := by
+  have H := UnitAddTorus.hasSum_sq_mFourierCoeff
+    (ContinuousMap.toLp 2 MeasureTheory.volume ℂ (perC ha hc hz))
+  simp only [UnitAddTorus.mFourierCoeff_toLp] at H
+  have e1 : (fun n => ‖UnitAddTorus.mFourierCoeff (perC ha hc hz) n‖ ^ 2) =
+      fun n => ‖cf h n‖ ^ 2 := by
+    funext n; rw [← mFourierCoeff_perT ha hz n]; rfl
+  rw [e1] at H
+  convert H using 1
+  have e2 : ∫ t, ‖(ContinuousMap.toLp 2 MeasureTheory.volume ℂ (perC ha hc hz)) t‖ ^ 2 =
+      ∫ t, ‖perT h t‖ ^ 2 := by
+    refine MeasureTheory.integral_congr_ae ?_
+    filter_upwards [ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) MeasureTheory.volume
+      (perC ha hc hz)] with t ht
+    rw [ht]; rfl
+  rw [e2, UnitAddTorus.integral_preimage (fun t => ‖perT h t‖ ^ 2) (fun _ => -1 / 2)]
+  change _ = ∫ x in boxS, _
+  rw [MeasureTheory.setIntegral_congr_fun measurableSet_boxS (g := fun x => h ((2 * π) • x) ^ 2)
+    fun x hx => by
+      simp only
+      rw [perT_coe_of_mem hx, Complex.norm_real, Real.norm_eq_abs, sq_abs]]
+  rw [MeasureTheory.setIntegral_eq_integral_of_forall_compl_eq_zero (fun x hx => by
+    simp [nearFace_of_not_mem_boxS ha hz hx]), integral_comp_two_pi_smul (fun x => h x ^ 2),
+    smul_eq_mul]
+
 end MathlibExt.Analysis.Scattering.QuadGradForward3D
