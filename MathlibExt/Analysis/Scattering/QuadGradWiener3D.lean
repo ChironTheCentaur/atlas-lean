@@ -10,8 +10,14 @@ public import MathlibExt.Analysis.Scattering.QuadGradForward3DLink
 /-!
 # Forward problem, part 3: Wiener bounds (Lemma W)
 
-Rung R1 of `quadgrad-stab-3d` (`PAPER_STEP.md` §3, Lemma W). Work in progress: the lattice sum
-`Σ_{k ∈ ℤ³} (1 + |k|²)⁻² < ∞` used in the Cauchy–Schwarz step.
+Rung R1 of `quadgrad-stab-3d` (`PAPER_STEP.md` §3, Lemma W). Main result `exists_wienerRep`: a
+`C²` function `f` supported in `K = [a, π−a]³` equals, on `[−π, π]³`, an absolutely convergent
+Fourier series `Σ ĉ_k e^{ik·x}` with real-symmetric coefficients and `‖ĉ‖₁ ≤ C_W ‖Δf‖_{L²}`.
+
+Route: integration by parts gives `(Δf)^_k = −|k|² f̂_k` and `∫ f = ∫ Δf · |x|²/6`; Parseval on
+the unit torus (Mathlib `UnitAddTorus.hasSum_sq_mFourierCoeff`, after rescaling by `2π`) and
+Cauchy–Schwarz with `Σ(1+|k|²)⁻² < ∞` give summability; pointwise inversion is Mathlib's
+`UnitAddTorus.hasSum_mFourier_series_apply_of_summable`.
 -/
 
 @[expose] public section
