@@ -1279,6 +1279,48 @@ theorem ksum_le {e δ τ : ℝ} (hδ : 0 < δ) (hτ : 0 < τ) {K : ℕ} (hK : (2
         gcongr; linarith
     _ = _ := by ring
 
+theorem kJV_nonneg {a C : ℝ} (ha0 : 0 < a) (ha : a < 1 / 3) (hC : 0 ≤ C) : 0 ≤ kJV a C := by
+  have hr1 : (2 : ℝ) ^ (a - 1 / 3) < 1 := Real.rpow_lt_one_of_one_lt_of_neg (by norm_num) (by linarith)
+  have h1 : 0 ≤ 1 / (1 - (2 : ℝ) ^ (a - 1 / 3)) := by
+    have : 0 < 1 - (2 : ℝ) ^ (a - 1 / 3) := by linarith
+    positivity
+  unfold kJV lowConst
+  have := Real.rpow_nonneg hC (1 / 6 : ℝ)
+  have : 0 ≤ (1 - (1 / 2 : ℝ) ^ a)⁻¹ := by
+    rw [inv_nonneg, sub_nonneg]
+    exact Real.rpow_le_one (by norm_num) (by norm_num) ha0.le
+  positivity
+
+/-- The exponent of the `k`-sum. -/
+def eV (t ε : ℝ) : ℝ := max (2 / 3 - t - 4 * ε / 3) (1 / 36)
+
+/-- **The real total, explicit**. -/
+theorem RV_le {a C t ε τ : ℝ} (ha0 : 0 < a) (ha : a < 1 / 3) (hC : 0 ≤ C) (hτ : 1 ≤ τ)
+    (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 6) {K J : ℕ} (hJlo : 1 / 2 < habLev τ J)
+    (hJ : habLev τ J ≤ 1) (hK : (2 : ℝ) ^ K ≤ 2 * τ) :
+    RV a C t ε τ K J ≤ 2 * (lowConst a C * τ ^ (-a)) +
+      3 * (5 * cAv) ^ (1 / (3 : ℝ)) * τ ^ (-((1 - 4 * ε) / 3)) * τ ^ (-a) * kJV a C *
+        ((2 : ℝ) ^ eV t ε / ((2 : ℝ) ^ eV t ε - 1) * (2 * τ) ^ eV t ε) := by
+  have hτ0 : 0 < τ := by linarith
+  set P0 := 3 * (5 * cAv) ^ (1 / (3 : ℝ)) * τ ^ (-((1 - 4 * ε) / 3)) * τ ^ (-a) * kJV a C
+  have hP0 : 0 ≤ P0 := by
+    have := cAv_nonneg; have := kJV_nonneg ha0 ha hC; simp only [P0]; positivity
+  unfold RV
+  rw [Finset.sum_range_succ', add_comm]
+  refine add_le_add (slice0_le ha0 hC hτ hε0 hε hJlo hJ) ?_
+  have hsl : ∀ k ∈ Finset.range K,
+      ∑ j ∈ Finset.range (J + 1), (if isI ε τ (k + 1) j then 0 else rV a C t ε τ J (k + 1) j) ≤
+        P0 * ((2 : ℝ) ^ (k + 1)) ^ (2 / 3 - t - 4 * ε / 3) := by
+    intro k hk
+    have hkK : k + 1 ≤ K := Finset.mem_range.1 hk
+    have hl : (2 : ℝ) ^ (k + 1) ≤ 2 * τ :=
+      (pow_le_pow_right₀ (by norm_num) hkK).trans hK
+    refine (jsum_V_le ha0 ha hC hτ0 hε0 hε (Nat.succ_ne_zero k) hl hJlo).trans (le_of_eq ?_)
+    simp only [P0]; ring
+  refine (Finset.sum_le_sum hsl).trans ?_
+  rw [← Finset.mul_sum]
+  exact mul_le_mul_of_nonneg_left (ksum_le (by norm_num) hτ0 hK) hP0
+
 end RealTotal
 
 end MathlibExt.Analysis.Scattering.HabermanAvgPieceV3D
