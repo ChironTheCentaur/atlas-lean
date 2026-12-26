@@ -131,21 +131,21 @@ theorem habGrad_of_lowLow (e : R3) :
         add_le_add T1 T2
     _ = _ := by ring
 
-/-- **B2, zero-order form**: if the low–low pairing vanishes, `τ |∫ A u conj v| ≤ C ‖A‖₃ XX`. -/
-theorem habZero_of_lowLow :
+/-- **Zero-order split**: `τ |∫ A u conj v| ≤ C ‖A‖₃ XX + τ |low–low pairing|`. -/
+theorem habZero_split :
     ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ {τ : ℝ}, 8 ≤ τ → ∀ (F : HabFrame) {A : R3 → ℂ},
       AEStronglyMeasurable A volume → eLpNorm A 3 volume ≠ ⊤ → ∀ (u v : 𝓢(R3, ℂ)),
-      lowLow τ F A u v = 0 →
       ENNReal.ofReal τ * ‖∫ x, A x * u x * conj (v x)‖ₑ ≤
         C * eLpNorm A 3 volume *
-          (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) := by
+          (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) +
+        ENNReal.ofReal τ * ‖lowLow τ F A u v‖ₑ := by
   obtain ⟨C13, hC13, h13⟩ := habLemma33_13
   set L := habLowConst
   set S5 := ENNReal.ofReal 5 ^ (1 / 2 : ℝ)
   refine ⟨S5 * (C13 + L), ENNReal.mul_ne_top
     (ENNReal.rpow_ne_top_of_nonneg (by norm_num) ENNReal.ofReal_ne_top)
     (ENNReal.add_ne_top.2 ⟨hC13, habLowConst_ne_top⟩), ?_⟩
-  intro τ hτ8 F A hBm hB3f u v hll
+  intro τ hτ8 F A hBm hB3f u v
   have hτ : 0 < τ := by linarith
   set ul := habLowPart τ F (𝓕 u : 𝓢(R3, ℂ))
   set uh := habHighPart τ F (𝓕 u : 𝓢(R3, ℂ))
@@ -210,14 +210,31 @@ theorem habZero_of_lowLow :
       _ = (ENNReal.ofReal τ * ENNReal.ofReal (5 / τ ^ 2) ^ (1 / 2 : ℝ)) * L * A3 *
             (Xu * Xv) := by ring
       _ = _ := by rw [ofReal_mul_rpow_five hτ]
-  have T3 : ∫ x, A x * ul x * conj (vl x) = 0 := hll
-  rw [hsplit, T3, add_zero]
-  calc ENNReal.ofReal τ * ‖(∫ x, A x * uh x * conj (v x)) + (∫ x, A x * ul x * conj (vh x))‖ₑ
+  have T3 : ∫ x, A x * ul x * conj (vl x) = lowLow τ F A u v := rfl
+  rw [hsplit, T3]
+  calc ENNReal.ofReal τ * ‖(∫ x, A x * uh x * conj (v x)) + (∫ x, A x * ul x * conj (vh x)) +
+        lowLow τ F A u v‖ₑ
       ≤ ENNReal.ofReal τ * ‖∫ x, A x * uh x * conj (v x)‖ₑ +
-        ENNReal.ofReal τ * ‖∫ x, A x * ul x * conj (vh x)‖ₑ := by
-        rw [← mul_add]; gcongr; exact eNorm_add_le _ _
-    _ ≤ S5 * C13 * A3 * (Xu * Xv) + S5 * L * A3 * (Xu * Xv) := add_le_add T1 T2
+        ENNReal.ofReal τ * ‖∫ x, A x * ul x * conj (vh x)‖ₑ +
+        ENNReal.ofReal τ * ‖lowLow τ F A u v‖ₑ := by
+        rw [← mul_add, ← mul_add]; gcongr
+        exact (eNorm_add_le _ _).trans (add_le_add (eNorm_add_le _ _) le_rfl)
+    _ ≤ S5 * C13 * A3 * (Xu * Xv) + S5 * L * A3 * (Xu * Xv) +
+        ENNReal.ofReal τ * ‖lowLow τ F A u v‖ₑ := by gcongr
     _ = _ := by ring
+
+/-- **B2, zero-order form**: if the low–low pairing vanishes, `τ |∫ A u conj v| ≤ C ‖A‖₃ XX`. -/
+theorem habZero_of_lowLow :
+    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ {τ : ℝ}, 8 ≤ τ → ∀ (F : HabFrame) {A : R3 → ℂ},
+      AEStronglyMeasurable A volume → eLpNorm A 3 volume ≠ ⊤ → ∀ (u v : 𝓢(R3, ℂ)),
+      lowLow τ F A u v = 0 →
+      ENNReal.ofReal τ * ‖∫ x, A x * u x * conj (v x)‖ₑ ≤
+        C * eLpNorm A 3 volume *
+          (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) := by
+  obtain ⟨C, hC, hb⟩ := habZero_split
+  refine ⟨C, hC, fun hτ8 F A hAm hA3 u v hll => ?_⟩
+  have := hb hτ8 F hAm hA3 u v
+  rwa [hll, eNorm_zero, mul_zero, add_zero] at this
 
 /-- **B2, vanishing**: for `N ≥ τ`, the low–low pairing of `A − A_{≤N}` is `0` (MR3a). -/
 theorem lowLow_sub_lpLow_eq_zero {τ N : ℝ} (hτ : 0 < τ) (hN : τ ≤ N) (F : HabFrame)
@@ -512,5 +529,121 @@ theorem eLpNorm_dPiece_le {s N : ℝ} (hs0 : -1 < s) (hs1 : s ≤ 1) (hN : 0 < N
         have : ENNReal.ofReal N * ENNReal.ofReal (N ^ (-s)) = ENNReal.ofReal (N ^ (1 - s)) := by
           rw [← ENNReal.ofReal_mul hN.le, sub_eq_add_neg, Real.rpow_add hN, Real.rpow_one]
         rw [← this]; ring
+
+/-! ### Band-limited potentials and the low derivative symbol -/
+
+/-- **Band bound**: for `m` Schwartz vanishing off `‖η‖ < 2`,
+`τ |∫ mcut m N A · u · conj v| ≤ C (1 + N^{1-2a} + N^{1/3}) ‖mcut m N A‖₃ XX`. -/
+theorem habZero_band {a : ℝ} (ha14 : 1 / 4 < a) (ha3 : a < 1 / 3) :
+    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ {τ : ℝ}, 8 ≤ τ → ∀ (F : HabFrame) {N : ℝ}, 0 < N →
+      ∀ (m : 𝓢(R3, ℂ)), (∀ η, 2 ≤ ‖η‖ → m η = 0) → ∀ {A : R3 → ℂ}, Integrable A →
+      eLpNorm (mcut m N A) 3 volume ≠ ⊤ → ∀ (u v : 𝓢(R3, ℂ)),
+      ENNReal.ofReal τ * ‖∫ x, mcut m N A x * u x * conj (v x)‖ₑ ≤
+        C * ENNReal.ofReal (1 + N ^ (1 - 2 * a) + N ^ (1 / 3 : ℝ)) *
+          eLpNorm (mcut m N A) 3 volume *
+          (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) := by
+  obtain ⟨C0, hC0, h0⟩ := habZero_split
+  set CU := u1Const a (10 ^ 5 / (2 - 6 * a)) sectorConst
+  refine ⟨C0 + ENNReal.ofReal CU, ENNReal.add_ne_top.2 ⟨hC0, ENNReal.ofReal_ne_top⟩, ?_⟩
+  intro τ hτ8 F N hN m hm A hA hD3 u v
+  set H : R3 → ℂ := fun ξ => m (N⁻¹ • ξ) * 𝓕 A ξ
+  have hH : Integrable H := integrable_piece hN m hA
+  have hHs : ∀ ξ, 2 * N < ‖ξ‖ → H ξ = 0 := by
+    intro ξ hξ
+    have : 2 ≤ ‖N⁻¹ • ξ‖ := by
+      rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hN.le)]
+      rw [le_inv_mul_iff₀ hN]; linarith
+    simp only [H, hm _ this, zero_mul]
+  have hDm : AEStronglyMeasurable (mcut m N A) volume :=
+    (continuous_fourierInv_of_integrable hH).aestronglyMeasurable
+  have hb := h0 hτ8 F hDm hD3 u v
+  have hU := habU1i_uncond ha14 ha3 hτ8 hN F hH hHs hD3 u v
+  have hll : lowLow τ F (mcut m N A) u v = ∫ x, 𝓕⁻ H x *
+      habLowPart τ F (𝓕 u : 𝓢(R3, ℂ)) x * conj (habLowPart τ F (𝓕 v : 𝓢(R3, ℂ)) x) := rfl
+  set X := habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)
+  set D3 := eLpNorm (mcut m N A) 3 volume
+  have hone : (1 : ℝ≥0∞) ≤ ENNReal.ofReal (1 + N ^ (1 - 2 * a) + N ^ (1 / 3 : ℝ)) := by
+    rw [← ENNReal.ofReal_one]; refine ENNReal.ofReal_le_ofReal ?_
+    have := Real.rpow_nonneg hN.le (1 - 2 * a); have := Real.rpow_nonneg hN.le (1 / 3 : ℝ)
+    linarith
+  have hle : ENNReal.ofReal (N ^ (1 - 2 * a) + N ^ (1 / 3 : ℝ)) ≤
+      ENNReal.ofReal (1 + N ^ (1 - 2 * a) + N ^ (1 / 3 : ℝ)) := ENNReal.ofReal_le_ofReal (by linarith)
+  calc ENNReal.ofReal τ * ‖∫ x, mcut m N A x * u x * conj (v x)‖ₑ
+      ≤ C0 * D3 * X + ENNReal.ofReal τ * ‖lowLow τ F (mcut m N A) u v‖ₑ := hb
+    _ ≤ C0 * D3 * X + ENNReal.ofReal (CU * (N ^ (1 - 2 * a) + N ^ (1 / 3 : ℝ))) * D3 * X := by
+        rw [hll]; refine add_le_add le_rfl (hU.trans (le_of_eq ?_))
+        simp only [X, D3]; rw [mul_assoc]; rfl
+    _ ≤ C0 * ENNReal.ofReal (1 + N ^ (1 - 2 * a) + N ^ (1 / 3 : ℝ)) * D3 * X +
+        ENNReal.ofReal CU * ENNReal.ofReal (1 + N ^ (1 - 2 * a) + N ^ (1 / 3 : ℝ)) * D3 * X := by
+        gcongr
+        · exact le_mul_of_one_le_right' hone
+        · rw [ENNReal.ofReal_mul' (by positivity)]; gcongr
+    _ = _ := by ring
+
+/-- The derivative symbol of the low bump: `η ↦ 2πi⟨η, e⟩ b(η)`. -/
+def bumpDerHat (e : R3) (η : R3) : ℂ := (2 * π * Complex.I) * (inner ℝ η e : ℝ) * bumpF η
+
+theorem contDiff_bumpDerHat (e : R3) : ContDiff ℝ ∞ (bumpDerHat e) := by
+  unfold bumpDerHat
+  refine (contDiff_const.mul ?_).mul contDiff_bumpF
+  exact Complex.ofRealCLM.contDiff.comp ((contDiff_id.inner ℝ contDiff_const))
+
+theorem hasCompactSupport_bumpDerHat (e : R3) : HasCompactSupport (bumpDerHat e) := by
+  change HasCompactSupport (fun η => ((2 * π * Complex.I) * (inner ℝ η e : ℝ)) * bumpF η)
+  exact hasCompactSupport_bumpF.mul_left
+
+def bumpDer (e : R3) : 𝓢(R3, ℂ) :=
+  (hasCompactSupport_bumpDerHat e).toSchwartzMap (contDiff_bumpDerHat e)
+
+theorem bumpDer_apply (e η : R3) : bumpDer e η = bumpDerHat e η := rfl
+
+theorem bumpDer_zero (e : R3) : bumpDer e 0 = 0 := by simp [bumpDer_apply, bumpDerHat]
+
+theorem dBumpDer_zero (e : R3) : dBumpDer e 0 = 0 := by simp [dBumpDer_apply, dBumpDerHat]
+
+theorem bumpDer_eq_zero (e : R3) {η : R3} (h : 2 ≤ ‖η‖) : bumpDer e η = 0 := by
+  simp [bumpDer_apply, bumpDerHat, bumpF_eq_zero h]
+
+theorem dBumpDer_eq_zero (e : R3) {η : R3} (h : 2 ≤ ‖η‖) : dBumpDer e η = 0 := by
+  simp [dBumpDer_apply, dBumpDerHat, dBumpF_eq_zero h]
+
+theorem fourier_dLow (e : R3) {A : R3 → ℂ} (hA : Integrable A) (w : R3) :
+    𝓕 (mcut (bumpDer e) 1 A) w =
+      (2 * π * Complex.I) * (inner ℝ w e : ℝ) * 𝓕 (lpLow 1 A) w := by
+  rw [fourier_mcut one_pos _ hA, fourier_lpLow one_pos hA]
+  simp only [bumpDer_apply, bumpDerHat, inv_one, one_smul]
+  ring
+
+/-- The derivative pairing `∫ A (∂_e u) v̄ + ∫ A u conj(∂_e v)` (`= −⟨∂_e A, u v̄⟩`). -/
+def dPair (e : R3) (A : R3 → ℂ) (u v : 𝓢(R3, ℂ)) : ℂ :=
+  (∫ x, A x * (∂_{e} u) x * conj (v x)) + ∫ x, A x * u x * conj ((∂_{e} v) x)
+
+theorem integrable_pair_terms {A : R3 → ℂ} (hAm : AEStronglyMeasurable A volume)
+    (hA3 : eLpNorm A 3 volume ≠ ⊤) (e : R3) (u v : 𝓢(R3, ℂ)) :
+    Integrable (fun x => A x * (∂_{e} u) x * conj (v x)) ∧
+      Integrable (fun x => A x * u x * conj ((∂_{e} v) x)) :=
+  ⟨integrable_mul_conj_of hAm hA3 (∂_{e} u).continuous.aestronglyMeasurable
+      ((∂_{e} u).memLp 6).eLpNorm_ne_top v.continuous.aestronglyMeasurable
+      (v.memLp 2).eLpNorm_ne_top,
+    integrable_mul_conj_of hAm hA3 u.continuous.aestronglyMeasurable (u.memLp 6).eLpNorm_ne_top
+      (∂_{e} v).continuous.aestronglyMeasurable ((∂_{e} v).memLp 2).eLpNorm_ne_top⟩
+
+theorem dPair_add {A B : R3 → ℂ} (hAm : AEStronglyMeasurable A volume)
+    (hA3 : eLpNorm A 3 volume ≠ ⊤) (hBm : AEStronglyMeasurable B volume)
+    (hB3 : eLpNorm B 3 volume ≠ ⊤) (e : R3) (u v : 𝓢(R3, ℂ)) :
+    dPair e (A + B) u v = dPair e A u v + dPair e B u v := by
+  obtain ⟨a1, a2⟩ := integrable_pair_terms hAm hA3 e u v
+  obtain ⟨b1, b2⟩ := integrable_pair_terms hBm hB3 e u v
+  simp only [dPair, Pi.add_apply, add_mul]
+  rw [integral_add a1 b1, integral_add a2 b2]; ring
+
+theorem dPair_sum {ι : Type*} (s : Finset ι) {A : ι → R3 → ℂ}
+    (hAm : ∀ i ∈ s, AEStronglyMeasurable (A i) volume)
+    (hA3 : ∀ i ∈ s, eLpNorm (A i) 3 volume ≠ ⊤) (e : R3) (u v : 𝓢(R3, ℂ)) :
+    dPair e (∑ i ∈ s, A i) u v = ∑ i ∈ s, dPair e (A i) u v := by
+  simp only [dPair, Finset.sum_apply, Finset.sum_mul]
+  rw [integral_finsetSum _ fun i hi => (integrable_pair_terms (hAm i hi) (hA3 i hi) e u v).1,
+    integral_finsetSum _ fun i hi => (integrable_pair_terms (hAm i hi) (hA3 i hi) e u v).2,
+    Finset.sum_add_distrib]
 
 end MathlibExt.Analysis.Scattering.UnboundedMagneticUniformQ3D
