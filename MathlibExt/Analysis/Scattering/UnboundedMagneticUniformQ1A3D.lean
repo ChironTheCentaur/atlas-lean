@@ -951,4 +951,44 @@ theorem habAA_decay {s : ℝ} (hs : 1 / 3 < s) (hs1 : s ≤ 1) :
           (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) := by gcongr
     _ = _ := by ring
 
+/-- **Q1, the `τ A_{>100τ}` term on every frame**:
+`τ |∫ (A − A_{≤100τ}) u v̄| ≤ C τ^{-s} D_s(A)^{1/3} X(u)^½ X(v)^½`. -/
+theorem habTauHigh_decay {s : ℝ} (hs0 : 0 < s) (hs1 : s ≤ 1) :
+    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ {τ : ℝ}, 8 ≤ τ → ∀ (F : HabFrame) {A : R3 → ℂ}, Integrable A →
+      MemLp A 3 → ∀ (u v : 𝓢(R3, ℂ)),
+      ENNReal.ofReal τ * ‖∫ x, (A - lpLow (100 * τ) A) x * u x * conj (v x)‖ₑ ≤
+        C * ENNReal.ofReal (τ ^ (-s)) * slobD s A ^ (1 / 3 : ℝ) *
+        (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) := by
+  obtain ⟨CH, hCH, hH⟩ := habZero_of_lowLow
+  set Wb := kerW s (𝓕⁻ (lpBump : R3 → ℂ)) ^ (2 / 3 : ℝ)
+  have hWb : Wb ≠ ⊤ := by
+    have : kerW s (𝓕⁻ (lpBump : R3 → ℂ)) < ⊤ := by
+      rw [← SchwartzMap.fourierInv_coe]; exact kerW_lt_top (by linarith) hs1 _
+    exact ENNReal.rpow_ne_top_of_nonneg (by norm_num) this.ne
+  refine ⟨CH * Wb, ENNReal.mul_ne_top hCH hWb, ?_⟩
+  intro τ hτ8 F A hA hA3 u v
+  have hτ : 0 < τ := by linarith
+  have hN : 0 < 100 * τ := by linarith
+  have hB3 : eLpNorm (lpLow (100 * τ) A) 3 volume ≠ ⊤ :=
+    ((eLpNorm_lpLow_le hN hA).trans_lt
+      (ENNReal.mul_lt_top lintegral_fourierInv_lpBump_lt_top hA3.eLpNorm_lt_top)).ne
+  have hGm : AEStronglyMeasurable (A - lpLow (100 * τ) A) volume :=
+    hA.1.sub (continuous_lpLow hN hA).aestronglyMeasurable
+  have hG3 : eLpNorm (A - lpLow (100 * τ) A) 3 volume ≠ ⊤ :=
+    ((eLpNorm_sub_le (by norm_num)).trans_lt
+      (ENNReal.add_lt_top.2 ⟨hA3.eLpNorm_lt_top, hB3.lt_top⟩)).ne
+  refine (hH hτ8 F hGm hG3 u v (lowLow_sub_lpLow_eq_zero hτ (by linarith) F hA hA3 u v)).trans ?_
+  calc CH * eLpNorm (A - lpLow (100 * τ) A) 3 volume *
+        (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ))
+      ≤ CH * (Wb * ENNReal.ofReal ((100 * τ) ^ (-s)) * slobD s A ^ (1 / 3 : ℝ)) *
+        (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) := by
+        gcongr; exact eLpNorm_sub_lpLow_le (by linarith : (-1 : ℝ) < s) hs1 hN hA
+    _ ≤ CH * (Wb * ENNReal.ofReal (τ ^ (-s)) * slobD s A ^ (1 / 3 : ℝ)) *
+        (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) := by
+        have : ENNReal.ofReal ((100 * τ) ^ (-s)) ≤ ENNReal.ofReal (τ ^ (-s)) :=
+          ENNReal.ofReal_le_ofReal
+            (Real.rpow_le_rpow_of_nonpos hτ (by linarith : τ ≤ 100 * τ) (by linarith : -s ≤ 0))
+        gcongr
+    _ = _ := by ring
+
 end MathlibExt.Analysis.Scattering.UnboundedMagneticUniformQ1A3D
