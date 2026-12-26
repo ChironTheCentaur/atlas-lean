@@ -38,6 +38,7 @@ while read -r F T C E; do
   if python3 -I -c "import sys; sys.path.insert(0, '$GEN'); import ledger; sys.exit(0 if ledger.is_done('$F', '$T', '$C') else 1)"; then
     rm -f $d.gz
     bash $GEN/move_batches.sh "$RES" || { echo "MOVE FAILED: stopping (the batch tar stays in ROOT/batches)"; exit 4; }
+    python3 -I $GEN/purge.py | tail -1   # free the disk: finished cells' build outputs (a 14 GB swapfile filled it, 12-26)
   fi
 done < "$LIST"
 echo ALLDONE
