@@ -889,7 +889,97 @@ theorem rV_le {a C t ε τ : ℝ} (ha0 : 0 < a) (hC : 0 ≤ C) (hτ : 0 < τ) (h
   · rw [nBand_eq_zero hB (not_lt.1 hBl), Finset.sum_range_zero]
     exact hR
 
+theorem habLev_eq_mul {τ : ℝ} {j J : ℕ} (hjJ : j ≤ J) :
+    habLev τ j = habLev τ J * 2 ^ (J - j) := by
+  unfold habLev
+  have : (2 : ℝ) ^ J = 2 ^ j * 2 ^ (J - j) := by rw [← pow_add, Nat.add_sub_cancel' hjJ]
+  rw [this]; field_simp
+
+theorem Wv_shell_mul {a C τ : ℝ} (hC : 0 ≤ C) (hτ : 0 < τ) {J j : ℕ} (hj : j < J) :
+    habLev τ j ^ (-(1 / 3 : ℝ)) * Wv a C τ J j =
+      C ^ (1 / 6 : ℝ) * τ ^ (-a) * habLev τ j ^ (a - 1 / 3) := by
+  have hμ := habLev_pos hτ j
+  unfold Wv
+  rw [if_pos hj, Real.mul_rpow hC (by positivity), ← Real.rpow_mul (by positivity),
+    Real.div_rpow hμ.le hτ.le, show 6 * a * (1 / 6 : ℝ) = a by ring, Real.rpow_sub hμ,
+    Real.rpow_neg hτ.le, Real.rpow_neg hμ.le]
+  field_simp
+
+/-- **The shells of `V`**: `Σ_{j<J} μ_j^{a-1/3} ≤ (1 - 2^{a-1/3})⁻¹` when `μ_J > 1/2`. -/
+theorem sum_shell_V_le {a τ : ℝ} (ha : a < 1 / 3) (hτ : 0 < τ) {J : ℕ}
+    (hJlo : 1 / 2 < habLev τ J) :
+    ∑ j ∈ Finset.range J, habLev τ j ^ (a - 1 / 3) ≤ 1 / (1 - (2 : ℝ) ^ (a - 1 / 3)) := by
+  have hr0 : 0 ≤ (2 : ℝ) ^ (a - 1 / 3) := by positivity
+  have hr1 : (2 : ℝ) ^ (a - 1 / 3) < 1 := Real.rpow_lt_one_of_one_lt_of_neg (by norm_num) (by linarith)
+  have hterm : ∀ j ∈ Finset.range J, habLev τ j ^ (a - 1 / 3) ≤
+      ((2 : ℝ) ^ (a - 1 / 3)) ^ (J - 1 - j) := by
+    intro j hj
+    have hjJ := Finset.mem_range.1 hj
+    have hlow : (2 : ℝ) ^ (J - 1 - j) ≤ habLev τ j := by
+      rw [habLev_eq_mul hjJ.le]
+      have : (2 : ℝ) ^ (J - j) = 2 * 2 ^ (J - 1 - j) := by
+        rw [← pow_succ']; congr 1; omega
+      rw [this]; nlinarith [pow_pos (by norm_num : (0 : ℝ) < 2) (J - 1 - j)]
+    calc habLev τ j ^ (a - 1 / 3) ≤ ((2 : ℝ) ^ (J - 1 - j)) ^ (a - 1 / 3) :=
+          Real.rpow_le_rpow_of_nonpos (by positivity) hlow (by linarith)
+      _ = _ := HabermanAvgPieceII3D.pow_rpow_swap (by norm_num) _ _
+  calc _ ≤ ∑ j ∈ Finset.range J, ((2 : ℝ) ^ (a - 1 / 3)) ^ (J - 1 - j) := Finset.sum_le_sum hterm
+    _ = ∑ i ∈ Finset.range J, ((2 : ℝ) ^ (a - 1 / 3)) ^ i :=
+        Finset.sum_range_reflect (fun i => ((2 : ℝ) ^ (a - 1 / 3)) ^ i) J
+    _ ≤ _ := HabermanAvgPieceII3D.geom_range_le hr0 hr1 J
+
+/-- The `j`-sum constant of `V`. -/
+def kJV (a C : ℝ) : ℝ := C ^ (1 / 6 : ℝ) * (1 / (1 - (2 : ℝ) ^ (a - 1 / 3))) + 2 ^ (1 / 3 : ℝ) * lowConst a C
+
+/-- **The `j`-sum of `V` at one `k ≥ 1`**. -/
+theorem jsum_V_le {a C t ε τ : ℝ} (ha0 : 0 < a) (ha : a < 1 / 3) (hC : 0 ≤ C) (hτ : 0 < τ)
+    (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 6) {J k : ℕ} (hk : k ≠ 0) (hlτ : (2 : ℝ) ^ k ≤ 2 * τ)
+    (hJlo : 1 / 2 < habLev τ J) :
+    ∑ j ∈ Finset.range (J + 1), (if isI ε τ k j then 0 else rV a C t ε τ J k j) ≤
+      3 * (5 * cAv) ^ (1 / (3 : ℝ)) * ((2 : ℝ) ^ k) ^ (2 / 3 - t - 4 * ε / 3) *
+        τ ^ (-((1 - 4 * ε) / 3)) * τ ^ (-a) * kJV a C := by
+  set P := 3 * (5 * cAv) ^ (1 / (3 : ℝ)) * ((2 : ℝ) ^ k) ^ (2 / 3 - t - 4 * ε / 3) *
+    τ ^ (-((1 - 4 * ε) / 3))
+  have hP : 0 ≤ P := by have := cAv_nonneg; positivity
+  have hterm : ∀ j, (if isI ε τ k j then 0 else rV a C t ε τ J k j) ≤
+      P * (habLev τ j ^ (-(1 / 3 : ℝ)) * Wv a C τ J j) := by
+    intro j
+    have hR : 0 ≤ P * (habLev τ j ^ (-(1 / 3 : ℝ)) * Wv a C τ J j) := by
+      have := Wv_nonneg ha0 hC hτ J j; have := habLev_pos hτ j; positivity
+    split_ifs with hI
+    · exact hR
+    · refine (rV_le ha0 hC hτ hε0 hε hk hlτ hI).trans (le_of_eq ?_)
+      simp only [P]; ring
+  refine (Finset.sum_le_sum fun j _ => hterm j).trans ?_
+  rw [← Finset.mul_sum, Finset.sum_range_succ]
+  have hshell : ∑ j ∈ Finset.range J, habLev τ j ^ (-(1 / 3 : ℝ)) * Wv a C τ J j ≤
+      C ^ (1 / 6 : ℝ) * τ ^ (-a) * (1 / (1 - (2 : ℝ) ^ (a - 1 / 3))) := by
+    rw [Finset.sum_congr rfl fun j hj => Wv_shell_mul hC hτ (Finset.mem_range.1 hj),
+      ← Finset.mul_sum]
+    gcongr
+    exact sum_shell_V_le ha hτ hJlo
+  have hbot : habLev τ J ^ (-(1 / 3 : ℝ)) * Wv a C τ J J ≤
+      2 ^ (1 / 3 : ℝ) * lowConst a C * τ ^ (-a) := by
+    unfold Wv
+    rw [if_neg (lt_irrefl J)]
+    have hlc : 0 ≤ lowConst a C * τ ^ (-a) := by
+      have := Wv_nonneg ha0 hC hτ J J; unfold Wv at this; rwa [if_neg (lt_irrefl J)] at this
+    have h2 : habLev τ J ^ (-(1 / 3 : ℝ)) ≤ 2 ^ (1 / 3 : ℝ) := by
+      calc habLev τ J ^ (-(1 / 3 : ℝ)) ≤ (1 / 2 : ℝ) ^ (-(1 / 3 : ℝ)) :=
+            Real.rpow_le_rpow_of_nonpos (by norm_num) hJlo.le (by norm_num)
+        _ = 2 ^ (1 / 3 : ℝ) := by
+            rw [Real.rpow_neg (by norm_num), Real.div_rpow (by norm_num) (by norm_num),
+              Real.one_rpow]; field_simp
+    calc _ ≤ 2 ^ (1 / 3 : ℝ) * (lowConst a C * τ ^ (-a)) := mul_le_mul_of_nonneg_right h2 hlc
+      _ = _ := by ring
+  calc P * (∑ j ∈ Finset.range J, habLev τ j ^ (-(1 / 3 : ℝ)) * Wv a C τ J j +
+        habLev τ J ^ (-(1 / 3 : ℝ)) * Wv a C τ J J)
+      ≤ P * (C ^ (1 / 6 : ℝ) * τ ^ (-a) * (1 / (1 - (2 : ℝ) ^ (a - 1 / 3))) +
+        2 ^ (1 / 3 : ℝ) * lowConst a C * τ ^ (-a)) := by gcongr
+    _ = _ := by simp only [P, kJV]; ring
+
 end RealSums
+
 
 
 
