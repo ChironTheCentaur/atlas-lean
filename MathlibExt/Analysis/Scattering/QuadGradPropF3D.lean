@@ -35,7 +35,8 @@ open MathlibExt.Analysis.Scattering.QuadGradStability3D
 /-- The centre `(π/2, π/2, π/2)`. -/
 def cQ : R3 := fun _ => π / 2
 
-lemma cubeK_eq_closedBall {a : ℝ} (ha : a ≤ π / 2) : cubeK a = Metric.closedBall cQ (π / 2 - a) := by
+lemma cubeK_eq_closedBall {a : ℝ} (ha : a ≤ π / 2) :
+    cubeK a = Metric.closedBall cQ (π / 2 - a) := by
   rw [closedBall_pi _ (by linarith), cubeK]
   congr 1; funext i
   rw [Real.closedBall_eq_Icc, cQ]
@@ -54,7 +55,7 @@ def chiB (a : ℝ) : R3 → ℝ :=
   if h : 0 < a ∧ a < π / 2 then ⇑(chiBump h.1 h.2) else 0
 
 lemma chiB_eq {a : ℝ} (ha : 0 < a) (ha2 : a < π / 2) : chiB a = ⇑(chiBump ha ha2) := by
-  rw [chiB, dif_pos ⟨ha, ha2⟩]
+  rw [chiB, dite_eq_left_of_eq_true (eq_true ⟨ha, ha2⟩)]
 
 lemma chiB_one {a : ℝ} (ha : 0 < a) (ha2 : a < π / 2) {x : R3} (hx : x ∈ cubeK a) :
     chiB a x = 1 := by
@@ -165,5 +166,186 @@ theorem exists_isSmallSol_wiener {a M : ℝ} (ha : 0 < a) (ha2 : a < π / 2) {P 
       _ ≤ 1 := hsmall
   · calc 32 * LamOf d * dataSize a v ^ 2 ≤ 32 * (10 * CW * |M|) * dataSize a v ^ 2 := by gcongr
       _ ≤ r₀ := hr₀
+
+
+/-! ### From `‖v‖_{C³(Q̄)}` to the Wiener size -/
+
+lemma norm_single_one (i : Fin 3) : ‖(Pi.single i (1 : ℝ) : R3)‖ = 1 := by
+  rw [Pi.norm_single, norm_one]
+
+lemma norm_apply_single_le (i : Fin 3) :
+    ‖ContinuousLinearMap.apply ℝ ℝ (Pi.single i (1 : ℝ) : R3)‖ ≤ 1 := by
+  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun φ => ?_
+  calc ‖φ (Pi.single i 1)‖ ≤ ‖φ‖ * ‖(Pi.single i (1 : ℝ) : R3)‖ := φ.le_opNorm _
+    _ = 1 * ‖φ‖ := by rw [norm_single_one]; ring
+
+/-- `‖Dⁿ(∂ᵢF)(x)‖ ≤ ‖Dⁿ⁺¹F(x)‖`. -/
+lemma norm_iteratedFDeriv_pd_le {n : ℕ} {F : R3 → ℝ} (hF : ContDiff ℝ (n + 1) F) (i : Fin 3)
+    (x : R3) : ‖iteratedFDeriv ℝ n (pd i F) x‖ ≤ ‖iteratedFDeriv ℝ (n + 1) F x‖ := by
+  have e : pd i F = ContinuousLinearMap.apply ℝ ℝ (Pi.single i (1 : ℝ) : R3) ∘ fderiv ℝ F := rfl
+  rw [e, ← norm_iteratedFDeriv_fderiv]
+  refine (ContinuousLinearMap.norm_iteratedFDeriv_comp_left _
+    ((hF.fderiv_right (m := n) le_rfl).contDiffAt) le_rfl).trans ?_
+  exact (mul_le_mul_of_nonneg_right (norm_apply_single_le i) (norm_nonneg _)).trans
+    (by rw [one_mul])
+
+/-- `|Δh(x)| ≤ 3 ‖D²h(x)‖`. -/
+lemma abs_lap_le {h : R3 → ℝ} (hh : ContDiff ℝ 2 h) (x : R3) :
+    |lap h x| ≤ 3 * ‖iteratedFDeriv ℝ 2 h x‖ := by
+  have hi : ∀ i, |pd i (pd i h) x| ≤ ‖iteratedFDeriv ℝ 2 h x‖ := fun i => by
+    calc |pd i (pd i h) x| = ‖fderiv ℝ (pd i h) x (Pi.single i 1)‖ := (Real.norm_eq_abs _).symm
+      _ ≤ ‖fderiv ℝ (pd i h) x‖ * ‖(Pi.single i (1 : ℝ) : R3)‖ := ContinuousLinearMap.le_opNorm _ _
+      _ = ‖iteratedFDeriv ℝ 1 (pd i h) x‖ := by
+        rw [norm_single_one, mul_one, norm_iteratedFDeriv_one]
+      _ ≤ _ := norm_iteratedFDeriv_pd_le (n := 1) hh i x
+  calc |lap h x| ≤ ∑ i, |pd i (pd i h) x| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ _i : Fin 3, ‖iteratedFDeriv ℝ 2 h x‖ := Finset.sum_le_sum fun i _ => hi i
+    _ = _ := by simp
+
+lemma cubeK_half_subset_cubeQc {a : ℝ} (ha : 0 < a) : cubeK (a / 2) ⊆ cubeQc := fun x hx i _ => by
+  have := hx i (mem_univ i)
+  exact ⟨by linarith [this.1], by linarith [this.2]⟩
+
+/-- `∫ g² ≤ B² (2π)³` for `|g| ≤ B` supported in `[−π, π]³`. -/
+lemma integral_sq_le_of_abs_le {g : R3 → ℝ} (hg : Continuous g) (hgc : HasCompactSupport g)
+    (hsupp : tsupport g ⊆ boxB) {B : ℝ} (hB : ∀ x, |g x| ≤ B) :
+    ∫ x, g x ^ 2 ≤ B ^ 2 * (2 * π) ^ 3 := by
+  have hint : MeasureTheory.Integrable fun x => g x ^ 2 :=
+    (show Continuous ((fun t : ℝ => t ^ 2) ∘ g) by fun_prop).integrable_of_hasCompactSupport
+      (hgc.comp_left (g := fun t : ℝ => t ^ 2) (by norm_num))
+  have hfin : MeasureTheory.volume boxB ≠ ⊤ := by
+    rw [boxB, Set.pi_univ_Icc, Real.volume_Icc_pi]
+    exact ENNReal.prod_ne_top fun _ _ => ENNReal.ofReal_ne_top
+  have hind : MeasureTheory.Integrable (boxB.indicator fun _ => B ^ 2) :=
+    (MeasureTheory.integrableOn_const hfin).integrable_indicator measurableSet_boxB
+  calc ∫ x, g x ^ 2 ≤ ∫ x, boxB.indicator (fun _ => B ^ 2) x := by
+        refine MeasureTheory.integral_mono hint hind fun x => ?_
+        by_cases hx : x ∈ boxB
+        · simp only [Set.indicator_of_mem hx]
+          have := hB x
+          rw [← sq_abs]
+          exact pow_le_pow_left₀ (abs_nonneg _) this 2
+        · simp [Set.indicator_of_notMem hx, image_eq_zero_of_notMem_tsupport fun h => hx (hsupp h)]
+    _ = _ := by
+        rw [MeasureTheory.integral_indicator_const _ measurableSet_boxB, volume_real_boxB,
+          smul_eq_mul, mul_comm]
+
+/-- `M(v) ≤ C ‖v‖_{C³(Q̄)}`: the Wiener data size is controlled by the `C³` size on `Q̄`. -/
+theorem exists_dataSize_le {a : ℝ} (ha : 0 < a) (ha2 : a < π / 2) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ v : R3 → ℝ, ∀ ρ : ℝ, ContDiff ℝ 3 v → C3Le v ρ → dataSize a v ≤ C * ρ := by
+  have hχ := contDiff_chiB ha ha2 (n := ⊤)
+  have hχc : HasCompactSupport (chiB a) :=
+    hasCompactSupport_of_cubeK (tsupport_chiB ha ha2)
+  have hb : ∀ k : ℕ, ∃ C, ∀ x, ‖iteratedFDeriv ℝ k (chiB a) x‖ ≤ C := fun k =>
+    (hχ.continuous_iteratedFDeriv (by exact_mod_cast le_top)).bounded_above_of_compact_support
+      (hχc.iteratedFDeriv k)
+  choose Bk hBk using hb
+  set Bχ := |Bk 0| + |Bk 1| + |Bk 2|
+  have hBχ : ∀ k ≤ 2, ∀ x, ‖iteratedFDeriv ℝ k (chiB a) x‖ ≤ Bχ := by
+    intro k hk x
+    have e0 := le_abs_self (Bk 0); have e1 := le_abs_self (Bk 1); have e2 := le_abs_self (Bk 2)
+    have n0 := abs_nonneg (Bk 0); have n1 := abs_nonneg (Bk 1); have n2 := abs_nonneg (Bk 2)
+    interval_cases k
+    · exact (hBk 0 x).trans (by simp only [Bχ]; linarith)
+    · exact (hBk 1 x).trans (by simp only [Bχ]; linarith)
+    · exact (hBk 2 x).trans (by simp only [Bχ]; linarith)
+  have hBχ0 : 0 ≤ Bχ := by positivity
+  refine ⟨CW * 4 * (12 * Bχ * √((2 * π) ^ 3)), by have := CW_nonneg; positivity, ?_⟩
+  intro v ρ hv hρ
+  have hρ0 : 0 ≤ ρ := by
+    have := hρ (fun _ => 0) (fun i _ => ⟨le_rfl, Real.pi_pos.le⟩) 0 (by norm_num)
+    exact (norm_nonneg _).trans this
+  -- pointwise bound on `Δ(χ g)` for `g = v` or `∂ⱼ v`
+  have key : ∀ g : R3 → ℝ, ContDiff ℝ 2 g →
+      (∀ k ≤ 2, ∀ x ∈ cubeQc, ‖iteratedFDeriv ℝ k g x‖ ≤ ρ) →
+      ∀ x, |lap (fun y => chiB a y * g y) x| ≤ 12 * Bχ * ρ := by
+    intro g hg hgb x
+    by_cases hx : x ∈ cubeQc
+    · have hχ2 : ContDiff ℝ 2 (chiB a) := contDiff_chiB ha ha2
+      refine (abs_lap_le (hχ2.mul hg) x).trans ?_
+      have hm := norm_iteratedFDeriv_mul_le hχ2 hg x (n := 2) le_rfl
+      have hs : ∑ i ∈ Finset.range 3, ((2 : ℕ).choose i : ℝ) * ‖iteratedFDeriv ℝ i (chiB a) x‖ *
+          ‖iteratedFDeriv ℝ (2 - i) g x‖ ≤ 4 * (Bχ * ρ) := by
+        simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, Nat.choose_zero_right,
+          Nat.choose_one_right, Nat.choose_self, Nat.sub_zero,
+          Nat.cast_one, Nat.cast_ofNat, one_mul]
+        have h0 := hBχ 0 (by norm_num) x; have h1 := hBχ 1 (by norm_num) x
+        have h2 := hBχ 2 (by norm_num) x
+        have g0 := hgb 0 (by norm_num) x hx; have g1 := hgb 1 (by norm_num) x hx
+        have g2 := hgb 2 (by norm_num) x hx
+        have := mul_le_mul h0 g2 (norm_nonneg _) hBχ0
+        have := mul_le_mul h1 g1 (norm_nonneg _) hBχ0
+        have := mul_le_mul h2 g0 (norm_nonneg _) hBχ0
+        nlinarith
+      linarith
+    · have : x ∉ tsupport (fun y => chiB a y * g y) := fun h =>
+        hx (cubeK_half_subset_cubeQc ha (tsupport_chiB ha ha2 (tsupport_mul_subset_left h)))
+      rw [image_eq_zero_of_notMem_tsupport fun h => this (tsupport_lap_subset _ h), abs_zero]
+      positivity
+  have hn : ∀ n, √(∫ x, lap (dataFun (chiB a) v n) x ^ 2) ≤ 12 * Bχ * ρ * √((2 * π) ^ 3) := by
+    intro n
+    have hcd := contDiff_dataFun ha ha2 hv n
+    have hsupp := tsupport_dataFun ha ha2 v n
+    have hls : tsupport (lap (dataFun (chiB a) v n)) ⊆ boxB :=
+      (tsupport_lap_subset _).trans (hsupp.trans (cubeK_subset_boxB (by linarith)))
+    have hlc : HasCompactSupport (lap (dataFun (chiB a) v n)) :=
+      (hasCompactSupport_of_cubeK hsupp).mono' ((subset_tsupport _).trans (tsupport_lap_subset _))
+    have hpt : ∀ x, |lap (dataFun (chiB a) v n) x| ≤ 12 * Bχ * ρ := by
+      cases n using Fin.cases with
+      | zero =>
+        exact key v (hv.of_le (by norm_num)) fun k hk x hx => hρ x hx k (by omega)
+      | succ j =>
+        refine key (pd j v) (contDiff_pd (n := 2) hv j) fun k hk x hx => ?_
+        exact (norm_iteratedFDeriv_pd_le (n := k)
+          (hv.of_le (by exact_mod_cast (by omega : k + 1 ≤ 3)))
+          j x).trans (hρ x hx (k + 1) (by omega))
+    have hI := integral_sq_le_of_abs_le (continuous_lap_of_contDiff hcd) hlc hls hpt
+    calc √(∫ x, lap (dataFun (chiB a) v n) x ^ 2) ≤ √((12 * Bχ * ρ) ^ 2 * (2 * π) ^ 3) :=
+          Real.sqrt_le_sqrt hI
+      _ = _ := by
+        rw [Real.sqrt_mul (by positivity), Real.sqrt_sq (by positivity)]
+  rw [dataSize]
+  calc CW * ∑ n, √(∫ x, lap (dataFun (chiB a) v n) x ^ 2)
+      ≤ CW * ∑ _n : Fin 4, 12 * Bχ * ρ * √((2 * π) ^ 3) :=
+        mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun n _ => hn n) CW_nonneg
+    _ = _ := by simp; ring
+
+/-- **Prop F (forward problem) for the frozen class and `C³` data.** For `0 < a < π/2`, `M`, and
+`r₀ > 0` there is `ρ₁ > 0` such that for every `P ∈ QGClass a M` and every entire harmonic `v`
+with `‖v‖_{C³(Q̄)} ≤ ρ₁` there is a small solution: `u ∈ C²(Q̄)`, `−Δu + ⟨A∇u,∇u⟩ + qu² = 0` in
+`Q`, `u = v` on `∂Q`, `‖u − v‖_X ≤ r₀`. -/
+theorem exists_isSmallSol_C3 {a : ℝ} (ha : 0 < a) (ha2 : a < π / 2) (M : ℝ) {r₀ : ℝ}
+    (hr₀ : 0 < r₀) :
+    ∃ ρ₁ : ℝ, 0 < ρ₁ ∧ ∀ P : QGCoeff, QGClass a M P → ∀ v : R3 → ℝ, IsEntireHarmonic v →
+      C3Le v ρ₁ → ∃ u, IsSmallSol P r₀ v u := by
+  obtain ⟨Cd, hCd0, hCd⟩ := exists_dataSize_le ha ha2
+  set L := 10 * CW * |M|
+  have hL0 : 0 ≤ L := by have := CW_nonneg; positivity
+  have hcχ0 : 0 ≤ chiSize a := mul_nonneg CW_nonneg (Real.sqrt_nonneg _)
+  set K1 := 64 * L * chiSize a * Cd
+  set K2 := 32 * L * Cd ^ 2
+  have hK1 : 0 ≤ K1 := by positivity
+  have hK2 : 0 ≤ K2 := by positivity
+  refine ⟨min 1 (min (1 / (K1 + 1)) (r₀ / (K2 + 1))), by positivity, ?_⟩
+  set ρ₁ := min 1 (min (1 / (K1 + 1)) (r₀ / (K2 + 1)))
+  have hρ1 : ρ₁ ≤ 1 := min_le_left _ _
+  have hρ2 : ρ₁ ≤ 1 / (K1 + 1) := (min_le_right _ _).trans (min_le_left _ _)
+  have hρ3 : ρ₁ ≤ r₀ / (K2 + 1) := (min_le_right _ _).trans (min_le_right _ _)
+  have hρ0 : 0 < ρ₁ := by positivity
+  intro P hP v hv hvρ
+  have hm := hCd v ρ₁ hv.1 hvρ
+  have hm0 : 0 ≤ dataSize a v := by
+    unfold dataSize; exact mul_nonneg CW_nonneg (Finset.sum_nonneg fun _ _ => Real.sqrt_nonneg _)
+  refine exists_isSmallSol_wiener ha ha2 hP hv.1 hv.2 ?_ ?_
+  · calc 64 * L * chiSize a * dataSize a v ≤ 64 * L * chiSize a * (Cd * ρ₁) := by gcongr
+      _ = K1 * ρ₁ := by ring
+      _ ≤ K1 * (1 / (K1 + 1)) := by gcongr
+      _ ≤ 1 := by rw [mul_one_div, div_le_one (by positivity)]; linarith
+  · calc 32 * L * dataSize a v ^ 2 ≤ 32 * L * (Cd * ρ₁) ^ 2 := by gcongr
+      _ = K2 * ρ₁ * ρ₁ := by ring
+      _ ≤ K2 * ρ₁ * 1 := by gcongr
+      _ ≤ K2 * (r₀ / (K2 + 1)) := by rw [mul_one]; gcongr
+      _ ≤ r₀ := by
+        rw [mul_div_assoc', div_le_iff₀ (by positivity)]; nlinarith
 
 end MathlibExt.Analysis.Scattering.QuadGradForward3D

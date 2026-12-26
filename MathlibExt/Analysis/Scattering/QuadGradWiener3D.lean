@@ -208,9 +208,11 @@ def phi6 (x : R3) : ℂ := (1 / 6 : ℂ) * ∑ i, (x i : ℂ) * (x i : ℂ)
 lemma hasFDerivAt_coordC (i : Fin 3) (x : R3) :
     HasFDerivAt (fun y : R3 => (y i : ℂ))
       (Complex.ofRealCLM.comp (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) i)) x :=
-  (Complex.ofRealCLM.comp (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) i)).hasFDerivAt
+  (Complex.ofRealCLM.comp
+    (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) i)).hasFDerivAt
 
-lemma pdC_coordC (i j : Fin 3) : pdC j (fun y : R3 => (y i : ℂ)) = fun _ => if j = i then 1 else 0 := by
+lemma pdC_coordC (i j : Fin 3) :
+    pdC j (fun y : R3 => (y i : ℂ)) = fun _ => if j = i then 1 else 0 := by
   funext x
   rw [pdC, (hasFDerivAt_coordC i x).fderiv]
   by_cases h : j = i
@@ -225,7 +227,9 @@ lemma pdC_phi6 (j : Fin 3) : pdC j phi6 = fun x => (1 / 3 : ℂ) * (x j : ℂ) :
     HasFDerivAt.fun_sum fun i _ => (hasFDerivAt_coordC i x).mul (hasFDerivAt_coordC i x)
   have h := hs.const_mul (1 / 6 : ℂ)
   rw [pdC, show phi6 = fun y => (1 / 6 : ℂ) * ∑ i, (y i : ℂ) * (y i : ℂ) from rfl, h.fderiv]
-  simp [Pi.single_apply]
+  simp only [one_div, _root_.smul_apply, _root_.sum_apply,
+    _root_.add_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.proj_apply, Pi.single_apply, Complex.ofRealCLM_apply, smul_eq_mul]
   rw [Finset.sum_eq_single j (fun i _ hi => by simp [hi]) (by simp)]
   simp; ring
 
@@ -242,7 +246,8 @@ lemma contDiff_phi6 : ContDiff ℝ 2 phi6 := by
   unfold phi6
   refine contDiff_const.mul (ContDiff.sum fun i _ => ?_)
   have : ContDiff ℝ 2 (fun y : R3 => (y i : ℂ)) :=
-    (Complex.ofRealCLM.comp (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) i)).contDiff
+    (Complex.ofRealCLM.comp
+      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) i)).contDiff
   exact this.mul this
 
 /-- `∫ f = ∫ Δf · φ` for `f ∈ C²_c`. -/
@@ -254,13 +259,16 @@ theorem integral_eq_integral_lap_mul_phi6 {f : R3 → ℝ} (hf : ContDiff ℝ 2 
 
 /-! ### Transport to the unit torus -/
 
--- Mathlib's measure on `UnitAddCircle` (a local instance in `Mathlib.Analysis.Fourier.AddCircleMulti`).
+-- Mathlib's measure on `UnitAddCircle`
+-- (a local instance in `Mathlib.Analysis.Fourier.AddCircleMulti`).
 local instance : MeasureTheory.MeasureSpace UnitAddCircle := ⟨AddCircle.haarAddCircle⟩
 
-local instance : MeasureTheory.Measure.IsAddHaarMeasure (MeasureTheory.volume : MeasureTheory.Measure UnitAddCircle) :=
+local instance : MeasureTheory.Measure.IsAddHaarMeasure
+    (MeasureTheory.volume : MeasureTheory.Measure UnitAddCircle) :=
   inferInstanceAs (MeasureTheory.Measure.IsAddHaarMeasure AddCircle.haarAddCircle)
 
-local instance : MeasureTheory.IsProbabilityMeasure (MeasureTheory.volume : MeasureTheory.Measure UnitAddCircle) :=
+local instance : MeasureTheory.IsProbabilityMeasure
+    (MeasureTheory.volume : MeasureTheory.Measure UnitAddCircle) :=
   inferInstanceAs (MeasureTheory.IsProbabilityMeasure AddCircle.haarAddCircle)
 
 lemma mFourier_coe (n : Z3) (x : R3) :
@@ -307,7 +315,8 @@ def NearFaceZero (a : ℝ) (h : R3 → ℝ) : Prop := ∀ x, (∃ i, π - a < |x
 lemma continuous_perT {a : ℝ} (ha : 0 < a) {h : R3 → ℝ} (hc : Continuous h)
     (hz : NearFaceZero a h) : Continuous (perT h) := by
   rw [← (IsOpenQuotientMap.piMap fun _ : Fin 3 =>
-    (QuotientAddGroup.isOpenQuotientMap_mk (N := AddSubgroup.zmultiples (1 : ℝ)))).continuous_comp_iff]
+    (QuotientAddGroup.isOpenQuotientMap_mk
+      (N := AddSubgroup.zmultiples (1 : ℝ)))).continuous_comp_iff]
   rw [continuous_iff_continuousAt]
   intro y
   by_cases hs : ∃ i, y i ≡ -1 / 2 [PMOD (1 : ℝ)]
@@ -365,7 +374,7 @@ lemma perT_coe_of_mem {h : R3 → ℝ} {x : R3} (hx : x ∈ boxS) :
 
 lemma nearFace_of_not_mem_boxS {a : ℝ} (ha : 0 < a) {h : R3 → ℝ} (hz : NearFaceZero a h) {x : R3}
     (hx : x ∉ boxS) : h ((2 * π) • x) = 0 := by
-  simp only [boxS, Set.mem_setOf_eq, not_forall, Set.mem_Ioc, not_and_or, not_lt, not_le] at hx
+  simp only [boxS, Set.mem_ofPred_eq, not_forall, Set.mem_Ioc, not_and_or, not_lt, not_le] at hx
   obtain ⟨i, hi⟩ := hx
   refine hz _ ⟨i, ?_⟩
   simp only [Pi.smul_apply, smul_eq_mul, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 * π)]
@@ -536,11 +545,11 @@ theorem summable_norm_cf_and_le {a : ℝ} (ha : 0 < a) {f : R3 → ℝ} (hf : Co
   have hdom : ∀ k, ‖cf f k‖ ≤ (if k = 0 then ‖cf f 0‖ else 0) + 2 * (wK k * ‖cf (lap f) k‖) := by
     intro k
     by_cases hk : k = 0
-    · subst hk; simp only [if_true]
+    · subst hk; simp only [ite_true]
       have : 0 ≤ 2 * (wK 0 * ‖cf (lap f) 0‖) := by
         have := (wK_pos 0).le; positivity
       linarith
-    · simp only [hk, if_false, zero_add]; exact norm_cf_le_of_ne hf hfc hk
+    · simp only [hk, ite_false, zero_add]; exact norm_cf_le_of_ne hf hfc hk
   have hs1 : Summable fun k : Z3 => if k = 0 then ‖cf f 0‖ else 0 :=
     (hasSum_ite_eq (0 : Z3) ‖cf f 0‖).summable
   have hs2 : Summable fun k => 2 * (wK k * ‖cf (lap f) k‖) := hsm.mul_left 2
@@ -642,7 +651,8 @@ theorem norm_cf_zero_le {a : ℝ} (ha : 0 ≤ a) {f : R3 → ℝ} (hf : ContDiff
     ‖cf f 0‖ ≤ ((2 * π) ^ 3)⁻¹ * (π ^ 2 / 2) * √((2 * π) ^ 3) * √(∫ x, lap f x ^ 2) := by
   have hfc := hasCompactSupport_of_cubeK hsupp
   have hcl := continuous_lap_of_contDiff hf
-  have hlc : HasCompactSupport (lap f) := hfc.mono' ((subset_tsupport _).trans (tsupport_lap_subset f))
+  have hlc : HasCompactSupport (lap f) :=
+    hfc.mono' ((subset_tsupport _).trans (tsupport_lap_subset f))
   have hls : tsupport (lap f) ⊆ boxB :=
     (tsupport_lap_subset f).trans (hsupp.trans (cubeK_subset_boxB ha))
   have e0 : cf f 0 = (1 / (2 * π) ^ 3 : ℂ) * ∫ x, (lap f x : ℂ) * phi6 x := by
@@ -656,7 +666,8 @@ theorem norm_cf_zero_le {a : ℝ} (ha : 0 ≤ a) {f : R3 → ℝ} (hf : ContDiff
   have hb : ‖∫ x, (lap f x : ℂ) * phi6 x‖ ≤ (π ^ 2 / 2) * ∫ x, |lap f x| := by
     refine (MeasureTheory.norm_integral_le_integral_norm _).trans ?_
     rw [← MeasureTheory.integral_const_mul]
-    refine MeasureTheory.integral_mono_of_nonneg (Filter.Eventually.of_forall fun x => norm_nonneg _)
+    refine MeasureTheory.integral_mono_of_nonneg
+      (Filter.Eventually.of_forall fun x => norm_nonneg _)
       ((hcl.integrable_of_hasCompactSupport hlc).norm.const_mul _) (Filter.Eventually.of_forall
         fun x => ?_)
     simp only [norm_mul, Complex.norm_real, Real.norm_eq_abs]
