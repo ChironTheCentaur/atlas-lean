@@ -17,10 +17,11 @@ fixes on 2026-12-26; plan `shg/LEAN_PLAN.md`). This file **fixes the statement**
 small solutions, R3 Green identity and polarization, R4 the plane-wave design certificate, R5
 assembly, R6 a pair with `χ ≠ χ′`) must prove exactly this statement.
 
-Wording: first stability estimate for a second-harmonic coefficient in time-harmonic Maxwell, and
-for the full (anisotropic) tensor; uniqueness of an isotropic vector `χ⁽²⁾` is known
-(Assylbekov–Zhou 2009.03467), and in the known-vacuum setting here full-tensor uniqueness is a
-short corollary of the plane-wave design, so the claim is stability only; medium confidence.
+Wording: to our knowledge the first stability estimate for a second-harmonic coefficient in
+time-harmonic Maxwell, and for the full (anisotropic) tensor; uniqueness of an isotropic vector
+`χ⁽²⁾` is known (Assylbekov–Zhou 2009.03467), and in the known-vacuum setting here full-tensor
+uniqueness is a short corollary of the plane-wave design, so the claim is stability only; medium
+confidence.
 
 ## The system and its scope, stated openly
 * Domain: the cube `Q = (0,π)³`, perfectly conducting boundary (tangential data), vacuum
