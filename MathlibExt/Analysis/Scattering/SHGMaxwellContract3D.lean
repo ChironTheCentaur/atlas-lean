@@ -52,13 +52,6 @@ lemma gapG_ne (G : GapK) (n : Z3) : sqn n - G.k ^ 2 ≠ 0 := by
   rw [h, abs_zero] at this
   linarith [G.hg0]
 
-lemma Lsym_mul_Linv_CG (G : GapK) (n : Z3) (l p : Fin 3) :
-    ∑ m, (Lsym G.k n l m : ℂ) * (Linv G.k n m p : ℂ) = if l = p then 1 else 0 := by
-  have h := congrArg (fun r : ℝ => (r : ℂ)) (Lsym_mul_Linv G.hk.ne' (gapG_ne G n) l p)
-  norm_num at h
-  rw [h]
-  split_ifs <;> simp
-
 lemma Linv_mul_Lsym_CG (G : GapK) (n : Z3) (l p : Fin 3) :
     ∑ m, (Linv G.k n l m : ℂ) * (Lsym G.k n m p : ℂ) = if l = p then 1 else 0 := by
   have h := Lsym_mul_Linv_CG G n p l
@@ -177,7 +170,7 @@ lemma U1_apply (d : SFwdData) (a₁ : VC) (j : Fin 3) : U1 d a₁ j = d.V j + cv
 
 lemma U2_apply (d : SFwdData) (a₂ : VC) (j : Fin 3) : U2 d a₂ j = cvw2 d.chi (a₂ j) := rfl
 
-lemma norm_U1_le {d : SFwdData} {cχ m : ℝ} (hχ : ‖d.chi‖ ≤ cχ) (hV : ‖d.V‖ ≤ m) (a₁ : VC) :
+lemma norm_U1_le_c {d : SFwdData} {cχ m : ℝ} (hχ : ‖d.chi‖ ≤ cχ) (hV : ‖d.V‖ ≤ m) (a₁ : VC) :
     ‖U1 d a₁‖ ≤ m + cχ * ‖a₁‖ := by
   rw [norm_VC]
   calc ∑ j, ‖U1 d a₁ j‖ ≤ ∑ j, (‖d.V j‖ + cχ * ‖a₁ j‖) := by
@@ -189,7 +182,7 @@ lemma norm_U1_le {d : SFwdData} {cχ m : ℝ} (hχ : ‖d.chi‖ ≤ cχ) (hV : 
         rw [Finset.sum_add_distrib, ← Finset.mul_sum, norm_VC, norm_VC]
     _ ≤ m + cχ * ‖a₁‖ := by linarith
 
-lemma norm_U2_le {d : SFwdData} {cχ : ℝ} (hχ : ‖d.chi‖ ≤ cχ) (a₂ : VC) :
+lemma norm_U2_le_c {d : SFwdData} {cχ : ℝ} (hχ : ‖d.chi‖ ≤ cχ) (a₂ : VC) :
     ‖U2 d a₂‖ ≤ cχ * ‖a₂‖ := by
   rw [norm_VC]
   calc ∑ j, ‖U2 d a₂ j‖ ≤ ∑ j, cχ * ‖a₂ j‖ := by
@@ -212,14 +205,14 @@ theorem eqOn_of_isSmallSolS_rep (h1 : Fn2F1EqStmt) (h2 : Fn2F2EqStmt) (hN : Norm
   have hc0 : 0 ≤ cχ := (norm_nonneg _).trans hχ
   have hm0 : 0 ≤ m := (norm_nonneg _).trans hV
   set s := m + cχ * r₀
-  have hp1 : ‖U1 d p.1‖ ≤ s := (norm_U1_le hχ hV _).trans
+  have hp1 : ‖U1 d p.1‖ ≤ s := (norm_U1_le_c hχ hV _).trans
     (add_le_add_right (mul_le_mul_of_nonneg_left (norm_coefK_le hu.2.2.2.2.2.1) hc0) m)
-  have hq1 : ‖U1 d q.1‖ ≤ s := (norm_U1_le hχ hV _).trans
+  have hq1 : ‖U1 d q.1‖ ≤ s := (norm_U1_le_c hχ hV _).trans
     (add_le_add_right (mul_le_mul_of_nonneg_left (norm_coefK_le hu'.2.2.2.2.2.1) hc0) m)
-  have hp2 : ‖U2 d p.2‖ ≤ s := (norm_U2_le hχ _).trans
+  have hp2 : ‖U2 d p.2‖ ≤ s := (norm_U2_le_c hχ _).trans
     ((mul_le_mul_of_nonneg_left (norm_coefK_le hu.2.2.2.2.2.2) hc0).trans
       (le_add_of_nonneg_left hm0))
-  have hq2 : ‖U2 d q.2‖ ≤ s := (norm_U2_le hχ _).trans
+  have hq2 : ‖U2 d q.2‖ ≤ s := (norm_U2_le_c hχ _).trans
     ((mul_le_mul_of_nonneg_left (norm_coefK_le hu'.2.2.2.2.2.2) hc0).trans
       (le_add_of_nonneg_left hm0))
   have hpq : p = q := by
@@ -320,5 +313,20 @@ theorem exists_sSharpSize (h1 : Fn2F1EqStmt) (h2 : Fn2F2EqStmt) (hN : NormPhiSSu
     (hE : ∃ r C, 0 < r ∧ 0 ≤ C ∧ SExistSize a M k r C) :
     ∃ r₂ C₃ : ℝ, 0 < r₂ ∧ r₂ ≤ 1 ∧ 0 ≤ C₃ ∧ SSharpSize a M k r₂ C₃ :=
   sSharpSize_of_exists (exists_sUniq h1 h2 hN hEx ha ha2 M hk hk8) hE
+
+/-! ### R2 on R1, unconditional -/
+
+/-- **Uniqueness of small solutions**, with R1's four interface results discharged. -/
+theorem exists_sUniq_uncond {a : ℝ} (ha : 0 < a) (ha2 : a < π / 2) (M : ℝ) {k : ℝ}
+    (hk : 0 < k) (hk8 : ∃ m : ℤ, 8 * k ^ 2 = 2 * m + 1) :
+    ∃ r₁ : ℝ, 0 < r₁ ∧ SUniq a M k r₁ :=
+  exists_sUniq fn2_F1_eq fn2_F2_eq norm_PhiS_sub_le exists_sFwdData ha ha2 M hk hk8
+
+/-- **R3's sharp-size input**, unconditional: R1's existence with sizes plus R2's uniqueness. -/
+theorem exists_sSharpSize_uncond {a : ℝ} (ha : 0 < a) (ha2 : a < π / 2) (M : ℝ) {k : ℝ}
+    (hk : 0 < k) (hk8 : ∃ m : ℤ, 8 * k ^ 2 = 2 * m + 1) :
+    ∃ r₂ C₃ : ℝ, 0 < r₂ ∧ r₂ ≤ 1 ∧ 0 ≤ C₃ ∧ SSharpSize a M k r₂ C₃ :=
+  exists_sSharpSize fn2_F1_eq fn2_F2_eq norm_PhiS_sub_le exists_sFwdData ha ha2 M hk hk8
+    (exists_sExistSize ha ha2 M hk hk8)
 
 end MathlibExt.Analysis.Scattering.SHGForward3D

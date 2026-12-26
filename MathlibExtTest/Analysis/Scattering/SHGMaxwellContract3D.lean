@@ -70,16 +70,16 @@ info: 'MathlibExt.Analysis.Scattering.SHGForward3D.phiS_coef_of_sol' depends on 
 #print axioms phiS_coef_of_sol
 
 /--
-info: 'MathlibExt.Analysis.Scattering.SHGForward3D.norm_U1_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.SHGForward3D.norm_U1_le_c' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
-#print axioms norm_U1_le
+#print axioms norm_U1_le_c
 
 /--
-info: 'MathlibExt.Analysis.Scattering.SHGForward3D.norm_U2_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.SHGForward3D.norm_U2_le_c' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
-#print axioms norm_U2_le
+#print axioms norm_U2_le_c
 
 /--
 info: 'MathlibExt.Analysis.Scattering.SHGForward3D.eqOn_of_isSmallSolS_rep' depends on axioms: [propext,
@@ -144,3 +144,19 @@ example (h1 : Fn2F1EqStmt) (h2 : Fn2F2EqStmt) (hN : NormPhiSSubLeStmt)
     (hE : ∃ r C, 0 < r ∧ 0 ≤ C ∧ SExistSize a M k r C) :
     ∃ r₂ C₃ : ℝ, 0 < r₂ ∧ r₂ ≤ 1 ∧ 0 ≤ C₃ ∧ SSharpSize a M k r₂ C₃ :=
   exists_sSharpSize h1 h2 hN hEx ha ha2 M hk hk8 hE
+
+/--
+info: 'MathlibExt.Analysis.Scattering.SHGForward3D.exists_sUniq_uncond' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms exists_sUniq_uncond
+
+/--
+info: 'MathlibExt.Analysis.Scattering.SHGForward3D.exists_sSharpSize_uncond' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms exists_sSharpSize_uncond
