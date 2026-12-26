@@ -336,4 +336,45 @@ theorem eLpNorm_qLad_two_le {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) (k : ℕ) {�
       exact le_self_add
   · exact eLpNorm_qLad_le ht0 ht1 k hg
 
+/-- `cQD` bounds `‖𝓕⁻ (mDer eᵢ (qm k))‖₁` for every `k` and `i`. -/
+def cQD : ℝ≥0∞ := ∑ i : Fin 3, (eLpNorm (𝓕⁻ (mDer (habE i) lpBump : R3 → ℂ)) 1 volume +
+  eLpNorm (𝓕⁻ (mDer (habE i) dBump : R3 → ℂ)) 1 volume)
+
+theorem eLpNorm_mDer_qm_le (k : ℕ) (i : Fin 3) :
+    eLpNorm (𝓕⁻ (mDer (habE i) (qm k) : R3 → ℂ)) 1 volume ≤ cQD := by
+  refine le_trans ?_ (Finset.single_le_sum (f := fun i : Fin 3 =>
+    eLpNorm (𝓕⁻ (mDer (habE i) lpBump : R3 → ℂ)) 1 volume +
+      eLpNorm (𝓕⁻ (mDer (habE i) dBump : R3 → ℂ)) 1 volume) (fun _ _ => zero_le)
+    (Finset.mem_univ i))
+  unfold qm; split_ifs
+  · exact le_self_add
+  · exact le_add_self
+
+/-- **`L²` size of a derivative ladder piece**, `‖·‖₁ ≤ 2^k cQD |B₁|^{2/3} ‖g‖₃`. -/
+theorem eLpNorm_qLadD_two_le {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) (k : ℕ) {ρ : ℝ} (hρ : ρ ≤ 1)
+    {g : R3 → ℂ} (hg : Integrable g) (hgm : Measurable g)
+    (hs : Function.support g ⊆ Metric.closedBall 0 ρ) (i : Fin 3) :
+    eLpNorm (mcutD (qm k) ((2 : ℝ) ^ k) g i) 2 volume ≤
+      (ENNReal.ofReal ((2 : ℝ) ^ k) *
+          (cQD * (slobNorm t g * volume (Metric.closedBall (0 : R3) 1) ^ (2 / 3 : ℝ)))) ^
+          (1 / 4 : ℝ) *
+        (cD t * ENNReal.ofReal (((2 : ℝ) ^ k) ^ (1 - t)) * slobNorm t g) ^ (3 / 4 : ℝ) := by
+  have hc : (0 : ℝ) < 2 ^ k := by positivity
+  have hq : AEStronglyMeasurable (mcutD (qm k) ((2 : ℝ) ^ k) g i) volume :=
+    (integrable_fourierInv_dMul_piece _ hc (qm k) hg).aestronglyMeasurable
+  refine (eLpNorm_two_le_one_three hq).trans ?_
+  gcongr
+  · rw [mcutD_eq hc, eLpNorm_const_smul]
+    have e2 : ‖(((2 : ℝ) ^ k : ℝ) : ℂ)‖ₑ = ENNReal.ofReal (2 ^ k) := by
+      rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg hc.le]
+    rw [e2]
+    gcongr
+    refine (eLpNorm_mcut_one_le hc _ hg hgm).trans ?_
+    gcongr
+    · exact eLpNorm_mDer_qm_le k i
+    · refine (eLpNorm_one_le_three_ball hρ hg.aestronglyMeasurable hs).trans ?_
+      gcongr
+      exact le_self_add
+  · exact eLpNorm_qLadD_le ht0 ht1 k hg i
+
 end MathlibExt.Analysis.Scattering.HabermanAvgPieceII3D
