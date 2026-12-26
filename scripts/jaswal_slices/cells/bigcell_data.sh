@@ -8,7 +8,7 @@
 # plus planted/<piece>_<cell>.lean (one cell with one leaf changed: must be refused), CELLS.tsv (cell, slice, piece,
 # estimate, tier, form, sha256 of the module, atlas commit) and SHA256SUMS over every file (read back).
 # Since 12-25 (split by check, build_cells.sh splitbuild): a listed cell whose largest piece net has at most SPLIT_MAXF
-# fields (12,000) and that was not killed as split parts fits a 15 GB container once split. It is not packed: it goes
+# fields (12,000) fits a 15 GB container (with swap) once split. It is not packed: it goes
 # to CLOUD_LIST (g4/bigcell/CLOUD.tsv: slice, piece, cell, largest piece fields), for bigcell_cloud.sh. The pack's
 # BIGCELL.tsv is the list less those cells.
 # usage: bigcell_data.sh OUTDIR [PLANT_CELL]     (OUTDIR = jaswal-sp4-data checkout's folder for the pack)
@@ -23,7 +23,8 @@ PL=${2:-}; CL=${CLOUD_LIST:-$G4/bigcell/CLOUD.tsv}
 [ -s "$CL" ] || printf 'slice\tpiece\tcell\tmax_piece_fields\n' > "$CL"
 # cloud: a cell that fits once split (see above); the cell's row goes to CLOUD_LIST once (flock)
 cloud() { local mf; mf=$(python3 -I scripts/jaswal_slices/cells/split_cell.py "$1" x --fields) || { echo "split_cell --fields failed on $1"; exit 1; }
-  case $OO in oom=split*) return 1;; esac
+  # a cell killed as split parts counts too (12-26: those kills were in containers without swap; bigcell_cloud.sh
+  # requires 4 GiB swap, and a cell that still does not fit there ends in .fail and goes back to the PC by hand)
   [ "$mf" -le "${SPLIT_MAXF:-12000}" ] || return 1
   ( flock 8; grep -q "^$SL	$PC	$C	" "$CL" || printf '%s\t%s\t%s\t%s\n' "$SL" "$PC" "$C" "$mf" >> "$CL" ) 8> "$CL.lock"; return 0; }
 awk -F'\t' 'NR>1 && $3!=""{print $1, $2, $3, $6, $8, $5}' "$BL" | sort -u | while read -r SL PC C ES DU OO; do
