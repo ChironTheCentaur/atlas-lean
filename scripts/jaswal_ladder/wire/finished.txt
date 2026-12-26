@@ -1,0 +1,43 @@
+{
+    'F21_5': ('cut', {
+        'cells.tgz': '4851163ec997e3701af872fb4f18b0ebc80525e3a5fbd1181dbfa78b0fa52b6d',
+    }),
+    'F21_6': ('cut', {
+        'cells.tgz': '0e4a03d265c229afc12fdfdb7256a43422e5cd30d6cdf424ea3eb4a26e58d6c6',
+    }),
+    'F21_7': ('cut', {
+        'cells.tgz': '1fb6398bfad50fc7fa092d7c672f356b7fe2e27517a2b79f860414dc49274a49',
+    }),
+    'F21_8': ('linear', {
+        'charts.tgz': 'b1463dc96e8e0b10142bf45a0e9b928d1ce5d9f0a93fc3dc8f7c647b4cc3f263',
+        'tri.tgz': '4f405591c28c7d0d6751e0c9d15d4b9e73d6934b0fdc68c4226e5e676dce00f2',
+    }),
+    'F21_9': ('linear', {
+        'charts.tgz': 'c23f3c0735834f143d3822fcba9eb10b493c8b89750d56e725a2d383adb3f892',
+        'tri.tgz': '538347cd379144b1fbe7a322cda461e8c63d6554095c06d2072f2673faf0097f',
+    }),
+    'F22_6': ('ceil', {
+        'charts_all.tgz': '1f294631a2490a81b9b75f8666b7a741fc892d92e313b80d838e41aed38e6d9f',
+    }),
+    'F22_7': ('ceil', {
+        'charts_all.tgz': '7799f887315c2f0562145ea064320b9d52381d0f2fdaee9c446e222325d24806',
+    }),
+    'F22_8': ('ceil', {
+        'charts_all.tgz': '94f5144090ae20394cf87857dc935d5c663fde77f6a390dae7f3b21c30c86d50',
+    }),
+    'F22_9': ('ceil', {
+        'charts_all.tgz': 'a612df00a0f3f35f90e41c52a70871e22905ebf66e17adef4592ea25d81efe6a',
+    }),
+    'F23_5': ('ceil', {
+        'charts_all.tgz': '049d6b72efbe59c448b6ced9a38956b903f5d2431040b6d13f6b29fc860ffdac',
+    }),
+    'F23_6': ('ceil', {
+        'charts_all.tgz': '72d165002cc24cccbdabf3e68bd8ee2280870b8619a6313a3acc80e14d6f1a39',
+    }),
+    'F23_7': ('ceil', {
+        'charts_all.tgz': 'bae4286014aa0ce177dcf325af4244e292b5a31350f777fcabe13d67fa5d907e',
+    }),
+    'F23_8': ('ceil', {
+        'charts_all.tgz': '86f8c11174c984db3606be56d581ca6b869ec3fd6fdde8cd6e8f9dc340535e2f',
+    }),
+}
