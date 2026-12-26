@@ -646,4 +646,51 @@ theorem dPair_sum {ι : Type*} (s : Finset ι) {A : ι → R3 → ℂ}
     integral_finsetSum _ fun i hi => (integrable_pair_terms (hAm i hi) (hA3 i hi) e u v).2,
     Finset.sum_add_distrib]
 
+/-- **High part of the derivative pairing**: for `N ≥ τ`,
+`|dPair (A − A_{≤N})| ≤ C ‖A − A_{≤N}‖₃ XX`. -/
+theorem dPair_high_le (e : R3) :
+    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ {τ : ℝ}, 8 ≤ τ → ∀ (F : HabFrame) {N : ℝ}, τ ≤ N →
+      ∀ {A : R3 → ℂ}, Integrable A → MemLp A 3 → ∀ (u v : 𝓢(R3, ℂ)),
+      ‖dPair e (A - lpLow N A) u v‖ₑ ≤ C * eLpNorm (A - lpLow N A) 3 volume *
+        (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) := by
+  obtain ⟨C, hC, hb⟩ := habGrad_of_lowLow e
+  refine ⟨2 * C, ENNReal.mul_ne_top (by norm_num) hC, ?_⟩
+  intro τ hτ8 F N hN A hA hA3 u v
+  have hτ : 0 < τ := by linarith
+  have hN0 : 0 < N := hτ.trans_le hN
+  set G := A - lpLow N A
+  have hGm : AEStronglyMeasurable G volume :=
+    hA.1.sub (continuous_lpLow hN0 hA).aestronglyMeasurable
+  have hG3 : eLpNorm G 3 volume ≠ ⊤ := by
+    have hB3 : eLpNorm (lpLow N A) 3 volume ≠ ⊤ :=
+      ((eLpNorm_lpLow_le hN0 hA).trans_lt
+        (ENNReal.mul_lt_top lintegral_fourierInv_lpBump_lt_top hA3.eLpNorm_lt_top)).ne
+    exact ((eLpNorm_sub_le (by norm_num)).trans_lt
+      (ENNReal.add_lt_top.2 ⟨hA3.eLpNorm_lt_top, hB3.lt_top⟩)).ne
+  set Gc : R3 → ℂ := fun x => conj (G x)
+  have hGcm : AEStronglyMeasurable Gc volume := Complex.continuous_conj.comp_aestronglyMeasurable hGm
+  have hGc3 : eLpNorm Gc 3 volume = eLpNorm G 3 volume := eLpNorm_conj _ _ _
+  have h1 := hb hτ8 F hGm hG3 u v (lowLow_sub_lpLow_eq_zero hτ hN F hA hA3 (∂_{e} u) v)
+  have hll : lowLow τ F Gc (∂_{e} v) u = 0 := by
+    have h0 := lowLow_sub_lpLow_eq_zero hτ hN F hA hA3 u (∂_{e} v)
+    have : lowLow τ F Gc (∂_{e} v) u = conj (lowLow τ F G u (∂_{e} v)) := by
+      simp only [lowLow, Gc, ← integral_conj, map_mul, Complex.conj_conj]
+      congr 1; funext x; ring
+    rw [this, h0, map_zero]
+  have h2 := hb hτ8 F hGcm (by rw [hGc3]; exact hG3) v u hll
+  have e2 : ∫ x, G x * u x * conj ((∂_{e} v) x) =
+      conj (∫ x, Gc x * (∂_{e} v) x * conj (u x)) := by
+    rw [← integral_conj]; congr 1; funext x; simp only [Gc, map_mul, Complex.conj_conj]; ring
+  simp only [dPair]
+  rw [e2]
+  calc ‖(∫ x, G x * (∂_{e} u) x * conj (v x)) + conj (∫ x, Gc x * (∂_{e} v) x * conj (u x))‖ₑ
+      ≤ ‖∫ x, G x * (∂_{e} u) x * conj (v x)‖ₑ + ‖∫ x, Gc x * (∂_{e} v) x * conj (u x)‖ₑ := by
+        refine (eNorm_add_le _ _).trans (add_le_add le_rfl (le_of_eq ?_))
+        rw [← ofReal_norm, ← ofReal_norm, Complex.norm_conj]
+    _ ≤ C * eLpNorm G 3 volume * (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) *
+          habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) +
+        C * eLpNorm Gc 3 volume * (habX τ F (1 / 2) v ^ (1 / 2 : ℝ) *
+          habX τ F (1 / 2) u ^ (1 / 2 : ℝ)) := add_le_add h1 h2
+    _ = _ := by rw [hGc3]; ring
+
 end MathlibExt.Analysis.Scattering.UnboundedMagneticUniformQ3D
