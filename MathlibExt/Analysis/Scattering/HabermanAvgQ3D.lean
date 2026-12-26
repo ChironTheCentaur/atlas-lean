@@ -800,4 +800,114 @@ theorem habZero_any {a t : ℝ} (ha14 : 1 / 4 < a) (ha3 : a < 1 / 3) (ht0 : 0 �
   calc _ ≤ _ := this
     _ = _ := by ring
 
+/-! ### Q2: the electric potential `q = g₀ + Σⱼ ∂ⱼ gⱼ`, any `0 < t < 1` -/
+
+/-- The exponent used for `0 < t < 1`: the midpoint of `(max(1/4, 1/3 − t/2), 1/3)`. -/
+def avgA (t : ℝ) : ℝ := (1 / 3 + max (1 / 4) (1 / 3 - t / 2)) / 2
+
+/-- The decay rate `min(2a, t − (2 − 6a)/3)` at `a = avgA t`. -/
+def avgRate (t : ℝ) : ℝ := min (2 * avgA t) (t - (2 - 6 * avgA t) / 3)
+
+theorem avgA_bounds {t : ℝ} (ht0 : 0 < t) :
+    1 / 4 < avgA t ∧ avgA t < 1 / 3 ∧ 0 < t - (2 - 6 * avgA t) / 3 := by
+  have hm1 : 1 / 4 ≤ max (1 / 4) (1 / 3 - t / 2) := le_max_left _ _
+  have hm2 : 1 / 3 - t / 2 ≤ max (1 / 4) (1 / 3 - t / 2) := le_max_right _ _
+  have hm3 : max (1 / 4) (1 / 3 - t / 2) < 1 / 3 := max_lt (by norm_num) (by linarith)
+  refine ⟨?_, ?_, ?_⟩ <;> simp only [avgA] <;> linarith
+
+theorem avgRate_pos {t : ℝ} (ht0 : 0 < t) : 0 < avgRate t := by
+  obtain ⟨h1, -, h3⟩ := avgA_bounds ht0
+  exact lt_min (by linarith) h3
+
+theorem measurable_zDerS {a τ : ℝ} (hτ : 0 < τ) (J0 K : ℕ) (e : R3) {A : R3 → ℂ}
+    (hA : Integrable A) : Measurable (zDerS a τ J0 K e A) := by
+  unfold zDerS
+  refine Finset.measurable_sum _ fun k _ => ?_
+  exact (((measurable_zSum hτ (by positivity) J0 (integrable_mcut (by positivity) _ hA)).pow_const
+    _).const_mul _).const_mul _
+
+/-- **Q2, Lemma U2(a) for `q` with a sphere-averaged constant** (any `0 < t < 1`): with
+`a = avgA t`, `c = avgRate t > 0`, for every `τ ≥ 8` (and `J₀`, `K` its cut levels):
+(i) on every frame, `|qPair g₀ g u v| ≤ (C τ^{-c} M + τ⁻¹ Σⱼ zDer_j(F)) X(u)^½ X(v)^½`,
+where `zDer_j` depends on the frame only through `e₁`;
+(ii) `τ⁻¹ ∫_{S²} Σⱼ zDerS_j ≤ C' (J₀+1)^{1/3} τ^{-c} M`.
+Here `M = ‖g₀‖_{W^{t,3}} + Σⱼ ‖gⱼ‖_{W^{t,3}}` (MS0's `slobNorm`). -/
+theorem habU2a_avg {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1) :
+    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∃ C' : ℝ≥0∞, C' ≠ ⊤ ∧ ∀ {τ : ℝ}, 8 ≤ τ → ∀ {J0 : ℕ},
+      1 ≤ habLev τ J0 → habLev τ J0 ≤ 2 → ∀ {K : ℕ}, τ ≤ (2 : ℝ) ^ K →
+      (2 : ℝ) ^ K ≤ 2 * τ → ∀ {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ}, Integrable g0 →
+      (∀ j, Integrable (g j)) → UnboundedMagneticStability3D.slobNorm t g0 ≠ ⊤ →
+      (∀ j, UnboundedMagneticStability3D.slobNorm t (g j) ≠ ⊤) →
+      (∀ (F : HabFrame) (u v : 𝓢(R3, ℂ)),
+        ‖qPair g0 g u v‖ₑ ≤ (C * ENNReal.ofReal (τ ^ (-avgRate t)) *
+          (UnboundedMagneticStability3D.slobNorm t g0 +
+            ∑ j, UnboundedMagneticStability3D.slobNorm t (g j)) +
+          ENNReal.ofReal τ⁻¹ * ∑ j, zDer (avgA t) τ J0 K (habE j) (g j) F) *
+          (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ))) ∧
+      ENNReal.ofReal τ⁻¹ * ∫⁻ w, ∑ j, zDerS (avgA t) τ J0 K (habE j) (g j) w ∂sph ≤
+        C' * ENNReal.ofReal (((J0 : ℝ) + 1) ^ (1 / 3 : ℝ)) *
+          ENNReal.ofReal (τ ^ (-avgRate t)) *
+          (UnboundedMagneticStability3D.slobNorm t g0 +
+            ∑ j, UnboundedMagneticStability3D.slobNorm t (g j)) := by
+  obtain ⟨ha14, ha3, hat⟩ := avgA_bounds ht0
+  set a := avgA t
+  set c := avgRate t
+  have hc2a : c ≤ 2 * a := min_le_left _ _
+  have hct' : c ≤ t - (2 - 6 * a) / 3 := min_le_right _ _
+  have hct : c ≤ t := hct'.trans (by linarith)
+  obtain ⟨C0, hC0, h0⟩ := habZero_any ha14 ha3 ht0.le ht1.le
+  choose Cj hCj hj using fun j : Fin 3 => habDPair_avg ha14 ha3 ht0 ht1 (habE j)
+  choose Rj hRj hr using fun j : Fin 3 => lintegral_zDerS_rate ha14 ha3 hat ht1.le (habE j)
+  refine ⟨C0 + ∑ j, Cj j, ENNReal.add_ne_top.2 ⟨hC0, ENNReal.sum_ne_top.2 fun j _ => hCj j⟩,
+    ∑ j, Rj j, ENNReal.sum_ne_top.2 fun j _ => hRj j, ?_⟩
+  intro τ hτ8 J0 hJ1 hJ2 K hK1 hK2 g0 g hg0 hg hS0 hSj
+  have hτ : 0 < τ := by linarith
+  obtain ⟨h03, hD0⟩ := memLp_slobD_of_slobNorm hS0
+  have hj3 := fun j => memLp_slobD_of_slobNorm (hSj j)
+  have hgm : ∀ j, AEStronglyMeasurable (g j) volume := fun j => (hg j).1
+  have hg3 : ∀ j, eLpNorm (g j) 3 volume ≠ ⊤ := fun j => (hj3 j).1.eLpNorm_ne_top
+  set M := UnboundedMagneticStability3D.slobNorm t g0 +
+    ∑ j, UnboundedMagneticStability3D.slobNorm t (g j)
+  set E := ENNReal.ofReal (τ ^ (-c))
+  have hE2a : ENNReal.ofReal (τ ^ (-(2 * a))) ≤ E :=
+    ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow_of_exponent_le (by linarith) (by linarith))
+  have hEt : ENNReal.ofReal (τ ^ (-t)) ≤ E :=
+    ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow_of_exponent_le (by linarith) (by linarith))
+  have hEt' : ENNReal.ofReal (τ ^ (-(t - (2 - 6 * a) / 3))) ≤ E :=
+    ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow_of_exponent_le (by linarith) (by linarith))
+  have hS0le : UnboundedMagneticStability3D.slobNorm t g0 ≤ M := le_self_add
+  have hSjle : ∀ j, UnboundedMagneticStability3D.slobNorm t (g j) ≤ M := fun j =>
+    (Finset.single_le_sum (f := fun j => UnboundedMagneticStability3D.slobNorm t (g j))
+      (fun _ _ => zero_le) (Finset.mem_univ j)).trans le_add_self
+  have hDj : ∀ j, slobD t (g j) ^ (1 / 3 : ℝ) ≤ M := fun j => le_add_self.trans (hSjle j)
+  refine ⟨fun F u v => ?_, ?_⟩
+  · set X := habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)
+    rw [qPair_schwartz g0 hgm hg3 u v]
+    calc ‖(∫ x, g0 x * u x * conj (v x)) - ∑ j, dPair (habE j) (g j) u v‖ₑ
+        ≤ ‖∫ x, g0 x * u x * conj (v x)‖ₑ + ∑ j, ‖dPair (habE j) (g j) u v‖ₑ :=
+          eNorm_sub_le.trans (add_le_add le_rfl (eNorm_sum_le _ _))
+      _ ≤ C0 * E * M * X + ∑ j, (Cj j * E * M +
+            ENNReal.ofReal τ⁻¹ * zDer a τ J0 K (habE j) (g j) F) * X := by
+          refine add_le_add ?_ (Finset.sum_le_sum fun j _ => ?_)
+          · calc _ ≤ C0 * ENNReal.ofReal (τ ^ (-(2 * a))) *
+                  (eLpNorm g0 3 volume + slobD t g0 ^ (1 / 3 : ℝ)) * X :=
+                  h0 hτ8 F hg0 h03 hD0 u v
+              _ ≤ C0 * E * M * X := by gcongr; exact hS0le
+          · calc _ ≤ (Cj j * ENNReal.ofReal (τ ^ (-t)) * slobD t (g j) ^ (1 / 3 : ℝ) +
+                  ENNReal.ofReal τ⁻¹ * zDer a τ J0 K (habE j) (g j) F) * X :=
+                  hj j hτ8 hJ1 hJ2 hK1 hK2 F (hg j) (hj3 j).1 (hj3 j).2 u v
+              _ ≤ _ := by gcongr; exact hDj j
+      _ = _ := by
+          simp only [add_mul, Finset.sum_mul, Finset.mul_sum, Finset.sum_add_distrib]
+          ring
+  · rw [lintegral_finsetSum' _ fun j _ =>
+      (measurable_zDerS hτ J0 K (habE j) (hg j)).aemeasurable, Finset.mul_sum, Finset.sum_mul,
+      Finset.sum_mul, Finset.sum_mul]
+    refine Finset.sum_le_sum fun j _ => ?_
+    calc ENNReal.ofReal τ⁻¹ * ∫⁻ w, zDerS a τ J0 K (habE j) (g j) w ∂sph
+        ≤ Rj j * ENNReal.ofReal (((J0 : ℝ) + 1) ^ (1 / 3 : ℝ)) *
+            ENNReal.ofReal (τ ^ (-(t - (2 - 6 * a) / 3))) * slobD t (g j) ^ (1 / 3 : ℝ) :=
+          hr j hτ8 hJ1 hK2 (hg j)
+      _ ≤ _ := by gcongr; exact hDj j
+
 end MathlibExt.Analysis.Scattering.HabermanAvgInterp3D
