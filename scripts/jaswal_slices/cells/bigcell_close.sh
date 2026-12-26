@@ -16,6 +16,16 @@ ROOT=$(cd "$(dirname "$0")/../../.." && pwd); cd "$ROOT"
 G4=/mnt/project-files/board-1215-sidework/BB7-T2f/g4; RUNS=${RUNS:-$G4/g4b_runsB}
 DEP=${DEP:-/tmp/dep/sphere-packing-dimension-4-data}; OUT=${CLOUD_OUT:-$G4/bigcell/cloud-results}
 sha() { sha256sum "$1" | cut -c1-64; }
+# a cell's tar may have moved out of the project folder (12-26, file-count limit) to jaswal-sp4-data
+# claude/project-thread-c1t2gg results/g4b-cloud-cells/<K>.tgz (moved only after its pushed blob matched).
+# has_tgz K: the tar is here or in the mirror's tree (no download); get_tgz K: path of a local copy (fetched once).
+SP4=${SP4:-/home/user/sp4}; MB=origin/claude/project-thread-c1t2gg; MP=results/g4b-cloud-cells; CT=${CLOUD_TGZ_CACHE:-$WORK/ctgz}
+fetched=0; mfetch() { [ $fetched = 1 ] || { git -C "$SP4" fetch -q origin claude/project-thread-c1t2gg 2>/dev/null; fetched=1; }; }
+has_tgz() { [ -f "$OUT/$1.tgz" ] && return 0; mfetch; git -C "$SP4" cat-file -e "$MB:$MP/$1.tgz" 2>/dev/null; }
+get_tgz() { [ -f "$OUT/$1.tgz" ] && { echo "$OUT/$1.tgz"; return 0; }; mkdir -p "$CT"
+  if [ ! -s "$CT/$1.tgz" ]; then mfetch; git -C "$SP4" show "$MB:$MP/$1.tgz" > "$CT/$1.tgz.tmp" 2>/dev/null &&
+    [ "$(git hash-object "$CT/$1.tgz.tmp")" = "$(git -C "$SP4" rev-parse "$MB:$MP/$1.tgz")" ] && mv "$CT/$1.tgz.tmp" "$CT/$1.tgz" ||
+    { rm -f "$CT/$1.tgz.tmp"; return 1; }; fi; echo "$CT/$1.tgz"; }
 for R in "$RUNS"/S*_T*/; do R=${R%/}; b=$(basename "$R"); SL=${b%%_*}; PC=${b#*_}
   [ -f "$R/PARTIAL" ] && [ ! -f "$R/DONE" ] && [ -s "$R/cells.list" ] && [ -s "$R/done.tsv" ] || continue
   TY=$(echo "${PC%%_*}" | tr T t); BR=${PC#*_b}; BR=${BR%%_*}; CO=${PC##*_k}
@@ -25,9 +35,11 @@ for R in "$RUNS"/S*_T*/; do R=${R%/}; b=$(basename "$R"); SL=${b%%_*}; PC=${b#*_
   [ -n "$m" ] || continue
   ok=1; T=$(mktemp -d)
   for c in $m; do K=${SL}_${PC}_$c; d=$OUT/$K.done
-    [ -f "$d" ] && [ -f "$OUT/$K.tgz" ] || { ok=0; break; }
+    [ -f "$d" ] && has_tgz "$K" || { ok=0; break; }
     h=$(awk '{print $2}' "$d"); f=MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2f/Slices/$SL/Cells/${PC}_$c.lean
-    [ "$(tar xzOf "$OUT/$K.tgz" "$f" 2>/dev/null | sha256sum | cut -c1-64)" = "$h" ] || { echo "$b: $c tar does not hold its .done module"; ok=0; break; }
+    # DRY (every maintenance tick) only looks; the tar is read, and fetched if it moved, when the batch is closed
+    if [ "${DRY:-0}" != 1 ]; then tg=$(get_tgz "$K") || { echo "$b: $c tar not readable here or in the mirror"; ok=0; break; }
+      [ "$(tar xzOf "$tg" "$f" 2>/dev/null | sha256sum | cut -c1-64)" = "$h" ] || { echo "$b: $c tar does not hold its .done module"; ok=0; break; }; fi
     echo "$c $h" >> "$T/add"; done
   if [ $ok = 0 ]; then rm -rf "$T"; continue; fi
   echo "$b (batch $n): $(echo "$m" | wc -w) missing cells, all built elsewhere: $(echo $m)"
@@ -37,7 +49,7 @@ for R in "$RUNS"/S*_T*/; do R=${R%/}; b=$(basename "$R"); SL=${b%%_*}; PC=${b#*_
   K=$R/ckpt; mkdir -p "$K"; touch "$K/.written_by_ckpt_cells" "$K/index.tsv"
   while read -r cid h; do grep -q "^$cid	" "$K/index.tsv" && continue
     i=$(ls "$K"/[0-9][0-9][0-9][0-9].tgz 2>/dev/null | wc -l); t=$K/$(printf '%04d' $((i + 1))).tgz
-    cp "$OUT/${SL}_${PC}_$cid.tgz" "$t.tmp" && cmp -s "$OUT/${SL}_${PC}_$cid.tgz" "$t.tmp" && mv "$t.tmp" "$t" &&
+    tg=$(get_tgz "${SL}_${PC}_$cid") && cp "$tg" "$t.tmp" && cmp -s "$tg" "$t.tmp" && mv "$t.tmp" "$t" &&
       printf '%s\t%s\t%s\n' "$cid" "$h" "$(basename "$t")" >> "$K/index.tsv" || { echo "$b: could not add $cid to the checkpoint"; ok=0; break; }
     grep -q "^$cid " "$R/done.tsv" || echo "$cid $h" >> "$R/done.tsv"; done < "$T/add"
   rm -rf "$T"; [ $ok = 1 ] || continue
