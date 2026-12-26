@@ -636,4 +636,27 @@ theorem w2PNormLe_wfunK {a : VC} (ha : IsPEC a) : W2PNormLe (wfunK a) ‖a‖ :=
     rw [norm_VC]
     exact le_of_eq (Finset.sum_congr rfl fun j _ => (L1.norm_eq _).symm)
 
+/-! ### Target 6: small solutions from a representation of the data -/
+
+lemma w2PNormLe_mono {w : VF} {r r' : ℝ} (h : W2PNormLe w r) (hr : r ≤ r') : W2PNormLe w r' :=
+  ⟨h.1, h.2.trans hr⟩
+
+/-- **Prop. F_K, conditional on the Fourier representation.** If the data coefficients
+represent `q`, `χ`, `χv` on `[−π, π]³` (`KRep`), `‖χ̂‖ ≤ c_χ`, `‖V̂‖ ≤ m`, `‖q̂‖ ≤ Λ`,
+`c_k Λ c_χ m² ≤ 1/64` and `16 c_k Λ m³ ≤ r₀`, then there is a small solution `u = v + w` in the
+frozen statement's sense, with `‖u − v‖_{W²,𝒫} ≤ 16 c_k Λ m³`. -/
+theorem exists_isSmallSolK_of_rep {aK : ℝ} (haK : 0 < aK) {q : R3 → ℝ} {v : VF}
+    {d : KFwdData} (hr : KRep aK q v d) (hv : IsMaxData d.k v) {cχ m Λ r₀ : ℝ}
+    (hχ : ‖d.chi‖ ≤ cχ) (hV : ‖d.V‖ ≤ m) (hq : ‖d.qt‖ ≤ Λ)
+    (hsmall : ck d.k * Λ * cχ * m ^ 2 ≤ 1 / 64) (hr₀ : 16 * ck d.k * Λ * m ^ 3 ≤ r₀) :
+    ∃ u, IsSmallSolK q d.k r₀ v u := by
+  obtain ⟨a, ha, hfix⟩ := exists_fixedPoint_PhiK d hχ hV hq hsmall
+  refine ⟨v + wfunK a, ((hv.1.of_le (by norm_num)).add (contDiff_wfunK a)).contDiffOn,
+    fun x hx => kerr_eq_of_fixed haK hr hv hfix hx,
+    fun x _ i hi j hij => tan_eq_of_fixed hfix hi hij, ?_⟩
+  have e : (fun x => (v + wfunK a) x - v x) = wfunK a := by
+    funext x; simp
+  rw [e]
+  exact w2PNormLe_mono (w2PNormLe_wfunK (isPEC_of_fixed hfix)) (ha.trans hr₀)
+
 end MathlibExt.Analysis.Scattering.KerrMaxwellForward3D
