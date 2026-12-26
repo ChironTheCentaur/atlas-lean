@@ -1556,4 +1556,163 @@ theorem lintegral_tau_rot_Yb_rate (F : HabFrame) {t T : ℝ} (ht0 : 0 < t) (ht1 
 
 end RateB
 
+
+/-! ### Piece `II` assembled: low part plus band, `(τ, U)`-averaged -/
+
+section AssembleII
+
+open Real
+
+/-- `lintegral_rot_YqS_rate` for any set of low ladder steps (no top step needed). -/
+theorem lintegral_rot_YqS_rate_of_low (F : HabFrame) {t ε τ : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1)
+    (hε : ε ≤ 1 / 8) (hτ : 0 < τ) {s : Finset ℕ} (hs : ∀ k ∈ s, 4 * π * 2 ^ k ≤ τ / 4) {J : ℕ}
+    (hJ : habLev τ J ≤ 1) (hJlow : cutA ε 1 τ ≤ habLev τ J) {ρ : ℝ} (hρ : ρ ≤ 1)
+    {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ} (hg0 : Integrable g0) (hg0m : Measurable g0)
+    (hs0 : Function.support g0 ⊆ Metric.closedBall 0 ρ) (hg : ∀ i, Integrable (g i))
+    (hgm : ∀ i, Measurable (g i)) (hsg : ∀ i, Function.support (g i) ⊆ Metric.closedBall 0 ρ) :
+    ∫⁻ U, YqS τ (F.map (rotU U)) s J ε g0 g ∂rotRho ≤
+      Dq t g0 g * ENNReal.ofReal (rateII t τ) := by
+  rcases s.eq_empty_or_nonempty with h | hne
+  · subst h; simp [YqS]
+  · refine lintegral_rot_YqS_rate F ht0 ht1 hε hτ (hs _ (s.max'_mem hne)) ?_ hJ hJlow hρ
+      hg0 hg0m hs0 hg hgm hsg
+    intro k hk
+    exact Finset.mem_range.2 (Nat.lt_succ_of_le (s.le_max' k hk))
+
+theorem rateII_nonneg {t τ : ℝ} (ht : 0 ≤ t) (hτ : 0 ≤ τ) : 0 ≤ rateII t τ := by
+  have hpi := Real.pi_pos
+  have r1 : (1 / 2 : ℝ) ^ (1 / 64 : ℝ) < 1 :=
+    Real.rpow_lt_one (by norm_num) (by norm_num) (by norm_num)
+  have r2 : (1 / 2 : ℝ) ^ (1 / 16 : ℝ) < 1 :=
+    Real.rpow_lt_one (by norm_num) (by norm_num) (by norm_num)
+  have h1 : 0 ≤ 1 / (1 - (1 / 2 : ℝ) ^ (1 / 64 : ℝ)) := by rw [one_div_nonneg]; linarith
+  have h2 : 0 ≤ 1 / (1 - (1 / 2 : ℝ) ^ (1 / 16 : ℝ)) := by rw [one_div_nonneg]; linarith
+  have h3 : 0 ≤ 1 / (1 - (2 : ℝ) ^ (-(3 * t / 4))) := by
+    rw [one_div_nonneg]
+    have : (2 : ℝ) ^ (-(3 * t / 4)) ≤ 1 := Real.rpow_le_one_of_one_le_of_nonpos (by norm_num)
+      (by linarith)
+    linarith
+  unfold rateII
+  have := Real.rpow_nonneg hτ (-(3 * t / 4))
+  have := Real.rpow_nonneg (inv_nonneg.2 hτ) (1 / 2 : ℝ)
+  positivity
+
+theorem rateB_nonneg {t T : ℝ} (ht : 0 < t) (hT : 0 ≤ T) : 0 ≤ rateB t T := by
+  have hpi := Real.pi_pos
+  have hb : 0 ≤ HabermanAvgInterp3D.boxC 16 := by unfold HabermanAvgInterp3D.boxC; norm_num
+  have r2 : (2 : ℝ) ^ (-(1 / 2 : ℝ)) < 1 :=
+    Real.rpow_lt_one_of_one_lt_of_neg (by norm_num) (by norm_num)
+  have r3 : (2 : ℝ) ^ (-(3 * t / 8)) < 1 :=
+    Real.rpow_lt_one_of_one_lt_of_neg (by norm_num) (by linarith)
+  have h2 : 0 ≤ 1 / (1 - (2 : ℝ) ^ (-(1 / 2 : ℝ))) := by rw [one_div_nonneg]; linarith
+  have h3 : 0 ≤ 1 / (1 - (2 : ℝ) ^ (-(3 * t / 8))) := by rw [one_div_nonneg]; linarith
+  have := Real.rpow_nonneg hb (1 / 2 : ℝ)
+  have := Real.rpow_nonneg (div_nonneg hT (by positivity : (0 : ℝ) ≤ 16 * π)) (-(3 * t / 8))
+  unfold rateB
+  positivity
+
+theorem rateII_anti {t T τ : ℝ} (ht : 0 ≤ t) (hT : 0 < T) (hTτ : T ≤ τ) :
+    rateII t τ ≤ rateII t T := by
+  have hpi := Real.pi_pos
+  have r1 : (1 / 2 : ℝ) ^ (1 / 64 : ℝ) < 1 :=
+    Real.rpow_lt_one (by norm_num) (by norm_num) (by norm_num)
+  have r2 : (1 / 2 : ℝ) ^ (1 / 16 : ℝ) < 1 :=
+    Real.rpow_lt_one (by norm_num) (by norm_num) (by norm_num)
+  have h1 : 0 ≤ 1 / (1 - (1 / 2 : ℝ) ^ (1 / 64 : ℝ)) := by rw [one_div_nonneg]; linarith
+  have h2 : 0 ≤ 1 / (1 - (1 / 2 : ℝ) ^ (1 / 16 : ℝ)) := by rw [one_div_nonneg]; linarith
+  have h3 : 0 ≤ 1 / (1 - (2 : ℝ) ^ (-(3 * t / 4))) := by
+    rw [one_div_nonneg]
+    have : (2 : ℝ) ^ (-(3 * t / 4)) ≤ 1 := Real.rpow_le_one_of_one_le_of_nonpos (by norm_num)
+      (by linarith)
+    linarith
+  have ha : τ ^ (-(3 * t / 4)) ≤ T ^ (-(3 * t / 4)) :=
+    Real.rpow_le_rpow_of_nonpos hT hTτ (by linarith)
+  have hb : τ⁻¹ ^ (1 / 2 : ℝ) ≤ T⁻¹ ^ (1 / 2 : ℝ) :=
+    Real.rpow_le_rpow (inv_nonneg.2 (hT.trans_le hTτ).le) (inv_anti₀ hT hTτ) (by norm_num)
+  unfold rateII
+  gcongr
+
+theorem measurable_Yb_tau_rot (F : HabFrame) (T : ℝ) (Km Jm : ℕ) {g0 : R3 → ℂ}
+    {g : Fin 3 → R3 → ℂ} (hg0 : Integrable g0) (hg : ∀ i, Integrable (g i)) :
+    Measurable fun q : ℝ × Rot => Yb q.1 T (F.map (rotU q.2)) Km Jm g0 g := by
+  unfold Yb
+  exact Finset.measurable_sum _ fun k _ => Finset.measurable_sum _ fun j _ =>
+    (measurable_qFac_tau_rot F _ k hg0 hg).mul_const _
+
+/-- **Piece `II`, `(τ, U)`-averaged over `τ ∈ [T, 2T]`, every ladder step**: the `τ`-dependent
+cut-offs `K τ ≤ Km`, `J τ ≤ Jm` are arbitrary, with `habLev τ (J τ) ≤ 1` and
+`cutA ε 1 τ ≤ habLev τ (J τ)`. Rate `rateII t T + rateB t T ≍ T^{-3t/8} + T^{-1/2}`. -/
+theorem lintegral_tau_rot_Yq_rate (F : HabFrame) {t ε T : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1)
+    (hε : ε ≤ 1 / 8) (hT : 16 * π ≤ T) (K J : ℝ → ℕ) (Km Jm : ℕ)
+    (hK : ∀ τ ∈ Icc T (2 * T), K τ ≤ Km) (hJm : ∀ τ ∈ Icc T (2 * T), J τ ≤ Jm)
+    (hJ : ∀ τ ∈ Icc T (2 * T), habLev τ (J τ) ≤ 1)
+    (hJlow : ∀ τ ∈ Icc T (2 * T), cutA ε 1 τ ≤ habLev τ (J τ)) {ρ : ℝ} (hρ : ρ ≤ 1)
+    {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ} (hg0 : Integrable g0) (hg0m : Measurable g0)
+    (hs0 : Function.support g0 ⊆ Metric.closedBall 0 ρ) (hg : ∀ i, Integrable (g i))
+    (hgm : ∀ i, Measurable (g i)) (hsg : ∀ i, Function.support (g i) ⊆ Metric.closedBall 0 ρ) :
+    ∫⁻ τ in Icc T (2 * T), ∫⁻ U, Yq τ (F.map (rotU U)) (K τ) (J τ) ε g0 g ∂rotRho ≤
+      ENNReal.ofReal T * (Dq t g0 g * ENNReal.ofReal (rateII t T + rateB t T)) := by
+  have hpi := Real.pi_pos
+  have hT0 : 0 < T := lt_of_lt_of_le (by positivity) hT
+  have hbm : Measurable fun τ => ∫⁻ U, Yb τ T (F.map (rotU U)) Km Jm g0 g ∂rotRho :=
+    (measurable_Yb_tau_rot F T Km Jm hg0 hg).lintegral_prod_right' (ν := rotRho)
+  have hpt : ∀ τ ∈ Icc T (2 * T),
+      ∫⁻ U, Yq τ (F.map (rotU U)) (K τ) (J τ) ε g0 g ∂rotRho ≤
+        (∫⁻ U, YqS τ (F.map (rotU U)) ((Finset.range (K τ + 1)).filter
+          fun k => ¬ τ / 4 < 4 * π * 2 ^ k) (J τ) ε g0 g ∂rotRho) +
+        ∫⁻ U, Yb τ T (F.map (rotU U)) Km Jm g0 g ∂rotRho := by
+    intro τ hτ
+    have hYbU : Measurable fun U : Rot => Yb τ T (F.map (rotU U)) Km Jm g0 g :=
+      (measurable_Yb_tau_rot F T Km Jm hg0 hg).comp
+        (f := fun U : Rot => ((τ, U) : ℝ × Rot)) measurable_prodMk_left
+    have key : ∀ U : Rot, Yq τ (F.map (rotU U)) (K τ) (J τ) ε g0 g ≤
+        YqS τ (F.map (rotU U)) ((Finset.range (K τ + 1)).filter
+          fun k => ¬ τ / 4 < 4 * π * 2 ^ k) (J τ) ε g0 g +
+        Yb τ T (F.map (rotU U)) Km Jm g0 g := by
+      intro U
+      have hb := YqS_band_le_Yb hT0 hτ.1 hτ.2 (F.map (rotU U)) (hK τ hτ) (hJm τ hτ)
+        ((hJ τ hτ).trans (by norm_num)) ε hg0 hg
+      have heq : Yq τ (F.map (rotU U)) (K τ) (J τ) ε g0 g =
+          YqS τ (F.map (rotU U)) ((Finset.range (K τ + 1)).filter
+            fun k => ¬ τ / 4 < 4 * π * 2 ^ k) (J τ) ε g0 g +
+          YqS τ (F.map (rotU U)) ((Finset.range (K τ + 1)).filter
+            fun k => τ / 4 < 4 * π * 2 ^ k) (J τ) ε g0 g := by
+        unfold Yq YqS
+        refine Eq.trans ?_ (add_comm _ _)
+        exact (Finset.sum_filter_add_sum_filter_not (Finset.range (K τ + 1))
+          (fun k => τ / 4 < 4 * π * 2 ^ k) (fun k => ∑ j ∈ Finset.range (J τ + 1),
+            if isI ε τ k j then (0 : ℝ≥0∞) else
+              qFac τ (F.map (rotU U)) (nuII τ j) k g0 g * shellR τ (J τ) j)).symm
+      rw [heq]
+      exact add_le_add le_rfl hb
+    exact (lintegral_mono key).trans (lintegral_add_right' _ hYbU.aemeasurable).le
+  have hlow : ∀ τ ∈ Icc T (2 * T), (∫⁻ U, YqS τ (F.map (rotU U)) ((Finset.range (K τ + 1)).filter
+      fun k => ¬ τ / 4 < 4 * π * 2 ^ k) (J τ) ε g0 g ∂rotRho) ≤
+      Dq t g0 g * ENNReal.ofReal (rateII t T) := by
+    intro τ hτ
+    have hτ0 : 0 < τ := hT0.trans_le hτ.1
+    refine (lintegral_rot_YqS_rate_of_low F ht0 ht1 hε hτ0 (fun k hk => ?_) (hJ τ hτ)
+      (hJlow τ hτ) hρ hg0 hg0m hs0 hg hgm hsg).trans ?_
+    · exact not_lt.mp (Finset.mem_filter.1 hk).2
+    · gcongr
+      exact rateII_anti ht0.le hT0 hτ.1
+  calc ∫⁻ τ in Icc T (2 * T), ∫⁻ U, Yq τ (F.map (rotU U)) (K τ) (J τ) ε g0 g ∂rotRho
+      ≤ ∫⁻ τ in Icc T (2 * T), (Dq t g0 g * ENNReal.ofReal (rateII t T) +
+          ∫⁻ U, Yb τ T (F.map (rotU U)) Km Jm g0 g ∂rotRho) :=
+        setLIntegral_mono' measurableSet_Icc fun τ hτ =>
+          (hpt τ hτ).trans (add_le_add (hlow τ hτ) le_rfl)
+    _ = ENNReal.ofReal T * (Dq t g0 g * ENNReal.ofReal (rateII t T)) +
+          ∫⁻ τ in Icc T (2 * T), ∫⁻ U, Yb τ T (F.map (rotU U)) Km Jm g0 g ∂rotRho := by
+        rw [lintegral_add_right' _ hbm.aemeasurable, setLIntegral_const, Real.volume_Icc,
+          show 2 * T - T = T by ring, mul_comm]
+    _ ≤ ENNReal.ofReal T * (Dq t g0 g * ENNReal.ofReal (rateII t T)) +
+          ENNReal.ofReal T * (Dq t g0 g * ENNReal.ofReal (rateB t T)) := by
+        gcongr
+        exact lintegral_tau_rot_Yb_rate F ht0 ht1 hT Km Jm hρ hg0 hg0m hs0 hg hgm hsg
+    _ = _ := by
+        rw [ENNReal.ofReal_add (rateII_nonneg ht0.le hT0.le) (rateB_nonneg ht0 hT0.le), mul_add,
+          mul_add]
+
+end AssembleII
+
 end MathlibExt.Analysis.Scattering.HabermanAvgPieceII3D
