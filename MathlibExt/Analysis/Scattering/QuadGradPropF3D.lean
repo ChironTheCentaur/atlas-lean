@@ -104,15 +104,12 @@ lemma sqrt_le_abs_of_le_sq {x M : ℝ} (h : x ≤ M ^ 2) : √x ≤ |M| := by
 
 /-! ### Prop F -/
 
-/-- **Prop F (forward problem), Wiener form.** For coefficients in the frozen class and entire
-harmonic data `v` that is small in the Wiener size `M(v) = dataSize a v` (paper's `M(v)`), with
-`64 · 10 C_W |M| · C_χ · M(v) ≤ 1` and `32 · 10 C_W |M| · M(v)² ≤ r₀`, there is a small solution:
-`u ∈ C²(Q̄)`, `−Δu + ⟨A∇u,∇u⟩ + qu² = 0` in `Q`, `u = v` on `∂Q`, `‖u − v‖_X ≤ r₀`. -/
-theorem exists_isSmallSol_wiener {a M : ℝ} (ha : 0 < a) (ha2 : a < π / 2) {P : QGCoeff}
-    (hP : QGClass a M P) {v : R3 → ℝ} (hv : ContDiff ℝ 3 v) (hharm : ∀ x, lap v x = 0)
-    {r₀ : ℝ} (hsmall : 64 * (10 * CW * |M|) * chiSize a * dataSize a v ≤ 1)
-    (hr₀ : 32 * (10 * CW * |M|) * dataSize a v ^ 2 ≤ r₀) :
-    ∃ u, IsSmallSol P r₀ v u := by
+/-- The data coefficients for the contraction: Wiener representations of `χ`, `Aᵢⱼ`, `q`, `χv`,
+`χ∂ⱼv`, with their sizes. -/
+theorem exists_fwdData {a M : ℝ} (ha : 0 < a) (ha2 : a < π / 2) {P : QGCoeff}
+    (hP : QGClass a M P) {v : R3 → ℝ} (hv : ContDiff ℝ 3 v) :
+    ∃ d : FwdData, FourierRep a P v (chiB a) d ∧ d.IsReal ∧ ‖d.chi‖ ≤ chiSize a ∧
+      (∀ n, ‖d.V n‖ ≤ dataSize a v) ∧ LamOf d ≤ 10 * CW * |M| := by
   obtain ⟨-, hA, hq⟩ := hP
   have ha' : 0 < a / 2 := by linarith
   have hsub : cubeK a ⊆ cubeK (a / 2) := cubeK_mono (by linarith)
@@ -157,6 +154,18 @@ theorem exists_isSmallSol_wiener {a M : ℝ} (ha : 0 < a) (ha2 : a < π / 2) {P 
     refine mul_le_mul_of_nonneg_left ?_ CW_nonneg
     exact Finset.single_le_sum (f := fun n => √(∫ x, lap (dataFun (chiB a) v n) x ^ 2))
       (fun n _ => Real.sqrt_nonneg _) (Finset.mem_univ n))
+  exact ⟨d, hrep, hreal, hχn, hVs, hLam⟩
+
+/-- **Prop F (forward problem), Wiener form.** For coefficients in the frozen class and entire
+harmonic data `v` that is small in the Wiener size `M(v) = dataSize a v` (paper's `M(v)`), with
+`64 · 10 C_W |M| · C_χ · M(v) ≤ 1` and `32 · 10 C_W |M| · M(v)² ≤ r₀`, there is a small solution:
+`u ∈ C²(Q̄)`, `−Δu + ⟨A∇u,∇u⟩ + qu² = 0` in `Q`, `u = v` on `∂Q`, `‖u − v‖_X ≤ r₀`. -/
+theorem exists_isSmallSol_wiener {a M : ℝ} (ha : 0 < a) (ha2 : a < π / 2) {P : QGCoeff}
+    (hP : QGClass a M P) {v : R3 → ℝ} (hv : ContDiff ℝ 3 v) (hharm : ∀ x, lap v x = 0)
+    {r₀ : ℝ} (hsmall : 64 * (10 * CW * |M|) * chiSize a * dataSize a v ≤ 1)
+    (hr₀ : 32 * (10 * CW * |M|) * dataSize a v ^ 2 ≤ r₀) :
+    ∃ u, IsSmallSol P r₀ v u := by
+  obtain ⟨d, hrep, hreal, hχn, hVs, hLam⟩ := exists_fwdData ha ha2 hP hv
   have hcχ0 : 0 ≤ chiSize a := mul_nonneg CW_nonneg (Real.sqrt_nonneg _)
   have hm0 : 0 ≤ dataSize a v := (norm_nonneg _).trans (hVs 0)
   refine exists_isSmallSol_of_rep ha hrep hreal hv hharm (cχ := chiSize a) (m := dataSize a v)
