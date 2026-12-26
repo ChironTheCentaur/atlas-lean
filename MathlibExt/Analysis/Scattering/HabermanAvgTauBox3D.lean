@@ -133,4 +133,154 @@ theorem volume_tau_habMod_le (F : HabFrame) {T ν a : ℝ} (hT : 0 < T) (ha : 1 
   rw [div_le_iff₀ (by positivity)] at hp
   nlinarith
 
+/-- The band of directions `|⟨e, ω⟩| ≤ ν/r`, rotation-averaged at radius `r`. -/
+theorem lintegral_rot_band_le {e : R3} (he : ‖e‖ = 1) {ν : ℝ} (hν : 0 ≤ ν) {k : R3}
+    (hk : 0 < ‖k‖) (c : ℝ≥0∞) :
+    ∫⁻ U, {x : R3 | |inner ℝ e x| ≤ ν}.indicator (fun _ => c) ((rotU U).symm k) ∂rotRho ≤
+      c * ENNReal.ofReal (2 * (ν / ‖k‖)) := by
+  have hS : MeasurableSet {x : R3 | |inner ℝ e x| ≤ ν} :=
+    measurableSet_le ((continuous_const.inner continuous_id).abs).measurable measurable_const
+  rw [lintegral_rot_apply _ (measurable_const.indicator hS) k, sphAvg, sph_univ]
+  have hc : Measurable fun ω : Metric.sphere (0 : R3) 1 => ‖k‖ • (ω : R3) :=
+    (continuous_subtype_val.const_smul ‖k‖).measurable
+  have hpre : ∫⁻ ω, {x : R3 | |inner ℝ e x| ≤ ν}.indicator (fun _ => c) (‖k‖ • (ω : R3)) ∂sph =
+      c * sph {ω : Metric.sphere (0 : R3) 1 | |inner ℝ (ω : R3) e| ≤ ν / ‖k‖} := by
+    have hset : ((fun ω : Metric.sphere (0 : R3) 1 => ‖k‖ • (ω : R3)) ⁻¹'
+        {x : R3 | |inner ℝ e x| ≤ ν}) =
+          {ω : Metric.sphere (0 : R3) 1 | |inner ℝ (ω : R3) e| ≤ ν / ‖k‖} := by
+      ext ω
+      simp only [mem_preimage, mem_ofPred_eq, inner_smul_right, abs_mul,
+        abs_of_pos hk, real_inner_comm e]
+      rw [le_div_iff₀ hk, mul_comm]
+    have e1 : (fun ω : Metric.sphere (0 : R3) 1 => {x : R3 | |inner ℝ e x| ≤ ν}.indicator
+        (fun _ => c) (‖k‖ • (ω : R3))) =
+          ((fun ω : Metric.sphere (0 : R3) 1 => ‖k‖ • (ω : R3)) ⁻¹'
+            {x : R3 | |inner ℝ e x| ≤ ν}).indicator (fun _ => c) := by
+      funext ω
+      exact (Set.indicator_comp_right (fun ω : Metric.sphere (0 : R3) 1 => ‖k‖ • (ω : R3))
+        (g := fun _ => c)).symm
+    rw [e1, lintegral_indicator_const (hc hS), hset]
+  rw [hpre]
+  have hπ : (3 : ℝ) < Real.pi := Real.pi_gt_three
+  calc (ENNReal.ofReal (4 * Real.pi))⁻¹ *
+        (c * sph {ω : Metric.sphere (0 : R3) 1 | |inner ℝ (ω : R3) e| ≤ ν / ‖k‖})
+      ≤ (ENNReal.ofReal 12)⁻¹ * (c * ENNReal.ofReal (24 * (ν / ‖k‖))) := by
+        gcongr
+        · linarith
+        · exact sph_band_le he (by positivity)
+    _ = c * ENNReal.ofReal (2 * (ν / ‖k‖)) := by
+        rw [← ENNReal.ofReal_inv_of_pos (by norm_num), mul_left_comm,
+          ← ENNReal.ofReal_mul (by norm_num)]
+        congr 2; ring
+
+/-- The constant of the `(τ, U)` box. -/
+def boxC (a : ℝ) : ℝ := 400 * a ^ 2 + 64 * a + 1
+
+/-- **(qavg) at `p = 2`, averaged over `τ ∈ [T, 2T]` and rotations** (H:l.470-490): for
+`T ≤ a|k|`, the `(τ, U)`-measure of `habMod τ (F.map U) k ≤ ν` is `≤ T · boxC a · (ν/|k|)²`. -/
+theorem lintegral_tau_rot_habMod_le (F : HabFrame) {T ν a : ℝ} (hT : 0 < T) (ha : 1 ≤ a)
+    (hν0 : 0 ≤ ν) {k : R3} (hkT : T ≤ a * ‖k‖) :
+    ∫⁻ τ in Icc T (2 * T), ∫⁻ U, {x : R3 | habMod τ F x ≤ ν}.indicator 1 ((rotU U).symm k)
+        ∂rotRho ≤ ENNReal.ofReal (T * (boxC a * (ν / ‖k‖) ^ 2)) := by
+  have ha0 : 0 < a := by linarith
+  have hr : 0 < ‖k‖ := by
+    by_contra h; replace h := not_lt.mp h; nlinarith [norm_nonneg k]
+  set r := ‖k‖ with hr_def
+  have hbox0 : 0 ≤ boxC a := by unfold boxC; positivity
+  by_cases hν : ν ≤ r / (20 * a)
+  · -- the main case: swap, slice in `τ`, then the band in `U`
+    have hmeas : Measurable (Function.uncurry fun (τ : ℝ) (U : Rot) =>
+        {x : R3 | habMod τ F x ≤ ν}.indicator (1 : R3 → ℝ≥0∞) ((rotU U).symm k)) := by
+      have hc : Continuous fun p : ℝ × Rot => habMod p.1 F (rotU p.2⁻¹ k) :=
+        (continuous_habMod_tau F).comp (continuous_fst.prodMk
+          (continuous_rotU_inv_apply.comp (continuous_snd.prodMk continuous_const)))
+      have hS : MeasurableSet {p : ℝ × Rot | habMod p.1 F (rotU p.2⁻¹ k) ≤ ν} :=
+        measurableSet_le hc.measurable measurable_const
+      have e : (Function.uncurry fun (τ : ℝ) (U : Rot) =>
+          {x : R3 | habMod τ F x ≤ ν}.indicator (1 : R3 → ℝ≥0∞) ((rotU U).symm k)) =
+            {p : ℝ × Rot | habMod p.1 F (rotU p.2⁻¹ k) ≤ ν}.indicator 1 := by
+        funext p
+        by_cases h : habMod p.1 F (rotU p.2⁻¹ k) ≤ ν
+        · rw [indicator_of_mem (by exact h)]
+          simp only [Function.uncurry]
+          rw [indicator_of_mem (by exact h)]
+          rfl
+        · rw [indicator_of_notMem (by exact h)]
+          simp only [Function.uncurry]
+          rw [indicator_of_notMem (by exact h)]
+      rw [e]; exact measurable_one.indicator hS
+    rw [lintegral_lintegral_swap hmeas.aemeasurable]
+    set c : ℝ≥0∞ := ENNReal.ofReal (8 * T * (ν * (4 * T + ν)) / r ^ 2)
+    have hslice : ∀ U : Rot, ∫⁻ τ in Icc T (2 * T),
+        {x : R3 | habMod τ F x ≤ ν}.indicator 1 ((rotU U).symm k) ≤
+          {x : R3 | |inner ℝ F.e1 x| ≤ ν}.indicator (fun _ => c) ((rotU U).symm k) := by
+      intro U
+      set k' := (rotU U).symm k
+      have hk' : ‖k'‖ = r := (rotU U).symm.norm_map k
+      have hA : MeasurableSet {τ : ℝ | habMod τ F k' ≤ ν} :=
+        measurableSet_le ((continuous_habMod_tau F).comp
+          (continuous_id.prodMk continuous_const)).measurable measurable_const
+      have e : (fun τ : ℝ => {x : R3 | habMod τ F x ≤ ν}.indicator (1 : R3 → ℝ≥0∞) k') =
+          {τ : ℝ | habMod τ F k' ≤ ν}.indicator 1 := by
+        funext τ
+        by_cases h : habMod τ F k' ≤ ν
+        · rw [indicator_of_mem (by exact h), indicator_of_mem (by exact h)]; rfl
+        · rw [indicator_of_notMem (by exact h), indicator_of_notMem (by exact h)]
+      rw [e, lintegral_indicator_one hA, Measure.restrict_apply hA, inter_comm]
+      by_cases hb : |inner ℝ F.e1 k'| ≤ ν
+      · rw [indicator_of_mem (by exact hb)]
+        exact volume_tau_habMod_le F hT ha hν0 (by rw [hk']; exact hkT) (by rw [hk']; exact hν)
+          |>.trans_eq (by rw [hk'])
+      · rw [indicator_of_notMem (by exact hb)]
+        have : Icc T (2 * T) ∩ {τ | habMod τ F k' ≤ ν} = ∅ := by
+          ext τ
+          simp only [mem_inter_iff, mem_ofPred_eq, mem_empty_iff_false, iff_false, not_and]
+          intro _ h
+          exact hb ((le_max_left _ _).trans h)
+        rw [this, measure_empty]
+    calc _ ≤ ∫⁻ U, {x : R3 | |inner ℝ F.e1 x| ≤ ν}.indicator (fun _ => c) ((rotU U).symm k)
+          ∂rotRho := lintegral_mono hslice
+      _ ≤ c * ENNReal.ofReal (2 * (ν / r)) := lintegral_rot_band_le F.norm_e1 hν0 hr c
+      _ ≤ ENNReal.ofReal (T * (boxC a * (ν / r) ^ 2)) := by
+          rw [← ENNReal.ofReal_mul (by positivity)]
+          refine ENNReal.ofReal_le_ofReal ?_
+          have hν20 : ν ≤ r / 20 := hν.trans (div_le_div_of_nonneg_left hr.le (by norm_num)
+            (by linarith))
+          have hTr : T / r ≤ a := by rw [div_le_iff₀ hr]; exact hkT
+          have e : 8 * T * (ν * (4 * T + ν)) / r ^ 2 * (2 * (ν / r)) =
+              T * (ν / r) ^ 2 * (64 * (T / r) + 16 * (ν / r)) := by
+            field_simp; ring
+          rw [e]
+          have hνr : ν / r ≤ 1 / 20 := by rw [div_le_iff₀ hr]; linarith
+          have h1 : 64 * (T / r) + 16 * (ν / r) ≤ boxC a := by
+            unfold boxC; nlinarith
+          have : 0 ≤ T * (ν / r) ^ 2 := by positivity
+          nlinarith
+  · -- large `ν`: the trivial bound `T`
+    have hν' : r / (20 * a) < ν := not_le.mp hν
+    calc ∫⁻ τ in Icc T (2 * T), ∫⁻ U, {x : R3 | habMod τ F x ≤ ν}.indicator 1 ((rotU U).symm k)
+          ∂rotRho
+        ≤ ∫⁻ τ in Icc T (2 * T), 1 := by
+          refine lintegral_mono fun τ => ?_
+          calc ∫⁻ U, {x : R3 | habMod τ F x ≤ ν}.indicator 1 ((rotU U).symm k) ∂rotRho
+              ≤ ∫⁻ _U, 1 ∂rotRho :=
+                lintegral_mono fun U => indicator_le (fun _ _ => le_rfl) _
+            _ = 1 := by rw [lintegral_const, measure_univ, one_mul]
+      _ = ENNReal.ofReal T := by
+          rw [setLIntegral_const, one_mul, Real.volume_Icc]; congr 1; ring
+      _ ≤ _ := by
+          refine ENNReal.ofReal_le_ofReal ?_
+          have h1 : 1 / (20 * a) < ν / r := by
+            rw [lt_div_iff₀ hr, div_mul_eq_mul_div, one_mul]; exact hν'
+          have h2 : 1 ≤ 400 * a ^ 2 * (ν / r) ^ 2 := by
+            have h0 : 0 < 1 / (20 * a) := by positivity
+            have h3 : (1 / (20 * a)) ^ 2 ≤ (ν / r) ^ 2 := pow_le_pow_left₀ h0.le h1.le 2
+            have h4 : 400 * a ^ 2 * (1 / (20 * a)) ^ 2 = 1 := by field_simp; ring
+            nlinarith
+          have h5 : 400 * a ^ 2 * (ν / r) ^ 2 ≤ boxC a * (ν / r) ^ 2 := by
+            unfold boxC
+            have : 0 ≤ (ν / r) ^ 2 := by positivity
+            nlinarith
+          nlinarith
+
 end MathlibExt.Analysis.Scattering.HabermanAvgInterp3D
