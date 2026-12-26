@@ -179,4 +179,65 @@ theorem norm_apply_le_of_dense_left {τ : ℝ} {F : HabFrame}
     isClosed_le ((B.flip y).continuous.norm) (continuous_const.mul continuous_norm)
   exact (denseRange_habEmbedDot τ F).induction_on (p := fun x => ‖B x y‖ ≤ c * ‖x‖) x hc h
 
+/-- `sGrad` only sees a neighbourhood. -/
+theorem sGrad_eq_of_eqOn {w w' : 𝓢(R3, ℂ)} {R' : ℝ} (hww : ∀ x ∈ ball (0 : R3) R', w' x = w x)
+    (j : Fin 3) {x : R3} (hx : x ∈ ball (0 : R3) R') : sGrad w' j x = sGrad w j x := by
+  simp only [sGrad, SchwartzMap.lineDerivOp_apply_eq_fderiv]
+  have hev : (⇑w' : R3 → ℂ) =ᶠ[nhds x] ⇑w :=
+    Filter.eventually_of_mem (isOpen_ball.mem_nhds hx) fun y hy => hww y hy
+  rw [hev.fderiv_eq]
+
+/-- **Locality of the q source functional.** -/
+theorem srcQ_eq_of_eqOn {P : MagPot} {R : ℝ} (hg0 : ∀ x, R < ‖x‖ → P.g0 x = 0)
+    (hg : ∀ j x, R < ‖x‖ → P.g j x = 0) {R' : ℝ} (hRR : R < R') (a : 𝓢(R3, ℂ))
+    {w w' : 𝓢(R3, ℂ)} (hww : ∀ x ∈ ball (0 : R3) R', w' x = w x) :
+    srcQ P a w' = srcQ P a w := by
+  unfold srcQ
+  refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+  by_cases hx : x ∈ ball (0 : R3) R'
+  · simp only [srcQI, hww x hx, sGrad_eq_of_eqOn hww _ hx]
+  · have hR : R < ‖x‖ := lt_of_lt_of_le hRR (by simpa [mem_ball_zero_iff] using hx)
+    simp [srcQI, hg0 x hR, hg _ x hR]
+
+theorem qDiffC_g0_eq_zero {P₁ P₂ : MagPot} {R : ℝ} (h₁ : ∀ x, R < ‖x‖ → P₁.g0 x = 0)
+    (h₂ : ∀ x, R < ‖x‖ → P₂.g0 x = 0) : ∀ x, R < ‖x‖ → (qDiffC P₁ P₂).g0 x = 0 := fun x hx => by
+  simp [qDiffC, h₁ x hx, h₂ x hx]
+
+theorem qDiffC_g_eq_zero {P₁ P₂ : MagPot} {R : ℝ} (h₁ : ∀ j x, R < ‖x‖ → P₁.g j x = 0)
+    (h₂ : ∀ j x, R < ‖x‖ → P₂.g j x = 0) : ∀ j x, R < ‖x‖ → (qDiffC P₁ P₂).g j x = 0 :=
+  fun j x hx => by simp [qDiffC, h₁ j x hx, h₂ j x hx]
+
+/-- **The q cross term on Schwartz vectors**, from a localized q source bound of the difference
+(`habSrcQ_good` on `qDiffC`) and Lemma 6.1 (`habermanLemma61`) for the cut-off `φ`. -/
+theorem enorm_qPart_cross_le {P₁ P₂ : MagPot} {R : ℝ} (hR : R < 1)
+    (hg0₁ : ∀ x, R < ‖x‖ → P₁.g0 x = 0) (hg₁ : ∀ j x, R < ‖x‖ → P₁.g j x = 0)
+    (hg0₂ : ∀ x, R < ‖x‖ → P₂.g0 x = 0) (hg₂ : ∀ j x, R < ‖x‖ → P₂.g j x = 0)
+    {θ φ : 𝓢(R3, ℂ)} (hθ : ∀ x ∈ ball (0 : R3) 1, θ x = 1) (hφ : ∀ x ∈ ball (0 : R3) 1, φ x = 1)
+    {Cφ : ℝ} (h61 : ∀ τ : ℝ, 1 ≤ τ → ∀ (F : HabFrame) (u v : 𝓢(R3, ℂ)),
+      (∀ x, v x = φ x * u x) → habX τ F (1 / 2) v ≤ ENNReal.ofReal Cφ * habXdot τ F (1 / 2) u)
+    {τ : ℝ} (hτ : 1 ≤ τ) (F : HabFrame) (a : 𝓢(R3, ℂ)) {X : ℝ≥0∞}
+    (hX : ∀ w : 𝓢(R3, ℂ), ‖srcQ (qDiffC P₁ P₂) (schwartzConj a) (schwartzMul θ w)‖ₑ ≤
+      X * habX τ F (1 / 2) w ^ (1 / 2 : ℝ)) (v : 𝓢(R3, ℂ)) :
+    ‖∫ x, qPart P₁ P₂ a (sGrad a) v (sGrad v) x‖ₑ ≤
+      X * ENNReal.ofReal Cφ ^ (1 / 2 : ℝ) * ENNReal.ofReal ‖habEmbedDot τ F v‖ := by
+  rw [integral_qPart_eq_srcQ]
+  have hloc : srcQ (qDiffC P₁ P₂) (schwartzConj a) (schwartzMul θ (schwartzMul φ v)) =
+      srcQ (qDiffC P₁ P₂) (schwartzConj a) v :=
+    srcQ_eq_of_eqOn (qDiffC_g0_eq_zero hg0₁ hg0₂) (qDiffC_g_eq_zero hg₁ hg₂) hR _
+      fun x hx => by simp only [schwartzMul_apply, hθ x hx, hφ x hx, one_mul]
+  rw [← hloc]
+  refine (hX _).trans ?_
+  have h6 := h61 τ hτ F v (schwartzMul φ v) (schwartzMul_apply φ v)
+  have hd : habXdot τ F (1 / 2) v = ENNReal.ofReal (‖habEmbedDot τ F v‖ ^ 2) := by
+    rw [sq_norm_habEmbedDot, ENNReal.ofReal_toReal (habXdot_half_lt_top τ F v).ne]
+  rw [hd] at h6
+  calc X * habX τ F (1 / 2) (schwartzMul φ v) ^ (1 / 2 : ℝ)
+      ≤ X * (ENNReal.ofReal Cφ * ENNReal.ofReal (‖habEmbedDot τ F v‖ ^ 2)) ^ (1 / 2 : ℝ) := by
+        gcongr
+    _ = _ := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← mul_assoc]
+        congr 1
+        rw [ENNReal.ofReal_pow (norm_nonneg _), ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
+        norm_num
+
 end MathlibExt.Analysis.Scattering.UnboundedMagneticQRemSplit3D
