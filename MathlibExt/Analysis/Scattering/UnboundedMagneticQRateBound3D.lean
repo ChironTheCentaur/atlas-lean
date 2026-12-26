@@ -16,6 +16,8 @@ prefactor bounds `SA, M, K, Sφ ≲ T^{E₀}` with `3 E₀ ≤ E`.
 -/
 
 set_option autoImplicit false
+-- the row lemmas keep sign hypotheses in their interface for the callers
+set_option linter.unusedVariables false
 
 @[expose] public noncomputable section
 
@@ -442,3 +444,96 @@ theorem qEtaRs_rate {C T δ ε0 εq X εj S M K J G I L a θ θ' u₁ u₂ r cq 
         2 * C * cx * cu * Q ^ 2 * Wt + C * cr * cu ^ 2 * Q ^ 2 * Wt := by
         gcongr
     _ = _ := by rw [hcd]; ring
+
+theorem logb_cbrt_le' {T : ℝ} (hT : 1 ≤ T) :
+    (2 + Real.logb 2 T) ^ (1 / 3 : ℝ) ≤ 2 * (1 + Real.log T) ^ (1 / 3 : ℝ) := by
+  have hl : 0 ≤ Real.log T := Real.log_nonneg hT
+  have hl2 : 1 / 2 < Real.log 2 := by
+    rw [Real.lt_log_iff_exp_lt (by norm_num)]
+    have h := Real.add_one_lt_exp (show (-1 / 2 : ℝ) ≠ 0 by norm_num)
+    have e : Real.exp (1 / 2) * Real.exp (-1 / 2) = 1 := by rw [← Real.exp_add]; norm_num
+    nlinarith [Real.exp_pos (1 / 2 : ℝ)]
+  have hb : Real.logb 2 T ≤ 2 * Real.log T := by
+    rw [Real.logb, div_le_iff₀ (by linarith)]; nlinarith
+  have hb0 : 0 ≤ Real.logb 2 T := Real.logb_nonneg (by norm_num) hT
+  calc (2 + Real.logb 2 T) ^ (1 / 3 : ℝ) ≤ (2 * (1 + Real.log T)) ^ (1 / 3 : ℝ) :=
+        Real.rpow_le_rpow (by linarith) (by linarith) (by norm_num)
+    _ = 2 ^ (1 / 3 : ℝ) * (1 + Real.log T) ^ (1 / 3 : ℝ) := Real.mul_rpow (by norm_num) (by linarith)
+    _ ≤ 2 * (1 + Real.log T) ^ (1 / 3 : ℝ) := by
+        gcongr
+        exact Real.rpow_le_self_of_one_le (by norm_num) (by norm_num)
+
+/-- **The bad-frame mass `β`** against the `β`-rows of `qExponents_choice`. -/
+theorem qBeta_rate {mA CA cA εZ kq Mc cq kσ r Xr D L a θ' kl Xm T : ℝ} (hT : 1 ≤ T) (hCA : 0 ≤ CA)
+    (hkq : 0 ≤ kq) (hMc : 0 ≤ Mc) (hkσ : 0 ≤ kσ) (hr : 0 ≤ r) (hXr0 : 0 ≤ Xr) (hD : 0 ≤ D)
+    (hL : 0 < L) (hkl : 0 ≤ kl)
+    (hmA : mA ≤ CA * (T ^ (-cA) + T ^ (-(2 * εZ)))) (hXr : Xr ≤ D * L ^ (-(a * θ')))
+    (hXm : Xm ≤ D * T ^ (2 : ℝ) * L ^ (-(2 * a))) :
+    2 * mA + 2 * (kq * (4 * Mc) * T ^ (-(cq / 2))) +
+        kσ * ((2 + Real.logb 2 T) ^ (1 / 3 : ℝ) * T ^ (-r)) *
+          (4 * Xr * T + 8 * Mc * kl + 4 * Mc * T ^ (r / 2)) + Real.sqrt Xm ≤
+      (2 * CA + 8 * kq * Mc + 8 * kσ * D + 2 * kσ * (8 * Mc * kl + 4 * Mc) + Real.sqrt D) *
+        (T * L ^ (-a) + (1 + Real.log T) ^ (1 / 3 : ℝ) * T ^ (1 - r) * L ^ (-(a * θ')) +
+          T ^ (-(cq / 2)) + (1 + Real.log T) ^ (1 / 3 : ℝ) * T ^ (-(r / 2)) +
+          T ^ (-(2 * εZ)) + T ^ (-cA)) := by
+  have hT0 : 0 < T := by linarith
+  have hlg := logb_cbrt_le' hT
+  set lg := (2 + Real.logb 2 T) ^ (1 / 3 : ℝ)
+  set lN := (1 + Real.log T) ^ (1 / 3 : ℝ)
+  have hlN : 0 ≤ lN := Real.rpow_nonneg (by linarith [Real.log_nonneg hT]) _
+  have hlg0 : 0 ≤ lg := Real.rpow_nonneg (by linarith [Real.logb_nonneg (b := 2) (by norm_num) hT]) _
+  set V1 := T * L ^ (-a)
+  set V2 := lN * T ^ (1 - r) * L ^ (-(a * θ'))
+  set V3 := T ^ (-(cq / 2))
+  set V4 := lN * T ^ (-(r / 2))
+  set V5 := T ^ (-(2 * εZ))
+  set V6 := T ^ (-cA)
+  have g1 : 0 ≤ V1 := by positivity
+  have g2 : 0 ≤ V2 := by positivity
+  have g3 : 0 ≤ V3 := by positivity
+  have g4 : 0 ≤ V4 := by positivity
+  have g5 : 0 ≤ V5 := by positivity
+  have g6 : 0 ≤ V6 := by positivity
+  have hrr : T ^ (-r) ≤ T ^ (-(r / 2)) := Real.rpow_le_rpow_of_exponent_le hT (by linarith)
+  have eT : T ^ (-r) * T = T ^ (1 - r) := by
+    rw [show (1 - r) = -r + 1 by ring, Real.rpow_add hT0, Real.rpow_one]
+  have eT2 : T ^ (-r) * T ^ (r / 2) = T ^ (-(r / 2)) := by
+    rw [← Real.rpow_add hT0]; ring_nf
+  have k1 : kσ * (lg * T ^ (-r)) * (4 * Xr * T) ≤ 8 * kσ * D * V2 := by
+    calc kσ * (lg * T ^ (-r)) * (4 * Xr * T) = 4 * kσ * lg * (T ^ (-r) * T) * Xr := by ring
+      _ ≤ 4 * kσ * (2 * lN) * (T ^ (-r) * T) * (D * L ^ (-(a * θ'))) := by gcongr
+      _ = _ := by rw [eT]; simp only [V2]; ring
+  have k2 : kσ * (lg * T ^ (-r)) * (8 * Mc * kl + 4 * Mc * T ^ (r / 2)) ≤
+      2 * kσ * (8 * Mc * kl + 4 * Mc) * V4 := by
+    calc kσ * (lg * T ^ (-r)) * (8 * Mc * kl + 4 * Mc * T ^ (r / 2)) =
+        kσ * lg * (8 * Mc * kl * T ^ (-r) + 4 * Mc * (T ^ (-r) * T ^ (r / 2))) := by ring
+      _ ≤ kσ * (2 * lN) * (8 * Mc * kl * T ^ (-(r / 2)) + 4 * Mc * T ^ (-(r / 2))) := by
+          rw [eT2]; gcongr
+      _ = _ := by simp only [V4]; ring
+  have k3 : Real.sqrt Xm ≤ Real.sqrt D * V1 := by
+    calc Real.sqrt Xm ≤ Real.sqrt (D * T ^ (2 : ℝ) * L ^ (-(2 * a))) := Real.sqrt_le_sqrt hXm
+      _ = _ := by
+        have e : D * T ^ (2 : ℝ) * L ^ (-(2 * a)) = D * (T * L ^ (-a)) ^ 2 := by
+          rw [mul_pow, Real.rpow_two, ← Real.rpow_natCast (L ^ (-a)), ← Real.rpow_mul hL.le]
+          push_cast; ring_nf
+        rw [e, Real.sqrt_mul hD, Real.sqrt_sq (by positivity)]
+  have k4 : 2 * mA ≤ 2 * CA * (V6 + V5) := by
+    have := hmA; simp only [V5, V6]; linarith only [this]
+  have k5 : 2 * (kq * (4 * Mc) * T ^ (-(cq / 2))) = 8 * kq * Mc * V3 := by simp only [V3]; ring
+  have hsD : 0 ≤ Real.sqrt D := Real.sqrt_nonneg _
+  have e : kσ * (lg * T ^ (-r)) * (4 * Xr * T + 8 * Mc * kl + 4 * Mc * T ^ (r / 2)) =
+      kσ * (lg * T ^ (-r)) * (4 * Xr * T) +
+        kσ * (lg * T ^ (-r)) * (8 * Mc * kl + 4 * Mc * T ^ (r / 2)) := by ring
+  rw [e]
+  have c1 : 0 ≤ 2 * CA := by positivity
+  have c2 : 0 ≤ 8 * kq * Mc := by positivity
+  have c3 : 0 ≤ 8 * kσ * D := by positivity
+  have c4 : 0 ≤ 2 * kσ * (8 * Mc * kl + 4 * Mc) := by positivity
+  nlinarith only [k1, k2, k3, k4, k5, g1, g2, g3, g4, g5, g6, c1, c2, c3, c4, hsD,
+    mul_nonneg c1 g1, mul_nonneg c1 g2, mul_nonneg c1 g3, mul_nonneg c1 g4,
+    mul_nonneg c2 g1, mul_nonneg c2 g2, mul_nonneg c2 g4, mul_nonneg c2 g5, mul_nonneg c2 g6,
+    mul_nonneg c3 g1, mul_nonneg c3 g3, mul_nonneg c3 g4, mul_nonneg c3 g5, mul_nonneg c3 g6,
+    mul_nonneg c4 g1, mul_nonneg c4 g2, mul_nonneg c4 g3, mul_nonneg c4 g5, mul_nonneg c4 g6,
+    mul_nonneg hsD g2, mul_nonneg hsD g3, mul_nonneg hsD g4, mul_nonneg hsD g5, mul_nonneg hsD g6]
+
+end MathlibExt.Analysis.Scattering.UnboundedMagneticQRateBound3D
