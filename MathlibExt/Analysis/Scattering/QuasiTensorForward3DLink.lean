@@ -30,6 +30,7 @@ namespace MathlibExt.Analysis.Scattering.QuasiTensorForward3D
 
 open MathlibExt.Analysis.Scattering.QuadGradForward3D
 open MathlibExt.Analysis.Scattering.QuadGradStability3D
+open MathlibExt.Analysis.Scattering.QuasiTensorStability3D
 
 /-- Fourier coefficients `ŵ_k = a_k / ((1+|k|₁)|k|₁)` of the correction `w`. -/
 def Wt (a : L1 Z3) : L1 Z3 := uwL (DopT 0 a)
@@ -208,5 +209,97 @@ theorem lap_wfunT {d : FwdDataT N} {a : L1 Z3} (hfix : PhiT d a = a) (x : R3) :
   rw [← h, neg_mul, Finset.sum_mul, ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun j _ => ?_
   ring_nf; rw [Complex.I_sq]; ring
+
+/-! ### Boundary values and sine coefficients, via #1419 -/
+
+lemma kn_le_k1 (k : Z3) : kn k ≤ k1 k := by
+  have h2 : (∑ i, ((k i : ℝ)) ^ 2) ≤ k1 k ^ 2 := by
+    rw [k1]
+    simp only [Fin.sum_univ_three]
+    have e0 := sq_abs ((k 0 : ℝ)); have e1 := sq_abs ((k 1 : ℝ)); have e2 := sq_abs ((k 2 : ℝ))
+    nlinarith [mul_nonneg (abs_nonneg (k 0 : ℝ)) (abs_nonneg (k 1 : ℝ)),
+      mul_nonneg (abs_nonneg (k 1 : ℝ)) (abs_nonneg (k 2 : ℝ)),
+      mul_nonneg (abs_nonneg (k 0 : ℝ)) (abs_nonneg (k 2 : ℝ))]
+  rw [kn]
+  calc √(∑ i, ((k i : ℝ)) ^ 2) ≤ √(k1 k ^ 2) := Real.sqrt_le_sqrt h2
+    _ = k1 k := Real.sqrt_sq (k1_nonneg k)
+
+/-- `|k| / ((1+|k|₁)|k|₁)` (`0` at `k = 0`). -/
+def gA (k : Z3) : ℂ := if k = 0 then 0 else ((kn k / (wt k * k1 k) : ℝ) : ℂ)
+
+lemma norm_gA_le (k : Z3) : ‖gA k‖ ≤ 1 := by
+  unfold gA
+  split_ifs with hk
+  · simp
+  · have h1 := one_le_k1 hk
+    have hw := one_le_wt k
+    rw [Complex.norm_real, Real.norm_eq_abs, abs_div, abs_of_nonneg (show (0:ℝ) ≤ kn k from Real.sqrt_nonneg _),
+      abs_of_pos (by positivity : (0:ℝ) < wt k * k1 k), div_le_one (by positivity)]
+    calc kn k ≤ k1 k := kn_le_k1 k
+      _ ≤ wt k * k1 k := le_mul_of_one_le_left (by linarith) hw
+
+/-- The `#1419` variable of `w`: `Wof (aPr a) = Wt a`. -/
+def aPr (a : L1 Z3) : L1 Z3 := mulE gA norm_gA_le a
+
+lemma Wt_eq_Wof (a : L1 Z3) : Wt a = Wof (aPr a) := by
+  ext k
+  rw [Wt_apply]
+  simp only [Wof, aPr, mulE, L1.mk_apply, invK, gA, m0]
+  split_ifs with hk
+  · simp
+  · have h1 := one_le_k1 hk
+    have h2 := one_le_kn hk
+    have hk1 : (k1 k : ℂ) ≠ 0 := by exact_mod_cast (by linarith : k1 k ≠ 0)
+    have hkn : (kn k : ℂ) ≠ 0 := by exact_mod_cast (by linarith : kn k ≠ 0)
+    have hwt : (wt k : ℂ) ≠ 0 := by exact_mod_cast (wt_pos k).ne'
+    push_cast
+    field_simp
+
+lemma wt_flipE (s : Fin 3 → Bool) (k : Z3) : wt (flipE s k) = wt k := by
+  simp [wt, k1_flipE]
+
+lemma isOddC_aPr {a : L1 Z3} (ha : IsOddC a) : IsOddC (aPr a) := by
+  intro s k
+  simp only [aPr, mulE, L1.mk_apply, ha s k, gA, flipE_eq_zero, kn_flipE, k1_flipE, wt_flipE]
+  ring
+
+lemma wfunT_eq_wfun (a : L1 Z3) : wfunT a = wfun (aPr a) := by
+  funext x; simp only [wfunT, wfun, Wt_eq_Wof]
+
+theorem wfunT_eq_zero_of_boundary {a : L1 Z3} (ha : IsOddC a) {x : R3}
+    (hx : x ∈ cubeQc \ cubeQ) : wfunT a x = 0 := by
+  rw [wfunT_eq_wfun]; exact wfun_eq_zero_of_boundary (isOddC_aPr ha) hx
+
+lemma norm_Wt_X2_eq (a : L1 Z3) (k : Z3) : (1 + k1 k) * k1 k * ‖Wt a k‖ ≤ ‖a k‖ := by
+  by_cases hk : k = 0
+  · subst hk; simp [Wt_zero]
+  · have h1 := one_le_k1 hk
+    rw [Wt_apply, norm_div, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (wt_pos k)]
+    simp only [m0, hk, ite_false, Complex.norm_real, Real.norm_eq_abs]
+    rw [abs_of_pos (by positivity : (0 : ℝ) < 1 / k1 k)]
+    have hw : wt k = 1 + k1 k := rfl
+    rw [hw]
+    apply le_of_eq
+    field_simp
+
+/-- **`‖w‖_{X₂} ≤ ‖a‖₁`** in the frozen statement's sine-coefficient form. -/
+theorem x2NormLe_wfunT {a : L1 Z3} (ha : IsOddC a) : X2NormLe (wfunT a) ‖a‖ := by
+  have hb : ∀ k, (1 + k1Norm k) * k1Norm k * |sineCoeff (wfunT a) k| ≤ ‖a k‖ := by
+    intro k
+    have hk1 : k1Norm k = k1 k := rfl
+    rw [hk1, wfunT_eq_wfun, sineCoeff_wfun (isOddC_aPr ha)]
+    calc (1 + k1 k) * k1 k * |βc (aPr a) k| ≤ (1 + k1 k) * k1 k * ‖Wof (aPr a) k‖ :=
+          mul_le_mul_of_nonneg_left (abs_βc_le _ k)
+            (mul_nonneg (by linarith [k1_nonneg k]) (k1_nonneg k))
+      _ = (1 + k1 k) * k1 k * ‖Wt a k‖ := by rw [Wt_eq_Wof]
+      _ ≤ ‖a k‖ := norm_Wt_X2_eq a k
+  have h0 : ∀ k, 0 ≤ (1 + k1Norm k) * k1Norm k * |sineCoeff (wfunT a) k| := fun k =>
+    mul_nonneg (mul_nonneg (by linarith [k1_nonneg k, show k1Norm k = k1 k from rfl])
+      (k1_nonneg k)) (abs_nonneg _)
+  have hs : Summable fun k => (1 + k1Norm k) * k1Norm k * |sineCoeff (wfunT a) k| :=
+    (L1.summable a).of_nonneg_of_le h0 hb
+  refine ⟨hs, ?_⟩
+  rw [L1.norm_eq a]
+  exact Summable.tsum_le_tsum hb hs (L1.summable a)
 
 end MathlibExt.Analysis.Scattering.QuasiTensorForward3D
