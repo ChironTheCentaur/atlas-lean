@@ -1222,4 +1222,74 @@ theorem lintegral_tau_rot_cutL2_le (F : HabFrame) {T ν a lam : ℝ} (hT : 0 < T
                 eLpNorm G 2 volume) := by ring
           _ = _ := by rw [hTT]
 
+theorem cutL2_mono {τ ν ν' : ℝ} (F : HabFrame) (h : ν ≤ ν') {G : R3 → ℂ} (hG1 : Integrable G)
+    (hG2 : MemLp G 2) : cutL2 τ F ν G ≤ cutL2 τ F ν' G := by
+  rw [cutL2_eq_rpow _ hG1 hG2, cutL2_eq_rpow _ hG1 hG2]
+  have hsub : lowSet τ F ν ⊆ lowSet τ F ν' :=
+    fun ξ (hξ : ξ ∈ lowSet τ F ν) => show ξ ∈ lowSet τ F ν' from le_trans hξ h
+  refine ENNReal.rpow_le_rpow (lintegral_mono fun ξ => ?_) (by norm_num)
+  exact indicator_le_indicator_of_subset hsub (fun ξ => zero_le) ξ
+
+theorem measurable_qFac_tau_rot (F : HabFrame) (ν : ℝ) (k : ℕ) {g0 : R3 → ℂ}
+    {g : Fin 3 → R3 → ℂ} (hg0 : Integrable g0) (hg : ∀ i, Integrable (g i)) :
+    Measurable fun q : ℝ × Rot => qFac q.1 (F.map (rotU q.2)) ν k g0 g := by
+  have h0 := measurable_cutL2_tau_rot F (ν := ν) (integrable_qG0 k hg0) (memLp_two_qG0 k hg0)
+    (continuous_qG0 k hg0).measurable
+  have hi := fun i => measurable_cutL2_tau_rot F (ν := ν) (integrable_qGi k hg i)
+    (memLp_two_qGi k hg i) (continuous_qGi k hg i).measurable
+  unfold qFac
+  exact h0.add (Finset.measurable_sum _ fun i _ => hi i)
+
+/-- **The `(τ, U)` average of the `q`-side factor of one `(k, j)` term** (`λ ≍ τ`; `k ≥ 1`,
+`T/16 < π 2^k`). -/
+theorem lintegral_tau_rot_qFac_le (F : HabFrame) {T ν : ℝ} (hT : 0 < T) (hν0 : 0 ≤ ν) {k : ℕ}
+    (hk : 1 ≤ k) (hkT : T ≤ 16 * (Real.pi * 2 ^ k)) {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ}
+    (hg0 : Integrable g0) (hg : ∀ i, Integrable (g i)) :
+    ∫⁻ τ in Icc T (2 * T), ∫⁻ U, qFac τ (F.map (rotU U)) ν k g0 g ∂rotRho ≤
+      ENNReal.ofReal T * (ENNReal.ofReal (HabermanAvgInterp3D.boxC 16 *
+        (2 * ν / (2 * Real.pi * 2 ^ k)) ^ 2) ^ (1 / 2 : ℝ) * qSum k g0 g) := by
+  have hlam : 0 < 2 * Real.pi * (2 : ℝ) ^ k := by positivity
+  have hs : ∀ {G : R3 → ℂ}, (∀ ξ, G ξ ≠ 0 → qm k (((2 : ℝ) ^ k)⁻¹ • ξ) ≠ 0) →
+      ∀ ξ, G ξ ≠ 0 → (2 * Real.pi * 2 ^ k) / 2 ≤ ‖freq ξ‖ ∧ T ≤ 16 * ‖freq ξ‖ := by
+    intro G hG ξ hξ
+    obtain ⟨h1, _⟩ := freq_bounds_of_qmF_ne_zero hk (hG ξ hξ)
+    refine ⟨h1, hkT.trans ?_⟩
+    have : Real.pi * 2 ^ k = (2 * Real.pi * 2 ^ k) / 2 := by ring
+    rw [this]; linarith
+  have hs0 : ∀ ξ, qG0 k g0 ξ ≠ 0 → qm k (((2 : ℝ) ^ k)⁻¹ • ξ) ≠ 0 :=
+    fun ξ h h' => h (by simp [qG0, h'])
+  have hsi : ∀ i ξ, qGi k g i ξ ≠ 0 → qm k (((2 : ℝ) ^ k)⁻¹ • ξ) ≠ 0 :=
+    fun i ξ h h' => h (by simp [qGi, dMul, h'])
+  have m0 := measurable_cutL2_tau_rot F (ν := ν) (integrable_qG0 k hg0) (memLp_two_qG0 k hg0)
+    (continuous_qG0 k hg0).measurable
+  have mi := fun i => measurable_cutL2_tau_rot F (ν := ν) (integrable_qGi k hg i)
+    (memLp_two_qGi k hg i) (continuous_qGi k hg i).measurable
+  have m0U : ∀ τ, Measurable fun U : Rot => cutL2 τ (F.map (rotU U)) ν (qG0 k g0) := fun τ =>
+    measurable_cutL2_rot F (integrable_qG0 k hg0) (memLp_two_qG0 k hg0)
+      (continuous_qG0 k hg0).measurable
+  have miU : ∀ i τ, Measurable fun U : Rot => cutL2 τ (F.map (rotU U)) ν (qGi k g i) :=
+    fun i τ => measurable_cutL2_rot F (integrable_qGi k hg i) (memLp_two_qGi k hg i)
+      (continuous_qGi k hg i).measurable
+  have hinner : ∀ τ, ∫⁻ U, qFac τ (F.map (rotU U)) ν k g0 g ∂rotRho =
+      ∫⁻ U, cutL2 τ (F.map (rotU U)) ν (qG0 k g0) ∂rotRho +
+        ∑ i, ∫⁻ U, cutL2 τ (F.map (rotU U)) ν (qGi k g i) ∂rotRho := by
+    intro τ
+    unfold qFac
+    rw [lintegral_add_left (m0U τ), lintegral_finsetSum _ fun i _ => miU i τ]
+  simp_rw [hinner]
+  have mτ0 : Measurable fun τ : ℝ => ∫⁻ U, cutL2 τ (F.map (rotU U)) ν (qG0 k g0) ∂rotRho :=
+    m0.lintegral_prod_right'
+  have mτi : ∀ i, Measurable fun τ : ℝ =>
+      ∫⁻ U, cutL2 τ (F.map (rotU U)) ν (qGi k g i) ∂rotRho := fun i => (mi i).lintegral_prod_right'
+  rw [lintegral_add_left mτ0, lintegral_finsetSum _ fun i _ => mτi i]
+  unfold qSum
+  rw [mul_add, mul_add, Finset.mul_sum, Finset.mul_sum]
+  refine add_le_add ?_ (Finset.sum_le_sum fun i _ => ?_)
+  · rw [← eLpNorm_qG0_eq k hg0]
+    exact lintegral_tau_rot_cutL2_le F hT (by norm_num) hν0 hlam (integrable_qG0 k hg0)
+      (memLp_two_qG0 k hg0) (continuous_qG0 k hg0).measurable (hs hs0)
+  · rw [← eLpNorm_qGi_eq k hg i]
+    exact lintegral_tau_rot_cutL2_le F hT (by norm_num) hν0 hlam (integrable_qGi k hg i)
+      (memLp_two_qGi k hg i) (continuous_qGi k hg i).measurable (hs (hsi i))
+
 end MathlibExt.Analysis.Scattering.HabermanAvgPieceII3D
