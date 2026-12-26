@@ -308,6 +308,83 @@ def aqHH : ℂ := aqP g0 g b db (habLow τ F) v -
   aqP (lpLow ((2 : ℝ) ^ K) g0) (fun i => lpLow ((2 : ℝ) ^ K) (g i)) (lpLow ((2 : ℝ) ^ K) b)
     (fun i => lpLow ((2 : ℝ) ^ K) (db i)) (habLow τ F) v
 
+/-! ### Moving the derivative off the cut of `v` (Fourier side) -/
+
+/-- Parseval in the form `∫ φ conj(𝓕⁻ H) = ∫ 𝓕φ conj H` (Fubini; `φ`, `H` integrable). -/
+theorem integral_mul_conj_fourierInv {φ H : R3 → ℂ} (hφ : Integrable φ) (hH : Integrable H) :
+    ∫ x, φ x * conj (𝓕⁻ H x) = ∫ ξ, 𝓕 φ ξ * conj (H ξ) := by
+  set G : R3 → R3 → ℂ := fun x ξ => phase (-inner ℝ ξ x) * (φ x * conj (H ξ))
+  have hG : Integrable (Function.uncurry G) (volume.prod volume) := by
+    have h0 : Integrable (fun q : R3 × R3 => φ q.1 * conj (H q.2)) (volume.prod volume) :=
+      hφ.mul_prod (Complex.conjCLE.toContinuousLinearMap.integrable_comp hH)
+    refine h0.bdd_mul (c := 1) ?_ ?_
+    · exact (continuous_phase.comp (by fun_prop :
+        Continuous fun q : R3 × R3 => -inner ℝ q.2 q.1)).aestronglyMeasurable
+    · exact Filter.Eventually.of_forall fun q => (norm_phase _).le
+  have h1 : ∀ x, φ x * conj (𝓕⁻ H x) = ∫ ξ, G x ξ := by
+    intro x
+    rw [fourierInv_eq_phase, ← integral_conj, ← integral_const_mul]
+    refine integral_congr_ae (Filter.Eventually.of_forall fun ξ => ?_)
+    simp only [G, map_mul, conj_phase]
+    ring
+  have h2 : ∀ ξ, ∫ x, G x ξ = 𝓕 φ ξ * conj (H ξ) := by
+    intro ξ
+    rw [fourier_eq_phase, ← integral_mul_const]
+    refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
+    simp only [G, real_inner_comm x ξ]; ring
+  calc ∫ x, φ x * conj (𝓕⁻ H x) = ∫ x, ∫ ξ, G x ξ :=
+        integral_congr_ae (Filter.Eventually.of_forall h1)
+    _ = ∫ ξ, ∫ x, G x ξ := integral_integral_swap hG
+    _ = _ := integral_congr_ae (Filter.Eventually.of_forall h2)
+
+/-- **IBP against a cut of `v`**: if `𝓕 D = 2πi⟨·, eᵢ⟩ 𝓕 φ` then
+`∫ φ conj(vCut S (∂ᵢ v)) = −∫ D conj(vCut S v)`. -/
+theorem integral_mul_conj_vCutD (i : Fin 3) {φ D : R3 → ℂ} (hφ : Integrable φ)
+    (hD : Integrable D)
+    (hDF : ∀ ξ, 𝓕 D ξ = (2 * π * Complex.I) * (inner ℝ ξ (habE i) : ℝ) * 𝓕 φ ξ)
+    {S : Set R3} (hS : MeasurableSet S) (v : 𝓢(R3, ℂ)) :
+    ∫ x, φ x * conj (vCut S (∂_{habE i} v) x) = -∫ x, D x * conj (vCut S v x) := by
+  rw [vCut, vCut, integral_mul_conj_fourierInv hφ
+      ((𝓕 (∂_{habE i} v) : 𝓢(R3, ℂ)).integrable.indicator hS),
+    integral_mul_conj_fourierInv hD ((𝓕 v : 𝓢(R3, ℂ)).integrable.indicator hS), ← integral_neg]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun ξ => ?_)
+  by_cases h : ξ ∈ S
+  · simp only [indicator_of_mem h, fourier_lineDeriv_apply, hDF, map_mul, Complex.conj_ofReal]
+    rw [Complex.conj_I, map_ofNat]
+    ring
+  · simp [indicator_of_notMem h]
+
+/-- **`aqW_ibp`** (shared with the averaged thread): when `dβ = ∇β` in the Fourier sense for each
+`fᵢ β`, `aqW f₀ f β dβ (vCut S v) (vCutD S v) = ∫ (f₀ + Σᵢ ∂ᵢfᵢ) β w̄`, `w = vCut S v`. Here `df i`
+stands for `∂ᵢ fᵢ`, and `hDF` is the Fourier form of the product rule for `fᵢ β`. -/
+theorem aqW_ibp {f0 : R3 → ℂ} {f df : Fin 3 → R3 → ℂ} {β : R3 → ℂ} {dβ : Fin 3 → R3 → ℂ}
+    (hf : ∀ i, Integrable (f i)) (hdf : ∀ i, Integrable (df i))
+    (hβ : MemLp β ⊤ volume) (hdβ : ∀ i, MemLp (dβ i) ⊤ volume)
+    (hDF : ∀ i ξ, 𝓕 (fun x => df i x * β x + f i x * dβ i x) ξ =
+      (2 * π * Complex.I) * (inner ℝ ξ (habE i) : ℝ) * 𝓕 (fun x => f i x * β x) ξ)
+    {S : Set R3} (hS : MeasurableSet S) (v : 𝓢(R3, ℂ)) :
+    aqW f0 f β dβ (vCut S v) (vCutD S v) =
+      tri f0 β (vCut S v) + ∑ i, tri (df i) β (vCut S v) := by
+  have hw := memLp_top_vCut hS v
+  have hint : ∀ {a : R3 → ℂ} {c : R3 → ℂ}, Integrable a → MemLp c ⊤ volume →
+      Integrable (fun x => a x * c x) := fun {a c} ha hc => by
+    have := (hc.mul (memLp_one_iff_integrable.2 ha) : MemLp (c * a) 1 volume)
+    exact (memLp_one_iff_integrable.1 this).congr
+      (Filter.Eventually.of_forall fun x => by simp only [Pi.mul_apply]; ring)
+  have key : ∀ i, tri (f i) β (vCutD S v i) =
+      -(tri (df i) β (vCut S v) + tri (f i) (dβ i) (vCut S v)) := by
+    intro i
+    have h := integral_mul_conj_vCutD i (hint (hf i) hβ)
+      ((hint (hdf i) hβ).add (hint (hf i) (hdβ i))) (hDF i) hS v
+    unfold tri vCutD
+    rw [h, ← integral_add (integrable_tri (hdf i) hβ hw) (integrable_tri (hf i) (hdβ i) hw)]
+    congr 2; funext x; simp only [Pi.add_apply]; ring
+  simp only [aqW, key]
+  rw [sub_eq_add_neg, ← Finset.sum_neg_distrib]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ => ?_
+  ring
+
 /-! ### The decomposition -/
 
 open MathlibExt.Analysis.Scattering.BoundedMagneticCalderonStatement3D in
