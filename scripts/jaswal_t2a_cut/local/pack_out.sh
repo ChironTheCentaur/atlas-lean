@@ -23,6 +23,7 @@ for m in $S/*/*.done; do
   [ -e $ip ] && tar xzf $ip -C /
   ls $L/${base}.* $L/${base}_*.* $I/${base}.* $I/${base}_*.* 2>/dev/null | grep -v '\.setup\.json$' > /tmp/po.list
   no=$(grep -c '\.olean$' /tmp/po.list); nc=$(grep -c '\.c$' /tmp/po.list)
+  [ "$no" = 0 ] && { echo "skip $c: no outputs on this disk (built elsewhere)"; continue; }
   [ "$no" -gt 0 ] && [ "$no" = "$nc" ] || { echo "MISMATCH $c olean=$no c=$nc"; exit 1; }
   tar czf $out.part -T /tmp/po.list || { rm -f $out.part; echo "TAR FAIL $c"; exit 1; }
   [ "$(tar tzf $out.part | wc -l)" = "$(wc -l < /tmp/po.list)" ] || { rm -f $out.part; echo "COUNT FAIL $c"; exit 1; }
