@@ -200,7 +200,8 @@ theorem habStep2Bound_block_unif {s a : ℝ} (ha14 : 1 / 4 < a) (ha3 : a < 1 / 3
     {θ : 𝓢(R3, ℂ)} {Rθ : ℝ} (hθ : ∀ x ∈ ball (0 : R3) 2, θ x = 1)
     (hθs : ∀ x, Rθ < ‖x‖ → θ x = 0) :
     ∃ C : ℝ, 0 ≤ C ∧ ∃ CA' CZ : ℝ≥0∞, CA' ≠ ⊤ ∧ CZ ≠ ⊤ ∧ ∀ {t : ℝ}, 0 < t → t < 1 →
-    ∃ CA CQ CQ' CQj C' Cq : ℝ≥0∞, ∃ cq T₀ : ℝ, 0 < cq ∧ 8 ≤ T₀ ∧
+    ∃ CA CQ CQ' CQj C' Cq : ℝ≥0∞, CA ≠ ⊤ ∧ CQ ≠ ⊤ ∧ CQ' ≠ ⊤ ∧ CQj ≠ ⊤ ∧ C' ≠ ⊤ ∧ Cq ≠ ⊤ ∧
+    ∃ cq T₀ : ℝ, 0 < cq ∧ 8 ≤ T₀ ∧
       ∀ {P₁ P₂ : MagPot} (hP₁ : MagCoeff P₁ R₀) (hP₂ : MagCoeff P₂ R₀)
         (hg0₁ : MemLp P₁.g0 3 μB) (hg₁ : ∀ j, MemLp (P₁.g j) 3 μB)
         (hg0₂ : MemLp P₂.g0 3 μB) (hg₂ : ∀ j, MemLp (P₂.g j) 3 μB)
@@ -261,15 +262,16 @@ theorem habStep2Bound_block_unif {s a : ℝ} (ha14 : 1 / 4 < a) (ha3 : a < 1 / 3
   obtain ⟨C, hC, hJ⟩ := exists_habJ_le_small_unif hR' hθ hθs
   obtain ⟨CA', hCA', CZ, hCZ, hlemB'⟩ := habMagBilinSmall_of_lemmas_unif ha14 ha3 h1 h2 hs1
   refine ⟨C, hC, CA', CZ, hCA', hCZ, fun {t} ht0 ht1 => ?_⟩
-  obtain ⟨CA, _hCA, CQ, _hCQ, hlem0⟩ := habStepZeroSmall_of_lemmas ha14 ha3 h1 h2 hs1 ht0 ht1
-  obtain ⟨CQ', _hCQ', hlemB⟩ := hlemB' ht0 ht1
-  obtain ⟨CQj, _hCQj, hlemJ⟩ := habStepZeroSmall_jPot ha14 ha3 h1 h2 hs1 ht0 ht1
-  obtain ⟨C', _hC', hZav⟩ := lintegral_rot_zDer_le ht0 ht1
-  obtain ⟨Cq, _hCq, cq, hcq, Tq, _hTq, hQ⟩ := habSrcQ_good ht0 ht1.le
+  obtain ⟨CA, hCA, CQ, hCQ, hlem0⟩ := habStepZeroSmall_of_lemmas ha14 ha3 h1 h2 hs1 ht0 ht1
+  obtain ⟨CQ', hCQ', hlemB⟩ := hlemB' ht0 ht1
+  obtain ⟨CQj, hCQj, hlemJ⟩ := habStepZeroSmall_jPot ha14 ha3 h1 h2 hs1 ht0 ht1
+  obtain ⟨C', hC'', hZav⟩ := lintegral_rot_zDer_le ht0 ht1
+  obtain ⟨Cq, hCq, cq, hcq, Tq, _hTq, hQ⟩ := habSrcQ_good ht0 ht1.le
   have hR : R₀ < 1 := hR'
   obtain ⟨J0f, hJ0f⟩ := exists_cut_fun
   obtain ⟨Kf, hKf⟩ := exists_dyadic_fun
-  refine ⟨CA, CQ, CQ', CQj, C', Cq, cq, max Tq 8, hcq, le_max_right _ _, ?_⟩
+  refine ⟨CA, CQ, CQ', CQj, C', Cq, hCA, hCQ, hCQ', hCQj, hC'', hCq, cq, max Tq 8, hcq,
+    le_max_right _ _, ?_⟩
   intro P₁ P₂ hP₁ hP₂ hg0₁ hg₁ hg0₂ hg₂ ψ hψ1 hψ0 hψb hAm₁ hAm₂ rq Rq hd₁ hd₂ hrR hRq hv0₁ hv₁
     hv0₂ hv₂ hfA hfd0 hfg hfA₁ hfA₂ hfc₁ hfc₂ hfcg₁ hfcg₂ hfj hD T hT ρ δ ηq lam SA M K ε₀ εj ε Sq
     E G β mA hηq hlam hδ hSA hM hK hε₀0 hεj0 hε0 hSq0

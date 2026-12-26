@@ -107,7 +107,8 @@ example {s a : ℝ} (ha14 : 1 / 4 < a) (ha3 : a < 1 / 3)
     {θ : 𝓢(R3, ℂ)} {Rθ : ℝ} (hθ : ∀ x ∈ ball (0 : R3) 2, θ x = 1)
     (hθs : ∀ x, Rθ < ‖x‖ → θ x = 0) :
     ∃ C : ℝ, 0 ≤ C ∧ ∃ CA' CZ : ℝ≥0∞, CA' ≠ ⊤ ∧ CZ ≠ ⊤ ∧ ∀ {t : ℝ}, 0 < t → t < 1 →
-    ∃ CA CQ CQ' CQj C' Cq : ℝ≥0∞, ∃ cq T₀ : ℝ, 0 < cq ∧ 8 ≤ T₀ ∧
+    ∃ CA CQ CQ' CQj C' Cq : ℝ≥0∞, CA ≠ ⊤ ∧ CQ ≠ ⊤ ∧ CQ' ≠ ⊤ ∧ CQj ≠ ⊤ ∧ C' ≠ ⊤ ∧ Cq ≠ ⊤ ∧
+    ∃ cq T₀ : ℝ, 0 < cq ∧ 8 ≤ T₀ ∧
       ∀ {P₁ P₂ : MagPot} (hP₁ : MagCoeff P₁ R₀) (hP₂ : MagCoeff P₂ R₀)
         (hg0₁ : MemLp P₁.g0 3 μB) (hg₁ : ∀ j, MemLp (P₁.g j) 3 μB)
         (hg0₂ : MemLp P₂.g0 3 μB) (hg₂ : ∀ j, MemLp (P₂.g j) 3 μB)
