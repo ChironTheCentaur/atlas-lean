@@ -307,4 +307,175 @@ theorem qGi_eq_slab {k : ℕ} (hk : 1 ≤ k) {g : Fin 3 → R3 → ℂ} (hg : �
   linear_combination (2 * Real.pi * Complex.I) * (inner ℝ ξ (habE i) : ℝ) * 𝓕 (g i) ξ * e.symm
 
 
+/-! ### Dyadic split of the amplitude band `b_{[B, λ)}` -/
+
+theorem exists_band {B : ℝ} (hB : 0 < B) (lam : ℝ) : ∃ M : ℕ, lam ≤ B * 2 ^ M := by
+  obtain ⟨M, hM⟩ := pow_unbounded_of_one_lt (lam / B) (by norm_num : (1 : ℝ) < 2)
+  refine ⟨M, ?_⟩
+  rw [div_lt_iff₀ hB] at hM
+  linarith [mul_comm B ((2 : ℝ) ^ M)]
+
+open Classical in
+/-- The number of dyadic bands `[B 2^m, B 2^{m+1})` needed to reach `λ`. -/
+def nBand (B lam : ℝ) : ℕ := if h : ∃ M : ℕ, lam ≤ B * 2 ^ M then Nat.find h else 0
+
+theorem le_nBand {B : ℝ} (hB : 0 < B) (lam : ℝ) : lam ≤ B * 2 ^ nBand B lam := by
+  classical
+  have h := exists_band hB lam
+  simp only [nBand, h, ↓reduceDIte]
+  exact Nat.find_spec h
+
+theorem lt_of_lt_nBand {B lam : ℝ} (hB : 0 < B) {m : ℕ} (hm : m < nBand B lam) :
+    B * 2 ^ m < lam := by
+  classical
+  have h := exists_band hB lam
+  simp only [nBand, h, ↓reduceDIte] at hm
+  exact not_le.1 (Nat.find_min h hm)
+
+/-- The band edges `c₁ = B 2^m`, `c₂ = min (B 2^{m+1}) λ`. -/
+def bandHi (B lam : ℝ) (m : ℕ) : ℝ := min (B * 2 ^ (m + 1)) lam
+
+theorem bBand_eq_sum {B lam : ℝ} (hB : 0 < B) (hBl : B ≤ lam) (b : R3 → ℂ) :
+    bBand B lam b = ∑ m ∈ Finset.range (nBand B lam), bBand (B * 2 ^ m) (bandHi B lam m) b := by
+  set f : ℕ → R3 → ℂ := fun m => lpLow (min (B * 2 ^ m) lam) b
+  have hs := Finset.sum_range_sub f (nBand B lam)
+  have hM : f (nBand B lam) = lpLow lam b := by
+    simp only [f, min_eq_right (le_nBand hB lam)]
+  have h0 : f 0 = lpLow B b := by simp only [f, pow_zero, mul_one, min_eq_left hBl]
+  rw [hM, h0] at hs
+  rw [bBand, ← hs]
+  refine Finset.sum_congr rfl fun m hm => ?_
+  have hlt := lt_of_lt_nBand hB (Finset.mem_range.1 hm)
+  simp only [f, bBand, bandHi, min_eq_left hlt.le]
+
+theorem tri_sum_mid {f w : R3 → ℂ} {ι : Type*} (s : Finset ι) {β : ι → R3 → ℂ}
+    (hf : Integrable f) (hβ : ∀ m, MemLp (β m) ⊤ volume) (hw : MemLp w ⊤ volume) :
+    tri f (∑ m ∈ s, β m) w = ∑ m ∈ s, tri f (β m) w := by
+  unfold tri
+  rw [← integral_finsetSum s fun m _ => integrable_tri hf (hβ m) hw]
+  congr 1; funext x
+  rw [Finset.sum_apply, Finset.mul_sum, Finset.sum_mul]
+
+/-! ### One `(k, j)` term of `V` -/
+
+open MathlibExt.Analysis.Scattering.UnboundedMagneticAqPieceIII3D
+
+/-- The `m`-th dyadic band term of `V`, with the derivative moved onto `q`. -/
+def termV (τ : ℝ) (F : HabFrame) (J : ℕ) (g0 : R3 → ℂ) (g : Fin 3 → R3 → ℂ) (b : R3 → ℂ)
+    (v : 𝓢(R3, ℂ)) (k j : ℕ) (c1 c2 : ℝ) : ℂ :=
+  tri (qLad k g0) (bBand c1 c2 b) (vCut (modSet τ F J j) v) + ∑ i,
+    tri (mcutD (qm k) ((2 : ℝ) ^ k) (g i) i) (bBand c1 c2 b) (vCut (modSet τ F J j) v)
+
+theorem aqKJ_V_eq {τ B : ℝ} (hB : 0 < B) {k : ℕ} (hBl : B ≤ (2 : ℝ) ^ k) (F : HabFrame) (J : ℕ)
+    {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ} (hg0 : Integrable g0) (hg : ∀ i, Integrable (g i))
+    {b : R3 → ℂ} (hb : Integrable b) (hbd : Differentiable ℝ b) (hb' : Integrable (fderiv ℝ b))
+    {db : Fin 3 → R3 → ℂ} (hdb : ∀ i, db i = fun x => fderiv ℝ b x (habE i)) (v : 𝓢(R3, ℂ))
+    (j : ℕ) :
+    aqKJ τ F J g0 g (bBand B ((2 : ℝ) ^ k) b) (fun i => bBand B ((2 : ℝ) ^ k) (db i)) v k j =
+      ∑ m ∈ Finset.range (nBand B ((2 : ℝ) ^ k)),
+        termV τ F J g0 g b v k j (B * 2 ^ m) (bandHi B ((2 : ℝ) ^ k) m) := by
+  have hl : (0 : ℝ) < 2 ^ k := by positivity
+  have hw := memLp_top_vCut (measurableSet_modSet τ F J j) v
+  have hβ : ∀ m, MemLp (bBand (B * 2 ^ m) (bandHi B ((2 : ℝ) ^ k) m) b) ⊤ volume := fun m =>
+    memLp_top_bBand (by positivity) (lt_min (by positivity) hl) hb
+  rw [aqKJ_band_eq hB hl F J hg hb hbd hb' hdb v k j, bBand_eq_sum hB hBl b,
+    tri_sum_mid _ (integrable_qLad k hg0) hβ hw]
+  have hsi : ∀ i, tri (mcutD (qm k) ((2 : ℝ) ^ k) (g i) i)
+      (∑ m ∈ Finset.range (nBand B ((2 : ℝ) ^ k)), bBand (B * 2 ^ m) (bandHi B ((2 : ℝ) ^ k) m) b)
+        (vCut (modSet τ F J j) v) = ∑ m ∈ Finset.range (nBand B ((2 : ℝ) ^ k)),
+          tri (mcutD (qm k) ((2 : ℝ) ^ k) (g i) i) (bBand (B * 2 ^ m) (bandHi B ((2 : ℝ) ^ k) m) b)
+            (vCut (modSet τ F J j) v) := fun i =>
+    tri_sum_mid _ (integrable_fourierInv_dMul_piece _ hl (qm k) (hg i)) hβ hw
+  simp_rw [hsi]
+  rw [Finset.sum_comm, ← Finset.sum_add_distrib]
+  rfl
+
+/-- The `q`-side factor of one band on the frame `F`: `‖P^{e₁}_{≤ν} P_λ f‖₃` summed over the four `q`-parts. -/
+def slabQ (F : HabFrame) (ν lam : ℝ) (g0 : R3 → ℂ) (g : Fin 3 → R3 → ℂ) : ℝ≥0∞ :=
+  eLpNorm (avgOp (slabM ν lam) (e1S F) (fq0 lam g0)) 3 volume +
+    ∑ i, eLpNorm (avgOp (slabM ν lam) (e1S F) (fqi lam g i)) 3 volume
+
+theorem integrable_fq0 {lam : ℝ} (hlam : 0 < lam) {g0 : R3 → ℂ} (hg0 : Integrable g0) :
+    Integrable (fq0 lam g0) :=
+  (integrable_lpLow (by positivity) hg0).sub (integrable_lpLow (by positivity) hg0)
+
+theorem integrable_fqi {lam : ℝ} (hlam : 0 < lam) {g : Fin 3 → R3 → ℂ}
+    (hg : ∀ i, Integrable (g i)) (i : Fin 3) : Integrable (fqi lam g i) :=
+  (integrable_fourierInv_dMul_piece _ (by positivity) lpBump (hg i)).sub
+    (integrable_fourierInv_dMul_piece _ (by positivity) lpBump (hg i))
+
+/-- **One band term for `k ≥ 1`**: `‖termV‖ ≤ slabQ · ‖b_{[c₁,c₂)}‖₂ ‖w‖₆` with the slab radius
+`ν = nuS μ_j c₁ c₂`. -/
+theorem termV_le {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) {J j : ℕ} (hjJ : j ≤ J) {k : ℕ} (hk : 1 ≤ k)
+    {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ} (hg0 : Integrable g0) (hg : ∀ i, Integrable (g i))
+    {b : R3 → ℂ} (hb : Integrable b) {c1 c2 : ℝ} (h1 : 0 < c1) (h2 : 0 < c2) (v : 𝓢(R3, ℂ)) :
+    ‖termV τ F J g0 g b v k j c1 c2‖ₑ ≤
+      slabQ F (nuS (habLev τ j) c1 c2) ((2 : ℝ) ^ k) g0 g *
+        (eLpNorm (bBand c1 c2 b) 2 volume * eLpNorm (vCut (modSet τ F J j) v) 6 volume) := by
+  unfold termV
+  have hl : (0 : ℝ) < 2 ^ k := by positivity
+  have hS := measurableSet_modSet τ F J j
+  have hSm := fun ζ (hζ : ζ ∈ modSet τ F J j) => habMod_le_of_mem_modSet hjJ hζ
+  have hm0 : 0 ≤ habLev τ j := (habLev_pos hτ j).le
+  set ν := nuS (habLev τ j) c1 c2
+  have hν : 0 < ν := nuS_pos hm0 h2
+  set w := vCut (modSet τ F J j) v
+  set β := bBand c1 c2 b
+  have hβm : AEStronglyMeasurable β volume := (memLp_top_bBand h1 h2 hb).aestronglyMeasurable
+  have hwm : AEStronglyMeasurable w volume := (memLp_top_vCut hS v).aestronglyMeasurable
+  have e0 : qLad k g0 = 𝓕⁻ (qG0 k g0) := by rw [qLad_eq_mcut]; rfl
+  have ei : ∀ i, mcutD (qm k) ((2 : ℝ) ^ k) (g i) i = 𝓕⁻ (qGi k g i) := fun i => rfl
+  have h0 : tri (qLad k g0) β w = tri (avgOp (slabM ν ((2 : ℝ) ^ k)) (e1S F)
+      (fq0 ((2 : ℝ) ^ k) g0)) β w := by
+    rw [e0]
+    exact tri_slab_eq (integrable_qG0 k hg0) hb (integrable_fq0 hl hg0) h1 h2 hl
+      (qG0_eq_slab hk hg0) hS hm0 hSm v
+  have hi : ∀ i, tri (mcutD (qm k) ((2 : ℝ) ^ k) (g i) i) β w =
+      tri (avgOp (slabM ν ((2 : ℝ) ^ k)) (e1S F) (fqi ((2 : ℝ) ^ k) g i)) β w := fun i => by
+    rw [ei]
+    exact tri_slab_eq (integrable_qGi k hg i) hb (integrable_fqi hl hg i) h1 h2 hl
+      (qGi_eq_slab hk hg i) hS hm0 hSm v
+  have hA := avgMult_slabM hν hl
+  have hT : ∀ f : R3 → ℂ, Integrable f →
+      ‖tri (avgOp (slabM ν ((2 : ℝ) ^ k)) (e1S F) f) β w‖ₑ ≤
+        eLpNorm (avgOp (slabM ν ((2 : ℝ) ^ k)) (e1S F) f) 3 volume *
+          (eLpNorm β 2 volume * eLpNorm w 6 volume) := fun f hf =>
+    tri_le' (HabermanAvgInterp3D.continuous_fourierInv_of_integrable
+      (hA.integrable_mul (e1S F) hf)).aestronglyMeasurable hβm hwm
+  rw [h0]
+  simp_rw [hi]
+  calc ‖tri (avgOp (slabM ν ((2 : ℝ) ^ k)) (e1S F) (fq0 ((2 : ℝ) ^ k) g0)) β w +
+        ∑ i, tri (avgOp (slabM ν ((2 : ℝ) ^ k)) (e1S F) (fqi ((2 : ℝ) ^ k) g i)) β w‖ₑ
+      ≤ ‖tri (avgOp (slabM ν ((2 : ℝ) ^ k)) (e1S F) (fq0 ((2 : ℝ) ^ k) g0)) β w‖ₑ +
+        ∑ i, ‖tri (avgOp (slabM ν ((2 : ℝ) ^ k)) (e1S F) (fqi ((2 : ℝ) ^ k) g i)) β w‖ₑ :=
+        (eNorm_add_le _ _).trans (add_le_add le_rfl (eNorm_sum_le _ _))
+    _ ≤ _ := by
+        unfold slabQ
+        rw [add_mul, Finset.sum_mul]
+        exact add_le_add (hT _ (integrable_fq0 hl hg0))
+          (Finset.sum_le_sum fun i _ => hT _ (integrable_fqi hl hg i))
+
+/-- The `q`-side factor at `k = 0` (no annulus, no slab). -/
+def q0V (g0 : R3 → ℂ) (g : Fin 3 → R3 → ℂ) : ℝ≥0∞ :=
+  eLpNorm (qLad 0 g0) 3 volume + ∑ i, eLpNorm (mcutD (qm 0) ((2 : ℝ) ^ 0) (g i) i) 3 volume
+
+theorem termV_zero_le {τ : ℝ} (F : HabFrame) (J j : ℕ) {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ}
+    (hg0 : Integrable g0) (hg : ∀ i, Integrable (g i)) {b : R3 → ℂ} (hb : Integrable b)
+    {c1 c2 : ℝ} (h1 : 0 < c1) (h2 : 0 < c2) (v : 𝓢(R3, ℂ)) :
+    ‖termV τ F J g0 g b v 0 j c1 c2‖ₑ ≤
+      q0V g0 g * (eLpNorm (bBand c1 c2 b) 2 volume * eLpNorm (vCut (modSet τ F J j) v) 6 volume) := by
+  have hS := measurableSet_modSet τ F J j
+  set w := vCut (modSet τ F J j) v
+  set β := bBand c1 c2 b
+  have hβm : AEStronglyMeasurable β volume := (memLp_top_bBand h1 h2 hb).aestronglyMeasurable
+  have hwm : AEStronglyMeasurable w volume := (memLp_top_vCut hS v).aestronglyMeasurable
+  unfold termV q0V
+  rw [add_mul, Finset.sum_mul]
+  refine (eNorm_add_le _ _).trans (add_le_add ?_ ((eNorm_sum_le _ _).trans
+    (Finset.sum_le_sum fun i _ => ?_)))
+  · exact tri_le' (integrable_qLad 0 hg0).aestronglyMeasurable hβm hwm
+  · exact tri_le' (integrable_fourierInv_dMul_piece _ (by positivity) (qm 0) (hg i)).aestronglyMeasurable
+      hβm hwm
+
+
 end MathlibExt.Analysis.Scattering.HabermanAvgPieceV3D
