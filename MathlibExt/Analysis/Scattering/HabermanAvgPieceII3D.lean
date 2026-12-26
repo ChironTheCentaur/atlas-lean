@@ -652,4 +652,46 @@ theorem lintegral_rot_qFac_le (F : HabFrame) {τ ν : ℝ} (hτ : 0 < τ) (hν0 
     exact lintegral_rot_cutL2_le F hτ hν0 hντ hlam (integrable_qGi k hg i) (memLp_two_qGi k hg i)
       (continuous_qGi k hg i).measurable (hs (hsi i))
 
+/-! ### Piece `II` on any frame, with a frame-dependent constant -/
+
+/-- The modulation of the `q`-side cut of the `(k, j)` term of `II`. -/
+def nuII (τ : ℝ) (j : ℕ) : ℝ := habLev τ j + 4 * Real.pi * habLev τ j
+
+/-- The constant of `II` on the frame `F`: `‖II‖ ≤ YII · X^{1/2}` for every `v`. -/
+def YII (τ : ℝ) (F : HabFrame) (K J : ℕ) (ε : ℝ) (g0 : R3 → ℂ) (g : Fin 3 → R3 → ℂ)
+    (b : R3 → ℂ) : ℝ≥0∞ :=
+  ∑ k ∈ Finset.range (K + 1), ∑ j ∈ Finset.range (J + 1),
+    if isI ε τ k j then 0 else
+      qFac τ F (nuII τ j) k g0 g * (kLow * eLpNorm b ⊤ volume) * shellR τ J j
+
+theorem eLpNorm_lpLow_top_le {N : ℝ} (hN : 0 < N) {b : R3 → ℂ} (hb : Integrable b) :
+    eLpNorm (lpLow N b) ⊤ volume ≤ kLow * eLpNorm b ⊤ volume := by
+  rw [eLpNorm_exponent_top]
+  all_goals first
+    | exact eLpNormEssSup_le_of_ae_eNorm_bound (Filter.Eventually.of_forall (enorm_lpLow_le hN hb))
+    | exact (continuous_lpLow hN hb).aestronglyMeasurable
+
+/-- **Piece `II` on any frame**: `‖aqII‖ ≤ YII · X^{1/2}`. -/
+theorem aqII_le_frame {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (K J : ℕ) (ε : ℝ) {g0 : R3 → ℂ}
+    {g : Fin 3 → R3 → ℂ} (hg0 : Integrable g0) (hg : ∀ i, Integrable (g i)) {b : R3 → ℂ}
+    (hb : Integrable b) (hbd : Differentiable ℝ b) (hb' : Integrable (fderiv ℝ b))
+    {db : Fin 3 → R3 → ℂ} (hdb : ∀ i, db i = fun x => fderiv ℝ b x (habE i)) (v : 𝓢(R3, ℂ)) :
+    ‖aqII τ F K J ε g0 g b db v‖ₑ ≤ YII τ F K J ε g0 g b * habX τ F (1 / 2) v ^ (1 / 2 : ℝ) := by
+  unfold aqII YII
+  rw [Finset.sum_mul]
+  refine (eNorm_sum_le _ _).trans (Finset.sum_le_sum fun k _ => ?_)
+  rw [Finset.sum_mul]
+  refine (eNorm_sum_le _ _).trans (Finset.sum_le_sum fun j hj => ?_)
+  have hjJ : j ≤ J := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
+  split_ifs with h
+  · simp
+  · have hN : 0 < habLev τ j := by unfold habLev; positivity
+    refine (aqKJ_II_le hτ F hjJ k hg0 hg hb hbd hb' hdb v).trans ?_
+    have hE := eLpNorm_lpLow_top_le hN hb
+    calc qFac τ F (nuII τ j) k g0 g * eLpNorm (lpLow (habLev τ j) b) ⊤ volume *
+          (shellR τ J j * habX τ F (1 / 2) v ^ (1 / 2 : ℝ))
+        ≤ qFac τ F (nuII τ j) k g0 g * (kLow * eLpNorm b ⊤ volume) *
+          (shellR τ J j * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) := by gcongr
+      _ = _ := by ring
+
 end MathlibExt.Analysis.Scattering.HabermanAvgPieceII3D
