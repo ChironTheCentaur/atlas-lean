@@ -700,14 +700,19 @@ theorem aqII_le_frame {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (K J : ℕ) (ε :
 def qSum (k : ℕ) (g0 : R3 → ℂ) (g : Fin 3 → R3 → ℂ) : ℝ≥0∞ :=
   eLpNorm (qLad k g0) 2 volume + ∑ i, eLpNorm (mcutD (qm k) ((2 : ℝ) ^ k) (g i) i) 2 volume
 
+/-- The `q`-side of `YII` over the ladder steps `k ∈ s`, without the amplitude. -/
+def YqS (τ : ℝ) (F : HabFrame) (s : Finset ℕ) (J : ℕ) (ε : ℝ) (g0 : R3 → ℂ)
+    (g : Fin 3 → R3 → ℂ) : ℝ≥0∞ :=
+  ∑ k ∈ s, ∑ j ∈ Finset.range (J + 1),
+    if isI ε τ k j then 0 else qFac τ F (nuII τ j) k g0 g * shellR τ J j
+
 /-- The `q`-side of `YII`, without the amplitude. -/
 def Yq (τ : ℝ) (F : HabFrame) (K J : ℕ) (ε : ℝ) (g0 : R3 → ℂ) (g : Fin 3 → R3 → ℂ) : ℝ≥0∞ :=
-  ∑ k ∈ Finset.range (K + 1), ∑ j ∈ Finset.range (J + 1),
-    if isI ε τ k j then 0 else qFac τ F (nuII τ j) k g0 g * shellR τ J j
+  YqS τ F (Finset.range (K + 1)) J ε g0 g
 
 theorem YII_eq (τ : ℝ) (F : HabFrame) (K J : ℕ) (ε : ℝ) (g0 : R3 → ℂ) (g : Fin 3 → R3 → ℂ)
     (b : R3 → ℂ) : YII τ F K J ε g0 g b = Yq τ F K J ε g0 g * (kLow * eLpNorm b ⊤ volume) := by
-  unfold YII Yq
+  unfold YII Yq YqS
   rw [Finset.sum_mul]
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [Finset.sum_mul]
@@ -770,12 +775,13 @@ theorem isI_zero {ε τ : ℝ} {J j : ℕ} (hjJ : j ≤ J) (hJlow : cutA ε 1 τ
 theorem nuII_nonneg {τ : ℝ} (hτ : 0 < τ) (j : ℕ) : 0 ≤ nuII τ j := by
   unfold nuII habLev; have := Real.pi_pos; positivity
 
-/-- **The rotation average of the `q`-side of `II`** (`4π 2^K ≤ τ/4`, `A(1) ≤ μ_J`). -/
-theorem lintegral_rot_Yq_le (F : HabFrame) {τ ε : ℝ} (hτ : 0 < τ) (hε : ε ≤ 1 / 2) {K J : ℕ}
-    (hK : 4 * Real.pi * 2 ^ K ≤ τ / 4) (hJlow : cutA ε 1 τ ≤ habLev τ J) {g0 : R3 → ℂ}
+/-- **The rotation average of the `q`-side of `II`** (steps with `4π 2^k ≤ τ/4`, `A(1) ≤ μ_J`). -/
+theorem lintegral_rot_YqS_le (F : HabFrame) {τ ε : ℝ} (hτ : 0 < τ) (hε : ε ≤ 1 / 2)
+    {s : Finset ℕ} {J : ℕ} (hs : ∀ k ∈ s, 4 * Real.pi * 2 ^ k ≤ τ / 4)
+    (hJlow : cutA ε 1 τ ≤ habLev τ J) {g0 : R3 → ℂ}
     {g : Fin 3 → R3 → ℂ} (hg0 : Integrable g0) (hg : ∀ i, Integrable (g i)) :
-    ∫⁻ U, Yq τ (F.map (rotU U)) K J ε g0 g ∂rotRho ≤
-      ∑ k ∈ Finset.range (K + 1), ∑ j ∈ Finset.range (J + 1),
+    ∫⁻ U, YqS τ (F.map (rotU U)) s J ε g0 g ∂rotRho ≤
+      ∑ k ∈ s, ∑ j ∈ Finset.range (J + 1),
         if isI ε τ k j then 0 else
           ENNReal.ofReal (32 * (nuII τ j / (2 * Real.pi * 2 ^ k)) ^ 2) ^ (1 / 2 : ℝ) *
             qSum k g0 g * shellR τ J j := by
@@ -785,12 +791,11 @@ theorem lintegral_rot_Yq_le (F : HabFrame) {τ ε : ℝ} (hτ : 0 < τ) (hε : �
     by_cases h : isI ε τ k j
     · simp only [h, ↓reduceIte]; exact measurable_const
     · simp only [h, ↓reduceIte]; exact (measurable_qFac_rot F τ _ k hg0 hg).mul_const _
-  unfold Yq
+  unfold YqS
   rw [lintegral_finsetSum _ fun k _ => Finset.measurable_sum _ fun j _ => hm k j]
   refine Finset.sum_le_sum fun k hk => ?_
   rw [lintegral_finsetSum _ fun j _ => hm k j]
   refine Finset.sum_le_sum fun j hj => ?_
-  have hkK : k ≤ K := Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
   have hjJ : j ≤ J := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
   by_cases h : isI ε τ k j
   · simp [h]
@@ -799,10 +804,7 @@ theorem lintegral_rot_Yq_le (F : HabFrame) {τ ε : ℝ} (hτ : 0 < τ) (hε : �
       rcases Nat.eq_zero_or_pos k with h0 | h0
       · exact absurd (h0 ▸ isI_zero hjJ hJlow hτ) h
       · exact h0
-    have hkτ : 4 * Real.pi * 2 ^ k ≤ τ / 4 := le_trans (by
-      have := Real.pi_pos
-      gcongr
-      norm_num) hK
+    have hkτ : 4 * Real.pi * 2 ^ k ≤ τ / 4 := hs k hk
     rw [lintegral_mul_const _ (measurable_qFac_rot F τ _ k hg0 hg)]
     exact mul_le_mul_left (lintegral_rot_qFac_le F hτ (nuII_nonneg hτ j)
       (nuII_le_of_not_isI hε hτ hkτ h) hk1 hkτ hg0 hg) _
@@ -1079,25 +1081,30 @@ theorem qSum_le {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) (k : ℕ) {ρ : ℝ} (h�
 
 /-- **Piece `II`, rotation-averaged, with its rate** (`4π 2^K ≤ τ/4`, `A(1) ≤ μ_J ≤ 1`):
 `∫_U Yq ≤ Dq · rateII`, and `rateII t τ ≍ τ^{-3t/4} + τ^{-1/2}`. -/
-theorem lintegral_rot_Yq_rate (F : HabFrame) {t ε τ : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1)
+theorem lintegral_rot_YqS_rate (F : HabFrame) {t ε τ : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1)
     (hε : ε ≤ 1 / 8) (hτ : 0 < τ) {K J : ℕ} (hK : 4 * Real.pi * 2 ^ K ≤ τ / 4)
+    {s : Finset ℕ} (hsK : s ⊆ Finset.range (K + 1))
     (hJ : habLev τ J ≤ 1) (hJlow : cutA ε 1 τ ≤ habLev τ J) {ρ : ℝ} (hρ : ρ ≤ 1)
     {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ} (hg0 : Integrable g0) (hg0m : Measurable g0)
     (hs0 : Function.support g0 ⊆ Metric.closedBall 0 ρ) (hg : ∀ i, Integrable (g i))
     (hgm : ∀ i, Measurable (g i)) (hs : ∀ i, Function.support (g i) ⊆ Metric.closedBall 0 ρ) :
-    ∫⁻ U, Yq τ (F.map (rotU U)) K J ε g0 g ∂rotRho ≤
+    ∫⁻ U, YqS τ (F.map (rotU U)) s J ε g0 g ∂rotRho ≤
       Dq t g0 g * ENNReal.ofReal (rateII t τ) := by
   have hpi := Real.pi_pos
   have h3 := Real.pi_gt_three
   have hKτ : (2 : ℝ) ^ K ≤ τ := by
     have : (0 : ℝ) ≤ 2 ^ K := by positivity
     nlinarith
-  refine (lintegral_rot_Yq_le F hτ (by linarith) hK hJlow hg0 hg).trans ?_
+  have hsτ : ∀ k ∈ s, 4 * Real.pi * 2 ^ k ≤ τ / 4 := fun k hk => le_trans (by
+    have hkK := Nat.lt_succ_iff.1 (Finset.mem_range.1 (hsK hk))
+    gcongr
+    norm_num) hK
+  refine (lintegral_rot_YqS_le F hτ (by linarith) hsτ hJlow hg0 hg).trans ?_
   have hnn : ∀ k j, 0 ≤ (if isI ε τ k j then 0 else tR τ J t k j) := by
     intro k j; split_ifs
     · exact le_rfl
     · unfold tR nuII habLev; split_ifs <;> positivity
-  calc _ ≤ ∑ k ∈ Finset.range (K + 1), ∑ j ∈ Finset.range (J + 1),
+  calc _ ≤ ∑ k ∈ s, ∑ j ∈ Finset.range (J + 1),
         Dq t g0 g * ENNReal.ofReal (if isI ε τ k j then 0 else tR τ J t k j) := by
         refine Finset.sum_le_sum fun k _ => Finset.sum_le_sum fun j _ => ?_
         by_cases h : isI ε τ k j
@@ -1121,12 +1128,27 @@ theorem lintegral_rot_Yq_rate (F : HabFrame) {t ε τ : ℝ} (ht0 : 0 < t) (ht1 
                 unfold tR
                 rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity)]
                 ring
-    _ = Dq t g0 g * ENNReal.ofReal (∑ k ∈ Finset.range (K + 1), ∑ j ∈ Finset.range (J + 1),
+    _ = Dq t g0 g * ENNReal.ofReal (∑ k ∈ s, ∑ j ∈ Finset.range (J + 1),
           (if isI ε τ k j then 0 else tR τ J t k j)) := by
         rw [ENNReal.ofReal_sum_of_nonneg fun k _ => Finset.sum_nonneg fun j _ => hnn k j,
           Finset.mul_sum]
         refine Finset.sum_congr rfl fun k _ => ?_
         rw [ENNReal.ofReal_sum_of_nonneg fun j _ => hnn k j, Finset.mul_sum]
-    _ ≤ _ := by gcongr; exact sum_tR_le ht0 ht1 hε hτ hKτ hJ
+    _ ≤ _ := by
+        gcongr
+        refine le_trans (Finset.sum_le_sum_of_subset_of_nonneg hsK fun k _ _ =>
+          Finset.sum_nonneg fun j _ => hnn k j) ?_
+        exact sum_tR_le ht0 ht1 hε hτ hKτ hJ
+
+/-- **Piece `II`, rotation-averaged, all of the ladder** (`4π 2^K ≤ τ/4`). -/
+theorem lintegral_rot_Yq_rate (F : HabFrame) {t ε τ : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1)
+    (hε : ε ≤ 1 / 8) (hτ : 0 < τ) {K J : ℕ} (hK : 4 * Real.pi * 2 ^ K ≤ τ / 4)
+    (hJ : habLev τ J ≤ 1) (hJlow : cutA ε 1 τ ≤ habLev τ J) {ρ : ℝ} (hρ : ρ ≤ 1)
+    {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ} (hg0 : Integrable g0) (hg0m : Measurable g0)
+    (hs0 : Function.support g0 ⊆ Metric.closedBall 0 ρ) (hg : ∀ i, Integrable (g i))
+    (hgm : ∀ i, Measurable (g i)) (hs : ∀ i, Function.support (g i) ⊆ Metric.closedBall 0 ρ) :
+    ∫⁻ U, Yq τ (F.map (rotU U)) K J ε g0 g ∂rotRho ≤
+      Dq t g0 g * ENNReal.ofReal (rateII t τ) :=
+  lintegral_rot_YqS_rate F ht0 ht1 hε hτ hK subset_rfl hJ hJlow hρ hg0 hg0m hs0 hg hgm hs
 
 end MathlibExt.Analysis.Scattering.HabermanAvgPieceII3D
