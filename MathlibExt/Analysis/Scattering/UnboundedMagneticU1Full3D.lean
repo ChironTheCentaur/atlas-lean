@@ -185,4 +185,95 @@ theorem habU1_full {a s : ℝ} (ha14 : 1 / 4 < a) (ha3 : a < 1 / 3) (h1 : 1 - 2 
         dyConst s a * (A3 + D3) * (Xu * Xv) + S5 * Lb * (C13 + L) * D3 * (Xu * Xv) := le_self_add
     _ = _ := by ring
 
+/-! ### MR3a: high frequencies of `A` drop out of the low–low term -/
+
+theorem phase_add' (s t : ℝ) : phase (s + t) = phase s * phase t := by
+  simp only [phase, ← Complex.exp_add]; congr 1; push_cast; ring
+
+theorem conj_phase (t : ℝ) : conj (phase t) = phase (-t) := by
+  simp only [phase, ← Complex.exp_conj, map_mul, Complex.conj_ofReal, Complex.conj_I]
+  congr 1; push_cast; ring
+
+/-- **Triple Fubini**: `∫ A (𝓕⁻a) conj(𝓕⁻b) = ∫∫ a(η) conj b(ζ) 𝓕A(ζ − η)` for `A, a, b ∈ L¹`. -/
+theorem integral_mul_fourierInv_conj {A a b : R3 → ℂ} (hA : Integrable A) (ha : Integrable a)
+    (hb : Integrable b) :
+    ∫ x, A x * 𝓕⁻ a x * conj (𝓕⁻ b x) =
+      ∫ p : R3 × R3, a p.1 * conj (b p.2) * 𝓕 A (p.2 - p.1) := by
+  set G : R3 → R3 × R3 → ℂ := fun x p =>
+    phase (-inner ℝ x (p.2 - p.1)) * (A x * (a p.1 * conj (b p.2)))
+  have hG : Integrable (Function.uncurry G) (volume.prod (volume.prod volume)) := by
+    have h0 : Integrable (fun q : R3 × (R3 × R3) => A q.1 * (a q.2.1 * conj (b q.2.2)))
+        (volume.prod (volume.prod volume)) := hA.mul_prod (ha.mul_prod
+          (Complex.conjCLE.toContinuousLinearMap.integrable_comp hb))
+    refine h0.bdd_mul (c := 1) ?_ ?_
+    · exact (continuous_phase.comp (by fun_prop :
+        Continuous fun q : R3 × (R3 × R3) => -inner ℝ q.1 (q.2.2 - q.2.1))).aestronglyMeasurable
+    · exact Filter.Eventually.of_forall fun q => (norm_phase _).le
+  have h1 : ∀ x, A x * 𝓕⁻ a x * conj (𝓕⁻ b x) = ∫ p, G x p := by
+    intro x
+    rw [fourierInv_eq_phase, fourierInv_eq_phase, ← integral_conj, mul_assoc,
+      ← integral_prod_mul, ← integral_const_mul]
+    refine integral_congr_ae (Filter.Eventually.of_forall fun p => ?_)
+    simp only [G, map_mul, conj_phase]
+    rw [show -inner ℝ x (p.2 - p.1) = inner ℝ p.1 x + -inner ℝ p.2 x by
+      rw [inner_sub_right, real_inner_comm x, real_inner_comm x]; ring, phase_add']
+    ring
+  have h2 : ∀ p : R3 × R3, ∫ x, G x p = a p.1 * conj (b p.2) * 𝓕 A (p.2 - p.1) := by
+    intro p
+    rw [fourier_eq_phase, ← integral_const_mul]
+    refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
+    simp only [G]; ring
+  calc ∫ x, A x * 𝓕⁻ a x * conj (𝓕⁻ b x) = ∫ x, ∫ p, G x p :=
+        integral_congr_ae (Filter.Eventually.of_forall h1)
+    _ = ∫ p, ∫ x, G x p := integral_integral_swap hG
+    _ = _ := integral_congr_ae (Filter.Eventually.of_forall h2)
+
+theorem integrable_lpLow {N : ℝ} (hN : 0 < N) {A : R3 → ℂ} (hA : Integrable A) :
+    Integrable (lpLow N A) := by
+  have : lpLow N A = convolution (lpKer N) A (ContinuousLinearMap.mul ℂ ℂ) volume := by
+    funext x; rw [lpLow_eq_conv hN hA, convolution_def]; rfl
+  rw [this]; exact (integrable_lpKer hN).integrable_convolution _ hA
+
+/-- `𝓕 (A_{≤N}) = b(·/N) 𝓕A` (Fourier inversion). -/
+theorem fourier_lpLow {N : ℝ} (hN : 0 < N) {A : R3 → ℂ} (hA : Integrable A) :
+    𝓕 (lpLow N A) = fun ξ => bumpF (N⁻¹ • ξ) * 𝓕 A ξ := by
+  have hc : Continuous fun ξ : R3 => bumpF (N⁻¹ • ξ) * 𝓕 A ξ :=
+    (contDiff_bumpF.continuous.comp (continuous_const_smul _)).mul
+      (VectorFourier.fourierIntegral_continuous Real.continuous_fourierChar
+        (by exact continuous_inner) hA)
+  have hF : 𝓕 (fun ξ : R3 => bumpF (N⁻¹ • ξ) * 𝓕 A ξ) = fun x => lpLow N A (-x) := by
+    funext x; rw [lpLow, Real.fourierInv_eq_fourier_neg, neg_neg]
+  refine hc.fourier_fourierInv_eq (integrable_piece hN lpBump hA) ?_
+  rw [hF]
+  exact (Measure.measurePreserving_neg volume).integrable_comp_of_integrable
+    (integrable_lpLow hN hA)
+
+/-- **MR3a (kill test)**: for `N ≥ τ`, `∫ A_{≤N} Q_l u conj(Q_l v) = ∫ A Q_l u conj(Q_l v)`. -/
+theorem integral_lpLow_habLow_eq {τ N : ℝ} (hτ : 0 < τ) (hN : τ ≤ N) (F : HabFrame)
+    {A : R3 → ℂ} (hA : Integrable A) (u v : 𝓢(R3, ℂ)) :
+    ∫ x, lpLow N A x * habLowPart τ F (𝓕 u : 𝓢(R3, ℂ)) x *
+        conj (habLowPart τ F (𝓕 v : 𝓢(R3, ℂ)) x) =
+      ∫ x, A x * habLowPart τ F (𝓕 u : 𝓢(R3, ℂ)) x *
+        conj (habLowPart τ F (𝓕 v : 𝓢(R3, ℂ)) x) := by
+  have hN0 : 0 < N := hτ.trans_le hN
+  have hS := measurableSet_habLow τ F
+  have ha := ((𝓕 u : 𝓢(R3, ℂ)).integrable (μ := volume)).indicator hS
+  have hb := ((𝓕 v : 𝓢(R3, ℂ)).integrable (μ := volume)).indicator hS
+  simp only [habLowPart]
+  rw [integral_mul_fourierInv_conj (integrable_lpLow hN0 hA) ha hb,
+    integral_mul_fourierInv_conj hA ha hb, fourier_lpLow hN0 hA]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun p => ?_)
+  by_cases h1 : p.1 ∈ habLow τ F
+  · by_cases h2 : p.2 ∈ habLow τ F
+    · have hd : ‖p.2 - p.1‖ ≤ N := by
+        have := norm_sub_le p.2 p.1
+        linarith [norm_le_of_mem_habLow hτ F h1, norm_le_of_mem_habLow hτ F h2]
+      have hb1 : bumpF (N⁻¹ • (p.2 - p.1)) = 1 := by
+        refine bumpF_eq_one ?_
+        rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hN0.le)]
+        exact (inv_mul_le_one₀ hN0).2 hd
+      simp only [hb1, one_mul]
+    · simp [Set.indicator_of_notMem h2]
+  · simp [Set.indicator_of_notMem h1]
+
 end MathlibExt.Analysis.Scattering.UnboundedMagneticUniformA3D
