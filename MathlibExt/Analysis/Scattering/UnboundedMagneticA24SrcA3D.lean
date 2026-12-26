@@ -136,10 +136,6 @@ theorem enorm_srcA_habAmp_le (θ : 𝓢(E3, ℂ)) :
         ampNorm τ (fun x => ψ' x * habAmp χ ψ (100 * T) U P r x) *
         (ENNReal.ofReal Cθ * habX τ (rotHabFrame U) (1 / 2) w) ^ (1 / 2 : ℝ) :=
     hAG.trans (by gcongr)
-  calc _ ≤ (‖∫ x, srcA2I P w' (schwartzConj a) x‖ₑ +
-      ‖∫ x, ∑ j, 2 * Complex.I * (P.A j x : ℂ) * sGrad (schwartzConj a) j x * w' x‖ₑ) +
-      ‖srcQ (gradDatum P) a w'‖ₑ + ‖∫ x, srcHighI τ (rotHabFrame U) P Alow b w' x‖ₑ +
-      ‖∫ x, conj (lapS a x) * w' x‖ₑ := le_rfl
-    _ ≤ _ := by gcongr
+  gcongr
 
 end MathlibExt.Analysis.Scattering.UnboundedMagneticA24SrcA3D
