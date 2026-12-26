@@ -7,6 +7,8 @@ module
 
 public import MathlibExt.Analysis.Scattering.UnboundedMagneticU1Full3D
 public import MathlibExt.Analysis.Scattering.UnboundedMagneticUniformQ3D
+public import MathlibExt.Analysis.Scattering.FourierPlancherelL1L2
+public import MathlibExt.Analysis.Scattering.UnboundedMagneticCGONorms3D
 
 /-!
 # Lemma U1(i) for the high frequencies of `A`, with decay (q step of Theorem A, rung Q6b)
@@ -32,6 +34,8 @@ open MathlibExt.Analysis.Scattering.HabermanAveragedBourgain3D
 open MathlibExt.Analysis.Scattering.HabermanDyadicSlob3D
 open MathlibExt.Analysis.Scattering.UnboundedMagneticUniformA3D
 open MathlibExt.Analysis.Scattering.UnboundedMagneticUniformQ3D
+open MathlibExt.Analysis.Scattering.FourierPlancherelL1L2
+open MathlibExt.Analysis.Scattering.UnboundedMagneticCGONorms3D
 
 local notation "R3" => EuclideanSpace ℝ (Fin 3)
 
@@ -311,5 +315,113 @@ theorem habU1_tail {a s : ℝ} (ha14 : 1 / 4 < a) (ha3 : a < 1 / 3) (h1 : 1 - 2 
         (ENNReal.ofReal (u1C a) * Wd * E * D3 * (Xu * Xv) +
           S5 * 2 * W * (C13 + L) * T * D3 * (Xu * Xv)) := le_self_add
     _ = _ := by ring
+
+/-! ### Q6b, low part: a bounded multiplier and Bernstein -/
+
+/-- Plancherel for a Schwartz function, `ℝ≥0∞` form. -/
+theorem lintegral_enorm_sq_schwartz (u : 𝓢(R3, ℂ)) :
+    ∫⁻ x, ‖u x‖ₑ ^ 2 = ∫⁻ ξ, ‖(𝓕 u : 𝓢(R3, ℂ)) ξ‖ₑ ^ 2 := by
+  have h2 : ∀ f : R3 → ℂ, MemLp f 2 → ∫⁻ x, ‖f x‖ₑ ^ 2 = ENNReal.ofReal (∫ x, ‖f x‖ ^ 2) :=
+    fun f hf => by
+      rw [ofReal_integral_eq_lintegral_ofReal (hf.integrable_norm_pow two_ne_zero)
+        (Filter.Eventually.of_forall fun _ => by positivity)]
+      congr 1; funext x; rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+  rw [h2 _ (u.memLp 2), h2 _ ((𝓕 u : 𝓢(R3, ℂ)).memLp 2), SchwartzMap.fourier_coe,
+    integral_norm_sq_fourier_eq u.integrable (u.memLp 2)]
+
+/-- **A bounded multiplier**: `τ |∫ f u conj v| ≤ M X(u)^½ X(v)^½` when `‖f‖ ≤ M` everywhere. -/
+theorem enorm_pair_le_of_bdd {τ : ℝ} (hτ : 0 < τ) (F : HabFrame) {f : R3 → ℂ}
+    {M : ℝ≥0∞} (hM : ∀ x, ‖f x‖ₑ ≤ M) (u v : 𝓢(R3, ℂ)) :
+    ENNReal.ofReal τ * ‖∫ x, f x * u x * conj (v x)‖ₑ ≤
+      M * (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) := by
+  set a := ∫⁻ x, ‖u x‖ₑ ^ 2
+  set b := ∫⁻ x, ‖v x‖ₑ ^ 2
+  have hum : AEMeasurable (fun x => ‖u x‖ₑ) volume := u.continuous.eNorm.aemeasurable
+  have hvm : AEMeasurable (fun x => ‖v x‖ₑ) volume := v.continuous.eNorm.aemeasurable
+  have hCS : ∫⁻ x, ‖u x‖ₑ * ‖v x‖ₑ ≤ a ^ (1 / 2 : ℝ) * b ^ (1 / 2 : ℝ) := by
+    have := ENNReal.lintegral_mul_le_Lp_mul_Lq volume Real.HolderConjugate.two_two hum hvm
+    simpa [a, b, ENNReal.rpow_two] using this
+  have h1 : ‖∫ x, f x * u x * conj (v x)‖ₑ ≤ M * (a ^ (1 / 2 : ℝ) * b ^ (1 / 2 : ℝ)) := by
+    refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
+    calc ∫⁻ x, ‖f x * u x * conj (v x)‖ₑ ≤ ∫⁻ x, M * (‖u x‖ₑ * ‖v x‖ₑ) := by
+          refine lintegral_mono fun x => ?_
+          rw [eNorm_mul, eNorm_mul, RCLike.eNorm_conj, mul_assoc]
+          gcongr; exact hM x
+      _ = M * ∫⁻ x, ‖u x‖ₑ * ‖v x‖ₑ :=
+          lintegral_const_mul _ (u.continuous.eNorm.measurable.mul v.continuous.eNorm.measurable)
+      _ ≤ _ := by gcongr
+  have hua : ENNReal.ofReal τ * a ≤ habX τ F (1 / 2) u := by
+    rw [show a = _ from lintegral_enorm_sq_schwartz u]
+    exact ofReal_mul_lintegral_fourier_sq_le_habX τ F u
+  have hvb : ENNReal.ofReal τ * b ≤ habX τ F (1 / 2) v := by
+    rw [show b = _ from lintegral_enorm_sq_schwartz v]
+    exact ofReal_mul_lintegral_fourier_sq_le_habX τ F v
+  have hτ' : ENNReal.ofReal τ = ENNReal.ofReal τ ^ (1 / 2 : ℝ) * ENNReal.ofReal τ ^ (1 / 2 : ℝ) := by
+    rw [← ENNReal.rpow_add _ _ (by simp [hτ]) ENNReal.ofReal_ne_top]; norm_num
+  calc ENNReal.ofReal τ * ‖∫ x, f x * u x * conj (v x)‖ₑ
+      ≤ ENNReal.ofReal τ * (M * (a ^ (1 / 2 : ℝ) * b ^ (1 / 2 : ℝ))) := by gcongr
+    _ = M * ((ENNReal.ofReal τ * a) ^ (1 / 2 : ℝ) * (ENNReal.ofReal τ * b) ^ (1 / 2 : ℝ)) := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ENNReal.mul_rpow_of_nonneg _ _ (by norm_num)]
+        nth_rewrite 1 [hτ']; ring
+    _ ≤ _ := by gcongr
+
+/-- **Bernstein**: `|A_{≤N}(x)| ≤ |B(0,2N)|^½ ‖𝓕A‖₂`. -/
+theorem enorm_lpLow_le {N : ℝ} (hN : 0 < N) {A : R3 → ℂ} (hA : Integrable A) (x : R3) :
+    ‖lpLow N A x‖ₑ ≤ volume (Metric.closedBall (0 : R3) (2 * N)) ^ (1 / 2 : ℝ) *
+      (∫⁻ ξ, ‖𝓕 A ξ‖ₑ ^ 2) ^ (1 / 2 : ℝ) := by
+  set S := Metric.closedBall (0 : R3) (2 * N)
+  set g : R3 → ℂ := fun ξ => bumpF (N⁻¹ • ξ) * 𝓕 A ξ
+  have hS : MeasurableSet S := Metric.isClosed_closedBall.measurableSet
+  have h0 : ‖lpLow N A x‖ₑ ≤ ∫⁻ ξ, ‖g ξ‖ₑ := by
+    have h := norm_fourierInv_le (H := g) x
+    rw [lpLow, ← ofReal_norm]
+    refine (ENNReal.ofReal_le_ofReal h).trans ?_
+    by_cases hg : Integrable g
+    · rw [ofReal_integral_norm_eq_lintegral_eNorm hg]
+    · have hgm : AEStronglyMeasurable g volume :=
+        ((contDiff_bumpF.continuous.comp (continuous_const_smul _)).mul
+          (VectorFourier.fourierIntegral_continuous Real.continuous_fourierChar
+            (innerSL ℝ).continuous₂ hA)).aestronglyMeasurable
+      rw [integral_undef (fun h => hg ((integrable_norm_iff hgm).1 h)), ENNReal.ofReal_zero]
+      exact bot_le
+  have hFc : Continuous (𝓕 A) :=
+    VectorFourier.fourierIntegral_continuous Real.continuous_fourierChar
+      (innerSL ℝ).continuous₂ hA
+  have hpt : ∀ ξ, ‖g ξ‖ₑ ≤ S.indicator (fun ξ => ‖𝓕 A ξ‖ₑ) ξ := by
+    intro ξ
+    by_cases hξ : ξ ∈ S
+    · rw [Set.indicator_of_mem hξ, eNorm_mul]
+      calc ‖bumpF (N⁻¹ • ξ)‖ₑ * ‖𝓕 A ξ‖ₑ ≤ 1 * ‖𝓕 A ξ‖ₑ := by
+            gcongr
+            rw [← ofReal_norm, ← ENNReal.ofReal_one]
+            exact ENNReal.ofReal_le_ofReal (norm_bumpF_le _)
+        _ = _ := one_mul _
+    · rw [Set.indicator_of_notMem hξ]
+      have h2 : 2 ≤ ‖N⁻¹ • ξ‖ := by
+        rw [norm_smul, norm_inv, Real.norm_of_nonneg hN.le, le_inv_mul_iff₀ hN]
+        simp only [S, Metric.mem_closedBall, dist_zero_right, not_le] at hξ
+        linarith
+      simp [g, bumpF_eq_zero h2]
+  have hFm : AEMeasurable (fun ξ => ‖𝓕 A ξ‖ₑ) (volume.restrict S) :=
+    hFc.eNorm.aemeasurable
+  have hH := ENNReal.lintegral_mul_le_Lp_mul_Lq (volume.restrict S) Real.HolderConjugate.two_two
+    (aemeasurable_const (b := (1 : ℝ≥0∞))) hFm
+  calc ‖lpLow N A x‖ₑ ≤ ∫⁻ ξ, ‖g ξ‖ₑ := h0
+    _ ≤ ∫⁻ ξ, S.indicator (fun ξ => ‖𝓕 A ξ‖ₑ) ξ := lintegral_mono hpt
+    _ = ∫⁻ ξ in S, 1 * ‖𝓕 A ξ‖ₑ := by rw [lintegral_indicator hS]; simp
+    _ ≤ _ := hH
+    _ ≤ _ := by
+        simp only [lintegral_const, Measure.restrict_apply_univ, ENNReal.rpow_two, one_pow, one_mul]
+        gcongr
+        exact Measure.restrict_le_self
+
+/-- **Q6b, low part**: `τ |∫ A_{≤N} u conj v| ≤ |B(0,2N)|^½ ‖𝓕A‖₂ X(u)^½ X(v)^½`. -/
+theorem habU1_low {τ N : ℝ} (hτ : 0 < τ) (hN : 0 < N) (F : HabFrame) {A : R3 → ℂ}
+    (hA : Integrable A) (u v : 𝓢(R3, ℂ)) :
+    ENNReal.ofReal τ * ‖∫ x, lpLow N A x * u x * conj (v x)‖ₑ ≤
+      volume (Metric.closedBall (0 : R3) (2 * N)) ^ (1 / 2 : ℝ) *
+        (∫⁻ ξ, ‖𝓕 A ξ‖ₑ ^ 2) ^ (1 / 2 : ℝ) *
+        (habX τ F (1 / 2) u ^ (1 / 2 : ℝ) * habX τ F (1 / 2) v ^ (1 / 2 : ℝ)) :=
+  enorm_pair_le_of_bdd hτ F (enorm_lpLow_le hN hA) u v
 
 end MathlibExt.Analysis.Scattering.UnboundedMagneticQSplit3D
