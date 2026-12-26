@@ -636,4 +636,38 @@ theorem pair_piece_high_le :
         Finset.sum_le_sum fun j _ => hterm j
     _ = _ := by rw [Finset.sum_mul, Finset.sum_mul, Finset.sum_mul]
 
+/-- **The tail tends to `0`**: `∫ A_{≤2^n} u v̄ → ∫ G u v̄` (Fourier side, dominated convergence). -/
+theorem tendsto_pair_lpLow {G : R3 → ℂ} (hG : Integrable G) (u v : 𝓢(R3, ℂ)) :
+    Tendsto (fun n : ℕ => ∫ x, lpLow ((2 : ℝ) ^ n) G x * u x * conj (v x)) atTop
+      (𝓝 (∫ x, G x * u x * conj (v x))) := by
+  set U : R3 → ℂ := ⇑(𝓕 u : 𝓢(R3, ℂ))
+  set V : R3 → ℂ := ⇑(𝓕 v : 𝓢(R3, ℂ))
+  have hU : Integrable U := (𝓕 u : 𝓢(R3, ℂ)).integrable
+  have hV : Integrable V := (𝓕 v : 𝓢(R3, ℂ)).integrable
+  have hrw : ∀ {A : R3 → ℂ}, Integrable A → ∫ x, A x * u x * conj (v x) =
+      ∫ p : R3 × R3, U p.1 * conj (V p.2) * 𝓕 A (p.2 - p.1) := fun {A} hA => by
+    rw [← integral_mul_fourierInv_conj hA hU hV, ← coe_eq_fourierInv_fourier,
+      ← coe_eq_fourierInv_fourier]
+  have hlow : ∀ n : ℕ, Integrable (lpLow ((2 : ℝ) ^ n) G) := fun n =>
+    integrable_lpLow (by positivity) hG
+  simp_rw [hrw (hlow _), hrw hG, fourier_lpLow (by positivity : (0 : ℝ) < 2 ^ _) hG]
+  refine tendsto_integral_of_dominated_convergence
+    (fun p => ‖U p.1 * conj (V p.2) * 𝓕 G (p.2 - p.1)‖) (fun n => ?_)
+    (integrable_pair hG hU hV).norm (fun n => Filter.Eventually.of_forall fun p => ?_)
+    (Filter.Eventually.of_forall fun p => ?_)
+  · have h := integrable_pair (hlow n) hU hV
+    rw [fourier_lpLow (by positivity) hG] at h
+    exact h.aestronglyMeasurable
+  · rw [mul_comm (bumpF _), ← mul_assoc, norm_mul _ (bumpF _)]
+    exact mul_le_of_le_one_right (norm_nonneg _) (norm_bumpF_le _)
+  · refine tendsto_const_nhds.congr' ?_
+    obtain ⟨n0, hn0⟩ := pow_unbounded_of_one_lt ‖p.2 - p.1‖ (by norm_num : (1 : ℝ) < 2)
+    filter_upwards [Filter.eventually_ge_atTop n0] with n hn
+    have h2 : ‖p.2 - p.1‖ ≤ 2 ^ n :=
+      hn0.le.trans (pow_le_pow_right₀ (by norm_num) hn)
+    rw [bumpF_eq_one]
+    · ring
+    · rw [norm_smul, Real.norm_of_nonneg (by positivity), inv_mul_le_iff₀ (by positivity)]
+      linarith
+
 end MathlibExt.Analysis.Scattering.UnboundedMagneticUniformQ1A3D
