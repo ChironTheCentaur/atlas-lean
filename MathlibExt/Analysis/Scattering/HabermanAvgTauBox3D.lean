@@ -283,4 +283,115 @@ theorem lintegral_tau_rot_habMod_le (F : HabFrame) {T ν a : ℝ} (hT : 0 < T) (
             nlinarith
           nlinarith
 
+/-- The low-modulation indicator at `(τ, U, ξ)`, in the frame `F` pulled back by `U`. -/
+def indTU (F : HabFrame) (ν τ : ℝ) (U : Rot) (ξ : R3) : ℝ≥0∞ :=
+  {x : R3 | habMod τ F x ≤ ν}.indicator 1 (rotU U⁻¹ (freq ξ))
+
+theorem measurable_indTU (F : HabFrame) (ν : ℝ) :
+    Measurable fun p : (ℝ × R3) × Rot => indTU F ν p.1.1 p.2 p.1.2 := by
+  have hc : Continuous fun p : (ℝ × R3) × Rot => habMod p.1.1 F (rotU p.2⁻¹ (freq p.1.2)) :=
+    (continuous_habMod_tau F).comp ((continuous_fst.comp continuous_fst).prodMk
+      (continuous_rotU_inv_apply.comp (continuous_snd.prodMk
+        ((continuous_snd.comp continuous_fst).const_smul (2 * Real.pi)))))
+  have hS : MeasurableSet {p : (ℝ × R3) × Rot | habMod p.1.1 F (rotU p.2⁻¹ (freq p.1.2)) ≤ ν} :=
+    measurableSet_le hc.measurable measurable_const
+  have e : (fun p : (ℝ × R3) × Rot => indTU F ν p.1.1 p.2 p.1.2) =
+      {p : (ℝ × R3) × Rot | habMod p.1.1 F (rotU p.2⁻¹ (freq p.1.2)) ≤ ν}.indicator 1 := by
+    funext p
+    by_cases hx : habMod p.1.1 F (rotU p.2⁻¹ (freq p.1.2)) ≤ ν
+    · unfold indTU; rw [indicator_of_mem (by exact hx), indicator_of_mem (by exact hx)]; rfl
+    · unfold indTU; rw [indicator_of_notMem (by exact hx), indicator_of_notMem (by exact hx)]
+  rw [e]; exact measurable_one.indicator hS
+
+theorem measurableSet_habMod_le (F : HabFrame) (ν τ : ℝ) :
+    MeasurableSet {x : R3 | habMod τ F x ≤ ν} :=
+  measurableSet_le (continuous_habMod τ F).measurable measurable_const
+
+theorem measurable_indTU_U (F : HabFrame) (ν τ : ℝ) (ξ : R3) :
+    Measurable fun U : Rot => indTU F ν τ U ξ := by
+  unfold indTU
+  exact (measurable_one.indicator (measurableSet_habMod_le F ν τ)).comp
+    (continuous_rotU_inv_apply.comp (continuous_id.prodMk continuous_const)).measurable
+
+theorem measurable_indTU_UX (F : HabFrame) (ν τ : ℝ) :
+    Measurable fun q : Rot × R3 => indTU F ν τ q.1 q.2 := by
+  unfold indTU
+  exact (measurable_one.indicator (measurableSet_habMod_le F ν τ)).comp
+    (continuous_rotU_inv_apply.comp (continuous_fst.prodMk
+      (continuous_snd.const_smul (2 * Real.pi)))).measurable
+
+theorem measurable_indTU_TU (F : HabFrame) (ν : ℝ) (ξ : R3) :
+    Measurable fun q : ℝ × Rot => indTU F ν q.1 q.2 ξ := by
+  have hc : Continuous fun q : ℝ × Rot => habMod q.1 F (rotU q.2⁻¹ (freq ξ)) :=
+    (continuous_habMod_tau F).comp (continuous_fst.prodMk
+      (continuous_rotU_inv_apply.comp (continuous_snd.prodMk continuous_const)))
+  have hS : MeasurableSet {q : ℝ × Rot | habMod q.1 F (rotU q.2⁻¹ (freq ξ)) ≤ ν} :=
+    measurableSet_le hc.measurable measurable_const
+  have e : (fun q : ℝ × Rot => indTU F ν q.1 q.2 ξ) =
+      {q : ℝ × Rot | habMod q.1 F (rotU q.2⁻¹ (freq ξ)) ≤ ν}.indicator 1 := by
+    funext q
+    by_cases hx : habMod q.1 F (rotU q.2⁻¹ (freq ξ)) ≤ ν
+    · unfold indTU; rw [indicator_of_mem (by exact hx), indicator_of_mem (by exact hx)]; rfl
+    · unfold indTU; rw [indicator_of_notMem (by exact hx), indicator_of_notMem (by exact hx)]
+  rw [e]; exact measurable_one.indicator hS
+
+theorem measurable_lintegral_indTU (F : HabFrame) (ν : ℝ) :
+    Measurable fun q : ℝ × R3 => ∫⁻ U, indTU F ν q.1 U q.2 ∂rotRho :=
+  (measurable_indTU F ν).lintegral_prod_right'
+
+theorem measurable_lintegral_indTU_tau (F : HabFrame) (ν : ℝ) (ξ : R3) :
+    Measurable fun τ : ℝ => ∫⁻ U, indTU F ν τ U ξ ∂rotRho :=
+  (measurable_indTU_TU F ν ξ).lintegral_prod_right'
+
+/-- **(qavg) at `p = 2`, `(τ, U)`-averaged, integrated against `|g|²`** (`λ ≍ τ`): if `g` lives
+on `λ/2 ≤ |2πξ|` with `T ≤ a |2πξ|`, the low-modulation part has `(τ, U)` mean square
+`≤ T · boxC a · (2ν/λ)² ∫ |g|²`. -/
+theorem lintegral_tau_rot_lowMod_le (F : HabFrame) {T ν a lam : ℝ} (hT : 0 < T) (ha : 1 ≤ a)
+    (hν0 : 0 ≤ ν) (hlam : 0 < lam) {g : R3 → ℂ} (hg : Measurable g)
+    (hsupp : ∀ ξ, g ξ ≠ 0 → lam / 2 ≤ ‖freq ξ‖ ∧ T ≤ a * ‖freq ξ‖) :
+    ∫⁻ τ in Icc T (2 * T), ∫⁻ U, ∫⁻ ξ, {ξ | habMod τ (F.map (rotU U)) (freq ξ) ≤ ν}.indicator
+        (fun ξ => ‖g ξ‖ₑ ^ 2) ξ ∂volume ∂rotRho ≤
+      ENNReal.ofReal (T * (boxC a * (2 * ν / lam) ^ 2)) * ∫⁻ ξ, ‖g ξ‖ₑ ^ 2 := by
+  have hh : Measurable fun ξ => ‖g ξ‖ₑ ^ 2 := hg.eNorm.pow_const 2
+  have hpt : ∀ τ (U : Rot) ξ, {ξ | habMod τ (F.map (rotU U)) (freq ξ) ≤ ν}.indicator
+      (fun ξ => ‖g ξ‖ₑ ^ 2) ξ = indTU F ν τ U ξ * ‖g ξ‖ₑ ^ 2 := by
+    intro τ U ξ
+    by_cases hx : habMod τ F ((rotU U).symm (freq ξ)) ≤ ν
+    · rw [indicator_of_mem (by simpa [habMod_map] using hx)]
+      unfold indTU
+      rw [indicator_of_mem (by exact hx), Pi.one_apply, one_mul]
+    · rw [indicator_of_notMem (by simpa [habMod_map] using hx)]
+      unfold indTU
+      rw [indicator_of_notMem (by exact hx), zero_mul]
+  simp_rw [hpt]
+  have hstep : ∀ τ, ∫⁻ U, ∫⁻ ξ, indTU F ν τ U ξ * ‖g ξ‖ₑ ^ 2 ∂volume ∂rotRho =
+      ∫⁻ ξ, (∫⁻ U, indTU F ν τ U ξ ∂rotRho) * ‖g ξ‖ₑ ^ 2 := by
+    intro τ
+    have hm : Measurable (Function.uncurry fun (U : Rot) (ξ : R3) =>
+        indTU F ν τ U ξ * ‖g ξ‖ₑ ^ 2) :=
+      (measurable_indTU_UX F ν τ).mul (hh.comp measurable_snd)
+    rw [lintegral_lintegral_swap hm.aemeasurable]
+    exact lintegral_congr fun ξ => lintegral_mul_const _ (measurable_indTU_U F ν τ ξ)
+  simp_rw [hstep]
+  have hJ := measurable_lintegral_indTU F ν
+  have hm2 : Measurable (Function.uncurry fun (τ : ℝ) (ξ : R3) =>
+      (∫⁻ U, indTU F ν τ U ξ ∂rotRho) * ‖g ξ‖ₑ ^ 2) := hJ.mul (hh.comp measurable_snd)
+  rw [lintegral_lintegral_swap hm2.aemeasurable, ← lintegral_const_mul _ hh]
+  refine lintegral_mono fun ξ => ?_
+  rw [lintegral_mul_const _ (measurable_lintegral_indTU_tau F ν ξ)]
+  by_cases hg0 : g ξ = 0
+  · simp [hg0]
+  obtain ⟨hl, hu⟩ := hsupp ξ hg0
+  have hk : 0 < ‖freq ξ‖ := by linarith
+  have hbox := lintegral_tau_rot_habMod_le F hT ha hν0 hu
+  refine mul_le_mul' (le_trans (le_of_eq ?_) (hbox.trans (ENNReal.ofReal_le_ofReal ?_))) le_rfl
+  · rfl
+  have h1 : ν / ‖freq ξ‖ ≤ 2 * ν / lam := by
+    rw [div_le_div_iff₀ hk hlam]; nlinarith
+  have h0 : 0 ≤ ν / ‖freq ξ‖ := by positivity
+  have hb : 0 ≤ boxC a := by unfold boxC; nlinarith
+  have := pow_le_pow_left₀ h0 h1 2
+  have : 0 ≤ T * boxC a := by positivity
+  nlinarith
+
 end MathlibExt.Analysis.Scattering.HabermanAvgInterp3D
