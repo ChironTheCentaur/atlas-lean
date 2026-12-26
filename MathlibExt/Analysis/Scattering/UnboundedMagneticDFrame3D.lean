@@ -10,10 +10,11 @@ public import MathlibExt.Analysis.Scattering.UnboundedMagneticDKernel3D
 /-!
 # Piece (d5b): the plane mass of `E·(a + b F)` in one frame
 
-For `E` bounded by `K` and `1/3`-Hölder along the plane of `V` (constant `Hh`), `a, b` bounded by `B`,
-`L`-Lipschitz and vanishing off the ball of radius `ρ`, and `F` continuous, with `0 < σ' < 1/3`:
+For `E` bounded by `K` and `1/3`-Hölder along the plane of `V` (constant `Hh`),
+`a, b` bounded by `B`, `L`-Lipschitz and vanishing off the ball of radius `ρ`, and `F` continuous, with `0 < σ' < 1/3`:
 
-`wMassF V σ' (E (a + b F))² ≤ C (1 + ∫_{B_{ρ+1}} |F|²) + C ∫_{|w| < 1} ∫_{B_{ρ+1}} |F(x + planeV V w) − F(x)|² / |w|^{2+2σ'}`
+`wMassF V σ' (E (a + b F))² ≤ C (1 + ∫_{B_{ρ+1}} |F|²)`
+`  + C ∫_{|w| < 1} ∫_{B_{ρ+1}} |F(x + planeV V w) − F(x)|² / |w|^{2+2σ'}`
 
 with `C` depending only on `σ', ρ, B, L, K, Hh` (`wMassF_sq_le_frame`).
 -/
@@ -47,7 +48,8 @@ theorem norm_planeV (V : R3 ≃ₗᵢ[ℝ] R3) (w : ℂ) : ‖planeV V w‖ = �
 /-- The pointwise bound on a translate difference. -/
 theorem norm_sub_translate_le {B L K Hh : ℝ} (_hB : 0 ≤ B) (hK : 0 ≤ K) (hHh : 0 ≤ Hh)
     {V : R3 ≃ₗᵢ[ℝ] R3} {E a b F : R3 → ℂ}
-    (hEK : ∀ x, ‖E x‖ ≤ K) (hEH : ∀ x w, ‖w‖ ≤ 1 → ‖E (x + planeV V w) - E x‖ ≤ Hh * ‖w‖ ^ (1 / 3 : ℝ))
+    (hEK : ∀ x, ‖E x‖ ≤ K)
+    (hEH : ∀ x w, ‖w‖ ≤ 1 → ‖E (x + planeV V w) - E x‖ ≤ Hh * ‖w‖ ^ (1 / 3 : ℝ))
     (haB : ∀ x, ‖a x‖ ≤ B) (hbB : ∀ x, ‖b x‖ ≤ B)
     (haL : ∀ x y, ‖a x - a y‖ ≤ L * ‖x - y‖) (hbL : ∀ x y, ‖b x - b y‖ ≤ L * ‖x - y‖)
     {w : ℂ} (hw : ‖w‖ ≤ 1) (x : R3) :
@@ -114,8 +116,8 @@ theorem enorm_sq_le_two (z₁ z₂ : ℂ) : ‖z₁ - z₂‖ₑ ^ 2 ≤ 2 * ‖
     ← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_add (by positivity) (by positivity)]
   exact ENNReal.ofReal_le_ofReal hr
 
-theorem enorm_sq_of_le {z : ℂ} {X Y : ℝ} (_hX : 0 ≤ X) (_hY : 0 ≤ Y) {c₁ c₂ : ℝ}
-    (h : ‖z‖ ≤ c₁ * X + c₂ * Y) (_hc₁ : 0 ≤ c₁) (_hc₂ : 0 ≤ c₂) :
+theorem enorm_sq_of_le {z : ℂ} {X Y : ℝ} (hX : 0 ≤ X) (hY : 0 ≤ Y) {c₁ c₂ : ℝ}
+    (h : ‖z‖ ≤ c₁ * X + c₂ * Y) (hc₁ : 0 ≤ c₁) (hc₂ : 0 ≤ c₂) :
     ‖z‖ₑ ^ 2 ≤ ENNReal.ofReal (2 * c₁ ^ 2) * ENNReal.ofReal (X ^ 2) +
       ENNReal.ofReal (2 * c₂ ^ 2) * ENNReal.ofReal (Y ^ 2) := by
   have hr : ‖z‖ ^ 2 ≤ 2 * c₁ ^ 2 * X ^ 2 + 2 * c₂ ^ 2 * Y ^ 2 := by
@@ -210,8 +212,8 @@ theorem wMassF_sq_le_frame {σ' : ℝ} (h0 : 0 < σ') (h13 : σ' < 1 / 3) {ρ B 
     · rw [indicator_of_notMem hx, hfs x (by linarith [hball x hx])]; simp
   have hIf : ∫⁻ x, ‖f x‖ₑ ^ 2 ≤ α * (Vb + A) := by
     refine (lintegral_mono hpt1).trans (le_of_eq ?_)
-    rw [lintegral_indicator measurableSet_closedBall, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-      lintegral_add_left measurable_const, setLIntegral_const, one_mul]
+    rw [lintegral_indicator measurableSet_closedBall,
+      lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_add_left measurable_const, setLIntegral_const, one_mul]
   -- the translates
   have hGin : ∀ w : ℂ, ‖w‖ ≤ 1 → ∫⁻ x, ‖f (x + planeV V w) - f x‖ₑ ^ 2 ≤
       2 * β * ENNReal.ofReal (‖w‖ ^ (2 / 3 : ℝ)) * (Vb + A) + γ * Δ w := by
@@ -304,7 +306,7 @@ theorem wMassF_sq_le_frame {σ' : ℝ} (h0 : 0 < σ') (h13 : σ' < 1 / 3) {ρ B 
             calc G w / ‖w‖ₑ ^ p ≤ (2 * β * ENNReal.ofReal (‖w‖ ^ (2 / 3 : ℝ)) * (Vb + A) +
                   γ * Δ w) / ‖w‖ₑ ^ p := by gcongr; exact hGin w hw.le
               _ = _ := by
-                  simp only [ENNReal.add_div, div_eq_mul_inv]; ring
+                  simp only [div_eq_mul_inv]; ring
         _ = 2 * β * (Vb + A) * (∫⁻ w in ball (0 : ℂ) 1,
               ENNReal.ofReal (‖w‖ ^ (2 / 3 : ℝ)) / ‖w‖ₑ ^ p) +
               γ * (∫⁻ w in ball (0 : ℂ) 1, Δ w / ‖w‖ₑ ^ p) := by
