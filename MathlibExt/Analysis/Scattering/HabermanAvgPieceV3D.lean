@@ -1367,4 +1367,96 @@ theorem RV_le_rate {a C t ε τ c : ℝ} (ha0 : 0 < a) (ha : a < 1 / 3) (hC : 0 
 
 end RealTotal
 
+
+/-! ### Piece V: the statement the averaged assembly uses -/
+
+/-- The shell-gain exponent used for `V`: `a = 1/3 - min(t, 1/6)/2 ∈ [1/4, 1/3)`. -/
+def aV (t : ℝ) : ℝ := 1 / 3 - min t (1 / 6) / 2
+
+/-- The shell-gain constant `10⁵/(2 - 6a)` of `HabermanLemma33Log3D`. -/
+def CV (t : ℝ) : ℝ := 10 ^ 5 / (2 - 6 * aV t)
+
+/-- The rate of `V`: `c = min(t/2, 1/4)`. -/
+def cV (t : ℝ) : ℝ := min (t / 2) (1 / 4)
+
+/-- The frame factor of `V` at the chosen exponent. -/
+def YVt (t τ : ℝ) (F : HabFrame) (K J : ℕ) (ε : ℝ) (g0 : R3 → ℂ) (g : Fin 3 → R3 → ℂ) : ℝ≥0∞ :=
+  YV τ F K J ε (aV t) (CV t) g0 g
+
+/-- The constant of `V`. -/
+def CVtot (t ε : ℝ) : ℝ≥0∞ := qVc t * ENNReal.ofReal (cRV (aV t) (CV t) t ε)
+
+theorem aV_facts {t : ℝ} (ht0 : 0 < t) :
+    1 / 6 < aV t ∧ aV t < 1 / 3 ∧ cV t ≤ aV t ∧ cV t ≤ aV t + t - 1 / 3 ∧ 0 < cV t := by
+  unfold aV cV
+  rcases le_total t (1 / 6) with h | h
+  · rw [min_eq_left h]
+    refine ⟨by linarith, by linarith, ?_, ?_, lt_min (by linarith) (by norm_num)⟩
+    · exact (min_le_right _ _).trans (by linarith)
+    · exact (min_le_left _ _).trans (by linarith)
+  · rw [min_eq_right h]
+    refine ⟨by norm_num, by norm_num, ?_, ?_, lt_min (by linarith) (by norm_num)⟩
+    · exact (min_le_right _ _).trans (by norm_num)
+    · exact (min_le_left _ _).trans (by linarith)
+
+theorem CV_pos {t : ℝ} (ht0 : 0 < t) : 0 < CV t := by
+  obtain ⟨-, h2, -⟩ := aV_facts ht0
+  unfold CV; exact div_pos (by norm_num) (by linarith)
+
+theorem habShellGain_aV {t : ℝ} (ht0 : 0 < t) : HabShellGain (aV t) (CV t) := by
+  obtain ⟨h1, h2, -⟩ := aV_facts ht0
+  exact habShellGain_body_of_lt_third h1 h2
+
+theorem CVtot_ne_top {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) (ε : ℝ) : CVtot t ε ≠ ⊤ :=
+  ENNReal.mul_ne_top (qVc_ne_top ht0 ht1) ENNReal.ofReal_ne_top
+
+/-- **Piece V, (a)**: frame by frame, `‖aqV‖ ≤ YVt · ampNorm · X^{1/2}`; `YVt` does not depend
+on `b` or `v`. -/
+theorem aqV_le_YVt {t τ : ℝ} (ht0 : 0 < t) (hτ : 0 < τ) (F : HabFrame) (K J : ℕ)
+    (hJ : habLev τ J ≤ 1) (ε : ℝ)
+    {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ} (hg0 : Integrable g0) (hg' : ∀ i, Integrable (g i))
+    {b : R3 → ℂ} (hb : Integrable b) (hbd : Differentiable ℝ b) (hb' : Integrable (fderiv ℝ b))
+    (hb2 : MemLp (fderiv ℝ b) 2 volume) {db : Fin 3 → R3 → ℂ}
+    (hdb : ∀ i, db i = fun x => fderiv ℝ b x (habE i)) (v : 𝓢(R3, ℂ)) :
+    ‖aqV τ F K J ε g0 g b db v‖ₑ ≤
+      YVt t τ F K J ε g0 g * ampNorm τ b * habX τ F (1 / 2) v ^ (1 / 2 : ℝ) := by
+  obtain ⟨h1, h2, -⟩ := aV_facts ht0
+  exact aqV_le_frame (habShellGain_aV ht0) (by linarith) (by linarith) (CV_pos ht0).le hτ F K J
+    hJ ε hg0 hg' hb hbd hb' hb2 hdb v
+
+/-- **Piece V, (b)**: `U ↦ YVt τ (F.map (rotU U)) …` is measurable. -/
+theorem measurable_YVt_rot {t τ : ℝ} (hτ : 0 < τ) (F : HabFrame) (K J : ℕ) (ε : ℝ)
+    {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ} (hg0 : Integrable g0) (hg : ∀ i, Integrable (g i)) :
+    Measurable fun U : Rot => YVt t τ (F.map (rotU U)) K J ε g0 g :=
+  measurable_YV_rot hτ F K J ε _ _ hg0 hg
+
+/-- **Piece V, (c)**: the rotation average of the frame factor decays,
+`∫ YVt(F ∘ U) dU ≤ CVtot · τ^{-min(t/2, 1/4)} · dataNorm`, for every `t ∈ (0, 1]`, with `J` least
+such that `habLev τ J ≤ 1` (so `1/2 < habLev τ J ≤ 1`) and `τ ≤ 2^K ≤ 2τ`. -/
+theorem lintegral_rot_YVt_le {t τ ε : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) (hτ : 1 ≤ τ)
+    (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 6) (F : HabFrame) {K J : ℕ} (hJlo : 1 / 2 < habLev τ J)
+    (hJ : habLev τ J ≤ 1) (_hKlo : τ ≤ (2 : ℝ) ^ K) (hK : (2 : ℝ) ^ K ≤ 2 * τ)
+    {g0 : R3 → ℂ} {g : Fin 3 → R3 → ℂ} (hg0 : Integrable g0) (hg : ∀ i, Integrable (g i)) :
+    ∫⁻ U, YVt t τ (F.map (rotU U)) K J ε g0 g ∂rotRho ≤
+      CVtot t ε * ENNReal.ofReal (τ ^ (-cV t)) * dataNorm t g0 g := by
+  obtain ⟨h1, h2, hca, hct, -⟩ := aV_facts ht0
+  have hτ0 : 0 < τ := by linarith
+  have hC := (CV_pos ht0).le
+  refine (lintegral_YV_le ht0 ht1 (by linarith) hC hτ0 F K J hg0 hg).trans ?_
+  have hR := RV_le_rate (by linarith) h2 hC hτ hε0 hε hca hct hJlo hJ hK (t := t)
+  have hc0 : 0 ≤ cRV (aV t) (CV t) t ε := by
+    have := RV_le_rate (by linarith) h2 hC hτ hε0 hε hca hct hJlo hJ hK (t := t)
+    by_contra hn; push_neg at hn
+    have hnn : 0 ≤ RV (aV t) (CV t) t ε τ K J := Finset.sum_nonneg fun k _ =>
+      Finset.sum_nonneg fun j _ => by
+        split_ifs
+        · exact le_rfl
+        · exact rV_nonneg (by linarith) hC hτ0 J k j
+    have := mul_neg_of_neg_of_pos hn (Real.rpow_pos_of_pos hτ0 (-cV t)); linarith
+  unfold CVtot
+  calc qVc t * dataNorm t g0 g * ENNReal.ofReal (RV (aV t) (CV t) t ε τ K J)
+      ≤ qVc t * dataNorm t g0 g * ENNReal.ofReal (cRV (aV t) (CV t) t ε * τ ^ (-cV t)) :=
+        mul_le_mul' le_rfl (ENNReal.ofReal_le_ofReal hR)
+    _ = _ := by rw [ENNReal.ofReal_mul hc0]; ring
+
 end MathlibExt.Analysis.Scattering.HabermanAvgPieceV3D
