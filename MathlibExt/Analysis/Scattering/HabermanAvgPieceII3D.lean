@@ -217,4 +217,22 @@ theorem tri_le_two_top_two {f β w : R3 → ℂ} (hf : AEStronglyMeasurable f vo
         · exact hf
     _ = _ := by ring
 
+/-- **Rotation-averaged size of the cut `q`-side** (Haberman's (qavg) at `p = 2`, `λ ≪ τ`):
+`∫_U ‖𝓕⁻(1_{m_U ≤ ν} G)‖₂² ≤ 32 (ν/λ)² ‖G‖₂²` for `G` on `λ/2 ≤ |2πξ| ≤ τ/4`. -/
+theorem lintegral_rot_cut_sq_le (F : HabFrame) {τ ν lam : ℝ} (hτ : 0 < τ) (hν0 : 0 ≤ ν)
+    (hντ : ν ≤ τ) (hlam : 0 < lam) {G : R3 → ℂ} (hG1 : Integrable G) (hG2 : MemLp G 2)
+    (hGm : Measurable G) (hsupp : ∀ ξ, G ξ ≠ 0 → lam / 2 ≤ ‖freq ξ‖ ∧ ‖freq ξ‖ ≤ τ / 4) :
+    ∫⁻ U, eLpNorm (𝓕⁻ ((lowSet τ (F.map (rotU U)) ν).indicator G)) 2 volume ^ 2 ∂rotRho ≤
+      ENNReal.ofReal (32 * (ν / lam) ^ 2) * ∫⁻ ξ, ‖G ξ‖ₑ ^ 2 := by
+  refine le_trans (le_of_eq ?_) (lintegral_rot_lowMod_le F hτ hν0 hντ hlam hGm hsupp)
+  refine lintegral_congr fun U => ?_
+  have hm := measurableSet_lowSet τ (F.map (rotU U)) ν
+  rw [eLpNorm_fourierInv_two_sq (hG1.indicator hm) (hG2.indicator hm.nullMeasurableSet)]
+  refine lintegral_congr fun ξ => ?_
+  by_cases hξ : ξ ∈ lowSet τ (F.map (rotU U)) ν
+  · have hξ' : ξ ∈ {ξ | habMod τ (F.map (rotU U)) (freq ξ) ≤ ν} := hξ
+    simp [indicator_of_mem hξ, indicator_of_mem hξ']
+  · have hξ' : ξ ∉ {ξ | habMod τ (F.map (rotU U)) (freq ξ) ≤ ν} := hξ
+    simp [indicator_of_notMem hξ, indicator_of_notMem hξ']
+
 end MathlibExt.Analysis.Scattering.HabermanAvgPieceII3D
