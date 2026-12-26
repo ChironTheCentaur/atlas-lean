@@ -8,12 +8,21 @@ module
 public import MathlibExt.Analysis.Scattering.QuadGradNonvac3D
 
 /-!
-# Uniqueness of small solutions (review follow-up F5), part 1: pointwise bounds from `‖·‖_X`
+# Uniqueness of small solutions (review follow-up F5)
 
-For `w` continuous on `Q̄`, zero on `∂Q`, with `Σ_k |k| |ŵ_k| ≤ r` (sine coefficients), the odd
-`2π`-periodic extension of `w` has torus Fourier coefficients `i ŵ_k`, so it equals its Fourier
-series; hence `|w| ≤ r` and, where `w` is differentiable, `|∂ⱼ w| ≤ r`. Nothing here uses the
-equation, so the bounds serve any equation (divergence form included).
+* Pointwise bounds: for `w` continuous on `Q̄`, zero on `∂Q`, with `Σ_k |k| |ŵ_k| ≤ r` (sine
+  coefficients), the odd `2π`-periodic extension of `w` has torus Fourier coefficients `i ŵ_k`,
+  so it equals its Fourier series; hence `|w| ≤ r` and, where differentiable, `|∂ⱼ w| ≤ r`
+  (`abs_le_of_xNormLe`, `abs_pd_le_of_xNormLe`).
+* Poincaré `∫_Q w² ≤ π² ∫_Q (∂ᵢw)²`, integration by parts, first Green identity
+  (`poincare_cube`, `integral_mul_pdW_eq`, `integral_grad_sq_eq`). These use no equation, so
+  they serve divergence-form equations too.
+* Energy uniqueness `isSmallSol_unique` under `C_W |M| (ρ₀ + r₀)(3 + 11π²) < 1`, which holds for
+  `ρ₀, r₀ ≤ uniqRad M` (explicit in `M`).
+* Corollary `quadGradStab_neumannClose`: with δ-close Neumann maps (`QGNeumannClose`, one pair
+  of small solutions per datum) the log bound of `quadGradStabThmQ` holds; the frozen statement
+  is unchanged. Existence still needs `ρ₀ ≤ ρ₁` with `ρ₁` from `exists_isSmallSol_C3`
+  (not explicit), see `existsUnique_smallSol`.
 -/
 
 @[expose] public section
@@ -548,5 +557,318 @@ theorem poincare_cube {w : R3 → ℝ} (hw : ContDiffOn ℝ 1 w cubeQc)
     linarith
   rw [integral_neg, integral_add hC hD, integral_div, integral_const_mul] at hle
   linarith
+
+/-! ### Integration by parts, first Green identity -/
+
+/-- **Integration by parts on the cube.** For `w, g ∈ C¹(Q̄)` with `w = 0` on `∂Q`:
+`∫_Q w ∂ᵢg = −∫_Q ∂ᵢw g`. (Usable for divergence-form fluxes `g = (A∇u)ᵢ`.) -/
+theorem integral_mul_pdW_eq {w g : R3 → ℝ} (hw : ContDiffOn ℝ 1 w cubeQc)
+    (hg : ContDiffOn ℝ 1 g cubeQc) (hb : ∀ x ∈ cubeQc \ cubeQ, w x = 0) (i : Fin 3) :
+    ∫ x in cubeQ, w x * pdW i g x = -∫ x in cubeQ, pdW i w x * g x := by
+  have hpw : ContinuousOn (pdW i w) cubeQc :=
+    (contDiffOn_pdW (n := 0) (by simpa using hw) i).continuousOn
+  have hpg : ContinuousOn (pdW i g) cubeQc :=
+    (contDiffOn_pdW (n := 0) (by simpa using hg) i).continuousOn
+  have hdw : ∀ x ∈ cubeQ, DifferentiableAt ℝ w x := fun x hx =>
+    (hw.contDiffAt (cubeQc_mem_nhds hx)).differentiableAt (by norm_num)
+  have hdg : ∀ x ∈ cubeQ, DifferentiableAt ℝ g x := fun x hx =>
+    (hg.contDiffAt (cubeQc_mem_nhds hx)).differentiableAt (by norm_num)
+  have hpd : ∀ x ∈ cubeQ, pd i (fun y => w y * g y) x = pdW i w x * g x + w x * pdW i g x := by
+    intro x hx
+    simp only [pd]
+    rw [fderiv_fun_mul (hdw x hx) (hdg x hx), pdW_eq_pd _ _ hx, pdW_eq_pd _ _ hx]
+    simp only [_root_.add_apply, _root_.smul_apply, smul_eq_mul, pd]
+    ring
+  have hA : IntegrableOn (fun x => pdW i w x * g x) cubeQ :=
+    integrableOn_cubeQ_of_continuousOn (hpw.mul hg.continuousOn)
+  have hB : IntegrableOn (fun x => w x * pdW i g x) cubeQ :=
+    integrableOn_cubeQ_of_continuousOn (hw.continuousOn.mul hpg)
+  have h0 := integral_pd_eq_zero (f := fun y => w y * g y) (hw.continuousOn.mul hg.continuousOn)
+    (fun x hx => (hdw x hx).mul (hdg x hx)) i
+    ((hA.add hB).congr_fun (fun x hx => (hpd x hx).symm) isOpen_cubeQ.measurableSet)
+    (fun x hx => by simp [hb x hx])
+  rw [setIntegral_congr_fun isOpen_cubeQ.measurableSet hpd, integral_add hA hB] at h0
+  linarith
+
+/-- **First Green identity.** `∫_Q |∇w|² = −∫_Q w Δw` for `w ∈ C²(Q̄)` zero on `∂Q`. -/
+theorem integral_grad_sq_eq {w : R3 → ℝ} (hw : ContDiffOn ℝ 2 w cubeQc)
+    (hb : ∀ x ∈ cubeQc \ cubeQ, w x = 0) :
+    ∫ x in cubeQ, ∑ i, pdW i w x ^ 2 = -∫ x in cubeQ, w x * lapW w x := by
+  have hw1 : ContDiffOn ℝ 1 w cubeQc := hw.of_le (by norm_num)
+  have hg : ∀ i, ContDiffOn ℝ 1 (pdW i w) cubeQc := fun i => contDiffOn_pdW (n := 1) hw i
+  have hI : ∀ i, ∫ x in cubeQ, w x * pdW i (pdW i w) x = -∫ x in cubeQ, pdW i w x ^ 2 :=
+    fun i => by
+      rw [integral_mul_pdW_eq hw1 (hg i) hb i]
+      congr 1; refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_); simp; ring
+  have hint : ∀ i, IntegrableOn (fun x => w x * pdW i (pdW i w) x) cubeQ := fun i =>
+    integrableOn_cubeQ_of_continuousOn (hw.continuousOn.mul
+      (contDiffOn_pdW (n := 0) (hg i) i).continuousOn)
+  have hint2 : ∀ i, IntegrableOn (fun x => pdW i w x ^ 2) cubeQ := fun i =>
+    integrableOn_cubeQ_of_continuousOn ((hg i).continuousOn.pow 2)
+  have e : (fun x => w x * lapW w x) = fun x => ∑ i, w x * pdW i (pdW i w) x := by
+    funext x; simp [lapW, Finset.mul_sum]
+  rw [e, integral_finsetSum _ fun i _ => hint i, integral_finsetSum _ fun i _ => hint2 i]
+  simp only [hI, Finset.sum_neg_distrib, neg_neg]
+
+/-- A continuous function, nonnegative on `Q`, with zero integral over `Q`, vanishes on `Q`. -/
+theorem eq_zero_of_setIntegral_cubeQ {F : R3 → ℝ} (hFc : ContinuousOn F cubeQc)
+    (hnn : ∀ x ∈ cubeQ, 0 ≤ F x) (hI : ∫ x in cubeQ, F x = 0) : ∀ x ∈ cubeQ, F x = 0 := by
+  intro x₀ hx₀
+  by_contra hne
+  have hpos : 0 < F x₀ := lt_of_le_of_ne (hnn x₀ hx₀) (Ne.symm hne)
+  have hint : IntegrableOn F cubeQ := integrableOn_cubeQ_of_continuousOn hFc
+  have hU : IsOpen (cubeQ ∩ F ⁻¹' Ioi 0) :=
+    (hFc.mono cubeQ_subset_cubeQc).isOpen_inter_preimage isOpen_cubeQ isOpen_Ioi
+  have hμ : 0 < volume (cubeQ ∩ F ⁻¹' Ioi 0) := hU.measure_pos volume ⟨x₀, hx₀, hpos⟩
+  have := (setIntegral_pos_iff_support_of_nonneg_ae
+    ((ae_restrict_iff' isOpen_cubeQ.measurableSet).2 (Filter.Eventually.of_forall hnn)) hint).mpr
+    (hμ.trans_le (measure_mono fun x hx => ⟨ne_of_gt hx.2, hx.1⟩))
+  linarith
+
+/-! ### The nonlinearity estimate and uniqueness -/
+
+lemma alg_bound (A : Fin 3 → Fin 3 → ℝ) (q U U' : ℝ) (a b : Fin 3 → ℝ) {a₀ m : ℝ}
+    (hA : ∀ i j, |A i j| ≤ a₀) (hq : |q| ≤ a₀) (ha : ∀ i, |a i| ≤ m) (hb : ∀ i, |b i| ≤ m)
+    (hU : |U| ≤ m) (hU' : |U'| ≤ m) :
+    |(U - U') * (((∑ i, ∑ j, A i j * a i * a j) + q * U ^ 2) -
+        ((∑ i, ∑ j, A i j * b i * b j) + q * U' ^ 2))| ≤
+      a₀ * m * (3 * ∑ i, (a i - b i) ^ 2 + 11 * (U - U') ^ 2) := by
+  have ha0 : 0 ≤ a₀ := (abs_nonneg _).trans hq
+  have hm0 : 0 ≤ m := (abs_nonneg _).trans hU
+  set W := U - U'
+  set d : Fin 3 → ℝ := fun i => a i - b i
+  have e : (U - U') * (((∑ i, ∑ j, A i j * a i * a j) + q * U ^ 2) -
+      ((∑ i, ∑ j, A i j * b i * b j) + q * U' ^ 2)) =
+      (∑ i, ∑ j, W * (A i j * (d i * a j + b i * d j))) + W * q * W * (U + U') := by
+    simp only [W, d, Fin.sum_univ_three]
+    ring
+  have hterm : ∀ i j, |W * (A i j * (d i * a j + b i * d j))| ≤
+      a₀ * m * (W ^ 2 + (d i ^ 2 + d j ^ 2) / 2) := fun i j => by
+    have h1 : |d i * a j + b i * d j| ≤ m * (|d i| + |d j|) := by
+      calc |d i * a j + b i * d j| ≤ |d i| * |a j| + |b i| * |d j| := by
+            rw [← abs_mul, ← abs_mul]; exact abs_add_le _ _
+        _ ≤ |d i| * m + m * |d j| := by
+            gcongr
+            · exact ha j
+            · exact hb i
+        _ = m * (|d i| + |d j|) := by ring
+    have h2 : |W| * (|d i| + |d j|) ≤ W ^ 2 + (d i ^ 2 + d j ^ 2) / 2 := by
+      nlinarith [sq_nonneg (|W| - |d i|), sq_nonneg (|W| - |d j|), sq_abs W, sq_abs (d i),
+        sq_abs (d j)]
+    rw [abs_mul, abs_mul]
+    calc |W| * (|A i j| * |d i * a j + b i * d j|) ≤ |W| * (a₀ * (m * (|d i| + |d j|))) := by
+          gcongr
+          · exact hA i j
+      _ = a₀ * m * (|W| * (|d i| + |d j|)) := by ring
+      _ ≤ a₀ * m * (W ^ 2 + (d i ^ 2 + d j ^ 2) / 2) := by gcongr
+  have hq' : |W * q * W * (U + U')| ≤ a₀ * m * (2 * W ^ 2) := by
+    rw [abs_mul, abs_mul, abs_mul]
+    have : |U + U'| ≤ 2 * m := (abs_add_le _ _).trans (by linarith)
+    calc |W| * |q| * |W| * |U + U'| ≤ |W| * a₀ * |W| * (2 * m) := by gcongr
+      _ = a₀ * m * (2 * W ^ 2) := by rw [← sq_abs W]; ring
+  rw [e]
+  refine (abs_add_le _ _).trans ?_
+  have hs : |∑ i, ∑ j, W * (A i j * (d i * a j + b i * d j))| ≤
+      ∑ i : Fin 3, ∑ j : Fin 3, a₀ * m * (W ^ 2 + (d i ^ 2 + d j ^ 2) / 2) :=
+    (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ =>
+      (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ => hterm i j))
+  have hsum : ∑ i : Fin 3, ∑ j : Fin 3, a₀ * m * (W ^ 2 + (d i ^ 2 + d j ^ 2) / 2) =
+      a₀ * m * (9 * W ^ 2 + 3 * ∑ i, d i ^ 2) := by
+    simp only [Fin.sum_univ_three]; ring
+  rw [hsum] at hs
+  have : ∑ i, (a i - b i) ^ 2 = ∑ i, d i ^ 2 := rfl
+  rw [this]
+  nlinarith [mul_nonneg ha0 hm0]
+
+/-- A small solution and its gradient are bounded by `ρ₀ + r₀` in `Q`. -/
+theorem small_sol_bounds {P : QGCoeff} {ρ₀ r₀ : ℝ} {v u : R3 → ℝ} (hv : IsEntireHarmonic v)
+    (hvρ : C3Le v ρ₀) (hu : IsSmallSol P r₀ v u) {x : R3} (hx : x ∈ cubeQ) :
+    |u x| ≤ ρ₀ + r₀ ∧ ∀ i, |pdW i u x| ≤ ρ₀ + r₀ := by
+  set z : R3 → ℝ := fun y => u y - v y
+  have hzc : ContinuousOn z cubeQc := hu.1.continuousOn.sub hv.1.continuous.continuousOn
+  have hzb : ∀ y ∈ cubeQc \ cubeQ, z y = 0 := fun y hy => by simp [z, hu.2.2.1 y hy]
+  have hxc := cubeQ_subset_cubeQc hx
+  refine ⟨?_, fun i => ?_⟩
+  · have h1 := abs_le_of_C3Le hvρ hxc
+    have h2 := abs_le_of_xNormLe hzc hzb hu.2.2.2 hxc
+    have : u x = v x + z x := by simp [z]
+    rw [this]; exact (abs_add_le _ _).trans (add_le_add h1 h2)
+  · have hdu : DifferentiableAt ℝ u x :=
+      (hu.1.contDiffAt (cubeQc_mem_nhds hx)).differentiableAt (by norm_num)
+    have hdv : DifferentiableAt ℝ v x := hv.1.differentiable (by norm_num) x
+    have h1 := abs_pd_le_of_C3Le hvρ hxc i
+    have h2 := abs_pd_le_of_xNormLe hzc hzb hu.2.2.2 hx i
+    have e : pd i z x = pd i u x - pd i v x := by
+      simp only [pd, z]; rw [fderiv_fun_sub hdu hdv]; rfl
+    have : pdW i u x = pd i v x + pd i z x := by rw [pdW_eq_pd _ _ hx, e]; ring
+    rw [this]; exact (abs_add_le _ _).trans (add_le_add h1 h2)
+
+/-- **Uniqueness of small solutions** (review follow-up F5). If
+`C_W |M| (ρ₀ + r₀)(3 + 11π²) < 1`, two small solutions for the same coefficients and the same
+data `v` (`‖v‖_{C³(Q̄)} ≤ ρ₀`) agree on `Q̄`. -/
+theorem isSmallSol_unique {a M : ℝ} (ha : 0 < a) {P : QGCoeff} (hP : QGClass a M P)
+    {ρ₀ r₀ : ℝ} (hsmall : CW * |M| * (ρ₀ + r₀) * (3 + 11 * π ^ 2) < 1) {v u u' : R3 → ℝ}
+    (hv : IsEntireHarmonic v) (hvρ : C3Le v ρ₀) (hu : IsSmallSol P r₀ v u)
+    (hu' : IsSmallSol P r₀ v u') : ∀ x ∈ cubeQc, u x = u' x := by
+  set a₀ := CW * |M|
+  set m := ρ₀ + r₀
+  set w : R3 → ℝ := fun x => u x - u' x
+  have hw : ContDiffOn ℝ 2 w cubeQc := hu.1.sub hu'.1
+  have hwb : ∀ x ∈ cubeQc \ cubeQ, w x = 0 := fun x hx => by
+    simp [w, hu.2.2.1 x hx, hu'.2.2.1 x hx]
+  have hpw : ∀ i, ContinuousOn (pdW i w) cubeQc := fun i => continuousOn_pdW hw i
+  have hlap : ∀ x ∈ cubeQ, lapW w x = bForm P u x - bForm P u' x := fun x hx => by
+    rw [lapW_sub hu.1 hu'.1 hx]; linarith [hu.2.1 x hx, hu'.2.1 x hx]
+  have hpt : ∀ x ∈ cubeQ, |w x * lapW w x| ≤ a₀ * m * (3 * ∑ i, pdW i w x ^ 2 + 11 * w x ^ 2) := by
+    intro x hx
+    obtain ⟨hU, hDu⟩ := small_sol_bounds hv hvρ hu hx
+    obtain ⟨hU', hDu'⟩ := small_sol_bounds hv hvρ hu' hx
+    have hdw : ∀ i, pdW i w x = pdW i u x - pdW i u' x := fun i => by
+      have hdu : DifferentiableAt ℝ u x :=
+        (hu.1.contDiffAt (cubeQc_mem_nhds hx)).differentiableAt (by norm_num)
+      have hdu' : DifferentiableAt ℝ u' x :=
+        (hu'.1.contDiffAt (cubeQc_mem_nhds hx)).differentiableAt (by norm_num)
+      rw [pdW_eq_pd _ _ hx, pdW_eq_pd _ _ hx, pdW_eq_pd _ _ hx]
+      simp only [pd, w]; rw [fderiv_fun_sub hdu hdu']; rfl
+    have H := alg_bound (fun i j => P.A i j x) (P.q x) (u x) (u' x) (fun i => pdW i u x)
+      (fun i => pdW i u' x) (fun i j => abs_entry_le ha (hP.2.1 i j) x) (abs_entry_le ha hP.2.2 x)
+      hDu hDu' hU hU'
+    rw [hlap x hx]
+    simp only [hdw]
+    simpa [bForm] using H
+  set E := ∫ x in cubeQ, ∑ i, pdW i w x ^ 2
+  set Z := ∫ x in cubeQ, w x ^ 2
+  have hEc : ContinuousOn (fun x => ∑ i, pdW i w x ^ 2) cubeQc :=
+    continuousOn_finsetSum _ fun i _ => (hpw i).pow 2
+  have hZc : ContinuousOn (fun x => w x ^ 2) cubeQc := hw.continuousOn.pow 2
+  have hE0 : 0 ≤ E := setIntegral_nonneg isOpen_cubeQ.measurableSet fun x _ =>
+    Finset.sum_nonneg fun i _ => sq_nonneg _
+  have hZ0 : 0 ≤ Z := setIntegral_nonneg isOpen_cubeQ.measurableSet fun x _ => sq_nonneg _
+  have hm0 : 0 ≤ a₀ * m := by
+    have h1 : 0 ≤ m := by
+      obtain ⟨hU, -⟩ := small_sol_bounds hv hvρ hu (x := fun _ => π / 2)
+        (fun i _ => ⟨by positivity, by linarith [Real.pi_pos]⟩)
+      exact (abs_nonneg _).trans hU
+    exact mul_nonneg (mul_nonneg CW_nonneg (abs_nonneg _)) h1
+  have hG := integral_grad_sq_eq hw hwb
+  have hwl : ContinuousOn (fun x => w x * lapW w x) cubeQc :=
+    hw.continuousOn.mul (continuousOn_lapW hw)
+  have hEle : E ≤ a₀ * m * (3 * E + 11 * Z) := by
+    calc E = -∫ x in cubeQ, w x * lapW w x := hG
+      _ ≤ ∫ x in cubeQ, |w x * lapW w x| := by
+          rw [← integral_neg]
+          exact setIntegral_mono_on (integrableOn_cubeQ_of_continuousOn hwl.neg)
+            (integrableOn_cubeQ_of_continuousOn hwl.abs) isOpen_cubeQ.measurableSet
+            fun x _ => neg_le_abs _
+      _ ≤ ∫ x in cubeQ, a₀ * m * (3 * ∑ i, pdW i w x ^ 2 + 11 * w x ^ 2) :=
+          setIntegral_mono_on (integrableOn_cubeQ_of_continuousOn hwl.abs)
+            (integrableOn_cubeQ_of_continuousOn (continuousOn_const.mul
+              ((continuousOn_const.mul hEc).add (continuousOn_const.mul hZc))))
+            isOpen_cubeQ.measurableSet hpt
+      _ = a₀ * m * (3 * E + 11 * Z) := by
+          rw [integral_const_mul, integral_add
+            ((integrableOn_cubeQ_of_continuousOn hEc).const_mul 3)
+            ((integrableOn_cubeQ_of_continuousOn hZc).const_mul 11), integral_const_mul,
+            integral_const_mul]
+  have hP0 := poincare_cube (hw.of_le (by norm_num)) hwb 0
+  have hZE : Z ≤ π ^ 2 * E := by
+    refine hP0.trans (mul_le_mul_of_nonneg_left (setIntegral_mono_on
+      (integrableOn_cubeQ_of_continuousOn ((hpw 0).pow 2))
+      (integrableOn_cubeQ_of_continuousOn hEc) isOpen_cubeQ.measurableSet fun x _ => ?_)
+      (by positivity))
+    exact Finset.single_le_sum (f := fun i => pdW i w x ^ 2) (fun i _ => sq_nonneg _)
+      (Finset.mem_univ 0)
+  have hE : E = 0 := by
+    have h1 : E ≤ a₀ * m * (3 + 11 * π ^ 2) * E := by
+      calc E ≤ a₀ * m * (3 * E + 11 * Z) := hEle
+        _ ≤ a₀ * m * (3 * E + 11 * (π ^ 2 * E)) := by gcongr
+        _ = a₀ * m * (3 + 11 * π ^ 2) * E := by ring
+    have h2 : a₀ * m * (3 + 11 * π ^ 2) < 1 := hsmall
+    nlinarith
+  have hZ : Z = 0 := le_antisymm (by nlinarith) hZ0
+  have hw0 := eq_zero_of_setIntegral_cubeQ hZc (fun x _ => sq_nonneg _) hZ
+  intro x hx
+  by_cases hQ : x ∈ cubeQ
+  · have := hw0 x hQ
+    have : w x = 0 := pow_eq_zero_iff (by norm_num) |>.mp this
+    simpa [w, sub_eq_zero] using this
+  · have := hwb x ⟨hx, hQ⟩
+    simpa [w, sub_eq_zero] using this
+
+/-! ### The Neumann maps and the corollary -/
+
+/-- The explicit smallness threshold `1 / (4 (C_W |M| + 1)(3 + 11π²))`. -/
+noncomputable def uniqRad (M : ℝ) : ℝ := 1 / (4 * (CW * |M| + 1) * (3 + 11 * π ^ 2))
+
+lemma uniqRad_pos (M : ℝ) : 0 < uniqRad M := by
+  have := CW_nonneg; unfold uniqRad; positivity
+
+/-- Below the explicit threshold (`ρ₀, r₀ ≤ uniqRad M`) the uniqueness condition holds. -/
+lemma small_of_le_uniqRad {M ρ₀ r₀ : ℝ} (hρ : ρ₀ ≤ uniqRad M) (hr : r₀ ≤ uniqRad M) :
+    CW * |M| * (ρ₀ + r₀) * (3 + 11 * π ^ 2) < 1 := by
+  have hc : 0 ≤ CW * |M| := mul_nonneg CW_nonneg (abs_nonneg _)
+  have hK : 0 < 3 + 11 * π ^ 2 := by positivity
+  have hsum : ρ₀ + r₀ ≤ 2 * uniqRad M := by linarith
+  have e : CW * |M| * (2 * uniqRad M) * (3 + 11 * π ^ 2) = CW * |M| / (2 * (CW * |M| + 1)) := by
+    unfold uniqRad; field_simp; ring
+  calc CW * |M| * (ρ₀ + r₀) * (3 + 11 * π ^ 2) ≤ CW * |M| * (2 * uniqRad M) * (3 + 11 * π ^ 2) := by
+        gcongr
+    _ = CW * |M| / (2 * (CW * |M| + 1)) := e
+    _ < 1 := by rw [div_lt_one (by positivity)]; linarith
+
+/-- `faceSq` only sees `f` on `Q̄`. -/
+lemma faceSq_congr {f g : R3 → ℝ} (h : ∀ x ∈ cubeQc, f x = g x) : faceSq f = faceSq g := by
+  have hp : ∀ i, ∀ x ∈ cubeQc, pdW i f x = pdW i g x := fun i x hx => by
+    simp only [pdW]; rw [fderivWithin_congr (fun y hy => h y hy) (h x hx)]
+  unfold faceSq
+  refine Finset.sum_congr rfl fun i _ => ?_
+  congr 1
+  · refine setIntegral_congr_fun measurableSet_Icc fun y hy => ?_
+    rw [hp i _ (insertNth_mem_cubeQc i ⟨le_rfl, Real.pi_pos.le⟩ hy)]
+  · refine setIntegral_congr_fun measurableSet_Icc fun y hy => ?_
+    rw [hp i _ (insertNth_mem_cubeQc i ⟨Real.pi_pos.le, le_rfl⟩ hy)]
+
+/-- **The Neumann maps are δ-close** (existential form): for every admissible datum `v` there
+are small solutions `u₁` (for `P₁`) and `u₂` (for `P₂`) with `‖∂_ν(u₁ − u₂)‖²_{L²(∂Q)} ≤ δ²`. -/
+def QGNeumannClose (ρ₀ r₀ δ : ℝ) (P₁ P₂ : QGCoeff) : Prop :=
+  ∀ v, IsEntireHarmonic v → C3Le v ρ₀ → ∃ u₁ u₂, IsSmallSol P₁ r₀ v u₁ ∧ IsSmallSol P₂ r₀ v u₂ ∧
+    faceSq (fun x => u₁ x - u₂ x) ≤ δ ^ 2
+
+/-- Under the uniqueness condition, δ-close Neumann maps give the frozen data hypothesis. -/
+theorem qgDataClose_of_neumannClose {a M : ℝ} (ha : 0 < a) {P₁ P₂ : QGCoeff}
+    (h₁ : QGClass a M P₁) (h₂ : QGClass a M P₂) {ρ₀ r₀ δ : ℝ}
+    (hsmall : CW * |M| * (ρ₀ + r₀) * (3 + 11 * π ^ 2) < 1)
+    (hN : QGNeumannClose ρ₀ r₀ δ P₁ P₂) : QGDataClose ρ₀ r₀ δ P₁ P₂ := by
+  intro v hv hvρ u₁ u₂ hu₁ hu₂
+  obtain ⟨w₁, w₂, hw₁, hw₂, hle⟩ := hN v hv hvρ
+  have e₁ := isSmallSol_unique ha h₁ hsmall hv hvρ hu₁ hw₁
+  have e₂ := isSmallSol_unique ha h₂ hsmall hv hvρ hu₂ hw₂
+  rw [faceSq_congr (g := fun x => w₁ x - w₂ x) fun x hx => by simp [e₁ x hx, e₂ x hx]]
+  exact hle
+
+/-- **The Neumann map is well defined.** For `ρ₀, r₀ ≤ uniqRad M` and `ρ₀ ≤ ρ₁` (the existence
+radius of `exists_isSmallSol_C3`, which depends on `a`, `M`, `r₀` and is not explicit), every
+admissible datum has a small solution, unique on `Q̄`. -/
+theorem existsUnique_smallSol {a : ℝ} (ha : 0 < a) (ha2 : a < π / 2) (M : ℝ) {r₀ : ℝ}
+    (hr₀ : 0 < r₀) (hr : r₀ ≤ uniqRad M) :
+    ∃ ρ₁ : ℝ, 0 < ρ₁ ∧ ∀ ρ₀, ρ₀ ≤ ρ₁ → ρ₀ ≤ uniqRad M → ∀ P : QGCoeff, QGClass a M P →
+      ∀ v, IsEntireHarmonic v → C3Le v ρ₀ →
+        (∃ u, IsSmallSol P r₀ v u) ∧
+        ∀ u u', IsSmallSol P r₀ v u → IsSmallSol P r₀ v u' → ∀ x ∈ cubeQc, u x = u' x := by
+  obtain ⟨ρ₁, hρ₁, hex⟩ := exists_isSmallSol_C3 ha ha2 M hr₀
+  refine ⟨ρ₁, hρ₁, fun ρ₀ h1 h2 P hP v hv hvρ => ⟨hex P hP v hv (c3Le_mono hvρ h1), ?_⟩⟩
+  exact fun u u' hu hu' => isSmallSol_unique ha hP (small_of_le_uniqRad h2 hr) hv hvρ hu hu'
+
+/-- **Theorem Q with δ-close Neumann maps** (F5 corollary). For `ρ₀, r₀ ≤ uniqRad M`
+(explicit in `M`), δ-close Neumann maps give the same log bound as `quadGradStabThmQ`. -/
+theorem quadGradStab_neumannClose (a : ℝ) (ha : 0 < a) (ha2 : a < π / 2) (M : ℝ) (hM : 0 < M)
+    (ρ₀ r₀ : ℝ) (hρ₀ : 0 < ρ₀) (hr₀ : 0 < r₀) (hρ : ρ₀ ≤ uniqRad M) (hr : r₀ ≤ uniqRad M) :
+    ∃ C δ₀ : ℝ, 0 < C ∧ 0 < δ₀ ∧ δ₀ < 1 ∧
+      ∀ P₁ P₂ : QGCoeff, QGClass a M P₁ → QGClass a M P₂ →
+      ∀ δ : ℝ, 0 < δ → δ ≤ δ₀ → QGNeumannClose ρ₀ r₀ δ P₁ P₂ →
+        coeffL2Diff P₁ P₂ ≤ C * Real.log (1 / δ) ^ (-2 : ℝ) := by
+  obtain ⟨C, δ₀, hC, hδ₀, hδ₁, H⟩ := quadGradStabThmQ a ha ha2 M hM ρ₀ r₀ hρ₀ hr₀
+  exact ⟨C, δ₀, hC, hδ₀, hδ₁, fun P₁ P₂ h₁ h₂ δ hδ hδle hN =>
+    H P₁ P₂ h₁ h₂ δ hδ hδle (qgDataClose_of_neumannClose ha h₁ h₂ (small_of_le_uniqRad hρ hr) hN)⟩
 
 end MathlibExt.Analysis.Scattering.QuadGradForward3D
