@@ -430,4 +430,123 @@ theorem abs_pd_le_of_xNormLe (hw : ContinuousOn w cubeQc) (hb : ∀ x ∈ cubeQc
   · exact (Summable.tsum_le_tsum hterm (hX.1.of_nonneg_of_le (fun _ => norm_nonneg _) hterm)
       hX.1).trans hX.2
 
+/-! ### One-component divergence theorem on the cube -/
+
+/-- `∫_Q ∂ᵢ f = ∫_{xᵢ=π} f − ∫_{xᵢ=0} f` for `f` continuous on `Q̄`, differentiable in `Q`. -/
+theorem integral_pd_cube {f : R3 → ℝ} (hc : ContinuousOn f cubeQc)
+    (hd : ∀ x ∈ cubeQ, DifferentiableAt ℝ f x) (i : Fin 3)
+    (hi : IntegrableOn (pd i f) cubeQ) :
+    ∫ x in cubeQ, pd i f x =
+      (∫ y in Icc (0 : Fin 2 → ℝ) (fun _ => π), f (Fin.insertNth i π y)) -
+        ∫ y in Icc (0 : Fin 2 → ℝ) (fun _ => π), f (Fin.insertNth i 0 y) := by
+  classical
+  set F : Fin 3 → R3 → ℝ := fun j => if j = i then f else fun _ => 0
+  set F' : Fin 3 → R3 → R3 →L[ℝ] ℝ := fun j x => if j = i then fderiv ℝ f x else 0
+  have hsum : ∀ x, ∑ j, F' j x (Pi.single j 1) = pd i f x := fun x => by
+    rw [Finset.sum_eq_single i (fun j _ hj => by simp [F', hj]) (by simp)]
+    simp [F', pd]
+  have hpi : (Set.pi univ fun j => Ioo ((0 : R3) j) ((fun _ => π : R3) j)) = cubeQ := rfl
+  have hae : cubeQ =ᵐ[volume] Icc (0 : R3) (fun _ => π) := by
+    rw [← hpi]; exact Measure.univ_pi_Ioo_ae_eq_Icc
+  have key := integral_divergence_of_hasFDerivAt_off_countable' (0 : R3)
+    (fun _ => π) (fun _ => Real.pi_pos.le) F F' ∅ Set.countable_empty
+    (fun j => by
+      rw [← cubeQc_eq_Icc]
+      by_cases hj : j = i
+      · simp only [F, hj, ite_true]; exact hc
+      · simp only [F, hj, ite_false]; exact continuousOn_const)
+    (fun x hx j => by
+      rw [Set.sdiff_empty, hpi] at hx
+      by_cases hj : j = i
+      · simp only [F, F', hj, ite_true]; exact (hd x hx).hasFDerivAt
+      · simp only [F, F', hj, ite_false]; exact hasFDerivAt_const 0 x)
+    (by
+      rw [← integrableOn_congr_set_ae hae]
+      exact hi.congr_fun (fun x _ => (hsum x).symm) isOpen_cubeQ.measurableSet)
+  simp only [hsum] at key
+  rw [setIntegral_congr_set hae, key, Finset.sum_eq_single i]
+  · simp only [F, ite_true]; rfl
+  · intro j _ hj; simp [F, hj]
+  · simp
+
+lemma face_mem_boundary (i : Fin 3) {c : ℝ} (hc : c = 0 ∨ c = π) {y : Fin 2 → ℝ}
+    (hy : y ∈ Icc (0 : Fin 2 → ℝ) (fun _ => π)) : Fin.insertNth i c y ∈ cubeQc \ cubeQ := by
+  have hcI : c ∈ Icc 0 π := by
+    rcases hc with rfl | rfl
+    · exact ⟨le_rfl, Real.pi_pos.le⟩
+    · exact ⟨Real.pi_pos.le, le_rfl⟩
+  exact ⟨insertNth_mem_cubeQc i hcI hy, insertNth_not_mem_cubeQ i hc y⟩
+
+/-- `∫_Q ∂ᵢ f = 0` when `f` vanishes on `∂Q`. -/
+lemma integral_pd_eq_zero {f : R3 → ℝ} (hc : ContinuousOn f cubeQc)
+    (hd : ∀ x ∈ cubeQ, DifferentiableAt ℝ f x) (i : Fin 3) (hi : IntegrableOn (pd i f) cubeQ)
+    (hb : ∀ x ∈ cubeQc \ cubeQ, f x = 0) : ∫ x in cubeQ, pd i f x = 0 := by
+  rw [integral_pd_cube hc hd i hi,
+    setIntegral_congr_fun measurableSet_Icc fun y hy => hb _ (face_mem_boundary i (Or.inr rfl) hy),
+    setIntegral_congr_fun measurableSet_Icc fun y hy => hb _ (face_mem_boundary i (Or.inl rfl) hy)]
+  simp
+
+/-- **Poincaré on the cube.** `∫_Q w² ≤ π² ∫_Q (∂ᵢw)²` for `w ∈ C¹(Q̄)` zero on `∂Q`. -/
+theorem poincare_cube {w : R3 → ℝ} (hw : ContDiffOn ℝ 1 w cubeQc)
+    (hb : ∀ x ∈ cubeQc \ cubeQ, w x = 0) (i : Fin 3) :
+    ∫ x in cubeQ, w x ^ 2 ≤ π ^ 2 * ∫ x in cubeQ, pdW i w x ^ 2 := by
+  set f : R3 → ℝ := fun x => (x i - π / 2) * w x ^ 2
+  have hwc : ContinuousOn w cubeQc := hw.continuousOn
+  have hpc : ContinuousOn (pdW i w) cubeQc :=
+    (contDiffOn_pdW (n := 0) (by simpa using hw) i).continuousOn
+  have hdx : ∀ x ∈ cubeQ, DifferentiableAt ℝ w x := fun x hx =>
+    (hw.contDiffAt (cubeQc_mem_nhds hx)).differentiableAt (by norm_num)
+  have hpdf : ∀ x ∈ cubeQ, pd i f x = w x ^ 2 + 2 * (x i - π / 2) * w x * pdW i w x := by
+    intro x hx
+    have h1 : HasFDerivAt (fun y : R3 => y i - π / 2)
+        (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) i) x :=
+      (hasFDerivAt_apply i x).sub_const _
+    have h2 := (hdx x hx).hasFDerivAt.pow 2
+    have H : HasFDerivAt f ((x i - π / 2) • (2 • w x ^ (2 - 1)) • fderiv ℝ w x +
+        w x ^ 2 • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℝ) i) x := h1.mul h2
+    simp only [pd]
+    rw [H.fderiv, pdW_eq_pd _ _ hx]
+    simp only [pd, _root_.add_apply, _root_.smul_apply, smul_eq_mul,
+      ContinuousLinearMap.proj_apply, Pi.single_eq_same]
+    push_cast; ring
+  have hG : ContinuousOn (fun x : R3 => w x ^ 2 + 2 * (x i - π / 2) * w x * pdW i w x) cubeQc :=
+    (hwc.pow 2).add (((continuousOn_const.mul ((continuous_apply i).continuousOn.sub
+      continuousOn_const)).mul hwc).mul hpc)
+  have hint : IntegrableOn (pd i f) cubeQ :=
+    (integrableOn_cubeQ_of_continuousOn hG).congr_fun (fun x hx => (hpdf x hx).symm)
+      isOpen_cubeQ.measurableSet
+  have h0 := integral_pd_eq_zero (f := f)
+    (((continuous_apply i).continuousOn.sub continuousOn_const).mul (hwc.pow 2))
+    (fun x hx => ((differentiableAt_apply i x).sub_const _).mul ((hdx x hx).pow 2)) i hint
+    (fun x hx => by simp [f, hb x hx])
+  have hlin : ContinuousOn (fun x : R3 => 2 * (x i - π / 2)) cubeQc :=
+    continuousOn_const.mul ((continuous_apply i).continuousOn.sub continuousOn_const)
+  have hA : IntegrableOn (fun x => w x ^ 2) cubeQ :=
+    integrableOn_cubeQ_of_continuousOn (hwc.pow 2)
+  have hB : IntegrableOn (fun x : R3 => 2 * (x i - π / 2) * w x * pdW i w x) cubeQ :=
+    integrableOn_cubeQ_of_continuousOn ((hlin.mul hwc).mul hpc)
+  have hC : IntegrableOn (fun x => w x ^ 2 / 2) cubeQ :=
+    integrableOn_cubeQ_of_continuousOn ((hwc.pow 2).div_const 2)
+  have hD : IntegrableOn (fun x => π ^ 2 / 2 * pdW i w x ^ 2) cubeQ :=
+    integrableOn_cubeQ_of_continuousOn (continuousOn_const.mul (hpc.pow 2))
+  rw [setIntegral_congr_fun isOpen_cubeQ.measurableSet hpdf, integral_add hA hB] at h0
+  have hle : ∫ x in cubeQ, -(2 * (x i - π / 2) * w x * pdW i w x) ≤
+      ∫ x in cubeQ, (w x ^ 2 / 2 + π ^ 2 / 2 * pdW i w x ^ 2) := by
+    refine setIntegral_mono_on hB.neg (hC.add hD) isOpen_cubeQ.measurableSet fun x hx => ?_
+    have hx' := hx i (mem_univ i)
+    have ht : |x i - π / 2| ≤ π / 2 := abs_le.2 ⟨by linarith [hx'.1], by linarith [hx'.2]⟩
+    have h1 : -(2 * (x i - π / 2) * w x * pdW i w x) ≤ π * |w x| * |pdW i w x| := by
+      have : -(2 * (x i - π / 2) * w x * pdW i w x) ≤ |2 * (x i - π / 2) * w x * pdW i w x| :=
+        neg_le_abs _
+      refine this.trans ?_
+      rw [abs_mul, abs_mul, abs_mul, abs_two]
+      have := mul_le_mul_of_nonneg_right ht (mul_nonneg (abs_nonneg (w x)) (abs_nonneg (pdW i w x)))
+      nlinarith [abs_nonneg (w x), abs_nonneg (pdW i w x)]
+    have h2 : π * |w x| * |pdW i w x| ≤ w x ^ 2 / 2 + π ^ 2 / 2 * pdW i w x ^ 2 := by
+      have := sq_nonneg (|w x| - π * |pdW i w x|)
+      nlinarith [sq_abs (w x), sq_abs (pdW i w x)]
+    linarith
+  rw [integral_neg, integral_add hC hD, integral_div, integral_const_mul] at hle
+  linarith
+
 end MathlibExt.Analysis.Scattering.QuadGradForward3D
