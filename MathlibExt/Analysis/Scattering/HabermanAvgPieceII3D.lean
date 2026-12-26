@@ -235,4 +235,54 @@ theorem lintegral_rot_cut_sq_le (F : HabFrame) {τ ν lam : ℝ} (hτ : 0 < τ) 
   · have hξ' : ξ ∉ {ξ | habMod τ (F.map (rotU U)) (freq ξ) ≤ ν} := hξ
     simp [indicator_of_notMem hξ, indicator_of_notMem hξ']
 
+/-! ### `L²` size of the ladder pieces from `L¹` and `L³` -/
+
+open MathlibExt.Analysis.Scattering.UnboundedMagneticUniformQ3D
+open MathlibExt.Analysis.Scattering.UnboundedMagneticUniformQ1A3D
+
+/-- Young in `L¹`: `‖mcut m N A‖₁ ≤ ‖𝓕⁻ m‖₁ ‖A‖₁`. -/
+theorem eLpNorm_mcut_one_le {N : ℝ} (hN : 0 < N) (m : 𝓢(R3, ℂ)) {A : R3 → ℂ}
+    (hA : Integrable A) (hAm : Measurable A) :
+    eLpNorm (mcut m N A) 1 volume ≤ eLpNorm (𝓕⁻ (m : R3 → ℂ)) 1 volume * eLpNorm A 1 volume := by
+  have hk : Continuous (𝓕⁻ (m : R3 → ℂ)) := by
+    rw [← SchwartzMap.fourierInv_coe]; exact (𝓕⁻ m : 𝓢(R3, ℂ)).continuous
+  have e : mcut m N A = fun x => ∫ t, kerDil N (𝓕⁻ (m : R3 → ℂ)) t * A (x - t) := by
+    funext x; rw [mcut, fourierInv_mul_fourier_eq_conv hN m.integrable hA]
+  have hkd : Continuous (kerDil N (𝓕⁻ (m : R3 → ℂ))) :=
+    continuous_const.mul (hk.comp (continuous_const_smul _))
+  rw [e]
+  refine (eLpNorm_convolution_le le_rfl ENNReal.one_ne_top hkd.measurable hAm).trans ?_
+  have h1 := eLpNorm_kerDil (p := 1) one_pos hN hk
+  rw [ENNReal.ofReal_one, show (3 : ℝ) - 3 / 1 = 0 by norm_num, Real.rpow_zero,
+    ENNReal.ofReal_one, one_mul] at h1
+  rw [h1]
+
+/-- `‖f‖₂ ≤ ‖f‖₁^{1/4} ‖f‖₃^{3/4}` (Cauchy–Schwarz on `|f|^{1/2} |f|^{3/2}`). -/
+theorem eLpNorm_two_le_one_three {f : R3 → ℂ} (hf : AEStronglyMeasurable f volume) :
+    eLpNorm f 2 volume ≤ eLpNorm f 1 volume ^ (1 / 4 : ℝ) * eLpNorm f 3 volume ^ (3 / 4 : ℝ) := by
+  have hm : AEMeasurable (fun x => ‖f x‖ₑ) volume := hf.eNorm
+  have h := ENNReal.lintegral_mul_le_Lp_mul_Lq volume (p := 2) (q := 2) Real.HolderConjugate.two_two
+    (hm.pow_const (1 / 2 : ℝ)) (hm.pow_const (3 / 2 : ℝ))
+  have e1 : ∀ x, ‖f x‖ₑ ^ (2 : ℝ) = ‖f x‖ₑ ^ (1 / 2 : ℝ) * ‖f x‖ₑ ^ (3 / 2 : ℝ) := fun x => by
+    rw [← ENNReal.rpow_add_of_nonneg _ _ (by norm_num) (by norm_num)]; norm_num
+  have e2 : ∀ x, (‖f x‖ₑ ^ (1 / 2 : ℝ)) ^ (2 : ℝ) = ‖f x‖ₑ ^ (1 : ℝ) := fun x => by
+    rw [← ENNReal.rpow_mul]; norm_num
+  have e3 : ∀ x, (‖f x‖ₑ ^ (3 / 2 : ℝ)) ^ (2 : ℝ) = ‖f x‖ₑ ^ (3 : ℝ) := fun x => by
+    rw [← ENNReal.rpow_mul]; norm_num
+  simp only [Pi.mul_apply, e2, e3] at h
+  set I1 := ∫⁻ x, ‖f x‖ₑ ^ (1 : ℝ)
+  set I3 := ∫⁻ x, ‖f x‖ₑ ^ (3 : ℝ)
+  have hI2 : ∫⁻ x, ‖f x‖ₑ ^ (2 : ℝ) ≤ I1 ^ (1 / 2 : ℝ) * I3 ^ (1 / 2 : ℝ) := by
+    simp only [e1]; exact h
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num) hf,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num) hf,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num) hf]
+  simp only [ENNReal.toReal_ofNat, ENNReal.toReal_one]
+  calc (∫⁻ x, ‖f x‖ₑ ^ (2 : ℝ)) ^ (1 / 2 : ℝ)
+      ≤ (I1 ^ (1 / 2 : ℝ) * I3 ^ (1 / 2 : ℝ)) ^ (1 / 2 : ℝ) := by gcongr
+    _ = (I1 ^ (1 / 1 : ℝ)) ^ (1 / 4 : ℝ) * (I3 ^ (1 / 3 : ℝ)) ^ (3 / 4 : ℝ) := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← ENNReal.rpow_mul, ← ENNReal.rpow_mul,
+          ← ENNReal.rpow_mul, ← ENNReal.rpow_mul]
+        norm_num
+
 end MathlibExt.Analysis.Scattering.HabermanAvgPieceII3D
