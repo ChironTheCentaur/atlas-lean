@@ -6,7 +6,7 @@
 # /home/user/w/irpack/<F>_<base>.tgz when pack_ir.sh moved them there. Tars over 90 MB are split into .tgz.pNN parts.
 # Restore on the assembling side: cat parts | tar xzf - -C /home/user/atlas-lean, then
 #   lake build <cell module> --no-build   must print "All targets up-to-date" (tested 12-26 on a round trip).
-# Skips cells whose tar (or first part) already exists. Exit 1 on any count mismatch.
+# Skips cells whose tar (or first part) already exists, and cids listed in the file $SKIPF. Exit 1 on any count mismatch.
 set -u
 F=$1; DEST=$2; EP=${3:-62beb2639fca}
 A=/home/user/atlas-lean; R=.lake/build
@@ -18,6 +18,7 @@ for m in $S/*/*.done; do
   grep -q "\"engine\": \"$EP" $m || continue
   T=$(basename $(dirname $m)); c=$(basename $m .done); base=K${c#T}; out=$DEST/$T/$c.tgz
   [ -e $out ] || [ -e $out.p00 ] && continue
+  [ -n "${SKIPF:-}" ] && grep -qx "$c" $SKIPF && continue   # already shipped (push_out.sh passes the cids in HEAD)
   mkdir -p $DEST/$T
   ip=/home/user/w/irpack/${F}_$base.tgz
   [ -e $ip ] && tar xzf $ip -C /

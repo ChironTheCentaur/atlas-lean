@@ -20,7 +20,7 @@ push() {
 for F in ${FILES:-le ge}; do
   git ls-tree -r --name-only HEAD c2720/out/$F 2>/dev/null | sed 's#.*/##; s/\.tgz.*//' | sort -u > /tmp/po_have.txt
   rm -rf $S; mkdir -p $S
-  bash /home/user/w/gen/pack_out.sh $F $S | tail -1
+  SKIPF=/tmp/po_have.txt bash /home/user/w/gen/pack_out.sh $F $S | tail -1
   files=$(cd $S && ls */* | sort); acc=0; batch=()
   for f in $files; do
     c=$(basename $f | sed 's/\.tgz.*//'); grep -qx "$c" /tmp/po_have.txt && continue
