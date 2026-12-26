@@ -72,8 +72,8 @@ info: 'MathlibExt.Analysis.Scattering.KerrMaxwellStability3D.exists_isMaxData_ne
 example : KerrStabThmK =
     ∀ a : ℝ, 0 < a → a < π / 2 → ∀ M : ℝ, 0 < M → ∀ k : ℝ, 0 < k →
       (∃ m : ℤ, k ^ 2 = m + 1 / 2) →
-      ∃ r₁ : ℝ, 0 < r₁ ∧ ∀ ρ₀ r₀ : ℝ, 0 < ρ₀ → 0 < r₀ → ρ₀ ≤ r₁ → r₀ ≤ r₁ →
-        ∃ C δ₀ : ℝ, 0 < C ∧ 0 < δ₀ ∧ δ₀ < 1 ∧
+      ∃ C : ℝ, 0 < C ∧ ∃ r₁ : ℝ, 0 < r₁ ∧ ∀ ρ₀ r₀ : ℝ, 0 < ρ₀ → 0 < r₀ → ρ₀ ≤ r₁ → r₀ ≤ r₁ →
+        ∃ δ₀ : ℝ, 0 < δ₀ ∧ δ₀ < 1 ∧
           ∀ q q' : R3 → ℝ, KClass a M q → KClass a M q' →
           ∀ δ : ℝ, 0 < δ → δ ≤ δ₀ → KDataClose k ρ₀ r₀ δ q q' →
             √(∫ x in cubeQ, (q x - q' x) ^ 2) ≤ C * Real.log (1 / δ) ^ (-4 : ℝ) := rfl

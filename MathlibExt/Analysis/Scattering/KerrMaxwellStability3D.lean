@@ -11,8 +11,8 @@ public import MathlibExt.Analysis.Scattering.QuadGradWiener3D
 # Log stability for `∇×∇×u − k²u + q(x)|u|²u = 0` on a cube: frozen statement (rung R0)
 
 Line "Kerr coefficient in time-harmonic Maxwell" (paper step
-`diffraction-tomography/kerr/PAPER_STEP.md`, Theorem K, which passed an independent review on
-2026-12-26). This file **fixes the statement** `KerrStabThmK : Prop`; it is **not proved here**.
+`diffraction-tomography/kerr/PAPER_STEP.md`, Theorem K, which passed an independent review with
+fixes on 2026-12-26). This file **fixes the statement** `KerrStabThmK : Prop`; it is **not proved here**.
 Later rungs (R1 forward problem, R2 Green identity and uniqueness, R3 polarization, R4 plane-wave
 design, R5 assembly, R6 a pair with `q ≠ q′`) must prove exactly this statement.
 
@@ -140,13 +140,14 @@ def KDataClose (k ρ₀ r₀ δ : ℝ) (q q' : R3 → ℝ) : Prop :=
     tanCurlSq (fun x => u x - u' x) ≤ δ ^ 2
 
 /-- **Theorem K** (frozen, not proved here): log stability of the Kerr coefficient `q` in
-`∇×∇×u − k²u + q|u|²u = 0`. For `0 < a < π/2`, `M > 0` and `k > 0` with `k² ∈ ℤ + ½` there is a
-radius `r₁ > 0` such that for data and solution sizes `ρ₀, r₀ ∈ (0, r₁]` there are `C, δ₀` with
-`‖q − q′‖_{L²(Q)} ≤ C (log 1/δ)⁻⁴` whenever the tangential-curl maps are `δ`-close, `δ ≤ δ₀`. -/
+`∇×∇×u − k²u + q|u|²u = 0`. For `0 < a < π/2`, `M > 0` and `k > 0` with `k² ∈ ℤ + ½` there are
+a constant `C > 0` and a radius `r₁ > 0` such that for data and solution sizes `ρ₀, r₀ ∈ (0, r₁]`
+there is `δ₀` with `‖q − q′‖_{L²(Q)} ≤ C (log 1/δ)⁻⁴` whenever the tangential-curl maps are
+`δ`-close, `δ ≤ δ₀`. `C` does not depend on `ρ₀, r₀` (they enter only `δ₀`). -/
 def KerrStabThmK : Prop :=
   ∀ a : ℝ, 0 < a → a < π / 2 → ∀ M : ℝ, 0 < M → ∀ k : ℝ, 0 < k → (∃ m : ℤ, k ^ 2 = m + 1 / 2) →
-    ∃ r₁ : ℝ, 0 < r₁ ∧ ∀ ρ₀ r₀ : ℝ, 0 < ρ₀ → 0 < r₀ → ρ₀ ≤ r₁ → r₀ ≤ r₁ →
-      ∃ C δ₀ : ℝ, 0 < C ∧ 0 < δ₀ ∧ δ₀ < 1 ∧
+    ∃ C : ℝ, 0 < C ∧ ∃ r₁ : ℝ, 0 < r₁ ∧ ∀ ρ₀ r₀ : ℝ, 0 < ρ₀ → 0 < r₀ → ρ₀ ≤ r₁ → r₀ ≤ r₁ →
+      ∃ δ₀ : ℝ, 0 < δ₀ ∧ δ₀ < 1 ∧
         ∀ q q' : R3 → ℝ, KClass a M q → KClass a M q' →
         ∀ δ : ℝ, 0 < δ → δ ≤ δ₀ → KDataClose k ρ₀ r₀ δ q q' →
           √(∫ x in cubeQ, (q x - q' x) ^ 2) ≤ C * Real.log (1 / δ) ^ (-4 : ℝ)
