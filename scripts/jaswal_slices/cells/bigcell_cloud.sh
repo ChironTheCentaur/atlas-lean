@@ -37,7 +37,8 @@ CL2=${CLOUD_LIST2:-$G4/bigcell/CLOUD2.tsv}; [ -n "${CLOUD_LIST:-}" ] && [ -z "${
 # small swap (12-26, helper 4 with 6 GB: 17 of 41 cells killed, each after ~10 min, all max_piece_fields 11700): under
 # BIGSWAP_GIB of swap, skip rows whose largest piece size is one that has been killed for memory (an oom=split .fail)
 # in any container; they are left to containers with 14 GB swap. Sizes come from the .fail files, never typed here.
-KILLED=" "; [ "$sw" -lt "${BIGSWAP_GIB:-12}" ] && KILLED=" $(grep -ho 'oom=split.*maxf=[0-9]*' "$OUT"/*.fail 2>/dev/null | grep -o '[0-9]*$' | sort -u | tr '\n' ' ')"
+# <K>.fail-lowswap: a kill in a container under BIGSWAP_GIB, renamed so 14 GB runners retry the cell; it still counts here.
+KILLED=" "; [ "$sw" -lt "${BIGSWAP_GIB:-12}" ] && KILLED=" $(grep -ho 'oom=split.*maxf=[0-9]*' "$OUT"/*.fail "$OUT"/*.fail-lowswap 2>/dev/null | grep -o '[0-9]*$' | sort -u | tr '\n' ' ')"
 [ "$KILLED" = " " ] || echo "[$(date -u +%FT%TZ)] $OWNER: ${sw} GiB swap < ${BIGSWAP_GIB:-12}: skipping rows with largest piece of${KILLED}fields"
 awk -F'\t' 'FNR>1{print $1, $2, $3, $4}' "$CL" "$CL2" 2>/dev/null | while read -r SL PC C MF; do
   [ "$n" -ge "$MAX" ] && break
