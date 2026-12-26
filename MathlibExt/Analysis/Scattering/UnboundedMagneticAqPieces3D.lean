@@ -385,6 +385,234 @@ theorem aqW_ibp {f0 : R3 → ℂ} {f df : Fin 3 → R3 → ℂ} {β : R3 → ℂ
   refine Finset.sum_congr rfl fun i _ => ?_
   ring
 
+/-! ### Band-limited factors: derivatives and the Fourier product rule -/
+
+
+theorem hasFDerivAt_fourierInv {G : R3 → ℂ} (hG : Integrable G)
+    (hvG : Integrable (fun ξ => ‖ξ‖ * ‖G ξ‖)) (x : R3) :
+    ∃ L : R3 →L[ℝ] ℂ, HasFDerivAt (𝓕⁻ G) L x ∧
+      ∀ e, L e = 𝓕⁻ (fun ξ => (2 * π * Complex.I) * (inner ℝ ξ e : ℝ) * G ξ) x := by
+  set G' : R3 → ℂ := fun ξ => G (-ξ)
+  have hG' : Integrable G' := hG.comp_neg
+  have hvG' : Integrable (fun ξ => ‖ξ‖ * ‖G' ξ‖) := by
+    have := hvG.comp_neg; simpa [G', norm_neg] using this
+  have hfun : 𝓕⁻ G = 𝓕 G' := Real.fourierInv_eq_fourier_comp_neg G
+  rw [hfun]
+  refine ⟨_, hasFDerivAt_fourier hG' hvG' x, fun e => ?_⟩
+  have hint : Integrable (fun ξ : R3 => 𝐞 (-inner ℝ ξ x) •
+      VectorFourier.fourierSMulRight (innerSL ℝ) G' ξ) := by
+    refine (hvG'.const_mul (2 * π * ‖(innerSL ℝ : R3 →L[ℝ] R3 →L[ℝ] ℝ)‖)).mono' ?_ ?_
+    · exact ((Real.continuous_fourierChar.comp (by fun_prop :
+        Continuous fun ξ : R3 => -inner ℝ ξ x)).aestronglyMeasurable).smul
+        hG'.aestronglyMeasurable.fourierSMulRight
+    · refine Filter.Eventually.of_forall fun ξ => ?_
+      rw [Circle.smul_def, norm_smul, Circle.norm_coe, one_mul]
+      exact (VectorFourier.norm_fourierSMulRight_le _ _ _).trans (le_of_eq (by ring))
+  rw [Real.fourier_eq, ContinuousLinearMap.integral_apply hint,
+    Real.fourierInv_eq_fourier_comp_neg, Real.fourier_eq]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun ξ => ?_)
+  simp [G', Circle.smul_def, inner_neg_left]
+  rw [show ((innerSL ℝ) ξ) e = inner ℝ ξ e from rfl]
+  ring
+
+/-- `‖L‖ ≤ Σⱼ ‖L eⱼ‖` on `ℝ³`. -/
+theorem opNorm_le_sum_basis (L : R3 →L[ℝ] ℂ) :
+    ‖L‖ ≤ ∑ j, ‖L (EuclideanSpace.single j (1 : ℝ))‖ := by
+  refine L.opNorm_le_bound (Finset.sum_nonneg fun j _ => norm_nonneg _) fun e => ?_
+  have he : e = ∑ j, e j • EuclideanSpace.single j (1 : ℝ) := by
+    ext i; simp [Pi.single_apply]
+  calc ‖L e‖ = ‖∑ j, e j • L (EuclideanSpace.single j (1 : ℝ))‖ := by
+        conv_lhs => rw [he]
+        simp [map_sum, map_smul]
+    _ ≤ ∑ j, ‖e j • L (EuclideanSpace.single j (1 : ℝ))‖ := norm_sum_le _ _
+    _ ≤ ∑ j, ‖e‖ * ‖L (EuclideanSpace.single j (1 : ℝ))‖ := by
+        refine Finset.sum_le_sum fun j _ => ?_
+        rw [norm_smul]
+        gcongr
+        exact (Real.norm_eq_abs _ ▸ PiLp.norm_apply_le e j :)
+    _ = _ := by rw [Finset.sum_mul]; exact Finset.sum_congr rfl fun j _ => mul_comm _ _
+
+/-- The multiplier `2πi⟨ξ, e⟩` applied to `G`. -/
+def dMul (e : R3) (G : R3 → ℂ) : R3 → ℂ := fun ξ => (2 * π * Complex.I) * (inner ℝ ξ e : ℝ) * G ξ
+
+theorem integrable_dMul (e : R3) {G : R3 → ℂ} (hvG : Integrable (fun ξ => ‖ξ‖ * ‖G ξ‖))
+    (hGm : AEStronglyMeasurable G volume) : Integrable (dMul e G) := by
+  refine (hvG.const_mul (2 * π * ‖e‖)).mono' ?_ (Filter.Eventually.of_forall fun ξ => ?_)
+  · exact (aestronglyMeasurable_const.mul (Complex.continuous_ofReal.comp
+      (by fun_prop : Continuous fun ξ : R3 => inner ℝ ξ e)).aestronglyMeasurable).mul hGm
+  · simp only [dMul, norm_mul, Complex.norm_real, Complex.norm_I, Complex.norm_ofNat,
+      Complex.norm_of_nonneg pi_pos.le, mul_one]
+    have := abs_real_inner_le_norm ξ e
+    rw [Real.norm_eq_abs]
+    calc 2 * π * |inner ℝ ξ e| * ‖G ξ‖ ≤ 2 * π * (‖ξ‖ * ‖e‖) * ‖G ξ‖ := by gcongr
+      _ = _ := by ring
+
+/-- **Fourier product rule** for band-limited factors `f₁ = 𝓕⁻G₁ ∈ L¹`, `f₂ = 𝓕⁻G₂`: with
+`∂ᵉfₖ = 𝓕⁻(dMul e Gₖ)`, `𝓕(∂ᵉf₁ f₂ + f₁ ∂ᵉf₂) = 2πi⟨·, e⟩ 𝓕(f₁ f₂)`. -/
+theorem fourier_deriv_mul {G1 G2 : R3 → ℂ} (h1 : Integrable G1)
+    (hv1 : Integrable (fun ξ => ‖ξ‖ * ‖G1 ξ‖)) (h2 : Integrable G2)
+    (hv2 : Integrable (fun ξ => ‖ξ‖ * ‖G2 ξ‖)) (hf1 : Integrable (𝓕⁻ G1))
+    (hd1 : ∀ e, Integrable (𝓕⁻ (dMul e G1))) (e ξ : R3) :
+    𝓕 (fun x => 𝓕⁻ (dMul e G1) x * 𝓕⁻ G2 x + 𝓕⁻ G1 x * 𝓕⁻ (dMul e G2) x) ξ =
+      (2 * π * Complex.I) * (inner ℝ ξ e : ℝ) * 𝓕 (fun x => 𝓕⁻ G1 x * 𝓕⁻ G2 x) ξ := by
+  choose L1 hL1 hL1e using hasFDerivAt_fourierInv h1 hv1
+  choose L2 hL2 hL2e using hasFDerivAt_fourierInv h2 hv2
+  have hL1e' : ∀ x e, L1 x e = 𝓕⁻ (dMul e G1) x := hL1e
+  have hL2e' : ∀ x e, L2 x e = 𝓕⁻ (dMul e G2) x := hL2e
+  set f1 := 𝓕⁻ G1
+  set f2 := 𝓕⁻ G2
+  set φ : R3 → ℂ := fun x => f1 x * f2 x
+  have hφd : ∀ x, HasFDerivAt φ (f1 x • L2 x + f2 x • L1 x) x := fun x => (hL1 x).mul (hL2 x)
+  have hfd : fderiv ℝ φ = fun x => f1 x • L2 x + f2 x • L1 x := funext fun x => (hφd x).fderiv
+  have hdiff : Differentiable ℝ φ := fun x => (hφd x).differentiableAt
+  -- bounds
+  have hf2b : ∀ x, ‖f2 x‖ ≤ ∫ ξ, ‖G2 ξ‖ := fun x => by
+    show ‖𝓕⁻ G2 x‖ ≤ _
+    rw [Real.fourierInv_eq_fourier_neg]; exact Real.norm_fourier_le_integral_norm _ _
+  have hL2b : ∀ x, ‖L2 x‖ ≤ ∑ j, ∫ ξ, ‖dMul (EuclideanSpace.single j (1 : ℝ)) G2 ξ‖ := fun x =>
+    (opNorm_le_sum_basis _).trans (Finset.sum_le_sum fun j _ => by
+      rw [hL2e x, Real.fourierInv_eq_fourier_neg]; exact Real.norm_fourier_le_integral_norm _ _)
+  have hφ : Integrable φ := by
+    refine hf1.mul_bdd (c := ∫ ξ, ‖G2 ξ‖) ?_ (Filter.Eventually.of_forall hf2b)
+    exact (HabermanAveragedBourgain3D.continuous_fourierInv_of_integrable h2).aestronglyMeasurable
+  have hφ' : Integrable (fderiv ℝ φ) := by
+    set c2 := ∑ j, ∫ ξ, ‖dMul (EuclideanSpace.single j (1 : ℝ)) G2 ξ‖
+    set c1 := ∫ ξ, ‖G2 ξ‖
+    have hsum : Integrable (fun x => c2 * ‖f1 x‖ +
+        c1 * ∑ j, ‖𝓕⁻ (dMul (EuclideanSpace.single j (1 : ℝ)) G1) x‖) :=
+      (hf1.norm.const_mul c2).add ((integrable_finsetSum _ fun j _ => (hd1 _).norm).const_mul c1)
+    refine hsum.mono' (measurable_fderiv ℝ φ).aestronglyMeasurable
+      (Filter.Eventually.of_forall fun x => ?_)
+    rw [hfd]
+    calc ‖f1 x • L2 x + f2 x • L1 x‖ ≤ ‖f1 x‖ * ‖L2 x‖ + ‖f2 x‖ * ‖L1 x‖ := by
+          refine (norm_add_le _ _).trans ?_; rw [norm_smul, norm_smul]
+      _ ≤ ‖f1 x‖ * c2 + c1 * ∑ j, ‖𝓕⁻ (dMul (EuclideanSpace.single j (1 : ℝ)) G1) x‖ := by
+          gcongr
+          · exact hL2b x
+          · exact hf2b x
+          · refine (opNorm_le_sum_basis _).trans (le_of_eq ?_)
+            refine Finset.sum_congr rfl fun j _ => ?_
+            rw [hL1e x]; rfl
+      _ = _ := by ring
+  have hF := congrArg (fun T => T ξ e) (fourier_fderiv hφ hdiff hφ')
+  simp only [VectorFourier.fourierSMulRight_apply] at hF
+  have hint : Integrable (fun x : R3 => 𝐞 (-inner ℝ x ξ) • fderiv ℝ φ x) :=
+    (hφ'.norm).mono' (((Real.continuous_fourierChar.comp (by fun_prop :
+        Continuous fun x : R3 => -inner ℝ x ξ)).aestronglyMeasurable).smul
+        (measurable_fderiv ℝ φ).aestronglyMeasurable)
+      (Filter.Eventually.of_forall fun x => by rw [Circle.smul_def, norm_smul, Circle.norm_coe, one_mul])
+  rw [Real.fourier_eq, ContinuousLinearMap.integral_apply hint] at hF
+  have hlhs : 𝓕 (fun x => 𝓕⁻ (dMul e G1) x * 𝓕⁻ G2 x + 𝓕⁻ G1 x * 𝓕⁻ (dMul e G2) x) ξ =
+      ∫ x, (𝐞 (-inner ℝ x ξ) • fderiv ℝ φ x) e := by
+    rw [Real.fourier_eq]
+    refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
+    rw [hfd]
+    simp only [Circle.smul_def, f1, f2]
+    simp
+    rw [hL1e', hL2e']
+    ring
+  rw [hlhs, hF]
+  rw [show ((-innerSL ℝ) ξ) e = -inner ℝ ξ e from rfl]
+  simp only [smul_eq_mul, φ, f1, f2, Complex.real_smul]
+  push_cast
+  ring
+
+/-- The Schwartz multiplier `2πi⟨η, e⟩ m(η)`. -/
+def mDer (e : R3) (m : 𝓢(R3, ℂ)) : 𝓢(R3, ℂ) := 𝓕 (∂_{e} (𝓕⁻ m))
+
+theorem mDer_apply (e : R3) (m : 𝓢(R3, ℂ)) (η : R3) :
+    mDer e m η = (2 * π * Complex.I) * (inner ℝ η e : ℝ) * m η := by
+  rw [mDer, fourier_lineDeriv_apply, FourierTransform.fourier_fourierInv_eq]
+
+theorem moment_piece {c : ℝ} (hc : 0 < c) (m : 𝓢(R3, ℂ)) {h : R3 → ℂ} (hh : Integrable h) :
+    Integrable (fun ξ => ‖ξ‖ * ‖m (c⁻¹ • ξ) * 𝓕 h ξ‖) := by
+  have hm : Integrable (fun ξ : R3 => ‖c⁻¹ • ξ‖ ^ 1 * ‖m (c⁻¹ • ξ)‖) :=
+    (m.integrable_pow_mul volume 1).comp_smul (inv_ne_zero hc.ne')
+  refine ((hm.const_mul (c * ∫ v, ‖h v‖))).mono' ?_ (Filter.Eventually.of_forall fun ξ => ?_)
+  · exact (continuous_norm.aestronglyMeasurable).mul
+      (integrable_piece hc m hh).aestronglyMeasurable.norm
+  · rw [Real.norm_of_nonneg (by positivity), pow_one, norm_smul,
+      Real.norm_of_nonneg (inv_pos.2 hc).le, norm_mul]
+    have hF := Real.norm_fourier_le_integral_norm h ξ
+    have : ‖ξ‖ = c * (c⁻¹ * ‖ξ‖) := by field_simp
+    rw [this]
+    have h0 : 0 ≤ c⁻¹ * ‖ξ‖ * ‖m (c⁻¹ • ξ)‖ := by positivity
+    calc c * (c⁻¹ * ‖ξ‖) * (‖m (c⁻¹ • ξ)‖ * ‖𝓕 h ξ‖)
+        = c * (c⁻¹ * ‖ξ‖ * ‖m (c⁻¹ • ξ)‖) * ‖𝓕 h ξ‖ := by ring
+      _ ≤ c * (c⁻¹ * ‖ξ‖ * ‖m (c⁻¹ • ξ)‖) * ∫ v, ‖h v‖ := by gcongr
+      _ = _ := by field_simp
+
+theorem dMul_piece (e : R3) {c : ℝ} (hc : 0 < c) (m : 𝓢(R3, ℂ)) (h : R3 → ℂ) :
+    dMul e (fun ξ => m (c⁻¹ • ξ) * 𝓕 h ξ) =
+      fun ξ => (c : ℂ) * (mDer e m (c⁻¹ • ξ) * 𝓕 h ξ) := by
+  funext ξ
+  rw [dMul, mDer_apply, real_inner_smul_left]
+  have hc' : (c : ℂ) ≠ 0 := by exact_mod_cast hc.ne'
+  push_cast
+  field_simp
+
+theorem fourierInv_const_mul (a : ℂ) (G : R3 → ℂ) :
+    𝓕⁻ (fun ξ => a * G ξ) = fun x => a * 𝓕⁻ G x := by
+  funext x
+  rw [Real.fourierInv_eq, Real.fourierInv_eq, ← integral_const_mul]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun ξ => ?_)
+  simp only [Circle.smul_def, smul_eq_mul]; ring
+
+theorem integrable_fourierInv_dMul_piece (e : R3) {c : ℝ} (hc : 0 < c) (m : 𝓢(R3, ℂ))
+    {h : R3 → ℂ} (hh : Integrable h) :
+    Integrable (𝓕⁻ (dMul e (fun ξ => m (c⁻¹ • ξ) * 𝓕 h ξ))) := by
+  rw [dMul_piece e hc m h, fourierInv_const_mul]
+  exact (integrable_mcut hc (mDer e m) hh).const_mul _
+
+/-- The derivative `∂ᵢ (mcut m c f) = 𝓕⁻(2πiξᵢ m(ξ/c) f̂)` of a band-limited piece. -/
+def mcutD (m : 𝓢(R3, ℂ)) (c : ℝ) (f : R3 → ℂ) (i : Fin 3) : R3 → ℂ :=
+  𝓕⁻ (dMul (habE i) (fun ξ => m (c⁻¹ • ξ) * 𝓕 f ξ))
+
+theorem memLp_top_mcut {c : ℝ} (hc : 0 < c) (m : 𝓢(R3, ℂ)) {h : R3 → ℂ} (hh : Integrable h) :
+    MemLp (mcut m c h) ⊤ volume :=
+  memLp_top_fourierInv (integrable_piece hc m hh)
+
+/-- **`aqW_ibp_mcut`**: `aqW_ibp` for ladder pieces `fᵢ = mcut m_q c_q gᵢ` against an amplitude cut
+`β = mcut m c h` whose derivative cut is `mcut m c (dhᵢ)`, `𝓕(dhᵢ) = 2πiξᵢ ĥ` (`dh = ∇h`). -/
+theorem aqW_ibp_mcut {cq c : ℝ} (hcq : 0 < cq) (hc : 0 < c) (mq m : 𝓢(R3, ℂ)) (f0 : R3 → ℂ)
+    {g : Fin 3 → R3 → ℂ} (hg : ∀ i, Integrable (g i)) {h : R3 → ℂ} (hh : Integrable h)
+    {dh : Fin 3 → R3 → ℂ} (hdh : ∀ i, Integrable (dh i))
+    (hdhF : ∀ i ξ, 𝓕 (dh i) ξ = dMul (habE i) (𝓕 h) ξ) {S : Set R3} (hS : MeasurableSet S)
+    (v : 𝓢(R3, ℂ)) :
+    aqW f0 (fun i => mcut mq cq (g i)) (mcut m c h) (fun i => mcut m c (dh i)) (vCut S v)
+      (vCutD S v) =
+      tri f0 (mcut m c h) (vCut S v) + ∑ i, tri (mcutD mq cq (g i) i) (mcut m c h) (vCut S v) := by
+  have hβd : ∀ i, mcut m c (dh i) = 𝓕⁻ (dMul (habE i) (fun ξ => m (c⁻¹ • ξ) * 𝓕 h ξ)) := by
+    intro i; rw [mcut]; congr 1; funext ξ; rw [hdhF]; simp only [dMul]; ring
+  refine aqW_ibp (fun i => integrable_mcut hcq mq (hg i))
+    (fun i => integrable_fourierInv_dMul_piece _ hcq mq (hg i)) (memLp_top_mcut hc m hh)
+    (fun i => memLp_top_mcut hc m (hdh i)) (fun i ξ => ?_) hS v
+  rw [hβd i]
+  exact fourier_deriv_mul (integrable_piece hcq mq (hg i)) (moment_piece hcq mq (hg i))
+    (integrable_piece hc m hh) (moment_piece hc m hh) (integrable_mcut hcq mq (hg i))
+    (fun e => integrable_fourierInv_dMul_piece e hcq mq (hg i)) (habE i) ξ
+
+/-- `𝓕(∂_e b) = 2πi⟨ξ, e⟩ b̂` for `b ∈ L¹` differentiable with `∇b ∈ L¹`. -/
+theorem fourier_fderiv_apply {b : R3 → ℂ} (hb : Integrable b) (hbd : Differentiable ℝ b)
+    (hb' : Integrable (fderiv ℝ b)) (e ξ : R3) :
+    𝓕 (fun x => fderiv ℝ b x e) ξ = dMul e (𝓕 b) ξ := by
+  have hF := congrArg (fun T => T ξ e) (fourier_fderiv hb hbd hb')
+  simp only [VectorFourier.fourierSMulRight_apply] at hF
+  have hint : Integrable (fun x : R3 => 𝐞 (-inner ℝ x ξ) • fderiv ℝ b x) :=
+    (hb'.norm).mono' (((Real.continuous_fourierChar.comp (by fun_prop :
+        Continuous fun x : R3 => -inner ℝ x ξ)).aestronglyMeasurable).smul
+        hb'.aestronglyMeasurable)
+      (Filter.Eventually.of_forall fun x => by
+        rw [Circle.smul_def, norm_smul, Circle.norm_coe, one_mul])
+  rw [Real.fourier_eq, ContinuousLinearMap.integral_apply hint] at hF
+  rw [Real.fourier_eq]
+  have : ∫ x, 𝐞 (-inner ℝ x ξ) • fderiv ℝ b x e = ∫ x, (𝐞 (-inner ℝ x ξ) • fderiv ℝ b x) e :=
+    integral_congr_ae (Filter.Eventually.of_forall fun x => by simp [Circle.smul_def])
+  rw [this, hF, show ((-innerSL ℝ) ξ) e = -inner ℝ ξ e from rfl, dMul, Real.fourier_eq]
+  simp only [smul_eq_mul, Complex.real_smul]
+  push_cast
+  ring
+
 /-! ### The decomposition -/
 
 open MathlibExt.Analysis.Scattering.BoundedMagneticCalderonStatement3D in
