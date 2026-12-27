@@ -50,7 +50,16 @@ slotmem() {
       if memtry "$1" "$2"; then SLOTFD=$fd; return; fi; exec {fd}>&-; break; fi; exec {fd}>&-; done
     sleep 10; done
 }
+# a cell DEFERred after its memory tries (oom=3, oom=fallback, oom=split) gets LOG/<cid>.defer with its result line, and a
+# restart repeats that line instead of the tries (12-27, helper 8: after a restart batch 335 re-ran 21 such cells, 3 tries
+# of about 10 min each, about 3.5 h); a valid .ok still wins, and REDO_DEFER=1 tries them again
 one() {
+  local out
+  if [ "${REDO_DEFER:-0}" != 1 ] && [ -f "$LOG/$1.defer" ] && [ ! -f "$LOG/$1.ok" ]; then cat "$LOG/$1.defer"; return; fi
+  out=$(one_ "$@"); [ -n "$out" ] && echo "$out"
+  case "$(printf '%s\n' "$out" | tail -n 1)" in "$1 DEFER oom="[3fs]*) printf '%s\n' "$out" | tail -n 1 > "$LOG/$1.defer";; esac
+}
+one_() {
   cid=$1; f=$DP/${PC}_$cid.lean
   if [ -f "$LOG/$cid.ok" ] && [ -f "$f" ] && [ -f ".lake/build/lib/lean/$DP/${PC}_$cid.olean" ] && [ "$(cat "$LOG/$cid.ok")" = "$(sha256sum "$f" | cut -c1-64)" ] && { [ "${2:-0}" = 0 ] || grep -q "^theorem cellAt" "$f"; }; then
     echo "$cid SKIP"; return; fi
@@ -196,7 +205,7 @@ wrap() {
 onerec() { one "$@" | tee -a "$LOG/hosts.res"; }
 # pool J FN: FN on each input line (up to two words), at most J at once, each in its own subshell
 pool() { local n=$1 f=$2 a b; while read -r a b; do while [ "$(jobs -rp | wc -l)" -ge "$n" ]; do wait -n; done; ( set +u; $f "$a" $b ) & done; wait; }   # set +u: as under the former xargs bash -c
-export -f memtry slotmem one onerec wrap splitbuild; export DUMP SL PC TN DP MP NS LOG DONELIST
+export -f memtry slotmem one one_ onerec wrap splitbuild; export DUMP SL PC TN DP MP NS LOG DONELIST
 awk -F'\t' '$2=="OK"{print $1}' "$DUMP" > "$LOG/ok.list"
 if [ "${SHARE:-1}" = 1 ] && [ -f "$LOG/table.json" ]; then
   python3 -I scripts/jaswal_slices/cells/share.py "$LOG/table.json" "$LOG/share" || exit 1
