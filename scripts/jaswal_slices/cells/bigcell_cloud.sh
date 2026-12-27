@@ -73,9 +73,25 @@ kit_ok() { local k; [ "${KIT_CHECK:-1}" = 0 ] && return 0; k=$(grep -m1 -oP '^KI
     echo "[$(date -u +%FT%TZ)] $OWNER: WARNING: could not fetch or check out $k (from origin or $KIT_URL); still building on ${EH:0:11}: please restart this runner on KIT_COMMIT"; fi
   return 0; }
 kit_ok; kr=$?; [ $kr = 2 ] && exec bash "$SELF" "$@"; [ $kr = 1 ] && exit 10
+# folder space (12-27: the project folder hit its 50 GiB quota 16:50-17:31Z and runners failed cells on it). df on the
+# mount says 1 PB, so a watcher (helper 4) writes g4/bigcell/FOLDER_FREE = "<free bytes> <UTC time>" every 30 min.
+# Before each claim: free under FREE_MIN bytes (4 GiB) in a reading under FREE_MAXAGE s (2 h) old, or a probe file that
+# cannot be written in the claims folder, pauses the runner (log "PAUSED", sleep FREE_SLEEP s, look again; it never
+# exits for this). A missing or stale reading is logged and does not pause: a stopped watcher must not stop every runner.
+FF=${FOLDER_FREE:-$G4/bigcell/FOLDER_FREE}
+folder_wait() { local b t a pr; while :; do pr=$OUT/claims/.probe.$OWNER.$$
+    if ! { echo probe > "$pr" && [ -s "$pr" ]; }; then rm -f "$pr" 2>/dev/null
+      echo "[$(date -u +%FT%TZ)] $OWNER: PAUSED: project folder refuses writes"; sleep "${FREE_SLEEP:-600}"; continue; fi; rm -f "$pr"
+    read -r b t 2>/dev/null < "$FF" || { echo "[$(date -u +%FT%TZ)] $OWNER: no folder reading at $FF (not pausing)"; return 0; }
+    a=$(( $(date -u +%s) - $(date -u -d "$t" +%s 2>/dev/null || echo 0) ))
+    [ "$a" -gt "${FREE_MAXAGE:-7200}" ] && { echo "[$(date -u +%FT%TZ)] $OWNER: folder reading is ${a} s old (not pausing)"; return 0; }
+    case $b in ''|*[!0-9-]*) echo "[$(date -u +%FT%TZ)] $OWNER: folder reading unreadable: $b (not pausing)"; return 0;; esac
+    [ "$b" -ge "${FREE_MIN:-4294967296}" ] && return 0
+    echo "[$(date -u +%FT%TZ)] $OWNER: PAUSED: project folder low ($b bytes free at $t, FREE_MIN ${FREE_MIN:-4294967296})"; sleep "${FREE_SLEEP:-600}"; done; }
 awk -F'\t' 'FNR>1{print $1, $2, $3, $4}' "$CL4" "$CL" "$CL2" "$CL3" 2>/dev/null | while read -r SL PC C MF; do
   [ "$n" -ge "$MAX" ] && break
   kit_ok; kr=$?; [ $kr = 2 ] && exit 11; [ $kr = 1 ] && exit 10
+  folder_wait
   K=${SL}_${PC}_$C; [ -f "$OUT/$K.done" ] || [ -f "$OUT/$K.fail" ] && continue
   case "$KILLED" in *" $MF "*) continue;; esac
   # the project folder is a network mount where mkdir is not atomic between containers (12-26 07:29Z: ord3 and another
