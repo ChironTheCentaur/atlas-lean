@@ -22,6 +22,9 @@
     'F22_4': ('cut', {
         'cells.tgz': '8f602ea56091fd0a73cf6a96cf73d546a8312bf410e23a7352366ea4d72dc548',
     }),
+    'F22_5': ('cut', {
+        'cells.tgz': 'b865ba32bd4ad09d5a6dcb66347cd65ab6302d4eb242d72916a9b9de7253b80b',
+    }),
     'F22_6': ('ceil', {
         'charts_all.tgz': '1f294631a2490a81b9b75f8666b7a741fc892d92e313b80d838e41aed38e6d9f',
     }),
