@@ -1,0 +1,57 @@
+/-
+Copyright (c) 2026 ATLAS contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.UV.N23m4_p11.P0
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.UV.N23m4_p11.P1
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.UV.N23m4_p11.P2
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.UV.N23m4_p11.P3
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.UV.N23m4_p11.P4
+
+@[expose] public section
+
+/-!
+# Pair charts for the row `N23m4_p11` (generated, split form)
+
+Data in `MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.UV.N23m4_p11.Row`, sign tests in `P*`.
+-/
+
+namespace D4Packing.CasePairs.Ladder.UV.N23m4_p11
+
+open D4Packing.MarkedBridge D4Packing.MarkedBridge.UVK D4Packing.Scalar
+
+theorem ok : row.ok k00 k02 k10 k12 strips = true :=
+  row.ok_of_pieces k00 k02 k10 k12 strips base
+    (by intro p hp; simp only [k00, List.mem_cons, List.mem_nil_iff, or_false] at hp
+        rcases hp with rfl | rfl | rfl | rfl | rfl
+        exacts [c00_0, c00_1, c00_2, c00_3, c00_4])
+    (by intro p hp; simp only [k02, List.mem_cons, List.mem_nil_iff, or_false] at hp
+        rcases hp with rfl | rfl
+        exacts [c02_0, c02_1])
+    (by intro p hp; simp only [k10, List.mem_cons, List.mem_nil_iff, or_false] at hp
+        rcases hp with rfl | rfl
+        exacts [c10_0, c10_1])
+    (by intro p hp; simp only [k12, List.mem_cons, List.mem_nil_iff, or_false] at hp
+        rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+        exacts [c12_0, c12_1, c12_2, c12_3, c12_4, c12_5, c12_6])
+    (by intro p hp; simp only [strips, List.mem_cons, List.mem_nil_iff, or_false] at hp
+        rcases hp with rfl | rfl | rfl
+        exacts [s_0, s_1, s_2])
+
+/-- **The pair charts of the row.** -/
+theorem charts : Charts.PairChartsUVK ((row.H1 : ℝ) / row.E) ((row.H2 : ℝ) / row.E)
+    ((row.C : ℝ) / row.E) ((row.W1 : ℝ) / row.E) ((row.W2 : ℝ) / row.E)
+    ((row.K : ℝ) / (row.E : ℝ) ^ 2) ((row.Lz : ℝ) / row.q) row.R :=
+  row.pairChartsUVK_of k00 k02 k10 k12 strips ok
+
+theorem round : UVRow.roundOK row0 row 680564733841876926926749214863536422912 = true := by decide +kernel
+
+/-- **The pair charts of the row as given.** -/
+theorem charts0 : Charts.PairChartsUVK ((row0.H1 : ℝ) / row0.E) ((row0.H2 : ℝ) / row0.E)
+    ((row0.C : ℝ) / row0.E) ((row0.W1 : ℝ) / row0.E) ((row0.W2 : ℝ) / row0.E)
+    ((row0.K : ℝ) / (row0.E : ℝ) ^ 2) ((row0.Lz : ℝ) / row0.q) row0.R :=
+  UVRow.pairChartsUVK_of_round row0 row 680564733841876926926749214863536422912 round charts
+
+end D4Packing.CasePairs.Ladder.UV.N23m4_p11
