@@ -22,3 +22,19 @@ for a share. For a cell whose outputs are still on disk, `restore_2820.py` finds
 sources first (the cell's own build time). For a three-free cell over ~1 h, don't run it: tell the c2820 thread, and
 it goes to the PC. The last line is `SHARE DONE CENSUS ... {'OK': n}`; report it with the tip, as for a share.
 A restart: rerun the same command (finished packs on the branch are skipped).
+
+## A pack over 100 MB (three-free cells: ~190 MB)
+
+GitHub refuses a file over 100 MB (GH001), and the share driver would retry that push without end. If your pack is
+over 95 MB, or push_err.log shows GH001: stop the driver (your pids), drop its unpushed local commit
+(`git reset --hard @{u}` in your jsd checkout, after checking that only that commit is ahead), and ship the tgz from
+`$W/pack/<F>/<T>/<cid>.tgz` in parts:
+
+```
+bash <kit>/scripts/jaswal_c2820_rows/pckeep/ship_big.sh $W/pack/F/T/CID.tgz F T CID <your jsd checkout>
+```
+
+It writes 90 MB parts + SHA256SUMS.parts + a SHA256SUMS line (the PC's layout, which gather_2820.py joins and checks),
+checks the rejoin against the tgz, commits, pushes and reads back; last line `SHIPPED F T CID <sha256> parts=n tip=...`.
+Tested 2026-12-27 against a local origin: a 200 MB pack beside a whole tgz -> GATHER PASS, joined bytes identical,
+a rerun is a no-op; one byte changed in a part -> GATHER FAIL (BAD part sha).
