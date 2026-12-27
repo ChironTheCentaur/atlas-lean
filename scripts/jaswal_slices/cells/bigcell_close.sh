@@ -69,7 +69,9 @@ for R in "$RUNS"/S*_T*/; do
   [ "$o" = "$OWNER" ] || { echo "$o" > "$c/prev_owner"; echo "$OWNER" > "$c/owner"; }
   K=$R/ckpt; mkdir -p "$K"; touch "$K/.written_by_ckpt_cells" "$K/index.tsv"
   while read -r cid h; do grep -q "^$cid	" "$K/index.tsv" && continue
-    i=$(ls "$K"/[0-9][0-9][0-9][0-9].tgz 2>/dev/null | wc -l); t=$K/$(printf '%04d' $((i + 1))).tgz
+    # one past the largest tar number in use (local, index, MOVED.tsv): the count of local tars reused a moved tar's name
+    i=$( { ls "$K"; cut -f3 "$K/index.tsv"; cut -f1 "$K/MOVED.tsv" 2>/dev/null; } | grep -oP '^m?\K[0-9]{4}(?=\.tgz$)' | sort -n | tail -1)
+    t=$K/$(printf '%04d' $(( 10#${i:-0} + 1 ))).tgz
     tg=$(get_tgz "${SL}_${PC}_$cid") && cp "$tg" "$t.tmp" && cmp -s "$tg" "$t.tmp" && mv "$t.tmp" "$t" &&
       printf '%s\t%s\t%s\n' "$cid" "$h" "$(basename "$t")" >> "$K/index.tsv" || { echo "$b: could not add $cid to the checkpoint"; ok=0; break; }
     case $tg in "$CT"/*) rm -f "$tg" ;; esac

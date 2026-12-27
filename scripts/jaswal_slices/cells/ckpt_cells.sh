@@ -22,6 +22,11 @@ files() { ls "$DPc/${PC}_$1".lean "$DPc/${PC}_$1"_[DPR]*.lean .lake/build/lib/le
 MARK=.written_by_ckpt_cells
 ckpt_mb() { du -cm "$(dirname "$R")"/*/ckpt/*.tgz 2>/dev/null | tail -1 | cut -f1; }
 sha() { sha256sum "$1" | cut -c1-64; }
+# the next tar number: one past the largest number in use anywhere (local tars, the index, MOVED.tsv). Until 12-27
+# 20:30Z it was the count of local tars, so once archive_ckpt.sh had moved tars away a new save reused a moved tar's
+# name (4 batches): its cells were then never fetched back. restore handles those clashes (m<n>.tgz, below).
+nextn() { { ls "$K" 2>/dev/null; cut -f3 "$IX" 2>/dev/null; cut -f1 "$K/MOVED.tsv" 2>/dev/null; } | grep -oP '^m?\K[0-9]{4}(?=\.tgz$)' |
+  sort -n | tail -1 | awk '{n=$1+0} END{printf "%04d", n+1}'; }
 if [ "$OP" = save ]; then
   [ -s "$R/done.tsv" ] || exit 0; [ -f "$R/DONE" ] && exit 0; mkdir -p "$K"; touch "$IX" "$K/$MARK"
   exec 7> "$K/.lock"; flock -n 7 || exit 0
@@ -31,7 +36,7 @@ if [ "$OP" = save ]; then
     f=$DPc/${PC}_$c.lean; [ -f "$f" ] && [ -f ".lake/build/lib/lean/$DPc/${PC}_$c.olean" ] && [ "$(sha "$f")" = "$h" ] && echo "$c $h"
   done > "$T"
   [ -s "$T" ] || exit 0
-  n=$(ls "$K"/*.tgz 2>/dev/null | wc -l); o=$K/$(printf '%04d' $((n + 1))).tgz
+  o=$K/$(nextn).tgz
   while read -r c h; do files "$c"; done < "$T" > "$T.l"
   tar czf "$o.tmp" -T "$T.l" || { rm -f "$o.tmp"; echo "ckpt: tar failed"; exit 1; }
   # read-back: the tar lists every file, and each cell's .lean in it has its done.tsv sha
@@ -50,7 +55,7 @@ if [ "$OP" = save ]; then
 elif [ "$OP" = drop ]; then
   # delete a checkpoint: only the files save writes (marker, index, lock, <n>.tgz, <n>.tgz.tmp), then the dir if empty
   [ -f "$K/$MARK" ] || exit 0
-  rm -f "$K"/[0-9][0-9][0-9][0-9].tgz "$K"/[0-9][0-9][0-9][0-9].tgz.tmp "$K/index.tsv" "$K/.lock" "$K/$MARK" "$K/MOVED.tsv"
+  rm -f "$K"/[0-9][0-9][0-9][0-9].tgz "$K"/m[0-9][0-9][0-9][0-9].tgz "$K"/[0-9][0-9][0-9][0-9].tgz.tmp "$K/index.tsv" "$K/.lock" "$K/$MARK" "$K/MOVED.tsv"
   rmdir "$K" 2>/dev/null || echo "ckpt: $K not empty after drop (files not written by ckpt_cells.sh kept)"
   echo "ckpt: dropped $SL $PC"
 elif [ "$OP" = restore ]; then
@@ -58,19 +63,24 @@ elif [ "$OP" = restore ]; then
   # tars moved to jaswal-sp4-data (12-27, archive_ckpt.sh: K/MOVED.tsv = tar, git blob sha, path) come back first, each
   # only if its git sha matches; without a checkout (SP4) their cells are rebuilt, as for any missing tar
   if [ -s "$K/MOVED.tsv" ]; then SP4=${SP4:-/home/user/sp4}
-    while IFS=$'\t' read -r t h p; do [ -f "$K/$t" ] && continue
+    # a moved tar whose name a later save reused (local file with another git sha) comes back as m<n>.tgz
+    while IFS=$'\t' read -r t h p; do
+      [ -f "$K/$t" ] && [ "$(git hash-object "$K/$t")" = "$h" ] && continue; [ -f "$K/$t" ] && t=m$t; [ -f "$K/$t" ] && continue
       if [ -d "$SP4/.git" ]; then
         git -C "$SP4" cat-file -e "$h" 2>/dev/null || git -C "$SP4" fetch -q origin claude/project-thread-c1t2gg 2>/dev/null
         git -C "$SP4" cat-file blob "$h" > "$K/$t.get" 2>/dev/null && [ "$(git hash-object "$K/$t.get")" = "$h" ] &&
           mv "$K/$t.get" "$K/$t" && echo "ckpt: fetched moved $t" || { rm -f "$K/$t.get"; echo "ckpt: moved $t not fetched (its cells rebuild)"; }
       else echo "ckpt: moved $t, no jaswal-sp4-data checkout at $SP4 (its cells rebuild)"; fi
     done < "$K/MOVED.tsv"; fi
-  for o in "$K"/*.tgz; do [ -f "$o" ] || continue; X=$(mktemp -d)
+  for o in "$K"/*.tgz; do [ -f "$o" ] || continue; X=$(mktemp -d); tb=$(basename "$o"); tb=${tb#m}
     tar xzf "$o" -C "$X" || { echo "ckpt: cannot read $o"; rm -rf "$X"; continue; }
-    awk -F'\t' -v t="$(basename "$o")" '$3==t{print $1, $2}' "$IX" | while read -r c h; do
+    awk -F'\t' -v t="$tb" '$3==t{print $1, $2}' "$IX" | while read -r c h; do
       f=$DPc/${PC}_$c.lean; [ -f "$f" ] && [ "$(sha "$f")" = "$h" ] && [ -f ".lake/build/lib/lean/$DPc/${PC}_$c.olean" ] && continue
-      [ "$(sha "$X/$f")" = "$h" ] || { echo "ckpt: $c in $o has the wrong sha, not restored"; continue; }
+      [ -f "$X/$f" ] && [ "$(sha "$X/$f")" = "$h" ] || { echo "ckpt-note: $c is not in $o with its sha"; continue; }
       ( cd "$X" && files "$c" ) | while read -r p; do mkdir -p "$(dirname "$p")"; cp -p "$X/$p" "$p"; done; echo "$c"
     done; rm -rf "$X"; done > "$R/ckpt_restore.log" 2>&1
-  echo "ckpt: restored $(grep -vc '^ckpt:' "$R/ckpt_restore.log") cells ($(grep -c '^ckpt:' "$R/ckpt_restore.log") problems)"
+  # a problem is a listed cell that no tar restored (a tar name can hold two saves' cells, so a miss in one is a note)
+  while IFS=$'\t' read -r c h t; do f=$DPc/${PC}_$c.lean; [ -f "$f" ] && [ "$(sha "$f")" = "$h" ] && [ -f ".lake/build/lib/lean/$DPc/${PC}_$c.olean" ] ||
+    echo "ckpt: $c (index $t) not restored from any checkpoint tar"; done < "$IX" >> "$R/ckpt_restore.log"
+  echo "ckpt: restored $(grep -vc '^ckpt' "$R/ckpt_restore.log") cells ($(grep -c '^ckpt:' "$R/ckpt_restore.log") problems)"
 fi
