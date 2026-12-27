@@ -9,7 +9,10 @@
 #      ckpt_cells.sh) and its line goes into done.tsv; then R/PARTIAL and claims/<n>.partial go
 #   4. run_piece3.sh resumes the batch here: the dump again, every saved cell restored from the checkpoint (a cell
 #      not in it is rebuilt), the piece module, the gate, DONE
-# usage: bigcell_close.sh OWNER [J]     env RUNS, DEP, WORK; DRY=1: only print what would be closed
+# usage: bigcell_close.sh OWNER [J]     env RUNS, DEP, WORK; DRY=1: only print what would be closed;
+#        MAXCLOSE=N: stop after N batches have been started (default: no limit)
+# a fetched tar is cached in CT only until it has been copied into the batch checkpoint, then removed; the clones of
+# the second data repo are this script's own (M2DIR/close/) and are removed after each batch
 set -u
 OWNER=$1; J=${2:-2}
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd); cd "$ROOT"
@@ -28,7 +31,7 @@ fetched=0; mfetch() { [ $fetched = 1 ] || { git -C "$SP4" fetch -q origin claude
 M2=$OUT/MOVED2.tsv; M2DIR=${MOVED2_CLONES:-/home/user/moved2}
 m2row() { awk -F'\t' -v k="$1" '$1==k{r=$0} END{if(r!="")print r}' "$M2" 2>/dev/null; }
 m2get() { local r k h by np rp br cm d S i; r=$(m2row "$1"); [ -n "$r" ] || return 1
-  IFS=$'\t' read -r k h by np rp br cm <<< "$r"; d=$M2DIR/${rp#*/}; S=${1%%_*}
+  IFS=$'\t' read -r k h by np rp br cm <<< "$r"; d=$M2DIR/close/${rp#*/}; S=${1%%_*}
   [ -d "$d/.git" ] || git clone -q --filter=blob:none --no-checkout --single-branch --branch "$br" "${MOVED2_URL:-https://github.com}/$rp" "$d" 2>/dev/null || return 1
   git -C "$d" cat-file -e "$cm" 2>/dev/null || git -C "$d" fetch -q origin "$br" 2>/dev/null
   : > "$2.tmp"; for ((i=0; i<np; i++)); do git -C "$d" cat-file blob "$cm:cells/$S/$1.tgz.p$(printf %02d $i)" >> "$2.tmp" 2>/dev/null || { rm -f "$2.tmp"; return 1; }; done
@@ -39,7 +42,10 @@ get_tgz() { [ -f "$OUT/$1.tgz" ] && { echo "$OUT/$1.tgz"; return 0; }; mkdir -p 
   if [ ! -s "$CT/$1.tgz" ]; then mfetch; git -C "$SP4" show "$MB:$MP/$1.tgz" > "$CT/$1.tgz.tmp" 2>/dev/null &&
     [ "$(git hash-object "$CT/$1.tgz.tmp")" = "$(git -C "$SP4" rev-parse "$MB:$MP/$1.tgz")" ] && mv "$CT/$1.tgz.tmp" "$CT/$1.tgz" ||
     { rm -f "$CT/$1.tgz.tmp"; return 1; }; fi; echo "$CT/$1.tgz"; }
-for R in "$RUNS"/S*_T*/; do R=${R%/}; b=$(basename "$R"); SL=${b%%_*}; PC=${b#*_}
+nclosed=0
+for R in "$RUNS"/S*_T*/; do
+  [ -n "${MAXCLOSE:-}" ] && [ "$nclosed" -ge "$MAXCLOSE" ] && { echo "MAXCLOSE=$MAXCLOSE batches started: stopping"; break; }
+  R=${R%/}; b=$(basename "$R"); SL=${b%%_*}; PC=${b#*_}
   [ -f "$R/PARTIAL" ] && [ ! -f "$R/DONE" ] && [ -s "$R/cells.list" ] && [ -s "$R/done.tsv" ] || continue
   TY=$(echo "${PC%%_*}" | tr T t); BR=${PC#*_b}; BR=${BR%%_*}; CO=${PC##*_k}
   read -r n REL < <(awk -F'\t' -v s="$SL" -v t="$TY" -v b="$BR" -v c="$CO" '$3==s && $4==t && $5==b && $6==c {print $1, $2}' "$RUNS/SWEEP_QUEUE.tsv")
@@ -54,7 +60,7 @@ for R in "$RUNS"/S*_T*/; do R=${R%/}; b=$(basename "$R"); SL=${b%%_*}; PC=${b#*_
     if [ "${DRY:-0}" != 1 ]; then tg=$(get_tgz "$K") || { echo "$b: $c tar not readable here or in the mirror"; ok=0; break; }
       [ "$(tar xzOf "$tg" "$f" 2>/dev/null | sha256sum | cut -c1-64)" = "$h" ] || { echo "$b: $c tar does not hold its .done module"; ok=0; break; }; fi
     echo "$c $h" >> "$T/add"; done
-  if [ $ok = 0 ]; then rm -rf "$T"; continue; fi
+  if [ $ok = 0 ]; then rm -rf "$T"; [ "${DRY:-0}" = 1 ] || { for c in $m; do rm -f "$CT/${SL}_${PC}_$c.tgz"; done; rm -rf "${M2DIR:?}/close"; }; continue; fi
   echo "$b (batch $n): $(echo "$m" | wc -w) missing cells, all built elsewhere: $(echo $m)"
   [ "${DRY:-0}" = 1 ] && { rm -rf "$T"; continue; }
   c=$RUNS/claims/$n.d; mkdir -p "$c"; o=$(cat "$c/owner" 2>/dev/null)
@@ -64,8 +70,10 @@ for R in "$RUNS"/S*_T*/; do R=${R%/}; b=$(basename "$R"); SL=${b%%_*}; PC=${b#*_
     i=$(ls "$K"/[0-9][0-9][0-9][0-9].tgz 2>/dev/null | wc -l); t=$K/$(printf '%04d' $((i + 1))).tgz
     tg=$(get_tgz "${SL}_${PC}_$cid") && cp "$tg" "$t.tmp" && cmp -s "$tg" "$t.tmp" && mv "$t.tmp" "$t" &&
       printf '%s\t%s\t%s\n' "$cid" "$h" "$(basename "$t")" >> "$K/index.tsv" || { echo "$b: could not add $cid to the checkpoint"; ok=0; break; }
+    case $tg in "$CT"/*) rm -f "$tg" ;; esac
     grep -q "^$cid " "$R/done.tsv" || echo "$cid $h" >> "$R/done.tsv"; done < "$T/add"
-  rm -rf "$T"; [ $ok = 1 ] || continue
+  rm -rf "$T"; [ -d "$M2DIR/close" ] && rm -rf "${M2DIR:?}/close"; [ $ok = 1 ] || continue
+  nclosed=$((nclosed + 1))
   rm -f "$R/PARTIAL" "$RUNS/claims/$n.partial"
   echo "[$(date -u +%FT%TZ)] batch $n $SL $PC close start"
   scripts/jaswal_slices/cells/prep_slice.sh "$DEP" "$REL" "$SL" || { echo "batch $n PREP FAILED"; continue; }
