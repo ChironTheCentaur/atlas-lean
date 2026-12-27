@@ -55,12 +55,14 @@ EOF
 echo "== 3. build + axioms"
 lake build $PKG.CapstoneWired > $T/build.log 2>&1; rc=$?; echo "BUILD_RC=$rc"; [ $rc -eq 0 ] || { grep -m5 error $T/build.log; fail=1; }
 NS=D4Packing.CasePairs.Ladder; AX=$T/ax.lean
+# with no file left open the capstone has no ladder input at all, and its theorems have other names
+if grep -q '^structure OpenInputs' $DIR/CapstoneWired.lean; then TOP='OpenInputs.ladder thm_cases_of_open_triples'; else TOP='ladderInputs thm_cases_of_ladder'; fi
 # The audit file is itself a `module`, so lean reads only the exported part of each import. Every module stores the axioms of
 # its exported theorems when it is built, and `#print axioms` looks them up there. A plain `import` also loads all proof
 # terms, which no longer fits 16 GB with 16 ladder files. The sorry plant below is audited the same way.
 { printf 'module\npublic import %s.CapstoneWired\n' $PKG
   for f in $FIN; do c=; case " $CUT " in *" $f "*) c=Cut.;; esac; for t in $c$f.Tri.triples Wired.t${f#F}; do echo "#print axioms $NS.$t"; done; done
-  for t in OpenInputs.ladder thm_cases_of_open_triples; do echo "#print axioms $NS.Capstone.$t"; done; } > $AX
+  for t in $TOP; do echo "#print axioms $NS.Capstone.$t"; done; } > $AX
 lake env lean $AX 2>&1 | python3 -I -c 'import re, sys; print(re.sub(r"\n\s+", " ", sys.stdin.read()), end="")' | tee $T/ax.out
 want=$(grep -c '^#print' $AX); STD='(propext|Classical\.choice|Quot\.sound)'
 nstd=$(grep -cE "depends on axioms: \[$STD(, $STD)*\]$" $T/ax.out); echo "AXIOMS std=$nstd, want $want"; [ "$nstd" -eq "$want" ] || fail=1
@@ -87,9 +89,11 @@ L=$(grep -m2 '^    0x' $DIR/$C.lean | tail -1)
 red coeff $C "$L" "    0x$(printf '0%.0s' $(seq $((${#L} - 7)))),"
 # the charts of one file offered for the next one
 O=$(grep -m1 -o 'F2[0-9]_[0-9]\.Cert\.Triples' <(sed -n '/^structure OpenInputs/,/^$/p' $DIR/CapstoneWired.lean))
-O=${O%%.*}
-red file CapstoneWired "  t${O#F} := H.t${O#F}" "  t${O#F} := Wired.t${F1#F}"
-red swap CapstoneWired "  t${F1#F} := Wired.t${F1#F}" "  t${F1#F} := H.t${O#F}"
+O=${O%%.*}; V=H
+# no file open: the second finished box file takes the place of the open one
+[ -n "$O" ] || { V=Wired; for f in $FIN; do case " $CUT $F1 " in *" $f "*) ;; *) O=$f; break;; esac; done; }
+red file CapstoneWired "  t${O#F} := $V.t${O#F}" "  t${O#F} := Wired.t${F1#F}"
+red swap CapstoneWired "  t${F1#F} := Wired.t${F1#F}" "  t${F1#F} := $V.t${O#F}"
 red missing CapstoneWired "  t${F1#F} := Wired.t${F1#F}
 " ""
 red bound Wired/$F1 "$F1.Cert.Triples := by" "LBase.Triples $F1.tab $F1.ubar ($F1.upT.map (· - 1)) $F1.Tab.bQ $F1.Tab.wQ := by"
