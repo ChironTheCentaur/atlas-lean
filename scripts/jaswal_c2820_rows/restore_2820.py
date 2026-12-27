@@ -4,7 +4,8 @@
 usage: restore_2820.py LEDGER_DIR BATCH_DIR [--build] [--shard K/N] [--only FILE] [--type TYPE] [--out DIR] [--pack DIR] [--skip FILE] [--list FILE]
   LEDGER_DIR/*.jsonl : one JSON record per finished cell (file, type, cid, build, sha, batch), as ledger.py writes them.
   BATCH_DIR/<batch>  : the batch tars the records name (fetched from the jaswal-sp4-data branches by MOVED.txt blob id).
-Per cell, in (file, type, cid) order: take mods/<cid>.tgz out of its batch tar, check that its file names equal the
+Per cell, in (file, type, cid) order: take mods/<cid>.tgz (legacy batches) or <file>__<type>__<cid>.tgz (ledger.py
+batches) out of its batch tar, check that its file names equal the
 record's sha keys and every sha256 matches, write the sources under RootB/Cells/<file>/. Then the top module
 K<cid[1:]> must be up to date for `lake build --no-build`; with --build a cell that is not is built first, its recorded
 modules in recorded order, in groups whose recorded peaks sum to at most BUDGET_MB (default 10500; retry one module
@@ -54,7 +55,9 @@ def member(batch, name):
 for key in keys:
     if key in SKIP: res[key] = 'SKIP'; print(key[0], key[2], 'SKIP', flush=True); continue
     F, T, cid = key; r = recs[key]; base = 'K' + cid[1:]; top = '%s.%s.%s' % (B, F, base)
+    # two batch layouts exist: legacy tars hold mods/<cid>.tgz, ledger.py batches hold <file>__<type>__<cid>.tgz
     blob = member(r['batch'], 'mods/%s.tgz' % cid)
+    if blob is None: blob = member(r['batch'], '%s__%s__%s.tgz' % (F, T, cid))
     if blob is None: res[key] = 'NOBATCH'; print(F, cid, 'NOBATCH', flush=True); continue
     with tarfile.open(fileobj=io.BytesIO(blob)) as tf:
         data = {}
