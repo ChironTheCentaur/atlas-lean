@@ -224,8 +224,5 @@ def UnboundedMagPatchStabV2 : Prop :=
         qHm1Sq (fun x => P₁.g0 x - P₂.g0 x) (fun j x => P₁.g j x - P₂.g j x) ^ (1 / 2 : ℝ) ≤
           ENNReal.ofReal (C * Real.log (1 / δ) ^ (-θ₂))
 
-#print axioms exists_dirichletBoundLe_zeroPot
-#print axioms MagDataErrLe.patch
-#print axioms exists_dirichletSolvLe_zeroPot
 end MathlibExt.Analysis.Scattering.UnboundedMagneticStability3D
 end

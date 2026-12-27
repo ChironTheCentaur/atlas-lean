@@ -227,6 +227,5 @@ theorem crossing_sphere {v : R3 → ℝ} {G : Fin 3 → R3 → ℝ} (hv2 : MemLp
     (setIntegral_le_integral hz2 (ae_of_all _ fun x => sq_nonneg _)).trans hzη
   linarith
 
-#print axioms crossing_sphere
 
 end MathlibExt.Analysis.Scattering.DisjointPatchSphereCrossing3D

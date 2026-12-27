@@ -20,7 +20,8 @@ cut-off equal to `1` on `B̄(4/5)`) where the potentials live, and the `H¹₀` 
 `exists_eLpNorm_six_le_weak` is applied to `m u` and to `w`. -/
 set_option autoImplicit false
 @[expose] public noncomputable section
-namespace MathlibExt.Analysis.Scattering.UnboundedMagneticStability3D
+namespace MathlibExt.Analysis.Scattering.DisjointPatchFormBound3D
+open MathlibExt.Analysis.Scattering.UnboundedMagneticStability3D
 
 open MeasureTheory Metric Filter
 open scoped ENNReal NNReal ComplexConjugate ContDiff
@@ -362,6 +363,5 @@ theorem exists_lintegral_potPart_le : ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ (P :
         gcongr ?_ * _ * _; exact le_self_add
     _ = (12 * κ + 3 * κ ^ 2 + κ) * (a' + a' ^ 2) * U * W := by ring
 
-end MathlibExt.Analysis.Scattering.UnboundedMagneticStability3D
+end MathlibExt.Analysis.Scattering.DisjointPatchFormBound3D
 
-#print axioms MathlibExt.Analysis.Scattering.UnboundedMagneticStability3D.exists_lintegral_potPart_le

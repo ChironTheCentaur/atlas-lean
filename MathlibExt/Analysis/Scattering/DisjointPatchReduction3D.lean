@@ -34,6 +34,7 @@ open scoped ENNReal NNReal ComplexConjugate ContDiff Topology
 open _root_.InnerProductSpace Laplacian
 open MathlibExt.Analysis.Scattering.BoundedMagneticCalderonStatement3D
 open MathlibExt.Analysis.Scattering.UnboundedMagneticStability3D
+open MathlibExt.Analysis.Scattering.DisjointPatchFormBound3D
 open MathlibExt.Analysis.Scattering.UnboundedMagneticH10Sobolev3D
 open MathlibExt.Analysis.Scattering.UnboundedMagneticH10Space3D
 open MathlibExt.Analysis.Scattering.AnisotropicCalderon3D

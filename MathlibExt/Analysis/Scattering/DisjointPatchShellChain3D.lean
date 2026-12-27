@@ -348,4 +348,3 @@ theorem setIntegral_shell_sq_le {w : R3 → ℝ} {r₁ r₂ ρ M δ₀ : ℝ} {K
 
 end MathlibExt.Analysis.Scattering.DisjointPatchShellChain3D
 
-#print axioms MathlibExt.Analysis.Scattering.DisjointPatchShellChain3D.setIntegral_shell_sq_le
