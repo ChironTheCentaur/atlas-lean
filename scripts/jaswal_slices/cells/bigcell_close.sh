@@ -11,8 +11,8 @@
 #      not in it is rebuilt), the piece module, the gate, DONE
 # usage: bigcell_close.sh OWNER [J]     env RUNS, DEP, WORK; DRY=1: only print what would be closed;
 #        MAXCLOSE=N: stop after N batches have been started (default: no limit)
-#        RECLOSE="n1 n2": also run these PARTIAL batches (SWEEP_QUEUE numbers) whose missing cells are all in done.tsv
-#        already (a close cut short, or one whose restore failed: 12-27 batch 370)
+#        RECLOSE="n1 n2": run ONLY these PARTIAL batches (SWEEP_QUEUE numbers), also when their missing cells are all in
+#        done.tsv already (a close cut short, or one whose restore failed: 12-27 batch 370); other batches wait
 # a fetched tar is cached in CT only until it has been copied into the batch checkpoint, then removed
 set -u
 OWNER=$1; J=${2:-2}
@@ -57,6 +57,7 @@ for R in "$RUNS"/S*_T*/; do
   TY=$(echo "${PC%%_*}" | tr T t); BR=${PC#*_b}; BR=${BR%%_*}; CO=${PC##*_k}
   read -r n REL < <(awk -F'\t' -v s="$SL" -v t="$TY" -v b="$BR" -v c="$CO" '$3==s && $4==t && $5==b && $6==c {print $1, $2}' "$RUNS/SWEEP_QUEUE.tsv")
   [ -n "${n:-}" ] || { echo "$b: not in SWEEP_QUEUE"; continue; }
+  [ -n "${RECLOSE:-}" ] && case " $RECLOSE " in *" $n "*) ;; *) continue;; esac
   m=$(awk 'NR==FNR{if($1 !~ /^#/) d[$1]=1; next} !($1 in d){print $1}' "$R/done.tsv" "$R/cells.list")
   [ -n "$m" ] || case " ${RECLOSE:-} " in *" $n "*) ;; *) continue;; esac
   ok=1; T=$(mktemp -d); : > "$T/add"
