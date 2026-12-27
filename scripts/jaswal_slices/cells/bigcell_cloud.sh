@@ -51,8 +51,27 @@ export CHUNK_MAXF=${CHUNK_MAXF:-10000}
 # <K>.fail-lowswap: a kill in a container under BIGSWAP_GIB, renamed so 14 GB runners retry the cell; it still counts here.
 KILLED=" "; [ "$sw" -lt "${BIGSWAP_GIB:-12}" ] && KILLED=" $(grep -ho 'oom=split.*maxf=[0-9]*' "$OUT"/*.fail "$OUT"/*.fail-lowswap 2>/dev/null | grep -o '[0-9]*$' | sort -u | tr '\n' ' ')"
 [ "$KILLED" = " " ] || echo "[$(date -u +%FT%TZ)] $OWNER: ${sw} GiB swap < ${BIGSWAP_GIB:-12}: skipping rows with largest piece of${KILLED}fields"
+# kit check (12-27): runners on kits from before chunking kept taking cells with pieces over 10,000 fields and deferring
+# them to the PC (S2440 T001_b1_k001 e183_c1, 4 times). Before each claim the runner reads the KIT_COMMIT line of
+# DEG16_PLAN.md; when this checkout's HEAD is not that commit it fetches the branch, checks the commit out (detached)
+# and starts this script again from it (exit code 11 of the loop -> exec), with nothing claimed. If the fetch or the
+# checkout fails it stops (exit 10). An unreadable or empty line changes nothing (the mount can glitch).
+# KIT_CHECK=0 turns the check off; KIT_SWITCH=0 stops instead of switching. The exec is on the same line as the call:
+# bash has read the whole line before the checkout rewrites this file.
+PLAN=${KIT_PLAN:-$G4/DEG16_PLAN.md}; SELF=$ROOT/scripts/jaswal_slices/cells/bigcell_cloud.sh
+kit_ok() { local k; [ "${KIT_CHECK:-1}" = 0 ] && return 0; k=$(grep -m1 -oP '^KIT_COMMIT: *\K[0-9a-f]{7,40}' "$PLAN" 2>/dev/null)
+  [ -z "$k" ] && return 0; case $EH in "$k"*) return 0;; esac
+  echo "[$(date -u +%FT%TZ)] $OWNER: KIT_COMMIT is $k, this runner is on ${EH:0:11}"
+  if [ "${KIT_SWITCH:-1}" != 0 ]; then
+    { git cat-file -e "$k^{commit}" 2>/dev/null || git fetch -q origin "${KIT_BRANCH:-claude/project-thread-c1t2gg}"; } &&
+      git checkout -q --detach "$k" 2>/dev/null && case $(git rev-parse HEAD) in "$k"*) true;; *) false;; esac &&
+      { echo "[$(date -u +%FT%TZ)] $OWNER: switched to $k, restarting"; return 2; }
+    echo "[$(date -u +%FT%TZ)] $OWNER: could not switch to $k"; fi
+  echo "[$(date -u +%FT%TZ)] $OWNER: STOPPED (restart on KIT_COMMIT)"; return 1; }
+kit_ok; kr=$?; [ $kr = 2 ] && exec bash "$SELF" "$@"; [ $kr = 1 ] && exit 10
 awk -F'\t' 'FNR>1{print $1, $2, $3, $4}' "$CL4" "$CL" "$CL2" "$CL3" 2>/dev/null | while read -r SL PC C MF; do
   [ "$n" -ge "$MAX" ] && break
+  kit_ok; kr=$?; [ $kr = 2 ] && exit 11; [ $kr = 1 ] && exit 10
   K=${SL}_${PC}_$C; [ -f "$OUT/$K.done" ] || [ -f "$OUT/$K.fail" ] && continue
   case "$KILLED" in *" $MF "*) continue;; esac
   # the project folder is a network mount where mkdir is not atomic between containers (12-26 07:29Z: ord3 and another
@@ -146,5 +165,5 @@ awk -F'\t' 'FNR>1{print $1, $2, $3, $4}' "$CL4" "$CL" "$CL2" "$CL3" 2>/dev/null 
     mv "$OUT/logs/$K.$OWNER.tgz.tmp" "$OUT/logs/$K.$OWNER.tgz" && [ -s "$OUT/logs/$K.$OWNER.tgz" ] && rm -rf -- "${L:?}" &&
     rmdir "$OUT/$K" 2>/dev/null; rm -rf -- "${OUT:?}/claims/${K:?}.d"
   nf=0; echo "[$(date -u +%FT%TZ)] $K PASS $(cat "$OUT/$K.done")"
-done; r=$?; [ $r = 7 ] && exit 7; [ $r = 9 ] && exit 9
+done; r=$?; [ $r = 7 ] && exit 7; [ $r = 9 ] && exit 9; [ $r = 10 ] && exit 10; [ $r = 11 ] && exec bash "$SELF" "$OWNER" "$MAX"
 echo "[$(date -u +%FT%TZ)] $OWNER: cloud list walked"
