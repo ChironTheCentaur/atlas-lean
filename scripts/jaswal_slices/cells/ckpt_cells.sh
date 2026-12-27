@@ -43,17 +43,28 @@ if [ "$OP" = save ]; then
   exec 6> "$(dirname "$R")/.ckpt_cap.lock"; flock 6
   u=$(ckpt_mb); nw=$(( ($(stat -c %s "$o.tmp") + 1048575) / 1048576 ))
   if [ $(( ${u:-0} + nw )) -gt "${CKPT_CAP_MB:-2048}" ]; then rm -f "$o.tmp"
-    echo "ckpt: SKIPPED $SL $PC ($(wc -l < "$T") cells, $nw MB): live checkpoints $u MB + $nw MB > cap ${CKPT_CAP_MB:-2048} MB"; exit 0; fi
+    # an error, not a quiet skip (12-27: saves were skipped for 2 h unnoticed): exit 3, and ckpt_loop.sh reports it
+    echo "ckpt: ERROR SKIPPED $SL $PC ($(wc -l < "$T") cells, $nw MB): live checkpoints $u MB + $nw MB > cap ${CKPT_CAP_MB:-2048} MB"; exit 3; fi
   mv "$o.tmp" "$o"; while read -r c h; do printf '%s\t%s\t%s\n' "$c" "$h" "$(basename "$o")"; done < "$T" >> "$IX"
   echo "ckpt: $(wc -l < "$T") cells -> $o"
 elif [ "$OP" = drop ]; then
   # delete a checkpoint: only the files save writes (marker, index, lock, <n>.tgz, <n>.tgz.tmp), then the dir if empty
   [ -f "$K/$MARK" ] || exit 0
-  rm -f "$K"/[0-9][0-9][0-9][0-9].tgz "$K"/[0-9][0-9][0-9][0-9].tgz.tmp "$K/index.tsv" "$K/.lock" "$K/$MARK"
+  rm -f "$K"/[0-9][0-9][0-9][0-9].tgz "$K"/[0-9][0-9][0-9][0-9].tgz.tmp "$K/index.tsv" "$K/.lock" "$K/$MARK" "$K/MOVED.tsv"
   rmdir "$K" 2>/dev/null || echo "ckpt: $K not empty after drop (files not written by ckpt_cells.sh kept)"
   echo "ckpt: dropped $SL $PC"
 elif [ "$OP" = restore ]; then
   [ -s "$IX" ] || exit 0; nr=0; nb=0
+  # tars moved to jaswal-sp4-data (12-27, archive_ckpt.sh: K/MOVED.tsv = tar, git blob sha, path) come back first, each
+  # only if its git sha matches; without a checkout (SP4) their cells are rebuilt, as for any missing tar
+  if [ -s "$K/MOVED.tsv" ]; then SP4=${SP4:-/home/user/sp4}
+    while IFS=$'\t' read -r t h p; do [ -f "$K/$t" ] && continue
+      if [ -d "$SP4/.git" ]; then
+        git -C "$SP4" cat-file -e "$h" 2>/dev/null || git -C "$SP4" fetch -q origin claude/project-thread-c1t2gg 2>/dev/null
+        git -C "$SP4" cat-file blob "$h" > "$K/$t.get" 2>/dev/null && [ "$(git hash-object "$K/$t.get")" = "$h" ] &&
+          mv "$K/$t.get" "$K/$t" && echo "ckpt: fetched moved $t" || { rm -f "$K/$t.get"; echo "ckpt: moved $t not fetched (its cells rebuild)"; }
+      else echo "ckpt: moved $t, no jaswal-sp4-data checkout at $SP4 (its cells rebuild)"; fi
+    done < "$K/MOVED.tsv"; fi
   for o in "$K"/*.tgz; do [ -f "$o" ] || continue; X=$(mktemp -d)
     tar xzf "$o" -C "$X" || { echo "ckpt: cannot read $o"; rm -rf "$X"; continue; }
     awk -F'\t' -v t="$(basename "$o")" '$3==t{print $1, $2}' "$IX" | while read -r c h; do
