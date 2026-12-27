@@ -21,8 +21,21 @@ sha() { sha256sum "$1" | cut -c1-64; }
 # has_tgz K: the tar is here or in the mirror's tree (no download); get_tgz K: path of a local copy (fetched once).
 SP4=${SP4:-/home/user/sp4}; MB=origin/claude/project-thread-c1t2gg; MP=results/g4b-cloud-cells; CT=${CLOUD_TGZ_CACHE:-$WORK/ctgz}
 fetched=0; mfetch() { [ $fetched = 1 ] || { git -C "$SP4" fetch -q origin claude/project-thread-c1t2gg 2>/dev/null; fetched=1; }; }
-has_tgz() { [ -f "$OUT/$1.tgz" ] && return 0; mfetch; git -C "$SP4" cat-file -e "$MB:$MP/$1.tgz" 2>/dev/null; }
+# since 12-27 (50 GiB byte limit) a tar may instead be in a second data repo, in parts under 95 MiB, listed in
+# cloud-results/MOVED2.tsv (tab-separated: K, sha256 of the whole tar, bytes, nparts, repo, branch, commit; layout
+# cells/<slice>/<K>.tgz.pNN): its clone is M2DIR/<repo name> (blobless, fetched on first use); the parts are joined
+# and the whole tar's sha256 must equal column 2
+M2=$OUT/MOVED2.tsv; M2DIR=${MOVED2_CLONES:-/home/user/moved2}
+m2row() { awk -F'\t' -v k="$1" '$1==k{r=$0} END{if(r!="")print r}' "$M2" 2>/dev/null; }
+m2get() { local r k h by np rp br cm d S i; r=$(m2row "$1"); [ -n "$r" ] || return 1
+  IFS=$'\t' read -r k h by np rp br cm <<< "$r"; d=$M2DIR/${rp#*/}; S=${1%%_*}
+  [ -d "$d/.git" ] || git clone -q --filter=blob:none --no-checkout --single-branch --branch "$br" "${MOVED2_URL:-https://github.com}/$rp" "$d" 2>/dev/null || return 1
+  git -C "$d" cat-file -e "$cm" 2>/dev/null || git -C "$d" fetch -q origin "$br" 2>/dev/null
+  : > "$2.tmp"; for ((i=0; i<np; i++)); do git -C "$d" cat-file blob "$cm:cells/$S/$1.tgz.p$(printf %02d $i)" >> "$2.tmp" 2>/dev/null || { rm -f "$2.tmp"; return 1; }; done
+  [ "$(sha256sum < "$2.tmp" | cut -c1-64)" = "$h" ] && [ "$(stat -c %s "$2.tmp")" = "$by" ] && mv "$2.tmp" "$2" || { rm -f "$2.tmp"; return 1; }; }
+has_tgz() { [ -f "$OUT/$1.tgz" ] && return 0; [ -n "$(m2row "$1")" ] && return 0; mfetch; git -C "$SP4" cat-file -e "$MB:$MP/$1.tgz" 2>/dev/null; }
 get_tgz() { [ -f "$OUT/$1.tgz" ] && { echo "$OUT/$1.tgz"; return 0; }; mkdir -p "$CT"
+  if [ ! -s "$CT/$1.tgz" ] && [ -n "$(m2row "$1")" ]; then m2get "$1" "$CT/$1.tgz" || return 1; fi
   if [ ! -s "$CT/$1.tgz" ]; then mfetch; git -C "$SP4" show "$MB:$MP/$1.tgz" > "$CT/$1.tgz.tmp" 2>/dev/null &&
     [ "$(git hash-object "$CT/$1.tgz.tmp")" = "$(git -C "$SP4" rev-parse "$MB:$MP/$1.tgz")" ] && mv "$CT/$1.tgz.tmp" "$CT/$1.tgz" ||
     { rm -f "$CT/$1.tgz.tmp"; return 1; }; fi; echo "$CT/$1.tgz"; }
