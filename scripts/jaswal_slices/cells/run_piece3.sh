@@ -39,6 +39,28 @@ if [ $rc -eq 0 ] && echo "$v" | grep -q "PASS"; then
   # table/piece sha, done.tsv cell set = cells.list set; a failed save is exit 8, on which sweep.sh stops the driver
   python3 -I scripts/jaswal_slices/cells/check_saved.py "$R" "$DP/Cells/$PC.lean" "$DP/Pieces/$PC.lean" || {
     echo "$SL $PC NOT DONE: save check failed"; exit 8; }
+  # OLEAN SHIPMENT (12-28, Finish thread: the slice assembly loads built oleans and does not rebuild): before DONE,
+  # and before the cell build files are deleted below, every built module of the piece (slice Tab/CellTab, cell table,
+  # cells and their split/chunk parts, piece) goes into one tar of .olean, .olean.server and .olean.private files plus
+  # done.tsv, GATE.md, SHA256SUMS of those files and SOURCES.sha256 (sha256 of each module's .lean); written to
+  # OLEANS_DIR (default RUNS/../oleans) as <slice>_<piece>.oleans.tgz.pNN parts under 95 MiB (the mount cuts single
+  # writes near 500 MB) + .sha256 of the whole tar; read back (parts joined, sha) before DONE. A failure is exit 8.
+  # OLEANS=0 skips it.
+  if [ "${OLEANS:-1}" != 0 ]; then OD=${OLEANS_DIR:-$(dirname "$RUNS")/oleans}; B=${SL}_$PC; LB=.lake/build/lib/lean
+    X=$(mktemp -d "${OLEANS_TMP:-/tmp}/ol.XXXXXX"); mkdir -p "$X/s"
+    ( cd "$LB" && ls $DP/Tab.olean* $DP/CellTab.olean* $DP/Cells/$PC.olean* $DP/Cells/${PC}_e*.olean* $DP/Pieces/$PC.olean* 2>/dev/null ) > "$X/l"
+    for m in $DP/Tab $DP/CellTab $DP/Cells/$PC $DP/Pieces/$PC; do [ -f "$LB/$m.olean" ] || { echo "$SL $PC NOT DONE: no $m.olean to ship"; rm -rf "$X"; exit 8; }; done
+    ( cd "$LB" && sha256sum $(cat "$X/l") ) > "$X/s/SHA256SUMS"
+    sed -n 's/\.olean$/.lean/p' "$X/l" | while read -r f; do [ -f "$f" ] && sha256sum "$f"; done > "$X/s/SOURCES.sha256"
+    cp "$R/done.tsv" "$R/GATE.md" "$X/s/" &&
+    tar czf "$X/$B.tgz" -C "$LB" -T "$X/l" -C "$X/s" SHA256SUMS SOURCES.sha256 done.tsv GATE.md &&
+    [ "$(tar tzf "$X/$B.tgz" | wc -l)" = "$(( $(wc -l < "$X/l") + 4 ))" ] || { echo "$SL $PC NOT DONE: olean tar failed"; rm -rf "$X"; exit 8; }
+    H=$(sha256sum < "$X/$B.tgz" | cut -c1-64); mkdir -p "$OD"; rm -f "$OD/$B.oleans.tgz".p[0-9][0-9]
+    split -b 95M -d -a 2 "$X/$B.tgz" "$OD/$B.oleans.tgz.p" &&
+    [ "$(cat "$OD/$B.oleans.tgz".p[0-9][0-9] | sha256sum | cut -c1-64)" = "$H" ] &&
+    echo "$H  $B.oleans.tgz $(stat -c %s "$X/$B.tgz") $(ls "$OD/$B.oleans.tgz".p[0-9][0-9] | wc -l)" > "$OD/$B.oleans.tgz.sha256" &&
+    [ "$(cut -c1-64 "$OD/$B.oleans.tgz.sha256")" = "$H" ] || { echo "$SL $PC NOT DONE: olean tar did not read back from $OD"; rm -rf "$X"; exit 8; }
+    echo "$SL $PC oleans shipped: $OD/$B.oleans.tgz ($(wc -l < "$X/l") files, $(stat -c %s "$X/$B.tgz") bytes)"; rm -rf "$X"; fi
   printf 'slice %s piece %s cells_pass %s cpu_s %s gen_s %s wall_s %s %s\n' "$SL" "$PC" "$n" "${cpu:-0}" "${gen:-0}" "$(( $(date +%s) - t0 ))" "$v" > "$R/DONE"
   grep -q "^slice $SL piece $PC cells_pass $n " "$R/DONE" 2>/dev/null || { echo "$SL $PC NOT DONE: DONE did not read back"; rm -f "$R/DONE"; exit 8; }
   [ -d "$R/ckpt" ] && bash scripts/jaswal_slices/cells/ckpt_cells.sh drop "$R" "$ROOT" "$SL" "$PC"   # build checkpoint: not needed once DONE
