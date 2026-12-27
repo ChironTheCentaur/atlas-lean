@@ -42,7 +42,8 @@ echo "batches $(wc -l < $W/batches.txt) fetched"
 # 3 (background): push finished packs
 purge() {  # $1 = a pushed tar: delete its members from the build dir (cells never import each other; the tar is on the branch)
   [ "${KEEP_OUTPUTS:-0}" = 1 ] && return 0
-  tar tzf "$1" | while read m; do case "$m" in .lake/build/*) rm -f "$ATL/$m";; esac; done
+  tar tzf "$1" | while read m; do case "$m" in .lake/build/*)
+    rm -f "$ATL/$m" "$ATL/$(echo "$m" | sed -E 's#(/[^/.]+)\.[^/]*$#\1#').setup.json";; esac; done
 }
 pusher() {
   while :; do
