@@ -32,7 +32,7 @@ PAT = re.compile(r'c2820/out/(F28_20_m[678])/(\d{3})/(T\d{3}_[0hm]{3}_j(?:n|\d+)
 found = {}   # key -> (branch, commit, {part or None: blob}, sums, partsums)
 bad = []
 for b in BR:
-    git('fetch', '-q', '--filter=blob:none', '--depth=1', 'origin', 'refs/heads/%s:refs/gather/%s' % (b, b))
+    git('fetch', '-q', '--filter=blob:none', '--depth=1', 'origin', '+refs/heads/%s:refs/gather/%s' % (b, b))
     c = git('rev-parse', 'refs/gather/%s' % b, text=True).strip()
     loc = {}
     sums = {}
