@@ -1,0 +1,66 @@
+#!/bin/bash
+# One helper's share of the c2820 cell rebuild. Restart-safe: rerun the same command after a restart.
+# usage: ATL=<atlas-lean @ claude/project-thread-837y4h, engine B> JSD=<jaswal-sp4-data clone on YOUR branch>
+#        SHARE=<share_k.txt> bash run_share_2820.sh
+# 1. fetches the batch tars the share's records name (blob ids in BB7-rootb/c2820/batches/MOVED.txt; partial clone,
+#    one blob at a time) into $W/bat;
+# 2. restores packed outputs already on your branch (c2820/out/), then rebuilds the rest from their sha-checked sources
+#    (restore_2820.py --build --list --pack);
+# 3. pushes the packed outputs to c2820/out/<file>/<type>/<cid>.tgz on your branch in ~300 MB commits (read back),
+#    after each cell finishes (a background loop), so a restart loses at most the cell in flight.
+# Last line: SHARE DONE <census> or SHARE FAIL.
+set -u
+ATL=${ATL:?}; JSD=${JSD:?}; SHARE=${SHARE:?}
+G=$(cd "$(dirname "$0")" && pwd)
+R=${R2820_ROOT:-/mnt/project-files/board-1215-sidework/BB7-rootb/c2820}
+W=${W:-/home/user/w/c2820share}; mkdir -p $W/bat $W/pack $W/dl
+TR="
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+BR=$(cd $JSD && git rev-parse --abbrev-ref HEAD)
+# 1
+python3 -I - "$R/ledger" "$SHARE" > $W/batches.txt <<'E'
+import glob, json, sys
+want = set(tuple(l.split()[:3]) for l in open(sys.argv[2]) if l.strip())
+b = set()
+for fn in glob.glob(sys.argv[1] + '/*.jsonl'):
+    for line in open(fn):
+        if line.strip():
+            r = json.loads(line)
+            if (r['file'], r['type'], r['cid']) in want: b.add(r['batch'])
+print('\n'.join(sorted(b)))
+E
+cd $W/dl; [ -d .git ] || { git init -q; git remote add origin ${DLURL:-$(cd $JSD && git remote get-url origin)}; }
+while read b; do
+  [ -s $W/bat/$b ] && continue
+  read -r _ blob commit < <(grep "^$b " $R/batches/MOVED.txt) || { echo "no MOVED line for $b"; echo SHARE FAIL; exit 1; }
+  for i in 1 2 3 4; do git fetch -q --filter=blob:none --depth=1 origin $commit && break; sleep $((i*15)); done
+  git cat-file blob $blob > $W/bat/$b.part && mv $W/bat/$b.part $W/bat/$b || { echo "fetch fail $b"; echo SHARE FAIL; exit 1; }
+done < $W/batches.txt
+echo "batches $(wc -l < $W/batches.txt) fetched"
+# 3 (background): push finished packs
+pusher() {
+  while :; do
+    cd $JSD; acc=0; add=()
+    for f in $(cd $W/pack && find . -name '*.tgz' | sort); do
+      d=c2820/out/${f#./}; git ls-files --error-unmatch $d >/dev/null 2>&1 && { rm -f $W/pack/$f; continue; }
+      mkdir -p $(dirname $JSD/$d); cp $W/pack/$f $JSD/$d; add+=($d); acc=$((acc + $(stat -c %s $JSD/$d)))
+      [ $acc -gt 300000000 ] && break
+    done
+    if [ ${#add[@]} -gt 0 ]; then
+      git add "${add[@]}" && git commit -q -m "c2820 cell build outputs (${#add[@]} tars)$TR"
+      ok=0; for i in 1 2 3 4; do git push -q origin $BR 2>/dev/null && [ "$(git ls-remote origin refs/heads/$BR | cut -f1)" = "$(git rev-parse HEAD)" ] && { ok=1; break; }; sleep $((i*10)); done
+      [ $ok = 1 ] || { echo PUSH FAILED > $W/PUSH_FAILED; return 1; }
+      for d in "${add[@]}"; do rm -f $W/pack/${d#c2820/out/}; done   # keep the disk free; the tar is on the branch
+      continue
+    fi
+    [ -e $W/BUILD_DONE ] && return 0; sleep 120
+  done
+}
+rm -f $W/BUILD_DONE $W/PUSH_FAILED; pusher > $W/pusher.log 2>&1 & PP=$!
+# 2
+cd $ATL
+python3 -I $G/restore_2820.py $R/ledger $W/bat --build --list $SHARE --out $JSD/c2820/out --pack $W/pack > $W/rebuild.log 2>&1; rc=$?
+touch $W/BUILD_DONE; wait $PP; prc=$?
+tail -1 $W/rebuild.log
+[ $rc = 0 ] && [ $prc = 0 ] && [ ! -e $W/PUSH_FAILED ] && echo "SHARE DONE $(tail -1 $W/rebuild.log)" || echo SHARE FAIL

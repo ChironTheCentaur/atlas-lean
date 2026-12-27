@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Restore (and optionally rebuild) the 28-20 root(b) cut cells of the ledger into an atlas-lean checkout.
 
-usage: restore_2820.py LEDGER_DIR BATCH_DIR [--build] [--shard K/N] [--only FILE] [--type TYPE] [--out DIR] [--pack DIR]
+usage: restore_2820.py LEDGER_DIR BATCH_DIR [--build] [--shard K/N] [--only FILE] [--type TYPE] [--out DIR] [--pack DIR] [--skip FILE] [--list FILE]
   LEDGER_DIR/*.jsonl : one JSON record per finished cell (file, type, cid, build, sha, batch), as ledger.py writes them.
   BATCH_DIR/<batch>  : the batch tars the records name (fetched from the jaswal-sp4-data branches by MOVED.txt blob id).
 Per cell, in (file, type, cid) order: take mods/<cid>.tgz out of its batch tar, check that its file names equal the
@@ -13,6 +13,8 @@ Prints one line per cell (OK / STALE / SHA / NOBATCH / FAIL <module>), a census 
 --out DIR: before the up-to-date check, extract DIR/<file>/<type>/<cid>.tgz (build outputs a helper packed) if present.
 --pack DIR: for every OK cell write DIR/<file>/<type>/<cid>.tgz, the lib/lean and ir files (never setup.json) of
 exactly the record's modules; its member count is checked, and a cell with an output missing is a FAIL.
+--list FILE: only the cells listed, lines '<file> <type> <cid>' (a helper's share, from plan_2820.py).
+--skip FILE: lines '<file> <type> <cid>' left to another machine (reported SKIP, not counted as a failure).
 A duplicate (file, type, cid) in the ledger is an error. Env ATL (checkout, default cwd).
 """
 import glob, hashlib, io, json, os, re, subprocess, sys, tarfile, time
@@ -24,6 +26,7 @@ ONLY = args[args.index('--only') + 1] if '--only' in args else None
 TYP = args[args.index('--type') + 1] if '--type' in args else None
 OUT = args[args.index('--out') + 1] if '--out' in args else None
 PACK = args[args.index('--pack') + 1] if '--pack' in args else None
+SKIP = set(tuple(l.split()[:3]) for l in open(args[args.index('--skip') + 1]) if l.strip()) if '--skip' in args else set()
 A = os.environ.get('ATL', os.getcwd())
 B = 'MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.RootB.Cells'
 BUDGET = int(os.environ.get('BUDGET_MB', '10500'))
@@ -37,7 +40,9 @@ for fn in sorted(glob.glob(LED + '/*.jsonl')):
         assert key not in recs, 'duplicate ledger record %s' % (key,)
         assert re.fullmatch(r'F28_20_m[678]', r['file']) and re.fullmatch(r'T\d{3}_[0hm]{3}_j(n|\d+)_c\d+', r['cid'])
         recs[key] = r
-keys = [k for k in sorted(recs) if (not ONLY or k[0] == ONLY) and (not TYP or k[1] == TYP)][K::N]
+LIST = [tuple(l.split()[:3]) for l in open(args[args.index('--list') + 1]) if l.strip()] if '--list' in args else None
+assert LIST is None or (len(set(LIST)) == len(LIST) and set(LIST) <= set(recs)), 'list names cells not in the ledger'
+keys = [k for k in (LIST if LIST is not None else sorted(recs)) if (not ONLY or k[0] == ONLY) and (not TYP or k[1] == TYP)][K::N]
 res = {}
 tars = {}
 def member(batch, name):
@@ -47,6 +52,7 @@ def member(batch, name):
     try: return tars[batch].extractfile(name).read()
     except KeyError: return None
 for key in keys:
+    if key in SKIP: res[key] = 'SKIP'; print(key[0], key[2], 'SKIP', flush=True); continue
     F, T, cid = key; r = recs[key]; base = 'K' + cid[1:]; top = '%s.%s.%s' % (B, F, base)
     blob = member(r['batch'], 'mods/%s.tgz' % cid)
     if blob is None: res[key] = 'NOBATCH'; print(F, cid, 'NOBATCH', flush=True); continue
@@ -118,4 +124,4 @@ for key in keys:
 from collections import Counter
 c = Counter(v.split()[0] for v in res.values())
 print('CENSUS records', len(recs), 'this shard', len(keys), dict(c))
-sys.exit(0 if c.get('OK', 0) == len(keys) else 1)
+sys.exit(0 if c.get('OK', 0) + c.get('SKIP', 0) == len(keys) else 1)

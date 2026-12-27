@@ -12,3 +12,8 @@ For the cut tables and cells of atlas-lean `claude/project-thread-837y4h` (#1138
   Tested: built cell OK, unbuilt STALE, planted wrong sha256 SHA, delete + `--out` round trip OK.
 - `assemble_c2820.sh`: census (ledger set == the 988 table cells), restore, rows, axiom audit of the 12 rows, red
   sorry plant. Last line PASS or FAIL <step>.
+- Rebuild across helpers (12-27): `plan_2820.py LEDGER 12 plan12 --skip pc_cells_2820.txt` split the 949 cloud cells into
+  12 shares of about 26 h each by recorded time (`plan12/plan.txt`); the 2 cells in `pc_cells_2820.txt` (Qhelev over
+  an hour) go to the PC. A helper runs `run_share_2820.sh` (ATL, JSD on its own branch, SHARE=plan12/share_k.txt):
+  fetches its batch tars by blob id, rebuilds, and pushes each cell's outputs to its branch's c2820/out/. Tested on 2 cells
+  against a local remote: SHARE DONE, both tars pushed.
