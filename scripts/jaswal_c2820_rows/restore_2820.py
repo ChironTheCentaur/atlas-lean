@@ -82,7 +82,9 @@ for key in keys:
     rr = lake(top, '--no-build')
     if rr.returncode != 0 and BUILD:
         groups, cur, cs, ck = [], [], 0, None
-        kind = lambda m: (re.match(r'([A-Z])', m.split('_')[-1]).group(1) if m.split('.')[-1].count('_') > 3 else 'top')
+        # kind = first letter of the part after the cell's base name (D, P.., T.., Q..; '' = the top module); lake
+        # orders dependencies inside a group itself, the grouping only bounds memory
+        kind = lambda m: (m.split('.')[-1][len(base):].lstrip('_') or ' ')[0]
         for line in r['build']:
             mod = line.split()[0]
             if not mod.startswith(B + '.' + F + '.' + base): continue
