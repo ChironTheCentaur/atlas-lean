@@ -172,8 +172,11 @@ splitbuild() {
     p=${mod#"$MP.${PC}_$cid"}; p=${p#_}
     case $p in
       R) pe=$(( big * 13 / 10 )); r=$(( 3000 + est / 10 )); [ $pe -lt $r ] && pe=$r;;
-      P*C*) pe=${CHUNK_RES:-12500};;
-      P*) pe=$(( big * 11 / 10 )); [ "${CHUNK_MAXF:-0}" -gt 0 ] && [ "$mods" != "$mod" ] && pe=${CHUNK_RES:-12500};;
+      # a k <= 15 chunk or join (imports FastFExChunk) reserves CHUNK_RES15: 12-27 S2300 e183_c1 P1 plain chunks and join
+      # peaked at 4.0-6.2 GB, and 12,500 MB made each wait for an empty ledger (S2310 k111 e183_c3: 40 min before P1C1)
+      P*C*) pe=${CHUNK_RES:-12500}; grep -q 'T2a.FastFExChunk$' "${f%.lean}_$p.lean" && pe=${CHUNK_RES15:-7500};;
+      P*) pe=$(( big * 11 / 10 )); [ "${CHUNK_MAXF:-0}" -gt 0 ] && [ "$mods" != "$mod" ] && { pe=${CHUNK_RES:-12500}
+            grep -q 'T2a.FastFExChunk$' "${f%.lean}_${p}C1.lean" 2>/dev/null && pe=${CHUNK_RES15:-7500}; };;
       *) pe=1500;;
     esac
     me=$BASHPID; slotmem "$pe" "$me"; fd=$SLOTFD
