@@ -8,6 +8,7 @@
 #    (restore_2820.py --build --list --pack);
 # 3. pushes the packed outputs to c2820/out/<file>/<type>/<cid>.tgz on your branch in ~300 MB commits (read back),
 #    after each cell finishes (a background loop), so a restart loses at most the cell in flight.
+# Outputs of a cell are deleted from ATL's build dir only after its tar is pushed and read back (KEEP_OUTPUTS=1 keeps them).
 # Last line: SHARE DONE <census> or SHARE FAIL.
 set -u
 ATL=${ATL:?}; JSD=${JSD:?}; SHARE=${SHARE:?}
@@ -39,11 +40,15 @@ while read b; do
 done < $W/batches.txt
 echo "batches $(wc -l < $W/batches.txt) fetched"
 # 3 (background): push finished packs
+purge() {  # $1 = a pushed tar: delete its members from the build dir (cells never import each other; the tar is on the branch)
+  [ "${KEEP_OUTPUTS:-0}" = 1 ] && return 0
+  tar tzf "$1" | while read m; do case "$m" in .lake/build/*) rm -f "$ATL/$m";; esac; done
+}
 pusher() {
   while :; do
     cd $JSD; acc=0; add=()
     for f in $(cd $W/pack && find . -name '*.tgz' | sort); do
-      d=c2820/out/${f#./}; git ls-files --error-unmatch $d >/dev/null 2>&1 && { rm -f $W/pack/$f; continue; }
+      d=c2820/out/${f#./}; git ls-files --error-unmatch $d >/dev/null 2>&1 && { purge $W/pack/$f; rm -f $W/pack/$f; continue; }
       mkdir -p $(dirname $JSD/$d); cp $W/pack/$f $JSD/$d; add+=($d); acc=$((acc + $(stat -c %s $JSD/$d)))
       [ $acc -gt 300000000 ] && break
     done
@@ -51,7 +56,7 @@ pusher() {
       git add "${add[@]}" && git commit -q -m "c2820 cell build outputs (${#add[@]} tars)$TR"
       ok=0; for i in 1 2 3 4; do git push -q origin $BR 2>/dev/null && [ "$(git ls-remote origin refs/heads/$BR | cut -f1)" = "$(git rev-parse HEAD)" ] && { ok=1; break; }; sleep $((i*10)); done
       [ $ok = 1 ] || { echo PUSH FAILED > $W/PUSH_FAILED; return 1; }
-      for d in "${add[@]}"; do rm -f $W/pack/${d#c2820/out/}; done   # keep the disk free; the tar is on the branch
+      for d in "${add[@]}"; do purge $W/pack/${d#c2820/out/}; rm -f $W/pack/${d#c2820/out/}; done   # keep the disk flat; the tar is on the branch
       continue
     fi
     [ -e $W/BUILD_DONE ] && return 0; sleep 120
