@@ -17,8 +17,8 @@ W=scripts/jaswal_ladder/wire; T=$(mktemp -d); fail=0
 FIN=$(python3 -I -c "print(*eval(open('$W/finished.txt').read()))")
 CUT=$(python3 -I -c "print(*[f for f, (k, _) in eval(open('$W/finished.txt').read()).items() if k == 'cut'])")
 echo "head $(git rev-parse HEAD)  dirty $(git status --porcelain | wc -l)  date $(date -u +%FT%TZ)  finished: $FIN"
-# The axiom audit maps three files per module, so five ladder files already pass Linux's default of 65530 mappings per
-# process; lean then only says "failed to read file ...olean".
+# Importing all chart modules at once passes Linux's default of 65530 mappings per process; lean then only says "failed to
+# read file ...olean".
 [ "$(cat /proc/sys/vm/max_map_count)" -ge 262144 ] || { echo "MAP_LIMIT_LOW: sysctl -w vm.max_map_count=1048576"; echo "GATE FAIL"; exit 1; }
 echo "== 1. regenerate"
 python3 -I $W/wire.py check && echo "REGEN_OK" || { echo REGEN_DIFF; fail=1; }
@@ -55,7 +55,10 @@ EOF
 echo "== 3. build + axioms"
 lake build $PKG.CapstoneWired > $T/build.log 2>&1; rc=$?; echo "BUILD_RC=$rc"; [ $rc -eq 0 ] || { grep -m5 error $T/build.log; fail=1; }
 NS=D4Packing.CasePairs.Ladder; AX=$T/ax.lean
-{ echo "import $PKG.CapstoneWired"
+# The audit file is itself a `module`, so lean reads only the exported part of each import. Every module stores the axioms of
+# its exported theorems when it is built, and `#print axioms` looks them up there. A plain `import` also loads all proof
+# terms, which no longer fits 16 GB with 16 ladder files. The sorry plant below is audited the same way.
+{ printf 'module\npublic import %s.CapstoneWired\n' $PKG
   for f in $FIN; do c=; case " $CUT " in *" $f "*) c=Cut.;; esac; for t in $c$f.Tri.triples Wired.t${f#F}; do echo "#print axioms $NS.$t"; done; done
   for t in OpenInputs.ladder thm_cases_of_open_triples; do echo "#print axioms $NS.Capstone.$t"; done; } > $AX
 lake env lean $AX 2>&1 | python3 -I -c 'import re, sys; print(re.sub(r"\n\s+", " ", sys.stdin.read()), end="")' | tee $T/ax.out
@@ -92,7 +95,7 @@ red missing CapstoneWired "  t${F1#F} := Wired.t${F1#F}
 red bound Wired/$F1 "$F1.Cert.Triples := by" "LBase.Triples $F1.tab $F1.ubar ($F1.upT.map (· - 1)) $F1.Tab.bQ $F1.Tab.wQ := by"
 plant sorry Wired/$F1 "  unfold $F1.Tri.L
   rfl" "  sorry"; rc=$?
-printf 'import %s.Wired.Plant.sorry\n#print axioms %s.Wired.Plantsorry.t%s\n' $PKG $NS ${F1#F} > $T/s.lean
+printf 'module\npublic import %s.Wired.Plant.sorry\n#print axioms %s.Wired.Plantsorry.t%s\n' $PKG $NS ${F1#F} > $T/s.lean
 if [ $rc -eq 0 ] && lake env lean $T/s.lean 2>&1 | grep -q sorryAx; then echo "PLANT_RED sorry (builds, sorryAx caught)"; else echo "PLANT_GREEN sorry rc=$rc"; fail=1; fi
 # a cut file's row with one cell offered for its neighbour (a row left out is a missing import, so it is not tested)
 for f in $CUT; do
