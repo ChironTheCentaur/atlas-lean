@@ -41,6 +41,9 @@ CL3=${CLOUD_LIST3:-$G4/bigcell/CLOUD3.tsv}; [ -n "${CLOUD_LIST:-}" ] && [ -z "${
 # CLOUD4.tsv (12-27): cells whose largest piece needs chunking (bigcell_data.sh), read first; every runner on this kit
 # chunks each piece over CHUNK_MAXF fields (build_cells.sh), so pieces up to CLOUD4_MAXF fields build
 CL4=${CLOUD_LIST4:-$G4/bigcell/CLOUD4.tsv}; [ -n "${CLOUD_LIST:-}" ] && [ -z "${CLOUD_LIST4:-}" ] && CL4=/dev/null
+# a piece in the plain bindFExScaled form is not chunked (build_cells.sh) and builds whole: S2300 T000_b0_k100 e183_c0
+# (27,000 fields) peaked at 13.6 GB RSS with 8 GB of swap in use (ordlx-cloud, 12-27), so CLOUD4 needs BIGSWAP_GIB swap too
+[ "$sw" -ge "${BIGSWAP_GIB:-12}" ] || CL4=/dev/null
 export CHUNK_MAXF=${CHUNK_MAXF:-10000}
 # small swap (12-26, helper 4 with 6 GB: 17 of 41 cells killed, each after ~10 min, all max_piece_fields 11700): under
 # BIGSWAP_GIB of swap, skip rows whose largest piece size is one that has been killed for memory (an oom=split .fail)
