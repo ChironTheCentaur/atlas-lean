@@ -160,11 +160,11 @@ splitbuild() {
   # 39,304 fields: 9 chunks at 3.5-11.9 GB, join 6.8 GB, where the unchunked piece needs about 58 GB)
   while IFS=$'\t' read -r mod ths big; do
    p=${mod#"$MP.${PC}_$cid"}; p=${p#_}; mods=$mod
-   # only a piece in the K16 form (bindFExScaledK16, the form FastFEx16Chunk splits) is chunked; a piece in the plain
-   # bindFExScaled form builds whole (12-27: S2300 T000_b0_k100 e183_c0, ordlx-cloud, chunk_piece.py refused P1)
-   if [ "${CHUNK_MAXF:-0}" -gt 0 ] && [ "${p#P}" != "$p" ] && [ "$big" -gt "$CHUNK_MAXF" ] &&
-      grep -q "^    bindFExScaledK16 cp_${p#P} " "${f%.lean}_$p.lean"; then
-     lake build MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FastFEx16Chunk > "$LOG/$cid.part.log" 2>&1 &&
+   # both engines' pieces are chunked: bindFExScaledK16 (k = 16, FastFEx16Chunk) and the plain bindFExScaled (k <= 15,
+   # FastFExChunk; 12-27: plain 27,000-field pieces built whole took 22-29+ GB, S2310 T000_b0_k111 e183_c3 and _c5 killed)
+   if [ "${CHUNK_MAXF:-0}" -gt 0 ] && [ "${p#P}" != "$p" ] && [ "$big" -gt "$CHUNK_MAXF" ]; then
+     lake build MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FastFEx16Chunk \
+       MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FastFExChunk > "$LOG/$cid.part.log" 2>&1 &&
        python3 -I scripts/jaswal_slices/cells/chunk_piece.py "$f" "$MP.${PC}_$cid" "${p#P}" --max-chunk-fields "${CHUNK_ENTRIES:-300}" > "$LOG/$cid.chunks.$p" 2>> "$LOG/$cid.part.log" ||
        { { echo "== chunking of part $p failed"; cat "$LOG/$cid.part.log"; } >> "$LOG/$cid.log"; ok=0; break; }
      mods=$(cut -f1 "$LOG/$cid.chunks.$p"); fi

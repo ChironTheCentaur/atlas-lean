@@ -6,6 +6,8 @@ k of bil(M_k, x, y) H_k (g4/bigcell/PIECE_EVAL_SCOPE.md). T2a/FastFEx16Chunk pro
 consecutive chunks of that sum, each checked by the kernel in its own module:
   <cell>_P<i>C<j>  noncomputable def ra<i>_<j> : HV := <value>;  hc<i>_<j> : hvBEq (g3ChunkLocalK16 ... o k) ra<i>_<j>
   <cell>_P<i>      hp_i (same statement, now from bindFExScaledK16_of_chunks) and hqB_i, as before
+A piece of the k <= 15 engine (hp_i : bindFExScaled ...) is chunked the same way with T2a/FastFExChunk (the same
+declarations without K16 in their names).
 The chunk values come from a compiled run of g3ChunkLocalK16 (lean --run, against the built <cell>_D); they are not
 trusted, the kernel checks each one. The joining module carries the sha256 of each chunk module in a comment above
 `module`, and the top module's split-part line for P<i> is rewritten with the joining module's new sha256, so the top
@@ -26,14 +28,15 @@ imp_i = [k for k, l in enumerate(L) if re.match(r'^public (meta )?import ', l)]
 head = L[:imp_i[0]]; imps = [L[k] for k in imp_i]
 opens = [l for l in L[ns_i + 1:] if l.startswith('open ')]
 txt = '\n'.join(L)
-m = re.search(r'theorem hp_%d :\n(    bindFExScaledK16 cp_%d CellTab\.P 2 \(pcs\.getD %d \(\.c 0 \[\]\)\) ks_%d (\d+)\n      \(\d+ \+ \d+\) \d+ x_%d = true) := by\n  decide \+kernel\n' % (I, I, I, I, I), txt)
+K = 'K16' if re.search(r'theorem hp_%d :\n    bindFExScaledK16 ' % I, txt) else ''   # k = 16 engine, or the k <= 15 one
+m = re.search((r'theorem hp_%d :\n(    bindFExScaled' + K + r' cp_%d CellTab\.P 2 \(pcs\.getD %d \(\.c 0 \[\]\)\) ks_%d (\d+)\n      \(\d+ \+ \d+\) \d+ x_%d = true) := by\n  decide \+kernel\n') % (I, I, I, I, I), txt)
 assert m, 'hp_%d not in the form split_cell.py writes' % I
 stmt, F = m.group(1), int(m.group(2))
 mq = re.search(r'theorem hqB_%d : okBFast cp_%d x_%d = true := by decide \+kernel' % (I, I, I), txt); assert mq
 mid = L[imp_i[-1] + 1:ns_i + 1 + len(opens) + 1]   # options, section, namespace, opens
 S = '(%d * (cp_%d.n1 * cp_%d.n2)) (%d * cp_%d.n2) %d' % (F, I, I, F, I, F)
 NODE = '(g3Node (pcs.getD %d (.c 0 [])))' % I
-CH = 'MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FastFEx16Chunk'
+CH = 'MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.' + ('FastFEx16Chunk' if K else 'FastFExChunk')
 HX = 'MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.HexInt'
 # the compiled run: matrix sizes (entries) of the node, then each chunk's value
 def run(cut):
@@ -55,10 +58,10 @@ def main (args : List String) : IO Unit := do
   let cut := ((args.headD "").splitOn ",").filter (· ≠ "") |>.map String.toNat!
   let mut o := 0
   for k in cut do
-    let h := g3ChunkLocalK16 CellTab.P 2 %s n o k
+    let h := g3ChunkLocal%s CellTab.P 2 %s n o k
     IO.FS.writeFile s!"%s/c_{o}_{k}.txt" s!"{hexInt h.v}\\n{h.ks}\\n{h.d0} {h.d1} {h.d2}\\n"
     o := o + k
-''' % (NODE, S, d)]))
+''' % (NODE, K, S, d)]))
     r = subprocess.run(['lake', 'env', 'lean', '--run', g, ','.join(map(str, cut))], cwd=a.root, capture_output=True, text=True)
     assert r.returncode == 0, 'compiled run failed: ' + r.stdout[-2000:] + r.stderr[-2000:]
     sz = eval(re.search(r'^sizes (\[.*\])$', r.stdout, re.M).group(1))
@@ -80,7 +83,7 @@ for j, k in enumerate(cut, 1):
     d0, d1, d2 = dd.split()
     body = ['/-- Chunk %d of the g3 node of piece %d: matrices %d to %d (value from a compiled run, checked below). -/' % (j, I, o, o + k - 1),
             'noncomputable def ra%d_%d : HV := ⟨hexInt%% "%s", %s, %s, %s, %s⟩' % (I, j, v, ks, d0, d1, d2), '',
-            'theorem hc%d_%d : hvBEq (g3ChunkLocalK16 CellTab.P 2 %s\n    %s %d %d) ra%d_%d = true := by\n  decide +kernel' % (I, j, S, NODE, o, k, I, j)]
+            'theorem hc%d_%d : hvBEq (g3ChunkLocal%s CellTab.P 2 %s\n    %s %d %d) ra%d_%d = true := by\n  decide +kernel' % (I, j, K, S, NODE, o, k, I, j)]
     out = head + imps + ['public import ' + CH, 'public meta import ' + HX] + mid + [''] + body + ['', 'end ' + ns, '']
     p = base + '_P%dC%d.lean' % (I, j)
     open(p, 'w').write('\n'.join(out))
@@ -89,10 +92,10 @@ for j, k in enumerate(cut, 1):
     o += k
 shutil.rmtree(d)
 cks = ', '.join('(%d, ra%d_%d)' % (k, I, j) for j, k in enumerate(cut, 1))
-pfs = ',\n      '.join('(g3ChunkLocalK16_eq _ _ _ _ _ _ _ _).symm.trans (eq_of_hvBEq hc%d_%d)' % (I, j) for j in range(1, len(cut) + 1))
+pfs = ',\n      '.join('(g3ChunkLocal%s_eq _ _ _ _ _ _ _ _).symm.trans (eq_of_hvBEq hc%d_%d)' % (K, I, j) for j in range(1, len(cut) + 1))
 body = ['theorem hp_%d :\n%s :=' % (I, stmt),
-        '  bindFExScaledK16_of_chunks _ _ _ _ _ _ _ _ _ [%s]' % cks,
-        '    (by simp only [ChunksAreK16]; exact ⟨%s, trivial⟩)' % pfs, '    (by decide +kernel)', '', mq.group(0)]
+        '  bindFExScaled%s_of_chunks _ _ _ _ _ _ _ _ _ [%s]' % (K, cks),
+        '    (by simp only [ChunksAre%s]; exact ⟨%s, trivial⟩)' % (K, pfs), '    (by decide +kernel)', '', mq.group(0)]
 k0 = head.index('module')
 h = head[:k0] + ['-- chunk %s sha256 %s' % x for x in shas] + [''] + head[k0:]
 out = h + imps + ['public import %s_%s' % (a.mod, x) for x, _ in shas] + mid + [''] + body + ['', 'end ' + ns, '']
