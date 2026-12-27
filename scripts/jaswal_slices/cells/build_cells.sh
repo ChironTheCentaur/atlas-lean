@@ -106,7 +106,7 @@ one() {
     # alone (it sets SPLIT_EST=0 and so skips this rule).
     if [ "${SPLIT_EST-x}" != 0 ] && [ "$mf" -gt "${SPLIT_LOCAL_MAXF:-10000}" ]; then echo "$cid DEFER oom=0 est=$est,maxf=$mf tier=big"; return; fi
     [ "${SPLIT:-1}" = 1 ] && { splitbuild; return; }; fi
-  me=$BASHPID; slotmem "$est" "$me"; fd=$SLOTFD
+  me=$BASHPID; slotmem "$est" "$me"; fd=$SLOTFD; fb=0
   # a build killed for memory (lean exit 137) is retried, at most twice, after the others have had a minute
   for try in 1 2 3; do
     cpu=$( { TIMEFORMAT='%U %S'; time flock $lk /tmp/g4b_build.lock lake build "$MP.${PC}_$cid" > "$LOG/$cid.log" 2>&1; } 2>&1 ); lrc=$?
@@ -115,7 +115,7 @@ one() {
     [ $lrc = 137 ] && echo "lake exited with code 137 (killed)" >> "$LOG/$cid.log"
     grep -q "exited with code 137" "$LOG/$cid.log" || break; echo "$(date -u +%T) $cid OOMRETRY try=$try" >> "$LOG/oomretry.log"
     # an eval- or small-form cell that runs out of memory is regenerated in the stored form (same tier) and built again
-    if [ $sm = 1 ]; then sm=0; G=${G%$FF}; echo "$(date -u +%T) $cid STORED fallback" >> "$LOG/oomretry.log"
+    if [ $sm = 1 ]; then sm=0; fb=1; G=${G%$FF}; echo "$(date -u +%T) $cid STORED fallback" >> "$LOG/oomretry.log"
       case $tier in 1) $G --max-boxes ${T1BOXES:-2500};; *) $G --Br 44 --Bp 60;; esac > "$LOG/$cid.gen" 2>&1 || break
       # the regenerated module needs the degree-16 conversion too (12-25: S2355 T001_b1_k011 e170_c0 failed on
       # fastTab.matchesK16 vs matches, its stored fallback had not been through k16.sh)
@@ -129,6 +129,10 @@ one() {
   rc=0; grep -q "Build completed successfully" "$LOG/$cid.log" || rc=1
   cpu=$(echo "$cpu" | awk '{printf "%d", $1+$2}')
   if [ $rc -eq 0 ] && ! grep -q "error" "$LOG/$cid.log"; then sha256sum "$f" | cut -c1-64 > "$LOG/$cid.ok"; [ -n "${DONELIST:-}" ] && echo "$cid $(cat "$LOG/$cid.ok")" >> "$DONELIST"; st=PASS; else st=FAIL; fi
+  # the stored fallback of a cell killed for memory that then fails otherwise (12-26, batch 327, S2310 T000_b0_k000
+  # e146_c0/e147_c0: heartbeat timeouts in the hp/hqB aggregators of the stored form) is a big cell, not a wrong one:
+  # DEFERred to the big-cell list like a cell killed on every try, where a cloud runner builds it split, in eval form
+  [ $st = FAIL ] && [ $fb = 1 ] && { echo "$cid DEFER oom=fallback est=$est tier=big"; return; }
   echo "$cid $st rc=$rc secs=$(( $(date +%s) - s )) cpu=$cpu gen=$gs tier=$tier form=$([ $sm = 1 ] && echo ${FF# --} || echo stored)"
 }
 # a cell split by check (called from one(): cid f est mf tier gs sm FF set). Parts build in split_cell.py's order (D, R,
