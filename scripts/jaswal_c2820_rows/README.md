@@ -29,3 +29,9 @@ Planted tests (local origin): good PASS (joined file byte-identical); a changed 
 file, a cell outside the ledger, a missing ledger cell and a keep cell inside the ledger all FAIL; a cell on two
 branches is reported DUP and taken from the first. Real check: the PC's m8 pack (pc-results-c2820pc2 514a4cd0fb)
 joins to its SHA256SUMS value and lists 1365 members.
+
+## Inputs kept in git
+
+`ledger/*.jsonl` (951 records, `ledger/SHA256SUMS`) and `batches/MOVED.txt` are byte copies of the project-folder
+originals under `board-1215-sidework/BB7-rootb/c2820/`, made 2026-12-27 when the project folder began refusing
+writes. Run the kit with `R2820_ROOT=<this kit dir>` to use them (the driver reads `$R/ledger` and `$R/batches/MOVED.txt`).
