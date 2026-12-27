@@ -137,6 +137,42 @@ depends on axioms: [propext,
 #print axioms c2720
 
 /--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.ladder21'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ladder21
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.ladder22'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ladder22
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.c22'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms c22
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.steps23'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms steps23
+
+/--
 info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.tammes8'
 depends on axioms: [propext,
  Classical.choice,
