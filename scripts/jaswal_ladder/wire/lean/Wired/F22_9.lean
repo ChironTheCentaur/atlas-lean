@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.F22_9.Tri
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.Bind.F22_9Cert
+import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.F22_9.Tri
 
 @[expose] public section
 

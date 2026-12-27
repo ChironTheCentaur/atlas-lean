@@ -57,13 +57,16 @@ lake build $PKG.CapstoneWired > $T/build.log 2>&1; rc=$?; echo "BUILD_RC=$rc"; [
 NS=D4Packing.CasePairs.Ladder; AX=$T/ax.lean
 # with no file left open the capstone has no ladder input at all, and its theorems have other names
 if grep -q '^structure OpenInputs' $DIR/CapstoneWired.lean; then TOP='OpenInputs.ladder thm_cases_of_open_triples'; else TOP='ladderInputs thm_cases_of_ladder'; fi
-# The audit file is itself a `module`, so lean reads only the exported part of each import. Every module stores the axioms of
+# Each audit file is itself a `module`, so lean reads only the exported part of each import. Every module stores the axioms of
 # its exported theorems when it is built, and `#print axioms` looks them up there. A plain `import` also loads all proof
-# terms, which no longer fits 16 GB with 16 ladder files. The sorry plant below is audited the same way.
-{ printf 'module\npublic import %s.CapstoneWired\n' $PKG
-  for f in $FIN; do c=; case " $CUT " in *" $f "*) c=Cut.;; esac; for t in $c$f.Tri.triples Wired.t${f#F}; do echo "#print axioms $NS.$t"; done; done
-  for t in $TOP; do echo "#print axioms $NS.Capstone.$t"; done; } > $AX
-lake env lean $AX 2>&1 | python3 -I -c 'import re, sys; print(re.sub(r"\n\s+", " ", sys.stdin.read()), end="")' | tee $T/ax.out
+# terms, which does not fit 16 GB for the whole ladder. One audit per file, then one for the capstone; the sorry plant
+# below is audited the same way.
+: > $T/ax.out; : > $AX
+audit() { # MODULE NAME...
+  local m=$1 t; shift; { printf 'module\npublic import %s\n' $PKG.$m; for t in "$@"; do echo "#print axioms $NS.$t"; done; } > $T/a.lean; cat $T/a.lean >> $AX
+  lake env lean $T/a.lean 2>&1 | python3 -I -c 'import re, sys; print(re.sub(r"\n\s+", " ", sys.stdin.read()), end="")' | tee -a $T/ax.out; }
+for f in $FIN; do c=; case " $CUT " in *" $f "*) c=Cut.;; esac; audit $c$f.Tri $c$f.Tri.triples; done
+audit CapstoneWired $(for f in $FIN; do echo Wired.t${f#F}; done; for t in $TOP; do echo Capstone.$t; done)
 want=$(grep -c '^#print' $AX); STD='(propext|Classical\.choice|Quot\.sound)'
 nstd=$(grep -cE "depends on axioms: \[$STD(, $STD)*\]$" $T/ax.out); echo "AXIOMS std=$nstd, want $want"; [ "$nstd" -eq "$want" ] || fail=1
 echo "== 4. plants"

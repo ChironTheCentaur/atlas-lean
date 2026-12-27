@@ -26,11 +26,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 
 
 def wired(f, kind):
+    # `Tri` is imported privately: its name does not occur in the statement, and whoever imports `Wired.*` then does not load the charts
     if kind == 'cut':
         return HEAD + '''module
 
-public import %(I)s.Cut.%(f)s.Tri
 public import %(I)s.Bind.%(f)sCert
+import %(I)s.Cut.%(f)s.Tri
 
 @[expose] public section
 
@@ -56,8 +57,8 @@ end D4Packing.CasePairs.Ladder.Wired
     lemma = {'linear': 'LBase.triples_of_charts', 'ceil': 'TripleK.triplesK_of_charts'}[kind]
     return HEAD + '''module
 
-public import %(I)s.%(f)s.Tri
 public import %(I)s.Bind.%(f)sCert
+import %(I)s.%(f)s.Tri
 
 @[expose] public section
 
