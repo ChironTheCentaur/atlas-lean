@@ -53,21 +53,25 @@ KILLED=" "; [ "$sw" -lt "${BIGSWAP_GIB:-12}" ] && KILLED=" $(grep -ho 'oom=split
 [ "$KILLED" = " " ] || echo "[$(date -u +%FT%TZ)] $OWNER: ${sw} GiB swap < ${BIGSWAP_GIB:-12}: skipping rows with largest piece of${KILLED}fields"
 # kit check (12-27): runners on kits from before chunking kept taking cells with pieces over 10,000 fields and deferring
 # them to the PC (S2440 T001_b1_k001 e183_c1, 4 times). Before each claim the runner reads the KIT_COMMIT line of
-# DEG16_PLAN.md; when this checkout's HEAD is not that commit it fetches the branch, checks the commit out (detached)
+# DEG16_PLAN.md; when this checkout's HEAD is not that commit it fetches the branch (origin, then KIT_URL, the
+# repository's full URL: some runners' origin cannot serve the branch, 12-27 wyrmun), checks the commit out (detached)
 # and starts this script again from it (exit code 11 of the loop -> exec), with nothing claimed. If the fetch or the
-# checkout fails it stops (exit 10). An unreadable or empty line changes nothing (the mount can glitch).
-# KIT_CHECK=0 turns the check off; KIT_SWITCH=0 stops instead of switching. The exec is on the same line as the call:
-# bash has read the whole line before the checkout rewrites this file.
+# checkout fails it keeps building on its own kit and says so loudly before every claim (a stopped runner costs more
+# than one a kit behind). An unreadable or empty line changes nothing (the mount can glitch). KIT_CHECK=0 turns the
+# check off; KIT_SWITCH=0 only logs. The exec is on the same line as the call: bash has read the whole line before
+# the checkout rewrites this file.
 PLAN=${KIT_PLAN:-$G4/DEG16_PLAN.md}; SELF=$ROOT/scripts/jaswal_slices/cells/bigcell_cloud.sh
+KIT_URL=${KIT_URL:-https://github.com/ChironTheCentaur/atlas-lean.git}; KB=${KIT_BRANCH:-claude/project-thread-c1t2gg}
 kit_ok() { local k; [ "${KIT_CHECK:-1}" = 0 ] && return 0; k=$(grep -m1 -oP '^KIT_COMMIT: *\K[0-9a-f]{7,40}' "$PLAN" 2>/dev/null)
   [ -z "$k" ] && return 0; case $EH in "$k"*) return 0;; esac
   echo "[$(date -u +%FT%TZ)] $OWNER: KIT_COMMIT is $k, this runner is on ${EH:0:11}"
   if [ "${KIT_SWITCH:-1}" != 0 ]; then
-    { git cat-file -e "$k^{commit}" 2>/dev/null || git fetch -q origin "${KIT_BRANCH:-claude/project-thread-c1t2gg}"; } &&
+    { git cat-file -e "$k^{commit}" 2>/dev/null || git fetch -q origin "$KB" 2>/dev/null; git cat-file -e "$k^{commit}" 2>/dev/null ||
+      git fetch -q "$KIT_URL" "$KB" 2>/dev/null; git cat-file -e "$k^{commit}" 2>/dev/null; } &&
       git checkout -q --detach "$k" 2>/dev/null && case $(git rev-parse HEAD) in "$k"*) true;; *) false;; esac &&
       { echo "[$(date -u +%FT%TZ)] $OWNER: switched to $k, restarting"; return 2; }
-    echo "[$(date -u +%FT%TZ)] $OWNER: could not switch to $k"; fi
-  echo "[$(date -u +%FT%TZ)] $OWNER: STOPPED (restart on KIT_COMMIT)"; return 1; }
+    echo "[$(date -u +%FT%TZ)] $OWNER: WARNING: could not fetch or check out $k (from origin or $KIT_URL); still building on ${EH:0:11}: please restart this runner on KIT_COMMIT"; fi
+  return 0; }
 kit_ok; kr=$?; [ $kr = 2 ] && exec bash "$SELF" "$@"; [ $kr = 1 ] && exit 10
 awk -F'\t' 'FNR>1{print $1, $2, $3, $4}' "$CL4" "$CL" "$CL2" "$CL3" 2>/dev/null | while read -r SL PC C MF; do
   [ "$n" -ge "$MAX" ] && break
