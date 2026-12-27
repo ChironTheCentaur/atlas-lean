@@ -9,6 +9,8 @@
 # 3. pushes the packed outputs to c2820/out/<file>/<type>/<cid>.tgz on your branch in ~300 MB commits (read back),
 #    after each cell finishes (a background loop), so a restart loses at most the cell in flight.
 # Outputs of a cell are deleted from ATL's build dir only after its tar is pushed and read back (KEEP_OUTPUTS=1 keeps them).
+# A refused push (e.g. a repository quota) is retried every <=15 min without end and nothing is deleted meanwhile;
+# $W/PUSH_RETRYING says so. The share ends only when every pack is on the branch.
 # Last line: SHARE DONE <census> or SHARE FAIL.
 set -u
 ATL=${ATL:?}; JSD=${JSD:?}; SHARE=${SHARE:?}
@@ -45,19 +47,27 @@ purge() {  # $1 = a pushed tar: delete its members from the build dir (cells nev
   tar tzf "$1" | while read m; do case "$m" in .lake/build/*)
     rm -f "$ATL/$m" "$ATL/$(echo "$m" | sed -E 's#(/[^/.]+)\.[^/]*$#\1#').setup.json";; esac; done
 }
-pusher() {
+pushup() {  # push HEAD until the remote branch equals it; never gives up (a refused push keeps everything on local disk)
+  local i=0
   while :; do
-    cd $JSD; acc=0; add=()
+    git push -q origin HEAD:refs/heads/$BR 2>>$W/push_err.log && [ "$(git ls-remote origin refs/heads/$BR | cut -f1)" = "$(git rev-parse HEAD)" ] && { rm -f $W/PUSH_RETRYING; return 0; }
+    i=$((i+1)); echo "push refused or not read back (try $i) $(date -u +%FT%TZ)" > $W/PUSH_RETRYING; echo "push retry $i"
+    s=$((i*30)); [ $s -gt 900 ] && s=900; sleep $s
+  done
+}
+pusher() {
+  cd $JSD; pushup   # a restart may leave a local commit that never reached the branch
+  while :; do
+    cd $JSD; acc=0; add=(); P=$(git rev-parse HEAD)   # P: a commit the remote branch is known to hold
     for f in $(cd $W/pack && find . -name '*.tgz' | sort); do
-      d=c2820/out/${f#./}; git ls-files --error-unmatch $d >/dev/null 2>&1 && { purge $W/pack/$f; rm -f $W/pack/$f; continue; }
+      d=c2820/out/${f#./}; git cat-file -e $P:$d 2>/dev/null && { purge $W/pack/$f; rm -f $W/pack/$f; continue; }
       mkdir -p $(dirname $JSD/$d); cp $W/pack/$f $JSD/$d; add+=($d); acc=$((acc + $(stat -c %s $JSD/$d)))
       [ $acc -gt 300000000 ] && break
     done
     if [ ${#add[@]} -gt 0 ]; then
-      git add "${add[@]}" && git commit -q -m "c2820 cell build outputs (${#add[@]} tars)$TR"
-      ok=0; for i in 1 2 3 4; do git push -q origin $BR 2>/dev/null && [ "$(git ls-remote origin refs/heads/$BR | cut -f1)" = "$(git rev-parse HEAD)" ] && { ok=1; break; }; sleep $((i*10)); done
-      [ $ok = 1 ] || { echo PUSH FAILED > $W/PUSH_FAILED; return 1; }
-      for d in "${add[@]}"; do purge $W/pack/${d#c2820/out/}; rm -f $W/pack/${d#c2820/out/}; done   # keep the disk flat; the tar is on the branch
+      git add "${add[@]}" && git commit -q -m "c2820 cell build outputs (${#add[@]} tars)$TR" || { echo COMMIT FAILED > $W/PUSH_FAILED; return 1; }
+      pushup
+      for d in "${add[@]}"; do purge $W/pack/${d#c2820/out/}; rm -f $W/pack/${d#c2820/out/}; done   # only after the branch holds them
       continue
     fi
     [ -e $W/BUILD_DONE ] && return 0; sleep 120
