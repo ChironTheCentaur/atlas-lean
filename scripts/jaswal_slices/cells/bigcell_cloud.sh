@@ -185,5 +185,11 @@ awk -F'\t' 'FNR>1{print $1, $2, $3, $4}' "$CL4" "$CL" "$CL2" "$CL3" 2>/dev/null 
     mv "$OUT/logs/$K.$OWNER.tgz.tmp" "$OUT/logs/$K.$OWNER.tgz" && [ -s "$OUT/logs/$K.$OWNER.tgz" ] && rm -rf -- "${L:?}" &&
     rmdir "$OUT/$K" 2>/dev/null; rm -rf -- "${OUT:?}/claims/${K:?}.d"
   nf=0; echo "[$(date -u +%FT%TZ)] $K PASS $(cat "$OUT/$K.done")"
+  # CLOSE_BETWEEN=1 (12-27): after each PASS, close at most one PARTIAL batch whose missing cells are all built
+  # (bigcell_close.sh, its own close claim, owner <OWNER>-close), in this tree while no cell builds; without the
+  # runner's exported CHUNK_MAXF, so the batch builds as the sweep did. Log CLOSE_LOG; its outcome does not stop the runner.
+  if [ "${CLOSE_BETWEEN:-0}" = 1 ]; then echo "[$(date -u +%FT%TZ)] $OWNER: close between cells (log ${CLOSE_LOG:-$HOME/close-$OWNER.log})"
+    env -u CHUNK_MAXF MAXCLOSE=1 RUNS="$RUNS" DEP="$DEP" WORK="${CLOSE_WORK:-$HOME/work-close-$OWNER}" SP4="${SP4:-/home/user/sp4}" \
+      bash scripts/jaswal_slices/cells/bigcell_close.sh "$OWNER-close" "${CLOSE_J:-1}" >> "${CLOSE_LOG:-$HOME/close-$OWNER.log}" 2>&1 < /dev/null; fi
 done; r=$?; [ $r = 7 ] && exit 7; [ $r = 9 ] && exit 9; [ $r = 10 ] && exit 10; [ $r = 11 ] && exec bash "$SELF" "$OWNER" "$MAX"
 echo "[$(date -u +%FT%TZ)] $OWNER: cloud list walked"

@@ -43,7 +43,12 @@ m2get() { local r k h by np rp br cm S i p bs tr; r=$(m2row "$1"); [ -n "$r" ] |
     $GH api -H 'Accept: application/vnd.github.raw' "repos/$rp/git/blobs/$bs" > "$2.part" 2>/dev/null &&
       [ "$(git hash-object "$2.part")" = "$bs" ] && cat "$2.part" >> "$2.tmp" || { rm -f "$2.tmp" "$2.part"; return 1; }; done; rm -f "$2.part"
   [ "$(sha256sum < "$2.tmp" | cut -c1-64)" = "$h" ] && [ "$(stat -c %s "$2.tmp")" = "$by" ] && mv "$2.tmp" "$2" || { rm -f "$2.tmp"; return 1; }; }
-has_tgz() { [ -f "$OUT/$1.tgz" ] && return 0; [ -n "$(m2row "$1")" ] && return 0; mfetch; git -C "$SP4" cat-file -e "$MB:$MP/$1.tgz" 2>/dev/null; }
+# a MOVED2 row counts only if this machine's gh can see the row's repo (one look per repo per run): closes now run in
+# several containers, and only some have that repo
+declare -A M2OK
+m2ok() { local rp; rp=$(m2row "$1" | cut -f5); [ -n "$rp" ] || return 1
+  [ -n "${M2OK[$rp]:-}" ] || { $GH api "repos/$rp" --jq .id > /dev/null 2>&1 && M2OK[$rp]=1 || M2OK[$rp]=0; }; [ "${M2OK[$rp]}" = 1 ]; }
+has_tgz() { [ -f "$OUT/$1.tgz" ] && return 0; m2ok "$1" && return 0; mfetch; git -C "$SP4" cat-file -e "$MB:$MP/$1.tgz" 2>/dev/null; }
 get_tgz() { [ -f "$OUT/$1.tgz" ] && { echo "$OUT/$1.tgz"; return 0; }; mkdir -p "$CT"
   if [ ! -s "$CT/$1.tgz" ] && [ -n "$(m2row "$1")" ]; then m2get "$1" "$CT/$1.tgz" || return 1; fi
   if [ ! -s "$CT/$1.tgz" ]; then mfetch; git -C "$SP4" show "$MB:$MP/$1.tgz" > "$CT/$1.tgz.tmp" 2>/dev/null &&
@@ -60,6 +65,17 @@ for R in "$RUNS"/S*_T*/; do
   [ -n "${RECLOSE:-}" ] && case " $RECLOSE " in *" $n "*) ;; *) continue;; esac
   m=$(awk 'NR==FNR{if($1 !~ /^#/) d[$1]=1; next} !($1 in d){print $1}' "$R/done.tsv" "$R/cells.list")
   [ -n "$m" ] || case " ${RECLOSE:-} " in *" $n "*) ;; *) continue;; esac
+  # close claim (12-27, closes in several containers): RUNS/claims/<n>.close.d/owner holds a token, read back after
+  # CLAIM_SETTLE s (the mount's mkdir is not atomic); a claim of this OWNER is resumed, one untouched for CLOSE_STALE s
+  # (4 h) is taken over; it is removed when this run leaves the batch, whatever the outcome
+  cc=; if [ "${DRY:-0}" != 1 ]; then cc=$RUNS/claims/$n.close.d; tok="$OWNER $(hostname) $$ $RANDOM"
+    if mkdir "$cc" 2>/dev/null || { [ "$(cut -d' ' -f1 "$cc/owner" 2>/dev/null)" != "$OWNER" ] &&
+         [ $(( $(date +%s) - $(stat -c %Y "$cc/owner" 2>/dev/null || echo 0) )) -gt "${CLOSE_STALE:-14400}" ]; }; then
+      echo "$tok" > "$cc/owner" && sleep "${CLAIM_SETTLE:-45}"
+      [ "$(cat "$cc/owner" 2>/dev/null)" = "$tok" ] || { echo "$b: close claim lost to $(cat "$cc/owner" 2>/dev/null)"; continue; }
+    elif [ "$(cut -d' ' -f1 "$cc/owner" 2>/dev/null)" = "$OWNER" ]; then echo "$tok" > "$cc/owner"
+    else continue; fi; fi
+  relc() { [ -n "$cc" ] && rm -rf -- "${cc:?}"; }
   ok=1; T=$(mktemp -d); : > "$T/add"
   for c in $m; do K=${SL}_${PC}_$c; d=$OUT/$K.done
     [ -f "$d" ] && has_tgz "$K" || { ok=0; break; }
@@ -68,7 +84,7 @@ for R in "$RUNS"/S*_T*/; do
     if [ "${DRY:-0}" != 1 ]; then tg=$(get_tgz "$K") || { echo "$b: $c tar not readable here or in the mirror"; ok=0; break; }
       [ "$(tar xzOf "$tg" "$f" 2>/dev/null | sha256sum | cut -c1-64)" = "$h" ] || { echo "$b: $c tar does not hold its .done module"; ok=0; break; }; fi
     echo "$c $h" >> "$T/add"; done
-  if [ $ok = 0 ]; then rm -rf "$T"; [ "${DRY:-0}" = 1 ] || { for c in $m; do rm -f "$CT/${SL}_${PC}_$c.tgz"; done; }; continue; fi
+  if [ $ok = 0 ]; then rm -rf "$T"; [ "${DRY:-0}" = 1 ] || { for c in $m; do rm -f "$CT/${SL}_${PC}_$c.tgz"; done; }; relc; continue; fi
   echo "$b (batch $n): $(echo "$m" | wc -w) missing cells, all built elsewhere: $(echo $m)"
   [ "${DRY:-0}" = 1 ] && { rm -rf "$T"; continue; }
   c=$RUNS/claims/$n.d; mkdir -p "$c"; o=$(cat "$c/owner" 2>/dev/null)
@@ -82,14 +98,14 @@ for R in "$RUNS"/S*_T*/; do
       printf '%s\t%s\t%s\n' "$cid" "$h" "$(basename "$t")" >> "$K/index.tsv" || { echo "$b: could not add $cid to the checkpoint"; ok=0; break; }
     case $tg in "$CT"/*) rm -f "$tg" ;; esac
     grep -q "^$cid " "$R/done.tsv" || echo "$cid $h" >> "$R/done.tsv"; done < "$T/add"
-  rm -rf "$T"; [ $ok = 1 ] || continue
+  rm -rf "$T"; [ $ok = 1 ] || { relc; continue; }
   nclosed=$((nclosed + 1))
   rm -f "$R/PARTIAL" "$RUNS/claims/$n.partial"
   echo "[$(date -u +%FT%TZ)] batch $n $SL $PC close start"
-  scripts/jaswal_slices/cells/prep_slice.sh "$DEP" "$REL" "$SL" || { echo "batch $n PREP FAILED"; continue; }
+  scripts/jaswal_slices/cells/prep_slice.sh "$DEP" "$REL" "$SL" || { echo "batch $n PREP FAILED"; relc; continue; }
   fg=$(awk -F'\t' -v n="$n" '$1==n{print $8}' "$RUNS/SWEEP_QUEUE.tsv")
   GATE_FULL=${fg:-0} scripts/jaswal_slices/cells/run_piece3.sh "$DEP" "$REL" "$SL" "$TY" "$BR" "$CO" "$J" "$RUNS"; prc=$?
   [ $prc = 5 ] && date -u +%FT%TZ > "$RUNS/claims/$n.partial"
   [ $prc = 0 ] || [ $prc = 5 ] || date -u +%FT%TZ > "$RUNS/claims/$n.failed"
-  echo "[$(date -u +%FT%TZ)] batch $n close end rc=$prc"
+  echo "[$(date -u +%FT%TZ)] batch $n close end rc=$prc"; relc
 done
