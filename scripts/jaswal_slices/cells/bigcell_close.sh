@@ -11,9 +11,14 @@
 #      not in it is rebuilt), the piece module, the gate, DONE
 # usage: bigcell_close.sh OWNER [J]     env RUNS, DEP, WORK; DRY=1: only print what would be closed;
 #        MAXCLOSE=N: stop after N batches have been started (default: no limit)
+#        RECLOSE="n1 n2": also run these PARTIAL batches (SWEEP_QUEUE numbers) whose missing cells are all in done.tsv
+#        already (a close cut short, or one whose restore failed: 12-27 batch 370)
 # a fetched tar is cached in CT only until it has been copied into the batch checkpoint, then removed
 set -u
 OWNER=$1; J=${2:-2}
+# the corner rule, as in sweep.sh (12-27: a close run without it deferred batch 370's e1_c0, a tier-3 corner cell that
+# had passed in the sweep, to the corner list, and the batch stayed PARTIAL)
+export CORNERS=${CORNERS:-1}
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd); cd "$ROOT"
 G4=/mnt/project-files/board-1215-sidework/BB7-T2f/g4; RUNS=${RUNS:-$G4/g4b_runsB}
 DEP=${DEP:-/tmp/dep/sphere-packing-dimension-4-data}; OUT=${CLOUD_OUT:-$G4/bigcell/cloud-results}
@@ -53,8 +58,8 @@ for R in "$RUNS"/S*_T*/; do
   read -r n REL < <(awk -F'\t' -v s="$SL" -v t="$TY" -v b="$BR" -v c="$CO" '$3==s && $4==t && $5==b && $6==c {print $1, $2}' "$RUNS/SWEEP_QUEUE.tsv")
   [ -n "${n:-}" ] || { echo "$b: not in SWEEP_QUEUE"; continue; }
   m=$(awk 'NR==FNR{if($1 !~ /^#/) d[$1]=1; next} !($1 in d){print $1}' "$R/done.tsv" "$R/cells.list")
-  [ -n "$m" ] || continue
-  ok=1; T=$(mktemp -d)
+  [ -n "$m" ] || case " ${RECLOSE:-} " in *" $n "*) ;; *) continue;; esac
+  ok=1; T=$(mktemp -d); : > "$T/add"
   for c in $m; do K=${SL}_${PC}_$c; d=$OUT/$K.done
     [ -f "$d" ] && has_tgz "$K" || { ok=0; break; }
     h=$(awk '{print $2}' "$d"); f=MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2f/Slices/$SL/Cells/${PC}_$c.lean
