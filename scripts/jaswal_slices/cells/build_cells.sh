@@ -199,7 +199,12 @@ wrap() {
     --cellns "$NS" --tname "$TN" --cid "$cid" --host "$host" || { echo "$cid GENFAIL wrap"; return; }
   scripts/jaswal_slices/cells/k16.sh "$SL" --wrap "$f" > "$LOG/$cid.k16" 2>&1 || { echo "$cid GENFAIL k16"; return; }
   s=$(date +%s); me=$BASHPID; slotmem 1500 "$me"; fd=$SLOTFD
-  cpu=$( { TIMEFORMAT='%U %S'; time flock -s /tmp/g4b_build.lock lake build "$MP.${PC}_$cid" > "$LOG/$cid.log" 2>&1; } 2>&1 )
+  # a wrap is small, so a memory kill is a bystander kill (12-27, helper 7, batch 341: S2385 T000_b0_k000 e142_c0
+  # killed after 25 s while big cells built, which failed the batch): retried up to twice, a minute apart, as one() does
+  for try in 1 2 3; do
+    cpu=$( { TIMEFORMAT='%U %S'; time flock -s /tmp/g4b_build.lock lake build "$MP.${PC}_$cid" > "$LOG/$cid.log" 2>&1; } 2>&1 ); lrc=$?
+    [ $lrc = 137 ] && echo "lake exited with code 137 (killed)" >> "$LOG/$cid.log"
+    grep -q "exited with code 137" "$LOG/$cid.log" || break; echo "$(date -u +%T) $cid OOMRETRY wrap try=$try" >> "$LOG/oomretry.log"; sleep 60; done
   exec {fd}>&-; rm -f ${G4B_TMP:-/tmp}/g4b_mem.d/$me
   rc=0; grep -q "Build completed successfully" "$LOG/$cid.log" || rc=1
   cpu=$(echo "$cpu" | awk '{printf "%d", $1+$2}')
