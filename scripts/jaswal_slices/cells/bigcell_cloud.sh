@@ -59,7 +59,13 @@ awk -F'\t' 'FNR>1{print $1, $2, $3, $4}' "$CL4" "$CL" "$CL2" "$CL3" 2>/dev/null 
   # runner both took S2420 T001_b0_k010 e209_c1): the claim holds a token, read back after CLAIM_SETTLE s; the last
   # writer keeps it, the other runner moves on. A runner resumes a claim of its own OWNER after a restart.
   tok="$OWNER $(hostname) $$ $RANDOM"
-  if mkdir "$OUT/claims/$K.d" 2>/dev/null; then echo "$tok" > "$OUT/claims/$K.d/owner"; sleep "${CLAIM_SETTLE:-45}"
+  # a full project folder (12-27 16:53-17:31Z) still takes mkdir but refuses the owner file: that left empty claim
+  # folders that blocked the cell for every runner, so a failed owner write removes the claim and stops the runner
+  if mkdir "$OUT/claims/$K.d" 2>/dev/null; then
+    if ! echo "$tok" > "$OUT/claims/$K.d/owner" || [ ! -s "$OUT/claims/$K.d/owner" ]; then
+      rm -f "$OUT/claims/$K.d/owner"; rmdir "$OUT/claims/$K.d" 2>/dev/null
+      echo "[$(date -u +%FT%TZ)] $K: owner file of the claim could not be written: STOPPED (project folder full?)"; exit 9; fi
+    sleep "${CLAIM_SETTLE:-45}"
     [ "$(cat "$OUT/claims/$K.d/owner" 2>/dev/null)" = "$tok" ] || { echo "[$(date -u +%FT%TZ)] $K: claim lost to $(cat "$OUT/claims/$K.d/owner" 2>/dev/null)"; continue; }
   elif [ "$(cut -d' ' -f1 "$OUT/claims/$K.d/owner" 2>/dev/null)" != "$OWNER" ]; then continue; fi
   [ -f "$OUT/$K.done" ] && continue
@@ -67,8 +73,12 @@ awk -F'\t' 'FNR>1{print $1, $2, $3, $4}' "$CL4" "$CL" "$CL2" "$CL3" 2>/dev/null 
   # FAILSTOP (3) failures in a row stop the runner: more likely the setup than the cells
   # a part killed for memory is the cell's own size, not the setup: it does not count, and the next pack sends the
   # cell to the PC (bigcell_data.sh)
+  # a failure while the project folder refuses writes is the folder's, not the cell's ("flock: write error", 12-27
+  # 16:53Z): no .fail then; the claim stays with this OWNER, which retakes the cell after a restart
   fail() { [ -f "$OUT/$K.done" ] && { echo "[$(date -u +%FT%TZ)] $K: another runner finished it first ($*)"; return; }
-    echo "$C FAIL: $*" > "$OUT/$K.fail"; echo "[$(date -u +%FT%TZ)] $K FAIL: $*"; case "$*" in *oom=split*) ;; *) nf=$((nf+1));; esac; }
+    pr="$OUT/claims/.probe.$OWNER.$$"; { echo probe > "$pr" && [ -s "$pr" ]; } 2>/dev/null || { rm -f "$pr"
+      echo "[$(date -u +%FT%TZ)] $K: project folder refuses writes, not recording FAIL ($*): STOPPED"; exit 9; }; rm -f "$pr"
+    echo "$C FAIL: $*" > "$OUT/$K.fail" && [ -s "$OUT/$K.fail" ] || { echo "[$(date -u +%FT%TZ)] $K: .fail did not read back: STOPPED"; exit 9; }; echo "[$(date -u +%FT%TZ)] $K FAIL: $*"; case "$*" in *oom=split*) ;; *) nf=$((nf+1));; esac; }
   [ "$nf" -ge "${FAILSTOP:-3}" ] && { rm -rf "$OUT/claims/$K.d"; echo "[$(date -u +%FT%TZ)] $OWNER: STOPPED after $nf failed cells in a row (check the setup)"; exit 7; }
   DP=MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2f/Slices/$SL
   MP=MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.$SL; NS=D4Packing.CasePairs.T2f.$SL
@@ -87,19 +97,26 @@ awk -F'\t' 'FNR>1{print $1, $2, $3, $4}' "$CL4" "$CL" "$CL2" "$CL3" 2>/dev/null 
   lake build "$MP.Cells.$PC" > "$L/table_build.log" 2>&1 || { fail "table build ($L/table_build.log)"; continue; }
   DU=$(awk -F'\t' -v s="$SL" -v p="$PC" -v c="$C" '$1==s && $2==p && $3==c {print $8; exit}' "$BL")
   case $DU in /*) ;; *) DU=$G4/corner-k16/$DU;; esac
-  D=$L/dump.tsv
-  if [ -s "$DU" ]; then gunzip -c "$DU" > "$D"
-  else gunzip -c "${DUMP_MIRROR:-/home/user/sp4/results/g4b-bigcell-dumps}/$K.dump.tsv.gz" > "$D" 2>/dev/null ||
-    git -C "${SP4:-/home/user/sp4}" show "origin/claude/project-thread-c1t2gg:results/g4b-bigcell-dumps/$K.dump.tsv.gz" 2>/dev/null | gunzip > "$D" ||
+  # the dump extract (29-63 MB) is unpacked on this container's local disk, not in the project folder (12-27: 42 of them
+  # there, 1.6 GB), and read back: the gzip stream is tested and the unpacked file's sha256 equals the stream's
+  LW=${LOCAL_WORK:-/tmp/bigcell-work}/$OWNER; rm -rf -- "${LW:?}"; mkdir -p "$LW"; D=$LW/dump.tsv; Z=$LW/dump.tsv.gz
+  sp4gz() { git -C "${SP4:-/home/user/sp4}" show "origin/claude/project-thread-c1t2gg:results/g4b-bigcell-dumps/$K.dump.tsv.gz" 2>/dev/null; }
+  if [ -s "$DU" ]; then cp "$DU" "$Z"
+  else cp "${DUMP_MIRROR:-/home/user/sp4/results/g4b-bigcell-dumps}/$K.dump.tsv.gz" "$Z" 2>/dev/null || sp4gz > "$Z"
     # moved since the clone's last fetch (12-26, ord4: 3 cells skipped): fetch once and try again
-    { git -C "${SP4:-/home/user/sp4}" fetch -q origin claude/project-thread-c1t2gg 2>/dev/null
-      git -C "${SP4:-/home/user/sp4}" show "origin/claude/project-thread-c1t2gg:results/g4b-bigcell-dumps/$K.dump.tsv.gz" 2>/dev/null | gunzip > "$D"; }; fi
+    gzip -t "$Z" 2>/dev/null || { git -C "${SP4:-/home/user/sp4}" fetch -q origin claude/project-thread-c1t2gg 2>/dev/null; sp4gz > "$Z"; }; fi
+  if gzip -t "$Z" 2>/dev/null; then gunzip -c "$Z" > "$D"
+    [ "$(gunzip -c "$Z" | sha256sum | cut -c1-64)" = "$(sha256sum < "$D" | cut -c1-64)" ] || { fail "dump extract did not read back from $D (local disk full?)"; continue; }
+  else rm -f "$D"; fi
   # no extract here (moved to the mirror and no clone of it in this container): leave the cell to a container with one
   [ -s "$D" ] || { rm -rf "$OUT/claims/$K.d"; rm -f "$D"; echo "[$(date -u +%FT%TZ)] $K SKIPPED: no dump extract here (set SP4= or DUMP_MIRROR=)"; continue; }
   [ "$(awk -F'\t' '$2=="OK"{print $1}' "$D" 2>/dev/null)" = "$C" ] || { fail "dump extract does not hold exactly $C"; continue; }
   # a CLOUD4 cell's small pieces get modules of their own too (SPLIT_HEAVY): in S2400 T000_b0_k000 e183_c0 they made
   # the R part a 62-minute build (its root check alone takes 9 s), over the one-hour restart rule
-  SPLIT_HEAVY=$([ "$MF" -gt "${CLOUD3_MAXF:-20000}" ] && echo "${CLOUD4_HEAVY:-2000}" || echo "${SPLIT_HEAVY:-6000}") \
+  # a cell built on an earlier run reports its kept PASS line (PASSREC); one built before that record existed has none,
+  # so its .ok is dropped and it is built again rather than failed as a bare SKIP
+  [ -f "$L/$C.ok" ] && [ ! -s "$L/$C.pass" ] && rm -f "$L/$C.ok"
+  PASSREC=1 SPLIT_HEAVY=$([ "$MF" -gt "${CLOUD3_MAXF:-20000}" ] && echo "${CLOUD4_HEAVY:-2000}" || echo "${SPLIT_HEAVY:-6000}") \
   SHARE=0 CORNERS=1 EVAL=1 DONELIST= SPLIT=1 SPLIT_EST=0 SPLIT_TRIES=1 SPLIT_MAXF=$([ "${CHUNK_MAXF:-0}" -gt 0 ] && echo "${CLOUD4_MAXF:-40000}" || { [ "$CL3" = /dev/null ] && echo "${CLOUD_MAXF:-17576}" || echo "${CLOUD3_MAXF:-20000}"; }) \
     bash scripts/jaswal_slices/cells/build_cells.sh "$D" "$SL" "$PC" "$TY" 1 "$L" > "$L/cells.out" 2>&1
   f=$DP/Cells/${PC}_$C.lean; line=$(grep "^$C " "$L/cells.out" | tail -1)
@@ -110,7 +127,8 @@ awk -F'\t' 'FNR>1{print $1, $2, $3, $4}' "$CL4" "$CL" "$CL2" "$CL3" 2>/dev/null 
   us0=$(echo "$line" | grep -oP ' unsplit0=\K[0-9a-f]{64}')
   [ -z "$want" ] || [ "$us" = "$want" ] || [ "$us0" = "$want" ] || { fail "generated module $us (without the heartbeat lines ${us0:-?}) is not the packed one $want"; continue; }
   [ "$(cat "$L/$C.ok" 2>/dev/null)" = "$(sha256sum "$f" | cut -c1-64)" ] || { fail ".ok does not match the top module"; continue; }
-  for x in "$f" "$DP/Cells/${PC}_$C"_[DPR]*.lean; do cp "$x" "$L/"; done
+  # the top and part sources, not the chunk modules (6-7 MB each, regenerated from the dump and inside the .tgz anyway)
+  for x in "$f" "$DP/Cells/${PC}_$C"_[DPR]*.lean; do case $x in *_P*C[0-9]*.lean) ;; *) cp "$x" "$L/";; esac; done
   # the built cell as a checkpoint tar (ckpt_cells.sh's file set: sources, lib/lean and ir files of the top module and
   # its parts, about 1.2 MB), read back, so the batch that waits for it restores it instead of rebuilding it
   P=$DP/Cells/${PC}_$C; ls "$P".lean "$P"_[DPR]*.lean .lake/build/lib/lean/"$P".* .lake/build/lib/lean/"$P"_[DPR]*.* \

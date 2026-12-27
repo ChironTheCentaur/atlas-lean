@@ -62,7 +62,7 @@ one() {
 one_() {
   cid=$1; f=$DP/${PC}_$cid.lean
   if [ -f "$LOG/$cid.ok" ] && [ -f "$f" ] && [ -f ".lake/build/lib/lean/$DP/${PC}_$cid.olean" ] && [ "$(cat "$LOG/$cid.ok")" = "$(sha256sum "$f" | cut -c1-64)" ] && { [ "${2:-0}" = 0 ] || grep -q "^theorem cellAt" "$f"; }; then
-    echo "$cid SKIP"; return; fi
+    if [ "${PASSREC:-0}" = 1 ] && [ -s "$LOG/$cid.pass" ]; then cat "$LOG/$cid.pass"; else echo "$cid SKIP"; fi; return; fi
   G="python3 -I scripts/jaswal_slices/cells/gen_cellfex.py $DUMP $cid $f --mod $MP.${PC}_$cid --slice $SL --cells $MP.$PC --cellns $NS --tname $TN --stats $LOG/$cid.json"
   # precision tiers: default fields (fast fail at 2500 boxes: every tier-1 pass so far used at most 1,293, and a failing
   # tier-1 try at 8000 cost about 60 s of a tier-2 cell's generation), then wide fields, then (CORNERS=1 only) the
@@ -199,7 +199,11 @@ splitbuild() {
   us0=$(grep -vxF -e '-- one membership case per piece: the default budget runs out near 7 pieces (batch 344, 10 pieces)' -e 'set_option maxHeartbeats 4000000 in' "$LOG/$cid.unsplit.lean" | sha256sum | cut -c1-64)
   rm -f "$LOG/$cid.part.log" "$LOG/$cid.unsplit.lean"
   if [ $ok = 1 ]; then sha256sum "$f" | cut -c1-64 > "$LOG/$cid.ok"; [ -n "${DONELIST:-}" ] && echo "$cid $(cat "$LOG/$cid.ok")" >> "$DONELIST"; st=PASS; rc=0; else st=FAIL; rc=1; fi
-  echo "$cid $st rc=$rc secs=$(( $(date +%s) - s )) cpu=$cpu gen=$gs tier=$tier form=$([ $sm = 1 ] && echo ${FF# --} || echo stored) split=$(( $(wc -l < "$LOG/$cid.split") - 1 )) unsplit=$us unsplit0=$us0"
+  ln="$cid $st rc=$rc secs=$(( $(date +%s) - s )) cpu=$cpu gen=$gs tier=$tier form=$([ $sm = 1 ] && echo ${FF# --} || echo stored) split=$(( $(wc -l < "$LOG/$cid.split") - 1 )) unsplit=$us unsplit0=$us0"
+  # PASSREC=1 (cloud runner): the PASS line is kept as <cid>.pass, so a cell found built on resume reports it again
+  # (12-27, S2400 T001_b1_k011 e189_c0: built, its pack refused by the full folder, then failed as a bare SKIP)
+  [ "${PASSREC:-0}" = 1 ] && [ $st = PASS ] && echo "$ln" > "$LOG/$cid.pass"
+  echo "$ln"
 }
 # cells of the piece with the same content key (share.py: cell, tight caps, cap data, type) are built once: the
 # first in table order is the host (full module, `cellAt`), each later one a thin module citing it (gen_wrap.py)
