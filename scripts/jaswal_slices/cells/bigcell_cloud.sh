@@ -96,7 +96,9 @@ awk -F'\t' 'FNR>1{print $1, $2, $3, $4}' "$CL" "$CL2" "$CL3" 2>/dev/null | while
   us=$(echo "$line" | grep -oP ' unsplit=\K[0-9a-f]{64}')
   want=$(awk -F'\t' -v s="$SL" -v p="$PC" -v c="$C" '$1==c && $2==s && $3==p {print $7}' "${PACK_CELLS:-$OUT/PACKED_CELLS_84f2f71.tsv}" 2>/dev/null)
   if [ -z "$us" ] || ! echo "$line" | grep -q "^$C PASS "; then fail "$line"; continue; fi
-  [ -z "$want" ] || [ "$us" = "$want" ] || { fail "generated module $us is not the packed one $want"; continue; }
+  # a module generated since kit 78d0faf72ef has 4 heartbeat lines more than the packed one: unsplit0 is its sha without them
+  us0=$(echo "$line" | grep -oP ' unsplit0=\K[0-9a-f]{64}')
+  [ -z "$want" ] || [ "$us" = "$want" ] || [ "$us0" = "$want" ] || { fail "generated module $us (without the heartbeat lines ${us0:-?}) is not the packed one $want"; continue; }
   [ "$(cat "$L/$C.ok" 2>/dev/null)" = "$(sha256sum "$f" | cut -c1-64)" ] || { fail ".ok does not match the top module"; continue; }
   for x in "$f" "$DP/Cells/${PC}_$C"_[DPR]*.lean; do cp "$x" "$L/"; done
   # the built cell as a checkpoint tar (ckpt_cells.sh's file set: sources, lib/lean and ir files of the top module and

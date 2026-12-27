@@ -150,7 +150,7 @@ one_() {
 # killed for memory twice sends the cell to the big-cell list with the unsplit module put back. The cell's .ok is the
 # sha of the top module, which carries the sha of each part.
 splitbuild() {
-  local s c p pe me fd mod ths big cpu=0 r ok=1 us
+  local s c p pe me fd mod ths big cpu=0 r ok=1 us us0
   cp -f "$f" "$LOG/$cid.unsplit.lean"
   python3 -I scripts/jaswal_slices/cells/split_cell.py "$f" "$MP.${PC}_$cid" --heavy "${SPLIT_HEAVY:-6000}" > "$LOG/$cid.split" || { echo "$cid GENFAIL split"; return; }
   s=$(date +%s); : > "$LOG/$cid.log"
@@ -174,9 +174,13 @@ splitbuild() {
       echo "$cid DEFER oom=split:${p:-top} est=$est,maxf=$mf tier=big"; return; fi
     grep -q "Build completed successfully" "$LOG/$cid.part.log" && ! grep -q "error" "$LOG/$cid.part.log" || { ok=0; break; }
   done < "$LOG/$cid.split"
-  us=$(sha256sum "$LOG/$cid.unsplit.lean" | cut -c1-64); rm -f "$LOG/$cid.part.log" "$LOG/$cid.unsplit.lean"
+  us=$(sha256sum "$LOG/$cid.unsplit.lean" | cut -c1-64)
+  # unsplit0 = sha of the generated module without the heartbeat lines kit 78d0faf72ef added, i.e. the module a kit before it
+  # generates: cells packed for the PC before that kit carry that sha (12-27, ordlx-cloud: S2400 T001_b1_k010 e191_c2)
+  us0=$(grep -vxF -e '-- one membership case per piece: the default budget runs out near 7 pieces (batch 344, 10 pieces)' -e 'set_option maxHeartbeats 4000000 in' "$LOG/$cid.unsplit.lean" | sha256sum | cut -c1-64)
+  rm -f "$LOG/$cid.part.log" "$LOG/$cid.unsplit.lean"
   if [ $ok = 1 ]; then sha256sum "$f" | cut -c1-64 > "$LOG/$cid.ok"; [ -n "${DONELIST:-}" ] && echo "$cid $(cat "$LOG/$cid.ok")" >> "$DONELIST"; st=PASS; rc=0; else st=FAIL; rc=1; fi
-  echo "$cid $st rc=$rc secs=$(( $(date +%s) - s )) cpu=$cpu gen=$gs tier=$tier form=$([ $sm = 1 ] && echo ${FF# --} || echo stored) split=$(( $(wc -l < "$LOG/$cid.split") - 1 )) unsplit=$us"
+  echo "$cid $st rc=$rc secs=$(( $(date +%s) - s )) cpu=$cpu gen=$gs tier=$tier form=$([ $sm = 1 ] && echo ${FF# --} || echo stored) split=$(( $(wc -l < "$LOG/$cid.split") - 1 )) unsplit=$us unsplit0=$us0"
 }
 # cells of the piece with the same content key (share.py: cell, tight caps, cap data, type) are built once: the
 # first in table order is the host (full module, `cellAt`), each later one a thin module citing it (gen_wrap.py)
