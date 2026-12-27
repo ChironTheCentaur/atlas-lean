@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.Scalars
-public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.PairBind
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.TripleK
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.Layout
 
 /-!
@@ -17,7 +17,8 @@ public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.Lay
 
 * the caps `capK b w κ` (the linear cap cut by the cosine ceiling), `hβ` against them;
 * the pair rows bounded by `PairChartsUVK` (`Ladder/Bind/F*.pairs`) and the triple rows by
-  `TripleCharts` on the linear cap (`PairBind.rowsBoundedM_ofK`), with the bounds `upP`, `upT`;
+  `TripleBoundK` under the cosine ceilings `κ` (`TripleK.rowsBoundedM_ofBK`), with the bounds `upP`,
+  `upT`;
 * `hc`, `hS1`, `hN` from one `LScal.scalarsOKL` (`Ladder/Bind/F*Scalars`), `hM` from `momsOK`;
 * the positive semidefinite forms (`hQ`, `hF`) and the discount conditions (`hD`) as hypotheses.
 -/
@@ -56,9 +57,10 @@ theorem markedData_ladder {N m : ℕ} (hN : 3 ≤ N) (hm : 3 ≤ m) (T : FileTab
     (hsc : scalarsOKL T ubar upP upT = true)
     (hPC : ∀ p ∈ T.tab.md.ps, PairChartsUVK (S.h p.1) (S.h p.2) (b p.1 p.2) (w p.1 p.2)
       (w p.2 p.1) (κ p.1 p.2) (boundOf T.tab.ps upP p) (rowPM S T.fdm T.tab.md p))
-    (hTC : ∀ t ∈ T.tab.md.ts, TripleCharts (S.h t.1) (S.h t.2.1) (S.h t.2.2) (b t.1 t.2.1)
+    (hTC : ∀ t ∈ T.tab.md.ts, TripleK.TripleBoundK (S.h t.1) (S.h t.2.1) (S.h t.2.2) (b t.1 t.2.1)
       (b t.1 t.2.2) (b t.2.1 t.2.2) (w t.1 t.2.1) (w t.2.1 t.1) (w t.1 t.2.2) (w t.2.2 t.1)
-      (w t.2.1 t.2.2) (w t.2.2 t.2.1) (boundOf T.tab.ts upT t) (rowT S T.fdm.fd T.tab.md t)) :
+      (w t.2.1 t.2.2) (w t.2.2 t.2.1) (κ t.1 t.2.1) (κ t.1 t.2.2) (κ t.2.1 t.2.2)
+      (boundOf T.tab.ts upT t) (rowT S T.fdm.fd T.tab.md t)) :
     MarkedData S (T.fdm.ups S) (cC T ubar)
       (pairRowsG S (T.fdm.G2M S) T.tab.md (pairD S.h (capK b w κ)) (boundOf T.tab.ps upP))
       (tripleRowsG S (T.fdm.fd.G3 S) T.tab.md (tripleD S.h (capK b w κ))
@@ -75,6 +77,6 @@ theorem markedData_ladder {N m : ℕ} (hN : 3 ≤ N) (hm : 3 ≤ m) (T : FileTab
     (by rw [hmd_ps]; exact hP) (by rw [hmd_ts]; exact hTr) (by rw [hmd_ps]; exact hWP)
     (by rw [hmd_ts]; exact hWT) (by rw [hmd_ts, hmd_ps]; exact hside)
     (by rw [hmd_ps, hmd_ts]; exact hW) hc hS1
-    (rowsBoundedM_ofK S T.fdm T.tab.md b w κ _ _ (flow_affP T.tab) hPC hTC) hNg
+    (TripleK.rowsBoundedM_ofBK S T.fdm T.tab.md b w κ _ _ (flow_affP T.tab) hPC hTC) hNg
 
 end D4Packing.CasePairs.Ladder.LAsm

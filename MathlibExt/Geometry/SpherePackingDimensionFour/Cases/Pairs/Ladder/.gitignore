@@ -1,0 +1,9 @@
+# Written by scripts/jaswal_ladder/wire/wire.py: chart sources kept as archives and the modules that import them.
+# Tracked, they would break `lake build` in a checkout without the archives.
+F2*_*/
+Wired/
+CapstoneWired.lean
+# One small chart is tracked as a readable example. It imports tracked modules only.
+!/F23_8/
+/F23_8/*
+!/F23_8/T011_c19.lean
