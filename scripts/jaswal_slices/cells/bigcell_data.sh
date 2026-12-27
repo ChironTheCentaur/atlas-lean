@@ -38,14 +38,16 @@ cloud() { local mf; mf=$(python3 -I scripts/jaswal_slices/cells/split_cell.py "$
   # cloud list, where runners skip it
   if [ -f "${CLOUD_OUT:-$G4/bigcell/cloud-results}/${SL}_${PC}_$C.done" ]; then
     ( flock 8; grep -q "^$SL	$PC	$C	" "$CL" "$CL2" "$CL3" "$CL4" || printf '%s\t%s\t%s\t%s\n' "$SL" "$PC" "$C" "$mf" >> "$CL2" ) 8> "$CL.lock"; return 0; fi
+  # a cloud runner's part killed for memory (cloud-results/<K>.fail, oom=split): the cell goes to the PC, its row off
+  # every cloud list, CLOUD4 included (12-27: S2310 T000_b0_k111 e183_c3, plain-form 27,000-field piece, killed at 29.3 GB
+  # RAM + swap on the chunked kit; a kill on a kit from before chunking is renamed .fail-prechunk by hand instead)
+  # CLOUD_LIST (12-26: S2385 T001_b1_k110 e181_c0, piece part about 19 GB, while e181_c1 of the same piece passed)
+  if grep -qs "oom=split" "${CLOUD_OUT:-$G4/bigcell/cloud-results}/${SL}_${PC}_$C.fail"; then
+    ( flock 8; for x in "$CL" "$CL2" "$CL3" "$CL4"; do awk -F'\t' -v s="$SL" -v p="$PC" -v c="$C" '!($1==s && $2==p && $3==c)' "$x" > "$x.new" && mv "$x.new" "$x"; done ) 8> "$CL.lock"; return 1; fi
   if [ -f "${CLOUD_OUT:-$G4/bigcell/cloud-results}/${SL}_${PC}_$C.fail-prechunk" ] ||
      { [ "$mf" -gt "${CLOUD3_MAXF:-20000}" ] && [ "$mf" -le "${CLOUD4_MAXF:-40000}" ]; }; then
     ( flock 8; for x in "$CL" "$CL2" "$CL3"; do awk -F'\t' -v s="$SL" -v p="$PC" -v c="$C" '!($1==s && $2==p && $3==c)' "$x" > "$x.new" && mv "$x.new" "$x"; done
       grep -q "^$SL	$PC	$C	" "$CL4" || printf '%s\t%s\t%s\t%s\n' "$SL" "$PC" "$C" "$mf" >> "$CL4" ) 8> "$CL.lock"; return 0; fi
-  # a cloud runner's part killed for memory (cloud-results/<K>.fail, oom=split): the cell goes to the PC, its row off
-  # CLOUD_LIST (12-26: S2385 T001_b1_k110 e181_c0, piece part about 19 GB, while e181_c1 of the same piece passed)
-  if grep -qs "oom=split" "${CLOUD_OUT:-$G4/bigcell/cloud-results}/${SL}_${PC}_$C.fail"; then
-    ( flock 8; for x in "$CL" "$CL2" "$CL3" "$CL4"; do awk -F'\t' -v s="$SL" -v p="$PC" -v c="$C" '!($1==s && $2==p && $3==c)' "$x" > "$x.new" && mv "$x.new" "$x"; done ) 8> "$CL.lock"; return 1; fi
   # a cell killed as split parts counts too (12-26: those kills were in containers without swap; bigcell_cloud.sh
   # requires 4 GiB swap, and a cell that still does not fit there ends in .fail and goes back to the PC by hand)
   # 12-26 08:50Z: largest piece nets of 15,300 and 17,576 fields also fit a container once split (S2385 T001_b0_k110
