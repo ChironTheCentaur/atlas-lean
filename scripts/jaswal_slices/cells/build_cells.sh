@@ -150,15 +150,27 @@ one_() {
 # killed for memory twice sends the cell to the big-cell list with the unsplit module put back. The cell's .ok is the
 # sha of the top module, which carries the sha of each part.
 splitbuild() {
-  local s c p pe me fd mod ths big cpu=0 r ok=1 us us0
+  local s c p pe me fd mod mods ths big cpu=0 r ok=1 us us0
   cp -f "$f" "$LOG/$cid.unsplit.lean"
   python3 -I scripts/jaswal_slices/cells/split_cell.py "$f" "$MP.${PC}_$cid" --heavy "${SPLIT_HEAVY:-6000}" > "$LOG/$cid.split" || { echo "$cid GENFAIL split"; return; }
   s=$(date +%s); : > "$LOG/$cid.log"
+  # CHUNK_MAXF=N (12-27, cloud runners): a piece over N fields is first rebuilt by chunk_piece.py as chunk modules
+  # P<i>C<j> (consecutive matrices of its g3 node, at most CHUNK_ENTRIES entries each, every value checked by the kernel)
+  # and a joining P<i>; each chunk builds alone under a CHUNK_RES MB reservation (S2400 T000_b0_k000 e183_c0 piece 5,
+  # 39,304 fields: 9 chunks at 3.5-11.9 GB, join 6.8 GB, where the unchunked piece needs about 58 GB)
   while IFS=$'\t' read -r mod ths big; do
+   p=${mod#"$MP.${PC}_$cid"}; p=${p#_}; mods=$mod
+   if [ "${CHUNK_MAXF:-0}" -gt 0 ] && [ "${p#P}" != "$p" ] && [ "$big" -gt "$CHUNK_MAXF" ]; then
+     lake build MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FastFEx16Chunk > "$LOG/$cid.part.log" 2>&1 &&
+       python3 -I scripts/jaswal_slices/cells/chunk_piece.py "$f" "$MP.${PC}_$cid" "${p#P}" --max-chunk-fields "${CHUNK_ENTRIES:-300}" > "$LOG/$cid.chunks.$p" 2>> "$LOG/$cid.part.log" ||
+       { { echo "== chunking of part $p failed"; cat "$LOG/$cid.part.log"; } >> "$LOG/$cid.log"; ok=0; break; }
+     mods=$(cut -f1 "$LOG/$cid.chunks.$p"); fi
+   for mod in $mods; do
     p=${mod#"$MP.${PC}_$cid"}; p=${p#_}
     case $p in
       R) pe=$(( big * 13 / 10 )); r=$(( 3000 + est / 10 )); [ $pe -lt $r ] && pe=$r;;
-      P*) pe=$(( big * 11 / 10 ));;
+      P*C*) pe=${CHUNK_RES:-12500};;
+      P*) pe=$(( big * 11 / 10 )); [ "${CHUNK_MAXF:-0}" -gt 0 ] && [ "$mods" != "$mod" ] && pe=${CHUNK_RES:-12500};;
       *) pe=1500;;
     esac
     me=$BASHPID; slotmem "$pe" "$me"; fd=$SLOTFD
@@ -173,6 +185,7 @@ splitbuild() {
       mv -f "$LOG/$cid.unsplit.lean" "$f"; rm -f "$DP/${PC}_${cid}"_[DPR]*.lean
       echo "$cid DEFER oom=split:${p:-top} est=$est,maxf=$mf tier=big"; return; fi
     grep -q "Build completed successfully" "$LOG/$cid.part.log" && ! grep -q "error" "$LOG/$cid.part.log" || { ok=0; break; }
+   done; [ $ok = 1 ] || break
   done < "$LOG/$cid.split"
   us=$(sha256sum "$LOG/$cid.unsplit.lean" | cut -c1-64)
   # unsplit0 = sha of the generated module without the heartbeat lines kit 78d0faf72ef added, i.e. the module a kit before it

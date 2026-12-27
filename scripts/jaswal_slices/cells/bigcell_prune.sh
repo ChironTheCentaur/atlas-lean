@@ -8,7 +8,7 @@
 set -u
 G4=/mnt/project-files/board-1215-sidework/BB7-T2f/g4; RUNS=${RUNS:-$G4/g4b_runsB}
 BL=${BIGCELL_LIST:-$G4/bigcell/BIGCELL.tsv}; CL=${CLOUD_LIST:-$G4/bigcell/CLOUD.tsv}
-CL2=${CLOUD_LIST2:-$G4/bigcell/CLOUD2.tsv}; CL3=${CLOUD_LIST3:-$G4/bigcell/CLOUD3.tsv}
+CL2=${CLOUD_LIST2:-$G4/bigcell/CLOUD2.tsv}; CL3=${CLOUD_LIST3:-$G4/bigcell/CLOUD3.tsv}; CL4=${CLOUD_LIST4:-$G4/bigcell/CLOUD4.tsv}
 PR=$(dirname "$BL")/PRUNED.tsv; X=$(mktemp); trap 'rm -f "$X"' EXIT
 # the rows to drop: slice, piece, cell with a done.tsv row for the cell in RUNS/<slice>_<piece>/
 awk -F'\t' 'NR>1 && $3!=""{print $1, $2, $3}' "$BL" | sort -u | while read -r SL PC C; do
@@ -20,8 +20,8 @@ drop() { awk -F'\t' 'NR==FNR{k[$1" "$2" "$3]=1; next} !(($1" "$2" "$3) in k)' "$
 ( flock 8; [ -s "$PR" ] || printf 'slice\tpiece\tcell\tstatus\tboxes_failing\tboxes\twhen\tdump\tpruned\n' > "$PR"
   awk -F'\t' -v t="$(date -u +%FT%TZ)" 'NR==FNR{k[$1" "$2" "$3]=1; next} FNR>1 && (($1" "$2" "$3) in k){print $0 "\t" t}' "$X" "$BL" >> "$PR"
   drop "$BL" ) 8> "$BL.lock"
-( flock 8; for x in "$CL" "$CL2" "$CL3"; do [ -f "$x" ] && drop "$x"; done ) 8> "$CL.lock"
+( flock 8; for x in "$CL" "$CL2" "$CL3" "$CL4"; do [ -f "$x" ] && drop "$x"; done ) 8> "$CL.lock"
 # read back: no dropped cell is left on any list
-for x in "$BL" "$CL" "$CL2" "$CL3"; do [ -f "$x" ] || continue
+for x in "$BL" "$CL" "$CL2" "$CL3" "$CL4"; do [ -f "$x" ] || continue
   awk -F'\t' 'NR==FNR{k[$1" "$2" "$3]=1; next} (($1" "$2" "$3) in k){bad=1} END{exit bad}' "$X" "$x" || { echo "prune: rows left in $x"; exit 1; }; done
 echo "pruned $(wc -l < "$X"): $(awk '{printf "%s %s %s; ", $1, $2, $3}' "$X")"
