@@ -715,6 +715,8 @@ CL.append('private theorem hchk : check cfg tr_ch x_tot y_tot = true := hchk_r')
 CHK = '\n'.join(CL)
 alts = ' | '.join(['rfl'] * npc)
 L.append('''
+-- one membership case per piece: the default budget runs out near 7 pieces (batch 344, 10 pieces)
+set_option maxHeartbeats 4000000 in
 private theorem hp : ∀ q ∈ ps,
     bindFExScaled q.2.1 CellTab.P 2 q.1 q.2.2.1 q.2.2.2.1 (%d + %d) %d q.2.2.2.2 = true := by
   intro q hq
@@ -722,6 +724,8 @@ private theorem hp : ∀ q ∈ ps,
   rcases hq with %s
 %s
 
+-- one membership case per piece: the default budget runs out near 7 pieces (batch 344, 10 pieces)
+set_option maxHeartbeats 4000000 in
 private theorem hqB : ∀ q ∈ ps, okBFast q.2.1 q.2.2.2.2 = true := by
   intro q hq
   simp only [ps, List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -737,11 +741,15 @@ if GR:
         L.append('private theorem hgx_%d : okBFast cfg xg_%d = true := by decide +kernel' % (i, i))
     L.append('''private theorem hgs : (gs.map fun g => g.2.2).flatten = ps.map fun q => (q.2.1, q.2.2.2.2) := by
   rfl
+-- one membership case per piece: the default budget runs out near 7 pieces (batch 344, 10 pieces)
+set_option maxHeartbeats 4000000 in
 private theorem hgel : ∀ g ∈ gs, elevSumOK cfg %d g.1 g.2.1 g.2.2 = true := by
   intro g hg
   simp only [gs, List.mem_cons, List.not_mem_nil, or_false] at hg
   rcases hg with %s
 %s
+-- one membership case per piece: the default budget runs out near 7 pieces (batch 344, 10 pieces)
+set_option maxHeartbeats 4000000 in
 private theorem hgx : ∀ g ∈ gs, okBFast cfg g.2.1 = true := by
   intro g hg
   simp only [gs, List.mem_cons, List.not_mem_nil, or_false] at hg
