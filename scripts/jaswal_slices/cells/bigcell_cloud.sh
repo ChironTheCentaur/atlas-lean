@@ -86,8 +86,12 @@ folder_wait() { local b t a pr; while :; do pr=$OUT/claims/.probe.$OWNER.$$
     a=$(( $(date -u +%s) - $(date -u -d "$t" +%s 2>/dev/null || echo 0) ))
     [ "$a" -gt "${FREE_MAXAGE:-7200}" ] && { echo "[$(date -u +%FT%TZ)] $OWNER: folder reading is ${a} s old (not pausing)"; return 0; }
     case $b in ''|*[!0-9-]*) echo "[$(date -u +%FT%TZ)] $OWNER: folder reading unreadable: $b (not pausing)"; return 0;; esac
-    [ "$b" -ge "${FREE_MIN:-4294967296}" ] && return 0
-    echo "[$(date -u +%FT%TZ)] $OWNER: PAUSED: project folder low ($b bytes free at $t, FREE_MIN ${FREE_MIN:-4294967296})"; sleep "${FREE_SLEEP:-600}"; done; }
+    # 12-28: the pause line can be raised without a kit change: bigcell/FREE_MIN = "<bytes> [<bytes for odd owners>]"
+    # (owner parity = cksum of OWNER), so half the runners can pause first; FREE_MIN env, else 4 GiB, when absent
+    fm=${FREE_MIN:-4294967296}; if read -r fa fo < "$(dirname "$FF")/FREE_MIN" 2>/dev/null && [[ $fa =~ ^[0-9]+$ ]]; then fm=$fa
+      [ $(( $(printf '%s' "$OWNER" | cksum | cut -d' ' -f1) % 2 )) = 1 ] && [[ ${fo:-} =~ ^[0-9]+$ ]] && fm=$fo; fi
+    [ "$b" -ge "$fm" ] && return 0
+    echo "[$(date -u +%FT%TZ)] $OWNER: PAUSED: project folder low ($b bytes free at $t, pause line $fm)"; sleep "${FREE_SLEEP:-600}"; done; }
 awk -F'\t' 'FNR>1{print $1, $2, $3, $4}' "$CL4" "$CL" "$CL2" "$CL3" 2>/dev/null | while read -r SL PC C MF; do
   [ "$n" -ge "$MAX" ] && break
   kit_ok; kr=$?; [ $kr = 2 ] && exit 11; [ $kr = 1 ] && exit 10
