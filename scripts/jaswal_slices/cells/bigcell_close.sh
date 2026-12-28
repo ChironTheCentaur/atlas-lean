@@ -65,6 +65,10 @@ for R in "$RUNS"/S*_T*/; do
   [ -n "${RECLOSE:-}" ] && case " $RECLOSE " in *" $n "*) ;; *) continue;; esac
   m=$(awk 'NR==FNR{if($1 !~ /^#/) d[$1]=1; next} !($1 in d){print $1}' "$R/done.tsv" "$R/cells.list")
   [ -n "$m" ] || case " ${RECLOSE:-} " in *" $n "*) ;; *) continue;; esac
+  # readiness first, before any claim (12-28, ord4): the claim's settle wait on every not-ready PARTIAL made one scan
+  # of ~100 batches cost over an hour with nothing built
+  rdy=1; for c in $m; do [ -f "$OUT/${SL}_${PC}_$c.done" ] && has_tgz "${SL}_${PC}_$c" || { rdy=0; break; }; done
+  [ $rdy = 1 ] || continue
   # close claim (12-27, closes in several containers): RUNS/claims/<n>.close.d/owner holds a token, read back after
   # CLAIM_SETTLE s (the mount's mkdir is not atomic); a claim of this OWNER is resumed, one untouched for CLOSE_STALE s
   # (4 h) is taken over; it is removed when this run leaves the batch, whatever the outcome
@@ -104,7 +108,17 @@ for R in "$RUNS"/S*_T*/; do
   echo "[$(date -u +%FT%TZ)] batch $n $SL $PC close start"
   scripts/jaswal_slices/cells/prep_slice.sh "$DEP" "$REL" "$SL" || { echo "batch $n PREP FAILED"; relc; continue; }
   fg=$(awk -F'\t' -v n="$n" '$1==n{print $8}' "$RUNS/SWEEP_QUEUE.tsv")
+  # cell checkpoints while the close builds (12-28, batch 365: 1 of 87 cells in its checkpoint, a 96-min rebuild, and a
+  # closer runs no ckpt_loop): every CKPT_EVERY s (1200) ckpt_cells.sh save for this batch, stopped (between saves, so no
+  # save is cut) once run_piece3 returns; a restart then resumes the close from the saved cells (resume_close.sh N)
+  sf=$(mktemp -u); ( e=0; while [ ! -e "$sf" ]; do sleep 5; e=$((e + 5))
+      [ $e -ge "${CKPT_EVERY:-1200}" ] && [ ! -e "$sf" ] && [ ! -f "$R/DONE" ] && { e=0
+        bash scripts/jaswal_slices/cells/ckpt_cells.sh save "$R" "$ROOT" "$SL" "$PC" >> "$WORK/close_ckpt.log" 2>&1 ||
+          echo "$(date -u +%FT%TZ) ERROR: close checkpoint of $b failed or was skipped" | tee -a "$WORK/CKPT_ERRORS" >> "$WORK/close_ckpt.log"; }
+    done ) & sv=$!
   GATE_FULL=${fg:-0} scripts/jaswal_slices/cells/run_piece3.sh "$DEP" "$REL" "$SL" "$TY" "$BR" "$CO" "$J" "$RUNS"; prc=$?
+  touch "$sf"; wait "$sv"; rm -f "$sf"
+  [ -f "$R/DONE" ] && [ -d "$R/ckpt" ] && bash scripts/jaswal_slices/cells/ckpt_cells.sh drop "$R" "$ROOT" "$SL" "$PC"
   [ $prc = 5 ] && date -u +%FT%TZ > "$RUNS/claims/$n.partial"
   [ $prc = 0 ] || [ $prc = 5 ] || date -u +%FT%TZ > "$RUNS/claims/$n.failed"
   echo "[$(date -u +%FT%TZ)] batch $n close end rc=$prc"; relc
