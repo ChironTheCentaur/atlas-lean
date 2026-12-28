@@ -87,7 +87,10 @@ elif [ "$OP" = restore ]; then
   for o in "$K"/*.tgz; do [ -f "$o" ] || continue; X=$(mktemp -d); tb=$(basename "$o"); tb=${tb#m}
     tar xzf "$o" -C "$X" || { echo "ckpt: cannot read $o"; rm -rf "$X"; continue; }
     awk -F'\t' -v t="$tb" '$3==t{print $1, $2}' "$IX" | while read -r c h; do
-      f=$DPc/${PC}_$c.lean; [ -f "$f" ] && [ "$(sha "$f")" = "$h" ] && [ -f ".lake/build/lib/lean/$DPc/${PC}_$c.olean" ] && continue
+      # skipped only when the tree already has every file the tar holds for the cell (12-28, batch 136: ir .c files
+      # deleted by hand to free disk never came back, and lake rebuilt the restored parts, one past the box's memory)
+      f=$DPc/${PC}_$c.lean; [ -f "$f" ] && [ "$(sha "$f")" = "$h" ] && [ -f ".lake/build/lib/lean/$DPc/${PC}_$c.olean" ] &&
+        ( cd "$X" && files "$c" ) | { while read -r p; do [ -e "$p" ] || exit 1; done; } && continue
       [ -f "$X/$f" ] && [ "$(sha "$X/$f")" = "$h" ] || { echo "ckpt-note: $c is not in $o with its sha"; continue; }
       ( cd "$X" && files "$c" ) | while read -r p; do mkdir -p "$(dirname "$p")"; cp -p "$X/$p" "$p"; done; echo "$c"
     done; rm -rf "$X"; done > "$R/ckpt_restore.log" 2>&1
