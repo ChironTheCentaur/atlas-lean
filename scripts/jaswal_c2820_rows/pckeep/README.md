@@ -46,3 +46,15 @@ Tested (`test_build_par.sh`, real cell m8 000 T000_00h_jn_c0, sources sha-checke
 _T, 4-core 15 GB box): one at a time 675 s; N=2 376 s, 7 chunks; sha256 of all 15 .olean + 15 .c identical; rerun 73 s
 (nothing rebuilt); a planted type error in _T5 -> exit 1, its chunk's lines rc=1, the Lean error printed.
 On the PC (24 cores): R2820_TPAR=4..6 with R2820_MEMBUDGET set to the RAM the lane may use.
+
+## Parallel box search (GEN_PAR)
+
+`gen_fexcut_par.py` is the 28-20 generator (`scripts/jaswal_rootb_cut/gen_fexcut.py` at 21f31b449, the one
+`R2820_GEN` points at) with one change: `GEN_PAR=N` (default 1 = the original code path) walks the top
+`GEN_PAR_DEPTH` (default 6) levels of the box tree as `search()` would, searches each open box at that depth in one of N
+worker processes, and puts the subtrees back in place. A successful search writes the same out.lean byte for byte;
+only `--maxboxes` changes meaning (a cap per subtree, not for the whole search). To use it on the PC: copy the
+generator dir, replace its gen_fexcut.py with this file, point `R2820_GEN` at the copy, export `GEN_PAR`.
+`test_gen_par.sh GEN DUMP CID F T` checks original vs GEN_PAR=1 vs GEN_PAR=4 (identical out.lean + stats) and a
+planted wrong merge (must differ). 12-28: PASS on F28_20_m6 111 T111_000_jn_c0 (57 subtrees, 15 s -> 6 s); the
+GEN_PAR=4 output also equals that cell's ledger out_sha fcae0a50ade9.
