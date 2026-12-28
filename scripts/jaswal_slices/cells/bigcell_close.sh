@@ -105,7 +105,10 @@ for R in "$RUNS"/S*_T*/; do
   c=$RUNS/claims/$n.d; mkdir -p "$c"; o=$(cat "$c/owner" 2>/dev/null)
   [ "$o" = "$OWNER" ] || { echo "$o" > "$c/prev_owner"; echo "$OWNER" > "$c/owner"; }
   K=$R/ckpt; mkdir -p "$K"; touch "$K/.written_by_ckpt_cells" "$K/index.tsv"
-  while read -r cid h; do grep -q "^$cid	" "$K/index.tsv" && continue
+  while read -r cid h; do
+    # a cell already in the checkpoint at this sha still needs its done.tsv line (12-28, batch 366: an earlier close put
+    # e183_c2's tar in the checkpoint, a DEFER then dropped its done.tsv line, and this skip left it out, so it was DEFERred again)
+    if grep -qP "^\Q$cid\E\t\Q$h\E\t" "$K/index.tsv"; then grep -q "^$cid " "$R/done.tsv" || echo "$cid $h" >> "$R/done.tsv"; continue; fi
     # one past the largest tar number in use (local, index, MOVED.tsv): the count of local tars reused a moved tar's name
     i=$( { ls "$K"; cut -f3 "$K/index.tsv"; cut -f1 "$K/MOVED.tsv" 2>/dev/null; } | grep -oP '^m?\K[0-9]{4}(?=\.tgz$)' | sort -n | tail -1)
     t=$K/$(printf '%04d' $(( 10#${i:-0} + 1 ))).tgz
