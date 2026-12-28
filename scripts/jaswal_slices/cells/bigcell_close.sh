@@ -78,7 +78,11 @@ for R in "$RUNS"/S*_T*/; do
   [ $rdy = 1 ] || continue
   # local disk before the claim (12-28, 1dcTAX: disk full while restoring batch 366): CLOSE_DISK_MIN bytes (8 GB) plus
   # three times the batch's checkpoint tars (copied, unpacked, then built over) must be free where the tree is
+  # (12-28) plus the missing cells' tars, not yet in the checkpoint: folder size, else MOVED2's bytes column (a pack tar,
+  # a few MB, counts 0)
   if [ "${DRY:-0}" != 1 ]; then ck=$(du -cb "$R"/ckpt/*.tgz 2>/dev/null | tail -1 | cut -f1); fr=$(df -B1 --output=avail "$ROOT" | tail -1)
+    for c in $m; do K=${SL}_${PC}_$c; z=$(stat -c %s "$OUT/$K.tgz" 2>/dev/null || awk -F'\t' -v k="$K" '$1==k{print $3; exit}' "$M2" 2>/dev/null)
+      [[ ${z:-0} =~ ^[0-9]+$ ]] && ck=$(( ${ck:-0} + ${z:-0} )); done
     [ "$fr" -ge $(( ${CLOSE_DISK_MIN:-8000000000} + 3 * ${ck:-0} )) ] || { echo "$b: not closed here: $fr bytes free on local disk, needs $(( ${CLOSE_DISK_MIN:-8000000000} + 3 * ${ck:-0} ))"; continue; }; fi
   # swap before the claim (12-28, ladder-cloud batch 362): a close can rebuild a cloud-built cell's parts, and a cell on
   # CLOUD3/CLOUD4 needs BIGSWAP_GIB (12) GiB of swap to build, as on the cloud runners; CLOSE_NOSWAP=1 skips the check
