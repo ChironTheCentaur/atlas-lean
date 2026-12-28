@@ -62,6 +62,13 @@ KILLED=" "; [ "$sw" -lt "${BIGSWAP_GIB:-12}" ] && KILLED=" $(grep -ho 'oom=split
 # the checkout rewrites this file.
 PLAN=${KIT_PLAN:-$G4/DEG16_PLAN.md}; SELF=$ROOT/scripts/jaswal_slices/cells/bigcell_cloud.sh
 KIT_URL=${KIT_URL:-https://github.com/ChironTheCentaur/atlas-lean.git}; KB=${KIT_BRANCH:-claude/project-thread-c1t2gg}
+# 12-28 (1LTib): each kit fetch through the proxy left a further ~1.9 GB pack of the same objects, and the small boxes
+# filled one after another. After a switch, two or more packs over 500 MB are merged into one (git repack -a -d), only
+# when the disk has room for one more copy of the largest; otherwise a WARNING
+pack_tidy() { local big n fr; n=$(find .git/objects/pack -name '*.pack' -size +${PACK_BIG:-500M} 2>/dev/null | wc -l); [ "$n" -ge 2 ] || return 0
+  big=$(find .git/objects/pack -name '*.pack' -printf '%s\n' 2>/dev/null | sort -n | tail -1); fr=$(df -B1 --output=avail . | tail -1)
+  if [ "$fr" -gt $(( big + ${PACK_ROOM:-1073741824} )) ]; then git repack -a -d -q && echo "[$(date -u +%FT%TZ)] $OWNER: merged $n large packs ($(du -sh .git/objects/pack | cut -f1) now)"
+  else echo "[$(date -u +%FT%TZ)] $OWNER: WARNING: $n large packs in .git and no room to merge them ($fr bytes free)"; fi; }
 kit_ok() { local k; [ "${KIT_CHECK:-1}" = 0 ] && return 0; k=$(grep -m1 -oP '^KIT_COMMIT: *\K[0-9a-f]{7,40}' "$PLAN" 2>/dev/null)
   [ -z "$k" ] && return 0; case $EH in "$k"*) return 0;; esac
   echo "[$(date -u +%FT%TZ)] $OWNER: KIT_COMMIT is $k, this runner is on ${EH:0:11}"
@@ -69,7 +76,7 @@ kit_ok() { local k; [ "${KIT_CHECK:-1}" = 0 ] && return 0; k=$(grep -m1 -oP '^KI
     { git cat-file -e "$k^{commit}" 2>/dev/null || git fetch -q origin "$KB" 2>/dev/null; git cat-file -e "$k^{commit}" 2>/dev/null ||
       git fetch -q "$KIT_URL" "$KB" 2>/dev/null; git cat-file -e "$k^{commit}" 2>/dev/null; } &&
       git checkout -q --detach "$k" 2>/dev/null && case $(git rev-parse HEAD) in "$k"*) true;; *) false;; esac &&
-      { echo "[$(date -u +%FT%TZ)] $OWNER: switched to $k, restarting"; return 2; }
+      { echo "[$(date -u +%FT%TZ)] $OWNER: switched to $k, restarting"; pack_tidy; return 2; }
     echo "[$(date -u +%FT%TZ)] $OWNER: WARNING: could not fetch or check out $k (from origin or $KIT_URL); still building on ${EH:0:11}: please restart this runner on KIT_COMMIT"; fi
   return 0; }
 kit_ok; kr=$?; [ $kr = 2 ] && exec bash "$SELF" "$@"; [ $kr = 1 ] && exit 10

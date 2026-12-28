@@ -74,6 +74,10 @@ for R in "$RUNS"/S*_T*/; do
   # of ~100 batches cost over an hour with nothing built
   rdy=1; for c in $m; do [ -f "$OUT/${SL}_${PC}_$c.done" ] && has_tgz "${SL}_${PC}_$c" || { rdy=0; break; }; done
   [ $rdy = 1 ] || continue
+  # local disk before the claim (12-28, 1dcTAX: disk full while restoring batch 366): CLOSE_DISK_MIN bytes (8 GB) plus
+  # three times the batch's checkpoint tars (copied, unpacked, then built over) must be free where the tree is
+  if [ "${DRY:-0}" != 1 ]; then ck=$(du -cb "$R"/ckpt/*.tgz 2>/dev/null | tail -1 | cut -f1); fr=$(df -B1 --output=avail "$ROOT" | tail -1)
+    [ "$fr" -ge $(( ${CLOSE_DISK_MIN:-8000000000} + 3 * ${ck:-0} )) ] || { echo "$b: not closed here: $fr bytes free on local disk, needs $(( ${CLOSE_DISK_MIN:-8000000000} + 3 * ${ck:-0} ))"; continue; }; fi
   # close claim (12-27, closes in several containers): RUNS/claims/<n>.close.d/owner holds a token, read back after
   # CLAIM_SETTLE s (the mount's mkdir is not atomic); a claim of this OWNER is resumed, one untouched for CLOSE_STALE s
   # (4 h) is taken over; it is removed when this run leaves the batch, whatever the outcome
