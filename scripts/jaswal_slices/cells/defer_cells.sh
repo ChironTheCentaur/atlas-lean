@@ -15,5 +15,15 @@ while read -r c _ fl bx tr; do
   ( flock 8; [ -s "$L" ] || printf 'slice\tpiece\tcell\tstatus\tboxes_failing\tboxes\twhen\tdump\n' > "$L"
     grep -q "^$SL	$PC	$c	" "$L" || printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$SL" "$PC" "$c" "$st" "${fl#fail=}" "${bx#boxes=}" "$(date -u +%FT%TZ)" "$dd/${SL}_${PC}_$c.dump.tsv.gz" >> "$L" ) 8> "$L.lock"
   grep -q "^$SL	$PC	$c	" "$L" || { echo "defer: $c not in $L after writing"; bad=1; }
+  # 12-28 (batches 245, 247): a big cell deferred by a close had a PASS line in done.tsv from an earlier container, so
+  # the next close would skip it, and no classifier puts new BIGCELL rows on a cloud list any more. So a big cell's
+  # done.tsv line goes, and the cell goes on CLOUD4 (read only by runners with >= 12 GiB swap) unless a CLOUD list has it
+  if [ "$L" = "$BL" ]; then DT=$(dirname "$CO")/done.tsv
+    if [ -f "$DT" ] && grep -q "^$c " "$DT"; then grep -v "^$c " "$DT" > "$DT.new" && mv "$DT.new" "$DT"; fi
+    grep -q "^$c " "$DT" 2>/dev/null && { echo "defer: $c still in $DT"; bad=1; }
+    CL=${CLOUD_LIST:-$(dirname "$BL")/CLOUD4.tsv}
+    ( flock 8; cat "$(dirname "$CL")"/CLOUD*.tsv 2>/dev/null | grep -q "^$SL	$PC	$c	" || printf '%s\t%s\t%s\t%s\n' "$SL" "$PC" "$c" "${CLOUD4_MAXF:-40000}" >> "$CL" ) 8> "$CL.lock"
+    cat "$(dirname "$CL")"/CLOUD*.tsv 2>/dev/null | grep -q "^$SL	$PC	$c	" || { echo "defer: $c on no cloud list after writing"; bad=1; }
+  fi
 done < <(grep "^[^ ]* DEFER" "$CO")
 exit $bad
