@@ -50,11 +50,15 @@ On the PC (24 cores): R2820_TPAR=4..6 with R2820_MEMBUDGET set to the RAM the la
 ## Parallel box search (GEN_PAR)
 
 `gen_fexcut_par.py` is the 28-20 generator (`scripts/jaswal_rootb_cut/gen_fexcut.py` at 21f31b449, the one
-`R2820_GEN` points at) with one change: `GEN_PAR=N` (default 1 = the original code path) walks the top
-`GEN_PAR_DEPTH` (default 6) levels of the box tree as `search()` would, searches each open box at that depth in one of N
+`R2820_GEN` points at) with one change: `GEN_PAR=N` (default 1 = the original code path) walks the top levels of the box tree as `search()` would, searches each open box at that depth in one of N
 worker processes, and puts the subtrees back in place. A successful search writes the same out.lean byte for byte;
 only `--maxboxes` changes meaning (a cap per subtree, not for the whole search). To use it on the PC: copy the
 generator dir, replace its gen_fexcut.py with this file, point `R2820_GEN` at the copy, export `GEN_PAR`.
 `test_gen_par.sh GEN DUMP CID F T` checks original vs GEN_PAR=1 vs GEN_PAR=4 (identical out.lean + stats) and a
 planted wrong merge (must differ). 12-28: PASS on F28_20_m6 111 T111_000_jn_c0 (57 subtrees, 15 s -> 6 s); the
 GEN_PAR=4 output also equals that cell's ledger out_sha fcae0a50ade9.
+
+Adaptive split (12-28, after the PC saw 2 of 8 workers do all the work at a fixed depth 6/12 on a deep narrow
+tree): with no GEN_PAR_DEPTH the split depth is the smallest at which at least GEN_PAR_SUBS (default 16*N) boxes are
+still open, up to GEN_PAR_MAXD (40); workers take subtrees one at a time. GEN_PAR_DEPTH=d still fixes it. The
+chosen depth and subtree count go to stderr. test_gen_par.sh PASS again (adaptive, and GEN_PAR_DEPTH=3).

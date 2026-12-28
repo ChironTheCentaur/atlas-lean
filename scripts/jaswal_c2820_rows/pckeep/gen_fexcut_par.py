@@ -474,7 +474,10 @@ if PAR > 1:
     # put back in place. Successful output is identical to GEN_PAR=1 (search is deterministic). Only the box cap
     # differs: --maxboxes bounds each subtree here, not the whole search.
     import multiprocessing as mp
-    PD_ = int(os.environ.get('GEN_PAR_DEPTH', '6'))
+    # split depth: GEN_PAR_DEPTH fixes it; else adaptive (12-28): the smallest depth at which at least GEN_PAR_SUBS
+    # (default 16*N) boxes are still open, capped at GEN_PAR_MAXD (40). Subtrees are handed out one at a time,
+    # longest-first is unknown, so in tree order with chunksize 1 (a free worker takes the next).
+    PD_ = int(os.environ.get('GEN_PAR_DEPTH', '0'))
 
     def _sub(path):
         xx, yy = x_tot, y_tot
@@ -503,8 +506,22 @@ if PAR > 1:
         return [a] + [top(EN.halve(xx, a, s_, False), EN.halve(yy, a, s_, True), depth + 1, path + [(a, s_)], out)
                       for s_ in (0, 1)]
 
-    subs = []
-    skel = top(x_tot, y_tot, 0, [], subs)
+    def walk(d):
+        global PD_
+        PD_ = d
+        for k in stats:
+            stats[k] = 0
+        out = []
+        return top(x_tot, y_tot, 0, [], out), out
+    if PD_ > 0:
+        skel, subs = walk(PD_)
+    else:
+        want = int(os.environ.get('GEN_PAR_SUBS', str(16 * PAR))); maxd = int(os.environ.get('GEN_PAR_MAXD', '40'))
+        d = 1
+        skel, subs = walk(d)
+        while subs and len(subs) < want and d < min(maxd, args.depth - 1):
+            d += 1
+            skel, subs = walk(d)
     base = dict(stats)
     with mp.get_context('fork').Pool(PAR) as pool:
         res = pool.map(_sub, subs, chunksize=1)
