@@ -132,7 +132,10 @@ for R in "$RUNS"/S*_T*/; do
   # cell checkpoints while the close builds (12-28, batch 365: 1 of 87 cells in its checkpoint, a 96-min rebuild, and a
   # closer runs no ckpt_loop): every CKPT_EVERY s (1200) ckpt_cells.sh save for this batch, stopped (between saves, so no
   # save is cut) once run_piece3 returns; a restart then resumes the close from the saved cells (resume_close.sh N)
+  # the same loop keeps the close claim fresh (12-28): a close running past CLOSE_STALE (4 h, e.g. a gate rebuilding big
+  # parts) was takeable by another box while still alive; now only a claim untouched for 4 h, a dead close, is taken over
   sf=$(mktemp -u); ( e=0; while [ ! -e "$sf" ]; do sleep 5; e=$((e + 5))
+      [ $((e % 300)) = 0 ] && [ -n "$cc" ] && [ -f "$cc/owner" ] && touch "$cc/owner"
       [ $e -ge "${CKPT_EVERY:-1200}" ] && [ ! -e "$sf" ] && [ ! -f "$R/DONE" ] && { e=0
         bash scripts/jaswal_slices/cells/ckpt_cells.sh save "$R" "$ROOT" "$SL" "$PC" >> "$WORK/close_ckpt.log" 2>&1 ||
           echo "$(date -u +%FT%TZ) ERROR: close checkpoint of $b failed or was skipped" | tee -a "$WORK/CKPT_ERRORS" >> "$WORK/close_ckpt.log"; }
