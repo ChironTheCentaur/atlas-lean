@@ -53,6 +53,8 @@ if [ $rc -eq 0 ] && echo "$v" | grep -q "PASS"; then
   # cells.out); the cell sets must be equal. The module is otherwise byte-identical, so its theorem names and statements
   # are the sweep's. R/REBUILD_CHECK.tsv lists every cell (old sha, new sha, unsplit0, verdict) and goes into the olean
   # tar; any other difference is NOT DONE (exit 8).
+  # REBUILD_DIR=<dir> (a whole rebuild run): REBUILD_OF is <dir>/<slice>_<piece>/done.tsv; a batch with no record there stops
+  [ -n "${REBUILD_DIR:-}" ] && { REBUILD_OF=$REBUILD_DIR/${SL}_$PC/done.tsv; [ -s "$REBUILD_OF" ] || { echo "$SL $PC NOT DONE: no sweep record $REBUILD_OF"; exit 8; }; }
   if [ -n "${REBUILD_OF:-}" ]; then
     python3 -I - "$REBUILD_OF" "$R/done.tsv" "$R/cells.out" "$R/REBUILD_CHECK.tsv" <<'PYEOF' || { echo "$SL $PC NOT DONE: rebuild differs from the sweep record (see $R/REBUILD_CHECK.tsv)"; exit 8; }
 import sys, re
