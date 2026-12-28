@@ -48,6 +48,35 @@ if [ $rc -eq 0 ] && echo "$v" | grep -q "PASS"; then
   # cuts single writes near 500 MB) + <slice>_<piece>.oleans.SHA256SUMS.parts (each part, then the whole tar); read
   # back (parts joined, sha) before DONE. A failure is exit 8.
   # OLEANS=0 skips it.
+  # REBUILD_OF=<the sweep's done.tsv> (12-28, rebuild of DONE batches whose oleans were lost): every cell's sha must be
+  # the sweep's, or the sweep's once the heartbeat lines of kit 78d0faf72ef are taken out of the new module (unsplit0 in
+  # cells.out); the cell sets must be equal. The module is otherwise byte-identical, so its theorem names and statements
+  # are the sweep's. R/REBUILD_CHECK.tsv lists every cell (old sha, new sha, unsplit0, verdict) and goes into the olean
+  # tar; any other difference is NOT DONE (exit 8).
+  if [ -n "${REBUILD_OF:-}" ]; then
+    python3 -I - "$REBUILD_OF" "$R/done.tsv" "$R/cells.out" "$R/REBUILD_CHECK.tsv" <<'PYEOF' || { echo "$SL $PC NOT DONE: rebuild differs from the sweep record (see $R/REBUILD_CHECK.tsv)"; exit 8; }
+import sys, re
+def last(p):
+    d = {}
+    for l in open(p):
+        if l.startswith('#') or not l.strip(): continue
+        c, h = l.split()[:2]; d[c] = h
+    return d
+old, new = last(sys.argv[1]), last(sys.argv[2]); u0 = {}
+for l in open(sys.argv[3]):
+    m = re.match(r'(\S+) PASS .* unsplit0=([0-9a-f]{64})', l)
+    if m: u0[m.group(1)] = m.group(2)
+bad = 0; out = ['cell\told\tnew\tunsplit0\tverdict']
+if set(old) != set(new):
+    out.append('CELL SETS DIFFER\told-only %s\tnew-only %s' % (sorted(set(old) - set(new)), sorted(set(new) - set(old)))); bad = 1
+for c in sorted(set(old) & set(new)):
+    v = 'same' if old[c] == new[c] else ('heartbeat-lines-only' if u0.get(c) == old[c] else 'DIFFERS'); bad |= v == 'DIFFERS'
+    out.append('\t'.join([c, old[c], new[c], u0.get(c, '-'), v]))
+open(sys.argv[4], 'w').write('\n'.join(out) + '\n')
+print('rebuild check: %d cells, %d same, %d heartbeat lines only, %d differ' % (len(new), sum(l.endswith('\tsame') for l in out), sum(l.endswith('only') for l in out), sum(l.endswith('DIFFERS') for l in out)))
+sys.exit(bad)
+PYEOF
+  fi
   if [ "${OLEANS:-1}" != 0 ]; then OD=${OLEANS_DIR:-$(dirname "$RUNS")/oleans}; B=${SL}_$PC; LB=.lake/build/lib/lean
     X=$(mktemp -d "${OLEANS_TMP:-/tmp}/ol.XXXXXX"); mkdir -p "$X/s"
     ( cd "$LB" && ls $DP/Tab.olean* $DP/CellTab.olean* $DP/Cells/$PC.olean* $DP/Cells/${PC}_e*.olean* $DP/Pieces/$PC.olean* 2>/dev/null ) > "$X/l"
@@ -57,9 +86,9 @@ if [ $rc -eq 0 ] && echo "$v" | grep -q "PASS"; then
     [ -n "$kh" ] && [ -n "$lv" ] || { echo "$SL $PC NOT DONE: no git HEAD or lean --version for the MANIFEST"; rm -rf "$X"; exit 8; }
     printf 'batch %s\nkit %s\ntree %s\ntoolchain %s\n' "$B" "$kh" "$kh" "$lv" > "$X/s/MANIFEST"
     sed -n 's/\.olean$/.lean/p' "$X/l" | while read -r f; do [ -f "$f" ] && sha256sum "$f"; done > "$X/s/SOURCES.sha256"
-    cp "$R/done.tsv" "$R/GATE.md" "$X/s/" &&
-    tar czf "$X/$B.tgz" -C "$LB" -T "$X/l" -C "$X/s" OLEAN.SHA256SUMS SOURCES.sha256 MANIFEST done.tsv GATE.md &&
-    [ "$(tar tzf "$X/$B.tgz" | wc -l)" = "$(( $(wc -l < "$X/l") + 5 ))" ] || { echo "$SL $PC NOT DONE: olean tar failed"; rm -rf "$X"; exit 8; }
+    cp "$R/done.tsv" "$R/GATE.md" "$X/s/" && { [ -z "${REBUILD_OF:-}" ] || cp "$R/REBUILD_CHECK.tsv" "$X/s/"; } &&
+    tar czf "$X/$B.tgz" -C "$LB" -T "$X/l" -C "$X/s" $(cd "$X/s" && ls) &&
+    [ "$(tar tzf "$X/$B.tgz" | wc -l)" = "$(( $(wc -l < "$X/l") + $(ls "$X/s" | wc -l) ))" ] || { echo "$SL $PC NOT DONE: olean tar failed"; rm -rf "$X"; exit 8; }
     H=$(sha256sum < "$X/$B.tgz" | cut -c1-64); mkdir -p "$OD"; rm -f "$OD/$B.oleans.tgz".p[0-9][0-9]
     split -b 90000000 -d -a 2 "$X/$B.tgz" "$OD/$B.oleans.tgz.p" &&
     [ "$(cat "$OD/$B.oleans.tgz".p[0-9][0-9] | sha256sum | cut -c1-64)" = "$H" ] &&

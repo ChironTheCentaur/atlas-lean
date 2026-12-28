@@ -142,7 +142,10 @@ one_() {
   # e146_c0/e147_c0: heartbeat timeouts in the hp/hqB aggregators of the stored form) is a big cell, not a wrong one:
   # DEFERred to the big-cell list like a cell killed on every try, where a cloud runner builds it split, in eval form
   [ $st = FAIL ] && [ $fb = 1 ] && { echo "$cid DEFER oom=fallback est=$est tier=big"; return; }
-  echo "$cid $st rc=$rc secs=$(( $(date +%s) - s )) cpu=$cpu gen=$gs tier=$tier form=$([ $sm = 1 ] && echo ${FF# --} || echo stored)"
+  # unsplit0 (as in splitbuild): sha of the module without the heartbeat lines kit 78d0faf72ef added, the sha a kit before
+  # it gives; a rebuild of an old batch is checked against it (run_piece3.sh REBUILD_OF)
+  us0=$(grep -vxF -e '-- one membership case per piece: the default budget runs out near 7 pieces (batch 344, 10 pieces)' -e 'set_option maxHeartbeats 4000000 in' "$f" | sha256sum | cut -c1-64)
+  echo "$cid $st rc=$rc secs=$(( $(date +%s) - s )) cpu=$cpu gen=$gs tier=$tier form=$([ $sm = 1 ] && echo ${FF# --} || echo stored) unsplit0=$us0"
 }
 # a cell split by check (called from one(): cid f est mf tier gs sm FF set). Parts build in split_cell.py's order (D, R,
 # P<i>, top), each alone in its lake build under a reservation: D and top 1500 MB; R 1.3 MB a field of its largest piece
