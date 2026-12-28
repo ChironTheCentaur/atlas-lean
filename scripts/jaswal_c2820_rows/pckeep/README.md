@@ -34,3 +34,15 @@ at once: the search is one core and ~100 MB. A restarted gen lane skips cells wh
 Tested (`test_phase.sh`, one real cell m6 111 T111_000_jn_c0, isolated ROOT/WORK, local origin): PHASE=all vs
 gen + gen (0 s, no search) + build: equal module sha256 sets and equal box stats; a line appended to the generated
 module after gen -> build prints "gen.ok does not match" and searches again (same sha as the reference).
+
+## _T modules side by side (2026-12-28): R2820_TPAR=N
+`cell_driver_pk.py` builds through `build_par.sh`. Default (R2820_TPAR unset or 1) it is exactly the kit's
+build_seq.sh. With N>1 every run of consecutive _T modules (they import only the cell's _D and the shared cut tables,
+never each other) is built in chunks of N, one `lake build` per chunk under one memslot reservation of N x 6 GB
+(5 GB heavy), capped at R2820_MEMBUDGET; a chunk killed for memory falls back to one at a time. A rerun skips finished
+modules (lake). Other modules stay one at a time. Note: build_seq.sh's exit status is 1 on success, so build_par.sh
+checks each module's own " rc=0 " line instead.
+Tested (`test_build_par.sh`, real cell m8 000 T000_00h_jn_c0, sources sha-checked against its ledger record, _D + 14
+_T, 4-core 15 GB box): one at a time 675 s; N=2 376 s, 7 chunks; sha256 of all 15 .olean + 15 .c identical; rerun 73 s
+(nothing rebuilt); a planted type error in _T5 -> exit 1, its chunk's lines rc=1, the Lean error printed.
+On the PC (24 cores): R2820_TPAR=4..6 with R2820_MEMBUDGET set to the RAM the lane may use.

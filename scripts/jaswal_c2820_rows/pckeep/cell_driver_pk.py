@@ -14,6 +14,7 @@ box searches of the PC_KEEP cells can run side by side and the Lean builds one a
   --gen-only   run the precision ladder (gen_fexcut.py) only; on success write WORK/<base>.gen.ok (JSON: gargs,
                sha256 of the dump chunk and of the generated module, gen_s) and stop before the split; no ledger.
                A cell whose marker already matches is skipped (a restarted gen lane does not search again).
+Builds go through build_par.sh: R2820_TPAR=N builds the _T modules N at a time (default 1 = build_seq.sh).
   --reuse-gen  if WORK/<base>.gen.ok exists and its dump and module sha256 equal the files on disk, skip the ladder
                and go on from the split with that module (a mismatch or no marker: run the ladder as usual).
 The generator kit (gen_fexcut.py, split_cell.py, build_seq.sh, ledger.py) is R2820_GEN (default: the directory
@@ -128,8 +129,8 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
         for f in glob.glob('%s/%s*.lean' % (DIR, base)): os.remove(f)
         for f in order: subprocess.run(['cp', f, DIR + '/'], check=True)
         mods = ['%s.%s.%s' % (B, DATA, os.path.basename(f)[:-5]) for f in order]
-        rb = subprocess.run(['bash', GEN + '/build_seq.sh'] + mods, capture_output=True, text=True,
-                            env=dict(os.environ, R2820_HEAVY='1' if Fs.count('m') >= 2 else '0'))
+        rb = subprocess.run(['bash', os.path.dirname(os.path.abspath(__file__)) + '/build_par.sh'] + mods, capture_output=True, text=True,
+                            env=dict(os.environ, R2820_GEN=GEN, R2820_HEAVY='1' if Fs.count('m') >= 2 else '0'))
         ok = all((' rc=0 ' in l) for l in rb.stdout.strip().split('\n') if l.startswith(B)) and \
             len([l for l in rb.stdout.split('\n') if l.startswith(B)]) == len(mods)
         rec = dict(cid=cid, gen_s=round(tg), build=rb.stdout.strip().split('\n'),
