@@ -68,6 +68,8 @@ for R in "$RUNS"/S*_T*/; do
   read -r n REL < <(awk -F'\t' -v s="$SL" -v t="$TY" -v b="$BR" -v c="$CO" '$3==s && $4==t && $5==b && $6==c {print $1, $2}' "$RUNS/SWEEP_QUEUE.tsv")
   [ -n "${n:-}" ] || { echo "$b: not in SWEEP_QUEUE"; continue; }
   [ -n "${RECLOSE:-}" ] && case " $RECLOSE " in *" $n "*) ;; *) continue;; esac
+  # a batch whose close failed (claims/<n>.failed) is not retried every pass: only when RECLOSE names it
+  [ -f "$RUNS/claims/$n.failed" ] && case " ${RECLOSE:-} " in *" $n "*) ;; *) echo "$b: close failed before (claims/$n.failed): RECLOSE=$n to retry"; continue;; esac
   m=$(awk 'NR==FNR{if($1 !~ /^#/) d[$1]=1; next} !($1 in d){print $1}' "$R/done.tsv" "$R/cells.list")
   [ -n "$m" ] || case " ${RECLOSE:-} " in *" $n "*) ;; *) continue;; esac
   # readiness first, before any claim (12-28, ord4): the claim's settle wait on every not-ready PARTIAL made one scan
@@ -113,7 +115,8 @@ for R in "$RUNS"/S*_T*/; do
     grep -q "^$cid " "$R/done.tsv" || echo "$cid $h" >> "$R/done.tsv"; done < "$T/add"
   rm -rf "$T"; [ $ok = 1 ] || { relc; continue; }
   nclosed=$((nclosed + 1))
-  rm -f "$R/PARTIAL" "$RUNS/claims/$n.partial"
+  # PARTIAL stays until the batch is DONE (12-28, batch 247: a close stopped mid-run left neither PARTIAL nor DONE, and
+  # nothing would take it again); a run that ends neither DONE nor PARTIAL keeps it too, with claims/<n>.failed
   echo "[$(date -u +%FT%TZ)] batch $n $SL $PC close start"
   scripts/jaswal_slices/cells/prep_slice.sh "$DEP" "$REL" "$SL" || { echo "batch $n PREP FAILED"; relc; continue; }
   fg=$(awk -F'\t' -v n="$n" '$1==n{print $8}' "$RUNS/SWEEP_QUEUE.tsv")
@@ -136,6 +139,7 @@ for R in "$RUNS"/S*_T*/; do
       echo "$b: cells saved to the checkpoint and removed from this tree"
     else echo "$b: last checkpoint save failed or skipped: cell files kept in this tree"; fi; fi
   [ $prc = 5 ] && date -u +%FT%TZ > "$RUNS/claims/$n.partial"
-  [ $prc = 0 ] || [ $prc = 5 ] || date -u +%FT%TZ > "$RUNS/claims/$n.failed"
+  [ $prc = 0 ] || [ $prc = 5 ] || { date -u +%FT%TZ > "$RUNS/claims/$n.failed"; [ -f "$R/DONE" ] || touch "$R/PARTIAL"; }
+  [ -f "$R/DONE" ] && rm -f "$R/PARTIAL" "$RUNS/claims/$n.partial"
   echo "[$(date -u +%FT%TZ)] batch $n close end rc=$prc"; relc
 done
