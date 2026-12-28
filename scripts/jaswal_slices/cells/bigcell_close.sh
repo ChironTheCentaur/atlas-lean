@@ -80,6 +80,12 @@ for R in "$RUNS"/S*_T*/; do
   # three times the batch's checkpoint tars (copied, unpacked, then built over) must be free where the tree is
   if [ "${DRY:-0}" != 1 ]; then ck=$(du -cb "$R"/ckpt/*.tgz 2>/dev/null | tail -1 | cut -f1); fr=$(df -B1 --output=avail "$ROOT" | tail -1)
     [ "$fr" -ge $(( ${CLOSE_DISK_MIN:-8000000000} + 3 * ${ck:-0} )) ] || { echo "$b: not closed here: $fr bytes free on local disk, needs $(( ${CLOSE_DISK_MIN:-8000000000} + 3 * ${ck:-0} ))"; continue; }; fi
+  # swap before the claim (12-28, ladder-cloud batch 362): a close can rebuild a cloud-built cell's parts, and a cell on
+  # CLOUD3/CLOUD4 needs BIGSWAP_GIB (12) GiB of swap to build, as on the cloud runners; CLOSE_NOSWAP=1 skips the check
+  if [ "${DRY:-0}" != 1 ] && [ "${CLOSE_NOSWAP:-0}" != 1 ]; then sw=$(awk '/^SwapTotal/{print int($2/1048576)}' /proc/meminfo)
+    if [ "${sw:-0}" -lt "${BIGSWAP_GIB:-12}" ] && cat "$G4/bigcell/CLOUD3.tsv" "$G4/bigcell/CLOUD4.tsv" 2>/dev/null |
+         awk -F'\t' -v s="$SL" -v p="$PC" '$1==s && $2==p {f=1} END {exit !f}'; then
+      echo "$b: not closed here: ${sw:-0} GiB swap, needs ${BIGSWAP_GIB:-12} (cells on CLOUD3/CLOUD4)"; continue; fi; fi
   # close claim (12-27, closes in several containers): RUNS/claims/<n>.close.d/owner holds a token, read back after
   # CLAIM_SETTLE s (the mount's mkdir is not atomic); a claim of this OWNER is resumed, one untouched for CLOSE_STALE s
   # (4 h) is taken over; it is removed when this run leaves the batch, whatever the outcome
