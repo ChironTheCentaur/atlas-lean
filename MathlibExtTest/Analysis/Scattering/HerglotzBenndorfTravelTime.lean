@@ -70,3 +70,37 @@ info: 'MathlibExt.Analysis.Scattering.HerglotzBenndorfTravelTime.herglotz_condit
 -/
 #guard_msgs in
 #print axioms herglotz_condition_needed_for_rayTime
+
+/-- Control: Benndorf's squeeze is not vacuous in the wrong direction: with `p₂ < p₁` and a
+strict angle gap, the upper bound `p₁ (ΔΘ₂ - ΔΘ₁)` is not below the lower one. -/
+example {n : ℝ → ℝ} {R p₁ p₂ : ℝ} (hR : 0 < R) (hn : ContinuousOn n (Icc 0 R))
+    (hm : StrictMonoOn (rho n) (Icc 0 R)) (hanti : AntitoneOn (rayAngle n R) (Ioo 0 (rho n R)))
+    (hp₂ : 0 < p₂) (h21 : p₂ < p₁) (hp₁ : p₁ < rho n R)
+    (hf₁ : timeL n R p₁ ≠ ⊤) (hf₂ : timeL n R p₂ ≠ ⊤) :
+    p₂ * (rayAngle n R p₂ - rayAngle n R p₁) ≤ p₁ * (rayAngle n R p₂ - rayAngle n R p₁) :=
+  (benndorf_law hR hn hm hanti hp₂ h21 hp₁ hf₁ hf₂).1.trans
+    (benndorf_law hR hn hm hanti hp₂ h21 hp₁ hf₁ hf₂).2
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HerglotzBenndorfTravelTime.delayTime_eq_integral_rayAngle' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms delayTime_eq_integral_rayAngle
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HerglotzBenndorfTravelTime.benndorf_law' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms benndorf_law
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HerglotzBenndorfTravelTime.tendsto_rayTime_div_rayAngle' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms tendsto_rayTime_div_rayAngle

@@ -18,6 +18,14 @@ The radial ray integrals of `HerglotzWaveguideRayData`, with the delay time
   which is almost every `p`.
 * `rayTime_determines_index`: so under Herglotz's condition the time data, with `ρ(R)`, determine
   `n` on `[0, R]`; `herglotz_condition_needed_for_rayTime`: the condition cannot be dropped.
+* `delayTime_eq_integral_rayAngle`: `delayTime(p) = ∫_p^{ρ(R)} ΔΘ(q) dq` (Tonelli again).
+* `benndorf_law`: Benndorf's law `dT = p dΔΘ` in difference form, when `ΔΘ` decreases in `p`
+  (no triplication): `p₂ (ΔΘ₂ - ΔΘ₁) ≤ T₂ - T₁ ≤ p₁ (ΔΘ₂ - ΔΘ₁)` for `p₂ < p₁`.
+* `tendsto_rayTime_div_rayAngle`: `T(p) / ΔΘ(p) → ρ(R)` as `p → ρ(R)⁻`, so the data give the
+  boundary value `ρ(R)`.
+
+Not covered: Benndorf's law through the inverse function `p(ΔΘ)` (it needs `ΔΘ` continuous, for
+example `n` of class `C¹`), and uniqueness from the time-versus-angle curve alone.
 
 Classical (Benndorf 1906, Herglotz 1907). These are statements about the ray INTEGRALS: nothing
 here derives them from the geodesics of `n(r)² |dx|²` in 3D. -/
@@ -444,5 +452,301 @@ theorem herglotz_condition_needed_for_rayTime :
   obtain ⟨c₁, c₂, -, -, hne, hR, hdata⟩ := waveguide_blind_zone
   exact hne (h _ _ c₁.continuousOn c₂.continuousOn hR (fun p _ => (hdata p).2)
     ⟨(exp_pos _).le, (exp_le_exp.2 (by norm_num : (1 : ℝ) / 4 ≤ 1)).trans e_lt_three.le⟩)
+
+/-! ## Benndorf's law and the boundary speed -/
+
+/-- An antiderivative of `2q / √(u² - q²)`. -/
+def akF (u q : ℝ) : ℝ := -(2 * √(u ^ 2 - q ^ 2))
+
+theorem akF_hasDerivAt {u q : ℝ} (hq : q ∈ Ioo 0 u) :
+    HasDerivAt (akF u) (2 * q / √(u ^ 2 - q ^ 2)) q := by
+  obtain ⟨hq0, hqu⟩ := hq
+  have hb : 0 < u ^ 2 - q ^ 2 := by nlinarith
+  have := (((hasDerivAt_pow 2 q).const_sub (u ^ 2)).sqrt hb.ne').const_mul 2 |>.neg
+  have hfun : akF u = fun x => -(2 * √(u ^ 2 - x ^ 2)) := rfl
+  rw [hfun]
+  convert this using 1
+  have hpos : 0 < √(u ^ 2 - q ^ 2) := sqrt_pos.2 hb
+  push_cast
+  field_simp
+
+theorem ak_nonneg {u q : ℝ} (hq : q ∈ Ioo 0 u) : 0 ≤ 2 * q / √(u ^ 2 - q ^ 2) := by
+  have := hq.1; positivity
+
+theorem ak_lintegral {u p : ℝ} (hp : 0 < p) (hpu : p < u) :
+    ∫⁻ q in Ioo p u, ENNReal.ofReal (2 * q / √(u ^ 2 - q ^ 2)) =
+      ENNReal.ofReal (2 * √(u ^ 2 - p ^ 2)) := by
+  have hcont : ContinuousOn (akF u) (Icc p u) := by unfold akF; fun_prop
+  have hint : IntegrableOn (fun q => 2 * q / √(u ^ 2 - q ^ 2)) (Ioc p u) :=
+    intervalIntegral.integrableOn_deriv_of_nonneg hcont
+      (fun _ hq => akF_hasDerivAt ⟨hp.trans hq.1, hq.2⟩)
+      (fun _ hq => ak_nonneg ⟨hp.trans hq.1, hq.2⟩)
+  rw [← ofReal_integral_eq_lintegral_ofReal (hint.mono_set Ioo_subset_Ioc_self)
+    ((ae_restrict_iff' measurableSet_Ioo).2
+      (Eventually.of_forall fun q hq => ak_nonneg ⟨hp.trans hq.1, hq.2⟩)),
+    ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hpu.le,
+    intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hpu.le hcont
+      (fun _ hq => akF_hasDerivAt ⟨hp.trans hq.1, hq.2⟩)
+      ((intervalIntegrable_iff_integrableOn_Ioc_of_le hpu.le).2 hint)]
+  simp [akF]
+
+/-- The angle integral as a lower integral. -/
+def angleL (n : ℝ → ℝ) (R q : ℝ) : ℝ≥0∞ :=
+  ∫⁻ r in Ioo (turn n R q) R, ENNReal.ofReal (2 * q / (r * √(rhoE n R r ^ 2 - q ^ 2)))
+
+theorem rayAngle_eq_toReal {n : ℝ → ℝ} {R q : ℝ} (hR : 0 ≤ R) (hn : ContinuousOn n (Icc 0 R))
+    (hq : 0 ≤ q) : rayAngle n R q = (angleL n R q).toReal := by
+  have hc := rhoE_continuous hR hn
+  have hmeas : Measurable fun r => 2 * q / (r * √(rhoE n R r ^ 2 - q ^ 2)) := by
+    have := hc.measurable; fun_prop
+  rw [rayAngle, setIntegral_rhoE hR hq (fun r x => 1 / (r * √(x ^ 2 - q ^ 2))),
+    ← integral_const_mul]
+  simp_rw [mul_one_div]
+  rw [integral_eq_lintegral_of_nonneg_ae
+    ((ae_restrict_iff' measurableSet_Ioo).2 (Eventually.of_forall fun r hr => by
+      have := (turn_nonneg hR hq).trans_lt hr.1; positivity)) hmeas.aestronglyMeasurable, angleL]
+
+/-- The double integrand of the second delay-time identity. -/
+def daK (n : ℝ → ℝ) (R : ℝ) (q : ℝ × ℝ) : ℝ≥0∞ :=
+  ENNReal.ofReal (2 * q.1 / (q.2 * √(rhoE n R q.2 ^ 2 - q.1 ^ 2)))
+
+/-- **The delay time integrates the angle**: `delayTime(p) = ∫_p^{ρ(R)} ΔΘ(q) dq`, and `ΔΘ` is
+integrable there (Tonelli, under Herglotz's condition). -/
+theorem delayTime_eq_integral_rayAngle {n : ℝ → ℝ} {R p : ℝ} (hR : 0 < R)
+    (hn : ContinuousOn n (Icc 0 R)) (hm : StrictMonoOn (rho n) (Icc 0 R))
+    (hp : p ∈ Ioo 0 (rho n R)) :
+    IntegrableOn (rayAngle n R) (Ioo p (rho n R)) ∧
+      delayTime n R p = ∫ q in Ioo p (rho n R), rayAngle n R q := by
+  obtain ⟨hp0, hpP⟩ := hp
+  have hRmem : R ∈ Icc 0 R := ⟨hR.le, le_rfl⟩
+  have hc := rhoE_continuous hR.le hn
+  obtain ⟨P, hP⟩ : ∃ P, P = rho n R := ⟨_, rfl⟩
+  rw [← hP] at hpP ⊢
+  have hER : rhoE n R R = P := by rw [rhoE_eq hRmem, hP]
+  set F : ℝ × ℝ → ℝ≥0∞ := (hwRegion n R p).indicator (daK n R) with hF
+  have hKm : Measurable (daK n R) := by
+    have := hc.measurable
+    unfold daK
+    apply ENNReal.measurable_ofReal.comp
+    fun_prop
+  have hFm : Measurable F := hKm.indicator (hwRegion_measurable p hc)
+  set L : ℝ → ℝ≥0∞ := fun q => ∫⁻ r, F (q, r) with hL
+  have hLm : Measurable L := hFm.lintegral_prod_right'
+  -- the slice at `q` is the angle integral
+  have hLq : ∀ q ∈ Ioo p P, L q = angleL n R q := by
+    intro q hq
+    have hq0 : 0 < q := hp0.trans hq.1
+    have hturn : ∀ r, r ∈ Ioo (turn n R q) R ↔ (q, r) ∈ hwRegion n R p := by
+      intro r
+      rw [mem_hwRegion, hER]
+      constructor
+      · intro hr
+        obtain ⟨hr0, -, h5⟩ := mem_ray_domain hR.le hn hm hq0.le hr
+        exact ⟨hq.1, hq.2, hr0, hr.2, h5⟩
+      · rintro ⟨-, -, h3, h4, h5⟩
+        have hrI : r ∈ Icc 0 R := ⟨h3.le, h4.le⟩
+        rw [rhoE_eq hrI] at h5
+        exact ⟨(turn_lt_iff hR.le hn hm hq0.le hrI).2 h5, h4⟩
+    rw [hL, angleL, ← lintegral_indicator measurableSet_Ioo]
+    refine lintegral_congr fun r => ?_
+    by_cases hr : r ∈ Ioo (turn n R q) R
+    · rw [hF, Set.indicator_of_mem ((hturn r).1 hr), Set.indicator_of_mem hr, daK]
+    · rw [hF, Set.indicator_of_notMem (fun h => hr ((hturn r).2 h)), Set.indicator_of_notMem hr]
+  -- the slice at `r`
+  have hslice_r : ∀ r, (∫⁻ q, F (q, r)) = (Ioo (turn n R p) R).indicator
+      (fun r => ENNReal.ofReal (2 * √(rhoE n R r ^ 2 - p ^ 2) / r)) r := by
+    intro r
+    by_cases hr : r ∈ Ioo (turn n R p) R
+    · obtain ⟨hr0, hrI, hpr⟩ := mem_ray_domain hR.le hn hm hp0.le hr
+      rw [rhoE_eq hrI] at hpr
+      rw [Set.indicator_of_mem hr]
+      have hset : ∀ q, F (q, r) = (Ioo p (rho n r)).indicator
+          (fun q => ENNReal.ofReal (2 * q / √(rho n r ^ 2 - q ^ 2)) *
+            ENNReal.ofReal (1 / r)) q := by
+        intro q
+        by_cases hq : q ∈ Ioo p (rho n r)
+        · have hq0 : 0 < q := hp0.trans hq.1
+          have hmem : (q, r) ∈ hwRegion n R p := by
+            refine mem_hwRegion.2 ⟨hq.1, ?_, hr0, hr.2, ?_⟩
+            · rw [hER, hP]; exact hq.2.trans (hm hrI hRmem hr.2)
+            · rw [rhoE_eq hrI]; exact hq.2
+          rw [hF, Set.indicator_of_mem hmem, Set.indicator_of_mem hq, daK, rhoE_eq hrI,
+            ← ENNReal.ofReal_mul (ak_nonneg ⟨hq0, hq.2⟩)]
+          congr 1
+          have hb : 0 < √(rho n r ^ 2 - q ^ 2) := sqrt_pos.2 (by nlinarith [hq.2])
+          field_simp
+        · rw [Set.indicator_of_notMem hq, hF, Set.indicator_of_notMem]
+          intro hmem
+          obtain ⟨h1, -, -, -, h5⟩ := mem_hwRegion.1 hmem
+          rw [rhoE_eq hrI] at h5
+          exact hq ⟨h1, h5⟩
+      simp_rw [hset]
+      rw [lintegral_indicator measurableSet_Ioo, lintegral_mul_const' _ _ ENNReal.ofReal_ne_top,
+        ak_lintegral hp0 hpr, ← ENNReal.ofReal_mul (by positivity), rhoE_eq hrI]
+      congr 1
+      field_simp
+    · rw [Set.indicator_of_notMem hr]
+      refine lintegral_eq_zero_of_ae_eq_zero (Eventually.of_forall fun q => ?_)
+      change (hwRegion n R p).indicator (daK n R) (q, r) = 0
+      rw [Set.indicator_of_notMem]
+      intro hmem
+      obtain ⟨h1, -, h3, h4, h5⟩ := mem_hwRegion.1 hmem
+      have hrI : r ∈ Icc 0 R := ⟨h3.le, h4.le⟩
+      rw [rhoE_eq hrI] at h5
+      exact hr ⟨(turn_lt_iff hR.le hn hm hp0.le hrI).2 (h1.trans h5), h4⟩
+  have hLsupp : Function.support L ⊆ Ioo p P := by
+    intro q hq
+    by_contra hqI
+    apply hq
+    refine lintegral_eq_zero_of_ae_eq_zero (Eventually.of_forall fun r => ?_)
+    change (hwRegion n R p).indicator (daK n R) (q, r) = 0
+    rw [Set.indicator_of_notMem]
+    intro hmem
+    obtain ⟨h1, h2, -, -, -⟩ := mem_hwRegion.1 hmem
+    exact hqI ⟨h1, hER ▸ h2⟩
+  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hn
+  have hgm : Measurable fun r => 2 * √(rhoE n R r ^ 2 - p ^ 2) / r := by
+    have := hc.measurable; fun_prop
+  have hint : IntegrableOn (fun r => 2 * √(rhoE n R r ^ 2 - p ^ 2) / r)
+      (Ioo (turn n R p) R) := by
+    refine Measure.integrableOn_of_bounded (M := 2 * C) (by simp)
+      hgm.aestronglyMeasurable ((ae_restrict_iff' measurableSet_Ioo).2
+        (Eventually.of_forall fun r hr => ?_))
+    obtain ⟨hr0, hrI, -⟩ := mem_ray_domain hR.le hn hm hp0.le hr
+    have h1 : √(rhoE n R r ^ 2 - p ^ 2) ≤ r * C := by
+      calc √(rhoE n R r ^ 2 - p ^ 2) ≤ √(rhoE n R r ^ 2) := sqrt_le_sqrt (by nlinarith)
+        _ = |rhoE n R r| := sqrt_sq_eq_abs _
+        _ = r * ‖n r‖ := by rw [rhoE_eq hrI, rho, abs_mul, abs_of_pos hr0, Real.norm_eq_abs]
+        _ ≤ r * C := mul_le_mul_of_nonneg_left (hC r hrI) hr0.le
+    rw [Real.norm_of_nonneg (by positivity), div_le_iff₀ hr0]
+    linarith
+  have htot : ∫⁻ q in Ioo p P, L q = ENNReal.ofReal (delayTime n R p) := by
+    rw [setLIntegral_eq_of_support_subset hLsupp, hL,
+      lintegral_lintegral_swap (f := fun q r => F (q, r))
+        (show AEMeasurable (Function.uncurry fun q r => F (q, r)) _ from hFm.aemeasurable)]
+    simp_rw [hslice_r]
+    rw [lintegral_indicator measurableSet_Ioo, ← ofReal_integral_eq_lintegral_ofReal hint
+      ((ae_restrict_iff' measurableSet_Ioo).2 (Eventually.of_forall fun r hr => by
+        have := (mem_ray_domain hR.le hn hm hp0.le hr).1; positivity)),
+      delayTime, setIntegral_rhoE hR.le hp0.le (fun r x => √(x ^ 2 - p ^ 2) / r),
+      ← integral_const_mul]
+    congr 1; congr 1; ext r; ring
+  have hfin : ∫⁻ q in Ioo p P, L q ≠ ⊤ := by rw [htot]; exact ENNReal.ofReal_ne_top
+  have hae : ∀ᵐ q ∂(volume.restrict (Ioo p P)), (L q).toReal = rayAngle n R q := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioo] with q hq
+    rw [hLq q hq, rayAngle_eq_toReal hR.le hn (hp0.trans hq.1).le]
+  refine ⟨(integrable_toReal_of_lintegral_ne_top hLm.aemeasurable.restrict hfin).congr hae, ?_⟩
+  rw [← integral_congr_ae hae, integral_toReal hLm.aemeasurable.restrict
+    (ae_lt_top' hLm.aemeasurable.restrict hfin), htot,
+    ENNReal.toReal_ofReal (delayTime_nonneg hR.le hp0.le)]
+
+/-- **Benndorf's law** `dT = p dΔΘ`, in difference form. If the angle decreases in the ray
+parameter (no triplication), then for `p₂ < p₁` at which the time integrals are finite,
+`p₂ (ΔΘ₂ - ΔΘ₁) ≤ T₂ - T₁ ≤ p₁ (ΔΘ₂ - ΔΘ₁)`. -/
+theorem benndorf_law {n : ℝ → ℝ} {R p₁ p₂ : ℝ} (hR : 0 < R) (hn : ContinuousOn n (Icc 0 R))
+    (hm : StrictMonoOn (rho n) (Icc 0 R)) (hanti : AntitoneOn (rayAngle n R) (Ioo 0 (rho n R)))
+    (hp₂ : 0 < p₂) (h21 : p₂ < p₁) (hp₁ : p₁ < rho n R)
+    (hf₁ : timeL n R p₁ ≠ ⊤) (hf₂ : timeL n R p₂ ≠ ⊤) :
+    p₂ * (rayAngle n R p₂ - rayAngle n R p₁) ≤ rayTime n R p₂ - rayTime n R p₁ ∧
+      rayTime n R p₂ - rayTime n R p₁ ≤ p₁ * (rayAngle n R p₂ - rayAngle n R p₁) := by
+  have hp₁0 : 0 < p₁ := hp₂.trans h21
+  obtain ⟨hi₂, e₂⟩ := delayTime_eq_integral_rayAngle hR hn hm ⟨hp₂, h21.trans hp₁⟩
+  obtain ⟨-, e₁⟩ := delayTime_eq_integral_rayAngle hR hn hm ⟨hp₁0, hp₁⟩
+  have hii : IntervalIntegrable (rayAngle n R) volume p₂ (rho n R) :=
+    (intervalIntegrable_iff_integrableOn_Ioo_of_le (h21.trans hp₁).le).2 hi₂
+  have hi21 : IntervalIntegrable (rayAngle n R) volume p₂ p₁ :=
+    hii.mono_set (by
+      rw [uIcc_of_le h21.le, uIcc_of_le (h21.trans hp₁).le]; exact Icc_subset_Icc_right hp₁.le)
+  have hi1P : IntervalIntegrable (rayAngle n R) volume p₁ (rho n R) :=
+    hii.mono_set (by
+      rw [uIcc_of_le hp₁.le, uIcc_of_le (h21.trans hp₁).le]; exact Icc_subset_Icc_left h21.le)
+  rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le (h21.trans hp₁).le,
+    ← intervalIntegral.integral_add_adjacent_intervals hi21 hi1P] at e₂
+  rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hp₁.le] at e₁
+  have hmem : ∀ x ∈ Icc p₂ p₁, x ∈ Ioo 0 (rho n R) := fun x hx =>
+    ⟨hp₂.trans_le hx.1, hx.2.trans_lt hp₁⟩
+  have hlo : (p₁ - p₂) * rayAngle n R p₁ ≤ ∫ q in p₂..p₁, rayAngle n R q := by
+    have := intervalIntegral.integral_mono_on h21.le intervalIntegrable_const hi21
+      (fun x hx => hanti (hmem x hx) (hmem p₁ ⟨h21.le, le_rfl⟩) hx.2)
+    simpa [intervalIntegral.integral_const] using this
+  have hhi : ∫ q in p₂..p₁, rayAngle n R q ≤ (p₁ - p₂) * rayAngle n R p₂ := by
+    have := intervalIntegral.integral_mono_on h21.le hi21 intervalIntegrable_const
+      (fun x hx => hanti (hmem p₂ ⟨le_rfl, h21.le⟩) (hmem x hx) hx.1)
+    simpa [intervalIntegral.integral_const] using this
+  have t₁ := rayTime_eq_delay_add hR.le hn hm hp₁0 hf₁
+  have t₂ := rayTime_eq_delay_add hR.le hn hm hp₂ hf₂
+  constructor <;> nlinarith
+
+/-- The ratio `T / ΔΘ` lies between `p` and `ρ(R)² / p`. -/
+theorem rayTime_div_rayAngle_mem {n : ℝ → ℝ} {R p : ℝ} (hR : 0 < R)
+    (hn : ContinuousOn n (Icc 0 R)) (hm : StrictMonoOn (rho n) (Icc 0 R))
+    (hp : p ∈ Ioo 0 (rho n R)) (hfin : timeL n R p ≠ ⊤) (hA : 0 < rayAngle n R p) :
+    p ≤ rayTime n R p / rayAngle n R p ∧ rayTime n R p / rayAngle n R p ≤ rho n R ^ 2 / p := by
+  obtain ⟨hp0, hpP⟩ := hp
+  have hRmem : R ∈ Icc 0 R := ⟨hR.le, le_rfl⟩
+  have hc := rhoE_continuous hR.le hn
+  have hcm := hc.measurable
+  set S := Ioo (turn n R p) R with hS
+  set gT : ℝ → ℝ := fun r => 2 * rhoE n R r ^ 2 / (r * √(rhoE n R r ^ 2 - p ^ 2)) with hgT
+  set gA : ℝ → ℝ := fun r => 1 / (r * √(rhoE n R r ^ 2 - p ^ 2)) with hgA
+  have eT : rayTime n R p = ∫ r in S, gT r := by
+    rw [rayTime, setIntegral_rhoE hR.le hp0.le (fun r x => x ^ 2 / (r * √(x ^ 2 - p ^ 2))),
+      ← integral_const_mul]
+    simp_rw [← mul_div_assoc]
+    rfl
+  have eA : rayAngle n R p = 2 * p * ∫ r in S, gA r := by
+    rw [rayAngle, setIntegral_rhoE hR.le hp0.le (fun r x => 1 / (r * √(x ^ 2 - p ^ 2)))]
+  have hAi : IntegrableOn gA S := by
+    by_contra h
+    rw [eA, integral_undef h, mul_zero] at hA
+    exact lt_irrefl _ hA
+  have hle : ∀ r ∈ S, gT r ≤ 2 * rho n R ^ 2 * gA r := by
+    intro r hr
+    obtain ⟨hr0, hrI, hpr⟩ := mem_ray_domain hR.le hn hm hp0.le hr
+    have hρ : rhoE n R r ≤ rho n R := by rw [rhoE_eq hrI]; exact hm.monotoneOn hrI hRmem hr.2.le
+    have hb : 0 < √(rhoE n R r ^ 2 - p ^ 2) := sqrt_pos.2 (by nlinarith)
+    have hsq : rhoE n R r ^ 2 ≤ rho n R ^ 2 := pow_le_pow_left₀ (hp0.trans hpr).le hρ 2
+    simp only [hgT, hgA]
+    rw [mul_one_div]
+    exact div_le_div_of_nonneg_right (by linarith) (by positivity)
+  have hTm : Measurable gT := by fun_prop
+  have hTi : IntegrableOn gT S :=
+    Integrable.mono' (hAi.const_mul (2 * rho n R ^ 2)) hTm.aestronglyMeasurable
+      ((ae_restrict_iff' measurableSet_Ioo).2 (Eventually.of_forall fun r hr => by
+        obtain ⟨hr0, -, hpr⟩ := mem_ray_domain hR.le hn hm hp0.le hr
+        have hb : 0 < √(rhoE n R r ^ 2 - p ^ 2) := sqrt_pos.2 (by nlinarith)
+        rw [Real.norm_of_nonneg (by simp only [hgT]; positivity)]
+        exact hle r hr))
+  have hup : rayTime n R p ≤ rho n R ^ 2 / p * rayAngle n R p := by
+    rw [eT, eA]
+    calc ∫ r in S, gT r ≤ ∫ r in S, 2 * rho n R ^ 2 * gA r :=
+          setIntegral_mono_on hTi (hAi.const_mul _) measurableSet_Ioo hle
+      _ = rho n R ^ 2 / p * (2 * p * ∫ r in S, gA r) := by
+          rw [integral_const_mul]; field_simp
+  have t := rayTime_eq_delay_add hR.le hn hm hp0 hfin
+  have hD := delayTime_nonneg (n := n) hR.le hp0.le
+  constructor
+  · rw [le_div_iff₀ hA]; nlinarith
+  · rw [div_le_iff₀ hA]; linarith
+
+/-- **Boundary speed.** If the time integrals are finite and the angles positive near
+`p = ρ(R)`, then `T(p) / ΔΘ(p) → ρ(R)` as `p → ρ(R)⁻`: the data give `ρ(R)` without assuming
+it. -/
+theorem tendsto_rayTime_div_rayAngle {n : ℝ → ℝ} {R : ℝ} (hR : 0 < R)
+    (hn : ContinuousOn n (Icc 0 R)) (hm : StrictMonoOn (rho n) (Icc 0 R))
+    (hP : 0 < rho n R) (hfin : ∀ p ∈ Ioo 0 (rho n R), timeL n R p ≠ ⊤)
+    (hA : ∀ p ∈ Ioo 0 (rho n R), 0 < rayAngle n R p) :
+    Tendsto (fun p => rayTime n R p / rayAngle n R p) (𝓝[<] (rho n R)) (𝓝 (rho n R)) := by
+  have hup : Tendsto (fun p => rho n R ^ 2 / p) (𝓝[<] (rho n R)) (𝓝 (rho n R)) := by
+    have h : Tendsto (fun p => rho n R ^ 2 / p) (𝓝 (rho n R)) (𝓝 (rho n R ^ 2 / rho n R)) :=
+      tendsto_const_nhds.div tendsto_id hP.ne'
+    rw [show rho n R ^ 2 / rho n R = rho n R by field_simp] at h
+    exact h.mono_left nhdsWithin_le_nhds
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' (tendsto_nhdsWithin_of_tendsto_nhds
+    tendsto_id) hup ?_ ?_
+  · filter_upwards [Ioo_mem_nhdsLT hP] with p hp
+    exact (rayTime_div_rayAngle_mem hR hn hm hp (hfin p hp) (hA p hp)).1
+  · filter_upwards [Ioo_mem_nhdsLT hP] with p hp
+    exact (rayTime_div_rayAngle_mem hR hn hm hp (hfin p hp) (hA p hp)).2
 
 end MathlibExt.Analysis.Scattering.HerglotzBenndorfTravelTime
