@@ -38,3 +38,17 @@ It writes 90 MB parts + SHA256SUMS.parts + a SHA256SUMS line (the PC's layout, w
 checks the rejoin against the tgz, commits, pushes and reads back; last line `SHIPPED F T CID <sha256> parts=n tip=...`.
 Tested 2026-12-27 against a local origin: a 200 MB pack beside a whole tgz -> GATHER PASS, joined bytes identical,
 a rerun is a no-op; one byte changed in a part -> GATHER FAIL (BAD part sha).
+
+## From 12-28: packs go to the overflow repo (jaswal-sp4-data is near its size quota)
+Do not push new packs to jaswal-sp4-data. Attach ChironTheCentaur/jaswal-sp4-data-5 to your session (add_repo, push
+access), then for each finished cell:
+1. `ATL=$PWD JSD=<jsd checkout> LIST=<cells file> LOCAL=/home/user/w/pkpack bash <kit>/scripts/jaswal_c2820_rows/final/pack_local.sh`
+   (no rebuild, no push; last line PACKED ...; keep purge.py a no-op until this is done)
+2. `bash <kit>/scripts/jaswal_c2820_rows/pckeep/ship_ovf.sh /home/user/w/pkpack/<F>/<T>/<CID>.tgz <F> <T> <CID>`
+   Builds one parentless branch c2820/<F>_<T>_<CID> in an empty git init (never clone that repo), splits over 95 MB,
+   pushes, reads back every blob sha via gh api, and appends the location to BB7-rootb/c2820/OVERFLOW.txt.
+   Last line SHIPPED ...; REFUSED means that branch already holds something else (branches there cannot be deleted).
+final_2820.sh then needs `OVERFLOW="ovf5=https://github.com/ChironTheCentaur/jaswal-sp4-data-5.git"` and each
+OVERFLOW.txt branch in BRANCHES as `ovf5:<branch>`.
+Tested on a local bare repo: a 1-file and a 200 MB (3-part) pack shipped; a rerun is a no-op; a different pack for the
+same branch is REFUSED; gather_2820.py over ovf5:<branch> gives GATHER PASS with bytes equal to both tgz files.
