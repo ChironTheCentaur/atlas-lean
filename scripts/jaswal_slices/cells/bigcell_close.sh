@@ -74,7 +74,9 @@ for R in "$RUNS"/S*_T*/; do
   [ -n "$m" ] || case " ${RECLOSE:-} " in *" $n "*) ;; *) continue;; esac
   # readiness first, before any claim (12-28, ord4): the claim's settle wait on every not-ready PARTIAL made one scan
   # of ~100 batches cost over an hour with nothing built
-  rdy=1; for c in $m; do [ -f "$OUT/${SL}_${PC}_$c.done" ] && has_tgz "${SL}_${PC}_$c" || { rdy=0; break; }; done
+  # a built cell whose tar this box cannot reach is said (12-28, xusx: data repos not attached, batches skipped silently)
+  rdy=1; for c in $m; do [ -f "$OUT/${SL}_${PC}_$c.done" ] || { rdy=0; break; }
+    has_tgz "${SL}_${PC}_$c" || { rdy=0; echo "$b: $c is built but its tar is not reachable here (folder, MOVED2 repo access, sp4 pack)"; break; }; done
   [ $rdy = 1 ] || continue
   # local disk before the claim (12-28, 1dcTAX: disk full while restoring batch 366): CLOSE_DISK_MIN bytes (8 GB) plus
   # three times the batch's checkpoint tars (copied, unpacked, then built over) must be free where the tree is
