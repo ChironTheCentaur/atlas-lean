@@ -128,6 +128,13 @@ for R in "$RUNS"/S*_T*/; do
   GATE_FULL=${fg:-0} scripts/jaswal_slices/cells/run_piece3.sh "$DEP" "$REL" "$SL" "$TY" "$BR" "$CO" "$J" "$RUNS"; prc=$?
   touch "$sf"; wait "$sv"; rm -f "$sf"
   [ -f "$R/DONE" ] && [ -d "$R/ckpt" ] && bash scripts/jaswal_slices/cells/ckpt_cells.sh drop "$R" "$ROOT" "$SL" "$PC"
+  # a close that did not end DONE (PARTIAL, failed) leaves the batch's cells in this tree (DONE removes them, run_piece3):
+  # one last checkpoint save, and only if it succeeds the cell files go (12-28, g73y8fc: 7.6 GB left in the tree)
+  if [ ! -f "$R/DONE" ]; then DPc=MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2f/Slices/$SL/Cells
+    if bash scripts/jaswal_slices/cells/ckpt_cells.sh save "$R" "$ROOT" "$SL" "$PC" >> "$WORK/close_ckpt.log" 2>&1; then
+      rm -f "$DPc"/${PC}_e*.lean .lake/build/lib/lean/$DPc/${PC}_e*.* .lake/build/ir/$DPc/${PC}_e*.* 2>/dev/null
+      echo "$b: cells saved to the checkpoint and removed from this tree"
+    else echo "$b: last checkpoint save failed or skipped: cell files kept in this tree"; fi; fi
   [ $prc = 5 ] && date -u +%FT%TZ > "$RUNS/claims/$n.partial"
   [ $prc = 0 ] || [ $prc = 5 ] || date -u +%FT%TZ > "$RUNS/claims/$n.failed"
   echo "[$(date -u +%FT%TZ)] batch $n close end rc=$prc"; relc

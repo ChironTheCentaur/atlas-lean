@@ -193,6 +193,9 @@ awk -F'\t' 'FNR>1{print $1, $2, $3, $4}' "$CL4" "$CL" "$CL2" "$CL3" 2>/dev/null 
   # read back: the project folder can refuse new files silently once it is at its file limit (12-26)
   [ -s "$OUT/$K.done" ] && [ "$(cut -d' ' -f2 "$OUT/$K.done")" = "$(cat "$L/$C.ok")" ] && [ -s "$OUT/$K.tgz" ] ||
     { echo "[$(date -u +%FT%TZ)] $K: .done or .tgz did not read back from $OUT: STOPPED (project folder full?)"; exit 9; }
+  # the cell's build files are all in the read-back .tgz now: they leave this tree (12-28, g73y8fc: built cells and
+  # closes left 7.6 GB in the tree and the disk fell to 1.8 GB); a close of the batch restores them from the tar
+  xargs -r rm -f -- < "$L/files.list"
   # the work folder (about 15 files) becomes one tar, cloud-results/logs/<K>.<OWNER>.tgz (file-count limit)
   mkdir -p "$OUT/logs"; rm -f "$D"; tar czf "$OUT/logs/$K.$OWNER.tgz.tmp" -C "$OUT" "$K/$OWNER" &&
     mv "$OUT/logs/$K.$OWNER.tgz.tmp" "$OUT/logs/$K.$OWNER.tgz" && [ -s "$OUT/logs/$K.$OWNER.tgz" ] && rm -rf -- "${L:?}" &&
