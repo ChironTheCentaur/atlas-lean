@@ -47,4 +47,10 @@ run dup_ledger "FINAL FAIL ledger" R2820_ROOT=$T/root_d BRANCHES="good pc-result
 # batch with no MOVED line
 cp -r $T/root $T/root_m; : > $T/root_m/batches/MOVED.txt
 run no_moved "FINAL FAIL batches" R2820_ROOT=$T/root_m BRANCHES="good pc-results-x"
+# overflow repo: K3's pack only in a second repo, reached as ovf:<branch>
+git init -q --bare $T/ovf.git; git clone -q $T/ovf.git $T/ovf 2>/dev/null
+(cd $T/ovf && git config user.email t@t && git config user.name t && git checkout -q -b claude/x && set -- $K3 && mkdir -p c2820/out/$1/$2 && \
+  { mkdir -p $T/m; echo $3 > $T/m/$3.olean; tar czf c2820/out/$1/$2/$3.tgz -C $T/m $3.olean; } && git add c2820 && git commit -qm o && git push -q origin HEAD 2>/dev/null)
+run overflow_ok "FINAL STOPPED" BRANCHES="good ovf:claude/x" OVERFLOW="ovf=$T/ovf.git"
+run overflow_unnamed "FINAL FAIL gather" BRANCHES="good" OVERFLOW="ovf=$T/ovf.git"
 echo "TESTS $([ $BAD = 0 ] && echo PASS || echo FAIL)"

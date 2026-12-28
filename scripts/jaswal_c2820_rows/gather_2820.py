@@ -3,7 +3,8 @@
 
 usage: gather_2820.py LEDGER_DIR JSD OUT BRANCH [BRANCH ...] [--keep FILE] [--dry]
   JSD: a jaswal-sp4-data clone (partial clones are fine: blobs are fetched lazily by `git cat-file`).
-  BRANCH: remote branch names that hold c2820/out/<file>/<type>/<cid>.tgz (helpers) or
+  BRANCH: (REMOTE:BRANCH for a branch of an overflow repo that is a git remote REMOTE of JSD)
+          remote branch names that hold c2820/out/<file>/<type>/<cid>.tgz (helpers) or
           <cid>.tgz.partNN + SHA256SUMS(.parts) (the PC's split packs).
   --keep FILE: lines '<file> <type> <cid>' of cells whose outputs are already in the assembling checkout (the PC's
           37); they must NOT be in the ledger, and are counted in the census, not gathered.
@@ -32,8 +33,10 @@ PAT = re.compile(r'c2820/out/(F28_20_m[678])/(\d{3})/(T\d{3}_[0hm]{3}_j(?:n|\d+)
 found = {}   # key -> (branch, commit, {part or None: blob}, sums, partsums)
 bad = []
 for b in BR:
-    git('fetch', '-q', '--filter=blob:none', '--depth=1', 'origin', '+refs/heads/%s:refs/gather/%s' % (b, b))
-    c = git('rev-parse', 'refs/gather/%s' % b, text=True).strip()
+    rem, br = b.split(':', 1) if ':' in b else ('origin', b)   # REMOTE:BRANCH = a branch of another repo (a remote of JSD)
+    ref = 'refs/gather/%s' % b.replace(':', '/')
+    git('fetch', '-q', '--filter=blob:none', '--depth=1', rem, '+refs/heads/%s:%s' % (br, ref))
+    c = git('rev-parse', ref, text=True).strip()
     loc = {}
     sums = {}
     for line in git('ls-tree', '-r', c, '--', 'c2820/out', text=True).splitlines():

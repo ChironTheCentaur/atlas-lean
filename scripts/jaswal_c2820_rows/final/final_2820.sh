@@ -5,6 +5,7 @@
 #        W=<work dir> [LOCAL=<dir of PC-local packs, LOCAL/<file>/<type>/<cid>.tgz (pack_local.sh)>] bash final_2820.sh
 #   R2820_ROOT: the c2820 root (ledger/, batches/MOVED.txt); default the project folder.
 #   BRANCHES: jaswal-sp4-data branches holding c2820/out (default below, claude/project-thread- prefixed unless pc-*).
+#   OVERFLOW: 'name=url ...' other repos holding packs; their branches go in BRANCHES as name:branch.
 #   STOP=assemble: stop before assemble_c2820.sh (for the planted tests).
 # Steps (each must pass, else FINAL FAIL <step>; the last line is FINAL PASS <Rows sha256 digest> or FINAL FAIL):
 #   L. the ledger: no duplicate key, and the LOCAL pack set is a subset of it (sets, never sizes).
@@ -19,7 +20,11 @@ ATL=${ATL:?}; JSD=${JSD:?}; W=${W:?}; LOCAL=${LOCAL:-}
 H=$(cd "$(dirname "$0")" && pwd); G=$(dirname $H)
 R=${R2820_ROOT:-/mnt/project-files/board-1215-sidework/BB7-rootb/c2820}; LED=$R/ledger
 BRANCHES=${BRANCHES:-"837y4h x78xs6 9703wc xrdmyh 73y8fc cspgu2 sgoqlv cvsse3 3l9asu b79ewx xoblxi kg25kq pc-results-c2820pc2 pc-results-c2820mmm"}
-BR=""; for b in $BRANCHES; do case $b in pc-*|*/*) BR="$BR $b";; *) BR="$BR claude/project-thread-$b";; esac; done
+BR=""; for b in $BRANCHES; do case $b in *:*|pc-*|*/*) BR="$BR $b";; *) BR="$BR claude/project-thread-$b";; esac; done
+# OVERFLOW="name=url ...": overflow repos (jaswal-sp4-data near its quota) added as remotes of JSD; name their branches
+# in BRANCHES as name:branch. Batch tars stay in jaswal-sp4-data (MOVED.txt names its commits).
+for o in ${OVERFLOW:-}; do n=${o%%=*}; u=${o#*=}
+  git -C $JSD remote get-url $n >/dev/null 2>&1 && git -C $JSD remote set-url $n $u || git -C $JSD remote add $n $u; done
 mkdir -p $W; LOG=$W/final.log
 fail() { echo "FINAL FAIL $1" | tee -a $LOG; exit 1; }
 echo "FINAL start $(date -u +%FT%TZ) branches:$BR" | tee $LOG
