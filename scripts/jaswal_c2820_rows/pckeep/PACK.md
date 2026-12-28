@@ -48,6 +48,8 @@ access), then for each finished cell:
    Builds one parentless branch c2820/<F>_<T>_<CID> in an empty git init (never clone that repo), splits over 95 MB,
    pushes, reads back every blob sha via gh api, and appends the location to BB7-rootb/c2820/OVERFLOW.txt.
    Last line SHIPPED ...; REFUSED means that branch already holds something else (branches there cannot be deleted).
+   Check OVERFLOW.txt before shipping: a rerun with the same tgz is a no-op, but a repacked tgz is not byte-identical
+   (tar/gzip times), so it is REFUSED; the recorded first ship stands and nothing needs redoing.
 final_2820.sh then needs `OVERFLOW="ovf5=https://github.com/ChironTheCentaur/jaswal-sp4-data-5.git"` and each
 OVERFLOW.txt branch in BRANCHES as `ovf5:<branch>`.
 Tested on a local bare repo: a 1-file and a 200 MB (3-part) pack shipped; a rerun is a no-op; a different pack for the
