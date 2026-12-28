@@ -27,6 +27,10 @@ for cid in $(awk -F'\t' '$2=="OK"{print $1}' "$DUMP"); do
   if [ ! -f "$LOG/$cid.ok" ] || [ "$(cat "$LOG/$cid.ok")" != "$(sha256sum "$f" | cut -c1-64)" ]; then bad=$((bad+1)); echo "- cell $cid: NOT BOUND"; fi
 done
 echo "1. cells bound to their checked bytes: $((n-bad))/$n"; [ $bad -eq 0 ] || fail=1
+# split cells' part modules first, one lean at a time (12-28, batch 136: lake built 4 parts of two split cells two at
+# a time at 6-7 GB each and both were killed in a 15 GB box); a part that is built is a quick replay
+for pf in $(ls "$DP"/Cells/"${PC}"_e*_[DPR]*.lean 2>/dev/null | grep -v '_P[0-9]*C[0-9]' | sort); do
+  pm=$(basename "$pf" .lean); kl "$S/part_$pm.log" lake build "$MP.Cells.$pm" || echo "($(date -u +%T) part $pm did not build alone; the piece build below retries it)" >&2; done
 kl "$S/build.log" lake build "$MP.Pieces.$PC"; rc=$?
 if [ $rc -eq 0 ] && ! grep -q "^error" "$S/build.log"; then echo "2a. piece module builds: PASS"; else echo "2a. piece module builds: FAIL"; fail=1; fi
 printf 'import %s.Pieces.%s\n#print axioms %s.Pieces.%s.dep\n#print axioms %s.Pieces.%s.piece\n' "$MP" "$PC" "$NS" "$PC" "$NS" "$PC" > "$S/Ax.lean"
