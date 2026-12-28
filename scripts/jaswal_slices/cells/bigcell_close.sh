@@ -149,6 +149,10 @@ for R in "$RUNS"/S*_T*/; do
     else echo "$b: last checkpoint save failed or skipped: cell files kept in this tree"; fi; fi
   [ $prc = 5 ] && date -u +%FT%TZ > "$RUNS/claims/$n.partial"
   [ $prc = 0 ] || [ $prc = 5 ] || { date -u +%FT%TZ > "$RUNS/claims/$n.failed"; [ -f "$R/DONE" ] || touch "$R/PARTIAL"; }
+  # a close that DEFERs the very cells it brought in (12-28, ladder batch 323: 5 restored cloud cells DEFERred, the batch
+  # still "closable", and the loop closed it again 90 s later, ~50 min a pass) counts as failed: RECLOSE retries it
+  if [ $prc = 5 ] && [ ! -f "$R/DONE" ]; then dfr=; for c in $m; do grep -q "^$c DEFER " "$R/cells.out" 2>/dev/null && dfr="$dfr $c"; done
+    [ -n "$dfr" ] && { echo "$(date -u +%FT%TZ) restored cells DEFERred:$dfr" > "$RUNS/claims/$n.failed"; echo "$b: restored cells DEFERred:$dfr (claims/$n.failed)"; }; fi
   [ -f "$R/DONE" ] && rm -f "$R/PARTIAL" "$RUNS/claims/$n.partial"
   echo "[$(date -u +%FT%TZ)] batch $n close end rc=$prc"; relc
 done
