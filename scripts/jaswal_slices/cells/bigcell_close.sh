@@ -54,6 +54,11 @@ get_tgz() { [ -f "$OUT/$1.tgz" ] && { echo "$OUT/$1.tgz"; return 0; }; mkdir -p 
   if [ ! -s "$CT/$1.tgz" ]; then mfetch; git -C "$SP4" show "$MB:$MP/$1.tgz" > "$CT/$1.tgz.tmp" 2>/dev/null &&
     [ "$(git hash-object "$CT/$1.tgz.tmp")" = "$(git -C "$SP4" rev-parse "$MB:$MP/$1.tgz")" ] && mv "$CT/$1.tgz.tmp" "$CT/$1.tgz" ||
     { rm -f "$CT/$1.tgz.tmp"; return 1; }; fi; echo "$CT/$1.tgz"; }
+# GET_ONLY="<K> ...": fetch each cell tar the way a close does (folder, else its MOVED2 repo by gh api with every part's
+# git sha and the whole tar's size and sha256 checked, else the jaswal-sp4-data mirror), print the result, exit
+if [ -n "${GET_ONLY:-}" ]; then rc=0; for K in $GET_ONLY; do
+    if p=$(get_tgz "$K"); then echo "GOT $K sha256=$(sha "$p") bytes=$(stat -c %s "$p") moved2=$(m2row "$K" | cut -f2,5 | tr '\t' ' ') path=$p"
+    else echo "FAILED $K (moved2 row: $(m2row "$K" | cut -f5,6 | tr '\t' ' '))"; rc=1; fi; done; exit $rc; fi
 nclosed=0
 for R in "$RUNS"/S*_T*/; do
   [ -n "${MAXCLOSE:-}" ] && [ "$nclosed" -ge "$MAXCLOSE" ] && { echo "MAXCLOSE=$MAXCLOSE batches started: stopping"; break; }
