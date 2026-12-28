@@ -155,7 +155,9 @@ awk -F'\t' 'FNR>1{print $1, $2, $3, $4}' "$CL4" "$CL" "$CL2" "$CL3" 2>/dev/null 
   # a cell built on an earlier run reports its kept PASS line (PASSREC); one built before that record existed has none,
   # so its .ok is dropped and it is built again rather than failed as a bare SKIP
   [ -f "$L/$C.ok" ] && [ ! -s "$L/$C.pass" ] && rm -f "$L/$C.ok"
-  PASSREC=1 SPLIT_HEAVY=$([ "$MF" -gt "${CLOUD3_MAXF:-20000}" ] && echo "${CLOUD4_HEAVY:-2000}" || echo "${SPLIT_HEAVY:-6000}") \
+  # REDO_DEFER=1 (12-28): build_cells' cached DEFER line (LOG/<cid>.defer) is for sweep restarts; here it replayed a
+  # pre-chunk kit's DEFER of S2440 T001_b1_k001 e183_c1 on the chunk kit from the same work dir, with no build tried
+  REDO_DEFER=1 PASSREC=1 SPLIT_HEAVY=$([ "$MF" -gt "${CLOUD3_MAXF:-20000}" ] && echo "${CLOUD4_HEAVY:-2000}" || echo "${SPLIT_HEAVY:-6000}") \
   SHARE=0 CORNERS=1 EVAL=1 DONELIST= SPLIT=1 SPLIT_EST=0 SPLIT_TRIES=1 SPLIT_MAXF=$([ "${CHUNK_MAXF:-0}" -gt 0 ] && echo "${CLOUD4_MAXF:-40000}" || { [ "$CL3" = /dev/null ] && echo "${CLOUD_MAXF:-17576}" || echo "${CLOUD3_MAXF:-20000}"; }) \
     bash scripts/jaswal_slices/cells/build_cells.sh "$D" "$SL" "$PC" "$TY" 1 "$L" > "$L/cells.out" 2>&1
   f=$DP/Cells/${PC}_$C.lean; line=$(grep "^$C " "$L/cells.out" | tail -1)
