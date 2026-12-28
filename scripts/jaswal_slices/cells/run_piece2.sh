@@ -15,8 +15,10 @@ R=$RUNS/${SL}_$PC; mkdir -p "$R" "$DP/Cells" "$DP/Pieces" scratch
 CLS=$(echo "${TY#t}" | sed 's/./&,/g; s/,$//')
 echo "[$(date -u +%T)] $SL $PC: table"
 # an empty table file (12-26, shard 3: written as 0 bytes while the disk was full, then "built" with no definitions and
-# the dump failed) is regenerated, not reused
-if [ ! -s "$DP/Cells/$PC.lean" ]; then
+# the dump failed) is regenerated, not reused; so is a table module left in the tree by an earlier build of this batch
+# into another RUNS (12-28 pilot 2: no table.json in the new R, the share step did not run, wraps built as hosts):
+# the table is reused only when this R holds the table.json it was generated with
+if [ ! -s "$DP/Cells/$PC.lean" ] || [ ! -s "$R/table.json" ]; then
   python3 -I scripts/jaswal_slices/cells/gen_cells.py "$DEP" "$REL" "$TY" "$BR" "$CO" "$R/table.json" \
     --lean "$DP/Cells/$PC.lean" --ns "$NS.Cells.$PC" --mod "$MP.Cells.$PC" || exit 1
 fi
