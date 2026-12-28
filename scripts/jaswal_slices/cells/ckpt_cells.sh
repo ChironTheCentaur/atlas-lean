@@ -47,10 +47,10 @@ if [ "$OP" = save ]; then
   # cap over all batches, held under one lock so two helpers cannot both pass it
   exec 6> "$(dirname "$R")/.ckpt_cap.lock"; flock 6
   u=$(ckpt_mb); nw=$(( ($(stat -c %s "$o.tmp") + 1048575) / 1048576 ))
-  # 12-28: cap 2048 -> 8192 MB (closes copy big-cell cloud tars into their checkpoints: 3.4 GB in 7 closing batches), and
+  # 12-28: cap 2048 -> 8192 -> 16384 MB (8.4 GB live at 11-12Z skipped 3 saves with 13 GiB free) (closes copy big-cell cloud tars into their checkpoints: 3.4 GB in 7 closing batches), and
   # the real limit is the folder's free space: with a fresh FOLDER_FREE (bigcell/FOLDER_FREE, under 2 h old) a save must
   # leave CKPT_FREE_MIN_MB (6144, above the runners' 4 GiB pause line) free
-  why=; [ $(( ${u:-0} + nw )) -gt "${CKPT_CAP_MB:-8192}" ] && why="live checkpoints $u MB + $nw MB > cap ${CKPT_CAP_MB:-8192} MB"
+  why=; [ $(( ${u:-0} + nw )) -gt "${CKPT_CAP_MB:-16384}" ] && why="live checkpoints $u MB + $nw MB > cap ${CKPT_CAP_MB:-16384} MB"
   FF=${FOLDER_FREE_FILE:-$(dirname "$(dirname "$R")")/bigcell/FOLDER_FREE}
   if [ -z "$why" ] && read -r fb ft < "$FF" 2>/dev/null && [[ $fb =~ ^[0-9]+$ ]] && fs=$(date -d "$ft" +%s 2>/dev/null) &&
      [ $(( $(date +%s) - fs )) -lt 7200 ] && [ $(( fb / 1048576 - nw )) -lt "${CKPT_FREE_MIN_MB:-6144}" ]; then
