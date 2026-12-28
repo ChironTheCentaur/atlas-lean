@@ -21,3 +21,16 @@ R2820_MAXBOXES=3000000 nohup bash <kit>/scripts/jaswal_c2820_rows/pckeep/big_rer
 the project folder (`BB7-rootb/c2820/ledger/<writer>.jsonl`) and a batch tar on your branch (MOVED.txt line). Report
 OK/FAIL counts, your branch and tip, your writer id. A FAIL or a 137 on every try: report it with its log, it goes to
 the PC. A box/tight search over 1 h: report it (restart rule).
+
+## Searches side by side, builds one at a time (2026-12-28, for the PC's long near-tight / full-box cells)
+
+`R2820_PHASE=gen` runs only the dump and the box search of each listed cell (`cell_driver_pk.py --gen-only`): it
+writes `<R2820_WORK>/cells/<F>_<T>/<base>.lean` + `.json` and a marker `<base>.gen.ok` (sha256 of the dump chunk and
+of the generated module), and no ledger record. Several gen lanes (one list each, same ATLAS and R2820_WORK) can run
+at once: the search is one core and ~100 MB. A restarted gen lane skips cells whose marker already matches.
+`R2820_PHASE=build` then runs split + build + ledger + move per cell, reusing the search when the marker matches
+(`REUSE-GEN` in the log); if the marker is missing or the files differ it searches first, as before.
+`R2820_NOPURGE=1` skips purge.py, so outputs stay for the pack step or a local assembly.
+Tested (`test_phase.sh`, one real cell m6 111 T111_000_jn_c0, isolated ROOT/WORK, local origin): PHASE=all vs
+gen + gen (0 s, no search) + build: equal module sha256 sets and equal box stats; a line appended to the generated
+module after gen -> build prints "gen.ok does not match" and searches again (same sha as the reference).

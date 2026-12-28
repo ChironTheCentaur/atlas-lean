@@ -11,6 +11,10 @@
 # (< 1 h). The .big marker stays: the PC list is left as it is until the whole set is rebuilt.
 # big_rerun_pk.sh: big_rerun.sh (837y4h b8650dfd2) with the second-sweep box cap from R2820_MAXBOXES and the generator
 # kit from R2820_GEN (default $ATLAS/scripts/jaswal_rootb_cut), for the 37 PC_KEEP cells.
+# R2820_PHASE (pckeep, 2026-12-28): all (default: as before) | gen: dump + box search only (cell_driver_pk.py
+# --gen-only), so several lists can search side by side in one tree | build: split + build + ledger + move, reusing
+# a finished search (--reuse-gen; no marker: it searches first). R2820_NOPURGE=1 skips purge.py (keep the outputs
+# for the pack step / a local assembly). Per-cell dump scratch files, so parallel gen lanes never share one.
 # usage: big_rerun_pk.sh LIST RESULTS_CHECKOUT    LIST lines: "FILE TYPE CID [EGROUP]" (e.g. "F28_20_m8 000 T000_mm0_j01_c0")
 set -u
 GEN=${R2820_GEN:-${ATLAS:-/home/user/atlas-lean}/scripts/jaswal_rootb_cut}; LIST=$1; RES=$2
@@ -33,16 +37,18 @@ while read -r F T C E; do
   if [ ! -s $d.gz ]; then
     TI=$(python3 -c "print({'000':0,'001':1,'011':2,'111':3}['$T'])")
     sed -e "s/CELLIMPORT/$B.$F.Cut.L$T/" -e "s/CELLNS/D4Packing.CasePairs.RootB.Cells.$F.L$T/" \
-        -e "s/TYPEIDX/$TI/" -e "s/DATAMOD/$F/g" $GEN/DumpCell.lean > scratch/Dump_${F}_$T.lean
-    DUMP_ONLY=$C DUMP_OUT=$d lake env lean --run scratch/Dump_${F}_$T.lean > $d.log 2>&1
+        -e "s/TYPEIDX/$TI/" -e "s/DATAMOD/$F/g" $GEN/DumpCell.lean > scratch/Dump_${F}_${T}_$C.lean
+    DUMP_ONLY=$C DUMP_OUT=$d lake env lean --run scratch/Dump_${F}_${T}_$C.lean > $d.log 2>&1
     grep -q '^END' $d && grep -q "^$C	OK" $d || { echo "DUMPFAIL $F $T $C"; rm -f $d; continue; }
     gzip -1 -c $d > $d.gz.part && mv $d.gz.part $d.gz && rm -f $d
   fi
-  python3 -I $GEN/cell_driver.py $F $T --only $C --dump $d.gz
+  PH=${R2820_PHASE:-all}; CD=$(dirname "$(readlink -f "$0")")/cell_driver_pk.py
+  if [ $PH = gen ]; then R2820_GEN=$GEN python3 -I $CD $F $T --only $C --dump $d.gz --gen-only; continue; fi
+  R2820_GEN=$GEN python3 -I $CD $F $T --only $C --dump $d.gz $([ $PH = build ] && echo --reuse-gen)
   if python3 -I -c "import sys; sys.path.insert(0, '$GEN'); import ledger; sys.exit(0 if ledger.is_done('$F', '$T', '$C') else 1)"; then
     rm -f $d.gz
     bash $GEN/move_batches.sh "$RES" || { echo "MOVE FAILED: stopping (the batch tar stays in ROOT/batches)"; exit 4; }
-    python3 -I $GEN/purge.py | tail -1   # free the disk: finished cells' build outputs (a 14 GB swapfile filled it, 12-26)
+    [ "${R2820_NOPURGE:-0}" = 1 ] || python3 -I $GEN/purge.py | tail -1   # free the disk: finished cells' build outputs (a 14 GB swapfile filled it, 12-26)
   fi
 done < "$LIST"
 echo ALLDONE
