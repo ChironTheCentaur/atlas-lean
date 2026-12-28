@@ -102,7 +102,9 @@ PYEOF
   [ -d "$R/ckpt" ] && bash scripts/jaswal_slices/cells/ckpt_cells.sh drop "$R" "$ROOT" "$SL" "$PC"   # build checkpoint: not needed once DONE
   # keep the table and piece modules (committed) and the sha manifest (R/done.tsv, and the .ok files in R/cells.tgz); cell modules regenerate
   # byte for byte from the dump, so the local copies and build outputs go
-  rm -f "$DP"/Cells/${PC}_e*.lean .lake/build/lib/lean/$DP/Cells/${PC}_e*.* .lake/build/ir/$DP/Cells/${PC}_e*.* 2>/dev/null
+  # find, not a glob (12-28, l223 batch 398: ~13,400 paths passed the argument limit, rm failed silently, 4.8 GB stayed)
+  find "$DP/Cells" -maxdepth 1 -type f -name "${PC}_e*.lean" -delete 2>/dev/null
+  for d in .lake/build/lib/lean/$DP/Cells .lake/build/ir/$DP/Cells; do [ -d "$d" ] && find "$d" -maxdepth 1 -type f -name "${PC}_e*.*" -delete; done
   rm -f "${WORK:-/home/user/work}/cells/${SL}_$PC.tsv"
   [ -d "$L" ] && rm -rf "$L"
   cat "$R/DONE"
