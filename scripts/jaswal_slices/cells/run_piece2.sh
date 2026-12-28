@@ -51,10 +51,20 @@ for o in "$R"/e*_c*.ok; do [ -f "$o" ] || continue; c=$(basename "$o" .ok)      
   grep -q "^$c " "$R/done.tsv" 2>/dev/null || echo "$c $(cat "$o")" >> "$R/done.tsv"; done
 for g in "$R"/e*_c*.json "$R"/e*_c*.log "$R"/e*_c*.gen "$R"/e*_c*.ok; do [ -f "$g" ] && mv -f "$g" "$L/"; done
 [ -d "$R/share" ] && rm -rf "$R/share"
-[ -f "$R/done.tsv" ] && while read -r c h; do [ -n "$h" ] && echo "$h" > "$L/$c.ok"; done < "$R/done.tsv"
 # built cells of an earlier container (ckpt_cells.sh, saved every 20 min by ckpt_loop.sh): restored when their .lean
 # matches done.tsv, so build_cells.sh SKIPs them instead of rebuilding (lake replays them)
 [ -s "$R/ckpt/index.tsv" ] && bash scripts/jaswal_slices/cells/ckpt_cells.sh restore "$R" "$ROOT" "$SL" "$PC"
+# one done.tsv line per cell (12-28, batch 136: e11_c0 had 4 lines, its checkpointed source and 3 regenerations with
+# the 78d0faf72ef heartbeat lines; the last line went into .ok, so every restored older cell was regenerated and rebuilt):
+# a cell with several shas keeps the one whose built .lean is in the tree, else its last; then .ok from that line
+if [ -f "$R/done.tsv" ]; then
+  awk '/^#/{print; next} NF>=2{if(!($1 in s)){o[++n]=$1}; s[$1]=s[$1]" "$2} END{for(i=1;i<=n;i++) print o[i] s[o[i]]}' "$R/done.tsv" |
+  while read -r c hs; do case $c in "#"*) echo "$c${hs:+ $hs}"; continue;; esac
+    k=${hs##* }; f=$DP/Cells/${PC}_$c.lean
+    if [ "$hs" != "$k" ] && [ -f "$f" ] && [ -f ".lake/build/lib/lean/$DP/Cells/${PC}_$c.olean" ]; then
+      cur=$(sha256sum "$f" | cut -c1-64); case " $hs " in *" $cur "*) k=$cur;; esac; fi
+    echo "$c $k"; done > "$R/done.tsv.one" && [ -s "$R/done.tsv.one" ] && mv "$R/done.tsv.one" "$R/done.tsv"
+  while read -r c h; do case $c in "#"*) continue;; esac; [ -n "$h" ] && echo "$h" > "$L/$c.ok"; done < "$R/done.tsv"; fi
 cp "$R/table.json" "$L/table.json"
 # a restart keeps the earlier lines (their CPU counts in DONE) in cells.prev
 [ -s "$R/cells.out" ] && cat "$R/cells.out" >> "$R/cells.prev"
