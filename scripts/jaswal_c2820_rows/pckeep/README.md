@@ -70,3 +70,10 @@ in flight, and a rerun with a larger `--maxboxes` redoes only the capped subtree
 `SUB i path boxes N fail N maxdepth N sec N`. The `fail` count lumps the depth limit together with the box cap: once the
 cap is hit, every open box after it counts as a fail. test_gen_par.sh also checks the checkpoint: a fresh run, a full reuse,
 and a planted wrong path that must not be reused.
+
+### --wextra (12-29)
+`--wextra K` adds K bits to every field (cfg W = Br + max(shape) + 2 + K; the default 0 leaves output byte-identical).
+This makes room for M leaves whose multiplier has a large denominator: leafM needs T = den·O + num·(K−O) < 2^(W−1), so
+den is limited to about 2^(W−B−2). Pair it with a larger --Cm. Lean's `Cfg.Good` only asks B + n + 2 ≤ W, and a tree
+that checks at width W also checks at any larger width, so subtrees checkpointed at the old width stay valid.
+The Lean build is still the check.

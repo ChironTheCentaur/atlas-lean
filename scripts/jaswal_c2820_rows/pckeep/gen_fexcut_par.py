@@ -40,6 +40,7 @@ ap.add_argument('--plant', default='')
 ap.add_argument('--chunk', type=int, default=500)
 ap.add_argument('--maxboxes', type=int, default=40000)  # give up (exit 2) past this many boxes
 ap.add_argument('--stats', default='')
+ap.add_argument('--wextra', type=int, default=0)  # extra field bits (12-29): room for M leaves with a large den (leafM needs T < 2^(W-1)); Lean's Cfg.Good only asks B + n + 2 <= W
 ap.add_argument('--egroup', type=float, default=6e7)  # elevation cost budget per group (n0 n1 n2 F); 0 = one level
 args = ap.parse_args()
 
@@ -349,7 +350,7 @@ class Eng:
         return ((den * x + num * (self.R * K - y) + self.R * ((1 << (self.W - 1)) - T)) & self.guard) == self.guard
 
 
-WR = Br + max(shape) + 2
+WR = Br + max(shape) + 2 + args.wextra
 EN = Eng(shape, Br, WR)
 x_tot = EN.pack(xroot)
 
