@@ -30,25 +30,19 @@ example {p₀ q : ℝ} (hp₀ : p₀ ∈ Ioo (1 : ℝ) (3 * exp (-1))) (hq : q �
 
 /-- `n(r) = r` in `B_1`: the ray with parameter `1/2` turns by `arccos (1/2) = π/3`. -/
 example : rayAngle (fun r => r) 1 (1 / 2) = π / 3 := by
-  rw [rayAngle_id ⟨by norm_num, by norm_num⟩, ← Real.cos_pi_div_three]
+  rw [rayAngle_rIndex ⟨by norm_num, by norm_num⟩, ← Real.cos_pi_div_three]
   exact Real.arccos_cos (by positivity) (by linarith [Real.pi_pos])
 
 /-- The two media of the different-shells witness have different `ρ` on the shell. -/
 example : rho (fun _ => (1 : ℝ)) (3 / 4) ≠ rho (fun r => r) (3 / 4) := by
-  rw [rho_id]; simp [rho]; norm_num
+  rw [rho_rIndex]; simp [rho]; norm_num
 
-/-- Different-shells witness at the matched radii `r₂ = 9/10`, `r₁ = r₂² = 81/100`. -/
-example : ∃ p_c ∈ Ioo (max (rho (fun _ => (1 : ℝ)) (1 / 2)) (rho (fun r => r) (1 / 2)))
-      (rho (fun _ => (1 : ℝ)) 1), ∀ p₀ ∈ Ioo p_c (rho (fun _ => (1 : ℝ)) 1), ∀ {δ : ℝ}, 0 < δ →
-      16 * δ < 1 * min (rayAngle (fun _ => (1 : ℝ)) 1 p₀) (rayAngle (fun r => r) 1 p₀) ^ 2 →
-      (∀ x : E3, ‖x‖ = 1 → ∀ y : E3, ‖y‖ = 1 →
-        angle x y < min (rayAngle (fun _ => (1 : ℝ)) 1 p₀) (rayAngle (fun r => r) 1 p₀) →
-        |radialBdryDist (fun _ => (1 : ℝ)) 1 x y - radialBdryDist (fun r => r) 1 x y| ≤ δ) →
-      p₀ < 81 / 100 →
-      |Real.log ((9 / 10) / (81 / 100))| ≤ √(2 * (2 * √(1 * δ)) / (81 / 100)) := by
-  obtain ⟨p_c, hp_c, h⟩ := different_shells_example
-  exact ⟨p_c, hp_c, fun p₀ hp₀ δ hδ hs hd hp => h p₀ hp₀ hδ hs hd (by norm_num) (by norm_num)
-    (by norm_num) hp⟩
+/-- In the different-shells witness the conclusion is not trivially true: matched radii
+`r₁ = r₂²` with `r₂ ∈ (1/2, 1)` give `log (r₂ / r₁) ≠ 0`. -/
+example {r₂ : ℝ} (hr₂ : r₂ ∈ Ioo (1 / 2 : ℝ) 1) : Real.log (r₂ / r₂ ^ 2) ≠ 0 := by
+  have h0 : 0 < r₂ := by linarith [hr₂.1]
+  rw [show r₂ / r₂ ^ 2 = r₂⁻¹ by field_simp, Real.log_inv, neg_ne_zero]
+  exact (Real.log_neg h0 hr₂.2).ne
 
 /--
 info: 'MathlibExt.Analysis.Scattering.HerglotzOuterShellWaveguideRealization3D.exists_clairaut_curve_ge_turn' depends on axioms: [propext,
@@ -114,32 +108,32 @@ info: 'MathlibExt.Analysis.Scattering.HerglotzOuterShellWaveguideRealization3D.i
 #guard_msgs in #print axioms isOuterShell_of_simple
 
 /--
-info: 'MathlibExt.Analysis.Scattering.HerglotzOuterShellWaveguideRealization3D.rho_id' depends on axioms: [propext,
+info: 'MathlibExt.Analysis.Scattering.HerglotzOuterShellWaveguideRealization3D.rho_rIndex' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
-#guard_msgs in #print axioms rho_id
+#guard_msgs in #print axioms rho_rIndex
 
 /--
-info: 'MathlibExt.Analysis.Scattering.HerglotzOuterShellWaveguideRealization3D.turn_id' depends on axioms: [propext,
+info: 'MathlibExt.Analysis.Scattering.HerglotzOuterShellWaveguideRealization3D.turn_rIndex' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
-#guard_msgs in #print axioms turn_id
+#guard_msgs in #print axioms turn_rIndex
 
 /--
-info: 'MathlibExt.Analysis.Scattering.HerglotzOuterShellWaveguideRealization3D.rayAngle_id' depends on axioms: [propext,
+info: 'MathlibExt.Analysis.Scattering.HerglotzOuterShellWaveguideRealization3D.rayAngle_rIndex' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
-#guard_msgs in #print axioms rayAngle_id
+#guard_msgs in #print axioms rayAngle_rIndex
 
 /--
-info: 'MathlibExt.Analysis.Scattering.HerglotzOuterShellWaveguideRealization3D.isOuterShell_id' depends on axioms: [propext,
+info: 'MathlibExt.Analysis.Scattering.HerglotzOuterShellWaveguideRealization3D.isOuterShell_rIndex' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
-#guard_msgs in #print axioms isOuterShell_id
+#guard_msgs in #print axioms isOuterShell_rIndex
 
 /--
 info: 'MathlibExt.Analysis.Scattering.HerglotzOuterShellWaveguideRealization3D.different_shells_example' depends on axioms: [propext,

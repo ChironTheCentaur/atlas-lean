@@ -20,7 +20,8 @@ radius `0 < rw ≤ rs` with
 * **deep crossing:** `rayTime(q) ≤ 2 ∫_{rw}^R n` for the shell rays used;
 * no ray turning by `π` or more.
 A slow core alone does not suffice: `n` continuous forces `ρ(0) = 0`, so the band cannot reach the
-centre, and a curve dipping below `rw` is controlled only by the deep-crossing bound.
+centre, and a curve dipping below `rw` is controlled only by the deep-crossing bound. With
+`rw = rs` the band is empty and the class is D17's collar dominance condition.
 
 Proof (`radialBdryDist_eq_rayTime_of_waveguide`), by the smallest radius `r₀` of a competing curve:
 `r₀ ≥ rs`, D7's shell bound; `rw < r₀ < rs`, the calibration `radialLen_ge_of_rho_ge` at
@@ -34,7 +35,9 @@ Witnesses. D7's Gerver–Markushevich family `wgN b` is in the class with `rw = 
 (`wgN_realizes_of_waveguide`), independently of D7's closed-form distance; any two such cores
 have the same shell, so the stability bound for them is trivially true. A pair with DIFFERENT
 shells, `n ≡ 1` against `n(r) = r` in `B_1` (`ρ = r` against `ρ = r²`, ray angles `2 arccos p`
-and `arccos p`, `rayAngle_id`), is `different_shells_example`: there the bound is not vacuous.
+and `arccos p`, `rayAngle_rIndex`), is `different_shells_example`: there `log (r₂ / r₁) ≠ 0`, so its
+conclusion is not trivially true. That its hypotheses (distances within `δ` and `16 δ < T²`) can
+hold together for this pair is NOT proved here.
 Neither medium of that pair has a slow band; its realization step uses D17's boundary collar
 (`exists_collar_stability_outerShell_3D`), not the waveguide theorem. -/
 
@@ -711,9 +714,10 @@ theorem wgN_realizes_of_waveguide {b : ℝ → ℝ} (hbc : Continuous b) (hb1 : 
 
 /-! ## Witness with different shells: `n ≡ 1` against `n(r) = r` in `B_1`
 
-Here the shells differ (`ρ₁ = r`, `ρ₂ = r²`, same `ρ(1) = 1`), so the conclusion is not vacuous:
-with `ρ₁(r₁) = ρ₂(r₂) = p` one has `r₂ = √p ≠ p = r₁`, and the bound
-`|log (1 / √p)| ≤ √(4 √δ / p)` is a lower bound on how far apart the boundary distances are. The
+Here the shells differ (`ρ₁ = r`, `ρ₂ = r²`, same `ρ(1) = 1`), so the conclusion is not trivially
+true: with `ρ₁(r₁) = ρ₂(r₂) = p` one has `r₂ = √p ≠ p = r₁` and `log (r₂ / r₁) ≠ 0`. That the
+hypotheses can hold together for this pair is not proved here; the collar depth `p_c` is at least
+`√3 / 2` (the collar of `n ≡ 1` on `[1/2, 1]` needs `2 √(1 - p²) < 1`). The
 realization hypotheses are discharged in a boundary collar (D17's
 `exists_collar_stability_outerShell_3D`); neither medium has a slow band. -/
 
@@ -738,11 +742,11 @@ theorem isOuterShell_of_simple {n : ℝ → ℝ} {rs R : ℝ}
     angle_cont := h.angle_cont.mono hsub
     angle_tendsto_zero := h.angle_tendsto_zero }
 
-theorem rho_id (r : ℝ) : rho (fun r => r) r = r ^ 2 := by simp [rho, sq]
+theorem rho_rIndex (r : ℝ) : rho (fun r => r) r = r ^ 2 := by simp [rho, sq]
 
-theorem turn_id {p : ℝ} (hp : p ∈ Icc (0 : ℝ) 1) : turn (fun r => r) 1 p = √p := by
+theorem turn_rIndex {p : ℝ} (hp : p ∈ Icc (0 : ℝ) 1) : turn (fun r => r) 1 p = √p := by
   have : {r | r ∈ Icc (0 : ℝ) 1 ∧ rho (fun r => r) r ≤ p} = Icc 0 √p := by
-    ext r; simp only [rho_id, mem_ofPred_eq, mem_Icc]
+    ext r; simp only [rho_rIndex, mem_ofPred_eq, mem_Icc]
     constructor
     · rintro ⟨⟨h0, _⟩, h⟩; exact ⟨h0, (Real.le_sqrt h0 hp.1).2 h⟩
     · rintro ⟨h0, h⟩
@@ -753,9 +757,10 @@ theorem turn_id {p : ℝ} (hp : p ∈ Icc (0 : ℝ) 1) : turn (fun r => r) 1 p =
 
 /-- For `n(r) = r` in `B_1` (`ρ = r²`), `ΔΘ(p) = arccos p`: the integrand is the derivative of
 `r ↦ arccos (p / r²)`. -/
-theorem rayAngle_id {p : ℝ} (hp : p ∈ Ioo (0 : ℝ) 1) : rayAngle (fun r => r) 1 p = arccos p := by
-  rw [rayAngle, turn_id ⟨hp.1.le, hp.2.le⟩]
-  simp only [rho_id]
+theorem rayAngle_rIndex {p : ℝ} (hp : p ∈ Ioo (0 : ℝ) 1) :
+    rayAngle (fun r => r) 1 p = arccos p := by
+  rw [rayAngle, turn_rIndex ⟨hp.1.le, hp.2.le⟩]
+  simp only [rho_rIndex]
   have hs0 : 0 < √p := sqrt_pos.2 hp.1
   have hs1 : √p < 1 := by
     have := Real.sqrt_lt_sqrt hp.1.le hp.2; rwa [Real.sqrt_one] at this
@@ -803,14 +808,14 @@ theorem rayAngle_id {p : ℝ} (hp : p ∈ Ioo (0 : ℝ) 1) : rayAngle (fun r => 
   rw [hval, hFd]
   simp only [div_one, one_pow, sq_sqrt hp.1.le, div_self hp.1.ne', arccos_one, sub_zero]
 
-theorem isOuterShell_id : IsOuterShellHerglotzRadial (fun r => r) (1 / 2) 1 := by
+theorem isOuterShell_rIndex : IsOuterShellHerglotzRadial (fun r => r) (1 / 2) 1 := by
   have hA : ∀ q ∈ Ioo (rho (fun r => r) (1 / 2)) (rho (fun r => r) 1),
       rayAngle (fun r => r) 1 q = arccos q := fun q hq => by
-    rw [rho_id, rho_id] at hq
-    exact rayAngle_id ⟨by linarith [hq.1], by simpa using hq.2⟩
+    rw [rho_rIndex, rho_rIndex] at hq
+    exact rayAngle_rIndex ⟨by linarith [hq.1], by simpa using hq.2⟩
   have hI : ∀ q ∈ Ioo (rho (fun r => r) (1 / 2)) (rho (fun r => r) 1), q ∈ Icc (-1 : ℝ) 1 :=
     fun q hq => by
-      rw [rho_id, rho_id] at hq
+      rw [rho_rIndex, rho_rIndex] at hq
       exact ⟨by linarith [hq.1], by have := hq.2; norm_num at this; linarith⟩
   exact {
     cont := continuousOn_id
@@ -825,12 +830,12 @@ theorem isOuterShell_id : IsOuterShellHerglotzRadial (fun r => r) (1 / 2) 1 := b
     angle_cont := (continuous_arccos.continuousOn).congr fun q hq => hA q hq
     angle_tendsto_zero := by
       have hsub : Ioo (1 / 4 : ℝ) 1 ∈ 𝓝[<] (rho (fun r => r) 1) := by
-        rw [rho_id, one_pow]; exact Ioo_mem_nhdsLT (by norm_num)
+        rw [rho_rIndex, one_pow]; exact Ioo_mem_nhdsLT (by norm_num)
       have hc : Tendsto arccos (𝓝[<] (rho (fun r => r) 1)) (𝓝 0) := by
-        rw [rho_id, one_pow, ← arccos_one]
+        rw [rho_rIndex, one_pow, ← arccos_one]
         exact continuous_arccos.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
       refine hc.congr' (Filter.eventually_of_mem hsub fun q hq => (hA q ?_).symm)
-      rw [rho_id, rho_id]; norm_num; exact hq }
+      rw [rho_rIndex, rho_rIndex]; norm_num; exact hq }
 
 /-- **Witness with different shells.** `n₁ ≡ 1` and `n₂(r) = r` on `B_1 ⊂ ℝ³`, shells `[1/2, 1]`,
 `M = 1`: there is a collar depth `p_c` such that for every `p₀ ∈ (p_c, 1)` boundary distances within
@@ -848,12 +853,12 @@ theorem different_shells_example :
   have h₁ := isOuterShell_of_simple (isSimpleHerglotzRadial_one (R := 1) one_pos)
     (by norm_num : (0 : ℝ) < 1 / 2) (by norm_num)
   obtain ⟨p_c, hp_c, hall⟩ := exists_collar_stability_outerShell_3D (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num) h₁ isOuterShell_id (by rw [rho_one, rho_id]; norm_num)
+    (by norm_num) (by norm_num) h₁ isOuterShell_rIndex (by rw [rho_one, rho_rIndex]; norm_num)
   refine ⟨p_c, hp_c, fun p₀ hp₀ => ?_⟩
   intro r₁ r₂ δ hδ hsmall hdist hr₁ hr₂ hs hpr
   have hp₀1 : p₀ < 1 := by have := hp₀.2; rwa [rho_one] at this
   have hp₀0 : 0 < p₀ := by
-    have := hp_c.1; rw [rho_one, rho_id] at this
+    have := hp_c.1; rw [rho_one, rho_rIndex] at this
     linarith [hp₀.1, le_max_left (1 / 2 : ℝ) ((1 / 2) ^ 2)]
   have hL₁ : ∀ q ∈ Ioo p₀ (rho (fun _ => (1 : ℝ)) 1), ∀ q' ∈ Ioo p₀ (rho (fun _ => (1 : ℝ)) 1),
       |q - q'| ≤ 1 * |rayAngle (fun _ => (1 : ℝ)) 1 q - rayAngle (fun _ => (1 : ℝ)) 1 q'| := by
@@ -864,11 +869,11 @@ theorem different_shells_example :
   have hL₂ : ∀ q ∈ Ioo p₀ (rho (fun r => r) 1), ∀ q' ∈ Ioo p₀ (rho (fun r => r) 1),
       |q - q'| ≤ 1 * |rayAngle (fun r => r) 1 q - rayAngle (fun r => r) 1 q'| := by
     intro q hq q' hq'
-    rw [rho_id, one_pow] at hq hq'
-    rw [rayAngle_id ⟨hp₀0.trans hq.1, hq.2⟩, rayAngle_id ⟨hp₀0.trans hq'.1, hq'.2⟩, one_mul]
+    rw [rho_rIndex, one_pow] at hq hq'
+    rw [rayAngle_rIndex ⟨hp₀0.trans hq.1, hq.2⟩, rayAngle_rIndex ⟨hp₀0.trans hq'.1, hq'.2⟩, one_mul]
     exact abs_sub_le_abs_arccos_sub ⟨by linarith [hq.1], hq.2.le⟩ ⟨by linarith [hq'.1], hq'.2.le⟩
   have := hall p₀ hp₀ (r₁ := r₁) (r₂ := r₂) one_pos hδ hsmall hL₁ hL₂ hdist hr₁ hr₂
-    (by rw [rho_one, rho_id, hs]) (by rw [rho_one]; exact hpr)
+    (by rw [rho_one, rho_rIndex, hs]) (by rw [rho_one]; exact hpr)
   rwa [rho_one] at this
 
 end MathlibExt.Analysis.Scattering.HerglotzOuterShellWaveguideRealization3D
