@@ -68,6 +68,18 @@ example (x : E3) (hx : x ∈ shellNbhd (1 / 2) 1) :
     inner ℝ (shellTangential (fun _ : E3 => u₀) 1 x) x = 0 :=
   shellTangential_tangential (by norm_num) (by norm_num) contDiffOn_const hx
 
+/-- The constant-form witness in `ℝ³`: `ω ≡ t e₀`, whose gauge has an angular part; its gauged
+form is non-zero at `e₁ / 2` and obeys the conclusion. -/
+example (ε' : ℝ) (hε' : 0 < ε') : ∃ δ₀ > 0, ∃ t > 0, ∃ δ : ℝ, 0 ≤ δ ∧ δ ≤ δ₀ ∧
+    ‖shellTangential (fun _ : E3 => t • u₀) 1 ((1 / 2 : ℝ) • u₁)‖ = t * 1 / (1 / 2) ∧
+    ∀ x : E3, 1 / 2 ≤ ‖x‖ → ‖x‖ ≤ 1 →
+      ‖shellTangential (fun _ : E3 => t • u₀) 1 x‖ ≤ ε' * (quadIndex 1 0 ‖x‖ ^ 2 * ‖x‖) := by
+  obtain ⟨δ₀, hδ₀, t, ht, δ, hδ, hδδ₀, -, -, -, -, -, -, hn, hc⟩ :=
+    constForm_shell_gauge_example (V := E3) (r₀ := 1 / 2) (a := u₀) (b := u₁) one_pos
+      ⟨by norm_num, by norm_num⟩ (by simp) (by simp) (by simp [EuclideanSpace.inner_single_left])
+      ε' hε'
+  exact ⟨δ₀, hδ₀, t, ht, δ, hδ, hδδ₀, hn, hc⟩
+
 /--
 info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzOneFormShellXRayStability3D.isOpen_shellNbhd' depends on axioms: [propext,
  Classical.choice,
@@ -277,3 +289,73 @@ info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzOneFormShellXRayStability3D.
  Quot.sound]
 -/
 #guard_msgs in #print axioms rotRadField_shell_gauge_example
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzOneFormShellXRayStability3D.shellGauge_const' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms shellGauge_const
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzOneFormShellXRayStability3D.hasFDerivAt_shellGauge_const' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms hasFDerivAt_shellGauge_const
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzOneFormShellXRayStability3D.shellTangential_const' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms shellTangential_const
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzOneFormShellXRayStability3D.planeComp_constGauged' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms planeComp_constGauged
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzOneFormShellXRayStability3D.abs_inv_sq_sub_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms abs_inv_sq_sub_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzOneFormShellXRayStability3D.planeComp_constGauged_bound_lip' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms planeComp_constGauged_bound_lip
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzOneFormShellXRayStability3D.planeComp_constGauged_circle' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms planeComp_constGauged_circle
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzOneFormShellXRayStability3D.constGauged_hasOneFormJacksonBound' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms constGauged_hasOneFormJacksonBound
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzOneFormShellXRayStability3D.constForm_oneForm_data_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms constForm_oneForm_data_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzOneFormShellXRayStability3D.constForm_shell_gauge_example' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms constForm_shell_gauge_example
