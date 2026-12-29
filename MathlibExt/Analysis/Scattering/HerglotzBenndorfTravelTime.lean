@@ -21,13 +21,16 @@ The radial ray integrals of `HerglotzWaveguideRayData`, with the delay time
 * `delayTime_eq_integral_rayAngle`: `delayTime(p) = ∫_p^{ρ(R)} ΔΘ(q) dq` (Tonelli again).
 * `benndorf_law`: Benndorf's law `dT = p dΔΘ` in difference form, when `ΔΘ` decreases in `p`
   (no triplication): `p₂ (ΔΘ₂ - ΔΘ₁) ≤ T₂ - T₁ ≤ p₁ (ΔΘ₂ - ΔΘ₁)` for `p₂ < p₁`.
-* `tendsto_rayTime_div_rayAngle`: `T(p) / ΔΘ(p) → ρ(R)` as `p → ρ(R)⁻`, so the data give the
-  boundary value `ρ(R)`.
+* `tendsto_rayTime_div_rayAngle`: `T(p) / ΔΘ(p) → ρ(R)` as `p → ρ(R)⁻`: the boundary value
+  `ρ(R) = R n(R)` is the grazing limit of the data.
 
 Not covered: Benndorf's law through the inverse function `p(ΔΘ)` (it needs `ΔΘ` continuous, for
 example `n` of class `C¹`), and uniqueness from the time-versus-angle curve alone.
 
-Classical (Benndorf 1906, Herglotz 1907). These are statements about the ray INTEGRALS: nothing
+Classical (Benndorf 1905–1906, Herglotz 1907). The delay time and the `τ`–`p` route are those of
+Gerver–Markushevich (Geophys. J. R. astr. Soc. 11 (1966) 165–173) and Bessonova, Fishman, Ryaboy
+and Sitnikova, "The tau method for inversion of travel times — I" (Geophys. J. R. astr. Soc. 36
+(1974) 377–398). These are statements about the ray INTEGRALS: nothing
 here derives them from the geodesics of `n(r)² |dx|²` in 3D. -/
 
 set_option autoImplicit false
@@ -40,7 +43,8 @@ open MeasureTheory Set Real Filter Topology
 open MathlibExt.Analysis.Scattering.HerglotzWaveguideRayData
 open scoped ENNReal
 
-/-- The delay-time (intercept-time) ray integral. -/
+/-- The delay-time (intercept-time) ray integral `τ(p)` (the `τ` of the tau method:
+Gerver–Markushevich 1966; Bessonova et al. 1974). -/
 def delayTime (n : ℝ → ℝ) (R p : ℝ) : ℝ :=
   2 * ∫ r in Ioo (turn n R p) R, √(rho n r ^ 2 - p ^ 2) / r
 
@@ -730,8 +734,8 @@ theorem rayTime_div_rayAngle_mem {n : ℝ → ℝ} {R p : ℝ} (hR : 0 < R)
   · rw [div_le_iff₀ hA]; linarith
 
 /-- **Boundary speed.** If the time integrals are finite and the angles positive near
-`p = ρ(R)`, then `T(p) / ΔΘ(p) → ρ(R)` as `p → ρ(R)⁻`: the data give `ρ(R)` without assuming
-it. -/
+`p = ρ(R)`, then `T(p) / ΔΘ(p) → ρ(R)` as `p → ρ(R)⁻`: the boundary value `ρ(R) = R n(R)` is the
+grazing limit of the data. -/
 theorem tendsto_rayTime_div_rayAngle {n : ℝ → ℝ} {R : ℝ} (hR : 0 < R)
     (hn : ContinuousOn n (Icc 0 R)) (hm : StrictMonoOn (rho n) (Icc 0 R))
     (hP : 0 < rho n R) (hfin : ∀ p ∈ Ioo 0 (rho n R), timeL n R p ≠ ⊤)
