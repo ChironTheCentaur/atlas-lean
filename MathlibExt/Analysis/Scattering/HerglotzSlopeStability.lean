@@ -24,12 +24,17 @@ the order relation `IsAngleSlope`: `θ < ΔΘ(q) ↔ q < pθ(θ)`. For the trave
 * `abs_log_le_of_travelTime`: with the Landau squeeze of `HerglotzWiechertStability`,
   travel-time curves within `δ` give `|log (r₂ / r₁)| ≤ √(4 √(M δ) / p) = 2 (M δ)^{1/4} / √p`.
 
-Classical on paper. Not covered here: the step from the 3D boundary distance `radialBdryDist` to
-`D(θ)` and to `IsAngleSlope`, which needs the module of atlas-lean #1476. -/
+* The homogeneous ball `n ≡ 1` (`isAngleSlope_one`, `rayAngle_one`, `timeL_one_ne_top`, ...)
+  satisfies every hypothesis set here, so none is vacuous.
+
+All bounds are at matched levels `ρ₁(r₁) = ρ₂(r₂) = p` and degenerate like `p^{-1/2}` toward the
+centre. Classical on paper (Abel 1826, Herglotz 1907). Not covered here: the boundary-distance form,
+that is deriving `D(θ)` and `IsAngleSlope` from the 3D boundary distance `radialBdryDist`, which
+needs the module of atlas-lean #1476. -/
 
 @[expose] public noncomputable section
 
-namespace MathlibExt.Analysis.Scattering.HerglotzBoundaryStability
+namespace MathlibExt.Analysis.Scattering.HerglotzSlopeStability
 
 open MeasureTheory Set Real Filter Topology
 open MathlibExt.Analysis.Scattering.HerglotzWaveguideRayData
@@ -321,7 +326,10 @@ theorem abs_index_sub_le_of_slope {n₁ n₂ pθ₁ pθ₂ : ℝ → ℝ} {R r�
 
 /-- **From noisy travel-time curves**, with D5's Landau squeeze: if `D₁, D₂` with slopes
 `p₁, p₂` (antitone, `M`-Lipschitz) are within `δ` on `(0, π)` and `16 δ < M π²`, then
-`|log (r₂ / r₁)| ≤ √(4 √(M δ) / p) = 2 (M δ)^{1/4} / √p`. -/
+`|log (r₂ / r₁)| ≤ √(4 √(M δ) / p) = 2 (M δ)^{1/4} / √p`. Here `D₁, D₂` are any functions whose
+derivatives are the slopes `pθ₁, pθ₂`; that they are the travel-time curves of `n₁, n₂`, and that
+the slopes are antitone and `M`-Lipschitz, are hypotheses, not derived (the derivation from
+`radialBdryDist` is in #1476). -/
 theorem abs_log_le_of_travelTime {n₁ n₂ D₁ D₂ pθ₁ pθ₂ : ℝ → ℝ} {R r₁ r₂ M δ : ℝ}
     (hn₁ : ContinuousOn n₁ (Icc 0 R)) (hn₂ : ContinuousOn n₂ (Icc 0 R))
     (hm₁ : StrictMonoOn (rho n₁) (Icc 0 R)) (hm₂ : StrictMonoOn (rho n₂) (Icc 0 R))
@@ -340,4 +348,94 @@ theorem abs_log_le_of_travelTime {n₁ n₂ D₁ D₂ pθ₁ pθ₂ : ℝ → �
   abs_log_le_of_slope hn₁ hn₂ hm₁ hm₂ hr₁ hr₂ hs hP hg₁ hg₂ hA₁ hA₂
     (abs_slope_sub_le_landau hM hδ hsmall hD₁ hD₂ ha₁ ha₂ hL₁ hL₂ hclose)
 
-end MathlibExt.Analysis.Scattering.HerglotzBoundaryStability
+/-! ## Witness: the homogeneous ball
+
+For `n ≡ 1` on `[0, R]`: `ρ = r`, `ΔΘ(p) = 2 arccos (p / R)`, the times are finite, and the slope
+`pθ θ = R cos (θ / 2)` (the derivative of the chord length `2 R sin (θ / 2)`) is in the order
+relation `IsAngleSlope`. So every hypothesis set above, and those of `benndorf_law` and
+`tendsto_rayTime_div_rayAngle`, is satisfiable. -/
+
+theorem rho_one (r : ℝ) : rho (fun _ => (1 : ℝ)) r = r := by simp [rho]
+
+theorem turn_one {R p : ℝ} (hp : p ∈ Icc 0 R) : turn (fun _ => (1 : ℝ)) R p = p := by
+  have : {r | r ∈ Icc 0 R ∧ rho (fun _ => (1 : ℝ)) r ≤ p} = Icc 0 p := by
+    ext r; simp only [rho_one, mem_ofPred_eq, mem_Icc]
+    constructor
+    · rintro ⟨⟨h0, _⟩, h⟩; exact ⟨h0, h⟩
+    · rintro ⟨h0, h⟩; exact ⟨⟨h0, h.trans hp.2⟩, h⟩
+  rw [turn, this, csSup_Icc hp.1]
+
+theorem rayAngle_one {R p : ℝ} (hp : p ∈ Ioo 0 R) :
+    rayAngle (fun _ => (1 : ℝ)) R p = 2 * arccos (p / R) := by
+  rw [rayAngle, turn_one ⟨hp.1.le, hp.2.le⟩]
+  simp only [rho_one]
+  rw [integral_weight_two hp.1 hp.2.le]
+  field_simp [hp.1.ne']
+
+theorem continuousOn_one (R : ℝ) : ContinuousOn (fun _ => (1 : ℝ)) (Icc 0 R) :=
+  continuousOn_const
+
+theorem strictMonoOn_rho_one (R : ℝ) : StrictMonoOn (rho fun _ => (1 : ℝ)) (Icc 0 R) :=
+  fun x _ y _ h => by simpa [rho_one] using h
+
+theorem rayAngle_one_pos {R p : ℝ} (hp : p ∈ Ioo 0 R) : 0 < rayAngle (fun _ => (1 : ℝ)) R p := by
+  rw [rayAngle_one hp]
+  exact mul_pos two_pos (arccos_pos.2 ((div_lt_one (hp.1.trans hp.2)).2 hp.2))
+
+theorem rayAngle_one_le_pi {R p : ℝ} (hp : p ∈ Ioo 0 R) : rayAngle (fun _ => (1 : ℝ)) R p ≤ π := by
+  rw [rayAngle_one hp]
+  have := arccos_le_pi_div_two.2 (div_nonneg hp.1.le (hp.1.trans hp.2).le)
+  linarith
+
+theorem antitoneOn_rayAngle_one (R : ℝ) :
+    AntitoneOn (rayAngle (fun _ => (1 : ℝ)) R) (Ioo 0 (rho (fun _ => (1 : ℝ)) R)) := by
+  rw [rho_one]
+  intro x hx y hy hxy
+  rw [rayAngle_one hx, rayAngle_one hy]
+  have hR : 0 < R := hx.1.trans hx.2
+  have hmem : ∀ z ∈ Ioo 0 R, z / R ∈ Icc (-1 : ℝ) 1 := fun z hz =>
+    ⟨by have := div_pos hz.1 hR; linarith, (div_le_one hR).2 hz.2.le⟩
+  have := strictAntiOn_arccos.antitoneOn (hmem x hx) (hmem y hy)
+    (div_le_div_of_nonneg_right hxy hR.le)
+  linarith
+
+theorem timeL_one_ne_top {R q : ℝ} (hq : q ∈ Ioo 0 R) : timeL (fun _ => (1 : ℝ)) R q ≠ ⊤ := by
+  have hq0 := hq.1
+  have hF : ∀ r ∈ Ioo q R, HasDerivAt (fun r => 2 * √(r ^ 2 - q ^ 2))
+      (2 * r / √(r ^ 2 - q ^ 2)) r := by
+    intro r hr
+    have hpos : 0 < r ^ 2 - q ^ 2 := by nlinarith [hr.1]
+    have := ((hasDerivAt_pow 2 r).sub_const (q ^ 2)).sqrt hpos.ne' |>.const_mul 2
+    refine this.congr_deriv ?_
+    have : 0 < √(r ^ 2 - q ^ 2) := sqrt_pos.2 hpos
+    simp only [Nat.cast_ofNat, Nat.add_one_sub_one, pow_one]
+    field_simp
+  have hI : IntegrableOn (fun r => 2 * r / √(r ^ 2 - q ^ 2)) (Ioc q R) :=
+    intervalIntegral.integrableOn_deriv_of_nonneg (by fun_prop) (fun r hr => hF r hr)
+      (fun r hr => by have := hq0.trans hr.1; positivity)
+  rw [timeL, turn_one ⟨hq0.le, hq.2.le⟩]
+  rw [setLIntegral_congr_fun measurableSet_Ioo
+    (g := fun r => ENNReal.ofReal (2 * r / √(r ^ 2 - q ^ 2))) (fun r hr => by
+      have hr0 : 0 < r := hq0.trans hr.1
+      rw [rhoE_eq ⟨hr0.le, hr.2.le⟩, rho_one]
+      congr 1; field_simp)]
+  rw [← ofReal_integral_eq_lintegral_ofReal (hI.mono_set Ioo_subset_Ioc_self)
+    ((ae_restrict_iff' measurableSet_Ioo).2 (Eventually.of_forall fun r hr => by
+      have := hq0.trans hr.1; positivity))]
+  exact ENNReal.ofReal_ne_top
+
+theorem isAngleSlope_one {R : ℝ} (hR : 0 < R) :
+    IsAngleSlope (fun _ => (1 : ℝ)) R (fun θ => R * cos (θ / 2)) := by
+  intro q hq θ hθ
+  rw [rho_one] at hq
+  rw [rayAngle_one hq]
+  have hx : q / R ∈ Icc (-1 : ℝ) 1 :=
+    ⟨by have := div_pos hq.1 hR; linarith, (div_le_one hR).2 hq.2.le⟩
+  have h1 : θ / 2 ∈ Icc 0 π := ⟨by linarith [hθ.1], by linarith [hθ.2, pi_pos]⟩
+  have h2 : arccos (q / R) ∈ Icc 0 π := ⟨arccos_nonneg _, arccos_le_pi _⟩
+  have key := strictAntiOn_cos.lt_iff_gt h2 h1
+  rw [cos_arccos hx.1 hx.2] at key
+  rw [show θ < 2 * arccos (q / R) ↔ θ / 2 < arccos (q / R) by constructor <;> intro h <;> linarith,
+    ← key, div_lt_iff₀ hR, mul_comm]
+
+end MathlibExt.Analysis.Scattering.HerglotzSlopeStability

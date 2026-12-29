@@ -15,18 +15,20 @@ classical ray integrals, both over `turn n R p < r < R`, are the angle
 `rayAngle n R p = 2p ∫ dr / (r √(ρ² - p²))` and the time
 `rayTime n R p = 2 ∫ ρ² dr / (r √(ρ² - p²))`.
 
-* `abel_kernel_eq_pi`: `∫_s^u 2p / (√(p² - s²) √(u² - p²)) dp = π`.
+* `abel_kernel_eq_pi`: `∫_s^u 2p / (√(p² - s²) √(u² - p²)) dp = π`, the kernel identity behind
+  Abel's integral equation (N. H. Abel, J. reine angew. Math. 1 (1826) 153–157).
 * `herglotz_wiechert_inversion`: when `ρ` is strictly increasing (Herglotz's condition),
   `log (R / r₀) = π⁻¹ ∫_{ρ(r₀)}^{ρ(R)} rayAngle(p) / √(p² - ρ(r₀)²) dp`.
 * `rayAngle_determines_index`: so the angle data determine `n` on `[0, R]`
-  (Herglotz 1907, Wiechert 1910).
+  (G. Herglotz, Phys. Z. 8 (1907) 145–147; E. Wiechert and L. Geiger 1910).
 * `waveguide_blind_zone`: without Herglotz's condition two different continuous media can have the
   same angle and time data for every `p` (a low-velocity layer, after Gerver–Markushevich 1966);
   so `herglotz_condition_needed`.
 
 All of this is classical. These are statements about the ray INTEGRALS: nothing here derives them
-from the geodesics of `n(r)² |dx|²` in 3D, and the Benndorf relation `T'(p) = p ΔΘ'(p)`
-(uniqueness from the times alone) is not covered. -/
+from the geodesics of `n(r)² |dx|²` in 3D. `rayAngle` and `rayTime` are Bochner integrals (`0` where
+the `r`-integral diverges), and the theorems hold with that reading. Uniqueness from the times and
+Benndorf's relation are in `HerglotzBenndorfTravelTime`. -/
 
 set_option autoImplicit false
 
@@ -113,7 +115,7 @@ theorem abel_kernel_integrableOn {s u : ℝ} (hs : 0 ≤ s) :
   intervalIntegral.integrableOn_deriv_of_nonneg (abelF_continuous s u).continuousOn
     (fun _ hp => abelF_hasDerivAt hs hp) (fun _ hp => abel_kernel_nonneg hs hp)
 
-/-- The Abel kernel integrates to `π`. -/
+/-- The Abel kernel integrates to `π` (Abel 1826). -/
 theorem abel_kernel_eq_pi {s u : ℝ} (hs : 0 ≤ s) (hsu : s < u) :
     ∫ p in s..u, 2 * p / (√(p ^ 2 - s ^ 2) * √(u ^ 2 - p ^ 2)) = π := by
   have hsq : s ^ 2 < u ^ 2 := by nlinarith
