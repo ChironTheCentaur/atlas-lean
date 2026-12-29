@@ -9,6 +9,8 @@ public import MathlibExt.Analysis.Scattering.CurvedHerglotzOneFormXRayStability3
 
 /-! # Stability of the curved 1-form X-ray transform on a shell, for every `C¹` 1-form
 
+(with size hypotheses on its shell-gauged form)
+
 `CurvedHerglotzOneFormXRayStability3D` (D16e) proves stability for TANGENTIAL 1-forms on the
 ball. On the ball that class does not cover every gauge class: D8's kernel is `dφ` with `φ = 0`
 on the boundary, and for a constant form no continuous tangential form has the same data. On the
@@ -32,8 +34,14 @@ stability with every hypothesis on the shell.
   tangency assumed) with data at most `ρ(r₀) δ` on the minimizing curves inside the shell and
   size hypotheses on `ω̃`: `‖ω̃ x‖ ≤ ε n(‖x‖)² ‖x‖` on the shell, i.e. `ω` is within
   `ε n² ‖x‖` of the exact form `-∇φ`. The size hypotheses on `ω̃` cost one angular derivative
-  of `ω`.
-* `rotRadField_shell_gauge_example`: a witness. `ω = ε (⟨x, a⟩ b - ⟨x, b⟩ a) + x` is NOT
+  of `ω`: a finite Lipschitz bound on `ω̃` needs roughly `ω ∈ C^{1,1}`, and for a merely `C¹`
+  form the hypotheses may fail, so the theorem then says nothing.
+* `constForm_shell_gauge_example`: a witness on exactly the form D16e cannot reach. `ω ≡ t a`
+  (constant) has gauge `φ = t (R - ‖x‖) ⟨x̂, a⟩`, which has an angular part, and gauged form
+  `(t R/‖x‖)(a - ⟨x̂, a⟩ x̂)` (`shellTangential_const`), whose plane components are degree-one
+  trigonometric polynomials on circles; it meets every hypothesis of the headline with a
+  non-zero gauged form.
+* `rotRadField_shell_gauge_example`: a second witness. `ω = ε (⟨x, a⟩ b - ⟨x, b⟩ a) + x` is NOT
   tangential (`⟨ω x, x⟩ = ‖x‖²`); its gauged form is the rotation, and it meets every
   hypothesis of the headline with `δ ≤ δ₀` and a non-zero gauged form.
 
@@ -1373,7 +1381,9 @@ form `ω̃ = shellTangential ω R = ω + ∇φ` (`φ` the shell gauge, `φ = 0` 
 the same data) has plane components bounded by `G`, `L`-Lipschitz and of Jackson class
 `(A, σ)` in every plane: `‖ω̃ x‖ ≤ ε n(‖x‖)² ‖x‖` on the shell. So on the shell `ω` is within
 `ε n² ‖x‖` of the exact form `-∇φ`. The size hypotheses are on `ω̃`, which involves one angular
-derivative of `ω`. -/
+derivative of `ω`: a finite Lipschitz constant `L` for `ω̃` needs the first angular derivatives
+of `ω` to be Lipschitz (roughly `ω ∈ C^{1,1}`), and for a merely `C¹` form the hypotheses can
+fail, so the theorem then says nothing. -/
 theorem curved_herglotz_oneForm_shell_gauge_stability {n : ℝ → ℝ} {R r₀ : ℝ} (hR : 0 < R)
     (h : IsC2SimpleHerglotzRadial n R) (hr₀ : r₀ ∈ Ioo 0 R) (G L A σ : ℝ) (hσ : 1 < σ)
     (hS : 0 < L + G) :
@@ -1617,6 +1627,342 @@ theorem rotRadField_shell_gauge_example {R r₀ : ℝ} (hR : 0 < R) (hr₀ : r�
       module
     rw [this, norm_smul, hb, mul_one, Real.norm_of_nonneg (by positivity)]
   exact ⟨δ₀, hδ₀, ε, hε, δ, hδ, hδδ₀, hcd, hnt, hG, hL, hJk, hdata, hnorm,
+    hmain ω δ hcd hG hL hJk hdata hδ hδδ₀⟩
+
+/-! ### A constant-form witness: the gauge's angular derivative is used -/
+
+omit [CompleteSpace V] in
+theorem shellGauge_const {e : V} {R : ℝ} (x : V) :
+    shellGauge (fun _ : V => e) R x = (R / ‖x‖ - 1) * inner ℝ e x := by
+  simp only [shellGauge, intervalIntegral.integral_const, sub_zero, smul_eq_mul]
+  rw [shellDir, real_inner_smul_right, one_mul]
+
+omit [CompleteSpace V] in
+theorem hasFDerivAt_shellGauge_const {e : V} {R : ℝ} {x : V} (hx : x ≠ 0) :
+    HasFDerivAt (shellGauge (fun _ : V => e) R)
+      ((R / ‖x‖ - 1) • innerSL ℝ e +
+        (inner ℝ e x) • ((-(R / ‖x‖ ^ 3)) • innerSL ℝ x)) x := by
+  have hx0 : 0 < ‖x‖ := norm_pos_iff.2 hx
+  have hs : (0 : ℝ) < ‖x‖ ^ 2 := by positivity
+  have hsq : √(‖x‖ ^ 2) = ‖x‖ := Real.sqrt_sq (norm_nonneg x)
+  have hd1 : HasDerivAt (fun s : ℝ => R * (√s)⁻¹ - 1)
+      (R * (-(1 / (2 * √(‖x‖ ^ 2))) / (√(‖x‖ ^ 2)) ^ 2)) (‖x‖ ^ 2) :=
+    (((Real.hasDerivAt_sqrt hs.ne').inv (by rw [hsq]; exact hx0.ne')).const_mul R).sub_const 1
+  have hk0 := hd1.comp_hasFDerivAt x (hasStrictFDerivAt_norm_sq x).hasFDerivAt
+  have hfun : ((fun s : ℝ => R * (√s)⁻¹ - 1) ∘ fun y : V => ‖y‖ ^ 2) =
+      fun y : V => R / ‖y‖ - 1 := funext fun y => by
+    simp only [Function.comp_apply, Real.sqrt_sq (norm_nonneg y), div_eq_mul_inv]
+  rw [hfun, hsq] at hk0
+  have hl : HasFDerivAt (fun y : V => inner ℝ e y) (innerSL ℝ e) x :=
+    (innerSL ℝ e).hasFDerivAt
+  have hp := hk0.mul hl
+  have heq : shellGauge (fun _ : V => e) R = fun y => (R / ‖y‖ - 1) * inner ℝ e y :=
+    funext fun y => shellGauge_const y
+  rw [heq]
+  refine hp.congr_fderiv ?_
+  ext v
+  simp only [add_apply, smul_apply, innerSL_apply_apply,
+    smul_eq_mul]
+  field_simp
+  ring
+
+/-- The gauged form of the constant form `t e`: `(t R/‖x‖)(e - ⟨x̂, e⟩ x̂)`. -/
+theorem shellTangential_const {t R : ℝ} {e x : V} (hx : x ≠ 0) :
+    shellTangential (fun _ : V => t • e) R x =
+      (t * R / ‖x‖) • (e - (inner ℝ x e / ‖x‖ ^ 2) • x) := by
+  have hx0 : 0 < ‖x‖ := norm_pos_iff.2 hx
+  have hf := (hasFDerivAt_shellGauge_const (e := t • e) (R := R) hx).fderiv
+  refine ext_inner_right ℝ fun v => ?_
+  rw [inner_shellTangential, hf]
+  simp only [add_apply, smul_apply, innerSL_apply_apply,
+    smul_eq_mul, inner_smul_left, inner_sub_left, real_inner_comm e x,
+    conj_trivial]
+  field_simp
+  ring
+
+
+theorem planeComp_constGauged {t R r₀ : ℝ} {e f₁ f₂ x : V} (hr₀ : 0 < r₀) (hx : r₀ ≤ ‖x‖) :
+    planeComp (quadIndex 1 0) r₀ (shellTangential (fun _ : V => t • e) R) f₁ f₂ x =
+      t * R * inner ℝ e (rotField 1 f₁ f₂ (‖x‖⁻¹ • x)) * (‖x‖ ^ 2)⁻¹ := by
+  have hx0 : 0 < ‖x‖ := hr₀.trans_le hx
+  rw [planeComp, planeDen_eq hx, shellTangential_const (norm_pos_iff.1 hx0), rotField_smul]
+  have hJ : inner ℝ x f₁ • f₂ - inner ℝ x f₂ • f₁ = rotField 1 f₁ f₂ x := by simp [rotField]
+  have hT := rotField_tangential 1 f₁ f₂ x
+  have hT' : inner ℝ x (rotField 1 f₁ f₂ x) = 0 := by rw [real_inner_comm]; exact hT
+  rw [hJ, real_inner_smul_left, inner_sub_left, real_inner_smul_left, hT',
+    real_inner_smul_right]
+  simp only [quadIndex]
+  field_simp
+  ring
+
+omit [InnerProductSpace ℝ V] [CompleteSpace V] in
+theorem abs_inv_sq_sub_le {r₀ : ℝ} {x y : V} (hr₀ : 0 < r₀) (hx : r₀ ≤ ‖x‖) (hy : r₀ ≤ ‖y‖) :
+    |(‖x‖ ^ 2)⁻¹ - (‖y‖ ^ 2)⁻¹| ≤ 2 / r₀ ^ 3 * ‖x - y‖ := by
+  have hx0 : 0 < ‖x‖ := hr₀.trans_le hx
+  have hy0 : 0 < ‖y‖ := hr₀.trans_le hy
+  have hd : |‖x‖ - ‖y‖| ≤ ‖x - y‖ := abs_norm_sub_norm_le x y
+  have he : (‖x‖ ^ 2)⁻¹ - (‖y‖ ^ 2)⁻¹ =
+      (‖y‖ - ‖x‖) * (1 / (‖x‖ * ‖y‖ ^ 2) + 1 / (‖x‖ ^ 2 * ‖y‖)) := by
+    field_simp; ring
+  have h1 : 1 / (‖x‖ * ‖y‖ ^ 2) ≤ 1 / r₀ ^ 3 := by
+    rw [div_le_div_iff₀ (by positivity) (by positivity)]
+    have : r₀ ^ 3 ≤ ‖x‖ * ‖y‖ ^ 2 := by
+      calc r₀ ^ 3 = r₀ * r₀ ^ 2 := by ring
+        _ ≤ ‖x‖ * ‖y‖ ^ 2 := by gcongr
+    linarith
+  have h2 : 1 / (‖x‖ ^ 2 * ‖y‖) ≤ 1 / r₀ ^ 3 := by
+    rw [div_le_div_iff₀ (by positivity) (by positivity)]
+    have : r₀ ^ 3 ≤ ‖x‖ ^ 2 * ‖y‖ := by
+      calc r₀ ^ 3 = r₀ ^ 2 * r₀ := by ring
+        _ ≤ ‖x‖ ^ 2 * ‖y‖ := by gcongr
+    linarith
+  rw [he, abs_mul, abs_sub_comm (‖y‖),
+    abs_of_pos (a := 1 / (‖x‖ * ‖y‖ ^ 2) + 1 / (‖x‖ ^ 2 * ‖y‖)) (by positivity)]
+  calc |‖x‖ - ‖y‖| * (1 / (‖x‖ * ‖y‖ ^ 2) + 1 / (‖x‖ ^ 2 * ‖y‖))
+      ≤ ‖x - y‖ * (2 / r₀ ^ 3) := by
+        have h3 : 2 / r₀ ^ 3 = 1 / r₀ ^ 3 + 1 / r₀ ^ 3 := by ring
+        apply mul_le_mul hd (by linarith) (by positivity) (norm_nonneg _)
+    _ = 2 / r₀ ^ 3 * ‖x - y‖ := by ring
+
+/-- The plane components of the gauged constant form are bounded by `2|t|R/r₀²` and
+`8|t|R/r₀³`-Lipschitz on the shell. -/
+theorem planeComp_constGauged_bound_lip {t R r₀ : ℝ} {e f₁ f₂ : V} (he : ‖e‖ = 1)
+    (hf₁ : ‖f₁‖ = 1) (hf₂ : ‖f₂‖ = 1) (hr₀ : 0 < r₀) (hR : 0 ≤ R) :
+    (∀ x : V, r₀ ≤ ‖x‖ → ‖x‖ ≤ R →
+      |planeComp (quadIndex 1 0) r₀ (shellTangential (fun _ : V => t • e) R) f₁ f₂ x| ≤
+        2 * |t| * R / r₀ ^ 2) ∧
+    (∀ x y : V, r₀ ≤ ‖x‖ → ‖x‖ ≤ R → r₀ ≤ ‖y‖ → ‖y‖ ≤ R →
+      |planeComp (quadIndex 1 0) r₀ (shellTangential (fun _ : V => t • e) R) f₁ f₂ x -
+        planeComp (quadIndex 1 0) r₀ (shellTangential (fun _ : V => t • e) R) f₁ f₂ y| ≤
+        8 * |t| * R / r₀ ^ 3 * ‖x - y‖) := by
+  have hunit : ∀ x : V, r₀ ≤ ‖x‖ → ‖‖x‖⁻¹ • x‖ = 1 := fun x hx => by
+    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 (norm_nonneg _)),
+      inv_mul_cancel₀ (hr₀.trans_le hx).ne']
+  have hJ : ∀ u : V, |inner ℝ e (rotField 1 f₁ f₂ u)| ≤ 2 * ‖u‖ := fun u => by
+    refine (abs_real_inner_le_norm _ _).trans ?_
+    rw [he, one_mul]
+    simpa using norm_rotField_le (ε := 1) hf₁ hf₂ u
+  have hinv : ∀ x : V, r₀ ≤ ‖x‖ → (‖x‖ ^ 2)⁻¹ ≤ 1 / r₀ ^ 2 := fun x hx => by
+    rw [one_div]; exact inv_anti₀ (by positivity) (by gcongr)
+  refine ⟨fun x hx _ => ?_, fun x y hx _ hy _ => ?_⟩
+  · rw [planeComp_constGauged hr₀ hx, abs_mul, abs_mul, abs_mul, abs_of_nonneg hR,
+      abs_of_pos (a := (‖x‖ ^ 2)⁻¹) (inv_pos.2 (pow_pos (hr₀.trans_le hx) 2))]
+    have h1 := hJ (‖x‖⁻¹ • x); rw [hunit x hx] at h1
+    have h2 := hinv x hx
+    calc |t| * R * |inner ℝ e (rotField 1 f₁ f₂ (‖x‖⁻¹ • x))| * (‖x‖ ^ 2)⁻¹
+        ≤ |t| * R * 2 * (1 / r₀ ^ 2) := by gcongr; linarith
+      _ = 2 * |t| * R / r₀ ^ 2 := by ring
+  · rw [planeComp_constGauged hr₀ hx, planeComp_constGauged hr₀ hy]
+    set u := ‖x‖⁻¹ • x; set v := ‖y‖⁻¹ • y
+    have hv := hunit y hy
+    have huv := norm_normalize_sub_le hr₀ hx hy
+    have e1 : t * R * inner ℝ e (rotField 1 f₁ f₂ u) * (‖x‖ ^ 2)⁻¹ -
+        t * R * inner ℝ e (rotField 1 f₁ f₂ v) * (‖y‖ ^ 2)⁻¹ =
+        t * R * (inner ℝ e (rotField 1 f₁ f₂ (u - v)) * (‖x‖ ^ 2)⁻¹ +
+          inner ℝ e (rotField 1 f₁ f₂ v) * ((‖x‖ ^ 2)⁻¹ - (‖y‖ ^ 2)⁻¹)) := by
+      rw [rotField_sub, inner_sub_right]; ring
+    rw [e1, abs_mul, abs_mul, abs_of_nonneg hR]
+    have k1 := hJ (u - v); have k2 := hJ v; rw [hv] at k2
+    have k3 := hinv x hx
+    have k4 := abs_inv_sq_sub_le hr₀ hx hy
+    have hA : |inner ℝ e (rotField 1 f₁ f₂ (u - v)) * (‖x‖ ^ 2)⁻¹ +
+        inner ℝ e (rotField 1 f₁ f₂ v) * ((‖x‖ ^ 2)⁻¹ - (‖y‖ ^ 2)⁻¹)| ≤
+        8 / r₀ ^ 3 * ‖x - y‖ := by
+      refine (abs_add_le _ _).trans ?_
+      rw [abs_mul, abs_mul,
+        abs_of_pos (a := (‖x‖ ^ 2)⁻¹) (inv_pos.2 (pow_pos (hr₀.trans_le hx) 2))]
+      have m1 : |inner ℝ e (rotField 1 f₁ f₂ (u - v))| * (‖x‖ ^ 2)⁻¹ ≤
+          2 * (2 / r₀ * ‖x - y‖) * (1 / r₀ ^ 2) :=
+        mul_le_mul (k1.trans (by linarith)) k3 (by positivity) (by positivity)
+      have m2 : |inner ℝ e (rotField 1 f₁ f₂ v)| * |(‖x‖ ^ 2)⁻¹ - (‖y‖ ^ 2)⁻¹| ≤
+          2 * (2 / r₀ ^ 3 * ‖x - y‖) :=
+        mul_le_mul (by linarith) k4 (abs_nonneg _) (by norm_num)
+      have : 2 * (2 / r₀ * ‖x - y‖) * (1 / r₀ ^ 2) + 2 * (2 / r₀ ^ 3 * ‖x - y‖) =
+          8 / r₀ ^ 3 * ‖x - y‖ := by field_simp; ring
+      linarith
+    calc |t| * R * |inner ℝ e (rotField 1 f₁ f₂ (u - v)) * (‖x‖ ^ 2)⁻¹ +
+          inner ℝ e (rotField 1 f₁ f₂ v) * ((‖x‖ ^ 2)⁻¹ - (‖y‖ ^ 2)⁻¹)|
+        ≤ |t| * R * (8 / r₀ ^ 3 * ‖x - y‖) := by gcongr
+      _ = 8 * |t| * R / r₀ ^ 3 * ‖x - y‖ := by ring
+
+/-- On every circle of the shell the plane component of the gauged constant form is a
+trigonometric polynomial of degree one: the angular derivative the gauge costs is visible here. -/
+theorem planeComp_constGauged_circle {t R r₀ r φ : ℝ} {e f₁ f₂ : V} (hf₁ : ‖f₁‖ = 1)
+    (hf₂ : ‖f₂‖ = 1) (hf₁₂ : inner ℝ f₁ f₂ = 0) (hr₀ : 0 < r₀) (hr : r₀ ≤ r) :
+    planeComp (quadIndex 1 0) r₀ (shellTangential (fun _ : V => t • e) R) f₁ f₂
+        (r • (Real.cos φ • f₁ + Real.sin φ • f₂)) =
+      t * R * inner ℝ e f₂ / r ^ 2 * Real.cos φ - t * R * inner ℝ e f₁ / r ^ 2 * Real.sin φ := by
+  have hr0 : 0 < r := hr₀.trans_le hr
+  have hn : ‖r • (Real.cos φ • f₁ + Real.sin φ • f₂)‖ = r := by
+    rw [norm_smul, norm_cos_smul_add_sin_smul hf₁ hf₂ hf₁₂, Real.norm_of_nonneg hr0.le, mul_one]
+  rw [planeComp_constGauged hr₀ (by rw [hn]; exact hr), hn, smul_smul, inv_mul_cancel₀ hr0.ne',
+    one_smul]
+  have hf₂₁ : inner ℝ f₂ f₁ = 0 := by rw [real_inner_comm, hf₁₂]
+  simp only [rotField, one_smul, inner_add_left, inner_smul_left, inner_sub_right,
+    inner_smul_right, real_inner_self_eq_norm_sq, hf₁, hf₂, hf₁₂, hf₂₁, conj_trivial]
+  field_simp
+  ring
+
+/-- The gauged constant form is in the Jackson class with tail constant `2|t|R/r₀²`, any `σ`. -/
+theorem constGauged_hasOneFormJacksonBound {t R r₀ σ : ℝ} {e : V} (he : ‖e‖ = 1)
+    (hr₀ : 0 < r₀) (hR : 0 ≤ R) :
+    HasOneFormJacksonBound (quadIndex 1 0) (shellTangential (fun _ : V => t • e) R)
+      (2 * |t| * R / r₀ ^ 2) σ r₀ R := by
+  intro f₁ f₂ hf₁ hf₂ hf₁₂ r hr K
+  have hr0 : 0 < r := hr₀.trans_le hr.1
+  rcases Nat.eq_zero_or_pos K with hK | hK
+  · subst hK
+    refine ⟨fun _ => 0, fun _ => 0, fun φ => ?_⟩
+    have hn : ‖r • (Real.cos φ • f₁ + Real.sin φ • f₂)‖ = r := by
+      rw [norm_smul, norm_cos_smul_add_sin_smul hf₁ hf₂ hf₁₂, Real.norm_of_nonneg hr0.le,
+        mul_one]
+    have hb := (planeComp_constGauged_bound_lip (t := t) he hf₁ hf₂ hr₀ hR).1 _
+      (by rw [hn]; exact hr.1) (by rw [hn]; exact hr.2)
+    simpa using hb
+  · refine ⟨fun j => if j = 1 then t * R * inner ℝ e f₂ / r ^ 2 else 0,
+      fun j => if j = 1 then -(t * R * inner ℝ e f₁ / r ^ 2) else 0, fun φ => ?_⟩
+    rw [planeComp_constGauged_circle hf₁ hf₂ hf₁₂ hr₀ hr.1]
+    have h1 : (1 : ℕ) ∈ range (K + 1) := by simp; omega
+    rw [Finset.sum_eq_single_of_mem 1 h1 (fun j _ hj => by simp [hj])]
+    simp only [↓reduceIte, Nat.cast_one, one_mul]
+    have : (0 : ℝ) ≤ 2 * |t| * R / r₀ ^ 2 * ((K : ℝ) + 1) ^ (-σ) := by positivity
+    rw [show t * R * inner ℝ e f₂ / r ^ 2 * Real.cos φ - t * R * inner ℝ e f₁ / r ^ 2 *
+        Real.sin φ - (t * R * inner ℝ e f₂ / r ^ 2 * Real.cos φ +
+          -(t * R * inner ℝ e f₁ / r ^ 2) * Real.sin φ) = 0 by ring, abs_zero]
+    exact this
+
+omit [CompleteSpace V] in
+theorem constForm_oneForm_data_le {t R : ℝ} {e : V} (he : ‖e‖ = 1)
+    {x y : V} (hx : x ∈ Metric.sphere (0 : V) R) (hy : y ∈ Metric.sphere (0 : V) R)
+    (c : AdmissibleRadialCurve R x y)
+    (hmin : radialLen (quadIndex 1 0) c.γ c.γ' = radialBdryDist (quadIndex 1 0) R x y) :
+    |oneFormXRayIntegral (fun _ : V => t • e) c.γ c.γ'| ≤ 2 * |t| * R := by
+  have hxR : ‖x‖ = R := by simpa using hx
+  have hyR : ‖y‖ = R := by simpa using hy
+  have hnn : ∀ r ∈ Icc 0 R, 0 ≤ quadIndex 1 0 r := fun r _ => by simp [quadIndex]
+  have hlen : radialLen (quadIndex 1 0) c.γ c.γ' = ∫ t in (0 : ℝ)..1, ‖c.γ' t‖ := by
+    simp [radialLen, quadIndex]
+  have hseg : radialLen (quadIndex 1 0) (segmentAdmissible (R := R) hxR.le hyR.le).γ
+      (segmentAdmissible (R := R) hxR.le hyR.le).γ' = ‖y - x‖ := by
+    simp [radialLen, quadIndex, segmentAdmissible]
+  have hd : ∫ t in (0 : ℝ)..1, ‖c.γ' t‖ ≤ 2 * R := by
+    rw [← hlen, hmin]
+    refine (radialBdryDist_le hnn (segmentAdmissible (R := R) hxR.le hyR.le)).trans ?_
+    rw [hseg]
+    exact (norm_sub_le _ _).trans (by rw [hxR, hyR]; linarith)
+  have hint : IntervalIntegrable (fun s => |t| * ‖c.γ' s‖) volume 0 1 := by
+    refine ContinuousOn.intervalIntegrable ?_
+    rw [Set.uIcc_of_le zero_le_one]
+    exact continuousOn_const.mul c.cont_deriv.norm
+  have hb : ∀ s ∈ Ioc (0 : ℝ) 1, ‖inner ℝ (t • e) (c.γ' s)‖ ≤ |t| * ‖c.γ' s‖ := by
+    intro s _
+    rw [Real.norm_eq_abs]
+    refine (abs_real_inner_le_norm _ _).trans ?_
+    rw [norm_smul, he, mul_one, Real.norm_eq_abs]
+  have h1 := intervalIntegral.norm_integral_le_of_norm_le zero_le_one
+    (Eventually.of_forall hb) hint
+  rw [intervalIntegral.integral_const_mul] at h1
+  rw [oneFormXRayIntegral, ← Real.norm_eq_abs]
+  refine h1.trans ?_
+  calc |t| * ∫ s in (0 : ℝ)..1, ‖c.γ' s‖ ≤ |t| * (2 * R) :=
+        mul_le_mul_of_nonneg_left hd (abs_nonneg _)
+    _ = 2 * |t| * R := by ring
+
+/-- **Witness with a constant form, which no continuous tangential form on the ball matches.**
+In the homogeneous ball (`n ≡ 1`), `0 < r₀ < R`, `G = L = A = 1`, `σ = 2`: for every `ε' > 0`
+there are the `δ₀ > 0` of `curved_herglotz_oneForm_shell_gauge_stability`, `t > 0` and
+`δ ≤ δ₀` such that `ω ≡ t a` meets EVERY hypothesis of that theorem. Its gauge is
+`φ = t (R - ‖x‖) ⟨x̂, a⟩`, which has an angular part, so the gauged form
+`(t R/‖x‖)(a - ⟨x̂, a⟩ x̂)` is the angular derivative of the data (`shellTangential_const`) and its
+plane components are degree-one trigonometric polynomials on circles. The gauged form is not
+zero (`‖ω̃ (r₀ b)‖ = t R/r₀`) and the conclusion holds. -/
+theorem constForm_shell_gauge_example {R r₀ : ℝ} (hR : 0 < R) (hr₀ : r₀ ∈ Ioo 0 R) {a b : V}
+    (ha : ‖a‖ = 1) (hb : ‖b‖ = 1) (hab : inner ℝ a b = 0) :
+    ∀ ε' > 0, ∃ δ₀ > 0, ∃ t > 0, ∃ δ : ℝ, 0 ≤ δ ∧ δ ≤ δ₀ ∧
+      ContDiffOn ℝ 1 (fun _ : V => t • a) (shellNbhd r₀ R) ∧
+      inner ℝ ((fun _ : V => t • a) (r₀ • a)) (r₀ • a) ≠ 0 ∧
+      (∀ e₁ e₂ : V, ‖e₁‖ = 1 → ‖e₂‖ = 1 → inner ℝ e₁ e₂ = 0 →
+        ∀ x : V, r₀ ≤ ‖x‖ → ‖x‖ ≤ R →
+          |planeComp (quadIndex 1 0) r₀ (shellTangential (fun _ : V => t • a) R) e₁ e₂ x| ≤ 1) ∧
+      (∀ e₁ e₂ : V, ‖e₁‖ = 1 → ‖e₂‖ = 1 → inner ℝ e₁ e₂ = 0 →
+        ∀ x y : V, r₀ ≤ ‖x‖ → ‖x‖ ≤ R → r₀ ≤ ‖y‖ → ‖y‖ ≤ R →
+          |planeComp (quadIndex 1 0) r₀ (shellTangential (fun _ : V => t • a) R) e₁ e₂ x -
+            planeComp (quadIndex 1 0) r₀ (shellTangential (fun _ : V => t • a) R) e₁ e₂ y| ≤
+            1 * ‖x - y‖) ∧
+      HasOneFormJacksonBound (quadIndex 1 0) (shellTangential (fun _ : V => t • a) R) 1 2 r₀ R ∧
+      (∀ x ∈ Metric.sphere (0 : V) R, ∀ y ∈ Metric.sphere (0 : V) R,
+        ∀ c : AdmissibleRadialCurve R x y,
+          radialLen (quadIndex 1 0) c.γ c.γ' = radialBdryDist (quadIndex 1 0) R x y →
+          (∀ s ∈ Icc (0 : ℝ) 1, r₀ ≤ ‖c.γ s‖) →
+          |oneFormXRayIntegral (fun _ : V => t • a) c.γ c.γ'| ≤ rho (quadIndex 1 0) r₀ * δ) ∧
+      ‖shellTangential (fun _ : V => t • a) R (r₀ • b)‖ = t * R / r₀ ∧
+      ∀ x : V, r₀ ≤ ‖x‖ → ‖x‖ ≤ R →
+        ‖shellTangential (fun _ : V => t • a) R x‖ ≤ ε' * (quadIndex 1 0 ‖x‖ ^ 2 * ‖x‖) := by
+  intro ε' hε'
+  have hr0 := hr₀.1
+  obtain ⟨δ₀, hδ₀, hmain⟩ := curved_herglotz_oneForm_shell_gauge_stability (V := V) hR
+    (quadIndex_isC2SimpleHerglotzRadial (c₀ := 1) (c₁ := 0) hR one_pos le_rfl) hr₀ 1 1 1 2
+    (by norm_num) (by norm_num) ε' hε'
+  set t := min (min (r₀ ^ 2 / (8 * R)) (r₀ ^ 3 / (8 * R))) (δ₀ * r₀ / (2 * R)) with htdef
+  have ht : 0 < t := lt_min (lt_min (by positivity) (by positivity)) (by positivity)
+  have ht1 : t ≤ r₀ ^ 2 / (8 * R) := (min_le_left _ _).trans (min_le_left _ _)
+  have ht2 : t ≤ r₀ ^ 3 / (8 * R) := (min_le_left _ _).trans (min_le_right _ _)
+  have ht3 : t ≤ δ₀ * r₀ / (2 * R) := min_le_right _ _
+  set δ := 2 * t * R / r₀ with hδdef
+  have hδ : 0 ≤ δ := by positivity
+  have hδδ₀ : δ ≤ δ₀ := by
+    rw [hδdef, div_le_iff₀ hr0]
+    rw [le_div_iff₀ (by positivity)] at ht3
+    linarith
+  have hrho : rho (quadIndex 1 0) r₀ * δ = 2 * t * R := by
+    simp only [rho, quadIndex, hδdef]; field_simp; ring
+  set ω : V → V := fun _ => t • a
+  have hcd : ContDiffOn ℝ 1 ω (shellNbhd r₀ R) := contDiffOn_const
+  have hGc : 2 * |t| * R / r₀ ^ 2 ≤ 1 := by
+    rw [abs_of_pos ht, div_le_one (by positivity)]
+    rw [le_div_iff₀ (by positivity)] at ht1; nlinarith [mul_pos ht hR]
+  have hLc : 8 * |t| * R / r₀ ^ 3 ≤ 1 := by
+    rw [abs_of_pos ht, div_le_one (by positivity)]
+    rw [le_div_iff₀ (by positivity)] at ht2; nlinarith [mul_pos ht hR]
+  have hG : ∀ e₁ e₂ : V, ‖e₁‖ = 1 → ‖e₂‖ = 1 → inner ℝ e₁ e₂ = 0 →
+      ∀ x : V, r₀ ≤ ‖x‖ → ‖x‖ ≤ R →
+        |planeComp (quadIndex 1 0) r₀ (shellTangential ω R) e₁ e₂ x| ≤ 1 :=
+    fun e₁ e₂ he₁ he₂ _ x hx1 hx2 =>
+      ((planeComp_constGauged_bound_lip (t := t) ha he₁ he₂ hr0 hR.le).1 x hx1 hx2).trans hGc
+  have hL : ∀ e₁ e₂ : V, ‖e₁‖ = 1 → ‖e₂‖ = 1 → inner ℝ e₁ e₂ = 0 →
+      ∀ x y : V, r₀ ≤ ‖x‖ → ‖x‖ ≤ R → r₀ ≤ ‖y‖ → ‖y‖ ≤ R →
+        |planeComp (quadIndex 1 0) r₀ (shellTangential ω R) e₁ e₂ x -
+          planeComp (quadIndex 1 0) r₀ (shellTangential ω R) e₁ e₂ y| ≤ 1 * ‖x - y‖ :=
+    fun e₁ e₂ he₁ he₂ _ x y hx1 hx2 hy1 hy2 =>
+      ((planeComp_constGauged_bound_lip (t := t) ha he₁ he₂ hr0 hR.le).2 x y hx1 hx2 hy1
+        hy2).trans (mul_le_mul_of_nonneg_right hLc (norm_nonneg _))
+  have hJk : HasOneFormJacksonBound (quadIndex 1 0) (shellTangential ω R) 1 2 r₀ R := by
+    intro e₁ e₂ he₁ he₂ he₁₂ r hr K
+    obtain ⟨u, v, huv⟩ := constGauged_hasOneFormJacksonBound (t := t) (σ := 2) ha hr0 hR.le
+      e₁ e₂ he₁ he₂ he₁₂ r hr K
+    exact ⟨u, v, fun φ => (huv φ).trans
+      (mul_le_mul_of_nonneg_right hGc (by positivity))⟩
+  have hdata : ∀ x ∈ Metric.sphere (0 : V) R, ∀ y ∈ Metric.sphere (0 : V) R,
+      ∀ c : AdmissibleRadialCurve R x y,
+        radialLen (quadIndex 1 0) c.γ c.γ' = radialBdryDist (quadIndex 1 0) R x y →
+        (∀ s ∈ Icc (0 : ℝ) 1, r₀ ≤ ‖c.γ s‖) →
+        |oneFormXRayIntegral ω c.γ c.γ'| ≤ rho (quadIndex 1 0) r₀ * δ := by
+    intro x hx y hy c hmin _
+    rw [hrho]
+    have := constForm_oneForm_data_le (t := t) ha hx hy c hmin
+    rwa [abs_of_pos ht] at this
+  have hra : ‖r₀ • a‖ = r₀ := by rw [norm_smul, ha, mul_one, Real.norm_of_nonneg hr0.le]
+  have hrb : ‖r₀ • b‖ = r₀ := by rw [norm_smul, hb, mul_one, Real.norm_of_nonneg hr0.le]
+  have hnt : inner ℝ (ω (r₀ • a)) (r₀ • a) ≠ 0 := by
+    simp only [ω, real_inner_smul_left, real_inner_smul_right, real_inner_self_eq_norm_sq, ha]
+    positivity
+  have hnorm : ‖shellTangential ω R (r₀ • b)‖ = t * R / r₀ := by
+    have hb0 : r₀ • b ≠ 0 := norm_pos_iff.1 (by rw [hrb]; exact hr0)
+    rw [shellTangential_const hb0, hrb]
+    have : inner ℝ (r₀ • b) a = 0 := by rw [real_inner_smul_left, real_inner_comm, hab, mul_zero]
+    rw [this, zero_div, zero_smul, sub_zero, norm_smul, ha, mul_one,
+      Real.norm_of_nonneg (by positivity)]
+  exact ⟨δ₀, hδ₀, t, ht, δ, hδ, hδδ₀, hcd, hnt, hG, hL, hJk, hdata, hnorm,
     hmain ω δ hcd hG hL hJk hdata hδ hδδ₀⟩
 
 end WholeShell
