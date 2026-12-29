@@ -26,9 +26,10 @@ same `ρ(R) = P`. The data are the radial ray integrals (not 3D geodesic travel 
   antitone `M`-Lipschitz slopes and `16 δ < M π²`, have slopes within `2 √(M δ)` everywhere on
   `(0, π)` (a Landau-type squeeze, no boundary values needed).
 
-Classical on paper (Herglotz 1907, Wiechert 1910, Gerver–Markushevich 1966; Landau 1913 for the
-squeeze). Not covered: linking `D(θ)` to the ray data (that needs the inverse function `p(θ)`), and
-hence the `1/2`-Hölder stability of `n` from a noisy `D(θ)`. -/
+Classical on paper (Herglotz 1907, Wiechert–Geiger 1910, Gerver–Markushevich 1966, Bessonova et al.
+1974 for the `τ`–`p` route; Landau-type squeeze after Landau 1913). Not covered here: see
+`HerglotzSlopeStability` for the bounds from the slopes and from `D(θ)`, under the order relation
+`IsAngleSlope`; deriving `IsAngleSlope` and `D(θ)` from the 3D boundary distance is #1476's. -/
 
 @[expose] public noncomputable section
 
