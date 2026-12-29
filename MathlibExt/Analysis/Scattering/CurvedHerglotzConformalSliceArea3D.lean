@@ -38,10 +38,19 @@ and `sliceArea c²` its `g₁`-area.
 This is NOT boundary rigidity: `d_c = d₀` alone is not shown to force `c ≡ 1`. The equality case
 assumes the area comparison. The areas are those of 2D central slices, not the 3D volume (the
 volume form needs a second weight and is not built). The background `g₀` is radial; Santaló's
-formula for a general (non-radial) `g₁` is not formalized. Known on paper: C. B. Croke,
-*Rigidity and the distance between boundary points*, J. Differential Geom. 33 (1991), no. 2,
-which proves the volume version for conformal metrics via Santaló's formula; the conformal
-boundary rigidity problem itself goes back to Mukhometov.
+formula for a general (non-radial) `g₁` is not formalized.
+
+The hypothesis `d_c ≥ d₀` holds trivially for `c ≥ 1`, where the conclusions are immediate; the
+inequality has content only when `c < 1` somewhere, and no such example is formalized here. The
+results hold in any real inner product space (dimension `≥ 2` for the ball corollary); the name
+follows the 3D curved Herglotz series.
+
+Known on paper: Croke, J. Differential Geom. 33 (1991) 445–464 (conformal volume inequality via
+Santaló's formula, and with it conformal rigidity; statement not re-read against the source);
+Mukhometov, Dokl. Akad. Nauk SSSR 232 (1977) and Sibirsk. Mat. Zh. 22 (1981) (2D);
+Mukhometov–Romanov, Dokl. Akad. Nauk SSSR 243 (1978) and Beylkin, Zap. Nauchn. Sem. LOMI 84
+(1979) (conformal uniqueness in dimension n). This file formalizes the slice inequality for radial
+simple `g₀`; conformal rigidity itself is not formalized.
 -/
 
 set_option autoImplicit false
