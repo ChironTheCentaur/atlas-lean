@@ -43,12 +43,15 @@ stable.
 
 As in D16c the modulus is only logarithmic, an artifact of the Gronwall step; the attenuation
 costs a further constant factor `e^{A_a ρ(R)² π / (2 ρ(r₀))} e^{A₁ (ρ(R) - ρ(r₀))}`. Known on paper
-in far stronger (linear Sobolev) forms: the attenuated geodesic ray transform is injective on
-simple surfaces (Salo–Uhlmann 2011) and, in dimension `≥ 3`, under a strictly convex foliation
-(Paternain–Salo–Uhlmann–Zhou, arXiv 1605.07894), with the standard stability that follows on simple
-manifolds. This file is a formalization of a weaker, radial special case. Not covered: non-radial
-attenuation, sources without angular approximation order, an explicit rate, the behaviour near the
-centre `r₀ → 0`. -/
+in far stronger forms: the attenuated geodesic ray transform is injective on simple surfaces
+(Salo–Uhlmann 2011) and, in dimension `≥ 3`, under a strictly convex foliation
+(Paternain–Salo–Uhlmann–Zhou, arXiv 1605.07894); weighted ray transforms on simple manifolds that
+are injective satisfy Sobolev stability estimates (Frigyik–Stefanov–Uhlmann, J. Geom. Anal. 18
+(2008)). The Euclidean case `n ≡ 1` (which `IsC2SimpleHerglotzRadial` includes) has an explicit
+inversion formula for the attenuated transform (Novikov, Ark. Mat. 40 (2002); injectivity also
+Arbuzov–Bukhgeim–Kazantsev, Siberian Adv. Math. 8 (1998)). This file is a formalization of a
+weaker, radial special case. Not covered: non-radial attenuation, sources without angular
+approximation order, an explicit rate, the behaviour near the centre `r₀ → 0`. -/
 
 set_option autoImplicit false
 
