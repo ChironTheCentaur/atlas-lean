@@ -7,29 +7,34 @@ module
 
 public import MathlibExt.Analysis.Scattering.HerglotzRadialBoundaryRigidity3D
 
-/-! # Lens (scattering) rigidity of simple Herglotz radial media in 3D
+/-! # Radial lens rigidity for Snell-parametrized angle data
 
-A radial medium `n(r)` on the ball of radius `R`, `ρ(r) = r n(r)`. A ray entering the sphere
-`‖x‖ = R` at inclination `α ∈ (0, π/2)` to the inward normal has ray parameter
-`p = ρ(R) sin α` (Snell–Clairaut), and leaves the sphere at the angle
-`scatAngle n R α = rayAngle n R (ρ(R) sin α)` from its entry point. The scattering relation
-`lensRel n R x α y` records this boundary pairing, with no travel times.
+A radial medium `n(r)` on the ball of radius `R`, `ρ(r) = r n(r)`. On paper, a geodesic of
+`n(‖x‖)² |dx|²` entering the sphere `‖x‖ = R` at inclination `α ∈ (0, π/2)` to the inward normal
+has ray parameter `p = ρ(R) sin α` (Snell–Clairaut) and leaves the sphere at the angle
+`rayAngle n R (ρ(R) sin α)` from its entry point. Here that is the DEFINITION of the data:
+`scatAngle n R α := rayAngle n R (ρ(R) sin α)` and the boundary relation
+`lensRel n R x α y :⇔ angle x y = scatAngle n R α` on the sphere. Nothing below derives it from the
+curves of `HerglotzRadialBoundaryRigidity3D`; so "equal scattering relations" here means equal
+angle data in Snell's variable (`scatAngle_eq_of_lensRel`).
 
-* `rayAngle_smul`: `rayAngle (c n) R (c p) = rayAngle n R p` for `c > 0`, so
-  `scatAngle_smul`: the scattering relation cannot see a constant factor of `n`
-  (`lens_data_scaling_ambiguity`: `n = 1` and `n = 2` have the same relation).
+* `rayAngle_scaleIdx`: `rayAngle (c n) R (c p) = rayAngle n R p` for `c > 0`, so
+  `scatAngle_scaleIdx`: the Snell-parametrized angle data cannot see a constant factor of `n`
+  (`lens_data_scaling_ambiguity`, `quadIndex_lens_ambiguity`).
 * `lens_rigidity_normalized`: if `n₁(R) = n₂(R)` and the scattering angles agree on
-  `(0, π/2)`, then `n₁ = n₂` on `[0, R]` (via Herglotz–Wiechert, `rayAngle_determines_index`).
+  `(0, π/2)`, then `n₁ = n₂` on `[0, R]`. This is `rayAngle_determines_index`
+  (Herglotz–Wiechert uniqueness) in Snell's variable.
 * `lens_rigidity_up_to_scale`: equal scattering angles alone give `n₁ = c n₂`, `c > 0`.
-* `lens_rigidity_3D`: the same from the scattering relation on the sphere of a real inner
-  product space of dimension at least `2`; `lens_rigidity_3D_of_one_distance`: one equal
-  boundary distance (`radialBdryDist`, from `HerglotzRadialBoundaryRigidity3D`) pins `c = 1`.
+* `lens_rigidity_3D`, `lens_rigidity_3D_normalized`: the same, stated for `lensRel` on the sphere
+  of a real inner product space of dimension at least `2`.
+* `lens_rigidity_3D_of_one_distance`: one equal Riemannian boundary distance (`radialBdryDist`, a
+  genuinely geometric quantity from `HerglotzRadialBoundaryRigidity3D`) pins `c = 1`.
 
-Classical on paper (Herglotz 1907, Wiechert–Geiger 1910; for general lens and scattering rigidity
-see Croke, Wen, Stefanov–Uhlmann). Not covered: the link between the entry inclination `α` and
-the initial velocity of the minimizing curves of `HerglotzRadialBoundaryRigidity3D` is the
-Snell–Clairaut relation `p = ρ(R) sin α`, taken here as the definition of the data rather than
-derived from the curves. -/
+The new content beyond `rayAngle_determines_index` is the scale ambiguity and its resolution by
+one boundary distance. Classical on paper (Herglotz 1907, Wiechert–Geiger 1910; the lens and
+boundary rigidity question in general: Michel 1981, Croke, Wen, Stefanov–Uhlmann). Not covered: the
+Snell–Clairaut law for the minimizing curves (their entry inclination), and the uniqueness of
+minimizers with a given entry direction that a geometric scattering relation would need. -/
 
 set_option autoImplicit false
 
@@ -123,8 +128,9 @@ theorem rayTime_congr {n₁ n₂ : ℝ → ℝ} {R : ℝ} (hR : 0 ≤ R) (h : Eq
 
 /-! ## Scattering angle -/
 
-/-- The scattering angle: the angle between the entry and exit points on `‖x‖ = R` of the ray
-entering at inclination `α` to the inward normal (ray parameter `p = ρ(R) sin α`). -/
+/-- The scattering angle in Snell's variable: `rayAngle n R (ρ(R) sin α)`, the boundary angle that
+the Snell–Clairaut law predicts for the ray entering at inclination `α` (a definition, not derived
+from curves). -/
 def scatAngle (n : ℝ → ℝ) (R α : ℝ) : ℝ := rayAngle n R (rho n R * Real.sin α)
 
 /-- **The scattering angle cannot see a constant factor.** -/
@@ -201,9 +207,9 @@ theorem lens_data_scaling_ambiguity (R : ℝ) :
 
 /-! ## The scattering relation on the sphere -/
 
-/-- The scattering relation: the ray entering the sphere `‖x‖ = R` at `x` with inclination `α`
-to the inward normal leaves it at `y`, read up to the rotations about the axis `x` (the boundary
-angle between `x` and `y` is `scatAngle n R α`). No travel times are recorded. -/
+/-- The boundary relation PREDICTED by the Snell–Clairaut law: `x, y` on the sphere `‖x‖ = R`
+with `y` at angle `rayAngle n R (ρ(R) sin α)` from `x`. Defined by this formula in `n`, not from
+the curves of `HerglotzRadialBoundaryRigidity3D`; no travel times. -/
 def lensRel (n : ℝ → ℝ) (R : ℝ) (x : V) (α : ℝ) (y : V) : Prop :=
   ‖x‖ = R ∧ ‖y‖ = R ∧ angle x y = scatAngle n R α
 
@@ -261,7 +267,9 @@ theorem scatAngle_eq_of_lensRel {n₁ n₂ : ℝ → ℝ} {R : ℝ} (hR : 0 < R)
 omit [CompleteSpace V] in
 /-- **3D lens rigidity up to scale.** In a real inner product space of dimension at least `2`
 (an orthonormal pair `e₁, e₂`), two simple Herglotz radial media whose scattering relations agree
-on the sphere `‖x‖ = R` satisfy `n₁ = c n₂` on `[0, R]` for a constant `c > 0`. -/
+on the sphere `‖x‖ = R` satisfy `n₁ = c n₂` on `[0, R]` for a constant `c > 0`.
+Here the scattering relation is `lensRel` (Snell–Clairaut
+parametrization of the angle data), equivalent to equal angle data by `scatAngle_eq_of_lensRel`. -/
 theorem lens_rigidity_3D {n₁ n₂ : ℝ → ℝ} {R : ℝ} (hR : 0 < R)
     (e₁ e₂ : V) (he₁ : ‖e₁‖ = 1) (he₂ : ‖e₂‖ = 1) (he₁₂ : inner ℝ e₁ e₂ = 0)
     (h₁ : IsSimpleHerglotzRadial n₁ R) (h₂ : IsSimpleHerglotzRadial n₂ R)
@@ -272,7 +280,9 @@ theorem lens_rigidity_3D {n₁ n₂ : ℝ → ℝ} {R : ℝ} (hR : 0 < R)
 
 omit [CompleteSpace V] in
 /-- **3D lens rigidity with the boundary value.** With `n₁(R) = n₂(R)` the scattering relation
-determines the index on `[0, R]`. -/
+determines the index on `[0, R]`.
+Here the scattering relation is `lensRel` (Snell–Clairaut
+parametrization of the angle data), equivalent to equal angle data by `scatAngle_eq_of_lensRel`. -/
 theorem lens_rigidity_3D_normalized {n₁ n₂ : ℝ → ℝ} {R : ℝ} (hR : 0 < R)
     (e₁ e₂ : V) (he₁ : ‖e₁‖ = 1) (he₂ : ‖e₂‖ = 1) (he₁₂ : inner ℝ e₁ e₂ = 0)
     (h₁ : IsSimpleHerglotzRadial n₁ R) (h₂ : IsSimpleHerglotzRadial n₂ R) (hRR : n₁ R = n₂ R)
@@ -298,8 +308,10 @@ theorem boundaryDist_eq_rayTime {n : ℝ → ℝ} {R α : ℝ} {x y : V} (hR : 0
     (incl_param_mem hR h hα) (scatAngle_mem hR h hα).2 hx hy hang
 
 /-- **One boundary distance pins the scale.** If the scattering relations agree and the
-Riemannian boundary distances agree for one pair `x, y` joined by a scattered ray, then
-`n₁ = n₂` on `[0, R]`. -/
+Riemannian boundary distances agree for one pair `x, y` with `lensRel n₁ R x α₀ y`, then
+`n₁ = n₂` on `[0, R]`.
+Here the scattering relation is `lensRel` (Snell–Clairaut
+parametrization of the angle data), equivalent to equal angle data by `scatAngle_eq_of_lensRel`. -/
 theorem lens_rigidity_3D_of_one_distance {n₁ n₂ : ℝ → ℝ} {R : ℝ} (hR : 0 < R)
     (e₁ e₂ : V) (he₁ : ‖e₁‖ = 1) (he₂ : ‖e₂‖ = 1) (he₁₂ : inner ℝ e₁ e₂ = 0)
     (h₁ : IsSimpleHerglotzRadial n₁ R) (h₂ : IsSimpleHerglotzRadial n₂ R)
@@ -352,7 +364,9 @@ theorem quadIndex_lens_ambiguity {R : ℝ} (hR : 0 < R) :
     nlinarith [sq_nonneg R]
 
 /-- **Concrete 3D lens rigidity**: a simple Herglotz radial medium on the ball of radius `R` in
-`ℝ³` with the scattering relation of `n₀(r) = 1 + 10 r²` and the same boundary value is `n₀`. -/
+`ℝ³` with the scattering relation of `n₀(r) = 1 + 10 r²` and the same boundary value is `n₀`.
+Here the scattering relation is `lensRel` (Snell–Clairaut
+parametrization of the angle data), equivalent to equal angle data by `scatAngle_eq_of_lensRel`. -/
 theorem quadIndex_lens_rigidity_3D_example {n : ℝ → ℝ} {R : ℝ} (hR : 0 < R)
     (h : IsSimpleHerglotzRadial n R) (hRR : n R = 1 + 10 * R ^ 2)
     (hrel : ∀ x y : EuclideanSpace ℝ (Fin 3), ∀ α ∈ Ioo 0 (π / 2),
