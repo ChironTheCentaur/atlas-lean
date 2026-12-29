@@ -23,6 +23,13 @@ t0=$(date +%s); r1=$(run orig $W/o.lean GEN_PAR=1); t1=$(date +%s)
 r2=$(run patch $W/p1.lean GEN_PAR=1)
 t2=$(date +%s); r3=$(run patch $W/pn.lean GEN_PAR=${PAR:-4}); t3=$(date +%s)
 r4=$(run plant $W/pl.lean GEN_PAR=${PAR:-4})
+# checkpoint (GEN_PAR_CKPT): a fresh run, a full-reuse rerun and a rerun after one saved subtree's path is planted
+# wrong must all equal the original, and the planted file must not be reused.
+r5=$(run patch $W/c1.lean GEN_PAR=${PAR:-4} GEN_PAR_CKPT=$W/ck); r6=$(run patch $W/c2.lean GEN_PAR=${PAR:-4} GEN_PAR_CKPT=$W/ck)
+n=$(ls $W/ck/*.json | wc -l); u2=$(grep -oP 'GEN_PAR_CKPT reused \K[0-9]+' $W/c2.lean.log)
+python3 -c "import json,sys;f=sys.argv[1];d=json.load(open(f));d['path'][0][1]^=1;json.dump(d,open(f,'w'))" $W/ck/0.json
+r7=$(run patch $W/c3.lean GEN_PAR=${PAR:-4} GEN_PAR_CKPT=$W/ck); u3=$(grep -oP 'GEN_PAR_CKPT reused \K[0-9]+' $W/c3.lean.log)
+echo "ckpt rc=$r5$r6$r7 files=$n reused rerun=$u2 after-plant=$u3"
 echo "rc orig=$r1 par1=$r2 par${PAR:-4}=$r3 plant=$r4; seconds orig=$((t1-t0)) par${PAR:-4}=$((t3-t2))"
 st() { python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['stats'])" $1.json; }
 for f in o p1 pn pl; do [ -f $W/$f.lean ] && echo "$f $(sha256sum < $W/$f.lean | cut -c1-16) $(st $W/$f.lean)"; done
@@ -30,4 +37,7 @@ ok=1; [ "$r1$r2$r3" = 000 ] || ok=0
 cmp -s $W/o.lean $W/p1.lean && cmp -s $W/o.lean $W/pn.lean || ok=0
 [ "$(st $W/o.lean)" = "$(st $W/pn.lean)" ] || ok=0
 cmp -s $W/o.lean $W/pl.lean && { echo "plant not caught"; ok=0; }
+[ "$r5$r6$r7" = 000 ] || ok=0
+for c in c1 c2 c3; do cmp -s $W/o.lean $W/$c.lean || { echo "ckpt $c differs"; ok=0; }; done
+[ "$u2" = "$n" ] && [ "$u3" = $((n - 1)) ] || { echo "ckpt reuse wrong"; ok=0; }
 [ $ok = 1 ] && echo PASS || echo FAIL

@@ -62,3 +62,11 @@ Adaptive split (12-28, after the PC saw 2 of 8 workers do all the work at a fixe
 tree): with no GEN_PAR_DEPTH the split depth is the smallest at which at least GEN_PAR_SUBS (default 16*N) boxes are
 still open, up to GEN_PAR_MAXD (40); workers take subtrees one at a time. GEN_PAR_DEPTH=d still fixes it. The
 chosen depth and subtree count go to stderr. test_gen_par.sh PASS again (adaptive, and GEN_PAR_DEPTH=3).
+
+### GEN_PAR checkpoint and per-subtree report (12-29)
+`GEN_PAR_CKPT=<dir>` writes each finished subtree to `<dir>/<i>.json` (path, tree, stats). A rerun reuses a saved
+subtree only if its stored path equals the path at that index and its `fail` is 0. So a restart loses only the subtrees
+in flight, and a rerun with a larger `--maxboxes` redoes only the capped subtrees. stderr gets one line per subtree:
+`SUB i path boxes N fail N maxdepth N sec N`. The `fail` count lumps the depth limit together with the box cap: once the
+cap is hit, every open box after it counts as a fail. test_gen_par.sh also checks the checkpoint: a fresh run, a full reuse,
+and a planted wrong path that must not be reused.

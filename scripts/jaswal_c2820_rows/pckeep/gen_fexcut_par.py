@@ -47,6 +47,7 @@ args = ap.parse_args()
 P = None
 pieces, shapes, X, okline, Ltype = {}, {}, {}, None, None
 import gzip
+import time
 with (gzip.open(args.dump, 'rt') if args.dump.endswith('.gz') else open(args.dump)) as fh:
     for line in fh:
         line = line.rstrip('\n')
@@ -523,8 +524,39 @@ if PAR > 1:
             d += 1
             skel, subs = walk(d)
     base = dict(stats)
+    # Per-subtree report + checkpoint (12-29). GEN_PAR_CKPT=<dir>: each finished subtree is written there as
+    # <i>.json {path, tree, stats}; a rerun reuses a saved subtree only if its path (carried in the file) equals the
+    # path now at that index and it had fail == 0, so a restart loses at most the subtrees in flight, and a rerun with
+    # a bigger --maxboxes redoes only the subtrees that hit the cap. One stderr line per subtree: SUB i path boxes fail.
+    CK = os.environ.get('GEN_PAR_CKPT', '')
+    res = [None] * len(subs)
+    if CK:
+        os.makedirs(CK, exist_ok=True)
+        for i, pth in enumerate(subs):
+            f_ = os.path.join(CK, '%d.json' % i)
+            if os.path.exists(f_):
+                try:
+                    r_ = json.load(open(f_))
+                except ValueError:
+                    continue
+                if [tuple(q) for q in r_['path']] == list(pth) and r_['stats']['fail'] == 0:
+                    res[i] = (r_['tree'], r_['stats'])
+        print('GEN_PAR_CKPT reused', sum(r is not None for r in res), 'of', len(subs), file=sys.stderr)
+
+    def _subi(i):
+        t0_ = time.time()
+        t, st_ = _sub(subs[i])
+        return i, t, st_, time.time() - t0_
+    todo = [i for i in range(len(subs)) if res[i] is None]
     with mp.get_context('fork').Pool(PAR) as pool:
-        res = pool.map(_sub, subs, chunksize=1)
+        for i, t, st_, sec in pool.imap_unordered(_subi, todo, chunksize=1):
+            res[i] = (t, st_)
+            print('SUB', i, ''.join('%d%d' % q for q in subs[i]), 'boxes', st_['boxes'], 'fail', st_['fail'],
+                  'maxdepth', st_['maxdepth'], 'sec', round(sec), file=sys.stderr, flush=True)
+            if CK:
+                tmp = os.path.join(CK, '%d.json.tmp' % i)
+                json.dump(dict(path=subs[i], tree=t, stats=st_), open(tmp, 'w'))
+                os.replace(tmp, os.path.join(CK, '%d.json' % i))
     for k in stats:
         stats[k] = max([base[k]] + [r[1][k] for r in res]) if k == 'maxdepth' else base[k] + sum(r[1][k] for r in res)
 
