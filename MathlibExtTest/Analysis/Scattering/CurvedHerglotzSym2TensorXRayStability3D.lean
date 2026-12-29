@@ -84,6 +84,27 @@ example : ∃ n' : ℝ → ℝ, ∀ ε' > 0, ∃ ε > 0, ∃ Dv : E3 → E3 →L
   obtain ⟨-, -, ε, hε, -, -, -, Dv, hv, -, -, -, -, -, hval, hc⟩ := h ε' hε'
   exact ⟨ε, hε, Dv, hv, hval, hc⟩
 
+/-- Non-zero-gauge witness in the unit ball of `ℝ³`, `r₀ = 1/2`, `a = e₁`: D9's gauge potential
+of `tanMetric ε + L_w g₀` is `w(x) = ((‖x‖² - 1)/2) e₁`, which is not zero at `e₂ / 2`, and the
+tensor obeys the conclusion. -/
+example : ∃ n' : ℝ → ℝ, ∀ ε' > 0, ∃ ε > 0, ∃ Dv : E3 → E3 →L[ℝ] E3,
+    radialGaugePotential (quadIndex 1 0) (tanLie ε u₀) (tanLieDh ε u₀) 1 ((1 / 2 : ℝ) • u₁) =
+      (-(3 / 8) : ℝ) • u₀ ∧
+    ∀ x : E3, 1 / 2 ≤ ‖x‖ → ‖x‖ ≤ 1 → ∀ u w : E3, ‖u‖ = 1 → ‖w‖ = 1 →
+      |tanLie ε u₀ x u w - conformalLieDeriv (quadIndex 1 0) n'
+        (radialGaugePotential (quadIndex 1 0) (tanLie ε u₀) (tanLieDh ε u₀) 1) Dv x u w| ≤
+        ε' * (quadIndex 1 0 ‖x‖ ^ 4 * ‖x‖ ^ 2) := by
+  obtain ⟨n', -, h⟩ := tanLie_shell_gauge_example_3D (r₀ := 1 / 2) one_pos
+    ⟨by norm_num, by norm_num⟩ u₀
+  refine ⟨n', fun ε' hε' => ?_⟩
+  obtain ⟨-, -, ε, hε, -, -, -, Dv, hv, -, -, hc⟩ := h ε' hε'
+  have hn : ‖(1 / 2 : ℝ) • u₁‖ = 1 / 2 := by
+    rw [norm_smul]; simp
+  refine ⟨ε, hε, Dv, ?_, hc⟩
+  rw [hv _ ⟨by rw [Metric.mem_closedBall, dist_zero_right, hn]; norm_num,
+    fun h0 => by rw [h0, norm_zero] at hn; norm_num at hn⟩, quadField, hn]
+  norm_num
+
 /-! ### Axiom checks -/
 
 /--
@@ -358,3 +379,115 @@ info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzSym2TensorXRayStability3D.ta
  Quot.sound]
 -/
 #guard_msgs in #print axioms tanMetric_shell_gauge_example_3D
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzSym2TensorXRayStability3D.eq_zero_of_hasDerivAt_zero' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms eq_zero_of_hasDerivAt_zero
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzSym2TensorXRayStability3D.flatLie_radial_part' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms flatLie_radial_part
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzSym2TensorXRayStability3D.eq_zero_of_flatLie_radial_eq_zero' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms eq_zero_of_flatLie_radial_eq_zero
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzSym2TensorXRayStability3D.quadFieldD_apply' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms quadFieldD_apply
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzSym2TensorXRayStability3D.hasFDerivAt_quadField' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms hasFDerivAt_quadField
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzSym2TensorXRayStability3D.continuous_quadField' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms continuous_quadField
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzSym2TensorXRayStability3D.continuous_quadFieldD' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms continuous_quadFieldD
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzSym2TensorXRayStability3D.liePart_apply' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms liePart_apply
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzSym2TensorXRayStability3D.continuous_liePart' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms continuous_liePart
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzSym2TensorXRayStability3D.liePart_symm' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms liePart_symm
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzSym2TensorXRayStability3D.tanLie_apply' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms tanLie_apply
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzSym2TensorXRayStability3D.hasFDerivAt_liePart' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms hasFDerivAt_liePart
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzSym2TensorXRayStability3D.tanLie_isC2' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms tanLie_isC2
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzSym2TensorXRayStability3D.nprime_eq_zero' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms nprime_eq_zero
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzSym2TensorXRayStability3D.conformalLieDerivCLM_quadField' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms conformalLieDerivCLM_quadField
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzSym2TensorXRayStability3D.tanLie_shell_gauge_example_3D' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms tanLie_shell_gauge_example_3D

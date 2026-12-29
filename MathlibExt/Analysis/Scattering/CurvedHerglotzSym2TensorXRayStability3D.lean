@@ -38,11 +38,16 @@ minimizing curves that stay in the shell makes `h` CLOSE to `L_v g₀` there, fo
   on the ball (D9's `IsC2Sym2TensorOnBall`), with D9's gauge potential
   `v = radialGaugePotential n h Dh R` (`C¹` away from 0, `v = 0` on the sphere,
   `h - L_v g₀` in radial gauge): if the X-ray data of `h` is at most `ρ(r₀)² δ` on the minimizing
-  curves inside the shell and the remainder `h - L_v g₀` meets the size hypotheses, then
-  `|h x u w - (L_v g₀) x u w| ≤ ε n⁴ ‖x‖²` on the shell. The data of the remainder equals that of
-  `h` on gauge-invariant curves (`sym2_rem_data_le`), which is where D9's gauge invariance of its
-  Clairaut minimizers enters. Witness `tanMetric_shell_gauge_example_3D`: `h = tanMetric ε`,
-  whose gauge potential is `0` (`radialGaugePotential_tanMetric`).
+  curves inside the shell that are gauge-invariant (`IsGaugeInvCurve n n'`) and the remainder
+  `h - L_v g₀` meets the size hypotheses, then `|h x u w - (L_v g₀) x u w| ≤ ε n⁴ ‖x‖²` on the
+  shell. The data of the remainder equals that of `h` on gauge-invariant curves
+  (`sym2_rem_data_le`), which is where D9's gauge invariance of its Clairaut minimizers enters.
+* Witnesses for B1b: `tanMetric_shell_gauge_example_3D` (`h = tanMetric ε`, gauge potential `0`,
+  `radialGaugePotential_tanMetric`) and `tanLie_shell_gauge_example_3D` with a NON-ZERO gauge:
+  `h = tanMetric ε + L_w g₀`, `w(x) = ((‖x‖² - R²)/2) a`, `n ≡ 1`. Its gauge potential is shown
+  to be `w` itself through the uniqueness of the flat radial gauge
+  (`eq_zero_of_flatLie_radial_eq_zero`), so the remainder is `tanMetric ε` and the data of `h`
+  on gauge-invariant curves is that of `tanMetric ε`.
 
 ## What it costs, and what it does not claim
 
@@ -50,14 +55,22 @@ The size hypotheses sit on the gauge-fixed remainder `h - L_v g₀`, not on `h`.
 built from radial integrals of `h` AND of `Dh`, and `L_v g₀` involves `Dv`, so the remainder
 carries up to two derivatives of `h`: finite bound and Lipschitz constants for its plane
 components need roughly `h ∈ C^{2,1}` (one more than D9's `C²`), and for a merely `C²` tensor the
-hypotheses may fail, so the theorem then says nothing. The modulus is the logarithmic one of the
-D16c chain, not a Hölder rate. B1b is stated in `ℝ³` because D9's gauge is; B1a holds in any real
-inner product space.
+hypotheses may fail, so the theorem then says nothing. The modulus is a uniform ε–δ one with no
+rate (logarithmic on paper, not formalized), as in D16c. B1b is stated in `ℝ³` because D9's gauge
+is; B1a holds in any real inner product space. This is the linearized (tensor tomography) problem
+only; nothing is claimed about nonlinear boundary or lens rigidity.
 
-The analytic statements are known on paper for simple manifolds (Sharafutdinov 1994, 1997;
-Stefanov–Uhlmann 2004 for s-injective metrics); this is a Lean formalization of the radial
-Herglotz shell case, built on D9 (Carbon, atlas-lean #1483). `continuousOn_conformalLieDerivCLM_of`
-copies the proof of D9's private `continuousOn_conformalLieDerivCLM`. -/
+The analytic statements are known on paper: Sharafutdinov, *Integral geometry of tensor fields*
+(1994), for simple manifolds; Sharafutdinov, "Integral geometry of a tensor field on a surface of
+revolution", Sib. Math. J. 38 (1997) (2D); Stefanov–Uhlmann, "Stability estimates for the X-ray
+transform of tensor fields and boundary rigidity", Duke Math. J. 123 (2004) 445–467, for
+s-injective metrics; and, nearest to this shell setting, Stefanov–Uhlmann–Vasy, "Inverting the
+local geodesic X-ray transform on tensors", J. Anal. Math. 136 (2018) 151–208 (arXiv 1410.5145),
+local stability near a strictly convex boundary under a convex foliation condition (met by the
+concentric spheres under the Herglotz condition). This is a Lean formalization of the radial
+Herglotz shell case, built on D9 (Carbon, atlas-lean #1483).
+`continuousOn_conformalLieDerivCLM_of` copies the proof of D9's private
+`continuousOn_conformalLieDerivCLM`. -/
 
 set_option autoImplicit false
 
@@ -131,19 +144,18 @@ theorem polar_sym2 {n : ℝ → ℝ} {r₀ r θ : ℝ} {e₁ e₂ : V} {T : V �
   field_simp
 
 omit [CompleteSpace V] in
-/-- A curve along which the X-ray integral of every conformal Lie derivative `L_v g₀` vanishes, for
-`v` a `C¹` field on the closed shell `r₀ ≤ ‖x‖ ≤ R` that vanishes on the boundary sphere
-(`n'` the radial derivative of `n` written through `ρ'`). D9's canonical Clairaut minimizers have
-this property for every `r₀` below their turning radius
-(`exists_minimizing_clairaut_sym2Tensor`). -/
-def IsGaugeInvCurve (n ρ' : ℝ → ℝ) (R r₀ : ℝ) (γ γ' : ℝ → V) : Prop :=
+/-- A curve along which the X-ray integral of every conformal Lie derivative `L_v g₀` vanishes
+(with `n'` in the role of the radial derivative of `n`), for every `v` that is `C¹` on the closed
+shell `r₀ ≤ ‖x‖ ≤ R` (for the given `r₀`) and vanishes on the boundary sphere. D9's canonical
+Clairaut minimizers have this property, with `n' = (r ρ' - ρ)/r²`, for every `r₀` below their
+turning radius (`exists_minimizing_clairaut_sym2Tensor`). -/
+def IsGaugeInvCurve (n n' : ℝ → ℝ) (R r₀ : ℝ) (γ γ' : ℝ → V) : Prop :=
   ∀ (v : V → V) (Dv : V → V →L[ℝ] V),
     ContinuousOn v (Metric.closedBall 0 R \ Metric.ball 0 r₀) →
     ContinuousOn Dv (Metric.closedBall 0 R \ Metric.ball 0 r₀) →
     (∀ x ∈ Metric.ball (0 : V) R \ Metric.closedBall 0 r₀, HasFDerivAt v (Dv x) x) →
     (∀ x ∈ Metric.sphere (0 : V) R, v x = 0) →
-    sym2TensorXRayIntegral n
-      (conformalLieDerivCLM n (fun r => (r * ρ' r - rho n r) / r ^ 2) v Dv) γ γ' = 0
+    sym2TensorXRayIntegral n (conformalLieDerivCLM n n' v Dv) γ γ' = 0
 
 /-- **2-tensor plane rays give plane data, gauge-invariant form.** For a symmetric 2-tensor in
 radial gauge on the shell (`T x x w = 0`), whose X-ray integrals along every length-minimizing
@@ -165,7 +177,8 @@ theorem sym2_plane_ray_le_gi {n ρ' : ℝ → ℝ} {R r₀ p δ : ℝ} {e₁ e�
     (hdata : ∀ x ∈ Metric.sphere (0 : V) R, ∀ y ∈ Metric.sphere (0 : V) R,
       ∀ c : AdmissibleRadialCurve R x y,
         radialLen n c.γ c.γ' = radialBdryDist n R x y →
-        (∀ t ∈ Icc (0 : ℝ) 1, r₀ ≤ ‖c.γ t‖) → IsGaugeInvCurve n ρ' R r₀ c.γ c.γ' →
+        (∀ t ∈ Icc (0 : ℝ) 1, r₀ ≤ ‖c.γ t‖) →
+          IsGaugeInvCurve n (fun r => (r * ρ' r - rho n r) / r ^ 2) R r₀ c.γ c.γ' →
         |sym2TensorXRayIntegral n T c.γ c.γ'| ≤ rho n r₀ ^ 2 * δ) (φ₀ : ℝ) :
     |∫ r in Ioo (turn n R p) R,
         (planeComp2 n r₀ T e₁ e₂
@@ -947,7 +960,8 @@ theorem sym2TensorXRayIntegral_shellExt2 {n : ℝ → ℝ} {R r₀ : ℝ} {T : V
 
 /-- **Radial-gauge 2-tensor shell stability, gauge-invariant data form.** As
 `curved_herglotz_sym2_stability_shell`, with the data bound asked only on minimizing curves that
-stay in the shell AND are gauge-invariant (`IsGaugeInvCurve`, for the given `ρ'`). This is the
+stay in the shell AND are gauge-invariant
+(`IsGaugeInvCurve`, with `n'` written through the given `ρ'`). This is the
 form the gauge-fixed theorem uses. -/
 theorem curved_herglotz_sym2_stability_shell_gi {n ρ' : ℝ → ℝ} {R r₀ : ℝ} (hR : 0 < R)
     (h : IsC2SimpleHerglotzRadial n R)
@@ -966,7 +980,8 @@ theorem curved_herglotz_sym2_stability_shell_gi {n ρ' : ℝ → ℝ} {R r₀ : 
         HasSym2JacksonBound n T A σ r₀ R →
         (∀ x ∈ Metric.sphere (0 : V) R, ∀ y ∈ Metric.sphere (0 : V) R,
           ∀ c : AdmissibleRadialCurve R x y, radialLen n c.γ c.γ' = radialBdryDist n R x y →
-            (∀ t ∈ Icc (0 : ℝ) 1, r₀ ≤ ‖c.γ t‖) → IsGaugeInvCurve n ρ' R r₀ c.γ c.γ' →
+            (∀ t ∈ Icc (0 : ℝ) 1, r₀ ≤ ‖c.γ t‖) →
+              IsGaugeInvCurve n (fun r => (r * ρ' r - rho n r) / r ^ 2) R r₀ c.γ c.γ' →
             |sym2TensorXRayIntegral n T c.γ c.γ'| ≤ rho n r₀ ^ 2 * δ) →
         0 ≤ δ → δ ≤ δ₀ → ∀ x : V, r₀ ≤ ‖x‖ → ‖x‖ ≤ R → ∀ u w : V, ‖u‖ = 1 → ‖w‖ = 1 →
           |T x u w| ≤ ε * (n ‖x‖ ^ 4 * ‖x‖ ^ 2) := by
@@ -1004,7 +1019,8 @@ theorem curved_herglotz_sym2_stability_shell_gi {n ρ' : ℝ → ℝ} {R r₀ : 
     rw [hpc e₁ e₂ _ (by rw [hn]; exact hr.1)]; exact hab φ
   have hdata' : ∀ x ∈ Metric.sphere (0 : V) R, ∀ y ∈ Metric.sphere (0 : V) R,
       ∀ c : AdmissibleRadialCurve R x y, radialLen n c.γ c.γ' = radialBdryDist n R x y →
-        (∀ t ∈ Icc (0 : ℝ) 1, r₀ ≤ ‖c.γ t‖) → IsGaugeInvCurve n ρ' R r₀ c.γ c.γ' →
+        (∀ t ∈ Icc (0 : ℝ) 1, r₀ ≤ ‖c.γ t‖) →
+          IsGaugeInvCurve n (fun r => (r * ρ' r - rho n r) / r ^ 2) R r₀ c.γ c.γ' →
         |sym2TensorXRayIntegral n T' c.γ c.γ'| ≤ rho n r₀ ^ 2 * δ :=
     fun x hx y hy c hmin hc hgi => by
       rw [sym2TensorXRayIntegral_shellExt2 hr0 c hc]; exact hdata x hx y hy c hmin hc hgi
@@ -1437,11 +1453,13 @@ theorem sym2_rem_data_le {n ρ' : ℝ → ℝ} {R r₀ δ : ℝ}
       ∀ c : AdmissibleRadialCurve R x y,
         radialLen n c.γ c.γ' = radialBdryDist n R x y →
         (∀ t ∈ Icc (0 : ℝ) 1, r₀ ≤ ‖c.γ t‖) →
+        IsGaugeInvCurve n (fun r => (r * ρ' r - rho n r) / r ^ 2) R r₀ c.γ c.γ' →
         |sym2TensorXRayIntegral n h c.γ c.γ'| ≤ rho n r₀ ^ 2 * δ) :
     ∀ x ∈ Metric.sphere (0 : V) R, ∀ y ∈ Metric.sphere (0 : V) R,
       ∀ c : AdmissibleRadialCurve R x y,
         radialLen n c.γ c.γ' = radialBdryDist n R x y →
-        (∀ t ∈ Icc (0 : ℝ) 1, r₀ ≤ ‖c.γ t‖) → IsGaugeInvCurve n ρ' R r₀ c.γ c.γ' →
+        (∀ t ∈ Icc (0 : ℝ) 1, r₀ ≤ ‖c.γ t‖) →
+          IsGaugeInvCurve n (fun r => (r * ρ' r - rho n r) / r ^ 2) R r₀ c.γ c.γ' →
         |sym2TensorXRayIntegral n
           (fun z => h z - conformalLieDerivCLM n (fun r => (r * ρ' r - rho n r) / r ^ 2) v Dv z)
           c.γ c.γ'| ≤ rho n r₀ ^ 2 * δ := by
@@ -1458,7 +1476,7 @@ theorem sym2_rem_data_le {n ρ' : ℝ → ℝ} {R r₀ δ : ℝ}
     refine intervalIntegral.integral_congr fun t _ => ?_
     simp only [sub_apply]; ring
   rw [hsub, hI_L, sub_zero]
-  exact hdata x hx y hy c hmin hc
+  exact hdata x hx y hy c hmin hc hgi
 
 omit [CompleteSpace V] in
 /-- The gauge-fixed remainder `h - L_v g₀` of a symmetric 2-tensor. -/
@@ -1484,7 +1502,8 @@ with: for every `C²` symmetric 2-tensor `h` on the closed ball, D9's radial gau
   `(L_v g₀) x x w = h x x w` (so `h - L_v g₀` is in radial gauge), and
 * if the plane components of `h - L_v g₀` on the shell are bounded by `G`, `L`-Lipschitz and meet
   the angular Jackson-type bound `(A, σ)`, and the X-ray data of `h` (not of the remainder) is at
-  most `ρ(r₀)² δ` on every minimizing curve that stays in the shell, with `0 ≤ δ ≤ δ₀`, then
+  most `ρ(r₀)² δ` on every minimizing curve that stays in the shell and is gauge-invariant
+  (`IsGaugeInvCurve n n'`), with `0 ≤ δ ≤ δ₀`, then
   `|h x u w - (L_v g₀) x u w| ≤ ε n(‖x‖)⁴ ‖x‖²` for unit `u, w` and `r₀ ≤ ‖x‖ ≤ R`.
 
 No hypothesis is made on `h` beyond `C²` and data; the size hypotheses sit on the gauged
@@ -1524,7 +1543,7 @@ theorem curved_herglotz_sym2_shell_gauge_stability_3D {n : ℝ → ℝ} {R r₀ 
         (∀ x ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
           ∀ y ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
           ∀ c : AdmissibleRadialCurve R x y, radialLen n c.γ c.γ' = radialBdryDist n R x y →
-            (∀ t ∈ Icc (0 : ℝ) 1, r₀ ≤ ‖c.γ t‖) →
+            (∀ t ∈ Icc (0 : ℝ) 1, r₀ ≤ ‖c.γ t‖) → IsGaugeInvCurve n n' R r₀ c.γ c.γ' →
             |sym2TensorXRayIntegral n h c.γ c.γ'| ≤ rho n r₀ ^ 2 * δ) →
         0 ≤ δ → δ ≤ δ₀ → ∀ x : EuclideanSpace ℝ (Fin 3), r₀ ≤ ‖x‖ → ‖x‖ ≤ R →
           ∀ u w : EuclideanSpace ℝ (Fin 3), ‖u‖ = 1 → ‖w‖ = 1 →
@@ -1872,8 +1891,458 @@ theorem tanMetric_shell_gauge_example_3D {R r₀ : ℝ} (hR : 0 < R) (hr₀ : r�
       real_inner_smul_left, Real.norm_of_nonneg hr0.le]
     rw [real_inner_comm a b, hab]; ring
   exact ⟨δ₀, hδ₀, ε, hε, δ, hδ, hδδ₀, Dv, hv0, hDv0, hG, hL, hJ, hdata, hval,
-    himp hG hL hJ hdata hδ hδδ₀⟩
+    himp hG hL hJ (fun x hx y hy c hm hc _ => hdata x hx y hy c hm hc) hδ hδδ₀⟩
 
 end GaugeFixed
+
+section NonzeroGauge
+
+/-- A function on `[t, R]` with zero derivative on `[t, R)` and value `0` at `R` vanishes. -/
+theorem eq_zero_of_hasDerivAt_zero {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {f : ℝ → F} {t R : ℝ} (htR : t ≤ R) (hc : ContinuousOn f (Icc t R))
+    (hd : ∀ s ∈ Ico t R, HasDerivAt f 0 s) (hR : f R = 0) : f t = 0 := by
+  have := constant_of_has_deriv_right_zero hc (fun s hs => (hd s hs).hasDerivWithinAt) R
+    ⟨htR, le_rfl⟩
+  rw [hR] at this; exact this.symm
+
+omit [CompleteSpace V] in
+/-- Radial part of the uniqueness: `⟨u x, x⟩ = 0`. -/
+theorem flatLie_radial_part {R : ℝ} {u : V → V} {Du : V → V →L[ℝ] V}
+    (hu : ContinuousOn u (Metric.closedBall 0 R \ {0}))
+    (hd : ∀ x ∈ Metric.ball (0 : V) R \ {0}, HasFDerivAt u (Du x) x)
+    (h0 : ∀ x ∈ Metric.sphere (0 : V) R, u x = 0)
+    (hL : ∀ x ∈ Metric.ball (0 : V) R \ {0}, ∀ w,
+      inner ℝ (Du x x) w + inner ℝ (Du x w) x = 0) :
+    ∀ x ∈ Metric.closedBall (0 : V) R \ {0}, inner ℝ (u x) x = 0 := by
+  intro x hx
+  have hx0 : x ≠ 0 := hx.2
+  have hnx : 0 < ‖x‖ := norm_pos_iff.2 hx0
+  have hxR : ‖x‖ ≤ R := by simpa using hx.1
+  set ω : V := ‖x‖⁻¹ • x with hωdef
+  have hω : ‖ω‖ = 1 := by
+    rw [hωdef, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hnx.le), inv_mul_cancel₀ hnx.ne']
+  have hxω : x = ‖x‖ • ω := by rw [hωdef, smul_smul, mul_inv_cancel₀ hnx.ne', one_smul]
+  -- points of the ray
+  have hray : ∀ s : ℝ, 0 < s → s ≤ R → s • ω ∈ Metric.closedBall (0 : V) R \ {0} := fun s hs hsR =>
+    ⟨by simpa [norm_smul, hω, abs_of_pos hs] using hsR,
+      by simpa [hs.ne'] using (fun h => by simp [h] at hω : ω ≠ 0)⟩
+  have hrayo : ∀ s : ℝ, 0 < s → s < R → s • ω ∈ Metric.ball (0 : V) R \ {0} := fun s hs hsR =>
+    ⟨by simpa [norm_smul, hω, abs_of_pos hs] using hsR, (hray s hs hsR.le).2⟩
+  have hsph : R • ω ∈ Metric.sphere (0 : V) R := by
+    simp [norm_smul, hω, abs_of_pos (hnx.trans_le hxR)]
+  have hpath : ∀ s : ℝ, HasDerivAt (fun r : ℝ => r • ω) ω s := fun s => by
+    simpa using (hasDerivAt_id s).smul_const ω
+  have hcont_ray : ∀ t, 0 < t → ContinuousOn (fun s : ℝ => u (s • ω)) (Icc t R) := fun t ht =>
+    hu.comp (continuous_id.smul continuous_const).continuousOn
+      (fun s hs => hray s (ht.trans_le hs.1) hs.2)
+  -- Step 1: the radial part vanishes along every ray.
+  have hrad : ∀ y ∈ Metric.ball (0 : V) R \ {0}, inner ℝ (Du y y) y = 0 := fun y hy => by
+    have := hL y hy y; linarith
+  have h1 : ∀ t, 0 < t → t ≤ R → inner ℝ (u (t • ω)) ω = 0 := by
+    intro t ht htR
+    refine eq_zero_of_hasDerivAt_zero (f := fun s => inner ℝ (u (s • ω)) ω) htR
+      ((hcont_ray t ht).inner continuousOn_const) (fun s hs => ?_)
+      (by rw [h0 _ hsph, inner_zero_left])
+    have hs0 : 0 < s := ht.trans_le hs.1
+    have hdu := (hd _ (hrayo s hs0 hs.2)).comp_hasDerivAt s (hpath s)
+    have := hdu.inner (𝕜 := ℝ) (hasDerivAt_const s ω)
+    refine HasDerivAt.congr_deriv this ?_
+    rw [inner_zero_right, zero_add]
+    have hr := hrad _ (hrayo s hs0 hs.2)
+    simp only [map_smul, inner_smul_left, inner_smul_right, conj_trivial] at hr
+    have : s * (s * inner ℝ ((Du (s • ω)) ω) ω) = 0 := hr
+    rcases mul_eq_zero.1 this with h | h
+    · exact absurd h hs0.ne'
+    · rcases mul_eq_zero.1 h with h' | h'
+      · exact absurd h' hs0.ne'
+      · exact h'
+  have := h1 ‖x‖ hnx hxR
+  rw [hxω, inner_smul_right, this, mul_zero]
+
+omit [CompleteSpace V] in
+/-- **Uniqueness of the flat radial gauge.** A vector field `u`, `C¹` on `B_R \ {0}` and
+continuous up to the sphere, vanishing on the sphere, whose flat Lie derivative has zero radial
+row (`⟨Du x x, w⟩ + ⟨Du x w, x⟩ = 0`), vanishes on `B̄_R \ {0}`. -/
+theorem eq_zero_of_flatLie_radial_eq_zero {R : ℝ} {u : V → V} {Du : V → V →L[ℝ] V}
+    (hu : ContinuousOn u (Metric.closedBall 0 R \ {0}))
+    (hd : ∀ x ∈ Metric.ball (0 : V) R \ {0}, HasFDerivAt u (Du x) x)
+    (h0 : ∀ x ∈ Metric.sphere (0 : V) R, u x = 0)
+    (hL : ∀ x ∈ Metric.ball (0 : V) R \ {0}, ∀ w,
+      inner ℝ (Du x x) w + inner ℝ (Du x w) x = 0) :
+    ∀ x ∈ Metric.closedBall (0 : V) R \ {0}, u x = 0 := by
+  have hrad0 := flatLie_radial_part hu hd h0 hL
+  -- Step 2: `Du y y = u y` inside.
+  have hfix : ∀ y ∈ Metric.ball (0 : V) R \ {0}, Du y y = u y := by
+    intro y hy
+    have hopen : IsOpen (Metric.ball (0 : V) R \ {0}) := Metric.isOpen_ball.sdiff isClosed_singleton
+    have hg0 : (fun z => inner ℝ (u z) z) =ᶠ[𝓝 y] fun _ => (0 : ℝ) :=
+      Filter.eventually_of_mem (hopen.mem_nhds hy) fun z hz =>
+        hrad0 z ⟨Metric.ball_subset_closedBall hz.1, hz.2⟩
+    have hG := (hd y hy).inner (𝕜 := ℝ) (hasFDerivAt_id y)
+    have hZ : HasFDerivAt (fun z => inner ℝ (u z) z) (0 : V →L[ℝ] ℝ) y :=
+      (hasFDerivAt_const (0 : ℝ) y).congr_of_eventuallyEq hg0
+    have hEq := hG.unique hZ
+    refine ext_inner_right ℝ fun w => ?_
+    have hw := congrArg (fun L : V →L[ℝ] ℝ => L w) hEq
+    simp only [fderivInnerCLM_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.prod_apply, ContinuousLinearMap.id_apply,
+      zero_apply] at hw
+    have := hL y hy w
+    simp only [id] at hw
+    linarith
+  -- Step 3: `s⁻¹ u(s ω)` is constant along each ray.
+  intro x hx
+  have hx0 : x ≠ 0 := hx.2
+  have hnx : 0 < ‖x‖ := norm_pos_iff.2 hx0
+  have hxR : ‖x‖ ≤ R := by simpa using hx.1
+  set ω : V := ‖x‖⁻¹ • x with hωdef
+  have hω : ‖ω‖ = 1 := by
+    rw [hωdef, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hnx.le), inv_mul_cancel₀ hnx.ne']
+  have hxω : x = ‖x‖ • ω := by rw [hωdef, smul_smul, mul_inv_cancel₀ hnx.ne', one_smul]
+  have hω0 : ω ≠ 0 := fun h => by simp [h] at hω
+  have hray : ∀ s : ℝ, 0 < s → s ≤ R → s • ω ∈ Metric.closedBall (0 : V) R \ {0} := fun s hs hsR =>
+    ⟨by simpa [norm_smul, hω, abs_of_pos hs] using hsR, by simp [hs.ne', hω0]⟩
+  have hrayo : ∀ s : ℝ, 0 < s → s < R → s • ω ∈ Metric.ball (0 : V) R \ {0} := fun s hs hsR =>
+    ⟨by simpa [norm_smul, hω, abs_of_pos hs] using hsR, (hray s hs hsR.le).2⟩
+  have hsph : R • ω ∈ Metric.sphere (0 : V) R := by
+    simp [norm_smul, hω, abs_of_pos (hnx.trans_le hxR)]
+  have hpath : ∀ s : ℝ, HasDerivAt (fun r : ℝ => r • ω) ω s := fun s => by
+    simpa using (hasDerivAt_id s).smul_const ω
+  have hk := eq_zero_of_hasDerivAt_zero (f := fun s : ℝ => s⁻¹ • u (s • ω)) hxR
+    (ContinuousOn.smul (continuousOn_inv₀.mono fun s hs => (hnx.trans_le hs.1).ne')
+      (hu.comp (continuous_id.smul continuous_const).continuousOn
+        fun s hs => hray s (hnx.trans_le hs.1) hs.2))
+    (fun s hs => by
+      have hs0 : 0 < s := hnx.trans_le hs.1
+      have hdu := (hd _ (hrayo s hs0 hs.2)).comp_hasDerivAt s (hpath s)
+      have := (hasDerivAt_inv hs0.ne').smul hdu
+      refine HasDerivAt.congr_deriv this ?_
+      have hf := hfix _ (hrayo s hs0 hs.2)
+      rw [map_smul] at hf
+      simp only [Function.comp_apply]
+      have : (Du (s • ω)) ω = s⁻¹ • u (s • ω) := by
+        rw [← hf, inv_smul_smul₀ hs0.ne']
+      rw [this, smul_smul]
+      have : -(s ^ 2)⁻¹ • u (s • ω) + (s⁻¹ * s⁻¹) • u (s • ω) = 0 := by
+        rw [← add_smul]; field_simp; simp
+      rw [add_comm]; exact this)
+    (by rw [h0 _ hsph, smul_zero])
+  rw [← hxω] at hk
+  exact (smul_eq_zero.1 hk).resolve_left (inv_ne_zero hnx.ne')
+
+/-! ### A witness with a non-zero gauge -/
+
+omit [CompleteSpace V] in
+/-- The field `w(x) = ((‖x‖² - R²)/2) a`, zero on the sphere of radius `R`. -/
+def quadField (a : V) (R : ℝ) (x : V) : V := (2⁻¹ * (‖x‖ ^ 2 - R ^ 2)) • a
+
+omit [CompleteSpace V] in
+/-- Its derivative `d ↦ ⟨x, d⟩ a`. -/
+def quadFieldD (a : V) (x : V) : V →L[ℝ] V :=
+  ContinuousLinearMap.smulRightL ℝ V V (innerBil x) a
+
+omit [CompleteSpace V] in
+theorem quadFieldD_apply (a x d : V) : quadFieldD a x d = inner ℝ x d • a := by
+  simp [quadFieldD, innerBil_apply]
+
+omit [CompleteSpace V] in
+theorem hasFDerivAt_quadField (a : V) (R : ℝ) (x : V) :
+    HasFDerivAt (quadField a R) (quadFieldD a x) x := by
+  have h1 := (((hasStrictFDerivAt_norm_sq x).hasFDerivAt.sub_const (R ^ 2)).const_mul
+    (2⁻¹ : ℝ)).smul_const a
+  refine h1.congr_fderiv ?_
+  ext d
+  simp [quadFieldD_apply]
+
+omit [CompleteSpace V] in
+theorem continuous_quadField (a : V) (R : ℝ) : Continuous (quadField a R) := by
+  unfold quadField; fun_prop
+
+omit [CompleteSpace V] in
+theorem continuous_quadFieldD (a : V) : Continuous (quadFieldD a) :=
+  ((ContinuousLinearMap.smulRightL ℝ V V).continuous.comp innerBil.continuous).clm_apply
+    continuous_const
+
+set_option synthInstance.maxHeartbeats 400000 in
+-- instance search on the bilinear-form space `V →L[ℝ] V →L[ℝ] ℝ` exceeds the default limit
+omit [CompleteSpace V] in
+/-- The flat Lie derivative of `quadField a R`: `(u, w) ↦ ⟨x, u⟩⟨a, w⟩ + ⟨a, u⟩⟨x, w⟩`. -/
+def liePart (a x : V) : V →L[ℝ] V →L[ℝ] ℝ :=
+  ContinuousLinearMap.compL ℝ V V (V →L[ℝ] ℝ) innerBil (quadFieldD a x) +
+    (ContinuousLinearMap.compL ℝ V V (V →L[ℝ] ℝ) innerBil (quadFieldD a x)).flip
+
+set_option synthInstance.maxHeartbeats 400000 in
+-- instance search on the bilinear-form space `V →L[ℝ] V →L[ℝ] ℝ` exceeds the default limit
+omit [CompleteSpace V] in
+theorem liePart_apply (a x u w : V) :
+    liePart a x u w = inner ℝ x u * inner ℝ a w + inner ℝ a u * inner ℝ x w := by
+  simp only [liePart, add_apply, ContinuousLinearMap.compL_apply, ContinuousLinearMap.coe_comp,
+    Function.comp_apply, ContinuousLinearMap.flip_apply, quadFieldD_apply, map_smul,
+    innerBil_apply, smul_apply, smul_eq_mul]
+  ring
+
+set_option synthInstance.maxHeartbeats 400000 in
+-- instance search on the bilinear-form space `V →L[ℝ] V →L[ℝ] ℝ` exceeds the default limit
+omit [CompleteSpace V] in
+theorem continuous_liePart (a : V) : Continuous (liePart a : V → V →L[ℝ] V →L[ℝ] ℝ) := by
+  have : ContinuousAdd (V →L[ℝ] V →L[ℝ] ℝ) :=
+    (inferInstance : IsTopologicalAddGroup (V →L[ℝ] V →L[ℝ] ℝ)).toContinuousAdd
+  have hA : Continuous fun x : V =>
+      ContinuousLinearMap.compL ℝ V V (V →L[ℝ] ℝ) innerBil (quadFieldD a x) :=
+    (ContinuousLinearMap.compL ℝ V V (V →L[ℝ] ℝ) innerBil).continuous.comp
+      (continuous_quadFieldD a)
+  exact hA.add ((ContinuousLinearMap.flipₗᵢ ℝ V V ℝ).continuous.comp hA)
+
+omit [CompleteSpace V] in
+theorem liePart_symm (a x u w : V) : liePart a x u w = liePart a x w u := by
+  rw [liePart_apply, liePart_apply]; ring
+
+omit [CompleteSpace V] in
+/-- `h = tanMetric ε + L_w δ` with `w = quadField a R`. -/
+def tanLie (ε : ℝ) (a x : V) : V →L[ℝ] V →L[ℝ] ℝ := tanMetric ε x + liePart a x
+
+omit [CompleteSpace V] in
+/-- Its first derivative. -/
+def tanLieDh (ε : ℝ) (a x u w : V) : V →L[ℝ] ℝ :=
+  tanDh ε x u w + (inner ℝ a w • innerSL ℝ u + inner ℝ a u • innerSL ℝ w)
+
+omit [CompleteSpace V] in
+theorem tanLie_apply (ε : ℝ) (a x u w : V) :
+    tanLie ε a x u w = tanMetric ε x u w + liePart a x u w := by
+  simp only [tanLie, add_apply]
+
+omit [CompleteSpace V] in
+theorem hasFDerivAt_liePart (a x u w : V) :
+    HasFDerivAt (fun y => liePart a y u w)
+      (inner ℝ a w • innerSL ℝ u + inner ℝ a u • innerSL ℝ w) x := by
+  have e : (fun y => liePart a y u w) =
+      fun y => innerSL ℝ u y * inner ℝ a w + inner ℝ a u * innerSL ℝ w y := by
+    funext y; rw [liePart_apply, innerSL_apply_apply, innerSL_apply_apply,
+      real_inner_comm u y, real_inner_comm w y]
+  rw [e]
+  refine (((innerSL ℝ u).hasFDerivAt.mul_const (inner ℝ a w)).add
+    ((innerSL ℝ w).hasFDerivAt.const_mul (inner ℝ a u))).congr_fderiv ?_
+  ext d; simp only [add_apply, smul_apply, smul_eq_mul]
+
+theorem tanLie_isC2 (ε R : ℝ) (a : EuclideanSpace ℝ (Fin 3)) :
+    IsC2Sym2TensorOnBall (tanLie ε a) (tanLieDh ε a) (tanD2h ε) R where
+  symm x _ u w := by
+    rw [tanLie_apply, tanLie_apply, (tanMetric_gauge ε x).1 u w, liePart_symm]
+  cont_h := by
+    have : ContinuousAdd (EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3) →L[ℝ] ℝ) :=
+      (inferInstance : IsTopologicalAddGroup
+        (EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3) →L[ℝ] ℝ)).toContinuousAdd
+    exact ((continuous_tanMetric ε).add (continuous_liePart a)).continuousOn
+  hasFDeriv_h x _ u w := by
+    have := (hasFDerivAt_tanMetric ε x u w).add (hasFDerivAt_liePart a x u w)
+    refine (this.congr_of_eventuallyEq (Eventually.of_forall fun y => ?_)).hasFDerivWithinAt
+    exact tanLie_apply ε a y u w
+  hasFDeriv_Dh x _ d u w := by
+    have := (hasFDerivAt_tanDh ε x d u w).add_const
+      ((inner ℝ a w • innerSL ℝ u + inner ℝ a u • innerSL ℝ w) d)
+    refine (this.congr_of_eventuallyEq (Eventually.of_forall fun y => ?_)).hasFDerivWithinAt
+    simp only [tanLieDh, add_apply]
+  cont_Dh u w := by
+    have : Continuous fun x : EuclideanSpace ℝ (Fin 3) => tanLieDh ε a x u w := by
+      unfold tanLieDh tanDh
+      fun_prop
+    exact this.continuousOn
+  cont_D2h d u w := continuousOn_const
+
+/-- The radial derivative of the constant index `n ≡ 1` vanishes. -/
+theorem nprime_eq_zero {n' : ℝ → ℝ} {R : ℝ}
+    (hn' : ∀ r ∈ Ioo 0 R, HasDerivAt (quadIndex 1 0) (n' r) r) :
+    ∀ r ∈ Ioo 0 R, n' r = 0 := fun r hr => by
+  have hc : quadIndex 1 0 = fun _ => (1 : ℝ) := by funext s; simp [quadIndex]
+  have := hn' r hr
+  rw [hc] at this
+  exact this.unique (hasDerivAt_const r 1)
+
+omit [CompleteSpace V] in
+/-- With `n ≡ 1`, `L_w g₀` for `w = quadField a R` is `liePart a` on `B̄_R \ {0}`. -/
+theorem conformalLieDerivCLM_quadField {n' : ℝ → ℝ} {R : ℝ} {a : V}
+    (hn' : ∀ r ∈ Ioo 0 R, n' r = 0) {v : V → V} {Dv : V → V →L[ℝ] V} {x : V}
+    (hx : x ∈ Metric.closedBall (0 : V) R \ {0}) (hv : v x = quadField a R x)
+    (hDv : Dv x = quadFieldD a x) :
+    conformalLieDerivCLM (quadIndex 1 0) n' v Dv x = liePart a x := by
+  have hxR : ‖x‖ ≤ R := by simpa using hx.1
+  have hx0 : 0 < ‖x‖ := norm_pos_iff.2 hx.2
+  have hterm : n' ‖x‖ * inner ℝ (v x) x = 0 := by
+    rcases hxR.lt_or_eq with h | h
+    · rw [hn' _ ⟨hx0, h⟩, zero_mul]
+    · rw [hv, quadField, h, sub_self, mul_zero, zero_smul, inner_zero_left, mul_zero]
+  ext u w
+  rw [conformalLieDerivCLM_apply, conformalLieDeriv, liePart_apply, hDv, quadFieldD_apply,
+    quadFieldD_apply, inner_smul_left, inner_smul_left]
+  simp only [quadIndex, zero_mul, add_zero, one_pow, one_mul, mul_one, conj_trivial]
+  have : 2 * n' ‖x‖ * (inner ℝ (v x) x / ‖x‖) * inner ℝ u w = 0 := by
+    rw [show 2 * n' ‖x‖ * (inner ℝ (v x) x / ‖x‖) * inner ℝ u w =
+      2 * (n' ‖x‖ * inner ℝ (v x) x) / ‖x‖ * inner ℝ u w by ring, hterm]; simp
+  rw [this, zero_add]; ring
+
+/-- **A B1b witness with a non-zero gauge (ℝ³).** Take `n ≡ 1` and
+`h = tanMetric ε + L_w g₀` with `w(x) = ((‖x‖² - R²)/2) a` (`tanLie ε a`). Then D9's radial gauge
+potential of `h` is `w` itself on `B̄_R \ {0}` (not zero when `a ≠ 0`), its derivative is that of
+`w`, the gauged remainder `h - L_w g₀` is `tanMetric ε` on the shell, and the gauge-fixed
+result `curved_herglotz_sym2_shell_gauge_stability_3D` applies with `G = L = 1`, `(A, σ) = (0, 2)`.
+The data of `h` is asked only on gauge-invariant curves; on those the `L_w g₀` part drops out. -/
+theorem tanLie_shell_gauge_example_3D {R r₀ : ℝ} (hR : 0 < R) (hr₀ : r₀ ∈ Ioo 0 R)
+    (a : EuclideanSpace ℝ (Fin 3)) :
+    ∃ n' : ℝ → ℝ, (∀ r ∈ Ioo 0 R, HasDerivAt (quadIndex 1 0) (n' r) r) ∧
+    ∀ ε' > 0, ∃ δ₀ > 0, ∃ ε > 0, ∃ δ : ℝ, 0 ≤ δ ∧ δ ≤ δ₀ ∧
+    ∃ Dv : EuclideanSpace ℝ (Fin 3) →
+        EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3),
+      (∀ x ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) R \ {0},
+        radialGaugePotential (quadIndex 1 0) (tanLie ε a) (tanLieDh ε a) R x =
+          quadField a R x) ∧
+      (∀ x ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) R \ {0}, Dv x = quadFieldD a x) ∧
+      (∀ x : EuclideanSpace ℝ (Fin 3), r₀ ≤ ‖x‖ → ‖x‖ ≤ R →
+        gaugeRem (quadIndex 1 0) n' (tanLie ε a)
+          (radialGaugePotential (quadIndex 1 0) (tanLie ε a) (tanLieDh ε a) R) Dv x =
+            tanMetric ε x) ∧
+      ∀ x : EuclideanSpace ℝ (Fin 3), r₀ ≤ ‖x‖ → ‖x‖ ≤ R →
+        ∀ u w : EuclideanSpace ℝ (Fin 3), ‖u‖ = 1 → ‖w‖ = 1 →
+          |tanLie ε a x u w - conformalLieDeriv (quadIndex 1 0) n'
+            (radialGaugePotential (quadIndex 1 0) (tanLie ε a) (tanLieDh ε a) R) Dv x u w| ≤
+            ε' * (quadIndex 1 0 ‖x‖ ^ 4 * ‖x‖ ^ 2) := by
+  have hr0 := hr₀.1
+  obtain ⟨n', hn', hmain⟩ := curved_herglotz_sym2_shell_gauge_stability_3D hR
+    (quadIndex_isC2SimpleHerglotzRadial (c₀ := 1) (c₁ := 0) hR one_pos le_rfl) hr₀ 1 1 0 2
+    (by norm_num) (by norm_num)
+  have hn0 := nprime_eq_zero hn'
+  refine ⟨n', hn', fun ε' hε' => ?_⟩
+  obtain ⟨δ₀, hδ₀, hm⟩ := hmain ε' hε'
+  set ε := min (min (1 / 4) (r₀ / 16)) (δ₀ * r₀ ^ 2 / (2 * R ^ 3)) with hεdef
+  have hε : 0 < ε := lt_min (lt_min (by norm_num) (by positivity)) (by positivity)
+  have hε2 : ε ≤ r₀ / 16 := (min_le_left _ _).trans (min_le_right _ _)
+  have hε3 : ε ≤ δ₀ * r₀ ^ 2 / (2 * R ^ 3) := min_le_right _ _
+  set δ := 2 * ε * R ^ 3 / r₀ ^ 2 with hδdef
+  have hδ : 0 ≤ δ := by positivity
+  have hδδ₀ : δ ≤ δ₀ := by
+    rw [hδdef, div_le_iff₀ (by positivity)]
+    rw [le_div_iff₀ (by positivity)] at hε3
+    linarith
+  have hrho : rho (quadIndex 1 0) r₀ ^ 2 * δ = 2 * ε * R ^ 3 := by
+    simp only [rho, quadIndex, hδdef]; field_simp; ring
+  obtain ⟨Dv, hv_c, hDv_c, hv_d, hv_sph, hgauge, himp⟩ :=
+    hm (tanLie ε a) (tanLieDh ε a) (tanD2h ε) δ (tanLie_isC2 ε R a)
+  set v := radialGaugePotential (quadIndex 1 0) (tanLie ε a) (tanLieDh ε a) R
+  have hn1 : ∀ r : ℝ, quadIndex 1 0 r = 1 := fun r => by simp [quadIndex]
+  -- `v - w` has zero flat radial row, so it vanishes (`eq_zero_of_flatLie_radial_eq_zero`).
+  have hflat : ∀ x ∈ Metric.ball (0 : EuclideanSpace ℝ (Fin 3)) R \ {0}, ∀ w,
+      inner ℝ ((Dv x - quadFieldD a x) x) w + inner ℝ ((Dv x - quadFieldD a x) w) x = 0 := by
+    intro x hx w
+    have hx0 : 0 < ‖x‖ := norm_pos_iff.2 hx.2
+    have hxR : ‖x‖ < R := by simpa using hx.1
+    have hg := hgauge x ⟨Metric.ball_subset_closedBall hx.1, hx.2⟩ w
+    rw [conformalLieDeriv, hn0 _ ⟨hx0, hxR⟩, hn1, tanLie_apply, (tanMetric_gauge ε x).2,
+      liePart_apply] at hg
+    simp only [mul_zero, zero_mul, one_pow, one_mul, zero_add] at hg
+    simp only [sub_apply, inner_sub_left, quadFieldD_apply, real_inner_smul_left]
+    linear_combination hg
+  have hu0 := eq_zero_of_flatLie_radial_eq_zero (u := fun x => v x - quadField a R x)
+    (Du := fun x => Dv x - quadFieldD a x)
+    (hv_c.sub (continuous_quadField a R).continuousOn)
+    (fun x hx => (hv_d x hx).sub (hasFDerivAt_quadField a R x))
+    (fun x hx => by
+      have hxR : ‖x‖ = R := by simpa using hx
+      simp only [hv_sph x hx, quadField, hxR, sub_self, mul_zero, zero_smul])
+    hflat
+  have hvq : ∀ x ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) R \ {0},
+      v x = quadField a R x := fun x hx => sub_eq_zero.1 (hu0 x hx)
+  have hDvq : ∀ x ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) R \ {0},
+      Dv x = quadFieldD a x := by
+    have hopen : EqOn Dv (quadFieldD a) (Metric.ball (0 : EuclideanSpace ℝ (Fin 3)) R \ {0}) := by
+      intro x hx
+      have hU : Metric.ball (0 : EuclideanSpace ℝ (Fin 3)) R \ {0} ∈ 𝓝 x :=
+        (Metric.isOpen_ball.sdiff isClosed_singleton).mem_nhds hx
+      have hev : v =ᶠ[𝓝 x] quadField a R := Filter.mem_of_superset hU fun y hy =>
+        hvq y ⟨Metric.ball_subset_closedBall hy.1, hy.2⟩
+      exact (hv_d x hx).unique ((hasFDerivAt_quadField a R x).congr_of_eventuallyEq hev)
+    exact hopen.of_subset_closure hDv_c (continuous_quadFieldD a).continuousOn
+      (fun y hy => ⟨Metric.ball_subset_closedBall hy.1, hy.2⟩) closedBall_diff_zero_subset_closure
+  have hrem : ∀ x : EuclideanSpace ℝ (Fin 3), r₀ ≤ ‖x‖ → ‖x‖ ≤ R →
+      gaugeRem (quadIndex 1 0) n' (tanLie ε a) v Dv x = tanMetric ε x := by
+    intro x hx1 hx2
+    have hx : x ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) R \ {0} :=
+      ⟨by simpa using hx2, fun h0 => by rw [h0, norm_zero] at hx1; linarith⟩
+    have hL := conformalLieDerivCLM_quadField hn0 hx (hvq x hx) (hDvq x hx)
+    ext u w
+    rw [gaugeRem_apply, ← conformalLieDerivCLM_apply, hL, tanLie_apply]; ring
+  have hpc : ∀ e₁ e₂ (x : EuclideanSpace ℝ (Fin 3)), r₀ ≤ ‖x‖ → ‖x‖ ≤ R →
+      planeComp2 (quadIndex 1 0) r₀ (gaugeRem (quadIndex 1 0) n' (tanLie ε a) v Dv) e₁ e₂ x =
+        planeComp2 (quadIndex 1 0) r₀ (tanMetric ε) e₁ e₂ x := fun e₁ e₂ x hx1 hx2 => by
+    simp only [planeComp2, hrem x hx1 hx2]
+  have hG : ∀ e₁ e₂ : EuclideanSpace ℝ (Fin 3), ‖e₁‖ = 1 → ‖e₂‖ = 1 → inner ℝ e₁ e₂ = 0 →
+      ∀ x : EuclideanSpace ℝ (Fin 3), r₀ ≤ ‖x‖ → ‖x‖ ≤ R →
+        |planeComp2 (quadIndex 1 0) r₀ (gaugeRem (quadIndex 1 0) n' (tanLie ε a) v Dv)
+          e₁ e₂ x| ≤ 1 := fun e₁ e₂ he₁ he₂ _ x hx1 hx2 => by
+    rw [hpc e₁ e₂ x hx1 hx2]
+    have := (planeComp2_tanMetric_bound_lip (R := R) hε.le he₁ he₂ hr0).1 x hx1 hx2
+    have hε1 : ε ≤ 1 / 4 := (min_le_left _ _).trans (min_le_left _ _)
+    linarith
+  have hL : ∀ e₁ e₂ : EuclideanSpace ℝ (Fin 3), ‖e₁‖ = 1 → ‖e₂‖ = 1 → inner ℝ e₁ e₂ = 0 →
+      ∀ x y : EuclideanSpace ℝ (Fin 3), r₀ ≤ ‖x‖ → ‖x‖ ≤ R → r₀ ≤ ‖y‖ → ‖y‖ ≤ R →
+        |planeComp2 (quadIndex 1 0) r₀ (gaugeRem (quadIndex 1 0) n' (tanLie ε a) v Dv)
+            e₁ e₂ x -
+          planeComp2 (quadIndex 1 0) r₀ (gaugeRem (quadIndex 1 0) n' (tanLie ε a) v Dv)
+            e₁ e₂ y| ≤ 1 * ‖x - y‖ := fun e₁ e₂ he₁ he₂ _ x y hx1 hx2 hy1 hy2 => by
+    rw [hpc e₁ e₂ x hx1 hx2, hpc e₁ e₂ y hy1 hy2]
+    have := (planeComp2_tanMetric_bound_lip (R := R) hε.le he₁ he₂ hr0).2 x y hx1 hx2 hy1 hy2
+    have h16 : 16 * ε / r₀ ≤ 1 := by rw [div_le_iff₀ hr0]; linarith
+    exact this.trans (mul_le_mul_of_nonneg_right h16 (norm_nonneg _))
+  have hJ : HasSym2JacksonBound (quadIndex 1 0)
+      (gaugeRem (quadIndex 1 0) n' (tanLie ε a) v Dv) 0 2 r₀ R := by
+    intro e₁ e₂ he₁ he₂ he₁₂ r hr K
+    obtain ⟨a', b', hab'⟩ := tanMetric_hasSym2JacksonBound (ε := ε) (R := R) (σ := 2) hr0
+      e₁ e₂ he₁ he₂ he₁₂ r hr K
+    refine ⟨a', b', fun φ => ?_⟩
+    have hn : ‖r • (Real.cos φ • e₁ + Real.sin φ • e₂)‖ = r := by
+      rw [norm_smul, norm_cos_smul_add_sin_smul he₁ he₂ he₁₂, mul_one,
+        Real.norm_of_nonneg (hr0.le.trans hr.1)]
+    rw [hpc e₁ e₂ _ (by rw [hn]; exact hr.1) (by rw [hn]; exact hr.2)]; exact hab' φ
+  -- Data on gauge-invariant curves: the `L_w g₀` part integrates to zero.
+  have hnc : ContinuousOn (quadIndex 1 0) (Icc r₀ R) := by
+    exact (show Continuous (quadIndex 1 0) by unfold quadIndex; fun_prop).continuousOn
+  have hnpos : ∀ r ∈ Icc r₀ R, 0 < quadIndex 1 0 r := fun r _ => by rw [hn1]; exact one_pos
+  have hdata : ∀ x ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
+      ∀ y ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
+      ∀ c : AdmissibleRadialCurve R x y,
+        radialLen (quadIndex 1 0) c.γ c.γ' = radialBdryDist (quadIndex 1 0) R x y →
+        (∀ t ∈ Icc (0 : ℝ) 1, r₀ ≤ ‖c.γ t‖) → IsGaugeInvCurve (quadIndex 1 0) n' R r₀ c.γ c.γ' →
+        |sym2TensorXRayIntegral (quadIndex 1 0) (tanLie ε a) c.γ c.γ'| ≤
+          rho (quadIndex 1 0) r₀ ^ 2 * δ := by
+    intro x hx y hy c hmin hc hgi
+    have hI0 := hgi (quadField a R) (quadFieldD a) (continuous_quadField a R).continuousOn
+      (continuous_quadFieldD a).continuousOn (fun z _ => hasFDerivAt_quadField a R z)
+      (fun z hz => by
+        have hzR : ‖z‖ = R := by simpa using hz
+        simp only [quadField, hzR, sub_self, mul_zero, zero_smul])
+    have hint_T := sym2TensorXRayIntegral_intervalIntegrable_shell hnc hnpos
+      (continuous_tanMetric ε).continuousOn c hc
+    have hint_P := sym2TensorXRayIntegral_intervalIntegrable_shell hnc hnpos
+      (continuous_liePart a).continuousOn c hc
+    have hPL : sym2TensorXRayIntegral (quadIndex 1 0) (liePart a) c.γ c.γ' =
+        sym2TensorXRayIntegral (quadIndex 1 0)
+          (conformalLieDerivCLM (quadIndex 1 0) n' (quadField a R) (quadFieldD a)) c.γ c.γ' := by
+      simp only [sym2TensorXRayIntegral]
+      refine intervalIntegral.integral_congr fun t ht => ?_
+      rw [Set.uIcc_of_le zero_le_one] at ht
+      have hγ : c.γ t ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) R \ {0} :=
+        ⟨by simpa using c.in_ball t ht, fun h0 => by
+          have := hc t ht; rw [h0, norm_zero] at this; linarith⟩
+      rw [conformalLieDerivCLM_quadField hn0 hγ rfl rfl]
+    have hsplit : sym2TensorXRayIntegral (quadIndex 1 0) (tanLie ε a) c.γ c.γ' =
+        sym2TensorXRayIntegral (quadIndex 1 0) (tanMetric ε) c.γ c.γ' +
+          sym2TensorXRayIntegral (quadIndex 1 0) (liePart a) c.γ c.γ' := by
+      simp only [sym2TensorXRayIntegral]
+      rw [← intervalIntegral.integral_add hint_T hint_P]
+      refine intervalIntegral.integral_congr fun t _ => ?_
+      simp only [tanLie_apply]; ring
+    rw [hsplit, hPL, hI0, add_zero, hrho]
+    exact tanMetric_data_le hε.le hx hy c hmin
+  exact ⟨δ₀, hδ₀, ε, hε, δ, hδ, hδδ₀, Dv, hvq, hDvq, hrem, himp hG hL hJ hdata hδ hδδ₀⟩
+
+end NonzeroGauge
 
 end MathlibExt.Analysis.Scattering.CurvedHerglotzSym2TensorXRayStability3D
