@@ -8,16 +8,19 @@ module
 public import MathlibExt.Analysis.Scattering.CurvedHerglotzInfiniteModeXRayStability3D
 public import MathlibExt.Analysis.Scattering.CurvedHerglotzOneFormXRayRigidity3D
 
-/-! # Stability of the curved 1-form X-ray transform for the gauge representative
+/-! # Stability of the curved 1-form X-ray transform for tangential 1-forms
 
 The 1-form X-ray transform `∫ ⟨ω(γ), γ'⟩` along the length-minimizing curves of a simple
 Herglotz radial medium `n` (D8, `CurvedHerglotzOneFormXRayRigidity3D`) determines a 1-form only
-up to an exact form `dφ`. This file proves stability **for the gauge representative**: every
-headline statement ASSUMES that `ω` is tangential, `⟨ω x, x⟩ = 0` on the ball, and all
-regularity and size hypotheses are placed on its plane components
-`planeComp n r₀ ω e₁ e₂ x = ⟨ω x, ⟨x, e₁⟩ e₂ - ⟨x, e₂⟩ e₁⟩ / (n(‖x‖)² ‖x‖²)`. The existence of a
-tangential representative in each gauge class (the radial gauge `φ(x) = -∫₀¹ ⟨ω(t x), x⟩ dt`)
-is NOT proved here, nor is any estimate of the gauge change.
+up to an exact form `dφ` with `φ = 0` on the boundary. This file proves stability **for
+tangential 1-forms**: every headline statement ASSUMES that `ω` is tangential, `⟨ω x, x⟩ = 0`
+on the ball, and all regularity and size hypotheses are placed on its plane components
+`planeComp n r₀ ω e₁ e₂ x = ⟨ω x, ⟨x, e₁⟩ e₂ - ⟨x, e₂⟩ e₁⟩ / (n(‖x‖)² ‖x‖²)`. This is NOT a
+statement about every gauge class: a continuous tangential 1-form with the same data as a given
+`ω` need not exist on the ball. The only candidate is `ω + dφ` with
+`φ(r θ) = ∫_r^R ⟨ω(s θ), θ⟩ ds`, which is continuous at `0` only if `∫_0^R ⟨ω(s θ), θ⟩ ds` does not
+depend on `θ`; for a constant `ω = e` it is `(R - r) ⟨θ, e⟩`, with no limit at `0`. Within the
+tangential class the 1-form is determined by its data (D8), so the estimates stand.
 
 ## Main results
 
@@ -31,15 +34,20 @@ is NOT proved here, nor is any estimate of the gauge change.
 * `curved_herglotz_oneForm_mode_stability_uniform`, `curved_herglotz_oneForm_mode_holder_uniform`,
   `curved_herglotz_oneForm_angular_approx_bound`,
   `curved_herglotz_oneForm_angular_approx_stability`:
-  the D16c whole-shell layer under `HasOneFormJacksonBound` (logarithmic modulus, no rate).
+  the D16c whole-shell layer under `HasOneFormJacksonBound` (uniform modulus `→ 0`, no rate).
 * `curved_herglotz_oneForm_stability_shell`: `‖ω x‖ ≤ ε n(‖x‖)² ‖x‖` on the shell.
 * `rotField_oneForm_mode_example`: a witness. The rotation field `ε (⟨x, e₁⟩ e₂ - ⟨x, e₂⟩ e₁)`
   in the homogeneous ball meets every hypothesis of the per-mode theorem, with zero-th mode
   `2 π ε ≠ 0`, and the bound reads `2 π ε ≤ C₁ (4 ε R²)/η + C₂ (8 ε / r₀ + ε) η`.
+* `rotField_oneForm_shell_example`: a witness for the whole-shell headlines. Its plane components
+  are constant on every circle of the shell in every plane (`planeComp_rotField_circle`), so it
+  is in the Jackson class with tail constant `0`, and with a small amplitude it meets every
+  hypothesis of `curved_herglotz_oneForm_stability_shell` with `δ ≤ δ₀` while being non-zero.
 
-The analytic statements are known on paper (Stefanov–Uhlmann, Duke Math. J. 123 (2004), for
-simple metrics, solenoidal part); this is a Lean formalization of the radial Herglotz case for
-the tangential gauge only. -/
+On paper: Anikonov–Romanov, J. Inverse Ill-Posed Probl. 5 (1997) (1-forms on simple surfaces),
+Sharafutdinov (1994) and Stefanov–Uhlmann, Duke Math. J. 123 (2004) (simple metrics) treat the
+SOLENOIDAL part, which always exists. This file is a Lean formalization of the radial Herglotz
+case for tangential 1-forms only. -/
 
 set_option autoImplicit false
 
@@ -479,11 +487,11 @@ theorem planeComp_continuousOn {n : ℝ → ℝ} {R r₀ : ℝ} {e₁ e₂ : V} 
     fun x hx => (planeDen_pos hpos hr₀ hr₀R ?_).ne'
   rwa [Metric.mem_closedBall, dist_zero_right] at hx
 
-/-- **Per-mode stability for the gauge representative.** For a simple Herglotz radial medium
+/-- **Per-mode stability for tangential 1-forms.** For a simple Herglotz radial medium
 (`IsC2SimpleHerglotzRadial`), `0 < r₀ < R` and an angular mode `k` (cosine or sine), there are
 `C₁, C₂ ≥ 0`, `h₀ > 0` depending only on `n`, `R`, `r₀`, `k` (chosen before the plane) such
 that: for every plane `span {e₁, e₂}` and every 1-form `A` continuous on the ball and
-**tangential** (`⟨A x, x⟩ = 0`, the gauge representative; its existence is NOT proved here),
+**tangential** (`⟨A x, x⟩ = 0`; not every gauge class contains such a form, see the module doc),
 whose plane component `planeComp n r₀ A e₁ e₂` is bounded by `G` and `L`-Lipschitz on the shell,
 and whose 1-form X-ray integrals along all length-minimizing boundary-to-boundary curves are at
 most `δ`, the `k`-th angular mode of the plane component satisfies
@@ -672,7 +680,7 @@ theorem curved_herglotz_oneForm_mode_stability {n : ℝ → ℝ} {R r₀ : ℝ} 
     _ = K * Ex * (4 * P) / a * δ / η + K * Ex * M * (L + G) * η := by
         field_simp
 
-/-- **Hölder-`1/2` per-mode estimate for the gauge representative.** Under the hypotheses of
+/-- **Hölder-`1/2` per-mode estimate for tangential 1-forms.** Under the hypotheses of
 `curved_herglotz_oneForm_mode_stability`, with `S = L + G > 0` and `0 ≤ δ ≤ h₀² S`, the `k`-th
 mode of the plane component is at most `C √(δ S)` on `[r₀, R]`, with `C` and `h₀` depending only
 on `n`, `R`, `r₀` and `k` (chosen before the plane). -/
@@ -956,7 +964,7 @@ theorem rotField_oneForm_mode_example {R r₀ ε : ℝ} (hR : 0 < R) (hr₀ : r�
   rw [planeMode_rotField he₁ he₂ he₁₂ hr₀.1 hr.1, abs_of_pos (by positivity)] at h
   exact h
 
-/-! ## Whole-shell stability under an angular Jackson bound on the representative -/
+/-! ## Whole-shell stability under an angular Jackson bound on the plane components -/
 
 section WholeShell
 
@@ -973,8 +981,8 @@ theorem n_pos_shell {n : ℝ → ℝ} {R r₀ : ℝ} (hR : 0 < R) (h : IsC2Simpl
   rw [rho_zero, rho] at this
   exact pos_of_mul_pos_right this hs0.le
 
-/-- The angular Jackson class (`HasAngularJacksonBound` of D16c) put on the gauge
-representative: on every plane, the plane component of `ω` is within `A (K + 1)^{-σ}` of a
+/-- The angular Jackson class (`HasAngularJacksonBound` of D16c) put on the plane components of
+a 1-form: on every plane, the plane component of `ω` is within `A (K + 1)^{-σ}` of a
 trigonometric polynomial of degree `≤ K` on every circle of the shell. -/
 def HasOneFormJacksonBound (n : ℝ → ℝ) (ω : V → V) (A σ r₀ R : ℝ) : Prop :=
   ∀ e₁ e₂ : V, ‖e₁‖ = 1 → ‖e₂‖ = 1 → inner ℝ e₁ e₂ = 0 → ∀ r ∈ Icc r₀ R, ∀ K : ℕ,
@@ -982,7 +990,7 @@ def HasOneFormJacksonBound (n : ℝ → ℝ) (ω : V → V) (A σ r₀ R : ℝ) 
       ∑ j ∈ range (K + 1), (a j * Real.cos ((j : ℝ) * φ) + b j * Real.sin ((j : ℝ) * φ))| ≤
         A * ((K : ℝ) + 1) ^ (-σ)
 
-/-- **Per-mode stability for the gauge representative, constants explicit in `k`.** As
+/-- **Per-mode stability for tangential 1-forms, constants explicit in `k`.** As
 `curved_herglotz_oneForm_mode_stability`, with constants `B, D ≥ 0`, `h₀ > 0` chosen before the
 mode `k` and the plane, and the data bound normalised to `ρ(r₀) δ` (`ρ = r n(r)`): the `k`-th mode
 of the plane component is at most `B e^{D k²} (δ/η + (L + G) η)`. -/
@@ -1181,7 +1189,7 @@ theorem curved_herglotz_oneForm_mode_stability_uniform {n : ℝ → ℝ} {R r₀
   · exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hC2 hS0) hη.1.le
 
 
-/-- **Hölder-`1/2` per-mode estimate for the gauge representative, constants explicit in `k`.**
+/-- **Hölder-`1/2` per-mode estimate for tangential 1-forms, constants explicit in `k`.**
 With `S = L + G > 0`, data at most `ρ(r₀) δ` and `0 ≤ δ ≤ h₀² S`, the `k`-th mode of the plane
 component is at most `2 B e^{D k²} √(δ S)` on `[r₀, R]`, with `B`, `D`, `h₀` chosen before `k` and
 the plane. -/
@@ -1246,7 +1254,7 @@ theorem curved_herglotz_oneForm_mode_holder_uniform {n : ℝ → ℝ} {R r₀ : 
 
 /-! ## Sources of angular approximation order `σ` -/
 
-/-- **Truncation estimate for the gauge representative.** For a simple Herglotz radial medium
+/-- **Truncation estimate for tangential 1-forms.** For a simple Herglotz radial medium
 and `0 < r₀ < R` there are `C, D ≥ 0`, `h₀ > 0` depending only on `n`, `R`, `r₀` such that every
 tangential 1-form `ω` continuous on the ball, whose plane components are bounded by `G` and
 `L`-Lipschitz on the shell in every plane, with `HasOneFormJacksonBound n ω A σ r₀ R` and 1-form
@@ -1329,13 +1337,14 @@ theorem curved_herglotz_oneForm_angular_approx_bound {n : ℝ → ℝ} {R r₀ :
   linarith
 
 
-/-- **Uniform stability for the gauge representative, angular order `σ > 1`.** For a simple
+/-- **Uniform stability for tangential 1-forms, angular order `σ > 1`.** For a simple
 Herglotz radial medium, `0 < r₀ < R`, bounds `G`, `L` (`L + G > 0`), a tail constant `A` and
 `σ > 1`: for every `ε > 0` there is `δ₀ > 0` such that every tangential 1-form `ω` continuous on
 the ball, with plane components bounded by `G` and `L`-Lipschitz on the shell in every plane,
 `HasOneFormJacksonBound n ω A σ r₀ R`, and 1-form X-ray data at most `ρ(r₀) δ` with `δ ≤ δ₀` on all
 minimizing curves, has every plane component at most `ε` on every circle of radius in `[r₀, R]`.
-The modulus is only logarithmic in `δ`; no rate is stated. -/
+The result is a uniform modulus `→ 0`; no rate is stated (logarithmic on paper, not
+formalized). -/
 theorem curved_herglotz_oneForm_angular_approx_stability {n : ℝ → ℝ} {R r₀ : ℝ} (hR : 0 < R)
     (h : IsC2SimpleHerglotzRadial n R) (hr₀ : r₀ ∈ Ioo 0 R) (G L A σ : ℝ) (hσ : 1 < σ)
     (hS : 0 < L + G) :
@@ -1396,7 +1405,7 @@ theorem curved_herglotz_oneForm_angular_approx_stability {n : ℝ → ℝ} {R r�
       M * √(δ * (L + G)) := by rw [hM]
   linarith
 
-/-- **Whole-shell stability for the gauge representative, pointwise in `ℝⁿ`-free form.** Under
+/-- **Whole-shell stability for tangential 1-forms, pointwise.** Under
 the hypotheses of `curved_herglotz_oneForm_angular_approx_stability` (with the bounds `G`, `L`
 and the Jackson bound holding in every plane), for every `ε > 0` there is `δ₀ > 0` such that
 X-ray data at most `ρ(r₀) δ` with `δ ≤ δ₀` forces `‖ω x‖ ≤ ε n(‖x‖)² ‖x‖` at every point of the
@@ -1455,6 +1464,196 @@ theorem curved_herglotz_oneForm_stability_shell {n : ℝ → ℝ} {R r₀ : ℝ}
   rw [hcomp, abs_of_nonneg (by positivity), div_le_iff₀ hden'] at hb
   have hxx : ‖x‖ * ‖ω x‖ ≤ ‖x‖ * (ε * (n ‖x‖ ^ 2 * ‖x‖)) := by nlinarith
   exact le_of_mul_le_mul_left hxx hxpos
+
+/-! ### A witness for the whole-shell headlines -/
+
+omit [CompleteSpace V] in
+theorem rotField_sub (ε : ℝ) (a b x y : V) :
+    rotField ε a b (x - y) = rotField ε a b x - rotField ε a b y := by
+  simp only [rotField, inner_sub_left, sub_smul]; module
+
+omit [CompleteSpace V] in
+theorem rotField_smul (ε : ℝ) (a b : V) (c : ℝ) (x : V) :
+    rotField ε a b (c • x) = c • rotField ε a b x := by
+  simp only [rotField, real_inner_smul_left]; module
+
+omit [CompleteSpace V] in
+/-- In the homogeneous ball the plane component of the rotation field of the plane `span {a, b}`,
+taken in ANY plane `span {f₁, f₂}`, is `⟨R u, J u⟩` with `u = x / ‖x‖`, `R` the rotation field
+and `J = rotField 1 f₁ f₂`. -/
+theorem planeComp_rotField_unit {ε r₀ : ℝ} {a b f₁ f₂ x : V} (hr₀ : 0 < r₀) (hx : r₀ ≤ ‖x‖) :
+    planeComp (quadIndex 1 0) r₀ (rotField ε a b) f₁ f₂ x =
+      inner ℝ (rotField ε a b (‖x‖⁻¹ • x)) (rotField 1 f₁ f₂ (‖x‖⁻¹ • x)) := by
+  have hx0 : 0 < ‖x‖ := hr₀.trans_le hx
+  rw [rotField_smul, rotField_smul, real_inner_smul_left, real_inner_smul_right, planeComp,
+    planeDen_eq hx]
+  have hJ : inner ℝ x f₁ • f₂ - inner ℝ x f₂ • f₁ = rotField 1 f₁ f₂ x := by
+    simp [rotField]
+  rw [hJ]
+  simp only [quadIndex]
+  field_simp
+  ring
+
+omit [CompleteSpace V] in
+/-- The plane component of the rotation field in any plane is bounded by `4|ε|` and
+`16|ε|/r₀`-Lipschitz on the shell. -/
+theorem planeComp_rotField_any_bound_lip {ε r₀ R : ℝ} {a b f₁ f₂ : V} (ha : ‖a‖ = 1)
+    (hb : ‖b‖ = 1) (hf₁ : ‖f₁‖ = 1) (hf₂ : ‖f₂‖ = 1) (hr₀ : 0 < r₀) :
+    (∀ x : V, r₀ ≤ ‖x‖ → ‖x‖ ≤ R →
+      |planeComp (quadIndex 1 0) r₀ (rotField ε a b) f₁ f₂ x| ≤ 4 * |ε|) ∧
+    (∀ x y : V, r₀ ≤ ‖x‖ → ‖x‖ ≤ R → r₀ ≤ ‖y‖ → ‖y‖ ≤ R →
+      |planeComp (quadIndex 1 0) r₀ (rotField ε a b) f₁ f₂ x -
+        planeComp (quadIndex 1 0) r₀ (rotField ε a b) f₁ f₂ y| ≤ 16 * |ε| / r₀ * ‖x - y‖) := by
+  have hunit : ∀ x : V, r₀ ≤ ‖x‖ → ‖‖x‖⁻¹ • x‖ = 1 := fun x hx => by
+    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 (norm_nonneg _)),
+      inv_mul_cancel₀ (hr₀.trans_le hx).ne']
+  have hR := fun u : V => norm_rotField_le (ε := ε) ha hb u
+  have hJ := fun u : V => norm_rotField_le (ε := 1) hf₁ hf₂ u
+  rw [abs_one] at hJ
+  refine ⟨fun x hx _ => ?_, fun x y hx _ hy _ => ?_⟩
+  · rw [planeComp_rotField_unit hr₀ hx]
+    refine (abs_real_inner_le_norm _ _).trans ?_
+    have h1 := hR (‖x‖⁻¹ • x); have h2 := hJ (‖x‖⁻¹ • x)
+    rw [hunit x hx] at h1 h2
+    have := mul_le_mul h1 h2 (norm_nonneg _) (by positivity)
+    linarith
+  · rw [planeComp_rotField_unit hr₀ hx, planeComp_rotField_unit hr₀ hy]
+    set u := ‖x‖⁻¹ • x; set v := ‖y‖⁻¹ • y
+    have hu := hunit x hx; have hv := hunit y hy
+    have huv := norm_normalize_sub_le hr₀ hx hy
+    have e : inner ℝ (rotField ε a b u) (rotField 1 f₁ f₂ u) -
+        inner ℝ (rotField ε a b v) (rotField 1 f₁ f₂ v) =
+        inner ℝ (rotField ε a b (u - v)) (rotField 1 f₁ f₂ u) +
+          inner ℝ (rotField ε a b v) (rotField 1 f₁ f₂ (u - v)) := by
+      rw [rotField_sub, rotField_sub, inner_sub_left, inner_sub_right]; ring
+    rw [e]
+    refine (abs_add_le _ _).trans ?_
+    have t1 := abs_real_inner_le_norm (rotField ε a b (u - v)) (rotField 1 f₁ f₂ u)
+    have t2 := abs_real_inner_le_norm (rotField ε a b v) (rotField 1 f₁ f₂ (u - v))
+    have k1 := hR (u - v); have k2 := hJ u; have k3 := hR v; have k4 := hJ (u - v)
+    rw [hu] at k2; rw [hv] at k3
+    have m1 := mul_le_mul k1 k2 (norm_nonneg _) (by positivity)
+    have m2 := mul_le_mul k3 k4 (norm_nonneg _) (by positivity)
+    have hd : 8 * |ε| * ‖u - v‖ ≤ 16 * |ε| / r₀ * ‖x - y‖ := by
+      have := mul_le_mul_of_nonneg_left huv (show 0 ≤ 8 * |ε| by positivity)
+      calc 8 * |ε| * ‖u - v‖ ≤ 8 * |ε| * (2 / r₀ * ‖x - y‖) := this
+        _ = 16 * |ε| / r₀ * ‖x - y‖ := by ring
+    nlinarith
+
+omit [CompleteSpace V] in
+/-- On every circle of the shell in any plane `span {f₁, f₂}`, the plane component of the
+rotation field of `span {a, b}` is the constant `ε (⟨a, f₁⟩⟨b, f₂⟩ - ⟨a, f₂⟩⟨b, f₁⟩)`. -/
+theorem planeComp_rotField_circle {ε r₀ r φ : ℝ} {a b f₁ f₂ : V} (hf₁ : ‖f₁‖ = 1)
+    (hf₂ : ‖f₂‖ = 1) (hf₁₂ : inner ℝ f₁ f₂ = 0) (hr₀ : 0 < r₀) (hr : r₀ ≤ r) :
+    planeComp (quadIndex 1 0) r₀ (rotField ε a b) f₁ f₂ (r • (Real.cos φ • f₁ + Real.sin φ • f₂)) =
+      ε * (inner ℝ a f₁ * inner ℝ b f₂ - inner ℝ a f₂ * inner ℝ b f₁) := by
+  have hr0 : 0 < r := hr₀.trans_le hr
+  have hn : ‖r • (Real.cos φ • f₁ + Real.sin φ • f₂)‖ = r := by
+    rw [norm_smul, norm_cos_smul_add_sin_smul hf₁ hf₂ hf₁₂, Real.norm_of_nonneg hr0.le, mul_one]
+  rw [planeComp_rotField_unit hr₀ (by rw [hn]; exact hr), hn, smul_smul, inv_mul_cancel₀ hr0.ne',
+    one_smul]
+  have hf₂₁ : inner ℝ f₂ f₁ = 0 := by rw [real_inner_comm, hf₁₂]
+  simp only [rotField, inner_smul_left, inner_smul_right, inner_add_left,
+    inner_sub_left, inner_sub_right, real_inner_self_eq_norm_sq, hf₁, hf₂, hf₁₂, hf₂₁,
+    conj_trivial, real_inner_comm a f₁, real_inner_comm a f₂, real_inner_comm b f₁,
+    real_inner_comm b f₂]
+  linear_combination (ε * (inner ℝ a f₁ * inner ℝ b f₂ - inner ℝ a f₂ * inner ℝ b f₁)) *
+    Real.sin_sq_add_cos_sq φ
+
+omit [CompleteSpace V] in
+/-- The rotation field is in the Jackson class with tail constant `0`: its plane components are
+constant on every circle of the shell. -/
+theorem rotField_hasOneFormJacksonBound {ε r₀ R σ : ℝ} (a b : V) (hr₀ : 0 < r₀) :
+    HasOneFormJacksonBound (quadIndex 1 0) (rotField ε a b) 0 σ r₀ R := by
+  intro f₁ f₂ hf₁ hf₂ hf₁₂ r hr K
+  set c := ε * (inner ℝ a f₁ * inner ℝ b f₂ - inner ℝ a f₂ * inner ℝ b f₁)
+  refine ⟨fun j => if j = 0 then c else 0, fun _ => 0, fun φ => ?_⟩
+  rw [planeComp_rotField_circle hf₁ hf₂ hf₁₂ hr₀ hr.1, zero_mul]
+  have hs : ∑ j ∈ range (K + 1), ((if j = 0 then c else 0) * Real.cos ((j : ℝ) * φ) +
+      0 * Real.sin ((j : ℝ) * φ)) = c := by
+    rw [Finset.sum_eq_single_of_mem 0 (by simp) (fun j _ hj => by simp [hj])]
+    simp
+  rw [hs, sub_self, abs_zero]
+
+/-- **Witness for the whole-shell headlines.** In the homogeneous ball (`n ≡ 1`) with
+`0 < r₀ < R`, bounds `G = L = 1`, tail constant `A = 0` and `σ = 2`: for every `ε' > 0` there are
+the `δ₀ > 0` of `curved_herglotz_oneForm_stability_shell`, an amplitude `ε > 0` and a data level
+`δ ≤ δ₀` such that the rotation field `ω = ε (⟨x, a⟩ b - ⟨x, b⟩ a)` meets EVERY hypothesis of
+that theorem (continuity, tangential, plane components bounded and Lipschitz in every plane,
+the Jackson bound, data at most `ρ(r₀) δ`), is not zero (`‖ω (r₀ a)‖ = ε r₀`), and satisfies its
+conclusion `‖ω x‖ ≤ ε' ‖x‖` on the shell. -/
+theorem rotField_oneForm_shell_example {R r₀ : ℝ} (hR : 0 < R) (hr₀ : r₀ ∈ Ioo 0 R) {a b : V}
+    (ha : ‖a‖ = 1) (hb : ‖b‖ = 1) (hab : inner ℝ a b = 0) :
+    ∀ ε' > 0, ∃ δ₀ > 0, ∃ ε > 0, ∃ δ : ℝ, 0 ≤ δ ∧ δ ≤ δ₀ ∧
+      ContinuousOn (rotField ε a b) (Metric.closedBall 0 R) ∧
+      (∀ x ∈ Metric.closedBall (0 : V) R, inner ℝ (rotField ε a b x) x = 0) ∧
+      (∀ e₁ e₂ : V, ‖e₁‖ = 1 → ‖e₂‖ = 1 → inner ℝ e₁ e₂ = 0 →
+        ∀ x : V, r₀ ≤ ‖x‖ → ‖x‖ ≤ R →
+          |planeComp (quadIndex 1 0) r₀ (rotField ε a b) e₁ e₂ x| ≤ 1) ∧
+      (∀ e₁ e₂ : V, ‖e₁‖ = 1 → ‖e₂‖ = 1 → inner ℝ e₁ e₂ = 0 →
+        ∀ x y : V, r₀ ≤ ‖x‖ → ‖x‖ ≤ R → r₀ ≤ ‖y‖ → ‖y‖ ≤ R →
+          |planeComp (quadIndex 1 0) r₀ (rotField ε a b) e₁ e₂ x -
+            planeComp (quadIndex 1 0) r₀ (rotField ε a b) e₁ e₂ y| ≤ 1 * ‖x - y‖) ∧
+      HasOneFormJacksonBound (quadIndex 1 0) (rotField ε a b) 0 2 r₀ R ∧
+      (∀ x ∈ Metric.sphere (0 : V) R, ∀ y ∈ Metric.sphere (0 : V) R,
+        ∀ c : AdmissibleRadialCurve R x y,
+          radialLen (quadIndex 1 0) c.γ c.γ' = radialBdryDist (quadIndex 1 0) R x y →
+          |oneFormXRayIntegral (rotField ε a b) c.γ c.γ'| ≤ rho (quadIndex 1 0) r₀ * δ) ∧
+      ‖rotField ε a b (r₀ • a)‖ = ε * r₀ ∧
+      ∀ x : V, r₀ ≤ ‖x‖ → ‖x‖ ≤ R →
+        ‖rotField ε a b x‖ ≤ ε' * (quadIndex 1 0 ‖x‖ ^ 2 * ‖x‖) := by
+  intro ε' hε'
+  have hr0 := hr₀.1
+  obtain ⟨δ₀, hδ₀, hmain⟩ := curved_herglotz_oneForm_stability_shell (V := V) hR
+    (quadIndex_isC2SimpleHerglotzRadial (c₀ := 1) (c₁ := 0) hR one_pos le_rfl) hr₀ 1 1 0 2
+    (by norm_num) (by norm_num) ε' hε'
+  set ε := min (min (1 / 4) (r₀ / 16)) (δ₀ * r₀ / (4 * R ^ 2)) with hεdef
+  have hε : 0 < ε := lt_min (lt_min (by norm_num) (by positivity)) (by positivity)
+  have hε1 : ε ≤ 1 / 4 := (min_le_left _ _).trans (min_le_left _ _)
+  have hε2 : ε ≤ r₀ / 16 := (min_le_left _ _).trans (min_le_right _ _)
+  have hε3 : ε ≤ δ₀ * r₀ / (4 * R ^ 2) := min_le_right _ _
+  set δ := 4 * ε * R ^ 2 / r₀ with hδdef
+  have hδ : 0 ≤ δ := by positivity
+  have hδδ₀ : δ ≤ δ₀ := by
+    rw [hδdef, div_le_iff₀ hr0]
+    rw [le_div_iff₀ (by positivity)] at hε3
+    linarith
+  have hrho : rho (quadIndex 1 0) r₀ * δ = 4 * ε * R ^ 2 := by
+    simp only [rho, quadIndex, hδdef]; field_simp; ring
+  have hcont := (rotField_continuous ε a b).continuousOn (s := Metric.closedBall (0 : V) R)
+  have htan : ∀ x ∈ Metric.closedBall (0 : V) R, inner ℝ (rotField ε a b x) x = 0 :=
+    fun x _ => rotField_tangential ε a b x
+  have hG : ∀ e₁ e₂ : V, ‖e₁‖ = 1 → ‖e₂‖ = 1 → inner ℝ e₁ e₂ = 0 →
+      ∀ x : V, r₀ ≤ ‖x‖ → ‖x‖ ≤ R →
+        |planeComp (quadIndex 1 0) r₀ (rotField ε a b) e₁ e₂ x| ≤ 1 := by
+    intro e₁ e₂ he₁ he₂ _ x hx1 hx2
+    have := (planeComp_rotField_any_bound_lip (ε := ε) (R := R) ha hb he₁ he₂ hr0).1 x hx1 hx2
+    rw [abs_of_pos hε] at this; linarith
+  have hL : ∀ e₁ e₂ : V, ‖e₁‖ = 1 → ‖e₂‖ = 1 → inner ℝ e₁ e₂ = 0 →
+      ∀ x y : V, r₀ ≤ ‖x‖ → ‖x‖ ≤ R → r₀ ≤ ‖y‖ → ‖y‖ ≤ R →
+        |planeComp (quadIndex 1 0) r₀ (rotField ε a b) e₁ e₂ x -
+          planeComp (quadIndex 1 0) r₀ (rotField ε a b) e₁ e₂ y| ≤ 1 * ‖x - y‖ := by
+    intro e₁ e₂ he₁ he₂ _ x y hx1 hx2 hy1 hy2
+    have := (planeComp_rotField_any_bound_lip (ε := ε) (R := R) ha hb he₁ he₂ hr0).2 x y
+      hx1 hx2 hy1 hy2
+    rw [abs_of_pos hε] at this
+    have h16 : 16 * ε / r₀ ≤ 1 := by rw [div_le_iff₀ hr0]; linarith
+    exact this.trans (mul_le_mul_of_nonneg_right h16 (norm_nonneg _))
+  have hJk := rotField_hasOneFormJacksonBound (ε := ε) (R := R) (σ := 2) a b hr0
+  have hdata : ∀ x ∈ Metric.sphere (0 : V) R, ∀ y ∈ Metric.sphere (0 : V) R,
+      ∀ c : AdmissibleRadialCurve R x y,
+        radialLen (quadIndex 1 0) c.γ c.γ' = radialBdryDist (quadIndex 1 0) R x y →
+        |oneFormXRayIntegral (rotField ε a b) c.γ c.γ'| ≤ rho (quadIndex 1 0) r₀ * δ := by
+    intro x hx y hy c hmin
+    have := rotField_oneForm_data_le (ε := ε) ha hb hx hy c hmin
+    rwa [abs_of_pos hε, ← hrho] at this
+  have hnorm : ‖rotField ε a b (r₀ • a)‖ = ε * r₀ := by
+    have : rotField ε a b (r₀ • a) = (ε * r₀) • b := by
+      simp only [rotField, real_inner_smul_left, real_inner_self_eq_norm_sq, ha, hab]
+      module
+    rw [this, norm_smul, hb, mul_one, Real.norm_of_nonneg (by positivity)]
+  exact ⟨δ₀, hδ₀, ε, hε, δ, hδ, hδδ₀, hcont, htan, hG, hL, hJk, hdata, hnorm,
+    hmain (rotField ε a b) δ hcont htan hG hL hJk hdata hδ hδδ₀⟩
 
 end WholeShell
 

@@ -24,7 +24,8 @@ local notation "u₁" => (EuclideanSpace.single (1 : Fin 3) (1 : ℝ) : E3)
 
 /-! Test twin of `CurvedHerglotzOneFormXRayStability3D`: the witness (rotation field about the
 `x₂`-axis in the unit ball of `ℝ³`, `r₀ = 1/2`) meeting every hypothesis of the per-mode theorem
-with a non-zero mode, the whole-shell stability for `n = 1 + 10 r²`, and exact axiom checks. -/
+with a non-zero mode, the same field as a witness for the whole-shell theorem, the whole-shell
+stability for `n = 1 + 10 r²`, and exact axiom checks. -/
 
 /-- The witness in `ℝ³`: the rotation field `x ↦ x₀ e₁ - x₁ e₀` has zero-th plane mode `2π` on
 `[1/2, 1]`, and the per-mode bound holds with data `4` and `G + L = 1 + 16`. -/
@@ -58,6 +59,19 @@ example : ∀ ε > 0, ∃ δ₀ > 0, ∀ (ω : E3 → E3) (δ : ℝ),
   curved_herglotz_oneForm_stability_shell (V := E3) one_pos
     (quadIndex_isC2SimpleHerglotzRadial one_pos one_pos (by norm_num)) ⟨by norm_num, by norm_num⟩
     1 1 1 2 (by norm_num) (by norm_num)
+
+/-- The whole-shell witness in `ℝ³`: for every `ε' > 0` the rotation field about the `x₂`-axis,
+with a small amplitude `ε`, meets every hypothesis of the shell theorem in the unit ball with
+`r₀ = 1/2`, is non-zero at `e₀ / 2`, and so satisfies `‖ω x‖ ≤ ε' ‖x‖` on the shell. -/
+example (ε' : ℝ) (hε' : 0 < ε') : ∃ δ₀ > 0, ∃ ε > 0, ∃ δ : ℝ, 0 ≤ δ ∧ δ ≤ δ₀ ∧
+    ‖rotField ε u₀ u₁ ((1 / 2 : ℝ) • u₀)‖ = ε * (1 / 2) ∧
+    ∀ x : E3, 1 / 2 ≤ ‖x‖ → ‖x‖ ≤ 1 →
+      ‖rotField ε u₀ u₁ x‖ ≤ ε' * (quadIndex 1 0 ‖x‖ ^ 2 * ‖x‖) := by
+  obtain ⟨δ₀, hδ₀, ε, hε, δ, hδ, hδδ₀, -, -, -, -, -, -, hn, hc⟩ :=
+    rotField_oneForm_shell_example (V := E3) (r₀ := 1 / 2) (a := u₀) (b := u₁) one_pos
+      ⟨by norm_num, by norm_num⟩ (by simp)
+      (by simp) (by simp [EuclideanSpace.inner_single_left]) ε' hε'
+  exact ⟨δ₀, hδ₀, ε, hε, δ, hδ, hδδ₀, hn, hc⟩
 
 /--
 info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzOneFormXRayStability3D.plane_mode_radial_abs_le_of_ray' depends on axioms: [propext,
@@ -226,3 +240,52 @@ info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzOneFormXRayStability3D.curve
  Quot.sound]
 -/
 #guard_msgs in #print axioms curved_herglotz_oneForm_stability_shell
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzOneFormXRayStability3D.rotField_sub' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms rotField_sub
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzOneFormXRayStability3D.rotField_smul' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms rotField_smul
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzOneFormXRayStability3D.planeComp_rotField_unit' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms planeComp_rotField_unit
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzOneFormXRayStability3D.planeComp_rotField_any_bound_lip' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms planeComp_rotField_any_bound_lip
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzOneFormXRayStability3D.planeComp_rotField_circle' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms planeComp_rotField_circle
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzOneFormXRayStability3D.rotField_hasOneFormJacksonBound' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms rotField_hasOneFormJacksonBound
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedHerglotzOneFormXRayStability3D.rotField_oneForm_shell_example' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms rotField_oneForm_shell_example
