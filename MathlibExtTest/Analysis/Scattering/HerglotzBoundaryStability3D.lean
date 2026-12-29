@@ -44,3 +44,32 @@ info: 'MathlibExt.Analysis.Scattering.HerglotzBoundaryStability3D.abs_index_sub_
 -/
 #guard_msgs in
 #print axioms abs_index_sub_le_of_radialBdryDist
+
+/-- The slope hypothesis is satisfiable: `abs_log_le_of_radialBdryDist` applies to the homogeneous
+unit ball in `ℝ³` with `M = 1/2`, `δ = 1/100`. -/
+example {r : ℝ} (hr : r ∈ Ioo 0 1) :
+    |Real.log (r / r)| ≤ √(2 * (2 * √(1 / 2 * (1 / 100))) / rho (fun _ => (1 : ℝ)) r) :=
+  abs_log_le_of_radialBdryDist (R := 1) one_pos
+    (EuclideanSpace.single (0 : Fin 3) (1 : ℝ)) (EuclideanSpace.single (1 : Fin 3) (1 : ℝ))
+    (by simp) (by simp) (by simp [EuclideanSpace.inner_single_left])
+    (isSimpleHerglotzRadial_one one_pos) (isSimpleHerglotzRadial_one one_pos) rfl
+    (by norm_num) (by norm_num) (by nlinarith [Real.pi_gt_three])
+    (by simpa using angle_lipschitz_one one_pos) (by simpa using angle_lipschitz_one one_pos)
+    (fun x _ y _ => by simp) hr hr rfl
+
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HerglotzBoundaryStability3D.isSimpleHerglotzRadial_one' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms isSimpleHerglotzRadial_one
+
+/--
+info: 'MathlibExt.Analysis.Scattering.HerglotzBoundaryStability3D.angle_lipschitz_one' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms angle_lipschitz_one

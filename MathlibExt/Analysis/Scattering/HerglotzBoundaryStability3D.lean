@@ -73,7 +73,12 @@ theorem isAngleSlope_of_inv {n p_inv : ℝ → ℝ} {R : ℝ} (h : IsSimpleHergl
   conv_lhs => rw [← hpθ]
   exact h.angle_strictAnti.lt_iff_gt hpI hq
 
-/-- **Stability of the radii from noisy 3D boundary distances.** -/
+/-- **Stability of the radii from noisy 3D boundary distances.** In any real inner product space
+of dimension `≥ 2` (an orthonormal pair `e₁, e₂` is given): if two simple Herglotz radial media
+with the same `ρ(R)` and `M`-Lipschitz inverse angle maps have boundary distances within `δ` for
+all pairs of points of the sphere `‖x‖ = R`, then radii at the same level
+`ρ₁(r₁) = ρ₂(r₂) = p` satisfy `|log (r₂ / r₁)| ≤ √(4 √(M δ) / p)`. The homogeneous ball
+`n ≡ 1` meets the slope hypothesis with `M = R / 2` (`angle_lipschitz_one`). -/
 theorem abs_log_le_of_radialBdryDist {n₁ n₂ : ℝ → ℝ} {R r₁ r₂ M δ : ℝ} (hR : 0 < R)
     (e₁ e₂ : V) (he₁ : ‖e₁‖ = 1) (he₂ : ‖e₂‖ = 1) (he₁₂ : inner ℝ e₁ e₂ = 0)
     (h₁ : IsSimpleHerglotzRadial n₁ R) (h₂ : IsSimpleHerglotzRadial n₂ R)
@@ -149,5 +154,38 @@ theorem abs_index_sub_le_of_radialBdryDist {n₁ n₂ : ℝ → ℝ} {R r₁ r�
     _ ≤ L * (R * |Real.log (r₂ / r₁)|) := mul_le_mul_of_nonneg_left hr hL0
     _ ≤ L * R * √(2 * (2 * √(M * δ)) / rho n₁ r₁) := by
       rw [← mul_assoc]; exact mul_le_mul_of_nonneg_left hlog (mul_nonneg hL0 hR.le)
+
+/-! ## Witness: the homogeneous ball -/
+
+/-- `|a - b| ≤ |arccos a - arccos b|` on `[-1, 1]`. -/
+theorem abs_sub_le_abs_arccos_sub {a b : ℝ} (ha : a ∈ Icc (-1 : ℝ) 1) (hb : b ∈ Icc (-1 : ℝ) 1) :
+    |a - b| ≤ |arccos a - arccos b| := by
+  have h := Real.abs_sin_sub_sin_le (arcsin a) (arcsin b)
+  rw [Real.sin_arcsin ha.1 ha.2, Real.sin_arcsin hb.1 hb.2] at h
+  rw [Real.arccos_eq_pi_div_two_sub_arcsin, Real.arccos_eq_pi_div_two_sub_arcsin,
+    show π / 2 - arcsin a - (π / 2 - arcsin b) = -(arcsin a - arcsin b) by ring, abs_neg]
+  exact h
+
+/-- The homogeneous ball `n ≡ 1` is a simple Herglotz radial medium. -/
+theorem isSimpleHerglotzRadial_one {R : ℝ} (hR : 0 < R) :
+    IsSimpleHerglotzRadial (fun _ => (1 : ℝ)) R := by
+  have hfun : quadIndex 1 0 = fun _ => (1 : ℝ) := by funext r; simp [quadIndex]
+  exact hfun ▸ quadIndex_isSimpleHerglotzRadial hR one_pos le_rfl
+
+/-- For the homogeneous ball the inverse angle map is `R/2`-Lipschitz: the slope hypothesis of
+`abs_log_le_of_radialBdryDist` holds with `M = R / 2`. -/
+theorem angle_lipschitz_one {R : ℝ} (hR : 0 < R) :
+    ∀ q ∈ Ioo 0 (rho (fun _ => (1 : ℝ)) R), ∀ q' ∈ Ioo 0 (rho (fun _ => (1 : ℝ)) R),
+      |q - q'| ≤ R / 2 * |rayAngle (fun _ => (1 : ℝ)) R q - rayAngle (fun _ => (1 : ℝ)) R q'| := by
+  intro q hq q' hq'
+  rw [rho_one] at hq hq'
+  rw [rayAngle_one hq, rayAngle_one hq', ← mul_sub, abs_mul, abs_two, ← mul_assoc,
+    div_mul_cancel₀ R two_ne_zero]
+  have hmem : ∀ x ∈ Ioo 0 R, x / R ∈ Icc (-1 : ℝ) 1 := fun x hx =>
+    ⟨by have := div_pos hx.1 hR; linarith, (div_le_one hR).2 hx.2.le⟩
+  have h := abs_sub_le_abs_arccos_sub (hmem q hq) (hmem q' hq')
+  calc |q - q'| = R * |q / R - q' / R| := by
+        rw [← sub_div, abs_div, abs_of_pos hR]; field_simp
+    _ ≤ R * |arccos (q / R) - arccos (q' / R)| := mul_le_mul_of_nonneg_left h hR.le
 
 end MathlibExt.Analysis.Scattering.HerglotzBoundaryStability3D
