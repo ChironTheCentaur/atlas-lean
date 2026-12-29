@@ -11,7 +11,9 @@ public import MathlibExt.Analysis.Scattering.CurvedHerglotzLinearizedRandersRigi
 /-! # Joint stability of the linearized Randers X-ray transform on a shell
 
 `CurvedHerglotzLinearizedRandersRigidity3D` (D13, atlas-lean #1484) proves that the linearized
-Randers–Finsler X-ray transform `I_R(h, A) = I₂ h + I₁ A` on a curved Herglotz ball in `ℝ³`
+Randers–Finsler X-ray transform `I_R(h, A) = I₂ h + I₁ A` (D13's `randersLinearizedXRay`; the
+first variation of `randersLen` is this up to the factor `½` on `h`) on a curved Herglotz ball in
+`ℝ³`
 determines the pair `(h, A)` modulo `(L_v g₀, du)`. This file proves the quantitative version on
 the outer shell `r₀ ≤ ‖x‖ ≤ R`: SMALL `I_R` data on the minimizing curves that stay in the shell
 makes `h` close to `L_v g₀` and `A` close to an exact form there.
@@ -36,10 +38,16 @@ formalized). The size hypotheses sit on the gauged parts and cost derivatives (a
 `h`, one angular derivative for `A`). The data is the linearized operator only; nothing is
 claimed about the nonlinear Randers lens or boundary rigidity problem.
 
-On paper, the linearized problem for pairs `(h, A)` is treated for simple magnetic systems by
-Dairbekov–Paternain–Stefanov–Uhlmann (boundary rigidity in the presence of a magnetic field);
-this is a Lean formalization of the radial Herglotz shell case, built on D13 (Carbon, #1484),
-D9 (Carbon, #1483), D16f (#1498) and D16g (#1500). -/
+The background has no magnetic field (`α = 0`), where orientation reversal decouples `h` and
+`A` exactly; the coupled magnetic case is not covered. On paper: Dairbekov–Paternain–Stefanov–
+Uhlmann, "The boundary rigidity problem in the presence of a magnetic field", Adv. Math. 216 (2007)
+535–609 (arXiv math/0611788), prove s-injectivity of the magnetic ray transform on pairs for
+simple magnetic systems under curvature/field bounds and for a generic class including the
+real-analytic ones, and stability `‖f^s‖_{L²} ≤ C ‖N f‖_{H̃²}` given s-injectivity (their
+Thm 4.3(b)); their §1.2 contrasts the decoupled `α = 0` case treated here. For `α = 0` the two
+halves are Stefanov–Uhlmann 2004 / Stefanov–Uhlmann–Vasy 2018 (tensors) and Anikonov–Romanov 1997
+(1-forms). This is a Lean formalization of the radial Herglotz shell case, built on D13
+(Carbon, #1484), D9 (Carbon, #1483), D16f (#1498) and D16g (#1500). -/
 
 set_option autoImplicit false
 
@@ -175,7 +183,10 @@ theorem curved_herglotz_randers_joint_shell_stability_3D {n : ℝ → ℝ} {R r�
 `G₁ = L₁ = A₁ = 1`, `σ₁ = 2`), `ε, t > 0` and `δ ≤ δ₀` such that the pair
 `h = tanMetric ε`, `A ≡ t a` has joint data at most `min(ρ(r₀)², ρ(r₀)) δ` and meets every
 hypothesis; `h(r₀ b)(a, a) = ε r₀²` and the gauged form has norm `t R / r₀` at `r₀ b`, so neither
-part is zero, and both conclusions hold. -/
+part is zero, and both conclusions hold. The 1-form gauge is exercised (`A` is not tangential);
+the 2-tensor gauge is trivial (`h` has gauge potential `0`). #1500's non-zero-gauge witness
+`tanLie` is not used: its data is controlled only on gauge-invariant curves, while the 1-form half
+(D16f) needs data on every in-shell minimizer. -/
 theorem randers_joint_shell_example_3D {R r₀ : ℝ} (hR : 0 < R) (hr₀ : r₀ ∈ Ioo 0 R)
     {a b : EuclideanSpace ℝ (Fin 3)} (ha : ‖a‖ = 1) (hb : ‖b‖ = 1) (hab : inner ℝ a b = 0) :
     ∃ n' : ℝ → ℝ, (∀ r ∈ Ioo 0 R, HasDerivAt (quadIndex 1 0) (n' r) r) ∧
