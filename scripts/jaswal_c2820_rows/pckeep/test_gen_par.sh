@@ -10,7 +10,7 @@ H=$(cd "$(dirname "$0")" && pwd); W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 B=MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.RootB.Cells
 m=$(sed -E 's/^T([0-9]{3})_([0hm]{3})_j(n|[0-9]+)_c([0-9]+)$/\2 \3 \4/' <<<"$C"); read -r Fs Js k <<<"$m"
 J=$([ "$Js" = n ] && echo '∅' || echo "{$(sed 's/./&, /g; s/, $//' <<<"$Js")}")
-FF=$(sed 's/0/some false, /g; s/h/some true, /g; s/m/none, /g; s/, $//' <<<"$Fs")
+FF=$(fold -w1 <<<"$Fs" | awk '{printf "%s%s", (NR>1?", ":""), ($1=="0"?"some false":$1=="h"?"some true":"none")}')
 TI=$(case $T in 000) echo 0;; 001) echo 1;; 011) echo 2;; 111) echo 3;; esac)
 for v in orig patch plant; do mkdir -p $W/$v; cp $G/*.py $W/$v/; done
 cp $H/gen_fexcut_par.py $W/patch/gen_fexcut.py; cp $H/gen_fexcut_par.py $W/plant/gen_fexcut.py
@@ -40,4 +40,6 @@ cmp -s $W/o.lean $W/pl.lean && { echo "plant not caught"; ok=0; }
 [ "$r5$r6$r7" = 000 ] || ok=0
 for c in c1 c2 c3; do cmp -s $W/o.lean $W/$c.lean || { echo "ckpt $c differs"; ok=0; }; done
 [ "$u2" = "$n" ] && [ "$u3" = $((n - 1)) ] || { echo "ckpt reuse wrong"; ok=0; }
+# EXPECT=<sha prefix>: the original's output must start with it (e.g. the ledger out_sha), so a mangled argument shows.
+[ -n "${EXPECT:-}" ] && { sha256sum < $W/o.lean | grep -q "^$EXPECT" || { echo "orig sha is not EXPECT=$EXPECT"; ok=0; }; }
 [ $ok = 1 ] && echo PASS || echo FAIL
