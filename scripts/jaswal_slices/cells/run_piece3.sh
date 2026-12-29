@@ -56,7 +56,7 @@ if [ $rc -eq 0 ] && echo "$v" | grep -q "PASS"; then
   # REBUILD_DIR=<dir> (a whole rebuild run): REBUILD_OF is <dir>/<slice>_<piece>/done.tsv; a batch with no record there stops
   [ -n "${REBUILD_DIR:-}" ] && { REBUILD_OF=$REBUILD_DIR/${SL}_$PC/done.tsv; [ -s "$REBUILD_OF" ] || { echo "$SL $PC NOT DONE: no sweep record $REBUILD_OF"; exit 8; }; }
   if [ -n "${REBUILD_OF:-}" ]; then
-    python3 -I - "$REBUILD_OF" "$R/done.tsv" "$R/cells.out" "$R/REBUILD_CHECK.tsv" <<'PYEOF' || { echo "$SL $PC NOT DONE: rebuild differs from the sweep record (see $R/REBUILD_CHECK.tsv)"; exit 8; }
+    python3 -I - "$REBUILD_OF" "$R/done.tsv" "$R/cells.out" "$R/REBUILD_CHECK.tsv" "$DP/Cells/${PC}_" <<'PYEOF' || { echo "$SL $PC NOT DONE: rebuild differs from the sweep record (see $R/REBUILD_CHECK.tsv)"; exit 8; }
 import sys, re
 def last(p):
     d = {}
@@ -68,6 +68,18 @@ old, new = last(sys.argv[1]), last(sys.argv[2]); u0 = {}
 for l in open(sys.argv[3]):
     m = re.match(r'(\S+) PASS .* unsplit0=([0-9a-f]{64})', l)
     if m: u0[m.group(1)] = m.group(2)
+# a cell SKIPped on resume (restored from a checkpoint) prints no unsplit0 (12-29, PC rebuild: all 88 heartbeat-only
+# cells of batch 013 would read DIFFERS after a restart): take it from the module in the tree, only if that module is
+# the one done.tsv records (sha256 equal); the two lines are the ones build_cells.sh leaves out for unsplit0
+import hashlib, os
+HB = {'-- one membership case per piece: the default budget runs out near 7 pieces (batch 344, 10 pieces)', 'set_option maxHeartbeats 4000000 in'}
+for c in set(new) - set(u0):
+    f = sys.argv[5] + c + '.lean'
+    if not os.path.isfile(f): continue
+    b = open(f, 'rb').read()
+    if hashlib.sha256(b).hexdigest() != new[c]: continue
+    ls = b.split(b'\n'); t = ls[:-1] if ls and ls[-1] == b'' else ls
+    u0[c] = hashlib.sha256(b''.join(l + b'\n' for l in t if l.decode() not in HB)).hexdigest()
 bad = 0; out = ['cell\told\tnew\tunsplit0\tverdict']
 if set(old) != set(new):
     out.append('CELL SETS DIFFER\told-only %s\tnew-only %s' % (sorted(set(old) - set(new)), sorted(set(new) - set(old)))); bad = 1
