@@ -20,7 +20,8 @@ For a radial index `n` on the ball of radius `R` in a real inner product space (
   radius `r₀` and `p = ρ(r₀)`, has `radialLen ≥ delayTime(p) + p θ`, `θ` the angle between its
   end points (polar split, Cauchy–Schwarz, and the fundamental theorem of calculus).
 
-This is the lower-bound half of radial boundary rigidity. Classical on paper (Herglotz 1907).
+This is the lower-bound half of radial boundary rigidity. Classical (Fermat's principle in a radial
+medium; the ray integrals are Herglotz's, 1907).
 Not covered: curves through the origin, the minimisation of `q ↦ delayTime(q) + q θ` (it needs
 the inverse function `p(θ)`), the explicit ray that attains the bound, and hence the identity of
 the boundary distance with the time integral and rigidity itself. -/
