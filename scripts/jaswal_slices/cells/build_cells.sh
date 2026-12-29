@@ -76,6 +76,10 @@ one_() {
   sm=0; FF=""
   if [ "${EVAL:-1}" = 1 ]; then sm=1; FF=" --eval"
   elif [ "${SMALL:-1}" = 1 ] && ! echo "$SL" | grep -qE "^(${D16:-S2355|S2385|S2400|S2420|S2430|S2440})$"; then sm=1; FF=" --small"; fi
+  # STORED_CELLS="<slice>_<piece>_<cid> ..." (12-29, PC rebuild of batch 013): these cells are generated in the stored
+  # form from the start. The sweep built them stored after the eval form was killed for memory (fallback below), so a
+  # rebuild on a bigger machine made the eval module and REBUILD_CHECK read DIFFERS (S2330 T001_b1_k100 e183_c0)
+  case " ${STORED_CELLS:-} " in *" ${SL}_${PC}_$cid "*) sm=0; FF="";; esac
   G="$G$FF"
   g0=$(date +%s); tier=1
   $G --max-boxes ${T1BOXES:-2500} > "$LOG/$cid.gen" 2>&1 || { tier=2; $G --Br 44 --Bp 60 > "$LOG/$cid.gen" 2>&1; } || {
