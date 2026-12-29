@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 ChironTheCentaur. All rights reserved.
+Copyright (c) 2026 ATLAS Formalization Project. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: ChironTheCentaur
+Authors: ATLAS Formalization Project
 -/
 module
 
@@ -10,8 +10,10 @@ public import MathlibExt.Analysis.Scattering.CurvedHerglotzGeodesicXRayRigidity3
 /-!
 # Attenuated geodesic X-ray rigidity on curved radial Herglotz balls in 3D
 
-For a `C²` simple Herglotz radial index `n` on `[0, R]` (metric `n(‖x‖)² |dx|²` on `B_R ⊂ ℝ³`) and a
-Lipschitz radial attenuation `a` on `[0, R]` (any sign, any size), the attenuated ray integral
+For a simple Herglotz radial index `n` on `[0, R]` (metric `n(‖x‖)² |dx|²` on `B_R ⊂ ℝ³`)
+whose radial momentum `ρ = r n` has a Lipschitz derivative (`IsC2SimpleHerglotzRadial`:
+`C^{1,1}`, e.g. `C²`), and a Lipschitz radial attenuation `a` on `[0, R]` (any sign, any size),
+the attenuated ray integral
 `attXRayIntegral n a f γ γ' = ∫₀¹ f(γ t) e^{-∫_t^1 a n |γ'|} n(‖γ t‖) ‖γ' t‖ dt`
 determines a continuous `f`: if it vanishes along every length-minimizing `C¹`
 boundary-to-boundary curve, then `f ≡ 0` on the closed ball
@@ -2129,7 +2131,8 @@ theorem curved_herglotz_att_xray_injectivity_plane {n att : ℝ → ℝ} {R La :
   · exact hzero_pos r ⟨hrpos, hr.2⟩ φ
 
 /-- **Global 3D attenuated X-ray injectivity on a curved radial metric.**
-For any `C²` simple Herglotz radial refractive index `n` on `[0, R]`, any Lipschitz radial
+For any simple Herglotz radial refractive index `n` on `[0, R]` with `ρ = r n` having a Lipschitz
+derivative (`IsC2SimpleHerglotzRadial`, i.e. `C^{1,1}`, e.g. `C²`), any Lipschitz radial
 attenuation `att` on `[0, R]` (of any sign and size) and ANY continuous function
 `f : EuclideanSpace ℝ (Fin 3) → ℝ` on `Metric.closedBall 0 R`: if the attenuated arc-length
 integral `attXRayIntegral n att f c.γ c.γ'` vanishes along every minimizing `C¹`
