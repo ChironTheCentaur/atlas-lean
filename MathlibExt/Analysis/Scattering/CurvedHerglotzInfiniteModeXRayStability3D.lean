@@ -7,14 +7,15 @@ module
 
 public import MathlibExt.Analysis.Scattering.CurvedHerglotzFiniteHarmonicXRayStability3D
 
-/-! # Stability of the curved geodesic X-ray transform for sources with decaying angular tails
+/-! # Stability of the curved geodesic X-ray transform for sources of angular approximation order σ
 
 The medium `n(‖x‖)² |dx|²` on the ball of radius `R` (`IsC2SimpleHerglotzRadial`) and the X-ray
 integrals `geodesicXRayIntegral` along length-minimizing boundary-to-boundary curves come from
 `CurvedHerglotzGeodesicXRayRigidity3D` (D6). `CurvedHerglotzNonRadialXRayStability3D` (D16) bounds
 one angular mode at a time, and `CurvedHerglotzFiniteHarmonicXRayStability3D` (D16b) sums those
 bounds for sources of finite angular degree. This file removes the finite-degree restriction for
-sources whose angular Fourier tails decay.
+sources of angular approximation order `σ > 1` (a Jackson-type class), and witnesses the class
+on a source of infinite angular degree, `x ↦ exp ⟪x, v⟫`.
 
 * `abelCosKern_lipschitz_fst_sq`, `volterra_abel_cos_stability_of_lip`, `mode_const_le`: the
   per-mode constants of D16 with their `k`-dependence exposed: they are `≤ B e^{D k²}`.
@@ -22,24 +23,30 @@ sources whose angular Fourier tails decay.
   per-mode estimates of D16 with `B`, `D`, `h₀` chosen before the mode `k` and the plane.
 * `abs_le_of_trig_approx`: a function within `e` of a trigonometric polynomial of degree `≤ K` on a
   circle is bounded by its first `K + 1` mode sizes over `π` plus `(4K + 5) e`.
-* `HasAngularFourierTail f A σ r₀ R`: on every circle of radius `r ∈ [r₀, R]` in every plane
+* `HasAngularJacksonBound f A σ r₀ R`: on every circle of radius `r ∈ [r₀, R]` in every plane
   through the origin, `f` is within `A (K + 1)^{-σ}` of a trigonometric polynomial of degree `≤ K`,
   for every `K` (a Jackson-type smoothness class in the angle);
-  `hasAngularFourierTail_of_degree`: every source of finite angular degree is in it.
-* `curved_herglotz_xray_fourier_tail_bound`: for every cut-off `K`,
+  `hasAngularJacksonBound_of_degree`: every source of finite angular degree is in it.
+* `curved_herglotz_xray_angular_approx_bound`: for every cut-off `K`,
   `|f| ≤ C (K + 1) e^{D K²} √(δ (L + G)) + 5 A (K + 1)^{1 - σ}`.
-* `curved_herglotz_xray_fourier_tail_stability` (planes), `..._shell` (whole shell, dimension
-  `≥ 2`), `quadIndex_xray_fourier_tail_stability_example` (`n = 1 + 10 r²` in `ℝ³`): for `σ > 1`,
+* `curved_herglotz_xray_angular_approx_stability` (planes), `..._shell` (whole shell, dimension
+  `≥ 2`), `quadIndex_xray_angular_approx_stability_example` (`n = 1 + 10 r²` in `ℝ³`): for `σ > 1`,
   `|f| ≤ ε` once the data are at most some `δ₀(ε) > 0`, uniformly over the class with fixed
   `G`, `L`, `A`, `σ`.
+* `hasAngularJacksonBound_exp_inner` (Taylor truncation, via `trigSpan` and `mul_mem_trigSpan`:
+  products of trigonometric polynomials) and `not_hasAngularDegreeLE_exp_inner` (via
+  `not_trigPoly_exp_cos`): `x ↦ exp ⟪x, v⟫` with `R ‖v‖ ≤ 1`, `v ≠ 0` is in the class with
+  `A = 3`, `σ = 2`, and has angular degree `≤ D` for NO `D`, so the theorems above apply to a source
+  that D16b does not cover.
 
-The modulus is only logarithmic: the per-mode constants grow like `e^{D k²}` (from the Gronwall
-step), so balancing the two terms of the truncation bound gives
-`|f| ≲ (log (1/δ))^{-(σ - 1)/2}` (the explicit rate is not stated here). This is an artifact of
-the method. Known on paper in far stronger forms: sharp linear Sobolev stability for ALL sources on
-smooth simple manifolds (Stefanov–Uhlmann 2004; Assylbekov–Stefanov 2020), and mode-wise
-inversion on spherically symmetric manifolds (de Hoop–Ilmavirta 2017). Not covered: sources
-without angular tail decay, an explicit rate, the behaviour near the centre `r₀ → 0`. -/
+The modulus is only logarithmic: the per-mode constants are bounded by `e^{D k²}` (this method's
+bound from the Gronwall step, not shown sharp), so balancing the two terms of the truncation
+bound gives `|f| ≲ (log (1/δ))^{-(σ - 1)/2}` (the explicit rate is not stated here). This is an
+artifact of the method. Known on paper in far stronger forms: sharp linear Sobolev stability for
+ALL sources on smooth simple manifolds (Stefanov–Uhlmann 2004; Assylbekov–Stefanov 2020), and
+mode-wise inversion on spherically symmetric manifolds (de Hoop–Ilmavirta 2017; Ilmavirta–Mönkkönen
+et al., arXiv 2203.16886). Not covered: sources without angular approximation order, an explicit
+rate, the behaviour near the centre `r₀ → 0`. -/
 
 set_option autoImplicit false
 
@@ -563,7 +570,7 @@ theorem curved_herglotz_xray_mode_holder_uniform {n : ℝ → ℝ} {R r₀ : ℝ
     linarith
 
 
-/-! ## Sources with decaying angular Fourier tails -/
+/-! ## Sources of angular approximation order `σ` -/
 
 omit [CompleteSpace V] in
 /-- Integrals of a trigonometric polynomial of degree `≤ K` against `cos (k ·)` and `sin (k ·)`
@@ -700,12 +707,13 @@ theorem abs_le_of_trig_approx {f : V → ℝ} {e₁ e₂ : V} {r e : ℝ} {K : �
   nlinarith
 
 
-/-- `f` has angular Fourier tails of size `A (K + 1)^{-σ}` on the shell `r₀ ≤ ‖x‖ ≤ R`: on every
+/-- `f` has angular approximation order `σ` with constant `A` on the shell `r₀ ≤ ‖x‖ ≤ R`: on every
 circle of radius `r ∈ [r₀, R]` in every plane through the origin and for every `K`, `f` is within
 `A (K + 1)^{-σ}` (sup norm in the angle) of some trigonometric polynomial of degree `≤ K`. This is
-the Jackson-type smoothness class in the angle (it holds, for example, for sources that are `C^m`
-in the angle with `m > σ`). -/
-def HasAngularFourierTail (f : V → ℝ) (A σ r₀ R : ℝ) : Prop :=
+the Jackson-type smoothness class in the angle. (By Jackson's theorem it holds for sources that
+are `C^m` in the angle, uniformly over the circles of the shell, with `m > σ`; that implication is
+not formalized here.) -/
+def HasAngularJacksonBound (f : V → ℝ) (A σ r₀ R : ℝ) : Prop :=
   ∀ e₁ e₂ : V, ‖e₁‖ = 1 → ‖e₂‖ = 1 → inner ℝ e₁ e₂ = 0 → ∀ r ∈ Icc r₀ R, ∀ K : ℕ,
     ∃ a b : ℕ → ℝ, ∀ φ : ℝ, |f (r • (Real.cos φ • e₁ + Real.sin φ • e₂)) -
       ∑ j ∈ range (K + 1), (a j * Real.cos ((j : ℝ) * φ) + b j * Real.sin ((j : ℝ) * φ))| ≤
@@ -713,18 +721,18 @@ def HasAngularFourierTail (f : V → ℝ) (A σ r₀ R : ℝ) : Prop :=
 
 /-- **Truncation estimate.** For a simple Herglotz radial medium and `0 < r₀ < R` there are
 `C, D ≥ 0`, `h₀ > 0` depending only on `n`, `R`, `r₀` such that every source `f` continuous on
-the ball, bounded by `G` and `L`-Lipschitz on the shell, with angular Fourier tails
+the ball, bounded by `G` and `L`-Lipschitz on the shell, with angular approximation order
 `A (K + 1)^{-σ}` and X-ray data at most `δ` on all minimizing curves (`S = L + G > 0`,
 `0 ≤ δ ≤ h₀² S`), satisfies, on every circle of radius `r ∈ [r₀, R]` in every plane through the
 origin and for EVERY cut-off `K`,
 `|f| ≤ C (K + 1) e^{D K²} √(δ S) + 5 A (K + 1)^{1 - σ}`. -/
-theorem curved_herglotz_xray_fourier_tail_bound {n : ℝ → ℝ} {R r₀ : ℝ} (hR : 0 < R)
+theorem curved_herglotz_xray_angular_approx_bound {n : ℝ → ℝ} {R r₀ : ℝ} (hR : 0 < R)
     (h : IsC2SimpleHerglotzRadial n R) (hr₀ : r₀ ∈ Ioo 0 R) :
     ∃ C D h₀ : ℝ, 0 ≤ C ∧ 0 ≤ D ∧ 0 < h₀ ∧
       ∀ (f : V → ℝ) (G L A σ δ : ℝ), ContinuousOn f (Metric.closedBall 0 R) →
         (∀ x : V, r₀ ≤ ‖x‖ → ‖x‖ ≤ R → |f x| ≤ G) →
         (∀ x y : V, r₀ ≤ ‖x‖ → ‖x‖ ≤ R → r₀ ≤ ‖y‖ → ‖y‖ ≤ R → |f x - f y| ≤ L * ‖x - y‖) →
-        HasAngularFourierTail f A σ r₀ R →
+        HasAngularJacksonBound f A σ r₀ R →
         (∀ x ∈ Metric.sphere (0 : V) R, ∀ y ∈ Metric.sphere (0 : V) R,
           ∀ c : AdmissibleRadialCurve R x y, radialLen n c.γ c.γ' = radialBdryDist n R x y →
             |geodesicXRayIntegral n f c.γ c.γ'| ≤ δ) →
@@ -784,20 +792,21 @@ theorem curved_herglotz_xray_fourier_tail_bound {n : ℝ → ℝ} {R r₀ : ℝ}
   linarith
 
 
-/-- **Uniform stability for sources with angular Fourier tails of order `σ > 1`.** For a simple
+/-- **Uniform stability for sources of angular approximation order `σ > 1`.** For a simple
 Herglotz radial medium, `0 < r₀ < R`, bounds `G`, `L` (`L + G > 0`), a tail constant `A` and
 `σ > 1`: for every `ε > 0` there is `δ₀ > 0` such that every source `f` continuous on the ball,
-bounded by `G` and `L`-Lipschitz on the shell, with angular Fourier tails `A (K + 1)^{-σ}` and
+bounded by `G` and `L`-Lipschitz on the shell, with angular approximation error `A (K + 1)^{-σ}` and
 X-ray data at most `δ ≤ δ₀` on all minimizing curves satisfies `|f| ≤ ε` on every circle of
 radius `r ∈ [r₀, R]` in every plane through the origin. (From the truncation estimate the
-modulus is only logarithmic in `δ`; no explicit rate is stated.) -/
-theorem curved_herglotz_xray_fourier_tail_stability {n : ℝ → ℝ} {R r₀ : ℝ} (hR : 0 < R)
+modulus is only logarithmic in `δ`; no explicit rate is stated. The restriction `σ > 1`, rather
+than `σ > 0`, comes from this argument: `abs_le_of_trig_approx` loses a factor `4K + 5`.) -/
+theorem curved_herglotz_xray_angular_approx_stability {n : ℝ → ℝ} {R r₀ : ℝ} (hR : 0 < R)
     (h : IsC2SimpleHerglotzRadial n R) (hr₀ : r₀ ∈ Ioo 0 R) (G L A σ : ℝ) (hσ : 1 < σ)
     (hS : 0 < L + G) :
     ∀ ε > 0, ∃ δ₀ > 0, ∀ (f : V → ℝ) (δ : ℝ), ContinuousOn f (Metric.closedBall 0 R) →
         (∀ x : V, r₀ ≤ ‖x‖ → ‖x‖ ≤ R → |f x| ≤ G) →
         (∀ x y : V, r₀ ≤ ‖x‖ → ‖x‖ ≤ R → r₀ ≤ ‖y‖ → ‖y‖ ≤ R → |f x - f y| ≤ L * ‖x - y‖) →
-        HasAngularFourierTail f A σ r₀ R →
+        HasAngularJacksonBound f A σ r₀ R →
         (∀ x ∈ Metric.sphere (0 : V) R, ∀ y ∈ Metric.sphere (0 : V) R,
           ∀ c : AdmissibleRadialCurve R x y, radialLen n c.γ c.γ' = radialBdryDist n R x y →
             |geodesicXRayIntegral n f c.γ c.γ'| ≤ δ) →
@@ -805,7 +814,7 @@ theorem curved_herglotz_xray_fourier_tail_stability {n : ℝ → ℝ} {R r₀ : 
         ∀ (e₁ e₂ : V), ‖e₁‖ = 1 → ‖e₂‖ = 1 → inner ℝ e₁ e₂ = 0 →
         ∀ r ∈ Icc r₀ R, ∀ φ : ℝ, |f (r • (Real.cos φ • e₁ + Real.sin φ • e₂))| ≤ ε := by
   obtain ⟨C, D, h₀, hC, hD, hh₀, hmain⟩ :=
-    curved_herglotz_xray_fourier_tail_bound (V := V) hR h hr₀
+    curved_herglotz_xray_angular_approx_bound (V := V) hR h hr₀
   intro ε hε
   have hlim : Tendsto (fun K : ℕ => ((K : ℝ) + 1) ^ (1 - σ)) atTop (𝓝 0) := by
     have h1 := (tendsto_rpow_neg_atTop (y := σ - 1) (by linarith)).comp
@@ -847,23 +856,23 @@ theorem curved_herglotz_xray_fourier_tail_stability {n : ℝ → ℝ} {R r₀ : 
   linarith
 
 /-- **Whole-shell form.** In a finite-dimensional space of dimension `≥ 2` (e.g. `ℝ³`): under the
-hypotheses of `curved_herglotz_xray_fourier_tail_stability`, `|f x| ≤ ε` for every `x` in the
+hypotheses of `curved_herglotz_xray_angular_approx_stability`, `|f x| ≤ ε` for every `x` in the
 shell `r₀ ≤ ‖x‖ ≤ R`. -/
-theorem curved_herglotz_xray_fourier_tail_stability_shell [FiniteDimensional ℝ V]
+theorem curved_herglotz_xray_angular_approx_stability_shell [FiniteDimensional ℝ V]
     (hV : 2 ≤ Module.finrank ℝ V) {n : ℝ → ℝ} {R r₀ : ℝ} (hR : 0 < R)
     (h : IsC2SimpleHerglotzRadial n R) (hr₀ : r₀ ∈ Ioo 0 R) (G L A σ : ℝ) (hσ : 1 < σ)
     (hS : 0 < L + G) :
     ∀ ε > 0, ∃ δ₀ > 0, ∀ (f : V → ℝ) (δ : ℝ), ContinuousOn f (Metric.closedBall 0 R) →
         (∀ x : V, r₀ ≤ ‖x‖ → ‖x‖ ≤ R → |f x| ≤ G) →
         (∀ x y : V, r₀ ≤ ‖x‖ → ‖x‖ ≤ R → r₀ ≤ ‖y‖ → ‖y‖ ≤ R → |f x - f y| ≤ L * ‖x - y‖) →
-        HasAngularFourierTail f A σ r₀ R →
+        HasAngularJacksonBound f A σ r₀ R →
         (∀ x ∈ Metric.sphere (0 : V) R, ∀ y ∈ Metric.sphere (0 : V) R,
           ∀ c : AdmissibleRadialCurve R x y, radialLen n c.γ c.γ' = radialBdryDist n R x y →
             |geodesicXRayIntegral n f c.γ c.γ'| ≤ δ) →
         0 ≤ δ → δ ≤ δ₀ → ∀ x : V, r₀ ≤ ‖x‖ → ‖x‖ ≤ R → |f x| ≤ ε := by
   intro ε hε
   obtain ⟨δ₀, hδ₀, hmain⟩ :=
-    curved_herglotz_xray_fourier_tail_stability (V := V) hR h hr₀ G L A σ hσ hS ε hε
+    curved_herglotz_xray_angular_approx_stability (V := V) hR h hr₀ G L A σ hσ hS ε hε
   refine ⟨δ₀, hδ₀, ?_⟩
   intro f δ hfc hG hL htail hdata hδ hδδ x hx1 hx2
   have hx0 : ‖x‖ ≠ 0 := (hr₀.1.trans_le hx1).ne'
@@ -876,13 +885,13 @@ theorem curved_herglotz_xray_fourier_tail_stability_shell [FiniteDimensional ℝ
 
 omit [CompleteSpace V] in
 /-- **The class is not empty: every source of finite angular degree is in it.** A source of
-angular degree `≤ D` bounded by `G` on the shell has angular Fourier tails
+angular degree `≤ D` bounded by `G` on the shell has angular approximation error
 `G (D + 1)^σ (K + 1)^{-σ}` for every `σ ≥ 0` (take the source itself for `K ≥ D` and `0` for
 `K < D`). -/
-theorem hasAngularFourierTail_of_degree {f : V → ℝ} {D : ℕ} {r₀ R G σ : ℝ} (hr₀ : 0 ≤ r₀)
+theorem hasAngularJacksonBound_of_degree {f : V → ℝ} {D : ℕ} {r₀ R G σ : ℝ} (hr₀ : 0 ≤ r₀)
     (hσ : 0 ≤ σ) (hdeg : HasAngularDegreeLE f D r₀ R)
     (hG : ∀ x : V, r₀ ≤ ‖x‖ → ‖x‖ ≤ R → |f x| ≤ G) :
-    HasAngularFourierTail f (G * ((D : ℝ) + 1) ^ σ) σ r₀ R := by
+    HasAngularJacksonBound f (G * ((D : ℝ) + 1) ^ σ) σ r₀ R := by
   intro e₁ e₂ he₁ he₂ he₁₂ r hr K
   obtain ⟨a, b, hab⟩ := hdeg e₁ e₂ he₁ he₂ he₁₂ r hr
   have hnorm : ∀ φ : ℝ, ‖r • (Real.cos φ • e₁ + Real.sin φ • e₂)‖ = r := fun φ => by
@@ -925,15 +934,15 @@ theorem hasAngularFourierTail_of_degree {f : V → ℝ} {D : ℕ} {r₀ R G σ :
       _ = G * ((D : ℝ) + 1) ^ σ * ((K : ℝ) + 1) ^ (-σ) := by ring
 
 /-- **Concrete strongly curved instance in `ℝ³`**: `n(r) = 1 + 10 r²`, sources with angular
-Fourier tails of order `σ > 1`, uniform stability on the whole shell. -/
-theorem quadIndex_xray_fourier_tail_stability_example {R r₀ : ℝ} (hR : 0 < R)
+approximation order `σ > 1`, uniform stability on the whole shell. -/
+theorem quadIndex_xray_angular_approx_stability_example {R r₀ : ℝ} (hR : 0 < R)
     (hr₀ : r₀ ∈ Ioo 0 R) (G L A σ : ℝ) (hσ : 1 < σ) (hS : 0 < L + G) :
     ∀ ε > 0, ∃ δ₀ > 0, ∀ (f : EuclideanSpace ℝ (Fin 3) → ℝ) (δ : ℝ),
         ContinuousOn f (Metric.closedBall 0 R) →
         (∀ x : EuclideanSpace ℝ (Fin 3), r₀ ≤ ‖x‖ → ‖x‖ ≤ R → |f x| ≤ G) →
         (∀ x y : EuclideanSpace ℝ (Fin 3), r₀ ≤ ‖x‖ → ‖x‖ ≤ R → r₀ ≤ ‖y‖ → ‖y‖ ≤ R →
           |f x - f y| ≤ L * ‖x - y‖) →
-        HasAngularFourierTail f A σ r₀ R →
+        HasAngularJacksonBound f A σ r₀ R →
         (∀ x ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
           ∀ y ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
           ∀ c : AdmissibleRadialCurve R x y,
@@ -941,8 +950,460 @@ theorem quadIndex_xray_fourier_tail_stability_example {R r₀ : ℝ} (hR : 0 < R
             |geodesicXRayIntegral (quadIndex 1 10) f c.γ c.γ'| ≤ δ) →
         0 ≤ δ → δ ≤ δ₀ →
         ∀ x : EuclideanSpace ℝ (Fin 3), r₀ ≤ ‖x‖ → ‖x‖ ≤ R → |f x| ≤ ε :=
-  curved_herglotz_xray_fourier_tail_stability_shell (by simp) hR
+  curved_herglotz_xray_angular_approx_stability_shell (by simp) hR
     (quadIndex_isC2SimpleHerglotzRadial (c₀ := 1) (c₁ := 10) hR one_pos (by norm_num)) hr₀
     G L A σ hσ hS
+
+
+/-! ## A source of infinite angular degree in the class: `x ↦ exp ⟪x, v⟫` -/
+
+/-- The functions `φ ↦ cos (j φ)`, `φ ↦ sin (j φ)` with `j ≤ K`. -/
+def trigGen (K : ℕ) : Set (ℝ → ℝ) :=
+  {g | ∃ j ≤ K, g = (fun φ => Real.cos ((j : ℝ) * φ)) ∨ g = (fun φ => Real.sin ((j : ℝ) * φ))}
+
+/-- Trigonometric polynomials of degree `≤ K`, as a subspace of `ℝ → ℝ`. -/
+def trigSpan (K : ℕ) : Submodule ℝ (ℝ → ℝ) := Submodule.span ℝ (trigGen K)
+
+theorem trigSpan_mono {K K' : ℕ} (h : K ≤ K') : trigSpan K ≤ trigSpan K' :=
+  Submodule.span_mono fun _ ⟨j, hj, hg⟩ => ⟨j, hj.trans h, hg⟩
+
+theorem cos_mem_trigSpan {j K : ℕ} (h : j ≤ K) :
+    (fun φ : ℝ => Real.cos ((j : ℝ) * φ)) ∈ trigSpan K :=
+  Submodule.subset_span ⟨j, h, Or.inl rfl⟩
+
+theorem sin_mem_trigSpan {j K : ℕ} (h : j ≤ K) :
+    (fun φ : ℝ => Real.sin ((j : ℝ) * φ)) ∈ trigSpan K :=
+  Submodule.subset_span ⟨j, h, Or.inr rfl⟩
+
+/-- A member of `trigSpan K` is `Σ_{j ≤ K} (a_j cos (j φ) + b_j sin (j φ))`. -/
+theorem exists_coeffs_of_mem_trigSpan {K : ℕ} {T : ℝ → ℝ} (hT : T ∈ trigSpan K) :
+    ∃ a b : ℕ → ℝ, ∀ φ : ℝ, T φ =
+      ∑ j ∈ range (K + 1), (a j * Real.cos ((j : ℝ) * φ) + b j * Real.sin ((j : ℝ) * φ)) := by
+  induction hT using Submodule.span_induction with
+  | mem g hg =>
+    obtain ⟨j, hj, rfl | rfl⟩ := hg
+    · refine ⟨fun i => if i = j then 1 else 0, fun _ => 0, fun φ => ?_⟩
+      have hjm : j ∈ range (K + 1) := mem_range.2 (by omega)
+      simp only [ite_mul, one_mul, zero_mul, add_zero]
+      rw [Finset.sum_ite_eq' _ _ _, ite_eq_left hjm]
+    · refine ⟨fun _ => 0, fun i => if i = j then 1 else 0, fun φ => ?_⟩
+      have hjm : j ∈ range (K + 1) := mem_range.2 (by omega)
+      simp only [ite_mul, one_mul, zero_mul, zero_add]
+      rw [Finset.sum_ite_eq' _ _ _, ite_eq_left hjm]
+  | zero => exact ⟨fun _ => 0, fun _ => 0, fun φ => by simp⟩
+  | add x y _ _ hx hy =>
+    obtain ⟨a, b, hab⟩ := hx
+    obtain ⟨a', b', hab'⟩ := hy
+    refine ⟨a + a', b + b', fun φ => ?_⟩
+    rw [Pi.add_apply, hab, hab', ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    simp only [Pi.add_apply]; ring
+  | smul t x _ hx =>
+    obtain ⟨a, b, hab⟩ := hx
+    refine ⟨t • a, t • b, fun φ => ?_⟩
+    rw [Pi.smul_apply, hab, smul_eq_mul, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    simp only [Pi.smul_apply, smul_eq_mul]; ring
+
+theorem cos_sub_mem_trigSpan (p q : ℕ) :
+    (fun φ : ℝ => Real.cos (((p : ℝ) - q) * φ)) ∈ trigSpan (p + q) := by
+  rcases le_total p q with h | h
+  · convert cos_mem_trigSpan (K := p + q) (j := q - p) (by omega) using 1
+    funext φ
+    rw [Nat.cast_sub h, show ((p : ℝ) - q) * φ = -(((q : ℝ) - p) * φ) by ring, Real.cos_neg]
+  · convert cos_mem_trigSpan (K := p + q) (j := p - q) (by omega) using 1
+    funext φ
+    rw [Nat.cast_sub h]
+
+theorem sin_sub_mem_trigSpan (p q : ℕ) :
+    (fun φ : ℝ => Real.sin (((p : ℝ) - q) * φ)) ∈ trigSpan (p + q) := by
+  rcases le_total p q with h | h
+  · have hm := Submodule.neg_mem _ (sin_mem_trigSpan (K := p + q) (j := q - p) (by omega))
+    convert hm using 1
+    funext φ
+    rw [Pi.neg_apply, Nat.cast_sub h,
+      show ((p : ℝ) - q) * φ = -(((q : ℝ) - p) * φ) by ring, Real.sin_neg]
+  · convert sin_mem_trigSpan (K := p + q) (j := p - q) (by omega) using 1
+    funext φ
+    rw [Nat.cast_sub h]
+
+open Pointwise in
+/-- The product of trigonometric polynomials of degrees `≤ j` and `≤ m` has degree `≤ j + m`. -/
+theorem mul_mem_trigSpan {j m : ℕ} {T₁ T₂ : ℝ → ℝ} (h₁ : T₁ ∈ trigSpan j)
+    (h₂ : T₂ ∈ trigSpan m) : T₁ * T₂ ∈ trigSpan (j + m) := by
+  have hm : T₁ * T₂ ∈ trigSpan j * trigSpan m := Submodule.mul_mem_mul h₁ h₂
+  rw [trigSpan, trigSpan, Submodule.span_mul_span] at hm
+  refine (Submodule.span_le.2 ?_) hm
+  rintro _ ⟨g₁, ⟨p, hp, hg₁⟩, g₂, ⟨q, hq, hg₂⟩, rfl⟩
+  have hpq : p + q ≤ j + m := by omega
+  have hc := trigSpan_mono hpq (cos_mem_trigSpan (j := p + q) (K := p + q) le_rfl)
+  have hs := trigSpan_mono hpq (sin_mem_trigSpan (j := p + q) (K := p + q) le_rfl)
+  have hcd := trigSpan_mono hpq (cos_sub_mem_trigSpan p q)
+  have hsd := trigSpan_mono hpq (sin_sub_mem_trigSpan p q)
+  rw [SetLike.mem_coe]
+  beta_reduce
+  rcases hg₁ with rfl | rfl <;> rcases hg₂ with rfl | rfl
+  · -- cos · cos
+    convert add_mem (Submodule.smul_mem _ (1 / 2 : ℝ) hc) (Submodule.smul_mem _ (1 / 2 : ℝ) hcd)
+      using 1
+    funext φ
+    simp only [Pi.mul_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    push_cast
+    rw [add_mul, sub_mul, Real.cos_add, Real.cos_sub]; ring
+  · -- cos · sin
+    convert sub_mem (Submodule.smul_mem _ (1 / 2 : ℝ) hs) (Submodule.smul_mem _ (1 / 2 : ℝ) hsd)
+      using 1
+    funext φ
+    simp only [Pi.mul_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+    push_cast
+    rw [add_mul, sub_mul, Real.sin_add, Real.sin_sub]; ring
+  · -- sin · cos
+    convert add_mem (Submodule.smul_mem _ (1 / 2 : ℝ) hs) (Submodule.smul_mem _ (1 / 2 : ℝ) hsd)
+      using 1
+    funext φ
+    simp only [Pi.mul_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    push_cast
+    rw [add_mul, sub_mul, Real.sin_add, Real.sin_sub]; ring
+  · -- sin · sin
+    convert sub_mem (Submodule.smul_mem _ (1 / 2 : ℝ) hcd) (Submodule.smul_mem _ (1 / 2 : ℝ) hc)
+      using 1
+    funext φ
+    simp only [Pi.mul_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+    push_cast
+    rw [add_mul, sub_mul, Real.cos_add, Real.cos_sub]; ring
+
+/-- Powers of `c₁ cos + c₂ sin` and their Taylor sums. -/
+theorem pow_mem_trigSpan (c₁ c₂ : ℝ) (m : ℕ) :
+    (fun φ : ℝ => (c₁ * Real.cos φ + c₂ * Real.sin φ) ^ m) ∈ trigSpan m := by
+  have hu : (fun φ : ℝ => c₁ * Real.cos φ + c₂ * Real.sin φ) ∈ trigSpan 1 := by
+    convert add_mem (Submodule.smul_mem _ c₁ (cos_mem_trigSpan (j := 1) (K := 1) le_rfl))
+      (Submodule.smul_mem _ c₂ (sin_mem_trigSpan (j := 1) (K := 1) le_rfl)) using 1
+    funext φ
+    simp
+  induction m with
+  | zero =>
+    convert cos_mem_trigSpan (j := 0) (K := 0) le_rfl using 1
+    funext φ; simp
+  | succ m ih =>
+    convert mul_mem_trigSpan ih hu using 1
+    funext φ
+    simp only [Pi.mul_apply]; ring
+
+theorem taylor_mem_trigSpan (c₁ c₂ : ℝ) (K : ℕ) :
+    (fun φ : ℝ => ∑ m ∈ range (K + 1),
+      (c₁ * Real.cos φ + c₂ * Real.sin φ) ^ m / (m.factorial : ℝ)) ∈ trigSpan K := by
+  have hmem : ∑ m ∈ range (K + 1), ((m.factorial : ℝ)⁻¹ •
+      (fun φ : ℝ => (c₁ * Real.cos φ + c₂ * Real.sin φ) ^ m)) ∈ trigSpan K :=
+    Submodule.sum_mem _ fun m hm => Submodule.smul_mem _ _
+      (trigSpan_mono (by have := mem_range.1 hm; omega) (pow_mem_trigSpan c₁ c₂ m))
+  convert hmem using 1
+  funext φ
+  rw [Finset.sum_apply]
+  refine Finset.sum_congr rfl fun m _ => ?_
+  simp only [Pi.smul_apply, smul_eq_mul]; ring
+
+/-- The factorial bound used for the Taylor remainder. -/
+theorem taylor_rem_le (K : ℕ) :
+    (((K + 1).succ : ℕ) : ℝ) / (((K + 1).factorial : ℕ) * ((K + 1 : ℕ) : ℝ)) ≤
+      3 * ((K : ℝ) + 1) ^ (-(2 : ℝ)) := by
+  have h1 : K + 2 ≤ 3 * K.factorial := by
+    rcases K with _ | K
+    · simp
+    · have := Nat.self_le_factorial (K + 1); have := Nat.factorial_pos (K + 1); omega
+  have hN : (K + 2) * (K + 1) ^ 2 ≤ 3 * ((K + 1).factorial * (K + 1)) := by
+    rw [Nat.factorial_succ]
+    calc (K + 2) * (K + 1) ^ 2 ≤ 3 * K.factorial * (K + 1) ^ 2 := Nat.mul_le_mul_right _ h1
+      _ = 3 * ((K + 1) * K.factorial * (K + 1)) := by ring
+  have hK1 : (0 : ℝ) < (K : ℝ) + 1 := by positivity
+  have hf : (0 : ℝ) < ((K + 1).factorial : ℕ) := by exact_mod_cast Nat.factorial_pos _
+  have hN' : ((K : ℝ) + 2) * ((K : ℝ) + 1) ^ 2 ≤
+      3 * (((K + 1).factorial : ℕ) * ((K : ℝ) + 1)) := by exact_mod_cast hN
+  have hsq : (0 : ℝ) < ((K : ℝ) + 1) ^ 2 := by positivity
+  have e : 3 * ((K : ℝ) + 1) ^ (-(2 : ℝ)) = 3 / ((K : ℝ) + 1) ^ 2 := by
+    rw [Real.rpow_neg hK1.le, Real.rpow_two, div_eq_mul_inv]
+  rw [e, div_le_div_iff₀ (by positivity) hsq]
+  push_cast
+  linarith
+
+omit [CompleteSpace V] in
+/-- **`x ↦ exp ⟪x, v⟫` is in the class** with `A = 3`, `σ = 2`, when `R ‖v‖ ≤ 1` (Taylor
+truncation). -/
+theorem hasAngularJacksonBound_exp_inner (v : V) {r₀ R : ℝ} (hr₀ : 0 ≤ r₀)
+    (hv : R * ‖v‖ ≤ 1) :
+    HasAngularJacksonBound (fun x : V => Real.exp (inner ℝ x v)) 3 2 r₀ R := by
+  intro e₁ e₂ he₁ he₂ he₁₂ r hr K
+  obtain ⟨a, b, hab⟩ := exists_coeffs_of_mem_trigSpan
+    (taylor_mem_trigSpan (r * inner ℝ e₁ v) (r * inner ℝ e₂ v) K)
+  refine ⟨a, b, fun φ => ?_⟩
+  rw [← hab φ]
+  have hin : inner ℝ (r • (Real.cos φ • e₁ + Real.sin φ • e₂)) v =
+      r * inner ℝ e₁ v * Real.cos φ + r * inner ℝ e₂ v * Real.sin φ := by
+    rw [inner_smul_left, inner_add_left, inner_smul_left, inner_smul_left]
+    simp only [conj_trivial]; ring
+  have hnorm : ‖r • (Real.cos φ • e₁ + Real.sin φ • e₂)‖ = r := by
+    rw [norm_smul, norm_cos_smul_add_sin_smul he₁ he₂ he₁₂, mul_one,
+      Real.norm_of_nonneg (hr₀.trans hr.1)]
+  have ht : |r * inner ℝ e₁ v * Real.cos φ + r * inner ℝ e₂ v * Real.sin φ| ≤ 1 := by
+    rw [← hin]
+    refine (abs_real_inner_le_norm _ _).trans ?_
+    rw [hnorm]
+    exact (mul_le_mul_of_nonneg_right hr.2 (norm_nonneg v)).trans hv
+  have hb := Real.exp_bound ht (n := K + 1) (Nat.succ_pos K)
+  simp only [hin]
+  have hpow : |r * inner ℝ e₁ v * Real.cos φ + r * inner ℝ e₂ v * Real.sin φ| ^ (K + 1) ≤ 1 :=
+    pow_le_one₀ (abs_nonneg _) ht
+  have hfac : (0 : ℝ) ≤ (((K + 1).succ : ℕ) : ℝ) / (((K + 1).factorial : ℕ) * ((K + 1 : ℕ) : ℝ)) :=
+    by positivity
+  calc _ ≤ _ := hb
+    _ ≤ 1 * ((((K + 1).succ : ℕ) : ℝ) / (((K + 1).factorial : ℕ) * ((K + 1 : ℕ) : ℝ))) :=
+        mul_le_mul_of_nonneg_right hpow hfac
+    _ ≤ 3 * ((K : ℝ) + 1) ^ (-(2 : ℝ)) := by rw [one_mul]; exact taylor_rem_le K
+
+
+/-! ### `exp (c cos φ)` is not a trigonometric polynomial -/
+
+theorem integral_sin_mul_cos_mul_cos {j k : ℕ} (hjk : j < k) :
+    ∫ φ in (0 : ℝ)..2 * π, Real.sin φ * (Real.cos ((j : ℝ) * φ) * Real.cos ((k : ℝ) * φ)) = 0 := by
+  have h : ∀ φ : ℝ, Real.sin φ * (Real.cos ((j : ℝ) * φ) * Real.cos ((k : ℝ) * φ)) =
+      (1 / 2) * (Real.sin (((1 : ℕ) : ℝ) * φ) * Real.cos (((k + j : ℕ) : ℝ) * φ)) +
+        (1 / 2) * (Real.sin (((1 : ℕ) : ℝ) * φ) * Real.cos (((k - j : ℕ) : ℝ) * φ)) := by
+    intro φ
+    push_cast [Nat.cast_sub hjk.le, one_mul]
+    rw [add_mul, sub_mul, Real.cos_add, Real.cos_sub]; ring
+  simp_rw [h]
+  rw [intervalIntegral.integral_add (by apply Continuous.intervalIntegrable; fun_prop)
+    (by apply Continuous.intervalIntegrable; fun_prop), intervalIntegral.integral_const_mul,
+    intervalIntegral.integral_const_mul, integral_sin_mul_cos_nat, integral_sin_mul_cos_nat]
+  ring
+
+theorem integral_sin_mul_sin_mul_sin {j k : ℕ} (hjk : j < k) :
+    ∫ φ in (0 : ℝ)..2 * π, Real.sin φ * (Real.sin ((j : ℝ) * φ) * Real.sin ((k : ℝ) * φ)) = 0 := by
+  have h : ∀ φ : ℝ, Real.sin φ * (Real.sin ((j : ℝ) * φ) * Real.sin ((k : ℝ) * φ)) =
+      (1 / 2) * (Real.sin (((1 : ℕ) : ℝ) * φ) * Real.cos (((k - j : ℕ) : ℝ) * φ)) -
+        (1 / 2) * (Real.sin (((1 : ℕ) : ℝ) * φ) * Real.cos (((k + j : ℕ) : ℝ) * φ)) := by
+    intro φ
+    push_cast [Nat.cast_sub hjk.le, one_mul]
+    rw [add_mul, sub_mul, Real.cos_add, Real.cos_sub]; ring
+  simp_rw [h]
+  rw [intervalIntegral.integral_sub (by apply Continuous.intervalIntegrable; fun_prop)
+    (by apply Continuous.intervalIntegrable; fun_prop), intervalIntegral.integral_const_mul,
+    intervalIntegral.integral_const_mul, integral_sin_mul_cos_nat, integral_sin_mul_cos_nat]
+  ring
+
+theorem integral_sin_mul_sin_mul_cos {j k : ℕ} (hjk : j < k) (hk : 2 ≤ k) :
+    ∫ φ in (0 : ℝ)..2 * π, Real.sin φ * (Real.sin ((j : ℝ) * φ) * Real.cos ((k : ℝ) * φ)) =
+      if j + 1 = k then -(π / 2) else 0 := by
+  have h : ∀ φ : ℝ, Real.sin φ * (Real.sin ((j : ℝ) * φ) * Real.cos ((k : ℝ) * φ)) =
+      (1 / 2) * (Real.sin (((1 : ℕ) : ℝ) * φ) * Real.sin (((k + j : ℕ) : ℝ) * φ)) -
+        (1 / 2) * (Real.sin (((1 : ℕ) : ℝ) * φ) * Real.sin (((k - j : ℕ) : ℝ) * φ)) := by
+    intro φ
+    push_cast [Nat.cast_sub hjk.le, one_mul]
+    rw [add_mul, sub_mul, Real.sin_add, Real.sin_sub]; ring
+  simp_rw [h]
+  rw [intervalIntegral.integral_sub (by apply Continuous.intervalIntegrable; fun_prop)
+    (by apply Continuous.intervalIntegrable; fun_prop), intervalIntegral.integral_const_mul,
+    intervalIntegral.integral_const_mul, integral_sin_mul_sin_nat, integral_sin_mul_sin_nat]
+  have h1 : ¬ (1 = k + j) := by omega
+  simp only [h1, ↓reduceIte]
+  by_cases h2 : j + 1 = k
+  · subst h2
+    have h3 : j + 1 - j = 1 := by omega
+    simp only [h3, ↓reduceIte, one_ne_zero]
+    ring
+  · have h3 : ¬ (1 = k - j) := by omega
+    simp only [h2, h3, ↓reduceIte]; ring
+
+theorem integral_sin_mul_cos_mul_sin {j k : ℕ} (hjk : j < k) (hk : 2 ≤ k) :
+    ∫ φ in (0 : ℝ)..2 * π, Real.sin φ * (Real.cos ((j : ℝ) * φ) * Real.sin ((k : ℝ) * φ)) =
+      if j + 1 = k then π / 2 else 0 := by
+  have h : ∀ φ : ℝ, Real.sin φ * (Real.cos ((j : ℝ) * φ) * Real.sin ((k : ℝ) * φ)) =
+      (1 / 2) * (Real.sin (((1 : ℕ) : ℝ) * φ) * Real.sin (((k + j : ℕ) : ℝ) * φ)) +
+        (1 / 2) * (Real.sin (((1 : ℕ) : ℝ) * φ) * Real.sin (((k - j : ℕ) : ℝ) * φ)) := by
+    intro φ
+    push_cast [Nat.cast_sub hjk.le, one_mul]
+    rw [add_mul, sub_mul, Real.sin_add, Real.sin_sub]; ring
+  simp_rw [h]
+  rw [intervalIntegral.integral_add (by apply Continuous.intervalIntegrable; fun_prop)
+    (by apply Continuous.intervalIntegrable; fun_prop), intervalIntegral.integral_const_mul,
+    intervalIntegral.integral_const_mul, integral_sin_mul_sin_nat, integral_sin_mul_sin_nat]
+  have h1 : ¬ (1 = k + j) := by omega
+  simp only [h1, ↓reduceIte]
+  by_cases h2 : j + 1 = k
+  · subst h2
+    have h3 : j + 1 - j = 1 := by omega
+    simp only [h3, ↓reduceIte, one_ne_zero]
+    ring
+  · have h3 : ¬ (1 = k - j) := by omega
+    simp only [h2, h3, ↓reduceIte]; ring
+
+/-- **`φ ↦ exp (c cos φ)`, `c ≠ 0`, is not a trigonometric polynomial of any degree.** If it
+were one of degree `D + 1`, comparing the `(D + 2)`-th modes of both sides of
+`T' = -c sin · T` would kill the top coefficients, and degree `0` is impossible because
+`exp c ≠ exp (-c)`. -/
+theorem not_trigPoly_exp_cos {c : ℝ} (hc : c ≠ 0) (D : ℕ) :
+    ¬ ∃ a b : ℕ → ℝ, ∀ φ : ℝ, Real.exp (c * Real.cos φ) =
+      ∑ j ∈ range (D + 1), (a j * Real.cos ((j : ℝ) * φ) + b j * Real.sin ((j : ℝ) * φ)) := by
+  induction D with
+  | zero =>
+    rintro ⟨a, b, h⟩
+    have h0 := h 0
+    have hπ := h π
+    simp only [zero_add, range_one, sum_singleton, CharP.cast_eq_zero, zero_mul, Real.cos_zero,
+      Real.sin_zero, mul_zero, add_zero, mul_one, Real.cos_pi, mul_neg] at h0 hπ
+    have := Real.exp_injective (h0.trans hπ.symm)
+    exact hc (by linarith)
+  | succ D ih =>
+    rintro ⟨a, b, h⟩
+    set N := D + 1 with hN
+    have hk2 : 2 ≤ N + 1 := by omega
+    set T : ℝ → ℝ := fun x => ∑ j ∈ range (N + 1),
+      (a j * Real.cos ((j : ℝ) * x) + b j * Real.sin ((j : ℝ) * x)) with hT
+    set T' : ℝ → ℝ := fun x => ∑ j ∈ range (N + 1),
+      (a j * (-Real.sin ((j : ℝ) * x) * ((j : ℝ) * 1)) +
+        b j * (Real.cos ((j : ℝ) * x) * ((j : ℝ) * 1))) with hT'
+    have hd : ∀ φ : ℝ, T' φ = T φ * (c * -Real.sin φ) := by
+      intro φ
+      have h1 : HasDerivAt T (T' φ) φ := by
+        refine HasDerivAt.fun_sum fun j _ => ?_
+        exact ((((hasDerivAt_id' φ).const_mul (j : ℝ)).cos).const_mul (a j)).add
+          ((((hasDerivAt_id' φ).const_mul (j : ℝ)).sin).const_mul (b j))
+      have h2 : HasDerivAt (fun x => Real.exp (c * Real.cos x))
+          (Real.exp (c * Real.cos φ) * (c * -Real.sin φ)) φ :=
+        ((Real.hasDerivAt_cos φ).const_mul c).exp
+      have hf : (fun x => Real.exp (c * Real.cos x)) = T := funext h
+      rw [hf] at h2
+      rw [h1.unique h2, h φ]
+    have hint : ∀ (g : ℝ → ℝ), Continuous g → IntervalIntegrable g volume 0 (2 * π) :=
+      fun g hg => hg.intervalIntegrable _ _
+    -- modes of `T'` at `N + 1` vanish
+    have hTc : ∫ φ in (0 : ℝ)..2 * π, T' φ * Real.cos (((N + 1 : ℕ) : ℝ) * φ) = 0 := by
+      simp only [hT', Finset.sum_mul]
+      rw [intervalIntegral.integral_finsetSum fun j _ => hint _ (by fun_prop)]
+      refine Finset.sum_eq_zero fun j hj => ?_
+      have hjk : j ≠ N + 1 := by have := mem_range.1 hj; omega
+      have e : ∀ φ : ℝ, (a j * (-Real.sin ((j : ℝ) * φ) * ((j : ℝ) * 1)) +
+          b j * (Real.cos ((j : ℝ) * φ) * ((j : ℝ) * 1))) * Real.cos (((N + 1 : ℕ) : ℝ) * φ) =
+          (-(a j * j)) * (Real.sin ((j : ℝ) * φ) * Real.cos (((N + 1 : ℕ) : ℝ) * φ)) +
+            (b j * j) * (Real.cos ((j : ℝ) * φ) * Real.cos (((N + 1 : ℕ) : ℝ) * φ)) :=
+        fun φ => by ring
+      simp_rw [e]
+      rw [intervalIntegral.integral_add (hint _ (by fun_prop)) (hint _ (by fun_prop)),
+        intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
+        integral_sin_mul_cos_nat, integral_cos_mul_cos_nat]
+      simp [hjk]
+    have hTs : ∫ φ in (0 : ℝ)..2 * π, T' φ * Real.sin (((N + 1 : ℕ) : ℝ) * φ) = 0 := by
+      simp only [hT', Finset.sum_mul]
+      rw [intervalIntegral.integral_finsetSum fun j _ => hint _ (by fun_prop)]
+      refine Finset.sum_eq_zero fun j hj => ?_
+      have hjk : j ≠ N + 1 := by have := mem_range.1 hj; omega
+      have e : ∀ φ : ℝ, (a j * (-Real.sin ((j : ℝ) * φ) * ((j : ℝ) * 1)) +
+          b j * (Real.cos ((j : ℝ) * φ) * ((j : ℝ) * 1))) * Real.sin (((N + 1 : ℕ) : ℝ) * φ) =
+          (-(a j * j)) * (Real.sin ((j : ℝ) * φ) * Real.sin (((N + 1 : ℕ) : ℝ) * φ)) +
+            (b j * j) * (Real.sin (((N + 1 : ℕ) : ℝ) * φ) * Real.cos ((j : ℝ) * φ)) :=
+        fun φ => by ring
+      simp_rw [e]
+      rw [intervalIntegral.integral_add (hint _ (by fun_prop)) (hint _ (by fun_prop)),
+        intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
+        integral_sin_mul_sin_nat, integral_sin_mul_cos_nat]
+      simp [hjk]
+    -- the same modes of `T · (c · -sin)` are `c π b_N / 2` and `-c π a_N / 2`
+    have hRc : ∫ φ in (0 : ℝ)..2 * π, T' φ * Real.cos (((N + 1 : ℕ) : ℝ) * φ) =
+        c * (π / 2) * b N := by
+      simp_rw [hd]
+      have e : ∀ φ : ℝ, T φ * (c * -Real.sin φ) * Real.cos (((N + 1 : ℕ) : ℝ) * φ) =
+          ∑ j ∈ range (N + 1), ((-c * a j) * (Real.sin φ * (Real.cos ((j : ℝ) * φ) *
+            Real.cos (((N + 1 : ℕ) : ℝ) * φ))) + (-c * b j) * (Real.sin φ *
+            (Real.sin ((j : ℝ) * φ) * Real.cos (((N + 1 : ℕ) : ℝ) * φ)))) := by
+        intro φ
+        simp only [hT, Finset.sum_mul]
+        refine Finset.sum_congr rfl fun j _ => ?_
+        ring
+      simp_rw [e]
+      rw [intervalIntegral.integral_finsetSum fun j _ => hint _ (by fun_prop)]
+      have e2 : ∀ j ∈ range (N + 1), (∫ φ in (0 : ℝ)..2 * π,
+          ((-c * a j) * (Real.sin φ * (Real.cos ((j : ℝ) * φ) *
+            Real.cos (((N + 1 : ℕ) : ℝ) * φ))) + (-c * b j) * (Real.sin φ *
+            (Real.sin ((j : ℝ) * φ) * Real.cos (((N + 1 : ℕ) : ℝ) * φ))))) =
+          if j = N then c * (π / 2) * b N else 0 := by
+        intro j hj
+        have hjk : j < N + 1 := mem_range.1 hj
+        rw [intervalIntegral.integral_add (hint _ (by fun_prop)) (hint _ (by fun_prop)),
+          intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
+          integral_sin_mul_cos_mul_cos hjk, integral_sin_mul_sin_mul_cos hjk hk2]
+        by_cases hjN : j = N
+        · subst hjN; simp; ring
+        · have : ¬ (j + 1 = N + 1) := by omega
+          simp [hjN]
+      rw [Finset.sum_congr rfl e2, Finset.sum_ite_eq' _ _ _]
+      simp
+    have hRs : ∫ φ in (0 : ℝ)..2 * π, T' φ * Real.sin (((N + 1 : ℕ) : ℝ) * φ) =
+        -(c * (π / 2) * a N) := by
+      simp_rw [hd]
+      have e : ∀ φ : ℝ, T φ * (c * -Real.sin φ) * Real.sin (((N + 1 : ℕ) : ℝ) * φ) =
+          ∑ j ∈ range (N + 1), ((-c * a j) * (Real.sin φ * (Real.cos ((j : ℝ) * φ) *
+            Real.sin (((N + 1 : ℕ) : ℝ) * φ))) + (-c * b j) * (Real.sin φ *
+            (Real.sin ((j : ℝ) * φ) * Real.sin (((N + 1 : ℕ) : ℝ) * φ)))) := by
+        intro φ
+        simp only [hT, Finset.sum_mul]
+        refine Finset.sum_congr rfl fun j _ => ?_
+        ring
+      simp_rw [e]
+      rw [intervalIntegral.integral_finsetSum fun j _ => hint _ (by fun_prop)]
+      have e2 : ∀ j ∈ range (N + 1), (∫ φ in (0 : ℝ)..2 * π,
+          ((-c * a j) * (Real.sin φ * (Real.cos ((j : ℝ) * φ) *
+            Real.sin (((N + 1 : ℕ) : ℝ) * φ))) + (-c * b j) * (Real.sin φ *
+            (Real.sin ((j : ℝ) * φ) * Real.sin (((N + 1 : ℕ) : ℝ) * φ))))) =
+          if j = N then -(c * (π / 2) * a N) else 0 := by
+        intro j hj
+        have hjk : j < N + 1 := mem_range.1 hj
+        rw [intervalIntegral.integral_add (hint _ (by fun_prop)) (hint _ (by fun_prop)),
+          intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
+          integral_sin_mul_cos_mul_sin hjk hk2, integral_sin_mul_sin_mul_sin hjk]
+        by_cases hjN : j = N
+        · subst hjN; simp; ring
+        · have : ¬ (j + 1 = N + 1) := by omega
+          simp [hjN]
+      rw [Finset.sum_congr rfl e2, Finset.sum_ite_eq' _ _ _]
+      simp
+    have hpi := pi_pos
+    have hbN : b N = 0 := by
+      have := hRc.symm.trans hTc
+      rcases mul_eq_zero.1 this with h1 | h1
+      · exfalso; rcases mul_eq_zero.1 h1 with h2 | h2
+        · exact hc h2
+        · linarith
+      · exact h1
+    have haN : a N = 0 := by
+      have := hRs.symm.trans hTs
+      have h1 : c * (π / 2) * a N = 0 := by linarith
+      rcases mul_eq_zero.1 h1 with h1 | h1
+      · exfalso; rcases mul_eq_zero.1 h1 with h2 | h2
+        · exact hc h2
+        · linarith
+      · exact h1
+    refine ih ⟨a, b, fun φ => ?_⟩
+    rw [h φ, Finset.sum_range_succ (n := N), haN, hbN]
+    simp
+
+omit [CompleteSpace V] in
+/-- **`x ↦ exp ⟪x, v⟫` has infinite angular degree** (`v ≠ 0`, dimension `≥ 2`, `0 < R`,
+`r₀ ≤ R`): it has angular degree `≤ D` for no `D`, so it lies outside the scope of D16b. -/
+theorem not_hasAngularDegreeLE_exp_inner [FiniteDimensional ℝ V]
+    (hV : 2 ≤ Module.finrank ℝ V) {v : V} (hv : v ≠ 0) {r₀ R : ℝ} (hR : 0 < R) (hr₀R : r₀ ≤ R)
+    (D : ℕ) : ¬ HasAngularDegreeLE (fun x : V => Real.exp (inner ℝ x v)) D r₀ R := by
+  intro hdeg
+  have hv0 : ‖v‖ ≠ 0 := norm_ne_zero_iff.2 hv
+  have he₁ : ‖‖v‖⁻¹ • v‖ = 1 := by rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hv0]
+  obtain ⟨e₂, he₂, he₁₂⟩ := exists_orthonormal_partner hV he₁
+  obtain ⟨a, b, hab⟩ := hdeg _ e₂ he₁ he₂ he₁₂ R ⟨hr₀R, le_rfl⟩
+  have he₂v : inner ℝ e₂ v = 0 := by
+    have : v = ‖v‖ • (‖v‖⁻¹ • v) := by rw [smul_smul, mul_inv_cancel₀ hv0, one_smul]
+    rw [this, inner_smul_right, real_inner_comm, he₁₂, mul_zero]
+  refine not_trigPoly_exp_cos (c := R * ‖v‖) (mul_ne_zero hR.ne' hv0) D ⟨a, b, fun φ => ?_⟩
+  rw [← hab φ]
+  congr 1
+  simp only [inner_smul_left, inner_add_left, he₂v, real_inner_self_eq_norm_sq, conj_trivial,
+    mul_zero, add_zero]
+  field_simp
 
 end MathlibExt.Analysis.Scattering.CurvedHerglotzInfiniteModeXRayStability3D
