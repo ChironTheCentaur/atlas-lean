@@ -5,7 +5,7 @@ Authors: ATLAS Formalization Project
 -/
 module
 
-public import MathlibExt.Analysis.Scattering.HerglotzBoundaryStability
+public import MathlibExt.Analysis.Scattering.HerglotzSlopeStability
 public import MathlibExt.Analysis.Scattering.HerglotzRadialBoundaryRigidity3D
 
 /-! # Stability of 3D radial boundary rigidity
@@ -20,7 +20,7 @@ inverse angle map: `|q - q'| ≤ M |ΔΘ(q) - ΔΘ(q')|`, and `16 δ < M π²`.
 
 The proof feeds the travel-time curves `D(θ) = rayTime (p(θ))` of `HerglotzRadialBoundaryRigidity3D`
 (with `D' = p` by Benndorf's law) into the Landau squeeze and the dual Herglotz–Wiechert identity of
-`HerglotzBoundaryStability`. The construction of two boundary points at a given angle follows
+`HerglotzSlopeStability`. The construction of two boundary points at a given angle follows
 `radial_boundary_rigidity` there.
 
 Not covered: different boundary values `ρ₁(R) ≠ ρ₂(R)` (the squeeze bounds them by `2 √(M δ)`
@@ -34,7 +34,7 @@ open MeasureTheory Set Real Filter Topology InnerProductGeometry
 open MathlibExt.Analysis.Scattering.HerglotzWaveguideRayData
 open MathlibExt.Analysis.Scattering.HerglotzBenndorfTravelTime
 open MathlibExt.Analysis.Scattering.HerglotzWiechertStability
-open MathlibExt.Analysis.Scattering.HerglotzBoundaryStability
+open MathlibExt.Analysis.Scattering.HerglotzSlopeStability
 open MathlibExt.Analysis.Scattering.HerglotzRadialBoundaryRigidity3D
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V]
