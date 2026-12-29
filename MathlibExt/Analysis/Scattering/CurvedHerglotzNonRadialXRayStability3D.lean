@@ -33,11 +33,11 @@ sources) to non-radial sources mode by mode.
 
 Known on paper in stronger forms: sharp linear Sobolev stability for all sources on smooth simple
 manifolds (Stefanov–Uhlmann 2004; Assylbekov–Stefanov 2020), and the mode-wise generalized Abel
-inversion on spherically symmetric manifolds of low regularity (de Hoop–Ilmavirta 2017). The
+inversion on spherically symmetric manifolds of low regularity (de Hoop–Ilmavirta 2017;
+Ilmavirta–Mönkkönen et al. for spherically symmetric Finsler manifolds, arXiv 2203.16886). The
 estimate here is weaker: one mode at a time, Hölder `1/2`, sup norms, with constants that grow
-with `k` (through `exp(M_k)`, `M_k` of order `k²`). Not covered: a bound for the whole source
-`f` (summing the modes needs decay in `k` that these constants do not give), the behaviour near
-the centre `r₀ → 0`. -/
+with `k`. Not covered: a bound for the whole source `f` (summing the modes needs decay in `k`
+that these constants do not give), the behaviour near the centre `r₀ → 0`. -/
 
 set_option autoImplicit false
 
@@ -987,17 +987,18 @@ theorem planeMode_bound_lipschitz {f : V → ℝ} {e₁ e₂ : V} {r₀ R G L : 
 /-! ## Hölder stability of each angular mode -/
 
 /-- **Per-mode stability of the curved geodesic X-ray transform.** For a simple Herglotz radial
-medium (`IsC2SimpleHerglotzRadial`), a plane `span {e₁, e₂}`, `0 < r₀ < R` and an angular mode
-`k` (cosine or sine), there are constants `C₁, C₂ ≥ 0`, `h₀ > 0` depending only on `n`, `R`,
-`r₀`, `k` such that: for every source `f` continuous on the ball, bounded by `G` and
+medium (`IsC2SimpleHerglotzRadial`), `0 < r₀ < R` and an angular mode `k` (cosine or sine),
+there are constants `C₁, C₂ ≥ 0`, `h₀ > 0` depending only on `n`, `R`, `r₀`, `k` (they are
+chosen before the plane) such that: for every plane `span {e₁, e₂}` (`e₁, e₂` orthonormal) and
+every source `f` continuous on the ball, bounded by `G` and
 `L`-Lipschitz on the shell `r₀ ≤ ‖x‖ ≤ R`, whose X-ray integrals along all length-minimizing
 boundary-to-boundary curves are at most `δ`, the mode satisfies
 `|planeMode f e₁ e₂ k isSin r| ≤ C₁ δ/η + C₂ (L + G) η` on `[r₀, R]` for every `η ∈ (0, h₀]`.
 The constants grow with `k`; no bound uniform in `k` is claimed. -/
 theorem curved_herglotz_xray_mode_stability {n : ℝ → ℝ} {R r₀ : ℝ} (hR : 0 < R)
-    (h : IsC2SimpleHerglotzRadial n R) (e₁ e₂ : V) (he₁ : ‖e₁‖ = 1) (he₂ : ‖e₂‖ = 1)
-    (he₁₂ : inner ℝ e₁ e₂ = 0) (hr₀ : r₀ ∈ Ioo 0 R) (k : ℕ) (isSin : Bool) :
+    (h : IsC2SimpleHerglotzRadial n R) (hr₀ : r₀ ∈ Ioo 0 R) (k : ℕ) (isSin : Bool) :
     ∃ C₁ C₂ h₀ : ℝ, 0 ≤ C₁ ∧ 0 ≤ C₂ ∧ 0 < h₀ ∧
+      ∀ (e₁ e₂ : V), ‖e₁‖ = 1 → ‖e₂‖ = 1 → inner ℝ e₁ e₂ = 0 →
       ∀ (f : V → ℝ) (G L δ : ℝ), ContinuousOn f (Metric.closedBall 0 R) →
         (∀ x : V, r₀ ≤ ‖x‖ → ‖x‖ ≤ R → |f x| ≤ G) →
         (∀ x y : V, r₀ ≤ ‖x‖ → ‖x‖ ≤ R → r₀ ≤ ‖y‖ → ‖y‖ ≤ R → |f x - f y| ≤ L * ‖x - y‖) →
@@ -1068,7 +1069,7 @@ theorem curved_herglotz_xray_mode_stability {n : ℝ → ℝ} {R r₀ : ℝ} (hR
     (mul_nonneg (div_nonneg (sq_nonneg _) hqmin.le) (inv_nonneg.2 hm0.le)))
   refine ⟨K * Ex * (4 * P), K * Ex * M, P - a, mul_nonneg (mul_nonneg hK0 hEx0) (by linarith),
     mul_nonneg (mul_nonneg hK0 hEx0) hM0, by linarith, ?_⟩
-  intro f G L δ hf hG hL hdata η hη r hr
+  intro e₁ e₂ he₁ he₂ he₁₂ f G L δ hf hG hL hdata η hη r hr
   set mode := planeMode f e₁ e₂ k isSin with hmode
   obtain ⟨hmG, hmL⟩ := planeMode_bound_lipschitz k isSin hr₀.1.le he₁ he₂ he₁₂ hf hG hL
   have hG0 : 0 ≤ G := by
@@ -1161,12 +1162,12 @@ theorem curved_herglotz_xray_mode_stability {n : ℝ → ℝ} {R r₀ : ℝ} (hR
 
 /-- **Hölder-`1/2` form of the per-mode estimate.** Under the hypotheses of
 `curved_herglotz_xray_mode_stability`, with `S = L + G > 0` and `0 ≤ δ ≤ h₀² S`:
-`|planeMode f e₁ e₂ k isSin r| ≤ C √(δ S)` on `[r₀, R]`, with `C` depending on `n`, `R`, `r₀`
-and `k`. One angular mode on one plane at a time. -/
+`|planeMode f e₁ e₂ k isSin r| ≤ C √(δ S)` on `[r₀, R]`, with `C` and `h₀` depending only on
+`n`, `R`, `r₀` and `k` (chosen before the plane). One angular mode at a time. -/
 theorem curved_herglotz_xray_mode_holder {n : ℝ → ℝ} {R r₀ : ℝ} (hR : 0 < R)
-    (h : IsC2SimpleHerglotzRadial n R) (e₁ e₂ : V) (he₁ : ‖e₁‖ = 1) (he₂ : ‖e₂‖ = 1)
-    (he₁₂ : inner ℝ e₁ e₂ = 0) (hr₀ : r₀ ∈ Ioo 0 R) (k : ℕ) (isSin : Bool) :
+    (h : IsC2SimpleHerglotzRadial n R) (hr₀ : r₀ ∈ Ioo 0 R) (k : ℕ) (isSin : Bool) :
     ∃ C h₀ : ℝ, 0 ≤ C ∧ 0 < h₀ ∧
+      ∀ (e₁ e₂ : V), ‖e₁‖ = 1 → ‖e₂‖ = 1 → inner ℝ e₁ e₂ = 0 →
       ∀ (f : V → ℝ) (G L δ : ℝ), ContinuousOn f (Metric.closedBall 0 R) →
         (∀ x : V, r₀ ≤ ‖x‖ → ‖x‖ ≤ R → |f x| ≤ G) →
         (∀ x y : V, r₀ ≤ ‖x‖ → ‖x‖ ≤ R → r₀ ≤ ‖y‖ → ‖y‖ ≤ R → |f x - f y| ≤ L * ‖x - y‖) →
@@ -1176,11 +1177,11 @@ theorem curved_herglotz_xray_mode_holder {n : ℝ → ℝ} {R r₀ : ℝ} (hR : 
         0 < L + G → 0 ≤ δ → δ ≤ h₀ ^ 2 * (L + G) →
         ∀ r ∈ Icc r₀ R, |planeMode f e₁ e₂ k isSin r| ≤ C * √(δ * (L + G)) := by
   obtain ⟨C₁, C₂, h₀, hC₁, hC₂, hh₀, hmain⟩ :=
-    curved_herglotz_xray_mode_stability hR h e₁ e₂ he₁ he₂ he₁₂ hr₀ k isSin
+    curved_herglotz_xray_mode_stability (V := V) hR h hr₀ k isSin
   refine ⟨C₁ + C₂, h₀, by linarith, hh₀, ?_⟩
-  intro f G L δ hf hG hL hdata hS hδ hδh r hr
+  intro e₁ e₂ he₁ he₂ he₁₂ f G L δ hf hG hL hdata hS hδ hδh r hr
   set S := L + G with hSdef
-  have hmain' := hmain f G L δ hf hG hL hdata
+  have hmain' := hmain e₁ e₂ he₁ he₂ he₁₂ f G L δ hf hG hL hdata
   rcases eq_or_lt_of_le hδ with hδ0 | hδ0
   · -- `δ = 0`: let `η → 0`
     subst hδ0
@@ -1229,10 +1230,12 @@ theorem quadIndex_xray_mode_holder_example {R r₀ : ℝ} (hR : 0 < R) (hr₀ : 
         0 < L + G → 0 ≤ δ → δ ≤ h₀ ^ 2 * (L + G) →
         ∀ r ∈ Icc r₀ R,
           |planeMode f (EuclideanSpace.single (0 : Fin 3) (1 : ℝ))
-            (EuclideanSpace.single (1 : Fin 3) (1 : ℝ)) k isSin r| ≤ C * √(δ * (L + G)) :=
-  curved_herglotz_xray_mode_holder hR
-    (quadIndex_isC2SimpleHerglotzRadial hR one_pos (by norm_num))
-    (EuclideanSpace.single (0 : Fin 3) (1 : ℝ)) (EuclideanSpace.single (1 : Fin 3) (1 : ℝ))
-    (by simp) (by simp) (by simp [EuclideanSpace.inner_single_left]) hr₀ k isSin
+            (EuclideanSpace.single (1 : Fin 3) (1 : ℝ)) k isSin r| ≤ C * √(δ * (L + G)) := by
+  obtain ⟨C, h₀, hC, hh₀, hmain⟩ := curved_herglotz_xray_mode_holder
+    (V := EuclideanSpace ℝ (Fin 3)) hR
+    (quadIndex_isC2SimpleHerglotzRadial (c₀ := 1) (c₁ := 10) hR one_pos (by norm_num)) hr₀ k
+    isSin
+  exact ⟨C, h₀, hC, hh₀, hmain _ _ (by simp) (by simp)
+    (by simp [EuclideanSpace.inner_single_left])⟩
 
 end MathlibExt.Analysis.Scattering.CurvedHerglotzNonRadialXRayStability3D
