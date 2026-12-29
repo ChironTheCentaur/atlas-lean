@@ -83,7 +83,11 @@ one_() {
   G="$G$FF"
   g0=$(date +%s); tier=1
   $G --max-boxes ${T1BOXES:-2500} > "$LOG/$cid.gen" 2>&1 || { tier=2; $G --Br 44 --Bp 60 > "$LOG/$cid.gen" 2>&1; } || {
-    if [ "${CORNERS:-0}" = 1 ]; then tier=3; [ $sm = 1 ] && { sm=0; G=${G%$FF}; }; $G ${TIER3:---Br 64 --Bp 80 --wextra 32 --Cm 32 --depth 60 --max-boxes 150000} > "$LOG/$cid.gen" 2>&1 ||
+    # OLDT3_CELLS="<slice>_<piece>_<cid> ..." (12-29, PC rebuild of batch 016 e1_c0): tier 3 as before 2225ebc89d
+    # (12-25 06:12Z), the plain --Br 64 --Bp 80 --depth 60 --max-boxes 150000; the sweep built such cells that way
+    T3=${TIER3:---Br 64 --Bp 80 --wextra 32 --Cm 32 --depth 60 --max-boxes 150000}
+    case " ${OLDT3_CELLS:-} " in *" ${SL}_${PC}_$cid "*) T3="--Br 64 --Bp 80 --depth 60 --max-boxes 150000";; esac
+    if [ "${CORNERS:-0}" = 1 ]; then tier=3; [ $sm = 1 ] && { sm=0; G=${G%$FF}; }; $G $T3 > "$LOG/$cid.gen" 2>&1 ||
       $G --Br 64 --Bp 80 --depth 60 --max-boxes 150000 > "$LOG/$cid.gen3" 2>&1 && { [ -s "$LOG/$cid.gen3" ] && mv -f "$LOG/$cid.gen3" "$LOG/$cid.gen"; true; } || {
       echo "$cid DEFER fail=$(python3 -I -c 'import json,sys; s=json.loads(open(sys.argv[1]).readline())["stats"]; print("%d boxes=%d" % (s["fail"], s["boxes"]))' "$LOG/$cid.gen" 2>/dev/null) tier=3"; return; }
     else echo "$cid DEFER fail=$(python3 -I -c 'import json,sys; s=json.loads(open(sys.argv[1]).readline())["stats"]; print("%d boxes=%d" % (s["fail"], s["boxes"]))' "$LOG/$cid.gen" 2>/dev/null)"; return; fi; }
