@@ -77,3 +77,11 @@ This makes room for M leaves whose multiplier has a large denominator: leafM nee
 den is limited to about 2^(W−B−2). Pair it with a larger --Cm. Lean's `Cfg.Good` only asks B + n + 2 ≤ W, and a tree
 that checks at width W also checks at any larger width, so subtrees checkpointed at the old width stay valid.
 The Lean build is still the check.
+
+### split_cell_tsplit.py (12-29)
+This is a patch of jaswal_rootb_cut/split_cell.py (a86cead63d86be0a). With `R2820_TSPLIT=1`, the tree is no longer
+kept in `<M>_D`. Each leaf chunk `t_<p>` goes into the `_T` module that holds `hchk_<p>`. The internal node defs and
+`tr_ch` go into the assembly module. Without the flag the output is identical to the original's. Check:
+`python3 -I check_split_names.py <split dir> <reference split dir>` confirms that every t_/x_/y_/hchk_ name used is
+defined in the module or one it imports, and that the declaration multiset equals the reference. Last line PASS/FAIL.
+A planted move of one leaf def into the wrong _T module FAILs.
