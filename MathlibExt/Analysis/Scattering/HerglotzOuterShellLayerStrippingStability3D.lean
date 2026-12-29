@@ -12,7 +12,8 @@ public import MathlibExt.Analysis.Scattering.HerglotzBoundaryStability3D
 
 For two radial media that satisfy Herglotz's condition only on an outer shell `[rsᵢ, R]`
 (`IsOuterShellHerglotzRadial`, from `HerglotzOuterShellLayerStripping3D`), with **no** hypothesis
-on the core `[0, rsᵢ)` beyond continuity and nonnegativity (slow waveguides allowed), the same
+on the core `[0, rsᵢ)` beyond continuity and nonnegativity (slow waveguides allowed) except, in
+the full-shell theorem, realization of the boundary distance by shell rays, the same
 `ρ(R)`, and Riemannian boundary distances on `‖x‖ = R` within `δ` at angles below the horizon
 angle `T = min (ΔΘ₁(p₀), ΔΘ₂(p₀))`, the radii with `ρ₁(r₁) = ρ₂(r₂) = p > p₀` satisfy
 `|log (r₂ / r₁)| ≤ √(4 √(M δ) / p)` (`abs_log_le_of_radialBdryDist_outerShell`), the rate of
@@ -421,7 +422,8 @@ Two outer-shell Herglotz media on `[rs₁, R]`, `[rs₂, R]` with the same `ρ(R
 `p₀ > max (ρ₁(rs₁), ρ₂(rs₂))` with `ΔΘᵢ(p₀) ≤ π`, inverse angle maps `M`-Lipschitz above `p₀`, shell
 rays realizing the boundary distance above `p₀`, and boundary distances within `δ` at angles below
 `T = min (ΔΘ₁(p₀), ΔΘ₂(p₀))` with `16 δ < M T²`: for `ρ₁(r₁) = ρ₂(r₂) = p > p₀`,
-`|log (r₂ / r₁)| ≤ √(4 √(M δ) / p)`. Nothing about `n₁, n₂` below `rs₁, rs₂` is used. -/
+`|log (r₂ / r₁)| ≤ √(4 √(M δ) / p)`. No regularity or Herglotz condition is assumed on the core;
+it enters only through the realization hypotheses `hreal₁, hreal₂`. -/
 theorem abs_log_le_of_radialBdryDist_outerShell {n₁ n₂ : ℝ → ℝ} {rs₁ rs₂ R r₁ r₂ p₀ M δ : ℝ}
     (e₁ e₂ : V) (he₁ : ‖e₁‖ = 1) (he₂ : ‖e₂‖ = 1) (he₁₂ : inner ℝ e₁ e₂ = 0)
     (hrs₁ : 0 < rs₁) (hrs₁R : rs₁ < R) (hrs₂ : 0 < rs₂) (hrs₂R : rs₂ < R)
