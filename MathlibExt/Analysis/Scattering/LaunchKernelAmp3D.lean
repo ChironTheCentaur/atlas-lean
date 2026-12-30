@@ -24,14 +24,15 @@ the same with `β ∘ neg`, `ψ ∘ neg`). So with `P = A⁻¹ ∘ π₁₂` and
   `‖Ds‖ ≤ (1 + |s| ‖P‖) / t`.
 * `eventually_far_of_axis`: near a point of the axis with `v₂ ≠ 0`, `|s - b t| ≥ S'` for all
   `|b| ≤ B`, so the slope cut-off kills the amplitude there.
-* `launchAmp_eq_bpWeight`: on a line, `launchAmp = (‖v‖ / t)² · bpWeight` with bending `β(u)`.
+* `launchAmp_eq_bpWeight`, `launchAmp_eq_bpWeight'`: on a line,
+  `launchAmp = (‖v‖ / t)² · bpWeight` with bending `β(u)` (the second through `bpWeight` itself).
 * `hfb_amp`: off the axis, `‖v‖ ‖∇ launchAmp‖ ≤ ampConst · (1 + |s| + t)⁵ e^{g}`, with `g` the
   Gaussian exponent.
 * `launchAmp_bounds` (**K2**): for any `P` with `‖v‖ ≤ q (‖P v‖ + |v₂|)` (for `P = A⁻¹ ∘ π₁₂`,
   `q = max ‖A‖ 1`), any bending `β` that is differentiable at the unit circle with
-  `0 < β₀ ≤ β ≤ β₁`, `‖β'‖ ≤ B₁` there, and any `C¹` slope cut-off `ψ` with `|ψ| ≤ 1`, `|ψ'| ≤ M`
-  and `ψ l = 0` for `|l| ≥ S'`: `launchAmp` is bounded, and differentiable at every `v ≠ 0` with
-  `‖v‖ ‖∇ launchAmp(v)‖` bounded.
+  `0 < β₀ ≤ β ≤ β₁`, `‖β'‖ ≤ B₁` there, and any slope cut-off `ψ`, differentiable with
+  `|ψ| ≤ 1`, `|ψ'| ≤ M` and `ψ l = 0` for `|l| ≥ S'`: `launchAmp` is bounded, and
+  differentiable at every `v ≠ 0` with `‖v‖ ‖∇ launchAmp(v)‖` bounded.
 * `transAmp_cutoff_mul`: times a `C¹` cut-off `η` (`|η| ≤ 1`, `‖z‖ ‖∇η‖ ≤ E₁`, `η = 0` for
   `‖z‖ ≥ D`) such an amplitude is a `TransAmp` (`BoxCommutatorTranslationKernel3D`, #1581).
 
@@ -39,6 +40,10 @@ The `SlopeCutoff` of #1549 has no support condition; `ψ l = 0` for `|l| ≥ S'`
 hypothesis agreed with BR-11d-1, and `|ψ| ≤ 1` follows from `0 ≤ ψ ≤ 1`. `α = β ∘ e_θ` with `β`
 differentiable at the circle is the second agreed hypothesis: a merely continuous `α(θ)` gives a
 kernel that need not be `C¹` across the ray `θ = 0`.
+
+This is the FROZEN amplitude at one box centre: the kernel is translation-invariant. For a
+curved kernel, the variable part `K - K_{z_j}` on each box is a separate step; #1581 covers only
+translation-invariant kernels.
 
 ## What is not proved
 
@@ -667,6 +672,14 @@ theorem launchAmp_eq_bpWeight {v : E3} {t s : ℝ} {u : E2} (ht : 0 < t) (hu : �
   congr 1
   · field_simp
   · congr 2; ring
+
+/-- `launchAmp_eq_bpWeight` through #1549's `bpWeight` itself (constant bending `β(u)`, any `θ`),
+so the two formulas cannot drift apart. -/
+theorem launchAmp_eq_bpWeight' {v : E3} {t s θ : ℝ} {u : E2} (ht : 0 < t) (hu : ‖u‖ = 1)
+    (hPv : P v = t • u) (hv2 : v 2 = t * s) :
+    launchAmp P β ψ v = (‖v‖ / t) ^ 2 *
+      BasePointCutoffFrozenEllipticity3D.bpWeight (fun _ => β u) ψ (θ, s, t) := by
+  rw [launchAmp_eq_bpWeight P ht hu hPv hv2]; rfl
 
 end Amp
 
