@@ -60,7 +60,7 @@ No mathematical novelty is claimed.
 
 set_option autoImplicit false
 
-open Set Real
+open Set Real Filter Topology
 open scoped InnerProductSpace
 open MathlibExt.Analysis.Scattering.NonlinearPseudolinearizationCollar3D (Form3D)
 open MathlibExt.Analysis.Scattering.ConformalOuterShellLinearPeeling3D
@@ -183,18 +183,88 @@ structure IsVarEqOn (D : ℝ → E6 →L[ℝ] E6) (G : ℝ → E6 →L[ℝ] E6) 
   cont : ContinuousOn D (Icc 0 T)
   deriv : ∀ τ ∈ Ico 0 T, HasDerivWithinAt D ((G τ).comp (D τ)) (Ici τ) τ
 
-/-- The flow derivative of a `ConformalChordFlow` is the identity at time `0`. -/
+/-- The flow at a fixed time is continuous from the right at time `0`, with value the start. -/
+theorem tendsto_Φ₂_zero {g₁ g₂ : Form3D} {Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {r₀ R : ℝ}
+    (Φ : ConformalChordFlow g₁ g₂ Dg₁ Dg₂ r₀ R) (q : E6) :
+    Tendsto (fun τ => Φ.Φ₂ q τ) (𝓝[>] 0) (𝓝 q) := by
+  have hc := Φ.cont_Φ (q, 0) ⟨mem_univ _, le_refl (0 : ℝ)⟩
+  have h2 : ContinuousWithinAt (fun τ : ℝ => (q, τ)) (Ioi 0) 0 :=
+    continuousWithinAt_const.prodMk continuousWithinAt_id
+  have h3 := hc.comp h2 fun τ (hτ : (0:ℝ) < τ) => (⟨mem_univ _, (le_of_lt hτ : (0:ℝ) ≤ τ)⟩ :
+    (q, τ) ∈ (univ : Set E6) ×ˢ Ici (0 : ℝ))
+  have h4 := h3.tendsto
+  simpa [Function.comp_def, Φ.init] using h4
+
+/-- The space derivative of the flow at a positive time. -/
+theorem hasFDerivAt_Φ₂_space {g₁ g₂ : Form3D} {Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {r₀ R : ℝ}
+    (Φ : ConformalChordFlow g₁ g₂ Dg₁ Dg₂ r₀ R) {τ : ℝ} (hτ : 0 < τ) (q : E6) :
+    HasFDerivAt (fun q => Φ.Φ₂ q τ) (Φ.DΦ₂ q τ) q := by
+  have h := (Φ.hasFDeriv q τ hτ).comp q (hasFDerivAt_prodMk_left (𝕜 := ℝ) (E := E6) (F := ℝ) q τ)
+  have he : ((Φ.DΦ₂ q τ).comp (ContinuousLinearMap.fst ℝ E6 ℝ) +
+      (ContinuousLinearMap.snd ℝ E6 ℝ).smulRight (geoField Φ.a₂ (Φ.Φ₂ q τ))).comp
+        (ContinuousLinearMap.inl ℝ E6 ℝ) = Φ.DΦ₂ q τ := by
+    refine ContinuousLinearMap.ext fun u => ?_
+    simp
+  exact h.congr_fderiv he
+
+/-- The flow derivative of a `ConformalChordFlow` is the identity at time `0`. The package asks for
+the derivative only at positive times, so this is a limit `τ → 0⁺`: the mean value inequality at
+time `τ` against the fixed map `DΦ₂ p 0`, then continuity of `Φ₂` and `DΦ₂` at time `0`. -/
 theorem DPhi_zero {g₁ g₂ : Form3D} {Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {r₀ R : ℝ}
     (Φ : ConformalChordFlow g₁ g₂ Dg₁ Dg₂ r₀ R) (p : E6) :
     Φ.DΦ₂ p 0 = ContinuousLinearMap.id ℝ E6 := by
-  have h := (Φ.hasFDeriv p 0).comp p (hasFDerivAt_prodMk_left (𝕜 := ℝ) p (0 : ℝ))
-  have hfun : ((fun q : E6 × ℝ => Φ.Φ₂ q.1 q.2) ∘ fun q => (q, (0 : ℝ))) = id := by
-    funext q; simp [Φ.init]
-  rw [hfun] at h
-  have h2 := h.unique (hasFDerivAt_id p)
-  refine ContinuousLinearMap.ext fun q => ?_
-  have := congrArg (fun L : E6 →L[ℝ] E6 => L q) h2
-  simpa using this
+  set A := Φ.DΦ₂ p 0 with hA
+  have key : ∀ u : E6, ∀ ε > 0, ‖u - A u‖ ≤ ε * ‖u‖ := by
+    intro u ε hε
+    have hc := Φ.cont_D (p, 0) ⟨mem_univ _, le_refl (0 : ℝ)⟩
+    rw [Metric.continuousWithinAt_iff] at hc
+    obtain ⟨δ, hδ, hδ'⟩ := hc ε hε
+    set s := δ / (2 * (‖u‖ + 1)) with hsdef
+    have hs0 : 0 < s := by positivity
+    have hsu : s * ‖u‖ < δ := by
+      have h1 : s * (‖u‖ + 1) = δ / 2 := by
+        rw [hsdef]; field_simp
+      nlinarith [norm_nonneg u]
+    have hb : ∀ τ ∈ Ioo 0 δ,
+        ‖Φ.Φ₂ (p + s • u) τ - Φ.Φ₂ p τ - A (s • u)‖ ≤ ε * ‖s • u‖ := by
+      intro τ hτ
+      have h := (convex_segment p (p + s • u)).norm_image_sub_le_of_norm_hasFDerivWithin_le'
+        (f := fun q => Φ.Φ₂ q τ) (f' := fun q => Φ.DΦ₂ q τ) (φ := A) (C := ε)
+        (fun q _ => (hasFDerivAt_Φ₂_space Φ hτ.1 q).hasFDerivWithinAt) (fun q hq => ?_)
+        (left_mem_segment ℝ _ _) (right_mem_segment ℝ _ _)
+      · simpa using h
+      · have hq1 : ‖q - p‖ ≤ ‖s • u‖ := by
+          obtain ⟨t, ht, rfl⟩ := (segment_eq_image' ℝ p (p + s • u)) ▸ hq
+          simp only [add_sub_cancel_left, norm_smul, Real.norm_eq_abs]
+          rw [abs_of_nonneg ht.1]
+          exact mul_le_of_le_one_left (by positivity) ht.2
+        have hsu' : ‖s • u‖ < δ := by
+          rwa [norm_smul, Real.norm_eq_abs, abs_of_pos hs0]
+        have hd : dist (q, τ) (p, (0 : ℝ)) < δ := by
+          rw [Prod.dist_eq, dist_eq_norm, Real.dist_eq, sub_zero, abs_of_pos hτ.1]
+          exact max_lt (hq1.trans_lt hsu') hτ.2
+        have := hδ' (show (q, τ) ∈ (univ : Set E6) ×ˢ Ici (0 : ℝ) from ⟨mem_univ _, hτ.1.le⟩) hd
+        rw [dist_eq_norm] at this
+        exact this.le
+    have ht : Tendsto (fun τ => Φ.Φ₂ (p + s • u) τ - Φ.Φ₂ p τ - A (s • u)) (𝓝[>] 0)
+        (𝓝 ((p + s • u) - p - A (s • u))) :=
+      ((tendsto_Φ₂_zero Φ _).sub (tendsto_Φ₂_zero Φ p)).sub tendsto_const_nhds
+    have hev : ∀ᶠ τ in 𝓝[>] (0 : ℝ),
+        ‖Φ.Φ₂ (p + s • u) τ - Φ.Φ₂ p τ - A (s • u)‖ ≤ ε * ‖s • u‖ := by
+      filter_upwards [Ioo_mem_nhdsGT hδ] with τ hτ using hb τ hτ
+    have hle := le_of_tendsto ht.norm hev
+    rw [add_sub_cancel_left, map_smul, ← smul_sub, norm_smul, norm_smul, Real.norm_eq_abs,
+      abs_of_pos hs0] at hle
+    nlinarith
+  refine ContinuousLinearMap.ext fun u => ?_
+  have h0 : ‖u - A u‖ = 0 := by
+    refine le_antisymm (le_of_forall_pos_le_add fun ε hε => ?_) (norm_nonneg _)
+    have := key u (ε / (‖u‖ + 1)) (by positivity)
+    have h1 : ε / (‖u‖ + 1) * ‖u‖ ≤ ε := by
+      rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]; nlinarith [norm_nonneg u]
+    linarith
+  rw [norm_eq_zero, sub_eq_zero] at h0
+  simpa using h0.symm
 
 /-- **Weight comparison.** If `τ ↦ D τ` solves the variational equation with a coefficient within
 `K` of the flat generator and starts at the identity, then `‖D τ − flatD τ‖ ≤ K (1+T) τ e^{(1+K)τ}`
