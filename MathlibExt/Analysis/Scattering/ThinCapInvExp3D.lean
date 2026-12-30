@@ -6,6 +6,7 @@ Authors: ATLAS Formalization Project
 module
 
 public import MathlibExt.Analysis.Scattering.GeodesicKernelDiagonalSplit3D
+public import MathlibExt.Analysis.Scattering.ThinCapDefs3D
 
 /-!
 # Small bounds for the exponential map at a point where the metric is flat to first order (A2)
@@ -408,5 +409,120 @@ theorem exists_inv_small (hF : IsGeodesicFamily g W C S δ T φ P) {x₁ : E3}
       _ ≤ ε * ‖Δ‖ := by gcongr; linarith
 
 end Geodesic
+
+section Assembly
+
+open scoped NNReal
+open MathlibExt.Analysis.Scattering.NonRadialMetricGeodesicVariation3D
+open MathlibExt.Analysis.Scattering.GeodesicExpMapKernelSplit3D
+open MathlibExt.Analysis.Scattering.GeodesicKernelDiagonalSplit3D
+open MathlibExt.Analysis.Scattering.ThinCapDefs3D
+
+variable {g : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ} {W : Set E3}
+variable {C S : Set (E3 × E3)} {δ T : ℝ} {φ : E3 × E3 → ℝ → E3 × E3} {P : Set (E3 × E3)}
+
+/-- **A2 from a geodesic family**: given the geodesic family of a metric with `Dg(x₁) = 0`, with
+`(x₁, 0)` in its domain, the inverse exponential map, the inverse Jacobian and the radius that
+`A2Statement` asks for exist. -/
+theorem exists_a2_data (hF : IsGeodesicFamily g W C S δ T φ P) {x₁ : E3}
+    (hx : (x₁, (0 : E3)) ∈ P) (hD : fderiv ℝ g x₁ = 0) :
+    ∃ (ψ : E3 × E3 → E3) (ρ₁ CJ : ℝ), 0 < ρ₁ ∧ 0 ≤ CJ ∧ SmallInvExp x₁ ψ ∧
+      AmpBounds x₁ ρ₁ CJ 1 (fun p => (expJac g φ (p.1, ψ p))⁻¹) ∧
+      (∀ z ∈ ball x₁ ρ₁, ∀ w ∈ ball (0 : E3) ρ₁,
+        (z, w) ∈ P ∧ 0 < expJac g φ (z, w) ∧ ψ (z, expMap g φ (z, w)) = w) ∧
+      ∀ z ∈ ball x₁ ρ₁, ∀ y ∈ ball x₁ ρ₁, (z, ψ (z, y)) ∈ P ∧ expMap g φ (z, ψ (z, y)) = y := by
+  obtain ⟨V₁, hV₁, ψ, Cq, hCq, hψ, hψV, U₁, hU₁, hinv⟩ := hF.exists_expInv hx
+  obtain ⟨V₀, hV₀sub, hV₀o, hxV₀⟩ := _root_.mem_nhds_iff.1 hV₁
+  have hψ0 : ContDiffOn ℝ 2 ψ V₀ := hψ.mono hV₀sub
+  -- small bounds
+  have hsmall : SmallInvExp x₁ ψ := fun ε hε =>
+    exists_inv_small hF hx hD hV₀o hxV₀ hψ0
+      (fun y hy => ⟨(hψV y (hV₀sub hy)).1, (hψV y (hV₀sub hy)).2.1, (hψV y (hV₀sub hy)).2.2.2⟩) hε
+  -- the Jacobian along the inverse map
+  set j : E3 × E3 → ℝ := fun p => expJac g φ (p.1, ψ p)
+  have hjAt : ∀ p ∈ V₀, ContDiffAt ℝ 1 j p := fun p hp => by
+    refine ContDiffAt.comp (g := expJac g φ) p ?_
+      (contDiffAt_fst.prodMk ((hψ0.contDiffAt (hV₀o.mem_nhds hp)).of_le (by norm_num)))
+    exact contDiffAt_expJac hF (hψV p (hV₀sub hp)).1
+  have hψd : ∀ z : E3, (z, z) ∈ V₀ → ψ (z, z) = 0 := fun z hz => by
+    simpa using (hψV _ (hV₀sub hz)).2.2.1
+  have hjd : ∀ z : E3, (z, z) ∈ V₀ → j (z, z) = 1 := fun z hz => by
+    have hP := (hψV _ (hV₀sub hz)).1
+    simp only [hψd z hz] at hP
+    simp only [j, hψd z hz]
+    exact expJac_zero hF hP
+  have hev : ∀ᶠ p in 𝓝 (x₁, x₁), 1 / 2 < j p ∧ p ∈ V₀ := by
+    refine ((hjAt _ hxV₀).continuousAt.eventually (lt_mem_nhds ?_)).and (hV₀o.mem_nhds hxV₀)
+    rw [hjd _ hxV₀]; norm_num
+  obtain ⟨rj, hrj, hrjsub⟩ := Metric.mem_nhds_iff.1 hev
+  set J : E3 × E3 → ℝ := fun p => (j p)⁻¹
+  have hJAt : ∀ p ∈ ball (x₁, x₁) rj, ContDiffAt ℝ 1 J p := fun p hp =>
+    (hjAt p (hrjsub hp).2).inv (by linarith [(hrjsub hp).1])
+  have hJo : ContDiffOn ℝ 1 J (ball (x₁, x₁) rj) := fun p hp => (hJAt p hp).contDiffWithinAt
+  have hcf : ContinuousOn (fderiv ℝ J) (ball (x₁, x₁) rj) :=
+    hJo.continuousOn_fderiv_of_isOpen isOpen_ball le_rfl
+  have hKsub : closedBall (x₁, x₁) (rj / 2) ⊆ ball (x₁, x₁) rj :=
+    closedBall_subset_ball (by linarith)
+  obtain ⟨BJ, hBJ⟩ := (isCompact_closedBall (x₁, x₁) (rj / 2)).exists_bound_of_continuousOn
+    (hcf.mono hKsub)
+  -- the launch side
+  have hpos : ∀ᶠ p in 𝓝 (x₁, (0 : E3)), 0 < expJac g φ p := by
+    refine (contDiffAt_expJac hF hx).continuousAt.eventually (lt_mem_nhds ?_)
+    rw [expJac_zero hF hx]; norm_num
+  obtain ⟨rU, hrU, hrUsub⟩ :=
+    Metric.mem_nhds_iff.1 (inter_mem hU₁ (inter_mem (hF.isOpen_P.mem_nhds hx) hpos))
+  set ρ₁ := min (rj / 2) rU
+  have hρ₁ : 0 < ρ₁ := lt_min (by positivity) hrU
+  refine ⟨ψ, ρ₁, max BJ 0, hρ₁, le_max_right _ _, hsmall, ⟨?_, ?_, ?_⟩, ?_, ?_⟩
+  · intro p hp1 hp2 _
+    exact hJAt p (ball_subset_ball ((min_le_left _ _).trans (by linarith))
+      (mem_ball_pair hp1 hp2).1)
+  · intro p hp1 hp2
+    have hpb := ball_subset_ball (min_le_left _ _) (mem_ball_pair hp1 hp2).1
+    have hdb : (p.1, p.1) ∈ ball (x₁, x₁) (rj / 2) := by
+      have h1 := mem_ball.1 hp1
+      rw [mem_ball, Prod.dist_eq, max_self]; exact h1.trans_le (min_le_left _ _)
+    have hdiff : ∀ q ∈ ball (x₁, x₁) (rj / 2), DifferentiableAt ℝ J q := fun q hq =>
+      (hJAt q (ball_subset_ball (by linarith) hq)).differentiableAt one_ne_zero
+    have hbd : ∀ q ∈ ball (x₁, x₁) (rj / 2), ‖fderiv ℝ J q‖ ≤ max BJ 0 := fun q hq =>
+      (hBJ q (ball_subset_closedBall hq)).trans (le_max_left _ _)
+    have hmv := (convex_ball _ _).norm_image_sub_le_of_norm_fderiv_le hdiff hbd hdb hpb
+    have hJd : J (p.1, p.1) = 1 := by
+      simp only [J]; rw [hjd _ (hrjsub (hKsub (ball_subset_closedBall hdb))).2, inv_one]
+    have hgap : ‖p - (p.1, p.1)‖ = ‖p.2 - p.1‖ := by
+      obtain ⟨a, b⟩ := p; simp [Prod.norm_def]
+    rw [hJd, hgap] at hmv
+    rw [← Real.norm_eq_abs]
+    exact hmv
+  · intro p hp1 hp2 _
+    have hpb := ball_subset_ball (min_le_left _ _) (mem_ball_pair hp1 hp2).1
+    exact (hBJ p (ball_subset_closedBall hpb)).trans (le_max_left _ _)
+  · intro z hz w hw
+    have hzw : (z, w) ∈ ball (x₁, (0 : E3)) rU := by
+      rw [mem_ball, Prod.dist_eq]
+      exact max_lt ((mem_ball.1 hz).trans_le (min_le_right _ _))
+        ((mem_ball.1 hw).trans_le (min_le_right _ _))
+    obtain ⟨hU, hP, hJ⟩ := hrUsub hzw
+    exact ⟨hP, hJ, (hinv _ hU).2⟩
+  · intro z hz y hy
+    have hzy : (z, y) ∈ V₀ := (hrjsub (ball_subset_ball ((min_le_left _ _).trans (by linarith))
+      (mem_ball_pair (p := (z, y)) hz hy).1)).2
+    exact ⟨(hψV _ (hV₀sub hzy)).1, (hψV _ (hV₀sub hzy)).2.1⟩
+
+/-- The geodesic-family input of `A2`, which this file does not build: every `C³` metric has a
+geodesic family on `ℝ³` whose launch domain contains the rest point `(x₁, 0)`. -/
+def FamilyNearRest : Prop :=
+  ∀ (g : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ) (x₁ : E3), SmoothMetric g →
+    ∃ (C S P : Set (E3 × E3)) (δ T : ℝ) (φ : E3 × E3 → ℝ → E3 × E3),
+      IsGeodesicFamily g univ C S δ T φ P ∧ (x₁, (0 : E3)) ∈ P
+
+/-- **`A2` from the family input.** -/
+theorem a2_of_familyNearRest (h : FamilyNearRest) : A2Statement := by
+  intro g x₁ hg hD
+  obtain ⟨C, S, P, δ, T, φ, hF, hx⟩ := h g x₁ hg
+  obtain ⟨ψ, ρ₁, CJ, h1, h2, h3, h4, h5, h6⟩ := exists_a2_data hF hx hD
+  exact ⟨C, S, P, δ, T, φ, ψ, ρ₁, CJ, hF, h1, h2, h3, h4, h5, h6⟩
+
+end Assembly
 
 end MathlibExt.Analysis.Scattering.ThinCapInvExp3D
