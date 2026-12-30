@@ -50,6 +50,8 @@ Fourier series uniformly in `S` and passes to `S → ∞` inside the form. No op
 
 * M. Reed, B. Simon, *Methods of Modern Mathematical Physics I*, Section VI.1 (weak operator
   topology) and Theorem II.4 (Riesz).
+-/
+
 @[expose] public section
 
 set_option autoImplicit false
