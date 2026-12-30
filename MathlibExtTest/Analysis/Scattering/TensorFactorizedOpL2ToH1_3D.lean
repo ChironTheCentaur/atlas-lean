@@ -271,6 +271,14 @@ info: 'MathlibExt.Analysis.Scattering.TensorFactorizedOpL2ToH1_3D.weak_kerMat' d
 #print axioms weak_kerMat
 
 /--
+info: 'MathlibExt.Analysis.Scattering.TensorFactorizedOpL2ToH1_3D.kerWeak_nonneg' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms kerWeak_nonneg
+
+/--
 info: 'MathlibExt.Analysis.Scattering.TensorFactorizedOpL2ToH1_3D.kerSym_halfSobolev_hyps' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]

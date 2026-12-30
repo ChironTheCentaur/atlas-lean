@@ -29,7 +29,7 @@ the two scalar operator families of the BR-11b track lifted to matrices:
   `norm_kerMat_le`, `weak_kerMat` for the kernel itself;
 * `factMat`, `factAdjMat`, `factSymMat`: `T h(x) = Σ_k C_k(x) (K_{φ_k} h)(x)` with matrix
   coefficients `C_k(x)` whose entries are as in #1542 (anisotropic family, real symbols), its
-  adjoint `T* h = Σ_k K_{φ_k}(C_kᵀ h)` (`inner_factMat`), and the symmetric part; headline
+  adjoint `T* h = Σ_k K_{φ_k}* (C_kᵀ h)` (`inner_factMat`), and the symmetric part; headline
   `factSymMat_halfSobolev_hyps`, constants `n Σ_k B_k ‖W_k‖₁` and `n · weakConst` (#1562), plus the
   norm and weak bounds of `T` and `T*` separately.
 
@@ -41,6 +41,9 @@ six components of `Sym²(ℝ³)` the constants are six times those of one entry.
 * #1568 is on another branch and is **not** imported: the hypotheses are stated in exactly its
   form, so composing is one application once both land.
 * No tensor remainder of the BR-10 track is shown to be such a kernel or factorized operator.
+* The kernel headline assumes both `C(x, y)` and the transposed `C(y, x)ᵀ` have #1550 entries
+  (`hT`); the latter is regularity of `C` in `y`.
+* BR-10e's headline also needs `0 ≤ C₁`: `kerWeak_nonneg` and #1562's `weakConst_nonneg` supply it.
   The coefficient bounds are uniform over the entries; constants are not sharp.
 * Mathematics classical (componentwise Cauchy–Schwarz); first formalization here.
 -/
@@ -386,6 +389,13 @@ theorem weak_kerMat (hn : 0 < n) (k : Fin 3) (u ψ : 𝓢(E3, EuclideanSpace ℂ
     (fun i j k u ψ => weak_op_ej (h i j) k u ψ) k u ψ
   rwa [frob_const, abs_of_nonneg hw] at this
 
+include h in
+/-- The weak constant of the kernel headline is nonnegative (BR-10e asks for `0 ≤ C₁`). -/
+theorem kerWeak_nonneg (hn : 0 < n) : 0 ≤ n * (4 * π * D * (C₁ + 2 * C₀)) := by
+  have h0 := h ⟨0, hn⟩ ⟨0, hn⟩
+  have := h0.D_pos.le; have := h0.C₀_nonneg; have := h0.C₁_nonneg
+  positivity
+
 /-- **Kernel headline, in the form BR-10e takes.** The symmetric part of a matrix kernel
 `C(x, y) |x - y|⁻²` whose entries (and those of the transpose `C(y, x)ᵀ`) are #1550 amplitudes is
 symmetric on `L²(ℝ³; ℂⁿ)`, bounded by `n · 4πD²C₀`, and has weak coordinate derivatives bounded by
@@ -429,7 +439,7 @@ def factAdjEntry (i j : Fin n) : Lp (α := E3) ℂ 2 →ₗ[ℂ] Lp (α := E3) �
 /-- The matrix factorized operator `T h(x) = Σ_k C_k(x) (K_{φ_k} h)(x)` on `L²(ℝ³; ℂⁿ)`. -/
 def factMat : LV →ₗ[ℂ] LV := matOp (factEntry S h hφc hφ1 hc hB A)
 
-/-- Its adjoint `T* h = Σ_k K_{φ_k} (C_kᵀ h)`. -/
+/-- Its adjoint `T* h = Σ_k K_{φ_k}* (C_kᵀ h)` (`K_{φ_k}` is self-adjoint for real symbols). -/
 def factAdjMat : LV →ₗ[ℂ] LV := matOp (factAdjEntry S h hφc hφ1 hc hB A)
 
 /-- The symmetric part `(T + T*) / 2`. -/
