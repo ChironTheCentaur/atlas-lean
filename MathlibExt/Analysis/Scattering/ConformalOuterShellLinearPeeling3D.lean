@@ -215,15 +215,21 @@ theorem su_identity {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Comp
 /-- The geodesic spray `(x, v) ↦ (v, a(x, v))` on phase space. -/
 def geoField (a : E3 → E3 → E3) (p : E3 × E3) : E3 × E3 := (p.2, a p.1 p.2)
 
-/-- Flow facts for a conformal pair, taken as a named input. -/
+/-- Flow facts for a conformal pair, taken as a named input. The acceleration fields need to match
+the Christoffel symbols only for speeds `‖v‖ ≤ V`, a bound that covers every `g₁`-unit vector on
+the shell, so a discharge may cut the fields off at large speed and get a global flow. -/
 structure ConformalChordFlow (g₁ g₂ : Form3D) (Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ)
     (r₀ R : ℝ) where
   a₁ : E3 → E3 → E3
   a₂ : E3 → E3 → E3
   Φ₂ : E3 × E3 → ℝ → E3 × E3
   DΦ₂ : E3 × E3 → ℝ → (E3 × E3) →L[ℝ] (E3 × E3)
-  accel₁ : ∀ x ∈ outerShell3D r₀ R, ∀ v w, g₁ x (a₁ x v) w + koszulForm Dg₁ x v w = 0
-  accel₂ : ∀ x ∈ outerShell3D r₀ R, ∀ v w, g₂ x (a₂ x v) w + koszulForm Dg₂ x v w = 0
+  V : ℝ
+  speed : ∀ x ∈ outerShell3D r₀ R, ∀ v, g₁ x v v = 1 → ‖v‖ ≤ V
+  accel₁ : ∀ x ∈ outerShell3D r₀ R, ∀ v, ‖v‖ ≤ V → ∀ w,
+    g₁ x (a₁ x v) w + koszulForm Dg₁ x v w = 0
+  accel₂ : ∀ x ∈ outerShell3D r₀ R, ∀ v, ‖v‖ ≤ V → ∀ w,
+    g₂ x (a₂ x v) w + koszulForm Dg₂ x v w = 0
   cont_a₁ : Continuous fun p : E3 × E3 => a₁ p.1 p.2
   cont_a₂ : Continuous fun p : E3 × E3 => a₂ p.1 p.2
   cont_D : Continuous fun q : (E3 × E3) × ℝ => DΦ₂ q.1 q.2
@@ -293,7 +299,8 @@ theorem chordTransform_grad_eq_zero {f : E3 → ℝ} {g₁ : Form3D}
     rw [← sub_eq_zero]
     refine metric_eq_zero_of_forall hg₁ hc₀ (hγ.in_shell t ht) fun u => ?_
     rw [map_sub, sub_apply, ← sub_eq_zero]
-    linear_combination hγ.ode t ht u - F.accel₁ _ (hγ.in_shell t ht) (γ' t) u
+    linear_combination hγ.ode t ht u - F.accel₁ _ (hγ.in_shell t ht) (γ' t)
+      (F.speed _ (hγ.in_shell t ht) _ (hγ.unit t ht)) u
   have hd₁ : ∀ s ∈ Icc (0 : ℝ) (2 * T),
       HasDerivWithinAt (Φ₁ z) (geoField F.a₁ (Φ₁ z s)) (Icc 0 (2 * T)) s := by
     intro s hs
@@ -333,8 +340,9 @@ theorem chordTransform_grad_eq_zero {f : E3 → ℝ} {g₁ : Form3D}
     intro s hs
     rw [uIcc_of_le (by linarith)] at hs
     have hx := hγ.in_shell _ (shift_mapsTo hs)
+    have hV := F.speed _ hx _ (hγ.unit _ (shift_mapsTo hs))
     have hP := conformal_accel_eq_projP hR hc₀ hg₁ hg₂ hf hx (hw _ hx)
-      (F.accel₁ _ hx (γ' (s - T))) (F.accel₂ _ hx (γ' (s - T)))
+      (F.accel₁ _ hx (γ' (s - T)) hV) (F.accel₂ _ hx (γ' (s - T)) hV)
     rw [← map_neg]
     congr 1
     change (γ' (s - T), F.a₁ (γ (s - T)) (γ' (s - T))) -
@@ -468,8 +476,13 @@ def euclidChordFlow (r₀ R : ℝ) :
   Φ₂ := fun p τ => (p.1 + τ • p.2, p.2)
   DΦ₂ := fun _ τ => (ContinuousLinearMap.fst ℝ E3 E3).prod (ContinuousLinearMap.snd ℝ E3 E3) +
     τ • (ContinuousLinearMap.snd ℝ E3 E3).prod 0
-  accel₁ := fun x _ v w => by simp [koszulForm]
-  accel₂ := fun x _ v w => by simp [koszulForm]
+  V := 1
+  speed := fun x _ v hv => by
+    have : ‖v‖ ^ 2 = 1 := by
+      rw [← hv]; exact (real_inner_self_eq_norm_sq (v : E3)).symm
+    nlinarith [norm_nonneg v]
+  accel₁ := fun x _ v _ w => by simp [koszulForm]
+  accel₂ := fun x _ v _ w => by simp [koszulForm]
   cont_a₁ := continuous_const
   cont_a₂ := continuous_const
   cont_D := continuous_const.add (continuous_snd.smul continuous_const)
