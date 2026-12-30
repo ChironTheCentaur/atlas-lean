@@ -252,6 +252,65 @@ theorem abs_vecCapForm_le (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M) (hd : 0
 
 end Layer
 
+/-! ## The two geodesic predicates -/
+
+section Adapter
+
+variable {g : Form3D} {Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {DΦ₂ : Weight} {γ γ' γ'' : ℝ → E3}
+  {x₀ z v : E3} {r₀ R r c₀ C M K d η a b : ℝ}
+
+/-- A curve on `[a, b]`, translated by `c`, on `[a - c, b - c]`. -/
+lemma hasDerivWithinAt_translate {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {α α' : ℝ → F} {c : ℝ} (h : ∀ t ∈ Icc a b, HasDerivWithinAt α (α' t) (Icc a b) t) :
+    ∀ t ∈ Icc (a - c) (b - c),
+      HasDerivWithinAt (fun t => α (t + c)) (α' (t + c)) (Icc (a - c) (b - c)) t := by
+  have hmaps : MapsTo (fun t : ℝ => t + c) (Icc (a - c) (b - c)) (Icc a b) :=
+    fun t ht => ⟨by linarith [ht.1], by linarith [ht.2]⟩
+  intro t ht
+  have hh : HasDerivWithinAt (fun t : ℝ => t + c) (1 : ℝ) (Icc (a - c) (b - c)) t :=
+    HasDerivAt.hasDerivWithinAt ((hasDerivAt_id' t).add_const c)
+  have := (h (t + c) (hmaps ht)).hasFDerivWithinAt.comp_hasDerivWithinAt t hh hmaps
+  simp only [ContinuousLinearMap.toSpanSingleton_apply, one_smul] at this
+  exact this
+
+/-- **Adapter (#1541 to #1579).** A geodesic of #1541 on `[a, b]` (`ShellGeodesicOn`), moved to
+the symmetric interval `[-T, T]` with `T = (b - a) / 2`, is a unit geodesic of #1579
+(`IsUnitShellGeodesic3D`). The converse is #1541's `ofUnit`. -/
+theorem unit_of_shellGeodesicOn (hab : a < b) (h : ShellGeodesicOn g Dg γ γ' γ'' r₀ R a b) :
+    IsUnitShellGeodesic3D g Dg (fun t => γ (t + (a + b) / 2)) (fun t => γ' (t + (a + b) / 2))
+      (fun t => γ'' (t + (a + b) / 2)) r₀ R ((b - a) / 2) := by
+  have e : Icc (-((b - a) / 2)) ((b - a) / 2) = Icc (a - (a + b) / 2) (b - (a + b) / 2) := by
+    congr 1 <;> ring
+  have hmaps : ∀ t ∈ Icc (-((b - a) / 2)) ((b - a) / 2), t + (a + b) / 2 ∈ Icc a b :=
+    fun t ht => ⟨by linarith [ht.1], by linarith [ht.2]⟩
+  refine ⟨by linarith, fun t ht => h.in_shell _ (hmaps t ht), fun t ht => ?_, fun t ht => ?_,
+    fun t ht => h.ode _ (hmaps t ht), fun t ht => h.unit _ (hmaps t ht)⟩
+  · rw [e] at ht ⊢; exact hasDerivWithinAt_translate h.hasDeriv_γ t ht
+  · rw [e] at ht ⊢; exact hasDerivWithinAt_translate h.hasDeriv_γ' t ht
+
+/-- **Launches with small slopes have a transform** (the form is made of true transforms): #1541's
+`exists_chord_of_small_slope`, for #1579's unit chords on `[-T, T]`. -/
+theorem exists_vecChord_of_small_slope (hr₀ : 0 < r₀) (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M)
+    (hK0 : 0 ≤ K) (hd : 0 ≤ d) (hx : ‖x₀‖ = r) (hrR : r ≤ R) (hη : η ≤ r - r₀)
+    (hconv : 3 / (2 * c₀) * M * ((1 + d) * R) < 1) (hg : CollarMetricBounds g Dg r₀ R c₀ C M)
+    (hK : DerivLipschitz Dg R K) (hz : z ∈ lensCap x₀ d r η) (hzR : ‖z‖ < R)
+    (hunit : g z v v = 1)
+    (hs : inner ℝ (z + d • x₀) v ^ 2 <
+      2 * convexConst c₀ C M ((1 + d) * R) * (r₀ * (r - r₀ - η))) (F : E3 → E3) :
+    ∃ I, IsVecChordTransform g Dg DΦ₂ r₀ R F z v I := by
+  obtain ⟨_, γ, γ', γ'', a, b, ha, hb, h, h0, h1, h2, h3, -⟩ :=
+    exists_chord_of_small_slope hr₀ hc₀ hC hM hK0 hd hx hrR hη hconv hg hK hz hzR hunit hs
+      (fun _ => 0)
+  set c := (a + b) / 2 with hc
+  refine ⟨_, _, _, _, (b - a) / 2, -c, unit_of_shellGeodesicOn (ha.trans hb) h,
+    ⟨by linarith, by linarith⟩, ?_, ?_, ?_, ?_, rfl⟩
+  · show γ (-c + (a + b) / 2) = z; rw [hc, neg_add_cancel]; exact h0
+  · show γ' (-c + (a + b) / 2) = v; rw [hc, neg_add_cancel]; exact h1
+  · rw [show -((b - a) / 2) + c = a by ring]; exact h2
+  · rw [show (b - a) / 2 + c = b by ring]; exact h3
+
+end Adapter
+
 section Main
 
 variable {g : Form3D} {Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {DΦ₂ : Weight} {x₀ : E3}
@@ -351,5 +410,128 @@ theorem vecLensCapInjectivity_of_coercivity (hc₀ : 0 < c₀) (hC : 0 < C) (hM 
   simpa using hz a hzU
 
 end Main
+
+/-! ## The glue: per-cap estimates give `CollarGradInjectivity` -/
+
+section Glue
+
+variable {g : Form3D} {Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {DΦ₂ : Weight}
+  {r₀ r₁ R c₀ C M K : ℝ}
+
+lemma collarMetricBounds_mono (hg : CollarMetricBounds g Dg r₀ R c₀ C M) (h : r₀ ≤ r₁) :
+    CollarMetricBounds g Dg r₁ R c₀ C M :=
+  ⟨hg.symm, hg.cont, hg.deriv, fun x hx => hg.lower x ⟨h.trans hx.1, hx.2⟩,
+    fun x hx => hg.upper x ⟨h.trans hx.1, hx.2⟩, fun x hx => hg.deriv_bd x ⟨h.trans hx.1, hx.2⟩⟩
+
+lemma isUnitShellGeodesic3D_mono {γ γ' γ'' : ℝ → E3} {T : ℝ}
+    (hγ : IsUnitShellGeodesic3D g Dg γ γ' γ'' r₁ R T) (h : r₀ ≤ r₁) :
+    IsUnitShellGeodesic3D g Dg γ γ' γ'' r₀ R T :=
+  ⟨hγ.hτ, fun t ht => ⟨h.trans (hγ.in_shell t ht).1, (hγ.in_shell t ht).2⟩, hγ.hasDeriv_γ,
+    hγ.hasDeriv_γ', hγ.ode, hγ.unit⟩
+
+lemma weightBoundedOnChords_mono (hK : WeightBoundedOnChords g Dg DΦ₂ r₀ R K) (h : r₀ ≤ r₁) :
+    WeightBoundedOnChords g Dg DΦ₂ r₁ R K :=
+  fun γ γ' γ'' T hγ => hK γ γ' γ'' T (isUnitShellGeodesic3D_mono hγ h)
+
+/-- A `C¹` function that vanishes outside `‖z‖ < r_c` has zero derivative there, also on `S_{r_c}`. -/
+theorem fderiv_eq_zero_of_le_norm {f : E3 → ℝ} {r_c : ℝ} (hr : 0 < r_c) (hf : ContDiff ℝ 1 f)
+    (hf0 : ∀ z, r_c ≤ ‖z‖ → f z = 0) {x : E3} (hx : r_c ≤ ‖x‖) : fderiv ℝ f x = 0 := by
+  have hout : ∀ y : E3, r_c < ‖y‖ → fderiv ℝ f y = 0 := fun y hy => by
+    have hU : {z : E3 | r_c < ‖z‖} ∈ 𝓝 y := (isOpen_lt continuous_const continuous_norm).mem_nhds hy
+    have : f =ᶠ[𝓝 y] fun _ => 0 := Filter.mem_of_superset hU fun z hz => hf0 z (le_of_lt hz)
+    rw [this.fderiv_eq, fderiv_const_apply]
+  rcases hx.lt_or_eq with hx | hx
+  · exact hout x hx
+  have hc : Tendsto (fun t : ℝ => t • x) (𝓝[>] 1) (𝓝 x) := by
+    have h0 : Continuous fun t : ℝ => t • x := continuous_id.smul continuous_const
+    have := (h0.tendsto (1 : ℝ)).mono_left (nhdsWithin_le_nhds (s := Ioi (1 : ℝ)))
+    simpa using this
+  have h1 := ((hf.continuous_fderiv one_ne_zero).tendsto x).comp hc
+  have h2 : (fderiv ℝ f ∘ fun t : ℝ => t • x) =ᶠ[𝓝[>] 1] fun _ => 0 :=
+    eventually_mem_nhdsWithin.mono fun t (ht : 1 < t) => by
+      refine hout _ ?_
+      rw [norm_smul, Real.norm_of_nonneg (by linarith), ← hx]
+      nlinarith
+  exact tendsto_nhds_unique h1 (tendsto_const_nhds.congr' h2.symm)
+
+/-- The `g`-gradient of such a function vanishes on the shell outside `‖z‖ < r_c`. -/
+theorem grad_eq_zero_of_le_norm (hc₀ : 0 < c₀) (hg : CollarMetricBounds g Dg r₀ R c₀ C M)
+    {f : E3 → ℝ} {w : E3 → E3} {r_c : ℝ} (hr : 0 < r_c) (hf : ContDiff ℝ 1 f)
+    (hf0 : ∀ z, r_c ≤ ‖z‖ → f z = 0)
+    (hw : ∀ x ∈ outerShell3D r₀ R, ∀ u, g x (w x) u = fderiv ℝ f x u) {x : E3}
+    (hxs : x ∈ outerShell3D r₀ R) (hx : r_c ≤ ‖x‖) : w x = 0 :=
+  metric_eq_zero_of_forall hg hc₀ hxs fun u => by
+    rw [hw x hxs u, fderiv_eq_zero_of_le_norm hr hf hf0 hx, zero_apply]
+
+/-- A covector is bounded by its values on the coordinate vectors. -/
+theorem abs_apply_le_sum (φ : E3 →L[ℝ] ℝ) (e : E3) :
+    |φ e| ≤ (∑ i, |φ (EuclideanSpace.single i 1)|) * ‖e‖ := by
+  have he : e = ∑ i, e i • (EuclideanSpace.single i (1 : ℝ) : E3) := by
+    ext k; simp [Pi.single_apply]
+  conv_lhs => rw [he]
+  rw [map_sum, Finset.sum_mul]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
+  rw [map_smul, smul_eq_mul, abs_mul, mul_comm]
+  refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
+  have := PiLp.norm_apply_le e i
+  rwa [Real.norm_eq_abs] at this
+
+/-- The `g`-gradient moves no faster than `∇f` and `g`: for `x, y` in the shell,
+`c₀ ‖w x - w y‖ ≤ ‖Df x - Df y‖ + Σᵢ |g x (w y) eᵢ - g y (w y) eᵢ|`. -/
+theorem grad_sub_le (hg : CollarMetricBounds g Dg r₀ R c₀ C M) {f : E3 → ℝ}
+    {w : E3 → E3} (hw : ∀ x ∈ outerShell3D r₀ R, ∀ u, g x (w x) u = fderiv ℝ f x u) {x y : E3}
+    (hx : x ∈ outerShell3D r₀ R) (hy : y ∈ outerShell3D r₀ R) :
+    c₀ * ‖w x - w y‖ ≤ ‖fderiv ℝ f x - fderiv ℝ f y‖ +
+      ∑ i, |g x (w y) (EuclideanSpace.single i 1) - g y (w y) (EuclideanSpace.single i 1)| := by
+  set e := w x - w y
+  have h1 := hg.lower x hx e
+  have h2 : g x e e = (fderiv ℝ f x - fderiv ℝ f y) e - (g x (w y) - g y (w y)) e := by
+    simp only [e, map_sub, sub_apply, hw x hx, hw y hy]
+    ring
+  have h3 : |(fderiv ℝ f x - fderiv ℝ f y) e| ≤ ‖fderiv ℝ f x - fderiv ℝ f y‖ * ‖e‖ := by
+    rw [← Real.norm_eq_abs]; exact (fderiv ℝ f x - fderiv ℝ f y).le_opNorm e
+  have h4 := abs_apply_le_sum (g x (w y) - g y (w y)) e
+  rw [h2] at h1
+  simp only [sub_apply] at h1 h3 h4
+  set A := ‖fderiv ℝ f x - fderiv ℝ f y‖
+  set B := ∑ i, |g x (w y) (EuclideanSpace.single i 1) - g y (w y) (EuclideanSpace.single i 1)|
+  have h5 : c₀ * ‖e‖ ^ 2 ≤ A * ‖e‖ + B * ‖e‖ := by
+    linarith [le_abs_self (fderiv ℝ f x e - fderiv ℝ f y e), neg_abs_le (g x (w y) e - g y (w y) e)]
+  rcases (norm_nonneg e).eq_or_lt with h6 | h6
+  · rw [← h6, mul_zero]; positivity
+  · refine le_of_mul_le_mul_right ?_ h6
+    calc c₀ * ‖e‖ * ‖e‖ = c₀ * ‖e‖ ^ 2 := by ring
+      _ ≤ A * ‖e‖ + B * ‖e‖ := h5
+      _ = (A + B) * ‖e‖ := by ring
+
+/-- **The `g`-gradient of a `C¹` function is continuous on the shell.** -/
+theorem continuousOn_grad (hc₀ : 0 < c₀) (hg : CollarMetricBounds g Dg r₀ R c₀ C M)
+    {f : E3 → ℝ} {w : E3 → E3} (hf : ContDiff ℝ 1 f)
+    (hw : ∀ x ∈ outerShell3D r₀ R, ∀ u, g x (w x) u = fderiv ℝ f x u) :
+    ContinuousOn w (outerShell3D r₀ R) := by
+  intro y hy
+  rw [ContinuousWithinAt, tendsto_iff_norm_sub_tendsto_zero]
+  have hD : Continuous (fderiv ℝ f) := hf.continuous_fderiv one_ne_zero
+  have h1 : Tendsto (fun x => ‖fderiv ℝ f x - fderiv ℝ f y‖) (𝓝[outerShell3D r₀ R] y) (𝓝 0) := by
+    have := (hD.tendsto y).sub_const (fderiv ℝ f y)
+    rw [sub_self] at this
+    simpa using this.norm.mono_left nhdsWithin_le_nhds
+  have h2 : Tendsto (fun x => ∑ i, |g x (w y) (EuclideanSpace.single i 1) -
+      g y (w y) (EuclideanSpace.single i 1)|) (𝓝[outerShell3D r₀ R] y) (𝓝 0) := by
+    have : ∀ i : Fin 3, Tendsto (fun x => |g x (w y) (EuclideanSpace.single i 1) -
+        g y (w y) (EuclideanSpace.single i 1)|) (𝓝[outerShell3D r₀ R] y) (𝓝 0) := fun i => by
+      have hc := ((hg.deriv y (shell_subset_ball hy) (w y) (EuclideanSpace.single i 1)
+        ).continuousWithinAt.mono fun z hz => shell_subset_ball (r₀ := r₀) hz).tendsto
+      have := (hc.sub_const (g y (w y) (EuclideanSpace.single i 1))).abs
+      simpa using this
+    simpa using tendsto_finsetSum Finset.univ fun i _ => this i
+  have h3 := (h1.add h2).div_const c₀
+  rw [add_zero, zero_div] at h3
+  refine squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _) ?_ h3
+  filter_upwards [self_mem_nhdsWithin] with x hx
+  rw [le_div_iff₀ hc₀, mul_comm]
+  exact grad_sub_le hg hw hx hy
+
+end Glue
 
 end MathlibExt.Analysis.Scattering.VecLensCapCarlemanInjectivity3D
