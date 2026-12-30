@@ -36,23 +36,32 @@ convexity condition for `g₂` says, and nothing is assumed in the core `‖z‖
 `ScalarCollarHolderStability g₁ …` is a statement about the known metric alone: in collars of depth
 `δ`, a `C^k` function `q` that vanishes for `‖z‖ ≥ r_c` satisfies `‖q‖_∞ ≤ K₀ B ^ α` up to the inner
 edge of the collar, where `B` bounds its ray integrals divided by the half-length of the ray, and
-`K₀` does not depend on `δ`. It is a sup-norm form of the local scalar estimate of Uhlmann and
-Vasy. Without a sign condition on `q` it is not proved here for any metric, and this exact form is
-not quoted from the literature.
+`K₀` does not depend on `δ`. Without a sign condition on `q` it is not proved here for any metric.
 
-The metrics are also asked to have extensions with matching `k`-jets on `S_R`
-(`HasConformalShellExtension`), and the data are lens data for chords that stay in the shell
+It has the shape of the local scalar estimate of Uhlmann and Vasy, but it is stronger in two ways:
+it is in the sup norm up to the inner edge of the collar, and `K₀` is independent of `δ`. Their
+estimate carries an exponential weight that degenerates at the inner edge. The only support for the
+stronger form is a heuristic: in a flat model of the collar, each tangential frequency solves an
+Abel equation along the rays orthogonal to it. That uses dimension 3; in dimension 2 there are no
+such rays and the statement is expected to fail.
+
+The `k`-jet of `f` on `S_R` is assumed to vanish, not shown to (part of
+`HasConformalShellExtension`), and the data are lens data for chords that stay in the shell
 (`SameShellLensData`), not boundary distances.
 
 ## References
 
 No mathematical novelty is claimed. Rigidity in a conformal class under a convex foliation is due
-to Stefanov, Uhlmann and Vasy, without the stability hypothesis made here.
+to Stefanov, Uhlmann and Vasy, without the stability hypothesis made here. For simple metrics and
+all boundary distances, rigidity in a conformal class goes back to Mukhometov, with another proof by
+Croke.
 
 * G. Uhlmann, A. Vasy, *The inverse problem for the local geodesic ray transform*,
   Invent. Math. 205 (2016), 83–120.
 * P. Stefanov, G. Uhlmann, A. Vasy, *Boundary rigidity with partial data*,
   J. Amer. Math. Soc. 29 (2016), 299–332.
+* C. B. Croke, *Rigidity and the distance function between boundary points*,
+  J. Differential Geom. 33 (1991), 445–464.
 -/
 
 @[expose] public section
@@ -158,7 +167,8 @@ the collar are at most `B τ` satisfies `|q| ≤ K₀ B ^ α` on the collar. The
 on `δ`, and the bound holds up to the inner edge of the collar.
 
 This is a statement about the KNOWN metric `g₁` only. For `𝓠 = Set.univ` it is NOT proved in this
-library for any metric. -/
+library for any metric, and it is stronger than the weighted estimate of Uhlmann–Vasy; see the
+module docstring. -/
 def ScalarCollarHolderStability (g₁ : Form3D) (Dg₁ : E3 → E3 → E3 → E3 →L[ℝ] ℝ)
     (r₀ R : ℝ) (k : ℕ) (α : ℝ) (𝓠 : Set (E3 → ℝ)) : Prop :=
   ∀ r_c ∈ Ioc r₀ R, ∀ Λ : ℝ, ∃ K₀ : ℝ, 0 ≤ K₀ ∧ ∃ δ₁ : ℝ, 0 < δ₁ ∧ ∀ δ, 0 < δ → δ ≤ δ₁ →
@@ -332,8 +342,8 @@ collars with exponent `α ≥ k / (2 (k - 1))` (`hstab`), then `f = 0` and `g₂
 shell.
 
 No gauge is imposed and nothing is assumed in the core `‖z‖ < r₀`. The theorem is conditional:
-`hstab` with `𝓠 = Set.univ` is a sup-norm form of the local scalar estimate of Uhlmann–Vasy, which
-this library does not prove. -/
+`hstab` with `𝓠 = Set.univ` is a local scalar stability estimate which this library does not prove,
+and which is stronger than the weighted estimate of Uhlmann–Vasy. -/
 theorem conditional_conformal_outer_shell_rigidity_3D {g₁ g₂ : Form3D} {f : E3 → ℝ}
     {Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {r₀ R c₀ C M K α : ℝ} {k : ℕ} {𝓠 : Set (E3 → ℝ)}
     (hr₀ : 0 < r₀) (hrR : r₀ < R) (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M) (hK0 : 0 ≤ K)
@@ -524,8 +534,9 @@ metric for chords of the shell, `f` does not change sign on the shell, its `k`-j
 
 This shows that the hypotheses of the conditional theorem can be met. It is not a sharp result: for
 `f ≥ 0` the conclusion also follows from comparing the lengths of a chord and of the geodesic that
-matches it, and rigidity of flat domains from all boundary distances is due to Gromov (Filling
-Riemannian manifolds, J. Differential Geom. 18 (1983), 1–147). -/
+matches it. For `f ≤ 0` that comparison would need the matching geodesic to be minimising, which
+these data do not give. Rigidity of flat domains from all boundary distances is due to Gromov
+(Filling Riemannian manifolds, J. Differential Geom. 18 (1983), 1–147). -/
 theorem euclid_conformal_outer_shell_rigidity_of_signed_3D {g₂ : Form3D} {f : E3 → ℝ}
     {Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {r₀ R c₀ C M K : ℝ} {k : ℕ} (hr₀ : 0 < r₀) (hrR : r₀ < R)
     (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M) (hK0 : 0 ≤ K) (hconv : 3 / (2 * c₀) * M * R < 1)
