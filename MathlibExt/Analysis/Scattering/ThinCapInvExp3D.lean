@@ -312,6 +312,101 @@ theorem exists_expG_small (hF : IsGeodesicFamily g W C S δ T φ P) {x₁ : E3}
   calc ‖f q‖ ≤ ε * ‖q.2‖ * ‖q.2‖ := hmv
     _ = ε * ‖q.2‖ ^ 2 := by ring
 
+/-- `‖Δ‖ < 2ρ` and `p ∈ ball (x₁, x₁) ρ` when both points are in `ball x₁ ρ`. -/
+theorem mem_ball_pair {x₁ : E3} {ρ : ℝ} {p : E3 × E3} (h1 : p.1 ∈ ball x₁ ρ)
+    (h2 : p.2 ∈ ball x₁ ρ) : p ∈ ball (x₁, x₁) ρ ∧ ‖p.2 - p.1‖ < 2 * ρ := by
+  rw [mem_ball] at h1 h2
+  refine ⟨by rw [mem_ball, Prod.dist_eq]; exact max_lt h1 h2, ?_⟩
+  calc ‖p.2 - p.1‖ = dist p.2 p.1 := (dist_eq_norm _ _).symm
+    _ ≤ dist p.2 x₁ + dist p.1 x₁ := dist_triangle_right _ _ _
+    _ < ρ + ρ := add_lt_add h2 h1
+    _ = 2 * ρ := by ring
+
+/-- **Small bounds for the inverse exponential map** (the content of `SmallInvExp`): if `ψ`
+inverts the exponential map on a neighbourhood `V` of `(x₁, x₁)` with `‖ψ y‖ ≤ 2 ‖y.2 - y.1‖`, and
+`Dg(x₁) = 0`, then near `(x₁, x₁)`, `‖ψ p - Δ‖ ≤ ε ‖Δ‖²` and `‖Dψ p - (snd - fst)‖ ≤ ε ‖Δ‖`. -/
+theorem exists_inv_small (hF : IsGeodesicFamily g W C S δ T φ P) {x₁ : E3}
+    (hx : (x₁, (0 : E3)) ∈ P) (hD : fderiv ℝ g x₁ = 0) {V : Set (E3 × E3)} (hVo : IsOpen V)
+    (hxV : (x₁, x₁) ∈ V) {ψ : E3 × E3 → E3} (hψ : ContDiffOn ℝ 2 ψ V)
+    (hψV : ∀ y ∈ V, (y.1, ψ y) ∈ P ∧ expMap g φ (y.1, ψ y) = y.2 ∧ ‖ψ y‖ ≤ 2 * ‖y.2 - y.1‖)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ ρ > 0, ∀ p : E3 × E3, p.1 ∈ ball x₁ ρ → p.2 ∈ ball x₁ ρ →
+      ContDiffAt ℝ 1 ψ p ∧ ‖ψ p - (p.2 - p.1)‖ ≤ ε * ‖p.2 - p.1‖ ^ 2 ∧
+      ‖fderiv ℝ ψ p - (ContinuousLinearMap.snd ℝ E3 E3 - ContinuousLinearMap.fst ℝ E3 E3)‖ ≤
+        ε * ‖p.2 - p.1‖ := by
+  obtain ⟨rV, hrV, hrVsub⟩ := Metric.isOpen_iff.1 hVo _ hxV
+  set rK := rV / 2
+  have hrK : 0 < rK := by positivity
+  have hKV : closedBall (x₁, x₁) rK ⊆ V :=
+    (closedBall_subset_ball (by simp only [rK]; linarith)).trans hrVsub
+  have hcf : ContinuousOn (fderiv ℝ ψ) V := hψ.continuousOn_fderiv_of_isOpen hVo (by norm_num)
+  obtain ⟨Kb, hKb⟩ := (isCompact_closedBall (x₁, x₁) rK).exists_bound_of_continuousOn
+    (hcf.mono hKV)
+  set K' := max Kb 1
+  have hK' : 1 ≤ K' := le_max_right _ _
+  have hK'0 : 0 < K' := lt_of_lt_of_le one_pos hK'
+  set ε' := ε / (4 * K')
+  have hε' : 0 < ε' := by positivity
+  obtain ⟨r, hr, -, hsm⟩ := exists_expG_small hF hx hD hε'
+  refine ⟨min rK (r / 4), lt_min hrK (by positivity), fun p hp1 hp2 => ?_⟩
+  obtain ⟨hpb, hΔ⟩ := mem_ball_pair hp1 hp2
+  have hpK : p ∈ closedBall (x₁, x₁) rK :=
+    ball_subset_closedBall (ball_subset_ball (min_le_left _ _) hpb)
+  have hpV : p ∈ V := hKV hpK
+  obtain ⟨hqP, hexp, hψle⟩ := hψV p hpV
+  set Δ := p.2 - p.1
+  set q : E3 × E3 := (p.1, ψ p)
+  have hρ4 : min rK (r / 4) ≤ r / 4 := min_le_right _ _
+  have hψr : ‖ψ p‖ < r := by linarith
+  have hqb : q ∈ ball (x₁, (0 : E3)) r := by
+    rw [mem_ball, Prod.dist_eq, dist_zero_right]
+    refine max_lt ?_ hψr
+    have := mem_ball.1 hp1; linarith
+  obtain ⟨hDq, hvq⟩ := hsm q hqb
+  have hid : ∀ y ∈ V, ψ y = (y.2 - y.1) - expG g φ (y.1, ψ y) := fun y hy => by
+    have h := (hψV y hy).2.1
+    simp only [expMap] at h
+    rw [← h]; abel
+  have hval : ψ p - Δ = -expG g φ q := by rw [hid p hpV]; simp only [Δ, q]; abel
+  have hψc : ContDiffAt ℝ 2 ψ p := hψ.contDiffAt (hVo.mem_nhds hpV)
+  refine ⟨hψc.of_le (by norm_num), ?_, ?_⟩
+  · rw [hval, norm_neg]
+    calc ‖expG g φ q‖ ≤ ε' * ‖ψ p‖ ^ 2 := hvq
+      _ ≤ ε' * (2 * ‖Δ‖) ^ 2 := by gcongr
+      _ = ε / K' * ‖Δ‖ ^ 2 := by simp only [ε']; field_simp; ring
+      _ ≤ ε * ‖Δ‖ ^ 2 := by
+          gcongr; exact div_le_self hε.le hK'
+  · have h1 : HasFDerivAt (fun y : E3 × E3 => y.2 - y.1)
+        (ContinuousLinearMap.snd ℝ E3 E3 - ContinuousLinearMap.fst ℝ E3 E3) p :=
+      hasFDerivAt_snd.sub hasFDerivAt_fst
+    have hψd : HasFDerivAt ψ (fderiv ℝ ψ p) p :=
+      (hψc.differentiableAt (by norm_num)).hasFDerivAt
+    have h2 : HasFDerivAt (fun y : E3 × E3 => (y.1, ψ y))
+        ((ContinuousLinearMap.fst ℝ E3 E3).prod (fderiv ℝ ψ p)) p :=
+      hasFDerivAt_fst.prodMk hψd
+    have h3 : HasFDerivAt (expG g φ) (fderiv ℝ (expG g φ) q) q :=
+      ((hF.contDiffOn_expG.contDiffAt (hF.isOpen_P.mem_nhds hqP)).differentiableAt
+        (by norm_num)).hasFDerivAt
+    have h4 := h1.sub (h3.comp p h2)
+    have h5 : HasFDerivAt ψ ((ContinuousLinearMap.snd ℝ E3 E3 - ContinuousLinearMap.fst ℝ E3 E3)
+        - (fderiv ℝ (expG g φ) q).comp ((ContinuousLinearMap.fst ℝ E3 E3).prod
+          (fderiv ℝ ψ p))) p :=
+      h4.congr_of_eventuallyEq (eventually_of_mem (hVo.mem_nhds hpV) hid)
+    rw [h5.fderiv, sub_sub_cancel_left, norm_neg]
+    have hL : ‖(ContinuousLinearMap.fst ℝ E3 E3).prod (fderiv ℝ ψ p)‖ ≤ K' := by
+      rw [ContinuousLinearMap.opNorm_prod, Prod.norm_def]
+      exact max_le ((ContinuousLinearMap.norm_fst_le ℝ E3 E3).trans hK')
+        ((hKb p hpK).trans (le_max_left _ _))
+    calc ‖(fderiv ℝ (expG g φ) q).comp ((ContinuousLinearMap.fst ℝ E3 E3).prod
+          (fderiv ℝ ψ p))‖
+        ≤ ‖fderiv ℝ (expG g φ) q‖ * ‖(ContinuousLinearMap.fst ℝ E3 E3).prod (fderiv ℝ ψ p)‖ :=
+          ContinuousLinearMap.opNorm_comp_le _ _
+      _ ≤ (ε' * (2 * ‖Δ‖)) * K' := by
+          gcongr
+          exact hDq.trans (by gcongr)
+      _ = ε / 2 * ‖Δ‖ := by simp only [ε']; field_simp; ring
+      _ ≤ ε * ‖Δ‖ := by gcongr; linarith
+
 end Geodesic
 
 end MathlibExt.Analysis.Scattering.ThinCapInvExp3D
