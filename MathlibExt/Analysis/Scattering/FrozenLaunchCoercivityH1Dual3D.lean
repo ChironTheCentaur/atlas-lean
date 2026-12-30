@@ -25,7 +25,12 @@ two norms, and so puts the frozen result in the shape of the cap hypothesis.
   Schwartz `f, φ` (Cauchy-Schwarz with the weight `⟨ξ⟩ = √(1 + ‖ξ‖²)`, and `⟨ξ⟩ ≤ 1 + ‖ξ‖²`).
 * `exists_launch_cutoff_coercive`: with BR-11f's cut-off, for all bendings and frames,
   `c |∫ φ̄ f|² ≤ (‖φ‖²_{L²} + ‖Dφ‖²_{L²}) Re ⟨f, N f⟩`, `c = gaussConst α₀ / 2 / √(1 + |A|²)`.
-  This is the inequality of `LensCapCoercivity` with `k = 0`, for the FROZEN operator.
+  This has the shape of `LensCapCoercivity` with `k = 0`, for the FROZEN operator and in the
+  scaled variables. Undoing the scaling (depth by `h`, level sets by `√h`) changes `dx`, `‖Dφ‖²`
+  and the pairing by powers of `h`, so on a cap the exponent `k` would not be `0`.
+
+The pairing is really `H^{-1/2} × H^{1/2}`; it is stated with the larger norm `H¹` because that is
+the norm of `LensCapCoercivity`. The factor `3` in the first result is not optimal.
 
 ## What is not proved
 
@@ -236,7 +241,8 @@ theorem norm_integral_conj_mul_sq_le (f φ : 𝓢(E3, ℂ)) :
 
 /-- **Frozen coercivity in the norm dual to `H¹`.** BR-11f's cut-off `ψ` gives, for every bending
 `α` and frame `A`, `c |∫ φ̄ f|² ≤ (‖φ‖²_{L²} + ‖Dφ‖²_{L²}) Re ⟨f, N f⟩` for Schwartz `f, φ`:
-the shape of `LensCapCoercivity` with `k = 0`, for the frozen operator only. -/
+the shape of `LensCapCoercivity` with `k = 0`, for the frozen operator only and in scaled
+variables (rescaling to a cap costs powers of `h`). -/
 theorem exists_launch_cutoff_coercive {α₀ α₁ : ℝ} (hα₀ : 0 < α₀) (h01 : α₀ ≤ α₁) :
     ∃ S₀ : ℝ, ∀ S, S₀ ≤ S → ∃ ψ : ℝ → ℝ, ContDiff ℝ ∞ ψ ∧ (∀ l, 0 ≤ ψ l ∧ ψ l ≤ 1) ∧
       (∀ l, |l| ≤ S → ψ l = 1) ∧ (∀ l, 2 * S ≤ |l| → ψ l = 0) ∧
