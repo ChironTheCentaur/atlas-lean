@@ -15,6 +15,8 @@ Axiom guards for every theorem. Controls:
   Frobenius constant is `√n`, not `1` or `n`;
 * the kernel headline fires on `ℂ⁶` for the diagonal matrix with entries `χ(x) χ(y) |x - y|`
   (#1550's flat amplitude, `C¹` off the diagonal only);
+* a non-diagonal kernel control: the single entry `C₀₁ = χ(x) χ(y) |x - y|`, `C₁₀ = 0`, so the
+  transpose swaps `(i, j) ↔ (j, i)`;
 * the factorized headline fires on `ℂ⁶` for the diagonal matrix coefficient `sin ⟨w, x⟩ · I`
   with #1562's non-constant `κ(θ) = 2 + cos θ` witness.
 -/
@@ -518,6 +520,48 @@ example : ∃ χ : E3 → ℝ, (∀ x ∈ closedBall (0 : E3) 1, χ x = 1) ∧
   · by_cases hxy : x = y
     · exact Or.inr hxy
     · left; simp [c, cutAmp, Set.indicator, hxy]
+  · exact_mod_cast hs2
+  · exact_mod_cast hs3
+
+/-- **A non-diagonal control**: the kernel has the single entry `C₀₁(x, y) = χ(x) χ(y) |x - y|`
+and `C₁₀ = 0`, so the transpose `C(y, x)ᵀ` really swaps `(i, j) ↔ (j, i)`: its only non-zero entry is
+`(1, 0)`, with amplitude `C₀₁(y, x)`. The headline still fires. -/
+example : ∃ χ : E3 → ℝ, (∀ x ∈ closedBall (0 : E3) 1, χ x = 1) ∧
+    ∃ (c : Fin 6 → Fin 6 → E3 → E3 → ℝ) (c' cT' : Fin 6 → Fin 6 → E3 → E3 → (E3 →L[ℝ] ℝ))
+      (C₀ C₁ D : ℝ) (h : ∀ i j, OffDiagAmplitude (c i j) (c' i j) C₀ C₁ D)
+      (hT : ∀ i j, OffDiagAmplitude (fun x y => c j i y x) (cT' i j) C₀ C₁ D),
+      (∀ x y, c 0 1 x y = χ x * χ y * flatAmp (x, y) ∨ x = y) ∧ (∀ x y, c 1 0 x y = 0) ∧
+      (∀ u w, ⟪kerSym h hT u, w⟫ = ⟪u, kerSym h hT w⟫) ∧
+      (∀ u, ‖kerSym h hT u‖ ≤ 6 * (4 * π * D ^ 2 * C₀) * ‖u‖) ∧
+      ∀ (k : Fin 3) (u ψ : 𝓢(E3, EuclideanSpace ℂ (Fin 6))),
+        ‖⟪(∂_{ej k} ψ).toLp 2, kerSym h hT (u.toLp 2)⟫‖ ≤
+          6 * (4 * π * D * (C₁ + 2 * C₀)) * ‖u.toLp 2‖ * ‖ψ.toLp 2‖ := by
+  obtain ⟨χ, M, h1, hM, hχ, hχ1, hχ', hs⟩ := exists_cutoff
+  obtain ⟨⟨c₁, h₁⟩, ⟨c₂, h₂⟩⟩ := offDiagAmplitude_cutAmp (χ := χ) (a := flatAmp) (z₀ := 0)
+    (C₀ := 1) (C₁ := 2) (L := 3) (M := M) (by norm_num) zero_le_one zero_le_two hM hχ hχ1 hχ' hs
+    fun p _ _ hp => flatAmp_spec hp
+  have hD : (0 : ℝ) < 3 * 3 := by norm_num
+  have hC₁ : (0 : ℝ) ≤ 2 + 4 * M * 1 := by positivity
+  set c : Fin 6 → Fin 6 → E3 → E3 → ℝ :=
+    fun i j x y => if i = 0 ∧ j = 1 then cutAmp χ flatAmp (x, y) else 0
+  have h : ∀ i j, OffDiagAmplitude (c i j) (fun x y => if i = 0 ∧ j = 1 then c₁ x y else 0) 1
+      (2 + 4 * M * 1) (3 * 3) := fun i j => by
+    by_cases hij : i = 0 ∧ j = 1
+    · simp only [c, hij, and_self, ite_true]; exact h₁
+    · simp only [c, hij, ite_false]; exact zeroAmp hD zero_le_one hC₁
+  have hT : ∀ i j, OffDiagAmplitude (fun x y => c j i y x)
+      (fun x y => if j = 0 ∧ i = 1 then c₂ x y else 0) 1 (2 + 4 * M * 1) (3 * 3) :=
+    fun i j => by
+    by_cases hji : j = 0 ∧ i = 1
+    · simp only [c, hji, and_self, ite_true]; exact h₂
+    · simp only [c, hji, ite_false]; exact zeroAmp hD zero_le_one hC₁
+  obtain ⟨hs1, hs2, hs3⟩ := kerSym_halfSobolev_hyps h hT (by norm_num : 0 < 6)
+  refine ⟨χ, h1, c, _, _, 1, 2 + 4 * M * 1, 3 * 3, h, hT, fun x y => ?_, fun x y => ?_, hs1,
+    ?_, ?_⟩
+  · by_cases hxy : x = y
+    · exact Or.inr hxy
+    · left; simp [c, cutAmp, Set.indicator, hxy]
+  · simp [c]
   · exact_mod_cast hs2
   · exact_mod_cast hs3
 
