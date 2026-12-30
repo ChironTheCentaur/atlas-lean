@@ -18,13 +18,16 @@ The frozen ultraviolet (UV) normal operator on symmetric 2-tensors, after the `t
 
 which is `tensorSymbolForm λ ξ H` here. At high frequency the box bound below gives the part of
 `H` that touches the `ξ` direction (`h₂₂, h₀₂, h₁₂` in the frame) an extra factor `ε⁴`, so that
-part is paid for by the solenoidal-gauge penalty `‖H ξ‖²`, as in the augmented operator. The
+part is paid for by the solenoidal-gauge penalty `‖H ξ‖²`, as in the augmented operator of SUV. The
 headline is the augmented lower bound, for every `ξ ∈ ℝ³` and every symmetric `H`:
 
 * `tensor_symbol_augmented_lower`:
-  `c(λ) / √(λ + π² ‖ξ‖²) · ‖H‖²_F ≤ Q_λ(ξ, H) + ‖H ξ‖² / √(1 + ‖ξ‖²)`,
-  with the explicit constant `augConst λ = min (√π / (64800 e⁷)) (min 1 (√λ/π))³ > 0`
-  (`augConst_pos`). Here `‖H‖²_F = frob H` and `‖H ξ‖² = mulVecSq H ξ`.
+  `c(λ) / √(λ + π² ‖ξ‖²) · ‖H‖²_F ≤ Q_λ(ξ, H) + ‖H ξ‖² / (1 + ‖ξ‖²)^{3/2}`,
+  with the explicit constant `augConst λ = min (√π / (64800 e⁷)) ((min 1 (√λ/π))³ / 2) > 0`
+  (`augConst_pos`). Here `‖H‖²_F = frob H`, `‖H ξ‖² = mulVecSq H ξ`, and `(1 + ‖ξ‖²)^{3/2}` is
+  written `(1 + ‖ξ‖²) * √(1 + ‖ξ‖²)`. The penalty weight has order `-3` in `ξ`, so the
+  penalty term is the symbol of `d^s M δ^s` with `M` of order `-3`, an operator of order `-1`
+  like the normal operator, as in Stefanov–Uhlmann–Vasy 2018, Prop. 3.3.
 
 ## Proof (elementary, constants explicit)
 
@@ -38,17 +41,21 @@ headline is the augmented lower bound, for every `ξ ∈ ℝ³` and every symmet
 
 ## Credits
 
-The statement is the frozen, fixed-`λ` model of the symbol ellipticity of the gauge-augmented
-normal operator `N_λ + d^s_λ (d^s_λ)*` in Stefanov–Uhlmann–Vasy, *Local and global boundary
-rigidity and the geodesic X-ray transform in the normal gauge*, Ann. of Math. 194 (2021),
-arXiv:1702.03638, and Stefanov–Uhlmann–Vasy, *Inverting the local geodesic X-ray transform on
-tensors*, J. Anal. Math. 136 (2018), arXiv:1410.5145, building on Uhlmann–Vasy, Invent. Math.
-205 (2016), arXiv:1210.2084. The mathematics is known; this file is its formalization in the
-frozen model, with our own elementary route and constants.
+Primary source: Stefanov–Uhlmann–Vasy, *Inverting the local geodesic X-ray transform on tensors*,
+J. Anal. Math. 136 (2018), arXiv:1410.5145, Prop. 3.3 (ellipticity of `N_z + d^s_z M δ^s_z` with
+`M ∈ Ψ^{-3}`), with Lemma 3.4 (ellipticity on `ker σ(δ^s)`, the `T` part here) and Lemma 3.5.
+The same construction is re-used in Stefanov–Uhlmann–Vasy, *Local and global boundary rigidity
+and the geodesic X-ray transform in the normal gauge*, Ann. of Math. 194 (2021),
+arXiv:1702.03638. Scalar case: Uhlmann–Vasy, Invent. Math. 205 (2016), arXiv:1210.2084. The
+mathematics is known; this file is its formalization in the frozen model, with our own
+elementary route and constants.
 
 ## Scope
 
 * Frozen model only, fixed `λ > 0`; the constant degrades like `λ^{3/2}` as `λ → 0`.
+* SUV need the parameter `z` large for 2-tensors because, in the curved problem, lower-order
+  terms of the true operator must be absorbed at finite points. The frozen model has no such
+  terms: its form is exactly `Q_λ`, so the bound here holds for every `λ > 0`.
 * `tensorSymbolForm` is the explicit quadratic form above. Identifying it with the symbol of
   the operator `N^{(2)}_λ` (the 6×6 symbol, BR-10a) is NOT done here.
 * The operator (Plancherel) form on Schwartz tensor fields is NOT done here; it is wiring once
@@ -799,43 +806,44 @@ theorem tensorSymbolForm_frame_lower {lam : ℝ} (hlam : 0 < lam) {H : Matrix (F
         field_simp; ring
 
 /-- Elementary inequality behind the penalty step:
-`2 m³ √(1 + X²) ≤ π X³` when `0 < m ≤ min 1 X`. -/
+`m³ (1 + X²)^{3/2} ≤ π X³` when `0 < m ≤ min 1 X`. -/
 theorem penalty_key {m X : ℝ} (hm0 : 0 < m) (hm1 : m ≤ 1) (hmX : m ≤ X) :
-    2 * m ^ 3 * √(1 + X ^ 2) ≤ π * X ^ 3 := by
+    m ^ 3 * ((1 + X ^ 2) * √(1 + X ^ 2)) ≤ π * X ^ 3 := by
   have hpi : 3 < π := Real.pi_gt_three
   have hX0 : 0 < X := hm0.trans_le hmX
   have hm3 : 0 < m ^ 3 := pow_pos hm0 3
   rcases le_or_gt 1 X with h1 | h1
   · have hs : √(1 + X ^ 2) ≤ 3 / 2 * X := by
       rw [Real.sqrt_le_left (by positivity)]; nlinarith
+    have hq : 1 + X ^ 2 ≤ 2 * X ^ 2 := by nlinarith
     have hm31 : m ^ 3 ≤ 1 := pow_le_one₀ hm0.le hm1
-    have hX3 : X ≤ X ^ 3 := by nlinarith
-    calc 2 * m ^ 3 * √(1 + X ^ 2) ≤ 2 * 1 * (3 / 2 * X) := by gcongr
-      _ = 3 * X := by ring
-      _ ≤ 3 * X ^ 3 := by linarith
+    calc m ^ 3 * ((1 + X ^ 2) * √(1 + X ^ 2)) ≤ 1 * ((2 * X ^ 2) * (3 / 2 * X)) := by
+          gcongr
+      _ = 3 * X ^ 3 := by ring
       _ ≤ π * X ^ 3 := by gcongr
   · have hs : √(1 + X ^ 2) ≤ 3 / 2 := by
       rw [Real.sqrt_le_left (by norm_num)]; nlinarith
+    have hq : 1 + X ^ 2 ≤ 2 := by nlinarith
     have hm3X : m ^ 3 ≤ X ^ 3 := pow_le_pow_left₀ hm0.le hmX 3
-    calc 2 * m ^ 3 * √(1 + X ^ 2) ≤ 2 * X ^ 3 * (3 / 2) := by gcongr
+    calc m ^ 3 * ((1 + X ^ 2) * √(1 + X ^ 2)) ≤ X ^ 3 * (2 * (3 / 2)) := by gcongr
       _ = 3 * X ^ 3 := by ring
       _ ≤ π * X ^ 3 := by gcongr
 
-/-- The constant of the augmented ellipticity bound: `min (√π / (64800 e⁷)) (min 1 (√λ/π))³`. -/
-def augConst (lam : ℝ) : ℝ := min (√π / (64800 * Real.exp 7)) (min 1 (√lam / π) ^ 3)
+/-- The constant of the augmented ellipticity bound: `min (√π / (64800 e⁷)) (min 1 (√λ/π))³ / 2`. -/
+def augConst (lam : ℝ) : ℝ := min (√π / (64800 * Real.exp 7)) (min 1 (√lam / π) ^ 3 / 2)
 
 theorem augConst_pos {lam : ℝ} (hlam : 0 < lam) : 0 < augConst lam := by
   unfold augConst
-  refine lt_min (by positivity) (pow_pos (lt_min one_pos (by positivity)) 3)
+  refine lt_min (by positivity) (div_pos (pow_pos (lt_min one_pos (by positivity)) 3) two_pos)
 
 /-- **Augmented solenoidal tensor ellipticity (symbol form, BR-10b).** For every `λ > 0`, every
 frequency `ξ ∈ ℝ³` and EVERY symmetric `3 × 3` matrix `H` (no solenoidal condition `H ξ = 0`):
-`c(λ) ‖H‖²_F / √(λ + π² ‖ξ‖²) ≤ ⟨σ₂(ξ) H, H⟩ + ‖H ξ‖² / √(1 + ‖ξ‖²)`,
+`c(λ) ‖H‖²_F / √(λ + π² ‖ξ‖²) ≤ ⟨σ₂(ξ) H, H⟩ + ‖H ξ‖² / (1 + ‖ξ‖²)^{3/2}`,
 with `c(λ) = augConst λ > 0`. -/
 theorem tensor_symbol_augmented_lower {lam : ℝ} (hlam : 0 < lam)
     {H : Matrix (Fin 3) (Fin 3) ℝ} (hH : H.IsSymm) (ξ : E3) :
     augConst lam / √(lam + π ^ 2 * ‖ξ‖ ^ 2) * frob H ≤
-      tensorSymbolForm lam ξ H + mulVecSq H ξ / √(1 + ‖ξ‖ ^ 2) := by
+      tensorSymbolForm lam ξ H + mulVecSq H ξ / ((1 + ‖ξ‖ ^ 2) * √(1 + ‖ξ‖ ^ 2)) := by
   obtain ⟨b, hb0, hξ⟩ := exists_frame ξ
   set X := ‖ξ‖ with hX
   set A := √(lam + π ^ 2 * X ^ 2) with hA
@@ -854,7 +862,7 @@ theorem tensor_symbol_augmented_lower {lam : ℝ} (hlam : 0 < lam)
   have hX0 : 0 ≤ X := norm_nonneg _
   have hApos : 0 < A := Real.sqrt_pos.2 (by positivity)
   have hQ0 := tensorSymbolForm_nonneg lam ξ H
-  have hpen0 : 0 ≤ mulVecSq H ξ / √(1 + X ^ 2) := by rw [hmul]; positivity
+  have hpen0 : 0 ≤ mulVecSq H ξ / ((1 + X ^ 2) * √(1 + X ^ 2)) := by rw [hmul]; positivity
   have hc1 : augConst lam ≤ √π / (64800 * Real.exp 7) := min_le_left _ _
   have hsqrt : √(π / lam) = √π / √lam := Real.sqrt_div' π hlam.le
   have hlamA : √lam ≤ A := Real.sqrt_le_sqrt (by nlinarith [sq_nonneg X, Real.pi_pos])
@@ -906,20 +914,21 @@ theorem tensor_symbol_augmented_lower {lam : ℝ} (hlam : 0 < lam)
     have hmX : m ≤ X := by
       refine (min_le_right _ _).trans ?_
       rw [div_le_iff₀ Real.pi_pos]; linarith
-    have hc2 : augConst lam ≤ m ^ 3 := min_le_right _ _
-    have hkey : 2 * m ^ 3 * √(1 + X ^ 2) ≤ π * X ^ 3 := penalty_key hm0 hm1 hmX
-    have hNpen : augConst lam / A * N ≤ mulVecSq H ξ / √(1 + X ^ 2) := by
-      have hs1 : 0 < √(1 + X ^ 2) := Real.sqrt_pos.2 (by positivity)
+    have hc2 : augConst lam ≤ m ^ 3 / 2 := min_le_right _ _
+    have hkey := penalty_key hm0 hm1 hmX
+    have hNpen : augConst lam / A * N ≤ mulVecSq H ξ / ((1 + X ^ 2) * √(1 + X ^ 2)) := by
+      set S := (1 + X ^ 2) * √(1 + X ^ 2) with hS
+      have hs1 : 0 < S := by positivity
       rw [hmul]
-      calc augConst lam / A * N ≤ m ^ 3 / (π * X) * N := by gcongr
-        _ ≤ X ^ 2 / (2 * √(1 + X ^ 2)) * N := by
+      calc augConst lam / A * N ≤ m ^ 3 / 2 / (π * X) * N := by gcongr
+        _ ≤ X ^ 2 / (2 * S) * N := by
             refine mul_le_mul_of_nonneg_right ?_ hN0
             rw [div_le_div_iff₀ (by positivity) (by positivity)]
-            calc m ^ 3 * (2 * √(1 + X ^ 2)) = 2 * m ^ 3 * √(1 + X ^ 2) := by ring
+            calc m ^ 3 / 2 * (2 * S) = m ^ 3 * S := by ring
               _ ≤ π * X ^ 3 := hkey
               _ = X ^ 2 * (π * X) := by ring
-        _ ≤ X ^ 2 / (2 * √(1 + X ^ 2)) * (2 * M) := by gcongr
-        _ = X ^ 2 * M / √(1 + X ^ 2) := by field_simp
+        _ ≤ X ^ 2 / (2 * S) * (2 * M) := by gcongr
+        _ = X ^ 2 * M / S := by field_simp
     calc augConst lam / A * (T + N) = augConst lam / A * T + augConst lam / A * N := by ring
       _ ≤ _ := add_le_add hTQ hNpen
 

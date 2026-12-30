@@ -109,7 +109,7 @@ example : frob (1 : Matrix (Fin 3) (Fin 3) ℝ) = 3 := by
   simp [frob, Matrix.one_apply]
 
 example (lam : ℝ) (hlam : 0 < lam) (ξ : E3) :
-    0 < tensorSymbolForm lam ξ 1 + mulVecSq 1 ξ / √(1 + ‖ξ‖ ^ 2) := by
+    0 < tensorSymbolForm lam ξ 1 + mulVecSq 1 ξ / ((1 + ‖ξ‖ ^ 2) * √(1 + ‖ξ‖ ^ 2)) := by
   have h := tensor_symbol_augmented_lower hlam (Matrix.isSymm_one) ξ
   have hf : frob (1 : Matrix (Fin 3) (Fin 3) ℝ) = 3 := by
     simp [frob, Matrix.one_apply]
@@ -122,5 +122,20 @@ example (lam : ℝ) (hlam : 0 < lam) (ξ : E3) :
 
 /-! The constant is explicit: at `λ = π²` the frequency factor `min 1 (√λ/π)` is `1`. -/
 
-example : augConst (Real.pi ^ 2) = min (√Real.pi / (64800 * Real.exp 7)) 1 := by
+example : augConst (Real.pi ^ 2) = min (√Real.pi / (64800 * Real.exp 7)) (1 / 2) := by
   simp [augConst, Real.sqrt_sq Real.pi_pos.le]
+
+/-! A solenoidal witness: `ξ = (0, 0, X)` and `H = diag(1, 1, 0)` give `H ξ = 0`, so the penalty
+vanishes and the bound comes from the tensor form `Q_λ` alone. -/
+
+example (lam : ℝ) (hlam : 0 < lam) (X : ℝ) :
+    augConst lam / √(lam + Real.pi ^ 2 * ‖(!₂[0, 0, X] : E3)‖ ^ 2) * 2 ≤
+      tensorSymbolForm lam !₂[0, 0, X] (Matrix.diagonal ![1, 1, 0]) := by
+  have hH : (Matrix.diagonal ![(1 : ℝ), 1, 0]).IsSymm := Matrix.isSymm_diagonal _
+  have h := tensor_symbol_augmented_lower hlam hH !₂[0, 0, X]
+  have hf : frob (Matrix.diagonal ![(1 : ℝ), 1, 0]) = 2 := by
+    simp [frob, Fin.sum_univ_three, Matrix.diagonal]; norm_num
+  have hm : mulVecSq (Matrix.diagonal ![(1 : ℝ), 1, 0]) !₂[0, 0, X] = 0 := by
+    simp [mulVecSq, Fin.sum_univ_three, Matrix.diagonal]
+  rw [hf, hm, zero_div, add_zero] at h
+  exact h
