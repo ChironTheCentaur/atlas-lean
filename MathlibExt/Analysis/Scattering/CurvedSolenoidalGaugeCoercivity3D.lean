@@ -13,8 +13,9 @@ public import MathlibExt.Analysis.Scattering.SolenoidalGaugeDecomposition3D
 
 This lifts two parts of `SolenoidalGaugeDecomposition3D` (#1559) from the Euclidean metric to a
 curved one, given through its Christoffel symbols `Γ^k_{ij}`. For a 1-form `v = (v_k)` write
-`(d^s_g v)_{ij} = (d^s v)_{ij} − ∑_k Γ^k_{ij} v_k` (`curvedSymGrad`), the symmetric covariant
-derivative in coordinates.
+`(d^s_g v)_{ij} = (d^s v)_{ij} − ∑_k Γ^k_{ij} v_k` (`curvedSymGrad`); for `Γ` symmetric in `i, j`
+(as Christoffel symbols are) this is the symmetric covariant derivative `½(∇_i v_j + ∇_j v_i)` in
+coordinates. All norms (`|Dv|²`, `|d^s_g v|²`, `|v|²`) are Euclidean.
 
 * `curved_korn` (**curved Korn inequality on small balls**): if `|Γ^k_{ij}| ≤ G` on the ball of
   radius `r` and `v` is `C²` with compact support in that ball, then
@@ -35,8 +36,11 @@ derivative in coordinates.
 NOT done here: the curved solenoidal-potential split `h = h^s + d^s_g u` with `u ∈ H¹₀(B_r)`
 (rung 2), and a bound `|Γ| ≤ G` derived from a `C¹` metric `g`: the theorems take `Γ` as a
 continuous field with that bound, which the Christoffel symbols of a `C¹` metric are on a compact
-ball. The constant `1/4 − 108 G² r²` is not sharp. Mathematics classical (Sharafutdinov 1994, §3.3;
-Stefanov–Uhlmann–Vasy 2018, §3).
+ball. Sign convention: `chrApply Γ x w = Γ(x)(w, w)` and geodesics solve `γ'' + Γ(γ)(γ', γ') = 0`; a
+Christoffel map that returns the acceleration `γ''` (as in the geodesic-flow modules) is
+`−chrApply`; that bridge is not built here, nor the Christoffel symbols of an explicit metric
+(e.g. conformal `e^{2φ}δ`) with their bound. The constant `1/4 − 108 G² r²` is not sharp.
+Mathematics classical (Sharafutdinov 1994, §3.3; Stefanov–Uhlmann–Vasy 2018, §3).
 -/
 
 @[expose] public section
@@ -241,6 +245,16 @@ theorem curved_korn_pos {r G : ℝ} (h : 432 * (G * r) ^ 2 < 1) :
     0 < 1 / 4 - 108 * G ^ 2 * r ^ 2 := by
   nlinarith
 
+/-- **Non-vacuous instance**: constant symbols `Γ ≡ ε` (continuous, `|Γ| ≤ |ε|`) give
+`(1/4 − 108 ε² r²) ∫ |Dv|² ≤ ∫ |d^s_ε v|²`. -/
+theorem curved_korn_const {v : R3 → R3} {r ε : ℝ} (hv : ContDiff ℝ 2 v)
+    (hc : HasCompactSupport v) (hr : ∀ x ∈ tsupport v, ‖x‖ ≤ r) :
+    (1 / 4 - 108 * ε ^ 2 * r ^ 2) * ∫ x, frob (jac v x) (jac v x) ≤
+      ∫ x, frob (curvedSymGrad (fun _ _ _ _ => ε) v x) (curvedSymGrad (fun _ _ _ _ => ε) v x) := by
+  have h := curved_korn (Γ := fun _ _ _ _ => ε) (G := |ε|) hv hc hr
+    (fun _ _ _ => continuous_const) (fun _ _ _ _ _ => le_rfl)
+  rwa [sq_abs] at h
+
 /-! ### Geodesic gauge invariance -/
 
 theorem quadForm_sub (A B : M3) (w : R3) : quadForm (A - B) w = quadForm A w - quadForm B w := by
@@ -317,6 +331,17 @@ theorem integral_curvedSymGrad_geodesic_eq_zero {v : R3 → R3} {Γ : ChrField}
     ∫ t in a..b, quadForm (curvedSymGrad Γ v (γ t)) (γ' t) = 0 := by
   rw [integral_curvedSymGrad_curve hv hΓ hγ hγ' hγ'' a b, ha, hb]
   simp [hgeo]
+
+/-- **Chords outside the support.** For `v` with `γ a, γ b ∉ tsupport v` on a geodesic, the ray
+transform of `d^s_g v` vanishes. -/
+theorem integral_curvedSymGrad_geodesic_eq_zero_of_notMem {v : R3 → R3} {Γ : ChrField}
+    (hv : ContDiff ℝ 1 v) (hΓ : ∀ k i j, Continuous fun x => Γ x k i j) {γ γ' γ'' : ℝ → R3}
+    (hγ : ∀ t, HasDerivAt γ (γ' t) t) (hγ' : ∀ t, HasDerivAt γ' (γ'' t) t)
+    (hγ'' : Continuous γ'') (hgeo : ∀ t, γ'' t + chrApply Γ (γ t) (γ' t) = 0) {a b : ℝ}
+    (ha : γ a ∉ tsupport v) (hb : γ b ∉ tsupport v) :
+    ∫ t in a..b, quadForm (curvedSymGrad Γ v (γ t)) (γ' t) = 0 :=
+  integral_curvedSymGrad_geodesic_eq_zero hv hΓ hγ hγ' hγ'' hgeo
+    (image_eq_zero_of_notMem_tsupport ha) (image_eq_zero_of_notMem_tsupport hb)
 
 /-- **Gauge invariance of geodesic ray data.** Adding `d^s_g v` to a tensor field `h` does not
 change its integrals along a geodesic whose endpoints lie where `v` vanishes. -/

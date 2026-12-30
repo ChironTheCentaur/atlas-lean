@@ -88,6 +88,22 @@ info: 'MathlibExt.Analysis.Scattering.CurvedSolenoidalGaugeCoercivity3D.rayTrans
 #guard_msgs in
 #print axioms rayTransform_add_curvedSymGrad
 
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedSolenoidalGaugeCoercivity3D.curved_korn_const' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms curved_korn_const
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedSolenoidalGaugeCoercivity3D.integral_curvedSymGrad_geodesic_eq_zero_of_notMem' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms integral_curvedSymGrad_geodesic_eq_zero_of_notMem
+
 /-! ## Controls -/
 
 /-- With `Γ = 0` the curved symmetric gradient is #1559's Euclidean one. -/
@@ -108,3 +124,7 @@ example : 1 / 4 - 108 * (1 : ℝ) ^ 2 * (1 / 20) ^ 2 < 0 := by norm_num
 
 /-- The pointwise bound `|a − b|² ≥ ½|a|² − |b|²` is sharp: equality at `a = 2b`. -/
 example : ((1 : ℝ) - 1 / 2) ^ 2 = 1 / 2 * 1 ^ 2 - (1 / 2) ^ 2 := by norm_num
+
+/-- Witness with `Γ ≢ 0`: `Γ ≡ 1/100` on the unit ball gives Korn constant `1/4 − 108/10⁴ > 0`
+(the constant of `curved_korn_const` at `ε = 1/100`, `r = 1`). -/
+example : 0 < 1 / 4 - 108 * (1 / 100 : ℝ) ^ 2 * 1 ^ 2 := by norm_num
