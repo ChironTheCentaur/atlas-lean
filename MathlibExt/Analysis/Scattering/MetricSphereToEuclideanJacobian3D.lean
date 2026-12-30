@@ -13,7 +13,12 @@ public import MathlibExt.Analysis.Scattering.CurvedRayIntegralToKernelCoV3D
 `#1541`'s cap form launches the geodesic at `z` in direction `w ∈ S²` with the `g`-unit velocity
 `launch g z w = (√(g z w w))⁻¹ • w`. This is a positive multiple of `w`, so the map from
 `g`-unit launches to Euclidean directions `ω = v / ‖v‖` is the identity of `S²`: its Jacobian is
-`1`. The metric enters only through the speed. This file proves:
+`1`. This is the Jacobian for the measure `#1541` uses, the Euclidean `dω`
+(`volume.toSphere`). Against the `g`-unit sphere with its Liouville measure (as in
+Stefanov-Uhlmann and Uhlmann-Vasy), the map `ω ↦ ω / |ω|_g` has Jacobian
+`√(det g(z)) · |ω|_g⁻³`, which is not computed here: a later rung that quotes their operator puts
+that factor into the weight. With `dω`, the metric enters only through the speed. This file
+proves:
 
 * `flow_smul`: flow homogeneity, `φ (z, c v) t = (γ_{z,v}(c t), c γ'_{z,v}(c t))`;
 * `fst_flow_eq_expMap`: positions along the family are `exp_z(s v)`;
