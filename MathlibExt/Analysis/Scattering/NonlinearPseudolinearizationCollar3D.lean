@@ -11,7 +11,7 @@ public import MathlibExt.Analysis.Scattering.NonRadialCarlemanLayerStripping3D
 # Nonlinear pseudolinearization in a boundary collar (NC-15)
 
 Two metrics `g₁, g₂` on `outerShell3D r₀ r_c` that agree for `‖z‖ ≥ r_c` and have the same travel
-times on short grazing rays satisfy `∫ (g₂ - g₁)(γ₁)(γ₁', γ₁') = O(‖γ₂ - γ₁‖²_{C¹})`, where `γ₁` and
+times on short rays satisfy `∫ (g₂ - g₁)(γ₁)(γ₁', γ₁') = O(‖γ₂ - γ₁‖²_{C¹})`, where `γ₁` and
 `γ₂` are the two geodesics with common endpoints. In a collar of depth `δ` the quadratic remainder
 is `O(δ τ ‖g₂ - g₁‖_∞)`, which a coercivity estimate for the linearised problem absorbs without any
 smallness assumption on `g₂ - g₁`.
@@ -23,7 +23,7 @@ smallness assumption on `g₂ - g₁`.
 * `collar_landau_interpolation`: `‖Dh‖_∞ ≤ 2 √(M₂ ‖h‖_∞)` on the collar.
 * `geodesic_energy_pseudolinearization_3D`: the quadratic bound in `‖γ₂ - γ₁‖_{C¹}`, and the bound
   in `‖g₂ - g₁‖_{C¹}` obtained from `geodesic_endpoint_stability_3D`.
-* `collar_ray_duration`: a grazing ray of depth `δ` satisfies `τ² ≤ C δ`.
+* `collar_ray_duration`: a collar ray of depth `δ` satisfies `τ² ≤ C δ`.
 * `collar_ray_remainder_sup`: the remainder is at most `C_nl δ τ ‖g₂ - g₁‖_{L^∞(collar)}`.
 * `nonlinear_collar_absorption_into_normal_coercivity_3D`: `g₂ = g₁` in the collar for `δ ≤ δ₀`,
   given coercivity of the linearised problem; `nonlinear_collar_absorption_holder_3D` is the same
@@ -48,7 +48,6 @@ open MeasureTheory Set Filter Topology
 open MathlibExt.Analysis.Scattering.NonRadialMetricGeodesicVariation3D
 open MathlibExt.Analysis.Scattering.OuterShellSemigeodesicGauge3D
 open MathlibExt.Analysis.Scattering.NonConformalMetricFlowShooting3D
-open MathlibExt.Analysis.Scattering.NonRadialGrazingJetRigidity3D
 
 noncomputable section
 
@@ -296,7 +295,6 @@ structure IsUnitShellGeodesic3D (g : Form3D) (Dg : E3 → E3 → E3 → E3 →L[
   hasDeriv_γ' : ∀ t ∈ Icc (-τ) τ, HasDerivWithinAt γ' (γ'' t) (Icc (-τ) τ) t
   ode : ∀ t ∈ Icc (-τ) τ, ∀ w : E3,
     g (γ t) (γ'' t) w + koszulForm Dg (γ t) (γ' t) w = 0
-  cont_γ'' : ContinuousOn γ'' (Icc (-τ) τ)
   unit : ∀ t ∈ Icc (-τ) τ, g (γ t) (γ' t) (γ' t) = 1
 
 lemma shell_subset_ball {r₀ r_c : ℝ} {x : E3} (hx : x ∈ outerShell3D r₀ r_c) :
@@ -786,53 +784,104 @@ theorem geodesic_energy_pseudolinearization_3D (hr : 0 < r_c) (hc₀ : 0 < c₀)
 
 end Pseudolinearization
 
-/-! ## Grazing rays of the collar -/
+/-! ## Rays of the collar -/
 
-/-- A unit-speed `g`-geodesic on `[-τ, τ]` inside the collar `r_c - δ ≤ ‖x‖ ≤ r_c`, tangent to a
-sphere at `t = 0`, with both endpoints on the sphere of radius `r_c`. -/
+/-- A unit-speed `g`-geodesic on `[-τ, τ]` inside the collar `r_c - δ ≤ ‖x‖ ≤ r_c` with both
+endpoints on the sphere of radius `r_c`. The point where it touches its innermost sphere need not be
+`γ 0`: for a non-radial metric the two exit times from that point differ in general. -/
 structure IsCollarRay3D (g : Form3D) (Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ)
     (γ γ' γ'' : ℝ → E3) (r₀ r_c δ τ : ℝ) : Prop
     extends IsUnitShellGeodesic3D g Dg γ γ' γ'' r₀ r_c τ where
   in_collar : ∀ t ∈ Icc (-τ) τ, r_c - δ ≤ ‖γ t‖
-  tan_zero : inner ℝ (γ 0) (γ' 0) = 0
   bdry_pos : ‖γ τ‖ = r_c
   bdry_neg : ‖γ (-τ)‖ = r_c
 
 /-- Lower bound for the second derivative of `‖γ‖² / 2` along unit-speed geodesics. -/
 def convexConst (c₀ C M₁ r_c : ℝ) : ℝ := (1 - 3 / (2 * c₀) * M₁ * r_c) / C
 
-/-- Grazing rays of depth `δ` are short: `τ² ≤ 2 r_c δ / κ`. -/
+/-- `‖γ‖² / 2` is uniformly convex along unit-speed geodesics of the shell. -/
+lemma IsUnitShellGeodesic3D.second_deriv_ge {g : Form3D} {Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ}
+    {r₀ r_c c₀ C M₁ τ : ℝ} {γ γ' γ'' : ℝ → E3} (hc₀ : 0 < c₀) (hC : 0 < C) (hM₁ : 0 ≤ M₁)
+    (hconv : 3 / (2 * c₀) * M₁ * r_c < 1) (hg : CollarMetricBounds g Dg r₀ r_c c₀ C M₁)
+    (hγ : IsUnitShellGeodesic3D g Dg γ γ' γ'' r₀ r_c τ) {t : ℝ} (ht : t ∈ Icc (-τ) τ) :
+    convexConst c₀ C M₁ r_c ≤ ‖γ' t‖ ^ 2 + inner ℝ (γ t) (γ'' t) := by
+  have h1 := hg.lower _ (hγ.in_shell t ht) (γ'' t)
+  have h2 := hγ.ode t ht (γ'' t)
+  have h3 := koszul_bound (hg.deriv_bd _ (hγ.in_shell t ht)) (γ' t) (γ'' t)
+  have h4 : ‖γ'' t‖ ≤ 3 / (2 * c₀) * M₁ * ‖γ' t‖ ^ 2 := by
+    have h5 : c₀ * ‖γ'' t‖ ^ 2 ≤ 3 / 2 * M₁ * ‖γ' t‖ ^ 2 * ‖γ'' t‖ := by
+      linarith [(abs_le.1 h3).1]
+    have h6 : 3 / (2 * c₀) * M₁ * ‖γ' t‖ ^ 2 = 3 / 2 * M₁ * ‖γ' t‖ ^ 2 / c₀ := by field_simp
+    rw [h6, le_div_iff₀ hc₀]
+    rcases (norm_nonneg (γ'' t)).eq_or_lt with h0 | h0
+    · rw [← h0, zero_mul]; positivity
+    · nlinarith
+  have h5 : 1 / C ≤ ‖γ' t‖ ^ 2 := by
+    have h6 := hg.upper _ (hγ.in_shell t ht) (γ' t)
+    rw [hγ.unit t ht] at h6
+    rw [div_le_iff₀ hC]; linarith
+  have h6 : ‖γ t‖ ≤ r_c := (hγ.in_shell t ht).2
+  have h7 : -(r_c * (3 / (2 * c₀) * M₁ * ‖γ' t‖ ^ 2)) ≤ inner ℝ (γ t) (γ'' t) := by
+    refine (neg_le_neg ?_).trans (neg_le_of_abs_le (abs_real_inner_le_norm (γ t) (γ'' t)))
+    exact mul_le_mul h6 h4 (norm_nonneg _) ((norm_nonneg _).trans h6)
+  calc convexConst c₀ C M₁ r_c = (1 - 3 / (2 * c₀) * M₁ * r_c) * (1 / C) := by
+        rw [convexConst]; ring
+    _ ≤ (1 - 3 / (2 * c₀) * M₁ * r_c) * ‖γ' t‖ ^ 2 :=
+        mul_le_mul_of_nonneg_left h5 (by linarith)
+    _ ≤ _ := by linarith
+
+/-- A function with `φ'' ≥ κ` on `[-τ, τ]` lies `κ τ² / 2` below its endpoint average at `0`. -/
+lemma add_le_of_second_deriv_ge {φ φ' φ'' : ℝ → ℝ} {κ τ : ℝ} (hτ : 0 < τ)
+    (h1 : ∀ t ∈ Icc (-τ) τ, HasDerivWithinAt φ (φ' t) (Icc (-τ) τ) t)
+    (h2 : ∀ t ∈ Icc (-τ) τ, HasDerivWithinAt φ' (φ'' t) (Icc (-τ) τ) t)
+    (h3 : ∀ t ∈ Icc (-τ) τ, κ ≤ φ'' t) : φ 0 + κ / 2 * τ ^ 2 ≤ (φ (-τ) + φ τ) / 2 := by
+  have hsub : interior (Icc (-τ) τ) ⊆ Icc (-τ) τ := interior_subset
+  have hc : ConvexOn ℝ (Icc (-τ) τ) fun t => φ t - κ / 2 * t ^ 2 := by
+    refine convexOn_of_hasDerivWithinAt2_nonneg (f' := fun t => φ' t - κ * t)
+      (f'' := fun t => φ'' t - κ) (convex_Icc _ _) ?_ (fun t ht => ?_) (fun t ht => ?_)
+      fun t ht => sub_nonneg.2 (h3 t (hsub ht))
+    · exact (HasDerivWithinAt.continuousOn h1).sub (by fun_prop)
+    · refine ((h1 t (hsub ht)).mono hsub).fun_sub ?_
+      have h4 := ((hasDerivAt_pow 2 t).const_mul (κ / 2)).hasDerivWithinAt
+        (s := interior (Icc (-τ) τ))
+      convert h4 using 1
+      push_cast; ring
+    · refine ((h2 t (hsub ht)).mono hsub).fun_sub ?_
+      simpa using ((hasDerivAt_id t).const_mul κ).hasDerivWithinAt
+        (s := interior (Icc (-τ) τ))
+  have hl : -τ ∈ Icc (-τ) τ := ⟨le_rfl, by linarith⟩
+  have hr : τ ∈ Icc (-τ) τ := ⟨by linarith, le_rfl⟩
+  have ha : (0 : ℝ) ≤ 1 / 2 := by norm_num
+  have h4 := hc.2 hl hr ha ha (by norm_num)
+  simp only [smul_eq_mul] at h4
+  rw [show 1 / 2 * -τ + 1 / 2 * τ = 0 by ring] at h4
+  linarith
+
+/-- Rays of the collar are short: `τ² ≤ 2 r_c δ / κ`. No tangency is assumed, so the bound also
+covers rays that touch their innermost sphere away from the midpoint of the time interval. -/
 theorem collar_ray_duration {g : Form3D} {Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ}
     {r₀ r_c c₀ C M₁ δ τ : ℝ} {γ γ' γ'' : ℝ → E3} (hc₀ : 0 < c₀) (hC : 0 < C) (hM₁ : 0 ≤ M₁)
     (hconv : 3 / (2 * c₀) * M₁ * r_c < 1) (hδr : δ < r_c)
     (hg : CollarMetricBounds g Dg r₀ r_c c₀ C M₁) (hγ : IsCollarRay3D g Dg γ γ' γ'' r₀ r_c δ τ) :
     τ ^ 2 ≤ 2 * r_c / convexConst c₀ C M₁ r_c * δ := by
   have h0 : (0 : ℝ) ∈ Icc (-τ) τ := ⟨by linarith [hγ.hτ], hγ.hτ.le⟩
-  have hττ : τ ∈ Icc (-τ) τ := ⟨by linarith [hγ.hτ], le_rfl⟩
   have hκ : 0 < convexConst c₀ C M₁ r_c := div_pos (by linarith) hC
-  have hb := nonradial_grazing_geodesic_bounds_3D (γ'' := fun t => γ'' t) (r₀ := r₀) (R := r_c)
-    hc₀ hC hM₁ hconv hg.symm hg.cont hg.deriv hg.lower hg.upper hg.deriv_bd
-    (hgeo := ⟨hγ.hτ, hγ.in_shell, hγ.hasDeriv_γ, hγ.hasDeriv_γ',
-      fun t ht => (hγ.hasDeriv_γ' t ht).continuousWithinAt, hγ.cont_γ'', hγ.ode, hγ.tan_zero,
-      hγ.bdry_pos, hγ.bdry_neg⟩) (hγ.unit 0 h0)
-  obtain ⟨hφ, hφ', -, -, hφ'', -⟩ := hb
-  have h1 := (grazing_duration_bounds_1D (r := ‖γ 0‖) (R := r_c) (K_hi :=
-    (1 + 3 / (2 * c₀) * M₁ * r_c) / c₀) hγ.hτ hκ (by
-      have : 0 ≤ 3 / (2 * c₀) * M₁ * r_c := by
-        have := (norm_nonneg _).trans_eq hγ.bdry_pos
-        positivity
-      positivity) hφ hφ' rfl hγ.tan_zero (by simp only [hγ.bdry_pos])
-    (fun t ht => (hφ'' t ht).1) (fun t ht => (hφ'' t ht).2)).2
+  have h1 := add_le_of_second_deriv_ge (φ := fun t => 1 / 2 * ‖γ t‖ ^ 2)
+    (φ' := fun t => inner ℝ (γ t) (γ' t)) (φ'' := fun t => ‖γ' t‖ ^ 2 + inner ℝ (γ t) (γ'' t)) hγ.hτ
+    (fun t ht => by
+      have h2 := ((hγ.hasDeriv_γ t ht).norm_sq).const_mul (1 / 2)
+      convert h2 using 1; ring)
+    (fun t ht => by
+      have h2 := (hγ.hasDeriv_γ t ht).inner ℝ (hγ.hasDeriv_γ' t ht)
+      convert h2 using 1
+      rw [real_inner_self_eq_norm_sq]; ring)
+    (fun t ht => hγ.toIsUnitShellGeodesic3D.second_deriv_ge hc₀ hC hM₁ hconv hg ht)
+  simp only [hγ.bdry_pos, hγ.bdry_neg] at h1
   have h2 := hγ.in_collar 0 h0
-  have h3 := (hγ.in_shell 0 h0).2
-  have h4 : 0 ≤ (r_c ^ 2 - ‖γ 0‖ ^ 2) / convexConst c₀ C M₁ r_c :=
-    div_nonneg (by nlinarith [norm_nonneg (γ 0)]) hκ.le
-  have h5 := pow_le_pow_left₀ hγ.hτ.le h1 2
-  rw [Real.sq_sqrt h4] at h5
-  refine h5.trans ?_
-  rw [div_mul_eq_mul_div]
-  gcongr
-  nlinarith [norm_nonneg (γ 0)]
+  have h3 : τ ^ 2 * convexConst c₀ C M₁ r_c ≤ 2 * r_c * δ := by
+    nlinarith [norm_nonneg (γ 0), pow_le_pow_left₀ (by linarith) h2 2, sq_nonneg δ]
+  rw [div_mul_eq_mul_div, le_div_iff₀ hκ]
+  exact h3
 
 /-- The derivative of `g₂ - g₁` as a map into bilinear forms, expressed by `Dg₂ - Dg₁`. -/
 lemma fderiv_sub_apply {g₁ g₂ : Form3D} {Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ}
@@ -949,7 +998,7 @@ end Collar
 
 /-! ## Absorption of the remainder -/
 
-/-- `g₁` and `g₂` have the same travel times on grazing collar rays: for each `g₁`-ray of the
+/-- `g₁` and `g₂` have the same travel times on collar rays: for each `g₁`-ray of the
 collar there is a unit-speed `g₂`-geodesic with the same endpoints and the same duration. -/
 def SameCollarTravelTimes (g₁ g₂ : Form3D) (Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ)
     (r₀ r_c δ : ℝ) : Prop :=
@@ -1252,7 +1301,6 @@ lemma chord_bumpGeodesic :
   hasDeriv_γ t _ := (chord_hasDerivAt t).hasDerivWithinAt
   hasDeriv_γ' t _ := hasDerivWithinAt_const _ _ _
   ode t _ w := by simp [koszulForm, bumpDeriv3D, chordVel]
-  cont_γ'' := continuousOn_const
   unit t _ := by simp [bumpForm3D_apply, chordVel]
 
 lemma chord_flatRay :
@@ -1263,10 +1311,8 @@ lemma chord_flatRay :
   hasDeriv_γ t _ := (chord_hasDerivAt t).hasDerivWithinAt
   hasDeriv_γ' t _ := hasDerivWithinAt_const _ _ _
   ode t _ w := by simp [koszulForm]
-  cont_γ'' := continuousOn_const
   unit t _ := by simp [flatForm3D_apply, chordVel]
   in_collar t ht := by linarith [(chord_mem ht).1]
-  tan_zero := by simp [chord, chordVel, PiLp.inner_apply, Fin.sum_univ_three]
   bdry_pos := by
     have h := norm_sq_chord (1 / 2)
     have h0 := norm_nonneg (chord (1 / 2))
@@ -1278,7 +1324,7 @@ lemma chord_flatRay :
 
 /-- **The hypotheses of the pseudolinearization theorem hold for two different metrics.** On
 `outerShell3D (1/2) 1` the Euclidean metric and `bumpForm3D` satisfy all the metric bounds, agree
-for `‖z‖ ≥ 1`, differ in the collar `3/4 ≤ ‖z‖ ≤ 1`, and share the grazing ray `chord` with the same
+for `‖z‖ ≥ 1`, differ in the collar `3/4 ≤ ‖z‖ ≤ 1`, and share the ray `chord` with the same
 endpoints and the same travel time. -/
 theorem bump_pseudolinearization_witness_3D : ∃ M K : ℝ, 0 ≤ M ∧ 0 ≤ K ∧
     CollarMetricBounds flatForm3D (fun _ _ _ => 0) (1 / 2) 1 1 2 0 ∧
@@ -1304,7 +1350,7 @@ theorem bump_pseudolinearization_witness_3D : ∃ M K : ℝ, 0 ≤ M ∧ 0 ≤ K
     linarith
 
 /-- The hypotheses of the absorption theorem are jointly satisfiable (for equal metrics, as its
-conclusion requires), over a collar whose set of grazing rays is not empty. -/
+conclusion requires), over a collar whose set of rays is not empty. -/
 theorem flat_absorption_hypotheses (δ : ℝ) :
     SameCollarTravelTimes flatForm3D flatForm3D (fun _ _ _ => 0) (fun _ _ _ => 0) (1 / 2) 1 δ ∧
     LinearCollarStability flatForm3D flatForm3D (fun _ _ _ => 0) (1 / 2) 1 δ 1 1 :=

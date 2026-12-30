@@ -116,7 +116,7 @@ example : ∃ M K : ℝ, ∀ W, 0 ≤ W →
     le_rfl h1 h2 h3 h4 h5 h8.toIsUnitShellGeodesic3D h9 rfl rfl).1 W
       fun t _ => by simpa using hW⟩
 
--- The chord is a grazing ray of the collar `3/4 ≤ ‖z‖ ≤ 1`, and the duration bound applies.
+-- The chord is a ray of the collar `3/4 ≤ ‖z‖ ≤ 1`, and the duration bound applies.
 example : (1 / 2 : ℝ) ^ 2 ≤ 2 * 1 / convexConst 1 2 0 1 * (1 / 4) :=
   collar_ray_duration one_pos two_pos le_rfl (by norm_num) (by norm_num) flatForm3D_bounds
     chord_flatRay
