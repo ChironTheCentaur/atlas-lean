@@ -12,8 +12,9 @@ public import MathlibExt.Analysis.Scattering.ThinCapDefs3D
 
 STATUS: PARTIAL. `A4Statement` (`ThinCapDefs3D`) is NOT yet proved here. This header is the plan;
 pieces are filled in below as they are proved. Done: `P1` (phase identities, `unZ_chart`), `P2`
-(`slope_err`), the scalar Gaussian bound of `P3` (`poly_mul_gauss_le`). Not yet done: the
-chart-distance bounds and the size bound of `P3`, all of `P4`, `P5`.
+(`slope_err`), the scalar Gaussian bound of `P3` (`poly_mul_gauss_le`), the chart distance
+(`norm_chart_sub_sq`, `_le`, `_ge`, `frame_two`). Not yet done: the size bound of `P3`, all of
+`P4`, `P5`.
 
 ## Notation
 
@@ -219,5 +220,66 @@ theorem poly_mul_gauss_le (b : ℝ) (n : ℕ) {τ : ℝ} (hτ : 0 ≤ τ) :
     _ = rexp ((b + n) * τ - τ ^ 2 / 4) := by rw [← Real.exp_add]; ring_nf
     _ ≤ rexp ((b + n) ^ 2) := by
         gcongr; nlinarith [sq_nonneg (τ / 2 - (b + n))]
+
+
+/-! ## `P3`: the chart distance -/
+
+/-- The depth coordinate difference for any `c`. -/
+theorem chart_two_sub' (O : E3 ≃ₗᵢ[ℝ] E3) (x₁ : E3) (d h c : ℝ) (z y : E3) :
+    chart h c (O (y + d • x₁)) 2 - chart h c (O (z + d • x₁)) 2 =
+      inner ℝ (z + d • x₁) (y - z) / h + ‖y - z‖ ^ 2 / (2 * h) := by
+  rw [chart_two, chart_two, LinearIsometryEquiv.norm_map, LinearIsometryEquiv.norm_map]
+  have e : y + d • x₁ = (z + d • x₁) + (y - z) := by abel
+  rw [e, norm_add_sq_real]
+  ring
+
+/-- **The chart distance**: tangential part `(‖Δ‖² - (OΔ)₂²)/h`, depth part `sτ + τ²/2`. -/
+theorem norm_chart_sub_sq {h : ℝ} (hh : 0 < h) (O : E3 ≃ₗᵢ[ℝ] E3) (x₁ : E3) (d c : ℝ) (z y : E3) :
+    ‖chart h c (O (y + d • x₁)) - chart h c (O (z + d • x₁))‖ ^ 2 =
+      (‖y - z‖ ^ 2 - (O (y - z) 2) ^ 2) / h +
+        (inner ℝ (z + d • x₁) (y - z) / h + ‖y - z‖ ^ 2 / (2 * h)) ^ 2 := by
+  rw [norm_sq_eq_tanSq, ← chart_two_sub' O x₁ d h c z y]
+  have hO : ‖O (y - z)‖ ^ 2 = ‖y - z‖ ^ 2 := by rw [LinearIsometryEquiv.norm_map]
+  rw [← hO, norm_sq_eq_tanSq]
+  have eO : O (y - z) = O (y + d • x₁) - O (z + d • x₁) := by
+    rw [← map_sub]; congr 1; abel
+  rw [eO]
+  have hs : (√h) ^ 2 = h := Real.sq_sqrt hh.le
+  have hs0 : √h ≠ 0 := (Real.sqrt_pos.2 hh).ne'
+  simp only [tanSq, PiLp.sub_apply, chart_zero, chart_one]
+  field_simp
+  rw [hs]
+  ring
+
+/-- `(OΔ)₂ = ⟪Δ, x₁⟫ / ρ` when `O x₁ = ρ e₂`. -/
+theorem frame_two {O : E3 ≃ₗᵢ[ℝ] E3} {x₁ : E3} {ρ : ℝ} (hρ : 0 < ρ)
+    (hO : O x₁ = ρ • EuclideanSpace.single 2 1) (v : E3) :
+    O v 2 = inner ℝ v x₁ / ρ := by
+  have h1 : inner ℝ (O v) (O x₁) = inner ℝ v x₁ := LinearIsometryEquiv.inner_map_map O v x₁
+  rw [hO, inner_smul_right, EuclideanSpace.inner_single_right] at h1
+  simp at h1
+  field_simp
+  linarith
+
+
+theorem norm_chart_sub_le {h : ℝ} (hh : 0 < h) (O : E3 ≃ₗᵢ[ℝ] E3) (x₁ : E3) (d c : ℝ) (z y : E3) :
+    ‖chart h c (O (y + d • x₁)) - chart h c (O (z + d • x₁))‖ ≤
+      ‖y - z‖ / √h + |inner ℝ (z + d • x₁) (y - z) / h + ‖y - z‖ ^ 2 / (2 * h)| := by
+  have e := norm_chart_sub_sq hh O x₁ d c z y
+  set B := inner ℝ (z + d • x₁) (y - z) / h + ‖y - z‖ ^ 2 / (2 * h)
+  have hs : (√h) ^ 2 = h := Real.sq_sqrt hh.le
+  have hsp : 0 < √h := Real.sqrt_pos.2 hh
+  have ht : (‖y - z‖ ^ 2 - (O (y - z) 2) ^ 2) / h ≤ (‖y - z‖ / √h) ^ 2 := by
+    rw [div_pow, hs]; gcongr; nlinarith [sq_nonneg (O (y - z) 2)]
+  have h0 : 0 ≤ ‖y - z‖ / √h + |B| := by positivity
+  refine (sq_le_sq₀ (norm_nonneg _) h0).1 ?_
+  rw [e]
+  nlinarith [sq_abs B, abs_nonneg B, div_nonneg (norm_nonneg (y - z)) hsp.le]
+
+theorem norm_chart_sub_ge {h : ℝ} (hh : 0 < h) (O : E3 ≃ₗᵢ[ℝ] E3) (x₁ : E3) (d c : ℝ) (z y : E3) :
+    (‖y - z‖ ^ 2 - (O (y - z) 2) ^ 2) / h ≤
+      ‖chart h c (O (y + d • x₁)) - chart h c (O (z + d • x₁))‖ ^ 2 := by
+  rw [norm_chart_sub_sq hh]; nlinarith [sq_nonneg (inner ℝ (z + d • x₁) (y - z) / h +
+    ‖y - z‖ ^ 2 / (2 * h))]
 
 end MathlibExt.Analysis.Scattering.ThinCapDifferenceKernel3D
