@@ -45,9 +45,10 @@ The intended `N` lives in one global chart, #1589's cap chart
 `ζ = (p₀ / √h, p₁ / √h, (‖p‖² - c²) / (2h))` with `p = O₀ (z + d x₀)` for a single frame `O₀`.
 Its last coordinate is exactly `capDepth / h` on the whole cap. `N_h(F)` is the `H^{-1/2}_λ` form
 `∫ ‖𝓕 u‖² / √(λ + π²‖ξ‖²)` of `u = e^{ζ₂} F` written in `ζ`. Each box bound must be stated in this
-chart, with the frozen model written in the box's frame. On a lens cap with `d ≥ d₀ > 0` the cap lies
-within angle `O(√((1 + d) η / (d r)))` of `x₀`, so those frames are uniformly bounded linear maps. Bounds in a frame or scaling of each box's own do not patch: comparing their
-norms costs powers of `h`.
+chart, with the frozen model written in the box's frame. On a lens cap with `d ≥ d₀ > 0` the cap
+lies within angle `O(√((1 + d) η / (d r)))` of `x₀`, so those frames are uniformly bounded linear
+maps. Bounds in a frame or scaling of each box's own do not patch: comparing their norms costs
+powers of `h`.
 
 The partition is the grid `gridChi` of side-`M` cubes in `ζ`, composed with the chart. Its
 gradient bound is `O(1/M)` in `ζ`, uniformly in `h`, so the summing constant stays bounded. The
