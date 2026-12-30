@@ -120,6 +120,14 @@ info: 'MathlibExt.Analysis.Scattering.AugmentedFrozenTensorPlancherel3D.augForm_
 #guard_msgs in
 #print axioms augForm_lower
 
+/--
+info: 'MathlibExt.Analysis.Scattering.AugmentedFrozenTensorPlancherel3D.augmentedOp_symm' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms augmentedOp_symm
+
 /-! The hypotheses are met by a genuine family: the scalar-diagonal field `hᵢⱼ = δᵢⱼ g` is a
 symmetric Schwartz 2-tensor field for every Schwartz `g`, so the stability bound applies to it. -/
 
@@ -133,6 +141,21 @@ example (lam : ℝ) (hlam : 0 < lam) (g : 𝓢(E3, ℂ)) :
     augConst lam * √(hMinusHalfSq lam (diagField g)) ≤
       √(hHalfSq lam (augmentedOp lam (diagField g))) :=
   augmented_op_stability hlam (diagField_isSymm g)
+
+/-! An off-diagonal witness: `h₀₁ = h₁₀ = g`, all other entries `0`, is symmetric and not diagonal,
+so it exercises the `ξᵢ ξₖ` cross terms of the penalty. -/
+
+/-- The field with `g` in the `(0, 1)` and `(1, 0)` slots. -/
+noncomputable def offDiagField (g : 𝓢(E3, ℂ)) : TensorField :=
+  fun i j => if (i = 0 ∧ j = 1) ∨ (i = 1 ∧ j = 0) then g else 0
+
+theorem offDiagField_isSymm (g : 𝓢(E3, ℂ)) : (offDiagField g).IsSymm := by
+  intro i j; unfold offDiagField; congr 1; exact propext (by tauto)
+
+example (lam : ℝ) (hlam : 0 < lam) (g : 𝓢(E3, ℂ)) :
+    augConst lam * √(hMinusHalfSq lam (offDiagField g)) ≤
+      √(hHalfSq lam (augmentedOp lam (offDiagField g))) :=
+  augmented_op_stability hlam (offDiagField_isSymm g)
 
 /-! The frozen Plancherel identity needs no symmetry: it holds for an arbitrary field. -/
 

@@ -29,11 +29,11 @@ version of #1531's `frozenNormalOp`), an order `-1` penalty `L`, and the augment
 ## Construction
 
 * `(N^{(2)}_λ h)ᵢⱼ (z) = ∫ e^{-s²} e^{-λt²} Dᵢ Dⱼ ⟨h(z + tD) D, D⟩ dt ds dθ` over `θ ∈ (0, 2π]`.
-* `(L h)ᵢⱼ = ∑ₖ 𝓕⁻¹[(1 + ‖ξ‖²)^{-3/2} ξᵢ ξₖ ĥₖⱼ]`, a Fourier multiplier built with Mathlib's
-  `SchwartzMap.fourierMultiplierCLM`. On symmetric fields its form is
-  `∫ (1 + ‖ξ‖²)^{-3/2} ‖ĥ(ξ)ξ‖²`, the form of SUV's `d^s M δ^s` with `M = (1 - Δ)^{-3/2}` up to
-  `2π` factors. The operator itself is the unsymmetrized `ξᵢ (ĥξ)ⱼ`, so `L h` need not be
-  symmetric; only its pairing with symmetric `h` is used.
+* `L = sym L₀` with `(L₀ h)ᵢⱼ = ∑ₖ 𝓕⁻¹[(1 + ‖ξ‖²)^{-3/2} ξᵢ ξₖ ĥₖⱼ]` (Fourier multipliers built
+  with Mathlib's `SchwartzMap.fourierMultiplierCLM`), so `𝓕(L h) = (1 + ‖ξ‖²)^{-3/2} sym(ξ ⊗ ĥξ)`.
+  This is exactly SUV's `d^s M δ^s` with `M = (4π²)⁻¹ (1 - Δ/(4π²))^{-3/2}` in Mathlib's Fourier
+  convention, and `P_λ` maps symmetric fields to symmetric fields. On symmetric fields the form of
+  `L` is `∫ (1 + ‖ξ‖²)^{-3/2} ‖ĥ(ξ)ξ‖²`.
 
 ## Proof route
 
@@ -552,11 +552,16 @@ theorem hasTemperateGrowth_penaltyMult (i k : Fin 3) : (penaltyMult i k).HasTemp
   unfold penaltyMult
   fun_prop
 
-/-- **The penalty operator** `L`: `(L h)ᵢⱼ = ∑ₖ 𝓕⁻¹[(1 + ‖ξ‖²)^{-3/2} ξᵢ ξₖ 𝓕 hₖⱼ]`, so that
-`⟨h, L h⟩ = ∫ (1 + ‖ξ‖²)^{-3/2} ‖ĥ(ξ) ξ‖² dξ` for symmetric `h` (an `M = (1 - Δ)^{-3/2}`
-version of SUV's `d^s M δ^s`). -/
-def penaltyOp (h : TensorField) (i j : Fin 3) : 𝓢(E3, ℂ) :=
+/-- The unsymmetrized half `(L₀ h)ᵢⱼ = ∑ₖ 𝓕⁻¹[(1 + ‖ξ‖²)^{-3/2} ξᵢ ξₖ 𝓕 hₖⱼ]` of the penalty. -/
+def penaltyHalf (h : TensorField) (i j : Fin 3) : 𝓢(E3, ℂ) :=
   ∑ k, SchwartzMap.fourierMultiplierCLM ℂ (penaltyMult i k) (h k j)
+
+/-- **The penalty operator** `L = sym L₀`: `(L h)ᵢⱼ = ½ ((L₀ h)ᵢⱼ + (L₀ h)ⱼᵢ)`, with symbol
+`(1 + ‖ξ‖²)^{-3/2} sym(ξ ⊗ ĥ ξ)`. This is SUV's `d^s M δ^s` with
+`M = (4π²)⁻¹ (1 - Δ/(4π²))^{-3/2}` in Mathlib's Fourier convention, and
+`⟨h, L h⟩ = ∫ (1 + ‖ξ‖²)^{-3/2} ‖ĥ(ξ) ξ‖² dξ` for symmetric `h`. -/
+def penaltyOp (h : TensorField) (i j : Fin 3) : 𝓢(E3, ℂ) :=
+  (1 / 2 : ℂ) • (penaltyHalf h i j + penaltyHalf h j i)
 
 theorem fourier_fourierMultiplier {g : E3 → ℝ} (hg : g.HasTemperateGrowth) (f : 𝓢(E3, ℂ))
     (ξ : E3) :
@@ -565,13 +570,21 @@ theorem fourier_fourierMultiplier {g : E3 → ℝ} (hg : g.HasTemperateGrowth) (
     FourierTransform.fourier_fourierInv_eq, SchwartzMap.smulLeftCLM_apply_apply hg,
     SchwartzMap.fourier_coe, Complex.real_smul]
 
-theorem fourier_penaltyOp (h : TensorField) (i j : Fin 3) (ξ : E3) :
-    𝓕 (penaltyOp h i j : E3 → ℂ) ξ =
+theorem fourier_penaltyHalf (h : TensorField) (i j : Fin 3) (ξ : E3) :
+    𝓕 (penaltyHalf h i j : E3 → ℂ) ξ =
       ∑ k, (penaltyMult i k ξ : ℂ) * 𝓕 (h k j : E3 → ℂ) ξ := by
   rw [← SchwartzMap.fourier_coe]
-  simp only [penaltyOp, FourierTransform.fourier_sum, sum_apply]
+  simp only [penaltyHalf, FourierTransform.fourier_sum, sum_apply]
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [SchwartzMap.fourier_coe, fourier_fourierMultiplier (hasTemperateGrowth_penaltyMult i k)]
+
+theorem fourier_penaltyOp (h : TensorField) (i j : Fin 3) (ξ : E3) :
+    𝓕 (penaltyOp h i j : E3 → ℂ) ξ =
+      (1 / 2 : ℂ) * (∑ k, (penaltyMult i k ξ : ℂ) * 𝓕 (h k j : E3 → ℂ) ξ +
+        ∑ k, (penaltyMult j k ξ : ℂ) * 𝓕 (h k i : E3 → ℂ) ξ) := by
+  rw [← fourier_penaltyHalf, ← fourier_penaltyHalf, ← SchwartzMap.fourier_coe,
+    ← SchwartzMap.fourier_coe, ← SchwartzMap.fourier_coe]
+  simp [penaltyOp, FourierTransform.fourier_add, FourierSMul.fourier_smul, mul_add]
 
 theorem integrable_conj_mul (f g : 𝓢(E3, ℂ)) : Integrable fun z => conj (f z) * g z := by
   refine g.integrable.bdd_mul (c := ‖f.toBoundedContinuousFunction‖)
@@ -600,6 +613,7 @@ theorem sum_conj_fourier_penalty {h : TensorField} (hh : h.IsSymm) (ξ : E3) :
     ∑ i, ∑ j, conj (𝓕 (h i j : E3 → ℂ) ξ) * 𝓕 (penaltyOp h i j : E3 → ℂ) ξ =
       ((penaltyWeight ξ * (mulVecSq (reMat h ξ) ξ + mulVecSq (imMat h ξ) ξ) : ℝ) : ℂ) := by
   simp_rw [fourier_penaltyOp]
+  rw [show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by push_cast; ring]
   have h10 := hh 1 0
   have h20 := hh 2 0
   have h21 := hh 2 1
@@ -681,6 +695,12 @@ theorem augmented_quadratic_form_eq {lam : ℝ} (hlam : 0 < lam) {h : TensorFiel
   rw [hsplit, tensor_quadratic_form_eq hlam h, penalty_quadratic_form_eq hh, ← Complex.ofReal_add,
     ← integral_add (integrable_tensorForm hlam h) (integrable_penaltyForm hh)]
   rfl
+
+/-- `P_λ h` is a symmetric tensor function: `(P_λ h)ᵢⱼ = (P_λ h)ⱼᵢ` (for every field `h`). -/
+theorem augmentedOp_symm (lam : ℝ) (h : TensorField) (i j : Fin 3) :
+    augmentedOp lam h i j = augmentedOp lam h j i := by
+  funext z
+  simp only [augmentedOp, frozenTensorOp, penaltyOp, mul_comm (lineDir _ _ i), add_comm]
 
 /-- `‖ĥ(ξ)‖²_F = ‖Re ĥ(ξ)‖²_F + ‖Im ĥ(ξ)‖²_F`. -/
 def fourierFrob (h : TensorField) (ξ : E3) : ℝ := ∑ i, ∑ j, ‖𝓕 (h i j : E3 → ℂ) ξ‖ ^ 2
@@ -999,9 +1019,9 @@ theorem abs_penaltyMult_le (i k : Fin 3) (ξ : E3) : |penaltyMult i k ξ| ≤ 1 
   have hw0 := penaltyWeight_nonneg ξ
   nlinarith [mul_le_mul_of_nonneg_left hik hw0]
 
-theorem norm_fourier_penaltyOp_le (h : TensorField) (i j : Fin 3) (ξ : E3) :
-    ‖𝓕 (penaltyOp h i j : E3 → ℂ) ξ‖ ≤ fourierNorm h ξ := by
-  rw [fourier_penaltyOp]
+theorem norm_fourier_penaltyHalf_le (h : TensorField) (i j : Fin 3) (ξ : E3) :
+    ‖𝓕 (penaltyHalf h i j : E3 → ℂ) ξ‖ ≤ fourierNorm h ξ := by
+  rw [fourier_penaltyHalf]
   refine (norm_sum_le _ _).trans ?_
   calc ∑ k, ‖(penaltyMult i k ξ : ℂ) * 𝓕 (h k j : E3 → ℂ) ξ‖
       ≤ ∑ k, ‖𝓕 (h k j : E3 → ℂ) ξ‖ := Finset.sum_le_sum fun k _ => by
@@ -1011,6 +1031,15 @@ theorem norm_fourier_penaltyOp_le (h : TensorField) (i j : Fin 3) (ξ : E3) :
     _ ≤ fourierNorm h ξ := Finset.sum_le_sum fun k _ =>
         Finset.single_le_sum (f := fun l => ‖𝓕 (h k l : E3 → ℂ) ξ‖)
           (fun _ _ => norm_nonneg _) (Finset.mem_univ j)
+
+theorem norm_fourier_penaltyOp_le (h : TensorField) (i j : Fin 3) (ξ : E3) :
+    ‖𝓕 (penaltyOp h i j : E3 → ℂ) ξ‖ ≤ fourierNorm h ξ := by
+  rw [fourier_penaltyOp, ← fourier_penaltyHalf, ← fourier_penaltyHalf, norm_mul]
+  have h1 := norm_fourier_penaltyHalf_le h i j ξ
+  have h2 := norm_fourier_penaltyHalf_le h j i ξ
+  have h3 := norm_add_le (𝓕 (penaltyHalf h i j : E3 → ℂ) ξ) (𝓕 (penaltyHalf h j i : E3 → ℂ) ξ)
+  have h4 : ‖(1 / 2 : ℂ)‖ = 1 / 2 := by norm_num
+  rw [h4]; linarith
 
 theorem norm_fourier_augmentedOp_le {lam : ℝ} (hlam : 0 < lam) (h : TensorField) (i j : Fin 3)
     (ξ : E3) :
