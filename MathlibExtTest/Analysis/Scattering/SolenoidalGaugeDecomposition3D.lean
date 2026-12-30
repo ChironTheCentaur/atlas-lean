@@ -194,6 +194,14 @@ info: 'MathlibExt.Analysis.Scattering.SolenoidalGaugeDecomposition3D.exists_sole
 #guard_msgs in
 #print axioms exists_solenoidal_h10_split
 
+/--
+info: 'MathlibExt.Analysis.Scattering.SolenoidalGaugeDecomposition3D.split_of_symGrad' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms split_of_symGrad
+
 /-- The antisymmetric matrix `e₀ ⊗ e₁ - e₁ ⊗ e₀`. -/
 def antiD : M3 := Matrix.of fun i j =>
   if i = 0 ∧ j = 1 then 1 else if i = 1 ∧ j = 0 then -1 else 0

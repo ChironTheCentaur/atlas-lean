@@ -49,8 +49,11 @@ compactly supported fields and an arbitrary open set `Ω ⊆ ℝ³`:
   genuine field `u ∈ H¹₀(Ω; ℝ³)` (`MemH10On` for each component, from `PoissonDirichlet`) whose
   weak Jacobian is `D`, so `h = hˢ + dˢu`.
 
-The ray statements are for test fields and the Euclidean metric (straight lines); passing them to
-`H¹₀` fields needs a trace theorem, and the curved version needs covariant derivatives.
+The ray statements are for test fields and the Euclidean metric (straight lines). Passing them
+to `H¹₀` fields needs only `L²` boundedness of the ray transform on bounded `Ω` (not built here);
+the curved version needs covariant derivatives. The gauge here is the unweighted `L²` one: a weak,
+Euclidean, `L²` form of the decomposition. The higher-regularity (`Hᵏ`) and weighted versions in the
+literature are not covered.
 
 ## References
 
@@ -625,6 +628,18 @@ theorem solenoidal_potential_split_unique {Ω : Set R3} {s₁ s₂ D₁ D₂ : L
   refine ⟨hD', ?_⟩
   subst hD'
   exact add_right_cancel heq
+
+/-- **Sanity instance.** For a test field `w`, the split of the potential tensor `dˢw` is the
+trivial one: its potential is `Dw` and its solenoidal part is `0`. -/
+theorem split_of_symGrad {Ω : Set R3} {w : R3 → R3} (hw : IsTestField Ω w) {s D : L2M Ω}
+    (hD : D ∈ h10Jac Ω) (hs : IsWeaklySolenoidal Ω s)
+    (heq : symL2 Ω (hw.memLp_jac.toLp _) = s + symL2 Ω D) :
+    D = hw.memLp_jac.toLp _ ∧ s = 0 := by
+  have hJ : hw.memLp_jac.toLp _ ∈ h10Jac Ω :=
+    Submodule.le_topologicalClosure _ ⟨w, hw, hw.memLp_jac.coeFn_toLp⟩
+  have h0 : IsWeaklySolenoidal Ω 0 :=
+    (isWeaklySolenoidal_iff_mem_orthogonal 0).2 (Submodule.zero_mem _)
+  exact solenoidal_potential_split_unique hD hJ hs h0 (by rw [← heq, zero_add])
 
 /-- **The solenoidal part of a symmetric tensor is symmetric.** If `h` is a.e. symmetric, so is
 `h - dˢD`. -/
