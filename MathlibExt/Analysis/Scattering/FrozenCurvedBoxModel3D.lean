@@ -57,15 +57,38 @@ With `p = z₀ + d x₀` and a frame `O` with `O p = ‖p‖ e₂`:
 
 `modelConst α₀ A = gaussConst α₀ / 2 / √(1 + |A|²)`.
 
+## The global chart (R1's output for the box patching)
+
+Every box is measured in ONE chart: `u = scaled h c (framed O₀ x₀ d F)` with one frame `O₀` at
+the pole. A local frame `O` at a box centre `z₀` (with `O (z₀ + d x₀) = ‖z₀ + d x₀‖ e₂`) is used
+only to parametrise the tangent plane of the depth level there; the frozen model at `z₀` is
+written with the frame `globalA g O₀ O z₀`, the tangential `O₀`-coordinates of the `g(z₀)`-unit
+tangent vectors (`chartFrame_mulVec`), and the same bend `frozenBend`.
+
+* `frobSq_globalA_le`: `|globalA|² ≤ 2 / c₀` from `g ≥ c₀` alone, at every centre, for every
+  `O₀, O`. So `globalConst κ c₀ = gaussConst (κ/2) / 2 / √(1 + 2/c₀) ≤ modelConst (κ/2) (globalA …)`
+  (`globalConst_le_modelConst`) is one constant for all centres; no lower bound on `d` is used here
+  (the bound on `|globalA⁻¹|`, which needs the cap angle bounded, belongs to the remainder and
+  summing steps).
+* `exists_frozen_box_coercive_global` (**headline 4**, Schwartz) and
+  `exists_frozen_box_coercive_global_L2` (**headline 5**, the box bound `hbox` for a class `𝓑` of
+  box functions such as `χ_j G`, from `BoxRemainderBoundOn`, a HYPOTHESIS): one cut-off and the
+  constant `globalConst κ c₀ / 2` for every centre, on or off the pole. `BoxFun`'s `Mb` only bounds
+  the tangential extent of the support, so off-pole boxes are included.
+* `chart_chord`, `chart_chord_euclid` (the Euclidean check off the pole): a straight unit chord
+  from any centre is, in the global chart, exactly
+  `chart p + τ (globalA (cos θ, sin θ), 0) + (l τ + τ²/2) e₂`: the launch curve with bend `1/2`
+  and frame `globalA`; the tilt goes into the frame, not the bend.
+
 ## What is not proved
 
 * `BoxRemainderBound` / `BoxRemainderBoundL2` is NOT proved for any curved metric: it is the
   interface for R2 (curved minus model on one box). Passing R2's Schwartz bound to box functions
   needs the box form to be continuous in `L²`; that density step is not done here.
-* Uniformity in the box centre (R3): the constants `c₀, M, κ`, the bound on `‖p‖` and `|frozenA|`
-  are inputs. `FrozenMetricAt` is pointwise; deriving it from `CollarMetricBounds` (trilinearity of
-  `Dg`) is not done here.
-* The frame `O` is an input (`exists_frame` of #1589 gives one); the slope variable and the
+* Uniformity in the box centre (R3): the constants `c₀, M, κ` and the bound on `‖p‖` are inputs
+  (`|globalA|` is bounded by `c₀`, see above). `FrozenMetricAt` is pointwise; deriving it from
+  `CollarMetricBounds` (trilinearity of `Dg`) is not done here.
+* The frames `O₀, O` are inputs (`exists_frame` of #1589 gives one); the slope variable and the
   sphere-to-launch Jacobian of the curved cap form are R2's.
 * Nothing across boxes (R5).
 
@@ -911,6 +934,184 @@ theorem exists_frozen_box_coercive {c₀ M κ P : ℝ} (hc₀ : 0 < c₀) (hM : 
 end Model
 
 
+/-! ## The global chart -/
+
+section GlobalChart
+
+open MathlibExt.Analysis.Scattering.FlatCapRescalingToLaunchOp3D
+open scoped RealInnerProductSpace
+open Matrix
+
+/-- The matrix of the horizontal frame `(x, y) ↦ horizVec O A x y` in the tangential coordinates
+`(p₀, p₁)` of the global frame `O₀`. -/
+def chartFrame (O₀ O : E3 ≃ₗᵢ[ℝ] E3) (A : Matrix (Fin 2) (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+  !![O₀ (horizVec O A 1 0) 0, O₀ (horizVec O A 0 1) 0;
+    O₀ (horizVec O A 1 0) 1, O₀ (horizVec O A 0 1) 1]
+
+variable (g : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ) in
+/-- **The frozen frame in the global chart**: `A_j` of the global-chart interface. The local frame
+`O` at the centre `z₀` only parametrises the tangent plane of the depth level; `globalA (x, y)` is
+the tangential `O₀`-part of the `g(z₀)`-unit tangent vector `horizVec O (frozenA g O z₀) x y`. -/
+def globalA (O₀ O : E3 ≃ₗᵢ[ℝ] E3) (z₀ : E3) : Matrix (Fin 2) (Fin 2) ℝ :=
+  chartFrame O₀ O (frozenA g O z₀)
+
+/-- The constant of the global-chart box bound: uniform over centres and frames. -/
+def globalConst (κ c₀ : ℝ) : ℝ := gaussConst (κ / 2) / 2 / √(1 + 2 / c₀)
+
+variable {g : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ} {Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ}
+  {O₀ O : E3 ≃ₗᵢ[ℝ] E3} {x₀ z₀ : E3} {d c₀ M : ℝ}
+
+theorem horizVec_eq (O : E3 ≃ₗᵢ[ℝ] E3) (A : Matrix (Fin 2) (Fin 2) ℝ) (x y : ℝ) :
+    horizVec O A x y = x • horizVec O A 1 0 + y • horizVec O A 0 1 := by
+  simp only [horizVec, mul_one, mul_zero, add_zero, zero_add, smul_add, smul_smul]
+  module
+
+/-- `chartFrame` is the tangential `O₀`-part of the horizontal frame. -/
+theorem chartFrame_mulVec (O₀ O : E3 ≃ₗᵢ[ℝ] E3) (A : Matrix (Fin 2) (Fin 2) ℝ) (x y : ℝ) :
+    chartFrame O₀ O A 0 0 * x + chartFrame O₀ O A 0 1 * y = O₀ (horizVec O A x y) 0 ∧
+      chartFrame O₀ O A 1 0 * x + chartFrame O₀ O A 1 1 * y = O₀ (horizVec O A x y) 1 := by
+  rw [horizVec_eq O A x y]
+  simp only [map_add, map_smul, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, chartFrame,
+    Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.empty_val', Matrix.cons_val_fin_one]
+  constructor <;> ring
+
+theorem sq_add_sq_le_norm_sq (w : E3) : w 0 ^ 2 + w 1 ^ 2 ≤ ‖w‖ ^ 2 := by
+  rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_three]
+  simp only [Real.norm_eq_abs, sq_abs]
+  nlinarith [sq_nonneg (w 2)]
+
+theorem frobSq_chartFrame_le (O₀ O : E3 ≃ₗᵢ[ℝ] E3) (A : Matrix (Fin 2) (Fin 2) ℝ) :
+    frobSq (chartFrame O₀ O A) ≤ ‖horizVec O A 1 0‖ ^ 2 + ‖horizVec O A 0 1‖ ^ 2 := by
+  have h1 := sq_add_sq_le_norm_sq (O₀ (horizVec O A 1 0))
+  have h2 := sq_add_sq_le_norm_sq (O₀ (horizVec O A 0 1))
+  rw [LinearIsometryEquiv.norm_map] at h1 h2
+  simp only [frobSq, chartFrame, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.empty_val', Matrix.cons_val_fin_one]
+  linarith
+
+/-- **The global frame is bounded by the metric alone**: `|A_j|² ≤ 2 / c₀` at every centre, for
+every global frame `O₀` and local frame `O`. -/
+theorem frobSq_globalA_le (hg : FrozenMetricAt g Dg z₀ c₀ M) :
+    frobSq (globalA g O₀ O z₀) ≤ 2 / c₀ := by
+  have key : ∀ x y : ℝ, x ^ 2 + y ^ 2 = 1 →
+      ‖horizVec O (frozenA g O z₀) x y‖ ^ 2 ≤ 1 / c₀ := by
+    intro x y hxy
+    have h := hg.lower (horizVec O (frozenA g O z₀) x y)
+    rw [g_horizVec_frozenA hg, hxy] at h
+    rw [le_div_iff₀ hg.pos]; linarith
+  have h1 := key 1 0 (by norm_num)
+  have h2 := key 0 1 (by norm_num)
+  calc frobSq (globalA g O₀ O z₀) ≤ _ := frobSq_chartFrame_le O₀ O _
+    _ ≤ 1 / c₀ + 1 / c₀ := add_le_add h1 h2
+    _ = 2 / c₀ := by ring
+
+theorem globalConst_pos {κ c₀ : ℝ} (hκ : 0 < κ) (hc₀ : 0 < c₀) : 0 < globalConst κ c₀ := by
+  unfold globalConst; have := gaussConst_pos (half_pos hκ); positivity
+
+theorem globalConst_le_modelConst {κ c₀ : ℝ} (hκ : 0 < κ) {A : Matrix (Fin 2) (Fin 2) ℝ}
+    (hA : frobSq A ≤ 2 / c₀) : globalConst κ c₀ ≤ modelConst (κ / 2) A := by
+  have hF : 0 ≤ frobSq A := by unfold frobSq; positivity
+  have := gaussConst_pos (half_pos hκ)
+  unfold globalConst modelConst
+  gcongr
+
+/-- **The global-chart box bound (R1 headline 4, Schwartz form).** One cut-off `ψ` and one constant
+`globalConst κ c₀` for every box centre `z₀` and every global frame `O₀`: at a centre where the
+metric satisfies `FrozenMetricAt` and the depth level is strictly `g`-convex, the frozen model in
+the global chart, `launchOp (frozenBend …) ψ (globalA g O₀ O z₀)`, absorbs every remainder
+`ε ≤ globalConst κ c₀ / 2` (`BoxRemainderBound`, a HYPOTHESIS). -/
+theorem exists_frozen_box_coercive_global {c₀ M κ P : ℝ} (hc₀ : 0 < c₀) (hM : 0 ≤ M)
+    (hκ : 0 < κ) (hκP : κ / 2 ≤ bendUpper c₀ M P) :
+    ∃ S₀ : ℝ, ∀ S, S₀ ≤ S → ∃ ψ : ℝ → ℝ, ContDiff ℝ ∞ ψ ∧ (∀ l, 0 ≤ ψ l ∧ ψ l ≤ 1) ∧
+      (∀ l, |l| ≤ S → ψ l = 1) ∧ (∀ l, 2 * S ≤ |l| → ψ l = 0) ∧
+      ∀ (g : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ) (Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ)
+        (O₀ O : E3 ≃ₗᵢ[ℝ] E3) (x₀ : E3) (d : ℝ) (z₀ : E3), FrozenMetricAt g Dg z₀ c₀ M →
+        O (z₀ + d • x₀) = ‖z₀ + d • x₀‖ • EuclideanSpace.single 2 1 →
+        DLevelConvex g Dg (d • x₀) z₀ κ → ‖z₀ + d • x₀‖ ≤ P →
+        ∀ (Q : 𝓢(E3, ℂ) → ℝ) (ε : ℝ),
+          BoxRemainderBound Q (frozenBend g Dg O x₀ d z₀) ψ (globalA g O₀ O z₀) ε →
+          ε ≤ globalConst κ c₀ / 2 → ∀ u : 𝓢(E3, ℂ),
+            globalConst κ c₀ / 2 * ∫ ξ, ‖𝓕 (u : E3 → ℂ) ξ‖ ^ 2 / √(1 + ‖ξ‖ ^ 2) ≤ Q u := by
+  obtain ⟨S₀, hS₀⟩ := exists_launch_cutoff_elliptic (half_pos hκ) hκP
+  refine ⟨S₀, fun S hS => ?_⟩
+  obtain ⟨ψ, h1, h2, h3, h4, h5⟩ := hS₀ S hS
+  refine ⟨ψ, h1, h2, h3, h4, fun g Dg O₀ O x₀ d z₀ hg hO hconv hP Q ε hQ hε u => ?_⟩
+  have hb := bendBounds_frozenBend hg hO hκ hconv
+  have hb' : BendBounds (κ / 2) (bendUpper c₀ M P) (frozenBend g Dg O x₀ d z₀) :=
+    ⟨hb.pos, hb.cont, hb.lo, fun θ => (hb.hi θ).trans (bendUpper_mono hc₀ hM hP)⟩
+  have hX : 0 ≤ ∫ ξ, ‖𝓕 (u : E3 → ℂ) ξ‖ ^ 2 / √(1 + ‖ξ‖ ^ 2) :=
+    integral_nonneg fun ξ => by positivity
+  have hle := globalConst_le_modelConst (c₀ := c₀) hκ (frobSq_globalA_le (O₀ := O₀) (O := O) hg)
+  exact absorb hX ((mul_le_mul_of_nonneg_right hle hX).trans (h5 _ hb' _ u)) (hQ u) hε
+
+/-- **The box interface in the global chart (`L²` form).** For the box functions `F` of a class
+`𝓑` (e.g. `χ_j G`), the box form `Q` is within `ε` of the frozen model at the box centre, both on
+the profile `u = scaled h c (framed O₀ x₀ d F)` in the ONE global chart of the pole frame `O₀`.
+A HYPOTHESIS here. -/
+def BoxRemainderBoundOn (𝓑 : (E3 → ℝ) → Prop) (Q : (E3 → ℝ) → ℝ) (α ψ : ℝ → ℝ)
+    (A : Matrix (Fin 2) (Fin 2) ℝ) (O₀ : E3 ≃ₗᵢ[ℝ] E3) (x₀ : E3) (d h c ε : ℝ) : Prop :=
+  ∀ F, 𝓑 F →
+    |(h ^ 3)⁻¹ * Q F - (∫ ζ, conj (boxU h c O₀ x₀ d F ζ) *
+        launchOp α ψ A (boxU h c O₀ x₀ d F) ζ).re| ≤ ε * hNegHalfSq (boxU h c O₀ x₀ d F)
+
+/-- **The global-chart box bound for box functions (R1 headline 5, `hbox`).** One cut-off and one
+constant `globalConst κ c₀` for every centre `z₀`, every global frame `O₀` and every class `𝓑`:
+if the box form is within `ε ≤ globalConst κ c₀ / 2` of the frozen model at `z₀` written with
+`globalA` (`BoxRemainderBoundOn`, a HYPOTHESIS), then
+`globalConst κ c₀ / 2 · ‖u‖²_{H^{-1/2}} ≤ h⁻³ Q F` for every `F ∈ 𝓑` that is a box function
+(`BoxFun`: `Mb` only needs `Mb² h ≥` the tangential extent of the support, so off-pole boxes are
+included). -/
+theorem exists_frozen_box_coercive_global_L2 {c₀ M κ P : ℝ} (hc₀ : 0 < c₀) (hM : 0 ≤ M)
+    (hκ : 0 < κ) (hκP : κ / 2 ≤ bendUpper c₀ M P) :
+    ∃ S₀ : ℝ, ∀ S, S₀ ≤ S → ∃ ψ : ℝ → ℝ, ContDiff ℝ ∞ ψ ∧ (∀ l, 0 ≤ ψ l ∧ ψ l ≤ 1) ∧
+      (∀ l, |l| ≤ S → ψ l = 1) ∧ (∀ l, 2 * S ≤ |l| → ψ l = 0) ∧
+      ∀ (g : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ) (Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ)
+        (O₀ O : E3 ≃ₗᵢ[ℝ] E3) (x₀ : E3) (d : ℝ) (z₀ : E3), FrozenMetricAt g Dg z₀ c₀ M →
+        O (z₀ + d • x₀) = ‖z₀ + d • x₀‖ • EuclideanSpace.single 2 1 →
+        DLevelConvex g Dg (d • x₀) z₀ κ → ‖z₀ + d • x₀‖ ≤ P →
+        ∀ (𝓑 : (E3 → ℝ) → Prop) (Q : (E3 → ℝ) → ℝ) (h c Mb ρ₁ ε : ℝ),
+          0 < h → 0 ≤ d → 0 < ρ₁ → 0 ≤ Mb →
+          BoxRemainderBoundOn 𝓑 Q (frozenBend g Dg O x₀ d z₀) ψ (globalA g O₀ O z₀) O₀ x₀ d h c ε →
+          ε ≤ globalConst κ c₀ / 2 → ∀ F, 𝓑 F → BoxFun O₀ x₀ d h Mb ρ₁ F →
+            globalConst κ c₀ / 2 * hNegHalfSq (boxU h c O₀ x₀ d F) ≤ (h ^ 3)⁻¹ * Q F := by
+  obtain ⟨S₀, hS₀⟩ := exists_launch_cutoff_elliptic_L2 (half_pos hκ) hκP
+  refine ⟨S₀, fun S hS => ?_⟩
+  obtain ⟨ψ, h1, h2, h3, h4, h5⟩ := hS₀ S hS
+  refine ⟨ψ, h1, h2, h3, h4, fun g Dg O₀ O x₀ d z₀ hg hO hconv hP 𝓑 Q h c Mb ρ₁ ε hh hd hρ₁ hMb
+    hQ hε F h𝓑 hF => ?_⟩
+  have hb := bendBounds_frozenBend hg hO hκ hconv
+  have hb' : BendBounds (κ / 2) (bendUpper c₀ M P) (frozenBend g Dg O x₀ d z₀) :=
+    ⟨hb.pos, hb.cont, hb.lo, fun θ => (hb.hi θ).trans (bendUpper_mono hc₀ hM hP)⟩
+  have hu := memLp_boxU (c := c) hh hd hρ₁ hMb hF
+  have hX := hNegHalfSq_nonneg (boxU h c O₀ x₀ d F)
+  have hle := globalConst_le_modelConst (c₀ := c₀) hκ (frobSq_globalA_le (O₀ := O₀) (O := O) hg)
+  exact absorb hX ((mul_le_mul_of_nonneg_right hle hX).trans (h5 _ hb' _ _ hu)) (hQ F h𝓑) hε
+
+/-- **A straight chord in the global chart** (`chart` of #1589): `p + √h τ w` with `‖w‖ = 1` is
+`chart p + τ (w₀, w₁, 0) + (l τ + τ² / 2) e₂` with slope `l = ⟪p, w⟫ / √h`, at every centre `p`,
+on or off the pole. -/
+theorem chart_chord {h c : ℝ} (hh : 0 < h) (p w : E3) (hw : ‖w‖ = 1) (τ : ℝ) :
+    chart h c (p + (√h * τ) • w) = chart h c p + τ • !₂[w 0, w 1, 0] +
+      (⟪p, w⟫ / √h * τ + τ ^ 2 / 2) • EuclideanSpace.single 2 1 := by
+  have hs : √h ^ 2 = h := Real.sq_sqrt hh.le
+  have hs0 : √h ≠ 0 := (Real.sqrt_pos.2 hh).ne'
+  have hn : ‖p + (√h * τ) • w‖ ^ 2 = ‖p‖ ^ 2 + 2 * (√h * τ) * ⟪p, w⟫ + (√h * τ) ^ 2 := by
+    rw [norm_add_sq_real, norm_smul, inner_smul_right, hw, Real.norm_eq_abs, mul_one, sq_abs]
+    ring
+  ext i
+  fin_cases i
+  · simp [chart]; field_simp
+  · simp [chart]; field_simp
+  · simp only [chart, Fin.reduceFinMk, Fin.isValue, PiLp.add_apply, PiLp.smul_apply,
+      smul_eq_mul, hn]
+    simp
+    field_simp
+    linear_combination (2 * τ * ⟪p, w⟫ + √h * τ ^ 2) * hs
+
+end GlobalChart
+
+
 /-! ## The Euclidean instance -/
 
 section Euclid
@@ -967,5 +1168,40 @@ theorem dLevelConvex_euclid (c z₀ : E3) : DLevelConvex euclidG euclidDg c z₀
   rw [real_inner_self_eq_norm_sq]
 
 end Euclid
+
+section EuclidChord
+
+open MathlibExt.Analysis.Scattering.FlatCapRescalingToLaunchOp3D
+open MathlibExt.Analysis.Scattering.FlatCapLineForm3D
+open scoped RealInnerProductSpace
+
+/-- **The Euclidean check in the global chart, at any centre.** The unit chord from the centre
+`p = O₀ (z₀ + d x₀)` in the frozen direction `θ` is, in the ONE chart of `O₀`, exactly the
+launch curve `chart p + τ (globalA (cos θ, sin θ), 0) + (l τ + α τ²) e₂` with bend
+`α = frozenBend … θ = 1/2` and frame `globalA euclidG O₀ O z₀`: the tilt of an off-pole centre goes
+entirely into the frame, not into the bend. -/
+theorem chart_chord_euclid {h c : ℝ} (hh : 0 < h) (O₀ O : E3 ≃ₗᵢ[ℝ] E3) (x₀ : E3) (d : ℝ)
+    (z₀ : E3) (θ τ : ℝ) :
+    chart h c (O₀ (z₀ + d • x₀) +
+        (√h * τ) • O₀ (horizVec O (frozenA euclidG O z₀) (Real.cos θ) (Real.sin θ))) =
+      chart h c (O₀ (z₀ + d • x₀)) +
+        τ • !₂[globalA euclidG O₀ O z₀ 0 0 * Real.cos θ + globalA euclidG O₀ O z₀ 0 1 * Real.sin θ,
+          globalA euclidG O₀ O z₀ 1 0 * Real.cos θ + globalA euclidG O₀ O z₀ 1 1 * Real.sin θ, 0] +
+        (⟪O₀ (z₀ + d • x₀), O₀ (horizVec O (frozenA euclidG O z₀) (Real.cos θ) (Real.sin θ))⟫ /
+            √h * τ + frozenBend euclidG euclidDg O x₀ d z₀ θ * τ ^ 2) •
+          EuclideanSpace.single 2 1 := by
+  have h2 : ‖O₀ (horizVec O (frozenA euclidG O z₀) (Real.cos θ) (Real.sin θ))‖ ^ 2 = 1 := by
+    rw [LinearIsometryEquiv.norm_map, frozenA_euclid]
+    have := norm_comb_sq O (Real.cos θ) (Real.sin θ)
+    simp only [horizVec, Matrix.one_apply_eq, Matrix.one_apply_ne (by decide : (0 : Fin 2) ≠ 1),
+      Matrix.one_apply_ne (by decide : (1 : Fin 2) ≠ 0), one_mul, zero_mul, add_zero, zero_add]
+    rw [this, Real.cos_sq_add_sin_sq]
+  have hv : ‖O₀ (horizVec O (frozenA euclidG O z₀) (Real.cos θ) (Real.sin θ))‖ = 1 :=
+    (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h2
+  obtain ⟨e0, e1⟩ := chartFrame_mulVec O₀ O (frozenA euclidG O z₀) (Real.cos θ) (Real.sin θ)
+  rw [chart_chord hh _ _ hv, frozenBend_euclid, globalA, e0, e1]
+  congr 2; ring
+
+end EuclidChord
 
 end MathlibExt.Analysis.Scattering.FrozenCurvedBoxModel3D

@@ -66,6 +66,51 @@ example : ∃ S₀ : ℝ, ∀ S, S₀ ≤ S → ∃ ψ : ℝ → ℝ, ∀ (O : E
   norm_num at this ⊢
   exact this
 
+/-! ## The global chart: an off-pole Euclidean instance -/
+
+/-- Off the pole: the centre `p = (3, 0, 4)` is tilted, the unit chord direction
+`w = (4/5, 0, -3/5)` is tangent to its level (`⟪p, w⟫ = 0`). In the global chart the chord is the
+launch curve with bend `1/2` (the `τ² / 2`) and tangential frame `(4/5, 0) ≠ (1, 0)`: the tilt is in
+the frame, not the bend. -/
+example {h c τ : ℝ} (hh : 0 < h) :
+    chart h c (!₂[3, 0, 4] + (√h * τ) • !₂[4 / 5, 0, -3 / 5]) =
+      chart h c !₂[3, 0, 4] + τ • !₂[4 / 5, 0, 0] + (τ ^ 2 / 2) • EuclideanSpace.single 2 1 := by
+  have hw : ‖(!₂[4 / 5, 0, -3 / 5] : E3)‖ = 1 := by
+    rw [EuclideanSpace.norm_eq, Fin.sum_univ_three]
+    norm_num
+  rw [chart_chord hh _ _ hw]
+  have hi : inner ℝ (!₂[3, 0, 4] : E3) !₂[4 / 5, 0, -3 / 5] = 0 := by
+    simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct, Fin.sum_univ_three]; norm_num
+  rw [hi]; simp
+
+/-- The Euclidean global frame is bounded by `2` at every centre and for every pair of frames. -/
+example (O₀ O : E3 ≃ₗᵢ[ℝ] E3) (z₀ : E3) :
+    MathlibExt.Analysis.Scattering.FixedLambdaAnisoCutoffScalarNormal3D.frobSq (globalA euclidG O₀ O z₀) ≤ 2 := by
+  simpa using frobSq_globalA_le (O₀ := O₀) (O := O) (frozenMetricAt_euclid z₀)
+
+/-- Headline 5 used on the Euclidean metric, in one global chart `O₀`, at ANY centre `z₀` with a
+local frame, with the exact model as the box form (`ε = 0`). -/
+example : ∃ S₀ : ℝ, ∀ S, S₀ ≤ S → ∃ ψ : ℝ → ℝ, ∀ (O₀ O : E3 ≃ₗᵢ[ℝ] E3) (x₀ z₀ : E3) (d h c Mb ρ₁ : ℝ),
+    O (z₀ + d • x₀) = ‖z₀ + d • x₀‖ • EuclideanSpace.single 2 1 → ‖z₀ + d • x₀‖ ≤ 1 →
+    0 < h → 0 ≤ d → 0 < ρ₁ → 0 ≤ Mb → ∀ F, BoxFun O₀ x₀ d h Mb ρ₁ F →
+      globalConst 1 1 / 2 * hNegHalfSq (boxU h c O₀ x₀ d F) ≤
+        (∫ ζ, conj (boxU h c O₀ x₀ d F ζ) * launchOp (frozenBend euclidG euclidDg O x₀ d z₀) ψ
+          (globalA euclidG O₀ O z₀) (boxU h c O₀ x₀ d F) ζ).re := by
+  obtain ⟨S₀, hS₀⟩ := exists_frozen_box_coercive_global_L2 (c₀ := 1) (M := 0) (κ := 1) (P := 1)
+    one_pos le_rfl one_pos (by norm_num [bendUpper])
+  refine ⟨S₀, fun S hS => ?_⟩
+  obtain ⟨ψ, -, -, -, -, H⟩ := hS₀ S hS
+  refine ⟨ψ, fun O₀ O x₀ z₀ d h c Mb ρ₁ hO hp hh hd hρ₁ hMb F hF => ?_⟩
+  have hh3 : h ^ 3 ≠ 0 := pow_ne_zero 3 hh.ne'
+  have := H euclidG euclidDg O₀ O x₀ d z₀ (frozenMetricAt_euclid z₀) hO
+    (dLevelConvex_euclid (d • x₀) z₀) hp (fun _ => True)
+    (fun G => h ^ 3 * (∫ ζ, conj (boxU h c O₀ x₀ d G ζ) *
+      launchOp (frozenBend euclidG euclidDg O x₀ d z₀) ψ (globalA euclidG O₀ O z₀)
+        (boxU h c O₀ x₀ d G) ζ).re) h c Mb ρ₁ 0 hh hd hρ₁ hMb
+    (fun G _ => by simp [inv_mul_cancel_left₀ hh3])
+    (by have := globalConst_pos (c₀ := 1) one_pos one_pos; linarith) F trivial hF
+  rwa [inv_mul_cancel_left₀ hh3] at this
+
 /-! ## Axiom guards -/
 
 /-- info: 'MathlibExt.Analysis.Scattering.FrozenCurvedBoxModel3D.exists_launch_cutoff_elliptic_L2' depends on axioms:
@@ -122,3 +167,23 @@ example : ∃ S₀ : ℝ, ∀ S, S₀ ≤ S → ∃ ψ : ℝ → ℝ, ∀ (O : E
 [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms frozenBend_euclid
+
+/-- info: 'MathlibExt.Analysis.Scattering.FrozenCurvedBoxModel3D.frobSq_globalA_le' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms frobSq_globalA_le
+
+/-- info: 'MathlibExt.Analysis.Scattering.FrozenCurvedBoxModel3D.exists_frozen_box_coercive_global' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_frozen_box_coercive_global
+
+/-- info: 'MathlibExt.Analysis.Scattering.FrozenCurvedBoxModel3D.exists_frozen_box_coercive_global_L2' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_frozen_box_coercive_global_L2
+
+/-- info: 'MathlibExt.Analysis.Scattering.FrozenCurvedBoxModel3D.chart_chord_euclid' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms chart_chord_euclid
