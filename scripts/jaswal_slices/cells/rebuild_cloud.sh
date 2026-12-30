@@ -65,7 +65,10 @@ grep -v '^#' "$RUNS/SWEEP_QUEUE.tsv" | while IFS=$'\t' read -r n rel sl ty br co
   # the count (find over the whole folder, ~5 min) is shared in g4/bigcell/FOLDER_ENTRIES "<entries> <epoch>": a
   # count under 20 min old is reused, else this box counts and writes it
   while :; do EF=$G4/bigcell/FOLDER_ENTRIES; read -r ne et < "$EF" 2>/dev/null
-    if [ -z "${et:-}" ] || [ $(( $(date +%s) - et )) -gt ${ENTRY_FRESH:-1200} ]; then ne=$(find /mnt/project-files/ 2>/dev/null | wc -l)
+    # a count with over 2,000 entries free stays good for 2 h (a batch adds at most ~20), else 20 min (12-30: the
+    # ~5 min count ran before every batch on every box)
+    fr=${ENTRY_FRESH:-1200}; [ -n "${ne:-}" ] && [ $(( ${ENTRY_CAP:-50000} - ne )) -gt 2000 ] && fr=${ENTRY_FRESH_FAR:-7200}
+    if [ -z "${et:-}" ] || [ $(( $(date +%s) - et )) -gt $fr ]; then ne=$(find /mnt/project-files/ 2>/dev/null | wc -l)
       [ "$ne" -gt 1000 ] && echo "$ne $(date +%s)" > "$EF.$$" && mv -f "$EF.$$" "$EF"; fi
     [ "$ne" -gt 1000 ] || { echo "[$(date -u +%FT%TZ)] $OWNER: entry count failed ($ne), waiting"; sleep 60; continue; }
     [ $(( ${ENTRY_CAP:-50000} - ne )) -ge ${ENTRY_MIN_FREE:-100} ] && break
