@@ -62,6 +62,72 @@ example : ∃ (T : E3 → ℝ) (T' : E3 → (E3 →L[ℝ] ℝ)) (τ τ₁ : E3 �
   · exact (continuous_norm.pow 2 |>.mul hcont.norm).integrable_of_hasCompactSupport
       hcs.norm.mul_left
 
+/-- `yⁿ e^{-y} ≤ 2ⁿ n! e^{-y/2}`. -/
+theorem pow_mul_exp_le (n : ℕ) {y : ℝ} (hy : 0 ≤ y) :
+    y ^ n * Real.exp (-y) ≤ 2 ^ n * n.factorial * Real.exp (-(y / 2)) := by
+  have h := Real.pow_div_factorial_le_exp (x := y / 2) (by positivity) n
+  have hf : (0 : ℝ) < n.factorial := by exact_mod_cast n.factorial_pos
+  rw [div_le_iff₀ hf, div_pow, div_le_iff₀ (by positivity)] at h
+  have e : Real.exp (-y) * Real.exp (y / 2) = Real.exp (-(y / 2)) := by
+    rw [← Real.exp_add]; ring_nf
+  have he := Real.exp_pos (-y)
+  calc y ^ n * Real.exp (-y) ≤ Real.exp (y / 2) * n.factorial * 2 ^ n * Real.exp (-y) :=
+        mul_le_mul_of_nonneg_right h he.le
+    _ = 2 ^ n * n.factorial * (Real.exp (-y) * Real.exp (y / 2)) := by ring
+    _ = _ := by rw [e]
+
+/-- The Gaussian `e^{-‖z‖²/2}` is integrable on `ℝ³`. -/
+theorem integrable_gauss_half : Integrable fun z : E3 => Real.exp (-(‖z‖ ^ 2 / 2)) := by
+  have h := GaussianFourier.integrable_cexp_neg_mul_sq_norm_add (V := E3) (b := (1 / 2 : ℂ))
+    (by norm_num) 0 0
+  refine (h.norm).congr (Filter.Eventually.of_forall fun z => ?_)
+  simp only [inner_zero_left, zero_mul, add_zero, Complex.norm_exp]
+  congr 1
+  have e : ((‖z‖ : ℂ) ^ 2).re = ‖z‖ ^ 2 := by norm_cast
+  simp [e]; ring
+
+/-- Even moments of `e^{-‖z‖²}` are integrable. -/
+theorem integrable_pow_mul_gauss (n : ℕ) :
+    Integrable fun z : E3 => ‖z‖ ^ (2 * n) * Real.exp (-‖z‖ ^ 2) := by
+  refine (integrable_gauss_half.const_mul (2 ^ n * n.factorial)).mono'
+    (by fun_prop) (Filter.Eventually.of_forall fun z => ?_)
+  rw [Real.norm_eq_abs, abs_of_nonneg (by positivity), pow_mul]
+  exact pow_mul_exp_le n (by positivity)
+
+/-- A `TransTail` with a Gaussian tail, which never vanishes: `T = e^{-‖z‖²}`. -/
+example : TransTail (fun z : E3 => Real.exp (-‖z‖ ^ 2))
+    (fun z => Real.exp (-‖z‖ ^ 2) • -((2 : ℝ) • innerSL ℝ z))
+    (fun z => Real.exp (-‖z‖ ^ 2)) (fun z => 2 * ‖z‖ * Real.exp (-‖z‖ ^ 2)) where
+  meas := by fun_prop
+  meas' v := by
+    simp only [smul_apply, neg_apply, smul_eq_mul, innerSL_apply_apply]
+    fun_prop
+  deriv z := by
+    refine ((hasStrictFDerivAt_norm_sq z).hasFDerivAt.neg).exp.congr_fderiv ?_
+    ext v; simp
+  le z := by rw [abs_of_pos (Real.exp_pos _)]
+  le' z := by
+    rw [norm_smul, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), norm_neg, norm_smul,
+      innerSL_apply_norm, Real.norm_two]
+    ring_nf; exact le_rfl
+  int₂ := by simpa using integrable_pow_mul_gauss 1
+  int₁ := by
+    refine ((integrable_pow_mul_gauss 0).add (integrable_pow_mul_gauss 1)).mono' (by fun_prop)
+      (Filter.Eventually.of_forall fun z => ?_)
+    rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+    simp only [mul_zero, pow_zero, one_mul, mul_one, Pi.add_apply]
+    nlinarith [Real.exp_pos (-‖z‖ ^ 2), sq_nonneg (‖z‖ - 1), norm_nonneg z]
+  int₂' := by
+    refine (((integrable_pow_mul_gauss 1).add (integrable_pow_mul_gauss 2)).const_mul 2).mono'
+      (by fun_prop) (Filter.Eventually.of_forall fun z => ?_)
+    rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+    simp only [Pi.add_apply]
+    have hz := norm_nonneg z
+    have he := Real.exp_pos (-‖z‖ ^ 2)
+    have key := mul_nonneg (mul_nonneg (sq_nonneg ‖z‖) (add_nonneg (sq_nonneg (‖z‖ - 1)) hz)) he.le
+    norm_num only at key ⊢
+    nlinarith [key]
+
 /-! ## Controls -/
 
 /-- `TransAmp` asks for compact support: the constant amplitude `1` fails it. -/

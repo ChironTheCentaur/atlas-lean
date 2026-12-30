@@ -33,6 +33,9 @@ Gaussian tails. This file gives the two pieces such a kernel splits into.
   `(√λ m₂ / 2 + m₁ + m₂' / 2) (K² / M²) ∫ |𝓕 f|² / √(λ + π²|ξ|²)`.
 * `abs_re_inner_add_le`: the two bounds add.
 
+Both constants grow like `√λ` (the `L²` part of the `H^{-1/2}` weight `√(λ + π²|ξ|²)`). An
+absorption that needs `λ` large must take `M` large in step with `√λ`.
+
 ## What is not proved
 
 * No kernel of this project is shown to satisfy `TransAmp` or `TransTail` here. For #1573's
