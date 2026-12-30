@@ -243,17 +243,19 @@ def chordTransform (g₁ : Form3D) (DΦ₂ : E3 × E3 → ℝ → (E3 × E3) →
 
 /-- **Named hypothesis.** Injectivity of the linear weighted transform on gradient fields in a
 collar of positive depth below every level, for the weight `DΦ₂` of this very pair (the local
-statement of Stefanov–Uhlmann–Vasy: some `δ > 0`, no constant). Strict `g₁`-convexity of the levels
-and the smoothness of the weight enter only here. Not proved for any metric in this file. -/
+statement of Stefanov–Uhlmann–Vasy: some `δ > 0`, no constant). The data are taken on chords
+staying above depth `δ`, and the conclusion may hold on a thinner collar of depth `δ' ≤ δ`.
+Strict `g₁`-convexity of the levels and the smoothness of the weight enter only here. Not proved for any metric in this file. -/
 def CollarGradInjectivity (g₁ : Form3D) (Dg₁ : E3 → E3 → E3 → E3 →L[ℝ] ℝ)
     (DΦ₂ : E3 × E3 → ℝ → (E3 × E3) →L[ℝ] (E3 × E3)) (r₀ R : ℝ) : Prop :=
-  ∀ r_c ∈ Ioc r₀ R, ∃ δ > 0, ∀ (h : E3 → ℝ) (w : E3 → E3), ContDiff ℝ 1 h →
+  ∀ r_c ∈ Ioc r₀ R, ∃ δ > 0, ∃ δ' ∈ Ioc 0 δ, ∀ (h : E3 → ℝ) (w : E3 → E3),
+    ContDiff ℝ 1 h →
     (∀ z, r_c ≤ ‖z‖ → h z = 0) →
     (∀ x ∈ outerShell3D r₀ R, ∀ u, g₁ x (w x) u = fderiv ℝ h x u) →
     (∀ (γ γ' γ'' : ℝ → E3) (T : ℝ), IsUnitShellGeodesic3D g₁ Dg₁ γ γ' γ'' r₀ R T →
       ‖γ (-T)‖ = R → ‖γ T‖ = R → (∀ t ∈ Icc (-T) T, r_c - δ ≤ ‖γ t‖) →
       chordTransform g₁ DΦ₂ w γ γ' T = 0) →
-    ∀ x ∈ outerShell3D r₀ R, r_c - δ ≤ ‖x‖ → ‖x‖ ≤ r_c → w x = 0
+    ∀ x ∈ outerShell3D r₀ R, r_c - δ' ≤ ‖x‖ → ‖x‖ ≤ r_c → w x = 0
 
 /-- `s ↦ s - T` maps `[0, 2T]` onto `[-T, T]`. -/
 lemma shift_mapsTo {T : ℝ} : MapsTo (fun s : ℝ => s - T) (Icc 0 (2 * T)) (Icc (-T) T) :=
@@ -379,7 +381,7 @@ theorem conditional_conformal_outer_shell_rigidity_linear_3D {f : E3 → ℝ} {g
         rcases le_total ‖z‖ R with h1 | h1
         · exact hprev z ⟨(hr.1.trans hz).le, h1⟩ hz
         · exact hout z h1) hz
-  obtain ⟨δ, hδ, hstep⟩ := hinj r hr
+  obtain ⟨δ₀, -, δ, ⟨hδ, -⟩, hstep⟩ := hinj r hr
   have hwz := hstep f w hf hvan hw fun γ γ' γ'' T hγ h1 h2 _ =>
     chordTransform_grad_eq_zero hR hc₀ hg₁ hg₂ hfd F hlens hw hγ h1 h2
   have hcol : ∀ x ∈ outerShell3D r₀ R, r - δ < ‖x‖ → f x = 0 := by
