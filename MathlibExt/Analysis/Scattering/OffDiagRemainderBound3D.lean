@@ -25,13 +25,16 @@ This file proves that hypothesis for the off-diagonal operators of #1550,
   `(x, y) ↦ c(y, x)` are both `OffDiagAmplitude`s with constants `C₀, C₁, D` (so `c` is `C¹`
   off the diagonal in **both** variables), then `RemainderBound R R' ε` holds with `R` the
   operator of `c`, `R'` the operator of its transpose (its `L²` adjoint) and
-  `ε = 4 π D √((D C₀)² + 3 (C₁ + 2 C₀)² / 4) = O(D)`.
+  `ε = 4 π D √((D C₀)² + 3 (C₁ + 2 C₀)² / 4)`. This is `O(D)` only at fixed `C₁`: after
+  localising with a cut-off of gradient `M / D`, `C₁` grows like `M C₀ / D`
+  (`offDiagAmplitude_cutAmp`'s `C₁ + 4 M C₀`), so then `ε = O(1)`, not small.
 
 ## Scope
 
 * The adjoint needs the derivative of `c` in its **second** variable, through the transposed
   amplitude `h₂`; #1550's one-sided `abs_re_inner_le` already asks for the same `h₂`.
 * `OffDiagAmplitude` has support `|x - y| < D` only: one localisation scale, no sum over balls.
+* The transpose carries the same constants `C₀, C₁, D`, as #1550's `inner_op_transpose` asks.
 * Neither #1550's operators nor this file identifies any operator as the curved-minus-frozen
   remainder of a lens cap: this is the model statement that such remainders satisfy the
   hypothesis, not a theorem about caps. #1575's series operators (F3) are not covered.
@@ -130,7 +133,7 @@ theorem offDiag_halfW_bound (h : OffDiagAmplitude c c' C₀ C₁ D) (u : L2) :
 
 /-- **F2.** If `c` and its transpose are off-diagonal amplitudes with the same constants, the
 operator of `c` and its `L²` adjoint (the operator of the transpose) satisfy #1577's
-`RemainderBound` with `ε = eps C₀ C₁ D = O(D)`. -/
+`RemainderBound` with `ε = eps C₀ C₁ D` (`O(D)` at fixed `C₁` only, see the module doc). -/
 theorem offDiag_remainderBound {c₂' : E3 → E3 → (E3 →L[ℝ] ℝ)} (h : OffDiagAmplitude c c' C₀ C₁ D)
     (h₂ : OffDiagAmplitude (fun x y => c y x) c₂' C₀ C₁ D) :
     RemainderBound h.op.toLinearMap h₂.op.toLinearMap (eps C₀ C₁ D) where

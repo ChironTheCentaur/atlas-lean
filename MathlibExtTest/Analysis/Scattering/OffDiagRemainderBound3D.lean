@@ -58,9 +58,11 @@ lemma exists_cutoff : ∃ χ : E3 → ℝ, ∃ M : ℝ, (∀ x ∈ closedBall (0
 
 /-- **Non-vacuity: the hypothesis of #1577 holds for a concrete nonzero kernel.** The cut-off
 flat amplitude `χ(x) χ(y) |x - y|` (`χ = 1` on the unit ball) gives an operator `R` with that
-kernel and an operator `R'` such that `RemainderBound R R' ε`. -/
-example : ∃ χ : E3 → ℝ, (∀ x ∈ closedBall (0 : E3) 1, χ x = 1) ∧
-    ∃ (R R' : L2 →L[ℂ] L2) (ε : ℝ),
+kernel and an operator `R'` such that `RemainderBound R R' ε`, with the explicit
+`ε = eps 1 (2 + 4 M) 9`, `M` the cut-off's gradient constant. The amplitude is symmetric, so
+this does not exercise a transpose different from `c`. -/
+example : ∃ χ : E3 → ℝ, (∀ x ∈ closedBall (0 : E3) 1, χ x = 1) ∧ ∃ M : ℝ, 0 ≤ M ∧
+    ∃ (R R' : L2 →L[ℂ] L2) (ε : ℝ), ε = eps 1 (2 + 4 * M * 1) (3 * 3) ∧
       (∀ u : L2, R u =ᵐ[volume]
         fun x => ∫ y, ((χ x * χ y * flatAmp (x, y) * (‖x - y‖ ^ 2)⁻¹ : ℝ) : ℂ) * u y) ∧
       RemainderBound R.toLinearMap R'.toLinearMap ε := by
@@ -68,7 +70,7 @@ example : ∃ χ : E3 → ℝ, (∀ x ∈ closedBall (0 : E3) 1, χ x = 1) ∧
   obtain ⟨⟨c', h⟩, ⟨c₂', h₂⟩⟩ := offDiagAmplitude_cutAmp (χ := χ) (a := flatAmp) (z₀ := 0)
     (C₀ := 1) (C₁ := 2) (L := 3) (M := M) (by norm_num) zero_le_one zero_le_two hM hχ hχ1 hχ' hs
     fun p _ _ hp => flatAmp_spec hp
-  refine ⟨χ, h1, h.op, h₂.op, _, fun u => (h.op_ae u).trans (Eventually.of_forall fun x => ?_),
+  refine ⟨χ, h1, M, hM, h.op, h₂.op, _, rfl, fun u => (h.op_ae u).trans (Eventually.of_forall fun x => ?_),
     offDiag_remainderBound h h₂⟩
   refine integral_congr_ae (Eventually.of_forall fun y => ?_)
   by_cases hxy : x = y
