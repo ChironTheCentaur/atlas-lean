@@ -12,26 +12,30 @@ public import MathlibExt.Analysis.Scattering.SmoothKernelHalfSobolev3D
 # Kernels `O(|x - y|⁻¹)` with exponential decay are small in `H^{-1/2}` (BR-13a-1)
 
 Let `k(x, y)` be a real kernel on `ℝ³ × ℝ³`, `C¹` off the diagonal, with
-`|k| ≤ A e^{-|x-y|} |x - y|⁻¹` and `|Dk| ≤ A e^{-|x-y|} |x - y|⁻²`. Its form is bounded by the
-`H^{-1/2}` norm, `|∬ k(x, y) u(x) u(y)| ≤ C A ∫ |𝓕u|² / √(λ + π²|ξ|²)`, with `C` depending on `λ`
-only. The kernel need not have compact support and need not be translation invariant, so the
-bound holds on a region of any size with one constant.
+`|k| ≤ A e^{-c|x-y|} |x - y|⁻¹` and `|Dk| ≤ A e^{-c|x-y|} |x - y|⁻²`, `c > 0`. Its form is bounded
+by the `H^{-1/2}` norm, `|∬ k(x, y) u(x) v(y)| ≤ C A (N(u) + N(v))` with
+`N(u) = ∫ |𝓕u|² / √(λ + π²|ξ|²)` and `C` depending on `λ` and `c` only. The kernel need not be
+symmetric, have compact support or be translation invariant, so the bound holds on a region of any
+size with one constant.
 
 `OffDiagonalSchurL2Global3D` treats kernels with support in `|x - y| < D`, with a constant that
 grows with `D`; `SmoothKernelHalfSobolev3D` treats kernels that are `C¹` on the diagonal. The proof
-splits `k` with a smooth cut-off in `|x - y|` and applies one theorem to each part.
+splits `k` with a smooth cut-off in `|x - y|` and uses the operator bounds of the two parts. A
+kernel that is not symmetric is handled through `(T + Tᵗ)/2` and `i(T - Tᵗ)/2`, two functions by
+polarization, and a rate `c` by the dilation `x ↦ c x`.
 
 ## Main results
 
-* `DecayKernel k A`: the hypotheses.
-* `exists_schwartz_bound`: the bound for Schwartz functions.
-* `exists_L2_bound`: the bound for `u ∈ L²`, by density.
-* `exists_form_bound`: the bound for complex `u ∈ L¹ ∩ L²`, with the Fourier integral.
-* `exists_real_form_bound`: the same for real `u`.
+* `RateKernel c k A`: the hypotheses; `DecayKernel k A` is the case `c = 1`.
+* `norm_inner_le_of_transpose`: the `H^{-1/2}` form bound for an operator and its transpose.
+* `exists_L2_bound`, `exists_L2_bilin_bound`: the bound for `c = 1` on `L²`, for one function and
+  for two.
+* `exists_real_form_bound`: the case `c = 1` for real `u, v ∈ L¹ ∩ L²`, with the Fourier integral.
+* `exists_rate_form_bound`: the same for every rate `c > 0`.
 
 ## What is not proved
 
-No kernel of a curved cap form is shown to satisfy `DecayKernel` here. The constant is not explicit.
+No kernel of a curved cap form is shown to satisfy `RateKernel` here. The constant is not explicit.
 
 ## References
 
@@ -54,9 +58,10 @@ open MathlibExt.Analysis.Scattering.HalfSobolevDomainWiring3D
 open MathlibExt.Analysis.Scattering.OffDiagonalSchurL2Global3D
 open MathlibExt.Analysis.Scattering.SmoothKernelHalfSobolev3D
 open MathlibExt.Analysis.Scattering.FourierPlancherelL1L2
+open MathlibExt.Analysis.Scattering.WeakDerivToFourierH1_3D
 open MathlibExt.Analysis.Scattering.DiagonalVanishingKernelL2ToH1_3D (kerE)
 open MeasureTheory Real SchwartzMap Filter Topology
-open scoped ComplexInnerProductSpace ComplexConjugate
+open scoped ComplexInnerProductSpace ComplexConjugate LineDeriv
 
 local notation "L2" => Lp (α := E3) ℂ 2
 
@@ -352,15 +357,15 @@ theorem ae_ne : ∀ᵐ p : E3 × E3 ∂(volume.prod volume), p.1 ≠ p.2 := by
 
 /-- The form of the kernel on `L²`: integrability and the splitting into two operators. -/
 theorem form_split (hk : DecayKernel k A) {M : ℝ} (hM0 : 0 ≤ M) (hM : ∀ t, |deriv cut t| ≤ M)
-    (u : L2) :
-    Integrable (formFun (fun x y => k (x, y)) u u) (volume.prod volume) ∧
-      ∫ p, formFun (fun x y => k (x, y)) u u p ∂(volume.prod volume) =
-        ⟪(offDiag_nearAmp hk hM0 hM).op u, u⟫ + ⟪(smooth_farKer hk hM0 hM).op u, u⟫ := by
-  have i1 := ((offDiag_nearAmp hk hM0 hM).schur.form_bound u u).1
-  have i2 := ((smooth_farKer hk hM0 hM).schur.form_bound u u).1
-  have e : formFun (fun x y => k (x, y)) u u =ᵐ[volume.prod volume] fun p =>
-      formFun (kerE (fun x y => nearAmp k (x, y)) 0) u u p +
-        formFun (fun x y => farKer k (x, y)) u u p := by
+    (u w : L2) :
+    Integrable (formFun (fun x y => k (x, y)) u w) (volume.prod volume) ∧
+      ∫ p, formFun (fun x y => k (x, y)) u w p ∂(volume.prod volume) =
+        ⟪(offDiag_nearAmp hk hM0 hM).op u, w⟫ + ⟪(smooth_farKer hk hM0 hM).op u, w⟫ := by
+  have i1 := ((offDiag_nearAmp hk hM0 hM).schur.form_bound u w).1
+  have i2 := ((smooth_farKer hk hM0 hM).schur.form_bound u w).1
+  have e : formFun (fun x y => k (x, y)) u w =ᵐ[volume.prod volume] fun p =>
+      formFun (kerE (fun x y => nearAmp k (x, y)) 0) u w p +
+        formFun (fun x y => farKer k (x, y)) u w p := by
     filter_upwards [ae_ne] with p hp
     simp only [formFun]
     rw [show k (p.1, p.2) = _ from split_eq k hp]
@@ -369,37 +374,166 @@ theorem form_split (hk : DecayKernel k A) {M : ℝ} (hM0 : 0 ≤ M) (hM : ∀ t,
   rw [integral_congr_ae e, integral_add i1 i2, OffDiagAmplitude.op, SmoothKernel.op,
     SchurKernel.inner_op, SchurKernel.inner_op]
 
+theorem norm_le_of_parts {x y : ℂ} {B : ℝ} (h1 : ‖conj (2⁻¹ : ℂ) * (x + y)‖ ≤ B)
+    (h2 : ‖conj (Complex.I / 2 : ℂ) * (x - y)‖ ≤ B) : ‖x‖ ≤ 2 * B := by
+  have a1 : ‖conj (2⁻¹ : ℂ)‖ = 2⁻¹ := by rw [Complex.norm_conj]; simp
+  have a2 : ‖conj (Complex.I / 2 : ℂ)‖ = 2⁻¹ := by rw [Complex.norm_conj]; simp
+  rw [norm_mul, a1] at h1
+  rw [norm_mul, a2] at h2
+  have : ‖(2 : ℂ) * x‖ ≤ ‖x + y‖ + ‖x - y‖ := by
+    rw [show (2 : ℂ) * x = (x + y) + (x - y) by ring]; exact norm_add_le _ _
+  rw [norm_mul, Complex.norm_ofNat] at this
+  linarith
+
+section Halves
+
+variable {H : Type*} [NormedAddCommGroup H]
+
+theorem norm_half_add_le [NormedSpace ℂ H] {x y : H} {B : ℝ} (hx : ‖x‖ ≤ B) (hy : ‖y‖ ≤ B) :
+    ‖(2⁻¹ : ℂ) • (x + y)‖ ≤ B := by
+  rw [norm_smul, show ‖(2⁻¹ : ℂ)‖ = 2⁻¹ by simp]
+  linarith [norm_add_le x y]
+
+theorem norm_half_sub_le [NormedSpace ℂ H] {x y : H} {B : ℝ} (hx : ‖x‖ ≤ B) (hy : ‖y‖ ≤ B) :
+    ‖(Complex.I / 2 : ℂ) • (x - y)‖ ≤ B := by
+  rw [norm_smul, show ‖(Complex.I / 2 : ℂ)‖ = 2⁻¹ by simp]
+  linarith [norm_sub_le x y]
+
+variable [InnerProductSpace ℂ H] (T T' : H →ₗ[ℂ] H) (hT : ∀ u v, ⟪T u, v⟫ = ⟪u, T' v⟫)
+  (hT' : ∀ u v, ⟪T' u, v⟫ = ⟪u, T v⟫)
+include hT hT'
+
+theorem symm_half_add (u v : H) :
+    ⟪((2⁻¹ : ℂ) • (T + T')) u, v⟫ = ⟪u, ((2⁻¹ : ℂ) • (T + T')) v⟫ := by
+  simp only [LinearMap.smul_apply, LinearMap.add_apply, inner_smul_left, inner_smul_right,
+    inner_add_left, inner_add_right, hT, hT', map_inv₀, Complex.conj_ofNat]
+  ring
+
+theorem symm_half_sub (u v : H) :
+    ⟪((Complex.I / 2 : ℂ) • (T - T')) u, v⟫ = ⟪u, ((Complex.I / 2 : ℂ) • (T - T')) v⟫ := by
+  simp only [LinearMap.smul_apply, LinearMap.sub_apply, inner_smul_left, inner_smul_right,
+    inner_sub_left, inner_sub_right, hT, hT', map_div₀, Complex.conj_I, Complex.conj_ofNat]
+  ring
+
+omit hT hT' in
+/-- Polarization, with the factor `4` on the left. -/
+theorem four_mul_inner_map (u w : H) : (4 : ℂ) * ⟪T u, w⟫ =
+    ⟪T (w + (1 : ℂ) • u), w + (1 : ℂ) • u⟫ - ⟪T (w + (-1 : ℂ) • u), w + (-1 : ℂ) • u⟫ +
+      Complex.I * ⟪T (w + Complex.I • u), w + Complex.I • u⟫ -
+      Complex.I * ⟪T (w + (-Complex.I) • u), w + (-Complex.I) • u⟫ := by
+  simp only [map_add, map_smul, inner_add_left, inner_add_right, inner_smul_left,
+    inner_smul_right, map_neg, map_one, Complex.conj_I]
+  ring_nf
+  simp only [Complex.I_sq]
+  ring
+
+omit hT hT' in
+/-- A form bounded on the diagonal by `K q`, with `q` a quadratic size, is bounded for two
+vectors. -/
+theorem norm_inner_map_le_of_quad {q : H → ℝ} {K : ℝ} (hK : 0 ≤ K)
+    (hq : ∀ v, ‖⟪T v, v⟫‖ ≤ K * q v)
+    (hadd : ∀ (w u : H) (a : ℂ), ‖a‖ = 1 → q (w + a • u) ≤ 2 * (q w + q u)) (u w : H) :
+    ‖⟪T u, w⟫‖ ≤ 2 * K * (q u + q w) := by
+  have hb : ∀ a : ℂ, ‖a‖ = 1 → ‖⟪T (w + a • u), w + a • u⟫‖ ≤ K * (2 * (q w + q u)) :=
+    fun a ha => (hq _).trans (mul_le_mul_of_nonneg_left (hadd w u a ha) hK)
+  have b1 := hb 1 (by simp)
+  have b2 := hb (-1) (by simp)
+  have b3 := hb Complex.I (by simp)
+  have b4 := hb (-Complex.I) (by simp)
+  have p := congrArg norm (four_mul_inner_map T u w)
+  rw [norm_mul, Complex.norm_ofNat] at p
+  generalize ⟪T (w + (1 : ℂ) • u), w + (1 : ℂ) • u⟫ = z1 at b1 p
+  generalize ⟪T (w + (-1 : ℂ) • u), w + (-1 : ℂ) • u⟫ = z2 at b2 p
+  generalize ⟪T (w + Complex.I • u), w + Complex.I • u⟫ = z3 at b3 p
+  generalize ⟪T (w + (-Complex.I) • u), w + (-Complex.I) • u⟫ = z4 at b4 p
+  have n1 := norm_sub_le (z1 - z2 + Complex.I * z3) (Complex.I * z4)
+  have n2 := norm_add_le (z1 - z2) (Complex.I * z3)
+  have n3 := norm_sub_le z1 z2
+  rw [norm_mul, Complex.norm_I, one_mul] at n1 n2
+  linarith
+
+end Halves
+
+/-- An operator and its transpose, both `L² → H¹` in the weak sense, have a form bounded by the
+`H^{-1/2}` norm: the bound for symmetric operators, applied to `(T + Tᵗ)/2` and `i(T - Tᵗ)/2`. -/
+theorem norm_inner_le_of_transpose {lam : ℝ} (hlam : 0 < lam) (T T' : L2 →ₗ[ℂ] L2)
+    (hT : ∀ u v, ⟪T u, v⟫ = ⟪u, T' v⟫) {K₀ K₁ : ℝ} (hK₁ : 0 ≤ K₁)
+    (h0 : ∀ u, ‖T u‖ ≤ K₀ * ‖u‖) (h0' : ∀ u, ‖T' u‖ ≤ K₀ * ‖u‖)
+    (h1 : ∀ j (u : L2) (φ : 𝓢(E3, ℂ)),
+      ‖⟪(∂_{ej j} φ).toLp 2, T u⟫‖ ≤ K₁ * ‖u‖ * ‖φ.toLp 2‖)
+    (h1' : ∀ j (u : L2) (φ : 𝓢(E3, ℂ)),
+      ‖⟪(∂_{ej j} φ).toLp 2, T' u⟫‖ ≤ K₁ * ‖u‖ * ‖φ.toLp 2‖) (f : 𝓢(E3, ℂ)) :
+    ‖⟪T (f.toLp 2), f.toLp 2⟫‖ ≤ 2 * (√(lam * K₀ ^ 2 + 3 * K₁ ^ 2 / 4) *
+      ∫ ξ, ‖FourierTransform.fourier (f : E3 → ℂ) ξ‖ ^ 2 / halfWeight lam ξ) := by
+  have hT' : ∀ u v, ⟪T' u, v⟫ = ⟪u, T v⟫ := fun u v => by
+    rw [← inner_conj_symm, ← hT, inner_conj_symm]
+  have bS := norm_inner_le_halfSobolev_of_weak hlam ((2⁻¹ : ℂ) • (T + T'))
+    (symm_half_add T T' hT hT') (C₀ := K₀) hK₁
+    (fun u => by
+      rw [LinearMap.smul_apply, LinearMap.add_apply]
+      exact norm_half_add_le (h0 u) (h0' u))
+    (fun j u φ => by
+      rw [LinearMap.smul_apply, LinearMap.add_apply, inner_smul_right, inner_add_right]
+      exact norm_half_add_le (h1 j u φ) (h1' j u φ)) f
+  have bA := norm_inner_le_halfSobolev_of_weak hlam ((Complex.I / 2 : ℂ) • (T - T'))
+    (symm_half_sub T T' hT hT') (C₀ := K₀) hK₁
+    (fun u => by
+      rw [LinearMap.smul_apply, LinearMap.sub_apply]
+      exact norm_half_sub_le (h0 u) (h0' u))
+    (fun j u φ => by
+      rw [LinearMap.smul_apply, LinearMap.sub_apply, inner_smul_right, inner_sub_right]
+      exact norm_half_sub_le (h1 j u φ) (h1' j u φ)) f
+  generalize f.toLp 2 = v at bS bA ⊢
+  rw [LinearMap.smul_apply, LinearMap.add_apply, inner_smul_left, inner_add_left] at bS
+  rw [LinearMap.smul_apply, LinearMap.sub_apply, inner_smul_left, inner_sub_left] at bA
+  exact norm_le_of_parts bS bA
+
 /-- **The bound for Schwartz functions.** -/
 theorem exists_schwartz_bound {lam : ℝ} (hlam : 0 < lam) : ∃ C : ℝ, 0 < C ∧
     ∀ (k : E3 × E3 → ℝ) (A : ℝ), DecayKernel k A → ∀ f : 𝓢(E3, ℂ),
-      |(∫ p, formFun (fun x y => k (x, y)) (f.toLp 2) (f.toLp 2) p ∂(volume.prod volume)).re| ≤
+      ‖∫ p, formFun (fun x y => k (x, y)) (f.toLp 2) (f.toLp 2) p ∂(volume.prod volume)‖ ≤
         C * A * ∫ ξ, ‖FourierTransform.fourier (f : E3 → ℂ) ξ‖ ^ 2 / halfWeight lam ξ := by
   obtain ⟨M, hM0, hM⟩ := exists_deriv_cut_bound
   set I := ∫ z : E3, rexp (-‖z‖) with hI
   have hI0 : 0 ≤ I := integral_nonneg fun _ => (Real.exp_pos _).le
-  set c₁ := 4 * π * 3 * √(lam * 3 ^ 2 + 3 * (5 + 4 * M + 2) ^ 2 / 4)
-  set c₂ := √(lam * I ^ 2 + 3 * ((1 + 2 * M) * I) ^ 2 / 4)
-  have hc₁ : 0 < c₁ := by positivity
-  refine ⟨c₁ + c₂, by positivity, fun k A hk f => ?_⟩
+  set K₀ := 4 * π * 3 ^ 2 + I
+  set K₁ := 4 * π * 3 * (5 + 4 * M + 2) + (1 + 2 * M) * I
+  have hK₁ : 0 < K₁ := by positivity
+  refine ⟨2 * √(lam * K₀ ^ 2 + 3 * K₁ ^ 2 / 4), by positivity, fun k A hk f => ?_⟩
   have hA := hk.A_nonneg
   have h2 := offDiag_nearAmp hk.swap hM0 hM
   simp only [nearAmp_swap] at h2
   have s2 := smooth_farKer hk.swap hM0 hM
   simp only [farKer_swap] at s2
-  have b1 := (offDiag_nearAmp hk hM0 hM).abs_re_inner_le h2 hlam f
-  have b2 := (smooth_farKer hk hM0 hM).abs_re_inner_le s2 hlam f
-  have e1 : √(lam * (3 * A) ^ 2 + 3 * (A * (5 + 4 * M) + 2 * A) ^ 2 / 4) =
-      A * √(lam * 3 ^ 2 + 3 * (5 + 4 * M + 2) ^ 2 / 4) := by
+  have h1 := offDiag_nearAmp hk hM0 hM
+  have s1 := smooth_farKer hk hM0 hM
+  have i0 : ∫ z : E3, A * rexp (-‖z‖) = A * I := integral_const_mul _ _
+  have i1 : ∫ z : E3, A * (1 + 2 * M) * rexp (-‖z‖) = A * (1 + 2 * M) * I := integral_const_mul _ _
+  have key := norm_inner_le_of_transpose hlam (h1.op + s1.op).toLinearMap
+    (h2.op + s2.op).toLinearMap (K₀ := A * K₀) (K₁ := A * K₁) (fun u v => by
+      simp only [ContinuousLinearMap.coe_coe, add_apply, inner_add_left,
+        inner_add_right]
+      rw [h1.inner_op_transpose h2, s1.inner_op_transpose s2]) (by positivity)
+    (fun u => (norm_add_le _ _).trans ((add_le_add (h1.norm_op_le u) (s1.norm_op_le u)).trans_eq
+      (by rw [i0]; ring)))
+    (fun u => (norm_add_le _ _).trans ((add_le_add (h2.norm_op_le u) (s2.norm_op_le u)).trans_eq
+      (by rw [i0]; ring)))
+    (fun j u φ => by
+      simp only [ContinuousLinearMap.coe_coe, add_apply, inner_add_right]
+      refine (norm_add_le _ _).trans ((add_le_add (h1.weak_bound (ej j) u φ)
+        (s1.weak_bound (ej j) u φ)).trans_eq ?_)
+      rw [i1, show ‖ej j‖ = 1 by simp [ej]]; ring)
+    (fun j u φ => by
+      simp only [ContinuousLinearMap.coe_coe, add_apply, inner_add_right]
+      refine (norm_add_le _ _).trans ((add_le_add (h2.weak_bound (ej j) u φ)
+        (s2.weak_bound (ej j) u φ)).trans_eq ?_)
+      rw [i1, show ‖ej j‖ = 1 by simp [ej]]; ring) f
+  have e1 : √(lam * (A * K₀) ^ 2 + 3 * (A * K₁) ^ 2 / 4) =
+      A * √(lam * K₀ ^ 2 + 3 * K₁ ^ 2 / 4) := by
     rw [← Real.sqrt_sq hA, ← Real.sqrt_mul (sq_nonneg A), Real.sqrt_sq hA]; congr 1; ring
-  have e2 : √(lam * (((∫ z : E3, A * rexp (-‖z‖)) + ∫ z : E3, A * rexp (-‖z‖)) / 2) ^ 2 +
-      3 * (((∫ z : E3, A * (1 + 2 * M) * rexp (-‖z‖)) +
-        ∫ z : E3, A * (1 + 2 * M) * rexp (-‖z‖)) / 2) ^ 2 / 4) = A * c₂ := by
-    rw [integral_const_mul, integral_const_mul, ← hI, ← Real.sqrt_sq hA,
-      ← Real.sqrt_mul (sq_nonneg A), Real.sqrt_sq hA]; congr 1; ring
-  rw [e1] at b1
-  rw [e2] at b2
-  rw [(form_split hk hM0 hM _).2, Complex.add_re]
-  refine (abs_add_le _ _).trans ((add_le_add b1 b2).trans_eq ?_)
+  rw [e1] at key
+  rw [(form_split hk hM0 hM _ _).2, ← inner_add_left]
+  refine key.trans_eq ?_
   ring
 
 theorem invHalf_bound {lam : ℝ} (hlam : 0 < lam) (ξ : E3) :
@@ -409,24 +543,27 @@ theorem invHalf_bound {lam : ℝ} (hlam : 0 < lam) (ξ : E3) :
   gcongr
   exact sqrt_le_halfWeight ξ
 
+theorem measurable_invHalf (lam : ℝ) : Measurable fun ξ : E3 => (√(halfWeight lam ξ))⁻¹ :=
+  ((measurable_halfWeight lam).sqrt).inv
+
+/-- The `H^{-1/2}` form is the squared norm of a bounded multiplier of the Fourier transform. -/
+theorem halfForm_eq {lam : ℝ} (hlam : 0 < lam) (u : L2) :
+    ∫ ξ, ‖(𝓕₂ u : L2) ξ‖ ^ 2 / halfWeight lam ξ =
+      ‖mulOp (measurable_invHalf lam) (invHalf_bound hlam) (𝓕₂ u)‖ ^ 2 := by
+  rw [norm_mulOp_sq]
+  refine integral_congr_ae (Eventually.of_forall fun ξ => ?_)
+  have h0 : 0 ≤ halfWeight lam ξ := Real.sqrt_nonneg _
+  simp only
+  rw [inv_pow, Real.sq_sqrt h0]; ring
+
 /-- The `H^{-1/2}` form is continuous on `L²`. -/
 theorem continuous_halfForm {lam : ℝ} (hlam : 0 < lam) :
     Continuous fun u : L2 => ∫ ξ, ‖(𝓕₂ u : L2) ξ‖ ^ 2 / halfWeight lam ξ := by
-  have hm : Measurable fun ξ : E3 => (√(halfWeight lam ξ))⁻¹ :=
-    ((measurable_halfWeight lam).sqrt).inv
-  have e : (fun u : L2 => ∫ ξ, ‖(𝓕₂ u : L2) ξ‖ ^ 2 / halfWeight lam ξ) =
-      fun u : L2 => ‖mulOp hm (invHalf_bound hlam) (𝓕₂ u)‖ ^ 2 := by
-    funext u
-    rw [norm_mulOp_sq]
-    refine integral_congr_ae (Eventually.of_forall fun ξ => ?_)
-    have h0 : 0 ≤ halfWeight lam ξ := Real.sqrt_nonneg _
-    simp only
-    rw [inv_pow, Real.sq_sqrt h0]; ring
-  rw [e]
-  have hc : Continuous (mulOp hm (invHalf_bound hlam)) := by
+  simp only [halfForm_eq hlam]
+  have hc : Continuous (mulOp (measurable_invHalf lam) (invHalf_bound hlam)) := by
     refine (LinearMap.mkContinuous _ (√(√lam))⁻¹ fun f => ?_).continuous
     refine le_of_sq_le_sq ?_ (by positivity)
-    change ‖mulOp hm (invHalf_bound hlam) f‖ ^ 2 ≤ _
+    change ‖mulOp (measurable_invHalf lam) (invHalf_bound hlam) f‖ ^ 2 ≤ _
     rw [norm_mulOp_sq, mul_pow, norm_sq_L2, ← integral_const_mul]
     refine integral_mono_of_nonneg (Eventually.of_forall fun _ => by positivity)
       ((integrable_norm_sq_L2 f).const_mul _) (Eventually.of_forall fun ξ => ?_)
@@ -438,19 +575,19 @@ theorem continuous_halfForm {lam : ℝ} (hlam : 0 < lam) :
 /-- **The bound on `L²`.** -/
 theorem exists_L2_bound {lam : ℝ} (hlam : 0 < lam) : ∃ C : ℝ, 0 < C ∧
     ∀ (k : E3 × E3 → ℝ) (A : ℝ), DecayKernel k A → ∀ u : L2,
-      |(∫ p, formFun (fun x y => k (x, y)) u u p ∂(volume.prod volume)).re| ≤
+      ‖∫ p, formFun (fun x y => k (x, y)) u u p ∂(volume.prod volume)‖ ≤
         C * A * ∫ ξ, ‖(𝓕₂ u : L2) ξ‖ ^ 2 / halfWeight lam ξ := by
   obtain ⟨C, hC, hS⟩ := exists_schwartz_bound hlam
   obtain ⟨M, hM0, hM⟩ := exists_deriv_cut_bound
   refine ⟨C, hC, fun k A hk u => ?_⟩
   refine (SchwartzMap.denseRange_toLpCLM (E := E3) (F := ℂ) (μ := volume) (p := 2)
     ENNReal.ofNat_ne_top).induction_on (p := fun u : L2 =>
-      |(∫ p, formFun (fun x y => k (x, y)) u u p ∂(volume.prod volume)).re| ≤
+      ‖∫ p, formFun (fun x y => k (x, y)) u u p ∂(volume.prod volume)‖ ≤
         C * A * ∫ ξ, ‖(𝓕₂ u : L2) ξ‖ ^ 2 / halfWeight lam ξ) u ?_ fun f => ?_
   · refine isClosed_le ?_ (continuous_const.mul (continuous_halfForm hlam))
-    simp only [(form_split hk hM0 hM _).2]
-    exact (Complex.continuous_re.comp (((ContinuousLinearMap.continuous _).inner continuous_id).add
-      ((ContinuousLinearMap.continuous _).inner continuous_id))).abs
+    simp only [(form_split hk hM0 hM _ _).2]
+    exact (((ContinuousLinearMap.continuous _).inner continuous_id).add
+      ((ContinuousLinearMap.continuous _).inner continuous_id)).norm
   · refine (hS k A hk f).trans_eq ?_
     congr 1
     have e : (𝓕₂ (f.toLp 2) : L2) = (FourierTransform.fourier f).toLp 2 :=
@@ -459,45 +596,172 @@ theorem exists_L2_bound {lam : ℝ} (hlam : 0 < lam) : ∃ C : ℝ, 0 < C ∧
     filter_upwards [(FourierTransform.fourier f).coeFn_toLp 2 volume] with ξ hξ
     rw [SchwartzMap.toLpCLM_apply, e, hξ, SchwartzMap.fourier_coe]
 
-/-- **The bound for functions in `L¹ ∩ L²`**, with the Fourier integral. -/
-theorem exists_form_bound {lam : ℝ} (hlam : 0 < lam) : ∃ C : ℝ, 0 < C ∧
-    ∀ (k : E3 × E3 → ℝ) (A : ℝ), DecayKernel k A → ∀ u : E3 → ℂ, Integrable u → MemLp u 2 →
-      Integrable (fun p : E3 × E3 => (k p : ℂ) * (conj (u p.2) * u p.1)) ∧
-      |(∫ p : E3 × E3, (k p : ℂ) * (conj (u p.2) * u p.1)).re| ≤
-        C * A * ∫ ξ, ‖FourierTransform.fourier u ξ‖ ^ 2 / √(lam + π ^ 2 * ‖ξ‖ ^ 2) := by
-  obtain ⟨C, hC, hS⟩ := exists_L2_bound hlam
+/-- The parallelogram bound for the `H^{-1/2}` form. -/
+theorem halfForm_add_le {lam : ℝ} (hlam : 0 < lam) (u w : Lp (α := E3) ℂ 2 volume) (a : ℂ)
+    (ha : ‖a‖ = 1) {q : L2 → ℝ}
+    (hq : q = fun v => ∫ ξ, ‖(𝓕₂ v : L2) ξ‖ ^ 2 / halfWeight lam ξ) :
+    q (u + a • w) ≤ 2 * (q u + q w) := by
+  have key : ∀ x y : Lp (α := E3) ℂ 2 volume, ‖x + a • y‖ ^ 2 ≤ 2 * (‖x‖ ^ 2 + ‖y‖ ^ 2) :=
+    fun x y => by
+      have h := norm_add_le x (a • y)
+      rw [norm_smul, ha, one_mul] at h
+      nlinarith [norm_nonneg (x + a • y), sq_nonneg (‖x‖ - ‖y‖)]
+  have e : ∀ v, q v = ‖mulOp (measurable_invHalf lam) (invHalf_bound hlam) (𝓕₂ v)‖ ^ 2 :=
+    fun v => by rw [hq]; exact halfForm_eq hlam v
+  rw [e, e, e, map_add, map_smul, map_add, map_smul]
+  exact key _ _
+
+/-- The form of a `DecayKernel` is the form of a linear operator on `L²`. -/
+theorem exists_form_op (hk : DecayKernel k A) : ∃ T : L2 →ₗ[ℂ] L2, ∀ u w : L2,
+    Integrable (formFun (fun x y => k (x, y)) u w) (volume.prod volume) ∧
+      ∫ p, formFun (fun x y => k (x, y)) u w p ∂(volume.prod volume) = ⟪T u, w⟫ := by
   obtain ⟨M, hM0, hM⟩ := exists_deriv_cut_bound
-  refine ⟨C, hC, fun k A hk u h1 h2 => ?_⟩
-  have e : formFun (fun x y => k (x, y)) (h2.toLp u) (h2.toLp u) =ᵐ[volume.prod volume]
-      fun p : E3 × E3 => (k p : ℂ) * (conj (u p.2) * u p.1) := by
-    filter_upwards [Measure.quasiMeasurePreserving_fst.ae h2.coeFn_toLp,
-      Measure.quasiMeasurePreserving_snd.ae h2.coeFn_toLp] with p hp hq
-    simp only [formFun, hp, hq]
-  refine ⟨(form_split hk hM0 hM _).1.congr e, ?_⟩
-  have key := hS k A hk (h2.toLp u)
-  rw [integral_congr_ae e] at key
-  refine key.trans_eq ?_
-  congr 1
-  refine integral_congr_ae ?_
-  filter_upwards [fourier_toLp_ae_eq h1 h2] with ξ hξ
-  rw [halfWeight, ← hξ]
+  refine ⟨((offDiag_nearAmp hk hM0 hM).op + (smooth_farKer hk hM0 hM).op).toLinearMap,
+    fun u w => ⟨(form_split hk hM0 hM u w).1, ?_⟩⟩
+  rw [(form_split hk hM0 hM u w).2, ← inner_add_left]
   rfl
 
-/-- **The bound for real functions in `L¹ ∩ L²`.** -/
+/-- **The bound on `L²` for two functions**, by polarization. -/
+theorem exists_L2_bilin_bound {lam : ℝ} (hlam : 0 < lam) : ∃ C : ℝ, 0 < C ∧
+    ∀ (k : E3 × E3 → ℝ) (A : ℝ), DecayKernel k A → ∀ u w : L2,
+      Integrable (formFun (fun x y => k (x, y)) u w) (volume.prod volume) ∧
+      ‖∫ p, formFun (fun x y => k (x, y)) u w p ∂(volume.prod volume)‖ ≤
+        C * A * ((∫ ξ, ‖(𝓕₂ u : L2) ξ‖ ^ 2 / halfWeight lam ξ) +
+          ∫ ξ, ‖(𝓕₂ w : L2) ξ‖ ^ 2 / halfWeight lam ξ) := by
+  obtain ⟨C, hC, hS⟩ := exists_L2_bound hlam
+  refine ⟨2 * C, by positivity, fun k A hk u w => ?_⟩
+  have hA := hk.A_nonneg
+  obtain ⟨T, hT⟩ := exists_form_op hk
+  refine ⟨(hT u w).1, ?_⟩
+  rw [(hT u w).2, mul_assoc 2 C A]
+  have hq : ∀ v : L2, ‖⟪T v, v⟫‖ ≤ C * A * ∫ ξ, ‖(𝓕₂ v : L2) ξ‖ ^ 2 / halfWeight lam ξ :=
+    fun v => by rw [← (hT v v).2]; exact hS k A hk v
+  obtain ⟨q, hq'⟩ : ∃ q : L2 → ℝ, q = fun v => ∫ ξ, ‖(𝓕₂ v : L2) ξ‖ ^ 2 / halfWeight lam ξ :=
+    ⟨_, rfl⟩
+  have hv : ∀ v, ∫ ξ, ‖(𝓕₂ v : L2) ξ‖ ^ 2 / halfWeight lam ξ = q v := fun v => by rw [hq']
+  simp only [hv] at hq ⊢
+  exact norm_inner_map_le_of_quad T (by positivity) hq
+    (fun u w a ha => halfForm_add_le hlam u w a ha hq') u w
+
+/-- The squared `H^{-1/2}` norm of a real function. -/
+noncomputable def halfNorm (lam : ℝ) (u : E3 → ℝ) : ℝ :=
+  ∫ ξ, ‖FourierTransform.fourier (fun x => (u x : ℂ)) ξ‖ ^ 2 / √(lam + π ^ 2 * ‖ξ‖ ^ 2)
+
+/-- **The bound for two real functions in `L¹ ∩ L²`.** -/
 theorem exists_real_form_bound {lam : ℝ} (hlam : 0 < lam) : ∃ C : ℝ, 0 < C ∧
-    ∀ (k : E3 × E3 → ℝ) (A : ℝ), DecayKernel k A → ∀ u : E3 → ℝ, Integrable u → MemLp u 2 →
-      Integrable (fun p : E3 × E3 => k p * (u p.1 * u p.2)) ∧
-      |∫ p : E3 × E3, k p * (u p.1 * u p.2)| ≤
-        C * A * ∫ ξ, ‖FourierTransform.fourier (fun x => (u x : ℂ)) ξ‖ ^ 2 /
-          √(lam + π ^ 2 * ‖ξ‖ ^ 2) := by
-  obtain ⟨C, hC, hS⟩ := exists_form_bound hlam
-  refine ⟨C, hC, fun k A hk u h1 h2 => ?_⟩
-  obtain ⟨i, b⟩ := hS k A hk (fun x => (u x : ℂ)) h1.ofReal h2.ofReal
-  have e : (fun p : E3 × E3 => (k p : ℂ) * (conj (u p.2 : ℂ) * (u p.1 : ℂ))) =
-      fun p => ((k p * (u p.1 * u p.2) : ℝ) : ℂ) := by
-    funext p; rw [Complex.conj_ofReal]; push_cast; ring
-  rw [e] at i b
-  rw [integral_complex_ofReal, Complex.ofReal_re] at b
-  exact ⟨by simpa using i.re, b⟩
+    ∀ (k : E3 × E3 → ℝ) (A : ℝ), DecayKernel k A → ∀ u v : E3 → ℝ, Integrable u → MemLp u 2 →
+      Integrable v → MemLp v 2 →
+      Integrable (fun p : E3 × E3 => k p * (u p.1 * v p.2)) ∧
+      |∫ p : E3 × E3, k p * (u p.1 * v p.2)| ≤ C * A * (halfNorm lam u + halfNorm lam v) := by
+  obtain ⟨C, hC, hS⟩ := exists_L2_bilin_bound hlam
+  refine ⟨C, hC, fun k A hk u v h1 h2 g1 g2 => ?_⟩
+  have h2' : MemLp (fun x => (u x : ℂ)) 2 := h2.ofReal
+  have g2' : MemLp (fun x => (v x : ℂ)) 2 := g2.ofReal
+  have e : formFun (fun x y => k (x, y)) (g2'.toLp _) (h2'.toLp _) =ᵐ[volume.prod volume]
+      fun p : E3 × E3 => ((k p * (u p.1 * v p.2) : ℝ) : ℂ) := by
+    filter_upwards [Measure.quasiMeasurePreserving_fst.ae h2'.coeFn_toLp,
+      Measure.quasiMeasurePreserving_snd.ae g2'.coeFn_toLp] with p hp hq
+    simp only [formFun, hp, hq, Complex.conj_ofReal]
+    push_cast; ring
+  obtain ⟨i, b⟩ := hS k A hk (g2'.toLp _) (h2'.toLp _)
+  have hN : ∀ {f : E3 → ℝ} (i1 : Integrable f) (i2 : MemLp (fun x => (f x : ℂ)) 2),
+      ∫ ξ, ‖(𝓕₂ (i2.toLp _) : L2) ξ‖ ^ 2 / halfWeight lam ξ = halfNorm lam f := fun {f} i1 i2 => by
+    refine integral_congr_ae ?_
+    filter_upwards [fourier_toLp_ae_eq (f := fun x => (f x : ℂ)) i1.ofReal i2] with ξ hξ
+    rw [halfWeight, ← hξ]
+    rfl
+  rw [integral_congr_ae e, integral_complex_ofReal, Complex.norm_real, Real.norm_eq_abs,
+    hN h1, hN g1, add_comm (halfNorm lam v)] at b
+  refine ⟨?_, by rwa [Measure.volume_eq_prod]⟩
+  rw [Measure.volume_eq_prod]
+  simpa using (i.congr e).re
+
+/-! ## Any exponential rate -/
+
+/-- `|k(x, y)| ≤ A e^{-c|x-y|} / |x-y|` and `|∇k(x, y)| ≤ A e^{-c|x-y|} / |x-y|²`. -/
+structure RateKernel (c : ℝ) (k : E3 × E3 → ℝ) (A : ℝ) : Prop where
+  A_nonneg : 0 ≤ A
+  smooth : ∀ p, p.1 ≠ p.2 → ContDiffAt ℝ 1 k p
+  le : ∀ p, p.1 ≠ p.2 → |k p| ≤ A * rexp (-(c * ‖p.1 - p.2‖)) * ‖p.1 - p.2‖⁻¹
+  le' : ∀ p, p.1 ≠ p.2 → ‖fderiv ℝ k p‖ ≤ A * rexp (-(c * ‖p.1 - p.2‖)) * (‖p.1 - p.2‖ ^ 2)⁻¹
+
+/-- Dilation by `c` brings a kernel of rate `c` to rate `1`. -/
+theorem RateKernel.dilate {c : ℝ} (hc : 0 < c) (hk : RateKernel c k A) :
+    DecayKernel (fun p => k (c⁻¹ • p)) (c * A) := by
+  have hA := hk.A_nonneg
+  have hne : ∀ p : E3 × E3, p.1 ≠ p.2 → (c⁻¹ • p).1 ≠ (c⁻¹ • p).2 := fun p hp h =>
+    hp (smul_right_injective E3 (inv_ne_zero hc.ne') h)
+  have hn : ∀ p : E3 × E3, ‖(c⁻¹ • p).1 - (c⁻¹ • p).2‖ = c⁻¹ * ‖p.1 - p.2‖ := fun p => by
+    rw [Prod.smul_fst, Prod.smul_snd, ← smul_sub, norm_smul, Real.norm_of_nonneg (by positivity)]
+  have hcc : ∀ x : ℝ, c * (c⁻¹ * x) = x := fun x => by field_simp
+  refine ⟨by positivity, fun p hp => (hk.smooth _ (hne p hp)).comp p
+    (contDiff_const_smul c⁻¹).contDiffAt, fun p hp => ?_, fun p hp => ?_⟩
+  · refine (hk.le _ (hne p hp)).trans_eq ?_
+    rw [hn, hcc, mul_inv, inv_inv]; ring
+  · have hd := ((hk.smooth _ (hne p hp)).differentiableAt one_ne_zero).hasFDerivAt.comp p
+      ((hasFDerivAt_id p).const_smul c⁻¹)
+    have hd' : fderiv ℝ (fun p => k (c⁻¹ • p)) p = _ := hd.fderiv
+    rw [hd', ContinuousLinearMap.comp_smul, ContinuousLinearMap.comp_id, norm_smul,
+      Real.norm_of_nonneg (by positivity)]
+    refine (mul_le_mul_of_nonneg_left (hk.le' _ (hne p hp)) (by positivity)).trans_eq ?_
+    rw [hn, hcc]
+    field_simp
+
+theorem halfNorm_dilate {c : ℝ} (hc : 0 < c) (lam : ℝ) (u : E3 → ℝ) :
+    halfNorm (lam / c ^ 2) (fun x => u (c⁻¹ • x)) = c ^ 4 * halfNorm lam u := by
+  have hF : ∀ ξ : E3, FourierTransform.fourier (fun x : E3 => ((u (c⁻¹ • x) : ℝ) : ℂ)) ξ =
+      ((c ^ 3 : ℝ) : ℂ) * FourierTransform.fourier (fun x => (u x : ℂ)) (c • ξ) := fun ξ => by
+    rw [Real.fourier_eq, Real.fourier_eq]
+    have := Measure.integral_comp_smul (volume : Measure E3)
+      (fun v => Real.fourierChar (-inner ℝ v (c • ξ)) • (u v : ℂ)) c⁻¹
+    have e : ∀ v : E3, inner ℝ (c⁻¹ • v) (c • ξ) = inner ℝ v ξ := fun v => by
+      rw [inner_smul_left, inner_smul_right]; simp; field_simp
+    simp only [e] at this
+    rw [this, finrank_euclideanSpace_fin, inv_pow, inv_inv, abs_of_pos (by positivity),
+      Complex.real_smul]
+  have key := Measure.integral_comp_smul (volume : Measure E3) (fun η => ‖FourierTransform.fourier
+    (fun x => (u x : ℂ)) η‖ ^ 2 / √(lam + π ^ 2 * ‖η‖ ^ 2)) c
+  rw [finrank_euclideanSpace_fin, abs_of_pos (by positivity), smul_eq_mul] at key
+  have e2 : c ^ 4 * halfNorm lam u = c ^ 7 * ((c ^ 3)⁻¹ * halfNorm lam u) := by
+    field_simp
+  rw [e2, halfNorm, halfNorm, ← key, ← integral_const_mul]
+  refine integral_congr_ae (Eventually.of_forall fun ξ => ?_)
+  simp only
+  have e3 : lam + π ^ 2 * ‖c • ξ‖ ^ 2 = c ^ 2 * (lam / c ^ 2 + π ^ 2 * ‖ξ‖ ^ 2) := by
+    rw [norm_smul, Real.norm_of_nonneg hc.le]; field_simp
+  rw [hF, norm_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity), e3,
+    Real.sqrt_mul (by positivity), Real.sqrt_sq hc.le, mul_pow]
+  field_simp
+
+/-- **The bound at any exponential rate `c > 0`**, for two real functions in `L¹ ∩ L²`. The
+constant depends on `λ` and `c` only. -/
+theorem exists_rate_form_bound {lam c : ℝ} (hlam : 0 < lam) (hc : 0 < c) : ∃ C : ℝ, 0 < C ∧
+    ∀ (k : E3 × E3 → ℝ) (A : ℝ), RateKernel c k A → ∀ u v : E3 → ℝ, Integrable u → MemLp u 2 →
+      Integrable v → MemLp v 2 →
+      Integrable (fun p : E3 × E3 => k p * (u p.1 * v p.2)) ∧
+      |∫ p : E3 × E3, k p * (u p.1 * v p.2)| ≤ C * A * (halfNorm lam u + halfNorm lam v) := by
+  obtain ⟨C, hC, hS⟩ := exists_real_form_bound (lam := lam / c ^ 2) (by positivity)
+  refine ⟨C * c⁻¹, by positivity, fun k A hk u v h1 h2 g1 g2 => ?_⟩
+  have hc' : c⁻¹ ≠ 0 := inv_ne_zero hc.ne'
+  have hL : ∀ {f : E3 → ℝ}, Integrable f → MemLp f 2 →
+      Integrable (fun x => f (c⁻¹ • x)) ∧ MemLp (fun x => f (c⁻¹ • x)) 2 := fun i1 i2 => by
+    have j1 := i1.comp_smul hc'
+    refine ⟨j1, (memLp_two_iff_integrable_sq j1.aestronglyMeasurable).2 ?_⟩
+    exact ((memLp_two_iff_integrable_sq i1.aestronglyMeasurable).1 i2).comp_smul hc'
+  obtain ⟨i, b⟩ := hS _ _ (hk.dilate hc) _ _ (hL h1 h2).1 (hL h1 h2).2 (hL g1 g2).1 (hL g1 g2).2
+  set G : E3 × E3 → ℝ := fun p => k p * (u p.1 * v p.2)
+  have i' : Integrable fun p : E3 × E3 => G (c⁻¹ • p) := i
+  have : (volume : Measure (E3 × E3)).IsAddHaarMeasure := by
+    rw [Measure.volume_eq_prod]; infer_instance
+  refine ⟨(integrable_comp_smul_iff volume G hc').1 i', ?_⟩
+  have e := Measure.integral_comp_smul (volume : Measure (E3 × E3)) G c⁻¹
+  have hd : Module.finrank ℝ (E3 × E3) = 6 := by
+    rw [Module.finrank_prod, finrank_euclideanSpace_fin]
+  rw [hd, inv_pow, inv_inv, abs_of_pos (by positivity), smul_eq_mul] at e
+  have b' : |∫ p : E3 × E3, G (c⁻¹ • p)| ≤ _ := b
+  rw [e, abs_mul, abs_of_pos (by positivity), halfNorm_dilate hc, halfNorm_dilate hc] at b'
+  have hc6 : 0 < c ^ 6 := by positivity
+  refine le_of_mul_le_mul_left (b'.trans_eq ?_) hc6
+  field_simp
 
 end MathlibExt.Analysis.Scattering.DecayKernelHalfSobolev3D
