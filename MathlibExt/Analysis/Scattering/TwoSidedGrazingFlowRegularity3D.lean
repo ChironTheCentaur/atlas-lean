@@ -8,7 +8,7 @@ module
 public import MathlibExt.Analysis.Scattering.CurvedGrazingGeodesicExistencePicard3D
 
 /-!
-# Two-sided grazing geodesics: bounds, a uniform exit-time floor, and a non-radial witness (BR-8a)
+# Two-sided grazing geodesics: bounds, exit-time floor, witness, flow regularity (BR-8a, BR-8c)
 
 `IsNonRadialGrazingGeodesic3D` (`NC-5`) asks that a grazing geodesic exits the sphere `S²_R` at the
 SAME time `τ` forward and backward. For a generic non-radial metric the two exit times differ, so
@@ -43,7 +43,9 @@ Flow regularity (`BR-8c`):
   the geodesic.
 
 Not in this file: two-sided versions of the `NC-5`/`NC-6`/`NC-7` jet and Carleman theorems
-(`BR-8b`); the explicit metric with `tm ≠ tp` is `TwoSidedGrazingAsymmetricExit3D` (`BR-8d`).
+(`BR-8b`); integrability of geodesic integrals over the launch data `(x₀, v₀)` (the Lipschitz exit
+times here are its input, the measure-theoretic step is not done); the explicit metric with
+`tm ≠ tp` is `TwoSidedGrazingAsymmetricExit3D` (`BR-8d`).
 -/
 
 @[expose] public section
@@ -789,7 +791,8 @@ noncomputable def geodesicField (g : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ) (Dg :
     (p : E3 × E3) : E3 × E3 :=
   (p.2, christoffel g Dg p.1 p.2)
 
-/-- Lipschitz constant of `geodesicField` on `shell × closedBall 0 V`. -/
+/-- Lipschitz constant of `geodesicField` on `shell × closedBall 0 V`; it is at least `1` because
+of the `max 1`, which covers the `x`-component `v`. -/
 noncomputable def flowLip (c₀ M Lg L V : ℝ) : ℝ :=
   max 1 (((3 / 2 * L * V ^ 2 + 3 * M * V) + Lg * ((3 / 2) * M * V ^ 2 / c₀)) / c₀)
 
@@ -1058,7 +1061,8 @@ theorem twoSided_exit_times_lipschitz {r₀ R c₀ C_g M Lg L tm₁ tp₁ tm₂ 
     simp [Prod.dist_eq, dist_neg_neg]
   rwa [hd] at this
 
-/-- **Uniform Lipschitz constant for the exit times.** If both launch points satisfy
+/-- **Uniform Lipschitz constant for the exit times.** On grazing unit launch data (both
+geodesics unit-speed and tangent at time `0`), if both launch points satisfy
 `‖γᵢ 0‖ ≤ r_max < R`, then with `τ_min = (R - r_max) √c₀` and `T = √(R² / κ)`,
 `|tp₁ - tp₂| ≤ R exp(K T) / (κ τ_min) · δ` and the same for `tm`. -/
 theorem twoSided_exit_times_lipschitz_uniform {r_max : ℝ} {r₀ R c₀ C_g M Lg L tm₁ tp₁ tm₂ tp₂ : ℝ}
