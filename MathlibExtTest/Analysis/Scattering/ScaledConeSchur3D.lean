@@ -55,8 +55,9 @@ theorem coneRatio_half_e₂ : coneRatio (1 / 2) e₂ = 2 := by
 
 A degree-one homogeneous amplitude with an angular cut, of the shape the curved remainder has near
 the diagonal: `b(ξ, ζ) = χ(ξ) χ(ζ) ‖Δ‖ (β(Δ/‖Δ‖) + β(-Δ/‖Δ‖))`. It is a `ConeAmp` with `s = 2`,
-`B₀ = 2`, `L = 3`, it is its own swap, it is nonzero at a point, `abs_re_inner_le_coneAmp` and
-`ConeAmp.mul` (linear conjugation phase) fire on it, and dropping the angular cut breaks `cone`.
+`B₀ = 2` (not sharp: the two bumps have disjoint supports, so `B₀ = 1` also holds), `L = 3`, it is
+its own swap, it is nonzero at a point, `abs_re_inner_le_coneAmp` and `ConeAmp.mul` (linear
+conjugation phase, and the patching-defect multiplier `(χ ξ - χ ζ)²`) fire on it, and dropping the angular cut breaks `cone`.
 -/
 
 /-- The tangential axis. -/
@@ -332,6 +333,62 @@ example (v : E3) : ∃ b : E3 × E3 → ℝ, ∃ B₁ : ℝ,
       (Eventually.of_forall fun q => by simp [linPhase, diffCLM, inner_sub_right]))
     (fun p h1 h2 => linPhase_bounds v p h1 h2), mul_pos hpos (Real.exp_pos _)⟩
 
+/-- The patching-defect multiplier `(χ ξ - χ ζ)²` of a `C¹` cut-off with `‖Dχ‖ ≤ K`: on the ball
+of radius `L` it is at most `(2 L K)²` with derivative at most `8 L K²`. -/
+lemma sqDiff_bounds {χ : E3 → ℝ} {K L : ℝ} (hχ : ContDiff ℝ 1 χ) (hK : ∀ x, ‖fderiv ℝ χ x‖ ≤ K)
+    (p : E3 × E3) (h1 : p.1 ∈ closedBall (0 : E3) L) (h2 : p.2 ∈ closedBall (0 : E3) L) :
+    |(χ p.1 - χ p.2) * (χ p.1 - χ p.2)| ≤ (2 * L * K) ^ 2 ∧
+      ‖fderiv ℝ (fun q : E3 × E3 => (χ q.1 - χ q.2) * (χ q.1 - χ q.2)) p‖ ≤ 8 * L * K ^ 2 := by
+  have hK0 : 0 ≤ K := (norm_nonneg _).trans (hK 0)
+  have hdiff : ∀ x, HasFDerivAt χ (fderiv ℝ χ x) x :=
+    fun x => ((hχ.differentiable (by norm_num)) x).hasFDerivAt
+  have hlip : ∀ x y, |χ x - χ y| ≤ K * ‖x - y‖ := fun x y => by
+    have := convex_univ.norm_image_sub_le_of_norm_fderiv_le (f := χ)
+      (fun z _ => (hdiff z).differentiableAt) (fun z _ => hK z) (Set.mem_univ y) (Set.mem_univ x)
+    simpa [Real.norm_eq_abs] using this
+  have hr : ‖p.1 - p.2‖ ≤ 2 * L := by
+    have := norm_sub_le p.1 p.2
+    rw [mem_closedBall_iff_norm, sub_zero] at h1 h2; linarith
+  have ha : |χ p.1 - χ p.2| ≤ 2 * L * K := by
+    have := hlip p.1 p.2; nlinarith
+  have hL : 0 ≤ L := by
+    rw [mem_closedBall_iff_norm, sub_zero] at h1; exact (norm_nonneg _).trans h1
+  set D : E3 × E3 →L[ℝ] ℝ := (fderiv ℝ χ p.1).comp (ContinuousLinearMap.fst ℝ E3 E3) -
+    (fderiv ℝ χ p.2).comp (ContinuousLinearMap.snd ℝ E3 E3)
+  have hd : HasFDerivAt (fun q : E3 × E3 => χ q.1 - χ q.2) D p :=
+    ((hdiff p.1).comp p hasFDerivAt_fst).sub ((hdiff p.2).comp p hasFDerivAt_snd)
+  have hD : ‖D‖ ≤ 2 * K := by
+    refine (norm_sub_le _ _).trans ?_
+    have e1 := (ContinuousLinearMap.opNorm_comp_le (fderiv ℝ χ p.1) (ContinuousLinearMap.fst ℝ E3 E3))
+    have e2 := (ContinuousLinearMap.opNorm_comp_le (fderiv ℝ χ p.2) (ContinuousLinearMap.snd ℝ E3 E3))
+    have f1 := ContinuousLinearMap.norm_fst_le ℝ E3 E3
+    have f2 := ContinuousLinearMap.norm_snd_le ℝ E3 E3
+    have k1 := hK p.1; have k2 := hK p.2
+    have n1 := norm_nonneg (fderiv ℝ χ p.1); have n2 := norm_nonneg (fderiv ℝ χ p.2)
+    nlinarith
+  refine ⟨?_, ?_⟩
+  · rw [abs_mul, sq]; exact mul_le_mul ha ha (abs_nonneg _) (by positivity)
+  · have hm : HasFDerivAt (fun q : E3 × E3 => (χ q.1 - χ q.2) * (χ q.1 - χ q.2))
+        ((χ p.1 - χ p.2) • D + (χ p.1 - χ p.2) • D) p := hd.mul hd
+    rw [hm.fderiv]
+    refine (norm_add_le _ _).trans ?_
+    simp only [norm_smul, Real.norm_eq_abs]
+    have hn := norm_nonneg D
+    nlinarith [abs_nonneg (χ p.1 - χ p.2)]
+
+/-- **`ConeAmp.mul` fires on the patching-defect multiplier** `(χ ξ - χ ζ)²` (review of #1609):
+`m₀ = (2 L K)²`, `m₁ = 8 L K²` with `L = 3`. -/
+example {χ : E3 → ℝ} {K : ℝ} (hχ : ContDiff ℝ 1 χ) (hK : ∀ x, ‖fderiv ℝ χ x‖ ≤ K) :
+    ∃ b : E3 × E3 → ℝ, ∃ B₁ : ℝ,
+      ConeAmp (fun p => b p * ((χ p.1 - χ p.2) * (χ p.1 - χ p.2))) 2 ((2 * 3 * K) ^ 2 * 2) B₁ 3 0 := by
+  have hK0 : 0 ≤ K := (norm_nonneg _).trans (hK 0)
+  obtain ⟨b, B₁, hb, -, -⟩ := exists_coneAmp
+  have hs : ContDiff ℝ 1 (fun q : E3 × E3 => (χ q.1 - χ q.2) * (χ q.1 - χ q.2)) :=
+    ((hχ.comp contDiff_fst).sub (hχ.comp contDiff_snd)).mul
+      ((hχ.comp contDiff_fst).sub (hχ.comp contDiff_snd))
+  exact ⟨b, _, hb.mul (by positivity) (by positivity) (fun p _ => hs.contDiffAt)
+    (fun p h1 h2 => sqDiff_bounds hχ hK p h1 h2)⟩
+
 /-! ## Negative control: the angular cut is needed -/
 
 /-- Without the angular bump, `‖ξ - ζ‖` times a cut-off is in no slope cone: it is nonzero on the
@@ -386,3 +443,10 @@ info: '_private.MathlibExtTest.Analysis.Scattering.ScaledConeSchur3D.0.exists_co
 -/
 #guard_msgs in
 #print axioms exists_coneAmp
+/--
+info: '_private.MathlibExtTest.Analysis.Scattering.ScaledConeSchur3D.0.sqDiff_bounds' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms sqDiff_bounds
