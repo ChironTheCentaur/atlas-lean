@@ -444,7 +444,11 @@ theorem (`scalarCollarPolyStability_of_holder`).
 
 The theorem is conditional: `hstab` with `𝓠 = Set.univ` is not proved in this library for any
 metric, it is in the sup norm up to the inner edge of the collar, and it is stronger than the
-weighted estimate of Uhlmann–Vasy, whose weight degenerates at that edge. -/
+weighted estimate of Uhlmann–Vasy, whose weight degenerates at that edge.
+
+When `𝓠` contains small one-sign `C^k` bumps (as `Set.univ` and `signedFunctions` do), `hstab`
+can only hold for `α ≤ k / (k + 1)` (argued on paper, not proved here). With `hαk` this leaves
+no room for `k = 2`, and forces `α = 3/4` for `k = 3`; use `k ≥ 3`. -/
 theorem conditional_conformal_outer_shell_rigidity_polyLoss_3D {g₁ g₂ : Form3D} {f : E3 → ℝ}
     {Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {r₀ R c₀ C M K α m : ℝ} {k : ℕ}
     {𝓠 : Set (E3 → ℝ)}

@@ -87,6 +87,19 @@ example : ScalarCollarPolyStability euclid3D (fun _ _ _ => 0) (1 / 2) 1 3 ((3 : 
     (1 / 2) (signedFunctions (1 / 2) 1) :=
   euclid_scalarCollarPolyStability_signed (by norm_num) (by norm_num) (by norm_num)
 
+-- All hypotheses of the polynomial-loss rigidity theorem hold together (`k = 3`, `α = 3/4`,
+-- `m = 1/2`), with the stability hypothesis proved for functions of one sign. The pair is
+-- `g₂ = g₁`, as the conclusion requires.
+example : ∀ z ∈ outerShell3D (1 / 2) 1, (0 : ℝ) = 0 ∧ euclid3D z = euclid3D z := by
+  have hs := euclid_scalarCollarPolyStability_signed (r₀ := 1 / 2) (R := 1) (m := 1 / 2)
+    (by norm_num) (k := 3) (by norm_num) (by norm_num)
+  refine conditional_conformal_outer_shell_rigidity_polyLoss_3D (f := fun _ => 0)
+    (𝓠 := signedFunctions (1 / 2) 1) (α := (3 : ℕ) / (3 + 1)) (m := 1 / 2) (by norm_num)
+    (by norm_num) one_pos one_pos le_rfl le_rfl (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) (euclid_conformal_hypotheses 3)
+    (fun q hq => Or.inl fun z hz => ?_) (euclid_hypotheses 3).2 hs
+  rw [hq z hz]; simp
+
 /-! ## Axiom audit -/
 
 /--
