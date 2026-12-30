@@ -37,11 +37,13 @@ No mathematical novelty is claimed.
 @[expose] public section
 
 open MeasureTheory Set Metric Filter Topology
-open scoped InnerProductSpace
+open scoped InnerProductSpace ENNReal
 open MathlibExt.Analysis.Scattering.ConformalJacobiWeightPerturbation3D
 open MathlibExt.Analysis.Scattering.ConformalWeightedVecCapForm3D
 open MathlibExt.Analysis.Scattering.ThinCapDefs3D
 open MathlibExt.Analysis.Scattering.FlatVectorCapCoercivity3D
+open MathlibExt.Analysis.Scattering.FlatCapRescalingToLaunchOp3D
+open MathlibExt.Analysis.Scattering.LensCapCarlemanInjectivity3D
 
 namespace MathlibExt.Analysis.Scattering.ConformalNormalizedWeightAmp3D
 
@@ -404,5 +406,127 @@ theorem nAmp_ampBounds {DΦ : E6 → ℝ → E6 →L[ℝ] E6} {R : ℝ} {x₁ : 
     unfold nAmp
     rw [e, ContinuousLinearMap.id_apply]
     simp [EuclideanSpace.single]
+
+/-! ## Launches through a point, with an integrand that depends on the direction -/
+
+theorem nrm_reach {q : Dir × ℝ} (hq : 0 < q.2) : nrm (reach q) = q.1 := by
+  have hw : ‖(q.1 : E3)‖ = 1 := mem_sphere_zero_iff_norm.1 q.1.2
+  rw [nrm, norm_reach, abs_of_pos hq, reach, smul_smul, inv_mul_cancel₀ hq.ne', one_smul]
+
+theorem nrm_neg (v : E3) : nrm (-v) = -nrm v := by simp [nrm]
+
+theorem measurable_nrm : Measurable nrm := by unfold nrm; fun_prop
+
+/-- `integral_fwdS` for any integrand of the point reached. -/
+theorem integral_fwdS_gen {H : E3 → ℝ} (hH : Measurable H)
+    (hi : Integrable (fun q => H (reach q)) ((dirMeasure.prod volume).restrict fwdS)) :
+    Integrable (fun v => H v / ‖v‖ ^ 2) ∧
+      ∫ q in fwdS, H (reach q) ∂(dirMeasure.prod volume) = ∫ v, H v / ‖v‖ ^ 2 := by
+  have e : ∀ v, (radDens v).toReal • H v = H v / ‖v‖ ^ 2 := by
+    intro v
+    rw [radDens, ENNReal.toReal_ofReal (by positivity), smul_eq_mul]; ring
+  constructor
+  · have h3 := (measurePreserving_reach.integrable_comp hH.aestronglyMeasurable).1 hi
+    rw [integrable_withDensity_iff_integrable_smul' measurable_radDens
+      (Eventually.of_forall fun _ => ENNReal.ofReal_lt_top)] at h3
+    exact h3.congr (Eventually.of_forall e)
+  · have h1 := integral_map (μ := (dirMeasure.prod volume).restrict fwdS)
+      continuous_reach.measurable.aemeasurable (f := H) hH.aestronglyMeasurable
+    rw [measurePreserving_reach.map_eq, integral_withDensity_eq_integral_toReal_smul
+      measurable_radDens (Eventually.of_forall fun _ => ENNReal.ofReal_lt_top)] at h1
+    rw [← h1]
+    exact integral_congr_ae (Eventually.of_forall e)
+
+/-- **Launches through a point, as a kernel, for an integrand that depends on the direction.**
+The forward sheet sees the direction `nrm v`, the backward one `-nrm v`. -/
+theorem integral_dir_eq_kernel_gen {W : E3 → ℝ} {G : E3 → E3 → ℝ} {B m T : ℝ}
+    (hW : Measurable W) (hB : ∀ x, |W x| ≤ B) (hG : Measurable fun p : E3 × E3 => G p.1 p.2)
+    (hm : ∀ ω v, |G ω v| ≤ m) (hT : ∀ ω v, T < ‖v‖ → G ω v = 0) :
+    ∫ w : Dir, W w * (∫ t : ℝ, G w (t • (w : E3))) ∂dirMeasure =
+      ∫ v, (W (nrm v) * G (nrm v) v + W (-nrm v) * G (-nrm v) v) / ‖v‖ ^ 2 := by
+  set D : Dir × ℝ → ℝ := fun q => W q.1 * G q.1 (reach q)
+  have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB 0)
+  have hDm : Measurable D := (hW.comp (by fun_prop)).mul
+    (hG.comp ((measurable_subtype_coe.comp measurable_fst).prodMk continuous_reach.measurable))
+  have hi : Integrable D (dirMeasure.prod volume) := by
+    have hs : MeasurableSet (univ ×ˢ Icc (-T) T : Set (Dir × ℝ)) :=
+      MeasurableSet.univ.prod measurableSet_Icc
+    have hfin : (dirMeasure.prod volume) (univ ×ˢ Icc (-T) T : Set (Dir × ℝ)) ≠ ⊤ := by
+      rw [Measure.prod_prod]
+      exact ENNReal.mul_ne_top (measure_ne_top _ _) (by simp)
+    refine (integrableOn_iff_integrable_of_support_subset (s := univ ×ˢ Icc (-T) T) ?_).1 ?_
+    · intro q hq
+      refine ⟨mem_univ _, abs_le.1 ?_⟩
+      by_contra h
+      refine hq ?_
+      simp only [D]
+      rw [hT _ _ (by rw [norm_reach]; exact not_le.1 h), mul_zero]
+    · refine Measure.integrableOn_of_bounded (M := B * m) hfin hDm.aestronglyMeasurable
+        (Eventually.of_forall fun q => ?_)
+      simp only [D, norm_mul, Real.norm_eq_abs]
+      exact mul_le_mul (hB _) (hm _ _) (abs_nonneg _) hB0
+  have hS : MeasurableSet fwdS := measurableSet_lt measurable_const measurable_snd
+  have hprod : ∫ w : Dir, W w * (∫ t : ℝ, G w (t • (w : E3))) ∂dirMeasure =
+      ∫ q, D q ∂(dirMeasure.prod volume) := by
+    rw [integral_prod _ hi]
+    refine integral_congr_ae (Eventually.of_forall fun w => ?_)
+    simp only [D, reach]
+    rw [integral_const_mul]
+  set H₁ : E3 → ℝ := fun v => W (nrm v) * G (nrm v) v
+  set H₂ : E3 → ℝ := fun v => W (nrm v) * G (nrm v) (-v)
+  have hH₁ : Measurable H₁ := (hW.comp measurable_nrm).mul (hG.comp (measurable_nrm.prodMk
+    measurable_id))
+  have hH₂ : Measurable H₂ := (hW.comp measurable_nrm).mul (hG.comp (measurable_nrm.prodMk
+    measurable_neg))
+  have c1 : ∀ q ∈ fwdS, D q = H₁ (reach q) := fun q hq => by
+    simp only [D, H₁, nrm_reach (show 0 < q.2 from hq)]
+  have hr : MeasurePreserving (fun q : Dir × ℝ => (q.1, -q.2)) (dirMeasure.prod volume)
+      (dirMeasure.prod volume) :=
+    (MeasurePreserving.id _).prod (Measure.measurePreserving_neg volume)
+  have hre : MeasurableEmbedding fun q : Dir × ℝ => (q.1, -q.2) :=
+    (MeasurableEquiv.mk ⟨fun q : Dir × ℝ => (q.1, -q.2), fun q => (q.1, -q.2),
+      fun q => by simp, fun q => by simp⟩ hr.measurable hr.measurable).measurableEmbedding
+  have c2 : ∀ q ∈ fwdS, D (q.1, -q.2) = H₂ (reach q) := fun q hq => by
+    simp only [D, H₂, reach, neg_smul]
+    rw [← reach, nrm_reach (show 0 < q.2 from hq)]
+  have hne : ∀ᵐ q ∂(dirMeasure.prod (volume : Measure ℝ)), q.2 ≠ 0 :=
+    (Measure.quasiMeasurePreserving_snd).ae (Measure.ae_ne volume 0)
+  have hae : (fwdSᶜ : Set (Dir × ℝ)) =ᵐ[dirMeasure.prod volume]
+      (fun q : Dir × ℝ => (q.1, -q.2)) ⁻¹' fwdS := by
+    refine eventuallyEqSet_iff.2 ?_
+    filter_upwards [hne] with p hp
+    refine ⟨fun h => ?_, fun h => ?_⟩
+    · have : ¬ 0 < p.2 := h
+      change 0 < -p.2
+      exact neg_pos.2 (lt_of_le_of_ne (not_lt.1 this) hp)
+    · have : 0 < -p.2 := h
+      change ¬ 0 < p.2
+      linarith
+  have hsplit : ∫ q in fwdSᶜ, D q ∂(dirMeasure.prod volume) =
+      ∫ q in fwdS, H₂ (reach q) ∂(dirMeasure.prod volume) := by
+    rw [setIntegral_congr_set hae]
+    have e : (fun x : Dir × ℝ => D x) =
+        fun x => (fun y : Dir × ℝ => D (y.1, -y.2)) (x.1, -x.2) := funext fun x => by
+      simp only [neg_neg]
+    rw [e, hr.setIntegral_preimage_emb hre (fun y : Dir × ℝ => D (y.1, -y.2)) fwdS]
+    exact setIntegral_congr_fun hS c2
+  have hi1 : Integrable (fun q => H₁ (reach q)) ((dirMeasure.prod volume).restrict fwdS) :=
+    hi.integrableOn.congr ((ae_restrict_iff' hS).2 (Eventually.of_forall c1))
+  have hi2 : Integrable (fun q => H₂ (reach q)) ((dirMeasure.prod volume).restrict fwdS) := by
+    have := (hr.integrable_comp_emb hre).2 hi
+    exact this.integrableOn.congr ((ae_restrict_iff' hS).2 (Eventually.of_forall c2))
+  obtain ⟨i1, e1⟩ := integral_fwdS_gen hH₁ hi1
+  obtain ⟨i2, e2⟩ := integral_fwdS_gen hH₂ hi2
+  have hk : ∀ v, H₂ v / ‖v‖ ^ 2 =
+      (fun x => W (-nrm x) * G (-nrm x) x / ‖x‖ ^ 2) (-v) := by
+    intro v
+    simp only [H₂, nrm_neg, neg_neg, norm_neg]
+  simp only [hk] at i2 e2
+  have i3 : Integrable fun x => W (-nrm x) * G (-nrm x) x / ‖x‖ ^ 2 := by
+    simpa only [neg_neg] using i2.comp_neg
+  rw [hprod, ← integral_add_compl hS hi, setIntegral_congr_fun hS c1, hsplit, e1, e2,
+    integral_neg_eq_self (fun x => W (-nrm x) * G (-nrm x) x / ‖x‖ ^ 2), ← integral_add i1 i3]
+  refine integral_congr_ae (Eventually.of_forall fun v => ?_)
+  simp only [H₁]; ring
 
 end MathlibExt.Analysis.Scattering.ConformalNormalizedWeightAmp3D
