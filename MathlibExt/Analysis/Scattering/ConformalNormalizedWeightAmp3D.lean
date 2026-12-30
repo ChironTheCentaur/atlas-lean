@@ -44,6 +44,8 @@ open MathlibExt.Analysis.Scattering.ThinCapDefs3D
 open MathlibExt.Analysis.Scattering.FlatVectorCapCoercivity3D
 open MathlibExt.Analysis.Scattering.FlatCapRescalingToLaunchOp3D
 open MathlibExt.Analysis.Scattering.LensCapCarlemanInjectivity3D
+open MathlibExt.Analysis.Scattering.UVLensCapArtificialBoundary3D
+open MathlibExt.Analysis.Scattering.FlatCapLineForm3D
 
 namespace MathlibExt.Analysis.Scattering.ConformalNormalizedWeightAmp3D
 
@@ -528,5 +530,61 @@ theorem integral_dir_eq_kernel_gen {W : E3 → ℝ} {G : E3 → E3 → ℝ} {B m
     integral_neg_eq_self (fun x => W (-nrm x) * G (-nrm x) x / ‖x‖ ^ 2), ← integral_add i1 i3]
   refine integral_congr_ae (Eventually.of_forall fun v => ?_)
   simp only [H₁]; ring
+
+/-! ## The launch-normalized vector cap form -/
+
+theorem exitTime_add {R : ℝ} {z ω : E3} (hω : ‖ω‖ = 1) (t : ℝ) :
+    exitTime R (z + t • ω) ω = exitTime R z ω - t := by
+  have h1 : ⟪z + t • ω, ω⟫_ℝ = ⟪z, ω⟫_ℝ + t := by
+    rw [inner_add_left, inner_smul_left, real_inner_self_eq_norm_sq, hω]; simp
+  have h2 : ‖z + t • ω‖ ^ 2 = ‖z‖ ^ 2 + 2 * t * ⟪z, ω⟫_ℝ + t ^ 2 := by
+    rw [norm_add_sq_real, inner_smul_right, norm_smul, hω, Real.norm_eq_abs, mul_one, sq_abs]
+    ring
+  have h3 : (⟪z, ω⟫_ℝ + t) ^ 2 + R ^ 2 - (‖z‖ ^ 2 + 2 * t * ⟪z, ω⟫_ℝ + t ^ 2) =
+      ⟪z, ω⟫_ℝ ^ 2 + R ^ 2 - ‖z‖ ^ 2 := by ring
+  rw [exitTime, exitTime, h1, h2, h3]
+  ring
+
+/-- `wChord` applies the velocity block at each point of the line. -/
+theorem wChord_eq (DΦ : E6 → ℝ → E6 →L[ℝ] E6) (R : ℝ) (w : E3 → E3) {z ω : E3} (hω : ‖ω‖ = 1) :
+    wChord DΦ R w z ω =
+      ∫ t : ℝ, velBlock DΦ R (z + t • ω) ω (householderR ω (w (z + t • ω))) := by
+  simp only [wChord, velBlock_apply, exitTime_add hω]
+
+/-- **The launch-normalized vector cap form**: `wVecCapForm` with the chord transform at the launch
+`(z, ω)` multiplied by the inverse of the velocity block at `z`. It vanishes on zero data as
+`wVecCapForm` does; its launch weight `B(z, ω)⁻¹` is a bounded linear map of the launch, which #1600's
+`L` allows. -/
+noncomputable def nVecCapForm (DΦ : E6 → ℝ → E6 →L[ℝ] E6) (R : ℝ) (x₀ : E3) (d r η : ℝ)
+    (W : ℝ → E3 → Dir → ℝ) (h : ℝ) (w : E3 → E3) : ℝ :=
+  ∫ z, Real.exp (2 * capDepth x₀ d r η z / h) *
+    ∫ ω : Dir, W h z ω * ⟪householderR ω (w z),
+      Ring.inverse (velBlock DΦ R z ω) (wChord DΦ R w z ω)⟫_ℝ ∂(volume : Measure E3).toSphere
+
+theorem velBlock_flat (R : ℝ) (y ω : E3) : velBlock flatWeight R y ω = 1 :=
+  ContinuousLinearMap.ext fun u => by simp [velBlock_apply, flatWeight_snd]
+
+/-- For the flat weight the normalization is the identity. -/
+theorem nVecCapForm_flat (R : ℝ) (x₀ : E3) (d r η : ℝ) (W : ℝ → E3 → Dir → ℝ) (h : ℝ)
+    (w : E3 → E3) :
+    nVecCapForm flatWeight R x₀ d r η W h w = wVecCapForm flatWeight R x₀ d r η W h w := by
+  simp only [nVecCapForm, wVecCapForm, velBlock_flat, Ring.inverse_one, one_apply_eq_self]
+
+theorem refl_symm (ω a b : E3) : ⟪refl ω a, b⟫_ℝ = ⟪a, refl ω b⟫_ℝ := by
+  simp only [refl_apply, inner_sub_left, inner_sub_right, inner_smul_left, inner_smul_right,
+    real_inner_comm, RCLike.conj_to_real]
+  ring
+
+/-- **The normalized integrand along one line**, as an integral of the normalized amplitude. -/
+theorem normalized_integrand {DΦ : E6 → ℝ → E6 →L[ℝ] E6} {R : ℝ} {w : E3 → E3} {z ω : E3}
+    (hω : ‖ω‖ = 1)
+    (hi : Integrable fun t : ℝ => velBlock DΦ R (z + t • ω) ω (householderR ω (w (z + t • ω)))) :
+    ⟪householderR ω (w z), Ring.inverse (velBlock DΦ R z ω) (wChord DΦ R w z ω)⟫_ℝ =
+      ∫ t : ℝ, ⟪w z, nAmpMap DΦ R (z, z + t • ω, ω) (w (z + t • ω))⟫_ℝ := by
+  rw [wChord_eq DΦ R w hω, ← refl_eq_householder hω, refl_symm]
+  rw [← ContinuousLinearMap.comp_apply, ← ((refl ω).comp (Ring.inverse (velBlock DΦ R z ω))
+    ).integral_comp_comm hi, ← integral_inner (ContinuousLinearMap.integrable_comp _ hi)]
+  refine integral_congr_ae (Eventually.of_forall fun t => ?_)
+  simp only [nAmpMap, ContinuousLinearMap.comp_apply, refl_eq_householder hω]
 
 end MathlibExt.Analysis.Scattering.ConformalNormalizedWeightAmp3D
