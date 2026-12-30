@@ -27,6 +27,12 @@ semiclassical parameter.
   `Cw K r η₀ · √η` for `η ≤ η₀`.
 * `chordTransform_sub_flat_le`: the same bound for the weighted chord transform of #1579.
 
+`η` is the depth of the chord's midpoint below the sphere ON WHICH THE CHORD ENDS. The chords of
+`chordTransform` in #1579 end on `S_R`, so for them `η` is the depth below `S_R`; for a cap at a
+level `r_c < R` it is `R − r_c + η_cap`, not the cap depth. The `O(√η)` gain is real only for caps
+next to the sphere where the chords end (for #1579, a thin collar under `S_R`), or for chords cut
+at the cap's own level.
+
 ## Scope (read before using)
 
 * The variational equation for `DΦ₂` is a HYPOTHESIS (`IsVarEqOn`): `ConformalChordFlow` carries
@@ -35,7 +41,9 @@ semiclassical parameter.
 * The bound `‖G₂ − G₁‖ ≤ K` on the coefficient is also a hypothesis. For the conformal field
   `a₂ (x, v) = ‖v‖² ∇f − 2 ⟪∇f, v⟫ v` it holds with `K = 3 C₂ V² + 6 C₁ V` when `‖∇²f‖ ≤ C₂`,
   `‖∇f‖ ≤ C₁` and the speed is at most `V` (`conformalGen_sub_le`); that this generator is the
-  derivative of the field is not formalized.
+  derivative of the field is not formalized. `V` must bound the Euclidean speed along the
+  `g₂`-trajectory (about `e^{osc f}`), and `C₁`, `C₂` must bound `∇f`, `∇²f` along that trajectory,
+  not only on the straight `g₁`-chord. Only `g₁` Euclidean is treated.
 * Only the weight is compared. Absorbing the weight error into a flat coercivity bound needs an
   `H^{-1/2}`-type form bound (herglotz-d1/br12j/OPEN_CHECK.md, project files); `#1592`'s `H¹`-dual
   inequality cannot absorb it.
@@ -321,8 +329,9 @@ theorem weightConst_nonneg {K r η₀ : ℝ} (hK : 0 ≤ K) : 0 ≤ weightConst 
 
 /-- **Weight error on cap chords (headline).** Let `Φ` be a conformal chord flow and `p` a launch
 point whose flow derivative `τ ↦ DΦ₂ p τ` solves the variational equation on `[0, 2T]` with a
-coefficient within `K` of the flat generator. If `T² ≤ 2 r η` (a chord of a cap of depth `η`,
-`chord_halfLength_sq_le`) and `η ≤ η₀`, then on all chord times
+coefficient within `K` of the flat generator. If `T² ≤ 2 r η` (`chord_halfLength_sq_le`: a
+chord ending on the sphere of radius `r` whose midpoint is at depth at most `η` below THAT sphere)
+and `η ≤ η₀`, then on all chord times
 `‖DΦ₂ p τ − flatD τ‖ ≤ weightConst K r η₀ · √η`. The constant involves no semiclassical
 parameter. -/
 theorem weight_sub_flat_le {g₁ g₂ : Form3D} {Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {r₀ R : ℝ}
