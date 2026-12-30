@@ -11,13 +11,13 @@ public import MathlibExt.Analysis.Scattering.CurvedSolenoidalGaugeCoercivity3D
 /-!
 # The curved solenoidal–potential split on small balls in 3D (BR-10g, rung 2)
 
-Let `Γ` be a continuous field of Christoffel-type symbols with `|Γᵏᵢⱼ| ≤ G` on the closed ball of
-radius `r`, and let `Ω ⊆ ℝ³` lie in that ball, with `432 (G r)² < 1`. For a 1-form `u = (u_k)`
-the curved symmetric gradient is `(dˢ_g u)ᵢⱼ = (dˢu)ᵢⱼ − ∑ₖ Γᵏᵢⱼ u_k` (`curvedSymGrad` of rung 1,
-#1570). This file proves, for every matrix field `h ∈ L²(Ω)`:
+Let `Γ` be a continuous field of Christoffel-type symbols, symmetric in `i, j`, with `|Γᵏᵢⱼ| ≤ G`
+on the closed ball of radius `r`, and let `Ω ⊆ ℝ³` lie in that ball, with `432 (G r)² < 1`. For a
+1-form `u = (u_k)` the curved symmetric gradient is `(dˢ_g u)ᵢⱼ = (dˢu)ᵢⱼ − ∑ₖ Γᵏᵢⱼ u_k`
+(`curvedSymGrad` of rung 1, #1570). This file proves, for every matrix field `h ∈ L²(Ω)`:
 
 * `exists_curved_solenoidal_split` / `exists_curved_solenoidal_h10_split` (**curved split**):
-  `h = hˢ + dˢ_g u` with `u ∈ H¹₀(Ω; ℝ³)` and `hˢ` weakly `g`-solenoidal, that is
+  `h = hˢ + dˢ_g u` with `u ∈ H¹₀(Ω; ℝ³)` and `hˢ` `dx`-solenoidal for `dˢ_g`, that is
   `∫_Ω hˢ : dˢ_g w = 0` for every test field `w`; the field version gives the components of `u`
   as `MemH10On` functions whose weak Jacobian `D` enters `dˢ_g u = ½(D + Dᵀ) − Γ u` pointwise.
   Bounds: `‖dˢ_g u‖ ≤ ‖h‖`, `c₀ ‖Du‖² ≤ ‖h‖²` with `c₀ = 1/4 − 108 G² r²`.
@@ -26,6 +26,14 @@ the curved symmetric gradient is `(dˢ_g u)ᵢⱼ = (dˢu)ᵢⱼ − ∑ₖ Γ�
 * `curvedPotClosure_eq_range` (**closed range**): the `L²(Ω)`-closure of the curved potential
   tensors `dˢ_g w` (test `w`) is exactly `dˢ_g (H¹₀)`. This is where the curved Korn inequality
   enters (`curved_korn_h10`, extended from rung 1's `curved_korn` to the closure).
+* `chrBound_christoffel`, `exists_metric_curved_split` (**from a metric**): the Christoffel
+  symbols of a `C¹` symmetric invertible metric `g` meet the hypotheses on every ball with some
+  `G`, so the split holds for `Γ = christoffel g` on all balls of radius `r ≤ r₀(g)`.
+
+"Solenoidal" here means `dx`-solenoidal for `dˢ_g` (`IsDxCurvedSolenoidal`): orthogonal to the
+curved potentials in the Euclidean `L²(dx)` Frobenius pairing. It is not the Riemannian condition
+`δˢ_g s = 0`, which is orthogonality in `L²(dvol_g; g⁻¹ ⊗ g⁻¹)`; the two complements differ by
+`s ↦ √(det g) g⁻¹ s g⁻¹`.
 
 Here `H¹₀(Ω; ℝ³)` is `h10Graph Ω`: the closure of the graphs `(v, Dv)` of test fields in
 `L²(Ω; ℝ³) × L²(Ω; M₃)`, i.e. the closure of the test fields in the `H¹` norm (the product norm
@@ -34,13 +42,18 @@ of it has `MemH10On` components (`PoissonDirichlet`) with weak Jacobian its seco
 
 ## Scope
 
-The bound `|Γ| ≤ G` on the ball is a hypothesis (`ChrBound`), as in rung 1: Christoffel symbols of
-a `C¹` metric satisfy it on a compact ball, but that derivation is not built. The gauge is the
-unweighted Euclidean `L²` one (`dx`, Frobenius pairing), not the Riemannian `L²(dvol_g)` one with
-`g`-traces; on a small ball these differ by a bounded change of inner product, which is not
-formalized. Uniqueness is stated in `h10Graph`; uniqueness among arbitrary `MemH10On` triples
-would need uniqueness of weak derivatives, not proved here. The constant `c₀` is not sharp.
-Mathematics classical (Sharafutdinov 1994, Theorem 3.3.2; Stefanov–Uhlmann–Vasy 2018, §3).
+The main theorems take `ChrBound` (`Γ` continuous, symmetric, `|Γ| ≤ G` on the ball) as a hypothesis
+on an arbitrary field `Γ`. For `Γ = christoffel g` with `g` a `C¹` symmetric invertible metric,
+`chrBound_christoffel` derives it, but `G` comes from compactness and is not explicit in terms of
+`C¹` norms of `g`. The gauge is the unweighted Euclidean `L²(dx)` one (Frobenius pairing), not the
+Riemannian `L²(dvol_g)` one with `g`-traces; on a small ball the two differ by a bounded change of
+inner product, which is not formalized. The ray identity `∫_γ dˢ_g u = 0` holds only when `Γ` is
+`g`'s Christoffel field and `γ` a `g`-geodesic, which this file does not assume, and its use with
+`CurvedGrazingGeodesicExistencePicard3D.christoffel` (which returns the acceleration, the negative
+of `chrApply`) needs a sign bridge that is not built. Uniqueness is stated in `h10Graph`; uniqueness
+among arbitrary `MemH10On` triples would need uniqueness of weak derivatives, not proved here. The
+constant `c₀` is not sharp. Mathematics classical (Sharafutdinov 1994, Theorem 3.3.2;
+Stefanov–Uhlmann–Vasy 2018, §3).
 -/
 
 @[expose] public noncomputable section
@@ -58,14 +71,17 @@ open MathlibExt.Analysis.PDE.EllipticRegularityWanted
 /-- Vector fields (1-forms) in `L²(Ω)`. -/
 abbrev L2V (Ω : Set R3) : Type := Lp R3 2 (volume.restrict Ω)
 
-/-- The hypotheses on `Γ`: continuous, with `|Γᵏᵢⱼ(x)| ≤ G` on the closed ball of radius `r`. -/
+/-- The hypotheses on `Γ`: continuous, symmetric in the lower indices, with `|Γᵏᵢⱼ(x)| ≤ G` on the
+closed ball of radius `r`. `chrBound_christoffel` gives them for the Christoffel symbols of any `C¹`
+symmetric invertible metric, with some `G`. -/
 structure ChrBound (Γ : ChrField) (r G : ℝ) : Prop where
   cont : ∀ k i j, Continuous fun x => Γ x k i j
   bound : ∀ x, ‖x‖ ≤ r → ∀ k i j, |Γ x k i j| ≤ G
+  symm : ∀ x k i j, Γ x k i j = Γ x k j i
 
 /-- `Γ ≡ 0` satisfies the hypotheses with `G = 0` on every ball. -/
 theorem chrBound_zero (r : ℝ) : ChrBound (fun _ _ _ _ => 0) r 0 :=
-  ⟨fun _ _ _ => continuous_const, fun _ _ _ _ _ => by simp⟩
+  ⟨fun _ _ _ => continuous_const, fun _ _ _ _ _ => by simp, fun _ _ _ _ => rfl⟩
 
 /-- The matrix `(∑ₖ Γᵏᵢⱼ(x) y_k)ᵢⱼ`. -/
 def chrMat (Γ : ChrField) (x y : R3) : M3 := Matrix.of fun i j => ∑ k, Γ x k i j * y k
@@ -427,9 +443,11 @@ theorem curvedPotClosure_eq_range (hΩ : Ω ⊆ Metric.closedBall 0 r) (hb : Chr
       rw [← Submodule.topologicalClosure_coe]; exact hp
     exact hcl.closure_subset_iff.2 hsub hp'
 
-/-- **Weakly `g`-solenoidal** (`δˢ_g s = 0` weakly): `∫_Ω s : dˢ_g w = 0` for every test field
-`w`. -/
-def IsWeaklyCurvedSolenoidal (Ω : Set R3) (Γ : ChrField) (s : L2M Ω) : Prop :=
+/-- **`dx`-solenoidal for `dˢ_g`**: `∫_Ω s : dˢ_g w dx = 0` for every test field `w`, i.e. `s` is
+orthogonal to the curved potentials in the Euclidean `L²(dx)` Frobenius pairing. This is NOT the
+Riemannian condition `δˢ_g s = 0` (orthogonality in `L²(dvol_g; g⁻¹ ⊗ g⁻¹)`); the two complements
+differ by `s ↦ √(det g) g⁻¹ s g⁻¹`. -/
+def IsDxCurvedSolenoidal (Ω : Set R3) (Γ : ChrField) (s : L2M Ω) : Prop :=
   ∀ w : R3 → R3, IsTestField Ω w → ∫ x in Ω, frob (ofE9 (s x)) (curvedSymGrad Γ w x) = 0
 
 theorem memLp_curvedSymGrad (hΓ : ∀ k i j, Continuous fun x => Γ x k i j) {w : R3 → R3}
@@ -443,9 +461,9 @@ theorem memLp_curvedSymGrad (hΓ : ∀ k i j, Continuous fun x => Γ x k i j) {w
       rw [curvedSymGrad, symGrad_eq_zero_of_notMem hx, gammaV_eq_zero_of_notMem hx]
       ext p; simp)
 
-theorem isWeaklyCurvedSolenoidal_iff_mem_orthogonal
+theorem isDxCurvedSolenoidal_iff_mem_orthogonal
     (hΓ : ∀ k i j, Continuous fun x => Γ x k i j) (s : L2M Ω) :
-    IsWeaklyCurvedSolenoidal Ω Γ s ↔ s ∈ (curvedPotClosure Ω Γ)ᗮ := by
+    IsDxCurvedSolenoidal Ω Γ s ↔ s ∈ (curvedPotClosure Ω Γ)ᗮ := by
   have hpair : ∀ (w : R3 → R3) (hw : IsTestField Ω w),
       ⟪(memLp_curvedSymGrad hΓ hw).toLp _, s⟫_ℝ =
         ∫ x in Ω, frob (ofE9 (s x)) (curvedSymGrad Γ w x) := by
@@ -483,11 +501,11 @@ theorem isWeaklyCurvedSolenoidal_iff_mem_orthogonal
 
 /-- **Curved solenoidal–potential split.** If `Ω` lies in the closed ball of radius `r`,
 `|Γ| ≤ G` there and `432 (G r)² < 1`, every `h ∈ L²(Ω)` splits as `h = hˢ + dˢ_g p` with
-`p = (u, Du) ∈ H¹₀(Ω; ℝ³)` and `hˢ` weakly `g`-solenoidal; `‖dˢ_g p‖ ≤ ‖h‖` and
+`p = (u, Du) ∈ H¹₀(Ω; ℝ³)` and `hˢ` `dx`-solenoidal for `dˢ_g`; `‖dˢ_g p‖ ≤ ‖h‖` and
 `(1/4 − 108 G² r²) ‖Du‖² ≤ ‖h‖²`. -/
 theorem exists_curved_solenoidal_split (hΩ : Ω ⊆ Metric.closedBall 0 r) (hb : ChrBound Γ r G)
     (hsmall : 432 * (G * r) ^ 2 < 1) (h : L2M Ω) :
-    ∃ p ∈ h10Graph Ω, IsWeaklyCurvedSolenoidal Ω Γ (h - curvedT hΩ hb p) ∧
+    ∃ p ∈ h10Graph Ω, IsDxCurvedSolenoidal Ω Γ (h - curvedT hΩ hb p) ∧
       ‖curvedT hΩ hb p‖ ≤ ‖h‖ ∧ (1 / 4 - 108 * G ^ 2 * r ^ 2) * ‖p.2‖ ^ 2 ≤ ‖h‖ ^ 2 := by
   obtain ⟨Gp, hG, Z, hZ, hsum⟩ := (curvedPotClosure Ω Γ).exists_add_mem_mem_orthogonal h
   have hG' := hG
@@ -503,20 +521,20 @@ theorem exists_curved_solenoidal_split (hΩ : Ω ⊆ Metric.closedBall 0 r) (hb 
   have hle : ‖curvedT hΩ hb p‖ ≤ ‖h‖ := by
     nlinarith [norm_nonneg h, norm_nonneg (curvedT hΩ hb p), norm_nonneg Z, mul_self_nonneg ‖Z‖]
   refine ⟨p, hp, ?_, hle, ?_⟩
-  · rw [hZeq, isWeaklyCurvedSolenoidal_iff_mem_orthogonal hb.cont]
+  · rw [hZeq, isDxCurvedSolenoidal_iff_mem_orthogonal hb.cont]
     exact hZ
   · have hK := (curved_korn_h10 hΩ hb hp).1
     have : ‖curvedT hΩ hb p‖ ^ 2 ≤ ‖h‖ ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hle 2
     linarith
 
 /-- **Uniqueness of the curved split.** If `h = s₁ + dˢ_g p₁ = s₂ + dˢ_g p₂` with `pₖ ∈ H¹₀` and
-`sₖ` weakly `g`-solenoidal, then `p₁ = p₂` and `s₁ = s₂`. -/
+`sₖ` `dx`-solenoidal for `dˢ_g`, then `p₁ = p₂` and `s₁ = s₂`. -/
 theorem curved_split_unique (hΩ : Ω ⊆ Metric.closedBall 0 r) (hb : ChrBound Γ r G)
     (hsmall : 432 * (G * r) ^ 2 < 1) {s₁ s₂ : L2M Ω} {p₁ p₂ : L2V Ω × L2M Ω}
-    (hp₁ : p₁ ∈ h10Graph Ω) (hp₂ : p₂ ∈ h10Graph Ω) (hs₁ : IsWeaklyCurvedSolenoidal Ω Γ s₁)
-    (hs₂ : IsWeaklyCurvedSolenoidal Ω Γ s₂)
+    (hp₁ : p₁ ∈ h10Graph Ω) (hp₂ : p₂ ∈ h10Graph Ω) (hs₁ : IsDxCurvedSolenoidal Ω Γ s₁)
+    (hs₂ : IsDxCurvedSolenoidal Ω Γ s₂)
     (heq : s₁ + curvedT hΩ hb p₁ = s₂ + curvedT hΩ hb p₂) : p₁ = p₂ ∧ s₁ = s₂ := by
-  rw [isWeaklyCurvedSolenoidal_iff_mem_orthogonal hb.cont] at hs₁ hs₂
+  rw [isDxCurvedSolenoidal_iff_mem_orthogonal hb.cont] at hs₁ hs₂
   have hd : p₁ - p₂ ∈ h10Graph Ω := Submodule.sub_mem _ hp₁ hp₂
   have hmem : curvedT hΩ hb (p₁ - p₂) ∈ curvedPotClosure Ω Γ := by
     rw [curvedPotClosure_eq_range hΩ hb hsmall]
@@ -541,10 +559,10 @@ theorem curved_split_unique (hΩ : Ω ⊆ Metric.closedBall 0 r) (hb : ChrBound 
 its potential is the graph of `w` and its solenoidal part is `0`. -/
 theorem curved_split_of_curvedSymGrad (hΩ : Ω ⊆ Metric.closedBall 0 r) (hb : ChrBound Γ r G)
     (hsmall : 432 * (G * r) ^ 2 < 1) {w : R3 → R3} (hw : IsTestField Ω w) {s : L2M Ω}
-    {p : L2V Ω × L2M Ω} (hp : p ∈ h10Graph Ω) (hs : IsWeaklyCurvedSolenoidal Ω Γ s)
+    {p : L2V Ω × L2M Ω} (hp : p ∈ h10Graph Ω) (hs : IsDxCurvedSolenoidal Ω Γ s)
     (heq : curvedT hΩ hb (graphOf hw) = s + curvedT hΩ hb p) : p = graphOf hw ∧ s = 0 := by
-  have h0 : IsWeaklyCurvedSolenoidal Ω Γ 0 :=
-    (isWeaklyCurvedSolenoidal_iff_mem_orthogonal hb.cont 0).2 (Submodule.zero_mem _)
+  have h0 : IsDxCurvedSolenoidal Ω Γ 0 :=
+    (isDxCurvedSolenoidal_iff_mem_orthogonal hb.cont 0).2 (Submodule.zero_mem _)
   exact curved_split_unique hΩ hb hsmall hp (Submodule.le_topologicalClosure _ (graphOf_mem hw))
     hs h0 (by rw [← heq, zero_add])
 
@@ -675,14 +693,14 @@ theorem exists_h10_components {p : L2V Ω × L2M Ω} (hp : p ∈ h10Graph Ω) :
 /-- **Curved split with an `H¹₀` potential field.** Under the hypotheses of
 `exists_curved_solenoidal_split`, every `h ∈ L²(Ω)` is `hˢ + dˢ_g u`: there are
 `u : Fin 3 → ℝ³ → ℝ` with each `uᵢ ∈ H¹₀(Ω)` (`MemH10On`), a matrix field `D ∈ L²(Ω)` with
-`D(i, j) = ∂ⱼ uᵢ` weakly on `Ω`, and a weakly `g`-solenoidal `hˢ`, such that a.e. on `Ω`
+`D(i, j) = ∂ⱼ uᵢ` weakly on `Ω`, and a `dx`-solenoidal for `dˢ_g` `hˢ`, such that a.e. on `Ω`
 `h = hˢ + ½ (D + Dᵀ) − Γ u`, where `(Γ u)ᵢⱼ = ∑ₖ Γᵏᵢⱼ u_k`. Moreover
 `(1/4 − 108 G² r²) ‖D‖² ≤ ‖h‖²`. -/
 theorem exists_curved_solenoidal_h10_split (hΩ : Ω ⊆ Metric.closedBall 0 r)
     (hb : ChrBound Γ r G) (hsmall : 432 * (G * r) ^ 2 < 1) (h : L2M Ω) :
     ∃ (u : Fin 3 → R3 → ℝ) (D s : L2M Ω), (∀ i, MemH10On Ω (u i)) ∧
       (∀ i j, IsWeakPartialDerivOn Ω j (u i) (fun x => D x (i, j))) ∧
-      IsWeaklyCurvedSolenoidal Ω Γ s ∧
+      IsDxCurvedSolenoidal Ω Γ s ∧
       (∀ᵐ x ∂(volume.restrict Ω), ofE9 (h x) =
         ofE9 (s x) + (symPart (ofE9 (D x)) - Matrix.of fun i j => ∑ k, Γ x k i j * u k x)) ∧
       (1 / 4 - 108 * G ^ 2 * r ^ 2) * ‖D‖ ^ 2 ≤ ‖h‖ ^ 2 := by
@@ -696,5 +714,95 @@ theorem exists_curved_solenoidal_h10_split (hΩ : Ω ⊆ Metric.closedBall 0 r)
   simp [chrMat, h3]
 
 end H10Field
+
+/-! ### The hypotheses from an actual metric -/
+
+section Metric
+
+
+/-- Entries of `(g x)⁻¹` are continuous where `det g ≠ 0`. -/
+theorem continuous_inv_apply {g : R3 → M3} (hg : Continuous g) (hdet : ∀ x, (g x).det ≠ 0)
+    (k l : Fin 3) : Continuous fun x => (g x)⁻¹ k l := by
+  have h1 : Continuous fun x => (g x).det := hg.matrix_det
+  have h2 : Continuous fun x => (g x).adjugate k l := hg.matrix_adjugate.matrix_elem k l
+  have : (fun x => (g x)⁻¹ k l) = fun x => ((g x).det)⁻¹ * (g x).adjugate k l := by
+    funext x; rw [Matrix.inv_def, Ring.inverse_eq_inv']; rfl
+  rw [this]; exact (h1.inv₀ hdet).mul h2
+
+/-- The Christoffel symbols of a `C¹` invertible metric are continuous. -/
+theorem continuous_christoffel {g : R3 → M3} (hg : ∀ a b, ContDiff ℝ 1 fun z => g z a b)
+    (hdet : ∀ x, (g x).det ≠ 0) (k i j : Fin 3) : Continuous fun x => christoffel g x k i j := by
+  have hd : ∀ a b (v : R3), Continuous fun x => fderiv ℝ (fun z => g z a b) x v := fun a b v =>
+    ((hg a b).continuous_fderiv one_ne_zero).clm_apply continuous_const
+  have hc : Continuous g := continuous_pi fun a => continuous_pi fun b => (hg a b).continuous
+  unfold christoffel
+  simp only [Fin.sum_univ_three]
+  refine continuous_const.mul ?_
+  have t := fun l => (continuous_inv_apply hc hdet k l).mul
+    (((hd j l (EuclideanSpace.single i 1)).add (hd i l (EuclideanSpace.single j 1))).sub
+      (hd i j (EuclideanSpace.single l 1)))
+  exact ((t 0).add (t 1)).add (t 2)
+
+/-- The Christoffel symbols of a `C¹` invertible metric are bounded on every closed ball. -/
+theorem exists_bound_christoffel {g : R3 → M3} (hg : ∀ a b, ContDiff ℝ 1 fun z => g z a b)
+    (hdet : ∀ x, (g x).det ≠ 0) (r : ℝ) :
+    ∃ G, ∀ x, ‖x‖ ≤ r → ∀ k i j, |christoffel g x k i j| ≤ G := by
+  let F : R3 → (Fin 3 → Fin 3 → Fin 3 → ℝ) := fun x k i j => christoffel g x k i j
+  have hF : Continuous F := continuous_pi fun k => continuous_pi fun i => continuous_pi fun j =>
+    continuous_christoffel hg hdet k i j
+  obtain ⟨G, hG⟩ := (isCompact_closedBall (0 : R3) r).exists_bound_of_continuousOn hF.continuousOn
+  refine ⟨G, fun x hx k i j => ?_⟩
+  have hxm : x ∈ Metric.closedBall (0 : R3) r := by simpa using hx
+  calc |christoffel g x k i j| = ‖F x k i j‖ := (Real.norm_eq_abs _).symm
+    _ ≤ ‖F x k i‖ := norm_le_pi_norm (F x k i) j
+    _ ≤ ‖F x k‖ := norm_le_pi_norm (F x k) i
+    _ ≤ ‖F x‖ := norm_le_pi_norm (F x) k
+    _ ≤ G := hG x hxm
+
+/-- **`ChrBound` from a metric.** The Christoffel symbols of a `C¹` symmetric invertible metric
+satisfy `ChrBound` on every closed ball, with some `G` (not explicit). -/
+theorem chrBound_christoffel {g : R3 → M3} (hg : ∀ a b, ContDiff ℝ 1 fun z => g z a b)
+    (hdet : ∀ x, (g x).det ≠ 0) (hsym : ∀ z, (g z)ᵀ = g z) (r : ℝ) :
+    ∃ G, ChrBound (christoffel g) r G := by
+  obtain ⟨G, hG⟩ := exists_bound_christoffel hg hdet r
+  exact ⟨G, continuous_christoffel hg hdet, hG, christoffel_symm hsym⟩
+
+/-- Small balls: for a `C¹` symmetric invertible metric there is `r₀ > 0` such that the
+smallness condition holds with one `G` on every ball of radius `r ≤ r₀`. -/
+theorem exists_small_ball_christoffel {g : R3 → M3} (hg : ∀ a b, ContDiff ℝ 1 fun z => g z a b)
+    (hdet : ∀ x, (g x).det ≠ 0) (hsym : ∀ z, (g z)ᵀ = g z) :
+    ∃ r₀ > 0, ∃ G, ∀ r, 0 ≤ r → r ≤ r₀ → ChrBound (christoffel g) r G ∧ 432 * (G * r) ^ 2 < 1 := by
+  obtain ⟨G₁, hG₁⟩ := chrBound_christoffel hg hdet hsym 1
+  set G := |G₁| + 1 with hGdef
+  have hGpos : 0 < G := by positivity
+  refine ⟨min 1 (1 / (21 * G)), lt_min one_pos (by positivity), G, fun r hr0 hr => ?_⟩
+  have hr1 : r ≤ 1 := hr.trans (min_le_left _ _)
+  have hr2 : r ≤ 1 / (21 * G) := hr.trans (min_le_right _ _)
+  refine ⟨⟨hG₁.cont, fun x hx k i j => (hG₁.bound x (hx.trans hr1) k i j).trans
+    ((le_abs_self G₁).trans (by linarith)), hG₁.symm⟩, ?_⟩
+  have h1 : G * r ≤ 1 / 21 := by
+    calc G * r ≤ G * (1 / (21 * G)) := mul_le_mul_of_nonneg_left hr2 hGpos.le
+      _ = 1 / 21 := by field_simp
+  have h0 : 0 ≤ G * r := mul_nonneg hGpos.le hr0
+  nlinarith
+
+/-- **Curved split for a metric on small balls.** For a `C¹` symmetric invertible metric `g` there
+are `r₀ > 0` and `G` such that on every `Ω` inside a ball of radius `r ≤ r₀`, every `h ∈ L²(Ω)` is
+`hˢ + dˢ_g u` with `Γ = christoffel g`, `u ∈ H¹₀(Ω)` and `hˢ` `dx`-solenoidal for `dˢ_g`. -/
+theorem exists_metric_curved_split {g : R3 → M3} (hg : ∀ a b, ContDiff ℝ 1 fun z => g z a b)
+    (hdet : ∀ x, (g x).det ≠ 0) (hsym : ∀ z, (g z)ᵀ = g z) :
+    ∃ r₀ > 0, ∃ G, ∀ r, 0 ≤ r → r ≤ r₀ → ∀ Ω : Set R3, Ω ⊆ Metric.closedBall 0 r →
+      ∀ h : L2M Ω, ∃ (u : Fin 3 → R3 → ℝ) (D s : L2M Ω), (∀ i, MemH10On Ω (u i)) ∧
+        (∀ i j, IsWeakPartialDerivOn Ω j (u i) (fun x => D x (i, j))) ∧
+        IsDxCurvedSolenoidal Ω (christoffel g) s ∧
+        (∀ᵐ x ∂(volume.restrict Ω), ofE9 (h x) = ofE9 (s x) +
+          (symPart (ofE9 (D x)) - Matrix.of fun i j => ∑ k, christoffel g x k i j * u k x)) ∧
+        (1 / 4 - 108 * G ^ 2 * r ^ 2) * ‖D‖ ^ 2 ≤ ‖h‖ ^ 2 := by
+  obtain ⟨r₀, hr₀, G, hG⟩ := exists_small_ball_christoffel hg hdet hsym
+  refine ⟨r₀, hr₀, G, fun r hr0 hr Ω hΩ h => ?_⟩
+  obtain ⟨hb, hsmall⟩ := hG r hr0 hr
+  exact exists_curved_solenoidal_h10_split hΩ hb hsmall h
+
+end Metric
 
 end MathlibExt.Analysis.Scattering.CurvedSolenoidalSplit3D
