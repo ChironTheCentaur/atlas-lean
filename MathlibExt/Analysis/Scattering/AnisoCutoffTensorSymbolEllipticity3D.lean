@@ -31,7 +31,8 @@ quadratic form
   `c = anisoConst λ κ_min K A > 0` explicit (`anisoConst_pos`).
   The penalty weight `(1 + ‖ξ‖²)^{-3/2}` (written `(1 + ‖ξ‖²) * √(1 + ‖ξ‖²)`) is #1558's: the
   penalty is then the symbol of `d^s M δ^s` with `M` of order `-3`, an operator of order `-1`
-  (Stefanov–Uhlmann–Vasy 2018, Prop. 3.3).
+  (Stefanov–Uhlmann–Vasy 2018, Prop. 3.3). The penalty is the EUCLIDEAN `δ^s` (`H ↦ H ξ`), not
+  the `δ^s` of the frozen metric `g(z₀)`; the two differ by the frame `M` and a constant.
 * `aniso_cutoff_tensor_symbol_augmented_lower`: the same for the `C_c^∞` cut-off `gaussCutoff`
   with `S = 3` (support `[-6, 6]`). The threshold `S = 3` does not depend on `K`, `κ_min`, `A`.
 
@@ -43,12 +44,18 @@ quadratic form
    the cut form verbatim (`lintegral_region_le_S`).
 3. `tanPart_le_conjM`, `frob_le_conjM`: `H ↦ MᵀHM` maps `ξ ⊙ ℝ³` onto `(Mᵀξ) ⊙ ℝ³`, so the
    tangential part of `H` for `ξ` is at most `4 F²` times that of `MᵀHM` for `Mᵀξ`, with
-   `F = invConst A = 1 + ‖A‖²_F / det(A)²` (Cauchy–Schwarz on the tangential block).
+   `F = invConst A = 1 + ‖A‖²_F / det(A)² = 1 + ‖A⁻¹‖²_F` (`adj A` has the Frobenius norm of
+   `A` in `2 × 2`; Cauchy–Schwarz on the tangential block).
 4. The normal part of `H` for `ξ` is paid for by the penalty `‖H ξ‖²` in the ORIGINAL `ξ`, as in
    #1558, using `‖Mᵀξ‖ ≤ √(1 + ‖A‖²_F) ‖ξ‖` for the frequency floor.
 
-Invertibility of `A` is necessary here, unlike the scalar #1535: for `A = 0`, `D_A = (0, 0, s)`
-and every `H` with `H₂₂ = 0` has `Q(ξ, H) = 0` (`not_lower_of_zero_frame`).
+`anisoConst` is continuous in `A` on `GL₂(ℝ)`, so it is bounded below by a positive constant
+uniformly for `A` in any compact subset of `GL₂(ℝ)` (and `κ_min, K` fixed).
+
+Invertibility of `A` cannot be dropped, unlike in the scalar #1535: for EVERY singular `A` there
+is `u = (u₀, u₁, 0) ≠ 0` with `⟨u, D_A⟩ = 0` for all `(θ, s)`, so `H = u ⊗ u` has `Q(0, H) = 0`
+and no augmented bound holds (`not_lower_of_singular_frame`; `A = 0`:
+`not_lower_of_zero_frame`). So `det A ≠ 0` is exactly the condition.
 
 ## Credits
 Frozen, fixed-`λ` model of the symbol ellipticity of the gauge-augmented normal operator in
@@ -937,6 +944,16 @@ theorem aniso_cutoff_tensor_symbol_augmented_lower {lam κm K : ℝ} {κ : ℝ �
 
 /-! ## Part 7: invertibility of `A` cannot be dropped -/
 
+/-- If `⟨H D_A, D_A⟩ = 0` on every line of the family, the form vanishes. -/
+theorem anisoTensorForm_eq_zero_of_bil (lam : ℝ) (κ χ : ℝ → ℝ) (A : Matrix (Fin 2) (Fin 2) ℝ)
+    (ξ : E3) {H : Matrix (Fin 3) (Fin 3) ℝ}
+    (hH : ∀ θ s, bil H (anisoDir A θ s) (anisoDir A θ s) = 0) :
+    anisoTensorForm lam κ χ A ξ H = 0 := by
+  unfold anisoTensorForm
+  have : ∀ q : ℝ × ℝ, anisoIntegrand lam κ χ A ξ H q = 0 := by
+    intro q; simp [anisoIntegrand, hH q.1 q.2]
+  simp [this]
+
 /-- For `A = 0` the line family only sees `⟨H e₃, e₃⟩`: every `H` with `H₂₂ = 0` is invisible. -/
 theorem anisoTensorForm_zero_frame (lam : ℝ) (κ χ : ℝ → ℝ) (ξ : E3)
     {H : Matrix (Fin 3) (Fin 3) ℝ} (hH : H 2 2 = 0) : anisoTensorForm lam κ χ 0 ξ H = 0 := by
@@ -948,8 +965,9 @@ theorem anisoTensorForm_zero_frame (lam : ℝ) (κ χ : ℝ → ℝ) (ξ : E3)
     simp [anisoIntegrand, hb]
   simp [this]
 
-/-- **The hypothesis `det A ≠ 0` is needed.** For `A = 0` no constant `c > 0` gives the
-augmented bound, even at `ξ = 0` (witness `H = e₀ ⊗ e₀`). -/
+/-- **The hypothesis `det A ≠ 0` cannot be dropped**, already for `A = 0`: no constant `c > 0`
+gives the augmented bound, even at `ξ = 0` (witness `H = e₀ ⊗ e₀`). Every singular `A` fails the
+same way: `not_lower_of_singular_frame`. -/
 theorem not_lower_of_zero_frame (lam : ℝ) (hlam : 0 < lam) (κ χ : ℝ → ℝ) :
     ¬ ∃ c > 0, ∀ (ξ : E3) (H : Matrix (Fin 3) (Fin 3) ℝ), H.IsSymm →
       c / √(lam + π ^ 2 * ‖ξ‖ ^ 2) * frob H ≤
@@ -967,6 +985,55 @@ theorem not_lower_of_zero_frame (lam : ℝ) (hlam : 0 < lam) (κ χ : ℝ → �
   rw [hQ, hm, hf] at h
   simp at h
   have : 0 < c / √lam := div_pos hc (Real.sqrt_pos.2 hlam)
+  linarith
+
+/-- **Every singular frame fails.** If `det A = 0` there is no constant `c > 0` with the
+augmented bound: take `v ≠ 0` with `Aᵀ v = 0`, `u = (v₀, v₁, 0)` and `H = u ⊗ u`; then
+`⟨H D_A, D_A⟩ = ⟨u, D_A⟩² = ⟨Aᵀ v, (cos θ, sin θ)⟩² = 0`, so `Q(0, H) = 0` while `‖H‖_F > 0`. -/
+theorem not_lower_of_singular_frame (lam : ℝ) (hlam : 0 < lam) (κ χ : ℝ → ℝ)
+    {A : Matrix (Fin 2) (Fin 2) ℝ} (hA : A.det = 0) :
+    ¬ ∃ c > 0, ∀ (ξ : E3) (H : Matrix (Fin 3) (Fin 3) ℝ), H.IsSymm →
+      c / √(lam + π ^ 2 * ‖ξ‖ ^ 2) * frob H ≤
+        anisoTensorForm lam κ χ A ξ H + mulVecSq H ξ / ((1 + ‖ξ‖ ^ 2) * √(1 + ‖ξ‖ ^ 2)) := by
+  rintro ⟨c, hc, hall⟩
+  obtain ⟨v, hv0, hv⟩ := Matrix.exists_mulVec_eq_zero_iff.2
+    ((Matrix.det_transpose A).trans hA)
+  have h0 : A 0 0 * v 0 + A 1 0 * v 1 = 0 := by
+    have := congrFun hv 0
+    simpa [Matrix.mulVec, dotProduct, Fin.sum_univ_two, Matrix.transpose_apply] using this
+  have h1 : A 0 1 * v 0 + A 1 1 * v 1 = 0 := by
+    have := congrFun hv 1
+    simpa [Matrix.mulVec, dotProduct, Fin.sum_univ_two, Matrix.transpose_apply] using this
+  set u : Fin 3 → ℝ := ![v 0, v 1, 0] with hu
+  set H : Matrix (Fin 3) (Fin 3) ℝ := fun i j => u i * u j with hHdef
+  have hs : H.IsSymm := by
+    rw [Matrix.IsSymm]; ext i j
+    show H j i = H i j
+    rw [hHdef]; exact mul_comm _ _
+  have hbil : ∀ θ s, bil H (anisoDir A θ s) (anisoDir A θ s) = 0 := by
+    intro θ s
+    have hz : v 0 * (A 0 0 * Real.cos θ + A 0 1 * Real.sin θ) +
+        v 1 * (A 1 0 * Real.cos θ + A 1 1 * Real.sin θ) = 0 := by
+      linear_combination Real.cos θ * h0 + Real.sin θ * h1
+    have e : bil H (anisoDir A θ s) (anisoDir A θ s) = (v 0 * (A 0 0 * Real.cos θ +
+        A 0 1 * Real.sin θ) + v 1 * (A 1 0 * Real.cos θ + A 1 1 * Real.sin θ)) ^ 2 := by
+      simp [bil, hHdef, hu, anisoDir, Fin.sum_univ_three]; ring
+    rw [e, hz]; ring
+  have hvpos : 0 < v 0 ^ 2 + v 1 ^ 2 := by
+    by_contra hh
+    push Not at hh
+    have a0 : v 0 = 0 := by nlinarith [sq_nonneg (v 0), sq_nonneg (v 1)]
+    have a1 : v 1 = 0 := by nlinarith [sq_nonneg (v 0), sq_nonneg (v 1)]
+    exact hv0 (funext fun i => by fin_cases i <;> simp [a0, a1])
+  have hf : frob H = (v 0 ^ 2 + v 1 ^ 2) ^ 2 := by
+    simp [frob, hHdef, hu, Fin.sum_univ_three]; ring
+  have h := hall 0 H hs
+  rw [anisoTensorForm_eq_zero_of_bil lam κ χ A 0 hbil, hf] at h
+  have hm : mulVecSq H 0 = 0 := by simp [mulVecSq]
+  rw [hm] at h
+  simp at h
+  have : 0 < c / √lam * (v 0 ^ 2 + v 1 ^ 2) ^ 2 :=
+    mul_pos (div_pos hc (Real.sqrt_pos.2 hlam)) (by positivity)
   linarith
 
 end MathlibExt.Analysis.Scattering.AnisoCutoffTensorSymbolEllipticity3D
