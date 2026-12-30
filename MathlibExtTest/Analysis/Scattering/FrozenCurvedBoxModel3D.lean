@@ -70,8 +70,8 @@ example : ∃ S₀ : ℝ, ∀ S, S₀ ≤ S → ∃ ψ : ℝ → ℝ, ∀ (O : E
 
 /-- Off the pole: the centre `p = (3, 0, 4)` is tilted, the unit chord direction
 `w = (4/5, 0, -3/5)` is tangent to its level (`⟪p, w⟫ = 0`). In the global chart the chord is the
-launch curve with bend `1/2` (the `τ² / 2`) and tangential frame `(4/5, 0) ≠ (1, 0)`: the tilt is in
-the frame, not the bend. -/
+launch curve with bend `1/2` (the `τ² / 2`) and tangential frame `(4/5, 0) ≠ (1, 0)`. This is a
+horizontal launch (`l = 0`); sloped launches carry an extra frame tilt (module doc). -/
 example {h c τ : ℝ} (hh : 0 < h) :
     chart h c (!₂[3, 0, 4] + (√h * τ) • !₂[4 / 5, 0, -3 / 5]) =
       chart h c !₂[3, 0, 4] + τ • !₂[4 / 5, 0, 0] + (τ ^ 2 / 2) • EuclideanSpace.single 2 1 := by

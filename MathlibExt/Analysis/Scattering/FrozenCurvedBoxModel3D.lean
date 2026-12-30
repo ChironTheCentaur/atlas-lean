@@ -74,11 +74,17 @@ tangent vectors (`chartFrame_mulVec`), and the same bend `frozenBend`.
   `exists_frozen_box_coercive_global_L2` (**headline 5**, the box bound `hbox` for a class `𝓑` of
   box functions such as `χ_j G`, from `BoxRemainderBoundOn`, a HYPOTHESIS): one cut-off and the
   constant `globalConst κ c₀ / 2` for every centre, on or off the pole. `BoxFun`'s `Mb` only bounds
-  the tangential extent of the support, so off-pole boxes are included.
+  the tangential extent of the support (`Mb ≈ θ_j / √h` at a box at angle `θ_j` from the pole), and
+  no constant depends on it, so off-pole boxes are included.
 * `chart_chord`, `chart_chord_euclid` (the Euclidean check off the pole): a straight unit chord
-  from any centre is, in the global chart, exactly
+  from any centre in a HORIZONTAL frozen direction (tangent to the level, slope `l = 0` when `O`
+  is a frame at the centre) is, in the global chart, exactly
   `chart p + τ (globalA (cos θ, sin θ), 0) + (l τ + τ²/2) e₂`: the launch curve with bend `1/2`
-  and frame `globalA`; the tilt goes into the frame, not the bend.
+  and frame `globalA`. This is exact for horizontal launches only. A launch of slope `l` has
+  tangential part `√(1 - l² h) globalA e_θ + l √h (p̂_j)_t`, a slope-dependent frame tilt of size
+  `O(h S²)` at the pole but `O(√h S θ_j)` at a box at angle `θ_j`. So even for the Euclidean metric
+  the flat form in the global chart equals `launchOp` only up to that tilt; it changes the line
+  family and does not vanish on the diagonal, so it belongs to the remainder (R2's list).
 
 ## What is not proved
 
@@ -1060,8 +1066,8 @@ constant `globalConst κ c₀` for every centre `z₀`, every global frame `O₀
 if the box form is within `ε ≤ globalConst κ c₀ / 2` of the frozen model at `z₀` written with
 `globalA` (`BoxRemainderBoundOn`, a HYPOTHESIS), then
 `globalConst κ c₀ / 2 · ‖u‖²_{H^{-1/2}} ≤ h⁻³ Q F` for every `F ∈ 𝓑` that is a box function
-(`BoxFun`: `Mb` only needs `Mb² h ≥` the tangential extent of the support, so off-pole boxes are
-included). -/
+(`BoxFun`: `Mb` only needs `Mb² h ≥` the tangential extent of the support, about `θ_j² r²` at a
+box at angle `θ_j`; no constant depends on `Mb`, so off-pole boxes are included). -/
 theorem exists_frozen_box_coercive_global_L2 {c₀ M κ P : ℝ} (hc₀ : 0 < c₀) (hM : 0 ≤ M)
     (hκ : 0 < κ) (hκP : κ / 2 ≤ bendUpper c₀ M P) :
     ∃ S₀ : ℝ, ∀ S, S₀ ≤ S → ∃ ψ : ℝ → ℝ, ContDiff ℝ ∞ ψ ∧ (∀ l, 0 ≤ ψ l ∧ ψ l ≤ 1) ∧
@@ -1176,10 +1182,12 @@ open MathlibExt.Analysis.Scattering.FlatCapLineForm3D
 open scoped RealInnerProductSpace
 
 /-- **The Euclidean check in the global chart, at any centre.** The unit chord from the centre
-`p = O₀ (z₀ + d x₀)` in the frozen direction `θ` is, in the ONE chart of `O₀`, exactly the
-launch curve `chart p + τ (globalA (cos θ, sin θ), 0) + (l τ + α τ²) e₂` with bend
-`α = frozenBend … θ = 1/2` and frame `globalA euclidG O₀ O z₀`: the tilt of an off-pole centre goes
-entirely into the frame, not into the bend. -/
+`p = O₀ (z₀ + d x₀)` in the frozen direction `θ` (horizontal: `l = 0` when `O` is a frame at the
+centre) is, in the ONE chart of `O₀`, exactly the launch curve
+`chart p + τ (globalA (cos θ, sin θ), 0) + (l τ + α τ²) e₂` with bend `α = frozenBend … θ = 1/2`
+and frame `globalA euclidG O₀ O z₀`. Exact for horizontal launches only: a launch of slope `l`
+has the tangential frame tilted by `O(√h · l · θ_j)` off the pole (see the module doc), a
+remainder term. -/
 theorem chart_chord_euclid {h c : ℝ} (hh : 0 < h) (O₀ O : E3 ≃ₗᵢ[ℝ] E3) (x₀ : E3) (d : ℝ)
     (z₀ : E3) (θ τ : ℝ) :
     chart h c (O₀ (z₀ + d • x₀) +
