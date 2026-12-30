@@ -38,7 +38,9 @@ to cut them into boxes. This file does both steps for the frozen operator.
 
 * The commutator bound is in `L²`. The coercivity controls only the weaker norm `H^{-1/2}`, so an
   `L²` error cannot be absorbed at high frequency. The absorbable bound, in `H^{-1/2}`, needs an
-  estimate for an operator whose coefficients depend on `z`. It is NOT proved here.
+  estimate for an operator whose coefficients depend on `z`. It is NOT proved here. Such a bound
+  is expected because the commutator weight is about `(1/2) Σ_j (∇χ_j · c)² w`, which is quadratic
+  in the displacement `c`, so the commutator should smooth two orders more than `N`.
 * The partition is a hypothesis: no partition with `‖∇χ_j‖ ≤ C / M` is built here.
 * The bridge from `capForm` of `LensCapCarlemanInjectivity3D` to `launchOp` on a flat cap is not
   done, so `LensCapCoercivity` is still NOT proved for any cap.
@@ -439,8 +441,13 @@ theorem lineForm_eq_sum_add_boxComm (hw : Integrable w μ) (hc : Measurable c) (
   push_cast
   ring
 
-/-- **The commutator is `O(L²)`.** If `Σ_j (χ_j x − χ_j y)² ≤ L² ‖x − y‖²` (for boxes of size `M`,
-`L ~ 1/M`), then `|Comm| ≤ (L² / 2) (∫ ‖c‖² |w|) ‖u‖₂²`. -/
+/-- **The commutator is `O(L²)`.** If `Σ_j (χ_j x − χ_j y)² ≤ L² ‖x − y‖²`, then
+`|Comm| ≤ (L² / 2) (∫ ‖c‖² |w|) ‖u‖₂²`.
+
+The hypothesis holds for boxes of size `M`: if each `‖∇χ_j‖ ≤ C / M` and at most `N₀` of the
+`χ_j` are nonzero at any point, then for all `x, y` at most `2 N₀` terms are nonzero, and the mean
+value theorem gives `Σ_j (χ_j x − χ_j y)² ≤ 2 N₀ C² / M² ‖x − y‖²`. That argument is not
+formalized here. -/
 theorem norm_boxComm_le (hc : Measurable c) (hu : MemLp u 2) {L : ℝ}
     (hL : ∀ x y, ∑ j, (χ j x - χ j y) ^ 2 ≤ L ^ 2 * ‖x - y‖ ^ 2)
     (hw2 : Integrable (fun p => ‖c p‖ ^ 2 * w p) μ) :
