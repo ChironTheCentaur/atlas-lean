@@ -245,7 +245,8 @@ def chordTransform (g₁ : Form3D) (DΦ₂ : E3 × E3 → ℝ → (E3 × E3) →
 collar of positive depth below every level, for the weight `DΦ₂` of this very pair (the local
 statement of Stefanov–Uhlmann–Vasy: some `δ > 0`, no constant). The data are taken on chords
 staying above depth `δ`, and the conclusion may hold on a thinner collar of depth `δ' ≤ δ`.
-Strict `g₁`-convexity of the levels and the smoothness of the weight enter only here. Not proved for any metric in this file. -/
+Strict `g₁`-convexity of the levels and the smoothness of the weight enter only here. Not proved
+for any metric in this file. -/
 def CollarGradInjectivity (g₁ : Form3D) (Dg₁ : E3 → E3 → E3 → E3 →L[ℝ] ℝ)
     (DΦ₂ : E3 × E3 → ℝ → (E3 × E3) →L[ℝ] (E3 × E3)) (r₀ R : ℝ) : Prop :=
   ∀ r_c ∈ Ioc r₀ R, ∃ δ > 0, ∃ δ' ∈ Ioc 0 δ, ∀ (h : E3 → ℝ) (w : E3 → E3),
