@@ -719,6 +719,9 @@ def conformalChordFlowOfMetric (hR : 0 < R) (hc₀ : 0 < c₀) (hc₀' : 0 < c�
   transport := fun p τ hτ => transport_of_flow _ hτ.le (differentiableAt_fwdFlow _
     (contDiff_geoField_cutAccel hE.contDiff₂ (hE.coercive₂ hc₀)) p hτ.le).hasFDerivAt
   init := fun p => fwdFlow_zero _ p
+  D_zero := fun p => by
+    simp only [fwdFlow_zero]
+    exact fderiv_fun_id
   traj := fun η η' η'' T hη s hs => by
     have hacc : ∀ t ∈ Icc (-T) T,
         η'' t = cutAccel R (chordV c₀ c₀') (conformalChange f g₁) (η t) (η' t) := by
