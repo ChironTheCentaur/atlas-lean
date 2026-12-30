@@ -21,9 +21,9 @@ i.e. the `6 × 6` matrix `σ_2(ξ)` on `Sym²(ℝ³) ≅ ℝ⁶`, written as a b
 
 ## Main results
 * `tensorSymbol_self_nonneg`: `Q_λ(ξ; H, H) ≥ 0`.
-* `integrable_symbolIntegrand` / `tensorSymbol_eq_integral` / `tensorSymbol_one_pos`: the integrand
-  is absolutely integrable on `(0, 2π] × ℝ`, so `Q_λ` is a genuine integral (not Mathlib's junk `0`),
-  and `Q_λ(0; 1, 1) > 0`.
+* `integrable_symbolIntegrand` / `tensorSymbol_eq_integral` / `tensorSymbol_one_pos`: the
+  integrand is absolutely integrable on `(0, 2π] × ℝ`, so `Q_λ` is a genuine integral (not
+  Mathlib's junk `0`), and `Q_λ(0; 1, 1) > 0`.
 * `tensorPair_symProd`: `⟨(ξ ⊙ w) D, D⟩ = ⟨D, ξ⟩ ⟨D, w⟩`.
 * `tensorSymbol_symProd_le`: **potential modes lose order.**
   `Q_λ(ξ; ξ ⊙ w, ξ ⊙ w) ≤ (4√2 √λ / e) ‖w‖²`
