@@ -8,36 +8,66 @@ module
 public import MathlibExt.Analysis.Scattering.LensCapCarlemanInjectivity3D
 
 /-!
-# The lens-cap Carleman hypothesis for symmetric 2-tensors needs a gauge (BR-10j, piece P1)
+# Lens-cap Carleman reduction for symmetric 2-tensors (BR-10j)
 
 `LensCapCarlemanInjectivity3D` (#1541) reduces injectivity of the geodesic X-ray transform on
-functions on a lens cap to one coercivity estimate `LensCapCoercivity`. This file writes down the
-same estimate for symmetric 2-tensor fields, `TensorLensCapCoercivity`, and shows that it is
-FALSE, for every metric and every cap with nonempty interior: the X-ray transform of 2-tensors has
-the potential fields in its kernel, and the estimate does not exclude them.
+functions on a lens cap to one coercivity estimate, `LensCapCoercivity`. This file does the same for
+2-tensor fields, in two pieces.
+
+* **P1. The estimate needs a gauge.** Written for all tensor fields, as #1541 writes it for
+  functions, the estimate (`TensorLensCapCoercivity`) is FALSE for every metric and every cap with
+  nonempty interior. The X-ray transform of 2-tensors has the potential fields in its kernel, and
+  the estimate does not exclude them.
+* **P2. The reduction in a gauge.** For the estimate restricted to fields that are solenoidal in
+  the cap (`GaugedTensorLensCapCoercivity`), #1541's argument goes through. A bounded solenoidal
+  field with zero chord integrals vanishes above the lower face of the cap.
 
 ## Main results
 
 * `IsTensorChordIntegral`, `tensorChordIntegral`, `tensorCapForm`: the integral of
-  `F(γ)(γ', γ')` over a chord and the weighted form of #1541 for a matrix field `F`.
+  `F(γ)(γ', γ')` over a chord, and the weighted form of #1541, for a field of `3 × 3` arrays `F`.
 * `hasDerivWithinAt_form`: `d/dt g(γ)(p, q) = Dg(γ)(p, q)(γ') + g(γ)(p', q) + g(γ)(p, q')`.
 * `hasDerivWithinAt_lie`: along a geodesic (#1541's `ShellGeodesicOn`),
-  `d/dt g(γ)(u(γ), γ') = (½ L_u g)(γ', γ') = g(Du γ', γ') + ½ Dg(γ', γ')(u)`. Only `g`, its
-  derivative and the geodesic equation are used: no Christoffel symbols and no inverse metric.
-* `tensorChordIntegral_lie_eq_zero`: the potential field `lieField g u = ½ L_u g` has zero
+  `d/dt g(γ)(u(γ), γ') = (½ L_u g)(γ', γ') = g(Du γ', γ') + ½ Dg(γ', γ')(u)`. This uses only `g`,
+  its derivative and the geodesic equation, with no Christoffel symbols and no inverse metric.
+* `tensorChordIntegral_lie_eq_zero`: the potential field `lieField g R u = ½ L_u g` has zero
   integral over every chord, for `u` vanishing on `S_R`.
-* `not_tensorLensCapCoercivity` (headline): if a closed ball lies in the cap, in the shell and
-  inside `S_R`, then `TensorLensCapCoercivity` fails.
+* `not_tensorLensCapCoercivity` (P1 headline): if a closed ball lies in the cap, in the shell and
+  inside `S_R`, then `TensorLensCapCoercivity` fails. The twin applies it to #1541's flat test cap.
+* `abs_tensorCapForm_le`: #1541's `O(1)` bound on the lower layer, for tensor fields.
+* `tensorLensCapInjectivity_of_coercivity` (P2 headline): under `GaugedTensorLensCapCoercivity`,
+  a bounded measurable field `F` that vanishes off the cap, is solenoidal in the cap
+  (`IsCapSolenoidal`), and has zero integrals over the chords of the admissible cone has every
+  component equal to `0` almost everywhere on `{D > 0}`.
 
-## Scope
+## The gauge and the weight
 
-So a tensor version of #1541 must restrict the fields `F` to a gauge. The gauge has to be
-independent of `h`, because `F` is fixed while `h → 0`. That restricted version, and whether it
-can hold, are not in this file. On the sign of the Christoffel symbols: #1541's geodesics solve
-`g(γ'', w) + K(γ', w) = 0` with `K(v, w) = ∂_v g(v, w) − ½ ∂_w g(v, v) = g(Γ(v, v), w)`, so
-`γ'' = −Γ(γ', γ')`, the convention of `CurvedSolenoidalGaugeCoercivity3D` (#1570); this file does
-not use `Γ`. `½ L_u g` is `d^s_g` of the 1-form `g(u, ·)`. Mathematics classical
-(Sharafutdinov 1994, §3.3).
+The gauge is put on `F` and does not depend on `h`. In #1541's argument `F` is fixed while
+`h → 0`, and the weight `e^{2D/h}` sits in the form. Stefanov–Uhlmann–Vasy's conjugated gauge
+(orthogonality in `L²(e^{2D/h})`) moves with `h`. In the `O(h)` layer, its representative is
+bounded only by about `e^{sup D / h}`, which breaks the `O(1)` bound of `abs_tensorCapForm_le`.
+`IsCapSolenoidal` uses the Euclidean pairing of components. The proof of P2 does not use the gauge
+itself: the gauge only restricts the class of fields on which the hypothesis is asked.
+
+## What is not proved
+
+* `GaugedTensorLensCapCoercivity` is NOT proved for any cap, and it is not known whether it holds.
+  Stefanov–Uhlmann–Vasy prove ellipticity in their conjugated gauge with a fixed weight, not this
+  estimate. P1 shows that some gauge is necessary, not that this one suffices.
+* The conclusion is about a gauge-solenoidal field on one cap. A global statement on the shell
+  (piece P3, released) would glue per-cap potentials and needs a layer-stripping argument with
+  the gauge, regularity of the curved Lax–Milgram potential, and `L²` bounds for the chord
+  transform, so that `I(d^s_g v) = 0` holds for `v ∈ H¹₀`.
+
+## Conventions
+
+On the sign of the Christoffel symbols: #1541's geodesics solve `g(γ'', w) + K(γ', w) = 0` with
+`K(v, w) = ∂_v g(v, w) − ½ ∂_w g(v, v) = g(Γ(v, v), w)`, so `γ'' = −Γ(γ', γ')`. This is the
+convention of `CurvedSolenoidalGaugeCoercivity3D` (#1570). This file does not use `Γ`.
+`½ L_u g` is `d^s_g` of the 1-form `g(u, ·)`. No mathematical novelty is claimed. The potential
+fields in the kernel of the tensor X-ray transform are classical (Sharafutdinov, *Integral
+geometry of tensor fields*, 1994). The gauged local problem is that of Stefanov–Uhlmann–Vasy,
+"Inverting the local geodesic X-ray transform on tensors", J. Anal. Math. 136 (2018).
 -/
 
 @[expose] public section
@@ -585,5 +615,276 @@ theorem not_tensorLensCapCoercivity (hR : 0 < R) (hg : CollarMetricBounds g Dg r
   exact absurd key (not_le.2 this)
 
 end Refute
+
+/-! ## The gauged hypothesis and the Carleman reduction (piece P2) -/
+
+/-- `F` is solenoidal in the cap, for the Euclidean pairing of components: it is orthogonal to
+every potential field `½ L_u g` with `u` smooth and compactly supported in the interior of the
+cap. The gauge does not depend on `h`. -/
+def IsCapSolenoidal (g : Form3D) (R : ℝ) (x₀ : E3) (d r η : ℝ) (F : TField) : Prop :=
+  ∀ u : E3 → E3, ContDiff ℝ ∞ u → HasCompactSupport u → tsupport u ⊆ interior (lensCap x₀ d r η) →
+    ∫ z, ∑ i, ∑ j, F z i j * lieField g R u z i j = 0
+
+/-- **`TensorLensCapCoercivity` restricted to the gauge** (THE HYPOTHESIS of the reduction): the
+estimate is asked only for fields `F` that are solenoidal in the cap. Whether it holds for any
+cap is open. -/
+def GaugedTensorLensCapCoercivity (g : Form3D) (Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ) (r₀ R : ℝ)
+    (x₀ : E3) (d r η : ℝ) : Prop :=
+  ∃ (S B h₀ c : ℝ) (k : ℕ) (W : ℝ → E3 → Dir → ℝ), 0 < h₀ ∧ 0 < c ∧
+    (∀ h z w, |W h z w| ≤ B) ∧
+    (∀ h ∈ Ioo 0 h₀, ∀ z ∈ lensCap x₀ d r η, ∀ w, W h z w ≠ 0 →
+      inner ℝ (z + d • x₀) (launch g z w) ^ 2 ≤ S ^ 2 * h) ∧
+    ∀ h ∈ Ioo 0 h₀, ∀ F : TField, Measurable F → (∃ m, ∀ z i j, |F z i j| ≤ m) →
+      (∀ z ∉ lensCap x₀ d r η, F z = 0) → IsCapSolenoidal g R x₀ d r η F →
+      ∀ φ : Fin 3 → Fin 3 → E3 → ℝ,
+        (∀ i j, ContDiff ℝ ∞ (φ i j)) → (∀ i j, HasCompactSupport (φ i j)) →
+        c * h ^ k * (∫ z, Real.exp (capDepth x₀ d r η z / h) * ∑ i, ∑ j, F z i j * φ i j z) ^ 2 ≤
+          (∑ i, ∑ j, ((∫ z, φ i j z ^ 2) + ∫ z, ‖fderiv ℝ (φ i j) z‖ ^ 2)) *
+            tensorCapForm g Dg r₀ R x₀ d r η W h F
+
+/-- Without the gauge the hypothesis is stronger, so it fails too where the gauged one is not
+known to. -/
+theorem gauged_of_tensorLensCapCoercivity {g : Form3D} {Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ}
+    {r₀ R : ℝ} {x₀ : E3} {d r η : ℝ} (h : TensorLensCapCoercivity g Dg r₀ R x₀ d r η) :
+    GaugedTensorLensCapCoercivity g Dg r₀ R x₀ d r η := by
+  obtain ⟨S, B, h₀, c, k, W, h1, h2, h3, h4, h5⟩ := h
+  exact ⟨S, B, h₀, c, k, W, h1, h2, h3, h4,
+    fun h hh F hm hb hz _ φ hφ hφc => h5 h hh F hm hb hz φ hφ hφc⟩
+
+section Layer
+
+variable {g : Form3D} {Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {x₀ z v : E3}
+  {r₀ R r c₀ C M d η : ℝ} {F : TField}
+
+theorem abs_quad_le {A : Fin 3 → Fin 3 → ℝ} {m : ℝ} (hA : ∀ i j, |A i j| ≤ m) (a : E3) :
+    |quad A a| ≤ 9 * m * ‖a‖ ^ 2 := by
+  have hm : 0 ≤ m := (abs_nonneg _).trans (hA 0 0)
+  have hc : ∀ i, |a i| ≤ ‖a‖ := fun i => by
+    have := PiLp.norm_apply_le a i; rwa [Real.norm_eq_abs] at this
+  rw [quad]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+  refine (Finset.sum_le_sum fun i _ => (Finset.abs_sum_le_sum_abs _ _).trans
+    (Finset.sum_le_sum fun j _ => ?_ : ∑ j, |A i j * a i * a j| ≤ ∑ _j : Fin 3, m * ‖a‖ ^ 2)).trans
+    (le_of_eq (by simp; ring))
+  rw [abs_mul, abs_mul, sq, ← mul_assoc]
+  exact mul_le_mul (mul_le_mul (hA i j) (hc i) (abs_nonneg _) hm) (hc j) (abs_nonneg _)
+    (mul_nonneg hm (norm_nonneg _))
+
+/-- Unit-speed vectors are short: `c₀ ‖w‖² ≤ g(w, w) = 1`. -/
+theorem norm_sq_le_of_unit (hc₀ : 0 < c₀) (hg : CollarMetricBounds g Dg r₀ R c₀ C M) {x w : E3}
+    (hx : x ∈ outerShell3D r₀ R) (hw : g x w w = 1) : ‖w‖ ^ 2 ≤ 1 / c₀ := by
+  rw [le_div_iff₀ hc₀]
+  have := hg.lower x hx w
+  linarith
+
+theorem abs_tensorChordIntegral_le (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M) (hd : 0 ≤ d)
+    (hx : ‖x₀‖ = r) (hrR : r ≤ R) (hconv : 3 / (2 * c₀) * M * ((1 + d) * R) < 1)
+    (hg : CollarMetricBounds g Dg r₀ R c₀ C M) {m : ℝ} (hF : ∀ z i j, |F z i j| ≤ m) :
+    |tensorChordIntegral g Dg r₀ R F z v| ≤
+      9 * m / c₀ * (2 * ((1 + d) * R / √(convexConst c₀ C M ((1 + d) * R)))) := by
+  have hm : 0 ≤ m := (abs_nonneg _).trans (hF 0 0 0)
+  have hR : 0 ≤ R := (norm_nonneg x₀).trans (hx.le.trans hrR)
+  rw [tensorChordIntegral]
+  split_ifs with h
+  · obtain ⟨γ, γ', γ'', a, b, ha, hb, hγ, -, -, -, -, hI⟩ := h.choose_spec
+    rw [hI, ← Real.norm_eq_abs]
+    have hab : a ≤ b := by linarith
+    refine (intervalIntegral.norm_integral_le_of_norm_le_const (C := 9 * m / c₀)
+      fun t ht => ?_).trans ?_
+    · have ht' : t ∈ Icc a b := by
+        rw [uIoc_of_le hab] at ht; exact Ioc_subset_Icc_self ht
+      rw [Real.norm_eq_abs]
+      refine (abs_quad_le (hF (γ t)) (γ' t)).trans ?_
+      have := norm_sq_le_of_unit hc₀ hg (hγ.in_shell t ht') (hγ.unit t ht')
+      calc 9 * m * ‖γ' t‖ ^ 2 ≤ 9 * m * (1 / c₀) := by gcongr
+        _ = 9 * m / c₀ := by ring
+    · rw [abs_of_pos (by linarith)]
+      exact mul_le_mul_of_nonneg_left (chord_length_le hc₀ hC hM hd hx hrR hconv hg hγ hab)
+        (by positivity : (0 : ℝ) ≤ 9 * m / c₀)
+  · rw [abs_zero]; positivity
+
+lemma tensorChordIntegral_eq_zero {κ : ℝ} (hz : z ∈ lensCap x₀ d r η)
+    (hcone : InCapCone x₀ d r η κ z v)
+    (hI : ∀ (γ γ' γ'' : ℝ → E3) (a b s : ℝ), a < b → ShellGeodesicOn g Dg γ γ' γ'' r₀ R a b →
+      ‖γ a‖ = R → ‖γ b‖ = R → s ∈ Icc a b → γ s ∈ lensCap x₀ d r η →
+      InCapCone x₀ d r η κ (γ s) (γ' s) → ∫ t in a..b, quad (F (γ t)) (γ' t) = 0) :
+    tensorChordIntegral g Dg r₀ R F z v = 0 := by
+  rw [tensorChordIntegral]
+  split_ifs with h
+  · obtain ⟨γ, γ', γ'', a, b, ha, hb, hγ, h0, h1, h2, h3, h4⟩ := h.choose_spec
+    rw [h4]
+    refine hI γ γ' γ'' a b 0 (ha.trans hb) hγ h2 h3 ⟨ha.le, hb.le⟩ ?_ ?_
+    · rwa [h0]
+    · rwa [h0, h1]
+  · rfl
+
+/-- **The lower face costs `O(1)`**, for tensor fields: #1541's `abs_capForm_le`. -/
+theorem abs_tensorCapForm_le (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M) (hd : 0 ≤ d)
+    (hx : ‖x₀‖ = r) (hrR : r ≤ R) (hη : η ≤ r - r₀)
+    (hconv : 3 / (2 * c₀) * M * ((1 + d) * R) < 1)
+    (hg : CollarMetricBounds g Dg r₀ R c₀ C M) {W : ℝ → E3 → Dir → ℝ} {S B h m : ℝ} (hh : 0 < h)
+    (hW : ∀ h z w, |W h z w| ≤ B)
+    (hWs : ∀ z ∈ lensCap x₀ d r η, ∀ w, W h z w ≠ 0 →
+      inner ℝ (z + d • x₀) (launch g z w) ^ 2 ≤ S ^ 2 * h)
+    (hm : ∀ z i j, |F z i j| ≤ m) (hF0 : ∀ z ∉ lensCap x₀ d r η, F z = 0)
+    (hI : ∀ (γ γ' γ'' : ℝ → E3) (a b s : ℝ), a < b → ShellGeodesicOn g Dg γ γ' γ'' r₀ R a b →
+      ‖γ a‖ = R → ‖γ b‖ = R → s ∈ Icc a b → γ s ∈ lensCap x₀ d r η →
+      InCapCone x₀ d r η (convexConst c₀ C M ((1 + d) * R)) (γ s) (γ' s) →
+      ∫ t in a..b, quad (F (γ t)) (γ' t) = 0) :
+    |tensorCapForm g Dg r₀ R x₀ d r η W h F| ≤
+      ∫ z, (closedBall (0 : E3) r).indicator (fun _ =>
+        Real.exp (S ^ 2 / convexConst c₀ C M ((1 + d) * R)) *
+          (B * (9 * m / c₀) * (9 * m / c₀ *
+            (2 * ((1 + d) * R / √(convexConst c₀ C M ((1 + d) * R))))) *
+            ((volume : Measure E3).toSphere.real univ))) z := by
+  set κ := convexConst c₀ C M ((1 + d) * R) with hκdef
+  have hκ : 0 < κ := div_pos (by linarith) hC
+  have hm0 : 0 ≤ m := (abs_nonneg _).trans (hm 0 0 0)
+  have hB : 0 ≤ B := (abs_nonneg _).trans
+    (hW 0 0 ⟨EuclideanSpace.single 0 1, by simp⟩)
+  have hsub := lensCap_subset_shell (r₀ := r₀) (R := R) hd hx hrR hη
+  have hR : 0 ≤ R := (norm_nonneg x₀).trans (hx.le.trans hrR)
+  rw [tensorCapForm, ← Real.norm_eq_abs]
+  refine norm_integral_le_of_norm_le
+    ((integrable_indicator_iff isClosed_closedBall.measurableSet).2
+      (integrableOn_const (isCompact_closedBall _ _).measure_lt_top.ne)) (ae_of_all _ fun z => ?_)
+  by_cases hz : z ∈ lensCap x₀ d r η
+  swap
+  · have : ∀ w : E3, quad (F z) w = 0 := fun w => by simp [quad, hF0 z hz]
+    simp only [this, mul_zero, zero_mul, integral_zero, norm_zero]
+    exact indicator_nonneg (fun _ _ => by positivity) _
+  rw [indicator_of_mem (show z ∈ closedBall (0 : E3) r by simpa using hz.1)]
+  have hq : ∀ w : Dir, |quad (F z) (launch g z w)| ≤ 9 * m / c₀ := fun w => by
+    refine (abs_quad_le (hm z) _).trans ?_
+    have hu := launch_unit hc₀ (hg.lower z (hsub hz)) (w := (w : E3)) (by simp)
+    have := norm_sq_le_of_unit hc₀ hg (hsub hz) hu
+    calc 9 * m * ‖launch g z w‖ ^ 2 ≤ 9 * m * (1 / c₀) := by gcongr
+      _ = 9 * m / c₀ := by ring
+  rcases lt_or_ge (S ^ 2 * h) (2 * κ * capDepth x₀ d r η z) with h1 | h1
+  · have h2 : ∀ w : Dir, W h z w * quad (F z) (launch g z w) *
+        tensorChordIntegral g Dg r₀ R F z (launch g z w) = 0 := fun w => by
+      by_cases hw : W h z w = 0
+      · rw [hw, zero_mul, zero_mul]
+      · rw [tensorChordIntegral_eq_zero hz (lt_of_le_of_lt (hWs z hz w hw) h1) hI, mul_zero]
+    simp only [h2, integral_zero, mul_zero, norm_zero]
+    positivity
+  · rw [norm_mul, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
+    have h2 : 2 * capDepth x₀ d r η z / h ≤ S ^ 2 / κ := by
+      rw [div_le_div_iff₀ hh hκ]; linarith
+    have h3 : ‖∫ w : Dir, W h z w * quad (F z) (launch g z w) *
+        tensorChordIntegral g Dg r₀ R F z (launch g z w) ∂(volume : Measure E3).toSphere‖ ≤
+        B * (9 * m / c₀) * (9 * m / c₀ * (2 * ((1 + d) * R / √κ))) *
+          (volume : Measure E3).toSphere.real univ := by
+      refine norm_integral_le_of_norm_le_const (ae_of_all _ fun w => ?_)
+      rw [norm_mul, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, Real.norm_eq_abs]
+      exact mul_le_mul (mul_le_mul (hW h z w) (hq w) (abs_nonneg _) hB)
+        (abs_tensorChordIntegral_le hc₀ hC hM hd hx hrR hconv hg hm) (abs_nonneg _)
+        (by positivity)
+    calc Real.exp (2 * capDepth x₀ d r η z / h) * ‖∫ w : Dir, W h z w * quad (F z)
+          (launch g z w) * tensorChordIntegral g Dg r₀ R F z (launch g z w)
+          ∂(volume : Measure E3).toSphere‖
+        ≤ Real.exp (S ^ 2 / κ) * (B * (9 * m / c₀) * (9 * m / c₀ * (2 * ((1 + d) * R / √κ))) *
+          (volume : Measure E3).toSphere.real univ) :=
+          mul_le_mul (Real.exp_le_exp.2 h2) h3 (norm_nonneg _) (Real.exp_pos _).le
+      _ = _ := by ring
+
+end Layer
+
+section Main
+
+variable {g : Form3D} {Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {x₀ : E3} {r₀ R r c₀ C M d η : ℝ}
+
+/-- **Carleman reduction for 2-tensors** (headline of P2). Under the gauged hypothesis, a bounded
+measurable tensor field in the cap that is solenoidal in the cap and has zero integrals over the
+chords of the admissible cone vanishes almost everywhere above the lower face `D = 0`. -/
+theorem tensorLensCapInjectivity_of_coercivity (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M)
+    (hg : CollarMetricBounds g Dg r₀ R c₀ C M) (hd : 0 ≤ d) (hx : ‖x₀‖ = r) (hrR : r ≤ R)
+    (hη : η ≤ r - r₀) (hconv : 3 / (2 * c₀) * M * ((1 + d) * R) < 1)
+    (hco : GaugedTensorLensCapCoercivity g Dg r₀ R x₀ d r η) {F : TField} (hFm : Measurable F)
+    {m : ℝ} (hFb : ∀ z i j, |F z i j| ≤ m) (hF0 : ∀ z ∉ lensCap x₀ d r η, F z = 0)
+    (hsol : IsCapSolenoidal g R x₀ d r η F)
+    (hI : ∀ (γ γ' γ'' : ℝ → E3) (a b s : ℝ), a < b → ShellGeodesicOn g Dg γ γ' γ'' r₀ R a b →
+      ‖γ a‖ = R → ‖γ b‖ = R → s ∈ Icc a b → γ s ∈ lensCap x₀ d r η →
+      InCapCone x₀ d r η (convexConst c₀ C M ((1 + d) * R)) (γ s) (γ' s) →
+      ∫ t in a..b, quad (F (γ t)) (γ' t) = 0) :
+    ∀ i j, ∀ᵐ z, 0 < capDepth x₀ d r η z → F z i j = 0 := by
+  obtain ⟨S, B, h₀, c, k, W, hh₀, hc, hW, hWs, hco⟩ := hco
+  have hm0 : 0 ≤ m := (abs_nonneg _).trans (hFb 0 0 0)
+  have hbd := fun h (hh : h ∈ Ioo 0 h₀) =>
+    abs_tensorCapForm_le hc₀ hC hM hd hx hrR hη hconv hg hh.1 hW (hWs h hh) hFb hF0 hI
+  set Q := ∫ z, (closedBall (0 : E3) r).indicator (fun _ =>
+        Real.exp (S ^ 2 / convexConst c₀ C M ((1 + d) * R)) *
+          (B * (9 * m / c₀) * (9 * m / c₀ *
+            (2 * ((1 + d) * R / √(convexConst c₀ C M ((1 + d) * R))))) *
+            ((volume : Measure E3).toSphere.real univ))) z
+  set U : Set E3 := {z | 0 < capDepth x₀ d r η z}
+  have hUo : IsOpen U := isOpen_lt continuous_const contDiff_capDepth.continuous
+  intro a b
+  set Fa : E3 → ℝ := fun z => F z a b
+  have hFam : Measurable Fa := (measurable_pi_apply b).comp ((measurable_pi_apply a).comp hFm)
+  have hFi : Integrable Fa := by
+    refine ((integrable_indicator_iff isClosed_closedBall.measurableSet).2
+      (integrableOn_const (C := m) (isCompact_closedBall (0 : E3) r).measure_lt_top.ne)).mono'
+      hFam.aestronglyMeasurable (ae_of_all _ fun z => ?_)
+    by_cases hz : z ∈ lensCap x₀ d r η
+    · rw [indicator_of_mem (show z ∈ closedBall (0 : E3) r by simpa using hz.1)]
+      exact hFb z a b
+    · simp only [Fa, hF0 z hz, Pi.zero_apply, norm_zero]
+      exact indicator_nonneg (fun _ _ => hm0) _
+  have htest : ∀ ψ : E3 → ℝ, ContDiff ℝ ∞ ψ → HasCompactSupport ψ → tsupport ψ ⊆ U →
+      ∫ z, ψ z • Fa z = 0 := by
+    intro ψ hψ hψs hψU
+    obtain ⟨δ, hδ, hδ'⟩ : ∃ δ, 0 < δ ∧ ∀ z ∈ tsupport ψ, δ ≤ capDepth x₀ d r η z := by
+      rcases (tsupport ψ).eq_empty_or_nonempty with h | h
+      · exact ⟨1, one_pos, by simp [h]⟩
+      · obtain ⟨z, hz, hz'⟩ := hψs.isCompact.exists_isMinOn h
+          contDiff_capDepth.continuous.continuousOn
+        exact ⟨_, hψU hz, fun y hy => hz' hy⟩
+    have h1 := nonpos_of_forall_le_exp (X := (∫ z, ψ z • Fa z) ^ 2) (Q := Q)
+      (A₁ := (∫ z, ψ z ^ 2) + 2 * (∫ z, ‖fderiv ℝ ψ z‖ ^ 2))
+      (A₂ := 2 * (∫ z, (ψ z * ‖z + d • x₀‖) ^ 2)) k hc hδ hh₀ fun h hh => by
+        set e : E3 → ℝ := fun z => Real.exp (-capDepth x₀ d r η z / h) * ψ z with he
+        have hes : ContDiff ℝ ∞ e := (contDiff_capDepth.neg.div_const h).exp.mul hψ
+        set φ : Fin 3 → Fin 3 → E3 → ℝ := fun i j => if i = a ∧ j = b then e else 0 with hφ
+        have hφs : ∀ i j, ContDiff ℝ ∞ (φ i j) := fun i j => by
+          by_cases hij : i = a ∧ j = b
+          · simp only [hφ, hij, and_self, ite_true]; exact hes
+          · simp only [hφ, hij, ite_false]; exact contDiff_zero_fun
+        have hφc : ∀ i j, HasCompactSupport (φ i j) := fun i j => by
+          by_cases hij : i = a ∧ j = b
+          · simp only [hφ, hij, and_self, ite_true]; exact hψs.mul_left
+          · simp only [hφ, hij, ite_false]; exact HasCompactSupport.zero
+        have h2 := hco h hh F hFm ⟨m, hFb⟩ hF0 hsol φ hφs hφc
+        have hpair : ∀ z, Real.exp (capDepth x₀ d r η z / h) * ∑ i, ∑ j, F z i j * φ i j z =
+            ψ z • Fa z := fun z => by
+          have hs : ∑ i, ∑ j, F z i j * φ i j z = F z a b * e z := by
+            simp only [hφ, ite_and, ite_apply, Pi.zero_apply, mul_ite, mul_zero]
+            rw [Finset.sum_eq_single_of_mem a (Finset.mem_univ _) fun i _ hi => by simp [hi]]
+            simp
+          have : Real.exp (capDepth x₀ d r η z / h) * Real.exp (-capDepth x₀ d r η z / h) = 1 := by
+            rw [← Real.exp_add, neg_div, add_neg_cancel, Real.exp_zero]
+          rw [hs, smul_eq_mul, he]
+          linear_combination (F z a b * ψ z) * this
+        have hG : ∑ i, ∑ j, ((∫ z, φ i j z ^ 2) + ∫ z, ‖fderiv ℝ (φ i j) z‖ ^ 2) =
+            (∫ z, e z ^ 2) + ∫ z, ‖fderiv ℝ e z‖ ^ 2 := by
+          have : ∀ i j, ((∫ z, φ i j z ^ 2) + ∫ z, ‖fderiv ℝ (φ i j) z‖ ^ 2) =
+              if i = a then (if j = b then (∫ z, e z ^ 2) + ∫ z, ‖fderiv ℝ e z‖ ^ 2 else 0)
+              else 0 := fun i j => by
+            by_cases hi : i = a <;> by_cases hj : j = b <;> simp [hφ, hi, hj]
+          simp only [this]
+          rw [Finset.sum_eq_single_of_mem a (Finset.mem_univ _) fun i _ hi => by simp [hi]]
+          simp
+        simp only [hpair, hG] at h2
+        have hN := sobolev_damped_le hψ hψs hh.1 hδ'
+        refine h2.trans ((mul_le_mul_of_nonneg_left ((le_abs_self _).trans (hbd h hh)) ?_).trans
+          (mul_le_mul_of_nonneg_right hN ?_))
+        · exact add_nonneg (integral_nonneg fun _ => by positivity)
+            (integral_nonneg fun _ => by positivity)
+        · exact (abs_nonneg _).trans (hbd h hh)
+    exact pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm h1 (sq_nonneg _))
+  exact hUo.ae_eq_zero_of_integral_contDiff_smul_eq_zero (f := Fa) (μ := volume)
+    (hFi.locallyIntegrable.locallyIntegrableOn U) htest
+
+end Main
 
 end MathlibExt.Analysis.Scattering.TensorLensCapCarlemanInjectivity3D
