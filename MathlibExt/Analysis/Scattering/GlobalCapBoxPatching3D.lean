@@ -41,10 +41,20 @@ sums them. This file does the summing.
 
 ## How the constants fit
 
-For the intended `N`, the `H^{-1/2}_λ` norm of `e^{D/h} F` in `√h`-scaled coordinates, the defect is
-`O(1/M²)` (`BoxCommutatorTranslationKernel3D`, #1581, for translation-invariant kernels), while
-the summing constant depends only on the gradient bound of the partition, which is `O(1/M)` in
-scaled units. So `ε ≤ c / Cov` holds once `M` is large, with `M` growing like `λ^{1/4}`.
+The intended `N` lives in one global chart, #1589's cap chart
+`ζ = (p₀ / √h, p₁ / √h, (‖p‖² - c²) / (2h))` with `p = O₀ (z + d x₀)` for a single frame `O₀`.
+Its last coordinate is exactly `capDepth / h` on the whole cap. `N_h(F)` is the `H^{-1/2}_λ` form
+`∫ ‖𝓕 u‖² / √(λ + π²‖ξ‖²)` of `u = e^{ζ₂} F` written in `ζ`. Each box bound must be stated in this
+chart, with the frozen model written in the box's frame. On a lens cap those frames are uniformly
+bounded linear maps. Bounds in a frame or scaling of each box's own do not patch: comparing their
+norms costs powers of `h`.
+
+The partition is the grid `gridChi` of side-`M` cubes in `ζ`, composed with the chart. Its
+gradient bound is `O(1/M)` in `ζ`, uniformly in `h`, so the summing constant stays bounded. The
+defect is `O(1/M²)` (`BoxCommutatorTranslationKernel3D`, #1581, for translation-invariant
+kernels). So `ε ≤ c / Cov` holds once `M` is large. #1581's constants grow like `√λ`, so `M` has
+to grow like `λ^{1/4}`. All of this concerns the hypotheses only: the theorems here are stated for
+an abstract `N` and an abstract partition.
 
 ## What is not proved
 
