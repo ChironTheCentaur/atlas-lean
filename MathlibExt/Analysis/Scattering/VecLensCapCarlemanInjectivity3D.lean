@@ -67,6 +67,8 @@ No mathematical novelty is claimed.
   Invent. Math. 205 (2016), 83–120.
 * P. Stefanov, G. Uhlmann, A. Vasy, *Boundary rigidity with partial data*,
   J. Amer. Math. Soc. 29 (2016), 299–332.
+* G. P. Paternain, M. Salo, G. Uhlmann, H. Zhou, *The geodesic X-ray transform with matrix
+  weights*, Amer. J. Math. 141 (2019), arXiv:1605.07894. The transform here is of this kind.
 -/
 
 @[expose] public section
