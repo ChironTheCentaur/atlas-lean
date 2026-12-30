@@ -40,8 +40,9 @@ print('queue: %d batches' % len(want))
 EOF
 mv "$RUNS/SWEEP_QUEUE.tsv.new" "$RUNS/SWEEP_QUEUE.tsv"
 # prints the DIFFERS cells of a failed rebuild check as <cid>:S (an eval/small-form PASS at tier 1 or 2: rerun
-# stored) or <cid>:O (a stored-form tier-3 PASS: rerun with the tier-3 arguments of before 2225ebc89d, OLDT3_CELLS);
-# exit 1 if any DIFFERS cell is neither
+# stored) or <cid>:O (a stored-form tier-3 PASS: rerun with the tier-3 arguments of before 2225ebc89d, OLDT3_CELLS)
+# or <cid>:T (a stored tier-1 PASS of a cell already rerun stored, argv 3: rerun in the eval form skipping tier 1,
+# TIER2_CELLS; 12-30, batch 062: the sweep built e184_c0/e188_c0 at tier 2); exit 1 if any DIFFERS cell is none of these
 stored_diffs() { python3 -I - "$@" <<'EOF'
 import sys, re, os
 if not os.path.exists(sys.argv[1]): sys.exit(1)
@@ -50,13 +51,15 @@ if not d or any('CELL SETS DIFFER' in l for l in open(sys.argv[1])): sys.exit(1)
 f = {}
 for l in open(sys.argv[2]):
     m = re.match(r'(\S+) PASS .*tier=([123]) form=(eval|small|stored) ', l)
+    rs = ' %s ' % (sys.argv[3] if len(sys.argv) > 3 else '')
     if m and m.group(2) in '12' and m.group(3) != 'stored': f[m.group(1)] = 'S'
+    elif m and m.group(2) == '1' and m.group(3) == 'stored' and (' %s_%s ' % (sys.argv[4], m.group(1))) in rs: f[m.group(1)] = 'T'
     elif m and m.group(2) == '3' and m.group(3) == 'stored': f[m.group(1)] = 'O'
 if not all(c in f for c in d): sys.exit(1)
 print(' '.join('%s:%s' % (c, f[c]) for c in d))
 EOF
 }
-OLDT3=""; STORED=$(awk -F'\t' 'NR>1 && NF>=2 {printf "%s_%s ", $1, $2}' "$ST")
+OLDT3=""; TIER2=""; STORED=$(awk -F'\t' 'NR>1 && NF>=2 {printf "%s_%s ", $1, $2}' "$ST")
 grep -v '^#' "$RUNS/SWEEP_QUEUE.tsv" | while IFS=$'\t' read -r n rel sl ty br co nc fg; do
   PC=$(echo "$ty" | tr t T)_b${br}_k$co; B=${sl}_$PC; R=$RUNS/$B
   [ -f "$R/DONE" ] && continue
@@ -75,18 +78,20 @@ grep -v '^#' "$RUNS/SWEEP_QUEUE.tsv" | while IFS=$'\t' read -r n rel sl ty br co
     echo "[$(date -u +%FT%TZ)] $OWNER: project folder at $ne entries, waiting for room before batch $n"; sleep ${ENTRY_WAIT:-600}; done
   if ls "$OLEANS_DIR/$B.oleans.tgz".p[0-9][0-9] >/dev/null 2>&1 || grep -q "^$B	" "$OLEANS_DIR/MOVED.tsv" 2>/dev/null; then
     echo "[$(date -u +%FT%TZ)] batch $n $B: olean tar already shipped, not rebuilt"; continue; fi
-  for try in 1 2; do
-    STORED_CELLS=$STORED OLDT3_CELLS=$OLDT3 bash scripts/jaswal_slices/cells/sweep.sh "$OWNER" "$J" "$n" "$n"; src=$?
+  for try in 1 2 3; do
+    STORED_CELLS=$STORED OLDT3_CELLS=$OLDT3 TIER2_CELLS=$TIER2 bash scripts/jaswal_slices/cells/sweep.sh "$OWNER" "$J" "$n" "$n"; src=$?
     # a DONE batch's records go into one read-back tar (pack_records.sh); a failed pack keeps the loose files and stops
     [ -f "$R/DONE" ] && { bash scripts/jaswal_slices/cells/pack_records.sh "$R" || { echo "[$(date -u +%FT%TZ)] batch $n $B: record pack failed, records kept loose: $OWNER stops"; exit 8; }; break; }
     [ $src = 3 ] || [ $src = 6 ] && { echo "[$(date -u +%FT%TZ)] $OWNER: setup check failed (rc $src)"; exit $src; }
     # a rebuild-check failure: are all DIFFERS cells eval-form tier 1/2 PASSes (the sweep's memory fallback) or
     # stored tier-3 PASSes (the sweep's tier 3 of before 2225ebc89d)?
-    re=$(stored_diffs "$R/REBUILD_CHECK.tsv" "$R/cells.out") || { echo "[$(date -u +%FT%TZ)] batch $n $B NOT DONE (rc $src, not a form or tier-3 difference): $OWNER stops"; exit 8; }
-    [ $try = 2 ] && { echo "[$(date -u +%FT%TZ)] batch $n $B still DIFFERS after the rerun ($re): $OWNER stops"; exit 8; }
+    re=$(stored_diffs "$R/REBUILD_CHECK.tsv" "$R/cells.out" "$STORED" "$B") || { echo "[$(date -u +%FT%TZ)] batch $n $B NOT DONE (rc $src, not a form or tier-3 difference): $OWNER stops"; exit 8; }
+    [ $try = 3 ] && { echo "[$(date -u +%FT%TZ)] batch $n $B still DIFFERS after the reruns ($re): $OWNER stops"; exit 8; }
     DP=MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2f/Slices/$sl
     for ck in $re; do c=${ck%:*}
-      if [ "${ck#*:}" = O ]; then echo "[$(date -u +%FT%TZ)] batch $n $B $c: tier-3 DIFFERS, regenerating with the old tier-3 arguments"; OLDT3="$OLDT3${B}_$c "
+      if [ "${ck#*:}" = T ]; then echo "[$(date -u +%FT%TZ)] batch $n $B $c: DIFFERS in the stored form too, regenerating eval at tier 2"
+        STORED=$(echo " $STORED" | sed "s| ${B}_$c | |g; s|^ ||"); TIER2="$TIER2${B}_$c "
+      elif [ "${ck#*:}" = O ]; then echo "[$(date -u +%FT%TZ)] batch $n $B $c: tier-3 DIFFERS, regenerating with the old tier-3 arguments"; OLDT3="$OLDT3${B}_$c "
       else echo "[$(date -u +%FT%TZ)] batch $n $B $c: DIFFERS in the eval form, regenerating stored"; STORED="$STORED${B}_$c "; fi
       # drop the eval build so neither done.tsv, the .ok nor a checkpoint restore brings it back
       awk -v c="$c" '$1 != c' "$R/done.tsv" > "$R/done.tsv.new" && mv "$R/done.tsv.new" "$R/done.tsv"

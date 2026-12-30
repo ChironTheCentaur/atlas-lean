@@ -82,7 +82,10 @@ one_() {
   case " ${STORED_CELLS:-} " in *" ${SL}_${PC}_$cid "*) sm=0; FF="";; esac
   G="$G$FF"
   g0=$(date +%s); tier=1
-  $G --max-boxes ${T1BOXES:-2500} > "$LOG/$cid.gen" 2>&1 || { tier=2; $G --Br 44 --Bp 60 > "$LOG/$cid.gen" 2>&1; } || {
+  # TIER2_CELLS="<slice>_<piece>_<cid> ..." (12-30, PC rebuild of batch 062 S2300 T001_b1_k100 e184_c0/e188_c0): these
+  # cells skip tier 1. The sweep built them at tier 2 (its cells.prev: tier=2 form=eval) though tier 1 passes on a rebuild
+  t1=1; case " ${TIER2_CELLS:-} " in *" ${SL}_${PC}_$cid "*) t1=0;; esac
+  { [ $t1 = 1 ] && $G --max-boxes ${T1BOXES:-2500} > "$LOG/$cid.gen" 2>&1; } || { tier=2; $G --Br 44 --Bp 60 > "$LOG/$cid.gen" 2>&1; } || {
     # OLDT3_CELLS="<slice>_<piece>_<cid> ..." (12-29, PC rebuild of batch 016 e1_c0): tier 3 as before 2225ebc89d
     # (12-25 06:12Z), the plain --Br 64 --Bp 80 --depth 60 --max-boxes 150000; the sweep built such cells that way
     T3=${TIER3:---Br 64 --Bp 80 --wextra 32 --Cm 32 --depth 60 --max-boxes 150000}
