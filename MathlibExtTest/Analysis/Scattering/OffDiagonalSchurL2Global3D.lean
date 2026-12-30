@@ -3,6 +3,9 @@ Copyright (c) 2026 ATLAS Formalization Project. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: ATLAS Formalization Project
 -/
+module
+
+import Mathlib
 import MathlibExt.Analysis.Scattering.OffDiagonalSchurL2Global3D
 
 /-!
@@ -19,6 +22,8 @@ open scoped ComplexInnerProductSpace
 open MathlibExt.Analysis.Scattering.FixedLambdaFrozenScalarNormalEllipticity3D (E3)
 open MathlibExt.Analysis.Scattering.HalfSobolevDomainWiring3D
 open MathlibExt.Analysis.Scattering.OffDiagonalSchurL2Global3D
+
+namespace MathlibExtTest.Analysis.Scattering.OffDiagonalSchurL2Global3D
 
 local notation "L2" => Lp (α := E3) ℂ 2
 
@@ -213,3 +218,5 @@ info: 'MathlibExt.Analysis.Scattering.OffDiagonalSchurL2Global3D.exists_op_cutAm
 -/
 #guard_msgs in
 #print axioms exists_op_cutAmp_absorbed
+
+end MathlibExtTest.Analysis.Scattering.OffDiagonalSchurL2Global3D
