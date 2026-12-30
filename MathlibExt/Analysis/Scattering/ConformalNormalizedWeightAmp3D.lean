@@ -1,0 +1,408 @@
+/-
+Copyright (c) 2026 ATLAS Formalization Project. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: ATLAS Formalization Project
+-/
+module
+
+public import MathlibExt.Analysis.Scattering.ConformalWeightedVecCapForm3D
+public import MathlibExt.Analysis.Scattering.ThinCapDefs3D
+
+/-!
+# The launch-normalized weight of the vector cap form: its amplitude (BR-12j, J2c)
+
+PARTIAL. Not yet done: the kernel form of the normalized cap form and the error bound through the
+thin-cap `A4` (as a hypothesis) and `A1`.
+
+The weight `DΦ₂` of #1579 carried from a point `y` of a straight chord to its exit through `S_R` is,
+on the diagonal `y = z`, `I + O(√η)` and not `I`. Multiplying the chord transform at the launch
+`(z, ω)` on the left by the inverse of its value at `z` keeps the vanishing on zero data (the launch
+weight `L` of #1600 is a full linear map, so it absorbs the inverse) and makes the amplitude of the
+form exactly `δ_ij` on the diagonal. Then the error kernel is one order below the flat one, which is
+what the thin-cap `A4` and `A1` need.
+
+* `ampBounds_of_diag`: a `C²` function `Ψ(z, y, ω)` equal to `a` on `z = y` gives, read at the
+  direction `ω = (y - z)/|y - z|`, an amplitude with the thin-cap `AmpBounds`, by compactness.
+* `velBlock`, `nAmpMap`: the velocity block `M(y, ω)` of the weight at the exit, and the normalized
+  amplitude `P_ω M(z, ω)⁻¹ M(y, ω) P_ω`, with `P_ω` the reflection in `ω^⊥`.
+* `LaunchBlockSmooth`: **the smoothness hypothesis**, `M` is `C²` in `(y, ω)` near the cap and
+  invertible there. On paper it holds for `f ∈ C⁴` (the flow is then `C³` in the launch). What is
+  used is that the direction derivative of `M` is Lipschitz in the base point; Hölder continuity is
+  not enough, since the direction moves at rate `1/|y - z|`.
+* `nAmp_ampBounds`: every entry of the normalized amplitude, on each sheet, has `AmpBounds`.
+
+No mathematical novelty is claimed.
+-/
+
+@[expose] public section
+
+open MeasureTheory Set Metric Filter Topology
+open scoped InnerProductSpace
+open MathlibExt.Analysis.Scattering.ConformalJacobiWeightPerturbation3D
+open MathlibExt.Analysis.Scattering.ConformalWeightedVecCapForm3D
+open MathlibExt.Analysis.Scattering.ThinCapDefs3D
+open MathlibExt.Analysis.Scattering.FlatVectorCapCoercivity3D
+
+namespace MathlibExt.Analysis.Scattering.ConformalNormalizedWeightAmp3D
+
+local notation "E3" => EuclideanSpace ℝ (Fin 3)
+
+/-! ## Amplitudes read at the direction from `z` to `y` -/
+
+/-- Triples `(z, y, ω)`. -/
+abbrev T3 : Type := E3 × E3 × E3
+
+/-- The `y` slot. -/
+noncomputable def slotY : E3 →L[ℝ] T3 :=
+  (0 : E3 →L[ℝ] E3).prod ((ContinuousLinearMap.id ℝ E3).prod 0)
+/-- The direction slot. -/
+noncomputable def slotW : E3 →L[ℝ] T3 :=
+  (0 : E3 →L[ℝ] E3).prod ((0 : E3 →L[ℝ] E3).prod (ContinuousLinearMap.id ℝ E3))
+
+theorem norm_slotY_le : ‖slotY‖ ≤ 1 :=
+  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun u => by
+    simp [slotY, Prod.norm_def]
+
+theorem norm_slotW_le : ‖slotW‖ ≤ 1 :=
+  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun u => by
+    simp [slotW, Prod.norm_def]
+
+theorem hasFDerivAt_slotY (z ω y : E3) :
+    HasFDerivAt (fun y' : E3 => ((z, y', ω) : T3)) slotY y := by
+  have e : (fun y' : E3 => ((z, y', ω) : T3)) = fun y' => ((z, 0, ω) : T3) + slotY y' := by
+    funext y'; simp [slotY]
+  rw [e]; exact slotY.hasFDerivAt.const_add _
+
+theorem hasFDerivAt_slotW (z y ω : E3) :
+    HasFDerivAt (fun ω' : E3 => ((z, y, ω') : T3)) slotW ω := by
+  have e : (fun ω' : E3 => ((z, y, ω') : T3)) = fun ω' => ((z, y, 0) : T3) + slotW ω' := by
+    funext ω'; simp [slotW]
+  rw [e]; exact slotW.hasFDerivAt.const_add _
+
+theorem continuous_slotW (z y : E3) : Continuous (fun ω' : E3 => ((z, y, ω') : T3)) := by fun_prop
+/-- The unit vector in the direction of `v` (`0` at `0`). -/
+noncomputable def nrm (v : E3) : E3 := ‖v‖⁻¹ • v
+
+/-- The derivative of `nrm` at `V ≠ 0`. -/
+noncomputable def nrmD (V : E3) : E3 →L[ℝ] E3 :=
+  ‖V‖⁻¹ • ContinuousLinearMap.id ℝ E3 + (-(‖V‖ ^ 3)⁻¹ • innerSL ℝ V).smulRight V
+
+theorem hasFDerivAt_norm_of_ne {V : E3} (hV : V ≠ 0) :
+    HasFDerivAt (fun v : E3 => ‖v‖) (‖V‖⁻¹ • innerSL ℝ V) V := by
+  have hn : 0 < ‖V‖ := norm_pos_iff.2 hV
+  have h1 := (hasStrictFDerivAt_norm_sq V).hasFDerivAt
+  have h2 := (Real.hasDerivAt_sqrt (pow_pos hn 2).ne').comp_hasFDerivAt V h1
+  have e : (fun v : E3 => ‖v‖) = fun v => √(‖v‖ ^ 2) :=
+    funext fun v => (Real.sqrt_sq (norm_nonneg v)).symm
+  rw [e]
+  convert h2 using 1
+  · rfl
+  refine ContinuousLinearMap.ext fun u => ?_
+  simp only [smul_apply, Real.sqrt_sq hn.le, innerSL_apply_apply, smul_eq_mul, nsmul_eq_mul]
+  field_simp
+  norm_num
+
+theorem hasFDerivAt_nrm {V : E3} (hV : V ≠ 0) : HasFDerivAt nrm (nrmD V) V := by
+  have hn : 0 < ‖V‖ := norm_pos_iff.2 hV
+  have h1 : HasFDerivAt (fun v : E3 => ‖v‖⁻¹) ((-(‖V‖ ^ 2)⁻¹) • (‖V‖⁻¹ • innerSL ℝ V)) V :=
+    (hasDerivAt_inv hn.ne').comp_hasFDerivAt (f := fun v : E3 => ‖v‖) V (hasFDerivAt_norm_of_ne hV)
+  have h2 : HasFDerivAt (fun v : E3 => ‖v‖⁻¹ • v) (‖V‖⁻¹ • ContinuousLinearMap.id ℝ E3 +
+      ((-(‖V‖ ^ 2)⁻¹) • (‖V‖⁻¹ • innerSL ℝ V)).smulRight V) V :=
+    h1.smul (hasFDerivAt_id (𝕜 := ℝ) V)
+  show HasFDerivAt (fun v : E3 => ‖v‖⁻¹ • v) _ V
+  convert h2 using 1
+  refine ContinuousLinearMap.ext fun (u : E3) => ?_
+  simp only [nrmD, add_apply, smul_apply, ContinuousLinearMap.id_apply,
+    ContinuousLinearMap.smulRight_apply, innerSL_apply_apply]
+  module
+
+theorem norm_nrmD_le {V : E3} (hV : V ≠ 0) : ‖nrmD V‖ ≤ 2 / ‖V‖ := by
+  have hn : 0 < ‖V‖ := norm_pos_iff.2 hV
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun u => ?_
+  simp only [nrmD, add_apply, smul_apply,
+    ContinuousLinearMap.id_apply, ContinuousLinearMap.smulRight_apply, innerSL_apply_apply]
+  refine (norm_add_le _ _).trans ?_
+  rw [norm_smul, norm_smul, norm_smul, norm_inv, norm_norm, Real.norm_eq_abs, abs_neg,
+    abs_inv, abs_of_pos (pow_pos hn 3)]
+  have hc := abs_real_inner_le_norm V u
+  rw [← Real.norm_eq_abs] at hc
+  calc ‖V‖⁻¹ * ‖u‖ + (‖V‖ ^ 3)⁻¹ * ‖⟪V, u⟫_ℝ‖ * ‖V‖
+      ≤ ‖V‖⁻¹ * ‖u‖ + (‖V‖ ^ 3)⁻¹ * (‖V‖ * ‖u‖) * ‖V‖ := by gcongr
+    _ = 2 / ‖V‖ * ‖u‖ := by field_simp; ring
+
+theorem norm_nrm {V : E3} (hV : V ≠ 0) : ‖nrm V‖ = 1 := by
+  rw [nrm, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.2 hV)]
+
+theorem contDiffAt_nrm {V : E3} (hV : V ≠ 0) : ContDiffAt ℝ 2 nrm V :=
+  ((contDiffAt_norm ℝ hV).inv (norm_ne_zero_iff.2 hV)).smul contDiffAt_id
+
+/-- An amplitude in `(z, y, ω)` read at `ω = (y - z)/|y - z|`, and `a` on the diagonal. -/
+noncomputable def dirAmp (Ψ : T3 → ℝ) (a : ℝ) (p : E3 × E3) : ℝ :=
+  if p.1 = p.2 then a else Ψ (p.1, p.2, nrm (p.2 - p.1))
+
+/-- **`AmpBounds` by compactness.** If `Ψ` is `C²` near `closedBall × closedBall × S²` and equal to
+`a` on the diagonal `z = y` (for every direction), then reading it at the direction from `z` to
+`y` gives an amplitude with `AmpBounds`. Two derivatives are used: the direction derivative of `Ψ`
+must vanish to first order at `y = z`, because the direction moves at rate `1/|y - z|`. -/
+theorem ampBounds_of_diag {Ψ : T3 → ℝ} {V : Set T3} {x₁ : E3} {ρ a : ℝ} (hV : IsOpen V)
+    (hK : closedBall x₁ ρ ×ˢ (closedBall x₁ ρ ×ˢ sphere (0 : E3) 1) ⊆ V)
+    (hΨ : ContDiffOn ℝ 2 Ψ V) (hdiag : ∀ z ω, ((z, z, ω) : T3) ∈ V → Ψ (z, z, ω) = a) :
+    ∃ C, 0 ≤ C ∧ AmpBounds x₁ ρ C a (dirAmp Ψ a) := by
+  set K := closedBall x₁ ρ ×ˢ (closedBall x₁ ρ ×ˢ sphere (0 : E3) 1)
+  have hKc : IsCompact K :=
+    (isCompact_closedBall _ _).prod ((isCompact_closedBall _ _).prod (isCompact_sphere _ _))
+  have hD1 : ContDiffOn ℝ 1 (fderiv ℝ Ψ) V := hΨ.fderiv_of_isOpen hV (by norm_num)
+  obtain ⟨C₁, hC₁⟩ := hKc.exists_bound_of_continuousOn
+    ((hΨ.continuousOn_fderiv_of_isOpen hV (by norm_num)).mono hK)
+  obtain ⟨C₂, hC₂⟩ := hKc.exists_bound_of_continuousOn
+    ((hD1.continuousOn_fderiv_of_isOpen hV le_rfl).mono hK)
+  have hd : ∀ q ∈ V, HasFDerivAt Ψ (fderiv ℝ Ψ q) q := fun q hq =>
+    ((hΨ.contDiffAt (hV.mem_nhds hq)).differentiableAt (by norm_num)).hasFDerivAt
+  have hd2 : ∀ q ∈ V, HasFDerivAt (fderiv ℝ Ψ) (fderiv ℝ (fderiv ℝ Ψ) q) q := fun q hq =>
+    ((hD1.contDiffAt (hV.mem_nhds hq)).differentiableAt one_ne_zero).hasFDerivAt
+  set C₁' := max C₁ 0
+  set C₂' := max C₂ 0
+  have mK : ∀ {z y ω : E3}, z ∈ closedBall x₁ ρ → y ∈ closedBall x₁ ρ → ‖ω‖ = 1 →
+      ((z, y, ω) : T3) ∈ K := fun hz hy hω => ⟨hz, hy, mem_sphere_zero_iff_norm.2 hω⟩
+  -- the value: a first-order zero at `y = z`
+  have hval : ∀ {z y ω : E3}, z ∈ closedBall x₁ ρ → y ∈ closedBall x₁ ρ → ‖ω‖ = 1 →
+      |Ψ (z, y, ω) - a| ≤ C₁' * ‖y - z‖ := by
+    intro z y ω hz hy hω
+    have := (convex_closedBall x₁ ρ).norm_image_sub_le_of_norm_hasFDerivWithin_le
+      (f := fun y' => Ψ (z, y', ω)) (f' := fun y' => (fderiv ℝ Ψ (z, y', ω)).comp slotY)
+      (fun y' hy' =>
+        ((hd _ (hK (mK hz hy' hω))).comp y' (hasFDerivAt_slotY z ω y')).hasFDerivWithinAt)
+      (fun y' hy' => (ContinuousLinearMap.opNorm_comp_le _ _).trans
+        (mul_le_of_le_one_right (le_max_right _ _) norm_slotY_le |>.trans' (by
+          gcongr; exact (hC₁ _ (mK hz hy' hω)).trans (le_max_left _ _))))
+      hz hy
+    rwa [hdiag z ω (hK (mK hz hz hω)), Real.norm_eq_abs] at this
+  -- the direction derivative vanishes on the diagonal
+  have hω0 : ∀ {z ω : E3}, ((z, z, ω) : T3) ∈ V → (fderiv ℝ Ψ (z, z, ω)).comp slotW = 0 := by
+    intro z ω hq
+    have h1 := (hd _ hq).comp ω (hasFDerivAt_slotW z z ω)
+    have hev : (fun ω' => Ψ (z, z, ω')) =ᶠ[𝓝 ω] fun _ => a :=
+      Filter.mem_of_superset ((continuous_slotW z z).continuousAt.preimage_mem_nhds
+        (hV.mem_nhds hq)) fun ω' h => hdiag z ω' h
+    exact h1.unique ((hasFDerivAt_const a ω).congr_of_eventuallyEq hev)
+  -- and is `O(|y - z|)`
+  set Pre : (T3 →L[ℝ] ℝ) →L[ℝ] (E3 →L[ℝ] ℝ) := (ContinuousLinearMap.compL ℝ E3 T3 ℝ).flip slotW
+  have hPre : ‖Pre‖ ≤ 1 := ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun T => by
+    simp only [Pre, ContinuousLinearMap.flip_apply, ContinuousLinearMap.compL_apply, one_mul]
+    exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
+      (mul_le_of_le_one_right (norm_nonneg _) norm_slotW_le)
+  have hdir : ∀ {z y ω : E3}, z ∈ closedBall x₁ ρ → y ∈ closedBall x₁ ρ → ‖ω‖ = 1 →
+      ‖(fderiv ℝ Ψ (z, y, ω)).comp slotW‖ ≤ C₂' * ‖y - z‖ := by
+    intro z y ω hz hy hω
+    have := (convex_closedBall x₁ ρ).norm_image_sub_le_of_norm_hasFDerivWithin_le
+      (f := fun y' => Pre (fderiv ℝ Ψ (z, y', ω)))
+      (f' := fun y' => Pre.comp ((fderiv ℝ (fderiv ℝ Ψ) (z, y', ω)).comp slotY))
+      (fun y' hy' => (Pre.hasFDerivAt.comp y' ((hd2 _ (hK (mK hz hy' hω))).comp y'
+        (hasFDerivAt_slotY z ω y'))).hasFDerivWithinAt)
+      (fun y' hy' => by
+        calc ‖Pre.comp ((fderiv ℝ (fderiv ℝ Ψ) (z, y', ω)).comp slotY)‖
+            ≤ ‖Pre‖ * (‖fderiv ℝ (fderiv ℝ Ψ) (z, y', ω)‖ * ‖slotY‖) :=
+              (ContinuousLinearMap.opNorm_comp_le _ _).trans
+                (mul_le_mul_of_nonneg_left (ContinuousLinearMap.opNorm_comp_le _ _) (norm_nonneg _))
+          _ ≤ 1 * (C₂' * 1) := by
+              gcongr
+              · exact (hC₂ _ (mK hz hy' hω)).trans (le_max_left _ _)
+              · exact norm_slotY_le
+          _ = C₂' := by ring)
+      hz hy
+    simp only [Pre, ContinuousLinearMap.flip_apply, ContinuousLinearMap.compL_apply] at this
+    rwa [hω0 (hK (mK hz hz hω)), sub_zero] at this
+  -- the amplitude off the diagonal
+  have h1' : 0 ≤ C₁' := le_max_right _ _
+  have h2' : 0 ≤ C₂' := le_max_right _ _
+  set ι : E3 × E3 → T3 := fun q => (q.1, q.2, nrm (q.2 - q.1))
+  have hιK : ∀ {p : E3 × E3}, p.1 ∈ ball x₁ ρ → p.2 ∈ ball x₁ ρ → p.1 ≠ p.2 → ι p ∈ K :=
+    fun h1 h2 hne => mK (ball_subset_closedBall h1) (ball_subset_closedBall h2)
+      (norm_nrm (sub_ne_zero.2 (Ne.symm hne)))
+  have hev : ∀ {p : E3 × E3}, p.1 ≠ p.2 → dirAmp Ψ a =ᶠ[𝓝 p] Ψ ∘ ι := fun hne =>
+    Filter.mem_of_superset ((isOpen_ne_fun continuous_fst continuous_snd).mem_nhds hne)
+      fun q hq => by
+        have hq' : q.1 ≠ q.2 := hq
+        simp [dirAmp, hq', ι]
+  have hιd : ∀ {p : E3 × E3}, p.1 ≠ p.2 → HasFDerivAt ι
+      ((ContinuousLinearMap.fst ℝ E3 E3).prod ((ContinuousLinearMap.snd ℝ E3 E3).prod
+        ((nrmD (p.2 - p.1)).comp (ContinuousLinearMap.snd ℝ E3 E3 -
+          ContinuousLinearMap.fst ℝ E3 E3)))) p := fun {p} hne => by
+    have hs : HasFDerivAt (fun q : E3 × E3 => q.2 - q.1)
+        (ContinuousLinearMap.snd ℝ E3 E3 - ContinuousLinearMap.fst ℝ E3 E3) p :=
+      hasFDerivAt_snd.sub hasFDerivAt_fst
+    have hn : HasFDerivAt (fun q : E3 × E3 => nrm (q.2 - q.1))
+        ((nrmD (p.2 - p.1)).comp (ContinuousLinearMap.snd ℝ E3 E3 -
+          ContinuousLinearMap.fst ℝ E3 E3)) p :=
+      (hasFDerivAt_nrm (sub_ne_zero.2 (Ne.symm hne))).comp (g := nrm) p hs
+    exact hasFDerivAt_fst.prodMk (hasFDerivAt_snd.prodMk hn)
+  refine ⟨C₁' + 4 * C₂', by positivity, ⟨fun p h1 h2 hne => ?_, fun p h1 h2 => ?_,
+    fun p h1 h2 hne => ?_⟩⟩
+  · have hs : ContDiffAt ℝ 2 (fun q : E3 × E3 => q.2 - q.1) p :=
+      contDiffAt_snd.sub contDiffAt_fst
+    have hn : ContDiffAt ℝ 2 (fun q : E3 × E3 => nrm (q.2 - q.1)) p :=
+      (contDiffAt_nrm (sub_ne_zero.2 (Ne.symm hne))).comp (g := nrm) p hs
+    have hιC : ContDiffAt ℝ 2 ι p := contDiffAt_fst.prodMk (contDiffAt_snd.prodMk hn)
+    exact (((hΨ.contDiffAt (hV.mem_nhds (hK (hιK h1 h2 hne)))).comp p hιC).of_le
+      (by norm_num)).congr_of_eventuallyEq (hev hne)
+  · by_cases hne : p.1 = p.2
+    · simp only [dirAmp, hne, ite_true, sub_self, abs_zero]; positivity
+    · simp only [dirAmp, hne, ite_false]
+      refine (hval (ball_subset_closedBall h1) (ball_subset_closedBall h2)
+        (norm_nrm (sub_ne_zero.2 (Ne.symm hne)))).trans ?_
+      gcongr; linarith
+  · have hVne : p.2 - p.1 ≠ 0 := sub_ne_zero.2 (Ne.symm hne)
+    have hVp : 0 < ‖p.2 - p.1‖ := norm_pos_iff.2 hVne
+    have hmem := hιK h1 h2 hne
+    rw [(hev hne).fderiv_eq, ((hd _ (hK hmem)).comp p (hιd hne)).fderiv]
+    set D := fderiv ℝ Ψ (ι p)
+    set A : E3 × E3 →L[ℝ] T3 := (ContinuousLinearMap.fst ℝ E3 E3).prod
+      ((ContinuousLinearMap.snd ℝ E3 E3).prod 0)
+    set N : E3 × E3 →L[ℝ] E3 := (nrmD (p.2 - p.1)).comp (ContinuousLinearMap.snd ℝ E3 E3 -
+      ContinuousLinearMap.fst ℝ E3 E3)
+    have hsplit : (ContinuousLinearMap.fst ℝ E3 E3).prod ((ContinuousLinearMap.snd ℝ E3 E3).prod
+        N) = A + slotW.comp N := by
+      refine ContinuousLinearMap.ext fun q => ?_
+      simp [A, slotW]
+    have hA : ‖A‖ ≤ 1 := ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun q => by
+      simp [A, Prod.norm_def]
+    have hfs : ‖ContinuousLinearMap.snd ℝ E3 E3 - ContinuousLinearMap.fst ℝ E3 E3‖ ≤ 2 :=
+      (norm_sub_le _ _).trans (by
+        linarith [ContinuousLinearMap.norm_snd_le ℝ E3 E3, ContinuousLinearMap.norm_fst_le ℝ E3 E3])
+    have hN : ‖N‖ ≤ 2 / ‖p.2 - p.1‖ * 2 :=
+      (ContinuousLinearMap.opNorm_comp_le _ _).trans
+        (mul_le_mul (norm_nrmD_le hVne) hfs (norm_nonneg _) (by positivity))
+    have hDW : ‖D.comp slotW‖ ≤ C₂' * ‖p.2 - p.1‖ :=
+      hdir (ball_subset_closedBall h1) (ball_subset_closedBall h2)
+        (norm_nrm hVne)
+    have hD : ‖D‖ ≤ C₁' := (hC₁ _ hmem).trans (le_max_left _ _)
+    change ‖D.comp ((ContinuousLinearMap.fst ℝ E3 E3).prod ((ContinuousLinearMap.snd ℝ E3 E3).prod
+      N))‖ ≤ _
+    rw [hsplit, ContinuousLinearMap.comp_add, ← ContinuousLinearMap.comp_assoc]
+    refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+    · exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
+        (mul_le_of_le_one_right h1' hA |>.trans' (mul_le_mul_of_nonneg_right hD (norm_nonneg _)))
+    · calc ‖(D.comp slotW).comp N‖ ≤ C₂' * ‖p.2 - p.1‖ * (2 / ‖p.2 - p.1‖ * 2) :=
+            (ContinuousLinearMap.opNorm_comp_le _ _).trans
+              (mul_le_mul hDW hN (norm_nonneg _) (by positivity))
+        _ = 4 * C₂' := by field_simp; ring
+
+/-! ## The normalized amplitude -/
+
+/-- The velocity block `M(y, ω)` of the weight from `y` to the exit through `S_R`:
+`u ↦ (DΦ (y, ω) (exitTime R y ω) (0, u)).2`, the map that `wChord` applies to `P_ω w(y)`. -/
+noncomputable def velBlock (DΦ : E6 → ℝ → E6 →L[ℝ] E6) (R : ℝ) (y ω : E3) : E3 →L[ℝ] E3 :=
+  (ContinuousLinearMap.snd ℝ E3 E3).comp
+    ((DΦ (y, ω) (exitTime R y ω)).comp (ContinuousLinearMap.inr ℝ E3 E3))
+
+theorem velBlock_apply (DΦ : E6 → ℝ → E6 →L[ℝ] E6) (R : ℝ) (y ω u : E3) :
+    velBlock DΦ R y ω u = (DΦ (y, ω) (exitTime R y ω) (0, u)).2 := rfl
+
+/-- The reflection in `ω^⊥`, `u ↦ u - 2⟪u, ω⟫ω/|ω|²`; for a unit `ω` it is `householderR ω`. -/
+noncomputable def refl (ω : E3) : E3 →L[ℝ] E3 :=
+  ContinuousLinearMap.id ℝ E3 - (2 / ‖ω‖ ^ 2) • (innerSL ℝ ω).smulRight ω
+
+theorem refl_apply (ω u : E3) : refl ω u = u - (2 / ‖ω‖ ^ 2 * ⟪ω, u⟫_ℝ) • ω := by
+  simp [refl, smul_smul]
+
+theorem refl_eq_householder {ω : E3} (hω : ‖ω‖ = 1) (u : E3) : refl ω u = householderR ω u := by
+  rw [refl_apply, householderR, hω, real_inner_comm]; simp
+
+theorem refl_refl {ω : E3} (hω : ω ≠ 0) : (refl ω).comp (refl ω) = ContinuousLinearMap.id ℝ E3 := by
+  have hn : ‖ω‖ ^ 2 ≠ 0 := pow_ne_zero _ (norm_ne_zero_iff.2 hω)
+  refine ContinuousLinearMap.ext fun u => ?_
+  simp only [ContinuousLinearMap.comp_apply, refl_apply, inner_sub_right, inner_smul_right,
+    real_inner_self_eq_norm_sq, ContinuousLinearMap.id_apply]
+  field_simp
+  module
+
+theorem contDiffAt_refl {ω : E3} (hω : ω ≠ 0) : ContDiffAt ℝ 2 refl ω := by
+  have hn : ‖ω‖ ^ 2 ≠ 0 := pow_ne_zero _ (norm_ne_zero_iff.2 hω)
+  have h1 : ContDiffAt ℝ 2 (fun v : E3 => 2 / ‖v‖ ^ 2) ω :=
+    contDiffAt_const.div (contDiff_norm_sq ℝ).contDiffAt hn
+  have h2 : ContDiffAt ℝ 2 (fun v : E3 => (innerSL ℝ v).smulRight v) ω :=
+    ((innerSL ℝ : E3 →L[ℝ] E3 →L[ℝ] ℝ).contDiff.contDiffAt).smulRight contDiffAt_id
+  exact contDiffAt_const.sub (h1.smul h2)
+
+/-- **The normalized amplitude** at `(z, y, ω)`: `P_ω M(z, ω)⁻¹ M(y, ω) P_ω`. -/
+noncomputable def nAmpMap (DΦ : E6 → ℝ → E6 →L[ℝ] E6) (R : ℝ) (q : T3) : E3 →L[ℝ] E3 :=
+  (refl q.2.2).comp ((Ring.inverse (velBlock DΦ R q.1 q.2.2)).comp
+    ((velBlock DΦ R q.2.1 q.2.2).comp (refl q.2.2)))
+
+/-- One entry of the normalized amplitude, for the launch direction `s • ω` (`s = ±1`: the two
+sheets). -/
+noncomputable def nAmp (DΦ : E6 → ℝ → E6 →L[ℝ] E6) (R s : ℝ) (i j : Fin 3) (q : T3) : ℝ :=
+  nAmpMap DΦ R (q.1, q.2.1, s • q.2.2) (EuclideanSpace.single j 1) i
+
+/-- **The smoothness hypothesis.** Near the closed ball `closedBall x₁ ρ` and all unit directions,
+the velocity block of the weight is `C²` in the launch and invertible. For #1579's flow of
+`e^{2f} g₁` it holds when `f ∈ C⁴` (a `C³` flow), and invertibility holds on thin caps by
+`weight_sub_flat_le_window`. What the proof uses of `C²` is that the direction derivative of the
+block is Lipschitz in the base point. -/
+def LaunchBlockSmooth (DΦ : E6 → ℝ → E6 →L[ℝ] E6) (R : ℝ) (x₁ : E3) (ρ : ℝ) : Prop :=
+  ∃ U : Set (E3 × E3), IsOpen U ∧ closedBall x₁ ρ ×ˢ sphere (0 : E3) 1 ⊆ U ∧
+    ContDiffOn ℝ 2 (fun p : E3 × E3 => velBlock DΦ R p.1 p.2) U ∧
+    ∀ p ∈ U, IsUnit (velBlock DΦ R p.1 p.2)
+
+/-- On the diagonal the normalized amplitude is the identity. -/
+theorem nAmpMap_diag {DΦ : E6 → ℝ → E6 →L[ℝ] E6} {R : ℝ} {z ω : E3} (hω : ω ≠ 0)
+    (hu : IsUnit (velBlock DΦ R z ω)) : nAmpMap DΦ R (z, z, ω) = ContinuousLinearMap.id ℝ E3 := by
+  refine ContinuousLinearMap.ext fun u => ?_
+  have h := congrArg (fun T : E3 →L[ℝ] E3 => T (refl ω u)) (Ring.inverse_mul_cancel _ hu)
+  simp only [mul_apply_eq_comp, one_apply_eq_self] at h
+  have h2 := congrArg (fun T : E3 →L[ℝ] E3 => T u) (refl_refl hω)
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply] at h2
+  simp only [nAmpMap, ContinuousLinearMap.comp_apply, h, h2, ContinuousLinearMap.id_apply]
+
+/-- **Every entry of the normalized amplitude has `AmpBounds`**, on each sheet, with diagonal value
+`δ_ij`. -/
+theorem nAmp_ampBounds {DΦ : E6 → ℝ → E6 →L[ℝ] E6} {R : ℝ} {x₁ : E3} {ρ s : ℝ}
+    (hM : LaunchBlockSmooth DΦ R x₁ ρ) (hs : |s| = 1) (i j : Fin 3) :
+    ∃ C, 0 ≤ C ∧ AmpBounds x₁ ρ C (if i = j then 1 else 0)
+      (dirAmp (nAmp DΦ R s i j) (if i = j then 1 else 0)) := by
+  obtain ⟨U, hUo, hKU, hC, hunit⟩ := hM
+  set V : Set T3 := {q | (q.1, s • q.2.2) ∈ U ∧ (q.2.1, s • q.2.2) ∈ U ∧ q.2.2 ≠ 0}
+  have hs0 : s ≠ 0 := fun h => by simp [h] at hs
+  have hVo : IsOpen V := by
+    have c1 : Continuous fun q : T3 => (q.1, s • q.2.2) := by fun_prop
+    have c2 : Continuous fun q : T3 => (q.2.1, s • q.2.2) := by fun_prop
+    have c3 : Continuous fun q : T3 => q.2.2 := by fun_prop
+    exact (hUo.preimage c1).inter ((hUo.preimage c2).inter (isOpen_ne_fun c3 continuous_const))
+  refine ampBounds_of_diag hVo (fun q hq => ?_) ?_ (fun z ω hq => ?_)
+  · obtain ⟨h1, h2, h3⟩ := hq
+    have h3' : ‖q.2.2‖ = 1 := mem_sphere_zero_iff_norm.1 h3
+    have hsω : s • q.2.2 ∈ sphere (0 : E3) 1 := by
+      rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_eq_abs, hs, h3', one_mul]
+    exact ⟨hKU ⟨h1, hsω⟩, hKU ⟨h2, hsω⟩, fun h => by simp [h] at h3'⟩
+  · intro q hq
+    obtain ⟨h1, h2, h3⟩ := hq
+    have hsω : s • q.2.2 ≠ 0 := smul_ne_zero hs0 h3
+    have cω : ContDiffAt ℝ 2 (fun q : T3 => s • q.2.2) q := by fun_prop
+    have c1 : ContDiffAt ℝ 2 (fun q : T3 => ((q.1, s • q.2.2) : E3 × E3)) q := by fun_prop
+    have c2 : ContDiffAt ℝ 2 (fun q : T3 => ((q.2.1, s • q.2.2) : E3 × E3)) q := by fun_prop
+    have hB1 : ContDiffAt ℝ 2 (fun q : T3 => velBlock DΦ R q.1 (s • q.2.2)) q :=
+      (hC.contDiffAt (hUo.mem_nhds h1)).comp (g := fun p : E3 × E3 => velBlock DΦ R p.1 p.2) q c1
+    have hB2 : ContDiffAt ℝ 2 (fun q : T3 => velBlock DΦ R q.2.1 (s • q.2.2)) q :=
+      (hC.contDiffAt (hUo.mem_nhds h2)).comp (g := fun p : E3 × E3 => velBlock DΦ R p.1 p.2) q c2
+    have hI : ContDiffAt ℝ 2 (fun q : T3 => Ring.inverse (velBlock DΦ R q.1 (s • q.2.2))) q := by
+      have hu := hunit _ h1
+      have : CompleteSpace (E3 →L[ℝ] E3) := FiniteDimensional.completeSpace ℝ _
+      have : HasSummableGeomSeries (E3 →L[ℝ] E3) := inferInstance
+      have := contDiffAt_ringInverse (𝕜 := ℝ) (n := 2) hu.unit
+      rw [hu.unit_spec] at this
+      exact this.comp q hB1
+    have hP : ContDiffAt ℝ 2 (fun q : T3 => refl (s • q.2.2)) q :=
+      (contDiffAt_refl hsω).comp (g := refl) q cω
+    have hA : ContDiffAt ℝ 2 (fun q : T3 => nAmpMap DΦ R (q.1, q.2.1, s • q.2.2)) q :=
+      hP.clm_comp (hI.clm_comp (hB2.clm_comp hP))
+    exact ((EuclideanSpace.proj i : E3 →L[ℝ] ℝ).contDiff.contDiffAt.comp q
+      (hA.clm_apply contDiffAt_const)).contDiffWithinAt
+  · have h1 : (z, s • ω) ∈ U := hq.1
+    have h3 : ω ≠ 0 := hq.2.2
+    have hu : IsUnit (velBlock DΦ R z (s • ω)) := hunit _ h1
+    have e := nAmpMap_diag (smul_ne_zero hs0 h3) hu
+    unfold nAmp
+    rw [e, ContinuousLinearMap.id_apply]
+    simp [EuclideanSpace.single]
+
+end MathlibExt.Analysis.Scattering.ConformalNormalizedWeightAmp3D
