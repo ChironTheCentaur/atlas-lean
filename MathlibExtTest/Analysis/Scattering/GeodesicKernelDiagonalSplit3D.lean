@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 ChironTheCentaur. All rights reserved.
+Copyright (c) 2026 ATLAS Formalization Project. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: ChironTheCentaur
+Authors: ATLAS Formalization Project
 -/
 import MathlibExt.Analysis.Scattering.GeodesicKernelDiagonalSplit3D
 import MathlibExtTest.Analysis.Scattering.GeodesicExpMapKernelSplit3D

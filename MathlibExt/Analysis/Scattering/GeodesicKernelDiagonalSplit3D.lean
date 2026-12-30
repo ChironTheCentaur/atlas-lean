@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 ChironTheCentaur. All rights reserved.
+Copyright (c) 2026 ATLAS Formalization Project. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: ChironTheCentaur
+Authors: ATLAS Formalization Project
 -/
 module
 
@@ -39,12 +39,18 @@ in which `ω` is differentiated carry a factor `O(r)`.
   at the diagonal (for straight lines and `W = 1 + t` it is `|y - z|`, see the test file).
   The kernel estimate `DiagonalVanishingKernelL2ToH1_3D` asks for an amplitude that is
   differentiable everywhere with a continuous derivative, so it does not apply to `c_diag` as it
-  stands: it needs a cut-off in `z, y` and an approximation at the diagonal.
+  stands. With a cut-off `χ` that is `1` near `0` it should be applied to
+  `c_diag (1 - χ(|y - z|/ε))`, also cut off in `(z, y)`: both bounds are then uniform in `ε`, and
+  the estimate can pass to `ε → 0`. A plain mollification loses the vanishing on the diagonal. None
+  of this is done here.
 * `b(z, ω) |y - z|⁻²` does not vanish on the diagonal and is not estimated here.
 * That `K` is the kernel of the operator `f ↦ ∫∫ W(z, ω, t) f(γ_{z,ω}(t)) dt dω`, `t > 0`, is a
-  change of variables that is **not** proved here. Two-sided rays give the sum of two such kernels.
+  change of variables that is **not** proved here. `K` is only the local part: rays that leave and
+  return near `z` add further terms. For two-sided rays, `t < 0` gives a second kernel of the same
+  form with weight `W(z, -ω, -t)`.
 * `W` is a hypothesis: `C²` near `(z₀, ω, 0)` for each unit `ω`, with `ω` normalised in the
-  Euclidean norm. No parameter `h` and no cap.
+  Euclidean norm. So `t` is not arc length for `g`, and `W = 1` is not the X-ray transform in unit
+  speed for `g`; that one has another weight. No parameter `h` and no cap.
 
 The mathematics is classical (the parametrix of the geodesic X-ray transform); no novelty is
 claimed.
@@ -52,7 +58,8 @@ claimed.
 ## References
 
 * P. Stefanov, G. Uhlmann, *Stability estimates for the X-ray transform of tensor fields and
-  boundary rigidity*, Duke Math. J. 123 (2004), 445-467 (kernel of the normal operator).
+  boundary rigidity*, Duke Math. J. 123 (2004), no. 3, 445-467,
+  doi:10.1215/S0012-7094-04-12332-2 (kernel of the normal operator).
 * M. do Carmo, *Riemannian Geometry*, Birkhäuser 1992, Chapter 3 (the exponential map).
 -/
 
