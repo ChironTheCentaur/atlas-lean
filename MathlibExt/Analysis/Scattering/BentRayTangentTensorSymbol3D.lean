@@ -15,7 +15,9 @@ public import MathlibExt.Analysis.Scattering.LaunchCutoffTensorSymbolEllipticity
 bent-ray tensor symbol contracts `H` with the ray's TANGENTS at its two ends. The ray
 `τ ↦ (τ A e_θ, l τ + α(θ) τ²)` (#1545's `bentCurve`) has tangent `(A e_θ, l + 2 α τ)`
 (`hasDerivAt_bentCurve`); in #1545's variables `s = l + α t` the tangents at `τ = 0` and `τ = t`
-are `D₋ = (A e_θ, s - α t)` and `D₊ = (A e_θ, s + α t)`, and the symbol is
+are `D₋ = (A e_θ, s - α t)` and `D₊ = (A e_θ, s + α t)` (Stefanov–Uhlmann–Vasy's factors `S` and
+`S + 2α|Y|` in the front-face kernel of `N_z` obtained from their (3.5), the display before (3.9)),
+and the symbol is
 `Q_tan(ξ, H) = ∫ bpWeight α ψ e^{2πi t ⟨D_A, ξ⟩} ⟨H D₋, D₋⟩ ⟨H D₊, D₊⟩` (`tangentBpSymbol`).
 
 ## Main results
@@ -45,6 +47,9 @@ For the identity: in `(l₋, l₊)` (Jacobian `2α`, `map_fibT`) the phase `t �
 (`fiber_integrand_eq`) and the fibre integral factors (`integral_gpair`).
 
 ## Scope
+* The failure is at LOW frequency (`ξ = 0`, and by continuity near it). Restricting to `|ξ| ≥ R`
+  would not repair the statement in the frame used here: in the semiclassical scaling `ξ = 0` is the
+  relevant region, which is why Stefanov–Uhlmann–Vasy conjugate by `e^{-z x}` instead.
 * Positivity (`≥ 0`) is proved only for `ψ ≡ 1`; a STRICT lower bound is not proved here. Only the
   failure of the plain penalty is proved. The repair suggested by Stefanov–Uhlmann–Vasy
   (J. Anal. Math. 136 (2018), arXiv:1410.5145, §3: the gauge term conjugated by `e^{-z x}`, i.e.
