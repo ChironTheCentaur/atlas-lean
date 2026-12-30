@@ -28,6 +28,8 @@ Gaussian majorant that makes it integrable in `(l, τ)` on `|l| ≤ S`:
 ## Not in this file (released, see `herglotz-d1/br11a-6/OPEN_CHECK.md`)
 
 * The cap bound `α ≥ a > 0` is a hypothesis here (cap convexity, #1538's `capDepth_ge`, not wired).
+* The amplitude comparison `f(z + √h Y_curved) - f(z + √h Y_frozen)` for Lipschitz `f` (from
+  #1565's coordinates 0 and 1) is not proved; only the algebraic split `abs_amp_exp_sub_le` is.
 * The sphere-to-`(θ, l)` change of variables and `t = √h τ` (C2), the tail `√h |τ| > T` and
   integrability (C3), and the remainder in #1546's split form `b + c_diag` with `C¹` bounds (C4):
   #1565 gives only sup bounds on the curve error, so C4 needs its derivatives.

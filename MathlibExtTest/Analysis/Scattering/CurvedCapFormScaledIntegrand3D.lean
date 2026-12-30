@@ -11,9 +11,9 @@ import MathlibExt.Analysis.Scattering.CurvedCapFormScaledIntegrand3D
 /-!
 # Tests for `CurvedCapFormScaledIntegrand3D`
 
-Smoke tests (the real-variable lemmas at concrete values; the weight headline fires at
-`z₀ = (0, 0, 1)` on the Euclidean geodesic family of the #1565 twin, with the bend bound as a
-hypothesis), negative controls (the curved and frozen weights really differ; the Gaussian
+Smoke tests (the real-variable lemmas at concrete values; the frozen bend of straight lines
+is `1/2`, so the weight headline fires at `z₀ = (0, 0, 1)` on the Euclidean geodesic family of the
+#1565 twin with no open hypothesis), negative controls (the curved and frozen weights really differ; the Gaussian
 majorant really decays), and axiom guards.
 -/
 
@@ -110,11 +110,24 @@ lemma hQP : closedBall (!₂[0, 0, 1] : E3) (1 / 2) ×ˢ closedBall (0 : E3) 2 �
   rw [mem_ball, dist_zero_right]
   exact lt_of_le_of_lt (norm_prod_le_iff.2 ⟨by linarith, hv⟩) (by norm_num : (2 : ℝ) < 4)
 
-/-- The weight headline fires on straight lines at the north pole, given a bend bound `a`. -/
-example (ρ a : ℝ) (ha : 0 < a) (hα : ∀ θ, a ≤ frozenBend euclid (fun q t => (q.1 + t • q.2, q.2))
-    0 !₂[1, 0, 0] !₂[0, 1, 0] !₂[0, 0, 1] θ) :=
+/-- On straight lines the frozen bend is `1/2` in every direction: the spray vanishes, so
+`G₀ = 0`, and `bend = ‖baseLaunch‖² / 2 = 1/2`. -/
+lemma frozenBend_euclid (θ : ℝ) : frozenBend euclid (fun q t => (q.1 + t • q.2, q.2))
+    0 !₂[1, 0, 0] !₂[0, 1, 0] !₂[0, 0, 1] θ = 1 / 2 := by
+  have hG : geodesicG euclid (fun q t => (q.1 + t • q.2, q.2))
+      (!₂[0, 0, 1], baseLaunch !₂[1, 0, 0] !₂[0, 1, 0] θ) 0 = 0 := by
+    simp [geodesicG, hadamardG, sprayAlong, christoffel_euclid]
+  have hn : ‖baseLaunch (!₂[1, 0, 0] : E3) !₂[0, 1, 0] θ‖ ^ 2 = 1 := by
+    rw [EuclideanSpace.norm_eq, Real.sq_sqrt (by positivity)]
+    simp [baseLaunch, Fin.sum_univ_three, Real.cos_sq_add_sin_sq]
+  rw [frozenBend, hG, bend, inner_zero_right, hn, zero_add]
+
+/-- The weight headline fires on straight lines at the north pole with `a = 1/2` and no open
+hypothesis. -/
+example (ρ : ℝ) :=
   IsGeodesicFamily.exists_scaled_weight_bound euclid_family4 0 ρ hp he₁ he₂ h12 h1p h2p
-    (by norm_num : (0 : ℝ) < 1 / 2) hQP 1 one_lt_two ha hα
+    (by norm_num : (0 : ℝ) < 1 / 2) hQP 1 one_lt_two (by norm_num : (0 : ℝ) < 1 / 2)
+    (fun θ => (frozenBend_euclid θ).ge)
 
 /-! ## Negative controls -/
 
