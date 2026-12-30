@@ -56,7 +56,7 @@ theorem latticeField_finsetSum {ι : Type*} (s : Finset ι) (A n : ℕ) (c : ι 
 
 /-- **A.e. linearity on supported families**: if `T.f a = ∑ c_ℓ T.f (j ℓ)` with every test
 supported in its box and `T.A (j ℓ) ≤ T.A a`, then `x a = ∑ c_ℓ x (j ℓ)` under the limit law. -/
-theorem ae_eval_eq_sum (T : TestFamily d) (hd : 2 < d)
+theorem ae_eval_eq_sum [MomentScales d] (T : TestFamily d) (hd : 2 < d)
     (hsupp : ∀ j, SupportedIn (T.A j : ℝ) (T.f j)) {J : ℕ} (a : ℕ) (j : Fin J → ℕ)
     (c : Fin J → ℝ) (hf : T.f a = fun z => ∑ ℓ, c ℓ * T.f (j ℓ) z)
     (hj : ∀ ℓ, T.A (j ℓ) ≤ T.A a) :
@@ -250,7 +250,8 @@ theorem exists_index_of_suppFamily (j' : ℕ) :
 `F_ℓ = c_ℓ X(r_ℓ) + i c'_ℓ X(s_ℓ)` a.e. (`|c|, |c'| ≤ 1`), the tests `r_ℓ` (resp. `s_ℓ`) have
 boxes `≤ A`, sup bound `B` and pairwise disjoint supports, then every signed sum of the factors is
 `X(a) + i X(b)` a.e. for tests `a, b` of box `A` and sup bound `B`. -/
-theorem hsum_of_sumFamily (hd : 2 < d) {J : ℕ} (F : Fin J → (ℕ → ℝ) → ℂ) (r s : Fin J → ℕ)
+theorem hsum_of_sumFamily [MomentScales d]
+    (hd : 2 < d) {J : ℕ} (F : Fin J → (ℕ → ℝ) → ℂ) (r s : Fin J → ℕ)
     (c c' : Fin J → ℤ) (hc : ∀ ℓ, |c ℓ| ≤ 1) (hc' : ∀ ℓ, |c' ℓ| ≤ 1) {A : ℕ} (hA : 1 ≤ A)
     {Bd : ℝ} (hB0 : 0 ≤ Bd)
     (hrA : ∀ ℓ, (suppFamily (sumBase base)).A (r ℓ) ≤ A)

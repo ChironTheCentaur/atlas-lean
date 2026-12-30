@@ -21,7 +21,7 @@ open MeasureTheory Filter Topology
 /-- Under the limit law on `ℤ³`, `𝔼[X(f)²] ≥ 8` for a bounded continuous `0 ≤ f`, `f = 1` on
 `[-2, 2]^3` (smeared with box radius `2`): the law is the stack's limit moment functional, which
 is nonzero. -/
-example (T : TestFamily 3) (hA : T.A 0 = 2) (hf0 : ∀ y, 0 ≤ T.f 0 y)
+example [MomentScales 3] (T : TestFamily 3) (hA : T.A 0 = 2) (hf0 : ∀ y, 0 ≤ T.f 0 y)
     (hf1 : ∀ y, (∀ i, |y i| ≤ 2) → T.f 0 y = 1) :
     (8 : ℝ) ≤ ∫ x, x 0 * x 0 ∂(isingLaw T (by norm_num) : Measure (ℕ → ℝ)) := by
   have h := integral_prod_eval T (by norm_num : 2 < 3) (k := 2) (fun _ => 0)
@@ -34,7 +34,7 @@ example (T : TestFamily 3) (hA : T.A 0 = 2) (hf0 : ∀ y, 0 ≤ T.f 0 y)
   norm_num at this; exact this
 
 /-- Every absolute moment of a coordinate is finite under the limit law. -/
-example (T : TestFamily 3) :
+example [MomentScales 3] (T : TestFamily 3) :
     Integrable (fun x : ℕ → ℝ => |x 0| ^ (4 : ℝ)) (isingLaw T (by norm_num) : Measure (ℕ → ℝ)) :=
   integrable_abs_rpow T _ 0 (by norm_num)
 

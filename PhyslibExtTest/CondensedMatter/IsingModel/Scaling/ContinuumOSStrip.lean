@@ -27,7 +27,8 @@ example {U : ℝ → ℂ →L[ℂ] ℂ} {v w w' : ℂ} (h : DerivPair U v w) (h'
   (h 0).unique (h' 0)
 
 /-- The Ising derivative law on strip vectors in the diagonal frame of `ℤ³`. -/
-example {C C' r ρ₀ : ℝ} {D D' : ℝ → ℕ → isingSum true} (hD : StripData C ρ₀ r D)
+example [StatMech.Ising.Scaling.MomentScales 3]
+    {C C' r ρ₀ : ℝ} {D D' : ℝ → ℕ → isingSum true} (hD : StripData C ρ₀ r D)
     (hD' : StripData C' ρ₀ r D')
     (h : ∀ x, |x| < r → ∀ k, DerivPair (isingU diagF3) (D x k) (D' x k))
     {z : ℂ} (hz : |z.re| < r) (y : ℝ) :

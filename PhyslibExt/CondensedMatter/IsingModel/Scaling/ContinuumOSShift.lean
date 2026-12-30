@@ -537,15 +537,15 @@ noncomputable def diagFrame {i j : Fin d} (hij : i ≠ j) : ShiftFrame (diagReal
 
 /-- The compact-support reflection kernel of the Ising limit is positive semidefinite for every
 chart mirror. -/
-theorem isPSDKernel_cKernel_ising (hd : 2 < d) (c : ChartMirror d) :
+theorem isPSDKernel_cKernel_ising [MomentScales d] (hd : 2 < d) (c : ChartMirror d) :
     IsPSDKernel (cKernel (isingMoment hd) c.real) :=
   (isPSDKernel_isingKernel hd c).comp CMono.toPos
 
-instance [hd : Fact (2 < d)] (i : Fin d) :
+instance [MomentScales d] [hd : Fact (2 < d)] (i : Fin d) :
     Fact (IsPSDKernel (cKernel (isingMoment hd.out) (coordReal i))) :=
   ⟨isPSDKernel_cKernel_ising hd.out (.coord i)⟩
 
-instance [hd : Fact (2 < d)] {i j : Fin d} (hij : i ≠ j) :
+instance [MomentScales d] [hd : Fact (2 < d)] {i j : Fin d} (hij : i ≠ j) :
     Fact (IsPSDKernel (cKernel (isingMoment hd.out) (diagReal hij))) :=
   ⟨isPSDKernel_cKernel_ising hd.out (.diag i j hij)⟩
 

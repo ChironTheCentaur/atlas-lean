@@ -175,6 +175,8 @@ variable [hd' : Fact (2 < d)] {B : Type*} [Countable B] {base : B → SuppBase d
   {c : ChartMirror d} (hT : IsSuppDense (suppFamily (sumBase base)) c.real)
   (Fr : ShiftFrame c.real)
 
+variable [MomentScales d]
+
 variable {Dm Dp : SlabBlockData base c} {χm χp : ℝ × ℝ → ℝ}
   {Wfm Wfp : ℝ × ℝ → ℂ → lawRS (suppRefl (sumBase base) c)} {x : ℝ}
   (Hm : EdgeData Dm.toTruncBlocks χm Wfm x) (Hp : EdgeData Dp.toTruncBlocks χp Wfp x)
@@ -301,7 +303,7 @@ noncomputable def EdgeTests.ofQiu {D : SlabBlockData base c} {χ' : ℝ × ℝ �
   EdgeTests.ofEdgeData D H hR hu (qiuPos Pl P.h_pos.ne' s) (qiuPlanar P s) (qiuTrans P E)
     fun n z => by rw [hD, hD]; exact qiuShifted_phase P E Pl hL hY he s n z
 
-omit hd' [Countable B] in
+omit hd' [Countable B] [MomentScales d] in
 /-- The hypothesis `hD` of `EdgeTests.ofQiu` for Qiu's blocks with the sign `s`. -/
 theorem blkTest_qiuBlockData_signed (base₀ : B → SuppBase d) (P : QiuProfile d) (E : QiuNormal c)
     (v : Fin d → ℚ) (hv : realVec v = (4 * P.h) • E.e) (s : ℤˣ) (b : Bool) (n : ℤ × ℤ) :

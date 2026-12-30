@@ -34,6 +34,9 @@ Following Qiu's proof (credit: Z. Qiu).
 
 @[expose] public section
 
+-- `MomentScales 3` is a parameter (which scales); a global instance would fix one choice
+set_option linter.concreteInstances false
+
 namespace StatMech.Ising.Scaling.Transfer
 
 open Finset Filter Topology UniformSpace Set
@@ -507,14 +510,14 @@ end Derivative
 section Ising
 
 /-- **Strong continuity of the Ising tangential group** in any frame. -/
-theorem continuous_isingU_apply [hd : Fact (2 < d)] (F : ShiftFrame ρ)
+theorem continuous_isingU_apply [MomentScales d] [hd : Fact (2 < d)] (F : ShiftFrame ρ)
     [Fact (IsPSDKernel (cKernel (isingMoment hd.out) ρ))]
     (w : KernelHilbert (cKernel (isingMoment hd.out) ρ)) :
     Continuous fun y : ℝ => isingU F y w :=
   continuous_tanU_apply (F := F) (M := _) hd.out _ _ w
 
 /-- **The derivative law for the Ising tangential group** on chart test vectors with `C¹` tests. -/
-theorem hasDerivAt_isingU_hvec [hd : Fact (2 < d)] (F : ShiftFrame ρ)
+theorem hasDerivAt_isingU_hvec [MomentScales d] [hd : Fact (2 < d)] (F : ShiftFrame ρ)
     [Fact (IsPSDKernel (cKernel (isingMoment hd.out) ρ))] {k B : ℕ}
     {f g : Fin k → (Fin d → ℝ) → ℝ} (hf : ∀ j, GoodT ρ B (f j)) (hg : ∀ j, GoodT ρ B (g j))
     (hfg : ∀ j z (s : ℝ), HasDerivAt (fun s : ℝ => f j (z + s • F.m)) (g j (z + s • F.m)) s)
@@ -525,7 +528,7 @@ theorem hasDerivAt_isingU_hvec [hd : Fact (2 < d)] (F : ShiftFrame ρ)
   hasDerivAt_tanU_hvec (F := F) (M := _) hd.out _ _ hf hg hfg y₀
 
 /-- Strong continuity in both summands of the `d = 3` direct sum. -/
-theorem continuous_isingSumUi_apply (b : Bool) (w : isingSum b) :
+theorem continuous_isingSumUi_apply [MomentScales 3] (b : Bool) (w : isingSum b) :
     Continuous fun y : ℝ => isingSumUi y b w :=
   match b, w with
   | false, w => continuous_isingU_apply coordF3 w
@@ -533,7 +536,8 @@ theorem continuous_isingSumUi_apply (b : Bool) (w : isingSum b) :
 
 /-- **The vector inputs of `eq_one_of_tests` on the Ising direct sum, continuity discharged**:
 only the per-frame strip vectors and derivative laws remain as hypotheses. -/
-theorem isingSum_inputs' {W : ∀ α : ℝ, ℕ → ℂ → isingSum (frameClass α)} {aV CV cV : ℝ}
+theorem isingSum_inputs' [MomentScales 3]
+    {W : ∀ α : ℝ, ℕ → ℂ → isingSum (frameClass α)} {aV CV cV : ℝ}
     (hW : ∀ α, ∀ j ≤ 2, StripVector (isingSumSi (frameClass α)) aV CV cV (W α j))
     (hdW : ∀ α, ∀ j < 2, ∀ z y, HasDerivAt (fun y => isingSumUi y (frameClass α) (W α j z))
       (isingSumUi y (frameClass α) (W α (j + 1) z)) y) :

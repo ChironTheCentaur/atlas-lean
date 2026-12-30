@@ -567,7 +567,7 @@ lemma hasCompactSupport_mul_prod {k : ℕ} {x₀ : Fin k → Fin d → ℝ} {s :
 and Riemann summation, `f` equals the limiting moment density"). For any subsequence `ψ` of
 `isingSubseq` along which `g_n → f` uniformly on the closed ball, and product tests supported in
 a smaller sup ball, `M_k^A(t) = ∫ f(x) ∏_i t_i(x_i) dx`. -/
-theorem isingMoment_eq_integral_of_tendstoUniformlyOn (hd : 2 < d) {k : ℕ}
+theorem isingMoment_eq_integral_of_tendstoUniformlyOn [MomentScales d] (hd : 2 < d) {k : ℕ}
     {x₀ : Fin k → Fin d → ℝ} {r s C : ℝ} (hs : 0 ≤ s) (hsr : s < r) (N₀ : ℕ)
     (hB : ∀ n ≥ N₀, ∀ X : Fin k → Site d,
       (fun i => scalePt n (X i)) ∈ closedBall x₀ (2 * r) → |normCorr d n k X| ≤ C)
@@ -780,7 +780,8 @@ radius `r` along the **whole** subsequence `isingSubseq` to a function `f` conti
 `f` is the density of the limit moments of #1063: for every product test `t` supported in a
 sup ball of radius `s < r` and box radii `A_i ≥ 1` with `t_i` supported in `[-A_i, A_i]^d`,
 `M_k^A(t) = ∫ f(x) ∏_i t_i(x_i) dx`. All of `x₀, r, C, N₀` are explicit. -/
-theorem lattice_limit_identify (hd : 2 < d) {k : ℕ} (x₀ : Fin k → Fin d → ℝ) {r C : ℝ}
+theorem lattice_limit_identify [MomentScales d]
+    (hd : 2 < d) {k : ℕ} (x₀ : Fin k → Fin d → ℝ) {r C : ℝ}
     (hr : 0 < r) (hC : 0 ≤ C) (N₀ : ℕ)
     (hB : ∀ n ≥ N₀, ∀ X : Fin k → Site d,
       (fun i => scalePt n (X i)) ∈ closedBall x₀ (2 * r) → |normCorr d n k X| ≤ C)

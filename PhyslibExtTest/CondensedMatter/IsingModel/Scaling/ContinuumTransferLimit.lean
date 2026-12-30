@@ -19,7 +19,7 @@ open MeasureTheory Filter Topology
 
 /-- The limit field on `ℤ³` is nonzero: `M_2(f, f) ≥ 8` for a continuous `0 ≤ f`, `f = 1` on
 `[-2, 2]^3`. -/
-example {f : (Fin 3 → ℝ) → ℝ} (hf : Continuous f) (hf0 : ∀ y, 0 ≤ f y)
+example [MomentScales 3] {f : (Fin 3 → ℝ) → ℝ} (hf : Continuous f) (hf0 : ∀ y, 0 ≤ f y)
     (hf1 : ∀ y, (∀ i, |y i| ≤ 2) → f y = 1) :
     (8 : ℝ) ≤ isingMoment (d := 3) (by norm_num) 2 (fun _ => 2) (fun _ => f) := by
   have := limit_second_moment_ge (d := 3) (by norm_num) (tendsto_isingSubseq (by norm_num))

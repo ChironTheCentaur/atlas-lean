@@ -42,6 +42,9 @@ Following Qiu's proof (credit: Z. Qiu).
 
 @[expose] public section
 
+-- `MomentScales 3` is a parameter (which scales); a global instance would fix one choice
+set_option linter.concreteInstances false
+
 namespace StatMech.Ising.Scaling.Law.SepBlock
 
 open MeasureTheory Filter Topology Complex Set Metric
@@ -441,7 +444,7 @@ theorem outerKernelRegular_of_block {k₁ k₂ k₃ : ℕ} {χ : ℝ × ℝ → 
 /-! ## Smoothness of every separated density of the 3D Ising limit -/
 
 /-- **Uniqueness of the separated density** on the separated configurations. -/
-theorem IsSepDensity.eqOn {hd : 2 < d} {k : ℕ} {S S' : (Fin k → Fin d → ℝ) → ℝ}
+theorem IsSepDensity.eqOn [MomentScales d] {hd : 2 < d} {k : ℕ} {S S' : (Fin k → Fin d → ℝ) → ℝ}
     (hS : IsSepDensity hd k S) (hS' : IsSepDensity hd k S') : EqOn S S' (sepSet d k) := by
   intro x hx
   have key := eq_zero_of_integral_tents (g := fun x => S x - S' x) (hS.1.sub hS'.1) ?_ hx
@@ -467,7 +470,7 @@ theorem IsSepDensity.eqOn {hd : 2 < d} {k : ℕ} {S S' : (Fin k → Fin d → �
 
 /-- **Every separated density of the critical 3D Ising limit is smooth** on the separated
 configurations: it agrees there with the real analytic `SepDensity.S` (#1213). -/
-theorem contDiffOn_of_isSepDensity {k : ℕ} {S : (Fin k → Fin 3 → ℝ) → ℝ}
+theorem contDiffOn_of_isSepDensity [MomentScales 3] {k : ℕ} {S : (Fin k → Fin 3 → ℝ) → ℝ}
     (hS : IsSepDensity (by norm_num : 2 < 3) k S) {n : WithTop ℕ∞} :
     ContDiffOn ℝ n S (sepSet 3 k) := by
   have hS0 : IsSepDensity (by norm_num : 2 < 3) k (SepDensity.S (by norm_num : 2 < 3) k) :=

@@ -18,6 +18,8 @@ form of the regular scales of Aizenman and Duminil-Copin (Ann. of Math. 194 (202
 
 * `exists_spreadScale`: spread scales are unbounded, since `χ_R` grows at least linearly
   (`critical_boxSum_ge`), while `χ_{4n} < 2 χ_n` at all large `n` would give `χ_R = O(√R)`.
+* `exists_subseq_ising_moments_tendsto_comp`: the moment extraction of rung T2 can be run inside any
+  strictly increasing sequence of scales.
 * `exists_subseq_ising_moments_tendsto_spread`: the moment extraction of rung T2 can be run inside
   the spread scales. The limit moments along such a subsequence do not vanish on tests with
   separated supports (`Scaling.SeparatedMoment`).
@@ -70,6 +72,32 @@ theorem exists_spreadScale (hd : 2 ≤ d) (N : ℕ) : ∃ n, N < n ∧ SpreadSca
     hc).eventually_gt_atTop (boxSum (critG d) (N + 1)) |>.exists
   exact absurd (hlow k) (not_le.mpr hk)
 
+/-- **Moment limits inside any sequence of scales.** As `exists_subseq_ising_moments_tendsto`, run
+inside a given strictly increasing sequence `ψ`. -/
+theorem exists_subseq_ising_moments_tendsto_comp (hd : 2 < d) {ψ : ℕ → ℕ} (hψ : StrictMono ψ) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ k (A : Fin k → ℕ) (f : Fin k → (Fin d → ℝ) → ℝ),
+      (∀ i, Continuous (f i)) → (∀ i, 1 ≤ A i) →
+      ∃ L, Tendsto (fun n => ∫ ω, ∏ i, latticeField d (A i) (ψ (φ n)) (f i) ω ∂(critFree d))
+        atTop (𝓝 L) := by
+  have h2 : ∀ n, ψ (n + 2) - 2 + 2 = ψ (n + 2) := fun n =>
+    Nat.sub_add_cancel ((Nat.le_add_left 2 n).trans (hψ.id_le (n + 2)))
+  have hY : GoodFamily (fun n T ω => testField d (ψ (n + 2) - 2 + 2) T ω) (critFree d) :=
+    { meas := fun n x => (goodFamily_testField hd).meas (ψ (n + 2) - 2) x
+      bdd := fun n x => (goodFamily_testField hd).bdd (ψ (n + 2) - 2) x
+      mom := fun m x => by
+        obtain ⟨B, hB⟩ := (goodFamily_testField hd).mom m x
+        exact ⟨B, hB.mono fun _ h n => h (ψ (n + 2) - 2)⟩
+      cont := fun m hm x ε hε =>
+        ((goodFamily_testField hd).cont m hm x ε hε).mono fun _ h n => h (ψ (n + 2) - 2) }
+  obtain ⟨φ, hφ, hconv⟩ := exists_subseq_mixedMoment_tendsto hY
+  refine ⟨fun n => φ n + 2, fun a b hab => by simpa using hφ hab, fun k A f hf hA => ?_⟩
+  obtain ⟨L, hL⟩ := hconv k fun i => (A i, restrictTest (A i) (hf i))
+  refine ⟨L, hL.congr fun n => ?_⟩
+  refine integral_congr_ae (Eventually.of_forall fun ω => ?_)
+  refine Finset.prod_congr rfl fun i _ => ?_
+  rw [← h2 (φ n)]
+  exact testField_restrictTest (A i) (ψ (φ n + 2) - 2 + 2) (hA i) (by omega) (hf i) ω
+
 /-- **Moment limits along spread scales.** As `exists_subseq_ising_moments_tendsto`, with every
 scale of the subsequence spread. -/
 theorem exists_subseq_ising_moments_tendsto_spread (hd : 2 < d) :
@@ -79,24 +107,8 @@ theorem exists_subseq_ising_moments_tendsto_spread (hd : 2 < d) :
       ∃ L, Tendsto (fun n => ∫ ω, ∏ i, latticeField d (A i) (φ n) (f i) ω ∂(critFree d))
         atTop (𝓝 L) := by
   obtain ⟨ψ, hψ, hs⟩ := Filter.extraction_of_frequently_atTop
-    (P := fun n => SpreadScale d (n + 2)) (Filter.frequently_atTop.mpr fun N => by
-      obtain ⟨n, hn, h⟩ := exists_spreadScale (d := d) (by omega) (N + 2)
-      exact ⟨n - 2, by omega, by rwa [Nat.sub_add_cancel (by omega)]⟩)
-  have hY : GoodFamily (fun n T ω => testField d (ψ n + 2) T ω) (critFree d) :=
-    { meas := fun n x => (goodFamily_testField hd).meas (ψ n) x
-      bdd := fun n x => (goodFamily_testField hd).bdd (ψ n) x
-      mom := fun m x => by
-        obtain ⟨B, hB⟩ := (goodFamily_testField hd).mom m x
-        exact ⟨B, hB.mono fun _ h n => h (ψ n)⟩
-      cont := fun m hm x ε hε =>
-        ((goodFamily_testField hd).cont m hm x ε hε).mono fun _ h n => h (ψ n) }
-  obtain ⟨φ, hφ, hconv⟩ := exists_subseq_mixedMoment_tendsto hY
-  refine ⟨fun n => ψ (φ n) + 2, fun a b hab => by simpa using hψ (hφ hab), fun n => hs (φ n),
-    fun k A f hf hA => ?_⟩
-  obtain ⟨L, hL⟩ := hconv k fun i => (A i, restrictTest (A i) (hf i))
-  refine ⟨L, hL.congr fun n => ?_⟩
-  refine integral_congr_ae (Eventually.of_forall fun ω => ?_)
-  refine Finset.prod_congr rfl fun i _ => ?_
-  exact testField_restrictTest (A i) (ψ (φ n) + 2) (hA i) (by omega) (hf i) ω
+    (Filter.frequently_atTop'.mpr fun N => exists_spreadScale (d := d) (by omega) N)
+  obtain ⟨φ, hφ, hconv⟩ := exists_subseq_ising_moments_tendsto_comp hd hψ
+  exact ⟨fun n => ψ (φ n), hψ.comp hφ, fun n => hs (φ n), hconv⟩
 
 end StatMech.Ising.Scaling.Transfer

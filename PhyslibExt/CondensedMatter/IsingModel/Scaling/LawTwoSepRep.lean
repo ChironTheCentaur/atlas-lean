@@ -235,7 +235,7 @@ noncomputable def sepConf (S : (Fin ((1 + k₁) + (1 + k₂)) → Fin d → ℝ)
 tests are the base tests moved by the planar vectors `D₋ y₁`, `D₊ y₂` of the blocks and the
 transverse profiles do not see the move, the value is that of the base configuration, with relative
 translation `w + D₊ y₂ - τ (D₋ y₁)`. -/
-theorem sepConf_diag {hd : 2 < d} {S : (Fin ((1 + k₁) + (1 + k₂)) → Fin d → ℝ) → ℝ}
+theorem sepConf_diag [MomentScales d] {hd : 2 < d} {S : (Fin ((1 + k₁) + (1 + k₂)) → Fin d → ℝ) → ℝ}
     (hS : IsSepDensity hd _ S) {τ : (Fin d → ℝ) → Fin d → ℝ}
     (hτ : ∀ z z', τ (z + z') = τ z + τ z') (Qm Qp : PosMap (Fin d → ℝ) (Fin 2 → ℝ))
     (m : (Fin 4 → ℝ) → ℝ) {φm φp : (Fin d → ℝ) → ℝ} {Gm G0m : Fin k₁ → (Fin d → ℝ) → ℝ}
@@ -341,7 +341,7 @@ variable {T : TestFamily d} [hd' : Fact (2 < d)] {c : ChartMirror d}
 limits of family monomials in the positive half with tests `Gb n ++ G A` (the real or imaginary
 block test, then `k` outer tests), and the complex block test is
 `amp (pos z) φ z e^{iπ n · pos z / 2}`. -/
-structure EdgeTests (χ : ℝ × ℝ → ℝ)
+structure EdgeTests [MomentScales d] (χ : ℝ × ℝ → ℝ)
     (g : ℤ × ℤ → ℝ × ℝ → halfV (T := T) (posIdx T c.real) hd'.out) (k : ℕ) where
   /-- The real (`true`) and imaginary (`false`) parts. -/
   f : Bool → ℤ × ℤ → ℝ × ℝ → halfV (T := T) (posIdx T c.real) hd'.out
@@ -360,6 +360,8 @@ structure EdgeTests (χ : ℝ × ℝ → ℝ)
   φ : (Fin d → ℝ) → ℝ
   phase : ∀ n z, (Gb true n z : ℂ) + Complex.I * (Gb false n z : ℂ) =
     ((amp (Q.pos z) * φ z : ℝ) : ℂ) * offsetChar n (RealAxisPairing.toPair (Q.pos z))
+
+variable [MomentScales d]
 
 variable {F} {χm χp : ℝ × ℝ → ℝ}
   {gm gp : ℤ × ℤ → ℝ × ℝ → halfV (T := T) (posIdx T c.real) hd'.out} {k₁ k₂ : ℕ}

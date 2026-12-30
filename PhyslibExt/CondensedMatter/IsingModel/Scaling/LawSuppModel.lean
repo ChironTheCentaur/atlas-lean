@@ -69,16 +69,18 @@ variable [hd : Fact (2 < d)]
 
 variable (d) in
 /-- **The supported part of the moment OS space**: the closed span of the supported monomials. -/
-noncomputable def suppOS (c : ChartMirror d) : Submodule ℂ (isingOS d c) :=
+noncomputable def suppOS [MomentScales d] (c : ChartMirror d) : Submodule ℂ (isingOS d c) :=
   (Submodule.span ℂ {x | ∃ p : PosMono c.real, p.IsSupp ∧ x = isingVec c p}).topologicalClosure
 
-theorem isClosed_suppOS (c : ChartMirror d) : IsClosed (suppOS d c : Set (isingOS d c)) :=
+theorem isClosed_suppOS [MomentScales d]
+    (c : ChartMirror d) : IsClosed (suppOS d c : Set (isingOS d c)) :=
   Submodule.isClosed_topologicalClosure _
 
-instance (c : ChartMirror d) : CompleteSpace (suppOS d c) :=
+instance [MomentScales d] (c : ChartMirror d) : CompleteSpace (suppOS d c) :=
   (isClosed_suppOS c).completeSpace_coe
 
-theorem isingVec_mem_suppOS (c : ChartMirror d) (p : PosMono c.real) (hp : p.IsSupp) :
+theorem isingVec_mem_suppOS [MomentScales d]
+    (c : ChartMirror d) (p : PosMono c.real) (hp : p.IsSupp) :
     isingVec c p ∈ suppOS d c :=
   Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨p, hp, rfl⟩)
 
@@ -93,7 +95,8 @@ variable {T : TestFamily d} [hd : Fact (2 < d)] {c : ChartMirror d}
 /-- **Every supported monomial of `isingOS` is a limit of family monomials** (supported-dense
 family). The proof is that of `exists_famMono_near`, with the cube approximation of `IsBoxDense`
 replaced by the global approximation of `IsSuppDense`, which is asked only for supported targets. -/
-theorem exists_famMono_near_supp (hT : LawL4.IsSuppDense T c.real) (p : PosMono c.real)
+theorem exists_famMono_near_supp [MomentScales d]
+    (hT : LawL4.IsSuppDense T c.real) (p : PosMono c.real)
     (hp : p.IsSupp) {η : ℝ} (hη : 0 < η) :
     ∃ a : FamMono T c.real, ‖isingVec c p - isingVec c a.toPos‖ < η := by
   -- a bound of the tests of `p` on their cubes
@@ -143,7 +146,8 @@ theorem exists_famMono_near_supp (hT : LawL4.IsSuppDense T c.real) (p : PosMono 
       (fun _ => T.cont _) hjs)‖ ^ 2 < η ^ 2 := lt_of_le_of_lt (hsq.trans hLe) hlt
   exact lt_of_pow_lt_pow_left₀ 2 hη.le hsq'
 
-theorem isingVec_mem_range_of_supp (hT : LawL4.IsSuppDense T c.real) (p : PosMono c.real)
+theorem isingVec_mem_range_of_supp [MomentScales d]
+    (hT : LawL4.IsSuppDense T c.real) (p : PosMono c.real)
     (hp : p.IsSupp) : isingVec c p ∈ Set.range (toIsingOSₗᵢ T c) := by
   rw [← (isClosed_range_toIsingOSₗᵢ T c).closure_eq, Metric.mem_closure_iff]
   intro η hη
@@ -151,7 +155,7 @@ theorem isingVec_mem_range_of_supp (hT : LawL4.IsSuppDense T c.real) (p : PosMon
   exact ⟨_, ⟨hvec a, toIsingOSₗᵢ_hvec a⟩, by rwa [dist_eq_norm]⟩
 
 /-- **The supported part of `isingOS` lies in the family part** (supported-dense family). -/
-theorem suppOS_le_range (hT : LawL4.IsSuppDense T c.real) :
+theorem suppOS_le_range [MomentScales d] (hT : LawL4.IsSuppDense T c.real) :
     suppOS d c ≤ LinearMap.range (toIsingOSₗᵢ T c).toLinearMap := by
   have hcl : IsClosed ((LinearMap.range (toIsingOSₗᵢ T c).toLinearMap :
       Submodule ℂ (isingOS d c)) : Set (isingOS d c)) := by
@@ -168,7 +172,7 @@ theorem suppOS_le_range (hT : LawL4.IsSuppDense T c.real) :
 variable (F : FamilyReflection T c.real)
 
 /-- The inclusion of `suppOS` into the family part, as a linear isometry. -/
-noncomputable def suppInclₗᵢ (hT : LawL4.IsSuppDense T c.real) :
+noncomputable def suppInclₗᵢ [MomentScales d] (hT : LawL4.IsSuppDense T c.real) :
     suppOS d c →ₗᵢ[ℂ] LinearMap.range (toIsingOSₗᵢ T c).toLinearMap where
   toLinearMap := Submodule.inclusion (suppOS_le_range hT)
   norm_map' _ := rfl
@@ -176,12 +180,13 @@ noncomputable def suppInclₗᵢ (hT : LawL4.IsSuppDense T c.real) :
 /-- **The supported part of the moment OS space embeds isometrically into the law's half-space
 reflection space** (supported-dense family with a reflection `F`): back along the family part,
 then `toLawOSₗᵢ`, then the inclusion `inclₗᵢ`. -/
-noncomputable def toLawSuppₗᵢ (hT : LawL4.IsSuppDense T c.real) : suppOS d c →ₗᵢ[ℂ] lawE F :=
+noncomputable def toLawSuppₗᵢ [MomentScales d]
+    (hT : LawL4.IsSuppDense T c.real) : suppOS d c →ₗᵢ[ℂ] lawE F :=
   (inclₗᵢ F).comp ((toLawOSₗᵢ F).comp
     ((toIsingOSₗᵢ T c).equivRange.symm.toLinearIsometry.comp (suppInclₗᵢ hT)))
 
 /-- The map on a vector with a known family-part preimage. -/
-theorem toLawSuppₗᵢ_eq (hT : LawL4.IsSuppDense T c.real) (x : suppOS d c)
+theorem toLawSuppₗᵢ_eq [MomentScales d] (hT : LawL4.IsSuppDense T c.real) (x : suppOS d c)
     (y : KernelHilbert (famKernel T c.real hd.out)) (hy : toIsingOSₗᵢ T c y = x) :
     toLawSuppₗᵢ F hT x = inclₗᵢ F (toLawOSₗᵢ F y) := by
   have h : (toIsingOSₗᵢ T c).equivRange.symm (suppInclₗᵢ hT x) = y := by
@@ -192,7 +197,8 @@ theorem toLawSuppₗᵢ_eq (hT : LawL4.IsSuppDense T c.real) (x : suppOS d c)
 
 /-- **On supported family monomials**: `[a] ↦ [∏ X(f (j i))]` (the analogue of
 `toLawEₗᵢ_isingVec`, same right side). -/
-theorem toLawSuppₗᵢ_isingVec (hT : LawL4.IsSuppDense T c.real) (a : FamMono T c.real)
+theorem toLawSuppₗᵢ_isingVec [MomentScales d]
+    (hT : LawL4.IsSuppDense T c.real) (a : FamMono T c.real)
     (ha : a.toPos.IsSupp) :
     toLawSuppₗᵢ F hT ⟨isingVec c a.toPos, isingVec_mem_suppOS c _ ha⟩ =
       ((OSVec.mk (monoL2 hd.out a) (lawSpan_le_halfV ⟨KernelSpace.kvec a, gramMap_kvec _ a⟩) :
@@ -203,13 +209,14 @@ theorem toLawSuppₗᵢ_isingVec (hT : LawL4.IsSuppDense T c.real) (a : FamMono 
   rfl
 
 /-- The map preserves the `isingOS` inner products. -/
-theorem inner_toLawSuppₗᵢ (hT : LawL4.IsSuppDense T c.real) (x y : suppOS d c) :
+theorem inner_toLawSuppₗᵢ [MomentScales d] (hT : LawL4.IsSuppDense T c.real) (x y : suppOS d c) :
     ⟪toLawSuppₗᵢ F hT x, toLawSuppₗᵢ F hT y⟫ = ⟪(x : isingOS d c), (y : isingOS d c)⟫ := by
   rw [LinearIsometry.inner_map_map, Submodule.coe_inner]
 
 /-- **Every supported monomial has an image in the law with the moment inner products**:
 `⟪E[p], E[q]⟫ = M(Θ p · q)`. -/
-theorem inner_toLawSuppₗᵢ_isingVec (hT : LawL4.IsSuppDense T c.real) (p q : PosMono c.real)
+theorem inner_toLawSuppₗᵢ_isingVec [MomentScales d]
+    (hT : LawL4.IsSuppDense T c.real) (p q : PosMono c.real)
     (hp : p.IsSupp) (hq : q.IsSupp) :
     ⟪toLawSuppₗᵢ F hT ⟨isingVec c p, isingVec_mem_suppOS c p hp⟩,
       toLawSuppₗᵢ F hT ⟨isingVec c q, isingVec_mem_suppOS c q hq⟩⟫ =
@@ -227,7 +234,8 @@ section Chart
 variable [hd : Fact (2 < d)] (c : ChartMirror d)
 
 /-- The compact-support kernel of the Ising limit, for every chart mirror. -/
-instance factCKernelIsing : Fact (IsPSDKernel (cKernel (isingMoment hd.out) c.real)) :=
+instance factCKernelIsing [MomentScales d]
+    : Fact (IsPSDKernel (cKernel (isingMoment hd.out) c.real)) :=
   ⟨isPSDKernel_cKernel_ising hd.out c⟩
 
 omit hd in
@@ -237,17 +245,18 @@ theorem _root_.StatMech.Ising.Scaling.Transfer.CMono.isSupp_toPos (a : CMono c.r
   fun i => a.supportedIn_box i
 
 /-- **The chart-vector space embeds isometrically into `isingOS`**: `[a] ↦ isingVec a.toPos`. -/
-noncomputable def cToIsingOSₗᵢ :
+noncomputable def cToIsingOSₗᵢ [MomentScales d] :
     KernelHilbert (cKernel (isingMoment hd.out) c.real) →ₗᵢ[ℂ] isingOS d c :=
   extendₗᵢ (gramMap (K := cKernel (isingMoment hd.out) c.real) fun a => isingVec c a.toPos)
     (inner_gramMap _ fun a b => inner_isingVec c a.toPos b.toPos)
 
-theorem cToIsingOSₗᵢ_hvec (a : CMono c.real) :
+theorem cToIsingOSₗᵢ_hvec [MomentScales d] (a : CMono c.real) :
     cToIsingOSₗᵢ c (hvec a) = isingVec c a.toPos := by
   rw [cToIsingOSₗᵢ, hvec, extendₗᵢ_coe, gramMap_kvec]
 
 /-- **The chart-vector space lands in the supported part.** -/
-theorem cToIsingOSₗᵢ_mem_suppOS (w : KernelHilbert (cKernel (isingMoment hd.out) c.real)) :
+theorem cToIsingOSₗᵢ_mem_suppOS [MomentScales d]
+    (w : KernelHilbert (cKernel (isingMoment hd.out) c.real)) :
     cToIsingOSₗᵢ c w ∈ suppOS d c := by
   set S := (suppOS d c).comap (cToIsingOSₗᵢ c).toLinearMap
   have hS : IsClosed (S : Set (KernelHilbert (cKernel (isingMoment hd.out) c.real))) := by
@@ -259,37 +268,37 @@ theorem cToIsingOSₗᵢ_mem_suppOS (w : KernelHilbert (cKernel (isingMoment hd.
   exact isingVec_mem_suppOS c _ (a.isSupp_toPos c)
 
 /-- The chart-vector space into the supported part, a linear isometry. -/
-noncomputable def cToSuppₗᵢ :
+noncomputable def cToSuppₗᵢ [MomentScales d] :
     KernelHilbert (cKernel (isingMoment hd.out) c.real) →ₗᵢ[ℂ] suppOS d c where
   toLinearMap := (cToIsingOSₗᵢ c).toLinearMap.codRestrict (suppOS d c) (cToIsingOSₗᵢ_mem_suppOS c)
   norm_map' w := (cToIsingOSₗᵢ c).norm_map w
 
-theorem coe_cToSuppₗᵢ (w : KernelHilbert (cKernel (isingMoment hd.out) c.real)) :
+theorem coe_cToSuppₗᵢ [MomentScales d] (w : KernelHilbert (cKernel (isingMoment hd.out) c.real)) :
     (cToSuppₗᵢ c w : isingOS d c) = cToIsingOSₗᵢ c w := rfl
 
 variable {T : TestFamily d} {c} (F : FamilyReflection T c.real)
 
 /-- **The chart vectors in the law**: the chart-vector space of #1127/#1165 maps isometrically into
 the law's half-space reflection space, under `IsSuppDense` alone. -/
-noncomputable def chartToLawEₗᵢ (hT : LawL4.IsSuppDense T c.real) :
+noncomputable def chartToLawEₗᵢ [MomentScales d] (hT : LawL4.IsSuppDense T c.real) :
     KernelHilbert (cKernel (isingMoment hd.out) c.real) →ₗᵢ[ℂ] lawE F :=
   (toLawSuppₗᵢ F hT).comp (cToSuppₗᵢ c)
 
-theorem chartToLawEₗᵢ_hvec (hT : LawL4.IsSuppDense T c.real) (a : CMono c.real) :
+theorem chartToLawEₗᵢ_hvec [MomentScales d] (hT : LawL4.IsSuppDense T c.real) (a : CMono c.real) :
     chartToLawEₗᵢ F hT (hvec a) =
       toLawSuppₗᵢ F hT ⟨isingVec c a.toPos, isingVec_mem_suppOS c _ (a.isSupp_toPos c)⟩ := by
   change toLawSuppₗᵢ F hT (cToSuppₗᵢ c (hvec a)) = _
   congr 1
   exact Subtype.ext (cToIsingOSₗᵢ_hvec c a)
 
-theorem inner_chartToLawEₗᵢ (hT : LawL4.IsSuppDense T c.real)
+theorem inner_chartToLawEₗᵢ [MomentScales d] (hT : LawL4.IsSuppDense T c.real)
     (v w : KernelHilbert (cKernel (isingMoment hd.out) c.real)) :
     ⟪chartToLawEₗᵢ F hT v, chartToLawEₗᵢ F hT w⟫ = ⟪v, w⟫ :=
   LinearIsometry.inner_map_map _ _ _
 
 /-- **The chart vectors (`towerVec`, in particular of `rotTower`) have images in the law**, given by
 their monomials. -/
-theorem chartToLawEₗᵢ_towerVec (hT : LawL4.IsSuppDense T c.real) {B k : ℕ}
+theorem chartToLawEₗᵢ_towerVec [MomentScales d] (hT : LawL4.IsSuppDense T c.real) {B k : ℕ}
     (Tw : TestTower c.real B k) (a : Fin k → ℕ) (s : ℝ) :
     chartToLawEₗᵢ F hT (towerVec (isingMoment hd.out) Tw a s) =
       toLawSuppₗᵢ F hT ⟨isingVec c (CMono.of (fun j => Tw.f j (a j) s)

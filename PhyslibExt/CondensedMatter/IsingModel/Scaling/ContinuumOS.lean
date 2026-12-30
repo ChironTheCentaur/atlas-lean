@@ -280,7 +280,7 @@ theorem isPSDKernel_osKernel_diag {φ : ℕ → ℕ} (hφ : Tendsto φ atTop atT
 /-! ## The OS space of the critical Ising continuum limit -/
 
 /-- The limit moment functional of rungs T2–T5 is a moment limit along its subsequence. -/
-theorem isMomentLimit_isingMoment (hd : 2 < d) :
+theorem isMomentLimit_isingMoment [MomentScales d] (hd : 2 < d) :
     IsMomentLimit d (isingSubseq hd) (isingMoment hd) :=
   fun _ _ _ hf hA => tendsto_isingMoment hd hf hA
 
@@ -300,7 +300,7 @@ noncomputable def ChartMirror.real : (c : ChartMirror d) → RealReflection c.re
   | .coord i => coordReal i
   | .diag _ _ hij => diagReal hij
 
-theorem isPSDKernel_isingKernel (hd : 2 < d) (c : ChartMirror d) :
+theorem isPSDKernel_isingKernel [MomentScales d] (hd : 2 < d) (c : ChartMirror d) :
     IsPSDKernel (osKernel (isingMoment hd) c.real) := by
   cases c with
   | coord i =>
@@ -308,27 +308,30 @@ theorem isPSDKernel_isingKernel (hd : 2 < d) (c : ChartMirror d) :
   | diag i j hij =>
     exact isPSDKernel_osKernel_diag (tendsto_isingSubseq hd) (isMomentLimit_isingMoment hd) hij
 
-instance (c : ChartMirror d) [hd : Fact (2 < d)] :
+instance [MomentScales d] (c : ChartMirror d) [hd : Fact (2 < d)] :
     Fact (IsPSDKernel (osKernel (isingMoment hd.out) c.real)) :=
   ⟨isPSDKernel_isingKernel hd.out c⟩
 
 /-- **The OS Hilbert space of the critical Ising continuum limit** for a chart mirror: quotient
 and completion of the monomials supported in the positive half for `⟪a, b⟫ = M(Θ a · b)`. -/
-abbrev isingOS (d : ℕ) [hd : Fact (2 < d)] (c : ChartMirror d) : Type :=
+abbrev isingOS (d : ℕ) [MomentScales d] [hd : Fact (2 < d)] (c : ChartMirror d) : Type :=
   KernelHilbert (osKernel (isingMoment hd.out) c.real)
 
 /-- The vector `[a]` of a positive-half monomial. -/
-noncomputable def isingVec [hd : Fact (2 < d)] (c : ChartMirror d) (a : PosMono c.real) :
+noncomputable def isingVec [MomentScales d]
+    [hd : Fact (2 < d)] (c : ChartMirror d) (a : PosMono c.real) :
     isingOS d c :=
   hvec a
 
 /-- **The OS inner product**: `⟪[a], [b]⟫ = M(Θ a · b)` for the limit moment functional. -/
-theorem inner_isingVec [hd : Fact (2 < d)] (c : ChartMirror d) (a b : PosMono c.real) :
+theorem inner_isingVec [MomentScales d]
+    [hd : Fact (2 < d)] (c : ChartMirror d) (a b : PosMono c.real) :
     @inner ℂ _ _ (isingVec c a) (isingVec c b) =
       isingMoment hd.out (a.k + b.k) (Fin.append a.A b.A)
         (Fin.append (fun i => a.f i ∘ c.real.τ) b.f) :=
   inner_hvec a b
 
-example [Fact (2 < d)] (c : ChartMirror d) : CompleteSpace (isingOS d c) := inferInstance
+example [MomentScales d] [Fact (2 < d)] (c : ChartMirror d) :
+    CompleteSpace (isingOS d c) := inferInstance
 
 end StatMech.Ising.Scaling.Transfer

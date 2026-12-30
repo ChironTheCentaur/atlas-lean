@@ -187,7 +187,8 @@ variable [hd : Fact (2 < d)] (c : ChartMirror d)
 /-- **Close tests give close vectors of `isingOS`**: if the tests `g` are `ε`-close to the tests of
 `p` on the cubes and both are bounded by `Mb` there, then `‖[p] - [p with g]‖² ≤ 2 K ε` with the
 Lipschitz constant `K` of the doubled monomial. -/
-theorem norm_isingVec_sub_sq_le (p : PosMono c.real) (g : Fin p.k → (Fin d → ℝ) → ℝ)
+theorem norm_isingVec_sub_sq_le [MomentScales d]
+    (p : PosMono c.real) (g : Fin p.k → (Fin d → ℝ) → ℝ)
     (hg : ∀ i, Continuous (g i)) (hs : ∀ i z, g i z ≠ 0 → 0 ≤ c.real.L z) {Mb ε : ℝ} (hε : 0 < ε)
     (hpM : ∀ i, ∀ z ∈ cube d (p.A i), |p.f i z| ≤ Mb)
     (hgM : ∀ i, ∀ z ∈ cube d (p.A i), |g i z| ≤ Mb)
@@ -495,7 +496,8 @@ theorem FamMono.toPos_eq (p : PosMono c.real) (j : Fin p.k → ℕ) (hA : ∀ i,
   congr
 
 /-- **Every monomial of `isingOS` is a limit of family monomials** (box-dense family). -/
-theorem exists_famMono_near (hT : T.IsBoxDense c.real) (p : PosMono c.real) {η : ℝ} (hη : 0 < η) :
+theorem exists_famMono_near [MomentScales d]
+    (hT : T.IsBoxDense c.real) (p : PosMono c.real) {η : ℝ} (hη : 0 < η) :
     ∃ a : FamMono T c.real, ‖isingVec c p - isingVec c a.toPos‖ < η := by
   -- a bound of the tests of `p` on their cubes
   have hB : ∀ i, ∃ B, ∀ z ∈ cube d (p.A i), |p.f i z| ≤ B := fun i => by
@@ -544,13 +546,13 @@ theorem exists_famMono_near (hT : T.IsBoxDense c.real) (p : PosMono c.real) {η 
 
 variable (T c)
 
-theorem isClosed_range_toIsingOSₗᵢ :
+theorem isClosed_range_toIsingOSₗᵢ [MomentScales d] :
     IsClosed (Set.range (toIsingOSₗᵢ T c)) :=
   (toIsingOSₗᵢ T c).isometry.isClosedEmbedding.isClosed_range
 
 variable {T c}
 
-theorem isingVec_mem_range (hT : T.IsBoxDense c.real) (p : PosMono c.real) :
+theorem isingVec_mem_range [MomentScales d] (hT : T.IsBoxDense c.real) (p : PosMono c.real) :
     isingVec c p ∈ Set.range (toIsingOSₗᵢ T c) := by
   rw [← (isClosed_range_toIsingOSₗᵢ T c).closure_eq, Metric.mem_closure_iff]
   intro η hη
@@ -558,7 +560,7 @@ theorem isingVec_mem_range (hT : T.IsBoxDense c.real) (p : PosMono c.real) :
   exact ⟨_, ⟨hvec a, toIsingOSₗᵢ_hvec a⟩, by rwa [dist_eq_norm]⟩
 
 /-- **For a box-dense family, the family part is all of `isingOS`.** -/
-theorem surjective_toIsingOSₗᵢ (hT : T.IsBoxDense c.real) :
+theorem surjective_toIsingOSₗᵢ [MomentScales d] (hT : T.IsBoxDense c.real) :
     Function.Surjective (toIsingOSₗᵢ T c) := by
   set S : Submodule ℂ (isingOS d c) := LinearMap.range (toIsingOSₗᵢ T c).toLinearMap
   have hS : (S : Set (isingOS d c)) = Set.range (toIsingOSₗᵢ T c) := LinearMap.coe_range _
@@ -571,7 +573,7 @@ theorem surjective_toIsingOSₗᵢ (hT : T.IsBoxDense c.real) :
   exact h
 
 /-- **For a box-dense family, the family OS space is `isingOS d c`.** -/
-noncomputable def toIsingOSₗᵢₑ (hT : T.IsBoxDense c.real) :
+noncomputable def toIsingOSₗᵢₑ [MomentScales d] (hT : T.IsBoxDense c.real) :
     KernelHilbert (famKernel T c.real hd.out) ≃ₗᵢ[ℂ] isingOS d c :=
   LinearIsometryEquiv.ofSurjective (toIsingOSₗᵢ T c) (surjective_toIsingOSₗᵢ hT)
 
@@ -581,7 +583,7 @@ variable (F : FamilyReflection T c.real)
 
 /-- The family OS space maps onto the reflection space of the law: the family monomials span the
 pre-Hilbert space `OSVec`, and the range of an isometry from a complete space is closed. -/
-theorem surjective_toLawOSₗᵢ : Function.Surjective (toLawOSₗᵢ F) := by
+theorem surjective_toLawOSₗᵢ [MomentScales d] : Function.Surjective (toLawOSₗᵢ F) := by
   set S : Submodule ℂ (Completion (OSVec (lawReflL2 hd.out F) (lawSpan (T := T) (c := c)))) :=
     LinearMap.range (toLawOSₗᵢ F).toLinearMap
   have hcl : IsClosed
@@ -603,13 +605,13 @@ theorem surjective_toLawOSₗᵢ : Function.Surjective (toLawOSₗᵢ F) := by
 
 /-- **`isingOS` is isometrically isomorphic to the reflection space of the limit law** (box-dense
 family with a reflection `F`): `[∏ Φ(f_i)] ↦ [∏ X(f_i)]` on family monomials. -/
-noncomputable def isingOSLawₗᵢₑ (hT : T.IsBoxDense c.real) :
+noncomputable def isingOSLawₗᵢₑ [MomentScales d] (hT : T.IsBoxDense c.real) :
     isingOS d c ≃ₗᵢ[ℂ] Completion (OSVec (lawReflL2 hd.out F) (lawSpan (T := T) (c := c))) :=
   (toIsingOSₗᵢₑ hT).symm.trans
     (LinearIsometryEquiv.ofSurjective (toLawOSₗᵢ F) (surjective_toLawOSₗᵢ F))
 
 /-- On family monomials the isomorphism is `[a] ↦ [∏ X(f (j i))]`. -/
-theorem isingOSLawₗᵢₑ_isingVec (hT : T.IsBoxDense c.real) (a : FamMono T c.real) :
+theorem isingOSLawₗᵢₑ_isingVec [MomentScales d] (hT : T.IsBoxDense c.real) (a : FamMono T c.real) :
     isingOSLawₗᵢₑ F hT (isingVec c a.toPos) =
       ((OSVec.mk (monoL2 hd.out a) ⟨KernelSpace.kvec a, gramMap_kvec _ a⟩ :
         OSVec (lawReflL2 hd.out F) (lawSpan (T := T) (c := c))) : Completion _) := by
@@ -623,7 +625,8 @@ theorem isingOSLawₗᵢₑ_isingVec (hT : T.IsBoxDense c.real) (a : FamMono T c
 
 /-- **Every monomial of `isingOS`, with arbitrary continuous tests, lives in the law's reflection
 space** with the moment inner products: `⟪E[p], E[q]⟫ = M(Θ p · q)`. -/
-theorem inner_isingOSLawₗᵢₑ_isingVec (hT : T.IsBoxDense c.real) (p q : PosMono c.real) :
+theorem inner_isingOSLawₗᵢₑ_isingVec [MomentScales d]
+    (hT : T.IsBoxDense c.real) (p q : PosMono c.real) :
     @inner ℂ _ _ (isingOSLawₗᵢₑ F hT (isingVec c p)) (isingOSLawₗᵢₑ F hT (isingVec c q)) =
       isingMoment hd.out (p.k + q.k) (Fin.append p.A q.A)
         (Fin.append (fun i => p.f i ∘ c.real.τ) q.f) := by
@@ -633,7 +636,7 @@ end Dense
 
 /-- **The density statement is not vacuous**: for every chart mirror some test family makes the
 family part all of `isingOS d c`. -/
-theorem exists_surjective_toIsingOSₗᵢ [Fact (2 < d)] (c : ChartMirror d) :
+theorem exists_surjective_toIsingOSₗᵢ [MomentScales d] [Fact (2 < d)] (c : ChartMirror d) :
     ∃ T : TestFamily d, Function.Surjective (toIsingOSₗᵢ T c) := by
   obtain ⟨T, hT⟩ := exists_isBoxDense c
   exact ⟨T, surjective_toIsingOSₗᵢ hT⟩

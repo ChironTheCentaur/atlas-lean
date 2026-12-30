@@ -24,22 +24,25 @@ public import PhyslibExt.CondensedMatter.IsingModel.Scaling.GaussianMomentBound
 
 @[expose] public section
 
+-- `MomentScales 3` is a parameter (which scales); a global instance would fix one choice
+set_option linter.concreteInstances false
+
 namespace StatMech.Ising.Scaling.SepUniform
 
 open StatMech.Ising.Scaling.Transfer StatMech.Ising.Scaling.SepDensity
 open StatMech.Ising.Scaling.Law.SepBlock StatMech.Ising.Scaling.AngularInduction
 
 /-- **`SepUniformBound` for the 3D Ising limit density** (no hypotheses beyond `IsSepDensity`). -/
-theorem sepUniformBound_holds (S' : (n : ℕ) → (Fin n → Fin 3 → ℝ) → ℝ)
+theorem sepUniformBound_holds [MomentScales 3] (S' : (n : ℕ) → (Fin n → Fin 3 → ℝ) → ℝ)
     (hS : ∀ n, IsSepDensity hd3 n (S' n)) : SepUniformBound S' :=
   sepUniformBound_of_isSepDensity (gaussianMomentBound 3) S' hS
 
 /-- The canonical density satisfies `SepUniformBound`, unconditionally. -/
-theorem sepUniformBound_S_holds : SepUniformBound (fun n => S hd3 n) :=
+theorem sepUniformBound_S_holds [MomentScales 3] : SepUniformBound (fun n => S hd3 n) :=
   sepUniformBound_S (gaussianMomentBound 3)
 
 /-- **`EvenQBounded` for the real 3D Ising density**, given perp-disjoint centre tests. -/
-theorem evenQBounded_S_holds {i j : Fin 3} (hij : i ≠ j)
+theorem evenQBounded_S_holds [MomentScales 3] {i j : Fin 3} (hij : i ≠ j)
     (hperp : ∀ m (c : TwoConfig 3 m i j),
       Disjoint ((AngularInduction.coordFrame hij).perp '' tsupport c.fm)
         ((AngularInduction.coordFrame hij).perp '' tsupport c.fp)) :

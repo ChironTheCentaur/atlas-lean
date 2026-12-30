@@ -39,7 +39,8 @@ info: 'StatMech.Ising.Scaling.SepUniform.evenQBounded_S_holds' depends on axioms
 #guard_msgs (whitespace := lax) in #print axioms evenQBounded_S_holds
 
 /-- The conclusion is `SepUniformBound` of #1219, with no hypothesis on the canonical density. -/
-example : SepUniformBound (fun n => StatMech.Ising.Scaling.SepDensity.S (by norm_num : 2 < 3) n) :=
+example [StatMech.Ising.Scaling.MomentScales 3]
+    : SepUniformBound (fun n => StatMech.Ising.Scaling.SepDensity.S (by norm_num : 2 < 3) n) :=
   sepUniformBound_S_holds
 
 end PhyslibExtTest.CondensedMatter.IsingModel.Scaling.SepUniformHolds

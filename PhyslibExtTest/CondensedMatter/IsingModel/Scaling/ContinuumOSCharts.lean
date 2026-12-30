@@ -17,7 +17,8 @@ namespace PhyslibExtTest.CondensedMatter.IsingModel.Scaling.ContinuumOSCharts
 open StatMech.Ising.Scaling.Transfer
 
 /-- One transfer operator and one tangential group for both mirror classes, unconditionally. -/
-example : 0 ≤ isingSumS ∧ ‖isingSumS‖ ≤ 1 ∧ (∀ y, Commute isingSumS (isingSumU y)) ∧
+example [StatMech.Ising.Scaling.MomentScales 3]
+    : 0 ≤ isingSumS ∧ ‖isingSumS‖ ≤ 1 ∧ (∀ y, Commute isingSumS (isingSumU y)) ∧
     ∀ y w, ‖isingSumU y w‖ ≤ ‖w‖ :=
   isingSum_spec
 

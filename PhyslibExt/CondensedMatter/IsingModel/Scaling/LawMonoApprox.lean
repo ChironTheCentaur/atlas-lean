@@ -54,7 +54,7 @@ variable {d : ℕ} (T : TestFamily d) (hd : 2 < d)
 `∏_i x_{j n i}`, and the tests `T.f (ι (j n i))` fit in their own boxes and in the boxes `R`, are
 bounded by a common `Mb` and converge uniformly to `G`. With `ι = id` these are the tests of `f`
 itself; with `ι = θ` a reflection involution they are the tests of `f ∘ Θ`. -/
-structure MonoApprox (ι : ℕ → ℕ) {p : ℝ≥0∞} [Fact (1 ≤ p)] {k : ℕ}
+structure MonoApprox [MomentScales d] (ι : ℕ → ℕ) {p : ℝ≥0∞} [Fact (1 ≤ p)] {k : ℕ}
     (f : Lp ℂ p (isingLaw T hd : Measure (ℕ → ℝ))) (G : Fin k → (Fin d → ℝ) → ℝ)
     (R : Fin k → ℕ) where
   /-- The index lists. -/
@@ -74,13 +74,13 @@ namespace MonoApprox
 
 variable {T hd}
 
-theorem Mb_nonneg {ι : ℕ → ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)] {k : ℕ}
+theorem Mb_nonneg [MomentScales d] {ι : ℕ → ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)] {k : ℕ}
     {f : Lp ℂ p (isingLaw T hd : Measure (ℕ → ℝ))} {G : Fin k → (Fin d → ℝ) → ℝ}
     {R : Fin k → ℕ} (a : MonoApprox T hd ι f G R) (i : Fin k) : 0 ≤ a.Mb :=
   (abs_nonneg _).trans (a.bound 0 i 0)
 
 /-- The limiting tests are bounded by the same `Mb`. -/
-theorem abs_G_le {ι : ℕ → ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)] {k : ℕ}
+theorem abs_G_le [MomentScales d] {ι : ℕ → ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)] {k : ℕ}
     {f : Lp ℂ p (isingLaw T hd : Measure (ℕ → ℝ))} {G : Fin k → (Fin d → ℝ) → ℝ}
     {R : Fin k → ℕ} (a : MonoApprox T hd ι f G R) (i : Fin k) (z : Fin d → ℝ) :
     |G i z| ≤ a.Mb := by
@@ -93,7 +93,7 @@ theorem abs_G_le {ι : ℕ → ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)] {k : ℕ}
   linarith
 
 /-- The limiting tests vanish outside the boxes `R`. -/
-theorem supportedIn_G {ι : ℕ → ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)] {k : ℕ}
+theorem supportedIn_G [MomentScales d] {ι : ℕ → ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)] {k : ℕ}
     {f : Lp ℂ p (isingLaw T hd : Measure (ℕ → ℝ))} {G : Fin k → (Fin d → ℝ) → ℝ}
     {R : Fin k → ℕ} (a : MonoApprox T hd ι f G R) (i : Fin k) : SupportedIn (R i : ℝ) (G i) := by
   intro y hy
@@ -120,7 +120,8 @@ theorem supportedIn_comp_tau {Rs : SiteReflection d} {ρ : RealReflection Rs}
 
 /-- **Reflecting a factor**: an approximation of `f` with its own tests and a family reflection give
 an approximation through the index involution `θ`, with the reflected tests `G i ∘ τ`. -/
-def reflect {Rs : SiteReflection d} {ρ : RealReflection Rs} (F : FamilyReflection T ρ)
+def reflect [MomentScales d]
+    {Rs : SiteReflection d} {ρ : RealReflection Rs} (F : FamilyReflection T ρ)
     {p : ℝ≥0∞} [Fact (1 ≤ p)] {k : ℕ}
     {f : Lp ℂ p (isingLaw T hd : Measure (ℕ → ℝ))} {G : Fin k → (Fin d → ℝ) → ℝ}
     {R : Fin k → ℕ} (a : MonoApprox T hd id f G R) :
@@ -146,6 +147,8 @@ end MonoApprox
 /-! ## Three factors across the slab -/
 
 section Slab
+
+variable [MomentScales d]
 
 variable (θ σ : ℕ → ℕ)
   (hΘ : MeasurePreserving (lawRefl θ) (isingLaw T hd : Measure (ℕ → ℝ)) (isingLaw T hd))
@@ -245,7 +248,8 @@ end Slab
 coefficient, normalisation and phase of `OddOrder.offsetCoeff`, taken in `L⁴`) for a map `u` with
 `A ↦ χ A • u A` continuous, and at each offset `A` with `χ A ≠ 0` the variable `u A` is the `L⁴`
 limit of family monomials with tests converging to `G A` (the outer tests shifted by the offset). -/
-structure OffsetCoeffRep (χ : ℝ × ℝ → ℝ) (a : ℤ × ℤ → Lp ℂ 4 (isingLaw T hd : Measure (ℕ → ℝ)))
+structure OffsetCoeffRep [MomentScales d]
+    (χ : ℝ × ℝ → ℝ) (a : ℤ × ℤ → Lp ℂ 4 (isingLaw T hd : Measure (ℕ → ℝ)))
     {k : ℕ} (G : ℝ × ℝ → Fin k → (Fin d → ℝ) → ℝ) (R : Fin k → ℕ) where
   /-- The pointwise variables. -/
   u : ℝ × ℝ → Lp ℂ 4 (isingLaw T hd : Measure (ℕ → ℝ))
@@ -271,6 +275,8 @@ def IsOffsetTranslate {k : ℕ} (G : ℝ × ℝ → Fin k → (Fin d → ℝ) �
 section Coeff
 
 variable {T hd}
+variable [MomentScales d]
+
 variable (θ σ : ℕ → ℕ)
   (hΘ : MeasurePreserving (lawRefl θ) (isingLaw T hd : Measure (ℕ → ℝ)) (isingLaw T hd))
   (hτ : MeasurePreserving (lawRefl σ) (isingLaw T hd : Measure (ℕ → ℝ)) (isingLaw T hd))

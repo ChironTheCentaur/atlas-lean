@@ -34,6 +34,9 @@ No rotation or translation invariance is used.
 
 @[expose] public section
 
+-- `MomentScales 3` is a parameter (which scales); a global instance would fix one choice
+set_option linter.concreteInstances false
+
 namespace StatMech.Ising.Scaling.SepDensity
 
 open MeasureTheory Filter Topology Finset Metric
@@ -73,7 +76,7 @@ theorem fieldMoment_sum {k : ℕ} {ι : Type*} [Fintype ι] (n : ℕ)
   exact integral_finsetSum _ fun α _ => integrable_prod_latticeField A n _
 
 /-- **Multilinearity of the limit moments** (continuous pieces, radii `A_i ≥ 1`). -/
-theorem isingMoment_sum (hd : 2 < d) {k : ℕ} {ι : Type*} [Fintype ι]
+theorem isingMoment_sum [MomentScales d] (hd : 2 < d) {k : ℕ} {ι : Type*} [Fintype ι]
     {A : Fin k → ℕ} (hA : ∀ i, 1 ≤ A i) {g : Fin k → ι → (Fin d → ℝ) → ℝ}
     (hg : ∀ i a, Continuous (g i a)) :
     isingMoment hd k A (fun i y => ∑ a, g i a y) =
@@ -89,7 +92,7 @@ theorem isingMoment_sum (hd : 2 < d) {k : ℕ} {ι : Type*} [Fintype ι]
   exact tendsto_nhds_unique h1 h2
 
 /-- A label with the zero test kills the limit moment. -/
-theorem isingMoment_eq_zero_of_eq_zero (hd : 2 < d) {k : ℕ} {A : Fin k → ℕ}
+theorem isingMoment_eq_zero_of_eq_zero [MomentScales d] (hd : 2 < d) {k : ℕ} {A : Fin k → ℕ}
     (hA : ∀ i, 1 ≤ A i) {t : Fin k → (Fin d → ℝ) → ℝ} (ht : ∀ i, Continuous (t i))
     {i₀ : Fin k} (h0 : ∀ y, t i₀ y = 0) : isingMoment hd k A t = 0 := by
   have h1 := tendsto_isingMoment hd ht hA
@@ -114,12 +117,13 @@ theorem isingMoment_eq_zero_of_eq_zero (hd : 2 < d) {k : ℕ} {A : Fin k → ℕ
 
 /-- **The density**: `S(x) = lim_m F_{n_m}(⌊n_m x⌋)` along `isingSubseq` (`limUnder`, defined
 for every `x`; it is the limit on `𝒞_k` under `RawDiffBound`). -/
-noncomputable def S (hd : 2 < d) (k : ℕ) (x : Fin k → Fin d → ℝ) : ℝ :=
+noncomputable def S [MomentScales d] (hd : 2 < d) (k : ℕ) (x : Fin k → Fin d → ℝ) : ℝ :=
   limUnder atTop fun m => roundedCorr d (isingSubseq hd m) k x
 
 /-- **Local representation**: about every `x₀ ∈ 𝒞_k` there is `r > 0` with `S` continuous on the
 closed ball and `M_k^A(t) = ∫ S ∏ t` for product tests in sup balls of radius `s < r`. -/
-theorem local_rep (hd : 2 < d) {k : ℕ} (h : RawDiffBound d k) {x₀ : Fin k → Fin d → ℝ}
+theorem local_rep [MomentScales d]
+    (hd : 2 < d) {k : ℕ} (h : RawDiffBound d k) {x₀ : Fin k → Fin d → ℝ}
     (hx₀ : x₀ ∈ sepSet d k) :
     ∃ r > 0, ContinuousOn (S hd k) (closedBall x₀ r) ∧
       ∀ s, 0 ≤ s → s < r → ∀ A : Fin k → ℕ, (∀ i, 1 ≤ A i) →
@@ -142,7 +146,7 @@ theorem local_rep (hd : 2 < d) {k : ℕ} (h : RawDiffBound d k) {x₀ : Fin k �
       exact ((dist_pi_le_iff hs).mpr fun i => mem_closedBall.mp (hall i)).trans hsr.le
     simp only [hSf hxb]
 
-theorem continuousOn_S (hd : 2 < d) {k : ℕ} (h : RawDiffBound d k) :
+theorem continuousOn_S [MomentScales d] (hd : 2 < d) {k : ℕ} (h : RawDiffBound d k) :
     ContinuousOn (S hd k) (sepSet d k) := by
   intro x hx
   obtain ⟨r, hr, hc, -⟩ := local_rep hd h hx
@@ -178,7 +182,7 @@ theorem le_dist_of_mem_tsupport {k : ℕ} {δ : ℝ} {t : Fin k → (Fin d → �
   exact this (Set.mk_mem_prod hy hy')
 
 /-- **Representation on separated product tests.** -/
-theorem sepRep (hd : 2 < d) {k : ℕ} (h : RawDiffBound d k) {δ : ℝ} (hδ : 0 < δ)
+theorem sepRep [MomentScales d] (hd : 2 < d) {k : ℕ} (h : RawDiffBound d k) {δ : ℝ} (hδ : 0 < δ)
     {A : Fin k → ℕ} (hA : ∀ i, 1 ≤ A i) {t : Fin k → (Fin d → ℝ) → ℝ} (ht : SepProdTest δ t)
     (htA : ∀ i, SupportedIn (A i : ℝ) (t i)) :
     isingMoment hd k A t = ∫ x, S hd k x * ∏ i, t i (x i) := by
@@ -278,7 +282,8 @@ theorem sepRep (hd : 2 < d) {k : ℕ} (h : RawDiffBound d k) {δ : ℝ} (hδ : 0
 /-! ## The order-zero separated density -/
 
 /-- **`SeparatedDensity` at order zero from `eq:rawdiff` at `m = 0, 1`.** -/
-theorem separatedDensity_zero_of_rawDiffBound (hd : 2 < d) {k : ℕ} (h : RawDiffBound d k) :
+theorem separatedDensity_zero_of_rawDiffBound [MomentScales d]
+    (hd : 2 < d) {k : ℕ} (h : RawDiffBound d k) :
     SeparatedDensity hd 0 k := by
   refine ⟨S hd k, continuousOn_S hd h, fun δ hδ A hA t ht htA => sepRep hd h hδ hA ht htA,
     fun K hK hKc => ?_⟩
@@ -289,7 +294,8 @@ theorem separatedDensity_zero_of_rawDiffBound (hd : 2 < d) {k : ℕ} (h : RawDif
   simpa [fdiff_zero, Real.norm_eq_abs] using hC x hx
 
 /-- **`SeparatedDensity` at order zero in `d = 3` from the frequency-side decay** (#1181). -/
-theorem separatedDensity_zero_of_hcutDecay {k : ℕ} (h : RawDiffInversion.HcutDecay k) :
+theorem separatedDensity_zero_of_hcutDecay [MomentScales 3]
+    {k : ℕ} (h : RawDiffInversion.HcutDecay k) :
     SeparatedDensity (by norm_num : 2 < 3) 0 k :=
   separatedDensity_zero_of_rawDiffBound _ (RawDiffInversion.rawDiffBound_of_hcutDecay h)
 

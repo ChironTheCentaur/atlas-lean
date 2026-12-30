@@ -38,6 +38,9 @@ Credit: Qiu, arXiv:2612.26587 (`sec:odd`, eq.(one)).
 
 @[expose] public section
 
+-- `MomentScales 3` is a parameter (which scales); a global instance would fix one choice
+set_option linter.concreteInstances false
+
 namespace StatMech.Ising.Scaling.Law.SepBlock
 
 open MeasureTheory Filter Topology Set
@@ -451,7 +454,8 @@ noncomputable abbrev oddF {μc cs : ℝ} (hμ : 0 < μc) (hcs : 0 < cs) (hcs8 : 
   suppRefl (oddBase c hij hμ hcs hcs8 hY) (ChartMirror.coord i)
 
 /-- The half-space vectors of the odd tower. -/
-noncomputable abbrev OddOSVec {μc cs : ℝ} (hμ : 0 < μc) (hcs : 0 < cs) (hcs8 : cs ≤ 1 / 8)
+noncomputable abbrev OddOSVec [MomentScales d]
+    {μc cs : ℝ} (hμ : 0 < μc) (hcs : 0 < cs) (hcs8 : cs ≤ 1 / 8)
     {Y₀ : ℕ → ℝ} (hY : ∀ k, 0 ≤ Y₀ k) :=
   OSVec (reflL2 (lawRefl (oddF c hij hμ hcs hcs8 hY).θ)
       (measurePreserving_lawRefl hd'.out (oddF c hij hμ hcs hcs8 hY)))
@@ -466,7 +470,7 @@ noncomputable abbrev OddOSVec {μc cs : ℝ} (hμ : 0 < μc) (hcs : 0 < cs) (hcs
   uniformly in `k`;
 * `valL`, `valR`: **at real angles `|x| < a₀` and offsets with `pχ A ≠ 0` they are the model offset
   vectors `offW` of the rotated base tests** `oddL c x`, `oddR c x` at scale `h_k`. -/
-structure OddStripInputs (hsm : ∀ l, ContDiff ℝ ∞ (c.gm.g l))
+structure OddStripInputs [MomentScales d] (hsm : ∀ l, ContDiff ℝ ∞ (c.gm.g l))
     (hsp : ∀ l, ContDiff ℝ ∞ (c.gp.g l)) {μc cs : ℝ} (hμ : 0 < μc) (hcs : 0 < cs)
     (hcs8 : cs ≤ 1 / 8) {Y₀ : ℕ → ℝ} (hY : ∀ k, 0 ≤ Y₀ k) (a₀ Cm C₀ C₁ : ℝ)
     (WL WR : ℕ → ℝ × ℝ → ℂ → lawE (oddF c hij hμ hcs hcs8 hY)) : Prop where
@@ -503,7 +507,7 @@ structure OddStripInputs (hsm : ∀ l, ContDiff ℝ ∞ (c.gm.g l))
 /-- **`hdata` of eq. `(one)` for `oddQ`**, at every height and every real angle `|x| < a₀`, from
 the values of the strip vectors: there is a threshold `cs₀ > 0`, depending only on the configuration
 and `a₀`, such that for every scale constant `cs ≤ cs₀` the block data exist. -/
-theorem exists_hdata_odd (hsm : ∀ l, ContDiff ℝ ∞ (c.gm.g l))
+theorem exists_hdata_odd [MomentScales d] (hsm : ∀ l, ContDiff ℝ ∞ (c.gm.g l))
     (hsp : ∀ l, ContDiff ℝ ∞ (c.gp.g l)) {a₀ : ℝ} (ha : a₀ + π / 128 < π / 2)
     {S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ} (hS : IsSepDensity hd'.out _ (S (m + (1 + m))))
     (hSc : ContDiffOn ℝ 8 (S (m + (1 + m))) (sepSet d _)) :
@@ -574,7 +578,8 @@ inputs exist for arbitrarily small scale constants `cs`, at heights `Y₀` that 
 then `oddQ` extends to an entire function
 with contour growth of rate `2μ`. The frames are covered by the chart at `0`
 (`eq_one_qiuAt_quarter`, `perOdd_holds`). -/
-theorem eq_one_oddQ (hsm : ∀ l, ContDiff ℝ ∞ (c.gm.g l)) (hsp : ∀ l, ContDiff ℝ ∞ (c.gp.g l))
+theorem eq_one_oddQ [MomentScales d]
+    (hsm : ∀ l, ContDiff ℝ ∞ (c.gm.g l)) (hsp : ∀ l, ContDiff ℝ ∞ (c.gp.g l))
     {S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ} (hS : ∀ n, IsSepDensity hd'.out n (S n))
     (hSc : ContDiffOn ℝ 8 (S (m + (1 + m))) (sepSet d _)) {μc a₀ : ℝ} (hμ : 0 < μc)
     (ha₀ : π / 4 < a₀) (ha₀μ : a₀ < π / (2 * μc)) (ha : a₀ + π / 128 < π / 2)
@@ -616,7 +621,7 @@ noncomputable def oddAngle : ℝ := 3 * π / 8
 
 /-- **`PinnedEq.eqOne` for smooth configurations from strip vectors** (`d = 3`, `μ = 6/5`):
 nothing is assumed on the density, the block identity or the outer bounds. -/
-theorem eqOne_of_stripInputs {i j : Fin 3} (hij : i ≠ j) {m : ℕ}
+theorem eqOne_of_stripInputs [MomentScales 3] {i j : Fin 3} (hij : i ≠ j) {m : ℕ}
     (c : OddConfig 3 m i j) (hsm : ∀ l, ContDiff ℝ ∞ (c.gm.g l))
     (hsp : ∀ l, ContDiff ℝ ∞ (c.gp.g l)) (hμ : 0 < qiuμ)
     (hstrip : ∀ cs₀ : ℝ, 0 < cs₀ → ∃ (cs : ℝ) (hcs : 0 < cs) (hcs8 : cs ≤ 1 / 8) (Y₀ : ℕ → ℝ)

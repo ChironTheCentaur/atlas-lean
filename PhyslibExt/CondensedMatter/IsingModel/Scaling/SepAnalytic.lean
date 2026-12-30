@@ -30,11 +30,14 @@ with local factorial mixed-difference bounds are analytic (`analyticOnNhd_of_mix
 
 @[expose] public section
 
+-- `MomentScales 3` is a parameter (which scales); a global instance would fix one choice
+set_option linter.concreteInstances false
+
 namespace StatMech.Ising.Scaling.SepAnalytic
 
 /-- **The separated density of the critical 3D Ising limit is real analytic** on the pairwise
 distinct configurations, for every number of points `k`. -/
-theorem analyticOnNhd_S (k : ℕ) :
+theorem analyticOnNhd_S [MomentScales 3] (k : ℕ) :
     AnalyticOnNhd ℝ (SepDensity.S (by norm_num : 2 < 3) k) (SepDensity.sepSet 3 k) :=
   analyticOnNhd_of_mixedDiff SepDensity.sepSet_isOpen
     (SepDensity.continuousOn_S _ (CutDecay.rawDiffBound_holds k)) (mixedDiffFact_S k)

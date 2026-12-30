@@ -96,7 +96,7 @@ open StatMech.Ising.Scaling StatMech.Ising.Scaling.Transfer in
 open StatMech.Ising.Scaling.AngularInduction StatMech.Ising.Scaling.Law.SepBlock in
 open scoped ContDiff in
 /-- The body of `PinnedOpen.eqTwo` for a configuration with smooth outer tests. -/
-example {i j : Fin 3} (hij : i ≠ j) (m : ℕ)
+example [MomentScales 3] {i j : Fin 3} (hij : i ≠ j) (m : ℕ)
     (h : RotInvariantSep (isingMoment two_lt_three) (coordRot hij).rot (m + m))
     (c : TwoConfig 3 m i j) (h1 : ∀ l, ContDiff ℝ ∞ (c.gm.g l)) (h2 : ∀ l, ContDiff ℝ ∞ (c.gp.g l)) :
     ∃ F : ℂ → ℂ, Differentiable ℂ F ∧ (∀ x : ℝ, F x = evenQ hij isingSepDensity m c x) ∧

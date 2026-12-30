@@ -55,14 +55,14 @@ variable {d : ℕ}
 /-- **A separated density of order `k`** of the limit moments (the continuity and representation
 clauses of `SeparatedDensity`, i.e. its order `0`): continuous on the separated configurations and
 representing every limit moment of `δ`-separated tests in boxes. -/
-def IsSepDensity (hd : 2 < d) (k : ℕ) (S : (Fin k → Fin d → ℝ) → ℝ) : Prop :=
+def IsSepDensity [MomentScales d] (hd : 2 < d) (k : ℕ) (S : (Fin k → Fin d → ℝ) → ℝ) : Prop :=
   ContinuousOn S (sepSet d k) ∧ ∀ δ : ℝ, 0 < δ → ∀ A : Fin k → ℕ, (∀ i, 1 ≤ A i) →
     ∀ t : Fin k → (Fin d → ℝ) → ℝ, SepProdTest δ t → (∀ i, SupportedIn (A i : ℝ) (t i)) →
       isingMoment hd k A t = ∫ x, S x * ∏ i, t i (x i)
 
 /-- **The bridge**: a separated density of any order `r` gives one in the sense of
 `IsSepDensity`. -/
-theorem exists_isSepDensity_of_separatedDensity {hd : 2 < d} {r k : ℕ}
+theorem exists_isSepDensity_of_separatedDensity [MomentScales d] {hd : 2 < d} {r k : ℕ}
     (h : SeparatedDensity hd r k) : ∃ S, IsSepDensity hd k S :=
   let ⟨S, h1, h2, _⟩ := h
   ⟨S, h1, h2⟩
@@ -223,7 +223,8 @@ theorem comp_mem_sepSet (φ : (Fin d → ℝ) ≃ᵢ (Fin d → ℝ)) {x : Fin k
 
 /-- **Invariance of a separated density** under a measure-preserving isometry `φ` of `ℝ^d` that
 leaves the limit moments unchanged: `S (φ ∘ x) = S x` on the separated configurations. -/
-theorem IsSepDensity.comp_isometry (hS : IsSepDensity hd k S) (φ : (Fin d → ℝ) ≃ᵢ (Fin d → ℝ))
+theorem IsSepDensity.comp_isometry [MomentScales d]
+    (hS : IsSepDensity hd k S) (φ : (Fin d → ℝ) ≃ᵢ (Fin d → ℝ))
     (hφ : MeasurePreserving φ volume volume)
     (hmom : ∀ (t : Fin k → (Fin d → ℝ) → ℝ) (A A' : Fin k → ℕ), (∀ i, Continuous (t i)) →
       (∀ i, 1 ≤ A i) → (∀ i, 1 ≤ A' i) → (∀ i, SupportedIn (A i : ℝ) (t i)) →
@@ -284,7 +285,7 @@ theorem IsSepDensity.comp_isometry (hS : IsSepDensity hd k S) (φ : (Fin d → �
 
 /-- **Real-translation invariance of a separated density**: `S (x + c) = S x` on `sepSet`, from
 `isingMoment_translate` (#1185). -/
-theorem IsSepDensity.translate (hS : IsSepDensity hd k S) (c : Fin d → ℝ)
+theorem IsSepDensity.translate [MomentScales d] (hS : IsSepDensity hd k S) (c : Fin d → ℝ)
     {x : Fin k → Fin d → ℝ} (hx : x ∈ sepSet d k) : S (fun i => x i + c) = S x := by
   have h := hS.comp_isometry (IsometryEquiv.addRight c) (measurePreserving_add_right volume c)
     ?_ hx

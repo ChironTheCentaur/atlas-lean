@@ -92,7 +92,7 @@ theorem famSeq_isSupp {p : PosMono c.real} {J : ℕ → Fin p.k → ℕ}
 /-! ## The model side -/
 
 /-- **The approximating monomials converge to `[p]` in `isingOS`.** -/
-theorem tendsto_isingVec_famSeq (p : PosMono c.real) {J : ℕ → Fin p.k → ℕ}
+theorem tendsto_isingVec_famSeq [MomentScales d] (p : PosMono c.real) {J : ℕ → Fin p.k → ℕ}
     (hJA : ∀ n i, T.A (J n i) = p.A i) (hJs : ∀ n i z, T.f (J n i) z ≠ 0 → 0 ≤ c.real.L z)
     (hJε : ∀ n i z, |T.f (J n i) z - p.f i z| ≤ (1 / 2 : ℝ) ^ n) :
     Tendsto (fun n => isingVec c (⟨p.k, J n, hJs n⟩ : FamMono T c.real).toPos) atTop
@@ -132,7 +132,8 @@ theorem tendsto_isingVec_famSeq (p : PosMono c.real) {J : ℕ → Fin p.k → �
 /-! ## The law side -/
 
 /-- **The approximating monomials converge in `L²` to the product of smeared fields.** -/
-theorem tendsto_monoL2_famSeq (hT : LawL4.IsSuppDense T c.real) (p : PosMono c.real)
+theorem tendsto_monoL2_famSeq [MomentScales d]
+    (hT : LawL4.IsSuppDense T c.real) (p : PosMono c.real)
     (hp : p.IsSupp) {J : ℕ → Fin p.k → ℕ}
     (hJA : ∀ n i, T.A (J n i) = p.A i) (hJs : ∀ n i z, T.f (J n i) z ≠ 0 → 0 ≤ c.real.L z)
     (hJε : ∀ n i z, |T.f (J n i) z - p.f i z| ≤ (1 / 2 : ℝ) ^ n) :
@@ -167,7 +168,8 @@ theorem tendsto_monoL2_famSeq (hT : LawL4.IsSuppDense T c.real) (p : PosMono c.r
   rw [← Complex.ofReal_sub, Complex.norm_real]
 
 /-- **The product of smeared fields is a half-space variable.** -/
-theorem mem_halfV_smearedProdL4 (hT : LawL4.IsSuppDense T c.real) (p : PosMono c.real)
+theorem mem_halfV_smearedProdL4 [MomentScales d]
+    (hT : LawL4.IsSuppDense T c.real) (p : PosMono c.real)
     (hp : p.IsSupp) :
     LawL4.incl42 (LawL4.smearedProdL4 (hd := hd.out) hT p.one_le p.cont p.supp
         (fun i => hp i)) ∈
@@ -183,7 +185,8 @@ variable (F : FamilyReflection T c.real)
 
 /-- **The model vector of a supported monomial is the product of its smeared fields**:
 `toLawSuppₗᵢ [∏ Φ(g_i)] = [∏ X(g_i)]` in `lawE F` (same boxes on both sides). -/
-theorem toLawSuppₗᵢ_eq_smeared (hT : LawL4.IsSuppDense T c.real) (p : PosMono c.real)
+theorem toLawSuppₗᵢ_eq_smeared [MomentScales d]
+    (hT : LawL4.IsSuppDense T c.real) (p : PosMono c.real)
     (hp : p.IsSupp)
     (hmem : LawL4.incl42 (LawL4.smearedProdL4 (hd := hd.out) hT p.one_le p.cont p.supp
         (fun i => hp i)) ∈
@@ -221,7 +224,8 @@ theorem toLawSuppₗᵢ_eq_smeared (hT : LawL4.IsSuppDense T c.real) (p : PosMon
 
 /-- **The same with any supporting boxes on the law side**: the model vector of `p` is
 `[∏ X(g_i)]` with the smeared fields taken in boxes `R i ⊇ supp g_i`. -/
-theorem toLawSuppₗᵢ_eq_smeared_boxes (hT : LawL4.IsSuppDense T c.real) (p : PosMono c.real)
+theorem toLawSuppₗᵢ_eq_smeared_boxes [MomentScales d]
+    (hT : LawL4.IsSuppDense T c.real) (p : PosMono c.real)
     (hp : p.IsSupp) {R : Fin p.k → ℕ} (hR : ∀ i, 1 ≤ R i)
     (hsR : ∀ i, SupportedIn (R i : ℝ) (p.f i))
     (hmem : LawL4.incl42 (LawL4.smearedProdL4 (hd := hd.out) hT hR p.cont p.supp hsR) ∈
@@ -240,7 +244,7 @@ theorem toLawSuppₗᵢ_eq_smeared_boxes (hT : LawL4.IsSuppDense T c.real) (p : 
 /-- **The chart vector of admissible tests is the product of their smeared fields**, with the
 smeared fields in any supporting boxes `R`. This is the form of the offset vectors: the chart
 vector of the tests moved to offset `A` is `[∏ X(G A i)]`. -/
-theorem chartToLawEₗᵢ_hvec_smeared (hT : LawL4.IsSuppDense T c.real) {k : ℕ}
+theorem chartToLawEₗᵢ_hvec_smeared [MomentScales d] (hT : LawL4.IsSuppDense T c.real) {k : ℕ}
     {g : Fin k → (Fin d → ℝ) → ℝ} (h : GoodTests c.real g) {R : Fin k → ℕ} (hR : ∀ i, 1 ≤ R i)
     (hsR : ∀ i, SupportedIn (R i : ℝ) (g i))
     (hmem : LawL4.incl42 (LawL4.smearedProdL4 (hd := hd.out) hT hR h.cont h.supp hsR) ∈
@@ -255,7 +259,7 @@ theorem chartToLawEₗᵢ_hvec_smeared (hT : LawL4.IsSuppDense T c.real) {k : �
     (R := R) hR hsR hmem
 
 /-- `chartToLawEₗᵢ_hvec_smeared` with the half-space membership discharged. -/
-theorem chartToLawEₗᵢ_hvec_smeared' (hT : LawL4.IsSuppDense T c.real) {k : ℕ}
+theorem chartToLawEₗᵢ_hvec_smeared' [MomentScales d] (hT : LawL4.IsSuppDense T c.real) {k : ℕ}
     {g : Fin k → (Fin d → ℝ) → ℝ} (h : GoodTests c.real g) {R : Fin k → ℕ} (hR : ∀ i, 1 ≤ R i)
     (hsR : ∀ i, SupportedIn (R i : ℝ) (g i)) :
     chartToLawEₗᵢ F hT (hvec (CMono.of g h)) =
@@ -284,12 +288,13 @@ theorem goodTests_offTest (hG : ∀ i, ContDiff ℝ ∞ (G0 i))
   supp i := (LawL4.offTest hG hB 0 0 i A).half
 
 /-- **The model offset vector**: the chart vector of the clamped offset tests, in `lawE F`. -/
-noncomputable def offW (hT : LawL4.IsSuppDense T c.real) (hG : ∀ i, ContDiff ℝ ∞ (G0 i))
+noncomputable def offW [MomentScales d]
+    (hT : LawL4.IsSuppDense T c.real) (hG : ∀ i, ContDiff ℝ ∞ (G0 i))
     (hB : LawL4.OffsetBox c.real G0 e₀ a b R) (A : ℝ × ℝ) : lawE F :=
   chartToLawEₗᵢ F hT (hvec (CMono.of _ (goodTests_offTest hG hB A)))
 
 /-- The moved vector `offU A` is a half-space variable, at every offset. -/
-theorem mem_halfV_offU (hT : LawL4.IsSuppDense T c.real) (hR : ∀ i, 1 ≤ R i)
+theorem mem_halfV_offU [MomentScales d] (hT : LawL4.IsSuppDense T c.real) (hR : ∀ i, 1 ≤ R i)
     (hG : ∀ i, ContDiff ℝ ∞ (G0 i)) (hB : LawL4.OffsetBox c.real G0 e₀ a b R) (A : ℝ × ℝ) :
     LawL4.incl42 (LawL4.offU (hd := hd.out) hT hR hG hB A) ∈
       halfV (T := T) (posIdx T c.real) hd.out :=
@@ -299,7 +304,7 @@ theorem mem_halfV_offU (hT : LawL4.IsSuppDense T c.real) (hR : ∀ i, 1 ≤ R i)
 
 /-- **R4: the model offset vector is the class of the moved vector `offU A`, at every offset.**
 This is the `hW` of `LawL4.exists_rep_offsetCoeff` (with `u = offU`, any cutoff). -/
-theorem offW_eq (hT : LawL4.IsSuppDense T c.real) (hR : ∀ i, 1 ≤ R i)
+theorem offW_eq [MomentScales d] (hT : LawL4.IsSuppDense T c.real) (hR : ∀ i, 1 ≤ R i)
     (hG : ∀ i, ContDiff ℝ ∞ (G0 i)) (hB : LawL4.OffsetBox c.real G0 e₀ a b R) (A : ℝ × ℝ) :
     offW F hT hG hB A =
       ((OSVec.mk (LawL4.incl42 (LawL4.offU (hd := hd.out) hT hR hG hB A))
@@ -311,7 +316,8 @@ theorem offW_eq (hT : LawL4.IsSuppDense T c.real) (hR : ∀ i, 1 ≤ R i)
 
 /-- **On the box, in the `IsOffsetTranslate` form**: for `|A₁|, |A₂| ≤ 3/2` the model offset
 vector is the class of `∏ X(G A i)`, `G A i z = G0 i (z + h((2 + s A₁)e) - h(A₂ u))`. -/
-theorem offW_eq_translate (hT : LawL4.IsSuppDense T c.real) (hR : ∀ i, 1 ≤ R i) {h s : ℝ}
+theorem offW_eq_translate [MomentScales d]
+    (hT : LawL4.IsSuppDense T c.real) (hR : ∀ i, 1 ≤ R i) {h s : ℝ}
     {e u : Fin d → ℝ} {G : ℝ × ℝ → Fin k → (Fin d → ℝ) → ℝ}
     (hGt : LawL4.IsOffsetTranslate G G0 h s e u) (hG : ∀ i, ContDiff ℝ ∞ (G0 i))
     (hB : LawL4.OffsetBox c.real G0 ((2 * h) • e) ((h * s) • e) (-(h • u)) R) {A : ℝ × ℝ}
@@ -353,7 +359,7 @@ theorem isSuppDense_qiuTower (P : ℕ → QiuProfile d) (E : QiuNormal c) :
 /-- **R4 over the common base of all heights**: the model offset vector of the tower family
 (reflection `suppRefl`, the space of `eq_one_qiuAt`) is the class of `offU A`, at every offset,
 for every profile family `P` (so for every height and every angle the base tests `G0` stand for). -/
-theorem offW_qiuTower_eq (P : ℕ → QiuProfile d) (E : QiuNormal c) {k : ℕ}
+theorem offW_qiuTower_eq [MomentScales d] (P : ℕ → QiuProfile d) (E : QiuNormal c) {k : ℕ}
     {G0 : Fin k → (Fin d → ℝ) → ℝ} {e₀ a b : Fin d → ℝ} {R : Fin k → ℕ} (hR : ∀ i, 1 ≤ R i)
     (hG : ∀ i, ContDiff ℝ ∞ (G0 i)) (hB : LawL4.OffsetBox c.real G0 e₀ a b R) (A : ℝ × ℝ) :
     offW (suppRefl (sumBase (qiuTowerBase suppPolyBase P E)) c) (isSuppDense_qiuTower P E) hG hB

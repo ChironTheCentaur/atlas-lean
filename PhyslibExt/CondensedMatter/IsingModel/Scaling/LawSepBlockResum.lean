@@ -352,10 +352,13 @@ def OuterKernelRegular {Z : Type*} (χ : ℝ × ℝ → ℝ) (K : ℝ × ℝ →
 
 section Block
 
+variable [MomentScales d]
+
 variable {T : TestFamily d} {hd : 2 < d} {θ σ : ℕ → ℕ}
   (hΘ : MeasurePreserving (lawRefl θ) (isingLaw T hd : Measure (ℕ → ℝ)) (isingLaw T hd))
   (hτ : MeasurePreserving (lawRefl σ) (isingLaw T hd : Measure (ℕ → ℝ)) (isingLaw T hd))
 
+omit [MomentScales d] in
 theorem supportedIn_offsetTests {k₁ k₂ k₃ : ℕ} {Gm : ℝ × ℝ → Fin k₁ → (Fin d → ℝ) → ℝ}
     {Gb : Fin k₂ → (Fin d → ℝ) → ℝ} {Gp : ℝ × ℝ → Fin k₃ → (Fin d → ℝ) → ℝ} {R : ℝ}
     {A' A'' : ℝ × ℝ} (hm : ∀ i, SupportedIn R (Gm A' i)) (hb : ∀ i, SupportedIn R (Gb i))

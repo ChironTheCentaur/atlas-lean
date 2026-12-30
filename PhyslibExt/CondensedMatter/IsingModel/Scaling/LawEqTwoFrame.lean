@@ -49,6 +49,9 @@ Following Qiu's proof (credit: Z. Qiu).
 
 @[expose] public section
 
+-- `MomentScales 3` is a parameter (which scales); a global instance would fix one choice
+set_option linter.concreteInstances false
+
 namespace StatMech.Ising.Scaling.Law.TwoSep
 
 open MeasureTheory Filter Topology Set Function
@@ -310,7 +313,7 @@ theorem evenK₄_le (k : ℕ) (j : ℤ) : evenK₄ M cfg hr P G k j ≤
   linarith
 
 /-- **`LawPolarData` for the signed blocks.** -/
-theorem lawPolarData_signed (a : ℕ × ℤ × Bool) (s : ℤˣ) (N : ℕ) :
+theorem lawPolarData_signed [MomentScales 3] (a : ℕ × ℤ × Bool) (s : ℤˣ) (N : ℕ) :
     LawPolarData (suppFamily (sumBase (evenBase M cfg hr P G))) (Fact.out : 2 < 3)
       ((evenRaw M cfg hr P G a).signed s).toTruncBlocks N
       ((evenRaw M cfg hr P G a).chainBox (evenA M cfg hr P + 1) N)
@@ -323,7 +326,7 @@ theorem lawPolarData_signed (a : ℕ × ℤ × Bool) (s : ℤˣ) (N : ℕ) :
     (fun _ z => abs_evenBase_le M cfg hr P G a _ _ z) N
 
 /-- **The `L⁴` bound of the signed blocks** (`hm4`, `hp4` of `eq_two_law`). -/
-theorem eLpNorm_signed_le (a : ℕ × ℤ × Bool) (s : ℤˣ) (m : ℤ × ℤ) :
+theorem eLpNorm_signed_le [MomentScales 3] (a : ℕ × ℤ × Bool) (s : ℤˣ) (m : ℤ × ℤ) :
     eLpNorm (((evenRaw M cfg hr P G a).signed s).toTruncBlocks.B m) 4
       (isingLaw (suppFamily (sumBase (evenBase M cfg hr P G))) (Fact.out : 2 < 3) :
         Measure (ℕ → ℝ)) ≤ ENNReal.ofReal (evenK₄ M cfg hr P G a.1 a.2.1) :=
@@ -350,7 +353,7 @@ offset, whose offset coefficients are holomorphic with Fourier decay in the offs
 `|Re z| ≤ π/(2μ)`, `|Im z| ≤ Y₀ k`, have `L⁴` representatives on the real axis, and which at the
 real angles `x ∈ [b, a₀]` are the chart vectors of the rotated and moved tests. The constants do not
 depend on the height and the scale. -/
-structure IsStripInput (hT : IsSuppDense (suppFamily (sumBase base)) c.real)
+structure IsStripInput [MomentScales 3] (hT : IsSuppDense (suppFamily (sumBase base)) c.real)
     (M : MirrorFrame c hij Fr) (G : EvenScales) {r : ℝ} (X : OffsetCut r) (b a₀ : ℝ) (s : ℤˣ)
     {τ : (Fin 3 → ℝ) → Fin 3 → ℝ} (hτ : ContDiff ℝ ∞ τ) {g : Fin n → (Fin 3 → ℝ) → ℝ}
     (hg : ∀ l, ContDiff ℝ ∞ (g l)) (R : Fin n → ℕ)
@@ -370,7 +373,7 @@ structure IsStripInput (hT : IsSuppDense (suppFamily (sumBase base)) c.real)
 
 /-- **The strip vectors of one side exist**: `IsStripInput` for some boxes, vectors and
 constants. -/
-def HasStripInput (hT : IsSuppDense (suppFamily (sumBase base)) c.real)
+def HasStripInput [MomentScales 3] (hT : IsSuppDense (suppFamily (sumBase base)) c.real)
     (M : MirrorFrame c hij Fr) (G : EvenScales) {r : ℝ} (X : OffsetCut r) (b a₀ : ℝ) (s : ℤˣ)
     {τ : (Fin 3 → ℝ) → Fin 3 → ℝ} (hτ : ContDiff ℝ ∞ τ) {g : Fin n → (Fin 3 → ℝ) → ℝ}
     (hg : ∀ l, ContDiff ℝ ∞ (g l)) : Prop :=
@@ -393,7 +396,7 @@ theorem _root_.StatMech.Ising.Scaling.BlockInputs.CoeffDecay.mono {H : Type*}
     (mul_le_mul_of_nonneg_right hC (AngleCharts.fourierWeight_nonneg q))⟩
 
 /-- The `L⁴` bound on the real axis is monotone in the constant. -/
-theorem realL4_mono {B : Type*} [Countable B] {base : B → SuppBase 3}
+theorem realL4_mono [MomentScales 3] {B : Type*} [Countable B] {base : B → SuppBase 3}
     {W : ℤ × ℤ → ℂ → lawRS (suppRefl (sumBase base) c)} {a C C' : ℝ} (h : RealL4 W a C)
     (hC : C ≤ C') : RealL4 W a C' := by
   obtain ⟨Wl, h1, h2⟩ := h
@@ -404,7 +407,7 @@ theorem realL4_mono {B : Type*} [Countable B] {base : B → SuppBase 3}
 The blocks are Qiu's blocks at the mirror of `M`; their cost and `L⁴` bounds, the transfer kernel,
 the two-block identity and the summability of the four-index sums are proved. The constant `c_*` is
 small against the separation `δ` of the configuration and the angles. -/
-theorem hasEvenChart_of_strip (M : MirrorFrame c hij Fr) (cfg : TwoConfig 3 n i j)
+theorem hasEvenChart_of_strip [MomentScales 3] (M : MirrorFrame c hij Fr) (cfg : TwoConfig 3 n i j)
     (hgm : ∀ l, ContDiff ℝ ∞ (cfg.gm.g l)) (hgp : ∀ l, ContDiff ℝ ∞ (cfg.gp.g l))
     {S : (n : ℕ) → (Fin n → Fin 3 → ℝ) → ℝ} (hS : ∀ n, IsSepDensity (by norm_num : 2 < 3) n (S n))
     (hperp : Disjoint ((coordFrame hij).perp '' tsupport cfg.fm)
@@ -532,7 +535,7 @@ variable {n : ℕ} {i j : Fin 3}
 
 /-- **The strip vectors that eq. `(two)` still needs** for one configuration: both sides, at the
 coordinate and at the diagonal mirror. -/
-structure EvenStrips {hij : i ≠ j} (cfg : TwoConfig 3 n i j)
+structure EvenStrips [MomentScales 3] {hij : i ≠ j} (cfg : TwoConfig 3 n i j)
     (hgm : ∀ l, ContDiff ℝ ∞ (cfg.gm.g l)) (hgp : ∀ l, ContDiff ℝ ∞ (cfg.gp.g l)) {r : ℝ}
     (hr : r < 1) (P : PlanarDensity r) (X : OffsetCut r) (b a₀ : ℝ) (G : EvenScales) : Prop where
   coordL : HasStripInput (isSuppDense_evenBase (mirrorCoord hij) cfg hr P G) (mirrorCoord hij) G X
@@ -548,7 +551,7 @@ structure EvenStrips {hij : i ≠ j} (cfg : TwoConfig 3 n i j)
 dimension 3): for a configuration with smooth outer tests there is a bound for `c_*` such that at
 all scales below it the strip vectors at the two mirrors give an entire extension `F` of `Q_g` with
 growth `exp((4μ + o(1)) Y)` along the contours. -/
-theorem eqTwo_of_strip (hij : i ≠ j) (cfg : TwoConfig 3 n i j)
+theorem eqTwo_of_strip [MomentScales 3] (hij : i ≠ j) (cfg : TwoConfig 3 n i j)
     (hgm : ∀ l, ContDiff ℝ ∞ (cfg.gm.g l)) (hgp : ∀ l, ContDiff ℝ ∞ (cfg.gp.g l))
     {S : (n : ℕ) → (Fin n → Fin 3 → ℝ) → ℝ} (hS : ∀ n, IsSepDensity (by norm_num : 2 < 3) n (S n))
     {r : ℝ} (hr : r < 1) (P : PlanarDensity r) (X : OffsetCut r) {b a₀ : ℝ} (hb : 0 < b)
@@ -609,7 +612,7 @@ noncomputable def pinnedScales {cs : ℝ} (h0 : 0 < cs) (h8 : cs ≤ 1 / 8) : Ev
 /-- **The field `eqTwo` of `AngularInduction.PinnedOpen` for one configuration with smooth outer
 tests, from the strip vectors**: real angles `[π/24, 3π/8]`, `μ = 6/5`, heights `k + 2`, and any
 small constant `c_*`. The strip vectors `EvenStrips` are the only input. -/
-theorem eqTwo_of_strip_pinned (hij : i ≠ j) (cfg : TwoConfig 3 n i j)
+theorem eqTwo_of_strip_pinned [MomentScales 3] (hij : i ≠ j) (cfg : TwoConfig 3 n i j)
     (hgm : ∀ l, ContDiff ℝ ∞ (cfg.gm.g l)) (hgp : ∀ l, ContDiff ℝ ∞ (cfg.gp.g l)) {r : ℝ}
     (hr : r < 1) (P : PlanarDensity r) (X : OffsetCut r) :
     ∃ cs₀ > 0, ∀ {cs : ℝ} (h0 : 0 < cs) (h8 : cs ≤ 1 / 8), cs ≤ cs₀ →
@@ -628,7 +631,7 @@ theorem eqTwo_of_strip_pinned (hij : i ≠ j) (cfg : TwoConfig 3 n i j)
 /-- **The field `eqTwo` of `AngularInduction.PinnedEq` from the strip vectors**, for the
 configurations with smooth outer tests. The hypothesis asks, for every such configuration and
 given rotation invariance at the lower order `2m`, for one choice of the block density, the offset cutoff and arbitrarily small `c_*` at which the strip vectors exist. -/
-theorem eqTwo_all_of_strip (hij : i ≠ j)
+theorem eqTwo_all_of_strip [MomentScales 3] (hij : i ≠ j)
     (W : ∀ m : ℕ, RotInvariantSep (isingMoment two_lt_three) (coordRot hij).rot (m + m) →
       ∀ (cfg : TwoConfig 3 m i j) (hgm : ∀ l, ContDiff ℝ ∞ (cfg.gm.g l))
         (hgp : ∀ l, ContDiff ℝ ∞ (cfg.gp.g l)),

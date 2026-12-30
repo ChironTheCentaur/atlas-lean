@@ -371,6 +371,8 @@ end Profile
 
 section Side
 
+variable [MomentScales d]
+
 variable [hd' : Fact (2 < d)] {B : Type*} [Countable B] {base : B → SuppBase d}
   {c : ChartMirror d} {D : SlabBlockData base c} {χ' : ℝ × ℝ → ℝ} {x : ℝ}
   {Wf : ℝ × ℝ → ℂ → lawRS (suppRefl (sumBase base) c)}

@@ -21,10 +21,10 @@ open StatMech.Ising.Scaling.LatticeReflection MeasureTheory Filter
 instance : Fact (2 < 3) := ⟨by norm_num⟩
 
 /-- The OS space of the mirror `x₀ = 0` of `ℝ³` is a complex Hilbert space. -/
-example : CompleteSpace (isingOS 3 (.coord 0)) := inferInstance
+example [MomentScales 3] : CompleteSpace (isingOS 3 (.coord 0)) := inferInstance
 
 /-- One-field monomials: `⟪[Φ(g)], [Φ(g)]⟫ = M₂(g ∘ Θ, g)`. -/
-example (g : (Fin 3 → ℝ) → ℝ) (hg : Continuous g) (hs : ∀ z, g z ≠ 0 → 0 ≤ z 0) :
+example [MomentScales 3] (g : (Fin 3 → ℝ) → ℝ) (hg : Continuous g) (hs : ∀ z, g z ≠ 0 → 0 ≤ z 0) :
     let a : PosMono (ChartMirror.real (.coord (0 : Fin 3))) :=
       ⟨1, fun _ => 1, fun _ => g, fun _ => le_rfl, fun _ => hg, fun _ => hs⟩
     @inner ℂ _ _ (isingVec _ a) (isingVec _ a) =

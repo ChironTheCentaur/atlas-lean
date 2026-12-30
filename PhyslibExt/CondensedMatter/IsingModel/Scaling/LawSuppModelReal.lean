@@ -55,18 +55,18 @@ theorem isSuppDense_of_contains_suppPoly (c : ChartMirror d) {T' : TestFamily d}
 variable [hd : Fact (2 < d)]
 
 /-- **The repaired map for the real supported family**, hypothesis discharged. -/
-noncomputable def realToLawSuppₗᵢ (c : ChartMirror d) :
+noncomputable def realToLawSuppₗᵢ [MomentScales d] (c : ChartMirror d) :
     suppOS d c →ₗᵢ[ℂ] lawE (suppRefl (suppPolyBase (d := d)) c) :=
   toLawSuppₗᵢ (suppRefl suppPolyBase c) (LawL4.isSuppDense_suppPoly c)
 
 /-- **The chart vectors in the law of the real supported family**, hypothesis discharged. -/
-noncomputable def realChartToLawEₗᵢ (c : ChartMirror d) :
+noncomputable def realChartToLawEₗᵢ [MomentScales d] (c : ChartMirror d) :
     KernelHilbert (cKernel (isingMoment hd.out) c.real) →ₗᵢ[ℂ]
       lawE (suppRefl (suppPolyBase (d := d)) c) :=
   chartToLawEₗᵢ (suppRefl suppPolyBase c) (LawL4.isSuppDense_suppPoly c)
 
 /-- **On every family monomial of the real family**: `[a] ↦ [∏ X(f (j i))]`, no side condition. -/
-theorem realToLawSuppₗᵢ_isingVec (c : ChartMirror d)
+theorem realToLawSuppₗᵢ_isingVec [MomentScales d] (c : ChartMirror d)
     (a : FamMono (suppFamily (suppPolyBase (d := d))) c.real) :
     realToLawSuppₗᵢ c ⟨isingVec c a.toPos,
         isingVec_mem_suppOS c _ (FamMono.isSupp_toPos_suppFamily _ a)⟩ =

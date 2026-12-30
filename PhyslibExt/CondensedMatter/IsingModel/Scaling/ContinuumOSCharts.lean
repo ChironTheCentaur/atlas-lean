@@ -41,6 +41,9 @@ Following Qiu's proof (credit: Z. Qiu).
 
 @[expose] public section
 
+-- `MomentScales 3` is a parameter (which scales); a global instance would fix one choice
+set_option linter.concreteInstances false
+
 namespace StatMech.Ising.Scaling.Transfer
 
 open Finset Filter Topology UniformSpace Set
@@ -165,44 +168,45 @@ noncomputable abbrev coordF3 : ShiftFrame (coordReal (0 : Fin 3)) := coordFrame 
 noncomputable abbrev diagF3 : ShiftFrame (diagReal zero_ne_one_fin3) := diagFrame zero_ne_one_fin3
 
 /-- **The summands**: `false` the coordinate-mirror OS space, `true` the diagonal-mirror one. -/
-abbrev isingSum (b : Bool) : Type :=
+abbrev isingSum [MomentScales 3] (b : Bool) : Type :=
   match b with
   | false => KernelHilbert (cKernel (isingMoment (d := 3) Fact.out) (coordReal (0 : Fin 3)))
   | true => KernelHilbert (cKernel (isingMoment (d := 3) Fact.out) (diagReal zero_ne_one_fin3))
 
-noncomputable instance (b : Bool) : NormedAddCommGroup (isingSum b) :=
+noncomputable instance [MomentScales 3] (b : Bool) : NormedAddCommGroup (isingSum b) :=
   match b with
   | false => inferInstanceAs (NormedAddCommGroup (KernelHilbert _))
   | true => inferInstanceAs (NormedAddCommGroup (KernelHilbert _))
 
-noncomputable instance (b : Bool) : InnerProductSpace ℂ (isingSum b) :=
+noncomputable instance [MomentScales 3] (b : Bool) : InnerProductSpace ℂ (isingSum b) :=
   match b with
   | false => inferInstanceAs (InnerProductSpace ℂ (KernelHilbert _))
   | true => inferInstanceAs (InnerProductSpace ℂ (KernelHilbert _))
 
-instance (b : Bool) : CompleteSpace (isingSum b) :=
+instance [MomentScales 3] (b : Bool) : CompleteSpace (isingSum b) :=
   match b with
   | false => inferInstanceAs (CompleteSpace (KernelHilbert _))
   | true => inferInstanceAs (CompleteSpace (KernelHilbert _))
 
 /-- The transfer operators of the two summands. -/
-noncomputable def isingSumSi : (b : Bool) → isingSum b →L[ℂ] isingSum b
+noncomputable def isingSumSi [MomentScales 3] : (b : Bool) → isingSum b →L[ℂ] isingSum b
   | false => isingS coordF3
   | true => isingS diagF3
 
 /-- The tangential shifts of the two summands. -/
-noncomputable def isingSumUi (y : ℝ) : (b : Bool) → isingSum b →L[ℂ] isingSum b
+noncomputable def isingSumUi [MomentScales 3] (y : ℝ) : (b : Bool) → isingSum b →L[ℂ] isingSum b
   | false => isingU coordF3 y
   | true => isingU diagF3 y
 
 /-- **The transfer operator on the direct sum** over the two mirror classes. -/
-noncomputable def isingSumS : PiLp 2 isingSum →L[ℂ] PiLp 2 isingSum := diag isingSumSi
+noncomputable def isingSumS [MomentScales 3]
+    : PiLp 2 isingSum →L[ℂ] PiLp 2 isingSum := diag isingSumSi
 
 /-- **The tangential shifts on the direct sum.** -/
-noncomputable def isingSumU (y : ℝ) : PiLp 2 isingSum →L[ℂ] PiLp 2 isingSum :=
+noncomputable def isingSumU [MomentScales 3] (y : ℝ) : PiLp 2 isingSum →L[ℂ] PiLp 2 isingSum :=
   diag (isingSumUi y)
 
-theorem isingSumi_spec (b : Bool) :
+theorem isingSumi_spec [MomentScales 3] (b : Bool) :
     0 ≤ isingSumSi b ∧ ‖isingSumSi b‖ ≤ 1 ∧ (∀ y, Commute (isingSumSi b) (isingSumUi y b)) ∧
       ∀ y w, ‖isingSumUi y b w‖ ≤ ‖w‖ :=
   match b with
@@ -212,7 +216,7 @@ theorem isingSumi_spec (b : Bool) :
 /-- **One operator pair for all frames**: on the direct sum of the coordinate-mirror and
 diagonal-mirror OS spaces of the critical 3D Ising continuum limit, `0 ≤ S`, `‖S‖ ≤ 1`,
 `S` commutes with every `U(y)`, and every `U(y)` is a contraction. No hypotheses. -/
-theorem isingSum_spec :
+theorem isingSum_spec [MomentScales 3] :
     0 ≤ isingSumS ∧ ‖isingSumS‖ ≤ 1 ∧ (∀ y, Commute isingSumS (isingSumU y)) ∧
       ∀ y w, ‖isingSumU y w‖ ≤ ‖w‖ :=
   diag_spec isingSumi_spec
@@ -226,7 +230,8 @@ noncomputable def frameClass (α : ℝ) : Bool :=
 /-- **The vector inputs of `eq_one_of_tests` on the Ising direct sum**: per-frame strip vectors
 and derivative laws in the summand of the frame's mirror class give them on `PiLp 2 isingSum`
 for `isingSumS`, `isingSumU`. -/
-theorem isingSum_inputs {W : ∀ α : ℝ, ℕ → ℂ → isingSum (frameClass α)} {aV CV cV : ℝ}
+theorem isingSum_inputs [MomentScales 3]
+    {W : ∀ α : ℝ, ℕ → ℂ → isingSum (frameClass α)} {aV CV cV : ℝ}
     (hW : ∀ α, ∀ j ≤ 2, StripVector (isingSumSi (frameClass α)) aV CV cV (W α j))
     (hdW : ∀ α, ∀ j < 2, ∀ z y, HasDerivAt (fun y => isingSumUi y (frameClass α) (W α j z))
       (isingSumUi y (frameClass α) (W α (j + 1) z)) y)

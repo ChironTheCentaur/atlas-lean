@@ -147,7 +147,7 @@ def RawDiffBound (d k : ℕ) : Prop :=
 `M_k^{A'}(t ∘ Oᵀ) = M_k^A(t)` for orthogonal `O`, whenever both box radii contain the supports and
 the supports of different labels are at sup distance at least some `δ > 0` (Qiu `thm:sep` gives
 only disjointly supported tests; that is all `eq:defect` uses). -/
-def MomentRotInv (hd : 2 < d) (k : ℕ) : Prop :=
+def MomentRotInv [MomentScales d] (hd : 2 < d) (k : ℕ) : Prop :=
   ∀ O : Matrix (Fin d) (Fin d) ℝ, IsOrth O → ∀ A A' : Fin k → ℕ, (∀ i, 1 ≤ A i) →
     (∀ i, 1 ≤ A' i) → ∀ t : Fin k → (Fin d → ℝ) → ℝ, (∀ i, Continuous (t i)) →
     (∃ δ > 0, ∀ i i', i ≠ i' → ∀ y y', t i y ≠ 0 → t i' y' ≠ 0 → δ ≤ dist y y') →
@@ -156,7 +156,7 @@ def MomentRotInv (hd : 2 < d) (k : ℕ) : Prop :=
     isingMoment hd k A' (fun i z => t i (O.transpose.mulVec z)) = isingMoment hd k A t
 
 /-- Moment densities in the sense of piece 4a, on the sup ball of radius `r` about `x₀`. -/
-def IsMomentDensity (hd : 2 < d) {k : ℕ} (x₀ : Fin k → Fin d → ℝ) (r : ℝ)
+def IsMomentDensity [MomentScales d] (hd : 2 < d) {k : ℕ} (x₀ : Fin k → Fin d → ℝ) (r : ℝ)
     (f : (Fin k → Fin d → ℝ) → ℝ) : Prop :=
   ContinuousOn f (closedBall x₀ r) ∧
     ∀ s, 0 ≤ s → s < r → ∀ A : Fin k → ℕ, (∀ i, 1 ≤ A i) →
@@ -168,7 +168,7 @@ def IsMomentDensity (hd : 2 < d) {k : ℕ} (x₀ : Fin k → Fin d → ℝ) (r :
 
 /-- **Rotation of densities.** If `f₁` is a moment density about `x₀` and `f₂` one about
 `O x₀`, then under rotation invariance of the moments `f₂ (O x₀) = f₁ x₀`. -/
-theorem orth_density_eq (hd : 2 < d) {k : ℕ} (hrot : MomentRotInv hd k)
+theorem orth_density_eq [MomentScales d] (hd : 2 < d) {k : ℕ} (hrot : MomentRotInv hd k)
     {O : Matrix (Fin d) (Fin d) ℝ} (hO : IsOrth O) {x₀ : Fin k → Fin d → ℝ}
     (hx : Pairwise fun i i' => x₀ i ≠ x₀ i') {r₁ r₂ : ℝ} (hr₁ : 0 < r₁) (hr₂ : 0 < r₂)
     {f₁ f₂ : (Fin k → Fin d → ℝ) → ℝ}
@@ -290,7 +290,8 @@ rotation invariance of the limit moments (`MomentRotInv`): for a compact set `K`
 distinct configurations and a rounding allowance `R`, eventually
 `|F_n(X) - F_n(Y)| < ε` whenever `X/n ∈ K`, `O` is orthogonal and `|Y - O X| ≤ R`
 coordinatewise. -/
-theorem eq_defect (hd : 2 < d) {k : ℕ} (hraw : RawDiffBound d k) (hrot : MomentRotInv hd k)
+theorem eq_defect [MomentScales d]
+    (hd : 2 < d) {k : ℕ} (hraw : RawDiffBound d k) (hrot : MomentRotInv hd k)
     {K : Set (Fin k → Fin d → ℝ)} (hK : IsCompact K)
     (hKd : ∀ x ∈ K, Pairwise fun i i' => x i ≠ x i') (R : ℝ) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ m in atTop, ∀ X Y : Fin k → Site d, ∀ O : Matrix (Fin d) (Fin d) ℝ, IsOrth O →

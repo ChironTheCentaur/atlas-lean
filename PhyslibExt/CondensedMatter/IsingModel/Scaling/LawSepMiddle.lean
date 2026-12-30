@@ -39,11 +39,11 @@ open scoped ENNReal Real
 variable {d : ℕ} [hd' : Fact (2 < d)]
 
 /-- The coordinate `ω ↦ ω j` as an `L²` class (the monomial of the one-element list `[j]`). -/
-noncomputable def coordL2 (T : TestFamily d) (j : ℕ) :
+noncomputable def coordL2 [MomentScales d] (T : TestFamily d) (j : ℕ) :
     Lp ℂ 2 (isingLaw T hd'.out : Measure (ℕ → ℝ)) :=
   (memLp_monoFun (T := T) hd'.out (fun _ : Fin 1 => j)).toLp _
 
-theorem coordL2_ae (T : TestFamily d) (j : ℕ) :
+theorem coordL2_ae [MomentScales d] (T : TestFamily d) (j : ℕ) :
     (coordL2 T j : (ℕ → ℝ) → ℂ) =ᵐ[(isingLaw T hd'.out : Measure (ℕ → ℝ))]
       fun ω => ((ω j : ℝ) : ℂ) := by
   filter_upwards [MemLp.coeFn_toLp (memLp_monoFun (T := T) hd'.out (fun _ : Fin 1 => j))]
@@ -61,26 +61,27 @@ variable {B : Type*} [Countable B] {base : B → SuppBase d} {c : ChartMirror d}
   (D : SlabBlockData base c)
 
 /-- The middle real part `X(r_n)`. -/
-noncomputable def _root_.StatMech.Ising.Scaling.Law.SlabBlockData.gre (n : ℤ × ℤ) :
+noncomputable def _root_.StatMech.Ising.Scaling.Law.SlabBlockData.gre [MomentScales d] (n : ℤ × ℤ) :
     Lp ℂ 2 (isingLaw (suppFamily (sumBase base)) hd'.out : Measure (ℕ → ℝ)) :=
   coordL2 (suppFamily (sumBase base)) (D.rIdx n)
 
 /-- The middle imaginary part `X(s_n)`. -/
-noncomputable def _root_.StatMech.Ising.Scaling.Law.SlabBlockData.gim (n : ℤ × ℤ) :
+noncomputable def _root_.StatMech.Ising.Scaling.Law.SlabBlockData.gim [MomentScales d] (n : ℤ × ℤ) :
     Lp ℂ 2 (isingLaw (suppFamily (sumBase base)) hd'.out : Measure (ℕ → ℝ)) :=
   coordL2 (suppFamily (sumBase base)) (D.sIdx n)
 
 /-- The middle factor `X(r_n) + i X(s_n)`. -/
-noncomputable def _root_.StatMech.Ising.Scaling.Law.SlabBlockData.gblk (n : ℤ × ℤ) :
+noncomputable def _root_.StatMech.Ising.Scaling.Law.SlabBlockData.gblk [MomentScales d]
+    (n : ℤ × ℤ) :
     Lp ℂ 2 (isingLaw (suppFamily (sumBase base)) hd'.out : Measure (ℕ → ℝ)) :=
   D.gre n + Complex.I • D.gim n
 
 /-- **`hg`** of `sepBlockIdentity_of_sep`. -/
-theorem _root_.StatMech.Ising.Scaling.Law.SlabBlockData.gblk_eq (n : ℤ × ℤ) :
+theorem _root_.StatMech.Ising.Scaling.Law.SlabBlockData.gblk_eq [MomentScales d] (n : ℤ × ℤ) :
     D.gblk n = D.gre n + Complex.I • D.gim n := rfl
 
 /-- **`hgB`** of `sepBlockIdentity_of_sep`: the middle factor is the block on the half. -/
-theorem _root_.StatMech.Ising.Scaling.Law.SlabBlockData.gblk_ae (n : ℤ × ℤ) :
+theorem _root_.StatMech.Ising.Scaling.Law.SlabBlockData.gblk_ae [MomentScales d] (n : ℤ × ℤ) :
     (D.gblk n : (ℕ → ℝ) → ℂ) =ᵐ[(isingLaw (suppFamily (sumBase base)) hd'.out :
       Measure (ℕ → ℝ))]
       fun ω => D.toContBlocks.blk n (restr (posIdx (suppFamily (sumBase base)) c.real) ω) := by
@@ -93,7 +94,8 @@ theorem _root_.StatMech.Ising.Scaling.Law.SlabBlockData.gblk_ae (n : ℤ × ℤ)
   simp [SlabBlockData.toContBlocks, restr, smul_eq_mul]
 
 /-- A base test of the slab data as a `MonoApprox` of its own coordinate. -/
-noncomputable def _root_.StatMech.Ising.Scaling.Law.SlabBlockData.monoApproxIdx (b : B) (R : ℕ)
+noncomputable def _root_.StatMech.Ising.Scaling.Law.SlabBlockData.monoApproxIdx [MomentScales d]
+    (b : B) (R : ℕ)
     (hR : (base b).A ≤ R) :
     MonoApprox (suppFamily (sumBase base)) hd'.out id
       (coordL2 (suppFamily (sumBase base)) (SlabBlockData.idx (base := base) b))
@@ -117,14 +119,14 @@ noncomputable def _root_.StatMech.Ising.Scaling.Law.SlabBlockData.monoApproxIdx 
     exact hε.le
 
 /-- **`abre`** of `sepBlockIdentity_of_sep`: one box `R` above every real-part box. -/
-noncomputable def _root_.StatMech.Ising.Scaling.Law.SlabBlockData.abre (R : ℕ)
+noncomputable def _root_.StatMech.Ising.Scaling.Law.SlabBlockData.abre [MomentScales d] (R : ℕ)
     (hR : ∀ n, (base (D.re n)).A ≤ R) (n : ℤ × ℤ) :
     MonoApprox (suppFamily (sumBase base)) hd'.out id (D.gre n)
       (fun _ : Fin 1 => (base (D.re n)).f) (fun _ => R) :=
   SlabBlockData.monoApproxIdx (D.re n) R (hR n)
 
 /-- **`abim`** of `sepBlockIdentity_of_sep`. -/
-noncomputable def _root_.StatMech.Ising.Scaling.Law.SlabBlockData.abim (R : ℕ)
+noncomputable def _root_.StatMech.Ising.Scaling.Law.SlabBlockData.abim [MomentScales d] (R : ℕ)
     (hR : ∀ n, (base (D.im n)).A ≤ R) (n : ℤ × ℤ) :
     MonoApprox (suppFamily (sumBase base)) hd'.out id (D.gim n)
       (fun _ : Fin 1 => (base (D.im n)).f) (fun _ => R) :=

@@ -171,7 +171,8 @@ theorem tsupport_tent_subset (p : Fin d → ℝ) {r : ℝ} : tsupport (tent p r)
     isClosed_closedBall
 
 /-- **The moment of rotated tents** is the integral of the rotated density against the tents. -/
-theorem isingMoment_rotTents (hd : 2 < d) (hij : i ≠ j) {S : (Fin k → Fin d → ℝ) → ℝ}
+theorem isingMoment_rotTents [MomentScales d]
+    (hd : 2 < d) (hij : i ≠ j) {S : (Fin k → Fin d → ℝ) → ℝ}
     (hS : IsSepDensity hd k S) {x₀ : Fin k → Fin d → ℝ} {r : ℝ} (hr : 0 < r)
     (hsep : ∀ a b, a ≠ b → 4 * r < dist (x₀ a) (x₀ b)) {N : ℕ} (hN : 1 ≤ N)
     (hsupp : ∀ l, SupportedIn (N : ℝ) (tent (x₀ l) r)) (θ : ℝ) :
@@ -214,7 +215,7 @@ variable {i j : Fin d}
 /-- **Band form of the separated density** (rung R1 of the mirror input): if the limit moments of
 order `k` have the band form for the chart rotation of the plane `(i, j)` (`BandSep`), then the
 separated density of order `k` has it at every separated point. -/
-theorem bandSep_density (hd : 2 < d) (hij : i ≠ j) {S : (Fin k → Fin d → ℝ) → ℝ}
+theorem bandSep_density [MomentScales d] (hd : 2 < d) (hij : i ≠ j) {S : (Fin k → Fin d → ℝ) → ℝ}
     (hS : IsSepDensity hd k S) (hb : BandSep (isingMoment hd) (coordRot hij) k)
     {x₀ : Fin k → Fin d → ℝ} (hx₀ : x₀ ∈ sepSet d k) :
     ∃ c0 c4 cm4 : ℂ, ∀ θ : ℝ, ((S fun l => planeRot i j θ (x₀ l) : ℝ) : ℂ) =

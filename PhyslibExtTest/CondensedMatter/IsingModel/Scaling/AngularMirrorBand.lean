@@ -42,7 +42,8 @@ info: 'StatMech.Ising.Scaling.AngularInduction.isingMoment_rotTents' depends on 
 
 /-- The band form of the even-order moments, as the angular induction produces it from `extBand`
 in the pinned inputs, gives the band form of the density at every separated point. -/
-theorem band_density_of_extBand {d : ℕ} (hd : 2 < d) (S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ)
+theorem band_density_of_extBand {d : ℕ} [StatMech.Ising.Scaling.MomentScales d]
+    (hd : 2 < d) (S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ)
     (hS : ∀ n, IsSepDensity hd n (S n)) {i j : Fin d} (hij : i ≠ j)
     (A : PinnedInputs hd S hij) (m : ℕ)
     (hQ : ∀ c : TwoConfig d m i j, ∃ c0 c4 cm4 : ℂ, ∀ x : ℝ, evenQ hij S m c x =

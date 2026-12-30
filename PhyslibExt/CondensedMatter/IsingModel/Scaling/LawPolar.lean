@@ -187,7 +187,8 @@ theorem polarConst_nonneg (d A r : ℕ) {B : ℝ} (hB : 0 ≤ B) : 0 ≤ polarCo
   unfold polarConst; positivity
 
 /-- Fatou for the limit law with any sup bound `B` of the test (not the chosen `T.bound j`). -/
-theorem lintegral_abs_rpow_le_of_bound (T : TestFamily d) (hd : 2 < d) (j : ℕ) {B : ℝ}
+theorem lintegral_abs_rpow_le_of_bound [MomentScales d]
+    (T : TestFamily d) (hd : 2 < d) (j : ℕ) {B : ℝ}
     (hB : ∀ y, |T.f j y| ≤ B) {p : ℝ} (hp : 0 < p) :
     ∫⁻ x, ENNReal.ofReal (|x j| ^ p) ∂(isingLaw T hd : Measure (ℕ → ℝ)) ≤
       ENNReal.ofReal (2 * (Real.sqrt (boxConst d (T.A j) * p) * B) ^ p) := by
@@ -206,7 +207,8 @@ theorem lintegral_abs_rpow_le_of_bound (T : TestFamily d) (hd : 2 < d) (j : ℕ)
   exact Transfer.latticeField_moment_le hd (T.A j) (two_le_lawSubseq T hd n) hB hp
 
 /-- `‖X(j)‖_p ≤ 2 √(c_A p) B` for `p ≥ 1` (complex-valued coordinate). -/
-theorem eLpNorm_coord_le (T : TestFamily d) (hd : 2 < d) (j : ℕ) {B : ℝ} (hB0 : 0 ≤ B)
+theorem eLpNorm_coord_le [MomentScales d]
+    (T : TestFamily d) (hd : 2 < d) (j : ℕ) {B : ℝ} (hB0 : 0 ≤ B)
     (hB : ∀ y, |T.f j y| ≤ B) {p : ℕ} (hp : 1 ≤ p) :
     eLpNorm (fun x : ℕ → ℝ => (x j : ℂ)) p (isingLaw T hd : Measure (ℕ → ℝ)) ≤
       ENNReal.ofReal (2 * Real.sqrt (boxConst d (T.A j) * p) * B) := by
@@ -237,13 +239,14 @@ theorem eLpNorm_coord_le (T : TestFamily d) (hd : 2 < d) (j : ℕ) {B : ℝ} (hB
           _ = 2 := Real.rpow_one 2
     _ = ENNReal.ofReal (2 * Real.sqrt (boxConst d (T.A j) * p) * B) := by rw [hS, mul_assoc]
 
-theorem aestronglyMeasurable_coordC (T : TestFamily d) (hd : 2 < d) (a b : ℕ) :
+theorem aestronglyMeasurable_coordC [MomentScales d] (T : TestFamily d) (hd : 2 < d) (a b : ℕ) :
     AEStronglyMeasurable (fun x : ℕ → ℝ => (x a : ℂ) + Complex.I * x b)
       (isingLaw T hd : Measure (ℕ → ℝ)) :=
   (Continuous.aestronglyMeasurable (by fun_prop))
 
 /-- `‖X(a) + i X(b)‖_p ≤ 4 √(c_A p) B` for two tests of box `A` with sup bound `B`. -/
-theorem eLpNorm_coordC_le (T : TestFamily d) (hd : 2 < d) {a b A : ℕ} {B : ℝ} (hB0 : 0 ≤ B)
+theorem eLpNorm_coordC_le [MomentScales d]
+    (T : TestFamily d) (hd : 2 < d) {a b A : ℕ} {B : ℝ} (hB0 : 0 ≤ B)
     (ha : T.A a = A) (hb : T.A b = A) (hBa : ∀ y, |T.f a y| ≤ B) (hBb : ∀ y, |T.f b y| ≤ B)
     {p : ℕ} (hp : 1 ≤ p) :
     eLpNorm (fun x : ℕ → ℝ => (x a : ℂ) + Complex.I * x b) p (isingLaw T hd : Measure (ℕ → ℝ)) ≤
@@ -296,7 +299,8 @@ theorem pow_div_factorial_le_polarConst (A r : ℕ) {B : ℝ} (hB0 : 0 ≤ B) {J
 `F_ℓ` is `X(a) + i X(b)` a.e. for tests `a, b` of box `A` with sup bound `B` (disjoint supports make
 the signed sum of tests with `‖f_ℓ‖_∞ ≤ B` again bounded by `B`), then
 `‖∏_ℓ F_ℓ‖_r ≤ (4e√(c_A r) B)^J`, uniformly in `J`. -/
-theorem eLpNorm_prod_le_law (T : TestFamily d) (hd : 2 < d) {J : ℕ} (hJ : 1 ≤ J) {r : ℕ}
+theorem eLpNorm_prod_le_law [MomentScales d]
+    (T : TestFamily d) (hd : 2 < d) {J : ℕ} (hJ : 1 ≤ J) {r : ℕ}
     (hr : 1 ≤ r) {A : ℕ} {B : ℝ} (hB0 : 0 ≤ B) (F : Fin J → (ℕ → ℝ) → ℂ)
     (hF : ∀ ℓ, AEStronglyMeasurable (F ℓ) (isingLaw T hd : Measure (ℕ → ℝ)))
     (hsum : ∀ ε : Fin J → Bool, ∃ a b : ℕ, T.A a = A ∧ T.A b = A ∧ (∀ y, |T.f a y| ≤ B) ∧
@@ -359,7 +363,7 @@ variable {d : ℕ}
 `chainProd β β' τ τ' N` on the limit law, if every signed sum of its `2N` factors is
 `X(a) + i X(b)` a.e. for tests `a, b` of box `A` with sup bound `B`, then
 `‖chainProd‖₂ ≤ M^{2N}` with `M = polarConst d A 2 B = 4e√(2 c_A) B`, **independent of `N`**. -/
-theorem polar_law (T : TestFamily d) (hd : 2 < d) (β β' : (ℕ → ℝ) → ℂ)
+theorem polar_law [MomentScales d] (T : TestFamily d) (hd : 2 < d) (β β' : (ℕ → ℝ) → ℂ)
     (τ τ' : (ℕ → ℝ) → (ℕ → ℝ)) (N : ℕ) (hN : 1 ≤ N) {A : ℕ} {B : ℝ} (hB0 : 0 ≤ B)
     (hF : ∀ ℓ : Fin (2 * N), AEStronglyMeasurable (chainFactor β β' τ τ' ℓ)
       (isingLaw T hd : Measure (ℕ → ℝ)))
@@ -381,7 +385,7 @@ theorem polar_law (T : TestFamily d) (hd : 2 < d) (β β' : (ℕ → ℝ) → �
 `β₀ 1{‖β₀‖ > L}` (as `b_{L'} - b_L` is, `norm_truncC_sub_le`), the first copy gains `‖β₀‖₄ / L`:
 `‖chainProd β β'‖₂ ≤ (M₄ (K₄/L)^{1/(2N)})^{2N}` with `M₄ = polarConst d A 4 B` from the signed
 sums of the factors of `chainProd β₀ β'` and `‖β₀‖₄ ≤ K₄`. -/
-theorem polar_law_trunc (T : TestFamily d) (hd : 2 < d) (β β₀ β' : (ℕ → ℝ) → ℂ)
+theorem polar_law_trunc [MomentScales d] (T : TestFamily d) (hd : 2 < d) (β β₀ β' : (ℕ → ℝ) → ℂ)
     (τ τ' : (ℕ → ℝ) → (ℕ → ℝ))
     (hτ : MeasurePreserving τ (isingLaw T hd : Measure (ℕ → ℝ)) (isingLaw T hd : Measure (ℕ → ℝ)))
     (hτ' : MeasurePreserving τ' (isingLaw T hd : Measure (ℕ → ℝ))

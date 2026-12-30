@@ -81,7 +81,7 @@ variable [hd : Fact (2 < d)] {T : TestFamily d} {c : ChartMirror d}
 /-- **`hrep` for the moved vector**: if `W A z` is the model offset vector wherever the cutoff
 `χ = c₁ ⊗ c₂` is nonzero, its offset coefficient is the class of an `L⁴` half-space variable of
 norm `≤ stripRepConst d R K B · fourierWeight q`. -/
-theorem exists_rep_offsetCoeff_offU (hT : IsSuppDense T c.real) (hR : ∀ i, 1 ≤ R i)
+theorem exists_rep_offsetCoeff_offU [MomentScales d] (hT : IsSuppDense T c.real) (hR : ∀ i, 1 ≤ R i)
     (hG : ∀ i, ContDiff ℝ ∞ (G0 i)) (hGc : ∀ i, HasCompactSupport (G0 i))
     (hB : OffsetBox c.real G0 e₀ a b R) {c₁ c₂ : ℕ → ℝ → ℝ} (hc₁ : Cutoff1 c₁) (hc₂ : Cutoff1 c₂)
     {K : ℝ} (hK0 : 0 ≤ K) (hK₁ : ∀ i ≤ 2, ∀ x, |c₁ i x| ≤ K) (hK₂ : ∀ i ≤ 2, ∀ x, |c₂ i x| ≤ K)
@@ -116,7 +116,7 @@ variable {B₀ : Type*} [Countable B₀] {c : ChartMirror d} [hd' : Fact (2 < d)
 the model offset vector of base tests `G0 α k x` with derivatives of order `≤ 4` bounded by one
 `B`, offset directions of norm `≤ 1` and boxes `R`, the representatives exist with the single
 constant `stripRepConst d R K B` for every frame `α`, height `k` and angle `|x| ≤ X`. -/
-theorem hrep_qiuAt {μc cs : ℝ} (hμ : 0 < μc) (hcs : 0 < cs) (hcs8 : cs ≤ 1 / 8)
+theorem hrep_qiuAt [MomentScales d] {μc cs : ℝ} (hμ : 0 < μc) (hcs : 0 < cs) (hcs8 : cs ≤ 1 / 8)
     {Y₀ : ℕ → ℝ} (hY : ∀ k, 0 ≤ Y₀ k) (base₀ : B₀ → SuppBase d) (P₀ : QiuProfile d)
     (E : QiuNormal c)
     (hT : IsSuppDense (suppFamily (sumBase (qiuTowerBase base₀

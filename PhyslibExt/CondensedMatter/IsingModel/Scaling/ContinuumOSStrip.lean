@@ -62,7 +62,7 @@ theorem hasDerivAt_tanU_stripExt (F : ShiftFrame ρ) (hd : 2 < d) {φ : ℕ → 
     (norm_tanU_apply_le F M hd hφ hM) hD' h hz y
 
 /-- The Ising form of `hasDerivAt_tanU_stripExt`. -/
-theorem hasDerivAt_isingU_stripExt [hd : Fact (2 < d)] (F : ShiftFrame ρ)
+theorem hasDerivAt_isingU_stripExt [MomentScales d] [hd : Fact (2 < d)] (F : ShiftFrame ρ)
     [Fact (IsPSDKernel (cKernel (isingMoment hd.out) ρ))] {C C' r ρ₀ : ℝ}
     {D D' : ℝ → ℕ → KernelHilbert (cKernel (isingMoment hd.out) ρ)} (hD : StripData C ρ₀ r D)
     (hD' : StripData C' ρ₀ r D') (h : ∀ x, |x| < r → ∀ k, DerivPair (isingU F) (D x k) (D' x k))

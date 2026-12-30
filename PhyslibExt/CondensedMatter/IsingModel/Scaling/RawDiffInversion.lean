@@ -38,6 +38,9 @@ by Fourier inversion over the frequency cube `[-π n, π n]^D`.
 
 @[expose] public section
 
+-- `MomentScales 3` is a parameter (which scales); a global instance would fix one choice
+set_option linter.concreteInstances false
+
 namespace StatMech.Ising.Scaling.RawDiffInversion
 
 open MeasureTheory Complex Metric Finset
@@ -396,7 +399,7 @@ theorem rawDiffBound_of_hcutDecay {k : ℕ} (h : HcutDecay k) : RawDiffBound 3 k
 
 /-- **`eq:defect` from the frequency-side decay** (`d = 3`): `eq_defect` with its `RawDiffBound`
 hypothesis discharged by `rawDiffBound_of_hcutDecay`. -/
-theorem eq_defect_of_hcutDecay {k : ℕ} (hdec : HcutDecay k)
+theorem eq_defect_of_hcutDecay [MomentScales 3] {k : ℕ} (hdec : HcutDecay k)
     (hrot : MomentRotInv (by norm_num : 2 < 3) k)
     {K : Set (Fin k → Fin 3 → ℝ)} (hK : IsCompact K)
     (hKd : ∀ x ∈ K, Pairwise fun i i' => x i ≠ x i') (R : ℝ) {ε : ℝ} (hε : 0 < ε) :

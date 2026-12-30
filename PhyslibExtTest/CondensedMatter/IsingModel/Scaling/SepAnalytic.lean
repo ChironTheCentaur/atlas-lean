@@ -18,16 +18,18 @@ namespace PhyslibExtTest.CondensedMatter.IsingModel.Scaling.SepAnalytic
 open StatMech.Ising.Scaling StatMech.Ising.Scaling.SepAnalytic
 
 /-- The statement agreed with the consumer (12-24 07:32Z), verbatim. -/
-example (k : ℕ) :
+example [MomentScales 3] (k : ℕ) :
     AnalyticOnNhd ℝ (SepDensity.S (by norm_num : 2 < 3) k) (SepDensity.sepSet 3 k) :=
   analyticOnNhd_S k
 
 /-- The density is the one of the order-zero theorem (same `S`, continuous on `𝒞_k`). -/
-example (k : ℕ) : ContinuousOn (SepDensity.S (by norm_num : 2 < 3) k) (SepDensity.sepSet 3 k) :=
+example [MomentScales 3]
+    (k : ℕ) : ContinuousOn (SepDensity.S (by norm_num : 2 < 3) k) (SepDensity.sepSet 3 k) :=
   (analyticOnNhd_S k).continuousOn
 
 /-- `MixedDiffFact` for `S`, in the pinned shape. -/
-example (k : ℕ) : MixedDiffFact (SepDensity.S (by norm_num : 2 < 3) k) (SepDensity.sepSet 3 k) :=
+example [MomentScales 3]
+    (k : ℕ) : MixedDiffFact (SepDensity.S (by norm_num : 2 < 3) k) (SepDensity.sepSet 3 k) :=
   mixedDiffFact_S k
 
 /-- The vertex form at order two. -/

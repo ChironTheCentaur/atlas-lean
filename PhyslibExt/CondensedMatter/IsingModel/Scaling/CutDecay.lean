@@ -25,6 +25,9 @@ gaps of `CutAssembly.mesh_bound` and fixes the constants.
 
 @[expose] public section
 
+-- `MomentScales 3` is a parameter (which scales); a global instance would fix one choice
+set_option linter.concreteInstances false
+
 open MeasureTheory Finset Metric
 
 namespace StatMech.Ising.Scaling.CutDecay
@@ -377,7 +380,7 @@ theorem rawDiffBoundOrd_holds (r k : ℕ) : RawDiffOrder.RawDiffBoundOrd r k :=
 
 /-- **Qiu's `eq:defect`** (`d = 3`) with `eq:rawdiff` discharged: only the rotation invariance
 of the moment limits remains as a hypothesis. -/
-theorem eq_defect_of_rot {k : ℕ} (hrot : MomentRotInv (by norm_num : 2 < 3) k)
+theorem eq_defect_of_rot [MomentScales 3] {k : ℕ} (hrot : MomentRotInv (by norm_num : 2 < 3) k)
     {K : Set (Fin k → Fin 3 → ℝ)} (hK : IsCompact K)
     (hKd : ∀ x ∈ K, Pairwise fun i i' => x i ≠ x i') (R : ℝ) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ m in Filter.atTop, ∀ X Y : Fin k → Site 3, ∀ O : Matrix (Fin 3) (Fin 3) ℝ, IsOrth O →

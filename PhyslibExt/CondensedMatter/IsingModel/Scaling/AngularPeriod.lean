@@ -101,7 +101,7 @@ theorem planeRot_pi_div_two_eq_signedPermR (hij : i ≠ j) :
   simp [signedPermR, hli, Equiv.swap_apply_of_ne_of_ne hli hlj]
 
 /-- **The limit moments are unchanged by the quarter turn** (cubic symmetry, any boxes). -/
-theorem isingMoment_quarter (hd : 2 < d) (hij : i ≠ j) {k : ℕ}
+theorem isingMoment_quarter [MomentScales d] (hd : 2 < d) (hij : i ≠ j) {k : ℕ}
     (t : Fin k → (Fin d → ℝ) → ℝ) (A A' : Fin k → ℕ) (ht : ∀ l, Continuous (t l))
     (hA : ∀ l, 1 ≤ A l) (hA' : ∀ l, 1 ≤ A' l) (hs : ∀ l, SupportedIn (A l : ℝ) (t l))
     (hs' : ∀ l, SupportedIn (A' l : ℝ) (fun y => t l ((quarterIso hij).symm y))) :
@@ -125,7 +125,7 @@ theorem isingMoment_quarter (hd : 2 < d) (hij : i ≠ j) {k : ℕ}
   rw [e1, e2, ← e3]
 
 /-- **The separated density is invariant under the quarter turn** on `sepSet`. -/
-theorem IsSepDensity.quarter {hd : 2 < d} {k : ℕ} {S : (Fin k → Fin d → ℝ) → ℝ}
+theorem IsSepDensity.quarter [MomentScales d] {hd : 2 < d} {k : ℕ} {S : (Fin k → Fin d → ℝ) → ℝ}
     (hS : IsSepDensity hd k S) (hij : i ≠ j) {x : Fin k → Fin d → ℝ} (hx : x ∈ sepSet d k) :
     S (fun l => planeRot i j (π / 2) (x l)) = S x :=
   hS.comp_isometry (quarterIso hij) (measurePreserving_planeRot hij _)
@@ -298,7 +298,8 @@ theorem lineTests_quarter (hij : i ≠ j) {m : ℕ} (c : OddConfig d m i j) (θ 
       exact rotTests_quarter hij _ θ b' z
 
 /-- **Cubic period of the odd line function**: `oddQ (θ + π/2) = oddQ θ`. -/
-theorem oddQ_add_pi_div_two (hij : i ≠ j) (hd : 2 < d) {S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ}
+theorem oddQ_add_pi_div_two [MomentScales d]
+    (hij : i ≠ j) (hd : 2 < d) {S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ}
     {m : ℕ} (hS : IsSepDensity hd (m + (1 + m)) (S (m + (1 + m)))) (c : OddConfig d m i j)
     (θ : ℝ) : oddQ hij S m c (θ + π / 2) = oddQ hij S m c θ := by
   unfold oddQ lineQ
@@ -338,7 +339,8 @@ theorem oddQ_add_pi_div_two (hij : i ≠ j) (hd : 2 < d) {S : (n : ℕ) → (Fin
   rw [hprod, hcfg, IsSepDensity.quarter hS hij hsep]
 
 /-- **`perOdd`** of `PinnedInputs`, from `IsSepDensity` at every order. -/
-theorem perOdd_holds (hij : i ≠ j) (hd : 2 < d) {S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ}
+theorem perOdd_holds [MomentScales d]
+    (hij : i ≠ j) (hd : 2 < d) {S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ}
     (hS : ∀ n, IsSepDensity hd n (S n)) :
     ∀ m (c : OddConfig d m i j) (x : ℝ), oddQ hij S m c (x + π / 2) = oddQ hij S m c x :=
   fun _ c x => oddQ_add_pi_div_two hij hd (hS _) c x
@@ -389,7 +391,8 @@ theorem twoTests_quarter (hij : i ≠ j) {m : ℕ} (c : TwoConfig d m i j) (θ :
           omega
 
 /-- **The two-centre moment at `θ + π/2`** equals the one at `θ`, for every `r ≠ 0`. -/
-theorem evenQr_add_pi_div_two (hij : i ≠ j) (hd : 2 < d) {S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ}
+theorem evenQr_add_pi_div_two [MomentScales d]
+    (hij : i ≠ j) (hd : 2 < d) {S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ}
     {m : ℕ} (hS : IsSepDensity hd (m + (2 + m)) (S (m + (2 + m)))) (c : TwoConfig d m i j)
     {r : ℝ} (hr : r ≠ 0) (θ : ℝ) : evenQr hij S m c r (θ + π / 2) = evenQr hij S m c r θ := by
   unfold evenQr twoLineMoment
@@ -473,7 +476,8 @@ theorem evenQr_add_pi_div_two (hij : i ≠ j) (hd : 2 < d) {S : (n : ℕ) → (F
   rw [hprod, hcfg, IsSepDensity.quarter hS hij hsep]
 
 /-- **Cubic period of the even line function**: `evenQ (θ + π/2) = evenQ θ`. -/
-theorem evenQ_add_pi_div_two (hij : i ≠ j) (hd : 2 < d) {S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ}
+theorem evenQ_add_pi_div_two [MomentScales d]
+    (hij : i ≠ j) (hd : 2 < d) {S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ}
     {m : ℕ} (hS : IsSepDensity hd (m + (2 + m)) (S (m + (2 + m)))) (c : TwoConfig d m i j)
     (θ : ℝ) : evenQ hij S m c (θ + π / 2) = evenQ hij S m c θ := by
   unfold evenQ
@@ -482,7 +486,8 @@ theorem evenQ_add_pi_div_two (hij : i ≠ j) (hd : 2 < d) {S : (n : ℕ) → (Fi
   rw [evenQr_add_pi_div_two hij hd hS c (ne_of_gt (mem_Ioi.1 hr))]
 
 /-- **`perEven`** of `PinnedInputs`, from `IsSepDensity` at every order. -/
-theorem perEven_holds (hij : i ≠ j) (hd : 2 < d) {S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ}
+theorem perEven_holds [MomentScales d]
+    (hij : i ≠ j) (hd : 2 < d) {S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ}
     (hS : ∀ n, IsSepDensity hd n (S n)) :
     ∀ m (c : TwoConfig d m i j) (x : ℝ), evenQ hij S m c (x + π / 2) = evenQ hij S m c x :=
   fun _ c x => evenQ_add_pi_div_two hij hd (hS _) c x

@@ -31,6 +31,9 @@ from them, so the field statements are checked against `AngularInputs` by the ke
 
 @[expose] public section
 
+-- `MomentScales 3` is a parameter (which scales); a global instance would fix one choice
+set_option linter.concreteInstances false
+
 namespace StatMech.Ising.Scaling.AngularInduction
 
 open StatMech.Ising.Scaling.Transfer StatMech.Ising.Scaling.Law.SepBlock
@@ -41,10 +44,10 @@ theorem two_lt_three : 2 < 3 := by norm_num
 
 /-- The separated density of the 3D Ising limit at order `n`: `SepDensity.S` (#1198), the
 density that `SepAnalytic` proves real analytic and #1223's extension steps use. -/
-noncomputable abbrev isingSepDensity (n : ℕ) : (Fin n → Fin 3 → ℝ) → ℝ :=
+noncomputable abbrev isingSepDensity [MomentScales 3] (n : ℕ) : (Fin n → Fin 3 → ℝ) → ℝ :=
   StatMech.Ising.Scaling.SepExtension.isingS n
 
-theorem isSepDensity_isingSepDensity (n : ℕ) :
+theorem isSepDensity_isingSepDensity [MomentScales 3] (n : ℕ) :
     IsSepDensity two_lt_three n (isingSepDensity n) :=
   StatMech.Ising.Scaling.SepExtension.isSepDensity_isingS n
 
@@ -58,13 +61,13 @@ theorem twoConfig_nonzero_three {i j : Fin 3} (hij : i ≠ j) (m : ℕ) :
 
 /-- **Rotation invariance of the 3D Ising limit** (`LatticeDefect.MomentRotInv`, all orders),
 from the pinned angular inputs in every coordinate plane, for the density of #1198. -/
-theorem momentRotInv_ising3
+theorem momentRotInv_ising3 [MomentScales 3]
     (A : ∀ (i j : Fin 3) (hij : i ≠ j), PinnedInputs two_lt_three isingSepDensity hij) :
     ∀ k, MomentRotInv two_lt_three k :=
   momentRotInv_all_pinned two_lt_three isingSepDensity isSepDensity_isingSepDensity A
 
 /-- **The pinned inputs still open** in the plane `(i, j)`, for the 3D Ising density. -/
-structure PinnedOpen {i j : Fin 3} (hij : i ≠ j) : Prop where
+structure PinnedOpen [MomentScales 3] {i j : Fin 3} (hij : i ≠ j) : Prop where
   eqOne : ∀ m : ℕ, RotInvariantSep (isingMoment two_lt_three) (coordRot hij).rot (m + m) →
     ∀ c : OddConfig 3 m i j,
     ∃ F : ℂ → ℂ, Differentiable ℂ F ∧ (∀ x : ℝ, F x = oddQ hij isingSepDensity m c x) ∧
@@ -78,14 +81,15 @@ structure PinnedOpen {i j : Fin 3} (hij : i ≠ j) : Prop where
 
 /-- **`EvenQBounded` for the 3D Ising density**, unconditionally: #1232's `evenQBounded_S_holds`
 (Gaussian bound #1236), with its perp-disjointness hypothesis from `TwoConfig.f_perp`. -/
-theorem evenQBounded_ising {i j : Fin 3} (hij : i ≠ j) : EvenQBounded hij isingSepDensity := by
+theorem evenQBounded_ising [MomentScales 3]
+    {i j : Fin 3} (hij : i ≠ j) : EvenQBounded hij isingSepDensity := by
   have e : (coordFrame hij).perp = axisPart i j := funext (coordFrame_perp hij)
   exact StatMech.Ising.Scaling.SepUniform.evenQBounded_S_holds hij fun m c => by
     rw [e]; exact c.f_perp
 
 /-- The open inputs plus the proved periods (#1218) and extension steps (#1223) are the pinned
 inputs. -/
-theorem pinnedInputs_of_open {i j : Fin 3} {hij : i ≠ j} (P : PinnedOpen hij) :
+theorem pinnedInputs_of_open [MomentScales 3] {i j : Fin 3} {hij : i ≠ j} (P : PinnedOpen hij) :
     PinnedInputs two_lt_three isingSepDensity hij where
   eqOne := P.eqOne
   eqTwo := P.eqTwo
@@ -96,7 +100,8 @@ theorem pinnedInputs_of_open {i j : Fin 3} {hij : i ≠ j} (P : PinnedOpen hij) 
   mirror := P.mirror
 
 /-- **Rotation invariance of the 3D Ising limit** from the inputs that are still open. -/
-theorem momentRotInv_ising3_open (P : ∀ (i j : Fin 3) (hij : i ≠ j), PinnedOpen hij) :
+theorem momentRotInv_ising3_open [MomentScales 3]
+    (P : ∀ (i j : Fin 3) (hij : i ≠ j), PinnedOpen hij) :
     ∀ k, MomentRotInv two_lt_three k :=
   momentRotInv_ising3 fun i j hij => pinnedInputs_of_open (P i j hij)
 

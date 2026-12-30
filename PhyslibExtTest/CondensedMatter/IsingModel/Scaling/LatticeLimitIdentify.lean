@@ -21,7 +21,8 @@ theorem three_gt_two : 2 < 3 := by norm_num
 
 /-- The `d = 3` instance (Qiu's setting): under `eq:rawdiff` at `m ≤ 1` on a sup ball the
 rounded lattice values converge along `isingSubseq` to the moment density. -/
-example {k : ℕ} (x₀ : Fin k → Fin 3 → ℝ) {r C : ℝ} (hr : 0 < r) (hC : 0 ≤ C) (N₀ : ℕ)
+example [MomentScales 3]
+    {k : ℕ} (x₀ : Fin k → Fin 3 → ℝ) {r C : ℝ} (hr : 0 < r) (hC : 0 ≤ C) (N₀ : ℕ)
     (hB : ∀ n ≥ N₀, ∀ X : Fin k → Site 3,
       (fun i => scalePt n (X i)) ∈ closedBall x₀ (2 * r) → |normCorr 3 n k X| ≤ C)
     (hL : ∀ n ≥ N₀, ∀ X : Fin k → Site 3, ∀ i j,

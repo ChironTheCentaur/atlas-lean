@@ -442,7 +442,7 @@ variable [hd' : Fact (2 < d)]
 
 /-- **The concrete `ContBlocks`**: `B_n = X(r_n) + i X(s_n)`, `B'_n = X(πθ r_n) - i X(πθ s_n)`,
 `σ = orbitσ g`, `π = orbitσ (m g⁻¹ m)` for every `n`. -/
-noncomputable def toContBlocks :
+noncomputable def toContBlocks [MomentScales d] :
     ContBlocks (T := suppFamily (sumBase base)) (suppRefl (sumBase base) c) where
   blk n y := ((y ⟨D.rIdx n, D.rIdx_mem n⟩ : ℝ) : ℂ) +
     Complex.I * ((y ⟨D.sIdx n, D.sIdx_mem n⟩ : ℝ) : ℂ)
@@ -465,12 +465,12 @@ noncomputable def toContBlocks :
     simp only [map_add, map_mul, Complex.conj_ofReal, Complex.conj_I]
     push_cast; ring
 
-theorem toContBlocks_σ (n : ℤ × ℤ) : D.toContBlocks.σ n = D.σB := rfl
+theorem toContBlocks_σ [MomentScales d] (n : ℤ × ℤ) : D.toContBlocks.σ n = D.σB := rfl
 
-theorem toContBlocks_π (n : ℤ × ℤ) : D.toContBlocks.π n = D.πB := rfl
+theorem toContBlocks_π [MomentScales d] (n : ℤ × ℤ) : D.toContBlocks.π n = D.πB := rfl
 
 /-- The fixed shift of SR3b's `hτ`: `lawRefl (σ n)` does not depend on `n`. -/
-theorem lawRefl_toContBlocks_σ (n n' : ℤ × ℤ) :
+theorem lawRefl_toContBlocks_σ [MomentScales d] (n n' : ℤ × ℤ) :
     lawRefl (D.toContBlocks.σ n) = lawRefl (D.toContBlocks.σ n') := rfl
 
 /-! ## The chain factors -/
@@ -486,11 +486,11 @@ theorem iterate_lawRefl (k : ℕ) :
     simp only [Function.comp_apply, lawRefl, σB, πB, pow_succ, orbitσ_mul_apply, stepG]
 
 /-- The block as a function on the law space. -/
-noncomputable def β (n : ℤ × ℤ) : (ℕ → ℝ) → ℂ := fun x =>
+noncomputable def β [MomentScales d] (n : ℤ × ℤ) : (ℕ → ℝ) → ℂ := fun x =>
   D.toContBlocks.blk n (restr (posIdx (suppFamily (sumBase base)) c.real) x)
 
 /-- The reflected block as a function on the law space. -/
-noncomputable def β' (n : ℤ × ℤ) : (ℕ → ℝ) → ℂ := fun x =>
+noncomputable def β' [MomentScales d] (n : ℤ × ℤ) : (ℕ → ℝ) → ℂ := fun x =>
   D.toContBlocks.blk' n (restr (posIdx (suppFamily (sumBase base)) c.real) x)
 
 /-- The sign of the imaginary part of the `ℓ`-th factor (`-1` for reflected blocks). -/
@@ -498,7 +498,7 @@ def chainSign (ℓ : ℕ) : ℤ := if ℓ % 2 = 0 then -1 else 1
 
 /-- **The `ℓ`-th chain factor is `X(a_ℓ) ± i X(b_ℓ)` exactly**, `a_ℓ`, `b_ℓ` the chain
 indices of the block tests. -/
-theorem chainFactor_slabBlocks (n : ℤ × ℤ) (ℓ : ℕ) (x : ℕ → ℝ) :
+theorem chainFactor_slabBlocks [MomentScales d] (n : ℤ × ℤ) (ℓ : ℕ) (x : ℕ → ℝ) :
     chainFactor (D.β n) (D.β' n) (lawRefl D.σB) (lawRefl D.πB) ℓ x =
       ((1 : ℤ) : ℂ) * (x (D.chainIdx ℓ (D.rIdx n)) : ℂ) +
         Complex.I * ((chainSign ℓ : ℂ) * (x (D.chainIdx ℓ (D.sIdx n)) : ℂ)) := by
@@ -536,7 +536,7 @@ theorem chainIdx_abs_le {Bd : ℝ} {b : B} (hB : ∀ z, |(base b).f z| ≤ Bd) (
 /-- **`polar_law`'s `hsum` for every slab block**: each signed sum of the `2N` chain factors is
 `X(a) + i X(b)` a.e. for tests of box `chainBox A₀ N` and sup bound `Bd`. Disjointness of the
 chain tests is proved (`supp_chainIdx`), not assumed. -/
-theorem hsum_slabBlocks {A₀ : ℕ} (hA₀ : 1 ≤ A₀) {Bd : ℝ} (hB0 : 0 ≤ Bd) (n : ℤ × ℤ)
+theorem hsum_slabBlocks [MomentScales d] {A₀ : ℕ} (hA₀ : 1 ≤ A₀) {Bd : ℝ} (hB0 : 0 ≤ Bd) (n : ℤ × ℤ)
     (hAr : (base (D.re n)).A ≤ A₀) (hAs : (base (D.im n)).A ≤ A₀)
     (hBr : ∀ z, |(base (D.re n)).f z| ≤ Bd) (hBs : ∀ z, |(base (D.im n)).f z| ≤ Bd) (N : ℕ) :
     ∀ ε : Fin (2 * N) → Bool, ∃ a b : ℕ, (suppFamily (sumBase base)).A a = D.chainBox A₀ N ∧
@@ -567,7 +567,8 @@ theorem hsum_slabBlocks {A₀ : ℕ} (hA₀ : 1 ≤ A₀) {Bd : ℝ} (hB0 : 0 �
 /-- **Qiu's eq.(polar) for the slab blocks** (`hpolar` of `cost_real_of_polar`, with
 `β = B.blk n ∘ restr`, which dominates the truncated block by `norm_truncBlocks_le`):
 `‖chainProd‖₂ ≤ M^{2N}`, `M = polarConst d (chainBox A₀ N) 2 Bd`. -/
-theorem polar_slabBlocks {A₀ : ℕ} (hA₀ : 1 ≤ A₀) {Bd : ℝ} (hB0 : 0 ≤ Bd) (n : ℤ × ℤ)
+theorem polar_slabBlocks [MomentScales d]
+    {A₀ : ℕ} (hA₀ : 1 ≤ A₀) {Bd : ℝ} (hB0 : 0 ≤ Bd) (n : ℤ × ℤ)
     (hAr : (base (D.re n)).A ≤ A₀) (hAs : (base (D.im n)).A ≤ A₀)
     (hBr : ∀ z, |(base (D.re n)).f z| ≤ Bd) (hBs : ∀ z, |(base (D.im n)).f z| ≤ Bd)
     (N : ℕ) (hN : 1 ≤ N) :

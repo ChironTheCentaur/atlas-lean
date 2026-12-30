@@ -69,7 +69,7 @@ some `S : (ℝ^d)^k → ℝ`
   `|Δ_h^m S(x)| ≤ C ‖h‖^m` for all `m ≤ r`, `x ∈ K` and `‖h‖ ≤ ρ` (sup norm on `(ℝ^d)^k`).
 On `𝒞_k`, `S` is unique (density uniqueness), so its symmetries follow from those of
 `isingMoment`. -/
-def SeparatedDensity (hd : 2 < d) (r k : ℕ) : Prop :=
+def SeparatedDensity [MomentScales d] (hd : 2 < d) (r k : ℕ) : Prop :=
   ∃ S : (Fin k → Fin d → ℝ) → ℝ,
     ContinuousOn S (sepSet d k) ∧
     (∀ δ : ℝ, 0 < δ → ∀ A : Fin k → ℕ, (∀ i, 1 ≤ A i) →

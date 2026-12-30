@@ -18,15 +18,24 @@ all such tests it would hold trivially. `momentRotInv_ising3_nonzero` rules this
 two explicit continuous tests satisfy every premise of `MomentRotInv`, for every orthogonal matrix,
 and both sides of the identity are positive.
 
-This is order two only, and only along `isingSubseq`, whose scales are chosen spread.
+Which scales this covers. Rotation invariance holds along every sequence of scales with convergent
+moments. The positive two-point moment is proved for sequences infinitely many of whose scales are
+spread, `2 χ_n ≤ χ_{4n}` (`momentRotInv_ising3_nonzero_of_spread`); `spreadScales` is one, and
+`momentRotInv_ising3_nonzero` states the result for it with no hypotheses. For a sequence of scales
+that are eventually not spread, positivity on separated tests is **not proved here**. It is order
+two only.
 -/
 
 @[expose] public section
+
+-- `MomentScales 3` is a parameter (which scales); a global instance would fix one choice
+set_option linter.concreteInstances false
 
 namespace StatMech.Ising.Scaling.Law.TwoSep
 
 open StatMech.Ising.Scaling.Transfer hiding coordFrame
 open StatMech.Ising.Scaling.AngularInduction
+open Filter
 
 /-- A test supported in the box of radius `6` has its rotation supported in the box of radius
 `18`. -/
@@ -49,8 +58,10 @@ lemma supportedIn_rot {O : Matrix (Fin 3) (Fin 3) ℝ} (hO : IsOrth O) {f : (Fin
 /-- **Rotation invariance of the 3D Ising limit moments, with a nonzero instance.** The moments are
 rotation invariant at every order, and there are two continuous tests, box-supported and with
 supports at positive distance, whose limit two-point moment is positive and equals that of the
-rotated tests for every orthogonal matrix. No hypotheses. -/
-theorem momentRotInv_ising3_nonzero :
+rotated tests for every orthogonal matrix. The scales are any moment scales infinitely many of which
+are spread. -/
+theorem momentRotInv_ising3_nonzero_of_spread [MomentScales 3]
+    (hs : ∃ᶠ n in atTop, SpreadScale 3 (isingSubseq two_lt_three n)) :
     (∀ k, MomentRotInv two_lt_three k) ∧
     ∃ t : Fin 2 → (Fin 3 → ℝ) → ℝ, (∀ i, Continuous (t i)) ∧
       (∃ δ > 0, ∀ i i', i ≠ i' → ∀ y y', t i y ≠ 0 → t i' y' ≠ 0 → δ ≤ dist y y') ∧
@@ -77,9 +88,26 @@ theorem momentRotInv_ising3_nonzero :
     · exact (norm_le_pi_norm y i).trans (norm_mem_of_annulusTest_ne hy).2.le
   refine ⟨momentRotInv_ising3_holds, ![innerTest 3, annulusTest 3], hc, hsep, hsupp, ?_,
     fun O hO => ⟨fun i => supportedIn_rot hO (hsupp i), ?_⟩⟩
-  · exact isingMoment_separated_pos two_lt_three (A := fun _ => 6) (by norm_num) (by norm_num)
+  · exact isingMoment_separated_pos two_lt_three hs (A := fun _ => 6) (by norm_num) (by norm_num)
   · exact momentRotInv_ising3_holds 2 O hO (fun _ => 6) (fun _ => 18) (fun _ => by norm_num)
       (fun _ => by norm_num) _ hc hsep (fun i => by exact_mod_cast hsupp i)
       (fun i => by exact_mod_cast supportedIn_rot hO (hsupp i))
+
+/-- **Rotation invariance with a nonzero instance, along the chosen scales `spreadScales`.** No
+hypotheses. -/
+theorem momentRotInv_ising3_nonzero :
+    letI : MomentScales 3 := spreadScales two_lt_three
+    (∀ k, MomentRotInv two_lt_three k) ∧
+    ∃ t : Fin 2 → (Fin 3 → ℝ) → ℝ, (∀ i, Continuous (t i)) ∧
+      (∃ δ > 0, ∀ i i', i ≠ i' → ∀ y y', t i y ≠ 0 → t i' y' ≠ 0 → δ ≤ dist y y') ∧
+      (∀ i, SupportedIn 6 (t i)) ∧
+      0 < isingMoment two_lt_three 2 (fun _ => 6) t ∧
+      ∀ O : Matrix (Fin 3) (Fin 3) ℝ, IsOrth O →
+        (∀ i, SupportedIn 18 fun z => t i (O.transpose.mulVec z)) ∧
+        isingMoment two_lt_three 2 (fun _ => 18) (fun i z => t i (O.transpose.mulVec z)) =
+          isingMoment two_lt_three 2 (fun _ => 6) t :=
+  letI : MomentScales 3 := spreadScales two_lt_three
+  momentRotInv_ising3_nonzero_of_spread
+    (Frequently.of_forall fun n => spreadScale_spreadScales two_lt_three n)
 
 end StatMech.Ising.Scaling.Law.TwoSep

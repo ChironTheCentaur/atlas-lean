@@ -148,6 +148,8 @@ theorem offsetBox_of_margin {c : ChartMirror d} {Pl : PlanarFrame d}
 
 section Edge
 
+variable [MomentScales d]
+
 variable [hd' : Fact (2 < d)] {B : Type*} [Countable B] {base : B → SuppBase d}
   {c : ChartMirror d} (D : SlabBlockData base c)
   (hT : IsSuppDense (suppFamily (sumBase base)) c.real) {k : ℕ} {R : Fin k → ℕ}
@@ -224,7 +226,7 @@ the blocks of scale `h` with the profile of `S`, smooth compactly supported oute
 through `σ`, and any outer vectors `Wf` that at the real point `x` are the chart vectors of the
 moved tests, there are an `EdgeData` with box radius `1` and summable offset coefficients, and edge
 tests satisfying `IsQiuSide`, with planar density supported in `[-r, r]²`. -/
-theorem exists_isQiuSide {D : SlabBlockData base c}
+theorem exists_isQiuSide [MomentScales d] {D : SlabBlockData base c}
     (hT : IsSuppDense (suppFamily (sumBase base)) c.real)
     (S : SideData d) (E : QiuNormal c) {h : ℝ} (hh : 0 < h) (hh4 : h ≤ 1 / 4) (s : ℤˣ)
     (hD : ∀ b n, blkTest D b n = qiuShifted (S.profile hh hh4) E b (signIdx s n))

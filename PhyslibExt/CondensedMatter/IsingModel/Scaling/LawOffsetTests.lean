@@ -252,14 +252,14 @@ theorem supCont_offTest (hG : ∀ i, ContDiff ℝ ∞ (G0 i)) (hGc : ∀ i, HasC
 variable {T : TestFamily d} {hd : 2 < d}
 
 /-- **The moved vector** `u A = [∏ᵢ X(G0 i (· + φ(clamp A)))] ∈ L⁴(ℂ)`. -/
-noncomputable def offU (hT : IsSuppDense T ρ) (hR : ∀ i, 1 ≤ R i)
+noncomputable def offU [MomentScales d] (hT : IsSuppDense T ρ) (hR : ∀ i, 1 ≤ R i)
     (hG : ∀ i, ContDiff ℝ ∞ (G0 i)) (hB : OffsetBox ρ G0 c a b R) (A : ℝ × ℝ) :
     Lp ℂ 4 (isingLaw T hd : Measure (ℕ → ℝ)) :=
   smearedProdL4 hT hR (fun i => (offTest hG hB 0 0 i A).cont)
     (fun i => (offTest hG hB 0 0 i A).half) (fun i => (offTest hG hB 0 0 i A).supp)
 
 /-- `u` is continuous in the offset, on all of `ℝ²`. -/
-theorem continuous_offU (hT : IsSuppDense T ρ) (hR : ∀ i, 1 ≤ R i)
+theorem continuous_offU [MomentScales d] (hT : IsSuppDense T ρ) (hR : ∀ i, 1 ≤ R i)
     (hG : ∀ i, ContDiff ℝ ∞ (G0 i)) (hGc : ∀ i, HasCompactSupport (G0 i))
     (hB : OffsetBox ρ G0 c a b R) : Continuous (offU (hd := hd) hT hR hG hB) :=
   continuous_smearedProdL4 hT hR (fun A i => (offTest hG hB 0 0 i A).cont)
@@ -267,7 +267,7 @@ theorem continuous_offU (hT : IsSuppDense T ρ) (hR : ∀ i, 1 ≤ R i)
     (supCont_offTest hG hGc hB (fun _ => 0) (fun _ => 0))
 
 /-- `smearedProdL4` depends only on the tests. -/
-theorem smearedProdL4_congr (hT : IsSuppDense T ρ) (hR : ∀ i, 1 ≤ R i)
+theorem smearedProdL4_congr [MomentScales d] (hT : IsSuppDense T ρ) (hR : ∀ i, 1 ≤ R i)
     {g g' : Fin k → (Fin d → ℝ) → ℝ} (e : g = g') (hc : ∀ i, Continuous (g i))
     (hs : ∀ i z, g i z ≠ 0 → 0 ≤ ρ.L z) (hsupp : ∀ i, SupportedIn (R i : ℝ) (g i))
     (hc' : ∀ i, Continuous (g' i)) (hs' : ∀ i z, g' i z ≠ 0 → 0 ≤ ρ.L z)
@@ -277,7 +277,7 @@ theorem smearedProdL4_congr (hT : IsSuppDense T ρ) (hR : ∀ i, 1 ≤ R i)
 
 /-- **On the closed box `u A` is the product of the unclamped shifted tests**, with any proofs of
 their admissibility. -/
-theorem offU_eq (hT : IsSuppDense T ρ) (hR : ∀ i, 1 ≤ R i)
+theorem offU_eq [MomentScales d] (hT : IsSuppDense T ρ) (hR : ∀ i, 1 ≤ R i)
     (hG : ∀ i, ContDiff ℝ ∞ (G0 i)) (hB : OffsetBox ρ G0 c a b R) {A : ℝ × ℝ}
     (h1 : |A.1| ≤ 3 / 2) (h2 : |A.2| ≤ 3 / 2)
     (hc : ∀ i, Continuous fun z => G0 i (z + offsetPt c a b A))
@@ -290,7 +290,7 @@ theorem offU_eq (hT : IsSuppDense T ρ) (hR : ∀ i, 1 ≤ R i)
   rfl
 
 /-- The same in the `IsOffsetTranslate` form `G A i z = G0 i (z + h((2 + s A₁)e) - h(A₂ u))`. -/
-theorem offU_eq_translate (hT : IsSuppDense T ρ) (hR : ∀ i, 1 ≤ R i) {h s : ℝ}
+theorem offU_eq_translate [MomentScales d] (hT : IsSuppDense T ρ) (hR : ∀ i, 1 ≤ R i) {h s : ℝ}
     {e u : Fin d → ℝ} {G : ℝ × ℝ → Fin k → (Fin d → ℝ) → ℝ}
     (hGt : IsOffsetTranslate G G0 h s e u) (hG : ∀ i, ContDiff ℝ ∞ (G0 i))
     (hB : OffsetBox ρ G0 ((2 * h) • e) ((h * s) • e) (-(h • u)) R) {A : ℝ × ℝ}

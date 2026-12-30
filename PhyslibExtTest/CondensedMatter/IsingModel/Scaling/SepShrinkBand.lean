@@ -62,7 +62,8 @@ info: 'StatMech.Ising.Scaling.SepExtension.extBand_pinned' depends on axioms: [p
 open StatMech.Ising.Scaling.AngularInduction StatMech.Ising.Scaling.SepDensity in
 /-- The two theorems have exactly the types of the pinned fields: replace them in any
 `PinnedInputs`. -/
-example {d : ℕ} (hd : 2 < d) (S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ)
+example {d : ℕ} [StatMech.Ising.Scaling.MomentScales d]
+    (hd : 2 < d) (S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ)
     (hS : ∀ n, StatMech.Ising.Scaling.Law.SepBlock.IsSepDensity hd n (S n))
     (han : ∀ n, AnalyticOnNhd ℝ (S n) (sepSet d n)) {i j : Fin d} (hij : i ≠ j)
     (hB : EvenQBounded hij S) (A : PinnedInputs hd S hij) : PinnedInputs hd S hij :=

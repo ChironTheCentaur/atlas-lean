@@ -125,16 +125,16 @@ theorem IsMomentLimit.continuumMomentField (hd : 2 < d) {φ : ℕ → ℕ}
     hM.reflection_pos_antiDiag hφ hij c kk A F hA hFc hF
 
 /-- The limit functional of rung T2 is a moment limit along `isingSubseq`. -/
-theorem isMomentLimit_isingMoment (hd : 2 < d) :
+theorem isMomentLimit_isingMoment [MomentScales d] (hd : 2 < d) :
     IsMomentLimit d (isingSubseq hd) (isingMoment hd) :=
   fun _ _ _ hf hA => tendsto_isingMoment hd hf hA
 
 /-- **Qiu's `prop:transfer` at `β_c` (field part, moment form).** For the critical Ising model on
-`ℤ^d`, `d ≥ 3`, the mixed test moments converge along one subsequence of scales, and the limit
+`ℤ^d`, `d ≥ 3`, and every sequence of scales along which the mixed test moments converge, the limit
 moments form a continuum moment field: linear, symmetric, with Qiu's moment bound, nonzero,
 invariant under translations and the cubic group, and reflection positive in the coordinate and
 diagonal planes. -/
-theorem isingMoment_continuumMomentField (hd : 2 < d) :
+theorem isingMoment_continuumMomentField [MomentScales d] (hd : 2 < d) :
     ContinuumMomentField d (isingMoment hd) :=
   (isMomentLimit_isingMoment hd).continuumMomentField hd (tendsto_isingSubseq hd)
 

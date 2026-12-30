@@ -49,7 +49,8 @@ variable {d : ℕ}
 
 /-- **The product of smeared fields is approximated by family monomials of the positive half**
 (`exists_monoApprox_smearedProd`, keeping the support of the approximating tests). -/
-theorem exists_monoApprox_smearedProd_pos {T : TestFamily d} {hd : 2 < d} {Rs : SiteReflection d}
+theorem exists_monoApprox_smearedProd_pos [MomentScales d]
+    {T : TestFamily d} {hd : 2 < d} {Rs : SiteReflection d}
     {ρ : RealReflection Rs} (hT : IsSuppDense T ρ) {k : ℕ} {A : Fin k → ℕ} (hA : ∀ i, 1 ≤ A i)
     {g : Fin k → (Fin d → ℝ) → ℝ} (hg : ∀ i, Continuous (g i))
     (hs : ∀ i z, g i z ≠ 0 → 0 ≤ ρ.L z) (hsupp : ∀ i, SupportedIn (A i : ℝ) (g i)) {M : ℝ}
@@ -107,10 +108,11 @@ variable {T : TestFamily d} [hd' : Fact (2 < d)] {c : ChartMirror d}
 
 variable (T) in
 /-- The coordinate `x ↦ x_r` in `L⁴` of the law. -/
-noncomputable def coordL4 (r : ℕ) : Lp ℂ 4 (isingLaw T hd'.out : Measure (ℕ → ℝ)) :=
+noncomputable def coordL4 [MomentScales d]
+    (r : ℕ) : Lp ℂ 4 (isingLaw T hd'.out : Measure (ℕ → ℝ)) :=
   (memLp_monoFun_four T hd'.out (fun _ : Fin 1 => r)).toLp _
 
-theorem coeFn_coordL4 (r : ℕ) :
+theorem coeFn_coordL4 [MomentScales d] (r : ℕ) :
     (coordL4 T r : (ℕ → ℝ) → ℂ) =ᵐ[(isingLaw T hd'.out : Measure (ℕ → ℝ))]
       fun x => (x r : ℂ) := by
   filter_upwards [(memLp_monoFun_four T hd'.out (fun _ : Fin 1 => r)).coeFn_toLp] with x hx
@@ -120,7 +122,7 @@ theorem coeFn_coordL4 (r : ℕ) :
 monomials of the positive half with tests `G`, then `x_r · (u ∘ τ)`, `τ` the index map of the
 translation by `v`, is approximated in `L²` by family monomials of the positive half with tests
 `f_r`, `G(· - v)`; in particular it lies in the half space. -/
-theorem ins_posApprox (hsT : ∀ j, SupportedIn (T.A j : ℝ) (T.f j)) {r : ℕ}
+theorem ins_posApprox [MomentScales d] (hsT : ∀ j, SupportedIn (T.A j : ℝ) (T.f j)) {r : ℕ}
     {g : (Fin d → ℝ) → ℝ} (hg : T.f r = g)
     (hr : r ∈ posIdx T c.real) {σ : ℕ → ℕ}
     (hσP : ∀ j ∈ posIdx T c.real, σ j ∈ posIdx T c.real)
@@ -204,6 +206,8 @@ theorem f_σB (j : ℕ) (z : Fin d → ℝ) :
   simp only
   rw [← Subgroup.coe_inv, trG_inv_apply]
 
+variable [MomentScales d]
+
 variable {χ : ℝ × ℝ → ℝ} {x : ℝ}
   {Wf : ℝ × ℝ → ℂ → RS (lawRefl (suppRefl (sumBase base) c).θ)
     (measurePreserving_lawRefl hd'.out (suppRefl (sumBase base) c))
@@ -216,14 +220,14 @@ noncomputable def blkIdx (s : Bool) (n : ℤ × ℤ) : ℕ := if s then D.rIdx n
 noncomputable def blkTest (s : Bool) (n : ℤ × ℤ) : (Fin d → ℝ) → ℝ :=
   (base (if s then D.re n else D.im n)).f
 
-omit hd' in
+omit hd' [MomentScales d] in
 theorem blkIdx_mem (s : Bool) (n : ℤ × ℤ) :
     blkIdx D s n ∈ posIdx (suppFamily (sumBase base)) c.real := by
   cases s
   · exact D.sIdx_mem n
   · exact D.rIdx_mem n
 
-omit hd' in
+omit hd' [MomentScales d] in
 theorem f_blkIdx (s : Bool) (n : ℤ × ℤ) :
     (suppFamily (sumBase base)).f (blkIdx D s n) = blkTest D s n := by
   cases s

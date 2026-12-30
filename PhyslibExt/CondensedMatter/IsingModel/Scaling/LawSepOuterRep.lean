@@ -64,7 +64,7 @@ variable {k : ℕ} {G0 : Fin k → (Fin d → ℝ) → ℝ} {e₀ a b : Fin d �
 
 /-- **The outer coefficient representation of the moved vector**: `u = offU`,
 `a p = coeffE χ offU p`, tests the clamped offset tests, uniform bound `M + 1`. -/
-noncomputable def offRep (hT : IsSuppDense T c.real) (hR : ∀ i, 1 ≤ R i)
+noncomputable def offRep [MomentScales d] (hT : IsSuppDense T c.real) (hR : ∀ i, 1 ≤ R i)
     (hG : ∀ i, ContDiff ℝ ∞ (G0 i)) (hGc : ∀ i, HasCompactSupport (G0 i))
     (hB : OffsetBox c.real G0 e₀ a b R) {M : ℝ} (hM : ∀ i z, |G0 i z| ≤ M)
     {χ : ℝ × ℝ → ℝ} (hχ : Continuous χ) :
@@ -82,7 +82,7 @@ noncomputable def offRep (hT : IsSuppDense T c.real) (hR : ∀ i, 1 ≤ R i)
     (fun i => (offTest hG hB 0 0 i A).cont) (fun i => (offTest hG hB 0 0 i A).half)
     (fun i => (offTest hG hB 0 0 i A).supp) (M := M) (fun i _ => hM i _)).choose_spec.le
 
-theorem offRep_u (hT : IsSuppDense T c.real) (hR : ∀ i, 1 ≤ R i)
+theorem offRep_u [MomentScales d] (hT : IsSuppDense T c.real) (hR : ∀ i, 1 ≤ R i)
     (hG : ∀ i, ContDiff ℝ ∞ (G0 i)) (hGc : ∀ i, HasCompactSupport (G0 i))
     (hB : OffsetBox c.real G0 e₀ a b R) {M : ℝ} (hM : ∀ i z, |G0 i z| ≤ M)
     {χ : ℝ × ℝ → ℝ} (hχ : Continuous χ) :
@@ -91,7 +91,8 @@ theorem offRep_u (hT : IsSuppDense T c.real) (hR : ∀ i, 1 ≤ R i)
 /-- **`ha` / `hcC`**: if `W` is the model offset vector on the square (where `χ ≠ 0`), every
 coefficient `offsetCoeff χ W q z` is the class of a half-space vector a.e. equal to the `L⁴`
 coefficient `coeffE χ offU q`. -/
-theorem exists_osvec_offRep (F : FamilyReflection T c.real) (hT : IsSuppDense T c.real)
+theorem exists_osvec_offRep [MomentScales d]
+    (F : FamilyReflection T c.real) (hT : IsSuppDense T c.real)
     (hR : ∀ i, 1 ≤ R i) (hG : ∀ i, ContDiff ℝ ∞ (G0 i)) (hGc : ∀ i, HasCompactSupport (G0 i))
     (hB : OffsetBox c.real G0 e₀ a b R) {χ : ℝ × ℝ → ℝ} (hχ : Continuous χ)
     {W : ℝ × ℝ → ℂ → lawE F} {z : ℂ}
@@ -136,7 +137,8 @@ variable {k : ℕ} {G0 : Fin k → (Fin d → ℝ) → ℝ} {R : Fin k → ℕ} 
 
 /-- **`am`**: through the reflection involution the left tests are the reflected base tests at the
 block shift. -/
-noncomputable def leftApprox (F : FamilyReflection T c.real) (hT : IsSuppDense T c.real)
+noncomputable def leftApprox [MomentScales d]
+    (F : FamilyReflection T c.real) (hT : IsSuppDense T c.real)
     (hR : ∀ i, 1 ≤ R i) (hG : ∀ i, ContDiff ℝ ∞ (G0 i)) (hGc : ∀ i, HasCompactSupport (G0 i))
     (hB : OffsetBox c.real G0 ((2 * h) • P.e) ((h * 1) • P.e) (-(h • P.u)) R) {M : ℝ}
     (hM : ∀ i z, |G0 i z| ≤ M) {χ : ℝ × ℝ → ℝ} (hχ : Continuous χ)
@@ -153,7 +155,7 @@ noncomputable def leftApprox (F : FamilyReflection T c.real) (hT : IsSuppDense T
 
 /-- **`ap`**: through the block map `orbitσ B (trG v)` with `realVec v = 4h e` the right tests are
 the base tests at the block shift, in the boxes `R i + N`. -/
-noncomputable def rightApprox {B : Type*} [Countable B] {base : B → SuppBase d}
+noncomputable def rightApprox [MomentScales d] {B : Type*} [Countable B] {base : B → SuppBase d}
     (hT : IsSuppDense (suppFamily base) c.real)
     (hR : ∀ i, 1 ≤ R i) (hG : ∀ i, ContDiff ℝ ∞ (G0 i)) (hGc : ∀ i, HasCompactSupport (G0 i))
     (hB : OffsetBox c.real G0 ((2 * h) • P.e) ((h * -1) • P.e) (-(h • P.u)) R) {M : ℝ}

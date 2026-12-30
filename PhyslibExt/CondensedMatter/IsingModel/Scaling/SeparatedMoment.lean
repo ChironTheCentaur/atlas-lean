@@ -18,9 +18,10 @@ of its mass in the annulus `n < ‖x‖_∞ ≤ 4n`. Hence, for `f, g ≥ 0` wit
 
   `⟨Φ_n(f) Φ_n(g)⟩_{β_c} ≥ 8^{-d}`   (`fieldMoment_two_ge`),
 
-and the same bound holds for `isingMoment` (`isingMoment_two_ge`), whose scales are spread by
-construction. The tests `innerTest` and `annulusTest` are continuous, box-supported and have
-supports at distance at least `1/4` (`isingMoment_separated_pos`).
+and the same bound holds for `isingMoment` (`isingMoment_two_ge`) along any moment scales infinitely
+many of which are spread; `spreadScales` is such a sequence. For other scales it is not proved.
+The tests `innerTest` and `annulusTest` are continuous, box-supported and have supports at
+distance at least `1/4` (`isingMoment_separated_pos`).
 -/
 
 @[expose] public section
@@ -143,15 +144,19 @@ theorem fieldMoment_two_ge (hd : 2 < d) {n : ℕ} (hn : 1 ≤ n) (hs : SpreadSca
         fun x _ _ => sum_nonneg fun y _ => mul_nonneg (mul_nonneg (h0 _ _) (h0 _ _)) (hG _)
 
 /-- **The limit two-point moment is at least `8^{-d}`** on nonnegative tests with `t 0 = 1` on
-`‖y‖_∞ ≤ 1/8` and `t 1 = 1` on `3/4 ≤ ‖y‖_∞ ≤ 5`. -/
-theorem isingMoment_two_ge (hd : 2 < d) {A : Fin 2 → ℕ} (hA0 : 1 ≤ A 0) (hA1 : 5 ≤ A 1)
+`‖y‖_∞ ≤ 1/8` and `t 1 = 1` on `3/4 ≤ ‖y‖_∞ ≤ 5`, for moment scales infinitely many of which are
+spread. -/
+theorem isingMoment_two_ge [MomentScales d] (hd : 2 < d)
+    (hs : ∃ᶠ n in atTop, SpreadScale d (isingSubseq hd n))
+    {A : Fin 2 → ℕ} (hA0 : 1 ≤ A 0) (hA1 : 5 ≤ A 1)
     {t : Fin 2 → (Fin d → ℝ) → ℝ} (ht : ∀ i, Continuous (t i))
     (h0 : ∀ i y, 0 ≤ t i y) (hf : ∀ y, ‖y‖ ≤ 1 / 8 → t 0 y = 1)
     (hg : ∀ y, 3 / 4 ≤ ‖y‖ → ‖y‖ ≤ 5 → t 1 y = 1) :
     (1 / 8 : ℝ) ^ d ≤ isingMoment hd 2 A t := by
-  refine ge_of_tendsto (tendsto_isingMoment hd ht (Fin.forall_fin_two.mpr ⟨hA0, by omega⟩)) ?_
-  filter_upwards [(tendsto_isingSubseq hd).eventually_ge_atTop 1] with n hn
-  exact fieldMoment_two_ge hd hn (spreadScale_isingSubseq hd n) hA0 hA1 h0 hf hg
+  refine ge_of_tendsto_of_frequently
+    (tendsto_isingMoment hd ht (Fin.forall_fin_two.mpr ⟨hA0, by omega⟩)) ?_
+  exact (hs.and_eventually ((tendsto_isingSubseq hd).eventually_ge_atTop 1)).mono
+    fun _ hn => fieldMoment_two_ge hd hn.2 hn.1 hA0 hA1 h0 hf hg
 
 /-- A tent: `1` on `‖y‖_∞ ≤ 1/8`, `0` off `‖y‖_∞ < 1/4`. -/
 noncomputable def innerTest (d : ℕ) (y : Fin d → ℝ) : ℝ := max 0 (min 1 (2 - 8 * ‖y‖))
@@ -183,12 +188,12 @@ lemma dist_of_innerTest_annulusTest {y z : Fin d → ℝ} (hy : innerTest d y �
   rw [dist_comm, dist_eq_norm]
   linarith
 
-/-- **The limit two-point moment of two separated tests is positive.** -/
-theorem isingMoment_separated_pos (hd : 2 < d) {A : Fin 2 → ℕ} (hA0 : 1 ≤ A 0) (hA1 : 5 ≤ A 1) :
-    0 < isingMoment hd 2 A ![innerTest d, annulusTest d] := by
-  refine lt_of_lt_of_le (by positivity : (0 : ℝ) < (1 / 8) ^ d)
-    (isingMoment_two_ge hd hA0 hA1 ?_ ?_ ?_ ?_)
-  · exact Fin.forall_fin_two.mpr ⟨continuous_innerTest, continuous_annulusTest⟩
+/-- **The lattice two-point moment of two separated tests** is at least `8^{-d}` at spread
+scales. -/
+theorem fieldMoment_separated_ge (hd : 2 < d) {n : ℕ} (hn : 1 ≤ n) (hs : SpreadScale d n)
+    {A : Fin 2 → ℕ} (hA0 : 1 ≤ A 0) (hA1 : 5 ≤ A 1) :
+    (1 / 8 : ℝ) ^ d ≤ fieldMoment d n 2 A ![innerTest d, annulusTest d] := by
+  refine fieldMoment_two_ge hd hn hs hA0 hA1 ?_ ?_ ?_
   · exact Fin.forall_fin_two.mpr ⟨fun _ => le_max_left _ _, fun _ => le_max_left _ _⟩
   · intro y hy
     simp only [Matrix.cons_val_zero, innerTest]
@@ -196,5 +201,17 @@ theorem isingMoment_separated_pos (hd : 2 < d) {A : Fin 2 → ℕ} (hA0 : 1 ≤ 
   · intro y hy1 hy2
     simp only [Matrix.cons_val_one, Matrix.cons_val_zero, annulusTest]
     rw [min_eq_left (le_min (by linarith) (by linarith)), max_eq_right zero_le_one]
+
+/-- **The limit two-point moment of two separated tests is positive**, for moment scales infinitely
+many of which are spread. -/
+theorem isingMoment_separated_pos [MomentScales d] (hd : 2 < d)
+    (hs : ∃ᶠ n in atTop, SpreadScale d (isingSubseq hd n))
+    {A : Fin 2 → ℕ} (hA0 : 1 ≤ A 0) (hA1 : 5 ≤ A 1) :
+    0 < isingMoment hd 2 A ![innerTest d, annulusTest d] := by
+  refine lt_of_lt_of_le (by positivity : (0 : ℝ) < (1 / 8) ^ d) (ge_of_tendsto_of_frequently
+    (tendsto_isingMoment hd (Fin.forall_fin_two.mpr ⟨continuous_innerTest, continuous_annulusTest⟩)
+      (Fin.forall_fin_two.mpr ⟨hA0, by omega⟩)) ?_)
+  exact (hs.and_eventually ((tendsto_isingSubseq hd).eventually_ge_atTop 1)).mono
+    fun _ hn => fieldMoment_separated_ge hd hn.2 hn.1 hA0 hA1
 
 end StatMech.Ising.Scaling.Transfer

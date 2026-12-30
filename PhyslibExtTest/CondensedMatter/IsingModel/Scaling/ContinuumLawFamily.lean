@@ -30,13 +30,13 @@ noncomputable def midRefl : symGroup 3 :=
     mul_mem (transl_mem_symGroup _) (mirrorElt_mem_symGroup _)⟩
 
 /-- The mid-plane reflection preserves the limit law of the polynomial supported family. -/
-example : MeasurePreserving (lawRefl (orbitσ (SuppPolyData 3) midRefl))
+example [MomentScales 3] : MeasurePreserving (lawRefl (orbitσ (SuppPolyData 3) midRefl))
     (isingLaw (suppFamily (suppPolyBase (d := 3))) (by norm_num) : Measure (ℕ → ℝ))
     (isingLaw (suppFamily (suppPolyBase (d := 3))) (by norm_num)) :=
   measurePreserving_suppσ _ _ midRefl
 
 /-- The half-integer shift (not a lattice symmetry at any scale `n` odd) preserves the law. -/
-example : MeasurePreserving
+example [MomentScales 3] : MeasurePreserving
     (lawRefl (orbitσ (SuppPolyData 3) ⟨transl (fun i => (half i : ℝ)), transl_mem_symGroup half⟩))
     (isingLaw (suppFamily (suppPolyBase (d := 3))) (by norm_num) : Measure (ℕ → ℝ))
     (isingLaw (suppFamily (suppPolyBase (d := 3))) (by norm_num)) :=

@@ -49,7 +49,7 @@ variable {d : ℕ} {T : TestFamily d} {hd : 2 < d} {Rs : SiteReflection d} {ρ :
 /-! ## Lipschitz bound -/
 
 /-- **The smeared field is Lipschitz in the sup norm on its cube.** -/
-theorem eLpNorm_smeared_sub_le (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 ≤ A)
+theorem eLpNorm_smeared_sub_le [MomentScales d] (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 ≤ A)
     {g g' : (Fin d → ℝ) → ℝ} (hg : Continuous g) (hs : ∀ z, g z ≠ 0 → 0 ≤ ρ.L z)
     (hsupp : SupportedIn (A : ℝ) g) (hg' : Continuous g') (hs' : ∀ z, g' z ≠ 0 → 0 ≤ ρ.L z)
     (hsupp' : SupportedIn (A : ℝ) g') {δ : ℝ} (hδ : 0 ≤ δ)
@@ -103,7 +103,7 @@ theorem eLpNorm_smeared_sub_le (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 ≤ A)
     _ ≤ ENNReal.ofReal (momK d A p * δ) + η := add_le_add le_rfl hεη
 
 /-- **Uniformly convergent tests give smeared fields converging in every `Lᵖ`.** -/
-theorem allLpConv_smeared_of_unif (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 ≤ A)
+theorem allLpConv_smeared_of_unif [MomentScales d] (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 ≤ A)
     {G : ℕ → (Fin d → ℝ) → ℝ} {g : (Fin d → ℝ) → ℝ} (hG : ∀ n, Continuous (G n))
     (hGs : ∀ n z, G n z ≠ 0 → 0 ≤ ρ.L z) (hGsupp : ∀ n, SupportedIn (A : ℝ) (G n))
     (hg : Continuous g) (hs : ∀ z, g z ≠ 0 → 0 ≤ ρ.L z) (hsupp : SupportedIn (A : ℝ) g)
@@ -134,7 +134,7 @@ def SupCont {k : ℕ} (G : ℝ × ℝ → Fin k → (Fin d → ℝ) → ℝ) (R 
   ∀ A i, ∀ ε > 0, ∀ᶠ A' in 𝓝 A, ∀ z ∈ Law.cube d (R i), |G A' i z - G A i z| ≤ ε
 
 /-- **Continuity of the product of smeared fields in the offset**, into `L⁴`. -/
-theorem continuous_smearedProdL4 (hT : IsSuppDense T ρ) {k : ℕ} {R : Fin k → ℕ}
+theorem continuous_smearedProdL4 [MomentScales d] (hT : IsSuppDense T ρ) {k : ℕ} {R : Fin k → ℕ}
     (hR : ∀ i, 1 ≤ R i) {G : ℝ × ℝ → Fin k → (Fin d → ℝ) → ℝ} (hG : ∀ A i, Continuous (G A i))
     (hs : ∀ A i z, G A i z ≠ 0 → 0 ≤ ρ.L z) (hsupp : ∀ A i, SupportedIn (R i : ℝ) (G A i))
     (hc : SupCont G R) :
@@ -167,7 +167,7 @@ theorem continuous_smearedProdL4 (hT : IsSuppDense T ρ) {k : ℕ} {R : Fin k �
 
 /-- **The concrete offset-coefficient representation**: `u A = ∏ X(G A i)` in `L⁴` and
 `a p = coeffE χ u p` form an `OffsetCoeffRep` with the uniform bound `M + 1`. -/
-theorem offsetCoeffRep_smearedProd (hT : IsSuppDense T ρ) {k : ℕ}
+theorem offsetCoeffRep_smearedProd [MomentScales d] (hT : IsSuppDense T ρ) {k : ℕ}
     {R : Fin k → ℕ} (hR : ∀ i, 1 ≤ R i) {G : ℝ × ℝ → Fin k → (Fin d → ℝ) → ℝ}
     (hG : ∀ A i, Continuous (G A i)) (hs : ∀ A i z, G A i z ≠ 0 → 0 ≤ ρ.L z)
     (hsupp : ∀ A i, SupportedIn (R i : ℝ) (G A i)) {M : ℝ} (hM : ∀ A i z, |G A i z| ≤ M)

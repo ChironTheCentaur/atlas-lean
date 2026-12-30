@@ -215,11 +215,11 @@ noncomputable def offTerm (P Q : Fin k → ℕ) (A : ℝ × ℝ) (x : ℕ → �
 noncomputable def offProd (m n : ℕ) (A : ℝ × ℝ) (x : ℕ → ℝ) : ℝ :=
   ∑ J : Fin m → Fin k, ∑ L : Fin n → Fin k, offTerm hT hR hG hB (cnt J) (cnt L) A x
 
-theorem allLp_offTerm (P Q : Fin k → ℕ) (A : ℝ × ℝ) :
+theorem allLp_offTerm [MomentScales d] (P Q : Fin k → ℕ) (A : ℝ × ℝ) :
     AllLp (isingLaw T hd : Measure (ℕ → ℝ)) (offTerm hT hR hG hB P Q A) :=
   allLp_prod fun i => memLp_X hT (hR i) _
 
-theorem allLp_offProd (m n : ℕ) (A : ℝ × ℝ) :
+theorem allLp_offProd [MomentScales d] (m n : ℕ) (A : ℝ × ℝ) :
     AllLp (isingLaw T hd : Measure (ℕ → ℝ)) (offProd hT hR hG hB m n A) :=
   allLp_finsetSum _ fun _ => allLp_finsetSum _ fun _ => allLp_offTerm hT hR hG hB _ _ A
 
@@ -263,7 +263,7 @@ theorem offTest_diffQuot_fst {x y : ℝ} (hxy : (x, y) ∈ openBox) (p : ℕ) (i
 
 include hGc in
 /-- One term differentiated in `A₂`: one more `b`-derivative on each factor in turn. -/
-theorem hasDerivAtAllLp_offTerm_snd {x y : ℝ} (hxy : (x, y) ∈ openBox) {n : ℕ}
+theorem hasDerivAtAllLp_offTerm_snd [MomentScales d] {x y : ℝ} (hxy : (x, y) ∈ openBox) {n : ℕ}
     (P : Fin k → ℕ) (L : Fin n → Fin k) :
     HasDerivAtAllLp (isingLaw T hd : Measure (ℕ → ℝ))
       (fun s => offTerm hT hR hG hB P (cnt L) (x, s))
@@ -286,7 +286,7 @@ theorem hasDerivAtAllLp_offTerm_snd {x y : ℝ} (hxy : (x, y) ∈ openBox) {n : 
 
 include hGc in
 /-- One term differentiated in `A₁`, before any `A₂`-derivative. -/
-theorem hasDerivAtAllLp_offTerm_fst {x y : ℝ} (hxy : (x, y) ∈ openBox) {m : ℕ}
+theorem hasDerivAtAllLp_offTerm_fst [MomentScales d] {x y : ℝ} (hxy : (x, y) ∈ openBox) {m : ℕ}
     (J : Fin m → Fin k) :
     HasDerivAtAllLp (isingLaw T hd : Measure (ℕ → ℝ))
       (fun s => offTerm hT hR hG hB (cnt J) (fun _ => 0) (s, y))
@@ -309,7 +309,7 @@ theorem hasDerivAtAllLp_offTerm_fst {x y : ℝ} (hxy : (x, y) ∈ openBox) {m : 
 
 include hGc in
 /-- **`∂_{A₂} offProd m n = offProd m (n+1)`** in every `Lᵖ`, on the open box. -/
-theorem hasDerivAtAllLp_offProd_snd {x y : ℝ} (hxy : (x, y) ∈ openBox) (m n : ℕ) :
+theorem hasDerivAtAllLp_offProd_snd [MomentScales d] {x y : ℝ} (hxy : (x, y) ∈ openBox) (m n : ℕ) :
     HasDerivAtAllLp (isingLaw T hd : Measure (ℕ → ℝ))
       (fun s => offProd hT hR hG hB m n (x, s)) (offProd hT hR hG hB m (n + 1) (x, y)) y := by
   have h := HasDerivAtAllLp.finsetSum Finset.univ fun J : Fin m → Fin k =>
@@ -322,7 +322,7 @@ theorem hasDerivAtAllLp_offProd_snd {x y : ℝ} (hxy : (x, y) ∈ openBox) (m n 
 
 include hGc in
 /-- **`∂_{A₁} offProd m 0 = offProd (m+1) 0`** in every `Lᵖ`, on the open box. -/
-theorem hasDerivAtAllLp_offProd_fst {x y : ℝ} (hxy : (x, y) ∈ openBox) (m : ℕ) :
+theorem hasDerivAtAllLp_offProd_fst [MomentScales d] {x y : ℝ} (hxy : (x, y) ∈ openBox) (m : ℕ) :
     HasDerivAtAllLp (isingLaw T hd : Measure (ℕ → ℝ))
       (fun s => offProd hT hR hG hB m 0 (s, y)) (offProd hT hR hG hB (m + 1) 0 (x, y)) x := by
   have hL : ∀ L : Fin 0 → Fin k, cnt L = fun _ => 0 := fun L => funext (cnt_zero L)
@@ -380,11 +380,12 @@ variable (hT : IsSuppDense T ρ) (hR : ∀ i, 1 ≤ R i) (hG : ∀ i, ContDiff �
   (hGc : ∀ i, HasCompactSupport (G0 i)) (hB : OffsetBox ρ G0 c a b R)
 
 /-- **The `(m, n)` offset derivative of the moved vector in `L⁴(ℂ)`.** -/
-noncomputable def offDer (m n : ℕ) (A : ℝ × ℝ) : Lp ℂ 4 (isingLaw T hd : Measure (ℕ → ℝ)) :=
+noncomputable def offDer [MomentScales d]
+    (m n : ℕ) (A : ℝ × ℝ) : Lp ℂ 4 (isingLaw T hd : Measure (ℕ → ℝ)) :=
   (((allLp_offProd hT hR hG hB m n A) 4).ofReal (K := ℂ)).toLp _
 
 include hGc in
-theorem offDer_dy {x y : ℝ} (hxy : (x, y) ∈ openBox) (m n : ℕ) :
+theorem offDer_dy [MomentScales d] {x y : ℝ} (hxy : (x, y) ∈ openBox) (m n : ℕ) :
     HasDerivAt (fun t => offDer (hd := hd) hT hR hG hB m n (x, t))
       (offDer hT hR hG hB m (n + 1) (x, y)) y := by
   have : Fact (1 ≤ ((4 : ℕ) : ℝ≥0∞)) := ⟨by norm_num⟩
@@ -393,7 +394,7 @@ theorem offDer_dy {x y : ℝ} (hxy : (x, y) ∈ openBox) (m n : ℕ) :
     (allLp_offProd hT hR hG hB m (n + 1) (x, y)) 4
 
 include hGc in
-theorem offDer_dx {x y : ℝ} (hxy : (x, y) ∈ openBox) (m : ℕ) :
+theorem offDer_dx [MomentScales d] {x y : ℝ} (hxy : (x, y) ∈ openBox) (m : ℕ) :
     HasDerivAt (fun s => offDer (hd := hd) hT hR hG hB m 0 (s, y))
       (offDer hT hR hG hB (m + 1) 0 (x, y)) x := by
   have : Fact (1 ≤ ((4 : ℕ) : ℝ≥0∞)) := ⟨by norm_num⟩
@@ -402,7 +403,7 @@ theorem offDer_dx {x y : ℝ} (hxy : (x, y) ∈ openBox) (m : ℕ) :
     (allLp_offProd hT hR hG hB (m + 1) 0 (x, y)) 4
 
 /-- `offDer 0 0 = u`. -/
-theorem offDer_zero_zero (A : ℝ × ℝ) :
+theorem offDer_zero_zero [MomentScales d] (A : ℝ × ℝ) :
     offDer (hd := hd) hT hR hG hB 0 0 A = offU hT hR hG hB A := by
   unfold offDer offU smearedProdL4
   refine MemLp.toLp_congr _ _ (Eventually.of_forall fun o => ?_)
@@ -423,7 +424,7 @@ theorem toLp_finsetSum {α E : Type*} [MeasurableSpace α] {μ : Measure α} [No
     rfl
 
 /-- `offDer` is a finite sum of `smearedProdL4` classes. -/
-theorem offDer_eq_sum (m n : ℕ) (A : ℝ × ℝ) :
+theorem offDer_eq_sum [MomentScales d] (m n : ℕ) (A : ℝ × ℝ) :
     offDer (hd := hd) hT hR hG hB m n A = ∑ J : Fin m → Fin k, ∑ L : Fin n → Fin k,
       smearedProdL4 hT hR (fun i => (offTest hG hB (cnt J i) (cnt L i) i A).cont)
         (fun i => (offTest hG hB (cnt J i) (cnt L i) i A).half)
@@ -447,7 +448,8 @@ theorem offDer_eq_sum (m n : ℕ) (A : ℝ × ℝ) :
   rfl
 
 include hGc in
-theorem continuous_offDer (m n : ℕ) : Continuous (offDer (hd := hd) hT hR hG hB m n) := by
+theorem continuous_offDer [MomentScales d]
+    (m n : ℕ) : Continuous (offDer (hd := hd) hT hR hG hB m n) := by
   have e : offDer (hd := hd) hT hR hG hB m n = fun A => ∑ J : Fin m → Fin k,
       ∑ L : Fin n → Fin k,
       smearedProdL4 hT hR (fun i => (offTest hG hB (cnt J i) (cnt L i) i A).cont)
@@ -471,7 +473,7 @@ theorem offN_nonneg (d : ℕ) {k : ℕ} (R : Fin k → ℕ) {B : ℝ} (hB0 : 0 �
     (Finset.prod_nonneg fun i _ => mul_nonneg (momK_nonneg _ _ _) hB0)
 
 /-- One term is bounded by `∏ᵢ momK d (R i) (2^k·4) · B` in `L⁴`. -/
-theorem eLpNorm_offTerm_le {B : ℝ} (hB0 : 0 ≤ B)
+theorem eLpNorm_offTerm_le [MomentScales d] {B : ℝ} (hB0 : 0 ≤ B)
     (hBd : ∀ p ≤ 2, ∀ q ≤ 2, ∀ i z, |iterD a b p q (G0 i) z| ≤ B) {P Q : Fin k → ℕ}
     (hP : ∀ i, P i ≤ 2) (hQ : ∀ i, Q i ≤ 2) (A : ℝ × ℝ) :
     eLpNorm (offTerm hT hR hG hB P Q A) 4 (isingLaw T hd : Measure (ℕ → ℝ)) ≤
@@ -488,7 +490,7 @@ theorem eLpNorm_offTerm_le {B : ℝ} (hB0 : 0 ≤ B)
   exact eLpNorm_prod_le _ (fun i => aestronglyMeasurable_X hT (hR i) _) 4 (by norm_num) _ hX
 
 /-- **The uniform bound** `‖offDer m n A‖ ≤ offN` for `m, n ≤ 2`. -/
-theorem norm_offDer_le {B : ℝ} (hB0 : 0 ≤ B)
+theorem norm_offDer_le [MomentScales d] {B : ℝ} (hB0 : 0 ≤ B)
     (hBd : ∀ p ≤ 2, ∀ q ≤ 2, ∀ i z, |iterD a b p q (G0 i) z| ≤ B) {m n : ℕ} (hm : m ≤ 2)
     (hn : n ≤ 2) (A : ℝ × ℝ) : ‖offDer (hd := hd) hT hR hG hB m n A‖ ≤ offN d R B := by
   set P0 := ∏ i, (momK d (R i) ((2 ^ k * 4 : ℕ) : ℝ) * B)
@@ -708,7 +710,7 @@ variable (hT : IsSuppDense T ρ) (hR : ∀ i, 1 ≤ R i) (hG : ∀ i, ContDiff �
   (hGc : ∀ i, HasCompactSupport (G0 i)) (hB : OffsetBox ρ G0 c a b R)
 
 include hGc in
-theorem boxDerivs_offDer : BoxDerivs (offDer (hd := hd) hT hR hG hB) where
+theorem boxDerivs_offDer [MomentScales d] : BoxDerivs (offDer (hd := hd) hT hR hG hB) where
   dx i _ _ _ hxy := offDer_dx hT hR hG hGc hB hxy i
   dy i _ j _ _ _ hxy := offDer_dy hT hR hG hGc hB hxy i j
   cont i _ j _ := continuous_offDer hT hR hG hGc hB i j
@@ -720,7 +722,8 @@ base tests `G0` whose shifted supports stay admissible on the box (`OffsetBox`),
 every `|D_b^q D_a^p G0 i|` with `p, q ≤ 2`, the map `A ↦ χ(A) u(A)` has `OffsetDerivs` with bound
 `16 K² offN d R B`, `offN d R B = (k+1)⁴ ∏ᵢ momK d (R i) (2^k·4) · B`. The constant depends only on
 `K`, `B`, the box radii `R`, `k` and `d`. -/
-theorem offsetDerivs_offU {c₁ c₂ : ℕ → ℝ → ℝ} (hc₁ : Cutoff1 c₁) (hc₂ : Cutoff1 c₂) {K : ℝ}
+theorem offsetDerivs_offU [MomentScales d]
+    {c₁ c₂ : ℕ → ℝ → ℝ} (hc₁ : Cutoff1 c₁) (hc₂ : Cutoff1 c₂) {K : ℝ}
     (hK0 : 0 ≤ K) (hK₁ : ∀ i ≤ 2, ∀ x, |c₁ i x| ≤ K) (hK₂ : ∀ i ≤ 2, ∀ x, |c₂ i x| ≤ K)
     {B : ℝ} (hB0 : 0 ≤ B) (hBd : ∀ p ≤ 2, ∀ q ≤ 2, ∀ i z, |iterD a b p q (G0 i) z| ≤ B) :
     ∃ D : OffsetDerivs (fun A => (((c₁ 0 A.1 * c₂ 0 A.2 : ℝ)) : ℂ) •

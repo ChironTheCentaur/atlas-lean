@@ -40,7 +40,8 @@ info: 'StatMech.Ising.Scaling.SepExtension.extBand_ising' depends on axioms: [pr
 
 open StatMech.Ising.Scaling.AngularInduction in
 /-- For the 3D Ising density the fields need nothing but `EvenQBounded`. -/
-example {i j : Fin 3} (hij : i ≠ j) (hB : EvenQBounded hij isingS)
+example [StatMech.Ising.Scaling.MomentScales 3]
+    {i j : Fin 3} (hij : i ≠ j) (hB : EvenQBounded hij isingS)
     (A : PinnedInputs (by norm_num : 2 < 3) isingS hij) :
     PinnedInputs (by norm_num : 2 < 3) isingS hij :=
   { A with extConst := extConst_ising hij, extBand := extBand_ising hij hB }

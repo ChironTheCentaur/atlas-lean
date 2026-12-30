@@ -204,23 +204,25 @@ variable {T : TestFamily d} [hd' : Fact (2 < d)] {c : ChartMirror d}
   (F : FamilyReflection T c.real)
 
 /-- The reflection space of the half-space variables, in the `RS` spelling of the kernels. -/
-abbrev lawRS : Type :=
+abbrev lawRS [MomentScales d] : Type :=
   RS (lawRefl F.θ) (measurePreserving_lawRefl hd'.out F)
     (halfV (T := T) (posIdx T c.real) hd'.out)
 
 /-- The class of a half-space variable. -/
-noncomputable def halfCls : halfV (T := T) (posIdx T c.real) hd'.out →L[ℂ] lawRS F :=
+noncomputable def halfCls [MomentScales d]
+    : halfV (T := T) (posIdx T c.real) hd'.out →L[ℂ] lawRS F :=
   clsL (R := reflL2 (lawRefl F.θ) (measurePreserving_lawRefl hd'.out F))
 
 /-- The half-space variable of a family monomial. -/
-noncomputable def monoHalf {k : ℕ} (j : Fin k → ℕ) (hj : ∀ i, j i ∈ posIdx T c.real) :
+noncomputable def monoHalf [MomentScales d]
+    {k : ℕ} (j : Fin k → ℕ) (hj : ∀ i, j i ∈ posIdx T c.real) :
     halfV (T := T) (posIdx T c.real) hd'.out :=
   ⟨(memLp_monoFun hd'.out j).toLp _, monoFun_mem_halfV j hj⟩
 
 /-- **The action of the operator between the edges, read on moments** (Qiu `sec:two`: `P(s) U(v)`
 translates the right cluster): on classes of family monomials in the positive half,
 `𝓑([X_j], W [X_k]) = κ · M(f_j ∘ τ ++ f_k(· - w))`, for any box radii in which the tests fit. -/
-def MomentAct (W : lawRS F →L[ℂ] lawRS F) (κ : ℂ) (w : Fin d → ℝ) : Prop :=
+def MomentAct [MomentScales d] (W : lawRS F →L[ℂ] lawRS F) (κ : ℂ) (w : Fin d → ℝ) : Prop :=
   ∀ (k₁ k₂ : ℕ) (j₁ : Fin k₁ → ℕ) (j₂ : Fin k₂ → ℕ) (h₁ : ∀ i, j₁ i ∈ posIdx T c.real)
     (h₂ : ∀ i, j₂ i ∈ posIdx T c.real),
     (∀ i, SupportedIn (T.A (j₁ i) : ℝ) (T.f (j₁ i))) →
@@ -234,14 +236,14 @@ def MomentAct (W : lawRS F →L[ℂ] lawRS F) (κ : ℂ) (w : Fin d → ℝ) : P
 
 /-- A half-space variable approximated by family monomials **in the positive half**, with tests
 converging uniformly to `G`. -/
-def PosApprox {k : ℕ} (f : halfV (T := T) (posIdx T c.real) hd'.out)
+def PosApprox [MomentScales d] {k : ℕ} (f : halfV (T := T) (posIdx T c.real) hd'.out)
     (G : Fin k → (Fin d → ℝ) → ℝ) : Prop :=
   ∃ R : Fin k → ℕ, (∀ i, 1 ≤ R i) ∧
     ∃ a : MonoApprox T hd'.out id (f : Lp ℂ 2 (isingLaw T hd'.out : Measure (ℕ → ℝ))) G R,
       ∀ n i, a.j n i ∈ posIdx T c.real
 
 /-- The classes of the approximating monomials converge. -/
-theorem tendsto_halfCls_mono {k : ℕ} {f : halfV (T := T) (posIdx T c.real) hd'.out}
+theorem tendsto_halfCls_mono [MomentScales d] {k : ℕ} {f : halfV (T := T) (posIdx T c.real) hd'.out}
     {G : Fin k → (Fin d → ℝ) → ℝ} {R : Fin k → ℕ}
     (a : MonoApprox T hd'.out id (f : Lp ℂ 2 (isingLaw T hd'.out : Measure (ℕ → ℝ))) G R)
     (hp : ∀ n i, a.j n i ∈ posIdx T c.real) :
@@ -255,7 +257,8 @@ variable {F}
 /-- **The action passes to limits of monomials**: for `f₁, f₂` approximated by family monomials
 in the positive half with limiting tests `G₁, G₂`, `𝓑([f₁], W [f₂]) = κ · M(G₁ ∘ τ ++ G₂(· - w))`
 for some box radii in which the limiting tests fit. -/
-theorem MomentAct.pairing_eq_isingMoment {W : lawRS F →L[ℂ] lawRS F} {κ : ℂ} {w : Fin d → ℝ}
+theorem MomentAct.pairing_eq_isingMoment [MomentScales d]
+    {W : lawRS F →L[ℂ] lawRS F} {κ : ℂ} {w : Fin d → ℝ}
     (hW : MomentAct F W κ w) {k₁ k₂ : ℕ} {f₁ f₂ : halfV (T := T) (posIdx T c.real) hd'.out}
     {G₁ : Fin k₁ → (Fin d → ℝ) → ℝ} {G₂ : Fin k₂ → (Fin d → ℝ) → ℝ}
     (h₁ : PosApprox f₁ G₁) (h₂ : PosApprox f₂ G₂)
@@ -316,7 +319,8 @@ theorem MomentAct.pairing_eq_isingMoment {W : lawRS F →L[ℂ] lawRS F} {κ : �
 `sec:two`): with the tests of the two clusters kept in the positive half and the density read at
 the reflected left points and the translated right points,
 `𝓑([f₁], W [f₂]) = κ ∫ S(τ x', x'' + w) ∏ (G₁ ++ G₂)(x)`. -/
-theorem MomentAct.pairing_eq_integral {W : lawRS F →L[ℂ] lawRS F} {κ : ℂ} {w : Fin d → ℝ}
+theorem MomentAct.pairing_eq_integral [MomentScales d]
+    {W : lawRS F →L[ℂ] lawRS F} {κ : ℂ} {w : Fin d → ℝ}
     (hW : MomentAct F W κ w) {k₁ k₂ : ℕ} {f₁ f₂ : halfV (T := T) (posIdx T c.real) hd'.out}
     {G₁ : Fin k₁ → (Fin d → ℝ) → ℝ} {G₂ : Fin k₂ → (Fin d → ℝ) → ℝ}
     (h₁ : PosApprox f₁ G₁) (h₂ : PosApprox f₂ G₂)

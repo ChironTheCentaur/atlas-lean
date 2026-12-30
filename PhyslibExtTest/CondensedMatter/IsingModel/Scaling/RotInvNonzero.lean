@@ -13,7 +13,7 @@ public import Mathlib
 /-!
 # Tests for `Scaling.RotInvNonzero`
 
-Axiom audit of 2 declarations (standard axioms only), and a consequence: the rotated moment is
+Axiom audit of 3 declarations (standard axioms only), and a consequence: the rotated moment is
 positive too.
 -/
 
@@ -31,9 +31,16 @@ info: 'StatMech.Ising.Scaling.Law.TwoSep.momentRotInv_ising3_nonzero' depends on
 -/
 #guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.Law.TwoSep.momentRotInv_ising3_nonzero
 
-open StatMech.Ising.Scaling.Transfer in
-/-- For every orthogonal matrix the rotated two-point moment is positive. -/
-example : ∃ t : Fin 2 → (Fin 3 → ℝ) → ℝ, (∀ i, Continuous (t i)) ∧
+/--
+info: 'StatMech.Ising.Scaling.Law.TwoSep.momentRotInv_ising3_nonzero_of_spread' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.Law.TwoSep.momentRotInv_ising3_nonzero_of_spread
+
+open StatMech.Ising.Scaling StatMech.Ising.Scaling.Transfer in
+/-- For every orthogonal matrix the rotated two-point moment is positive, along the chosen spread
+scales. -/
+example : letI : MomentScales 3 := spreadScales (by norm_num)
+    ∃ t : Fin 2 → (Fin 3 → ℝ) → ℝ, (∀ i, Continuous (t i)) ∧
     (∃ δ > 0, ∀ i i', i ≠ i' → ∀ y y', t i y ≠ 0 → t i' y' ≠ 0 → δ ≤ dist y y') ∧
     ∀ O : Matrix (Fin 3) (Fin 3) ℝ, IsOrth O →
       0 < isingMoment (by norm_num : 2 < 3) 2 (fun _ => 18)

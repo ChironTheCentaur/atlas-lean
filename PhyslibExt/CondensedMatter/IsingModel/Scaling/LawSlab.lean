@@ -136,7 +136,7 @@ variable {P}
 
 /-- **Reflection positivity of the limit law** for bounded continuous real functions of the
 half-space coordinates. -/
-theorem lawRefl_nonneg_real (hd : 2 < d) (F : FamilyReflection T ρ)
+theorem lawRefl_nonneg_real [MomentScales d] (hd : 2 < d) (F : FamilyReflection T ρ)
     (hP : ∀ j ∈ P, ∀ z, T.f j z ≠ 0 → 0 ≤ ρ.L z) (h : (↥P → ℝ) → ℝ) (hc : Continuous h)
     {C : ℝ} (hC : ∀ y, |h y| ≤ C) :
     0 ≤ ∫ x, h (restr P (lawRefl F.θ x)) * h (restr P x) ∂(isingLaw T hd : Measure (ℕ → ℝ)) := by
@@ -173,23 +173,24 @@ noncomputable def cylBCF : ((↥P → ℝ) →ᵇ ℂ) →ₗ[ℂ] ((ℕ → ℝ
   map_smul' _ _ := by ext; rfl
 
 /-- Cylinder functions of the half-space coordinates in `L²(law)`. -/
-noncomputable def cylL2 : ((↥P → ℝ) →ᵇ ℂ) →ₗ[ℂ] Lp ℂ 2 (isingLaw T hd : Measure (ℕ → ℝ)) :=
+noncomputable def cylL2 [MomentScales d]
+    : ((↥P → ℝ) →ᵇ ℂ) →ₗ[ℂ] Lp ℂ 2 (isingLaw T hd : Measure (ℕ → ℝ)) :=
   (BoundedContinuousFunction.toLp 2 (isingLaw T hd : Measure (ℕ → ℝ)) ℂ).toLinearMap ∘ₗ cylBCF P
 
-theorem coeFn_cylL2 (g : (↥P → ℝ) →ᵇ ℂ) :
+theorem coeFn_cylL2 [MomentScales d] (g : (↥P → ℝ) →ᵇ ℂ) :
     (cylL2 (T := T) P hd g : (ℕ → ℝ) → ℂ) =ᵐ[(isingLaw T hd : Measure (ℕ → ℝ))]
       fun x => g (restr P x) :=
   BoundedContinuousFunction.coeFn_toLp _ _ _ _
 
 /-- **The half-space variables**: the closed span in `L²(law)` of the bounded continuous functions
 of the coordinates `(x j)_{j ∈ P}`. -/
-noncomputable def halfV : Submodule ℂ (Lp ℂ 2 (isingLaw T hd : Measure (ℕ → ℝ))) :=
+noncomputable def halfV [MomentScales d] : Submodule ℂ (Lp ℂ 2 (isingLaw T hd : Measure (ℕ → ℝ))) :=
   (LinearMap.range (cylL2 (T := T) P hd)).topologicalClosure
 
 variable {hd P}
 
 /-- **Reflection positivity on cylinder functions** (complex: real and imaginary parts). -/
-theorem refl_cylL2_nonneg (F : FamilyReflection T ρ)
+theorem refl_cylL2_nonneg [MomentScales d] (F : FamilyReflection T ρ)
     (hP : ∀ j ∈ P, ∀ z, T.f j z ≠ 0 → 0 ≤ ρ.L z) (g : (↥P → ℝ) →ᵇ ℂ) :
     0 ≤ (⟪reflL2 (lawRefl F.θ) (measurePreserving_lawRefl hd F) (cylL2 (T := T) P hd g),
       cylL2 (T := T) P hd g⟫).re := by
@@ -242,7 +243,8 @@ theorem refl_cylL2_nonneg (F : FamilyReflection T ρ)
   exact add_nonneg (lawRefl_nonneg_real hd F hP _ hcr hbr) (lawRefl_nonneg_real hd F hP _ hci hbi)
 
 /-- **Reflection positivity of the law on the half-space variables.** -/
-theorem isRP_halfV (F : FamilyReflection T ρ) (hP : ∀ j ∈ P, ∀ z, T.f j z ≠ 0 → 0 ≤ ρ.L z) :
+theorem isRP_halfV [MomentScales d]
+    (F : FamilyReflection T ρ) (hP : ∀ j ∈ P, ∀ z, T.f j z ≠ 0 → 0 ≤ ρ.L z) :
     IsRP (reflL2 (lawRefl F.θ) (measurePreserving_lawRefl hd F)) (halfV (T := T) P hd) := by
   intro a ha
   have hcl : IsClosed {a : Lp ℂ 2 (isingLaw T hd : Measure (ℕ → ℝ)) |
@@ -258,7 +260,8 @@ theorem isRP_halfV (F : FamilyReflection T ρ) (hP : ∀ j ∈ P, ∀ z, T.f j z
   exact closure_minimal hsub hcl this
 
 /-- The `Fact` that `SlabInsertion.truncSlab` needs, for the half-space variables of the law. -/
-theorem fact_halfV (F : FamilyReflection T ρ) (hP : ∀ j ∈ P, ∀ z, T.f j z ≠ 0 → 0 ≤ ρ.L z) :
+theorem fact_halfV [MomentScales d]
+    (F : FamilyReflection T ρ) (hP : ∀ j ∈ P, ∀ z, T.f j z ≠ 0 → 0 ≤ ρ.L z) :
     Fact ((∀ x, reflL2 (lawRefl F.θ) (measurePreserving_lawRefl hd F)
       (reflL2 (lawRefl F.θ) (measurePreserving_lawRefl hd F) x) = x) ∧
       IsRP (reflL2 (lawRefl F.θ) (measurePreserving_lawRefl hd F)) (halfV (T := T) P hd)) :=
@@ -279,7 +282,8 @@ theorem restr_lawRefl (σ : ℕ → ℕ) (hσP : ∀ j ∈ P, σ j ∈ P) (x : �
 /-- **`hV` of `truncSlab`**: the insertion of a bounded continuous cylinder function `φ` of the
 half-space coordinates, with the index shift `x ↦ x ∘ σ` (`σ(P) ⊆ P`, measure-preserving), maps
 the half-space variables into themselves. -/
-theorem insertion_mem_halfV (φ : (↥P → ℝ) →ᵇ ℂ) (b : Lp ℂ ∞ (isingLaw T hd : Measure (ℕ → ℝ)))
+theorem insertion_mem_halfV [MomentScales d]
+    (φ : (↥P → ℝ) →ᵇ ℂ) (b : Lp ℂ ∞ (isingLaw T hd : Measure (ℕ → ℝ)))
     (hb : (b : (ℕ → ℝ) → ℂ) =ᵐ[(isingLaw T hd : Measure (ℕ → ℝ))] fun x => φ (restr P x))
     (σ : ℕ → ℕ) (hσP : ∀ j ∈ P, σ j ∈ P)
     (hσ : MeasurePreserving (lawRefl σ) (isingLaw T hd : Measure (ℕ → ℝ))
@@ -310,7 +314,8 @@ theorem insertion_mem_halfV (φ : (↥P → ℝ) →ᵇ ℂ) (b : Lp ℂ ∞ (is
 
 /-- **`hadj` of `truncSlab` for the law**: index maps `σ` (the shift) and `π` with
 `π ∘ θ ∘ σ = θ`; the reflected adjoint insertion is that of `b' = conj (b ∘ Θ ∘ ψ)`. -/
-theorem hadj_law (F : FamilyReflection T ρ) (b b' : Lp ℂ ∞ (isingLaw T hd : Measure (ℕ → ℝ)))
+theorem hadj_law [MomentScales d]
+    (F : FamilyReflection T ρ) (b b' : Lp ℂ ∞ (isingLaw T hd : Measure (ℕ → ℝ)))
     (σ π : ℕ → ℕ)
     (hσ : MeasurePreserving (lawRefl σ) (isingLaw T hd : Measure (ℕ → ℝ))
       (isingLaw T hd : Measure (ℕ → ℝ)))

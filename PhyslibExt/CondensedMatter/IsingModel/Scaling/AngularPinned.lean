@@ -430,7 +430,8 @@ theorem twoConfig_nonzero {i j k : Fin d} (hij : i ≠ j) (hki : k ≠ i) (hkj :
 
 /-- **The pinned angular inputs** for the plane `(i, j)`: `AngularInputs` for the Ising limit
 with Qiu's configurations and angular functions of the separated density `S`. -/
-abbrev PinnedInputs (hd : 2 < d) (S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ) {i j : Fin d}
+abbrev PinnedInputs [MomentScales d]
+    (hd : 2 < d) (S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ) {i j : Fin d}
     (hij : i ≠ j) : Prop :=
   AngularInputs (isingMoment hd) (coordRot hij) (fun m => OddConfig d m i j)
     (fun m => TwoConfig d m i j) (oddQ hij S) (evenQ hij S)
@@ -443,7 +444,7 @@ theorem boxIndep_of_isMomentLimit {φ : ℕ → ℕ} (hφ : Filter.Tendsto φ Fi
 
 /-- **Qiu's Theorem `thm:sep`** for the Ising limit, from the pinned inputs in every coordinate
 plane, for a separated density `S` of the limit at every order. -/
-theorem thm_sep_pinned (hd : 2 < d) (S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ)
+theorem thm_sep_pinned [MomentScales d] (hd : 2 < d) (S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ)
     (_hS : ∀ n, IsSepDensity hd n (S n))
     (A : ∀ (i j : Fin d) (hij : i ≠ j), PinnedInputs hd S hij) :
     ∀ k, MomentRotInvSep (isingMoment hd) k :=
@@ -453,7 +454,8 @@ theorem thm_sep_pinned (hd : 2 < d) (S : (n : ℕ) → (Fin n → Fin d → ℝ)
 
 /-- **Rotation invariance of the Ising limit** in the form of `LatticeDefect.MomentRotInv`
 (#1172), from the pinned inputs. -/
-theorem momentRotInv_all_pinned (hd : 2 < d) (S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ)
+theorem momentRotInv_all_pinned [MomentScales d]
+    (hd : 2 < d) (S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ)
     (hS : ∀ n, IsSepDensity hd n (S n))
     (A : ∀ (i j : Fin d) (hij : i ≠ j), PinnedInputs hd S hij) :
     ∀ k, MomentRotInv hd k :=

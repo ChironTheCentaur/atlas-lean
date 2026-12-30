@@ -13,7 +13,7 @@ public import Mathlib
 /-!
 # Tests for `Scaling.SeparatedMoment`
 
-Axiom audit of 5 declarations (standard axioms only), and the explicit bound `1/512` on `ℤ³`.
+Axiom audit of 6 declarations (standard axioms only), and the explicit bound `1/512` on `ℤ³`.
 -/
 
 @[expose] public section
@@ -45,12 +45,19 @@ info: 'StatMech.Ising.Scaling.Transfer.isingMoment_separated_pos' depends on axi
 -/
 #guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.Transfer.isingMoment_separated_pos
 
-open StatMech.Ising.Scaling.Transfer in
-/-- On `ℤ³` the bound is `1/512`. -/
-example {t : Fin 2 → (Fin 3 → ℝ) → ℝ} (ht : ∀ i, Continuous (t i)) (h0 : ∀ i y, 0 ≤ t i y)
+/--
+info: 'StatMech.Ising.Scaling.Transfer.fieldMoment_separated_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms StatMech.Ising.Scaling.Transfer.fieldMoment_separated_ge
+
+open Filter StatMech.Ising.Scaling StatMech.Ising.Scaling.Transfer in
+/-- On `ℤ³` the bound is `1/512`, for scales infinitely many of which are spread. -/
+example [MomentScales 3]
+    (hs : ∃ᶠ n in atTop, SpreadScale 3 (isingSubseq (by norm_num : 2 < 3) n))
+    {t : Fin 2 → (Fin 3 → ℝ) → ℝ} (ht : ∀ i, Continuous (t i)) (h0 : ∀ i y, 0 ≤ t i y)
     (hf : ∀ y, ‖y‖ ≤ 1 / 8 → t 0 y = 1) (hg : ∀ y, 3 / 4 ≤ ‖y‖ → ‖y‖ ≤ 5 → t 1 y = 1) :
     (1 / 512 : ℝ) ≤ isingMoment (by norm_num : 2 < 3) 2 (fun _ => 6) t := by
-  have h := isingMoment_two_ge (by norm_num : 2 < 3) (A := fun _ => 6) (by norm_num)
+  have h := isingMoment_two_ge (by norm_num : 2 < 3) hs (A := fun _ => 6) (by norm_num)
     (by norm_num) ht h0 hf hg
   norm_num at h ⊢
   exact h

@@ -110,7 +110,7 @@ theorem continuous_combo {m : ℕ} (c : Fin m → ℝ) (a : Fin m → ℕ) :
 
 /-- **The sup-norm moment bound on the limit law** for a combination of family coordinates of one
 box radius. -/
-theorem lintegral_abs_combo_rpow_le {A : ℕ} {m : ℕ} (c : Fin m → ℝ) (a : Fin m → ℕ)
+theorem lintegral_abs_combo_rpow_le [MomentScales d] {A : ℕ} {m : ℕ} (c : Fin m → ℝ) (a : Fin m → ℕ)
     (hA : ∀ i, T.A (a i) = A) {ε : ℝ} (hε : 0 ≤ ε)
     (hsmall : ∀ z ∈ Law.cube d A, |∑ i, c i * T.f (a i) z| ≤ ε) {p : ℝ} (hp : 1 ≤ p) :
     ∫⁻ x, ENNReal.ofReal (|∑ i, c i * x (a i)| ^ p) ∂(isingLaw T hd : Measure (ℕ → ℝ)) ≤
@@ -138,7 +138,7 @@ theorem lintegral_abs_combo_rpow_le {A : ℕ} {m : ℕ} (c : Fin m → ℝ) (a :
   simpa [Finset.sum_apply, smul_eq_mul] using hsmall z hz
 
 /-- The same bound as an `Lᵖ` bound, `p` a natural number `≥ 1`. -/
-theorem eLpNorm_combo_le {A : ℕ} {m : ℕ} (c : Fin m → ℝ) (a : Fin m → ℕ)
+theorem eLpNorm_combo_le [MomentScales d] {A : ℕ} {m : ℕ} (c : Fin m → ℝ) (a : Fin m → ℕ)
     (hA : ∀ i, T.A (a i) = A) {ε : ℝ} (hε : 0 ≤ ε)
     (hsmall : ∀ z ∈ Law.cube d A, |∑ i, c i * T.f (a i) z| ≤ ε) {p : ℕ} (hp : 1 ≤ p) :
     eLpNorm (fun x : ℕ → ℝ => ∑ i, c i * x (a i)) p (isingLaw T hd : Measure (ℕ → ℝ)) ≤
@@ -162,7 +162,8 @@ theorem eLpNorm_combo_le {A : ℕ} {m : ℕ} (c : Fin m → ℝ) (a : Fin m → 
           ← Real.rpow_mul hKε, mul_one_div_cancel (by linarith), Real.rpow_one]
 
 /-- Two indices: `‖x_a - x_b‖_p ≤ K A p ε` once `|f_a - f_b| ≤ ε` on the cube. -/
-theorem eLpNorm_sub_eval_le {A : ℕ} {a b : ℕ} (ha : T.A a = A) (hb : T.A b = A) {ε : ℝ}
+theorem eLpNorm_sub_eval_le [MomentScales d]
+    {A : ℕ} {a b : ℕ} (ha : T.A a = A) (hb : T.A b = A) {ε : ℝ}
     (hε : 0 ≤ ε) (hsmall : ∀ z ∈ Law.cube d A, |T.f a z - T.f b z| ≤ ε) {p : ℕ} (hp : 1 ≤ p) :
     eLpNorm (fun x : ℕ → ℝ => x a - x b) p (isingLaw T hd : Measure (ℕ → ℝ)) ≤
       ENNReal.ofReal (momK d A p * ε) := by
@@ -172,7 +173,7 @@ theorem eLpNorm_sub_eval_le {A : ℕ} {a b : ℕ} (ha : T.A a = A) (hb : T.A b =
   simpa [Fin.sum_univ_two, sub_eq_add_neg] using h
 
 /-- Every family coordinate has every finite moment. -/
-theorem memLp_eval (j : ℕ) (p : ℕ) :
+theorem memLp_eval [MomentScales d] (j : ℕ) (p : ℕ) :
     MemLp (fun x : ℕ → ℝ => x j) p (isingLaw T hd : Measure (ℕ → ℝ)) := by
   rcases Nat.eq_zero_or_pos p with rfl | hp
   · simp only [Nat.cast_zero]
@@ -237,7 +238,8 @@ theorem sub_le_two_pow {g a b : ℝ} {n m : ℕ} (hn : |a - g| ≤ (1 / 2 : ℝ)
   rw [abs_sub_comm g b] at this
   linarith
 
-theorem tendsto_smeared (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 ≤ A) {g : (Fin d → ℝ) → ℝ}
+theorem tendsto_smeared [MomentScales d]
+    (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 ≤ A) {g : (Fin d → ℝ) → ℝ}
     (hg : Continuous g) (hs : ∀ z, g z ≠ 0 → 0 ≤ ρ.L z)
     (hsupp : SupportedIn (A : ℝ) g) :
     ∀ᵐ x ∂(isingLaw T hd : Measure (ℕ → ℝ)),
@@ -272,7 +274,7 @@ theorem tendsto_smeared (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 ≤ A) {g : (F
   filter_upwards [h] with x ⟨l, hl⟩
   exact hl.trans (by rw [smeared, hl.limUnder_eq])
 
-theorem aestronglyMeasurable_smeared (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 ≤ A)
+theorem aestronglyMeasurable_smeared [MomentScales d] (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 ≤ A)
     {g : (Fin d → ℝ) → ℝ} (hg : Continuous g) (hs : ∀ z, g z ≠ 0 → 0 ≤ ρ.L z)
     (hsupp : SupportedIn (A : ℝ) g) :
     AEStronglyMeasurable (smeared hT hA hg hs hsupp) (isingLaw T hd : Measure (ℕ → ℝ)) :=
@@ -282,7 +284,7 @@ theorem aestronglyMeasurable_smeared (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 �
 
 /-- **The characterisation of the smeared field**: `‖x_j - X(g)‖_p ≤ K A p ε` for every family
 index `j` of box radius `A` with `|f_j - g| ≤ ε` on the cube. -/
-theorem eLpNorm_sub_smeared_le (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 ≤ A)
+theorem eLpNorm_sub_smeared_le [MomentScales d] (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 ≤ A)
     {g : (Fin d → ℝ) → ℝ} (hg : Continuous g) (hs : ∀ z, g z ≠ 0 → 0 ≤ ρ.L z)
     (hsupp : SupportedIn (A : ℝ) g) {i : ℕ}
     (hi : T.A i = A) {ε : ℝ} (hε : 0 ≤ ε) (hsmall : ∀ z ∈ Law.cube d A, |T.f i z - g z| ≤ ε)
@@ -321,7 +323,7 @@ theorem eLpNorm_sub_smeared_le (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 ≤ A)
     _ = ENNReal.ofReal (momK d A p * ε) := htend.liminf_eq
 
 /-- The smeared field has every finite moment. -/
-theorem memLp_smeared (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 ≤ A)
+theorem memLp_smeared [MomentScales d] (hT : IsSuppDense T ρ) {A : ℕ} (hA : 1 ≤ A)
     {g : (Fin d → ℝ) → ℝ} (hg : Continuous g) (hs : ∀ z, g z ≠ 0 → 0 ≤ ρ.L z)
     (hsupp : SupportedIn (A : ℝ) g) (p : ℕ) :
     MemLp (smeared hT hA hg hs hsupp) p (isingLaw T hd : Measure (ℕ → ℝ)) := by

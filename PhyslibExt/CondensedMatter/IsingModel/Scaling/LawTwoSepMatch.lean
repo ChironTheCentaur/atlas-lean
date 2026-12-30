@@ -35,7 +35,7 @@ open StatMech.Ising.Scaling.Transfer StatMech.Ising.Scaling.Law.SepBlock
 variable {d : ℕ} {hd : 2 < d}
 
 /-- **A separated density read in another order of the slots** is a separated density. -/
-theorem isSepDensity_comp_equiv {k k' : ℕ}
+theorem isSepDensity_comp_equiv [MomentScales d] {k k' : ℕ}
     (e : Fin k ≃ Fin k') {S : (Fin k → Fin d → ℝ) → ℝ} (hS : IsSepDensity hd k S) :
     IsSepDensity hd k' (fun x => S (x ∘ e)) := by
   obtain rfl : k = k' := by simpa using Fintype.card_congr e
@@ -228,7 +228,8 @@ variable {i j : Fin d} {hd : 2 < d}
 `Q_r(θ)`, when the two blocks sit at `P.perp z + a`, `P.perp z + b`, the outer tests are Qiu's
 rotated groups around these points (the left one reflected), the transverse profiles are the planar
 masses of the centre tests, and the relative translation of the centres is `r R_θ e`. -/
-theorem sepConf_zero_eq_evenQr (hij : i ≠ j) {S₁ : (Fin ((1 + n) + (1 + n)) → Fin d → ℝ) → ℝ}
+theorem sepConf_zero_eq_evenQr [MomentScales d]
+    (hij : i ≠ j) {S₁ : (Fin ((1 + n) + (1 + n)) → Fin d → ℝ) → ℝ}
     (h₁ : IsSepDensity hd _ S₁) {S : (n : ℕ) → (Fin n → Fin d → ℝ) → ℝ}
     (h₂ : IsSepDensity hd _ (S (n + (2 + n)))) (c : TwoConfig d n i j)
     (hperp : Disjoint ((coordFrame hij).perp '' tsupport c.fm)

@@ -188,7 +188,7 @@ section Side
 variable {T : TestFamily d} [hd' : Fact (2 < d)] {c : ChartMirror d} {k : ℕ}
 
 /-- The transverse profile of an `EdgeTests` may be changed where the planar density vanishes. -/
-noncomputable def EdgeTests.withProfile {χ : ℝ × ℝ → ℝ}
+noncomputable def EdgeTests.withProfile [MomentScales d] {χ : ℝ × ℝ → ℝ}
     {g : ℤ × ℤ → ℝ × ℝ → LawSlab.halfV (T := T) (posIdx T c.real) hd'.out}
     (E : EdgeTests (T := T) (c := c) χ g k) (φ : (Fin d → ℝ) → ℝ)
     (h : ∀ z, E.amp (E.Q.pos z) ≠ 0 → E.φ z = φ z) : EdgeTests (T := T) (c := c) χ g k :=
@@ -203,7 +203,7 @@ noncomputable def EdgeTests.withProfile {χ : ℝ × ℝ → ℝ}
 /-- **The edge tests of one side are Qiu's** (`sec:two`): the block sits at `2h n + h A'`, the outer
 tests are the base tests at `2h n + h A`, and the transverse profile of the block is the planar mass
 of the centre test. `σ` is the reflection on the left side and the identity on the right side. -/
-structure IsQiuSide {χ : ℝ × ℝ → ℝ}
+structure IsQiuSide [MomentScales d] {χ : ℝ × ℝ → ℝ}
     {gE : ℤ × ℤ → ℝ × ℝ → LawSlab.halfV (T := T) (posIdx T c.real) hd'.out}
     (E : EdgeTests (T := T) (c := c) χ gE k) (P : PlanarFrame d) (e u : Fin d → ℝ) (h : ℝ)
     (σ : (Fin d → ℝ) → Fin d → ℝ) (ρ : ℝ × ℝ → ℝ) (f : (Fin d → ℝ) → ℝ)
@@ -220,6 +220,8 @@ structure IsQiuSide {χ : ℝ × ℝ → ℝ}
     E.G (RealAxisPairing.toPair p) i z = g i (σ (z - (2 * h) • e - E.Q.D p))
 
 namespace IsQiuSide
+
+variable [MomentScales d]
 
 variable {χ : ℝ × ℝ → ℝ}
   {gE : ℤ × ℤ → ℝ × ℝ → LawSlab.halfV (T := T) (posIdx T c.real) hd'.out}
@@ -273,12 +275,14 @@ end Side
 
 section Clusters
 
+variable [MomentScales d]
+
 variable {i j : Fin d} {T : TestFamily d} [hd' : Fact (2 < d)] {c : ChartMirror d}
   {χm χp : ℝ × ℝ → ℝ} {gm gp : ℤ × ℤ → ℝ × ℝ → LawSlab.halfV (T := T) (posIdx T c.real) hd'.out}
   {Em : EdgeTests (T := T) (c := c) χm gm n} {Ep : EdgeTests (T := T) (c := c) χp gp n}
   {hij : i ≠ j} {cfg : TwoConfig d n i j} {Fr : ShiftFrame c.real} {h θ r : ℝ}
 
-omit hd' in
+omit hd' [MomentScales d] in
 /-- The planar vector of a relative position is small with `h`. -/
 theorem norm_planar_le {e u : Fin d → ℝ} (hh : 0 ≤ h) {a b M : ℝ} (ha : |a| ≤ M) (hb : |b| ≤ M) :
     ‖h • (a • e + b • u)‖ ≤ M * h * (‖e‖ + ‖u‖) := by
