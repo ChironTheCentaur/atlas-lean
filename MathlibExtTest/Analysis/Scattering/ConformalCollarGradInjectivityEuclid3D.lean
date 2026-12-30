@@ -50,8 +50,10 @@ example {r₀ ρ R : ℝ} (hρ : r₀ ≤ ρ) {h : E3 → ℝ} {w : E3 → E3} (
 
 /-! ## Twin: the linear rigidity theorem with every hypothesis proved -/
 
--- With the frozen Euclidean weight the named injectivity hypothesis is now a theorem, so BR-12c-2's
--- conclusion holds with no hypothesis at all. The weight is that of `f = 0`: flat and frozen only.
+-- With the frozen Euclidean weight the named injectivity hypothesis is now a theorem, so every
+-- hypothesis of BR-12c-2's theorem is discharged at `f = 0`. The conclusion `(fun _ => 0) z = 0` is
+-- true by `rfl`: this twin only shows that #1579's hypotheses can hold together (at `f = 0`), not
+-- any rigidity. The weight is that of `f = 0`: flat and frozen only.
 example : ∀ z ∈ outerShell3D (1 / 2) 1, (fun _ : E3 => (0 : ℝ)) z = 0 :=
   conditional_conformal_outer_shell_rigidity_linear_3D (by norm_num) (by norm_num) one_pos
     euclid_collarMetricBounds euclid_collarMetricBounds

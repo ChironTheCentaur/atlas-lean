@@ -242,7 +242,9 @@ theorem shellXRayVanishes_of_chordTransform_euclid {r₀ ρ R : ℝ} (hρ : r₀
 
 /-- **`CollarGradInjectivity` for the Euclidean metric with the frozen (free-flow) weight.**
 With `δ = (r_c - r₀) / 2` and `δ' = δ / 2`. This is the weight of the pair `(euclid3D, euclid3D)`,
-i.e. the case `f = 0` of BR-12c-2: FLAT AND FROZEN ONLY. -/
+i.e. the case `f = 0` of BR-12c-2: FLAT AND FROZEN ONLY. The collar depth `δ` is macroscopic (half
+the way down to `r₀`), since the whole shell X-ray is used; this is not a local, Stefanov–Uhlmann–
+Vasy-style instance with small `δ`. -/
 theorem collarGradInjectivity_euclid {r₀ R : ℝ} (hr₀ : 0 ≤ r₀) :
     CollarGradInjectivity euclid3D (fun _ _ _ => 0) (euclidChordFlow r₀ R).DΦ₂ r₀ R := by
   intro r_c hr
