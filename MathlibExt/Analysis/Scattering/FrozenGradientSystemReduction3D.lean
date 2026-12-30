@@ -11,7 +11,8 @@ public import Mathlib
 # The flat gradient system of the Stefanov–Uhlmann identity reduces to the X-ray transform
 
 For two conformal metrics `g₂ = e^{2f} g₁` with the same lens data, the Stefanov–Uhlmann identity
-gives, on every ray `γ`, the exactly linear equation `∫ A_γ(s) ∇f(γ(s)) ds = 0` in `ℝ⁶`, with
+gives, on every ray `γ`, the equation `∫ A_γ(s) ∇f(γ(s)) ds = 0` in `ℝ⁶`. It is linear in `∇f`
+once the weight is fixed (the weight itself depends on `f` through the flow of `g₂`), with
 weight `A_γ(s) = ∂_vΦ₂(γ(s), γ'(s); t_γ − s) ∘ P_{γ'(s)}` and `P_v w = ‖v‖² w − 2 ⟪w, v⟫ v`.
 Its velocity block is `∫ (P + E') ∇f`. This file treats the FROZEN FLAT MODEL of that block:
 straight lines in `ℝ³`, the exact weight `P_d` (no error `E'`), and Schwartz `f`.
@@ -33,11 +34,16 @@ straight lines in `ℝ³`, the exact weight `P_d` (no error `E'`), and Schwartz 
 * It does NOT prove the named per-pair injectivity hypothesis of BR-12c-2 for any metric. The
   curved version needs the weight to be `C¹` across rays (moving `∇_⊥` from `f` onto the weight),
   the box comparison and the inner-edge weight: rungs S3-S9 there.
+* SCHWARTZ ONLY: `f : 𝓢(ℝ³, ℂ)`. The class the per-pair hypothesis uses (`C¹` with compact
+  support) is NOT covered; compactly supported smooth `f` are (they are Schwartz).
 * Only the velocity block is used; the position block `∫ (t − s) P ∇f` is not needed here.
 
 ## References
 
 No mathematical novelty is claimed: this is the Fourier slice theorem.
+
+* F. Natterer, *The Mathematics of Computerized Tomography*, Wiley/Teubner 1986, Thm II.1.1
+  (projection-slice theorem); S. Helgason, *The Radon Transform*, 2nd ed., Birkhäuser 1999.
 
 * P. Stefanov, G. Uhlmann, A. Vasy, *Boundary rigidity with partial data*, J. Amer. Math. Soc.
   29 (2016), 299–332 (the conformal case and the weighted gradient transform).
