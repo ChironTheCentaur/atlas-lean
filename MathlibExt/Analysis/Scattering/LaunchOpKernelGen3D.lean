@@ -24,6 +24,14 @@ invertible frame `A`, the frozen launch operator of #1549 is a kernel operator:
   circle and `|A⁻¹ (y - z)_h| ≤ T`, then `y - z` is in `InCone s` (the cone of #1601) with
   `s = 1 + frobSq(A⁻¹) (S + b T)²`, `frobSq` the squared Frobenius norm. The bound needs `T`: the
   height `l t + α t²` of a launch grows like `t²`, so no cone holds without a range cut.
+  `S` must be the support radius of `ψ` (the same `S` as in a hypothesis `ψ l = 0` for
+  `|l| ≥ S` downstream). The kernel itself has a Gaussian tail in the launch distance and is not
+  range-limited: a consumer needs either a box localisation giving `T` or a separate tail bound.
+
+The class covers chords `z + (t A e_θ, l t + α(θ) t²)` exactly, with no vertical tilt: a tilt
+`w(θ) t` in the height would shift `ψ(l)` to `ψ(l - w)` and is not covered here. In the global
+cap chart the frozen chord has no tilt, and `β` is only used on the unit circle, so a quadratic
+form `β(x, y) = q(A (x, y))` is fine.
 
 The polar change of variables and the forward/backward split are copied from #1573
 (`FlatCapRescalingToLaunchOp3D`), generalised from `α ≡ 1/2` to any continuous bend. #1573's
