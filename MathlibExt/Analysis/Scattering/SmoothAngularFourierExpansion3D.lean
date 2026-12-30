@@ -45,6 +45,10 @@ says) and `∂ᵥ c_{k,m} = c_{k,m}[∂ᵥ b]`, which with `norm_sum_boxCoeff_le
 gradient bound; B-2c, cut-off real modes on all `s ∈ ℝ` (a series in `s` is `2P`-periodic, so
 `#1542`'s `φ_k` need a cut-off `ρ(s)`), the partial sums `T_N` in `#1542`'s headline and their
 limit.
+Real modes (review of `#1554`, F1): `#1542` takes real `c` and `φ`; the modes here are complex.
+For real `b`, `c_{-k,-m} = conj c_{k,m}`, so pairing `(k,m)` with `(-k,-m)` gives
+`2 Re c · cos(kθ + πms/P) - 2 Im c · sin(kθ + πms/P)`: real modes with `|φ| ≤ 1`, and the `O(L)`
+sum at most doubles. B-2c can use this, or `#1542` can be generalized to complex coefficients.
 This file imports only Mathlib and does not touch `#1542`'s operators.
 Mathematics classical (Fourier series on the torus); first formalization here as far as we know.
 
@@ -213,7 +217,9 @@ theorem boxCoeff_swap {g : ℝ → ℝ → ℂ} (hg : Continuous fun q : ℝ × 
 
 /-- A function on `ℝ × ℝ` (`θ`, `s`) with the derivatives the decay bound uses, `2π`-periodic in
 `θ` to first order and `2P`-periodic in `s` to first order (for an amplitude supported in
-`|s| < P`, the `s`-conditions say only that it vanishes to first order at `s = ±P`). Fields:
+`|s| < P`, the `s`-conditions say only that it vanishes to first order at `s = ±P`; for `#1542`'s
+amplitude, supported in `s ∈ [-2S, 2S]`, this holds only after
+B-2c's cut-off in `s`). Fields:
 `gt = ∂θ g`, `gtt = ∂θ² g`, `gs = ∂s g`, `gss = ∂s² g`, `gtts = ∂s ∂θ² g`, `gttss = ∂s² ∂θ² g`. -/
 structure BoxSmooth (P : ℝ) (g : ℝ → ℝ → ℂ) where
   /-- `∂θ g`. -/
