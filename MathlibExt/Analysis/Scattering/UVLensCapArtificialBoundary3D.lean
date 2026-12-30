@@ -38,7 +38,8 @@ Write `D = capDepth x₀ d r η` for the depth `(‖z + d x₀‖² - ((1 + d) r
   `exists_capDepth_nonpos_of_not_cone` shows that for lines the cone condition is exact.
 * `shell_xray_injective_of_lensCap`: if at every `x₀` SOME cap has `LensCapInjectivity`, the X-ray
   transform of the shell is injective on the class. The size of the cap may depend on `x₀` in any
-  way; compactness of the spheres does the rest (`OuterShellLocalToGlobalLayerPeeling3D`).
+  way; compactness of the spheres does the rest (`OuterShellLocalToGlobalLayerPeeling3D`). This is
+  the layer-stripping corollary of Uhlmann–Vasy (Section 1), for spheres.
 
 ## What this means for the local step, and what is not proved
 
@@ -46,10 +47,15 @@ Write `D = capDepth x₀ d r η` for the depth `(‖z + d x₀‖² - ((1 + d) r
 (`lensCapInjectivity_nonneg`), which is elementary and only shows that the definitions fit together.
 The globalisation needs no uniform constants, but the local step does have to deal with the
 artificial boundary: the admissible slopes at `z` are of size `√(D(z))` and shrink to `0` at the
-lower face. So the data do not control a normal operator with one slope cut-off on the whole cap,
-such as a cut-off version of the frozen operators with a fixed Gaussian weight. Uhlmann and Vasy let
-the slope cut-off scale with the depth and conjugate by an exponential weight that degenerates at
-the artificial boundary; that analysis is not in this file.
+lower face. A normal operator on the cap with one unscaled slope cut-off `|s| ≤ S` uses rays that
+leave through the lower face, so the data do not control it. Uhlmann and Vasy let the slope cut-off
+scale with the depth and conjugate by an exponential weight that degenerates at the artificial
+boundary. Frozen front-face models, in which the slope variable is already the scaled one, are
+consistent with that choice, but the comparison of such a model with the operator on the cap, in
+scattering variables and down to the lower face, is not in this file.
+
+The conditions of `CollarMetricBounds` on the whole ball only ask that `g` extends to a symmetric
+`C¹` family of forms below radius `r₀`. The values there play no role: all chords stay in the shell.
 
 The depth uses squared norms, so it is `ρ + η` times a positive factor for the defining function
 `ρ = ‖z + d x₀‖ - (1 + d) r`. Geodesics are those of `ShellGeodesicOn`, on any time interval.
@@ -59,7 +65,8 @@ The depth uses squared norms, so it is `ρ + η` times a positive factor for the
 No mathematical novelty is claimed.
 
 * G. Uhlmann, A. Vasy, *The inverse problem for the local geodesic ray transform*,
-  Invent. Math. 205 (2016), 83–120 (the cap and the artificial boundary, Section 2).
+  Invent. Math. 205 (2016), 83–120 (arXiv:1210.2084). The cap, the cone and
+  the layer-stripping corollary are in Section 1, the normal operator with its cut-off in Section 3.
 -/
 
 @[expose] public section
@@ -631,7 +638,12 @@ def ShellXRayVanishes (g : Form3D) (Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ) 
 
 /-- **The local hypothesis: injectivity on one lens cap.** For `f ∈ 𝓕`, continuous on the shell and
 zero outside radius `r`: if the TRUNCATED function `1_cap f` integrates to zero over the chords that
-are in the admissible cone at some time in the cap, then `f = 0` on the cap. -/
+are in the admissible cone at some time in the cap, then `f = 0` on the cap.
+
+This is not proved here, except for `f ≥ 0`. For SMOOTH `g` and thin caps it is what the proof of
+Uhlmann–Vasy's main theorem gives for this defining function; the theorem itself says that some
+defining function works. For metrics that are only `C^{1,1}`, as allowed here, it is not known from
+their work. -/
 def LensCapInjectivity (g : Form3D) (Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ) (r₀ R κ : ℝ)
     (𝓕 : Set (E3 → ℝ)) (x₀ : E3) (d r η : ℝ) : Prop :=
   ∀ f ∈ 𝓕, ContinuousOn f (outerShell3D r₀ R) → (∀ z ∈ outerShell3D r₀ R, r < ‖z‖ → f z = 0) →
