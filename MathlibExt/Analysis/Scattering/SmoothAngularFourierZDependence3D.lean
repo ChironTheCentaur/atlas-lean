@@ -35,7 +35,12 @@ Not done here (released on `#1554`): wiring into `#1542`'s `weak_lineDeriv_factO
 `HasTemperateGrowth` coefficients (`C^∞` in `z`, which `C¹_z` data cannot give), real `c` and `φ`
 (pair `(k, m)` with `(-k, -m)` for real `b`, `#1554` review F1), and a cut-off in `s` (B-2c). The
 convergence `T_S → T` proved here is that of the amplitude and of its gradient, not of `#1542`'s
-operator. Mathematics classical (differentiation under the integral, mean value theorem).
+operator. The `O(L)` bound holds only on `‖z - z₀‖ ≤ L` (it grows like `‖z - z₀‖` outside), while
+`#1542`'s coefficient and gradient bounds are global in `z`: wiring also needs a cut-off `χ_L(z)`,
+which adds `O(1/L) · O(L) = O(1)` to the gradient constant (`#1563` review F1). `C^∞` in `z` is
+cheap: mollifying in `z` at a scale much smaller than `L` keeps every sup bound used here, since
+convolution does not increase sup norms. Mathematics classical (differentiation under the
+integral, mean value theorem).
 -/
 
 @[expose] public section
