@@ -9,9 +9,49 @@ public import MathlibExt.Analysis.Scattering.GeodesicFlowC2Dependence3D
 public import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 
 /-!
-# Geodesic Taylor form, exponential map and kernel split (BR-11a-2)
+# Geodesic Taylor form and the exponential map near the zero section (BR-11a-2, rung 1)
 
-(header filled in below)
+For a `C³` coercive metric `g`, `BR-11a-1` (`GeodesicFlowC2Dependence3D`) shows that a geodesic
+family `φ (x, v) t = (γ t, γ' t)` depends `C²` on `((x, v), t)`. This file turns that into the
+local geometry the curved X-ray kernel needs.
+
+## Main definitions
+
+* `hadamardG A q t = ∫₀¹ (1 - s) A q (s t) ds`, and `geodesicG g φ = hadamardG (sprayAlong g φ)`,
+  with `sprayAlong g φ q s = Γ(γ_q s, γ_q' s)`.
+* `IsGeodesicFamily g W C S δ T φ P`: the hypotheses of `contDiffOn_geodesic_flow`, bundled,
+  plus `T > 1`.
+* `expMap g φ (z, w) = z + w + expG g φ (z, w)` with `expG g φ p = geodesicG g φ p 1`: the
+  time-one position, and `expPair g φ (z, w) = (z, exp_z w)`.
+
+## Main results
+
+* `taylor_two`, `integral_remainder_eq`, `contDiffOn_hadamardG`: second-order Taylor formula with
+  Hadamard remainder; the remainder coefficient of a `Cⁿ` family is `Cⁿ`.
+* `geodesic_taylor`, `contDiffOn_geodesicG`: `γ_{(x, v)}(t) = x + t v + t² G((x, v), t)` with `G`
+  `C²` on `P × (-T, T)`.
+* `christoffel_smul`, `exists_christoffel_sq_bound`: the spray is quadratic in the velocity,
+  `‖Γ(x, v)‖ ≤ B ‖v‖²` over a compact set of base points.
+* `IsGeodesicFamily.flow_zero` (rest points stay put, by uniqueness), `dist_flow_le` (Gronwall).
+* `IsGeodesicFamily.exists_expG_bound`, `hasFDerivAt_expG_zero`: `‖expG (z, w)‖ ≤ c ‖w‖²`, so
+  `expPair` has derivative `(a, b) ↦ (a, a + b)` on the zero section.
+* `IsGeodesicFamily.exists_expPair_inverse`: `expPair` is a local `C²` diffeomorphism from a
+  neighbourhood of `(z₀, 0)` onto a neighbourhood of `(z₀, z₀)` (inverse function theorem).
+* `IsGeodesicFamily.exists_expInv`: the inverse `ψ` near the diagonal is `C²`, with
+  `‖ψ (z, y) - (y - z)‖ ≤ C ‖y - z‖²` and `‖ψ (z, y)‖ ≤ 2 ‖y - z‖`.
+
+## Not in this file
+
+* The Jacobian expansion and the kernel split `b(z, ω) |z - y|⁻² + c_diag(z, y) |z - y|⁻²`
+  (`BR-11a-2` rung 2).
+* The integral identity from the curved ray form to the kernel form (released).
+* Uniformity in `z₀`: every statement is local at one base point; compactness covers.
+* Symmetry of `g` is not assumed; only for symmetric `g` is this the Riemannian exponential map.
+
+## References
+
+* M. do Carmo, *Riemannian Geometry*, Birkhäuser 1992, Chapter 3 (the exponential map).
+* P. Hartman, *Ordinary Differential Equations*, 2nd ed., SIAM 2002, Chapter V.
 -/
 
 @[expose] public section
