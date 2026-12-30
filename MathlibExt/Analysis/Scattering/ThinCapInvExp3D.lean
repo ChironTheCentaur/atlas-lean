@@ -11,7 +11,24 @@ public import MathlibExt.Analysis.Scattering.ThinCapDefs3D
 /-!
 # Small bounds for the exponential map at a point where the metric is flat to first order (A2)
 
-WORK IN PROGRESS (thin-cap route, piece A2).
+Piece `A2` of the thin-cap route (`ThinCapDefs3D`). Let `φ` be a geodesic family of a `C³`
+metric `g` with `Dg(x₁) = 0` and `(x₁, 0)` in its launch domain. Then:
+
+* `exists_christoffel_cubic`, `exists_expG_cubic`: `‖Γ(x, v)‖ ≤ B ‖x - x₁‖ ‖v‖²`, so
+  `‖expG q‖ ≤ c ‖q - (x₁, 0)‖³`;
+* `hasFDerivAt_zero_of_cubic`, `fderiv_fderiv_eq_zero_of_cubic`: a `C²` map that is cubic at a
+  point has zero second derivative there;
+* `exists_expG_small`: for every `ε > 0`, near `(x₁, 0)`, `‖D expG (z, w)‖ ≤ ε ‖w‖` and
+  `‖expG (z, w)‖ ≤ ε ‖w‖²`;
+* `exists_inv_small`: the inverse exponential map `ψ` satisfies the bounds of `SmallInvExp`;
+* `exists_a2_data`: everything `A2Statement` asks for besides the family itself, including
+  `AmpBounds` for the inverse Jacobian `1 / det D_w exp`, equal to `1` on the diagonal;
+* `a2_of_familyNearRest`: `FamilyNearRest → A2Statement`.
+
+## Not in this file
+
+* `FamilyNearRest`: a geodesic family on `ℝ³` of a `C³` metric whose launch domain contains
+  `(x₁, 0)`. Nothing in the tree builds one for a curved metric yet.
 -/
 
 @[expose] public section
@@ -76,7 +93,8 @@ theorem fderiv_fderiv_eq_zero_of_cubic {f : E → F} {x : E} {c r : ℝ} (hf : C
   -- the diagonal values vanish, first for short vectors
   have hshort : ∀ w : E, ‖w‖ < ε' → f'' w w = 0 := by
     intro w hw
-    have hv : x + (0 : E) ∈ interior (ball x ε') := by rw [hint, add_zero]; exact mem_ball_self ε'pos
+    have hv : x + (0 : E) ∈ interior (ball x ε') := by
+      rw [hint, add_zero]; exact mem_ball_self ε'pos
     have hw' : x + (0 : E) + w ∈ interior (ball x ε') := by
       rw [hint]; simpa [dist_eq_norm] using hw
     have hT := (convex_ball x ε').taylor_approx_two_segment hfs (mem_ball_self ε'pos) hxs hv hw'
