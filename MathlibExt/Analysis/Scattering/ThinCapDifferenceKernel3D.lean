@@ -282,4 +282,92 @@ theorem norm_chart_sub_ge {h : ℝ} (hh : 0 < h) (O : E3 ≃ₗᵢ[ℝ] E3) (x�
   rw [norm_chart_sub_sq hh]; nlinarith [sq_nonneg (inner ℝ (z + d • x₁) (y - z) / h +
     ‖y - z‖ ^ 2 / (2 * h))]
 
+
+/-! ## `P3`: the size of the bracket -/
+
+/-- `|‖V‖⁻² - ‖Δ‖⁻²| ≤ 10 ε ‖Δ‖ · ‖Δ‖⁻²` and `‖V‖⁻² ≤ 4 ‖Δ‖⁻²` when `‖V - Δ‖ ≤ ε‖Δ‖²`,
+`ε ‖Δ‖ ≤ 1/2`. -/
+theorem inv_norm_sq_err {V W : E3} {ε : ℝ} (hW : W ≠ 0) (hV : ‖V - W‖ ≤ ε * ‖W‖ ^ 2)
+    (hε : ε * ‖W‖ ≤ 1 / 2) :
+    (‖V‖ ^ 2)⁻¹ ≤ 4 * (‖W‖ ^ 2)⁻¹ ∧
+      |(‖V‖ ^ 2)⁻¹ - (‖W‖ ^ 2)⁻¹| ≤ 10 * ε * ‖W‖ * (‖W‖ ^ 2)⁻¹ := by
+  have hn : 0 < ‖W‖ := norm_pos_iff.2 hW
+  have h1 : ‖V - W‖ ≤ ‖W‖ / 2 := by
+    calc ‖V - W‖ ≤ ε * ‖W‖ ^ 2 := hV
+      _ = (ε * ‖W‖) * ‖W‖ := by ring
+      _ ≤ 1 / 2 * ‖W‖ := by gcongr
+      _ = ‖W‖ / 2 := by ring
+  have hlo : ‖W‖ / 2 ≤ ‖V‖ := by have := norm_ge_sub V W; linarith
+  have hhi : ‖V‖ ≤ 3 / 2 * ‖W‖ := by have := norm_le_insert' V W; linarith
+  have hVp : 0 < ‖V‖ := by linarith
+  have hd : |‖W‖ - ‖V‖| ≤ ε * ‖W‖ ^ 2 := by
+    rw [abs_sub_comm]; exact (abs_norm_sub_norm_le V W).trans hV
+  refine ⟨?_, ?_⟩
+  · rw [inv_le_comm₀ (by positivity) (by positivity), mul_inv, inv_inv]
+    nlinarith
+  · have e : (‖V‖ ^ 2)⁻¹ - (‖W‖ ^ 2)⁻¹ =
+        (‖W‖ - ‖V‖) * (‖W‖ + ‖V‖) / (‖V‖ ^ 2 * ‖W‖ ^ 2) := by field_simp; ring
+    rw [e, abs_div, abs_mul, abs_of_pos (by positivity : 0 < ‖W‖ + ‖V‖),
+      abs_of_pos (by positivity : 0 < ‖V‖ ^ 2 * ‖W‖ ^ 2), div_le_iff₀ (by positivity)]
+    have hε0 : 0 ≤ ε :=
+      (mul_nonneg_iff_of_pos_right (by positivity)).1 ((norm_nonneg _).trans hV)
+    have key : |‖W‖ - ‖V‖| * (‖W‖ + ‖V‖) ≤ ε * ‖W‖ ^ 2 * (5 / 2 * ‖W‖) :=
+      mul_le_mul hd (by linarith) (by positivity) (by positivity)
+    have hV2 : ‖W‖ ^ 2 / 4 ≤ ‖V‖ ^ 2 := by nlinarith
+    calc |‖W‖ - ‖V‖| * (‖W‖ + ‖V‖) ≤ ε * ‖W‖ ^ 2 * (5 / 2 * ‖W‖) := key
+      _ = 10 * ε * ‖W‖ * (‖W‖ ^ 2)⁻¹ * (‖W‖ ^ 2 / 4 * ‖W‖ ^ 2) := by field_simp; ring
+      _ ≤ 10 * ε * ‖W‖ * (‖W‖ ^ 2)⁻¹ * (‖V‖ ^ 2 * ‖W‖ ^ 2) := by gcongr
+
+
+/-- **The bracket, size**: with `G = gaussCut χ` bounded by `1` and `LG`-Lipschitz,
+`|sheet(V, J) - sheet(Δ, a)|` is at most
+`‖Δ‖⁻² (4 LG |s' - s| (|a| + CJ‖Δ‖) + 10 ε‖Δ‖ (|a| + CJ‖Δ‖) + CJ‖Δ‖)`. -/
+theorem abs_sheetKer_sub_le {χ : ℝ → ℝ} {x₁ : E3} {d h ε LG CJ a J : ℝ} {z y V : E3}
+    (hzy : z ≠ y) (hV : ‖V - (y - z)‖ ≤ ε * ‖y - z‖ ^ 2) (hε : ε * ‖y - z‖ ≤ 1 / 2)
+    (hJ : |J - a| ≤ CJ * ‖y - z‖) (hG1 : ∀ l, |gaussCut χ l| ≤ 1)
+    (hGL : ∀ l l', |gaussCut χ l - gaussCut χ l'| ≤ LG * |l - l'|) :
+    |sheetKer χ x₁ d h z V J - sheetKer χ x₁ d h z (y - z) a| ≤
+      (‖y - z‖ ^ 2)⁻¹ * (4 * LG * |slope x₁ d h z V - slope x₁ d h z (y - z)| *
+        (|a| + CJ * ‖y - z‖) + 10 * ε * ‖y - z‖ * (|a| + CJ * ‖y - z‖) + CJ * ‖y - z‖) := by
+  have hΔ : y - z ≠ 0 := sub_ne_zero.2 hzy.symm
+  obtain ⟨hinv, herr⟩ := inv_norm_sq_err hΔ hV hε
+  set s' := slope x₁ d h z V
+  set s := slope x₁ d h z (y - z)
+  set iV := (‖V‖ ^ 2)⁻¹
+  set iW := (‖y - z‖ ^ 2)⁻¹
+  have hiV : 0 ≤ iV := by positivity
+  have hiW : 0 ≤ iW := by positivity
+  have hJa : |J| ≤ |a| + CJ * ‖y - z‖ := by
+    have := abs_sub_abs_le_abs_sub J a; linarith
+  have hLG : 0 ≤ LG := by
+    have h := hGL 1 0; norm_num at h; linarith [abs_nonneg (gaussCut χ 1 - gaussCut χ 0)]
+  have e : sheetKer χ x₁ d h z V J - sheetKer χ x₁ d h z (y - z) a =
+      (gaussCut χ s' - gaussCut χ s) * iV * J + gaussCut χ s * (iV - iW) * J +
+        gaussCut χ s * iW * (J - a) := by
+    simp only [sheetKer, s', s, iV, iW]; ring
+  rw [e]
+  have t1 : |(gaussCut χ s' - gaussCut χ s) * iV * J| ≤
+      iW * (4 * LG * |s' - s| * (|a| + CJ * ‖y - z‖)) := by
+    rw [abs_mul, abs_mul, abs_of_nonneg hiV]
+    calc |gaussCut χ s' - gaussCut χ s| * iV * |J|
+        ≤ (LG * |s' - s|) * (4 * iW) * (|a| + CJ * ‖y - z‖) :=
+          mul_le_mul (mul_le_mul (hGL _ _) hinv hiV (by positivity)) hJa (abs_nonneg _)
+            (by positivity)
+      _ = iW * (4 * LG * |s' - s| * (|a| + CJ * ‖y - z‖)) := by ring
+  have t2 : |gaussCut χ s * (iV - iW) * J| ≤ iW * (10 * ε * ‖y - z‖ * (|a| + CJ * ‖y - z‖)) := by
+    rw [abs_mul, abs_mul]
+    have h0 : 0 ≤ 10 * ε * ‖y - z‖ * iW := (abs_nonneg _).trans herr
+    calc |gaussCut χ s| * |iV - iW| * |J| ≤ 1 * (10 * ε * ‖y - z‖ * iW) * (|a| + CJ * ‖y - z‖) :=
+          mul_le_mul (mul_le_mul (hG1 _) herr (abs_nonneg _) zero_le_one) hJa (abs_nonneg _)
+            (by positivity)
+      _ = iW * (10 * ε * ‖y - z‖ * (|a| + CJ * ‖y - z‖)) := by ring
+  have t3 : |gaussCut χ s * iW * (J - a)| ≤ iW * (CJ * ‖y - z‖) := by
+    rw [abs_mul, abs_mul, abs_of_nonneg hiW]
+    calc |gaussCut χ s| * iW * |J - a| ≤ 1 * iW * (CJ * ‖y - z‖) :=
+          mul_le_mul (mul_le_mul_of_nonneg_right (hG1 _) hiW) hJ (abs_nonneg _) (by positivity)
+      _ = iW * (CJ * ‖y - z‖) := by ring
+  calc _ ≤ |(gaussCut χ s' - gaussCut χ s) * iV * J| + |gaussCut χ s * (iV - iW) * J| +
+        |gaussCut χ s * iW * (J - a)| := abs_add_three _ _ _
+    _ ≤ _ := by linarith
+
 end MathlibExt.Analysis.Scattering.ThinCapDifferenceKernel3D
