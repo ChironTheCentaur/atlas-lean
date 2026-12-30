@@ -52,8 +52,10 @@ powers of `h`.
 
 The partition is the grid `gridChi` of side-`M` cubes in `ζ`, composed with the chart. Its
 gradient bound is `O(1/M)` in `ζ`, uniformly in `h`, so the summing constant stays bounded. The
-defect is `O(1/M²)` (`BoxCommutatorTranslationKernel3D`, #1581, for translation-invariant
-kernels). So `ε ≤ c / Cov` holds once `M` is large. #1581's constants grow like `√λ`, so `M` has
+defect should be `O(1/M²)`. Even the flat kernel is not translation-invariant in the global chart,
+since the chart's frame varies with `ζ`. So #1581 (`BoxCommutatorTranslationKernel3D`) covers only
+the frozen part of each box, and the rest needs a curved-minus-frozen bound weighted by
+`(Δχ)²`. So `ε ≤ c / Cov` holds once `M` is large. #1581's constants grow like `√λ`, so `M` has
 to grow like `λ^{1/4}`. All of this concerns the hypotheses only: the theorems here are stated for
 an abstract `N` and an abstract partition.
 
