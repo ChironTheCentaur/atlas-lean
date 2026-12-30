@@ -38,8 +38,11 @@ Schwartz inputs; both are weak-form bounds that still have to be extended to `L�
 `∫ w² |𝓕(R u)|² ≤ (ε‖u‖)²`); extending #1535's coercivity from Schwartz functions to `L²`; the
 pairing `(∫ u φ)² ≤ ‖u‖²_{H^{-1/2}} ‖φ‖²_{H¹}` and the wiring into #1541's `LensCapCoercivity`.
 Even all of these would give a conditional statement: the curved-minus-frozen identification
-(B-4 / BR-9b-2b) and the comparison of the front-face models with the cap in scattering
-variables (#1538, #1541) are missing. Mathematics classical (Plancherel, Fourier multipliers);
+(B-4 / BR-9b-2b), the comparison of the front-face models with the cap in scattering
+variables (#1538, #1541) and the secant-slope versus launch-slope comparison (#1541 follow-up,
+#1545) are missing. Note also that a symmetric `R` defined on all of `L²` is automatically
+bounded (Hellinger-Toeplitz), so the remainder must first be shown to be `L²`-bounded before it
+can be used here. Mathematics classical (Plancherel, Fourier multipliers);
 first formalization here.
 -/
 
@@ -253,7 +256,11 @@ theorem tendsto_integral_trunc (hw : Measurable w) (ha : 0 < a) (hwa : ∀ ξ, a
     rw [min_eq_left this]
 
 /-- **The `N → ∞` limit: the half-Sobolev bound.** If `‖Λ_N R u‖ ≤ ε ‖u‖` for every truncation
-`N ≥ a`, then `|⟨R f, f⟩| ≤ ε ∫ |𝓕 f|² / w`, i.e. `ε ‖f‖²` in the `H^{-1/2}` norm of the weight. -/
+`N ≥ a`, then `|⟨R f, f⟩| ≤ ε ∫ |𝓕 f|² / w`, i.e. `ε ‖f‖²` in the `H^{-1/2}` norm of the weight.
+
+The hypothesis is not a substitute for the natural one: by monotone convergence in `N` it is
+equivalent to `∫ w² |𝓕(R u)|² ≤ (ε ‖u‖)²`, i.e. `R : L² → H¹_w` with norm `ε`. The direction
+used in practice is `trunc_bound_of_weighted`; the converse is not formalized here. -/
 theorem norm_inner_le_halfSobolev (hw : Measurable w) (ha : 0 < a) (hwa : ∀ ξ, a ≤ w ξ)
     (R : L2 →ₗ[ℂ] L2) (hR : ∀ u v, ⟪R u, v⟫ = ⟪u, R v⟫) {ε : ℝ} (hε : 0 ≤ ε)
     (hRN : ∀ (N : ℝ) (haN : a ≤ N) u,
