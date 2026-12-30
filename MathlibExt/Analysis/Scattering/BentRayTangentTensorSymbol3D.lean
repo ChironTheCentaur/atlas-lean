@@ -9,7 +9,7 @@ public import Mathlib
 public import MathlibExt.Analysis.Scattering.LaunchCutoffTensorSymbolEllipticity3D
 
 /-!
-# The bent-ray (tangent) 2-tensor symbol: the plain penalty fails at `ξ = 0` (BR-10f T1)
+# The bent-ray (tangent) 2-tensor symbol: a sum of squares, and the plain penalty fails (BR-10f T1)
 
 #1572 (`LaunchCutoffTensorSymbolEllipticity3D`) studies a CHORD model. The true frozen
 bent-ray tensor symbol contracts `H` with the ray's TANGENTS at its two ends. The ray
@@ -24,6 +24,10 @@ are `D₋ = (A e_θ, s - α t)` and `D₊ = (A e_θ, s + α t)`, and the symbol 
   `Q_tan(0, e₁ ⊗ e₃ + e₃ ⊗ e₁) = 0`.
 * `not_tangent_lower`: hence the BR-10f inequality posed for the tangent symbol,
   `c / √(1 + ‖ξ‖²) · ‖H‖²_F ≤ Re Q_tan(ξ, H) + ‖H ξ‖² / (1 + ‖ξ‖²)^{3/2}`, holds for NO `c > 0`.
+* `BendBounds.tangentBpSymbol_one_eq`: with `ψ ≡ 1` (the Gaussian part), the integral is absolutely
+  convergent and `Q_tan(ξ, H) = ∫_0^{2π} |G(θ)|² / (2 α(θ)) dθ` with the explicit
+  `G(θ) = ∫ e^{-l²/(4α)} e^{2πi (l η(θ)/(2α) + l² ξ₃/(4α))} ⟨H (A e_θ, l), (A e_θ, l)⟩ dl`,
+  `η(θ) = ⟨A e_θ, ξ'⟩` (`tanG`); so it is real and `≥ 0` (`tangentBpSymbol_one_re_nonneg`).
 
 ## Proof
 With `l∓ = s ∓ α t` the weight is `ψ(l₋) e^{-(l₋² + l₊²)/(4α)}`. The map
@@ -32,8 +36,13 @@ With `l∓ = s ∓ α t` the weight is `ψ(l₋) e^{-(l₋² + l₊²)/(4α)}`. 
 `H₀ = e₁ ⊗ e₃ + e₃ ⊗ e₁` the factor `⟨H₀ D₊, D₊⟩ = 2 (A e_θ)₁ l₊` is odd, so the integral is minus
 itself.
 
+For the identity: in `(l₋, l₊)` (Jacobian `2α`, `map_fibT`) the phase `t ⟨D_A, ξ⟩` is
+`φ(l₊) - φ(l₋)` with `φ(l) = l η/(2α) + l² ξ₃/(4α)`, so the integrand is `conj (g l₋) · g l₊`
+(`fiber_integrand_eq`) and the fibre integral factors (`integral_gpair`).
+
 ## Scope
-* Only the failure of the plain penalty is proved. The repair suggested by Stefanov–Uhlmann–Vasy
+* Positivity (`≥ 0`) is proved only for `ψ ≡ 1`; a STRICT lower bound is not proved here. Only the
+  failure of the plain penalty is proved. The repair suggested by Stefanov–Uhlmann–Vasy
   (J. Anal. Math. 136 (2018), arXiv:1410.5145, §3: the gauge term conjugated by `e^{-z x}`, i.e.
   `ξ` shifted by `i z` in the normal direction) is supported by floating-point quadrature only
   and is NOT proved here.
@@ -47,11 +56,13 @@ noncomputable section
 
 namespace MathlibExt.Analysis.Scattering.BentRayTangentTensorSymbol3D
 
-open MeasureTheory Real Set Filter Topology
+open MeasureTheory Real Set Filter Topology ComplexConjugate
 open MathlibExt.Analysis.Scattering.FixedLambdaFrozenScalarNormalEllipticity3D
 open MathlibExt.Analysis.Scattering.AugmentedSolenoidalTensorEllipticity3D
 open MathlibExt.Analysis.Scattering.FixedLambdaAnisoCutoffScalarNormal3D
 open MathlibExt.Analysis.Scattering.BasePointCutoffFrozenEllipticity3D
+open MathlibExt.Analysis.Scattering.LaunchCutoffTensorSymbolEllipticity3D
+open MathlibExt.Analysis.Scattering.AnisoCutoffTensorSymbolEllipticity3D
 
 /-! ## The tangents of the bent ray -/
 
@@ -209,5 +220,314 @@ theorem not_tangent_lower {α₀ α₁ : ℝ} {α : ℝ → ℝ} (hα : BendBoun
   rw [tangentBpSymbol_zero_shear hα, mulVecSq_shearH_zero, frob_shearH] at this
   simp at this
   linarith
+
+/-! ## The fibre identity: with `ψ ≡ 1` each `(s, t)` fibre is `|G|² / (2α)` -/
+
+/-- `(s, t) ↦ (l₋, l₊) = (s - a t, s + a t)`. -/
+def fibT (a : ℝ) : (ℝ × ℝ) →ₗ[ℝ] (ℝ × ℝ) :=
+  (LinearMap.fst ℝ ℝ ℝ - a • LinearMap.snd ℝ ℝ ℝ).prod
+    (LinearMap.fst ℝ ℝ ℝ + a • LinearMap.snd ℝ ℝ ℝ)
+
+theorem fibT_apply (a : ℝ) (q : ℝ × ℝ) : fibT a q = (q.1 - a * q.2, q.1 + a * q.2) := by
+  simp [fibT]
+
+theorem det_fibT (a : ℝ) : LinearMap.det (fibT a) = 2 * a := by
+  rw [← LinearMap.det_toMatrix (Module.Basis.finTwoProd ℝ), Matrix.det_fin_two]
+  simp [LinearMap.toMatrix_apply, fibT_apply, Module.Basis.finTwoProd]
+  ring
+
+theorem map_fibT {a : ℝ} (ha : 0 < a) :
+    Measure.map (fibT a) ((volume : Measure ℝ).prod volume) =
+      ENNReal.ofReal |(2 * a)⁻¹| • ((volume : Measure ℝ).prod volume) := by
+  have h := Measure.map_linearMap_addHaar_eq_smul_addHaar (μ := (volume : Measure (ℝ × ℝ)))
+    (f := fibT a) (by rw [det_fibT]; positivity)
+  rw [det_fibT] at h
+  simpa [Measure.volume_eq_prod] using h
+
+/-- `e^{-l²/(4a)} e^{2πi (l η/(2a) + l² ζ/(4a))} L(l)`. -/
+def gFun (a η ζ : ℝ) (L : ℝ → ℝ) (l : ℝ) : ℂ :=
+  Complex.exp (-(l ^ 2 / (4 * a) : ℝ) +
+      2 * π * Complex.I * ((l * η / (2 * a) + l ^ 2 * ζ / (4 * a) : ℝ)))
+    * (L l : ℂ)
+
+/-- The pointwise form behind `fiber_eq_sq`. -/
+theorem fiber_integrand_eq {a : ℝ} (ha : 0 < a) (η ζ : ℝ) (L : ℝ → ℝ) (q : ℝ × ℝ) :
+    (Real.exp (-(q.1 ^ 2 / (2 * a)) - a / 2 * q.2 ^ 2) : ℂ) *
+        Complex.exp (2 * π * Complex.I * ((q.2 * (η + q.1 * ζ) : ℝ))) *
+        ((L (q.1 - a * q.2) * L (q.1 + a * q.2) : ℝ) : ℂ) =
+      conj (gFun a η ζ L (fibT a q).1) * gFun a η ζ L (fibT a q).2 := by
+  rw [fibT_apply]
+  simp only [gFun, map_mul, ← Complex.exp_conj, Complex.conj_ofReal]
+  rw [Complex.ofReal_exp]
+  have ha' : (a : ℂ) ≠ 0 := by exact_mod_cast ha.ne'
+  calc _ = Complex.exp (((-(q.1 ^ 2 / (2 * a)) - a / 2 * q.2 ^ 2 : ℝ) : ℂ) +
+        2 * π * Complex.I * ((q.2 * (η + q.1 * ζ) : ℝ))) *
+        ((L (q.1 - a * q.2) : ℂ) * (L (q.1 + a * q.2) : ℂ)) := by
+          rw [Complex.exp_add]; push_cast; ring
+    _ = _ := by
+      rw [show ∀ x y z w : ℂ, Complex.exp x * z * (Complex.exp y * w) =
+        Complex.exp (x + y) * (z * w) from fun x y z w => by rw [Complex.exp_add]; ring]
+      congr 2
+      simp only [map_add, map_mul, map_neg, Complex.conj_ofReal, Complex.conj_I, map_ofNat]
+      push_cast
+      field_simp
+      ring
+
+theorem fiber_eq_sq {a : ℝ} (ha : 0 < a) (η ζ : ℝ) {L : ℝ → ℝ} (hL : Continuous L) :
+    ∫ q : ℝ × ℝ, (Real.exp (-(q.1 ^ 2 / (2 * a)) - a / 2 * q.2 ^ 2) : ℂ) *
+        Complex.exp (2 * π * Complex.I * ((q.2 * (η + q.1 * ζ) : ℝ))) *
+        ((L (q.1 - a * q.2) * L (q.1 + a * q.2) : ℝ) : ℂ) ∂(volume.prod volume) =
+      (((2 * a)⁻¹ * Complex.normSq (∫ l, gFun a η ζ L l)) : ℝ) := by
+  set Φ : ℝ × ℝ → ℂ := fun x => conj (gFun a η ζ L x.1) * gFun a η ζ L x.2 with hΦ
+  have hpt : ∀ q : ℝ × ℝ, (Real.exp (-(q.1 ^ 2 / (2 * a)) - a / 2 * q.2 ^ 2) : ℂ) *
+        Complex.exp (2 * π * Complex.I * ((q.2 * (η + q.1 * ζ) : ℝ))) *
+        ((L (q.1 - a * q.2) * L (q.1 + a * q.2) : ℝ) : ℂ) = Φ (fibT a q) :=
+    fiber_integrand_eq ha η ζ L
+  have hT : Continuous (fibT a) := LinearMap.continuous_of_finiteDimensional _
+  have hg : Continuous (gFun a η ζ L) := by unfold gFun; fun_prop
+  have hΦc : Continuous Φ := by
+    simp only [hΦ]; exact (Complex.continuous_conj.comp (hg.comp continuous_fst)).mul
+      (hg.comp continuous_snd)
+  calc _ = ∫ q : ℝ × ℝ, Φ (fibT a q) ∂(volume.prod volume) :=
+        integral_congr_ae (Filter.Eventually.of_forall hpt)
+    _ = ∫ x, Φ x ∂(Measure.map (fibT a) (volume.prod volume)) :=
+        (integral_map hT.measurable.aemeasurable hΦc.aestronglyMeasurable).symm
+    _ = _ := by
+        rw [map_fibT ha, integral_smul_measure, hΦ]
+        dsimp only
+        rw [integral_prod_mul (fun x => conj (gFun a η ζ L x)) (gFun a η ζ L), integral_conj,
+          ENNReal.toReal_ofReal (abs_nonneg _), abs_of_pos (by positivity), mul_comm (conj _),
+          Complex.mul_conj]
+        rw [Complex.real_smul]; push_cast; ring
+
+theorem integral_gpair {a : ℝ} (ha : 0 < a) {g : ℝ → ℂ} (hg : Continuous g) :
+    ∫ q : ℝ × ℝ, conj (g (fibT a q).1) * g (fibT a q).2 ∂(volume.prod volume) =
+      (((2 * a)⁻¹ * Complex.normSq (∫ l, g l)) : ℝ) := by
+  set Φ : ℝ × ℝ → ℂ := fun x => conj (g x.1) * g x.2 with hΦ
+  have hT : Continuous (fibT a) := LinearMap.continuous_of_finiteDimensional _
+  have hΦc : Continuous Φ :=
+    (Complex.continuous_conj.comp (hg.comp continuous_fst)).mul (hg.comp continuous_snd)
+  calc _ = ∫ q : ℝ × ℝ, Φ (fibT a q) ∂(volume.prod volume) := rfl
+    _ = ∫ x, Φ x ∂(Measure.map (fibT a) (volume.prod volume)) :=
+        (integral_map hT.measurable.aemeasurable hΦc.aestronglyMeasurable).symm
+    _ = _ := by
+        rw [map_fibT ha, integral_smul_measure, hΦ]
+        dsimp only
+        rw [integral_prod_mul (fun x => conj (g x)) g, integral_conj,
+          ENNReal.toReal_ofReal (abs_nonneg _), abs_of_pos (by positivity), mul_comm (conj _),
+          Complex.mul_conj]
+        rw [Complex.real_smul]; push_cast; ring
+
+theorem integral_norm_gpair {a : ℝ} (ha : 0 < a) {g : ℝ → ℂ} (hg : Continuous g) :
+    ∫ q : ℝ × ℝ, ‖conj (g (fibT a q).1) * g (fibT a q).2‖ ∂(volume.prod volume) =
+      (2 * a)⁻¹ * (∫ l, ‖g l‖) ^ 2 := by
+  set Ψ : ℝ × ℝ → ℝ := fun x => ‖g x.1‖ * ‖g x.2‖ with hΨ
+  have hT : Continuous (fibT a) := LinearMap.continuous_of_finiteDimensional _
+  have hΨc : Continuous Ψ := (hg.comp continuous_fst).norm.mul (hg.comp continuous_snd).norm
+  calc _ = ∫ q : ℝ × ℝ, Ψ (fibT a q) ∂(volume.prod volume) := by
+        congr 1; ext q; simp [hΨ]
+    _ = ∫ x, Ψ x ∂(Measure.map (fibT a) (volume.prod volume)) :=
+        (integral_map hT.measurable.aemeasurable hΨc.aestronglyMeasurable).symm
+    _ = _ := by
+        rw [map_fibT ha, integral_smul_measure, hΨ]
+        dsimp only
+        rw [integral_prod_mul (fun x => ‖g x‖) (fun x => ‖g x‖),
+          ENNReal.toReal_ofReal (abs_nonneg _), abs_of_pos (by positivity), smul_eq_mul, sq]
+
+theorem integrable_gpair {a : ℝ} (ha : 0 < a) {g : ℝ → ℂ} (hg : Continuous g)
+    (hgi : Integrable g) :
+    Integrable (fun q : ℝ × ℝ => conj (g (fibT a q).1) * g (fibT a q).2)
+      (volume.prod volume) := by
+  set Φ : ℝ × ℝ → ℂ := fun x => conj (g x.1) * g x.2 with hΦ
+  have hT : Continuous (fibT a) := LinearMap.continuous_of_finiteDimensional _
+  have hΦc : Continuous Φ :=
+    (Complex.continuous_conj.comp (hg.comp continuous_fst)).mul (hg.comp continuous_snd)
+  have hc : Integrable (fun x => conj (g x)) :=
+    hgi.norm.mono' (Complex.continuous_conj.comp hg).aestronglyMeasurable
+      (Eventually.of_forall fun x => by simp)
+  have hΦi : Integrable Φ (volume.prod volume) := hc.mul_prod hgi
+  have hm : Integrable Φ (Measure.map (fibT a) (volume.prod volume)) := by
+    rw [map_fibT ha]; exact hΦi.smul_measure ENNReal.ofReal_ne_top
+  exact (integrable_map_measure hΦc.aestronglyMeasurable hT.measurable.aemeasurable).1 hm
+
+/-- `‖g‖` is dominated by `K (G + l²) e^{-l²/(4a)}`. -/
+theorem norm_gFun_le {a : ℝ} (η ζ : ℝ) {L : ℝ → ℝ} {K G : ℝ} (hLb : ∀ l, |L l| ≤ K * (G + l ^ 2))
+    (l : ℝ) : ‖gFun a η ζ L l‖ ≤ K * (G + l ^ 2) * Real.exp (-(1 / (4 * a)) * l ^ 2) := by
+  have he : ‖Complex.exp (-(l ^ 2 / (4 * a) : ℝ) +
+      2 * π * Complex.I * ((l * η / (2 * a) + l ^ 2 * ζ / (4 * a) : ℝ)))‖ =
+      Real.exp (-(1 / (4 * a)) * l ^ 2) := by
+    rw [Complex.norm_exp]; congr 1
+    rw [Complex.add_re, Complex.neg_re, Complex.ofReal_re, Complex.re_mul_ofReal]
+    simp; ring
+  rw [gFun, norm_mul, he, Complex.norm_real, Real.norm_eq_abs, mul_comm]
+  exact mul_le_mul_of_nonneg_right (hLb l) (Real.exp_pos _).le
+
+theorem integrable_poly_gauss {b : ℝ} (hb : 0 < b) (K G : ℝ) :
+    Integrable fun l : ℝ => K * (G + l ^ 2) * Real.exp (-b * l ^ 2) := by
+  have h2 := integrable_rpow_mul_exp_neg_mul_sq hb (s := 2) (by norm_num)
+  simp only [Real.rpow_two] at h2
+  have h0 := integrable_exp_neg_mul_sq hb
+  have : (fun l : ℝ => K * (G + l ^ 2) * Real.exp (-b * l ^ 2)) =
+      fun l => (K * G) * Real.exp (-b * l ^ 2) + K * (l ^ 2 * Real.exp (-b * l ^ 2)) := by
+    ext l; ring
+  rw [this]
+  exact (h0.const_mul _).add (h2.const_mul _)
+
+theorem integrable_gFun {a : ℝ} (ha : 0 < a) (η ζ : ℝ) {L : ℝ → ℝ} (hL : Continuous L) {K G : ℝ}
+    (hLb : ∀ l, |L l| ≤ K * (G + l ^ 2)) : Integrable (gFun a η ζ L) := by
+  have hg : Continuous (gFun a η ζ L) := by unfold gFun; fun_prop
+  exact (integrable_poly_gauss (by positivity : 0 < 1 / (4 * a)) K G).mono'
+    hg.aestronglyMeasurable (Filter.Eventually.of_forall fun l => norm_gFun_le η ζ hLb l)
+
+/-! ## The tangent form with `ψ ≡ 1` is an angular average of squares -/
+
+/-- `⟨H D, D⟩` for `D = (A e_θ, l)`. -/
+def tanL (A : Matrix (Fin 2) (Fin 2) ℝ) (H : Matrix (Fin 3) (Fin 3) ℝ) (θ l : ℝ) : ℝ :=
+  bil H (anisoDir A θ l) (anisoDir A θ l)
+
+/-- `η(θ) = ⟨A e_θ, ξ'⟩`. -/
+def etaTh (A : Matrix (Fin 2) (Fin 2) ℝ) (ξ : E3) (θ : ℝ) : ℝ :=
+  etaX A ξ * Real.cos θ + etaY A ξ * Real.sin θ
+
+/-- `G(θ) = ∫ e^{-l²/(4α)} e^{2πi (l η(θ)/(2α) + l² ξ₃/(4α))} ⟨H (A e_θ, l), (A e_θ, l)⟩ dl`. -/
+def tanG (α : ℝ → ℝ) (A : Matrix (Fin 2) (Fin 2) ℝ) (ξ : E3) (H : Matrix (Fin 3) (Fin 3) ℝ)
+    (θ : ℝ) : ℂ :=
+  ∫ l, gFun (α θ) (etaTh A ξ θ) (ξ 2) (tanL A H θ) l
+
+theorem continuous_tanL (A : Matrix (Fin 2) (Fin 2) ℝ) (H : Matrix (Fin 3) (Fin 3) ℝ) (θ : ℝ) :
+    Continuous (tanL A H θ) :=
+  (continuous_bil H).comp ((continuous_anisoDir A).comp (continuous_const.prodMk continuous_id))
+
+theorem abs_tanL_le (A : Matrix (Fin 2) (Fin 2) ℝ) (H : Matrix (Fin 3) (Fin 3) ℝ) (θ l : ℝ) :
+    |tanL A H θ l| ≤ √(frob H) * (frobSq A + l ^ 2) := by
+  have h := tensorFactor_le A H θ l
+  have hY : 0 ≤ frobSq A + l ^ 2 := by unfold frobSq; positivity
+  have hs := Real.abs_le_sqrt (h := h)
+  rwa [Real.sqrt_mul (frob_nonneg H), Real.sqrt_sq hY] at hs
+
+/-- The `ψ ≡ 1` tangent integrand, written on the fibre `θ`. -/
+theorem tangentIntegrand_one_eq {α₀ α₁ : ℝ} {α : ℝ → ℝ} (hα : BendBounds α₀ α₁ α)
+    (A : Matrix (Fin 2) (Fin 2) ℝ) (ξ : E3) (H : Matrix (Fin 3) (Fin 3) ℝ) (θ : ℝ) (q : ℝ × ℝ) :
+    (bpWeight α (fun _ => 1) (θ, q) : ℂ) * genPhase (anisoDir A) ξ (θ, q) *
+        (tangentFactor α A H (θ, q) : ℂ) =
+      conj (gFun (α θ) (etaTh A ξ θ) (ξ 2) (tanL A H θ) (fibT (α θ) q).1) *
+        gFun (α θ) (etaTh A ξ θ) (ξ 2) (tanL A H θ) (fibT (α θ) q).2 := by
+  rw [← fiber_integrand_eq (hα.pos' θ)]
+  simp only [bpWeight, mul_one, genPhase, inner_anisoDir, tangentFactor, tanL, etaTh]
+  push_cast
+  ring_nf
+
+theorem continuous_gTh (α : ℝ → ℝ) (A : Matrix (Fin 2) (Fin 2) ℝ) (ξ : E3)
+    (H : Matrix (Fin 3) (Fin 3) ℝ) (θ : ℝ) :
+    Continuous (gFun (α θ) (etaTh A ξ θ) (ξ 2) (tanL A H θ)) := by
+  have h := continuous_tanL A H θ
+  unfold gFun; fun_prop
+
+namespace BendBounds
+
+variable {α₀ α₁ : ℝ} {α : ℝ → ℝ} (hα : BendBounds α₀ α₁ α)
+include hα
+
+theorem norm_gTh_le (A : Matrix (Fin 2) (Fin 2) ℝ) (ξ : E3) (H : Matrix (Fin 3) (Fin 3) ℝ)
+    (θ l : ℝ) : ‖gFun (α θ) (etaTh A ξ θ) (ξ 2) (tanL A H θ) l‖ ≤
+      √(frob H) * (frobSq A + l ^ 2) * Real.exp (-(1 / (4 * α₁)) * l ^ 2) := by
+  have h := norm_gFun_le (a := α θ) (etaTh A ξ θ) (ξ 2) (abs_tanL_le A H θ) l
+  have hp := hα.pos' θ
+  have hK : 0 ≤ √(frob H) * (frobSq A + l ^ 2) := by unfold frobSq; positivity
+  refine h.trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) hK)
+  have : 1 / (4 * α₁) ≤ 1 / (4 * α θ) :=
+    one_div_le_one_div_of_le (by positivity) (by linarith [hα.hi θ])
+  nlinarith [sq_nonneg l]
+
+/-- A bound for `∫ |g_θ|`, uniform in `θ`. -/
+def gBound (α₁ : ℝ) (A : Matrix (Fin 2) (Fin 2) ℝ) (H : Matrix (Fin 3) (Fin 3) ℝ) : ℝ :=
+  ∫ l, √(frob H) * (frobSq A + l ^ 2) * Real.exp (-(1 / (4 * α₁)) * l ^ 2)
+
+omit hα in
+theorem gBound_nonneg (A : Matrix (Fin 2) (Fin 2) ℝ) (H : Matrix (Fin 3) (Fin 3) ℝ) :
+    0 ≤ gBound α₁ A H :=
+  integral_nonneg fun l => by unfold frobSq; positivity
+
+theorem integral_norm_gTh_le (A : Matrix (Fin 2) (Fin 2) ℝ) (ξ : E3)
+    (H : Matrix (Fin 3) (Fin 3) ℝ) (θ : ℝ) :
+    ∫ l, ‖gFun (α θ) (etaTh A ξ θ) (ξ 2) (tanL A H θ) l‖ ≤ gBound α₁ A H := by
+  have hb := integrable_poly_gauss (by have := hα.pos₁; positivity : 0 < 1 / (4 * α₁))
+    (√(frob H)) (frobSq A)
+  have hgi := integrable_gFun (hα.pos' θ) (etaTh A ξ θ) (ξ 2) (continuous_tanL A H θ)
+    (abs_tanL_le A H θ)
+  exact integral_mono hgi.norm hb fun l => norm_gTh_le hα A ξ H θ l
+
+theorem continuous_tangentIntegrand {ψ : ℝ → ℝ} (hψ : Continuous ψ)
+    (A : Matrix (Fin 2) (Fin 2) ℝ) (ξ : E3) (H : Matrix (Fin 3) (Fin 3) ℝ) :
+    Continuous fun p : ℝ × ℝ × ℝ => (bpWeight α ψ p : ℂ) * genPhase (anisoDir A) ξ p *
+      (tangentFactor α A H p : ℂ) := by
+  have hc := hα.cont
+  have hD := continuous_anisoDir A
+  have hB := continuous_bil H
+  have hm : Continuous fun p : ℝ × ℝ × ℝ => (p.1, p.2.1 - α p.1 * p.2.2) := by fun_prop
+  have hp : Continuous fun p : ℝ × ℝ × ℝ => (p.1, p.2.1 + α p.1 * p.2.2) := by fun_prop
+  have hT : Continuous (tangentFactor α A H) :=
+    (hB.comp (hD.comp hm)).mul (hB.comp (hD.comp hp))
+  exact ((Complex.continuous_ofReal.comp (hα.continuous_bpWeight hψ)).mul
+    (continuous_genPhase hD ξ)).mul (Complex.continuous_ofReal.comp hT)
+
+theorem integrable_tangentIntegrand_one (A : Matrix (Fin 2) (Fin 2) ℝ) (ξ : E3)
+    (H : Matrix (Fin 3) (Fin 3) ℝ) :
+    Integrable (fun p : ℝ × ℝ × ℝ => (bpWeight α (fun _ => 1) p : ℂ) *
+      genPhase (anisoDir A) ξ p * (tangentFactor α A H p : ℂ)) paramMeasure := by
+  have hF := continuous_tangentIntegrand hα (continuous_const (y := (1 : ℝ))) A ξ H
+  unfold paramMeasure
+  rw [integrable_prod_iff hF.aestronglyMeasurable]
+  have hfib : ∀ θ, (fun q : ℝ × ℝ => (bpWeight α (fun _ => 1) (θ, q) : ℂ) *
+      genPhase (anisoDir A) ξ (θ, q) * (tangentFactor α A H (θ, q) : ℂ)) =
+      fun q => conj (gFun (α θ) (etaTh A ξ θ) (ξ 2) (tanL A H θ) (fibT (α θ) q).1) *
+        gFun (α θ) (etaTh A ξ θ) (ξ 2) (tanL A H θ) (fibT (α θ) q).2 :=
+    fun θ => funext fun q => tangentIntegrand_one_eq hα A ξ H θ q
+  refine ⟨Eventually.of_forall fun θ => ?_, ?_⟩
+  · rw [hfib θ]
+    exact integrable_gpair (hα.pos' θ) (continuous_gTh α A ξ H θ)
+      (integrable_gFun (hα.pos' θ) _ _ (continuous_tanL A H θ) (abs_tanL_le A H θ))
+  · refine (integrable_const ((2 * α₀)⁻¹ * gBound α₁ A H ^ 2)).mono'
+      hF.aestronglyMeasurable.norm.integral_prod_right' (Eventually.of_forall fun θ => ?_)
+    rw [Real.norm_of_nonneg (integral_nonneg fun _ => norm_nonneg _)]
+    simp_rw [tangentIntegrand_one_eq hα A ξ H θ]
+    rw [Measure.volume_eq_prod, integral_norm_gpair (hα.pos' θ) (continuous_gTh α A ξ H θ)]
+    have h1 := integral_norm_gTh_le hα A ξ H θ
+    have h0 : 0 ≤ ∫ l, ‖gFun (α θ) (etaTh A ξ θ) (ξ 2) (tanL A H θ) l‖ :=
+      integral_nonneg fun _ => norm_nonneg _
+    have hp := hα.pos' θ
+    have hi : (2 * α θ)⁻¹ ≤ (2 * α₀)⁻¹ :=
+      inv_anti₀ (by have := hα.pos; positivity) (by linarith [hα.lo θ])
+    exact mul_le_mul hi (pow_le_pow_left₀ h0 h1 2) (sq_nonneg _) (by have := hα.pos; positivity)
+
+/-- **With `ψ ≡ 1` the tangent form is an angular average of squares**:
+`Q_tan(ξ, H) = ∫_0^{2π} |G(θ)|² / (2 α(θ)) dθ`, `G` the explicit Gaussian integral `tanG`. -/
+theorem tangentBpSymbol_one_eq (A : Matrix (Fin 2) (Fin 2) ℝ) (ξ : E3)
+    (H : Matrix (Fin 3) (Fin 3) ℝ) :
+    tangentBpSymbol α (fun _ => 1) A ξ H =
+      ((∫ θ in Ioc 0 (2 * π), (2 * α θ)⁻¹ * Complex.normSq (tanG α A ξ H θ) : ℝ) : ℂ) := by
+  have hint := integrable_tangentIntegrand_one hα A ξ H
+  unfold tangentBpSymbol
+  unfold paramMeasure at hint ⊢
+  rw [integral_prod _ hint, ← integral_complex_ofReal]
+  refine integral_congr_ae (Eventually.of_forall fun θ => ?_)
+  simp only
+  rw [show (fun q : ℝ × ℝ => (bpWeight α (fun _ => 1) (θ, q) : ℂ) *
+      genPhase (anisoDir A) ξ (θ, q) * (tangentFactor α A H (θ, q) : ℂ)) =
+      fun q => conj (gFun (α θ) (etaTh A ξ θ) (ξ 2) (tanL A H θ) (fibT (α θ) q).1) *
+        gFun (α θ) (etaTh A ξ θ) (ξ 2) (tanL A H θ) (fibT (α θ) q).2 from
+    funext fun q => tangentIntegrand_one_eq hα A ξ H θ q]
+  exact integral_gpair (hα.pos' θ) (continuous_gTh α A ξ H θ)
+
+/-- Consequently, with `ψ ≡ 1` the tangent form is real and nonnegative. -/
+theorem tangentBpSymbol_one_re_nonneg (A : Matrix (Fin 2) (Fin 2) ℝ) (ξ : E3)
+    (H : Matrix (Fin 3) (Fin 3) ℝ) : 0 ≤ (tangentBpSymbol α (fun _ => 1) A ξ H).re ∧
+      (tangentBpSymbol α (fun _ => 1) A ξ H).im = 0 := by
+  rw [tangentBpSymbol_one_eq hα A ξ H, Complex.ofReal_re, Complex.ofReal_im]
+  refine ⟨setIntegral_nonneg measurableSet_Ioc fun θ _ => ?_, rfl⟩
+  have := hα.pos' θ
+  exact mul_nonneg (by positivity) (Complex.normSq_nonneg _)
+
+end BendBounds
 
 end MathlibExt.Analysis.Scattering.BentRayTangentTensorSymbol3D

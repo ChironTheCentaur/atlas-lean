@@ -26,44 +26,12 @@ info: 'MathlibExt.Analysis.Scattering.BentRayTangentTensorSymbol3D.hasDerivAt_be
 #print axioms hasDerivAt_bentCurve
 
 /--
-info: 'MathlibExt.Analysis.Scattering.BentRayTangentTensorSymbol3D.measurePreserving_fiber' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms measurePreserving_fiber
-
-/--
 info: 'MathlibExt.Analysis.Scattering.BentRayTangentTensorSymbol3D.measurePreserving_reflectPlus' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
 #print axioms measurePreserving_reflectPlus
-
-/--
-info: 'MathlibExt.Analysis.Scattering.BentRayTangentTensorSymbol3D.reflectPlus_reflectPlus' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms reflectPlus_reflectPlus
-
-/--
-info: 'MathlibExt.Analysis.Scattering.BentRayTangentTensorSymbol3D.bpWeight_reflectPlus' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms bpWeight_reflectPlus
-
-/--
-info: 'MathlibExt.Analysis.Scattering.BentRayTangentTensorSymbol3D.tangentFactor_shearH_reflectPlus' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms tangentFactor_shearH_reflectPlus
 
 /--
 info: 'MathlibExt.Analysis.Scattering.BentRayTangentTensorSymbol3D.tangentBpSymbol_zero_shear' depends on axioms: [propext,
@@ -81,6 +49,78 @@ info: 'MathlibExt.Analysis.Scattering.BentRayTangentTensorSymbol3D.not_tangent_l
 #guard_msgs in
 #print axioms not_tangent_lower
 
+/--
+info: 'MathlibExt.Analysis.Scattering.BentRayTangentTensorSymbol3D.det_fibT' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms det_fibT
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BentRayTangentTensorSymbol3D.map_fibT' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms map_fibT
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BentRayTangentTensorSymbol3D.fiber_integrand_eq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms fiber_integrand_eq
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BentRayTangentTensorSymbol3D.integral_gpair' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms integral_gpair
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BentRayTangentTensorSymbol3D.integrable_gpair' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms integrable_gpair
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BentRayTangentTensorSymbol3D.integrable_gFun' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms integrable_gFun
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BentRayTangentTensorSymbol3D.BendBounds.integrable_tangentIntegrand_one' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms BendBounds.integrable_tangentIntegrand_one
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BentRayTangentTensorSymbol3D.BendBounds.tangentBpSymbol_one_eq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms BendBounds.tangentBpSymbol_one_eq
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BentRayTangentTensorSymbol3D.BendBounds.tangentBpSymbol_one_re_nonneg' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms BendBounds.tangentBpSymbol_one_re_nonneg
+
 /-- The counterexample applies to a genuinely bent, non-constant bending and a shear frame. -/
 example : ¬ ∃ c > 0, ∀ (ξ : E3) (H : Matrix (Fin 3) (Fin 3) ℝ), H.IsSymm →
     c / √(1 + ‖ξ‖ ^ 2) * frob H ≤
@@ -93,3 +133,11 @@ example : ¬ ∃ c > 0, ∀ (ξ : E3) (H : Matrix (Fin 3) (Fin 3) ℝ), H.IsSymm
 
 /-- Control: the counterexample tensor is nonzero, so the failure is not vacuous. -/
 example : frob shearH = 2 := frob_shearH
+
+/-- The Gaussian part of the tangent form is nonnegative, for the same bending and frame. -/
+example (ξ : E3) (H : Matrix (Fin 3) (Fin 3) ℝ) :
+    0 ≤ (tangentBpSymbol (fun θ => 2 + Real.cos θ) (fun _ => 1) !![1, 1; 0, 2] ξ H).re := by
+  have hb : BendBounds 1 3 (fun θ => 2 + Real.cos θ) :=
+    ⟨one_pos, by fun_prop, fun θ => by linarith [neg_one_le_cos θ],
+      fun θ => by linarith [cos_le_one θ]⟩
+  exact (BendBounds.tangentBpSymbol_one_re_nonneg hb _ ξ H).1
