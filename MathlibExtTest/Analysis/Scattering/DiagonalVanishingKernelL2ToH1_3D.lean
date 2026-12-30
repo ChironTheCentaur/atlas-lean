@@ -142,6 +142,14 @@ info: 'MathlibExt.Analysis.Scattering.DiagonalVanishingKernelL2ToH1_3D.weak_fder
 #guard_msgs in
 #print axioms weak_fderiv_kernel_op
 
+/--
+info: 'MathlibExt.Analysis.Scattering.DiagonalVanishingKernelL2ToH1_3D.kernel_op_L2' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms kernel_op_L2
+
 /-! ### Controls -/
 
 /-- The polar integral at radius `1`: `∫_{|z|<1} |z|⁻² = 4π`. -/

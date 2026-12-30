@@ -21,6 +21,8 @@ with norm `O(L) ‖u‖`. Here:
 * `integral_kerE_fderiv`: integration by parts against the singular kernel, for each source
   point `y ∈ B_L` (mollify to `c/(|x-y|² + ε²)`, integrate by parts, `ε → 0` by dominated
   convergence);
+* `kernel_op_L2`: `|∫ (R u) w| ≤ 16πL² C₀ ‖u‖₂ ‖w‖₂` for `w ∈ L²` supported in `B_L`
+  (the `L²` part);
 * `weak_fderiv_kernel_op` (headline): for `φ ∈ C¹` supported in `B_L`,
   `∫ (R u) ∂ᵥφ = -∫ (Dᵥ u) φ` with `Dᵥ` the operator with kernel `∂ᵥ (c/|x-y|²)`, and
   `|∫ (R u) ∂ᵥφ| ≤ 8πL (C₁ + 2C₀) ‖v‖ ‖u‖₂ ‖φ‖₂`, i.e. the weak derivative of `R u` on `B_L`
@@ -32,9 +34,11 @@ This is piece A of BR-11b only: the part of the remainder whose amplitude vanish
 The real curved-minus-frozen remainder also has a variable-amplitude piece `b(x,ω) |x-y|⁻²` with
 `b = O(L)` that does NOT vanish on the diagonal; that is a variable Calderón–Zygmund kernel and
 needs cancellation, which this file does not provide (piece B). The remainder is also not
-symmetric, so the adjoint needs the same bound. Nothing here identifies the UV remainder with this
-form, and the fixed-slope cut-off of #1535/#1537 does not by itself feed the later collar step;
-this file is a standalone estimate, not the last step of the scalar ladder.
+symmetric, so the adjoint needs the same bound (for `R*` this also needs a bound on `∂_y c`).
+Nothing here identifies the UV remainder with this form. Standalone estimate: nothing here
+connects it to the cap of BR-11c; the comparison from the front-face models (#1535, #1537) to the
+cap, in scattering variables, is still missing (see #1538). The Schur constant `8πL` is not sharp
+(`4πL` is), which is harmless here.
 Mathematics classical (Schur test; kernels of type `|x-y|^{-2}` in `ℝ³`); first formalization here.
 -/
 
@@ -505,6 +509,28 @@ theorem integral_kerE_fderiv {c : E3 → E3 → ℝ} {c' : E3 → E3 → (E3 →
   refine tendsto_nhds_unique (hlimK.congr' ?_) hlimD.neg
   filter_upwards [self_mem_nhdsWithin] with ε hε
   exact hibp ε hε
+
+/-- **`L²` bound** of `R u(x) = ∫ c(x,y) |x-y|⁻² u(y) dy` on `B_L`, from `|c(x,y)| ≤ C₀ |x-y|`
+alone: tested against `w ∈ L²` supported in `B_L`, `|∫ (R u) w| ≤ 16πL² C₀ ‖u‖₂ ‖w‖₂`. -/
+theorem kernel_op_L2 {c : E3 → E3 → ℝ} {C₀ L : ℝ} (hL : 0 < L) (hC₀ : 0 ≤ C₀)
+    (hcc : Continuous (fun p : E3 × E3 => c p.1 p.2))
+    (h0 : ∀ x ∈ ball (0 : E3) L, ∀ y ∈ ball (0 : E3) L, |c x y| ≤ C₀ * ‖x - y‖)
+    {u w : E3 → ℝ} (hu : MemLp u 2) (hu0 : ∀ y ∉ ball (0 : E3) L, u y = 0)
+    (hw : MemLp w 2) (hw0 : ∀ x ∉ ball (0 : E3) L, w x = 0) :
+    |∫ x, (∫ y, kerE c 0 x y * u y) * w x| ≤
+      8 * π * L * (2 * L * C₀) * (√(∫ y, u y ^ 2) * √(∫ x, w x ^ 2)) := by
+  have hKm : AEStronglyMeasurable (fun p : E3 × E3 => kerE c 0 p.1 p.2) (volume.prod volume) := by
+    unfold kerE; exact (hcc.measurable.mul (by fun_prop)).aestronglyMeasurable
+  have S1 := schur_ball_invSq hL (by positivity : 0 ≤ 2 * L * C₀) hKm
+    (fun x hx y hy => by
+      have := abs_kerE_le (c := c) 0 hx hy hC₀ (h0 x hx y hy)
+      rwa [invSqProfile_of_mem_ball hx hy] at this) hu hw hu0 hw0
+  have e : ∫ x, (∫ y, kerE c 0 x y * u y) * w x =
+      ∫ p : E3 × E3, kerE c 0 p.1 p.2 * u p.2 * w p.1 ∂(volume.prod volume) := by
+    rw [integral_prod _ S1.1]
+    simp_rw [← integral_mul_const]
+  rw [e]
+  exact S1.2
 
 /-- **Weak `H¹` bound for kernels vanishing on the diagonal.** For
 `R u(x) = ∫ c(x,y) |x-y|⁻² u(y) dy` with `|c(x,y)| ≤ C₀ |x-y|` and `‖∂ₓ c‖ ≤ C₁` on
