@@ -114,7 +114,8 @@ def shellBoxRadius3D (rc Lr t : ℝ) : ℝ := √(rc ^ 2 + Lr / π * t)
 def shellBoxPoint3D (b : OrthonormalBasis (Fin 3) ℝ E3) (rc Lr L : ℝ) (y : Fin 3 → ℝ) : E3 :=
   capCoord L (y 1) • b 0 + capCoord L (y 2) • b 1 + √(shellBoxRadicand rc Lr L y) • b 2
 
-/-- **The inverse chart** `Ψ(z) = ((π / Lr)(‖z‖² - rc²), (2π / L)⟪b₀, z⟫ + π, (2π / L)⟪b₁, z⟫ + π)`. -/
+/-- **The inverse chart**
+`Ψ(z) = ((π / Lr)(‖z‖² - rc²), (2π / L)⟪b₀, z⟫ + π, (2π / L)⟪b₁, z⟫ + π)`. -/
 def shellBoxCoord3D (b : OrthonormalBasis (Fin 3) ℝ E3) (rc Lr L : ℝ) (z : E3) : Fin 3 → ℝ :=
   ![π / Lr * (‖z‖ ^ 2 - rc ^ 2), 2 * π / L * ⟪b 0, z⟫ + π, 2 * π / L * ⟪b 1, z⟫ + π]
 
@@ -342,7 +343,7 @@ theorem mem_shellBox3D_pole {r : ℝ} (hb : IsShellBoxAt rc Lr L r) :
     intro j _
     fin_cases j
     · have h1 : 0 < r ^ 2 - rc ^ 2 := by nlinarith [hb.rc_pos, hb.rc_lt]
-      refine ⟨by simp; positivity, ?_⟩
+      refine ⟨by simp only [Fin.zero_eta, Matrix.cons_val_zero]; positivity, ?_⟩
       simp only [Fin.zero_eta, Matrix.cons_val_zero]
       rw [div_mul_eq_mul_div, div_lt_iff₀ hLr]
       nlinarith [hb.lt_outer]
