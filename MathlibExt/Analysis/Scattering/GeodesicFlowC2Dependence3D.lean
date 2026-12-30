@@ -33,6 +33,9 @@ proves it is `C²`, jointly in launch data and time, when `g` is `C³` and `Dg` 
 
 ## Not in this file
 
+* Symmetry of `g`: the theorems do not assume it. Only for symmetric `g` is `geodesicField` the
+  geodesic equation of a Riemannian metric; for general coercive `g` it is just the spray built
+  from the Koszul term.
 * Existence of the geodesic family for a given `T` (the hypotheses take any family). For grazing
   data, existence is `BR-5`'s `exists_twoSided_grazing_geodesic_3D`.
 * The local exponential-map diffeomorphism and its Jacobian (`BR-11a-2`, held).

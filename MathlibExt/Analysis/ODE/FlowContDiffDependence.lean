@@ -15,8 +15,13 @@ Mathlib proves that a solution of a `Cⁿ` autonomous ODE is `Cⁿ` in time
 (`ODE.contDiffOn_enat_Icc_of_hasDerivWithinAt`) and Lipschitz in its initial point (Gronwall,
 `dist_le_of_trajectories_ODE_of_mem`). This file proves differentiability in the initial point,
 with the derivative given by the variational equation, and bootstraps it to `C²`, jointly in
-initial point and time. Everything is stated for a field `F : E → E` on a real Banach space, for
-an arbitrary family of solutions `φ q` (no particular construction of the flow is assumed).
+initial point and time. The core theorems (`contDiffOn_one_flow`, `contDiffOn_two_flow`) are
+stated for a field `F : E → E` on a real Banach space, for an arbitrary family of solutions `φ q`
+(no particular construction of the flow is assumed). The bridge from `ContDiffOn` hypotheses
+(`exists_isC2FieldOn_of_contDiffOn`, `contDiffOn_two_flow_joint`) assumes a compact set containing a
+closed ball around each point of `S`; in infinite dimension that forces `S = ∅` (Riesz), so these
+two are for finite-dimensional `E`. On a general Banach space, supply `IsC1FieldOn` / `IsC2FieldOn`
+directly.
 
 ## Main definitions
 
@@ -48,6 +53,8 @@ an arbitrary family of solutions `φ q` (no particular construction of the flow 
 * P. Hartman, *Ordinary Differential Equations*, 2nd ed., SIAM 2002, Chapter V, Theorems 3.1
   and 4.1 (differentiability with respect to initial conditions).
 * G. Teschl, *Ordinary Differential Equations and Dynamical Systems*, AMS GSM 140, Section 2.4.
+* J. Dieudonné, *Foundations of Modern Analysis*, Academic Press 1960, (10.7) (the Banach-space
+  form).
 -/
 
 @[expose] public section
