@@ -561,4 +561,222 @@ theorem sameCollarTravelTimes_of_lens (hr₀ : 0 < r₀) (hrc : r₀ < r_c) (hrR
 
 end Lens
 
+/-! ## Interpolation of the first derivative at every order -/
+
+/-- **One-sided Landau–Kolmogorov interpolation.** If `h ∈ C^k` vanishes for `‖z‖ ≥ r_c` and
+`‖D^k h‖ ≤ Λ`, `‖h‖ ≤ H` for `‖z‖ ≥ ρ`, then `‖Dh‖ ≤ A H ^ ((k - 1) / k)` there, with `A` depending
+only on `k` and `Λ`. Iterates `collar_landau_interpolation`, the case `k = 2`. -/
+theorem collar_interpolation_order {k : ℕ} (hk : 1 ≤ k) (Λ : ℝ) :
+    ∃ A : ℝ, 0 < A ∧ ∀ (F : Type) [NormedAddCommGroup F] [NormedSpace ℝ F] (h : E3 → F)
+      (ρ r_c : ℝ), ContDiff ℝ k h → 0 < r_c → (∀ z, r_c ≤ ‖z‖ → h z = 0) →
+      (∀ z, ρ ≤ ‖z‖ → ‖iteratedFDeriv ℝ k h z‖ ≤ Λ) →
+      ∀ H : ℝ, (∀ z, ρ ≤ ‖z‖ → ‖h z‖ ≤ H) →
+        ∀ z, ρ ≤ ‖z‖ → ‖fderiv ℝ h z‖ ≤ A * H ^ (((k : ℝ) - 1) / k) := by
+  induction k, hk using Nat.le_induction with
+  | base =>
+    refine ⟨|Λ| + 1, by positivity, fun F _ _ h ρ r_c _ _ _ hΛ H _ z hz => ?_⟩
+    have h1 := hΛ z hz
+    rw [← norm_iteratedFDeriv_fderiv, norm_iteratedFDeriv_zero] at h1
+    simp only [Nat.cast_one, sub_self, zero_div, Real.rpow_zero, mul_one]
+    linarith [le_abs_self Λ]
+  | succ k hk ih =>
+    obtain ⟨A, hA, ih⟩ := ih
+    have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
+    refine ⟨(4 * A) ^ ((k : ℝ) / (k + 1)), by positivity, ?_⟩
+    intro F _ _ h ρ r_c hh hr hvan hΛ H hH z hz
+    have hh2 : ContDiff ℝ 2 h := hh.of_le (by exact_mod_cast Nat.succ_le_succ hk)
+    have hDc : ContDiff ℝ k (fderiv ℝ h) := hh.fderiv_right (by push_cast; exact le_rfl)
+    have hD0 : ∀ z, r_c ≤ ‖z‖ → fderiv ℝ h z = 0 := fun z hz =>
+      fderiv_eq_zero_of_vanishing hh2 hr hvan hz
+    have hH0 : 0 ≤ H := (norm_nonneg _).trans (hH z hz)
+    rw [show ((k + 1 : ℕ) : ℝ) - 1 = k by push_cast; ring,
+      show ((k + 1 : ℕ) : ℝ) = (k : ℝ) + 1 by push_cast; ring]
+    rcases le_total r_c ‖z‖ with hz' | hz'
+    · rw [hD0 z hz', norm_zero]; positivity
+    -- the maximum of `‖Dh‖`
+    have hcpt : IsCompact (Metric.closedBall (0 : E3) r_c ∩ {z | ρ ≤ ‖z‖}) :=
+      (isCompact_closedBall _ _).inter_right (isClosed_le continuous_const continuous_norm)
+    obtain ⟨z₀, hz₀, hmax⟩ := hcpt.exists_isMaxOn ⟨z, by simpa using hz', hz⟩
+      hDc.continuous.norm.continuousOn
+    set a := ‖fderiv ℝ h z₀‖ with ha
+    have hza : ‖fderiv ℝ h z‖ ≤ a := hmax ⟨by simpa using hz', hz⟩
+    refine hza.trans ?_
+    have ha0 : 0 ≤ a := norm_nonneg _
+    rcases ha0.eq_or_lt with h0 | h0
+    · rw [← h0]; positivity
+    have hall : ∀ w, ρ ≤ ‖w‖ → ‖fderiv ℝ h w‖ ≤ a := by
+      intro w hw
+      rcases le_total ‖w‖ r_c with h1 | h1
+      · exact hmax ⟨by simpa using h1, hw⟩
+      · rw [hD0 w h1, norm_zero]; exact ha0
+    have h2 := ih (E3 →L[ℝ] F) (fderiv ℝ h) ρ r_c hDc hr hD0
+      (fun w hw => by rw [norm_iteratedFDeriv_fderiv]; exact hΛ w hw) a hall
+    have hpos : 0 < A * a ^ (((k : ℝ) - 1) / k) := by positivity
+    have h3 : a ≤ 2 * √(A * a ^ (((k : ℝ) - 1) / k) * H) :=
+      collar_landau_interpolation hh2 hpos h2 hH hz₀.2
+    have h4 : a ^ 2 ≤ 4 * (A * a ^ (((k : ℝ) - 1) / k) * H) := by
+      calc a ^ 2 ≤ (2 * √(A * a ^ (((k : ℝ) - 1) / k) * H)) ^ 2 := by gcongr
+        _ = _ := by rw [mul_pow, Real.sq_sqrt (by positivity)]; ring
+    have h5 : a ^ (((k : ℝ) + 1) / k) ≤ 4 * A * H := by
+      have h6 : a ^ (((k : ℝ) + 1) / k) * a ^ (((k : ℝ) - 1) / k) = a ^ 2 := by
+        rw [← Real.rpow_add h0, ← Real.rpow_natCast]
+        congr 1; field_simp; push_cast; ring
+      have h7 : 0 < a ^ (((k : ℝ) - 1) / k) := by positivity
+      refine le_of_mul_le_mul_right ?_ h7
+      rw [h6]; linarith
+    calc a = (a ^ (((k : ℝ) + 1) / k)) ^ ((k : ℝ) / (k + 1)) := by
+          rw [← Real.rpow_mul ha0, div_mul_div_cancel₀' (by positivity), div_self (by positivity),
+            Real.rpow_one]
+      _ ≤ (4 * A * H) ^ ((k : ℝ) / (k + 1)) := by gcongr
+      _ = _ := Real.mul_rpow (by positivity) hH0
+
+/-! ## The linear stability hypothesis -/
+
+/-- Perturbations of class `C^k` in the normal gauge at radius `r_c`: `h` is `C^k` on `ℝ³`,
+vanishes for `‖z‖ ≥ r_c`, and on the shell it is symmetric and has zero radial part `h_z(z, ·) = 0`;
+`‖D^k h‖ ≤ Λ` for `‖z‖ ≥ r₀`. The values of `h` in the core are unrestricted. -/
+structure IsNormalGaugeTensor (h : Form3D) (r₀ r_c : ℝ) (k : ℕ) (Λ : ℝ) : Prop where
+  contDiff : ContDiff ℝ k h
+  vanish : ∀ z, r_c ≤ ‖z‖ → h z = 0
+  symm : ∀ z ∈ outerShell3D r₀ r_c, ∀ u w : E3, h z u w = h z w u
+  gauge : ∀ z ∈ outerShell3D r₀ r_c, ∀ w : E3, h z z w = 0
+  bound : ∀ z, r₀ ≤ ‖z‖ → ‖iteratedFDeriv ℝ k h z‖ ≤ Λ
+
+/-- **The hypothesis: Hölder stability of the linearised problem for the metric `g₁`.** At every
+radius `r_c ∈ (r₀, R]` and for every `Λ` there are `K₀` and `δ₁ > 0` such that, in collars of depth
+`δ ≤ δ₁`, every normal-gauge `h ∈ 𝓗` with `C^k` bound `Λ` whose `g₁`-ray integrals are at most `B τ`
+satisfies `‖h‖_{L^∞(collar)} ≤ K₀ B ^ α`. The constant does not depend on `δ`.
+
+This is a statement about the KNOWN metric `g₁` only; the second metric does not occur. For
+`𝓗 = Set.univ` it is NOT proved in this library for any metric. -/
+def LinearCollarHolderStability (g₁ : Form3D) (Dg₁ : E3 → E3 → E3 → E3 →L[ℝ] ℝ)
+    (r₀ R : ℝ) (k : ℕ) (α : ℝ) (𝓗 : Set Form3D) : Prop :=
+  ∀ r_c ∈ Ioc r₀ R, ∀ Λ : ℝ, ∃ K₀ : ℝ, 0 ≤ K₀ ∧ ∃ δ₁ : ℝ, 0 < δ₁ ∧ ∀ δ, 0 < δ → δ ≤ δ₁ →
+    ∀ h ∈ 𝓗, IsNormalGaugeTensor h r₀ r_c k Λ → ∀ B : ℝ, 0 ≤ B →
+      (∀ (γ γ' γ'' : ℝ → E3) (τ : ℝ), IsCollarRay3D g₁ Dg₁ γ γ' γ'' r₀ r_c δ τ →
+        |∫ t in (-τ)..τ, h (γ t) (γ' t) (γ' t)| ≤ B * τ) →
+      ∀ z, r_c - δ ≤ ‖z‖ → ‖z‖ ≤ r_c → ‖h z‖ ≤ K₀ * B ^ α
+
+/-! ## The conditional rigidity theorem -/
+
+/-- A continuous function that vanishes for `‖z‖ > r > 0` vanishes for `‖z‖ = r`. -/
+lemma eq_zero_of_vanishing_outside {F : Type*} [NormedAddCommGroup F] {h : E3 → F}
+    (hc : Continuous h) {r : ℝ} (hr : 0 < r) (hv : ∀ z, r < ‖z‖ → h z = 0) {z : E3}
+    (hz : r ≤ ‖z‖) : h z = 0 := by
+  have hlim : Tendsto (fun s : ℝ => h ((1 + s) • z)) (𝓝[>] 0) (𝓝 (h z)) := by
+    have h1 : Continuous fun s : ℝ => h ((1 + s) • z) := by fun_prop
+    simpa using (h1.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Ioi 0))
+  refine tendsto_nhds_unique hlim (tendsto_const_nhds.congr' ?_)
+  filter_upwards [self_mem_nhdsWithin] with s hs
+  have hs' : (0 : ℝ) < s := hs
+  refine (hv _ ?_).symm
+  rw [norm_smul, Real.norm_of_nonneg (by linarith)]
+  nlinarith
+
+/-- Derivative bounds of a `C^k` field that vanishes outside a ball. -/
+lemma exists_deriv_bounds {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {h : E3 → F}
+    {k : ℕ} (hk : 2 ≤ k) (hreg : ContDiff ℝ k h) {R : ℝ} (hout : ∀ z, R ≤ ‖z‖ → h z = 0) :
+    ∃ Λ M₂ : ℝ, (∀ z, ‖iteratedFDeriv ℝ k h z‖ ≤ Λ) ∧ ∀ z, norm₂ h z ≤ M₂ := by
+  have hreg2 : ContDiff ℝ 2 h := hreg.of_le (by exact_mod_cast hk)
+  have hcs : HasCompactSupport h := HasCompactSupport.intro (isCompact_closedBall (0 : E3) R)
+    fun z hz => hout z (by
+      have h1 : ¬ ‖z‖ ≤ R := fun h => hz (by simpa using h)
+      exact (not_le.1 h1).le)
+  obtain ⟨Λ, hΛ⟩ := (hreg.continuous_iteratedFDeriv le_rfl).bounded_above_of_compact_support
+    (hcs.iteratedFDeriv k)
+  have hd1 : ContDiff ℝ 1 (fderiv ℝ h) := hreg2.fderiv_right (m := 1) (by norm_num)
+  obtain ⟨M₂, hM₂⟩ := (hd1.continuous_fderiv (by norm_num)).bounded_above_of_compact_support
+    ((hcs.fderiv ℝ).fderiv ℝ)
+  exact ⟨Λ, M₂, hΛ, hM₂⟩
+
+/-- **One layer.** Under the hypotheses of the rigidity theorem, if the metrics agree for
+`‖z‖ ≥ r`, `r₀ < r ≤ R`, then they agree for `‖z‖ ≥ r - δ` for some `δ > 0`. -/
+theorem exists_next_layer {g₁ g₂ : Form3D}
+    {Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {r₀ R c₀ C M K α r : ℝ} {k : ℕ} {𝓗 : Set Form3D}
+    (hr₀ : 0 < r₀) (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M) (hK0 : 0 ≤ K)
+    (hconv : 3 / (2 * c₀) * M * R < 1) (hk : 2 ≤ k) (hα : 0 < α)
+    (hαk : (k : ℝ) ≤ 2 * (k - 1) * α)
+    (hg₁ : CollarMetricBounds g₁ Dg₁ r₀ R c₀ C M) (hg₂ : CollarMetricBounds g₂ Dg₂ r₀ R c₀ C M)
+    (hK₁ : DerivLipschitz Dg₁ R K) (hK₂ : DerivLipschitz Dg₂ R K)
+    (hreg : ContDiff ℝ k fun z => g₂ z - g₁ z)
+    (hgauge : ∀ z ∈ outerShell3D r₀ R, ∀ w : E3, (g₂ z - g₁ z) z w = 0)
+    (h𝓗 : (fun z => g₂ z - g₁ z) ∈ 𝓗)
+    (hlens : SameShellLensData g₁ g₂ Dg₁ Dg₂ r₀ R)
+    (hstab : LinearCollarHolderStability g₁ Dg₁ r₀ R k α 𝓗) (hr : r ∈ Ioc r₀ R)
+    (hvan : ∀ z, r ≤ ‖z‖ → g₂ z = g₁ z) :
+    ∃ δ > 0, ∀ z, r - δ ≤ ‖z‖ → g₂ z = g₁ z := by
+  have hk0 : (0 : ℝ) < k := by exact_mod_cast (by omega : 0 < k)
+  have hk1 : (0 : ℝ) < (k : ℝ) - 1 := by
+    have : (2 : ℝ) ≤ k := by exact_mod_cast hk
+    linarith
+  have hreg2 : ContDiff ℝ 2 fun z => g₂ z - g₁ z := hreg.of_le (by exact_mod_cast hk)
+  have hr0 : 0 < r := hr₀.trans hr.1
+  have hvan0 : ∀ z, r ≤ ‖z‖ → g₂ z - g₁ z = 0 := fun z hz => sub_eq_zero.2 (hvan z hz)
+  obtain ⟨Λ, M₂, hΛ, hM₂⟩ := exists_deriv_bounds hk hreg hvan0
+  obtain ⟨A, hA, hint⟩ := collar_interpolation_order (k := k) (by omega) Λ
+  have hsub : ∀ z ∈ outerShell3D r₀ r, z ∈ outerShell3D r₀ R := fun z hz =>
+    ⟨hz.1, hz.2.trans hr.2⟩
+  have hN : IsNormalGaugeTensor (fun z => g₂ z - g₁ z) r₀ r k Λ := by
+    refine ⟨hreg, hvan0, fun z hz u w => ?_, fun z hz => hgauge z (hsub z hz), fun z _ => hΛ z⟩
+    have hb := shell_subset_ball (hsub z hz)
+    rw [_root_.sub_apply, _root_.sub_apply, _root_.sub_apply, _root_.sub_apply,
+      hg₁.symm z hb, hg₂.symm z hb]
+  obtain ⟨K₀, hK₀, δ₁, hδ₁, hst⟩ := hstab r hr Λ
+  have hconv' : 3 / (2 * c₀) * M * r < 1 :=
+    lt_of_le_of_lt (mul_le_mul_of_nonneg_left hr.2 (by positivity)) hconv
+  have hθα : 1 ≤ 2 * (((k : ℝ) - 1) / k) * α := by
+    rw [mul_div_assoc', div_mul_eq_mul_div, le_div_iff₀ hk0, one_mul]; exact hαk
+  obtain ⟨δ₀, hδ₀, -, habs⟩ := nonlinear_collar_absorption_holder_3D (M₂ := M₂) (A := A)
+    (θ := ((k : ℝ) - 1) / k) (α := α) (K₀ := K₀) hr.1 hr0 hc₀ hC hM hM hK0 hconv' hA.le
+    (div_pos hk1 hk0) (by rw [div_le_one hk0]; linarith) hα hθα hK₀
+  obtain ⟨δ, hδ, h1, h2, h3⟩ : ∃ δ > 0, δ ≤ δ₀ ∧ δ ≤ δ₁ ∧ δ < r - r₀ := by
+    have h := hr.1
+    refine ⟨min (min δ₀ δ₁) ((r - r₀) / 2), lt_min (lt_min hδ₀ hδ₁) (by linarith),
+      (min_le_left _ _).trans (min_le_left _ _), (min_le_left _ _).trans (min_le_right _ _),
+      (min_le_right _ _).trans_lt (by linarith)⟩
+  have htt := sameCollarTravelTimes_of_lens hr₀ hr.1 hr.2 hc₀ hC hM hK0 hconv hg₁ hg₂ hK₁ hK₂
+    hreg2 hvan hlens h3
+  refine ⟨δ, hδ, habs δ hδ h1 g₁ g₂ Dg₁ Dg₂ (collarBounds_mono hg₁ hr.2)
+    (collarBounds_mono hg₂ hr.2) (derivLipschitz_mono hK₂ hr.2) hreg2 hvan (fun z _ => hM₂ z) htt
+    ?_ ?_⟩
+  · intro H hH z hz
+    exact hint _ (fun z => g₂ z - g₁ z) (r - δ) r hreg hr0 hvan0 (fun z _ => hΛ z) H hH z hz
+  · intro B hB hray z hz hz'
+    exact hst δ hδ h2 (fun z => g₂ z - g₁ z) h𝓗 hN B hB hray z hz hz'
+
+/-- **Conditional lens rigidity of the outer shell, for metrics given on the whole ball.** The
+coefficients in the core `‖z‖ < r₀` enter only through their smoothness; see
+`conditional_outer_shell_rigidity_3D` for the version without any hypothesis there. -/
+theorem outer_shell_rigidity_of_extension {g₁ g₂ : Form3D}
+    {Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {r₀ R c₀ C M K α : ℝ} {k : ℕ} {𝓗 : Set Form3D}
+    (hr₀ : 0 < r₀) (hrR : r₀ < R) (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M) (hK0 : 0 ≤ K)
+    (hconv : 3 / (2 * c₀) * M * R < 1) (hk : 2 ≤ k) (hα : 0 < α)
+    (hαk : (k : ℝ) ≤ 2 * (k - 1) * α)
+    (hg₁ : CollarMetricBounds g₁ Dg₁ r₀ R c₀ C M) (hg₂ : CollarMetricBounds g₂ Dg₂ r₀ R c₀ C M)
+    (hK₁ : DerivLipschitz Dg₁ R K) (hK₂ : DerivLipschitz Dg₂ R K)
+    (hreg : ContDiff ℝ k fun z => g₂ z - g₁ z) (hout : ∀ z, R ≤ ‖z‖ → g₂ z = g₁ z)
+    (hgauge : ∀ z ∈ outerShell3D r₀ R, ∀ w : E3, (g₂ z - g₁ z) z w = 0)
+    (h𝓗 : (fun z => g₂ z - g₁ z) ∈ 𝓗)
+    (hlens : SameShellLensData g₁ g₂ Dg₁ Dg₂ r₀ R)
+    (hstab : LinearCollarHolderStability g₁ Dg₁ r₀ R k α 𝓗) :
+    ∀ z ∈ outerShell3D r₀ R, g₂ z = g₁ z := by
+  have hmain := outer_shell_vanishing_of_continuousOn_3D (h := fun z => g₂ z - g₁ z) hr₀ hrR
+    hreg.continuous.continuousOn ?_
+  · exact fun z hz => sub_eq_zero.1 (hmain z hz)
+  intro r hr hprev x₀ hx₀
+  have hvan : ∀ z, r ≤ ‖z‖ → g₂ z = g₁ z := fun z hz => sub_eq_zero.1 <|
+    eq_zero_of_vanishing_outside (h := fun z => g₂ z - g₁ z) hreg.continuous (hr₀.trans hr.1)
+      (fun z hz => by
+        rcases le_total ‖z‖ R with h1 | h1
+        · exact hprev z ⟨(hr.1.trans hz).le, h1⟩ hz
+        · exact sub_eq_zero.2 (hout z h1)) hz
+  obtain ⟨δ, hδ, hfin⟩ := exists_next_layer hr₀ hc₀ hC hM hK0 hconv hk hα hαk hg₁ hg₂ hK₁ hK₂
+    hreg hgauge h𝓗 hlens hstab hr hvan
+  refine ⟨δ, hδ, fun z hz => sub_eq_zero.2 (hfin z ?_)⟩
+  have h1 := norm_sub_norm_le x₀ z
+  have h2 : ‖x₀‖ = r := by simpa using hx₀
+  have h3 : ‖z - x₀‖ < δ := by simpa [dist_eq_norm] using hz.1
+  rw [norm_sub_rev] at h1
+  linarith
+
 end MathlibExt.Analysis.Scattering.OuterShellBoundaryRigidityConditional3D
