@@ -39,10 +39,10 @@ is not built here; `c` and `φ` are real, so #1554's complex modes need the `±(
 they feed in). Absorbing `R` needs `ε` small: the amplitude terms of `weakConst` are `O(Σ_k B_k)`,
 but its gradient term `C₁ · 3π² / (2 √(λ κ_min))` is `O(1) · λ^{-1/2}`, so smallness needs small
 coefficients and large `λ`. NOT done: the same for #1539's kernel operator; the pairing of
-`H^{-1/2}_w` with `H¹` (BR-11g); the wiring into #1541's `LensCapCoercivity`. The result stays conditional on
-the curved-minus-frozen identification (B-4 / BR-9b-2b), the model-to-cap comparison (#1538,
-#1541) and the secant- versus launch-slope step (#1545). Mathematics classical (Plancherel,
-Fourier multipliers); first formalization here.
+`H^{-1/2}_w` with `H¹` (BR-11g); the wiring into #1541's `LensCapCoercivity`. The result stays
+conditional on the curved-minus-frozen identification (B-4 / BR-9b-2b), the model-to-cap
+comparison (#1538, #1541) and the secant- versus launch-slope step (#1545). Mathematics classical
+(Plancherel, Fourier multipliers); first formalization here.
 -/
 
 @[expose] public section
