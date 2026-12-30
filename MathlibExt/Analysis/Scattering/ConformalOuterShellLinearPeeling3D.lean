@@ -38,8 +38,10 @@ The result is **conditional** on two named inputs.
 
 * `ConformalChordFlow`: the phase-space flow of `g₂`, its derivative `DΦ₂` and the acceleration
   fields of both metrics, with the generator transport, joint differentiability and continuity, and
-  the fact that `g₂`-geodesics are flow lines. These are standard ODE facts for `C²` metrics;
-  deriving them from `CollarMetricBounds` is not done here.
+  the fact that `g₂`-geodesics are flow lines. Derivatives and transport are asked only at
+  positive times, with the flow and its derivative continuous on `[0, ∞)`. These are standard ODE
+  facts for `C²` metrics; `ConformalChordFlowOfMetric3D` derives them from a global `C²`
+  extension of `g₁` and `f` (they do not follow from `CollarMetricBounds` alone).
 * `CollarGradInjectivity`: injectivity of the linear transform `chordTransform` (weight `DΦ₂`) on
   gradient fields in a collar of some positive depth below every level. This is the
   Uhlmann–Vasy-type step; it is not proved here for any metric. Strict `g₁`-convexity of the levels
@@ -179,33 +181,34 @@ theorem su_identity {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Comp
     {V₁ V₂ : E → E} {Φ₁ Φ₂ : E → ℝ → E} {DΦ₂ : E → ℝ → E →L[ℝ] E} {z : E} {t : ℝ}
     (ht : 0 ≤ t) (hΦ₁0 : Φ₁ z 0 = z)
     (hΦ₁ : ∀ s ∈ Icc (0 : ℝ) t, HasDerivWithinAt (Φ₁ z) (V₁ (Φ₁ z s)) (Icc 0 t) s)
-    (hΦ₂ : ∀ s ∈ Icc (0 : ℝ) t,
+    (hΦ₂ : ∀ s ∈ Ico (0 : ℝ) t,
       HasFDerivAt (fun p : E × ℝ => Φ₂ p.1 p.2)
         ((DΦ₂ (Φ₁ z s) (t - s)).comp (ContinuousLinearMap.fst ℝ E ℝ) +
           (ContinuousLinearMap.snd ℝ E ℝ).smulRight (V₂ (Φ₂ (Φ₁ z s) (t - s))))
         (Φ₁ z s, t - s))
-    (htrans : ∀ s ∈ Icc (0 : ℝ) t,
+    (htrans : ∀ s ∈ Ico (0 : ℝ) t,
       DΦ₂ (Φ₁ z s) (t - s) (V₂ (Φ₁ z s)) = V₂ (Φ₂ (Φ₁ z s) (t - s)))
     (hΦ₂0 : Φ₂ (Φ₁ z t) 0 = Φ₁ z t)
+    (hFc : ContinuousOn (fun s => Φ₂ (Φ₁ z s) (t - s)) (Icc 0 t))
     (hcont : ContinuousOn (fun s => DΦ₂ (Φ₁ z s) (t - s) (V₁ (Φ₁ z s) - V₂ (Φ₁ z s)))
       (Icc 0 t)) :
     Φ₁ z t - Φ₂ z t =
       ∫ s in (0 : ℝ)..t, DΦ₂ (Φ₁ z s) (t - s) (V₁ (Φ₁ z s) - V₂ (Φ₁ z s)) := by
   set F : ℝ → E := fun s => Φ₂ (Φ₁ z s) (t - s) with hF
-  have hderiv : ∀ s ∈ Icc (0 : ℝ) t, HasDerivWithinAt F
+  have hderiv : ∀ s ∈ Ico (0 : ℝ) t, HasDerivWithinAt F
       (DΦ₂ (Φ₁ z s) (t - s) (V₁ (Φ₁ z s) - V₂ (Φ₁ z s))) (Icc 0 t) s := by
     intro s hs
     have hin : HasDerivWithinAt (fun s => (Φ₁ z s, t - s)) (V₁ (Φ₁ z s), (-1 : ℝ)) (Icc 0 t) s :=
-      (hΦ₁ s hs).prodMk ((hasDerivWithinAt_id s _).const_sub t |>.congr_deriv (by simp))
+      (hΦ₁ s (Ico_subset_Icc_self hs)).prodMk
+        ((hasDerivWithinAt_id s _).const_sub t |>.congr_deriv (by simp))
     have := (hΦ₂ s hs).comp_hasDerivWithinAt s hin
     refine this.congr_deriv ?_
     simp only [add_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
       ContinuousLinearMap.coe_fst', ContinuousLinearMap.smulRight_apply,
       ContinuousLinearMap.coe_snd', neg_one_smul, map_sub, htrans s hs]
     abel
-  have hFc : ContinuousOn F (Icc 0 t) := fun s hs => (hderiv s hs).continuousWithinAt
   have h := intervalIntegral.integral_eq_sub_of_hasDeriv_right_of_le ht hFc
-    (fun s hs => ((hderiv s (Ioo_subset_Icc_self hs)).hasDerivAt
+    (fun s hs => ((hderiv s (Ioo_subset_Ico_self hs)).hasDerivAt
       (Icc_mem_nhds hs.1 hs.2)).hasDerivWithinAt)
     (hcont.intervalIntegrable_of_Icc ht)
   rw [h]; simp [hF, hΦ₁0, hΦ₂0]
@@ -217,7 +220,9 @@ def geoField (a : E3 → E3 → E3) (p : E3 × E3) : E3 × E3 := (p.2, a p.1 p.2
 
 /-- Flow facts for a conformal pair, taken as a named input. The acceleration fields need to match
 the Christoffel symbols only for speeds `‖v‖ ≤ V`, a bound that covers every `g₁`-unit vector on
-the shell, so a discharge may cut the fields off at large speed and get a global flow. -/
+the shell, so a discharge may cut the fields off at large speed and get a global flow. Only forward
+times are used: the flow and `DΦ₂` are continuous on `[0, ∞)`, and the joint derivative and the
+generator transport are asked at positive times. -/
 structure ConformalChordFlow (g₁ g₂ : Form3D) (Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ)
     (r₀ R : ℝ) where
   a₁ : E3 → E3 → E3
@@ -232,11 +237,12 @@ structure ConformalChordFlow (g₁ g₂ : Form3D) (Dg₁ Dg₂ : E3 → E3 → E
     g₂ x (a₂ x v) w + koszulForm Dg₂ x v w = 0
   cont_a₁ : Continuous fun p : E3 × E3 => a₁ p.1 p.2
   cont_a₂ : Continuous fun p : E3 × E3 => a₂ p.1 p.2
-  cont_D : Continuous fun q : (E3 × E3) × ℝ => DΦ₂ q.1 q.2
-  hasFDeriv : ∀ p τ, HasFDerivAt (fun q : (E3 × E3) × ℝ => Φ₂ q.1 q.2)
+  cont_Φ : ContinuousOn (fun q : (E3 × E3) × ℝ => Φ₂ q.1 q.2) (univ ×ˢ Ici 0)
+  cont_D : ContinuousOn (fun q : (E3 × E3) × ℝ => DΦ₂ q.1 q.2) (univ ×ˢ Ici 0)
+  hasFDeriv : ∀ p, ∀ τ > 0, HasFDerivAt (fun q : (E3 × E3) × ℝ => Φ₂ q.1 q.2)
     ((DΦ₂ p τ).comp (ContinuousLinearMap.fst ℝ (E3 × E3) ℝ) +
       (ContinuousLinearMap.snd ℝ (E3 × E3) ℝ).smulRight (geoField a₂ (Φ₂ p τ))) (p, τ)
-  transport : ∀ p τ, DΦ₂ p τ (geoField a₂ p) = geoField a₂ (Φ₂ p τ)
+  transport : ∀ p, ∀ τ > 0, DΦ₂ p τ (geoField a₂ p) = geoField a₂ (Φ₂ p τ)
   init : ∀ p, Φ₂ p 0 = p
   traj : ∀ (η η' η'' : ℝ → E3) (T : ℝ), IsUnitShellGeodesic3D g₂ Dg₂ η η' η'' r₀ R T →
     ∀ s ∈ Icc (0 : ℝ) (2 * T), Φ₂ (η (-T), η' (-T)) s = (η (s - T), η' (s - T))
@@ -313,10 +319,14 @@ theorem chordTransform_grad_eq_zero {f : E3 → ℝ} {g₁ : Form3D}
   have hcγ' : ContinuousOn (fun s => γ' (s - T)) (Icc 0 (2 * T)) := fun s hs =>
     (hasDerivWithinAt_shift hγ.hasDeriv_γ' s hs).continuousWithinAt
   have hcp : ContinuousOn (Φ₁ z) (Icc 0 (2 * T)) := hcγ.prodMk hcγ'
+  have hmaps : MapsTo (fun s => (Φ₁ z s, 2 * T - s)) (Icc 0 (2 * T)) (univ ×ˢ Ici 0) :=
+    fun s hs => ⟨trivial, show (0 : ℝ) ≤ 2 * T - s by linarith [hs.2]⟩
+  have hFc : ContinuousOn (fun s => F.Φ₂ (Φ₁ z s) (2 * T - s)) (Icc 0 (2 * T)) :=
+    F.cont_Φ.comp (hcp.prodMk (continuousOn_const.sub continuousOn_id)) hmaps
   have hcont : ContinuousOn (fun s => F.DΦ₂ (Φ₁ z s) (2 * T - s)
       (geoField F.a₁ (Φ₁ z s) - geoField F.a₂ (Φ₁ z s))) (Icc 0 (2 * T)) := by
     have hD : ContinuousOn (fun s => F.DΦ₂ (Φ₁ z s) (2 * T - s)) (Icc 0 (2 * T)) :=
-      F.cont_D.comp_continuousOn (hcp.prodMk (continuousOn_const.sub continuousOn_id))
+      F.cont_D.comp (hcp.prodMk (continuousOn_const.sub continuousOn_id)) hmaps
     have hV : ContinuousOn (fun s => geoField F.a₁ (Φ₁ z s) - geoField F.a₂ (Φ₁ z s))
         (Icc 0 (2 * T)) := by
       have e1 := F.cont_a₁.comp_continuousOn hcp
@@ -324,7 +334,8 @@ theorem chordTransform_grad_eq_zero {f : E3 → ℝ} {g₁ : Form3D}
       exact (hcγ'.prodMk e1).sub (hcγ'.prodMk e2)
     exact hD.clm_apply hV
   have hid := su_identity (by linarith : (0 : ℝ) ≤ 2 * T) (by simp [Φ₁, z]) hd₁
-    (fun s _ => F.hasFDeriv _ _) (fun s _ => F.transport _ _) (F.init _) hcont
+    (fun s hs => F.hasFDeriv _ _ (by linarith [hs.2]))
+    (fun s hs => F.transport _ _ (by linarith [hs.2])) (F.init _) hFc hcont
   obtain ⟨η, η', η'', hη, e1, e2, e3, e4⟩ := hlens γ γ' γ'' T hγ h1 h2
   have hend : Φ₁ z (2 * T) - F.Φ₂ z (2 * T) = 0 := by
     have := F.traj η η' η'' T hη (2 * T) ⟨by linarith, le_rfl⟩
@@ -485,15 +496,17 @@ def euclidChordFlow (r₀ R : ℝ) :
   accel₂ := fun x _ v _ w => by simp [koszulForm]
   cont_a₁ := continuous_const
   cont_a₂ := continuous_const
-  cont_D := continuous_const.add (continuous_snd.smul continuous_const)
-  hasFDeriv := fun p τ => by
+  cont_Φ := ((continuous_fst.fst.add (continuous_snd.smul continuous_fst.snd)).prodMk
+    continuous_fst.snd).continuousOn
+  cont_D := (continuous_const.add (continuous_snd.smul continuous_const)).continuousOn
+  hasFDeriv := fun p τ _ => by
     have h1 := (hasFDerivAt_fst (𝕜 := ℝ) (E := E3 × E3) (F := ℝ) (p := (p, τ))).fst
     have h2 := (hasFDerivAt_snd (𝕜 := ℝ) (E := E3 × E3) (F := ℝ) (p := (p, τ))).smul
       (hasFDerivAt_fst (𝕜 := ℝ) (E := E3 × E3) (F := ℝ) (p := (p, τ))).snd
     have := (h1.add h2).prodMk (hasFDerivAt_fst (𝕜 := ℝ) (E := E3 × E3) (F := ℝ) (p := (p, τ))).snd
     convert this using 1
     ext q <;> simp [geoField]
-  transport := fun p τ => by simp [geoField]
+  transport := fun p τ _ => by simp [geoField]
   init := fun p => by simp
   traj := fun η η' η'' T hη s hs => by
     have := euclid_geodesic_affine hη (s - T) (shift_mapsTo hs)
