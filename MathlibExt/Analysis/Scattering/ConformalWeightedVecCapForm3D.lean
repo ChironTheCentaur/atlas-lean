@@ -123,7 +123,7 @@ theorem varEq_sub_flatD_le_window {D G : ℝ → E6 →L[ℝ] E6} {T K τ₀ L :
       (fun τ _ => (hasDerivAt_flatD τ).hasDerivWithinAt) (fun τ hτ => hD.deriv τ (hsub' hτ)) hδ
       (fun _ _ => (norm_compL_apply_le _).trans norm_flatGen_le) (fun τ hτ => ?_)
       (fun τ hτ => (norm_flatD_le (ha.trans hτ.1)).trans (by linarith [hτ.2, (hsub' hτ).2]))
-    show ‖C (G τ) - C flatGen‖ ≤ K'
+    beta_reduce
     rw [compL_sub]
     exact (norm_compL_apply_le _).trans (hGK τ hτ)
   have h00 : ‖D 0 - flatD 0‖ ≤ 0 := by rw [h0, flatD_zero, sub_self, norm_zero]
