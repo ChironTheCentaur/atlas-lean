@@ -11,7 +11,9 @@ public import MathlibExt.Analysis.Scattering.ThinCapDefs3D
 # `A4`: the curved minus flat cap kernel is a small rate kernel (`BR-13`, piece `A4`)
 
 STATUS: PARTIAL. `A4Statement` (`ThinCapDefs3D`) is NOT yet proved here. This header is the plan;
-pieces are filled in below as they are proved. Not yet done: everything after `P1`.
+pieces are filled in below as they are proved. Done: `P1` (phase identities, `unZ_chart`), `P2`
+(`slope_err`), the scalar Gaussian bound of `P3` (`poly_mul_gauss_le`). Not yet done: the
+chart-distance bounds and the size bound of `P3`, all of `P4`, `P5`.
 
 ## Notation
 
@@ -45,6 +47,23 @@ pieces are filled in below as they are proved. Not yet done: everything after `P
 * `P3` the size bound of the bracket and the exponential bookkeeping (rate `1/4`).
 * `P4` the derivative of `Ψ` and its bound.
 * `P5` assembly: `theorem a4 : A4Statement`.
+
+## Notes for `P3`-`P5` (handoff)
+
+* Chart distance: `O Δ = q_y - q_z`; `(O Δ) 2 = ⟪Δ, x₁⟫/ρ` (as `O x₁ = ρ e₂`), and
+  `(1 + d)⟪Δ, x₁⟫ = s √h ‖Δ‖ - ⟪z - x₁, Δ⟫`. With `|s| ≤ S + τ/8` and `‖Δ‖ ≤ 4ρ₀`,
+  `|(O Δ) 2| ≤ (S √h + 2 ρ₀) ‖Δ‖ / ρ`, so the tangential part is `≥ ‖Δ‖/2` once
+  `S √h + 2 ρ₀ ≤ ρ/2`. Lower bound `τ/2 ≤ ‖Δζ‖` is needed only where some term is nonzero.
+* `χ` is `0` on `|l| ≥ S` (closed), so `χ' = 0` there too: every term of `Ψ` and of `DΨ` carries
+  `G`, `G'` at `s` or `s'`, hence `|s| < S + |s' - s|` wherever a term is nonzero.
+* Gradient: do NOT bound `D(k)` by `‖DΨ‖ ‖DZ‖` with the phase inside `Ψ`: `∂_z Δζ₂ = -q_z/h` has
+  tangential part `q_t/h` and only cancels against `∂q₂/∂ζ_t = -√h q_t/q₂`. Split
+  `k = e^{-(ζ'₂ - ζ₂)} Ψ(Z ζ, Z ζ')` exactly.
+* `DΨ`: `(G'(s')rJ - G'(s)a) Ds' + G'(s) a (Ds' - Ds) + G(s') J Dr + G(s') r DJ`, with
+  `D dir(u) = ‖u‖⁻¹ (id - û ⊗ û)`, `‖D dir u - D dir v‖ ≤ C ‖u - v‖/‖v‖²` for `‖u - v‖ ≤ ‖v‖/2`,
+  and `SmallInvExp`'s derivative clause for `Dψ - (snd - fst)`.
+* `‖DZ‖ ≤ C √h`: Lipschitz bound of `unchart` near the image of the ball (`√` is
+  `1/(2√a)`-Lipschitz on `[a, ∞)`), then `norm_fderiv_le_of_lip'`.
 -/
 
 @[expose] public section
@@ -106,5 +125,99 @@ def unZ (O : E3 ≃ₗᵢ[ℝ] E3) (x₁ : E3) (d h c : ℝ) (ζ : E3) : E3 :=
 theorem unZ_chart (O : E3 ≃ₗᵢ[ℝ] E3) (x₁ : E3) {d h c : ℝ} (hh : 0 < h) {z : E3}
     (hz : 0 < O (z + d • x₁) 2) : unZ O x₁ d h c (chart h c (O (z + d • x₁))) = z := by
   rw [unZ, unchart_chart hh hz, LinearIsometryEquiv.symm_apply_apply, add_sub_cancel_right]
+
+
+/-! ## `P2`: slope errors -/
+
+/-- The direction `w / ‖w‖` (`0` at `0`). -/
+def dir (w : E3) : E3 := ‖w‖⁻¹ • w
+
+theorem norm_dir_le (w : E3) : ‖dir w‖ ≤ 1 := by
+  rw [dir, norm_smul, norm_inv, norm_norm]
+  rcases eq_or_ne w 0 with rfl | hw
+  · simp
+  · rw [inv_mul_cancel₀ (norm_ne_zero_iff.2 hw)]
+
+/-- `‖w/‖w‖ - x/‖x‖‖ ≤ 2 ‖w - x‖ / ‖w‖`. -/
+theorem norm_dir_sub_le {w : E3} (hw : w ≠ 0) (x : E3) :
+    ‖dir w - dir x‖ ≤ 2 * ‖w - x‖ / ‖w‖ := by
+  have hn : 0 < ‖w‖ := norm_pos_iff.2 hw
+  have e : dir w - dir x = ‖w‖⁻¹ • (w - x) + (‖w‖⁻¹ - ‖x‖⁻¹) • x := by
+    simp only [dir, smul_sub, sub_smul]; abel
+  rw [e]
+  refine (norm_add_le _ _).trans ?_
+  have h1 : ‖‖w‖⁻¹ • (w - x)‖ = ‖w - x‖ / ‖w‖ := by
+    rw [norm_smul, norm_inv, norm_norm, inv_mul_eq_div]
+  have h2 : ‖(‖w‖⁻¹ - ‖x‖⁻¹) • x‖ ≤ ‖w - x‖ / ‖w‖ := by
+    rw [norm_smul, Real.norm_eq_abs]
+    by_cases hx : x = 0
+    · rw [hx, norm_zero, mul_zero]; positivity
+    have hxn : 0 < ‖x‖ := norm_pos_iff.2 hx
+    have : (‖w‖⁻¹ - ‖x‖⁻¹) * ‖x‖ = (‖x‖ - ‖w‖) / ‖w‖ := by field_simp
+    rw [← abs_of_pos hxn, ← abs_mul, abs_of_pos hxn, this, abs_div, abs_of_pos hn]
+    gcongr
+    rw [abs_sub_comm]; exact abs_norm_sub_norm_le w x
+  rw [h1]
+  have : 2 * ‖w - x‖ / ‖w‖ = ‖w - x‖ / ‖w‖ + ‖w - x‖ / ‖w‖ := by ring
+  linarith
+
+theorem slope_eq (x₁ : E3) (d h : ℝ) (z V : E3) :
+    slope x₁ d h z V = inner ℝ (z + d • x₁) (dir V) / √h := by
+  unfold ThinCapDefs3D.slope dir
+  rw [inner_smul_right]
+  rcases eq_or_ne ‖V‖ 0 with h0 | h0
+  · simp [h0]
+  · field_simp
+
+/-- **Slope error**: `|s(V) - s(W)| ≤ ‖z + d x₁‖ · 2‖V - W‖/‖W‖ / √h`. -/
+theorem abs_slope_sub_le (x₁ : E3) (d h : ℝ) (z : E3) {W : E3} (hW : W ≠ 0) (V : E3) :
+    |slope x₁ d h z V - slope x₁ d h z W| ≤ ‖z + d • x₁‖ * (2 * ‖V - W‖ / ‖W‖) / √h := by
+  rw [slope_eq, slope_eq, ← sub_div, ← inner_sub_right, abs_div, abs_of_nonneg (Real.sqrt_nonneg h)]
+  gcongr
+  refine (abs_real_inner_le_norm _ _).trans ?_
+  gcongr
+  rw [norm_sub_rev]; exact (norm_dir_sub_le hW V).trans_eq (by rw [norm_sub_rev])
+
+/-- `‖V‖ ≥ ‖W‖ - ‖V - W‖`, the form used for `‖ψ‖ ≥ ‖Δ‖ (1 - ε ‖Δ‖)`. -/
+theorem norm_ge_sub (V W : E3) : ‖W‖ - ‖V - W‖ ≤ ‖V‖ := by
+  have := norm_sub_norm_le W (W - V); rw [sub_sub_cancel, norm_sub_rev] at this; linarith
+
+
+/-- **What `SmallInvExp` gives at a pair**: `ψ ≠ 0`, `‖ψ‖ ≥ ‖Δ‖/2` and the slope error
+`|s' - s| ≤ 4 ‖z + d x₁‖ ε ‖Δ‖ / √h`, when `ε ‖Δ‖ ≤ 1/2`. -/
+theorem slope_err {x₁ : E3} {d h ε : ℝ} {z y V : E3} (hzy : z ≠ y)
+    (hV : ‖V - (y - z)‖ ≤ ε * ‖y - z‖ ^ 2) (hε : ε * ‖y - z‖ ≤ 1 / 2) :
+    V ≠ 0 ∧ ‖y - z‖ / 2 ≤ ‖V‖ ∧
+      |slope x₁ d h z V - slope x₁ d h z (y - z)| ≤
+        ‖z + d • x₁‖ * (2 * ε * ‖y - z‖) / √h := by
+  have hΔ : y - z ≠ 0 := sub_ne_zero.2 hzy.symm
+  have hn : 0 < ‖y - z‖ := norm_pos_iff.2 hΔ
+  have h1 : ‖V - (y - z)‖ ≤ ‖y - z‖ / 2 := by
+    calc ‖V - (y - z)‖ ≤ ε * ‖y - z‖ ^ 2 := hV
+      _ = (ε * ‖y - z‖) * ‖y - z‖ := by ring
+      _ ≤ 1 / 2 * ‖y - z‖ := by gcongr
+      _ = ‖y - z‖ / 2 := by ring
+  have h2 : ‖y - z‖ / 2 ≤ ‖V‖ := by have := norm_ge_sub V (y - z); linarith
+  refine ⟨fun h0 => by rw [h0, norm_zero] at h2; linarith, h2, ?_⟩
+  refine (abs_slope_sub_le x₁ d h z hΔ V).trans ?_
+  gcongr
+  rw [div_le_iff₀ hn]
+  calc 2 * ‖V - (y - z)‖ ≤ 2 * (ε * ‖y - z‖ ^ 2) := by gcongr
+    _ = 2 * ε * ‖y - z‖ * ‖y - z‖ := by ring
+
+/-! ## `P3`: exponential bookkeeping -/
+
+/-- **A polynomial against the Gaussian**: `(1 + τ)ⁿ e^{bτ - τ²/4} ≤ e^{(b + n)²}` for `τ ≥ 0`. -/
+theorem poly_mul_gauss_le (b : ℝ) (n : ℕ) {τ : ℝ} (hτ : 0 ≤ τ) :
+    (1 + τ) ^ n * rexp (b * τ - τ ^ 2 / 4) ≤ rexp ((b + n) ^ 2) := by
+  have h1 : (1 + τ) ^ n ≤ rexp (n * τ) := by
+    calc (1 + τ) ^ n ≤ (rexp τ) ^ n := by
+          gcongr; linarith [Real.add_one_le_exp τ]
+      _ = rexp (n * τ) := by rw [← Real.exp_nat_mul]
+  calc (1 + τ) ^ n * rexp (b * τ - τ ^ 2 / 4)
+      ≤ rexp (n * τ) * rexp (b * τ - τ ^ 2 / 4) := by gcongr
+    _ = rexp ((b + n) * τ - τ ^ 2 / 4) := by rw [← Real.exp_add]; ring_nf
+    _ ≤ rexp ((b + n) ^ 2) := by
+        gcongr; nlinarith [sq_nonneg (τ / 2 - (b + n))]
 
 end MathlibExt.Analysis.Scattering.ThinCapDifferenceKernel3D
