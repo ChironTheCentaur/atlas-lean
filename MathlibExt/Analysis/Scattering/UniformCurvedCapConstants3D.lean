@@ -20,7 +20,8 @@ launches. This file does the ones that are local in `z₀` and needed whichever 
   around each point of a compact `K`, monotone in both, give one radius and one constant.
 * `exists_uniform_expInv` (U2): #1543's exponential-map inverse with ONE radius `ρ` and ONE
   quadratic-defect constant `Cq` for all `z₀ ∈ K` (`ExpInvOn`): a `C²` inverse `ψ` on `B(z₀, ρ)²`
-  and `ψ(z, exp_z w) = w` on `B(z₀, ρ) × B_ρ`, a uniform injectivity radius.
+  with `‖Dψ‖, ‖D²ψ‖ ≤ Cq` there, and `ψ(z, exp_z w) = w` on `B(z₀, ρ) × B_ρ`, a uniform
+  injectivity radius.
 * `exists_uniform_bend_bounds`, `exists_uniform_frozenBend_bounds` (U3): the bend
   `α(z, v) = ⟪z + c, G(z, v)⟫ + ‖v‖²/2` is bounded above by one `α₁` on the unit tangent launches
   over `K`, and below by one `α₀ > 0` if it is positive at each of them. So #1565's frozen bend
@@ -93,13 +94,15 @@ variable {g : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ} {W : Set E3} {C S : Set (E3 
 
 /-! ## U2: the exponential-map inverse with one radius and one constant -/
 
-/-- The local inverse of `(z, w) ↦ (z, exp_z w)` around `z₀`, on the box `B(z₀, r)²`, with
-quadratic defect constant `Cq`, and its left-inverse property on `B(z₀, r) × B_r`. -/
+/-- The local inverse of `(z, w) ↦ (z, exp_z w)` around `z₀`, on the box `B(z₀, r)²`: `C²`, with
+quadratic defect constant `Cq`, first and second derivatives bounded by the same `Cq`, and its
+left-inverse property on `B(z₀, r) × B_r`. -/
 def ExpInvOn (g : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ) (φ : E3 × E3 → ℝ → E3 × E3) (P : Set (E3 × E3))
     (z₀ : E3) (r Cq : ℝ) : Prop :=
   0 ≤ Cq ∧ ∃ ψ : E3 × E3 → E3, ContDiffOn ℝ 2 ψ (ball z₀ r ×ˢ ball z₀ r) ∧
     (∀ y ∈ ball z₀ r ×ˢ ball z₀ r, (y.1, ψ y) ∈ P ∧ expMap g φ (y.1, ψ y) = y.2 ∧
-      ‖ψ y - (y.2 - y.1)‖ ≤ Cq * ‖y.2 - y.1‖ ^ 2 ∧ ‖ψ y‖ ≤ 2 * ‖y.2 - y.1‖) ∧
+      ‖ψ y - (y.2 - y.1)‖ ≤ Cq * ‖y.2 - y.1‖ ^ 2 ∧ ‖ψ y‖ ≤ 2 * ‖y.2 - y.1‖ ∧
+      ‖fderiv ℝ ψ y‖ ≤ Cq ∧ ‖iteratedFDeriv ℝ 2 ψ y‖ ≤ Cq) ∧
     ∀ z ∈ ball z₀ r, ∀ w ∈ ball (0 : E3) r, ψ (z, expMap g φ (z, w)) = w
 
 theorem ExpInvOn.mono {z₀ : E3} {r r' Cq Cq' : ℝ} (h : ExpInvOn g φ P z₀ r Cq) (hr : r' ≤ r)
@@ -109,13 +112,15 @@ theorem ExpInvOn.mono {z₀ : E3} {r r' Cq Cq' : ℝ} (h : ExpInvOn g φ P z₀ 
     prod_mono (ball_subset_ball hr) (ball_subset_ball hr)
   refine ⟨hC0.trans hC, ψ, hψ.mono hsub, fun y hy => ?_, fun z hz w hw =>
     hinv z (ball_subset_ball hr hz) w (ball_subset_ball hr hw)⟩
-  obtain ⟨h1, h2, h3, h4⟩ := hprop y (hsub hy)
-  exact ⟨h1, h2, h3.trans (mul_le_mul_of_nonneg_right hC (sq_nonneg _)), h4⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := hprop y (hsub hy)
+  exact ⟨h1, h2, h3.trans (mul_le_mul_of_nonneg_right hC (sq_nonneg _)), h4, h5.trans hC,
+    h6.trans hC⟩
 
 /-- **Uniform exponential-map inverse.** Over a compact set `K` of base points with zero launches
 in `P`, one radius `ρ > 0` and one constant `Cq` serve every `z₀ ∈ K`: on `B(z₀, ρ)²` there is a
-`C²` inverse `ψ` of the exponential map with `‖ψ(z, y) - (y - z)‖ ≤ Cq ‖y - z‖²`, and
-`ψ(z, exp_z w) = w` for `z ∈ B(z₀, ρ)`, `w ∈ B_ρ` (injectivity radius `ρ`, uniformly). -/
+`C²` inverse `ψ` of the exponential map with `‖ψ(z, y) - (y - z)‖ ≤ Cq ‖y - z‖²`,
+`‖Dψ‖, ‖D²ψ‖ ≤ Cq`, and `ψ(z, exp_z w) = w` for `z ∈ B(z₀, ρ)`, `w ∈ B_ρ` (injectivity radius
+`ρ`, uniformly). -/
 theorem exists_uniform_expInv (hF : IsGeodesicFamily g W C S δ T φ P) {K : Set E3}
     (hK : IsCompact K) (hKP : ∀ z ∈ K, (z, (0 : E3)) ∈ P) :
     ∃ ρ > 0, ∃ Cq : ℝ, ∀ z₀ ∈ K, ExpInvOn g φ P z₀ ρ Cq := by
@@ -124,24 +129,39 @@ theorem exists_uniform_expInv (hF : IsGeodesicFamily g W C S δ T φ P) {K : Set
   obtain ⟨V, hV, ψ, Cq, hCq, hψ, hprop, U, hU, hinv⟩ := hF.exists_expInv (hKP k hk)
   obtain ⟨ε, hε, hεV⟩ := Metric.mem_nhds_iff.1 hV
   obtain ⟨ε', hε', hεU⟩ := Metric.mem_nhds_iff.1 hU
-  set r := min ε ε' / 2 with hrdef
+  have hψB : ContDiffOn ℝ 2 ψ (ball (k, k) ε) := hψ.mono hεV
+  have hD1 : ContinuousOn (fderiv ℝ ψ) (ball (k, k) ε) :=
+    hψB.continuousOn_fderiv_of_isOpen isOpen_ball (by norm_num)
+  have hD2 : ContinuousOn (iteratedFDeriv ℝ 2 ψ) (ball (k, k) ε) :=
+    (hψB.continuousOn_iteratedFDerivWithin (m := 2) le_rfl isOpen_ball.uniqueDiffOn).congr
+      fun y hy => (iteratedFDerivWithin_of_isOpen 2 isOpen_ball hy).symm
+  have hcl : closedBall (k, k) (ε / 2) ⊆ ball (k, k) ε := closedBall_subset_ball (by linarith)
+  obtain ⟨B₁, hB₁⟩ := (isCompact_closedBall (k, k) (ε / 2)).exists_bound_of_continuousOn
+    (hD1.mono hcl)
+  obtain ⟨B₂, hB₂⟩ := (isCompact_closedBall (k, k) (ε / 2)).exists_bound_of_continuousOn
+    (hD2.mono hcl)
+  set r := min ε ε' / 4 with hrdef
   have hr : 0 < r := by positivity
-  have hrε : r + r ≤ ε := by have := min_le_left ε ε'; rw [hrdef]; linarith
+  have hrε : r + r ≤ ε / 2 := by have := min_le_left ε ε'; rw [hrdef]; linarith
   have hrε' : r + r ≤ ε' := by have := min_le_right ε ε'; rw [hrdef]; linarith
-  refine ⟨r, hr, Cq, fun x hx => ?_⟩
+  refine ⟨r, hr, max Cq (max B₁ B₂), fun x hx => ?_⟩
   have hxk : dist x k < r := hx
-  have hbox : ball x r ×ˢ ball x r ⊆ V := by
+  have hbox : ball x r ×ˢ ball x r ⊆ closedBall (k, k) (ε / 2) := by
     intro y hy
-    refine hεV ?_
-    rw [mem_ball, Prod.dist_eq, max_lt_iff]
+    rw [mem_closedBall, Prod.dist_eq, max_le_iff]
     have h1 : dist y.1 x < r := hy.1
     have h2 : dist y.2 x < r := hy.2
     constructor
     · calc dist y.1 k ≤ dist y.1 x + dist x k := dist_triangle _ _ _
-        _ < ε := by linarith
+        _ ≤ ε / 2 := by linarith
     · calc dist y.2 k ≤ dist y.2 x + dist x k := dist_triangle _ _ _
-        _ < ε := by linarith
-  refine ⟨hCq, ψ, hψ.mono hbox, fun y hy => hprop y (hbox hy), fun z hz w hw => ?_⟩
+        _ ≤ ε / 2 := by linarith
+  have hboxV : ball x r ×ˢ ball x r ⊆ V := fun y hy => hεV (hcl (hbox hy))
+  refine ⟨le_max_of_le_left hCq, ψ, hψ.mono hboxV, fun y hy => ?_, fun z hz w hw => ?_⟩
+  · obtain ⟨h1, h2, h3, h4⟩ := hprop y (hboxV hy)
+    exact ⟨h1, h2, h3.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (sq_nonneg _)), h4,
+      (hB₁ y (hbox hy)).trans ((le_max_left _ _).trans (le_max_right _ _)),
+      (hB₂ y (hbox hy)).trans ((le_max_right _ _).trans (le_max_right _ _))⟩
   have hz' : dist z x < r := hz
   have hw' : dist w 0 < r := hw
   have hzw : (z, w) ∈ U := by
