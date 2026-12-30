@@ -28,6 +28,10 @@ are `D₋ = (A e_θ, s - α t)` and `D₊ = (A e_θ, s + α t)`, and the symbol 
   convergent and `Q_tan(ξ, H) = ∫_0^{2π} |G(θ)|² / (2 α(θ)) dθ` with the explicit
   `G(θ) = ∫ e^{-l²/(4α)} e^{2πi (l η(θ)/(2α) + l² ξ₃/(4α))} ⟨H (A e_θ, l), (A e_θ, l)⟩ dl`,
   `η(θ) = ⟨A e_θ, ξ'⟩` (`tanG`); so it is real and `≥ 0` (`tangentBpSymbol_one_re_nonneg`).
+* `BendBounds.tanG_eq` (T2): `G` in closed form. With `b = (-1 + 2πi ξ₃)/(4α)`, `c = πi η/α`,
+  `m₀ = (π/(-b))^{1/2} e^{-c²/(4b)}`, `m₁ = -c m₀/(2b)` and `m₂ = -(m₀ + c m₁)/(2b)` (the Gaussian
+  moments `∫ l^k e^{b l² + c l} dl`, `integral_mom0`, `integral_mom1`, `integral_mom2`),
+  `G = p₀ m₀ + p₁ m₁ + p₂ m₂`, where `⟨H (A e_θ, l), (A e_θ, l)⟩ = p₀ + p₁ l + p₂ l²` (`tanL_eq`).
 
 ## Proof
 With `l∓ = s ∓ α t` the weight is `ψ(l₋) e^{-(l₋² + l₊²)/(4α)}`. The map
@@ -423,6 +427,153 @@ theorem continuous_gTh (α : ℝ → ℝ) (A : Matrix (Fin 2) (Fin 2) ℝ) (ξ :
   have h := continuous_tanL A H θ
   unfold gFun; fun_prop
 
+/-! ## Gaussian moments -/
+section Moments
+variable {b c : ℂ}
+
+theorem norm_cexp_quad (hc : c.re = 0) (x : ℝ) :
+    ‖Complex.exp (b * x ^ 2 + c * x)‖ = Real.exp (-(-b.re) * x ^ 2) := by
+  rw [Complex.norm_exp]; congr 1
+  rw [Complex.add_re, ← Complex.ofReal_pow, Complex.mul_re, Complex.mul_re]
+  simp [hc, -Complex.ofReal_pow]
+
+theorem integrable_mom (hb : b.re < 0) (hc : c.re = 0) (k : ℕ) (hk : k ≤ 2) :
+    Integrable fun x : ℝ => (x : ℂ) ^ k * Complex.exp (b * x ^ 2 + c * x) := by
+  have hb' : 0 < -b.re := by linarith
+  have hI := integrable_rpow_mul_exp_neg_mul_sq hb' (s := 2) (by norm_num)
+  have h0 := integrable_exp_neg_mul_sq hb'
+  simp only [Real.rpow_two] at hI
+  refine ((h0.add hI).const_mul 2).mono' (by fun_prop) (Filter.Eventually.of_forall fun x => ?_)
+  rw [norm_mul, norm_cexp_quad hc, norm_pow, Complex.norm_real, Real.norm_eq_abs]
+  have he := (Real.exp_pos (-(-b.re) * x ^ 2)).le
+  have hx : |x| ^ k ≤ 2 * (1 + x ^ 2) := by
+    interval_cases k
+    · simp; nlinarith [sq_nonneg x]
+    · simp; nlinarith [abs_nonneg x, sq_abs x, sq_nonneg (|x| - 1)]
+    · rw [sq_abs]; nlinarith [sq_nonneg x]
+  calc |x| ^ k * Real.exp (-(-b.re) * x ^ 2) ≤ 2 * (1 + x ^ 2) * Real.exp (-(-b.re) * x ^ 2) :=
+        mul_le_mul_of_nonneg_right hx he
+    _ = _ := by simp only [Pi.add_apply]; ring
+
+/-- The zeroth moment: `∫ e^{b x² + c x} = (π/(-b))^{1/2} e^{-c²/(4b)}`. -/
+noncomputable def mom0 (b c : ℂ) : ℂ := (π / -b) ^ (1 / 2 : ℂ) * Complex.exp (-(c ^ 2 / (4 * b)))
+
+theorem integral_mom0 (hb : b.re < 0) :
+    ∫ x : ℝ, Complex.exp (b * x ^ 2 + c * x) = mom0 b c := by
+  have := integral_cexp_quadratic hb c 0
+  simp only [add_zero, zero_sub] at this
+  rw [this, mom0]
+
+theorem hasDerivAt_quadExp (b c : ℂ) (x : ℝ) :
+    HasDerivAt (fun y : ℝ => Complex.exp (b * y ^ 2 + c * y))
+      ((2 * b * x + c) * Complex.exp (b * x ^ 2 + c * x)) x := by
+  have h : HasDerivAt (fun y : ℂ => Complex.exp (b * y ^ 2 + c * y))
+      (Complex.exp (b * x ^ 2 + c * x) * (b * (2 * x) + c)) (x : ℂ) := by
+    have := (((hasDerivAt_pow 2 (x : ℂ)).const_mul b).add
+      ((hasDerivAt_id (x : ℂ)).const_mul c)).cexp
+    simpa using this
+  convert h.comp_ofReal using 1; ring
+
+theorem hasDerivAt_xQuadExp (b c : ℂ) (x : ℝ) :
+    HasDerivAt (fun y : ℝ => (y : ℂ) * Complex.exp (b * y ^ 2 + c * y))
+      (Complex.exp (b * x ^ 2 + c * x) +
+        (x : ℂ) * ((2 * b * x + c) * Complex.exp (b * x ^ 2 + c * x))) x := by
+  have h1 : HasDerivAt (fun y : ℝ => (y : ℂ)) 1 x := (hasDerivAt_id (x : ℂ)).comp_ofReal
+  convert h1.mul (hasDerivAt_quadExp b c x) using 1; ring
+
+/-- First moment: `∫ x e^{b x² + c x} = -c/(2b) · mom0`. -/
+theorem integral_mom1 (hb : b.re < 0) (hc : c.re = 0) :
+    ∫ x : ℝ, (x : ℂ) * Complex.exp (b * x ^ 2 + c * x) = -c / (2 * b) * mom0 b c := by
+  have hb0 : b ≠ 0 := by rintro rfl; simp at hb
+  have i0 := integrable_mom hb hc 0 (by norm_num)
+  have i1 := integrable_mom hb hc 1 (by norm_num)
+  simp only [pow_zero, one_mul, pow_one] at i0 i1
+  have hz := integral_eq_zero_of_hasDerivAt_of_integrable (hasDerivAt_quadExp b c)
+    (by
+      have : (fun x : ℝ => (2 * b * x + c) * Complex.exp (b * x ^ 2 + c * x)) =
+          fun x : ℝ => (2 * b) * ((x : ℂ) * Complex.exp (b * x ^ 2 + c * x)) +
+            c * Complex.exp (b * x ^ 2 + c * x) := by ext x; ring
+      rw [this]; exact (i1.const_mul _).add (i0.const_mul _)) i0
+  have : ∫ x : ℝ, (2 * b * x + c) * Complex.exp (b * x ^ 2 + c * x) =
+      (2 * b) * (∫ x : ℝ, (x : ℂ) * Complex.exp (b * x ^ 2 + c * x)) + c * mom0 b c := by
+    rw [← integral_mom0 hb, ← integral_const_mul, ← integral_const_mul, ← integral_add
+      (i1.const_mul _) (i0.const_mul _)]
+    congr 1; ext x; ring
+  rw [this] at hz
+  generalize (∫ x : ℝ, (x : ℂ) * Complex.exp (b * x ^ 2 + c * x)) = I at hz ⊢
+  field_simp
+  linear_combination hz
+
+/-- Second moment: `∫ x² e^{b x² + c x} = -(mom0 + c · mom1)/(2b)`. -/
+theorem integral_mom2 (hb : b.re < 0) (hc : c.re = 0) :
+    ∫ x : ℝ, (x : ℂ) ^ 2 * Complex.exp (b * x ^ 2 + c * x) =
+      -(mom0 b c + c * (-c / (2 * b) * mom0 b c)) / (2 * b) := by
+  have hb0 : b ≠ 0 := by rintro rfl; simp at hb
+  have i0 := integrable_mom hb hc 0 (by norm_num)
+  have i1 := integrable_mom hb hc 1 (by norm_num)
+  have i2 := integrable_mom hb hc 2 (by norm_num)
+  simp only [pow_zero, one_mul, pow_one] at i0 i1
+  have hz := integral_eq_zero_of_hasDerivAt_of_integrable (hasDerivAt_xQuadExp b c)
+    (by
+      have : (fun x : ℝ => Complex.exp (b * x ^ 2 + c * x) +
+          (x : ℂ) * ((2 * b * x + c) * Complex.exp (b * x ^ 2 + c * x))) =
+          fun x : ℝ => Complex.exp (b * x ^ 2 + c * x) +
+            ((2 * b) * ((x : ℂ) ^ 2 * Complex.exp (b * x ^ 2 + c * x)) +
+            c * ((x : ℂ) * Complex.exp (b * x ^ 2 + c * x))) := by ext x; ring
+      rw [this]; exact i0.add ((i2.const_mul _).add (i1.const_mul _))) i1
+  have : ∫ x : ℝ, (Complex.exp (b * x ^ 2 + c * x) +
+      (x : ℂ) * ((2 * b * x + c) * Complex.exp (b * x ^ 2 + c * x))) =
+      mom0 b c + ((2 * b) * (∫ x : ℝ, (x : ℂ) ^ 2 * Complex.exp (b * x ^ 2 + c * x)) +
+        c * (-c / (2 * b) * mom0 b c)) := by
+    have i12 : Integrable (fun x : ℝ => (2 * b) * ((x : ℂ) ^ 2 * Complex.exp (b * x ^ 2 + c * x)) +
+        c * ((x : ℂ) * Complex.exp (b * x ^ 2 + c * x))) := (i2.const_mul _).add (i1.const_mul _)
+    rw [integral_congr_ae (Filter.Eventually.of_forall fun x : ℝ => show
+      Complex.exp (b * x ^ 2 + c * x) +
+        (x : ℂ) * ((2 * b * x + c) * Complex.exp (b * x ^ 2 + c * x)) =
+      Complex.exp (b * x ^ 2 + c * x) +
+        ((2 * b) * ((x : ℂ) ^ 2 * Complex.exp (b * x ^ 2 + c * x)) +
+        c * ((x : ℂ) * Complex.exp (b * x ^ 2 + c * x))) by ring),
+      integral_add i0 i12,
+      integral_add (i2.const_mul _) (i1.const_mul _), integral_const_mul, integral_const_mul,
+      integral_mom0 hb, integral_mom1 hb hc]
+  rw [this] at hz
+  generalize (∫ x : ℝ, (x : ℂ) ^ 2 * Complex.exp (b * x ^ 2 + c * x)) = I at hz ⊢
+  rw [eq_div_iff (mul_ne_zero two_ne_zero hb0)]
+  linear_combination hz
+end Moments
+
+/-! ## The closed form of `G` (T2) -/
+
+/-- The vertical unit vector `e₃`. -/
+def e3 : E3 := !₂[0, 0, 1]
+
+/-- `⟨H D, D⟩ = p₀ + p₁ l + p₂ l²` along `D = (A e_θ, l)`. -/
+theorem tanL_eq (A : Matrix (Fin 2) (Fin 2) ℝ) (H : Matrix (Fin 3) (Fin 3) ℝ) (θ l : ℝ) :
+    tanL A H θ l = bil H (anisoDir A θ 0) (anisoDir A θ 0) +
+      (bil H (anisoDir A θ 0) e3 + bil H e3 (anisoDir A θ 0)) * l + H 2 2 * l ^ 2 := by
+  simp [tanL, bil, anisoDir, e3, Fin.sum_univ_three]; ring
+
+/-- The quadratic coefficient of the exponent of `gFun`, `(-1 + 2πi ζ)/(4a)`. -/
+def gB (a ζ : ℝ) : ℂ := (-1 + 2 * π * Complex.I * ζ) / (4 * a)
+
+/-- The linear coefficient, `π i η / a`. -/
+def gC (a η : ℝ) : ℂ := π * Complex.I * η / a
+
+theorem gB_re (a ζ : ℝ) : (gB a ζ).re = -(1 / (4 * a)) := by
+  have h4 : ((4 * a : ℝ) : ℂ) = 4 * (a : ℂ) := by push_cast; ring
+  rw [gB, ← h4, Complex.div_ofReal_re]
+  simp; ring
+
+theorem gC_re (a η : ℝ) : (gC a η).re = 0 := by
+  have h : gC a η = ((π * η / a : ℝ) : ℂ) * Complex.I := by
+    rw [gC]; push_cast; ring
+  rw [h, Complex.re_ofReal_mul]; simp
+
+theorem gFun_eq {a : ℝ} (ha : 0 < a) (η ζ : ℝ) (L : ℝ → ℝ) (l : ℝ) :
+    gFun a η ζ L l = Complex.exp (gB a ζ * l ^ 2 + gC a η * l) * (L l : ℂ) := by
+  have ha' : (a : ℂ) ≠ 0 := by exact_mod_cast ha.ne'
+  rw [gFun, gB, gC]; congr 2; push_cast; field_simp; ring
+
 namespace BendBounds
 
 variable {α₀ α₁ : ℝ} {α : ℝ → ℝ} (hα : BendBounds α₀ α₁ α)
@@ -527,6 +678,41 @@ theorem tangentBpSymbol_one_re_nonneg (A : Matrix (Fin 2) (Fin 2) ℝ) (ξ : E3)
   refine ⟨setIntegral_nonneg measurableSet_Ioc fun θ _ => ?_, rfl⟩
   have := hα.pos' θ
   exact mul_nonneg (by positivity) (Complex.normSq_nonneg _)
+
+/-- **The closed form of `G`**: with `b = (-1 + 2πi ξ₃)/(4α)`, `c = π i η/α`, `m₀ = (π/(-b))^{1/2}
+e^{-c²/(4b)}`, `G = p₀ m₀ + p₁ m₁ + p₂ m₂`, `m₁ = -c m₀/(2b)`, `m₂ = -(m₀ + c m₁)/(2b)`. -/
+theorem tanG_eq
+    (A : Matrix (Fin 2) (Fin 2) ℝ) (ξ : E3) (H : Matrix (Fin 3) (Fin 3) ℝ) (θ : ℝ) :
+    let b := gB (α θ) (ξ 2)
+    let c := gC (α θ) (etaTh A ξ θ)
+    let m₀ := mom0 b c
+    let m₁ := -c / (2 * b) * m₀
+    tanG α A ξ H θ = bil H (anisoDir A θ 0) (anisoDir A θ 0) * m₀ +
+      (bil H (anisoDir A θ 0) e3 + bil H e3 (anisoDir A θ 0)) * m₁ +
+      H 2 2 * (-(m₀ + c * m₁) / (2 * b)) := by
+  intro b c m₀ m₁
+  have ha := hα.pos' θ
+  have hb : b.re < 0 := by rw [gB_re]; have := ha; simp only [neg_lt_zero]; positivity
+  have hc : c.re = 0 := gC_re _ _
+  have i0 := integrable_mom hb hc 0 (by norm_num)
+  have i1 := integrable_mom hb hc 1 (by norm_num)
+  have i2 := integrable_mom hb hc 2 (by norm_num)
+  simp only [pow_zero, one_mul, pow_one] at i0 i1
+  set p₀ := bil H (anisoDir A θ 0) (anisoDir A θ 0)
+  set p₁ := bil H (anisoDir A θ 0) e3 + bil H e3 (anisoDir A θ 0)
+  have hpt : ∀ l : ℝ, gFun (α θ) (etaTh A ξ θ) (ξ 2) (tanL A H θ) l =
+      (p₀ : ℂ) * Complex.exp (b * l ^ 2 + c * l) +
+        ((p₁ : ℂ) * ((l : ℂ) * Complex.exp (b * l ^ 2 + c * l)) +
+        (H 2 2 : ℂ) * ((l : ℂ) ^ 2 * Complex.exp (b * l ^ 2 + c * l))) := by
+    intro l; rw [gFun_eq ha, tanL_eq]; simp only [p₀, p₁, b, c]; push_cast; ring
+  have i12 : Integrable (fun l : ℝ => (p₁ : ℂ) * ((l : ℂ) * Complex.exp (b * l ^ 2 + c * l)) +
+      (H 2 2 : ℂ) * ((l : ℂ) ^ 2 * Complex.exp (b * l ^ 2 + c * l))) :=
+    (i1.const_mul _).add (i2.const_mul _)
+  unfold tanG
+  rw [integral_congr_ae (Eventually.of_forall hpt), integral_add (i0.const_mul _) i12,
+    integral_add (i1.const_mul _) (i2.const_mul _), integral_const_mul, integral_const_mul,
+    integral_const_mul, integral_mom0 hb, integral_mom1 hb hc, integral_mom2 hb hc]
+  simp only [m₁, m₀, p₁]; push_cast; ring
 
 end BendBounds
 

@@ -141,3 +141,59 @@ example (ξ : E3) (H : Matrix (Fin 3) (Fin 3) ℝ) :
     ⟨one_pos, by fun_prop, fun θ => by linarith [neg_one_le_cos θ],
       fun θ => by linarith [cos_le_one θ]⟩
   exact (BendBounds.tangentBpSymbol_one_re_nonneg hb _ ξ H).1
+
+/-! ## T2: the closed form of `G` -/
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BentRayTangentTensorSymbol3D.integral_mom0' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms integral_mom0
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BentRayTangentTensorSymbol3D.integral_mom1' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms integral_mom1
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BentRayTangentTensorSymbol3D.integral_mom2' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms integral_mom2
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BentRayTangentTensorSymbol3D.tanL_eq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms tanL_eq
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BentRayTangentTensorSymbol3D.gFun_eq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms gFun_eq
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BentRayTangentTensorSymbol3D.BendBounds.tanG_eq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms BendBounds.tanG_eq
+
+/-- Instance with `b = -1/4`, `c = 0` (both hypotheses hold): `∫ x² e^{-x²/4} dx = 2 m₀`. -/
+example : ∫ x : ℝ, (x : ℂ) ^ 2 * Complex.exp ((-1 / 4 : ℂ) * x ^ 2 + 0 * x) =
+    2 * mom0 (-1 / 4) 0 := by
+  rw [integral_mom2 (by norm_num) (by simp)]
+  ring
