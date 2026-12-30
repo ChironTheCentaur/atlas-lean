@@ -17,23 +17,28 @@ spheres and a continuity induction on the radius. Nothing is assumed about `‖z
 
 ## Main results
 
-* `IsLocalPeelingOracle`: the local statement at radius `r`.
+* `IsLocalVanishingStep`: the local statement at radius `r` (a property of one `h`).
 * `collar_vanishing_of_local_oracle_3D`: the oracle at `r` and vanishing for `‖z‖ > r` give a
   UNIFORM collar: vanishing for `‖z‖ > r - δ` (compactness of `S_r`, Lebesgue number lemma, radial
   projection onto `S_r`).
 * `outer_shell_vanishing_of_local_oracle_3D`: the oracle at every `r ∈ [r₀, R]` gives `h = 0` on
   the closed shell. The peel set `{r ∈ [r₀, R] | h = 0 where r < ‖z‖}` contains `R` with no
   hypothesis (the strict inequality), and its infimum is pushed down to `r₀` by the collar step.
-* Necessity of the oracle at the inner radius: `oracle_at_inner_radius_needed_3D` (the indicator
-  of `S_{r₀}` meets the oracle at every `r > r₀` and does not vanish).
+* For CONTINUOUS `h` and `r₀ < R` the step at `r₀` is automatic
+  (`isLocalVanishingStep_inner_of_continuousOn`), so
+  `outer_shell_vanishing_of_continuousOn_3D` needs the step only on `(r₀, R]`. For arbitrary `h`
+  it cannot be dropped: `oracle_at_inner_radius_needed_3D` (the indicator of `S_{r₀}`, which is
+  discontinuous, meets the step at every `r > r₀` and does not vanish).
 * Smoke test on `outerShell3D (1/2) 1`: `outer_shell_half_one_example_3D`.
 
 ## What it does not claim
 
 The oracle carries all the analysis (local injectivity of a linearized or nonlinear problem near a
 strictly convex sphere); this file only globalizes it. The argument is the standard layer-stripping
-globalization of Uhlmann–Vasy (Invent. Math. 205 (2016)) and Stefanov–Uhlmann–Vasy (J. Amer. Math.
-Soc. 29 (2016); Ann. of Math. 194 (2021)); no new mathematics.
+globalization of Uhlmann–Vasy (Invent. Math. 205 (2016) 83–120) and Stefanov–Uhlmann–Vasy (J. Amer.
+Math. Soc. 29 (2016) 299–332; Ann. of Math. 194 (2021) 1–95); no new mathematics. The induction is
+close to Mathlib's real induction `IsClosed.Icc_subset_of_forall_mem_nhdsWithin`. A formal
+counterpart was searched for only in the ChironTheCentaur repositories (none found).
 -/
 
 set_option autoImplicit false
@@ -52,7 +57,7 @@ local notation "E3" => EuclideanSpace ℝ (Fin 3)
 
 /-- **The local peeling oracle at radius `r`**: if `h` vanishes on the shell outside `S_r`, then
 near every point `x₀ ∈ S_r` it vanishes on a ball around `x₀` intersected with the shell. -/
-def IsLocalPeelingOracle (h : E3 → β) (r₀ R r : ℝ) : Prop :=
+def IsLocalVanishingStep (h : E3 → β) (r₀ R r : ℝ) : Prop :=
   (∀ z ∈ outerShell3D r₀ R, r < ‖z‖ → h z = 0) →
     ∀ x₀ ∈ sphere (0 : E3) r, ∃ δ > 0, ∀ z ∈ ball x₀ δ ∩ outerShell3D r₀ R, h z = 0
 
@@ -75,7 +80,7 @@ theorem radialProj_mem_sphere {r : ℝ} (hr : 0 ≤ r) {z : E3} (hz : z ≠ 0) :
 /-- **Uniform collar from the local oracle.** If `h` vanishes on the shell where `‖z‖ > r` and
 the oracle holds at `r`, then `h` vanishes on the shell where `‖z‖ > r - δ`, for one `δ > 0`. -/
 theorem collar_vanishing_of_local_oracle_3D {h : E3 → β} {r₀ R r : ℝ}
-    (hloc : IsLocalPeelingOracle h r₀ R r)
+    (hloc : IsLocalVanishingStep h r₀ R r)
     (hout : ∀ z ∈ outerShell3D r₀ R, r < ‖z‖ → h z = 0) :
     ∃ δ > 0, ∀ z ∈ outerShell3D r₀ R, r - δ < ‖z‖ → h z = 0 := by
   rcases lt_trichotomy r 0 with hr | hr | hr
@@ -107,7 +112,7 @@ theorem collar_vanishing_of_local_oracle_3D {h : E3 → β} {r₀ R r : ℝ}
 /-- **Global vanishing on the outer shell by layer peeling.** If the local oracle holds at every
 radius `r ∈ [r₀, R]`, then `h = 0` on the whole closed shell `outerShell3D r₀ R`. -/
 theorem outer_shell_vanishing_of_local_oracle_3D {h : E3 → β} {r₀ R : ℝ} (hrR : r₀ ≤ R)
-    (hloc : ∀ r ∈ Icc r₀ R, IsLocalPeelingOracle h r₀ R r) :
+    (hloc : ∀ r ∈ Icc r₀ R, IsLocalVanishingStep h r₀ R r) :
     ∀ z ∈ outerShell3D r₀ R, h z = 0 := by
   set A : Set ℝ := {r | r ∈ Icc r₀ R ∧ ∀ z ∈ outerShell3D r₀ R, r < ‖z‖ → h z = 0} with hA
   have hRA : R ∈ A := ⟨⟨hrR, le_rfl⟩, fun z hz hz' => absurd hz.2 (not_le.2 hz')⟩
@@ -134,17 +139,67 @@ theorem outer_shell_vanishing_of_local_oracle_3D {h : E3 → β} {r₀ R : ℝ} 
   · intro z hz
     exact hδh z hz (by rw [← heq]; linarith [hz.1])
 
-/-! ## The oracle at the inner radius cannot be dropped -/
+/-! ## The step at the inner radius: automatic for continuous `h`, needed in general -/
+
+/-- **For continuous `h` the step at `r₀` is automatic.** If `0 < r₀ < R`, `h` is continuous on the
+shell, and `h = 0` where `r₀ < ‖z‖`, then `h = 0` on `S_{r₀}` too (limits of `(1 + ε) z`), so the
+step at `r₀` holds with any `δ`. -/
+theorem isLocalVanishingStep_inner_of_continuousOn {γ : Type*} [Zero γ] [TopologicalSpace γ]
+    [T2Space γ] {h : E3 → γ} {r₀ R : ℝ} (hr₀ : 0 < r₀) (hrR : r₀ < R)
+    (hc : ContinuousOn h (outerShell3D r₀ R)) : IsLocalVanishingStep h r₀ R r₀ := by
+  intro hout x₀ _
+  refine ⟨1, one_pos, fun z hz => ?_⟩
+  rcases hz.2.1.lt_or_eq with hlt | heq
+  · exact hout z hz.2 hlt
+  have hz0 : ‖z‖ = r₀ := heq.symm
+  -- the path `ε ↦ (1 + ε) • z` enters the region `r₀ < ‖·‖` of the shell
+  have hpath : Filter.Tendsto (fun ε : ℝ => (1 + ε) • z) (nhdsWithin 0 (Ioo 0 ((R - r₀) / r₀)))
+      (nhdsWithin z (outerShell3D r₀ R)) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+    · have : Filter.Tendsto (fun ε : ℝ => (1 + ε) • z) (nhds 0) (nhds z) :=
+        (show Continuous fun ε : ℝ => (1 + ε) • z by fun_prop).tendsto' 0 z (by simp)
+      exact this.mono_left nhdsWithin_le_nhds
+    · filter_upwards [self_mem_nhdsWithin] with ε hε
+      refine ⟨?_, ?_⟩ <;> rw [norm_smul, Real.norm_eq_abs, abs_of_pos (by linarith [hε.1]), hz0]
+      · nlinarith [hε.1]
+      · have := hε.2; rw [lt_div_iff₀ hr₀] at this; nlinarith
+  have hne : (nhdsWithin (0 : ℝ) (Ioo 0 ((R - r₀) / r₀))).NeBot :=
+    left_nhdsWithin_Ioo_neBot (div_pos (by linarith) hr₀)
+  have h1 := ((hc z hz.2).tendsto).comp hpath
+  have h2 : Filter.Tendsto (h ∘ fun ε : ℝ => (1 + ε) • z)
+      (nhdsWithin 0 (Ioo 0 ((R - r₀) / r₀))) (nhds 0) := by
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with ε hε
+    have hn : ‖(1 + ε) • z‖ = (1 + ε) * r₀ := by
+      rw [norm_smul, Real.norm_eq_abs, abs_of_pos (by linarith [hε.1]), hz0]
+    have hmem : (1 + ε) • z ∈ outerShell3D r₀ R := by
+      refine ⟨by rw [hn]; nlinarith [hε.1], ?_⟩
+      rw [hn]; have := hε.2; rw [lt_div_iff₀ hr₀] at this; nlinarith
+    exact (hout _ hmem (by rw [hn]; nlinarith [hε.1])).symm
+  exact tendsto_nhds_unique h1 h2
+
+/-- **Headline for continuous `h`:** the step on `(r₀, R]` suffices. -/
+theorem outer_shell_vanishing_of_continuousOn_3D {γ : Type*} [Zero γ] [TopologicalSpace γ]
+    [T2Space γ] {h : E3 → γ} {r₀ R : ℝ} (hr₀ : 0 < r₀) (hrR : r₀ < R)
+    (hc : ContinuousOn h (outerShell3D r₀ R))
+    (hloc : ∀ r ∈ Ioc r₀ R, IsLocalVanishingStep h r₀ R r) :
+    ∀ z ∈ outerShell3D r₀ R, h z = 0 :=
+  outer_shell_vanishing_of_local_oracle_3D hrR.le fun r hr =>
+    hr.1.lt_or_eq.elim (fun hlt => hloc r ⟨hlt, hr.2⟩)
+      (fun heq => heq ▸ isLocalVanishingStep_inner_of_continuousOn hr₀ hrR hc)
+
+/-! ### For arbitrary `h` the step at `r₀` cannot be dropped -/
 
 open Classical in
 /-- The indicator of the inner sphere `S_{r₀}`. -/
 noncomputable def innerSphereIndicator (r₀ : ℝ) (z : E3) : ℝ :=
   if ‖z‖ = r₀ then 1 else 0
 
-/-- **The oracle at `r₀` is needed.** For `0 < r₀ < R`, the indicator of `S_{r₀}` satisfies the
-oracle at every `r ∈ (r₀, R]`, yet does not vanish on the shell. -/
+/-- **For arbitrary `h` the step at `r₀` is needed.** For `0 < r₀ < R`, the (discontinuous)
+indicator of `S_{r₀}` satisfies the step at every `r ∈ (r₀, R]`, yet does not vanish on the
+shell. -/
 theorem oracle_at_inner_radius_needed_3D {r₀ R : ℝ} (hr₀ : 0 < r₀) (hrR : r₀ < R) :
-    (∀ r ∈ Ioc r₀ R, IsLocalPeelingOracle (innerSphereIndicator r₀) r₀ R r) ∧
+    (∀ r ∈ Ioc r₀ R, IsLocalVanishingStep (innerSphereIndicator r₀) r₀ R r) ∧
       ¬ ∀ z ∈ outerShell3D r₀ R, innerSphereIndicator r₀ z = 0 := by
   constructor
   · intro r hr _ x₀ hx₀
