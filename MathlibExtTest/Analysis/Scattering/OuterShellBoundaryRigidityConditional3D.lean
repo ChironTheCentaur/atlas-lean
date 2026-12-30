@@ -115,7 +115,7 @@ example : ∀ z ∈ outerShell3D (1 / 2) 1, ∀ u w : E3, euclid3D z u w = inner
   · rw [euclid3D, innerSL_apply_apply, real_inner_self_eq_norm_sq]
 
 -- The class for which stability is proved contains nonzero tensors.
-example : ∃ h ∈ nonnegTensors (1 / 2) 1, (∃ Λ, IsNormalGaugeTensor h (1 / 2) 1 3 Λ) ∧
+example : ∃ h ∈ nonnegTensors (1 / 2) 1, (∃ Λ, IsRadialGaugeTensor h (1 / 2) 1 3 Λ) ∧
     ∃ z ∈ outerShell3D (1 / 2) 1, h z ≠ 0 :=
   exists_nonzero_nonneg_gauge_tensor (by norm_num) (by norm_num) 3 (by norm_num)
 

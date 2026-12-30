@@ -36,13 +36,14 @@ is assumed in the core `‖z‖ < r₀`, and the difference of the metrics is no
 
 `LinearCollarHolderStability g₁ …` is a statement about the known metric `g₁` alone: in collars of
 depth `δ`, every radial-gauge tensor `h` with a `C^k` bound satisfies `‖h‖_∞ ≤ K₀ B ^ α`, where `B`
-bounds its normalised `g₁`-ray integrals and `K₀` does not depend on `δ`. When the radial lines are
-normal geodesics of `g₁`, so that the radial gauge is the normal gauge, the estimate for all such
-tensors is a sup-norm form of the linear estimate behind the theorems of Uhlmann–Vasy and
-Stefanov–Uhlmann–Vasy; for other `g₁` that link is not established. It is not proved here for any
-metric, and the sup-norm form with `δ`-uniform `K₀` is not quoted from the literature. Heuristically
-`α < 1` is unavoidable, since a perturbation concentrated near the inner edge of the collar is seen
-only by short stretches of rays. The condition `k ≤ 2 (k - 1) α` then forces `k ≥ 3`.
+bounds its normalised `g₁`-ray integrals and `K₀` does not depend on `δ`. It is not proved here for
+any metric. When the radial lines are normal geodesics of `g₁`, so that the radial gauge is the
+normal gauge, it has the shape of the linear estimate behind the theorems of Uhlmann–Vasy and
+Stefanov–Uhlmann–Vasy, but it is stronger: their estimates carry an exponential weight that
+degenerates at the inner edge of the collar, while this one is in the sup norm up to that edge with
+`K₀` independent of `δ`. For other `g₁` even that link is not established. Heuristically `α < 1` is
+unavoidable, since a perturbation concentrated near the inner edge of the collar is seen only by
+short stretches of rays. The condition `k ≤ 2 (k - 1) α` then forces `k ≥ 3`.
 
 Two further hypotheses are not derived here:
 
@@ -707,7 +708,7 @@ vanishes for `‖z‖ ≥ r_c`, and on the shell it is symmetric and has zero ra
 
 The gauge refers to the Euclidean radial direction `z`. It is the normal gauge of a metric `g₁`
 (that of Stefanov–Uhlmann–Vasy) only when the radial lines are normal geodesics of `g₁`. -/
-structure IsNormalGaugeTensor (h : Form3D) (r₀ r_c : ℝ) (k : ℕ) (Λ : ℝ) : Prop where
+structure IsRadialGaugeTensor (h : Form3D) (r₀ r_c : ℝ) (k : ℕ) (Λ : ℝ) : Prop where
   contDiff : ContDiff ℝ k h
   vanish : ∀ z, r_c ≤ ‖z‖ → h z = 0
   symm : ∀ z ∈ outerShell3D r₀ r_c, ∀ u w : E3, h z u w = h z w u
@@ -724,7 +725,7 @@ This is a statement about the KNOWN metric `g₁` only; the second metric does n
 def LinearCollarHolderStability (g₁ : Form3D) (Dg₁ : E3 → E3 → E3 → E3 →L[ℝ] ℝ)
     (r₀ R : ℝ) (k : ℕ) (α : ℝ) (𝓗 : Set Form3D) : Prop :=
   ∀ r_c ∈ Ioc r₀ R, ∀ Λ : ℝ, ∃ K₀ : ℝ, 0 ≤ K₀ ∧ ∃ δ₁ : ℝ, 0 < δ₁ ∧ ∀ δ, 0 < δ → δ ≤ δ₁ →
-    ∀ h ∈ 𝓗, IsNormalGaugeTensor h r₀ r_c k Λ → ∀ B : ℝ, 0 ≤ B →
+    ∀ h ∈ 𝓗, IsRadialGaugeTensor h r₀ r_c k Λ → ∀ B : ℝ, 0 ≤ B →
       (∀ (γ γ' γ'' : ℝ → E3) (τ : ℝ), IsCollarRay3D g₁ Dg₁ γ γ' γ'' r₀ r_c δ τ →
         |∫ t in (-τ)..τ, h (γ t) (γ' t) (γ' t)| ≤ B * τ) →
       ∀ z, r_c - δ ≤ ‖z‖ → ‖z‖ ≤ r_c → ‖h z‖ ≤ K₀ * B ^ α
@@ -788,7 +789,7 @@ theorem exists_next_layer {g₁ g₂ : Form3D}
   obtain ⟨A, hA, hint⟩ := collar_interpolation_order (k := k) (by omega) Λ
   have hsub : ∀ z ∈ outerShell3D r₀ r, z ∈ outerShell3D r₀ R := fun z hz =>
     ⟨hz.1, hz.2.trans hr.2⟩
-  have hN : IsNormalGaugeTensor (fun z => g₂ z - g₁ z) r₀ r k Λ := by
+  have hN : IsRadialGaugeTensor (fun z => g₂ z - g₁ z) r₀ r k Λ := by
     refine ⟨hreg, hvan0, fun z hz u w => ?_, fun z hz => hgauge z (hsub z hz), fun z _ => hΛ z⟩
     have hb := shell_subset_ball (hsub z hz)
     rw [_root_.sub_apply, _root_.sub_apply, _root_.sub_apply, _root_.sub_apply,
@@ -886,8 +887,9 @@ the linearised problem for `g₁` is Hölder stable with exponent `α ≥ k / (2
 
 No smallness of `g₂ - g₁` is assumed, and nothing is assumed about the metrics in the core
 `‖z‖ < r₀`. The theorem is conditional: `hstab` with `𝓗 = Set.univ` is a linear stability estimate
-which this library does not prove. The radial gauge is the normal gauge of Stefanov–Uhlmann–Vasy,
-and `hstab` an estimate of their type, when the radial lines are normal geodesics of `g₁`. -/
+which this library does not prove, and which is stronger than the weighted estimates of
+Stefanov–Uhlmann–Vasy; see the module docstring. The radial gauge is their normal gauge when the
+radial lines are normal geodesics of `g₁`. -/
 theorem conditional_outer_shell_rigidity_3D {g₁ g₂ : Form3D}
     {Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {r₀ R c₀ C M K α : ℝ} {k : ℕ} {𝓗 : Set Form3D}
     (hr₀ : 0 < r₀) (hrR : r₀ < R) (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M) (hK0 : 0 ≤ K)
@@ -1277,7 +1279,7 @@ end TangentialBump
 /-- The class for which the stability hypothesis is proved contains nonzero perturbations at every
 radius: `euclid_linearCollarHolderStability_nonneg` is not a statement about `h = 0`. -/
 theorem exists_nonzero_nonneg_gauge_tensor {r₀ R r_c : ℝ} (hr₀ : 0 < r₀) (hr : r₀ < r_c) (k : ℕ)
-    (hk : 2 ≤ k) : ∃ h ∈ nonnegTensors r₀ R, (∃ Λ, IsNormalGaugeTensor h r₀ r_c k Λ) ∧
+    (hk : 2 ≤ k) : ∃ h ∈ nonnegTensors r₀ R, (∃ Λ, IsRadialGaugeTensor h r₀ r_c k Λ) ∧
       ∃ z ∈ outerShell3D r₀ r_c, h z ≠ 0 := by
   let χ : ContDiffBump (0 : E3) := ⟨r₀, r_c, hr₀, hr⟩
   have hχ0 : ∀ z : E3, r_c ≤ ‖z‖ → χ z = 0 := fun z hz =>
