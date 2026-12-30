@@ -60,11 +60,22 @@ OLDT3=""; STORED=$(awk -F'\t' 'NR>1 && NF>=2 {printf "%s_%s ", $1, $2}' "$ST")
 grep -v '^#' "$RUNS/SWEEP_QUEUE.tsv" | while IFS=$'\t' read -r n rel sl ty br co nc fg; do
   PC=$(echo "$ty" | tr t T)_b${br}_k$co; B=${sl}_$PC; R=$RUNS/$B
   [ -f "$R/DONE" ] && continue
+  # project folder entry cap (12-30: 49,914 of 50,000): wait before a batch while fewer than ENTRY_MIN_FREE (100)
+  # entries are left; a batch adds about 14 entries while it runs and keeps 5 (folder, DONE, RECORDS.tgz, claim)
+  # the count (find over the whole folder, ~5 min) is shared in g4/bigcell/FOLDER_ENTRIES "<entries> <epoch>": a
+  # count under 20 min old is reused, else this box counts and writes it
+  while :; do EF=$G4/bigcell/FOLDER_ENTRIES; read -r ne et < "$EF" 2>/dev/null
+    if [ -z "${et:-}" ] || [ $(( $(date +%s) - et )) -gt ${ENTRY_FRESH:-1200} ]; then ne=$(find /mnt/project-files/ 2>/dev/null | wc -l)
+      [ "$ne" -gt 1000 ] && echo "$ne $(date +%s)" > "$EF.$$" && mv -f "$EF.$$" "$EF"; fi
+    [ "$ne" -gt 1000 ] || { echo "[$(date -u +%FT%TZ)] $OWNER: entry count failed ($ne), waiting"; sleep 60; continue; }
+    [ $(( ${ENTRY_CAP:-50000} - ne )) -ge ${ENTRY_MIN_FREE:-100} ] && break
+    echo "[$(date -u +%FT%TZ)] $OWNER: project folder at $ne entries, waiting for room before batch $n"; sleep ${ENTRY_WAIT:-600}; done
   if ls "$OLEANS_DIR/$B.oleans.tgz".p[0-9][0-9] >/dev/null 2>&1 || grep -q "^$B	" "$OLEANS_DIR/MOVED.tsv" 2>/dev/null; then
     echo "[$(date -u +%FT%TZ)] batch $n $B: olean tar already shipped, not rebuilt"; continue; fi
   for try in 1 2; do
     STORED_CELLS=$STORED OLDT3_CELLS=$OLDT3 bash scripts/jaswal_slices/cells/sweep.sh "$OWNER" "$J" "$n" "$n"; src=$?
-    [ -f "$R/DONE" ] && break
+    # a DONE batch's records go into one read-back tar (pack_records.sh); a failed pack keeps the loose files and stops
+    [ -f "$R/DONE" ] && { bash scripts/jaswal_slices/cells/pack_records.sh "$R" || { echo "[$(date -u +%FT%TZ)] batch $n $B: record pack failed, records kept loose: $OWNER stops"; exit 8; }; break; }
     [ $src = 3 ] || [ $src = 6 ] && { echo "[$(date -u +%FT%TZ)] $OWNER: setup check failed (rc $src)"; exit $src; }
     # a rebuild-check failure: are all DIFFERS cells eval-form tier 1/2 PASSes (the sweep's memory fallback) or
     # stored tier-3 PASSes (the sweep's tier 3 of before 2225ebc89d)?
