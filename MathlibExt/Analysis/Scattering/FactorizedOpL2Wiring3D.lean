@@ -35,8 +35,11 @@ operator on `L²`. This file builds it.
 ## Scope
 
 BR-11b-6 without B-2 (the open check prices the angular expansion B-2 at 2 to 4 more sessions, so it
-is not built here). NOT done: the same for #1539's kernel operator; the pairing of `H^{-1/2}_w`
-with `H¹` (BR-11g); the wiring into #1541's `LensCapCoercivity`. The result stays conditional on
+is not built here; `c` and `φ` are real, so #1554's complex modes need the `±(k, m)` pairing before
+they feed in). Absorbing `R` needs `ε` small: the amplitude terms of `weakConst` are `O(Σ_k B_k)`,
+but its gradient term `C₁ · 3π² / (2 √(λ κ_min))` is `O(1) · λ^{-1/2}`, so smallness needs small
+coefficients and large `λ`. NOT done: the same for #1539's kernel operator; the pairing of
+`H^{-1/2}_w` with `H¹` (BR-11g); the wiring into #1541's `LensCapCoercivity`. The result stays conditional on
 the curved-minus-frozen identification (B-4 / BR-9b-2b), the model-to-cap comparison (#1538,
 #1541) and the secant- versus launch-slope step (#1545). Mathematics classical (Plancherel,
 Fourier multipliers); first formalization here.
@@ -96,7 +99,9 @@ theorem abs_symRe_le (ξ : E3) : |symRe W D ξ| ≤ wNorm W := by
   rw [norm_mul, norm_genPhase, mul_one, Complex.norm_real]
 
 
-/-- The line operator `genOp W D` realized on `L²(ℝ³)` as the Fourier multiplier of its symbol. -/
+/-- The Fourier multiplier on `L²(ℝ³)` by the real part `Re σ` of the symbol of `genOp W D`.
+It equals `genOp W D` on Schwartz functions only when the symbol is real (`inner_lineL2`; for
+#1542's family, `genSymbol_phi_real`); otherwise it is the symmetric part of `genOp W D`. -/
 def lineL2 (hWc : Continuous W) (hWi : Integrable W paramMeasure)
     (hDc : Continuous fun q : ℝ × ℝ => D q.1 q.2) : L2 →ₗ[ℂ] L2 :=
   fmul (measurable_symRe hWc hWi hDc) abs_symRe_le
@@ -168,15 +173,18 @@ variable {ι : Type*} (S : Finset ι) {Wk : ι → ℝ × ℝ × ℝ → ℝ} {c
   (hDc : Continuous fun q : ℝ × ℝ => D q.1 q.2) (hcm : ∀ k, Measurable (c k))
   (hB : ∀ k x, |c k x| ≤ B k)
 
-/-- `T = Σ_k c_k K_k` on `L²`. -/
+/-- `T = Σ_k c_k K_k` on `L²`, with `K_k = lineL2`; it is #1542's `T` when every symbol is
+real, and otherwise built from the symmetric parts of the line operators. -/
 def TL2 : L2 →ₗ[ℂ] L2 :=
   ∑ k ∈ S, mulOp (hcm k) (hB k) ∘ₗ lineL2 (hWc k) (hWi k) hDc
 
-/-- `T* = Σ_k K_k (c_k ·)` on `L²`. -/
+/-- `T* = Σ_k K_k (c_k ·)` on `L²`, with `K_k = lineL2`; it is #1542's adjoint when every
+symbol is real, and otherwise built from the symmetric parts of the line operators. -/
 def TadjL2 : L2 →ₗ[ℂ] L2 :=
   ∑ k ∈ S, lineL2 (hWc k) (hWi k) hDc ∘ₗ mulOp (hcm k) (hB k)
 
-/-- The symmetric part `R = (T + T*) / 2`. -/
+/-- The symmetric part `R = (T + T*) / 2` (the symmetric part of #1542's remainder when every
+symbol is real). -/
 def RL2 : L2 →ₗ[ℂ] L2 := (1 / 2 : ℂ) • (TL2 S hWc hWi hDc hcm hB + TadjL2 S hWc hWi hDc hcm hB)
 
 theorem inner_TL2 (a b : L2) :
