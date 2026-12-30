@@ -28,14 +28,28 @@ This file is the first rung of `BR-8` (`NC-16b`):
   `nonRadialAnisoCurvedMetric3D (1 / 10)` on `outerShell3D (1 / 2) 1`, a genuinely non-radial,
   off-diagonal metric.
 
-Not in this file (later rungs of `BR-8`): two-sided versions of the `NC-5`/`NC-6`/`NC-7` jet and
-Carleman theorems, Gronwall continuity of the flow and of the exit times in `(x₀, v₀)`, and an
-explicit metric with `tm ≠ tp` proved in Lean.
+Flow regularity (`BR-8c`):
+
+* `twoSided_flow_gronwall`: two unit-speed two-sided grazing geodesics of the same metric stay
+  `exp(K |t|)`-close in phase space on their common window (`K = flowLip …`), via Mathlib's Gronwall
+  bound for the phase field `geodesicField (x, v) = (v, Γ(x, v))`, which is Lipschitz on
+  `shell × closedBall 0 (1/√c₀)` (`lipschitzOnWith_geodesicField`).
+* `twoSided_reverse`: time reversal swaps the two exit times.
+* `twoSided_exit_times_lipschitz`, `twoSided_exit_times_lipschitz_uniform`: both exit times are
+  Lipschitz in the launch data, with the explicit constant
+  `R exp(K √(R²/κ)) / (κ τ_min(r_max))` for launch points with `‖x₀‖ ≤ r_max < R`.
+* `twoSided_unique`: equal launch data give equal exit times and equal curves.
+* `twoSided_intervalIntegrable`: integrands continuous on the shell are interval integrable along
+  the geodesic.
+
+Not in this file: two-sided versions of the `NC-5`/`NC-6`/`NC-7` jet and Carleman theorems
+(`BR-8b`); the explicit metric with `tm ≠ tp` is `TwoSidedGrazingAsymmetricExit3D` (`BR-8d`).
 -/
 
 @[expose] public section
 
 open Set Metric Filter Topology
+open scoped NNReal
 open MathlibExt.Analysis.Scattering.NonRadialMetricGeodesicVariation3D
 open MathlibExt.Analysis.Scattering.NonConformalMetricFlowShooting3D
 open MathlibExt.Analysis.Scattering.NonRadialGrazingJetRigidity3D
@@ -707,5 +721,466 @@ theorem exists_twoSided_grazing_geodesic_nonRadialAniso_3D_example :
   rw [hn] at h2; norm_num at h2 ⊢; exact h2
 
 end Witness
+
+section GronwallGeneric
+
+variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+
+/-- Forward Gronwall on `Icc 0 b` for an autonomous field Lipschitz on `S`. -/
+lemma gronwall_fwd {F : P → P} {S : Set P} {K : ℝ≥0} (hF : LipschitzOnWith K F S)
+    {y z : ℝ → P} {b : ℝ}
+    (hy : ∀ t ∈ Icc 0 b, HasDerivWithinAt y (F (y t)) (Icc 0 b) t)
+    (hz : ∀ t ∈ Icc 0 b, HasDerivWithinAt z (F (z t)) (Icc 0 b) t)
+    (hyS : ∀ t ∈ Icc 0 b, y t ∈ S) (hzS : ∀ t ∈ Icc 0 b, z t ∈ S) :
+    ∀ t ∈ Icc 0 b, dist (y t) (z t) ≤ dist (y 0) (z 0) * Real.exp (K * t) := by
+  have hmem : ∀ t ∈ Ico (0 : ℝ) b, Icc 0 b ∈ 𝓝[Ici t] t := fun t ht =>
+    mem_of_superset (Icc_mem_nhdsGE ht.2) (Icc_subset_Icc_left ht.1)
+  intro t ht
+  have := dist_le_of_trajectories_ODE_of_mem (v := fun _ => F) (s := fun _ => S) (K := K)
+    (fun _ _ => hF) (fun s hs => (hy s hs).continuousWithinAt)
+    (fun s hs => (hy s (Ico_subset_Icc_self hs)).mono_of_mem_nhdsWithin (hmem s hs))
+    (fun s hs => hyS s (Ico_subset_Icc_self hs)) (fun s hs => (hz s hs).continuousWithinAt)
+    (fun s hs => (hz s (Ico_subset_Icc_self hs)).mono_of_mem_nhdsWithin (hmem s hs))
+    (fun s hs => hzS s (Ico_subset_Icc_self hs)) le_rfl t ht
+  simpa using this
+
+/-- Two-sided Gronwall on `Icc (-a) b` (`0 ≤ a`, `0 ≤ b`): the backward half by time reversal. -/
+lemma gronwall_twoSided {F : P → P} {S : Set P} {K : ℝ≥0} (hF : LipschitzOnWith K F S)
+    {y z : ℝ → P} {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
+    (hy : ∀ t ∈ Icc (-a) b, HasDerivWithinAt y (F (y t)) (Icc (-a) b) t)
+    (hz : ∀ t ∈ Icc (-a) b, HasDerivWithinAt z (F (z t)) (Icc (-a) b) t)
+    (hyS : ∀ t ∈ Icc (-a) b, y t ∈ S) (hzS : ∀ t ∈ Icc (-a) b, z t ∈ S) :
+    ∀ t ∈ Icc (-a) b, dist (y t) (z t) ≤ dist (y 0) (z 0) * Real.exp (K * |t|) := by
+  intro t ht
+  rcases le_total 0 t with h0 | h0
+  · have hsub : Icc (0 : ℝ) b ⊆ Icc (-a) b := Icc_subset_Icc_left (by linarith)
+    have := gronwall_fwd hF (b := b) (fun s hs => (hy s (hsub hs)).mono hsub)
+      (fun s hs => (hz s (hsub hs)).mono hsub) (fun s hs => hyS s (hsub hs))
+      (fun s hs => hzS s (hsub hs)) t ⟨h0, ht.2⟩
+    rwa [abs_of_nonneg h0]
+  · -- reversed curves on `Icc 0 a` solve `u' = -F u`
+    have hneg : LipschitzOnWith K (fun p => -F p) S :=
+      LipschitzOnWith.of_dist_le_mul fun p hp q hq => by
+        rw [dist_neg_neg]; exact hF.dist_le_mul p hp q hq
+    have hrev : ∀ {w : ℝ → P}, (∀ t ∈ Icc (-a) b, HasDerivWithinAt w (F (w t)) (Icc (-a) b) t) →
+        ∀ s ∈ Icc 0 a, HasDerivWithinAt (fun r => w (-r)) (-F (w (-s))) (Icc 0 a) s := by
+      intro w hw s hs
+      have hms : -s ∈ Icc (-a) b := ⟨by linarith [hs.2], by linarith [hs.1]⟩
+      have hmaps : MapsTo (fun r : ℝ => -r) (Icc 0 a) (Icc (-a) b) := fun r hr =>
+        ⟨by linarith [hr.2], by linarith [hr.1]⟩
+      have := (hw (-s) hms).scomp s ((hasDerivAt_neg s).hasDerivWithinAt) hmaps
+      simp only [neg_one_smul] at this
+      exact this
+    have hmaps : ∀ s ∈ Icc (0 : ℝ) a, -s ∈ Icc (-a) b := fun s hs =>
+      ⟨by linarith [hs.2], by linarith [hs.1]⟩
+    have := gronwall_fwd hneg (y := fun r => y (-r)) (z := fun r => z (-r)) (b := a)
+      (hrev hy) (hrev hz) (fun s hs => hyS _ (hmaps s hs)) (fun s hs => hzS _ (hmaps s hs))
+      (-t) ⟨by linarith, by linarith [ht.1]⟩
+    simpa [abs_of_nonpos h0] using this
+
+end GronwallGeneric
+
+section Flow
+
+local notation "E3" => EuclideanSpace ℝ (Fin 3)
+
+/-- The geodesic phase-space field `(x, v) ↦ (v, Γ(x, v))`. -/
+noncomputable def geodesicField (g : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ) (Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ)
+    (p : E3 × E3) : E3 × E3 :=
+  (p.2, christoffel g Dg p.1 p.2)
+
+/-- Lipschitz constant of `geodesicField` on `shell × closedBall 0 V`. -/
+noncomputable def flowLip (c₀ M Lg L V : ℝ) : ℝ :=
+  max 1 (((3 / 2 * L * V ^ 2 + 3 * M * V) + Lg * ((3 / 2) * M * V ^ 2 / c₀)) / c₀)
+
+variable {g : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ} {Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ}
+
+lemma lipschitzOnWith_geodesicField {r₀ R c₀ M Lg L V : ℝ} (hR : 0 < R) (hc₀ : 0 < c₀)
+    (hM0 : 0 ≤ M) (hLg : 0 ≤ Lg) (hL0 : 0 ≤ L)
+    (hg_d : ∀ x ∈ closedBall (0 : E3) R, ∀ a b : E3,
+      HasFDerivWithinAt (fun y => g y a b) (Dg x a b) (closedBall 0 R) x)
+    (hg_lo : ∀ x ∈ outerShell3D r₀ R, ∀ w : E3, c₀ * ‖w‖ ^ 2 ≤ g x w w)
+    (hDg_bd : ∀ x ∈ outerShell3D r₀ R, ∀ u v w : E3, |Dg x u v w| ≤ M * ‖u‖ * ‖v‖ * ‖w‖)
+    (hg_lip : ∀ x ∈ outerShell3D r₀ R, ∀ y ∈ outerShell3D r₀ R, ‖g x - g y‖ ≤ Lg * ‖x - y‖)
+    (hDg_lip : ∀ x ∈ outerShell3D r₀ R, ∀ y ∈ outerShell3D r₀ R, ∀ u v w : E3,
+      |Dg x u v w - Dg y u v w| ≤ L * ‖x - y‖ * ‖u‖ * ‖v‖ * ‖w‖) :
+    LipschitzOnWith ⟨flowLip c₀ M Lg L V, le_trans zero_le_one (le_max_left _ _)⟩
+      (geodesicField g Dg) (outerShell3D r₀ R ×ˢ closedBall (0 : E3) V) := by
+  have hK : outerShell3D r₀ R ⊆ closedBall (0 : E3) R := fun x hx => mem_closedBall_zero_iff.2 hx.2
+  refine LipschitzOnWith.of_dist_le_mul fun p hp q hq => ?_
+  have hΓ := dist_christoffel_le hR hg_d hK hc₀ hg_lo hLg hM0 hL0 hg_lip hDg_bd hDg_lip hp hq
+  have h2 : dist p.2 q.2 ≤ dist p q := by rw [Prod.dist_eq]; exact le_max_right _ _
+  have hd : 0 ≤ dist p q := dist_nonneg
+  simp only [geodesicField, Prod.dist_eq]
+  refine max_le ?_ ?_
+  · exact h2.trans (le_mul_of_one_le_left hd (le_max_left _ _))
+  · exact hΓ.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) hd)
+
+/-- Along a two-sided grazing geodesic, `γ'' = Γ(γ, γ')`, so `(γ, γ')` solves the phase-space
+ODE. -/
+lemma twoSided_hasDeriv_phase {r₀ R c₀ tm tp : ℝ} {γ γ' γ'' : ℝ → E3} (hR : 0 < R)
+    (hc₀ : 0 < c₀)
+    (hg_d : ∀ x ∈ closedBall (0 : E3) R, ∀ a b : E3,
+      HasFDerivWithinAt (fun y => g y a b) (Dg x a b) (closedBall 0 R) x)
+    (hg_lo : ∀ x ∈ outerShell3D r₀ R, ∀ w : E3, c₀ * ‖w‖ ^ 2 ≤ g x w w)
+    (hgeo : IsTwoSidedGrazingGeodesic3D g Dg γ γ' γ'' r₀ R tm tp) :
+    ∀ t ∈ Icc (-tm) tp, HasDerivWithinAt (fun s => (γ s, γ' s))
+      (geodesicField g Dg (γ t, γ' t)) (Icc (-tm) tp) t := by
+  intro t ht
+  have hx := hgeo.in_shell t ht
+  have hxb : γ t ∈ closedBall (0 : E3) R := mem_closedBall_zero_iff.2 hx.2
+  have heq : γ'' t = christoffel g Dg (γ t) (γ' t) :=
+    eq_of_coercive hc₀ (hg_lo _ hx) fun w => by
+      have h1 := hgeo.ode t ht w
+      have h2 := christoffel_spec hR hg_d hc₀ hxb (hg_lo _ hx) (γ' t) w
+      linarith
+  have := (hgeo.hasDeriv_γ t ht).prodMk (hgeo.hasDeriv_γ' t ht)
+  rw [heq] at this
+  exact this
+
+/-- **Gronwall continuous dependence of the two-sided grazing flow.** Two unit-speed two-sided
+grazing geodesics of the same metric stay `exp(K |t|)`-close in phase space on their common
+window `[-min tm₁ tm₂, min tp₁ tp₂]`, with `K = flowLip c₀ M Lg L (1 / √c₀)`. -/
+theorem twoSided_flow_gronwall {r₀ R c₀ C_g M Lg L tm₁ tp₁ tm₂ tp₂ : ℝ}
+    {γ₁ γ₁' γ₁'' γ₂ γ₂' γ₂'' : ℝ → E3} (hR : 0 < R) (hc₀ : 0 < c₀) (hCg : 0 < C_g)
+    (hM0 : 0 ≤ M) (hLg : 0 ≤ Lg) (hL0 : 0 ≤ L)
+    (hconv : (3 / (2 * c₀)) * M * R < 1)
+    (hg_symm : ∀ x ∈ closedBall (0 : E3) R, ∀ u w : E3, g x u w = g x w u)
+    (hg_c : ContinuousOn g (closedBall 0 R))
+    (hg_d : ∀ x ∈ closedBall (0 : E3) R, ∀ a b : E3,
+      HasFDerivWithinAt (fun y => g y a b) (Dg x a b) (closedBall 0 R) x)
+    (hg_lo : ∀ x ∈ outerShell3D r₀ R, ∀ w : E3, c₀ * ‖w‖ ^ 2 ≤ g x w w)
+    (hg_hi : ∀ x ∈ outerShell3D r₀ R, ∀ w : E3, g x w w ≤ C_g * ‖w‖ ^ 2)
+    (hDg_bd : ∀ x ∈ outerShell3D r₀ R, ∀ u v w : E3, |Dg x u v w| ≤ M * ‖u‖ * ‖v‖ * ‖w‖)
+    (hg_lip : ∀ x ∈ outerShell3D r₀ R, ∀ y ∈ outerShell3D r₀ R, ‖g x - g y‖ ≤ Lg * ‖x - y‖)
+    (hDg_lip : ∀ x ∈ outerShell3D r₀ R, ∀ y ∈ outerShell3D r₀ R, ∀ u v w : E3,
+      |Dg x u v w - Dg y u v w| ≤ L * ‖x - y‖ * ‖u‖ * ‖v‖ * ‖w‖)
+    (h₁ : IsTwoSidedGrazingGeodesic3D g Dg γ₁ γ₁' γ₁'' r₀ R tm₁ tp₁)
+    (h₂ : IsTwoSidedGrazingGeodesic3D g Dg γ₂ γ₂' γ₂'' r₀ R tm₂ tp₂)
+    (hu₁ : g (γ₁ 0) (γ₁' 0) (γ₁' 0) = 1) (hu₂ : g (γ₂ 0) (γ₂' 0) (γ₂' 0) = 1) :
+    ∀ t ∈ Icc (-min tm₁ tm₂) (min tp₁ tp₂),
+      dist (γ₁ t, γ₁' t) (γ₂ t, γ₂' t) ≤
+        dist (γ₁ 0, γ₁' 0) (γ₂ 0, γ₂' 0) * Real.exp (flowLip c₀ M Lg L (1 / √c₀) * |t|) := by
+  set a := min tm₁ tm₂
+  set b := min tp₁ tp₂
+  have hsub₁ : Icc (-a) b ⊆ Icc (-tm₁) tp₁ :=
+    Icc_subset_Icc (neg_le_neg (min_le_left _ _)) (min_le_left _ _)
+  have hsub₂ : Icc (-a) b ⊆ Icc (-tm₂) tp₂ :=
+    Icc_subset_Icc (neg_le_neg (min_le_right _ _)) (min_le_right _ _)
+  obtain ⟨-, -, hv₁, -, -, -⟩ := twoSided_grazing_geodesic_bounds_3D hc₀ hCg hM0 hconv hg_symm
+    hg_c hg_d hg_lo hg_hi hDg_bd h₁ hu₁
+  obtain ⟨-, -, hv₂, -, -, -⟩ := twoSided_grazing_geodesic_bounds_3D hc₀ hCg hM0 hconv hg_symm
+    hg_c hg_d hg_lo hg_hi hDg_bd h₂ hu₂
+  have hF := lipschitzOnWith_geodesicField (V := 1 / √c₀) hR hc₀ hM0 hLg hL0 hg_d hg_lo hDg_bd
+    hg_lip hDg_lip
+  have hd₁ := twoSided_hasDeriv_phase hR hc₀ hg_d hg_lo h₁
+  have hd₂ := twoSided_hasDeriv_phase hR hc₀ hg_d hg_lo h₂
+  have := gronwall_twoSided hF (y := fun s => (γ₁ s, γ₁' s)) (z := fun s => (γ₂ s, γ₂' s))
+    (a := a) (b := b) (le_min h₁.htm.le h₂.htm.le) (le_min h₁.htp.le h₂.htp.le)
+    (fun t ht => (hd₁ t (hsub₁ ht)).mono hsub₁) (fun t ht => (hd₂ t (hsub₂ ht)).mono hsub₂)
+    (fun t ht => ⟨h₁.in_shell t (hsub₁ ht), mem_closedBall_zero_iff.2 (hv₁ t (hsub₁ ht)).2⟩)
+    (fun t ht => ⟨h₂.in_shell t (hsub₂ ht), mem_closedBall_zero_iff.2 (hv₂ t (hsub₂ ht)).2⟩)
+  exact this
+
+/-- **Time reversal.** Reversing a two-sided grazing geodesic swaps its exit times. -/
+theorem twoSided_reverse {r₀ R tm tp : ℝ} {γ γ' γ'' : ℝ → E3} (hR : 0 < R)
+    (hg_d : ∀ x ∈ closedBall (0 : E3) R, ∀ a b : E3,
+      HasFDerivWithinAt (fun y => g y a b) (Dg x a b) (closedBall 0 R) x)
+    (hgeo : IsTwoSidedGrazingGeodesic3D g Dg γ γ' γ'' r₀ R tm tp) :
+    IsTwoSidedGrazingGeodesic3D g Dg (fun s => γ (-s)) (fun s => -γ' (-s)) (fun s => γ'' (-s))
+      r₀ R tp tm := by
+  have hm : ∀ t ∈ Icc (-tp) tm, -t ∈ Icc (-tm) tp := fun t ht =>
+    ⟨by linarith [ht.2], by linarith [ht.1]⟩
+  have hmaps : MapsTo (fun r : ℝ => -r) (Icc (-tp) tm) (Icc (-tm) tp) := hm
+  have hball : ∀ t ∈ Icc (-tm) tp, γ t ∈ closedBall (0 : E3) R := fun t ht =>
+    mem_closedBall_zero_iff.2 (hgeo.in_shell t ht).2
+  refine
+    { htm := hgeo.htp, htp := hgeo.htm
+      in_shell := fun t ht => hgeo.in_shell _ (hm t ht)
+      hasDeriv_γ := fun t ht => ?_
+      hasDeriv_γ' := fun t ht => ?_
+      cont_γ' := ?_
+      cont_γ'' := hgeo.cont_γ''.comp continuousOn_neg hmaps
+      ode := fun t ht w => ?_
+      tan_zero := by simp [inner_neg_right, hgeo.tan_zero]
+      bdry_pos := by simpa using hgeo.bdry_neg
+      bdry_neg := by simpa using hgeo.bdry_pos
+      interior := fun t ht => hgeo.interior _ ⟨by linarith [ht.2], by linarith [ht.1]⟩ }
+  · have := (hgeo.hasDeriv_γ (-t) (hm t ht)).scomp t ((hasDerivAt_neg t).hasDerivWithinAt) hmaps
+    simp only [neg_one_smul] at this; exact this
+  · have := (hgeo.hasDeriv_γ' (-t) (hm t ht)).scomp t ((hasDerivAt_neg t).hasDerivWithinAt) hmaps
+    have := this.neg
+    simp only [neg_one_smul, neg_neg] at this; exact this
+  · exact (hgeo.cont_γ'.comp continuousOn_neg hmaps).neg
+  · have hx := hball _ (hm t ht)
+    rw [koszulForm_neg (fun a a' b => Dg_sub_left hR hg_d hx a a' b)
+      (fun a b b' => Dg_sub_right hR hg_d hx a b b')]
+    exact hgeo.ode _ (hm t ht) w
+
+/-- A monotonicity helper: nonnegative derivative on `Icc a b` gives a monotone function. -/
+lemma monotoneOn_Icc_of_hasDerivWithinAt {f f' : ℝ → ℝ} {a b : ℝ}
+    (hf : ∀ t ∈ Icc a b, HasDerivWithinAt f (f' t) (Icc a b) t)
+    (hnn : ∀ t ∈ Icc a b, 0 ≤ f' t) : MonotoneOn f (Icc a b) :=
+  monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc a b)
+    (fun t ht => (hf t ht).continuousWithinAt)
+    (fun t ht => by
+      rw [interior_Icc] at ht ⊢
+      exact (hf t (Ioo_subset_Icc_self ht)).mono Ioo_subset_Icc_self)
+    (fun t ht => by rw [interior_Icc] at ht; exact hnn t (Ioo_subset_Icc_self ht))
+
+/-- One-sided exit-time gap: if `tp₂ ≤ tp₁`, then
+`κ tp₂ (tp₁ - tp₂) ≤ R δ exp(K tp₂)` with `δ` the phase distance at time `0`. -/
+lemma exit_gap_le {r₀ R c₀ C_g M Lg L tm₁ tp₁ tm₂ tp₂ : ℝ}
+    {γ₁ γ₁' γ₁'' γ₂ γ₂' γ₂'' : ℝ → E3} (hR : 0 < R) (hc₀ : 0 < c₀) (hCg : 0 < C_g)
+    (hM0 : 0 ≤ M) (hLg : 0 ≤ Lg) (hL0 : 0 ≤ L)
+    (hconv : (3 / (2 * c₀)) * M * R < 1)
+    (hg_symm : ∀ x ∈ closedBall (0 : E3) R, ∀ u w : E3, g x u w = g x w u)
+    (hg_c : ContinuousOn g (closedBall 0 R))
+    (hg_d : ∀ x ∈ closedBall (0 : E3) R, ∀ a b : E3,
+      HasFDerivWithinAt (fun y => g y a b) (Dg x a b) (closedBall 0 R) x)
+    (hg_lo : ∀ x ∈ outerShell3D r₀ R, ∀ w : E3, c₀ * ‖w‖ ^ 2 ≤ g x w w)
+    (hg_hi : ∀ x ∈ outerShell3D r₀ R, ∀ w : E3, g x w w ≤ C_g * ‖w‖ ^ 2)
+    (hDg_bd : ∀ x ∈ outerShell3D r₀ R, ∀ u v w : E3, |Dg x u v w| ≤ M * ‖u‖ * ‖v‖ * ‖w‖)
+    (hg_lip : ∀ x ∈ outerShell3D r₀ R, ∀ y ∈ outerShell3D r₀ R, ‖g x - g y‖ ≤ Lg * ‖x - y‖)
+    (hDg_lip : ∀ x ∈ outerShell3D r₀ R, ∀ y ∈ outerShell3D r₀ R, ∀ u v w : E3,
+      |Dg x u v w - Dg y u v w| ≤ L * ‖x - y‖ * ‖u‖ * ‖v‖ * ‖w‖)
+    (h₁ : IsTwoSidedGrazingGeodesic3D g Dg γ₁ γ₁' γ₁'' r₀ R tm₁ tp₁)
+    (h₂ : IsTwoSidedGrazingGeodesic3D g Dg γ₂ γ₂' γ₂'' r₀ R tm₂ tp₂)
+    (hu₁ : g (γ₁ 0) (γ₁' 0) (γ₁' 0) = 1) (hu₂ : g (γ₂ 0) (γ₂' 0) (γ₂' 0) = 1)
+    (hle : tp₂ ≤ tp₁) :
+    (1 - (3 / (2 * c₀)) * M * R) / C_g * tp₂ * (tp₁ - tp₂) ≤
+      R * dist (γ₁ 0, γ₁' 0) (γ₂ 0, γ₂' 0) * Real.exp (flowLip c₀ M Lg L (1 / √c₀) * tp₂) := by
+  set κ := (1 - (3 / (2 * c₀)) * M * R) / C_g
+  obtain ⟨hφ_d, hφ'_d, -, -, hφ''_bd, -⟩ := twoSided_grazing_geodesic_bounds_3D hc₀ hCg hM0
+    hconv hg_symm hg_c hg_d hg_lo hg_hi hDg_bd h₁ hu₁
+  have hsub0 : Icc (0 : ℝ) tp₁ ⊆ Icc (-tm₁) tp₁ := Icc_subset_Icc_left (by linarith [h₁.htm])
+  -- Step A: `κ u ≤ φ₁' u` on `[0, tp₁]`
+  have hA : ∀ u ∈ Icc (0 : ℝ) tp₁, κ * u ≤ inner ℝ (γ₁ u) (γ₁' u) := by
+    have hmono := monotoneOn_Icc_of_hasDerivWithinAt
+      (f := fun u => inner ℝ (γ₁ u) (γ₁' u) - κ * u)
+      (f' := fun u => (‖γ₁' u‖ ^ 2 + inner ℝ (γ₁ u) (γ₁'' u)) - κ)
+      (fun u hu => ((hφ'_d u (hsub0 hu)).mono hsub0).sub
+        (((hasDerivAt_id u).const_mul κ).hasDerivWithinAt.congr_deriv (by simp)))
+      (fun u hu => by linarith [(hφ''_bd u (hsub0 hu)).1])
+    intro u hu
+    have := hmono ⟨le_rfl, h₁.htp.le⟩ hu hu.1
+    simp only [mul_zero, sub_zero, h₁.tan_zero] at this
+    linarith
+  -- Step B: the gap at the forward exit of `γ₁`
+  have h2pos : 0 ≤ tp₂ := h₂.htp.le
+  have hsubB : Icc tp₂ tp₁ ⊆ Icc (-tm₁) tp₁ := Icc_subset_Icc_left (by linarith [h₁.htm])
+  have hB : κ * tp₂ * (tp₁ - tp₂) ≤ (1 / 2) * ‖γ₁ tp₁‖ ^ 2 - (1 / 2) * ‖γ₁ tp₂‖ ^ 2 := by
+    have hmono := monotoneOn_Icc_of_hasDerivWithinAt
+      (f := fun u => (1 / 2) * ‖γ₁ u‖ ^ 2 - κ * tp₂ * u)
+      (f' := fun u => inner ℝ (γ₁ u) (γ₁' u) - κ * tp₂)
+      (fun u hu => ((hφ_d u (hsubB hu)).mono hsubB).sub
+        (((hasDerivAt_id u).const_mul (κ * tp₂)).hasDerivWithinAt.congr_deriv (by simp)))
+      (fun u hu => by
+        have hκ : 0 ≤ κ := div_nonneg (by linarith) hCg.le
+        have := hA u ⟨h2pos.trans hu.1, hu.2⟩
+        nlinarith [mul_le_mul_of_nonneg_left hu.1 hκ])
+    have := hmono ⟨le_rfl, hle⟩ ⟨hle, le_rfl⟩ hle
+    simp only at this
+    linarith
+  -- Step C: Gronwall at `t = tp₂`
+  have hwin : tp₂ ∈ Icc (-min tm₁ tm₂) (min tp₁ tp₂) :=
+    ⟨by linarith [lt_min h₁.htm h₂.htm], le_min hle le_rfl⟩
+  have hG := twoSided_flow_gronwall hR hc₀ hCg hM0 hLg hL0 hconv hg_symm
+      hg_c hg_d hg_lo hg_hi hDg_bd hg_lip hDg_lip h₁ h₂ hu₁ hu₂ tp₂ hwin
+  rw [abs_of_nonneg h2pos] at hG
+  have hpos : dist (γ₁ tp₂) (γ₂ tp₂) ≤ dist (γ₁ tp₂, γ₁' tp₂) (γ₂ tp₂, γ₂' tp₂) := by
+    rw [Prod.dist_eq]; exact le_max_left _ _
+  have hn₁ : ‖γ₁ tp₂‖ ≤ R := (h₁.in_shell tp₂ (hsubB ⟨le_rfl, hle⟩)).2
+  have hn₂ : ‖γ₂ tp₂‖ = R := h₂.bdry_pos
+  have hsq : (1 / 2) * ‖γ₂ tp₂‖ ^ 2 - (1 / 2) * ‖γ₁ tp₂‖ ^ 2 ≤ R * dist (γ₁ tp₂) (γ₂ tp₂) := by
+    have h1 : ‖γ₂ tp₂‖ - ‖γ₁ tp₂‖ ≤ dist (γ₁ tp₂) (γ₂ tp₂) := by
+      rw [dist_comm, dist_eq_norm]; exact norm_sub_norm_le _ _
+    have h0 : 0 ≤ ‖γ₂ tp₂‖ - ‖γ₁ tp₂‖ := by linarith
+    nlinarith [norm_nonneg (γ₁ tp₂), mul_le_mul_of_nonneg_left h1
+      (by linarith [norm_nonneg (γ₁ tp₂)] : (0 : ℝ) ≤ ‖γ₂ tp₂‖ + ‖γ₁ tp₂‖)]
+  have hR0 : 0 ≤ R := hR.le
+  have h1R : (1 / 2) * ‖γ₁ tp₁‖ ^ 2 = (1 / 2) * ‖γ₂ tp₂‖ ^ 2 := by rw [h₁.bdry_pos, hn₂]
+  calc κ * tp₂ * (tp₁ - tp₂) ≤ R * dist (γ₁ tp₂) (γ₂ tp₂) := by linarith
+    _ ≤ R * (dist (γ₁ 0, γ₁' 0) (γ₂ 0, γ₂' 0) *
+          Real.exp (flowLip c₀ M Lg L (1 / √c₀) * tp₂)) :=
+        mul_le_mul_of_nonneg_left (hpos.trans hG) hR0
+    _ = _ := by ring
+
+/-- **Lipschitz dependence of both exit times on the launch data.** For two unit-speed two-sided
+grazing geodesics of the same metric, with `δ` their phase distance at time `0`,
+`κ = (1 - (3/(2c₀)) M R)/C_g` and `K = flowLip c₀ M Lg L (1/√c₀)`:
+`κ · min tp₁ tp₂ · |tp₁ - tp₂| ≤ R δ exp(K min tp₁ tp₂)`, and the same for `tm`. -/
+theorem twoSided_exit_times_lipschitz {r₀ R c₀ C_g M Lg L tm₁ tp₁ tm₂ tp₂ : ℝ}
+    {γ₁ γ₁' γ₁'' γ₂ γ₂' γ₂'' : ℝ → E3} (hR : 0 < R) (hc₀ : 0 < c₀) (hCg : 0 < C_g)
+    (hM0 : 0 ≤ M) (hLg : 0 ≤ Lg) (hL0 : 0 ≤ L)
+    (hconv : (3 / (2 * c₀)) * M * R < 1)
+    (hg_symm : ∀ x ∈ closedBall (0 : E3) R, ∀ u w : E3, g x u w = g x w u)
+    (hg_c : ContinuousOn g (closedBall 0 R))
+    (hg_d : ∀ x ∈ closedBall (0 : E3) R, ∀ a b : E3,
+      HasFDerivWithinAt (fun y => g y a b) (Dg x a b) (closedBall 0 R) x)
+    (hg_lo : ∀ x ∈ outerShell3D r₀ R, ∀ w : E3, c₀ * ‖w‖ ^ 2 ≤ g x w w)
+    (hg_hi : ∀ x ∈ outerShell3D r₀ R, ∀ w : E3, g x w w ≤ C_g * ‖w‖ ^ 2)
+    (hDg_bd : ∀ x ∈ outerShell3D r₀ R, ∀ u v w : E3, |Dg x u v w| ≤ M * ‖u‖ * ‖v‖ * ‖w‖)
+    (hg_lip : ∀ x ∈ outerShell3D r₀ R, ∀ y ∈ outerShell3D r₀ R, ‖g x - g y‖ ≤ Lg * ‖x - y‖)
+    (hDg_lip : ∀ x ∈ outerShell3D r₀ R, ∀ y ∈ outerShell3D r₀ R, ∀ u v w : E3,
+      |Dg x u v w - Dg y u v w| ≤ L * ‖x - y‖ * ‖u‖ * ‖v‖ * ‖w‖)
+    (h₁ : IsTwoSidedGrazingGeodesic3D g Dg γ₁ γ₁' γ₁'' r₀ R tm₁ tp₁)
+    (h₂ : IsTwoSidedGrazingGeodesic3D g Dg γ₂ γ₂' γ₂'' r₀ R tm₂ tp₂)
+    (hu₁ : g (γ₁ 0) (γ₁' 0) (γ₁' 0) = 1) (hu₂ : g (γ₂ 0) (γ₂' 0) (γ₂' 0) = 1) :
+    (1 - (3 / (2 * c₀)) * M * R) / C_g * min tp₁ tp₂ * |tp₁ - tp₂| ≤
+      R * dist (γ₁ 0, γ₁' 0) (γ₂ 0, γ₂' 0) *
+        Real.exp (flowLip c₀ M Lg L (1 / √c₀) * min tp₁ tp₂) ∧
+    (1 - (3 / (2 * c₀)) * M * R) / C_g * min tm₁ tm₂ * |tm₁ - tm₂| ≤
+      R * dist (γ₁ 0, γ₁' 0) (γ₂ 0, γ₂' 0) *
+        Real.exp (flowLip c₀ M Lg L (1 / √c₀) * min tm₁ tm₂) := by
+  have fwd : ∀ {tm₁ tp₁ tm₂ tp₂ : ℝ} {γ₁ γ₁' γ₁'' γ₂ γ₂' γ₂'' : ℝ → E3},
+      IsTwoSidedGrazingGeodesic3D g Dg γ₁ γ₁' γ₁'' r₀ R tm₁ tp₁ →
+      IsTwoSidedGrazingGeodesic3D g Dg γ₂ γ₂' γ₂'' r₀ R tm₂ tp₂ →
+      g (γ₁ 0) (γ₁' 0) (γ₁' 0) = 1 → g (γ₂ 0) (γ₂' 0) (γ₂' 0) = 1 →
+      (1 - (3 / (2 * c₀)) * M * R) / C_g * min tp₁ tp₂ * |tp₁ - tp₂| ≤
+        R * dist (γ₁ 0, γ₁' 0) (γ₂ 0, γ₂' 0) *
+          Real.exp (flowLip c₀ M Lg L (1 / √c₀) * min tp₁ tp₂) := by
+    intro tm₁ tp₁ tm₂ tp₂ γ₁ γ₁' γ₁'' γ₂ γ₂' γ₂'' h₁ h₂ hu₁ hu₂
+    rcases le_total tp₂ tp₁ with hle | hle
+    · rw [min_eq_right hle, abs_of_nonneg (by linarith)]
+      exact exit_gap_le hR hc₀ hCg hM0 hLg hL0 hconv hg_symm
+          hg_c hg_d hg_lo hg_hi hDg_bd hg_lip hDg_lip h₁ h₂ hu₁ hu₂ hle
+    · rw [min_eq_left hle, abs_sub_comm, abs_of_nonneg (by linarith), dist_comm]
+      exact exit_gap_le hR hc₀ hCg hM0 hLg hL0 hconv hg_symm
+          hg_c hg_d hg_lo hg_hi hDg_bd hg_lip hDg_lip h₂ h₁ hu₂ hu₁ hle
+  refine ⟨fwd h₁ h₂ hu₁ hu₂, ?_⟩
+  have hr₁ := twoSided_reverse hR hg_d h₁
+  have hr₂ := twoSided_reverse hR hg_d h₂
+  have hneg : ∀ (x v : E3), g x (-v) (-v) = g x v v := fun x v => by simp
+  have := fwd hr₁ hr₂ (by simpa [hneg] using hu₁) (by simpa [hneg] using hu₂)
+  have hd : dist ((fun s => γ₁ (-s)) 0, (fun s => -γ₁' (-s)) 0)
+      ((fun s => γ₂ (-s)) 0, (fun s => -γ₂' (-s)) 0) = dist (γ₁ 0, γ₁' 0) (γ₂ 0, γ₂' 0) := by
+    simp [Prod.dist_eq, dist_neg_neg]
+  rwa [hd] at this
+
+/-- **Uniform Lipschitz constant for the exit times.** If both launch points satisfy
+`‖γᵢ 0‖ ≤ r_max < R`, then with `τ_min = (R - r_max) √c₀` and `T = √(R² / κ)`,
+`|tp₁ - tp₂| ≤ R exp(K T) / (κ τ_min) · δ` and the same for `tm`. -/
+theorem twoSided_exit_times_lipschitz_uniform {r_max : ℝ} {r₀ R c₀ C_g M Lg L tm₁ tp₁ tm₂ tp₂ : ℝ}
+    {γ₁ γ₁' γ₁'' γ₂ γ₂' γ₂'' : ℝ → E3} (hR : 0 < R) (hc₀ : 0 < c₀) (hCg : 0 < C_g)
+    (hM0 : 0 ≤ M) (hLg : 0 ≤ Lg) (hL0 : 0 ≤ L)
+    (hconv : (3 / (2 * c₀)) * M * R < 1)
+    (hg_symm : ∀ x ∈ closedBall (0 : E3) R, ∀ u w : E3, g x u w = g x w u)
+    (hg_c : ContinuousOn g (closedBall 0 R))
+    (hg_d : ∀ x ∈ closedBall (0 : E3) R, ∀ a b : E3,
+      HasFDerivWithinAt (fun y => g y a b) (Dg x a b) (closedBall 0 R) x)
+    (hg_lo : ∀ x ∈ outerShell3D r₀ R, ∀ w : E3, c₀ * ‖w‖ ^ 2 ≤ g x w w)
+    (hg_hi : ∀ x ∈ outerShell3D r₀ R, ∀ w : E3, g x w w ≤ C_g * ‖w‖ ^ 2)
+    (hDg_bd : ∀ x ∈ outerShell3D r₀ R, ∀ u v w : E3, |Dg x u v w| ≤ M * ‖u‖ * ‖v‖ * ‖w‖)
+    (hg_lip : ∀ x ∈ outerShell3D r₀ R, ∀ y ∈ outerShell3D r₀ R, ‖g x - g y‖ ≤ Lg * ‖x - y‖)
+    (hDg_lip : ∀ x ∈ outerShell3D r₀ R, ∀ y ∈ outerShell3D r₀ R, ∀ u v w : E3,
+      |Dg x u v w - Dg y u v w| ≤ L * ‖x - y‖ * ‖u‖ * ‖v‖ * ‖w‖)
+    (h₁ : IsTwoSidedGrazingGeodesic3D g Dg γ₁ γ₁' γ₁'' r₀ R tm₁ tp₁)
+    (h₂ : IsTwoSidedGrazingGeodesic3D g Dg γ₂ γ₂' γ₂'' r₀ R tm₂ tp₂)
+    (hu₁ : g (γ₁ 0) (γ₁' 0) (γ₁' 0) = 1) (hu₂ : g (γ₂ 0) (γ₂' 0) (γ₂' 0) = 1)
+    (hr₁ : ‖γ₁ 0‖ ≤ r_max) (hr₂ : ‖γ₂ 0‖ ≤ r_max) (hrR : r_max < R) :
+    let κ := (1 - (3 / (2 * c₀)) * M * R) / C_g
+    let K := flowLip c₀ M Lg L (1 / √c₀)
+    let C := R * Real.exp (K * √(R ^ 2 / κ)) / (κ * ((R - r_max) * √c₀))
+    |tp₁ - tp₂| ≤ C * dist (γ₁ 0, γ₁' 0) (γ₂ 0, γ₂' 0) ∧
+    |tm₁ - tm₂| ≤ C * dist (γ₁ 0, γ₁' 0) (γ₂ 0, γ₂' 0) := by
+  intro κ K C
+  have hκ : 0 < κ := div_pos (by linarith) hCg
+  have hK : 0 ≤ K := le_trans zero_le_one (le_max_left _ _)
+  have hfl₁ := twoSided_exit_times_uniform_floor hc₀ hCg hM0 hconv hg_symm hg_c hg_d hg_lo hg_hi
+    hDg_bd h₁ hu₁ hr₁ hrR
+  have hfl₂ := twoSided_exit_times_uniform_floor hc₀ hCg hM0 hconv hg_symm hg_c hg_d hg_lo hg_hi
+    hDg_bd h₂ hu₂ hr₂ hrR
+  have hb₁ := twoSided_exit_times_bounds hc₀ hCg hM0 hconv hg_symm hg_c hg_d hg_lo hg_hi hDg_bd
+    h₁ hu₁
+  have hb₂ := twoSided_exit_times_bounds hc₀ hCg hM0 hconv hg_symm hg_c hg_d hg_lo hg_hi hDg_bd
+    h₂ hu₂
+  dsimp only at hb₁ hb₂
+  have hT : ∀ (x : E3) (τ : ℝ), τ ≤ √((R ^ 2 - ‖x‖ ^ 2) / κ) → τ ≤ √(R ^ 2 / κ) :=
+    fun x τ h => h.trans (Real.sqrt_le_sqrt (div_le_div_of_nonneg_right
+      (by nlinarith [sq_nonneg ‖x‖]) hκ.le))
+  have hL := twoSided_exit_times_lipschitz hR hc₀ hCg hM0 hLg hL0 hconv hg_symm
+      hg_c hg_d hg_lo hg_hi hDg_bd hg_lip hDg_lip h₁ h₂ hu₁ hu₂
+  set δ := dist (γ₁ 0, γ₁' 0) (γ₂ 0, γ₂' 0)
+  have hδ : 0 ≤ δ := dist_nonneg
+  set τ₀ := (R - r_max) * √c₀
+  have hτ₀ : 0 < τ₀ := hfl₁.1
+  have key : ∀ m d : ℝ, τ₀ ≤ m → m ≤ √(R ^ 2 / κ) → 0 ≤ d →
+      κ * m * d ≤ R * δ * Real.exp (K * m) → d ≤ C * δ := by
+    intro m d hm hmT hd h
+    have hE : Real.exp (K * m) ≤ Real.exp (K * √(R ^ 2 / κ)) :=
+      Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left hmT hK)
+    have h1 : κ * τ₀ * d ≤ κ * m * d :=
+      mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hm hκ.le) hd
+    have h2 : κ * τ₀ * d ≤ R * δ * Real.exp (K * √(R ^ 2 / κ)) :=
+      (h1.trans h).trans (mul_le_mul_of_nonneg_left hE (by positivity))
+    have hpos : 0 < κ * τ₀ := mul_pos hκ hτ₀
+    calc d = (κ * τ₀ * d) / (κ * τ₀) := by field_simp
+      _ ≤ (R * δ * Real.exp (K * √(R ^ 2 / κ))) / (κ * τ₀) :=
+          div_le_div_of_nonneg_right h2 hpos.le
+      _ = C * δ := by simp only [C]; ring
+  refine ⟨key _ _ (le_min (hfl₁.2.trans (min_le_right _ _)) (hfl₂.2.trans (min_le_right _ _)))
+      ((min_le_left _ _).trans (hT _ _ hb₁.1.2)) (abs_nonneg _) hL.1,
+    key _ _ (le_min (hfl₁.2.trans (min_le_left _ _)) (hfl₂.2.trans (min_le_left _ _)))
+      ((min_le_left _ _).trans (hT _ _ hb₁.2.2)) (abs_nonneg _) hL.2⟩
+
+/-- **Uniqueness.** Two unit-speed two-sided grazing geodesics with the same launch data have the
+same exit times and agree on their common window; so `(x₀, v₀) ↦ (tm, tp)` is well defined. -/
+theorem twoSided_unique {r₀ R c₀ C_g M Lg L tm₁ tp₁ tm₂ tp₂ : ℝ}
+    {γ₁ γ₁' γ₁'' γ₂ γ₂' γ₂'' : ℝ → E3} (hR : 0 < R) (hc₀ : 0 < c₀) (hCg : 0 < C_g)
+    (hM0 : 0 ≤ M) (hLg : 0 ≤ Lg) (hL0 : 0 ≤ L)
+    (hconv : (3 / (2 * c₀)) * M * R < 1)
+    (hg_symm : ∀ x ∈ closedBall (0 : E3) R, ∀ u w : E3, g x u w = g x w u)
+    (hg_c : ContinuousOn g (closedBall 0 R))
+    (hg_d : ∀ x ∈ closedBall (0 : E3) R, ∀ a b : E3,
+      HasFDerivWithinAt (fun y => g y a b) (Dg x a b) (closedBall 0 R) x)
+    (hg_lo : ∀ x ∈ outerShell3D r₀ R, ∀ w : E3, c₀ * ‖w‖ ^ 2 ≤ g x w w)
+    (hg_hi : ∀ x ∈ outerShell3D r₀ R, ∀ w : E3, g x w w ≤ C_g * ‖w‖ ^ 2)
+    (hDg_bd : ∀ x ∈ outerShell3D r₀ R, ∀ u v w : E3, |Dg x u v w| ≤ M * ‖u‖ * ‖v‖ * ‖w‖)
+    (hg_lip : ∀ x ∈ outerShell3D r₀ R, ∀ y ∈ outerShell3D r₀ R, ‖g x - g y‖ ≤ Lg * ‖x - y‖)
+    (hDg_lip : ∀ x ∈ outerShell3D r₀ R, ∀ y ∈ outerShell3D r₀ R, ∀ u v w : E3,
+      |Dg x u v w - Dg y u v w| ≤ L * ‖x - y‖ * ‖u‖ * ‖v‖ * ‖w‖)
+    (h₁ : IsTwoSidedGrazingGeodesic3D g Dg γ₁ γ₁' γ₁'' r₀ R tm₁ tp₁)
+    (h₂ : IsTwoSidedGrazingGeodesic3D g Dg γ₂ γ₂' γ₂'' r₀ R tm₂ tp₂)
+    (hu₁ : g (γ₁ 0) (γ₁' 0) (γ₁' 0) = 1) (hu₂ : g (γ₂ 0) (γ₂' 0) (γ₂' 0) = 1)
+    (h0 : γ₁ 0 = γ₂ 0) (h0' : γ₁' 0 = γ₂' 0) :
+    tp₁ = tp₂ ∧ tm₁ = tm₂ ∧ ∀ t ∈ Icc (-tm₁) tp₁, γ₁ t = γ₂ t ∧ γ₁' t = γ₂' t := by
+  have hδ : dist (γ₁ 0, γ₁' 0) (γ₂ 0, γ₂' 0) = 0 := by rw [h0, h0', dist_self]
+  have hL := twoSided_exit_times_lipschitz hR hc₀ hCg hM0 hLg hL0 hconv hg_symm
+      hg_c hg_d hg_lo hg_hi hDg_bd hg_lip hDg_lip h₁ h₂ hu₁ hu₂
+  rw [hδ, mul_zero, zero_mul] at hL
+  have hκ : 0 < (1 - (3 / (2 * c₀)) * M * R) / C_g := div_pos (by linarith) hCg
+  have hp : tp₁ = tp₂ := by
+    have hpos := mul_pos hκ (lt_min h₁.htp h₂.htp)
+    have : |tp₁ - tp₂| ≤ 0 := by nlinarith [abs_nonneg (tp₁ - tp₂)]
+    have := abs_nonpos_iff.1 this; linarith
+  have hm : tm₁ = tm₂ := by
+    have hpos := mul_pos hκ (lt_min h₁.htm h₂.htm)
+    have : |tm₁ - tm₂| ≤ 0 := by nlinarith [abs_nonneg (tm₁ - tm₂)]
+    have := abs_nonpos_iff.1 this; linarith
+  refine ⟨hp, hm, fun t ht => ?_⟩
+  have hwin : t ∈ Icc (-min tm₁ tm₂) (min tp₁ tp₂) := by
+    rw [← hp, ← hm, min_self, min_self]; exact ht
+  have hG := twoSided_flow_gronwall hR hc₀ hCg hM0 hLg hL0 hconv hg_symm
+      hg_c hg_d hg_lo hg_hi hDg_bd hg_lip hDg_lip h₁ h₂ hu₁ hu₂ t hwin
+  rw [hδ, zero_mul] at hG
+  have := dist_le_zero.1 hG
+  exact ⟨congrArg Prod.fst this, congrArg Prod.snd this⟩
+
+/-- **Integrability along the geodesic.** Any integrand continuous on the shell times velocity
+space is interval integrable along a two-sided grazing geodesic over its whole window, and over
+every subinterval. -/
+theorem twoSided_intervalIntegrable {r₀ R tm tp : ℝ} {γ γ' γ'' : ℝ → E3}
+    (hgeo : IsTwoSidedGrazingGeodesic3D g Dg γ γ' γ'' r₀ R tm tp) {F : E3 × E3 → ℝ}
+    (hF : ContinuousOn F (outerShell3D r₀ R ×ˢ univ)) {a b : ℝ}
+    (ha : a ∈ Icc (-tm) tp) (hb : b ∈ Icc (-tm) tp) :
+    IntervalIntegrable (fun t => F (γ t, γ' t)) MeasureTheory.volume a b := by
+  have hγc : ContinuousOn γ (Icc (-tm) tp) := fun t ht => (hgeo.hasDeriv_γ t ht).continuousWithinAt
+  have hc : ContinuousOn (fun t => F (γ t, γ' t)) (Icc (-tm) tp) :=
+    hF.comp (hγc.prodMk hgeo.cont_γ')
+      (fun t ht => ⟨hgeo.in_shell t ht, mem_univ _⟩)
+  exact (hc.mono (uIcc_subset_Icc ha hb)).intervalIntegrable
+
+end Flow
 
 end MathlibExt.Analysis.Scattering.TwoSidedGrazingFlowRegularity3D

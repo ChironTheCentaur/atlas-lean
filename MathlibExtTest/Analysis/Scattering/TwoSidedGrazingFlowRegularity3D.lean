@@ -6,7 +6,7 @@ Authors: ChironTheCentaur
 import MathlibExt.Analysis.Scattering.TwoSidedGrazingFlowRegularity3D
 
 /-!
-# Tests for `TwoSidedGrazingFlowRegularity3D` (`NC-16b`, `BR-8a`)
+# Tests for `TwoSidedGrazingFlowRegularity3D` (`NC-16b`, `BR-8a` and `BR-8c`)
 
 Smoke tests (the non-radial witness fires with a positive exit-time floor), negative controls
 (each shows a hypothesis is load-bearing, by a false instance or by the theorem no longer
@@ -56,6 +56,27 @@ example {g : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ} {Dg : E3 → E3 → E3 → E3
     {γ γ' γ'' : ℝ → E3} {r₀ R τ : ℝ}
     (h : IsTwoSidedGrazingGeodesic3D g Dg γ γ' γ'' r₀ R τ τ) : 0 < τ := h.htp
 
+/-- Gronwall with equal launch data: a geodesic is at phase distance `0` from itself. -/
+example {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] {F : P → P} {S : Set P}
+    {K : NNReal} (hF : LipschitzOnWith K F S) {y : ℝ → P}
+    (hy : ∀ t ∈ Icc (-1 : ℝ) 1, HasDerivWithinAt y (F (y t)) (Icc (-1) 1) t)
+    (hyS : ∀ t ∈ Icc (-1 : ℝ) 1, y t ∈ S) : dist (y (1 / 2)) (y (1 / 2)) = 0 := by
+  have := gronwall_twoSided hF (by norm_num : (0 : ℝ) ≤ 1) (by norm_num : (0 : ℝ) ≤ 1) hy hy hyS hyS
+    (1 / 2) ⟨by norm_num, by norm_num⟩
+  simp only [dist_self, zero_mul] at this ⊢
+
+/-- Time reversal applied twice gives back the exit times in the original order. -/
+example {g : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ} {Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ}
+    {γ γ' γ'' : ℝ → E3} {r₀ R tm tp : ℝ} (hR : 0 < R)
+    (hg_d : ∀ x ∈ Metric.closedBall (0 : E3) R, ∀ a b : E3,
+      HasFDerivWithinAt (fun y => g y a b) (Dg x a b) (Metric.closedBall 0 R) x)
+    (h : IsTwoSidedGrazingGeodesic3D g Dg γ γ' γ'' r₀ R tm tp) : 0 < tp ∧ 0 < tm := by
+  have h2 := twoSided_reverse hR hg_d (twoSided_reverse hR hg_d h)
+  exact ⟨h2.htp, h2.htm⟩
+
+/-- The flow Lipschitz constant is at least `1`. -/
+example (c₀ M Lg L V : ℝ) : 1 ≤ flowLip c₀ M Lg L V := le_max_left _ _
+
 /-! ## Negative controls -/
 
 /-- `abs_quadIndex_sub_le` needs `a ≤ 1`: at `a = 3`, `b = 0` the bound is false. -/
@@ -91,6 +112,17 @@ example {x y : E3} (hx : ‖x‖ ≤ 1) : True := by
   fail_if_success
     have := nonRadialAnisoCurvedMetric3D_lipschitz (ε := 1 / 10) (x := x) (y := y) hx hx
   trivial
+
+set_option linter.unusedVariables false in
+/-- `gronwall_fwd` needs the derivative of `z`: passing `y`'s in its place does not apply. -/
+example {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] {F : P → P} {S : Set P}
+    {K : NNReal} (hF : LipschitzOnWith K F S) {y z : ℝ → P}
+    (hy : ∀ t ∈ Icc (0 : ℝ) 1, HasDerivWithinAt y (F (y t)) (Icc 0 1) t)
+    (hyS : ∀ t ∈ Icc (0 : ℝ) 1, y t ∈ S) (hzS : ∀ t ∈ Icc (0 : ℝ) 1, z t ∈ S) : True := by
+  fail_if_success
+    have := gronwall_fwd hF hy hy hyS hzS
+  trivial
+
 
 /-! ## Axiom guards -/
 
@@ -197,3 +229,91 @@ info: 'MathlibExt.Analysis.Scattering.TwoSidedGrazingFlowRegularity3D.exists_two
 -/
 #guard_msgs in
 #print axioms exists_twoSided_grazing_geodesic_nonRadialAniso_3D_example
+
+/--
+info: 'MathlibExt.Analysis.Scattering.TwoSidedGrazingFlowRegularity3D.gronwall_fwd' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms gronwall_fwd
+
+/--
+info: 'MathlibExt.Analysis.Scattering.TwoSidedGrazingFlowRegularity3D.gronwall_twoSided' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms gronwall_twoSided
+
+/--
+info: 'MathlibExt.Analysis.Scattering.TwoSidedGrazingFlowRegularity3D.lipschitzOnWith_geodesicField' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms lipschitzOnWith_geodesicField
+
+/--
+info: 'MathlibExt.Analysis.Scattering.TwoSidedGrazingFlowRegularity3D.twoSided_hasDeriv_phase' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms twoSided_hasDeriv_phase
+
+/--
+info: 'MathlibExt.Analysis.Scattering.TwoSidedGrazingFlowRegularity3D.twoSided_flow_gronwall' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms twoSided_flow_gronwall
+
+/--
+info: 'MathlibExt.Analysis.Scattering.TwoSidedGrazingFlowRegularity3D.twoSided_reverse' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms twoSided_reverse
+
+/--
+info: 'MathlibExt.Analysis.Scattering.TwoSidedGrazingFlowRegularity3D.exit_gap_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms exit_gap_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.TwoSidedGrazingFlowRegularity3D.twoSided_exit_times_lipschitz' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms twoSided_exit_times_lipschitz
+
+/--
+info: 'MathlibExt.Analysis.Scattering.TwoSidedGrazingFlowRegularity3D.twoSided_exit_times_lipschitz_uniform' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms twoSided_exit_times_lipschitz_uniform
+
+/--
+info: 'MathlibExt.Analysis.Scattering.TwoSidedGrazingFlowRegularity3D.twoSided_unique' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms twoSided_unique
+
+/--
+info: 'MathlibExt.Analysis.Scattering.TwoSidedGrazingFlowRegularity3D.twoSided_intervalIntegrable' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms twoSided_intervalIntegrable
