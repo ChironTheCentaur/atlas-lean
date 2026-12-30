@@ -7,7 +7,7 @@ c_r = 1/ubar_r - 1/h'_r >= 0, F1' = pad(F1) + c_r pad(F0) on degrees max(D0, D1)
 number is multiplied by lamS = lcm den(c_r). Self-check (exact): a mirror of the Lean definitions
 (FormData.G2/G3 with ubar, FileTab indexing, MoveData.movP/movT) equals lamS*(rows + upper)
 of the deposit checker's step (c) for every pair and triple type."""
-import sys, json, hashlib
+import sys, os, json, hashlib
 from fractions import Fraction
 from math import lcm, factorial
 from itertools import permutations, combinations
@@ -16,6 +16,10 @@ sys.path.insert(0, ck)
 import marked as M
 raw = json.load(open(path, 'rb'))
 TRIPLES_ONLY = len(sys.argv) > 8 and sys.argv[8] == '--triples-only'
+FORMDATAM = len(sys.argv) > 8 and sys.argv[8] == '--formdatam'
+RAWFULL = raw
+if FORMDATAM:
+    raw = {k: v for k, v in raw.items() if k in M.FIELDS}
 if TRIPLES_ONLY:
     # N22 m6-9 / N23 m5-8: the extra fields (squares, upper_cos, discount, mass, spread) change only the
     # pair rows (the triple rows are those of the base form: checked against the deposit's own checkers by
@@ -100,6 +104,84 @@ lamT = lam * F(cert.lam)
 upP = {p: lam * int(cert.upper[p]) for p in pairs}
 upT = {t: lam * int(cert.upper[t]) for t in triples}
 
+# ---------------- FormDataM (--formdatam): mode, discounts, moments (all times lam), from the file's extras
+MODE, DELTA, MOMS = 'random', None, []
+def V(Mx, r, s): return Mx[c + r][c + s] - Mx[c + r][s] - Mx[r][c + s] + Mx[r][s]
+def cp(c0=0, e=None, b=None, d=None, A=None):
+    z = lambda: [F(0)] * c
+    return dict(c0=F(c0), e=e or z(), b=b or z(), d=d or z(), A=A or [[F(0)] * c for _ in range(c)])
+def ind(q, r, x): return [F(x) if s == r else F(0) for s in range(c)]
+def mom_poly(mm):
+    """the ClassPoly2 of a moment, exactly as MomTab.toPoly / ClassPoly2.* in Lean"""
+    k = mm[0]
+    if k == 'square':
+        _, r, w, a = mm
+        return cp(0, ind(0, r, w * a * a), ind(0, r, -2 * w * a), ind(0, r, w))
+    if k == 'clip':
+        _, r, w, hh = mm
+        return cp(0, None, ind(0, r, w * hh), ind(0, r, -w))
+    if k == 'mass':
+        Mx = mm[1]
+        return cp(0, None, None, [F(Mx[q][q]) for q in range(c)], [[F(Mx[q][s]) for s in range(c)] for q in range(c)])
+    if k == 'spreadVar':
+        _, r, w, nn = mm
+        A = [[(-w if (q == r and s == r) else F(0)) for s in range(c)] for q in range(c)]
+        return cp(0, None, None, [A[q][q] + (w * nn if q == r else 0) for q in range(c)], A)
+    if k == 'spreadVert':
+        _, r, w, hh, kk = mm
+        A = [[(w if (q == r and s == r) else F(0)) for s in range(c)] for q in range(c)]
+        return cp(w * (kk * kk * hh * hh + kk * hh * hh), None, ind(0, r, -2 * w * kk * hh),
+                  [A[q][q] + (-w if q == r else 0) for q in range(c)], A)
+    raise ValueError(k)
+if FORMDATAM:
+    ex = set(RAWFULL) - M.FIELDS
+    assert ex <= {'squares', 'upper_cos', 'discount', 'mass', 'spread'}, 'extras %s: not FormDataM' % sorted(ex)
+    assert c == 2
+    if n_ == '22' and 'squares' in RAWFULL:   # products.Certificate: mean mode iff `squares`
+        MODE = 'mean'
+    if n_ == '23':                             # lower23: always the mean mode
+        assert ex == {'squares', 'upper_cos', 'mass', 'spread'}
+        MODE = 'mean'
+    if 'discount' in RAWFULL:
+        assert MODE == 'random'
+        MODE = 'disc'
+        DELTA = [[F(RAWFULL['discount'][r][k], 10 ** 6) for r in range(c)] for k in range(K)]   # DELTA[k-1][r]
+    hfile = [F(v, 10 ** 6) for v in raw['h']]
+    for r, f in enumerate(RAWFULL.get('squares', [[]] * c)):
+        for a_, cc in f:                       # c (1000 u - a)^2 = c 10^6 (u - a/1000)^2
+            MOMS.append(('square', r, lam * F(cc) * 10 ** 6, F(a_, 1000)))
+    if 'mass' in RAWFULL:
+        MOMS.append(('mass', [[lam * F(v) for v in row] for row in RAWFULL['mass']]))
+    for r, kk, cc in RAWFULL.get('spread', []):
+        w = lam * F(cc) * n[r] * 10 ** 12
+        if kk == -1: MOMS.append(('spreadVar', r, lam * F(cc) * 10 ** 12, F(n[r])))
+        elif kk == 0: MOMS.append(('clip', r, w, hfile[r]))
+        else: MOMS.append(('spreadVert', r, w, hfile[r], kk))
+    PLANT = os.environ.get('GEN_DATAM_PLANT', '')   # planted defects for selftest_formdatam.sh only
+    if PLANT == 'mom':                         # double the weight of the last moment
+        mm = MOMS[-1]; MOMS[-1] = mm[:2] + (2 * mm[2],) + mm[3:]
+    if PLANT == 'nodelta' and DELTA: DELTA = [[F(0)] * c for _ in range(K)]
+    if PLANT == 'nomean' and MODE == 'mean': MODE = 'random'
+    POLYS = [mom_poly(mm) for mm in MOMS]
+    # the one-point slope added to G1 (G1M - G1): - delta_{k,r} V_k(r, r) + sum_m (b_r + d_r); it goes to the
+    # home pair row's share, n_r times (MoveData.share; hS1 of markedData_ofM)
+    ext = [F(0)] * c
+    for r in range(c):
+        if MODE == 'disc':
+            ext[r] -= sum(DELTA[k][r] * V(Qn[k], r, r) for k in range(K))
+        ext[r] += sum(P_['b'][r] + P_['d'][r] for P_ in POLYS)
+    for r in range(c):
+        if PLANT != 'noshare': share[r, cert.home[r]] += n[r] * ext[r]
+    # the deposit's own rows for the file's kind (R - L)
+    sys.path[:0] = [ck + '/two_class', ck + '/fixed_steps']
+    if n_ == '22':
+        import products, ladders
+        cd = products.Certificate(RAWFULL, n=None); ladders.step_a(cd); ladders.step_b(cd)
+        _, DROWS = products.build_rows(cd)
+    else:
+        import lower23
+        _, _, _, _, DROWS = lower23.prepare(RAWFULL, hashlib.md5(open(path, 'rb').read()).hexdigest())
+
 # ---------------- self-check: Lean mirror == lam * (rows + upper)
 P = M.fmpq_mpoly_ctx.get(('x', 'u', 'v'), M.Ordering.lex)
 x, u, v = P.gens()
@@ -128,6 +210,16 @@ def G2(r, s, xx, a, b):
             part += blk * (1 - xx * xx) ** k
             t += om(al, r, a) * part
     return t
+def G2M(r, s, xx, a, b):
+    t = G2(r, s, xx, a, b)
+    if not FORMDATAM: return t
+    if MODE == 'mean':
+        Z = M.zonal(K, xx)
+        for k in range(K):
+            t += (V(Qn[k], r, s) * Z[k + 1] - V(Qn[k], r, r)) * a * b
+    for P_ in POLYS:
+        t += q(P_['A'][r][s] - P_['d'][r]) * a * b
+    return t
 def card(t):
     Nn = 1; used = {}
     for r in t:
@@ -141,14 +233,15 @@ def pz(var, l): return sum((q(F(a)) * var ** i for i, a in enumerate(l)), 0 * va
 ok = True
 for p in pairs:
     r, s = p
-    mine = q(F(card(p), stab(p))) * (G2(r, s, x, u, v) + G2(s, r, x, v, u))
+    mine = q(F(card(p), stab(p))) * (G2M(r, s, x, u, v) + G2M(s, r, x, v, u))
     mo = q(share[r, p] / 2) * (u + v) if r == s else q(share[r, p]) * u + q(share[s, p]) * v
     mo += pz(x, edge[p]) * (1 - u - v)
     for t in triples:
         if (t, p) in flowT:
             f0, f1, f2 = flowT[t, p]
             mo += pz(x, f0) + pz(x, f1) * u + pz(x, f2) * v
-    res = lam * (rows[p] + cert.upper[p]) - mine - mo
+    target = lam * ((DROWS[p] if FORMDATAM else rows[p]) + cert.upper[p])
+    res = target - mine - mo
     print('pair', p, 'residual terms', len(res.to_dict())); ok &= res == 0
 side = {(0, 1): 0, (0, 2): 1, (1, 2): 2}
 def sd(i, j): return side[(min(i, j), max(i, j))]
@@ -179,9 +272,15 @@ for t in triples:
         mv = pz(X[e], f0) + pz(X[e], f1) * Um[i] + pz(X[e], f2) * Um[j]
         mo -= q(F(1, sides.count(p))) * (mv + (n[t[l]] - p.count(t[l])) * pz(X[e], edge[p]) * Um[l])
     res = lam * (rows[t] + cert.upper[t]) - mine - mo
+    if FORMDATAM:
+        res2 = lam * (DROWS[t] + cert.upper[t]) - mine - mo
+        print('triple', t, 'vs deposit checker residual terms', len(res2.to_dict())); ok &= res2 == 0
     print('triple', t, 'residual terms', len(res.to_dict())); ok &= res == 0
 if not ok: sys.exit('SELF-CHECK FAILED: Lean mirror != lam*(rows + upper)')
 print('SELF-CHECK OK: Lean mirror == lamS*(rows + upper) for %d pairs, %d triples' % (len(pairs), len(triples)))
+if FORMDATAM:
+    print('SELF-CHECK OK (FormDataM, mode %s, %d moments): pair rows (G2M) and triple rows equal lamS*(rows + upper)'
+          ' of the deposit\'s own checker (%s)' % (MODE, len(MOMS), 'products.build_rows' if n_ == '22' else 'lower23.prepare'))
 
 # ---------------- emit
 def chunks(nn):
@@ -219,15 +318,20 @@ def fin(r): return '(%d : Fin %d)' % (r, c)
 def pairL(p): return '(%s, %s)' % (fin(p[0]), fin(p[1]))
 def tripL(t): return '(%s, %s, %s)' % (fin(t[0]), fin(t[1]), fin(t[2]))
 L = []
-TRIPLE_NOTE = ('\n**Triples only.** The file has fields beyond the base form; they change only the pair rows.\n'
-               'These tables are those of its base fields: the triple data is the file\'s, the pair data is\n'
-               'the random-mode part only and is not the file\'s pair rows (those need `FormDataM`).\n'
-               ) if TRIPLES_ONLY else ''
+TRIPLE_NOTE = ''
+if TRIPLES_ONLY:
+    TRIPLE_NOTE = ('\n**Triples only.** The file has fields beyond the base form; they change only the pair rows.\n'
+                   'These tables are those of its base fields: the triple data is the file\'s, the pair data is\n'
+                   'the random-mode part only and is not the file\'s pair rows (those need `FormDataM`).\n')
+if FORMDATAM:
+    TRIPLE_NOTE = ('\n**FormDataM.** The pair rows are `G2M` of `tabM.fdm` (mode and moments of the file\'s extra\n'
+                   'fields); the generator checks them, and the triple rows, against the deposit\'s own checker.\n')
 L.append('/-\nCopyright (c) Meta Platforms, Inc. and affiliates.\nAll rights reserved.\n\n'
          'This source code is licensed under the license found in the\n'
          'LICENSE file in the root directory of this source tree.\n-/\n')
 L.append('module\n')
-L.append('public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ordinary.FileData\n')
+L.append('public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.%s\n'
+         % ('Ladder.FileDataM' if FORMDATAM else 'Ordinary.FileData'))
 L.append('/-!\n# The data of the deposit file `pairs/%s-%s` (generated by `gen_data.py`)\n\n'
          'sha256 of the file: `%s`.\n\n'
          'The tables of the file as `FileTab`, with the root forms moved from the file\'s `h\'` to the\n'
@@ -235,7 +339,9 @@ L.append('/-!\n# The data of the deposit file `pairs/%s-%s` (generated by `gen_d
          'exactly that the Lean rows equal `lamS · (rows + upper)` of the deposit checker for every\n'
          'type.\n%s-/\n' % (n_, N_, sha, TRIPLE_NOTE))
 L.append('@[expose] public section\n\nset_option autoImplicit false\n')
-L.append('namespace D4Packing.CasePairs.Ordinary.%s\n' % modname)
+NS = ('D4Packing.CasePairs.Ladder.%s' if FORMDATAM else 'D4Packing.CasePairs.Ordinary.%s') % modname
+L.append('namespace %s\n' % NS)
+if FORMDATAM: L.append('open D4Packing.CasePairs.Ordinary\n')
 L.append('/-- The common factor of the numbers. -/\ndef lamS : ℕ :=\n  %s\n' % em(lam, 2, zl).replace('zc', 'Int.toNat <| zc'))
 L.append('/-- The statement\'s `ū` (exact). -/\ndef ubar : Fin %d → ℚ := fun r => %s.getD r 0\n'
          % (c, em([ubar[r] for r in range(c)], 2, ql)))
@@ -272,7 +378,37 @@ for (t, p), (f0, f1, f2) in sorted(flowT.items()):
               em([ql(a, 8) for a in f1], 6, str), em([ql(a, 8) for a in f2], 6, str)))
 L.append('  flow := %s' % em(fl, 4, str))
 L.append('  marg := %s\n' % em(['((%s, %s), %s)' % (tripL(t), fin(r), ql(vv, 6)) for (t, r), vv in sorted(margT.items())], 4, str))
-L.append('end D4Packing.CasePairs.Ordinary.%s\n' % modname)
+if FORMDATAM:
+    def momL(mm):
+        s = momL1(mm)
+        if len(s) + 6 <= 100 or s.startswith('.mass'): return s
+        head, *args = momA(mm)
+        return head + ''.join('\n        ' + a for a in args)
+    def momA(mm):
+        k = mm[0]
+        if k == 'spreadVert': return ['.' + k, fin(mm[1]), ql(mm[2], 8), ql(mm[3], 8), zl(mm[4])]
+        return ['.' + k, fin(mm[1]), ql(mm[2], 8), ql(mm[3], 8)]
+    def momL1(mm):
+        k = mm[0]
+        if k == 'square': return '.square %s %s %s' % (fin(mm[1]), ql(mm[2], 6), ql(mm[3], 6))
+        if k == 'clip': return '.clip %s %s %s' % (fin(mm[1]), ql(mm[2], 6), ql(mm[3], 6))
+        if k == 'spreadVar': return '.spreadVar %s %s %s' % (fin(mm[1]), ql(mm[2], 6), ql(mm[3], 6))
+        if k == 'spreadVert': return '.spreadVert %s %s %s %s' % (fin(mm[1]), ql(mm[2], 6), ql(mm[3], 6), zl(mm[4]))
+        if k == 'mass': return '.mass %s' % em([[ql(v, 8) for v in row] for row in mm[1]], 6, str)
+    if MODE == 'disc':
+        modeL = '.disc %s' % em([[ql(DELTA[k][r], 6) for r in range(c)] for k in range(K)], 4, str)
+    else:
+        modeL = '.' + MODE
+    L.append('/-- The file as `FileTabM`: the tables above (the home shares carry the extra one-point\n'
+             'slope of the mode and the moments), the mode `%s` and the %d mark moments of the file\'s\n'
+             'extra fields (%s), every number times `lamS`. -/' % (MODE, len(MOMS), ', '.join(sorted(set(RAWFULL) - M.FIELDS))))
+    L.append('def tabM : FileTabM %d where' % c)
+    L.append('  tab := tab')
+    L.append('  mode := %s' % modeL)
+    L.append('  moms := %s\n' % em([momL(mm) for mm in MOMS], 4, str))
+    L.append('/-- The sign checks of the moments, at the statement\'s caps `ū`. -/\n'
+             'theorem momsOK : tabM.momsOK ubar = true := by decide +kernel\n')
+L.append('end %s\n' % NS)
 txt = '\n'.join(L)
 long = [l for l in txt.split('\n') if len(l) > 100]
 open(out, 'w').write(txt)
