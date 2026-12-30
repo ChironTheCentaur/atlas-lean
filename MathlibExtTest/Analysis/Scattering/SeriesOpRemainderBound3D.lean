@@ -203,7 +203,9 @@ theorem hχ_ctl (s : ℝ) (hs : π ≤ |s|) : gaussCutoff (S := 1) one_pos s = 0
 
 /-- **Non-vacuity.** For `b(z, θ, s) = g(z) cos θ cos s` (with `Re b ≠ 0` at `(c₀, 0, 0)`) every
 hypothesis of the headline holds: there is an operator `T` on `L²` whose form on Schwartz `f` is
-`ampForm (Re b) f` and which satisfies `RemainderBound T T ε`. -/
+`ampForm (Re b) f` and which satisfies `RemainderBound T T ε`. This shows the amplitude is
+nonzero, not the operator: no `f` with `ampForm (Re b) f ≠ 0` is exhibited. `h₀` holds trivially
+(`b ≡ 0` near `z₀ = 0`; the bump sits at `(3, 0, 0)`). -/
 theorem series_nonvacuous (A : Matrix (Fin 2) (Fin 2) ℝ) {a₀ : ℝ} (ha₀ : 0 < a₀)
     (hA : ∀ ξ : E3, a₀ * (ξ 0 ^ 2 + ξ 1 ^ 2) ≤ etaX A ξ ^ 2 + etaY A ξ ^ 2) :
     (bC c₀ 0 0).re ≠ 0 ∧ ∃ (T : L2 →L[ℂ] L2) (ε : ℝ),

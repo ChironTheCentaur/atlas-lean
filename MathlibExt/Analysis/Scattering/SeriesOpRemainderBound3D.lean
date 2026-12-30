@@ -37,13 +37,21 @@ Fourier series uniformly in `S` and passes to `S → ∞` inside the form. No op
 
 * **`Re b` only.** For complex `b` the symmetric part of `N_{i a}` is `(i/2)(N_a - N_a^far)`,
   which is not zero and is not covered (#1575).
-* **`ε` is not small at fixed `λ`.** `C₁ = seriesC₁` contains #1575's gradient term
-  `∝ G₁ / √(λ κ_min)`, which has no factor `L`. So `ε = O(L) + O(λ^{-1/2})`, and #1577's
-  `ε ≤ c₀/2` needs small `L` and large `λ`.
+* **`ε = O(L) + O(λ^{-1/2})`, not small at fixed `λ`.** `C₁ = seriesC₁` contains #1575's
+  gradient term `∝ G₁ / √(λ κ_min)`, which has no factor `L`, so #1577's `ε ≤ c₀/2` needs small
+  `L` and large `λ`. The `λ`-dependence of `C₀ = seriesC₀` is through
+  `‖w‖₁ = wNorm (anisoWeight λ κ χ)`, whose integrand `|χ(s)| e^{-λ κ(θ) t²}` decreases
+  pointwise in `λ` (`κ > 0`), so raising `λ` does not enlarge `C₀`: the two knobs do not fight.
+  In `√h`-scaled coordinates `G₁ = O(√h)` (#1575's amplitudes), so smallness can also come from
+  `h` at fixed `λ`; that scaling is not done here.
+* **Operator non-vacuity is not shown.** The twin's amplitude has `Re b ≠ 0`, but no Schwartz `f`
+  with `ampForm (Re b) f ≠ 0` is exhibited, so `seriesOp ≠ 0` is not proved for it.
 * All of #1575's hypotheses are kept: `h₀`, temperate coefficients `hcT`, support `hsupp`, the
   slope cut-off `hχ`, the pointwise expansion `hconv`.
 * `seriesOp` is identified with `N_{Re b}`'s symmetric part through its form on Schwartz
-  functions only; #1575 does not define `N_{Re b}` on `L²`.
+  functions (#1575 does not define `N_{Re b}` on `L²`). A bounded operator is determined by its
+  diagonal form on a dense `ℂ`-subspace (polarization), so `seriesOp` is the unique bounded
+  operator with that form; that uniqueness lemma is not stated here.
 * Not about caps: no operator is identified with a cap's curved-minus-frozen remainder.
 
 ## References
