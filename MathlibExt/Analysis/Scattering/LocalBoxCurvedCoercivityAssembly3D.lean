@@ -41,9 +41,16 @@ fixed `λ` it does not follow from a small box:
   only for small `G₁` or large `λ`; its other terms are `O(√λ L G₁)`;
 - #1550's constant is `12π L' √(λ (3 L' C₀)² + 3 (C₁ + 4MC₀ + 2C₀)² / 4)`, small for small `L'`
   at fixed `λ` and `C₁`.
-So the condition needs `λ` large and `L`, `L'` small against `λ`, or small amplitudes. Whether the
-curved remainders on a box (BR-11a-7) meet it is not decided here; `λ` is a parameter of #1575's
+So the condition needs `λ` large and `L`, `L'` small against `λ`, or small amplitudes. By the two
+scalings above (prose, not a theorem here), tying `λ ≈ 1/L` balances #1575's terms at about
+`G₁ √L`, so a small box may suffice; this assumes that `κ_min`, `K` and the weight norm of `χ`
+do not degrade as `λ` grows, which is not checked. Whether the curved remainders on a box
+(BR-11a-7) meet it is not decided here; `λ` is a parameter of #1575's
 weight, so it has to be the one the split produces.
+
+Only `Re b` is handled: for a complex amplitude the symmetric part of `N_{i·Im b}` is not zero, and
+`Im b` is not covered (#1575). The frame `A` of `N_{Re b}` and the launch frame `A'` of `N` are
+independent parameters here; a use on a box must instantiate them with the same frame.
 
 Everything is for Schwartz `f`; the extension to `L²` (as #1549 does for `N`) is not done. The
 box is a single one: summing over boxes needs the box commutator (BR-11g-4b). The hypotheses of
@@ -317,7 +324,8 @@ theorem exists_box_coercive {α₀ α₁ : ℝ} (hα₀ : 0 < α₀) (h01 : α�
 include h H D h₀ hL hsupp hcT in
 /-- **With #1550's remainder.** An amplitude `a(x, y)` known off the diagonal in a ball `B(z₁, L')`,
 cut off by `χ'(x) χ'(y)`, gives an operator `R` on `L²` whose form satisfies the hypothesis of
-`boxForm_coercive_of` with `ε_d = 12π L' √(λ(3L'C₀)² + 3(C₁ + 4MC₀ + 2C₀)²/4)`. -/
+`boxForm_coercive_of` with `ε_d = 12π L' √(λ(3L'C₀)² + 3(C₁ + 4MC₀ + 2C₀)²/4)`. Only the
+`H^{-1/2}` conclusion is restated; the `H¹`-dual one is `boxForm_coercive_of` with the same `R`. -/
 theorem boxForm_coercive_offDiag (hχ : ∀ s, P ≤ |s| → χ s = 0)
     (hconv : ∀ x θ s, θ ∈ Set.Ioc 0 (2 * π) → s ∈ Set.Ioc (-P) P →
       HasSum (fun q => ampCoef hP b q x * boxMode P q θ s) (b x θ s))
