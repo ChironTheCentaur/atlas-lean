@@ -53,9 +53,11 @@ itself: the gauge only restricts the class of fields on which the hypothesis is 
 
 ## What is not proved
 
-* `GaugedTensorLensCapCoercivity` is NOT proved for any cap, and it is not known whether it holds.
-  Stefanov–Uhlmann–Vasy prove ellipticity in their conjugated gauge with a fixed weight, not this
-  estimate. P1 shows that some gauge is necessary, not that this one suffices.
+* `GaugedTensorLensCapCoercivity` is FALSE for the Euclidean metric on every nonempty cap with
+  `0 < η < r - r₀`: atlas-lean #1595 (`not_gaugedTensorLensCapCoercivity`) gives a bounded
+  cap-solenoidal field, nonzero, with zero data on the cone, and P2 then refutes the hypothesis. So
+  this unweighted gauge does not suffice; #1595 proposes a gauge that is local in depth instead.
+  P1 shows that some gauge is necessary.
 * The gauge step is not proved, even on one cap. P2 assumes that `F` is solenoidal. It does not
   split a general `F` as `F^s + ½ L_v g` with `v ∈ H¹₀` and `F^s` bounded, it does not show that
   `I(½ L_v g) = 0`, and it does not conclude that `F` is a potential on `{D > 0}`.
@@ -631,8 +633,8 @@ def IsCapSolenoidal (g : Form3D) (R : ℝ) (x₀ : E3) (d r η : ℝ) (F : TFiel
     ∫ z, ∑ i, ∑ j, F z i j * lieField g R u z i j = 0
 
 /-- **`TensorLensCapCoercivity` restricted to the gauge** (THE HYPOTHESIS of the reduction): the
-estimate is asked only for fields `F` that are solenoidal in the cap. Whether it holds for any
-cap is open. -/
+estimate is asked only for fields `F` that are solenoidal in the cap. It is false for the Euclidean
+metric on every nonempty cap with `0 < η < r - r₀` (atlas-lean #1595). -/
 def GaugedTensorLensCapCoercivity (g : Form3D) (Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ) (r₀ R : ℝ)
     (x₀ : E3) (d r η : ℝ) : Prop :=
   ∃ (S B h₀ c : ℝ) (k : ℕ) (W : ℝ → E3 → Dir → ℝ), 0 < h₀ ∧ 0 < c ∧
