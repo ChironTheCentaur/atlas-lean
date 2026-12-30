@@ -1279,8 +1279,9 @@ theorem exists_nonzero_nonneg_gauge_tensor {r₀ R r_c : ℝ} (hr₀ : 0 < r₀)
     have h2 : χ (EuclideanSpace.single 0 r₀) = 1 :=
       χ.one_of_mem_closedBall (by simp [χ, abs_of_pos hr₀])
     rw [h0, h2] at h1
-    simp [EuclideanSpace.inner_single_left, abs_of_pos hr₀] at h1
-    exact (pow_pos hr₀ 2).ne h1
+    have h3 : (0 : ℝ) = r₀ ^ 2 := by
+      simpa [EuclideanSpace.inner_single_left, abs_of_pos hr₀] using h1
+    exact (pow_pos hr₀ 2).ne h3
 
 /-! ## Supplying the gauge: a radial conformal reference metric -/
 
