@@ -193,7 +193,7 @@ def tensorBpIntegrand (W : ℝ × ℝ × ℝ → ℝ) (A : Matrix (Fin 2) (Fin 2
     (H : Matrix (Fin 3) (Fin 3) ℝ) (p : ℝ × ℝ × ℝ) : ℂ :=
   (W p : ℂ) * genPhase (anisoDir A) ξ p * (tensorFactor A H p.1 p.2.1 : ℂ)
 
-/-- **The frozen 2-tensor symbol with the launch-slope cut-off**, as a quadratic form in `H`:
+/-- **Chord-model frozen 2-tensor symbol, launch-slope cut-off**, as a quadratic form in `H`:
 `Q_bp(ξ, H) = ∫ bpWeight α ψ (θ, s, t) e^{2πi t ⟨D_A, ξ⟩} ⟨H D_A, D_A⟩²`. -/
 def tensorBpSymbol (α ψ : ℝ → ℝ) (A : Matrix (Fin 2) (Fin 2) ℝ) (ξ : E3)
     (H : Matrix (Fin 3) (Fin 3) ℝ) : ℂ :=
@@ -623,7 +623,7 @@ theorem tensorBpSymbol_split (h : SlopeCutoff S M ψ) (A : Matrix (Fin 2) (Fin 2
   refine integral_congr_ae (Eventually.of_forall fun p => ?_)
   simp only [tensorBpIntegrand, bpWeight]; push_cast; ring
 
-/-- **BR-10f: augmented ellipticity of the frozen 2-tensor symbol with a launch-slope cut-off.**
+/-- **BR-10f: augmented ellipticity of the frozen chord-model 2-tensor symbol, launch cut-off.**
 For a bending `α` with `0 < α₀ ≤ α ≤ α₁`, an INVERTIBLE frame `A`, and a `C²` launch cut-off `ψ`,
 `1` on `[-S, S]`, whose tail constant is small (`hsmall`): for every `ξ ∈ ℝ³` and every
 symmetric `H`,
