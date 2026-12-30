@@ -50,8 +50,11 @@ and adds the `C⁶` sup bound of `CkToFourierHkBound3D`.
 
 ## References
 
-No mathematical novelty is claimed. Part 1 is the standard power trick for `T*T`; Part 3 is the
-classical agreement of the Plancherel and Fourier integral transforms on `L¹ ∩ L²`.
+No mathematical novelty is claimed. Part 1 is the standard power trick for `T*T`, an elementary
+case of the Heinz–Kato inequality; Part 3 is the classical agreement of the Plancherel and
+Fourier integral transforms on `L¹ ∩ L²`.
+
+* T. Kato, *Notes on some inequalities for linear operators*, Math. Ann. 125 (1952), 208–212.
 
 * M. Reed, B. Simon, *Methods of Modern Mathematical Physics II: Fourier Analysis,
   Self-Adjointness*, Academic Press (1975), Section IX.1.
@@ -215,12 +218,17 @@ local notation "L2" => Lp (α := E3) ℂ 2
 /-- The Fourier transform on `L²(ℝ³)`. -/
 local notation "𝓕₂" => Lp.fourierTransformₗᵢ E3 ℂ
 
+/-- `|g(ξ)|²` for `g ∈ L²`. Stating the bounds through this name keeps their elaboration cheap. -/
+def nsq (g : L2) (ξ : E3) : ℝ := ‖(g : E3 → ℂ) ξ‖ ^ 2
+
+theorem nsq_nonneg (g : L2) (ξ : E3) : 0 ≤ nsq g ξ := by unfold nsq; positivity
+
+theorem integrable_nsq (g : L2) : Integrable (nsq g) := integrable_norm_sq_L2 g
+
 section Truncated
 
 variable {w : E3 → ℝ} {a : ℝ}
 
-set_option maxHeartbeats 1000000 in
--- elaborating `𝓕₂ (R f)` coerced to a function, inside `∫`/`Integrable`, is slow here
 /-- **At truncation `N`.** With `Λ_N = 𝓕⁻¹ min(w, N) 𝓕`: if `‖Λ_N R u‖ ≤ ε ‖u‖` and
 `‖Λ_N R' u‖ ≤ ε ‖u‖` for an adjoint pair `R, R'`, then
 `∫ min(w, N) |𝓕(R f)|² ≤ ε² ∫ |𝓕 f|² / min(w, N)`. -/
@@ -229,8 +237,8 @@ theorem trunc_halfSobolev_bound (hw : Measurable w) (ha : 0 < a) (hwa : ∀ ξ, 
     (hRN : ∀ u, ‖fmul (measurable_trunc hw) (abs_trunc_le ha hwa haN) (R u)‖ ≤ ε * ‖u‖)
     (hRN' : ∀ u, ‖fmul (measurable_trunc hw) (abs_trunc_le ha hwa haN) (R' u)‖ ≤ ε * ‖u‖)
     (f : L2) :
-    ∫ ξ, min (w ξ) N * ‖(𝓕₂ (R f) : L2) ξ‖ ^ 2 ≤
-      ε ^ 2 * ∫ ξ, ‖(𝓕₂ f : L2) ξ‖ ^ 2 / min (w ξ) N := by
+    ∫ ξ, min (w ξ) N * nsq (𝓕₂ (R f)) ξ ≤
+      ε ^ 2 * ∫ ξ, nsq (𝓕₂ f) ξ / min (w ξ) N := by
   have hs : Measurable fun ξ => √(min (w ξ) N) := (measurable_trunc hw).sqrt
   have hi : Measurable fun ξ => (√(min (w ξ) N))⁻¹ := hs.inv
   obtain ⟨P, hP⟩ : ∃ P : L2 →ₗ[ℂ] L2, P = fmul hs (abs_sqrt_trunc_le (w := w) (N := N)) :=
@@ -256,18 +264,16 @@ theorem trunc_halfSobolev_bound (hw : Measurable w) (ha : 0 < a) (hwa : ∀ ξ, 
   rw [hPQ] at key
   have hsq := pow_le_pow_left₀ (norm_nonneg _) key 2
   rw [mul_pow, hP, hQ, norm_fmul_sq, norm_fmul_sq] at hsq
-  have e1 : ∫ ξ, min (w ξ) N * ‖(𝓕₂ (R f) : L2) ξ‖ ^ 2 =
-      ∫ ξ, √(min (w ξ) N) ^ 2 * ‖(𝓕₂ (R f) : L2) ξ‖ ^ 2 :=
+  have e1 : ∫ ξ, min (w ξ) N * nsq (𝓕₂ (R f)) ξ =
+      ∫ ξ, √(min (w ξ) N) ^ 2 * nsq (𝓕₂ (R f)) ξ :=
     integral_congr_ae (Eventually.of_forall fun ξ => by simp only [Real.sq_sqrt (hmin ξ)])
-  have e2 : ∫ ξ, ‖(𝓕₂ f : L2) ξ‖ ^ 2 / min (w ξ) N =
-      ∫ ξ, (√(min (w ξ) N))⁻¹ ^ 2 * ‖(𝓕₂ f : L2) ξ‖ ^ 2 :=
+  have e2 : ∫ ξ, nsq (𝓕₂ f) ξ / min (w ξ) N =
+      ∫ ξ, (√(min (w ξ) N))⁻¹ ^ 2 * nsq (𝓕₂ f) ξ :=
     integral_congr_ae (Eventually.of_forall fun ξ => by
       simp only [inv_pow, Real.sq_sqrt (hmin ξ), div_eq_inv_mul])
   rw [e1, e2]
   exact hsq
 
-set_option maxHeartbeats 1000000 in
--- elaborating `𝓕₂ (R f)` coerced to a function, inside `∫`/`Integrable`, is slow here
 /-- **The `N → ∞` limit.** If the truncated bounds hold for every `N ≥ a`, then
 `w |𝓕(R f)|²` is integrable and `∫ w |𝓕(R f)|² ≤ ε² ∫ |𝓕 f|²/w`: `R` maps `H^{-1/2}_w` to
 `H^{1/2}_w` with norm at most `ε`. -/
@@ -278,18 +284,16 @@ theorem halfSobolev_bound (hw : Measurable w) (ha : 0 < a) (hwa : ∀ ξ, a ≤ 
     (hRN' : ∀ (N : ℝ) (haN : a ≤ N) u,
       ‖fmul (measurable_trunc hw) (abs_trunc_le ha hwa haN) (R' u)‖ ≤ ε * ‖u‖)
     (f : L2) :
-    Integrable (fun ξ : E3 => w ξ * ‖(𝓕₂ (R f) : L2) ξ‖ ^ 2) ∧
-      ∫ ξ, w ξ * ‖(𝓕₂ (R f) : L2) ξ‖ ^ 2 ≤ ε ^ 2 * ∫ ξ, ‖(𝓕₂ f : L2) ξ‖ ^ 2 / w ξ := by
+    Integrable (fun ξ : E3 => w ξ * nsq (𝓕₂ (R f)) ξ) ∧
+      ∫ ξ, w ξ * nsq (𝓕₂ (R f)) ξ ≤ ε ^ 2 * ∫ ξ, nsq (𝓕₂ f) ξ / w ξ := by
   have htr := fun n : ℕ => trunc_halfSobolev_bound hw ha hwa (N := a + n) (by simp) R R' hRR hε
     (hRN (a + n) (by simp)) (hRN' (a + n) (by simp)) f
   obtain ⟨g, hg⟩ : ∃ g : L2, g = 𝓕₂ (R f) := ⟨_, rfl⟩
   rw [← hg] at htr ⊢
-  obtain ⟨F, hF⟩ : ∃ F : E3 → ℝ, F = fun ξ : E3 => ‖(g : E3 → ℂ) ξ‖ ^ 2 := ⟨_, rfl⟩
-  have hgoal : (fun ξ : E3 => w ξ * ‖(g : E3 → ℂ) ξ‖ ^ 2) = fun ξ => w ξ * F ξ := by
-    rw [hF]
-  rw [hgoal]
-  have hFi : Integrable F := by rw [hF]; exact integrable_norm_sq_L2 g
-  have hF0 : ∀ ξ, 0 ≤ F ξ := fun ξ => by rw [hF]; positivity
+  obtain ⟨F, hF⟩ : ∃ F : E3 → ℝ, F = nsq g := ⟨_, rfl⟩
+  rw [← hF] at htr ⊢
+  have hFi : Integrable F := by rw [hF]; exact integrable_nsq g
+  have hF0 : ∀ ξ, 0 ≤ F ξ := fun ξ => by rw [hF]; exact nsq_nonneg g ξ
   have hw0 : ∀ ξ, 0 ≤ w ξ := fun ξ => ha.le.trans (hwa ξ)
   obtain ⟨fn, hfn⟩ : ∃ fn : ℕ → E3 → ℝ, fn = fun (n : ℕ) ξ => min (w ξ) (a + n) * F ξ := ⟨_, rfl⟩
   have hfn0 : ∀ n ξ, 0 ≤ fn n ξ := fun n ξ => by
@@ -300,10 +304,10 @@ theorem halfSobolev_bound (hw : Measurable w) (ha : 0 < a) (hwa : ∀ ξ, a ≤ 
       hFi.aestronglyMeasurable) (Eventually.of_forall fun ξ => ?_)
     rw [Real.norm_of_nonneg (by simpa [hfn] using hfn0 n ξ)]
     exact mul_le_mul_of_nonneg_right (min_le_right _ _) (hF0 ξ)
-  have hbound : ∀ n : ℕ, ∫ ξ, fn n ξ ≤ ε ^ 2 * ∫ ξ, ‖(𝓕₂ f : L2) ξ‖ ^ 2 / min (w ξ) (a + n) :=
-    fun n => by subst hfn hF; exact htr n
-  have hlim := (tendsto_integral_trunc hw ha hwa (integrable_norm_sq_L2 (𝓕₂ f))
-    (fun _ => by positivity)).const_mul (ε ^ 2)
+  have hbound : ∀ n : ℕ, ∫ ξ, fn n ξ ≤ ε ^ 2 * ∫ ξ, nsq (𝓕₂ f) ξ / min (w ξ) (a + n) :=
+    fun n => by subst hfn; exact htr n
+  have hlim := (tendsto_integral_trunc hw ha hwa (integrable_nsq (𝓕₂ f))
+    (nsq_nonneg _)).const_mul (ε ^ 2)
   -- monotone convergence for the left side
   have hmono : ∀ ξ, Monotone fun n : ℕ => ENNReal.ofReal (fn n ξ) := fun ξ n m hnm => by
     rw [hfn]; exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right
@@ -324,7 +328,7 @@ theorem halfSobolev_bound (hw : Measurable w) (ha : 0 < a) (hwa : ∀ ξ, a ≤ 
     (ofReal_integral_eq_lintegral_ofReal (hfni n) (Eventually.of_forall (hfn0 n))).symm
   simp_rw [hLeq] at hL
   have hle : ∫⁻ ξ, ENNReal.ofReal (w ξ * F ξ) ≤
-      ENNReal.ofReal (ε ^ 2 * ∫ ξ, ‖(𝓕₂ f : L2) ξ‖ ^ 2 / w ξ) :=
+      ENNReal.ofReal (ε ^ 2 * ∫ ξ, nsq (𝓕₂ f) ξ / w ξ) :=
     le_of_tendsto_of_tendsto' hL (ENNReal.tendsto_ofReal hlim)
       fun n => ENNReal.ofReal_le_ofReal (hbound n)
   have hmeas : AEStronglyMeasurable (fun ξ => w ξ * F ξ) :=
@@ -334,26 +338,24 @@ theorem halfSobolev_bound (hw : Measurable w) (ha : 0 < a) (hwa : ∀ ξ, a ≤ 
       (Eventually.of_forall fun ξ => mul_nonneg (hw0 ξ) (hF0 ξ))).2 ?_⟩
     exact hle.trans_lt ENNReal.ofReal_lt_top
   refine ⟨hint, ?_⟩
-  have hR0 : 0 ≤ ε ^ 2 * ∫ ξ, ‖(𝓕₂ f : L2) ξ‖ ^ 2 / w ξ :=
-    mul_nonneg (sq_nonneg _) (integral_nonneg fun ξ => div_nonneg (by positivity) (hw0 ξ))
+  have hR0 : 0 ≤ ε ^ 2 * ∫ ξ, nsq (𝓕₂ f) ξ / w ξ :=
+    mul_nonneg (sq_nonneg _) (integral_nonneg fun ξ => div_nonneg (nsq_nonneg _ ξ) (hw0 ξ))
   refine (ENNReal.ofReal_le_ofReal_iff hR0).1 ?_
   rw [ofReal_integral_eq_lintegral_ofReal hint
     (Eventually.of_forall fun ξ => mul_nonneg (hw0 ξ) (hF0 ξ))]
   exact hle
 
-set_option maxHeartbeats 1000000 in
--- elaborating `𝓕₂ (R f)` coerced to a function, inside `∫`/`Integrable`, is slow here
 /-- **Headline 1 (duality, natural hypotheses).** Let `R, R'` be an adjoint pair on `L²(ℝ³)`
 with `R, R' : L² → H¹_w` of norm `ε`, i.e. `∫ w² |𝓕(R u)|² ≤ (ε‖u‖)²` and the same for `R'`.
 Then `R : H^{-1/2}_w → H^{1/2}_w` with norm `ε`: `∫ w |𝓕(R f)|² ≤ ε² ∫ |𝓕 f|²/w`. -/
 theorem halfSobolev_bound_of_weighted (hw : Measurable w) (ha : 0 < a) (hwa : ∀ ξ, a ≤ w ξ)
     (R R' : L2 →ₗ[ℂ] L2) (hRR : ∀ u v, ⟪R u, v⟫ = ⟪u, R' v⟫) {ε : ℝ} (hε : 0 ≤ ε)
-    (hint : ∀ u : L2, WInt w (fourierOf R u))
-    (hH1 : ∀ u : L2, wSq w (fourierOf R u) ≤ (ε * ‖u‖) ^ 2)
-    (hint' : ∀ u : L2, WInt w (fourierOf R' u))
-    (hH1' : ∀ u : L2, wSq w (fourierOf R' u) ≤ (ε * ‖u‖) ^ 2) (f : L2) :
-    Integrable (fun ξ : E3 => w ξ * ‖(𝓕₂ (R f) : L2) ξ‖ ^ 2) ∧
-      ∫ ξ, w ξ * ‖(𝓕₂ (R f) : L2) ξ‖ ^ 2 ≤ ε ^ 2 * ∫ ξ, ‖(𝓕₂ f : L2) ξ‖ ^ 2 / w ξ :=
+    (hint : ∀ u, WInt w (fourierOf R u))
+    (hH1 : ∀ u, wSq w (fourierOf R u) ≤ (ε * ‖u‖) ^ 2)
+    (hint' : ∀ u, WInt w (fourierOf R' u))
+    (hH1' : ∀ u, wSq w (fourierOf R' u) ≤ (ε * ‖u‖) ^ 2) (f : L2) :
+    Integrable (fun ξ : E3 => w ξ * nsq (𝓕₂ (R f)) ξ) ∧
+      ∫ ξ, w ξ * nsq (𝓕₂ (R f)) ξ ≤ ε ^ 2 * ∫ ξ, nsq (𝓕₂ f) ξ / w ξ :=
   halfSobolev_bound hw ha hwa R R' hRR hε (trunc_bound_of_weighted hw ha hwa R hε hint hH1)
     (trunc_bound_of_weighted hw ha hwa R' hε hint' hH1') f
 
@@ -439,25 +441,54 @@ adjoint `R'` map `L²(ℝ³)` to `H¹(ℝ³)` with norm at most `ε`. -/
 structure RemainderBound (R R' : L2 →ₗ[ℂ] L2) (ε : ℝ) : Prop where
   adjoint : ∀ u v, ⟪R u, v⟫ = ⟪u, R' v⟫
   nonneg : 0 ≤ ε
-  int : ∀ u : L2, WInt halfW (fourierOf R u)
-  bound : ∀ u : L2, wSq halfW (fourierOf R u) ≤ (ε * ‖u‖) ^ 2
-  int' : ∀ u : L2, WInt halfW (fourierOf R' u)
-  bound' : ∀ u : L2, wSq halfW (fourierOf R' u) ≤ (ε * ‖u‖) ^ 2
+  int : ∀ u, WInt halfW (fourierOf R u)
+  bound : ∀ u, wSq halfW (fourierOf R u) ≤ (ε * ‖u‖) ^ 2
+  int' : ∀ u, WInt halfW (fourierOf R' u)
+  bound' : ∀ u, wSq halfW (fourierOf R' u) ≤ (ε * ‖u‖) ^ 2
 
-set_option maxHeartbeats 1000000 in
--- elaborating `𝓕₂ (R f)` coerced to a function, inside `∫`/`Integrable`, is slow here
+/-- The smoothing multiplier `ε jw^{-1/2}` has `|·| ≤ ε`. -/
+theorem abs_smoothMul_le {ε : ℝ} (hε : 0 ≤ ε) (ξ : E3) : |ε * (halfW ξ)⁻¹| ≤ ε := by
+  have h1 := one_le_halfW ξ
+  rw [abs_of_nonneg (mul_nonneg hε (inv_nonneg.2 (zero_le_one.trans h1)))]
+  exact mul_le_of_le_one_right hε (inv_le_one_of_one_le₀ h1)
+
+theorem measurable_smoothMul (ε : ℝ) : Measurable fun ξ => ε * (halfW ξ)⁻¹ :=
+  measurable_const.mul measurable_halfW.inv
+
+/-- **A nonzero instance of the hypothesis.** `R = ε 𝓕⁻¹ jw^{-1/2} 𝓕` (order `−1`, self-adjoint)
+satisfies `RemainderBound R R ε`, with equality `‖R u‖_{H¹} = ε ‖u‖`. -/
+theorem remainderBound_smoothMul {ε : ℝ} (hε : 0 ≤ ε) :
+    RemainderBound (fmul (measurable_smoothMul ε) (abs_smoothMul_le hε))
+      (fmul (measurable_smoothMul ε) (abs_smoothMul_le hε)) ε := by
+  have hpt : ∀ u : L2, (fun ξ => halfW ξ ^ 2 *
+      ‖((fourierOf (fmul (measurable_smoothMul ε) (abs_smoothMul_le hε)) u : L2) : E3 → ℂ) ξ‖ ^ 2)
+      =ᵐ[volume] fun ξ => ε ^ 2 * ‖((𝓕₂ u : L2) : E3 → ℂ) ξ‖ ^ 2 := fun u => by
+    have e : fourierOf (fmul (measurable_smoothMul ε) (abs_smoothMul_le hε)) u =
+        mulOp (measurable_smoothMul ε) (abs_smoothMul_le hε) (𝓕₂ u) := by
+      rw [fourierOf, fmul_apply]; exact LinearIsometryEquiv.apply_symm_apply _ _
+    rw [e]
+    filter_upwards [mulOp_ae (measurable_smoothMul ε) (abs_smoothMul_le hε) (𝓕₂ u)] with ξ hξ
+    rw [hξ, norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_pow, sq_abs]
+    have h0 : halfW ξ ≠ 0 := (zero_lt_one.trans_le (one_le_halfW ξ)).ne'
+    field_simp
+  have hint : ∀ u, WInt halfW (fourierOf (fmul (measurable_smoothMul ε) (abs_smoothMul_le hε)) u) :=
+    fun u => ((integrable_norm_sq_L2 (𝓕₂ u)).const_mul (ε ^ 2)).congr (hpt u).symm
+  have hb : ∀ u, wSq halfW (fourierOf (fmul (measurable_smoothMul ε) (abs_smoothMul_le hε)) u) ≤
+      (ε * ‖u‖) ^ 2 := fun u => by
+    rw [wSq, integral_congr_ae (hpt u), integral_const_mul, ← norm_sq_L2,
+      LinearIsometryEquiv.norm_map, mul_pow]
+  exact ⟨inner_fmul _ _, hε, hint, hb, hint, hb⟩
+
 /-- **`H^{-1/2} → H^{1/2}`.** Under `RemainderBound R R' ε`,
 `∫ jw^{1/2} |𝓕(R f)|² ≤ ε² ∫ |𝓕 f|²/jw^{1/2}` for every `f ∈ L²`. -/
 theorem RemainderBound.halfSobolev {R R' : L2 →ₗ[ℂ] L2} {ε : ℝ} (hR : RemainderBound R R' ε)
     (f : L2) :
-    Integrable (fun ξ : E3 => halfW ξ * ‖(𝓕₂ (R f) : L2) ξ‖ ^ 2) ∧
-      ∫ ξ, halfW ξ * ‖(𝓕₂ (R f) : L2) ξ‖ ^ 2 ≤
-        ε ^ 2 * ∫ ξ, ‖(𝓕₂ f : L2) ξ‖ ^ 2 / halfW ξ :=
+    Integrable (fun ξ : E3 => halfW ξ * nsq (𝓕₂ (R f)) ξ) ∧
+      ∫ ξ, halfW ξ * nsq (𝓕₂ (R f)) ξ ≤
+        ε ^ 2 * ∫ ξ, nsq (𝓕₂ f) ξ / halfW ξ :=
   halfSobolev_bound_of_weighted measurable_halfW one_pos one_le_halfW R R' hR.adjoint hR.nonneg
     hR.int hR.bound hR.int' hR.bound' f
 
-set_option maxHeartbeats 1000000 in
--- elaborating `𝓕₂ (R f)` coerced to a function, inside `∫`/`Integrable`, is slow here
 /-- **Headline 2 (perturbed stability).** Let `R` satisfy the remainder hypothesis with
 `ε ≤ c₀/2`, and let `r` be an integrable representative of `R f`. Then
 `‖f‖²_{H^{-1/2}} ≤ (2/c₀)² ‖launchOp f + r‖²_{H^{1/2}}`. -/
@@ -477,14 +508,14 @@ theorem launchOp_perturbed_stability {α₀ α₁ S M : ℝ} {α ψ : ℝ → �
   have hFf : ((𝓕₂ (f.toLp 2) : L2) : E3 → ℂ) =ᵐ[volume] 𝓕 (f : E3 → ℂ) := by
     have e : 𝓕₂ (f.toLp 2) = (𝓕 f).toLp 2 := SchwartzMap.toLp_fourier_eq f
     rw [e]; exact (𝓕 f).coeFn_toLp 2 volume
-  have e1 : ∫ ξ, halfW ξ * ‖(𝓕₂ (R (f.toLp 2)) : L2) ξ‖ ^ 2 =
+  have e1 : ∫ ξ, halfW ξ * nsq (𝓕₂ (R (f.toLp 2))) ξ =
       ∫ ξ, jw ξ ^ (1 / 2 : ℝ) * ‖𝓕 r ξ‖ ^ 2 :=
-    integral_congr_ae (hF.mono fun ξ hξ => by simp only [halfW, hξ])
-  have e2 : ∫ ξ, ‖(𝓕₂ (f.toLp 2) : L2) ξ‖ ^ 2 / halfW ξ =
+    integral_congr_ae (hF.mono fun ξ hξ => by simp only [halfW, nsq, hξ])
+  have e2 : ∫ ξ, nsq (𝓕₂ (f.toLp 2)) ξ / halfW ξ =
       ∫ ξ, ‖𝓕 (f : E3 → ℂ) ξ‖ ^ 2 / jw ξ ^ (1 / 2 : ℝ) :=
-    integral_congr_ae (hFf.mono fun ξ hξ => by simp only [halfW, hξ])
+    integral_congr_ae (hFf.mono fun ξ hξ => by simp only [halfW, nsq, hξ])
   have hrI : Integrable fun ξ => jw ξ ^ (1 / 2 : ℝ) * ‖𝓕 r ξ‖ ^ 2 :=
-    hI.congr (hF.mono fun ξ hξ => by simp only [halfW, hξ])
+    hI.congr (hF.mono fun ξ hξ => by simp only [halfW, nsq, hξ])
   have hnn : 0 ≤ ∫ ξ, ‖𝓕 (f : E3 → ℂ) ξ‖ ^ 2 / jw ξ ^ (1 / 2 : ℝ) := integral_nonneg fun ξ =>
     div_nonneg (by positivity) (Real.rpow_nonneg (jw_pos ξ).le _)
   refine launchOp_add_stability hα h hS hsmall A f hr hrI ?_
@@ -495,11 +526,9 @@ theorem launchOp_perturbed_stability {α₀ α₁ S M : ℝ} {α ψ : ℝ → �
 
 /-! ## Part 5: the sup bound, `C⁶`, `θ = 8/13 > 1/2` -/
 
-set_option maxHeartbeats 1000000 in
--- elaborating `𝓕₂ (R f)` coerced to a function, inside `∫`/`Integrable`, is slow here
-/-- **Headline 3 (`L^∞` stability, `C⁶`).** For `v ∈ C_c^∞` supported in `B_R` with
-`‖D^k v‖ ≤ M` for `k ≤ 6`, under the remainder hypothesis with `ε ≤ c₀/2`,
-`‖v‖_∞ ≤ π ((2/c₀)² ‖launchOp v + r‖²_{H^{1/2}})^{4/13} (|B_R| ((1+3 lapC)³ M)²)^{5/26}`:
+/-- **Headline 3 (`L^∞` stability, `C⁶`).** For `v ∈ C_c^∞` supported in `B_ρ` with
+`‖D^k v‖ ≤ K` for `k ≤ 6`, under the remainder hypothesis with `ε ≤ c₀/2`,
+`‖v‖_∞ ≤ π ((2/c₀)² ‖launchOp v + r‖²_{H^{1/2}})^{4/13} (|B_ρ| ((1+3 lapC)³ K)²)^{5/26}`:
 exponent `θ = 8/13 > 1/2` on the measured data. -/
 theorem launchOp_perturbed_sup_C6 {α₀ α₁ S M : ℝ} {α ψ : ℝ → ℝ} (hα : BendBounds α₀ α₁ α)
     (h : SlopeCutoff S M ψ) (hS : 0 ≤ S)

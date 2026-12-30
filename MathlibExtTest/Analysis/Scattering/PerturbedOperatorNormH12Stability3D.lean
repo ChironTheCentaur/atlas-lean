@@ -129,6 +129,38 @@ info: 'MathlibExt.Analysis.Scattering.PerturbedOperatorNormH12Stability3D.launch
 #guard_msgs in
 #print axioms launchOp_perturbed_sup_C6
 
+/--
+info: 'MathlibExt.Analysis.Scattering.PerturbedOperatorNormH12Stability3D.nsq_nonneg' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms nsq_nonneg
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PerturbedOperatorNormH12Stability3D.integrable_nsq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms integrable_nsq
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PerturbedOperatorNormH12Stability3D.abs_smoothMul_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms abs_smoothMul_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PerturbedOperatorNormH12Stability3D.remainderBound_smoothMul' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms remainderBound_smoothMul
+
 /-! ## The exponent on the data is above `1/2` -/
 
 example : (1 / 2 : ℝ) < 8 / 13 := by norm_num
@@ -154,3 +186,16 @@ example : RemainderBound (0 : Lp (α := E3) ℂ 2 →ₗ[ℂ] Lp (α := E3) ℂ 
     rw [wSq, integral_congr_ae ((hz u).mono fun ξ h => by simp [h] : _ =ᵐ[volume] fun _ => (0 : ℝ))]
     simp
   exact ⟨fun _ _ => by simp, le_rfl, hi, hb, hi, hb⟩
+
+/-! ## A nonzero instance: `R = 𝓕⁻¹ jw^{-1/2} 𝓕` (order `−1`) with `ε = 1` -/
+
+example : RemainderBound (fmul (measurable_smoothMul 1) (abs_smoothMul_le zero_le_one))
+    (fmul (measurable_smoothMul 1) (abs_smoothMul_le zero_le_one)) 1 :=
+  remainderBound_smoothMul zero_le_one
+
+/-- It feeds the `H^{-1/2} → H^{1/2}` bound with constant `1`. -/
+example (f : Lp (α := E3) ℂ 2) :
+    ∫ ξ, halfW ξ * nsq (Lp.fourierTransformₗᵢ E3 ℂ
+        (fmul (measurable_smoothMul 1) (abs_smoothMul_le zero_le_one) f)) ξ ≤
+      1 ^ 2 * ∫ ξ, nsq (Lp.fourierTransformₗᵢ E3 ℂ f) ξ / halfW ξ :=
+  ((remainderBound_smoothMul zero_le_one).halfSobolev f).2
