@@ -97,6 +97,14 @@ info: 'MathlibExt.Analysis.Scattering.CkToFourierHkBound3D.norm_le_Hminusone_int
 #guard_msgs in
 #print axioms norm_le_Hminusone_interp_C4
 
+/--
+info: 'MathlibExt.Analysis.Scattering.CkToFourierHkBound3D.norm_le_Hminushalf_interp_C6' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms norm_le_Hminushalf_interp_C6
+
 /-! ## Controls -/
 
 /-- The normalisation: `(4π²)⁻¹ (2π)² = 1`, so `Lop` has multiplier exactly `1 + ‖ξ‖²`. -/

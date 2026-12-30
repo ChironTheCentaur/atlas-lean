@@ -30,15 +30,19 @@ With Mathlib's Fourier transform (kernel `e^{-2πi⟨x,ξ⟩}`) and `w(ξ) = 1 +
   `m ≥ 2`, `a ≥ 0`, `θ = (2m−2)/(2m+a)`, at every `x`,
   `‖v x‖ ≤ π (∫ ‖𝓕v‖²/w^a)^{θ/2} (|B_R| ((1 + 3/(4π²))^m M)²)^{(1−θ)/2}`.
   Instances `norm_le_Hminushalf_interp_C4` (`a = 1/2`, `m = 2`, `θ = 4/9`) and
-  `norm_le_Hminusone_interp_C4` (`a = 1`, `m = 2`, `θ = 2/5`).
+  `norm_le_Hminusone_interp_C4` (`a = 1`, `m = 2`, `θ = 2/5`), and `norm_le_Hminushalf_interp_C6`
+  (`a = 1/2`, `m = 3`, `θ = 8/13`).
 
 Here `D^k u x` is `iteratedFDeriv ℝ k u x` with its operator norm, so `M` bounds every
-`∂^α u` with `|α| ≤ 2m`.
+`∂^α u` with `|α| ≤ 2m`. Conversely `sup_{|α|≤2m} |∂^α u| ≤ M'` gives `‖D^k u‖ ≤ 3^{k/2} M'`, so the
+coordinate form holds with the constant multiplied by `3^{2m}`.
 
 ## Scope
 
 `u` is smooth with compact support; the constant uses only derivatives of order `≤ 2m`. A `u` that
 is only `C^{2m}` would need a density step: NOT done. The constant `(1 + 3/(4π²))^m` is not sharp.
+Only even `k = 2m` is covered (odd `k`, e.g. `k = 5`, is not); for `θ > 1/2` at `a = 1/2`
+use `m = 3` (`norm_le_Hminushalf_interp_C6`, `θ = 8/13`).
 Mathematics classical (Plancherel, Fourier transform of the Laplacian).
 -/
 
@@ -247,6 +251,18 @@ theorem norm_le_Hminusone_interp_C4 {v : E3 → ℂ} (hv : ContDiff ℝ ∞ v)
         (3 / 10 : ℝ) := by
   have h := norm_le_interp_Ck hv hvc (a := 1) (m := 2) hR hM le_rfl (by norm_num) x
   have hθ : interpExp 1 (2 * ((2 : ℕ) : ℝ)) = 2 / 5 := by norm_num [interpExp]
+  rw [hθ] at h
+  convert h using 3 <;> norm_num
+
+/-- `a = 1/2` (the `H^{-1/2}` norm), `m = 3` (`C⁶`): `θ = 8/13 > 1/2`. -/
+theorem norm_le_Hminushalf_interp_C6 {v : E3 → ℂ} (hv : ContDiff ℝ ∞ v)
+    (hvc : HasCompactSupport v) {R M : ℝ} (hR : tsupport v ⊆ Metric.closedBall 0 R)
+    (hM : ∀ k ≤ 6, ∀ x, ‖iteratedFDeriv ℝ k v x‖ ≤ M) (x : E3) :
+    ‖v x‖ ≤ π * (∫ ξ, ‖𝓕 v ξ‖ ^ 2 / jw ξ ^ (1 / 2 : ℝ)) ^ (4 / 13 : ℝ) *
+      (volume.real (Metric.closedBall (0 : E3) R) * ((1 + 3 * lapC) ^ 3 * M) ^ 2) ^
+        (5 / 26 : ℝ) := by
+  have h := norm_le_interp_Ck hv hvc (a := 1 / 2) (m := 3) hR hM (by norm_num) (by norm_num) x
+  have hθ : interpExp (1 / 2) (2 * ((3 : ℕ) : ℝ)) = 8 / 13 := by norm_num [interpExp]
   rw [hθ] at h
   convert h using 3 <;> norm_num
 
