@@ -10,15 +10,17 @@ public import Mathlib
 /-!
 # Fixed-`λ` frozen scalar normal operator: `H^{-1/2}` ellipticity in 3D (BR-9a)
 
-Uhlmann–Vasy (Invent. Math. 2016) prove local injectivity of the geodesic X-ray transform near a
-strictly convex boundary point by showing that the exponentially conjugated, localized normal
-operator is elliptic of order `-1`. This file proves the frozen-coefficient (translation-invariant,
-Euclidean) stage of that argument at ONE fixed `λ`, with no pseudodifferential calculus, by
-Plancherel.
+Uhlmann–Vasy (Invent. Math. 205 (2016) 83–120, arXiv 1210.2084) prove local injectivity of
+the geodesic X-ray transform near a strictly convex boundary point by showing that the
+exponentially conjugated, localized normal operator is elliptic of order `-1`. This file proves
+the frozen-coefficient (translation-invariant, Euclidean) stage of that argument at ONE fixed
+`λ`, with no pseudodifferential calculus, by Plancherel.
 
-The frozen operator integrates over the lines `z + t (cos θ, sin θ, s)` with
-UV's Gaussian cut-off `e^{-s²}` in the normal slope `s` and the frozen conjugation weight
-`e^{-λ t²}` along the line:
+The frozen operator is the front-face kernel of UV §3, Lemma 3.5, for `n = 3`, Gaussian cut-off
+`χ = e^{-s²/(2ν)}` with `ν = α/z = 1/2`, and ISOTROPIC `α`, with `λ = α²`. It integrates over the
+lines `z + t (cos θ, sin θ, s)` with the cut-off `e^{-s²}` in the normal slope `s` and the weight
+`e^{-λ t²}` along the line. That weight is not the conjugation weight alone: it is what remains
+after `e^{-zX}` cancels the curvature shift inside the Gaussian cut-off:
 `N_λ f (z) = ∫_0^{2π} ∫_ℝ ∫_ℝ e^{-s²} e^{-λ t²} f (z + t (cos θ, sin θ, s)) dt ds dθ`.
 
 * `integral_weight_phase`: its Fourier multiplier is the closed form `frozenSymbol λ ξ`.
@@ -35,7 +37,10 @@ frequency.
 ## Scope
 
 This is a MODEL operator: flat metric, straight lines, frozen quadratic weight, Gaussian (not
-compactly supported) cut-off in `s`. Comparing the true curved, conjugated UV operator with it
+compactly supported) cut-off in `s`, and ISOTROPIC `α` only. UV's `α(y, Ŷ)` is a general
+quadratic form in `Ŷ`; a linear change of `Y` does not reduce it to this case, because
+`|Y|^{-2}` is not invariant. The compact cut-off step (UV Lemma 3.6) is not taken here.
+Comparing the true curved, conjugated UV operator with this model
 (the Schur/commutator step, BR-9b) and the layer-stripping use (BR-9c) are not here. The angular
 bound `angular_gaussian_lower` is the same kind of estimate as `uv_scalar_symbol_elliptic_lower_3D`
 in the NC-8 development (atlas-lean #1521), proved here independently with constant `2/e`; #1521
