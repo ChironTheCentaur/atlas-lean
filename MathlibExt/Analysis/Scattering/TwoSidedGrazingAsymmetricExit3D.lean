@@ -25,8 +25,11 @@ forward and backward. This file gives an explicit metric and geodesic where that
 * `not_symmetric_γs`: for EVERY `r₀`, `R`, `τ`, `γs` is not an `IsNonRadialGrazingGeodesic3D`:
   equal exit times would force `‖γs τ‖² = ‖γs (-τ)‖²`, i.e. `8 τ³ = 0`.
 
-The metric is not one of `NC-5`'s near-Euclidean convex foliation witnesses; the point here is only
-that the equal-exit-time interface excludes genuine geodesics of smooth metrics.
+This metric lies outside `NC-5`'s convexity class, and `hconv` fails badly for it: at
+`x = (0, -4, 0)`, `u = (8, 1, 0)` one has `g(u, u) = 1` while `‖u‖² = 65`, so `c₀ ≤ 1/65`, and
+`|Dg x e₁ e₁ e₁| = 32`, so `(3 / (2c₀)) M R > 10⁴`. The point here is only that the
+equal-exit-time interface excludes genuine geodesics of a smooth metric. `γs` has `g`-speed `√37`,
+not `1`; at unit speed its exit times are `2√37` and `√37`.
 -/
 
 @[expose] public section
