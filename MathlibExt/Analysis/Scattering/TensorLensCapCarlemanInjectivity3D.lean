@@ -46,7 +46,9 @@ The gauge is put on `F` and does not depend on `h`. In #1541's argument `F` is f
 `h → 0`, and the weight `e^{2D/h}` sits in the form. Stefanov–Uhlmann–Vasy's conjugated gauge
 (orthogonality in `L²(e^{2D/h})`) moves with `h`. In the `O(h)` layer, its representative is
 bounded only by about `e^{sup D / h}`, which breaks the `O(1)` bound of `abs_tensorCapForm_le`.
-`IsCapSolenoidal` uses the Euclidean pairing of components. The proof of P2 does not use the gauge
+`IsCapSolenoidal` uses the Euclidean pairing of components (`dx` and the Frobenius product), as
+#1580 does. It is NOT the `δ_g F = 0` gauge of Sharafutdinov or Stefanov–Uhlmann–Vasy, so an input
+proved on paper in their gauge needs a bridge to this one. The proof of P2 does not use the gauge
 itself: the gauge only restricts the class of fields on which the hypothesis is asked.
 
 ## What is not proved
@@ -54,6 +56,9 @@ itself: the gauge only restricts the class of fields on which the hypothesis is 
 * `GaugedTensorLensCapCoercivity` is NOT proved for any cap, and it is not known whether it holds.
   Stefanov–Uhlmann–Vasy prove ellipticity in their conjugated gauge with a fixed weight, not this
   estimate. P1 shows that some gauge is necessary, not that this one suffices.
+* The gauge step is not proved, even on one cap. P2 assumes that `F` is solenoidal. It does not
+  split a general `F` as `F^s + ½ L_v g` with `v ∈ H¹₀` and `F^s` bounded, it does not show that
+  `I(½ L_v g) = 0`, and it does not conclude that `F` is a potential on `{D > 0}`.
 * The conclusion is about a gauge-solenoidal field on one cap. A global statement on the shell
   (piece P3, released) would glue per-cap potentials and needs a layer-stripping argument with
   the gauge, regularity of the curved Lax–Milgram potential, and `L²` bounds for the chord
