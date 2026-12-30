@@ -154,6 +154,46 @@ info: 'MathlibExt.Analysis.Scattering.SolenoidalGaugeDecomposition3D.IsTestField
 #guard_msgs in
 #print axioms IsTestField.rayTransform_add_symGrad
 
+/--
+info: 'MathlibExt.Analysis.Scattering.SolenoidalGaugeDecomposition3D.integral_sq_le_poincare' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms integral_sq_le_poincare
+
+/--
+info: 'MathlibExt.Analysis.Scattering.SolenoidalGaugeDecomposition3D.IsTestField.norm_sq_component_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms IsTestField.norm_sq_component_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.SolenoidalGaugeDecomposition3D.exists_h10_field_of_mem_h10Jac' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms exists_h10_field_of_mem_h10Jac
+
+/--
+info: 'MathlibExt.Analysis.Scattering.SolenoidalGaugeDecomposition3D.memH10On_of_mem_h10Jac' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms memH10On_of_mem_h10Jac
+
+/--
+info: 'MathlibExt.Analysis.Scattering.SolenoidalGaugeDecomposition3D.exists_solenoidal_h10_split' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms exists_solenoidal_h10_split
+
 /-- The antisymmetric matrix `e₀ ⊗ e₁ - e₁ ⊗ e₀`. -/
 def antiD : M3 := Matrix.of fun i j =>
   if i = 0 ∧ j = 1 then 1 else if i = 1 ∧ j = 0 then -1 else 0

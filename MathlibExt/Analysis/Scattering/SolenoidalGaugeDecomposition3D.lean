@@ -15,6 +15,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Operator.Banach
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import MathlibExt.Analysis.PDE.PoissonDirichlet
 
 /-!
 # Solenoidal gauge decomposition of symmetric 2-tensors in 3D
@@ -43,9 +44,13 @@ compactly supported fields and an arbitrary open set `Ω ⊆ ℝ³`:
   straight chord whose endpoints lie outside `Ω` the ray transform of `dˢv` vanishes for a test
   field `v`, and adding `dˢv` to a tensor field does not change its chord data.
 
-The potential is identified through its weak Jacobian `D`; the field itself (its `L²` values)
-needs a Poincaré inequality on bounded `Ω` and is not built here. The ray statements are for the
-Euclidean metric (straight lines); the curved version needs covariant derivatives.
+* `integral_sq_le_poincare` (**Poincaré**): `∫ φ² ≤ 4R² ∫ (∂₀φ)²` for `C¹` `φ` supported in the
+  ball of radius `R`. With it, `exists_solenoidal_h10_split`: on bounded `Ω` the potential is a
+  genuine field `u ∈ H¹₀(Ω; ℝ³)` (`MemH10On` for each component, from `PoissonDirichlet`) whose
+  weak Jacobian is `D`, so `h = hˢ + dˢu`.
+
+The ray statements are for test fields and the Euclidean metric (straight lines); passing them to
+`H¹₀` fields needs a trace theorem, and the curved version needs covariant derivatives.
 
 ## References
 
@@ -738,5 +743,311 @@ theorem IsTestField.rayTransform_add_symGrad {Ω : Set R3} {v : R3 → R3} (hv :
   simp only [quadForm_add]
   rw [intervalIntegral.integral_add hh (hc.intervalIntegrable a b),
     hv.integral_symGrad_chord_eq_zero x w ha hb, add_zero]
+
+/-! ### Poincaré's inequality for test functions -/
+
+/-- **Poincaré's inequality in one direction.** For a `C¹` compactly supported `φ : ℝ³ → ℝ` whose
+support lies in the ball of radius `R`, `∫ φ² ≤ 4 R² ∫ (∂₀ φ)²`. The proof integrates `φ²` by
+parts against the coordinate `x₀` and absorbs the cross term by `2ab ≤ ½ a² + 2 b²`. -/
+theorem integral_sq_le_poincare {φ : R3 → ℝ} (hφ : ContDiff ℝ 1 φ) (hc : HasCompactSupport φ)
+    {R : ℝ} (hR : ∀ x ∈ tsupport φ, ‖x‖ ≤ R) :
+    ∫ x, φ x ^ 2 ≤ 4 * R ^ 2 * ∫ x, fderiv ℝ φ x (EuclideanSpace.single 0 1) ^ 2 := by
+  set e : R3 := EuclideanSpace.single 0 1
+  let coord : R3 →L[ℝ] ℝ := EuclideanSpace.proj 0
+  have hcoord : coord e = 1 := by simp [coord, e]
+  set d : R3 → ℝ := fun x => fderiv ℝ φ x e
+  have hd : Continuous d := (hφ.continuous_fderiv one_ne_zero).clm_apply continuous_const
+  have hdc : HasCompactSupport d := hc.fderiv_apply (𝕜 := ℝ) e
+  have hφd : Differentiable ℝ φ := hφ.differentiable one_ne_zero
+  have hderiv (x : R3) : fderiv ℝ (fun y => φ y * φ y) x e = 2 * (φ x * d x) := by
+    rw [fderiv_fun_mul (hφd x) (hφd x)]
+    simp only [add_apply, smul_apply, smul_eq_mul, d]
+    ring
+  have hsq : Integrable (fun x => φ x * φ x) :=
+    (hφ.continuous.mul hφ.continuous).integrable_of_hasCompactSupport hc.mul_right
+  have hcd : Integrable (fun x => coord x * (φ x * d x)) :=
+    (coord.continuous.mul (hφ.continuous.mul hd)).integrable_of_hasCompactSupport
+      (hc.mul_right).mul_left
+  have hIBP := integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable
+    (μ := (volume : Measure R3)) (f := coord) (g := fun x => φ x * φ x) (v := e)
+    (by simpa [coord.fderiv, hcoord] using hsq)
+    (by simpa only [hderiv, mul_left_comm (coord _) 2] using hcd.const_mul 2)
+    ((coord.continuous.mul (hφ.continuous.mul hφ.continuous)).integrable_of_hasCompactSupport
+      (hc.mul_right).mul_left)
+    (fun x _ => coord.differentiableAt) (fun x _ => (hφd x).mul (hφd x))
+  simp only [hderiv, coord.fderiv, hcoord, one_mul] at hIBP
+  -- hIBP : ∫ coord x * (2 * (φ x * d x)) = -∫ φ x * φ x
+  have hcsq : HasCompactSupport fun x => φ x ^ 2 :=
+    hc.comp_left (g := fun t : ℝ => t ^ 2) (by simp)
+  have hdcsq : HasCompactSupport fun x => d x ^ 2 :=
+    hdc.comp_left (g := fun t : ℝ => t ^ 2) (by simp)
+  have hφsq : Integrable fun x => φ x ^ 2 :=
+    (hφ.continuous.pow 2).integrable_of_hasCompactSupport hcsq
+  have hdsq : Integrable fun x => d x ^ 2 := (hd.pow 2).integrable_of_hasCompactSupport hdcsq
+  have hpt : ∀ x, -(coord x * (2 * (φ x * d x))) ≤ (1 / 2) * φ x ^ 2 + 2 * R ^ 2 * d x ^ 2 := by
+    intro x
+    by_cases hx : x ∈ tsupport φ
+    · have hcx : |coord x| ≤ R := by
+        have h1 : |coord x| ≤ ‖x‖ := by
+          simpa [coord, Real.norm_eq_abs] using PiLp.norm_apply_le x 0
+        exact h1.trans (hR x hx)
+      have hc2 : coord x ^ 2 ≤ R ^ 2 := by
+        have := sq_le_sq' (abs_le.1 hcx).1 (abs_le.1 hcx).2
+        simpa using this
+      nlinarith [sq_nonneg (φ x + 2 * coord x * d x), sq_nonneg (d x),
+        mul_le_mul_of_nonneg_right hc2 (sq_nonneg (d x))]
+    · have h0 : φ x = 0 := image_eq_zero_of_notMem_tsupport hx
+      simp only [h0, zero_mul, mul_zero, neg_zero]
+      positivity
+  have hrhs : Integrable fun x => (1 / 2) * φ x ^ 2 + 2 * R ^ 2 * d x ^ 2 :=
+    (hφsq.const_mul _).add (hdsq.const_mul _)
+  have hint := integral_mono ((hcd.const_mul 2).neg.congr (Eventually.of_forall fun x => by
+      simp only [Pi.neg_apply]; ring)) hrhs hpt
+  rw [integral_neg, hIBP, integral_add (hφsq.const_mul _) (hdsq.const_mul _), integral_const_mul,
+    integral_const_mul] at hint
+  have hsq' : ∫ x, φ x * φ x = ∫ x, φ x ^ 2 := by simp [sq]
+  rw [hsq', neg_neg] at hint
+  linarith
+
+/-! ### The potential is an `H¹₀` field -/
+
+/-- Scalar `L²(Ω)`. -/
+abbrev L2R (Ω : Set R3) : Type := Lp ℝ 2 (volume.restrict Ω)
+
+section H10Field
+
+variable {Ω : Set R3} {v w : R3 → R3}
+
+theorem IsTestField.memLp_component (hv : IsTestField Ω v) (i : Fin 3) :
+    MemLp (fun z => v z i) 2 (volume.restrict Ω) :=
+  (((contDiff_component hv.1 i).continuous).memLp_of_hasCompactSupport
+    (hasCompactSupport_component hv.2.1 i)).restrict Ω
+
+theorem IsTestField.tsupport_component_subset (hv : IsTestField Ω v) (i : Fin 3) :
+    tsupport (fun z => v z i) ⊆ Ω := by
+  rw [component_eq]
+  exact (tsupport_comp_subset (by simp) v).trans hv.2.2
+
+theorem IsTestField.diff (hv : IsTestField Ω v) (hw : IsTestField Ω w) :
+    IsTestField Ω (fun z => v z + (-1 : ℝ) • w z) :=
+  hv.add (hw.const_smul (-1))
+
+theorem jac_diff (hv : Differentiable ℝ v) (hw : Differentiable ℝ w) (x : R3) :
+    jac (fun z => v z + (-1 : ℝ) • w z) x = jac v x - jac w x := by
+  rw [jac_add (w := fun z => (-1 : ℝ) • w z) hv (fun y => (hw y).const_smul (-1 : ℝ)),
+    jac_const_smul hw]
+  simp [sub_eq_add_neg]
+
+/-- `∫_Ω` of the square of one entry is at most `‖·‖²` in `L²(Ω)`. -/
+theorem setIntegral_entry_sq_le {d : L2M Ω} {f : R3 → M3}
+    (hd : (d : R3 → E9) =ᵐ[volume.restrict Ω] fun x => toE9 (f x))
+    (hf : Integrable (fun x => frob (f x) (f x)) (volume.restrict Ω)) (i j : Fin 3) :
+    ∫ x in Ω, f x i j ^ 2 ≤ ‖d‖ ^ 2 := by
+  rw [norm_sq_eq_setIntegral_frob hd]
+  refine integral_mono_of_nonneg (Eventually.of_forall fun x => sq_nonneg _) hf
+    (Eventually.of_forall fun x => ?_)
+  have h1 : f x i j ^ 2 ≤ ∑ j', f x i j' * f x i j' := by
+    rw [sq]
+    exact Finset.single_le_sum (f := fun j' => f x i j' * f x i j')
+      (fun _ _ => mul_self_nonneg _) (Finset.mem_univ j)
+  have h2 : ∑ j', f x i j' * f x i j' ≤ frob (f x) (f x) :=
+    Finset.single_le_sum (f := fun i' => ∑ j', f x i' j' * f x i' j')
+      (fun _ _ => Finset.sum_nonneg fun _ _ => mul_self_nonneg _) (Finset.mem_univ i)
+  exact h1.trans h2
+
+/-- **Poincaré for test fields.** If `Ω` lies in the closed ball of radius `R`, then
+`‖vᵢ‖²_{L²(Ω)} ≤ 4 R² ‖Dv‖²_{L²(Ω)}`. -/
+theorem IsTestField.norm_sq_component_le {R : ℝ} (hR : ∀ x ∈ Ω, ‖x‖ ≤ R) (hv : IsTestField Ω v)
+    (i : Fin 3) :
+    ‖(hv.memLp_component i).toLp _‖ ^ 2 ≤ 4 * R ^ 2 * ‖hv.memLp_jac.toLp _‖ ^ 2 := by
+  have hφ := contDiff_component (hv.1.of_le (by simp) : ContDiff ℝ 1 v) i
+  have hP := integral_sq_le_poincare hφ (hasCompactSupport_component hv.2.1 i)
+    (R := R) fun x hx => hR x (hv.tsupport_component_subset i hx)
+  have hL : ‖(hv.memLp_component i).toLp _‖ ^ 2 = ∫ x in Ω, v x i ^ 2 := by
+    rw [← real_inner_self_eq_norm_sq, L2.inner_def]
+    refine integral_congr_ae ?_
+    filter_upwards [(hv.memLp_component i).coeFn_toLp] with x hx
+    rw [hx]; simp [sq]
+  have hint : Integrable (fun x => frob (jac v x) (jac v x)) (volume.restrict Ω) :=
+    (integrable_frob_jac hv.contDiff_two hv.2.1).restrict
+  have hE := setIntegral_entry_sq_le (Ω := Ω) hv.memLp_jac.coeFn_toLp hint i 0
+  rw [hL, hv.setIntegral_eq (f := fun x => v x i ^ 2) fun x hx => by
+    simp [image_eq_zero_of_notMem_tsupport hx]]
+  rw [hv.setIntegral_eq (f := fun x => jac v x i 0 ^ 2) fun x hx => by
+    simp [jac_eq_zero_of_notMem_tsupport hx]] at hE
+  calc ∫ x, v x i ^ 2 ≤ 4 * R ^ 2 * ∫ x, jac v x i 0 ^ 2 := hP
+    _ ≤ 4 * R ^ 2 * ‖hv.memLp_jac.toLp _‖ ^ 2 :=
+      mul_le_mul_of_nonneg_left hE (by positivity)
+
+open MathlibExt.Analysis.PDE.EllipticRegularityWanted
+  (IsTestFunctionOn IsWeakPartialDerivOn MemH10On)
+
+theorem IsTestField.isTestFunctionOn_component (hv : IsTestField Ω v) (i : Fin 3) :
+    IsTestFunctionOn Ω (fun z => v z i) :=
+  ⟨contDiff_component hv.1 i, hasCompactSupport_component hv.2.1 i,
+    hv.tsupport_component_subset i⟩
+
+/-- **The weak potential is an `H¹₀` field.** If `Ω` lies in the closed ball of radius `R` and
+`D ∈ h10Jac Ω`, there are `u : Fin 3 → ℝ³ → ℝ` in `L²(Ω)` and test fields `φₖ` on `Ω` with
+`φₖ → u` and `Dφₖ → D` in `L²(Ω)`, and `D` is the weak Jacobian of `u`:
+`D(i, j) = ∂ⱼ uᵢ` weakly on `Ω`. -/
+theorem exists_h10_field_of_mem_h10Jac {R : ℝ} (hR : ∀ x ∈ Ω, ‖x‖ ≤ R) {D : L2M Ω}
+    (hD : D ∈ h10Jac Ω) :
+    ∃ (u : Fin 3 → R3 → ℝ) (φ : ℕ → R3 → R3), (∀ k, IsTestField Ω (φ k)) ∧
+      (∀ i, MemLp (u i) 2 (volume.restrict Ω)) ∧
+      (∀ i, Tendsto (fun k => eLpNorm (fun x => φ k x i - u i x) 2 (volume.restrict Ω)) atTop
+        (𝓝 0)) ∧
+      (∀ i j, Tendsto (fun k => eLpNorm (fun x => jac (φ k) x i j - D x (i, j)) 2
+        (volume.restrict Ω)) atTop (𝓝 0)) ∧
+      ∀ i j, IsWeakPartialDerivOn Ω j (u i) (fun x => D x (i, j)) := by
+  have hcl : (D : L2M Ω) ∈ closure (jacSub Ω : Set (L2M Ω)) := by
+    rwa [← Submodule.topologicalClosure_coe]
+  obtain ⟨d, hdmem, hlim⟩ := mem_closure_iff_seq_limit.1 hcl
+  choose V hV hVae using hdmem
+  have he : ∀ k, d k = (hV k).memLp_jac.toLp _ := fun k =>
+    Lp.ext_iff.2 ((hVae k).trans (hV k).memLp_jac.coeFn_toLp.symm)
+  set c : ℕ → Fin 3 → L2R Ω := fun k i => ((hV k).memLp_component i).toLp _ with hc_def
+  have hcauchy : ∀ i, CauchySeq fun k => c k i := by
+    intro i
+    have hdc : CauchySeq d := hlim.cauchySeq
+    rw [Metric.cauchySeq_iff] at hdc ⊢
+    intro ε hε
+    obtain ⟨N, hN⟩ := hdc (ε / (2 * |R| + 1)) (by positivity)
+    refine ⟨N, fun m hm n hn => ?_⟩
+    have hb := hN m hm n hn
+    have hdiff := (hV m).diff (hV n)
+    have hk : c m i - c n i = (hdiff.memLp_component i).toLp _ := by
+      refine Lp.ext_iff.2 ?_
+      filter_upwards [Lp.coeFn_sub (c m i) (c n i), ((hV m).memLp_component i).coeFn_toLp,
+        ((hV n).memLp_component i).coeFn_toLp, (hdiff.memLp_component i).coeFn_toLp]
+        with x h1 h2 h3 h4
+      rw [h1, Pi.sub_apply, hc_def, h2, h3, h4]
+      simp [sub_eq_add_neg]
+    have hj : d m - d n = hdiff.memLp_jac.toLp _ := by
+      rw [he m, he n]
+      refine Lp.ext_iff.2 ?_
+      filter_upwards [Lp.coeFn_sub ((hV m).memLp_jac.toLp _) ((hV n).memLp_jac.toLp _),
+        (hV m).memLp_jac.coeFn_toLp, (hV n).memLp_jac.coeFn_toLp, hdiff.memLp_jac.coeFn_toLp]
+        with x h1 h2 h3 h4
+      rw [h1, Pi.sub_apply, h2, h3, h4, jac_diff (hV m).differentiable (hV n).differentiable]
+      ext p; simp
+    have hP := hdiff.norm_sq_component_le hR i
+    rw [← hk, ← hj] at hP
+    rw [dist_eq_norm] at hb ⊢
+    have hle : ‖c m i - c n i‖ ≤ 2 * |R| * ‖d m - d n‖ := by
+      have h4 : 4 * R ^ 2 * ‖d m - d n‖ ^ 2 = (2 * |R| * ‖d m - d n‖) ^ 2 := by
+        rw [mul_pow, mul_pow, sq_abs]; ring
+      rw [h4] at hP
+      exact (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 hP
+    have hpos : 0 < 2 * |R| + 1 := by positivity
+    calc ‖c m i - c n i‖ ≤ 2 * |R| * ‖d m - d n‖ := hle
+      _ ≤ (2 * |R| + 1) * ‖d m - d n‖ := by nlinarith [norm_nonneg (d m - d n)]
+      _ < (2 * |R| + 1) * (ε / (2 * |R| + 1)) := by gcongr
+      _ = ε := by field_simp
+  choose U hU using fun i => cauchySeq_tendsto_of_complete (hcauchy i)
+  refine ⟨fun i => U i, V, hV, fun i => Lp.memLp (U i), ?_, ?_, ?_⟩
+  · intro i
+    have h := (Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1 (hU i)
+    refine h.congr fun k => eLpNorm_congr_ae ?_
+    filter_upwards [((hV k).memLp_component i).coeFn_toLp] with x hx
+    simp only [Pi.sub_apply, hc_def, hx]
+  · intro i j
+    have h := (Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1 hlim
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ => bot_le)
+      fun k => ?_
+    have hmeas : AEStronglyMeasurable (fun x => (d k x - D x) (i, j)) (volume.restrict Ω) :=
+      (EuclideanSpace.proj (i, j) : E9 →L[ℝ] ℝ).continuous.comp_aestronglyMeasurable
+        ((Lp.aestronglyMeasurable (d k)).sub (Lp.aestronglyMeasurable D))
+    rw [eLpNorm_congr_ae (g := fun x => (d k x - D x) (i, j)) (by
+      filter_upwards [hVae k] with x hx
+      simp [hx])]
+    exact eLpNorm_mono_ae hmeas (Eventually.of_forall fun x => PiLp.norm_apply_le _ _)
+  · intro i j ψ hψ
+    set e : R3 := EuclideanSpace.single j 1
+    set g : R3 → ℝ := fun x => fderiv ℝ ψ x e
+    have hψd : Differentiable ℝ ψ := hψ.1.differentiable (by simp)
+    have hgc : Continuous g := (hψ.1.continuous_fderiv (by simp)).clm_apply continuous_const
+    have hgcs : HasCompactSupport g := hψ.2.1.fderiv_apply (𝕜 := ℝ) e
+    have hgm : MemLp g 2 (volume.restrict Ω) := (hgc.memLp_of_hasCompactSupport hgcs).restrict Ω
+    set G : L2R Ω := hgm.toLp _
+    set p : Fin 3 × Fin 3 := (i, j)
+    have hΨc : Continuous fun x => ψ x • EuclideanSpace.single p (1 : ℝ) :=
+      hψ.1.continuous.smul continuous_const
+    have hΨm : MemLp (fun x => ψ x • EuclideanSpace.single p (1 : ℝ)) 2 (volume.restrict Ω) :=
+      (hΨc.memLp_of_hasCompactSupport (hψ.2.1.smul_right)).restrict Ω
+    set Ψ : L2M Ω := hΨm.toLp _
+    have hinnerU : ∀ F : L2R Ω, ⟪F, G⟫_ℝ = ∫ x in Ω, F x * g x := fun F => by
+      rw [L2.inner_def]
+      refine integral_congr_ae ?_
+      filter_upwards [hgm.coeFn_toLp] with x hx
+      rw [hx]; simp [mul_comm]
+    have hinnerD : ∀ F : L2M Ω, ⟪F, Ψ⟫_ℝ = ∫ x in Ω, F x (i, j) * ψ x := fun F => by
+      rw [L2.inner_def]
+      refine integral_congr_ae ?_
+      filter_upwards [hΨm.coeFn_toLp] with x hx
+      rw [hx, inner_smul_right, EuclideanSpace.inner_single_right]
+      simp [p, mul_comm]
+    have hψ0 : ∀ x, x ∉ Ω → ψ x = 0 := fun x hx =>
+      image_eq_zero_of_notMem_tsupport fun h => hx (hψ.2.2 h)
+    have hk : ∀ k, ⟪c k i, G⟫_ℝ = -⟪d k, Ψ⟫_ℝ := by
+      intro k
+      have hvi : ∀ x, x ∉ Ω → V k x i = 0 := fun x hx => by
+        simp [(hV k).eq_zero_of_notMem hx]
+      have hfi := contDiff_component (hV k).1 i
+      have hfic := hasCompactSupport_component (hV k).2.1 i
+      have hfd : Differentiable ℝ (fun z => V k z i) := hfi.differentiable (by simp)
+      have hA : ∫ x in Ω, c k i x * g x = ∫ x, V k x i * g x := by
+        rw [show (∫ x, V k x i * g x) = ∫ x in Ω, V k x i * g x from
+          (setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => by simp [hvi x hx]).symm]
+        refine integral_congr_ae ?_
+        filter_upwards [((hV k).memLp_component i).coeFn_toLp] with x hx
+        simp only [hc_def, hx]
+      have hC : ∫ x in Ω, d k x (i, j) * ψ x = ∫ x, jac (V k) x i j * ψ x := by
+        rw [show (∫ x, jac (V k) x i j * ψ x) = ∫ x in Ω, jac (V k) x i j * ψ x from
+          (setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => by simp [hψ0 x hx]).symm]
+        refine integral_congr_ae ?_
+        filter_upwards [hVae k] with x hx
+        simp [hx]
+      have hIBP := integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable
+        (μ := (volume : Measure R3)) (f := fun z => V k z i) (g := ψ) (v := e)
+        ((((hfi.continuous_fderiv (by simp)).clm_apply continuous_const).mul
+          hψ.1.continuous).integrable_of_hasCompactSupport hψ.2.1.mul_left)
+        ((hfi.continuous.mul hgc).integrable_of_hasCompactSupport hgcs.mul_left)
+        ((hfi.continuous.mul hψ.1.continuous).integrable_of_hasCompactSupport hψ.2.1.mul_left)
+        (fun x _ => hfd x) (fun x _ => hψd x)
+      rw [hinnerU, hinnerD, hA, hC]
+      exact hIBP
+    have hL : Tendsto (fun k => ⟪c k i, G⟫_ℝ) atTop (𝓝 ⟪U i, G⟫_ℝ) :=
+      (hU i).inner tendsto_const_nhds
+    have hR' : Tendsto (fun k => -⟪d k, Ψ⟫_ℝ) atTop (𝓝 (-⟪D, Ψ⟫_ℝ)) :=
+      (hlim.inner tendsto_const_nhds).neg
+    have heq := tendsto_nhds_unique (hL.congr hk) hR'
+    rw [hinnerU, hinnerD] at heq
+    exact heq
+
+/-- Each potential component is in `H¹₀(Ω)` (in the sense of `MemH10On`). -/
+theorem memH10On_of_mem_h10Jac {R : ℝ} (hR : ∀ x ∈ Ω, ‖x‖ ≤ R) {D : L2M Ω}
+    (hD : D ∈ h10Jac Ω) :
+    ∃ u : Fin 3 → R3 → ℝ, (∀ i, MemH10On Ω (u i)) ∧
+      ∀ i j, IsWeakPartialDerivOn Ω j (u i) (fun x => D x (i, j)) := by
+  obtain ⟨u, φ, hφ, hu, hconv, hjconv, hweak⟩ := exists_h10_field_of_mem_h10Jac hR hD
+  refine ⟨u, fun i => ⟨hu i, fun j x => D x (i, j), fun j => ⟨?_, hweak i j⟩,
+    fun k x => φ k x i, fun k => (hφ k).isTestFunctionOn_component i, hconv i, fun j => hjconv i j⟩,
+    hweak⟩
+  have hm := (EuclideanSpace.proj (i, j) : E9 →L[ℝ] ℝ).comp_memLp' (Lp.memLp D)
+  exact hm
+
+/-- **Solenoidal–potential split with an `H¹₀` potential field.** On a bounded `Ω`, every
+`h ∈ L²(Ω)` is `hˢ + dˢu` with `hˢ` weakly solenoidal and `u ∈ H¹₀(Ω; ℝ³)`: the matrix `D`
+in the split is the weak Jacobian of `u`, and `‖D‖ ≤ 2 ‖h‖`. -/
+theorem exists_solenoidal_h10_split {R : ℝ} (hR : ∀ x ∈ Ω, ‖x‖ ≤ R) (h : L2M Ω) :
+    ∃ D ∈ h10Jac Ω, ∃ u : Fin 3 → R3 → ℝ, (∀ i, MemH10On Ω (u i)) ∧
+      (∀ i j, IsWeakPartialDerivOn Ω j (u i) (fun x => D x (i, j))) ∧
+      IsWeaklySolenoidal Ω (h - symL2 Ω D) ∧ ‖D‖ ≤ 2 * ‖h‖ := by
+  obtain ⟨D, hD, hsol, -, hle⟩ := exists_solenoidal_potential_split h
+  obtain ⟨u, hu, hweak⟩ := memH10On_of_mem_h10Jac hR hD
+  exact ⟨D, hD, u, hu, hweak, hsol, hle⟩
+
+end H10Field
 
 end MathlibExt.Analysis.Scattering.SolenoidalGaugeDecomposition3D
