@@ -13,8 +13,8 @@ public import MathlibExt.Analysis.Scattering.ThinCapDefs3D
 STATUS: PARTIAL. `A4Statement` (`ThinCapDefs3D`) is NOT yet proved here. This header is the plan;
 pieces are filled in below as they are proved. Done: `P1` (phase identities, `unZ_chart`), `P2`
 (`slope_err`), the scalar Gaussian bound of `P3` (`poly_mul_gauss_le`), the chart distance
-(`norm_chart_sub_sq`, `_le`, `_ge`, `frame_two`). Not yet done: the size bound of `P3`, all of
-`P4`, `P5`.
+(`norm_chart_sub_sq`, `_le`, `_ge`, `frame_two`), the bracket size (`inv_norm_sq_err`,
+`abs_sheetKer_sub_le`). Not yet done: all of `P4`, `P5`.
 
 ## Notation
 
@@ -63,6 +63,13 @@ pieces are filled in below as they are proved. Done: `P1` (phase identities, `un
 * `DΨ`: `(G'(s')rJ - G'(s)a) Ds' + G'(s) a (Ds' - Ds) + G(s') J Dr + G(s') r DJ`, with
   `D dir(u) = ‖u‖⁻¹ (id - û ⊗ û)`, `‖D dir u - D dir v‖ ≤ C ‖u - v‖/‖v‖²` for `‖u - v‖ ≤ ‖v‖/2`,
   and `SmallInvExp`'s derivative clause for `Dψ - (snd - fst)`.
+* Definition of `k` for `P5`: `θ` a `ContDiffBump` at `x₁` with radii `ρ₀, 2ρ₀`;
+  `k(ζ, ζ') = θ(Zζ) θ(Zζ') h e^{ζ₂ - ζ'₂} (sheet(ψ(Zζ, Zζ'), J(Zζ, Zζ')) - sheet(Zζ' - Zζ, a))`,
+  `Z = unZ O x₁ d h c` (continuous everywhere). Choose `2ρ₀ < ρ_ε` (radius of `SmallInvExp` at
+  `ε`) and `2ρ₀ < ρJ` strictly, so `ψ`, `J` are smooth near `closedBall x₁ (2ρ₀)`. Where the
+  `unchart` root argument is `≤ 0`, `Zζ` has normal coordinate `-d x₁`-offset `0`, far from the
+  ball, so `θ ∘ Z = 0` near such `ζ` (continuity) and `k` is locally `0`; elsewhere all factors
+  are `C¹`. Off the diagonal `Zζ ≠ Zζ'` where `θ ≠ 0` (`chart_unchart`).
 * `‖DZ‖ ≤ C √h`: Lipschitz bound of `unchart` near the image of the ball (`√` is
   `1/(2√a)`-Lipschitz on `[a, ∞)`), then `norm_fderiv_le_of_lip'`.
 -/
