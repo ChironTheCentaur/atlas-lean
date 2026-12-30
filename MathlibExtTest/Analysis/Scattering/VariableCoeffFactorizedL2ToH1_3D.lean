@@ -218,6 +218,14 @@ info: 'MathlibExt.Analysis.Scattering.VariableCoeffFactorizedL2ToH1_3D.AnisoAdm.
 #guard_msgs in
 #print axioms AnisoAdm.weak_lineDeriv_factAdj_le
 
+/--
+info: 'MathlibExt.Analysis.Scattering.VariableCoeffFactorizedL2ToH1_3D.AnisoAdm.norm_integral_factOp_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms AnisoAdm.norm_integral_factOp_le
+
 /-! ### Controls -/
 
 /-- Non-vacuity, signed factor: `φ(θ, s) = cos θ` with the constant coefficient `c ≡ 1`
@@ -235,6 +243,34 @@ example {lam κm K : ℝ} {κ χ : ℝ → ℝ} (h : AnisoAdm lam κm K κ χ)
     (fun _ θ _ => Real.abs_cos_le_one θ) (fun _ => by fun_prop) (fun _ _ => by simp)
     (B' := fun _ => 0) (fun _ _ w => by simp) v le_rfl (fun x p => by simp [gradAmp])
     A ha₀ hA u ψ
+
+/-- Non-vacuity of the gradient half: the non-constant coefficient `c(x) = sin ⟨w, x⟩` with
+`φ ≡ 1` satisfies every hypothesis, with `B = 1` and `B' = C₁ = ‖w‖`. -/
+example {lam κm K : ℝ} {κ χ : ℝ → ℝ} (h : AnisoAdm lam κm K κ χ)
+    (A : Matrix (Fin 2) (Fin 2) ℝ) {a₀ : ℝ} (ha₀ : 0 < a₀)
+    (hA : ∀ ξ : E3, a₀ * (ξ 0 ^ 2 + ξ 1 ^ 2) ≤ etaX A ξ ^ 2 + etaY A ξ ^ 2)
+    (w : E3) (u ψ : 𝓢(E3, ℂ)) (v : E3) :
+    ‖∫ x, conj ((∂_{v} ψ : 𝓢(E3, ℂ)) x) *
+        factOp lam κ χ A {()} (fun _ x => Real.sin (inner ℝ w x)) (fun _ _ _ => 1)
+          (u : E3 → ℂ) x‖ ≤
+      (6 * π ^ 2 / √(κm * min K (min 1 a₀) / K) * ∑ _k ∈ ({()} : Finset Unit), 1 +
+        ‖w‖ * (3 * π ^ 2 / √(lam * κm))) * ‖v‖ *
+        (√(∫ x, ‖u x‖ ^ 2) * √(∫ x, ‖ψ x‖ ^ 2)) := by
+  have hd : ∀ x v : E3, fderiv ℝ (fun x : E3 => Real.sin (inner ℝ w x)) x v =
+      Real.cos (inner ℝ w x) * inner ℝ w v := fun x v => by
+    have h := ((innerSL ℝ w).hasFDerivAt (x := x)).sin
+    simp only [innerSL_apply_apply] at h
+    rw [h.fderiv]
+    simp
+  have hb : ∀ x v : E3, |fderiv ℝ (fun x : E3 => Real.sin (inner ℝ w x)) x v| ≤ ‖w‖ * ‖v‖ :=
+    fun x v => by
+      rw [hd, abs_mul]
+      exact (mul_le_of_le_one_left (abs_nonneg _) (Real.abs_cos_le_one _)).trans
+        (abs_real_inner_le_norm w v)
+  refine AnisoAdm.weak_lineDeriv_factOp_le h {()} (by fun_prop)
+    (fun _ _ _ => by simp) (fun _ => by fun_prop) (fun _ x => Real.abs_sin_le_one _)
+    (B' := fun _ => ‖w‖) (fun _ x v => hb x v) v (norm_nonneg w)
+    (fun x p => by simpa [gradAmp] using hb x v) A ha₀ hA u ψ
 
 /-- Re-summation is genuinely weaker: with `c₁ = c`, `c₂ = -c` and equal factors, the re-summed
 gradient amplitude vanishes identically while each `∇c_k` is as large as `∇c`. -/

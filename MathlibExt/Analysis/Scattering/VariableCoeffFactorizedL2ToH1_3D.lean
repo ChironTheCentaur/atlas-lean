@@ -36,7 +36,12 @@ the expansion itself is not done here.
   application);
 * `genOp_phi_symm`, `factOp_adjoint`, `weak_lineDeriv_factAdj_le`: each `K_φ` is symmetric, the
   formal adjoint is `T* w = Σ_k K_{φ_k}(c_k w)`, and it obeys the same bound with no gradient
-  term.
+  term;
+* `norm_integral_factOp_le`: `T` is bounded on `L²`,
+  `|⟨w, T u⟩| ≤ Σ_k sup|c_k| · 3π²/√(λκ_min) ‖u‖₂ ‖w‖₂` (what the density extension needs).
+
+The Minkowski constant `3π²/√(λκ_min)` grows like `λ^{-1/2}`, so the bound is uniform only for
+`λ` bounded below; `3π²` is not sharp (`2π²` would do), which is harmless here.
 
 ## Scope
 
@@ -46,8 +51,10 @@ by density, which is not done here), coefficients with temperate growth and boun
 NOT done: the angular expansion of the real `C^{1,1}` amplitude and the convergence of the
 resulting series (B-2; the open check found `Σ sup|c_k| = O(√L)` but `Σ sup|∇c_k|` divergent,
 which is why the gradient bound is taken re-summed); infinite sums and the `L²` extension (B-3);
-the identification with the curved-minus-frozen remainder of BR-11b (B-4). Like piece A (#1539),
-this is a standalone estimate: nothing here connects it to the cap of BR-11c (see #1538).
+the identification with the curved-minus-frozen remainder of BR-11b (B-4), including the passage
+from the secant-slope cut-off `χ(s)` of the frozen family to launch slopes (see #1541). Like
+piece A (#1539), this is a standalone estimate: nothing here connects it to the cap of BR-11c
+(see #1538).
 Mathematics classical (Plancherel, Minkowski, product rule); first formalization here.
 -/
 
@@ -765,6 +772,44 @@ theorem weak_lineDeriv_factAdj_le (S : Finset ι) {c : ι → E3 → ℝ} {φ : 
         Finset.sum_le_sum fun k _ =>
           (norm_integral_lineDeriv_genOp_le h (hφc k) (hφ1 k) A ha₀ hA _ ψ v).trans
             (by gcongr; exact sqrt_integral_smulLeft_le (hc k) (hB k) w)
+    _ = _ := by
+        rw [Finset.sum_mul, Finset.sum_mul]
+        exact Finset.sum_congr rfl fun k _ => by ring
+
+/-- **`T` is bounded on `L²`** (needed for the density extension):
+`|⟨w, T u⟩| ≤ Σ_k sup|c_k| · 3π²/√(λ κ_min) · ‖u‖₂ ‖w‖₂`. -/
+theorem norm_integral_factOp_le (S : Finset ι) {c : ι → E3 → ℝ} {φ : ι → ℝ → ℝ → ℝ}
+    (hφc : ∀ k, Continuous fun q : ℝ × ℝ => φ k q.1 q.2) (hφ1 : ∀ k θ s, |φ k θ s| ≤ 1)
+    (hc : ∀ k, (c k).HasTemperateGrowth) {B : ι → ℝ} (hB : ∀ k x, |c k x| ≤ B k)
+    (A : Matrix (Fin 2) (Fin 2) ℝ) (u w : 𝓢(E3, ℂ)) :
+    ‖∫ x, conj (w x) * factOp lam κ χ A S c φ (u : E3 → ℂ) x‖ ≤
+      (∑ k ∈ S, B k) * (3 * π ^ 2 / √(lam * κm)) *
+        (√(∫ x, ‖u x‖ ^ 2) * √(∫ x, ‖w x‖ ^ 2)) := by
+  have hK : ∀ k, Integrable (genOp (phiWeight lam κ χ (φ k)) (anisoDir A) (u : E3 → ℂ)) :=
+    fun k => integrable_genOp' (continuous_phiWeight h (hφc k))
+      (integrable_phiWeight h (hφc k) (hφ1 k)) (continuous_anisoDir A) u
+  have e1 : ∀ x, conj (w x) * factOp lam κ χ A S c φ (u : E3 → ℂ) x = ∑ k ∈ S,
+      conj ((SchwartzMap.smulLeftCLM ℂ (c k) w : 𝓢(E3, ℂ)) x) *
+        coefOp (fun _ p => φ k p.1 p.2.1) (anisoWeight lam κ χ) (anisoDir A)
+          (u : E3 → ℂ) x := fun x => by
+    simp only [factOp, Finset.mul_sum, SchwartzMap.smulLeftCLM_apply_apply (hc _),
+      Complex.real_smul, map_mul, Complex.conj_ofReal]
+    exact Finset.sum_congr rfl fun k _ => by rw [coefOp, genOp]; simp only [phiWeight]; ring
+  simp_rw [e1]
+  rw [integral_finsetSum S fun k _ => integrable_conj_mul _ (g := coefOp
+    (fun _ p => φ k p.1 p.2.1) (anisoWeight lam κ χ) (anisoDir A) (u : E3 → ℂ)) (hK k)]
+  refine (norm_sum_le _ _).trans ?_
+  have hW := integral_weight_le h
+  have hW0 : 0 ≤ ∫ p, anisoWeight lam κ χ p ∂paramMeasure := integral_nonneg h.weight_nonneg
+  have hU := Real.sqrt_nonneg (∫ x, ‖u x‖ ^ 2)
+  calc _ ≤ ∑ k ∈ S, 1 * (3 * π ^ 2 / √(lam * κm)) *
+        (√(∫ x, ‖u x‖ ^ 2) * (B k * √(∫ x, ‖w x‖ ^ 2))) :=
+        Finset.sum_le_sum fun k _ =>
+          (norm_integral_coefOp_le _ ((hφc k).comp ((continuous_fst.comp continuous_snd).prodMk
+            (continuous_fst.comp (continuous_snd.comp continuous_snd)))) zero_le_one
+            (fun _ p => hφ1 k _ _) h.weight_nonneg h.continuous_weight h.integrable_weight
+            (continuous_anisoDir A) u _).trans
+          (by gcongr; exact sqrt_integral_smulLeft_le (hc k) (hB k) w)
     _ = _ := by
         rw [Finset.sum_mul, Finset.sum_mul]
         exact Finset.sum_congr rfl fun k _ => by ring
