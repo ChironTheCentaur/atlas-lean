@@ -251,6 +251,67 @@ theorem exists_expG_cubic (hF : IsGeodesicFamily g W C S δ T φ P) {x₁ : E3}
   have := intervalIntegral.norm_integral_le_of_norm_le_const hpt
   simpa [expG, geodesicG, hadamardG] using this
 
+/-- **Small bounds for `expG` near a flat rest point**: for every `ε > 0`, near `(x₁, 0)`,
+`‖D expG (z, w)‖ ≤ ε ‖w‖` and `‖expG (z, w)‖ ≤ ε ‖w‖²`. -/
+theorem exists_expG_small (hF : IsGeodesicFamily g W C S δ T φ P) {x₁ : E3}
+    (hx : (x₁, (0 : E3)) ∈ P) (hD : fderiv ℝ g x₁ = 0) {ε : ℝ} (hε : 0 < ε) :
+    ∃ r > 0, ball (x₁, (0 : E3)) r ⊆ P ∧ ∀ q ∈ ball (x₁, (0 : E3)) r,
+      ‖fderiv ℝ (expG g φ) q‖ ≤ ε * ‖q.2‖ ∧ ‖expG g φ q‖ ≤ ε * ‖q.2‖ ^ 2 := by
+  set f := expG g φ
+  have hf : ContDiffOn ℝ 2 f P := hF.contDiffOn_expG
+  have hPo := hF.isOpen_P
+  have hf1 : ContDiffOn ℝ 1 (fderiv ℝ f) P := hf.fderiv_of_isOpen hPo (by norm_num)
+  obtain ⟨c, hc0, rc, hrc, -, hcub⟩ := exists_expG_cubic hF hx hD
+  have hzero : fderiv ℝ (fderiv ℝ f) (x₁, 0) = 0 :=
+    fderiv_fderiv_eq_zero_of_cubic (hf.contDiffAt (hPo.mem_nhds hx)) hc0 hrc hcub
+  have hstrict : HasStrictFDerivAt (fderiv ℝ f) (0 : E3 × E3 →L[ℝ] E3 × E3 →L[ℝ] E3) (x₁, 0) := by
+    have hc1 := hf1.contDiffAt (hPo.mem_nhds hx)
+    have hd := (hc1.differentiableAt one_ne_zero).hasFDerivAt
+    rw [hzero] at hd
+    exact hc1.hasStrictFDerivAt hd one_ne_zero
+  have hev := Asymptotics.isLittleO_iff.1 (hasStrictFDerivAt_iff_isLittleO.1 hstrict) hε
+  obtain ⟨r₁, hr₁, hr₁b⟩ := Metric.eventually_nhds_iff.1 hev
+  obtain ⟨rP, hrP, hrPsub⟩ := Metric.isOpen_iff.1 hPo _ hx
+  set r := min r₁ rP
+  have hsub : ball (x₁, (0 : E3)) r ⊆ P := (ball_subset_ball (min_le_right _ _)).trans hrPsub
+  refine ⟨r, lt_min hr₁ hrP, hsub, fun q hq => ?_⟩
+  have hdiff0 : ∀ p ∈ ball (x₁, (0 : E3)) r, DifferentiableAt ℝ f p := fun p hp =>
+    (hf.contDiffAt (hPo.mem_nhds (hsub hp))).differentiableAt (by norm_num)
+  have hbase : ∀ p ∈ ball (x₁, (0 : E3)) r, (p.1, (0 : E3)) ∈ ball (x₁, (0 : E3)) r := by
+    rintro ⟨z, w⟩ hp
+    rw [mem_ball, dist_eq_norm] at hp ⊢
+    refine lt_of_le_of_lt ?_ hp
+    simp only [Prod.mk_sub_mk, sub_zero, Prod.norm_def, norm_zero]
+    exact max_le_max le_rfl (norm_nonneg _)
+  have hgap : ∀ p : E3 × E3, ‖p - (p.1, (0 : E3))‖ = ‖p.2‖ := by
+    rintro ⟨z, w⟩; simp [Prod.norm_def]
+  have hDq : ∀ p ∈ ball (x₁, (0 : E3)) r, ‖fderiv ℝ f p‖ ≤ ε * ‖p.2‖ := fun p hp => by
+    have hp0 := hbase p hp
+    have h0 : fderiv ℝ f (p.1, 0) = 0 := (hF.hasFDerivAt_expG_zero (hsub hp0)).fderiv
+    have hpr : dist (p, (p.1, (0 : E3))) ((x₁, 0), (x₁, 0)) < r₁ := by
+      rw [Prod.dist_eq]
+      exact max_lt ((mem_ball.1 hp).trans_le (min_le_left _ _))
+        ((mem_ball.1 hp0).trans_le (min_le_left _ _))
+    have := hr₁b hpr
+    simp only [zero_apply, sub_zero, h0] at this
+    rwa [hgap] at this
+  refine ⟨hDq q hq, ?_⟩
+  have hq0 := hbase q hq
+  set s := ball (x₁, (0 : E3)) r ∩ (univ ×ˢ closedBall (0 : E3) ‖q.2‖)
+  have hs : Convex ℝ s := (convex_ball _ _).inter (convex_univ.prod (convex_closedBall _ _))
+  have hbd : ∀ p ∈ s, ‖fderiv ℝ f p‖ ≤ ε * ‖q.2‖ := fun p hp => by
+    have h2 : ‖p.2‖ ≤ ‖q.2‖ := by simpa using hp.2.2
+    exact (hDq p hp.1).trans (by gcongr)
+  have hmv := hs.norm_image_sub_le_of_norm_fderiv_le (fun p (hp : p ∈ s) => hdiff0 p hp.1) hbd
+    (show (q.1, (0 : E3)) ∈ s from ⟨hq0, mem_univ _, by simp⟩)
+    (show q ∈ s from ⟨hq, mem_univ _, by simp⟩)
+  obtain ⟨c', -, hc'⟩ := hF.exists_expG_bound
+  have hf0 : f (q.1, 0) = 0 := by
+    have := hc' q.1 0 (hsub hq0) (hsub hq0); simpa using this
+  rw [hf0, sub_zero, hgap] at hmv
+  calc ‖f q‖ ≤ ε * ‖q.2‖ * ‖q.2‖ := hmv
+    _ = ε * ‖q.2‖ ^ 2 := by ring
+
 end Geodesic
 
 end MathlibExt.Analysis.Scattering.ThinCapInvExp3D
