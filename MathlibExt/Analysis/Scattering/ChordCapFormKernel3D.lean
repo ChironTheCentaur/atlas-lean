@@ -28,18 +28,19 @@ the localisation (as in `#1549`, `#1571`):
   half of each chord into a forward ray in the direction `-ω`;
 * `sheet_eq_kernel`: each half is a kernel integral over `exp_z(B_ρ)` (rung 1 and `#1556`);
 * `exists_capForm_eq_kernel`: the headline,
-  `capForm = ∫_{B(z₀,ρ')} e^{2D(z)/h} F(z) ∫_{exp_z(B_{2ρ'})} (K⁺_h + K⁻_h)(z, y) F(y) dy dz`,
+  `capForm = ∫_{B(z₀,ρ')} e^{2D(z)/h} F(z) ∫_{exp_z(B_{3ρ'})} (K⁺_h + K⁻_h)(z, y) F(y) dy dz`,
   with `K^±_h = curvedKernel g φ (launchWeight g W^±_h) ψ` the kernels of the forward and
   backward sheets.
 
 ## Scope
 
 The no-return condition is a hypothesis (`NoReturnChords`), asked only at points `z` with
-`F z ≠ 0` and for launches the weight sees (`W_h(z, ω) ≠ 0`). Its radius `2ρ'` covers the whole
-support `B(z₀, ρ')` of `F` seen from `z`, so it asks only that the chord does not come back to the
-support after leaving it: true for straight lines (the test file discharges it for the Euclidean
-metric with a nonzero `F` and `W_h ≡ 1`), a property of the metric (no trapped returns) in
-general, not proved here.
+`F z ≠ 0` and for launches the weight sees (`W_h(z, ω) ≠ 0`). Its radius `3ρ'` covers the whole
+support `B(z₀, ρ')` of `F` seen from `z` with a margin of `ρ'` (two support points are less than
+`2ρ'` apart, but a curved chord can take slightly longer than `2ρ'` to join them), so it asks only
+that the chord does not come back to the support after leaving it: true for straight lines (the
+test file discharges it for the Euclidean metric with a nonzero `F` and `W_h ≡ 1`), a property of
+the metric (no trapped returns) in general, not proved here.
 The collar hypotheses of `#1541`'s `chordIntegral_eq` are carried as they are. The weight is
 frozen at the base point (`launchWeight g W^±_h` depends on `z` only through `g z`), so only
 measurability and a bound of `W_h z` in the direction are needed. The kernels carry the
@@ -615,17 +616,17 @@ theorem inner_capForm_eq_kernel (hF : IsGeodesicFamily g W C S δ T φ P) {ψ : 
       bwdWeight Wh (z, (ω : E3), s) * F (expMap g φ (z, s • unitLaunch g z ω)))]
 
 /-- **The cap form on a small ball is a kernel integral** (`BR-11a-5`, rung 2). For the geodesic
-family of a `C³` coercive metric there are `ψ` and `ρ > 0` such that for every `ρ' ≤ ρ / 2`: if `F`
+family of a `C³` coercive metric there are `ψ` and `ρ > 0` such that for every `ρ' ≤ ρ / 3`: if `F`
 is bounded, measurable and supported in `B(z₀, ρ')`, the slope weights `W_h` are bounded and
 measurable in the direction, the chords from each `z` with `F z ≠ 0` do not come back to the support
-of `F` after time `2ρ'` (`NoReturnChords`, radius `2ρ'`, which contains the support of `F` seen
+of `F` after time `3ρ'` (`NoReturnChords`, radius `3ρ'`, which contains the support of `F` seen
 from `z`), and the collar bounds of `chordIntegral_eq` hold with `Dg = metricDeriv g`, then
 `#1541`'s cap form is
-`∫_{B(z₀,ρ')} e^{2D(z)/h} F(z) (∫_{exp_z(B_{2ρ'})} (K⁺_h + K⁻_h)(z, y) F(y) dy) dz`,
+`∫_{B(z₀,ρ')} e^{2D(z)/h} F(z) (∫_{exp_z(B_{3ρ'})} (K⁺_h + K⁻_h)(z, y) F(y) dy) dz`,
 with `K^±_h` the kernels of the forward and backward sheets. -/
 theorem exists_capForm_eq_kernel (hF : IsGeodesicFamily g W C S δ T φ P) {z₀ : E3}
     (hz : (z₀, (0 : E3)) ∈ P) :
-    ∃ ψ : E3 × E3 → E3, ∃ ρ > 0, ∀ ρ' ∈ Ioc 0 (ρ / 2),
+    ∃ ψ : E3 × E3 → E3, ∃ ρ > 0, ∀ ρ' ∈ Ioc 0 (ρ / 3),
       ∀ {r₀ R c₀ C' M K : ℝ}, 0 < R → 0 < c₀ → 0 < C' → 0 ≤ M → 0 ≤ K →
       3 / (2 * c₀) * M * R < 1 → CollarMetricBounds g (metricDeriv g) r₀ R c₀ C' M →
       DerivLipschitz (metricDeriv g) R K → outerShell3D r₀ R ⊆ W →
@@ -633,12 +634,12 @@ theorem exists_capForm_eq_kernel (hF : IsGeodesicFamily g W C S δ T φ P) {z₀
       (∀ z, Measurable (Wc h z)) → (∀ z ω, |Wc h z ω| ≤ B) →
       ∀ (F : E3 → ℝ) (m : ℝ), Measurable F → (∀ y, |F y| ≤ m) →
       (∀ y ∉ ball z₀ ρ', F y = 0) →
-      (∀ z ∈ ball z₀ ρ', F z ≠ 0 → NoReturnChords g r₀ R (Wc h) F z (2 * ρ')) →
+      (∀ z ∈ ball z₀ ρ', F z ≠ 0 → NoReturnChords g r₀ R (Wc h) F z (3 * ρ')) →
         capForm g (metricDeriv g) r₀ R x₀ d r η Wc h F =
           ∫ z in ball z₀ ρ', Real.exp (2 * capDepth x₀ d r η z / h) * F z *
-            ((∫ y in (fun w => expMap g φ (z, w)) '' ball (0 : E3) (2 * ρ'),
+            ((∫ y in (fun w => expMap g φ (z, w)) '' ball (0 : E3) (3 * ρ'),
               curvedKernel g φ (launchWeight g (fwdWeight (Wc h))) ψ (z, y) * F y) +
-            ∫ y in (fun w => expMap g φ (z, w)) '' ball (0 : E3) (2 * ρ'),
+            ∫ y in (fun w => expMap g φ (z, w)) '' ball (0 : E3) (3 * ρ'),
               curvedKernel g φ (launchWeight g (bwdWeight (Wc h))) ψ (z, y) * F y) := by
   obtain ⟨V, -, ψ, -, -, -, hψV, U, hU, hUV⟩ := hF.exists_expInv hz
   have hpos : ∀ᶠ p in 𝓝 (z₀, (0 : E3)), 0 < expJac g φ p := by
