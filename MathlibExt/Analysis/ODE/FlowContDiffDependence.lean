@@ -5,8 +5,8 @@ Authors: ChironTheCentaur
 -/
 module
 
-public import MathlibExt.Analysis.ODE.LinearSystemFundamentalMatrix
 public import Mathlib.Analysis.ODE.Gronwall
+import Mathlib.Analysis.ODE.ExistUnique
 
 /-!
 # `C¹` and `C²` dependence of an ODE flow on its initial point
@@ -30,6 +30,8 @@ an arbitrary family of solutions `φ q` (no particular construction of the flow 
 
 ## Main results
 
+* `exists_linear_sol`: global existence on `[a, b]` for a continuous bounded linear ODE (local
+  Picard–Lindelöf steps of fixed length, glued).
 * `hasFDerivAt_flow_forward`: `q ↦ φ q t` has derivative `J t` at `p` for any solution `J` of the
   variational equation along `φ p` (Gronwall on `φ (p + h) - φ p - J h`).
 * `flow_hasFDerivAt_varSol`, `contDiffOn_one_flow`: `C¹` dependence, with derivative
@@ -203,12 +205,110 @@ noncomputable def varCoeff (DF : E → E →L[ℝ] E) (γ : ℝ → E) (a b : �
 
 variable [CompleteSpace E]
 
+/-- Local step for a linear ODE: from any time `s` and value `x`, a solution exists on `[s, c]`
+when `(M + 1) (c - s) ≤ 1 / 2`. -/
+lemma exists_linear_sol_step {B : ℝ → E →L[ℝ] E} (hB : Continuous B) {M : ℝ} (hM0 : 0 ≤ M)
+    (hM : ∀ t, ‖B t‖ ≤ M) {s c : ℝ} (hsc : s ≤ c) (hτ : (M + 1) * (c - s) ≤ 1 / 2) (x : E) :
+    ∃ β : ℝ → E, β s = x ∧ ∀ t ∈ Icc s c, HasDerivWithinAt β (B t (β t)) (Icc s c) t := by
+  have hP : IsPicardLindelof (fun t y => B t y) (tmin := s) (tmax := c) ⟨s, le_rfl, hsc⟩ x
+      ⟨‖x‖ + 1, by positivity⟩ 0 ⟨(M + 1) * (2 * ‖x‖ + 1), by positivity⟩
+      ⟨M + 1, by positivity⟩ := by
+    refine ⟨fun t _ => ?_, fun y _ => ?_, fun t _ y hy => ?_, ?_⟩
+    · refine (LipschitzWith.of_dist_le_mul fun y z => ?_).lipschitzOnWith
+      rw [dist_eq_norm, dist_eq_norm, ← map_sub]
+      refine ((B t).le_opNorm _).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+      change ‖B t‖ ≤ M + 1; linarith [hM t]
+    · exact ((ContinuousLinearMap.apply ℝ E y).continuous.comp hB).continuousOn
+    · rw [mem_closedBall, dist_eq_norm] at hy
+      change ‖y - x‖ ≤ ‖x‖ + 1 at hy
+      change ‖B t y‖ ≤ (M + 1) * (2 * ‖x‖ + 1)
+      have hy' : ‖y‖ ≤ 2 * ‖x‖ + 1 := by
+        have := norm_le_insert' y x; linarith
+      refine ((B t).le_opNorm _).trans ?_
+      exact mul_le_mul (by linarith [hM t]) hy' (norm_nonneg _) (by positivity)
+    · change (M + 1) * (2 * ‖x‖ + 1) * max (c - s) (s - s) ≤ (‖x‖ + 1) - ((0 : ℝ≥0) : ℝ)
+      rw [NNReal.coe_zero, sub_zero, sub_self, max_eq_left (by linarith)]
+      have h1 : (M + 1) * (2 * ‖x‖ + 1) * (c - s) = (2 * ‖x‖ + 1) * ((M + 1) * (c - s)) := by
+        ring
+      rw [h1]
+      nlinarith [norm_nonneg x]
+  obtain ⟨β, hβ0, hβ⟩ := hP.exists_eq_forall_mem_Icc_hasDerivWithinAt (x := x)
+    (mem_closedBall_self le_rfl)
+  exact ⟨β, hβ0, hβ⟩
+
+/-- **Global existence for a bounded continuous linear ODE on `[a, b]`.** -/
+lemma exists_linear_sol {B : ℝ → E →L[ℝ] E} (hB : Continuous B) {M : ℝ} (hM0 : 0 ≤ M)
+    (hM : ∀ t, ‖B t‖ ≤ M) {a b : ℝ} (hab : a ≤ b) (x₀ : E) :
+    ∃ α : ℝ → E, α a = x₀ ∧ ∀ t ∈ Icc a b, HasDerivWithinAt α (B t (α t)) (Icc a b) t := by
+  set τ : ℝ := 1 / (2 * (M + 1))
+  have hτ : 0 < τ := by positivity
+  set sN : ℕ → ℝ := fun n => min b (a + n * τ)
+  have hsN0 : sN 0 = a := by simp [sN, hab]
+  have hsNa : ∀ n, a ≤ sN n := fun n =>
+    le_min hab (by nlinarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)])
+  have hsN_mono : ∀ n, sN n ≤ sN (n + 1) := fun n =>
+    min_le_min le_rfl (by push_cast; nlinarith)
+  have hsN_step : ∀ n, (M + 1) * (sN (n + 1) - sN n) ≤ 1 / 2 := by
+    intro n
+    have h1 : sN (n + 1) - sN n ≤ τ := by
+      simp only [sN]; push_cast
+      rcases le_total b (a + n * τ) with h | h
+      · rw [min_eq_left h, min_eq_left (by nlinarith), sub_self]; exact hτ.le
+      · rw [min_eq_right h]
+        have := min_le_right b (a + (n + 1) * τ); linarith
+    calc (M + 1) * (sN (n + 1) - sN n) ≤ (M + 1) * τ := by gcongr
+      _ = 1 / 2 := by simp only [τ]; field_simp
+  have key : ∀ n : ℕ, ∃ α : ℝ → E, α a = x₀ ∧
+      ∀ t ∈ Icc a (sN n), HasDerivWithinAt α (B t (α t)) (Icc a (sN n)) t := by
+    intro n
+    induction n with
+    | zero =>
+      obtain ⟨β, hβ0, hβ⟩ := exists_linear_sol_step hB hM0 hM (le_refl a) (by simp) x₀
+      exact ⟨β, hβ0, by rw [hsN0]; exact hβ⟩
+    | succ n ih =>
+      obtain ⟨α, hα0, hα⟩ := ih
+      set s := sN n
+      obtain ⟨β, hβ0, hβ⟩ := exists_linear_sol_step hB hM0 hM (hsN_mono n) (hsN_step n) (α s)
+      classical
+      set γ : ℝ → E := fun t => if t ≤ s then α t else β t with hγ
+      have hγα : ∀ y, y ≤ s → γ y = α y := fun y hy => by simp only [hγ, hy, ↓reduceIte]
+      have hγβ : ∀ y, s ≤ y → γ y = β y := by
+        intro y hy
+        by_cases hys : y ≤ s
+        · have : y = s := le_antisymm hys hy
+          rw [hγα y hys, this, hβ0]
+        · simp only [hγ, hys, ↓reduceIte]
+      refine ⟨γ, by rw [hγα a (hsNa n), hα0], fun t ht => ?_⟩
+      have hU : Icc a (sN (n + 1)) = Icc a s ∪ Icc s (sN (n + 1)) :=
+        (Icc_union_Icc_eq_Icc (hsNa n) (hsN_mono n)).symm
+      rw [hU]
+      refine HasDerivWithinAt.union ?_ ?_
+      · by_cases hts : t ≤ s
+        · have h := hα t ⟨ht.1, hts⟩
+          have hx := hγα t hts
+          exact (h.congr (fun y hy => hγα y hy.2) hx).congr_deriv (by rw [hx])
+        · exact HasFDerivWithinAt.of_notMem_closure (by
+            rw [closure_Icc]; exact fun h => hts h.2)
+      · by_cases hts : s ≤ t
+        · have h := hβ t ⟨hts, ht.2⟩
+          have hx := hγβ t hts
+          exact (h.congr (fun y hy => hγβ y hy.1) hx).congr_deriv (by rw [hx])
+        · exact HasFDerivWithinAt.of_notMem_closure (by
+            rw [closure_Icc]; exact fun h => hts h.1)
+  obtain ⟨N, hN⟩ := exists_nat_gt ((b - a) / τ)
+  have hbN : sN N = b := by
+    simp only [sN]; refine min_eq_left ?_
+    rw [div_lt_iff₀ hτ] at hN; linarith
+  obtain ⟨α, hα0, hα⟩ := key N
+  exact ⟨α, hα0, by rw [← hbN]; exact hα⟩
+
 open Classical in
-/-- The principal solution `J` of the variational equation `J' = DF (γ t) ∘ J`, `J a = 1`. -/
+/-- The principal solution `J` of the variational equation `J' = DF (γ t) ∘ J`, `J a = 1`, on
+`[a, b]` (any solution, chosen; it exists by `exists_linear_sol`). -/
 noncomputable def varSol (DF : E → E →L[ℝ] E) (γ : ℝ → E) (a b : ℝ) : ℝ → E →L[ℝ] E :=
-  if h : Continuous (varCoeff DF γ a b) then
-    Classical.choose (ODE.existsUnique_hasDerivAt_eq_continuousLinearMap
-      (varCoeff DF γ a b) a 1 h).exists
+  if h : ∃ J : ℝ → E →L[ℝ] E, J a = 1 ∧
+      ∀ t ∈ Icc a b, HasDerivWithinAt J (varCoeff DF γ a b t (J t)) (Icc a b) t then
+    Classical.choose h
   else fun _ => 1
 
 omit [CompleteSpace E] in
@@ -222,24 +322,43 @@ lemma continuous_varCoeff {DF : E → E →L[ℝ] E} {γ : ℝ → E} {a b : ℝ
   exact (ContinuousLinearMap.compL ℝ E E E).continuous.comp
     (hc.comp_continuous hcl fun t => ⟨le_max_left _ _, max_le hab (min_le_left _ _)⟩)
 
+set_option maxSynthPendingDepth 2 in
+omit [CompleteSpace E] in
+lemma exists_bound_varCoeff {DF : E → E →L[ℝ] E} {γ : ℝ → E} {a b : ℝ} (hab : a ≤ b)
+    (hc : ContinuousOn (fun t => DF (γ t)) (Icc a b)) :
+    ∃ M, 0 ≤ M ∧ ∀ t, ‖varCoeff DF γ a b t‖ ≤ M := by
+  obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn
+    (continuous_varCoeff hab hc).continuousOn
+  refine ⟨max M 0, le_max_right _ _, fun t => ?_⟩
+  have hmem : max a (min b t) ∈ Icc a b := ⟨le_max_left _ _, max_le hab (min_le_left _ _)⟩
+  have heq : varCoeff DF γ a b t = varCoeff DF γ a b (max a (min b t)) := by
+    simp only [varCoeff, clamp_eq hmem]
+  rw [heq]; exact (hM _ hmem).trans (le_max_left _ _)
+
+set_option maxSynthPendingDepth 2 in
 lemma varSol_spec {DF : E → E →L[ℝ] E} {γ : ℝ → E} {a b : ℝ} (hab : a ≤ b)
     (hc : ContinuousOn (fun t => DF (γ t)) (Icc a b)) :
-    varSol DF γ a b a = 1 ∧ ∀ t, HasDerivAt (varSol DF γ a b)
-      (varCoeff DF γ a b t (varSol DF γ a b t)) t := by
-  have h := continuous_varCoeff hab hc
+    varSol DF γ a b a = 1 ∧ ∀ t ∈ Icc a b, HasDerivWithinAt (varSol DF γ a b)
+      (varCoeff DF γ a b t (varSol DF γ a b t)) (Icc a b) t := by
+  obtain ⟨M, hM0, hM⟩ := exists_bound_varCoeff hab hc
+  have h : ∃ J : ℝ → E →L[ℝ] E, J a = 1 ∧
+      ∀ t ∈ Icc a b, HasDerivWithinAt J (varCoeff DF γ a b t (J t)) (Icc a b) t :=
+    exists_linear_sol (continuous_varCoeff hab hc) hM0 hM hab 1
   simp only [varSol, h, ↓reduceDIte]
-  exact Classical.choose_spec (ODE.existsUnique_hasDerivAt_eq_continuousLinearMap
-      (varCoeff DF γ a b) a 1 h).exists
+  exact Classical.choose_spec h
 
+set_option maxSynthPendingDepth 2 in
 lemma varSol_hasDerivWithinAt {DF : E → E →L[ℝ] E} {γ : ℝ → E} {a b : ℝ} (hab : a ≤ b)
-    (hc : ContinuousOn (fun t => DF (γ t)) (Icc a b)) {t : ℝ} (ht : t ∈ Icc a b) (s : Set ℝ) :
-    HasDerivWithinAt (varSol DF γ a b) ((DF (γ t)).comp (varSol DF γ a b t)) s t := by
-  have := ((varSol_spec hab hc).2 t).hasDerivWithinAt (s := s)
-  simpa [varCoeff, clamp_eq ht] using this
+    (hc : ContinuousOn (fun t => DF (γ t)) (Icc a b)) {t : ℝ} (ht : t ∈ Ico a b) :
+    HasDerivWithinAt (varSol DF γ a b) ((DF (γ t)).comp (varSol DF γ a b t)) (Ici t) t := by
+  have := ((varSol_spec hab hc).2 t (Ico_subset_Icc_self ht)).mono_of_mem_nhdsWithin
+    (Icc_mem_nhdsGE_of_mem ht)
+  simpa [varCoeff, clamp_eq (Ico_subset_Icc_self ht)] using this
 
-lemma continuous_varSol {DF : E → E →L[ℝ] E} {γ : ℝ → E} {a b : ℝ} (hab : a ≤ b)
-    (hc : ContinuousOn (fun t => DF (γ t)) (Icc a b)) : Continuous (varSol DF γ a b) :=
-  continuous_iff_continuousAt.2 fun t => ((varSol_spec hab hc).2 t).continuousAt
+set_option maxSynthPendingDepth 2 in
+lemma continuousOn_varSol {DF : E → E →L[ℝ] E} {γ : ℝ → E} {a b : ℝ} (hab : a ≤ b)
+    (hc : ContinuousOn (fun t => DF (γ t)) (Icc a b)) : ContinuousOn (varSol DF γ a b) (Icc a b) :=
+  fun t ht => ((varSol_spec hab hc).2 t ht).continuousWithinAt
 
 /-- `‖J t‖ ≤ exp (M (t - a))` when `‖DF (γ t)‖ ≤ M` on `[a, b]`. -/
 lemma norm_varSol_le {DF : E → E →L[ℝ] E} {γ : ℝ → E} {a b M : ℝ} (hab : a ≤ b)
@@ -247,8 +366,8 @@ lemma norm_varSol_le {DF : E → E →L[ℝ] E} {γ : ℝ → E} {a b M : ℝ} (
     ∀ t ∈ Icc a b, ‖varSol DF γ a b t‖ ≤ Real.exp (M * (t - a)) := by
   intro t ht
   have h := norm_le_gronwallBound_of_norm_deriv_right_le (δ := 1) (K := M) (ε := 0)
-    (continuous_varSol hab hc).continuousOn
-    (fun s hs => varSol_hasDerivWithinAt hab hc (Ico_subset_Icc_self hs) _)
+    (continuousOn_varSol hab hc)
+    (fun s hs => varSol_hasDerivWithinAt hab hc hs)
     (by rw [(varSol_spec hab hc).1]; exact ContinuousLinearMap.norm_id_le)
     (fun s hs => by
       rw [add_zero]
@@ -279,8 +398,8 @@ lemma norm_varSol_sub_le {DF : E → E →L[ℝ] E} {γ₁ γ₂ : ℝ → E} {a
   have hb₁ := norm_varSol_le hab hc₁ hM₁
   have h := dist_le_of_approx_trajectories_ODE_of_mem (v := fun s X => (DF (γ₂ s)).comp X)
     (s := fun _ => univ) (K := M') (δ := 0) (εf := η * Real.exp (M * (b - a))) (εg := 0) hlip
-    (continuous_varSol hab hc₁).continuousOn
-    (fun s hs => varSol_hasDerivWithinAt hab hc₁ (Ico_subset_Icc_self hs) _)
+    (continuousOn_varSol hab hc₁)
+    (fun s hs => varSol_hasDerivWithinAt hab hc₁ hs)
     (fun s hs => by
       have hsI := Ico_subset_Icc_self hs
       rw [dist_eq_norm, ← ContinuousLinearMap.sub_comp]
@@ -289,8 +408,8 @@ lemma norm_varSol_sub_le {DF : E → E →L[ℝ] E} {γ₁ γ₂ : ℝ → E} {a
         hη
       exact mul_le_mul_of_nonneg_left (by linarith [hsI.2]) hM0)
     (fun _ _ => mem_univ _)
-    (continuous_varSol hab hc₂).continuousOn
-    (fun s hs => varSol_hasDerivWithinAt hab hc₂ (Ico_subset_Icc_self hs) _)
+    (continuousOn_varSol hab hc₂)
+    (fun s hs => varSol_hasDerivWithinAt hab hc₂ hs)
     (fun s hs => by simp)
     (fun _ _ => mem_univ _)
     (by rw [(varSol_spec hab hc₁).1, (varSol_spec hab hc₂).1, dist_self]) t ht
@@ -332,8 +451,8 @@ theorem flow_hasFDerivAt_varSol {F : E → E} {DF : E → E →L[ℝ] E} {S : Se
   refine ⟨fun q hq => ?_, ?_⟩
   · exact hasFDerivAt_flow_forward hF.nonneg hF.lip hF.bound hF.rem (hPo.mem_nhds hq) hφ.init
       hφ.cont hφ.deriv hφ.mem (varSol_spec hφ.le (hc q hq)).1
-      (continuous_varSol hφ.le (hc q hq)).continuousOn
-      (fun s hs => varSol_hasDerivWithinAt hφ.le (hc q hq) (Ico_subset_Icc_self hs) _) t ht
+      (continuousOn_varSol hφ.le (hc q hq))
+      (fun s hs => varSol_hasDerivWithinAt hφ.le (hc q hq) hs) t ht
   · intro p hp
     rw [Metric.continuousWithinAt_iff]
     intro c hc0
@@ -670,10 +789,10 @@ theorem contDiffOn_two_flow {F : E → E} {DF : E → E →L[ℝ] E} {D2F : E �
       rfl
     · rintro ⟨q, X⟩ ⟨hq, -⟩
       exact (hφ.cont q hq).prodMk
-        ((continuous_varSol hφ.le (hc q hq)).clm_comp continuous_const).continuousOn
+        ((continuousOn_varSol hφ.le (hc q hq)).clm_comp continuousOn_const)
     · rintro ⟨q, X⟩ ⟨hq, -⟩ s hs
-      have h2 := (varSol_hasDerivWithinAt hφ.le (hc q hq) (Ico_subset_Icc_self hs)
-        (Ici s)).clm_comp (hasDerivWithinAt_const s (Ici s) X)
+      have h2 := (varSol_hasDerivWithinAt hφ.le (hc q hq) hs).clm_comp
+        (hasDerivWithinAt_const s (Ici s) X)
       have := (hφ.deriv q hq s hs).prodMk h2
       simp only [ContinuousLinearMap.comp_zero, add_zero] at this
       have hv : augField F DF (Ψ (q, X) s) = (F (φ q s),
