@@ -41,6 +41,12 @@ constant along each line `z + t D`, so the vector normal operator
   `bpWeight · ‖D‖⁴`, which grows like `s⁴` in the slope) is NOT treated: its symbol bound would
   need the tail estimate redone with that factor. `vec_form_coercive` covers it once that bound is
   known.
+* The weight is free ONLY because the data vanish. A curved version (S8') may divide only by
+  functions of the launch data `(z, w)`, never by functions of the point `γ(t)` on the ray.
+* This is the vector-valued transform `∫ P_{γ'} w`, whose frozen normal operator is scalar because
+  `P_D² = ‖D‖⁴ I`. It is NOT the 1-form transform `∫ ⟪w, γ'⟫`, whose normal operator has the weight
+  `D ⊗ D` and is not scalar. It also needs `P_D` constant along each line, which is exactly what
+  fails on curved rays (condition R2 of `S8_PAPER_CHECK.md`).
 * The frame `A` must be invertible (so that `D` never vanishes); `c` degrades like `|A|_F^{-1}`.
 * Nothing here is about lens caps or the per-pair injectivity hypothesis of BR-12c-2.
 
