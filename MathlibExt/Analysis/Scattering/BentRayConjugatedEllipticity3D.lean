@@ -8,10 +8,10 @@ module
 public import MathlibExt.Analysis.Scattering.BentRayTangentEllipticity3D
 
 /-!
-# The bent-ray tangent 2-tensor symbol with the conjugated penalty: trivial kernel (BR-10f-T3, R1)
+# The bent-ray tangent 2-tensor symbol with the conjugated penalty: trivial kernel
 
-PARTIAL: rung 1 of BR-10f-T3 (Wave 127 item 7). Stacked on #1593 (`BentRayTangentEllipticity3D`),
-which writes the `ψ ≡ 1` tangent symbol as `Q_tan(ξ, H) = ∫₀^{2π} wt(θ) |P(θ)|² dθ`.
+The kernel statement of BR-10f-T3 (Wave 127 item 7), as a result on its own. Stacked on #1593
+(`BentRayTangentEllipticity3D`), which writes the `ψ ≡ 1` tangent symbol as `Q_tan(ξ, H) = ∫₀^{2π} wt(θ) |P(θ)|² dθ`.
 
 The penalty is the conjugated one, `‖H (ξ - i c e₃)‖²`. In the `2π` Fourier convention,
 `e^{-c' x₃} ∂ e^{c' x₃}` has symbol `2πi (ξ - i c'/(2π) e₃)`. So for the cap weight
@@ -47,9 +47,9 @@ so three directions give three linear equations, and the penalty gives three mor
   form to about `2e-11`. That is why the penalty is stated in frame coordinates. For orthogonal
   `A` the two penalties have the same norm.
 
-## Not yet done
-* The uniform order `-1` lower bound `c₀ / √(1 + ‖ξ‖²) · ‖H‖² ≤ …` on all of `ℝ³`: compactness on
-  bounded `ξ` (R2) and the `|ξ| → ∞` window estimate (R3).
+## Not covered
+* No uniform order `-1` lower bound `c₀ / √(1 + ‖ξ‖²) · ‖H‖² ≤ …`: the statements here are
+  pointwise in `ξ`, with no constant.
 * The cut-off `ψ`: only `ψ ≡ 1`, as in #1593.
 -/
 
