@@ -12,7 +12,56 @@ public import MathlibExt.Analysis.Scattering.LensCoverCollarInjectivity3D
 /-!
 # Lens-cap Carleman reduction for the `DΦ₂`-weighted vector transform (BR-12h)
 
-DOCSTRING PENDING
+`LensCapCarlemanInjectivity3D` (#1541) reduces local injectivity of the scalar geodesic X-ray
+transform on a lens cap to one coercivity estimate. This file does the same for the transform that
+#1579 (`ConformalOuterShellLinearPeeling3D`) needs: the transform of vector fields `w` along unit
+chords `γ` on `[-T, T]`, `chordTransform g₁ DΦ₂ w γ γ' T`, which is
+`∫₀^{2T} DΦ₂(γ(s - T), γ'(s - T); 2T - s) (0, P_{γ'} w(γ(s - T))) ds`, with the flow-derivative
+weight `DΦ₂` and `P_v u = g(v, v) u - 2 g(u, v) v`. The weight is kept in the statement:
+the data are #1579's `chordTransform`, verbatim.
+
+## Main results
+
+* `VecLensCapCoercivity`: #1541's estimate for vector fields, with the six components of the
+  transform as data, paired with `F` through a bounded launch weight `L h z w : E3 × E3 →L E3`.
+* `abs_vecCapForm_le`: the lower layer costs `O(1)` as `h → 0`, given a bound `K` on `DΦ₂` along
+  the chords (`WeightBoundedOnChords`).
+* `vecLensCapInjectivity_of_coercivity` (headline): under the estimate, a bounded measurable `F`
+  that vanishes off the cap and has zero transform on the chords of the admissible cone vanishes
+  almost everywhere above the lower face of the cap.
+* `unit_of_shellGeodesicOn`, `exists_vecChord_of_small_slope`: the adapter from #1541's geodesics
+  (`ShellGeodesicOn` on `[a, b]`) to #1579's (`IsUnitShellGeodesic3D` on `[-T, T]`), and chords of
+  #1579's kind for every launch of small slope, so the form is made of true transforms.
+* `continuousOn_grad`: the `g`-gradient of a `C¹` function is continuous on the shell.
+* `collarGradInjectivity_of_vecLensCapCoercivity` (headline of the glue): estimates on one cap at
+  each point of each level give #1579's named hypothesis `CollarGradInjectivity`, through #1590's
+  cover of a level by caps.
+
+## Choices
+
+* The transform over the chord through a launch is chosen once (`vecChordTransform`). Its
+  independence of the choice is NOT proved, and the reduction does not need it: it uses only that
+  zero data make each term vanish, and a size bound, both true for any choice.
+* The estimate is asked for every bounded measurable vector field, not only for gradients. In the
+  flat case it is, component by component, the scalar estimate that `FlatCapCoercivity3D` proves
+  (#1592 sums it over the components), so it does not fail there. The transform keeps all
+  components of `F`; it has no kernel of potential fields, unlike the transform of `F · v`.
+
+## What is not proved
+
+* `VecLensCapCoercivity` is NOT proved for any curved `g₁`. It is the Uhlmann–Vasy-type estimate
+  for the weighted vector transform. For curved metrics, its proof would also have to choose the
+  launch weight `L`, which is where the structure of `DΦ₂` enters.
+* `WeightBoundedOnChords` is a hypothesis. It follows from the continuity of `DΦ₂` in #1579's
+  `ConformalChordFlow` on a compact set of launches, but that step is not done here.
+
+## References
+
+No mathematical novelty is claimed.
+* G. Uhlmann, A. Vasy, *The inverse problem for the local geodesic ray transform*,
+  Invent. Math. 205 (2016), 83–120.
+* P. Stefanov, G. Uhlmann, A. Vasy, *Boundary rigidity with partial data*,
+  J. Amer. Math. Soc. 29 (2016), 299–332.
 -/
 
 @[expose] public section
@@ -433,7 +482,8 @@ lemma weightBoundedOnChords_mono (hK : WeightBoundedOnChords g Dg DΦ₂ r₀ R 
     WeightBoundedOnChords g Dg DΦ₂ r₁ R K :=
   fun γ γ' γ'' T hγ => hK γ γ' γ'' T (isUnitShellGeodesic3D_mono hγ h)
 
-/-- A `C¹` function that vanishes outside `‖z‖ < r_c` has zero derivative there, also on `S_{r_c}`. -/
+/-- A `C¹` function that vanishes outside `‖z‖ < r_c` has zero derivative there, also on
+`S_{r_c}`. -/
 theorem fderiv_eq_zero_of_le_norm {f : E3 → ℝ} {r_c : ℝ} (hr : 0 < r_c) (hf : ContDiff ℝ 1 f)
     (hf0 : ∀ z, r_c ≤ ‖z‖ → f z = 0) {x : E3} (hx : r_c ≤ ‖x‖) : fderiv ℝ f x = 0 := by
   have hout : ∀ y : E3, r_c < ‖y‖ → fderiv ℝ f y = 0 := fun y hy => by
