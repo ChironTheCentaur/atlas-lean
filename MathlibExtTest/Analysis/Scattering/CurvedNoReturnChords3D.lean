@@ -103,7 +103,7 @@ theorem noReturn_euclid_of_bounds {ρ' : ℝ} (hρ8 : ρ' ≤ 1 / 8) {z : E3} (h
 theorem outerNoReturn_euclid : OuterNoReturn euclidT (metricDeriv euclidT) 0 1 (√1 * (2 - 1)) :=
   outerNoReturn_of_extension one_pos one_pos le_rfl
     (fun x w => by rw [euclidT_apply, real_inner_self_eq_norm_sq, one_mul]) (by norm_num)
-    (euclidT_bounds 2) (by norm_num)
+    (r₁ := 0) le_rfl (by norm_num) (euclidT_bounds 2) (by norm_num)
 
 /--
 info: 'MathlibExt.Analysis.Scattering.CurvedNoReturnChords3D.noReturnChords_of_bounds' depends on axioms: [propext,

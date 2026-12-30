@@ -40,8 +40,17 @@ curved metric, and adds the one-sided version near the outer sphere `S_R` that t
   stays strictly outside the closed ball for a time `τ = √c₀ (R' − R)`, for any `R' ≥ R` with
   `3 / (2c₀) · M · R' < 1`, given the global lower bound `c₀ ‖w‖² ≤ g x w w` (the extension
   hypothesis of the ray-flow thread, §6b of `br12c2/PAPER_CHECK.md`) and
-  `CollarMetricBounds g Dg 0 R' c₀ C M` on the larger ball. One `τ` for every chord; grazing
-  exits are covered (only convexity is used, no transversality).
+  `CollarMetricBounds g Dg r₁ R' c₀ C M` on the shell `r₁ ≤ ‖x‖ ≤ R'`, any `r₁ ≤ min r₀ (2R − R')`
+  (no bound on the core). One `τ` for every chord; grazing exits are covered (only convexity is
+  used, no transversality).
+
+## Class assumptions these add (they must reach the final theorem)
+
+* `hconv2`: `M R < c₀ / 3`, half of the `M R < 2 c₀ / 3` of `#1576` / `#1579`'s class. Satisfiable
+  (e.g. `(1 + ε φ) δ` for small `ε`), but a new class assumption, to be named along R5/R6.
+* `outerNoReturn_of_extension` needs `g` EXTENDED past `S_R`: the global lower bound and the collar
+  bounds up to `R' > R`. A `C¹`-close smooth extension on a thin shell gives `hconv'` for `R'`
+  near `R`.
 
 ## The argument
 
@@ -361,12 +370,15 @@ def OuterNoReturn (g : Form3D) (Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ) (r�
       (∀ t ∈ Ioc b (b + τ), R < ‖γe t‖) ∧ (∀ t ∈ Ico (a - τ) a, R < ‖γe t‖)
 
 /-- **One-sided no return with `τ = √c₀ (R' − R)`**, from the global lower bound of the metric
-(its extension past `S_R`) and the collar bounds on the larger ball `‖x‖ ≤ R'`, with convexity at
-`R'`. -/
+(its extension past `S_R`) and the collar bounds on the shell `r₁ ≤ ‖x‖ ≤ R'`, with convexity
+at `R'`. The inner radius only has to stay below the chord (`r₁ ≤ r₀`) and below what the
+continuation can reach in time `τ` (`r₁ ≤ 2R − R'`, since the Euclidean speed is `≤ 1 / √c₀`);
+no bound on the core is asked. -/
 theorem outerNoReturn_of_extension {g : Form3D} {Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ}
     {r₀ R R' c₀ C M : ℝ} (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M)
     (hlow : ∀ x w : E3, c₀ * ‖w‖ ^ 2 ≤ g x w w) (hRR' : R ≤ R')
-    (hg' : CollarMetricBounds g Dg 0 R' c₀ C M) (hconv' : 3 / (2 * c₀) * M * R' < 1) :
+    {r₁ : ℝ} (hr₁₀ : r₁ ≤ r₀) (hr₁R : r₁ ≤ 2 * R - R')
+    (hg' : CollarMetricBounds g Dg r₁ R' c₀ C M) (hconv' : 3 / (2 * c₀) * M * R' < 1) :
     OuterNoReturn g Dg r₀ R (√c₀ * (R' - R)) := by
   intro γ γ' γ'' a b ha hb hγ hγa hγb γe γe' γe'' hE heq
   set τ := √c₀ * (R' - R)
@@ -381,27 +393,34 @@ theorem outerNoReturn_of_extension {g : Form3D} {Dg : E3 → E3 → E3 → E3 �
   have hsp : ∀ u ∈ Icc (a - τ) (b + τ), √c₀ * ‖γe' u‖ ≤ 1 := fun u hu =>
     sqrt_mul_norm_le_one hc₀ (hlow _ _) (hE.unit u hu)
   -- the continuation stays in the ball of radius `R'`
-  have hin : ∀ t ∈ Icc (a - τ) (b + τ), ‖γe t‖ ≤ R' := by
+  have hin : ∀ t ∈ Icc (a - τ) (b + τ), r₁ ≤ ‖γe t‖ ∧ ‖γe t‖ ≤ R' := by
     intro t ht
     rcases le_or_gt t a with hta | hta
     · have h1 := sqrt_mul_dist_le hc₀ hE.hasDeriv_γ hsp ht haW hta
       have h2 : √c₀ * ‖γe a - γe t‖ ≤ √c₀ * (R' - R) := by linarith [ht.1]
       have h3 := le_of_mul_le_mul_left h2 hc0
       have h4 := norm_le_norm_add_norm_sub' (γe t) (γe a)
+      have h5 := norm_sub_norm_le (γe a) (γe t)
       rw [norm_sub_rev, hea] at h3
-      rw [hea, hγa] at h4
-      linarith
+      rw [hea, hγa] at h4 h5
+      rw [norm_sub_rev, ← hea] at h5
+      rw [hea] at h5
+      constructor <;> linarith
     rcases le_or_gt t b with htb | htb
-    · rw [heq ⟨hta.le, htb⟩]; exact (hγ.in_shell t ⟨hta.le, htb⟩).2.trans hRR'
+    · rw [heq ⟨hta.le, htb⟩]
+      exact ⟨hr₁₀.trans (hγ.in_shell t ⟨hta.le, htb⟩).1, (hγ.in_shell t ⟨hta.le, htb⟩).2.trans hRR'⟩
     · have h1 := sqrt_mul_dist_le hc₀ hE.hasDeriv_γ hsp hbW ht htb.le
       have h2 : √c₀ * ‖γe t - γe b‖ ≤ √c₀ * (R' - R) := by linarith [ht.2]
       have h3 := le_of_mul_le_mul_left h2 hc0
       have h4 := norm_le_norm_add_norm_sub' (γe t) (γe b)
+      have h5 := norm_sub_norm_le (γe b) (γe t)
       rw [heb] at h3
-      rw [heb, hγb] at h4
-      linarith
-  have hS : ShellGeodesicOn g Dg γe γe' γe'' 0 R' (a - τ) (b + τ) :=
-    ⟨fun t ht => ⟨norm_nonneg _, hin t ht⟩, hE.hasDeriv_γ, hE.hasDeriv_γ', hE.ode, hE.unit⟩
+      rw [heb, hγb] at h4 h5
+      rw [norm_sub_rev, ← heb] at h5
+      rw [heb] at h5
+      constructor <;> linarith
+  have hS : ShellGeodesicOn g Dg γe γe' γe'' r₁ R' (a - τ) (b + τ) :=
+    ⟨fun t ht => hin t ht, hE.hasDeriv_γ, hE.hasDeriv_γ', hE.ode, hE.unit⟩
   set κ := convexConst c₀ C M R'
   have hκ : 0 < κ := div_pos (by linarith) hC
   have hT : ∀ s ∈ Icc (a - τ) (b + τ), ∀ t ∈ Icc (a - τ) (b + τ),
@@ -413,7 +432,7 @@ theorem outerNoReturn_of_extension {g : Form3D} {Dg : E3 → E3 → E3 → E3 �
       (fun u hu => hS.hasDeriv_inner hu)
       (fun u hu => by
         have := second_deriv_ge_offset (p := 0) hc₀ hC hM hconv' hg' hS hu
-          (by rw [add_zero]; exact hin u hu)
+          (by rw [add_zero]; exact (hin u hu).2)
         simpa using this) hs ht
   have hab : 0 < b - a := by linarith
   have hRa : ‖γe a‖ = R := by rw [hea, hγa]
