@@ -107,7 +107,7 @@ lemma euclid_lip : DerivLipschitz (metricDeriv euclid) 1 0 := by
 
 /-- The straight chord through `z` in direction `ω`, from the unit sphere back to it. -/
 lemma noReturn_euclid {ρ' : ℝ} (hρ' : 0 < ρ') (hρ8 : ρ' ≤ 1 / 8) {z : E3} (hz : ‖z‖ < ρ') :
-    NoReturnChords euclid 0 1 (fun _ _ => 1) ((ball (0 : E3) ρ').indicator 1) z (2 * ρ') := by
+    NoReturnChords euclid 0 1 (fun _ _ => 1) ((ball (0 : E3) ρ').indicator 1) z (3 * ρ') := by
   intro ω _
   have hω : ‖(ω : E3)‖ = 1 := by simp
   set p := inner ℝ z (ω : E3)
@@ -162,17 +162,17 @@ example : ∃ ψ : E3 × E3 → E3, ∃ ρ' > 0, (ball (0 : E3) ρ').indicator 1
         ∫ z in ball (0 : E3) ρ', Real.exp (2 * capDepth x₀ d r η z / h) *
           (ball (0 : E3) ρ').indicator 1 z *
           ((∫ y in (fun w => expMap euclid (fun q t => (q.1 + t • q.2, q.2)) (z, w)) ''
-              ball (0 : E3) (2 * ρ'), (sheetW euclid (fun _ _ => 1) 1 (z, ‖y - z‖⁻¹ • (y - z), 0) +
+              ball (0 : E3) (3 * ρ'), (sheetW euclid (fun _ _ => 1) 1 (z, ‖y - z‖⁻¹ • (y - z), 0) +
                 cDiag euclid (fun q t => (q.1 + t • q.2, q.2)) (sheetW euclid (fun _ _ => 1) 1) ψ
                   (z, y)) * (‖y - z‖ ^ 2)⁻¹ * (ball (0 : E3) ρ').indicator 1 y) +
           ∫ y in (fun w => expMap euclid (fun q t => (q.1 + t • q.2, q.2)) (z, w)) ''
-              ball (0 : E3) (2 * ρ'),
+              ball (0 : E3) (3 * ρ'),
                 (sheetW euclid (fun _ _ => 1) (-1) (z, ‖y - z‖⁻¹ • (y - z), 0) +
                 cDiag euclid (fun q t => (q.1 + t • q.2, q.2)) (sheetW euclid (fun _ _ => 1) (-1))
                   ψ (z, y)) * (‖y - z‖ ^ 2)⁻¹ * (ball (0 : E3) ρ').indicator 1 y) := by
   obtain ⟨ψ, C₀, C₁, -, -, ρ, hρ, -, h⟩ := exists_capForm_eq_straight_add_diag euclid_family
     (z₀ := 0) (by simp) (Wd := fun _ _ => 1) (fun _ _ => contDiffAt_const)
-  set ρ' := min (ρ / 2) (1 / 8)
+  set ρ' := min (ρ / 3) (1 / 8)
   have hρ'0 : 0 < ρ' := lt_min (by linarith) (by norm_num)
   refine ⟨ψ, ρ', hρ'0, indicator_of_mem (mem_ball_self hρ'0) _, fun x₀ d r η hh => ?_⟩
   exact h ρ' ⟨hρ'0, min_le_left _ _⟩ one_pos one_pos one_pos le_rfl le_rfl (by norm_num)

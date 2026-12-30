@@ -11,7 +11,7 @@ public import MathlibExt.Analysis.Scattering.ChordCapFormKernel3D
 # The curved cap form as a straight-line kernel plus a diagonal remainder (`BR-11a-7`, piece S1)
 
 `ChordCapFormKernel3D` (`#1576`) writes `#1541`'s cap form on a small ball as a two-sheet spatial
-kernel integral, `∫ e^{2D/h} F(z) Σ_± ∫_{exp_z(B_{2ρ'})} K^±(z, y) F(y) dy dz`, where
+kernel integral, `∫ e^{2D/h} F(z) Σ_± ∫_{exp_z(B_{3ρ'})} K^±(z, y) F(y) dy dz`, where
 `K^± = curvedKernel g φ (launchWeight g W^±_h) ψ`. `#1546` splits a curved kernel as
 `W(z, u, 0) |y - z|⁻² + c_diag(z, y) |y - z|⁻²`, `u = (y - z) / |y - z|`, with `c_diag` vanishing
 to first order on the diagonal and `C¹` off it. This file composes the two:
@@ -36,6 +36,11 @@ comparison of the straight-line term with `launchOp` on an `M √h` box off the 
 remainder in `#1575`'s form. Catch for the spec: in the conjugated variable `u = e^{D/h} F` the
 amplitude carries `e^{(D(z) - D(y))/h}`, whose `z`-derivative is `∇D(z)/h`, so `#1550`'s isotropic
 constant is `O(M²)` on an `M √h` box, not `O(M √h)`; an `h`-uniform bound needs scaled coordinates.
+Second catch (`BR-11d-2` open check): this split is not the one to rescale. In the coordinates
+`(√h Y, h X)` a geodesic bends by its curvature at order one (`κ (√h τ)² / 2 = h κ τ² / 2`), so the
+curved and straight kernels differ by an `O(1)` change of bend, which `c_diag` carries at relative
+size `O(M)`. The frozen operator to compare with is `launchOp` at the curved bend; `c_diag ≡ 0` in
+the flat case.
 
 ## References
 
@@ -153,7 +158,7 @@ both sheet remainders `c^±_diag = cDiag g φ (sheetW g W_d (±1)) ψ` satisfy #
 `|c_diag(z, y)| ≤ C₀ |y - z|`, `c_diag` is `C¹` with `‖D c_diag‖ ≤ C₁`, at `y = exp_z(w)`,
 `z ∈ B(z₀, ρ)`, `w ∈ B_ρ`, `y ≠ z`; and, under the hypotheses of `exists_capForm_eq_kernel` with
 `W_h(z, ω) = W_d(z, ω)`, `#1541`'s cap form is
-`∫_{B(z₀,ρ')} e^{2D/h} F(z) Σ_± ∫_{exp_z(B_{2ρ'})} (b^±(z, u) + c^±_diag(z, y)) |y - z|⁻² F(y)`,
+`∫_{B(z₀,ρ')} e^{2D/h} F(z) Σ_± ∫_{exp_z(B_{3ρ'})} (b^±(z, u) + c^±_diag(z, y)) |y - z|⁻² F(y)`,
 `u = (y - z)/|y - z|`, with the straight-line amplitude `b^±(z, u) = √(g z u u) W_d(z, ±u)`.
 The constants depend on `W_d` (through its `C²` norm), hence on `h` when `W_d = W_h`. -/
 theorem exists_capForm_eq_straight_add_diag (hF : IsGeodesicFamily g W C S δ T φ P) {z₀ : E3}
@@ -166,7 +171,7 @@ theorem exists_capForm_eq_straight_add_diag (hF : IsGeodesicFamily g W C S δ T 
             C₀ * ‖expMap g φ (z, w) - z‖ ∧
           ContDiffAt ℝ 1 (cDiag g φ (sheetW g Wd σ) ψ) (z, expMap g φ (z, w)) ∧
           ‖fderiv ℝ (cDiag g φ (sheetW g Wd σ) ψ) (z, expMap g φ (z, w))‖ ≤ C₁) ∧
-      ∀ ρ' ∈ Ioc 0 (ρ / 2),
+      ∀ ρ' ∈ Ioc 0 (ρ / 3),
       ∀ {r₀ R c₀ C' M K : ℝ}, 0 < R → 0 < c₀ → 0 < C' → 0 ≤ M → 0 ≤ K →
       3 / (2 * c₀) * M * R < 1 → CollarMetricBounds g (metricDeriv g) r₀ R c₀ C' M →
       DerivLipschitz (metricDeriv g) R K → outerShell3D r₀ R ⊆ W →
@@ -175,13 +180,13 @@ theorem exists_capForm_eq_straight_add_diag (hF : IsGeodesicFamily g W C S δ T 
       (∀ z, Measurable (Wc h z)) → (∀ z ω, |Wc h z ω| ≤ B) →
       ∀ (F : E3 → ℝ) (m : ℝ), Measurable F → (∀ y, |F y| ≤ m) →
       (∀ y ∉ ball z₀ ρ', F y = 0) →
-      (∀ z ∈ ball z₀ ρ', F z ≠ 0 → NoReturnChords g r₀ R (Wc h) F z (2 * ρ')) →
+      (∀ z ∈ ball z₀ ρ', F z ≠ 0 → NoReturnChords g r₀ R (Wc h) F z (3 * ρ')) →
         capForm g (metricDeriv g) r₀ R x₀ d r η Wc h F =
           ∫ z in ball z₀ ρ', Real.exp (2 * capDepth x₀ d r η z / h) * F z *
-            ((∫ y in (fun w => expMap g φ (z, w)) '' ball (0 : E3) (2 * ρ'),
+            ((∫ y in (fun w => expMap g φ (z, w)) '' ball (0 : E3) (3 * ρ'),
               (sheetW g Wd 1 (z, ‖y - z‖⁻¹ • (y - z), 0) + cDiag g φ (sheetW g Wd 1) ψ (z, y)) *
                 (‖y - z‖ ^ 2)⁻¹ * F y) +
-            ∫ y in (fun w => expMap g φ (z, w)) '' ball (0 : E3) (2 * ρ'),
+            ∫ y in (fun w => expMap g φ (z, w)) '' ball (0 : E3) (3 * ρ'),
               (sheetW g Wd (-1) (z, ‖y - z‖⁻¹ • (y - z), 0) +
                 cDiag g φ (sheetW g Wd (-1)) ψ (z, y)) * (‖y - z‖ ^ 2)⁻¹ * F y) := by
   obtain ⟨V₁, hV₁, ψ, Cq, -, hψ, hψV, U₁, hU₁, hinv⟩ := hF.exists_expInv hz
