@@ -92,6 +92,14 @@ info: 'MathlibExt.Analysis.Scattering.ConformalChordFlowOfMetric3D.fwdFlow_add' 
 #print axioms fwdFlow_add
 
 /--
+info: 'MathlibExt.Analysis.Scattering.ConformalChordFlowOfMetric3D.exists_norm_DΦ₂_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms exists_norm_DΦ₂_le
+
+/--
 info: 'MathlibExt.Analysis.Scattering.ConformalChordFlowOfMetric3D.continuousOn_fderiv_fwdFlow' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]

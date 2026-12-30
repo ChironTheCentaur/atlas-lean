@@ -703,6 +703,7 @@ def conformalChordFlowOfMetric (hR : 0 < R) (hc₀ : 0 < c₀) (hc₀' : 0 < c�
     cutAccel_spec (hR) hg₂ hE.contDiff₂ (hE.coercive₂ hc₀) hx hv w
   cont_a₁ := (contDiff_cutAccel hE.metric (hE.coercive₁ hc₀)).continuous
   cont_a₂ := (contDiff_cutAccel hE.contDiff₂ (hE.coercive₂ hc₀)).continuous
+  semigroup := fun p s hs τ hτ => fwdFlow_add _ p hs hτ
   cont_Φ := continuousOn_fwdFlow_joint _
   cont_D := continuousOn_fderiv_fwdFlow _ (contDiff_geoField_cutAccel hE.contDiff₂
     (hE.coercive₂ hc₀))
@@ -750,6 +751,16 @@ theorem conformal_outer_shell_rigidity_linear_of_extension_3D (hr₀ : 0 < r₀)
     ∀ z ∈ outerShell3D r₀ R, f z = 0 :=
   conditional_conformal_outer_shell_rigidity_linear_3D hr₀ hrR hc₀ hg₁ hg₂ rfl
     (hE.factor.of_le (by norm_num)) hout _ hlens hinj
+
+/-- Any flow package has a uniformly bounded derivative on a compact set of starting points and a
+bounded time window: this is the bound a chord weight needs, given a bound `τmax` on chord times. -/
+theorem exists_norm_DΦ₂_le
+    {g₁ g₂ : Form3D} {Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {r₀ R : ℝ}
+    (F : ConformalChordFlow g₁ g₂ Dg₁ Dg₂ r₀ R) {K : Set (E3 × E3)} (hK : IsCompact K)
+    (τmax : ℝ) : ∃ M, ∀ p ∈ K, ∀ τ ∈ Icc (0 : ℝ) τmax, ‖F.DΦ₂ p τ‖ ≤ M := by
+  obtain ⟨M, hM⟩ := (hK.prod isCompact_Icc).exists_bound_of_continuousOn
+    (F.cont_D.mono (prod_mono (subset_univ K) Icc_subset_Ici_self))
+  exact ⟨M, fun p hp τ hτ => hM (p, τ) ⟨hp, hτ⟩⟩
 
 end Package
 

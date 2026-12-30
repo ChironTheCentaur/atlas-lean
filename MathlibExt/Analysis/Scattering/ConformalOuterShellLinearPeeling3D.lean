@@ -222,7 +222,8 @@ def geoField (a : E3 → E3 → E3) (p : E3 × E3) : E3 × E3 := (p.2, a p.1 p.2
 the Christoffel symbols only for speeds `‖v‖ ≤ V`, a bound that covers every `g₁`-unit vector on
 the shell, so a discharge may cut the fields off at large speed and get a global flow. Only forward
 times are used: the flow and `DΦ₂` are continuous on `[0, ∞)`, and the joint derivative and the
-generator transport are asked at positive times. -/
+generator transport are asked at positive times. The flow satisfies the forward semigroup law
+`Φ₂ (Φ₂ p s) τ = Φ₂ p (s + τ)` for `s, τ ≥ 0`. -/
 structure ConformalChordFlow (g₁ g₂ : Form3D) (Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ)
     (r₀ R : ℝ) where
   a₁ : E3 → E3 → E3
@@ -244,6 +245,8 @@ structure ConformalChordFlow (g₁ g₂ : Form3D) (Dg₁ Dg₂ : E3 → E3 → E
       (ContinuousLinearMap.snd ℝ (E3 × E3) ℝ).smulRight (geoField a₂ (Φ₂ p τ))) (p, τ)
   transport : ∀ p, ∀ τ > 0, DΦ₂ p τ (geoField a₂ p) = geoField a₂ (Φ₂ p τ)
   init : ∀ p, Φ₂ p 0 = p
+  /-- Forward semigroup (flow) property. -/
+  semigroup : ∀ p, ∀ s ≥ 0, ∀ τ ≥ 0, Φ₂ (Φ₂ p s) τ = Φ₂ p (s + τ)
   traj : ∀ (η η' η'' : ℝ → E3) (T : ℝ), IsUnitShellGeodesic3D g₂ Dg₂ η η' η'' r₀ R T →
     ∀ s ∈ Icc (0 : ℝ) (2 * T), Φ₂ (η (-T), η' (-T)) s = (η (s - T), η' (s - T))
 
@@ -508,6 +511,7 @@ def euclidChordFlow (r₀ R : ℝ) :
     ext q <;> simp [geoField]
   transport := fun p τ _ => by simp [geoField]
   init := fun p => by simp
+  semigroup := fun p s _ τ _ => by simp [add_smul, add_assoc]
   traj := fun η η' η'' T hη s hs => by
     have := euclid_geodesic_affine hη (s - T) (shift_mapsTo hs)
     simp only [sub_add_cancel] at this
