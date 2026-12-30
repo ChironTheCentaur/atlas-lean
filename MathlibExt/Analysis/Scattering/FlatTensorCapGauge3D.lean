@@ -29,7 +29,9 @@ its symmetrised gradient (times `-2/3`) in the cap and `0` outside: `capTwist`.
 * `F` is not `0`.
 
 A gauge given by test fields with compact support in the cap does not see potentials that are free
-on the lower face, and local data do not see them either.
+on the lower face, and local data do not see them either. A gauge for the cap has to exclude every
+potential that vanishes on the outer face, whatever it does on the lower one. The normal gauge does
+this by integration along rays from the outer face.
 
 ## Main results
 
@@ -39,7 +41,9 @@ on the lower face, and local data do not see them either.
 * `TensorLensCapCoercivityOn 𝒢`, `tensorLensCapInjectivity_of_coercivityOn`: the hypothesis and the
   reduction for an arbitrary class `𝒢` of fields, with the proof of #1585.
 * `not_tensorLensCapCoercivityOn`: the hypothesis fails for every class that contains `capTwist`.
-* `IsNormalGauge`: the gauge `F(z)(z + d x₀) = 0`, which is local in depth.
+* `IsNormalGauge`: the gauge `F(z)(z + d x₀) = 0`. The direction `z + d x₀` is normal to the level
+  sets of the depth, which are spheres about `-d x₀`. For `d > 0` it is not normal to the outer
+  face.
 * `eq_zero_of_symGrad_normal`: a potential in the normal gauge whose field vanishes on the outer
   face is `0`, with no condition on the lower face. So potentials of the kind above are excluded.
 
@@ -50,6 +54,8 @@ on the lower face, and local data do not see them either.
 * Only the Euclidean metric is treated in the refutation and in the normal gauge.
 * Nothing here says that the X-ray transform fails to be injective up to potentials. The field is a
   potential; the claim is that it is not removed by the solenoidal gauge of the cap.
+* The method of Stefanov, Uhlmann and Vasy is not refuted. Their solenoidal gauge is conjugated by
+  the weight and depends on `h`; the gauge of `GaugedTensorLensCapCoercivity` does not.
 
 ## References
 
@@ -57,6 +63,8 @@ No mathematical novelty is claimed. P. Stefanov, G. Uhlmann, A. Vasy, *Inverting
 X-ray transform on tensors*, J. Anal. Math. 136 (2018), state local injectivity up to
 potentials that vanish on the outer boundary only, and use the normal gauge in *Local and global
 boundary rigidity and the geodesic X-ray transform in the normal gauge*, Ann. of Math. 194 (2021).
+Their gauge is normal to a given hypersurface; `IsNormalGauge` is the variant normal to the spheres
+about `-d x₀`.
 V. A. Sharafutdinov, *Integral geometry of tensor fields*, VSP, 1994.
 -/
 
@@ -607,14 +615,15 @@ theorem not_gaugedTensorLensCapCoercivity (hr₀ : 0 ≤ r₀) (hd : 0 ≤ d) (h
 
 end Refute
 
-/-! ## A gauge that is local in depth -/
+/-! ## The gauge normal to the depth levels -/
 
 section Normal
 
 variable {r d η : ℝ} {x₀ : E3}
 
 /-- The normal gauge of the Euclidean cap: `F z` is symmetric and annihilates the direction
-`z + d x₀`, the gradient of the depth. -/
+`z + d x₀`, which is normal to the level sets of the depth. It is normal to the outer face
+`|z| = r` only for `d = 0`. -/
 def IsNormalGauge (x₀ : E3) (d : ℝ) (F : TField) : Prop :=
   ∀ z, (∀ i j, F z i j = F z j i) ∧ ∀ i, ∑ j, F z i j * (z + d • x₀) j = 0
 
