@@ -21,14 +21,16 @@ into a bound that is linear in `‖N f‖`:
 * `integrable_launchOp`: `N f` is integrable, so `𝓕` is additive on `N f + r`.
 * `launchOp_stability` (headline 1): with `w = 1 + ‖ξ‖²` and `c₀ = stabConst α₀ A`,
   `∫ ‖𝓕 f‖²/w^{1/2} ≤ c₀⁻² ∫ w^{1/2} ‖𝓕 (N f)‖²`, i.e.
-  `‖f‖_{H^{-1/2}} ≤ c₀⁻¹ ‖N f‖_{H^{1/2}}` in the Fourier norms.
+  `‖f‖_{H^{-1/2}} ≤ c₀⁻¹ ‖N f‖_{H^{1/2}}` in the Fourier norms `‖u‖²_{H^s} = ∫ w^s ‖𝓕 u‖²`
+  (Mathlib's 2π convention; equivalent to the usual norms up to constants).
 * `launchOp_add_stability` (headline 2, perturbation): if `r` is integrable and
   `‖r‖²_{H^{1/2}} ≤ (c₀/2)² ‖f‖²_{H^{-1/2}}`, then `‖f‖_{H^{-1/2}} ≤ (2/c₀) ‖N f + r‖_{H^{1/2}}`.
   With `r = R f` this is the stability of `N + R`.
 * `launchOp_sup_interp` (headline 3): with #1551, for `k > 2` and `θ = (k−2)/(k+1/2)`,
   `‖f x‖ ≤ π (c₀⁻² ‖N f‖²_{H^{1/2}})^{θ/2} ‖f‖_{H^k}^{1−θ}`. For `k = 5`, `θ = 6/11 > 1/2`
   (`launchOp_sup_interp_five`).
-* `exists_launch_cutoff_stability`: one `C_c^∞` cut-off serves all bendings and frames.
+* `exists_launch_cutoff_stability`: one `C_c^∞` cut-off serves all bendings and frames; the
+  constant `c₀` still depends on the frame, like `(1 + ‖A‖²)^{-1/2}`.
 
 ## Scope
 
@@ -38,6 +40,9 @@ into a bound that is linear in `‖N f‖`:
   still needs (1) the comparison of the curved operator with the frozen one, and (2) a bound of
   `‖N f‖_{H^{1/2}}` by the data. The data of `QuantitativeCarlemanCapStability3D` are sup bounds on
   chord integrals, and those control no half derivative. Neither step is done here.
+* Headline 2 is a conditional. Its hypothesis on `r = R f` is an `H^{-1/2} → H^{1/2}` bound
+  with `R f` integrable. No remainder bound proved so far has that form: the `L² → H¹` bounds and
+  the form-level `H^{-1/2}` bounds of the BR-11b pieces do not give it.
 * The `H^k` factor is the Fourier norm `∫ (1 + ‖ξ‖²)^k ‖𝓕 f‖²`; bounding it by a `C^k` norm
   is not done.
 * The square root of `QuantitativeCarlemanCapStability3D` comes from bounding a form. Here the
@@ -382,7 +387,8 @@ theorem launchOp_sup_interp_five {α₀ α₁ S M : ℝ} {α ψ : ℝ → ℝ} (
 
 /-- **Uniform form.** For all bendings with `α₀ ≤ α ≤ α₁` and all large radii `S` there is ONE
 `C_c^∞` launch cut-off `ψ`, `1` on `[-S, S]` and `0` off `(-2S, 2S)`, for which headline 1 holds
-for every frame `A` and every Schwartz `f`. -/
+for every frame `A` and every Schwartz `f`. The cut-off is uniform; the constant
+`c₀ = stabConst α₀ A` still degrades like `(1 + ‖A‖²)^{-1/2}`. -/
 theorem exists_launch_cutoff_stability {α₀ α₁ : ℝ} (hα₀ : 0 < α₀) (h01 : α₀ ≤ α₁) :
     ∃ S₀ : ℝ, ∀ S, S₀ ≤ S → ∃ ψ : ℝ → ℝ, ContDiff ℝ ∞ ψ ∧ (∀ l, 0 ≤ ψ l ∧ ψ l ≤ 1) ∧
       (∀ l, |l| ≤ S → ψ l = 1) ∧ (∀ l, 2 * S ≤ |l| → ψ l = 0) ∧
