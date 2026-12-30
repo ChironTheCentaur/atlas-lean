@@ -29,7 +29,8 @@ on a box `[0, 2π]³` to injectivity on `C⁴` tensors.
   the kernel of the transform vanishes, given finite-mode coercivity at every truncation level `N`
   and an `L^∞` operator bound.
 * `smooth_tensor_box_injectivity_gaussian_family_3D`: the same for the weights
-  `c₀ / (√(λ² + ξ_r²) (1 + κ ξ_t / λ)^{5/2})` of a Gaussian-localised normal operator, with an
+  `c₀ / (√(λ² + ξ_r²) (1 + κ ξ_t / λ)^{5/2})` modelled on a Gaussian-localised normal
+  operator, with an
   arbitrary `N`-dependent choice `λ_N ≥ 1`.
 
 ## Scope
@@ -41,8 +42,29 @@ one fixed parameter for all `N` would ask for more than such estimates provide.
 `evalOracle_injective` checks that the hypotheses are jointly satisfiable, on an evaluation
 operator (not an X-ray transform).
 
-The decay and convergence statements are classical; see Grafakos, *Classical Fourier Analysis*,
-§3.3. Mathlib's `UnitAddTorus.hasSum_mFourier_series_apply_of_summable` gives the inversion.
+**Gauge.** By the conclusion, `T` has no nonzero kernel element in `C_c⁴((0, 2π)³)`. The hypotheses
+are therefore unsatisfiable for the ray transform of full symmetric 2-tensors, whose kernel contains
+the potential tensors `d^s v`, and of 1-forms, whose kernel contains `dφ`. The index set `ι` and the
+transform `T` must be scalar or gauge-reduced, for example the tangential components in a normal
+gauge.
+
+**Not claimed.** This is a standalone density lemma. It is not fed by the finite-mode coercivity
+estimates for curved metrics in `MathlibExt.Analysis.Scattering`, and it does not turn travel-time
+data into injectivity:
+
+* `hker` asks for `T N h = 0` for one fixed tensor `h`. Vanishing ray data gives instead that the
+  conjugated transform with parameter `λ` vanishes on `exp (λ Φ) h`, a tensor that depends on `λ`.
+  For large `λ` this tensor varies on the scale `1 / λ`, so its Fourier tail beyond
+  level `N` need not be small when `λ_N` grows with `N`.
+* `hbd` asks that `T N f` depend only on the values of `f` on the box.
+* `hcoer` asks for coercivity on one fixed box for all `N`, with constants independent of `N` in the
+  Gaussian form below.
+
+The decay and convergence statements are classical; see L. Grafakos, *Classical Fourier Analysis*,
+3rd ed., Graduate Texts in Mathematics 249, Springer, 2014, Chapter 3. The Gaussian-localised normal
+operator goes back to G. Uhlmann and A. Vasy, *The inverse problem for the local geodesic ray
+transform*, Invent. Math. 205 (2016), 83–120. Mathlib's
+`UnitAddTorus.hasSum_mFourier_series_apply_of_summable` gives the inversion.
 -/
 
 @[expose] public section
@@ -1218,7 +1240,11 @@ theorem injectivity_of_multimode_coercivity {Ω : Type*} [MeasurableSpace Ω]
 
 /-- **`smooth_tensor_box_injectivity`, compactly supported form.** Under the hypotheses of
 `injectivity_of_multimode_coercivity`, a tensor `h ∈ C_c⁴((0, 2π)³)` with `T N h = 0` for all `N`
-has all Fourier coefficients zero and vanishes identically on `ℝ³`. -/
+has all Fourier coefficients zero and vanishes identically on `ℝ³`.
+
+The components `ι` and the transforms `T N` must be scalar or gauge-reduced: for the ray transform
+of full symmetric 2-tensors or of 1-forms the hypotheses are unsatisfiable, because potential
+tensors lie in the kernel. The tensor `h` is the same for every `N`. -/
 theorem smooth_tensor_box_injectivity_from_multimode_coercivity_3D {Ω : Type*} [MeasurableSpace Ω]
     (μ : ℕ → Measure Ω) [∀ N, IsFiniteMeasure (μ N)]
     (T : ℕ → ((Fin 3 → ℝ) → ι → ℝ) → Ω → ℝ) (M : ℕ → ℝ) (w : ℕ → Mode → ℝ)
@@ -1248,9 +1274,10 @@ theorem smooth_tensor_box_injectivity_from_multimode_coercivity_3D {Ω : Type*} 
   · exact image_eq_zero_of_notMem_tsupport hy
 
 /-- The rate condition holds for the coercivity weights
-`c₀ / (√(λ² + ξ_r²) (1 + κ ξ² / λ)^{5/2})` and the operator bound `M₀ / √λ` that come with a
-Gaussian-localised normal operator, for **any** choice `λ_N ≥ 1`: no growth restriction on the
-`N`-dependent coercivity threshold is needed. Here `ξr m`, `ξt m ≥ 0` are the radial and
+`c₀ / (√(λ² + ξ_r²) (1 + κ ξ_t / λ)^{5/2})` and the operator bound `M₀ / √λ`, modelled on the
+symbol of a Gaussian-localised normal operator, with `c₀`, `κ`, `M₀` independent of `N`,
+for **any** choice `λ_N ≥ 1`: no growth restriction on the `N`-dependent coercivity threshold is
+needed. Here `ξr m`, `ξt m ≥ 0` are the radial and
 tangential sizes of the mode. -/
 theorem tendsto_rate_of_gaussian_weights {c₀ κ V M₀ : ℝ} (hc₀ : 0 < c₀) (hκ : 0 ≤ κ) (hV : 0 ≤ V)
     {lam : ℕ → ℝ} (hlam : ∀ N, 1 ≤ lam N) (ξr ξt : Mode → ℝ) (hξt : ∀ m, 0 ≤ ξt m) (m : Mode) :
@@ -1292,8 +1319,8 @@ theorem tendsto_rate_of_gaussian_weights {c₀ κ V M₀ : ℝ} (hc₀ : 0 < c�
 /-- **Injectivity from Gaussian-weight oracles with an `N`-dependent parameter.** The transform
 `T λ` satisfies `|T λ f| ≤ (M₀ / √λ) ‖f‖_∞`, and at truncation level `N` the finite-mode
 coercivity holds at some `lam N ≥ 1`, possibly depending on `N` in an arbitrary way, with the
-weight `c₀ / (√(λ² + ξ_r²) (1 + κ ξ_t / λ)^{5/2})`. Then `T λ h = 0` for all `λ` forces
-`h ≡ 0` for `h ∈ C_c⁴((0, 2π)³)`. -/
+weight `c₀ / (√(λ² + ξ_r²) (1 + κ ξ_t / λ)^{5/2})`. The constants `c₀`, `κ`, `M₀` do
+not depend on `N`. Then `T (lam N) h = 0` for all `N` forces `h ≡ 0` for `h ∈ C_c⁴((0, 2π)³)`. -/
 theorem smooth_tensor_box_injectivity_gaussian_family_3D {Ω : Type*} [MeasurableSpace Ω]
     (μ : Measure Ω) [IsFiniteMeasure μ] (T : ℝ → ((Fin 3 → ℝ) → ι → ℝ) → Ω → ℝ)
     {c₀ κ M₀ : ℝ} (hc₀ : 0 < c₀) (hκ : 0 ≤ κ) (lam : ℕ → ℝ) (hlam : ∀ N, 1 ≤ lam N)
@@ -1306,12 +1333,12 @@ theorem smooth_tensor_box_injectivity_gaussian_family_3D {Ω : Type*} [Measurabl
           * ampSq (A m) (B m)
         ≤ ∫ ω, (T (lam N) (tensorTrigPoly (halfModes N) A B) ω) ^ 2 ∂μ)
     {h : (Fin 3 → ℝ) → ι → ℝ} (hC4 : ContDiff ℝ 4 h) (hsupp : tsupport h ⊆ openBox3D)
-    (hker : ∀ l, 1 ≤ l → ∀ ω, T l h ω = 0) : h = 0 := by
+    (hker : ∀ N ω, T (lam N) h ω = 0) : h = 0 := by
   refine (smooth_tensor_box_injectivity_from_multimode_coercivity_3D (fun _ => μ)
     (fun N => T (lam N)) (fun N => M₀ / √(lam N)) _ (fun N m => ?_) (fun N => hsub (lam N))
     (fun N => hbd _ (hlam N)) hcoer
     (tendsto_rate_of_gaussian_weights hc₀ hκ measureReal_nonneg hlam ξr ξt hξt) hC4 hsupp
-    fun N => hker _ (hlam N)).2
+    hker).2
   have h1 := hlam N
   have h2 := hξt m
   have h3 : 0 < √(lam N ^ 2 + ξr m ^ 2) := Real.sqrt_pos.2 (by positivity)
