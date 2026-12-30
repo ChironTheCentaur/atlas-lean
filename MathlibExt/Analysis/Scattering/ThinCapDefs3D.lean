@@ -15,12 +15,12 @@ public import MathlibExt.Analysis.Scattering.CurvedNoReturnChords3D
 The curved cap estimate is reduced to the flat one (`FlatCapFormBound3D`) by comparing the two
 kernels on a thin cap, in coordinates in which the metric is Euclidean to first order at the
 touching point `x₁`. This file fixes the objects the pieces `A1` to `A7` share, and states each
-piece as a proposition. Nothing is proved here except elementary facts about the definitions.
+piece as a proposition. `A1` is proved in `DecayKernelHalfSobolev3D`; the others are not proved.
 
 * `slope`, `sheetKer`: one sheet of the cap kernel, for a displacement `V` and an amplitude `j`;
+* `RateKernel`, `halfNorm` (from `DecayKernelHalfSobolev3D`): the kernels and the norm of `A1`;
 * `metricWeight`: the launch weight `capWeight χ / |w|_g`, whose curved kernel has no metric factor;
 * `SmallInvExp`, `AmpBounds`: what is used of the inverse exponential map and of the amplitude;
-* `RateKernel`: a kernel bounded by `A e^{-c|x-y|} / |x-y|`, with gradient `A e^{-c|x-y|} / |x-y|²`;
 * `GoodMetric`: a `C³` metric, Euclidean to first order at `x₁`, with the convexity bound on a ball;
 * `CapChart`: coordinates near a boundary point that bring a metric to that form.
 
@@ -50,6 +50,7 @@ open MathlibExt.Analysis.Scattering.GlobalCapDuality3D
 open MathlibExt.Analysis.Scattering.TwoSidedGrazingFlowRegularity3D
 open MathlibExt.Analysis.Scattering.GeodesicFlowC2Dependence3D
 open MathlibExt.Analysis.Scattering.CurvedNoReturnChords3D
+open MathlibExt.Analysis.Scattering.DecayKernelHalfSobolev3D
 open MathlibExt.Analysis.Scattering.GeodesicExpMapKernelSplit3D
 open MathlibExt.Analysis.Scattering.GeodesicKernelDiagonalSplit3D
 
@@ -78,17 +79,6 @@ structure SlopeCut (χ : ℝ → ℝ) (S : ℝ) : Prop where
   even : ∀ l, χ (-l) = χ l
   mem : ∀ l, 0 ≤ χ l ∧ χ l ≤ 1
   zero : ∀ l, S ≤ |l| → χ l = 0
-
-/-- `|k(x, y)| ≤ A e^{-c|x-y|} / |x-y|` and `|∇k(x, y)| ≤ A e^{-c|x-y|} / |x-y|²`. -/
-structure RateKernel (c : ℝ) (k : E3 × E3 → ℝ) (A : ℝ) : Prop where
-  A_nonneg : 0 ≤ A
-  smooth : ∀ p, p.1 ≠ p.2 → ContDiffAt ℝ 1 k p
-  le : ∀ p, p.1 ≠ p.2 → |k p| ≤ A * rexp (-(c * ‖p.1 - p.2‖)) * ‖p.1 - p.2‖⁻¹
-  le' : ∀ p, p.1 ≠ p.2 → ‖fderiv ℝ k p‖ ≤ A * rexp (-(c * ‖p.1 - p.2‖)) * (‖p.1 - p.2‖ ^ 2)⁻¹
-
-/-- The squared `H^{-1/2}` norm. `capHalfNorm` is its value at the function in the chart. -/
-def halfNorm (lam : ℝ) (u : E3 → ℝ) : ℝ :=
-  ∫ ξ, ‖FourierTransform.fourier (fun x => (u x : ℂ)) ξ‖ ^ 2 / √(lam + π ^ 2 * ‖ξ‖ ^ 2)
 
 theorem halfNorm_scaled (lam : ℝ) (O : E3 ≃ₗᵢ[ℝ] E3) (x₁ : E3) (d c h : ℝ) (F : E3 → ℝ) :
     halfNorm lam (scaled h c (framed O x₁ d F)) = capHalfNorm lam O x₁ d c h F := rfl
@@ -153,6 +143,9 @@ def A1Statement : Prop :=
     ∀ u v : E3 → ℝ, Integrable u → MemLp u 2 → Integrable v → MemLp v 2 →
       Integrable (fun p : E3 × E3 => k p * (u p.1 * v p.2)) ∧
       |∫ p : E3 × E3, k p * (u p.1 * v p.2)| ≤ C * A * (halfNorm lam u + halfNorm lam v)
+
+/-- `A1` holds (`DecayKernelHalfSobolev3D`). -/
+theorem a1 : A1Statement := fun _ _ hlam hc => exists_rate_form_bound hlam hc
 
 /-- `A2`: the geodesics near `(x₁, 0)` form a family; its exponential map has an inverse `ψ` on
 a ball, close to `y - z`, and the Jacobian is an amplitude equal to `1` on the diagonal. -/
