@@ -15,9 +15,13 @@ Axiom guards for every theorem. Controls:
   (`c = 1`), and by `t` times it (`c = t`);
 * the headline fires end to end on `ℂ⁶ = Sym²(ℂ³)` with **non-zero** remainders: BR-10h's
   kernel control (diagonal `χ(x) χ(y) |x - y|`, #1550's flat amplitude, `C¹` off the diagonal
-  only) and factorized control (`sin ⟨w, x⟩ · I₆` with #1562's `κ(θ) = 2 + cos θ` witness),
-  with `P = t · 𝓕⁻¹ (ν + π²|ξ|²)^{-1/2} 𝓕` and `t = 2 (epsFac + epsKer)`, so the threshold
-  `epsFac + epsKer ≤ t / 2` holds with equality.
+  only) and factorized control (`sin ⟨e₀, x⟩ · I₆` with #1562's `κ(θ) = 2 + cos θ` witness),
+  in two ways:
+  * `P = t · 𝓕⁻¹ (ν + π²|ξ|²)^{-1/2} 𝓕` and `t = 2 (epsFac + epsKer)` (threshold with
+    equality);
+  * **`P` fixed** (`𝓕⁻¹ (ν + π²|ξ|²)^{-1/2} 𝓕`, `c = 1`) and both remainders scaled by
+    `δ = 1 / (2 (E + 1))`, `E` the unscaled `epsFac + epsKer`, so the remainders are made small
+    against a fixed `c`, as in use.
 -/
 
 open MathlibExt.Analysis.Scattering.TensorBoxPerturbationCoercivity3D
@@ -177,6 +181,38 @@ info: 'MathlibExt.Analysis.Scattering.TensorBoxPerturbationCoercivity3D.tensor_b
 #guard_msgs in
 #print axioms tensor_box_coercive_sym2
 
+/--
+info: 'MathlibExt.Analysis.Scattering.TensorBoxPerturbationCoercivity3D.sqrt_sq_mul_eq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms sqrt_sq_mul_eq
+
+/--
+info: 'MathlibExt.Analysis.Scattering.TensorBoxPerturbationCoercivity3D.epsKer_smul' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms epsKer_smul
+
+/--
+info: 'MathlibExt.Analysis.Scattering.TensorBoxPerturbationCoercivity3D.weakConst_smul' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms weakConst_smul
+
+/--
+info: 'MathlibExt.Analysis.Scattering.TensorBoxPerturbationCoercivity3D.epsFac_smul' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms epsFac_smul
+
 /-! ## Controls copied from BR-10h's twin -/
 
 /-- The flat remainder amplitude `|x - y|`. -/
@@ -281,10 +317,10 @@ example {ν : ℝ} (hν : 0 < ν) (f : 𝓢(E3, C6)) :
 /-! ## The headline fires on `Sym²(ℂ³)` with non-zero remainders -/
 
 /-- **End to end on `ℂ⁶`**: `P = t · 𝓕⁻¹ (ν + π²|ξ|²)^{-1/2} 𝓕`, `R_fac` from the factor
-`sin ⟨w, x⟩ · I₆`, `R_diag` from the kernel `χ(x) χ(y) |x - y| · I₆`; with
+`sin ⟨e₀, x⟩ · I₆` (non-zero), `R_diag` from the kernel `χ(x) χ(y) |x - y| · I₆`; with
 `t = 2 (epsFac + epsKer)` the perturbed operator is `H^{-1/2}_ν`-coercive with constant `t / 2`. -/
 example (A : Matrix (Fin 2) (Fin 2) ℝ) {a₀ : ℝ} (ha₀ : 0 < a₀)
-    (hA : ∀ ξ : E3, a₀ * (ξ 0 ^ 2 + ξ 1 ^ 2) ≤ etaX A ξ ^ 2 + etaY A ξ ^ 2) (w : E3)
+    (hA : ∀ ξ : E3, a₀ * (ξ 0 ^ 2 + ξ 1 ^ 2) ≤ etaX A ξ ^ 2 + etaY A ξ ^ 2)
     {ν : ℝ} (hν : 0 < ν) :
     ∃ χ : E3 → ℝ, (∀ x ∈ closedBall (0 : E3) 1, χ x = 1) ∧
     ∃ (c : Fin 6 → Fin 6 → E3 → E3 → ℝ) (c' cT' : Fin 6 → Fin 6 → E3 → E3 → (E3 →L[ℝ] ℝ))
@@ -293,7 +329,7 @@ example (A : Matrix (Fin 2) (Fin 2) ℝ) {a₀ : ℝ} (ha₀ : 0 < a₀)
       (∀ i x y, c i i x y = χ x * χ y * flatAmp (x, y) ∨ x = y) ∧ 0 ≤ t ∧
       HalfCoercive ν (t / 2) ((t : ℂ) • invHalf hν +
         factSymMat {()} anisoAdm_witness (φ := fun _ _ _ => 1) (by fun_prop)
-          (fun _ _ _ => by simp) (cDiag_temperate w) (B := fun _ => 1) (cDiag_le w) A +
+          (fun _ _ _ => by simp) (cDiag_temperate (ej 0)) (B := fun _ => 1) (cDiag_le (ej 0)) A +
         kerSym hK hT) := by
   obtain ⟨χ, M, h1, hM, hχ, hχ1, hχ', hs⟩ := exists_cutoff
   obtain ⟨⟨c₁, h₁⟩, ⟨c₂, h₂⟩⟩ := offDiagAmplitude_cutAmp (χ := χ) (a := flatAmp) (z₀ := 0)
@@ -313,7 +349,7 @@ example (A : Matrix (Fin 2) (Fin 2) ℝ) {a₀ : ℝ} (ha₀ : 0 < a₀)
     by_cases hji : j = i
     · simp only [c, hji, ite_true]; exact h₂
     · simp only [c, hji, ite_false]; exact zeroAmp hD zero_le_one hC₁
-  set e := epsFac 6 ν 1 1 3 a₀ ‖w‖ (fun θ => 2 + Real.cos θ) (gaussCutoff (S := 3) (by norm_num))
+  set e := epsFac 6 ν 1 1 3 a₀ ‖ej 0‖ (fun θ => 2 + Real.cos θ) (gaussCutoff (S := 3) (by norm_num))
       {()} (fun _ _ _ => 1) (fun _ => 1) + epsKer 6 ν 1 (2 + 4 * M * 1) (3 * 3) with he
   have he0 : 0 ≤ e := add_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
   have ht : 0 ≤ 2 * e := by positivity
@@ -322,7 +358,119 @@ example (A : Matrix (Fin 2) (Fin 2) ℝ) {a₀ : ℝ} (ha₀ : 0 < a₀)
     · exact Or.inr hxy
     · left; simp [c, cutAmp, Set.indicator, hxy]
   · exact tensor_box_coercive_sym2 hK hT {()} anisoAdm_witness (φ := fun _ _ _ => 1)
-      (by fun_prop) (fun _ _ _ => by simp) (cDiag_temperate w) (B := fun _ => 1) (cDiag_le w) A
-      (B' := fun _ => ‖w‖) (cDiag_deriv_le w) (norm_nonneg w)
-      (fun i j v x p => by simpa [gradAmp] using cDiag_deriv_le w () i j x v) ha₀ hA hν _
+      (by fun_prop) (fun _ _ _ => by simp) (cDiag_temperate (ej 0)) (B := fun _ => 1) (cDiag_le (ej 0)) A
+      (B' := fun _ => ‖ej 0‖) (cDiag_deriv_le (ej 0)) (norm_nonneg (ej 0))
+      (fun i j v x p => by simpa [gradAmp] using cDiag_deriv_le (ej 0) () i j x v) ha₀ hA hν _
       (halfCoercive_fmul_inv hν ht) (by rw [← he]; linarith)
+
+/-! ## The threshold met with `P` fixed: small remainders -/
+
+/-- The scaled flat amplitude `δ |x - y|`. -/
+lemma flatAmp_spec_smul {δ : ℝ} (hδ : 0 ≤ δ) {p : E3 × E3} (hp : p.1 ≠ p.2) :
+    |δ * flatAmp p| ≤ δ * ‖p.1 - p.2‖ ∧ ContDiffAt ℝ 1 (fun q => δ * flatAmp q) p ∧
+      ‖fderiv ℝ (fun q => δ * flatAmp q) p‖ ≤ δ * 2 := by
+  obtain ⟨h1, h2, h3⟩ := flatAmp_spec hp
+  refine ⟨?_, contDiffAt_const.mul h2, ?_⟩
+  · rw [abs_mul, abs_of_nonneg hδ]
+    exact mul_le_mul_of_nonneg_left (by simpa using h1) hδ
+  · rw [fderiv_const_mul (h2.differentiableAt (by norm_num)), norm_smul, Real.norm_eq_abs,
+      abs_of_nonneg hδ]
+    exact mul_le_mul_of_nonneg_left h3 hδ
+
+/-- The scaled coefficient `δ sin ⟨w, x⟩ · I₆`. -/
+noncomputable def cDiagS (δ : ℝ) (w : E3) (_k : Unit) (i j : Fin 6) (x : E3) : ℝ :=
+  if i = j then δ * Real.sin (inner ℝ w x) else 0
+
+theorem cDiagS_temperate (δ : ℝ) (w : E3) (k : Unit) (i j : Fin 6) :
+    (cDiagS δ w k i j).HasTemperateGrowth := by
+  unfold cDiagS
+  split_ifs
+  · fun_prop
+  · fun_prop
+
+theorem cDiagS_le {δ : ℝ} (hδ : 0 ≤ δ) (w : E3) (k : Unit) (i j : Fin 6) (x : E3) :
+    |cDiagS δ w k i j x| ≤ δ := by
+  unfold cDiagS
+  split_ifs
+  · rw [abs_mul, abs_of_nonneg hδ]
+    exact mul_le_of_le_one_right hδ (Real.abs_sin_le_one _)
+  · simpa using hδ
+
+theorem cDiagS_deriv_le {δ : ℝ} (hδ : 0 ≤ δ) (w : E3) (k : Unit) (i j : Fin 6) (x v : E3) :
+    |fderiv ℝ (cDiagS δ w k i j) x v| ≤ δ * ‖w‖ * ‖v‖ := by
+  unfold cDiagS
+  split_ifs
+  · have hd : DifferentiableAt ℝ (fun x : E3 => Real.sin (inner ℝ w x)) x := by
+      simpa using ((innerSL ℝ w).differentiableAt (x := x)).sin
+    rw [fderiv_const_mul hd]
+    change |δ * fderiv ℝ (fun x : E3 => Real.sin (inner ℝ w x)) x v| ≤ _
+    rw [abs_mul, abs_of_nonneg hδ, mul_assoc]
+    exact mul_le_mul_of_nonneg_left (abs_fderiv_sin_inner_le w x v) hδ
+  · simp; positivity
+
+/-- **`P` fixed, remainders small.** With `P = 𝓕⁻¹ (ν + π²|ξ|²)^{-1/2} 𝓕` (`c = 1`), the
+kernel `δ χ(x) χ(y) |x - y| · I₆` and the factor `δ sin ⟨e₀, x⟩ · I₆` with `δ > 0` small, the
+perturbed operator is `H^{-1/2}_ν`-coercive with constant `1 / 2`. -/
+example (A : Matrix (Fin 2) (Fin 2) ℝ) {a₀ : ℝ} (ha₀ : 0 < a₀)
+    (hA : ∀ ξ : E3, a₀ * (ξ 0 ^ 2 + ξ 1 ^ 2) ≤ etaX A ξ ^ 2 + etaY A ξ ^ 2)
+    {ν : ℝ} (hν : 0 < ν) :
+    ∃ δ : ℝ, ∃ hδ : 0 < δ, ∃ χ : E3 → ℝ, (∀ x ∈ closedBall (0 : E3) 1, χ x = 1) ∧
+    ∃ (c : Fin 6 → Fin 6 → E3 → E3 → ℝ) (c' cT' : Fin 6 → Fin 6 → E3 → E3 → (E3 →L[ℝ] ℝ))
+      (C₀ C₁ D : ℝ) (hK : ∀ i j, OffDiagAmplitude (c i j) (c' i j) C₀ C₁ D)
+      (hT : ∀ i j, OffDiagAmplitude (fun x y => c j i y x) (cT' i j) C₀ C₁ D),
+      (∀ i x y, c i i x y = χ x * χ y * (δ * flatAmp (x, y)) ∨ x = y) ∧
+      HalfCoercive ν (1 / 2) (invHalf hν +
+        factSymMat {()} anisoAdm_witness (φ := fun _ _ _ => 1) (by fun_prop)
+          (fun _ _ _ => by simp) (cDiagS_temperate δ (ej 0)) (B := fun _ => δ)
+          (cDiagS_le hδ.le (ej 0)) A +
+        kerSym hK hT) := by
+  obtain ⟨χ, M, h1, hM, hχ, hχ1, hχ', hs⟩ := exists_cutoff
+  set E := epsFac 6 ν 1 1 3 a₀ ‖ej 0‖ (fun θ => 2 + Real.cos θ)
+      (gaussCutoff (S := 3) (by norm_num)) {()} (fun _ _ _ => 1) (fun _ => 1) +
+    epsKer 6 ν 1 (2 + 4 * M * 1) (3 * 3) with hE
+  have hE0 : 0 ≤ E := add_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
+  set δ : ℝ := 1 / (2 * (E + 1)) with hδdef
+  have hδ : 0 < δ := by positivity
+  obtain ⟨⟨c₁, h₁⟩, ⟨c₂, h₂⟩⟩ := offDiagAmplitude_cutAmp (χ := χ)
+    (a := fun q => δ * flatAmp q) (z₀ := 0) (C₀ := δ) (C₁ := δ * 2) (L := 3) (M := M)
+    (by norm_num) hδ.le (by positivity) hM hχ hχ1 hχ' hs fun p _ _ hp => flatAmp_spec_smul hδ.le hp
+  have hD : (0 : ℝ) < 3 * 3 := by norm_num
+  have hC₁ : (0 : ℝ) ≤ δ * 2 + 4 * M * δ := by positivity
+  set c : Fin 6 → Fin 6 → E3 → E3 → ℝ :=
+    fun i j x y => if i = j then cutAmp χ (fun q => δ * flatAmp q) (x, y) else 0
+  have hK : ∀ i j, OffDiagAmplitude (c i j) (fun x y => if i = j then c₁ x y else 0) δ
+      (δ * 2 + 4 * M * δ) (3 * 3) := fun i j => by
+    by_cases hij : i = j
+    · simp only [c, hij, ite_true]; exact h₁
+    · simp only [c, hij, ite_false]; exact zeroAmp hD hδ.le hC₁
+  have hT : ∀ i j, OffDiagAmplitude (fun x y => c j i y x)
+      (fun x y => if j = i then c₂ x y else 0) δ (δ * 2 + 4 * M * δ) (3 * 3) := fun i j => by
+    by_cases hji : j = i
+    · simp only [c, hji, ite_true]; exact h₂
+    · simp only [c, hji, ite_false]; exact zeroAmp hD hδ.le hC₁
+  have eK : epsKer 6 ν δ (δ * 2 + 4 * M * δ) (3 * 3) =
+      δ * epsKer 6 ν 1 (2 + 4 * M * 1) (3 * 3) := by
+    rw [← epsKer_smul hδ.le]
+    congr 1 <;> ring
+  have eF : epsFac 6 ν 1 1 3 a₀ (δ * ‖ej 0‖) (fun θ => 2 + Real.cos θ)
+      (gaussCutoff (S := 3) (by norm_num)) {()} (fun _ _ _ => 1) (fun _ => δ) =
+      δ * epsFac 6 ν 1 1 3 a₀ ‖ej 0‖ (fun θ => 2 + Real.cos θ)
+        (gaussCutoff (S := 3) (by norm_num)) {()} (fun _ _ _ => 1) (fun _ => 1) := by
+    rw [← epsFac_smul hδ.le]
+    simp only [mul_one]
+  have hsmall : epsFac 6 ν 1 1 3 a₀ (δ * ‖ej 0‖) (fun θ => 2 + Real.cos θ)
+      (gaussCutoff (S := 3) (by norm_num)) {()} (fun _ _ _ => 1) (fun _ => δ) +
+      epsKer 6 ν δ (δ * 2 + 4 * M * δ) (3 * 3) ≤ 1 / 2 := by
+    rw [eK, eF, ← mul_add, ← hE, hδdef, div_mul_eq_mul_div, one_mul,
+      div_le_div_iff₀ (by positivity) (by norm_num)]
+    linarith
+  refine ⟨δ, hδ, χ, h1, c, _, _, δ, δ * 2 + 4 * M * δ, 3 * 3, hK, hT, fun i x y => ?_, ?_⟩
+  · by_cases hxy : x = y
+    · exact Or.inr hxy
+    · left; simp [c, cutAmp, Set.indicator, hxy]
+  · exact tensor_box_coercive_sym2 hK hT {()} anisoAdm_witness (φ := fun _ _ _ => 1)
+      (by fun_prop) (fun _ _ _ => by simp) (cDiagS_temperate δ (ej 0)) (B := fun _ => δ)
+      (cDiagS_le hδ.le (ej 0)) A (B' := fun _ => δ * ‖ej 0‖) (cDiagS_deriv_le hδ.le (ej 0))
+      (by positivity)
+      (fun i j v x p => by simpa [gradAmp] using cDiagS_deriv_le hδ.le (ej 0) () i j x v)
+      ha₀ hA hν _ (halfCoercive_invHalf hν) hsmall

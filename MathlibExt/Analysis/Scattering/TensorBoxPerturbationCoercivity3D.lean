@@ -42,7 +42,14 @@ remainders, and applies it to the two remainders of BR-10h on symmetric 2-tensor
   penalty and no shift is fixed, so a shifted (conjugated) penalty fits as well as `‖Hξ‖²`.
   In particular the chord model (#1572) is **not** cited as discharging this hypothesis: there
   the symbol pairs `H` with the chord of the ray, and with the ray's tangents the plain penalty's
-  lower bound fails at `ξ = 0`. Which `P` of the tensor problem is coercive is BR-10f's question.
+  lower bound fails at `ξ = 0`. So the tangent form needs a **shifted** penalty, and which
+  shift (and which `P` of the tensor problem is coercive) is BR-10f's open question.
+* **How the threshold is met in use.** `c` and `ν` are fixed by the use. Both `epsKer` and
+  `epsFac` are linear under scaling the amplitudes and coefficients by `δ` (`epsKer_smul`,
+  `epsFac_smul`), so small remainders meet `epsFac + epsKer ≤ c / 2` (twin: `P` the multiplier,
+  `c = 1`). `epsKer` is `O(D)` only at fixed `C₁`: a cut-off at scale `D` puts `4 M C₀` into
+  `C₁` with `M ~ 1 / D`, so a small box alone does not make it small; small amplitude does.
+  Both constants grow like `√ν`.
 * `P` need not be symmetric or bounded; only `Re ⟨P f, f⟩` on Schwartz `f` is used.
 * The remainder hypotheses are those of BR-10h (#1574): #1550 amplitudes for the kernel entries
   and of their transpose, and #1542 / #1562 coefficients for the factorized entries. All
@@ -226,6 +233,36 @@ def epsFac {ι : Type*} (n : ℕ) (ν lam κm K a₀ G₁ : ℝ) (κ χ : ℝ �
     (φ : ι → ℝ → ℝ → ℝ) (B : ι → ℝ) : ℝ :=
   √(ν * (n * (∑ k ∈ S, B k * wNorm (phiWeight lam κ χ (φ k)))) ^ 2 +
     3 * (n * weakConst lam κm K a₀ G₁ S B) ^ 2 / 4)
+
+theorem sqrt_sq_mul_eq {δ : ℝ} (hδ : 0 ≤ δ) (X : ℝ) : √(δ ^ 2 * X) = δ * √X := by
+  rw [Real.sqrt_mul (sq_nonneg δ), Real.sqrt_sq hδ]
+
+/-- **`epsKer` is linear under scaling the amplitude**: `C₀, C₁ ↦ δ C₀, δ C₁` (at fixed `D`). -/
+theorem epsKer_smul {δ : ℝ} (hδ : 0 ≤ δ) (n : ℕ) (ν C₀ C₁ D : ℝ) :
+    epsKer n ν (δ * C₀) (δ * C₁) D = δ * epsKer n ν C₀ C₁ D := by
+  unfold epsKer
+  rw [← sqrt_sq_mul_eq hδ]
+  congr 1
+  ring
+
+/-- `weakConst` is linear in `(B, G₁)`. -/
+theorem weakConst_smul {ι : Type*} (δ lam κm K a₀ G₁ : ℝ) (S : Finset ι) (B : ι → ℝ) :
+    weakConst lam κm K a₀ (δ * G₁) S (fun k => δ * B k) =
+      δ * weakConst lam κm K a₀ G₁ S B := by
+  unfold weakConst
+  rw [← Finset.mul_sum]
+  ring
+
+/-- **`epsFac` is linear under scaling the coefficients**: `B, G₁ ↦ δ B, δ G₁`. -/
+theorem epsFac_smul {ι : Type*} {δ : ℝ} (hδ : 0 ≤ δ) (n : ℕ) (ν lam κm K a₀ G₁ : ℝ)
+    (κ χ : ℝ → ℝ) (S : Finset ι) (φ : ι → ℝ → ℝ → ℝ) (B : ι → ℝ) :
+    epsFac n ν lam κm K a₀ (δ * G₁) κ χ S φ (fun k => δ * B k) =
+      δ * epsFac n ν lam κm K a₀ G₁ κ χ S φ B := by
+  unfold epsFac
+  rw [weakConst_smul, ← sqrt_sq_mul_eq hδ]
+  simp_rw [mul_assoc δ, ← Finset.mul_sum]
+  congr 1
+  ring
 
 variable {n : ℕ}
   -- the kernel remainder (#1550 amplitudes, entrywise and for the transpose)
