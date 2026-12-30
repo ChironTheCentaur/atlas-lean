@@ -25,7 +25,9 @@ the data are #1579's `chordTransform`, verbatim.
 * `VecLensCapCoercivity`: #1541's estimate for vector fields, with the six components of the
   transform as data, paired with `F` through a bounded launch weight `L h z w : E3 × E3 →L E3`.
 * `abs_vecCapForm_le`: the lower layer costs `O(1)` as `h → 0`, given a bound `K` on `DΦ₂` along
-  the chords (`WeightBoundedOnChords`).
+  the chords of the cap (`WeightBoundedOnChords`, for chords of half-time at most `T₀`).
+* `weightBoundedOnChords_of_continuousOn`, `weightBoundedOnChords_of_flow`: that bound, for every
+  `T₀`, from the joint continuity of `DΦ₂` (the field `cont_D` of #1579's `ConformalChordFlow`).
 * `vecLensCapInjectivity_of_coercivity` (headline): under the estimate, a bounded measurable `F`
   that vanishes off the cap and has zero transform on the chords of the admissible cone vanishes
   almost everywhere above the lower face of the cap.
@@ -35,7 +37,8 @@ the data are #1579's `chordTransform`, verbatim.
 * `continuousOn_grad`: the `g`-gradient of a `C¹` function is continuous on the shell.
 * `collarGradInjectivity_of_vecLensCapCoercivity` (headline of the glue): estimates on one cap at
   each point of each level give #1579's named hypothesis `CollarGradInjectivity`, through #1590's
-  cover of a level by caps.
+  cover of a level by caps. `collarGradInjectivity_of_vecLensCapCoercivity_flow` is the same with
+  the weight bound discharged for #1579's flow package.
 
 ## Choices
 
@@ -52,8 +55,10 @@ the data are #1579's `chordTransform`, verbatim.
 * `VecLensCapCoercivity` is NOT proved for any curved `g₁`. It is the Uhlmann–Vasy-type estimate
   for the weighted vector transform. For curved metrics, its proof would also have to choose the
   launch weight `L`, which is where the structure of `DΦ₂` enters.
-* `WeightBoundedOnChords` is a hypothesis. It follows from the continuity of `DΦ₂` in #1579's
-  `ConformalChordFlow` on a compact set of launches, but that step is not done here.
+* The weight bound is asked only on chords of bounded half-time `T ≤ T₀`. Without that cap it
+  can fail: `DΦ₂ p τ` grows with `τ` (already like `1 + τ` in the flat case), and a curved shell
+  may hold arbitrarily long unit geodesics. The chords of a cap have half-time at most
+  `(1 + d) R / √κ` by #1541's `chord_length_le`, which is the `T₀` used.
 
 ## References
 
@@ -132,10 +137,10 @@ def VecConeDataVanish (g : Form3D) (Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ) 
     ‖γ (-T)‖ = R → ‖γ T‖ = R → s ∈ Icc (-T) T → γ s ∈ lensCap x₀ d r η →
     InCapCone x₀ d r η κ (γ s) (γ' s) → chordTransform g DΦ₂ F γ γ' T = 0
 
-/-- A bound on the weight along every unit chord of the shell. -/
+/-- A bound on the weight along every unit chord of the shell of half-time at most `T₀`. -/
 def WeightBoundedOnChords (g : Form3D) (Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ) (DΦ₂ : Weight)
-    (r₀ R K : ℝ) : Prop :=
-  ∀ (γ γ' γ'' : ℝ → E3) (T : ℝ), IsUnitShellGeodesic3D g Dg γ γ' γ'' r₀ R T →
+    (r₀ R T₀ K : ℝ) : Prop :=
+  ∀ (γ γ' γ'' : ℝ → E3) (T : ℝ), IsUnitShellGeodesic3D g Dg γ γ' γ'' r₀ R T → T ≤ T₀ →
     ∀ s ∈ Icc (0 : ℝ) (2 * T), ‖DΦ₂ (γ (s - T), γ' (s - T)) (2 * T - s)‖ ≤ K
 
 section Layer
@@ -189,9 +194,10 @@ theorem norm_projP_le (hc₀ : 0 < c₀) (hC : 0 ≤ C) (hg : CollarMetricBounds
 
 /-- #1579's transform over one unit chord is bounded by the length of the chord. -/
 theorem norm_chordTransform_le (hc₀ : 0 < c₀) (hC : 0 ≤ C)
-    (hg : CollarMetricBounds g Dg r₀ R c₀ C M) (hK : WeightBoundedOnChords g Dg DΦ₂ r₀ R K)
+    {T₀ : ℝ} (hg : CollarMetricBounds g Dg r₀ R c₀ C M)
+    (hK : WeightBoundedOnChords g Dg DΦ₂ r₀ R T₀ K)
     {m : ℝ} (hF : ∀ z, ‖F z‖ ≤ m) {γ γ' γ'' : ℝ → E3} {T : ℝ}
-    (hγ : IsUnitShellGeodesic3D g Dg γ γ' γ'' r₀ R T) :
+    (hγ : IsUnitShellGeodesic3D g Dg γ γ' γ'' r₀ R T) (hT₀ : T ≤ T₀) :
     ‖chordTransform g DΦ₂ F γ γ' T‖ ≤ K * ((1 + 2 * √(C / c₀)) * m) * (2 * T) := by
   have hT := hγ.hτ
   rw [chordTransform]
@@ -200,7 +206,7 @@ theorem norm_chordTransform_le (hc₀ : 0 < c₀) (hC : 0 ≤ C)
   rw [uIoc_of_le (by linarith)] at hs
   have hs' : s ∈ Icc (0 : ℝ) (2 * T) := Ioc_subset_Icc_self hs
   have ht : s - T ∈ Icc (-T) T := ⟨by linarith [hs'.1], by linarith [hs'.2]⟩
-  have hD := hK γ γ' γ'' T hγ s hs'
+  have hD := hK γ γ' γ'' T hγ hT₀ s hs'
   have hP := norm_projP_le hc₀ hC hg (hγ.in_shell _ ht) (hγ.unit _ ht) (u := F (γ (s - T)))
   have hP' : ‖projP g (γ (s - T)) (γ' (s - T)) (F (γ (s - T)))‖ ≤ (1 + 2 * √(C / c₀)) * m :=
     hP.trans (mul_le_mul_of_nonneg_left (hF _) (by positivity))
@@ -213,7 +219,8 @@ theorem norm_chordTransform_le (hc₀ : 0 < c₀) (hC : 0 ≤ C)
 
 theorem norm_vecChordTransform_le (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M) (hd : 0 ≤ d)
     (hx : ‖x₀‖ = r) (hrR : r ≤ R) (hconv : 3 / (2 * c₀) * M * ((1 + d) * R) < 1)
-    (hg : CollarMetricBounds g Dg r₀ R c₀ C M) (hK : WeightBoundedOnChords g Dg DΦ₂ r₀ R K)
+    (hg : CollarMetricBounds g Dg r₀ R c₀ C M) (hK : WeightBoundedOnChords g Dg DΦ₂ r₀ R
+      ((1 + d) * R / √(convexConst c₀ C M ((1 + d) * R))) K)
     (hK0 : 0 ≤ K) {m : ℝ} (hF : ∀ z, ‖F z‖ ≤ m) :
     ‖vecChordTransform g Dg DΦ₂ r₀ R F z v‖ ≤
       K * ((1 + 2 * √(C / c₀)) * m) *
@@ -224,8 +231,8 @@ theorem norm_vecChordTransform_le (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M)
   split_ifs with h
   · obtain ⟨γ, γ', γ'', T, t₀, hγ, -, -, -, -, -, hI⟩ := h.choose_spec
     rw [hI]
-    refine (norm_chordTransform_le hc₀ hC.le hg hK hF hγ).trans ?_
     have hL := chord_length_le hc₀ hC hM hd hx hrR hconv hg (ofUnit hγ) (by linarith [hγ.hτ])
+    refine (norm_chordTransform_le hc₀ hC.le hg hK hF hγ (by linarith)).trans ?_
     exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
   · rw [norm_zero]; positivity
 
@@ -244,7 +251,8 @@ lemma vecChordTransform_eq_zero {κ : ℝ} (hz : z ∈ lensCap x₀ d r η)
 /-- **The lower face costs `O(1)`** for the weighted vector form: #1541's `abs_capForm_le`. -/
 theorem abs_vecCapForm_le (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M) (hd : 0 ≤ d)
     (hx : ‖x₀‖ = r) (hrR : r ≤ R) (hconv : 3 / (2 * c₀) * M * ((1 + d) * R) < 1)
-    (hg : CollarMetricBounds g Dg r₀ R c₀ C M) (hK : WeightBoundedOnChords g Dg DΦ₂ r₀ R K)
+    (hg : CollarMetricBounds g Dg r₀ R c₀ C M) (hK : WeightBoundedOnChords g Dg DΦ₂ r₀ R
+      ((1 + d) * R / √(convexConst c₀ C M ((1 + d) * R))) K)
     (hK0 : 0 ≤ K) {L : ℝ → E3 → Dir → (E3 × E3) →L[ℝ] E3} {S B h m : ℝ} (hh : 0 < h)
     (hL : ∀ h z w, ‖L h z w‖ ≤ B)
     (hLs : ∀ z ∈ lensCap x₀ d r η, ∀ w, L h z w ≠ 0 →
@@ -378,7 +386,8 @@ everywhere above the lower face `D = 0`. -/
 theorem vecLensCapInjectivity_of_coercivity (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M)
     (hg : CollarMetricBounds g Dg r₀ R c₀ C M) (hd : 0 ≤ d) (hx : ‖x₀‖ = r) (hrR : r ≤ R)
     (hconv : 3 / (2 * c₀) * M * ((1 + d) * R) < 1)
-    (hK : WeightBoundedOnChords g Dg DΦ₂ r₀ R K) (hK0 : 0 ≤ K)
+    (hK : WeightBoundedOnChords g Dg DΦ₂ r₀ R
+      ((1 + d) * R / √(convexConst c₀ C M ((1 + d) * R))) K) (hK0 : 0 ≤ K)
     (hco : VecLensCapCoercivity g Dg DΦ₂ r₀ R x₀ d r η) {F : E3 → E3} (hFm : Measurable F)
     {m : ℝ} (hFb : ∀ z, ‖F z‖ ≤ m) (hF0 : ∀ z ∉ lensCap x₀ d r η, F z = 0)
     (hI : VecConeDataVanish g Dg DΦ₂ r₀ R x₀ d r η (convexConst c₀ C M ((1 + d) * R)) F) :
@@ -478,8 +487,9 @@ lemma isUnitShellGeodesic3D_mono {γ γ' γ'' : ℝ → E3} {T : ℝ}
   ⟨hγ.hτ, fun t ht => ⟨h.trans (hγ.in_shell t ht).1, (hγ.in_shell t ht).2⟩, hγ.hasDeriv_γ,
     hγ.hasDeriv_γ', hγ.ode, hγ.unit⟩
 
-lemma weightBoundedOnChords_mono (hK : WeightBoundedOnChords g Dg DΦ₂ r₀ R K) (h : r₀ ≤ r₁) :
-    WeightBoundedOnChords g Dg DΦ₂ r₁ R K :=
+lemma weightBoundedOnChords_mono {T₀ : ℝ} (hK : WeightBoundedOnChords g Dg DΦ₂ r₀ R T₀ K)
+    (h : r₀ ≤ r₁) :
+    WeightBoundedOnChords g Dg DΦ₂ r₁ R T₀ K :=
   fun γ γ' γ'' T hγ => hK γ γ' γ'' T (isUnitShellGeodesic3D_mono hγ h)
 
 /-- A `C¹` function that vanishes outside `‖z‖ < r_c` has zero derivative there, also on
@@ -592,12 +602,44 @@ theorem capDepth_self_pos {p : E3} {d r η : ℝ} (hd : 0 ≤ d) (hp : ‖p‖ =
   have : 0 < η * (2 * (1 + d) * r - η) := mul_pos hη (by nlinarith)
   nlinarith
 
+/-- **The weight is bounded on chords of bounded length.** If `DΦ₂` is jointly continuous for
+times `τ ≥ 0`, it is bounded on the compact set of (shell point, `g`-unit vector, time in
+`[0, 2 T₀]`), so along every unit chord of half-time at most `T₀`. -/
+theorem weightBoundedOnChords_of_continuousOn (hc₀ : 0 < c₀)
+    (hg : CollarMetricBounds g Dg r₀ R c₀ C M)
+    (hD : ContinuousOn (fun q : (E3 × E3) × ℝ => DΦ₂ q.1 q.2) (univ ×ˢ Ici 0)) (T₀ : ℝ) :
+    ∃ K, 0 ≤ K ∧ WeightBoundedOnChords g Dg DΦ₂ r₀ R T₀ K := by
+  have hsc : IsCompact (outerShell3D r₀ R) :=
+    (isCompact_closedBall (0 : E3) R).of_isClosed_subset
+      ((isClosed_le continuous_const continuous_norm).inter
+        (isClosed_le continuous_norm continuous_const)) fun z hz => by simpa using hz.2
+  have hS : IsCompact ((outerShell3D r₀ R ×ˢ closedBall (0 : E3) √(1 / c₀)) ×ˢ
+      Icc (0 : ℝ) (2 * T₀)) :=
+    (hsc.prod (isCompact_closedBall _ _)).prod isCompact_Icc
+  obtain ⟨K, hK⟩ := hS.exists_bound_of_continuousOn
+    (hD.mono fun q hq => ⟨mem_univ _, hq.2.1⟩)
+  refine ⟨max K 0, le_max_right _ _, fun γ γ' γ'' T hγ hT s hs => ?_⟩
+  have ht : s - T ∈ Icc (-T) T := ⟨by linarith [hs.1], by linarith [hs.2]⟩
+  have hx := hγ.in_shell _ ht
+  have hv : ‖γ' (s - T)‖ ≤ √(1 / c₀) :=
+    Real.le_sqrt_of_sq_le (norm_sq_le_of_unit hc₀ hg hx (hγ.unit _ ht))
+  refine (hK ((γ (s - T), γ' (s - T)), 2 * T - s)
+    ⟨⟨hx, by simpa using hv⟩, by linarith [hs.2], by linarith [hs.1]⟩).trans (le_max_left _ _)
+
+/-- #1579's flow package bounds its weight on chords of bounded length. -/
+theorem weightBoundedOnChords_of_flow {g₂ : Form3D} {Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ}
+    (Fl : ConformalChordFlow g g₂ Dg Dg₂ r₀ R) (hc₀ : 0 < c₀)
+    (hg : CollarMetricBounds g Dg r₀ R c₀ C M) (T₀ : ℝ) :
+    ∃ K, 0 ≤ K ∧ WeightBoundedOnChords g Dg Fl.DΦ₂ r₀ R T₀ K :=
+  weightBoundedOnChords_of_continuousOn hc₀ hg Fl.cont_D.continuousOn T₀
+
 /-- **One cap.** Under the estimate on a cap at `p ∈ S_{r_c}`, of depth `η`, the `g`-gradient of a
 `C¹` function vanishing outside `‖z‖ < r_c`, with zero transform on the chords that stay above
 `r_c - η`, vanishes on the part of the cap of positive depth. -/
 theorem grad_eq_zero_of_vecLensCapCoercivity (hr₀ : 0 ≤ r₀) (hc₀ : 0 < c₀) (hC : 0 < C)
-    (hM : 0 ≤ M) (hg : CollarMetricBounds g Dg r₀ R c₀ C M)
-    (hK : WeightBoundedOnChords g Dg DΦ₂ r₀ R K) (hK0 : 0 ≤ K) {r_c d η : ℝ} {p : E3}
+    (hM : 0 ≤ M) (hg : CollarMetricBounds g Dg r₀ R c₀ C M) {r_c d η : ℝ} {p : E3}
+    (hK : WeightBoundedOnChords g Dg DΦ₂ r₀ R
+      ((1 + d) * R / √(convexConst c₀ C M ((1 + d) * R))) K) (hK0 : 0 ≤ K)
     (hrR : r_c ≤ R) (hd : 0 ≤ d) (hη0 : 0 < η) (hη : η ≤ r_c - r₀)
     (hconv : 3 / (2 * c₀) * M * ((1 + d) * R) < 1) (hp : ‖p‖ = r_c)
     (hco : VecLensCapCoercivity g Dg DΦ₂ (r_c - η) R p d r_c η) {f : E3 → ℝ} {w : E3 → E3}
@@ -689,7 +731,7 @@ weighted vector estimate `VecLensCapCoercivity` (with `DΦ₂` and `P_v` in its 
 cover of each level by caps is #1590's compactness argument; no depth uniform in `p` is needed. -/
 theorem collarGradInjectivity_of_vecLensCapCoercivity (hr₀ : 0 < r₀) (hc₀ : 0 < c₀) (hC : 0 < C)
     (hM : 0 ≤ M) (hg : CollarMetricBounds g Dg r₀ R c₀ C M)
-    (hK : WeightBoundedOnChords g Dg DΦ₂ r₀ R K) (hK0 : 0 ≤ K)
+    (hK : ∀ T₀, ∃ K, 0 ≤ K ∧ WeightBoundedOnChords g Dg DΦ₂ r₀ R T₀ K)
     (hcap : ∀ r_c ∈ Ioc r₀ R, ∀ p : E3, ‖p‖ = r_c → ∃ d η : ℝ, 0 ≤ d ∧ 0 < η ∧ η ≤ r_c - r₀ ∧
       3 / (2 * c₀) * M * ((1 + d) * R) < 1 ∧
       VecLensCapCoercivity g Dg DΦ₂ (r_c - η) R p d r_c η) :
@@ -714,10 +756,23 @@ theorem collarGradInjectivity_of_vecLensCapCoercivity (hr₀ : 0 < r₀) (hc₀ 
   have hle : η p ≤ δ' + ∑ q ∈ t, η q := by
     have := Finset.single_le_sum (fun q hq => (hη0 q (htS q hq)).le) hpt
     linarith
-  refine grad_eq_zero_of_vecLensCapCoercivity hr₀.le hc₀ hC hM hg hK hK0 hr.2 (hd p hpS)
+  obtain ⟨K, hK0, hKp⟩ := hK ((1 + d p) * R / √(convexConst c₀ C M ((1 + d p) * R)))
+  refine grad_eq_zero_of_vecLensCapCoercivity hr₀.le hc₀ hC hM hg hKp hK0 hr.2 (hd p hpS)
     (hη0 p hpS) (hη p hpS) (hconv p hpS) (by simpa using hpS) (hco p hpS) hf hf0 hw
     (fun γ γ' γ'' T hγ ha hb hin => hdata γ γ' γ'' T hγ ha hb fun s hs => ?_) x hxp hx2
   linarith [hin s hs]
+
+/-- **`CollarGradInjectivity` from estimates on caps, for #1579's flow.** The weight bound is
+discharged from the continuity of the flow package's `DΦ₂`. -/
+theorem collarGradInjectivity_of_vecLensCapCoercivity_flow {g₂ : Form3D}
+    {Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ} (Fl : ConformalChordFlow g g₂ Dg Dg₂ r₀ R) (hr₀ : 0 < r₀)
+    (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M) (hg : CollarMetricBounds g Dg r₀ R c₀ C M)
+    (hcap : ∀ r_c ∈ Ioc r₀ R, ∀ p : E3, ‖p‖ = r_c → ∃ d η : ℝ, 0 ≤ d ∧ 0 < η ∧ η ≤ r_c - r₀ ∧
+      3 / (2 * c₀) * M * ((1 + d) * R) < 1 ∧
+      VecLensCapCoercivity g Dg Fl.DΦ₂ (r_c - η) R p d r_c η) :
+    CollarGradInjectivity g Dg Fl.DΦ₂ r₀ R :=
+  collarGradInjectivity_of_vecLensCapCoercivity hr₀ hc₀ hC hM hg
+    (weightBoundedOnChords_of_flow Fl hc₀ hg) hcap
 
 end Glue
 
