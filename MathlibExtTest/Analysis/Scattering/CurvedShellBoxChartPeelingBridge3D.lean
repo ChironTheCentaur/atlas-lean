@@ -27,9 +27,17 @@ local notation "E3" => EuclideanSpace ℝ (Fin 3)
 example : ∀ z ∈ outerShell3D (1 / 2) 1, (fun _ : E3 => (0 : Fin 6 → ℝ)) z = 0 :=
   outer_shell_half_one_box_kernel_example_3D
 
-/-- The canonical parameters at `r = 3/4` are a chart straddling `S_{3/4}`. -/
-example : IsShellBoxAt (3 / 4 / 2) ((3 / 4) ^ 2) (3 / 4 / 2) (3 / 4) :=
-  isShellBoxAt_canonical (by norm_num)
+/-- The canonical parameters at `r = 3/4` over `r₀ = 1/2` are a chart straddling `S_{3/4}`. -/
+example : IsShellBoxAt (1 / 2) ((3 / 4) ^ 2 - (1 / 2) ^ 2) (1 / 2) (3 / 4) :=
+  isShellBoxAt_canonical (by norm_num) (by norm_num)
+
+/-- The canonical bump never looks into the core: on it `‖Φ y‖² ≥ r₀² + (3/4)(r² - r₀²) > r₀²`. -/
+example (b : OrthonormalBasis (Fin 3) ℝ E3) {y : Fin 3 → ℝ}
+    (hy : y ∈ closedBall canonicalCentre (π / 4)) :
+    (1 / 2 : ℝ) ^ 2 < ‖shellBoxPoint3D b (1 / 2) ((3 / 4) ^ 2 - (1 / 2) ^ 2) (1 / 2) y‖ ^ 2 := by
+  have := (canonical_bump_image_norm_sq (r₀ := 1 / 2) (r := 3 / 4) (by norm_num) (by norm_num) b
+    hy).1
+  nlinarith
 
 /-- The chart and its inverse at the canonical parameters. -/
 example (b : OrthonormalBasis (Fin 3) ℝ E3) :
@@ -41,8 +49,8 @@ example : ∀ z ∈ outerShell3D (1 / 2) 1, (fun _ : E3 => (0 : Fin 6 → ℝ)) 
   outer_shell_vanishing_of_box_vanishing (by norm_num) (by norm_num) continuousOn_const
     fun r hr _ x₀ hx₀ => by
       have hr0 : 0 < r := lt_trans (by norm_num) hr.1
-      exact ⟨canonicalShellBox3D hr0 hx₀, r / 2, r ^ 2, r / 2, shellBoxBump _,
-        canonicalShellBox3D_pole hr0 hx₀, isShellBoxAt_canonical hr0,
+      exact ⟨canonicalShellFrame3D hr0 hx₀, 1 / 2, r ^ 2 - (1 / 2) ^ 2, 1 / 2, shellBoxBump _,
+        canonicalShellFrame3D_pole hr0 hx₀, isShellBoxAt_canonical (by norm_num) hr.1,
         by funext y; simp [shellBoxPullback3D]⟩
 
 /-! ## Semantic controls -/
@@ -56,10 +64,11 @@ example (b : OrthonormalBasis (Fin 3) ℝ E3) :
   simp only [inner_b2_shellBoxPoint3D, inner_neg_right, b.inner_eq_one] at h1
   linarith [Real.sqrt_nonneg (shellBoxRadicand 1 1 1 (shellBoxCoord3D b 1 1 1 (-b 2)))]
 
-/-- Control S2: the box kernel oracle is not automatic: for a nonzero constant field it fails. -/
+/-- Control S2: box kernel data are not automatic: for a nonzero constant field they fail. -/
 example {x₀ : E3} (hx₀ : x₀ ∈ sphere (0 : E3) 1) :
-    ¬ IsBoxKernelOracle (canonicalPullback3D one_pos hx₀ fun _ => (1 : Fin 6 → ℝ)) :=
-  not_isBoxKernelOracle_const one_pos hx₀ one_ne_zero
+    ¬ IsBoxKernelData (canonicalPullback3D (r₀ := 1 / 2) (by norm_num) (by norm_num) hx₀
+      fun _ => (1 : Fin 6 → ℝ)) :=
+  not_isBoxKernelData_const (by norm_num) (by norm_num) hx₀ one_ne_zero
 
 /-! ## Structural negative controls -/
 
@@ -73,17 +82,18 @@ example (b : OrthonormalBasis (Fin 3) ℝ E3) {h : E3 → ℝ} {rc Lr L r : ℝ}
     have := ball_vanishing_of_box_vanishing b _hp _hV _hvan
   trivial
 
-/-- Control 2: the oracle gives `F = 0` only for `F` supported in the open box. -/
-example {F : (Fin 3 → ℝ) → Fin 6 → ℝ} (_hO : IsBoxKernelOracle F) (_hC4 : ContDiff ℝ 4 F) :
+/-- Control 2: box kernel data give `F = 0` only for `F` supported in the open box. -/
+example {F : (Fin 3 → ℝ) → Fin 6 → ℝ} (_hO : IsBoxKernelData F) (_hC4 : ContDiff ℝ 4 F) :
     True := by
   fail_if_success
-    have : F = 0 := eq_zero_of_isBoxKernelOracle _hO _hC4 (by assumption)
+    have : F = 0 := eq_zero_of_isBoxKernelData _hO _hC4 (by assumption)
   trivial
 
 /-- Control 3: the cutoff pullback is `C⁴` only for a bump supported inside the open box. -/
 example (b : OrthonormalBasis (Fin 3) ℝ E3) {rc Lr L : ℝ} (_hp : IsShellBoxParams rc Lr L)
     {c : Fin 3 → ℝ} (_χ : ContDiffBump c) {h : E3 → Fin 6 → ℝ}
-    (_hh : ∀ z ∈ shellBox3D b rc Lr L, ContDiffAt ℝ 4 h z) : True := by
+    (_hh : ∀ y ∈ closedBall c _χ.rOut, ContDiffAt ℝ 4 h (shellBoxPoint3D b rc Lr L y)) :
+    True := by
   fail_if_success
     have : ContDiff ℝ 4 (shellBoxPullback3D b rc Lr L _χ h) :=
       contDiff_shellBoxPullback3D b _hp _χ (by assumption) _hh
@@ -116,7 +126,14 @@ example {Ω : Type} [MeasurableSpace Ω] (μ : MeasureTheory.Measure Ω)
     [MeasureTheory.IsFiniteMeasure μ] (_T : ℝ → ((Fin 3 → ℝ) → Fin 6 → ℝ) → Ω → ℝ)
     {c₀ κ : ℝ} (_hc₀ : 0 < c₀) (_hκ : 0 ≤ κ) (_lam : ℕ → ℝ) : True := by
   fail_if_success
-    have := isBoxKernelOracle_of_gaussian μ _T _hc₀ _hκ _lam (by assumption)
+    have := isBoxKernelData_of_gaussian μ _T _hc₀ _hκ _lam (by assumption)
+  trivial
+
+/-- Control 7: the shell box lies above `rc` only on the open box (at `y₀ = 0` it touches `S_rc`). -/
+example (_b : OrthonormalBasis (Fin 3) ℝ E3) {rc Lr L : ℝ} (_hp : IsShellBoxParams rc Lr L)
+    {y : Fin 3 → ℝ} (_hy : y ∈ box3D) : True := by
+  fail_if_success
+    have := rc_lt_norm_shellBoxPoint3D _b _hp _hy
   trivial
 
 /-! ## Axiom guards -/
@@ -218,20 +235,20 @@ info: 'MathlibExt.Analysis.Scattering.CurvedShellBoxChartPeelingBridge3D.contDif
 #print axioms contDiff_shellBoxPullback3D
 
 /--
-info: 'MathlibExt.Analysis.Scattering.CurvedShellBoxChartPeelingBridge3D.eq_zero_of_isBoxKernelOracle' depends on axioms: [propext,
+info: 'MathlibExt.Analysis.Scattering.CurvedShellBoxChartPeelingBridge3D.eq_zero_of_isBoxKernelData' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms eq_zero_of_isBoxKernelOracle
+#print axioms eq_zero_of_isBoxKernelData
 
 /--
-info: 'MathlibExt.Analysis.Scattering.CurvedShellBoxChartPeelingBridge3D.isBoxKernelOracle_of_gaussian' depends on axioms: [propext,
+info: 'MathlibExt.Analysis.Scattering.CurvedShellBoxChartPeelingBridge3D.isBoxKernelData_of_gaussian' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms isBoxKernelOracle_of_gaussian
+#print axioms isBoxKernelData_of_gaussian
 
 /--
 info: 'MathlibExt.Analysis.Scattering.CurvedShellBoxChartPeelingBridge3D.isLocalVanishingStep_of_box_vanishing' depends on axioms: [propext,
@@ -274,20 +291,20 @@ info: 'MathlibExt.Analysis.Scattering.CurvedShellBoxChartPeelingBridge3D.outer_s
 #print axioms outer_shell_vanishing_of_canonical_box_kernels
 
 /--
-info: 'MathlibExt.Analysis.Scattering.CurvedShellBoxChartPeelingBridge3D.isBoxKernelOracle_of_evalOracle' depends on axioms: [propext,
+info: 'MathlibExt.Analysis.Scattering.CurvedShellBoxChartPeelingBridge3D.isBoxKernelData_of_evalOracle' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms isBoxKernelOracle_of_evalOracle
+#print axioms isBoxKernelData_of_evalOracle
 
 /--
-info: 'MathlibExt.Analysis.Scattering.CurvedShellBoxChartPeelingBridge3D.not_isBoxKernelOracle_const' depends on axioms: [propext,
+info: 'MathlibExt.Analysis.Scattering.CurvedShellBoxChartPeelingBridge3D.not_isBoxKernelData_const' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms not_isBoxKernelOracle_const
+#print axioms not_isBoxKernelData_const
 
 /--
 info: 'MathlibExt.Analysis.Scattering.CurvedShellBoxChartPeelingBridge3D.outer_shell_half_one_box_kernel_example_3D' depends on axioms: [propext,
@@ -296,3 +313,19 @@ info: 'MathlibExt.Analysis.Scattering.CurvedShellBoxChartPeelingBridge3D.outer_s
 -/
 #guard_msgs in
 #print axioms outer_shell_half_one_box_kernel_example_3D
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedShellBoxChartPeelingBridge3D.rc_lt_norm_shellBoxPoint3D' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms rc_lt_norm_shellBoxPoint3D
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedShellBoxChartPeelingBridge3D.canonical_bump_image_norm_sq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms canonical_bump_image_norm_sq
