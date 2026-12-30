@@ -15,11 +15,11 @@ public import MathlibExt.Analysis.Scattering.WeakDerivToFourierH1_3D
 a symmetric `R` with `‖R u‖ ≤ C₀ ‖u‖` whose output has weak coordinate derivatives bounded by
 `C₁ ‖u‖` satisfies `|⟨R f, f⟩| ≤ √(λ C₀² + 3 C₁² / 4) ∫ |𝓕 f|² / √(λ + π²|ξ|²)`. This file proves
 the same bound, with the same constant, on `L²(ℝ³; F)` for any complete complex inner product
-space `F`, and reads it for symmetric 2-tensor fields `h : ℝ³ → Sym²(ℂ³)`.
+space `F`, and states it on `ℂ⁶`, the Frobenius coordinates of `Sym²(ℂ³)`.
 
-The constant is the point: applying the scalar result to one component of `h` at a time gives
-the weak bound `C₁` for each of the six components and so only `√(λ C₀² + 18 C₁² / 4)`. The
-vector duality argument below tests against `F`-valued Schwartz functions and keeps `3 C₁² / 4`.
+The scalar result does not apply to a vector `R` directly (its components couple through blocks
+`R_ab`); the vector duality argument below tests against `F`-valued Schwartz functions and keeps
+the constant `3 C₁² / 4`.
 
 * `mulOp`, `fmul`: multiplication by a bounded measurable real `m`, and `𝓕⁻¹ m 𝓕`, on `L²(ℝ³; F)`
   (Mathlib's `Lp.fourierTransformₗᵢ` is vector-valued); `inner_fmul`, `fmul_fmul_eq_self`,
@@ -31,16 +31,18 @@ vector duality argument below tests against `F`-valued Schwartz functions and ke
 * `norm_inner_le_halfSobolev_of_weak` (headline, any `F`):
   `|⟨R f, f⟩| ≤ √(λ C₀² + 3 C₁² / 4) ∫ ‖𝓕 f(ξ)‖² / √(λ + π²|ξ|²)`;
 * `symVec`, `norm_symVec_sq`: the Frobenius isometry `Sym²(ℂ³) → ℂ⁶` (off-diagonal entries
-  weighted by `√2`), and `norm_inner_le_halfSobolev_tensor`: the headline for `F = ℂ⁶`, with
-  `‖𝓕 f(ξ)‖² = ‖𝓕 h(ξ)‖²_F` when `f = symVec ∘ h`;
+  weighted by `√2`), and `norm_inner_le_halfSobolev_tensor`: the headline for `F = ℂ⁶`;
 * `weak_bound_fmul`: Fourier multipliers meet the weak hypothesis (the twin instantiates the
   headline on `ℂ⁶`).
 
 ## Scope
 
 The remainder `R` is an abstract hypothesis here, exactly as in #1548: no tensor remainder of the
-BR-10 track is shown to satisfy it. Mathematics classical (Plancherel, Fourier multipliers,
-duality, density of Schwartz functions); first formalization of the vector-valued version.
+BR-10 track is shown to satisfy it. The tensor headline is stated on `ℂ⁶`-valued fields only; the
+identification with `Sym²(ℂ³)` is pointwise (`norm_symVec_sq`). Not formalized: `symVec` as a
+map into `𝓢(E3, ℂ⁶)`, its commuting with `𝓕`, the link to #1558's `TensorField` and
+`tensorPairing`, and `R` preserving `Sym²`. Mathematics classical (Plancherel, Fourier
+multipliers, duality, density of Schwartz functions); this is a vector-valued port of #1548.
 -/
 
 @[expose] public section
@@ -598,10 +600,10 @@ theorem norm_symVec_sq {H : Matrix (Fin 3) (Fin 3) ℂ} (hH : H.transpose = H) :
 theorem symVec_add (H K : Matrix (Fin 3) (Fin 3) ℂ) : symVec (H + K) = symVec H + symVec K := by
   ext i; fin_cases i <;> simp [symVec, mul_add]
 
-/-- **Headline for symmetric 2-tensor fields.** On `L²(ℝ³; ℂ⁶) ≅ L²(ℝ³; Sym²(ℂ³))` (via
-`symVec`, so that `‖f(x)‖ = ‖h(x)‖_F`), a symmetric `R` with `‖R u‖ ≤ C₀ ‖u‖` whose output has
-weak coordinate derivatives bounded by `C₁ ‖u‖` (tested on `ℂ⁶`-valued Schwartz functions)
-satisfies, for every Schwartz tensor field `f`,
+/-- **Headline on `ℂ⁶`, the Frobenius coordinates of `Sym²(ℂ³)`.** On `L²(ℝ³; ℂ⁶)` (pointwise
+`‖symVec H‖ = ‖H‖_F` for symmetric `H`, `norm_symVec_sq`), a symmetric `R` with
+`‖R u‖ ≤ C₀ ‖u‖` whose output has weak coordinate derivatives bounded by `C₁ ‖u‖` (tested on
+`ℂ⁶`-valued Schwartz functions) satisfies, for every Schwartz field `f`,
 `|⟨R f, f⟩| ≤ √(λ C₀² + 3 C₁² / 4) ∫ ‖𝓕 f(ξ)‖² / √(λ + π² |ξ|²)`. -/
 theorem norm_inner_le_halfSobolev_tensor {lam : ℝ} (hlam : 0 < lam)
     (R : Lp (α := E3) C6 2 →ₗ[ℂ] Lp (α := E3) C6 2)
