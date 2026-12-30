@@ -9,12 +9,68 @@ public import MathlibExt.Analysis.Scattering.NonlinearPseudolinearizationCollar3
 public import MathlibExt.Analysis.Scattering.CurvedGrazingGeodesicExistencePicard3D
 public import MathlibExt.Analysis.Scattering.OuterShellLocalToGlobalLayerPeeling3D
 
-/-! # TODO -/
+/-!
+# Conditional boundary rigidity of the outer shell in 3D (NC-17a)
+
+Two metrics on the shell `r₀ ≤ ‖z‖ ≤ R` that satisfy a convexity condition, share a normal gauge and
+have the same lens data for chords of the shell are equal there, **provided** the linearised
+problem for the known metric is Hölder stable in thin collars. Nothing is assumed in the core
+`‖z‖ < r₀`, and the difference of the metrics is not assumed small.
+
+## Main results
+
+* `sameCollarTravelTimes_of_lens`: lens data on `S_R`, with `g₂ = g₁` for `‖z‖ ≥ r_c`, gives equal
+  travel times for short rays between points of `S_{r_c}`. Uses existence of two-sided grazing
+  geodesics, uniqueness of geodesics (`ShellGeodesicOn.unique`) and radial convexity.
+* `collar_interpolation_order`: `‖Dh‖_∞ ≤ A ‖h‖_∞ ^ ((k - 1) / k)` from a `C^k` bound.
+* `conditional_outer_shell_rigidity_3D`: the rigidity theorem; no hypothesis below `r₀`.
+* `conditional_outer_shell_rigidity_pullback_3D`: the same up to a diffeomorphism fixing `S_R`;
+  `exists_diffeo_conditional_rigidity_conformal_3D` also constructs the diffeomorphism when the
+  known metric is radial and conformal (this one does have hypotheses in the core).
+* `euclid_linearCollarHolderStability_nonneg`: the stability hypothesis is a theorem for nonnegative
+  perturbations of the Euclidean metric, with `α = k / (k + 1)`;
+  `euclid_outer_shell_rigidity_of_ge_3D` is the resulting unconditional rigidity statement.
+
+## What is assumed
+
+`LinearCollarHolderStability g₁ …` is a statement about the known metric `g₁` alone: in collars of
+depth `δ`, every normal-gauge tensor `h` with a `C^k` bound satisfies `‖h‖_∞ ≤ K₀ B ^ α`, where `B`
+bounds its normalised `g₁`-ray integrals and `K₀` does not depend on `δ`. For all normal-gauge
+tensors it is the linear estimate behind the theorems of Uhlmann–Vasy and Stefanov–Uhlmann–Vasy, in
+a sup-norm form. It is not proved here for any metric, and the sup-norm form with `δ`-uniform `K₀`
+is not quoted from the literature. Heuristically `α < 1` is unavoidable, since a perturbation
+concentrated near the inner edge of the collar is seen only by short stretches of rays. The
+condition `k ≤ 2 (k - 1) α` then forces `k ≥ 3`.
+
+Two further hypotheses are results in the literature but are not derived here:
+
+* agreement of the `k`-jets of `g₁, g₂` on `S_R` (part of `HasShellExtension`). The jet theorem of
+  `NonRadialNonlinearJetRigidity3D` is not used, since its geodesics have equal exit times on both
+  sides, which generic metrics do not provide;
+* the normal gauge. It is constructed only for a radial conformal known metric.
+
+The data are lens data (endpoints, directions and lengths of chords that stay in the shell), not
+boundary distances.
+
+## References
+
+No mathematical novelty is claimed. The scheme is that of Stefanov, Uhlmann and Vasy.
+
+* P. Stefanov, G. Uhlmann, *Rigidity for metrics with the same lengths of geodesics*,
+  Math. Res. Lett. 5 (1998), 83–96.
+* G. Uhlmann, A. Vasy, *The inverse problem for the local geodesic ray transform*,
+  Invent. Math. 205 (2016), 83–120.
+* P. Stefanov, G. Uhlmann, A. Vasy, *Boundary rigidity with partial data*,
+  J. Amer. Math. Soc. 29 (2016), 299–332.
+* P. Stefanov, G. Uhlmann, A. Vasy, *Local and global boundary rigidity and the geodesic X-ray
+  transform in the normal gauge*, Ann. of Math. 194 (2021), 1–95.
+-/
 
 @[expose] public section
 
 open MeasureTheory Set Filter Topology
 open MathlibExt.Analysis.Scattering.NonRadialMetricGeodesicVariation3D
+open MathlibExt.Analysis.Scattering.BoundaryNormalSolenoidalGauge3D
 open MathlibExt.Analysis.Scattering.OuterShellSemigeodesicGauge3D
 open MathlibExt.Analysis.Scattering.NonConformalMetricFlowShooting3D
 open MathlibExt.Analysis.Scattering.NonlinearPseudolinearizationCollar3D
@@ -807,9 +863,10 @@ lemma unitShellGeodesic_congr {g G : Form3D} {Dg DG : E3 → E3 → E3 → E3 �
 
 /-- **Conditional lens rigidity of the outer shell (NC-17a).** Let `g₁, g₂` be Riemannian metrics
 on the shell `r₀ ≤ ‖z‖ ≤ R`, not necessarily radial or conformal, satisfying the convexity condition
-`(3 / (2 c₀)) M R < 1`, with matching `k`-jets on `S_R` (`hext`), in a common normal gauge (`hgauge`)
-and with the same lens data for chords of the shell (`hlens`). If the linearised problem for `g₁` is
-Hölder stable with exponent `α ≥ k / (2 (k - 1))` (`hstab`), then `g₂ = g₁` on the whole shell.
+`(3 / (2 c₀)) M R < 1`, with matching `k`-jets on `S_R` (`hext`), in a common normal gauge
+(`hgauge`) and with the same lens data for chords of the shell (`hlens`). If the linearised problem
+for `g₁` is Hölder stable with exponent `α ≥ k / (2 (k - 1))` (`hstab`), then `g₂ = g₁` on the whole
+shell.
 
 No smallness of `g₂ - g₁` is assumed, and nothing is assumed about the metrics in the core
 `‖z‖ < r₀`. The theorem is conditional: `hstab` with `𝓗 = Set.univ` is the linear stability estimate
@@ -1106,5 +1163,165 @@ theorem euclid_linearCollarHolderStability_nonneg {r₀ R : ℝ} (hr₀ : 0 < r�
           Real.rpow_one]
     _ ≤ (8 * A * r_c * B) ^ ((k : ℝ) / (k + 1)) := by gcongr
     _ = _ := Real.mul_rpow (by positivity) hB
+
+/-- **An unconditional case.** A metric on the shell that is at least the Euclidean one, has the
+Euclidean radial part `g₂(z, ·) = ⟪z, ·⟫`, the same `k`-jet on `S_R` (`k ≥ 3`) and the same lens
+data, is Euclidean. The stability hypothesis is discharged by
+`euclid_linearCollarHolderStability_nonneg`. -/
+theorem euclid_outer_shell_rigidity_of_ge_3D {g₂ : Form3D} {Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ}
+    {r₀ R c₀ C M K : ℝ} {k : ℕ} (hr₀ : 0 < r₀) (hrR : r₀ < R) (hc₀ : 0 < c₀) (hC : 0 < C)
+    (hM : 0 ≤ M) (hK0 : 0 ≤ K) (hconv : 3 / (2 * c₀) * M * R < 1) (hk : 3 ≤ k)
+    (hext : HasShellExtension euclid3D g₂ (fun _ _ _ => 0) Dg₂ r₀ R c₀ C M K k)
+    (hgauge : ∀ z ∈ outerShell3D r₀ R, ∀ w : E3, g₂ z z w = inner ℝ z w)
+    (hge : ∀ z ∈ outerShell3D r₀ R, ∀ v : E3, ‖v‖ ^ 2 ≤ g₂ z v v)
+    (hlens : SameShellLensData euclid3D g₂ (fun _ _ _ => 0) Dg₂ r₀ R) :
+    ∀ z ∈ outerShell3D r₀ R, ∀ u w : E3, g₂ z u w = inner ℝ u w := by
+  have hk3 : (3 : ℝ) ≤ k := by exact_mod_cast hk
+  have key := conditional_outer_shell_rigidity_3D (α := (k : ℝ) / (k + 1))
+    (𝓗 := nonnegTensors r₀ R) hr₀ hrR hc₀ hC hM hK0 hconv (by omega) (by positivity)
+    (by
+      rw [mul_div_assoc', le_div_iff₀ (by positivity)]
+      nlinarith) hext
+    (fun z hz w => by
+      rw [_root_.sub_apply, _root_.sub_apply, hgauge z hz w, euclid3D, innerSL_apply_apply,
+        sub_self])
+    (fun h hh z hz v => by
+      rw [hh z hz, _root_.sub_apply, _root_.sub_apply, euclid3D, innerSL_apply_apply,
+        real_inner_self_eq_norm_sq]
+      exact sub_nonneg.2 (hge z hz v)) hlens
+    (euclid_linearCollarHolderStability_nonneg hr₀ (by omega))
+  intro z hz u w
+  rw [key z hz, euclid3D, innerSL_apply_apply]
+
+/-! ## Non-vacuity -/
+
+/-- The hypotheses on the pair of metrics hold for the Euclidean metric against itself. -/
+theorem euclid_hypotheses {r₀ R : ℝ} (k : ℕ) :
+    HasShellExtension euclid3D euclid3D (fun _ _ _ => 0) (fun _ _ _ => 0) r₀ R 1 1 0 0 k ∧
+      SameShellLensData euclid3D euclid3D (fun _ _ _ => 0) (fun _ _ _ => 0) r₀ R := by
+  have hb : CollarMetricBounds euclid3D (fun _ _ _ => 0) r₀ R 1 1 0 := by
+    refine ⟨fun x _ u w => ?_, continuousOn_const, fun x _ a b => hasFDerivWithinAt_const _ _ _,
+      fun x _ w => ?_, fun x _ w => ?_, fun x _ u v w => by simp⟩
+    · rw [euclid3D, innerSL_apply_apply, innerSL_apply_apply, real_inner_comm]
+    · rw [euclid3D, innerSL_apply_apply, real_inner_self_eq_norm_sq, one_mul]
+    · rw [euclid3D, innerSL_apply_apply, real_inner_self_eq_norm_sq, one_mul]
+  have hl : DerivLipschitz (fun _ _ _ => 0) R 0 := fun x _ y _ a b d => by simp
+  refine ⟨⟨euclid3D, euclid3D, fun _ _ _ => 0, fun _ _ _ => 0, fun _ _ => ⟨rfl, rfl, rfl, rfl⟩,
+    hb, hb, hl, hl, ?_, fun _ _ => rfl⟩,
+    fun γ γ' γ'' T hγ _ _ => ⟨γ, γ', γ'', hγ, rfl, rfl, rfl, rfl⟩⟩
+  have h0 : (fun z => euclid3D z - euclid3D z) = fun _ => 0 := funext fun z => by
+    ext u w; exact sub_self (euclid3D z u w)
+  rw [h0]; exact contDiff_const
+
+section TangentialBump
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+
+/-- The inner product as a real bilinear form. -/
+def innerForm (V : Type*) [NormedAddCommGroup V] [InnerProductSpace ℝ V] : V →L[ℝ] V →L[ℝ] ℝ :=
+  innerSL ℝ
+
+lemma innerForm_apply (u w : V) : innerForm V u w = inner ℝ u w := innerSL_apply_apply ℝ u w
+
+/-- The tensor `χ(z) (‖z‖² I - z ⊗ z)`: for `χ ≥ 0` it is nonnegative, with zero radial part. -/
+def tangentialBump (χ : V → ℝ) (z : V) : V →L[ℝ] V →L[ℝ] ℝ :=
+  χ z • (‖z‖ ^ 2 • innerForm V - (innerForm V z).smulRight (innerForm V z))
+
+lemma tangentialBump_apply (χ : V → ℝ) (z u w : V) :
+    tangentialBump χ z u w = χ z * (‖z‖ ^ 2 * inner ℝ u w - inner ℝ z u * inner ℝ z w) := by
+  simp only [tangentialBump, _root_.smul_apply, _root_.sub_apply,
+    ContinuousLinearMap.smulRight_apply, innerForm_apply, smul_eq_mul]
+
+lemma tangentialBump_eq_zero {χ : V → ℝ} {z : V} (h : χ z = 0) : tangentialBump χ z = 0 := by
+  ext u w
+  rw [tangentialBump_apply, h, zero_mul]
+  rfl
+
+lemma contDiff_smul_sub {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {χ a : V → ℝ}
+    {S : V → F} {k : ℕ} (hχ : ContDiff ℝ k χ) (ha : ContDiff ℝ k a) (hS : ContDiff ℝ k S) (T : F) :
+    ContDiff ℝ k fun z => χ z • (a z • T - S z) :=
+  hχ.fun_smul ((ha.fun_smul contDiff_const).sub hS)
+
+lemma contDiff_tangentialBump {χ : V → ℝ} {k : ℕ} (h1 : ContDiff ℝ k χ) :
+    ContDiff ℝ k (tangentialBump χ) := by
+  have h2 : ContDiff ℝ k (fun z : V => ‖z‖ ^ 2) := contDiff_norm_sq ℝ
+  have h3 : ContDiff ℝ k (fun z : V => innerForm V z) := (innerForm V).contDiff
+  exact contDiff_smul_sub h1 h2 (h3.smulRight h3) (innerForm V)
+
+end TangentialBump
+
+/-- The class for which the stability hypothesis is proved contains nonzero perturbations at every
+radius: `euclid_linearCollarHolderStability_nonneg` is not a statement about `h = 0`. -/
+theorem exists_nonzero_nonneg_gauge_tensor {r₀ R r_c : ℝ} (hr₀ : 0 < r₀) (hr : r₀ < r_c) (k : ℕ)
+    (hk : 2 ≤ k) : ∃ h ∈ nonnegTensors r₀ R, (∃ Λ, IsNormalGaugeTensor h r₀ r_c k Λ) ∧
+      ∃ z ∈ outerShell3D r₀ r_c, h z ≠ 0 := by
+  let χ : ContDiffBump (0 : E3) := ⟨r₀, r_c, hr₀, hr⟩
+  have hχ0 : ∀ z : E3, r_c ≤ ‖z‖ → χ z = 0 := fun z hz =>
+    χ.zero_of_le_dist (by simpa [dist_zero_right] using hz)
+  have hreg : ContDiff ℝ k (tangentialBump χ) := contDiff_tangentialBump χ.contDiff
+  have hvan : ∀ z, r_c ≤ ‖z‖ → tangentialBump χ z = 0 := fun z hz =>
+    tangentialBump_eq_zero (hχ0 z hz)
+  obtain ⟨Λ, -, hΛ, -⟩ := exists_deriv_bounds hk hreg hvan
+  refine ⟨tangentialBump χ, fun z _ v => ?_, ⟨Λ, hreg, hvan, fun z _ u w => ?_, fun z _ w => ?_,
+    fun z _ => hΛ z⟩, EuclideanSpace.single 0 r₀, ⟨?_, ?_⟩, fun h0 => ?_⟩
+  · rw [tangentialBump_apply, real_inner_self_eq_norm_sq]
+    refine mul_nonneg χ.nonneg (sub_nonneg.2 ?_)
+    have h1 := abs_real_inner_le_norm z v
+    calc inner ℝ z v * inner ℝ z v = |inner ℝ z v| ^ 2 := by rw [sq_abs, sq]
+      _ ≤ (‖z‖ * ‖v‖) ^ 2 := by gcongr
+      _ = _ := by ring
+  · rw [tangentialBump_apply, tangentialBump_apply, real_inner_comm u w]; ring
+  · rw [tangentialBump_apply, real_inner_self_eq_norm_sq]; ring
+  · simp [abs_of_pos hr₀]
+  · simp [abs_of_pos hr₀, hr.le]
+  · have h1 := tangentialBump_apply χ (EuclideanSpace.single 0 r₀) (EuclideanSpace.single 1 1)
+      (EuclideanSpace.single 1 1)
+    have h2 : χ (EuclideanSpace.single 0 r₀) = 1 :=
+      χ.one_of_mem_closedBall (by simp [χ, abs_of_pos hr₀])
+    rw [h0, h2] at h1
+    simp [EuclideanSpace.inner_single_left, abs_of_pos hr₀] at h1
+    exact (pow_pos hr₀ 2).ne h1
+
+/-! ## Supplying the gauge: a radial conformal reference metric -/
+
+/-- **With the gauge constructed.** For a radial conformal reference `n(‖z‖)² I`, the
+boundary-normal map of `exists_exact_outer_shell_semigeodesic_diffeo_3D` supplies `ψ` fixing `S_R`
+pointwise, and the gauge hypothesis is discharged. The remaining hypotheses are on `ψ^* g`.
+
+This version is NOT free of core hypotheses: that construction asks `g` to be positive definite on
+the whole ball and uses the boundary-normal map down to radius `r₀ / 2`. -/
+theorem exists_diffeo_conditional_rigidity_conformal_3D {n : ℝ → ℝ} {r₀ R c₁ θ : ℝ} {g : Form3D}
+    {Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {Φ : E3 × ℝ → E3} {DΦ : E3 × ℝ → (E3 × ℝ) →L[ℝ] E3}
+    {Φ_t Φ_tt : E3 → ℝ → E3} {DΦ_t : E3 × ℝ → (E3 × ℝ) →L[ℝ] E3}
+    (hr₀ : 0 < r₀) (hrR : r₀ < R) (hc₁ : 0 < c₁) (hθ : 0 ≤ θ) (hθ1 : θ < 1)
+    (hn : ContinuousOn n (Icc (r₀ / 2) R)) (hn0 : ∀ r ∈ Icc (r₀ / 2) R, 0 < n r)
+    (hg_symm : ∀ z ∈ Metric.closedBall (0 : E3) R, ∀ u w : E3, g z u w = g z w u)
+    (hg_lo : ∀ z ∈ Metric.closedBall (0 : E3) R, ∀ w : E3, c₁ * ‖w‖ ^ 2 ≤ g z w w)
+    (hg_c : ContinuousOn g (Metric.closedBall 0 R))
+    (hg_d : ∀ z ∈ Metric.closedBall (0 : E3) R, ∀ u w : E3,
+      HasFDerivWithinAt (fun p => g p u w) (Dg z u w) (Metric.closedBall 0 R) z)
+    (hExp : IsBoundaryNormalExpMap3D g Dg R (radialTravelTime n R (r₀ / 2)) Φ DΦ Φ_t Φ_tt DΦ_t)
+    (hDF : ∀ z ∈ outerShell3D (r₀ / 2) R,
+      ‖smoothRadialStepCutoff (r₀ / 2) r₀ ‖z‖ •
+          (semigeodesicMapDeriv3D n R DΦ z - ContinuousLinearMap.id ℝ E3) +
+        (smoothRadialStepCutoffDeriv (r₀ / 2) r₀ ‖z‖ •
+          innerSL ℝ (‖z‖⁻¹ • z)).smulRight (semigeodesicMap3D n R Φ z - z)‖ ≤ θ) :
+    ∃ (ψ ψInv : E3 → E3) (Dψ : E3 → E3 →L[ℝ] E3),
+      (∀ z ∈ Metric.closedBall (0 : E3) R, HasFDerivWithinAt ψ (Dψ z) (Metric.closedBall 0 R) z) ∧
+      (∀ x ∈ Metric.sphere (0 : E3) R, ψ x = x ∧ ψInv x = x) ∧
+      ∀ (Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ) (c₀ C M K α : ℝ) (k : ℕ), 0 < c₀ → 0 < C → 0 ≤ M →
+        0 ≤ K → 3 / (2 * c₀) * M * R < 1 → 2 ≤ k → 0 < α → (k : ℝ) ≤ 2 * (k - 1) * α →
+        HasShellExtension (conformalMetric n) (pullbackMetric ψ Dψ g) Dg₁ Dg₂ r₀ R c₀ C M K k →
+        SameShellLensData (conformalMetric n) (pullbackMetric ψ Dψ g) Dg₁ Dg₂ r₀ R →
+        LinearCollarHolderStability (conformalMetric n) Dg₁ r₀ R k α Set.univ →
+        ∀ z ∈ outerShell3D r₀ R, ∀ u w : E3,
+          g (ψ z) (Dψ z u) (Dψ z w) = conformalMetric n z u w := by
+  obtain ⟨ψ, ψInv, Dψ, hψ, -, hfix, -, -, hrad⟩ :=
+    exists_exact_outer_shell_semigeodesic_diffeo_3D hr₀ hrR hc₁ hθ hθ1 hn hn0 hg_symm hg_lo hg_c
+      hg_d hExp hDF
+  refine ⟨ψ, ψInv, Dψ, fun z hz => (hψ z hz).2, hfix, ?_⟩
+  intro Dg₁ Dg₂ c₀ C M K α k hc₀ hC hM hK0 hconv hk hα hαk hext hlens hstab
+  exact conditional_outer_shell_rigidity_pullback_3D hr₀ hrR hc₀ hC hM hK0 hconv hk hα hαk hext
+    hrad hlens hstab
 
 end MathlibExt.Analysis.Scattering.OuterShellBoundaryRigidityConditional3D
