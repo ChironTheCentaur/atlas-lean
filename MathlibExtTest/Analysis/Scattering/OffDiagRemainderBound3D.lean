@@ -70,8 +70,8 @@ example : ∃ χ : E3 → ℝ, (∀ x ∈ closedBall (0 : E3) 1, χ x = 1) ∧ �
   obtain ⟨⟨c', h⟩, ⟨c₂', h₂⟩⟩ := offDiagAmplitude_cutAmp (χ := χ) (a := flatAmp) (z₀ := 0)
     (C₀ := 1) (C₁ := 2) (L := 3) (M := M) (by norm_num) zero_le_one zero_le_two hM hχ hχ1 hχ' hs
     fun p _ _ hp => flatAmp_spec hp
-  refine ⟨χ, h1, M, hM, h.op, h₂.op, _, rfl, fun u => (h.op_ae u).trans (Eventually.of_forall fun x => ?_),
-    offDiag_remainderBound h h₂⟩
+  refine ⟨χ, h1, M, hM, h.op, h₂.op, _, rfl,
+    fun u => (h.op_ae u).trans (Eventually.of_forall fun x => ?_), offDiag_remainderBound h h₂⟩
   refine integral_congr_ae (Eventually.of_forall fun y => ?_)
   by_cases hxy : x = y
   · simp [hxy]
