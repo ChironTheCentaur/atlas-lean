@@ -15,7 +15,9 @@ public import MathlibExt.Analysis.Scattering.LensCapCarlemanInjectivity3D
 integral `chordIntegral g Dg r₀ R F z (launch g z ω)` of `F` along the whole chord of the shell
 launched from `z` with the `g`-unit velocity in direction `ω ∈ S²` (`volume.toSphere`). This
 file identifies it, on a small ball around `z₀`, with the spatial kernel form of `#1556` and
-rung 1 (`#1566`):
+rung 1 (`#1566`). The identity is local: `F` lives in a small ball around `z₀`, of radius set
+by the inverse of `exp`; a cap-wide `F` needs a partition into such balls and the commutator of
+the localisation (as in `#1549`, `#1571`):
 
 * `shellGeodesic_eq_expMap`: when `Dg = metricDeriv g`, a shell chord (`ShellGeodesicOn`) is the
   geodesic of the family near its launch point, `γ t = exp_z(t v)` for `|t| < τ`, by the
@@ -26,15 +28,18 @@ rung 1 (`#1566`):
   half of each chord into a forward ray in the direction `-ω`;
 * `sheet_eq_kernel`: each half is a kernel integral over `exp_z(B_ρ)` (rung 1 and `#1556`);
 * `exists_capForm_eq_kernel`: the headline,
-  `capForm = ∫_{B(z₀,ρ')} e^{2D(z)/h} F(z) ∫_{exp_z(B_ρ')} (K⁺_h + K⁻_h)(z, y) F(y) dy dz`,
+  `capForm = ∫_{B(z₀,ρ')} e^{2D(z)/h} F(z) ∫_{exp_z(B_{2ρ'})} (K⁺_h + K⁻_h)(z, y) F(y) dy dz`,
   with `K^±_h = curvedKernel g φ (launchWeight g W^±_h) ψ` the kernels of the forward and
   backward sheets.
 
 ## Scope
 
-The no-return condition is a hypothesis (`NoReturnChords`), asked only for launches the weight
-sees (`W_h(z, ω) ≠ 0`); it holds when `F` is supported in a small ball and the chords leave it
-for good, which is a property of the metric (no conjugate or trapped returns) not proved here.
+The no-return condition is a hypothesis (`NoReturnChords`), asked only at points `z` with
+`F z ≠ 0` and for launches the weight sees (`W_h(z, ω) ≠ 0`). Its radius `2ρ'` covers the whole
+support `B(z₀, ρ')` of `F` seen from `z`, so it asks only that the chord does not come back to the
+support after leaving it: true for straight lines (the test file discharges it for the Euclidean
+metric with a nonzero `F` and `W_h ≡ 1`), a property of the metric (no trapped returns) in
+general, not proved here.
 The collar hypotheses of `#1541`'s `chordIntegral_eq` are carried as they are. The weight is
 frozen at the base point (`launchWeight g W^±_h` depends on `z` only through `g z`), so only
 measurability and a bound of `W_h z` in the direction are needed. The kernels carry the
@@ -610,16 +615,17 @@ theorem inner_capForm_eq_kernel (hF : IsGeodesicFamily g W C S δ T φ P) {ψ : 
       bwdWeight Wh (z, (ω : E3), s) * F (expMap g φ (z, s • unitLaunch g z ω)))]
 
 /-- **The cap form on a small ball is a kernel integral** (`BR-11a-5`, rung 2). For the geodesic
-family of a `C³` coercive metric there are `ψ` and `ρ > 0` such that for every `ρ' ≤ ρ`: if `F` is
-bounded, measurable and supported in `B(z₀, ρ')`, the slope weights `W_h` are bounded and
-measurable in the direction, the chords through `B(z₀, ρ')` do not return to the support of `F`
-(`NoReturnChords`), and the collar bounds of `chordIntegral_eq` hold with `Dg = metricDeriv g`,
-then `#1541`'s cap form is
-`∫_{B(z₀,ρ')} e^{2D(z)/h} F(z) (∫_{exp_z(B_ρ')} (K⁺_h + K⁻_h)(z, y) F(y) dy) dz`,
+family of a `C³` coercive metric there are `ψ` and `ρ > 0` such that for every `ρ' ≤ ρ / 2`: if `F`
+is bounded, measurable and supported in `B(z₀, ρ')`, the slope weights `W_h` are bounded and
+measurable in the direction, the chords from each `z` with `F z ≠ 0` do not come back to the support
+of `F` after time `2ρ'` (`NoReturnChords`, radius `2ρ'`, which contains the support of `F` seen
+from `z`), and the collar bounds of `chordIntegral_eq` hold with `Dg = metricDeriv g`, then
+`#1541`'s cap form is
+`∫_{B(z₀,ρ')} e^{2D(z)/h} F(z) (∫_{exp_z(B_{2ρ'})} (K⁺_h + K⁻_h)(z, y) F(y) dy) dz`,
 with `K^±_h` the kernels of the forward and backward sheets. -/
 theorem exists_capForm_eq_kernel (hF : IsGeodesicFamily g W C S δ T φ P) {z₀ : E3}
     (hz : (z₀, (0 : E3)) ∈ P) :
-    ∃ ψ : E3 × E3 → E3, ∃ ρ > 0, ∀ ρ' ∈ Ioc 0 ρ,
+    ∃ ψ : E3 × E3 → E3, ∃ ρ > 0, ∀ ρ' ∈ Ioc 0 (ρ / 2),
       ∀ {r₀ R c₀ C' M K : ℝ}, 0 < R → 0 < c₀ → 0 < C' → 0 ≤ M → 0 ≤ K →
       3 / (2 * c₀) * M * R < 1 → CollarMetricBounds g (metricDeriv g) r₀ R c₀ C' M →
       DerivLipschitz (metricDeriv g) R K → outerShell3D r₀ R ⊆ W →
@@ -627,12 +633,12 @@ theorem exists_capForm_eq_kernel (hF : IsGeodesicFamily g W C S δ T φ P) {z₀
       (∀ z, Measurable (Wc h z)) → (∀ z ω, |Wc h z ω| ≤ B) →
       ∀ (F : E3 → ℝ) (m : ℝ), Measurable F → (∀ y, |F y| ≤ m) →
       (∀ y ∉ ball z₀ ρ', F y = 0) →
-      (∀ z ∈ ball z₀ ρ', NoReturnChords g r₀ R (Wc h) F z ρ') →
+      (∀ z ∈ ball z₀ ρ', F z ≠ 0 → NoReturnChords g r₀ R (Wc h) F z (2 * ρ')) →
         capForm g (metricDeriv g) r₀ R x₀ d r η Wc h F =
           ∫ z in ball z₀ ρ', Real.exp (2 * capDepth x₀ d r η z / h) * F z *
-            ((∫ y in (fun w => expMap g φ (z, w)) '' ball (0 : E3) ρ',
+            ((∫ y in (fun w => expMap g φ (z, w)) '' ball (0 : E3) (2 * ρ'),
               curvedKernel g φ (launchWeight g (fwdWeight (Wc h))) ψ (z, y) * F y) +
-            ∫ y in (fun w => expMap g φ (z, w)) '' ball (0 : E3) ρ',
+            ∫ y in (fun w => expMap g φ (z, w)) '' ball (0 : E3) (2 * ρ'),
               curvedKernel g φ (launchWeight g (bwdWeight (Wc h))) ψ (z, y) * F y) := by
   obtain ⟨V, -, ψ, -, -, -, hψV, U, hU, hUV⟩ := hF.exists_expInv hz
   have hpos : ∀ᶠ p in 𝓝 (z₀, (0 : E3)), 0 < expJac g φ p := by
@@ -646,14 +652,16 @@ theorem exists_capForm_eq_kernel (hF : IsGeodesicFamily g W C S δ T φ P) {z₀
   refine integral_congr_ae (Eventually.of_forall fun z => ?_)
   by_cases hz' : z ∈ ball z₀ ρ'
   · rw [indicator_of_mem hz']
+    by_cases hF0 : F z = 0
+    · simp [hF0]
     simp only
     congr 1
-    refine inner_capForm_eq_kernel hF hρ'.1 (fun w hw => ?_) hR hc₀ hC hM hK0 hconv hg hK hshell
-      (hWm z) hWb hFm hFb (hNR z hz')
+    refine inner_capForm_eq_kernel hF (by linarith [hρ'.1]) (fun w hw => ?_) hR hc₀ hC hM hK0
+      hconv hg hK hshell (hWm z) hWb hFm hFb (hNR z hz' hF0)
     have hm : (z, w) ∈ ball (z₀, (0 : E3)) ρ := by
       rw [mem_ball, Prod.dist_eq, max_lt_iff]
-      exact ⟨(mem_ball.1 hz').trans_le hρ'.2,
-        by simpa using (mem_ball_zero_iff.1 hw).trans_le hρ'.2⟩
+      exact ⟨(mem_ball.1 hz').trans_le (by linarith [hρ'.2, hρ'.1]),
+        by simpa using (mem_ball_zero_iff.1 hw).trans_le (by linarith [hρ'.2])⟩
     exact ⟨(hball hm).2.2, (hball hm).2.1, (hUV _ (hball hm).1).2⟩
   · rw [indicator_of_notMem hz']
     simp [hFs z hz']
