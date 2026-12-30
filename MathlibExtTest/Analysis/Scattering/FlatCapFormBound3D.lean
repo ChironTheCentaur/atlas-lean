@@ -245,6 +245,14 @@ info: 'MathlibExt.Analysis.Scattering.FlatCapFormBound3D.exists_capForm_lower' d
 #print axioms exists_capForm_lower
 
 /--
+info: 'MathlibExt.Analysis.Scattering.FlatCapFormBound3D.capWeight_admissible' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms capWeight_admissible
+
+/--
 info: 'MathlibExt.Analysis.Scattering.FlatCapFormBound3D.hbox_of_capForm_lower' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]

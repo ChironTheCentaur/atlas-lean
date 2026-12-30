@@ -8,7 +8,7 @@ module
 public import MathlibExt.Analysis.Scattering.GlobalCapDuality3D
 
 /-!
-# The sharp form bound for a flat lens cap (BR-11g-7)
+# The half-derivative bound for the flat cap form (BR-11g-7)
 
 For the Euclidean metric, the cap form of `LensCapCarlemanInjectivity3D` controls the
 half-derivative norm `N_h = capHalfNorm` of the global cap chart, with no loss of powers of `h`:
@@ -37,15 +37,18 @@ so it does not control `N_h`; the half derivative comes from the integral over `
 * `exists_capForm_lower`: the bound for the cap form of the Euclidean metric.
 * `hbox_of_capForm_lower`: the hypothesis `hbox` of `lensCapCoercivity_of_boxes` for the Euclidean
   metric, for every partition.
-* `exists_capForm_dual_lower`: `κ h (∫ e^{D/h} F φ)² ≤ ‖φ‖²_{H¹} Q_h(F)`.
+* `capWeight_admissible`: the weight meets the hypotheses `hWB`, `hWS` of that theorem.
+* `exists_capForm_dual_lower`: `κ h (∫ e^{D/h} F φ)² ≤ ‖φ‖²_{H¹} Q_h(F)`. This uses the gain `h²`
+  of `exists_cap_duality`, which the hypothesis `hdual` of the patching theorem does not carry, so
+  the patching theorem itself returns `h³`.
 
 ## What is not proved
 
 * Only the Euclidean metric is treated. The splitting over `τ` uses that lines are straight and that
   the depth is quadratic along them.
 * The lens needs `d > 0` and `(1 - d²) r² < ((1 + d) r - η)²`, as in `GlobalCapDuality3D`.
-* No matching upper bound for the form is proved, so "sharp" refers to the scaling in `h` and the
-  order `-1/2` of the norm, both as in the frozen model, and is not a theorem here.
+* No upper bound for the form is proved, so optimality of the norm or of the power of `h` is not a
+  theorem here.
 * The defect bound, the summing bound and the integrability of `lensCapCoercivity_of_boxes` are not
   treated.
 
@@ -855,7 +858,7 @@ theorem capU_bound (hF : CapFn x₀ d r η F) (hh : 0 < h) (hx : ‖x₀‖ = r)
     gcongr
     exact hm _
 
-/-- **The sharp lower bound for the exact flat kernel form**: it controls `h⁴` times the half norm
+/-- **The lower bound for the exact flat kernel form**: it controls `h⁴` times the half norm
 in the global chart, with a constant independent of `h`. -/
 theorem exists_kernel_lower {ε c₀ : ℝ} {ψ g₁ g₂ g₃ : ℝ → ℝ}
     (H : GaussProfile ε (fun l => ψ l * Real.exp (-l ^ 2)) g₁ g₂ g₃)
@@ -944,7 +947,7 @@ open MathlibExt.Analysis.Scattering.NonConformalMetricFlowShooting3D
 
 variable {r₀ R r d η lam : ℝ} {x₀ : E3} {O : E3 ≃ₗᵢ[ℝ] E3}
 
-/-- **The sharp form bound for the Euclidean metric**: `κ N_h(F) ≤ h⁻³ Q_h(F)` for every bounded
+/-- **The form bound for the Euclidean metric**: `κ N_h(F) ≤ h⁻³ Q_h(F)` for every bounded
 `F` on the cap, with `κ` independent of `h` and `F`, for the norm `N_h = capHalfNorm` of the global
 chart and an admissible weight. -/
 theorem exists_capForm_lower (hR : 0 < R) (hrR : r ≤ R) (hr : 0 < r) (hx : ‖x₀‖ = r) (hd : 0 < d)
@@ -981,6 +984,16 @@ theorem exists_capForm_lower (hR : 0 < R) (hrR : r ≤ R) (hr : 0 < r) (hx : ‖
   calc _ = (h ^ 4)⁻¹ * (κ * h ^ 4 * capHalfNorm lam O x₀ d ((1 + d) * r - η) h F) := by field_simp
     _ ≤ (h ^ 4)⁻¹ * J := by gcongr
     _ = _ := by field_simp
+
+/-- The weight of `exists_capForm_lower` meets the hypotheses `hWB` and `hWS` of
+`lensCapCoercivity_of_boxes`, with bound `1`. -/
+theorem capWeight_admissible {S : ℝ} {ψ : ℝ → ℝ} (hψ : ∀ l, 0 ≤ ψ l ∧ ψ l ≤ 1)
+    (hS : ∀ l, S ≤ |l| → ψ l = 0) :
+    (∀ (h : ℝ) (z : E3) (w : Dir), |capWeight ψ x₀ d h z w| ≤ 1) ∧
+      ∀ h : ℝ, 0 < h → ∀ (z : E3) (w : Dir), capWeight ψ x₀ d h z w ≠ 0 →
+        inner ℝ (z + d • x₀) (launch euclidG z w) ^ 2 ≤ S ^ 2 * h :=
+  ⟨fun _ _ _ => abs_gaussCut_le (fun l => (hψ l).1) (fun l => (hψ l).2) _,
+    fun _ hh _ _ hw => capWeight_support hh hS hw⟩
 
 /-- **The hypothesis `hbox` of `lensCapCoercivity_of_boxes` for the Euclidean metric**, for any
 family of measurable cutoffs with `|χ| ≤ 1`, from the form bound. -/
