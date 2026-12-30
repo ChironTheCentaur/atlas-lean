@@ -33,6 +33,10 @@ an `OffDiagAmplitude` with explicit constants and `#1550`'s `H^{-1/2}` form boun
 
 ## Scope
 
+The constants are uniform in `h ∈ (0, 1]` and explicit in the box size `M`, not independent of it:
+on bent chords the cone parameter is `s ≈ 1 + (S + α₁ M)²` and the support radius `L ≳ M`, so the
+bound grows polynomially in `M` (and exponentially through `ConeAmp.mul` with the phase). It is used
+with `M` fixed first and then `h` small. `InCone` and every bound are in the scaled variable `ζ`.
 Abstract: the amplitude `b` is a hypothesis. Not here (BR-11d-2 Q2-Q5, released): which amplitude
 the curved cap form minus the curved-bend `launchOp` actually has, and its `h`-uniform bounds. The
 linear change of variables `y = Λ_h ζ` in the double integral (Jacobian `h²` in each variable) is
