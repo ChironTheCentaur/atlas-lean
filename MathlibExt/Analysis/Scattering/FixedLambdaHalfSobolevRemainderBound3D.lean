@@ -38,7 +38,12 @@ not decay along `ker Aᵀ × {0}`, so no `H¹` gain is expected there (not forma
 ## Scope
 
 Nothing here is about the curved operator: whether the curved-minus-frozen remainder satisfies
-`‖Λ R u‖ ≤ ε ‖u‖` with small `ε` is BR-9b-2b. Mathematics classical (iterated Cauchy–Schwarz /
+`‖Λ R u‖ ≤ ε ‖u‖` with small `ε` is BR-9b-2b. Symmetry of `R` is essential: without it the
+argument gives only `ε ‖f‖_{L²} ‖f‖_{H^{-1}}`. UV's conjugated operator need not be symmetric, so
+BR-9b-2b must show `R` is symmetric, or use `(R + R*) / 2`, which needs the bound for `R*` too. The `H^{-1/2}` norm
+here is `‖Λ^{-1/2} f‖` with `Λ = (λ² - Δ)^{1/2}`: it pairs with #1535's
+`AnisoAdm.aniso_normal_op_Hminushalf` (`λ ≥ 1`), and the remainder is absorbed when `ε` is below
+that lower-bound constant. Mathematics classical (iterated Cauchy–Schwarz /
 Heinz-type interpolation; X-ray normal operators are of order `-1`); first formalization here.
 -/
 
@@ -95,7 +100,7 @@ theorem norm_pow_two_pow_le (T : E →ₗ[𝕜] E) (hT : ∀ u v, ⟪T u, v⟫ =
           congr 2; rw [pow_succ]; omega
 
 /-- **Iterated Cauchy–Schwarz.** A symmetric `T` whose powers grow at most like `C ε ^ m M(u)`
-has operator norm at most `ε`. -/
+has operator norm at most `ε` (the elementary form of `‖T‖ = spectral radius` for symmetric `T`). -/
 theorem norm_apply_le_of_iterate (T : E →ₗ[𝕜] E) (hT : ∀ u v, ⟪T u, v⟫ = ⟪u, T v⟫)
     {ε C : ℝ} (hε : 0 ≤ ε) (M : E → ℝ) (hM : ∀ (m : ℕ) u, ‖(T ^ m) u‖ ≤ C * ε ^ m * M u) (u : E) :
     ‖T u‖ ≤ ε * ‖u‖ := by
