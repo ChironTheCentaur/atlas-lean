@@ -228,15 +228,15 @@ theorem abs_chart_le (hh : 0 < h) {T : ℝ} {p : E3} (hp : ‖p‖ ≤ T) (i : F
   unfold chartBound
   fin_cases i
   · simp only [chart]
-    show |p 0 / √h| ≤ _
+    change |p 0 / √h| ≤ _
     rw [abs_div, abs_of_pos hs]
     linarith [div_le_div_of_nonneg_right (hc 0) hs.le]
   · simp only [chart]
-    show |p 1 / √h| ≤ _
+    change |p 1 / √h| ≤ _
     rw [abs_div, abs_of_pos hs]
     linarith [div_le_div_of_nonneg_right (hc 1) hs.le]
   · simp only [chart]
-    show |(‖p‖ ^ 2 - c ^ 2) / (2 * h)| ≤ _
+    change |(‖p‖ ^ 2 - c ^ 2) / (2 * h)| ≤ _
     linarith
 
 theorem sum_gridChi_chart (hM : 0 < M) (hh : 0 < h) {T : ℝ} {p : E3} (hp : ‖p‖ ≤ T) :
