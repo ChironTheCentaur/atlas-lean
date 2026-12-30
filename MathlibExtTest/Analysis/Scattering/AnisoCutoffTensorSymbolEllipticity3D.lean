@@ -123,7 +123,7 @@ example : (!![1, 1; 0, 2] : Matrix (Fin 2) (Fin 2) ℝ).det ≠ 0 := by
 example (ξ : E3) {H : Matrix (Fin 3) (Fin 3) ℝ} (hH : H.IsSymm) :
     anisoConst 1 1 3 !![1, 1; 0, 2] / √(1 + π ^ 2 * ‖ξ‖ ^ 2) * frob H ≤
       anisoTensorForm 1 (fun θ => 2 + Real.cos θ) (gaussCutoff (by norm_num : (0 : ℝ) < 3))
-        !![1, 1; 0, 2] ξ H + mulVecSq H ξ / √(1 + ‖ξ‖ ^ 2) :=
+        !![1, 1; 0, 2] ξ H + mulVecSq H ξ / ((1 + ‖ξ‖ ^ 2) * √(1 + ‖ξ‖ ^ 2)) :=
   aniso_cutoff_tensor_symbol_augmented_lower one_pos (by fun_prop)
     one_pos (fun θ => by linarith [Real.neg_one_le_cos θ])
     (fun θ => by linarith [Real.cos_le_one θ]) (by simp [Matrix.det_fin_two]) hH ξ
@@ -136,5 +136,5 @@ example : 0 < anisoConst 1 1 3 !![1, 1; 0, 2] := anisoConst_pos one_pos one_pos 
 example : ¬ ∃ c > 0, ∀ (ξ : E3) (H : Matrix (Fin 3) (Fin 3) ℝ), H.IsSymm →
     c / √(1 + π ^ 2 * ‖ξ‖ ^ 2) * frob H ≤
       anisoTensorForm 1 (fun _ => 1) (fun s => Real.exp (-s ^ 2)) 0 ξ H +
-        mulVecSq H ξ / √(1 + ‖ξ‖ ^ 2) :=
+        mulVecSq H ξ / ((1 + ‖ξ‖ ^ 2) * √(1 + ‖ξ‖ ^ 2)) :=
   not_lower_of_zero_frame 1 one_pos _ _

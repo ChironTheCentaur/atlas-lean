@@ -27,8 +27,11 @@ quadratic form
 * `AnisoAdm.aniso_tensor_symbol_augmented_lower` (headline): for `κ` continuous with
   `0 < κ_min ≤ κ ≤ K`, `0 ≤ χ ≤ e^{-s²}` continuous with `χ = e^{-s²}` on `|s| ≤ 3`, and `A`
   INVERTIBLE, for every `ξ ∈ ℝ³` and every symmetric `H`,
-  `c / √(λ + π² ‖ξ‖²) · ‖H‖²_F ≤ Q(ξ, H) + ‖H ξ‖² / √(1 + ‖ξ‖²)`,
+  `c / √(λ + π² ‖ξ‖²) · ‖H‖²_F ≤ Q(ξ, H) + ‖H ξ‖² / (1 + ‖ξ‖²)^{3/2}`,
   `c = anisoConst λ κ_min K A > 0` explicit (`anisoConst_pos`).
+  The penalty weight `(1 + ‖ξ‖²)^{-3/2}` (written `(1 + ‖ξ‖²) * √(1 + ‖ξ‖²)`) is #1558's: the
+  penalty is then the symbol of `d^s M δ^s` with `M` of order `-3`, an operator of order `-1`
+  (Stefanov–Uhlmann–Vasy 2018, Prop. 3.3).
 * `aniso_cutoff_tensor_symbol_augmented_lower`: the same for the `C_c^∞` cut-off `gaussCutoff`
   with `S = 3` (support `[-6, 6]`). The threshold `S = 3` does not depend on `K`, `κ_min`, `A`.
 
@@ -605,12 +608,12 @@ theorem tanPart_le_conjM {A : Matrix (Fin 2) (Fin 2) ℝ} (hA : A.det ≠ 0)
 /-! ## Part 6: the headline -/
 
 /-- The constant of the anisotropic cut-off augmented bound, with `F = invConst A`,
-`G = 1 + ‖A‖²_F`: `min (√π / (583200 e⁷ √K F²)) (min (√(κ_min/K) √π / (259200 e⁷ F² √G)) m³)`,
+`G = 1 + ‖A‖²_F`: `min (√π / (583200 e⁷ √K F²)) (min (√(κ_min/K) √π / (259200 e⁷ F² √G)) (m³/2))`,
 `m = min 1 (√(λ κ_min) / (π √G))`. -/
 def anisoConst (lam κm K : ℝ) (A : Matrix (Fin 2) (Fin 2) ℝ) : ℝ :=
   min (√π / (583200 * Real.exp 7 * √K * invConst A ^ 2))
     (min (√(κm / K) * √π / (259200 * Real.exp 7 * invConst A ^ 2 * √(1 + frobSq A)))
-      (min 1 (√(lam * κm) / (π * √(1 + frobSq A))) ^ 3))
+      (min 1 (√(lam * κm) / (π * √(1 + frobSq A))) ^ 3 / 2))
 
 theorem frobSq_nonneg (A : Matrix (Fin 2) (Fin 2) ℝ) : 0 ≤ frobSq A := by
   unfold frobSq; positivity
@@ -628,7 +631,8 @@ theorem anisoConst_pos {lam κm K : ℝ} (hlam : 0 < lam) (hκm : 0 < κm) (hK :
   have hF : 0 < invConst A := one_pos.trans_le (one_le_invConst A)
   have hG : 0 < 1 + frobSq A := by linarith [frobSq_nonneg A]
   unfold anisoConst
-  refine lt_min (by positivity) (lt_min (by positivity) (pow_pos (lt_min one_pos ?_) 3))
+  refine lt_min (by positivity)
+    (lt_min (by positivity) (div_pos (pow_pos (lt_min one_pos ?_) 3) two_pos))
   positivity
 
 theorem low_eq {K F l e : ℝ} (hK : 0 < K) (hF : 0 < F) (hl : 0 < l) (he : 0 < e) (f : ℝ) :
@@ -662,7 +666,7 @@ theorem lower_of_low (hχ3 : ∀ s, |s| ≤ 3 → χ s = Real.exp (-s ^ 2))
     (hH : H.IsSymm) (ξ : E3)
     (hcase : π * ‖liftT A ξ‖ ≤ √(lam * κm)) :
     anisoConst lam κm K A / √(lam + π ^ 2 * ‖ξ‖ ^ 2) * frob H ≤
-      anisoTensorForm lam κ χ A ξ H + mulVecSq H ξ / √(1 + ‖ξ‖ ^ 2) := by
+      anisoTensorForm lam κ χ A ξ H + mulVecSq H ξ / ((1 + ‖ξ‖ ^ 2) * √(1 + ‖ξ‖ ^ 2)) := by
   have hlam := h.lam_pos
   have hκm := h.κm_pos
   have hK : 0 < K := hκm.trans_le h.κm_le_K
@@ -719,7 +723,7 @@ theorem lower_of_low (hχ3 : ∀ s, |s| ≤ 3 → χ s = Real.exp (-s ^ 2))
   have hN0 : 0 ≤ N := by positivity
   have hNM : N ≤ 2 * Mv := by rw [hN, hM]; nlinarith [sq_nonneg (bil H (b 2) (b 2))]
   have hQA0 : 0 ≤ QA := anisoTensorForm_nonneg h A ξ H
-  have hpen0 : 0 ≤ mulVecSq H ξ / √(1 + X ^ 2) := by rw [hmul]; positivity
+  have hpen0 : 0 ≤ mulVecSq H ξ / ((1 + X ^ 2) * √(1 + X ^ 2)) := by rw [hmul]; positivity
   have he7 : 0 < Real.exp 7 := Real.exp_pos 7
   -- low frequency for `ξ'`: window `ε = 1`, whole `‖H'‖²_F`
   have hεξ : π ^ 2 * X' ^ 2 * 1 ^ 2 ≤ lam * κm := by
@@ -753,7 +757,7 @@ theorem lower_of_high (hχ3 : ∀ s, |s| ≤ 3 → χ s = Real.exp (-s ^ 2))
     (hH : H.IsSymm) (ξ : E3)
     (hcase : √(lam * κm) < π * ‖liftT A ξ‖) :
     anisoConst lam κm K A / √(lam + π ^ 2 * ‖ξ‖ ^ 2) * frob H ≤
-      anisoTensorForm lam κ χ A ξ H + mulVecSq H ξ / √(1 + ‖ξ‖ ^ 2) := by
+      anisoTensorForm lam κ χ A ξ H + mulVecSq H ξ / ((1 + ‖ξ‖ ^ 2) * √(1 + ‖ξ‖ ^ 2)) := by
   have hlam := h.lam_pos
   have hκm := h.κm_pos
   have hK : 0 < K := hκm.trans_le h.κm_le_K
@@ -810,7 +814,7 @@ theorem lower_of_high (hχ3 : ∀ s, |s| ≤ 3 → χ s = Real.exp (-s ^ 2))
   have hN0 : 0 ≤ N := by positivity
   have hNM : N ≤ 2 * Mv := by rw [hN, hM]; nlinarith [sq_nonneg (bil H (b 2) (b 2))]
   have hQA0 : 0 ≤ QA := anisoTensorForm_nonneg h A ξ H
-  have hpen0 : 0 ≤ mulVecSq H ξ / √(1 + X ^ 2) := by rw [hmul]; positivity
+  have hpen0 : 0 ≤ mulVecSq H ξ / ((1 + X ^ 2) * √(1 + X ^ 2)) := by rw [hmul]; positivity
   have he7 : 0 < Real.exp 7 := Real.exp_pos 7
   -- high frequency for `ξ'`: window `ε = √(λκ_min) / (π ‖ξ'‖)`, penalty for the normal part
   have hX'pos : 0 < X' := by
@@ -878,22 +882,24 @@ theorem lower_of_high (hχ3 : ∀ s, |s| ≤ 3 → χ s = Real.exp (-s ^ 2))
     calc √(lam * κm) ≤ π * X' := hcase.le
       _ ≤ π * (√G * X) := mul_le_mul_of_nonneg_left hXX Real.pi_pos.le
       _ = X * (π * √G) := by ring
-  have hc3 : c ≤ m ^ 3 := (min_le_right _ _).trans (min_le_right _ _)
-  have hkey : 2 * m ^ 3 * √(1 + X ^ 2) ≤ π * X ^ 3 := penalty_key hm0 hm1 hmX
-  have hNpen : c / Wx * N ≤ mulVecSq H ξ / √(1 + X ^ 2) := by
-    have hs1 : 0 < √(1 + X ^ 2) := Real.sqrt_pos.2 (by positivity)
+  have hc3 : c ≤ m ^ 3 / 2 := (min_le_right _ _).trans (min_le_right _ _)
+  have hkey := penalty_key hm0 hm1 hmX
+  have hNpen : c / Wx * N ≤ mulVecSq H ξ / ((1 + X ^ 2) * √(1 + X ^ 2)) := by
+    obtain ⟨P, hP⟩ : ∃ P, P = (1 + X ^ 2) * √(1 + X ^ 2) := ⟨_, rfl⟩
+    rw [← hP] at hkey ⊢
+    have hs1 : 0 < P := by rw [hP]; positivity
     rw [hmul]
-    calc c / Wx * N ≤ m ^ 3 / (π * X) * N :=
+    calc c / Wx * N ≤ m ^ 3 / 2 / (π * X) * N :=
           mul_le_mul_of_nonneg_right (div_le_div₀ (by positivity) hc3 (by positivity) hπX) hN0
-      _ ≤ X ^ 2 / (2 * √(1 + X ^ 2)) * N := by
+      _ ≤ X ^ 2 / (2 * P) * N := by
           refine mul_le_mul_of_nonneg_right ?_ hN0
           rw [div_le_div_iff₀ (by positivity) (by positivity)]
-          calc m ^ 3 * (2 * √(1 + X ^ 2)) = 2 * m ^ 3 * √(1 + X ^ 2) := by ring
+          calc m ^ 3 / 2 * (2 * P) = m ^ 3 * P := by ring
             _ ≤ π * X ^ 3 := hkey
             _ = X ^ 2 * (π * X) := by ring
-      _ ≤ X ^ 2 / (2 * √(1 + X ^ 2)) * (2 * Mv) :=
+      _ ≤ X ^ 2 / (2 * P) * (2 * Mv) :=
           mul_le_mul_of_nonneg_left hNM (by positivity)
-      _ = X ^ 2 * Mv / √(1 + X ^ 2) := pen_eq hs1
+      _ = X ^ 2 * Mv / P := pen_eq hs1
   rw [hfrob]
   calc c / Wx * (T + N) = c / Wx * T + c / Wx * N := by ring
     _ ≤ _ := add_le_add hTQ hNpen
@@ -901,13 +907,13 @@ theorem lower_of_high (hχ3 : ∀ s, |s| ≤ 3 → χ s = Real.exp (-s ^ 2))
 /-- **BR-10d: augmented ellipticity of the anisotropic, compactly cut-off frozen 2-tensor
 symbol.** For `κ` with `0 < κ_min ≤ κ ≤ K`, a slope cut-off `0 ≤ χ ≤ e^{-s²}` equal to `e^{-s²}`
 on `|s| ≤ 3`, and an INVERTIBLE `2 × 2` frame `A`: for every `ξ ∈ ℝ³` and every symmetric `H`,
-`c / √(λ + π² ‖ξ‖²) · ‖H‖²_F ≤ ⟨σ₂^{A,κ,χ}(ξ) H, H⟩ + ‖H ξ‖² / √(1 + ‖ξ‖²)`,
+`c / √(λ + π² ‖ξ‖²) · ‖H‖²_F ≤ ⟨σ₂^{A,κ,χ}(ξ) H, H⟩ + ‖H ξ‖² / (1 + ‖ξ‖²)^{3/2}`,
 `c = anisoConst λ κ_min K A > 0`. -/
 theorem aniso_tensor_symbol_augmented_lower (hχ3 : ∀ s, |s| ≤ 3 → χ s = Real.exp (-s ^ 2))
     {A : Matrix (Fin 2) (Fin 2) ℝ} (hA : A.det ≠ 0) {H : Matrix (Fin 3) (Fin 3) ℝ}
     (hH : H.IsSymm) (ξ : E3) :
     anisoConst lam κm K A / √(lam + π ^ 2 * ‖ξ‖ ^ 2) * frob H ≤
-      anisoTensorForm lam κ χ A ξ H + mulVecSq H ξ / √(1 + ‖ξ‖ ^ 2) := by
+      anisoTensorForm lam κ χ A ξ H + mulVecSq H ξ / ((1 + ‖ξ‖ ^ 2) * √(1 + ‖ξ‖ ^ 2)) := by
   by_cases hcase : π * ‖liftT A ξ‖ ≤ √(lam * κm)
   · exact lower_of_low h hχ3 hA hH ξ hcase
   · exact lower_of_high h hχ3 hA hH ξ (not_le.1 hcase)
@@ -924,7 +930,7 @@ theorem aniso_cutoff_tensor_symbol_augmented_lower {lam κm K : ℝ} {κ : ℝ �
     (hH : H.IsSymm) (ξ : E3) :
     anisoConst lam κm K A / √(lam + π ^ 2 * ‖ξ‖ ^ 2) * frob H ≤
       anisoTensorForm lam κ (gaussCutoff (by norm_num : (0 : ℝ) < 3)) A ξ H +
-        mulVecSq H ξ / √(1 + ‖ξ‖ ^ 2) :=
+        mulVecSq H ξ / ((1 + ‖ξ‖ ^ 2) * √(1 + ‖ξ‖ ^ 2)) :=
   AnisoAdm.aniso_tensor_symbol_augmented_lower
     (anisoAdm_gaussCutoff hlam hκc hκm hlo hhi (by norm_num : (0 : ℝ) < 3))
     (fun _ hs => gaussCutoff_eq _ hs) hA hH ξ
@@ -947,7 +953,7 @@ augmented bound, even at `ξ = 0` (witness `H = e₀ ⊗ e₀`). -/
 theorem not_lower_of_zero_frame (lam : ℝ) (hlam : 0 < lam) (κ χ : ℝ → ℝ) :
     ¬ ∃ c > 0, ∀ (ξ : E3) (H : Matrix (Fin 3) (Fin 3) ℝ), H.IsSymm →
       c / √(lam + π ^ 2 * ‖ξ‖ ^ 2) * frob H ≤
-        anisoTensorForm lam κ χ 0 ξ H + mulVecSq H ξ / √(1 + ‖ξ‖ ^ 2) := by
+        anisoTensorForm lam κ χ 0 ξ H + mulVecSq H ξ / ((1 + ‖ξ‖ ^ 2) * √(1 + ‖ξ‖ ^ 2)) := by
   rintro ⟨c, hc, hall⟩
   set H : Matrix (Fin 3) (Fin 3) ℝ := Matrix.single 0 0 1 with hHdef
   have hs : H.IsSymm := by
