@@ -21,6 +21,9 @@ i.e. the `6 × 6` matrix `σ_2(ξ)` on `Sym²(ℝ³) ≅ ℝ⁶`, written as a b
 
 ## Main results
 * `tensorSymbol_self_nonneg`: `Q_λ(ξ; H, H) ≥ 0`.
+* `integrable_symbolIntegrand` / `tensorSymbol_eq_integral` / `tensorSymbol_one_pos`: the integrand
+  is absolutely integrable on `(0, 2π] × ℝ`, so `Q_λ` is a genuine integral (not Mathlib's junk `0`),
+  and `Q_λ(0; 1, 1) > 0`.
 * `tensorPair_symProd`: `⟨(ξ ⊙ w) D, D⟩ = ⟨D, ξ⟩ ⟨D, w⟩`.
 * `tensorSymbol_symProd_le`: **potential modes lose order.**
   `Q_λ(ξ; ξ ⊙ w, ξ ⊙ w) ≤ (4√2 √λ / e) ‖w‖²`
@@ -128,6 +131,143 @@ theorem frobSq_symProd_ge (ξ w : E3) : ‖ξ‖ ^ 2 * ‖w‖ ^ 2 / 2 ≤ frobS
 
 theorem norm_sq_lineDir (θ s : ℝ) : ‖lineDir θ s‖ ^ 2 = 1 + s ^ 2 := by
   rw [norm_sq_E3]; simp [lineDir]
+
+/-! ## The symbol integral is a genuine (absolutely convergent) integral -/
+
+/-- The integrand of `tensorSymbol`, as a function of `q = (θ, s)`. -/
+def symbolIntegrand (lam : ℝ) (ξ : E3) (H K : Matrix (Fin 3) (Fin 3) ℝ) (q : ℝ × ℝ) : ℝ :=
+  symbolWeight lam ξ q.1 q.2 * (tensorPair H (lineDir q.1 q.2) * tensorPair K (lineDir q.1 q.2))
+
+/-- The `(θ, s)` measure: `θ ∈ (0, 2π]`, `s ∈ ℝ`. -/
+def angleMeasure : Measure (ℝ × ℝ) := (volume.restrict (Set.Ioc (0 : ℝ) (2 * π))).prod volume
+
+theorem sq_apply_le_norm_sq (v : E3) (i : Fin 3) : v i ^ 2 ≤ ‖v‖ ^ 2 := by
+  have h0 := sq_nonneg (v 0); have h1 := sq_nonneg (v 1); have h2 := sq_nonneg (v 2)
+  rw [norm_sq_E3]
+  fin_cases i <;> simp <;> linarith
+
+theorem abs_tensorPair_le (H : Matrix (Fin 3) (Fin 3) ℝ) (v : E3) :
+    |tensorPair H v| ≤ (∑ i, ∑ j, |H i j|) * ‖v‖ ^ 2 := by
+  unfold tensorPair
+  rw [Finset.sum_mul]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
+  rw [Finset.sum_mul]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ => ?_)
+  rw [mul_assoc, abs_mul]
+  refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
+  have hi := sq_apply_le_norm_sq v i
+  have hj := sq_apply_le_norm_sq v j
+  rw [abs_le]
+  constructor <;> nlinarith [sq_nonneg (v i - v j), sq_nonneg (v i + v j)]
+
+theorem continuous_tensorPair (H : Matrix (Fin 3) (Fin 3) ℝ) :
+    Continuous fun v : E3 => tensorPair H v := by
+  have hc : ∀ i : Fin 3, Continuous fun v : E3 => v i := fun i => PiLp.continuous_apply 2 _ i
+  unfold tensorPair
+  fun_prop
+
+theorem continuous_symbolIntegrand (lam : ℝ) (ξ : E3) (H K : Matrix (Fin 3) (Fin 3) ℝ) :
+    Continuous (symbolIntegrand lam ξ H K) := by
+  unfold symbolIntegrand symbolWeight
+  have h1 : Continuous fun q : ℝ × ℝ => inner ℝ (lineDir q.1 q.2) ξ :=
+    continuous_lineDir.inner continuous_const
+  have h2 := (continuous_tensorPair H).comp continuous_lineDir
+  have h3 := (continuous_tensorPair K).comp continuous_lineDir
+  simp only [Function.comp_def] at h2 h3
+  fun_prop
+
+theorem one_add_sq_sq_mul_exp_le (s : ℝ) : (1 + s ^ 2) ^ 2 * Real.exp (-s ^ 2) ≤
+    16 * Real.exp (-(1 / 2) * s ^ 2) := by
+  have h1 : 1 + s ^ 2 / 4 ≤ Real.exp (s ^ 2 / 4) := by
+    have := Real.add_one_le_exp (s ^ 2 / 4); linarith
+  have h2 : (1 + s ^ 2) ^ 2 ≤ 16 * Real.exp (s ^ 2 / 2) := by
+    have h3 : (1 + s ^ 2) ^ 2 ≤ 16 * (1 + s ^ 2 / 4) ^ 2 := by nlinarith [sq_nonneg s]
+    have h4 : (1 + s ^ 2 / 4) ^ 2 ≤ Real.exp (s ^ 2 / 4) ^ 2 :=
+      pow_le_pow_left₀ (by positivity) h1 2
+    rw [← Real.exp_nat_mul] at h4
+    have h5 : ((2 : ℕ) : ℝ) * (s ^ 2 / 4) = s ^ 2 / 2 := by push_cast; ring
+    rw [h5] at h4
+    linarith
+  calc (1 + s ^ 2) ^ 2 * Real.exp (-s ^ 2) ≤ 16 * Real.exp (s ^ 2 / 2) * Real.exp (-s ^ 2) :=
+        mul_le_mul_of_nonneg_right h2 (by positivity)
+    _ = 16 * Real.exp (-(1 / 2) * s ^ 2) := by
+        rw [mul_assoc, ← Real.exp_add]; congr 2; ring
+
+/-- **The integrand is absolutely integrable** on `(0, 2π] × ℝ` for every `λ > 0`, `ξ`, `H`, `K`:
+`|integrand| ≤ 16 √(π/λ) ‖H‖₁ ‖K‖₁ e^{-s²/2}`. So `tensorSymbol` is not a junk value. -/
+theorem integrable_symbolIntegrand {lam : ℝ} (hlam : 0 < lam) (ξ : E3)
+    (H K : Matrix (Fin 3) (Fin 3) ℝ) : Integrable (symbolIntegrand lam ξ H K) angleMeasure := by
+  set a : ℝ := ∑ i, ∑ j, |H i j| with ha
+  set b : ℝ := ∑ i, ∑ j, |K i j| with hb
+  have ha0 : 0 ≤ a := Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ => abs_nonneg _
+  have hb0 : 0 ≤ b := Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ => abs_nonneg _
+  have h1 : Integrable (fun _ : ℝ => (16 * √(π / lam) * (a * b) : ℝ))
+      (volume.restrict (Set.Ioc (0 : ℝ) (2 * π))) := integrable_const _
+  have h2 : Integrable fun s : ℝ => Real.exp (-(1 / 2) * s ^ 2) :=
+    integrable_exp_neg_mul_sq (by norm_num)
+  refine (h1.mul_prod h2).mono' (continuous_symbolIntegrand lam ξ H K).aestronglyMeasurable
+    (Filter.Eventually.of_forall fun q => ?_)
+  have hH := abs_tensorPair_le H (lineDir q.1 q.2)
+  have hK := abs_tensorPair_le K (lineDir q.1 q.2)
+  rw [norm_sq_lineDir] at hH hK
+  have hexp : Real.exp (-π ^ 2 * inner ℝ (lineDir q.1 q.2) ξ ^ 2 / lam) ≤ 1 := by
+    rw [Real.exp_le_one_iff]
+    have : 0 ≤ π ^ 2 * inner ℝ (lineDir q.1 q.2) ξ ^ 2 / lam := by positivity
+    rw [neg_mul, neg_div]; linarith
+  have hs := one_add_sq_sq_mul_exp_le q.2
+  have hw0 := symbolWeight_nonneg lam ξ q.1 q.2
+  have hw : symbolWeight lam ξ q.1 q.2 ≤ √(π / lam) * Real.exp (-q.2 ^ 2) := by
+    unfold symbolWeight
+    calc Real.exp (-q.2 ^ 2) * (√(π / lam) * Real.exp (-π ^ 2 * inner ℝ (lineDir q.1 q.2) ξ ^ 2 /
+          lam)) ≤ Real.exp (-q.2 ^ 2) * (√(π / lam) * 1) := by gcongr
+      _ = _ := by ring
+  have hprod : |tensorPair H (lineDir q.1 q.2) * tensorPair K (lineDir q.1 q.2)| ≤
+      a * b * (1 + q.2 ^ 2) ^ 2 := by
+    rw [abs_mul]
+    calc |tensorPair H (lineDir q.1 q.2)| * |tensorPair K (lineDir q.1 q.2)|
+        ≤ (a * (1 + q.2 ^ 2)) * (b * (1 + q.2 ^ 2)) :=
+          mul_le_mul hH hK (abs_nonneg _) (by positivity)
+      _ = _ := by ring
+  rw [Real.norm_eq_abs]
+  unfold symbolIntegrand
+  rw [abs_mul, abs_of_nonneg hw0]
+  calc symbolWeight lam ξ q.1 q.2 *
+        |tensorPair H (lineDir q.1 q.2) * tensorPair K (lineDir q.1 q.2)|
+      ≤ (√(π / lam) * Real.exp (-q.2 ^ 2)) * (a * b * (1 + q.2 ^ 2) ^ 2) :=
+        mul_le_mul hw hprod (abs_nonneg _) (by positivity)
+    _ = √(π / lam) * (a * b) * ((1 + q.2 ^ 2) ^ 2 * Real.exp (-q.2 ^ 2)) := by ring
+    _ ≤ √(π / lam) * (a * b) * (16 * Real.exp (-(1 / 2) * q.2 ^ 2)) := by gcongr
+    _ = 16 * √(π / lam) * (a * b) * Real.exp (-(1 / 2) * q.2 ^ 2) := by ring
+
+/-- `tensorSymbol` is the absolutely convergent integral over `(0, 2π] × ℝ` (Fubini). -/
+theorem tensorSymbol_eq_integral {lam : ℝ} (hlam : 0 < lam) (ξ : E3)
+    (H K : Matrix (Fin 3) (Fin 3) ℝ) :
+    tensorSymbol lam ξ H K = ∫ q, symbolIntegrand lam ξ H K q ∂angleMeasure := by
+  unfold tensorSymbol angleMeasure
+  rw [intervalIntegral.integral_of_le (by positivity),
+    integral_prod _ (integrable_symbolIntegrand hlam ξ H K)]
+  rfl
+
+/-- **Non-vacuity:** at `ξ = 0`, `H = K = 1`, `Q_λ = ∫∫ e^{-s²} √(π/λ) (1 + s²)² ≥ 2π²/√λ > 0`.
+So `tensorSymbol` is not identically zero. -/
+theorem tensorSymbol_one_pos {lam : ℝ} (hlam : 0 < lam) :
+    0 < tensorSymbol lam 0 (1 : Matrix (Fin 3) (Fin 3) ℝ) 1 := by
+  rw [tensorSymbol_eq_integral hlam]
+  have hint := integrable_symbolIntegrand hlam 0 (1 : Matrix (Fin 3) (Fin 3) ℝ) 1
+  have hpos : ∀ q : ℝ × ℝ, 0 < symbolIntegrand lam 0 1 1 q := by
+    intro q
+    have hp : tensorPair (1 : Matrix (Fin 3) (Fin 3) ℝ) (lineDir q.1 q.2) = 1 + q.2 ^ 2 := by
+      rw [← norm_sq_lineDir q.1 q.2, norm_sq_E3]
+      simp [tensorPair, Fin.sum_univ_three, Matrix.one_apply]; ring
+    unfold symbolIntegrand symbolWeight
+    rw [hp]
+    have : 0 < √(π / lam) := Real.sqrt_pos.2 (by positivity)
+    positivity
+  rw [integral_pos_iff_support_of_nonneg (fun q => (hpos q).le) hint]
+  have hsupp : Function.support (symbolIntegrand lam 0 1 1) = Set.univ :=
+    Set.eq_univ_of_forall fun q => (hpos q).ne'
+  rw [hsupp, angleMeasure, ← Set.univ_prod_univ, Measure.prod_prod]
+  simp [Real.pi_pos]
 
 /-! ## Normal gauge -/
 

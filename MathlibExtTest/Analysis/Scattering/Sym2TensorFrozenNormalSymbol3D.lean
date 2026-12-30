@@ -16,6 +16,30 @@ open MathlibExt.Analysis.Scattering.FixedLambdaFrozenScalarNormalEllipticity3D
 open Real
 
 /--
+info: 'MathlibExt.Analysis.Scattering.Sym2TensorFrozenNormalSymbol3D.integrable_symbolIntegrand' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms integrable_symbolIntegrand
+
+/--
+info: 'MathlibExt.Analysis.Scattering.Sym2TensorFrozenNormalSymbol3D.tensorSymbol_eq_integral' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms tensorSymbol_eq_integral
+
+/--
+info: 'MathlibExt.Analysis.Scattering.Sym2TensorFrozenNormalSymbol3D.tensorSymbol_one_pos' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms tensorSymbol_one_pos
+
+/--
 info: 'MathlibExt.Analysis.Scattering.Sym2TensorFrozenNormalSymbol3D.tensorSymbol_self_nonneg' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
@@ -114,3 +138,6 @@ example : IsNormalGauge (symProd !₂[1, 0, 0] !₂[0, 1, 0]) ∧
     frobSq (symProd !₂[1, 0, 0] !₂[0, 1, 0]) ≠ 0 := by
   refine ⟨symProd_normalGauge (by simp) (by simp), ?_⟩
   simp [frobSq, symProd, Fin.sum_univ_three]
+
+/-- The symbol is genuinely positive somewhere (not a junk `0` integral). -/
+example : 0 < tensorSymbol 1 0 (1 : Matrix (Fin 3) (Fin 3) ℝ) 1 := tensorSymbol_one_pos one_pos
