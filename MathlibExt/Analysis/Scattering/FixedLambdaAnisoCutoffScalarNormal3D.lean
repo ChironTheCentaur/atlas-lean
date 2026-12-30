@@ -16,10 +16,12 @@ Lemmas 3.5–3.6) scalar argument, after the isotropic Gaussian model of
 `FixedLambdaFrozenScalarNormalEllipticity3D` (BR-9a). At ONE fixed `λ > 0` we consider
 `N f (z) = ∫_0^{2π} ∫_ℝ ∫_ℝ χ(s) e^{-λ κ(θ) t²} f (z + t (A (cos θ, sin θ), s)) dt ds dθ`
 with
-* an ANISOTROPIC quadratic weight `κ(θ)`, any continuous function with `0 < κ_min ≤ κ ≤ K`;
-* a general horizontal frame `A (cos θ, sin θ)`, `A` any real `2 × 2` matrix (the `g₀(x₀)`-unit
-  directions are a linear image of the circle); no non-degeneracy of `A` is needed for the lower
-  bound;
+* a general horizontal frame `A (cos θ, sin θ)`, `A` any real `2 × 2` matrix. UV's anisotropic
+  front face (`ν = α / z`, quadratic `α(Y) = (z / 2) |A⁻¹ Y|²`) is the case `A` invertible and `κ`
+  constant with `λ κ = z² / 4`: the UV anisotropy is carried by `A`. A degenerate `A` is outside
+  UV's setting; the constant below has no `det A`, so the bound holds for it too;
+* an angular weight `κ(θ)`, any continuous function with `0 < κ_min ≤ κ ≤ K`. A non-constant `κ`
+  with a `θ`-independent `χ` is NOT a UV front face for any `z`; it is an extra generalization;
 * a slope cut-off `χ`, any continuous `χ` with `0 ≤ χ ≤ e^{-s²}` and `χ = e^{-s²}` on `|s| ≤ S`,
   in particular the `C_c^∞` cut-off `gaussCutoff` supported in `[-2S, 2S]`.
 
@@ -44,9 +46,13 @@ Results, all for every `ξ ∈ ℝ³`, no pseudodifferential calculus:
 Still a FROZEN (translation-invariant, flat, straight-line) operator: `κ` and `A` are constants
 of the base point, as in UV's front-face model. The comparison with the true curved, conjugated
 operator (BR-9b-2) and the rigidity use (BR-9c) are not here. The cut-off error is controlled by
-comparison with the Gaussian model, so `χ` must agree with `e^{-s²}` on `|s| ≤ S`; UV's Lemma 3.6
-argument for a general compactly supported `χ` (positivity of the Fourier transform of
-`χ(s) e^{-…}`) is not reproduced. Mathematics known (UV 2016); first formalization of this stage.
+comparison with the Gaussian model, so `χ` must agree with `e^{-s²}` on `|s| ≤ S`. UV's Lemma 3.6
+argument is different and is not reproduced: the Fourier transform of their cut-offs `χ_n` is not
+pointwise positive, and they conclude by convergence `χ_n → e^{-s²}` in Schwartz space. The class
+here is another neighbourhood of the Gaussian. `aniso_cutoff_normal_op_elliptic` does prove the
+existence statement of Lemma 3.6 for the frozen model: some `χ ∈ C_c^∞` with `χ ≥ 0`, `χ(0) = 1`
+(`gaussCutoff`) gives an elliptic operator. Mathematics known (UV 2016); first formalization of this
+stage.
 -/
 
 @[expose] public section

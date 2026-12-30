@@ -142,25 +142,32 @@ info: 'MathlibExt.Analysis.Scattering.FixedLambdaAnisoCutoffScalarNormal3D.aniso
 example : gaussCutoff (S := 1) one_pos 2 = 0 ∧ 0 < Real.exp (-(2 : ℝ) ^ 2) :=
   ⟨gaussCutoff_eq_zero one_pos (by norm_num), Real.exp_pos _⟩
 
--- The explicit threshold is met by `S = 11` for `κ ≡ 1` (`K = κ_min = 1`).
-theorem threshold_eleven : √(2 * Real.log (6 * π * Real.exp 1 * 1 / 1)) ≤ 11 := by
+-- The explicit threshold `√(2 log (6 π e)) ≈ 2.81` is met by `S = 3` for `κ ≡ 1`
+-- (`K = κ_min = 1`).
+theorem threshold_three : √(2 * Real.log (6 * π * Real.exp 1 * 1 / 1)) ≤ 3 := by
   have hpi := Real.pi_lt_d2
   have he := Real.exp_one_lt_d9
+  have he' := Real.exp_one_gt_d9
   have hR : 0 < 6 * π * Real.exp 1 * 1 / 1 := by positivity
-  have hl := Real.log_le_sub_one_of_pos hR
-  rw [show (11 : ℝ) = √(11 ^ 2) by rw [Real.sqrt_sq (by norm_num)]]
-  refine Real.sqrt_le_sqrt ?_
-  nlinarith [Real.pi_pos, Real.exp_pos 1]
+  have hh : (3 / 2 : ℝ) ≤ Real.exp (1 / 2) := by linarith [Real.add_one_le_exp (1 / 2 : ℝ)]
+  have h92 : Real.exp (9 / 2) = Real.exp 1 ^ 4 * Real.exp (1 / 2) := by
+    rw [← Real.exp_nat_mul, ← Real.exp_add]; norm_num
+  have hlog : Real.log (6 * π * Real.exp 1 * 1 / 1) ≤ 9 / 2 := by
+    rw [Real.log_le_iff_le_exp hR, h92]
+    have h4 : (2.7182818283 : ℝ) ^ 4 ≤ Real.exp 1 ^ 4 := pow_le_pow_left₀ (by norm_num) he'.le 4
+    nlinarith [Real.exp_pos 1, Real.exp_pos (1 / 2 : ℝ)]
+  rw [show (3 : ℝ) = √(3 ^ 2) by rw [Real.sqrt_sq (by norm_num)]]
+  exact Real.sqrt_le_sqrt (by linarith)
 
--- The headline applies with every hypothesis discharged: `κ ≡ 1`, `A = 1`, `S = 11`, the
+-- The headline applies with every hypothesis discharged: `κ ≡ 1`, `A = 1`, `S = 3`, the
 -- `C_c^∞` cut-off, `λ = 1` (smoke test with `f = 0`).
 example : (∫ z, conj ((0 : 𝓢(E3, ℂ)) z) *
-    anisoNormalOp 1 (fun _ => 1) (gaussCutoff (S := 11) (by norm_num)) 1 (0 : 𝓢(E3, ℂ)) z).im = 0 :=
+    anisoNormalOp 1 (fun _ => 1) (gaussCutoff (S := 3) (by norm_num)) 1 (0 : 𝓢(E3, ℂ)) z).im = 0 :=
   (aniso_cutoff_normal_op_elliptic one_pos continuous_const one_pos (fun _ => le_rfl)
-    (fun _ => le_rfl) (by norm_num) threshold_eleven 1 0).1
+    (fun _ => le_rfl) (by norm_num) threshold_three 1 0).1
 
 -- The anisotropic hypotheses hold for a genuinely non-constant `κ(θ) = 2 + cos θ`.
-example : AnisoAdm 1 1 3 (fun θ => 2 + Real.cos θ) (gaussCutoff (S := 11) (by norm_num)) :=
+example : AnisoAdm 1 1 3 (fun θ => 2 + Real.cos θ) (gaussCutoff (S := 3) (by norm_num)) :=
   anisoAdm_gaussCutoff one_pos (by fun_prop) one_pos
     (fun θ => by linarith [Real.neg_one_le_cos θ]) (fun θ => by linarith [Real.cos_le_one θ])
     (by norm_num)
