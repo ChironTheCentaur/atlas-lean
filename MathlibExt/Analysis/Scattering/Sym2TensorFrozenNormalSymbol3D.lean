@@ -30,14 +30,17 @@ i.e. the `6 × 6` matrix `σ_2(ξ)` on `Sym²(ℝ³) ≅ ℝ⁶`, written as a b
   modes lie in the normal gauge at TANGENTIAL frequencies.
 * `not_uniform_order_neg_one_normalGauge` (headline): at any fixed `λ > 0` there is no `c > 0` with
   `c ‖H‖²_F / √(λ + π² ‖ξ‖²) ≤ Q_λ(ξ; H, H)` for all `ξ` and all symmetric `H` with `H e₃ = 0`.
-  This is why the normal gauge cannot give order `-1` ellipticity of the frozen 2-tensor symbol.
+  So ellipticity on the normal gauge cannot come from the frozen `N⁽²⁾_λ` alone; SUV reduce to
+  the solenoidal gauge instead, and do prove rigidity in the normal gauge that way.
 
 ## Scope
 Symbol level only. The fixed-`λ` symbol has NO exact potential kernel (the Gaussian `e^{-λt²}` is
 not `t`-invariant, so potential tensors are not annihilated); what fails is the ORDER on potential
 modes. NOT in this file: the operator identity `⟨h, N⁽²⁾_λ h⟩ = ∫ Q_λ(ξ; ĥ ξ, ĥ ξ)`, positive
 definiteness at each `ξ`, and solenoidal coercivity on `{H ξ = 0}` (open check
-`herglotz-d1/br10a/OPEN_CHECK.md`). Mathematics: Stefanov–Uhlmann–Vasy, arXiv 1702.03638.
+`herglotz-d1/br10a/OPEN_CHECK.md`). The proved constant `4√2` is not sharp: the computation gives
+`3√λ / e`. Mathematics: P. Stefanov, G. Uhlmann, A. Vasy, "Local and global boundary rigidity
+and the geodesic X-ray transform in the normal gauge", Ann. of Math. 194 (2021), arXiv 1702.03638.
 -/
 
 @[expose] public section
@@ -222,7 +225,7 @@ theorem symProd_integrand_le {lam : ℝ} (hlam : 0 < lam) (ξ w : E3) (θ s : �
 
 /-- **Potential modes lose order.** For every frequency `ξ` and every `w`,
 `Q_λ(ξ; ξ ⊙ w, ξ ⊙ w) ≤ (4√2 √λ / e) ‖w‖²`: bounded in `ξ`, although `‖ξ ⊙ w‖²_F` grows like
-`‖ξ‖²` (`frobSq_symProd_ge`). -/
+`‖ξ‖²` (`frobSq_symProd_ge`). The constant is not sharp (`3√λ / e` by direct computation). -/
 theorem tensorSymbol_symProd_le {lam : ℝ} (hlam : 0 < lam) (ξ w : E3) :
     tensorSymbol lam ξ (symProd ξ w) (symProd ξ w) ≤
       4 * √2 * √lam / Real.exp 1 * ‖w‖ ^ 2 := by
@@ -288,7 +291,8 @@ theorem tensorSymbol_symProd_mul_le {lam : ℝ} (hlam : 0 < lam) (ξ w : E3) :
 
 /-! ## The headline: no order `-1` ellipticity in the normal gauge -/
 
-/-- **BR-10a: the normal gauge fails for the frozen 2-tensor symbol.** At any fixed `λ > 0` there is
+/-- **BR-10a: no uniform order `-1` lower bound for the frozen 2-tensor symbol on the normal
+gauge.** At any fixed `λ > 0` there is
 no `c > 0` such that `c ‖H‖²_F / √(λ + π² ‖ξ‖²) ≤ Q_λ(ξ; H, H)` for every frequency `ξ` and every
 symmetric `H` in the normal gauge `H e₃ = 0`. Witness: `H = ξ ⊙ e₂` at `ξ = r e₁`, `r → ∞`. -/
 theorem not_uniform_order_neg_one_normalGauge {lam : ℝ} (hlam : 0 < lam) :
