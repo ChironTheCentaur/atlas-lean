@@ -779,4 +779,332 @@ theorem outer_shell_rigidity_of_extension {g₁ g₂ : Form3D}
   rw [norm_sub_rev] at h1
   linarith
 
+/-! ## Nothing is assumed in the core -/
+
+/-- The coefficients of `g₁, g₂` **on the shell** extend to coefficients on `ℝ³` with the stated
+bounds, and the extensions can be chosen equal for `‖z‖ ≥ R` with a difference of class `C^k`. This
+encodes regularity of `g₁, g₂` on the closed shell and agreement of their `k`-jets on `S_R`. The
+values of `g₁, g₂` in the core `‖z‖ < r₀` do not occur, and the extension need not be positive or
+free of trapping there. -/
+def HasShellExtension (g₁ g₂ : Form3D) (Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ)
+    (r₀ R c₀ C M K : ℝ) (k : ℕ) : Prop :=
+  ∃ (G₁ G₂ : Form3D) (DG₁ DG₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ),
+    (∀ z ∈ outerShell3D r₀ R, G₁ z = g₁ z ∧ G₂ z = g₂ z ∧ DG₁ z = Dg₁ z ∧ DG₂ z = Dg₂ z) ∧
+    CollarMetricBounds G₁ DG₁ r₀ R c₀ C M ∧ CollarMetricBounds G₂ DG₂ r₀ R c₀ C M ∧
+    DerivLipschitz DG₁ R K ∧ DerivLipschitz DG₂ R K ∧
+    (ContDiff ℝ k fun z => G₂ z - G₁ z) ∧ ∀ z, R ≤ ‖z‖ → G₂ z = G₁ z
+
+/-- Geodesics of the shell only see the metric on the shell. -/
+lemma unitShellGeodesic_congr {g G : Form3D} {Dg DG : E3 → E3 → E3 → E3 →L[ℝ] ℝ}
+    {γ γ' γ'' : ℝ → E3} {r₀ R T : ℝ}
+    (he : ∀ z ∈ outerShell3D r₀ R, G z = g z ∧ DG z = Dg z)
+    (h : IsUnitShellGeodesic3D g Dg γ γ' γ'' r₀ R T) :
+    IsUnitShellGeodesic3D G DG γ γ' γ'' r₀ R T := by
+  refine ⟨h.hτ, h.in_shell, h.hasDeriv_γ, h.hasDeriv_γ', fun t ht w => ?_, fun t ht => ?_⟩
+  · obtain ⟨h1, h2⟩ := he _ (h.in_shell t ht)
+    rw [h1, koszulForm, h2]; exact h.ode t ht w
+  · rw [(he _ (h.in_shell t ht)).1]; exact h.unit t ht
+
+/-- **Conditional lens rigidity of the outer shell (NC-17a).** Let `g₁, g₂` be Riemannian metrics
+on the shell `r₀ ≤ ‖z‖ ≤ R`, not necessarily radial or conformal, satisfying the convexity condition
+`(3 / (2 c₀)) M R < 1`, with matching `k`-jets on `S_R` (`hext`), in a common normal gauge (`hgauge`)
+and with the same lens data for chords of the shell (`hlens`). If the linearised problem for `g₁` is
+Hölder stable with exponent `α ≥ k / (2 (k - 1))` (`hstab`), then `g₂ = g₁` on the whole shell.
+
+No smallness of `g₂ - g₁` is assumed, and nothing is assumed about the metrics in the core
+`‖z‖ < r₀`. The theorem is conditional: `hstab` with `𝓗 = Set.univ` is the linear stability estimate
+of Stefanov–Uhlmann–Vasy type, which this library does not prove. -/
+theorem conditional_outer_shell_rigidity_3D {g₁ g₂ : Form3D}
+    {Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {r₀ R c₀ C M K α : ℝ} {k : ℕ} {𝓗 : Set Form3D}
+    (hr₀ : 0 < r₀) (hrR : r₀ < R) (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M) (hK0 : 0 ≤ K)
+    (hconv : 3 / (2 * c₀) * M * R < 1) (hk : 2 ≤ k) (hα : 0 < α)
+    (hαk : (k : ℝ) ≤ 2 * (k - 1) * α)
+    (hext : HasShellExtension g₁ g₂ Dg₁ Dg₂ r₀ R c₀ C M K k)
+    (hgauge : ∀ z ∈ outerShell3D r₀ R, ∀ w : E3, (g₂ z - g₁ z) z w = 0)
+    (h𝓗 : ∀ h : Form3D, (∀ z ∈ outerShell3D r₀ R, h z = g₂ z - g₁ z) → h ∈ 𝓗)
+    (hlens : SameShellLensData g₁ g₂ Dg₁ Dg₂ r₀ R)
+    (hstab : LinearCollarHolderStability g₁ Dg₁ r₀ R k α 𝓗) :
+    ∀ z ∈ outerShell3D r₀ R, g₂ z = g₁ z := by
+  obtain ⟨G₁, G₂, DG₁, DG₂, he, hG₁, hG₂, hL₁, hL₂, hreg, hout⟩ := hext
+  have key := outer_shell_rigidity_of_extension (𝓗 := 𝓗) (α := α) hr₀ hrR hc₀ hC hM hK0 hconv hk
+    hα hαk hG₁ hG₂ hL₁ hL₂ hreg hout
+    (fun z hz w => by rw [(he z hz).1, (he z hz).2.1]; exact hgauge z hz w)
+    (h𝓗 _ fun z hz => by rw [(he z hz).1, (he z hz).2.1])
+    (fun γ γ' γ'' T hγ h1 h2 => by
+      obtain ⟨η, η', η'', hη, h3⟩ := hlens γ γ' γ'' T
+        (unitShellGeodesic_congr (fun z hz => ⟨(he z hz).1.symm, (he z hz).2.2.1.symm⟩) hγ) h1 h2
+      exact ⟨η, η', η'',
+        unitShellGeodesic_congr (fun z hz => ⟨(he z hz).2.1, (he z hz).2.2.2⟩) hη, h3⟩)
+    (fun r_c hr Λ => by
+      obtain ⟨K₀, hK₀, δ₁, hδ₁, hst⟩ := hstab r_c hr Λ
+      refine ⟨K₀, hK₀, δ₁, hδ₁, fun δ hδ hδ' h hh hN B hB hray => hst δ hδ hδ' h hh hN B hB ?_⟩
+      intro γ γ' γ'' τ hγ
+      have he' : ∀ z ∈ outerShell3D r₀ r_c, G₁ z = g₁ z ∧ DG₁ z = Dg₁ z := fun z hz =>
+        have hz' : z ∈ outerShell3D r₀ R := ⟨hz.1, hz.2.trans hr.2⟩
+        ⟨(he z hz').1, (he z hz').2.2.1⟩
+      exact hray γ γ' γ'' τ ⟨unitShellGeodesic_congr he' hγ.toIsUnitShellGeodesic3D,
+        hγ.in_collar, hγ.bdry_pos, hγ.bdry_neg⟩)
+  intro z hz
+  rw [← (he z hz).1, ← (he z hz).2.1]
+  exact key z hz
+
+/-! ## Up to a boundary-fixing diffeomorphism -/
+
+/-- **Conditional rigidity up to a diffeomorphism.** The same statement for `ψ^* g`, where `ψ` fixes
+the sphere `S_R` pointwise and puts `g` in the gauge of `g₁`: on the shell `ψ` is an isometry from
+`g₁` to `g`. The hypotheses on the second metric are hypotheses on `ψ^* g`. -/
+theorem conditional_outer_shell_rigidity_pullback_3D {g₁ g : Form3D} {ψ : E3 → E3}
+    {Dψ : E3 → E3 →L[ℝ] E3} {Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {r₀ R c₀ C M K α : ℝ}
+    {k : ℕ} (hr₀ : 0 < r₀) (hrR : r₀ < R) (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M) (hK0 : 0 ≤ K)
+    (hconv : 3 / (2 * c₀) * M * R < 1) (hk : 2 ≤ k) (hα : 0 < α)
+    (hαk : (k : ℝ) ≤ 2 * (k - 1) * α)
+    (hext : HasShellExtension g₁ (pullbackMetric ψ Dψ g) Dg₁ Dg₂ r₀ R c₀ C M K k)
+    (hgauge : ∀ z ∈ outerShell3D r₀ R, ∀ w : E3, (pullbackMetric ψ Dψ g z - g₁ z) z w = 0)
+    (hlens : SameShellLensData g₁ (pullbackMetric ψ Dψ g) Dg₁ Dg₂ r₀ R)
+    (hstab : LinearCollarHolderStability g₁ Dg₁ r₀ R k α Set.univ) :
+    ∀ z ∈ outerShell3D r₀ R, ∀ u w : E3, g (ψ z) (Dψ z u) (Dψ z w) = g₁ z u w := by
+  intro z hz u w
+  have h := conditional_outer_shell_rigidity_3D hr₀ hrR hc₀ hC hM hK0 hconv hk hα hαk hext hgauge
+    (fun _ _ => mem_univ _) hlens hstab z hz
+  rw [← pullbackMetric_apply, h]
+
+/-! ## The stability hypothesis holds for nonnegative perturbations of the Euclidean metric -/
+
+/-- The Euclidean metric. -/
+def euclid3D : Form3D := fun _ => innerSL ℝ
+
+/-- Perturbations that are nonnegative on the shell. -/
+def nonnegTensors (r₀ R : ℝ) : Set Form3D :=
+  {h | ∀ z ∈ outerShell3D r₀ R, ∀ v : E3, 0 ≤ h z v v}
+
+/-- A symmetric nonnegative form is controlled by its quadratic form. -/
+lemma norm_le_of_quadratic_le {T : E3 →L[ℝ] E3 →L[ℝ] ℝ} (hs : ∀ u w, T u w = T w u)
+    (hp : ∀ v, 0 ≤ T v v) {N : ℝ} (hN : 0 ≤ N) (hq : ∀ v, T v v ≤ N * ‖v‖ ^ 2) : ‖T‖ ≤ N := by
+  refine ContinuousLinearMap.opNorm_le_bound₂ _ hN fun u w => ?_
+  -- normalise and polarise
+  rcases eq_or_ne u 0 with rfl | hu
+  · simp
+  rcases eq_or_ne w 0 with rfl | hw
+  · simp
+  have hu' : 0 < ‖u‖ := norm_pos_iff.2 hu
+  have hw' : 0 < ‖w‖ := norm_pos_iff.2 hw
+  have e : ∀ c : ℝ, 0 ≤ T u u + 2 * c * T u w + c ^ 2 * T w w := fun c => by
+    have h1 := hp (u + c • w)
+    simp only [map_add, map_smul, _root_.add_apply, _root_.smul_apply, smul_eq_mul] at h1
+    rw [hs w u] at h1
+    linarith
+  have h1 := e (‖u‖ / ‖w‖)
+  have h2 := e (-(‖u‖ / ‖w‖))
+  have h3 : (‖u‖ / ‖w‖) ^ 2 * T w w ≤ N * ‖u‖ ^ 2 := by
+    calc _ ≤ (‖u‖ / ‖w‖) ^ 2 * (N * ‖w‖ ^ 2) := by gcongr; exact hq w
+      _ = _ := by field_simp
+  have h4 := hq u
+  have h5 : ‖u‖ / ‖w‖ * |T u w| ≤ N * ‖u‖ ^ 2 := by
+    rcases abs_cases (T u w) with ⟨h6, -⟩ | ⟨h6, -⟩ <;> rw [h6] <;> nlinarith
+  rw [Real.norm_eq_abs]
+  have h6 : |T u w| = ‖w‖ / ‖u‖ * (‖u‖ / ‖w‖ * |T u w|) := by field_simp
+  rw [h6]
+  calc _ ≤ ‖w‖ / ‖u‖ * (N * ‖u‖ ^ 2) := by gcongr
+    _ = _ := by field_simp
+
+/-- A symmetric nonnegative form with `T(z, ·) = 0` has a unit direction orthogonal to `z` in which
+it is at least half its norm. -/
+lemma exists_tangential_direction {T : E3 →L[ℝ] E3 →L[ℝ] ℝ} (hs : ∀ u w, T u w = T w u)
+    (hp : ∀ v, 0 ≤ T v v) {z : E3} (hz : z ≠ 0) (hg : ∀ w, T z w = 0) (hT : 0 < ‖T‖) :
+    ∃ e : E3, ‖e‖ = 1 ∧ inner ℝ z e = 0 ∧ ‖T‖ / 2 ≤ T e e := by
+  obtain ⟨v, hv⟩ : ∃ v, ‖T‖ / 2 * ‖v‖ ^ 2 < T v v := by
+    by_contra hcon
+    push Not at hcon
+    linarith [norm_le_of_quadratic_le hs hp (by positivity) hcon]
+  set c := inner ℝ z v / ‖z‖ ^ 2 with hc
+  set p := v - c • z with hp'
+  have hzn : ‖z‖ ^ 2 ≠ 0 := by positivity
+  have ho : inner ℝ z p = 0 := by
+    rw [hp', inner_sub_right, inner_smul_right, real_inner_self_eq_norm_sq, hc,
+      div_mul_cancel₀ _ hzn, sub_self]
+  have hTp : T p p = T v v := by
+    have h1 : T v z = 0 := by rw [hs, hg]
+    simp only [hp', map_sub, map_smul, _root_.sub_apply, _root_.smul_apply, hg, h1, smul_eq_mul]
+    ring
+  have hpv : ‖p‖ ^ 2 ≤ ‖v‖ ^ 2 := by
+    have h1 : v = p + c • z := by rw [hp']; abel
+    have h2 : ‖v‖ ^ 2 = ‖p‖ ^ 2 + ‖c • z‖ ^ 2 := by
+      rw [h1, norm_add_sq_real, inner_smul_right, real_inner_comm, ho]; ring
+    rw [h2]; linarith [sq_nonneg ‖c • z‖]
+  have h3 : ‖T‖ / 2 * ‖p‖ ^ 2 < T p p := by
+    rw [hTp]; exact lt_of_le_of_lt (by gcongr) hv
+  have hp0 : 0 < ‖p‖ := by
+    refine norm_pos_iff.2 fun h => ?_
+    rw [h] at h3; simp at h3
+  refine ⟨‖p‖⁻¹ • p, ?_, ?_, ?_⟩
+  · rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hp0.ne']
+  · rw [inner_smul_right, ho, mul_zero]
+  · simp only [map_smul, _root_.smul_apply, smul_eq_mul]
+    rw [← mul_assoc, ← sq, inv_pow, inv_mul_eq_div, le_div_iff₀ (by positivity)]
+    exact h3.le
+
+/-- The straight chord `t ↦ z + t e`, tangent at `z`, is a collar ray of the Euclidean metric. -/
+lemma euclid_chord_isCollarRay {r₀ r_c δ : ℝ} {z e : E3} (he : ‖e‖ = 1) (ho : inner ℝ z e = 0)
+    (hr₀ : r₀ ≤ r_c - δ) (hz : r_c - δ ≤ ‖z‖) (hz' : ‖z‖ < r_c) :
+    IsCollarRay3D euclid3D (fun _ _ _ => 0) (fun t => z + t • e) (fun _ => e) (fun _ => 0)
+      r₀ r_c δ (√(r_c ^ 2 - ‖z‖ ^ 2)) := by
+  have hz0 := norm_nonneg z
+  have hrc : 0 ≤ r_c := hz0.trans hz'.le
+  have hpos : 0 < r_c ^ 2 - ‖z‖ ^ 2 := by nlinarith
+  have hn : ∀ t : ℝ, ‖z + t • e‖ ^ 2 = ‖z‖ ^ 2 + t ^ 2 := fun t => by
+    rw [norm_add_sq_real, inner_smul_right, ho, norm_smul, he, Real.norm_eq_abs, mul_one, sq_abs]
+    ring
+  have hlo : ∀ t : ℝ, ‖z‖ ≤ ‖z + t • e‖ := fun t =>
+    le_of_sq_le_sq (by rw [hn]; linarith [sq_nonneg t]) (norm_nonneg _)
+  have hhi : ∀ t ∈ Icc (-√(r_c ^ 2 - ‖z‖ ^ 2)) (√(r_c ^ 2 - ‖z‖ ^ 2)), ‖z + t • e‖ ≤ r_c :=
+    fun t ht => le_of_sq_le_sq (by
+      have h1 := sq_le_sq' ht.1 ht.2
+      rw [Real.sq_sqrt hpos.le] at h1
+      rw [hn]; linarith) hrc
+  have hend : ∀ t : ℝ, t ^ 2 = r_c ^ 2 - ‖z‖ ^ 2 → ‖z + t • e‖ = r_c := fun t ht => by
+    rw [← sq_eq_sq₀ (norm_nonneg _) hrc, hn, ht]; ring
+  refine ⟨⟨Real.sqrt_pos.2 hpos, fun t ht => ⟨hr₀.trans (hz.trans (hlo t)), hhi t ht⟩,
+    fun t _ => ?_, fun t _ => hasDerivWithinAt_const _ _ _, fun t _ w => ?_, fun t _ => ?_⟩,
+    fun t _ => hz.trans (hlo t), hend _ (Real.sq_sqrt hpos.le),
+    hend _ (by rw [neg_sq, Real.sq_sqrt hpos.le])⟩
+  · have h1 := ((hasDerivAt_id t).smul_const e).const_add z
+    rw [one_smul] at h1
+    exact h1.hasDerivWithinAt
+  · simp [koszulForm]
+  · rw [euclid3D, innerSL_apply_apply, real_inner_self_eq_norm_sq, he, one_pow]
+
+lemma continuous_norm_field {F : Type*} [NormedAddCommGroup F] {h : E3 → F}
+    (hh : Continuous h) : Continuous fun z => ‖h z‖ := hh.norm
+
+lemma form_norm_eq_zero {T : E3 →L[ℝ] E3 →L[ℝ] ℝ} (hT : T = 0) : ‖T‖ = 0 := by
+  rw [hT]; exact ContinuousLinearMap.opNorm_zero
+
+/-- Mean value bound along a unit direction. -/
+lemma field_lipschitz_along {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {h : E3 → F}
+    (hh : Differentiable ℝ h) {z e : E3} (he : ‖e‖ = 1) {D τ : ℝ} (hτ : 0 ≤ τ)
+    (hD : ∀ s ∈ Icc (-τ) τ, norm₁ h (z + s • e) ≤ D) {t : ℝ} (ht : t ∈ Icc (-τ) τ) :
+    ‖h (z + t • e) - h z‖ ≤ D * |t| := by
+  have hline : ∀ s : ℝ, HasDerivAt (fun s : ℝ => z + s • e) e s := fun s => by
+    have h1 := ((hasDerivAt_id s).smul_const e).const_add z
+    rwa [one_smul] at h1
+  have h1 := (convex_Icc (-τ) τ).norm_image_sub_le_of_norm_hasDerivWithin_le
+    (f := fun t : ℝ => h (z + t • e)) (C := D) (f' := fun t => fderiv ℝ h (z + t • e) e)
+    (fun s _ => ((hh _).hasFDerivAt.comp_hasDerivAt s (hline s)).hasDerivWithinAt)
+    (fun s hs => (norm_fderiv_apply_le h _ e).trans (by rw [he, mul_one]; exact hD s hs))
+    (show (0 : ℝ) ∈ Icc (-τ) τ from ⟨by linarith, hτ⟩) ht
+  rwa [sub_zero, Real.norm_eq_abs, zero_smul, add_zero] at h1
+
+/-- **The stability hypothesis is a theorem for nonnegative perturbations of the Euclidean metric**,
+with exponent `α = k / (k + 1)`. If the integral of `h ≥ 0` over a chord is small, then so is `h` at
+the touching point, since `h` cannot drop faster than its derivative allows. -/
+theorem euclid_linearCollarHolderStability_nonneg {r₀ R : ℝ} (hr₀ : 0 < r₀) {k : ℕ}
+    (hk : 1 ≤ k) :
+    LinearCollarHolderStability euclid3D (fun _ _ _ => 0) r₀ R k ((k : ℝ) / (k + 1))
+      (nonnegTensors r₀ R) := by
+  intro r_c hrc Λ
+  have hr : 0 < r_c := hr₀.trans hrc.1
+  have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
+  obtain ⟨A, hA, hint⟩ := collar_interpolation_order hk Λ
+  refine ⟨(8 * A * r_c) ^ ((k : ℝ) / (k + 1)), by positivity, (r_c - r₀) / 2,
+    by linarith [hrc.1], ?_⟩
+  intro δ hδ hδ' h hh hN B hB hray z hz hz'
+  have hcol : r₀ ≤ r_c - δ := by linarith [hrc.1]
+  -- the maximum of `‖h‖` in the collar
+  have hcpt : IsCompact (Metric.closedBall (0 : E3) r_c ∩ {z | r_c - δ ≤ ‖z‖}) :=
+    (isCompact_closedBall _ _).inter_right (isClosed_le continuous_const continuous_norm)
+  obtain ⟨z₀, hz₀, hmax⟩ := hcpt.exists_isMaxOn ⟨z, by simpa using hz', hz⟩
+    (continuous_norm_field hN.contDiff.continuous).continuousOn
+  set H := ‖h z₀‖ with hH
+  have hzH : ‖h z‖ ≤ H := hmax ⟨by simpa using hz', hz⟩
+  refine hzH.trans ?_
+  have hz₀r : ‖z₀‖ ≤ r_c := by simpa using hz₀.1
+  rcases (norm_nonneg (h z₀)).eq_or_lt with h0 | h0
+  · rw [hH, ← h0]; positivity
+  have hz₀lt : ‖z₀‖ < r_c := lt_of_le_of_ne hz₀r fun he => by
+    exact h0.ne' (form_norm_eq_zero (hN.vanish z₀ he.ge))
+  have hall : ∀ w, r_c - δ ≤ ‖w‖ → ‖h w‖ ≤ H := by
+    intro w hw
+    rcases le_total ‖w‖ r_c with h1 | h1
+    · exact hmax ⟨by simpa using h1, hw⟩
+    · exact (form_norm_eq_zero (hN.vanish w h1)).trans_le h0.le
+  set D := A * H ^ (((k : ℝ) - 1) / k) with hD
+  have hD0 : 0 < D := by positivity
+  have hDh : ∀ w, r_c - δ ≤ ‖w‖ → norm₁ h w ≤ D :=
+    hint _ h (r_c - δ) r_c hN.contDiff hr hN.vanish
+      (fun w hw => hN.bound w (hcol.trans hw)) H hall
+  -- the chord
+  have hshell : z₀ ∈ outerShell3D r₀ r_c := ⟨hcol.trans hz₀.2, hz₀r⟩
+  have hmem : ∀ w ∈ outerShell3D r₀ r_c, ∀ v, 0 ≤ h w v v := fun w hw =>
+    hh w ⟨hw.1, hw.2.trans hrc.2⟩
+  have hz₀0 : z₀ ≠ 0 := norm_pos_iff.1 (hr₀.trans_le hshell.1)
+  obtain ⟨e, he, ho, hTe⟩ := exists_tangential_direction (hN.symm z₀ hshell) (hmem z₀ hshell)
+    hz₀0 (hN.gauge z₀ hshell) h0
+  have hγ := euclid_chord_isCollarRay (r₀ := r₀) (δ := δ) he ho hcol hz₀.2 hz₀lt
+  set τ := √(r_c ^ 2 - ‖z₀‖ ^ 2) with hτdef
+  have hτ : 0 < τ := hγ.hτ
+  have hτr : τ ≤ r_c := by
+    rw [hτdef]; exact Real.sqrt_le_iff.2 ⟨hr.le, by linarith [sq_nonneg ‖z₀‖]⟩
+  set f : ℝ → ℝ := fun t => h (z₀ + t • e) e e with hf
+  have hfc : Continuous f :=
+    (((hN.contDiff.continuous.comp (by fun_prop : Continuous fun t : ℝ => z₀ + t • e)).clm_apply
+      continuous_const).clm_apply continuous_const)
+  have hdiff : Differentiable ℝ h := hN.contDiff.differentiable (by
+    exact_mod_cast (by omega : k ≠ 0))
+  have hlip : ∀ t ∈ Icc (-τ) τ, |f t - f 0| ≤ D * |t| := by
+    intro t ht
+    have h1 := field_lipschitz_along hdiff he hτ.le (fun s hs => hDh _ (hγ.in_collar s hs)) ht
+    refine le_trans ?_ h1
+    have h2 := (h (z₀ + t • e) - h z₀).le_opNorm₂ e e
+    rw [he, mul_one, mul_one, Real.norm_eq_abs, _root_.sub_apply, _root_.sub_apply] at h2
+    simpa only [hf, zero_smul, add_zero] using h2
+  have hf0 : H / 2 ≤ f 0 := by simpa [hf] using hTe
+  have hfτ : f τ = 0 := by
+    have h1 := hN.vanish _ hγ.bdry_pos.ge
+    simp only [hf]; rw [h1]; rfl
+  set s := H / (4 * D) with hs
+  have hs0 : 0 < s := by positivity
+  have hsτ : s ≤ τ := by
+    have h1 := hlip τ ⟨by linarith, le_rfl⟩
+    rw [hfτ, zero_sub, abs_neg, abs_of_pos hτ] at h1
+    have h2 := (le_abs_self _).trans h1
+    rw [hs, div_le_iff₀ (by positivity)]
+    nlinarith
+  have hflow : ∀ t ∈ Icc (-s) s, H / 4 ≤ f t := by
+    intro t ht
+    have h1 := (abs_le.1 (hlip t ⟨by linarith [ht.1], ht.2.trans hsτ⟩)).1
+    have h2 : D * |t| ≤ H / 4 := by
+      calc D * |t| ≤ D * s := by gcongr; exact abs_le.2 ht
+        _ = _ := by rw [hs]; field_simp
+    linarith
+  have hIlow : H / 4 * (2 * s) ≤ ∫ t in (-τ)..τ, f t := by
+    calc H / 4 * (2 * s) = ∫ _ in (-s)..s, H / 4 := by
+          rw [intervalIntegral.integral_const, smul_eq_mul]; ring
+      _ ≤ ∫ t in (-s)..s, f t := intervalIntegral.integral_mono_on (by linarith)
+          intervalIntegrable_const (hfc.intervalIntegrable _ _) hflow
+      _ ≤ ∫ t in (-τ)..τ, f t := by
+          refine intervalIntegral.integral_mono_interval (by linarith) (by linarith) hsτ ?_
+            (hfc.intervalIntegrable _ _)
+          refine (ae_restrict_iff' measurableSet_Ioc).2 (Eventually.of_forall fun t ht => ?_)
+          exact hmem _ (hγ.in_shell t (Ioc_subset_Icc_self ht)) e
+  have hdata : ∫ t in (-τ)..τ, f t ≤ B * τ := (le_abs_self _).trans (hray _ _ _ τ hγ)
+  have h1 : H ^ 2 ≤ 8 * D * (B * r_c) := by
+    have h2 : H / 4 * (2 * s) = H ^ 2 / (8 * D) := by rw [hs]; field_simp; ring
+    have h3 : H ^ 2 / (8 * D) ≤ B * r_c := by
+      rw [← h2]; exact hIlow.trans (hdata.trans (by gcongr))
+    rwa [div_le_iff₀ (by positivity), mul_comm] at h3
+  have h5 : H ^ (((k : ℝ) + 1) / k) ≤ 8 * A * r_c * B := by
+    have h6 : H ^ (((k : ℝ) + 1) / k) * H ^ (((k : ℝ) - 1) / k) = H ^ 2 := by
+      rw [← Real.rpow_add h0, ← Real.rpow_natCast]
+      congr 1; field_simp; push_cast; ring
+    have h7 : 0 < H ^ (((k : ℝ) - 1) / k) := by positivity
+    refine le_of_mul_le_mul_right ?_ h7
+    rw [h6]
+    calc _ ≤ _ := h1
+      _ = _ := by rw [hD]; ring
+  calc H = (H ^ (((k : ℝ) + 1) / k)) ^ ((k : ℝ) / (k + 1)) := by
+        rw [← Real.rpow_mul h0.le, div_mul_div_cancel₀' (by positivity), div_self (by positivity),
+          Real.rpow_one]
+    _ ≤ (8 * A * r_c * B) ^ ((k : ℝ) / (k + 1)) := by gcongr
+    _ = _ := Real.mul_rpow (by positivity) hB
+
 end MathlibExt.Analysis.Scattering.OuterShellBoundaryRigidityConditional3D
