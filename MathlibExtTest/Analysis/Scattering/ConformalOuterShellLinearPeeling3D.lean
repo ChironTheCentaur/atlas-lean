@@ -59,6 +59,7 @@ example (v : E3) (hv : ‖v‖ = 1) : projP euclid3D 0 v v = -v := by
   module
 
 -- Every hypothesis except `CollarGradInjectivity` is proved for `g₁ = g₂ = euclid3D`, `f = 0`.
+-- Since `f = 0` this witnesses the flow package only; it says nothing about injectivity.
 example (hinj : CollarGradInjectivity euclid3D (fun _ _ _ => 0)
       (euclidChordFlow (1 / 2) 1).DΦ₂ (1 / 2) 1) :
     ∀ z ∈ outerShell3D (1 / 2) 1, (fun _ : E3 => (0 : ℝ)) z = 0 :=

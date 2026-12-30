@@ -42,13 +42,30 @@ The result is **conditional** on two named inputs.
   deriving them from `CollarMetricBounds` is not done here.
 * `CollarGradInjectivity`: injectivity of the linear transform `chordTransform` (weight `DΦ₂`) on
   gradient fields in a collar of some positive depth below every level. This is the
-  Uhlmann–Vasy-type step; it is not proved here for any metric. (The flat analogue, for straight
-  lines and the flat weight, is a separate development and does not discharge it.)
+  Uhlmann–Vasy-type step; it is not proved here for any metric. Strict `g₁`-convexity of the levels
+  and the smoothness of the weight `DΦ₂` enter only through it. For `g₁ = g₂ = euclid3D` it holds on
+  paper: on `S_R` chords the velocity block of the weight gives `∇_⊥ I h`, so the line integrals of
+  `h` vanish on lines missing the ball of radius `r_c - δ`, and Helgason's support theorem gives
+  `h = 0` outside it. That needs a support theorem, which is not formalized here; the flat model of
+  the weighted estimate on straight lines does not discharge this hypothesis.
+
+The Euclidean twin in the test file has `f = 0`, so it witnesses only the flow package, not
+`CollarGradInjectivity`.
 
 ## References
 
 No mathematical novelty is claimed; this is the route of Stefanov–Uhlmann–Vasy for conformal
-factors.
+factors. The global conformal rigidity results below are the nearest incumbents.
+
+* R. G. Mukhometov, *The reconstruction problem of a two-dimensional Riemannian metric, and
+  integral geometry*, Soviet Math. Dokl. 18 (1977); and *On a problem of reconstructing Riemannian
+  metrics*, Siberian Math. J. 22 (1981).
+* R. G. Mukhometov, V. G. Romanov, *On the problem of finding an isotropic Riemannian metric in an
+  n-dimensional space*, Soviet Math. Dokl. 19 (1978).
+* G. Beylkin, *Stability and uniqueness of the solution of the inverse kinematic problem in the
+  multidimensional case*, J. Soviet Math. 21 (1983) (Russian original 1979).
+* C. B. Croke, *Rigidity and the distance between boundary points*, J. Differential Geom. 33
+  (1991), 445–464.
 
 * P. Stefanov, G. Uhlmann, *Rigidity for metrics with the same lengths of geodesics*,
   Math. Res. Lett. 5 (1998), 83–96.
@@ -225,7 +242,9 @@ def chordTransform (g₁ : Form3D) (DΦ₂ : E3 × E3 → ℝ → (E3 × E3) →
     (0, projP g₁ (γ (s - T)) (γ' (s - T)) (w (γ (s - T))))
 
 /-- **Named hypothesis.** Injectivity of the linear weighted transform on gradient fields in a
-collar of positive depth below every level. -/
+collar of positive depth below every level, for the weight `DΦ₂` of this very pair (the local
+statement of Stefanov–Uhlmann–Vasy: some `δ > 0`, no constant). Strict `g₁`-convexity of the levels
+and the smoothness of the weight enter only here. Not proved for any metric in this file. -/
 def CollarGradInjectivity (g₁ : Form3D) (Dg₁ : E3 → E3 → E3 → E3 →L[ℝ] ℝ)
     (DΦ₂ : E3 × E3 → ℝ → (E3 × E3) →L[ℝ] (E3 × E3)) (r₀ R : ℝ) : Prop :=
   ∀ r_c ∈ Ioc r₀ R, ∃ δ > 0, ∀ (h : E3 → ℝ) (w : E3 → E3), ContDiff ℝ 1 h →
