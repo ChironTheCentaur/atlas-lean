@@ -40,8 +40,8 @@ not decay along `ker Aᵀ × {0}`, so no `H¹` gain is expected there (not forma
 Nothing here is about the curved operator: whether the curved-minus-frozen remainder satisfies
 `‖Λ R u‖ ≤ ε ‖u‖` with small `ε` is BR-9b-2b. Symmetry of `R` is essential: without it the
 argument gives only `ε ‖f‖_{L²} ‖f‖_{H^{-1}}`. UV's conjugated operator need not be symmetric, so
-BR-9b-2b must show `R` is symmetric, or use `(R + R*) / 2`, which needs the bound for `R*` too. The `H^{-1/2}` norm
-here is `‖Λ^{-1/2} f‖` with `Λ = (λ² - Δ)^{1/2}`: it pairs with #1535's
+BR-9b-2b must show `R` is symmetric, or use `(R + R*) / 2`, which needs the bound for `R*` too.
+The `H^{-1/2}` norm here is `‖Λ^{-1/2} f‖` with `Λ = (λ² - Δ)^{1/2}`: it pairs with #1535's
 `AnisoAdm.aniso_normal_op_Hminushalf` (`λ ≥ 1`), and the remainder is absorbed when `ε` is below
 that lower-bound constant. Mathematics classical (iterated Cauchy–Schwarz /
 Heinz-type interpolation; X-ray normal operators are of order `-1`); first formalization here.
