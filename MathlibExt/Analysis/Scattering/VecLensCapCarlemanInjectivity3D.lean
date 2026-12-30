@@ -532,6 +532,143 @@ theorem continuousOn_grad (hc₀ : 0 < c₀) (hg : CollarMetricBounds g Dg r₀ 
   rw [le_div_iff₀ hc₀, mul_comm]
   exact grad_sub_le hg hw hx hy
 
+/-- The centre of a cap has positive depth. -/
+theorem capDepth_self_pos {p : E3} {d r η : ℝ} (hd : 0 ≤ d) (hp : ‖p‖ = r) (hη : 0 < η)
+    (hηr : η < r) : 0 < capDepth p d r η p := by
+  have h1 : ‖p + d • p‖ = (1 + d) * r := by
+    rw [show p + d • p = (1 + d) • p by rw [add_smul, one_smul], norm_smul,
+      Real.norm_of_nonneg (by linarith), hp]
+  rw [capDepth, h1]
+  have : 0 < η * (2 * (1 + d) * r - η) := mul_pos hη (by nlinarith)
+  nlinarith
+
+/-- **One cap.** Under the estimate on a cap at `p ∈ S_{r_c}`, of depth `η`, the `g`-gradient of a
+`C¹` function vanishing outside `‖z‖ < r_c`, with zero transform on the chords that stay above
+`r_c - η`, vanishes on the part of the cap of positive depth. -/
+theorem grad_eq_zero_of_vecLensCapCoercivity (hr₀ : 0 ≤ r₀) (hc₀ : 0 < c₀) (hC : 0 < C)
+    (hM : 0 ≤ M) (hg : CollarMetricBounds g Dg r₀ R c₀ C M)
+    (hK : WeightBoundedOnChords g Dg DΦ₂ r₀ R K) (hK0 : 0 ≤ K) {r_c d η : ℝ} {p : E3}
+    (hrR : r_c ≤ R) (hd : 0 ≤ d) (hη0 : 0 < η) (hη : η ≤ r_c - r₀)
+    (hconv : 3 / (2 * c₀) * M * ((1 + d) * R) < 1) (hp : ‖p‖ = r_c)
+    (hco : VecLensCapCoercivity g Dg DΦ₂ (r_c - η) R p d r_c η) {f : E3 → ℝ} {w : E3 → E3}
+    (hf : ContDiff ℝ 1 f) (hf0 : ∀ z, r_c ≤ ‖z‖ → f z = 0)
+    (hw : ∀ x ∈ outerShell3D r₀ R, ∀ u, g x (w x) u = fderiv ℝ f x u)
+    (hdata : ∀ (γ γ' γ'' : ℝ → E3) (T : ℝ), IsUnitShellGeodesic3D g Dg γ γ' γ'' r₀ R T →
+      ‖γ (-T)‖ = R → ‖γ T‖ = R → (∀ t ∈ Icc (-T) T, r_c - η ≤ ‖γ t‖) →
+      chordTransform g DΦ₂ w γ γ' T = 0) :
+    ∀ z, 0 < capDepth p d r_c η z → ‖z‖ ≤ r_c → w z = 0 := by
+  have hr : 0 < r_c := by linarith
+  have hr₁ : r₀ ≤ r_c - η := by linarith
+  have hg1 := collarMetricBounds_mono hg hr₁
+  have hK1 := weightBoundedOnChords_mono hK hr₁
+  have hη' : η ≤ (1 + d) * r_c := by nlinarith [mul_nonneg hd hr.le]
+  have hsub0 : lensCap p d r_c η ⊆ outerShell3D r₀ R :=
+    lensCap_subset_shell hd hp hrR hη
+  have hwc := continuousOn_grad hc₀ hg hf hw
+  have hwz : ∀ x ∈ outerShell3D r₀ R, r_c ≤ ‖x‖ → w x = 0 := fun x hx hx' =>
+    grad_eq_zero_of_le_norm hc₀ hg hr hf hf0 hw hx hx'
+  have hzsh : ∀ z, 0 < capDepth p d r_c η z → ‖z‖ ≤ r_c → z ∈ outerShell3D r₀ R :=
+    fun z hz hzr => ⟨by linarith [norm_gt_of_capDepth_pos hd hp hz], hzr.trans hrR⟩
+  set F := (lensCap p d r_c η).indicator w with hF
+  -- `F` is bounded and measurable
+  have hsc : IsCompact (outerShell3D r₀ R) :=
+    (isCompact_closedBall (0 : E3) R).of_isClosed_subset
+      ((isClosed_le continuous_const continuous_norm).inter
+        (isClosed_le continuous_norm continuous_const)) fun z hz => by simpa using hz.2
+  obtain ⟨m, hm⟩ := hsc.exists_bound_of_continuousOn hwc
+  have hFb : ∀ z, ‖F z‖ ≤ max m 0 := fun z => by
+    by_cases hz : z ∈ lensCap p d r_c η
+    · rw [hF, indicator_of_mem hz]; exact (hm z (hsub0 hz)).trans (le_max_left _ _)
+    · rw [hF, indicator_of_notMem hz, norm_zero]; exact le_max_right _ _
+  have hFm : Measurable F := by
+    classical
+    rw [hF, ← piecewise_eq_indicator]
+    exact (hwc.mono hsub0).measurable_piecewise continuousOn_const measurableSet_lensCap
+  have hF0 : ∀ z ∉ lensCap p d r_c η, F z = 0 := fun z hz => indicator_of_notMem hz w
+  -- the data of `F`
+  have hI : VecConeDataVanish g Dg DΦ₂ (r_c - η) R p d r_c η
+      (convexConst c₀ C M ((1 + d) * R)) F := by
+    intro γ γ' γ'' T s hγ hγa hγb hs _ hcone
+    have hT := hγ.hτ
+    have hcongr : chordTransform g DΦ₂ F γ γ' T = chordTransform g DΦ₂ w γ γ' T := by
+      refine intervalIntegral.integral_congr fun t ht => ?_
+      rw [uIcc_of_le (by linarith)] at ht
+      have hu : t - T ∈ Icc (-T) T := ⟨by linarith [ht.1], by linarith [ht.2]⟩
+      have hFw : F (γ (t - T)) = w (γ (t - T)) := by
+        rcases le_or_gt ‖γ (t - T)‖ r_c with h1 | h1
+        · exact indicator_of_mem (mem_lensCap_of_cone hc₀ hC hM hd hp hrR hη' hconv hg1
+            (ofUnit hγ) hs hcone hu h1) w
+        · have h2 : γ (t - T) ∉ lensCap p d r_c η := fun h2 => absurd h2.1 (not_le.2 h1)
+          have h3 : γ (t - T) ∈ outerShell3D r₀ R :=
+            ⟨hr₁.trans (hγ.in_shell _ hu).1, (hγ.in_shell _ hu).2⟩
+          rw [hF, indicator_of_notMem h2, hwz _ h3 h1.le]
+      simp only [hFw]
+    rw [hcongr]
+    exact hdata γ γ' γ'' T (isUnitShellGeodesic3D_mono hγ hr₁) hγa hγb
+      fun t ht => (hγ.in_shell t ht).1
+  have hae := vecLensCapInjectivity_of_coercivity hc₀ hC hM hg1 hd hp hrR hconv hK1 hK0 hco hFm
+    hFb hF0 hI
+  intro z hz hzr
+  rcases hzr.lt_or_eq with hzr | hzr
+  swap
+  · exact hwz z (hzsh z hz hzr.le) hzr.ge
+  -- inside the ball: `F = w` on an open set where `F = 0` a.e., and `w` is continuous there
+  set V : Set E3 := {y | 0 < capDepth p d r_c η y} ∩ ball 0 r_c
+  have hVo : IsOpen V :=
+    (isOpen_lt continuous_const contDiff_capDepth.continuous).inter isOpen_ball
+  have hVcap : ∀ y ∈ V, y ∈ lensCap p d r_c η := fun y hy =>
+    (mem_lensCap_iff hη').2 ⟨(mem_ball_zero_iff.1 hy.2).le, hy.1⟩
+  have hNo : IsOpen (V ∩ w ⁻¹' {0}ᶜ) :=
+    (hwc.mono fun y hy => hsub0 (hVcap y hy)).isOpen_inter_preimage hVo isOpen_compl_singleton
+  have hN : volume (V ∩ w ⁻¹' {0}ᶜ) = 0 := by
+    rw [measure_eq_zero_iff_ae_notMem]
+    filter_upwards [hae] with y hy hyN
+    have h1 := hy hyN.1.1
+    rw [hF, indicator_of_mem (hVcap y hyN.1)] at h1
+    exact hyN.2 h1
+  have hE := (hNo.measure_eq_zero_iff volume).1 hN
+  by_contra hw0
+  have : z ∈ V ∩ w ⁻¹' {0}ᶜ := ⟨⟨hz, mem_ball_zero_iff.2 hzr⟩, hw0⟩
+  rw [hE] at this
+  exact this
+
+/-- **`CollarGradInjectivity` from estimates on caps** (headline of the glue). If at every point
+`p` of every level `S_{r_c}`, `r_c ∈ (r₀, R]`, some cap of depth `η ≤ r_c - r₀` satisfies the
+weighted vector estimate `VecLensCapCoercivity` (with `DΦ₂` and `P_v` in its data), and the weight
+`DΦ₂` is bounded along the chords, then #1579's named hypothesis `CollarGradInjectivity` holds. The
+cover of each level by caps is #1590's compactness argument; no depth uniform in `p` is needed. -/
+theorem collarGradInjectivity_of_vecLensCapCoercivity (hr₀ : 0 < r₀) (hc₀ : 0 < c₀) (hC : 0 < C)
+    (hM : 0 ≤ M) (hg : CollarMetricBounds g Dg r₀ R c₀ C M)
+    (hK : WeightBoundedOnChords g Dg DΦ₂ r₀ R K) (hK0 : 0 ≤ K)
+    (hcap : ∀ r_c ∈ Ioc r₀ R, ∀ p : E3, ‖p‖ = r_c → ∃ d η : ℝ, 0 ≤ d ∧ 0 < η ∧ η ≤ r_c - r₀ ∧
+      3 / (2 * c₀) * M * ((1 + d) * R) < 1 ∧
+      VecLensCapCoercivity g Dg DΦ₂ (r_c - η) R p d r_c η) :
+    CollarGradInjectivity g Dg DΦ₂ r₀ R := by
+  intro r_c hr
+  have hr0 : 0 < r_c := hr₀.trans hr.1
+  have hcap' : ∀ p ∈ sphere (0 : E3) r_c, ∃ d η : ℝ, 0 ≤ d ∧ 0 < η ∧ η ≤ r_c - r₀ ∧
+      3 / (2 * c₀) * M * ((1 + d) * R) < 1 ∧
+      VecLensCapCoercivity g Dg DΦ₂ (r_c - η) R p d r_c η := fun p hp =>
+    hcap r_c hr p (by simpa using hp)
+  choose! d η hd hη0 hη hconv hco using hcap'
+  obtain ⟨t, htS, δ', hδ', -, hcov⟩ := LensCoverCollarInjectivity3D.exists_shell_subset_of_cover hr0
+    (fun p => {z | 0 < capDepth p (d p) r_c (η p) z}) fun p hp =>
+      ⟨isOpen_lt continuous_const contDiff_capDepth.continuous,
+        capDepth_self_pos (hd p hp) (by simpa using hp) (hη0 p hp) (by linarith [hη p hp])⟩
+  have hsum : 0 ≤ ∑ p ∈ t, η p :=
+    Finset.sum_nonneg fun p hp => (hη0 p (htS p hp)).le
+  refine ⟨δ' + ∑ p ∈ t, η p, by linarith, δ', ⟨hδ', by linarith⟩,
+    fun f w hf hf0 hw hdata x hx hx1 hx2 => ?_⟩
+  obtain ⟨p, hpt, hxp⟩ := hcov x (by linarith) hx2
+  have hpS := htS p hpt
+  have hle : η p ≤ δ' + ∑ q ∈ t, η q := by
+    have := Finset.single_le_sum (fun q hq => (hη0 q (htS q hq)).le) hpt
+    linarith
+  refine grad_eq_zero_of_vecLensCapCoercivity hr₀.le hc₀ hC hM hg hK hK0 hr.2 (hd p hpS)
+    (hη0 p hpS) (hη p hpS) (hconv p hpS) (by simpa using hpS) (hco p hpS) hf hf0 hw
+    (fun γ γ' γ'' T hγ ha hb hin => hdata γ γ' γ'' T hγ ha hb fun s hs => ?_) x hxp hx2
+  linarith [hin s hs]
+
 end Glue
 
 end MathlibExt.Analysis.Scattering.VecLensCapCarlemanInjectivity3D
