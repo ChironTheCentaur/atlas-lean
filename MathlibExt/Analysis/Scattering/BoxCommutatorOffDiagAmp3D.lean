@@ -37,10 +37,12 @@ absorbed by a coercivity in `H^{-1/2}`. This file gives the `H^{-1/2}` bound for
   * the change of variables `ζ = t (A e_θ, s)` after `s = l + α t` (a double cover, Jacobian
     `t² |det A|`);
   * the regularity of its amplitude, including on the axis where these coordinates are singular;
-  * a cut-off of its Gaussian tail, because `KernelAmp` asks `a = 0` for `|x − y| ≥ D`.
+  * a cut-off of its Gaussian tail, because `KernelAmp` asks `a = 0` for `|x − y| ≥ D`. The
+    cut-off changes the operator, so the tail must be bounded separately; it cannot be dropped.
 * So `boxComm` of BR-11g-2 is NOT identified with `⟨R u, u⟩`, and its `H^{-1/2}` bound is NOT
   proved. That step and the three above are released.
-* The partition is a hypothesis.
+* The partition is a hypothesis. `hL` should follow from `hG` (with `L = G`), but that is not
+  proved here.
 * `LensCapCoercivity` is still NOT proved.
 
 ## References
