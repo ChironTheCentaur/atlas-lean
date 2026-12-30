@@ -10,15 +10,26 @@ public import MathlibExt.Analysis.Scattering.AnisoCutoffTensorSymbolEllipticity3
 public import MathlibExt.Analysis.Scattering.BasePointCutoffFrozenEllipticity3D
 
 /-!
-# Augmented ellipticity of the frozen 2-tensor symbol with a launch-slope cut-off (BR-10f)
+# Augmented ellipticity of a chord-model frozen 2-tensor symbol, launch-slope cut-off (BR-10f)
 
 The 2-tensor counterpart of `BasePointCutoffFrozenEllipticity3D` (BR-11f). There the scalar
 frozen operator is written in launch variables: rays `(t A (cos θ, sin θ), l t + α(θ) t²)`, launch
 weight `e^{-l²/(2α(θ))} ψ(l)` and conjugation `e^{-(l t + α t²)}`; with `s = l + α t` its
 symbol is `∫ bpWeight α ψ (θ, s, t) e^{2πi t ⟨D_A(θ,s), ξ⟩}`, `D_A(θ, s) = (A (cos θ, sin θ), s)`.
-For symmetric 2-tensors the symbol, as a quadratic form, is
+This file studies the CHORD MODEL for symmetric 2-tensors: as a quadratic form,
 `Q_bp(ξ, H) = ∫ bpWeight α ψ (θ, s, t) e^{2πi t ⟨D_A, ξ⟩} ⟨H D_A, D_A⟩² dθ ds dt`
-(`tensorBpSymbol`). It is complex, since `ψ (s - α t)` is not even in `t`.
+(`tensorBpSymbol`), where `D_A = (A e_θ, s)` is the CHORD direction of the ray between its two
+ends. It is complex, since `ψ (s - α t)` is not even in `t`.
+
+This is NOT the bent-ray tensor normal-operator symbol. The tensors are contracted with the
+ray's tangents at the two ends, `D_∓ = (A e_θ, s ∓ α t)` (Stefanov–Uhlmann–Vasy 2018 §3, the
+factors `S` and `S + 2α|Y|` at the initial slope `S`), giving `⟨H D₋, D₋⟩ ⟨H D₊, D₊⟩` in place of
+`⟨H D_A, D_A⟩²`; that factor depends on `t` and is not a square. For the tangent factor the
+inequality below is FALSE at `ξ = 0` for every `ψ`: with `s ∓ α t = l∓` the weight is
+`ψ(l₋) e^{-(l₋² + l₊²)/(4α)}`, and for `H = e₁ ⊗ e₃ + e₃ ⊗ e₁` the `l₊` factor
+`∫ e^{-l²/(4α)} 2 l (A e_θ)₁ dl` vanishes, so the form is `0` at `ξ = 0`, as is the penalty.
+The tangent version needs the conjugated gauge penalty of SUV (`ξ` shifted by `i z` in the
+normal direction); not done here.
 
 ## Main results
 * `BendBounds.integrable_tensorBpIntegrand`: the integrand is absolutely integrable.
@@ -49,12 +60,17 @@ Stefanov–Uhlmann–Vasy, *Inverting the local geodesic X-ray transform on tens
 136 (2018), arXiv:1410.5145, Prop. 3.3 (the augmented operator, `M ∈ Ψ^{-3}`); Uhlmann–Vasy,
 Invent. Math. 205 (2016), arXiv:1210.2084, §3 (Gaussian model, compact cut-offs, Lemma 3.6);
 Vasy, arXiv:2012.14307, §3 (launch slopes at scale `√h`). The mathematics is known; this file
-is its formalization in the frozen model, with our own elementary route and constants.
+is its formalization in the frozen chord model, with our own elementary route and constants.
 
 ## Scope
+* Chord model only (see above): the tangent correction is NOT done.
 * Frozen model: `A`, `α` constant in the base point, `t ∈ ℝ`, no cap. Only `Re Q_bp` is bounded.
 * The operator (Plancherel) form on Schwartz tensor fields is NOT done here.
 * The radius `S` must be large, depending on `α₀, α₁, A`; nothing is claimed for small `S`.
+* The constant `c`, the tail constant (through `√(1 + ‖A⁻¹‖²_F)` and `(‖A‖²_F + 16 α₁)²`), `S₀`
+  and `ψ` all depend on `A`: unlike #1545, one cut-off does not serve every frame. Some
+  dependence is forced, since every singular `A` fails (#1567 `not_lower_of_singular_frame`);
+  uniformity on compact subsets of `GL₂(ℝ)` is not proved here.
 -/
 
 @[expose] public section
