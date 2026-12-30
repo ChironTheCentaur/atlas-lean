@@ -113,6 +113,14 @@ info: 'MathlibExt.Analysis.Scattering.AnisoCutoffTensorSymbolEllipticity3D.not_l
 #guard_msgs in
 #print axioms not_lower_of_zero_frame
 
+/--
+info: 'MathlibExt.Analysis.Scattering.AnisoCutoffTensorSymbolEllipticity3D.not_lower_of_singular_frame' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms not_lower_of_singular_frame
+
 /-! Smoke tests: a genuinely anisotropic, non-orthogonal frame and a non-constant `κ`. -/
 
 /-- The shear frame `A = [[1, 1], [0, 2]]` (det 2, not orthogonal) is admissible. -/
@@ -138,3 +146,10 @@ example : ¬ ∃ c > 0, ∀ (ξ : E3) (H : Matrix (Fin 3) (Fin 3) ℝ), H.IsSymm
       anisoTensorForm 1 (fun _ => 1) (fun s => Real.exp (-s ^ 2)) 0 ξ H +
         mulVecSq H ξ / ((1 + ‖ξ‖ ^ 2) * √(1 + ‖ξ‖ ^ 2)) :=
   not_lower_of_zero_frame 1 one_pos _ _
+
+/-- Control: a NONZERO singular frame `[[1, 1], [1, 1]]` fails too. -/
+example : ¬ ∃ c > 0, ∀ (ξ : E3) (H : Matrix (Fin 3) (Fin 3) ℝ), H.IsSymm →
+    c / √(1 + π ^ 2 * ‖ξ‖ ^ 2) * frob H ≤
+      anisoTensorForm 1 (fun _ => 1) (fun s => Real.exp (-s ^ 2)) !![1, 1; 1, 1] ξ H +
+        mulVecSq H ξ / ((1 + ‖ξ‖ ^ 2) * √(1 + ‖ξ‖ ^ 2)) :=
+  not_lower_of_singular_frame 1 one_pos _ _ (by simp [Matrix.det_fin_two])
