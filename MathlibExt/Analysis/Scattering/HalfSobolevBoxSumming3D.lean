@@ -18,8 +18,13 @@ For a `C¹` partition `∑ⱼ χⱼ² = 1` (on the support of `f`, with `∑ⱼ 
 
 whenever `∑ⱼ ‖Dχⱼ(x)‖² ≤ G²` for all `x`. The constant does not depend on the number of pieces.
 This is the direction "global ≤ constant · sum of local pieces"; the only loss is the factor
-`(1 + G / (2√λ))²`, which tends to `1` as `λ → ∞` (boxes of size `M√h` have `G ≍ 1/(M√h)`, so
-the factor is `(1 + O(1/(M √(h λ))))²`).
+`(1 + G / (2√λ))²`, which tends to `1` as `λ → ∞`.
+
+The statement is translation-invariant and carries no scaling. In BR-11d-3 it is applied with
+`N` the `H^{-1/2}_λ` form in the global cap chart of #1589 (one frame for the whole cap; see
+"Global chart (binding for R1, R2, R5)" in herglotz-d1/br12c2-step2/FROZEN_CURVED_R1_HANDOFF.md),
+where #1597's grid partition with side `M` has `G = √27 C_ρ / M`, so
+`Cov = (1 + G/(2√λ))² = (1 + O(1/(M√λ)))²`, at most `4` once `G ≤ 2√λ`.
 
 ## Main results
 
@@ -32,8 +37,12 @@ the factor is `(1 + O(1/(M √(h λ))))²`).
 * `inv_halfWeight_eq`, `integral_div_halfWeight_le`: subordination
   `1/√a = (1/π) ∫_ℝ (a + s²)⁻¹ ds` and Tonelli, so an `H⁻¹_{λ+s²}` comparison for every `s`
   gives the `H^{-1/2}_λ` comparison.
-* `HalfSobolevSumming`, `halfSobolevSumming_of` (headline): the statement agreed for BR-11d-3,
-  with `Cov = sumConst λ L G = (1 + G / (2√λ))²`.
+* `HalfSobolevSumming`, `halfSobolevSumming_of`: the statement agreed for BR-11d-3 for
+  Schwartz data, with `Cov = sumConst λ L G = (1 + G / (2√λ))²`.
+* `HalfSobolevSummingL2`, `halfSobolevSummingL2_of` (headline): the same for `f, gⱼ ∈ L²`, with
+  `gⱼ = χⱼ f` a.e., `∑ χⱼ² = 1` a.e. on `{f ≠ 0}` and the norm through the `L²` Fourier
+  transform. Proved by density of Schwartz functions in `L²` (`re_inner_le_L2`,
+  `negNormL2_le_sum`); this is the class #1597 uses (bounded, compactly supported data).
 
 ## Scope
 
@@ -42,6 +51,9 @@ the factor is `(1 + O(1/(M √(h λ))))²`).
 * `∑ⱼ χⱼ² ≤ 1` everywhere is a hypothesis (`hχ1`); without it the inequality fails.
 * `χⱼ` need only be `C¹` in the sense of `HasFDerivAt` everywhere, with measurable `χⱼ` and
   `x ↦ Dχⱼ(x) v`; no smoothness or compact support is assumed.
+* In the Schwartz version `HalfSobolevSumming` the data `gⱼ = χⱼ f` must themselves be Schwartz,
+  which for a merely `C¹` partition usually fails, so that version in effect needs smooth `χⱼ`.
+  The `L²` version `HalfSobolevSummingL2` has no such restriction.
 * The mathematics is classical (localization of Sobolev norms, Fourier subordination); no
   novelty is claimed.
 
@@ -519,6 +531,7 @@ theorem negNorm_le_sum (hχd : ∀ j x, HasFDerivAt (χ j) (χ' j x) x)
 end Summing
 
 
+
 theorem integrable_inv_add_sq {a : ℝ} (ha : 0 < a) : Integrable fun s : ℝ => (a + s ^ 2)⁻¹ := by
   have hs : 0 < √a := Real.sqrt_pos.2 ha
   have h := (integrable_inv_one_add_sq.comp_div hs.ne').const_mul a⁻¹
@@ -695,6 +708,266 @@ theorem halfSobolevSumming_of {ι : Type*} [Fintype ι] {χ : ι → E3 → ℝ}
     have h4 : 0 ≤ G / (2 * √(lam + s ^ 2)) := by positivity
     nlinarith
   have hN0 : 0 ≤ ∑ j, negNorm (lam + s ^ 2) (g j) :=
+    Finset.sum_nonneg fun j _ => integral_nonneg fun ξ =>
+      mul_nonneg (sq_nonneg _) (resSym_pos hμ ξ).le
+  rw [← hsum]
+  exact h1.trans (mul_le_mul_of_nonneg_right hmono hN0)
+
+
+/-- `L²(ℝ³; ℂ)`. -/
+local notation "L2" => Lp (α := E3) ℂ 2
+
+/-- The Fourier transform on `L²(ℝ³)`. -/
+local notation "𝓕₂" => Lp.fourierTransformₗᵢ E3 ℂ
+
+section SummingL2
+
+variable {ι : Type*} [Fintype ι] {χ : ι → E3 → ℝ} {χ' : ι → E3 → (E3 →L[ℝ] ℝ)} {G : ℝ}
+
+/-- Pointwise localization, integrated: `∑ⱼ ‖χⱼ w‖²_{H¹_μ} ≤ (1 + G/(2√μ))² ‖w‖²_{H¹_μ}`. -/
+theorem sum_integral_energy_cut_le (hχm : ∀ j, Measurable (χ j))
+    (hχ'm : ∀ j v, Measurable fun x => χ' j x v) (hG0 : 0 ≤ G)
+    (hG : ∀ x, ∑ j, ‖χ' j x‖ ^ 2 ≤ G ^ 2) (hχ1 : ∀ x, ∑ j, χ j x ^ 2 ≤ 1) {μ : ℝ} (hμ : 0 < μ)
+    (w : 𝓢(E3, ℂ)) :
+    ∑ j, ∫ x, energy μ (cutV χ w j) (cutD χ χ' w j) x ≤
+      (1 + G / (2 * √μ)) ^ 2 * ∫ x, energy μ w (fun k y => (∂_{ej k} w : 𝓢(E3, ℂ)) y) x := by
+  have iV : ∀ j, MemLp (cutV χ w j) 2 := memLp_cutV hχm hχ1 w
+  have iD : ∀ j k, MemLp (cutD χ χ' w j k) 2 := memLp_cutD hχm hχ'm hG0 hG hχ1 w
+  have iE : ∀ j, Integrable (energy μ (cutV χ w j) (cutD χ χ' w j)) := fun j =>
+    (((memLp_two_iff_integrable_sq_norm (iV j).aestronglyMeasurable).1 (iV j)).const_mul _).add
+      ((integrable_finsetSum _ fun k _ =>
+        (memLp_two_iff_integrable_sq_norm (iD j k).aestronglyMeasurable).1 (iD j k)).const_mul _)
+  have iEw : Integrable (energy μ w (fun k y => (∂_{ej k} w : 𝓢(E3, ℂ)) y)) :=
+    ((integrable_norm_sq w).const_mul _).add
+      ((integrable_finsetSum _ fun k _ => integrable_norm_sq _).const_mul _)
+  rw [← integral_finsetSum _ fun j _ => iE j, ← integral_const_mul]
+  refine integral_mono (integrable_finsetSum _ fun j _ => iE j) (iEw.const_mul _) fun x => ?_
+  exact loc_pt hμ hG0 (fun j => χ j x) (fun j => χ' j x) (w x)
+    (fun k => (∂_{ej k} w : 𝓢(E3, ℂ)) x) (hχ1 x) (hG x)
+
+/-! ### `L²` data
+
+The Schwartz statements above need `gⱼ = χⱼ f` to be Schwartz, which for a merely `C¹` partition
+is usually false. The versions below take `f, gⱼ ∈ L²` with the norm defined through the
+`L²` Fourier transform; they are proved by density of Schwartz functions in `L²`. -/
+
+omit [Fintype ι] in
+theorem measurable_resSym {μ : ℝ} (hμ : 0 < μ) : Measurable (resSym μ) :=
+  (continuous_resSym hμ).measurable
+
+omit [Fintype ι] in
+theorem abs_resSym_le {μ : ℝ} (hμ : 0 < μ) (ξ : E3) : |resSym μ ξ| ≤ μ⁻¹ := by
+  rw [abs_of_pos (resSym_pos hμ ξ)]; exact resSym_le hμ ξ
+
+omit [Fintype ι] in
+theorem abs_sqrt_resSym_le {μ : ℝ} (hμ : 0 < μ) (ξ : E3) : |√(resSym μ ξ)| ≤ √μ⁻¹ := by
+  rw [abs_of_nonneg (Real.sqrt_nonneg _)]; exact Real.sqrt_le_sqrt (resSym_le hμ ξ)
+
+/-- `H⁻¹_μ` energy of `f ∈ L²`, through the `L²` Fourier transform. -/
+noncomputable def negNormL2 (μ : ℝ) (f : L2) : ℝ := ∫ ξ, ‖(𝓕₂ f : L2) ξ‖ ^ 2 * resSym μ ξ
+
+/-- The resolvent `(μ - Δ/4)⁻¹` on `L²`. -/
+noncomputable def resL2 {μ : ℝ} (hμ : 0 < μ) : L2 →ₗ[ℂ] L2 :=
+  fmul (measurable_resSym hμ) (abs_resSym_le hμ)
+
+omit [Fintype ι] in
+theorem continuous_resL2 {μ : ℝ} (hμ : 0 < μ) : Continuous (resL2 hμ) :=
+  (LinearMap.mkContinuous _ μ⁻¹ fun f => norm_fmul_le _ _ f).continuous
+
+omit [Fintype ι] in
+theorem negNormL2_eq_norm_sq {μ : ℝ} (hμ : 0 < μ) (f : L2) :
+    negNormL2 μ f = ‖fmul ((measurable_resSym hμ).sqrt) (abs_sqrt_resSym_le hμ) f‖ ^ 2 := by
+  rw [norm_fmul_sq, negNormL2]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun ξ => ?_)
+  simp only []
+  rw [Real.sq_sqrt (resSym_pos hμ ξ).le, mul_comm]
+
+omit [Fintype ι] in
+theorem continuous_negNormL2 {μ : ℝ} (hμ : 0 < μ) : Continuous (negNormL2 μ) := by
+  have h := (LinearMap.mkContinuous
+    (fmul ((measurable_resSym hμ).sqrt) (abs_sqrt_resSym_le hμ)) (√μ⁻¹)
+    fun f => norm_fmul_le _ _ f).continuous
+  rw [show negNormL2 μ = fun f => ‖fmul ((measurable_resSym hμ).sqrt) (abs_sqrt_resSym_le hμ) f‖ ^ 2
+    from funext (negNormL2_eq_norm_sq hμ)]
+  exact h.norm.pow 2
+
+omit [Fintype ι] in
+theorem negNormL2_eq_re_inner {μ : ℝ} (hμ : 0 < μ) (f : L2) :
+    negNormL2 μ f = (⟪f, resL2 hμ f⟫).re := by
+  rw [← inner_conj_symm f (resL2 hμ f), Complex.conj_re, resL2, inner_fmul_self,
+    Complex.ofReal_re, negNormL2]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun ξ => ?_)
+  simp only []; ring
+
+omit [Fintype ι] in
+theorem negNormL2_toLp {μ : ℝ} (φ : 𝓢(E3, ℂ)) : negNormL2 μ (φ.toLp 2) = negNorm μ φ := by
+  have hF : (𝓕₂ (φ.toLp 2) : L2) = (𝓕 (φ : 𝓢(E3, ℂ))).toLp 2 := SchwartzMap.toLp_fourier_eq φ
+  rw [negNormL2, negNorm, hF]
+  refine integral_congr_ae ?_
+  filter_upwards [(𝓕 φ).coeFn_toLp 2 volume] with ξ hξ
+  rw [hξ]
+
+omit [Fintype ι] in
+theorem resL2_toLp {μ : ℝ} (hμ : 0 < μ) (φ : 𝓢(E3, ℂ)) :
+    resL2 hμ (φ.toLp 2) = (res μ φ).toLp 2 := by
+  have hF : (𝓕₂ (φ.toLp 2) : L2) = (𝓕 (φ : 𝓢(E3, ℂ))).toLp 2 := SchwartzMap.toLp_fourier_eq φ
+  have hR : (𝓕₂ ((res μ φ).toLp 2) : L2) = (𝓕 (res μ φ : 𝓢(E3, ℂ))).toLp 2 :=
+    SchwartzMap.toLp_fourier_eq (res μ φ)
+  apply (𝓕₂).injective
+  rw [resL2, fmul_apply, LinearIsometryEquiv.apply_symm_apply, hF, hR]
+  refine Lp.ext ?_
+  filter_upwards [mulOp_ae (measurable_resSym hμ) (abs_resSym_le hμ) ((𝓕 φ).toLp 2),
+    (𝓕 φ).coeFn_toLp 2 volume, (𝓕 (res μ φ)).coeFn_toLp 2 volume] with ξ h1 h2 h3
+  rw [h1, h2, h3, fourier_res hμ]
+
+omit [Fintype ι] in
+theorem inner_toLp_eq {a : E3 → ℂ} (ha : MemLp a 2) (b : E3 → ℂ) (hb : MemLp b 2) :
+    ⟪ha.toLp a, hb.toLp b⟫ = ∫ x, conj (a x) * b x := by
+  rw [MeasureTheory.L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [ha.coeFn_toLp, hb.coeFn_toLp] with x h1 h2
+  rw [h1, h2, RCLike.inner_apply, mul_comm]
+
+omit [Fintype ι] in
+/-- **Duality step for `L²` data**, by density from `re_pair_le`. -/
+theorem re_inner_le_L2 {μ s : ℝ} (hμ : 0 < μ) (hs : 0 < s) (g : L2) {v : E3 → ℂ}
+    {dv : Fin 3 → E3 → ℂ} (hv : MemLp v 2) (hdv : ∀ k, MemLp (dv k) 2)
+    (hd : ∀ k x, HasLineDerivAt ℝ v (dv k x) x (ej k)) :
+    (⟪g, hv.toLp v⟫).re ≤ s / 2 * negNormL2 μ g + 1 / (2 * s) * ∫ x, energy μ v dv x := by
+  have hc1 : Continuous fun g : L2 => (⟪g, hv.toLp v⟫).re :=
+    Complex.continuous_re.comp (continuous_id.inner continuous_const)
+  have hc2 : Continuous fun g : L2 => s / 2 * negNormL2 μ g + 1 / (2 * s) * ∫ x, energy μ v dv x :=
+    (continuous_const.mul (continuous_negNormL2 hμ)).add continuous_const
+  refine (SchwartzMap.denseRange_toLpCLM (F := ℂ) (p := 2) (μ := volume)
+    ENNReal.ofNat_ne_top).induction_on g (isClosed_le hc1 hc2) fun φ => ?_
+  simp only [SchwartzMap.toLpCLM_apply]
+  have e : (φ.toLp 2 volume : L2) = (φ.memLp 2 volume).toLp φ := rfl
+  rw [negNormL2_toLp, ← integral_energy_res hμ φ, e, inner_toLp_eq]
+  exact re_pair_le hμ hs (res μ φ) φ (res_eq hμ φ) hv hdv hd
+
+/-- **`H⁻¹_μ` summing step for `L²` data.** -/
+theorem negNormL2_le_sum (hχd : ∀ j x, HasFDerivAt (χ j) (χ' j x) x)
+    (hχm : ∀ j, Measurable (χ j)) (hχ'm : ∀ j v, Measurable fun x => χ' j x v)
+    (hG0 : 0 ≤ G) (hG : ∀ x, ∑ j, ‖χ' j x‖ ^ 2 ≤ G ^ 2) (hχ1 : ∀ x, ∑ j, χ j x ^ 2 ≤ 1)
+    {μ : ℝ} (hμ : 0 < μ) (f : L2) (g : ι → L2)
+    (hf : ∀ᵐ x ∂(volume : Measure E3), f x ≠ 0 → ∑ j, χ j x ^ 2 = 1)
+    (hg : ∀ j, (g j : E3 → ℂ) =ᵐ[volume] fun x => (χ j x : ℂ) * f x) :
+    negNormL2 μ f ≤ (1 + G / (2 * √μ)) ^ 2 * ∑ j, negNormL2 μ (g j) := by
+  set C := (1 + G / (2 * √μ)) ^ 2 with hC
+  have hC0 : 0 < C := by positivity
+  set A := ∑ j, negNormL2 μ (g j)
+  set Φ : L2 → ℝ := fun ψ => (⟪f, resL2 hμ ψ⟫).re - negNormL2 μ ψ / 2 with hΦdef
+  have hΦc : Continuous Φ :=
+    (Complex.continuous_re.comp (continuous_const.inner (continuous_resL2 hμ))).sub
+      ((continuous_negNormL2 hμ).div_const 2)
+  have hΦ : ∀ φ : 𝓢(E3, ℂ), Φ (φ.toLp 2) ≤ C / 2 * A := by
+    intro φ
+    set w := res μ φ
+    have iV : ∀ j, MemLp (cutV χ w j) 2 := memLp_cutV hχm hχ1 w
+    have key : ⟪f, (w.toLp 2 : L2)⟫ = ∑ j, ⟪g j, (iV j).toLp (cutV χ w j)⟫ := by
+      rw [MeasureTheory.L2.inner_def]
+      simp_rw [MeasureTheory.L2.inner_def]
+      rw [← integral_finsetSum _ fun j _ => MeasureTheory.L2.integrable_inner _ _]
+      refine integral_congr_ae ?_
+      filter_upwards [hf, w.coeFn_toLp 2 volume, ae_all_iff.2 hg,
+        ae_all_iff.2 fun j => (iV j).coeFn_toLp] with x hx hw hgx hvx
+      simp only [hw, hgx, hvx, RCLike.inner_apply, cutV, map_mul,
+        Complex.conj_ofReal]
+      by_cases h0 : f x = 0
+      · simp [h0]
+      · have h1 := hx h0
+        have : ∑ j, (χ j x : ℂ) * w x * ((χ j x : ℂ) * conj (f x)) =
+            ((∑ j, χ j x ^ 2 : ℝ) : ℂ) * (w x * conj (f x)) := by
+          push_cast; rw [Finset.sum_mul]
+          refine Finset.sum_congr rfl fun j _ => by ring
+        rw [this, h1]; simp
+    have hpair : ∀ j, (⟪g j, (iV j).toLp (cutV χ w j)⟫).re ≤
+        C / 2 * negNormL2 μ (g j) +
+          1 / (2 * C) * ∫ x, energy μ (cutV χ w j) (cutD χ χ' w j) x := fun j =>
+      re_inner_le_L2 hμ hC0 (g j) (iV j) (memLp_cutD hχm hχ'm hG0 hG hχ1 w j)
+        (fun k x => hasLineDerivAt_cutV hχd w j k x)
+    have hloc := sum_integral_energy_cut_le hχm hχ'm hG0 hG hχ1 hμ w
+    rw [integral_energy_res hμ φ] at hloc
+    have hfin := Finset.sum_le_sum (s := Finset.univ) fun j _ => hpair j
+    rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, ← Complex.re_sum,
+      ← key] at hfin
+    have h2 := mul_le_mul_of_nonneg_left hloc (by positivity : (0:ℝ) ≤ 1 / (2 * C))
+    have h3 : 1 / (2 * C) * (C * negNorm μ φ) = negNorm μ φ / 2 := by field_simp
+    rw [h3] at h2
+    simp only [hΦdef, resL2_toLp hμ, negNormL2_toLp]
+    linarith
+  have hfΦ : Φ f ≤ C / 2 * A :=
+    (SchwartzMap.denseRange_toLpCLM (F := ℂ) (p := 2) (μ := volume)
+      ENNReal.ofNat_ne_top).induction_on f (isClosed_le hΦc continuous_const) fun φ => hΦ φ
+  simp only [hΦdef, ← negNormL2_eq_re_inner hμ] at hfΦ
+  linarith
+
+omit [Fintype ι] in
+theorem measurable_normSq_L2 (u : L2) : Measurable fun ξ => ‖(u : E3 → ℂ) ξ‖ ^ 2 :=
+  ((Lp.stronglyMeasurable u).norm.pow 2).measurable
+
+omit [Fintype ι] in
+theorem integrable_div_halfWeight_L2 {lam : ℝ} (hlam : 0 < lam) (u : L2) :
+    Integrable fun ξ => ‖(u : E3 → ℂ) ξ‖ ^ 2 / halfWeight lam ξ := by
+  have hw : ∀ ξ, 0 < halfWeight lam ξ := fun ξ => Real.sqrt_pos.2 (by positivity)
+  refine ((integrable_norm_sq_L2 u).div_const (√lam)).mono'
+    ((measurable_normSq_L2 u).div (measurable_halfWeight lam)).aestronglyMeasurable
+    (Filter.Eventually.of_forall fun ξ => ?_)
+  rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (sq_nonneg _) (hw ξ).le)]
+  refine div_le_div_of_nonneg_left (sq_nonneg _) (Real.sqrt_pos.2 hlam) ?_
+  exact Real.sqrt_le_sqrt (le_add_of_nonneg_right (by positivity))
+
+omit [Fintype ι] in
+theorem integrable_mul_resSym_L2 {μ : ℝ} (hμ : 0 < μ) (u : L2) :
+    Integrable fun ξ => ‖(u : E3 → ℂ) ξ‖ ^ 2 * resSym μ ξ :=
+  (integrable_norm_sq_L2 u).mul_bdd (measurable_resSym hμ).aestronglyMeasurable
+    (Filter.Eventually.of_forall fun ξ => by
+      rw [Real.norm_eq_abs]; exact abs_resSym_le hμ ξ)
+
+end SummingL2
+
+/-- **The summing step for `L²` data**: for `f, gⱼ ∈ L²(ℝ³)` with `gⱼ = χⱼ f` a.e. and
+`∑ⱼ χⱼ² = 1` a.e. on `{f ≠ 0}`, `‖f‖²_{Ḣ^{-1/2}_λ} ≤ Cov ∑ⱼ ‖gⱼ‖²_{Ḣ^{-1/2}_λ}`, where the norm is
+`∫ |𝓕₂ u|² / (λ + π²|ξ|²)^{1/2}` with `𝓕₂` the `L²` Fourier transform. -/
+def HalfSobolevSummingL2 {ι : Type*} [Fintype ι] (χ : ι → E3 → ℝ) (lam Cov : ℝ) : Prop :=
+  ∀ (f : L2) (g : ι → L2),
+    (∀ᵐ x ∂(volume : Measure E3), (f : E3 → ℂ) x ≠ 0 → ∑ j, χ j x ^ 2 = 1) →
+    (∀ j, (g j : E3 → ℂ) =ᵐ[volume] fun x => (χ j x : ℂ) * (f : E3 → ℂ) x) →
+    ∫ ξ, ‖((𝓕₂ f : L2) : E3 → ℂ) ξ‖ ^ 2 / halfWeight lam ξ ≤
+      Cov * ∑ j, ∫ ξ, ‖((𝓕₂ (g j) : L2) : E3 → ℂ) ξ‖ ^ 2 / halfWeight lam ξ
+
+/-- **Headline, `L²` version.** Same hypotheses and constant as `halfSobolevSumming_of`; the data
+are arbitrary `L²` functions, so `χⱼ f` need not be Schwartz. -/
+theorem halfSobolevSummingL2_of {ι : Type*} [Fintype ι] {χ : ι → E3 → ℝ}
+    {χ' : ι → E3 → (E3 →L[ℝ] ℝ)} {L G lam : ℝ} (hχd : ∀ j x, HasFDerivAt (χ j) (χ' j x) x)
+    (hχm : ∀ j, Measurable (χ j)) (hχ'm : ∀ j v, Measurable fun x => χ' j x v)
+    (_hL0 : 0 ≤ L) (hG0 : 0 ≤ G) (_hL : ∀ x y, ∑ j, (χ j x - χ j y) ^ 2 ≤ L ^ 2 * ‖x - y‖ ^ 2)
+    (hG : ∀ x, ∑ j, ‖χ' j x‖ ^ 2 ≤ G ^ 2) (hlam : 0 < lam)
+    (hχ1 : ∀ x, ∑ j, χ j x ^ 2 ≤ 1) :
+    HalfSobolevSummingL2 χ lam (sumConst lam L G) := by
+  intro f g hf hg
+  have hC : 0 ≤ sumConst lam L G := sq_nonneg _
+  rw [← integral_finsetSum _ fun j _ => integrable_div_halfWeight_L2 hlam _]
+  simp_rw [← Finset.sum_div]
+  refine integral_div_halfWeight_le hlam hC (fun ξ => sq_nonneg _) (measurable_normSq_L2 _)
+    (integrable_norm_sq_L2 _) (fun ξ => Finset.sum_nonneg fun _ _ => sq_nonneg _)
+    (Finset.measurable_sum _ fun j _ => measurable_normSq_L2 _)
+    (integrable_finsetSum _ fun j _ => integrable_norm_sq_L2 _) fun s => ?_
+  have hμ : 0 < lam + s ^ 2 := by positivity
+  have h1 := negNormL2_le_sum hχd hχm hχ'm hG0 hG hχ1 hμ f g hf hg
+  have hsum : ∑ j, negNormL2 (lam + s ^ 2) (g j) =
+      ∫ ξ, (∑ j, ‖((𝓕₂ (g j) : L2) : E3 → ℂ) ξ‖ ^ 2) * resSym (lam + s ^ 2) ξ := by
+    simp_rw [Finset.sum_mul]
+    rw [integral_finsetSum _ fun j _ => integrable_mul_resSym_L2 hμ _]
+    rfl
+  have hmono : (1 + G / (2 * √(lam + s ^ 2))) ^ 2 ≤ sumConst lam L G := by
+    unfold sumConst
+    have h2 : √lam ≤ √(lam + s ^ 2) := Real.sqrt_le_sqrt (by nlinarith)
+    have h3 : G / (2 * √(lam + s ^ 2)) ≤ G / (2 * √lam) :=
+      div_le_div_of_nonneg_left hG0 (by positivity) (by linarith)
+    have h4 : 0 ≤ G / (2 * √(lam + s ^ 2)) := by positivity
+    nlinarith
+  have hN0 : 0 ≤ ∑ j, negNormL2 (lam + s ^ 2) (g j) :=
     Finset.sum_nonneg fun j _ => integral_nonneg fun ξ =>
       mul_nonneg (sq_nonneg _) (resSym_pos hμ ξ).le
   rw [← hsum]

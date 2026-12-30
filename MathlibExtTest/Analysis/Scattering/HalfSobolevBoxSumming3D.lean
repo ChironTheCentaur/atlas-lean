@@ -107,6 +107,13 @@ theorem summing_cos_sin {lam : ℝ} (hlam : 0 < lam) :
     (fun j v => (continuous_χ' j v).measurable) zero_le_one zero_le_one sum_χ_sub_sq
     sum_norm_χ'_sq hlam fun x => (sum_χ_sq x).le
 
+/-- **Non-vacuous control, `L²` version**: the same pair and constant for `L²` data. -/
+theorem summing_cos_sin_L2 {lam : ℝ} (hlam : 0 < lam) :
+    HalfSobolevSummingL2 χ lam (sumConst lam 1 1) :=
+  halfSobolevSummingL2_of hasFDerivAt_χ (fun j => (continuous_χ j).measurable)
+    (fun j v => (continuous_χ' j v).measurable) zero_le_one zero_le_one sum_χ_sub_sq
+    sum_norm_χ'_sq hlam fun x => (sum_χ_sq x).le
+
 /-- At `λ = 1` the constant is `9/4`. -/
 example : sumConst 1 1 1 = 9 / 4 := by
   norm_num [sumConst]
@@ -156,3 +163,28 @@ end
 [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms HalfSobolevBoxSumming3DTest.summing_cos_sin
+
+/-- info: 'MathlibExt.Analysis.Scattering.HalfSobolevBoxSumming3D.halfSobolevSummingL2_of' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms halfSobolevSummingL2_of
+
+/-- info: 'MathlibExt.Analysis.Scattering.HalfSobolevBoxSumming3D.negNormL2_le_sum' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms negNormL2_le_sum
+
+/-- info: 'MathlibExt.Analysis.Scattering.HalfSobolevBoxSumming3D.re_inner_le_L2' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms re_inner_le_L2
+
+/-- info: 'MathlibExt.Analysis.Scattering.HalfSobolevBoxSumming3D.negNormL2_toLp' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms negNormL2_toLp
+
+/-- info: 'HalfSobolevBoxSumming3DTest.summing_cos_sin_L2' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms HalfSobolevBoxSumming3DTest.summing_cos_sin_L2
