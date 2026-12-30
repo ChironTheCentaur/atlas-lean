@@ -12,10 +12,10 @@ public import MathlibExt.Analysis.Scattering.OuterShellLocalToGlobalLayerPeeling
 /-!
 # Conditional boundary rigidity of the outer shell in 3D (NC-17a)
 
-Two metrics on the shell `r₀ ≤ ‖z‖ ≤ R` that satisfy a convexity condition, share a normal gauge and
-have the same lens data for chords of the shell are equal there, **provided** the linearised
-problem for the known metric is Hölder stable in thin collars. Nothing is assumed in the core
-`‖z‖ < r₀`, and the difference of the metrics is not assumed small.
+Two metrics on the shell `r₀ ≤ ‖z‖ ≤ R` that satisfy a convexity condition, share the radial gauge
+`(g₂ - g₁)(z, ·) = 0` and have the same lens data for chords of the shell are equal there,
+**provided** the linearised problem for the known metric is Hölder stable in thin collars. Nothing
+is assumed in the core `‖z‖ < r₀`, and the difference of the metrics is not assumed small.
 
 ## Main results
 
@@ -29,25 +29,29 @@ problem for the known metric is Hölder stable in thin collars. Nothing is assum
   known metric is radial and conformal (this one does have hypotheses in the core).
 * `euclid_linearCollarHolderStability_nonneg`: the stability hypothesis is a theorem for nonnegative
   perturbations of the Euclidean metric, with `α = k / (k + 1)`;
-  `euclid_outer_shell_rigidity_of_ge_3D` is the resulting unconditional rigidity statement.
+  `euclid_outer_shell_rigidity_of_ge_3D` is the resulting unconditional rigidity statement, which
+  shows that the hypothesis can be met but is weaker than a direct length comparison.
 
 ## What is assumed
 
 `LinearCollarHolderStability g₁ …` is a statement about the known metric `g₁` alone: in collars of
-depth `δ`, every normal-gauge tensor `h` with a `C^k` bound satisfies `‖h‖_∞ ≤ K₀ B ^ α`, where `B`
-bounds its normalised `g₁`-ray integrals and `K₀` does not depend on `δ`. For all normal-gauge
-tensors it is the linear estimate behind the theorems of Uhlmann–Vasy and Stefanov–Uhlmann–Vasy, in
-a sup-norm form. It is not proved here for any metric, and the sup-norm form with `δ`-uniform `K₀`
-is not quoted from the literature. Heuristically `α < 1` is unavoidable, since a perturbation
-concentrated near the inner edge of the collar is seen only by short stretches of rays. The
-condition `k ≤ 2 (k - 1) α` then forces `k ≥ 3`.
+depth `δ`, every radial-gauge tensor `h` with a `C^k` bound satisfies `‖h‖_∞ ≤ K₀ B ^ α`, where `B`
+bounds its normalised `g₁`-ray integrals and `K₀` does not depend on `δ`. When the radial lines are
+normal geodesics of `g₁`, so that the radial gauge is the normal gauge, the estimate for all such
+tensors is a sup-norm form of the linear estimate behind the theorems of Uhlmann–Vasy and
+Stefanov–Uhlmann–Vasy; for other `g₁` that link is not established. It is not proved here for any
+metric, and the sup-norm form with `δ`-uniform `K₀` is not quoted from the literature. Heuristically
+`α < 1` is unavoidable, since a perturbation concentrated near the inner edge of the collar is seen
+only by short stretches of rays. The condition `k ≤ 2 (k - 1) α` then forces `k ≥ 3`.
 
-Two further hypotheses are results in the literature but are not derived here:
+Two further hypotheses are not derived here:
 
 * agreement of the `k`-jets of `g₁, g₂` on `S_R` (part of `HasShellExtension`). The jet theorem of
   `NonRadialNonlinearJetRigidity3D` is not used, since its geodesics have equal exit times on both
   sides, which generic metrics do not provide;
-* the normal gauge. It is constructed only for a radial conformal known metric.
+* the radial gauge `(g₂ - g₁)(z, ·) = 0`. The direction `z` is the Euclidean radial one. This is the
+  normal gauge of Stefanov–Uhlmann–Vasy only when the radial lines are normal geodesics of `g₁`. A
+  diffeomorphism achieving it is constructed only for a radial conformal known metric.
 
 The data are lens data (endpoints, directions and lengths of chords that stay in the shell), not
 boundary distances.
@@ -64,6 +68,10 @@ No mathematical novelty is claimed. The scheme is that of Stefanov, Uhlmann and 
   J. Amer. Math. Soc. 29 (2016), 299–332.
 * P. Stefanov, G. Uhlmann, A. Vasy, *Local and global boundary rigidity and the geodesic X-ray
   transform in the normal gauge*, Ann. of Math. 194 (2021), 1–95.
+* M. Gromov, *Filling Riemannian manifolds*, J. Differential Geom. 18 (1983), 1–147 (rigidity of
+  flat domains from all boundary distances).
+
+The interpolation inequality `collar_interpolation_order` is the standard Landau–Kolmogorov one.
 -/
 
 @[expose] public section
@@ -405,7 +413,11 @@ end Geodesics
 /-- **Equal lens data on `S_R`, for chords of the shell.** For every unit-speed `g₁`-geodesic on
 `[-T, T]` in the shell `r₀ ≤ ‖x‖ ≤ R` with both endpoints on `S_R`, there is a unit-speed
 `g₂`-geodesic in the shell with the same duration, the same endpoints and the same velocities at
-the endpoints. Nothing is asked about geodesics that enter the core `‖x‖ < r₀`. -/
+the endpoints. Nothing is asked about geodesics that enter the core `‖x‖ < r₀`.
+
+That the `g₂`-geodesic stays in the shell is part of this assumption and is not visible in boundary
+data, so this is slightly more than equality of lens maps. The proofs use it only for shallow
+chords. -/
 def SameShellLensData (g₁ g₂ : Form3D) (Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ)
     (r₀ R : ℝ) : Prop :=
   ∀ (γ γ' γ'' : ℝ → E3) (T : ℝ), IsUnitShellGeodesic3D g₁ Dg₁ γ γ' γ'' r₀ R T →
@@ -619,9 +631,10 @@ end Lens
 
 /-! ## Interpolation of the first derivative at every order -/
 
-/-- **One-sided Landau–Kolmogorov interpolation.** If `h ∈ C^k` vanishes for `‖z‖ ≥ r_c` and
-`‖D^k h‖ ≤ Λ`, `‖h‖ ≤ H` for `‖z‖ ≥ ρ`, then `‖Dh‖ ≤ A H ^ ((k - 1) / k)` there, with `A` depending
-only on `k` and `Λ`. Iterates `collar_landau_interpolation`, the case `k = 2`. -/
+/-- **One-sided Landau–Kolmogorov interpolation.** If `h ∈ C^k` vanishes for `‖z‖ ≥ r_c` and `‖D^k
+h‖ ≤ Λ`, `‖h‖ ≤ H` for `‖z‖ ≥ ρ`, then `‖Dh‖ ≤ A H ^ ((k - 1) / k)` there, with `A` depending only
+on `k` and `Λ`. This is a standard inequality; the proof iterates `collar_landau_interpolation`, the
+case `k = 2`. -/
 theorem collar_interpolation_order {k : ℕ} (hk : 1 ≤ k) (Λ : ℝ) :
     ∃ A : ℝ, 0 < A ∧ ∀ (F : Type) [NormedAddCommGroup F] [NormedSpace ℝ F] (h : E3 → F)
       (ρ r_c : ℝ), ContDiff ℝ k h → 0 < r_c → (∀ z, r_c ≤ ‖z‖ → h z = 0) →
@@ -688,9 +701,12 @@ theorem collar_interpolation_order {k : ℕ} (hk : 1 ≤ k) (Λ : ℝ) :
 
 /-! ## The linear stability hypothesis -/
 
-/-- Perturbations of class `C^k` in the normal gauge at radius `r_c`: `h` is `C^k` on `ℝ³`,
+/-- Perturbations of class `C^k` in the radial gauge at radius `r_c`: `h` is `C^k` on `ℝ³`,
 vanishes for `‖z‖ ≥ r_c`, and on the shell it is symmetric and has zero radial part `h_z(z, ·) = 0`;
-`‖D^k h‖ ≤ Λ` for `‖z‖ ≥ r₀`. The values of `h` in the core are unrestricted. -/
+`‖D^k h‖ ≤ Λ` for `‖z‖ ≥ r₀`. The values of `h` in the core are unrestricted.
+
+The gauge refers to the Euclidean radial direction `z`. It is the normal gauge of a metric `g₁`
+(that of Stefanov–Uhlmann–Vasy) only when the radial lines are normal geodesics of `g₁`. -/
 structure IsNormalGaugeTensor (h : Form3D) (r₀ r_c : ℝ) (k : ℕ) (Λ : ℝ) : Prop where
   contDiff : ContDiff ℝ k h
   vanish : ∀ z, r_c ≤ ‖z‖ → h z = 0
@@ -700,7 +716,7 @@ structure IsNormalGaugeTensor (h : Form3D) (r₀ r_c : ℝ) (k : ℕ) (Λ : ℝ)
 
 /-- **The hypothesis: Hölder stability of the linearised problem for the metric `g₁`.** At every
 radius `r_c ∈ (r₀, R]` and for every `Λ` there are `K₀` and `δ₁ > 0` such that, in collars of depth
-`δ ≤ δ₁`, every normal-gauge `h ∈ 𝓗` with `C^k` bound `Λ` whose `g₁`-ray integrals are at most `B τ`
+`δ ≤ δ₁`, every radial-gauge `h ∈ 𝓗` with `C^k` bound `Λ` whose `g₁`-ray integrals are at most `B τ`
 satisfies `‖h‖_{L^∞(collar)} ≤ K₀ B ^ α`. The constant does not depend on `δ`.
 
 This is a statement about the KNOWN metric `g₁` only; the second metric does not occur. For
@@ -861,16 +877,17 @@ lemma unitShellGeodesic_congr {g G : Form3D} {Dg DG : E3 → E3 → E3 → E3 �
     rw [h1, koszulForm, h2]; exact h.ode t ht w
   · rw [(he _ (h.in_shell t ht)).1]; exact h.unit t ht
 
-/-- **Conditional lens rigidity of the outer shell (NC-17a).** Let `g₁, g₂` be Riemannian metrics
-on the shell `r₀ ≤ ‖z‖ ≤ R`, not necessarily radial or conformal, satisfying the convexity condition
-`(3 / (2 c₀)) M R < 1`, with matching `k`-jets on `S_R` (`hext`), in a common normal gauge
-(`hgauge`) and with the same lens data for chords of the shell (`hlens`). If the linearised problem
-for `g₁` is Hölder stable with exponent `α ≥ k / (2 (k - 1))` (`hstab`), then `g₂ = g₁` on the whole
-shell.
+/-- **Conditional lens rigidity of the outer shell (NC-17a).** Let `g₁, g₂` be Riemannian metrics on
+the shell `r₀ ≤ ‖z‖ ≤ R`, not necessarily radial or conformal, satisfying the convexity condition
+`(3 / (2 c₀)) M R < 1`, with matching `k`-jets on `S_R` (`hext`), in a common radial gauge
+`(g₂ - g₁)(z, ·) = 0` (`hgauge`) and with the same lens data for chords of the shell (`hlens`). If
+the linearised problem for `g₁` is Hölder stable with exponent `α ≥ k / (2 (k - 1))` (`hstab`), then
+`g₂ = g₁` on the whole shell.
 
 No smallness of `g₂ - g₁` is assumed, and nothing is assumed about the metrics in the core
-`‖z‖ < r₀`. The theorem is conditional: `hstab` with `𝓗 = Set.univ` is the linear stability estimate
-of Stefanov–Uhlmann–Vasy type, which this library does not prove. -/
+`‖z‖ < r₀`. The theorem is conditional: `hstab` with `𝓗 = Set.univ` is a linear stability estimate
+which this library does not prove. The radial gauge is the normal gauge of Stefanov–Uhlmann–Vasy,
+and `hstab` an estimate of their type, when the radial lines are normal geodesics of `g₁`. -/
 theorem conditional_outer_shell_rigidity_3D {g₁ g₂ : Form3D}
     {Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {r₀ R c₀ C M K α : ℝ} {k : ℕ} {𝓗 : Set Form3D}
     (hr₀ : 0 < r₀) (hrR : r₀ < R) (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M) (hK0 : 0 ≤ K)
@@ -1167,7 +1184,14 @@ theorem euclid_linearCollarHolderStability_nonneg {r₀ R : ℝ} (hr₀ : 0 < r�
 /-- **An unconditional case.** A metric on the shell that is at least the Euclidean one, has the
 Euclidean radial part `g₂(z, ·) = ⟪z, ·⟫`, the same `k`-jet on `S_R` (`k ≥ 3`) and the same lens
 data, is Euclidean. The stability hypothesis is discharged by
-`euclid_linearCollarHolderStability_nonneg`. -/
+`euclid_linearCollarHolderStability_nonneg`.
+
+This shows that the hypotheses of the conditional theorem can be met. It is not a sharp result: the
+conclusion also follows from a direct length comparison, which needs only `g₂ ≥ euclid` and equal
+endpoints and lengths. The `g₂`-geodesic `η` matching a Euclidean chord of length `2T` has Euclidean
+length at most `2T`, so it is that chord and `g₂` is Euclidean along it; the chords through a point
+fill an open cone of directions. For all boundary distances, and without `g₂ ≥ euclid`, rigidity of
+flat domains is due to Gromov (1983). -/
 theorem euclid_outer_shell_rigidity_of_ge_3D {g₂ : Form3D} {Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ}
     {r₀ R c₀ C M K : ℝ} {k : ℕ} (hr₀ : 0 < r₀) (hrR : r₀ < R) (hc₀ : 0 < c₀) (hC : 0 < C)
     (hM : 0 ≤ M) (hK0 : 0 ≤ K) (hconv : 3 / (2 * c₀) * M * R < 1) (hk : 3 ≤ k)
