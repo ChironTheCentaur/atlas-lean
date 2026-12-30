@@ -42,7 +42,8 @@ appears is the one that is split there.
   chord integral `chordIntegral` of `LensCapCarlemanInjectivity3D` (a different stack), the
   `g`-unit speed `launch g z w` and the homogeneity `exp_z(t ω) = γ_{z,ω}(t)` are not done.
   Note `launch g z w` is a positive multiple of `w`, so on the unit sphere it changes only the
-  speed: with homogeneity the weight picks up the factor `√(g z w w)`.
+  speed: with homogeneity, `t = s / √(g z w w)`, so the weight picks up the factor `√(g z w w)`
+  and its time argument is rescaled the same way.
 * `ω` is a Euclidean unit vector. `W` is any bounded measurable weight; the split needs it `C²`
   near `(z₀, ω, 0)`, as in `exists_curvedKernel_split`.
 
