@@ -1008,7 +1008,7 @@ theorem not_lower_of_singular_frame (lam : ℝ) (hlam : 0 < lam) (κ χ : ℝ �
   set H : Matrix (Fin 3) (Fin 3) ℝ := fun i j => u i * u j with hHdef
   have hs : H.IsSymm := by
     rw [Matrix.IsSymm]; ext i j
-    show H j i = H i j
+    change H j i = H i j
     rw [hHdef]; exact mul_comm _ _
   have hbil : ∀ θ s, bil H (anisoDir A θ s) (anisoDir A θ s) = 0 := by
     intro θ s
@@ -1030,8 +1030,9 @@ theorem not_lower_of_singular_frame (lam : ℝ) (hlam : 0 < lam) (κ χ : ℝ �
   have h := hall 0 H hs
   rw [anisoTensorForm_eq_zero_of_bil lam κ χ A 0 hbil, hf] at h
   have hm : mulVecSq H 0 = 0 := by simp [mulVecSq]
-  rw [hm] at h
-  simp at h
+  rw [hm, norm_zero] at h
+  have hz : lam + π ^ 2 * 0 ^ 2 = lam := by ring
+  rw [hz, zero_div, add_zero] at h
   have : 0 < c / √lam * (v 0 ^ 2 + v 1 ^ 2) ^ 2 :=
     mul_pos (div_pos hc (Real.sqrt_pos.2 hlam)) (by positivity)
   linarith
