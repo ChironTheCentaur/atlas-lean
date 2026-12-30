@@ -36,10 +36,33 @@ smallness assumption on `g₂ - g₁`.
 The stability of the linearised problem is a hypothesis on the given difference `g₂ - g₁`, not a
 theorem of this file. It cannot hold with one constant for all smooth tensors: the ray transform is
 smoothing, and it vanishes on the potential tensors that come from diffeomorphisms fixing the
-boundary. It is meant for differences in a fixed gauge and in a restricted class, such as the
-finite-mode tensors, and its constant must not depend on `δ`. The existence of a `g₂`-geodesic in
-the shell with the endpoints and duration of each `g₁`-ray is the hypothesis
-`SameCollarTravelTimes`.
+boundary. It stands for the linear stability estimate in a fixed gauge, with a constant that does
+not depend on `δ` and is uniform over all frequencies. That estimate is the main step of the
+Uhlmann–Vasy and Stefanov–Uhlmann–Vasy theorems. No module of this library proves it, and
+finite-mode injectivity results do not supply it, so every use of the absorption theorems stays
+conditional on it.
+
+No pair `g₂ ≠ g₁` that satisfies `LinearCollarStability` is exhibited here:
+`flat_absorption_hypotheses` takes `g₂ = g₁`, and `bump_pseudolinearization_witness_3D` checks the
+remainder bound only. Heuristically, a constant independent of `δ` is impossible for differences
+with only normal components, since collar rays meet the spheres at angles of order `√δ`, and for
+profiles that vanish to infinite order at `‖z‖ = r_c`, such as the bump of the witness.
+
+The existence of a `g₂`-geodesic in the shell with the endpoints and duration of each `g₁`-ray is
+the hypothesis `SameCollarTravelTimes`. This is lens-type data.
+
+## References
+
+No mathematical novelty is claimed. The pseudolinearization identity is due to Stefanov and Uhlmann.
+
+* P. Stefanov, G. Uhlmann, *Rigidity for metrics with the same lengths of geodesics*,
+  Math. Res. Lett. 5 (1998), 83–96.
+* P. Stefanov, G. Uhlmann, A. Vasy, *Boundary rigidity with partial data*,
+  J. Amer. Math. Soc. 29 (2016), 299–332.
+* P. Stefanov, G. Uhlmann, A. Vasy, *Local and global boundary rigidity and the geodesic X-ray
+  transform in the normal gauge*, Ann. of Math. 194 (2021), 1–95.
+* G. Uhlmann, A. Vasy, *The inverse problem for the local geodesic ray transform*,
+  Invent. Math. 205 (2016), 83–120.
 -/
 
 @[expose] public section
@@ -999,7 +1022,9 @@ end Collar
 /-! ## Absorption of the remainder -/
 
 /-- `g₁` and `g₂` have the same travel times on collar rays: for each `g₁`-ray of the
-collar there is a unit-speed `g₂`-geodesic with the same endpoints and the same duration. -/
+collar there is a unit-speed `g₂`-geodesic with the same endpoints and the same duration. This is
+lens-type data. It follows from equal boundary distances when these geodesics are the minimisers
+between their endpoints for both metrics and the `g₂`-minimiser stays in the shell. -/
 def SameCollarTravelTimes (g₁ g₂ : Form3D) (Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ)
     (r₀ r_c δ : ℝ) : Prop :=
   ∀ (γ γ' γ'' : ℝ → E3) (τ : ℝ), IsCollarRay3D g₁ Dg₁ γ γ' γ'' r₀ r_c δ τ →
@@ -1009,7 +1034,11 @@ def SameCollarTravelTimes (g₁ g₂ : Form3D) (Dg₁ Dg₂ : E3 → E3 → E3 �
 /-- Hölder stability of the linearised problem **for the given difference** `g₂ - g₁`: if the
 `g₁`-ray transform of `g₂ - g₁` over collar rays is at most `B τ`, then
 `‖g₂ - g₁‖_{L^∞(collar)} ≤ K₀ B ^ α`. For `α = 1` this is the coercivity
-`c ‖g₂ - g₁‖_∞ ≤ sup |I(g₂ - g₁)| / τ` with `K₀ = 1 / c`. -/
+`c ‖g₂ - g₁‖_∞ ≤ sup |I(g₂ - g₁)| / τ` with `K₀ = 1 / c`.
+
+This is an assumption about the linearised problem in a fixed gauge, not a result of this library;
+see the module docstring for the classes of differences where it is expected to fail and for the
+absence of an example with `g₂ ≠ g₁`. -/
 def LinearCollarStability (g₁ g₂ : Form3D) (Dg₁ : E3 → E3 → E3 → E3 →L[ℝ] ℝ)
     (r₀ r_c δ K₀ α : ℝ) : Prop :=
   ∀ B : ℝ, 0 ≤ B →
@@ -1131,8 +1160,9 @@ theorem nonlinear_collar_absorption_holder_3D {r₀ r_c c₀ C M₁ M K M₂ A �
   rw [hHzero] at h3
   exact sub_eq_zero.1 (norm_le_zero_iff.1 h3)
 
-/-- **Absorption of the nonlinear remainder into linear coercivity.** With the coercivity
-`c ‖g₂ - g₁‖_∞ ≤ sup |I(g₂ - g₁)| / τ` of the linearised problem and `‖D²(g₂ - g₁)‖ ≤ M₂`, the
+/-- **Absorption of the nonlinear remainder into linear coercivity.** The coercivity assumed is the
+`L^∞` stability `c ‖g₂ - g₁‖_∞ ≤ sup |I(g₂ - g₁)| / τ` of the ray transform on the given difference,
+not an `L²` bound for its normal operator. With it and `‖D²(g₂ - g₁)‖ ≤ M₂`, the
 remainder `C_nl δ ‖g₂ - g₁‖_∞` is absorbed into half of the coercivity constant once `δ ≤ δ₀`,
 and `g₂ = g₁` for `‖z‖ ≥ r_c - δ`. No smallness of `g₂ - g₁` is assumed. -/
 theorem nonlinear_collar_absorption_into_normal_coercivity_3D {r₀ r_c c₀ C M₁ M K M₂ c : ℝ}
