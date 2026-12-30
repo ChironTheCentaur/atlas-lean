@@ -29,10 +29,15 @@ launches. This file does the ones that are local in `z₀` and needed whichever 
 
 ## Not in this file (see `herglotz-d1/br11a-8/OPEN_CHECK.md`)
 
-* Pointwise positivity of the bend (cap convexity, #1538) is a hypothesis of the lower bound.
+* Pointwise positivity of the bend is a hypothesis of the lower bound. It is strict convexity of
+  the levels of `D`, the spheres about `-c`, along launches tangent to them. That is convexity of
+  the spheres `S_r` only for `c = 0`; in the global cap chart `c = d x₀` with `d ≥ d₀ > 0`.
 * The frame-dependent constants of #1565 (`exists_frame_ball`'s `L`, `exists_scaled_curve_bound`'s
-  `K`) need a frame choice that varies continuously over pieces of `K` (no global one exists on
-  `S²`); not done here.
+  `K`) need a frame that varies continuously over `K`. There is no global frame on `S²`, but a lens
+  cap lies within a small angle of its pole, so projecting the pole frame onto `(z + c)^⊥` and
+  applying Gram-Schmidt gives a continuous frame on the cap; not done here.
+* The inverses `ψ` that `ExpInvOn` gives at two centres agree at `(z, exp_z w)` whenever `z` is in
+  both balls and `‖w‖ < ρ` (`ExpInvOn.eq_of_overlap`). Off those points they may differ.
 * #1586's `ρ, C₀, C₁` for the diagonal split, as functions of `‖W_d‖_{C²}`, and the `C¹` bound on
   `expJac` near the diagonal: #1586 is on another stack; not done here.
 * The depth `D(y) = (‖y + c‖² - ρ²)/2` of #1555 has `∇D = y + c`, `∇²D = I`, so its bounds on a
@@ -116,6 +121,16 @@ theorem ExpInvOn.mono {z₀ : E3} {r r' Cq Cq' : ℝ} (h : ExpInvOn g φ P z₀ 
   exact ⟨h1, h2, h3.trans (mul_le_mul_of_nonneg_right hC (sq_nonneg _)), h4, h5.trans hC,
     h6.trans hC⟩
 
+/-- The inverses of two centres agree where both apply: at `(z, exp_z w)` with `z` in both balls
+and `‖w‖` below both radii, by the left-inverse property. -/
+theorem ExpInvOn.eq_of_overlap {z₀ z₁ z : E3} {r₀ r₁ : ℝ} {ψ₀ ψ₁ : E3 × E3 → E3}
+    (h₀ : ∀ z ∈ ball z₀ r₀, ∀ w ∈ ball (0 : E3) r₀, ψ₀ (z, expMap g φ (z, w)) = w)
+    (h₁ : ∀ z ∈ ball z₁ r₁, ∀ w ∈ ball (0 : E3) r₁, ψ₁ (z, expMap g φ (z, w)) = w)
+    (hz₀ : z ∈ ball z₀ r₀) (hz₁ : z ∈ ball z₁ r₁) {w : E3} (hw₀ : w ∈ ball (0 : E3) r₀)
+    (hw₁ : w ∈ ball (0 : E3) r₁) :
+    ψ₀ (z, expMap g φ (z, w)) = ψ₁ (z, expMap g φ (z, w)) := by
+  rw [h₀ z hz₀ w hw₀, h₁ z hz₁ w hw₁]
+
 /-- **Uniform exponential-map inverse.** Over a compact set `K` of base points with zero launches
 in `P`, one radius `ρ > 0` and one constant `Cq` serve every `z₀ ∈ K`: on `B(z₀, ρ)²` there is a
 `C²` inverse `ψ` of the exponential map with `‖ψ(z, y) - (y - z)‖ ≤ Cq ‖y - z‖²`,
@@ -194,7 +209,8 @@ theorem isCompact_tangentUnits (c : E3) {K : Set E3} (hK : IsCompact K) :
 
 /-- **Uniform bend bounds.** If every unit tangent launch over `K` lies in `P`, the bend
 `α(z, v) = ⟪z + c, G(z, v)⟫ + ‖v‖²/2` is bounded by one `α₁` on all of them; if it is positive at
-each of them (cap convexity, a hypothesis here), it is at least one `α₀ > 0` on all of them. -/
+each of them (strict convexity of the levels of `D`, a hypothesis here), it is at least one
+`α₀ > 0` on all of them. -/
 theorem exists_uniform_bend_bounds (hF : IsGeodesicFamily g W C S δ T φ P) (c : E3) {K : Set E3}
     (hK : IsCompact K) (hKP : tangentUnits c K ⊆ P) :
     (∃ α₁ : ℝ, ∀ q ∈ tangentUnits c K, |bend c q.1 q.2 (geodesicG g φ q 0)| ≤ α₁) ∧

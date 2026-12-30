@@ -120,6 +120,16 @@ example (z₀ : E3) (r : ℝ) :
     ¬ ExpInvOn euclid (fun q t => (q.1 + t • q.2, q.2)) (ball 0 4) z₀ r (-1) :=
   fun h => by have := h.1; norm_num at this
 
+/-! ## Overlaps: the inverses of two centres agree on their common launches -/
+
+example {g : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ} {φ : E3 × E3 → ℝ → E3 × E3} {P : Set (E3 × E3)}
+    {z₀ z₁ : E3} {ρ Cq : ℝ} (h₀ : ExpInvOn g φ P z₀ ρ Cq) (h₁ : ExpInvOn g φ P z₁ ρ Cq) :
+    ∃ ψ₀ ψ₁ : E3 × E3 → E3, ∀ z ∈ ball z₀ ρ ∩ ball z₁ ρ, ∀ w ∈ ball (0 : E3) ρ,
+      ψ₀ (z, expMap g φ (z, w)) = ψ₁ (z, expMap g φ (z, w)) := by
+  obtain ⟨-, ψ₀, -, -, hi₀⟩ := h₀
+  obtain ⟨-, ψ₁, -, -, hi₁⟩ := h₁
+  exact ⟨ψ₀, ψ₁, fun z hz w hw => ExpInvOn.eq_of_overlap hi₀ hi₁ hz.1 hz.2 hw hw⟩
+
 /-! ## Axioms -/
 
 /-- info: 'MathlibExt.Analysis.Scattering.UniformCurvedCapConstants3D.exists_uniform_of_local' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -149,3 +159,7 @@ example (z₀ : E3) (r : ℝ) :
 /-- info: 'MathlibExt.Analysis.Scattering.UniformCurvedCapConstants3D.exists_uniform_frozenBend_bounds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms exists_uniform_frozenBend_bounds
+
+/-- info: 'MathlibExt.Analysis.Scattering.UniformCurvedCapConstants3D.ExpInvOn.eq_of_overlap' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms ExpInvOn.eq_of_overlap
