@@ -48,8 +48,23 @@ Let `F` be the function truncated to the cap and `u = e^{D/h} F`. Use the launch
 is where the analysis is: comparison of the curved operator with a frozen model, on boxes of size
 `h` in depth and `√h` along the level sets of `D`, for a smooth enough metric and a thin cap with
 `η < r - r₀`. It is suggested by Vasy's Theorem 1.1 (no artificial boundary), whose operator has the
-same weight and slopes, but it is not stated there for lens caps. The conclusion is injectivity
-only. There is no stability estimate, and no statement on boundary rigidity.
+same weight and slopes, but it does not follow from that theorem. His theorems say that `A_h` has a
+left inverse. The lower bound on the FORM needs more: the real part of the principal symbol must be
+positive, and then an inequality of Gårding type. Using the weight `e^{D/h}` in a region that has an
+artificial boundary, with the `O(1)` layer and the limit `h → 0`, is the route of this file and not
+that of his Theorem 1.2.
+
+A proof must also choose `W_h` so that the integrand of `capForm` is measurable, because otherwise
+its integral is `0` in Lean and the estimate fails.
+
+Frozen models with a compact slope cut-off are developed separately (BR-9b). Their slope is at the
+scale `√h` used here, but it is the slope of the straightened chord, while `W_h` sees the slope at
+the launch point. The two differ by a multiple of the time along the chord. This
+does not matter for the exact Gaussian weight, but it does for a compact cut-off. That step and the
+comparison with the curved operator are not done.
+
+The conclusion is injectivity on continuous functions only. There is no stability estimate, and no
+statement on boundary rigidity.
 
 ## References
 
@@ -121,7 +136,8 @@ in `H^{-1/2}` that the order `-1` of `A_h` suggests, and any power of `h` may be
 
 It is not proved here for any nonempty cap. The integrals run over chords with both endpoints on
 `S_R`; where a launch has no such chord, `chordIntegral` is `0`. For `η < r - r₀` and small `h` this
-does not happen (`exists_chord_of_small_slope`), and this is the case of interest. -/
+does not happen (`exists_chord_of_small_slope`), so the form is then made of true ray integrals.
+For `η = r - r₀` some of these zeros are a convention and not data. -/
 def LensCapCoercivity (g : Form3D) (Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ) (r₀ R : ℝ) (x₀ : E3)
     (d r η : ℝ) : Prop :=
   ∃ (S B h₀ c : ℝ) (k : ℕ) (W : ℝ → E3 → Dir → ℝ), 0 < h₀ ∧ 0 < c ∧
