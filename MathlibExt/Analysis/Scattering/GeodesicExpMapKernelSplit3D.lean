@@ -38,7 +38,8 @@ local geometry the curved X-ray kernel needs.
 * `IsGeodesicFamily.exists_expPair_inverse`: `expPair` is a local `C²` diffeomorphism from a
   neighbourhood of `(z₀, 0)` onto a neighbourhood of `(z₀, z₀)` (inverse function theorem).
 * `IsGeodesicFamily.exists_expInv`: the inverse `ψ` near the diagonal is `C²`, with
-  `‖ψ (z, y) - (y - z)‖ ≤ C ‖y - z‖²` and `‖ψ (z, y)‖ ≤ 2 ‖y - z‖`.
+  `‖ψ (z, y) - (y - z)‖ ≤ C ‖y - z‖²` and `‖ψ (z, y)‖ ≤ 2 ‖y - z‖`; it is also a left inverse,
+  `ψ (z, exp_z w) = w` for `(z, w)` near `(z₀, 0)` (injectivity for small launch velocities only).
 
 ## Not in this file
 
@@ -507,11 +508,14 @@ lemma expPair_zero {z₀ : E3} (hz : (z₀, (0 : E3)) ∈ P) : expPair g φ (z�
 
 /-- **The inverse exponential map near the diagonal.** Around `(z₀, z₀)` there is a `C²` map
 `ψ` with `exp_z (ψ (z, y)) = y`, and the defect from the flat inverse is quadratic:
-`‖ψ (z, y) - (y - z)‖ ≤ C ‖y - z‖²`, `‖ψ (z, y)‖ ≤ 2 ‖y - z‖`. -/
+`‖ψ (z, y) - (y - z)‖ ≤ C ‖y - z‖²`, `‖ψ (z, y)‖ ≤ 2 ‖y - z‖`. It is also a left inverse on a
+neighbourhood `U` of `(z₀, 0)`: `ψ (z, exp_z w) = w`, so `exp_z` is injective on small launch
+velocities (uniqueness is local only). -/
 theorem exists_expInv {z₀ : E3} (hz : (z₀, (0 : E3)) ∈ P) :
     ∃ V ∈ 𝓝 (z₀, z₀), ∃ ψ : E3 × E3 → E3, ∃ Cq, 0 ≤ Cq ∧ ContDiffOn ℝ 2 ψ V ∧
-      ∀ y ∈ V, (y.1, ψ y) ∈ P ∧ expMap g φ (y.1, ψ y) = y.2 ∧
-        ‖ψ y - (y.2 - y.1)‖ ≤ Cq * ‖y.2 - y.1‖ ^ 2 ∧ ‖ψ y‖ ≤ 2 * ‖y.2 - y.1‖ := by
+      (∀ y ∈ V, (y.1, ψ y) ∈ P ∧ expMap g φ (y.1, ψ y) = y.2 ∧
+        ‖ψ y - (y.2 - y.1)‖ ≤ Cq * ‖y.2 - y.1‖ ^ 2 ∧ ‖ψ y‖ ≤ 2 * ‖y.2 - y.1‖) ∧
+      ∃ U ∈ 𝓝 (z₀, (0 : E3)), ∀ p ∈ U, (p.1, expMap g φ p) ∈ V ∧ ψ (p.1, expMap g φ p) = p.2 := by
   obtain ⟨U, hU, V, hV, Ψ, hUP, hΨ, hΨUV, -, hinv, hlinv⟩ := hF.exists_expPair_inverse hz
   obtain ⟨c, hc0, hc⟩ := hF.exists_expG_bound
   obtain ⟨V₀, hV₀sub, hV₀open, hV₀mem⟩ := _root_.mem_nhds_iff.1 hV
@@ -530,7 +534,16 @@ theorem exists_expInv {z₀ : E3} (hz : (z₀, (0 : E3)) ∈ P) :
   have hV' : V' ∈ 𝓝 (z₀, z₀) :=
     Filter.inter_mem (hV₀open.mem_nhds hV₀mem) (Filter.inter_mem h1 h2)
   refine ⟨V', hV', fun y => (Ψ y).2, 4 * c, by positivity,
-    (contDiffOn_snd.comp hΨ (mapsTo_univ _ _) |>.mono fun y hy => hV₀sub hy.1), ?_⟩
+    (contDiffOn_snd.comp hΨ (mapsTo_univ _ _) |>.mono fun y hy => hV₀sub hy.1), ?_, ?_⟩
+  swap
+  · have hc : ContinuousAt (expPair g φ) (z₀, 0) :=
+      (hF.contDiffAt_expPair hz).continuousAt
+    have hpre : expPair g φ ⁻¹' V' ∈ 𝓝 (z₀, (0 : E3)) :=
+      hc.preimage_mem_nhds (by rw [hF.expPair_zero hz]; exact hV')
+    refine ⟨U ∩ expPair g φ ⁻¹' V', Filter.inter_mem hU hpre, fun p hp => ⟨hp.2, ?_⟩⟩
+    have h := hlinv p hp.1
+    have : (p.1, expMap g φ p) = expPair g φ p := rfl
+    rw [this]; exact congrArg Prod.snd h
   intro y hy
   have hyV := hV₀sub hy.1
   have he := hinv y hyV

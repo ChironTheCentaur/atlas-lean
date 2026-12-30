@@ -83,9 +83,12 @@ lemma euclid_family : IsGeodesicFamily euclid univ (closedBall 0 4) (closedBall 
 
 /-- The inverse exponential map theorem fires on the Euclidean family at `z₀ = 0`. -/
 example : ∃ V ∈ nhds ((0 : E3), (0 : E3)), ∃ ψ : E3 × E3 → E3, ∃ Cq, 0 ≤ Cq ∧
-    ContDiffOn ℝ 2 ψ V ∧ ∀ y ∈ V, (y.1, ψ y) ∈ ball (0 : E3 × E3) 1 ∧
+    ContDiffOn ℝ 2 ψ V ∧ (∀ y ∈ V, (y.1, ψ y) ∈ ball (0 : E3 × E3) 1 ∧
       expMap euclid (fun q t => (q.1 + t • q.2, q.2)) (y.1, ψ y) = y.2 ∧
-      ‖ψ y - (y.2 - y.1)‖ ≤ Cq * ‖y.2 - y.1‖ ^ 2 ∧ ‖ψ y‖ ≤ 2 * ‖y.2 - y.1‖ :=
+      ‖ψ y - (y.2 - y.1)‖ ≤ Cq * ‖y.2 - y.1‖ ^ 2 ∧ ‖ψ y‖ ≤ 2 * ‖y.2 - y.1‖) ∧
+      ∃ U ∈ nhds ((0 : E3), (0 : E3)), ∀ p ∈ U,
+        (p.1, expMap euclid (fun q t => (q.1 + t • q.2, q.2)) p) ∈ V ∧
+        ψ (p.1, expMap euclid (fun q t => (q.1 + t • q.2, q.2)) p) = p.2 :=
   euclid_family.exists_expInv (by simp)
 
 /-! ## Negative control -/
