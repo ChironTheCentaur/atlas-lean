@@ -10,11 +10,46 @@ public import MathlibExt.Analysis.Scattering.OffDiagRemainderBound3D
 public import MathlibExt.Analysis.Scattering.SeriesAngularLimitL2Absorption3D
 
 /-!
-# #1575's series operators satisfy the remainder hypothesis (PARTIAL)
+# #1575's series operators satisfy the remainder hypothesis
 
-W1: weak-operator limits of uniformly bounded symmetric operators.
--/
+BR-12f-2. `PerturbedOperatorNormH12Stability3D` (#1577) proves `H^{-1/2} → H^{1/2}` stability under
+`RemainderBound R R' ε` (`R`, its adjoint `R'` map `L²(ℝ³) → H¹(ℝ³)` with norm `≤ ε`).
+`OffDiagRemainderBound3D` (#1587) proves it for #1550's off-diagonal operators. This file proves
+it for the symmetric part of #1575's line operator `N_{Re b}` with a smooth angular amplitude.
 
+#1575 works at form level: it bounds `⟨f, R_S f⟩` for the truncations `R_S` of the angular
+Fourier series uniformly in `S` and passes to `S → ∞` inside the form. No operator was the limit.
+
+* **W1, weak-operator limits** (abstract Hilbert space). A family `R_a` bounded by `C` whose
+  form `⟨R_a x, x⟩` converges on a dense submodule converges weakly: polarization
+  (`tendsto_inner_of_diag`), an `ε/4` density argument (`tendsto_inner_of_dense`), and Riesz
+  representation of the bounded limit form (`limOp`, `norm_limOp_le`, `limOp_symm`). Strong
+  convergence is not needed, and not proved.
+* **W2.** Weak coordinate-derivative bounds uniform in `a` pass to the weak limit, so #1587's
+  `halfW_bound_of_weak` gives `RemainderBound` for it (`remainderBound_limL2`).
+* **W3.** #1575's `R_S` have `S`-uniform `L²` and weak constants (`norm_truncSymL2_le'`,
+  `weak_truncSymL2_le`), and `⟨f, R_S f⟩ → ampForm (Re b) f` (`tendsto_inner_truncSymL2`).
+  So `seriesOp`, their weak limit, is an operator on `L²` whose form on Schwartz `f` is
+  `½(⟨f, N_{Re b} f⟩ + ⟨f, N_{Re b}* f⟩)` (`inner_seriesOp`), and **`series_remainderBound`**:
+  `RemainderBound seriesOp seriesOp ε` with `ε = √(C₀² + 3 C₁²/4)`.
+
+## Scope
+
+* **`Re b` only.** For complex `b` the symmetric part of `N_{i a}` is `(i/2)(N_a - N_a^far)`,
+  which is not zero and is not covered (#1575).
+* **`ε` is not small at fixed `λ`.** `C₁ = seriesC₁` contains #1575's gradient term
+  `∝ G₁ / √(λ κ_min)`, which has no factor `L`. So `ε = O(L) + O(λ^{-1/2})`, and #1577's
+  `ε ≤ c₀/2` needs small `L` and large `λ`.
+* All of #1575's hypotheses are kept: `h₀`, temperate coefficients `hcT`, support `hsupp`, the
+  slope cut-off `hχ`, the pointwise expansion `hconv`.
+* `seriesOp` is identified with `N_{Re b}`'s symmetric part through its form on Schwartz
+  functions only; #1575 does not define `N_{Re b}` on `L²`.
+* Not about caps: no operator is identified with a cap's curved-minus-frozen remainder.
+
+## References
+
+* M. Reed, B. Simon, *Methods of Modern Mathematical Physics I*, Section VI.1 (weak operator
+  topology) and Theorem II.4 (Riesz).
 @[expose] public section
 
 set_option autoImplicit false
@@ -30,6 +65,12 @@ open MathlibExt.Analysis.Scattering.HalfSobolevDomainWiring3D
 open MathlibExt.Analysis.Scattering.WeakDerivToFourierH1_3D
 open MathlibExt.Analysis.Scattering.PerturbedOperatorNormH12Stability3D
 open MathlibExt.Analysis.Scattering.OffDiagRemainderBound3D
+open MathlibExt.Analysis.Scattering.SeriesAngularLimitL2Absorption3D
+open MathlibExt.Analysis.Scattering.FactorizedOpL2Wiring3D
+open MathlibExt.Analysis.Scattering.VariableCoeffFactorizedL2ToH1_3D
+open MathlibExt.Analysis.Scattering.SmoothAngularFourierExpansion3D
+open MathlibExt.Analysis.Scattering.SmoothAngularFourierZDependence3D
+open MathlibExt.Analysis.Scattering.FixedLambdaAnisoCutoffScalarNormal3D
 
 /-- `L²(ℝ³; ℂ)`. -/
 local notation "L2" => Lp (α := E3) ℂ 2
@@ -266,5 +307,161 @@ theorem tendsto_inner_limL2 (f : 𝓢(E3, ℂ)) :
   tendsto_inner_limOp' R hC hR dense_schwartzL2 (pair_of_diag R hdiag) _ _
 
 end L2Limit
+
+/-! ## W3: #1575's truncations -/
+
+section Series
+
+variable {P : ℝ} (hP : 0 < P) {lam κm K : ℝ} {κ χ : ℝ → ℝ} (h : AnisoAdm lam κm K κ χ)
+  {b : E3 → ℝ → ℝ → ℂ} {db : E3 → ℝ → ℝ → E3 →L[ℝ] ℂ} {G₁ L : ℝ}
+  (H : AmpC1 b db G₁) (D : AmpDerivSmooth P db G₁) {z₀ : E3} (h₀ : ∀ θ s, b z₀ θ s = 0)
+  (hL : 0 ≤ L) (hsupp : ∀ z, L < ‖z - z₀‖ → ∀ θ s, b z θ s = 0)
+  (hcT : ∀ q, (ampCoef hP b q).HasTemperateGrowth) (A : Matrix (Fin 2) (Fin 2) ℝ)
+
+/-- The `S`-uniform `L²` constant `2 M ‖w‖₁`, `M = 8(1 + (P/π)²) G₁ L Z²`. -/
+def seriesC₀ (lam P G₁ L : ℝ) (κ χ : ℝ → ℝ) : ℝ :=
+  2 * (ampConst P * G₁ * L * wtSum ^ 2) * wNorm (anisoWeight lam κ χ)
+
+/-- The `S`-uniform weak constant. -/
+def seriesC₁ (lam κm K a₀ P G₁ L : ℝ) : ℝ :=
+  6 * π ^ 2 / √(κm * min K (min 1 a₀) / K) * (2 * (ampConst P * G₁ * L * wtSum ^ 2)) +
+    ampConst P * G₁ * wtSum ^ 2 * (3 * π ^ 2 / √(lam * κm)) / 2
+
+include H hL in
+theorem coefBound_nonneg (i : (ℤ × ℤ) × Bool) : 0 ≤ coefBound P G₁ L i.1 := by
+  have hG₁ : 0 ≤ G₁ := (norm_nonneg _).trans (H.bound 0 0 0)
+  have := ampConst_nonneg P
+  have := (mul_pos (wt_pos i.1.1) (wt_pos i.1.2)).le
+  unfold coefBound; positivity
+
+include H hL in
+theorem seriesC₀_nonneg : 0 ≤ seriesC₀ lam P G₁ L κ χ := by
+  have hG₁ : 0 ≤ G₁ := (norm_nonneg _).trans (H.bound 0 0 0)
+  have := ampConst_nonneg P
+  have hw : 0 ≤ wNorm (anisoWeight lam κ χ) := integral_nonneg fun _ => norm_nonneg _
+  unfold seriesC₀; positivity
+
+include H hL in
+theorem seriesC₁_nonneg (a₀ : ℝ) : 0 ≤ seriesC₁ lam κm K a₀ P G₁ L := by
+  have hG₁ : 0 ≤ G₁ := (norm_nonneg _).trans (H.bound 0 0 0)
+  have := ampConst_nonneg P
+  unfold seriesC₁; positivity
+
+/-- **Uniform `L²` bound** of the truncations. -/
+theorem norm_truncSymL2_le' (S : Finset (ℤ × ℤ)) (u : L2) :
+    ‖truncSymL2 hP h H D h₀ hL hsupp hcT A S u‖ ≤ seriesC₀ lam P G₁ L κ χ * ‖u‖ := by
+  have hG₁ : 0 ≤ G₁ := (norm_nonneg _).trans (H.bound 0 0 0)
+  have hM : 0 ≤ ampConst P * G₁ * L := by have := ampConst_nonneg P; positivity
+  have hsum := sum_coefBound_le P G₁ L hM S
+  have hwA : 0 ≤ wNorm (anisoWeight lam κ χ) := integral_nonneg fun _ => norm_nonneg _
+  have hX : ∑ i ∈ realIdx S, coefBound P G₁ L i.1 * wNorm (phiWeight lam κ χ (realPhi P i)) ≤
+      seriesC₀ lam P G₁ L κ χ := by
+    calc _ ≤ ∑ i ∈ realIdx S, coefBound P G₁ L i.1 * wNorm (anisoWeight lam κ χ) :=
+          Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left
+            (wNorm_phiWeight_le h (continuous_realPhi P i) (abs_realPhi_le P i))
+            (coefBound_nonneg H hL i)
+      _ = (∑ i ∈ realIdx S, coefBound P G₁ L i.1) * wNorm (anisoWeight lam κ χ) := by
+          rw [Finset.sum_mul]
+      _ ≤ _ := mul_le_mul_of_nonneg_right hsum hwA
+  exact (norm_factSymL2_le (realIdx S) h (φ := realPhi P) (fun i => continuous_realPhi P i)
+    (fun i => abs_realPhi_le P i) (c := realCoef (ampCoef hP b))
+    (fun i => realCoef_temperate hcT i) (B := fun i => coefBound P G₁ L i.1)
+    (fun i x => abs_realCoef_le (norm_ampCoef_le hP H D h₀ hL hsupp) i x) A u).trans
+    (mul_le_mul_of_nonneg_right hX (norm_nonneg u))
+
+/-- **Uniform weak bound** of the truncations. -/
+theorem weak_truncSymL2_le {a₀ : ℝ} (ha₀ : 0 < a₀)
+    (hA : ∀ ξ : E3, a₀ * (ξ 0 ^ 2 + ξ 1 ^ 2) ≤ etaX A ξ ^ 2 + etaY A ξ ^ 2)
+    (S : Finset (ℤ × ℤ)) (j : Fin 3) (u ψ : 𝓢(E3, ℂ)) :
+    ‖⟪(LineDeriv.lineDerivOp (ej j) ψ).toLp 2,
+        truncSymL2 hP h H D h₀ hL hsupp hcT A S (u.toLp 2)⟫‖ ≤
+      seriesC₁ lam κm K a₀ P G₁ L * ‖u.toLp 2‖ * ‖ψ.toLp 2‖ := by
+  have hG₁ : 0 ≤ G₁ := (norm_nonneg _).trans (H.bound 0 0 0)
+  have hAc := ampConst_nonneg P
+  have hM : 0 ≤ ampConst P * G₁ * L := by positivity
+  have hC₁ : 0 ≤ ampConst P * G₁ * wtSum ^ 2 := by positivity
+  have key := weak_factSymL2_ej (realIdx S) h (φ := realPhi P)
+    (fun i => continuous_realPhi P i) (fun i => abs_realPhi_le P i)
+    (c := realCoef (ampCoef hP b)) (fun i => realCoef_temperate hcT i)
+    (B := fun i => coefBound P G₁ L i.1)
+    (fun i x => abs_realCoef_le (norm_ampCoef_le hP H D h₀ hL hsupp) i x) A
+    (B' := fun i => ampConst P * G₁ * (wt i.1.1 * wt i.1.2))
+    (abs_fderiv_realCoef_le (differentiable_ampCoef hP H) (norm_fderiv_ampCoef_le hP H D))
+    hC₁ (abs_gradAmp_realIdx_le (differentiable_ampCoef hP H) P S
+      (norm_sum_fderiv_ampCoef_le hP H D S)) ha₀ hA j u ψ
+  refine key.trans ?_
+  have hsum := sum_coefBound_le P G₁ L hM S
+  have hY : weakConst lam κm K a₀ (ampConst P * G₁ * wtSum ^ 2) (realIdx S)
+      (fun i => coefBound P G₁ L i.1) ≤ seriesC₁ lam κm K a₀ P G₁ L := by
+    unfold weakConst seriesC₁
+    have : 0 ≤ 6 * π ^ 2 / √(κm * min K (min 1 a₀) / K) := by positivity
+    have := mul_le_mul_of_nonneg_left hsum this
+    linarith
+  gcongr
+
+include hcT in
+/-- The truncations are symmetric. -/
+theorem truncSymL2_symm (S : Finset (ℤ × ℤ)) (u w : L2) :
+    ⟪truncSymL2 hP h H D h₀ hL hsupp hcT A S u, w⟫ =
+      ⟪u, truncSymL2 hP h H D h₀ hL hsupp hcT A S w⟫ :=
+  inner_factSymL2 _ _ _ _ _ _ _ u w
+
+include hcT in
+/-- **The diagonal limit** (from #1575's dominated convergence): on Schwartz `f`,
+`⟨f, R_S f⟩ → ampForm(Re b) f`, the form of the symmetric part of `N_{Re b}`. -/
+theorem tendsto_inner_truncSymL2 (hχ : ∀ s, P ≤ |s| → χ s = 0)
+    (hconv : ∀ x θ s, θ ∈ Set.Ioc 0 (2 * π) → s ∈ Set.Ioc (-P) P →
+      HasSum (fun q => ampCoef hP b q x * boxMode P q θ s) (b x θ s))
+    (f : 𝓢(E3, ℂ)) :
+    Tendsto (fun S => ⟪f.toLp 2, truncSymL2 hP h H D h₀ hL hsupp hcT A S (f.toLp 2)⟫) atTop
+      (𝓝 (ampForm A lam κ χ (fun x θ s => (b x θ s).re) f)) := by
+  have hc := continuous_realAmp hP hcT
+  have hb := abs_realAmp_le hP H D h₀ hL hsupp
+  have hl : ∀ x θ s, θ ∈ Set.Ioc 0 (2 * π) → s ∈ Set.Ioc (-P) P →
+      Tendsto (fun S => realAmp hP b S x θ s) atTop (𝓝 (b x θ s).re) :=
+    fun x θ s hθ hs => tendsto_realAmp hP (hconv x θ s hθ hs)
+  have hT1 := tendsto_integral_conj_amp h A hχ hc hb hl
+    (y := fun x _ => x) continuous_fst f
+  have hT2 := tendsto_integral_conj_amp h A hχ hc hb hl
+    (y := fun x p => x + p.2.2 • anisoDir A p.1 p.2.1) (continuous_shift2 A) f
+  have hT : Tendsto (fun S => ampForm A lam κ χ (realAmp hP b S) f) atTop
+      (𝓝 (ampForm A lam κ χ (fun x θ s => (b x θ s).re) f)) := by
+    unfold ampForm ampOp adjAmpOp
+    exact tendsto_const_nhds.mul (hT1.add hT2)
+  refine hT.congr fun S => ?_
+  rw [inner_truncSymL2_eq hP h H D h₀ hL hsupp hcT A S f]
+
+variable (hχ : ∀ s, P ≤ |s| → χ s = 0)
+  (hconv : ∀ x θ s, θ ∈ Set.Ioc 0 (2 * π) → s ∈ Set.Ioc (-P) P →
+    HasSum (fun q => ampCoef hP b q x * boxMode P q θ s) (b x θ s))
+
+/-- **The `L²` realization of the symmetric part of `N_{Re b}`**: the weak-operator limit of
+#1575's truncations `R_S`. -/
+def seriesOp : L2 →L[ℂ] L2 :=
+  limL2 (l := atTop) (fun S => truncSymL2 hP h H D h₀ hL hsupp hcT A S)
+    (seriesC₀_nonneg H hL) (norm_truncSymL2_le' hP h H D h₀ hL hsupp hcT A)
+    fun f => ⟨_, tendsto_inner_truncSymL2 hP h H D h₀ hL hsupp hcT A hχ hconv f⟩
+
+/-- **Identification.** On Schwartz `f`, the form of `seriesOp` is #1575's
+`ampForm (Re b) f = ½(⟨f, N_{Re b} f⟩ + ⟨f, N_{Re b}* f⟩)`. -/
+theorem inner_seriesOp (f : 𝓢(E3, ℂ)) :
+    ⟪f.toLp 2, seriesOp hP h H D h₀ hL hsupp hcT A hχ hconv (f.toLp 2)⟫ =
+      ampForm A lam κ χ (fun x θ s => (b x θ s).re) f :=
+  tendsto_nhds_unique (tendsto_inner_limL2 _ _ _ _ f)
+    (tendsto_inner_truncSymL2 hP h H D h₀ hL hsupp hcT A hχ hconv f)
+
+/-- **Headline (BR-12f-2).** The `L²` realization of the symmetric part of `N_{Re b}` satisfies
+#1577's `RemainderBound` (it is its own adjoint), with `ε = √(C₀² + 3 C₁²/4)`, `C₀, C₁` the
+`S`-uniform constants of #1575. -/
+theorem series_remainderBound {a₀ : ℝ} (ha₀ : 0 < a₀)
+    (hA : ∀ ξ : E3, a₀ * (ξ 0 ^ 2 + ξ 1 ^ 2) ≤ etaX A ξ ^ 2 + etaY A ξ ^ 2) :
+    RemainderBound (seriesOp hP h H D h₀ hL hsupp hcT A hχ hconv).toLinearMap
+      (seriesOp hP h H D h₀ hL hsupp hcT A hχ hconv).toLinearMap
+      √(seriesC₀ lam P G₁ L κ χ ^ 2 + 3 * seriesC₁ lam κm K a₀ P G₁ L ^ 2 / 4) :=
+  remainderBound_limL2 _ _ _ _ (truncSymL2_symm hP h H D h₀ hL hsupp hcT A)
+    (seriesC₁_nonneg H hL a₀) fun S j u ψ =>
+      weak_truncSymL2_le hP h H D h₀ hL hsupp hcT A ha₀ hA S j u ψ
+
+end Series
 
 end MathlibExt.Analysis.Scattering.SeriesOpRemainderBound3D
