@@ -23,9 +23,10 @@ With `w(ξ) = 1 + ‖ξ‖²` (`jw`) and Mathlib's Fourier transform `𝓕` (ker
   `∫ w² ‖F‖² ≤ (∫ ‖F‖²/w^a)^θ (∫ w^k ‖F‖²)^{1−θ}`;
 * `norm_le_interp` (headline 2): for Schwartz `u`,
   `‖u x‖ ≤ π (∫ ‖𝓕u‖²/w^a)^{θ/2} (∫ w^k ‖𝓕u‖²)^{(1−θ)/2}`, i.e.
-  `‖u‖_∞ ≤ π ‖u‖_{H^{-a}}^θ ‖u‖_{H^{k/2}}^{1−θ}` in the Fourier norms
-  `‖u‖²_{H^s} = ∫ (1+‖ξ‖²)^s ‖𝓕u‖²`. Instances: `norm_le_Hminushalf_interp` (`a = 1/2`, `k = 4`,
-  `θ = 4/9`) and `norm_le_Hminusone_interp` (`a = 1`, `k = 4`, `θ = 2/5`);
+  `‖u‖_∞ ≤ π ‖u‖_{H^{-a}}^θ ‖u‖_{H^k}^{1−θ}` in the Fourier norms
+  `‖u‖²_{H^s} = ∫ (1+‖ξ‖²)^s ‖𝓕u‖²` (Mathlib's 2π convention). Instances:
+  `norm_le_Hminushalf_interp` (`a = 1/2`, `k = 4`, `θ = 4/9`) and `norm_le_Hminusone_interp`
+  (`a = 1`, `k = 4`, `θ = 2/5`);
 * `norm_le_halfWeight_interp`: the `H^{-1/2}` factor in the weight of #1535/#1544,
   `√(λ + π²‖ξ‖²)`, at the cost of `√(max λ π²)` (`integral_div_sqrt_jw_le`);
 * `norm_le_interp_of_cutoff`: the cut-off form. For `χ` smooth and compactly supported (a collar or
@@ -39,6 +40,8 @@ All three BR-12a deliverables, with the `H^k` norm in its Fourier form. NOT done
 and any use in #1536. The constant `π` is the one of `∫ (1+‖ξ‖²)⁻² = π²`, not the sharp
 constant of the interpolation. Mathematics classical (Fourier inversion, Cauchy-Schwarz,
 Hölder); Mathlib's `MemSobolev.fourier_memL1` is the qualitative form of headline 1.
+The route goes through `H²`; through `H^s` with `s > 3/2` the same argument gives the larger
+`θ = (k−s)/(k+a)` (not built). Bounding the `H^k` factor by `C^k` brings factors `(2π)^{-2|α|}`.
 -/
 
 @[expose] public section
@@ -305,7 +308,7 @@ theorem integral_norm_le_interp {F : E3 → ℂ} (hF : AEStronglyMeasurable F) {
     ← Real.rpow_mul hIA, ← Real.rpow_mul hIB]
   congr 2 <;> ring
 
-/-- **Interpolation `H^{-a}`–`H^{k/2}` → `L^∞` in 3D** (headline 2): for a Schwartz `u`, `a ≥ 0`,
+/-- **Interpolation `H^{-a}`–`H^k` → `L^∞` in 3D** (headline 2): for a Schwartz `u`, `a ≥ 0`,
 `k > 2`, `θ = (k−2)/(k+a)` and every `x`,
 `‖u x‖ ≤ π (∫ ‖𝓕u‖²/(1+‖ξ‖²)^a)^{θ/2} (∫ (1+‖ξ‖²)^k ‖𝓕u‖²)^{(1−θ)/2}`. -/
 theorem norm_le_interp (u : 𝓢(E3, ℂ)) {a k : ℝ} (ha : 0 ≤ a) (hk : 2 < k) (x : E3) :
