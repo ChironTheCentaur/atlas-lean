@@ -37,6 +37,13 @@ is globally Lipschitz.
 * `conformalChordFlowOfMetric`: the package, from the extension hypotheses.
 * `conformal_outer_shell_rigidity_linear_of_extension_3D`: the peeling theorem with the flow
   package discharged; it is conditional on `CollarGradInjectivity` alone.
+* `exists_norm_DΦ₂_le`: `DΦ₂` is bounded on compact sets of launch points and bounded times.
+* `chord_flow_mem_and_speed_le`, `varEq_DΦ₂`: along a chord the flow stays in the shell with speed
+  at most `chordV`, and `DΦ₂` solves the variational equation of the cut-off spray.
+* Conformally flat case (`g₁ = ⟨·,·⟩`, `g₂ = e^{2f} ⟨·,·⟩`): `gamma_conformal_euclid`,
+  `hasFDerivAt_geoField_confAccel`, `fderiv_geoField_cutAccel_conformal`, and
+  `chord_varEq_conformalGen` (the variational equation with generator `conformalGen`, copied from
+  #1608); `conformalGen_eq_flat_of_eventuallyEq_zero`.
 
 ## Assumed
 
@@ -762,6 +769,222 @@ theorem exists_norm_DΦ₂_le
     (F.cont_D.mono (prod_mono (subset_univ K) Icc_subset_Ici_self))
   exact ⟨M, fun p hp τ hτ => hM (p, τ) ⟨hp, hτ⟩⟩
 
+
+/-! ### Chord facts for the package: speed and the variational equation -/
+
+/-- Along a `g₂`-unit shell chord, the flow of the package stays in the shell with speed at most
+`chordV c₀ c₀'`. -/
+theorem chord_flow_mem_and_speed_le (hR : 0 < R) (hc₀ : 0 < c₀) (hc₀' : 0 < c₀')
+    (hg₁ : CollarMetricBounds g₁ Dg₁ r₀ R c₀ C M)
+    (hg₂ : CollarMetricBounds (conformalChange f g₁) Dg₂ r₀ R c₀' C' M')
+    (hE : ConformalC2Extension f g₁ c₀) {η η' η'' : ℝ → E3} {T : ℝ}
+    (hη : IsUnitShellGeodesic3D (conformalChange f g₁) Dg₂ η η' η'' r₀ R T) :
+    ∀ s ∈ Icc (0 : ℝ) (2 * T),
+      ((conformalChordFlowOfMetric hR hc₀ hc₀' hg₁ hg₂ hE).Φ₂ (η (-T), η' (-T)) s).1 ∈
+        outerShell3D r₀ R ∧
+      ‖((conformalChordFlowOfMetric hR hc₀ hc₀' hg₁ hg₂ hE).Φ₂ (η (-T), η' (-T)) s).2‖ ≤
+        chordV c₀ c₀' := by
+  intro s hs
+  rw [(conformalChordFlowOfMetric hR hc₀ hc₀' hg₁ hg₂ hE).traj η η' η'' T hη s hs]
+  have ht := shift_mapsTo hs
+  have hx := hη.in_shell _ ht
+  refine ⟨hx, ?_⟩
+  have h := hg₂.lower _ hx (η' (s - T))
+  rw [hη.unit _ ht] at h
+  have := norm_le_of_sq_le hc₀' h
+  have : 0 < 1 / c₀ := by positivity
+  change ‖η' (s - T)‖ ≤ chordV c₀ c₀'
+  unfold chordV; linarith
+
+/-- **Variational equation of the package.** `τ ↦ DΦ₂ p τ` is continuous on `[0, T]` and solves
+`Y' = (fderiv X (Φ₂ p τ)) ∘ Y` from the right on `[0, T)`, where `X` is the cut-off spray. -/
+theorem varEq_DΦ₂ (hR : 0 < R) (hc₀ : 0 < c₀) (hc₀' : 0 < c₀')
+    (hg₁ : CollarMetricBounds g₁ Dg₁ r₀ R c₀ C M)
+    (hg₂ : CollarMetricBounds (conformalChange f g₁) Dg₂ r₀ R c₀' C' M')
+    (hE : ConformalC2Extension f g₁ c₀) (p : E3 × E3) {T : ℝ} (hT : 0 ≤ T) :
+    ContinuousOn ((conformalChordFlowOfMetric hR hc₀ hc₀' hg₁ hg₂ hE).DΦ₂ p) (Icc 0 T) ∧
+    ∀ τ ∈ Ico 0 T, HasDerivWithinAt ((conformalChordFlowOfMetric hR hc₀ hc₀' hg₁ hg₂ hE).DΦ₂ p)
+      ((fderiv ℝ (geoField (cutAccel R (chordV c₀ c₀') (conformalChange f g₁)))
+        ((conformalChordFlowOfMetric hR hc₀ hc₀' hg₁ hg₂ hE).Φ₂ p τ)).comp
+        ((conformalChordFlowOfMetric hR hc₀ hc₀' hg₁ hg₂ hE).DΦ₂ p τ)) (Ici τ) τ := by
+  set hX := (exists_lipschitz_geoField_cutAccel (R := R) (V := chordV c₀ c₀')
+    hE.contDiff₂ (hE.coercive₂ hc₀)).choose_spec
+  have hX1 := contDiff_geoField_cutAccel (R := R) (V := chordV c₀ c₀') hE.contDiff₂
+    (hE.coercive₂ hc₀)
+  obtain ⟨J, hJ0, hJ⟩ := exists_variational hX hX1 p hT
+  have hEq : ∀ t ∈ Icc (0 : ℝ) T,
+      (conformalChordFlowOfMetric hR hc₀ hc₀' hg₁ hg₂ hE).DΦ₂ p t = J t := fun t ht =>
+    (hasFDerivAt_fwdFlow hX hX1 hT hJ0 hJ t ht).fderiv
+  refine ⟨fun t ht => ((hJ t ht).continuousWithinAt).congr (fun u hu => hEq u hu) (hEq t ht),
+    fun τ hτ => ?_⟩
+  have hτ' : τ ∈ Icc (0 : ℝ) T := ⟨hτ.1, hτ.2.le⟩
+  have h := (hJ τ hτ').congr (fun u hu => hEq u hu) (hEq τ hτ')
+  rw [← hEq τ hτ'] at h
+  exact h.mono_of_mem_nhdsWithin (Icc_mem_nhdsGE_of_mem hτ)
+
+
+/-! ### The conformally flat case `g₂ = e^{2f} ⟨·,·⟩`
+
+The generator below is copied verbatim from `ConformalJacobiWeightPerturbation3D` (#1608), so the
+two agree by `rfl` once both are on one branch. -/
+
+section ConformalFlat
+
+open scoped InnerProductSpace
+
+/-- `∂ₓ a₂ δx = ‖v‖² H δx − 2 ⟪v, H δx⟫ v`, with `H = ∇²f (x)`. -/
+def confAx (H : E3 →L[ℝ] E3) (v : E3) : E3 →L[ℝ] E3 :=
+  (‖v‖ ^ 2) • H - (2 : ℝ) • (((innerSL ℝ v).comp H).smulRight v)
+
+/-- `∂ᵥ a₂ δv = 2 ⟪v, δv⟫ ∇f − 2 ⟪∇f, δv⟫ v − 2 ⟪∇f, v⟫ δv`, with `G = ∇f (x)`. -/
+def confAv (G v : E3) : E3 →L[ℝ] E3 :=
+  (2 : ℝ) • (innerSL ℝ v).smulRight G - (2 : ℝ) • (innerSL ℝ G).smulRight v -
+    (2 * ⟪G, v⟫_ℝ) • ContinuousLinearMap.id ℝ E3
+
+/-- The generator `(δx, δv) ↦ (δv, ∂ₓa₂ δx + ∂ᵥa₂ δv)`. -/
+def conformalGen (G : E3) (H : E3 →L[ℝ] E3) (v : E3) : (E3 × E3) →L[ℝ] (E3 × E3) :=
+  (ContinuousLinearMap.snd ℝ E3 E3).prod
+    ((confAx H v).comp (ContinuousLinearMap.fst ℝ E3 E3) +
+      (confAv G v).comp (ContinuousLinearMap.snd ℝ E3 E3))
+
+/-- The conformally flat acceleration `a₂ (x, v) = ‖v‖² ∇f − 2 ⟪∇f, v⟫ v`. -/
+def confAccel (f : E3 → ℝ) (x v : E3) : E3 :=
+  ‖v‖ ^ 2 • gradient f x - (2 * ⟪gradient f x, v⟫_ℝ) • v
+
+lemma hasFDerivAt_conformalChange_euclid {f : E3 → ℝ} {x : E3} (hf : DifferentiableAt ℝ f x) :
+    HasFDerivAt (conformalChange f euclid3D)
+      ((Real.exp (2 * f x) • ((2 : ℝ) • fderiv ℝ f x)).smulRight (innerSL ℝ)) x :=
+  ((hf.hasFDerivAt.const_mul 2).exp).smul_const (innerSL ℝ)
+
+/-- The Christoffel acceleration of `e^{2f} ⟨·,·⟩` is `confAccel f`. -/
+theorem gamma_conformal_euclid {f : E3 → ℝ} (hf : Differentiable ℝ f)
+    (hco : PointwiseCoercive (conformalChange f euclid3D)) (x v : E3) :
+    gamma (conformalChange f euclid3D) x v = confAccel f x v := by
+  have hd := (hasFDerivAt_conformalChange_euclid (hf x)).fderiv
+  refine ext_inner_right ℝ fun w => ?_
+  have h := gamma_spec hco x v w
+  rw [kz_apply] at h
+  simp only [koszulForm, metricD_apply, hd] at h
+  have hg : ∀ u, fderiv ℝ f x u = ⟪gradient f x, u⟫_ℝ := fun u => by
+    rw [gradient, InnerProductSpace.toDual_symm_apply]
+  have hi : ∀ a b : E3, innerSL ℝ a b = ⟪a, b⟫_ℝ := fun _ _ => rfl
+  simp only [conformalChange, euclid3D, smul_apply,
+    ContinuousLinearMap.smulRight_apply, hi, smul_eq_mul, hg] at h
+  have hv : ‖v‖ ^ 2 = ⟪v, v⟫_ℝ := (real_inner_self_eq_norm_sq v).symm
+  simp only [confAccel, inner_sub_left, inner_smul_left, RCLike.conj_to_real, hv]
+  have he := Real.exp_pos (2 * f x)
+  have key : Real.exp (2 * f x) * (⟪gamma (conformalChange f euclid3D) x v, w⟫_ℝ -
+      (⟪v, v⟫_ℝ * ⟪gradient f x, w⟫_ℝ - 2 * ⟪gradient f x, v⟫_ℝ * ⟪v, w⟫_ℝ)) = 0 := by
+    linear_combination h
+  rcases mul_eq_zero.1 key with h1 | h1
+  · exact absurd h1 he.ne'
+  · linarith
+
+
+lemma hasFDerivAt_gradient {f : E3 → ℝ} (hf : ContDiff ℝ 2 f) (x : E3) :
+    HasFDerivAt (gradient f) (fderiv ℝ (gradient f) x) x := by
+  have hd : DifferentiableAt ℝ (fderiv ℝ f) x :=
+    ((hf.fderiv_right (m := 1) (by norm_num)).differentiable (by norm_num)) x
+  have : DifferentiableAt ℝ (fun y => (InnerProductSpace.toDual ℝ E3).symm (fderiv ℝ f y)) x :=
+    (InnerProductSpace.toDual ℝ E3).symm.toContinuousLinearEquiv.differentiableAt.comp x hd
+  exact this.hasFDerivAt
+
+/-- The derivative of the conformally flat spray is `conformalGen`. -/
+theorem hasFDerivAt_geoField_confAccel {f : E3 → ℝ} (hf : ContDiff ℝ 2 f) (x v : E3) :
+    HasFDerivAt (geoField (confAccel f))
+      (conformalGen (gradient f x) (fderiv ℝ (gradient f) x) v) (x, v) := by
+  have hG : HasFDerivAt (fun p : E3 × E3 => gradient f p.1)
+      ((fderiv ℝ (gradient f) x).comp (ContinuousLinearMap.fst ℝ E3 E3)) (x, v) :=
+    by
+    have h0 := hasFDerivAt_gradient hf x
+    have := h0.comp (x, v) (hasFDerivAt_fst (𝕜 := ℝ) (p := (x, v)))
+    exact this
+  have hS : HasFDerivAt (fun p : E3 × E3 => p.2) (ContinuousLinearMap.snd ℝ E3 E3) (x, v) :=
+    hasFDerivAt_snd
+  have h1 := hS.norm_sq.smul hG
+  have h2 := ((hG.inner ℝ hS).const_mul 2).smul hS
+  have h := hS.prodMk (h1.sub h2)
+  convert h using 1
+  · funext p; simp [geoField, confAccel]
+  refine ContinuousLinearMap.ext fun q => ?_
+  refine Prod.ext rfl ?_
+  simp only [conformalGen, confAx, confAv, inner_gradient_left, ContinuousLinearMap.prod_apply,
+    ContinuousLinearMap.coe_snd', sub_apply, add_apply, smul_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.coe_fst', ContinuousLinearMap.smulRight_apply, coe_innerSL_apply,
+    nsmul_eq_mul, Nat.cast_ofNat, fderivInnerCLM_apply, smul_eq_mul,
+    ContinuousLinearMap.id_apply]
+  rw [real_inner_comm v ((fderiv ℝ (gradient f) x) q.1)]
+  module
+
+/-- On `‖x‖ ≤ R`, `‖v‖ ≤ V` the cut-off spray of `e^{2f} ⟨·,·⟩` has derivative `conformalGen`. -/
+theorem fderiv_geoField_cutAccel_conformal {f : E3 → ℝ} (hf : ContDiff ℝ 2 f)
+    (hco : PointwiseCoercive (conformalChange f euclid3D)) {R V : ℝ} {q : E3 × E3}
+    (hx : ‖q.1‖ ≤ R) (hv : ‖q.2‖ ≤ V) :
+    fderiv ℝ (geoField (cutAccel R V (conformalChange f euclid3D))) q =
+      conformalGen (gradient f q.1) (fderiv ℝ (gradient f) q.1) q.2 := by
+  have hball : Metric.ball (0 : E3 × E3) (cutBump R V).rIn ∈ 𝓝 q := by
+    refine Metric.isOpen_ball.mem_nhds ?_
+    rw [Metric.mem_ball, dist_zero_right, Prod.norm_def]
+    change max ‖q.1‖ ‖q.2‖ < max |R| |V| + 1
+    have := max_le_max (hx.trans (le_abs_self R)) (hv.trans (le_abs_self V))
+    linarith
+  have hev : geoField (cutAccel R V (conformalChange f euclid3D)) =ᶠ[𝓝 q]
+      geoField (confAccel f) := by
+    filter_upwards [hball] with p hp
+    have h1 : cutBump R V (p.1, p.2) = 1 :=
+      (cutBump R V).one_of_mem_closedBall (Metric.ball_subset_closedBall hp)
+    simp only [geoField, cutAccel, h1, one_smul,
+      gamma_conformal_euclid (hf.differentiable (by norm_num)) hco]
+  rw [hev.fderiv_eq]
+  exact (hasFDerivAt_geoField_confAccel hf q.1 q.2).fderiv
+
+/-- **Variational equation along a chord, conformally flat case.** For `g₁ = ⟨·,·⟩` and
+`g₂ = e^{2f} ⟨·,·⟩`, along a `g₂`-unit shell chord launched at `p = (η (-T), η' (-T))`, the flow
+derivative of the package is continuous on `[0, 2T]` and solves
+`Y' = conformalGen (∇f xτ) (∇²f xτ) vτ ∘ Y` on `[0, 2T)`, `(xτ, vτ) = Φ₂ p τ`. -/
+theorem chord_varEq_conformalGen (hR : 0 < R) (hc₀ : 0 < c₀) (hc₀' : 0 < c₀')
+    (hg₁ : CollarMetricBounds euclid3D Dg₁ r₀ R c₀ C M)
+    (hg₂ : CollarMetricBounds (conformalChange f euclid3D) Dg₂ r₀ R c₀' C' M')
+    (hE : ConformalC2Extension f euclid3D c₀) {η η' η'' : ℝ → E3} {T : ℝ}
+    (hη : IsUnitShellGeodesic3D (conformalChange f euclid3D) Dg₂ η η' η'' r₀ R T) :
+    ContinuousOn ((conformalChordFlowOfMetric hR hc₀ hc₀' hg₁ hg₂ hE).DΦ₂ (η (-T), η' (-T)))
+      (Icc 0 (2 * T)) ∧
+    ∀ τ ∈ Ico 0 (2 * T), HasDerivWithinAt
+      ((conformalChordFlowOfMetric hR hc₀ hc₀' hg₁ hg₂ hE).DΦ₂ (η (-T), η' (-T)))
+      ((conformalGen
+        (gradient f ((conformalChordFlowOfMetric hR hc₀ hc₀' hg₁ hg₂ hE).Φ₂ (η (-T), η' (-T)) τ).1)
+        (fderiv ℝ (gradient f)
+          ((conformalChordFlowOfMetric hR hc₀ hc₀' hg₁ hg₂ hE).Φ₂ (η (-T), η' (-T)) τ).1)
+        ((conformalChordFlowOfMetric hR hc₀ hc₀' hg₁ hg₂ hE).Φ₂ (η (-T), η' (-T)) τ).2).comp
+        ((conformalChordFlowOfMetric hR hc₀ hc₀' hg₁ hg₂ hE).DΦ₂ (η (-T), η' (-T)) τ))
+      (Ici τ) τ := by
+  obtain ⟨hc, hd⟩ := varEq_DΦ₂ hR hc₀ hc₀' hg₁ hg₂ hE (η (-T), η' (-T))
+    (T := 2 * T) (by linarith [hη.hτ])
+  refine ⟨hc, fun τ hτ => ?_⟩
+  obtain ⟨hxs, hvs⟩ := chord_flow_mem_and_speed_le hR hc₀ hc₀' hg₁ hg₂ hE hη τ ⟨hτ.1, hτ.2.le⟩
+  have hxR : ‖((conformalChordFlowOfMetric hR hc₀ hc₀' hg₁ hg₂ hE).Φ₂
+      (η (-T), η' (-T)) τ).1‖ ≤ R := by
+    simpa [Metric.mem_closedBall, dist_zero_right] using shell_subset_ball hxs
+  have h := hd τ hτ
+  rwa [fderiv_geoField_cutAccel_conformal hE.factor (hE.coercive₂ hc₀) hxR hvs] at h
+
+/-- With no gradient and Hessian the generator is the flat one, `(δx, δv) ↦ (δv, 0)`. -/
+lemma conformalGen_zero (v : E3) :
+    conformalGen 0 0 v = (ContinuousLinearMap.snd ℝ E3 E3).prod 0 := by
+  refine ContinuousLinearMap.ext fun q => Prod.ext rfl ?_
+  simp [conformalGen, confAx, confAv]
+
+/-- Where `f` vanishes near `x`, the generator at `x` is the flat one. -/
+lemma conformalGen_eq_flat_of_eventuallyEq_zero {f : E3 → ℝ} {x : E3} (hf : f =ᶠ[𝓝 x] 0)
+    (v : E3) : conformalGen (gradient f x) (fderiv ℝ (gradient f) x) v =
+      (ContinuousLinearMap.snd ℝ E3 E3).prod 0 := by
+  have hg : gradient f =ᶠ[𝓝 x] 0 := by
+    filter_upwards [hf.eventually_nhds] with y hy
+    rw [gradient, (show f =ᶠ[𝓝 y] 0 from hy).fderiv_eq]
+    simp
+  rw [hg.eq_of_nhds, hg.fderiv_eq]
+  simpa using conformalGen_zero v
+end ConformalFlat
 end Package
 
 end MathlibExt.Analysis.Scattering.ConformalChordFlowOfMetric3D

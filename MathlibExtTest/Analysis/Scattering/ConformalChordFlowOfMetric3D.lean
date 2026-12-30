@@ -92,6 +92,62 @@ info: 'MathlibExt.Analysis.Scattering.ConformalChordFlowOfMetric3D.fwdFlow_add' 
 #print axioms fwdFlow_add
 
 /--
+info: 'MathlibExt.Analysis.Scattering.ConformalChordFlowOfMetric3D.chord_flow_mem_and_speed_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms chord_flow_mem_and_speed_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ConformalChordFlowOfMetric3D.varEq_DΦ₂' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms varEq_DΦ₂
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ConformalChordFlowOfMetric3D.gamma_conformal_euclid' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms gamma_conformal_euclid
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ConformalChordFlowOfMetric3D.hasFDerivAt_geoField_confAccel' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms hasFDerivAt_geoField_confAccel
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ConformalChordFlowOfMetric3D.fderiv_geoField_cutAccel_conformal' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms fderiv_geoField_cutAccel_conformal
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ConformalChordFlowOfMetric3D.chord_varEq_conformalGen' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms chord_varEq_conformalGen
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ConformalChordFlowOfMetric3D.conformalGen_eq_flat_of_eventuallyEq_zero' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms conformalGen_eq_flat_of_eventuallyEq_zero
+
+/--
 info: 'MathlibExt.Analysis.Scattering.ConformalChordFlowOfMetric3D.exists_norm_DΦ₂_le' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
