@@ -33,17 +33,25 @@ curve of `BasePointCutoffFrozenEllipticity3D` plus `√h` times a bounded error.
 
 ## The spec's bound
 
-The spec asks for `|E| ≤ K (M + |τ|² + |τ|³)`. That is not true as written: the frame moves by
-`M √h` and multiplies `τ`, so there is a `M |τ|` term, and the slope enters through `S`. The bound
-here is `K (1 + M)(|τ| + τ² + |τ|³)`.
+The spec asks for `|E| ≤ K (M + |τ|² + |τ|³)`. That is not true as written. Three terms are not of
+that form: the frame moves by `M √h` and multiplies `τ` (an `M |τ|` term); the unit normalisation of
+the launch costs `O(h l²)` times `τ` (an `M`-free `|τ|` term, which breaks the spec's form even at
+`M = 0` when `|τ| < √h`); and the bend varies by `O(M √h)` in the base point (an `M τ²` term). The
+bound here is `K (1 + M)(|τ| + τ² + |τ|³)`; the sharp shape is `K ((1 + M)(|τ| + τ²) + |τ|³)`. The
+spec's constant `M` term is not needed: the coordinates are relative to `z`, so the error is `0` at
+`τ = 0`. The constant `K` depends on the slope bound `S` (the open check's `(1 + M + S)`).
 
 ## Not in this file
 
-* `frozenCurve α θ l τ = bentCurve (fun _ => α) 1 (θ, l, τ)` (one `simp`): not stated, so that this
-  file does not import #1545 and the diff stays its own; add it once #1545 and #1555 share a branch.
+* `frozenCurve (frozenBend g φ c e₁ e₂ z₀ θ) θ l τ` equals
+  `bentCurve (frozenBend g φ c e₁ e₂ z₀) 1 (θ, l, τ)` (one `simp`, in the `θ`-dependent form
+  that matches `BendBounds`): not stated, so that this file does not import #1545 and the diff
+  stays its own; add it once #1545 and #1555 share a branch.
   The frame matrix is the identity because launches are Euclidean-unit; the `g`-unit normalisation
   is BR-11a-5's Jacobian.
 * Existence of the orthonormal pair `e₁, e₂ ⟂ z₀ + c` (taken as input).
+* A non-Euclidean witness: the test file fires the headline only on straight lines.
+* For `g`-unit launches, the time rescale `t ↦ t |v|_g` as well as the sphere Jacobian (BR-11a-5).
 * `α₀ ≥ α_min > 0` (cap convexity, #1538), the `τ`-tail beyond `t₁`, and the operator statement.
 
 ## References
@@ -316,8 +324,9 @@ end Launch
 
 /-! ## The scaled curve -/
 
-/-- The `h`-rescaled coordinates at the box centre, relative to the base point `z`: tangential
-components along `e₁, e₂` over `√h`, the change of depth over `h`. -/
+/-- The `h`-rescaled coordinates: axes frozen at the box centre `z₀` (`e₁, e₂` and the depth),
+origin at the base point `z`. Tangential components along `e₁, e₂` over `√h`, the change of depth
+over `h`. -/
 def scaledCoord (h : ℝ) (c : E3) (ρ : ℝ) (e₁ e₂ z y : E3) : E3 :=
   !₂[⟪e₁, y - z⟫ / √h, ⟪e₂, y - z⟫ / √h, (depth c ρ y - depth c ρ z) / h]
 
