@@ -349,7 +349,7 @@ lemma exists_expG_bound :
     have hd := hF.dist_flow_le hL hzw hz0 hsI
     rw [hF.flow_zero hz0 (hF.Icc_subset hsI)] at hd
     have hdist : dist (z, w) (z, (0 : E3)) = ‖w‖ := by
-      simp [Prod.dist_eq, dist_eq_norm]
+      simp [dist_eq_norm]
     rw [hdist] at hd
     have hv : ‖(φ (z, w) s).2‖ ≤ ‖w‖ * Real.exp Lf := by
       have h1 : ‖(φ (z, w) s).2‖ ≤ dist (φ (z, w) s) (z, 0) := by
@@ -386,7 +386,8 @@ lemma hasFDerivAt_expG_zero {z₀ : E3} (hz : (z₀, (0 : E3)) ∈ P) :
   have e : (z₀, (0 : E3)) + h = (z₀ + h.1, h.2) := by ext <;> simp
   have hp : (z₀ + h.1, h.2) ∈ P := e ▸ hεP (by simpa [dist_eq_norm] using hh1)
   have hp0 : ((z₀ + h.1), (0 : E3)) ∈ P := hεP (by
-    rw [mem_ball, Prod.dist_eq]; simp [dist_eq_norm]
+    rw [mem_ball, Prod.dist_eq]
+    simp only [dist_self_add_left, dist_self, norm_nonneg, sup_of_le_left]
     exact lt_of_le_of_lt (norm_fst_le h) hh1)
   have hb := hc (z₀ + h.1) h.2 hp hp0
   have hsnd : ‖h.2‖ ≤ ‖h‖ := norm_snd_le h
@@ -457,6 +458,66 @@ theorem exists_expPair_inverse {z₀ : E3} (hz : (z₀, (0 : E3)) ∈ P) :
     fun y hy => e.right_inv hy.1.1, fun p hp => e.left_inv hp.1.1⟩
   · simp only [mem_preimage, e.right_inv hy.1.1]; exact hy.1.2
   · simp only [mem_preimage]; rw [← he, e.left_inv hp.1.1]; exact hp.2
+
+
+lemma expPair_zero {z₀ : E3} (hz : (z₀, (0 : E3)) ∈ P) : expPair g φ (z₀, 0) = (z₀, z₀) := by
+  obtain ⟨c, -, hc⟩ := hF.exists_expG_bound
+  have h0 : expG g φ (z₀, 0) = 0 := by simpa using hc z₀ 0 hz hz
+  simp [expPair, expMap, h0]
+
+/-- **The inverse exponential map near the diagonal.** Around `(z₀, z₀)` there is a `C²` map
+`ψ` with `exp_z (ψ (z, y)) = y`, and the defect from the flat inverse is quadratic:
+`‖ψ (z, y) - (y - z)‖ ≤ C ‖y - z‖²`, `‖ψ (z, y)‖ ≤ 2 ‖y - z‖`. -/
+theorem exists_expInv {z₀ : E3} (hz : (z₀, (0 : E3)) ∈ P) :
+    ∃ V ∈ 𝓝 (z₀, z₀), ∃ ψ : E3 × E3 → E3, ∃ Cq, 0 ≤ Cq ∧ ContDiffOn ℝ 2 ψ V ∧
+      ∀ y ∈ V, (y.1, ψ y) ∈ P ∧ expMap g φ (y.1, ψ y) = y.2 ∧
+        ‖ψ y - (y.2 - y.1)‖ ≤ Cq * ‖y.2 - y.1‖ ^ 2 ∧ ‖ψ y‖ ≤ 2 * ‖y.2 - y.1‖ := by
+  obtain ⟨U, hU, V, hV, Ψ, hUP, hΨ, hΨUV, -, hinv, hlinv⟩ := hF.exists_expPair_inverse hz
+  obtain ⟨c, hc0, hc⟩ := hF.exists_expG_bound
+  obtain ⟨V₀, hV₀sub, hV₀open, hV₀mem⟩ := _root_.mem_nhds_iff.1 hV
+  have hΨz : Ψ (z₀, z₀) = (z₀, 0) := by
+    rw [← hF.expPair_zero hz]; exact hlinv _ (mem_of_mem_nhds hU)
+  have hΨc : ContinuousAt (fun y => ‖(Ψ y).2‖) (z₀, z₀) :=
+    ((hΨ.continuousOn.continuousAt hV).snd).norm
+  have hε : (0 : ℝ) < 1 / (2 * c + 1) := by positivity
+  have h1 : ∀ᶠ y in 𝓝 (z₀, z₀), ‖(Ψ y).2‖ < 1 / (2 * c + 1) := by
+    have h0 : ‖(Ψ (z₀, z₀)).2‖ < 1 / (2 * c + 1) := by simpa [hΨz] using hε
+    exact hΨc.eventually (gt_mem_nhds h0)
+  have h2 : ∀ᶠ y in 𝓝 (z₀, z₀), (y.1, (0 : E3)) ∈ P := by
+    have hcont : Continuous fun y : E3 × E3 => (y.1, (0 : E3)) := by fun_prop
+    exact hcont.continuousAt.preimage_mem_nhds (hF.isOpen_P.mem_nhds hz)
+  set V' := {y | y ∈ V₀ ∧ ‖(Ψ y).2‖ < 1 / (2 * c + 1) ∧ (y.1, (0 : E3)) ∈ P}
+  have hV' : V' ∈ 𝓝 (z₀, z₀) :=
+    Filter.inter_mem (hV₀open.mem_nhds hV₀mem) (Filter.inter_mem h1 h2)
+  refine ⟨V', hV', fun y => (Ψ y).2, 4 * c, by positivity,
+    (contDiffOn_snd.comp hΨ (mapsTo_univ _ _) |>.mono fun y hy => hV₀sub hy.1), ?_⟩
+  intro y hy
+  have hyV := hV₀sub hy.1
+  have he := hinv y hyV
+  have hfst : (Ψ y).1 = y.1 := by
+    have := congrArg Prod.fst he; simpa [expPair] using this
+  have hsnd : expMap g φ (Ψ y) = y.2 := by
+    have := congrArg Prod.snd he; simpa [expPair] using this
+  have hΨy : Ψ y = (y.1, (Ψ y).2) := by ext <;> simp [hfst]
+  have hP' : (y.1, (Ψ y).2) ∈ P := hΨy ▸ hUP (hΨUV hyV)
+  have hexp : expMap g φ (y.1, (Ψ y).2) = y.2 := hΨy ▸ hsnd
+  have hb := hc y.1 (Ψ y).2 hP' hy.2.2
+  set w := (Ψ y).2
+  have hdef : w - (y.2 - y.1) = -expG g φ (y.1, w) := by
+    rw [← hexp]; simp only [expMap]; abel
+  have hR : ‖w - (y.2 - y.1)‖ ≤ c * ‖w‖ ^ 2 := by rw [hdef, norm_neg]; exact hb
+  have hcw : c * ‖w‖ ≤ 1 / 2 := by
+    have hw := hy.2.1
+    rw [lt_div_iff₀ (by positivity)] at hw
+    nlinarith [norm_nonneg w]
+  have hw2 : ‖w‖ ≤ 2 * ‖y.2 - y.1‖ := by
+    have : ‖w‖ ≤ ‖y.2 - y.1‖ + ‖w - (y.2 - y.1)‖ := by
+      have := norm_add_le (y.2 - y.1) (w - (y.2 - y.1)); simpa using this
+    nlinarith [norm_nonneg w]
+  refine ⟨hP', hexp, ?_, hw2⟩
+  calc ‖w - (y.2 - y.1)‖ ≤ c * ‖w‖ ^ 2 := hR
+    _ ≤ c * (2 * ‖y.2 - y.1‖) ^ 2 := by gcongr
+    _ = 4 * c * ‖y.2 - y.1‖ ^ 2 := by ring
 
 end IsGeodesicFamily
 
