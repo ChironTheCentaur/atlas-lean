@@ -10,7 +10,9 @@ public import MathlibExt.Analysis.Scattering.FactorizedOpL2Wiring3D
 public import MathlibExt.Analysis.Scattering.SmoothAngularFourierZDependence3D
 
 /-!
-# The angular series limit of the factorized remainder, absorbed in `H^{-1/2}` (BR-11b-7)
+# The angular series limit of the factorized remainder (real amplitude), absorbed in `H^{-1/2}`
+
+BR-11b-7.
 
 #1563 (`SmoothAngularFourierZDependence3D`) expands an amplitude `b(z, θ, s)` in the box modes
 `e_q(θ, s) = e^{ikθ} e^{iπms/P}`, with coefficients `c_q(z)` whose sum is `O(L)` and whose finite
@@ -32,23 +34,29 @@ real family. This file passes every truncation through #1562 and lets `S → ∞
 * `tendsto_integral_amp`, `tendsto_integral_conj_amp`: dominated convergence, first over the line
   parameters, then over the base point.
 * Headline `norm_ampForm_le_halfSobolev`:
-  `|½(⟨f, N_b f⟩ + ⟨f, N_b* f⟩)| ≤ unifConst · ∫ |𝓕 f|² / √(λ + π²|ξ|²)` for Schwartz `f`, where
-  `N_b` has amplitude `Re b`; `hasSum_ampCoef_of_boxSmooth` supplies its expansion hypothesis from
-  #1554's box regularity.
+  `|½(⟨f, N_{Re b} f⟩ + ⟨f, N_{Re b}* f⟩)| ≤ unifConst · ∫ |𝓕 f|² / √(λ + π²|ξ|²)` for Schwartz
+  `f`, where `N_a` is the line operator with real amplitude `a`; `hasSum_ampCoef_of_boxSmooth`
+  supplies its expansion hypothesis from #1554's box regularity. Only `Re b` is covered: for a
+  complex amplitude the symmetric part of `N_{i a}` is `(i/2)(N_a - N_a^far)`, which is not zero,
+  and is not bounded here. #1542's coefficients and modes are real, so for its family `b` is real.
 
 ## Scope
 
 Hypotheses that are not discharged here:
+- `h₀`: `b(z₀, ·) = 0`, which makes #1563's coefficient bound `O(L)`.
 - `hcT`: the coefficients `z ↦ c_q(z)` have temperate growth. They are only `C¹` from #1563's
   data; `C^∞` in `z` needs differentiating under the integral to all orders, which Mathlib does not
   provide (or mollifying `b` in `z`).
 - `hsupp`: `b(z, ·) = 0` off the ball `‖z - z₀‖ ≤ L`. A cut-off `χ_L(z)` puts any `b` in this form,
-  at the cost of `O(1/L) · O(L) = O(1)` in `G₁` (#1563 review F1).
+  so `G₁` grows by an `O(1)` factor (`O(1/L) · O(L)`, #1563 review F1).
 - `hχ`: the slope cut-off vanishes for `|s| ≥ P`, so that only the box `(-P, P]` where the series
   converges is seen (true for `gaussCutoff (S := 3)` with `P = 6`).
 
-Smallness: `unifConst ≤ A · L + B · λ^{-1/2}` with `B` proportional to `G₁` — the gradient term
-does not shrink with `L` (#1562 review F2), so absorption needs small `L` and large `λ`. The result
+Smallness (prose, not a theorem here): `unifConst ≤ A · L + B · λ^{-1/2}` with `B` proportional to
+`G₁`. At fixed `λ`, `unifConst` does not go to `0` as `L → 0`: its gradient term
+`∝ G₁ / √(λ κ_min)` has no factor `L` (#1562 review F2), so the spec's "`C(L) → 0`" is false and
+absorption needs small `L` and large `λ`. The twin's control has only the modes `|k| = |m| = 1`, so
+there the limit `S → ∞` is eventually constant. The result
 stays conditional on the curved-minus-frozen step (B-4 / BR-9b-2b), the model-to-cap comparison
 (#1538, #1541) and the secant- versus launch-slope step (#1545). Mathematics classical (Fourier
 series, dominated convergence); first formalization here.
@@ -646,9 +654,10 @@ theorem inner_truncSymL2_eq (S : Finset (ℤ × ℤ)) (f : 𝓢(E3, ℂ)) :
     rfl
 
 include h H D h₀ hL hsupp hcT in
-/-- **Headline (BR-11b-7).** The symmetric form of the line operator with amplitude `Re b` is
-absorbed: `|½(⟨f, N_b f⟩ + ⟨f, N_b* f⟩)| ≤ C ∫ |𝓕 f|² / √(λ + π²|ξ|²)`, with `C = unifConst`
-(`O(L)` from the coefficients, plus a gradient term `O(λ^{-1/2})`). -/
+/-- **Headline (BR-11b-7).** The symmetric form of the line operator with real amplitude `Re b`
+is absorbed: `|½(⟨f, N_{Re b} f⟩ + ⟨f, N_{Re b}* f⟩)| ≤ C ∫ |𝓕 f|² / √(λ + π²|ξ|²)`, with
+`C = unifConst` (`O(L)` from the coefficients, plus a gradient term `O(λ^{-1/2})` with no factor
+`L`). `Im b` is not covered. -/
 theorem norm_ampForm_le_halfSobolev (hχ : ∀ s, P ≤ |s| → χ s = 0)
     (hconv : ∀ x θ s, θ ∈ Set.Ioc 0 (2 * π) → s ∈ Set.Ioc (-P) P →
       HasSum (fun q => ampCoef hP b q x * boxMode P q θ s) (b x θ s))
