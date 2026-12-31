@@ -119,36 +119,42 @@ theorem exists_gaugeData {g₁ g₂ : Metric3} {R ρ₁ V₁ ρ₂ V₂ : ℝ}
 
 /-! ## The setting from the hypotheses of the end theorem -/
 
-/-- A smooth metric of the closed ball has a normal-exponential setting at `S_R`. -/
-theorem exists_normalExpSetting {g : Metric3} {R : ℝ} (hR : 0 < R) (hg : ContDiff ℝ ∞ g)
-    (hm : IsMetricOnBall g R) : ∃ ρ V : ℝ, NormalExpSetting g R ρ V := by
+/-- A smooth metric of the closed ball `‖z‖ ≤ R` has a normal-exponential setting at every level
+sphere `S_τ`, `0 < τ ≤ R` (RULING 35's G1-N1 shape). -/
+theorem exists_normalExpSetting_le {g : Metric3} {τ R : ℝ} (hτ : 0 < τ) (hτR : τ ≤ R)
+    (hg : ContDiff ℝ ∞ g) (hm : IsMetricOnBall g R) : ∃ ρ V : ℝ, NormalExpSetting g τ ρ V := by
   have hO : IsOpen {x | x ∈ (univ : Set E3) ∧ IsCoercive (g x)} :=
     MathlibExt.Analysis.Scattering.NonlinearGaugeStep3D.isOpen_coercive isOpen_univ
       hg.continuous.continuousOn
-  have hS : sphere (0 : E3) R ⊆ {x | x ∈ (univ : Set E3) ∧ IsCoercive (g x)} := by
+  have hS : sphere (0 : E3) τ ⊆ {x | x ∈ (univ : Set E3) ∧ IsCoercive (g x)} := by
     intro p hp
-    have hpn : ‖p‖ = R := by simpa using hp
+    have hpn : ‖p‖ = τ := by simpa using hp
     exact ⟨mem_univ _, MathlibExt.Analysis.Scattering.NonlinearGaugeStep3D.isCoercive_of_pos
-      fun v hv => hm.2 p hpn.le v hv⟩
-  obtain ⟨ε, hε, hεU⟩ := exists_annulus_subset hR hO hS
-  set ρ := min ε R / 5 with hρ
+      fun v hv => hm.2 p (hpn ▸ hτR) v hv⟩
+  obtain ⟨ε, hε, hεU⟩ := exists_annulus_subset hτ hO hS
+  set ρ := min ε τ / 5 with hρ
   have hρ0 : 0 < ρ := by positivity
-  have hρε : 4 * ρ < ε := by rw [hρ]; linarith [min_le_left ε R]
-  have hρR : 3 * ρ < R := by rw [hρ]; linarith [min_le_right ε R]
-  have hW : closedAnnulus R (3 * ρ) ⊆ annulus R ε := fun x hx =>
-    show |‖x‖ - R| < ε from lt_of_le_of_lt (show |‖x‖ - R| ≤ 3 * ρ from hx) (by linarith)
-  have hνc : ContinuousOn (inwardUnitMetricNormal3D g) (sphere (0 : E3) R) := fun p hp => by
-    have hpn : ‖p‖ = R := by simpa using hp
+  have hρε : 4 * ρ < ε := by rw [hρ]; linarith [min_le_left ε τ]
+  have hρR : 3 * ρ < τ := by rw [hρ]; linarith [min_le_right ε τ]
+  have hW : closedAnnulus τ (3 * ρ) ⊆ annulus τ ε := fun x hx =>
+    show |‖x‖ - τ| < ε from lt_of_le_of_lt (show |‖x‖ - τ| ≤ 3 * ρ from hx) (by linarith)
+  have hνc : ContinuousOn (inwardUnitMetricNormal3D g) (sphere (0 : E3) τ) := fun p hp => by
+    have hpn : ‖p‖ = τ := by simpa using hp
     have hp0 : p ≠ 0 := by rintro rfl; simp at hpn; linarith
     exact (contDiffAt_inwardUnitMetricNormal3D hg hp0 (hS hp).2 (hm.1 p)).continuousAt
       |>.continuousWithinAt
-  obtain ⟨V, hV⟩ := (isCompact_sphere (0 : E3) R).exists_bound_of_continuousOn hνc
+  obtain ⟨V, hV⟩ := (isCompact_sphere (0 : E3) τ).exists_bound_of_continuousOn hνc
   exact ⟨ρ, V,
     { ρ_pos := hρ0
       three_ρ_lt := hρR
       smooth := hg
-      nhd := ⟨annulus R ε, isOpen_annulus R ε, hW, fun x hx => ⟨(hεU hx).2, hm.1 x⟩⟩
+      nhd := ⟨annulus τ ε, isOpen_annulus τ ε, hW, fun x hx => ⟨(hεU hx).2, hm.1 x⟩⟩
       speed := hV }⟩
+
+/-- The setting at `S_R` itself. -/
+theorem exists_normalExpSetting {g : Metric3} {R : ℝ} (hR : 0 < R) (hg : ContDiff ℝ ∞ g)
+    (hm : IsMetricOnBall g R) : ∃ ρ V : ℝ, NormalExpSetting g R ρ V :=
+  exists_normalExpSetting_le hR le_rfl hg hm
 
 /-- **The first gauge exists** for every pair of smooth metrics of the closed ball. -/
 theorem exists_gaugeData_of_metric {g₁ g₂ : Metric3} {R : ℝ} (hR : 0 < R)
