@@ -1073,8 +1073,6 @@ noncomputable def innerBil : V →L[ℝ] V →L[ℝ] ℝ := innerSL ℝ (E := V)
 omit [CompleteSpace V] in
 theorem innerBil_apply (u w : V) : innerBil u w = inner ℝ u w := innerSL_apply_apply ℝ u w
 
-set_option synthInstance.maxHeartbeats 400000 in
--- instance search on the bilinear-form space `V →L[ℝ] V →L[ℝ] ℝ` exceeds the default limit
 /-- The tangential part of the Euclidean metric, scaled: `ε (‖x‖² ⟨u, w⟩ - ⟨x, u⟩⟨x, w⟩)`. It is
 symmetric and in radial gauge, and in the homogeneous ball its plane components are the constant
 `ε` on every circle in every plane. -/
@@ -1082,8 +1080,6 @@ noncomputable def tanMetric (ε : ℝ) (x : V) : V →L[ℝ] V →L[ℝ] ℝ :=
   ε • (‖x‖ ^ 2 • innerBil + (-1 : ℝ) • ContinuousLinearMap.compL ℝ V V (V →L[ℝ] ℝ) innerBil
     (ContinuousLinearMap.smulRightL ℝ V V (innerBil x) x))
 
-set_option synthInstance.maxHeartbeats 400000 in
--- instance search on the bilinear-form space `V →L[ℝ] V →L[ℝ] ℝ` exceeds the default limit
 omit [CompleteSpace V] in
 theorem tanMetric_apply (ε : ℝ) (x u w : V) :
     tanMetric ε x u w = ε * (‖x‖ ^ 2 * inner ℝ u w - inner ℝ x u * inner ℝ x w) := by
@@ -1093,8 +1089,6 @@ theorem tanMetric_apply (ε : ℝ) (x u w : V) :
     smul_eq_mul, map_smul]
   ring
 
-set_option synthInstance.maxHeartbeats 400000 in
--- instance search on the bilinear-form space `V →L[ℝ] V →L[ℝ] ℝ` exceeds the default limit
 omit [CompleteSpace V] in
 theorem continuous_tanMetric (ε : ℝ) : Continuous (tanMetric ε : V → V →L[ℝ] V →L[ℝ] ℝ) := by
   unfold tanMetric
@@ -1368,8 +1362,6 @@ theorem continuousOn_conformalLieDerivCLM_of {n n' : ℝ → ℝ} {s : Set V}
     (hn.pow 2).smul (hA.add hA_flip)
   exact h1.add h2
 
-set_option synthInstance.maxHeartbeats 400000 in
--- instance search on the bilinear-form space `V →L[ℝ] V →L[ℝ] ℝ` exceeds the default limit
 omit [CompleteSpace V] in
 /-- The X-ray integrand of a 2-tensor continuous on the closed shell is integrable along any
 admissible curve that stays in the shell, where `n` is continuous and positive. (D9 proves this
@@ -1490,8 +1482,6 @@ theorem gaugeRem_apply (n n' : ℝ → ℝ) (h : V → V →L[ℝ] V →L[ℝ] �
     gaugeRem n n' h v Dv x u w = h x u w - conformalLieDeriv n n' v Dv x u w := by
   simp only [gaugeRem, sub_apply, conformalLieDerivCLM_apply]
 
-set_option synthInstance.maxHeartbeats 400000 in
--- instance search on the bilinear-form space `V →L[ℝ] V →L[ℝ] ℝ` exceeds the default limit
 /-- **Symmetric 2-tensor X-ray stability on the outer shell, modulo gauge (ℝ³).** Let `n` be a
 `C²` simple Herglotz index on `B_R ⊂ ℝ³` and `0 < r₀ < R`. There is the radial derivative `n'` of
 `n` such that for every `ε > 0` there is `δ₀ > 0`, depending only on `n, R, r₀, G, L, A, σ, ε`,
@@ -2063,16 +2053,12 @@ theorem continuous_quadFieldD (a : V) : Continuous (quadFieldD a) :=
   ((ContinuousLinearMap.smulRightL ℝ V V).continuous.comp innerBil.continuous).clm_apply
     continuous_const
 
-set_option synthInstance.maxHeartbeats 400000 in
--- instance search on the bilinear-form space `V →L[ℝ] V →L[ℝ] ℝ` exceeds the default limit
 omit [CompleteSpace V] in
 /-- The flat Lie derivative of `quadField a R`: `(u, w) ↦ ⟨x, u⟩⟨a, w⟩ + ⟨a, u⟩⟨x, w⟩`. -/
 def liePart (a x : V) : V →L[ℝ] V →L[ℝ] ℝ :=
   ContinuousLinearMap.compL ℝ V V (V →L[ℝ] ℝ) innerBil (quadFieldD a x) +
     (ContinuousLinearMap.compL ℝ V V (V →L[ℝ] ℝ) innerBil (quadFieldD a x)).flip
 
-set_option synthInstance.maxHeartbeats 400000 in
--- instance search on the bilinear-form space `V →L[ℝ] V →L[ℝ] ℝ` exceeds the default limit
 omit [CompleteSpace V] in
 theorem liePart_apply (a x u w : V) :
     liePart a x u w = inner ℝ x u * inner ℝ a w + inner ℝ a u * inner ℝ x w := by
@@ -2081,8 +2067,6 @@ theorem liePart_apply (a x u w : V) :
     innerBil_apply, smul_apply, smul_eq_mul]
   ring
 
-set_option synthInstance.maxHeartbeats 400000 in
--- instance search on the bilinear-form space `V →L[ℝ] V →L[ℝ] ℝ` exceeds the default limit
 omit [CompleteSpace V] in
 theorem continuous_liePart (a : V) : Continuous (liePart a : V → V →L[ℝ] V →L[ℝ] ℝ) := by
   have : ContinuousAdd (V →L[ℝ] V →L[ℝ] ℝ) :=
