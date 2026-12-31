@@ -22,8 +22,9 @@ times `rayVec`, whose pairing with a tangential tensor is `ωᵀ u ω` (`sum_ray
 Gaussian `e^{-F t² / (4 κ_max)}`, `t = q / |z|`, turns `(|q|/|η|)^k` into `min(1, |z|/|η|)^k`,
 which is `≤ 2 ρ^{k/2}` (`norm_colSym_le`). No stationary phase and no `∂²_λ` of the weight.
 
-`norm_colSym_le` takes the row factor ABSTRACTLY (any `Ψ` with `‖Ψ(θ)‖ ≤ ε / √|z|`), so it also
-covers the `s`-Taylor remainder `s · m₁` once its row factor is bounded the same way.
+`norm_colSym_le` takes the row factor ABSTRACTLY (any `Ψ` with `‖Ψ(θ)‖ ≤ ε / √|z|`). It does NOT
+cover the `s`-Taylor remainder `s · m₁` as it stands: in the frozen kernel `s = r = t - s'` couples
+the row and column factors (`br-nl/w3/HANDOFF_W3C3C.md`).
 
 Credit: method of Stefanov–Uhlmann–Vasy, Ann. of Math. 194 (2021). No novelty is claimed.
 -/
