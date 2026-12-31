@@ -1085,4 +1085,156 @@ theorem raw_grad_le {r τ ε CJ M a p CZ Q s : ℝ} (hr : 0 < r) (hr1 : r ≤ 1)
   have : 0 ≤ Q ^ 4 * E := by positivity
   linarith
 
+
+/-! ## `P5`: the bracket and its gradient at a pair, scaled -/
+
+/-- **The bracket at a pair, scaled**: `h |sheet(ψ, J) - sheet(Δ, a)| ≤ 19 Q³ (ε + √h)(1 + τ)/τ`. -/
+theorem pair_size_le {χ : ℝ → ℝ} {x₁ : E3} {d h ε CJ M a Q J : ℝ} {z y V : E3}
+    (hh : 0 < h) (hh1 : h ≤ 1) (hzy : z ≠ y) (hV : ‖V - (y - z)‖ ≤ ε * ‖y - z‖ ^ 2)
+    (hε : ε * ‖y - z‖ ≤ 1 / 2) (hε0 : 0 ≤ ε) (hJ : |J - a| ≤ CJ * ‖y - z‖)
+    (hCJ : 0 ≤ CJ) (hG1 : ∀ l, |gaussCut χ l| ≤ 1)
+    (hGL : ∀ l l', |gaussCut χ l - gaussCut χ l'| ≤ M * |l - l'|)
+    (hQ : 1 ≤ Q) (hCJQ : CJ ≤ Q) (hMQ : M ≤ Q) (haQ : |a| ≤ Q) (hPQ : ‖z + d • x₁‖ ≤ Q) :
+    h * |sheetKer χ x₁ d h z V J - sheetKer χ x₁ d h z (y - z) a| ≤
+      19 * Q ^ 3 * (ε + √h) * (1 + ‖y - z‖ / √h) / (‖y - z‖ / √h) := by
+  have hn : 0 < ‖y - z‖ := norm_pos_iff.2 (sub_ne_zero.2 hzy.symm)
+  obtain ⟨-, -, hs⟩ := slope_err (x₁ := x₁) (d := d) (h := h) hzy hV hε
+  have hb := abs_sheetKer_sub_le (x₁ := x₁) (d := d) (h := h) hzy hV hε hJ hG1 hGL
+  set r := √h with hr_def
+  have hr : 0 < r := Real.sqrt_pos.2 hh
+  have hr1 : r ≤ 1 := Real.sqrt_le_one.2 hh1
+  have hrr : r ^ 2 = h := Real.sq_sqrt hh.le
+  set τ := ‖y - z‖ / r with hτ_def
+  have hτ : 0 < τ := by positivity
+  have hn' : ‖y - z‖ = r * τ := by rw [hτ_def]; field_simp
+  set p := ‖z + d • x₁‖
+  have hp : 0 ≤ p := norm_nonneg _
+  have hs' : |slope x₁ d h z V - slope x₁ d h z (y - z)| ≤ 2 * p * ε * τ := by
+    refine hs.trans (le_of_eq ?_); rw [hn']; field_simp
+  have hQ0 : 0 ≤ Q := by linarith
+  have ha : 0 ≤ |a| := abs_nonneg a
+  have hB : |a| + CJ * ‖y - z‖ ≤ Q * (1 + τ) := by
+    rw [hn']
+    have : CJ * (r * τ) ≤ Q * τ := by
+      calc CJ * (r * τ) ≤ Q * (1 * τ) := by gcongr
+        _ = Q * τ := by ring
+    linarith
+  refine (mul_le_mul_of_nonneg_left hb hh.le).trans ?_
+  set sd := |slope x₁ d h z V - slope x₁ d h z (y - z)| with hsd
+  rw [← hrr, hn']
+  have e : r ^ 2 * (((r * τ) ^ 2)⁻¹ * (4 * M * sd *
+      (|a| + CJ * (r * τ)) + 10 * ε * (r * τ) * (|a| + CJ * (r * τ)) + CJ * (r * τ))) =
+      (4 * M * sd * (|a| + CJ * (r * τ)) +
+        10 * ε * (r * τ) * (|a| + CJ * (r * τ)) + CJ * (r * τ)) / τ ^ 2 := by
+    field_simp
+  rw [e, div_le_iff₀ (by positivity)]
+  rw [hn'] at hB
+  have t1 : 4 * M * sd * (|a| + CJ * (r * τ)) ≤
+      8 * Q ^ 3 * ε * τ * (1 + τ) := by
+    calc _ ≤ 4 * Q * (2 * Q * ε * τ) * (Q * (1 + τ)) := by
+          gcongr
+          exact hs'.trans (by gcongr)
+      _ = 8 * Q ^ 3 * ε * τ * (1 + τ) := by ring
+  have t2 : 10 * ε * (r * τ) * (|a| + CJ * (r * τ)) ≤ 10 * Q ^ 3 * ε * τ * (1 + τ) := by
+    have hQ3 : Q ≤ Q ^ 3 := by
+      have := pow_le_pow_right₀ hQ (show 1 ≤ 3 by norm_num); rwa [pow_one] at this
+    calc _ ≤ 10 * ε * (1 * τ) * (Q * (1 + τ)) := by gcongr
+      _ ≤ 10 * ε * (1 * τ) * (Q ^ 3 * (1 + τ)) := by gcongr
+      _ = 10 * Q ^ 3 * ε * τ * (1 + τ) := by ring
+  have t3 : CJ * (r * τ) ≤ Q ^ 3 * r * τ * (1 + τ) := by
+    have hQ3 : Q ≤ Q ^ 3 := by
+      have := pow_le_pow_right₀ hQ (show 1 ≤ 3 by norm_num); rwa [pow_one] at this
+    calc CJ * (r * τ) ≤ Q ^ 3 * (r * τ) * 1 := by rw [mul_one]; gcongr; exact hCJQ.trans hQ3
+      _ ≤ Q ^ 3 * (r * τ) * (1 + τ) := by gcongr; linarith
+      _ = _ := by ring
+  have : 19 * Q ^ 3 * (ε + r) * (1 + τ) / τ * τ ^ 2 = 19 * Q ^ 3 * (ε + r) * τ * (1 + τ) := by
+    field_simp
+  rw [this]
+  nlinarith [mul_nonneg (mul_nonneg (pow_nonneg hQ0 3) hε0) (mul_nonneg hτ.le (by linarith :
+    (0:ℝ) ≤ 1 + τ)), mul_nonneg (mul_nonneg (pow_nonneg hQ0 3) hr.le) (mul_nonneg hτ.le
+    (by linarith : (0:ℝ) ≤ 1 + τ))]
+
+/-- **The gradient at a pair, scaled**: `h ‖(curved - flat sheet derivative) ∘ L‖` is at most
+`1200 Q⁴ (ε + √h) (1 + τ)² (1 + |s|) / τ²`. -/
+theorem pair_grad_le {G G' : ℝ → ℝ} {x₁ : E3} {d h ε CJ M a Q CZ j₀ : ℝ} {z y u : E3}
+    {V' : E3 × E3 →L[ℝ] E3} {J' : E3 × E3 →L[ℝ] ℝ} (L : E3 × E3 →L[ℝ] E3 × E3)
+    (hh : 0 < h) (hh1 : h ≤ 1) (hzy : z ≠ y) (hu : ‖u - (y - z)‖ ≤ ε * ‖y - z‖ ^ 2)
+    (hε : ε * ‖y - z‖ ≤ 1 / 2) (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1) (hV : ‖V' - W'‖ ≤ ε * ‖y - z‖)
+    (hJ : |j₀ - a| ≤ CJ * ‖y - z‖) (hJ' : ‖J'‖ ≤ CJ) (hG1 : ∀ l, |G l| ≤ 1)
+    (hG' : ∀ l, |G' l| ≤ M) (hGL : ∀ l l', |G l - G l'| ≤ M * |l - l'|)
+    (hGL' : ∀ l l', |G' l - G' l'| ≤ M * |l - l'|)
+    (hQ : 1 ≤ Q) (hCJQ : CJ ≤ Q) (hMQ : M ≤ Q) (haQ : |a| ≤ Q) (hPQ : ‖z + d • x₁‖ ≤ Q)
+    (hCZ : 0 ≤ CZ) (hCZQ : CZ ≤ Q) (hL : ‖L‖ ≤ CZ * √h)
+    (hβ : ∀ v, |inner ℝ (z + d • x₁) (W' (L v))| ≤ (2 * h + ‖y - z‖ * (CZ * √h)) * ‖v‖) :
+    h * ‖(sheetD h (z + d • x₁) u V' (G (slope x₁ d h z u)) (G' (slope x₁ d h z u)) j₀ J' -
+        sheetD h (z + d • x₁) (y - z) W' (G (slope x₁ d h z (y - z)))
+          (G' (slope x₁ d h z (y - z))) a 0).comp L‖ ≤
+      1200 * Q ^ 4 * (ε + √h) * (1 + ‖y - z‖ / √h) ^ 2 * (1 + |slope x₁ d h z (y - z)|) /
+        (‖y - z‖ / √h) ^ 2 := by
+  have hw : y - z ≠ 0 := sub_ne_zero.2 hzy.symm
+  have hn : 0 < ‖y - z‖ := norm_pos_iff.2 hw
+  obtain ⟨-, -, hs⟩ := slope_err (x₁ := x₁) (d := d) (h := h) hzy hu hε
+  set r := √h with hr_def
+  have hr : 0 < r := Real.sqrt_pos.2 hh
+  have hr1 : r ≤ 1 := Real.sqrt_le_one.2 hh1
+  have hrr : r ^ 2 = h := Real.sq_sqrt hh.le
+  set τ := ‖y - z‖ / r with hτ_def
+  have hτ : 0 < τ := by positivity
+  have hn' : ‖y - z‖ = r * τ := by rw [hτ_def]; field_simp
+  set p := ‖z + d • x₁‖ with hp_def
+  have hp : 0 ≤ p := norm_nonneg _
+  have hM : 0 ≤ M := (abs_nonneg _).trans (hG' 0)
+  have hCJ : 0 ≤ CJ := (norm_nonneg _).trans hJ'
+  set s' := slope x₁ d h z u
+  set s := slope x₁ d h z (y - z)
+  have hs' : |s' - s| ≤ 2 * p * ε * τ := by
+    refine hs.trans (le_of_eq ?_); rw [hn']; field_simp
+  have hσ : 0 ≤ 2 * p * ε * τ := by positivity
+  have hraw := norm_sheetD_sub_comp_le (h := h) (P := z + d • x₁) (Gs' := G s') (Gs := G s)
+    (G's' := G' s') (G's := G' s) (σ := 2 * p * ε * τ) L hw hu hε hV hJ hJ' (hG1 _) (hG1 _)
+    (hG' _) hσ ((hGL _ _).trans (by gcongr)) ((hGL' _ _).trans (by gcongr)) hL
+    (by positivity) hβ
+  have hdir : |inner ℝ (z + d • x₁) (dir (y - z))| = r * |s| := by
+    have : s = inner ℝ (z + d • x₁) (dir (y - z)) / r := slope_eq x₁ d h z (y - z)
+    rw [this, abs_div, abs_of_pos hr]; field_simp
+  have key := raw_grad_le (a := a) (s := s) hr hr1 hτ hε0 hε1 hQ hCJ hCJQ hM hMQ haQ hp
+    (hPQ) hCZ hCZQ
+  refine (mul_le_mul_of_nonneg_left hraw hh.le).trans (le_of_eq_of_le ?_ key)
+  have hsr : √(r ^ 2) = r := Real.sqrt_sq hr.le
+  rw [hdir, hn', ← hrr, hsr, ← hp_def]
+  ring
+
+
+/-! ## `P5`: the cut-off and smoothness -/
+
+/-- A smooth cut-off: `1` on `closedBall x₁ ρ₀`, `0` off `ball x₁ (2ρ₀)`, with bounded gradient. -/
+theorem exists_capBump (x₁ : E3) {ρ₀ : ℝ} (hρ₀ : 0 < ρ₀) :
+    ∃ θ : E3 → ℝ, ContDiff ℝ 1 θ ∧ (∀ x, 0 ≤ θ x ∧ θ x ≤ 1) ∧
+      (∀ x ∈ closedBall x₁ ρ₀, θ x = 1) ∧ (∀ x, x ∉ ball x₁ (2 * ρ₀) → θ x = 0) ∧
+      ∃ Mθ, 0 ≤ Mθ ∧ ∀ x, ‖fderiv ℝ θ x‖ ≤ Mθ := by
+  let b : ContDiffBump x₁ := ⟨ρ₀, 2 * ρ₀, hρ₀, by linarith⟩
+  have hc : ContDiff ℝ 1 b := b.contDiff
+  have hcs : HasCompactSupport (fderiv ℝ b) := b.hasCompactSupport.fderiv (𝕜 := ℝ)
+  obtain ⟨M, hM⟩ := (hc.continuous_fderiv (by norm_num)).bounded_above_of_compact_support hcs
+  refine ⟨b, hc, fun x => ⟨b.nonneg, b.le_one⟩, fun x hx => b.one_of_mem_closedBall hx,
+    fun x hx => ?_, max M 0, le_max_right _ _, fun x => (hM x).trans (le_max_left _ _)⟩
+  have : x ∉ Function.support b := by rw [b.support_eq]; exact hx
+  simpa using this
+
+/-- **A sheet is `C¹`** where its displacement is nonzero. -/
+theorem contDiffAt_sheet {χ : ℝ → ℝ} {S : ℝ} (hχ : SlopeCut χ S) (x₁ : E3) (d : ℝ) {h : ℝ}
+    (hh : 0 < h)
+    {V : E3 × E3 → E3} {j : E3 × E3 → ℝ} {p : E3 × E3} (hV : ContDiffAt ℝ 1 V p) (h0 : V p ≠ 0)
+    (hj : ContDiffAt ℝ 1 j p) :
+    ContDiffAt ℝ 1 (fun q : E3 × E3 => sheetKer χ x₁ d h q.1 (V q) (j q)) p := by
+  have hG : ContDiff ℝ 1 (gaussCut χ) := (contDiff_gaussCut hχ).of_le (by norm_num)
+  have hn : ContDiffAt ℝ 1 (fun q => ‖V q‖) p := (contDiffAt_norm ℝ h0).comp p hV
+  have hn0 : ‖V p‖ ≠ 0 := norm_ne_zero_iff.2 h0
+  have hs : ContDiffAt ℝ 1 (fun q : E3 × E3 => slope x₁ d h q.1 (V q)) p := by
+    unfold ThinCapDefs3D.slope
+    exact ContDiffAt.div ((contDiffAt_fst.add contDiffAt_const).inner ℝ hV)
+      (hn.mul contDiffAt_const) (mul_ne_zero hn0 (Real.sqrt_pos.2 hh).ne')
+  unfold sheetKer
+  exact ((hG.contDiffAt.comp p hs).mul ((hn.pow 2).inv (by positivity))).mul hj
+
 end MathlibExt.Analysis.Scattering.ThinCapDifferenceKernel3D
