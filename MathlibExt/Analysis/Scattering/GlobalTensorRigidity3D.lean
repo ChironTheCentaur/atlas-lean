@@ -807,7 +807,8 @@ theorem ae_closedShell_of_ae_shell {r₀ R : ℝ} {p : E3 → Prop}
 variable [Finite ι]
 
 /-- **The end theorem on the true space (skeleton).** On the shell `M = {r₀ ≤ ‖z‖ ≤ R}` of `E3`
-with Lebesgue measure: if `f = 0` a.e. off `M_set` (SUV: `f` lives on `M`; REVIEW_1725_BDRY F1)
+with Lebesgue measure: if `f = 0` off `M_set` (SUV: `f` lives on `M`; REVIEW_1725_BDRY F1;
+pointwise, since `NullG` integrates `f` along curves, which are null sets)
 and `I_g f = 0` on every affine `G`-geodesic (`NullG R G f`, #1728), then
 `f = d^s w` a.e. on `M` with `w` in the boundary class. `d^s` is `dsE G`, the rest of the global
 objects are `ShellData`, the cap wrapper is `CapSplit`'s pieces, the rest is
@@ -821,11 +822,11 @@ theorem global_tensor_rigidity_true {r₀ R : ℝ} {G : PolarCapScatChart3D.Form
     (Sp : CapSplit D Kof Nt Col marg q S)
     (I : TensorRigidityInputs Kof Bx Nt volume (shellXt R) D.ds D.bdry f D.nullS Col r₀ R marg
       q S adm)
-    (hf : ShellGlobalChart3D.NullG R G f) (hsupp : ∀ᵐ z ∂volume, z ∉ D.Mset → f z = 0) :
+    (hf : ShellGlobalChart3D.NullG R G f) (hsupp : ∀ z, z ∉ D.Mset → f z = 0) :
     ∃ w, D.bdry w ∧ ∀ᵐ z ∂volume, z ∈ {z : E3 | r₀ ≤ ‖z‖ ∧ ‖z‖ ≤ R} → f z = D.ds w z := by
   obtain ⟨w, hw, hae⟩ :=
     global_tensor_rigidity I (capWrapper_of_split Sp) fun σ hσ =>
-      ⟨D.layer_of_geod f hf σ hσ, hsupp⟩
+      ⟨D.layer_of_geod f hf σ hσ, Filter.Eventually.of_forall hsupp⟩
   rw [omega_shell hr₀] at hae
   exact ⟨w, hw, ae_closedShell_of_ae_shell hae⟩
 

@@ -36,4 +36,11 @@ info: 'MathlibExt.Analysis.Scattering.CapKornFeed3D.polar_korn_L2'
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.CapKornFeed3D.polar_korn_L2
 
+/--
+info: 'MathlibExt.Analysis.Scattering.CapKornFeed3D.korn_closure_L2'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapKornFeed3D.korn_closure_L2
+
 end MathlibExtTest.Analysis.Scattering.CapKornFeed3D

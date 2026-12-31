@@ -171,4 +171,95 @@ theorem polar_korn_L2 (hd : 0 < d) (hr : 0 < rr) (hη₂ : 0 ≤ η₂)
           exact add_le_add_left le_self_add _
   exact (ENNReal.pow_le_pow_left_iff two_ne_zero).1 hsq
 
+section Closure
+
+open MathlibExt.Analysis.Scattering.KillingWeakRegularity3D
+open MathlibExt.Analysis.Scattering.KillingWeakScatBridge3D
+open MathlibExt.Analysis.Scattering.KillingScatFrameBridge3D
+open MathlibExt.Analysis.Scattering.ScatCollarPoincare3D
+open MathlibExt.Analysis.Scattering.CollarPoincareDensity3D
+open MathlibExt.Analysis.Scattering.CollarKornClosure3D
+
+variable {ch : ScatChart} {r : ℝ}
+
+/-- **`CollarKornClosure3D.korn_closure`, exporting the gradient.** The same proof; the conclusion
+also gives the frame-gradient limit `G ∈ L²(μ_r|_S)` and `Dv₀ = Σᵢ θⁱ ⊗ G_{i·}`, which is what the
+boundary class's `L²_loc` gradient needs. -/
+theorem korn_closure_L2 {S U : Set E3} (hU : IsOpen U) (hUS : U ⊆ S) (hUr : U ⊆ ch.region) (F : ℝ)
+    {θ : E3 → Fin 3 → (E3 →L[ℝ] ℝ)} (hθ : IsCoframe ch θ U)
+    (hθc : ∀ i, ContinuousOn (fun z => θ z i) U)
+    {v : ℕ → E3 → Vec3C} (hv : ∀ n, ContDiff ℝ 1 (v n)) {v₀ : E3 → Vec3C}
+    (hv₀m : AEStronglyMeasurable v₀ volume) {g : E3 → Sym6} (hgm : AEStronglyMeasurable g volume)
+    {C : ℝ≥0∞} (hC : C ≠ ∞)
+    (hmD : ∀ n, MemLp (ch.frameD (v n)) 2 ((ch.measureF r).restrict S))
+    (hK : ∀ n m, eLpNorm (ch.frameD (v n) - ch.frameD (v m)) 2 ((ch.measureF r).restrict S) ≤
+      C * (eLpNorm (ch.dsF F (v n) - ch.dsF F (v m)) 2 ((ch.measureF r).restrict S) +
+        eLpNorm (v n - v m) 2 ((ch.measureF r).restrict S)))
+    (htv : Tendsto (fun n => eLpNorm (v n - v₀) 2 ((ch.measureF r).restrict S)) atTop (𝓝 0))
+    (htg : Tendsto (fun n => eLpNorm (ch.dsF F (v n) - g) 2 ((ch.measureF r).restrict S)) atTop
+      (𝓝 0)) :
+    ∃ Dv₀ : Fin 3 → E3 → E3 →L[ℝ] ℂ, ∃ G : E3 → Fin 3 → Fin 3 → ℂ,
+      MemLp G 2 ((ch.measureF r).restrict S) ∧
+      (∀ j z, Dv₀ j z = ∑ i, (θ z i).smulRight (G z i j)) ∧
+      (∀ j, HasWeakGradOn (fun z => v₀ z j) (Dv₀ j) U) ∧
+      ∀ᵐ z ∂volume.restrict U, wdsF ch F v₀ Dv₀ z = g z := by
+  set μ := (ch.measureF r).restrict S
+  have hac : μ ≪ volume :=
+    ((withDensity_absolutelyContinuous _ _).restrict S).trans
+      Measure.restrict_le_self.absolutelyContinuous
+  have hUm := hU.measurableSet
+  have hacr : μ ≪ volume.restrict ch.region :=
+    ((measureF_ac_region r).restrict S).trans Measure.restrict_le_self.absolutelyContinuous
+  -- the frame-gradient limit, made strongly measurable
+  obtain ⟨G₁, hG₁⟩ := exists_frameD_limit hC hmD hK htv htg
+  have hG₁a : AEStronglyMeasurable G₁ μ := hG₁.1.aestronglyMeasurable
+  have htG₁ := hG₁.2
+  set G := hG₁a.mk G₁
+  have hGs : StronglyMeasurable G := hG₁a.stronglyMeasurable_mk
+  have htG : Tendsto (fun n => eLpNorm (ch.frameD (v n) - G) 2 μ) atTop (𝓝 0) := by
+    refine htG₁.congr fun n => eLpNorm_congr_ae ?_
+    exact (EventuallyEq.refl _ _).sub hG₁a.ae_eq_mk
+  set Dv₀ : Fin 3 → E3 → E3 →L[ℝ] ℂ := fun j z => ∑ i, (θ z i).smulRight (G z i j)
+  -- `L²(μ_r|_S)` convergence gives `L¹_loc(U)` convergence
+  have hvc : ∀ n, AEStronglyMeasurable (v n) (volume.restrict U) := fun n =>
+    (hv n).continuous.aestronglyMeasurable
+  have hL1v : L1locTendsto v v₀ U :=
+    L1locTendsto_of_measureF hUS hUr hvc hv₀m.restrict
+      (tendsto_lintegral_sq (fun n => (hv n).continuous.aestronglyMeasurable.sub
+        (hv₀m.mono_ac hac)) htv)
+  have hL1D : L1locTendsto (fun n => ch.frameD (v n)) G U :=
+    L1locTendsto_of_measureF hUS hUr (fun n => (continuous_frameD (hv n)).aestronglyMeasurable)
+      hGs.aestronglyMeasurable
+      (tendsto_lintegral_sq (fun n => (continuous_frameD (hv n)).aestronglyMeasurable.sub
+        hGs.aestronglyMeasurable) htG)
+  have hL1g : L1locTendsto (fun n => ch.dsF F (v n)) g U :=
+    L1locTendsto_of_measureF hUS hUr
+      (fun n => ((continuousOn_dsF ch F (hv n)).mono hUr).aestronglyMeasurable hUm) hgm.restrict
+      (tendsto_lintegral_sq (fun n => (((continuousOn_dsF ch F (hv n)).aestronglyMeasurable
+        ch.isOpen_region.measurableSet).mono_ac hacr).sub (hgm.mono_ac hac)) htg)
+  have htD : ∀ j, L1locTendsto (fun n z => fderiv ℝ (fun y => v n y j) z) (Dv₀ j) U :=
+    L1locTendsto_fderiv hθ hθc hv hGs hL1D
+  -- measurability and local integrability of the limits
+  have hc : ∀ n j, ContDiff ℝ 1 fun y => v n y j := fun n j =>
+    ((EuclideanSpace.proj (𝕜 := ℂ) j).restrictScalars ℝ).contDiff.comp (hv n)
+  have hDm : ∀ j, AEStronglyMeasurable (Dv₀ j) (volume.restrict U) := fun j => by
+    refine Finset.aestronglyMeasurable_fun_sum _ fun i _ => ?_
+    exact (ContinuousLinearMap.smulRightL ℝ E3 ℂ).aestronglyMeasurable_comp₂
+      ((hθc i).aestronglyMeasurable hUm)
+      ((continuous_apply j).comp_stronglyMeasurable
+        ((continuous_apply i).comp_stronglyMeasurable hGs)).aestronglyMeasurable
+  have hv₀j : ∀ j, LocallyIntegrableOn (fun z => v₀ z j) U := fun j =>
+    locallyIntegrableOn_of_L1locTendsto hU
+      (fun n => (hc n j).continuous.locallyIntegrable.locallyIntegrableOn U)
+      ((EuclideanSpace.proj (𝕜 := ℂ) j).continuous.comp_aestronglyMeasurable hv₀m.restrict)
+      (L1locTendsto_coord hL1v j)
+  have hDv₀ : ∀ j, LocallyIntegrableOn (Dv₀ j) U := fun j =>
+    locallyIntegrableOn_of_L1locTendsto hU
+      (fun n => ((hc n j).continuous_fderiv one_ne_zero).locallyIntegrable.locallyIntegrableOn U)
+      (hDm j) (htD j)
+  obtain ⟨h1, h2⟩ := closure_weak hU hUr F hv hv₀j hDv₀ hv₀m.restrict hDm hL1v htD
+  exact ⟨Dv₀, G, hG₁.1.ae_eq hG₁a.ae_eq_mk, fun _ _ => rfl, h1, h2 g hgm hL1g⟩
+
+end Closure
+
 end MathlibExt.Analysis.Scattering.CapKornFeed3D
