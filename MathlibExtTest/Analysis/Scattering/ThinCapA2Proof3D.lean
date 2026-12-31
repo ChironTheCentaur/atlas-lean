@@ -3,7 +3,9 @@ Copyright (c) 2026 ChironTheCentaur. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: ChironTheCentaur
 -/
-import MathlibExt.Analysis.Scattering.ThinCapA2Proof3D
+module
+
+public import MathlibExt.Analysis.Scattering.ThinCapA2Proof3D
 
 /-!
 # Tests for `ThinCapA2Proof3D`
