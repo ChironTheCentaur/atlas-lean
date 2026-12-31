@@ -82,9 +82,11 @@ example
       EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3) →
       EuclideanSpace ℝ (Fin 3) →L[ℝ] ℝ}
     (hh : IsC2Sym2TensorOnBall h Dh D2h 1)
-    (hxray : ∀ (x y : EuclideanSpace ℝ (Fin 3)) (c : AdmissibleRadialCurve 1 x y),
-      radialLen (quadIndex 1 10) c.γ c.γ' = radialBdryDist (quadIndex 1 10) 1 x y →
-      sym2TensorXRayIntegral (quadIndex 1 10) h c.γ c.γ' = 0) :
+    (hxray : ∀ x ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
+      ∀ y ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
+      ∀ c : AdmissibleRadialCurve 1 x y,
+        radialLen (quadIndex 1 10) c.γ c.γ' = radialBdryDist (quadIndex 1 10) 1 x y →
+        sym2TensorXRayIntegral (quadIndex 1 10) h c.γ c.γ' = 0) :
     ∃ (n' : ℝ → ℝ)
       (v : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3))
       (Dv : EuclideanSpace ℝ (Fin 3) →
@@ -100,3 +102,16 @@ example
           h x u w = conformalLieDeriv (quadIndex 1 10) n' v Dv x u w) ∧
       Filter.Tendsto v (𝓝[Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1 \ {0}] 0) (𝓝 v₀) :=
   quadIndex_sym2Tensor_xray_rigidity_3D_example one_pos hh hxray
+
+/-- The data hypothesis is boundary data only: zero integrals between ANY two points of the ball
+(the form before 2026-12-31) imply it, so the theorem now assumes less. -/
+example (n : ℝ → ℝ) (R : ℝ)
+    {h : EuclideanSpace ℝ (Fin 3) →
+      EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3) →L[ℝ] ℝ}
+    (hold : ∀ (x y : EuclideanSpace ℝ (Fin 3)) (c : AdmissibleRadialCurve R x y),
+      radialLen n c.γ c.γ' = radialBdryDist n R x y → sym2TensorXRayIntegral n h c.γ c.γ' = 0) :
+    ∀ x ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
+      ∀ y ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
+      ∀ c : AdmissibleRadialCurve R x y,
+        radialLen n c.γ c.γ' = radialBdryDist n R x y → sym2TensorXRayIntegral n h c.γ c.γ' = 0 :=
+  fun x _ y _ c => hold x y c
