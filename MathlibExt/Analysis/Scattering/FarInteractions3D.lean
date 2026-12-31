@@ -1,0 +1,351 @@
+/-
+Copyright (c) 2026 ATLAS Formalization Project. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: ATLAS Formalization Project
+-/
+module
+
+public import MathlibExt.Analysis.Scattering.ScatCommutatorBound3D
+
+/-!
+# Far normal interactions between boxes (tensor rigidity, rung 4f-B2)
+
+The far part of the normal operator `N = B_F^* B_F` between a box `i` of rung 4a's partition and
+its non-neighbours, and the far half of the commutator `[φ_i, N]`, in the `H-off` shape that rung
+4f-A's `star_op_assembly` (`ScatStarOpAssembly3D`) consumes:
+
+  `∑_{i ∈ s} o_i² ≤ Co² · U / R²`,  `o_i = ‖φ_i N_far,i u‖_{H¹_i}`.
+
+Interface version 4 (`INTERFACE_4F.md`): `H-dec` is taken on `χ̃_i A_{F,i}(φ_i u)` with `χ̃_i = 1`
+on the `2R`-neighbourhood of box `i`, so the other half `N_far,i (φ_i u)` of the commutator is cut
+away and only `φ_i N_far,i u` is left; `hoff_add` covers the case without the output cut (two
+terms, factor `2`).
+
+## Main results
+
+* `finite_box_schur`: the Schur test on a finite set of 4a's boxes, kernel `e^{-κ · dsc(i, j)}`,
+  row and column sums `≤ C_W(κ) = countConst κ` (rung 4g's `counting_bound`).
+* `far_h1_sum` (abstract pair operators): if every far pair `(i, j)` (`far i j → D ≤ dsc(i, j)`)
+  has an operator `T i j` on `L²` with `‖T i j w‖ ≤ a₀ e^{-κ dsc(i,j)} ‖w‖` and weak derivative
+  bound `|⟨∂ₘ ψ, T i j w⟩| ≤ a₁ e^{-κ dsc(i,j)} ‖w‖ ‖ψ‖`, then the far sums
+  `v i = ∑_{j ∈ s, far i j} T i j (w j)` satisfy
+  `∑ᵢ ∫ (1 + π²|ξ|²) |𝓕 v i|² ≤ (a₀² + 3 a₁²/4) (C_W(κ/2) e^{-κ D/2})² ∑ⱼ ‖w j‖²`.
+  Half of the rate pays for the Whitney counting, the other half is `e^{-κD/2}`.
+* `TrueNormalKernelDecay` (**named hypothesis**, until rung 4d0 lands): for every far pair, the
+  kernel of `φ_i N φ_j` in box `i`'s chart is in rung 4c's class `CExpKernel` with constant
+  `A e^{-κ dsc(i,j)}` (size `e^{-c|Δ|}|Δ|⁻¹`, gradient `e^{-c|Δ|}|Δ|⁻²`, the W-A(a) shape with the
+  pair's scattering separation as a prefactor).
+* `far_h1_sum_kernel`: `far_h1_sum` with the constants of 4c (`a₀ = 2(4π/c²)A`, `a₁ = 2(4π/c)A`).
+* `hoff_of_decay`, `hoff_far`: with `D ≥ τ R` and `∑ ‖w j‖² ≤ Λ U`, the `H-off` shape
+  `∑ o_i² ≤ Co² U / R²` with `Co = 2 √(Q Λ) / (κ τ)`, `Q = (a₀² + 3a₁²/4) C_W(κ/2)²`.
+* `hoff_add`: two far terms (commutator without the output cut), factor `2`.
+* Controls: `hoff_fails_without_decay` (a factor that does not decay in `R`, e.g. rate `κ = 0`
+  or a threshold `D` that does not grow with `R`, cannot give the `1/R²` shape) and rung 4g's
+  `not_summable_counting_zero` (at rate `0` the box sum is not even finite).
+
+## Scope
+
+The decomposition `φ_i N_far,i u = ∑_{j far} (φ_i N φ_j)(φ_j u)`, written in box `i`'s chart, is
+the hypothesis `v i = ∑ …` (as in rung 4g: its discharge for `u` supported in the band is owed by
+4f); the inputs `w j` are the pieces `φ_j u` transported to the chart in which `T i j` acts, and
+`∑ ‖w j‖² ≤ Λ U` (measure and Jacobian ratios, 4f-C's C3) is a hypothesis. The `H¹` weight is
+`halfWeight 1 = (1 + π²|ξ|²)^{1/2}` on `𝓕₂`; the conversion to 4f-A's weight `w_F` is 4f-C's C1.
+Scalar fields; `6 × 6` kernels go entry by entry (`ScatCommutatorBound3D.sum_sq_matrix_le`).
+That the true normal kernel obeys `TrueNormalKernelDecay` is NOT proved here (rung 4d0).
+Constants are not sharp.
+
+No mathematical novelty is claimed. The method follows P. Stefanov, G. Uhlmann, A. Vasy
+(J. Anal. Math. 136 (2018), arXiv:1410.5145) and G. Uhlmann, A. Vasy (Invent. Math. 205 (2016)).
+-/
+
+@[expose] public section
+
+noncomputable section
+
+namespace MathlibExt.Analysis.Scattering.FarInteractions3D
+
+open MathlibExt.Analysis.Scattering.FixedLambdaFrozenScalarNormalEllipticity3D (E3)
+open MathlibExt.Analysis.Scattering.KernelL2ToH1Schur3D
+open MathlibExt.Analysis.Scattering.ScatBoxPartition3D (Idx baseOf)
+open MathlibExt.Analysis.Scattering.WhitneyBoxSchur3D (dscB countConst counting_bound
+  counting_bound_col schur_sq)
+open MathlibExt.Analysis.Scattering.HalfSobolevDomainWiring3D (wSq WInt halfWeight)
+open MathlibExt.Analysis.Scattering.WeakDerivToFourierH1_3D (wSq_le_of_weak ej)
+open MeasureTheory Real SchwartzMap LineDeriv
+open scoped ComplexInnerProductSpace
+
+local notation "L2" => Lp (α := E3) ℂ 2
+
+local notation "𝓕₂" => Lp.fourierTransformₗᵢ E3 ℂ
+
+/-- The Whitney kernel `e^{-κ · dsc(i, j)}` between 4a's boxes at scale `R` (`L = 4R/3`). -/
+def wK (R κ : ℝ) (i j : Idx) : ℝ := exp (-κ * dscB (baseOf (4 * R / 3) i) (baseOf (4 * R / 3) j))
+
+theorem wK_pos (R κ : ℝ) (i j : Idx) : 0 < wK R κ i j := exp_pos _
+
+theorem countConst_pos {κ R : ℝ} (hκ : 0 < κ) (hR : 1 ≤ R) : 0 < countConst κ := by
+  have hL : 4 / 3 ≤ 4 * R / 3 := by linarith
+  have h := (counting_bound hκ hL (0, 0, 0)).1
+  exact (h.tsum_pos (fun j => (exp_pos _).le) (0, 0, 0) (exp_pos _)).trans_le
+    (counting_bound hκ hL (0, 0, 0)).2
+
+/-! ## The Schur test on finitely many boxes -/
+
+/-- **Finite box Schur test.** For a finite set `s` of 4a's boxes, `κ > 0`, `R ≥ 1` and any
+`a : Idx → ℝ`, `∑_{i∈s} (∑_{j∈s} e^{-κ dsc(i,j)} |a j|)² ≤ C_W(κ)² ∑_{j∈s} (a j)²`. -/
+theorem finite_box_schur {R κ : ℝ} (hR : 1 ≤ R) (hκ : 0 < κ) (s : Finset Idx) (a : Idx → ℝ) :
+    ∑ i ∈ s, (∑ j ∈ s, wK R κ i j * |a j|) ^ 2 ≤ countConst κ ^ 2 * ∑ j ∈ s, a j ^ 2 := by
+  have hL : 4 / 3 ≤ 4 * R / 3 := by linarith
+  set a' : Idx → ℝ := fun j => if j ∈ s then |a j| else 0 with ha'
+  have ha'0 : ∀ j, j ∉ s → a' j = 0 := fun j hj => by simp [ha', hj]
+  set b : Idx → ℝ := fun i => ∑ j ∈ s, wK R κ i j * |a j|
+  have hKa : ∀ i, Summable fun j => wK R κ i j * a' j := fun i =>
+    summable_of_ne_finset_zero (s := s) fun j hj => by simp [ha'0 j hj]
+  have hsum : ∀ i, ∑' j, wK R κ i j * a' j = b i := fun i => by
+    rw [tsum_eq_sum (s := s) fun j hj => by simp [ha'0 j hj]]
+    exact Finset.sum_congr rfl fun j hj => by simp [ha', hj]
+  have h := schur_sq (K := wK R κ) (a := a') (b := b) (countConst_pos hκ hR)
+    (fun i j => (wK_pos R κ i j).le)
+    (fun i => Finset.sum_nonneg fun j _ => mul_nonneg (wK_pos R κ i j).le (abs_nonneg _))
+    (fun i => counting_bound hκ hL i) (fun j => counting_bound_col hκ hL j)
+    (summable_of_ne_finset_zero (s := s) fun j hj => by simp [ha'0 j hj]) hKa
+    (fun i => (hsum i).ge)
+  have ha2 : ∑' j, a' j ^ 2 = ∑ j ∈ s, a j ^ 2 := by
+    rw [tsum_eq_sum (s := s) fun j hj => by simp [ha'0 j hj]]
+    exact Finset.sum_congr rfl fun j hj => by simp [ha', hj]
+  calc ∑ i ∈ s, b i ^ 2 ≤ ∑' i, b i ^ 2 := h.1.sum_le_tsum s fun i _ => sq_nonneg _
+    _ ≤ countConst κ ^ 2 * ∑' j, a' j ^ 2 := h.2
+    _ = _ := by rw [ha2]
+
+/-! ## The far sum, for abstract pair operators -/
+
+/-- The far sum `v i = ∑_{j ∈ s, far i j} T i j (w j)` (box `i`'s far interactions). -/
+def farSum (s : Finset Idx) (far : Idx → Idx → Prop) [DecidableRel far]
+    (T : Idx → Idx → L2 →L[ℂ] L2) (w : Idx → L2) (i : Idx) : L2 :=
+  ∑ j ∈ s.filter (far i), T i j (w j)
+
+/-- Splitting the rate: on a far pair `e^{-κ d} ≤ e^{-κ D/2} e^{-(κ/2) d}`. -/
+theorem exp_far_le {κ D d : ℝ} (hκ : 0 ≤ κ) (hD : D ≤ d) :
+    exp (-κ * d) ≤ exp (-(κ * D / 2)) * exp (-(κ / 2) * d) := by
+  rw [← exp_add]; apply exp_le_exp.2; nlinarith
+
+/-- Pointwise bound of a far sum by the Whitney kernel. -/
+theorem far_sum_le {R κ D a : ℝ} (hκ : 0 ≤ κ) (ha : 0 ≤ a) (s : Finset Idx)
+    (far : Idx → Idx → Prop) [DecidableRel far]
+    (hfar : ∀ i j, far i j → D ≤ dscB (baseOf (4 * R / 3) i) (baseOf (4 * R / 3) j))
+    (w : Idx → L2) (n : Idx → Idx → ℝ) (hn : ∀ i j, far i j → n i j ≤ a * wK R κ i j * ‖w j‖)
+    (i : Idx) :
+    ∑ j ∈ s.filter (far i), n i j ≤
+      a * exp (-(κ * D / 2)) * ∑ j ∈ s, wK R (κ / 2) i j * |‖w j‖| := by
+  rw [Finset.mul_sum]
+  calc ∑ j ∈ s.filter (far i), n i j
+      ≤ ∑ j ∈ s.filter (far i), a * exp (-(κ * D / 2)) * (wK R (κ / 2) i j * |‖w j‖|) := by
+        refine Finset.sum_le_sum fun j hj => (hn i j (Finset.mem_filter.1 hj).2).trans ?_
+        rw [abs_norm, show a * exp (-(κ * D / 2)) * (wK R (κ / 2) i j * ‖w j‖) =
+          a * (exp (-(κ * D / 2)) * wK R (κ / 2) i j) * ‖w j‖ by ring]
+        gcongr
+        exact exp_far_le hκ (hfar i j (Finset.mem_filter.1 hj).2)
+    _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+        fun j _ _ => by have := wK_pos R (κ / 2) i j; positivity
+
+/-- **Far interactions in `H¹`, abstract form.** Every far pair (`far i j → D ≤ dsc(i, j)`) has an
+`L²` operator `T i j` with `‖T i j w‖ ≤ a₀ e^{-κ dsc} ‖w‖` and weak derivative bound
+`|⟨∂ₘ ψ, T i j w⟩| ≤ a₁ e^{-κ dsc} ‖w‖ ‖ψ‖`. Then the far sums satisfy
+`∑_{i∈s} ∫ (1 + π²|ξ|²)|𝓕 v i|² ≤ (a₀² + 3a₁²/4)(C_W(κ/2) e^{-κD/2})² ∑_{j∈s} ‖w j‖²`. -/
+theorem far_h1_sum {R κ D a₀ a₁ : ℝ} (hR : 1 ≤ R) (hκ : 0 < κ) (ha₀ : 0 ≤ a₀) (ha₁ : 0 ≤ a₁)
+    (s : Finset Idx) (far : Idx → Idx → Prop) [DecidableRel far]
+    (hfar : ∀ i j, far i j → D ≤ dscB (baseOf (4 * R / 3) i) (baseOf (4 * R / 3) j))
+    (T : Idx → Idx → L2 →L[ℂ] L2) (w : Idx → L2)
+    (hT0 : ∀ i j, far i j → ∀ w : L2, ‖T i j w‖ ≤ a₀ * wK R κ i j * ‖w‖)
+    (hT1 : ∀ i j, far i j → ∀ (m : Fin 3) (w : L2) (ψ : 𝓢(E3, ℂ)),
+      ‖⟪(∂_{ej m} ψ).toLp 2, T i j w⟫‖ ≤ a₁ * wK R κ i j * ‖w‖ * ‖ψ.toLp 2‖) :
+    (∀ i, WInt (halfWeight 1) (𝓕₂ (farSum s far T w i))) ∧
+      ∑ i ∈ s, wSq (halfWeight 1) (𝓕₂ (farSum s far T w i)) ≤
+        (a₀ ^ 2 + 3 * a₁ ^ 2 / 4) * (countConst (κ / 2) * exp (-(κ * D / 2))) ^ 2 *
+          ∑ j ∈ s, ‖w j‖ ^ 2 := by
+  set E := exp (-(κ * D / 2))
+  set b : Idx → ℝ := fun i => ∑ j ∈ s, wK R (κ / 2) i j * |‖w j‖|
+  have hb0 : ∀ i, 0 ≤ b i := fun i => Finset.sum_nonneg fun j _ => by
+    have := wK_pos R (κ / 2) i j; positivity
+  -- the `L²` part
+  have hL2 : ∀ i, ‖farSum s far T w i‖ ≤ a₀ * E * b i := fun i =>
+    (norm_sum_le _ _).trans (far_sum_le hκ.le ha₀ s far hfar w (fun i j => ‖T i j (w j)‖)
+      (fun i j h => hT0 i j h (w j)) i)
+  -- the weak derivative part
+  have hW : ∀ i (m : Fin 3) (ψ : 𝓢(E3, ℂ)),
+      ‖⟪(∂_{ej m} ψ).toLp 2, farSum s far T w i⟫‖ ≤ (a₁ * E * b i) * ‖ψ.toLp 2‖ := by
+    intro i m ψ
+    rw [farSum, inner_sum]
+    refine (norm_sum_le _ _).trans ?_
+    have hψ := norm_nonneg (ψ.toLp 2 volume)
+    have h := far_sum_le (a := a₁ * ‖ψ.toLp 2 volume‖) hκ.le (mul_nonneg ha₁ hψ) s far hfar w
+      (fun i j => ‖⟪(∂_{ej m} ψ).toLp 2, T i j (w j)⟫‖)
+      (fun i j h => (hT1 i j h m (w j) ψ).trans_eq
+        (show a₁ * wK R κ i j * ‖w j‖ * ‖ψ.toLp 2 volume‖ =
+          a₁ * ‖ψ.toLp 2 volume‖ * wK R κ i j * ‖w j‖ by ring)) i
+    exact h.trans_eq (by ring)
+  have hC1 : ∀ i, 0 ≤ a₁ * E * b i := fun i => by have := hb0 i; positivity
+  have hone : ∀ i, WInt (halfWeight 1) (𝓕₂ (farSum s far T w i)) ∧
+      wSq (halfWeight 1) (𝓕₂ (farSum s far T w i)) ≤
+        (a₀ ^ 2 + 3 * a₁ ^ 2 / 4) * E ^ 2 * b i ^ 2 := by
+    intro i
+    have h := wSq_le_of_weak zero_le_one (farSum s far T w i) (C := fun _ => a₁ * E * b i)
+      (fun _ => hC1 i) (fun m ψ => hW i m ψ)
+    refine ⟨h.1, h.2.trans ?_⟩
+    have h0 : ‖farSum s far T w i‖ ^ 2 ≤ (a₀ * E * b i) ^ 2 :=
+      pow_le_pow_left₀ (norm_nonneg _) (hL2 i) 2
+    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    nlinarith
+  refine ⟨fun i => (hone i).1, ?_⟩
+  have hS := finite_box_schur hR (half_pos hκ) s (fun j => ‖w j‖)
+  calc ∑ i ∈ s, wSq (halfWeight 1) (𝓕₂ (farSum s far T w i))
+      ≤ ∑ i ∈ s, (a₀ ^ 2 + 3 * a₁ ^ 2 / 4) * E ^ 2 * b i ^ 2 :=
+        Finset.sum_le_sum fun i _ => (hone i).2
+    _ = (a₀ ^ 2 + 3 * a₁ ^ 2 / 4) * E ^ 2 * ∑ i ∈ s, b i ^ 2 := by rw [Finset.mul_sum]
+    _ ≤ (a₀ ^ 2 + 3 * a₁ ^ 2 / 4) * E ^ 2 * (countConst (κ / 2) ^ 2 * ∑ j ∈ s, ‖w j‖ ^ 2) := by
+        gcongr
+    _ = _ := by ring
+
+/-! ## The named kernel hypothesis -/
+
+/-- **Named hypothesis (until rung 4d0 lands): decay of the true normal kernel between far
+boxes.** For every far pair `(i, j)` the kernel `K i j` of `φ_i N φ_j`, written in box `i`'s chart,
+is in rung 4c's class with constant `A e^{-κ dsc(i, j)}`:
+`|K i j x y| ≤ A e^{-κ dsc(i,j)} e^{-c|x-y|}|x - y|⁻¹`, gradient `… |x - y|⁻²`. -/
+def TrueNormalKernelDecay (R : ℝ) (far : Idx → Idx → Prop) (K : Idx → Idx → E3 → E3 → ℂ)
+    (K' : Idx → Idx → E3 → E3 → (E3 →L[ℝ] ℂ)) (A κ c : ℝ) : Prop :=
+  ∀ i j, far i j → CExpKernel (K i j) (K' i j) (A * wK R κ i j) c
+
+/-- The pair operators of a kernel family satisfying `TrueNormalKernelDecay` (zero on near
+pairs, which belong to the near terms of 4f-A's `H-dec`). -/
+def farOp {R : ℝ} {far : Idx → Idx → Prop} [DecidableRel far] {K : Idx → Idx → E3 → E3 → ℂ}
+    {K' : Idx → Idx → E3 → E3 → (E3 →L[ℝ] ℂ)} {A κ c : ℝ}
+    (hK : TrueNormalKernelDecay R far K K' A κ c) (i j : Idx) : L2 →L[ℂ] L2 :=
+  if h : far i j then (hK i j h).op else 0
+
+/-- **Far interactions in `H¹` from the kernel hypothesis.** With `TrueNormalKernelDecay`, the far
+sums `v i = ∑_{j far} (φ_i N φ_j)(w j)` satisfy
+`∑_{i∈s} ∫ (1 + π²|ξ|²)|𝓕 v i|² ≤ (a₀² + 3a₁²/4)(C_W(κ/2) e^{-κD/2})² ∑_{j∈s} ‖w j‖²`,
+`a₀ = 2(4π/c²)A`, `a₁ = 2(4π/c)A`. -/
+theorem far_h1_sum_kernel {R κ D A c : ℝ} (hR : 1 ≤ R) (hκ : 0 < κ) (hA : 0 ≤ A) (hc : 0 < c)
+    (s : Finset Idx) (far : Idx → Idx → Prop) [DecidableRel far]
+    (hfar : ∀ i j, far i j → D ≤ dscB (baseOf (4 * R / 3) i) (baseOf (4 * R / 3) j))
+    {K : Idx → Idx → E3 → E3 → ℂ} {K' : Idx → Idx → E3 → E3 → (E3 →L[ℝ] ℂ)}
+    (hK : TrueNormalKernelDecay R far K K' A κ c) (w : Idx → L2) :
+    (∀ i, WInt (halfWeight 1) (𝓕₂ (farSum s far (farOp hK) w i))) ∧
+      ∑ i ∈ s, wSq (halfWeight 1) (𝓕₂ (farSum s far (farOp hK) w i)) ≤
+        ((2 * (4 * π / c ^ 2) * A) ^ 2 + 3 * (2 * (4 * π / c) * A) ^ 2 / 4) *
+          (countConst (κ / 2) * exp (-(κ * D / 2))) ^ 2 * ∑ j ∈ s, ‖w j‖ ^ 2 := by
+  refine far_h1_sum hR hκ (by positivity) (by positivity) s far hfar (farOp hK) w
+    (fun i j h u => ?_) (fun i j h m u ψ => ?_)
+  · simp only [farOp, h, ↓reduceDIte]
+    exact ((hK i j h).norm_op_le u).trans_eq (by ring)
+  · simp only [farOp, h, ↓reduceDIte]
+    refine ((hK i j h).weak_bound (ej m) u ψ).trans_eq ?_
+    rw [show ‖ej m‖ = 1 by simp [ej]]; ring
+
+/-! ## The `H-off` shape of 4f-A -/
+
+/-- `R² e^{-a R} ≤ (2 / a)²` for `a > 0`, `R ≥ 0`. -/
+theorem sq_mul_exp_neg_le {a R : ℝ} (ha : 0 < a) (hR : 0 ≤ R) :
+    R ^ 2 * exp (-(a * R)) ≤ (2 / a) ^ 2 := by
+  have h1 : a * R / 2 ≤ exp (a * R / 2) := by linarith [add_one_le_exp (a * R / 2)]
+  have h2 : (a * R / 2) ^ 2 ≤ exp (a * R) := by
+    have := pow_le_pow_left₀ (by positivity) h1 2
+    rwa [← exp_nat_mul, show ((2 : ℕ) : ℝ) * (a * R / 2) = a * R by push_cast; ring] at this
+  have h3 : R ^ 2 = (2 / a) ^ 2 * (a * R / 2) ^ 2 := by field_simp
+  rw [h3, mul_assoc]
+  have h4 : (a * R / 2) ^ 2 * exp (-(a * R)) ≤ 1 := by
+    rw [exp_neg, ← div_eq_mul_inv, div_le_one (exp_pos _)]; exact h2
+  calc (2 / a) ^ 2 * ((a * R / 2) ^ 2 * exp (-(a * R))) ≤ (2 / a) ^ 2 * 1 := by gcongr
+    _ = _ := mul_one _
+
+/-- **`H-off` from exponential decay.** If `∑ o_i² ≤ Q e^{-κ D} S` with a threshold `D ≥ τ R`,
+`S ≤ Λ U`, then `∑ o_i² ≤ Co² U / R²` with `Co = 2 √(Q Λ) / (κ τ)`. -/
+theorem hoff_of_decay {ι : Type*} (s : Finset ι) (o : ι → ℝ) {Q κ D τ R S Λ U : ℝ}
+    (hQ : 0 ≤ Q) (hκ : 0 < κ) (hτ : 0 < τ) (hR : 0 < R) (hS : 0 ≤ S) (hΛ : 0 ≤ Λ)
+    (hD : τ * R ≤ D) (hSU : S ≤ Λ * U)
+    (ho : ∑ i ∈ s, o i ^ 2 ≤ Q * exp (-(κ * D)) * S) :
+    ∑ i ∈ s, o i ^ 2 ≤ (2 * √(Q * Λ) / (κ * τ)) ^ 2 * U / R ^ 2 := by
+  have hU : 0 ≤ Λ * U := hS.trans hSU
+  have he : exp (-(κ * D)) ≤ exp (-((κ * τ) * R)) :=
+    exp_le_exp.2 (by nlinarith)
+  have hk := sq_mul_exp_neg_le (mul_pos hκ hτ) hR.le
+  have hQΛ : √(Q * Λ) ^ 2 = Q * Λ := Real.sq_sqrt (mul_nonneg hQ hΛ)
+  rw [le_div_iff₀ (by positivity)]
+  calc (∑ i ∈ s, o i ^ 2) * R ^ 2 ≤ Q * exp (-(κ * D)) * S * R ^ 2 := by gcongr
+    _ ≤ Q * exp (-((κ * τ) * R)) * (Λ * U) * R ^ 2 := by gcongr
+    _ = Q * (Λ * U) * (R ^ 2 * exp (-((κ * τ) * R))) := by ring
+    _ ≤ Q * (Λ * U) * (2 / (κ * τ)) ^ 2 := by gcongr
+    _ = (2 * √(Q * Λ) / (κ * τ)) ^ 2 * U := by
+        rw [show (2 * √(Q * Λ) / (κ * τ)) ^ 2 = (2 / (κ * τ)) ^ 2 * √(Q * Λ) ^ 2 by ring, hQΛ]
+        ring
+
+/-- `wSq` is nonnegative. -/
+theorem wSq_nonneg (w : E3 → ℝ) (g : L2) : 0 ≤ wSq w g :=
+  integral_nonneg fun _ => mul_nonneg (sq_nonneg _) (sq_nonneg _)
+
+/-- **Rung 4f-B2 headline: `H-off` for the far normal interactions.** Under
+`TrueNormalKernelDecay` (rate `κ > 0` in the scattering distance), with far pairs separated by
+`D ≥ τ R` and `∑_{j∈s} ‖w j‖² ≤ Λ U`, the box norms `o i = (∫ (1 + π²|ξ|²)|𝓕 v i|²)^{1/2}` of the
+far sums `v i = φ_i N_far,i u` satisfy 4f-A's `H-off`:
+`∑_{i∈s} o i² ≤ Co² U / R²`, `Co = 2 √(Q Λ) / ((κ/1) τ)`,
+`Q = (a₀² + 3a₁²/4) C_W(κ/2)²`, `a₀ = 2(4π/c²)A`, `a₁ = 2(4π/c)A`. `Co` does not depend on `R`,
+the boxes or `u`. -/
+theorem hoff_far {R κ D τ A c Λ U : ℝ} (hR : 1 ≤ R) (hκ : 0 < κ) (hτ : 0 < τ) (hA : 0 ≤ A)
+    (hc : 0 < c)
+    (hΛ : 0 ≤ Λ) (hD : τ * R ≤ D)
+    (s : Finset Idx) (far : Idx → Idx → Prop) [DecidableRel far]
+    (hfar : ∀ i j, far i j → D ≤ dscB (baseOf (4 * R / 3) i) (baseOf (4 * R / 3) j))
+    {K : Idx → Idx → E3 → E3 → ℂ} {K' : Idx → Idx → E3 → E3 → (E3 →L[ℝ] ℂ)}
+    (hK : TrueNormalKernelDecay R far K K' A κ c) (w : Idx → L2)
+    (hSU : ∑ j ∈ s, ‖w j‖ ^ 2 ≤ Λ * U) :
+    ∑ i ∈ s, √(wSq (halfWeight 1) (𝓕₂ (farSum s far (farOp hK) w i))) ^ 2 ≤
+      (2 * √(((2 * (4 * π / c ^ 2) * A) ^ 2 + 3 * (2 * (4 * π / c) * A) ^ 2 / 4) *
+          countConst (κ / 2) ^ 2 * Λ) / (κ * τ)) ^ 2 * U / R ^ 2 := by
+  have h := (far_h1_sum_kernel hR hκ hA hc s far hfar hK w).2
+  refine hoff_of_decay s (fun i => √(wSq (halfWeight 1) (𝓕₂ (farSum s far (farOp hK) w i))))
+    (Q := ((2 * (4 * π / c ^ 2) * A) ^ 2 + 3 * (2 * (4 * π / c) * A) ^ 2 / 4) *
+      countConst (κ / 2) ^ 2) (S := ∑ j ∈ s, ‖w j‖ ^ 2)
+    (by positivity) hκ hτ (by linarith) (by positivity) hΛ hD hSU ?_
+  refine (Finset.sum_le_sum fun i _ => (Real.sq_sqrt (wSq_nonneg _ _)).le).trans (h.trans_eq ?_)
+  have he : exp (-(κ * D / 2)) ^ 2 = exp (-(κ * D)) := by
+    rw [← exp_nat_mul]; congr 1; push_cast; ring
+  rw [mul_pow (countConst (κ / 2)), he]
+  ring
+
+/-- **Two far terms** (the commutator `[φ_i, N]_far = φ_i N_far − N_far φ_i` when no output cut
+removes the second half): `o ≤ p + q` gives `∑ o² ≤ 2 ∑ p² + 2 ∑ q²`. -/
+theorem hoff_add {ι : Type*} (s : Finset ι) {o p q : ι → ℝ} (ho : ∀ i, 0 ≤ o i)
+    (hopq : ∀ i, o i ≤ p i + q i) :
+    ∑ i ∈ s, o i ^ 2 ≤ 2 * ∑ i ∈ s, p i ^ 2 + 2 * ∑ i ∈ s, q i ^ 2 := by
+  rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_le_sum fun i _ => ?_
+  have h1 : o i ^ 2 ≤ (p i + q i) ^ 2 := pow_le_pow_left₀ (ho i) (hopq i) 2
+  nlinarith [sq_nonneg (p i - q i)]
+
+/-! ## Control -/
+
+/-- **Control: without decay in `R` there is no `H-off`.** A far bound `Q E S` with a factor `E`
+that does not decay in `R` (rate `κ = 0`, or a threshold `D` that does not grow with `R`, so
+`E = e^{-κD}` is a fixed positive number) never has the shape `Co² S / R²`: for every `Co` some
+`R ≥ 1` violates it. -/
+theorem hoff_fails_without_decay {Q E S : ℝ} (hQ : 0 < Q) (hE : 0 < E) (hS : 0 < S) (Co : ℝ) :
+    ∃ R : ℝ, 1 ≤ R ∧ ¬ (Q * E * S ≤ Co ^ 2 * S / R ^ 2) := by
+  have hQE : 0 < Q * E := mul_pos hQ hE
+  have hR1 : 1 ≤ Co ^ 2 / (Q * E) + 1 := by
+    have := div_nonneg (sq_nonneg Co) hQE.le; linarith
+  refine ⟨Co ^ 2 / (Q * E) + 1, hR1, fun h => ?_⟩
+  set R := Co ^ 2 / (Q * E) + 1
+  have hR : 0 < R := by linarith
+  rw [le_div_iff₀ (by positivity)] at h
+  have hRR : R ≤ R ^ 2 := by nlinarith
+  have hlt : Co ^ 2 < Q * E * R := by
+    have : Co ^ 2 / (Q * E) < R := by linarith
+    rwa [div_lt_iff₀ hQE, mul_comm] at this
+  have : Q * E * S * R ^ 2 > Co ^ 2 * S := by
+    have : Co ^ 2 * S < Q * E * R * S := mul_lt_mul_of_pos_right hlt hS
+    nlinarith [mul_le_mul_of_nonneg_left hRR (mul_nonneg hQE.le hS.le)]
+  linarith
+
+end MathlibExt.Analysis.Scattering.FarInteractions3D
