@@ -754,4 +754,47 @@ theorem integrableOn_curvedKernel {Wk : E3 × E3 × ℝ → ℝ} {ψ : E3 × E3 
 
 end KernelIntegrable
 
+section RayFactor
+
+open Classical in
+/-- The ray factor of two cut sheets: at launch direction `u` and time `t`, the forward entry
+`e₊` at the launch vector `t L(u)` for `t > 0`, the backward entry `e₋` for `t ≤ 0`, each cut off
+to its open set. -/
+noncomputable def rayFactor (L : E3 → E3) (Gp Gm : Set E3) (ep em : E3 → ℝ) (u : E3) (t : ℝ) :
+    ℝ :=
+  if 0 < t then Gp.indicator ep (t • L u) else Gm.indicator em (t • L u)
+
+lemma measurable_indicator_of_continuousOn {G : Set E3} (hG : IsOpen G) {e : E3 → ℝ}
+    (he : ContinuousOn e G) : Measurable (G.indicator e) := by
+  classical
+  have := ContinuousOn.measurable_piecewise (s := G) he continuousOn_const hG.measurableSet
+    (g := fun _ => (0 : ℝ))
+  have h : G.indicator e = G.piecewise e fun _ => (0 : ℝ) := by
+    funext w; by_cases hw : w ∈ G <;> simp [hw]
+  rw [h]; exact this
+
+lemma measurable_rayFactor {L : E3 → E3} (hL : Measurable L) {Gp Gm : Set E3} (hGp : IsOpen Gp)
+    (hGm : IsOpen Gm) {ep em : E3 → ℝ} (hep : ContinuousOn ep Gp) (hem : ContinuousOn em Gm) :
+    Measurable fun x : E3 × ℝ => rayFactor L Gp Gm ep em x.1 x.2 := by
+  classical
+  have hv : Measurable fun x : E3 × ℝ => x.2 • L x.1 := measurable_snd.smul (hL.comp measurable_fst)
+  refine Measurable.ite (measurableSet_lt measurable_const measurable_snd)
+    ((measurable_indicator_of_continuousOn hGp hep).comp hv)
+    ((measurable_indicator_of_continuousOn hGm hem).comp hv)
+
+lemma abs_rayFactor_le {L : E3 → E3} {Gp Gm : Set E3} {ep em : E3 → ℝ} {B : ℝ} (hB : 0 ≤ B)
+    (hep : ∀ w ∈ Gp, |ep w| < B) (hem : ∀ w ∈ Gm, |em w| < B) (u : E3) (t : ℝ) :
+    |rayFactor L Gp Gm ep em u t| ≤ B := by
+  classical
+  unfold rayFactor
+  split_ifs
+  · by_cases h : t • L u ∈ Gp
+    · rw [indicator_of_mem h]; exact (hep _ h).le
+    · rw [indicator_of_notMem h, abs_zero]; exact hB
+  · by_cases h : t • L u ∈ Gm
+    · rw [indicator_of_mem h]; exact (hem _ h).le
+    · rw [indicator_of_notMem h, abs_zero]; exact hB
+
+end RayFactor
+
 end MathlibExt.Analysis.Scattering.ThinCapAttKernel3D
