@@ -16,7 +16,7 @@ import MathlibExt.Analysis.Scattering.SUVWeightEdgeBounds3D
   `-1/(2√δ)`, so no bound uniform in `δ` holds; the same for the weight `A = -½ + τ`.
 * The vanishing hypothesis `W(p, 0) = w₀` is load-bearing: for `W ≡ 1`, `w₀ = 0` the `√δ` bound
   is false.
-* Negative controls (each hypothesis cleared, the closing term fails) and axiom audits.
+* Negative controls (each hypothesis cleared, the closing term fails) and audits of the axioms used.
 -/
 
 open Set Filter Topology
