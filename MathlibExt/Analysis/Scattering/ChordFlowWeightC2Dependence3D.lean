@@ -33,6 +33,12 @@ open scoped NNReal
 open MathlibExt.Analysis.ODE.FlowContDiffDependence
 open MathlibExt.Analysis.Scattering.ConformalChordFlowOfMetric3D
 open MathlibExt.Analysis.Scattering.CurvedGeodesicFamilyNearRest3D
+open MathlibExt.Analysis.Scattering.NonlinearPseudolinearizationCollar3D (Form3D CollarMetricBounds)
+open MathlibExt.Analysis.Scattering.ConformalOuterShellLayerPeeling3D
+open MathlibExt.Analysis.Scattering.ConformalOuterShellLinearPeeling3D
+
+-- `E3 →L E3 →L E3 →L ℝ` (the derivative of a metric) needs one more level of pending synthesis.
+set_option maxSynthPendingDepth 3
 
 namespace MathlibExt.Analysis.Scattering.ChordFlowWeightC2Dependence3D
 
@@ -260,5 +266,144 @@ theorem contDiff_twoD [FiniteDimensional ℝ E] (hX3 : ContDiff ℝ 3 X) :
   simp [ι, augFlow, Function.comp_def]
 
 end Generic
+
+section Partial
+
+variable {E V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup V]
+  [NormedSpace ℝ V]
+
+/-- The partial derivative in the first slot is the full derivative restricted to `E × 0`. -/
+lemma fderiv_partial_eq {F : E × ℝ → V} (hF : Differentiable ℝ F) (p : E) (τ : ℝ) :
+    fderiv ℝ (fun q => F (q, τ)) p = (fderiv ℝ F (p, τ)).comp (ContinuousLinearMap.inl ℝ E ℝ) :=
+  ((hF (p, τ)).hasFDerivAt.comp p ((hasFDerivAt_id p).prodMk (hasFDerivAt_const τ p))).fderiv
+
+lemma contDiff_partial {F : E × ℝ → V} {n : ℕ} (hF : ContDiff ℝ (n + 1) F) :
+    ContDiff ℝ n (fun z : E × ℝ => fderiv ℝ (fun q => F (q, z.2)) z.1) := by
+  have h : (fun z : E × ℝ => fderiv ℝ (fun q => F (q, z.2)) z.1) =
+      fun z => (fderiv ℝ F z).comp (ContinuousLinearMap.inl ℝ E ℝ) := by
+    funext z
+    exact fderiv_partial_eq (hF.differentiable (by simp)) z.1 z.2
+  rw [h]
+  exact (hF.fderiv_right le_rfl).clm_comp contDiff_const
+
+/-- **Uniform bounds** on the first and second partial derivatives in `p` of a jointly `C²`
+function, over a compact set of `p` and a compact time window. -/
+theorem exists_bound_partial_two {F : E × ℝ → V} (hF : ContDiff ℝ 2 F) {Kc : Set E}
+    (hK : IsCompact Kc) (a b : ℝ) :
+    ∃ M, ∀ p ∈ Kc, ∀ τ ∈ Icc a b, ‖fderiv ℝ (fun q => F (q, τ)) p‖ ≤ M ∧
+      ‖fderiv ℝ (fun q => fderiv ℝ (fun q' => F (q', τ)) q) p‖ ≤ M := by
+  have h1 : ContDiff ℝ 1 (fun z : E × ℝ => fderiv ℝ (fun q => F (q, z.2)) z.1) :=
+    contDiff_partial (n := 1) hF
+  have h2 : ContDiff ℝ 0 (fun z : E × ℝ =>
+      fderiv ℝ (fun q => fderiv ℝ (fun q' => F (q', z.2)) q) z.1) := by
+    have := contDiff_partial (n := 0) (F := fun z : E × ℝ => fderiv ℝ (fun q => F (q, z.2)) z.1)
+      h1
+    simpa using this
+  have hKI : IsCompact (Kc ×ˢ Icc a b) := hK.prod isCompact_Icc
+  obtain ⟨M1, hM1⟩ := hKI.exists_bound_of_continuousOn h1.continuous.continuousOn
+  obtain ⟨M2, hM2⟩ := hKI.exists_bound_of_continuousOn
+    (contDiff_zero.1 h2).continuousOn
+  exact ⟨max M1 M2, fun p hp τ hτ =>
+    ⟨(hM1 (p, τ) ⟨hp, hτ⟩).trans (le_max_left _ _),
+      (hM2 (p, τ) ⟨hp, hτ⟩).trans (le_max_right _ _)⟩⟩
+
+end Partial
+
+section Chord
+
+local notation "E3" => EuclideanSpace ℝ (Fin 3)
+
+theorem contDiff_kz_of {g : Form3D} {n : ℕ} (hg : ContDiff ℝ (n + 1) g) :
+    ContDiff ℝ n (fun p : E3 × E3 => kz g p.1 p.2) := by
+  have hD : ContDiff ℝ n (fun p : E3 × E3 => fderiv ℝ g p.1) :=
+    (hg.fderiv_right (m := n) le_rfl).comp contDiff_fst
+  have h1 : ContDiff ℝ n (fun p : E3 × E3 => fderiv ℝ g p.1 p.2 p.2) :=
+    (hD.clm_apply contDiff_snd).clm_apply contDiff_snd
+  have hA1 : ContDiff ℝ n (fun p : E3 × E3 => ContinuousLinearMap.apply ℝ ℝ p.2) :=
+    (ContinuousLinearMap.apply ℝ ℝ : E3 →L[ℝ] (E3 →L[ℝ] ℝ) →L[ℝ] ℝ).contDiff.comp contDiff_snd
+  have hA2 : ContDiff ℝ n
+      (fun p : E3 × E3 => ContinuousLinearMap.apply ℝ (E3 →L[ℝ] ℝ) p.2) :=
+    (ContinuousLinearMap.apply ℝ (E3 →L[ℝ] ℝ) :
+      E3 →L[ℝ] (E3 →L[ℝ] E3 →L[ℝ] ℝ) →L[ℝ] E3 →L[ℝ] ℝ).contDiff.comp contDiff_snd
+  have h2 : ContDiff ℝ n (fun p : E3 × E3 => metricD g p.1 p.2 p.2) :=
+    hA1.clm_comp (hA2.clm_comp hD)
+  exact h1.sub (h2.const_smul _)
+
+theorem contDiff_gamma_of {g : Form3D} {n : ℕ} (hg : ContDiff ℝ (n + 1) g)
+    (hco : PointwiseCoercive g) : ContDiff ℝ n (fun p : E3 × E3 => gamma g p.1 p.2) := by
+  have hinv : ContDiff ℝ n (fun x => ContinuousLinearMap.inverse (g x)) := by
+    rw [contDiff_iff_contDiffAt]
+    intro x
+    obtain ⟨c, hc, h⟩ := hco x
+    obtain ⟨e, he⟩ := exists_equiv_of_coercive hc h
+    have h1 : ContDiffAt ℝ n ContinuousLinearMap.inverse (g x) := by
+      rw [← he]; exact contDiffAt_map_inverse e
+    exact h1.comp x (hg.of_le (by exact_mod_cast Nat.le_succ n)).contDiffAt
+  exact (hinv.comp contDiff_fst).clm_apply (contDiff_kz_of hg).neg
+
+theorem contDiff_geoField_cutAccel_of {R V : ℝ} {g : Form3D} {n : ℕ}
+    (hg : ContDiff ℝ (n + 1) g) (hco : PointwiseCoercive g) :
+    ContDiff ℝ n (geoField (cutAccel R V g)) :=
+  contDiff_snd.prodMk ((cutBump R V).contDiff.smul (contDiff_gamma_of hg hco))
+
+lemma lipschitzWith_neg {E : Type*} [NormedAddCommGroup E] {X : E → E} {K : ℝ≥0}
+    (hX : LipschitzWith K X) : LipschitzWith K fun p => -X p :=
+  LipschitzWith.of_dist_le_mul fun a b => by rw [dist_neg_neg]; exact hX.dist_le_mul a b
+
+variable {f : E3 → ℝ} {g₁ : Form3D} {c₀ : ℝ}
+  {Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {r₀ R C M c₀' C' M' : ℝ}
+
+/-- **The chord weight `DΦ₂` is `C²` in `(p, τ)`** on `E3² × [0, ∞)`, and `C²` in `p` at each
+time, for a `C⁴` metric `g₁` and a `C⁴` conformal factor `f`. -/
+theorem chord_DΦ₂_contDiff_two (hR : 0 < R) (hc₀ : 0 < c₀) (hc₀' : 0 < c₀')
+    (hg₁ : CollarMetricBounds g₁ Dg₁ r₀ R c₀ C M)
+    (hg₂ : CollarMetricBounds (conformalChange f g₁) Dg₂ r₀ R c₀' C' M')
+    (hE : ConformalC2Extension f g₁ c₀) (hg₄ : ContDiff ℝ 4 g₁) (hf₄ : ContDiff ℝ 4 f) :
+    ContDiffOn ℝ 2 (fun z : (E3 × E3) × ℝ =>
+        (conformalChordFlowOfMetric hR hc₀ hc₀' hg₁ hg₂ hE).DΦ₂ z.1 z.2) (univ ×ˢ Ici 0) ∧
+      ∀ τ, 0 ≤ τ → ContDiff ℝ 2 (fun p =>
+        (conformalChordFlowOfMetric hR hc₀ hc₀' hg₁ hg₂ hE).DΦ₂ p τ) := by
+  have hg₂₄ : ContDiff ℝ (3 + 1) (conformalChange f g₁) :=
+    ((contDiff_const.mul hf₄).exp).smul hg₄
+  set hX := (exists_lipschitz_geoField_cutAccel (R := R) (V := chordV c₀ c₀')
+    hE.contDiff₂ (hE.coercive₂ hc₀)).choose_spec
+  have hY := lipschitzWith_neg hX
+  have hX3 : ContDiff ℝ 3 (geoField (cutAccel R (chordV c₀ c₀') (conformalChange f g₁))) :=
+    contDiff_geoField_cutAccel_of hg₂₄ (hE.coercive₂ hc₀)
+  have hT := contDiff_twoD hX hY hX3
+  have heq : ∀ z : (E3 × E3) × ℝ, 0 ≤ z.2 →
+      (conformalChordFlowOfMetric hR hc₀ hc₀' hg₁ hg₂ hE).DΦ₂ z.1 z.2 =
+        twoD hX hY z.1 z.2 := fun z hz => (twoD_of_nonneg hX hY hz z.1).symm
+  refine ⟨hT.contDiffOn.congr fun z hz => heq z hz.2, fun τ hτ => ?_⟩
+  have h := hT.comp (contDiff_id.prodMk (contDiff_const (c := τ)))
+  convert h using 1
+  funext p
+  exact heq (p, τ) hτ
+
+/-- **Uniform bounds on `∂_p DΦ₂` and `∂_p² DΦ₂`** over a compact set of launch points and a
+compact time window `[0, τmax]`. -/
+theorem chord_DΦ₂_partial_bounds (hR : 0 < R) (hc₀ : 0 < c₀) (hc₀' : 0 < c₀')
+    (hg₁ : CollarMetricBounds g₁ Dg₁ r₀ R c₀ C M)
+    (hg₂ : CollarMetricBounds (conformalChange f g₁) Dg₂ r₀ R c₀' C' M')
+    (hE : ConformalC2Extension f g₁ c₀) (hg₄ : ContDiff ℝ 4 g₁) (hf₄ : ContDiff ℝ 4 f)
+    {Kc : Set (E3 × E3)} (hK : IsCompact Kc) (τmax : ℝ) :
+    ∃ B, ∀ p ∈ Kc, ∀ τ ∈ Icc 0 τmax,
+      ‖fderiv ℝ (fun q => (conformalChordFlowOfMetric hR hc₀ hc₀' hg₁ hg₂ hE).DΦ₂ q τ) p‖ ≤ B ∧
+      ‖fderiv ℝ (fun q => fderiv ℝ (fun q' =>
+        (conformalChordFlowOfMetric hR hc₀ hc₀' hg₁ hg₂ hE).DΦ₂ q' τ) q) p‖ ≤ B := by
+  have hg₂₄ : ContDiff ℝ (3 + 1) (conformalChange f g₁) :=
+    ((contDiff_const.mul hf₄).exp).smul hg₄
+  set hX := (exists_lipschitz_geoField_cutAccel (R := R) (V := chordV c₀ c₀')
+    hE.contDiff₂ (hE.coercive₂ hc₀)).choose_spec
+  have hY := lipschitzWith_neg hX
+  have hT := contDiff_twoD hX hY (contDiff_geoField_cutAccel_of hg₂₄ (hE.coercive₂ hc₀))
+  obtain ⟨B, hB⟩ := exists_bound_partial_two hT hK 0 τmax
+  refine ⟨B, fun p hp τ hτ => ?_⟩
+  have hfun : (fun q => (conformalChordFlowOfMetric hR hc₀ hc₀' hg₁ hg₂ hE).DΦ₂ q τ) =
+      fun q => twoD hX hY q τ := funext fun q => (twoD_of_nonneg hX hY hτ.1 q).symm
+  rw [hfun]
+  exact hB p hp τ hτ
+
+end Chord
 
 end MathlibExt.Analysis.Scattering.ChordFlowWeightC2Dependence3D
