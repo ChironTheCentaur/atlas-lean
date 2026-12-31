@@ -976,6 +976,97 @@ theorem errAdj_alpha (B : CutData) (F a₁ a₂ b : ℝ)
 
 end ChainAlpha
 
+section ChainOfAlpha
+
+open MathlibExt.Analysis.Scattering.GaugePenaltyLocalization3D (dphi)
+open MathlibExt.Analysis.Scattering.DivCutSplit3D (cFr dFr)
+
+variable {ch : ScatChart} (r : ℝ) (X : ChartBox ch)
+
+lemma sT_mul_sigInv {Z : E3} (hz : X.B.map Z ∈ ch.region) :
+    sT ch r X.B Z * sigInv r X (X.B.map Z) = 1 := by
+  have key := sT_sq_mul_sigInv r X hz
+  have hd : (0 : ℝ) < ch.dens r (X.B.map Z) := by
+    rw [ScatChart.dens, Set.indicator_of_mem hz, Real.coe_toNNReal _ (ch.weight_pos r hz).le]
+    exact ch.weight_pos r hz
+  have hpos : 0 < sT ch r X.B Z := Real.sqrt_pos.2 (mul_pos X.B.jac_pos hd)
+  have : sT ch r X.B Z * (sT ch r X.B Z * sigInv r X (X.B.map Z)) = sT ch r X.B Z * 1 := by
+    rw [← mul_assoc, ← sq, key, mul_one]
+  exact mul_left_cancel₀ hpos.ne' this
+
+lemma tsupport_testOf_subset {F : ℝ} (hF : 0 < F) (θ : E3 → V3) (hc : HasCompactSupport θ)
+    (hd : ContDiff ℝ ∞ θ) : tsupport (testOf r X hF θ hc hd) ⊆ tsupport X.χ :=
+  (tsupport_smul_subset_left _ _).trans <| (tsupport_comp_subset Complex.ofReal_zero _).trans
+    (tsupport_mul_subset_left (f := X.χ))
+
+/-- The transported test is `φ ψ` near every point whose image lies in the region. -/
+lemma tr_testOf_eventually {φ₀ : E3 → ℝ} (hφ : ∀ Z, φ₀ Z = X.χ (X.B.map Z)) {F : ℝ} (hF : 0 < F)
+    (θ : E3 → V3) (hc : HasCompactSupport θ) (hd : ContDiff ℝ ∞ θ) (l : Fin 3) {Z : E3}
+    (hz : X.B.map Z ∈ ch.region) :
+    (fun Y => (sT ch r X.B Y : ℂ) * testOf r X hF θ hc hd (X.B.map Y) l) =ᶠ[nhds Z]
+      fun Y => (φ₀ Y : ℂ) * compV (physTest hF θ hc hd) l Y := by
+  have hU : ∀ᶠ Y in nhds Z, X.B.map Y ∈ ch.region :=
+    X.B.continuous_map.continuousAt.preimage_mem_nhds (ch.isOpen_region.mem_nhds hz)
+  filter_upwards [hU] with Y hY
+  rw [testOf_map, hφ, PiLp.smul_apply, smul_eq_mul, compV]
+  have h1 := sT_mul_sigInv r X hY
+  calc (sT ch r X.B Y : ℂ) * (((X.χ (X.B.map Y) * sigInv r X (X.B.map Y) : ℝ) : ℂ) *
+        (physTest hF θ hc hd) Y l)
+      = ((X.χ (X.B.map Y) * (sT ch r X.B Y * sigInv r X (X.B.map Y)) : ℝ) : ℂ) *
+        (physTest hF θ hc hd) Y l := by push_cast; ring
+    _ = _ := by rw [h1, mul_one]
+
+/-- **The chain identity from coefficients `α`.** If the cut data's totals are `−α_kᵀ` and
+`α_0ᵀ − Σ ∂_k α_kᵀ` (`hcα`, `hdα`), `φ = χ ∘ Φ`, and C1's `chain_dsF` holds with coefficients `α`
+for `w = testOf θ` at every point of `Φ⁻¹ (tsupport χ)` (`hchainα`, its right-hand side verbatim
+with `s = sT`), then `BoxFamily.chain` holds for this box. -/
+theorem chain_of_alpha (B : CutData) (hφ : ∀ Z, B.φ Z = X.χ (X.B.map Z)) {F : ℝ} (hF : 0 < F)
+    (a₁ a₂ b : ℝ) (α : Option (Fin 3) → Fin 6 → Fin 3 → E3 → ℝ)
+    (hα : ∀ m i l, ContDiff ℝ 1 (α (some m) i l))
+    (hcα : ∀ l i k y, cFr l i k y + B.c l i k y = -α (some k) i l y)
+    (hdα : ∀ l i y, dFr F a₁ a₂ b l i y + B.d l i y =
+      α none i l y - ∑ k, dphi (α (some k) i l) k y)
+    (θ : E3 → V3) (hc : HasCompactSupport θ) (hd : ContDiff ℝ ∞ θ)
+    (hchainα : ∀ Z, X.B.map Z ∈ tsupport X.χ → ∀ i,
+      (sT ch r X.B Z : ℂ) * ch.dsF F (testOf r X hF θ hc hd) (X.B.map Z) i =
+        ∑ l, ∑ m, (α (some m) i l Z : ℂ) * coordDeriv m
+            (fun Y => (sT ch r X.B Y : ℂ) * testOf r X hF θ hc hd (X.B.map Y) l) Z +
+          ∑ l, (α none i l Z : ℂ) * ((sT ch r X.B Z : ℂ) * testOf r X hF θ hc hd (X.B.map Z) l))
+    (Z : E3) (i : Fin 6) :
+    errAdj B.cD (B.dD F a₁ a₂ b) (compV (physTest hF θ hc hd)) i Z =
+      (sT ch r X.B Z : ℂ) * ch.dsF F (testOf r X hF θ hc hd) (X.B.map Z) i := by
+  rw [errAdj_alpha B F a₁ a₂ b α hα hcα hdα (fun l => contDiff_compV _ l)]
+  by_cases hZ : X.B.map Z ∈ tsupport X.χ
+  · have hz : X.B.map Z ∈ ch.region := X.supp hZ
+    rw [hchainα Z hZ i]
+    congr 1
+    · refine Finset.sum_congr rfl fun l _ => Finset.sum_congr rfl fun m _ => ?_
+      congr 1
+      unfold coordDeriv
+      rw [(tr_testOf_eventually r X hφ hF θ hc hd l hz).fderiv_eq]
+    · refine Finset.sum_congr rfl fun l _ => ?_
+      rw [(tr_testOf_eventually r X hφ hF θ hc hd l hz).eq_of_nhds]
+  · have h0 : ∀ᶠ Y in nhds Z, X.χ (X.B.map Y) = 0 :=
+      X.B.continuous_map.continuousAt.preimage_mem_nhds
+        ((notMem_tsupport_iff_eventuallyEq).1 hZ)
+    have hzero : ∀ l, (fun Y => (B.φ Y : ℂ) * compV (physTest hF θ hc hd) l Y) =ᶠ[nhds Z]
+        fun _ => 0 := fun l => by
+      filter_upwards [h0] with Y hY
+      rw [hφ, hY]; simp
+    have hφZ : B.φ Z = 0 := by rw [hφ]; exact h0.self_of_nhds
+    have hT : X.B.map Z ∉ tsupport (testOf r X hF θ hc hd) :=
+      fun h => hZ (tsupport_testOf_subset r X hF θ hc hd h)
+    rw [ch.dsF_eq_zero_of_notMem F hT]
+    simp only [hφZ, Complex.ofReal_zero, zero_mul, mul_zero, Finset.sum_const_zero, add_zero,
+      PiLp.zero_apply]
+    refine Finset.sum_eq_zero fun l _ => Finset.sum_eq_zero fun m _ => ?_
+    have : coordDeriv m (fun Y => (B.φ Y : ℂ) * compV (physTest hF θ hc hd) l Y) Z = 0 := by
+      unfold coordDeriv
+      rw [(hzero l).fderiv_eq]; simp
+    rw [this, mul_zero]
+
+end ChainOfAlpha
+
 end TensorPair
 
 /-! ## 2. Box data from duality -/
