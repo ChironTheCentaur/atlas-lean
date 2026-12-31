@@ -271,12 +271,12 @@ theorem not_flat_G : ¬ ∃ ψ : E3 → E3, ContDiffAt ℝ 3 ψ (ee 2) ∧
 
 /-- The conclusion of `shell_injective_of_pieces` for a metric that is not flat and not radial, on
 the shell `1/2 ≤ |x| ≤ 2`: its hypotheses on the metric can be met. -/
-theorem shell_injective_G (h4 : A4Statement) (h5 : A5ChartStatement) (h5g : A5GeodesicStatement)
+theorem shell_injective_G (h4 : A4Statement)
     (h7 : A5ChartStatement → A5GeodesicStatement → A6Statement → A7Statement)
     {f : E3 → ℝ} (hf : ContinuousOn f (outerShell3D (1 / 2) 2))
     (h0 : ShellXRayVanishes G (metricDeriv G) (1 / 2) 2 f) :
     ∀ z ∈ outerShell3D (1 / 2) 2, f z = 0 :=
-  a7_of_pieces h4 h5 h5g h7 G (1 / 2) 2 1 2 (2 / 25) smoothMetric_G (by norm_num) (by norm_num)
+  a7_of_pieces h4 h7 G (1 / 2) 2 1 2 (2 / 25) smoothMetric_G (by norm_num) (by norm_num)
     one_pos two_pos (by norm_num) (bounds_G _) (by norm_num) f hf h0
 
 /-- `A6` at this metric: from `A4` alone, coercivity on every thin lens at `e₂`. -/
