@@ -606,6 +606,131 @@ theorem exitTime_scale (h : ExitTimeHyp α Uq r₀ t₁ κ) (hΛ : 0 ≤ Λ₀) 
   replace hlt := not_le.1 hlt
   exact (hbefore t ⟨ht0.le, hlt⟩).ne ht
 
+/-! ### Weights (SUV Lemma `lemma:A`) -/
+
+/-- SUV's region `{|x| ≤ δ/2, q ∈ Kq, |λ| ≤ Λ₀ δ}` (Lemma `lemma:tau`: `|x| ≤ δ/2`, `|λ| ≤ C δ`). -/
+def SUVRegion (Kq : Set Q) (Λ₀ δ : ℝ) (p : Coord Q) : Prop :=
+  |p.1| ≤ δ / 2 ∧ p.2.1 ∈ Kq ∧ |p.2.2| ≤ Λ₀ * δ
+
+lemma suvRegion_eq_scale {Kq : Set Q} {Λ₀ δ : ℝ} (hδ : 0 < δ) {p : Coord Q}
+    (hp : SUVRegion Kq Λ₀ δ p) :
+    ∃ P ∈ boxClosed Kq Λ₀, scale (Real.sqrt δ ^ 2) P = p := by
+  have hs : Real.sqrt δ ^ 2 = δ := Real.sq_sqrt hδ.le
+  refine ⟨(p.1 / δ, p.2.1, p.2.2 / δ), ⟨?_, hp.2.1, ?_⟩, ?_⟩
+  · have := hp.1
+    rw [abs_le] at this
+    constructor
+    · rw [le_div_iff₀ hδ]; linarith
+    · rw [div_le_iff₀ hδ]; linarith
+  · have := hp.2.2
+    rw [abs_le] at this
+    constructor
+    · rw [le_div_iff₀ hδ]; linarith
+    · rw [div_le_iff₀ hδ]; linarith
+  · rw [hs]
+    simp only [scale]
+    rw [div_mul_cancel₀ _ hδ.ne', div_mul_cancel₀ _ hδ.ne']
+
+/-- Transfer of a rescaled bound to SUV's region: `‖·‖ ≤ C sᵐ` on `scale(s²) K` for `s ∈ (0, s₁]`
+becomes `‖·‖ ≤ C (√δ)ᵐ` on `SUVRegion` for `δ ∈ (0, s₁²]`. -/
+lemma bound_on_suvRegion {Kq : Set Q} {Λ₀ s₁ C : ℝ} (hs₁ : 0 ≤ s₁) (m : ℕ)
+    (g : ℝ → Coord Q → ℝ)
+    (hb : ∀ s ∈ Ioc 0 s₁, ∀ P ∈ boxClosed Kq Λ₀, g (s ^ 2) (scale (s ^ 2) P) ≤ C * s ^ m) :
+    ∀ δ ∈ Ioc 0 (s₁ ^ 2), ∀ p, SUVRegion Kq Λ₀ δ p → g δ p ≤ C * Real.sqrt δ ^ m := by
+  intro δ hδ p hp
+  obtain ⟨P, hP, rfl⟩ := suvRegion_eq_scale hδ.1 hp
+  have hs : Real.sqrt δ ^ 2 = δ := Real.sq_sqrt hδ.1.le
+  have hsqrt : Real.sqrt δ ∈ Ioc 0 s₁ := by
+    refine ⟨Real.sqrt_pos.2 hδ.1, ?_⟩
+    have := Real.sqrt_le_sqrt hδ.2
+    rwa [Real.sqrt_sq hs₁] at this
+  have := hb _ hsqrt P hP
+  rw [hs] at this ⊢
+  exact this
+
+variable [CompleteSpace Q]
+
+/-- The joint rescaled weight `W(scale(s²) P, s · rootE(s, P))`. -/
+lemma contDiffOn_rescaled_weight (h : ExitTimeHyp α Uq r₀ t₁ κ) (hΛ : 0 ≤ Λ₀)
+    {W : Coord Q → ℝ → F} (hW : ContDiff ℝ ∞ (fun z : Coord Q × ℝ => W z.1 z.2)) :
+    ContDiffOn ℝ ∞ (fun z : ℝ × Coord Q => W (scale (z.1 ^ 2) z.2) (z.1 * rootE α κ z))
+      (exitDom Uq r₀ t₁ κ Λ₀) := by
+  have hsc : ContDiff ℝ ∞ (fun z : ℝ × Coord Q => scale (z.1 ^ 2) z.2) := by
+    simp only [scale]; fun_prop
+  exact hW.comp_contDiffOn (hsc.contDiffOn.prodMk
+    (contDiff_fst.contDiffOn.mul (contDiffOn_rootE h hΛ)))
+
+lemma rescaled_weight_eq (h : ExitTimeHyp α Uq r₀ t₁ κ) (hΛ : 0 ≤ Λ₀) (W : Coord Q → ℝ → F)
+    {s : ℝ} (hs : s ∈ Ioc 0 (sMax r₀ t₁ κ Λ₀ / 2)) :
+    ∀ P, (s, P) ∈ exitDom Uq r₀ t₁ κ Λ₀ →
+      W (scale (s ^ 2) P) (exitTime α (s ^ 2) (scale (s ^ 2) P)) =
+        W (scale ((s, P).1 ^ 2) (s, P).2) ((s, P).1 * rootE α κ (s, P)) := by
+  intro P hP
+  have := sMax_pos h hΛ
+  rw [(exitTime_scale h hΛ ⟨hs.1, by linarith [hs.2]⟩ hP.2).1]
+
+lemma sub_box_exitDom (h : ExitTimeHyp α Uq r₀ t₁ κ) (hΛ : 0 ≤ Λ₀) {Kq : Set Q}
+    (hKU : Kq ⊆ Uq) :
+    Icc 0 (sMax r₀ t₁ κ Λ₀ / 2) ×ˢ boxClosed Kq Λ₀ ⊆ exitDom Uq r₀ t₁ κ Λ₀ := by
+  have := sMax_pos h hΛ
+  rintro ⟨s, P⟩ ⟨hs, hP⟩
+  exact ⟨⟨by linarith [hs.1], by linarith [hs.2]⟩, boxClosed_subset hKU hP⟩
+
+/-- **SUV Lemma `lemma:A`, the `A`-weight.** If `W(p, t)` is `C^∞` with `W(p, 0) = w₀` (for SUV's
+`A`, `w₀ = -½ δ`), then `a_δ(p) = W(p, τ_δ(p))` with `τ_δ = exitTime α δ` satisfies, for every
+edge word `w`: `‖w (a_δ - w₀)‖ ≤ C √δ` on SUV's region, uniformly in `δ ∈ (0, δ₁]`. -/
+theorem weight_edge_bound_sqrt (h : ExitTimeHyp α Uq r₀ t₁ κ) (hΛ : 0 ≤ Λ₀) {Kq : Set Q}
+    (hKq : IsCompact Kq) (hKU : Kq ⊆ Uq) {W : Coord Q → ℝ → F}
+    (hW : ContDiff ℝ ∞ (fun z : Coord Q × ℝ => W z.1 z.2)) (w₀ : F) (hW0 : ∀ p, W p 0 = w₀)
+    (w : List (EdgeOp Q)) :
+    ∃ δ₁ > 0, ∃ C, ∀ δ ∈ Ioc 0 δ₁, ∀ p, SUVRegion Kq Λ₀ δ p →
+      ‖edgeWord w (fun p => W p (exitTime α δ p) - w₀) p‖ ≤ C * Real.sqrt δ := by
+  set O := exitDom Uq r₀ t₁ κ Λ₀
+  set G : ℝ × Coord Q → F := fun z => W (scale (z.1 ^ 2) z.2) (z.1 * rootE α κ z) - w₀
+  have hG : ContDiffOn ℝ ∞ G O := (contDiffOn_rescaled_weight h hΛ hW).sub contDiffOn_const
+  have hG0 : ∀ P, ((0 : ℝ), P) ∈ O → G (0, P) = 0 := fun P _ => by simp [G, hW0]
+  obtain ⟨C, hC⟩ := edgeWord_bound_of_rescaled_zero (isOpen_exitDom h) hG hG0
+    (isCompact_boxClosed hKq Λ₀) (sub_box_exitDom h hΛ hKU) w
+  refine ⟨(sMax r₀ t₁ κ Λ₀ / 2) ^ 2, by have := sMax_pos h hΛ; positivity, C, ?_⟩
+  have := bound_on_suvRegion (Kq := Kq) (Λ₀ := Λ₀) (C := C) (s₁ := sMax r₀ t₁ κ Λ₀ / 2)
+    (by have := sMax_pos h hΛ; positivity) 1
+    (fun δ p => ‖edgeWord w (fun p => W p (exitTime α δ p) - w₀) p‖) (fun s hs P hP => by
+      rw [pow_one]
+      refine hC s hs _ (fun P' hP' => ?_) P hP
+      simp only [G]
+      rw [rescaled_weight_eq h hΛ W hs P' hP'])
+  simpa using this
+
+/-- **SUV Lemma `lemma:A`, the `B`-weight.** For any `C^∞` `W`, `b_δ(p) = W(p, τ_δ(p))` has every
+edge word bounded on SUV's region uniformly in `δ ∈ (0, δ₁]`. -/
+theorem weight_edge_bound (h : ExitTimeHyp α Uq r₀ t₁ κ) (hΛ : 0 ≤ Λ₀) {Kq : Set Q}
+    (hKq : IsCompact Kq) (hKU : Kq ⊆ Uq) {W : Coord Q → ℝ → F}
+    (hW : ContDiff ℝ ∞ (fun z : Coord Q × ℝ => W z.1 z.2)) (w : List (EdgeOp Q)) :
+    ∃ δ₁ > 0, ∃ C, ∀ δ ∈ Ioc 0 δ₁, ∀ p, SUVRegion Kq Λ₀ δ p →
+      ‖edgeWord w (fun p => W p (exitTime α δ p)) p‖ ≤ C := by
+  set O := exitDom Uq r₀ t₁ κ Λ₀
+  set G : ℝ × Coord Q → F := fun z => W (scale (z.1 ^ 2) z.2) (z.1 * rootE α κ z)
+  obtain ⟨C, hC⟩ := edgeWord_bound_of_rescaled (isOpen_exitDom h)
+    (contDiffOn_rescaled_weight h hΛ hW) (isCompact_boxClosed hKq Λ₀)
+    (sub_box_exitDom h hΛ hKU) w
+  refine ⟨(sMax r₀ t₁ κ Λ₀ / 2) ^ 2, by have := sMax_pos h hΛ; positivity, C, ?_⟩
+  have := bound_on_suvRegion (Kq := Kq) (Λ₀ := Λ₀) (C := C) (s₁ := sMax r₀ t₁ κ Λ₀ / 2)
+    (by have := sMax_pos h hΛ; positivity) 0
+    (fun δ p => ‖edgeWord w (fun p => W p (exitTime α δ p)) p‖) (fun s hs P hP => by
+      rw [pow_zero, mul_one]
+      exact hC s hs _ (fun P' hP' => rescaled_weight_eq h hΛ W hs P' hP') P hP)
+  simpa using this
+
+/-- **SUV Lemma `lemma:tau`, edge form** (`τ = O(√δ)` in `C^k_sc`, used in SUV's proof of
+`lemma:A`): every edge word of the exit time is `≤ C √δ` on SUV's region. -/
+theorem exitTime_edge_bound (h : ExitTimeHyp α Uq r₀ t₁ κ) (hΛ : 0 ≤ Λ₀) {Kq : Set Q}
+    (hKq : IsCompact Kq) (hKU : Kq ⊆ Uq) (w : List (EdgeOp Q)) :
+    ∃ δ₁ > 0, ∃ C, ∀ δ ∈ Ioc 0 δ₁, ∀ p, SUVRegion Kq Λ₀ δ p →
+      ‖edgeWord w (exitTime α δ) p‖ ≤ C * Real.sqrt δ := by
+  have := weight_edge_bound_sqrt h hΛ hKq hKU (W := fun _ t => t)
+    (by fun_prop) (0 : ℝ) (fun _ => rfl) w
+  simpa using this
+
 end exit
 
 end MathlibExt.Analysis.Scattering.SUVEdgeExitTime3D
