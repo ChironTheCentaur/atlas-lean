@@ -50,7 +50,8 @@ lake env lean $A/.gate/PlantFinal.lean > $G/plant_final.log 2>&1; prc=$?
 [ $prc != 0 ] && grep -q sorryAx $G/plant_final.log && ok plant_final "red rc=$prc" || no plant_final "stayed green"
 # 6 planted: one finished cell per type rebuilt with a wrong leaf must fail (the kit's --plant leaf)
 for T in 000 001 011; do
-  c=$(ls $W/lcut/cells/F23_2/$T/*.done | grep -vE '_(leaf|field)\.done' | head -1 | xargs basename | sed 's/\.done$//')
+  c=$(ls $W/lcut/cells/F23_2/$T/*.done 2>/dev/null | grep -vE '_(leaf|field)\.done' | head -1 | xargs -r basename | sed 's/\.done$//')
+  [ -n "$c" ] || { no plant_leaf_$T "no finished cell to plant in"; continue; }
   rm -f $W/lcut/cells/F23_2/$T/${c}_leaf.done $W/lcut/cells/F23_2/$T/${c}_leaf.fail
   python3 -I scripts/jaswal_ladder_cut/cell_driver.py F23_2 $T --only $c --plant leaf > $G/plant_leaf_$T.log 2>&1
   [ -f $W/lcut/cells/F23_2/$T/${c}_leaf.fail ] && [ ! -f $W/lcut/cells/F23_2/$T/${c}_leaf.done ] && ok plant_leaf_$T "$c red" || no plant_leaf_$T "$c stayed green"

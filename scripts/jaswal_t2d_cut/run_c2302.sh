@@ -54,7 +54,7 @@ fi
 D=$A/MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Ladder/Cut/F23_2
 OPEN=0
 for T in 000 001 011; do
-  S=$W/lcut/cells/F23_2/$T; ls $S/*.done 2>/dev/null | xargs -n1 basename | sed 's/\.done$//' | grep -vE '_(leaf|field)$' | sort > $W/done_$T.txt
+  S=$W/lcut/cells/F23_2/$T; ls $S/*.done 2>/dev/null | xargs -r -n1 basename | sed 's/\.done$//' | grep -vE '_(leaf|field)$' | sort > $W/done_$T.txt
   for c in $(cat $W/done_$T.txt); do
     [ -f $D/K${c:1}.lean ] || tar xzf $S/mods/$c.tgz -C $D
     lake build $LP.Ladder.Cut.F23_2.K${c:1} >> $W/kbuild_$T.log 2>&1 || { say "KBUILD_FAIL $c"; exit 1; }
