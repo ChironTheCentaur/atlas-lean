@@ -43,9 +43,10 @@ data are the integrals over the geodesics that stay in the shell and have both e
 No mathematical novelty is claimed. The strategy is that of Uhlmann and Vasy: local injectivity
 near a strictly convex boundary point, then a global result by layer stripping along a foliation
 by strictly convex hypersurfaces. Those papers work with smooth metrics and assume the convex
-foliation geometrically. Here the metric is only `C³`, the foliation is by the spheres
-`|x| = const`, and its convexity comes from the explicit gradient smallness `3/(2c₀) M R < 1`
-instead, so the class of metrics is narrower. The data are also only the chords in the shell.
+foliation geometrically. Here the class of metrics is wider in regularity (`C³`) and
+narrower in geometry: the foliation is by the spheres `|x| = const`, and its convexity comes from
+the explicit gradient smallness `3/(2c₀) M R < 1` instead. The data are also only the chords in
+the shell.
 
 * G. Uhlmann, A. Vasy, *The inverse problem for the local geodesic ray transform*, Invent. Math.
   205 (2016), 83-120, doi:10.1007/s00222-015-0631-7, arXiv:1210.2084.
