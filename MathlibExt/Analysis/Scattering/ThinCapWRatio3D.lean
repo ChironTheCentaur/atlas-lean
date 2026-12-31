@@ -384,4 +384,180 @@ theorem ratioK_diag {W : MWeight N} (i j : Fin N) {a : E3 × E3} (ha : IsUnit (W
 
 end Ratio
 
+/-! ## The chord maps -/
+
+section Chord
+
+variable {N : ℕ} {g : Form3D} {φ : E3 × E3 → ℝ → E3 × E3} {ψ : E3 × E3 → E3}
+
+/-- The launch point and its Euclidean direction, `(z, ψ / |ψ|)`. -/
+def Zm (ψ : E3 × E3 → E3) (x : E3 × E3) : E3 × E3 := (x.1, ‖ψ x‖⁻¹ • ψ x)
+
+/-- The velocity defect divided by `|ψ|`. -/
+def Hm (φ : E3 × E3 → ℝ → E3 × E3) (ψ : E3 × E3 → E3) (x : E3 × E3) : E3 :=
+  ‖ψ x‖⁻¹ • velG φ (x.1, ψ x)
+
+/-- The launch phase point `(z, u)`, `u` the metric-unit launch velocity. -/
+def Am (g : Form3D) (ψ : E3 × E3 → E3) (x : E3 × E3) : E3 × E3 := (x.1, unitG g (Zm ψ x))
+
+/-- The arrival phase point `(y, u')`. -/
+def Bm (g : Form3D) (φ : E3 × E3 → ℝ → E3 × E3) (ψ : E3 × E3 → E3) (x : E3 × E3) : E3 × E3 :=
+  (x.2, unitG g (Zm ψ x) + nrm g (Zm ψ x) • Hm φ ψ x)
+
+theorem entry_id (i j : Fin N) :
+    entry (ContinuousLinearMap.id ℝ (Vec N)) i j = if i = j then 1 else 0 := by
+  simp only [entry, ContinuousLinearMap.id_apply, EuclideanSpace.inner_single_left,
+    PiLp.single_apply, map_one, one_mul]
+
+/-- Off the diagonal, the entries of `wRatio` are `ratioK` at the launch and arrival points. -/
+theorem entry_wRatio_eq (W : MWeight N) (i j : Fin N) {x : E3 × E3} (hx : x.1 ≠ x.2) :
+    entry (wRatio g φ ψ W x) i j = ratioK W i j (Am g ψ x, Bm g φ ψ x) := by
+  have h1 : nrm g (x.1, ψ x) • ψ x = unitG g (Zm ψ x) := nrm_smul_self x.1 (ψ x)
+  have h2 : nrm g (x.1, ψ x) • (φ (x.1, ψ x) 1).2 =
+      unitG g (Zm ψ x) + nrm g (Zm ψ x) • Hm φ ψ x := by
+    have e : (φ (x.1, ψ x) 1).2 = ψ x + velG φ (x.1, ψ x) := by simp [velG]
+    rw [e, smul_add, h1, nrm_eq, Hm, Zm, smul_smul, mul_comm]
+  simp only [wRatio, if_neg hx, ratioK, Am, Bm]
+  rw [show (√(g x.1 (ψ x) (ψ x)))⁻¹ = nrm g (x.1, ψ x) from rfl, h1, h2]
+
+theorem norm_prod_le {X Y Z : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    [NormedAddCommGroup Y] [NormedSpace ℝ Y] [NormedAddCommGroup Z] [NormedSpace ℝ Z]
+    (f : X →L[ℝ] Y) (h : X →L[ℝ] Z) {a b : ℝ} (hf : ‖f‖ ≤ a) (hh : ‖h‖ ≤ b) (ha : 0 ≤ a)
+    (hb : 0 ≤ b) : ‖f.prod h‖ ≤ a + b := by
+  rw [ContinuousLinearMap.opNorm_prod, Prod.norm_mk]
+  exact max_le (hf.trans (by linarith)) (hh.trans (by linarith))
+
+/-- **The derivative bound at one point.** -/
+theorem exists_deriv_bound {W : MWeight N} {i j : Fin N} {p : E3 × E3} {r : ℝ}
+    (hr : r = ‖p.2 - p.1‖) (hr0 : 0 < r) (hr1 : r ≤ 1)
+    {ψ' : E3 × E3 →L[ℝ] E3} (hψ : HasFDerivAt ψ ψ' p) (hψb : ‖ψ'‖ ≤ 3)
+    (hw1 : r / 2 ≤ ‖ψ p‖) (hw2 : ‖ψ p‖ ≤ 2 * r)
+    {Mv cv Mu MK : ℝ} (hMv : 0 ≤ Mv) (hcv : 0 ≤ cv) (hMu : 0 ≤ Mu) (hMK : 0 ≤ MK)
+    {G' : E3 × E3 →L[ℝ] E3} (hG : HasFDerivAt (velG φ) G' (p.1, ψ p))
+    (hGb : ‖G'‖ ≤ Mv * ‖ψ p‖) (hvb : ‖velG φ (p.1, ψ p)‖ ≤ cv * ‖ψ p‖ ^ 2)
+    {U' : E3 × E3 →L[ℝ] E3} (hU : HasFDerivAt (unitG g) U' (Zm ψ p)) (hUb : ‖U'‖ ≤ Mu)
+    {N' : E3 × E3 →L[ℝ] ℝ} (hN : HasFDerivAt (nrm g) N' (Zm ψ p)) (hNb : ‖N'‖ ≤ Mu)
+    (hnb : |nrm g (Zm ψ p)| ≤ Mu)
+    {K₁ K₀ : (E3 × E3) × (E3 × E3) →L[ℝ] ℝ}
+    (hK : HasFDerivAt (ratioK W i j) K₁ (Am g ψ p, Bm g φ ψ p))
+    (hK10 : ‖K₁ - K₀‖ ≤ MK * ‖Bm g φ ψ p - Am g ψ p‖) (hK1 : ‖K₁‖ ≤ MK)
+    (hdiag : K₀ ∘L (ContinuousLinearMap.id ℝ (E3 × E3)).prod
+      (ContinuousLinearMap.id ℝ (E3 × E3)) = 0) :
+    ‖Bm g φ ψ p - Am g ψ p‖ ≤ (1 + 2 * Mu * cv) * r ∧
+    ∃ D : E3 × E3 →L[ℝ] ℝ, HasFDerivAt (fun x => ratioK W i j (Am g ψ x, Bm g φ ψ x)) D p ∧
+      ‖D‖ ≤ MK * (1 + 2 * Mu * cv) * (1 + 13 * Mu) + MK * (2 + Mu * (4 * Mv + 29 * cv)) := by
+  have hw0 : 0 < ‖ψ p‖ := by linarith
+  have hψ0 : ψ p ≠ 0 := norm_pos_iff.1 hw0
+  set w := ‖ψ p‖ with hw
+  -- the direction
+  obtain ⟨E', hE, hEb⟩ := exists_hasFDerivAt_inv_norm_smul hψ hψ hψ0
+  have hEb' : ‖E'‖ ≤ 12 / r := by
+    refine hEb.trans ?_
+    rw [← hw, show ‖ψ'‖ * w / w ^ 2 = ‖ψ'‖ / w by field_simp]
+    rw [← add_div, div_le_div_iff₀ hw0 hr0]
+    nlinarith [norm_nonneg ψ']
+  have hZ : HasFDerivAt (Zm ψ) ((ContinuousLinearMap.fst ℝ E3 E3).prod E') p :=
+    hasFDerivAt_fst.prodMk hE
+  set Z' := (ContinuousLinearMap.fst ℝ E3 E3).prod E' with hZ'
+  have hZb : ‖Z'‖ ≤ 1 + 12 / r :=
+    norm_prod_le _ _ (ContinuousLinearMap.norm_fst_le ℝ E3 E3) hEb' zero_le_one (by positivity)
+  have hUZ : HasFDerivAt (fun x => unitG g (Zm ψ x)) (U' ∘L Z') p := hU.comp p hZ
+  have hNZ : HasFDerivAt (fun x => nrm g (Zm ψ x)) (N' ∘L Z') p := hN.comp p hZ
+  have hUZb : ‖U' ∘L Z'‖ ≤ Mu * (1 + 12 / r) :=
+    (ContinuousLinearMap.opNorm_comp_le _ _).trans (by gcongr)
+  have hNZb : ‖N' ∘L Z'‖ ≤ Mu * (1 + 12 / r) :=
+    (ContinuousLinearMap.opNorm_comp_le _ _).trans (by gcongr)
+  -- the velocity defect
+  have hV : HasFDerivAt (fun x => velG φ (x.1, ψ x))
+      (G' ∘L (ContinuousLinearMap.fst ℝ E3 E3).prod ψ') p :=
+    HasFDerivAt.comp (g := velG φ) (f := fun x : E3 × E3 => (x.1, ψ x)) p hG
+      (hasFDerivAt_fst.prodMk hψ)
+  have hVb : ‖G' ∘L (ContinuousLinearMap.fst ℝ E3 E3).prod ψ'‖ ≤ Mv * w * 4 :=
+    (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul hGb
+      ((norm_prod_le _ _ (ContinuousLinearMap.norm_fst_le ℝ E3 E3) hψb zero_le_one
+          (by norm_num)).trans (by norm_num)) (norm_nonneg _) (by positivity))
+  obtain ⟨H', hH, hHb⟩ := exists_hasFDerivAt_inv_norm_smul hψ hV hψ0
+  have hHb' : ‖H'‖ ≤ 4 * Mv + 3 * cv := by
+    refine hHb.trans ?_
+    rw [← hw]
+    have t1 : ‖G' ∘L (ContinuousLinearMap.fst ℝ E3 E3).prod ψ'‖ / w ≤ 4 * Mv := by
+      rw [div_le_iff₀ hw0]; linarith
+    have t2 : ‖ψ'‖ * ‖velG φ (p.1, ψ p)‖ / w ^ 2 ≤ 3 * cv := by
+      rw [div_le_iff₀ (by positivity)]
+      calc ‖ψ'‖ * ‖velG φ (p.1, ψ p)‖ ≤ 3 * (cv * w ^ 2) := by gcongr
+        _ = 3 * cv * w ^ 2 := by ring
+    linarith
+  have hHp : ‖Hm φ ψ p‖ ≤ 2 * cv * r := by
+    simp only [Hm, norm_smul, norm_inv, norm_norm]
+    rw [← hw, inv_mul_le_iff₀ hw0]
+    calc _ ≤ cv * w ^ 2 := hvb
+      _ = w * (cv * w) := by ring
+      _ ≤ w * (cv * (2 * r)) := by gcongr
+      _ = w * (2 * cv * r) := by ring
+  -- the product `nrm • H`
+  have hNH := hNZ.smul hH
+  set D2 := nrm g (Zm ψ p) • H' + (N' ∘L Z').smulRight (Hm φ ψ p) with hD2
+  have hD2b : ‖D2‖ ≤ Mu * (4 * Mv + 29 * cv) := by
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_smul, Real.norm_eq_abs, ContinuousLinearMap.norm_smulRight_apply]
+    have a1 : |nrm g (Zm ψ p)| * ‖H'‖ ≤ Mu * (4 * Mv + 3 * cv) :=
+      mul_le_mul hnb hHb' (norm_nonneg _) hMu
+    have a2 : ‖N' ∘L Z'‖ * ‖Hm φ ψ p‖ ≤ Mu * (1 + 12 / r) * (2 * cv * r) :=
+      mul_le_mul hNZb hHp (norm_nonneg _) (by positivity)
+    have a3 : Mu * (1 + 12 / r) * (2 * cv * r) = Mu * (2 * cv) * (r + 12) := by
+      field_simp
+    have a4 : Mu * (2 * cv) * (r + 12) ≤ Mu * (2 * cv) * 13 :=
+      mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+    linarith
+  -- the launch and arrival maps
+  have hA : HasFDerivAt (Am g ψ) ((ContinuousLinearMap.fst ℝ E3 E3).prod (U' ∘L Z')) p :=
+    hasFDerivAt_fst.prodMk hUZ
+  have hB : HasFDerivAt (Bm g φ ψ) ((ContinuousLinearMap.snd ℝ E3 E3).prod (U' ∘L Z' + D2)) p :=
+    hasFDerivAt_snd.prodMk (hUZ.add hNH)
+  set A' := (ContinuousLinearMap.fst ℝ E3 E3).prod (U' ∘L Z') with hA'
+  set B' := (ContinuousLinearMap.snd ℝ E3 E3).prod (U' ∘L Z' + D2) with hB'
+  have hAb : r * ‖A'‖ ≤ 1 + 13 * Mu := by
+    have h := norm_prod_le _ _ (ContinuousLinearMap.norm_fst_le ℝ E3 E3) hUZb zero_le_one
+      (by positivity)
+    have e : r * (1 + Mu * (1 + 12 / r)) = r + Mu * r + 12 * Mu := by field_simp; ring
+    calc r * ‖A'‖ ≤ r * (1 + Mu * (1 + 12 / r)) := mul_le_mul_of_nonneg_left h hr0.le
+      _ ≤ 1 + 13 * Mu := by
+          rw [e]; have := mul_le_mul_of_nonneg_left hr1 hMu; linarith
+  have hBA : B' - A' = (ContinuousLinearMap.snd ℝ E3 E3 - ContinuousLinearMap.fst ℝ E3 E3).prod D2 := by
+    refine ContinuousLinearMap.ext fun v => Prod.ext ?_ ?_
+    · rfl
+    · show (U' ∘L Z' + D2) v - (U' ∘L Z') v = D2 v
+      rw [ContinuousLinearMap.add_apply]; abel
+  have hsf : ‖ContinuousLinearMap.snd ℝ E3 E3 - ContinuousLinearMap.fst ℝ E3 E3‖ ≤ 2 :=
+    ContinuousLinearMap.opNorm_le_bound _ (by norm_num) fun v => by
+      have h1 := norm_fst_le v
+      have h2 := norm_snd_le v
+      calc ‖(ContinuousLinearMap.snd ℝ E3 E3 - ContinuousLinearMap.fst ℝ E3 E3) v‖
+          = ‖v.2 - v.1‖ := rfl
+        _ ≤ ‖v.2‖ + ‖v.1‖ := norm_sub_le _ _
+        _ ≤ 2 * ‖v‖ := by linarith
+  have hBAb : ‖B' - A'‖ ≤ 2 + Mu * (4 * Mv + 29 * cv) := by
+    rw [hBA]; exact norm_prod_le _ _ hsf hD2b (by norm_num) (by positivity)
+  -- the distance of the two phase points
+  have hdist : ‖Bm g φ ψ p - Am g ψ p‖ ≤ (1 + 2 * Mu * cv) * r := by
+    have e : Bm g φ ψ p - Am g ψ p = (p.2 - p.1, nrm g (Zm ψ p) • Hm φ ψ p) := by
+      ext <;> simp [Am, Bm]
+    rw [e, Prod.norm_mk, norm_smul, Real.norm_eq_abs, ← hr]
+    have hmc : 0 ≤ 2 * Mu * cv * r := by positivity
+    refine max_le (by linarith) ?_
+    calc |nrm g (Zm ψ p)| * ‖Hm φ ψ p‖ ≤ Mu * (2 * cv * r) := mul_le_mul hnb hHp (norm_nonneg _) hMu
+      _ ≤ (1 + 2 * Mu * cv) * r := by linarith
+  refine ⟨hdist, _, HasFDerivAt.comp (g := ratioK W i j)
+    (f := fun x => (Am g ψ x, Bm g φ ψ x)) p hK (hA.prodMk hB), ?_⟩
+  refine (norm_comp_prod_le hdiag A' B').trans ?_
+  have b1 : ‖K₁ - K₀‖ * ‖A'‖ ≤ MK * (1 + 2 * Mu * cv) * (1 + 13 * Mu) := by
+    calc ‖K₁ - K₀‖ * ‖A'‖ ≤ MK * ((1 + 2 * Mu * cv) * r) * ‖A'‖ := by
+          gcongr; exact hK10.trans (by gcongr)
+      _ = MK * (1 + 2 * Mu * cv) * (r * ‖A'‖) := by ring
+      _ ≤ _ := by gcongr
+  have b2 : ‖K₁‖ * ‖B' - A'‖ ≤ MK * (2 + Mu * (4 * Mv + 29 * cv)) := by gcongr
+  linarith
+
+end Chord
+
 end MathlibExt.Analysis.Scattering.ThinCapWRatio3D
