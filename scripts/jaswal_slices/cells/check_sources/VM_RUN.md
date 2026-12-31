@@ -41,25 +41,30 @@ the walker resumes its own claim, ckpt restores built cells. Ship each DONE batc
 -N repo, read back by sha256), so a lost VM loses no finished batch. Rows to vm-MOVED.tsv (MOVED.tsv's 7 columns); the kit owner merges.
 Nothing on the VM is deleted before its push reads back.
 
-## 12-31 22:50Z addendum: the PC's last four big-cell batches move to the VM (PC stops after 172)
-Each now heads a walker list (SHA256SUMS updated): vm-a 179, vm-b 194, vm-c 196, vm-d 395. VM total 42 batches, 1,066 cells.
+## 12-31 23:00Z addendum: the PC's four big-cell batches (179 194 196 395) as a fifth list, no gh needed
+The 38 on list_a..list_d are unchanged (sha256 equal to the c7af55bf1d4 lists). The four go on list_e.txt, run by a fifth walker vm-e
+(own RUNS root g4b_rebuild_vme, owner vm-e, same shared memory gate) at any time, alongside or after the 38: claims are per root and
+the lists are disjoint, so it cannot stop or touch the other walkers.
 
-| batch | name | cells | big cells (restored, not built) | restored tar(s) from |
-|---|---|---|---|---|
-| 179 | S2355_T011_b1_k111 | 94 | 1: e211_c0 | jaswal-sp4-data claude/project-thread-c1t2gg results/g4b-cloud-cells/<K>.tgz |
-| 194 | S2355_T001_b0_k110 | 55 | 5: e209 e210 e211 e230 e231 (_c0) | same |
-| 196 | S2355_T001_b0_k000 | 55 | 7: e209 e210 e211 e229 e230 e231 _c0, e231_c1 | same |
-| 395 | S2275_T000_b0_k000 | 51 | 1: e77_c0 | jaswal-sp4-data-3 branch cells/20261227T233349Z (MOVED2 row: 1 part, 91,328,068 bytes, sha256 8aaa9cc32788a572ade8fa19597da85acf2d041ceaa70be044a3c4920711d2e2) |
+| batch | name | cells | big cells (restored from a tar, not built) |
+|---|---|---|---|
+| 179 | S2355_T011_b1_k111 | 94 | 1: e211_c0 |
+| 194 | S2355_T001_b0_k110 | 55 | 5: e209 e210 e211 e230 e231 (_c0) |
+| 196 | S2355_T001_b0_k000 | 55 | 7: e209 e210 e211 e229 e230 e231 _c0, e231_c1 |
+| 395 | S2275_T000_b0_k000 | 51 | 1: e77_c0 (tar sha256 8aaa9cc32788a572ade8fa19597da85acf2d041ceaa70be044a3c4920711d2e2, 91,328,068 bytes) |
 
-How: rebuild_cloud.sh DEFERs a cell that has g4/bigcell/cloud-results/<K>.done whose sha is the sweep's done.tsv sha; the batch ends
-PARTIAL and bigcell_close.sh RECLOSE=<n> (called by the walker) fetches the tar through gh api (hash-checked against the blob sha and
-the row's sha/size), restores it, builds the piece, gates, REBUILD_CHECK, DONE. The VM bundle lacks those inputs, so unpack
-g4brb_vm_bigcells.tgz (this folder and atlas-lean check_sources/; sha256 9c841d9f5ed80081740b88e2d32fdecd5d097801c4994b1a04de8040c9ec91c5,
-1,929 bytes) over the mirror:   tar -xzf g4brb_vm_bigcells.tgz -C /mnt/project-files
-It holds the 14 <K>.done files and a one-row cloud-results/MOVED2.tsv. All 14 .done shas equal the sweep done.tsv shas (checked 22:49Z).
-Before starting, check gh reach: `gh api repos/ChironTheCentaur/jaswal-sp4-data --jq .id` (the 13 S2355 tars) and
-`gh api repos/ChironTheCentaur/jaswal-sp4-data-3 --jq .id` (395). If -3 is refused, take 395 off list_d (it goes back to the PC);
-the batch would otherwise end PARTIAL with nothing lost. Leave SP4 unset (no mirror clone): the close then reads the pack via gh api.
-Memory/time: the 14 big cells are NOT built (restore only, ~1-3 MB each except 395's 91 MB), so no extra memory beyond the other 38;
-the piece builds that import them are ordinary. Each close adds ~10-20 min (fetch, restore, piece, gate). The four together 255 cells
-(241 built), ~4.6 Lean cpu-h, ~35 min at 450 cells/h plus the closes; placed first so they finish in the first ~1 h of the run.
+No kit change and no GitHub access: bigcell_close.sh uses a tar found at g4/bigcell/cloud-results/<K>.tgz before any gh lookup
+(has_tgz/get_tgz, lines 58-60). g4brb_vm_bigcells_full.tgz (sha256 c28c38729c0229b5b66832f26aede0b1681218dff2cd838fd3e3156e3c863c55,
+122,215,332 bytes; also as 3 parts .p00-.p02, sums in SHA256SUMS) holds, at their mirror paths, the 14 tars, their 14 .done records
+and one MOVED2 row. Every tar was fetched 22:52Z by blob sha (git hash-object), 395's also by its MOVED2 sha256 and size, and each
+tar's top-module .lean hashes to the sha in its .done, which equals the sweep's done.tsv sha. Unpack over the mirror:
+  cat g4brb_vm_bigcells_full.tgz.p0? | sha256sum   # must be c28c3872...
+  tar -xzf g4brb_vm_bigcells_full.tgz -C /mnt/project-files
+Check before launching vm-e: ls /mnt/project-files/board-1215-sidework/BB7-T2f/g4/bigcell/cloud-results/*.tgz | wc -l  = 14.
+If a tar is missing anyway, the close cannot end DONE and walker vm-e (only) exits 8; its built cells stay in its ckpt and the batch
+stays PARTIAL (nothing lost); the four walkers on the 38 are separate processes and go on.
+Memory/time: the 14 big cells are not built, so nothing beyond the other 38; 241 ordinary cells (~4.6 Lean cpu-h, ~35 min of builds)
+plus ~10-20 min per close.
+
+GitHub copy of the parts (for a VM that cannot read the project folder): jaswal-sp4-data-3 branch vm-g4brb-bigcells @ 9a93f9c62cc7edf27f5eb85c6a0d5dcae1654d1c,
+g4brb-vm/g4brb_vm_bigcells_full.tgz.p00-p02 + SHA256SUMS (blob shas read back 22:58Z). The PC fetches them and copies them to the VM.
