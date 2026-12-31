@@ -31,3 +31,11 @@ axioms: [propext, Classical.choice, Quot.sound] -/
 /-- info: 'MathlibExt.Analysis.Scattering.CurvedKernelUniformCoV3D.integral_scatTime' depends on
 axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms integral_scatTime
+
+/-- info: 'MathlibExt.Analysis.Scattering.CurvedKernelUniformCoV3D.normalKernelCoV_C2' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms normalKernelCoV_C2
+
+/-- info: 'MathlibExt.Analysis.Scattering.CurvedKernelUniformCoV3D.dy_sub_id' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms dy_sub_id
