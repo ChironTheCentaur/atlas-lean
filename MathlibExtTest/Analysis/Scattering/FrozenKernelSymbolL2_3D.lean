@@ -14,6 +14,8 @@ import MathlibExt.Analysis.Scattering.FrozenKernelSymbolL2_3D
 open MathlibExt.Analysis.Scattering.FrozenKernelSymbolL2_3D
 open MathlibExt.Analysis.Scattering.FixedLambdaFrozenScalarNormalEllipticity3D (E3)
 
+namespace MathlibExtTest.Analysis.Scattering.FrozenKernelSymbolL2_3D
+
 /-- Control: the separation hypothesis of the tail is not vacuous. The cut-off `0` vanishes within
 any distance of any set (so `tail_cexp` applies to it), while a cut-off that is `1` at a point of
 `B` is NOT allowed (`vanish_of_sep` cannot hold at `x = y ∈ B`). -/
@@ -139,3 +141,23 @@ info: 'MathlibExt.Analysis.Scattering.FrozenKernelSymbolL2_3D.vanish_of_sep' dep
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.FrozenKernelSymbolL2_3D.vanish_of_sep
+
+/--
+info: 'MathlibExt.Analysis.Scattering.FrozenKernelSymbolL2_3D.sum_cexp_weak' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.FrozenKernelSymbolL2_3D.sum_cexp_weak
+
+/--
+info: 'MathlibExt.Analysis.Scattering.FrozenKernelSymbolL2_3D.sum_cexp_norm' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.FrozenKernelSymbolL2_3D.sum_cexp_norm
+
+/--
+info: 'MathlibExt.Analysis.Scattering.FrozenKernelSymbolL2_3D.h1_sum_scalar' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.FrozenKernelSymbolL2_3D.h1_sum_scalar
+
+end MathlibExtTest.Analysis.Scattering.FrozenKernelSymbolL2_3D

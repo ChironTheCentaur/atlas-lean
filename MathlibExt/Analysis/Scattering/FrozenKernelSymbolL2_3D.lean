@@ -16,7 +16,8 @@ Two inputs of the 4f assembly (`ScatStarOpAssembly3D`, interface `INTERFACE_4F.m
 
 **1. Kernel = symbol on `L²`.** `H-froz` is stated for `frozenFullH1SqL2`
 (`ScatFrozenStarL2_3D`), the weighted `H¹_F` norm of `a_F(2πν) 𝓕₂ u` defined through the
-symbol. `H-dec` is an identity between operators given by kernels. This file defines the frozen KERNEL operator on `L²(ℝ³; ℂ⁶)`,
+symbol. `H-dec` is an identity between operators given by kernels. This file defines the frozen
+KERNEL operator on `L²(ℝ³; ℂ⁶)`,
 
   `(fullOpL2 u)_i = Σ_j T_{ij} u_j + Σ_j G_{ij} u_j`,
 
@@ -541,8 +542,36 @@ theorem h1_tail_le (h : FrozenKernel K K' A c) {ψ : E3 → ℝ} {M G : ℝ} (h�
       h1Const (c / 2) ((M + G) * A * Real.exp (-(c * R) / 2)) := rfl
   rw [this, h1Const_mul, he, tailConst]
 
--- The weak-pairing `calc` over a `Finset` sum of `CExpKernel` operators elaborates slowly.
-set_option maxHeartbeats 800000 in
+/-- Weak-derivative pairing bound for a finite sum of `CExpKernel` operators with common
+constants: `‖⟪∂_j ψ, Σ_k T_k v_k⟫‖ ≤ 2 (4π/c) A (Σ_k ‖v_k‖) ‖ψ‖`. -/
+theorem sum_cexp_weak {ι : Type*} (s : Finset ι) {Kf : ι → E3 → E3 → ℂ}
+    {Kf' : ι → E3 → E3 → (E3 →L[ℝ] ℂ)} {A c : ℝ}
+    (h : ∀ k, CExpKernel (Kf k) (Kf' k) A c) (v : ι → L2) (j : Fin 3) (ψ : 𝓢(E3, ℂ)) :
+    ‖⟪(∂_{ej j} ψ).toLp 2, ∑ k ∈ s, (h k).op (v k)⟫‖ ≤
+      2 * (4 * π / c) * A * (∑ k ∈ s, ‖v k‖) * ‖ψ.toLp 2‖ := by
+  rw [inner_sum]
+  refine (norm_sum_le _ _).trans ?_
+  have hej : ‖ej j‖ = 1 := by simp [ej]
+  refine (Finset.sum_le_sum fun k _ => (h k).weak_bound (ej j) (v k) ψ).trans_eq ?_
+  rw [hej, Finset.mul_sum, Finset.sum_mul]
+  exact Finset.sum_congr rfl fun k _ => by ring
+
+/-- `L²` bound for a finite sum of `CExpKernel` operators with common constants. -/
+theorem sum_cexp_norm {ι : Type*} (s : Finset ι) {Kf : ι → E3 → E3 → ℂ}
+    {Kf' : ι → E3 → E3 → (E3 →L[ℝ] ℂ)} {A c : ℝ}
+    (h : ∀ k, CExpKernel (Kf k) (Kf' k) A c) (v : ι → L2) :
+    ‖∑ k ∈ s, (h k).op (v k)‖ ≤ 2 * (4 * π / c ^ 2) * A * (∑ k ∈ s, ‖v k‖) :=
+  (norm_sum_le _ _).trans ((Finset.sum_le_sum fun k _ => (h k).norm_op_le (v k)).trans_eq (by
+    rw [Finset.mul_sum]))
+
+/-- Scalar step of `h1_sum_cexp`: `‖g‖² + 3 (2 (4π/c) A S)² / 4 ≤ h1Const c A · S²` when
+`‖g‖ ≤ 2 (4π/c²) A S`. -/
+theorem h1_sum_scalar {c A S n : ℝ} (hn : 0 ≤ n) (h0 : n ≤ 2 * (4 * π / c ^ 2) * A * S) :
+    n ^ 2 + 3 * (2 * (4 * π / c) * A * S) ^ 2 / 4 ≤ h1Const c A * S ^ 2 := by
+  have h0' : n ^ 2 ≤ (2 * (4 * π / c ^ 2) * A * S) ^ 2 := pow_le_pow_left₀ hn h0 2
+  unfold h1Const
+  nlinarith
+
 /-- `H¹` bound for a finite sum of `CExpKernel` operators with common constants:
 `wSq (Σ_k T_k v_k) ≤ h1Const c A · (Σ_k ‖v_k‖)²`. -/
 theorem h1_sum_cexp {ι : Type*} (s : Finset ι) {Kf : ι → E3 → E3 → ℂ}
@@ -550,28 +579,15 @@ theorem h1_sum_cexp {ι : Type*} (s : Finset ι) {Kf : ι → E3 → E3 → ℂ}
     (h : ∀ k, CExpKernel (Kf k) (Kf' k) A c) (v : ι → L2) :
     WInt (halfWeight 1) (𝓕₂ (∑ k ∈ s, (h k).op (v k))) ∧
       wSq (halfWeight 1) (𝓕₂ (∑ k ∈ s, (h k).op (v k))) ≤ h1Const c A * (∑ k ∈ s, ‖v k‖) ^ 2 := by
-  set S := ∑ k ∈ s, ‖v k‖ with hS
-  have hS0 : 0 ≤ S := Finset.sum_nonneg fun _ _ => norm_nonneg _
-  have hC1 : 0 ≤ 2 * (4 * π / c) * A * S := by positivity
+  have hS0 : 0 ≤ ∑ k ∈ s, ‖v k‖ := Finset.sum_nonneg fun _ _ => norm_nonneg _
+  have hC1 : 0 ≤ 2 * (4 * π / c) * A * (∑ k ∈ s, ‖v k‖) := by positivity
   have hW := wSq_le_of_weak zero_le_one (∑ k ∈ s, (h k).op (v k))
-    (C := fun _ => 2 * (4 * π / c) * A * S) (fun _ => hC1) fun j ψ => by
-      rw [inner_sum]
-      refine (norm_sum_le _ _).trans ?_
-      calc ∑ k ∈ s, ‖⟪(∂_{ej j} ψ).toLp 2, (h k).op (v k)⟫‖
-          ≤ ∑ k ∈ s, 2 * (4 * π / c) * A * ‖ej j‖ * ‖v k‖ * ‖ψ.toLp 2‖ :=
-            Finset.sum_le_sum fun k _ => (h k).weak_bound (ej j) (v k) ψ
-        _ = 2 * (4 * π / c) * A * S * ‖ψ.toLp 2‖ := by
-            rw [show ‖ej j‖ = 1 by simp [ej], hS, Finset.mul_sum, Finset.sum_mul]
-            exact Finset.sum_congr rfl fun k _ => by ring
+    (C := fun _ => 2 * (4 * π / c) * A * (∑ k ∈ s, ‖v k‖)) (fun _ => hC1)
+    (sum_cexp_weak s h v)
   refine ⟨hW.1, hW.2.trans ?_⟩
-  have h0 : ‖∑ k ∈ s, (h k).op (v k)‖ ≤ 2 * (4 * π / c ^ 2) * A * S :=
-    (norm_sum_le _ _).trans ((Finset.sum_le_sum fun k _ => (h k).norm_op_le (v k)).trans_eq (by
-      rw [hS, Finset.mul_sum]))
-  have h0' : ‖∑ k ∈ s, (h k).op (v k)‖ ^ 2 ≤ (2 * (4 * π / c ^ 2) * A * S) ^ 2 :=
-    pow_le_pow_left₀ (norm_nonneg _) h0 2
-  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  unfold h1Const
-  nlinarith
+  have hsc := h1_sum_scalar (norm_nonneg _) (sum_cexp_norm s h v)
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, one_mul]
+  linarith
 
 /-- **N4 for the frozen `A_F` (normal + gauge), uniform over the bends**: for a cut-off `ψ`
 (`|ψ| ≤ M`, `|∇ψ| ≤ G`) vanishing on the `R`-neighbourhood of `B` (`R ≥ 1`) and inputs `v_j`
