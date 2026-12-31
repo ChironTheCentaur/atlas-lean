@@ -23,6 +23,7 @@ open Set Filter Topology
 open scoped ContDiff
 open MathlibExt.Analysis.Scattering.SUVEdgeExitTime3D
 open MathlibExt.Analysis.Scattering.SUVWeightEdgeBounds3D
+open MathlibExt.Analysis.Scattering.SUVCurveWeights3D
 
 noncomputable section
 
@@ -205,6 +206,55 @@ theorem flow_needs_cocycle {δ : ℝ} (hδ : 0 < δ) :
   have := Real.sqrt_pos.2 hδ
   linarith
 
+/-! ## The curve region (W5b-2) -/
+
+/-- Non-vacuity: the curve-region bound applies to the flat curve. -/
+example (w : List (EdgeOp ℝ)) :
+    ∃ δ₁ > 0, ∃ C, ∀ δ ∈ Ioc 0 δ₁, ∀ p, CurveRegion (Icc (-1) 1) 1 (1 / 4) δ p →
+      ‖edgeWord w (fun p => (fun (_ : Coord ℝ) (t : ℝ) => t) p (exitTime αflat δ p) - 0) p‖ ≤
+        C * Real.sqrt δ :=
+  curve_weight_edge_bound_sqrt exitTimeHyp_flat zero_le_one isCompact_Icc (subset_univ _)
+    (by norm_num) (W := fun _ t => t) (by fun_prop) 0 (fun _ => rfl) w
+
+lemma hasDerivAt_exitTime_flat_at {x₀ : ℝ} (hx : x₀ < 1) :
+    HasDerivAt (fun x => exitTime αflat 1 (x, (0 : ℝ), 0)) (-1 / (2 * Real.sqrt (1 - x₀))) x₀ := by
+  have hd : HasDerivAt (fun x : ℝ => Real.sqrt (1 - x)) (-1 / (2 * Real.sqrt (1 - x₀))) x₀ :=
+    ((hasDerivAt_id x₀).const_sub 1).sqrt (by simp; linarith)
+  refine hd.congr_of_eventuallyEq ?_
+  filter_upwards [Iio_mem_nhds hx] with x hx'
+  exact exitTime_flat 1 x 0 hx'
+
+/-- **Control: the exit layer must be excluded (`η > 0`).** At `δ = 1`, the edge derivative
+`x ∂ₓ τ` along `λ = 0` is unbounded as `x → δ`: `τ = √(δ - x)` there. -/
+theorem exit_layer_unbounded :
+    ¬ ∃ C, ∀ x ∈ Ioo (1 / 2 : ℝ) 1,
+      |x * deriv (fun x => exitTime αflat 1 (x, (0 : ℝ), 0)) x| ≤ C := by
+  rintro ⟨C, hC⟩
+  refine not_bounded_inv_sqrt ⟨2 * C, fun d hd => ?_⟩
+  by_cases hd2 : d < 1 / 2
+  · have hx : 1 - d ∈ Ioo (1 / 2 : ℝ) 1 := ⟨by linarith, by linarith [hd.1]⟩
+    have := hC _ hx
+    rw [(hasDerivAt_exitTime_flat_at hx.2).deriv, sub_sub_cancel] at this
+    have hs := Real.sqrt_pos.2 hd.1
+    rw [abs_mul, abs_div, abs_neg, abs_one, abs_of_pos (by positivity : 0 < 2 * Real.sqrt d),
+      abs_of_pos (by linarith [hx.1] : (0 : ℝ) < 1 - d)] at this
+    have h1 : 1 / 2 * (1 / (2 * Real.sqrt d)) ≤ (1 - d) * (1 / (2 * Real.sqrt d)) :=
+      mul_le_mul_of_nonneg_right (by linarith) (by positivity)
+    linarith
+  · have h34 := hC (3 / 4) ⟨by norm_num, by norm_num⟩
+    have hq : Real.sqrt (1 - 3 / 4 : ℝ) = 1 / 2 := by
+      rw [Real.sqrt_eq_iff_mul_self_eq (by norm_num) (by norm_num)]; norm_num
+    rw [(hasDerivAt_exitTime_flat_at (by norm_num : (3 / 4 : ℝ) < 1)).deriv, hq] at h34
+    norm_num at h34
+    have hs : 1 / 2 ≤ d := not_lt.1 hd2
+    have : Real.sqrt (1 / 2) ≤ Real.sqrt d := Real.sqrt_le_sqrt hs
+    have h12 : (1 / 2 : ℝ) ≤ Real.sqrt (1 / 2) := by
+      rw [Real.le_sqrt (by norm_num) (by norm_num)]; norm_num
+    have hpos : 0 < 2 * Real.sqrt d := by positivity
+    have : 1 / (2 * Real.sqrt d) ≤ 1 := by
+      rw [div_le_one hpos]; linarith
+    linarith
+
 /-! ## Axiom audits -/
 
 /-- info: 'MathlibExt.Analysis.Scattering.SUVEdgeExitTime3D.weight_edge_bound_sqrt' depends on
@@ -246,5 +296,20 @@ axioms: [propext, Classical.choice, Quot.sound] -/
 axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms suv_weights_flow
+
+/-- info: 'MathlibExt.Analysis.Scattering.SUVCurveWeights3D.curve_weight_edge_bound_sqrt' depends
+on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms curve_weight_edge_bound_sqrt
+
+/-- info: 'MathlibExt.Analysis.Scattering.SUVWeightEdgeBounds3D.suvA_curve_edge_bound' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms suvA_curve_edge_bound
+
+/-- info: 'MathlibExt.Analysis.Scattering.SUVWeightEdgeBounds3D.suvB_curve_edge_bound' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms suvB_curve_edge_bound
 
 end MathlibExtTest.Analysis.Scattering.SUVEdgeExitTime3D
