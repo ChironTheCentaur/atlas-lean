@@ -319,34 +319,19 @@ theorem taylor1_remainder_le {E F : Type*} [NormedAddCommGroup E] [NormedSpace �
   simp only [sub_zero, abs_one, mul_one] at hI
   simpa using hI
 
-set_option synthInstance.maxHeartbeats 200000 in
--- `CompleteSpace (E3 × E3 →L[ℝ] E3)` for the Taylor step on `fderiv ψ` needs more instance search
-set_option maxHeartbeats 1000000 in
--- the long final norm chain needs more elaboration time
-/-- **K2B-4c step 2.** The Δ-derivative of the inverse launch map in box units,
-`h ↦ diag(s)⁻¹ ∂_yψ(z, z + diag(s)Δ) diag(s) h`, is the derivative of the own-bend frozen model,
-`h ↦ h − D(bendQ)(Δ) h · e₀`, up to `t (4 M₂ ‖Δ‖ + M₃/a ‖Δ‖²) ‖h‖`. -/
-theorem box_model_fderiv_le {ψ : E3 × E3 → E3} {z Δ : E3} {a t M₂ M₃ : ℝ} (ha : 0 < a)
-    (ht : 0 < t) (hat : a * t ≤ 1)
-    (hψ1 : ∀ v : E3, fderiv ℝ ψ (z, z) ((0 : E3), v) = v)
-    (hM₂ : ‖iteratedFDeriv ℝ 2 ψ (z, z)‖ ≤ M₂)
-    (hψ : ∀ r ∈ Icc (0 : ℝ) 1,
-      ContDiffAt ℝ 3 ψ ((z, z) + r • ((0 : E3), diagLin (boxScaleA a t) Δ)))
-    (hM₃ : ∀ r ∈ Icc (0 : ℝ) 1,
-      ‖iteratedFDeriv ℝ 3 ψ ((z, z) + r • ((0 : E3), diagLin (boxScaleA a t) Δ))‖ ≤ M₃)
+/-- The model part of step 2, split out of `box_model_fderiv_le` so that each proof fits the
+default heartbeat budget (the statement of `box_model_fderiv_le` is unchanged). -/
+theorem box_model_fderiv_model_le {ψ : E3 × E3 → E3} {z Δ : E3} {a t M₂ : ℝ} (ha : 0 < a)
+    (ht : 0 < t) (hat : a * t ≤ 1) (hM₀ : 0 ≤ M₂)
+    (hL : ∀ u v, ‖bil ψ z u v‖ ≤ M₂ * ‖u‖ * ‖v‖) (hsym : ∀ u v, bil ψ z u v = bil ψ z v u)
     (h : E3) :
-    ‖diagLin (fun i => (boxScaleA a t i)⁻¹)
-        (fderiv ℝ ψ (z, z + diagLin (boxScaleA a t) Δ) ((0 : E3), diagLin (boxScaleA a t) h)) -
-      (h - fderiv ℝ (bendQ (ownA₁ a ψ z) (ownA₂ a ψ z) (ownB a ψ z)) Δ h • e0)‖ ≤
-      t * (4 * M₂ * ‖Δ‖ + M₃ / a * ‖Δ‖ ^ 2) * ‖h‖ := by
+    ‖diagLin (fun i => (boxScaleA a t i)⁻¹) (diagLin (boxScaleA a t) h) +
+      diagLin (fun i => (boxScaleA a t i)⁻¹)
+        (bil ψ z (diagLin (boxScaleA a t) Δ) (diagLin (boxScaleA a t) h)) -
+        (h - bendPol (ownA₁ a ψ z) (ownA₂ a ψ z) (ownB a ψ z) Δ h • e0)‖ ≤
+      4 * t * M₂ * ‖Δ‖ * ‖h‖ := by
   set D := diagLin (boxScaleA a t) Δ with hDdef
   set H := diagLin (boxScaleA a t) h with hHdef
-  set L := bil ψ z
-  have hM₀ : 0 ≤ M₂ := (norm_nonneg _).trans hM₂
-  have hM₃0 : 0 ≤ M₃ := (norm_nonneg _).trans (hM₃ 0 ⟨le_rfl, zero_le_one⟩)
-  have hL : ∀ u v, ‖L u v‖ ≤ M₂ * ‖u‖ * ‖v‖ := fun u v =>
-    (norm_bil_le ψ z u v).trans (by gcongr)
-  have hsym : ∀ u v, L u v = L v u := bil_symm (by simpa using hψ 0 ⟨le_rfl, zero_le_one⟩)
   have hs : ∀ i, |boxScaleA a t i| ≤ t := by
     intro i
     fin_cases i <;>
@@ -355,27 +340,7 @@ theorem box_model_fderiv_le {ψ : E3 × E3 → E3} {z Δ : E3} {a t M₂ M₃ : 
   have hD : ‖D‖ ≤ t * ‖Δ‖ := BoxCurveTaylor3D.norm_diagLin_le hs Δ
   have hH : ‖H‖ ≤ t * ‖h‖ := BoxCurveTaylor3D.norm_diagLin_le hs h
   have hat2 : 0 < a * t ^ 2 := by positivity
-  -- Taylor remainder of fderiv ψ along the segment
-  set R := fderiv ℝ ψ (z, z + D) - (fderiv ℝ ψ (z, z) + fderiv ℝ (fderiv ℝ ψ) (z, z) ((0 : E3), D))
-    with hRdef
-  have hR : ‖R‖ ≤ M₃ * ‖D‖ ^ 2 := by
-    have hpair : ((z, z) : E3 × E3) + ((0 : E3), D) = (z, z + D) := by ext <;> simp
-    have h1 := taylor1_remainder_le (f := fderiv ℝ ψ) (x := (z, z)) (y := ((0 : E3), D)) (M := M₃)
-      (fun r hr => (hψ r hr).fderiv_right (m := 2) (by norm_num))
-      (fun r hr => by rw [norm_iteratedFDeriv_fderiv]; exact hM₃ r hr)
-    rw [hpair] at h1
-    have hn : ‖((0 : E3), D)‖ = ‖D‖ := by simp [Prod.norm_def]
-    rwa [hn] at h1
-  have hfd : fderiv ℝ ψ (z, z + D) ((0 : E3), H) = H + L D H + R ((0 : E3), H) := by
-    rw [hRdef]; simp only [sub_apply, add_apply]; rw [hψ1]; simp [L, bil_apply]
-  have hRH : ‖R ((0 : E3), H)‖ ≤ M₃ * t ^ 3 * ‖Δ‖ ^ 2 * ‖h‖ := by
-    calc ‖R ((0 : E3), H)‖ ≤ ‖R‖ * ‖((0 : E3), H)‖ := R.le_opNorm _
-      _ ≤ (M₃ * ‖D‖ ^ 2) * ‖H‖ := by
-          gcongr; · simp [Prod.norm_def]
-      _ ≤ (M₃ * (t * ‖Δ‖) ^ 2) * (t * ‖h‖) := by gcongr
-      _ = M₃ * t ^ 3 * ‖Δ‖ ^ 2 * ‖h‖ := by ring
-  rw [hfd, map_add, map_add, fderiv_bendQ_apply]
-  -- model part
+  set L := bil ψ z
   have hsplit : diagLin (fun i => (boxScaleA a t i)⁻¹) H +
       diagLin (fun i => (boxScaleA a t i)⁻¹) (L D H) -
         (h - bendPol (ownA₁ a ψ z) (ownA₂ a ψ z) (ownB a ψ z) Δ h • e0) =
@@ -421,38 +386,106 @@ theorem box_model_fderiv_le {ψ : E3 × E3 → E3} {z Δ : E3} {a t M₂ M₃ : 
       _ ≤ M₂ * ‖D‖ * ‖H‖ := hL D H
       _ ≤ M₂ * (t * ‖Δ‖) * (t * ‖h‖) := by gcongr
       _ = M₂ * t ^ 2 * ‖Δ‖ * ‖h‖ := by ring
-  have hRbox : ‖diagLin (fun i => (boxScaleA a t i)⁻¹) (R ((0 : E3), H))‖ ≤
+  rw [hsplit, hnorm]
+  calc _ ≤ |t * (Δ 0 * L e0 (tan h) 0 + h 0 * L (tan Δ) e0 0) + a * t ^ 2 * Δ 0 * h 0 * L e0 e0 0|
+        + t⁻¹ * ‖tan (L D H)‖ := by
+        refine (norm_add_le _ _).trans ?_
+        rw [norm_smul, norm_smul, norm_e0, mul_one, Real.norm_eq_abs, Real.norm_eq_abs,
+          abs_of_pos (by positivity : 0 < t⁻¹)]
+    _ ≤ (t * (2 * M₂ * ‖Δ‖ * ‖h‖) + a * t ^ 2 * ‖Δ‖ * ‖h‖ * M₂) +
+        t⁻¹ * (M₂ * t ^ 2 * ‖Δ‖ * ‖h‖) := by
+        gcongr
+        refine (abs_add_le _ _).trans ?_
+        rw [abs_mul, abs_mul, abs_mul, abs_mul, abs_of_pos ht, abs_of_pos hat2]
+        gcongr
+    _ ≤ 4 * t * M₂ * ‖Δ‖ * ‖h‖ := by
+        have : a * t ^ 2 ≤ t := by nlinarith
+        have hp : 0 ≤ M₂ * ‖Δ‖ * ‖h‖ := by positivity
+        field_simp
+        nlinarith [mul_le_mul_of_nonneg_right this hp]
+
+/-- The remainder part of step 2: `diag(s)⁻¹ R (0, diag(s) h)` for `‖R‖ ≤ M₃ ‖diag(s) Δ‖²`. -/
+theorem box_model_fderiv_rem_le {Δ : E3} {a t M₃ : ℝ} (ha : 0 < a) (ht : 0 < t) (hat : a * t ≤ 1)
+    {R : E3 × E3 →L[ℝ] E3} (hR : ‖R‖ ≤ M₃ * ‖diagLin (boxScaleA a t) Δ‖ ^ 2) (hM₃0 : 0 ≤ M₃)
+    (h : E3) :
+    ‖diagLin (fun i => (boxScaleA a t i)⁻¹) (R ((0 : E3), diagLin (boxScaleA a t) h))‖ ≤
       M₃ / a * t * ‖Δ‖ ^ 2 * ‖h‖ := by
-    have hge : ∀ i, a * t ^ 2 ≤ boxScaleA a t i := by
-      intro i; fin_cases i <;> simp [boxScaleA] <;> nlinarith
-    have hsi : ∀ i, |(boxScaleA a t i)⁻¹| ≤ (a * t ^ 2)⁻¹ := by
-      intro i
-      rw [abs_inv, abs_of_pos (hat2.trans_le (hge i))]
-      exact inv_anti₀ hat2 (hge i)
-    calc _ ≤ (a * t ^ 2)⁻¹ * ‖R ((0 : E3), H)‖ := BoxCurveTaylor3D.norm_diagLin_le hsi _
-      _ ≤ (a * t ^ 2)⁻¹ * (M₃ * t ^ 3 * ‖Δ‖ ^ 2 * ‖h‖) := by gcongr
-      _ = M₃ / a * t * ‖Δ‖ ^ 2 * ‖h‖ := by field_simp
-  have hmodel : ‖diagLin (fun i => (boxScaleA a t i)⁻¹) H +
-      diagLin (fun i => (boxScaleA a t i)⁻¹) (L D H) -
-        (h - bendPol (ownA₁ a ψ z) (ownA₂ a ψ z) (ownB a ψ z) Δ h • e0)‖ ≤
-      4 * t * M₂ * ‖Δ‖ * ‖h‖ := by
-    rw [hsplit, hnorm]
-    calc _ ≤ |t * (Δ 0 * L e0 (tan h) 0 + h 0 * L (tan Δ) e0 0) + a * t ^ 2 * Δ 0 * h 0 * L e0 e0 0|
-          + t⁻¹ * ‖tan (L D H)‖ := by
-          refine (norm_add_le _ _).trans ?_
-          rw [norm_smul, norm_smul, norm_e0, mul_one, Real.norm_eq_abs, Real.norm_eq_abs,
-            abs_of_pos (by positivity : 0 < t⁻¹)]
-      _ ≤ (t * (2 * M₂ * ‖Δ‖ * ‖h‖) + a * t ^ 2 * ‖Δ‖ * ‖h‖ * M₂) +
-          t⁻¹ * (M₂ * t ^ 2 * ‖Δ‖ * ‖h‖) := by
-          gcongr
-          refine (abs_add_le _ _).trans ?_
-          rw [abs_mul, abs_mul, abs_mul, abs_mul, abs_of_pos ht, abs_of_pos hat2]
-          gcongr
-      _ ≤ 4 * t * M₂ * ‖Δ‖ * ‖h‖ := by
-          have : a * t ^ 2 ≤ t := by nlinarith
-          have hp : 0 ≤ M₂ * ‖Δ‖ * ‖h‖ := by positivity
-          field_simp
-          nlinarith [mul_le_mul_of_nonneg_right this hp]
+  set D := diagLin (boxScaleA a t) Δ with hDdef
+  set H := diagLin (boxScaleA a t) h with hHdef
+  have hs : ∀ i, |boxScaleA a t i| ≤ t := by
+    intro i
+    fin_cases i <;>
+      simp [boxScaleA, abs_of_pos ht, abs_of_pos (by positivity : 0 < a * t ^ 2)]
+    nlinarith
+  have hD : ‖D‖ ≤ t * ‖Δ‖ := BoxCurveTaylor3D.norm_diagLin_le hs Δ
+  have hH : ‖H‖ ≤ t * ‖h‖ := BoxCurveTaylor3D.norm_diagLin_le hs h
+  have hat2 : 0 < a * t ^ 2 := by positivity
+  have hRH : ‖R ((0 : E3), H)‖ ≤ M₃ * t ^ 3 * ‖Δ‖ ^ 2 * ‖h‖ := by
+    calc ‖R ((0 : E3), H)‖ ≤ ‖R‖ * ‖((0 : E3), H)‖ := R.le_opNorm _
+      _ ≤ (M₃ * ‖D‖ ^ 2) * ‖H‖ := by
+          gcongr; · simp [Prod.norm_def]
+      _ ≤ (M₃ * (t * ‖Δ‖) ^ 2) * (t * ‖h‖) := by gcongr
+      _ = M₃ * t ^ 3 * ‖Δ‖ ^ 2 * ‖h‖ := by ring
+  have hge : ∀ i, a * t ^ 2 ≤ boxScaleA a t i := by
+    intro i; fin_cases i <;> simp [boxScaleA] <;> nlinarith
+  have hsi : ∀ i, |(boxScaleA a t i)⁻¹| ≤ (a * t ^ 2)⁻¹ := by
+    intro i
+    rw [abs_inv, abs_of_pos (hat2.trans_le (hge i))]
+    exact inv_anti₀ hat2 (hge i)
+  calc _ ≤ (a * t ^ 2)⁻¹ * ‖R ((0 : E3), H)‖ := BoxCurveTaylor3D.norm_diagLin_le hsi _
+    _ ≤ (a * t ^ 2)⁻¹ * (M₃ * t ^ 3 * ‖Δ‖ ^ 2 * ‖h‖) := by gcongr
+    _ = M₃ / a * t * ‖Δ‖ ^ 2 * ‖h‖ := by field_simp
+
+/-- **K2B-4c step 2.** The Δ-derivative of the inverse launch map in box units,
+`h ↦ diag(s)⁻¹ ∂_yψ(z, z + diag(s)Δ) diag(s) h`, is the derivative of the own-bend frozen model,
+`h ↦ h − D(bendQ)(Δ) h · e₀`, up to `t (4 M₂ ‖Δ‖ + M₃/a ‖Δ‖²) ‖h‖`. -/
+theorem box_model_fderiv_le {ψ : E3 × E3 → E3} {z Δ : E3} {a t M₂ M₃ : ℝ} (ha : 0 < a)
+    (ht : 0 < t) (hat : a * t ≤ 1)
+    (hψ1 : ∀ v : E3, fderiv ℝ ψ (z, z) ((0 : E3), v) = v)
+    (hM₂ : ‖iteratedFDeriv ℝ 2 ψ (z, z)‖ ≤ M₂)
+    (hψ : ∀ r ∈ Icc (0 : ℝ) 1,
+      ContDiffAt ℝ 3 ψ ((z, z) + r • ((0 : E3), diagLin (boxScaleA a t) Δ)))
+    (hM₃ : ∀ r ∈ Icc (0 : ℝ) 1,
+      ‖iteratedFDeriv ℝ 3 ψ ((z, z) + r • ((0 : E3), diagLin (boxScaleA a t) Δ))‖ ≤ M₃)
+    (h : E3) :
+    ‖diagLin (fun i => (boxScaleA a t i)⁻¹)
+        (fderiv ℝ ψ (z, z + diagLin (boxScaleA a t) Δ) ((0 : E3), diagLin (boxScaleA a t) h)) -
+      (h - fderiv ℝ (bendQ (ownA₁ a ψ z) (ownA₂ a ψ z) (ownB a ψ z)) Δ h • e0)‖ ≤
+      t * (4 * M₂ * ‖Δ‖ + M₃ / a * ‖Δ‖ ^ 2) * ‖h‖ := by
+  set D := diagLin (boxScaleA a t) Δ with hDdef
+  set H := diagLin (boxScaleA a t) h with hHdef
+  set L := bil ψ z
+  have hM₀ : 0 ≤ M₂ := (norm_nonneg _).trans hM₂
+  have hM₃0 : 0 ≤ M₃ := (norm_nonneg _).trans (hM₃ 0 ⟨le_rfl, zero_le_one⟩)
+  have hL : ∀ u v, ‖L u v‖ ≤ M₂ * ‖u‖ * ‖v‖ := fun u v =>
+    (norm_bil_le ψ z u v).trans (by gcongr)
+  have hsym : ∀ u v, L u v = L v u := bil_symm (by simpa using hψ 0 ⟨le_rfl, zero_le_one⟩)
+  have hs : ∀ i, |boxScaleA a t i| ≤ t := by
+    intro i
+    fin_cases i <;>
+      simp [boxScaleA, abs_of_pos ht, abs_of_pos (by positivity : 0 < a * t ^ 2)]
+    nlinarith
+  have hD : ‖D‖ ≤ t * ‖Δ‖ := BoxCurveTaylor3D.norm_diagLin_le hs Δ
+  have hH : ‖H‖ ≤ t * ‖h‖ := BoxCurveTaylor3D.norm_diagLin_le hs h
+  have hat2 : 0 < a * t ^ 2 := by positivity
+  -- Taylor remainder of fderiv ψ along the segment
+  set R := fderiv ℝ ψ (z, z + D) - (fderiv ℝ ψ (z, z) + fderiv ℝ (fderiv ℝ ψ) (z, z) ((0 : E3), D))
+    with hRdef
+  have hR : ‖R‖ ≤ M₃ * ‖D‖ ^ 2 := by
+    have : CompleteSpace (E3 × E3 →L[ℝ] E3) := ContinuousLinearMap.instCompleteSpace
+    have hpair : ((z, z) : E3 × E3) + ((0 : E3), D) = (z, z + D) := by ext <;> simp
+    have h1 := taylor1_remainder_le (f := fderiv ℝ ψ) (x := (z, z)) (y := ((0 : E3), D)) (M := M₃)
+      (fun r hr => (hψ r hr).fderiv_right (m := 2) (by norm_num))
+      (fun r hr => by rw [norm_iteratedFDeriv_fderiv]; exact hM₃ r hr)
+    rw [hpair] at h1
+    have hn : ‖((0 : E3), D)‖ = ‖D‖ := by simp [Prod.norm_def]
+    rwa [hn] at h1
+  have hfd : fderiv ℝ ψ (z, z + D) ((0 : E3), H) = H + L D H + R ((0 : E3), H) := by
+    rw [hRdef]; simp only [sub_apply, add_apply]; rw [hψ1]; simp [L, bil_apply]
+  rw [hfd, map_add, map_add, fderiv_bendQ_apply]
+  -- model part
+  have hmodel := box_model_fderiv_model_le (Δ := Δ) ha ht hat hM₀ hL hsym h
+  have hRbox := box_model_fderiv_rem_le (Δ := Δ) ha ht hat hR hM₃0 h
   calc _ = ‖(diagLin (fun i => (boxScaleA a t i)⁻¹) H +
         diagLin (fun i => (boxScaleA a t i)⁻¹) (L D H) -
           (h - bendPol (ownA₁ a ψ z) (ownA₂ a ψ z) (ownB a ψ z) Δ h • e0)) +
