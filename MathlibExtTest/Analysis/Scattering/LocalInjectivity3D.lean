@@ -85,6 +85,55 @@ axioms: [propext, Classical.choice, Quot.sound]
 #guard_msgs (whitespace := lax) in
 #print axioms Launch.not_one_direction
 
+/--
+info: 'MathlibExt.Analysis.Scattering.LocalInjectivity3D.inner_symD_eq_contrV' depends on
+axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms inner_symD_eq_contrV
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LocalInjectivity3D.inner_smul_dsF' depends on
+axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms inner_smul_dsF
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LocalInjectivity3D.integral_cutoff' depends on
+axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms integral_cutoff
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LocalInjectivity3D.norm_contrV_le' depends on
+axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms norm_contrV_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LocalInjectivity3D.memLp_contrV' depends on
+axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms memLp_contrV
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LocalInjectivity3D.divF_cutoff' depends on
+axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms divF_cutoff
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LocalInjectivity3D.step1_sol_killed_N' depends on
+axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms step1_sol_killed_N
+
 /-- The coupling core at concrete numbers: `P ≤ (1/4) Z`, `Z ≤ 2 P` forces `P = 0`. -/
 example (P Z : ℝ) (hP : 0 ≤ P) (h3 : P ≤ 1 / 4 * Z) (h4 : Z ≤ 2 * P) : P = 0 :=
   coupling_core (C := 1) (W := 4) hP (by norm_num) (by norm_num) h3 h4 (by norm_num)
