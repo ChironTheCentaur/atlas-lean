@@ -392,4 +392,129 @@ theorem norm_sum_rayVec_frameVec_le (F a₁ a₂ b ξ e₁ e₂ θ : ℝ) (hN2 :
         exact pow_le_one₀ (abs_nonneg _) hp
     _ = _ := by ring
 
+/-! ## Step 5: the bridge to the symbol entries -/
+
+/-- A uniform bound on the weighted row factor from `|h| ≤ ε` alone (for integrability). -/
+theorem norm_lamRayFactor_le_const {F κ_min κ_max a₁ a₂ b ξ e₁ e₂ θ : ℝ} (hF : 0 < F)
+    (hκmin : 0 < κ_min) (hlo : κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ))
+    (hhi : bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ≤ κ_max) {hθ : ℝ → ℝ} {ε : ℝ}
+    (hb : ∀ x, |hθ x| ≤ ε) (i : Fin 6) :
+    ‖lamRayFactor F a₁ a₂ b ξ e₁ e₂ θ hθ i‖ ≤
+      ε * (2 * (1 + 4 * κ_max ^ 2) * (1 + 4 / (F * κ_min)) ^ 2) *
+        Real.sqrt (Real.pi / (F * κ_min / 2)) := by
+  set P := 2 * (1 + 4 * κ_max ^ 2) * (1 + 4 / (F * κ_min)) ^ 2
+  have hc : 0 < F * κ_min / 2 := by positivity
+  rw [lamRayFactor_eq]
+  refine (norm_integral_le_of_norm_le (g := fun s => ε * P * Real.exp (-(F * κ_min / 2) * s ^ 2))
+    ((integrable_exp_neg_mul_sq hc).const_mul _) (.of_forall fun s => ?_)).trans ?_
+  · rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_comm Complex.I,
+      Complex.norm_exp_ofReal_mul_I, mul_one]
+    exact abs_lamAmp_le hF hκmin hlo hhi (Real.abs_cos_le_one θ) (Real.abs_sin_le_one θ) hb i s
+  · rw [integral_const_mul, integral_gaussian]
+
+/-- The Gaussian factor is bounded uniformly in `θ`. -/
+theorem norm_rayFactor_le_const {F κ_min κ_max a₁ a₂ b ξ e₁ e₂ θ : ℝ} (hF : 0 < F)
+    (hκmin : 0 < κ_min) (hlo : κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ))
+    (hhi : bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ≤ κ_max) (j : Fin 6) :
+    ‖rayFactor F a₁ a₂ b ξ e₁ e₂ θ j‖ ≤
+      Real.sqrt (Real.pi / (κ_min * ‖zParam F ξ‖)) * Real.sqrt (4 + 8 * (κ_max / F) ^ 2 + 6) *
+        (1 + 1 / (F / (8 * κ_max))) := by
+  have hκmax : 0 < κ_max := lt_of_lt_of_le (lt_of_lt_of_le hκmin hlo) hhi
+  refine (norm_rayFactor_le (j := j) hF hκmin hlo hhi).trans ?_
+  set tt := (e₁ * Real.cos θ + e₂ * Real.sin θ) / ‖zParam F ξ‖
+  have ha : 0 < F / (8 * κ_max) := by positivity
+  have hE := one_add_sq_mul_exp_le' (t := tt) ha
+  have h2 : -(F / (4 * κ_max)) = -(2 * (F / (8 * κ_max))) := by field_simp; ring
+  rw [h2]
+  gcongr
+  calc (1 + tt ^ 2) * Real.exp (-(2 * (F / (8 * κ_max))) * tt ^ 2)
+      ≤ (1 + 1 / (F / (8 * κ_max))) * Real.exp (-(F / (8 * κ_max)) * tt ^ 2) := hE
+    _ ≤ (1 + 1 / (F / (8 * κ_max))) * 1 := by
+        gcongr
+        exact Real.exp_le_one_iff.2 (by nlinarith [sq_nonneg tt])
+    _ = _ := mul_one _
+
+/-- **The bridge.** For a jointly continuous bounded weight, the tangential contraction
+`Σ_j lamSym_ij u_j` of the launch-weighted symbol is the angular integral that
+`norm_colSym_le` bounds, with row factor `Ψ_i^h` and column pairing `ωᵀ u ω`. -/
+theorem sum_lamSym_tanVec {F κ_min κ_max S : ℝ} (hF : 0 < F) (hκmin : 0 < κ_min) (hS : 0 < S)
+    {χ : ℝ → ℝ} (hχ : Continuous χ) {a₁ a₂ b ξ e₁ e₂ : ℝ}
+    (hbend : ∀ θ : ℝ, κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ∧
+      bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ≤ κ_max)
+    {h : ℝ → ℝ → ℝ → ℝ} (hhc : Continuous fun p : ℝ × ℝ × ℝ => h p.1 p.2.1 p.2.2) {Mh : ℝ}
+    (hhb : ∀ w₁ w₂ l : ℝ, |h w₁ w₂ l| ≤ Mh) (i : Fin 6) (u₁₁ u₂₂ u₁₂ : ℂ) :
+    ∑ j, lamSym F a₁ a₂ b S χ ξ e₁ e₂ h i j * tanVec u₁₁ u₂₂ u₁₂ j =
+      ∫ θ in (0 : ℝ)..(2 * Real.pi),
+        ((chiMoment F S χ (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) : ℝ) : ℂ) *
+          (starRingEnd ℂ (lamRayFactor F a₁ a₂ b ξ e₁ e₂ θ (h (Real.cos θ) (Real.sin θ)) i) *
+            (parabolicGaussFactor F (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) ξ
+              (e₁ * Real.cos θ + e₂ * Real.sin θ) 0 * tanEval θ u₁₁ u₂₂ u₁₂)) := by
+  have hbc : Continuous (fun θ : ℝ => bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) := by
+    unfold bendForm; fun_prop
+  have hchi_c : Continuous (fun θ : ℝ => chiMoment F S χ
+      (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ))) := by
+    have h2ne : ∀ p : ℝ × ℝ, 2 * bendForm a₁ a₂ b (Real.cos p.1) (Real.sin p.1) ≠ 0 :=
+      fun p => mul_ne_zero two_ne_zero (lt_of_lt_of_le hκmin (hbend p.1).1).ne'
+    have hjoint : Continuous (fun p : ℝ × ℝ =>
+        χ p.2 ^ 2 *
+          Real.exp (F * p.2 ^ 2 / (2 * bendForm a₁ a₂ b (Real.cos p.1) (Real.sin p.1)))) :=
+      ((hχ.comp continuous_snd).pow 2).mul (Real.continuous_exp.comp
+        ((continuous_const.mul (continuous_snd.pow 2)).div
+          (continuous_const.mul (hbc.comp continuous_fst)) h2ne))
+    exact intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' hjoint (-S) S
+  -- measurability of the row factor in `θ`
+  have hΨm : StronglyMeasurable
+      (fun θ => lamRayFactor F a₁ a₂ b ξ e₁ e₂ θ (h (Real.cos θ) (Real.sin θ)) i) := by
+    have hh : Continuous fun p : ℝ × ℝ => h (Real.cos p.1) (Real.sin p.1)
+        (2 * bendForm a₁ a₂ b (Real.cos p.1) (Real.sin p.1) * p.2) :=
+      hhc.comp (by simp only [bendForm]; fun_prop : Continuous fun p : ℝ × ℝ => (Real.cos p.1,
+        Real.sin p.1, 2 * bendForm a₁ a₂ b (Real.cos p.1) (Real.sin p.1) * p.2))
+    have hG : Continuous (fun p : ℝ × ℝ => ((h (Real.cos p.1) (Real.sin p.1)
+        (2 * bendForm a₁ a₂ b (Real.cos p.1) (Real.sin p.1) * p.2) : ℝ) : ℂ) *
+        (parabolicTensorVec a₁ a₂ b 0 p.1 p.2 i *
+          parabolicGaussKernel F (bendForm a₁ a₂ b (Real.cos p.1) (Real.sin p.1)) ξ
+            (e₁ * Real.cos p.1 + e₂ * Real.sin p.1) 0 p.2)) := by
+      refine (Complex.continuous_ofReal.comp hh).mul (Continuous.mul ?_ ?_)
+      · fin_cases i <;> simp only [parabolicTensorVec, bendForm] <;> fun_prop
+      · unfold parabolicGaussKernel bendForm; fun_prop
+    exact hG.stronglyMeasurable.integral_prod_right'
+  have hΦm : ∀ j, Measurable (fun θ => rayFactor F a₁ a₂ b ξ e₁ e₂ θ j) := by
+    intro j
+    unfold rayFactor parabolicGaussFactor
+    fin_cases j <;> simp only [rayVec, bendForm] <;> fun_prop
+  -- uniform bounds
+  set Mχ : ℝ := Real.exp (F * S ^ 2 / (2 * κ_min)) * (∫ lam in (-S)..S, χ lam ^ 2)
+  set MΨ : ℝ := Mh * (2 * (1 + 4 * κ_max ^ 2) * (1 + 4 / (F * κ_min)) ^ 2) *
+    Real.sqrt (Real.pi / (F * κ_min / 2))
+  set MΦ : ℝ := Real.sqrt (Real.pi / (κ_min * ‖zParam F ξ‖)) *
+    Real.sqrt (4 + 8 * (κ_max / F) ^ 2 + 6) * (1 + 1 / (F / (8 * κ_max)))
+  have hint : ∀ j, IntervalIntegrable (fun θ =>
+      ((chiMoment F S χ (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) : ℝ) : ℂ) *
+        (starRingEnd ℂ (lamRayFactor F a₁ a₂ b ξ e₁ e₂ θ (h (Real.cos θ) (Real.sin θ)) i) *
+          rayFactor F a₁ a₂ b ξ e₁ e₂ θ j)) volume 0 (2 * Real.pi) := by
+    intro j
+    rw [intervalIntegrable_iff_integrableOn_Ioc_of_le (by positivity)]
+    refine Integrable.mono' (integrable_const (Mχ * (MΨ * MΦ))) ?_ (.of_forall fun θ => ?_)
+    · exact ((Complex.continuous_ofReal.comp hchi_c).aestronglyMeasurable).mul
+        ((Complex.continuous_conj.comp_aestronglyMeasurable hΨm.aestronglyMeasurable).mul
+          (hΦm j).aestronglyMeasurable)
+    · obtain ⟨hlo, hhi⟩ := hbend θ
+      have hchi := chiMoment_bounds hF hκmin hS hlo hhi hχ
+      rw [norm_mul, norm_mul, Complex.norm_conj, Complex.norm_real, Real.norm_eq_abs,
+        abs_of_nonneg hchi.1]
+      have hΨ := norm_lamRayFactor_le_const (ξ := ξ) (e₁ := e₁) (e₂ := e₂) hF hκmin hlo hhi
+        (hθ := h (Real.cos θ) (Real.sin θ)) (fun x => hhb _ _ x) i
+      have hΦ := norm_rayFactor_le_const (ξ := ξ) (e₁ := e₁) (e₂ := e₂) hF hκmin hlo hhi j
+      have hMh : 0 ≤ Mh := (abs_nonneg _).trans (hhb 0 0 0)
+      have hMΨ : 0 ≤ MΨ := by positivity
+      exact mul_le_mul hchi.2 (mul_le_mul hΨ hΦ (norm_nonneg _) hMΨ) (by positivity)
+        (hchi.1.trans hchi.2)
+  unfold lamSym
+  simp_rw [← intervalIntegral.integral_mul_const]
+  rw [← intervalIntegral.integral_finsetSum fun j _ => (hint j).mul_const _]
+  refine intervalIntegral.integral_congr fun θ _ => ?_
+  rw [← sum_rayFactor_tanVec, Finset.mul_sum, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  ring
+
 end MathlibExt.Analysis.Scattering.WeightedFrozenColumns3D
