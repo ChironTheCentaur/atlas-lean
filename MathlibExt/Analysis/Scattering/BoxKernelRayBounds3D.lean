@@ -15,11 +15,14 @@ box entry, a numerator `g(Z, Y) = |Z - Y|² (k^box - k^froz)(Z, Y)` that is `C¹
 diagonal, vanishes on it, is continuous along rays, has ray derivative `≤ ε e^{-cr}`, tends to `0`
 along rays, and has full gradient `‖Dg‖ ≤ B' e^{-(c/2)|Z - Y|}`.
 
-With the frozen model taken at the OUTPUT point's own data, the true box kernel factors as
-`k^box = K_{p(Z)} (1 + E)`, so `g = M · E` with `M = |Δ|² K_{p(Z)}(Δ)` (bounded, homogeneous of
-degree `0` at `Δ = 0`, Gaussian off it) and `E` the relative remainder, which is `O(x_j |Δ|)`
-(the paper answer in `HANDOFF_K2B4.md`, checked to third order symbolically in
-`kernel2box/k2b4/series_check.py`). This module proves the assembly step:
+With the frozen model `K_{p(Z)}` taken at the OUTPUT point's own data, write `g = M · E` with
+`M = |Δ|² G_{p(Z)}(Δ)` for a POSITIVE scalar Gaussian envelope `G` of the frozen kernel (bounded
+after the factor `|Δ|²`, homogeneous of degree `0` at `Δ = 0`) and, entry by entry,
+`E_ij = |Δ|² (k^box − K_{p(Z)})_ij / M`. Do not take `M` to be a frozen entry itself with a
+relative remainder: the `6 × 6` entries change sign and vanish on sets of directions, and the
+true kernel's zeros move, so `(k^box − K)/K` is unbounded there (review note E1, REVIEW_1746).
+In this absolute form `E` is `O(x_j |Δ|)` (the paper answer in `HANDOFF_K2B4.md`, checked to third
+order symbolically in `kernel2box/k2b4/series_check.py`). This module proves the assembly step:
 
 * `ray_bounds_of_factor` (headline): bounds `|M| w ≤ A e^{-2c d}`,
   `‖DM‖ w ≤ A e^{-2c d} (1 + d⁻¹)`, `|E| ≤ C x d w`, `‖DE‖ ≤ C x w` (`d = |Z - Y|`, `w` the
@@ -149,7 +152,8 @@ theorem norm_fderiv_numer_le {M E w : E3 × E3 → ℝ} {A C x c : ℝ} (hC : 0 
     _ = A * C * x * (d + 2) * e := by ring
 
 /-- **Ray bounds from the own-point factor form (K2B-4 assembly).** If the numerator is
-`M · E` with `M = |Δ|² K_{p(Z)}` and `E` the relative remainder of the own-point frozen model,
+`M · E` with `M = |Δ|² G_{p(Z)}` (`G` a positive Gaussian envelope of the own-point frozen
+kernel) and `E = |Δ|² (k^box − K_{p(Z)}) / M` the absolute remainder in units of `M`,
 and (`d = |Z - Y|`, `w` a weight absorbed by `M`)
 `|M| w ≤ A e^{-2cd}`, `‖DM‖ w ≤ A e^{-2cd} (1 + d⁻¹)`, `|E| ≤ C x d w`, `‖DE‖ ≤ C x w`,
 then `g = numer M E` meets every hypothesis of `curveShape_rate_C1` with
