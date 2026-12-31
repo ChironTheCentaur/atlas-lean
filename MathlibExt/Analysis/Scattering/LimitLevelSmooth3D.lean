@@ -89,7 +89,8 @@ theorem exists_global_flow {V : E → E} (hV : ContDiff ℝ ∞ V) (hVc : HasCom
   have hPL : ∀ x : E, IsPicardLindelof (fun _ => V) (tmin := -T) (tmax := T) ⟨0, hT0⟩ x a 0 L K :=
     fun x => IsPicardLindelof.of_time_independent
       (fun y _ => (hC y).trans (le_max_left _ _)) (hK.lipschitzOnWith)
-      (by simp [a, Tn]; exact le_of_eq rfl)
+      (le_of_eq (by simp only [a, Tn, sub_zero, sub_neg_eq_add, zero_add, max_self,
+        NNReal.coe_zero]; rfl))
   have hex := fun x => (hPL x).exists_eq_forall_mem_Icc_hasDerivWithinAt₀
   choose α hα0 hα using hex
   set θ : ℝ × E → E := fun p => α p.2 p.1
