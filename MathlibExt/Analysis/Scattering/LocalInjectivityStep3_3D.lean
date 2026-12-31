@@ -160,8 +160,10 @@ theorem pot_part (ch : ScatChart) (F r : ℝ) {ψ : E3 → ℝ} (hψ : ContDiff 
       fun z => ((1 - ψ z : ℝ) : ℂ) • p z - commT ch ψ v z) 2 μ ≤
       eLpNorm (ch.dsF F (w n) - p) 2 μ + ENNReal.ofReal (3 * A) * eLpNorm (w n - v) 2 μ := by
     intro n
-    have hDp : AEStronglyMeasurable (ch.dsF F (w n) - p) μ := (hDL n).aestronglyMeasurable.sub hpL.aestronglyMeasurable
-    have hwv : AEStronglyMeasurable (w n - v) μ := (hwL n).aestronglyMeasurable.sub hvL.aestronglyMeasurable
+    have hDp : AEStronglyMeasurable (ch.dsF F (w n) - p) μ :=
+      (hDL n).aestronglyMeasurable.sub hpL.aestronglyMeasurable
+    have hwv : AEStronglyMeasurable (w n - v) μ :=
+      (hwL n).aestronglyMeasurable.sub hvL.aestronglyMeasurable
     have heq : (ch.dsF F (fun y => ((1 - ψ y : ℝ) : ℂ) • w n y) -
         fun z => ((1 - ψ z : ℝ) : ℂ) • p z - commT ch ψ v z) =ᵐ[μ]
         (fun z => ((1 - ψ z : ℝ) : ℂ) • (ch.dsF F (w n) - p) z) - commT ch ψ (w n - v) := by
@@ -312,7 +314,7 @@ theorem step3_P_zero (F : ℝ) (hF : 0 < F) (D : BoxData c F)
     BoxData.div_cutoff D hψ (divF_solProj_eq_zero c F u) hPm.coeFn_toLp hbL.coeFn_toLp
   -- admissibility
   have hadm : P ∈ admSet c c.ch.region δ₀ := by
-    show ∀ᵐ z ∂μ, _
+    change ∀ᵐ z ∂μ, _
     filter_upwards [hPm.coeFn_toLp, hreg] with z h1 hz hnot
     rw [h1]
     have hx : δ₀ ≤ c.ch.x z := by
@@ -332,7 +334,8 @@ theorem step3_P_zero (F : ℝ) (hF : 0 < F) (D : BoxData c F)
   have hzero : ∀ z, fderiv ℝ ψ z = 0 → ∀ i, |fderiv ℝ ψ z (c.ch.frame z i)| ≤ 0 := fun z hd i => by
     simp [hd]
   have ha_le : ‖a‖ ≤ 3 * A * Real.sqrt M.toReal := by
-    refine norm_le_of_lintegral_le a h3A hMtop (lintegral_sq_le_indicator hSm ENNReal.ofReal_ne_top ?_)
+    refine norm_le_of_lintegral_le a h3A hMtop
+      (lintegral_sq_le_indicator hSm ENNReal.ofReal_ne_top ?_)
     filter_upwards [haL.coeFn_toLp, hreg] with z h1 hz
     rw [h1]
     by_cases hd : fderiv ℝ ψ z = 0
@@ -343,8 +346,10 @@ theorem step3_P_zero (F : ℝ) (hF : 0 < F) (D : BoxData c F)
       exact (enorm_sq_le_of_norm_le (norm_commT_le c.ch (hA z hz))).trans
         (by gcongr; exact le_self_add)
   have hb_le : ‖b‖ ≤ 3 * A * Real.sqrt M.toReal := by
-    refine norm_le_of_lintegral_le b h3A hMtop (lintegral_sq_le_indicator hSm ENNReal.ofReal_ne_top ?_)
-    filter_upwards [hbL.coeFn_toLp, hreg, Lp.coeFn_sub u g, hu1] with z h1 hz h6 h7
+    refine norm_le_of_lintegral_le b h3A hMtop
+      (lintegral_sq_le_indicator hSm ENNReal.ofReal_ne_top ?_)
+    filter_upwards [hbL.coeFn_toLp, hreg, Lp.coeFn_sub u g, hu1]
+      with z h1 hz h6 h7
     rw [h1]
     by_cases hd : fderiv ℝ ψ z = 0
     · have := norm_contrV_le (hzero z hd) ((g : E3 → Sym6) z)
