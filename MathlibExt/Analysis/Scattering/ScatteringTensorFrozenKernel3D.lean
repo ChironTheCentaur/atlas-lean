@@ -3063,11 +3063,13 @@ lemma volume_preserving_e3ToProd : MeasurePreserving e3ToProd volume volume := b
   refine (volume_preserving_piFinSuccAbove (fun _ : Fin 3 => ℝ) 0).trans ?_
   exact (MeasurePreserving.id volume).prod (volume_preserving_finTwoArrow ℝ)
 
-private lemma aestronglyMeasurable_frozenNormalKernel {F κ_min a₁ a₂ b S : ℝ}
+/-- `frozenNormalKernel` is (Borel) measurable: continuous off the axis `Δ_⊥ = 0`, `0` on it.
+(Strengthened from the former private a.e.-strong form, for the Schur kernels of W3c-4.) -/
+lemma frozenNormalKernel_measurable {F κ_min a₁ a₂ b S : ℝ}
     (hκmin : 0 < κ_min)
     (hbend : ∀ θ : ℝ, κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ))
     {χ : ℝ → ℝ} (hχ_cont : Continuous χ) (i j : Fin 6) :
-    AEStronglyMeasurable (frozenNormalKernel F a₁ a₂ b S χ i j) volume := by
+    Measurable (frozenNormalKernel F a₁ a₂ b S χ i j) := by
   have hopen : IsOpen {Δ : E3 | Δ 1 ^ 2 + Δ 2 ^ 2 ≠ 0} :=
     isOpen_ne_fun (by fun_prop : Continuous fun Δ : E3 => Δ 1 ^ 2 + Δ 2 ^ 2) continuous_const
   have hcont_on : ContinuousOn (frozenNormalKernel F a₁ a₂ b S χ i j)
@@ -3179,9 +3181,16 @@ private lemma aestronglyMeasurable_frozenNormalKernel {F κ_min a₁ a₂ b S : 
     ext Δ; by_cases h : Δ 1 ^ 2 + Δ 2 ^ 2 = 0
     · simp [frozenNormalKernel, h]
     · exact (Set.indicator_of_mem (show Δ ∈ {Δ : E3 | Δ 1 ^ 2 + Δ 2 ^ 2 ≠ 0} from h) _).symm
-  rw [hfn_eq]
-  exact (aestronglyMeasurable_indicator_iff hopen.measurableSet).2
-    (hcont_on.aestronglyMeasurable hopen.measurableSet)
+  classical
+  rw [hfn_eq, ← Set.piecewise_eq_indicator]
+  exact hcont_on.measurable_piecewise continuousOn_const hopen.measurableSet
+
+private lemma aestronglyMeasurable_frozenNormalKernel {F κ_min a₁ a₂ b S : ℝ}
+    (hκmin : 0 < κ_min)
+    (hbend : ∀ θ : ℝ, κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ))
+    {χ : ℝ → ℝ} (hχ_cont : Continuous χ) (i j : Fin 6) :
+    AEStronglyMeasurable (frozenNormalKernel F a₁ a₂ b S χ i j) volume :=
+  (frozenNormalKernel_measurable hκmin hbend hχ_cont i j).aestronglyMeasurable
 
 /-- **`L¹(ℝ³)` integrability of `frozenNormalKernel`**: `K_{ij} ∈ L¹(ℝ³)` for every `(i, j)`. -/
 theorem integrable_frozenNormalKernel

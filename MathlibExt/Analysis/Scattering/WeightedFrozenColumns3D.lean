@@ -411,7 +411,7 @@ theorem norm_lamRayFactor_le_const {F κ_min κ_max a₁ a₂ b ξ e₁ e₂ θ 
     ((integrable_exp_neg_mul_sq hc).const_mul _) (.of_forall fun s => ?_)).trans ?_
   · rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_comm Complex.I,
       Complex.norm_exp_ofReal_mul_I, mul_one]
-    exact abs_lamAmp_le hF hκmin hlo hhi (Real.abs_cos_le_one θ) (Real.abs_sin_le_one θ) hb i s
+    exact abs_lamAmp_le hF hκmin hlo hhi (Real.abs_cos_le_one θ) (Real.abs_sin_le_one θ) (hb _) i
   · rw [integral_const_mul, integral_gaussian]
 
 /-- The Gaussian factor is bounded uniformly in `θ`. -/
@@ -532,29 +532,33 @@ theorem frameVec_eq_tanVec (e₁ e₂ : ℝ) (k : ℕ) :
   fin_cases j <;> simp [frameVec, symTan, tanVec]
   ring
 
-/-- **W3c-3b capstone: the column-weighted launch symbol.** For a launch-speed weight `h` that is
-jointly continuous with `|h|, |∂_λ h| ≤ ε`, the frame column `E_k` (`k ≤ 2`, W6a's `u_k`) of the
+/-- **W3c-3b capstone: the column-weighted launch symbol, polynomially growing weight.** For a
+launch-speed weight `h` that is jointly continuous and bounded (`|h| ≤ Mh`, for integrability
+only) with `|h|, |∂_λ h| ≤ ε (1 + λ²)^p` (W5b-4's form), the frame column `E_k`
+(`k ≤ 2`, W6a's `u_k`) of the
 symbol satisfies `‖Σ_j lamSym_ij (E_k)_j‖ ≤ C ε ρ^{k/2} / ⟨ζ⟩`,
 `ρ = (F² + ξ²) / (F² + ξ² + |η|²)`. -/
-theorem norm_lamSym_frame_le {F κ_min κ_max S : ℝ} (hF : 0 < F) (hκmin : 0 < κ_min)
-    (hκle : κ_min ≤ κ_max) (hS : 0 < S) {χ : ℝ → ℝ} (hχ : Continuous χ) :
+theorem norm_lamSym_frame_le_pow {F κ_min κ_max S : ℝ} (hF : 0 < F) (hκmin : 0 < κ_min)
+    (hκle : κ_min ≤ κ_max) (hS : 0 < S) {χ : ℝ → ℝ} (hχ : Continuous χ) (p : ℕ) :
     ∃ C > 0, ∀ (a₁ a₂ b ξ e₁ e₂ : ℝ),
       (∀ θ : ℝ, κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ∧
         bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ≤ κ_max) →
       0 < e₁ ^ 2 + e₂ ^ 2 →
-      ∀ {h h' : ℝ → ℝ → ℝ → ℝ} {ε : ℝ},
+      ∀ {h h' : ℝ → ℝ → ℝ → ℝ} {ε Mh : ℝ},
         (Continuous fun p : ℝ × ℝ × ℝ => h p.1 p.2.1 p.2.2) →
         (∀ w₁ w₂ l : ℝ, HasDerivAt (h w₁ w₂) (h' w₁ w₂ l) l) →
-        (∀ w₁ w₂ l : ℝ, |h w₁ w₂ l| ≤ ε) → (∀ w₁ w₂ l : ℝ, |h' w₁ w₂ l| ≤ ε) →
+        (∀ w₁ w₂ l : ℝ, |h w₁ w₂ l| ≤ Mh) →
+        (∀ w₁ w₂ l : ℝ, |h w₁ w₂ l| ≤ ε * (1 + l ^ 2) ^ p) →
+        (∀ w₁ w₂ l : ℝ, |h' w₁ w₂ l| ≤ ε * (1 + l ^ 2) ^ p) →
         ∀ (i : Fin 6) {k : ℕ}, k ≤ 2 →
           ‖∑ j, lamSym F a₁ a₂ b S χ ξ e₁ e₂ h i j * frameVec e₁ e₂ k j‖ ≤
             C * ε * Real.sqrt ((F ^ 2 + ξ ^ 2) / (F ^ 2 + ξ ^ 2 + e₁ ^ 2 + e₂ ^ 2)) ^ k /
               Real.sqrt (F ^ 2 + ξ ^ 2 + e₁ ^ 2 + e₂ ^ 2) := by
-  obtain ⟨C₁, hC₁, hΨ⟩ := norm_lamRayFactor_le hF hκmin hκle
+  obtain ⟨C₁, hC₁, hΨ⟩ := norm_lamRayFactor_le_pow hF hκmin hκle p
   obtain ⟨C₂, hC₂, hcol⟩ := norm_colSym_le hF hκmin hκle hS hχ
   refine ⟨C₂ * C₁ * Real.sqrt 2, by positivity,
-    fun a₁ a₂ b ξ e₁ e₂ hbend hN2 h h' ε hhc hd hb hb' i k hk => ?_⟩
-  rw [frameVec_eq_tanVec, sum_lamSym_tanVec hF hκmin hS hχ hbend hhc hb i]
+    fun a₁ a₂ b ξ e₁ e₂ hbend hN2 h h' ε Mh hhc hd hMh hb hb' i k hk => ?_⟩
+  rw [frameVec_eq_tanVec, sum_lamSym_tanVec hF hκmin hS hχ hbend hhc hMh i]
   have hrow : ∀ θ : ℝ, ‖lamRayFactor F a₁ a₂ b ξ e₁ e₂ θ (h (Real.cos θ) (Real.sin θ)) i‖ ≤
       C₁ * ε / Real.sqrt ‖zParam F ξ‖ := fun θ =>
     hΨ a₁ a₂ b ξ e₁ e₂ θ (hbend θ).1 (hbend θ).2 (hθ := h (Real.cos θ) (Real.sin θ))
@@ -571,5 +575,26 @@ theorem norm_lamSym_frame_le {F κ_min κ_max S : ℝ} (hF : 0 < F) (hκmin : 0 
     exact norm_sum_rayVec_frameVec_le F a₁ a₂ b ξ e₁ e₂ θ hN2 hk
   refine (hcol a₁ a₂ b ξ e₁ e₂ hbend hN2 _ _ k hk (Real.sqrt_nonneg 2) hrow hcolθ).trans ?_
   apply le_of_eq; ring
+
+/-- **W3c-3b capstone** for a bounded weight (`p = 0` of `norm_lamSym_frame_le_pow`, `Mh = ε`):
+`‖Σ_j lamSym_ij (E_k)_j‖ ≤ C ε ρ^{k/2} / ⟨ζ⟩` for `|h|, |∂_λ h| ≤ ε`. -/
+theorem norm_lamSym_frame_le {F κ_min κ_max S : ℝ} (hF : 0 < F) (hκmin : 0 < κ_min)
+    (hκle : κ_min ≤ κ_max) (hS : 0 < S) {χ : ℝ → ℝ} (hχ : Continuous χ) :
+    ∃ C > 0, ∀ (a₁ a₂ b ξ e₁ e₂ : ℝ),
+      (∀ θ : ℝ, κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ∧
+        bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ≤ κ_max) →
+      0 < e₁ ^ 2 + e₂ ^ 2 →
+      ∀ {h h' : ℝ → ℝ → ℝ → ℝ} {ε : ℝ},
+        (Continuous fun p : ℝ × ℝ × ℝ => h p.1 p.2.1 p.2.2) →
+        (∀ w₁ w₂ l : ℝ, HasDerivAt (h w₁ w₂) (h' w₁ w₂ l) l) →
+        (∀ w₁ w₂ l : ℝ, |h w₁ w₂ l| ≤ ε) → (∀ w₁ w₂ l : ℝ, |h' w₁ w₂ l| ≤ ε) →
+        ∀ (i : Fin 6) {k : ℕ}, k ≤ 2 →
+          ‖∑ j, lamSym F a₁ a₂ b S χ ξ e₁ e₂ h i j * frameVec e₁ e₂ k j‖ ≤
+            C * ε * Real.sqrt ((F ^ 2 + ξ ^ 2) / (F ^ 2 + ξ ^ 2 + e₁ ^ 2 + e₂ ^ 2)) ^ k /
+              Real.sqrt (F ^ 2 + ξ ^ 2 + e₁ ^ 2 + e₂ ^ 2) := by
+  obtain ⟨C, hC, H⟩ := norm_lamSym_frame_le_pow hF hκmin hκle hS hχ 0
+  exact ⟨C, hC, fun a₁ a₂ b ξ e₁ e₂ hbend hN2 h h' ε hhc hd hb hb' i k hk =>
+    H a₁ a₂ b ξ e₁ e₂ hbend hN2 hhc hd hb (fun w₁ w₂ l => by simpa using hb w₁ w₂ l)
+      (fun w₁ w₂ l => by simpa using hb' w₁ w₂ l) i hk⟩
 
 end MathlibExt.Analysis.Scattering.WeightedFrozenColumns3D
