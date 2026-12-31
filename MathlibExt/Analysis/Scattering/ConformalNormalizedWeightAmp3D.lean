@@ -952,4 +952,131 @@ theorem abs_kernel_cap_le {lam cR C A : ℝ} (hA1 : ∀ (k : E3 × E3 → ℝ) (
 
 end Chart
 
+/-! ## Entries of the normalized amplitude -/
+
+section Entries
+
+theorem RateKernel.add {c A₁ A₂ : ℝ} {k₁ k₂ : E3 × E3 → ℝ} (h₁ : RateKernel c k₁ A₁)
+    (h₂ : RateKernel c k₂ A₂) : RateKernel c (fun p => k₁ p + k₂ p) (A₁ + A₂) := by
+  refine ⟨add_nonneg h₁.A_nonneg h₂.A_nonneg, fun p hp => (h₁.smooth p hp).add (h₂.smooth p hp),
+    fun p hp => ?_, fun p hp => ?_⟩
+  · refine (abs_add_le _ _).trans ?_
+    have := add_le_add (h₁.le p hp) (h₂.le p hp)
+    linarith
+  · have d₁ := (h₁.smooth p hp).differentiableAt one_ne_zero
+    have d₂ := (h₂.smooth p hp).differentiableAt one_ne_zero
+    rw [fderiv_fun_add d₁ d₂]
+    refine (norm_add_le _ _).trans ?_
+    have := add_le_add (h₁.le' p hp) (h₂.le' p hp)
+    linarith
+
+/-- The exact inverse exponential map of the flat metric. -/
+theorem smallInvExp_sub (x₁ : E3) : SmallInvExp x₁ (fun p : E3 × E3 => p.2 - p.1) := by
+  have e : (fun p : E3 × E3 => p.2 - p.1) =
+      ⇑(ContinuousLinearMap.snd ℝ E3 E3 - ContinuousLinearMap.fst ℝ E3 E3) := by
+    funext p; rfl
+  intro ε hε
+  refine ⟨1, one_pos, fun p _ _ => ⟨?_, ?_, ?_⟩⟩
+  · rw [e]; exact ContinuousLinearMap.contDiff _ |>.contDiffAt
+  · simp only [sub_self, norm_zero]; positivity
+  · rw [e, ContinuousLinearMap.fderiv, sub_self, norm_zero]; positivity
+
+/-- The `(i, j)` entry of the normalized amplitude minus the identity, between two values. -/
+noncomputable def gEnt (DΦ : E6 → ℝ → E6 →L[ℝ] E6) (R : ℝ) (x₁ : E3) (ρJ : ℝ) (w : E3 → E3)
+    (i j : Fin 3) (q : T3) : ℝ :=
+  w q.1 i * (nAmpCut DΦ R x₁ ρJ q (EuclideanSpace.single j 1) i - if i = j then 1 else 0) *
+    w q.2.1 j
+
+theorem inner_map_sub_inner (M : E3 →L[ℝ] E3) (a b : E3) :
+    ⟪a, M b⟫_ℝ - ⟪a, b⟫_ℝ =
+      ∑ i, ∑ j, a i * (M (EuclideanSpace.single j 1) i - if i = j then 1 else 0) * b j := by
+  have hb : b = ∑ j, b j • EuclideanSpace.single j (1 : ℝ) := by
+    ext i; simp [Pi.single_apply]
+  have h1 : ∀ i, M b i = ∑ j, M (EuclideanSpace.single j 1) i * b j := by
+    intro i; conv_lhs => rw [hb]
+    simp [map_sum, map_smul, mul_comm]
+  rw [PiLp.inner_apply, PiLp.inner_apply, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [h1 i]
+  simp only [RCLike.inner_apply, conj_trivial, mul_sub, sub_mul, Finset.sum_sub_distrib,
+    Finset.sum_mul, mul_ite, ite_mul, mul_one, mul_zero, zero_mul, Finset.sum_ite_eq,
+    Finset.mem_univ, ite_true]
+  congr 1
+  · exact Finset.sum_congr rfl fun j _ => by ring
+  · ring
+
+end Entries
+
+/-! ## The difference of the normalized forms, entry by entry -/
+
+section Diff
+
+variable {DΦ : E6 → ℝ → E6 →L[ℝ] E6} {R : ℝ} {x₁ : E3} {ρJ : ℝ} {w : E3 → E3} {m ρ : ℝ}
+
+theorem integral_sum_sum {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {F : Fin 3 → Fin 3 → α → ℝ} (hF : ∀ i j, Integrable (F i j) μ) :
+    ∫ x, ∑ i, ∑ j, F i j x ∂μ = ∑ i, ∑ j, ∫ x, F i j x ∂μ := by
+  rw [integral_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => hF i j]
+  exact Finset.sum_congr rfl fun i _ => integral_finsetSum _ fun j _ => hF i j
+
+theorem measurable_clm_apply {f : T3 → E3 →L[ℝ] E3} {g : T3 → E3} (hf : Measurable f)
+    (hg : Measurable g) : Measurable fun q => f q (g q) := by
+  have hc : Continuous fun p : (E3 →L[ℝ] E3) × E3 => p.1 p.2 := continuous_fst.clm_apply
+    continuous_snd
+  exact hc.measurable2 hf hg
+
+section
+variable (hwm : Measurable w) (hwb : ∀ z, ‖w z‖ ≤ m) (hwr : ∀ z, ρ < ‖z‖ → w z = 0)
+include hwm hwb hwr
+
+theorem lineFn_flat : LineFn (fun q : T3 => ⟪w q.1, w q.2.1⟫_ℝ) (m * m) ρ := by
+  refine ⟨?_, fun q => ?_, fun q hq => ?_⟩
+  · exact (hwm.comp measurable_fst).inner (hwm.comp (measurable_fst.comp measurable_snd))
+  · exact (abs_real_inner_le_norm _ _).trans (mul_le_mul (hwb _) (hwb _) (norm_nonneg _)
+      ((norm_nonneg _).trans (hwb 0)))
+  · rcases hq with hq | hq <;> simp [hwr _ hq]
+
+theorem lineFn_cut (hM : LaunchBlockSmooth DΦ R x₁ ρJ) {Cn : ℝ} (hCn0 : 0 ≤ Cn)
+    (hCn : ∀ q, ‖nAmpCut DΦ R x₁ ρJ q‖ ≤ Cn) :
+    LineFn (fun q : T3 => ⟪w q.1, nAmpCut DΦ R x₁ ρJ q (w q.2.1)⟫_ℝ) (m * (Cn * m)) ρ := by
+  have hm0 : 0 ≤ m := (norm_nonneg _).trans (hwb 0)
+  refine ⟨?_, fun q => ?_, fun q hq => ?_⟩
+  · exact (hwm.comp measurable_fst).inner (measurable_clm_apply (measurable_nAmpCut hM)
+      (hwm.comp (measurable_fst.comp measurable_snd)))
+  · refine (abs_real_inner_le_norm _ _).trans (mul_le_mul (hwb _) ?_ (norm_nonneg _) hm0)
+    exact (ContinuousLinearMap.le_opNorm _ _).trans (mul_le_mul (hCn _) (hwb _) (norm_nonneg _)
+      hCn0)
+  · rcases hq with hq | hq <;> simp [hwr _ hq]
+
+theorem lineFn_gEnt (hM : LaunchBlockSmooth DΦ R x₁ ρJ) {Cn : ℝ} (hCn0 : 0 ≤ Cn)
+    (hCn : ∀ q, ‖nAmpCut DΦ R x₁ ρJ q‖ ≤ Cn) (i j : Fin 3) :
+    LineFn (gEnt DΦ R x₁ ρJ w i j) (m * (Cn + 1) * m) ρ := by
+  have hm0 : 0 ≤ m := (norm_nonneg _).trans (hwb 0)
+  have hc : ∀ z k, |w z k| ≤ m := fun z k => by
+    rw [← Real.norm_eq_abs]; exact (PiLp.norm_apply_le _ _).trans (hwb z)
+  refine ⟨?_, fun q => ?_, fun q hq => ?_⟩
+  · have h1 : Measurable fun q : T3 => nAmpCut DΦ R x₁ ρJ q (EuclideanSpace.single j 1) :=
+      measurable_clm_apply (measurable_nAmpCut hM) measurable_const
+    have h2 : Measurable fun q : T3 => nAmpCut DΦ R x₁ ρJ q (EuclideanSpace.single j 1) i :=
+      (EuclideanSpace.proj (𝕜 := ℝ) i).continuous.measurable.comp h1
+    have h3 : ∀ k, Measurable fun z : E3 => w z k := fun k =>
+      (EuclideanSpace.proj (𝕜 := ℝ) k).continuous.measurable.comp hwm
+    exact (((h3 i).comp measurable_fst).mul (h2.sub_const _)).mul
+      ((h3 j).comp (measurable_fst.comp measurable_snd))
+  · have hM' : |nAmpCut DΦ R x₁ ρJ q (EuclideanSpace.single j 1) i -
+        (if i = j then 1 else 0)| ≤ Cn + 1 := by
+      refine (abs_sub _ _).trans (add_le_add ?_ ?_)
+      · rw [← Real.norm_eq_abs]
+        refine (PiLp.norm_apply_le _ _).trans ((ContinuousLinearMap.le_opNorm _ _).trans ?_)
+        simpa using hCn q
+      · split_ifs <;> simp
+    rw [gEnt, abs_mul, abs_mul]
+    exact mul_le_mul (mul_le_mul (hc _ _) hM' (abs_nonneg _) hm0) (hc _ _) (abs_nonneg _)
+      (by positivity)
+  · rcases hq with hq | hq <;> simp [gEnt, hwr _ hq]
+
+end
+
+end Diff
+
 end MathlibExt.Analysis.Scattering.ConformalNormalizedWeightAmp3D
