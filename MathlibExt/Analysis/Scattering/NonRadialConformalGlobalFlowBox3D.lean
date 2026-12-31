@@ -10,13 +10,13 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
-# Global Stereographic Flow-Box Bijection, Discharged 6D Non-Radial Santaló Formula & Equal Volume
+# Global Stereographic Flow Box, Conditional 6D Santaló Formula & Equal Volume
 
-Completes the non-radial `g₁`-side of the 3D global conformal boundary rigidity program on
-`B_R ⊂ ℝ³` (**Barrier Track B / `B2f-flowbox`**, stacked cleanly on `#1509` `B2e-exit`),
-directly addressing all 4 remaining `g₁`-side items and producing the exact equal-volume conclusion
-`riemVol3D lam₁ R = riemVol3D lam₀ R` matching `#1508`
-(`Croke-volume`'s `confVolume_eq_integral_sqrt`):
+The stereographic flow-box step on `B_R ⊂ ℝ³` (**Barrier Track B / `B2f-flowbox`**, stacked on
+`#1509` `B2e-exit`). The Santaló and equal-volume theorems below are **conditional**: they take a
+flow-box package for the flow (differentiability, injectivity, Jacobian, almost-everywhere coverage,
+measurable exit time) as hypotheses. The equal-volume theorem also assumes equal exit times. None of
+this is boundary rigidity.
 
 1. **Section 1 — Global Conformal Stereographic Boundary Chart & Exact `6 × 6` Flow-Box Jacobian:**
    - Constructs the single global `C^∞` conformal stereographic bijection
@@ -39,25 +39,30 @@ directly addressing all 4 remaining `g₁`-side items and producing the exact eq
      6D almost-everywhere coverage `stereoFlowBoxMap '' stereoTube =ᵐ[volume] unitCoball lam R`
      directly from `#1509`'s arbitrary-amplitude Morawetz strict convexity and backward escape.
 
-3. **Section 3 — Exact 6D Fubini Reduction & Discharged Non-Radial Conformal Santaló Volume
+3. **Section 3 — Exact 6D Fubini Reduction & Conditional Non-Radial Conformal Santaló Volume
    Formula:**
    - Constructs the measure-preserving coordinate split
      `splitPhase3D : Phase3D ≃ᵐ StereoBase5D × ℝ`.
-   - `nonradial_conformal_stereo_santalo_volume_3D`: discharges `hcov` in `#1507`, proving the exact
-     6D stereographic Santaló volume identity
+   - `nonradial_conformal_stereo_santalo_volume_3D`: reduces the 6D stereographic Santaló
+     volume identity
      `ENNReal.ofReal ((4 / 3) * π * riemVol3D lam R) = ∫⁻ w in stereoInwardBase R lam, ...`
-     with ZERO abstract coverage or measure hypotheses.
+     to the hypotheses `hΨ_d`, `hΨ_inj`, `hdet`, `hcov` and `hτ_meas`. The lemmas of Section 2
+     reduce injectivity and coverage further, but they are not applied in this theorem.
 
-4. **Section 4 — Equal Scattering Relations & Exit-Time Matching from `d_{g₁} = d_{g₀}` +
-   Non-Radial Equal-Volume Theorem (`riemVol3D lam₁ R = riemVol3D lam₀ R`):**
+4. **Section 4 — Conditional Scattering & Exit-Time Matching from `d_{g₁} = d_{g₀}` +
+   Conditional Equal-Volume Theorem (`riemVol3D lam₁ R = riemVol3D lam₀ R`):**
    - `conformal_equal_bdryDist_implies_equal_scattering_and_exitTime_3D`: combines `#1504`'s
      boundary determination (`f|_{S²_R} = 0`) + Gauss Lemma (`c₁'(0) = c₀'(0)`) + `#1507`'s
-     exit-time-to-length formula to derive identical initial covectors, identical exit points,
-     and equal exit times `τ₁ = τ₀` from `d_{g₁} = d_{g₀}` under simplicity of `g₁` and `g₀`.
+     exit-time-to-length formula. For one trajectory, under the assumed tangential matching `htan`
+     and with the minimizers `c₀`, `c₁` given, it gives equal initial covectors and the exit time
+     `τ₁` as a multiple of the boundary distance. The end points agree by the type of `c₀`.
    - `nonradial_conformal_equal_volume_from_equal_bdryDist_3D`: wires BOTH `g₁ = (1 + f) g₀` and
-     `g₀` onto the IDENTICAL `stereoInwardBase R lam₀` and IDENTICAL `stereoFluxWeight R lam₀`
-     (using `#1504` `f|_{S²_R} = 0`), concluding
-     `riemVol3D (fun z => (1 + f z) * n ‖z‖ ^ 2) R = riemVol3D (fun z => n ‖z‖ ^ 2) R`!
+     `g₀` onto the same `stereoInwardBase R lam₀` and the same `stereoFluxWeight R lam₀`
+     (using `#1504` `f|_{S²_R} = 0`). Given equal exit times `hτ_eq` and a flow-box package for both
+     metrics, it concludes
+     `riemVol3D (fun z => (1 + f z) * n ‖z‖ ^ 2) R = riemVol3D (fun z => n ‖z‖ ^ 2) R`. It does not
+     use the scattering theorem above. The equal boundary distances enter only through `f = 0` on
+     the sphere.
 
 5. **Section 5 — Concrete Strongly Curved 3D Witness (`quadIndex 1 10` on `B_1 ⊂ ℝ³`).**
 -/
@@ -437,8 +442,9 @@ noncomputable def stereoFlowBoxMap (R : ℝ) (Φ : Phase3D → ℝ → Phase3D) 
 
 /-- **CROWN JEWEL 1A — Arbitrary-Amplitude Global Stereographic Flow-Box Injectivity:**
 Whenever `Φ` satisfies the flow semigroup law and strict interior convexity (`‖(Φ q t).1‖ < R` on
-`(0, τ q)` — supplied unconditionally by `#1509` Morawetz!), `stereoFlowBoxMap R Φ` is strictly
-injective on the entire open inward stereographic tube `stereoTube R lam τ`! -/
+`(0, τ q)`), `stereoFlowBoxMap R Φ` is injective on the open inward stereographic tube
+`stereoTube R lam τ`. Both are hypotheses here; `#1509` proves strict convexity under a Herglotz
+condition on `λ`. -/
 theorem nonradial_conformal_stereoFlowBox_injOn_3D {R : ℝ}
     {lam : EuclideanSpace ℝ (Fin 3) → ℝ} {Φ : Phase3D → ℝ → Phase3D} {τ : Phase3D → ℝ}
     (hR : 0 < R)
@@ -768,12 +774,11 @@ theorem lintegral_stereoTube_eq_base_3D {R : ℝ}
   simp_rw [hinner]
   exact lintegral_indicator hW_meas _
 
-/-- **CROWN JEWEL 2 — Completely Discharged 6D Non-Radial Conformal Santaló Volume Formula:**
-Combines `#1507`'s `liouville_flowBox_unitCoball_volume_6D`, Section 1's
-`det_stereoFlowBox_jacobian_3D`,
-Section 2's global flow-box bijection (`InjOn` + `ae_eq`), and Section 3's exact Fubini split to
-prove the exact 6D Santaló volume identity on `B_R ⊂ ℝ³` with ZERO abstract coverage or
-measurability hypotheses! -/
+/-- **Conditional 6D Non-Radial Conformal Santaló Volume Formula.**
+Combines `#1507`'s `liouville_flowBox_unitCoball_volume_6D` with Section 3's exact Fubini split to
+get the 6D Santaló volume identity on `B_R ⊂ ℝ³`. It assumes the flow-box package for the flow:
+differentiability `hΨ_d`, injectivity `hΨ_inj`, the Jacobian `hdet`, almost-everywhere coverage
+`hcov`, and a measurable exit time `hτ_meas`. -/
 theorem nonradial_conformal_stereo_santalo_volume_3D {R : ℝ}
     {lam : EuclideanSpace ℝ (Fin 3) → ℝ} {Φ : Phase3D → ℝ → Phase3D}
     {DΨ : Phase3D → (Phase3D →L[ℝ] Phase3D)} {τ : Phase3D → ℝ}
@@ -797,18 +802,18 @@ theorem nonradial_conformal_stereo_santalo_volume_3D {R : ℝ}
 
 /-! ## Section 4: Equal Scattering Relations, Exit-Time Matching & Non-Radial Equal Volume -/
 
-/-- **CROWN JEWEL 3A — Equal Scattering Relations & Exit-Time Matching from `d_{g₁} = d_{g₀}`
-(Discharges Claude's Item 2):**
+/-- **Scattering & Exit-Time Matching along One Trajectory, from `d_{g₁} = d_{g₀}` and `htan`.**
+The tangential condition `htan` and the minimizers `c₀`, `c₁` are hypotheses; they are not derived
+from `hdist`.
 Given equal boundary distances `d_{g₁} = d_{g₀}` on `S²_R × S²_R`, if an inward `g₁`-Hamiltonian
 trajectory `(γ₁, p₁)` starting at `(x, p)` (`x ∈ S²_R`, `0 < ‖p‖`) exits at `y₁ ∈ S²_R` at time
 `τ₁ > 0` and minimizes `g₁`-distance (`riemBdryDist`) between `x` and `y₁`, and `c₀` is a
 minimizing `g₀`-geodesic from `x` to `y₁` satisfying `#1504`'s Gauss-lemma tangential variation
 condition `htan` (along the `[0, 1]` reparameterization of `γ₁`), then:
 1. `f x = 0` and `λ₁(x) = n(R)²`.
-2. The `g₀`-geodesic `c₀` (rescaled to `[0, τ₁]`) has the **EXACT SAME initial covector `p`** at
-   `t = 0` and exits at the **EXACT SAME exit point `y₁`** at time `τ₁`.
-3. Its exit time is determined identically by `radialBdryDist`:
-   `τ₁ = (n R / ‖p‖) * radialBdryDist n R x y₁`! -/
+2. The `g₀`-geodesic `c₀` (rescaled to `[0, τ₁]`) has the same initial covector `p` at `t = 0`. Its
+   end point is `y₁`, by the type of `c₀`.
+3. The exit time is given by `radialBdryDist`: `τ₁ = (n R / ‖p‖) * radialBdryDist n R x y₁`. -/
 theorem conformal_equal_bdryDist_implies_equal_scattering_and_exitTime_3D
     {R τ₁ : ℝ} {n : ℝ → ℝ} {f : EuclideanSpace ℝ (Fin 3) → ℝ}
     {gradLam₁ : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3)}
@@ -886,15 +891,16 @@ theorem conformal_equal_bdryDist_implies_equal_scattering_and_exitTime_3D
     hR hτ₁.le hn_c hn_pos hf_c hf_nn hdist hx hy hp0 hlam_pos hham hlam_d hmin₁_ham
   exact ⟨hfx, hp_match, c₀.end_eq, hτ_eq⟩
 
-/-- **CROWN JEWEL 3B — Non-Radial 3D Conformal Equal-Volume Theorem from Equal Boundary Distances
-(Wires BOTH `g₁` and `g₀` onto the IDENTICAL `(stereoInwardBase, stereoFluxWeight)` — Directly
-Discharging `#1508` `Croke-volume`'s `Vol(c² g₀) ≤ Vol(g₀)` Hypothesis!):**
+/-- **Conditional Equal-Volume Theorem.** Assumes equal boundary distances, equal exit times
+`hτ_eq`, and the flow-box package of `nonradial_conformal_stereo_santalo_volume_3D` for both
+metrics. The equal boundary distances are used only for `f = 0` on the sphere.
+
 Given equal boundary distances `d_{g₁} = d_{g₀}` on `S²_R × S²_R`, `#1504` forces `f|_{S²_R} = 0`,
 so `stereoInwardBase R lam₁ = stereoInwardBase R lam₀` AND
-`stereoFluxWeight R lam₁ = stereoFluxWeight R lam₀` IDENTICALLY! Applying Crown Jewel 2
-(`nonradial_conformal_stereo_santalo_volume_3D`) to BOTH `g₁` and `g₀` with equal exit times
-`τ₁ = τ₀` on `stereoInwardBase R lam₀` concludes:
-`riemVol3D (fun z => (1 + f z) * n ‖z‖ ^ 2) R = riemVol3D (fun z => n ‖z‖ ^ 2) R`! -/
+`stereoFluxWeight R lam₁ = stereoFluxWeight R lam₀`. Applying
+`nonradial_conformal_stereo_santalo_volume_3D` to both `g₁` and `g₀`, with the assumed equal exit
+times `τ₁ = τ₀` on `stereoInwardBase R lam₀`, concludes
+`riemVol3D (fun z => (1 + f z) * n ‖z‖ ^ 2) R = riemVol3D (fun z => n ‖z‖ ^ 2) R`. -/
 theorem nonradial_conformal_equal_volume_from_equal_bdryDist_3D
     {R : ℝ} {n : ℝ → ℝ} {f : EuclideanSpace ℝ (Fin 3) → ℝ}
     {Φ₁ Φ₀ : Phase3D → ℝ → Phase3D}
