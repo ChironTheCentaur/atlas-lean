@@ -109,6 +109,17 @@ structure TensorRigidityInputs (Kof : (ι → ℝ) → LocalInjectivity3D.ChartC
   /-- Differences of boundary-condition fields are admissible for unique continuation: owner
   "Prove uniform layer step". -/
   admSub : ∀ u w, bdry u → bdry w → adm (u - w)
+  /-- The weak `d^s` is additive a.e. (linearity of `Dom`): owner "Prove uniform layer step". -/
+  dsAdd : ∀ u w, ds (u + w) =ᵐ[μ] ds u + ds w
+  /-- The boundary condition is closed under addition: owner "Prove uniform layer step". -/
+  bdryAdd : ∀ u w, bdry u → bdry w → bdry (u + w)
+  /-- `0` meets the boundary condition: owner "Prove uniform layer step". -/
+  bdryZero : bdry 0
+  /-- The transform data survive subtracting a potential (`N` kills `dsF '' Dom`, B2): owners
+  "Prove local injectivity" (NormalKillsPot) and "Prove uniform layer step" (`nullF`). -/
+  nullSub : ∀ u σ, bdry u → nullF f σ → nullF (f - ds u) σ
+  /-- The top layer is empty (`x̃ < τ₁` on the shell): owner "Prove uniform layer step". -/
+  topEmpty : Omega xt τ₁ = ∅
 
 end Inputs
 
@@ -125,11 +136,9 @@ theorem isPotAE_zero_of_empty [Zero V] {μ : Measure X} {xt : X → ℝ} {ds : (
   ⟨Filter.Eventually.of_forall fun p hp => by rw [htop] at hp; exact absurd hp (notMem_empty p),
     h0⟩
 
-/-- **The end theorem (skeleton).** From the open inputs: if `d^s` is additive a.e., the
-boundary condition is closed under addition and holds for `0`, the transform data `nullF` is
-stable under subtracting potentials, the top layer `Ω_{τ₁}` is empty, and the transform vanishes
-on every layer below `τ₁`, then `f = d^s w` a.e. on `Ω_{τ₀}` with `w` meeting the boundary
-condition. -/
+/-- **The end theorem (skeleton).** From the open inputs: if the transform data of `f` vanish on
+every layer below `τ₁` (`I f = 0`), then `f = d^s w` a.e. on `Ω_{τ₀}` with `w` meeting the
+boundary condition. -/
 theorem global_tensor_rigidity {Kof : (ι → ℝ) → LocalInjectivity3D.ChartClass}
     {Bx : ∀ m, LocalInjectivity3D.BoxSystem (Kof m)}
     {Nt : ∀ m, LocalInjectivity3D.NormalOps (Kof m)} {μ : Measure X}
@@ -137,9 +146,7 @@ theorem global_tensor_rigidity {Kof : (ι → ℝ) → LocalInjectivity3D.ChartC
     {nullF : (X → W) → ℝ → Prop} {Col : ℝ → Set X} {τ₀ τ₁ : ℝ} {marg : P → ι → ℝ}
     {q : ℝ × B → P} {S : Set (ℝ × B)} {adm : (X → V) → Prop}
     (I : TensorRigidityInputs Kof Bx Nt μ xt ds bdry f nullF Col τ₀ τ₁ marg q S adm)
-    (hds : ∀ u w, ds (u + w) =ᵐ[μ] ds u + ds w) (hbdry : ∀ u w, bdry u → bdry w → bdry (u + w))
-    (hnullF : ∀ u σ, bdry u → nullF f σ → nullF (f - ds u) σ)
-    (h0 : bdry 0) (htop : Omega xt τ₁ = ∅) (hnull : ∀ σ, σ ≤ τ₁ → nullF f σ) :
+    (hnull : ∀ σ, σ ≤ τ₁ → nullF f σ) :
     ∃ w, bdry w ∧ ∀ᵐ p ∂μ, p ∈ Omega xt τ₀ → f p = ds w p := by
   -- rung 5d on every class, from its five named hypotheses; then the cap wrapper
   have hquant : TauChartFamily3D.QuantLocalInjIdx marg q S
@@ -150,9 +157,9 @@ theorem global_tensor_rigidity {Kof : (ι → ℝ) → LocalInjectivity3D.ChartC
     obtain ⟨η₀, hη₀, hη⟩ := I.capWrapper m hm hLI
     exact ⟨η₀, hη₀, fun η h1 h2 => hη η h1 h2⟩
   -- rungs 6a + 6b, a.e.: one class on `S`, the uniform step, strip from the empty top layer
-  obtain ⟨v, hv, -⟩ := TauChartFamily3D.uniform_layer_stripping_ae (μ := μ) I.compactS hds hbdry
-    hnullF I.tauCont I.tauPos hquant I.cutoff I.colSub I.admSub I.ucOnTau hnull
-    (isPotAE_zero_of_empty htop h0)
+  obtain ⟨v, hv, -⟩ := TauChartFamily3D.uniform_layer_stripping_ae (μ := μ) I.compactS I.dsAdd
+    I.bdryAdd I.nullSub I.tauCont I.tauPos hquant I.cutoff I.colSub I.admSub I.ucOnTau hnull
+    (isPotAE_zero_of_empty I.topEmpty I.bdryZero)
   exact ⟨v, hv.2, hv.1⟩
 
 end EndTheorem
