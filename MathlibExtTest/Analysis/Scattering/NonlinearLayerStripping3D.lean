@@ -7,6 +7,7 @@ Authors: ChironTheCentaur
 module
 
 import MathlibExt.Analysis.Scattering.NonlinearLayerStripping3D
+import MathlibExt.Analysis.Scattering.NonlinearBoundaryRigiditySkeleton3D
 import Mathlib
 
 open Set Filter Topology
@@ -224,5 +225,23 @@ theorem counterexample₂ :
     have := (uniqueDiffOn_Icc (by norm_num : (1 / 2 : ℝ) < 1) 1 ⟨by norm_num, le_rfl⟩).eq_deriv _
       hA' hB
     norm_num at this
+
+/-! ## Control: the convexity hypothesis is satisfiable (not `False`)
+
+The Euclidean metric with zero derivative satisfies `BoundaryStrictlyConvex` for every `R`: the
+geodesic acceleration is `0` and `‖v‖² = 1 > 0`. With the reviewer's opposite sign this fails. -/
+
+open MathlibExt.Analysis.Scattering.NonlinearBoundaryRigiditySkeleton3D
+  MathlibExt.Analysis.Scattering.OuterShellBoundaryRigidityConditional3D
+  MathlibExt.Analysis.Scattering.NonRadialMetricGeodesicVariation3D in
+theorem euclid_convex (R : ℝ) : BoundaryStrictlyConvex euclid3D (fun _ _ _ => 0) R := by
+  intro z v a _ _ hv ha
+  have ha0 : a = 0 := by
+    have h := ha a
+    simp only [euclid3D, koszulForm, zero_apply, mul_zero, sub_zero, add_zero] at h
+    exact inner_self_eq_zero.mp h
+  have hv' : inner ℝ v v = (1 : ℝ) := hv
+  rw [ha0, inner_zero_right, add_zero, ← real_inner_self_eq_norm_sq, hv']
+  exact one_pos
 
 end MathlibExtTest.NonlinearLayerStripping3D
