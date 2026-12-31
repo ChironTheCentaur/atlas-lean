@@ -11,7 +11,7 @@ public import MathlibExt.Analysis.Scattering.ThinCapShellInjectivity3D
 # Tests for `MathlibExt.Analysis.Scattering.ThinCapShellInjectivity3D`
 
 * Axiom guards for every theorem of the module.
-* `G`, the metric `(1 + x₀² / 50) |dx|²`: it meets every hypothesis on the metric in the pieces
+* `G`, the conformal metric `(1 + x₀² / 50) |dx|²`: it meets every hypothesis of the pieces
   (`smoothMetric_G`, `bounds_G`, `goodMetric_G`, `capChart_G`), and it is not flat (`not_flat_G`).
 * `H`, the metric `dx₀² + (1 + x₀² / 50) dx₁² + dx₂²`: it meets the hypotheses of the final theorem
   (`smoothMetric_H`, `bounds_H`, `shell_injective_H`), it is not a multiple of the Euclidean metric
