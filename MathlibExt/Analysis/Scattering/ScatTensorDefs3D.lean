@@ -37,8 +37,24 @@ Math. 136 (2018), arXiv:1410.5145) and G. Uhlmann, A. Vasy (Invent. Math. 205 (2
 * `inner_dsF_dsFAdj`: `∫ ⟪dsF v, u⟫ dμ_r = ∫ ⟪v, dsFAdj u⟫ dμ_r` for a test one-form `v` and a
   `C¹` tensor field `u` (integration by parts along the frame, with the weights `e^{±F/x}` and
   `x^{2r - 4}` kept explicit).
-* `AF_nonneg`, `AF_kills_potential_of_BF_zero`, `AF_eq_zero_iff`.
+* `AF_nonneg`, `AF_kills_potential_of_BF_zero`, `AF_eq_zero_iff`, for `AF = B† B + D M D†` with
+  `M` bounded and positive (`AF_flip_not_nonneg`: the control with the penalty sign flipped).
 * `solProj_idem`, `inner_solProj_dsF`.
+* `BF_modelFamily`, `dsF_modelChart`: on the model chart (`x = -1/z₀` on `z₀ < 0`, coordinate
+  frame, bend coefficients `(a₁, a₂, b)`, parabolic rays) `BF` is `frozenTensorXRay` and `dsF` is
+  `dScatCurvedOp` of `ScatteringTensorFrozenOp3D`, so the two definitions cannot drift apart.
+* `nonvacuity_witness`: a nonzero `dsF v`, `v` a test one-form, killed by the model `BF`.
+
+## Conventions and scope
+
+* `BF` takes `(z, lam, θ)`; the weight is `e^{F (1/x(γ t) - 1/x(z))}` (`e^{-F ΔX}` in box
+  coordinates); the cutoff `χ` enters only the normal form `BFform`, as in `frozenNormalForm`.
+* `AF` is stated for bounded operators between Hilbert spaces: `B`, `D` and the penalty `M` are
+  abstract there (in the application `M = ⟨D⟩⁻³` with Mathlib's `𝓕` and
+  `⟨ζ⟩ = √(F² + Σ (2π ν_k)²)`). Unbounded `dsF` and `BF` on `L2F` are not set up as operators here.
+* The chart's frame, connection coefficients and metric are data; nothing derives the frame or
+  `Γ` from the metric. The frozen limit of `dsFAdj` (`divScatCurvedOp` up to density-derivative
+  terms) is not proved here.
 
 ## References
 
@@ -51,7 +67,7 @@ Math. 136 (2018), arXiv:1410.5145) and G. Uhlmann, A. Vasy (Invent. Math. 205 (2
 @[expose] public section
 
 open MeasureTheory Set Filter Topology Real
-open scoped InnerProductSpace ComplexConjugate ContDiff ENNReal NNReal
+open scoped InnerProductSpace ComplexConjugate ContDiff ENNReal NNReal SchwartzMap
 
 noncomputable section
 
@@ -211,7 +227,8 @@ theorem integral_fderiv_mul_eq {V : E3 → E3} (hV : ContDiff ℝ 1 V) {f g : E3
           Vk k z * fderiv ℝ g z (e k) +
             ((fderiv ℝ (fun z => V z k) z (e k) : ℝ) : ℂ) * g z := fun k => by
         have hVd : DifferentiableAt ℝ (fun z => V z k) z :=
-          ((EuclideanSpace.proj (𝕜 := ℝ) k : E3 →L[ℝ] ℝ).contDiff.comp hV).differentiable one_ne_zero z
+          ((EuclideanSpace.proj (𝕜 := ℝ) k : E3 →L[ℝ] ℝ).contDiff.comp hV).differentiable
+            one_ne_zero z
         have hc : HasFDerivAt (Vk k)
             (Complex.ofRealCLM.comp (fderiv ℝ (fun z => V z k) z)) z :=
           Complex.ofRealCLM.hasFDerivAt.comp z hVd.hasFDerivAt
@@ -509,7 +526,8 @@ theorem inner_dsF_dsFAdj (F r : ℝ) {v : E3 → Vec3C} (hv : ch.IsTestField v) 
   rw [ch.integral_measureF r fun z hz => by simp [hdsF0 z hz],
     ch.integral_measureF r fun z hz => by simp [hv0 z hz]]
   simp_rw [hLp, hRp]
-  rw [integral_sub hsA hsG, integral_sub (f := fun z => -∑ i, ∑ j, B i j z) hsB.neg hsG, integral_neg]
+  rw [integral_sub hsA hsG, integral_sub (f := fun z => -∑ i, ∑ j, B i j z) hsB.neg hsG,
+    integral_neg]
   congr 1
   rw [integral_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => hiA i j,
     integral_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => hiB i j,
@@ -633,6 +651,16 @@ theorem AF_eq_zero_iff (B : H →L[ℂ] K) (D : L →L[ℂ] H) {M : L →L[ℂ] 
   by_contra hne
   linarith [hMs _ hne]
 
+/-- **Control.** With the penalty's sign flipped, `B† B - D M D†` is not nonnegative: on `ℂ`
+with `B = 0`, `D = M = 1` and `u = 1` the form is `-1`. -/
+theorem AF_flip_not_nonneg :
+    ¬ ∀ (B D M : ℂ →L[ℂ] ℂ), M.IsPositive → ∀ u : ℂ,
+      0 ≤ RCLike.re ⟪(B.adjoint ∘L B - D ∘L M ∘L D.adjoint) u, u⟫_ℂ := by
+  intro h
+  have h1 := h 0 1 1 ContinuousLinearMap.isPositive_one 1
+  simp at h1
+  norm_num at h1
+
 end AF
 
 /-! ## The model chart: the frozen operators of `ScatteringTensorFrozenOp3D`
@@ -722,7 +750,8 @@ def modelFamily (a₁ a₂ b : ℝ) (χ : ℝ → ℝ) : CurveFamily (modelChart
 
 /-- **`BF` on the model is the frozen transform** `frozenTensorXRay`. -/
 theorem BF_modelFamily (a₁ a₂ b F : ℝ) (χ : ℝ → ℝ) (u : E3 → Sym6) (z : E3) (lam θ : ℝ) :
-    (modelFamily a₁ a₂ b χ).BF F u z lam θ = frozenTensorXRay F a₁ a₂ b lam θ (fun i y => u y i) z := by
+    (modelFamily a₁ a₂ b χ).BF F u z lam θ =
+      frozenTensorXRay F a₁ a₂ b lam θ (fun i y => u y i) z := by
   unfold CurveFamily.BF frozenTensorXRay
   refine integral_congr_ae (Eventually.of_forall fun t => ?_)
   simp only [modelFamily]
@@ -772,7 +801,8 @@ theorem dsF_modelChart (a₁ a₂ b F : ℝ) {v : Fin 3 → E3 → ℂ} (hv : �
       rfl
   have h2 : ((√2 : ℝ) : ℂ) * ((√2 : ℝ) : ℂ) = 2 := by
     rw [← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]; norm_num
-  have h2' : ((√2 : ℝ) : ℂ) ≠ 0 := by exact_mod_cast (Real.sqrt_pos.2 (by norm_num : (0 : ℝ) < 2)).ne'
+  have h2' : ((√2 : ℝ) : ℂ) ≠ 0 := by
+    exact_mod_cast (Real.sqrt_pos.2 (by norm_num : (0 : ℝ) < 2)).ne'
   simp only [ScatChart.dsF, PiLp.smul_apply, smul_eq_mul, toSym6, ScatChart.dsym, hD,
     ScatChart.Γs]
   simp only [modelChart, modelΓ, bendMat, Fin.sum_univ_three]
@@ -780,6 +810,84 @@ theorem dsF_modelChart (a₁ a₂ b F : ℝ) {v : Fin 3 → E3 → ℂ} (hv : �
     rw [div_eq_div_iff h2' two_ne_zero]; linear_combination (-X) * h2
   fin_cases i <;> simp [symIdx, symCoef, dScatCurvedOp, hdiv] <;>
     simp only [div_neg, div_inv_eq_mul, Complex.exp_neg] <;> field_simp <;> ring
+
+/-! ## Non-vacuity: a nonzero potential that the model transform kills -/
+
+/-- The point `(-2, 0, 0)` of the model half-space. -/
+def witnessCenter : E3 := (-2 : ℝ) • EuclideanSpace.single (0 : Fin 3) (1 : ℝ)
+
+/-- A smooth bump at `witnessCenter`, equal to `1` near it and supported in the unit ball. -/
+def witnessBump : ContDiffBump witnessCenter := ⟨1 / 2, 1, by norm_num, by norm_num⟩
+
+/-- The bump, complex valued. -/
+def witnessφ (z : E3) : ℂ := ((witnessBump z : ℝ) : ℂ)
+
+/-- The witness one-form `(φ, 0, 0)`. -/
+def witnessV : Fin 3 → E3 → ℂ := ![witnessφ, 0, 0]
+
+lemma contDiff_witnessφ : ContDiff ℝ ∞ witnessφ :=
+  Complex.ofRealCLM.contDiff.comp witnessBump.contDiff
+
+lemma hasCompactSupport_witnessφ : HasCompactSupport witnessφ :=
+  witnessBump.hasCompactSupport.comp_left Complex.ofReal_zero
+
+lemma tsupport_witnessφ : tsupport witnessφ ⊆ {z : E3 | z 0 < 0} := by
+  have hsub : tsupport witnessφ ⊆ Metric.closedBall witnessCenter 1 := by
+    rw [← show witnessBump.rOut = 1 from rfl, ← witnessBump.tsupport_eq]
+    exact closure_mono fun z hz h => hz (by simp [witnessφ, h])
+  refine hsub.trans fun z hz => ?_
+  have h1 := (PiLp.norm_apply_le (z - witnessCenter) 0).trans (mem_closedBall_iff_norm.1 hz)
+  simp only [witnessCenter, PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul, Real.norm_eq_abs] at h1
+  simp at h1
+  change z 0 < 0
+  linarith [(abs_le.1 h1).2]
+
+lemma differentiable_witnessV (j : Fin 3) : Differentiable ℝ (witnessV j) := by
+  fin_cases j
+  · exact contDiff_witnessφ.differentiable (by simp)
+  · exact differentiable_const 0
+  · exact differentiable_const 0
+
+/-- The witness one-form as a field of `Vec3C`. -/
+def witnessField (y : E3) : Vec3C := WithLp.toLp 2 fun j => witnessV j y
+
+lemma witnessField_eq :
+    witnessField = fun y => witnessφ y • EuclideanSpace.single (0 : Fin 3) (1 : ℂ) := by
+  funext y; ext j; fin_cases j <;> simp [witnessField, witnessV]
+
+lemma isTestField_witnessField : (modelChart 1 1 0).IsTestField witnessField := by
+  rw [witnessField_eq]
+  exact ⟨contDiff_witnessφ.smul contDiff_const, hasCompactSupport_witnessφ.smul_right,
+    (tsupport_smul_subset_left _ _).trans tsupport_witnessφ⟩
+
+lemma dsF_witnessField_ne (F : ℝ) : (modelChart 1 1 0).dsF F witnessField ≠ 0 := by
+  intro h
+  have h1 := congrArg (fun f : E3 → Sym6 => f witnessCenter 1) h
+  rw [show witnessField = fun y => WithLp.toLp 2 fun j => witnessV j y from rfl,
+    dsF_modelChart 1 1 0 F differentiable_witnessV] at h1
+  have hc : witnessBump witnessCenter = 1 :=
+    witnessBump.one_of_mem_closedBall (Metric.mem_closedBall_self (by norm_num [witnessBump]))
+  simp [dScatCurvedOp, witnessV, witnessφ, coordDeriv, hc] at h1
+
+/-- **Non-vacuity witness.** On the model chart with bend `(1, 1, 0)` and `F > 0`, the test
+one-form `(φ, 0, 0)` (`φ` a bump in the half-space) has `dsF v ≠ 0`, and the model ray transform
+kills `dsF v` at every `(z, lam, θ)`. -/
+theorem nonvacuity_witness (F : ℝ) (hF : 0 < F) (χ : ℝ → ℝ) :
+    ∃ v, (modelChart 1 1 0).IsTestField v ∧ (modelChart 1 1 0).dsF F v ≠ 0 ∧
+      ∀ z lam θ, (modelFamily 1 1 0 χ).BF F ((modelChart 1 1 0).dsF F v) z lam θ = 0 := by
+  refine ⟨witnessField, isTestField_witnessField, dsF_witnessField_ne F, fun z lam θ => ?_⟩
+  rw [BF_modelFamily]
+  set vS : Fin 3 → 𝓢(E3, ℂ) :=
+    ![hasCompactSupport_witnessφ.toSchwartzMap contDiff_witnessφ, 0, 0] with hvS
+  have hv : (fun j => (vS j : E3 → ℂ)) = witnessV := by
+    funext j; fin_cases j <;> rfl
+  have hfun : (fun i y => (modelChart 1 1 0).dsF F witnessField y i) =
+      dScatCurvedOp F 1 1 0 (fun j => vS j) := by
+    funext i y
+    rw [hv]
+    exact dsF_modelChart 1 1 0 F differentiable_witnessV y i
+  rw [hfun]
+  exact frozenTensorXRay_dScatCurvedOp_eq_zero hF (by simp [bendForm]) vS z
 
 end Model
 
