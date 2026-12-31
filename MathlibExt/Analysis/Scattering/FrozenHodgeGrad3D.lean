@@ -14,9 +14,52 @@ public import MathlibExt.Analysis.Scattering.GaugeOpLocal3D
 /-!
 # Frozen Hodge split for the curved scattering 2-tensor gradient (tensor rigidity step 4f)
 
-PARTIAL — work in progress.
--/
+In box `j`'s linearised chart (`ℝ³`, Lebesgue measure, `#1677/#1689` conventions: `Sym⁶` basis,
+Mathlib `𝓕`, `⟨ζ⟩² = F² + Σ (2πν_k)²`), let `d_j = dScatCurvedOp F a₁ a₂ b` be the frozen
+curved scattering symmetric gradient (`∂₀ − F`, bend coupling `(2a₁, 2a₂, 2√2 b) v₀`) and
+`δ_j = divScatCurvedOp` its `L²`-adjoint. Their symbols at Mathlib frequency `ν` are
+`dHat F a₁ a₂ b ν` and `divHat F a₁ a₂ b ν = (dHat …)†`.
 
+## Main results
+
+Parameters are `Admissible K F a₁ a₂ b`: `0 < F`, `|a₁|, |a₂|, |b| ≤ K`, `12 K ≤ F`
+(`admissible_of_bend`: every point of `#1705`'s parameter set with `12 κ_max ≤ Flo`).
+
+* (H1) `dHat_lower`: `‖d̂(ν) a‖² ≥ ⟨ζ⟩²/8 · ‖a‖²` for every `ν`, i.e.
+  `σ_min(δ̂ d̂) ≥ c_H ⟨ζ⟩²`, `c_H = 1/8`. Route: the exact identity `two_norm_sq_principal`
+  `2‖ζ ⊙ a‖² = ⟨ζ⟩²‖a‖² + |⟪ζ, a⟫|²` (F-shifted complex `ζ`), the bend is order `0` and is
+  absorbed since `F ≥ 12 K`. `dHat_upper`: `‖d̂(ν) a‖² ≤ 3 ⟨ζ⟩² ‖a‖²`.
+* (H2) `pGrad = d̂ (δ̂ d̂)⁻¹ δ̂` pointwise (`pGrad_idem`, `inner_pGrad`, `divHat_sub_pGrad`,
+  `pGrad_dHat`), and on `L²(ℝ³; Sym⁶)`: `pGradL2 = 𝓕⁻¹ pGrad 𝓕` with `isIdempotentElem_pGradL2`,
+  `isSelfAdjoint_pGradL2` (an orthogonal projection), `pSolL2 = I − pGradL2`, `hodge_split`, and
+  `divHat_pSolL2_ae` / `divNegSq_pSolL2`: `δ_j P^sol_j w = 0`.
+* (H3) `norm_sq_pGradL2_le`: `‖P^grad_j w‖² ≤ 8 ‖δ_j w‖²_{H⁻¹_F}` for every `w ∈ L²`, with
+  `‖δ_j w‖²_{H⁻¹_F} := divNegSq = ∫ ‖δ̂(ν) ŵ(ν)‖² / ⟨ζ⟩²`; `norm_pGradL2_le`: `C_H = √8`.
+  (This beats the brief's `C_H = (sup|d̂|/⟨ζ⟩)/c_H = 8√3`: only `c_H` enters.)
+* (H4) all constants are absolute (`1/8`, `3`, `√8`); the only condition is `F ≥ 12 κ_max`.
+* H-zero `negSob1_mul_le` / `sqrt_negSob1_mul_le`: `‖c w‖_{H⁻¹_F} ≤ (‖c‖∞/F) ‖w‖_{L²}` in the
+  repo's `GaugeOpLocal3D.negSob1` (weight `⟨ζ⟩⁻²`, dual of `‖∇φ‖² + F²‖φ‖²`), for every
+  bounded measurable `c` and `w ∈ L¹ ∩ L²`.
+* H-first `sqrt_negSob1_errOp_le`: the first-order freezing error `(δ_j − δ_F)(φ_j u)` (4e-i's
+  `errOp`) with coefficient difference `|c| ≤ A·τ x_j R`, `|∂c| ≤ A₁`, `|d| ≤ A₂` has
+  `‖·‖_{H⁻¹_F} ≤ (15 A τ x_j R + 15 A₁/F + 4 A₂/F) ‖φ_j u‖`, from 4e-op-F's
+  `negSob1_errOp_le` (which goes through `negSob1_coeff_deriv_le`).
+* Control `dHat_lower_fails_F_zero`: at `F = 0` and bend `0` the symbol vanishes at `ν = 0`.
+
+## Scope
+
+Constant coefficients, `L²(ℝ³)` with Lebesgue measure (box `j`'s lin chart). `divNegSq` is stated
+on the Fourier side; its identification with `Σ_l negSob1 F ((δ_j w)_l)` for Schwartz `w` is not
+proved here. No mathematical novelty is claimed: the frozen Hodge decomposition is the
+solenoidal-gauge step of Stefanov–Uhlmann–Vasy.
+
+## References
+
+* P. Stefanov, G. Uhlmann, A. Vasy, *Inverting the local geodesic X-ray transform on tensors*,
+  J. Anal. Math. 136 (2018), 151–208.
+* P. Stefanov, G. Uhlmann, A. Vasy, *Local and global boundary rigidity and the geodesic X-ray
+  transform in the normal gauge*, Ann. of Math. 194 (2021), 1–95.
+-/
 @[expose] public noncomputable section
 
 namespace MathlibExt.Analysis.Scattering.FrozenHodgeGrad3D
@@ -391,6 +434,9 @@ theorem continuous_gramInv {K F a₁ a₂ b : ℝ} (hp : Admissible K F a₁ a�
     Continuous (gramInv F a₁ a₂ b) := by
   refine continuous_iff_continuousAt.mpr fun ν => ?_
   have hu := isUnit_gram hp ν
+  have : CompleteSpace (V3 →L[ℂ] V3) :=
+    ContinuousLinearMap.instCompleteSpace
+  have : HasSummableGeomSeries (V3 →L[ℂ] V3) := instHasSummableGeomSeriesOfCompleteSpace
   have h := NormedRing.inverse_continuousAt hu.unit
   rw [hu.unit_spec] at h
   exact h.comp (continuous_gram F a₁ a₂ b).continuousAt
@@ -625,7 +671,7 @@ theorem negSob1_mul_le {F C : ℝ} (hF : 0 < F) {c w : E3 → ℂ} (hc : AEStron
     rw [norm_mul]; exact mul_le_mul_of_nonneg_right (hcC x) (norm_nonneg _)
   have hm : AEStronglyMeasurable (fun x => c x * w x) := hc.mul h1.aestronglyMeasurable
   have i1 : Integrable fun x => c x * w x :=
-    (h1.const_mul C).mono' hm (.of_forall fun x => (hb x))
+    (h1.norm.const_mul C).mono' hm (.of_forall fun x => (hb x))
   have i2 : MemLp (fun x => c x * w x) 2 := h2.of_le_mul hm (.of_forall hb)
   refine (negSob1_le_l2' hF i1 i2).trans ?_
   have hw : Integrable fun x => ‖w x‖ ^ 2 := h2.integrable_norm_pow two_ne_zero
@@ -677,6 +723,26 @@ theorem sqrt_negSob1_errOp_le {F A A₁ A₂ t : ℝ} (hF : 0 < F) (hA : 0 ≤ A
   rw [← Real.sqrt_sq hS, ← Real.sqrt_mul (sq_nonneg _)]
   exact Real.sqrt_le_sqrt (h.trans (mul_le_mul_of_nonneg_right hK hN))
 
+/-- **H-first in the 4f-D shape** (`#1713`'s `HFirst` plus an `x_j/F` part): when the
+derivative and zero-order parts of the coefficient difference are `O(x_j)`
+(`|∂c| ≤ A₁ x_j`, `|d| ≤ A₂ x_j`), with `t = τ x_j R`,
+`‖(δ_j − δ_F)(φ_j u)_l‖_{H⁻¹_F} ≤ 15 A τ x_j R ‖φ_j u‖ + (15 A₁ + 4 A₂) x_j / F ‖φ_j u‖`. -/
+theorem sqrt_negSob1_errOp_le_split {F A A₁ A₂ τ x R : ℝ} (hF : 0 < F) (hA : 0 ≤ A)
+    (hA₁ : 0 ≤ A₁) (hA₂ : 0 ≤ A₂) (hτ : 0 ≤ τ) (hx : 0 ≤ x) (hR : 0 ≤ R)
+    (hc : ∀ j i k, ContDiff ℝ 1 (c j i k))
+    (hd : ∀ j i, Continuous (d j i)) (hu : ∀ i, ContDiff ℝ 1 (u i))
+    (hus : ∀ i, HasCompactSupport (u i))
+    (h₀ : ∀ j i k, ∀ y ∈ tsupport (u i), |c j i k y| ≤ A * (τ * x * R))
+    (h₁ : ∀ j i k, ∀ y ∈ tsupport (u i), |dphi (c j i k) k y| ≤ A₁ * x)
+    (h₂ : ∀ j i, ∀ y ∈ tsupport (u i), |d j i y| ≤ A₂ * x) (l : Fin 3) :
+    √(negSob1 F (errOp c d u l)) ≤
+      15 * A * τ * x * R * √(∑ i, ∫ y, ‖u i y‖ ^ 2) +
+        (15 * A₁ + 4 * A₂) * x / F * √(∑ i, ∫ y, ‖u i y‖ ^ 2) := by
+  have h := sqrt_negSob1_errOp_le hF hA (mul_nonneg hA₁ hx) (mul_nonneg hA₂ hx)
+    (by positivity : 0 ≤ τ * x * R) hc hd hu hus h₀ h₁ h₂ l
+  refine h.trans (le_of_eq ?_)
+  ring
+
 end NegSob
 
 /-! ## 9. (H4) Uniformity over the admissible set
@@ -700,12 +766,12 @@ theorem admissible_of_bend {Flo Fhi κ_min κ_max F a₁ a₂ b : ℝ} (hκ : 0 
 vanishes at `ν = 0`, so no lower bound `c ‖a‖² ≤ ‖d̂(0) a‖²` with `c > 0` holds (for any shifted
 weight `c = c_H F₀² > 0`). This is why `Admissible` asks `0 < F`. -/
 theorem dHat_zero_F_zero : dHat 0 0 0 0 0 = 0 := by
-  ext a i; fin_cases i <;> simp [dHat_apply, dScatCurved, zParam]
+  ext a i; fin_cases i <;> simp [dHat_apply, dScatCurved, zParam] <;> left <;> rfl
 
 theorem dHat_lower_fails_F_zero : ¬ ∃ c > 0, ∀ a : V3, c * ‖a‖ ^ 2 ≤ ‖dHat 0 0 0 0 0 a‖ ^ 2 := by
   rintro ⟨c, hc, h⟩
   have h1 := h (EuclideanSpace.single 0 1)
-  rw [dHat_zero_F_zero, ContinuousLinearMap.zero_apply, norm_zero, EuclideanSpace.norm_single,
+  rw [dHat_zero_F_zero, zero_apply, norm_zero, PiLp.norm_single,
     norm_one] at h1
   norm_num at h1; linarith
 
