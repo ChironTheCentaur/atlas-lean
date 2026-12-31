@@ -345,7 +345,8 @@ theorem frameFactors_eta_count (e₁ e₂ : ℝ) {k : ℕ} (hk : k ≤ 2) :
       (if frameSecond e₁ e₂ k = etaDir e₁ e₂ ∧ 1 ≤ k then 1 else 0) = k := by
   interval_cases k <;> simp [frameFirst, frameSecond]
 
-/-- K1: **the frame contraction is exact**: `Σ_j rayVec_j (E_k)_j = c_k (ω · e_η)^k (ω · e_⊥)^{2-k}`. -/
+/-- K1: **the frame contraction is exact**:
+`Σ_j rayVec_j (E_k)_j = c_k (ω · e_η)^k (ω · e_⊥)^{2-k}`. -/
 theorem sum_rayVec_frameVec (F a₁ a₂ b ξ e₁ e₂ θ : ℝ) {k : ℕ} (hk : k ≤ 2) :
     ∑ j, rayVec F a₁ a₂ b ξ e₁ e₂ θ j * frameVec e₁ e₂ k j =
       ((frameCoef k *
@@ -516,5 +517,58 @@ theorem sum_lamSym_tanVec {F κ_min κ_max S : ℝ} (hF : 0 < F) (hκmin : 0 < �
   rw [← sum_rayFactor_tanVec, Finset.mul_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ => ?_
   ring
+
+/-! ## Step 6: the capstone -/
+
+/-- The frame tensor in `tanVec` form. -/
+theorem frameVec_eq_tanVec (e₁ e₂ : ℝ) (k : ℕ) :
+    frameVec e₁ e₂ k =
+      tanVec (((frameCoef k * ((frameFirst e₁ e₂ k).1 * (frameSecond e₁ e₂ k).1)) : ℝ) : ℂ)
+        (((frameCoef k * ((frameFirst e₁ e₂ k).2 * (frameSecond e₁ e₂ k).2)) : ℝ) : ℂ)
+        (((frameCoef k * (((frameFirst e₁ e₂ k).1 * (frameSecond e₁ e₂ k).2 +
+          (frameFirst e₁ e₂ k).2 * (frameSecond e₁ e₂ k).1) / 2)) : ℝ) : ℂ) := by
+  funext j
+  fin_cases j <;> simp [frameVec, symTan, tanVec]
+  ring
+
+/-- **W3c-3b capstone: the column-weighted launch symbol.** For a launch-speed weight `h` that is
+jointly continuous with `|h|, |∂_λ h| ≤ ε`, the frame column `E_k` (`k ≤ 2`, W6a's `u_k`) of the
+symbol satisfies `‖Σ_j lamSym_ij (E_k)_j‖ ≤ C ε ρ^{k/2} / ⟨ζ⟩`,
+`ρ = (F² + ξ²) / (F² + ξ² + |η|²)`. -/
+theorem norm_lamSym_frame_le {F κ_min κ_max S : ℝ} (hF : 0 < F) (hκmin : 0 < κ_min)
+    (hκle : κ_min ≤ κ_max) (hS : 0 < S) {χ : ℝ → ℝ} (hχ : Continuous χ) :
+    ∃ C > 0, ∀ (a₁ a₂ b ξ e₁ e₂ : ℝ),
+      (∀ θ : ℝ, κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ∧
+        bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ≤ κ_max) →
+      0 < e₁ ^ 2 + e₂ ^ 2 →
+      ∀ {h h' : ℝ → ℝ → ℝ → ℝ} {ε : ℝ},
+        (Continuous fun p : ℝ × ℝ × ℝ => h p.1 p.2.1 p.2.2) →
+        (∀ w₁ w₂ l : ℝ, HasDerivAt (h w₁ w₂) (h' w₁ w₂ l) l) →
+        (∀ w₁ w₂ l : ℝ, |h w₁ w₂ l| ≤ ε) → (∀ w₁ w₂ l : ℝ, |h' w₁ w₂ l| ≤ ε) →
+        ∀ (i : Fin 6) {k : ℕ}, k ≤ 2 →
+          ‖∑ j, lamSym F a₁ a₂ b S χ ξ e₁ e₂ h i j * frameVec e₁ e₂ k j‖ ≤
+            C * ε * Real.sqrt ((F ^ 2 + ξ ^ 2) / (F ^ 2 + ξ ^ 2 + e₁ ^ 2 + e₂ ^ 2)) ^ k /
+              Real.sqrt (F ^ 2 + ξ ^ 2 + e₁ ^ 2 + e₂ ^ 2) := by
+  obtain ⟨C₁, hC₁, hΨ⟩ := norm_lamRayFactor_le hF hκmin hκle
+  obtain ⟨C₂, hC₂, hcol⟩ := norm_colSym_le hF hκmin hκle hS hχ
+  refine ⟨C₂ * C₁ * Real.sqrt 2, by positivity,
+    fun a₁ a₂ b ξ e₁ e₂ hbend hN2 h h' ε hhc hd hb hb' i k hk => ?_⟩
+  rw [frameVec_eq_tanVec, sum_lamSym_tanVec hF hκmin hS hχ hbend hhc hb i]
+  have hrow : ∀ θ : ℝ, ‖lamRayFactor F a₁ a₂ b ξ e₁ e₂ θ (h (Real.cos θ) (Real.sin θ)) i‖ ≤
+      C₁ * ε / Real.sqrt ‖zParam F ξ‖ := fun θ =>
+    hΨ a₁ a₂ b ξ e₁ e₂ θ (hbend θ).1 (hbend θ).2 (hθ := h (Real.cos θ) (Real.sin θ))
+      (hθ' := h' (Real.cos θ) (Real.sin θ)) (fun x => hd _ _ x) (fun x => hb _ _ x)
+      (fun x => hb' _ _ x) i
+  have hcolθ : ∀ θ : ℝ, ‖tanEval θ
+      (((frameCoef k * ((frameFirst e₁ e₂ k).1 * (frameSecond e₁ e₂ k).1)) : ℝ) : ℂ)
+      (((frameCoef k * ((frameFirst e₁ e₂ k).2 * (frameSecond e₁ e₂ k).2)) : ℝ) : ℂ)
+      (((frameCoef k * (((frameFirst e₁ e₂ k).1 * (frameSecond e₁ e₂ k).2 +
+        (frameFirst e₁ e₂ k).2 * (frameSecond e₁ e₂ k).1) / 2)) : ℝ) : ℂ)‖ ≤
+      Real.sqrt 2 * (|e₁ * Real.cos θ + e₂ * Real.sin θ| / Real.sqrt (e₁ ^ 2 + e₂ ^ 2)) ^ k := by
+    intro θ
+    rw [← sum_rayVec_tanVec F a₁ a₂ b ξ e₁ e₂ θ, ← frameVec_eq_tanVec]
+    exact norm_sum_rayVec_frameVec_le F a₁ a₂ b ξ e₁ e₂ θ hN2 hk
+  refine (hcol a₁ a₂ b ξ e₁ e₂ hbend hN2 _ _ k hk (Real.sqrt_nonneg 2) hrow hcolθ).trans ?_
+  apply le_of_eq; ring
 
 end MathlibExt.Analysis.Scattering.WeightedFrozenColumns3D
