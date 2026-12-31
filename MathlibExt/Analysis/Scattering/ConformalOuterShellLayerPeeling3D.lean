@@ -60,7 +60,7 @@ Croke.
   Invent. Math. 205 (2016), 83–120.
 * P. Stefanov, G. Uhlmann, A. Vasy, *Boundary rigidity with partial data*,
   J. Amer. Math. Soc. 29 (2016), 299–332.
-* C. B. Croke, *Rigidity and the distance function between boundary points*,
+* C. B. Croke, *Rigidity and the distance between boundary points*,
   J. Differential Geom. 33 (1991), 445–464.
 -/
 
