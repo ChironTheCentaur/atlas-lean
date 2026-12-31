@@ -12,79 +12,92 @@ import MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D
 open MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D
 
 /--
-info: 'MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D.ynorm_le_of_angle' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D.ynorm_le_of_angle'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms ynorm_le_of_angle
 
 /--
-info: 'MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D.fderiv_apply_eq_chrVec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D.fderiv_apply_eq_chrVec'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms fderiv_apply_eq_chrVec
 
 /--
-info: 'MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D.fderiv_apply_cov' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D.fderiv_apply_cov'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms fderiv_apply_cov
 
 /--
-info: 'MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D.polarCapChart_frame_compat' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D.polarCapChart_frame_compat'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms polarCapChart_frame_compat
 
 /--
-info: 'MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D.isCoframe_polarCapChart' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D.isCoframe_polarCapChart'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms isCoframe_polarCapChart
 
 /--
-info: 'MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D.contDiffOn_polarCoframe' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D.contDiffOn_polarCoframe'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms contDiffOn_polarCoframe
 
 /--
-info: 'MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D.angle_axis_eq_gnomAngle' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D.angle_axis_eq_gnomAngle'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms angle_axis_eq_gnomAngle
 
 /--
-info: 'MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D.tan_gnomAngle' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D.tan_gnomAngle'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms tan_gnomAngle
 
 /--
-info: 'MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D.abs_y_le_of_angle' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D.abs_y_le_of_angle'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms abs_y_le_of_angle
 
 /--
-info: 'MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D.xc_le_of_mem_region' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D.xc_le_of_mem_region'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms xc_le_of_mem_region
 
 /--
-info: 'MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D.y_sq_lt_of_mem_region' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D.y_sq_lt_of_mem_region'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms y_sq_lt_of_mem_region
 
 /--
-info: 'MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D.region_subset_box' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D.region_subset_box'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms region_subset_box
 
 /--
-info: 'MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D.witness_region_subset_box' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D.witness_region_subset_box'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms witness_region_subset_box
