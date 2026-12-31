@@ -251,4 +251,90 @@ theorem integrable_flat (hχ : SlopeCut χ S) (hx : ‖x₁‖ = ρ) (hd : 0 ≤
 
 end Flat
 
+section Components
+
+open MathlibExt.Analysis.Scattering.ThinCapAttDefs3D
+
+variable {d ρ η h : ℝ} {x₁ : E3} {N : ℕ}
+
+/-- A component of a vector cap function is a cap function. -/
+theorem capFn_component {F : E3 → Vec N} (hF : VCapFn x₁ d ρ η F) (i : Fin N) :
+    CapFn x₁ d ρ η fun z => F z i := by
+  obtain ⟨hFm, ⟨m, hm⟩, hF0⟩ := hF
+  refine ⟨(EuclideanSpace.proj (𝕜 := ℝ) i).continuous.measurable.comp hFm, ⟨m, fun z => ?_⟩,
+    fun z hz => by simp [hF0 z hz]⟩
+  have := PiLp.norm_apply_le (F z) i
+  rw [Real.norm_eq_abs] at this
+  exact this.trans (hm z)
+
+/-- A component of a smooth compactly supported test function. -/
+theorem component_test {φ : E3 → Vec N} (hφ : ContDiff ℝ ∞ φ) (hφc : HasCompactSupport φ)
+    (i : Fin N) :
+    ContDiff ℝ ∞ (fun z => φ z i) ∧ HasCompactSupport (fun z => φ z i) ∧
+      (∀ z, (φ z i) ^ 2 ≤ ‖φ z‖ ^ 2) ∧ ∀ z, ‖fderiv ℝ (fun z => φ z i) z‖ ^ 2 ≤ ‖fderiv ℝ φ z‖ ^ 2 := by
+  set L := EuclideanSpace.proj (𝕜 := ℝ) (ι := Fin N) i
+  have hL : (fun z => φ z i) = fun z => L (φ z) := rfl
+  refine ⟨by rw [hL]; exact L.contDiff.comp hφ, ?_, fun z => ?_, fun z => ?_⟩
+  · rw [hL]; exact hφc.comp_left (map_zero L)
+  · have := PiLp.norm_apply_le (φ z) i
+    rw [Real.norm_eq_abs] at this
+    rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) this 2
+  · have hd : HasFDerivAt φ (fderiv ℝ φ z) z :=
+      (hφ.differentiable (by simp)).differentiableAt.hasFDerivAt
+    have e : fderiv ℝ (fun z => φ z i) z = L.comp (fderiv ℝ φ z) := by
+      rw [hL]; exact (L.hasFDerivAt.comp z hd).fderiv
+    rw [e]
+    refine pow_le_pow_left₀ (norm_nonneg _) ?_ 2
+    calc ‖L.comp (fderiv ℝ φ z)‖ ≤ ‖L‖ * ‖fderiv ℝ φ z‖ := L.opNorm_comp_le _
+      _ ≤ 1 * ‖fderiv ℝ φ z‖ := by
+          gcongr
+          exact L.opNorm_le_bound zero_le_one fun x => by
+            rw [one_mul]
+            have := PiLp.norm_apply_le x i
+            simpa [L] using this
+      _ = _ := one_mul _
+
+/-- `e^{D/h} F φ` is integrable for a cap function `F` and a continuous `φ`. -/
+theorem integrable_exp_mul (hx : ‖x₁‖ = ρ) (hd : 0 ≤ d) (hh : 0 < h) {F : E3 → ℝ}
+    (hF : CapFn x₁ d ρ η F) {φ : E3 → ℝ} (hφ : Continuous φ) :
+    Integrable fun z => rexp (capDepth x₁ d ρ η z / h) * F z * φ z := by
+  obtain ⟨hFm, ⟨mF, hmF⟩, hF0⟩ := hF
+  obtain ⟨Cφ, hCφ⟩ := (isCompact_closedBall (0 : E3) ρ).exists_bound_of_continuousOn
+    hφ.continuousOn
+  have hmF0 : 0 ≤ mF := (abs_nonneg _).trans (hmF 0)
+  set B := rexp (((1 + d) * ρ) ^ 2 / h) * mF * |Cφ|
+  have hB0 : 0 ≤ B := by positivity
+  have hgi : Integrable ((Metric.closedBall (0 : E3) ρ).indicator fun _ => B) :=
+    (integrableOn_const (measure_closedBall_lt_top (x := (0 : E3)) (r := ρ)).ne).integrable_indicator
+      measurableSet_closedBall
+  have hDm : Measurable fun z => rexp (capDepth x₁ d ρ η z / h) := by
+    unfold capDepth; fun_prop
+  refine hgi.mono' ((hDm.mul hFm).mul hφ.measurable).aestronglyMeasurable
+    (Eventually.of_forall fun z => ?_)
+  by_cases hz : F z = 0
+  · rw [hz, mul_zero, zero_mul, norm_zero]
+    exact indicator_nonneg (fun _ _ => hB0) _
+  have hzL : z ∈ lensCap x₁ d ρ η := by_contra fun hc => hz (hF0 z hc)
+  have hzb : z ∈ Metric.closedBall (0 : E3) ρ := mem_closedBall_zero_iff.2 hzL.1
+  rw [indicator_of_mem hzb, Real.norm_eq_abs, abs_mul, abs_mul, abs_of_pos (Real.exp_pos _)]
+  have he : rexp (capDepth x₁ d ρ η z / h) ≤ rexp (((1 + d) * ρ) ^ 2 / h) := by
+    apply Real.exp_le_exp.2
+    rw [div_le_div_iff_of_pos_right hh, capDepth]
+    have h1 : ‖z + d • x₁‖ ≤ (1 + d) * ρ := by
+      calc ‖z + d • x₁‖ ≤ ‖z‖ + ‖d • x₁‖ := norm_add_le _ _
+        _ = ‖z‖ + d * ρ := by rw [norm_smul, Real.norm_of_nonneg hd, hx]
+        _ ≤ (1 + d) * ρ := by linarith [hzL.1]
+    have h2 : ‖z + d • x₁‖ ^ 2 ≤ ((1 + d) * ρ) ^ 2 :=
+      pow_le_pow_left₀ (norm_nonneg _) h1 2
+    nlinarith [sq_nonneg ((1 + d) * ρ - η)]
+  have hφz : |φ z| ≤ |Cφ| := by
+    have := hCφ z hzb; rw [Real.norm_eq_abs] at this; exact this.trans (le_abs_self _)
+  have hFz := hmF z
+  calc rexp (capDepth x₁ d ρ η z / h) * |F z| * |φ z|
+      ≤ rexp (((1 + d) * ρ) ^ 2 / h) * mF * |Cφ| := by
+        apply mul_le_mul (mul_le_mul he hFz (abs_nonneg _) (Real.exp_pos _).le) hφz
+          (abs_nonneg _) (by positivity)
+
+end Components
+
 end MathlibExt.Analysis.Scattering.ThinCapAttA6
