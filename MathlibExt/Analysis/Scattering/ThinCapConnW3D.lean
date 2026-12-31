@@ -492,7 +492,7 @@ theorem connW : ConnWStatement := by
   rw [hw] at hfr
   have hfd := hfr.comp_hasDerivAt t (hVd t ht)
   refine (hfd.hasDerivWithinAt.congr_of_mem (fun u hu => hinv u hu) ht).congr_deriv ?_
-  show _ = U (γ t, γ' t) (τ (γ t, γ' t)) ∘L A (γ t) (γ' t)
+  change _ = U (γ t, γ' t) (τ (γ t, γ' t)) ∘L A (γ t) (γ' t)
   rw [hinv t ht, ← hw, Ring.inverse_unit]
   simp only [neg_apply, ContinuousLinearMap.mulLeftRight_apply, neg_mul,
     mul_neg, neg_neg, mul_assoc, Units.mul_inv, mul_one]
