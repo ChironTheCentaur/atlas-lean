@@ -93,35 +93,35 @@ info: 'ODE.contDiffOn_solutions' depends on axioms: [propext, Classical.choice, 
 #print axioms ODE.contDiffOn_solutions
 
 /--
-info: 'MathlibExt.Analysis.Scattering.GeodesicFlowSmoothDependence3D.contDiffOn_christoffel_of_le' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
+info:
+'MathlibExt.Analysis.Scattering.GeodesicFlowSmoothDependence3D.contDiffOn_christoffel_of_le'
+ depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms contDiffOn_christoffel_of_le
 
 /--
-info: 'MathlibExt.Analysis.Scattering.GeodesicFlowSmoothDependence3D.contDiffOn_geodesicField_of_le' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
+info:
+'MathlibExt.Analysis.Scattering.GeodesicFlowSmoothDependence3D.contDiffOn_geodesicField_of_le'
+ depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms contDiffOn_geodesicField_of_le
 
 /--
-info: 'MathlibExt.Analysis.Scattering.GeodesicFlowSmoothDependence3D.contDiffOn_geodesic_flow_of_le' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
+info:
+'MathlibExt.Analysis.Scattering.GeodesicFlowSmoothDependence3D.contDiffOn_geodesic_flow_of_le'
+ depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms contDiffOn_geodesic_flow_of_le
 
 /--
-info: 'MathlibExt.Analysis.Scattering.GeodesicFlowSmoothDependence3D.contDiffOn_geodesic_flow_smooth' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
+info:
+'MathlibExt.Analysis.Scattering.GeodesicFlowSmoothDependence3D.contDiffOn_geodesic_flow_smooth'
+ depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms contDiffOn_geodesic_flow_smooth
 
 end MathlibExtTest.Analysis.Scattering.GeodesicFlowSmoothDependence3D
