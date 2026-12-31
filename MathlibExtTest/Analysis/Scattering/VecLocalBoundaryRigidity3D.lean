@@ -13,6 +13,7 @@ import MathlibExt.Analysis.Scattering.VecLocalBoundaryRigidity3D
 * Axiom guards on the headline and on the local pieces.
 * The local data are implied by the full lens data, so the local theorem specializes to a point
   of `S_R` under the hypotheses of `curvedVectorRigidity`.
+* A conformal factor that is not zero, vanishing near the ball, has the local data.
 * On the empty set the local data hold for every pair of metrics: this is why the theorem asks
   for a ball of positive radius.
 -/
@@ -115,3 +116,19 @@ example (g : Form3D) (Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ) (DΦ₂ : Weig
     (U : Set E3) (h : PerCapVanishing g Dg DΦ₂ r₀ R' r_c δ U) :
     LocalPerCapVanishing g Dg DΦ₂ r₀ R' r_c δ univ U :=
   LocalPerCapVanishing.univ_iff.2 h
+
+/-- The local data hold for a conformal factor that is not zero: `f = 1` off `B(p, 2)` and `0` on
+it leaves the lens data of the chords in `B̄(p, 1)` unchanged. -/
+example (g₁ : Form3D) (r₀ R : ℝ) (p : E3) :
+    ∃ f : E3 → ℝ, (∃ z, f z ≠ 0) ∧ LocalShellLensData g₁ (conformalChange f g₁) (metricDeriv g₁)
+      (metricDeriv (conformalChange f g₁)) r₀ R (closedBall p 1) := by
+  classical
+  refine ⟨fun z => if ‖z - p‖ < 2 then 0 else 1, ⟨p + (3 : ℝ) • EuclideanSpace.single 0 1, ?_⟩,
+    LocalShellLensData.of_conformal (U := ball p 2) isOpen_ball
+      (closedBall_subset_ball (by norm_num)) fun x hx => ?_⟩
+  · have : ‖p + (3 : ℝ) • EuclideanSpace.single (0 : Fin 3) (1 : ℝ) - p‖ = 3 := by
+      simp [norm_smul]
+    simp only [this]
+    norm_num
+  · rw [mem_ball, dist_eq_norm] at hx
+    simp [hx]

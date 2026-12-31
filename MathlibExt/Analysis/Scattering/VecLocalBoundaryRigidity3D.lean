@@ -40,6 +40,13 @@ At `r_c = R` and the one point `p`, the per-point step of `curvedVectorRigidity_
 `B(p, ε)`; then `v5_local` with `B = B̄(p, ε)`, whose data come from
 `chordTransform_grad_eq_zero_local`. This gives `∇f = 0` on a neighbourhood of `p` below `S_R`,
 and `f = 0` there by integrating along rays to `S_R`, where `f = 0`. No peeling is needed.
+
+## References
+
+* P. Stefanov, G. Uhlmann, A. Vasy, *Boundary rigidity with partial data*, J. Amer. Math. Soc. 29
+  (2016), 299-332.
+* G. Uhlmann, A. Vasy, *The inverse problem for the local geodesic ray transform*, Invent. Math.
+  205 (2016), 83-120.
 -/
 
 @[expose] public section

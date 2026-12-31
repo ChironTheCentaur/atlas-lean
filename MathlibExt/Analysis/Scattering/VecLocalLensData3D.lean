@@ -40,6 +40,7 @@ open MathlibExt.Analysis.Scattering.ConformalOuterShellLayerPeeling3D
 open MathlibExt.Analysis.Scattering.ConformalOuterShellLinearPeeling3D
 open MathlibExt.Analysis.Scattering.ShellLensDataExtend3D
 open MathlibExt.Analysis.Scattering.ThinCapTransferCover3D
+open MathlibExt.Analysis.Scattering.GeodesicFlowC2Dependence3D (metricDeriv)
 
 noncomputable section
 
@@ -58,6 +59,35 @@ theorem LocalShellLensData.of_same {g₁ g₂ : Form3D} {Dg₁ Dg₂ : E3 → E3
     {r₀ R : ℝ} (h : SameShellLensData g₁ g₂ Dg₁ Dg₂ r₀ R) (B : Set E3) :
     LocalShellLensData g₁ g₂ Dg₁ Dg₂ r₀ R B :=
   fun γ γ' γ'' T hγ h1 h2 _ => h γ γ' γ'' T hγ h1 h2
+
+/-- **Where the metrics agree, the local data hold.** If `g₂ = g₁` and `Dg₂ = Dg₁` on `B`, every
+chord of `S_R` lying in `B` is its own `g₂`-chord. -/
+theorem LocalShellLensData.of_eqOn {g₁ g₂ : Form3D} {Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ}
+    {r₀ R : ℝ} {B : Set E3} (hg : ∀ x ∈ B, g₂ x = g₁ x) (hDg : ∀ x ∈ B, Dg₂ x = Dg₁ x) :
+    LocalShellLensData g₁ g₂ Dg₁ Dg₂ r₀ R B := by
+  intro γ γ' γ'' T hγ _ _ hB
+  refine ⟨γ, γ', γ'', ⟨hγ.hτ, hγ.in_shell, hγ.hasDeriv_γ, hγ.hasDeriv_γ', fun t ht w => ?_,
+    fun t ht => ?_⟩, rfl, rfl, rfl, rfl⟩
+  · have h := hγ.ode t ht w
+    simp only [koszulForm] at h ⊢
+    rw [hg _ (hB t ht), hDg _ (hB t ht)]
+    exact h
+  · rw [hg _ (hB t ht)]
+    exact hγ.unit t ht
+
+/-- **A conformal factor that vanishes near `B` leaves the local data unchanged**, whatever it is
+elsewhere: `f = 0` on an open set `U ⊇ B` gives the local data of `g₁` and `e^{2f} g₁` on `B`. -/
+theorem LocalShellLensData.of_conformal {f : E3 → ℝ} {g₁ : Form3D} {r₀ R : ℝ} {B U : Set E3}
+    (hU : IsOpen U) (hBU : B ⊆ U) (hfU : ∀ x ∈ U, f x = 0) :
+    LocalShellLensData g₁ (conformalChange f g₁) (metricDeriv g₁)
+      (metricDeriv (conformalChange f g₁)) r₀ R B := by
+  have heq : ∀ x ∈ U, conformalChange f g₁ x = g₁ x := fun x hx => by
+    simp [conformalChange, hfU x hx]
+  refine LocalShellLensData.of_eqOn (fun x hx => heq x (hBU hx)) fun x hx => ?_
+  have hev : conformalChange f g₁ =ᶠ[𝓝 x] g₁ :=
+    Filter.eventuallyEq_of_mem (hU.mem_nhds (hBU hx)) fun y hy => heq y hy
+  funext a b
+  simp only [metricDeriv, hev.fderiv_eq]
 
 /-- A geodesic of the shell `r₀ ≤ ‖x‖ ≤ R` on `[a, b]` whose points with `‖·‖ < R` lie in a closed
 set `B` lies in `B`: strictly between its ends it is in `‖·‖ < R` (the parabola bound). -/
