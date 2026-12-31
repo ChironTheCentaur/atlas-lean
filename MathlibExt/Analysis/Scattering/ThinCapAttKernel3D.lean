@@ -7,6 +7,7 @@ module
 
 public import MathlibExt.Analysis.Scattering.ThinCapAttDefs3D
 public import MathlibExt.Analysis.Scattering.ChordCapFormKernel3D
+public import MathlibExt.Analysis.Scattering.ThinCapCurvedKernel3D
 
 /-!
 # The weighted cap form as a kernel form (`BR-13n`, piece `WA3`): chord velocities
@@ -341,5 +342,60 @@ theorem inner_eq_kernel_of_timeWeight (hF : IsGeodesicFamily g W C S δ T φ P)
       bwdTWeight Wh A (z, (ω : E3), s) * f (expMap g φ (z, s • unitLaunch g z ω)))]
 
 end TimeWeight
+
+section Amp
+
+open MathlibExt.Analysis.Scattering.ThinCapDefs3D
+
+/-- **Products of amplitudes.** If `J₁` has the bounds of `A4` about `1` and `J₂` about `a`, on
+`B(x₁, ρ)`, so does `J₁ J₂` about `a`, with constant `C₁(|a| + 2ρC₂) + C₂(1 + 2ρC₁)`. -/
+lemma ampBounds_mul {x₁ : E3} {ρ C₁ C₂ a : ℝ} {J₁ J₂ : E3 × E3 → ℝ} (hρ : 0 ≤ ρ) (hC₁ : 0 ≤ C₁)
+    (hC₂ : 0 ≤ C₂) (h₁ : AmpBounds x₁ ρ C₁ 1 J₁) (h₂ : AmpBounds x₁ ρ C₂ a J₂) :
+    AmpBounds x₁ ρ (C₁ * (|a| + 2 * ρ * C₂) + C₂ * (1 + 2 * ρ * C₁)) a (fun p => J₁ p * J₂ p) := by
+  have hd : ∀ p : E3 × E3, p.1 ∈ ball x₁ ρ → p.2 ∈ ball x₁ ρ → ‖p.2 - p.1‖ ≤ 2 * ρ :=
+    fun p h1 h2 => by
+      have := dist_triangle_right p.2 p.1 x₁
+      rw [mem_ball] at h1 h2
+      rw [← dist_eq_norm]; linarith
+  have hb₁ : ∀ p : E3 × E3, p.1 ∈ ball x₁ ρ → p.2 ∈ ball x₁ ρ → |J₁ p| ≤ 1 + 2 * ρ * C₁ :=
+    fun p h1 h2 => by
+      have h := h₁.sub_le p h1 h2
+      have := abs_sub_abs_le_abs_sub (J₁ p) 1
+      rw [abs_one] at this
+      nlinarith [hd p h1 h2]
+  have hb₂ : ∀ p : E3 × E3, p.1 ∈ ball x₁ ρ → p.2 ∈ ball x₁ ρ → |J₂ p| ≤ |a| + 2 * ρ * C₂ :=
+    fun p h1 h2 => by
+      have h := h₂.sub_le p h1 h2
+      have := abs_sub_abs_le_abs_sub (J₂ p) a
+      nlinarith [hd p h1 h2]
+  refine ⟨fun p h1 h2 hne => (h₁.smooth p h1 h2 hne).mul (h₂.smooth p h1 h2 hne),
+    fun p h1 h2 => ?_, fun p h1 h2 hne => ?_⟩
+  · have e : J₁ p * J₂ p - a = (J₁ p - 1) * J₂ p + (J₂ p - a) := by ring
+    rw [e]
+    have k1 := h₁.sub_le p h1 h2
+    have k2 := h₂.sub_le p h1 h2
+    have k3 := hb₂ p h1 h2
+    have hn := norm_nonneg (p.2 - p.1)
+    calc |(J₁ p - 1) * J₂ p + (J₂ p - a)| ≤ |J₁ p - 1| * |J₂ p| + |J₂ p - a| := by
+          rw [← abs_mul]; exact abs_add_le _ _
+      _ ≤ C₁ * ‖p.2 - p.1‖ * (|a| + 2 * ρ * C₂) + C₂ * ‖p.2 - p.1‖ := by
+          gcongr
+      _ ≤ _ := by nlinarith [mul_nonneg (mul_nonneg hρ hC₁) (mul_nonneg hC₂ hn)]
+  · have d1 := ((h₁.smooth p h1 h2 hne).differentiableAt one_ne_zero)
+    have d2 := ((h₂.smooth p h1 h2 hne).differentiableAt one_ne_zero)
+    rw [show (fun p => J₁ p * J₂ p) = J₁ * J₂ from rfl, fderiv_mul d1 d2]
+    calc ‖J₁ p • fderiv ℝ J₂ p + J₂ p • fderiv ℝ J₁ p‖
+        ≤ |J₁ p| * ‖fderiv ℝ J₂ p‖ + |J₂ p| * ‖fderiv ℝ J₁ p‖ := by
+          refine (norm_add_le _ _).trans ?_
+          rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs]
+      _ ≤ (1 + 2 * ρ * C₁) * C₂ + (|a| + 2 * ρ * C₂) * C₁ := by
+          gcongr
+          · exact hb₁ p h1 h2
+          · exact h₂.deriv_le p h1 h2 hne
+          · exact hb₂ p h1 h2
+          · exact h₁.deriv_le p h1 h2 hne
+      _ = _ := by ring
+
+end Amp
 
 end MathlibExt.Analysis.Scattering.ThinCapAttKernel3D
