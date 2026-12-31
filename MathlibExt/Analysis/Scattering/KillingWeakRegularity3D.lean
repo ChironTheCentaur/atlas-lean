@@ -24,7 +24,8 @@ Route (mollification, no ACL representatives and no Fubini along lines):
   `∫ ∂ₐψ G(b)(c) = -∫ ψ (Y(a,b,c) + Y(b,a,c) - Y(c,a,b))`, `Y(p,q,r) = G p (Γ q r) + w (∂ₚΓ q r)`,
   from the symmetry of `D²ψ` alone.
 * `weakSys_jet`: hence the 1-jet `J = (w, G)` solves the first-order system `∂ᵤ J = A u J`
-  weakly, with `A = kA Γ` continuous.
+  weakly, with `A = kA Γ` continuous; `weakSys_jet_on` and `continuousOn_kA` need `Γ` to be
+  `C¹` only on `U`, by a cutoff `exists_contDiff_eqOn` near each compact subset.
 * `WeakSys.uniqueContinuation`: **unique continuation for weak solutions of a first-order system
   with continuous coefficients.** For the mollified `Jε = ρε ⋆ J`, `∂ᵤ Jε = ρε ⋆ (A u J)`
   (`fderiv_mollify_apply`), so the commutator is at most `ω_A(ε) ‖u‖ (ρε ⋆ ‖J‖)`
@@ -799,6 +800,129 @@ theorem HasWeakGradOn.contDiff_one {w : E → V} {G : E → E →L[ℝ] V} {U : 
 end TestUpgrade
 
 
+section WeakCalculus
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V] {U : Set E}
+
+omit [MeasurableSpace E] [BorelSpace E] [CompleteSpace V] in
+/-- A field `C¹` on an open `U` agrees, on an open neighbourhood `V ⊆ U` of any compact `K ⊆ U`,
+with a field `C¹` on all of `E` (multiply by a smooth cutoff equal to `1` on `V`). -/
+theorem exists_contDiff_eqOn (hU : IsOpen U) {f : E → V} (hf : ContDiffOn ℝ 1 f U) {K : Set E}
+    (hK : IsCompact K) (hKU : K ⊆ U) :
+    ∃ O, IsOpen O ∧ K ⊆ O ∧ O ⊆ U ∧ ∃ f' : E → V, ContDiff ℝ 1 f' ∧ ∀ x ∈ O, f' x = f x := by
+  obtain ⟨O₁, hO₁o, hKO₁, hO₁U, -⟩ := exists_open_between_and_isCompact_closure hK hU hKU
+  obtain ⟨O, hOo, hKO, hOO₁, -⟩ := exists_open_between_and_isCompact_closure hK hO₁o hKO₁
+  obtain ⟨η, hη, -, hηs, hη1⟩ :=
+    exists_contDiff_support_eq_eq_one_iff (n := 1) hO₁o isClosed_closure hOO₁
+  refine ⟨O, hOo, hKO, (subset_closure.trans hOO₁).trans (subset_closure.trans hO₁U),
+    fun x => η x • f x, ?_, fun x hx => by simp [(hη1 x).1 (subset_closure hx)]⟩
+  refine contDiff_iff_contDiffAt.2 fun x => ?_
+  by_cases hx : x ∈ U
+  · exact hη.contDiffAt.smul (hf.contDiffAt (hU.mem_nhds hx))
+  · have hxt : x ∉ tsupport η := by
+      rw [tsupport, hηs]; exact fun h => hx (hO₁U h)
+    have h0 : (fun x => η x • f x) =ᶠ[𝓝 x] fun _ => 0 := by
+      filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hxt] with y hy
+      simp [hy]
+    exact contDiffAt_const.congr_of_eventuallyEq h0
+
+omit [CompleteSpace V] in
+/-- A continuous-on-`U` operator field applied to a locally integrable field. -/
+theorem locallyIntegrableOn_clm_continuousOn {W : Type*}
+    [NormedAddCommGroup W] [NormedSpace ℝ W] (hU : IsOpen U)
+    {M : E → V →L[ℝ] W} (hM : ContinuousOn M U) {g : E → V} (hg : LocallyIntegrableOn g U) :
+    LocallyIntegrableOn (fun x => M x (g x)) U := by
+  rw [locallyIntegrableOn_iff hU.isLocallyClosed] at hg ⊢
+  intro k hkU hk
+  have hgk := hg k hkU hk
+  obtain ⟨C, hC⟩ := hk.exists_bound_of_continuousOn (hM.mono hkU)
+  refine Integrable.mono' (hgk.norm.const_mul C) ?_ ?_
+  · exact (continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable
+      (((hM.mono hkU).aestronglyMeasurable hk.measurableSet).prodMk hgk.aestronglyMeasurable)
+  · refine (ae_restrict_iff' hk.measurableSet).2 (Eventually.of_forall fun x hx => ?_)
+    exact ((M x).le_opNorm _).trans (mul_le_mul_of_nonneg_right (hC x hx) (norm_nonneg _))
+
+omit [CompleteSpace V] in
+theorem HasWeakGradOn.congr {f : E → V} {g g' : E → E →L[ℝ] V} (h : HasWeakGradOn f g U)
+    (hgg : ∀ x ∈ U, g x = g' x) : HasWeakGradOn f g' U := by
+  intro ψ hψ hψc hψs u
+  rw [h ψ hψ hψc hψs u]
+  congr 1
+  refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+  by_cases hx : x ∈ U
+  · simp only [hgg x hx]
+  · simp [image_eq_zero_of_notMem_tsupport fun h => hx (hψs h)]
+
+omit [CompleteSpace V] in
+/-- Weak gradients add. -/
+theorem HasWeakGradOn.sum {ι : Type*} (s : Finset ι) {f : ι → E → V} {g : ι → E → E →L[ℝ] V}
+    (h : ∀ i ∈ s, HasWeakGradOn (f i) (g i) U) (hf : ∀ i ∈ s, LocallyIntegrableOn (f i) U)
+    (hg : ∀ i ∈ s, LocallyIntegrableOn (g i) U) :
+    HasWeakGradOn (fun x => ∑ i ∈ s, f i x) (fun x => ∑ i ∈ s, g i x) U := by
+  intro ψ hψ hψc hψs u
+  have hψ1 : ContDiff ℝ 1 ψ := hψ.of_le (by exact_mod_cast le_top)
+  have hdψ : Continuous fun x => fderiv ℝ ψ x u :=
+    (hψ1.continuous_fderiv one_ne_zero).clm_apply continuous_const
+  simp_rw [Finset.smul_sum, sum_apply, Finset.smul_sum]
+  rw [integral_finsetSum _ fun i hi => integrable_smul_of_tsupport hdψ
+      (hψc.fderiv_apply (𝕜 := ℝ) u) ((tsupport_fderiv_apply_subset ℝ u).trans hψs) (hf i hi),
+    integral_finsetSum _ fun i hi => integrable_smul_of_tsupport hψ1.continuous hψc hψs
+      (fun x hx => by
+        obtain ⟨t, ht, hi'⟩ := hg i hi x hx
+        exact ⟨t, ht, (ContinuousLinearMap.apply ℝ V u).integrable_comp hi'⟩),
+    ← Finset.sum_neg_distrib]
+  exact Finset.sum_congr rfl fun i hi => h i hi ψ hψ hψc hψs u
+
+omit [CompleteSpace V] in
+/-- **Weak product rule** with a real coefficient that is `C¹` on `U`:
+`∂(a f) = a ∂f + (∂a) f`. -/
+theorem HasWeakGradOn.smul_contDiffOn (hU : IsOpen U) {f : E → V} {g : E → E →L[ℝ] V}
+    (hfg : HasWeakGradOn f g U) (hf : LocallyIntegrableOn f U) (hg : LocallyIntegrableOn g U)
+    {a : E → ℝ} (ha : ContDiffOn ℝ 1 a U) :
+    HasWeakGradOn (fun x => a x • f x) (fun x => a x • g x + (fderiv ℝ a x).smulRight (f x)) U := by
+  intro ψ hψ hψc hψs u
+  obtain ⟨O, hOo, hKO, hOU, a', ha', hEq⟩ := exists_contDiff_eqOn hU ha hψc hψs
+  have hψ1 : ContDiff ℝ 1 ψ := hψ.of_le (by exact_mod_cast le_top)
+  have hd : ∀ x ∈ O, fderiv ℝ a' x = fderiv ℝ a x := fun x hx =>
+    Filter.EventuallyEq.fderiv_eq (Filter.eventually_of_mem (hOo.mem_nhds hx) hEq)
+  have hz : ∀ x, x ∉ O → ψ x = 0 ∧ fderiv ℝ ψ x = 0 := fun x hx =>
+    ⟨image_eq_zero_of_notMem_tsupport fun h => hx (hKO h),
+      fderiv_of_notMem_tsupport (𝕜 := ℝ) fun h => hx (hKO h)⟩
+  have e1 : (fun x => fderiv ℝ ψ x u • a x • f x) =
+      fun x => fderiv ℝ (fun y => ψ y * a' y) x u • f x - (ψ x * fderiv ℝ a' x u) • f x := by
+    funext x
+    rw [fderiv_fun_mul (hψ1.differentiable one_ne_zero x) (ha'.differentiable one_ne_zero x)]
+    by_cases hx : x ∈ O
+    · simp only [add_apply, smul_apply, smul_eq_mul, hEq x hx, smul_smul]
+      rw [← sub_smul]; congr 1; ring
+    · simp [(hz x hx).1, (hz x hx).2]
+  have e2 : (fun x => ψ x • (a x • g x + (fderiv ℝ a x).smulRight (f x)) u) =
+      fun x => (ψ x * a' x) • g x u + (ψ x * fderiv ℝ a' x u) • f x := by
+    funext x
+    by_cases hx : x ∈ O
+    · simp only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply, hEq x hx,
+        hd x hx, smul_add, smul_smul]
+    · simp [(hz x hx).1]
+  have hφ : ContDiff ℝ 1 fun y => ψ y * a' y := hψ1.mul ha'
+  have hφc : HasCompactSupport fun y => ψ y * a' y := hψc.mul_right
+  have hφs : tsupport (fun y => ψ y * a' y) ⊆ U := (tsupport_mul_subset_left).trans hψs
+  have h := hfg.contDiff_one hU hf hg hφ hφc hφs u
+  have hb : Continuous fun x => ψ x * fderiv ℝ a' x u :=
+    hψ1.continuous.mul ((ha'.continuous_fderiv one_ne_zero).clm_apply continuous_const)
+  have i1 : Integrable fun x => fderiv ℝ (fun y => ψ y * a' y) x u • f x :=
+    integrable_smul_of_tsupport ((hφ.continuous_fderiv one_ne_zero).clm_apply continuous_const)
+      (hφc.fderiv_apply (𝕜 := ℝ) u) ((tsupport_fderiv_apply_subset ℝ u).trans hφs) hf
+  have i2 : Integrable fun x => (ψ x * fderiv ℝ a' x u) • f x :=
+    integrable_smul_of_tsupport hb (hψc.mul_right) ((tsupport_mul_subset_left).trans hψs) hf
+  have i3 : Integrable fun x => (ψ x * a' x) • g x u :=
+    integrable_smul_of_tsupport hφ.continuous hφc hφs (fun x hx => by
+      obtain ⟨t, ht, hi'⟩ := hg x hx
+      exact ⟨t, ht, (ContinuousLinearMap.apply ℝ V u).integrable_comp hi'⟩)
+  rw [e1, e2, integral_sub i1 i2, integral_add i3 i2, h]
+  abel
+
+end WeakCalculus
+
 section Killing
 
 theorem locallyIntegrableOn_clm_comp {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
@@ -1167,12 +1291,57 @@ theorem weakSys_jet (hU : IsOpen U) (hwG : HasWeakGradOn w G U)
     simp only [kH_apply, kY]
     ring_nf
 
+omit [MeasurableSpace E] [BorelSpace E] in
+theorem kA_congr {Γ' : E → E →L[ℝ] E →L[ℝ] E} {x : E} (h1 : Γ' x = Γ x)
+    (h2 : fderiv ℝ Γ' x = fderiv ℝ Γ x) : kA Γ' x = kA Γ x := by
+  ext u p b c <;> simp [h1, h2]
+
+omit [MeasurableSpace E] [BorelSpace E] in
+theorem kA_eq_of_eqOn {Γ' : E → E →L[ℝ] E →L[ℝ] E} {V : Set E} (hV : IsOpen V)
+    (h : ∀ x ∈ V, Γ' x = Γ x) {x : E} (hx : x ∈ V) : kA Γ' x = kA Γ x :=
+  kA_congr (h x hx) (Filter.EventuallyEq.fderiv_eq
+    (Filter.eventually_of_mem (hV.mem_nhds hx) h))
+
+omit [MeasurableSpace E] [BorelSpace E] in
+theorem continuousOn_kA {U : Set E} (hU : IsOpen U) (hΓ : ContDiffOn ℝ 1 Γ U) :
+    ContinuousOn (kA Γ) U := by
+  intro x hx
+  obtain ⟨V, hVo, hxV, -, Γ', hΓ', hEq⟩ :=
+    exists_contDiff_eqOn hU hΓ isCompact_singleton (singleton_subset_iff.2 hx)
+  have hxV' : x ∈ V := hxV rfl
+  refine ((continuous_kA hΓ').continuousAt.congr ?_).continuousWithinAt
+  filter_upwards [hVo.mem_nhds hxV'] with y hy
+  exact kA_eq_of_eqOn hVo hEq hy
+
+/-- `weakSys_jet` with `Γ` only `C¹` on `U`. -/
+theorem weakSys_jet_on (hU : IsOpen U) (hwG : HasWeakGradOn w G U)
+    (hw : LocallyIntegrableOn w U) (hG : LocallyIntegrableOn G U) (hΓ : ContDiffOn ℝ 1 Γ U)
+    (hK : ∀ᵐ x ∂volume.restrict U, ∀ u v, G x u v + G x v u = 2 * w x (Γ x u v)) :
+    WeakSys (fun x => (w x, G x)) (kA Γ) U := by
+  intro ψ hψ hψc hψs u
+  obtain ⟨V, hVo, hKV, hVU, Γ', hΓ', hEq⟩ := exists_contDiff_eqOn hU hΓ hψc hψs
+  have hK' : ∀ᵐ x ∂volume.restrict V, ∀ u v, G x u v + G x v u = 2 * w x (Γ' x u v) := by
+    have h := ae_restrict_of_ae_restrict_of_subset hVU hK
+    rw [ae_restrict_iff' hVo.measurableSet] at h ⊢
+    filter_upwards [h] with x hx hxV
+    rw [hEq x hxV]
+    exact hx hxV
+  have hwG' : HasWeakGradOn w G V := fun φ h1 h2 h3 => hwG φ h1 h2 (h3.trans hVU)
+  rw [weakSys_jet hVo hwG' (hw.mono_set hVU) (hG.mono_set hVU) hΓ' hK' ψ hψ hψc hKV u]
+  congr 1
+  refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
+  by_cases hx : x ∈ V
+  · simp only [kA_eq_of_eqOn hVo hEq hx]
+  · have : ψ x = 0 := image_eq_zero_of_notMem_tsupport fun h => hx (hKV h)
+    simp [this]
+
 /-- **Unique continuation for weak Killing fields.** Let `U` be open and preconnected, `Γ` a
-`C¹` field, `w` locally integrable on `U` with a locally integrable weak gradient `G`
+field that is `C¹` on `U` (only there: a scattering connection is singular at `x = 0`),
+`w` locally integrable on `U` with a locally integrable weak gradient `G`
 (so `w ∈ W^{1,1}_loc(U)`; `H¹_loc` is a special case), and suppose the coordinate Killing
 equation `G u v + G v u = 2 w (Γ u v)` holds a.e. on `U`. If `w = 0` a.e. on a nonempty open
 `W ⊆ U`, then `w = 0` a.e. on `U`. -/
-theorem killing_weak_uniqueContinuation (hΓ : ContDiff ℝ 1 Γ) (hU : IsOpen U)
+theorem killing_weak_uniqueContinuation (hΓ : ContDiffOn ℝ 1 Γ U) (hU : IsOpen U)
     (hUc : IsPreconnected U) (hw : LocallyIntegrableOn w U) (hG : LocallyIntegrableOn G U)
     (hwG : HasWeakGradOn w G U)
     (hK : ∀ᵐ x ∂volume.restrict U, ∀ u v, G x u v + G x v u = 2 * w x (Γ x u v))
@@ -1204,8 +1373,8 @@ theorem killing_weak_uniqueContinuation (hΓ : ContDiff ℝ 1 Γ) (hU : IsOpen U
     rw [ae_restrict_iff' hWo.measurableSet]
     filter_upwards [hw0', hG0] with x h1 h2 hx
     simp [h1 hx, h2 hx]
-  have := (weakSys_jet hU hwG hw hG hΓ hK).uniqueContinuation hU hUc hJ
-    (continuous_kA hΓ).continuousOn hWo hWU hWne hJ0
+  have := (weakSys_jet_on hU hwG hw hG hΓ hK).uniqueContinuation hU hUc hJ
+    (continuousOn_kA hU hΓ) hWo hWU hWne hJ0
   filter_upwards [this] with x hx
   exact (Prod.mk_eq_zero.1 hx).1
 
@@ -1248,7 +1417,7 @@ theorem ctrl_weakGrad : HasWeakGradOn ctrlW (fun _ => 0) ctrlU := by
 `G = 0`, `ctrlW` satisfies every hypothesis of `killing_weak_uniqueContinuation` except
 preconnectedness, vanishes on `(0,1)`, and is not a.e. zero on the union. -/
 theorem killing_weak_uc_needs_connected :
-    ContDiff ℝ 1 (fun _ : ℝ => (0 : ℝ →L[ℝ] ℝ →L[ℝ] ℝ)) ∧ IsOpen ctrlU ∧
+    ContDiffOn ℝ 1 (fun _ : ℝ => (0 : ℝ →L[ℝ] ℝ →L[ℝ] ℝ)) ctrlU ∧ IsOpen ctrlU ∧
       LocallyIntegrableOn ctrlW ctrlU ∧
       LocallyIntegrableOn (fun _ : ℝ => (0 : ℝ →L[ℝ] ℝ →L[ℝ] ℂ)) ctrlU ∧
       HasWeakGradOn ctrlW (fun _ => 0) ctrlU ∧
@@ -1262,7 +1431,7 @@ theorem killing_weak_uc_needs_connected :
     refine LocallyIntegrable.locallyIntegrableOn ?_ _
     refine (Integrable.locallyIntegrable ?_)
     exact (integrableOn_const (by simp)).integrable_indicator measurableSet_Ioo
-  refine ⟨contDiff_const, isOpen_Ioo.union isOpen_Ioo, hloc,
+  refine ⟨contDiffOn_const, isOpen_Ioo.union isOpen_Ioo, hloc,
     (integrable_zero _ _ _).locallyIntegrable.locallyIntegrableOn _, ctrl_weakGrad,
     Eventually.of_forall fun x u v => by simp, isOpen_Ioo, subset_union_left,
     ⟨1 / 2, by norm_num, by norm_num⟩, ?_, ?_⟩
