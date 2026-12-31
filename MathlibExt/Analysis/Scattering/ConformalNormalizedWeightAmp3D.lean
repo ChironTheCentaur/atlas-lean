@@ -1129,4 +1129,68 @@ theorem nVecCapForm_sub_eq (hM : LaunchBlockSmooth DΦ R x₁ ρJ) (hwm : Measur
 
 end Diff
 
+/-! ## One entry as a two-sheet kernel -/
+
+section Sheet
+
+variable {DΦ : E6 → ℝ → E6 →L[ℝ] E6} {R : ℝ} {x₁ : E3} {ρJ : ℝ} {w : E3 → E3} {m ρ : ℝ}
+
+theorem abs_gaussCut_le {χ : ℝ → ℝ} (hχ : ∀ l, 0 ≤ χ l ∧ χ l ≤ 1) (l : ℝ) : |gaussCut χ l| ≤ 1 := by
+  rw [gaussCut, abs_mul, abs_of_pos (Real.exp_pos _), abs_of_nonneg (hχ l).1]
+  have h1 : Real.exp (-l ^ 2) ≤ 1 := Real.exp_le_one_iff.2 (by nlinarith [sq_nonneg l])
+  nlinarith [(hχ l).1, (hχ l).2, Real.exp_pos (-l ^ 2)]
+
+theorem gaussCut_neg {χ : ℝ → ℝ} (hχ : ∀ l, χ (-l) = χ l) (l : ℝ) :
+    gaussCut χ (-l) = gaussCut χ l := by
+  simp [gaussCut, hχ]
+
+theorem measurable_capWeight {χ : ℝ → ℝ} (hχ : Continuous χ) (x₀ : E3) (d h : ℝ) :
+    Measurable fun p : E3 × Dir => capWeight χ x₀ d h p.1 p.2 := by
+  have : Continuous fun p : E3 × Dir => capWeight χ x₀ d h p.1 p.2 := by
+    unfold capWeight gaussCut; fun_prop
+  exact this.measurable
+
+theorem slope_eq (x₁ : E3) (d h : ℝ) (z V : E3) :
+    inner ℝ (z + d • x₁) (nrm V) / √h = ThinCapDefs3D.slope x₁ d h z V := by
+  rw [ThinCapDefs3D.slope, nrm, real_inner_smul_right]
+  by_cases hV : ‖V‖ = 0
+  · simp [hV]
+  · field_simp
+
+/-- **One entry along all launches is a two-sheet kernel in the second point.** -/
+theorem entry_dir_eq (hM : LaunchBlockSmooth DΦ R x₁ ρJ) (hwm : Measurable w)
+    (hwb : ∀ z, ‖w z‖ ≤ m) (hwr : ∀ z, ρ < ‖z‖ → w z = 0) {χ : ℝ → ℝ} (hχ : Continuous χ)
+    (hχ1 : ∀ l, 0 ≤ χ l ∧ χ l ≤ 1) (d h : ℝ) (i j : Fin 3) (z : E3) :
+    ∫ ω : Dir, capWeight χ x₁ d h z ω *
+      (∫ t : ℝ, gEnt DΦ R x₁ ρJ w i j (z, z + t • (ω : E3), ω)) ∂(volume : Measure E3).toSphere =
+    ∫ y, (gaussCut χ (ThinCapDefs3D.slope x₁ d h z (y - z)) * gEnt DΦ R x₁ ρJ w i j (z, y, nrm (y - z)) +
+      gaussCut χ (-ThinCapDefs3D.slope x₁ d h z (y - z)) * gEnt DΦ R x₁ ρJ w i j (z, y, -nrm (y - z))) /
+        ‖y - z‖ ^ 2 := by
+  obtain ⟨Cn, hCn0, hCn⟩ := exists_norm_nAmpCut_le hM
+  have fe := lineFn_gEnt hwm hwb hwr hM hCn0 hCn i j
+  set W' : E3 → ℝ := fun u => gaussCut χ (inner ℝ (z + d • x₁) u / √h)
+  set G : E3 → E3 → ℝ := fun ω v => gEnt DΦ R x₁ ρJ w i j (z, z + v, ω)
+  have hW' : Measurable W' := by
+    have : Continuous W' := by simp only [W', gaussCut]; fun_prop
+    exact this.measurable
+  have hG : Measurable fun p : E3 × E3 => G p.1 p.2 :=
+    fe.1.comp (measurable_const.prodMk ((measurable_const.add measurable_snd).prodMk
+      measurable_fst))
+  have hT : ∀ ω v, ‖z‖ + ρ < ‖v‖ → G ω v = 0 := fun ω v hv => by
+    refine fe.2.2 _ (Or.inr ?_)
+    have := norm_sub_norm_le v (-z)
+    rw [norm_neg, sub_neg_eq_add, add_comm v] at this
+    show ρ < ‖z + v‖
+    linarith
+  have e := integral_dir_eq_kernel_gen (W := W') (G := G) hW' (fun _ => abs_gaussCut_le hχ1 _) hG
+    (fun ω v => fe.2.1 _) hT
+  have e1 : ∀ ω : Dir, capWeight χ x₁ d h z ω = W' ω := fun ω => rfl
+  simp only [e1]
+  refine e.trans ?_
+  rw [← integral_sub_right_eq_self _ z]
+  refine integral_congr_ae (Eventually.of_forall fun y => ?_)
+  simp only [W', G, add_sub_cancel, ← slope_eq, inner_neg_right, neg_div]
+
+end Sheet
+
 end MathlibExt.Analysis.Scattering.ConformalNormalizedWeightAmp3D
