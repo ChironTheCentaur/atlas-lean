@@ -64,6 +64,23 @@ noncomputable def K₀ : ChartClass where
   m₂_pos := one_pos
   m₃_pos := one_pos
   m₄_pos := one_pos
+  ηbar := 1
+  ηbar_pos := one_pos
+
+/-- A class for #1624's shell (REVIEW_1718_K4K5): `x_ext < r₋` and `r₊ + x_ext < R = 3`, so the
+collar balls stay inside the shell and away from the origin. -/
+noncomputable def Kshell : ChartClass :=
+  { K₀ with xext := 1 / 2, xext_pos := by norm_num }
+
+example : Kshell.xext < Kshell.rlo ∧ Kshell.rhi + Kshell.xext < 3 := by
+  simp only [Kshell, K₀]; norm_num
+
+/-- Control (K6): a collar missing one point of an admitted cap is not admitted. -/
+example {O : E3 ≃ₗᵢ[ℝ] E3} {rr d : ℝ} {G} {U : Set E3} {xt : E3 → ℝ} {w : E3}
+    (hw : w ∈ MathlibExt.Analysis.Scattering.PolarCapScatChart3D.region O rr d 1 (K₀.l₂ * 1))
+    (hout : MathlibExt.Analysis.Scattering.PolarCapScatChart3D.Ψ O rr d 1 w ∉ U) :
+    ¬ K₀.Mem O rr d G U xt :=
+  ChartClass.not_mem_of_cap_point_outside ⟨one_pos, le_rfl⟩ hw hout
 
 /-- Control (K4): the empty collar is never admitted. -/
 example : ¬ K₀.Mem (LinearIsometryEquiv.refl ℝ E3) 2 1 (fun _ => innerSL ℝ) ∅ fun _ => 0 :=
@@ -117,6 +134,21 @@ info: 'MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass.Mem.pos'
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass.Mem.pos
+
+/--
+info: 'MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass.not_mem_of_cap_point_outside'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms
+  MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass.not_mem_of_cap_point_outside
+
+/--
+info: 'MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass.Mem.c4_cap'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass.Mem.c4_cap
 
 /--
 info: 'MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass.Mem.of_le'
