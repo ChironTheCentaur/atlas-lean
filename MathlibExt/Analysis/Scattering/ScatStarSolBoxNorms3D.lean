@@ -99,8 +99,10 @@ def NormalUpperBoundOn {ι V W : Type*} (B : BoxNorms ι V W) (nrm : V → ℝ) 
   ∀ u, B.h1Box (N u) ≤ ENNReal.ofReal CU * ENNReal.ofReal (nrm u)
 
 /-- **H-zero on the box norm** (ruling 6.2: H-zero with `c = 1`, plus bounded overlap `Λ`):
-`‖g‖_{H⁻¹_box} ≤ (√Λ / F) ‖g‖`, with `l2` the `L²` norm on divergences. -/
-def HZeroOn {ι V W : Type*} (B : BoxNorms ι V W) (Λ F : ℝ) (l2 : W → ℝ) : Prop :=
-  ∀ g, B.hm1Box g ≤ ENNReal.ofReal (Real.sqrt Λ / F) * ENNReal.ofReal (l2 g)
+`‖g‖_{H⁻¹_box} ≤ (√Λ / F) ‖g‖`, with `l2` the `L²` norm on divergences. `l2` is
+`ℝ≥0∞`-valued because a divergence of an `L²` field need not be `L²`: such `g` get `l2 g = ∞`,
+and the bound says nothing about them. -/
+def HZeroOn {ι V W : Type*} (B : BoxNorms ι V W) (Λ F : ℝ) (l2 : W → ENNReal) : Prop :=
+  ∀ g, B.hm1Box g ≤ ENNReal.ofReal (Real.sqrt Λ / F) * l2 g
 
 end MathlibExt.Analysis.Scattering.ScatStarSolBoxNorms3D
