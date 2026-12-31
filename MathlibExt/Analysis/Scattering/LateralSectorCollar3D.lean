@@ -541,6 +541,133 @@ theorem absorb_alg {V P B Z a k : ℝ≥0∞} (hV : V ≠ ⊤) (h1 : P ≤ 6 * B
 
 end Limits
 
+/-! ## The solenoidal step on the region off the core -/
+
+section StepS
+
+open CollarDecayDsF3D
+
+variable {K : ChartClass} (c : ChartAt K) {ψ₀ ψ₁ : ℝ → ℝ}
+
+/-- **Step S.** For a graph limit `(v₂, p)` weakly solenoidal off `M`, with `|V_j ψ| ≤ A`, an
+outward Poincaré constant `k ≤ 1` on `region \ U` and `54 A² ≤ 1/2`:
+`massOn cutZone ≤ 12 · cutMass`. -/
+theorem stepS (hη : c.η ≤ ηLat K.toChartClass) (h₀ : SlabProfile ψ₀) (h₁ : SlabProfile ψ₁)
+    {A k F : ℝ} (hA0 : 0 ≤ A)
+    (hA : ∀ z ∈ c.ch.region, ∀ j, |fderiv ℝ (c.psi ψ₀ ψ₁) z (c.ch.frame z j)| ≤ A)
+    (hk : ENNReal.ofReal k ≤ 1) (ha : 6 * ENNReal.ofReal ((3 * A) ^ 2) ≤ 2⁻¹)
+    (hP : ∀ v, c.ch.IsTestField v →
+      ∫⁻ z in c.ch.region \ U c, ‖v z‖ₑ ^ 2 ∂c.ch.measureF K.r ≤
+        ENNReal.ofReal k * ∫⁻ z in c.ch.region \ U c, ‖c.ch.dsF F v z‖ₑ ^ 2 ∂c.ch.measureF K.r)
+    {w : ℕ → E3 → Vec3C} {v₂ : E3 → Vec3C} {p : E3 → Sym6} (hg : GraphLimitOffM c F w v₂ p) :
+    massOn c (c.cutZone ψ₀ ψ₁) v₂ p ≤ 12 * cutMass c ψ₀ ψ₁ p := by
+  obtain ⟨hvL, hpL⟩ := memLp_of_graph c hg
+  obtain ⟨hw, hv, hp, hsol⟩ := hg
+  set μ := c.ch.measureF K.r with hμ
+  set S := c.ch.region \ U c with hSdef
+  set χ : E3 → ℝ := fun z => 1 - c.psi ψ₀ ψ₁ z with hχdef
+  have hU : IsOpen (U c) := isOpen_core _ _
+  have hS : MeasurableSet S := c.ch.isOpen_region.measurableSet.diff hU.measurableSet
+  have hχ : ContDiff ℝ ∞ χ := contDiff_const.sub (contDiff_psi c hη h₀ h₁)
+  have hχ1 : ∀ z, |χ z| ≤ 1 := fun z => by
+    obtain ⟨a0, a1⟩ := psi_mem c h₀ h₁ z
+    exact abs_le.2 ⟨by simp only [hχdef]; linarith, by simp only [hχdef]; linarith⟩
+  have hAχ : ∀ z ∈ c.ch.region, ∀ j, |fderiv ℝ χ z (c.ch.frame z j)| ≤ A := by
+    intro z hz j
+    rw [hχdef, fderiv_const_sub, neg_apply, abs_neg]
+    exact hA z hz j
+  have hχU : ∀ z ∈ U c, χ z = 0 := fun z hz => by
+    simp only [hχdef, psi_eq_one c hη h₀ h₁ hz, sub_self]
+  have hfd0 : ∀ z ∈ U c, fderiv ℝ χ z = 0 := by
+    intro z hz
+    have : χ =ᶠ[𝓝 z] fun _ => (0 : ℝ) := Filter.eventuallyEq_of_mem (hU.mem_nhds hz) hχU
+    rw [this.fderiv_eq]; simp
+  have hβ0 : ∀ z ∈ U c, bterm c.ch χ v₂ z = 0 := by
+    intro z hz
+    simp only [bterm, hfd0 z hz, zero_apply, Complex.ofReal_zero, zero_mul,
+      ScatKorn3D.symD, add_zero, zero_div, toSym6, mul_zero]
+    rfl
+  have hMU : ∀ z ∈ c.ch.region, z ∈ c.M → z ∈ U c := fun z hz hzM => mem_U_of_mem_M c hη hz hzM
+  -- solenoidality against `χ² w n`, supported off `U ⊇ M ∩ region`
+  have hθsupp : tsupport (fun y => χ y * χ y) ⊆ (U c)ᶜ := by
+    refine closure_minimal (fun z hz hzU => hz ?_) hU.isClosed_compl
+    simp only [hχU z hzU, mul_zero]
+  have hsol' : ∀ n, ∫ z, ⟪p z, c.ch.dsF F (fun y => ((χ y * χ y : ℝ) : ℂ) • w n y) z⟫_ℂ ∂μ =
+      0 := by
+    intro n
+    refine hsol _ (isTestField_smul c.ch (hχ.mul hχ) (hw n)) (Set.disjoint_left.2 ?_)
+    intro z hz hzM
+    have h2 := hθsupp ((tsupport_comp_subset Complex.ofReal_zero _)
+      ((tsupport_smul_subset_left _ _) hz))
+    have h3 : z ∈ c.ch.region := (hw n).2.2 ((tsupport_smul_subset_right _ _) hz)
+    exact h2 (hMU z h3 hzM)
+  have hIMS := lintegral_cut_eq F K.r hχ hχ1 hA0 hAχ hw hv hp hsol'
+  have hdm : ∀ {φ : E3 → Vec3C}, c.ch.IsTestField φ → MemLp (c.ch.dsF F φ) 2 μ := fun hφ =>
+    PotentialsDensity3D.memLp_dsF c.ch F K.r (hφ.1.of_le (by simp)) hφ.2.1 hφ.2.2
+  have hqm := memLp_of_tendsto (fun n => hdm (isTestField_smul c.ch hχ (hw n)))
+    (tendsto_dsF_cut F K.r hχ hχ1 hA0 hAχ hw hv hp)
+  have hβm : AEStronglyMeasurable (bterm c.ch χ v₂) μ :=
+    aestronglyMeasurable_bterm c.ch (hχ.of_le (by simp)) hvL.aestronglyMeasurable
+  have hψc : Continuous (c.psi ψ₀ ψ₁) := (contDiff_psi c hη h₀ h₁).continuous
+  have hψpm : AEStronglyMeasurable (fun z => ((c.psi ψ₀ ψ₁ z : ℝ) : ℂ) • p z) μ :=
+    (Complex.continuous_ofReal.comp hψc).aestronglyMeasurable.smul hpL.aestronglyMeasurable
+  have hcol : MeasurableSet c.collar := c.isOpen_collar.measurableSet
+  -- (1) `∫ ‖β‖² ≤ 9 A² ∫_S ‖v₂‖²`
+  have h2 : ∫⁻ z, ‖bterm c.ch χ v₂ z‖ₑ ^ 2 ∂μ ≤
+      ENNReal.ofReal ((3 * A) ^ 2) * ∫⁻ z in S, ‖v₂ z‖ₑ ^ 2 ∂μ := by
+    rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ← lintegral_indicator hS]
+    refine lintegral_mono_ae ?_
+    filter_upwards [PotentialsCutoff3D.ae_mem_region c.ch K.r] with z hz
+    by_cases hzS : z ∈ S
+    · rw [indicator_of_mem hzS]
+      have h1 := norm_bterm_le c.ch (hAχ z hz) v₂ (z := z)
+      rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_pow (by positivity),
+        ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+      refine ENNReal.ofReal_le_ofReal ?_
+      rw [← mul_pow]
+      exact pow_le_pow_left₀ (norm_nonneg _) h1 2
+    · rw [indicator_of_notMem hzS]
+      have hzU : z ∈ U c := by by_contra h; exact hzS ⟨hz, h⟩
+      simp [hβ0 z hzU]
+  -- (2) `∫_S ‖p‖² ≤ 6 ∫ ‖β‖² + 3 cutMass`
+  have h1 : ∫⁻ z in S, ‖p z‖ₑ ^ 2 ∂μ ≤
+      6 * ∫⁻ z, ‖bterm c.ch χ v₂ z‖ₑ ^ 2 ∂μ + 3 * cutMass c ψ₀ ψ₁ p := by
+    have hpt : ∀ᵐ z ∂μ, S.indicator (fun z => ‖p z‖ₑ ^ 2) z ≤
+        3 * ‖(χ z : ℂ) • p z + bterm c.ch χ v₂ z‖ₑ ^ 2 + 3 * ‖bterm c.ch χ v₂ z‖ₑ ^ 2 +
+          3 * c.collar.indicator (fun z => ‖((c.psi ψ₀ ψ₁ z : ℝ) : ℂ) • p z‖ₑ ^ 2) z := by
+      filter_upwards with z
+      by_cases hzS : z ∈ S
+      · rw [indicator_of_mem hzS,
+          indicator_of_mem (show z ∈ c.collar from ⟨hzS.1, fun hzM => hzS.2 (hMU z hzS.1 hzM)⟩)]
+        refine enorm_sq_le_three ?_
+        simp only [hχdef]
+        rw [Complex.ofReal_sub, Complex.ofReal_one, sub_smul, one_smul]
+        abel
+      · rw [indicator_of_notMem hzS]; exact zero_le
+    have hint := lintegral_mono_ae hpt
+    rw [lintegral_indicator hS] at hint
+    refine hint.trans_eq ?_
+    rw [lintegral_add_right' _ (((hψpm.eNorm.pow_const 2).indicator hcol).const_mul 3),
+      lintegral_add_right' _ ((hβm.eNorm.pow_const 2).const_mul 3),
+      lintegral_const_mul' _ _ ENNReal.ofNat_ne_top, lintegral_const_mul' _ _ ENNReal.ofNat_ne_top,
+      lintegral_const_mul' _ _ ENNReal.ofNat_ne_top, lintegral_indicator hcol, hIMS]
+    unfold cutMass
+    ring
+  -- (3) the outward Poincaré estimate for the graph limit
+  have h3 := graph_poincare hP hw hv hp
+  -- (5) `cutZone ⊆ S`
+  have hcutS : c.cutZone ψ₀ ψ₁ ⊆ S := by
+    rintro z ⟨⟨hzc, -⟩, hzl⟩
+    exact ⟨hzc.1, fun hzU => lt_asymm hzU.2 (Yc_lt_of_psiLat_lt c hη h₁ hzl)⟩
+  have h5 : massOn c (c.cutZone ψ₀ ψ₁) v₂ p ≤
+      ∫⁻ z in S, ‖v₂ z‖ₑ ^ 2 ∂μ + ∫⁻ z in S, ‖p z‖ₑ ^ 2 ∂μ := by
+    unfold massOn
+    refine (lintegral_mono_set hcutS).trans_eq ?_
+    exact lintegral_add_right' _ (hpL.aestronglyMeasurable.restrict.eNorm.pow_const 2)
+  exact h5.trans (absorb_alg (lintegral_sq_ne_top hvL S) h1 h2 h3 hk ha)
+
+end StepS
+
 end MathlibExt.Analysis.Scattering.LateralSectorCollar3D
 
 end
