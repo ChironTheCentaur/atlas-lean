@@ -683,6 +683,52 @@ theorem chr_bounds_class {rlo rhi dlo dhi η₀ X Ymax : ℝ} (hrlo : 0 < rlo) (
   rw [hfun]
   exact (congrArg norm hcomp).le.trans h1'
 
+/-- **`chr_bounds_class` with the metric bounds at the one point used**: the class bounds are
+needed only at `Ψ_η w` (`= Ψ_0 (shiftW w)`), not on all of `Ψ_0 '' refSet`. This is the form for a
+caller whose bounds hold on a collar `Ucol` that contains `Ψ_η '' W` only. -/
+theorem chr_bounds_class_at {rlo rhi dlo dhi η₀ X Ymax : ℝ} (hrlo : 0 < rlo) (hdlo : 0 ≤ dlo)
+    (hη0 : 0 ≤ η₀) (hη : η₀ < (1 + dlo) * rlo) (hX : 0 ≤ X) :
+    ∃ D1 D2 D3 σ : ℝ, 0 ≤ D1 ∧ 0 ≤ D2 ∧ 0 ≤ D3 ∧ 0 < σ ∧
+      ∀ {B cG : ℝ}, 0 ≤ B → 0 < cG →
+      ∀ (O : E3 ≃ₗᵢ[ℝ] E3) (r d : ℝ), r ∈ Icc rlo rhi → d ∈ Icc dlo dhi →
+      ∀ G : Form3D, ContDiff ℝ 3 G → (∀ z, IsCoercive (G z)) →
+        ∀ η, 0 ≤ η → η ≤ η₀ → ∀ w : E3, 0 ≤ xc r d η w → xc r d η w ≤ X →
+          ynorm w ≤ Ymax →
+          (∀ x y, |G (Ψ O r d η w) x y| ≤ B * ‖x‖ * ‖y‖) →
+          (∀ v x y, |fderiv ℝ G (Ψ O r d η w) v x y| ≤ B * ‖v‖ * ‖x‖ * ‖y‖) →
+          (∀ v' v x y,
+            |fderiv ℝ (fderiv ℝ G) (Ψ O r d η w) v' v x y| ≤ B * ‖v'‖ * ‖v‖ * ‖x‖ * ‖y‖) →
+          (∀ x, cG * ‖x‖ ^ 2 ≤ G (Ψ O r d η w) x x) → ∀ m i j,
+          |chr (pullMetric O r d η G) w m i j| ≤ X0 B cG D1 D2 σ ∧
+          ‖fderiv ℝ (fun z => chr (pullMetric O r d η G) z m i j) w‖ ≤ X1 B cG D1 D2 D3 σ := by
+  obtain ⟨D1, D2, D3, σ, hD1, hD2, hD3, hσ, h⟩ := exists_X1_class (rhi := rhi) (dhi := dhi)
+    (Ymax := Ymax) hrlo hdlo hη0 hη hX
+  refine ⟨D1, D2, D3, σ, hD1, hD2, hD3, hσ, fun {B cG} hB hcG O r d hr hd G hG hGc
+    η hηn hηη w hx hxX hy hG0 hG1 hG2 hGc' m i j => ?_⟩
+  have hs : 0 < s₀ r d η := by simp only [s₀]; nlinarith [hr.1, hd.1, hrlo, hdlo]
+  have hs0 : 0 < s₀ r d 0 := by simp only [s₀]; nlinarith [hr.1, hd.1, hrlo, hdlo]
+  have hmem : shiftW r d η 0 w ∈ refSet r d η₀ X Ymax := by
+    have hρ := ρc_shiftW (r := r) (d := d) hs hs0 w
+    have hxs : xc r d 0 (shiftW r d η 0 w) = xc r d η w - η := by
+      have h1 := ρc_eq (r := r) (d := d) (η := (0 : ℝ)) (shiftW r d η 0 w)
+      have h2 := ρc_eq (r := r) (d := d) (η := η) w
+      rw [hρ] at h1
+      simp only [s₀] at h1 h2
+      linarith
+    refine ⟨by rw [hxs]; linarith, by rw [hxs]; linarith, ?_⟩
+    simpa [ynorm, shiftW_apply_one, shiftW_apply_two] using hy
+  have hΨ : Ψ O r d 0 (shiftW r d η 0 w) = Ψ O r d η w := congrFun (Ψ_shiftW hs hs0) w
+  obtain ⟨h0', h1'⟩ := h hB hcG O r d hr hd G hG hGc _ hmem (hΨ ▸ hG0) (hΨ ▸ hG1) (hΨ ▸ hG2)
+    (hΨ ▸ hGc') m i j
+  have hfun : (fun z => chr (pullMetric O r d η G) z m i j) =
+      fun z => chr (pullMetric O r d 0 G) (z + Real.log (s₀ r d η / s₀ r d 0) • e 0) m i j :=
+    funext fun z => chr_shiftW (O := O) (G := G) hs hs0 z m i j
+  refine ⟨by rw [chr_shiftW (O := O) (G := G) hs hs0]; exact h0', ?_⟩
+  have hcomp := fderiv_comp_add_right (𝕜 := ℝ) (f := fun y => chr (pullMetric O r d 0 G) y m i j)
+    (x := w) (Real.log (s₀ r d η / s₀ r d 0) • e 0)
+  rw [hfun]
+  exact (congrArg norm hcomp).le.trans h1'
+
 end Class
 
 end MathlibExt.Analysis.Scattering.CollarChristoffelBounds3D

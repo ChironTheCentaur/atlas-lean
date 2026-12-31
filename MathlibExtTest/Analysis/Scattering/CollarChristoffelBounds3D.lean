@@ -76,4 +76,11 @@ info: 'MathlibExt.Analysis.Scattering.CollarChristoffelBounds3D.chr_bounds_class
 #guard_msgs (whitespace := lax) in
 #print axioms chr_bounds_class
 
+/--
+info: 'MathlibExt.Analysis.Scattering.CollarChristoffelBounds3D.chr_bounds_class_at' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms chr_bounds_class_at
+
 end MathlibExtTest.Analysis.Scattering.CollarChristoffelBounds3D
