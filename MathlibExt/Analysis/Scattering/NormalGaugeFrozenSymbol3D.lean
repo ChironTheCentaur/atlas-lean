@@ -995,4 +995,111 @@ theorem normalGauge_frozen_symbol_lower_bound
     _ ≤ _ := hTV
     _ ≤ _ := mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt hyX) (Real.sqrt_nonneg _)
 
+/-! ## Section 6: the own-bend `χ` weight -/
+
+/-- Continuity of the `χ` weight along the bend (same proof as the private lemma
+`continuous_scatChiWeight_bend` of `ScatteringTensorFrozenKernel3D`). -/
+lemma continuous_scatChiWeight_bend' {F κ_min a₁ a₂ b S : ℝ}
+    (hκmin : 0 < κ_min)
+    (hbend : ∀ θ : ℝ, κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ))
+    {χ : ℝ → ℝ} (hχ_cont : Continuous χ) :
+    Continuous (fun θ : ℝ =>
+      scatChiWeight F S χ (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ))) := by
+  have hbc : Continuous (fun θ : ℝ => bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) := by
+    unfold bendForm; fun_prop
+  have hbne : ∀ θ : ℝ, bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ≠ 0 :=
+    fun θ => (lt_of_lt_of_le hκmin (hbend θ)).ne'
+  have h2bne : ∀ p : ℝ × ℝ, 2 * bendForm a₁ a₂ b (Real.cos p.1) (Real.sin p.1) ≠ 0 :=
+    fun p => mul_ne_zero two_ne_zero (hbne p.1)
+  have hjoint : Continuous (fun p : ℝ × ℝ =>
+      χ p.2 ^ 2 * Real.exp
+        (F * p.2 ^ 2 / (2 * bendForm a₁ a₂ b (Real.cos p.1) (Real.sin p.1)))) :=
+    ((hχ_cont.comp continuous_snd).pow 2).mul (Real.continuous_exp.comp
+      ((continuous_const.mul (continuous_snd.pow 2)).div
+        (continuous_const.mul (hbc.comp continuous_fst)) h2bne))
+  unfold scatChiWeight
+  exact (continuous_const.div hbc hbne).mul
+    (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' hjoint (-S) S)
+
+/-- **W6d′ with the own-bend weight `w = scatChiWeight F S χ`** (the frozen limit of the
+W2 weighted normal operator, Gaussian-W ruling B′). Here `w_min = (π / κ_max) ∫ χ²`. -/
+theorem normalGauge_frozen_symbol_lower_bound_chi
+    {F κ_min κ_max S : ℝ} (hF : 0 < F) (hκmin : 0 < κ_min) (hS : 0 < S)
+    {χ : ℝ → ℝ} (hχ_cont : Continuous χ) (hχ : 0 < ∫ lam in (-S)..S, χ lam ^ 2)
+    (a₁ a₂ b ξ e φ : ℝ)
+    (hbend : ∀ θ : ℝ, κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ∧
+      bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ≤ κ_max)
+    (he : 0 ≤ e) (u : Fin 6 → ℂ) (hu0 : u 0 = 0) (hu3 : u 3 = 0) (hu4 : u 4 = 0) :
+    ngFrozenConst F κ_min κ_max ((Real.pi / κ_max) * ∫ lam in (-S)..S, χ lam ^ 2) ^ 2 *
+        xWeightSq F ξ e (rotU φ u 1) (rotU φ u 2) (rotU φ u 5) ≤
+      (‖zParam F ξ‖ ^ 2 + e ^ 2) *
+        normSq6 (scatNormalOpSym F a₁ a₂ b ξ (e * Real.cos φ) (e * Real.sin φ)
+          (scatChiWeight F S χ) u) := by
+  have hκmax : 0 < κ_max := lt_of_lt_of_le hκmin ((hbend 0).1.trans (hbend 0).2)
+  exact normalGauge_frozen_symbol_lower_bound hF hκmin (by positivity) a₁ a₂ b ξ e φ _ hbend
+    (continuous_scatChiWeight_bend' hκmin (fun θ => (hbend θ).1) hχ_cont)
+    (fun κ hlo hhi => (scatChiWeight_bounds hF hκmin hS hlo hhi hχ_cont).1) he u hu0 hu3 hu4
+
+/-! ## Section 7: control: the old 2×2 normalisation fails on the ξ axis -/
+
+lemma integral_sin_cube_cos : ∫ θ in (0 : ℝ)..(2 * Real.pi),
+    Real.sin θ ^ 2 * (Real.cos θ * Real.sin θ) = 0 := by
+  have hd : ∀ x ∈ Set.uIcc (0 : ℝ) (2 * Real.pi),
+      HasDerivAt (fun θ : ℝ => Real.sin θ ^ 4 / 4)
+        (Real.sin x ^ 2 * (Real.cos x * Real.sin x)) x := by
+    intro x _
+    have := ((Real.hasDerivAt_sin x).pow 4).div_const 4
+    convert this using 1; push_cast; ring
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd
+    ((by fun_prop : Continuous fun θ : ℝ => Real.sin θ ^ 2 * (Real.cos θ * Real.sin θ))
+      |>.intervalIntegrable _ _)]
+  simp
+
+theorem old_two_by_two_rows_vanish {F κ₀ : ℝ} (hF : 0 < F) (hκ₀ : 0 < κ₀) (ξ : ℝ)
+    (w : ℝ → ℝ) :
+    scatNormalOpSym F κ₀ κ₀ 0 ξ 0 0 w (normalGaugeVec 0 0 1) 2 = 0 ∧
+      scatNormalOpSym F κ₀ κ₀ 0 ξ 0 0 w (normalGaugeVec 0 0 1) 4 = 0 := by
+  have hb : ∀ θ : ℝ, bendForm κ₀ κ₀ 0 (Real.cos θ) (Real.sin θ) = κ₀ := fun θ => by
+    unfold bendForm; have := Real.cos_sq_add_sin_sq θ; linear_combination κ₀ * this
+  have hbend : ∀ θ : ℝ, κ₀ ≤ bendForm κ₀ κ₀ 0 (Real.cos θ) (Real.sin θ) := fun θ => (hb θ).ge
+  have hw_cont : Continuous (fun θ : ℝ => w (bendForm κ₀ κ₀ 0 (Real.cos θ) (Real.sin θ))) := by
+    simp only [hb]; exact continuous_const
+  have hg : ∀ θ : ℝ, frozenWeight F κ₀ κ₀ 0 ξ 0 0 w θ = w κ₀ * (1 / ‖zParam F ξ‖) := by
+    intro θ; unfold frozenWeight; simp [hb]
+  constructor
+  · rw [scatNormalOpSym_apply_eq_integral hF hκ₀ hbend hw_cont]
+    have : ∀ θ : ℝ, ((frozenWeight F κ₀ κ₀ 0 ξ 0 0 w θ : ℝ) : ℂ) *
+        starRingEnd ℂ (rayVec F κ₀ κ₀ 0 ξ 0 0 θ 2) *
+          rayEval F κ₀ κ₀ 0 ξ 0 0 θ (normalGaugeVec 0 0 1) =
+        (((w κ₀ * (1 / ‖zParam F ξ‖) * Real.sqrt 2 : ℝ) : ℂ)) *
+          (((Real.sin θ ^ 2 * (Real.cos θ * Real.sin θ) : ℝ)) : ℂ) := by
+      intro θ
+      rw [hg]
+      simp only [rayEval, rayVec, normalGaugeVec, Complex.conj_ofReal, mul_zero, add_zero,
+        mul_one]
+      push_cast; ring
+    simp_rw [this]
+    rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_ofReal,
+      integral_sin_cube_cos]
+    simp
+  · rw [scatNormalOpSym_apply_eq_integral hF hκ₀ hbend hw_cont]
+    simp [rayVec]
+
+/-- **The old 2×2 normalisation is false at `η = 0` (planted RED for the gate).**
+For the `(u⊥⊥, u_η⊥)` columns and rows `⊥⊥`, `n⊥` (`W6D_GO_NOGO §3a`), no positive constant
+and no normalisation `W(ξ, e)` whatever gives a lower bound: at `e = 0`, isotropic bend,
+the column `u_η⊥` is killed by both rows. -/
+theorem old_two_by_two_bound_false {F κ₀ : ℝ} (hF : 0 < F) (hκ₀ : 0 < κ₀) (w : ℝ → ℝ)
+    (W : ℝ → ℝ → ℝ) :
+    ¬ ∃ c > 0, ∀ ξ e : ℝ, ∀ u₂₂ u₅ : ℂ,
+      c * (‖u₂₂‖ ^ 2 + ‖u₅‖ ^ 2) ≤ W ξ e *
+        (‖scatNormalOpSym F κ₀ κ₀ 0 ξ e 0 w (normalGaugeVec 0 u₂₂ u₅) 2‖ ^ 2 +
+          ‖scatNormalOpSym F κ₀ κ₀ 0 ξ e 0 w (normalGaugeVec 0 u₂₂ u₅) 4‖ ^ 2) := by
+  rintro ⟨c, hc, h⟩
+  have h0 := h 0 0 0 1
+  obtain ⟨h2, h4⟩ := old_two_by_two_rows_vanish hF hκ₀ 0 w
+  rw [h2, h4] at h0
+  simp at h0
+  linarith
+
 end MathlibExt.Analysis.Scattering.NormalGaugeFrozenSymbol3D
