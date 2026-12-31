@@ -195,3 +195,46 @@ example (ch : ScatChart) (F r A B : ℝ) {S U : Set E3} (hSc : IsCompact S) (hSr
     (fun _ => by simp) (v₀ := fun _ => 0) aestronglyMeasurable_const
     (g := fun _ => 0) aestronglyMeasurable_const (by simp) (by simp [hD])
   exact ⟨Dv₀, h1, h4⟩
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CollarAssembly3D.collar_killed_zero_loc'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms collar_killed_zero_loc
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CollarAssembly3D.toSym6_symD_sub'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms toSym6_symD_sub
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CollarAssembly3D.exists_bound_commutator'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_bound_commutator
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CollarAssembly3D.collar_killed_zero_of_graph_limit'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms collar_killed_zero_of_graph_limit
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CollarAssembly3D.eventually_hsmall'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms eventually_hsmall
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CollarAssembly3D.witness_hsmall'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms witness_hsmall
+

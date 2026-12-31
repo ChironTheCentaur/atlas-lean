@@ -9,6 +9,7 @@ public import Mathlib
 public import MathlibExt.Analysis.Scattering.CollarKornClosure3D
 public import MathlibExt.Analysis.Scattering.PotentialsDensity3D
 public import MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D
+public import MathlibExt.Analysis.Scattering.PotentialsCutoff3D
 
 /-!
 # The collar assembly for limits of test fields (tensor rigidity, rung 5c)
@@ -32,6 +33,16 @@ estimate makes `v₀` vanish on the collar, and unique continuation makes it van
 * `killed_closure_zero`: with `g = 0`, unique continuation from an open set where `v₀ = 0`.
 * `collar_killed_zero` (headline): with `g = 0` and the approximants vanishing beyond `Σ₂`,
   `∫_A ‖v₀‖² = 0` (collar Poincaré), and `v₀ = 0` a.e. on `U`.
+* `collar_killed_zero_loc`: as `collar_killed_zero`, with `dsF (v n) → g` and `g = 0` only on
+  `S₂` and on `U`.
+* `collar_killed_zero_of_graph_limit` (step 4, H¹ version as graph-norm limits): if `v₂` is a
+  limit of test fields `w n` of the whole region in the graph norm of `dsF` (`w n → v₂`,
+  `dsF (w n) → p` in `L²(μ_r)`, as `potSpace` produces the potential part), the `w n` vanish on
+  `S₂ \ A`, and `p = 0` on an open `O ⊇ S₂ ∪ U`, then `v₂ = 0` a.e. on the collar and on `U`. A
+  smooth cutoff `χ = 1` on `O` with support in a compact Korn set `S` carries the approximants
+  into `S` (product rule `PotentialsCutoff3D.dsF_smul`).
+* `eventually_hsmall`, `witness_hsmall`: the smallness condition of `collar_poincare` holds for
+  all large `F` (finite `Clin`, `J`), and for some `F > 0` on the witness collar.
 * `exists_test_seq`: a `C¹` field with compact support in an open `O ⊆ region` is such a limit,
   with approximants supported in a compact subset of `O` (the non-vacuity instance).
 
@@ -677,5 +688,320 @@ theorem witness_c1_closure (F q : ℝ) : ∃ S U : Set E3, IsCompact S ∧ IsOpe
       (hUS.trans hSr)) hv hvc hvS
 
 end Polar
+
+/-! ### Step 4: limits of test fields of the whole region (cutoff) -/
+
+section GraphLimit
+
+variable {r : ℝ}
+
+/-- **The collar assembly with a local kill (rung 5c, step 4 core).** As `collar_killed_zero`,
+but `dsF (v n)` converges in `L²(μ_r|_S)` to a field `g` that vanishes only on `S₂` and on `U`
+(not on all of `S`). -/
+theorem collar_killed_zero_loc (G : CollarGeom ch r) {F : ℝ} (hF : 0 < F)
+    (hsmall : G.Clin * Fintype.card G.ι *
+      ((G.J * ENNReal.ofReal (2 * Real.exp (-(2 * (F * G.cone) * G.L)))) * 9 +
+        2 * (G.J * ENNReal.ofReal (2 / (F * G.cone) ^ 2)) * ENNReal.ofReal (27 * G.ΓB) ^ 2) ≤ 2⁻¹)
+    {S U W : Set E3} (hSc : IsCompact S) (hSr : S ⊆ ch.region) {A B : ℝ}
+    (hKo : KornOn ch F r S A B) (hAS : G.A ⊆ S) (hU : IsOpen U) (hUS : U ⊆ S)
+    (hUc : IsPreconnected U) {θ : E3 → Fin 3 → (E3 →L[ℝ] ℝ)} (hθ : IsCoframe ch θ U)
+    (hθc : ∀ i, ContDiffOn ℝ 2 (fun z => θ z i) U)
+    (hWo : IsOpen W) (hWA : W ⊆ G.A) (hWU : W ⊆ U) (hWne : W.Nonempty)
+    {v : ℕ → E3 → Vec3C} (hv : ∀ n, ch.IsTestField (v n)) (hvS : ∀ n, tsupport (v n) ⊆ S)
+    (hv0 : ∀ n, ∀ p ∈ G.S₂ \ G.A, v n p = 0)
+    {v₀ : E3 → Vec3C} (hv₀m : AEStronglyMeasurable v₀ volume)
+    {g : E3 → Sym6} (hgm : AEStronglyMeasurable g volume)
+    (hgS₂ : ∀ᵐ p ∂(ch.measureF r).restrict G.S₂, g p = 0)
+    (hgU : ∀ᵐ z ∂volume.restrict U, g z = 0)
+    (htv : Tendsto (fun n => eLpNorm (v n - v₀) 2 ((ch.measureF r).restrict S)) atTop (𝓝 0))
+    (htg : Tendsto (fun n => eLpNorm (ch.dsF F (v n) - g) 2 ((ch.measureF r).restrict S)) atTop
+      (𝓝 0)) :
+    (∫⁻ p in G.A, ‖v₀ p‖ₑ ^ 2 ∂ch.measureF r) = 0 ∧ ∀ᵐ z ∂volume.restrict U, v₀ z = 0 := by
+  set μ := ch.measureF r
+  have h1 : ∀ n, ContDiff ℝ 1 (v n) := fun n => (hv n).1.of_le (by simp)
+  have hacS : μ.restrict S ≪ volume :=
+    ((withDensity_absolutelyContinuous _ _).restrict S).trans
+      Measure.restrict_le_self.absolutelyContinuous
+  have hacA : μ.restrict G.A ≪ volume :=
+    ((withDensity_absolutelyContinuous _ _).restrict G.A).trans
+      Measure.restrict_le_self.absolutelyContinuous
+  have hacS₂ : μ.restrict G.S₂ ≪ volume :=
+    ((withDensity_absolutelyContinuous _ _).restrict G.S₂).trans
+      Measure.restrict_le_self.absolutelyContinuous
+  have hfin : ∀ n, ∫⁻ p in G.A, ‖v n p‖ₑ ^ 2 ∂μ ≠ ⊤ := fun n => by
+    have hm := memLp_restrict (r := r) hSc hSr (h1 n).continuous
+      fun z hz => image_eq_zero_of_notMem_tsupport fun h => hz (hvS n h)
+    refine ne_top_of_le_ne_top ?_ (lintegral_mono_set hAS)
+    rw [lintegral_sq_eq (h1 n).continuous.aestronglyMeasurable]
+    exact ENNReal.pow_ne_top hm.eLpNorm_lt_top.ne
+  have htA : Tendsto (fun n => ∫⁻ p in G.A, ‖v n p - v₀ p‖ₑ ^ 2 ∂μ) atTop (𝓝 0) := by
+    have h := tendsto_lintegral_sq (fun n => (h1 n).continuous.aestronglyMeasurable.sub
+      (hv₀m.mono_ac hacS)) htv
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun n => bot_le)
+      fun n => ?_
+    exact lintegral_mono_set hAS
+  have hdm : ∀ n, AEStronglyMeasurable (ch.dsF F (v n)) volume := fun n =>
+    (PotentialsDensity3D.continuous_dsF ch F (h1 n) (hv n).2.1 (hv n).2.2).aestronglyMeasurable
+  -- `L²(S₂)` convergence of `dsF (v n)` to `g`: off `S`, `dsF (v n) = 0` and `g = 0` a.e.
+  have htS : Tendsto (fun n => ∫⁻ p in G.S₂, ‖ch.dsF F (v n) p - g p‖ₑ ^ 2 ∂μ) atTop (𝓝 0) := by
+    have h := tendsto_lintegral_sq (fun n => ((hdm n).sub hgm).mono_ac hacS) htg
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun n => bot_le)
+      fun n => ?_
+    have hle : ∫⁻ p in G.S₂, ‖ch.dsF F (v n) p - g p‖ₑ ^ 2 ∂μ ≤
+        ∫⁻ p in G.S₂, S.indicator (fun p => ‖ch.dsF F (v n) p - g p‖ₑ ^ 2) p ∂μ := by
+      refine lintegral_mono_ae (hgS₂.mono fun p hp => ?_)
+      by_cases hpS : p ∈ S
+      · rw [indicator_of_mem hpS]
+      · rw [ch.dsF_eq_zero_of_notMem F fun h => hpS (hvS n h), hp]; simp
+    refine hle.trans ((setLIntegral_le_lintegral _ _).trans ?_)
+    rw [lintegral_indicator hSc.measurableSet]
+    exact le_rfl
+  have hP := collar_poincare_closure G hF hsmall h1 hv0 hfin (hv₀m.mono_ac hacA)
+    (hgm.mono_ac hacS₂) htA htS
+  have hg0 : ∫⁻ p in G.S₂, (9 * ‖g p‖ₑ) ^ 2 ∂μ = 0 :=
+    (lintegral_congr_ae (hgS₂.mono fun p hp => by simp [hp])).trans lintegral_zero
+  rw [hg0, mul_zero] at hP
+  have hA0 : ∫⁻ p in G.A, ‖v₀ p‖ₑ ^ 2 ∂μ = 0 := le_antisymm hP bot_le
+  refine ⟨hA0, ?_⟩
+  have hae : ∀ᵐ p ∂μ.restrict G.A, v₀ p = 0 := by
+    have h := (lintegral_eq_zero_iff' ((hv₀m.mono_ac hacA).eNorm.pow_const 2)).1 hA0
+    exact h.mono fun p hp => by simpa using hp
+  have hWr : W ⊆ ch.region := hWU.trans (hUS.trans hSr)
+  obtain ⟨Dv₀, hw, hvj, hDj, hds⟩ := test_closure hSc hSr hKo hU hUS hθ
+    (fun i => (hθc i).continuousOn) hv hvS hv₀m hgm htv htg
+  exact wdsF_uniqueContinuation hU (hUS.trans hSr) hθc hvj hDj hw hθ hUc
+    (by filter_upwards [hds, hgU] with z hz hz' using hz.trans hz') hWo hWU hWne
+    ((volume_restrict_ac (r := r) hWo.measurableSet hWA hWr).ae_le hae)
+
+/-- `toSym6 ∘ symD` of `a ⊗ b` is additive in `b`. -/
+theorem toSym6_symD_sub (a : Fin 3 → ℂ) (b b' : Vec3C) :
+    toSym6 (symD fun i j => a i * b j) - toSym6 (symD fun i j => a i * b' j) =
+      toSym6 (symD fun i j => a i * (b - b') j) := by
+  rw [PotentialsDensity3D.toSym6_sub]
+  congr 1; funext i j; simp only [symD, PiLp.sub_apply]; ring
+
+/-- The commutator coefficients `Σᵢ |V_i χ|` of a smooth compactly supported cutoff are
+bounded. -/
+theorem exists_bound_commutator {χ : E3 → ℝ} (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ) :
+    ∃ D, ∀ z, ∑ i, |fderiv ℝ χ z (ch.frame z i)| ≤ D := by
+  have hcont : Continuous fun z => ∑ i, |fderiv ℝ χ z (ch.frame z i)| :=
+    continuous_finsetSum _ fun i _ =>
+      ((hχ.continuous_fderiv (by simp)).clm_apply (ch.contDiff_frame i).continuous).abs
+  have hcs : HasCompactSupport fun z => ∑ i, |fderiv ℝ χ z (ch.frame z i)| :=
+    (hχc.fderiv (𝕜 := ℝ)).mono' fun z hz => subset_tsupport _ fun h => hz (by simp [h])
+  obtain ⟨D, hD⟩ := hcont.bounded_above_of_compact_support hcs
+  exact ⟨D, fun z => (le_abs_self _).trans ((Real.norm_eq_abs _).symm.le.trans (hD z))⟩
+
+/-- **Step 4 (H¹ version, as graph-norm limits).** Let `v₂` be a graph-norm limit of test fields
+of the whole region: `w n → v₂` and `dsF (w n) → p` in `L²(μ_r)` (this is how `potSpace` produces
+the potential part), the `w n` vanishing on `S₂ \ A`. Let `p = 0` a.e. on an open `O ⊇ S₂ ∪ U`,
+and let `χ` be a smooth cutoff with `χ = 1` on `O` and support in a compact `S ⊆ region` on which
+Korn holds. Under the smallness condition of `collar_poincare`, `v₂ = 0` a.e. on the collar `A`
+and on `U` (`U` open, preconnected, with a `C²` coframe, containing a nonempty open `W ⊆ A`).
+The approximants `χ w n` of `χ v₂` are supported in `S`; `dsF (χ w n) → χ p + sym(dχ ⊗ v₂)`,
+which equals `p` on `O`. -/
+theorem collar_killed_zero_of_graph_limit (G : CollarGeom ch r) {F : ℝ} (hF : 0 < F)
+    (hsmall : G.Clin * Fintype.card G.ι *
+      ((G.J * ENNReal.ofReal (2 * Real.exp (-(2 * (F * G.cone) * G.L)))) * 9 +
+        2 * (G.J * ENNReal.ofReal (2 / (F * G.cone) ^ 2)) * ENNReal.ofReal (27 * G.ΓB) ^ 2) ≤ 2⁻¹)
+    {S O U W : Set E3} (hSc : IsCompact S) (hSr : S ⊆ ch.region) {A B : ℝ}
+    (hKo : KornOn ch F r S A B) {χ : E3 → ℝ} (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ)
+    (hχS : tsupport χ ⊆ S) (hO : IsOpen O) (hχO : ∀ z ∈ O, χ z = 1) (hS₂O : G.S₂ ⊆ O)
+    (hU : IsOpen U) (hUO : U ⊆ O) (hUc : IsPreconnected U)
+    {θ : E3 → Fin 3 → (E3 →L[ℝ] ℝ)} (hθ : IsCoframe ch θ U)
+    (hθc : ∀ i, ContDiffOn ℝ 2 (fun z => θ z i) U)
+    (hWo : IsOpen W) (hWA : W ⊆ G.A) (hWU : W ⊆ U) (hWne : W.Nonempty)
+    {w : ℕ → E3 → Vec3C} (hw : ∀ n, ch.IsTestField (w n)) (hw0 : ∀ n, ∀ p ∈ G.S₂ \ G.A, w n p = 0)
+    {v₂ : E3 → Vec3C} (hv₂m : AEStronglyMeasurable v₂ volume)
+    {p : E3 → Sym6} (hpm : AEStronglyMeasurable p volume)
+    (hp0 : ∀ᵐ z ∂(ch.measureF r).restrict O, p z = 0)
+    (htv : Tendsto (fun n => eLpNorm (w n - v₂) 2 (ch.measureF r)) atTop (𝓝 0))
+    (htp : Tendsto (fun n => eLpNorm (ch.dsF F (w n) - p) 2 (ch.measureF r)) atTop (𝓝 0)) :
+    (∫⁻ z in G.A, ‖v₂ z‖ₑ ^ 2 ∂ch.measureF r) = 0 ∧ ∀ᵐ z ∂volume.restrict U, v₂ z = 0 := by
+  set μ := ch.measureF r
+  have hOS : O ⊆ S := fun z hz =>
+    hχS (subset_tsupport _ (by rw [Function.mem_support, hχO z hz]; norm_num))
+  have hUS : U ⊆ S := hUO.trans hOS
+  have hAS : G.A ⊆ S := G.A_subset.trans (hS₂O.trans hOS)
+  have hw1 : ∀ n, ContDiff ℝ 1 (w n) := fun n => (hw n).1.of_le (by simp)
+  have hχ1 : ContDiff ℝ 1 χ := hχ.of_le (by simp)
+  obtain ⟨Cχ, hCχ⟩ := hχ.continuous.bounded_above_of_compact_support hχc
+  obtain ⟨D, hD⟩ := exists_bound_commutator (ch := ch) hχ hχc
+  have hCχ0 : 0 ≤ Cχ := (norm_nonneg _).trans (hCχ 0)
+  have hD0 : 0 ≤ D := (Finset.sum_nonneg fun i _ => abs_nonneg _).trans (hD 0)
+  set χc : E3 → ℂ := fun y => (χ y : ℂ)
+  have hχcc : Continuous χc := Complex.continuous_ofReal.comp hχ.continuous
+  set v : ℕ → E3 → Vec3C := fun n y => χc y • w n y
+  set v₀ : E3 → Vec3C := fun y => χc y • v₂ y
+  set a : E3 → Fin 3 → ℂ := fun z i => (fderiv ℝ χ z (ch.frame z i) : ℂ)
+  set g : E3 → Sym6 := fun z => χc z • p z + toSym6 (symD fun i j => a z i * v₂ z j)
+  -- the approximants are test fields supported in `S`
+  have hvt : ∀ n, ch.IsTestField (v n) := fun n => by
+    refine ⟨(Complex.ofRealCLM.contDiff.comp hχ).smul (hw n).1, ?_, ?_⟩
+    · exact (hχc.comp_left Complex.ofReal_zero).smul_right
+    · exact (tsupport_smul_subset_left _ _).trans
+        ((tsupport_comp_subset Complex.ofReal_zero _).trans (hχS.trans hSr))
+  have hvS : ∀ n, tsupport (v n) ⊆ S := fun n =>
+    (tsupport_smul_subset_left _ _).trans ((tsupport_comp_subset Complex.ofReal_zero _).trans hχS)
+  have hv0 : ∀ n, ∀ q ∈ G.S₂ \ G.A, v n q = 0 := fun n q hq => by simp [v, hw0 n q hq]
+  -- measurability
+  have hacont : Continuous fun z : E3 => a z := continuous_pi fun i =>
+    Complex.continuous_ofReal.comp
+      ((hχ.continuous_fderiv (by simp)).clm_apply (ch.contDiff_frame i).continuous)
+  have hcomm : Continuous fun q : (Fin 3 → ℂ) × Vec3C =>
+      toSym6 (symD fun i j => q.1 i * q.2 j) := by
+    refine ScatCollarPoincare3D.continuous_toSym6.comp (continuous_pi fun i => continuous_pi
+      fun j => ?_)
+    simp only [symD]
+    fun_prop
+  have hgm : AEStronglyMeasurable g volume :=
+    (hχcc.aestronglyMeasurable.smul hpm).add
+      (hcomm.comp_aestronglyMeasurable (hacont.aestronglyMeasurable.prodMk hv₂m))
+  have hv₀m : AEStronglyMeasurable v₀ volume := hχcc.aestronglyMeasurable.smul hv₂m
+  have hac : μ ≪ volume := withDensity_absolutelyContinuous _ _
+  have hwm : ∀ n, AEStronglyMeasurable (w n - v₂) μ := fun n =>
+    ((hw1 n).continuous.aestronglyMeasurable.sub hv₂m).mono_ac hac
+  have hdm : ∀ n, AEStronglyMeasurable (ch.dsF F (w n) - p) μ := fun n =>
+    ((PotentialsDensity3D.continuous_dsF ch F (hw1 n) (hw n).2.1
+      (hw n).2.2).aestronglyMeasurable.sub
+      hpm).mono_ac hac
+  have hCt : ENNReal.ofReal Cχ ≠ ⊤ := ENNReal.ofReal_ne_top
+  -- `χ w n → χ v₂`
+  have htv' : Tendsto (fun n => eLpNorm (v n - v₀) 2 (μ.restrict S)) atTop (𝓝 0) := by
+    have hlim := ENNReal.Tendsto.const_mul htv (Or.inr hCt)
+    rw [mul_zero] at hlim
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun n => bot_le)
+      fun n => (eLpNorm_mono_measure _ Measure.restrict_le_self).trans ?_
+    refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul
+      ((((hvt n).1.continuous.aestronglyMeasurable).sub hv₀m).mono_ac hac)
+      (Eventually.of_forall fun z => ?_) _
+    simp only [v, v₀, Pi.sub_apply, ← smul_sub, norm_smul, χc, Complex.norm_real]
+    exact mul_le_mul_of_nonneg_right (hCχ z) (norm_nonneg _)
+  -- `dsF (χ w n) → g`, by the product rule
+  have hpt : ∀ n, ∀ᵐ z ∂μ, ‖ch.dsF F (v n) z - g z‖ ≤
+      Cχ * ‖(ch.dsF F (w n) - p) z‖ + 3 * D * ‖(w n - v₂) z‖ := fun n => by
+    filter_upwards [PotentialsCutoff3D.ae_mem_region ch r] with z hz
+    have hχd : DifferentiableAt ℝ χ z := hχ1.differentiable one_ne_zero z
+    rw [PotentialsCutoff3D.dsF_smul ch F hz hχd ((hw1 n).differentiable one_ne_zero z)]
+    have he : (χc z • ch.dsF F (w n) z + toSym6 (symD fun i j => a z i * w n z j)) - g z =
+        χc z • (ch.dsF F (w n) - p) z + toSym6 (symD fun i j => a z i * (w n - v₂) z j) := by
+      simp only [g, Pi.sub_apply, smul_sub]
+      rw [← toSym6_symD_sub]; abel
+    change ‖(χc z • ch.dsF F (w n) z + toSym6 (symD fun i j => a z i * w n z j)) - g z‖ ≤ _
+    rw [he]
+    refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+    · rw [norm_smul, Complex.norm_real]
+      exact mul_le_mul_of_nonneg_right (hCχ z) (norm_nonneg _)
+    · refine (PotentialsCutoff3D.norm_toSym6_symD_le (A := D) fun i => ?_).trans_eq (by ring)
+      rw [Complex.norm_real, Real.norm_eq_abs]
+      exact (Finset.single_le_sum (f := fun i => |fderiv ℝ χ z (ch.frame z i)|)
+        (fun i _ => abs_nonneg _) (Finset.mem_univ i)).trans (hD z)
+  have htg : Tendsto (fun n => eLpNorm (ch.dsF F (v n) - g) 2 (μ.restrict S)) atTop (𝓝 0) := by
+    have hlim := (ENNReal.Tendsto.const_mul htp (Or.inr hCt)).add
+      (ENNReal.Tendsto.const_mul htv (Or.inr (ENNReal.ofReal_ne_top : ENNReal.ofReal (3 * D) ≠ ⊤)))
+    simp only [mul_zero, add_zero] at hlim
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun n => bot_le)
+      fun n => (eLpNorm_mono_measure _ Measure.restrict_le_self).trans ?_
+    have hvd : ContDiff ℝ 1 (v n) := (hvt n).1.of_le (by simp)
+    refine (eLpNorm_mono_ae_real (((PotentialsDensity3D.continuous_dsF ch F hvd (hvt n).2.1
+      (hvt n).2.2).aestronglyMeasurable.sub hgm).mono_ac hac) (hpt n)).trans ((eLpNorm_add_le
+      (f := fun z => Cχ * ‖(ch.dsF F (w n) - p) z‖) (g := fun z => 3 * D * ‖(w n - v₂) z‖)
+      (by norm_num)).trans ?_)
+    refine add_le_add ?_ ?_
+    · rw [show (fun z => Cχ * ‖(ch.dsF F (w n) - p) z‖) = Cχ • fun z =>
+          ‖(ch.dsF F (w n) - p) z‖ from rfl, eLpNorm_const_smul, eLpNorm_norm,
+        Real.eNorm_eq_ofReal hCχ0]
+      exact hdm n
+    · rw [show (fun z => 3 * D * ‖(w n - v₂) z‖) = (3 * D) • fun z => ‖(w n - v₂) z‖ from rfl,
+        eLpNorm_const_smul, eLpNorm_norm, Real.eNorm_eq_ofReal (by positivity)]
+      exact hwm n
+  -- `g = p` on `O`, so `g = 0` a.e. on `S₂` and on `U`
+  have hgp : ∀ z ∈ O, g z = p z := fun z hz => by
+    have hev : χ =ᶠ[𝓝 z] fun _ => (1 : ℝ) :=
+      Filter.eventually_of_mem (hO.mem_nhds hz) fun y hy => hχO y hy
+    have hfd : fderiv ℝ χ z = 0 := by rw [hev.fderiv_eq]; simp
+    simp [g, a, χc, hχO z hz, hfd, symD, toSym6]
+    rfl
+  have hgO : ∀ᵐ z ∂μ.restrict O, g z = 0 := by
+    filter_upwards [hp0, ae_restrict_mem hO.measurableSet] with z hz hzO
+    rw [hgp z hzO, hz]
+  have hgS₂ : ∀ᵐ z ∂μ.restrict G.S₂, g z = 0 :=
+    ae_mono (Measure.restrict_mono hS₂O le_rfl) hgO
+  have hgU : ∀ᵐ z ∂volume.restrict U, g z = 0 :=
+    (volume_restrict_ac (r := r) hU.measurableSet hUO (hUS.trans hSr)).ae_le hgO
+  obtain ⟨hA0, hU0⟩ := collar_killed_zero_loc G hF hsmall hSc hSr hKo hAS hU hUS hUc hθ hθc
+    hWo hWA hWU hWne hvt hvS hv0 hv₀m hgm hgS₂ hgU htv' htg
+  have hv₀O : ∀ z ∈ O, v₀ z = v₂ z := fun z hz => by simp [v₀, χc, hχO z hz]
+  refine ⟨?_, ?_⟩
+  · rw [← hA0]
+    refine setLIntegral_congr_fun G.measurableSet_A fun z hz => ?_
+    rw [hv₀O z (hS₂O (G.A_subset hz))]
+  · filter_upwards [hU0, ae_restrict_mem hU.measurableSet] with z hz hzU
+    rw [← hv₀O z (hUO hzU), hz]
+
+end GraphLimit
+
+/-! ### The smallness condition holds for large `F` -/
+
+section Small
+
+variable {r : ℝ}
+
+/-- **`hsmall` for every large `F`.** For any `CollarGeom` with finite `Clin` and `J`, the
+smallness condition of `collar_poincare` holds for all large `F`: its left side tends to `0` as
+`F → ∞` (the terms carry `e^{-2 F cone L}` and `(F cone)⁻²`). -/
+theorem eventually_hsmall (G : CollarGeom ch r) (hClin : G.Clin ≠ ⊤) (hJ : G.J ≠ ⊤) :
+    ∀ᶠ F in atTop, 0 < F ∧ G.Clin * Fintype.card G.ι *
+      ((G.J * ENNReal.ofReal (2 * Real.exp (-(2 * (F * G.cone) * G.L)))) * 9 +
+        2 * (G.J * ENNReal.ofReal (2 / (F * G.cone) ^ 2)) * ENNReal.ofReal (27 * G.ΓB) ^ 2) ≤
+        2⁻¹ := by
+  have hc := G.cone_pos
+  have hL := G.L_pos
+  have hlin : Tendsto (fun F : ℝ => F * G.cone) atTop atTop := tendsto_id.atTop_mul_const hc
+  have h1 : Tendsto (fun F : ℝ => 2 * Real.exp (-(2 * (F * G.cone) * G.L))) atTop (𝓝 0) := by
+    have hlin' : Tendsto (fun F : ℝ => 2 * (F * G.cone) * G.L) atTop atTop :=
+      ((hlin.const_mul_atTop two_pos).atTop_mul_const hL)
+    simpa using (Real.tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp hlin')).const_mul 2
+  have h2 : Tendsto (fun F : ℝ => 2 / (F * G.cone) ^ 2) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop ((tendsto_pow_atTop two_ne_zero).comp hlin)
+  have e1 : Tendsto (fun F : ℝ => ENNReal.ofReal (2 * Real.exp (-(2 * (F * G.cone) * G.L))))
+      atTop (𝓝 0) := by simpa using ENNReal.tendsto_ofReal h1
+  have e2 : Tendsto (fun F : ℝ => ENNReal.ofReal (2 / (F * G.cone) ^ 2)) atTop (𝓝 0) := by
+    simpa using ENNReal.tendsto_ofReal h2
+  have hK : ENNReal.ofReal (27 * G.ΓB) ^ 2 ≠ ⊤ := ENNReal.pow_ne_top ENNReal.ofReal_ne_top
+  have hE : Tendsto (fun F : ℝ => G.Clin * Fintype.card G.ι *
+      ((G.J * ENNReal.ofReal (2 * Real.exp (-(2 * (F * G.cone) * G.L)))) * 9 +
+        2 * (G.J * ENNReal.ofReal (2 / (F * G.cone) ^ 2)) * ENNReal.ofReal (27 * G.ΓB) ^ 2))
+      atTop (𝓝 0) := by
+    have t1 := ENNReal.Tendsto.mul_const (ENNReal.Tendsto.const_mul e1 (Or.inr hJ))
+      (Or.inr (by norm_num : (9 : ℝ≥0∞) ≠ ⊤))
+    have t2 := ENNReal.Tendsto.mul_const (ENNReal.Tendsto.const_mul
+      (ENNReal.Tendsto.const_mul e2 (Or.inr hJ)) (Or.inr (by norm_num : (2 : ℝ≥0∞) ≠ ⊤)))
+      (Or.inr hK)
+    have t := ENNReal.Tendsto.const_mul (t1.add t2)
+      (a := G.Clin * Fintype.card G.ι)
+      (Or.inr (ENNReal.mul_ne_top hClin (ENNReal.natCast_ne_top (Fintype.card G.ι))))
+    simpa using t
+  filter_upwards [eventually_gt_atTop 0,
+    hE.eventually (gt_mem_nhds (by norm_num : (0 : ℝ≥0∞) < 2⁻¹))] with F hF hFs
+  exact ⟨hF, hFs.le⟩
+
+/-- **A concrete `hsmall` instance:** on the witness collar of the polar cap chart there is
+`F > 0` satisfying the smallness condition of `collar_poincare` (and of `collar_killed_zero`). -/
+theorem witness_hsmall (ν : ℝ) : ∃ F : ℝ, 0 < F ∧
+    (PolarCapCollarGeom3D.witnessCollarGeom ν).Clin *
+      Fintype.card (PolarCapCollarGeom3D.witnessCollarGeom ν).ι *
+      (((PolarCapCollarGeom3D.witnessCollarGeom ν).J * ENNReal.ofReal (2 * Real.exp
+        (-(2 * (F * (PolarCapCollarGeom3D.witnessCollarGeom ν).cone) *
+          (PolarCapCollarGeom3D.witnessCollarGeom ν).L)))) * 9 +
+        2 * ((PolarCapCollarGeom3D.witnessCollarGeom ν).J *
+          ENNReal.ofReal (2 / (F * (PolarCapCollarGeom3D.witnessCollarGeom ν).cone) ^ 2)) *
+          ENNReal.ofReal (27 * (PolarCapCollarGeom3D.witnessCollarGeom ν).ΓB) ^ 2) ≤ 2⁻¹ :=
+  (eventually_hsmall _ (by simp [PolarCapCollarGeom3D.witnessCollarGeom,
+    PolarCapCollarGeom3D.polarCollarGeom])
+    (by simp [PolarCapCollarGeom3D.witnessCollarGeom,
+      PolarCapCollarGeom3D.polarCollarGeom])).exists
+
+end Small
 
 end MathlibExt.Analysis.Scattering.CollarAssembly3D
