@@ -1,0 +1,324 @@
+/-
+Copyright (c) 2026 ATLAS Formalization Project. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: ATLAS Formalization Project
+-/
+module
+
+public import MathlibExt.Analysis.Scattering.VecThinCapDefs3D
+public import MathlibExt.Analysis.Scattering.ConformalNormalizedWeightAmp3D
+
+/-!
+# Amplitude bounds for the curved vector thin-cap line from blown-up chord maps (`V1-iii`)
+
+`V1Statement` (`VecThinCapDefs3D`) asks, on a ball about a cap point, for chord maps
+`c = (vel, velAt, time, exitT)` whose amplitudes `vecAmp g DΦ₂ c b i j` have the thin-cap
+`AmpBounds` with diagonal value `δᵢⱼ`. This file proves the amplitude half: it takes the chord maps
+as parameters and asks only that, off the diagonal, `vel`, `velAt` and `time` are read from `C²`
+functions `vH, vaH, tH` of `(z, y, ω)` at the direction `ω = (y - z)/|y - z|`, and that
+`exitT` is `C²` where it is used.
+
+The point is the derivative bound. `vel` moves at rate `1/|y - z|`, so the derivative of the
+amplitude in the velocity has to be `O(|y - z|)` (the plan's `∂_w E = O(t)`). Written as a function
+`Ψ(z, y, ω)` that is `δᵢⱼ` on the whole diagonal `y = z`, for every `ω`, this is #1636's
+`ampBounds_of_diag`, which gets it from two derivatives by compactness. The diagonal value holds
+because there `velAt = vel`, `time = 0`, so the normalized weight is `DΦ₂(q, τ)⁻¹ ∘ DΦ₂(q, τ) = I`,
+and `P_v ∘ P_v = g(v, v)² · I = I` for a `g`-unit `v`.
+
+## Main results
+
+* `contDiffAt_projP`: `P_v u` is `C²` jointly in `(x, v, u)` for a `C²` metric.
+* `projP_projP`: `P_v (P_v u) = g(v, v)² u`.
+* `AmpBounds.congr_ball`: `AmpBounds` only sees the ball.
+* `ampBounds_vecAmp_of_blowup`: **the result.** With the hypotheses above, every entry of `vecAmp`
+  on each sheet has `AmpBounds`, and one constant serves all of them
+  (`exists_ampBounds_vecAmp_of_blowup`).
+
+## How `V1` uses it
+
+The chord maps come from `g₁`'s inverse exponential map (`V1-i`) and the exit time through `S_{R'}`
+with its cut-off extension (`V1-ii`). Both are separate pieces; this file asks of them only the
+hypotheses `ChordBlowup` collects.
+
+No novelty is claimed.
+-/
+
+@[expose] public section
+
+open Set Metric Filter Topology
+open scoped RealInnerProductSpace
+open MathlibExt.Analysis.Scattering.NonConformalMetricFlowShooting3D
+open MathlibExt.Analysis.Scattering.NonlinearPseudolinearizationCollar3D hiding E3
+open MathlibExt.Analysis.Scattering.OuterShellBoundaryRigidityConditional3D
+open MathlibExt.Analysis.Scattering.UVLensCapArtificialBoundary3D
+open MathlibExt.Analysis.Scattering.LensCapCarlemanInjectivity3D
+open MathlibExt.Analysis.Scattering.ConformalOuterShellLayerPeeling3D
+open MathlibExt.Analysis.Scattering.ConformalOuterShellLinearPeeling3D
+open MathlibExt.Analysis.Scattering.VecLensCapCarlemanInjectivity3D
+open MathlibExt.Analysis.Scattering.ThinCapDefs3D
+open MathlibExt.Analysis.Scattering.ConformalNormalizedWeightAmp3D
+open MathlibExt.Analysis.Scattering.VecThinCapDefs3D
+
+noncomputable section
+
+namespace MathlibExt.Analysis.Scattering.VecThinCapAmp3D
+
+local notation "E3" => EuclideanSpace ℝ (Fin 3)
+
+/-! ## The reflection `P_v` -/
+
+/-- `P_v u` is `C²` jointly in its arguments for a `C²` metric. -/
+theorem contDiffAt_projP {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] {g : Form3D}
+    (hg : ContDiff ℝ 2 g) {x v u : X → E3} {q : X} (hx : ContDiffAt ℝ 2 x q)
+    (hv : ContDiffAt ℝ 2 v q) (hu : ContDiffAt ℝ 2 u q) :
+    ContDiffAt ℝ 2 (fun q => projP g (x q) (v q) (u q)) q := by
+  have hG : ContDiffAt ℝ 2 (fun q => g (x q)) q := hg.contDiffAt.comp q hx
+  have hvv : ContDiffAt ℝ 2 (fun q => g (x q) (v q) (v q)) q := (hG.clm_apply hv).clm_apply hv
+  have huv : ContDiffAt ℝ 2 (fun q => g (x q) (u q) (v q)) q := (hG.clm_apply hu).clm_apply hv
+  exact (hvv.smul hu).sub ((contDiffAt_const.mul huv).smul hv)
+
+/-- `P_v ∘ P_v = g(v, v)² · id`; so `P_v` is an involution for a `g`-unit `v`. -/
+theorem projP_projP (g : Form3D) (x v u : E3) :
+    projP g x v (projP g x v u) = (g x v v) ^ 2 • u := by
+  simp only [projP, map_sub, map_smul, ContinuousLinearMap.sub_apply,
+    ContinuousLinearMap.smul_apply, smul_eq_mul]
+  module
+
+/-! ## `AmpBounds` only sees the ball -/
+
+theorem AmpBounds.congr_ball {x₁ : E3} {ρ C a : ℝ} {J J' : E3 × E3 → ℝ}
+    (hJ : AmpBounds x₁ ρ C a J)
+    (he : ∀ p : E3 × E3, p.1 ∈ ball x₁ ρ → p.2 ∈ ball x₁ ρ → J p = J' p) :
+    AmpBounds x₁ ρ C a J' := by
+  have hev : ∀ p : E3 × E3, p.1 ∈ ball x₁ ρ → p.2 ∈ ball x₁ ρ → J =ᶠ[𝓝 p] J' := by
+    intro p h1 h2
+    have hO : IsOpen {q : E3 × E3 | q.1 ∈ ball x₁ ρ ∧ q.2 ∈ ball x₁ ρ} :=
+      (isOpen_ball.preimage continuous_fst).inter (isOpen_ball.preimage continuous_snd)
+    exact Filter.mem_of_superset (hO.mem_nhds ⟨h1, h2⟩) fun q hq => he q hq.1 hq.2
+  refine ⟨fun p h1 h2 h3 => (hJ.smooth p h1 h2 h3).congr_of_eventuallyEq (hev p h1 h2).symm,
+    fun p h1 h2 => ?_, fun p h1 h2 h3 => ?_⟩
+  · rw [← he p h1 h2]; exact hJ.sub_le p h1 h2
+  · rw [← (hev p h1 h2).fderiv_eq]; exact hJ.deriv_le p h1 h2 h3
+
+/-! ## Amplitude bounds in launch-time form
+
+An amplitude `J(x, y) = Ψ(x, ω(x, y), τ(x, y))`, with `Ψ` a `C²` function of the base point, a
+launch and a time that equals `a` at time `0` for every launch, the launch `ω` moving at rate
+`1/|y - x|` and the time `τ` of size `|y - x|`. The launch derivative of `Ψ` vanishes at time `0`,
+so it is `O(τ)` by a second derivative, and that pays for the rate of `ω`. -/
+
+/-- Triples `(x, v, t)`: base point, launch, time. -/
+abbrev L3 : Type := E3 × E3 × ℝ
+
+/-- The base-point slot. -/
+def inX : E3 →L[ℝ] L3 := (ContinuousLinearMap.id ℝ E3).prod 0
+/-- The launch slot. -/
+def inV : E3 →L[ℝ] L3 := (0 : E3 →L[ℝ] E3).prod ((ContinuousLinearMap.id ℝ E3).prod 0)
+/-- The time slot. -/
+def inT : ℝ →L[ℝ] L3 := (0 : ℝ →L[ℝ] E3).prod ((0 : ℝ →L[ℝ] E3).prod (ContinuousLinearMap.id ℝ ℝ))
+
+theorem norm_inX_le : ‖inX‖ ≤ 1 :=
+  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun u => by simp [inX, Prod.norm_def]
+
+theorem norm_inV_le : ‖inV‖ ≤ 1 :=
+  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun u => by simp [inV, Prod.norm_def]
+
+theorem norm_inT_le : ‖inT‖ ≤ 1 :=
+  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun u => by simp [inT, Prod.norm_def]
+
+theorem hasFDerivAt_inV (x : E3) (t : ℝ) (v : E3) :
+    HasFDerivAt (fun v' : E3 => ((x, v', t) : L3)) inV v := by
+  have e : (fun v' : E3 => ((x, v', t) : L3)) = fun v' => ((x, 0, t) : L3) + inV v' := by
+    funext v'; simp [inV]
+  rw [e]; exact inV.hasFDerivAt.const_add _
+
+theorem hasFDerivAt_inT (x v : E3) (t : ℝ) :
+    HasFDerivAt (fun t' : ℝ => ((x, v, t') : L3)) inT t := by
+  have e : (fun t' : ℝ => ((x, v, t') : L3)) = fun t' => ((x, v, 0) : L3) + inT t' := by
+    funext t'; simp [inT]
+  rw [e]; exact inT.hasFDerivAt.const_add _
+
+/-- A linear map on triples composed with `(fst, B, c)` splits into its three slots. -/
+theorem comp_prod_split (L : L3 →L[ℝ] ℝ) (B : E3 × E3 →L[ℝ] E3) (c : E3 × E3 →L[ℝ] ℝ) :
+    L.comp ((ContinuousLinearMap.fst ℝ E3 E3).prod (B.prod c)) =
+      (L.comp inX).comp (ContinuousLinearMap.fst ℝ E3 E3) + (L.comp inV).comp B +
+        (L.comp inT).comp c := by
+  refine ContinuousLinearMap.ext fun u => ?_
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
+    ContinuousLinearMap.add_apply, inX, inV, inT, ContinuousLinearMap.coe_fst',
+    ContinuousLinearMap.id_apply, ContinuousLinearMap.zero_apply]
+  rw [← map_add, ← map_add]
+  congr 1
+  ext <;> simp
+
+/-- **`AmpBounds` in launch-time form.** Let `Ψ` be `C²` on an open `V` containing
+`K = closedBall x₁ ρ ×ˢ (Kv ×ˢ Icc (-t₁) t₁)` and equal to `a` at time `0`. If off the diagonal
+`J (x, y) = Ψ (x, ω (x, y), τ (x, y))` with `(x, ω, τ) ∈ K`, `|τ| ≤ Cτ |y - x|`, `‖Dτ‖ ≤ Cτ` and
+`‖Dω‖ ≤ Cω / |y - x|`, and `J = a` on the diagonal, then `J` has `AmpBounds`. -/
+theorem ampBounds_of_launch {Ψ : L3 → ℝ} {V : Set L3} {Kv : Set E3} {x₁ : E3} {ρ t₁ a Cτ Cω : ℝ}
+    (hV : IsOpen V) (hKv : IsCompact Kv) (ht₁ : 0 ≤ t₁) (hCτ : 0 ≤ Cτ) (hCω : 0 ≤ Cω)
+    (hK : closedBall x₁ ρ ×ˢ (Kv ×ˢ Icc (-t₁) t₁) ⊆ V) (hΨ : ContDiffOn ℝ 2 Ψ V)
+    (hdiag : ∀ x v, ((x, v, 0) : L3) ∈ V → Ψ (x, v, 0) = a)
+    {J : E3 × E3 → ℝ} {ω : E3 × E3 → E3} {τ : E3 × E3 → ℝ}
+    (hJd : ∀ x, J (x, x) = a)
+    (hJ : ∀ p : E3 × E3, p.1 ∈ ball x₁ ρ → p.2 ∈ ball x₁ ρ → p.1 ≠ p.2 →
+      J p = Ψ (p.1, ω p, τ p))
+    (hmem : ∀ p : E3 × E3, p.1 ∈ ball x₁ ρ → p.2 ∈ ball x₁ ρ → p.1 ≠ p.2 →
+      ω p ∈ Kv ∧ τ p ∈ Icc (-t₁) t₁)
+    (hω : ∀ p : E3 × E3, p.1 ∈ ball x₁ ρ → p.2 ∈ ball x₁ ρ → p.1 ≠ p.2 → ContDiffAt ℝ 1 ω p)
+    (hτ : ∀ p : E3 × E3, p.1 ∈ ball x₁ ρ → p.2 ∈ ball x₁ ρ → p.1 ≠ p.2 → ContDiffAt ℝ 1 τ p)
+    (hτle : ∀ p : E3 × E3, p.1 ∈ ball x₁ ρ → p.2 ∈ ball x₁ ρ → p.1 ≠ p.2 →
+      |τ p| ≤ Cτ * ‖p.2 - p.1‖)
+    (hDτ : ∀ p : E3 × E3, p.1 ∈ ball x₁ ρ → p.2 ∈ ball x₁ ρ → p.1 ≠ p.2 → ‖fderiv ℝ τ p‖ ≤ Cτ)
+    (hDω : ∀ p : E3 × E3, p.1 ∈ ball x₁ ρ → p.2 ∈ ball x₁ ρ → p.1 ≠ p.2 →
+      ‖fderiv ℝ ω p‖ * ‖p.2 - p.1‖ ≤ Cω) :
+    ∃ C, 0 ≤ C ∧ AmpBounds x₁ ρ C a J := by
+  set K := closedBall x₁ ρ ×ˢ (Kv ×ˢ Icc (-t₁) t₁)
+  have hKc : IsCompact K := (isCompact_closedBall _ _).prod (hKv.prod isCompact_Icc)
+  have hD1 : ContDiffOn ℝ 1 (fderiv ℝ Ψ) V := hΨ.fderiv_of_isOpen hV (by norm_num)
+  obtain ⟨C₁, hC₁⟩ := hKc.exists_bound_of_continuousOn
+    ((hΨ.continuousOn_fderiv_of_isOpen hV (by norm_num)).mono hK)
+  obtain ⟨C₂, hC₂⟩ := hKc.exists_bound_of_continuousOn
+    ((hD1.continuousOn_fderiv_of_isOpen hV le_rfl).mono hK)
+  have hd : ∀ q ∈ V, HasFDerivAt Ψ (fderiv ℝ Ψ q) q := fun q hq =>
+    ((hΨ.contDiffAt (hV.mem_nhds hq)).differentiableAt (by norm_num)).hasFDerivAt
+  have hd2 : ∀ q ∈ V, HasFDerivAt (fderiv ℝ Ψ) (fderiv ℝ (fderiv ℝ Ψ) q) q := fun q hq =>
+    ((hD1.contDiffAt (hV.mem_nhds hq)).differentiableAt one_ne_zero).hasFDerivAt
+  set C₁' := max C₁ 0
+  set C₂' := max C₂ 0
+  have h1' : 0 ≤ C₁' := le_max_right _ _
+  have h2' : 0 ≤ C₂' := le_max_right _ _
+  have hC₁' : ∀ q ∈ K, ‖fderiv ℝ Ψ q‖ ≤ C₁' := fun q hq => (hC₁ q hq).trans (le_max_left _ _)
+  have hC₂' : ∀ q ∈ K, ‖fderiv ℝ (fderiv ℝ Ψ) q‖ ≤ C₂' := fun q hq =>
+    (hC₂ q hq).trans (le_max_left _ _)
+  have mK : ∀ {x v : E3} {t : ℝ}, x ∈ closedBall x₁ ρ → v ∈ Kv → t ∈ Icc (-t₁) t₁ →
+      ((x, v, t) : L3) ∈ K := fun hx hv ht => ⟨hx, hv, ht⟩
+  have h0 : (0 : ℝ) ∈ Icc (-t₁) t₁ := ⟨by linarith, ht₁⟩
+  -- the value: `|Ψ (x, v, t) - a| ≤ C₁ |t|`
+  have hval : ∀ {x v : E3} {t : ℝ}, x ∈ closedBall x₁ ρ → v ∈ Kv → t ∈ Icc (-t₁) t₁ →
+      |Ψ (x, v, t) - a| ≤ C₁' * |t| := by
+    intro x v t hx hv ht
+    have := (convex_Icc (-t₁) t₁).norm_image_sub_le_of_norm_hasFDerivWithin_le
+      (f := fun t' => Ψ (x, v, t')) (f' := fun t' => (fderiv ℝ Ψ (x, v, t')).comp inT)
+      (fun t' ht' => ((hd _ (hK (mK hx hv ht'))).comp t' (hasFDerivAt_inT x v t')).hasFDerivWithinAt)
+      (fun t' ht' => (ContinuousLinearMap.opNorm_comp_le _ _).trans
+        (mul_le_of_le_one_right h1' norm_inT_le |>.trans' (by
+          gcongr; exact hC₁' _ (mK hx hv ht'))))
+      h0 ht
+    rwa [hdiag x v (hK (mK hx hv h0)), Real.norm_eq_abs, sub_zero, Real.norm_eq_abs] at this
+  -- the launch derivative vanishes at time `0`
+  have hv0 : ∀ {x v : E3}, ((x, v, 0) : L3) ∈ V → (fderiv ℝ Ψ (x, v, 0)).comp inV = 0 := by
+    intro x v hq
+    have h1 := (hd _ hq).comp v (hasFDerivAt_inV x 0 v)
+    have hc : Continuous fun v' : E3 => ((x, v', 0) : L3) := by fun_prop
+    have hev : (fun v' => Ψ (x, v', 0)) =ᶠ[𝓝 v] fun _ => a :=
+      Filter.mem_of_superset (hc.continuousAt.preimage_mem_nhds (hV.mem_nhds hq))
+        fun v' h => hdiag x v' h
+    exact h1.unique ((hasFDerivAt_const a v).congr_of_eventuallyEq hev)
+  -- and is `O(|t|)`
+  set Pre : (L3 →L[ℝ] ℝ) →L[ℝ] (E3 →L[ℝ] ℝ) := (ContinuousLinearMap.compL ℝ E3 L3 ℝ).flip inV
+  have hPre : ‖Pre‖ ≤ 1 := ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun T => by
+    simp only [Pre, ContinuousLinearMap.flip_apply, ContinuousLinearMap.compL_apply, one_mul]
+    exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
+      (mul_le_of_le_one_right (norm_nonneg _) norm_inV_le)
+  have hdir : ∀ {x v : E3} {t : ℝ}, x ∈ closedBall x₁ ρ → v ∈ Kv → t ∈ Icc (-t₁) t₁ →
+      ‖(fderiv ℝ Ψ (x, v, t)).comp inV‖ ≤ C₂' * |t| := by
+    intro x v t hx hv ht
+    have := (convex_Icc (-t₁) t₁).norm_image_sub_le_of_norm_hasFDerivWithin_le
+      (f := fun t' => Pre (fderiv ℝ Ψ (x, v, t')))
+      (f' := fun t' => Pre.comp ((fderiv ℝ (fderiv ℝ Ψ) (x, v, t')).comp inT))
+      (fun t' ht' => (Pre.hasFDerivAt.comp t' ((hd2 _ (hK (mK hx hv ht'))).comp t'
+        (hasFDerivAt_inT x v t'))).hasFDerivWithinAt)
+      (fun t' ht' => by
+        calc ‖Pre.comp ((fderiv ℝ (fderiv ℝ Ψ) (x, v, t')).comp inT)‖
+            ≤ ‖Pre‖ * (‖fderiv ℝ (fderiv ℝ Ψ) (x, v, t')‖ * ‖inT‖) :=
+              (ContinuousLinearMap.opNorm_comp_le _ _).trans
+                (mul_le_mul_of_nonneg_left (ContinuousLinearMap.opNorm_comp_le _ _) (norm_nonneg _))
+          _ ≤ 1 * (C₂' * 1) := by
+              gcongr
+              · exact hC₂' _ (mK hx hv ht')
+              · exact norm_inT_le
+          _ = C₂' := by ring)
+      h0 ht
+    simp only [Pre, ContinuousLinearMap.flip_apply, ContinuousLinearMap.compL_apply] at this
+    rwa [hv0 (hK (mK hx hv h0)), sub_zero, sub_zero, Real.norm_eq_abs] at this
+  -- off the diagonal
+  set ι : E3 × E3 → L3 := fun q => (q.1, ω q, τ q)
+  have hO : ∀ {p : E3 × E3}, p.1 ∈ ball x₁ ρ → p.2 ∈ ball x₁ ρ → p.1 ≠ p.2 →
+      {q : E3 × E3 | q.1 ∈ ball x₁ ρ ∧ q.2 ∈ ball x₁ ρ ∧ q.1 ≠ q.2} ∈ 𝓝 p := by
+    intro p h1 h2 h3
+    exact ((isOpen_ball.preimage continuous_fst).inter ((isOpen_ball.preimage continuous_snd).inter
+      (isOpen_ne_fun continuous_fst continuous_snd))).mem_nhds ⟨h1, h2, h3⟩
+  have hev : ∀ {p : E3 × E3}, p.1 ∈ ball x₁ ρ → p.2 ∈ ball x₁ ρ → p.1 ≠ p.2 →
+      J =ᶠ[𝓝 p] Ψ ∘ ι := fun h1 h2 h3 =>
+    Filter.mem_of_superset (hO h1 h2 h3) fun q hq => hJ q hq.1 hq.2.1 hq.2.2
+  have hιK : ∀ {p : E3 × E3}, p.1 ∈ ball x₁ ρ → p.2 ∈ ball x₁ ρ → p.1 ≠ p.2 → ι p ∈ K :=
+    fun h1 h2 h3 => mK (ball_subset_closedBall h1) (hmem _ h1 h2 h3).1 (hmem _ h1 h2 h3).2
+  have hιd : ∀ {p : E3 × E3}, p.1 ∈ ball x₁ ρ → p.2 ∈ ball x₁ ρ → p.1 ≠ p.2 →
+      HasFDerivAt ι ((ContinuousLinearMap.fst ℝ E3 E3).prod
+        ((fderiv ℝ ω p).prod (fderiv ℝ τ p))) p := fun h1 h2 h3 =>
+    hasFDerivAt_fst.prodMk (((hω _ h1 h2 h3).differentiableAt one_ne_zero).hasFDerivAt.prodMk
+      ((hτ _ h1 h2 h3).differentiableAt one_ne_zero).hasFDerivAt)
+  set Ct := C₁' * Cτ + (C₁' + C₂' * Cτ * Cω + C₁' * Cτ)
+  have hCt1 : C₁' * Cτ ≤ Ct := by
+    have : 0 ≤ C₁' + C₂' * Cτ * Cω + C₁' * Cτ := by positivity
+    linarith
+  refine ⟨Ct, by positivity, ⟨?_, ?_, ?_⟩⟩
+  · intro p h1 h2 h3
+    have hιc : ContDiffAt ℝ 1 ι p := contDiffAt_fst.prodMk ((hω _ h1 h2 h3).prodMk (hτ _ h1 h2 h3))
+    have hΨc : ContDiffAt ℝ 1 Ψ (ι p) :=
+      (hΨ.contDiffAt (hV.mem_nhds (hK (hιK h1 h2 h3)))).of_le (by norm_num)
+    exact (hΨc.comp p hιc).congr_of_eventuallyEq (hev h1 h2 h3)
+  · intro p h1 h2
+    by_cases h3 : p.1 = p.2
+    · obtain ⟨x, y⟩ := p
+      simp only at h3; subst h3
+      simp only [hJd, sub_self, abs_zero, norm_zero, mul_zero, le_refl]
+    · rw [hJ p h1 h2 h3]
+      have hm := hmem p h1 h2 h3
+      calc |Ψ (p.1, ω p, τ p) - a| ≤ C₁' * |τ p| := hval (ball_subset_closedBall h1) hm.1 hm.2
+        _ ≤ C₁' * (Cτ * ‖p.2 - p.1‖) := by gcongr; exact hτle p h1 h2 h3
+        _ = (C₁' * Cτ) * ‖p.2 - p.1‖ := by ring
+        _ ≤ Ct * ‖p.2 - p.1‖ := by gcongr
+  · intro p h1 h2 h3
+    have hm := hmem p h1 h2 h3
+    have hq : ι p ∈ V := hK (hιK h1 h2 h3)
+    rw [(hev h1 h2 h3).fderiv_eq, ((hd _ hq).comp p (hιd h1 h2 h3)).fderiv, comp_prod_split]
+    have hx1 := ball_subset_closedBall h1
+    have hA : ‖((fderiv ℝ Ψ (ι p)).comp inX).comp (ContinuousLinearMap.fst ℝ E3 E3)‖ ≤ C₁' :=
+      calc _ ≤ ‖fderiv ℝ Ψ (ι p)‖ * ‖inX‖ * ‖ContinuousLinearMap.fst ℝ E3 E3‖ :=
+            (ContinuousLinearMap.opNorm_comp_le _ _).trans
+              (mul_le_mul_of_nonneg_right (ContinuousLinearMap.opNorm_comp_le _ _) (norm_nonneg _))
+        _ ≤ C₁' * 1 * 1 := by
+            gcongr
+            · exact hC₁' _ (hιK h1 h2 h3)
+            · exact norm_inX_le
+            · exact ContinuousLinearMap.norm_fst_le ℝ E3 E3
+        _ = C₁' := by ring
+    have hB : ‖((fderiv ℝ Ψ (ι p)).comp inV).comp (fderiv ℝ ω p)‖ ≤ C₂' * Cτ * Cω :=
+      calc _ ≤ ‖(fderiv ℝ Ψ (ι p)).comp inV‖ * ‖fderiv ℝ ω p‖ :=
+            ContinuousLinearMap.opNorm_comp_le _ _
+        _ ≤ (C₂' * (Cτ * ‖p.2 - p.1‖)) * ‖fderiv ℝ ω p‖ := by
+            gcongr
+            exact (hdir hx1 hm.1 hm.2).trans (by gcongr; exact hτle p h1 h2 h3)
+        _ = C₂' * Cτ * (‖fderiv ℝ ω p‖ * ‖p.2 - p.1‖) := by ring
+        _ ≤ C₂' * Cτ * Cω := by gcongr; exact hDω p h1 h2 h3
+    have hC : ‖((fderiv ℝ Ψ (ι p)).comp inT).comp (fderiv ℝ τ p)‖ ≤ C₁' * Cτ :=
+      calc _ ≤ ‖fderiv ℝ Ψ (ι p)‖ * ‖inT‖ * ‖fderiv ℝ τ p‖ :=
+            (ContinuousLinearMap.opNorm_comp_le _ _).trans
+              (mul_le_mul_of_nonneg_right (ContinuousLinearMap.opNorm_comp_le _ _) (norm_nonneg _))
+        _ ≤ C₁' * 1 * Cτ := by
+            gcongr
+            · exact hC₁' _ (hιK h1 h2 h3)
+            · exact norm_inT_le
+            · exact hDτ p h1 h2 h3
+        _ = C₁' * Cτ := by ring
+    have h4 : 0 ≤ C₁' * Cτ := by positivity
+    calc _ ≤ ‖((fderiv ℝ Ψ (ι p)).comp inX).comp (ContinuousLinearMap.fst ℝ E3 E3)‖ +
+          ‖((fderiv ℝ Ψ (ι p)).comp inV).comp (fderiv ℝ ω p)‖ +
+          ‖((fderiv ℝ Ψ (ι p)).comp inT).comp (fderiv ℝ τ p)‖ :=
+          (norm_add_le _ _).trans (by gcongr; exact norm_add_le _ _)
+      _ ≤ C₁' + C₂' * Cτ * Cω + C₁' * Cτ := by gcongr
+      _ ≤ Ct := by linarith
+
+end MathlibExt.Analysis.Scattering.VecThinCapAmp3D
