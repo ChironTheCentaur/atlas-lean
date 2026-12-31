@@ -25,8 +25,10 @@ turns such weak bounds into the Fourier-side bound, for any `g ∈ L²(ℝ³)`.
   monotone convergence, `⟨ξ, v⟩ 𝓕 g ∈ L²` and `∫ ⟨ξ, v⟩² |𝓕 g|² ≤ (C / 2π)²`;
 * `wSq_le_of_weak`: over the three coordinate directions, with the frozen models' weight
   `w = √(λ + π²|ξ|²)`, `∫ w² |𝓕 g|² ≤ λ ‖g‖² + (C₀² + C₁² + C₂²) / 4`;
+* `weak_extend`: a weak bound proved for Schwartz `u` extends to all `u ∈ L²` when `R` is bounded;
 * `trunc_bound_of_weak`, `norm_inner_le_halfSobolev_of_weak` (headline): a symmetric `R` on `L²`
-  with `‖R u‖ ≤ C₀ ‖u‖` and weak coordinate derivatives of `R u` bounded by `C₁ ‖u‖` satisfies
+  with `‖R u‖ ≤ C₀ ‖u‖` and weak coordinate derivatives of `R u` bounded by `C₁ ‖u‖` for Schwartz
+  `u` (the form in which #1542 states its bound) satisfies
   `|⟨R f, f⟩| ≤ √(λ C₀² + 3 C₁² / 4) ∫ |𝓕 f|² / √(λ + π²|ξ|²)` for Schwartz `f`;
 * `weak_bound_fmul`: a Fourier multiplier `𝓕⁻¹ m 𝓕` with `|⟨ξ, v⟩ m(ξ)| ≤ B` meets the weak
   hypothesis with constant `2π B`, so the hypotheses are satisfiable (the twin instantiates the
@@ -35,14 +37,15 @@ turns such weak bounds into the Fourier-side bound, for any `g ∈ L²(ℝ³)`.
 ## Scope
 
 First piece of BR-11b-4 only (the open check prices the whole at about 5.75 to 9.5 sessions).
-NOT done: realizing #1542's `factOp` or #1539's kernel operator as a bounded symmetric `R` on
-`L²(ℝ³)` (#1542 is stated for Schwartz inputs, #1539 tests only on functions supported in a ball,
-and a symmetric `R` on all of `L²` must be shown bounded first); the pairing of `H^{-1/2}_w` with
+NOT done: extending #1542's `factOp` (symmetrised) to a bounded symmetric `R` on `L²(ℝ³)`, after
+which its weak bound plugs into the headline as stated; the same for #1539's kernel operator,
+which is tested only on functions supported in a ball (a symmetric `R` defined on all of `L²` is
+bounded by Hellinger-Toeplitz; `hR0` records the constant); the pairing of `H^{-1/2}_w` with
 `H¹` (built separately, BR-11g); the wiring into #1541's `LensCapCoercivity`. Even with all of
 these the statement stays conditional: the curved-minus-frozen identification (B-4 / BR-9b-2b),
 the comparison of the front-face models with the cap in scattering variables (#1538, #1541) and
 the secant- versus launch-slope step (#1545) are missing. Mathematics classical (Plancherel,
-duality, density of Schwartz functions); first formalization here.
+duality, density of Schwartz functions).
 -/
 
 @[expose] public section
@@ -311,11 +314,28 @@ theorem wSq_le_of_weak {lam : ℝ} (hlam : 0 ≤ lam) (g : L2) {C : Fin 3 → �
   field_simp; ring
 
 
+/-- A weak bound proved for Schwartz inputs `u` (as #1542 states its bound) extends to all
+`u ∈ L²` once `R` is bounded: for fixed `ψ` both sides are continuous in `u`. -/
+theorem weak_extend (R : L2 →ₗ[ℂ] L2) {C₀ C₁ : ℝ} (hR0 : ∀ u, ‖R u‖ ≤ C₀ * ‖u‖) {v : E3}
+    (hS : ∀ u ψ : 𝓢(E3, ℂ),
+      ‖⟪(∂_{v} ψ).toLp 2, R (u.toLp 2)⟫‖ ≤ C₁ * ‖u.toLp 2‖ * ‖ψ.toLp 2‖)
+    (u : L2) (ψ : 𝓢(E3, ℂ)) :
+    ‖⟪(∂_{v} ψ).toLp 2, R u⟫‖ ≤ C₁ * ‖u‖ * ‖ψ.toLp 2‖ := by
+  have hd : DenseRange (SchwartzMap.toLpCLM ℝ (E := E3) ℂ 2 volume) :=
+    SchwartzMap.denseRange_toLpCLM ENNReal.ofNat_ne_top
+  have hRc : Continuous R := AddMonoidHomClass.continuous_of_bound R C₀ hR0
+  refine hd.induction_on u (isClosed_le ?_ ?_) fun χ => ?_
+  · exact continuous_norm.comp (continuous_const.inner hRc)
+  · exact (continuous_const.mul continuous_norm).mul continuous_const
+  · rw [SchwartzMap.toLpCLM_apply]; exact hS χ ψ
+
 /-- **Into #1544.** If `‖R u‖ ≤ C₀ ‖u‖` and the weak coordinate derivatives of `R u` are bounded
-by `C₁ ‖u‖`, then the truncated bounds of #1544 hold with `ε = √(λ C₀² + 3 C₁² / 4)`. -/
+by `C₁ ‖u‖` for Schwartz `u` (extended to `L²` by `weak_extend`), then the truncated bounds of
+#1544 hold with `ε = √(λ C₀² + 3 C₁² / 4)`. -/
 theorem trunc_bound_of_weak {lam : ℝ} (hlam : 0 < lam) (R : L2 →ₗ[ℂ] L2) {C₀ C₁ : ℝ}
     (hC₁ : 0 ≤ C₁) (hR0 : ∀ u, ‖R u‖ ≤ C₀ * ‖u‖)
-    (hW : ∀ j (u : L2) (ψ : 𝓢(E3, ℂ)), ‖⟪(∂_{ej j} ψ).toLp 2, R u⟫‖ ≤ C₁ * ‖u‖ * ‖ψ.toLp 2‖)
+    (hW : ∀ j (u ψ : 𝓢(E3, ℂ)),
+      ‖⟪(∂_{ej j} ψ).toLp 2, R (u.toLp 2)⟫‖ ≤ C₁ * ‖u.toLp 2‖ * ‖ψ.toLp 2‖)
     (N : ℝ) (haN : √lam ≤ N) (u : L2) :
     ‖fmul (measurable_trunc (measurable_halfWeight lam))
         (abs_trunc_le (Real.sqrt_pos.2 hlam) sqrt_le_halfWeight haN) (R u)‖ ≤
@@ -324,7 +344,7 @@ theorem trunc_bound_of_weak {lam : ℝ} (hlam : 0 < lam) (R : L2 →ₗ[ℂ] L2)
       wSq (halfWeight lam) (fourierOf R u) ≤ (√(lam * C₀ ^ 2 + 3 * C₁ ^ 2 / 4) * ‖u‖) ^ 2 := by
     intro u
     have h := wSq_le_of_weak hlam.le (R u) (C := fun _ => C₁ * ‖u‖) (fun _ => by positivity)
-      (fun j ψ => hW j u ψ)
+      (fun j ψ => weak_extend R hR0 (hW j) u ψ)
     refine ⟨h.1, h.2.trans ?_⟩
     rw [Fin.sum_univ_three, mul_pow (√_), Real.sq_sqrt (by positivity)]
     have h0 : ‖R u‖ ^ 2 ≤ (C₀ * ‖u‖) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) (hR0 u) 2
@@ -334,12 +354,14 @@ theorem trunc_bound_of_weak {lam : ℝ} (hlam : 0 < lam) (R : L2 →ₗ[ℂ] L2)
 
 /-- **Headline: weak `L² → H¹` bounds give the half-Sobolev absorption bound.** A symmetric `R`
 on `L²(ℝ³)` with `‖R u‖ ≤ C₀ ‖u‖` and weak coordinate derivatives of `R u` bounded by `C₁ ‖u‖`
-(tested on Schwartz functions) satisfies, for Schwartz `f`,
+(for Schwartz inputs `u`, tested on Schwartz `ψ`: the form of #1542's bound) satisfies, for
+Schwartz `f`,
 `|⟨R f, f⟩| ≤ √(λ C₀² + 3 C₁² / 4) ∫ |𝓕 f|² / √(λ + π² |ξ|²)`. -/
 theorem norm_inner_le_halfSobolev_of_weak {lam : ℝ} (hlam : 0 < lam) (R : L2 →ₗ[ℂ] L2)
     (hR : ∀ u v, ⟪R u, v⟫ = ⟪u, R v⟫) {C₀ C₁ : ℝ} (hC₁ : 0 ≤ C₁)
     (hR0 : ∀ u, ‖R u‖ ≤ C₀ * ‖u‖)
-    (hW : ∀ j (u : L2) (ψ : 𝓢(E3, ℂ)), ‖⟪(∂_{ej j} ψ).toLp 2, R u⟫‖ ≤ C₁ * ‖u‖ * ‖ψ.toLp 2‖)
+    (hW : ∀ j (u ψ : 𝓢(E3, ℂ)),
+      ‖⟪(∂_{ej j} ψ).toLp 2, R (u.toLp 2)⟫‖ ≤ C₁ * ‖u.toLp 2‖ * ‖ψ.toLp 2‖)
     (f : 𝓢(E3, ℂ)) :
     ‖⟪R (f.toLp 2), f.toLp 2⟫‖ ≤
       √(lam * C₀ ^ 2 + 3 * C₁ ^ 2 / 4) * ∫ ξ, ‖𝓕 (f : E3 → ℂ) ξ‖ ^ 2 / halfWeight lam ξ :=

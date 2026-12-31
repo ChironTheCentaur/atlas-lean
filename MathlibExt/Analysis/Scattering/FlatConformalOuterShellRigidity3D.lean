@@ -5,7 +5,6 @@ Authors: ATLAS Formalization Project
 -/
 module
 
-public import Mathlib
 public import MathlibExt.Analysis.Scattering.ConformalLaunchNormalized6_3D
 public import MathlibExt.Analysis.Scattering.FlatVecLensCapCoercivity3D
 public import MathlibExt.Analysis.Scattering.FlatCapFormBoundUniform3D
