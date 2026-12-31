@@ -63,6 +63,9 @@ one_() {
   cid=$1; f=$DP/${PC}_$cid.lean
   if [ -f "$LOG/$cid.ok" ] && [ -f "$f" ] && [ -f ".lake/build/lib/lean/$DP/${PC}_$cid.olean" ] && [ "$(cat "$LOG/$cid.ok")" = "$(sha256sum "$f" | cut -c1-64)" ] && { [ "${2:-0}" = 0 ] || grep -q "^theorem cellAt" "$f"; }; then
     if [ "${PASSREC:-0}" = 1 ] && [ -s "$LOG/$cid.pass" ]; then cat "$LOG/$cid.pass"; else echo "$cid SKIP"; fi; return; fi
+  # DEFER_CELLS="<slice>_<piece>_<cid> ..." (12-31, rebuild of batches with cloud-built big cells): not built here but
+  # DEFERred at once as big cells, so the close (bigcell_close.sh) restores the cloud-built tar, the module the sweep used
+  case " ${DEFER_CELLS:-} " in *" ${SL}_${PC}_$cid "*) echo "$cid DEFER oom=0 est=0 tier=big"; return;; esac
   G="python3 -I scripts/jaswal_slices/cells/gen_cellfex.py $DUMP $cid $f --mod $MP.${PC}_$cid --slice $SL --cells $MP.$PC --cellns $NS --tname $TN --stats $LOG/$cid.json"
   # precision tiers: default fields (fast fail at 2500 boxes: every tier-1 pass so far used at most 1,293, and a failing
   # tier-1 try at 8000 cost about 60 s of a tier-2 cell's generation), then wide fields, then (CORNERS=1 only) the

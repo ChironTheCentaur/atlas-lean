@@ -61,6 +61,9 @@ EOF
 }
 # TIER2 starts from the sweep's own tier-2 PASSes (g4/REBUILD_TIER2_CANDIDATES.tsv: batch, batchname, cell, tier/form;
 # 310 cells from the 278 surviving records, 12-31), so those cells take the sweep's path the first time
+# deferred cells and their dump slices go to lists on this box's disk, never the sweep's shared lists (12-31)
+export BIGCELL_LIST=${BIGCELL_LIST:-$W/rblists/BIGCELL.tsv} GENFAIL_LIST=${GENFAIL_LIST:-$W/rblists/GENFAIL.tsv}
+BIGOUT=${BIGOUT:-$G4/bigcell/cloud-results}
 T2T=${TIER2_TSV:-$G4/REBUILD_TIER2_CANDIDATES.tsv}; [ -s "$T2T" ] || { echo "no tier-2 cell list $T2T"; exit 6; }
 OLDT3=""; TIER2=$(awk -F'\t' '!/^#/ && $1 != "batch" && NF>=3 {printf "%s_%s ", $2, $3}' "$T2T"); STORED=$(awk -F'\t' 'NR>1 && NF>=2 {printf "%s_%s ", $1, $2}' "$ST")
 grep -v '^#' "$RUNS/SWEEP_QUEUE.tsv" | while IFS=$'\t' read -r n rel sl ty br co nc fg; do
@@ -81,8 +84,17 @@ grep -v '^#' "$RUNS/SWEEP_QUEUE.tsv" | while IFS=$'\t' read -r n rel sl ty br co
     echo "[$(date -u +%FT%TZ)] $OWNER: project folder at $ne entries, waiting for room before batch $n"; sleep ${ENTRY_WAIT:-600}; done
   if ls "$OLEANS_DIR/$B.oleans.tgz".p[0-9][0-9] >/dev/null 2>&1 || grep -q "^$B	" "$OLEANS_DIR/MOVED.tsv" 2>/dev/null; then
     echo "[$(date -u +%FT%TZ)] batch $n $B: olean tar already shipped, not rebuilt"; continue; fi
+  # cells the sweep took from the cloud big-cell runners (12-31): a cell with a g4/bigcell/cloud-results .done whose sha
+  # is the sweep's done.tsv sha is not built here; it is DEFERred (DEFER_CELLS), the batch ends PARTIAL, and the close
+  # (bigcell_close.sh RECLOSE=n) restores its cloud-built tar and finishes the batch (REBUILD_CHECK as ever)
+  DEFER=$(for d in "$BIGOUT/${B}"_e*_c*.done; do [ -f "$d" ] || continue; c=${d##*/}; c=${c#"${B}_"}; c=${c%.done}
+    [ "$(cut -d' ' -f2 "$d")" = "$(awk -v c="$c" '$1==c{v=$2} END{print v}' "$REBUILD_DIR/$B/done.tsv" 2>/dev/null)" ] && printf '%s_%s ' "$B" "$c"; done)
+  [ -n "$DEFER" ] && echo "[$(date -u +%FT%TZ)] batch $n $B: $(wc -w <<< "$DEFER") cloud-built cells come from their tars"
   for try in 1 2 3; do
-    STORED_CELLS=$STORED OLDT3_CELLS=$OLDT3 TIER2_CELLS=$TIER2 bash scripts/jaswal_slices/cells/sweep.sh "$OWNER" "$J" "$n" "$n"; src=$?
+    DEFER_CELLS=$DEFER STORED_CELLS=$STORED OLDT3_CELLS=$OLDT3 TIER2_CELLS=$TIER2 bash scripts/jaswal_slices/cells/sweep.sh "$OWNER" "$J" "$n" "$n"; src=$?
+    if [ -n "$DEFER" ] && [ -f "$R/PARTIAL" ] && [ ! -f "$R/DONE" ]; then
+      STORED_CELLS=$STORED OLDT3_CELLS=$OLDT3 TIER2_CELLS=$TIER2 RECLOSE=$n bash scripts/jaswal_slices/cells/bigcell_close.sh "$OWNER" "$J"
+      [ -f "$R/DONE" ] || { echo "[$(date -u +%FT%TZ)] batch $n $B: close from the cloud tars did not end DONE: $OWNER stops"; exit 8; }; fi
     # a DONE batch's records go into one read-back tar (pack_records.sh); a failed pack keeps the loose files and stops
     [ -f "$R/DONE" ] && { bash scripts/jaswal_slices/cells/pack_records.sh "$R" || { echo "[$(date -u +%FT%TZ)] batch $n $B: record pack failed, records kept loose: $OWNER stops"; exit 8; }; break; }
     [ $src = 3 ] || [ $src = 6 ] && { echo "[$(date -u +%FT%TZ)] $OWNER: setup check failed (rc $src)"; exit $src; }

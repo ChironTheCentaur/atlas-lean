@@ -48,9 +48,20 @@ m2get() { local r k h by np rp br cm S i p bs tr; r=$(m2row "$1"); [ -n "$r" ] |
 declare -A M2OK
 m2ok() { local rp; rp=$(m2row "$1" | cut -f5); [ -n "$rp" ] || return 1
   [ -n "${M2OK[$rp]:-}" ] || { $GH api "repos/$rp" --jq .id > /dev/null 2>&1 && M2OK[$rp]=1 || M2OK[$rp]=0; }; [ "${M2OK[$rp]}" = 1 ]; }
-has_tgz() { [ -f "$OUT/$1.tgz" ] && return 0; m2ok "$1" && return 0; mfetch; git -C "$SP4" cat-file -e "$MB:$MP/$1.tgz" 2>/dev/null; }
+# (12-31, rebuild boxes) with no mirror clone at SP4, the pack folder is read through gh api: its tree once per process
+# (745 tars, not truncated), each tar fetched raw by its blob sha and kept only if git hash-object gives that sha
+SPR=${SP4_REPO:-ChironTheCentaur/jaswal-sp4-data}; SPTREE=""
+sptree() { local s; [ -n "$SPTREE" ] && return 0
+  s=$($GH api "repos/$SPR/contents/${MP%/*}?ref=${MB#origin/}" --jq ".[]|select(.name==\"${MP##*/}\")|.sha" 2>/dev/null) && [ -n "$s" ] || return 1
+  SPTREE=$($GH api "repos/$SPR/git/trees/$s" --jq '.tree[]|select(.type=="blob")|"\(.path)\t\(.sha)"' 2>/dev/null); [ -n "$SPTREE" ]; }
+spblob() { sptree && awk -F'\t' -v p="$1.tgz" '$1==p{print $2}' <<< "$SPTREE"; }
+has_tgz() { [ -f "$OUT/$1.tgz" ] && return 0; m2ok "$1" && return 0
+  if [ -d "$SP4/.git" ]; then mfetch; git -C "$SP4" cat-file -e "$MB:$MP/$1.tgz" 2>/dev/null; else [ -n "$(spblob "$1")" ]; fi; }
 get_tgz() { [ -f "$OUT/$1.tgz" ] && { echo "$OUT/$1.tgz"; return 0; }; mkdir -p "$CT"
   if [ ! -s "$CT/$1.tgz" ] && [ -n "$(m2row "$1")" ]; then m2get "$1" "$CT/$1.tgz" || return 1; fi
+  if [ ! -s "$CT/$1.tgz" ] && [ ! -d "$SP4/.git" ]; then local bs; bs=$(spblob "$1"); [ -n "$bs" ] || return 1
+    $GH api -H 'Accept: application/vnd.github.raw' "repos/$SPR/git/blobs/$bs" > "$CT/$1.tgz.tmp" 2>/dev/null &&
+      [ "$(git hash-object "$CT/$1.tgz.tmp")" = "$bs" ] && mv "$CT/$1.tgz.tmp" "$CT/$1.tgz" || { rm -f "$CT/$1.tgz.tmp"; return 1; }; fi
   if [ ! -s "$CT/$1.tgz" ]; then mfetch; git -C "$SP4" show "$MB:$MP/$1.tgz" > "$CT/$1.tgz.tmp" 2>/dev/null &&
     [ "$(git hash-object "$CT/$1.tgz.tmp")" = "$(git -C "$SP4" rev-parse "$MB:$MP/$1.tgz")" ] && mv "$CT/$1.tgz.tmp" "$CT/$1.tgz" ||
     { rm -f "$CT/$1.tgz.tmp"; return 1; }; fi; echo "$CT/$1.tgz"; }
