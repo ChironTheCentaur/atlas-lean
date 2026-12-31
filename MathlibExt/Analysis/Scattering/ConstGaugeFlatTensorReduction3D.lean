@@ -52,9 +52,11 @@ every `z`.
   split has to state and check this for the chords it uses.
 * `eq_zero_of_symGrad_constGauge` needs the ray condition; on shell caps it fails
   (`not_hpos_shell`), and nothing is claimed there.
-* No estimate in the constant gauge is proved. The paper symbol computation behind this choice
-  (the gauge kills the frozen kernel iff the bend angle has `cos β ≠ 0`) is not in Lean and not
-  reviewed.
+* No estimate in the constant gauge is proved, and the frozen-symbol route to one fails off the
+  axis: the bent-ray tangent symbol of `BentRayTangentEllipticity3D` has exact zeros on complex
+  `H` with `H e = 0` whenever `e` is tilted from the vertical (`sin β ≠ 0`), at finite frequency.
+  This is a paper computation with a high-precision float check, not in Lean. An earlier claim
+  that the gauge removes the frozen kernel for `cos β ≠ 0` was wrong.
 * Only the Euclidean metric is treated.
 
 ## References
