@@ -9,13 +9,15 @@ public import MathlibExt.Analysis.Scattering.NonRadialNonlinearJetRigidity3D
 
 /-!
 # Non-Radial 3D Outer-Collar Ablation, Multi-Layer & Non-Analytic Flat-Bump Nonlinear Boundary
-Rigidity, and Curvature-Absorbing Carleman–Pestov Transport Stability (`NC-7`)
+Rigidity, and 1D Carleman Transport Stability (`NC-7`)
 
 Stacked on `NonRadialNonlinearJetRigidity3D` (`#1519`), this module breaks the global radial
 real-analyticity hypothesis of `NC-5`–`NC-6` on **general non-radial, non-conformal** `C¹` SPD
 3D outer shells `outerShell3D r₀ R = {z ∈ ℝ³ | r₀ ≤ ‖z‖ ≤ R}` (ZERO smallness on `g₁ - g₀`,
 ZERO radial symmetry on `g₀` or `g₁`, ZERO finite angular bandlimit, and ZERO assumption on any
-interior trapping core `‖x‖ < r₀`) via four complementary mechanisms:
+interior trapping core `‖x‖ < r₀`) via four complementary mechanisms. The rigidity theorems assume
+`(3 / (2 * cᵢ)) * M_Dgᵢ * R < 1` for both metrics (a gradient bound), and minimizing collar-crossing
+geodesics of both metrics at every depth (`hcross₀`, `hcross₁`), whose existence is not proved here:
 
 1. **Section 1 — Exact Nonlinear Outer-Collar Ablation (`IsCollarCrossingGeodesic3D`,
    `collar_ablated_interior_grazing_concavity_3D`,
@@ -30,23 +32,25 @@ interior trapping core `‖x‖ < r₀`) via four complementary mechanisms:
    `nonradial_nonlinear_multilayer_outer_shell_rigidity_3D`):**
    peels ALL normal jets at ANY interior interface `S²_{R₁}` directly from outer-boundary distances
    `riemBdryDist g₁ R = riemBdryDist g₀ R`, then propagates rigidity by finite induction across ANY
-   concentric layer partition `R = ρ 0 > ρ 1 > ... > ρ k = r₀` with arbitrary non-analytic radial
-   derivative discontinuities at every interface `S²_{ρ j}` (Earth-style layered crust/mantle!).
+   concentric layer partition `R = ρ 0 > ρ 1 > ... > ρ k = r₀`, for metrics equal on `S²_R` whose
+   difference is radially gauged and radially analytic on each layer, with arbitrary non-analytic
+   radial derivative discontinuities at every interface `S²_{ρ j}`.
 3. **Section 3 — Truly Non-Analytic `C⁰` / `C^∞` Flat-Bump Nonlinear Layer-Stripping
    (`nonradial_nonlinear_nonanalytic_factorized_bump_rigidity_3D`):**
    locates the sharp support front `R₁ = sSup {r ∈ Icc r₀ R | 0 < φ r}` and destroys arbitrary
    **non-analytic flat perturbations** `g₁ x - g₀ x = φ ‖x‖ • A ((1 / ‖x‖) • x)` (such as
    `exp(-1 / (R₁ - ‖x‖)²) • A(x/‖x‖)`, where EVERY boundary jet vanishes to infinite order at BOTH
    `S²_R` and `S²_{R₁}` and `A(ω)` is ANY continuous sign-changing radial-gauged 2-tensor on `S²`).
-4. **Section 4 — Non-Analytic Positive-Curvature-Absorbing 3D Carleman–Pestov Geodesic Transport
-   `L²` Stability & Concrete `exp(-1 / (3/4 - ‖x‖)²)` Flat-Bump Witness
+4. **Section 4 — 1D Carleman Transport `L²` Stability along One Geodesic &
+   Concrete `exp(-1 / (3/4 - ‖x‖)²)` Flat-Bump Witness
    (`nonradial_outer_shell_carleman_transport_stability_3D`, `flatBump1D`,
    `nonRadialAnisoCurvedMetric3D_flat_bump_nonlinear_witness_3D`):**
    combines `NC-4`'s `vector_carleman_pestov_absorption_3D` and strict radial-foliation convexity
    to prove explicit weighted `L²` Carleman transport stability and uniqueness (`λ > 2 M_curv² / κ`)
-   under arbitrary positive curvature `M_curv` and ZERO analyticity, and instantiates exact
-   non-analytic flat-bump rigidity (`c = 0` despite all outer boundary jets vanishing identically)
-   on `nonRadialAnisoCurvedMetric3D ε + (c * flatBump1D (3/4) ‖x‖) • anisoShear01`.
+   along one geodesic, for a free constant `M_curv` in the assumed coupling. It also shows, for
+   `nonRadialAnisoCurvedMetric3D ε + (c * flatBump1D (3/4) ‖x‖) • anisoShear01`, that `c = 0`
+   follows from the distance inequality if minimizing collar-crossing geodesics of the background
+   exist through every depth. That existence is assumed, not proved.
 -/
 
 open MeasureTheory Set Real Filter Topology InnerProductGeometry
@@ -752,10 +756,13 @@ given ANY finite concentric layer stack `R = ρ 0 > ρ 1 > ... > ρ k = r₀` (`
 non-radial strictly radial-foliation convex `C¹` SPD 3D metrics `(g₀, Dg₀)` and `(g₁, Dg₁)` are
 piecewise radially real-analytic on each sub-layer `outerShell3D (ρ (j + 1)) (ρ j)` (with
 **arbitrary non-analytic seams or radial-derivative jumps at EVERY interface `S²_{ρ j}`**, ZERO
-smallness, ZERO radial symmetry, ZERO bandlimit, ZERO assumption on `‖x‖ < r₀`), and agree on
-`S²_R` (wait: equal outer-boundary distances `riemBdryDist g₁ R = riemBdryDist g₀ R` automatically
-imply `g₁ = g₀` on `S²_R` in radial gauge, or via layer `0`!), then
-**`∀ x ∈ outerShell3D r₀ R, g₁ x = g₀ x` IDENTICALLY ON ALL OF `outerShell3D r₀ R`**! -/
+smallness, ZERO radial symmetry, ZERO bandlimit, ZERO assumption on `‖x‖ < r₀`), agree on `S²_R`
+(hypothesis `hbdry_eq`), and have equal outer-boundary distances, then
+**`∀ x ∈ outerShell3D r₀ R, g₁ x = g₀ x`**.
+
+Also assumed on each layer: radial gauge (`hJ_rad`) and radial real-analyticity (`htaylor`,
+`hseries`) of `g₁ - g₀`, and minimizing collar-crossing geodesics of both metrics through every
+tangent direction and depth (`hcross₀`, `hcross₁`). -/
 theorem nonradial_nonlinear_multilayer_outer_shell_rigidity_3D
     {r₀ R c₀ C₀ M_Dg₀ c₁ C₁ M_Dg₁ : ℝ} (k : ℕ) (ρ : ℕ → ℝ)
     {g₀ g₁ : EuclideanSpace ℝ (Fin 3) →
@@ -1225,8 +1232,12 @@ theorem nonradial_nonlinear_nonanalytic_bump_one_sided_3D {r₀ R c₀ C₀ M_Dg
     ⟨by linarith [hgeo.hτ], hgeo.hτ⟩ hstrict0
   linarith
 
-/-- **Truly Non-Analytic Flat-Bump Nonlinear Outer-Shell Boundary Rigidity:**
-for TWO general non-radial strictly radial-foliation convex `C¹` SPD 3D metrics `(g₀, Dg₀)` and
+/-- **Nonlinear Outer-Shell Boundary Rigidity for Factorized Perturbations `φ(‖x‖) A(x/‖x‖)` with
+`φ ≥ 0`.** Assumes `φ R = 0`, the gradient bounds `hconv₀`, `hconv₁`, and minimizing
+collar-crossing geodesics of both metrics at every depth (`hcross₀`, `hcross₁`); the second is an
+assumption about the unknown metric `g₁`.
+
+For TWO general non-radial strictly radial-foliation convex `C¹` SPD 3D metrics `(g₀, Dg₀)` and
 `(g₁, Dg₁)` whose difference `g₁ x - g₀ x = φ ‖x‖ • A ((1 / ‖x‖) • x)` on `outerShell3D r₀ R` has
 ANY **non-analytic continuous nonnegative radial profile `φ`** (e.g. `exp(-1 / (R₁ - r)²)` with
 ALL derivatives vanishing to infinite order at `R` and `R₁`!) and ANY continuous sign-changing
@@ -1463,18 +1474,20 @@ theorem nonradial_nonlinear_nonanalytic_factorized_bump_rigidity_3D
     simp only [sub_apply, smul_apply, zero_apply, smul_eq_mul, mul_zero] at h0
     linarith
 
-/-! ## Section 4: Non-Analytic Positive-Curvature-Absorbing 3D Carleman–Pestov Transport Stability
+/-! ## Section 4: 1D Carleman Transport Stability along One Geodesic
 & Concrete Non-Analytic `exp(-1 / (3/4 - ‖x‖)²)` Flat-Bump Witness -/
 
-/-- **Non-Analytic Positive-Curvature-Absorbing 3D Carleman–Pestov Geodesic Transport Stability:**
-for ANY general non-radial, **non-analytic** `C¹` SPD 3D metric `(g, Dg)` on `outerShell3D r₀ R`
+/-- **1D Carleman Transport Stability along One Shell Geodesic.** The coupling `hcouple` is a
+hypothesis and `M_curv` is a free constant in it, not a curvature of `g`. No Pestov identity is
+used.
+
+For ANY general non-radial, **non-analytic** `C¹` SPD 3D metric `(g, Dg)` on `outerShell3D r₀ R`
 with `(3 / (2 * c₀)) * M_Dg * R < 1`, ANY shell-confined `g`-geodesic `γ` on `[0, 1]` with speed
 `s₀ ≤ g (γ 0) (γ' 0) (γ' 0)` (`κ := (1 - (3 / (2 * c₀)) * M_Dg * R) * (s₀ / C_g) > 0`), and ANY
-`C¹` 3D vector field `V` vanishing at endpoints `V 0 = 0`, `V 1 = 0` and satisfying the positive-
-curvature transport coupling `‖V' t‖ ≤ M_curv * ‖V t‖ + M_src * ‖F t‖`, choosing ANY Carleman
-exponent `lam > 2 * M_curv ^ 2 / κ` absorbs the positive curvature completely and yields explicit
-weighted & unweighted `L²` stability (and exact uniqueness `V ≡ 0` when `F ≡ 0`) with ZERO
-analyticity, ZERO radial symmetry, ZERO bandlimit, and ZERO non-positive curvature assumption! -/
+`C¹` 3D vector field `V` vanishing at endpoints `V 0 = 0`, `V 1 = 0` and satisfying the transport
+coupling `‖V' t‖ ≤ M_curv * ‖V t‖ + M_src * ‖F t‖`, choosing ANY Carleman
+exponent `lam > 2 * M_curv ^ 2 / κ` yields explicit weighted & unweighted `L²` stability (and
+uniqueness `V ≡ 0` when `F ≡ 0`). -/
 theorem nonradial_outer_shell_carleman_transport_stability_3D
     {r₀ R c₀ C_g M_Dg s₀ M_curv M_src lam : ℝ}
     {g : EuclideanSpace ℝ (Fin 3) →
@@ -1698,11 +1711,12 @@ consider the genuinely non-radial, off-diagonal curved 3D background
 1. **Invisible to ALL outer boundary jets:** `g₁ x = g₀ x` identically on the entire outer collar
    `outerShell3D (3 / 4) 1` (so every radial jet at `S²_1` vanishes identically — `NC-5` and `NC-6`
    boundary-jet peeling at `S²_1` cannot detect `c` at all!);
-2. **Destroyed by Section 1 + Section 3 Collar-Ablated Layer-Stripping:** equal nonlinear
-   outer-boundary distances `riemBdryDist g₁ 1 = riemBdryDist g₀ 1` along collar-crossing grazing
-   geodesics at the non-analytic interface `R₁ = 3 / 4` (with the exact Pythagorean direction
-   `ω₀ = (3/5) e₀ + (4/5) e₂`, `v₀ = (12/25) e₀ + (4/5) e₁ - (9/25) e₂`, ZERO radial gauge needed!)
-   **force `c = 0` UNCONDITIONALLY**! -/
+2. **Seen by the layer stripping of Sections 1 and 3, if the geodesics exist:** assuming minimizing
+   collar-crossing `g₀`-geodesics through every depth, along which
+   `riemBdryDist g₀ 1 ≤ riemBdryDist g₁ 1`, one has `c = 0`. The existence of these geodesics for
+   this `g₀` is part of the assumption and is not proved here. The proof uses the non-analytic
+   interface `R₁ = 3 / 4` (with the exact Pythagorean direction `ω₀ = (3/5) e₀ + (4/5) e₂`, `v₀ =
+   (12/25) e₀ + (4/5) e₁ - (9/25) e₂`); no radial gauge is needed. -/
 theorem nonRadialAnisoCurvedMetric3D_flat_bump_nonlinear_witness_3D
     {ε c : ℝ} (hε : |ε| ≤ 1 / 10) (hc : |c| ≤ 1 / 10) :
     let g₀ := nonRadialAnisoCurvedMetric3D ε

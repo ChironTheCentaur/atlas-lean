@@ -8,21 +8,22 @@ module
 public import MathlibExt.Analysis.Scattering.CurvedHerglotzOuterShellTensorStability3D
 
 /-!
-# 2nd-Moment Carleman–Pestov Outer-Shell Compression on Non-Radial 3D Metrics (`NC-4`)
+# 1D Carleman Inequalities along Outer-Shell Geodesics of Non-Radial 3D Metrics (`NC-4`)
 
-This module lifts the 3D outer-shell geodesic inverse problem from 1st-moment (single-plane
-Volterra–Abel) to **2nd-moment Carleman-weighted energy** (`e^{λφ}`-conjugated transport and
-vector Pestov energy identities), establishing:
+This module proves one-dimensional Carleman inequalities with the weight `φ = ½‖γ‖²` for functions
+and vector fields along a single geodesic of the outer shell that vanish at both ends. The geometry
+enters only through the uniform convexity of `φ`. No X-ray or tensor injectivity is proved here, and
+no Pestov identity on the sphere bundle. The metrics satisfy `(3 / (2 * c₀)) * M_Dg * R < 1`, a
+bound on the gradient of the metric that strongly curved metrics do not meet. The results:
 
 1. **Exact 1D Weighted Carleman–Poincaré Identity, Polynomial `L²` Stability & 3D Vector Curvature
    Absorption** (`carleman_energy_identity_1D`, `carleman_curvature_absorption_1D`,
    `carleman_L2_polynomial_stability_1D`, `vector_carleman_pestov_absorption_3D`):
    for any `C¹` function `u` (or vector field `v : ℝ → EuclideanSpace ℝ (Fin 3)`) vanishing at
    endpoints `[0, T]` and any `C²` strictly convex weight `φ'' ≥ κ > 0`, conjugating by `e^{λφ}`
-   produces the exact positive Hessian term `+λ ∫ φ'' ‖e^{λφ} v‖² ≥ λ κ ∫ ‖e^{λφ} v‖²`, flipping an
-   arbitrarily positive sectional curvature defect `M_curv ≥ 0` from supercritical to **strictly
-   subcritical** for every `λ > M_curv / κ`, with **polynomial `L²` stability** (zero exponential
-   frequency blowup).
+   produces the exact positive Hessian term `+λ ∫ φ'' ‖e^{λφ} v‖² ≥ λ κ ∫ ‖e^{λφ} v‖²`. It absorbs a
+   term `M_curv ∫ ‖e^{λφ} v‖²` for every `λ > M_curv / κ`. Here `M_curv ≥ 0` is a free constant that
+   stands in for a curvature term; it is not derived from the curvature of a metric.
 2. **Exact Non-Radial 3D Geodesic Acceleration, Strict Radial-Foliation Convexity & Outer-Shell
    No-Trapping** (`nonradial_geodesic_accel_bound_3D`, `nonradial_geodesic_radial_convexity_3D`,
    `nonradial_geodesic_uniform_convexity_3D`, `nonradial_shell_strict_convex_escape_3D`):
@@ -31,22 +32,22 @@ vector Pestov energy identities), establishing:
    `‖γ'' t‖ ≤ (3 / (2 * c₀)) * M_Dg * ‖γ' t‖²` and strict radial-foliation convexity
    `(d²/dt²)((1/2) ‖γ t‖²) ≥ (1 - (3 / (2 * c₀)) * M_Dg * R) * ‖γ' t‖² > 0` — with **ZERO radial
    symmetry assumption on `g`** and **ZERO assumption on any interior trapping core `‖z‖ < r₀`**.
-3. **2nd-Moment Carleman–Pestov Outer-Shell Coercivity, Curvature Absorption & Phase-Space
+3. **Carleman Coercivity along One Geodesic, Absorption of a Constant Term & Phase-Space
    Averaged `L²` Stability** (`nonradial_shell_carleman_coercivity_3D`,
    `nonradial_shell_carleman_L2_stability_3D`, `nonradial_shell_carleman_transport_injectivity_3D`,
    `nonradial_shell_carleman_vector_absorption_3D`, `nonradial_shell_phase_space_L2_stability_3D`):
-   combines the exact Carleman identity with non-radial geodesic convexity to establish strictly
-   subcritical 2nd-moment `L²` coercivity, polynomial stability, and injectivity on general
-   non-radial curved 3D outer shells — with **ZERO radial symmetry, ZERO finite bandlimit, and
-   ZERO real-analyticity**.
+   1D Carleman `L²` inequalities along each outer-shell geodesic (weight `φ = ½‖γ‖²`), for metrics
+   with `(3 / (2 * c₀)) * M_Dg * R < 1`, without radial symmetry. The "transport injectivity"
+   theorem says that a function with `u 0 = 0` and `u' = 0` is zero; it is not injectivity of an
+   X-ray transform.
 4. **Concrete Non-Radial, Non-Conformal, Curved 3D Witness**
    (`quadIndex_nonradial_aniso_convex_foliation_witness_3D`):
    constructs the genuinely **non-radial, off-diagonal anisotropic, curved 3D metric**
    `g_ε(z) = conformalMetric (quadIndex 1 (1 / 100)) z + (ε * inner ℝ e₀ z) • anisoShear01` on
    `outerShell3D (1 / 2) 1` (`|ε| ≤ 1 / 10`), proves it is simultaneously non-radial and
    non-conformal when `ε ≠ 0`, and certifies strict radial-foliation geodesic convexity
-   `(d²/dt²)((1/2) ‖γ t‖²) ≥ 1 / 8 > 0` and strictly subcritical 2nd-moment Carleman–Pestov
-   coercivity for EVERY curvature defect `M_curv ≥ 0`.
+   `(d²/dt²)((1/2) ‖γ t‖²) ≥ 1 / 8 > 0` and the 1D Carleman coercivity for every constant
+   `M_curv ≥ 0`. This metric is close to flat (`quadIndex 1 (1 / 100)`, `|ε| ≤ 1 / 10`).
 -/
 
 open MeasureTheory Set Real Filter Topology InnerProductGeometry
@@ -269,13 +270,13 @@ theorem carleman_L2_polynomial_stability_1D {T lam κ φ_min φ_max : ℝ} {u u'
     field_simp [(mul_pos hlam hκ_pos).ne', (Real.exp_pos (2 * lam * φ_min)).ne']
   rwa [hrew] at hstep
 
-/-- **3D Vector-Valued Carleman–Pestov Curvature Absorption:**
+/-- **Vector-Valued 1D Carleman Absorption** (the free constant `M_curv` stands in for a curvature
+term):
 for ANY `C¹` 3D vector field `v : ℝ → EuclideanSpace ℝ (Fin 3)` (representing e.g. the vertical
 gradient `V u` along a 3D geodesic) vanishing at endpoints `v 0 = 0`, `v T = 0`, any strictly
-convex weight `φ'' ≥ κ > 0`, and ANY curvature upper bound `M_curv ≥ 0`, choosing `λ ≥ 0` yields:
+convex weight `φ'' ≥ κ > 0`, any constant `M_curv`, and `λ ≥ 0`:
 `(λ * κ - M_curv) * ∫ exp(2λφ) ‖v‖² ≤ ∫ exp(2λφ) (‖v'‖² - M_curv ‖v‖²)`.
-In particular, whenever `λ > M_curv / κ`, the positive Carleman Hessian strictly absorbs ANY
-positive sectional curvature defect `M_curv`! -/
+In particular, for `λ > M_curv / κ` the left side is a positive multiple of the weighted norm. -/
 theorem vector_carleman_pestov_absorption_3D {T lam κ M_curv : ℝ}
     {v v' : ℝ → EuclideanSpace ℝ (Fin 3)} {φ φ' φ'' : ℝ → ℝ}
     (hT : 0 ≤ T) (hlam : 0 ≤ lam)
@@ -693,7 +694,9 @@ theorem nonradial_shell_carleman_L2_stability_3D {r₀ R c₀ C_g M_Dg s₀ lam 
   have hexp_eq : 2 * lam * ((1 / 2) * R ^ 2 - (1 / 2) * r₀ ^ 2) = lam * (R ^ 2 - r₀ ^ 2) := by ring
   rwa [hexp_eq] at hstab
 
-/-- **2nd-Moment Non-Radial Outer-Shell Carleman Transport Injectivity:**
+/-- **A function along a shell geodesic with zero derivative and zero end values vanishes.**
+This is an elementary fact (the metric and convexity hypotheses are not needed for it), kept here as
+the special case of the Carleman bound. It is not injectivity of an X-ray transform:
 under the hypotheses of `nonradial_shell_carleman_L2_stability_3D`, if `u' t = 0` on `[0, 1]`
 (exact vanishing of the transport forcing along the non-radial geodesic), then `u t = 0` for
 every `t ∈ [0, 1]`. -/

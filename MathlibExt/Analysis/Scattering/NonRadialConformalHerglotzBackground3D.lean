@@ -69,8 +69,9 @@ infrastructure for `g₁ = (1 + f) · g₀` (equivalently `c² · g₀`):
 
 5. **Section 5 — Concrete Strongly Curved 3D Witness (`quadIndex c₀ c₁` & `quadIndex 1 10`):**
    - Explicitly discharges `hDg₀`, `hΓ₀`, `hLip`, and `hgeo₀` on `closedBall 0 R` for
-     `quadIndex c₀ c₁`, and instantiates `#1504`'s discharged shooting stability and
-     pseudolinearization theorems on `quadIndex 1 10` (`n(r) = 1 + 10 r²` on `B_1 ⊂ ℝ³`).
+     `quadIndex c₀ c₁`, and instantiates `#1504`'s shooting stability and pseudolinearization
+     theorems on `quadIndex 1 10` (`n(r) = 1 + 10 r²` on `B_1 ⊂ ℝ³`). The perturbed geodesic is
+     given there as a hypothesis; its existence is not proved.
 -/
 
 @[expose] public section
@@ -1934,14 +1935,17 @@ theorem quadIndex_radialConformalChristoffel_lipschitz {c₀ c₁ R V₀ : ℝ} 
   exact radialConformalChristoffel_lipschitz hR hV₀ (by positivity) (by positivity)
     hz₁ hz₂ hv₁ hv₂ hκ₂ hκ_lip
 
-/-- **CROWN JEWEL 4 — End-to-End Discharged Strongly Curved 3D Conformal Shooting &
-Pseudolinearization on `quadIndex 1 10` (`n(r) = 1 + 10 r²` on `B_1 ⊂ ℝ³`):**
-Completely discharges `Dg₀`, `Γ₀`, `L_Γ`, and `hcurve_stab` on `quadIndex 1 10` (`B_1 ⊂ ℝ³`):
-for any conformal perturbation `g₁ = (1 + f) · g₀` with equal boundary distances
-`d_{g₁} = d_{g₀}` on `S²_1 × S²_1` and equal-endpoint geodesics `(γ₀, γ₁)` satisfying the
-conformal geodesic ODEs with Gauss-lemma boundary variation, yields explicit `C¹` shooting
-stability AND quadratic conformal pseudolinearization `|I₀(f)(γ₀)| ≤ C_Q M²` with ZERO abstract
-background connection or Lipschitz assumptions! -/
+/-- **Conformal Shooting & Pseudolinearization on `quadIndex 1 10` (`n(r) = 1 + 10 r²` on
+`B_1 ⊂ ℝ³`), for Given Geodesics.**
+Supplies the background data `Dg₀`, `Γ₀` and `L_Γ` for `quadIndex 1 10`. Let `g₁ = (1 + f) · g₀`
+have equal boundary distances `d_{g₁} = d_{g₀}` on `S²_1 × S²_1`. Let `c₀` and `c₁` be minimizing
+curves of `g₀` and `g₁` with the same end points that solve the geodesic equations (`hmin₀`,
+`hmin₁`, `hode₀`, `hode₁`), have velocities at most `V₀`, and have equal tangential initial velocity
+(`htan`). Then `c₁` is `C¹`-close to `c₀` with an explicit constant, and `|I₀(f)(γ₀)|` has the
+quadratic bound below.
+
+This proves the closeness that `hcurve_stab` in `#1504` asks for. It does not prove that such a `c₁`
+exists, which `hcurve_stab` also asks for. -/
 theorem quadIndex_discharged_conformal_shooting_and_pseudolinearization_3D
     {c_f M_f M_g V₀ : ℝ} {f : EuclideanSpace ℝ (Fin 3) → ℝ}
     {gradf : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3)}

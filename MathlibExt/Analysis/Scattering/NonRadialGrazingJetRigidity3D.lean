@@ -11,10 +11,11 @@ public import MathlibExt.Analysis.Scattering.CarlemanPestovOuterShell3D
 # Non-Radial 3D Grazing-Geodesic Layer-Stripping, All-Order Boundary Jet Determination
 & Radially Analytic Outer-Shell 2-Tensor Rigidity (`NC-5`)
 
-Using `NC-4`'s strict radial-foliation geodesic convexity on general **non-radial, non-conformal**
-`C¹` SPD 3D metrics `(g, Dg)` satisfying `(3 / (2 * c₀)) * M_Dg * R < 1` on `outerShell3D r₀ R`
-(with ZERO radial symmetry, ZERO finite angular bandlimit, and ZERO assumption on any trapping
-core `‖z‖ < r₀`), this module establishes:
+Using `NC-4`'s strict radial-foliation geodesic convexity on **non-radial, non-conformal** `C¹` SPD
+3D metrics `(g, Dg)` satisfying `(3 / (2 * c₀)) * M_Dg * R < 1` on `outerShell3D r₀ R`, a bound on
+the gradient of the metric that strongly curved metrics do not meet (with ZERO radial symmetry, ZERO
+finite angular bandlimit, and ZERO assumption on any trapping core `‖z‖ < r₀`), this module
+establishes:
 
 1. **Exact 1D Grazing-Parabola Enclosure, Duration Scaling & Depth-Power Integral Bounds**
    (`grazing_parabola_enclosure_1D`, `grazing_duration_bounds_1D`,
