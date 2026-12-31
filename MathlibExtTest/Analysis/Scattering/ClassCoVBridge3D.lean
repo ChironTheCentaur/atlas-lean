@@ -15,18 +15,20 @@ Axiom guards for both theorems of the module.
 
 namespace MathlibExtTest.Analysis.Scattering.ClassCoVBridge3D
 
+open MathlibExt.Analysis.Scattering.ClassCoVBridge3D
+
 /--
 info: 'MathlibExt.Analysis.Scattering.ClassCoVBridge3D.uniformCoVOn_of_geodesicFamily'
   depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms MathlibExt.Analysis.Scattering.ClassCoVBridge3D.uniformCoVOn_of_geodesicFamily
+#print axioms uniformCoVOn_of_geodesicFamily
 
 /--
 info: 'MathlibExt.Analysis.Scattering.ClassCoVBridge3D.classUniformCoVRadius_of_geodesicFamily'
   depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms MathlibExt.Analysis.Scattering.ClassCoVBridge3D.classUniformCoVRadius_of_geodesicFamily
+#print axioms classUniformCoVRadius_of_geodesicFamily
 
 end MathlibExtTest.Analysis.Scattering.ClassCoVBridge3D
