@@ -696,4 +696,62 @@ theorem speed_flow (hF : IsGeodesicFamily g W C S δ T φ P) (hsymm : ∀ x u w,
 
 end Energy
 
+section KernelIntegrable
+
+variable {g : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ} {φ : E3 × E3 → ℝ → E3 × E3}
+
+/-- **The curved kernel integrand is integrable on `exp_z(B_ρ)`** for a bounded measurable weight
+and a bounded measurable `f`: after the change of variables it is `k(w)/|w|²` with `k` bounded. -/
+theorem integrableOn_curvedKernel {Wk : E3 × E3 × ℝ → ℝ} {ψ : E3 × E3 → E3}
+    {f : E3 → ℝ} {z : E3} {ρ B m : ℝ}
+    (hd : ∀ w ∈ ball (0 : E3) ρ, DifferentiableAt ℝ (fun w => expMap g φ (z, w)) w)
+    (hJ : ∀ w ∈ ball (0 : E3) ρ, 0 < expJac g φ (z, w))
+    (hinv : ∀ w ∈ ball (0 : E3) ρ, ψ (z, expMap g φ (z, w)) = w)
+    (hWm : Measurable Wk) (hWb : ∀ x, |Wk x| ≤ B) (hfm : Measurable f) (hfb : ∀ y, |f y| ≤ m) :
+    IntegrableOn (fun y => curvedKernel g φ Wk ψ (z, y) * f y)
+      ((fun w => expMap g φ (z, w)) '' ball (0 : E3) ρ) := by
+  set e : E3 → E3 := fun w => expMap g φ (z, w)
+  set k : E3 → ℝ := fun w => Wk (z, ‖w‖⁻¹ • w, ‖w‖) * f (e w)
+  have hcont : ContinuousOn e (ball (0 : E3) ρ) := fun w hw =>
+    (hd w hw).continuousAt.continuousWithinAt
+  have hk : AEStronglyMeasurable k (volume.restrict (ball (0 : E3) ρ)) := by
+    have h1 : Measurable fun w : E3 => Wk (z, ‖w‖⁻¹ • w, ‖w‖) := hWm.comp (by fun_prop)
+    have h2 : AEMeasurable (fun w => f (e w)) (volume.restrict (ball (0 : E3) ρ)) :=
+      hfm.comp_aemeasurable (hcont.aemeasurable measurableSet_ball)
+    exact (h1.aemeasurable.mul h2).aestronglyMeasurable
+  have hkb : ∀ w ∈ ball (0 : E3) ρ, |k w| ≤ B * m := fun w _ => by
+    rw [abs_mul]
+    exact mul_le_mul (hWb _) (hfb _) (abs_nonneg _) ((abs_nonneg _).trans (hWb 0))
+  have hrad : IntegrableOn (fun w : E3 => B * m * (‖w‖ ^ 2)⁻¹) (ball (0 : E3) ρ) := by
+    rw [integrableOn_fun_norm_addHaar volume (f := fun r : ℝ => B * m * (r ^ 2)⁻¹)]
+    refine (integrableOn_const (μ := volume) (s := Ioo (0 : ℝ) ρ) (C := B * m)
+      measure_Ioo_lt_top.ne).congr_fun
+      (fun t ht => ?_) measurableSet_Ioo
+    have : t ≠ 0 := ht.1.ne'
+    simp only [finrank_euclideanSpace, Fintype.card_fin, smul_eq_mul]
+    field_simp
+  have hint : IntegrableOn (fun w => k w / ‖w‖ ^ 2) (ball (0 : E3) ρ) := by
+    simp only [div_eq_mul_inv]
+    refine hrad.mono' (hk.mul
+      (by fun_prop : Measurable fun w : E3 => (‖w‖ ^ 2)⁻¹).aestronglyMeasurable) ?_
+    filter_upwards [ae_restrict_mem measurableSet_ball] with w hw
+    rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (inv_nonneg.2 (sq_nonneg ‖w‖))]
+    exact mul_le_mul_of_nonneg_right (hkb w hw) (inv_nonneg.2 (sq_nonneg ‖w‖))
+  rw [integrableOn_image_iff_integrableOn_abs_det_fderiv_smul volume measurableSet_ball
+    (fun w hw => (hd w hw).hasFDerivAt.hasFDerivWithinAt) (fun w hw w' hw' h => by
+      rw [← hinv w hw, ← hinv w' hw']; exact congrArg (fun y => ψ (z, y)) h)]
+  refine hint.congr_fun (fun w hw => ?_) measurableSet_ball
+  have hJw : (fderiv ℝ e w).det = expJac g φ (z, w) := rfl
+  have hJ0 := hJ w hw
+  simp only
+  rw [hJw, abs_of_pos hJ0, smul_eq_mul, curvedKernel]
+  simp only [e, hinv w hw]
+  by_cases hw0 : w = 0
+  · simp [k, hw0]
+  · have hn : ‖w‖ ≠ 0 := norm_ne_zero_iff.2 hw0
+    simp only [k, e]
+    field_simp
+
+end KernelIntegrable
+
 end MathlibExt.Analysis.Scattering.ThinCapAttKernel3D
