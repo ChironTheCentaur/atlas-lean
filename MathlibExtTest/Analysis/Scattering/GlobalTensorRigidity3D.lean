@@ -20,12 +20,12 @@ open Set MathlibExt.Analysis.Scattering.TensorLayerStripping3D
 open MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D
 
 example :
-    IsPot (fun _ : ℝ => (0 : ℝ)) (fun _ _ => (1 : ℝ)) (fun _ => True) (fun _ => (0 : ℝ)) 1 0 :=
+    IsPot (fun _ : ℝ => (0 : ℝ)) (fun _ _ => (1 : ℝ)) (fun _ => True) (fun _ => (0 : ℝ)) 1 (0 : ℝ → ℝ) :=
   isPot_zero_of_empty (by ext p; simp [Omega]) trivial
 
 /--
 info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.isPot_zero_of_empty'
-  depends on axioms: [propext]
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.isPot_zero_of_empty

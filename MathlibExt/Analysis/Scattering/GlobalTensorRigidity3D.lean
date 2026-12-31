@@ -85,8 +85,9 @@ structure TensorRigidityInputs (Kof : (ι → ℝ) → LocalInjectivity3D.ChartC
   step". From local injectivity on one cap of the class to rung 6a's `LocalInj` on every `Ω_τ`
   whose chart lies in the margin class `m`, with one layer depth for each cap depth. -/
   capsToLayer : ∀ m : ι → ℝ, (∀ i, 0 < m i) → LocalInjectivity3D.LocalInjectivity (Kof m) →
-    ∃ η₀ > 0, ∀ η, 0 < η → η ≤ η₀ → ∃ c > 0, ∀ τ, q τ ∈ UniformLayerStep3D.ChartClass marg m →
-      UniformLayerStep3D.LocalInj xt ds bdry f null Col τ c
+    ∃ η₀ : ℝ, 0 < η₀ ∧ ∀ η : ℝ, 0 < η → η ≤ η₀ → ∃ c : ℝ, 0 < c ∧
+      ∀ τ, q τ ∈ UniformLayerStep3D.ChartClass marg m →
+        UniformLayerStep3D.LocalInj xt ds bdry f null Col τ c
   /-- The chart margins of `Ω_τ` are continuous on `[τ₀, τ₁]`: owner "Prove uniform layer step"
   (TauChartFamily3D). -/
   tauCont : ∀ i, ContinuousOn (fun τ => marg (q τ) i) (Icc τ₀ τ₁)
@@ -103,6 +104,7 @@ section EndTheorem
 
 variable {X V W P ι : Type*} [AddCommGroup V] [AddCommGroup W] [Finite ι]
 
+omit [AddCommGroup W] [Finite ι] in
 /-- The empty top layer: when `Ω_{τ₁} = ∅`, `0` is a potential there. -/
 theorem isPot_zero_of_empty {xt : X → ℝ} {ds : (X → V) → X → W} {bdry : (X → V) → Prop}
     {f : X → W} {τ₁ : ℝ} (htop : Omega xt τ₁ = ∅) (h0 : bdry 0) :
