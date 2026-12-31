@@ -10,7 +10,7 @@ import MathlibExt.Analysis.Scattering.TensorChartClass3D
 /-!
 # Tests for `MathlibExt.Analysis.Scattering.TensorChartClass3D`
 
-* A class exists: `r ∈ [1, 2]`, `d ∈ [1/2, 1]`, `l₂ = 4 > 1 + 1 + 1`, every constant positive.
+* A class exists: `r ∈ [1, 2]`, `d ∈ [1/2, 1]`, `l₂ = 3 > 1/10 + 1/2 + 2` (the plan owner's witness), every constant positive.
 * Membership is satisfiable for the Euclidean metric with an empty collar (fields 1 and 5 checked
   with real numbers: `s₀Lim 2 1 = 3`, `hcLim 2 1 = 16`); the collar fields are vacuous here.
 * `d ≤ 1` follows from membership.
@@ -31,9 +31,9 @@ noncomputable def K₀ : ChartClass where
   rhi := 2
   dlo := 1 / 2
   dhi := 1
-  l₂ := 4
-  lt := 1
-  lw := 1
+  l₂ := 3
+  lt := 1 / 10
+  lw := 1 / 2
   lℓ := 1
   B := 1
   cG := 1
@@ -50,8 +50,8 @@ noncomputable def K₀ : ChartClass where
   dlo_pos := by norm_num
   dlo_le := by norm_num
   dhi_le_one := le_rfl
-  lt_pos := one_pos
-  lw_pos := one_pos
+  lt_pos := by norm_num
+  lw_pos := by norm_num
   lℓ_pos := one_pos
   lateral_room := by norm_num
   B_nonneg := zero_le_one
@@ -80,6 +80,9 @@ example : K₀.Mem (LinearIsometryEquiv.refl ℝ E3) 2 1 (fun _ => innerSL ℝ) 
 
 example {O : E3 ≃ₗᵢ[ℝ] E3} {rr d : ℝ} {G} {U : Set E3} {xt : E3 → ℝ}
     (h : K₀.Mem O rr d G U xt) : d ≤ 1 := h.d_le_one
+
+/-- The class carries the four-square lateral room `lt + lw + 2 < l₂`. -/
+example (K : ChartClass) : K.lt + K.lw + 2 < K.l₂ := K.lateral_room
 
 /-- The flat metric `u₀ v₀` is in no class with a nonempty collar. -/
 example (K : ChartClass) (O : E3 ≃ₗᵢ[ℝ] E3) (rr d : ℝ) (xt : E3 → ℝ) :

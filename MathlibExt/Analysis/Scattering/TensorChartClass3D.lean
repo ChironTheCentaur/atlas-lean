@@ -16,7 +16,8 @@ field goes through the plan owner. Every field is independent of the height `η`
 `η`-dependent margins are 5d's `η₀(K)`).
 
 * **1. Shell geometry:** `r ∈ [rlo, rhi]`, `0 < rlo`; `d ∈ [dlo, dhi]`, `0 < dlo ≤ dhi ≤ 1`.
-* **2. Scalings:** `l₂, lt, lw, lℓ > 0` with the lateral room `1 + lt + lw < l₂` (F10).
+* **2. Scalings:** `l₂, lt, lw, lℓ > 0` with the lateral room `lt + lw + 2 < l₂`, strict (the
+  four-square-half-plane condition of REVIEW_1715 L1; F10 withdrawn, plan owner 00:05Z).
 * **3. The metric `G`** in Euclidean coordinates, on the collar `Ucol` of the closed chart region
   (`{x > −x_ext}`): `‖G‖_{C⁴} ≤ B` and `G ≥ c_G · I` with `c_G > 0`.
 * **4. g-convexity (critical):** the level sets of the foliation `x̃` are strictly `G`-convex on the
@@ -78,8 +79,8 @@ structure ChartClass where
   lt_pos : 0 < lt
   lw_pos : 0 < lw
   lℓ_pos : 0 < lℓ
-  /-- F10: lateral room, strict. -/
-  lateral_room : 1 + lt + lw < l₂
+  /-- Lateral room for four square half-planes (REVIEW_1715 L1), strict. -/
+  lateral_room : lt + lw + 2 < l₂
   B_nonneg : 0 ≤ B
   cG_pos : 0 < cG
   xext_pos : 0 < xext
