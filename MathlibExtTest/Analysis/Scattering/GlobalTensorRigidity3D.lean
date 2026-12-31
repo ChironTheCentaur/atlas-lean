@@ -66,4 +66,60 @@ info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.omega_shellXt_top'
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.omega_shellXt_top
 
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.dsE_add'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.dsE_add
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.dsG_eq_dsE'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.dsG_eq_dsE
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.edsE_eq_zero_of_basis'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.edsE_eq_zero_of_basis
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.dsE_eq_zero_iff'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.dsE_eq_zero_iff
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.ucOnAE_dsE'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.ucOnAE_dsE
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.chrBil_symm'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.chrBil_symm
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.ucOnTau_shell_dsE'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.ucOnTau_shell_dsE
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.bilin_eq_sum_basis'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.bilin_eq_sum_basis
+
 end MathlibExtTest.Analysis.Scattering.GlobalTensorRigidity3D

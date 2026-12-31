@@ -8,6 +8,7 @@ module
 public import MathlibExt.Analysis.Scattering.TauChartFamily3D
 public import MathlibExt.Analysis.Scattering.UCOnTau3D
 public import MathlibExt.Analysis.Scattering.LocalInjectivity3D
+public import MathlibExt.Analysis.Scattering.ShellGlobalChart3D
 
 /-!
 # Global tensor rigidity: the end-theorem skeleton (tensor rigidity step 9)
@@ -185,22 +186,147 @@ section Shell
 
 open MathlibExt.Analysis.Scattering.ScatTensorDefs3D (E3 Sym6)
 open MathlibExt.Analysis.Scattering
-open MathlibExt.Analysis.Scattering.UCOnTau3D (WField shellXt omega_shell)
+open MathlibExt.Analysis.Scattering.UCOnTau3D (WField EField edsE edsE_add shellXt omega_shell)
 
-/-- **The global objects of the shell, as stubs with their real types** (A9, owner "Prove closed
-range"; A10, owner this thread). -/
-structure ShellData (R : ℝ) where
-  /-- The global weak `d^s` of the metric on one-forms with weak derivative. -/
-  ds : (E3 → WField) → E3 → Sym6
-  /-- The boundary class: the closure class of `Dom`, `w = 0` on `∂M`. -/
-  bdry : (E3 → WField) → Prop
+/-! ### The global `d^s` of the shell (A9, from `ShellGlobalChart3D`, #1728)
+
+The layer step's UC (`ucOnTau_shell_euclid`) is stated for the Euclidean weak `d^s`
+`edsE (chrBil G)` on `EField`, a bilinear form. The end theorem reads tensors in `Sym6`, so the
+shell's `d^s` is `dsE G`: `edsE (chrBil G)` read on the standard basis and halved. On a smooth
+one-form `v` it is `ShellGlobalChart3D.dsG` (`dsG_eq_dsE`), and it vanishes exactly where
+`edsE` does (`dsE_eq_zero_iff`), so UC passes from `edsE` to `dsE` (`ucOnAE_dsE`). -/
+
+/-- **The global weak `d^s` of the shell metric `G`**, in `Sym6`. -/
+def dsE (G : PolarCapScatChart3D.Form3D) (w : E3 → EField) : E3 → Sym6 := fun z =>
+  ScatTensorDefs3D.toSym6 fun i j =>
+    edsE (ShellGlobalChart3D.chrBil G) w z (PolarCapScatChart3D.e i) (PolarCapScatChart3D.e j) / 2
+
+theorem dsE_add (G : PolarCapScatChart3D.Form3D) (u w : E3 → EField) :
+    dsE G (u + w) = dsE G u + dsE G w := by
+  funext z
+  simp only [dsE, edsE_add, Pi.add_apply]
+  ext k
+  simp [ScatTensorDefs3D.toSym6, add_div, mul_add]
+
+/-- On a one-form with a derivative, `dsE` is `ShellGlobalChart3D.dsG` (#1728's global `d^s_g`). -/
+theorem dsG_eq_dsE {R : ℝ} {G : PolarCapScatChart3D.Form3D} {hG : ThinCapDefs3D.SmoothMetric G}
+    (hG' : Differentiable ℝ G) {v : E3 → ScatTensorDefs3D.Vec3C} {z : E3}
+    (hv : DifferentiableAt ℝ v z) :
+    ShellGlobalChart3D.dsG R G hG v z = dsE G (ShellGlobalChart3D.eFieldOf v) z :=
+  ShellGlobalChart3D.dsG_eq_half_edsE hG' hv
+
+/-- A real-bilinear form on `E3` is determined by its values on basis pairs. -/
+theorem bilin_eq_sum_basis (A : E3 →L[ℝ] E3 →L[ℝ] ℂ) (u v : E3) :
+    A u v = ∑ i, ∑ j, ((u i * v j : ℝ) : ℂ) * A (PolarCapScatChart3D.e i)
+      (PolarCapScatChart3D.e j) := by
+  conv_lhs => rw [← ShellGlobalChart3D.sum_smul_e u, ← ShellGlobalChart3D.sum_smul_e v]
+  simp only [map_sum, map_smul, sum_apply, smul_apply,
+    Complex.real_smul, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+  push_cast
+  ring
+
+/-- A bilinear form vanishing on basis pairs vanishes. -/
+theorem edsE_eq_zero_of_basis (Γ : E3 → E3 →L[ℝ] E3 →L[ℝ] E3) (w : E3 → EField) (z : E3)
+    (h : ∀ i j, edsE Γ w z (PolarCapScatChart3D.e i) (PolarCapScatChart3D.e j) = 0) :
+    edsE Γ w z = 0 := by
+  set A : E3 →L[ℝ] E3 →L[ℝ] ℂ := (w z).2 + (w z).2.flip -
+    (2 : ℝ) • ((ContinuousLinearMap.compL ℝ E3 E3 ℂ (w z).1).comp (Γ z)) with hA
+  have hE : ∀ u v, edsE Γ w z u v = A u v := by
+    intro u v
+    simp only [edsE, hA, sub_apply, add_apply,
+      ContinuousLinearMap.flip_apply, smul_apply,
+      ContinuousLinearMap.coe_comp, Function.comp_apply, ContinuousLinearMap.compL_apply,
+      Complex.real_smul]
+    push_cast
+    ring
+  funext u v
+  rw [hE, bilin_eq_sum_basis]
+  simp [← hE, h]
+
+/-- With a symmetric `Γ`, `dsE` vanishes exactly where `edsE` does. -/
+theorem dsE_eq_zero_iff {G : PolarCapScatChart3D.Form3D}
+    (hsym : ∀ z u v, ShellGlobalChart3D.chrBil G z u v = ShellGlobalChart3D.chrBil G z v u)
+    (w : E3 → EField) (z : E3) :
+    dsE G w z = 0 ↔ edsE (ShellGlobalChart3D.chrBil G) w z = 0 := by
+  constructor
+  · intro h0
+    refine edsE_eq_zero_of_basis _ w z fun i j => ?_
+    have hT : ∀ a b : Fin 3,
+        edsE (ShellGlobalChart3D.chrBil G) w z (PolarCapScatChart3D.e a)
+          (PolarCapScatChart3D.e b) / 2 =
+        edsE (ShellGlobalChart3D.chrBil G) w z (PolarCapScatChart3D.e b)
+          (PolarCapScatChart3D.e a) / 2 := by
+      intro a b
+      simp only [edsE, hsym z (PolarCapScatChart3D.e a)]
+      ring
+    have := ScatTensorDefs3D.unsym_toSym6 hT i j
+    simp only [dsE] at h0
+    rw [h0] at this
+    have hz : ScatTensorDefs3D.unsym 0 i j = 0 := by
+      fin_cases i <;> fin_cases j <;> simp [ScatTensorDefs3D.unsym]
+    rw [hz] at this
+    linear_combination -2 * this
+  · intro h0
+    simp only [dsE, h0]
+    ext k
+    simp [ScatTensorDefs3D.toSym6]
+
+/-- **UC passes from `edsE` to `dsE`** (they vanish together). -/
+theorem ucOnAE_dsE {G : PolarCapScatChart3D.Form3D}
+    (hsym : ∀ z u v, ShellGlobalChart3D.chrBil G z u v = ShellGlobalChart3D.chrBil G z v u)
+    {xt : E3 → ℝ} {adm : (E3 → EField) → Prop} {τ : ℝ} {C : Set E3}
+    (h : TauChartFamily3D.UCOnAE volume xt (edsE (ShellGlobalChart3D.chrBil G)) adm τ C) :
+    TauChartFamily3D.UCOnAE volume xt (dsE G) adm τ C := by
+  intro u hu hds hC
+  refine h u hu ?_ hC
+  filter_upwards [hds] with z hz hzΩ
+  exact (dsE_eq_zero_iff hsym u z).1 (hz hzΩ)
+
+/-- `Γ = chrBil G` is symmetric for a smooth metric. -/
+theorem chrBil_symm {G : PolarCapScatChart3D.Form3D} (hG : ThinCapDefs3D.SmoothMetric G)
+    (z u v : E3) : ShellGlobalChart3D.chrBil G z u v = ShellGlobalChart3D.chrBil G z v u := by
+  have hG' : Differentiable ℝ G :=
+    (hG.smooth.differentiable (by norm_num))
+  rw [ShellGlobalChart3D.chrBil_apply, ShellGlobalChart3D.chrBil_apply, Finset.sum_congr rfl]
+  intro k _
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+  rw [PolarCapScatChart3D.chr_symm hG' hG.symm z k j i]
+  ring_nf
+
+/-- **The layer step's UC field on the shell, from `ucOnTau_shell_euclid`** (#1718): for the
+smooth metric `G`, `dsE G` has UC on `Ω_τ` from any collar containing `Ω_σ \ closure M_set`. -/
+theorem ucOnTau_shell_dsE {G : PolarCapScatChart3D.Form3D} (hG : ThinCapDefs3D.SmoothMetric G)
+    {Ut Mset C : Set E3} {R R₀ τ σ : ℝ} (hτ : 0 ≤ τ) (hτσ : τ < σ) (hσR : σ < R) (hR₀ : R₀ < R)
+    (hM : Mset ⊆ Metric.closedBall 0 R₀) (hUt : Omega (shellXt R) τ ⊆ Ut)
+    (hC : Omega (shellXt R) σ \ closure Mset ⊆ C) :
+    TauChartFamily3D.UCOnAE volume (shellXt R) (dsE G) (UCOnTau3D.AdmE Ut) τ C := by
+  have h := UCOnTau3D.ucOnTau_shell_euclid hτ hτσ hσR hR₀ hM
+    (ShellGlobalChart3D.contDiff_chrBil hG).contDiffOn hUt
+  intro u hu hds hCu
+  refine ucOnAE_dsE (chrBil_symm hG) h u hu hds ?_
+  filter_upwards [hCu] with z hz hz' using hz (hC hz')
+
+/-- **The global objects of the shell** of `E3` with the metric `G`. `d^s` is `dsE G`
+(A9, #1728) and `I_g f = 0` is `ShellGlobalChart3D.NullG R G f` (#1728); only the boundary class,
+the layer data and their derivation from `NullG` remain fields. -/
+structure ShellData (R : ℝ) (G : PolarCapScatChart3D.Form3D) where
+  /-- The boundary class: the closure class of `Dom`, `w = 0` on `∂M`: owner "Prove closed
+  range". -/
+  bdry : (E3 → EField) → Prop
   /-- The layer data: `nullF g σ` is the N-form vanishing of `g`'s transform on the caps of the
-  level `σ`. -/
+  level `σ` (`N` = `KernelToBox3D.normalFn`, #1730): owner "Wire tensor rigidity end theorem". -/
   nullF : (E3 → Sym6) → ℝ → Prop
-  /-- `I f = 0` on every affinely parametrised `g`-geodesic of the shell. -/
-  geodNull : (E3 → Sym6) → Prop
-  /-- T3 / A10: `I f = 0` on every geodesic gives the layer data on every layer below `R`. -/
-  layer_of_geod : ∀ f, geodNull f → ∀ σ, σ ≤ R → nullF f σ
+  /-- T3 / A10: `I_g f = 0` on every geodesic gives the layer data on every layer below `R`
+  (starts from `ShellGlobalChart3D.nullG_BF_zero`): owner "Wire tensor rigidity end theorem". -/
+  layer_of_geod : ∀ f, ShellGlobalChart3D.NullG R G f → ∀ σ, σ ≤ R → nullF f σ
+
+/-- The shell's `d^s`. -/
+abbrev ShellData.ds {R : ℝ} {G : PolarCapScatChart3D.Form3D} (_ : ShellData R G) :
+    (E3 → EField) → E3 → Sym6 :=
+  dsE G
 
 /-- The top layer of the shell is empty. -/
 theorem omega_shellXt_top {R : ℝ} (hR : 0 ≤ R) : Omega (shellXt R) R = ∅ := by
@@ -225,7 +351,8 @@ def CapPot {K : LocalInjectivity3D.ChartClass} (c : LocalInjectivity3D.ChartAt K
     (∀ᵐ z ∂volume.restrict c.collar, v₂ z = 0)
 
 /-- **The cap wrapper, split into its named pieces** (REVIEW_1725 T2; JOIN_AUDIT 23:55Z). -/
-structure CapSplit {R : ℝ} (D : ShellData R) (Kof : (ι → ℝ) → LocalInjectivity3D.ChartClass)
+structure CapSplit {R : ℝ} {G : PolarCapScatChart3D.Form3D} (D : ShellData R G)
+    (Kof : (ι → ℝ) → LocalInjectivity3D.ChartClass)
     (Nt : ∀ m, LocalInjectivity3D.NormalOps (Kof m)) (Col : ℝ → Set E3) (marg : P → ι → ℝ)
     (q : ℝ × B → P) (S : Set (ℝ × B)) where
   /-- The caps of the level `σ` at height `η` (finitely many, Lebesgue number): owner "Wire
@@ -272,7 +399,7 @@ structure CapSplit {R : ℝ} (D : ShellData R) (Kof : (ι → ℝ) → LocalInje
 
 omit [TopologicalSpace B] in
 /-- **The cap wrapper from its pieces.** -/
-theorem capWrapper_of_split {R : ℝ} {D : ShellData R}
+theorem capWrapper_of_split {R : ℝ} {G : PolarCapScatChart3D.Form3D} {D : ShellData R G}
     {Kof : (ι → ℝ) → LocalInjectivity3D.ChartClass}
     {Nt : ∀ m, LocalInjectivity3D.NormalOps (Kof m)} {Col : ℝ → Set E3} {marg : P → ι → ℝ}
     {q : ℝ × B → P} {S : Set (ℝ × B)} (Sp : CapSplit D Kof Nt Col marg q S) :
@@ -304,18 +431,20 @@ theorem ae_closedShell_of_ae_shell {r₀ R : ℝ} {p : E3 → Prop}
 variable [Finite ι]
 
 /-- **The end theorem on the true space (skeleton).** On the shell `M = {r₀ ≤ ‖z‖ ≤ R}` of `E3`
-with Lebesgue measure: if `I_g f = 0` on every affine geodesic (`D.geodNull f`, F3), then
-`f = d^s w` a.e. on `M` with `w` in the boundary class. The global objects are `ShellData`'s
-stubs, the cap wrapper is `CapSplit`'s pieces, the rest is `TensorRigidityInputs`. -/
-theorem global_tensor_rigidity_true {r₀ R : ℝ} (hr₀ : 0 ≤ r₀) (D : ShellData R)
+with Lebesgue measure: if `I_g f = 0` on every affine `G`-geodesic (`NullG R G f`, #1728), then
+`f = d^s w` a.e. on `M` with `w` in the boundary class. `d^s` is `dsE G`, the rest of the global
+objects are `ShellData`, the cap wrapper is `CapSplit`'s pieces, the rest is
+`TensorRigidityInputs`. -/
+theorem global_tensor_rigidity_true {r₀ R : ℝ} {G : PolarCapScatChart3D.Form3D} (hr₀ : 0 ≤ r₀)
+    (D : ShellData R G)
     {Kof : (ι → ℝ) → LocalInjectivity3D.ChartClass}
     {Bx : ∀ m, LocalInjectivity3D.BoxSystem (Kof m)}
     {Nt : ∀ m, LocalInjectivity3D.NormalOps (Kof m)} {f : E3 → Sym6} {Col : ℝ → Set E3}
-    {marg : P → ι → ℝ} {q : ℝ × B → P} {S : Set (ℝ × B)} {adm : (E3 → WField) → Prop}
+    {marg : P → ι → ℝ} {q : ℝ × B → P} {S : Set (ℝ × B)} {adm : (E3 → EField) → Prop}
     (Sp : CapSplit D Kof Nt Col marg q S)
     (I : TensorRigidityInputs Kof Bx Nt volume (shellXt R) D.ds D.bdry f D.nullF Col r₀ R marg
       q S adm)
-    (hf : D.geodNull f) :
+    (hf : ShellGlobalChart3D.NullG R G f) :
     ∃ w, D.bdry w ∧ ∀ᵐ z ∂volume, z ∈ {z : E3 | r₀ ≤ ‖z‖ ∧ ‖z‖ ≤ R} → f z = D.ds w z := by
   obtain ⟨w, hw, hae⟩ :=
     global_tensor_rigidity I (capWrapper_of_split Sp) (D.layer_of_geod f hf)
