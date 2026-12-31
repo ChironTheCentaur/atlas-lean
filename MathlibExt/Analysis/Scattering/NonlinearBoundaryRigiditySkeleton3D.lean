@@ -329,12 +329,14 @@ def GoodFirstGauge (g₁ g₂ : Form3D) {R : ℝ} (ψ₀ : SphereGauge 𝔼 ∞ 
     ∀ z : 𝔼, ‖z‖ = R → pull ψ₀.toFun g₂ z = g₁ z
 
 /-- `Ψ` is a level map AT LEVEL `τ` for the first gauge `ψ₀`: same value and derivative as `ψ₀`
-on `S_R` (RULING 8: layer maps fix `‖z‖ ≥ τ`, so this is kept for free) and `Ψ^* g₂ = g₁` on the
-shell `τ ≤ ‖z‖ ≤ R`. -/
+on `S_R` (RULING 8: layer maps fix `‖z‖ ≥ τ`, so this is kept for free), `Ψ^* g₂ = g₁` on the
+shell `τ ≤ ‖z‖ ≤ R`, and the carried metric is smooth on a neighbourhood of `S_R` (REVIEW_1749
+B1: the 1-jet of `Ψ` on `S_R` does not make the glue smooth at `S_R`; kept by `comp` and `mono`). -/
 def IsLevelMap (g₁ g₂ : Form3D) {R σ : ℝ} (ψ₀ : SphereGauge 𝔼 ∞ R) (τ : ℝ)
     (Ψ : ShellEmbedding σ R) : Prop :=
   (∀ z : 𝔼, ‖z‖ = R → Ψ.toFun z = ψ₀.toFun z ∧ fderiv ℝ Ψ.toFun z = fderiv ℝ ψ₀.toFun z) ∧
-    ∀ z ∈ outerShell3D τ R, pull Ψ.toFun g₂ z = g₁ z
+    (∀ z ∈ outerShell3D τ R, pull Ψ.toFun g₂ z = g₁ z) ∧
+    ∃ V : Set 𝔼, IsOpen V ∧ Metric.sphere (0 : 𝔼) R ⊆ V ∧ ContDiffOn ℝ ∞ (carried g₁ g₂ Ψ) V
 
 /-- The pieces of the end theorem that are not yet in the library, for ONE pair `(g₁, g₂)`
 (RULING 6) on the shell `r₀ ≤ ‖z‖ ≤ R`, loop of variant B (RULINGS 7, 8, 12). Every constant
@@ -394,18 +396,65 @@ structure NonlinearRigidityInputs (g₁ : Form3D) (Dg₁ : DForm3D) (g₂ : Form
       (Φ σ).toFun z = (Φ σ').toFun z ∧ fderiv ℝ (Φ σ).toFun z = fderiv ℝ (Φ σ').toFun z) →
     ∃ Ψ : ShellEmbedding τ R, IsLevelMap g₁ g₂ ψ₀ τ Ψ
 
+/-- The pullback of a metric smooth on `V` by a smooth map sending `W` into `V` is smooth on `W`. -/
+theorem contDiffOn_pull {ψ : 𝔼 → 𝔼} (hψ : ContDiff ℝ ∞ ψ) {G : Form3D} {V W : Set 𝔼}
+    (hG : ContDiffOn ℝ ∞ G V) (hW : MapsTo ψ W V) : ContDiffOn ℝ ∞ (pull ψ G) W := by
+  have hD : ContDiff ℝ ∞ (fderiv ℝ ψ) := hψ.fderiv_right (by simp)
+  have h1 : ContDiffOn ℝ ∞ (fun z => (G (ψ z)).comp (fderiv ℝ ψ z)) W :=
+    (hG.comp hψ.contDiffOn hW).clm_comp hD.contDiffOn
+  have L1 : ContDiff ℝ ∞ (ContinuousLinearMap.flipₗᵢ ℝ 𝔼 𝔼 ℝ) := LinearIsometryEquiv.contDiff _
+  have h2 : ContDiffOn ℝ ∞ (fun z => ((G (ψ z)).comp (fderiv ℝ ψ z)).flip) W :=
+    (L1.comp_contDiffOn h1).congr fun z _ => rfl
+  have h3 : ContDiffOn ℝ ∞ (fun z => ((G (ψ z)).comp (fderiv ℝ ψ z)).flip.comp (fderiv ℝ ψ z)) W :=
+    h2.clm_comp hD.contDiffOn
+  exact (L1.comp_contDiffOn h3).congr fun z _ => rfl
+
+/-- Near `‖z‖ ≥ τ` side, the carried metric of `Ψ ∘ ψ` is the pullback by `ψ` of that of `Ψ`. -/
+theorem carried_comp_eq {g₁ g₂ : Form3D} {R τ : ℝ} (hτ : 0 < τ) (Ψ : ShellEmbedding τ R)
+    (ψ : LayerDiffeo 𝔼 ∞ τ) (hτR : τ ≤ R) {σ' : ℝ}
+    (h : ∀ z ∈ outerShell3D σ' R, ψ.toHomeomorph z ∈ Ψ.source) {z : 𝔼}
+    (hz : ψ.toHomeomorph z ∈ Ψ.source) :
+    carried g₁ g₂ (Ψ.comp ψ hτR h) z = pull ψ.toHomeomorph (carried g₁ g₂ Ψ) z := by
+  have hn : (1 : WithTop ℕ∞) ≤ ∞ := by exact_mod_cast (le_top : (1 : ℕ∞) ≤ ⊤)
+  rcases le_or_gt ‖z‖ R with hzR | hzR
+  · have hψR : ‖ψ.toHomeomorph z‖ ≤ R := by
+      rcases le_or_gt τ ‖z‖ with h' | h'
+      · rw [ψ.fix z h']; exact hzR
+      · exact ((ψ.norm_le_iff z).2 h'.le).trans hτR
+    have hc : z ∈ (Ψ.comp ψ hτR h).source := hz
+    rw [carried_eq_pull _ hc hzR]
+    ext u w
+    simp only [pull_apply, carried, hz, hψR, and_self, ↓reduceIte]
+    change g₂ ((Ψ.toFun ∘ ψ.toHomeomorph) z) (fderiv ℝ (Ψ.toFun ∘ ψ.toHomeomorph) z u)
+      (fderiv ℝ (Ψ.toFun ∘ ψ.toHomeomorph) z w) = _
+    rw [fderiv_comp z (Ψ.differentiableAt hz) (ψ.differentiable hn z)]
+    rfl
+  · have hfix := ψ.fix z (hτR.trans hzR.le)
+    have hd := fderiv_eq_id_of_fix hn ψ.contDiff hτ ψ.fix (hτR.trans hzR.le)
+    rw [carried_eq_of_lt _ hzR]
+    ext u w
+    simp only [pull_apply, hfix, hd, ContinuousLinearMap.id_apply, carried_eq_of_lt _ hzR]
+
 /-- A composite with a layer map is still a level map at `τ`. -/
 theorem isLevelMap_comp {g₁ g₂ : Form3D} {R τ : ℝ} {ψ₀ : SphereGauge 𝔼 ∞ R} (hτ : 0 < τ)
     (Ψ : ShellEmbedding τ R) (hΨ : IsLevelMap g₁ g₂ ψ₀ τ Ψ) (ψ : LayerDiffeo 𝔼 ∞ τ)
     (hτR : τ ≤ R) {σ' : ℝ} (h : ∀ z ∈ outerShell3D σ' R, ψ.toHomeomorph z ∈ Ψ.source) :
     IsLevelMap g₁ g₂ ψ₀ τ (Ψ.comp ψ hτR h) := by
-  refine ⟨fun z hz => ?_, fun z hz => ?_⟩
+  refine ⟨fun z hz => ?_, fun z hz => ?_, ?_⟩
   · obtain ⟨h1, h2⟩ := Ψ.comp_eq hτ ψ hτR h (hz ▸ hτR) hz.le
     rw [h1, h2]; exact hΨ.1 z hz
   · obtain ⟨h1, h2⟩ := Ψ.comp_eq hτ ψ hτR h hz.1 hz.2
-    rw [← hΨ.2 z hz]
+    rw [← hΨ.2.1 z hz]
     ext u w
     simp only [pull_apply, h1, h2]
+  · obtain ⟨V, hV, hSV, hGV⟩ := hΨ.2.2
+    refine ⟨ψ.toHomeomorph ⁻¹' (V ∩ Ψ.source),
+      (hV.inter Ψ.isOpen_source).preimage ψ.toHomeomorph.continuous, fun z hz => ?_, ?_⟩
+    · have hzR : ‖z‖ = R := by simpa using hz
+      simp only [mem_preimage, ψ.fix z (hzR ▸ hτR)]
+      exact ⟨hSV hz, Ψ.shell_subset ⟨hzR ▸ hτR, hzR.le⟩⟩
+    · exact (contDiffOn_pull ψ.contDiff (hGV.mono inter_subset_left) fun z hz => hz).congr
+        fun z hz => carried_comp_eq hτ Ψ ψ hτR h hz.2
 
 /-- **Nonlinear lens rigidity of the outer shell, from the named inputs (variant B loop).** For one
 pair of smooth metrics `g₁, g₂` on the closed ball with `S_R` strictly convex for both, every level
@@ -422,8 +471,14 @@ theorem nonlinear_outer_shell_rigidity_of_inputs {g₁ g₂ : Form3D} {Dg₁ Dg�
   obtain ⟨ψ₀, hψ₀⟩ := I.boundary_gauge H
   set T : Set ℝ := {τ | τ ∈ Icc r₀ R ∧ ∃ Ψ : ShellEmbedding τ R, IsLevelMap g₁ g₂ ψ₀ τ Ψ}
     with hT
-  have hR : R ∈ T := ⟨⟨H.le, le_rfl⟩, ShellEmbedding.ofSphereGauge ψ₀ hψ₀.1,
-    fun _ _ => ⟨rfl, rfl⟩, fun z hz => hψ₀.2.2 z (le_antisymm hz.2 hz.1)⟩
+  have hR : R ∈ T := by
+    refine ⟨⟨H.le, le_rfl⟩, ShellEmbedding.ofSphereGauge ψ₀ hψ₀.1, fun _ _ => ⟨rfl, rfl⟩,
+      fun z hz => hψ₀.2.2 z (le_antisymm hz.2 hz.1), univ, isOpen_univ, subset_univ _, ?_⟩
+    refine (contDiffOn_univ.2 hψ₀.2.1).congr fun z _ => ?_
+    by_cases hz : ‖z‖ ≤ R
+    · have hs : z ∈ ψ₀.source := ψ₀.closedBall_subset (by simpa using hz)
+      simp only [carried, ShellEmbedding.ofSphereGauge, hs, hz, and_self, ↓reduceIte]
+    · simp only [carried, hz, and_false, ↓reduceIte]
   have hopen : ∀ τ ∈ T, r₀ < τ → ∃ δ > 0, ∀ σ ∈ Icc (τ - δ) τ, r₀ ≤ σ → σ ∈ T := by
     rintro τ ⟨hτI, Ψ, hΨ⟩ hr₀τ
     have hτ : τ ∈ Ioc r₀ R := ⟨hr₀τ, hτI.2⟩
@@ -443,9 +498,9 @@ theorem nonlinear_outer_shell_rigidity_of_inputs {g₁ g₂ : Form3D} {Dg₁ Dg�
     have hσδ : τ - δ ≤ σ := le_trans (by linarith [min_le_left δ c₂]) hσ.1
     have hσc₂' : τ - c₂ ≤ σ := le_trans (by linarith [min_le_right δ c₂]) hσ.1
     have hcσ : τ - c ≤ σ := (hσc₂.trans (by linarith)).trans hσc₂'
-    refine ⟨⟨hr₀σ, hσ.2.trans hτI.2⟩, Ψ'.mono hcσ, hΨ'.1, fun z hz => ?_⟩
+    refine ⟨⟨hr₀σ, hσ.2.trans hτI.2⟩, Ψ'.mono hcσ, hΨ'.1, fun z hz => ?_, hΨ'.2.2⟩
     rcases le_or_gt τ ‖z‖ with hzτ | hzτ
-    · exact hΨ'.2 z ⟨hzτ, hz.2⟩
+    · exact hΨ'.2.1 z ⟨hzτ, hz.2⟩
     · have hzs : z ∈ Ψ'.source := Ψ'.shell_subset ⟨hcσ.trans hz.1, hz.2⟩
       have hm : max a (τ - δ) ≤ ‖z‖ :=
         max_le (max_le hr₀σ hσc₂' |>.trans hz.1) (hσδ.trans hz.1)
@@ -468,7 +523,7 @@ theorem nonlinear_outer_shell_rigidity_of_inputs {g₁ g₂ : Form3D} {Dg₁ Dg�
           fderiv ℝ (Φ σ).toFun z = fderiv ℝ (Φ σ').toFun z := by
       intro σ hσ σ' hσ' hσσ' z hz
       have hm : IsLevelMap g₁ g₂ ψ₀ σ' ((Φ σ).mono hσσ') :=
-        ⟨(hΦ σ hσ).1, fun y hy => (hΦ σ hσ).2 y ⟨hσσ'.trans hy.1, hy.2⟩⟩
+        ⟨(hΦ σ hσ).1, fun y hy => (hΦ σ hσ).2.1 y ⟨hσσ'.trans hy.1, hy.2⟩, (hΦ σ hσ).2.2⟩
       exact I.uniqueness H ψ₀ hψ₀ σ' ⟨(hτI.1.trans hσ.1.le).trans hσσ', hσ'.2⟩ _ _ hm
         (hΦ σ' hσ') z hz
     obtain ⟨Ψ, hΨ⟩ := I.closed_limit H ψ₀ hψ₀ τ ⟨hτI.1, hτR⟩ Φ hΦ hcoh
@@ -476,7 +531,7 @@ theorem nonlinear_outer_shell_rigidity_of_inputs {g₁ g₂ : Form3D} {Dg₁ Dg�
   have hr₀T : r₀ ∈ T := continuation_of_open_below H.le hR hopen hclosed ⟨le_rfl, H.le⟩
   obtain ⟨-, Ψ, hΨ⟩ := hr₀T
   refine ⟨Ψ, fun z hz => by rw [(hΨ.1 z hz).1, ψ₀.fix_sphere z hz], fun z hz u w => ?_⟩
-  have := congrArg (fun F : 𝔼 →L[ℝ] 𝔼 →L[ℝ] ℝ => F u w) (hΨ.2 z hz)
+  have := congrArg (fun F : 𝔼 →L[ℝ] 𝔼 →L[ℝ] ℝ => F u w) (hΨ.2.1 z hz)
   simpa only [pull_apply] using this
 
 end MathlibExt.Analysis.Scattering.NonlinearBoundaryRigiditySkeleton3D
