@@ -31,7 +31,8 @@ direction of `WeakDerivToFourierH1_3D`.
   `tsupport φ`, where `f` is integrable; dominated convergence on both sides.
 * `h1Ball_of_weak`, `h1Ball_of_fourier` (headline): a real `f ∈ L²(ℝ³)` with
   `‖f‖_{L²(B_L)} ≤ A` and `∫ |ξ|² |𝓕 f|² ≤ B²` lies in `H1Ball L A (2π B)`;
-  `h1Ball_of_fourier_weighted` takes SCAT-2b's weight `F² + |ξ|²` instead, which dominates.
+  `h1Ball_of_fourier_weighted` takes SCAT-2b's weight `F² + (2π)²|ξ|²` (its `h1SobolevNormSq6`,
+  Mathlib's `𝓕`) and gives `H1Ball L A B`, with no loss of `2π`.
 * `hK_of_fourier`, `hK_of_weak`: the hypothesis `hK` of `freezing_assembly` verbatim, from a
   bounded `K` with Fourier bound `κ ‖u‖₂ / 2π` (`FourierH1Le`), or with a weak bound against
   Schwartz tests (`WeakH1Le`, the form of #1692's `frozenEntry_l2_h1`).
@@ -42,10 +43,12 @@ direction of `WeakDerivToFourierH1_3D`.
 
 Real scalar `f` only, as `H1Ball` is; the `ℂ⁶`/`6 × 6` entries go through the entrywise
 reduction `freezing_assembly_entries` (real and imaginary part of each entry). The test `φ` only
-needs compact support here; `H1Ball` asks for support in `B_L`. Not done here (4f): which `K`
-SCAT-2b's bound is stated for (its weight `F² + |ξ|²` must use Mathlib's `𝓕` normalisation for
-the constant `2π B` to apply as stated), and the move to #1683's weighted `L2F`. Mathematics
-classical (Plancherel, mollification); no novelty claimed.
+needs compact support here; `H1Ball` asks for support in `B_L`. SCAT-2b's `h1SobolevNormSq6` uses
+Mathlib's `𝓕` with weight `F² + (2π)²|ξ|²` (REVIEW_1698), so `h1Ball_of_fourier_weighted` matches
+it with no loss. Not done here (4f): SCAT-2b's bound is for Schwartz `u` with the pointwise `𝓕`,
+while `FourierH1Le` uses `𝓕` on `L²` (agreement on `L¹ ∩ L²` plus density in `u` is needed; the
+route through `hK_of_weak` and #1692's weak bound avoids it), and the move to #1683's weighted
+`L2F`. Mathematics classical (Plancherel, mollification); no novelty claimed.
 
 -/
 
@@ -386,29 +389,45 @@ theorem h1Ball_of_fourier {L A B : ℝ} {f : E3 → ℝ} (hf : MemLp f 2) (hB0 :
     H1Ball L A (2 * π * B) f :=
   h1Ball_of_weak hf hA fun v ψ => norm_inner_lineDeriv_le_of_fourier _ hB0 hI hB v ψ
 
-/-- The weighted Fourier norm `∫ (F² + |ξ|²) |G|²` (the weight of SCAT-2b's `H¹_F` norm)
-dominates the unweighted `∫ |ξ|² |G|²`. -/
+/-- The weighted Fourier norm `∫ (F² + (2π)²|ξ|²) |G|²` (the weight of SCAT-2b's
+`h1SobolevNormSq6`, in Mathlib's frequency variable `ξ`) controls `(2π)² ∫ |ξ|² |G|²`. -/
 theorem integral_sq_le_weighted (G : L2) (F : ℝ)
-    (hIw : Integrable fun ξ : E3 => (F ^ 2 + ‖ξ‖ ^ 2) * ‖G ξ‖ ^ 2) :
+    (hIw : Integrable fun ξ : E3 => (F ^ 2 + (2 * π) ^ 2 * ‖ξ‖ ^ 2) * ‖G ξ‖ ^ 2) :
     (Integrable fun ξ : E3 => ‖ξ‖ ^ 2 * ‖G ξ‖ ^ 2) ∧
-      ∫ ξ, ‖ξ‖ ^ 2 * ‖G ξ‖ ^ 2 ≤ ∫ ξ, (F ^ 2 + ‖ξ‖ ^ 2) * ‖G ξ‖ ^ 2 := by
-  have hle : ∀ ξ : E3, ‖ξ‖ ^ 2 * ‖G ξ‖ ^ 2 ≤ (F ^ 2 + ‖ξ‖ ^ 2) * ‖G ξ‖ ^ 2 := fun ξ =>
-    mul_le_mul_of_nonneg_right (by nlinarith [sq_nonneg F]) (by positivity)
+      (2 * π) ^ 2 * ∫ ξ, ‖ξ‖ ^ 2 * ‖G ξ‖ ^ 2 ≤
+        ∫ ξ, (F ^ 2 + (2 * π) ^ 2 * ‖ξ‖ ^ 2) * ‖G ξ‖ ^ 2 := by
+  have hπ : (1 : ℝ) ≤ (2 * π) ^ 2 := by nlinarith [pi_gt_three]
+  have hle : ∀ ξ : E3, (2 * π) ^ 2 * (‖ξ‖ ^ 2 * ‖G ξ‖ ^ 2) ≤
+      (F ^ 2 + (2 * π) ^ 2 * ‖ξ‖ ^ 2) * ‖G ξ‖ ^ 2 := fun ξ => by
+    nlinarith [sq_nonneg F, sq_nonneg ‖G ξ‖, mul_nonneg (sq_nonneg F) (sq_nonneg ‖G ξ‖)]
+  have hm : AEStronglyMeasurable (fun ξ : E3 => ‖ξ‖ ^ 2 * ‖G ξ‖ ^ 2) volume :=
+    ((by fun_prop : Continuous fun ξ : E3 => ‖ξ‖ ^ 2).aestronglyMeasurable).mul
+      ((Lp.aestronglyMeasurable G).norm.pow 2)
   have hI : Integrable fun ξ : E3 => ‖ξ‖ ^ 2 * ‖G ξ‖ ^ 2 :=
-    hIw.mono' ((((by fun_prop : Continuous fun ξ : E3 => ‖ξ‖ ^ 2)).aestronglyMeasurable).mul
-      ((Lp.aestronglyMeasurable G).norm.pow 2)) (Eventually.of_forall fun ξ => by
-        rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]; exact hle ξ)
-  exact ⟨hI, integral_mono hI hIw hle⟩
+    hIw.mono' hm (Eventually.of_forall fun ξ => by
+      rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+      have := hle ξ
+      nlinarith [mul_nonneg (sq_nonneg ‖ξ‖) (sq_nonneg ‖G ξ‖)])
+  refine ⟨hI, ?_⟩
+  rw [← integral_const_mul]
+  exact integral_mono (hI.const_mul _) hIw hle
 
-/-- **Weighted form.** With SCAT-2b's weight `F² + |ξ|²`: if `∫ (F² + |ξ|²) |𝓕 f|² ≤ B²`, then
-`f ∈ H1Ball L A (2π B)`. -/
+/-- **Weighted form, SCAT-2b's normalisation.** With the weight `F² + (2π)²|ξ|²` of SCAT-2b's
+`h1SobolevNormSq6` (Mathlib's `𝓕`, frequency `ξ`, so `ζ = 2πξ`): if
+`∫ (F² + (2π)²|ξ|²) |𝓕 f|² ≤ B²`, then `f ∈ H1Ball L A B`, with no loss of `2π`. -/
 theorem h1Ball_of_fourier_weighted {L A B F : ℝ} {f : E3 → ℝ} (hf : MemLp f 2) (hB0 : 0 ≤ B)
     (hA : √(∫ x in Metric.ball (0 : E3) L, f x ^ 2) ≤ A)
-    (hIw : Integrable fun ξ : E3 => (F ^ 2 + ‖ξ‖ ^ 2) * ‖fourierL2 (toL2C hf) ξ‖ ^ 2)
-    (hB : ∫ ξ, (F ^ 2 + ‖ξ‖ ^ 2) * ‖fourierL2 (toL2C hf) ξ‖ ^ 2 ≤ B ^ 2) :
-    H1Ball L A (2 * π * B) f :=
+    (hIw : Integrable fun ξ : E3 =>
+      (F ^ 2 + (2 * π) ^ 2 * ‖ξ‖ ^ 2) * ‖fourierL2 (toL2C hf) ξ‖ ^ 2)
+    (hB : ∫ ξ, (F ^ 2 + (2 * π) ^ 2 * ‖ξ‖ ^ 2) * ‖fourierL2 (toL2C hf) ξ‖ ^ 2 ≤ B ^ 2) :
+    H1Ball L A B f := by
   have h := integral_sq_le_weighted (fourierL2 (toL2C hf)) F hIw
-  h1Ball_of_fourier hf hB0 hA h.1 (h.2.trans hB)
+  have hπ : 0 < 2 * π := by positivity
+  have hB' : ∫ ξ, ‖ξ‖ ^ 2 * ‖fourierL2 (toL2C hf) ξ‖ ^ 2 ≤ (B / (2 * π)) ^ 2 := by
+    rw [div_pow, le_div_iff₀ (by positivity), mul_comm]
+    exact h.2.trans hB
+  have := h1Ball_of_fourier (L := L) hf (div_nonneg hB0 hπ.le) hA h.1 hB'
+  rwa [mul_div_cancel₀ _ hπ.ne'] at this
 
 /-- The `L²(B_L)` norm is at most the `L²(ℝ³)` norm. -/
 theorem sqrt_setIntegral_ball_le {L : ℝ} {f : E3 → ℝ} (hf : MemLp f 2) :
