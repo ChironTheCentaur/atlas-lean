@@ -7,6 +7,7 @@ module
 
 public import MathlibExt.Analysis.Scattering.ThinCapCoercivity3D
 public import MathlibExt.Analysis.Scattering.ThinCapAttA3Proof3D
+public import MathlibExt.Analysis.Scattering.ThinCapDifferenceKernel3D
 
 /-!
 # Coercivity of the matrix-weighted cap form (`BR-13n`, piece `WA6`)
@@ -18,6 +19,7 @@ small in the chart and `A1` bounds for two functions.
 
 ## Main results
 
+* `wa6`: `WA6Statement`, coercivity of the matrix-weighted cap form, unconditional.
 * `integral_diff_kernel₂`: `ThinCapCoercivity3D.integral_diff_kernel` for two functions.
 
 ## References
@@ -163,7 +165,8 @@ variable {d ρ η h S : ℝ} {x₁ : E3} {χ : ℝ → ℝ}
 theorem abs_integral_sheetKer_flat_le (hχ : SlopeCut χ S) {G : E3 → ℝ}
     {m : ℝ} (hm : ∀ y, |G y| ≤ m) (hG0 : ∀ y, ρ < ‖y‖ → G y = 0) {z : E3} (hz : ‖z‖ ≤ ρ) :
     |∫ y, sheetKer χ x₁ d h z (y - z) 1 * G y| ≤
-      m * ∫ v : E3, (Metric.closedBall (0 : E3) (2 * ρ)).indicator (fun _ => (1 : ℝ)) v / ‖v‖ ^ 2 := by
+      m * ∫ v : E3,
+        (Metric.closedBall (0 : E3) (2 * ρ)).indicator (fun _ => (1 : ℝ)) v / ‖v‖ ^ 2 := by
   have hm0 : 0 ≤ m := (abs_nonneg _).trans (hm 0)
   have hK := ((integrable_ball_div_sq (2 * ρ)).const_mul m).comp_sub_right z
   have hpt : ∀ y, ‖sheetKer χ x₁ d h z (y - z) 1 * G y‖ ≤ m *
@@ -208,7 +211,8 @@ theorem integrable_flat (hχ : SlopeCut χ S) (hx : ‖x₁‖ = ρ) (hd : 0 ≤
   set B := rexp (((1 + d) * ρ) ^ 2 / h) * mF * (2 * (mG * K))
   have hB0 : 0 ≤ B := by positivity
   have hgi : Integrable ((Metric.closedBall (0 : E3) ρ).indicator fun _ => B) :=
-    (integrableOn_const (measure_closedBall_lt_top (x := (0 : E3)) (r := ρ)).ne).integrable_indicator
+    (integrableOn_const
+      (measure_closedBall_lt_top (x := (0 : E3)) (r := ρ)).ne).integrable_indicator
       measurableSet_closedBall
   have hgc := measurable_gaussCut hχ.smooth.continuous
   have hjm : Measurable fun p : E3 × E3 => 2 * sheetKer χ x₁ d h p.1 (p.2 - p.1) 1 * G p.2 := by
@@ -271,7 +275,8 @@ theorem capFn_component {F : E3 → Vec N} (hF : VCapFn x₁ d ρ η F) (i : Fin
 theorem component_test {φ : E3 → Vec N} (hφ : ContDiff ℝ ∞ φ) (hφc : HasCompactSupport φ)
     (i : Fin N) :
     ContDiff ℝ ∞ (fun z => φ z i) ∧ HasCompactSupport (fun z => φ z i) ∧
-      (∀ z, (φ z i) ^ 2 ≤ ‖φ z‖ ^ 2) ∧ ∀ z, ‖fderiv ℝ (fun z => φ z i) z‖ ^ 2 ≤ ‖fderiv ℝ φ z‖ ^ 2 := by
+      (∀ z, (φ z i) ^ 2 ≤ ‖φ z‖ ^ 2) ∧
+        ∀ z, ‖fderiv ℝ (fun z => φ z i) z‖ ^ 2 ≤ ‖fderiv ℝ φ z‖ ^ 2 := by
   set L := EuclideanSpace.proj (𝕜 := ℝ) (ι := Fin N) i
   have hL : (fun z => φ z i) = fun z => L (φ z) := rfl
   refine ⟨by rw [hL]; exact L.contDiff.comp hφ, ?_, fun z => ?_, fun z => ?_⟩
@@ -305,7 +310,8 @@ theorem integrable_exp_mul (hx : ‖x₁‖ = ρ) (hd : 0 ≤ d) (hh : 0 < h) {F
   set B := rexp (((1 + d) * ρ) ^ 2 / h) * mF * |Cφ|
   have hB0 : 0 ≤ B := by positivity
   have hgi : Integrable ((Metric.closedBall (0 : E3) ρ).indicator fun _ => B) :=
-    (integrableOn_const (measure_closedBall_lt_top (x := (0 : E3)) (r := ρ)).ne).integrable_indicator
+    (integrableOn_const
+      (measure_closedBall_lt_top (x := (0 : E3)) (r := ρ)).ne).integrable_indicator
       measurableSet_closedBall
   have hDm : Measurable fun z => rexp (capDepth x₁ d ρ η z / h) := by
     unfold capDepth; fun_prop
@@ -336,5 +342,286 @@ theorem integrable_exp_mul (hx : ‖x₁‖ = ρ) (hd : 0 ≤ d) (hh : 0 < h) {F
           (abs_nonneg _) (by positivity)
 
 end Components
+
+section Main
+
+open MathlibExt.Analysis.Scattering.ThinCapAttDefs3D
+
+/-- `Σᵢ Σⱼ (aᵢ + aⱼ) = 2 N Σᵢ aᵢ`. -/
+theorem sum_sum_add {N : ℕ} (a : Fin N → ℝ) : ∑ i, ∑ j, (a i + a j) = 2 * N * ∑ i, a i := by
+  simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+    nsmul_eq_mul, ← Finset.mul_sum]
+  ring
+
+/-- The inner product of `ℝᴺ` in coordinates. -/
+theorem inner_eq_sum {N : ℕ} (x y : Vec N) : inner ℝ x y = ∑ i, x i * y i := by
+  simp [PiLp.inner_apply, mul_comm]
+
+/-- **`WA6`**: coercivity of the matrix-weighted cap form on every thin enough lens at `x₁`. -/
+theorem wa6 : WA6Statement := by
+  intro N g ρ x₁ c₀ CM M K d W ρW hg hρW hW hd hd1
+  have hρ := hg.ρ_pos
+  have hx := hg.norm_x₁
+  obtain ⟨O, hO⟩ := exists_frame x₁
+  rw [hx] at hO
+  obtain ⟨S, cs, ε, χ, g₁, g₂, g₃, hS1, hcs, hχc, he, hχb, hχ0, H, hsym⟩ := exists_cutoff_symbol
+  have hχ : SlopeCut χ (2 * S) := slopeCut_of_gaussProfile H (by positivity) he hχb hχ0
+  obtain ⟨a, ha, hA4⟩ := ThinCapDifferenceKernel3D.a4
+  obtain ⟨C₁, hC₁, hA1⟩ := a1 1 a one_pos ha
+  obtain ⟨ψ, J, ρJ, CJ, hρJ, -, hCJ, hψ, hJ, hA3⟩ :=
+    ThinCapAttA3Proof3D.wa3_proved N g ρ x₁ c₀ CM M K W ρW hg hρW hW
+  set η₁ := d * ρ / 4 with hη₁
+  have hdρ : 0 < d * ρ := by positivity
+  have hη₁0 : 0 < η₁ := by positivity
+  have hη₁ρ : η₁ < ρ / 2 := by rw [hη₁]; nlinarith
+  have hq : (1 - d ^ 2) * ρ ^ 2 < ((1 + d) * ρ - η₁) ^ 2 := by
+    have : ρ < (1 + d) * ρ - η₁ := by rw [hη₁]; linarith
+    nlinarith [pow_lt_pow_left₀ this hρ.le two_ne_zero, mul_pos hdρ hdρ]
+  have hc1 : 0 ≤ (1 + d) * ρ - η₁ := by nlinarith
+  obtain ⟨ρ₁, hρ₁, hlens₁⟩ : ∃ ρ₁ : ℝ, 0 < ρ₁ ∧ ∀ z ∈ lensCap x₁ d ρ η₁, ρ₁ ≤ O (z + d • x₁) 2 :=
+    ⟨_, div_pos (sub_pos.2 hq) (by positivity : 0 < 2 * d * ρ),
+      fun z hz => lens_third_coord hρ hx hd hc1 hO hz⟩
+  obtain ⟨κ, hκ, hlow⟩ := exists_kernel_lower_unif (lam := 1) H he hχc (fun l => (hχb l).1) hcs hsym
+    one_pos hρ hρ₁ hx hd.le hlens₁
+  set A := κ / (8 * ((N : ℝ) + 1) * C₁) with hA
+  have hA0 : 0 < A := by positivity
+  obtain ⟨ρ₀, hρ₀, hA4₁⟩ := hA4 ρ d (2 * S) 1 ρJ CJ x₁ O χ ψ hρ hx hd hd1 hO hχ hψ hρJ hCJ A hA0
+  obtain ⟨ρ₀', hρ₀', hA4₀⟩ := hA4 ρ d (2 * S) 0 ρJ CJ x₁ O χ ψ hρ hx hd hd1 hO hχ hψ hρJ hCJ A hA0
+  obtain ⟨η₂, hη₂, hball⟩ := exists_lensCap_subset_ball hd hρ hx (lt_min (lt_min hρ₀ hρ₀') hρJ)
+  refine ⟨min η₁ η₂, lt_min hη₁0 hη₂, fun η ⟨hη, hη'⟩ => ?_⟩
+  have hηη₁ : η < η₁ := hη'.trans_le (min_le_left _ _)
+  have hηρ : η < ρ / 2 := hηη₁.trans hη₁ρ
+  have hb := hball η (hη'.le.trans (min_le_right _ _))
+  have hlens : ∀ z ∈ lensCap x₁ d ρ η, ρ₁ ≤ O (z + d • x₁) 2 := fun z hz =>
+    hlens₁ z (lensCap_mono hηη₁.le hz)
+  obtain ⟨h₁, hh₁, hA4₁⟩ := hA4₁ η hη
+    (hb.trans (ball_subset_ball ((min_le_left _ _).trans (min_le_left _ _))))
+  obtain ⟨h₁', hh₁', hA4₀⟩ := hA4₀ η hη
+    (hb.trans (ball_subset_ball ((min_le_left _ _).trans (min_le_right _ _))))
+  obtain ⟨h₂, hh₂, hA3⟩ := hA3 χ (2 * S) d η hχ hd hd1 hη hηρ
+    (hb.trans (ball_subset_ball (min_le_right _ _)))
+  have hc : 0 ≤ (1 + d) * ρ - η := by linarith
+  have hqη : (1 - d ^ 2) * ρ ^ 2 < ((1 + d) * ρ - η) ^ 2 :=
+    hq.trans_le (pow_le_pow_left₀ hc1 (by linarith) 2)
+  obtain ⟨cd, hcd, hdual⟩ := exists_hdual (lam := 1) one_pos hρ hx hd hc hqη hO
+  set gap := ((1 + d) * ρ - η) ^ 2 - (ρ / 2 + d * ρ) ^ 2 with hgap
+  have hgap0 : 0 < gap :=
+    sub_pos.2 (pow_lt_pow_left₀ (by linarith) (by positivity) two_ne_zero)
+  set hm := min (min (min h₁ h₁') h₂) (min 1 (gap / (2 * S) ^ 2)) with hhm
+  set Nh : ℝ → (E3 → ℝ) → ℝ := fun h G => capHalfNorm 1 O x₁ d ((1 + d) * ρ - η) h G
+  -- the lower bound of the curved form
+  have main : ∀ h ∈ Ioo 0 hm, ∀ F : E3 → Vec N, VCapFn x₁ d ρ η F →
+      κ / 2 * h ^ 3 * ∑ i, Nh h (fun z => F z i) ≤
+        wCapForm g (metricDeriv g) (ρ / 2) (2 * ρ) W x₁ d ρ η (metricWeight g χ x₁ d) h F := by
+    intro h ⟨hh, hh'⟩ F hF
+    have hhl := hh'.trans_le (min_le_left _ _)
+    have hhr := hh'.trans_le (min_le_right _ _)
+    have hh1 : h ≤ 1 := hhr.le.trans (min_le_left _ _)
+    have hhA₁ : h < h₁ := hhl.trans_le ((min_le_left _ _).trans (min_le_left _ _))
+    have hhA₀ : h < h₁' := hhl.trans_le ((min_le_left _ _).trans (min_le_right _ _))
+    have hh3 : h < h₂ := hhl.trans_le (min_le_right _ _)
+    have hcl : (ρ / 2 + d * ρ) ^ 2 + (2 * S) ^ 2 * h ≤ ((1 + d) * ρ - η) ^ 2 := by
+      have h2 := hhr.le.trans (min_le_right _ _)
+      rw [le_div_iff₀ (by positivity)] at h2
+      linarith
+    rw [hA3 h ⟨hh, hh3⟩ F hF]
+    set D := capDepth x₁ d ρ η with hD
+    have hFi := capFn_component hF
+    have hN0 : ∀ G, 0 ≤ Nh h G := fun G => capHalfNorm_nonneg _ _ _ _ _ _ _
+    -- the flat part of one component
+    have hflat : ∀ G, CapFn x₁ d ρ η G → κ * h ^ 3 * Nh h G ≤
+        ∫ z, rexp (2 * D z / h) * G z * ∫ y, 2 * sheetKer χ x₁ d h z (y - z) 1 * G y := by
+      intro G hG
+      obtain ⟨m, hm⟩ := hG.2.1
+      have hG0 : ∀ y, ρ < ‖y‖ → G y = 0 := fun y hy =>
+        hG.2.2 y fun h0 => absurd h0.1 (not_le.2 hy)
+      have k1 := hlow ((1 + d) * ρ - η) h hh hh1 G
+        ⟨hG.1, hG.2.1, fun z hz => hG.2.2 z fun h0 => hz (lensCap_mono hηη₁.le h0)⟩
+      have k2 := capForm_eq_kernel (R := 2 * ρ) (by positivity) (by linarith) hx hd.le
+        (by positivity) hc hcl hh hχc (fun l => (hχb l).1) (fun l => (hχb l).2) hχ0 hG.2.2 hG.1 hm
+      rw [capForm_euclid_of_le (W := fun h => capWeight χ x₁ d h) (by positivity) (by linarith) hx
+        hd.le (by positivity) hc hcl (fun z _ w hw => capWeight_support hh hχ0 hw) hG.2.2] at k2
+      simp only [capInner_eq hχc (fun l => (hχb l).1) (fun l => (hχb l).2) hG0 hG.1 hm] at k2
+      have k3 : ∀ z, ∫ v, capK χ h (z + d • x₁) v * G (z + v) =
+          ∫ y, 2 * sheetKer χ x₁ d h z (y - z) 1 * G y := fun z => by
+        rw [← integral_sub_right_eq_self _ z]
+        refine integral_congr_ae (Eventually.of_forall fun y => ?_)
+        simp only [capK_eq_sheetKer hχ, add_sub_cancel]
+      simp only [k3] at k2
+      rw [k2]
+      calc κ * h ^ 3 * Nh h G = h⁻¹ * (κ * h ^ 4 * Nh h G) := by field_simp
+        _ ≤ _ := by gcongr
+    -- the difference kernels
+    have hk : ∀ i j : Fin N, ∃ k : E3 × E3 → ℝ, RateKernel a k A ∧
+        ∀ z ∈ lensCap x₁ d ρ η, ∀ y ∈ lensCap x₁ d ρ η, z ≠ y →
+          h * rexp ((D z - D y) / h) * (sheetKer χ x₁ d h z (ψ (z, y)) (J i j (z, y)) -
+            sheetKer χ x₁ d h z (y - z) (if i = j then 1 else 0)) =
+          k (chart h ((1 + d) * ρ - η) (O (z + d • x₁)),
+            chart h ((1 + d) * ρ - η) (O (y + d • x₁))) := by
+      intro i j
+      by_cases hij : i = j
+      · have e : (if i = j then (1 : ℝ) else 0) = 1 := ite_eq_left_iff.2 fun h0 => absurd hij h0
+        have hJ' := hJ i j
+        rw [e] at hJ' ⊢
+        exact hA4₁ h ⟨hh, hhA₁⟩ (J i j) hJ'
+      · have e : (if i = j then (1 : ℝ) else 0) = 0 := ite_eq_right_iff.2 fun h0 => absurd h0 hij
+        have hJ' := hJ i j
+        rw [e] at hJ' ⊢
+        exact hA4₀ h ⟨hh, hhA₀⟩ (J i j) hJ'
+    choose k hkR hkE using hk
+    set E : Fin N → Fin N → E3 → E3 → ℝ := fun i j z y =>
+      sheetKer χ x₁ d h z (ψ (z, y)) (J i j (z, y)) -
+        sheetKer χ x₁ d h z (y - z) (if i = j then 1 else 0) with hE
+    have hdk := fun i j => integral_diff_kernel₂ (lam := 1) (E := E i j) hA1 (hkR i j) hh hρ₁ hx
+      hd.le (hFi i) (hFi j) hlens (hkE i j)
+    set fl : Fin N → Fin N → E3 → ℝ := fun i j z =>
+      rexp (2 * D z / h) * F z i * ∫ y, 2 * sheetKer χ x₁ d h z (y - z) 1 * F y j with hfl
+    set df : Fin N → Fin N → E3 → ℝ := fun i j z =>
+      rexp (2 * D z / h) * F z i * ∫ y, E i j z y * F y j with hdf
+    set T : Fin N → Fin N → E3 → ℝ := fun i j z =>
+      rexp (2 * D z / h) * F z i * ∫ y, 2 * sheetKer χ x₁ d h z (ψ (z, y)) (J i j (z, y)) * F y j
+      with hT
+    have hsplit : ∀ i j, T i j =ᵐ[volume] fun z =>
+        (if i = j then (1 : ℝ) else 0) * fl i j z + 2 * df i j z := fun i j => by
+      filter_upwards [(hdk i j).1] with z hz
+      by_cases hFz : F z i = 0
+      · simp [hT, hfl, hdf, hFz]
+      · obtain ⟨m, hm⟩ := (hFi j).2.1
+        have hF0 : ∀ y, ρ < ‖y‖ → F y j = 0 := fun y hy =>
+          (hFi j).2.2 y fun h0 => absurd h0.1 (not_le.2 hy)
+        have i1 := integrable_sheetKer_flat (x₁ := x₁) (d := d) (h := h) hχ (hFi j).1 hm hF0 z
+        have i3 : ∫ y, 2 * sheetKer χ x₁ d h z (ψ (z, y)) (J i j (z, y)) * F y j =
+            (if i = j then (1 : ℝ) else 0) * (2 * ∫ y, sheetKer χ x₁ d h z (y - z) 1 * F y j) +
+              2 * ∫ y, E i j z y * F y j := by
+          rw [← integral_const_mul, ← integral_const_mul, ← integral_const_mul,
+            ← integral_add ((i1.const_mul 2).const_mul _) ((hz hFz).const_mul 2)]
+          refine integral_congr_ae (Eventually.of_forall fun y => ?_)
+          simp only [hE, sheetKer]; ring
+        have i4 : ∫ y, 2 * sheetKer χ x₁ d h z (y - z) 1 * F y j =
+            2 * ∫ y, sheetKer χ x₁ d h z (y - z) 1 * F y j := by
+          rw [← integral_const_mul]; simp only [mul_assoc]
+        simp only [hT, hfl, hdf]
+        rw [i3, i4]; ring
+    have hTint : ∀ i j, Integrable (T i j) := fun i j =>
+      (((integrable_flat hχ hx hd.le hh (hFi i) (hFi j)).const_mul _).add
+        ((hdk i j).2.1.const_mul 2)).congr (hsplit i j).symm
+    have hTval : ∀ i j, ∫ z, T i j z = (if i = j then (1 : ℝ) else 0) * (∫ z, fl i j z) +
+        2 * ∫ z, df i j z := fun i j => by
+      rw [integral_congr_ae (hsplit i j), integral_add
+        ((integrable_flat hχ hx hd.le hh (hFi i) (hFi j)).const_mul _)
+        ((hdk i j).2.1.const_mul 2), integral_const_mul, integral_const_mul]
+    have e1 : ∀ z, rexp (2 * D z / h) * ∑ i, ∑ j, F z i *
+        ∫ y, 2 * sheetKer χ x₁ d h z (ψ (z, y)) (J i j (z, y)) * F y j = ∑ i, ∑ j, T i j z :=
+      fun z => by
+        rw [Finset.mul_sum]
+        refine Finset.sum_congr rfl fun i _ => ?_
+        rw [Finset.mul_sum]
+        exact Finset.sum_congr rfl fun j _ => by simp only [hT]; ring
+    simp only [e1]
+    rw [integral_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => hTint i j]
+    have hsum : ∑ i, ∫ z, ∑ j, T i j z =
+        (∑ i, ∫ z, fl i i z) + 2 * ∑ i, ∑ j, ∫ z, df i j z := by
+      rw [Finset.mul_sum]
+      refine (Finset.sum_congr rfl fun i _ => ?_).trans Finset.sum_add_distrib
+      rw [integral_finsetSum _ fun j _ => hTint i j, Finset.mul_sum]
+      simp only [hTval, Finset.sum_add_distrib, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq,
+        Finset.mem_univ, ite_true]
+    rw [hsum]
+    set X := ∑ i, Nh h (fun z => F z i)
+    have hX : 0 ≤ X := Finset.sum_nonneg fun i _ => hN0 _
+    have hlo : κ * h ^ 3 * X ≤ ∑ i, ∫ z, fl i i z := by
+      rw [Finset.mul_sum]
+      exact Finset.sum_le_sum fun i _ => hflat _ (hFi i)
+    have hdiff : |∑ i, ∑ j, ∫ z, df i j z| ≤ C₁ * A * h ^ 3 * (2 * N * X) := by
+      calc |∑ i, ∑ j, ∫ z, df i j z| ≤ ∑ i, ∑ j, |∫ z, df i j z| :=
+            (Finset.abs_sum_le_sum_abs _ _).trans
+              (Finset.sum_le_sum fun i _ => Finset.abs_sum_le_sum_abs _ _)
+        _ ≤ ∑ i, ∑ j, C₁ * A * h ^ 3 * (Nh h (fun z => F z i) + Nh h (fun z => F z j)) :=
+            Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => (hdk i j).2.2
+        _ = C₁ * A * h ^ 3 * ∑ i, ∑ j, (Nh h (fun z => F z i) + Nh h (fun z => F z j)) := by
+            simp only [← Finset.mul_sum]
+        _ = _ := by rw [sum_sum_add]
+    have hCA : 4 * N * (C₁ * A) ≤ κ / 2 := by
+      have e : C₁ * A = κ / (8 * ((N : ℝ) + 1)) := by rw [hA]; field_simp
+      rw [e, mul_div_assoc', div_le_div_iff₀ (by positivity) (by positivity)]
+      have e5 : κ * (8 * ((N : ℝ) + 1)) - 4 * N * κ * 2 = 8 * κ := by ring
+      linarith only [e5, hκ]
+    have hh3 : 0 ≤ h ^ 3 * X := by positivity
+    have e3 : C₁ * A * h ^ 3 * (2 * N * X) * 2 = 4 * N * (C₁ * A) * (h ^ 3 * X) := by ring
+    have e4 : κ * h ^ 3 * X - κ / 2 * (h ^ 3 * X) = κ / 2 * h ^ 3 * X := by ring
+    have h5 := mul_le_mul_of_nonneg_right hCA hh3
+    have h6 := (abs_le.1 hdiff).1
+    linarith only [hlo, h5, h6, e3, e4]
+  have hg0 : ∀ (z : E3) (w : Dir), c₀ ≤ g z w w := fun z w => by
+    have := hg.lower z w
+    rwa [mem_sphere_zero_iff_norm.1 w.2, one_pow, mul_one] at this
+  have hc₀ := hg.c₀_pos
+  refine ⟨2 * S / √c₀, 1 / √c₀, hm, cd * (κ / 2) / ((N : ℝ) + 1), 3,
+    metricWeight g χ x₁ d, by positivity, by positivity, fun h z w => ?_, fun h hh z _ w hw => ?_,
+    fun h hh F hF φ hφ hφc => ?_⟩
+  · rw [metricWeight, abs_div, abs_of_nonneg (Real.sqrt_nonneg _)]
+    exact div_le_div₀ zero_le_one
+      (abs_gaussCut_le (fun l => (hχb l).1) (fun l => (hχb l).2) _) (Real.sqrt_pos.2 hc₀)
+      (Real.sqrt_le_sqrt (hg0 z w))
+  · have h1 : capWeight χ x₁ d h z w ≠ 0 := fun h0 => hw (by rw [metricWeight, h0, zero_div])
+    have h2 := capWeight_support hh.1 hχ0 h1
+    rw [launch_euclid z (mem_sphere_zero_iff_norm.1 w.2)] at h2
+    rw [launch, inner_smul_right, mul_pow, inv_pow, Real.sq_sqrt (hc₀.le.trans (hg0 z w)), div_pow,
+      Real.sq_sqrt hc₀.le]
+    calc _ ≤ c₀⁻¹ * ((2 * S) ^ 2 * h) := by gcongr; exact hg0 z w
+      _ = _ := by ring
+  · have hh1 : h ≤ 1 := hh.2.le.trans ((min_le_right _ _).trans (min_le_left _ _))
+    have hh0 := hh.1
+    have hFi := capFn_component hF
+    have k2 := main h hh F hF
+    set P := (∫ z, ‖φ z‖ ^ 2) + ∫ z, ‖fderiv ℝ φ z‖ ^ 2
+    have hi1 : Integrable fun z => ‖φ z‖ ^ 2 :=
+      Continuous.integrable_of_hasCompactSupport (f := fun z => ‖φ z‖ ^ 2)
+        (hφ.continuous.norm.pow 2) (hφc.comp_left (g := fun x : Vec N => ‖x‖ ^ 2) (by
+          rw [norm_zero]; norm_num))
+    have hi2 : Integrable fun z => ‖fderiv ℝ φ z‖ ^ 2 :=
+      Continuous.integrable_of_hasCompactSupport (f := fun z => ‖fderiv ℝ φ z‖ ^ 2)
+        ((hφ.continuous_fderiv (by norm_num)).norm.pow 2)
+        ((hφc.fderiv (𝕜 := ℝ)).comp_left (g := fun L : E3 →L[ℝ] Vec N => ‖L‖ ^ 2) (by
+          rw [norm_zero]; norm_num))
+    have hP0 : 0 ≤ P := add_nonneg (integral_nonneg fun _ => sq_nonneg _)
+      (integral_nonneg fun _ => sq_nonneg _)
+    set Ii : Fin N → ℝ := fun i => ∫ z, rexp (capDepth x₁ d ρ η z / h) * F z i * φ z i
+    have hk1 : ∀ i, cd * Ii i ^ 2 ≤ P * Nh h (fun z => F z i) := fun i => by
+      obtain ⟨hφi, hφci, hφ2, hdφ2⟩ := component_test hφ hφc i
+      have k1 := hdual h hh0 hh1 (fun z => F z i) (hFi i) (fun z => φ z i) hφi hφci
+      rw [pow_zero, mul_one] at k1
+      refine k1.trans (mul_le_mul_of_nonneg_right (add_le_add ?_ ?_)
+        (capHalfNorm_nonneg _ _ _ _ _ _ _))
+      · exact integral_mono_of_nonneg (Eventually.of_forall fun _ => sq_nonneg _) hi1
+          (Eventually.of_forall hφ2)
+      · exact integral_mono_of_nonneg (Eventually.of_forall fun _ => sq_nonneg _) hi2
+          (Eventually.of_forall hdφ2)
+    have hIsum : (∫ z, rexp (capDepth x₁ d ρ η z / h) * inner ℝ (F z) (φ z)) = ∑ i, Ii i := by
+      rw [← integral_finsetSum _ fun i _ =>
+        integrable_exp_mul hx hd.le hh0 (hFi i) ((component_test hφ hφc i).1.continuous)]
+      refine integral_congr_ae (Eventually.of_forall fun z => ?_)
+      simp only [inner_eq_sum, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun i _ => by ring
+    rw [hIsum]
+    set X := ∑ i, Nh h (fun z => F z i)
+    have hX : 0 ≤ X := Finset.sum_nonneg fun i _ => capHalfNorm_nonneg _ _ _ _ _ _ _
+    have hI2 : cd * (∑ i, Ii i) ^ 2 ≤ ((N : ℝ) + 1) * (P * X) := by
+      have cs : (∑ i, Ii i) ^ 2 ≤ N * ∑ i, Ii i ^ 2 := by
+        simpa using sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := Ii)
+      calc cd * (∑ i, Ii i) ^ 2 ≤ cd * (N * ∑ i, Ii i ^ 2) := by gcongr
+        _ = N * ∑ i, cd * Ii i ^ 2 := by
+            simp only [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ => by ring
+        _ ≤ N * ∑ i, P * Nh h (fun z => F z i) :=
+            mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ => hk1 i) (by positivity)
+        _ = N * (P * X) := by rw [← Finset.mul_sum]
+        _ ≤ _ := by gcongr; linarith
+    calc cd * (κ / 2) / ((N : ℝ) + 1) * h ^ 3 * (∑ i, Ii i) ^ 2 =
+          κ / 2 * h ^ 3 * (cd * (∑ i, Ii i) ^ 2) / ((N : ℝ) + 1) := by ring
+      _ ≤ κ / 2 * h ^ 3 * (((N : ℝ) + 1) * (P * X)) / ((N : ℝ) + 1) := by gcongr
+      _ = P * (κ / 2 * h ^ 3 * X) := by field_simp
+      _ ≤ _ := by gcongr
+
+end Main
 
 end MathlibExt.Analysis.Scattering.ThinCapAttA6
