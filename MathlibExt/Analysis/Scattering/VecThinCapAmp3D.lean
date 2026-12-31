@@ -798,6 +798,141 @@ theorem exists_chartLaunchAmp_tube {G g : Form3D} {DΦ₂ : Weight} {exitT : E3 
     simp only [max_le_iff]
     exact ⟨ht₁.le, ht₁.le, abs_le.2 hr⟩
 
+/-- A launch of speed `λ₀ = ρ₂ √c₀ / 2`, normalized for a metric `g ≥ c₀ |·|²`, has norm below
+`ρ₂`. -/
+theorem norm_lam_launch_lt {g : Form3D} {cg ρ₂ lam : ℝ} (hcg : 0 < cg)
+    (hlow : ∀ x w, cg * ‖w‖ ^ 2 ≤ g x w w) (hlam : lam = ρ₂ * √cg / 2) (hρ₂ : 0 < ρ₂) (x : E3)
+    {v : E3} (hv : v ≠ 0) : ‖lam • ((√(g x v v))⁻¹ • v)‖ < ρ₂ := by
+  have hn := norm_pos_iff.2 hv
+  have hscg : 0 < √cg := Real.sqrt_pos.2 hcg
+  have hlam0 : 0 < lam := by rw [hlam]; positivity
+  have hν : √cg * ‖v‖ ≤ √(g x v v) := by
+    rw [← Real.sqrt_sq hn.le, ← Real.sqrt_mul hcg.le]; exact Real.sqrt_le_sqrt (hlow x v)
+  have hνp : 0 < √(g x v v) := lt_of_lt_of_le (by positivity) hν
+  rw [norm_smul, norm_smul, Real.norm_of_nonneg hlam0.le, norm_inv, Real.norm_of_nonneg hνp.le]
+  calc lam * ((√(g x v v))⁻¹ * ‖v‖) ≤ lam * ((√cg * ‖v‖)⁻¹ * ‖v‖) := by gcongr
+    _ = ρ₂ / 2 := by rw [hlam]; field_simp
+    _ < ρ₂ := by linarith
+
+/-- `‖w‖ |nrm w|_g = |w|_g`. -/
+theorem norm_mul_sqrt_nrm (g : Form3D) (x : E3) {w : E3} (hw : w ≠ 0) :
+    ‖w‖ * √(g x (nrm w) (nrm w)) = √(g x w w) := by
+  have hwn : 0 < ‖w‖ := norm_pos_iff.2 hw
+  have hga : g x (nrm w) (nrm w) = (‖w‖⁻¹ * ‖w‖⁻¹) * g x w w := by
+    simp only [nrm, map_smul, ContinuousLinearMap.smul_apply, smul_eq_mul]; ring
+  rw [hga, Real.sqrt_mul (mul_self_nonneg _), Real.sqrt_mul_self (by positivity), ← mul_assoc,
+    mul_inv_cancel₀ hwn.ne', one_mul]
+
+/-- `V1-iii` on a chart: the chart amplitudes of `chartChordMaps` have `AmpBounds` with diagonal
+value `δᵢⱼ` on a small ball, on both sheets, with one constant, for an exit time that is `C²` and
+positive, and `A2`'s family and inverse exponential map. -/
+theorem exists_ampBounds_chartAmp {G g : Form3D} {DΦ₂ : Weight} {exitT : E3 → E3 → ℝ}
+    {e : OpenPartialHomeomorph E3 E3} {φ : E3 × E3 → ℝ → E3 × E3} {ψ : E3 × E3 → E3}
+    {C S P : Set (E3 × E3)} {δ T cg ρ₂ : ℝ} {x₁ : E3} (hG : ContDiff ℝ 2 G)
+    (hD : ContDiffOn ℝ 2 (fun q : (E3 × E3) × ℝ => DΦ₂ q.1 q.2) (univ ×ˢ Ici 0))
+    (hU : ∀ q τ, 0 ≤ τ → IsUnit (DΦ₂ q τ)) (hg : ContDiff ℝ 2 g) (hcg : 0 < cg)
+    (hlow : ∀ x w, cg * ‖w‖ ^ 2 ≤ g x w w) (he : ContDiffOn ℝ ∞ e.symm e.target)
+    (hiso : ∀ y ∈ e.target, ∀ a b : E3,
+      g y a b = G (e.symm y) (fderiv ℝ e.symm y a) (fderiv ℝ e.symm y b))
+    (hexit : ContDiff ℝ 2 (fun q : E3 × E3 => exitT q.1 q.2)) (hexit0 : ∀ z v, 0 < exitT z v)
+    (hF : IsGeodesicFamily g univ C S δ T φ P) (hρ₂ : 0 < ρ₂) (hx₁ : x₁ ∈ e.target)
+    (hψ : SmallInvExp x₁ ψ) (hPball : ∀ z ∈ ball x₁ ρ₂, ∀ w ∈ ball (0 : E3) ρ₂, (z, w) ∈ P)
+    (hexp : ∀ z ∈ ball x₁ ρ₂, ∀ y ∈ ball x₁ ρ₂, (z, ψ (z, y)) ∈ P ∧ expMap g φ (z, ψ (z, y)) = y) :
+    ∃ ρJ CJ : ℝ, 0 < ρJ ∧ ρJ ≤ ρ₂ ∧ 0 ≤ CJ ∧ ball x₁ ρJ ⊆ e.target ∧
+      ∀ (b : Bool) (i j : Fin 3), AmpBounds x₁ ρJ CJ (if i = j then 1 else 0)
+        (chartAmp G DΦ₂ (chartChordMaps e g φ ψ exitT) e b i j) := by
+  have hφ := contDiffOn_geodesic_flow hF.isOpen_W hF.contDiffOn_g hF.coercive hF.isCompact_C
+    hF.C_subset hF.δ_pos hF.ball_subset hF.isOpen_P hF.init hF.deriv hF.mem
+  have hT : 0 < T := by linarith [hF.one_lt]
+  obtain ⟨ε, hε, hεt⟩ := Metric.isOpen_iff.1 e.open_target x₁ hx₁
+  set ρ₃ := min ε ρ₂ / 2
+  have hρ₃ : 0 < ρ₃ := by positivity
+  have hρ₃s : closedBall x₁ ρ₃ ⊆ e.target ∩ ball x₁ ρ₂ := fun x hx => by
+    have h : dist x x₁ < min ε ρ₂ := lt_of_le_of_lt (mem_closedBall.1 hx) (by
+      simp only [ρ₃]; linarith [lt_min hε hρ₂])
+    exact ⟨hεt (mem_ball.2 (h.trans_le (min_le_left _ _))),
+      mem_ball.2 (h.trans_le (min_le_right _ _))⟩
+  set lam := ρ₂ * √cg / 2 with hlam
+  have hlam0 : 0 < lam := by have := Real.sqrt_pos.2 hcg; positivity
+  have hss : ∀ b : Bool, (if b then (1 : ℝ) else -1) * (if b then 1 else -1) = 1 := by
+    intro b; cases b <;> norm_num
+  have htube := fun (b : Bool) (i j : Fin 3) => exists_chartLaunchAmp_tube (DΦ₂ := DΦ₂)
+    (exitT := exitT) hG hD hU hg hcg hlow he hiso hexit hexit0 hF.isOpen_P hφ hT hF.init hPball
+    hlam hρ₂ (hss b) hρ₃s i j
+  choose V t₁ ht₁ hVo hΨ hdiag hVlam hK using htube
+  set t := (Finset.univ : Finset (Bool × Fin 3 × Fin 3)).inf' Finset.univ_nonempty
+    (fun k => t₁ k.1 k.2.1 k.2.2)
+  have ht : 0 < t := (Finset.lt_inf'_iff _).2 fun k _ => ht₁ _ _ _
+  have htle : ∀ b i j, t ≤ t₁ b i j := fun b i j =>
+    Finset.inf'_le (fun k : Bool × Fin 3 × Fin 3 => t₁ k.1 k.2.1 k.2.2) (Finset.mem_univ (b, i, j))
+  obtain ⟨ρs, hρs, Hs⟩ := exists_invExp_bounds hψ
+  set ρJ := min (min ρ₃ ρs) (t / 4)
+  have hρJ : 0 < ρJ := lt_min (lt_min hρ₃ hρs) (by positivity)
+  have hJ3 : ρJ ≤ ρ₃ := (min_le_left _ _).trans (min_le_left _ _)
+  have hJs : ρJ ≤ ρs := (min_le_left _ _).trans (min_le_right _ _)
+  have hJt : ρJ ≤ t / 4 := min_le_right _ _
+  have hball3 : ball x₁ ρJ ⊆ e.target ∩ ball x₁ ρ₂ := fun x hx =>
+    hρ₃s (ball_subset_closedBall (ball_subset_ball hJ3 hx))
+  -- the maps along a pair of the ball
+  have hdist : ∀ p : E3 × E3, p.1 ∈ ball x₁ ρJ → p.2 ∈ ball x₁ ρJ → ‖p.2 - p.1‖ < 2 * ρJ :=
+    fun p h1 h2 => by
+      rw [← dist_eq_norm]
+      calc dist p.2 p.1 ≤ dist p.2 x₁ + dist p.1 x₁ := dist_triangle_right _ _ _
+        _ < ρJ + ρJ := add_lt_add (mem_ball.1 h2) (mem_ball.1 h1)
+        _ = 2 * ρJ := by ring
+  have hmemK : ∀ p : E3 × E3, p.1 ∈ ball x₁ ρJ → p.2 ∈ ball x₁ ρJ → p.1 ≠ p.2 →
+      nrm (ψ p) ∈ sphere (0 : E3) 1 ∧ ‖ψ p‖ ∈ Icc (-t) t := by
+    intro p h1 h2 h3
+    obtain ⟨-, -, hhi, -⟩ := Hs p (ball_subset_ball hJs h1) (ball_subset_ball hJs h2)
+    have hψ0 := (invExp_launch_maps Hs p (ball_subset_ball hJs h1) (ball_subset_ball hJs h2)
+      h3).1
+    refine ⟨by rw [mem_sphere_zero_iff_norm, nrm]; exact norm_smul_inv_norm hψ0, ?_, ?_⟩
+    · linarith [norm_nonneg (ψ p), ht]
+    · linarith [hdist p h1 h2]
+  have hall : ∀ (b : Bool) (i j : Fin 3), ∃ C, 0 ≤ C ∧ AmpBounds x₁ ρJ C (if i = j then 1 else 0)
+      (chartAmp G DΦ₂ (chartChordMaps e g φ ψ exitT) e b i j) := by
+    intro b i j
+    have hKs : closedBall x₁ ρJ ×ˢ (sphere (0 : E3) 1 ×ˢ Icc (-t) t) ⊆ V b i j := fun q hq =>
+      hK b i j ⟨closedBall_subset_closedBall hJ3 hq.1, hq.2.1,
+        Icc_subset_Icc (by linarith [htle b i j]) (htle b i j) hq.2.2⟩
+    refine ampBounds_of_launch (hVo b i j) (isCompact_sphere _ _) ht.le (by norm_num)
+      (by norm_num) hKs (hΨ b i j) (hdiag b i j) ?_ ?_ hmemK
+      (fun p h1 h2 h3 => (invExp_launch_maps Hs p (ball_subset_ball hJs h1)
+        (ball_subset_ball hJs h2) h3).2.1)
+      (fun p h1 h2 h3 => (invExp_launch_maps Hs p (ball_subset_ball hJs h1)
+        (ball_subset_ball hJs h2) h3).2.2.1)
+      (fun p h1 h2 h3 => (invExp_launch_maps Hs p (ball_subset_ball hJs h1)
+        (ball_subset_ball hJs h2) h3).2.2.2.1)
+      (fun p h1 h2 h3 => (invExp_launch_maps Hs p (ball_subset_ball hJs h1)
+        (ball_subset_ball hJs h2) h3).2.2.2.2.1)
+      (fun p h1 h2 h3 => (invExp_launch_maps Hs p (ball_subset_ball hJs h1)
+        (ball_subset_ball hJs h2) h3).2.2.2.2.2)
+    · intro x
+      simp [chartAmp, vecAmp]
+    · rintro ⟨x, x'⟩ h1 h2 h3
+      have hψ0 := (invExp_launch_maps Hs (x, x') (ball_subset_ball hJs h1)
+        (ball_subset_ball hJs h2) h3).1
+      obtain ⟨hxt, hxb⟩ := hball3 h1
+      obtain ⟨hxt', hxb'⟩ := hball3 h2
+      obtain ⟨hP, hE⟩ := hexp x hxb x' hxb'
+      have hq : ((x, nrm (ψ (x, x')), ‖ψ (x, x')‖) : L3) ∈ V b i j :=
+        hKs ⟨ball_subset_closedBall h1, hmemK (x, x') h1 h2 h3⟩
+      have hl := hVlam b i j _ hq
+      simp only [abs_norm] at hl
+      rw [norm_mul_sqrt_nrm g x hψ0] at hl
+      have hpos : 0 < g x (ψ (x, x')) (ψ (x, x')) :=
+        lt_of_lt_of_le (by have := norm_pos_iff.2 hψ0; positivity) (hlow x _)
+      exact chartAmp_eq_chartLaunchAmp hF hlam0 hxt hxt' h3 hψ0 hpos hl.le hP
+        (hPball x hxb _ (mem_ball_zero_iff.2 (norm_lam_launch_lt hcg hlow hlam hρ₂ x hψ0)))
+        ((hF.flow_one hP).trans hE) b i j
+  choose Cb hCb0 hCb using hall
+  refine ⟨ρJ, ∑ k : Bool × Fin 3 × Fin 3, Cb k.1 k.2.1 k.2.2, hρJ,
+    hJ3.trans ((div_le_self (lt_min hε hρ₂).le (by norm_num)).trans (min_le_right _ _)),
+    Finset.sum_nonneg fun k _ => hCb0 _ _ _, fun x hx => (hball3 hx).1, fun b i j => ?_⟩
+  exact AmpBounds.mono (hCb b i j) (Finset.single_le_sum
+    (f := fun k : Bool × Fin 3 × Fin 3 => Cb k.1 k.2.1 k.2.2) (fun k _ => hCb0 _ _ _)
+    (Finset.mem_univ (b, i, j)))
+
 end ChartAmpSmooth
 
 end MathlibExt.Analysis.Scattering.VecThinCapAmp3D
