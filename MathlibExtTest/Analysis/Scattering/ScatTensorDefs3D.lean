@@ -11,6 +11,7 @@ import MathlibExt.Analysis.Scattering.ScatTensorDefs3D
 # Tests for `MathlibExt.Analysis.Scattering.ScatTensorDefs3D` (tensor rigidity, rung 3a)
 
 * Axiom guards (`[propext, Classical.choice, Quot.sound]`) on every theorem of the module.
+* The curved annihilation lemma instantiated on the model (geodesic) family.
 * The stop test at concrete instances: the model chart identities at bend `(2, 3, 1/2)`, the
   non-vacuity witness at `F = 1`, `AF_eq_zero_iff` with the identity penalty, and the sign-flip
   control.
@@ -375,13 +376,92 @@ info: 'MathlibExt.Analysis.Scattering.ScatTensorDefs3D.ScatChart.inner_solProj_d
 #guard_msgs (whitespace := lax) in
 #print axioms ScatChart.inner_solProj_dsF
 
+/--
+info: 'MathlibExt.Analysis.Scattering.ScatTensorDefs3D.unsym_toSym6'
+ depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms unsym_toSym6
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ScatTensorDefs3D.ScatChart.contDiff_conjField'
+ depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ScatChart.contDiff_conjField
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ScatTensorDefs3D.ScatChart.conjField_eventually_zero'
+ depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ScatChart.conjField_eventually_zero
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ScatTensorDefs3D.ScatChart.dsF_eq_zero_of_notMem'
+ depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ScatChart.dsF_eq_zero_of_notMem
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ScatTensorDefs3D.ScatChart.dsF_eq_zero_of_notMem_region'
+ depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ScatChart.dsF_eq_zero_of_notMem_region
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ScatTensorDefs3D.ScatChart.dsym_symm'
+ depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ScatChart.dsym_symm
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ScatTensorDefs3D.CurveFamily.BF_dsF_eq_zero'
+ depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms CurveFamily.BF_dsF_eq_zero
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ScatTensorDefs3D.modelFamily_isGeodesic'
+ depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms modelFamily_isGeodesic
+
 /-! ## Instances -/
 
 /-- The model ray transform at a general bend is the frozen transform. -/
-example (u : E3 → Sym6) (z : E3) (lam θ : ℝ) :
+example (u : E3 → Sym6) (hu : ∀ y, ¬ y 0 < 0 → u y = 0) (z : E3) (lam θ : ℝ) :
     (modelFamily 2 3 (1 / 2) fun _ => 1).BF 1 u z lam θ =
       ScatteringTensorFrozenOp3D.frozenTensorXRay 1 2 3 (1 / 2) lam θ (fun i y => u y i) z :=
-  BF_modelFamily 2 3 (1 / 2) 1 _ u z lam θ
+  BF_modelFamily 2 3 (1 / 2) 1 _ hu z lam θ
+
+/-- The curved annihilation lemma on the model chart at a general bend. -/
+example (F : ℝ) {v : E3 → Vec3C} (hv : (modelChart 2 3 (1 / 2)).IsTestField v) {z : E3}
+    {lam θ : ℝ}
+    (hexit : ∃ T, ∀ t, T < |t| → (modelFamily 2 3 (1 / 2) fun _ => 1).γ z lam θ t ∉ tsupport v) :
+    (modelFamily 2 3 (1 / 2) fun _ => 1).BF F ((modelChart 2 3 (1 / 2)).dsF F v) z lam θ = 0 :=
+  (modelFamily 2 3 (1 / 2) _).BF_dsF_eq_zero (modelFamily_isGeodesic _ _ _ _) F hv hexit
 
 /-- The model gradient at a general bend is the frozen gradient. -/
 example {v : Fin 3 → E3 → ℂ} (hv : ∀ j, Differentiable ℝ (v j)) (z : E3) (i : Fin 6) :
