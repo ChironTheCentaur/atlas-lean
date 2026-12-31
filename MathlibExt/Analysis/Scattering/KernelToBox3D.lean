@@ -126,4 +126,23 @@ theorem integral_kernel_boxMap {t : ℝ} (ht : t ≠ 0) (c : E3) (K : E3 → E3 
 theorem boxMap_sub (t : ℝ) (c Y Z : E3) : boxMap t c Z - boxMap t c Y = boxLin t (Z - Y) := by
   simp [boxMap, map_sub]
 
+/-! ## The concrete true normal operator (function version; END_THEOREM_PLAN 23:05Z) -/
+
+/-- **The true normal operator `N = B_F^* χ² B_F`, read at the launch base point.** For a launch
+cutoff `χ`, the launch tensor `p z λ θ` (in the application `symPair (fam.vel z λ θ 0)`, the
+frame-component launch `launchDir λ θ` of 5d's `Launch`) and the curve transform `b z λ θ`
+(`fam.BF F u z λ θ`, carrying the conjugation `e^{F/x(γ) - F/x(z)}`):
+`N u (z) = ∫_{-π}^{π} ∫_ℝ χ(λ)² · b(z, λ, θ) · p(z, λ, θ) dλ dθ`, Lebesgue in `(λ, θ)`, no
+launch Jacobian (`LaunchSphereCoV3D.lintegral_sphere_time_launch` gives the sphere form, weight
+`(1 + λ²) χ²`). This is the operator whose frozen kernel is `frozenNormalKernel`. The `CLM`
+wrapper on `L2F` is "Assemble solenoidal bound"'s; 5d's `Nt` is instantiated with it. -/
+def normalFn {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] (χ : ℝ → ℝ)
+    (p : E3 → ℝ → ℝ → V) (b : E3 → ℝ → ℝ → ℂ) (z : E3) : V :=
+  ∫ θ in Set.Ioo (-Real.pi) Real.pi, ∫ l : ℝ, ((χ l ^ 2 : ℝ) * b z l θ : ℂ) • p z l θ
+
+/-- `N` is linear in the transform (so it vanishes when `B_F u` does: route (b)'s fact 1). -/
+theorem normalFn_zero {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] (χ : ℝ → ℝ)
+    (p : E3 → ℝ → ℝ → V) (z : E3) : normalFn χ p (fun _ _ _ => 0) z = 0 := by
+  simp [normalFn]
+
 end MathlibExt.Analysis.Scattering.KernelToBox3D

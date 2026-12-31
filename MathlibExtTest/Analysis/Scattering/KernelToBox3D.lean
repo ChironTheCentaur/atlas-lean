@@ -49,4 +49,13 @@ axioms: [propext, Classical.choice, Quot.sound] -/
 axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms boxMap_sub
 
+/-- Pin of `N`'s definition: `χ²` (not `χ`), Lebesgue `dλ dθ` over `ℝ × (-π, π)`. -/
+example (χ : ℝ → ℝ) (p : E3 → ℝ → ℝ → ℂ) (b : E3 → ℝ → ℝ → ℂ) (z : E3) :
+    normalFn χ p b z =
+      ∫ θ in Set.Ioo (-Real.pi) Real.pi, ∫ l : ℝ, ((χ l ^ 2 : ℝ) * b z l θ : ℂ) • p z l θ := rfl
+
+/-- info: 'MathlibExt.Analysis.Scattering.KernelToBox3D.normalFn_zero' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms normalFn_zero
+
 end MathlibExtTest.KernelToBox3D
