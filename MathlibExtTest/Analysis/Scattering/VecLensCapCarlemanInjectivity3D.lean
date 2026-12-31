@@ -251,9 +251,9 @@ example {f : E3 → ℝ} {g₁ g₂ : Form3D} {Dg₁ Dg₂ : E3 → E3 → E3 �
     (hg₂ : CollarMetricBounds g₂ Dg₂ r₀ R c₀' C' M') (hconf : g₂ = conformalChange f g₁)
     (hf : ContDiff ℝ 1 f) (hout : ∀ z, R ≤ ‖z‖ → f z = 0)
     (F : ConformalChordFlow g₁ g₂ Dg₁ Dg₂ r₀ R) (hlens : SameShellLensData g₁ g₂ Dg₁ Dg₂ r₀ R)
-    (hcap : ∀ r_c ∈ Ioc r₀ R, ∀ p : E3, ‖p‖ = r_c → ∃ d η : ℝ, 0 ≤ d ∧ 0 < η ∧ η ≤ r_c - r₀ ∧
+    (hcap : ∀ r_c ∈ Ioc r₀ R, ∀ p : E3, ‖p‖ = r_c → ∃ d η : ℝ, 0 ≤ d ∧ 0 < η ∧ 2 * η ≤ r_c - r₀ ∧
       3 / (2 * c₀) * M * ((1 + d) * R) < 1 ∧
-      VecLensCapCoercivity g₁ Dg₁ F.DΦ₂ (r_c - η) R p d r_c η) :
+      VecLensCapCoercivity g₁ Dg₁ F.DΦ₂ (r_c - 2 * η) R p d r_c η) :
     ∀ z ∈ outerShell3D r₀ R, f z = 0 :=
   conditional_conformal_outer_shell_rigidity_linear_3D hr₀ hrR hc₀ hg₁ hg₂ hconf hf hout F hlens
     (collarGradInjectivity_of_vecLensCapCoercivity_flow F hr₀ hc₀ hC hM hg₁ hcap)
@@ -264,9 +264,9 @@ example {g : Form3D} {Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {DΦ₂ : Weig
     (hr₀ : 0 < r₀) (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M)
     (hg : CollarMetricBounds g Dg r₀ R c₀ C M)
     (hK : ∀ T₀, ∃ K, 0 ≤ K ∧ WeightBoundedOnChords g Dg DΦ₂ r₀ R T₀ K)
-    (hcap : ∀ r_c ∈ Ioc r₀ R, ∀ p : E3, ‖p‖ = r_c → ∃ d η : ℝ, 0 ≤ d ∧ 0 < η ∧ η ≤ r_c - r₀ ∧
+    (hcap : ∀ r_c ∈ Ioc r₀ R, ∀ p : E3, ‖p‖ = r_c → ∃ d η : ℝ, 0 ≤ d ∧ 0 < η ∧ 2 * η ≤ r_c - r₀ ∧
       3 / (2 * c₀) * M * ((1 + d) * R) < 1 ∧
-      VecLensCapCoercivity g Dg DΦ₂ (r_c - η) R p d r_c η) :
+      VecLensCapCoercivity g Dg DΦ₂ (r_c - 2 * η) R p d r_c η) :
     CollarGradInjectivity g Dg DΦ₂ r₀ R := by
   fail_if_success
     (clear hcap
