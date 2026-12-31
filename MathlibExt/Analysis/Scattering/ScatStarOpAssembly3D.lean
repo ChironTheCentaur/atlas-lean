@@ -276,4 +276,113 @@ theorem absorb_fails_below_threshold :
     by simp, by norm_num, by norm_num, ?_, by norm_num⟩
   unfold absorbR0; norm_num
 
+/-! ## `(★sol′)`: frozen coercivity with an `H⁻¹` divergence term (ruling 4, BRIEF_4FA_SOL)
+
+The gauge operator leaves 4f. The frozen hypothesis becomes `U_j ≤ C_*² (f_j² + h_j²)` with
+`f_j = ‖χ̃_j N_{p_j}(φ_j u)‖_{H¹_j}` and `h_j = ‖δ_j(φ_j u)‖_{H⁻¹_j}`, and the divergence input
+`H-div` bounds `h_j` by `d_j = ‖φ_j δ_F u‖_{H⁻¹_j}` plus a small remainder `b_j`
+(`b_j² ≤ θ_d N_j`, which collects `(G/(RF))√N_j` and `C(τ x_j R + x_j/F + 1/R)√U_j` with
+`U_j ≤ N_j`). The conclusion is `U ≤ 6 C_*² (K_out A + D)` with `D = Σ_j d_j²` the squared
+`H⁻¹_box` norm of `δ_F u`. This sits beside `absorb_core`, which is kept unchanged. -/
+
+lemma sq_add2_le (p q : ℝ) : (p + q) ^ 2 ≤ 2 * (p ^ 2 + q ^ 2) := by
+  nlinarith [sq_nonneg (p - q)]
+
+/-- **Absorption with a divergence term** (`(★sol′)`, scalar core). -/
+theorem absorb_core_sol {ι : Type*} (s : Finset ι)
+    {U A D M Cs Kout θ θd εo : ℝ} {Uj Nj fj hj aj ej oj dj bj : ι → ℝ}
+    (hU0 : 0 ≤ U) (hθ : 0 ≤ θ) (hθd : 0 ≤ θd)
+    (hf0 : ∀ j ∈ s, 0 ≤ fj j) (hh0 : ∀ j ∈ s, 0 ≤ hj j)
+    (hpou : U ≤ ∑ j ∈ s, Uj j)
+    (hovl : ∑ j ∈ s, Nj j ≤ M * U)
+    (hfroz : ∀ j ∈ s, Uj j ≤ Cs ^ 2 * (fj j ^ 2 + hj j ^ 2))
+    (hdec : ∀ j ∈ s, fj j ≤ aj j + ej j + oj j)
+    (hloc : ∀ j ∈ s, ej j ^ 2 ≤ θ * Nj j)
+    (hoff : ∑ j ∈ s, oj j ^ 2 ≤ εo ^ 2 * U)
+    (hout : ∑ j ∈ s, aj j ^ 2 ≤ Kout * A)
+    (hdiv : ∀ j ∈ s, hj j ≤ dj j + bj j)
+    (hdivloc : ∀ j ∈ s, bj j ^ 2 ≤ θd * Nj j)
+    (hD : ∑ j ∈ s, dj j ^ 2 ≤ D)
+    (hsmall : Cs ^ 2 * ((3 * θ + 2 * θd) * M + 3 * εo ^ 2) ≤ 1 / 2) :
+    U ≤ 6 * Cs ^ 2 * (Kout * A + D) := by
+  have hCs : 0 ≤ Cs ^ 2 := sq_nonneg _
+  have hbox : ∀ j ∈ s, Uj j ≤ Cs ^ 2 * (3 * aj j ^ 2 + 3 * oj j ^ 2 + 2 * dj j ^ 2 +
+      (3 * θ + 2 * θd) * Nj j) := by
+    intro j hj'
+    have h1 : fj j ^ 2 ≤ (aj j + ej j + oj j) ^ 2 :=
+      pow_le_pow_left₀ (hf0 j hj') (hdec j hj') 2
+    have h2 := sq_add3_le (aj j) (ej j) (oj j)
+    have h3 : hj j ^ 2 ≤ (dj j + bj j) ^ 2 := pow_le_pow_left₀ (hh0 j hj') (hdiv j hj') 2
+    have h4 := sq_add2_le (dj j) (bj j)
+    have h5 := hloc j hj'
+    have h6 := hdivloc j hj'
+    have : fj j ^ 2 + hj j ^ 2 ≤ 3 * aj j ^ 2 + 3 * oj j ^ 2 + 2 * dj j ^ 2 +
+        (3 * θ + 2 * θd) * Nj j := by nlinarith
+    exact (hfroz j hj').trans (mul_le_mul_of_nonneg_left this hCs)
+  have hsum : U ≤ Cs ^ 2 * (3 * (∑ j ∈ s, aj j ^ 2) + 3 * (∑ j ∈ s, oj j ^ 2) +
+      2 * (∑ j ∈ s, dj j ^ 2) + (3 * θ + 2 * θd) * (∑ j ∈ s, Nj j)) := by
+    calc U ≤ ∑ j ∈ s, Uj j := hpou
+      _ ≤ ∑ j ∈ s, Cs ^ 2 * (3 * aj j ^ 2 + 3 * oj j ^ 2 + 2 * dj j ^ 2 +
+          (3 * θ + 2 * θd) * Nj j) := sum_le_sum hbox
+      _ = _ := by
+          rw [← mul_sum, sum_add_distrib, sum_add_distrib, sum_add_distrib, ← mul_sum,
+            ← mul_sum, ← mul_sum, ← mul_sum]
+  have hN : (3 * θ + 2 * θd) * (∑ j ∈ s, Nj j) ≤ (3 * θ + 2 * θd) * (M * U) :=
+    mul_le_mul_of_nonneg_left hovl (by positivity)
+  have hin : 3 * (∑ j ∈ s, aj j ^ 2) + 3 * (∑ j ∈ s, oj j ^ 2) + 2 * (∑ j ∈ s, dj j ^ 2) +
+      (3 * θ + 2 * θd) * (∑ j ∈ s, Nj j) ≤
+      3 * (Kout * A) + 2 * D + ((3 * θ + 2 * θd) * M + 3 * εo ^ 2) * U := by
+    nlinarith
+  have h2 : U ≤ Cs ^ 2 * (3 * (Kout * A) + 2 * D) +
+      Cs ^ 2 * ((3 * θ + 2 * θd) * M + 3 * εo ^ 2) * U := by
+    have := mul_le_mul_of_nonneg_left hin hCs
+    nlinarith
+  have hhalf : Cs ^ 2 * ((3 * θ + 2 * θd) * M + 3 * εo ^ 2) * U ≤ 1 / 2 * U :=
+    mul_le_mul_of_nonneg_right hsmall hU0
+  have hD0 : 0 ≤ D := le_trans (sum_nonneg fun j _ => sq_nonneg (dj j)) hD
+  have : Cs ^ 2 * D ≥ 0 := mul_nonneg hCs hD0
+  nlinarith
+
+/-- **Plant (solenoidal).** With `h_j ≡ 0` (`δ_j(φ_j u) = 0`, no `H-div` needed) the old shape
+comes back: `U ≤ 6 C_*² K_out A`. -/
+theorem absorb_core_sol_solenoidal {ι : Type*} (s : Finset ι)
+    {U A M Cs Kout θ εo : ℝ} {Uj Nj fj aj ej oj : ι → ℝ}
+    (hU0 : 0 ≤ U) (hθ : 0 ≤ θ)
+    (hf0 : ∀ j ∈ s, 0 ≤ fj j)
+    (hpou : U ≤ ∑ j ∈ s, Uj j)
+    (hovl : ∑ j ∈ s, Nj j ≤ M * U)
+    (hfroz : ∀ j ∈ s, Uj j ≤ Cs ^ 2 * (fj j ^ 2 + 0 ^ 2))
+    (hdec : ∀ j ∈ s, fj j ≤ aj j + ej j + oj j)
+    (hloc : ∀ j ∈ s, ej j ^ 2 ≤ θ * Nj j)
+    (hoff : ∑ j ∈ s, oj j ^ 2 ≤ εo ^ 2 * U)
+    (hout : ∑ j ∈ s, aj j ^ 2 ≤ Kout * A)
+    (hsmall : Cs ^ 2 * ((3 * θ + 2 * 0) * M + 3 * εo ^ 2) ≤ 1 / 2) :
+    U ≤ 6 * Cs ^ 2 * Kout * A := by
+  have := absorb_core_sol (D := 0) (θd := 0) (hj := fun _ => 0) (dj := fun _ => 0)
+    (bj := fun _ => 0) s hU0 hθ le_rfl hf0 (fun _ _ => le_rfl) hpou hovl hfroz hdec hloc hoff
+    hout (fun _ _ => by norm_num) (fun _ _ => by norm_num) (by simp) hsmall
+  linarith
+
+/-- **Control (gradient field).** A planted gradient field `u = d^s q` (one box): `N u = 0`, so
+`A = 0`, while `‖u‖² = 1` and `h_j = ‖δ_j u‖_{H⁻¹} = 1 = d_j`. Every hypothesis of
+`absorb_core_sol` holds, and the version without the `δ_F` term, `U ≤ K·A`, fails for every
+`K`. So the `D` term cannot be dropped. -/
+theorem absorb_sol_fails_without_div (K : ℝ) :
+    ∃ (U A D : ℝ) (Uj Nj fj hj aj ej oj dj bj : Unit → ℝ),
+      0 ≤ U ∧ (∀ j ∈ (Finset.univ : Finset Unit), 0 ≤ fj j) ∧
+      (∀ j ∈ (Finset.univ : Finset Unit), 0 ≤ hj j) ∧
+      U ≤ ∑ j ∈ Finset.univ, Uj j ∧ ∑ j ∈ Finset.univ, Nj j ≤ 0 * U ∧
+      (∀ j ∈ (Finset.univ : Finset Unit), Uj j ≤ 1 ^ 2 * (fj j ^ 2 + hj j ^ 2)) ∧
+      (∀ j ∈ (Finset.univ : Finset Unit), fj j ≤ aj j + ej j + oj j) ∧
+      (∀ j ∈ (Finset.univ : Finset Unit), ej j ^ 2 ≤ 0 * Nj j) ∧
+      ∑ j ∈ Finset.univ, oj j ^ 2 ≤ 0 ^ 2 * U ∧
+      ∑ j ∈ Finset.univ, aj j ^ 2 ≤ 1 * A ∧
+      (∀ j ∈ (Finset.univ : Finset Unit), hj j ≤ dj j + bj j) ∧
+      (∀ j ∈ (Finset.univ : Finset Unit), bj j ^ 2 ≤ 0 * Nj j) ∧
+      ∑ j ∈ Finset.univ, dj j ^ 2 ≤ D ∧
+      U ≤ 6 * 1 ^ 2 * (1 * A + D) ∧ ¬ U ≤ K * A := by
+  refine ⟨1, 0, 1, fun _ => 1, fun _ => 0, fun _ => 0, fun _ => 1, fun _ => 0, fun _ => 0,
+    fun _ => 0, fun _ => 1, fun _ => 0, ?_⟩
+  simp
+
 end MathlibExt.Analysis.Scattering.ScatStarOpAssembly3D

@@ -112,3 +112,21 @@ info: 'MathlibExt.Analysis.Scattering.ScatBoxQuantChange3D.lintegral_weighted_su
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.ScatBoxQuantChange3D.lintegral_weighted_sub_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ScatStarOpAssembly3D.absorb_core_sol' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ScatStarOpAssembly3D.absorb_core_sol
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ScatStarOpAssembly3D.absorb_core_sol_solenoidal' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ScatStarOpAssembly3D.absorb_core_sol_solenoidal
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ScatStarOpAssembly3D.absorb_sol_fails_without_div' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ScatStarOpAssembly3D.absorb_sol_fails_without_div
