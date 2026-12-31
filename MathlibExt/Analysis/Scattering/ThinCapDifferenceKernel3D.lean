@@ -6,6 +6,7 @@ Authors: ATLAS Formalization Project
 module
 
 public import MathlibExt.Analysis.Scattering.ThinCapDefs3D
+public import MathlibExt.Analysis.Scattering.ThinCapUnchartLip3D
 
 /-!
 # `A4`: the curved minus flat cap kernel is a small rate kernel (`BR-13`, piece `A4`)
@@ -110,6 +111,7 @@ open MathlibExt.Analysis.Scattering.GeodesicExpMapKernelSplit3D
 open MathlibExt.Analysis.Scattering.GeodesicKernelDiagonalSplit3D
 
 open MathlibExt.Analysis.Scattering.ThinCapDefs3D
+open MathlibExt.Analysis.Scattering.ThinCapUnchartLip3D
 
 noncomputable section
 
@@ -1236,5 +1238,241 @@ theorem contDiffAt_sheet {χ : ℝ → ℝ} {S : ℝ} (hχ : SlopeCut χ S) (x�
       (hn.mul contDiffAt_const) (mul_ne_zero hn0 (Real.sqrt_pos.2 hh).ne')
   unfold sheetKer
   exact ((hG.contDiffAt.comp p hs).mul ((hn.pow 2).inv (by positivity))).mul hj
+
+
+/-! ## `P5`: the kernel and its derivative -/
+
+theorem capZ_eq_unZ (O : E3 ≃ₗᵢ[ℝ] E3) (x₁ : E3) (d h c : ℝ) :
+    capZ O x₁ d h c = unZ O x₁ d h c := rfl
+
+/-- The bracket `sheet(ψ, J) - sheet(Δ, a)` at a pair `p = (z, y)`. -/
+def capPsi (χ : ℝ → ℝ) (x₁ : E3) (d h a : ℝ) (ψ : E3 × E3 → E3) (J : E3 × E3 → ℝ)
+    (p : E3 × E3) : ℝ :=
+  sheetKer χ x₁ d h p.1 (ψ p) (J p) - sheetKer χ x₁ d h p.1 (p.2 - p.1) a
+
+/-- **The kernel of `A4`**: `θ(Zζ) θ(Zζ') h e^{ζ₂ - ζ'₂} Ψ(Zζ, Zζ')`. -/
+def capK (θ : E3 → ℝ) (χ : ℝ → ℝ) (O : E3 ≃ₗᵢ[ℝ] E3) (x₁ : E3) (d h c a : ℝ)
+    (ψ : E3 × E3 → E3) (J : E3 × E3 → ℝ) (q : E3 × E3) : ℝ :=
+  θ (capZ O x₁ d h c q.1) * θ (capZ O x₁ d h c q.2) * (h * rexp (q.1 2 - q.2 2)) *
+    capPsi χ x₁ d h a ψ J (capZ O x₁ d h c q.1, capZ O x₁ d h c q.2)
+
+theorem hasFDerivAt_capPsi {χ : ℝ → ℝ} {S : ℝ} (hχ : SlopeCut χ S) (x₁ : E3) (d h a : ℝ)
+    {ψ : E3 × E3 → E3} {J : E3 × E3 → ℝ} {p : E3 × E3} {ψ' : E3 × E3 →L[ℝ] E3}
+    {J' : E3 × E3 →L[ℝ] ℝ} (hψ : HasFDerivAt ψ ψ' p) (hψ0 : ψ p ≠ 0) (hJ : HasFDerivAt J J' p)
+    (hp : p.1 ≠ p.2) :
+    HasFDerivAt (capPsi χ x₁ d h a ψ J)
+      (sheetD h (p.1 + d • x₁) (ψ p) ψ' (gaussCut χ (slope x₁ d h p.1 (ψ p)))
+          (deriv (gaussCut χ) (slope x₁ d h p.1 (ψ p))) (J p) J' -
+        sheetD h (p.1 + d • x₁) (p.2 - p.1) W' (gaussCut χ (slope x₁ d h p.1 (p.2 - p.1)))
+          (deriv (gaussCut χ) (slope x₁ d h p.1 (p.2 - p.1))) a 0) p := by
+  obtain ⟨M, -, hGd, -⟩ := gaussCut_bounds hχ
+  have h1 := hasFDerivAt_sheet x₁ d h hGd hψ hψ0 hJ
+  have h2 := hasFDerivAt_sheet x₁ d h hGd (V := fun q : E3 × E3 => q.2 - q.1) (V' := W')
+    (j := fun _ => a) (J' := 0) (hasFDerivAt_snd.sub hasFDerivAt_fst) (sub_ne_zero.2 hp.symm)
+    (hasFDerivAt_const a p)
+  exact h1.sub h2
+
+theorem contDiffAt_capPsi {χ : ℝ → ℝ} {S : ℝ} (hχ : SlopeCut χ S) (x₁ : E3) (d a : ℝ) {h : ℝ}
+    (hh : 0 < h) {ψ : E3 × E3 → E3} {J : E3 × E3 → ℝ} {p : E3 × E3}
+    (hψ : ContDiffAt ℝ 1 ψ p) (hψ0 : ψ p ≠ 0) (hJ : ContDiffAt ℝ 1 J p) (hp : p.1 ≠ p.2) :
+    ContDiffAt ℝ 1 (capPsi χ x₁ d h a ψ J) p :=
+  (contDiffAt_sheet hχ x₁ d hh hψ hψ0 hJ).sub (contDiffAt_sheet hχ x₁ d hh
+    (V := fun q : E3 × E3 => q.2 - q.1) (contDiffAt_snd.sub contDiffAt_fst)
+    (sub_ne_zero.2 hp.symm) contDiffAt_const)
+
+
+/-- The coordinate difference `q ↦ q.1 2 - q.2 2` as a linear map. -/
+def depthDiff : E3 × E3 →L[ℝ] ℝ :=
+  (EuclideanSpace.proj (2 : Fin 3)).comp (ContinuousLinearMap.fst ℝ E3 E3) -
+    (EuclideanSpace.proj (2 : Fin 3)).comp (ContinuousLinearMap.snd ℝ E3 E3)
+
+theorem norm_depthDiff_le : ‖depthDiff‖ ≤ 2 := by
+  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_two fun v => ?_
+  simp only [depthDiff, sub_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', Real.norm_eq_abs]
+  have h1 : |v.1 2| ≤ ‖v‖ := by
+    have := PiLp.norm_apply_le v.1 2
+    rw [Real.norm_eq_abs] at this
+    exact this.trans (norm_fst_le v)
+  have h2 : |v.2 2| ≤ ‖v‖ := by
+    have := PiLp.norm_apply_le v.2 2
+    rw [Real.norm_eq_abs] at this
+    exact this.trans (norm_snd_le v)
+  change |v.1 2 - v.2 2| ≤ 2 * ‖v‖
+  exact (abs_sub _ _).trans (by linarith)
+
+/-- **The derivative of the kernel, bounded**: at a pair where `Z` and the bracket are
+differentiable, `‖Dk‖ ≤ e^{ζ₂ - ζ'₂} (h ‖DΨ ∘ L‖ + 3 h |Ψ|)` once `2 Mθ λ ≤ 1`. -/
+theorem capK_hasFDerivAt_le {θ : E3 → ℝ} {χ : ℝ → ℝ} {O : E3 ≃ₗᵢ[ℝ] E3} {x₁ : E3}
+    {d h c a Mθ lam : ℝ} {ψ : E3 × E3 → E3} {J : E3 × E3 → ℝ} {q : E3 × E3}
+    {DZ1 DZ2 : E3 →L[ℝ] E3} {Ψ' : E3 × E3 →L[ℝ] ℝ} (hh : 0 ≤ h)
+    (hZ1 : HasFDerivAt (capZ O x₁ d h c) DZ1 q.1) (hZ2 : HasFDerivAt (capZ O x₁ d h c) DZ2 q.2)
+    (hθ : ContDiff ℝ 1 θ) (hθ01 : ∀ x, 0 ≤ θ x ∧ θ x ≤ 1) (hMθ : ∀ x, ‖fderiv ℝ θ x‖ ≤ Mθ)
+    (hΨ : HasFDerivAt (capPsi χ x₁ d h a ψ J) Ψ' (capZ O x₁ d h c q.1, capZ O x₁ d h c q.2))
+    (hl1 : ‖DZ1‖ ≤ lam) (hl2 : ‖DZ2‖ ≤ lam) (hMl : 2 * Mθ * lam ≤ 1) :
+    ∃ D : E3 × E3 →L[ℝ] ℝ, HasFDerivAt (capK θ χ O x₁ d h c a ψ J) D q ∧
+      ‖D‖ ≤ rexp (q.1 2 - q.2 2) * (h * ‖Ψ'.comp (DZ1.prodMap DZ2)‖ +
+        3 * (h * |capPsi χ x₁ d h a ψ J (capZ O x₁ d h c q.1, capZ O x₁ d h c q.2)|)) := by
+  set Z := capZ O x₁ d h c
+  have hθd : ∀ x, HasFDerivAt θ (fderiv ℝ θ x) x :=
+    fun x => ((hθ.differentiable (by norm_num)) x).hasFDerivAt
+  have hT1 : HasFDerivAt (fun q : E3 × E3 => θ (Z q.1))
+      ((fderiv ℝ θ (Z q.1)).comp (DZ1.comp (ContinuousLinearMap.fst ℝ E3 E3))) q :=
+    ((hθd _).comp q.1 hZ1).comp q hasFDerivAt_fst
+  have hT2 : HasFDerivAt (fun q : E3 × E3 => θ (Z q.2))
+      ((fderiv ℝ θ (Z q.2)).comp (DZ2.comp (ContinuousLinearMap.snd ℝ E3 E3))) q :=
+    ((hθd _).comp q.2 hZ2).comp q hasFDerivAt_snd
+  have hdd : HasFDerivAt (fun q : E3 × E3 => q.1 2 - q.2 2) depthDiff q := by
+    have e : (fun q : E3 × E3 => q.1 2 - q.2 2) = depthDiff := by funext v; simp [depthDiff]
+    rw [e]; exact depthDiff.hasFDerivAt
+  have hE : HasFDerivAt (fun q : E3 × E3 => h * rexp (q.1 2 - q.2 2))
+      (h • (rexp (q.1 2 - q.2 2) • depthDiff)) q := hdd.exp.const_mul h
+  have hP : HasFDerivAt (fun q : E3 × E3 => capPsi χ x₁ d h a ψ J (Z q.1, Z q.2))
+      (Ψ'.comp (DZ1.prodMap DZ2)) q := by
+    have := hΨ.comp q (HasFDerivAt.prodMap q hZ1 hZ2); exact this
+  have hk := ((hT1.mul hT2).mul hE).mul hP
+  refine ⟨_, hk, ?_⟩
+  set e := rexp (q.1 2 - q.2 2)
+  have he : 0 < e := Real.exp_pos _
+  set P := capPsi χ x₁ d h a ψ J (Z q.1, Z q.2)
+  obtain ⟨a1, b1⟩ := hθ01 (Z q.1)
+  obtain ⟨a2, b2⟩ := hθ01 (Z q.2)
+  have hD1 : ‖(fderiv ℝ θ (Z q.1)).comp (DZ1.comp (ContinuousLinearMap.fst ℝ E3 E3))‖ ≤ Mθ * lam :=
+    (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul (hMθ _)
+      ((ContinuousLinearMap.opNorm_comp_le _ _).trans ((mul_le_mul hl1
+        (ContinuousLinearMap.norm_fst_le ℝ E3 E3) (norm_nonneg _)
+        ((norm_nonneg _).trans hl1)).trans_eq (mul_one _))) (norm_nonneg _)
+      ((norm_nonneg _).trans (hMθ 0)))
+  have hD2 : ‖(fderiv ℝ θ (Z q.2)).comp (DZ2.comp (ContinuousLinearMap.snd ℝ E3 E3))‖ ≤ Mθ * lam :=
+    (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul (hMθ _)
+      ((ContinuousLinearMap.opNorm_comp_le _ _).trans ((mul_le_mul hl2
+        (ContinuousLinearMap.norm_snd_le ℝ E3 E3) (norm_nonneg _)
+        ((norm_nonneg _).trans hl2)).trans_eq (mul_one _))) (norm_nonneg _)
+      ((norm_nonneg _).trans (hMθ 0)))
+  have hDE : ‖h • (e • depthDiff)‖ ≤ 2 * (h * e) := by
+    rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg hh,
+      abs_of_pos he]
+    nlinarith [norm_depthDiff_le, mul_nonneg hh he.le]
+  have hT12 : 0 ≤ θ (Z q.1) * θ (Z q.2) := mul_nonneg a1 a2
+  have hT12' : θ (Z q.1) * θ (Z q.2) ≤ 1 := by nlinarith
+  have hhe : 0 ≤ h * e := mul_nonneg hh he.le
+  have hMlam : 0 ≤ Mθ * lam := by
+    have := (norm_nonneg _).trans hD1; exact this
+  -- assemble
+  beta_reduce
+  refine (norm_add_le _ _).trans ?_
+  rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs]
+  have t1 : |θ (Z q.1) * θ (Z q.2) * (h * e)| ≤ h * e := by
+    rw [abs_of_nonneg (mul_nonneg hT12 hhe)]
+    nlinarith
+  have t2 : ‖(θ (Z q.1) * θ (Z q.2)) • (h • (e • depthDiff)) + (h * e) •
+      (θ (Z q.1) • (fderiv ℝ θ (Z q.2)).comp (DZ2.comp (ContinuousLinearMap.snd ℝ E3 E3)) +
+        θ (Z q.2) • (fderiv ℝ θ (Z q.1)).comp (DZ1.comp (ContinuousLinearMap.fst ℝ E3 E3)))‖ ≤
+      3 * (h * e) := by
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_smul (θ (Z q.1) * θ (Z q.2)), norm_smul (h * e), Real.norm_eq_abs, Real.norm_eq_abs,
+      abs_of_nonneg hT12, abs_of_nonneg hhe]
+    have u1 : θ (Z q.1) * θ (Z q.2) * ‖h • (e • depthDiff)‖ ≤ 2 * (h * e) := by
+      calc _ ≤ 1 * (2 * (h * e)) := mul_le_mul hT12' hDE (norm_nonneg _) zero_le_one
+        _ = _ := one_mul _
+    have u2 : ‖θ (Z q.1) • (fderiv ℝ θ (Z q.2)).comp (DZ2.comp (ContinuousLinearMap.snd ℝ E3 E3)) +
+        θ (Z q.2) • (fderiv ℝ θ (Z q.1)).comp (DZ1.comp (ContinuousLinearMap.fst ℝ E3 E3))‖ ≤
+          1 := by
+      refine (norm_add_le _ _).trans ?_
+      rw [norm_smul (θ (Z q.1)), norm_smul (θ (Z q.2)), Real.norm_eq_abs, Real.norm_eq_abs,
+        abs_of_nonneg a1, abs_of_nonneg a2]
+      nlinarith [mul_le_mul b1 hD2 (norm_nonneg _) zero_le_one,
+        mul_le_mul b2 hD1 (norm_nonneg _) zero_le_one]
+    nlinarith [mul_le_mul_of_nonneg_left u2 hhe]
+  refine (add_le_add (mul_le_mul_of_nonneg_right t1 (norm_nonneg _))
+    (mul_le_mul_of_nonneg_left t2 (abs_nonneg _))).trans (le_of_eq ?_)
+  ring
+
+
+/-- The constant of `A4` before the smallness factor `ε + √h`. -/
+def a4Const (Q S : ℝ) : ℝ := 1300 * Q ^ 4 * (1 + S) ^ 3 * rexp ((2 * S + 6) ^ 2)
+
+theorem combine_size {τ S s D Q σ Y : ℝ} (hτ : 0 < τ) (hS : 0 ≤ S) (hs : |s| ≤ S + τ / 8)
+    (hD0 : 0 < D) (hD : D ≤ τ * (1 + |s|) + τ ^ 2 / 2) (hQ : 1 ≤ Q) (hσ : 0 ≤ σ)
+    (hY : Y ≤ 19 * Q ^ 3 * σ * (1 + τ) / τ) :
+    rexp (-(s * τ + τ ^ 2 / 2)) * Y ≤ a4Const Q S * σ * (rexp (-(D / 8)) / D) := by
+  have hb := exp_bookkeeping hτ hS hs hD0 hD 1 1
+  simp only [pow_one, Nat.cast_one] at hb
+  have he := Real.exp_pos (-(s * τ + τ ^ 2 / 2))
+  have hQ0 : 0 < Q := by linarith
+  calc rexp (-(s * τ + τ ^ 2 / 2)) * Y
+      ≤ rexp (-(s * τ + τ ^ 2 / 2)) * (19 * Q ^ 3 * σ * (1 + τ) / τ) := by gcongr
+    _ = 19 * Q ^ 3 * σ * (rexp (-(s * τ + τ ^ 2 / 2)) * (1 + τ) / τ) := by ring
+    _ ≤ 19 * Q ^ 3 * σ * ((1 + S) * rexp ((2 * S + 1 + 1 + 1) ^ 2) * (rexp (-(D / 8)) / D)) := by
+        gcongr
+    _ ≤ a4Const Q S * σ * (rexp (-(D / 8)) / D) := by
+        unfold a4Const
+        have h1 : rexp ((2 * S + 1 + 1 + 1) ^ 2) ≤ rexp ((2 * S + 6) ^ 2) :=
+          Real.exp_le_exp.2 (pow_le_pow_left₀ (by linarith) (by linarith) 2)
+        have h2 : (1 + S) ≤ (1 + S) ^ 3 := by
+          have := pow_le_pow_right₀ (by linarith : (1 : ℝ) ≤ 1 + S) (show 1 ≤ 3 by norm_num)
+          rwa [pow_one] at this
+        have h3 : Q ^ 3 ≤ Q ^ 4 := pow_le_pow_right₀ hQ (by norm_num)
+        have hX : 0 ≤ σ * (rexp (-(D / 8)) / D) := by positivity
+        calc 19 * Q ^ 3 * σ * ((1 + S) * rexp ((2 * S + 1 + 1 + 1) ^ 2) * (rexp (-(D / 8)) / D))
+            = 19 * (Q ^ 3 * (1 + S) * rexp ((2 * S + 1 + 1 + 1) ^ 2)) *
+                (σ * (rexp (-(D / 8)) / D)) := by ring
+          _ ≤ 1300 * (Q ^ 4 * (1 + S) ^ 3 * rexp ((2 * S + 6) ^ 2)) *
+                (σ * (rexp (-(D / 8)) / D)) := by
+              gcongr
+              · norm_num
+          _ = _ := by ring
+
+theorem combine_grad {τ S s D Q σ X Y : ℝ} (hτ : 0 < τ) (hS : 0 ≤ S) (hs : |s| ≤ S + τ / 8)
+    (hD0 : 0 < D) (hD : D ≤ τ * (1 + |s|) + τ ^ 2 / 2) (hQ : 1 ≤ Q) (hσ : 0 ≤ σ)
+    (hX : X ≤ 1200 * Q ^ 4 * σ * (1 + τ) ^ 2 * (1 + |s|) / τ ^ 2)
+    (hY : Y ≤ 19 * Q ^ 3 * σ * (1 + τ) / τ) :
+    rexp (-(s * τ + τ ^ 2 / 2)) * (X + 3 * Y) ≤ a4Const Q S * σ * (rexp (-(D / 8)) / D ^ 2) := by
+  have hb := exp_bookkeeping hτ hS hs hD0 hD 3 2
+  have he := Real.exp_pos (-(s * τ + τ ^ 2 / 2))
+  have hQ0 : 0 < Q := by linarith
+  have hs1 : 1 + |s| ≤ (1 + S) * (1 + τ) := by nlinarith [mul_nonneg hS hτ.le]
+  have hQ3 : Q ^ 3 ≤ Q ^ 4 := pow_le_pow_right₀ hQ (by norm_num)
+  have hXY : X + 3 * Y ≤ 1257 * Q ^ 4 * σ * (1 + S) * ((1 + τ) ^ 3 / τ ^ 2) := by
+    have e1 : 1200 * Q ^ 4 * σ * (1 + τ) ^ 2 * (1 + |s|) / τ ^ 2 ≤
+        1200 * Q ^ 4 * σ * (1 + S) * ((1 + τ) ^ 3 / τ ^ 2) := by
+      rw [div_le_iff₀ (by positivity)]
+      have : 1200 * Q ^ 4 * σ * (1 + S) * ((1 + τ) ^ 3 / τ ^ 2) * τ ^ 2 =
+          1200 * Q ^ 4 * σ * (1 + τ) ^ 2 * ((1 + S) * (1 + τ)) := by field_simp
+      rw [this]; gcongr
+    have e2 : 19 * Q ^ 3 * σ * (1 + τ) / τ ≤ 19 * Q ^ 4 * σ * (1 + S) * ((1 + τ) ^ 3 / τ ^ 2) := by
+      rw [div_le_iff₀ hτ]
+      have : 19 * Q ^ 4 * σ * (1 + S) * ((1 + τ) ^ 3 / τ ^ 2) * τ =
+          19 * Q ^ 4 * σ * (1 + S) * ((1 + τ) ^ 3 / τ) := by field_simp
+      rw [this]
+      have h1 : (1 + τ) ≤ (1 + τ) ^ 3 / τ := by
+        rw [le_div_iff₀ hτ]; nlinarith [sq_nonneg τ, mul_pos hτ hτ]
+      have h2 : Q ^ 3 * 1 ≤ Q ^ 4 * (1 + S) := mul_le_mul hQ3 (by linarith) zero_le_one
+        (by positivity)
+      calc 19 * Q ^ 3 * σ * (1 + τ) = 19 * (Q ^ 3 * 1) * σ * (1 + τ) := by ring
+        _ ≤ 19 * (Q ^ 4 * (1 + S)) * σ * ((1 + τ) ^ 3 / τ) := by gcongr
+        _ = _ := by ring
+    linarith
+  calc rexp (-(s * τ + τ ^ 2 / 2)) * (X + 3 * Y)
+      ≤ rexp (-(s * τ + τ ^ 2 / 2)) * (1257 * Q ^ 4 * σ * (1 + S) * ((1 + τ) ^ 3 / τ ^ 2)) := by
+        gcongr
+    _ = 1257 * Q ^ 4 * σ * (1 + S) * (rexp (-(s * τ + τ ^ 2 / 2)) * (1 + τ) ^ 3 / τ ^ 2) := by
+        ring
+    _ ≤ 1257 * Q ^ 4 * σ * (1 + S) * ((1 + S) ^ 2 * rexp ((2 * S + 1 + 3 + 2) ^ 2) *
+          (rexp (-(D / 8)) / D ^ 2)) := by
+        gcongr
+        exact_mod_cast hb
+    _ ≤ a4Const Q S * σ * (rexp (-(D / 8)) / D ^ 2) := by
+        unfold a4Const
+        have hX0 : 0 ≤ σ * (rexp (-(D / 8)) / D ^ 2) := by positivity
+        have e : (2 * S + 1 + 3 + 2) = 2 * S + 6 := by ring
+        rw [e]
+        calc 1257 * Q ^ 4 * σ * (1 + S) * ((1 + S) ^ 2 * rexp ((2 * S + 6) ^ 2) *
+              (rexp (-(D / 8)) / D ^ 2))
+            = 1257 * (Q ^ 4 * (1 + S) ^ 3 * rexp ((2 * S + 6) ^ 2)) *
+                (σ * (rexp (-(D / 8)) / D ^ 2)) := by ring
+          _ ≤ 1300 * (Q ^ 4 * (1 + S) ^ 3 * rexp ((2 * S + 6) ^ 2)) *
+                (σ * (rexp (-(D / 8)) / D ^ 2)) := by gcongr; norm_num
+          _ = _ := by ring
 
 end MathlibExt.Analysis.Scattering.ThinCapDifferenceKernel3D
