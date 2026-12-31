@@ -10,7 +10,39 @@ public import MathlibExt.Analysis.Scattering.ThinCapAttDefs3D
 /-!
 # The launch-normalised weight ratio is an amplitude (`BR-13n`, `WRatio`)
 
-PARTIAL: skeleton.
+`wRatio_bounds : WRatioStatement`. Let `φ` be a geodesic family of a `C³` metric `g` and `ψ` an
+inverse exponential map with `SmallInvExp`, and let the matrix weight `W` be `C²` and invertible
+near `B̄(x₁, ρW) × {v ≠ 0}`. Then every entry of the two-sheet ratio
+`½ (W(z, u)⁻¹ W(y, u') + W(z, -u)⁻¹ W(y, -u'))`, with `u = ψ/|ψ|_g` the unit launch velocity at
+`z` and `u' = ∂ₜφ(z, ψ)(1)/|ψ|_g` the arrival velocity at `y`, has the amplitude bounds
+`AmpBounds` with diagonal value `δᵢⱼ` on a small ball: `C¹` off the diagonal,
+`|entry - δᵢⱼ| ≤ C_W |y - z|`, and a bounded gradient.
+
+## Route
+
+* `velG`: the arrival-velocity defect `v' - w = ∫₀¹ Γ(γ, γ') ds` is `C²` (the flow is `C²`,
+  `contDiffOn_geodesic_flow`), at most `c |w|²` (`exists_velG_bound`) and has zero derivative
+  on the zero section (`hasFDerivAt_velG_zero`). So `|D velG (z, w)| ≤ M |w|` near it.
+* `nrm`, `unitG`: `|w|_g⁻¹ w` depends only on the direction `e = w/|w|`, and `unitG`, `nrm` are
+  `C²` near `B̄ × S²`, so the derivatives of the launch point `A = (z, u)` are `O(1/|y - z|)`,
+  while the arrival point `B = (y, u + nrm(z, e) · velG/|w|)` has `B - A = O(|y - z|)` and
+  `D B - D A = O(1)` (`exists_deriv_bound`).
+* `ratioM (a, b)`, the two-sheet ratio of two phase points, is `C²` near the diagonal and equal to
+  `I` on it (`ratioM_diag`), so `D ratioM (a, a) ∘ (id, id) = 0` (`fderiv_comp_diag_eq_zero`).
+  Then `D (ratioM ∘ (A, B)) = (D ratioM (A, B) - D ratioM (A, A)) ∘ (A', A') + D ratioM (A, B) ∘
+  (0, B' - A')` (`norm_comp_prod_le`): the `1/|y - z|` of `A'` meets a factor `|B - A|`.
+
+## Scope
+
+* The constants are not explicit in terms of the data, and the ball is small; nothing is uniform
+  in `x₁`.
+* On the diagonal the value of `wRatio` is set to `I` by definition; `AmpBounds` asks
+  smoothness and the gradient bound only off the diagonal.
+* `ψ` is used only through `SmallInvExp` (`C¹`, `ε = 1`), not through `exp ∘ ψ = id`; that
+  hypothesis of `WRatioStatement` is used only for `(z, ψ(z, y)) ∈ P`.
+
+The mathematics is classical (smooth dependence of geodesics on their launch data); no novelty
+is claimed.
 -/
 
 @[expose] public section
@@ -90,14 +122,14 @@ variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
   [NormedAddCommGroup Y] [NormedSpace ℝ Y]
 
 /-- A function constant along the diagonal near `(a, a)` has `D K (a, a) ∘ (id, id) = 0`. -/
-theorem fderiv_comp_diag_eq_zero {K : X × X → ℝ} {a : X} (hK : DifferentiableAt ℝ K (a, a))
-    {c : ℝ} (hc : ∀ᶠ x in 𝓝 a, K (x, x) = c) :
+theorem fderiv_comp_diag_eq_zero {K : X × X → Y} {a : X} (hK : DifferentiableAt ℝ K (a, a))
+    {c : Y} (hc : ∀ᶠ x in 𝓝 a, K (x, x) = c) :
     fderiv ℝ K (a, a) ∘L (ContinuousLinearMap.id ℝ X).prod (ContinuousLinearMap.id ℝ X) = 0 := by
   have hd : HasFDerivAt (fun x : X => (x, x))
       ((ContinuousLinearMap.id ℝ X).prod (ContinuousLinearMap.id ℝ X)) a :=
     (hasFDerivAt_id a).prodMk (hasFDerivAt_id a)
   have h1 := HasFDerivAt.comp (f := fun x : X => (x, x)) a hK.hasFDerivAt hd
-  have h2 : HasFDerivAt (K ∘ fun x : X => (x, x)) (0 : X →L[ℝ] ℝ) a :=
+  have h2 : HasFDerivAt (K ∘ fun x : X => (x, x)) (0 : X →L[ℝ] Y) a :=
     (hasFDerivAt_const c a).congr_of_eventuallyEq (hc.mono fun x hx => hx)
   exact h1.unique h2
 
@@ -111,8 +143,8 @@ theorem norm_comp_prod_le {K₁ K₀ : X × X →L[ℝ] ℝ}
       (K₀ ∘L (ContinuousLinearMap.id ℝ X).prod (ContinuousLinearMap.id ℝ X)) ∘L A' := by
     ext v
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
-      ContinuousLinearMap.add_apply, ContinuousLinearMap.sub_apply, ContinuousLinearMap.id_apply,
-      ContinuousLinearMap.zero_apply]
+      add_apply, sub_apply, ContinuousLinearMap.id_apply,
+      zero_apply]
     rw [show (A' v, B' v) = (A' v, A' v) + (0, B' v - A' v) by ext <;> simp, map_add]; ring
   rw [e, hdiag, ContinuousLinearMap.zero_comp, add_zero]
   refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
@@ -251,7 +283,7 @@ theorem hasFDerivAt_velG_zero (hF : IsGeodesicFamily g Ω C S δ T φ P) {z₀ :
     exact lt_of_le_of_lt (norm_fst_le h) hh1)
   have hb := hc (z₀ + h.1) h.2 hp hp0
   have hsnd : ‖h.2‖ ≤ ‖h‖ := norm_snd_le h
-  simp only [h00, sub_zero, ContinuousLinearMap.zero_apply]
+  simp only [h00, sub_zero, zero_apply]
   rw [e]
   calc ‖velG φ (z₀ + h.1, h.2)‖ ≤ c * ‖h.2‖ ^ 2 := hb
     _ ≤ c * ‖h‖ ^ 2 := by gcongr
@@ -294,7 +326,7 @@ theorem contDiffAt_unitG (hg : SmoothMetric g) {q : E3 × E3} (hq : q.2 ≠ 0) :
   (contDiffAt_nrm hg hq).smul contDiffAt_snd
 
 theorem nrm_smul {x e : E3} {t : ℝ} (ht : 0 < t) : nrm g (x, t • e) = t⁻¹ * nrm g (x, e) := by
-  simp only [nrm, map_smul, ContinuousLinearMap.smul_apply, smul_eq_mul]
+  simp only [nrm, map_smul, smul_apply, smul_eq_mul]
   rw [show t * (t * g x e e) = t ^ 2 * g x e e by ring, Real.sqrt_mul (by positivity),
     Real.sqrt_sq ht.le, mul_inv]
 
@@ -326,13 +358,32 @@ variable {N : ℕ}
 
 /-- The entries of the two-sheet ratio as a function of the launch point `a` and the arrival
 point `b` of `E3 × E3`. -/
-def ratioK (W : MWeight N) (i j : Fin N) (x : (E3 × E3) × (E3 × E3)) : ℝ :=
-  entry ((1 / 2 : ℝ) • ((W x.1.1 x.1.2).inverse ∘L W x.2.1 x.2.2 +
-    (W x.1.1 (-x.1.2)).inverse ∘L W x.2.1 (-x.2.2))) i j
+def ratioM (W : MWeight N) (x : (E3 × E3) × (E3 × E3)) : Vec N →L[ℝ] Vec N :=
+  (1 / 2 : ℝ) • ((W x.1.1 x.1.2).inverse ∘L W x.2.1 x.2.2 +
+    (W x.1.1 (-x.1.2)).inverse ∘L W x.2.1 (-x.2.2))
 
-theorem contDiff_entry (i j : Fin N) :
-    ContDiff ℝ 2 (fun A : Vec N →L[ℝ] Vec N => entry A i j) :=
-  contDiff_const.inner ℝ (contDiff_id.clm_apply contDiff_const)
+/-- Its entries. -/
+def ratioK (W : MWeight N) (i j : Fin N) (x : (E3 × E3) × (E3 × E3)) : ℝ :=
+  entry (ratioM W x) i j
+
+/-- The entry `(i, j)` as a continuous linear functional. -/
+def entryCLM (i j : Fin N) : (Vec N →L[ℝ] Vec N) →L[ℝ] ℝ :=
+  (innerSL ℝ (EuclideanSpace.single i (1 : ℝ))).comp
+    (ContinuousLinearMap.apply ℝ (Vec N) (EuclideanSpace.single j (1 : ℝ)))
+
+theorem entryCLM_apply (i j : Fin N) (A : Vec N →L[ℝ] Vec N) : entryCLM i j A = entry A i j :=
+  rfl
+
+theorem norm_entryCLM_le (i j : Fin N) : ‖entryCLM (N := N) i j‖ ≤ 1 :=
+  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun A => by
+    rw [entryCLM_apply, entry, Real.norm_eq_abs, one_mul]
+    refine (abs_real_inner_le_norm _ _).trans ?_
+    calc _ ≤ ‖EuclideanSpace.single i (1 : ℝ)‖ * (‖A‖ * ‖EuclideanSpace.single j (1 : ℝ)‖) := by
+          gcongr; exact A.le_opNorm _
+      _ = ‖A‖ := by simp
+
+theorem ratioK_eq (W : MWeight N) (i j : Fin N) :
+    ratioK W i j = fun x => entryCLM i j (ratioM W x) := rfl
 
 theorem exists_equiv_of_isUnit {A : Vec N →L[ℝ] Vec N} (hA : IsUnit A) :
     ∃ e : Vec N ≃L[ℝ] Vec N, (e : Vec N →L[ℝ] Vec N) = A :=
@@ -357,30 +408,28 @@ theorem contDiffAt_inverse_comp {W : MWeight N} {U : Set (E3 × E3)} (hU : IsOpe
     (hW.contDiffAt (hU.mem_nhds hx)).comp x hf
   exact hi.comp x hWf
 
-theorem contDiffAt_ratioK {W : MWeight N} {U : Set (E3 × E3)} (hU : IsOpen U)
+theorem contDiffAt_ratioM {W : MWeight N} {U : Set (E3 × E3)} (hU : IsOpen U)
     (hW : ContDiffOn ℝ 2 (fun q : E3 × E3 => W q.1 q.2) U) (hu : ∀ q ∈ U, IsUnit (W q.1 q.2))
-    (i j : Fin N) {x : (E3 × E3) × (E3 × E3)} (h1 : x.1 ∈ U) (h2 : x.2 ∈ U)
+    {x : (E3 × E3) × (E3 × E3)} (h1 : x.1 ∈ U) (h2 : x.2 ∈ U)
     (h1' : (x.1.1, -x.1.2) ∈ U) (h2' : (x.2.1, -x.2.2) ∈ U) :
-    ContDiffAt ℝ 2 (ratioK W i j) x := by
+    ContDiffAt ℝ 2 (ratioM W) x := by
   have hWc : ∀ {f : (E3 × E3) × (E3 × E3) → E3 × E3}, ContDiffAt ℝ 2 f x → f x ∈ U →
       ContDiffAt ℝ 2 (fun y => W (f y).1 (f y).2) x := fun hf hx =>
     (hW.contDiffAt (hU.mem_nhds hx)).comp x hf
-  have a1 := contDiffAt_inverse_comp hU hW hu (f := fun y : (E3 × E3) × (E3 × E3) => y.1) contDiffAt_fst h1
-  have a2 := contDiffAt_inverse_comp hU hW hu (f := fun y : (E3 × E3) × (E3 × E3) => (y.1.1, -y.1.2))
+  have a1 := contDiffAt_inverse_comp hU hW hu (f := fun y : (E3 × E3) × (E3 × E3) => y.1)
+    contDiffAt_fst h1
+  have a2 := contDiffAt_inverse_comp hU hW hu
+    (f := fun y : (E3 × E3) × (E3 × E3) => (y.1.1, -y.1.2))
     (contDiffAt_fst.fst.prodMk contDiffAt_fst.snd.neg) h1'
   have b1 := hWc (f := fun y : (E3 × E3) × (E3 × E3) => y.2) contDiffAt_snd h2
-  have b2 := hWc (f := fun y : (E3 × E3) × (E3 × E3) => (y.2.1, -y.2.2)) (contDiffAt_snd.fst.prodMk contDiffAt_snd.snd.neg)
-    h2'
-  exact (contDiff_entry i j).contDiffAt.comp x (((a1.clm_comp b1).add (a2.clm_comp b2)).const_smul
-    (1 / 2 : ℝ))
+  have b2 := hWc (f := fun y : (E3 × E3) × (E3 × E3) => (y.2.1, -y.2.2))
+    (contDiffAt_snd.fst.prodMk contDiffAt_snd.snd.neg) h2'
+  exact ((a1.clm_comp b1).add (a2.clm_comp b2)).const_smul (1 / 2 : ℝ)
 
-theorem ratioK_diag {W : MWeight N} (i j : Fin N) {a : E3 × E3} (ha : IsUnit (W a.1 a.2))
-    (ha' : IsUnit (W a.1 (-a.2))) : ratioK W i j (a, a) = if i = j then 1 else 0 := by
-  simp only [ratioK, inverse_comp_self ha, inverse_comp_self ha']
-  rw [show (1 / 2 : ℝ) • (ContinuousLinearMap.id ℝ (Vec N) + ContinuousLinearMap.id ℝ (Vec N)) =
-    ContinuousLinearMap.id ℝ (Vec N) by ext v; simp; ring]
-  simp only [entry, ContinuousLinearMap.id_apply, EuclideanSpace.inner_single_left,
-    PiLp.single_apply, map_one, one_mul]
+theorem ratioM_diag {W : MWeight N} {a : E3 × E3} (ha : IsUnit (W a.1 a.2))
+    (ha' : IsUnit (W a.1 (-a.2))) : ratioM W (a, a) = ContinuousLinearMap.id ℝ (Vec N) := by
+  simp only [ratioM, inverse_comp_self ha, inverse_comp_self ha']
+  ext v; simp; ring
 
 end Ratio
 
@@ -417,7 +466,7 @@ theorem entry_wRatio_eq (W : MWeight N) (i j : Fin N) {x : E3 × E3} (hx : x.1 �
       unitG g (Zm ψ x) + nrm g (Zm ψ x) • Hm φ ψ x := by
     have e : (φ (x.1, ψ x) 1).2 = ψ x + velG φ (x.1, ψ x) := by simp [velG]
     rw [e, smul_add, h1, nrm_eq, Hm, Zm, smul_smul, mul_comm]
-  simp only [wRatio, if_neg hx, ratioK, Am, Bm]
+  simp only [wRatio, hx, ↓reduceIte, ratioK, ratioM, Am, Bm]
   rw [show (√(g x.1 (ψ x) (ψ x)))⁻¹ = nrm g (x.1, ψ x) from rfl, h1, h2]
 
 theorem norm_prod_le {X Y Z : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
@@ -438,11 +487,11 @@ theorem exists_deriv_bound {W : MWeight N} {i j : Fin N} {p : E3 × E3} {r : ℝ
     {U' : E3 × E3 →L[ℝ] E3} (hU : HasFDerivAt (unitG g) U' (Zm ψ p)) (hUb : ‖U'‖ ≤ Mu)
     {N' : E3 × E3 →L[ℝ] ℝ} (hN : HasFDerivAt (nrm g) N' (Zm ψ p)) (hNb : ‖N'‖ ≤ Mu)
     (hnb : |nrm g (Zm ψ p)| ≤ Mu)
-    {K₁ K₀ : (E3 × E3) × (E3 × E3) →L[ℝ] ℝ}
-    (hK : HasFDerivAt (ratioK W i j) K₁ (Am g ψ p, Bm g φ ψ p))
-    (hK10 : ‖K₁ - K₀‖ ≤ MK * ‖Bm g φ ψ p - Am g ψ p‖) (hK1 : ‖K₁‖ ≤ MK)
-    (hdiag : K₀ ∘L (ContinuousLinearMap.id ℝ (E3 × E3)).prod
-      (ContinuousLinearMap.id ℝ (E3 × E3)) = 0) :
+    (hKall : ‖Bm g φ ψ p - Am g ψ p‖ ≤ (1 + 2 * Mu * cv) * r →
+      ∃ K₁ K₀ : (E3 × E3) × (E3 × E3) →L[ℝ] ℝ,
+        HasFDerivAt (ratioK W i j) K₁ (Am g ψ p, Bm g φ ψ p) ∧
+        ‖K₁ - K₀‖ ≤ MK * ‖Bm g φ ψ p - Am g ψ p‖ ∧ ‖K₁‖ ≤ MK ∧
+        K₀ ∘L (ContinuousLinearMap.id ℝ (E3 × E3)).prod (ContinuousLinearMap.id ℝ (E3 × E3)) = 0) :
     ‖Bm g φ ψ p - Am g ψ p‖ ≤ (1 + 2 * Mu * cv) * r ∧
     ∃ D : E3 × E3 →L[ℝ] ℝ, HasFDerivAt (fun x => ratioK W i j (Am g ψ x, Bm g φ ψ x)) D p ∧
       ‖D‖ ≤ MK * (1 + 2 * Mu * cv) * (1 + 13 * Mu) + MK * (2 + Mu * (4 * Mv + 29 * cv)) := by
@@ -523,11 +572,12 @@ theorem exists_deriv_bound {W : MWeight N} {i j : Fin N} {p : E3 × E3} {r : ℝ
     calc r * ‖A'‖ ≤ r * (1 + Mu * (1 + 12 / r)) := mul_le_mul_of_nonneg_left h hr0.le
       _ ≤ 1 + 13 * Mu := by
           rw [e]; have := mul_le_mul_of_nonneg_left hr1 hMu; linarith
-  have hBA : B' - A' = (ContinuousLinearMap.snd ℝ E3 E3 - ContinuousLinearMap.fst ℝ E3 E3).prod D2 := by
+  have hBA : B' - A' =
+      (ContinuousLinearMap.snd ℝ E3 E3 - ContinuousLinearMap.fst ℝ E3 E3).prod D2 := by
     refine ContinuousLinearMap.ext fun v => Prod.ext ?_ ?_
     · rfl
-    · show (U' ∘L Z' + D2) v - (U' ∘L Z') v = D2 v
-      rw [ContinuousLinearMap.add_apply]; abel
+    · change (U' ∘L Z' + D2) v - (U' ∘L Z') v = D2 v
+      rw [add_apply]; abel
   have hsf : ‖ContinuousLinearMap.snd ℝ E3 E3 - ContinuousLinearMap.fst ℝ E3 E3‖ ≤ 2 :=
     ContinuousLinearMap.opNorm_le_bound _ (by norm_num) fun v => by
       have h1 := norm_fst_le v
@@ -547,6 +597,7 @@ theorem exists_deriv_bound {W : MWeight N} {i j : Fin N} {p : E3 × E3} {r : ℝ
     refine max_le (by linarith) ?_
     calc |nrm g (Zm ψ p)| * ‖Hm φ ψ p‖ ≤ Mu * (2 * cv * r) := mul_le_mul hnb hHp (norm_nonneg _) hMu
       _ ≤ (1 + 2 * Mu * cv) * r := by linarith
+  obtain ⟨K₁, K₀, hK, hK10, hK1, hdiag⟩ := hKall hdist
   refine ⟨hdist, _, HasFDerivAt.comp (g := ratioK W i j)
     (f := fun x => (Am g ψ x, Bm g φ ψ x)) p hK (hA.prodMk hB), ?_⟩
   refine (norm_comp_prod_le hdiag A' B').trans ?_
@@ -559,5 +610,259 @@ theorem exists_deriv_bound {W : MWeight N} {i j : Fin N} {p : E3 × E3} {r : ℝ
   linarith
 
 end Chord
+
+/-! ## The theorem -/
+
+set_option maxHeartbeats 1600000 in -- one long assembly term: twelve constants, chord estimates
+/-- **`WRatio`.** With `A2`'s geodesic family and inverse exponential map, every entry of the
+launch-normalised two-sheet weight ratio has the amplitude bounds of `A4`, with diagonal value
+`δᵢⱼ`, on a small ball. -/
+theorem wRatio_bounds : WRatioStatement := by
+  intro N g x₁ C S P δ T φ ψ ρA W ρW hg hF hρA hinv hP hρW hWb
+  obtain ⟨U, hU, hcov, hWc, hunit⟩ := hWb.exists_open
+  obtain ⟨ρs, hρs, hs⟩ := hinv 1 one_pos
+  set ρ' := min (min ρA ρW) ρs / 2 with hρ'
+  have hm0 : 0 < min (min ρA ρW) ρs := lt_min (lt_min hρA hρW) hρs
+  have hρ'0 : 0 < ρ' := by positivity
+  have hρ'A : ρ' < ρA := by
+    have := min_le_left (min ρA ρW) ρs; have := min_le_left ρA ρW; linarith
+  have hρ'W : ρ' ≤ ρW := by
+    have := min_le_left (min ρA ρW) ρs; have := min_le_right ρA ρW; linarith
+  have hρ's : ρ' < ρs := by have := min_le_right (min ρA ρW) ρs; linarith
+  have hcb : ∀ z ∈ closedBall x₁ ρ', z ∈ ball x₁ ρs ∧ z ∈ ball x₁ ρA := fun z hz =>
+    ⟨lt_of_le_of_lt hz hρ's, lt_of_le_of_lt hz hρ'A⟩
+  have hψ0 : ∀ z ∈ closedBall x₁ ρ', ψ (z, z) = 0 := fun z hz => by
+    have := (hs (z, z) (hcb z hz).1 (hcb z hz).1).2.1; simpa using this
+  have hP0 : ∀ z ∈ closedBall x₁ ρ', (z, (0 : E3)) ∈ P := fun z hz => by
+    have := (hP z (hcb z hz).2 z (hcb z hz).2).1; rwa [hψ0 z hz] at this
+  -- the velocity defect
+  obtain ⟨cv, hcv, hcvb⟩ := exists_velG_bound hF
+  have hK0v : IsCompact (closedBall x₁ ρ' ×ˢ ({0} : Set E3)) :=
+    (isCompact_closedBall _ _).prod isCompact_singleton
+  have hK0vP : ∀ q ∈ closedBall x₁ ρ' ×ˢ ({0} : Set E3), q ∈ P := by
+    rintro ⟨z, w⟩ ⟨hz, hw⟩; rw [mem_singleton_iff] at hw; subst hw; exact hP0 z hz
+  obtain ⟨δv, hδv, Mv, hMv, hv⟩ := exists_uniform_C2_vec hK0v fun q hq =>
+    (contDiffOn_velG hF).contDiffAt (hF.isOpen_P.mem_nhds (hK0vP q hq))
+  -- the metric normalisation
+  set Kz := closedBall x₁ ρ' ×ˢ sphere (0 : E3) 1 with hKzdef
+  have hKz : IsCompact Kz := (isCompact_closedBall _ _).prod (isCompact_sphere _ _)
+  have hne : ∀ q ∈ Kz, q.2 ≠ 0 := fun q hq => by
+    have := hq.2; rw [mem_sphere_zero_iff_norm] at this
+    exact norm_ne_zero_iff.1 (by rw [this]; exact one_ne_zero)
+  obtain ⟨δu, hδu, Mu1, hMu1, hu1⟩ := exists_uniform_C2_vec hKz fun q hq =>
+    contDiffAt_unitG hg (hne q hq)
+  obtain ⟨δn, hδn, Mu2, hMu2, hu2⟩ := exists_uniform_C2_vec hKz fun q hq =>
+    contDiffAt_nrm hg (hne q hq)
+  obtain ⟨Mu3, hMu3⟩ := hKz.exists_bound_of_continuousOn (f := nrm g) fun q hq =>
+    (contDiffAt_nrm hg (hne q hq)).continuousAt.continuousWithinAt
+  set Mu := Mu1 + Mu2 + |Mu3| with hMudef
+  have hMu : 0 ≤ Mu := by positivity
+  -- the ratio
+  have hunitG_ne : ∀ q ∈ Kz, unitG g q ≠ 0 := fun q hq => by
+    have hp := metric_pos hg q.1 (hne q hq)
+    simp only [unitG, nrm]
+    exact smul_ne_zero (inv_ne_zero (Real.sqrt_pos.2 hp).ne') (hne q hq)
+  set RA := (fun k : E3 × E3 => (k.1, unitG g k)) '' Kz with hRAdef
+  have hRAU : ∀ a ∈ RA, a ∈ U ∧ (a.1, -a.2) ∈ U := by
+    rintro _ ⟨k, hk, rfl⟩
+    have hz : k.1 ∈ closedBall x₁ ρW := closedBall_subset_closedBall hρ'W hk.1
+    exact ⟨hcov _ hz _ (hunitG_ne k hk), hcov _ hz _ (neg_ne_zero.2 (hunitG_ne k hk))⟩
+  have hRA : IsCompact RA := hKz.image_of_continuousOn (continuousOn_fst.prodMk fun q hq =>
+    (contDiffAt_unitG hg (hne q hq)).continuousAt.continuousWithinAt)
+  set K0 := (fun a : E3 × E3 => (a, a)) '' RA with hK0def
+  have hK0 : IsCompact K0 := hRA.image (by fun_prop)
+  obtain ⟨δK, hδK, MK, hMK, hk⟩ := exists_uniform_C2_vec (Φ := ratioM W) hK0 (by
+    rintro _ ⟨a, ha, rfl⟩
+    obtain ⟨h1, h2⟩ := hRAU a ha
+    exact contDiffAt_ratioM hU hWc hunit h1 h1 h2 h2)
+  -- the radius
+  set c1 := 1 + 2 * Mu * cv with hc1
+  have hc1p : 0 < c1 := by positivity
+  set ρ₂ := min (min ρ' (1 / 4)) (min (δv / 8) (δK / (2 * c1))) with hρ₂
+  have hρ₂0 : 0 < ρ₂ := by positivity
+  have hρ₂' : ρ₂ ≤ ρ' := (min_le_left _ _).trans (min_le_left _ _)
+  have hρ₂q : ρ₂ ≤ 1 / 4 := (min_le_left _ _).trans (min_le_right _ _)
+  have hρ₂v : ρ₂ ≤ δv / 8 := (min_le_right _ _).trans (min_le_left _ _)
+  have hρ₂K : ρ₂ ≤ δK / (2 * c1) := (min_le_right _ _).trans (min_le_right _ _)
+  set CW := MK * c1 + (MK * c1 * (1 + 13 * Mu) + MK * (2 + Mu * (4 * Mv + 29 * cv)))
+    with hCW
+  have hCW0 : 0 ≤ CW := by positivity
+  refine ⟨ρ₂, CW, hρ₂0, ?_, hCW0, fun i j => ?_⟩
+  · have := min_le_left (min ρA ρW) ρs
+    exact le_min (by linarith [min_le_left ρA ρW]) (by linarith [min_le_right ρA ρW])
+  -- the pointwise facts at an off-diagonal pair
+  have key : ∀ p : E3 × E3, p.1 ∈ ball x₁ ρ₂ → p.2 ∈ ball x₁ ρ₂ → p.1 ≠ p.2 →
+      (∀ᶠ x in 𝓝 p, entry (wRatio g φ ψ W x) i j = ratioK W i j (Am g ψ x, Bm g φ ψ x)) ∧
+      ContDiffAt ℝ 1 (fun x => ratioK W i j (Am g ψ x, Bm g φ ψ x)) p ∧
+      |ratioK W i j (Am g ψ p, Bm g φ ψ p) - (if i = j then 1 else 0)| ≤
+        CW * ‖p.2 - p.1‖ ∧
+      ‖fderiv ℝ (fun x => ratioK W i j (Am g ψ x, Bm g φ ψ x)) p‖ ≤ CW := by
+    intro p h1 h2 hne12
+    set r := ‖p.2 - p.1‖ with hr
+    have hr0 : 0 < r := norm_pos_iff.2 (sub_ne_zero.2 (Ne.symm hne12))
+    have hrl : r < 2 * ρ₂ := by
+      have h3 := dist_triangle p.2 x₁ p.1
+      have h4 : dist p.2 p.1 = r := by rw [hr, dist_eq_norm]
+      rw [mem_ball] at h1 h2; rw [dist_comm x₁ p.1] at h3; linarith
+    have hr1 : r ≤ 1 := by linarith
+    have hz' : p.1 ∈ closedBall x₁ ρ' := ball_subset_closedBall (ball_subset_ball hρ₂' h1)
+    have hy' : p.2 ∈ closedBall x₁ ρ' := ball_subset_closedBall (ball_subset_ball hρ₂' h2)
+    obtain ⟨hψc, hψd, hψD⟩ := hs p (hcb _ hz').1 (hcb _ hy').1
+    rw [one_mul, ← hr] at hψd hψD
+    have hψ : HasFDerivAt ψ (fderiv ℝ ψ p) p := (hψc.differentiableAt one_ne_zero).hasFDerivAt
+    have hsf : ‖ContinuousLinearMap.snd ℝ E3 E3 - ContinuousLinearMap.fst ℝ E3 E3‖ ≤ 2 :=
+      ContinuousLinearMap.opNorm_le_bound _ (by norm_num) fun v => by
+        have h1 := norm_fst_le v
+        have h2 := norm_snd_le v
+        calc ‖(ContinuousLinearMap.snd ℝ E3 E3 - ContinuousLinearMap.fst ℝ E3 E3) v‖
+            = ‖v.2 - v.1‖ := rfl
+          _ ≤ ‖v.2‖ + ‖v.1‖ := norm_sub_le _ _
+          _ ≤ 2 * ‖v‖ := by linarith
+    have hψb : ‖fderiv ℝ ψ p‖ ≤ 3 := by
+      have := norm_le_insert' (fderiv ℝ ψ p)
+        (ContinuousLinearMap.snd ℝ E3 E3 - ContinuousLinearMap.fst ℝ E3 E3)
+      linarith
+    have hr2 : r ^ 2 ≤ r / 2 := by nlinarith
+    have hw1 : r / 2 ≤ ‖ψ p‖ := by
+      have h3 := norm_sub_norm_le (p.2 - p.1) (ψ p)
+      rw [← hr, norm_sub_rev (p.2 - p.1) (ψ p)] at h3; linarith
+    have hw2 : ‖ψ p‖ ≤ 2 * r := by
+      have := norm_le_insert' (ψ p) (p.2 - p.1); linarith
+    have hw0 : ψ p ≠ 0 := norm_pos_iff.1 (by linarith)
+    have hpP : (p.1, ψ p) ∈ P := (hP _ (ball_subset_ball (hρ₂'.trans hρ'A.le) h1) _
+      (ball_subset_ball (hρ₂'.trans hρ'A.le) h2)).1
+    -- the velocity defect at `(z, w)`
+    have hkv : (p.1, (0 : E3)) ∈ closedBall x₁ ρ' ×ˢ ({0} : Set E3) := ⟨hz', rfl⟩
+    have hdv : dist (p.1, ψ p) (p.1, (0 : E3)) = ‖ψ p‖ := by simp [dist_eq_norm]
+    have hdvl : ‖ψ p‖ ≤ δv := by linarith
+    obtain ⟨hvc, -, hvD, -⟩ := hv _ hkv (p.1, ψ p) (p.1, 0) (by rw [hdv]; exact hdvl)
+      (by simp [hδv.le])
+    rw [(hasFDerivAt_velG_zero hF (hP0 _ hz')).fderiv, sub_zero,
+      show (p.1, ψ p) - (p.1, (0 : E3)) = (0, ψ p) by ext <;> simp, Prod.norm_mk, norm_zero,
+      max_eq_right (norm_nonneg _)] at hvD
+    have hG : HasFDerivAt (velG φ) (fderiv ℝ (velG φ) (p.1, ψ p)) (p.1, ψ p) :=
+      (hvc.differentiableAt (by norm_num)).hasFDerivAt
+    have hvb := hcvb p.1 (ψ p) hpP (hP0 _ hz')
+    -- the normalisation at `Zm ψ p`
+    have hZK : Zm ψ p ∈ Kz := ⟨hz', by
+      change ‖ψ p‖⁻¹ • ψ p ∈ sphere (0 : E3) 1
+      rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm,
+        inv_mul_cancel₀ (norm_ne_zero_iff.2 hw0)]⟩
+    obtain ⟨hUc, -, -, hUb⟩ := hu1 _ hZK (Zm ψ p) (Zm ψ p) (by rw [dist_self]; exact hδu.le)
+      (by rw [dist_self]; exact hδu.le)
+    obtain ⟨hNc, -, -, hNb⟩ := hu2 _ hZK (Zm ψ p) (Zm ψ p) (by rw [dist_self]; exact hδn.le)
+      (by rw [dist_self]; exact hδn.le)
+    have hU' : HasFDerivAt (unitG g) (fderiv ℝ (unitG g) (Zm ψ p)) (Zm ψ p) :=
+      (hUc.differentiableAt (by norm_num)).hasFDerivAt
+    have hN' : HasFDerivAt (nrm g) (fderiv ℝ (nrm g) (Zm ψ p)) (Zm ψ p) :=
+      (hNc.differentiableAt (by norm_num)).hasFDerivAt
+    have hnb : |nrm g (Zm ψ p)| ≤ Mu := by
+      have := hMu3 _ hZK; rw [Real.norm_eq_abs] at this
+      have := le_abs_self Mu3; linarith
+    -- the ratio at `(Am, Am)`
+    have hAR : Am g ψ p ∈ RA := ⟨Zm ψ p, hZK, rfl⟩
+    have hkK : (Am g ψ p, Am g ψ p) ∈ K0 := ⟨_, hAR, rfl⟩
+    obtain ⟨hAU, hAU'⟩ := hRAU _ hAR
+    have hdiagM : ∀ᶠ x in 𝓝 (Am g ψ p), ratioM W (x, x) = ContinuousLinearMap.id ℝ (Vec N) := by
+      have h1 := hU.mem_nhds hAU
+      have h2 : (fun x : E3 × E3 => (x.1, -x.2)) ⁻¹' U ∈ 𝓝 (Am g ψ p) :=
+        (continuous_fst.prodMk continuous_snd.neg).continuousAt.preimage_mem_nhds
+          (hU.mem_nhds hAU')
+      filter_upwards [h1, h2] with x hx hx'
+      exact ratioM_diag (hunit _ hx) (hunit _ hx')
+    have hMd : DifferentiableAt ℝ (ratioM W) (Am g ψ p, Am g ψ p) :=
+      (contDiffAt_ratioM hU hWc hunit hAU hAU hAU' hAU').differentiableAt (by norm_num)
+    have hdiag0 := fderiv_comp_diag_eq_zero hMd hdiagM
+    -- the pointwise bound
+    obtain ⟨hdist, D, hD, hDb⟩ := exists_deriv_bound (W := W) (i := i) (j := j) hr hr0 hr1 hψ hψb
+      hw1 hw2 hMv hcv hMu hMK hG
+      (by linarith [hvD]) hvb hU'
+      (by have := abs_nonneg Mu3; linarith) hN'
+      (by have := abs_nonneg Mu3; linarith) hnb (fun hd => by
+        have hdK : dist (Am g ψ p, Bm g φ ψ p) (Am g ψ p, Am g ψ p) ≤ δK := by
+          rw [dist_eq_norm, Prod.mk_sub_mk, sub_self, Prod.norm_mk, norm_zero,
+            max_eq_right (norm_nonneg _)]
+          calc _ ≤ c1 * r := hd
+            _ ≤ c1 * (2 * ρ₂) := by gcongr
+            _ ≤ c1 * (2 * (δK / (2 * c1))) := by gcongr
+            _ = δK := by field_simp
+        obtain ⟨hMc, -, hMD, hMb⟩ := hk _ hkK _ (Am g ψ p, Am g ψ p) hdK
+          (by rw [dist_self]; exact hδK.le)
+        refine ⟨entryCLM i j ∘L fderiv ℝ (ratioM W) (Am g ψ p, Bm g φ ψ p),
+          entryCLM i j ∘L fderiv ℝ (ratioM W) (Am g ψ p, Am g ψ p), ?_, ?_, ?_, ?_⟩
+        · rw [ratioK_eq]
+          exact (entryCLM i j).hasFDerivAt.comp _
+            ((hMc.differentiableAt (by norm_num)).hasFDerivAt)
+        · rw [← ContinuousLinearMap.comp_sub]
+          refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+          rw [Prod.mk_sub_mk, sub_self, Prod.norm_mk, norm_zero,
+            max_eq_right (norm_nonneg _)] at hMD
+          calc _ ≤ 1 * (MK * ‖Bm g φ ψ p - Am g ψ p‖) :=
+                mul_le_mul (norm_entryCLM_le i j) hMD (norm_nonneg _) zero_le_one
+            _ = _ := one_mul _
+        · refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+          calc _ ≤ 1 * MK := mul_le_mul (norm_entryCLM_le i j) hMb (norm_nonneg _) zero_le_one
+            _ = MK := one_mul _
+        · rw [ContinuousLinearMap.comp_assoc, hdiag0, ContinuousLinearMap.comp_zero])
+    -- the ratio at `(Am, Bm)`
+    have hdK : dist (Am g ψ p, Bm g φ ψ p) (Am g ψ p, Am g ψ p) ≤ δK := by
+      rw [dist_eq_norm, Prod.mk_sub_mk, sub_self, Prod.norm_mk, norm_zero,
+        max_eq_right (norm_nonneg _)]
+      calc _ ≤ c1 * r := hdist
+        _ ≤ c1 * (2 * ρ₂) := by gcongr
+        _ ≤ c1 * (2 * (δK / (2 * c1))) := by gcongr
+        _ = δK := by field_simp
+    obtain ⟨hMc, hML, -, -⟩ := hk _ hkK _ (Am g ψ p, Am g ψ p) hdK
+      (by rw [dist_self]; exact hδK.le)
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · have ho : IsOpen {x : E3 × E3 | x.1 ≠ x.2} := isOpen_ne_fun continuous_fst continuous_snd
+      filter_upwards [ho.mem_nhds hne12] with x hx using entry_wRatio_eq W i j hx
+    · have hn : ContDiffAt ℝ 1 (fun x => ‖ψ x‖⁻¹) p :=
+        ((contDiffAt_norm ℝ hw0).comp p hψc).inv (norm_ne_zero_iff.2 hw0)
+      have hZc : ContDiffAt ℝ 1 (Zm ψ) p := contDiffAt_fst.prodMk (hn.smul hψc)
+      have hHc : ContDiffAt ℝ 1 (Hm φ ψ) p :=
+        hn.smul (ContDiffAt.comp (g := velG φ) (f := fun x : E3 × E3 => (x.1, ψ x)) p
+          (hvc.of_le (by norm_num)) (contDiffAt_fst.prodMk hψc))
+      have hUZ : ContDiffAt ℝ 1 (fun x => unitG g (Zm ψ x)) p :=
+        (hUc.of_le (by norm_num)).comp p hZc
+      have hNZ : ContDiffAt ℝ 1 (fun x => nrm g (Zm ψ x)) p :=
+        (hNc.of_le (by norm_num)).comp p hZc
+      have hAc : ContDiffAt ℝ 1 (Am g ψ) p := contDiffAt_fst.prodMk hUZ
+      have hBc : ContDiffAt ℝ 1 (Bm g φ ψ) p := contDiffAt_snd.prodMk (hUZ.add (hNZ.smul hHc))
+      have hM1 := ContDiffAt.comp (g := ratioM W) (f := fun x => (Am g ψ x, Bm g φ ψ x)) p
+        (hMc.of_le (by norm_num)) (hAc.prodMk hBc)
+      exact (entryCLM i j).contDiff.contDiffAt.comp p hM1
+    · have hAA : entryCLM i j (ratioM W (Am g ψ p, Am g ψ p)) = if i = j then 1 else 0 := by
+        rw [entryCLM_apply, ratioM_diag (hunit _ hAU) (hunit _ hAU'), entry_id]
+      have e1 : ratioK W i j (Am g ψ p, Bm g φ ψ p) =
+          entryCLM i j (ratioM W (Am g ψ p, Bm g φ ψ p)) := rfl
+      rw [e1, ← hAA, ← map_sub, ← Real.norm_eq_abs]
+      refine ((entryCLM i j).le_opNorm _).trans ?_
+      rw [Prod.mk_sub_mk, sub_self, Prod.norm_mk, norm_zero,
+        max_eq_right (norm_nonneg _)] at hML
+      calc _ ≤ 1 * (MK * ‖Bm g φ ψ p - Am g ψ p‖) :=
+            mul_le_mul (norm_entryCLM_le i j) hML (norm_nonneg _) zero_le_one
+        _ ≤ 1 * (MK * (c1 * r)) := by gcongr
+        _ = MK * c1 * r := by ring
+        _ ≤ CW * r := by
+            gcongr
+            have : 0 ≤ MK * c1 * (1 + 13 * Mu) + MK * (2 + Mu * (4 * Mv + 29 * cv)) := by
+              positivity
+            linarith
+    · rw [hD.fderiv]
+      refine hDb.trans ?_
+      have : 0 ≤ MK * c1 := by positivity
+      linarith
+  refine ⟨fun p h1 h2 hne => ?_, fun p h1 h2 => ?_, fun p h1 h2 hne => ?_⟩
+  · obtain ⟨hev, hc, -, -⟩ := key p h1 h2 hne
+    exact hc.congr_of_eventuallyEq hev
+  · by_cases hne : p.1 = p.2
+    · have e : wRatio g φ ψ W p = ContinuousLinearMap.id ℝ (Vec N) := by simp [wRatio, hne]
+      rw [e, entry_id, sub_self, abs_zero]
+      positivity
+    · obtain ⟨hev, -, hb, -⟩ := key p h1 h2 hne
+      rw [hev.self_of_nhds]; exact hb
+  · obtain ⟨hev, -, -, hb⟩ := key p h1 h2 hne
+    rw [Filter.EventuallyEq.fderiv_eq hev]; exact hb
 
 end MathlibExt.Analysis.Scattering.ThinCapWRatio3D
