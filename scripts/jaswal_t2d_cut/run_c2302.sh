@@ -1,7 +1,7 @@
 #!/bin/bash
 # run_c2302.sh : field c2302 (Cert2302F, ladders/N23/m2.json) end to end on one machine, restart-proof.
 #   ATL=<atlas-lean checkout at the pinned commit, `lake exe cache get` done>  W=<work dir on local disk>
-#   SAVE=<checkpoint dir on local disk>  BKT=gs://<bucket>/<prefix> (optional)  [STREAMS=3]  bash run_c2302.sh
+#   SAVE=<checkpoint dir on local disk>  BKT=gs://<bucket>/<prefix> (optional)  [STREAMS=3] [SHARDS=1]  bash run_c2302.sh
 # With BKT: SAVE is restored from the bucket at start, saved to it every 30 min (ckpt_c2302.sh loop) and at the end.
 # Rerun the same line after any restart: finished cells are restored from SAVE and skipped, dumps and lake outputs that
 # survived are reused. Every unit of work (one dump chunk, one cell, one lake module) is far under an hour.
@@ -27,16 +27,24 @@ lake build $LP.Ladder.Cut.F23_2.CutTab $LP.Ladder.Cut.F23_2.C000 $LP.Ladder.Cut.
   $LP.T2d.Triples.M2Cut $LP.T2a.FExUpSalted >> $LOG 2>&1 || { say "PREP_BUILD_FAIL"; exit 1; }
 say PREP_OK
 CK=$A/scripts/jaswal_ladder_cut
+SH=${SHARDS:-1}   # drivers per triple type (cell_driver --shard K/N: disjoint cells, same mix of sizes)
+pass_type() {   # one pass of one type over SH shards side by side; $2... = env assignments
+  local T=$1; shift; local tag=$1; shift
+  for ((k=0; k<SH; k++)); do
+    env "$@" python3 -I $CK/cell_driver.py F23_2 $T $( [ $SH -gt 1 ] && echo --shard $k/$SH ) $( [ $tag = big ] && echo --big only ) \
+      >> $W/cells_${T}_${tag}_s$k.log 2>&1 &
+  done; wait
+}
 type_stream() {   # one triple type: dump, normal cells, three-sweep cells, heavy pass
   local T=$1
   bash $CK/dump_driver.sh F23_2 $T 24 >> $W/dump_$T.log 2>&1 || { say "DUMP_FAIL $T"; return 1; }
-  python3 -I $CK/cell_driver.py F23_2 $T >> $W/cells_$T.log 2>&1
-  LCUT_EGROUP=120000000 LCUT_PBUDGET=12000000 LEAN_NUM_THREADS=1 LCUT_CHUNK=60 \
-    python3 -I $CK/cell_driver.py F23_2 $T --big only >> $W/cells_${T}_big.log 2>&1
-  LCUT_HEAVY=1 LCUT_CHUNK=60 python3 -I $CK/cell_driver.py F23_2 $T >> $W/cells_${T}_heavy.log 2>&1
+  pass_type $T normal LCUT_X=0
+  pass_type $T big LCUT_EGROUP=120000000 LCUT_PBUDGET=12000000 LEAN_NUM_THREADS=1 LCUT_CHUNK=60
+  pass_type $T heavy LCUT_HEAVY=1 LCUT_CHUNK=60
   say "STREAM_END $T done=$(ls $W/lcut/cells/F23_2/$T/*.done 2>/dev/null | grep -vc '_\(leaf\|field\)\.done') fail=$(ls $W/lcut/cells/F23_2/$T/*.fail 2>/dev/null | wc -l)"
 }
-# STREAMS=3: the three types side by side (each Lean <= ~14 GB; give each stream 16 GB). STREAMS=1: one after another.
+# STREAMS=3: the three types side by side, each with SHARDS drivers: 3 x SHARDS Lean processes, each <= ~14 GB
+# (give each 16 GB: SHARDS=4 wants a 192 GB box). STREAMS=1: one type after another.
 if [ "$ST" -ge 3 ]; then for T in 000 001 011; do type_stream $T & done; wait
 else for T in 000 001 011; do type_stream $T; done; fi
 # Rows: every cell module present and built (one lake call per cell, so a lost disk never rebuilds two at once)

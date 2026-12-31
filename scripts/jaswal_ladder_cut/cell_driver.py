@@ -17,6 +17,9 @@ ap.add_argument('--only', default=''); ap.add_argument('--limit', type=int, defa
 ap.add_argument('--plant', default='')
 ap.add_argument('--dump', default='')
 ap.add_argument('--big', choices=['skip', 'only'], default='skip')  # 3-sweep (mmm) cells
+# --shard K/N (2026-12-31, for big VMs): list all cells of the dump sorted by (number of sweeps, cid) and take every
+# N-th from position K, so N drivers on one type take disjoint cells with the same mix of sizes; each shard appends to its own tar <F>_<T>_sK.tar, and at start-up every <F>_<T>*.tar is restored.
+ap.add_argument('--shard', default='')
 a = ap.parse_args()
 F, T = a.file, a.typ
 TIDX = {'000': 0, '001': 1, '011': 2, '111': 3}[T]
@@ -28,11 +31,12 @@ os.makedirs(STATE + '/mods', exist_ok=True)
 # project folder or another persistent disk>, every finished cell is appended to <dir>/<F>_<T>.tar (one file per type),
 # and at start-up any cell already in that tar is restored into STATE, so it is skipped.
 SAVE = os.environ.get('LCUT_SAVE', '')
-SAVETAR = '%s/%s_%s.tar' % (SAVE, F, T) if SAVE else ''
+SHK, SHN = (int(x) for x in a.shard.split('/')) if a.shard else (0, 1)
+SAVETAR = ('%s/%s_%s%s.tar' % (SAVE, F, T, '_s%d' % SHK if a.shard else '')) if SAVE else ''
 HLIST = '%s/heavy_%s_%s.txt' % (SAVE or STATE, F, T)
 heavy = set(l.split()[0] for l in open(HLIST)) if os.path.exists(HLIST) else set()
-if SAVETAR and os.path.exists(SAVETAR):
-    subprocess.run(['tar', 'xf', SAVETAR, '-C', STATE, '--skip-old-files'], check=True)
+for _t in (sorted(glob.glob('%s/%s_%s.tar' % (SAVE, F, T)) + glob.glob('%s/%s_%s_s*.tar' % (SAVE, F, T))) if SAVE else []):
+    subprocess.run(['tar', 'xf', _t, '-C', STATE, '--skip-old-files'], check=True)
 # Git save (2026-12-25: the project folder filled up; the per-cell tar appends were its biggest writer). With
 # LCUT_GITSAVE=<a git checkout whose current branch this container may push>, each finished cell's .done and tgz go
 # to <checkout>/cut-cells/<F>_<T>/ as one commit that is pushed BEFORE the cell counts as done; the project folder
@@ -92,6 +96,9 @@ CELLMOD = '%s.Cut.%s.C%s' % (B, DATA, T)
 CELLNS = 'D4Packing.CasePairs.Ladder.Cut.%s.C%s' % (DATA, T)
 # a root(b) file (N22 m5): its CutTab reads the forms (b) (FExRootB)
 ROOTB = 'FExRootB' in open('%s/CutTab.lean' % DIR).read()
+# c241 pole slices (scripts/jaswal_t2d_cut/prep_pole.sh): the CutTab imports T2a.FExPole; each generated cell is
+# rewritten by jaswal_pole/to_pole.py (names only: matchesP, chartFExOKP, cellOK_of_cutPieces(_groups)P)
+POLE = 'T2a.FExPole' in open('%s/CutTab.lean' % DIR).read()
 CEIL = '%s/CeilTab.lean' % DIR if os.path.exists('%s/CeilTab.lean' % DIR) else ''
 # Box-engine precision. N22 m5 (root(b), degree 31 pieces) needs more than the default 48/32 bits: at 48 its margin
 # underflows near a cell edge and the search fails (99,728 fail boxes on T000_00m_j0_c0); at 96/64 it closes in 6,659.
@@ -147,10 +154,16 @@ def cids_in(chunk):
 
 def sha(p): return hashlib.sha256(open(p, 'rb').read()).hexdigest()
 
+SHARD_OF = {}
+if a.shard:
+    _all = sorted({c for ch in glob.glob(DUMP + '/c*.tsv.gz') for c in cids_in(ch)},
+                  key=lambda c: (c.split('_')[1].count('m'), c))
+    SHARD_OF = {c: i % SHN for i, c in enumerate(_all)}
 n = 0
 for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
     for cid in cids_in(chunk):
         if a.only and cid != a.only: continue
+        if a.shard and SHARD_OF[cid] != SHK: continue
         tag = cid + ('_' + a.plant if a.plant else '')
         if os.path.exists('%s/%s.done' % (STATE, tag)) and not a.only: continue
         if not a.only and not a.plant and (cid in heavy) != HEAVY: continue
@@ -189,6 +202,8 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
                 with open(HLIST, 'a') as fh:
                     fh.write('%s boxes=%d fail=%d maxdepth=%d\n' % (cid, st['boxes'], st['fail'], st['maxdepth']))
             continue
+        if POLE:
+            subprocess.run(['python3', '-I', GEN + '/../jaswal_pole/to_pole.py', out], check=True, capture_output=True)
         sd = '%s/split_%s' % (WORK, base); os.makedirs(sd, exist_ok=True)
         for f in glob.glob(sd + '/*.lean'): os.remove(f)
         senv = dict(os.environ)

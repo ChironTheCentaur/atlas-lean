@@ -24,7 +24,7 @@ TABP = [2, 3, 5, 7, 11, 13]
 spare = [p for p in TABP if p != 2 and p not in (3, 5)]  # 7, 11, 13
 head = []
 for u in ub:
-    head.append('(ubar %d).num.natAbs' % len(head) if u.numerator != 1 else str(spare.pop(0)))
+    head.append('(ubar %d).num.natAbs' % len(head) if u.numerator not in (0, 1) else str(spare.pop(0)))  # 0: a pole class (c241)
 rest = [p for p in TABP if p != 2]
 P = head + ['2'] + [str(p) for p in rest if str(p) not in head]
 NAME = 'F%d_%d' % (N, m)
