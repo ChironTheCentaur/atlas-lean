@@ -51,6 +51,7 @@ open MathlibExt.Analysis.Scattering.NonConformalMetricFlowShooting3D (outerShell
 open MathlibExt.Analysis.Scattering.NonlinearPseudolinearizationCollar3D
 open MathlibExt.Analysis.Scattering.NonRadialMetricGeodesicVariation3D (koszulForm)
 open MathlibExt.Analysis.Scattering.LevelNormalField3D
+open MathlibExt.Analysis.Scattering.OuterShellSemigeodesicGauge3D
 open MathlibExt.Analysis.Scattering.LensFirstGauge3D
 open MathlibExt.Analysis.Scattering.LensBoundaryDetermination3D
 open MathlibExt.Analysis.Scattering.LensBoundaryGauge3D
@@ -131,6 +132,7 @@ open MathlibExt.Analysis.Scattering.NonConformalMetricFlowShooting3D (outerShell
 open MathlibExt.Analysis.Scattering.NonlinearPseudolinearizationCollar3D
 open MathlibExt.Analysis.Scattering.NonRadialMetricGeodesicVariation3D (koszulForm)
 open MathlibExt.Analysis.Scattering.LevelNormalField3D
+open MathlibExt.Analysis.Scattering.OuterShellSemigeodesicGauge3D
 open MathlibExt.Analysis.Scattering.LensFirstGauge3D
 open MathlibExt.Analysis.Scattering.LensBoundaryDetermination3D
 open MathlibExt.Analysis.Scattering.LensBoundaryGauge3D
@@ -143,7 +145,8 @@ open MathlibExt.Analysis.Scattering.LensCutoffMetric3D
 
 local notation "E3" => EuclideanSpace ℝ (Fin 3)
 
-/-- Shortcut instances (as in `NonlinearGaugeStep3D`): synthesis on `E3 →L E3 →L ℝ` fails without. -/
+/-- Shortcut instances (as in `NonlinearGaugeStep3D`): synthesis on `E3 →L E3 →L ℝ` fails
+without them. -/
 local instance instNACGBilin3 : NormedAddCommGroup (E3 →L[ℝ] E3 →L[ℝ] ℝ) := inferInstance
 local instance instNSBilin3 : NormedSpace ℝ (E3 →L[ℝ] E3 →L[ℝ] ℝ) := inferInstance
 
@@ -224,12 +227,12 @@ theorem Collar.cutMetric_eq_pull (hC : D.Collar c) {z : E3} (hz : R - c / 4 ≤ 
   simp only [cutMetric, cutoff_eq_one hC.cut_lt h, one_smul]
   abel
 
-set_option synthInstance.maxHeartbeats 400000 in
 theorem Collar.cutMetric_eq_g₁ (hC : D.Collar c) {z : E3} (hz : ‖z‖ ≤ R - 3 * c / 4) :
     D.cutMetric c z = g₁ z := by
   have h : ‖z‖ ^ 2 ≤ (R - 3 * c / 4) ^ 2 := pow_le_pow_left₀ (norm_nonneg z) hz 2
-  simp only [cutMetric, cutoff_eq_zero hC.cut_lt h]
-  rw [zero_smul, add_zero]
+  ext a b
+  simp only [cutMetric, add_apply, smul_apply, sub_apply, smul_eq_mul,
+    cutoff_eq_zero hC.cut_lt h, zero_mul, add_zero]
 
 theorem Collar.eventually_eq_pull (hC : D.Collar c) {z : E3} (hz : R - c / 4 < ‖z‖) :
     D.cutMetric c =ᶠ[𝓝 z] pull D.firstGauge.toFun g₂ := by
@@ -378,8 +381,7 @@ theorem fderiv_fderiv_tangent {p v : E3} (hp : ‖p‖ = R) (hv : inner ℝ p v 
   have hAv : A v = -((‖v‖ ^ 2 / R ^ 2) • p) := by
     rw [hA, rotField_apply, hv, real_inner_self_eq_norm_sq, zero_smul, zero_sub, smul_neg,
       smul_smul, div_eq_inv_mul]
-  simp only [ContinuousLinearMap.coe_sub', ContinuousLinearMap.coe_add', Pi.sub_apply,
-    Pi.add_apply, ContinuousLinearMap.coe_comp', Function.comp_apply,
+  simp only [sub_apply, add_apply, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.flip_apply, hAp, hAv, map_neg, map_smul] at hz
   rw [smul_sub]
   rw [← sub_eq_zero, ← hz]
@@ -444,4 +446,280 @@ theorem Collar.boundaryStrictlyConvex_cutMetric (hC : D.Collar c) (hs₂ : IsSym
   have : 0 < m / R ^ 2 := div_pos hm hR2
   nlinarith
 
+
+/-! ## W3c: short lens data for the cut-off metric -/
+
+omit hg₁ hg₂ in
+/-- `Φ = E₁ ∘ E₂⁻¹`, the local inverse of `ψ₀` near `S_R`. -/
+def invGauge (x : E3) : E3 := D.e₁ (D.e₂.symm x)
+
+omit hg₁ hg₂ in
+/-- Where `Φ` is defined: `E₂⁻¹ x` lies in the source of `E₁`. -/
+def invDom : Set E3 := D.e₂.target ∩ D.e₂.symm ⁻¹' D.e₁.source
+
+omit hg₁ hg₂ in
+/-- Where moreover `Φ` lands in the region `‖·‖ > R - c/4` (`cutMetric = ψ₀^* g₂` there). -/
+def invGood (c : ℝ) : Set E3 := D.invDom ∩ D.invGauge ⁻¹' {x | R - c / 4 < ‖x‖}
+
+omit hg₁ hg₂ in
+theorem isOpen_invDom : IsOpen D.invDom := D.e₂.isOpen_inter_preimage_symm D.e₁.open_source
+
+omit hg₁ hg₂ in
+theorem continuousOn_invGauge : ContinuousOn D.invGauge D.invDom :=
+  D.e₁.continuousOn.comp (D.e₂.continuousOn_symm.mono inter_subset_left) fun _ hx => hx.2
+
+omit hg₁ hg₂ in
+theorem isOpen_invGood : IsOpen (D.invGood c) :=
+  D.continuousOn_invGauge.isOpen_inter_preimage D.isOpen_invDom
+    (isOpen_lt continuous_const continuous_norm)
+
+omit hg₁ hg₂ in
+theorem invGauge_sphere {p : E3} (hp : ‖p‖ = R) : D.invGauge p = p := by
+  simp only [invGauge, D.e₂_symm_sphere hp, D.e₁_sphere hp]
+
+omit hg₁ hg₂ in
+theorem Collar.sphere_mem_invGood (hC : D.Collar c) {p : E3} (hp : ‖p‖ = R) :
+    p ∈ D.invGood c := by
+  refine ⟨⟨D.sphere_mem_target₂ hp, ?_⟩, ?_⟩
+  · show D.e₂.symm p ∈ D.e₁.source
+    rw [D.e₂_symm_sphere hp]; exact D.sphere_mem_source₁ hp
+  · show R - c / 4 < ‖D.invGauge p‖
+    rw [D.invGauge_sphere hp, hp]; linarith [hC.pos]
+
+omit hg₁ hg₂ in
+theorem invGauge_mem_src {x : E3} (hx : x ∈ D.invDom) : D.invGauge x ∈ D.firstGauge.source := by
+  refine ⟨D.e₁.map_source hx.2, ?_⟩
+  show D.e₁.symm (D.e₁ (D.e₂.symm x)) ∈ annulus R D.η₂
+  rw [D.e₁.left_inv hx.2, ← D.e₂_source]; exact D.e₂.map_target hx.1
+
+omit hg₁ hg₂ in
+theorem firstGauge_invGauge {x : E3} (hx : x ∈ D.invDom) :
+    D.firstGauge.toFun (D.invGauge x) = x := by
+  have hs : D.e₂.symm x ∈ D.e₂.source := D.e₂.map_target hx.1
+  show D.E₂ (D.e₁.symm (D.e₁ (D.e₂.symm x))) = x
+  rw [D.e₁.left_inv hx.2, ← D.e₂_eq' hs]; exact D.e₂.right_inv hx.1
+
+omit hg₁ hg₂ in
+theorem leftInv_invGauge {x : E3} (hx : x ∈ D.invDom) :
+    D.firstGauge.toFun ∘ D.invGauge =ᶠ[𝓝 x] id := by
+  filter_upwards [D.isOpen_invDom.mem_nhds hx] with y hy
+  exact D.firstGauge_invGauge hy
+
+omit hg₁ hg₂ in
+theorem contDiffAt_invGauge {x : E3} (hx : x ∈ D.invDom) : ContDiffAt ℝ ∞ D.invGauge x :=
+  (D.e₁_smooth.comp (D.e₂_symm_smooth.mono inter_subset_left) fun _ hy => hy.2).contDiffAt
+    (D.isOpen_invDom.mem_nhds hx)
+
+omit hg₁ hg₂ in
+theorem fderiv_firstGauge_invGauge {x : E3} (hx : x ∈ D.invDom) (u : E3) :
+    fderiv ℝ D.firstGauge.toFun (D.invGauge x) (fderiv ℝ D.invGauge x u) = u :=
+  fderiv_leftInverse_apply ((D.contDiffAt_invGauge hx).differentiableAt (by simp))
+    (D.firstGauge.differentiableAt (D.invGauge_mem_src hx)) (D.leftInv_invGauge hx) u
+
+omit hg₁ hg₂ in
+theorem surj_fderiv_invGauge {x : E3} (hx : x ∈ D.invDom) (w : E3) :
+    ∃ u, fderiv ℝ D.invGauge x u = w :=
+  surj_of_injective (injective_fderiv_of_leftInverse
+    ((D.contDiffAt_invGauge hx).differentiableAt (by simp))
+    (D.firstGauge.differentiableAt (D.invGauge_mem_src hx)) (D.leftInv_invGauge hx)) w
+
+omit hg₁ hg₂ in
+theorem norm_invGauge_le {x : E3} (hx : x ∈ D.invDom) (hxR : ‖x‖ ≤ R) :
+    ‖D.invGauge x‖ ≤ R := by
+  have h1 := D.norm_e₂_symm_le hx.1 hxR
+  have h2 : D.e₂.symm x ∈ annulus R D.η₁ := by rw [← D.e₁_source]; exact hx.2
+  show ‖D.e₁ (D.e₂.symm x)‖ ≤ R
+  rw [D.e₁_eq' hx.2]; exact D.norm_E₁_le h2 h1
+
+omit hg₁ hg₂ in
+/-- `Φ^* cutMetric = g₂` where `Φ` lands in the region `cutMetric = ψ₀^* g₂`. -/
+theorem Collar.pull_invGauge_cutMetric (hC : D.Collar c) {x : E3} (hx : x ∈ D.invGood c) :
+    pull D.invGauge (D.cutMetric c) x = g₂ x := by
+  have hd := hx.1
+  have hG : D.cutMetric c (D.invGauge x) = pull D.firstGauge.toFun g₂ (D.invGauge x) :=
+    hC.cutMetric_eq_pull (le_of_lt hx.2)
+  ext u w
+  rw [pull_apply, hG, pull_apply, D.fderiv_firstGauge_invGauge hd,
+    D.fderiv_firstGauge_invGauge hd, D.firstGauge_invGauge hd]
+
+omit hg₁ hg₂ in
+theorem Collar.eventually_g₂_eq (hC : D.Collar c) {x : E3} (hx : x ∈ D.invGood c) :
+    g₂ =ᶠ[𝓝 x] pull D.invGauge (D.cutMetric c) := by
+  filter_upwards [D.isOpen_invGood.mem_nhds hx] with y hy
+  exact (hC.pull_invGauge_cutMetric hy).symm
+
+omit hg₁ hg₂ in
+/-- Tangential covectors at `S_R`: `cutMetric(p)(DΦ u, w) = g₂(p)(u, w)` for `w ⊥ p`. -/
+theorem Collar.cutMetric_invGauge_covector (hC : D.Collar c) {p : E3} (hp : ‖p‖ = R)
+    (u w : E3) (hw : inner ℝ w p = 0) :
+    D.cutMetric c p (fderiv ℝ D.invGauge p u) w = g₂ p u w := by
+  have hd : p ∈ D.invDom := (hC.sphere_mem_invGood hp).1
+  rw [hC.cutMetric_eq_pull (by rw [hp]; linarith [hC.pos]), pull_apply]
+  have h1 := D.fderiv_firstGauge_invGauge hd u
+  rw [D.invGauge_sphere hp] at h1
+  rw [h1, D.fderiv_firstGauge_tangent hp (by rw [real_inner_comm]; exact hw), D.firstGauge_fix hp]
+
+/-- **W3c: short lens data for the cut-off metric.** From the covector lens relation of `g₁`
+and `g₂`: for chords of time `2T < 2T₀` the `g₂`-partner `η` stays in a collar where
+`Φ = E₁ ∘ E₂⁻¹` inverts `ψ₀`, and `Φ ∘ η` is a unit `cutMetric`-geodesic of the ball
+(`comp_local`) with the same ends and tangential covectors. -/
+theorem Collar.sameLensCovectorShort_cutMetric (hC : D.Collar c) (hs₁ : IsSymmForm g₁)
+    (hs₂ : IsSymmForm g₂) {Dg₁ Dg₂ : DForm3D} (hD₂ : IsDerivField g₂ Dg₂) {c₂ M₂ r₀ : ℝ}
+    (hc₂ : CoerciveOnBall g₂ c₂ R) (hM₂ : DerivBoundOnBall Dg₂ M₂ R)
+    (hlens : SameLensCovector g₁ g₂ Dg₁ Dg₂ r₀ R) :
+    ∃ T₀ : ℝ, 0 < T₀ ∧ SameLensCovectorShort g₁ (D.cutMetric c) Dg₁ (D.cutDeriv c) r₀ R T₀ := by
+  obtain ⟨c', hc', -, hsub⟩ := exists_collar_subset D.isOpen_invGood D.R_pos
+    fun p hp => hC.sphere_mem_invGood (by simpa using hp)
+  set L := 1 / c₂ + 1 with hLdef
+  have hc₂0 : 0 < 1 / c₂ := by have := hc₂.1; positivity
+  have hL : 0 < L := by linarith
+  refine ⟨c' / (2 * L), by positivity, ?_⟩
+  intro γ γ' γ'' T hT hγ h0 h1
+  obtain ⟨η, η', η'', hη, e0, e1, cv0, cv1⟩ := hlens γ γ' γ'' T hγ h0 h1
+  have hsp : ∀ t ∈ Icc (-T) T, ‖η' t‖ ≤ L := fun t ht => by
+    have := (unit_geod_bounds hη hc₂ hM₂ ht).1
+    nlinarith [sq_nonneg (‖η' t‖ - 1), norm_nonneg (η' t)]
+  have hdist : ∀ t ∈ Icc (-T) T, ‖η t - η (-T)‖ ≤ L * (t - -T) :=
+    norm_image_sub_le_of_norm_deriv_le_segment' hη.hasDeriv_γ
+      fun t ht => hsp t (Ico_subset_Icc_self ht)
+  have hin : ∀ t ∈ Icc (-T) T, η t ∈ D.invGood c := fun t ht => by
+    apply hsub
+    have hηR : ‖η t‖ ≤ R := (hη.in_shell t ht).2
+    have h0' : ‖η (-T)‖ = R := by rw [← e0]; exact h0
+    have hd := hdist t ht
+    have hsmall : L * (t - -T) < c' := by
+      have h2 : t - -T ≤ 2 * T := by linarith [ht.2]
+      calc L * (t - -T) ≤ L * (2 * T) := by gcongr
+        _ < L * (2 * (c' / (2 * L))) := by gcongr
+        _ = c' := by field_simp
+    have := norm_sub_norm_le (η (-T)) (η t)
+    rw [norm_sub_rev] at this
+    exact ⟨by linarith, hηR⟩
+  have hdom : ∀ t ∈ Icc (-T) T, D.invGauge (η t) ∈ D.cutDomain c := fun t ht =>
+    Or.inl (D.invGauge_mem_src (hin t ht).1)
+  have hgeo := IsUnitShellGeodesic3D.comp_local hη (φ := D.invGauge) (M := D.cutMetric c)
+    (DM := D.cutDeriv c)
+    (r₀' := 0) (R' := R)
+    (fun t ht => (D.contDiffAt_invGauge (hin t ht).1).of_le (by simp))
+    (fun t ht => ((hC.contDiffOn_cutMetric hg₁ hg₂).contDiffAt
+      (isOpen_cutDomain.mem_nhds (hdom t ht))).differentiableAt (by simp))
+    (fun t ht a b => hC.hasFDerivAt_cutMetric hg₁ hg₂ (hdom t ht) a b)
+    (fun t _ a b => hD₂ (η t) a b)
+    (fun t ht => hC.eventually_g₂_eq (hin t ht))
+    (isSymmForm_cutMetric hs₁ hs₂)
+    (fun t ht => D.surj_fderiv_invGauge (hin t ht).1)
+    (fun t ht => ⟨norm_nonneg _, D.norm_invGauge_le (hin t ht).1 (hη.in_shell t ht).2⟩)
+  refine ⟨_, _, _, hgeo, ?_, ?_, ?_, ?_⟩
+  · simp only [Function.comp_apply, ← e0, D.invGauge_sphere h0]
+  · simp only [Function.comp_apply, ← e1, D.invGauge_sphere h1]
+  · intro w hw
+    rw [cv0 w hw, Function.comp_apply, ← e0, D.invGauge_sphere h0,
+      hC.cutMetric_invGauge_covector h0 _ w hw]
+  · intro w hw
+    rw [cv1 w hw, Function.comp_apply, ← e1, D.invGauge_sphere h1,
+      hC.cutMetric_invGauge_covector h1 _ w hw]
+
+/-! ## W4: the normal field `N₁ = normalField g₁ R` near `S_R` -/
+
+omit hg₁ hg₂ in
+/-- `N₁` is smooth on an open set containing `S_R`. -/
+theorem exists_contDiffOn_normalField (Dd : GaugeData g₁ g₂ R) :
+    ∃ U₁ : Set E3, IsOpen U₁ ∧ sphere (0 : E3) R ⊆ U₁ ∧
+    ContDiffOn ℝ ∞ (normalField g₁ R) U₁ := by
+  obtain ⟨ε, hε, hspec⟩ := normalField_spec Dd.goodInverse
+  refine ⟨annulus R ε ∩ Dd.e₁.target, (isOpen_annulus R ε).inter Dd.e₁.open_target, fun p hp =>
+    ⟨mem_annulus_of_sphere (R := R) hε (by simpa using hp),
+      Dd.sphere_mem_target₁ (by simpa using hp)⟩,
+    ?_⟩
+  have hF : ContDiffOn ℝ ∞ (fieldOf g₁ R Dd.ρ₁ Dd.V₁ Dd.e₁) Dd.e₁.target := by
+    intro x hx
+    apply ContDiffAt.contDiffWithinAt
+    have hy : Dd.e₁.symm x ∈ annulus R Dd.η₁ := Dd.symm_mem_source₁ hx
+    have hy0 : Dd.e₁.symm x ≠ 0 := ne_zero_of_mem_annulus (Dd.tube₁.le.trans Dd.set₁.ρ_lt.le) hy
+    have hσ : ContDiffAt ℝ ∞ Dd.e₁.symm x :=
+      Dd.e₁_symm_smooth.contDiffAt (Dd.e₁.open_target.mem_nhds hx)
+    have hDE : ContDiffAt ℝ ∞ (fderiv ℝ Dd.E₁) (Dd.e₁.symm x) :=
+      (Dd.tube₁.contDiffOn.fderiv_of_isOpen (isOpen_annulus R Dd.η₁) (by simp)).contDiffAt
+        ((isOpen_annulus R Dd.η₁).mem_nhds hy)
+    have hn : ContDiffAt ℝ ∞ (fun y : E3 => ‖y‖⁻¹ • y) (Dd.e₁.symm x) :=
+      ((contDiffAt_norm ℝ hy0).inv (norm_ne_zero_iff.2 hy0)).smul contDiffAt_id
+    show ContDiffAt ℝ ∞ (fun x => fderiv ℝ Dd.E₁ (Dd.e₁.symm x) (‖Dd.e₁.symm x‖⁻¹ • Dd.e₁.symm x)) x
+    exact (hDE.comp x hσ).clm_apply (hn.comp x hσ)
+  exact (hF.mono inter_subset_right).congr fun z hz => (hspec z hz.1).2.2.1
+
+omit hg₁ hg₂ in
+/-- `N₁` is transversal to `S_R`: on `S_R` it is `-ν₁`. -/
+theorem inner_normalField_ne (Dd : GaugeData g₁ g₂ R) {p : E3} (hp : ‖p‖ = R) :
+    inner ℝ (normalField g₁ R p) p ≠ 0 := by
+  obtain ⟨ε, hε, hspec⟩ := normalField_spec Dd.goodInverse
+  have hpA : p ∈ annulus R ε := mem_annulus_of_sphere (R := R) hε hp
+  rw [(hspec p hpA).2.2.1]
+  show inner ℝ (fderiv ℝ Dd.E₁ (Dd.e₁.symm p) (‖Dd.e₁.symm p‖⁻¹ • Dd.e₁.symm p)) p ≠ 0
+  have hR := Dd.R_pos
+  rw [Dd.e₁_symm_sphere hp, hp, map_smul, Dd.fderiv_E₁_sphere hp, sphereDeriv_radial hp hR,
+    real_inner_smul_left, inner_neg_left, real_inner_smul_left]
+  obtain ⟨c₁, hc₁, hlo₁, hs₁⟩ := Dd.coercive₁ hp
+  have hin := inwardUnitMetricNormal3D_inward hc₁ hs₁ hlo₁ (Dd.p_ne_zero hp)
+  have e : R⁻¹ * -(R * inner ℝ (inwardUnitMetricNormal3D g₁ p) p) =
+      -inner ℝ (inwardUnitMetricNormal3D g₁ p) p := by field_simp
+  rw [e]; exact neg_ne_zero.2 hin.ne
+
 end MathlibExt.Analysis.Scattering.LensFirstGauge3D.GaugeData
+
+namespace MathlibExt.Analysis.Scattering.LensCutoffMetric3D
+
+open MathlibExt.Analysis.Scattering.NonlinearBoundaryRigiditySkeleton3D
+open MathlibExt.Analysis.Scattering.NonlinearPseudolinearizationCollar3D (Form3D)
+open MathlibExt.Analysis.Scattering.LevelNormalField3D (normalField)
+open MathlibExt.Analysis.Scattering.LensFirstGauge3D
+open MathlibExt.Analysis.Scattering.LensBoundaryDetermination3D
+open MathlibExt.Analysis.Scattering.LensBoundaryGauge3D
+open MathlibExt.Analysis.Scattering.LensJetFlat3D (jetsFromLens)
+open MathlibExt.Analysis.Scattering.ShortBoundaryChords3D (shortChords_of_convex)
+
+local notation "E3" => EuclideanSpace ℝ (Fin 3)
+
+/-- **W4: the skeleton field `boundary_gauge`.** From the hypotheses of the end theorem, the first
+gauge `ψ₀ = E₂ ∘ E₁⁻¹` is a good first gauge: it fixes `S_R`, `ψ₀^* g₂ = g₁` on `S_R`, and the
+carried metric is `C^∞` near `S_R` (all jets of `ψ₀^* g₂` on `S_R` are those of `g₁`). -/
+theorem boundary_gauge_of_pairHyp {g₁ g₂ : Form3D} {Dg₁ Dg₂ : DForm3D} {r₀ R : ℝ}
+    (H : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R) : ∃ ψ₀ : ShellEmbedding R R, GoodFirstGauge g₁ g₂ ψ₀ := by
+  have hR : 0 < R := H.pos.trans H.lt
+  obtain ⟨D⟩ := exists_gaugeData_of_metric hR H.smooth₁ H.metric₁ H.smooth₂ H.metric₂
+  obtain ⟨c, hC⟩ := D.exists_collar
+  have htan := tangential_of_pairHyp H
+  obtain ⟨c₁, hc₁⟩ := exists_coerciveOnBall H.smooth₁.continuous H.metric₁
+  obtain ⟨c₂, hc₂⟩ := exists_coerciveOnBall H.smooth₂.continuous H.metric₂
+  obtain ⟨M₂, hM₂⟩ := exists_derivBoundOnBall (R := R) (H.smooth₂.of_le (by simp)) H.deriv₂
+  obtain ⟨cG, hcG⟩ := hC.exists_coerciveOnBall_cutMetric H.smooth₁ H.smooth₂ H.metric₁ H.metric₂
+  obtain ⟨U₁, hU₁, hSU₁, hN₁⟩ := D.exists_contDiffOn_normalField
+  have hsc : ShortChords g₁ Dg₁ r₀ R :=
+    shortChords_of_convex H.lt hR H.smooth₁ H.metric₁ H.deriv₁ H.convex₁
+  have hGs := hC.contDiffOn_cutMetric H.smooth₁ H.smooth₂
+  have hjets := jetsFromLens (N₁ := normalField g₁ R) hsc c₁ H.smooth₁ H.metric₁.1 hc₁ H.convex₁
+    H.deriv₁ H.lt U₁ hU₁ hSU₁ hN₁ (fun p hp => D.inner_normalField_ne hp)
+    (D.cutMetric c) (D.cutDeriv c) cG (c / 4) (D.cutDomain c) (by linarith [hC.pos])
+    GaugeData.isOpen_cutDomain hC.closedBall_subset hGs
+    (GaugeData.isSymmForm_cutMetric H.metric₁.1 H.metric₂.1) hcG
+    (fun x hx a b => hC.hasFDerivAt_cutMetric H.smooth₁ H.smooth₂ hx a b)
+    hC.normalGauged_cutMetric (fun z hz => hC.cutMetric_sphere htan hz)
+    (hC.boundaryStrictlyConvex_cutMetric H.smooth₁ H.smooth₂ H.metric₂.1 H.deriv₂ H.convex₂)
+    (hC.sameLensCovectorShort_cutMetric H.smooth₁ H.smooth₂ H.metric₁.1 H.metric₂.1 H.deriv₂
+      hc₂ hM₂ (sameLensCovector_of_relation H.lens))
+  have hglue := MathlibExt.Analysis.Calculus.FlatGlue.contDiff_glue_norm_le
+    GaugeData.isOpen_cutDomain hC.closedBall_subset hGs
+    H.smooth₁ hjets
+  refine ⟨D.firstGauge, fun z hz => D.firstGauge_fix hz,
+    ⟨D.firstGauge.source ∩ {z | R - c / 4 < ‖z‖},
+      D.firstGauge.isOpen_source.inter (isOpen_lt continuous_const continuous_norm),
+      fun z hz => ⟨D.sphere_subset_src (by simpa using hz), ?_⟩,
+      hglue.contDiffOn.congr fun z hz => ?_⟩,
+    fun z hz => D.pull_firstGauge_eq htan hz⟩
+  · have hz' : ‖z‖ = R := by simpa using hz
+    show R - c / 4 < ‖z‖
+    rw [hz']; linarith [hC.pos]
+  · split_ifs with hzR
+    · rw [carried_eq_pull _ hz.1 hzR, hC.cutMetric_eq_pull (le_of_lt hz.2)]
+    · exact carried_eq_of_lt _ (not_le.1 hzR)
+
+end MathlibExt.Analysis.Scattering.LensCutoffMetric3D
