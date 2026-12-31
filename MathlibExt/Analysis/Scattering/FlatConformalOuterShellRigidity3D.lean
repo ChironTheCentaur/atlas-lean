@@ -58,7 +58,16 @@ wires it through #1641's `v6` and `v7`.
 
 ## References
 
-No mathematical novelty is claimed.
+No mathematical novelty is claimed. The theorem is the Euclidean, three-dimensional case of
+Stefanov–Uhlmann–Vasy's global lens rigidity in a conformal class under a strictly convex foliation
+(2016, Theorem 1.2), here with the foliation by spheres and only the chords that stay in the shell.
+Uniqueness of a conformal factor from boundary data goes back to Mukhometov and to Croke (for
+simple metrics, with all chords); the radial case to Herglotz and Wiechert–Zoeppritz.
+
+* R. G. Mukhometov, *On a problem of reconstructing Riemannian metrics*, Siberian Math. J. 22
+  (1981), 420–433.
+* C. B. Croke, *Rigidity and the distance between boundary points*, J. Differential Geom. 33
+  (1991), 445–464.
 
 * G. Uhlmann, A. Vasy, *The inverse problem for the local geodesic ray transform*,
   Invent. Math. 205 (2016), 83–120.
