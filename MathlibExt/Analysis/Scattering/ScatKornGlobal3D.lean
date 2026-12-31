@@ -271,15 +271,12 @@ theorem frob_frameD_smul_le {φ : E3 → ℝ} (hφ : ContDiff ℝ 1 φ) {v : E3 
 /-! ### The sum over boxes -/
 
 open Classical in
-/-- **Korn's inequality summed over boxes (rung 3c-glob).** Let `φⱼ` (`j ∈ s`) be `C²` cutoffs
-with `Σⱼ φⱼ² = 1` on `supp v`, frame derivatives `|Vᵢ φⱼ| ≤ B`, and at most `N` of the supports
-`tsupport φⱼ` through any point. If every box `tsupport φⱼ ∩ supp v` satisfies the hypotheses of
-`scat_korn_box` with the same `κ, Φ, G, ρmin, ρmax` (the frozen frame `aⱼ` may change with `j`),
-then with `C = 36 ρmax/ρmin` and `K = 9 (Φ + 3G)²`,
-`∫ ρ |∇_V v|² ≤ 4C ∫ ρ |dsF v|² + (2C (K + 6NB²) + 6NB²) ∫ ρ |v|²`.
-The partition commutator `Vᵢ(φⱼ) vₖ` goes into the `|v|` term, linearly in `N`. -/
-theorem scat_korn_glob {ι : Type*} (s : Finset ι) (φ : ι → E3 → ℝ) (a : ι → Fin 3 → E3)
-    (θ : ι → Fin 3 → (E3 →L[ℝ] ℝ)) {κ Φ G ρmin ρmax B F r : ℝ} {N : ℕ}
+/-- **Korn's inequality summed over boxes, per-box weight bounds.** As `scat_korn_glob`, but the
+weight bounds are per box: on `tsupport φⱼ ∩ supp v`, `ρloⱼ ≤ ρ ≤ Λ ρloⱼ`. With `C = 36 Λ`,
+`∫ ρ |∇_V v|² ≤ 4C ∫ ρ |dsF v|² + (2C (K + 6NB²) + 6NB²) ∫ ρ |v|²`. Only the ratio `Λ` enters, so
+the constant does not see how far apart the boxes are in `x`. -/
+theorem scat_korn_glob_loc {ι : Type*} (s : Finset ι) (φ : ι → E3 → ℝ) (a : ι → Fin 3 → E3)
+    (θ : ι → Fin 3 → (E3 →L[ℝ] ℝ)) (ρlo : ι → ℝ) {κ Φ G Λ B F r : ℝ} {N : ℕ}
     {v : E3 → Vec3C} (hv : ContDiff ℝ 2 v) (hvc : HasCompactSupport v)
     (hvr : tsupport v ⊆ ch.region)
     (hφ : ∀ j ∈ s, ContDiff ℝ 2 (φ j))
@@ -292,17 +289,18 @@ theorem scat_korn_glob {ι : Type*} (s : Finset ι) (φ : ι → E3 → ℝ) (a 
     (hη : 9 * κ ^ 2 ≤ 1 / 8)
     (hΦ : ∀ z ∈ tsupport v, ∀ i, |fderiv ℝ (fun y => F / ch.x y) z (ch.frame z i)| ≤ Φ)
     (hG : ∀ z ∈ tsupport v, ∀ k i j, |ch.Γs z k i j| ≤ G)
-    (hρ0 : 0 < ρmin) (hρle : ρmin ≤ ρmax)
-    (hρ : ∀ z ∈ tsupport v, ρmin ≤ ch.weight r z ∧ ch.weight r z ≤ ρmax) :
+    (hΛ : 0 ≤ Λ) (hρlo : ∀ j ∈ s, 0 < ρlo j)
+    (hρ : ∀ j ∈ s, ∀ z ∈ tsupport (φ j) ∩ tsupport v,
+      ρlo j ≤ ch.weight r z ∧ ch.weight r z ≤ Λ * ρlo j) :
     ∫ z, ch.weight r z * frob (ch.frameD v z) ≤
-      4 * (36 * (ρmax / ρmin)) * (∫ z, ch.weight r z * ‖ch.dsF F v z‖ ^ 2) +
-      (2 * (36 * (ρmax / ρmin)) * (9 * (Φ + 3 * G) ^ 2 + 6 * N * B ^ 2) + 6 * N * B ^ 2) *
+      4 * (36 * Λ) * (∫ z, ch.weight r z * ‖ch.dsF F v z‖ ^ 2) +
+      (2 * (36 * Λ) * (9 * (Φ + 3 * G) ^ 2 + 6 * N * B ^ 2) + 6 * N * B ^ 2) *
         ∫ z, ch.weight r z * ‖v z‖ ^ 2 := by
   set ρ := ch.weight r
-  set C := 36 * (ρmax / ρmin) with hC
+  set C := 36 * Λ with hC
   set K := 9 * (Φ + 3 * G) ^ 2 with hK
   set u : ι → E3 → Vec3C := fun j y => φ j y • v y with hu
-  have hC0 : 0 ≤ C := by have : 0 < ρmax := hρ0.trans_le hρle; positivity
+  have hC0 : 0 ≤ C := by positivity
   have hK0 : 0 ≤ K := by positivity
   have hNB : 0 ≤ 6 * (N : ℝ) * B ^ 2 := by positivity
   have hv1 : ContDiff ℝ 1 v := hv.of_le (by norm_num)
@@ -314,7 +312,8 @@ theorem scat_korn_glob {ι : Type*} (s : Finset ι) (φ : ι → E3 → ℝ) (a 
     subset_inter (tsupport_smul_subset_left _ _) (tsupport_smul_subset_right _ _)
   have hur : ∀ j, tsupport (u j) ⊆ ch.region := fun j =>
     (hus j).trans (inter_subset_right.trans hvr)
-  have hρz : ∀ z ∈ tsupport v, 0 ≤ ρ z := fun z hz => hρ0.le.trans (hρ z hz).1
+  have hρz : ∀ z ∈ tsupport v, 0 ≤ ρ z := fun z hz =>
+    Real.rpow_nonneg (ch.x_pos z (hvr hz)).le _
   have hvz : ∀ z ∉ tsupport v, v z = 0 := fun z hz => image_eq_zero_of_notMem_tsupport hz
   have huz : ∀ j, ∀ z ∉ tsupport v, z ∉ tsupport (u j) := fun j z hz h => hz ((hus j h).2)
   have hcount : ∀ z (c : ℝ), 0 ≤ c →
@@ -324,10 +323,11 @@ theorem scat_korn_glob {ι : Type*} (s : Finset ι) (φ : ι → E3 → ℝ) (a 
     exact mul_le_mul_of_nonneg_right (by exact_mod_cast hN z) hc
   -- Korn on each box
   have hkorn : ∀ j ∈ s, ∫ z, ρ z * frob (ch.frameD (u j) z) ≤
-      C * ((∫ z, ρ z * ‖ch.dsF F (u j) z‖ ^ 2) + K * ∫ z, ρ z * ‖u j z‖ ^ 2) := fun j hj =>
-    scat_korn_box ch (S := tsupport (φ j) ∩ tsupport v) (inter_subset_right.trans hvr)
-      (hspan j hj) (hfr j hj) hη (fun z hz => hΦ z hz.2) (fun z hz => hG z hz.2) hρ0
-      (fun z hz => hρ z hz.2) (hu2 j hj) (huc j) (hus j)
+      C * ((∫ z, ρ z * ‖ch.dsF F (u j) z‖ ^ 2) + K * ∫ z, ρ z * ‖u j z‖ ^ 2) := fun j hj => by
+    have h := scat_korn_box ch (S := tsupport (φ j) ∩ tsupport v) (inter_subset_right.trans hvr)
+      (hspan j hj) (hfr j hj) hη (fun z hz => hΦ z hz.2) (fun z hz => hG z hz.2) (hρlo j hj)
+      (hρ j hj) (hu2 j hj) (huc j) (hus j)
+    rwa [mul_div_assoc, div_self (hρlo j hj).ne', mul_one] at h
   -- integrability
   have iF : ∀ j ∈ s, Integrable fun z => ρ z * frob (ch.frameD (u j) z) := fun j hj =>
     integrable_frameD ch r (hu1 j hj) (huc j) (hur j)
@@ -426,6 +426,38 @@ theorem scat_korn_glob {ι : Type*} (s : Finset ι) (φ : ι → E3 → ℝ) (a 
         ∫ z, ρ z * ‖v z‖ ^ 2) + K * ∫ z, ρ z * ‖v z‖ ^ 2)) +
           6 * N * B ^ 2 * ∫ z, ρ z * ‖v z‖ ^ 2 := by linarith
     _ = _ := by ring
+
+open Classical in
+/-- **Korn's inequality summed over boxes (rung 3c-glob).** Let `φⱼ` (`j ∈ s`) be `C²` cutoffs
+with `Σⱼ φⱼ² = 1` on `supp v`, frame derivatives `|Vᵢ φⱼ| ≤ B`, and at most `N` of the supports
+`tsupport φⱼ` through any point. If every box `tsupport φⱼ ∩ supp v` satisfies the hypotheses of
+`scat_korn_box` with the same `κ, Φ, G, ρmin, ρmax` (the frozen frame `aⱼ` may change with `j`),
+then with `C = 36 ρmax/ρmin` and `K = 9 (Φ + 3G)²`,
+`∫ ρ |∇_V v|² ≤ 4C ∫ ρ |dsF v|² + (2C (K + 6NB²) + 6NB²) ∫ ρ |v|²`.
+The partition commutator `Vᵢ(φⱼ) vₖ` goes into the `|v|` term, linearly in `N`. -/
+theorem scat_korn_glob {ι : Type*} (s : Finset ι) (φ : ι → E3 → ℝ) (a : ι → Fin 3 → E3)
+    (θ : ι → Fin 3 → (E3 →L[ℝ] ℝ)) {κ Φ G ρmin ρmax B F r : ℝ} {N : ℕ}
+    {v : E3 → Vec3C} (hv : ContDiff ℝ 2 v) (hvc : HasCompactSupport v)
+    (hvr : tsupport v ⊆ ch.region)
+    (hφ : ∀ j ∈ s, ContDiff ℝ 2 (φ j))
+    (hsq : ∀ z ∈ tsupport v, ∑ j ∈ s, φ j z ^ 2 = 1)
+    (hB : ∀ j ∈ s, ∀ z i, |fderiv ℝ (φ j) z (ch.frame z i)| ≤ B)
+    (hN : ∀ z, (s.filter fun j => z ∈ tsupport (φ j)).card ≤ N)
+    (hspan : ∀ j ∈ s, ∀ b, b = ∑ i, θ j i b • a j i)
+    (hfr : ∀ j ∈ s, ∀ z ∈ tsupport (φ j) ∩ tsupport v, ∀ i l,
+      |θ j l (ch.frame z i - a j i)| ≤ κ)
+    (hη : 9 * κ ^ 2 ≤ 1 / 8)
+    (hΦ : ∀ z ∈ tsupport v, ∀ i, |fderiv ℝ (fun y => F / ch.x y) z (ch.frame z i)| ≤ Φ)
+    (hG : ∀ z ∈ tsupport v, ∀ k i j, |ch.Γs z k i j| ≤ G)
+    (hρ0 : 0 < ρmin) (hρle : ρmin ≤ ρmax)
+    (hρ : ∀ z ∈ tsupport v, ρmin ≤ ch.weight r z ∧ ch.weight r z ≤ ρmax) :
+    ∫ z, ch.weight r z * frob (ch.frameD v z) ≤
+      4 * (36 * (ρmax / ρmin)) * (∫ z, ch.weight r z * ‖ch.dsF F v z‖ ^ 2) +
+      (2 * (36 * (ρmax / ρmin)) * (9 * (Φ + 3 * G) ^ 2 + 6 * N * B ^ 2) + 6 * N * B ^ 2) *
+        ∫ z, ch.weight r z * ‖v z‖ ^ 2 :=
+  scat_korn_glob_loc ch s φ a θ (fun _ => ρmin) hv hvc hvr hφ hsq hB hN hspan hfr hη hΦ hG
+    (div_nonneg (hρ0.le.trans hρle) hρ0.le) (fun _ _ => hρ0) fun _ _ z hz =>
+      ⟨(hρ z hz.2).1, by rw [div_mul_cancel₀ _ hρ0.ne']; exact (hρ z hz.2).2⟩
 
 /-! ### `G` from compactness -/
 
