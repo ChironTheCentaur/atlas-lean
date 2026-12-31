@@ -43,6 +43,15 @@ depends on axioms: [propext, Classical.choice, Quot.sound] -/
 depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms norm_scatNormalMatSymθ_chi_le
 
+/-- info:
+'MathlibExt.Analysis.Scattering.WeightedFrozenSymbol3D.norm_inner6_scatNormalOpSymθ_mul_le'
+depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms norm_inner6_scatNormalOpSymθ_mul_le
+
+/-- info: 'MathlibExt.Analysis.Scattering.WeightedFrozenSymbol3D.inner6_scatNormalOpSymθ_self'
+depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms inner6_scatNormalOpSymθ_self
+
 /-- Control: the zero angular weight gives the zero symbol entry. -/
 example (F a₁ a₂ b ξ e₁ e₂ : ℝ) (i j : Fin 6) :
     scatNormalMatSymθ F a₁ a₂ b ξ e₁ e₂ (fun _ => 0) i j = 0 := by

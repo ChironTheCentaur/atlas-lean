@@ -635,6 +635,193 @@ theorem norm_scatNormalMatSymθ_chi_le {F κ_min κ_max S : ℝ} (hF : 0 < F) (h
   have := add_le_add (hdiag i) (hdiag j)
   nlinarith
 
+/-! ## W3c-2c: the Loewner form of the domination (review point 2 of `REVIEW_W3C2.md`) -/
+
+/-- The symbol operator `u ↦ a^{wθ}(ζ) u` with an angular weight. -/
+def scatNormalOpSymθ (F a₁ a₂ b ξ e₁ e₂ : ℝ) (wθ : ℝ → ℝ) (u : Fin 6 → ℂ) : Fin 6 → ℂ :=
+  fun i => ∑ j : Fin 6, scatNormalMatSymθ F a₁ a₂ b ξ e₁ e₂ wθ i j * u j
+
+/-- Its quadratic form `∫ wθ · ‖z‖⁻¹ e^{…} ‖v(θ) · u‖²`. -/
+def scatNormalQuadθ (F a₁ a₂ b ξ e₁ e₂ : ℝ) (wθ : ℝ → ℝ) (u : Fin 6 → ℂ) : ℝ :=
+  ∫ θ in (0 : ℝ)..(2 * Real.pi),
+    angDens F a₁ a₂ b ξ e₁ e₂ wθ θ * ‖rayEval F a₁ a₂ b ξ e₁ e₂ θ u‖ ^ 2
+
+theorem scatNormalOpSym_eq_θ (F a₁ a₂ b ξ e₁ e₂ : ℝ) (w : ℝ → ℝ) (u : Fin 6 → ℂ) :
+    scatNormalOpSym F a₁ a₂ b ξ e₁ e₂ w u =
+      scatNormalOpSymθ F a₁ a₂ b ξ e₁ e₂
+        (fun θ => w (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ))) u := rfl
+
+theorem continuous_scatNormalMatθ_integrand {F κ_min a₁ a₂ b ξ e₁ e₂ : ℝ}
+    (hF : 0 < F) (hκmin : 0 < κ_min)
+    (hbend : ∀ θ : ℝ, κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ))
+    {wθ : ℝ → ℝ} (hw_cont : Continuous wθ)
+    (i j : Fin 6) :
+    Continuous (fun θ : ℝ =>
+      ((wθ θ *
+        (1 / ‖zParam F ξ‖) *
+        Real.exp (-(F * (e₁ * Real.cos θ + e₂ * Real.sin θ) ^ 2) /
+          (2 * bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) * ‖zParam F ξ‖ ^ 2)) : ℝ) : ℂ) *
+        starRingEnd ℂ (rayVec F a₁ a₂ b ξ e₁ e₂ θ i) * rayVec F a₁ a₂ b ξ e₁ e₂ θ j) := by
+  have hzp : 0 < ‖zParam F ξ‖ := norm_zParam_pos hF ξ
+  have hbc : Continuous (fun θ : ℝ => bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) := by
+    unfold bendForm; fun_prop
+  have hbne : ∀ θ : ℝ, 2 * bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) * ‖zParam F ξ‖ ^ 2 ≠ 0 :=
+    fun θ => (mul_pos (mul_pos two_pos (lt_of_lt_of_le hκmin (hbend θ))) (sq_pos_of_pos hzp)).ne'
+  have hwt : Continuous (fun θ : ℝ =>
+      wθ θ * (1 / ‖zParam F ξ‖) *
+        Real.exp (-(F * (e₁ * Real.cos θ + e₂ * Real.sin θ) ^ 2) /
+          (2 * bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) * ‖zParam F ξ‖ ^ 2))) :=
+    (hw_cont.mul continuous_const).mul (Real.continuous_exp.comp
+      ((continuous_const.mul ((continuous_const.mul Real.continuous_cos
+        |>.add (continuous_const.mul Real.continuous_sin)).pow 2)).neg.div
+        ((continuous_const.mul hbc).mul continuous_const) hbne))
+  have hray : ∀ k : Fin 6, Continuous (fun θ : ℝ => rayVec F a₁ a₂ b ξ e₁ e₂ θ k) := fun k => by
+    fin_cases k <;> (unfold rayVec bendForm; dsimp only; fun_prop)
+  exact ((Complex.continuous_ofReal.comp hwt).mul (Complex.continuous_conj.comp (hray i))).mul
+    (hray j)
+
+
+/-- The quadratic form identity with an angular weight (copy of `inner6_scatNormalOpSym_self`):
+`⟨u, a^{wθ}(ζ) u⟩ = ∫ D_{wθ} ‖v · u‖²`. -/
+theorem inner6_scatNormalOpSymθ_self {F κ_min a₁ a₂ b ξ e₁ e₂ : ℝ}
+    (hF : 0 < F) (hκmin : 0 < κ_min)
+    (hbend : ∀ θ : ℝ, κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ))
+    {wθ : ℝ → ℝ} (hw_cont : Continuous wθ)
+    (u : Fin 6 → ℂ) :
+    inner6 u (scatNormalOpSymθ F a₁ a₂ b ξ e₁ e₂ wθ u) =
+      ((scatNormalQuadθ F a₁ a₂ b ξ e₁ e₂ wθ u : ℝ) : ℂ) := by
+  have hint : ∀ i j : Fin 6, IntervalIntegrable (fun θ : ℝ =>
+      ((wθ θ * (1 / ‖zParam F ξ‖) *
+        Real.exp (-(F * (e₁ * Real.cos θ + e₂ * Real.sin θ) ^ 2) /
+          (2 * bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) * ‖zParam F ξ‖ ^ 2)) : ℝ) : ℂ) *
+        starRingEnd ℂ (rayVec F a₁ a₂ b ξ e₁ e₂ θ i) * rayVec F a₁ a₂ b ξ e₁ e₂ θ j)
+      volume 0 (2 * Real.pi) := fun i j =>
+    (continuous_scatNormalMatθ_integrand hF hκmin hbend hw_cont i j).intervalIntegrable _ _
+  have h1 : inner6 u (scatNormalOpSymθ F a₁ a₂ b ξ e₁ e₂ wθ u) =
+      ∫ θ in (0 : ℝ)..(2 * Real.pi),
+        ∑ i : Fin 6, ∑ j : Fin 6,
+          starRingEnd ℂ (u i) *
+            (((wθ θ * (1 / ‖zParam F ξ‖) *
+              Real.exp (-(F * (e₁ * Real.cos θ + e₂ * Real.sin θ) ^ 2) /
+                (2 * bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) * ‖zParam F ξ‖ ^ 2)) : ℝ) : ℂ) *
+              starRingEnd ℂ (rayVec F a₁ a₂ b ξ e₁ e₂ θ i) * rayVec F a₁ a₂ b ξ e₁ e₂ θ j) *
+            u j := by
+    unfold inner6 scatNormalOpSymθ scatNormalMatSymθ
+    have hterm_int : ∀ i j : Fin 6, IntegrableOn (fun θ : ℝ =>
+        starRingEnd ℂ (u i) *
+          (((wθ θ * (1 / ‖zParam F ξ‖) *
+            Real.exp (-(F * (e₁ * Real.cos θ + e₂ * Real.sin θ) ^ 2) /
+              (2 * bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) * ‖zParam F ξ‖ ^ 2)) : ℝ) : ℂ) *
+            starRingEnd ℂ (rayVec F a₁ a₂ b ξ e₁ e₂ θ i) * rayVec F a₁ a₂ b ξ e₁ e₂ θ j) *
+          u j) (Set.Ioc 0 (2 * Real.pi)) volume := fun i j => by
+      have h0 := (((hint i j).1.const_mul (starRingEnd ℂ (u i))).mul_const (u j))
+      refine h0.congr (.of_forall fun θ => ?_); ring
+    have hinner : ∀ i : Fin 6,
+        starRingEnd ℂ (u i) * ∑ j : Fin 6, (∫ θ in (0 : ℝ)..(2 * Real.pi),
+          ((wθ θ * (1 / ‖zParam F ξ‖) *
+            Real.exp (-(F * (e₁ * Real.cos θ + e₂ * Real.sin θ) ^ 2) /
+              (2 * bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) * ‖zParam F ξ‖ ^ 2)) : ℝ) : ℂ) *
+            starRingEnd ℂ (rayVec F a₁ a₂ b ξ e₁ e₂ θ i) * rayVec F a₁ a₂ b ξ e₁ e₂ θ j) * u j =
+        ∫ θ in Set.Ioc (0 : ℝ) (2 * Real.pi), ∑ j : Fin 6,
+          starRingEnd ℂ (u i) *
+            (((wθ θ * (1 / ‖zParam F ξ‖) *
+              Real.exp (-(F * (e₁ * Real.cos θ + e₂ * Real.sin θ) ^ 2) /
+                (2 * bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) * ‖zParam F ξ‖ ^ 2)) : ℝ) : ℂ) *
+              starRingEnd ℂ (rayVec F a₁ a₂ b ξ e₁ e₂ θ i) * rayVec F a₁ a₂ b ξ e₁ e₂ θ j) *
+            u j := by
+      intro i
+      rw [Finset.mul_sum, integral_sum_fin6 fun j => hterm_int i j]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      rw [intervalIntegral.integral_of_le (by positivity : (0 : ℝ) ≤ 2 * Real.pi),
+        ← integral_mul_const, ← integral_const_mul]
+      refine setIntegral_congr_fun measurableSet_Ioc fun θ _ => ?_; ring
+    simp_rw [hinner]
+    rw [intervalIntegral.integral_of_le (by positivity : (0 : ℝ) ≤ 2 * Real.pi),
+      ← integral_sum_fin6 fun i => integrable_sum_fin6 fun j => hterm_int i j]
+  rw [h1]
+  unfold scatNormalQuadθ angDens
+  rw [← intervalIntegral.integral_ofReal]
+  refine intervalIntegral.integral_congr fun θ _ => ?_
+  have hfac :
+      (∑ i : Fin 6, ∑ j : Fin 6,
+        starRingEnd ℂ (u i) *
+          (((wθ θ * (1 / ‖zParam F ξ‖) *
+            Real.exp (-(F * (e₁ * Real.cos θ + e₂ * Real.sin θ) ^ 2) /
+              (2 * bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) * ‖zParam F ξ‖ ^ 2)) : ℝ) : ℂ) *
+            starRingEnd ℂ (rayVec F a₁ a₂ b ξ e₁ e₂ θ i) * rayVec F a₁ a₂ b ξ e₁ e₂ θ j) *
+          u j) =
+      ((wθ θ * (1 / ‖zParam F ξ‖) *
+        Real.exp (-(F * (e₁ * Real.cos θ + e₂ * Real.sin θ) ^ 2) /
+          (2 * bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) * ‖zParam F ξ‖ ^ 2)) : ℝ) : ℂ) *
+        (starRingEnd ℂ (rayEval F a₁ a₂ b ξ e₁ e₂ θ u) * rayEval F a₁ a₂ b ξ e₁ e₂ θ u) := by
+    unfold rayEval
+    simp only [Fin.sum_univ_six, map_add, map_mul]
+    ring
+  rw [hfac, Complex.conj_mul']
+  push_cast
+  ring
+
+/-- **W3c-2c (Loewner domination).** For a nonnegative continuous bend weight `w` and a
+continuous angular multiplier `|m| ≤ M`, the weighted symbol is dominated in quadratic form by `M`
+times the unweighted one: `|⟨u, a^{m·w}(ζ) u⟩| ≤ M ⟨u, a^{w}(ζ) u⟩` for every `u ∈ ℂ⁶`. -/
+theorem norm_inner6_scatNormalOpSymθ_mul_le {F κ_min a₁ a₂ b ξ e₁ e₂ : ℝ} (hF : 0 < F)
+    (hκmin : 0 < κ_min) (hbend : ∀ θ : ℝ, κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ))
+    {w : ℝ → ℝ}
+    (hw_cont : Continuous (fun θ : ℝ => w (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ))))
+    (hw0 : ∀ θ : ℝ, 0 ≤ w (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)))
+    {m : ℝ → ℝ} {M : ℝ} (hmc : Continuous m) (hm : ∀ θ, |m θ| ≤ M) (u : Fin 6 → ℂ) :
+    ‖inner6 u (scatNormalOpSymθ F a₁ a₂ b ξ e₁ e₂
+        (fun θ => m θ * w (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ))) u)‖ ≤
+      M * (inner6 u (scatNormalOpSym F a₁ a₂ b ξ e₁ e₂ w u)).re := by
+  have hmw : Continuous fun θ : ℝ => m θ * w (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) :=
+    hmc.mul hw_cont
+  rw [scatNormalOpSym_eq_θ, inner6_scatNormalOpSymθ_self hF hκmin hbend hmw,
+    inner6_scatNormalOpSymθ_self hF hκmin hbend hw_cont, Complex.norm_real, Complex.ofReal_re,
+    Real.norm_eq_abs]
+  set wk : ℝ → ℝ := fun θ => w (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ))
+  set R : ℝ → ℝ := fun θ => ‖rayEval F a₁ a₂ b ξ e₁ e₂ θ u‖ ^ 2
+  have hR : Continuous R := by
+    have hray : ∀ k : Fin 6, Continuous (fun θ : ℝ => rayVec F a₁ a₂ b ξ e₁ e₂ θ k) :=
+      fun k => by fin_cases k <;> (unfold rayVec bendForm; dsimp only; fun_prop)
+    have : Continuous fun θ => rayEval F a₁ a₂ b ξ e₁ e₂ θ u := by
+      unfold rayEval; dsimp only
+      fun_prop
+    exact this.norm.pow 2
+  have hDc : ∀ wθ : ℝ → ℝ, Continuous wθ → Continuous (angDens F a₁ a₂ b ξ e₁ e₂ wθ) := by
+    intro wθ hc
+    have hzp : 0 < ‖zParam F ξ‖ := norm_zParam_pos hF ξ
+    have hbc : Continuous (fun θ : ℝ => bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) := by
+      unfold bendForm; fun_prop
+    have hbne : ∀ θ : ℝ, 2 * bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) * ‖zParam F ξ‖ ^ 2 ≠ 0 :=
+      fun θ => (mul_pos (mul_pos two_pos (lt_of_lt_of_le hκmin (hbend θ)))
+        (sq_pos_of_pos hzp)).ne'
+    unfold angDens
+    exact (hc.mul continuous_const).mul (Real.continuous_exp.comp
+      ((by fun_prop : Continuous fun θ : ℝ =>
+        -(F * (e₁ * Real.cos θ + e₂ * Real.sin θ) ^ 2)).div
+        ((continuous_const.mul hbc).mul continuous_const) hbne))
+  have h2π : (0 : ℝ) ≤ 2 * Real.pi := by positivity
+  have hD0 : ∀ θ, 0 ≤ angDens F a₁ a₂ b ξ e₁ e₂ wk θ := fun θ =>
+    mul_nonneg (mul_nonneg (hw0 θ) (by positivity)) (Real.exp_pos _).le
+  have hc1 := ((hDc _ hmw).mul hR)
+  have hc2 := ((hDc _ hw_cont).mul hR)
+  unfold scatNormalQuadθ
+  calc |∫ θ in (0 : ℝ)..(2 * Real.pi),
+          angDens F a₁ a₂ b ξ e₁ e₂ (fun θ => m θ * wk θ) θ * R θ|
+      ≤ ∫ θ in (0 : ℝ)..(2 * Real.pi),
+          |angDens F a₁ a₂ b ξ e₁ e₂ (fun θ => m θ * wk θ) θ * R θ| :=
+        intervalIntegral.abs_integral_le_integral_abs h2π
+    _ ≤ ∫ θ in (0 : ℝ)..(2 * Real.pi), M * (angDens F a₁ a₂ b ξ e₁ e₂ wk θ * R θ) := by
+        refine intervalIntegral.integral_mono_on h2π (hc1.abs.intervalIntegrable _ _)
+          ((hc2.const_mul M).intervalIntegrable _ _) fun θ _ => ?_
+        have he : angDens F a₁ a₂ b ξ e₁ e₂ (fun θ => m θ * wk θ) θ * R θ =
+            m θ * (angDens F a₁ a₂ b ξ e₁ e₂ wk θ * R θ) := by
+          simp only [angDens]; ring
+        rw [he, abs_mul, abs_of_nonneg (mul_nonneg (hD0 θ) (by positivity))]
+        exact mul_le_mul_of_nonneg_right (hm θ) (mul_nonneg (hD0 θ) (by positivity))
+    _ = M * ∫ θ in (0 : ℝ)..(2 * Real.pi), angDens F a₁ a₂ b ξ e₁ e₂ wk θ * R θ :=
+        intervalIntegral.integral_const_mul _ _
+
 /-! ## The instance `μ ≡ 1` is the unweighted transform -/
 
 theorem dirKernel_one (F a₁ a₂ b S : ℝ) (χ : ℝ → ℝ) (i j : Fin 6) :
@@ -662,5 +849,9 @@ theorem fourier_dirKernel_one
   rw [dirKernel_one] at h
   rw [h, scatNormalMatSym_eq_θ]
   simp only [one_mul]
+
+/-- Binding check (review point 3 of `REVIEW_W3C2.md`): `fourier_dirKernel_one` has exactly the
+type of `fourier_frozenNormalKernel`. -/
+example : @fourier_dirKernel_one = @fourier_frozenNormalKernel := rfl
 
 end MathlibExt.Analysis.Scattering.WeightedFrozenSymbol3D

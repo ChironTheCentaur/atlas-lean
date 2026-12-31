@@ -143,13 +143,13 @@ private lemma hasFDerivAt_sqrt_real {f : E3 → ℝ} {df : E3 →L[ℝ] ℝ} {x 
     HasFDerivAt (fun y => Real.sqrt (f y)) ((1 / (2 * Real.sqrt (f x))) • df) x :=
   (Real.hasDerivAt_sqrt hx).comp_hasFDerivAt x hf
 
-private lemma integrable_sum_fin6 {α E : Type*} [MeasurableSpace α] {μ : Measure α}
+lemma integrable_sum_fin6 {α E : Type*} [MeasurableSpace α] {μ : Measure α}
     [NormedAddCommGroup E] {f : Fin 6 → α → E} (hf : ∀ i, Integrable (f i) μ) :
     Integrable (fun x => ∑ i : Fin 6, f i x) μ := by
   simp only [Fin.sum_univ_six]
   exact (((((hf 0).add (hf 1)).add (hf 2)).add (hf 3)).add (hf 4)).add (hf 5)
 
-private lemma integral_sum_fin6 {α E : Type*} [MeasurableSpace α] {μ : Measure α}
+lemma integral_sum_fin6 {α E : Type*} [MeasurableSpace α] {μ : Measure α}
     [NormedAddCommGroup E] [NormedSpace ℝ E] {f : Fin 6 → α → E} (hf : ∀ i, Integrable (f i) μ) :
     ∫ x, (∑ i : Fin 6, f i x) ∂μ = ∑ i : Fin 6, ∫ x, f i x ∂μ := by
   simp only [Fin.sum_univ_six]
