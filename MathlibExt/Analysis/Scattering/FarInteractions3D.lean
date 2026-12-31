@@ -373,10 +373,13 @@ theorem dsc_le_chart {b : ℝ × (Fin 2 → ℝ)} (hb : 0 < b.1) {z z' : E3} (hz
     simpa [Real.norm_eq_abs] using PiLp.norm_apply_le v k
   have h0 : |1 / z 0 - 1 / z' 0| = |v 0| := by simp [v, invChart]
   have h1 : |z 1 - z' 1| = b.1 * |v 1| := by
-    simp only [v, invChart, PiLp.sub_apply]; simp
+    simp only [v, invChart, PiLp.sub_apply, Fin.isValue, one_div,
+      PiLp.continuousLinearEquiv_symm_apply, Matrix.cons_val_one, Matrix.cons_val_zero]
     rw [← sub_div, abs_div, abs_of_pos hb]; field_simp; ring_nf
   have h2 : |z 2 - z' 2| = b.1 * |v 2| := by
-    simp only [v, invChart, PiLp.sub_apply]; simp
+    simp only [v, invChart, PiLp.sub_apply, Fin.isValue, one_div,
+      PiLp.continuousLinearEquiv_symm_apply, Matrix.cons_val_two, Matrix.tail_cons,
+      Matrix.head_cons]
     rw [← sub_div, abs_div, abs_of_pos hb]; field_simp; ring_nf
   have hm : b.1 / 2 ≤ max (z 0) (z' 0) := hz.trans (le_max_left _ _)
   have hm0 : 0 < max (z 0) (z' 0) := (half_pos hb).trans_le hm
