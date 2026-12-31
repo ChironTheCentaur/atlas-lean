@@ -393,8 +393,8 @@ theorem hasFDerivAt_dir {u : E3} (hu : u ≠ 0) :
   have h2 : HasFDerivAt (fun w : E3 => √(‖w‖ ^ 2))
       ((1 / (2 * √(‖u‖ ^ 2))) • 2 • innerSL ℝ u) u :=
     (Real.hasDerivAt_sqrt (by positivity)).comp_hasFDerivAt u h1
-  have h3 := (hasDerivAt_inv (Real.sqrt_pos.2 (by positivity : (0:ℝ) < ‖u‖ ^ 2)).ne').comp_hasFDerivAt
-    u h2
+  have hr : √(‖u‖ ^ 2) ≠ 0 := (Real.sqrt_pos.2 (by positivity)).ne'
+  have h3 := (hasDerivAt_inv hr).comp_hasFDerivAt u h2
   have h4 := h3.smul (hasFDerivAt_id u)
   have e : (fun w : E3 => ‖w‖⁻¹ • w) = fun w => (√(‖w‖ ^ 2))⁻¹ • id w := by
     funext w; simp [Real.sqrt_sq (norm_nonneg w)]
