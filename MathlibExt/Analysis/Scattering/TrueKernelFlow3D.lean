@@ -340,6 +340,85 @@ theorem FlowCurveFamily.bfIntegrand_Φ_self {ch : ScatChart} (fam : FlowCurveFam
   rw [zero_add, fam.start] at this
   exact this
 
+/-- **The normal form as one lower integral** over `(z, λ, θ)` with Lebesgue measure: the weight
+is `χ(λ)² · 1_{(0, 2π]}(θ) · dens_r(z)`. -/
+theorem BFform_eq_lintegral {ch : ScatChart} (fam : CurveFamily ch) (F r : ℝ) (u : E3 → Sym6)
+    (hχ : Measurable fam.χ)
+    (hBF : Measurable (fun m : E3 × ℝ × ℝ => fam.BF F u m.1 m.2.1 m.2.2)) :
+    fam.BFform F r u = ∫⁻ m : E3 × ℝ × ℝ, ‖fam.χ m.2.1‖ₑ ^ 2 *
+      (Set.Ioc (0 : ℝ) (2 * Real.pi)).indicator 1 m.2.2 * (ch.dens r m.1 : ENNReal) *
+        ‖fam.BF F u m.1 m.2.1 m.2.2‖ₑ ^ 2 := by
+  set S := Set.Ioc (0 : ℝ) (2 * Real.pi)
+  set G : E3 × ℝ × ℝ → ENNReal := fun m => ‖fam.χ m.2.1‖ₑ ^ 2 *
+      S.indicator 1 m.2.2 * (ch.dens r m.1 : ENNReal) *
+        ‖fam.BF F u m.1 m.2.1 m.2.2‖ₑ ^ 2 with hG
+  have hI : Measurable (fun θ : ℝ => S.indicator (1 : ℝ → ENNReal) θ) :=
+    measurable_one.indicator measurableSet_Ioc
+  have hm : Measurable G :=
+    ((((hχ.comp (measurable_fst.comp measurable_snd)).eNorm.pow_const 2).mul
+      (hI.comp (measurable_snd.comp measurable_snd))).mul
+      ((ch.measurable_dens r).coe_nnreal_ennreal.comp measurable_fst)).mul
+      (hBF.eNorm.pow_const 2)
+  -- the right side as ∫ z ∫ λ ∫ θ
+  rw [Measure.volume_eq_prod, lintegral_prod _ hm.aemeasurable]
+  have hin : ∀ z : E3, ∫⁻ q : ℝ × ℝ, G (z, q) =
+      ∫⁻ lam : ℝ, ∫⁻ θ : ℝ, G (z, lam, θ) := fun z => by
+    rw [Measure.volume_eq_prod]
+    exact lintegral_prod (fun q => G (z, q)) (hm.comp measurable_prodMk_left).aemeasurable
+  rw [lintegral_congr hin]
+  have m1 : Measurable (fun p : E3 × ℝ => ∫⁻ θ : ℝ, G (p.1, p.2, θ)) :=
+    (hm.comp ((measurable_fst.comp measurable_fst).prodMk
+      ((measurable_snd.comp measurable_fst).prodMk measurable_snd))).lintegral_prod_right'
+  rw [lintegral_lintegral_swap (f := fun z lam => ∫⁻ θ : ℝ, G (z, lam, θ)) m1.aemeasurable]
+  have m2 : ∀ lam : ℝ, Measurable (fun p : E3 × ℝ => G (p.1, lam, p.2)) := fun lam =>
+    hm.comp (measurable_fst.prodMk (measurable_const.prodMk measurable_snd))
+  unfold CurveFamily.BFform
+  refine lintegral_congr fun lam => ?_
+  rw [lintegral_lintegral_swap (μ := volume) (ν := volume)
+    (f := fun z θ => G (z, lam, θ)) (m2 lam).aemeasurable]
+  have mz : ∀ θ : ℝ, Measurable (fun z : E3 => ‖fam.BF F u z lam θ‖ₑ ^ 2) := fun θ =>
+    (hBF.comp (measurable_id.prodMk (measurable_const.prodMk measurable_const))).eNorm.pow_const 2
+  rw [← lintegral_indicator measurableSet_Ioc, ← lintegral_const_mul' _ _
+    (ENNReal.pow_ne_top eNorm_ne_top)]
+  refine lintegral_congr fun θ => ?_
+  have hW := lintegral_withDensity_eq_lintegral_mul (volume : Measure E3)
+    ((ch.measurable_dens r).coe_nnreal_ennreal) (mz θ)
+  by_cases hθ : θ ∈ S
+  · rw [Set.indicator_of_mem hθ]
+    erw [hW]
+    rw [← lintegral_const_mul' _ _ (ENNReal.pow_ne_top eNorm_ne_top)]
+    refine lintegral_congr fun z => ?_
+    simp only [hG, Set.indicator_of_mem hθ, Pi.one_apply, Pi.mul_apply, mul_one]
+    ring
+  · rw [Set.indicator_of_notMem hθ]
+    simp [hG, Set.indicator_of_notMem hθ]
+
+/-- Lebesgue measure in flow coordinates, rewritten against the invariant measure `μ = ρ · vol`:
+divide by the density (positive and finite, so nothing is lost). -/
+theorem FlowCurveFamily.lintegral_eq_μ_div {ch : ScatChart} (fam : FlowCurveFamily ch)
+    {G : E3 × ℝ × ℝ → ENNReal} (hG : Measurable G) :
+    ∫⁻ m, G m = ∫⁻ m, G m / fam.ρ m ∂fam.μ := by
+  have hd : Measurable fun m => G m / fam.ρ m := hG.div fam.measurable_ρ
+  rw [FlowCurveFamily.μ, lintegral_withDensity_eq_lintegral_mul _ fam.measurable_ρ hd]
+  refine lintegral_congr fun m => ?_
+  simp only [Pi.mul_apply]
+  exact (ENNReal.mul_div_cancel (fam.ρ_pos m).ne' (fam.ρ_lt_top m).ne).symm
+
+/-- **Step 1b′**: the normal form `BFform` is the `μ`-integral of `W · ‖B_F‖²` with the weight
+`W = χ(λ)² · 1_{(0, 2π]}(θ) · dens_r(z) / ρ`. -/
+theorem FlowCurveFamily.BFform_eq_μ {ch : ScatChart} (fam : FlowCurveFamily ch) (F r : ℝ)
+    (u : E3 → Sym6) (hχ : Measurable fam.χ)
+    (hBF : Measurable (fun m : E3 × ℝ × ℝ => fam.BF F u m.1 m.2.1 m.2.2)) :
+    fam.BFform F r u = ∫⁻ m, ‖fam.χ m.2.1‖ₑ ^ 2 *
+      (Set.Ioc (0 : ℝ) (2 * Real.pi)).indicator 1 m.2.2 * (ch.dens r m.1 : ENNReal) *
+        ‖fam.BF F u m.1 m.2.1 m.2.2‖ₑ ^ 2 / fam.ρ m ∂fam.μ := by
+  have hI : Measurable (fun θ : ℝ => (Set.Ioc (0 : ℝ) (2 * Real.pi)).indicator
+      (1 : ℝ → ENNReal) θ) := measurable_one.indicator measurableSet_Ioc
+  rw [BFform_eq_lintegral fam.toCurveFamily F r u hχ hBF]
+  exact fam.lintegral_eq_μ_div (((((hχ.comp (measurable_fst.comp measurable_snd)).eNorm.pow_const
+    2).mul (hI.comp (measurable_snd.comp measurable_snd))).mul
+    ((ch.measurable_dens r).coe_nnreal_ennreal.comp measurable_fst)).mul (hBF.eNorm.pow_const 2))
+
 /-- **The model family carries a flow**: all `FlowCurveFamily` fields hold for the parabolic rays,
 with `modelFlow` (`ρ = 1`, Liouville from `measurePreserving_modelFlow`). -/
 def modelFlowFamily (a₁ a₂ b : ℝ) (χ : ℝ → ℝ) : FlowCurveFamily (modelChart a₁ a₂ b) where

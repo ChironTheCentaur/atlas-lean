@@ -47,3 +47,7 @@ depends on axioms: [propext, Classical.choice, Quot.sound] -/
 /-- info: 'MathlibExt.Analysis.Scattering.TrueKernelFlow3D.FlowCurveFamily.bfIntegrand_Φ_self'
 depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms FlowCurveFamily.bfIntegrand_Φ_self
+
+/-- info: 'MathlibExt.Analysis.Scattering.TrueKernelFlow3D.FlowCurveFamily.BFform_eq_μ'
+depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms FlowCurveFamily.BFform_eq_μ
