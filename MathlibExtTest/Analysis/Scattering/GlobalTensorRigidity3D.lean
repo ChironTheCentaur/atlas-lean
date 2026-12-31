@@ -38,4 +38,32 @@ info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.global_tensor_rigid
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.global_tensor_rigidity
 
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.capWrapper_of_split'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.capWrapper_of_split
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.ae_closedShell_of_ae_shell'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.ae_closedShell_of_ae_shell
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.global_tensor_rigidity_true'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.global_tensor_rigidity_true
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.omega_shellXt_top'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.omega_shellXt_top
+
 end MathlibExtTest.Analysis.Scattering.GlobalTensorRigidity3D
