@@ -21,12 +21,14 @@ builds them on `ℝ³` in Euclidean coordinates, for a `C³` metric `G` (`ThinCa
 * `dsG = (shellChart R G hG).dsF 0`, the symmetric `g`-gradient of a one-form;
   `dsG_apply`: `(dsG v)_{ij} = (∂ᵢvⱼ + ∂ⱼvᵢ)/2 - Σₖ Γᵏᵢⱼ vₖ`. The weak form is
   `UCOnTau3D.wds (shellChart R G hG) 0`.
-* `IsGGeodesic G γ γ'`: `γ' = γ̇` and `γ̈ᵏ = -Σ Γᵏᵢⱼ γ̇ⁱ γ̇ʲ`; `IgRay R f γ γ'`, the ray integral
-  of `f` along `γ`, with `f` extended by `0` beyond `∂M` (the indicator of the ball);
-  `NullG R G f`: `I_g f = 0` on every `g`-geodesic.
-* `isGGeodesic_of_family`, `nullG_family`: every curve of a geodesic `CurveFamily` of `shellChart`
-  is a `g`-geodesic, and its ray integral (the integrand of `LocalInjectivity3D.rayI`, also
-  `BF 0`) vanishes when `NullG` holds.
+* `IsGGeodesicOn G γ γ' a b`: on `[a, b]`, `γ' = γ̇` and `γ̈ᵏ = -Σ Γᵏᵢⱼ γ̇ⁱ γ̇ʲ`; `IsChord`: such a
+  geodesic with both ends outside the closed ball; `IgRay R f γ γ' a b`, the ray integral of `f`
+  along it, with `f` extended by `0` beyond `∂M` (the indicator of the ball); `NullG R G f`:
+  `I_g f = 0` on every chord. No completeness of `G` outside `M` is needed (REVIEW_1728 S1).
+* `isGGeodesicOn_of_family`, `nullG_family`: every curve of a geodesic `CurveFamily` of
+  `shellChart` is a `g`-geodesic, and its ray integral (the integrand of
+  `LocalInjectivity3D.rayI`, also `BF 0`) vanishes when `NullG` holds and the curve is outside
+  `M` off a chord.
 
 * `chrBil G` (`Γ` as a bilinear map, `C¹`: `contDiff_chrBil`), `eFieldOf v` (the covector of `v`
   and its derivative) and the link `edsE_eFieldOf` / `dsG_eq_half_edsE`: `dsG v` is half of
@@ -140,49 +142,66 @@ theorem dsG_apply (v : E3 → Vec3C) (z : E3) :
 
 /-! ## Geodesics and the ray transform -/
 
-/-- `γ` is a `g`-geodesic with velocity `γ'`, in coordinates: `γ̇ = γ'`,
-`γ̈ᵏ = -Σᵢⱼ Γᵏᵢⱼ γ'ⁱ γ'ʲ`. -/
-def IsGGeodesic (G : Form3D) (γ γ' : ℝ → E3) : Prop :=
-  ∀ t, HasDerivAt γ (γ' t) t ∧ HasDerivAt γ'
-    (WithLp.toLp 2 fun k => -∑ i, ∑ j, chr G (γ t) k i j * γ' t i * γ' t j) t
+/-- `γ` is a `g`-geodesic on `[a, b]` with velocity `γ'`, in coordinates: `γ̇ = γ'`,
+`γ̈ᵏ = -Σᵢⱼ Γᵏᵢⱼ γ'ⁱ γ'ʲ` (one-sided at the ends). Only `[a, b]` is used, so `G` need not have
+complete geodesics outside `M` (REVIEW_1728 S1). -/
+def IsGGeodesicOn (G : Form3D) (γ γ' : ℝ → E3) (a b : ℝ) : Prop :=
+  ∀ t ∈ Icc a b, HasDerivWithinAt γ (γ' t) (Icc a b) t ∧ HasDerivWithinAt γ'
+    (WithLp.toLp 2 fun k => -∑ i, ∑ j, chr G (γ t) k i j * γ' t i * γ' t j) (Icc a b) t
 
-/-- **The ray integral** `I_g f` along `γ`: `∫ 1_M(γ t) ⟪γ' ⊗ γ', f(γ t)⟫ dt`, with `f` extended
-by `0` beyond `∂M` (`M` the ball `‖z‖ < R`). -/
-def IgRay (R : ℝ) (f : E3 → Sym6) (γ γ' : ℝ → E3) : ℂ :=
-  ∫ t : ℝ, (Metric.ball (0 : E3) R).indicator (fun _ => (1 : ℂ)) (γ t) *
+/-- A **chord**: a `g`-geodesic on `[a, b]` whose ends lie outside the closed ball `‖z‖ ≤ R`, so it
+runs from outside `M` to outside `M`. It may cross `M` more than once; then its integral is the sum
+of those of its maximal chords. -/
+def IsChord (R : ℝ) (G : Form3D) (γ γ' : ℝ → E3) (a b : ℝ) : Prop :=
+  a ≤ b ∧ IsGGeodesicOn G γ γ' a b ∧ R < ‖γ a‖ ∧ R < ‖γ b‖
+
+/-- **The ray integral** `I_g f` along `γ` on `[a, b]`: `∫ 1_M(γ t) ⟪γ' ⊗ γ', f(γ t)⟫ dt`, with `f`
+extended by `0` beyond `∂M` (`M` the ball `‖z‖ < R`). It is a Bochner integral: a non-integrable
+integrand (an unbounded `f`) reads as `0`. As a hypothesis that only weakens `NullG`; a step that
+uses `NullG` must take a bounded `f` (and curves that escape, as 5d's families do). -/
+def IgRay (R : ℝ) (f : E3 → Sym6) (γ γ' : ℝ → E3) (a b : ℝ) : ℂ :=
+  ∫ t in Icc a b, (Metric.ball (0 : E3) R).indicator (fun _ => (1 : ℂ)) (γ t) *
     ⟪symPair (γ' t), f (γ t)⟫_ℂ
 
-/-- **`I_g f = 0`**: the ray integral of `f` vanishes along every `g`-geodesic. -/
+/-- **`I_g f = 0`**: the ray integral of `f` vanishes along every chord of `M`. The true data
+(`I_g f = 0` on every maximal chord from `∂M` to `∂M`) imply it. -/
 def NullG (R : ℝ) (G : Form3D) (f : E3 → Sym6) : Prop :=
-  ∀ γ γ' : ℝ → E3, IsGGeodesic G γ γ' → IgRay R f γ γ' = 0
+  ∀ (γ γ' : ℝ → E3) (a b : ℝ), IsChord R G γ γ' a b → IgRay R f γ γ' a b = 0
 
 /-- In the standard frame, frame components of a velocity are its coordinates. -/
 lemma sum_smul_e (a : E3) : ∑ i, a i • e i = a := by
   ext l; simp [e, Pi.single_apply]
 
-/-- **Every curve of a geodesic family of `shellChart` is a `g`-geodesic**, with velocity the
-family's `vel`. -/
-theorem isGGeodesic_of_family (fam : CurveFamily (shellChart R G hG)) (hg : fam.IsGeodesic)
-    (z : E3) (lam θ : ℝ) : IsGGeodesic G (fam.γ z lam θ) (fam.vel z lam θ) := fun t => by
-  refine ⟨?_, hg z lam θ t⟩
+/-- **Every curve of a geodesic family of `shellChart` is a `g`-geodesic** on every interval, with
+velocity the family's `vel`. -/
+theorem isGGeodesicOn_of_family (fam : CurveFamily (shellChart R G hG)) (hg : fam.IsGeodesic)
+    (z : E3) (lam θ a b : ℝ) : IsGGeodesicOn G (fam.γ z lam θ) (fam.vel z lam θ) a b :=
+  fun t _ => by
+  refine ⟨?_, (hg z lam θ t).hasDerivWithinAt⟩
   have h := fam.hasDerivAt_γ z lam θ t
   simp only [shellChart_frame, sum_smul_e] at h
-  exact h
+  exact h.hasDerivWithinAt
 
-/-- **`NullG` kills every curve integral of a geodesic family of `shellChart`**: the integrand of
-`LocalInjectivity3D.rayI` (`∫ 1_Ω(γ t) ⟪γ̇ ⊗ γ̇, f(γ t)⟫`). -/
+/-- **`NullG` kills the curve integrals of a geodesic family of `shellChart`** whose curve, from
+`(z, lam, θ)`, is outside `M` before `a` and after `b`, with both ends outside the closed ball:
+the integrand of `LocalInjectivity3D.rayI` (`∫ 1_Ω(γ t) ⟪γ̇ ⊗ γ̇, f(γ t)⟫` over all `t`). -/
 theorem nullG_family {f : E3 → Sym6} (hf : NullG R G f) (fam : CurveFamily (shellChart R G hG))
-    (hg : fam.IsGeodesic) (z : E3) (lam θ : ℝ) :
+    (hg : fam.IsGeodesic) {z : E3} {lam θ a b : ℝ} (hab : a ≤ b) (ha : R < ‖fam.γ z lam θ a‖)
+    (hb : R < ‖fam.γ z lam θ b‖) (hout : ∀ t ∉ Icc a b, fam.γ z lam θ t ∉ Metric.ball 0 R) :
     ∫ t : ℝ, (shellChart R G hG).region.indicator (fun _ => (1 : ℂ)) (fam.γ z lam θ t) *
-      ⟪symPair (fam.vel z lam θ t), f (fam.γ z lam θ t)⟫_ℂ = 0 :=
-  hf _ _ (isGGeodesic_of_family fam hg z lam θ)
+      ⟪symPair (fam.vel z lam θ t), f (fam.γ z lam θ t)⟫_ℂ = 0 := by
+  have h := hf _ _ a b ⟨hab, isGGeodesicOn_of_family fam hg z lam θ a b, ha, hb⟩
+  rw [IgRay, setIntegral_eq_integral_of_forall_compl_eq_zero fun t ht => by
+    simp [Set.indicator_of_notMem (hout t ht)]] at h
+  exact h
 
 /-- The same for `BF` at `F = 0`. -/
 theorem nullG_BF_zero {f : E3 → Sym6} (hf : NullG R G f) (fam : CurveFamily (shellChart R G hG))
-    (hg : fam.IsGeodesic) (z : E3) (lam θ : ℝ) : fam.BF 0 f z lam θ = 0 := by
-  have h := nullG_family hf fam hg z lam θ
+    (hg : fam.IsGeodesic) {z : E3} {lam θ a b : ℝ} (hab : a ≤ b) (ha : R < ‖fam.γ z lam θ a‖)
+    (hb : R < ‖fam.γ z lam θ b‖) (hout : ∀ t ∉ Icc a b, fam.γ z lam θ t ∉ Metric.ball 0 R) :
+    fam.BF 0 f z lam θ = 0 := by
+  have h := nullG_family hf fam hg hab ha hb hout
   simpa [CurveFamily.BF] using h
-
 
 /-! ## The link to the Euclidean `d^s` of `UCOnTau3D` (`edsE`) -/
 
