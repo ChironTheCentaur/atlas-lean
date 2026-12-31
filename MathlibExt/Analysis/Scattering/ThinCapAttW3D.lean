@@ -13,7 +13,45 @@ public import MathlibExt.Analysis.Scattering.ChordLaunchSmooth6_3D
 /-!
 # The attenuation weight of the shell (BR-13n, `attW`)
 
-DOCSTRING
+For a `C³` metric `G` with the collar bounds and the convexity condition `3MR/(2c₀) < 1` on the
+shell `r₀ ≤ ‖x‖ ≤ R`, and a `C³` attenuation `att`, `attW : AttWStatement` (#1662's
+`ThinCapAttDefs3D`) gives a scalar weight `W`, `C²` and invertible on all of `E3 × E3`, with
+`W(γ t, γ' t) = κ e^{-∫_t^b att(γ)}` along every unit shell chord `γ : [a, b]` with both ends on
+`S_R`, for a constant `κ ≠ 0` of the chord.
+
+## The route
+
+The weight is `W = exp(-ψ I)`, where `I(p)` is the integral of `att` along the flow from `p` to
+the surface `⟪x, v⟫ = 0`, and `ψ` is a cut-off that is `1` on the chord states. Along a chord
+`I(γ t, γ' t) = ∫_t^{t₀} att(γ)` for the chord's crossing time `t₀`, so `κ = e^{∫_{t₀}^b att(γ)}`.
+
+* `wAccel`: the geodesic acceleration `Γ` times the cut-off `wChi = cutBump · θ(convF / κ)`, where
+  `convF(x, v) = ‖v‖² + ⟪x, Γ(x, v)⟫` and `θ` is Mathlib's `smoothTransition`. The step `θ`
+  vanishes where `convF ≤ 0`, so `d/ds ⟪x, v⟫ = ‖v‖² + wChi ⟪x, Γ⟫ > 0` along EVERY orbit with
+  `v ≠ 0` (`radMom_deriv_pos`), with no estimate off the shell. On `G`-unit states of the shell
+  `convF ≥ κ = convexConst` (`convF_ge`, from the convexity condition), so `wChi = 1` there and
+  the flow follows the chords both ways (`twoFlow_chord`).
+* `crossT`: the unique time to `⟪x, v⟫ = 0` (strict monotonicity, and `v ≠ 0` is kept because a
+  rest point is reached only from itself, `twoFlow_eq_of_rest`). It is `C²` on the open set of
+  crossing states by Mathlib's implicit function theorem (`crossT_local`).
+* `I` is the last coordinate of the flow of the field `(X, attCut ∘ π)` at the crossing time
+  (`twoFlow_augField_snd`), so it is `C²` where `crossT` is, by #1634's `contDiff_twoFlow`.
+* Every chord crosses (`exists_chord_cross`, intermediate values and #1637's `normSq_ge`) and is at
+  most `chordLen` long, so the chord states lie in the closed set `Kset` of states with
+  `‖v‖² ≥ 1 / C` that cross within time `chordLen`. `ψ` is a smooth Urysohn function, `1` on
+  `Kset` and supported in the crossing states.
+
+No flow past `S_R` is used, and no bound beyond the shell: the crossing surface is met inside
+every chord. This replaces the exit-time route through a larger sphere.
+
+## References
+
+No mathematical novelty is claimed: `W` is the integrating factor of the transport equation
+`X W = att · W` along the geodesic flow, the standard reduction of the attenuated transform to one
+with a weight, as in
+
+* G. P. Paternain, M. Salo, G. Uhlmann, H. Zhou, *The geodesic X-ray transform with matrix weights*,
+  Amer. J. Math. 141 (2019), 1707–1750.
 -/
 
 @[expose] public section
