@@ -152,12 +152,12 @@ lemma norm_embLin_le (hF : 0 < F) (g : L2V) : ‖embLin hF g‖ ≤ (1 / F) * �
   have h3 : eLpNorm (g : E3 → V3) 2 (ENNReal.ofReal (1 / F ^ 2) • volume) =
       ENNReal.ofReal (1 / F) * eLpNorm (g : E3 → V3) 2 volume := by
     rw [eLpNorm_smul_measure_of_ne_top (p := 2) (by norm_num), smul_eq_mul]
-    congr 1
-    have e2 : ((1 : ENNReal) / 2).toReal = (1 / 2 : ℝ) := by
-      rw [ENNReal.toReal_div]; norm_num
-    rw [e2, ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num), ← Real.sqrt_eq_rpow,
-      Real.sqrt_div' _ (sq_nonneg F), Real.sqrt_sq hF.le, Real.sqrt_one]
-    exact Lp.aestronglyMeasurable g
+    · congr 1
+      have e2 : ((1 : ENNReal) / 2).toReal = (1 / 2 : ℝ) := by
+        rw [ENNReal.toReal_div]; norm_num
+      rw [e2, ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num), ← Real.sqrt_eq_rpow,
+        Real.sqrt_div' _ (sq_nonneg F), Real.sqrt_sq hF.le, Real.sqrt_one]
+    · exact Lp.aestronglyMeasurable g
   have hfin : eLpNorm (g : E3 → V3) 2 volume ≠ ⊤ := (Lp.memLp g).eLpNorm_ne_top
   calc (eLpNorm (g : E3 → V3) 2 (hm1Meas F)).toReal
       ≤ (ENNReal.ofReal (1 / F) * eLpNorm (g : E3 → V3) 2 volume).toReal :=
