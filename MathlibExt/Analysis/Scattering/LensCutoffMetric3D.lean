@@ -643,7 +643,8 @@ theorem exists_contDiffOn_normalField (Dd : GaugeData g₁ g₂ R) :
         ((isOpen_annulus R Dd.η₁).mem_nhds hy)
     have hn : ContDiffAt ℝ ∞ (fun y : E3 => ‖y‖⁻¹ • y) (Dd.e₁.symm x) :=
       ((contDiffAt_norm ℝ hy0).inv (norm_ne_zero_iff.2 hy0)).smul contDiffAt_id
-    change ContDiffAt ℝ ∞ (fun x => fderiv ℝ Dd.E₁ (Dd.e₁.symm x) (‖Dd.e₁.symm x‖⁻¹ • Dd.e₁.symm x)) x
+    change ContDiffAt ℝ ∞
+      (fun x => fderiv ℝ Dd.E₁ (Dd.e₁.symm x) (‖Dd.e₁.symm x‖⁻¹ • Dd.e₁.symm x)) x
     exact (hDE.comp x hσ).clm_apply (hn.comp x hσ)
   exact (hF.mono inter_subset_right).congr fun z hz => (hspec z hz.1).2.2.1
 

@@ -119,17 +119,10 @@ theorem exists_gaugeData {g₁ g₂ : Metric3} {R ρ₁ V₁ ρ₂ V₂ : ℝ}
 
 /-! ## The setting from the hypotheses of the end theorem -/
 
-/-- A smooth metric of the closed ball `‖z‖ ≤ R` has a normal-exponential setting at every level
-sphere `S_τ`, `0 < τ ≤ R` (RULING 35's G1-N1 shape). Kept as an alias: the proof now lives in
-the skeleton (`NonlinearGaugeStep3D`, G3 @ 4ef1354e2). -/
-theorem exists_normalExpSetting_le {g : Metric3} {τ R : ℝ} (hτ : 0 < τ) (hτR : τ ≤ R)
-    (hg : ContDiff ℝ ∞ g) (hm : IsMetricOnBall g R) : ∃ ρ V : ℝ, NormalExpSetting g τ ρ V :=
-  MathlibExt.Analysis.Scattering.NonlinearGaugeStep3D.exists_normalExpSetting_le hτ hτR hg hm
-
 /-- The setting at `S_R` itself. -/
 theorem exists_normalExpSetting {g : Metric3} {R : ℝ} (hR : 0 < R) (hg : ContDiff ℝ ∞ g)
     (hm : IsMetricOnBall g R) : ∃ ρ V : ℝ, NormalExpSetting g R ρ V :=
-  exists_normalExpSetting_le hR le_rfl hg hm
+  NonlinearGaugeStep3D.exists_normalExpSetting_le hR le_rfl hg hm
 
 /-- **The first gauge exists** for every pair of smooth metrics of the closed ball. -/
 theorem exists_gaugeData_of_metric {g₁ g₂ : Metric3} {R : ℝ} (hR : 0 < R)
