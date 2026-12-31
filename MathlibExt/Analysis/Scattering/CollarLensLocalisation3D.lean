@@ -495,6 +495,203 @@ theorem outerShell3D_zero (R : ℝ) : outerShell3D 0 R = Metric.closedBall (0 : 
 
 end Uniqueness
 
+section Continuation
+
+open CurvedGrazingGeodesicExistencePicard3D Metric
+
+/-- **(E) from shell bounds (Picard–Lindelöf).** For a symmetric `C¹` metric `G` on the closed ball
+that is `c₀`-coercive on the shell `[ρ, R]`, with `DG` bounded and `G`, `DG` Lipschitz there, a unit
+inward vector at `p ∈ S_R` launches a unit geodesic that stays in the shell until time `L` or until
+it first meets `S_ρ` or `S_R` again. -/
+theorem geodesicContinues_of_bounds {G : Form3D} {DG : DForm3D} {ρ R c₀ M Lg L : ℝ}
+    (hR : 0 < R) (hρR : ρ < R) (hc₀ : 0 < c₀) (hM0 : 0 ≤ M) (hLg : 0 ≤ Lg) (hL0 : 0 ≤ L)
+    (hg_symm : ∀ x ∈ closedBall (0 : 𝔼) R, ∀ u w : 𝔼, G x u w = G x w u)
+    (hg_c : ContinuousOn G (closedBall 0 R))
+    (hg_d : ∀ x ∈ closedBall (0 : 𝔼) R, ∀ a b : 𝔼,
+      HasFDerivWithinAt (fun y => G y a b) (DG x a b) (closedBall 0 R) x)
+    (hg_lo : ∀ x ∈ outerShell3D ρ R, ∀ w : 𝔼, c₀ * ‖w‖ ^ 2 ≤ G x w w)
+    (hDg_bd : ∀ x ∈ outerShell3D ρ R, ∀ u v w : 𝔼, |DG x u v w| ≤ M * ‖u‖ * ‖v‖ * ‖w‖)
+    (hg_lip : ∀ x ∈ outerShell3D ρ R, ∀ y ∈ outerShell3D ρ R, ‖G x - G y‖ ≤ Lg * ‖x - y‖)
+    (hDg_lip : ∀ x ∈ outerShell3D ρ R, ∀ y ∈ outerShell3D ρ R, ∀ u v w : 𝔼,
+      |DG x u v w - DG y u v w| ≤ L * ‖x - y‖ * ‖u‖ * ‖v‖ * ‖w‖) :
+    GeodesicContinues G DG ρ R := by
+  intro p v s₀ T hp hu hin hT
+  set K := outerShell3D ρ R with hKdef
+  have hK : K ⊆ closedBall (0 : 𝔼) R := fun x hx => mem_closedBall_zero_iff.2 hx.2
+  set Γ := christoffel G DG with hΓdef
+  have hΓ : ∀ x ∈ K, ∀ v w : 𝔼, G x (Γ x v) w + koszulForm DG x v w = 0 := fun x hx v w =>
+    christoffel_spec hR hg_d hc₀ (hK hx) (hg_lo x hx) v w
+  have hΓ_bd : ∀ x ∈ K, ∀ v : 𝔼, ‖Γ x v‖ ≤ (3 / 2) * M * ‖v‖ ^ 2 / c₀ := fun x hx v =>
+    norm_christoffel_le hR hg_d hc₀ hM0 hDg_bd (hK hx) hx (hg_lo x hx) v
+  set V := Real.sqrt (2 / c₀) with hVdef
+  have hV0 : 0 ≤ V := Real.sqrt_nonneg _
+  have hV2 : V ^ 2 = 2 / c₀ := Real.sq_sqrt (by positivity)
+  have hspeed : ∀ {x u : 𝔼}, x ∈ K → G x u u = 1 → ‖u‖ < V := by
+    intro x u hx h1
+    have h2 := hg_lo x hx u
+    rw [h1] at h2
+    have : ‖u‖ ^ 2 < V ^ 2 := by
+      rw [hV2, lt_div_iff₀ hc₀]; nlinarith
+    exact (pow_lt_pow_iff_left₀ (norm_nonneg _) hV0 two_ne_zero).1 this
+  set S : Set (𝔼 × 𝔼) := K ×ˢ closedBall (0 : 𝔼) V with hSdef
+  have hSc : IsClosed S := by
+    refine IsClosed.prod ?_ isClosed_closedBall
+    exact (isClosed_le continuous_const continuous_norm).inter
+      (isClosed_le continuous_norm continuous_const)
+  set F : 𝔼 × 𝔼 → 𝔼 × 𝔼 := fun q => (q.2, Γ q.1 q.2) with hFdef
+  set LΓ := ((3 / 2 * L * V ^ 2 + 3 * M * V) + Lg * ((3 / 2) * M * V ^ 2 / c₀)) / c₀
+  have hΓl : ∀ q ∈ S, ∀ q' ∈ S, dist (Γ q.1 q.2) (Γ q'.1 q'.2) ≤ LΓ * dist q q' :=
+    fun q hq q' hq' => dist_christoffel_le hR hg_d hK hc₀ hg_lo hLg hM0 hL0 hg_lip hDg_bd hDg_lip
+      hq hq'
+  have hFl : LipschitzOnWith (Real.toNNReal (max 1 LΓ)) F S := by
+    refine LipschitzOnWith.of_dist_le_mul fun q hq q' hq' => ?_
+    rw [Real.coe_toNNReal _ (le_max_of_le_left zero_le_one), Prod.dist_eq]
+    refine max_le ?_ ?_
+    · exact (Prod.dist_eq (x := q) (y := q') ▸ le_max_right _ _ : dist q.2 q'.2 ≤ dist q q').trans
+        (le_mul_of_one_le_left dist_nonneg (le_max_left _ _))
+    · exact (hΓl q hq q' hq').trans (mul_le_mul_of_nonneg_right (le_max_right _ _) dist_nonneg)
+  have hFb : ∀ q ∈ S, ‖F q‖ ≤ max V ((3 / 2) * M * V ^ 2 / c₀) := by
+    intro q hq
+    have hv := mem_closedBall_zero_iff.1 hq.2
+    refine (norm_prod_le_iff.2 ⟨hv.trans (le_max_left _ _), ?_⟩)
+    refine (hΓ_bd q.1 hq.1 q.2).trans ((?_ : _ ≤ (3 / 2) * M * V ^ 2 / c₀).trans
+      (le_max_right _ _))
+    gcongr
+  obtain ⟨G', hGF, ⟨KG, hGl⟩, ⟨MG, hGb⟩⟩ := exists_lipschitz_bounded_extension hFl hFb
+  -- Picard–Lindelöf on `[s₀, s₀ + T]`
+  set I := Icc s₀ (s₀ + T) with hIdef
+  have hMG0 : 0 ≤ MG := (norm_nonneg _).trans (hGb (p, v))
+  have hPL : IsPicardLindelof (fun _ => G') (tmin := s₀) (tmax := s₀ + T)
+      ⟨s₀, by constructor <;> linarith⟩ (p, v) ⟨MG * T, mul_nonneg hMG0 hT.le⟩ 0 ⟨MG, hMG0⟩ KG :=
+    { lipschitzOnWith := fun _ _ => hGl.lipschitzOnWith
+      continuousOn := fun _ _ => continuousOn_const
+      norm_le := fun _ _ x _ => hGb x
+      mul_max_le := by
+        change MG * max (s₀ + T - s₀) (s₀ - s₀) ≤ MG * T - 0
+        rw [max_eq_left (by linarith)]; simp }
+  obtain ⟨α, hα0, hαd⟩ := hPL.exists_eq_forall_mem_Icc_hasDerivWithinAt₀
+  change α s₀ = (p, v) at hα0
+  have hαc : ContinuousOn α I := fun t ht => (hαd t ht).continuousWithinAt
+  have hαF : ∀ t ∈ I, α t ∈ S → HasDerivWithinAt α (F (α t)) I t :=
+    fun t ht hS => (hGF hS) ▸ hαd t ht
+  have hs₀I : s₀ ∈ I := ⟨le_rfl, by linarith⟩
+  have hpK : p ∈ K := ⟨by rw [hp]; exact hρR.le, hp.le⟩
+  have hvV : ‖v‖ < V := hspeed hpK hu
+  have hS0 : α s₀ ∈ S := by rw [hα0]; exact ⟨hpK, mem_closedBall_zero_iff.2 hvV.le⟩
+  -- near `s₀`: inside `ρ`, slower than `V` (continuity), inside `R` (inward start)
+  set O : Set (𝔼 × 𝔼) := {q | ρ < ‖q.1‖ ∧ ‖q.2‖ < V} with hOdef
+  have hOo : IsOpen O := (isOpen_lt continuous_const (continuous_norm.comp continuous_fst)).inter
+    (isOpen_lt (continuous_norm.comp continuous_snd) continuous_const)
+  have hO0 : α s₀ ∈ O := by rw [hα0]; exact ⟨by rw [hp]; exact hρR, hvV⟩
+  obtain ⟨ε, hε, hεO⟩ := Metric.mem_nhdsWithin_iff.1
+    ((hαc s₀ hs₀I).preimage_mem_nhdsWithin (hOo.mem_nhds hO0))
+  have hnd : HasDerivWithinAt (fun t => -‖(α t).1‖ ^ 2) (-(2 * inner ℝ (α s₀).1 (α s₀).2)) I s₀ :=
+    ((hasDerivWithinAt_prod_parts (hαF s₀ hs₀I hS0)).1.norm_sq).neg
+  have hD : 0 < -(2 * inner ℝ (α s₀).1 (α s₀).2) := by
+    rw [hα0, real_inner_comm]; linarith
+  obtain ⟨t₁, ht₁, ht₁R⟩ := exists_gt_of_hasDerivWithinAt_left (by linarith) hD hnd
+  set s₁ := s₀ + min (ε / 2) (t₁ - s₀) with hs₁
+  have hδ : 0 < min (ε / 2) (t₁ - s₀) := lt_min (half_pos hε) (sub_pos.2 ht₁.1)
+  have hs₁t : s₁ ≤ t₁ := by linarith [min_le_right (ε / 2) (t₁ - s₀)]
+  have hnear : ∀ t ∈ Icc s₀ s₁, α t ∈ O ∧ ‖(α t).1‖ ≤ R := by
+    intro t ht
+    refine ⟨hεO ⟨?_, ht.1, by linarith [ht₁.2, ht.2, hs₁t]⟩, ?_⟩
+    · rw [Metric.mem_ball, Real.dist_eq, abs_lt]
+      constructor <;> linarith [ht.1, ht.2, min_le_left (ε / 2) (t₁ - s₀)]
+    · rcases eq_or_lt_of_le ht.1 with h | h
+      · rw [← h, hα0]; exact hp.le
+      · have := ht₁R t ⟨h, ht.2.trans hs₁t⟩
+        rw [hα0, hp] at this
+        have h2 : ‖(α t).1‖ ^ 2 ≤ R ^ 2 := by linarith
+        exact (pow_le_pow_iff_left₀ (norm_nonneg _) hR.le two_ne_zero).1 h2
+  -- the closing step: good on `[s₀, b)` gives a unit geodesic on `[s₀, b]`
+  have close : ∀ b, s₀ < b → b ≤ s₀ + T → (∀ t ∈ Ico s₀ b, α t ∈ S) →
+      (∀ t ∈ Icc s₀ b, α t ∈ S) ∧ GeodesicOn G DG (fun t => (α t).1) (fun t => (α t).2)
+        (fun t => Γ (α t).1 (α t).2) s₀ b := by
+    intro b hb hbT hgood
+    have hsub : Icc s₀ b ⊆ I := Icc_subset_Icc le_rfl hbT
+    have hall : ∀ t ∈ Icc s₀ b, α t ∈ S := by
+      have hC : IsClosed (Icc s₀ b ∩ α ⁻¹' S) :=
+        (hαc.mono hsub).preimage_isClosed_of_isClosed isClosed_Icc hSc
+      have : closure (Ico s₀ b) ⊆ Icc s₀ b ∩ α ⁻¹' S :=
+        closure_minimal (fun t ht => ⟨Ico_subset_Icc_self ht, hgood t ht⟩) hC
+      rw [closure_Ico hb.ne] at this
+      exact fun t ht => (this ht).2
+    have hd : ∀ t ∈ Icc s₀ b, HasDerivWithinAt α (F (α t)) (Icc s₀ b) t :=
+      fun t ht => (hαF t (hsub ht) (hall t ht)).mono hsub
+    have hγd : ∀ t ∈ Icc s₀ b, HasDerivWithinAt (fun r => (α r).1) (α t).2 (Icc s₀ b) t :=
+      fun t ht => (hasDerivWithinAt_prod_parts (hd t ht)).1
+    have hγ'd : ∀ t ∈ Icc s₀ b, HasDerivWithinAt (fun r => (α r).2) (Γ (α t).1 (α t).2)
+        (Icc s₀ b) t := fun t ht => (hasDerivWithinAt_prod_parts (hd t ht)).2
+    have hmaps : MapsTo (fun r => (α r).1) (Icc s₀ b) (closedBall 0 R) := fun t ht =>
+      hK (hall t ht).1
+    have hd0 : ∀ t ∈ Icc s₀ b, HasDerivWithinAt (fun r => G (α r).1 (α r).2 (α r).2) 0
+        (Icc s₀ b) t := by
+      intro t ht
+      have h1 := hasDerivWithinAt_speed (γ' := fun r => (α r).2)
+        (u' := fun r => Γ (α r).1 (α r).2) ht hg_c hg_d hmaps
+        (hγd t ht) (hγ'd t ht)
+      have hz : DG (α t).1 (α t).2 (α t).2 (α t).2 + G (α t).1 (Γ (α t).1 (α t).2) (α t).2 +
+          G (α t).1 (α t).2 (Γ (α t).1 (α t).2) = 0 := by
+        have h := hΓ _ (hall t ht).1 (α t).2 (α t).2
+        rw [hg_symm _ (hmaps ht) (α t).2 (Γ (α t).1 (α t).2)]
+        simp only [koszulForm] at h
+        linarith
+      rwa [hz] at h1
+    have hconst : ∀ t ∈ Icc s₀ b, G (α t).1 (α t).2 (α t).2 = G (α s₀).1 (α s₀).2 (α s₀).2 :=
+      constant_of_has_deriv_right_zero (fun t ht => (hd0 t ht).continuousWithinAt)
+        (fun t ht => ((hd0 t (Ico_subset_Icc_self ht)).mono
+          (Icc_subset_Icc ht.1 le_rfl)).mono_of_mem_nhdsWithin (Icc_mem_nhdsGE ht.2))
+    refine ⟨hall, hγd, hγ'd, fun t ht w => hΓ _ (hall t ht).1 _ w, fun t ht => ?_⟩
+    rw [hconst t ht, hα0]; exact hu
+  set Z : Set (𝔼 × 𝔼) := {q | R ≤ ‖q.1‖ ∨ V ≤ ‖q.2‖ ∨ ‖q.1‖ ≤ ρ} with hZ
+  have hZc : IsClosed Z :=
+    (isClosed_le continuous_const (continuous_norm.comp continuous_fst)).union
+      ((isClosed_le continuous_const (continuous_norm.comp continuous_snd)).union
+        (isClosed_le (continuous_norm.comp continuous_fst) continuous_const))
+  have hs₁T : s₁ ≤ s₀ + T := hs₁t.trans ht₁.2
+  set H := Icc s₁ (s₀ + T) ∩ α ⁻¹' Z with hH
+  have hHc : IsClosed H :=
+    (hαc.mono (Icc_subset_Icc (by linarith) le_rfl)).preimage_isClosed_of_isClosed isClosed_Icc hZc
+  have hOS : ∀ {q : 𝔼 × 𝔼}, q ∈ O → ‖q.1‖ ≤ R → q ∈ S := fun hq hR' =>
+    ⟨⟨hq.1.le, hR'⟩, mem_closedBall_zero_iff.2 hq.2.le⟩
+  have hnotZ : ∀ {q : 𝔼 × 𝔼}, q ∉ Z → q ∈ S := by
+    intro q hq
+    simp only [hZ, mem_ofPred_eq, not_or, not_le] at hq
+    exact ⟨⟨hq.2.2.le, hq.1.le⟩, mem_closedBall_zero_iff.2 hq.2.1.le⟩
+  have hs₀s₁ : s₀ < s₁ := by linarith
+  have hsh : ∀ q ∈ S, ρ ≤ ‖q.1‖ ∧ ‖q.1‖ ≤ R := fun q hq => hq.1
+  by_cases hne : H.Nonempty
+  · set b := sInf H with hbdef
+    have hbH : b ∈ H := hHc.csInf_mem hne ⟨s₁, fun t ht => ht.1.1⟩
+    have hgood : ∀ t ∈ Ico s₀ b, α t ∈ S := by
+      intro t ht
+      by_cases h : t ≤ s₁
+      · exact hOS (hnear t ⟨ht.1, h⟩).1 (hnear t ⟨ht.1, h⟩).2
+      · refine hnotZ fun hz => ?_
+        have : b ≤ t := csInf_le ⟨s₁, fun r hr => hr.1.1⟩
+          ⟨⟨(not_le.1 h).le, ht.2.le.trans hbH.1.2⟩, hz⟩
+        linarith [ht.2]
+    obtain ⟨hall, hgeo⟩ := close b (by linarith [hbH.1.1]) hbH.1.2 hgood
+    refine ⟨_, _, _, b, by linarith [hbH.1.1], hbH.1.2, hgeo, by simp [hα0], by simp [hα0],
+      fun t ht => hsh _ (hall t ht), Or.inr ?_⟩
+    have hbS := hall b ⟨by linarith [hbH.1.1], le_rfl⟩
+    have hvb : ‖(α b).2‖ < V := hspeed hbS.1 (hgeo.unit b ⟨by linarith [hbH.1.1], le_rfl⟩)
+    rcases hbH.2 with h | h | h
+    · exact Or.inr (le_antisymm hbS.1.2 h)
+    · exact absurd h (not_le.2 hvb)
+    · exact Or.inl (le_antisymm h hbS.1.1)
+  · have hgood : ∀ t ∈ Ico s₀ (s₀ + T), α t ∈ S := by
+      intro t ht
+      by_cases h : t ≤ s₁
+      · exact hOS (hnear t ⟨ht.1, h⟩).1 (hnear t ⟨ht.1, h⟩).2
+      · exact hnotZ fun hz => hne ⟨t, ⟨(not_le.1 h).le, ht.2.le⟩, hz⟩
+    obtain ⟨hall, hgeo⟩ := close (s₀ + T) (by linarith) le_rfl hgood
+    exact ⟨_, _, _, s₀ + T, by linarith, le_rfl, hgeo, by simp [hα0], by simp [hα0],
+      fun t ht => hsh _ (hall t ht), Or.inl rfl⟩
+
+end Continuation
+
 section Pushforward
 
 variable {Ψ : 𝔼 → 𝔼} {g₂ G : Form3D} {Dg₂ DG : DForm3D}
