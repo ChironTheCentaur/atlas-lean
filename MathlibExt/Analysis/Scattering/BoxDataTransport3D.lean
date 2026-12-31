@@ -974,4 +974,80 @@ theorem toBoxData_one (h : c.ch.L2F1 K.r) (j : X.ι) : X.toBoxData.one h j = X.O
 
 end DualBox
 
+/-! ## 8. The concrete instance: transported boxes -/
+
+open MathlibExt.Analysis.Scattering.DivCutSplit3D (CutData)
+
+/-- **A family of transported boxes** on the chart `c`: per box `j`, the affine box and its chart
+cut-off (`X j`), the box's cut error coefficients (`B j`, `#1729`'s `CutData`) and frozen
+parameters, the chain identity `errAdj ψ = s · (dsF testOf θ) ∘ Φ` (hypothesis `chain`, to be
+discharged from C1's `chain_dsF`), `x` smooth on the region, and the box norms' cut-offs and `H¹`
+norms. -/
+structure BoxFamily (c : ChartAt K) (F : ℝ) where
+  ι : Type
+  hF : 0 < F
+  hx : ContDiffOn ℝ ∞ c.ch.x c.ch.region
+  X : ι → ChartBox c.ch
+  B : ι → CutData
+  a₁ : ι → ℝ
+  a₂ : ι → ℝ
+  b : ι → ℝ
+  chain : ∀ j θ (hc : HasCompactSupport θ) (hd : ContDiff ℝ ∞ θ) Z i,
+    errAdj (B j).cD ((B j).dD F (a₁ j) (a₂ j) (b j)) (compV (physTest hF θ hc hd)) i Z =
+      (sT c.ch K.r (X j).B Z : ℂ) * c.ch.dsF F (testOf K.r (X j) hF θ hc hd) ((X j).B.map Z) i
+  cut : ι → c.ch.L2F K.r → c.ch.L2F K.r
+  h1 : ι → c.ch.L2F K.r → ℝ
+  h1_nonneg : ∀ j v, 0 ≤ h1 j v
+
+namespace BoxFamily
+
+variable {c : ChartAt K} {F : ℝ} (Y : BoxFamily c F)
+
+/-- `D_j = Dop_j ∘ T_j` (the agreed form). -/
+def D (j : Y.ι) (u : c.ch.L2F K.r) : Hm1F F :=
+  (Y.B j).Dop Y.hF (Y.a₁ j) (Y.a₂ j) (Y.b j) (tr c.ch K.r (Y.X j).B u)
+
+/-- `O_j h = 𝓕 (χ_j T_j h)` in `Hm1F F`. -/
+def O (j : Y.ι) (h : c.ch.L2F1 K.r) : Hm1F F :=
+  emb Y.hF (𝓕 (trCut c.ch K.r (Y.X j).B (Y.X j).smooth.continuous.measurable (Y.X j).le_one h))
+
+/-- The test one-form of box `j` (`testOf`, read as `0` off smooth compactly supported `θ`). -/
+def test (j : Y.ι) (θ : E3 → V3) : E3 → Vec3C := by
+  classical
+  exact if h : HasCompactSupport θ ∧ ContDiff ℝ ∞ θ then testOf K.r (Y.X j) Y.hF θ h.1 h.2 else 0
+
+lemma test_eq (j : Y.ι) (θ : E3 → V3) (hc : HasCompactSupport θ) (hd : ContDiff ℝ ∞ θ) :
+    Y.test j θ = testOf K.r (Y.X j) Y.hF θ hc hd := by
+  simp [test, hc, hd]
+
+/-- **The transported boxes as `DualBox`**: both pairing identities proved (P1, P2). -/
+def toDualBox : DualBox c F where
+  ι := Y.ι
+  hF := Y.hF
+  D := Y.D
+  O := Y.O
+  test := Y.test
+  pairD j u θ hc hd := by
+    have hv := isTestField_testOf K.r (Y.X j) Y.hx Y.hF θ hc hd
+    rw [Y.test_eq j θ hc hd]
+    simp only [divF, D, hv, ite_true]
+    exact inner_Dop_tr_tst K.r (Y.X j) Y.hx (Y.B j) Y.hF _ _ _ θ hc hd (Y.chain j θ hc hd) u
+  pairO j h θ hc hd := by
+    have hv := isTestField_testOf K.r (Y.X j) Y.hx Y.hF θ hc hd
+    rw [Y.test_eq j θ hc hd]
+    simp only [embOne, O, hv, ite_true]
+    exact inner_oneMap_tst K.r (Y.X j) Y.hx Y.hF h θ hc hd
+  cut := Y.cut
+  h1 := Y.h1
+  h1_nonneg := Y.h1_nonneg
+
+/-- **5d's `BoxData` from transported boxes**, `div u j = Dop_j (T_j u)`, `compat` proved. -/
+def toBoxData : BoxData c F := Y.toDualBox.toBoxData
+
+theorem toBoxData_div (u : c.ch.L2F K.r) (j : Y.ι) :
+    Y.toBoxData.div u j = (Y.B j).Dop Y.hF (Y.a₁ j) (Y.a₂ j) (Y.b j) (tr c.ch K.r (Y.X j).B u) :=
+  rfl
+
+end BoxFamily
+
 end MathlibExt.Analysis.Scattering.BoxDataTransport3D
