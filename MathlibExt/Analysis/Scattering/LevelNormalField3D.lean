@@ -59,10 +59,15 @@ def GoodInverse (g : Metric3) (τ ρ V : ℝ) (e : OpenPartialHomeomorph E3 E3) 
   NormalExpSetting g τ ρ V ∧ ∃ η, IsNormalTube g τ ρ V η ∧ e.source = annulus τ η ∧
     EqOn e (normalExp g τ ρ V) e.source ∧ ∃ ε, 0 < ε ∧ annulus τ ε ⊆ e.target
 
+/-- A good inverse is smooth both ways (kept outside `GoodInverse` so that its anonymous
+constructor stays short). -/
+def SmoothInverse (e : OpenPartialHomeomorph E3 E3) : Prop :=
+  ContDiffOn ℝ ∞ e e.source ∧ ContDiffOn ℝ ∞ e.symm e.target
+
 theorem exists_goodInverse (h : NormalExpSetting g τ ρ V) :
-    ∃ e : OpenPartialHomeomorph E3 E3, GoodInverse g τ ρ V e := by
-  obtain ⟨η, ht, e, hs, hE, -, -, ε, hε, hεt⟩ := exists_normalExp_inverse h
-  exact ⟨e, h, η, ht, hs, hE, ε, hε, hεt⟩
+    ∃ e : OpenPartialHomeomorph E3 E3, GoodInverse g τ ρ V e ∧ SmoothInverse e := by
+  obtain ⟨η, ht, e, hs, hE, hc, hcs, ε, hε, hεt⟩ := exists_normalExp_inverse h
+  exact ⟨e, ⟨h, η, ht, hs, hE, ε, hε, hεt⟩, hc, hcs⟩
 
 /-- The field of one good inverse: `D E (e⁻¹ z) (ŷ)`, `ŷ = e⁻¹ z / ‖e⁻¹ z‖`. -/
 def fieldOf (g : Metric3) (τ ρ V : ℝ) (e : OpenPartialHomeomorph E3 E3) (z : E3) : E3 :=

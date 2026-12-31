@@ -31,7 +31,7 @@ local notation "E3" => EuclideanSpace ℝ (Fin 3)
 field has Euclidean length `1`. -/
 theorem euclid_normalField_unit :
     ∃ ε > 0, ∀ z ∈ annulus 1 ε, ‖normalField euclid 1 z‖ = 1 := by
-  obtain ⟨e, he⟩ := exists_goodInverse euclid_setting
+  obtain ⟨e, he, -⟩ := exists_goodInverse euclid_setting
   obtain ⟨ε, hε, hspec⟩ := normalField_spec he
   refine ⟨ε, hε, fun z hz => ?_⟩
   obtain ⟨-, -, -, hu, -⟩ := hspec z hz

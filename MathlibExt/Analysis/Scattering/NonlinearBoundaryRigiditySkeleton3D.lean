@@ -175,6 +175,8 @@ def FoliationConvex (g : Form3D) (Dg : DForm3D) (r₀ R : ℝ) : Prop :=
 structure PairHyp (g₁ : Form3D) (Dg₁ : DForm3D) (g₂ : Form3D) (Dg₂ : DForm3D) (r₀ R : ℝ) :
     Prop where
   nonneg : 0 ≤ r₀
+  /-- RULING 29: the inner radius is positive (the whole shell; the origin is out of scope). -/
+  pos : 0 < r₀
   le : r₀ ≤ R
   smooth₁ : ContDiff ℝ ∞ g₁
   metric₁ : IsMetricOnBall g₁ R
