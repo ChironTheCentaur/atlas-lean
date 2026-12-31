@@ -568,9 +568,9 @@ theorem conformalChange_bumpF_ne {g₁ : Form3D} (hpos : 0 < g₁ bumpC (ee 0) (
 `1/2 ≤ ‖z‖ ≤ 1` with `R' = 2`, and the statement is #1654's proved `curvedVectorRigidity`. -/
 theorem zero_G :
     ∀ z ∈ outerShell3D (1 / 2) 1, (fun _ : E3 => (0 : ℝ)) z = 0 :=
-  rigidity_C4_of_statement curvedVectorRigidity smoothMetric_G contDiff_G lower_G (by norm_num) (by norm_num)
-    (by norm_num : (1 : ℝ) < 2) one_pos two_pos (by norm_num) (bounds_G _) convex_G contDiff_const
-    (fun _ _ => rfl) (sameShellLensData_zero G _ _)
+  rigidity_C4_of_statement curvedVectorRigidity smoothMetric_G contDiff_G lower_G (by norm_num)
+    (by norm_num) (by norm_num : (1 : ℝ) < 2) one_pos two_pos (by norm_num) (bounds_G _) convex_G
+    contDiff_const (fun _ _ => rfl) (sameShellLensData_zero G _ _)
 
 /-- **The bump on `G`.** Given the statement, `e^{2f} G` for #1636's bump `f` (smooth, zero
 outside the unit ball, `1` at a point of the shell) does not have the lens data of `G` on the unit
