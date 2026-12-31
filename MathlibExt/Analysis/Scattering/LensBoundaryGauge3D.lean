@@ -160,17 +160,17 @@ theorem derivBoundOnBall_mono {Dg : DForm3D} {M M' R : ℝ} (h : DerivBoundOnBal
 /-- **W1a: boundary determination of the tangential metric** from the end theorem's hypotheses
 (`r₀ < R`): `g₂ = g₁` on `T S_R × T S_R`. -/
 theorem tangential_of_pairHyp {g₁ g₂ : Form3D} {Dg₁ Dg₂ : DForm3D} {r₀ R : ℝ}
-    (H : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R) (hrR : r₀ < R) :
+    (H : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R) :
     ∀ z : 𝔼, ‖z‖ = R → ∀ u w : 𝔼, inner ℝ u z = 0 → inner ℝ w z = 0 →
       g₂ z u w = g₁ z u w := by
-  have hR : 0 < R := H.pos.trans hrR
+  have hR : 0 < R := H.pos.trans H.lt
   obtain ⟨c₁, hc₁⟩ := exists_coerciveOnBall H.smooth₁.continuous H.metric₁
   obtain ⟨c₂, hc₂⟩ := exists_coerciveOnBall H.smooth₂.continuous H.metric₂
   obtain ⟨M₁, hM₁⟩ := exists_derivBoundOnBall (R := R) (H.smooth₁.of_le (by simp)) H.deriv₁
   obtain ⟨M₂, hM₂⟩ := exists_derivBoundOnBall (R := R) (H.smooth₂.of_le (by simp)) H.deriv₂
   have hc : 0 < min c₁ c₂ := lt_min hc₁.1 hc₂.1
   have hsc : ShortChords g₁ Dg₁ r₀ R :=
-    shortChords_of_convex hrR hR H.smooth₁ H.metric₁ H.deriv₁ H.convex₁
+    shortChords_of_convex H.lt hR H.smooth₁ H.metric₁ H.deriv₁ H.convex₁
   intro z hz u w hu hw
   exact tangential_general hR H.smooth₁.continuous.continuousOn H.smooth₂.continuous.continuousOn
     (coerciveOnBall_mono hc₁ hc (min_le_left _ _)) (coerciveOnBall_mono hc₂ hc (min_le_right _ _))
@@ -181,12 +181,12 @@ theorem tangential_of_pairHyp {g₁ g₂ : Form3D} {Dg₁ Dg₂ : DForm3D} {r₀
 /-- **W1: the first gauge from the end theorem's hypotheses**, with the first and third clauses
 of `GoodFirstGauge`: it fixes `S_R` and `ψ₀^* g₂ = g₁` on `S_R`. -/
 theorem exists_firstGauge_of_pairHyp {g₁ g₂ : Form3D} {Dg₁ Dg₂ : DForm3D} {r₀ R : ℝ}
-    (H : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R) (hrR : r₀ < R) :
+    (H : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R) :
     ∃ D : GaugeData g₁ g₂ R, (∀ z : 𝔼, ‖z‖ = R → D.firstGauge.toFun z = z) ∧
       ∀ z : 𝔼, ‖z‖ = R → pull D.firstGauge.toFun g₂ z = g₁ z := by
-  have hR : 0 < R := H.pos.trans hrR
+  have hR : 0 < R := H.pos.trans H.lt
   obtain ⟨D⟩ := exists_gaugeData_of_metric hR H.smooth₁ H.metric₁ H.smooth₂ H.metric₂
   exact ⟨D, fun z hz => D.firstGauge_fix hz,
-    fun z hz => D.pull_firstGauge_eq (tangential_of_pairHyp H hrR) hz⟩
+    fun z hz => D.pull_firstGauge_eq (tangential_of_pairHyp H) hz⟩
 
 end MathlibExt.Analysis.Scattering.LensBoundaryGauge3D
