@@ -116,8 +116,9 @@ def NormalGaugeMapStatement (g₁ : Form3D) (N₁ : 𝔼 → 𝔼) (R : ℝ) : P
 /-- **(A1b) All normal jets from lens data.** For `g₁` smooth, symmetric, coercive, with `S_R`
 strictly convex for `g₁`, and `r₀ < R` (REVIEW_1735): `G` smooth on an open set `U` containing the
 closed ball, in the `g₁`-normal gauge on some collar, equal to `g₁` on `S_R`, with the same
-covector lens relation as `g₁` (for its derivative field): then every derivative of `G` at `S_R`
-equals that of `g₁` (determined by the values in the ball). -/
+covector lens relation as `g₁` (for its derivative field), `S_R` strictly convex for `G` (A1b-0:
+short `G`-geodesics must leave `S_R`): then every derivative of `G` at `S_R` equals that of `g₁`.
+Route: br-nl/a1/A1B_PAPER.md (exact energy comparison + sign induction on the order). -/
 def JetsFromLensStatement (g₁ : Form3D) (Dg₁ : DForm3D) (N₁ : 𝔼 → 𝔼) (r₀ R : ℝ) : Prop :=
   ∀ c₁ : ℝ, ContDiff ℝ ∞ g₁ → IsSymmForm g₁ → CoerciveOnBall g₁ c₁ R →
     BoundaryStrictlyConvex g₁ Dg₁ R → IsDerivField g₁ Dg₁ → r₀ < R →
@@ -125,7 +126,7 @@ def JetsFromLensStatement (g₁ : Form3D) (Dg₁ : DForm3D) (N₁ : 𝔼 → �
     Metric.closedBall 0 R ⊆ U → ContDiffOn ℝ ∞ G U → IsSymmForm G → CoerciveOnBall G c₀ R →
     (∀ x ∈ U, ∀ a b : 𝔼, HasFDerivAt (fun y => G y a b) (DG x a b) x) →
     NormalGauged g₁ G N₁ R (2 * c) → (∀ z : 𝔼, ‖z‖ = R → G z = g₁ z) →
-    SameLensCovector g₁ G Dg₁ DG r₀ R →
+    BoundaryStrictlyConvex G DG R → SameLensCovector g₁ G Dg₁ DG r₀ R →
     ∀ k : ℕ, ∀ z : 𝔼, ‖z‖ = R → iteratedFDeriv ℝ k G z = iteratedFDeriv ℝ k g₁ z
 
 /-- **(A1c-1) Jet glue** (ball case of the helper thread's `FlatGlue`). A map smooth on an open set
