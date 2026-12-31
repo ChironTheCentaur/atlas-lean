@@ -1,0 +1,293 @@
+/-
+Copyright (c) 2026 ATLAS Formalization Project. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: ATLAS Formalization Project
+-/
+module
+
+public import MathlibExt.Analysis.Scattering.HessPullback3D
+
+/-!
+# Bend positivity under the d-ceiling: the comparison estimate (tensor rigidity, step 2)
+
+The chart's own boundary function is `X(z) = ‖z + p‖ − s₀` (`p = d x₀`); the shell family's
+foliation is `N(z) = ‖z‖`. For `v` tangent to the level set of `X` at `z`,
+
+`Hess_G X(v, v) ≥ ‖v‖² (κ (1 − θ²) − (1/‖z‖ − 1/‖z + p‖) − 3 C_Γ θ)`
+
+(`hess_compare`) whenever `Hess_G N(u, u) ≥ κ ‖u‖²` on the tangent plane of `N` at `z` (field 4 with
+`G ≥ c_G`: `κ = κ_min c_G`) and `‖Γ^G(a, b)‖ ≤ C_Γ ‖a‖ ‖b‖`; `θ = ‖n_X − n_N‖` is the angle between the
+two unit normals. On the cap (`‖z + p‖ ≥ (1 + d) r − η`, `‖z‖ ≤ r + η₂`, `‖p‖ = d r`), `cap_bounds`:
+
+* `θ² ≤ 2 d r (η + η₂) / ((r − η)((1 + d) r − η))` (so `θ = O(√η)`, REVIEW_POSITIVITY correction 2);
+* `1/‖z‖ − 1/‖z + p‖ ≤ d r / ((r − η)((1 + d) r − η))` (`→ d / ((1 + d) r)`, the d-ceiling term).
+
+All of it is exact (no `O(·)`): `θ² = (‖p‖² − (‖z + p‖ − ‖z‖)²) / (‖z‖ ‖z + p‖)` (`theta_sq_eq`).
+
+No mathematical novelty is claimed.
+-/
+
+@[expose] public section
+
+set_option autoImplicit false
+
+noncomputable section
+
+namespace MathlibExt.Analysis.Scattering.BendPositivity3D
+
+open MathlibExt.Analysis.Scattering.ScatTensorDefs3D (E3)
+open MathlibExt.Analysis.Scattering.PolarCapScatChart3D (Form3D chr e)
+open MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass (hessG)
+open MathlibExt.Analysis.Scattering.HessPullback3D (gammaV gammaV_apply sum_e_apply lin_expand)
+
+/-! ## First and second derivatives of `‖· + p‖` -/
+
+theorem hasFDerivAt_norm' {V : E3} (hV : V ≠ 0) :
+    HasFDerivAt (fun v : E3 => ‖v‖) (‖V‖⁻¹ • innerSL ℝ V) V := by
+  have hn : 0 < ‖V‖ := norm_pos_iff.2 hV
+  have h1 := (hasStrictFDerivAt_norm_sq V).hasFDerivAt
+  have h2 := (Real.hasDerivAt_sqrt (pow_pos hn 2).ne').comp_hasFDerivAt V h1
+  have e : (fun v : E3 => ‖v‖) = fun v => √(‖v‖ ^ 2) :=
+    funext fun v => (Real.sqrt_sq (norm_nonneg v)).symm
+  rw [e]
+  convert h2 using 1
+  · rfl
+  refine ContinuousLinearMap.ext fun u => ?_
+  simp only [smul_apply, Real.sqrt_sq hn.le, innerSL_apply_apply, smul_eq_mul,
+    nsmul_eq_mul]
+  field_simp
+  norm_num
+
+theorem hasFDerivAt_normShift (p : E3) {y : E3} (hy : y + p ≠ 0) :
+    HasFDerivAt (fun x : E3 => ‖x + p‖) (‖y + p‖⁻¹ • innerSL ℝ (y + p)) y := by
+  have h := (hasFDerivAt_norm' hy).comp y ((hasFDerivAt_id y).add_const p)
+  rw [ContinuousLinearMap.comp_id] at h
+  exact h
+
+theorem fderiv_X_apply (p : E3) (s : ℝ) {y : E3} (hy : y + p ≠ 0) (v : E3) :
+    fderiv ℝ (fun x : E3 => ‖x + p‖ - s) y v = inner ℝ (y + p) v / ‖y + p‖ := by
+  rw [fderiv_sub_const, (hasFDerivAt_normShift p hy).fderiv]
+  simp [innerSL_apply_apply, inner_add_left]
+  ring
+
+theorem fderiv2_X_apply (p : E3) (s : ℝ) {z : E3} (hz : z + p ≠ 0) (v w : E3) :
+    fderiv ℝ (fun y => fderiv ℝ (fun x : E3 => ‖x + p‖ - s) y v) z w =
+      (inner ℝ v w - inner ℝ (z + p) v * inner ℝ (z + p) w / ‖z + p‖ ^ 2) / ‖z + p‖ := by
+  have hev : (fun y => fderiv ℝ (fun x : E3 => ‖x + p‖ - s) y v) =ᶠ[nhds z]
+      fun y => inner ℝ (y + p) v * ‖y + p‖⁻¹ := by
+    have hopen : ∀ᶠ y in nhds z, y + p ≠ 0 :=
+      ((continuous_id.add continuous_const).continuousAt (x := z)).eventually_ne hz
+    filter_upwards [hopen] with y hy
+    rw [fderiv_X_apply p s hy, div_eq_mul_inv]
+  rw [hev.fderiv_eq]
+  have hn : 0 < ‖z + p‖ := norm_pos_iff.2 hz
+  have hA : HasFDerivAt (fun y : E3 => inner ℝ (y + p) v) ((innerSL ℝ v).comp
+      (ContinuousLinearMap.id ℝ E3)) z := by
+    have := ((innerSL ℝ v).hasFDerivAt (x := z + p)).comp z ((hasFDerivAt_id z).add_const p)
+    refine this.congr_of_eventuallyEq (Filter.Eventually.of_forall fun y => ?_)
+    simp [real_inner_comm]
+  have hB : HasFDerivAt (fun y : E3 => ‖y + p‖⁻¹)
+      ((-(‖z + p‖ ^ 2)⁻¹) • (‖z + p‖⁻¹ • innerSL ℝ (z + p))) z :=
+    (hasDerivAt_inv hn.ne').comp_hasFDerivAt (f := fun y : E3 => ‖y + p‖) z
+      (hasFDerivAt_normShift p hz)
+  rw [HasFDerivAt.fderiv (f := fun y => inner ℝ (y + p) v * ‖y + p‖⁻¹) (hA.mul hB)]
+  simp only [add_apply, smul_apply, smul_eq_mul,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply, innerSL_apply_apply,
+]
+  field_simp
+  ring
+
+/-- `Σ_m Γ^m(a, b) ∂_m X = ⟪z + p, Γ^G(a, b)⟫ / ‖z + p‖`. -/
+lemma sum_chr_dX (G : Form3D) (p : E3) (s : ℝ) {z : E3} (hz : z + p ≠ 0) (a b : E3) :
+    ∑ m, (∑ i, ∑ j, chr G z m i j * a i * b j) * fderiv ℝ (fun x : E3 => ‖x + p‖ - s) z (e m) =
+      inner ℝ (z + p) (gammaV G z a b) / ‖z + p‖ := by
+  simp only [fderiv_X_apply p s hz, gammaV, inner_sum, inner_smul_right, Finset.sum_div]
+  refine Finset.sum_congr rfl fun m _ => ?_
+  ring
+
+/-- **The `G`-Hessian of `X = ‖· + p‖ − s`.** -/
+theorem hessG_X (G : Form3D) (p : E3) (s : ℝ) {z : E3} (hz : z + p ≠ 0) (v w : E3) :
+    hessG G (fun x : E3 => ‖x + p‖ - s) z v w =
+      (inner ℝ v w - inner ℝ (z + p) v * inner ℝ (z + p) w / ‖z + p‖ ^ 2) / ‖z + p‖ -
+        inner ℝ (z + p) (gammaV G z v w) / ‖z + p‖ := by
+  rw [hessG, fderiv2_X_apply p s hz, sum_chr_dX G p s hz]
+
+/-! ## The comparison estimate -/
+
+/-- The unit-normal angle `θ = ‖n_X − n_N‖`, `n_X = (z + p)/‖z + p‖`, `n_N = z/‖z‖`. -/
+def theta (z p : E3) : ℝ := ‖(‖z + p‖⁻¹) • (z + p) - (‖z‖⁻¹) • z‖
+
+lemma norm_unit {z : E3} (hz : z ≠ 0) : ‖(‖z‖⁻¹) • z‖ = 1 := by
+  rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.2 hz)]
+
+/-- **The comparison estimate.** For `v` tangent to the level set of `X = ‖· + p‖ − s` at `z`, the
+`G`-Hessian of `X` is bounded below by the convexity `κ` of the level sets of `N = ‖·‖`, minus the
+curvature gap `1/‖z‖ − 1/‖z + p‖`, minus first-order terms in the normal angle `θ`. -/
+theorem hess_compare (G : Form3D) (p : E3) (s : ℝ) {z v : E3} (hz : z ≠ 0) (hzp : z + p ≠ 0)
+    (hv : inner ℝ (z + p) v = 0) {κ CΓ : ℝ} (hκ : 0 ≤ κ) (hC : 0 ≤ CΓ)
+    (hconv : ∀ u, inner ℝ z u = 0 → κ * ‖u‖ ^ 2 ≤ hessG G (fun x : E3 => ‖x‖) z u u)
+    (hΓ : ∀ a b, ‖gammaV G z a b‖ ≤ CΓ * ‖a‖ * ‖b‖) :
+    ‖v‖ ^ 2 * (κ * (1 - theta z p ^ 2) - (1 / ‖z‖ - 1 / ‖z + p‖) - 3 * CΓ * theta z p) ≤
+      hessG G (fun x : E3 => ‖x + p‖ - s) z v v := by
+  set θ := theta z p
+  set A := ‖z‖
+  set B := ‖z + p‖
+  have hA : 0 < A := norm_pos_iff.2 hz
+  have hB : 0 < B := norm_pos_iff.2 hzp
+  set nN : E3 := A⁻¹ • z
+  set nX : E3 := B⁻¹ • (z + p)
+  have hnN : ‖nN‖ = 1 := norm_unit hz
+  have hθ : θ = ‖nN - nX‖ := by rw [norm_sub_rev]; rfl
+  have hθ0 : 0 ≤ θ := norm_nonneg _
+  have hnXv : inner ℝ nX v = 0 := by
+    show inner ℝ (B⁻¹ • (z + p)) v = 0
+    rw [inner_smul_left, hv]; simp
+  set α := inner ℝ nN v
+  have hα : |α| ≤ θ * ‖v‖ := by
+    have : α = inner ℝ (nN - nX) v := by rw [inner_sub_left, hnXv, sub_zero]
+    rw [this, hθ]
+    exact abs_real_inner_le_norm _ _
+  set v' : E3 := v - α • nN
+  have hzv' : inner ℝ z v' = 0 := by
+    have hzn : inner ℝ z nN = A := by
+      rw [inner_smul_right, real_inner_self_eq_norm_sq]; field_simp; rfl
+    have hαz : α = A⁻¹ * inner ℝ z v := by
+      simp only [α, nN, inner_smul_left]; simp [real_inner_comm]
+    rw [inner_sub_right, inner_smul_right, hzn, hαz]
+    field_simp
+    ring
+  have hv'sq : ‖v'‖ ^ 2 = ‖v‖ ^ 2 - α ^ 2 := by
+    rw [norm_sub_sq_real, inner_smul_right, norm_smul, mul_pow, hnN, real_inner_comm, Real.norm_eq_abs,
+      sq_abs]
+    ring
+  have hα2 : α ^ 2 ≤ θ ^ 2 * ‖v‖ ^ 2 := by
+    have := sq_le_sq' (neg_le_of_abs_le hα) (le_of_abs_le hα)
+    nlinarith [this]
+  have hv'le : ‖v'‖ ≤ ‖v‖ := by
+    have : ‖v'‖ ^ 2 ≤ ‖v‖ ^ 2 := by rw [hv'sq]; nlinarith [sq_nonneg α]
+    nlinarith [norm_nonneg v', norm_nonneg v]
+  -- the two Hessians
+  have hN : hessG G (fun x : E3 => ‖x‖) z v' v' = ‖v'‖ ^ 2 / A - inner ℝ nN (gammaV G z v' v') := by
+    have hf : (fun x : E3 => ‖x‖) = fun x => ‖x + 0‖ - 0 := by funext x; simp
+    rw [hf, hessG_X G 0 0 (by simpa using hz)]
+    simp only [add_zero, hzv', real_inner_self_eq_norm_sq, nN, inner_smul_left]
+    simp
+    ring
+  have hX : hessG G (fun x : E3 => ‖x + p‖ - s) z v v =
+      ‖v‖ ^ 2 / B - inner ℝ nX (gammaV G z v v) := by
+    rw [hessG_X G p s hzp, hv, real_inner_self_eq_norm_sq]
+    simp only [nX, inner_smul_left]
+    simp
+    ring
+  -- the split of `Γ(v, v)`
+  have hdec : gammaV G z v v =
+      gammaV G z v' v' + α • gammaV G z nN v + α • gammaV G z v' nN := by
+    ext m
+    simp only [gammaV_apply, v', WithLp.ofLp_sub, WithLp.ofLp_add, WithLp.ofLp_smul, Pi.sub_apply,
+      Pi.add_apply, Pi.smul_apply, smul_eq_mul, Fin.sum_univ_three]
+    ring
+  have hsplit : inner ℝ nX (gammaV G z v v) = inner ℝ nN (gammaV G z v' v') +
+      α * inner ℝ nN (gammaV G z nN v) + α * inner ℝ nN (gammaV G z v' nN) +
+      inner ℝ (nX - nN) (gammaV G z v v) := by
+    have h1 : inner ℝ nN (gammaV G z v v) = inner ℝ nN (gammaV G z v' v') +
+        α * inner ℝ nN (gammaV G z nN v) + α * inner ℝ nN (gammaV G z v' nN) := by
+      rw [hdec, inner_add_right, inner_add_right, inner_smul_right, inner_smul_right]
+    rw [inner_sub_left, h1]
+    ring
+  -- the bounds
+  have hb1 : |α * inner ℝ nN (gammaV G z nN v)| ≤ θ * ‖v‖ * (CΓ * ‖v‖) := by
+    rw [abs_mul]
+    refine mul_le_mul hα ?_ (abs_nonneg _) (by positivity)
+    refine (abs_real_inner_le_norm _ _).trans ?_
+    rw [hnN, one_mul]
+    simpa [hnN] using hΓ nN v
+  have hb2 : |α * inner ℝ nN (gammaV G z v' nN)| ≤ θ * ‖v‖ * (CΓ * ‖v‖) := by
+    rw [abs_mul]
+    refine mul_le_mul hα ?_ (abs_nonneg _) (by positivity)
+    refine (abs_real_inner_le_norm _ _).trans ?_
+    rw [hnN, one_mul]
+    refine (hΓ v' nN).trans ?_
+    rw [hnN, mul_one]
+    exact mul_le_mul_of_nonneg_left hv'le hC
+  have hb3 : inner ℝ (nX - nN) (gammaV G z v v) ≤ θ * (CΓ * ‖v‖ * ‖v‖) := by
+    calc inner ℝ (nX - nN) (gammaV G z v v) ≤ ‖nX - nN‖ * ‖gammaV G z v v‖ :=
+          real_inner_le_norm _ _
+      _ = θ * ‖gammaV G z v v‖ := rfl
+      _ ≤ θ * (CΓ * ‖v‖ * ‖v‖) := mul_le_mul_of_nonneg_left (hΓ v v) hθ0
+  have hc := hconv v' hzv'
+  rw [hN] at hc
+  have hF1 : ‖v'‖ ^ 2 / A ≤ ‖v‖ ^ 2 / A := by
+    rw [hv'sq]; exact div_le_div_of_nonneg_right (by nlinarith [sq_nonneg α]) hA.le
+  have hF2 : κ * (‖v‖ ^ 2 - θ ^ 2 * ‖v‖ ^ 2) ≤ κ * ‖v'‖ ^ 2 := by
+    rw [hv'sq]; exact mul_le_mul_of_nonneg_left (by linarith) hκ
+  have e1 := le_abs_self (α * inner ℝ nN (gammaV G z nN v))
+  have e2 := le_abs_self (α * inner ℝ nN (gammaV G z v' nN))
+  rw [hX, hsplit]
+  have hAB : ‖v‖ ^ 2 * (1 / A - 1 / B) = ‖v‖ ^ 2 / A - ‖v‖ ^ 2 / B := by ring
+  nlinarith [hAB, hb1, hb2, hb3, e1, e2, hc, hF1, hF2]
+
+/-! ## Cap geometry: the angle and the curvature gap -/
+
+/-- `θ² = (‖p‖² − (‖z + p‖ − ‖z‖)²) / (‖z‖ ‖z + p‖)`, exactly. -/
+theorem theta_sq_eq {z p : E3} (hz : z ≠ 0) (hzp : z + p ≠ 0) :
+    theta z p ^ 2 = (‖p‖ ^ 2 - (‖z + p‖ - ‖z‖) ^ 2) / (‖z‖ * ‖z + p‖) := by
+  have hA : 0 < ‖z‖ := norm_pos_iff.2 hz
+  have hB : 0 < ‖z + p‖ := norm_pos_iff.2 hzp
+  have hpol : ‖p‖ ^ 2 = ‖z + p‖ ^ 2 - 2 * inner ℝ (z + p) z + ‖z‖ ^ 2 := by
+    have := norm_sub_sq_real (z + p) z
+    rwa [add_sub_cancel_left] at this
+  rw [theta, norm_sub_sq_real, norm_unit hzp, norm_unit hz, inner_smul_left, inner_smul_right]
+  simp only [conj_trivial]
+  rw [hpol]
+  field_simp
+  ring
+
+/-- **The cap bounds.** On the cap, `‖z‖ ≥ r − η`, `θ² ≤ 2 d r (η + η₂)/((r − η)((1 + d) r − η))`,
+and the curvature gap is `≤ d r / ((r − η)((1 + d) r − η))`. -/
+theorem cap_bounds {r d η η₂ : ℝ} {z p : E3} (hd : 0 < d) (hr : η < r) (hη : 0 ≤ η)
+    (hη₂ : 0 ≤ η₂) (hp : ‖p‖ = d * r) (h1 : (1 + d) * r - η ≤ ‖z + p‖) (h2 : ‖z‖ ≤ r + η₂) :
+    z ≠ 0 ∧ z + p ≠ 0 ∧ r - η ≤ ‖z‖ ∧
+      theta z p ^ 2 ≤ 2 * d * r * (η + η₂) / ((r - η) * ((1 + d) * r - η)) ∧
+      1 / ‖z‖ - 1 / ‖z + p‖ ≤ d * r / ((r - η) * ((1 + d) * r - η)) := by
+  have hr0 : 0 < r := lt_of_le_of_lt hη hr
+  have hrη : 0 < r - η := by linarith
+  have hs : 0 < (1 + d) * r - η := by nlinarith
+  have hzp1 : ‖z + p‖ ≤ ‖z‖ + ‖p‖ := norm_add_le _ _
+  have hzp2 : ‖z‖ ≤ ‖z + p‖ + ‖p‖ := by
+    have := norm_sub_le (z + p) p; rwa [add_sub_cancel_right] at this
+  have hA : r - η ≤ ‖z‖ := by nlinarith
+  have hA0 : 0 < ‖z‖ := by linarith
+  have hB0 : 0 < ‖z + p‖ := by linarith
+  have hz : z ≠ 0 := norm_pos_iff.1 hA0
+  have hzp : z + p ≠ 0 := norm_pos_iff.1 hB0
+  have hden : (r - η) * ((1 + d) * r - η) ≤ ‖z‖ * ‖z + p‖ := mul_le_mul hA h1 hs.le hA0.le
+  have hden0 : 0 < (r - η) * ((1 + d) * r - η) := mul_pos hrη hs
+  refine ⟨hz, hzp, hA, ?_, ?_⟩
+  · rw [theta_sq_eq hz hzp]
+    have hnum : ‖p‖ ^ 2 - (‖z + p‖ - ‖z‖) ^ 2 ≤ 2 * d * r * (η + η₂) := by
+      have f1 : ‖p‖ - ‖z + p‖ + ‖z‖ ≤ η + η₂ := by rw [hp]; linarith
+      have f2 : 0 ≤ ‖p‖ - ‖z + p‖ + ‖z‖ := by linarith
+      have f3 : ‖p‖ + ‖z + p‖ - ‖z‖ ≤ 2 * (d * r) := by rw [hp] at hzp1 ⊢; linarith
+      have f4 : 0 ≤ ‖p‖ + ‖z + p‖ - ‖z‖ := by linarith
+      have : ‖p‖ ^ 2 - (‖z + p‖ - ‖z‖) ^ 2 =
+          (‖p‖ - ‖z + p‖ + ‖z‖) * (‖p‖ + ‖z + p‖ - ‖z‖) := by ring
+      rw [this]
+      calc (‖p‖ - ‖z + p‖ + ‖z‖) * (‖p‖ + ‖z + p‖ - ‖z‖) ≤ (η + η₂) * (2 * (d * r)) :=
+            mul_le_mul f1 f3 f4 (by linarith)
+        _ = 2 * d * r * (η + η₂) := by ring
+    have hnn : 0 ≤ 2 * d * r * (η + η₂) := by positivity
+    calc (‖p‖ ^ 2 - (‖z + p‖ - ‖z‖) ^ 2) / (‖z‖ * ‖z + p‖)
+        ≤ 2 * d * r * (η + η₂) / (‖z‖ * ‖z + p‖) :=
+          div_le_div_of_nonneg_right hnum (by positivity)
+      _ ≤ 2 * d * r * (η + η₂) / ((r - η) * ((1 + d) * r - η)) :=
+          div_le_div_of_nonneg_left hnn hden0 hden
+  · have : 1 / ‖z‖ - 1 / ‖z + p‖ = (‖z + p‖ - ‖z‖) / (‖z‖ * ‖z + p‖) := by
+      field_simp
+    rw [this]
+    have hnum : ‖z + p‖ - ‖z‖ ≤ d * r := by rw [hp] at hzp1; linarith
+    calc (‖z + p‖ - ‖z‖) / (‖z‖ * ‖z + p‖) ≤ d * r / (‖z‖ * ‖z + p‖) :=
+          div_le_div_of_nonneg_right hnum (by positivity)
+      _ ≤ d * r / ((r - η) * ((1 + d) * r - η)) :=
+          div_le_div_of_nonneg_left (by positivity) hden0 hden
+
+end MathlibExt.Analysis.Scattering.BendPositivity3D
