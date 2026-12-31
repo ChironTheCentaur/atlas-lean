@@ -126,7 +126,7 @@ theorem hasFDerivAt_nrm {V : E3} (hV : V ≠ 0) : HasFDerivAt nrm (nrmD V) V := 
   have h2 : HasFDerivAt (fun v : E3 => ‖v‖⁻¹ • v) (‖V‖⁻¹ • ContinuousLinearMap.id ℝ E3 +
       ((-(‖V‖ ^ 2)⁻¹) • (‖V‖⁻¹ • innerSL ℝ V)).smulRight V) V :=
     h1.smul (hasFDerivAt_id (𝕜 := ℝ) V)
-  show HasFDerivAt (fun v : E3 => ‖v‖⁻¹ • v) _ V
+  change HasFDerivAt (fun v : E3 => ‖v‖⁻¹ • v) _ V
   convert h2 using 1
   refine ContinuousLinearMap.ext fun (u : E3) => ?_
   simp only [nrmD, add_apply, smul_apply, ContinuousLinearMap.id_apply,
@@ -1193,7 +1193,7 @@ theorem entry_dir_eq (hM : LaunchBlockSmooth DΦ R x₁ ρJ) (hwm : Measurable w
     refine fe.2.2 _ (Or.inr ?_)
     have := norm_sub_norm_le v (-z)
     rw [norm_neg, sub_neg_eq_add, add_comm v] at this
-    show ρ < ‖z + v‖
+    change ρ < ‖z + v‖
     linarith
   have e := integral_dir_eq_kernel_gen (W := W') (G := G) hW' (fun _ => abs_gaussCut_le hχ1 _) hG
     (fun ω v => fe.2.1 _) hT
