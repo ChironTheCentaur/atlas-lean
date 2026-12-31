@@ -36,7 +36,9 @@ weight `(euclidChordFlow r₀ R).DΦ₂` of #1579, on every cap whose lower face
 ## Scope
 
 * FLAT ONLY: Euclidean metric, free flow, straight chords. No curved metric, no comparison.
-* The test twin applies the headline at `r₀ = r - 2η`, the parameters of the fixed #1600 line.
+* `vecLensCapCoercivity_euclidFlow_glue`: the headline at inner radius `r_c - 2η`, the form the
+  glue of #1600 (BR-FIX-1) consumes, for the free-flow weight of a package built on any shell
+  (the weight does not depend on the shell). The test twin applies it.
 * #1592's `vecCapForm` (defined there as `Σᵢ capForm`) is not used: the identity it leaves
   open ("the identity of the integrals is NOT formalized") is `vecCapForm_euclid_eq` here.
 
@@ -594,5 +596,18 @@ theorem vecLensCapCoercivity_euclidFlow {R r r₀ d η : ℝ} {x₀ : E3} (hR : 
           rw [Finset.mul_sum, Finset.mul_sum]
           exact Finset.sum_congr rfl fun i _ => by ring
       _ ≤ _ := Finset.sum_le_sum fun i _ => hbound i
+
+/-- The free-flow weight does not depend on the shell the flow package was built for. -/
+theorem euclidChordFlow_DΦ₂_eq (a b a' b' : ℝ) :
+    (euclidChordFlow a b).DΦ₂ = (euclidChordFlow a' b').DΦ₂ := rfl
+
+/-- **The form the glue of #1600 (BR-FIX-1) consumes**: the estimate on the shell
+`‖x‖ ≥ r_c - 2η`, for the free-flow weight of a flow package built on any shell. -/
+theorem vecLensCapCoercivity_euclidFlow_glue {r₀ R r_c d η : ℝ} {p : E3} (hR : 0 < R)
+    (hrR : r_c ≤ R) (hp : ‖p‖ = r_c) (hd : 0 ≤ d) (hη : 0 < η) (h2 : 2 * η ≤ r_c) :
+    VecLensCapCoercivity euclid3D (fun _ _ _ => 0) (euclidChordFlow r₀ R).DΦ₂ (r_c - 2 * η) R p d
+      r_c η := by
+  rw [euclidChordFlow_DΦ₂_eq r₀ R (r_c - 2 * η) R]
+  exact vecLensCapCoercivity_euclidFlow hR hrR hp hd (by linarith) (by linarith)
 
 end MathlibExt.Analysis.Scattering.FlatVecLensCapCoercivity3D

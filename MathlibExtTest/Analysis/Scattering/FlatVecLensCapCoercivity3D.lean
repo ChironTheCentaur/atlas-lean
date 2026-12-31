@@ -81,6 +81,21 @@ info: 'MathlibExt.Analysis.Scattering.FlatVecLensCapCoercivity3D.vecLensCapCoerc
 #guard_msgs in
 #print axioms vecLensCapCoercivity_euclidFlow
 
+/--
+info: 'MathlibExt.Analysis.Scattering.FlatVecLensCapCoercivity3D.vecLensCapCoercivity_euclidFlow_glue' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms vecLensCapCoercivity_euclidFlow_glue
+
+/-- The glue form V6 consumes: flow package on `(r₀, R)`, estimate on the shell `r_c - 2η`. -/
+example {r₀ R r_c d η : ℝ} {p : E3} (hR : 0 < R) (hrR : r_c ≤ R) (hp : ‖p‖ = r_c)
+    (hd : 0 ≤ d) (hη : 0 < η) (hr₀ : 0 ≤ r₀) (h2 : 2 * η ≤ r_c - r₀) :
+    VecLensCapCoercivity euclid3D (fun _ _ _ => 0) (euclidChordFlow r₀ R).DΦ₂ (r_c - 2 * η) R p d
+      r_c η :=
+  vecLensCapCoercivity_euclidFlow_glue hR hrR hp hd hη (by linarith)
+
 /-- **The instance V6 consumes**: the lower face of the cap at depth `η` above `r₀ = r - 2η`. -/
 example {R r d η : ℝ} {x₀ : E3} (hR : 0 < R) (hrR : r ≤ R) (hx : ‖x₀‖ = r) (hd : 0 ≤ d)
     (hη : 0 < η) (h2 : 2 * η ≤ r) :
