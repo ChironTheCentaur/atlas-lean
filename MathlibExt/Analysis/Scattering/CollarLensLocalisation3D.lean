@@ -692,56 +692,103 @@ theorem geodesicContinues_of_bounds {G : Form3D} {DG : DForm3D} {ρ R c₀ M Lg 
 
 end Continuation
 
+/-- `DG` is the true derivative field of `G` at the points of `s` (the body of the skeleton's
+`IsDerivFieldOn`: the carried metric is smooth only near the shell). -/
+def HasDerivFieldOn (G : Form3D) (DG : DForm3D) (s : Set 𝔼) : Prop :=
+  ∀ x ∈ s, ∀ a b : 𝔼, HasFDerivAt (fun y => G y a b) (DG x a b) x
+
 section Pushforward
 
 variable {Ψ : 𝔼 → 𝔼} {g₂ G : Form3D} {Dg₂ DG : DForm3D}
 
-/-- The derivative field of `G` at a point near which `G = Ψ^* g₂`. -/
-theorem derivField_pull_local (hΨ : ContDiff ℝ 2 Ψ) (hg₂d : Differentiable ℝ g₂)
-    (hg₂ : IsDerivField g₂ Dg₂) (hGd : IsDerivField G DG) {x : 𝔼}
-    (hloc : ∀ᶠ y in 𝓝 x, G y = pull Ψ g₂ y) (a b d : 𝔼) :
+/-- The derivative of `y ↦ (φ^* M)(y)(a, b)` at a point where `φ` is `C²`. -/
+theorem hasFDerivAt_pull_apply_at {φ : 𝔼 → 𝔼} {M : Form3D} {x : 𝔼} (hφ : ContDiffAt ℝ 2 φ x)
+    (hM : DifferentiableAt ℝ M (φ x)) (a b : 𝔼) :
+    HasFDerivAt (fun y => pull φ M y a b)
+      ((((fderiv ℝ M (φ x)).flip (fderiv ℝ φ x a)).flip (fderiv ℝ φ x b)).comp (fderiv ℝ φ x)
+        + ((M (φ x)).flip (fderiv ℝ φ x b)).comp ((fderiv ℝ (fderiv ℝ φ) x).flip a)
+        + (M (φ x) (fderiv ℝ φ x a)).comp ((fderiv ℝ (fderiv ℝ φ) x).flip b)) x := by
+  have h1 : HasFDerivAt φ (fderiv ℝ φ x) x := (hφ.differentiableAt (by norm_num)).hasFDerivAt
+  have h2 : HasFDerivAt (fderiv ℝ φ) (fderiv ℝ (fderiv ℝ φ) x) x :=
+    ((hφ.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)).hasFDerivAt
+  have hMφ : HasFDerivAt (fun y => M (φ y)) ((fderiv ℝ M (φ x)).comp (fderiv ℝ φ x)) x :=
+    hM.hasFDerivAt.comp x h1
+  have ha : HasFDerivAt (fun y => fderiv ℝ φ y a) ((fderiv ℝ (fderiv ℝ φ) x).flip a) x :=
+    h2.clm_apply (hasFDerivAt_const a x) |>.congr_fderiv (by ext; simp)
+  have hb : HasFDerivAt (fun y => fderiv ℝ φ y b) ((fderiv ℝ (fderiv ℝ φ) x).flip b) x :=
+    h2.clm_apply (hasFDerivAt_const b x) |>.congr_fderiv (by ext; simp)
+  refine ((hMφ.clm_apply ha).clm_apply hb).congr_fderiv ?_
+  ext d
+  simp
+  ring
+
+/-- The derivative field of `G` at a point of the closed ball near which (inside the ball)
+`G = Ψ^* g₂`: one-sided at `S_R` (uniqueness of derivatives on the convex closed ball). -/
+theorem derivField_pull_local {R : ℝ} (hR : 0 < R) {x : 𝔼} (hx : ‖x‖ ≤ R)
+    (hΨ : ContDiffAt ℝ 2 Ψ x) (hg₂d : Differentiable ℝ g₂)
+    (hg₂ : IsDerivField g₂ Dg₂) (hGd : ∀ a b : 𝔼, HasFDerivAt (fun y => G y a b) (DG x a b) x)
+    (hloc : ∀ᶠ y in 𝓝[Metric.closedBall 0 R] x, G y = pull Ψ g₂ y) (a b d : 𝔼) :
     DG x a b d = Dg₂ (Ψ x) (fderiv ℝ Ψ x a) (fderiv ℝ Ψ x b) (fderiv ℝ Ψ x d)
       + g₂ (Ψ x) (fderiv ℝ (fderiv ℝ Ψ) x d a) (fderiv ℝ Ψ x b)
       + g₂ (Ψ x) (fderiv ℝ Ψ x a) (fderiv ℝ (fderiv ℝ Ψ) x d b) := by
-  have hG' : HasFDerivAt (fun y => pull Ψ g₂ y a b) (DG x a b) x :=
-    (hGd x a b).congr_of_eventuallyEq (hloc.mono fun y hy => by beta_reduce; rw [hy])
-  have h1 := hG'.unique (hasFDerivAt_pull_apply hΨ (hg₂d (Ψ x)) a b)
+  have hxB : x ∈ Metric.closedBall (0 : 𝔼) R := mem_closedBall_zero_iff.2 hx
+  have hU : UniqueDiffWithinAt ℝ (Metric.closedBall (0 : 𝔼) R) x :=
+    uniqueDiffOn_convex (convex_closedBall 0 R)
+      (by rw [interior_closedBall _ hR.ne']; exact ⟨0, Metric.mem_ball_self hR⟩) x hxB
+  have hG' : HasFDerivWithinAt (fun y => pull Ψ g₂ y a b) (DG x a b)
+      (Metric.closedBall 0 R) x :=
+    (hGd a b).hasFDerivWithinAt.congr_of_eventuallyEq
+      (hloc.mono fun y hy => by beta_reduce; rw [hy]) (by rw [hloc.self_of_nhdsWithin hxB])
+  have h1 := hU.eq hG' (hasFDerivAt_pull_apply_at hΨ (hg₂d (Ψ x)) a b).hasFDerivWithinAt
   have hM' : ∀ y a b, Dg₂ y a b = ((fderiv ℝ g₂ y).flip a).flip b := fun y a b =>
     (hg₂ y a b).unique (hasDerivField_fderiv hg₂d y a b)
   rw [h1, hM']
   simp
 
-/-- **(P) from a local identification.** If `Ψ` is `C²`, `G = Ψ^* g₂` near every point of the
-shell `[ρ, R]`, `DΨ` is onto there and `Ψ` maps the shell into the closed ball, then `Ψ` pushes
-unit `G`-geodesics of the shell to unit `g₂`-geodesics (`g₂` symmetric, true derivative fields). -/
-theorem pushesGeodesics_of_local {ρ R : ℝ} (hΨ : ContDiff ℝ 2 Ψ) (hg₂d : Differentiable ℝ g₂)
-    (hg₂ : IsDerivField g₂ Dg₂) (hg₂s : IsSymmForm g₂) (hGd : IsDerivField G DG)
-    (hloc : ∀ x : 𝔼, ρ ≤ ‖x‖ → ‖x‖ ≤ R → ∀ᶠ y in 𝓝 x, G y = pull Ψ g₂ y)
+/-- **(P) from a local identification.** If `Ψ` is `C²` on an open `U ⊇` shell `[ρ, R]`,
+`G = Ψ^* g₂` on the closed ball near every point of the shell (one-sided at `S_R`), `DG` is the
+true derivative field of `G` on the shell, `DΨ` is onto there and `Ψ` maps the shell into the
+closed ball, then `Ψ` pushes unit `G`-geodesics of the shell to unit `g₂`-geodesics (`g₂`
+symmetric, with its true derivative field). -/
+theorem pushesGeodesics_of_local {ρ R : ℝ} (hR : 0 < R) {U : Set 𝔼} (hUo : IsOpen U)
+    (hsU : outerShell3D ρ R ⊆ U) (hΨ : ContDiffOn ℝ 2 Ψ U) (hg₂d : Differentiable ℝ g₂)
+    (hg₂ : IsDerivField g₂ Dg₂) (hg₂s : IsSymmForm g₂)
+    (hGd : HasDerivFieldOn G DG (outerShell3D ρ R))
+    (hloc : ∀ x : 𝔼, ρ ≤ ‖x‖ → ‖x‖ ≤ R →
+      ∀ᶠ y in 𝓝[Metric.closedBall 0 R] x, G y = pull Ψ g₂ y)
     (hsurj : ∀ x : 𝔼, ρ ≤ ‖x‖ → ‖x‖ ≤ R → ∀ w, ∃ u, fderiv ℝ Ψ x u = w)
     (hmaps : ∀ x : 𝔼, ρ ≤ ‖x‖ → ‖x‖ ≤ R → ‖Ψ x‖ ≤ R) :
     PushesGeodesics Ψ G DG g₂ Dg₂ ρ R := by
   intro θ θ' θ'' a b h hs
-  have h1 : ∀ x, HasFDerivAt Ψ (fderiv ℝ Ψ x) x := fun x =>
-    (hΨ.differentiable (by norm_num) x).hasFDerivAt
-  have h2 : ∀ x, HasFDerivAt (fderiv ℝ Ψ) (fderiv ℝ (fderiv ℝ Ψ) x) x := fun x =>
-    ((hΨ.fderiv_right (m := 1) (by norm_num)).differentiable (by norm_num) x).hasFDerivAt
-  have hs2 : ∀ x v w, fderiv ℝ (fderiv ℝ Ψ) x v w = fderiv ℝ (fderiv ℝ Ψ) x w v :=
-    fun x v w => (hΨ.contDiffAt.isSymmSndFDerivAt (by simp)) v w
+  have hca : ∀ t ∈ Icc a b, ContDiffAt ℝ 2 Ψ (θ t) := fun t ht =>
+    hΨ.contDiffAt (hUo.mem_nhds (hsU ⟨(hs t ht).1, (hs t ht).2⟩))
+  have h1 : ∀ t ∈ Icc a b, HasFDerivAt Ψ (fderiv ℝ Ψ (θ t)) (θ t) := fun t ht =>
+    ((hca t ht).differentiableAt (by norm_num)).hasFDerivAt
+  have h2 : ∀ t ∈ Icc a b,
+      HasFDerivAt (fderiv ℝ Ψ) (fderiv ℝ (fderiv ℝ Ψ) (θ t)) (θ t) := fun t ht =>
+    (((hca t ht).fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)).hasFDerivAt
+  have hs2 : ∀ t ∈ Icc a b, ∀ v w, fderiv ℝ (fderiv ℝ Ψ) (θ t) v w =
+      fderiv ℝ (fderiv ℝ Ψ) (θ t) w v :=
+    fun t ht v w => ((hca t ht).isSymmSndFDerivAt (by simp)) v w
+  have hB : ∀ t ∈ Icc a b, θ t ∈ Metric.closedBall (0 : 𝔼) R := fun t ht =>
+    mem_closedBall_zero_iff.2 (hs t ht).2
   refine ⟨fun t => fderiv ℝ (fderiv ℝ Ψ) (θ t) (θ' t) (θ' t) + fderiv ℝ Ψ (θ t) (θ'' t),
-    ⟨fun t ht => (h1 (θ t)).comp_hasDerivWithinAt t (h.hasDeriv_γ t ht),
+    ⟨fun t ht => (h1 t ht).comp_hasDerivWithinAt t (h.hasDeriv_γ t ht),
     fun t ht => ?_, fun t ht w => ?_, fun t ht => ?_⟩, fun t ht => hmaps _ (hs t ht).1 (hs t ht).2⟩
-  · exact ((h2 (θ t)).comp_hasDerivWithinAt t (h.hasDeriv_γ t ht)).clm_apply
+  · exact ((h2 t ht).comp_hasDerivWithinAt t (h.hasDeriv_γ t ht)).clm_apply
       (h.hasDeriv_γ' t ht)
   · obtain ⟨u, rfl⟩ := hsurj (θ t) (hs t ht).1 (hs t ht).2 w
     have hl := hloc (θ t) (hs t ht).1 (hs t ht).2
-    have hGθ : G (θ t) = pull Ψ g₂ (θ t) := hl.self_of_nhds
+    have hGθ : G (θ t) = pull Ψ g₂ (θ t) := hl.self_of_nhdsWithin (hB t ht)
     have ho := h.ode t ht u
     rw [hGθ] at ho
-    simp only [koszulForm, pull_apply, derivField_pull_local hΨ hg₂d hg₂ hGd hl] at ho
+    simp only [koszulForm, pull_apply, derivField_pull_local hR (hs t ht).2 (hca t ht) hg₂d hg₂
+      (hGd _ ⟨(hs t ht).1, (hs t ht).2⟩) hl] at ho
     simp only [koszulForm, map_add, _root_.add_apply]
-    rw [hs2 (θ t) u (θ' t), hg₂s (Ψ (θ t)) (fderiv ℝ (fderiv ℝ Ψ) (θ t) (θ' t) u)] at ho
+    rw [hs2 t ht u (θ' t), hg₂s (Ψ (θ t)) (fderiv ℝ (fderiv ℝ Ψ) (θ t) (θ' t) u)] at ho
     linear_combination ho
-  · have hGθ : G (θ t) = pull Ψ g₂ (θ t) := (hloc (θ t) (hs t ht).1 (hs t ht).2).self_of_nhds
+  · have hGθ : G (θ t) = pull Ψ g₂ (θ t) :=
+      (hloc (θ t) (hs t ht).1 (hs t ht).2).self_of_nhdsWithin (hB t ht)
     have hu := h.unit t ht
     rw [hGθ, pull_apply] at hu
     exact hu
@@ -754,16 +801,17 @@ variable {g₁ g₂ G : Form3D} {Dg₁ Dg₂ DG : DForm3D}
 
 /-- `G = g₁` on `‖z‖ ≥ τ` forces `DG = Dg₁` there (one-sided at `S_τ`). -/
 theorem derivField_eq_of_out {τ : ℝ} (hτ : 0 < τ) (hG_out : ∀ z : 𝔼, τ ≤ ‖z‖ → G z = g₁ z)
-    (hGd : IsDerivField G DG) (hg₁d : IsDerivField g₁ Dg₁) {z : 𝔼} (hz : τ ≤ ‖z‖) :
+    {z : 𝔼} (hGd : ∀ a b : 𝔼, HasFDerivAt (fun y => G y a b) (DG z a b) z)
+    (hg₁d : IsDerivField g₁ Dg₁) (hz : τ ≤ ‖z‖) :
     DG z = Dg₁ z := by
   funext a b
   rcases hz.eq_or_lt with h | h
-  · exact fderiv_eq_of_eqOn_exterior hτ h.symm (hGd z a b) (hg₁d z a b)
+  · exact fderiv_eq_of_eqOn_exterior hτ h.symm (hGd a b) (hg₁d z a b)
       fun y hy => by rw [hG_out y hy]
   · have hev : (fun y => G y a b) =ᶠ[𝓝 z] fun y => g₁ y a b :=
       Filter.eventually_of_mem ((isOpen_lt continuous_const continuous_norm).mem_nhds h)
         fun y hy => by change G y a b = g₁ y a b; rw [hG_out y (le_of_lt hy)]
-    exact (hGd z a b).unique ((hg₁d z a b).congr_of_eventuallyEq hev)
+    exact (hGd a b).unique ((hg₁d z a b).congr_of_eventuallyEq hev)
 
 theorem sphereConvexAt_of_boundary {g : Form3D} {Dg : DForm3D} {R : ℝ}
     (h : BoundaryStrictlyConvex g Dg R) {z : 𝔼} (hz : ‖z‖ = R) : SphereConvexAt g Dg z :=
@@ -777,12 +825,13 @@ theorem sphereConvexAt_of_eq {p : 𝔼} (hc : SphereConvexAt g₁ Dg₁ p) (hG :
   exact this
 
 theorem geodesicOn_transfer {τ : ℝ} (hτ : 0 < τ) (hG_out : ∀ z : 𝔼, τ ≤ ‖z‖ → G z = g₁ z)
-    (hGd : IsDerivField G DG) (hg₁d : IsDerivField g₁ Dg₁) {γ γ' γ'' : ℝ → 𝔼} {a b : ℝ}
+    (hg₁d : IsDerivField g₁ Dg₁) {γ γ' γ'' : ℝ → 𝔼} {a b : ℝ}
+    (hGd : ∀ t ∈ Icc a b, ∀ u w : 𝔼, HasFDerivAt (fun y => G y u w) (DG (γ t) u w) (γ t))
     (hγ : GeodesicOn g₁ Dg₁ γ γ' γ'' a b) (hout : ∀ t ∈ Icc a b, τ ≤ ‖γ t‖) :
     GeodesicOn G DG γ γ' γ'' a b := by
   refine ⟨hγ.hasDeriv_γ, hγ.hasDeriv_γ', fun t ht w => ?_, fun t ht => ?_⟩
   · have := hγ.ode t ht w
-    simp only [koszulForm, derivField_eq_of_out hτ hG_out hGd hg₁d (hout t ht),
+    simp only [koszulForm, derivField_eq_of_out hτ hG_out (hGd t ht) hg₁d (hout t ht),
       hG_out _ (hout t ht)] at this ⊢
     exact this
   · rw [hG_out _ (hout t ht)]; exact hγ.unit t ht
@@ -790,7 +839,7 @@ theorem geodesicOn_transfer {τ : ℝ} (hτ : 0 < τ) (hG_out : ∀ z : 𝔼, τ
 /-- **L-B5: lens data in collar form.** -/
 theorem collar_lens_data {Ψ : 𝔼 → 𝔼} {ρ₁ τ c R κ B A c₀ c₂ : ℝ} (hτ : 0 < τ) (hρτ : ρ₁ < τ)
     (hτR : τ < R) (hc0 : 0 ≤ c) (hc : 0 ≤ τ - c)
-    (hG_out : ∀ z : 𝔼, τ ≤ ‖z‖ → G z = g₁ z) (hGd : IsDerivField G DG)
+    (hG_out : ∀ z : 𝔼, τ ≤ ‖z‖ → G z = g₁ z) (hGd : HasDerivFieldOn G DG (outerShell3D ρ₁ R))
     (hg₁d : IsDerivField g₁ Dg₁) (hg₁s : IsSymmForm g₁) (hg₁c : CoerciveOnBall g₁ c₀ R)
     (hg₂s : IsSymmForm g₂) (hg₂c : CoerciveOnBall g₂ c₂ R)
     (hconv₁ : BoundaryStrictlyConvex g₁ Dg₁ R) (hconv₂ : BoundaryStrictlyConvex g₂ Dg₂ R)
@@ -819,7 +868,8 @@ theorem collar_lens_data {Ψ : 𝔼 → 𝔼} {ρ₁ τ c R κ B A c₀ c₂ : �
   have hηball : ∀ t ∈ Icc (-T) T, ‖η t‖ ≤ R := fun t ht => (hη.in_shell t ht).2
   have hGR : ∀ z : 𝔼, ‖z‖ = R → G z = g₁ z := fun z hz => hG_out z (by rw [hz]; exact hτR.le)
   have hDR : ∀ z : 𝔼, ‖z‖ = R → DG z = Dg₁ z := fun z hz =>
-    derivField_eq_of_out hτ hG_out hGd hg₁d (by rw [hz]; exact hτR.le)
+    derivField_eq_of_out hτ hG_out
+    (hGd z ⟨by rw [hz]; linarith, hz.le⟩) hg₁d (by rw [hz]; exact hτR.le)
   -- the `G`-geodesic with `γ`'s data at `S_R`
   have hγin := geodesicOn_start_inward hγg (by linarith) hγball hs
     (sphereConvexAt_of_boundary hconv₁ hs)
@@ -877,7 +927,9 @@ theorem collar_lens_data {Ψ : 𝔼 → 𝔼} {ρ₁ τ c R κ B A c₀ c₂ : �
   have hmt : m ≤ t₀ := min_le_right _ _
   have hagree : ∀ t ∈ Icc (-T) m, θ t = γ t ∧ θ' t = γ' t := by
     refine hUG θ θ' θ'' γ γ' γ'' (-T) m (geodesicOn_mono hθ le_rfl hmb)
-      (geodesicOn_transfer hτ hG_out hGd hg₁d (geodesicOn_mono hγg le_rfl (hmt.trans ht₀T))
+      (geodesicOn_transfer hτ hG_out hg₁d (fun t ht => hGd _ ⟨hρτ.le.trans
+        (hγout t ⟨ht.1, ht.2.trans hmt⟩), hγball t ⟨ht.1, (ht.2.trans hmt).trans ht₀T⟩⟩)
+        (geodesicOn_mono hγg le_rfl (hmt.trans ht₀T))
         fun t ht => hγout t ⟨ht.1, ht.2.trans hmt⟩) (fun t ht => ⟨hθs t ⟨ht.1, ht.2.trans hmb⟩,
         ?_, (hγball t ⟨ht.1, (ht.2.trans hmt).trans ht₀T⟩)⟩) hθ0 hθ0'
     exact (le_of_lt hρτ).trans (hγout t ⟨ht.1, ht.2.trans hmt⟩)
