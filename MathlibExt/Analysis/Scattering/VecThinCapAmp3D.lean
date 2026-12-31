@@ -401,4 +401,87 @@ theorem IsGeodesicFamily.scale (hF : IsGeodesicFamily g univ C S δ T φ P) {x u
 
 end Scale
 
+/-! ## The launch and the time of a pair, from `A2`'s inverse exponential map
+
+For the inverse `ψ` of `A2` (`SmallInvExp`), the Euclidean launch direction `nrm (ψ (x, y))` of
+a pair moves at rate `O(1/|y - x|)`, and the Euclidean length `‖ψ (x, y)‖` is comparable to
+`|y - x|` with bounded derivative. -/
+
+section InvExp
+
+/-- `‖snd - fst‖ ≤ 2`. -/
+theorem norm_snd_sub_fst_le : ‖ContinuousLinearMap.snd ℝ E3 E3 - ContinuousLinearMap.fst ℝ E3 E3‖ ≤ 2 :=
+  (norm_sub_le _ _).trans (by
+    linarith [ContinuousLinearMap.norm_snd_le ℝ E3 E3, ContinuousLinearMap.norm_fst_le ℝ E3 E3])
+
+/-- Two-sided bounds for `ψ` and a bound for its derivative on a small ball. -/
+theorem exists_invExp_bounds {x₁ : E3} {ψ : E3 × E3 → E3} (hψ : SmallInvExp x₁ ψ) :
+    ∃ ρs > 0, ∀ p : E3 × E3, p.1 ∈ ball x₁ ρs → p.2 ∈ ball x₁ ρs →
+      ContDiffAt ℝ 1 ψ p ∧ ‖p.2 - p.1‖ / 2 ≤ ‖ψ p‖ ∧ ‖ψ p‖ ≤ 2 * ‖p.2 - p.1‖ ∧
+        ‖fderiv ℝ ψ p‖ ≤ 3 := by
+  obtain ⟨ρ, hρ, H⟩ := hψ (1 / 4) (by norm_num)
+  refine ⟨min ρ 1, lt_min hρ one_pos, fun p h1 h2 => ?_⟩
+  obtain ⟨hc, hv, hd⟩ := H p (ball_subset_ball (min_le_left _ _) h1)
+    (ball_subset_ball (min_le_left _ _) h2)
+  have hd2 : ‖p.2 - p.1‖ < 2 := by
+    have a := mem_ball.1 h1; have b := mem_ball.1 h2
+    rw [dist_eq_norm] at a b
+    calc ‖p.2 - p.1‖ = ‖(p.2 - x₁) - (p.1 - x₁)‖ := by congr 1; abel
+      _ ≤ ‖p.2 - x₁‖ + ‖p.1 - x₁‖ := norm_sub_le _ _
+      _ < 1 + 1 := add_lt_add (b.trans_le (min_le_right _ _)) (a.trans_le (min_le_right _ _))
+      _ = 2 := by norm_num
+  have hn := norm_nonneg (p.2 - p.1)
+  have hsq : 1 / 4 * ‖p.2 - p.1‖ ^ 2 ≤ ‖p.2 - p.1‖ / 2 := by nlinarith
+  have hlo : ‖p.2 - p.1‖ - ‖ψ p‖ ≤ ‖ψ p - (p.2 - p.1)‖ := by
+    rw [norm_sub_rev (ψ p)]; exact norm_sub_norm_le _ _
+  have hhi := norm_sub_norm_le (ψ p) (p.2 - p.1)
+  refine ⟨hc, by linarith, by linarith, ?_⟩
+  calc ‖fderiv ℝ ψ p‖ ≤ ‖ContinuousLinearMap.snd ℝ E3 E3 - ContinuousLinearMap.fst ℝ E3 E3‖ +
+        ‖fderiv ℝ ψ p - (ContinuousLinearMap.snd ℝ E3 E3 - ContinuousLinearMap.fst ℝ E3 E3)‖ :=
+        norm_le_insert' _ _
+    _ ≤ 2 + 1 / 4 * 2 := by gcongr; exact norm_snd_sub_fst_le; exact hd.trans (by gcongr)
+    _ ≤ 3 := by norm_num
+
+/-- The launch map `nrm ∘ ψ` and the length `‖ψ‖` of a pair, with the rates that
+`ampBounds_of_launch` asks for (`Cτ = 3`, `Cω = 12`). -/
+theorem invExp_launch_maps {x₁ : E3} {ψ : E3 × E3 → E3} {ρs : ℝ}
+    (H : ∀ p : E3 × E3, p.1 ∈ ball x₁ ρs → p.2 ∈ ball x₁ ρs →
+      ContDiffAt ℝ 1 ψ p ∧ ‖p.2 - p.1‖ / 2 ≤ ‖ψ p‖ ∧ ‖ψ p‖ ≤ 2 * ‖p.2 - p.1‖ ∧
+        ‖fderiv ℝ ψ p‖ ≤ 3)
+    (p : E3 × E3) (h1 : p.1 ∈ ball x₁ ρs) (h2 : p.2 ∈ ball x₁ ρs) (h3 : p.1 ≠ p.2) :
+    ψ p ≠ 0 ∧ ContDiffAt ℝ 1 (fun q => nrm (ψ q)) p ∧ ContDiffAt ℝ 1 (fun q => ‖ψ q‖) p ∧
+      |‖ψ p‖| ≤ 3 * ‖p.2 - p.1‖ ∧ ‖fderiv ℝ (fun q => ‖ψ q‖) p‖ ≤ 3 ∧
+      ‖fderiv ℝ (fun q => nrm (ψ q)) p‖ * ‖p.2 - p.1‖ ≤ 12 := by
+  obtain ⟨hc, hlo, hhi, hd⟩ := H p h1 h2
+  have hpos : 0 < ‖p.2 - p.1‖ := norm_pos_iff.2 (sub_ne_zero.2 (Ne.symm h3))
+  have hψ0 : ψ p ≠ 0 := fun h => by rw [h, norm_zero] at hlo; linarith
+  have hψn : 0 < ‖ψ p‖ := norm_pos_iff.2 hψ0
+  have hdψ := (hc.differentiableAt one_ne_zero).hasFDerivAt
+  refine ⟨hψ0, ((contDiffAt_nrm hψ0).of_le (by norm_num : (1 : WithTop ℕ∞) ≤ 2)).comp p hc,
+    (contDiffAt_norm ℝ hψ0 (n := 1)).comp p hc, ?_, ?_, ?_⟩
+  · rw [abs_norm]; linarith
+  · rw [show (fun q => ‖ψ q‖) = (fun v : E3 => ‖v‖) ∘ ψ from rfl,
+      ((hasFDerivAt_norm_of_ne hψ0).comp p hdψ).fderiv]
+    have hn1 : ‖‖ψ p‖⁻¹ • innerSL ℝ (ψ p)‖ ≤ 1 :=
+      ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun u => by
+        rw [ContinuousLinearMap.smul_apply, innerSL_apply_apply, norm_smul, norm_inv, norm_norm,
+          one_mul, Real.norm_eq_abs]
+        calc ‖ψ p‖⁻¹ * |inner ℝ (ψ p) u| ≤ ‖ψ p‖⁻¹ * (‖ψ p‖ * ‖u‖) := by
+              gcongr; exact abs_real_inner_le_norm _ _
+          _ = ‖u‖ := by field_simp
+    calc _ ≤ ‖‖ψ p‖⁻¹ • innerSL ℝ (ψ p)‖ * ‖fderiv ℝ ψ p‖ := ContinuousLinearMap.opNorm_comp_le _ _
+      _ ≤ 1 * 3 := by gcongr
+      _ = 3 := by ring
+  · rw [show (fun q => nrm (ψ q)) = nrm ∘ ψ from rfl, ((hasFDerivAt_nrm hψ0).comp p hdψ).fderiv]
+    calc _ ≤ (‖nrmD (ψ p)‖ * ‖fderiv ℝ ψ p‖) * ‖p.2 - p.1‖ := by
+          gcongr; exact ContinuousLinearMap.opNorm_comp_le _ _
+      _ ≤ (2 / ‖ψ p‖ * 3) * ‖p.2 - p.1‖ := by gcongr; exact norm_nrmD_le hψ0
+      _ = 6 * (‖p.2 - p.1‖ / ‖ψ p‖) := by ring
+      _ ≤ 6 * 2 := by
+          gcongr
+          rw [div_le_iff₀ hψn]; linarith
+      _ = 12 := by norm_num
+
+end InvExp
+
 end MathlibExt.Analysis.Scattering.VecThinCapAmp3D
