@@ -336,3 +336,24 @@ info: 'MathlibExt.Analysis.Scattering.CollarAssembly3D.witness_step4_zero_data'
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms witness_step4_zero_data
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CollarAssembly3D.bumpField_isTestField'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms bumpField_isTestField
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CollarAssembly3D.witness_step4_nonzero_data'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms witness_step4_nonzero_data
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CollarAssembly3D.witness_step4_needs_kill'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms witness_step4_needs_kill

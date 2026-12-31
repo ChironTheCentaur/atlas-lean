@@ -49,7 +49,9 @@ estimate makes `v₀` vanish on the collar, and unique continuation makes it van
 * `witness_step4_instance` (joint instance): on the witness chart, a small-`x` collar
   `smallCollarGeom` with `S₂` inside the region (`small_hbig`), the compact Korn set `smallS`, a
   smooth cutoff `= 1` on the preconnected open `smallO`, and a seed `smallW` meet every geometric
-  hypothesis of step 4 at once; `witness_step4_zero_data` meets the analytic ones.
+  hypothesis of step 4 at once; `witness_step4_zero_data` and `witness_step4_nonzero_data` (a
+  bump field `w ≠ 0` away from `smallS`) meet the analytic ones. Control `witness_step4_needs_kill`:
+  a bump inside the collar meets every hypothesis but `p = 0` on `smallO`, and the conclusion fails.
 * `eventually_hsmall`, `witness_hsmall`: the smallness condition of `collar_poincare` holds for
   all large `F` (finite `Clin`, `J`), and for some `F > 0` on the witness collar.
 * `exists_test_seq`: a `C¹` field with compact support in an open `O ⊆ region` is such a limit,
@@ -1363,6 +1365,96 @@ theorem witness_step4_zero_data (q F : ℝ) :
     Eventually.of_forall fun z => rfl, ?_, ?_⟩
   · simp
   · simp [hd]
+
+/-- The field `f · e₀` of a real bump `f`. -/
+def bumpField (f : E3 → ℝ) (z : E3) : Vec3C := (f z : ℂ) • EuclideanSpace.single 0 (1 : ℂ)
+
+theorem bumpField_isTestField {f : E3 → ℝ} (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f)
+    (hfr : tsupport f ⊆ witnessChart.region) : witnessChart.IsTestField (bumpField f) := by
+  refine ⟨(Complex.ofRealCLM.contDiff.comp hf).smul contDiff_const, ?_, ?_⟩
+  · exact (hfc.comp_left Complex.ofReal_zero).smul_right
+  · exact (tsupport_smul_subset_left _ _).trans
+      ((tsupport_comp_subset Complex.ofReal_zero _).trans hfr)
+
+theorem tsupport_bumpField (f : E3 → ℝ) : tsupport (bumpField f) ⊆ tsupport f :=
+  (tsupport_smul_subset_left _ _).trans (tsupport_comp_subset Complex.ofReal_zero _)
+
+theorem bumpField_apply_zero (f : E3 → ℝ) (z : E3) : bumpField f z 0 = f z := by
+  simp [bumpField]
+
+/-- **Nonzero data for the joint instance (consistency with `v₂ ≠ 0`).** A bump field `w ≠ 0`
+supported in the region near `x = 1/10`, away from `smallS`: the constant sequence `w`, with
+`v₂ = w` and `p = dsF w`, meets every analytic hypothesis of `witness_step4_instance`, with
+`p = 0` on `smallO` because `dsF` is local. -/
+theorem witness_step4_nonzero_data (q F : ℝ) : ∃ w : E3 → Vec3C, w ≠ 0 ∧
+    witnessChart.IsTestField w ∧
+    (∀ y ∈ (smallCollarGeom q).S₂ \ (smallCollarGeom q).A, w y = 0) ∧
+    AEStronglyMeasurable w volume ∧ AEStronglyMeasurable (witnessChart.dsF F w) volume ∧
+    (∀ᵐ z ∂(witnessChart.measureF q).restrict smallO, witnessChart.dsF F w z = 0) ∧
+    Tendsto (fun _ : ℕ => eLpNorm (w - w) 2 (witnessChart.measureF q)) atTop (𝓝 0) ∧
+    Tendsto (fun _ : ℕ => eLpNorm (witnessChart.dsF F w - witnessChart.dsF F w) 2
+      (witnessChart.measureF q)) atTop (𝓝 0) := by
+  set V : Set E3 := witnessChart.region ∩ {z | 1 / 100 < xw z}
+  have hV : IsOpen V := witnessChart.isOpen_region.inter (isOpen_lt continuous_const continuous_xw)
+  have hmem : ScatKornGlobal3D.wStar ∈ V := ⟨PolarCapScatChart3D.witness_mem_region, by
+    change 1 / 100 < xc 1 1 (1 / 10) ScatKornGlobal3D.wStar
+    rw [ScatKornGlobal3D.xc_wStar]; norm_num⟩
+  obtain ⟨f, hfV, hfc, hf, -, hf1⟩ := exists_contDiff_tsupport_subset (n := ⊤) (hV.mem_nhds hmem)
+  have hfr : tsupport f ⊆ witnessChart.region := hfV.trans inter_subset_left
+  have ht := bumpField_isTestField hf hfc hfr
+  have hoff : ∀ z, xw z ≤ 1 / 100 → z ∉ tsupport (bumpField f) := fun z hz h =>
+    absurd (hfV (tsupport_bumpField f h)).2 (not_lt.2 hz)
+  have h1 : ContDiff ℝ 1 (bumpField f) := ht.1.of_le (by simp)
+  refine ⟨bumpField f, fun h => ?_, ht, fun y hy => ?_, h1.continuous.aestronglyMeasurable,
+    (PotentialsDensity3D.continuous_dsF witnessChart F h1 ht.2.1 ht.2.2).aestronglyMeasurable,
+    ?_, by simp, by simp⟩
+  · have := congrArg (fun g => g ScatKornGlobal3D.wStar 0) h
+    simp only [bumpField_apply_zero, hf1, Pi.zero_apply, PiLp.zero_apply] at this
+    norm_num at this
+  · have hyO := bigBox_subset_smallO hy.1
+    exact image_eq_zero_of_notMem_tsupport (hoff y (by linarith [hyO.2.1]))
+  · refine (ae_restrict_mem isOpen_smallO.measurableSet).mono fun z hz => ?_
+    exact witnessChart.dsF_eq_zero_of_notMem F (hoff z (by linarith [hz.2.1]))
+
+/-- **Necessity control: the kill `p = 0` on `smallO` is what does the work.** For a bump field
+`w` with `w(smallP) ≠ 0`, supported in the seed `smallW` (inside the collar), the constant
+sequence `w`, `v₂ = w`, `p = dsF w` meets every hypothesis of `witness_step4_instance` except
+`p = 0` on `smallO`, and its conclusion fails: `w` is not `0` a.e. on `smallO`. -/
+theorem witness_step4_needs_kill (q F : ℝ) : ∃ w : E3 → Vec3C, witnessChart.IsTestField w ∧
+    (∀ y ∈ (smallCollarGeom q).S₂ \ (smallCollarGeom q).A, w y = 0) ∧
+    AEStronglyMeasurable w volume ∧ AEStronglyMeasurable (witnessChart.dsF F w) volume ∧
+    Tendsto (fun _ : ℕ => eLpNorm (w - w) 2 (witnessChart.measureF q)) atTop (𝓝 0) ∧
+    Tendsto (fun _ : ℕ => eLpNorm (witnessChart.dsF F w - witnessChart.dsF F w) 2
+      (witnessChart.measureF q)) atTop (𝓝 0) ∧
+    ¬ ∀ᵐ z ∂volume.restrict smallO, w z = 0 := by
+  obtain ⟨f, hfW, hfc, hf, -, hf1⟩ :=
+    exists_contDiff_tsupport_subset (n := ⊤) (isOpen_smallW.mem_nhds smallP_mem_smallW)
+  have hWr : smallW ⊆ witnessChart.region :=
+    smallW_subset_smallO.trans (smallO_subset_smallS.trans smallS_subset_region)
+  have ht := bumpField_isTestField hf hfc (hfW.trans hWr)
+  have h1 : ContDiff ℝ 1 (bumpField f) := ht.1.of_le (by simp)
+  refine ⟨bumpField f, ht, fun y hy => ?_, h1.continuous.aestronglyMeasurable,
+    (PotentialsDensity3D.continuous_dsF witnessChart F h1 ht.2.1 ht.2.2).aestronglyMeasurable,
+    by simp, by simp, fun hae => ?_⟩
+  · refine image_eq_zero_of_notMem_tsupport fun h => hy.2 ?_
+    exact smallW_subset_box (hfW (tsupport_bumpField f h))
+  · -- `f > 1/2` on an open neighbourhood of `smallP` inside `smallO`, of positive volume
+    set N : Set E3 := smallO ∩ {z | 1 / 2 < f z}
+    have hN : IsOpen N := isOpen_smallO.inter (isOpen_lt continuous_const hf.continuous)
+    have hNne : N.Nonempty :=
+      ⟨smallP, smallP_mem_smallO, by change 1 / 2 < f smallP; rw [hf1]; norm_num⟩
+    have hpos : 0 < volume N := hN.measure_pos volume hNne
+    have h0 : ∀ᵐ z ∂volume.restrict N, bumpField f z = 0 :=
+      ae_mono (Measure.restrict_mono inter_subset_left le_rfl) hae
+    rw [ae_restrict_iff' hN.measurableSet] at h0
+    have hnull : volume N = 0 := by
+      refine measure_eq_zero_iff_ae_notMem.2 (h0.mono fun z hz hzN => ?_)
+      have := congrArg (fun v : Vec3C => v 0) (hz hzN)
+      simp only [bumpField_apply_zero, PiLp.zero_apply] at this
+      norm_num at this
+      have h2 : 1 / 2 < f z := hzN.2
+      linarith
+    exact hpos.ne' hnull
 
 end JointInstance
 
