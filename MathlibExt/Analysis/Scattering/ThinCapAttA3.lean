@@ -14,6 +14,16 @@ public import MathlibExt.Analysis.Scattering.ThinCapAttKernel3D
 integrals are ray integrals with a matrix factor (`ThinCapAttKernel3D`), whose two sheets become
 the kernels `sheetKer` with amplitudes `expJac⁻¹ · entry(W(z, ±u)⁻¹ W(y, ±u'))`; their sum is twice
 the kernel of the mean, `expJac⁻¹ · entry(wRatio)`.
+
+Not new mathematics: this is the kernel step of the Uhlmann–Vasy method for the X-ray transform
+with matrix weights, on the scalar route of #1624 with the weight normalised at the launch.
+
+## References
+
+* G. Uhlmann, A. Vasy, *The inverse problem for the local geodesic ray transform*, Invent. Math.
+  205 (2016), 83-120, doi:10.1007/s00222-015-0631-7.
+* G. P. Paternain, M. Salo, G. Uhlmann, H. Zhou, *The geodesic X-ray transform with matrix weights*,
+  Amer. J. Math. 141 (2019), 1707-1750.
 -/
 
 @[expose] public section
