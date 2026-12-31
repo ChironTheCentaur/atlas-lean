@@ -74,8 +74,10 @@ sheet derivative and its difference bound, the `Z` Lipschitz bound, `P5`.
   are `C¹`. Off the diagonal `Zζ ≠ Zζ'` where `θ ≠ 0` (`chart_unchart`).
 * Next lemma (`P4`, sheet derivative): for `G` with `HasDerivAt G (G' l) l`,
   `f q = G(slope q.1 (V q)) (‖V q‖²)⁻¹ j q` has derivative
-  `(G'(s) i j₀) • slopeD + (G(s) j₀) • (-2 i²) • (innerSL u ∘ V') + (G(s) i) • J'` (`i = ‖u‖⁻²`, `u = V p`). Difference against the flat sheet (`V = snd - fst`,
-  `j = a`, `J' = 0`): write `G'(s')i'J - G'(s)ia = [G'(s')-G'(s)]i'J + G'(s)(i'-i)J + G'(s)i(J-a)`
+  `(G'(s) i j₀) • slopeD + (G(s) j₀) • (-2 i²) • (innerSL u ∘ V') + (G(s) i) • J'`
+  (`i = ‖u‖⁻²`, `u = V p`). Difference against the flat sheet
+  (`V = snd - fst`, `j = a`, `J' = 0`): write
+  `G'(s')i'J - G'(s)ia = [G'(s')-G'(s)]i'J + G'(s)(i'-i)J + G'(s)i(J-a)`
   and use `norm_slopeD_le`, `norm_slopeD_sub_le` with `‖Dψ‖ ≤ 2 + ε‖Δ‖`,
   `‖dir ψ - dir Δ‖ ≤ 2ε‖Δ‖` (`norm_dir_sub_le`), `‖dirD ψ - dirD Δ‖ ≤ 16 ε` (`norm_dirD_sub_le`),
   `‖innerSL ψ ∘ Dψ - innerSL Δ ∘ (snd - fst)‖ ≤ 4 ε ‖Δ‖²`, `|i' - i| ≤ 10 ε ‖Δ‖ i`
