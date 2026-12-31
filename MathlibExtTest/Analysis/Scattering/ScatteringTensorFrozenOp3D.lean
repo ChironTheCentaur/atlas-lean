@@ -17,14 +17,14 @@ import MathlibExt.Analysis.Scattering.ScatteringTensorFrozenOp3D
   (built from a smooth compactly supported bump on `ℝ³`) yields a nonzero tensor field
   `u = d_F^{curv} v` (`u 1 0 = 4 ≠ 0`) annihilated identically by `frozenTensorXRay` for every
   `(λ, θ, x)`, showing the `div_F^{curv}` solenoidal penalty cannot be dropped.
-* Batched `fail_if_success` signature-mismatch controls confirming key hypotheses cannot be
-  omitted.
+* Exact Plancherel factorization witness (`frozenNormalForm_eq_scatWeighted`) for general
+  anisotropic bend `(a₁ = 2, a₂ = 3, b = 1/2)`.
 -/
 
 namespace MathlibExtTest.Analysis.Scattering.ScatteringTensorFrozenOp3D
 
 open MeasureTheory Set Real Complex SchwartzMap
-open scoped ContDiff
+open scoped ContDiff FourierTransform
 open MathlibExt.Analysis.Scattering.ScatteringTensorSymbol3D
 open MathlibExt.Analysis.Scattering.ScatteringTensorFrozenOp3D
 
@@ -205,31 +205,27 @@ example :
       lt_of_lt_of_le zero_lt_one (aniso_bend_bounds θ).1
     exact frozenTensorXRay_dScatCurvedOp_eq_zero zero_lt_one hκ v x
 
-/-! ## Batched `fail_if_success` Signature-Mismatch Controls -/
+/-! ## Exact Plancherel Factorization Identity (`frozenNormalForm_eq_scatWeighted`) -/
 
-example : True := by
-  fail_if_success
-    have : ∀ (F κ_min κ_max S : ℝ), 0 < κ_min → κ_min ≤ κ_max → 0 < S →
-        ∀ (χ : ℝ → ℝ), Continuous χ → (∀ lam, S < |lam| → χ lam = 0) →
-        (0 < ∫ lam, χ lam ^ 2) → ∃ c > 0, ∀ (a₁ a₂ b : ℝ),
-          (∀ θ, κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ∧
-            bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ≤ κ_max) →
-          ∀ u : Fin 6 → 𝓢(E3, ℂ),
-            c * halfSobolevNormSq6 F (fun i => u i) ≤
-              frozenNormalForm F a₁ a₂ b χ (fun i => u i) +
-                negThreeHalfSobolevNormSq3 F (divScatCurvedOp F a₁ a₂ b (fun i => u i)) :=
-      fun _ _ _ _ h1 h2 h3 _ h4 h5 h6 =>
-        frozen_tensor_xray_half_sobolev_coercive h1 h2 h3 h4 h5 h6
-  fail_if_success
-    have : ∀ (F κ_min κ_max a₁ a₂ b ε : ℝ), 0 < F → 0 < κ_min → κ_min ≤ κ_max → 0 < ε →
-        (∀ θ, κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ∧
-          bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ≤ κ_max) →
-        ∀ u : Fin 6 → 𝓢(E3, ℂ),
-          (∀ lam, |lam| ≤ ε → ∀ θ ∈ Set.Icc (0 : ℝ) (2 * Real.pi), ∀ x : E3,
-            frozenTensorXRay F a₁ a₂ b lam θ (fun i => u i) x = 0) →
-          ∀ i x, u i x = 0 :=
-      fun _ _ _ _ _ _ _ hF hk1 hk2 he hb u hx =>
-        frozen_tensor_xray_solenoidal_injective hF hk1 hk2 he hb u hx
-  trivial
+/--
+info:
+'MathlibExt.Analysis.Scattering.ScatteringTensorFrozenOp3D.frozenNormalForm_eq_scatWeighted'
+ depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms frozenNormalForm_eq_scatWeighted
+
+/-- Concrete general-anisotropic (`a₁ = 2, a₂ = 3, b = 1/2`) witness for the exact Plancherel
+factorization identity `frozenNormalForm = ∫ scatNormalQuadWeighted ... (scatChiWeight F S χ)`. -/
+example (u : Fin 6 → 𝓢(E3, ℂ)) :
+    frozenNormalForm 1 2 3 (1 / 2) (fun lam => max 0 (1 - |lam|)) (fun i => u i) =
+      ∫ ν : E3, scatNormalQuadWeighted 1 2 3 (1 / 2) (2 * Real.pi * ν 0) (2 * Real.pi * ν 1)
+        (2 * Real.pi * ν 2) (scatChiWeight 1 1 (fun lam => max 0 (1 - |lam|)))
+        (fun i => 𝓕 (u i : E3 → ℂ) ν) := by
+  have hχ_cont : Continuous (fun lam : ℝ => max 0 (1 - |lam|)) := by fun_prop
+  have hχ_supp : ∀ lam : ℝ, 1 < |lam| → max (0 : ℝ) (1 - |lam|) = 0 := fun lam h =>
+    max_eq_left (by linarith)
+  exact frozenNormalForm_eq_scatWeighted (F := 1) (κ_min := 1) (κ_max := 4) (S := 1)
+    zero_lt_one zero_lt_one zero_lt_one aniso_bend_bounds hχ_cont hχ_supp u
 
 end MathlibExtTest.Analysis.Scattering.ScatteringTensorFrozenOp3D
