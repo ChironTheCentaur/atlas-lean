@@ -126,7 +126,7 @@ local instance instNACGForm : NormedAddCommGroup (𝔼 →L[ℝ] 𝔼 →L[ℝ] 
 local instance instNSForm : NormedSpace ℝ (𝔼 →L[ℝ] 𝔼 →L[ℝ] ℝ) := inferInstance
 
 variable {g₁ g₂ : Form3D} {Dg₁ Dg₂ : DForm3D} {r₀ R τ : ℝ}
-  {ψ₀ : SphereGauge 𝔼 ∞ R} {Ψ : ShellEmbedding τ R}
+  {ψ₀ : ShellEmbedding R R} {Ψ : ShellEmbedding τ R}
 
 /-- On `‖z‖ ≥ τ` the carried metric is `g₁`. -/
 theorem carried_eq_of_le (hL : IsLevelMap g₁ g₂ ψ₀ τ Ψ) {z : 𝔼} (hz : τ ≤ ‖z‖) :
