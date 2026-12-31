@@ -8,6 +8,7 @@ module
 import MathlibExt.Analysis.Scattering.ScatStarOpAssembly3D
 import MathlibExt.Analysis.Scattering.ScatStarOpIMS3D
 import MathlibExt.Analysis.Scattering.ScatFrozenStarL2_3D
+import MathlibExt.Analysis.Scattering.ScatBoxQuantChange3D
 
 /-!
 # Tests for the 4f-A assembly (`ScatStarOpAssembly3D`, `ScatStarOpIMS3D`, `ScatFrozenStarL2_3D`)
@@ -93,3 +94,21 @@ info: 'MathlibExt.Analysis.Scattering.ScatStarOpIMS3D.ims_integral_le_sub' depen
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.ScatStarOpIMS3D.ims_integral_le_sub
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ScatBoxQuantChange3D.inv_jw_cube_sub_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ScatBoxQuantChange3D.inv_jw_cube_sub_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ScatBoxQuantChange3D.inv_jw_cube_linear_sub_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ScatBoxQuantChange3D.inv_jw_cube_linear_sub_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ScatBoxQuantChange3D.lintegral_weighted_sub_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ScatBoxQuantChange3D.lintegral_weighted_sub_le
