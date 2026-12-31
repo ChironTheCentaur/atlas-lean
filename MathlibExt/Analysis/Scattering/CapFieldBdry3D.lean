@@ -891,6 +891,55 @@ theorem fromCap_of_geom {ι : Type*} {R : ℝ} {G : Form3D} (D : GlobalTensorRig
   rw [← hG]
   exact hds
 
+/-- **The cap height below which Korn's collar conditions hold for every chart of the class**:
+`η ≤ 1`, `136 (1 + l₂) η ≤ 1`, and `(2 (l₂ + 2) r_hi + l₂² + 1) η ≤ m₄`. -/
+def ηKorn (K : LocalInjectivity3D.ChartClass) : ℝ :=
+  min 1 (min (1 / (136 * (1 + K.l₂))) (K.m₄ / (2 * (K.l₂ + 2) * K.rhi + K.l₂ ^ 2 + 1)))
+
+theorem ηKorn_pos (K : LocalInjectivity3D.ChartClass) : 0 < ηKorn K := by
+  have hl := K.l₂_pos
+  have hr : 0 < K.rhi := K.rlo_pos.trans_le K.rlo_le
+  refine lt_min one_pos (lt_min (by positivity) (div_pos K.m₄_pos (by positivity)))
+
+/-- **Korn's collar conditions for a chart of the class at height `η ≤ ηKorn K`** (the chart part
+of `CapGeom`): `s₀ = (1 + d) r − η`, so `136 (r + l₂ η + d r − s₀) = 136 (1 + l₂) η`, and the
+`hc` margin is `hcLim r d − 2 (1 + d + l₂) r η + (1 − l₂²) η² ≥ m₄ − (A − 1) η > 0`. -/
+theorem chartAt_korn {K : LocalInjectivity3D.ChartClass} (c : LocalInjectivity3D.ChartAt K)
+    (hη : c.η ≤ ηKorn K) :
+    0 < c.d ∧ 0 < c.rr ∧ 0 ≤ K.l₂ * c.η ∧
+      (c.rr + K.l₂ * c.η) ^ 2 < s₀ c.rr c.d c.η ^ 2 + c.d ^ 2 * c.rr ^ 2 ∧
+      136 * (c.rr + K.l₂ * c.η + c.d * c.rr - s₀ c.rr c.d c.η) ≤ 1 := by
+  have hd := c.mem.d_pos
+  have hd1 := c.mem.d_le_one
+  have hr := c.mem.rr_pos
+  have hrh : c.rr ≤ K.rhi := c.mem.rr_mem.2
+  have hl := K.l₂_pos
+  have he := c.η_pos
+  have hm := c.mem.hc_margin
+  have hm4 := K.m₄_pos
+  have h1 : c.η ≤ 1 := hη.trans (min_le_left _ _)
+  have h2 : c.η ≤ 1 / (136 * (1 + K.l₂)) := hη.trans ((min_le_right _ _).trans (min_le_left _ _))
+  have h3 : c.η ≤ K.m₄ / (2 * (K.l₂ + 2) * K.rhi + K.l₂ ^ 2 + 1) :=
+    hη.trans ((min_le_right _ _).trans (min_le_right _ _))
+  have hrhi : 0 < K.rhi := hr.trans_le hrh
+  have hA : 0 < 2 * (K.l₂ + 2) * K.rhi + K.l₂ ^ 2 + 1 := by positivity
+  have h3' : (2 * (K.l₂ + 2) * K.rhi + K.l₂ ^ 2 + 1) * c.η ≤ K.m₄ := by
+    rw [le_div_iff₀ hA] at h3; linarith
+  have h2' : 136 * (1 + K.l₂) * c.η ≤ 1 := by
+    rw [le_div_iff₀ (by positivity)] at h2; linarith
+  refine ⟨hd, hr, by positivity, ?_, ?_⟩
+  · simp only [s₀]
+    simp only [TensorChartClass3D.ChartClass.hcLim] at hm
+    have e1 : (1 + c.d + K.l₂) * c.rr * c.η ≤ (2 + K.l₂) * K.rhi * c.η := by
+      apply mul_le_mul_of_nonneg_right _ he.le
+      exact mul_le_mul (by linarith) hrh hr.le (by linarith)
+    have e2 : K.l₂ ^ 2 * c.η ^ 2 ≤ K.l₂ ^ 2 * c.η := by
+      apply mul_le_mul_of_nonneg_left _ (by positivity)
+      nlinarith
+    nlinarith [sq_nonneg c.η]
+  · simp only [s₀]
+    nlinarith
+
 end FromCap
 
 end MathlibExt.Analysis.Scattering.CapFieldBdry3D

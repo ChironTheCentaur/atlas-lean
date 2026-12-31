@@ -253,4 +253,18 @@ info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.fromCap_of_geom'
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.fromCap_of_geom
 
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.ηKorn_pos'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.ηKorn_pos
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.chartAt_korn'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.chartAt_korn
+
 end MathlibExtTest.Analysis.Scattering.CapFieldBdry3D
