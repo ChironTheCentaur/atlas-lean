@@ -35,6 +35,10 @@ open MathlibExt.Analysis.Scattering.ThinCapAttDefs3D
 open MathlibExt.Analysis.Scattering.ThinCapDefs3D
 open MathlibExt.Analysis.Scattering.ThinCapAttKernel3D
 open MathlibExt.Analysis.Scattering.ThinCapCurvedKernel3D
+open MathlibExt.Analysis.Scattering.CurvedNoReturnChords3D
+open MathlibExt.Analysis.Scattering.UVLensCapArtificialBoundary3D
+open MathlibExt.Analysis.Scattering.FlatCapRescalingToLaunchOp3D
+open MathlibExt.Analysis.Scattering.GlobalCapBoxPatching3D
 
 local notation "E3" => EuclideanSpace ℝ (Fin 3)
 
@@ -463,5 +467,189 @@ theorem inner_wChord_eq_kernel (hF : IsGeodesicFamily g univ C S δ T φ P)
     (fun y hy => hFimg y fun h0 => hy (by simp [h0]))
 
 end PerPoint
+
+/-! ## `WA3` -/
+
+lemma ampBounds_const_mono {x₁ : E3} {ρ C C' a : ℝ} {J : E3 × E3 → ℝ} (hJ : AmpBounds x₁ ρ C a J)
+    (h : C ≤ C') : AmpBounds x₁ ρ C' a J where
+  smooth := hJ.smooth
+  sub_le p h1 h2 := (hJ.sub_le p h1 h2).trans (mul_le_mul_of_nonneg_right h (norm_nonneg _))
+  deriv_le p h1 h2 h3 := (hJ.deriv_le p h1 h2 h3).trans h
+
+/-- A continuous metric is bounded above on a closed ball. -/
+lemma exists_metric_upper {g : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ} (hg : ContDiff ℝ 3 g) (x₁ : E3) (ρ : ℝ) :
+    ∃ Cg, 0 < Cg ∧ ∀ y ∈ closedBall x₁ ρ, ∀ v, g y v v ≤ Cg * ‖v‖ ^ 2 := by
+  set K : Set (E3 × E3) := closedBall x₁ ρ ×ˢ closedBall 0 1
+  have hKc : IsCompact K := (isCompact_closedBall x₁ ρ).prod (isCompact_closedBall 0 1)
+  have hgc := hg.continuous
+  have hc : ContinuousOn (fun q : E3 × E3 => g q.1 q.2 q.2) K := by
+    have : Continuous fun q : E3 × E3 => g q.1 q.2 q.2 := by fun_prop
+    exact this.continuousOn
+  obtain ⟨Cb, hCb⟩ := hKc.exists_bound_of_continuousOn hc
+  refine ⟨|Cb| + 1, by positivity, fun y hy v => ?_⟩
+  by_cases hv : v = 0
+  · simp [hv]
+  have hn : 0 < ‖v‖ := norm_pos_iff.2 hv
+  set u := ‖v‖⁻¹ • v
+  have hu : u ∈ closedBall (0 : E3) 1 := by
+    have hu1 : ‖u‖ = 1 := norm_smul_inv_norm hv
+    rw [mem_closedBall_zero_iff, hu1]
+  have hvu : v = ‖v‖ • u := by simp [u, smul_smul, mul_inv_cancel₀ hn.ne']
+  have heq : g y v v = ‖v‖ ^ 2 * g y u u := by
+    have h : g y (‖v‖ • u) (‖v‖ • u) = ‖v‖ ^ 2 * g y u u := by
+      simp only [map_smul, smul_apply, smul_eq_mul]; ring
+    rwa [← hvu] at h
+  have hb : g y u u ≤ |Cb| + 1 := by
+    have := hCb (y, u) ⟨hy, hu⟩
+    rw [Real.norm_eq_abs] at this
+    linarith [le_abs_self (g y u u), le_abs_self Cb]
+  rw [heq, mul_comm]
+  exact mul_le_mul_of_nonneg_right hb (sq_nonneg _)
+
+/-- **`WA3` from `A2` and `WRatio`.** -/
+theorem wa3 (h2 : A2Statement) (hr : WRatioStatement) : WA3Statement := by
+  intro N g ρ x₁ c₀ C M K W ρW hG hρW hW
+  have hc₀ := hG.c₀_pos
+  have hC := hG.C_pos
+  have hM := hG.M_nonneg
+  have hK0 := hG.K_nonneg
+  have hρ := hG.ρ_pos
+  have hlow := hG.lower
+  obtain ⟨Cs, Ss, P, δ, T, φ, ψ, ρA, CJ, hF, hρA, hCJ, hψ, hamp, hPz, hPy⟩ :=
+    h2 g x₁ hG.toSmoothMetric hG.deriv_eq_zero
+  obtain ⟨ρ₂, CW, hρ₂, hρ₂le, hCW, hWR⟩ :=
+    hr N g x₁ Cs Ss P δ T φ ψ ρA W ρW hG.toSmoothMetric hF hρA hψ hPy hρW hW
+  -- the metric's upper bound on the weight's ball, and the weight's bound on unit vectors
+  obtain ⟨Cg, hCg, hup⟩ := exists_metric_upper hG.smooth x₁ ρW
+  obtain ⟨Bw, hBw0, hBw⟩ := IsBallWeight.bounded hW (κ₁ := (√Cg)⁻¹) (κ₂ := (√c₀)⁻¹) (by positivity)
+  obtain ⟨ρe, hρe, hψe⟩ := hψ 1 one_pos
+  have hψ1 : ∀ p : E3 × E3, p.1 ∈ ball x₁ ρe → p.2 ∈ ball x₁ ρe →
+      ‖ψ p - (p.2 - p.1)‖ ≤ 1 * ‖p.2 - p.1‖ ^ 2 := fun p h1 h2 => (hψe p h1 h2).2.1
+  -- convexity at the radii used
+  have hconv4 := hG.convex
+  have hconv2 : 3 / (2 * c₀) * M * (2 * (2 * ρ)) < 1 := by
+    have : 2 * (2 * ρ) = 4 * ρ := by ring
+    rwa [this]
+  have hconv1 : 3 / (2 * c₀) * M * (2 * ρ) < 1 := by
+    have : 0 ≤ 3 / (2 * c₀) * M := by positivity
+    nlinarith
+  set κ₂ := convexConst c₀ C M (2 * (2 * ρ)) with hκ₂
+  have hκ₂0 : 0 < κ₂ := div_pos (by linarith) hC
+  have hsC : 0 < √C := Real.sqrt_pos.2 hC
+  have hsc : 0 < √c₀ := Real.sqrt_pos.2 hc₀
+  have hsκ : 0 < √κ₂ := Real.sqrt_pos.2 hκ₂0
+  -- the radius
+  set ρs := min (min (min (ρA / 3) ρe) ρ₂)
+    (min (1 / 4) (min (2 * c₀ ^ 2 * √κ₂ / (9 * (M + 1) * √C)) (√c₀ * ρ / (3 * √C + √c₀))))
+    with hρs
+  have hρs0 : 0 < ρs := by
+    simp only [hρs, lt_min_iff]
+    refine ⟨⟨⟨by positivity, hρe⟩, hρ₂⟩, by norm_num, by positivity, by positivity⟩
+  have hρsA : ρs ≤ ρA / 3 :=
+    (min_le_left _ _).trans ((min_le_left _ _).trans (min_le_left _ _))
+  have hρse : ρs ≤ ρe :=
+    (min_le_left _ _).trans ((min_le_left _ _).trans (min_le_right _ _))
+  have hρs2 : ρs ≤ ρ₂ := (min_le_left _ _).trans (min_le_right _ _)
+  have hρsW : ρs ≤ ρW := hρs2.trans (hρ₂le.trans (min_le_right _ _))
+  have hρsq : ρs ≤ 1 / 4 := (min_le_right _ _).trans (min_le_left _ _)
+  have hρss : ρs ≤ 2 * c₀ ^ 2 * √κ₂ / (9 * (M + 1) * √C) :=
+    (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_left _ _))
+  have hρsm : ρs ≤ √c₀ * ρ / (3 * √C + √c₀) :=
+    (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_right _ _))
+  have hsmall : 9 * M * ρs * √C ≤ 2 * c₀ ^ 2 * √κ₂ := by
+    rw [le_div_iff₀ (by positivity)] at hρss
+    nlinarith [mul_pos hρs0 hsC]
+  have hmargin : 3 * ρs * √C ≤ √c₀ * (2 * ρ - ‖x₁‖ - ρs) := by
+    rw [hG.norm_x₁]
+    rw [le_div_iff₀ (by positivity)] at hρsm
+    nlinarith
+  have hball : ∀ {u : E3}, u ∈ ball x₁ ρs → u ∈ ball x₁ ρA :=
+    fun hu => ball_subset_ball (by linarith) hu
+  -- the amplitudes
+  set CJ' := CJ * (1 + 2 * ρs * CW) + CW * (1 + 2 * ρs * CJ)
+  have hamps : ∀ i j : Fin N, AmpBounds x₁ ρs CJ' (if i = j then 1 else 0)
+      (fun p => (expJac g φ (p.1, ψ p))⁻¹ * entry (wRatio g φ ψ W p) i j) := fun i j => by
+    have hm := ampBounds_mul hρs0.le hCJ hCW (ampBounds_mono hamp (by linarith))
+      (ampBounds_mono (hWR i j) hρs2)
+    refine ampBounds_const_mono hm ?_
+    have ha : |(if i = j then (1 : ℝ) else 0)| ≤ 1 := by split_ifs <;> simp
+    have : CJ * (|(if i = j then (1 : ℝ) else 0)| + 2 * ρs * CW) ≤ CJ * (1 + 2 * ρs * CW) :=
+      mul_le_mul_of_nonneg_left (by linarith) hCJ
+    linarith
+  refine ⟨ψ, fun i j p => (expJac g φ (p.1, ψ p))⁻¹ * entry (wRatio g φ ψ W p) i j, ρs, CJ',
+    hρs0, hρsW, by positivity, hψ, hamps, ?_⟩
+  intro χ S d η hχ hd hd1 hη hη2 hcap
+  set κ := convexConst c₀ C M ((1 + d) * (2 * ρ)) with hκ
+  have hconvd : 3 / (2 * c₀) * M * ((1 + d) * (2 * ρ)) < 1 := by
+    have : 0 ≤ 3 / (2 * c₀) * M := by positivity
+    nlinarith
+  have hκ0 : 0 < κ := div_pos (by linarith) hC
+  set Q := 2 * κ * (ρ / 2 * (ρ - ρ / 2 - η)) with hQ
+  have hQ0 : 0 < Q := by
+    have : 0 < ρ - ρ / 2 - η := by linarith
+    positivity
+  have hS := hχ.pos
+  refine ⟨c₀ * Q / S ^ 2, by positivity, fun h hh F hFc => ?_⟩
+  obtain ⟨hFm, ⟨m, hFb⟩, hFs⟩ := hFc
+  have hh0 := hh.1
+  have hFs' : ∀ y ∉ ball x₁ ρs, F y = 0 := fun y hy => hFs y fun h' => hy (hcap h')
+  have hFs'' : ∀ y ∉ ball x₁ ρs, ‖F y‖ = 0 := fun y hy => by rw [hFs' y hy, norm_zero]
+  rw [wCapForm]
+  refine integral_congr_ae (Eventually.of_forall fun z => ?_)
+  by_cases hF0 : F z = 0
+  · simp [hF0]
+  beta_reduce
+  have hzL : z ∈ lensCap x₁ d ρ η := by_contra fun hc => hF0 (hFs z hc)
+  have hzb : z ∈ ball x₁ ρs := hcap hzL
+  -- every launch the weight sees is on a chord of the shell
+  have hchord : ∀ ω : sphere (0 : E3) 1, metricWeight g χ x₁ d h z ω ≠ 0 →
+      ∃ I, IsChordIntegral g (metricDeriv g) (ρ / 2) (2 * ρ) (fun y => ‖F y‖) z
+        (launch g z ω) I := by
+    intro ω hω
+    have hωn : ‖(ω : E3)‖ = 1 := by simp
+    have hgω : c₀ ≤ g z ω ω := by have := hlow z ω; rwa [hωn, one_pow, mul_one] at this
+    set a := inner ℝ (z + d • x₁) (ω : E3) with ha
+    have hl : |a / √h| < S := by
+      by_contra hc
+      apply hω
+      simp only [metricWeight, capWeight, gaussCut]
+      rw [hχ.zero _ (not_lt.1 hc), mul_zero, zero_div]
+    have hl2 : (a / √h) ^ 2 < S ^ 2 := by
+      rw [← sq_abs]; exact pow_lt_pow_left₀ hl (abs_nonneg _) two_ne_zero
+    rw [div_pow, Real.sq_sqrt hh0.le, div_lt_iff₀ hh0] at hl2
+    have hSh : S ^ 2 * h < c₀ * Q := by
+      have := mul_lt_mul_of_pos_left hh.2 (by positivity : 0 < S ^ 2)
+      rwa [mul_div_cancel₀ _ (by positivity)] at this
+    have hin : inner ℝ (z + d • x₁) (launch g z ω) ^ 2 = a ^ 2 / g z ω ω := by
+      rw [launch, real_inner_smul_right, mul_pow, inv_pow, Real.sq_sqrt (by linarith), ← ha,
+        inv_mul_eq_div]
+    refine exists_chord_of_small_slope (by positivity) hc₀ hC hM hK0 hd.le hG.norm_x₁
+      (by linarith) (by linarith) hconvd hG.bounds hG.lipschitz hzL (by linarith [hzL.1])
+      (launch_unit hc₀ (hlow z) hωn) ?_ (fun y => ‖F y‖)
+    rw [hin]
+    calc a ^ 2 / g z ω ω ≤ a ^ 2 / c₀ := div_le_div_of_nonneg_left (sq_nonneg _) hc₀ hgω
+      _ < Q := by rw [div_lt_iff₀ hc₀]; linarith
+  have hNR : NoReturnChords g (ρ / 2) (2 * ρ) (metricWeight g χ x₁ d h) (fun y => ‖F y‖) z
+      (3 * ρs) :=
+    noReturnChords_of_bounds hc₀ hC hM hG.bounds hconv2 hFs'' hzb le_rfl hsmall hmargin hchord
+  have hP3 : ∀ w ∈ ball (0 : E3) (3 * ρs), (z, w) ∈ P ∧ 0 < expJac g φ (z, w) ∧
+      ψ (z, expMap g φ (z, w)) = w :=
+    fun w hw => hPz z (hball hzb) w (ball_subset_ball (by linarith) hw)
+  have hFmj : ∀ j, Measurable fun y => F y j := fun j =>
+    (EuclideanSpace.proj (𝕜 := ℝ) j).continuous.measurable.comp hFm
+  have hFbj : ∀ y j, |F y j| ≤ m := fun y j => by
+    have := PiLp.norm_apply_le (F y) j
+    rw [Real.norm_eq_abs] at this
+    exact this.trans (hFb y)
+  have hFimg : ∀ y, F y ≠ 0 → ψ (z, y) ∈ ball (0 : E3) (3 * ρs) ∧ expMap g φ (z, ψ (z, y)) = y ∧
+      y ∈ closedBall x₁ ρW := fun y hFy => by
+    have hyb : y ∈ ball x₁ ρs := by_contra fun hc => hFy (hFs' y hc)
+    exact ⟨norm_psi_lt hψ1 hρse hρsq hzb hyb, (hPy z (hball hzb) y (hball hyb)).2,
+      closedBall_subset_closedBall hρsW (ball_subset_closedBall hyb)⟩
+  congr 1
+  exact inner_wChord_eq_kernel hF hG.symm hc₀ hCg hlow hup hW hBw0 hBw hχ.even
+    hχ.smooth.continuous (fun l => (hχ.mem l).1) (fun l => (hχ.mem l).2)
+    (closedBall_subset_closedBall hρsW (ball_subset_closedBall hzb)) (by positivity) hP3
+    (by linarith) hc₀ hC hM hK0 hconv1 hG.bounds hG.lipschitz hFmj hFbj hFimg hNR
 
 end MathlibExt.Analysis.Scattering.ThinCapAttA3
