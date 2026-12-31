@@ -118,10 +118,15 @@ strictly convex for `g₁`, and `r₀ < R` (REVIEW_1735): `G` smooth on an open 
 closed ball, in the `g₁`-normal gauge on some collar, equal to `g₁` on `S_R`, with the same
 covector lens relation as `g₁` (for its derivative field), `S_R` strictly convex for `G` (A1b-0:
 short `G`-geodesics must leave `S_R`): then every derivative of `G` at `S_R` equals that of `g₁`.
-Route: br-nl/a1/A1B_PAPER.md (exact energy comparison + sign induction on the order). -/
+The gauge field `N₁` is smooth near `S_R` and transversal to it (a1bT/AMEND_JETS_N1.md; the
+gauge alone does NOT give the jets: it kills only the `N₁` row of the normal jet, the tangential
+block comes from the lens data). Route: br-nl/a1/A1B_PAPER.md (exact energy comparison + sign
+induction on the order). Proved from `ShortChords` in `LensJetFlat3D.jetsFromLens`. -/
 def JetsFromLensStatement (g₁ : Form3D) (Dg₁ : DForm3D) (N₁ : 𝔼 → 𝔼) (r₀ R : ℝ) : Prop :=
   ∀ c₁ : ℝ, ContDiff ℝ ∞ g₁ → IsSymmForm g₁ → CoerciveOnBall g₁ c₁ R →
     BoundaryStrictlyConvex g₁ Dg₁ R → IsDerivField g₁ Dg₁ → r₀ < R →
+    ∀ U₁ : Set 𝔼, IsOpen U₁ → Metric.sphere 0 R ⊆ U₁ → ContDiffOn ℝ ∞ N₁ U₁ →
+    (∀ p : 𝔼, ‖p‖ = R → inner ℝ (N₁ p) p ≠ 0) →
   ∀ (G : Form3D) (DG : DForm3D) (c₀ c : ℝ) (U : Set 𝔼), 0 < c → IsOpen U →
     Metric.closedBall 0 R ⊆ U → ContDiffOn ℝ ∞ G U → IsSymmForm G → CoerciveOnBall G c₀ R →
     (∀ x ∈ U, ∀ a b : 𝔼, HasFDerivAt (fun y => G y a b) (DG x a b) x) →
