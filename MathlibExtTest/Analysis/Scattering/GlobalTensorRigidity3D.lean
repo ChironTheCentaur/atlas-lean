@@ -1,0 +1,40 @@
+/-
+Copyright (c) 2026 ATLAS Formalization Project. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: ATLAS Formalization Project
+-/
+module
+
+import MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D
+
+/-!
+# Tests for `MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D`
+
+* `isPot_zero_of_empty` on a model: `Ω_1 = ∅` for `x̃ = 0` on `ℝ`.
+* Axiom guards for every theorem of the module.
+-/
+
+namespace MathlibExtTest.Analysis.Scattering.GlobalTensorRigidity3D
+
+open Set MathlibExt.Analysis.Scattering.TensorLayerStripping3D
+open MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D
+
+example :
+    IsPot (fun _ : ℝ => (0 : ℝ)) (fun _ _ => (1 : ℝ)) (fun _ => True) (fun _ => (0 : ℝ)) 1 0 :=
+  isPot_zero_of_empty (by ext p; simp [Omega]) trivial
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.isPot_zero_of_empty'
+  depends on axioms: [propext]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.isPot_zero_of_empty
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.global_tensor_rigidity'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.global_tensor_rigidity
+
+end MathlibExtTest.Analysis.Scattering.GlobalTensorRigidity3D
