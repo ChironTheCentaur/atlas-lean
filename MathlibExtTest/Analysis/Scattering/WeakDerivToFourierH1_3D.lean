@@ -138,6 +138,14 @@ info: 'MathlibExt.Analysis.Scattering.WeakDerivToFourierH1_3D.wSq_le_of_weak' de
 #print axioms wSq_le_of_weak
 
 /--
+info: 'MathlibExt.Analysis.Scattering.WeakDerivToFourierH1_3D.weak_extend' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms weak_extend
+
+/--
 info: 'MathlibExt.Analysis.Scattering.WeakDerivToFourierH1_3D.trunc_bound_of_weak' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
@@ -209,11 +217,17 @@ hypothesis, with `C₀ = λ^{-1/2}` (`norm_fmul_le`) and `C₁ = 2π · π⁻¹ 
 example {lam : ℝ} (hlam : 0 < lam) (f : 𝓢(E3, ℂ)) :
     ‖⟪fmul (measurable_halfWeight lam).inv (abs_inv_halfWeight_le hlam) (f.toLp 2), f.toLp 2⟫‖ ≤
       √(lam * ((√lam)⁻¹) ^ 2 + 3 * (2 * π * π⁻¹) ^ 2 / 4) *
-        ∫ ξ, ‖𝓕 (f : E3 → ℂ) ξ‖ ^ 2 / halfWeight lam ξ :=
-  norm_inner_le_halfSobolev_of_weak hlam _ (inner_fmul _ _) (by positivity)
-    (norm_fmul_le _ _) (fun j u ψ => weak_bound_fmul (v := ej j) _ _
-      ((by fun_prop : Measurable fun ξ : E3 => inner ℝ ξ (ej j)).mul
-        (measurable_halfWeight lam).inv) (abs_inner_ej_inv_halfWeight_le hlam j) u ψ) f
+        ∫ ξ, ‖𝓕 (f : E3 → ℂ) ξ‖ ^ 2 / halfWeight lam ξ := by
+  refine norm_inner_le_halfSobolev_of_weak hlam
+    (fmul (measurable_halfWeight lam).inv (abs_inv_halfWeight_le hlam)) (inner_fmul _ _)
+    (C₀ := (√lam)⁻¹) (C₁ := 2 * π * π⁻¹) (by positivity)
+    (norm_fmul_le (measurable_halfWeight lam).inv (abs_inv_halfWeight_le hlam)) ?_ f
+  intro j u ψ
+  have hm : Measurable fun ξ : E3 => inner ℝ ξ (ej j) * (halfWeight lam ξ)⁻¹ :=
+    (by fun_prop : Measurable fun ξ : E3 => inner ℝ ξ (ej j)).mul (measurable_halfWeight lam).inv
+  have key := weak_bound_fmul (v := ej j) (measurable_halfWeight lam).inv
+    (abs_inv_halfWeight_le hlam) hm (abs_inner_ej_inv_halfWeight_le hlam j) (u.toLp 2) ψ
+  exact key
 
 /-- The constant of the non-vacuity example is `2`. -/
 example {lam : ℝ} (hlam : 0 < lam) :
