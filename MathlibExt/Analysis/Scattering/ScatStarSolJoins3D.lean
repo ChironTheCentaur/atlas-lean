@@ -42,11 +42,11 @@ open scoped ENNReal
 /-! ## NormalFreeze = NormalFreezeOwn + E_frame -/
 
 /-- **NormalFreezeOwn**, per box: the true normal operator against the frozen model at each
-point's own bend, `n_own j ≤ C x_j ‖φ_j u‖_{L²}`. -/
+point's own bend, `n_own j ≤ C x_j √(N_j)` (`N_j` the squared `L²` norm of the `j`-th cut piece). -/
 def NormalFreezeOwn {ι : Type*} (C : ℝ) (x N nown : ι → ℝ) : Prop :=
   ∀ j, nown j ≤ C * x j * Real.sqrt (N j)
 
-/-- **E_frame**, per box: own bend against the box centre, `n_fr j ≤ (C/R + C x_j R) ‖φ_j u‖`. -/
+/-- **E_frame**, per box: own bend against the box centre, `n_fr j ≤ (C/R + C x_j R) √(N_j)`. -/
 def EFrame {ι : Type*} (C R : ℝ) (x N nfr : ι → ℝ) : Prop :=
   ∀ j, nfr j ≤ (C / R + C * x j * R) * Real.sqrt (N j)
 
@@ -73,7 +73,14 @@ theorem normalFreezeAll_of_split {ι : Type*} {Cown Cfr R : ℝ} {x N n nown nfr
 /-! ## `N` is bounded on `L2F` -/
 
 /-- **`H¹_box ↪ L2F`.** If the cut-off pieces cover with `c ‖v‖² ≤ Σ_j ‖φ_j v‖²` (`Σ φ_j² ≥ c`)
-and each `‖φ_j v‖` is at most the per-box `H¹_F` norm, then `‖v‖ ≤ c^{-1/2} ‖v‖_{H¹_box}`. -/
+and each `‖φ_j v‖` is at most the per-box `H¹_F` norm, then `‖v‖ ≤ c^{-1/2} ‖v‖_{H¹_box}`.
+
+`hcov` is asked for EVERY `v : V`, and `norm_le_of_normalUpperBound` uses it at `v = N u`, with `N`
+non-local. So `V` must be the fields on the set the boxes cover (`Σ φ_j² ≥ c` there): if the
+cover covers only the collar, take `V` = fields on the collar and `N` followed by the restriction
+to it. A cover that misses part of the support of `N u` makes `hcov` false, not the bound vacuous
+in a hidden way (the test twin's control). The constant `c > 0` of the actual cover is owed by
+the cover's owner (4f-A). -/
 theorem norm_le_h1Box {ι V W : Type*} (B : BoxNorms ι V W) (nrm : V → ℝ) (l2 : ι → V → ℝ)
     {c : ℝ} (hc : 0 < c)
     (hcov : ∀ v, ENNReal.ofReal c * ENNReal.ofReal (nrm v) ^ 2 ≤
