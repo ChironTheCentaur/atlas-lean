@@ -266,3 +266,73 @@ info: 'MathlibExt.Analysis.Scattering.CollarAssembly3D.polar_collar_killed_zero_
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms polar_collar_killed_zero_of_graph_limit
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CollarAssembly3D.xw_eq'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms xw_eq
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CollarAssembly3D.small_hbig'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms small_hbig
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CollarAssembly3D.small_hbig''
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms small_hbig'
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CollarAssembly3D.isCompact_smallS'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms isCompact_smallS
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CollarAssembly3D.smallS_subset_region'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms smallS_subset_region
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CollarAssembly3D.bigBox_subset_smallO'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms bigBox_subset_smallO
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CollarAssembly3D.isPreconnected_smallO'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms isPreconnected_smallO
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CollarAssembly3D.exists_small_cutoff'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_small_cutoff
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CollarAssembly3D.witness_step4_instance'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms witness_step4_instance
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CollarAssembly3D.witness_step4_zero_data'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms witness_step4_zero_data

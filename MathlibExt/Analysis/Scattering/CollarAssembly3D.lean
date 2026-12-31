@@ -46,6 +46,10 @@ estimate makes `v₀` vanish on the collar, and unique continuation makes it van
   partition Korn inequality (`scat_korn_glob_loc`, `polar_korn_partition`) on any `S` in the
   region with `x ≤ ξ`, `136 R ξ ≤ 1`, not only on one box. `polar_collar_killed_zero_of_graph_limit`
   is step 4 on the polar cap chart with Korn supplied this way.
+* `witness_step4_instance` (joint instance): on the witness chart, a small-`x` collar
+  `smallCollarGeom` with `S₂` inside the region (`small_hbig`), the compact Korn set `smallS`, a
+  smooth cutoff `= 1` on the preconnected open `smallO`, and a seed `smallW` meet every geometric
+  hypothesis of step 4 at once; `witness_step4_zero_data` meets the analytic ones.
 * `eventually_hsmall`, `witness_hsmall`: the smallness condition of `collar_poincare` holds for
   all large `F` (finite `Clin`, `J`), and for some `F > 0` on the witness collar.
 * `exists_test_seq`: a `C¹` field with compact support in an open `O ⊆ region` is such a limit,
@@ -1103,5 +1107,263 @@ theorem polar_collar_killed_zero_of_graph_limit {O' : E3 ≃ₗᵢ[ℝ] E3} {rr 
     hχO hS₂O hU hUO hUc hθ hθc hWo hWA hWU hWne hw hw0 hv₂m hpm hp0 htv htp
 
 end Partition
+
+/-! ### One instance meeting every hypothesis of step 4 -/
+
+section JointInstance
+
+open MathlibExt.Analysis.Scattering.PolarCapScatChart3D
+  (xc s₀ polarCapChart witnessChart s₀_witness smoothMetric_euclid Ψ)
+open MathlibExt.Analysis.Scattering.PolarCapCollarGeom3D
+  (ynorm box bigBox marg continuous_ynorm measurableSet_box hbig_of_sq polarCollarGeom)
+
+/-- The chart coordinate `x` of the witness chart. -/
+abbrev xw : E3 → ℝ := xc 1 1 (1 / 10)
+
+theorem continuous_xw : Continuous xw := (PolarCapScatChart3D.contDiff_xc (n := 0)).continuous
+
+theorem xw_eq (w : E3) : xw w = 19 / 10 * (Real.exp (w 0) - 1) := by
+  simp only [xw, xc, s₀]; norm_num
+
+/-- The small-`x` witness collar: `1/400 < x ≤ 1/200`, `|y| ≤ 1/10`, flow parameter `1/8`; its
+big box `S₂` lies in the region. -/
+theorem small_hbig :
+    ∀ w ∈ bigBox 1 1 (1 / 10) (1 / 8) (1 / 400) (1 / 200) (1 / 10),
+      ‖Ψ (LinearIsometryEquiv.refl ℝ E3) 1 1 (1 / 10) w‖ < 1 + 1 / 10 := by
+  refine hbig_of_sq s₀_witness zero_le_one zero_le_one (by norm_num) (by norm_num)
+    fun ρ hρ => ?_
+  have hs : s₀ 1 1 (1 / 10) = 19 / 10 := by norm_num [s₀]
+  have hm : marg (1 / 8 : ℝ) = 1 / 14 := by norm_num [marg]
+  rw [hs] at hρ
+  rw [hm]
+  obtain ⟨h1, h2⟩ := hρ
+  have hsq : √(1 + ((1 : ℝ) / 10 + 1 / 14) ^ 2) ≤ 203 / 200 := by
+    rw [Real.sqrt_le_left (by norm_num)]; norm_num
+  have hq : 0 < √(1 + ((1 : ℝ) / 10 + 1 / 14) ^ 2) := Real.sqrt_pos.2 (by norm_num)
+  have hρ0 : 0 < ρ := by linarith
+  have : 2 * 1 * 1 * ρ / (203 / 200) ≤ 2 * 1 * 1 * ρ / √(1 + ((1 : ℝ) / 10 + 1 / 14) ^ 2) :=
+    div_le_div_of_nonneg_left (by positivity) hq hsq
+  norm_num at h2
+  nlinarith
+
+/-- The same bound on a larger box `1/6400 < x ≤ 1/160`, `|y| ≤ 1/4` (contains `smallS`). -/
+theorem small_hbig' :
+    ∀ w ∈ bigBox 1 1 (1 / 10) (1 / 8) (1 / 6400) (7 / 1280) (5 / 28),
+      ‖Ψ (LinearIsometryEquiv.refl ℝ E3) 1 1 (1 / 10) w‖ < 1 + 1 / 10 := by
+  refine hbig_of_sq s₀_witness zero_le_one zero_le_one (by norm_num) (by norm_num)
+    fun ρ hρ => ?_
+  have hs : s₀ 1 1 (1 / 10) = 19 / 10 := by norm_num [s₀]
+  have hm : marg (1 / 8 : ℝ) = 1 / 14 := by norm_num [marg]
+  rw [hs] at hρ
+  rw [hm]
+  obtain ⟨h1, h2⟩ := hρ
+  have hsq : √(1 + ((5 : ℝ) / 28 + 1 / 14) ^ 2) ≤ 104 / 100 := by
+    rw [Real.sqrt_le_left (by norm_num)]; norm_num
+  have hq : 0 < √(1 + ((5 : ℝ) / 28 + 1 / 14) ^ 2) := Real.sqrt_pos.2 (by norm_num)
+  have hρ0 : 0 < ρ := by linarith
+  have : 2 * 1 * 1 * ρ / (104 / 100) ≤ 2 * 1 * 1 * ρ / √(1 + ((5 : ℝ) / 28 + 1 / 14) ^ 2) :=
+    div_le_div_of_nonneg_left (by positivity) hq hsq
+  norm_num at h2
+  nlinarith
+
+/-- The small-`x` witness collar (`A` = the box `1/400 < x ≤ 1/200`, `|y| ≤ 1/10`). -/
+def smallCollarGeom (ν : ℝ) : CollarGeom witnessChart ν :=
+  polarCollarGeom (LinearIsometryEquiv.refl ℝ E3) 1 1 (1 / 10) (1 / 10) (fun _ => innerSL ℝ)
+    s₀_witness smoothMetric_euclid ν (1 / 8) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) small_hbig _ measurableSet_box subset_rfl
+
+/-- The compact Korn set `1/3200 ≤ x ≤ 1/160`, `|y| ≤ 1/4`. -/
+def smallS : Set E3 := {w | 1 / 3200 ≤ xw w ∧ xw w ≤ 1 / 160 ∧ ynorm w ≤ 1 / 4}
+
+/-- The open set where the cutoff is `1`: `1/800 < x < 1/170`, `|y| < 1/5`. -/
+def smallO : Set E3 := {w | 1 / 800 < xw w ∧ xw w < 1 / 170 ∧ ynorm w < 1 / 5}
+
+/-- The open seed set inside the collar: `1/400 < x < 1/200`, `|y| < 1/10`. -/
+def smallW : Set E3 := {w | 1 / 400 < xw w ∧ xw w < 1 / 200 ∧ ynorm w < 1 / 10}
+
+theorem isOpen_smallO : IsOpen smallO :=
+  (isOpen_lt continuous_const continuous_xw).inter ((isOpen_lt continuous_xw continuous_const).inter
+    (isOpen_lt continuous_ynorm continuous_const))
+
+theorem isOpen_smallW : IsOpen smallW :=
+  (isOpen_lt continuous_const continuous_xw).inter ((isOpen_lt continuous_xw continuous_const).inter
+    (isOpen_lt continuous_ynorm continuous_const))
+
+theorem isClosed_smallS : IsClosed smallS :=
+  (isClosed_le continuous_const continuous_xw).inter
+    ((isClosed_le continuous_xw continuous_const).inter
+    (isClosed_le continuous_ynorm continuous_const))
+
+theorem sq_le_of_ynorm_le {w : E3} {c : ℝ} (hc : 0 ≤ c) (h : ynorm w ≤ c) :
+    w 1 ^ 2 + w 2 ^ 2 ≤ c ^ 2 := by
+  have h0 : 0 ≤ w 1 ^ 2 + w 2 ^ 2 := by positivity
+  have := Real.sq_sqrt h0
+  simp only [ynorm] at h
+  nlinarith [Real.sqrt_nonneg (w 1 ^ 2 + w 2 ^ 2)]
+
+theorem isCompact_smallS : IsCompact smallS := by
+  refine Metric.isCompact_of_isClosed_isBounded isClosed_smallS ?_
+  refine (Metric.isBounded_closedBall (x := (0 : E3)) (r := 2)).subset fun w hw => ?_
+  obtain ⟨h1, h2, h3⟩ := hw
+  rw [xw_eq] at h1 h2
+  have hy := sq_le_of_ynorm_le (by norm_num) h3
+  have hw0 : 0 ≤ w 0 := by
+    by_contra h
+    have := Real.exp_lt_exp.2 (not_le.1 h); rw [Real.exp_zero] at this; linarith
+  have hw0' : w 0 ≤ 1 := by linarith [Real.add_one_le_exp (w 0)]
+  rw [Metric.mem_closedBall, dist_zero_right, EuclideanSpace.norm_eq, Real.sqrt_le_left
+    (by norm_num)]
+  simp only [Fin.sum_univ_three, Real.norm_eq_abs, sq_abs]
+  nlinarith
+
+theorem smallS_subset_region : smallS ⊆ witnessChart.region := by
+  intro w ⟨h1, h2, h3⟩
+  refine PolarCapCollarGeom3D.bigBox_subset_region (G := fun _ => innerSL ℝ) (hs := s₀_witness)
+    (hG := smoothMetric_euclid) (by norm_num) small_hbig' ⟨by linarith, by linarith, ?_⟩
+  have hm : marg (1 / 8 : ℝ) = 1 / 14 := by norm_num [marg]
+  rw [hm]; linarith
+
+/-- The centre point of `smallO` and `smallW`: `(log (571/570), 0, 0)`, where `x = 1/300`. -/
+def smallP : E3 := !₂[Real.log (571 / 570), 0, 0]
+
+theorem xw_smallP : xw smallP = 1 / 300 := by
+  rw [xw_eq]
+  have : Real.exp (smallP 0) = 571 / 570 := by
+    simp [smallP, Real.exp_log (by norm_num : (0 : ℝ) < 571 / 570)]
+  rw [this]; norm_num
+
+theorem ynorm_smallP : ynorm smallP = 0 := by simp [ynorm, smallP]
+
+theorem smallP_mem_smallW : smallP ∈ smallW :=
+  ⟨by rw [xw_smallP]; norm_num, by rw [xw_smallP]; norm_num, by rw [ynorm_smallP]; norm_num⟩
+
+theorem smallW_subset_box : smallW ⊆ box 1 1 (1 / 10) (1 / 400) (1 / 200) (1 / 10) :=
+  fun _ ⟨h1, h2, h3⟩ => ⟨h1, h2.le, h3.le⟩
+
+theorem smallW_subset_smallO : smallW ⊆ smallO :=
+  fun _ ⟨h1, h2, h3⟩ => ⟨by linarith, by linarith, by linarith⟩
+
+theorem bigBox_subset_smallO :
+    bigBox 1 1 (1 / 10) (1 / 8) (1 / 400) (1 / 200) (1 / 10) ⊆ smallO := by
+  intro w ⟨h1, h2, h3⟩
+  have hm : marg (1 / 8 : ℝ) = 1 / 14 := by norm_num [marg]
+  rw [hm] at h3
+  exact ⟨by linarith, by linarith, by linarith⟩
+
+theorem smallO_subset_smallS : smallO ⊆ smallS :=
+  fun _ ⟨h1, h2, h3⟩ => ⟨by linarith, by linarith, by linarith⟩
+
+theorem ynorm_lt_iff {w : E3} {c : ℝ} (hc : 0 < c) : ynorm w < c ↔ w 1 ^ 2 + w 2 ^ 2 < c ^ 2 :=
+  Real.sqrt_lt' hc
+
+theorem smallP_mem_smallO : smallP ∈ smallO := smallW_subset_smallO smallP_mem_smallW
+
+/-- `smallO` is star-convex about `smallP`, hence preconnected. -/
+theorem isPreconnected_smallO : IsPreconnected smallO := by
+  refine (StarConvex.isPathConnected (a := smallP) ?_ smallP_mem_smallO).isConnected.isPreconnected
+  intro w ⟨h1, h2, h3⟩ a b ha hb hab
+  have ha' : a = 1 - b := by linarith
+  have hc0 : (a • smallP + b • w) 0 = a * Real.log (571 / 570) + b * w 0 := by
+    simp [smallP]
+  have hc1 : (a • smallP + b • w) 1 = b * w 1 := by simp [smallP]
+  have hc2 : (a • smallP + b • w) 2 = b * w 2 := by simp [smallP]
+  have hp0 : Real.exp (Real.log (571 / 570)) = 571 / 570 := Real.exp_log (by norm_num)
+  rw [xw_eq] at h1 h2
+  refine ⟨?_, ?_, ?_⟩
+  · rw [xw_eq, hc0]
+    have hmin : min (Real.log (571 / 570)) (w 0) ≤ a * Real.log (571 / 570) + b * w 0 := by
+      rcases le_total (Real.log (571 / 570)) (w 0) with h | h
+      · rw [min_eq_left h]
+        rw [ha']; nlinarith [mul_nonneg hb (sub_nonneg.2 h)]
+      · rw [min_eq_right h]
+        rw [ha']; nlinarith [mul_nonneg hb (sub_nonneg.2 h)]
+    have he := Real.exp_le_exp.2 hmin
+    rcases le_total (Real.log (571 / 570)) (w 0) with h | h
+    · rw [min_eq_left h, hp0] at he; nlinarith
+    · rw [min_eq_right h] at he; nlinarith
+  · rw [xw_eq, hc0]
+    have hcv := convexOn_exp.2 (Set.mem_univ (Real.log (571 / 570))) (Set.mem_univ (w 0)) ha hb
+      hab
+    simp only [smul_eq_mul, hp0] at hcv
+    nlinarith
+  · rw [ynorm_lt_iff (by norm_num), hc1, hc2]
+    rw [ynorm_lt_iff (by norm_num)] at h3
+    have hb1 : b ≤ 1 := by linarith
+    have hb2 : b ^ 2 ≤ 1 := by nlinarith
+    nlinarith [sq_nonneg (w 1), sq_nonneg (w 2)]
+
+/-- A smooth cutoff, `= 1` on `smallO`, supported in `smallS`. -/
+theorem exists_small_cutoff : ∃ χ : E3 → ℝ, ContDiff ℝ ∞ χ ∧ HasCompactSupport χ ∧
+    tsupport χ ⊆ smallS ∧ ∀ z ∈ smallO, χ z = 1 := by
+  set M : Set E3 := {w | 1 / 1600 < xw w ∧ xw w < 1 / 165 ∧ ynorm w < 9 / 40}
+  set T : Set E3 := {w | 1 / 800 ≤ xw w ∧ xw w ≤ 1 / 170 ∧ ynorm w ≤ 1 / 5}
+  have hM : IsOpen M := (isOpen_lt continuous_const continuous_xw).inter
+    ((isOpen_lt continuous_xw continuous_const).inter (isOpen_lt continuous_ynorm continuous_const))
+  have hT : IsClosed T := (isClosed_le continuous_const continuous_xw).inter
+    ((isClosed_le continuous_xw continuous_const).inter
+      (isClosed_le continuous_ynorm continuous_const))
+  have hTM : T ⊆ M := fun _ ⟨h1, h2, h3⟩ => ⟨by linarith, by linarith, by linarith⟩
+  obtain ⟨χ, hχ, -, hsupp, hone⟩ := exists_contDiff_support_eq_eq_one_iff (n := ⊤) hM hT hTM
+  have hMc : closure M ⊆ smallS := by
+    refine closure_minimal ?_ isClosed_smallS
+    exact fun _ ⟨h1, h2, h3⟩ => ⟨by linarith, by linarith, by linarith⟩
+  have hts : tsupport χ ⊆ smallS := by rw [tsupport, hsupp]; exact hMc
+  refine ⟨χ, hχ, isCompact_smallS.of_isClosed_subset (isClosed_tsupport _) hts, hts,
+    fun z hz => (hone z).1 ?_⟩
+  obtain ⟨h1, h2, h3⟩ := hz
+  exact ⟨h1.le, h2.le, h3.le⟩
+
+/-- **Step 4 with every geometric hypothesis discharged (joint instance).** On the witness chart
+of #1686, with the small-`x` collar `smallCollarGeom q` (`A`: `1/400 < x ≤ 1/200`, `|y| ≤ 1/10`),
+there are `F > 0` and a smooth cutoff `χ = 1` on `smallO` with support in the compact Korn set
+`smallS`, such that every graph-norm limit `v₂` of test fields `w n` (vanishing on `S₂ \ A`), whose
+potential part `p` vanishes on `smallO`, vanishes on the collar and on `smallO`. Korn comes from
+the partition (`polar_korn_partition`, `x ≤ 1/160` on `smallS`), the smallness condition from
+`eventually_hsmall`, unique continuation runs on the preconnected `smallO` with the polar coframe,
+seeded on `smallW`. -/
+theorem witness_step4_instance (q : ℝ) : ∃ F : ℝ, 0 < F ∧ ∃ χ : E3 → ℝ, ContDiff ℝ ∞ χ ∧
+    HasCompactSupport χ ∧ tsupport χ ⊆ smallS ∧ (∀ z ∈ smallO, χ z = 1) ∧
+    ∀ {w : ℕ → E3 → Vec3C} {v₂ : E3 → Vec3C} {p : E3 → Sym6},
+      (∀ n, witnessChart.IsTestField (w n)) →
+      (∀ n, ∀ y ∈ (smallCollarGeom q).S₂ \ (smallCollarGeom q).A, w n y = 0) →
+      AEStronglyMeasurable v₂ volume → AEStronglyMeasurable p volume →
+      (∀ᵐ z ∂(witnessChart.measureF q).restrict smallO, p z = 0) →
+      Tendsto (fun n => eLpNorm (w n - v₂) 2 (witnessChart.measureF q)) atTop (𝓝 0) →
+      Tendsto (fun n => eLpNorm (witnessChart.dsF F (w n) - p) 2 (witnessChart.measureF q))
+        atTop (𝓝 0) →
+      (∫⁻ z in (smallCollarGeom q).A, ‖v₂ z‖ₑ ^ 2 ∂witnessChart.measureF q) = 0 ∧
+        ∀ᵐ z ∂volume.restrict smallO, v₂ z = 0 := by
+  obtain ⟨F, hF, hsmall⟩ := (eventually_hsmall (smallCollarGeom q)
+    (by simp [smallCollarGeom, polarCollarGeom])
+    (by simp [smallCollarGeom, polarCollarGeom])).exists
+  obtain ⟨χ, hχ, hχc, hχS, hχO⟩ := exists_small_cutoff
+  refine ⟨F, hF, χ, hχ, hχc, hχS, hχO, fun hw hw0 hv₂m hpm hp0 htv htp => ?_⟩
+  have hOr : smallO ⊆ witnessChart.region := smallO_subset_smallS.trans smallS_subset_region
+  exact polar_collar_killed_zero_of_graph_limit one_pos one_pos (by norm_num)
+    ScatKornPolarFeed3D.witness_hc le_rfl (smallCollarGeom q) hF hsmall isCompact_smallS
+    smallS_subset_region (ξ := 1 / 160) (by norm_num) (fun z hz => hz.2.1) hχ hχc hχS
+    isOpen_smallO hχO bigBox_subset_smallO isOpen_smallO subset_rfl isPreconnected_smallO
+    (PolarChartFrameFacts3D.isCoframe_polarCapChart.mono hOr)
+    (fun i => (PolarChartFrameFacts3D.contDiffOn_polarCoframe i).mono hOr)
+    isOpen_smallW smallW_subset_box smallW_subset_smallO ⟨smallP, smallP_mem_smallW⟩
+    hw hw0 hv₂m hpm hp0 htv htp
+
+/-- The analytic hypotheses of `witness_step4_instance` are met (by the zero sequence), so the
+instance is not vacuous on that side either. -/
+theorem witness_step4_zero_data (q F : ℝ) :
+    (∀ n : ℕ, witnessChart.IsTestField ((fun _ _ => 0 : ℕ → E3 → Vec3C) n)) ∧
+    (∀ᵐ z ∂(witnessChart.measureF q).restrict smallO, (0 : E3 → Sym6) z = 0) ∧
+    Tendsto (fun n => eLpNorm ((fun _ _ => 0 : ℕ → E3 → Vec3C) n - 0) 2
+      (witnessChart.measureF q)) atTop (𝓝 0) ∧
+    Tendsto (fun n => eLpNorm (witnessChart.dsF F ((fun _ _ => 0 : ℕ → E3 → Vec3C) n) - 0) 2
+      (witnessChart.measureF q)) atTop (𝓝 0) := by
+  have hd : witnessChart.dsF F (fun _ => (0 : Vec3C)) = 0 := funext fun z =>
+    witnessChart.dsF_eq_zero_of_notMem F (by simp)
+  refine ⟨fun n => ⟨contDiff_const, HasCompactSupport.zero, by simp⟩,
+    Eventually.of_forall fun z => rfl, ?_, ?_⟩
+  · simp
+  · simp [hd]
+
+end JointInstance
 
 end MathlibExt.Analysis.Scattering.CollarAssembly3D
