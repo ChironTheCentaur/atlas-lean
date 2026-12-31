@@ -496,10 +496,11 @@ lemma depth_pos_of_cone {g : Form3D} {Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ
 
 set_option maxHeartbeats 1000000 in -- one long proof with many `linarith` calls
 /-- **Chord transfer, one chord and one chart, any integrand.** A `g`-chord `γ` of the chart
-metric launched in the cap cone either sees `capF` with zero integral (it never meets the cap
-where `|e⁻¹ γ| < r`), or there is a `G`-chord `ξ` of the shell `r₀ ≤ |z| ≤ R`, with both ends on
-`S_R`, such that `e⁻¹ ∘ γ = ξ (· - ts)` with matching velocities at every time where `γ` is in the
-cap with `|e⁻¹ γ| < r`, and `∫ capF ∘ γ = ∫ f ∘ ξ`. The values of `f` lie in any real normed
+metric launched in the cap cone either never meets the cap where `|e⁻¹ γ| < r` (and then sees
+`capF` with zero integral), or there is a `G`-chord `ξ` of the shell `r₀ ≤ |z| ≤ R`, with both
+ends on `S_R`, such that `e⁻¹ ∘ γ = ξ (· - ts)` with matching velocities at every time where `γ`
+is in the cap with `|e⁻¹ γ| < r`, and conversely at every time where `|ξ| < r`, and
+`∫ capF ∘ γ = ∫ f ∘ ξ`. The values of `f` lie in any real normed
 space, so vector integrands of position pass through unchanged. -/
 theorem chord_transfer_cases (h5g : A5GeodesicStatement) {G g : Form3D}
     {r₀ R R' r c₀ C M K c₀' C' M' K' ρ η cg Cg Mg Kg : ℝ} {p : E3}
@@ -520,12 +521,16 @@ theorem chord_transfer_cases (h5g : A5GeodesicStatement) {G g : Form3D}
     (hγ : ShellGeodesicOn g (metricDeriv g) γ γ' γ'' (ρ / 2) (2 * ρ) a b)
     (hγa : ‖γ a‖ = 2 * ρ) (hγb : ‖γ b‖ = 2 * ρ) (hs : s ∈ Icc a b)
     (hcone : InCapCone (e p) 1 ρ η (convexConst cg Cg Mg ((1 + 1) * (2 * ρ))) (γ s) (γ' s)) :
-    (∫ t in a..b, capF e r f (e p) ρ η (γ t) = 0) ∨
+    ((∀ t ∈ Icc a b, ¬ (γ t ∈ lensCap (e p) 1 ρ η ∧ ‖e.symm (γ t)‖ < r)) ∧
+      ∫ t in a..b, capF e r f (e p) ρ η (γ t) = 0) ∨
     ∃ (ξ ξ' ξ'' : ℝ → E3) (a' b' ts : ℝ), a' < b' ∧
       ShellGeodesicOn G (metricDeriv G) ξ ξ' ξ'' r₀ R a' b' ∧ ‖ξ a'‖ = R ∧ ‖ξ b'‖ = R ∧
       (∀ t ∈ Icc a b, γ t ∈ lensCap (e p) 1 ρ η → ‖e.symm (γ t)‖ < r →
         t - ts ∈ Icc a' b' ∧ ξ (t - ts) = e.symm (γ t) ∧
         ξ' (t - ts) = fderiv ℝ e.symm (γ t) (γ' t)) ∧
+      (∀ u ∈ Icc a' b', ‖ξ u‖ < r → u + ts ∈ Ioc a b ∧ γ (u + ts) ∈ lensCap (e p) 1 ρ η ∧
+        ‖e.symm (γ (u + ts))‖ < r ∧ ξ u = e.symm (γ (u + ts)) ∧
+        ξ' u = fderiv ℝ e.symm (γ (u + ts)) (γ' (u + ts))) ∧
       ∫ t in a..b, capF e r f (e p) ρ η (γ t) = ∫ u in a'..b', f (ξ u) := by
   have hρ := hgm.ρ_pos
   have hcg := hgm.c₀_pos
@@ -553,6 +558,10 @@ theorem chord_transfer_cases (h5g : A5GeodesicStatement) {G g : Form3D}
   set B := {t ∈ Icc a b | γ t ∈ lensCap (e p) 1 ρ η ∧ ‖e.symm (γ t)‖ < r}
   rcases B.eq_empty_or_nonempty with hB | hB
   · left
+    refine ⟨fun t ht hP => ?_, ?_⟩
+    · have hmem : t ∈ B := ⟨ht, hP⟩
+      rw [hB] at hmem
+      exact hmem
     refine intervalIntegral.integral_congr_ae ?_ |>.trans intervalIntegral.integral_zero
     refine Filter.Eventually.of_forall fun t ht => ?_
     rw [uIoc_of_le hab.le] at ht
@@ -818,8 +827,22 @@ theorem chord_transfer_cases (h5g : A5GeodesicStatement) {G g : Form3D}
   -- the integral
   set Kf : ℝ → E := (Icc a' b').indicator H
   have hρ : 0 < ρ := hgm.ρ_pos
+  have hback : ∀ u ∈ Icc a' b', ‖ξ u‖ < r → u + ts ∈ Ioc a b ∧
+      γ (u + ts) ∈ lensCap (e p) 1 ρ η ∧ ‖e.symm (γ (u + ts))‖ < r ∧
+      ξ u = e.symm (γ (u + ts)) ∧ ξ' u = fderiv ℝ e.symm (γ (u + ts)) (γ' (u + ts)) := by
+    intro u hmem hξr
+    have htJ := hii u hmem hξr
+    have htU : u ∈ Icc L U := ⟨max_le hmem.1 (by linarith [htJ.1]),
+      le_min hmem.2 (by linarith [htJ.2])⟩
+    have he := huniq2 u htU
+    have hζr : ‖ζ (u + ts)‖ < r := by rw [← he.1]; exact hξr
+    have h1 := hζin _ htJ hζr.le
+    have hab' := hJab _ htJ
+    refine ⟨⟨lt_of_le_of_ne hab'.1 fun h => ?_, hab'.2⟩, hcapof _ hab' h1, hζr, he.1, he.2⟩
+    rw [← h, hγa] at h1
+    linarith
   right
-  refine ⟨ξ, ξ', ξ'', a', b', ts, by linarith, hξ, hξa, hξb, hmatch, ?_⟩
+  refine ⟨ξ, ξ', ξ'', a', b', ts, by linarith, hξ, hξa, hξb, hmatch, hback, ?_⟩
   have step1 : ∫ t in a..b, capF e r f (e p) ρ η (γ t) = ∫ t in a..b, Kf (t - ts) :=
     intervalIntegral.integral_congr fun t ht => hpt t (by rwa [uIcc_of_le hab.le] at ht)
   rw [step1, intervalIntegral.integral_comp_sub_right (fun u => Kf u) ts,
@@ -897,7 +920,7 @@ theorem chord_transfer (h5g : A5GeodesicStatement) {G g : Form3D}
     ∫ t in a..b, capF e r f (e p) ρ η (γ t) = 0 := by
   rcases chord_transfer_cases h5g hG hgm hch hr₀ hr₀r hrR hRR' hc₀ hC hM hg hconv hK0 hK hc₀' hC'
     hM' hg' hconv' hK0' hK' hη hcapW hf0 γ γ' γ'' a b s hab hγ hγa hγb hs hcone with
-    h | ⟨ξ, ξ', ξ'', a', b', -, hab', hξ, hξa, hξb, -, hint⟩
+    ⟨-, h⟩ | ⟨ξ, ξ', ξ'', a', b', -, hab', hξ, hξa, hξb, -, -, hint⟩
   · exact h
   · rw [hint]; exact hI ξ ξ' ξ'' a' b' hab' hξ hξa hξb
 
