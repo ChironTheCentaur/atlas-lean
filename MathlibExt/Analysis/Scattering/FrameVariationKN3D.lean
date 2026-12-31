@@ -20,8 +20,11 @@ For a symbol `b(Z, ν)` that is compactly supported in `Z` (a box cut-off) the o
 
 is bounded on `L²` as soon as `b(·, ν)` has two `Z`-derivatives in `L²`, uniformly in `ν`:
 
-  `‖Op(b) u‖²_{L²} ≤ W · B² · ‖u‖²_{L²}`,  `W = ∫ (1 + |η|²)⁻² dη`,
-  `B² = sup_ν ∫ (1 + |η|²)² |𝓕_Z b(η, ν)|² dη`.
+  `‖Op(b) u‖²_{L²} ≤ (W / R³) · B² · ‖u‖²_{L²}`,  `W = ∫ (1 + |η|²)⁻² dη`,
+  `B² = sup_ν ∫ (1 + R²|η|²)² |𝓕_Z b(η, ν)|² dη`,
+
+where `R` is the support radius in `Z`. The weight is scaled by `R` so that the constant is
+scale invariant: for `b(Z, ν) = β(Z/R, ν)`, `B² ~ R³` and `W/R³ · B²` does not depend on `R`.
 
 This is the Kohn–Nirenberg argument with a Fourier *transform* in `Z` instead of a Fourier
 series on a periodised box (the box cut-off makes `b` compactly supported in `Z`, so no torus is
@@ -34,9 +37,10 @@ with `g_η = 𝓕⁻(b̂(η, ·) 𝓕u)`; weighted Cauchy–Schwarz in `η`, the
   `‖Z‖ ≤ R`, the bound `|b| ≤ M`, and the Fourier-side Sobolev bound `B`).
 * `knOp_lintegral_le`: the `L²` bound above, as a lower Lebesgue integral.
 * `integrable_knWeight`: `W < ∞` in dimension `3`.
+* `integral_knWeightS`: the scaled constant is `W / |R|³`.
 
 The `H¹` bound (rung 4f's `(C/R + C x_j R)` shape for `E_frame`) applies this to the
-derivative symbols `∂_{Z_k} b` and `2πi ν_k b` (file `FrameVariationH1KN3D`, to follow).
+derivative symbols `∂_{Z_k} b` and `2πi ν_k b` (`knOp_h1` below).
 
 No mathematical novelty is claimed. Kohn–Nirenberg (Comm. Pure Appl. Math. 18 (1965)); the
 use here follows P. Stefanov, G. Uhlmann, A. Vasy (J. Anal. Math. 136 (2018)).
@@ -94,42 +98,70 @@ theorem lintegral_knWeight :
   (ofReal_integral_eq_lintegral_ofReal integrable_knWeight
     (ae_of_all _ fun η => (inv_pos.2 (knW_pos η)).le)).symm
 
+/-- The weight scaled by `L`: `(1 + L²|η|²)²`. -/
+def knWs (L : ℝ) (η : E3) : ℝ := knW (L • η)
+
+/-- `W / |L|³ = ∫ (1 + L²|η|²)⁻² dη` (see `integral_knWeightS`). -/
+def knWConstS (L : ℝ) : ℝ := knWConst / |L| ^ 3
+
+theorem knWs_pos (L : ℝ) (η : E3) : 0 < knWs L η := knW_pos _
+
+theorem knWConstS_nonneg (L : ℝ) : 0 ≤ knWConstS L :=
+  div_nonneg knWConst_nonneg (by positivity)
+
+theorem integrable_knWeightS {L : ℝ} (hL : L ≠ 0) : Integrable (fun η : E3 => (knWs L η)⁻¹) :=
+  integrable_knWeight.comp_smul hL
+
+theorem integral_knWeightS (L : ℝ) : ∫ η : E3, (knWs L η)⁻¹ = knWConstS L := by
+  have h := MeasureTheory.Measure.integral_comp_smul (volume : Measure E3)
+    (fun η : E3 => (knW η)⁻¹) L
+  simp only [finrank_euclideanSpace, Fintype.card_fin, smul_eq_mul] at h
+  simp only [knWs, knWConstS, h, knWConst]
+  rw [abs_inv, abs_pow]
+  ring
+
+theorem lintegral_knWeightS {L : ℝ} (hL : L ≠ 0) :
+    ∫⁻ η : E3, ENNReal.ofReal (knWs L η)⁻¹ = ENNReal.ofReal (knWConstS L) := by
+  rw [← integral_knWeightS L]
+  exact (ofReal_integral_eq_lintegral_ofReal (integrable_knWeightS hL)
+    (ae_of_all _ fun η => (inv_pos.2 (knWs_pos L η)).le)).symm
+
 /-- **Weighted Cauchy–Schwarz**, lower-integral form:
-`(∫ |f|)² ≤ W · ∫ (1 + |η|²)² |f|²`. -/
-theorem lintegral_enorm_sq_le (f : E3 → ℂ) (hf : AEMeasurable f) :
+`(∫ |f|)² ≤ (W/|L|³) · ∫ (1 + L²|η|²)² |f|²`. -/
+theorem lintegral_enorm_sq_le {L : ℝ} (hL : L ≠ 0) (f : E3 → ℂ) (hf : AEMeasurable f) :
     (∫⁻ η, ‖f η‖ₑ) ^ 2 ≤
-      ENNReal.ofReal knWConst * ∫⁻ η, ENNReal.ofReal (knW η) * ‖f η‖ₑ ^ 2 := by
+      ENNReal.ofReal (knWConstS L) * ∫⁻ η, ENNReal.ofReal (knWs L η) * ‖f η‖ₑ ^ 2 := by
   have hsplit : ∀ η, ‖f η‖ₑ =
-      ENNReal.ofReal (√(knW η))⁻¹ * (ENNReal.ofReal (√(knW η)) * ‖f η‖ₑ) := by
+      ENNReal.ofReal (√(knWs L η))⁻¹ * (ENNReal.ofReal (√(knWs L η)) * ‖f η‖ₑ) := by
     intro η
-    have hs : 0 < √(knW η) := Real.sqrt_pos.2 (knW_pos η)
+    have hs : 0 < √(knWs L η) := Real.sqrt_pos.2 (knWs_pos L η)
     rw [← mul_assoc, ← ENNReal.ofReal_mul (inv_pos.2 hs).le, inv_mul_cancel₀ hs.ne',
       ENNReal.ofReal_one, one_mul]
-  have hA : AEMeasurable (fun η : E3 => ENNReal.ofReal (√(knW η))⁻¹) := by
-    unfold knW; fun_prop
-  have hB : AEMeasurable (fun η : E3 => ENNReal.ofReal (√(knW η)) * ‖f η‖ₑ) := by
-    have : AEMeasurable (fun η : E3 => ENNReal.ofReal (√(knW η))) := by unfold knW; fun_prop
+  have hA : AEMeasurable (fun η : E3 => ENNReal.ofReal (√(knWs L η))⁻¹) := by
+    unfold knWs knW; fun_prop
+  have hB : AEMeasurable (fun η : E3 => ENNReal.ofReal (√(knWs L η)) * ‖f η‖ₑ) := by
+    have : AEMeasurable (fun η : E3 => ENNReal.ofReal (√(knWs L η))) := by unfold knWs knW; fun_prop
     exact this.mul hf.eNorm
   have hH := ENNReal.lintegral_mul_le_Lp_mul_Lq volume Real.HolderConjugate.two_two hA hB
   simp only [Pi.mul_apply] at hH
   simp_rw [← hsplit] at hH
-  have e1 : ∀ η, (ENNReal.ofReal (√(knW η))⁻¹) ^ (2 : ℝ) = ENNReal.ofReal (knW η)⁻¹ := by
+  have e1 : ∀ η, (ENNReal.ofReal (√(knWs L η))⁻¹) ^ (2 : ℝ) = ENNReal.ofReal (knWs L η)⁻¹ := by
     intro η
     rw [ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 (Real.sqrt_nonneg _)) (by norm_num),
       Real.inv_rpow (Real.sqrt_nonneg _), show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num,
-      Real.rpow_natCast, Real.sq_sqrt (knW_pos η).le]
-  have e2 : ∀ η, (ENNReal.ofReal (√(knW η)) * ‖f η‖ₑ) ^ (2 : ℝ) =
-      ENNReal.ofReal (knW η) * ‖f η‖ₑ ^ 2 := by
+      Real.rpow_natCast, Real.sq_sqrt (knWs_pos L η).le]
+  have e2 : ∀ η, (ENNReal.ofReal (√(knWs L η)) * ‖f η‖ₑ) ^ (2 : ℝ) =
+      ENNReal.ofReal (knWs L η) * ‖f η‖ₑ ^ 2 := by
     intro η
     rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num),
       ENNReal.ofReal_rpow_of_nonneg (Real.sqrt_nonneg _) (by norm_num),
       show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, Real.rpow_natCast, ENNReal.rpow_natCast,
-      Real.sq_sqrt (knW_pos η).le]
-  simp_rw [e1, e2, lintegral_knWeight] at hH
+      Real.sq_sqrt (knWs_pos L η).le]
+  simp_rw [e1, e2, lintegral_knWeightS hL] at hH
   calc (∫⁻ η, ‖f η‖ₑ) ^ 2
-      ≤ ((ENNReal.ofReal knWConst) ^ (1 / 2 : ℝ) *
-          (∫⁻ η, ENNReal.ofReal (knW η) * ‖f η‖ₑ ^ 2) ^ (1 / 2 : ℝ)) ^ 2 := by gcongr
-    _ = ENNReal.ofReal knWConst * ∫⁻ η, ENNReal.ofReal (knW η) * ‖f η‖ₑ ^ 2 := by
+      ≤ ((ENNReal.ofReal (knWConstS L)) ^ (1 / 2 : ℝ) *
+          (∫⁻ η, ENNReal.ofReal (knWs L η) * ‖f η‖ₑ ^ 2) ^ (1 / 2 : ℝ)) ^ 2 := by gcongr
+    _ = ENNReal.ofReal (knWConstS L) * ∫⁻ η, ENNReal.ofReal (knWs L η) * ‖f η‖ₑ ^ 2 := by
       rw [mul_pow, ← ENNReal.rpow_natCast, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul,
         ← ENNReal.rpow_mul]
       norm_num
@@ -142,13 +174,16 @@ def knOp (b : E3 → E3 → ℂ) (u : E3 → ℂ) (Z : E3) : ℂ := 𝓕⁻ (fun
 /-- The Fourier transform of the symbol in `Z`, `b̂(η, ν) = 𝓕_Z b(·, ν)(η)`. -/
 def bhat (b : E3 → E3 → ℂ) (η ν : E3) : ℂ := 𝓕 (fun Z => b Z ν) η
 
-/-- Hypotheses on the symbol: jointly continuous, supported in `‖Z‖ ≤ R`, bounded by `M`, and
-`∫ (1 + |η|²)² |b̂(η, ν)|² dη ≤ B²` for every `ν`. -/
+/-- Hypotheses on the symbol: jointly continuous, supported in `‖Z‖ ≤ R` (`R > 0`), bounded by
+`M`, and `∫ (1 + R²|η|²)² |b̂(η, ν)|² dη ≤ B²` for every `ν`. The weight is scaled by the box size
+`R`, so that `B` is scale invariant (`B ~ ‖b‖_{L^∞} · R^{3/2}` for `b(Z) = β(Z/R)`, and the
+constant `W/R³` of the estimate cancels the `R³`). -/
 structure KNSymbol (b : E3 → E3 → ℂ) (R M B : ℝ) : Prop where
+  pos : 0 < R
   cont : Continuous (Function.uncurry b)
   supp : ∀ Z ν, R < ‖Z‖ → b Z ν = 0
   bound : ∀ Z ν, ‖b Z ν‖ ≤ M
-  sob : ∀ ν, ∫⁻ η, ENNReal.ofReal (knW η) * ‖bhat b η ν‖ₑ ^ 2 ≤ ENNReal.ofReal (B ^ 2)
+  sob : ∀ ν, ∫⁻ η, ENNReal.ofReal (knWs R η) * ‖bhat b η ν‖ₑ ^ 2 ≤ ENNReal.ofReal (B ^ 2)
 
 namespace KNSymbol
 
@@ -216,16 +251,16 @@ theorem inversion (h : KNSymbol b R M B) (ν : E3) (hint : Integrable (fun η =>
 
 /-- `b̂(·, ν)` is integrable: Cauchy–Schwarz against the Sobolev bound. -/
 theorem lintegral_bhat_le (h : KNSymbol b R M B) (ν : E3) :
-    (∫⁻ η, ‖bhat b η ν‖ₑ) ^ 2 ≤ ENNReal.ofReal knWConst * ENNReal.ofReal (B ^ 2) := by
+    (∫⁻ η, ‖bhat b η ν‖ₑ) ^ 2 ≤ ENNReal.ofReal (knWConstS R) * ENNReal.ofReal (B ^ 2) := by
   have hm : AEMeasurable (fun η => bhat b η ν) :=
     (h.continuous_bhat.comp (continuous_id.prodMk continuous_const)).aemeasurable
-  exact (lintegral_enorm_sq_le _ hm).trans (mul_le_mul_right (h.sob ν) _)
+  exact (lintegral_enorm_sq_le h.pos.ne' _ hm).trans (mul_le_mul_right (h.sob ν) _)
 
 theorem integrable_bhat (h : KNSymbol b R M B) (ν : E3) : Integrable (fun η => bhat b η ν) := by
   refine ⟨(h.continuous_bhat.comp (continuous_id.prodMk continuous_const)).aestronglyMeasurable,
     ?_⟩
   have h1 := h.lintegral_bhat_le ν
-  have h2 : ENNReal.ofReal knWConst * ENNReal.ofReal (B ^ 2) < ⊤ :=
+  have h2 : ENNReal.ofReal (knWConstS R) * ENNReal.ofReal (B ^ 2) < ⊤ :=
     ENNReal.mul_lt_top ENNReal.ofReal_lt_top ENNReal.ofReal_lt_top
   have h3 : (∫⁻ η, ‖bhat b η ν‖ₑ) ^ 2 < ⊤ := h1.trans_lt h2
   have h4 : (∫⁻ η, ‖bhat b η ν‖ₑ) ≠ ⊤ := fun ht => by
@@ -277,15 +312,15 @@ variable {b : E3 → E3 → ℂ} {R M B : ℝ} {u : E3 → ℂ}
 
 /-- `∫ |b̂(η, ν)| dη ≤ √(W B²)`. -/
 theorem integral_norm_bhat_le (h : KNSymbol b R M B) (ν : E3) :
-    ∫ η, ‖bhat b η ν‖ ≤ √(knWConst * B ^ 2) := by
+    ∫ η, ‖bhat b η ν‖ ≤ √(knWConstS R * B ^ 2) := by
   have hm := (h.integrable_bhat ν).1
   rw [integral_norm_eq_lintegral_eNorm hm]
   have h1 := h.lintegral_bhat_le ν
-  rw [← ENNReal.ofReal_mul knWConst_nonneg] at h1
+  rw [← ENNReal.ofReal_mul (knWConstS_nonneg R)] at h1
   have hfin : (∫⁻ η, ‖bhat b η ν‖ₑ) ≠ ⊤ := (h.integrable_bhat ν).2.ne
   refine Real.le_sqrt_of_sq_le ?_
   have := ENNReal.toReal_mono ENNReal.ofReal_ne_top h1
-  rwa [ENNReal.toReal_pow, ENNReal.toReal_ofReal (mul_nonneg knWConst_nonneg (sq_nonneg B))]
+  rwa [ENNReal.toReal_pow, ENNReal.toReal_ofReal (mul_nonneg (knWConstS_nonneg R) (sq_nonneg B))]
     at this
 
 theorem continuous_gPiece (h : KNSymbol b R M B) (hu : Integrable u) (hu3 : Integrable (𝓕 u)) :
@@ -326,7 +361,7 @@ theorem knOp_eq (h : KNSymbol b R M B) (hu : Integrable u) (hu3 : Integrable (�
     · refine Integrable.mono' ((h.integrable_bhat ν).norm.mul_const ‖𝓕 u ν‖)
         (hGc.comp (continuous_const.prodMk continuous_id)).aestronglyMeasurable
         (ae_of_all _ fun η => (hnorm ν η).le)
-    · refine Integrable.mono' (hu3.norm.const_mul √(knWConst * B ^ 2))
+    · refine Integrable.mono' (hu3.norm.const_mul √(knWConstS R * B ^ 2))
         (hGc.aestronglyMeasurable.norm.integral_prod_right') (ae_of_all _ fun ν => ?_)
       simp only [Function.uncurry_apply_pair, hnorm]
       rw [Real.norm_eq_abs, abs_of_nonneg (integral_nonneg fun _ => by positivity),
@@ -355,11 +390,11 @@ theorem knOp_eq (h : KNSymbol b R M B) (hu : Integrable u) (hu3 : Integrable (�
 theorem enorm_knOp_sq_le (h : KNSymbol b R M B) (hu : Integrable u) (hu3 : Integrable (𝓕 u))
     (Z : E3) :
     ‖knOp b u Z‖ₑ ^ 2 ≤
-      ENNReal.ofReal knWConst * ∫⁻ η, ENNReal.ofReal (knW η) * ‖gPiece b u η Z‖ₑ ^ 2 := by
+      ENNReal.ofReal (knWConstS R) * ∫⁻ η, ENNReal.ofReal (knWs R η) * ‖gPiece b u η Z‖ₑ ^ 2 := by
   rw [h.knOp_eq hu hu3 Z]
   have hg : AEMeasurable (fun η => gPiece b u η Z) :=
     ((h.continuous_gPiece hu hu3).comp (continuous_id.prodMk continuous_const)).aemeasurable
-  refine le_trans ?_ (lintegral_enorm_sq_le _ hg)
+  refine le_trans ?_ (lintegral_enorm_sq_le h.pos.ne' _ hg)
   gcongr
   refine (eNorm_integral_le_lintegral_eNorm _).trans_eq ?_
   refine lintegral_congr fun η => ?_
@@ -392,25 +427,25 @@ supported in `‖Z‖ ≤ R` with `sup_ν ∫ (1 + |η|²)² |b̂(η, ν)|² dη
 theorem knOp_lintegral_le {b : E3 → E3 → ℂ} {R M B : ℝ} (h : KNSymbol b R M B) {u : E3 → ℂ}
     (hu : Integrable u) (hu2 : MemLp u 2) (hu3 : Integrable (𝓕 u)) :
     ∫⁻ Z, ‖knOp b u Z‖ₑ ^ 2 ≤
-      ENNReal.ofReal knWConst * ENNReal.ofReal (B ^ 2) * ∫⁻ x, ‖u x‖ₑ ^ 2 := by
+      ENNReal.ofReal (knWConstS R) * ENNReal.ofReal (B ^ 2) * ∫⁻ x, ‖u x‖ₑ ^ 2 := by
   have hF := continuous_fourier_of_integrable hu
   have hgc := h.continuous_gPiece hu hu3
   have hbc := h.continuous_bhat
   -- Step B, integrated
-  have hB : ∫⁻ Z, ‖knOp b u Z‖ₑ ^ 2 ≤ ENNReal.ofReal knWConst *
-      ∫⁻ Z, ∫⁻ η, ENNReal.ofReal (knW η) * ‖gPiece b u η Z‖ₑ ^ 2 := by
+  have hB : ∫⁻ Z, ‖knOp b u Z‖ₑ ^ 2 ≤ ENNReal.ofReal (knWConstS R) *
+      ∫⁻ Z, ∫⁻ η, ENNReal.ofReal (knWs R η) * ‖gPiece b u η Z‖ₑ ^ 2 := by
     rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
     exact lintegral_mono fun Z => h.enorm_knOp_sq_le hu hu3 Z
   -- Step C, Tonelli in `(Z, η)`
   have hm1 : AEMeasurable (Function.uncurry fun (Z η : E3) =>
-      ENNReal.ofReal (knW η) * ‖gPiece b u η Z‖ₑ ^ 2) (volume.prod volume) := by
-    have hw : Measurable (fun p : E3 × E3 => ENNReal.ofReal (knW p.2)) :=
-      ENNReal.measurable_ofReal.comp (by unfold knW; fun_prop)
+      ENNReal.ofReal (knWs R η) * ‖gPiece b u η Z‖ₑ ^ 2) (volume.prod volume) := by
+    have hw : Measurable (fun p : E3 × E3 => ENNReal.ofReal (knWs R p.2)) :=
+      ENNReal.measurable_ofReal.comp (by unfold knWs knW; fun_prop)
     exact (hw.mul (((hgc.comp continuous_swap).measurable.eNorm).pow_const 2)).aemeasurable
   rw [lintegral_lintegral_swap hm1] at hB
   -- Step D in each `η`
-  have hC : ∀ η, ∫⁻ Z, ENNReal.ofReal (knW η) * ‖gPiece b u η Z‖ₑ ^ 2 =
-      ∫⁻ ν, ENNReal.ofReal (knW η) * ‖bhat b η ν‖ₑ ^ 2 * ‖𝓕 u ν‖ₑ ^ 2 := fun η => by
+  have hC : ∀ η, ∫⁻ Z, ENNReal.ofReal (knWs R η) * ‖gPiece b u η Z‖ₑ ^ 2 =
+      ∫⁻ ν, ENNReal.ofReal (knWs R η) * ‖bhat b η ν‖ₑ ^ 2 * ‖𝓕 u ν‖ₑ ^ 2 := fun η => by
     rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, h.lintegral_gPiece_sq hu hu2 hu3 η,
       ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
     refine lintegral_congr fun ν => ?_
@@ -418,20 +453,20 @@ theorem knOp_lintegral_le {b : E3 → E3 → ℂ} {R M B : ℝ} (h : KNSymbol b 
   simp_rw [hC] at hB
   -- Step E, Tonelli in `(η, ν)` and the Sobolev bound
   have hm2 : AEMeasurable (Function.uncurry fun (η ν : E3) =>
-      ENNReal.ofReal (knW η) * ‖bhat b η ν‖ₑ ^ 2 * ‖𝓕 u ν‖ₑ ^ 2) (volume.prod volume) := by
-    have hw : Measurable (fun p : E3 × E3 => ENNReal.ofReal (knW p.1)) :=
-      ENNReal.measurable_ofReal.comp (by unfold knW; fun_prop)
+      ENNReal.ofReal (knWs R η) * ‖bhat b η ν‖ₑ ^ 2 * ‖𝓕 u ν‖ₑ ^ 2) (volume.prod volume) := by
+    have hw : Measurable (fun p : E3 × E3 => ENNReal.ofReal (knWs R p.1)) :=
+      ENNReal.measurable_ofReal.comp (by unfold knWs knW; fun_prop)
     exact ((hw.mul (hbc.measurable.eNorm.pow_const 2)).mul
       ((hF.comp continuous_snd).measurable.eNorm.pow_const 2)).aemeasurable
   rw [lintegral_lintegral_swap hm2] at hB
-  have hE : ∀ ν, ∫⁻ η, ENNReal.ofReal (knW η) * ‖bhat b η ν‖ₑ ^ 2 * ‖𝓕 u ν‖ₑ ^ 2 ≤
+  have hE : ∀ ν, ∫⁻ η, ENNReal.ofReal (knWs R η) * ‖bhat b η ν‖ₑ ^ 2 * ‖𝓕 u ν‖ₑ ^ 2 ≤
       ENNReal.ofReal (B ^ 2) * ‖𝓕 u ν‖ₑ ^ 2 := fun ν => by
     rw [lintegral_mul_const' _ _ (by simp)]
     exact mul_le_mul_left (h.sob ν) _
   calc ∫⁻ Z, ‖knOp b u Z‖ₑ ^ 2
-      ≤ ENNReal.ofReal knWConst * ∫⁻ ν, ENNReal.ofReal (B ^ 2) * ‖𝓕 u ν‖ₑ ^ 2 :=
+      ≤ ENNReal.ofReal (knWConstS R) * ∫⁻ ν, ENNReal.ofReal (B ^ 2) * ‖𝓕 u ν‖ₑ ^ 2 :=
         hB.trans (mul_le_mul_right (lintegral_mono hE) _)
-    _ = ENNReal.ofReal knWConst * ENNReal.ofReal (B ^ 2) * ∫⁻ x, ‖u x‖ₑ ^ 2 := by
+    _ = ENNReal.ofReal (knWConstS R) * ENNReal.ofReal (B ^ 2) * ∫⁻ x, ‖u x‖ₑ ^ 2 := by
       rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_fourier_sq hu hu2, mul_assoc]
 
 /-! ## The `H¹` part: derivatives of `Op(b) u` -/
@@ -559,9 +594,9 @@ theorem knOp_h1 {b db : E3 → E3 → ℂ} {k : Fin 3} {R M B M₁ B₁ M₂ B�
     (∀ Z, HasDerivAt (fun t : ℝ => knOp b u (Z + t • eDir k))
       (knOp db u Z + knOp (knMulSym b k) u Z) 0) ∧
     ∫⁻ Z, ‖knOp db u Z‖ₑ ^ 2 ≤
-      ENNReal.ofReal knWConst * ENNReal.ofReal (B₁ ^ 2) * ∫⁻ x, ‖u x‖ₑ ^ 2 ∧
+      ENNReal.ofReal (knWConstS R) * ENNReal.ofReal (B₁ ^ 2) * ∫⁻ x, ‖u x‖ₑ ^ 2 ∧
     ∫⁻ Z, ‖knOp (knMulSym b k) u Z‖ₑ ^ 2 ≤
-      ENNReal.ofReal knWConst * ENNReal.ofReal (B₂ ^ 2) * ∫⁻ x, ‖u x‖ₑ ^ 2 :=
+      ENNReal.ofReal (knWConstS R) * ENNReal.ofReal (B₂ ^ 2) * ∫⁻ x, ‖u x‖ₑ ^ 2 :=
   ⟨fun Z => h.hasDerivAt_knOp hdb h₁.cont h₁.bound h₂.bound hu hu3 Z,
     knOp_lintegral_le h₁ hu hu2 hu3, knOp_lintegral_le h₂ hu hu2 hu3⟩
 
