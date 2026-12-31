@@ -358,6 +358,81 @@ theorem psi_frame_le (hη : c.η ≤ ηLat K.toChartClass) (h₀ : SlabProfile �
 
 end Grad
 
+section Small
+
+variable {K : ChartClass}
+
+/-- **`(η / Y_c)² ≤ η r_hi`** (uniform in the chart): `Y_c ≥ t` and `t² = 2η/(d r (1+d))`. -/
+theorem eta_div_Yc_sq_le (c : ChartAt K) (hη : c.η ≤ ηLat K.toChartClass) :
+    (c.η / c.Yc) ^ 2 ≤ c.η * K.rhi := by
+  obtain ⟨ht0, htY⟩ := tOf_pos_le_Yc c hη
+  have hd := c.mem.d_mem
+  have hr := c.mem.rr_mem
+  have hd0 : 0 < c.d := K.dlo_pos.trans_le hd.1
+  have hd1 : c.d ≤ 1 := hd.2.trans K.dhi_le_one
+  have hr0 : 0 < c.rr := K.rlo_pos.trans_le hr.1
+  have hη0 := c.η_pos
+  have h0 : 0 ≤ c.η / c.Yc := div_nonneg hη0.le (Yc_pos c hη).le
+  have h1 : c.η / c.Yc ≤ c.η / tOf c.rr c.d c.η := div_le_div_of_nonneg_left hη0.le ht0 htY
+  have hsq : tOf c.rr c.d c.η ^ 2 = 2 * c.η / (c.d * c.rr * (1 + c.d)) := by
+    unfold tOf; rw [Real.sq_sqrt (by positivity)]
+  calc (c.η / c.Yc) ^ 2 ≤ (c.η / tOf c.rr c.d c.η) ^ 2 := pow_le_pow_left₀ h0 h1 2
+    _ = c.η * (c.d * c.rr * (1 + c.d)) / 2 := by
+        rw [div_pow, hsq]; field_simp
+    _ ≤ c.η * K.rhi := by
+        rw [mul_div_assoc]
+        refine mul_le_mul_of_nonneg_left ?_ hη0.le
+        have : c.d * (1 + c.d) ≤ 2 := by nlinarith
+        have : c.d * c.rr * (1 + c.d) ≤ 2 * c.rr := by nlinarith
+        linarith [hr.2]
+
+/-- **`A → 0` with `η`**: for fixed profile-derivative bounds the frame-derivative bound
+`psiBound` of `ψ` is below any `ε > 0` once `η` is small, uniformly over the class. -/
+theorem psiBound_small {D₀ D₁ : ℝ} (h0 : 0 ≤ D₀) (h1 : 0 ≤ D₁) {ε : ℝ} (hε : 0 < ε) :
+    ∃ ηA > 0, ∀ c : ChartAt K, c.η ≤ ηLat K.toChartClass → c.η ≤ ηA →
+      psiBound c D₀ D₁ ≤ ε := by
+  have hl₂ : 0 ≤ K.l₂ := by linarith [K.lateral_room, K.lt_pos, K.lw_pos]
+  have hlw := K.lw_pos
+  have hrhi : 0 < K.rhi := K.rlo_pos.trans_le K.rlo_le
+  set a := D₀ * (1 + K.l₂) ^ 2 / K.lw + 1 with ha
+  set b := D₁ * (1 + K.l₂) + 1 with hb
+  have ha0 : 0 < a := by positivity
+  have hb0 : 0 < b := by positivity
+  refine ⟨min (ε / (2 * a)) ((ε / (2 * b)) ^ 2 / (K.rhi + 1)), by positivity, ?_⟩
+  intro c hη hηA
+  have hη0 := c.η_pos
+  have hY := Yc_pos c hη
+  have e1 : c.η ≤ ε / (2 * a) := hηA.trans (min_le_left _ _)
+  have e2 : c.η ≤ (ε / (2 * b)) ^ 2 / (K.rhi + 1) := hηA.trans (min_le_right _ _)
+  -- first term
+  have t1 : D₀ * (1 + K.l₂) ^ 2 * c.η / K.lw ≤ ε / 2 := by
+    have : D₀ * (1 + K.l₂) ^ 2 * c.η / K.lw = (D₀ * (1 + K.l₂) ^ 2 / K.lw) * c.η := by ring
+    rw [this]
+    have hA0 : 0 ≤ D₀ * (1 + K.l₂) ^ 2 / K.lw := by positivity
+    calc (D₀ * (1 + K.l₂) ^ 2 / K.lw) * c.η ≤ a * c.η :=
+          mul_le_mul_of_nonneg_right (by linarith) hη0.le
+      _ ≤ a * (ε / (2 * a)) := mul_le_mul_of_nonneg_left e1 ha0.le
+      _ = ε / 2 := by field_simp
+  -- second term
+  have hq0 : 0 ≤ c.η / c.Yc := div_nonneg hη0.le hY.le
+  have hq : c.η / c.Yc ≤ ε / (2 * b) := by
+    have hsq : (c.η / c.Yc) ^ 2 ≤ (ε / (2 * b)) ^ 2 := by
+      refine (eta_div_Yc_sq_le c hη).trans ?_
+      have := (le_div_iff₀ (by linarith : (0 : ℝ) < K.rhi + 1)).1 e2
+      nlinarith
+    exact (pow_le_pow_iff_left₀ hq0 (by positivity) two_ne_zero).1 hsq
+  have t2 : D₁ * (1 + K.l₂) * c.η / c.Yc ≤ ε / 2 := by
+    have : D₁ * (1 + K.l₂) * c.η / c.Yc = (D₁ * (1 + K.l₂)) * (c.η / c.Yc) := by ring
+    rw [this]
+    calc (D₁ * (1 + K.l₂)) * (c.η / c.Yc) ≤ b * (c.η / c.Yc) :=
+          mul_le_mul_of_nonneg_right (by linarith) hq0
+      _ ≤ b * (ε / (2 * b)) := mul_le_mul_of_nonneg_left hq hb0.le
+      _ = ε / 2 := by field_simp
+  unfold psiBound
+  linarith
+
+end Small
+
 end MathlibExt.Analysis.Scattering.LateralSectorCollar3D
 
 end
