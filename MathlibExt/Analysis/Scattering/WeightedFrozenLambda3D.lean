@@ -201,4 +201,388 @@ theorem inner_kernel_fourier_1d_lam {F a₁ a₂ b ξ e₁ e₂ θ : ℝ}
     integral_parabolicTensorVec_mul_gauss (e₁ := e₁) (e₂ := e₂) hF hκ j
   rw [hs_eval, ht_eval]
 
+theorem measurable_lamFactor {a₁ a₂ b : ℝ} {h : ℝ → ℝ → ℝ → ℝ}
+    (hhc : Continuous fun p : ℝ × ℝ × ℝ => h p.1 p.2.1 p.2.2) :
+    Measurable (lamFactor a₁ a₂ b h) := by
+  unfold lamFactor
+  refine Measurable.ite (measurableSet_eq_fun (by fun_prop) measurable_const) measurable_const ?_
+  have hm : Measurable fun Δ : E3 =>
+      (Δ 1 / Real.sqrt (Δ 1 ^ 2 + Δ 2 ^ 2), Δ 2 / Real.sqrt (Δ 1 ^ 2 + Δ 2 ^ 2),
+        Δ 0 / Real.sqrt (Δ 1 ^ 2 + Δ 2 ^ 2) -
+          bendForm a₁ a₂ b (Δ 1 / Real.sqrt (Δ 1 ^ 2 + Δ 2 ^ 2))
+            (Δ 2 / Real.sqrt (Δ 1 ^ 2 + Δ 2 ^ 2)) * Real.sqrt (Δ 1 ^ 2 + Δ 2 ^ 2)) := by
+    unfold bendForm; fun_prop
+  exact hhc.measurable.comp hm
+
+theorem abs_lamFactor_le {a₁ a₂ b : ℝ} {h : ℝ → ℝ → ℝ → ℝ} {Mh : ℝ} (hMh : 0 ≤ Mh)
+    (hhb : ∀ w₁ w₂ l : ℝ, |h w₁ w₂ l| ≤ Mh) (Δ : E3) : |lamFactor a₁ a₂ b h Δ| ≤ Mh := by
+  unfold lamFactor
+  split_ifs
+  · simpa using hMh
+  · exact hhb _ _ _
+
+theorem integrable_lamKernel {F κ_min κ_max a₁ a₂ b S : ℝ} (hF : 0 < F) (hκmin : 0 < κ_min)
+    (hS : 0 < S)
+    (hbend : ∀ θ : ℝ, κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ∧
+      bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ≤ κ_max)
+    {χ : ℝ → ℝ} (hχ_cont : Continuous χ) {h : ℝ → ℝ → ℝ → ℝ} {Mh : ℝ}
+    (hhc : Continuous fun p : ℝ × ℝ × ℝ => h p.1 p.2.1 p.2.2) (hMh : 0 ≤ Mh)
+    (hhb : ∀ w₁ w₂ l : ℝ, |h w₁ w₂ l| ≤ Mh) (i j : Fin 6) :
+    Integrable (lamKernel F a₁ a₂ b S χ h i j) := by
+  have hK := integrable_frozenNormalKernel hF hκmin hS hbend hχ_cont i j
+  refine (hK.norm.const_mul Mh).mono'
+    ((measurable_lamFactor hhc).aestronglyMeasurable.mul hK.aestronglyMeasurable)
+    (.of_forall fun Δ => ?_)
+  simp only [lamKernel, norm_mul, Real.norm_eq_abs]
+  exact mul_le_mul_of_nonneg_right (abs_lamFactor_le hMh hhb Δ) (abs_nonneg _)
+
+/-- **W3c-3a step 3: the Fourier transform of the launch-speed-weighted frozen kernel.** For a
+bounded, jointly continuous weight `h(ω, λ)`, even in `(ω, λ)` jointly (the sheet average is,
+RULING 30), `∫ h(ω, u - κ r) K_{ij}(Δ) e^{2π i ⟨Δ, ν⟩} dΔ = lamSym h`. -/
+theorem fourier_lamKernel
+    {F κ_min κ_max a₁ a₂ b S : ℝ} (hF : 0 < F) (hκmin : 0 < κ_min) (hS : 0 < S)
+    (hbend : ∀ θ : ℝ, κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ∧
+      bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ≤ κ_max)
+    {χ : ℝ → ℝ} (hχ_cont : Continuous χ) {h : ℝ → ℝ → ℝ → ℝ} {Mh : ℝ}
+    (hhc : Continuous fun p : ℝ × ℝ × ℝ => h p.1 p.2.1 p.2.2) (hMh : 0 ≤ Mh)
+    (hhb : ∀ w₁ w₂ l : ℝ, |h w₁ w₂ l| ≤ Mh)
+    (hhe : ∀ w₁ w₂ l : ℝ, h (-w₁) (-w₂) (-l) = h w₁ w₂ l) (i j : Fin 6) (ν : E3) :
+    ∫ Δ : E3,
+      ((lamKernel F a₁ a₂ b S χ h i j Δ : ℝ) : ℂ) *
+        (Real.fourierChar (inner ℝ Δ ν) : ℂ) =
+      lamSym F a₁ a₂ b S χ (2 * Real.pi * ν 0) (2 * Real.pi * ν 1) (2 * Real.pi * ν 2) h i j := by
+  set ξ : ℝ := 2 * Real.pi * ν 0
+  set e₁ : ℝ := 2 * Real.pi * ν 1
+  set e₂ : ℝ := 2 * Real.pi * ν 2
+  have hK_int := integrable_lamKernel hF hκmin hS hbend hχ_cont hhc hMh hhb i j
+  have hchar_cont : Continuous (fun Δ : E3 => (Real.fourierChar (inner ℝ Δ ν) : ℂ)) :=
+    continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+      (continuous_inner.comp (continuous_id.prodMk continuous_const)))
+  have hfull_int : Integrable (fun Δ : E3 =>
+      ((lamKernel F a₁ a₂ b S χ h i j Δ : ℝ) : ℂ) *
+        (Real.fourierChar (inner ℝ Δ ν) : ℂ)) := by
+    refine (hK_int.norm).mono'
+      ((Complex.continuous_ofReal.comp_aestronglyMeasurable hK_int.aestronglyMeasurable).mul
+        hchar_cont.aestronglyMeasurable) (.of_forall fun Δ => ?_)
+    rw [norm_mul, Complex.norm_real, Circle.norm_coe, mul_one]
+  -- Step 1: Map `E3 ≃ᵐ ℝ × (ℝ × ℝ)` and Fubini to put `ℝ × ℝ` outside
+  have hprod_int : Integrable (fun q : ℝ × (ℝ × ℝ) =>
+      ((lamKernel F a₁ a₂ b S χ h i j (e3ToProd.symm q) : ℝ) : ℂ) *
+        (Real.fourierChar (inner ℝ (e3ToProd.symm q) ν) : ℂ)) :=
+    volume_preserving_e3ToProd.symm.integrable_comp_of_integrable hfull_int
+  have hstep1 : ∫ Δ : E3,
+      ((lamKernel F a₁ a₂ b S χ h i j Δ : ℝ) : ℂ) *
+        (Real.fourierChar (inner ℝ Δ ν) : ℂ) =
+      ∫ p : ℝ × ℝ, ∫ d₀ : ℝ,
+        ((lamKernel F a₁ a₂ b S χ h i j (e3ToProd.symm (d₀, p)) : ℝ) : ℂ) *
+          (Real.fourierChar (inner ℝ (e3ToProd.symm (d₀, p)) ν) : ℂ) := by
+    rw [← volume_preserving_e3ToProd.symm.integral_comp e3ToProd.symm.measurableEmbedding]
+    exact integral_prod_symm _ hprod_int
+  -- Step 2: 2D polar coordinates on `ℝ × ℝ` (`integral_comp_polarCoord_symm`)
+  rw [hstep1, ← integral_comp_polarCoord_symm]
+  -- Simplify integrand on `polarCoord.target = Ioi 0 ×ˢ Ioo (-π) π` via `d₀ = r * u`
+  set G : ℝ → ℝ → ℝ → ℂ := fun θ r u =>
+    (h (Real.cos θ) (Real.sin θ) (u - bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) * r) : ℂ) *
+      polarG F a₁ a₂ b S ξ e₁ e₂ χ i j θ r u
+  have hpolar_eq : ∀ p ∈ polarCoord.target,
+      p.1 • ∫ d₀ : ℝ,
+        ((lamKernel F a₁ a₂ b S χ h i j (e3ToProd.symm (d₀, polarCoord.symm p)) : ℝ) : ℂ) *
+          (Real.fourierChar (inner ℝ (e3ToProd.symm (d₀, polarCoord.symm p)) ν) : ℂ) =
+      ∫ u : ℝ, G p.2 p.1 u := by
+    rintro ⟨r, θ⟩ ⟨hr, _⟩
+    dsimp only at hr ⊢
+    set κ := bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)
+    set q := e₁ * Real.cos θ + e₂ * Real.sin θ
+    have hsq : (r * Real.cos θ) ^ 2 + (r * Real.sin θ) ^ 2 = r ^ 2 := by
+      have := Real.cos_sq_add_sin_sq θ; linear_combination r ^ 2 * this
+    have hsqrt : Real.sqrt ((r * Real.cos θ) ^ 2 + (r * Real.sin θ) ^ 2) = r := by
+      rw [hsq, Real.sqrt_sq hr.le]
+    have hmul := Measure.integral_comp_mul_left (fun d₀ : ℝ =>
+      ((lamKernel F a₁ a₂ b S χ h i j
+          (e3ToProd.symm (d₀, polarCoord.symm (r, θ))) : ℝ) : ℂ) *
+        (Real.fourierChar (inner ℝ (e3ToProd.symm (d₀, polarCoord.symm (r, θ))) ν) : ℂ)) r
+    rw [abs_of_pos (inv_pos.2 hr)] at hmul
+    have hr_cancel : r • ∫ d₀ : ℝ,
+        ((lamKernel F a₁ a₂ b S χ h i j
+            (e3ToProd.symm (d₀, polarCoord.symm (r, θ))) : ℝ) : ℂ) *
+          (Real.fourierChar (inner ℝ (e3ToProd.symm (d₀, polarCoord.symm (r, θ))) ν) : ℂ) =
+        r ^ 2 • ∫ u : ℝ,
+          ((lamKernel F a₁ a₂ b S χ h i j
+              (e3ToProd.symm (r * u, polarCoord.symm (r, θ))) : ℝ) : ℂ) *
+            (Real.fourierChar (inner ℝ (e3ToProd.symm (r * u, polarCoord.symm (r, θ))) ν) : ℂ) := by
+      rw [hmul, smul_smul]
+      congr 1; field_simp [hr.ne']
+    rw [hr_cancel, ← integral_smul]
+    refine integral_congr_ae (.of_forall fun u => ?_)
+    have he := e3ToProd_symm_apply (r * u) (polarCoord.symm (r, θ))
+    have he1 : (e3ToProd.symm (r * u, polarCoord.symm (r, θ))) 1 = r * Real.cos θ := by
+      rw [he.2.1, polarCoord_symm_apply]
+    have he2 : (e3ToProd.symm (r * u, polarCoord.symm (r, θ))) 2 = r * Real.sin θ := by
+      rw [he.2.2, polarCoord_symm_apply]
+    have hinner_val : inner ℝ (e3ToProd.symm (r * u, polarCoord.symm (r, θ))) ν =
+        (r * u) * ν 0 + (r * Real.cos θ) * ν 1 + (r * Real.sin θ) * ν 2 := by
+      rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct, Fin.sum_univ_three]
+      simp only [star_trivial, he.1, he1, he2]
+      ring
+    have hchar_eq : (Real.fourierChar
+        (inner ℝ (e3ToProd.symm (r * u, polarCoord.symm (r, θ))) ν) : ℂ) =
+        Complex.exp (Complex.I * ((ξ * (r * u) + q * r : ℝ) : ℂ)) := by
+      rw [hinner_val, Real.fourierChar_apply]
+      congr 1; dsimp only [ξ, e₁, e₂, q]; push_cast; ring
+    have hK_val : lamKernel F a₁ a₂ b S χ h i j
+        (e3ToProd.symm (r * u, polarCoord.symm (r, θ))) =
+        h (Real.cos θ) (Real.sin θ) (u - κ * r) * ((chiMoment F S χ κ / (κ * r ^ 2)) *
+          Real.exp (-F * (u ^ 2 / (2 * κ) + κ * r ^ 2 / 2)) *
+          kernelTensorVec (u - κ * r) (Real.cos θ) (Real.sin θ) i *
+          kernelTensorVec (u + κ * r) (Real.cos θ) (Real.sin θ) j) := by
+      unfold lamKernel lamFactor frozenNormalKernel
+      simp only [he.1, he1, he2, hsq, Real.sqrt_sq hr.le,
+        (pow_pos hr 2).ne', ↓reduceIte, mul_div_cancel_left₀ _ hr.ne']
+      rfl
+    dsimp only
+    rw [hK_val, hchar_eq, Complex.real_smul]
+    dsimp only [G, polarG]
+    rw [← mul_assoc, ← Complex.ofReal_mul,
+      ← mul_assoc (h (Real.cos θ) (Real.sin θ) (u - κ * r) : ℂ), ← Complex.ofReal_mul]
+    congr 1
+    congr 1
+    dsimp only [κ]
+    field_simp [hr.ne']
+  rw [setIntegral_congr_fun polarCoord.open_target.measurableSet hpolar_eq,
+    polarCoord_target]
+  -- Integrability and joint continuity of `G` via extracted helpers
+  obtain ⟨hG0_int_θ, M0, a_r_min, a_u_min, hM0_nn, har_min, hau_min, hG0_bound⟩ :=
+    polarG_int_and_unif_bound (ξ := ξ) (e₁ := e₁) (e₂ := e₂) hF hκmin hS hbend hχ_cont i j
+  set M_unif : ℝ := Mh * M0
+  have hMunif_nn : 0 ≤ M_unif := mul_nonneg hMh hM0_nn
+  have hG_int_θ : ∀ θ : ℝ, Integrable (fun p : ℝ × ℝ => G θ p.1 p.2) := fun θ =>
+    (hG0_int_θ θ).bdd_mul (c := Mh)
+      ((Complex.continuous_ofReal.comp (hhc.comp (by unfold bendForm; fun_prop :
+        Continuous fun p : ℝ × ℝ => (Real.cos θ, Real.sin θ,
+          p.2 - bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) * p.1)))).aestronglyMeasurable)
+      (.of_forall fun p => by rw [Complex.norm_real, Real.norm_eq_abs]; exact hhb _ _ _)
+  have hG_bound_unif : ∀ θ r u : ℝ, ‖G θ r u‖ ≤
+      M_unif * (Real.exp (-a_r_min * r ^ 2) * Real.exp (-a_u_min * u ^ 2)) := by
+    intro θ r u
+    dsimp only [G, M_unif]
+    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_assoc]
+    exact mul_le_mul (hhb _ _ _) (hG0_bound θ r u) (norm_nonneg _) hMh
+  have hG_joint_cont : Continuous (fun q : (ℝ × ℝ) × ℝ => G q.1.2 q.1.1 q.2) :=
+    (Complex.continuous_ofReal.comp (hhc.comp (by unfold bendForm; fun_prop :
+      Continuous fun q : (ℝ × ℝ) × ℝ => (Real.cos q.1.2, Real.sin q.1.2,
+        q.2 - bendForm a₁ a₂ b (Real.cos q.1.2) (Real.sin q.1.2) * q.1.1)))).mul
+      (polarG_joint_cont (F := F) (S := S) (ξ := ξ) (e₁ := e₁) (e₂ := e₂) hκmin hbend hχ_cont i j)
+  have hG_u_int : ∀ θ r : ℝ, Integrable (fun u : ℝ => ‖G θ r u‖) volume := by
+    intro θ r
+    have hslice : Continuous (fun u : ℝ => ((r, θ), u)) :=
+      continuous_const.prodMk continuous_id
+    have hcont_u := hG_joint_cont.comp hslice
+    dsimp only [Function.comp_def] at hcont_u
+    have hdom_u : Integrable (fun u : ℝ =>
+        M_unif * (Real.exp (-a_r_min * r ^ 2) * Real.exp (-a_u_min * u ^ 2))) volume :=
+      ((integrable_exp_neg_mul_sq hau_min).const_mul (Real.exp (-a_r_min * r ^ 2))).const_mul M_unif
+    refine hdom_u.mono' hcont_u.norm.aestronglyMeasurable (.of_forall fun u => ?_)
+    rw [norm_norm]
+    exact hG_bound_unif θ r u
+  have hF_polar_int : IntegrableOn (fun p : ℝ × ℝ => ∫ u : ℝ, G p.2 p.1 u)
+      (Ioi (0 : ℝ) ×ˢ Ioo (-Real.pi) Real.pi) volume := by
+    have hmeas : StronglyMeasurable (fun p : ℝ × ℝ => ∫ u : ℝ, G p.2 p.1 u) :=
+      hG_joint_cont.stronglyMeasurable.integral_prod_right
+    have hI_u : 0 ≤ ∫ u : ℝ, Real.exp (-a_u_min * u ^ 2) :=
+      integral_nonneg fun _ => (Real.exp_pos _).le
+    have hdom : IntegrableOn (fun p : ℝ × ℝ =>
+        (M_unif * ∫ u : ℝ, Real.exp (-a_u_min * u ^ 2)) * Real.exp (-a_r_min * p.1 ^ 2))
+        (Ioi (0 : ℝ) ×ˢ Ioo (-Real.pi) Real.pi) volume := by
+      have hr_int : IntegrableOn (fun r : ℝ =>
+          (M_unif * ∫ u : ℝ, Real.exp (-a_u_min * u ^ 2)) * Real.exp (-a_r_min * r ^ 2))
+          (Ioi (0 : ℝ)) volume :=
+        ((integrable_exp_neg_mul_sq har_min).const_mul _).integrableOn
+      have hθ_int : IntegrableOn (fun _ : ℝ => (1 : ℝ)) (Ioo (-Real.pi) Real.pi) volume :=
+        integrableOn_const (by rw [Real.volume_Ioo]; exact ENNReal.ofReal_ne_top)
+      rw [IntegrableOn, Measure.volume_eq_prod, ← Measure.prod_restrict]
+      simpa only [mul_one] using hr_int.mul_prod hθ_int
+    refine hdom.mono' hmeas.aestronglyMeasurable (.of_forall fun ⟨r, θ⟩ => ?_)
+    calc ‖∫ u : ℝ, G θ r u‖
+        ≤ ∫ u : ℝ, ‖G θ r u‖ := norm_integral_le_integral_norm _
+      _ ≤ ∫ u : ℝ, M_unif * (Real.exp (-a_r_min * r ^ 2) * Real.exp (-a_u_min * u ^ 2)) :=
+          integral_mono (hG_u_int θ r)
+            (((integrable_exp_neg_mul_sq hau_min).const_mul _).const_mul _) (hG_bound_unif θ r)
+      _ = (M_unif * ∫ u : ℝ, Real.exp (-a_u_min * u ^ 2)) * Real.exp (-a_r_min * r ^ 2) := by
+          rw [integral_const_mul, integral_const_mul]; ring
+  rw [Measure.volume_eq_prod, ← Measure.prod_restrict,
+    integral_prod_symm _ (by rwa [Measure.prod_restrict, ← Measure.volume_eq_prod])]
+  -- Step 4: Convert `θ ∈ Ioo (-π) π` to `0..(2π)` by `2π`-periodicity & fold `r < 0` via `θ + π`
+  set fθ : ℝ → ℂ := fun θ => ∫ r in Ioi (0 : ℝ), ∫ u : ℝ, G θ r u
+  have hfθ_per : Function.Periodic fθ (2 * Real.pi) := by
+    intro θ; dsimp only [fθ, G, polarG]
+    simp only [Real.cos_add_two_pi, Real.sin_add_two_pi]
+  have hfθ_pi : ∀ θ : ℝ, fθ (θ + Real.pi) = ∫ r in Iic (0 : ℝ), ∫ u : ℝ, G θ r u := by
+    intro θ
+    dsimp only [fθ]
+    have hneg := integral_comp_neg_Ioi (0 : ℝ) (fun r : ℝ => ∫ u : ℝ, G θ r u)
+    rw [neg_zero] at hneg
+    rw [← hneg]
+    refine setIntegral_congr_fun measurableSet_Ioi fun r _ => ?_
+    rw [← integral_neg_eq_self (f := fun u : ℝ => G θ (-r) u)]
+    refine integral_congr_ae (.of_forall fun u => ?_)
+    dsimp only [G, polarG]
+    rw [Real.cos_add_pi, Real.sin_add_pi]
+    have hκ : bendForm a₁ a₂ b (-Real.cos θ) (-Real.sin θ) =
+        bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) := by unfold bendForm; ring
+    rw [hκ, neg_sq, neg_sq]
+    have hv1 : -u - bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) * (-r) =
+        -(u - bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) * r) := by ring
+    have hv2 : -u + bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) * (-r) =
+        -(u + bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) * r) := by ring
+    have hneg1 : kernelTensorVec (u - bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) * r)
+        (-Real.cos θ) (-Real.sin θ) i =
+        kernelTensorVec (-(u - bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) * r))
+        (Real.cos θ) (Real.sin θ) i := by
+      have := kernelTensorVec_neg (u - bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) * r)
+        (-Real.cos θ) (-Real.sin θ) i
+      simpa [neg_neg] using this.symm
+    have hneg2 : kernelTensorVec (u + bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) * r)
+        (-Real.cos θ) (-Real.sin θ) j =
+        kernelTensorVec (-(u + bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) * r))
+        (Real.cos θ) (Real.sin θ) j := by
+      have := kernelTensorVec_neg (u + bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) * r)
+        (-Real.cos θ) (-Real.sin θ) j
+      simpa [neg_neg] using this.symm
+    rw [hv1, hv2, ← hneg1, ← hneg2, ← hhe (Real.cos θ) (Real.sin θ), neg_neg]
+    congr 3; push_cast; ring
+  have hθ_to_02pi : ∫ θ in Ioo (-Real.pi) Real.pi, fθ θ = ∫ θ in (0 : ℝ)..(2 * Real.pi), fθ θ := by
+    rw [← integral_Ioc_eq_integral_Ioo,
+      ← intervalIntegral.integral_of_le (show -Real.pi ≤ Real.pi by linarith [Real.pi_pos])]
+    have h1 := hfθ_per.intervalIntegral_add_eq (-Real.pi) 0
+    rw [zero_add, show -Real.pi + 2 * Real.pi = Real.pi by ring] at h1
+    exact h1
+  have hfθ_int : IntervalIntegrable fθ volume 0 (2 * Real.pi) := by
+    have hsm : StronglyMeasurable fθ := by
+      have hG_sm : StronglyMeasurable (fun q : (ℝ × ℝ) × ℝ => G q.1.1 q.1.2 q.2) := by
+        have hswap : Continuous (fun q : (ℝ × ℝ) × ℝ => ((q.1.2, q.1.1), q.2)) := by fun_prop
+        exact (hG_joint_cont.comp hswap).stronglyMeasurable
+      exact hG_sm.integral_prod_right.integral_prod_right
+    have hbd_c : ∀ θ : ℝ, ‖fθ θ‖ ≤
+        (M_unif * ∫ u : ℝ, Real.exp (-a_u_min * u ^ 2)) * ∫ r : ℝ, Real.exp (-a_r_min * r ^ 2) := by
+      intro θ
+      calc ‖∫ r in Ioi (0 : ℝ), ∫ u : ℝ, G θ r u‖
+          ≤ ∫ r in Ioi (0 : ℝ), ‖∫ u : ℝ, G θ r u‖ := norm_integral_le_integral_norm _
+        _ ≤ ∫ r in Ioi (0 : ℝ),
+              (M_unif * ∫ u : ℝ, Real.exp (-a_u_min * u ^ 2)) * Real.exp (-a_r_min * r ^ 2) := by
+            refine setIntegral_mono_on (hG_int_θ θ).integral_prod_left.norm.integrableOn
+              (((integrable_exp_neg_mul_sq har_min).const_mul _).integrableOn) measurableSet_Ioi
+              fun r _ => ?_
+            calc ‖∫ u : ℝ, G θ r u‖
+                ≤ ∫ u : ℝ, ‖G θ r u‖ := norm_integral_le_integral_norm _
+              _ ≤ ∫ u : ℝ, M_unif * (Real.exp (-a_r_min * r ^ 2) * Real.exp (-a_u_min * u ^ 2)) :=
+                  integral_mono (hG_u_int θ r)
+                    (((integrable_exp_neg_mul_sq hau_min).const_mul _).const_mul _)
+                    (hG_bound_unif θ r)
+              _ = (M_unif * ∫ u : ℝ, Real.exp (-a_u_min * u ^ 2)) *
+                    Real.exp (-a_r_min * r ^ 2) := by
+                  rw [integral_const_mul, integral_const_mul]; ring
+        _ ≤ ∫ r : ℝ, (M_unif * ∫ u : ℝ, Real.exp (-a_u_min * u ^ 2)) *
+              Real.exp (-a_r_min * r ^ 2) :=
+            setIntegral_le_integral ((integrable_exp_neg_mul_sq har_min).const_mul _)
+              (.of_forall fun _ => mul_nonneg (mul_nonneg hMunif_nn
+                (integral_nonneg fun _ => (Real.exp_pos _).le)) (Real.exp_pos _).le)
+        _ = (M_unif * ∫ u : ℝ, Real.exp (-a_u_min * u ^ 2)) *
+              ∫ r : ℝ, Real.exp (-a_r_min * r ^ 2) :=
+            integral_const_mul _ _
+    rw [intervalIntegrable_iff_integrableOn_Ioc_of_le (by positivity)]
+    refine (integrableOn_const (by rw [Real.volume_Ioc]; exact ENNReal.ofReal_ne_top)).mono'
+      hsm.aestronglyMeasurable (.of_forall hbd_c)
+  have hfold : ∫ θ in (0 : ℝ)..(2 * Real.pi), fθ θ =
+      ∫ θ in (0 : ℝ)..(2 * Real.pi), (1 / 2 : ℂ) * ∫ r : ℝ, ∫ u : ℝ, G θ r u := by
+    have hshift_pi : ∫ θ in (0 : ℝ)..(2 * Real.pi), fθ (θ + Real.pi) =
+        ∫ θ in (0 : ℝ)..(2 * Real.pi), fθ θ := by
+      have h1 := intervalIntegral.integral_comp_add_right fθ Real.pi (a := 0) (b := 2 * Real.pi)
+      rw [zero_add, add_comm (2 * Real.pi) Real.pi] at h1
+      rw [h1, hfθ_per.intervalIntegral_add_eq Real.pi 0, zero_add]
+    have hfθ_int_pi : IntervalIntegrable (fun θ => fθ (θ + Real.pi)) volume 0 (2 * Real.pi) := by
+      have hsm : StronglyMeasurable (fun θ => fθ (θ + Real.pi)) := by
+        have hG_sm : StronglyMeasurable (fun q : (ℝ × ℝ) × ℝ => G (q.1.1 + Real.pi) q.1.2 q.2) := by
+          have hswap : Continuous (fun q : (ℝ × ℝ) × ℝ => ((q.1.2, q.1.1 + Real.pi), q.2)) := by
+            fun_prop
+          exact (hG_joint_cont.comp hswap).stronglyMeasurable
+        exact hG_sm.integral_prod_right.integral_prod_right
+      rw [intervalIntegrable_iff_integrableOn_Ioc_of_le (by positivity)]
+      refine (integrableOn_const
+        (C := (M_unif * ∫ u : ℝ, Real.exp (-a_u_min * u ^ 2)) *
+          ∫ r : ℝ, Real.exp (-a_r_min * r ^ 2))
+        (by rw [Real.volume_Ioc]; exact ENNReal.ofReal_ne_top)).mono'
+        hsm.aestronglyMeasurable (.of_forall fun θ => ?_)
+      calc ‖fθ (θ + Real.pi)‖
+          ≤ ∫ r in Ioi (0 : ℝ), ‖∫ u : ℝ, G (θ + Real.pi) r u‖ :=
+            norm_integral_le_integral_norm _
+        _ ≤ ∫ r in Ioi (0 : ℝ),
+              (M_unif * ∫ u : ℝ, Real.exp (-a_u_min * u ^ 2)) * Real.exp (-a_r_min * r ^ 2) := by
+            refine setIntegral_mono_on (hG_int_θ (θ + Real.pi)).integral_prod_left.norm.integrableOn
+              (((integrable_exp_neg_mul_sq har_min).const_mul _).integrableOn) measurableSet_Ioi
+              fun r _ => ?_
+            calc ‖∫ u : ℝ, G (θ + Real.pi) r u‖
+                ≤ ∫ u : ℝ, ‖G (θ + Real.pi) r u‖ := norm_integral_le_integral_norm _
+              _ ≤ ∫ u : ℝ, M_unif * (Real.exp (-a_r_min * r ^ 2) * Real.exp (-a_u_min * u ^ 2)) :=
+                  integral_mono (hG_u_int (θ + Real.pi) r)
+                    (((integrable_exp_neg_mul_sq hau_min).const_mul _).const_mul _)
+                    (hG_bound_unif (θ + Real.pi) r)
+              _ = (M_unif * ∫ u : ℝ, Real.exp (-a_u_min * u ^ 2)) *
+                    Real.exp (-a_r_min * r ^ 2) := by
+                  rw [integral_const_mul, integral_const_mul]; ring
+        _ ≤ ∫ r : ℝ, (M_unif * ∫ u : ℝ, Real.exp (-a_u_min * u ^ 2)) *
+              Real.exp (-a_r_min * r ^ 2) :=
+            setIntegral_le_integral ((integrable_exp_neg_mul_sq har_min).const_mul _)
+              (.of_forall fun _ => mul_nonneg (mul_nonneg hMunif_nn
+                (integral_nonneg fun _ => (Real.exp_pos _).le)) (Real.exp_pos _).le)
+        _ = (M_unif * ∫ u : ℝ, Real.exp (-a_u_min * u ^ 2)) *
+              ∫ r : ℝ, Real.exp (-a_r_min * r ^ 2) :=
+            integral_const_mul _ _
+    have hadd : ∫ θ in (0 : ℝ)..(2 * Real.pi), (fθ (θ + Real.pi) + fθ θ) =
+        2 * ∫ θ in (0 : ℝ)..(2 * Real.pi), fθ θ := by
+      rw [intervalIntegral.integral_add hfθ_int_pi hfθ_int, hshift_pi]; ring
+    have hhalf : ∫ θ in (0 : ℝ)..(2 * Real.pi), fθ θ =
+        (1 / 2 : ℂ) * ∫ θ in (0 : ℝ)..(2 * Real.pi), (fθ (θ + Real.pi) + fθ θ) := by
+      rw [hadd]; ring
+    rw [hhalf, ← intervalIntegral.integral_const_mul]
+    refine intervalIntegral.integral_congr fun θ _ => ?_
+    congr 1
+    rw [hfθ_pi θ]
+    dsimp only [fθ]
+    rw [← setIntegral_union (Set.Iic_disjoint_Ioi le_rfl) measurableSet_Ioi
+      (hG_int_θ θ).integral_prod_left.integrableOn
+      (hG_int_θ θ).integral_prod_left.integrableOn, Set.Iic_union_Ioi, setIntegral_univ]
+  change ∫ θ in Ioo (-Real.pi) Real.pi, fθ θ = _
+  rw [hθ_to_02pi, hfold]
+  -- Step 5: per angle, pull `chiMoment` out and evaluate by `inner_kernel_fourier_1d_lam`.
+  unfold lamSym
+  refine intervalIntegral.integral_congr fun θ _ => ?_
+  set κ := bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)
+  set q := e₁ * Real.cos θ + e₂ * Real.sin θ
+  have hκp : 0 < κ := lt_of_lt_of_le hκmin (hbend θ).1
+  set G0 : ℝ → ℝ → ℂ := fun r u =>
+    ((h (Real.cos θ) (Real.sin θ) (u - κ * r) *
+      Real.exp (-F * (u ^ 2 / (2 * κ) + κ * r ^ 2 / 2)) *
+      kernelTensorVec (u - κ * r) (Real.cos θ) (Real.sin θ) i *
+      kernelTensorVec (u + κ * r) (Real.cos θ) (Real.sin θ) j : ℝ) : ℂ) *
+      Complex.exp (Complex.I * ((ξ * (r * u) + q * r : ℝ) : ℂ))
+  have hfactor_G : (1 / 2 : ℂ) * ∫ r : ℝ, ∫ u : ℝ, G θ r u =
+      ((chiMoment F S χ κ : ℝ) : ℂ) *
+        (((1 / (2 * κ) : ℝ) : ℂ) * ∫ r : ℝ, ∫ u : ℝ, G0 r u) := by
+    have h1 : ∀ r : ℝ, ∫ u : ℝ, G θ r u =
+        ((chiMoment F S χ κ / κ : ℝ) : ℂ) * ∫ u : ℝ, G0 r u := by
+      intro r
+      rw [← integral_const_mul]
+      refine integral_congr_ae (.of_forall fun u => ?_)
+      dsimp only [G, polarG, G0, κ, q]
+      push_cast
+      ring
+    simp_rw [h1]
+    rw [integral_const_mul, ← mul_assoc, ← mul_assoc]
+    congr 1
+    push_cast; field_simp
+  rw [hfactor_G]
+  have hcθ : Continuous (h (Real.cos θ) (Real.sin θ)) :=
+    hhc.comp (continuous_const.prodMk (continuous_const.prodMk continuous_id))
+  rw [inner_kernel_fourier_1d_lam hF hκp hcθ (hhb _ _) i j]
+
 end MathlibExt.Analysis.Scattering.WeightedFrozenLambda3D
