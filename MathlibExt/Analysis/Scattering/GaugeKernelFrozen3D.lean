@@ -16,7 +16,36 @@ public import MathlibExt.Analysis.Scattering.ScatteringTensorFrozenKernel3D
 /-!
 # Kernels of the frozen gauge operator `⟨D⟩⁻³ P(D)` (tensor rigidity rung 4e-op-K)
 
-PARTIAL: work in progress.
+The frozen gauge symbol of SCAT-2b (#1689) is `a_G(ζ) = ⟨ζ⟩⁻³ d_F(ζ) div_F(ζ)`, `ζ = 2πν`,
+`⟨ζ⟩² = F² + 4π²|ν|²`. Each of its `6 × 6` entries is `P_{ij}(ν) ⟨ζ⟩⁻³` for a quadratic polynomial
+`P_{ij}` with complex coefficients. This module builds the convolution kernel of every such
+multiplier by Gaussian subordination,
+`K_P(z) = ∫₀^∞ e^{-s|z|² - F²/4s} (α/s + (i/π) Σ β_k z_k + tr γ / 2π² - (s/π²) Σ γ_{kl} z_k z_l) ds / 4π²`
+(`gaugeKer`), and shows it lies in rung 4b′'s frozen kernel class (#1685, `FrozenKernel`), so that
+4b′'s commutator bound `h1_commutator_le` applies to the gauge part of the frozen operator.
+
+## Main results
+
+* `fourier_gaugeKer`: `K_P ∈ L¹` and `𝓕 K_P (ν) = P(ν) (F² + 4π²|ν|²)^{-3/2}` (Fubini over
+  `(0, ∞) × ℝ³`, Gaussian moment rules `fourier_coord_gauss`, `fourier_coord2_gauss`, and
+  `∫₀^∞ s^{-5/2} e^{-M/s} ds = M^{-3/2} Γ(3/2)`).
+* `norm_gaugeKer_le`, `norm_fderiv_gaugeKer_le`: `|K_P(z)| ≤ A e^{-F|z|/4} |z|⁻²` and
+  `‖DK_P(z)‖ ≤ A e^{-F|z|/4} |z|⁻³` with `A = kerConst F P = |P| (48 + 40/F + 128/F²) / 4π²`.
+* `hasFDerivAt_gaugeKer`: differentiation under the subordination integral away from `0`.
+* `frozenKernel_gaugeKer`: `(x, y) ↦ K_P(x - y)` is a `FrozenKernel` with decay rate `F / 4`.
+* `scatGaugeOpSym_eq`, `fourier_gaugeKerMat`: `a_G(2πν) u = Σ_j 𝓕(gaugeKerMat i j)(ν) u_j`;
+  `frozenKernel_gaugeKerMat`: each of the 36 entries is a `FrozenKernel`.
+
+## Scope
+
+Not done here (rung 4e-op-F): identifying 4b′'s Schur operator `FrozenKernel.op` of these kernels
+with the Fourier multiplier on `L²`, the `H⁻¹` freezing bound for variable coefficients, and the
+assembly into 4f's operator-level estimate. Constants are not sharp; `F > 0` throughout.
+
+No mathematical novelty is claimed: subordination `⟨ζ⟩⁻³ = Γ(3/2)⁻¹ ∫₀^∞ t^{1/2} e^{-t⟨ζ⟩²} dt`
+and the resulting Bessel-potential bounds are classical (e.g. E. M. Stein, *Singular Integrals and
+Differentiability Properties of Functions*, 1970, Ch. V). The surrounding method follows
+P. Stefanov, G. Uhlmann, A. Vasy (J. Anal. Math. 136 (2018)).
 -/
 
 @[expose] public section
@@ -30,6 +59,9 @@ namespace MathlibExt.Analysis.Scattering.GaugeKernelFrozen3D
 open MathlibExt.Analysis.Scattering.FixedLambdaFrozenScalarNormalEllipticity3D (E3)
 open MathlibExt.Analysis.Scattering.KernelL2ToH1Schur3D (decayProf decayProf_nonneg)
 open MathlibExt.Analysis.Scattering.ScatCommutatorBound3D (FrozenKernel)
+open MathlibExt.Analysis.Scattering.ScatteringTensorSymbol3D (zParam dScatCurved divScatCurved
+  norm_sq_zParam)
+open MathlibExt.Analysis.Scattering.ScatteringTensorFrozenKernel3D (scatGaugeOpSym)
 open Set MeasureTheory Real Filter FourierTransform
 open scoped Topology RealInnerProductSpace Nat
 open VectorFourier (fourierSMulRight fourierSMulRight_apply norm_fourierSMulRight)
@@ -238,7 +270,7 @@ theorem integrable_norm_gauss {s : ℝ} (hs : 0 < s) :
     (Complex.continuous_ofReal.comp continuous_norm) (C := 1) (fun z => by
       simpa [Complex.norm_real] using norm_le_one_add_sq z)
   refine h.norm.congr (Eventually.of_forall fun v => ?_)
-  simp [norm_mul, Complex.norm_real]
+  simp [Complex.norm_real]
 
 theorem integrable_coord_gauss {s : ℝ} (hs : 0 < s) (k : Fin 3) :
     Integrable fun v : E3 => ((v k : ℝ) : ℂ) * gauss s v :=
@@ -256,7 +288,7 @@ theorem integrable_norm_coord_gauss {s : ℝ} (hs : 0 < s) (k : Fin 3) :
       have h1 := abs_coord_le z k
       nlinarith [norm_nonneg z, abs_nonneg (z k)])
   refine h.norm.congr (Eventually.of_forall fun v => ?_)
-  simp only [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_mul, abs_norm]
+  simp only [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_norm]
   ring
 
 theorem integrable_coord2_gauss {s : ℝ} (hs : 0 < s) (k l : Fin 3) :
@@ -383,9 +415,11 @@ theorem fourier_lin3 (a₀ : ℂ) (b : Fin 3 → ℂ) (c : Fin 3 → Fin 3 → �
   have he : (fun v => e v * (a₀ * f₀ v + ∑ k, b k * f₁ k v + ∑ k, ∑ l, c k l * f₂ k l v)) =
       fun v => a₀ * (e v * f₀ v) + ∑ k, b k * (e v * f₁ k v) +
         ∑ k, ∑ l, c k l * (e v * f₂ k l v) := by
-    funext v; simp only [mul_add, Finset.mul_sum]; congr 1; congr 1
-    · ring
-    · exact Finset.sum_congr rfl fun k _ => by ring
+    funext v; simp only [mul_add, Finset.mul_sum]
+    congr 1
+    · congr 1
+      · ring
+      · exact Finset.sum_congr rfl fun k _ => by ring
     · exact Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => by ring
   have j₁ : Integrable fun v => ∑ k, b k * (e v * f₁ k v) :=
     integrable_finsetSum _ fun k _ => (i₁ k).const_mul (b k)
@@ -396,8 +430,9 @@ theorem fourier_lin3 (a₀ : ℂ) (b : Fin 3 → ℂ) (c : Fin 3 → Fin 3 → �
   rw [he, integral_add j01 j₂, integral_add j₀ j₁, integral_const_mul,
     integral_finsetSum _ fun k _ => (i₁ k).const_mul (b k),
     integral_finsetSum _ fun k _ => integrable_finsetSum _ fun l _ => (i₂ k l).const_mul _]
-  congr 1; congr 1
-  · exact Finset.sum_congr rfl fun k _ => integral_const_mul _ _
+  congr 1
+  · congr 1
+    exact Finset.sum_congr rfl fun k _ => integral_const_mul _ _
   · refine Finset.sum_congr rfl fun k _ => ?_
     rw [integral_finsetSum _ fun l _ => (i₂ k l).const_mul _]
     exact Finset.sum_congr rfl fun l _ => integral_const_mul _ _
@@ -574,7 +609,8 @@ theorem integrable_gk (F : ℝ) (P : QP) {s : ℝ} (hs : 0 < s) : Integrable (gk
       refine mul_le_mul_of_nonneg_left ?_ P.size_nonneg
       have := norm_le_one_add_sq z
       have hsi : 0 < 1 / s := by positivity
-      nlinarith [sq_nonneg ‖z‖, mul_nonneg hsi.le (sq_nonneg ‖z‖), mul_nonneg hs.le (sq_nonneg ‖z‖)])
+      nlinarith [sq_nonneg ‖z‖, mul_nonneg hsi.le (sq_nonneg ‖z‖),
+        mul_nonneg hs.le (sq_nonneg ‖z‖)])
   exact h.const_mul _
 
 theorem continuousOn_gk (F : ℝ) (P : QP) :
@@ -787,7 +823,7 @@ theorem mul_exp_le {F r : ℝ} (hF : 0 < F) (hr : 0 ≤ r) : r * exp (-(F / 4 * 
 theorem sq_mul_exp_le {F r : ℝ} (hF : 0 < F) (hr : 0 ≤ r) :
     r ^ 2 * exp (-(F / 4 * r)) ≤ 32 / F ^ 2 := by
   have hx := pow_mul_exp_neg_le 2 (x := F / 4 * r) (by positivity)
-  simp only [Nat.factorial, Nat.cast_ofNat] at hx
+  simp only [Nat.factorial] at hx
   norm_num at hx
   rw [le_div_iff₀ (by positivity)]; nlinarith
 
@@ -917,7 +953,7 @@ theorem hasFDerivAt_amp (P : QP) (s : ℝ) (z : E3) :
     refine HasFDerivAt.fun_sum fun k _ => HasFDerivAt.fun_sum fun l _ => ?_
     have := ((hc k).const_mul (P.γ k l)).mul (hc l)
     convert this using 1
-    ext v; simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply, smul_eq_mul]
+    ext v; simp only [FunLike.coe_add, Pi.add_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     ring
   have h := (((hasFDerivAt_const (P.α / (s : ℂ)) z).add (h1.const_mul (Complex.I / (π : ℂ)))).add
     (hasFDerivAt_const (P.tr / (2 * (π : ℂ) ^ 2)) z)).sub (h2.const_mul ((s : ℂ) / (π : ℂ) ^ 2))
@@ -1141,7 +1177,7 @@ theorem kerConst_nonneg {F : ℝ} (hF : 0 < F) (P : QP) : 0 ≤ kerConst F P :=
   mul_nonneg (div_nonneg P.size_nonneg (by positivity)) (by positivity)
 
 theorem measurable_gaugeKer {F : ℝ} (hF : 0 < F) (P : QP) : Measurable (gaugeKer F P) :=
-  measurable_of_continuousOn_compl_singleton 0 fun z hz =>
+  measurable_of_continuousOn_compl_singleton 0 fun _ hz =>
     (hasFDerivAt_gaugeKer hF P hz).continuousAt.continuousWithinAt
 
 /-- **The subordinated kernel is a frozen kernel** in rung 4b′'s sense, with constant
@@ -1161,5 +1197,101 @@ theorem frozenKernel_gaugeKer {F : ℝ} (hF : 0 < F) (P : QP) :
     exact h2
   le x y := norm_gaugeKer_le hF P (x - y)
   le' x y hxy := norm_fderiv_gaugeKer_le hF P (sub_ne_zero.2 hxy)
+
+/-! ## The `6 × 6` gauge symbol as `P_{ij}(ν) ⟨ζ⟩⁻³` -/
+
+section GaugeEntries
+
+variable (F a₁ a₂ b : ℝ)
+
+/-- Entry `(i, l)` of the `6 × 3` symbol matrix of `d_F` at `ζ = 2πν`. -/
+def dEnt (i : Fin 6) (l : Fin 3) (ν : E3) : ℂ :=
+  dScatCurved F a₁ a₂ b (2 * π * ν 0) (2 * π * ν 1) (2 * π * ν 2) (Pi.single l 1) i
+
+/-- Its constant part. -/
+def dC (i : Fin 6) (l : Fin 3) : ℂ := dEnt F a₁ a₂ b i l 0
+
+/-- Its linear part, coefficient of `ν_k`. -/
+def dL (i : Fin 6) (l : Fin 3) (k : Fin 3) : ℂ :=
+  dEnt F a₁ a₂ b i l (EuclideanSpace.single k 1) - dEnt F a₁ a₂ b i l 0
+
+theorem zParam_eq (F ξ : ℝ) : zParam F ξ = (F : ℂ) - (ξ : ℂ) * Complex.I := by
+  apply Complex.ext <;> simp [zParam]
+
+theorem dEnt_affine (i : Fin 6) (l : Fin 3) (ν : E3) :
+    dEnt F a₁ a₂ b i l ν = dC F a₁ a₂ b i l + ∑ k, dL F a₁ a₂ b i l k * ((ν k : ℝ) : ℂ) := by
+  simp only [dC, dL, dEnt, Fin.sum_univ_three]
+  fin_cases i <;> fin_cases l <;>
+    simp [dScatCurved, zParam_eq] <;> ring
+
+theorem dScatCurved_eq_sum (ν : E3) (a : Fin 3 → ℂ) (i : Fin 6) :
+    dScatCurved F a₁ a₂ b (2 * π * ν 0) (2 * π * ν 1) (2 * π * ν 2) a i =
+      ∑ l, dEnt F a₁ a₂ b i l ν * a l := by
+  simp only [dEnt, Fin.sum_univ_three]
+  fin_cases i <;> simp [dScatCurved] <;> ring
+
+theorem divScatCurved_eq_sum (ν : E3) (u : Fin 6 → ℂ) (l : Fin 3) :
+    divScatCurved F a₁ a₂ b (2 * π * ν 0) (2 * π * ν 1) (2 * π * ν 2) u l =
+      ∑ j, starRingEnd ℂ (dEnt F a₁ a₂ b j l ν) * u j := by
+  simp only [dEnt, Fin.sum_univ_succ, Fin.sum_univ_zero]
+  fin_cases l <;> simp [dScatCurved, divScatCurved, map_mul, map_div₀,
+    Complex.conj_ofReal, map_ofNat] <;> ring
+
+/-- The quadratic symbol of entry `(i, j)` of `d_F div_F`. -/
+def gaugeQP (i j : Fin 6) : QP where
+  α := ∑ l, dC F a₁ a₂ b i l * starRingEnd ℂ (dC F a₁ a₂ b j l)
+  β k := ∑ l, (dL F a₁ a₂ b i l k * starRingEnd ℂ (dC F a₁ a₂ b j l) +
+    dC F a₁ a₂ b i l * starRingEnd ℂ (dL F a₁ a₂ b j l k))
+  γ k m := ∑ l, dL F a₁ a₂ b i l k * starRingEnd ℂ (dL F a₁ a₂ b j l m)
+
+theorem gaugeQP_eval (i j : Fin 6) (ν : E3) :
+    (gaugeQP F a₁ a₂ b i j).eval ν =
+      ∑ l, dEnt F a₁ a₂ b i l ν * starRingEnd ℂ (dEnt F a₁ a₂ b j l ν) := by
+  simp only [dEnt_affine F a₁ a₂ b _ _ ν, map_add, map_mul, Complex.conj_ofReal,
+    QP.eval, gaugeQP, Fin.sum_univ_three]
+  ring
+
+theorem weight_eq (ν : E3) :
+    ((1 / Real.sqrt (‖zParam F (2 * π * ν 0)‖ ^ 2 + (2 * π * ν 1) ^ 2 + (2 * π * ν 2) ^ 2) ^ 3
+      : ℝ) : ℂ) = (((F ^ 2 + 4 * π ^ 2 * ‖ν‖ ^ 2) ^ (-((3 : ℝ) / 2)) : ℝ) : ℂ) := by
+  congr 1
+  have hn : ‖ν‖ ^ 2 = ν 0 ^ 2 + ν 1 ^ 2 + ν 2 ^ 2 := by
+    rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_three]; simp [sq_abs]
+  have hX : ‖zParam F (2 * π * ν 0)‖ ^ 2 + (2 * π * ν 1) ^ 2 + (2 * π * ν 2) ^ 2 =
+      F ^ 2 + 4 * π ^ 2 * ‖ν‖ ^ 2 := by rw [norm_sq_zParam, hn]; ring
+  rw [hX]
+  have h0 : 0 ≤ F ^ 2 + 4 * π ^ 2 * ‖ν‖ ^ 2 := by positivity
+  rw [sqrt_eq_rpow, ← rpow_natCast, ← rpow_mul h0, rpow_neg h0, one_div]
+  norm_num
+
+/-- **The gauge symbol as a matrix of subordinated multipliers**:
+`a_G(2πν) u = Σ_j P_{ij}(ν) (F² + 4π²|ν|²)^{-3/2} u_j`. -/
+theorem scatGaugeOpSym_eq (ν : E3) (u : Fin 6 → ℂ) (i : Fin 6) :
+    scatGaugeOpSym F a₁ a₂ b (2 * π * ν 0) (2 * π * ν 1) (2 * π * ν 2) u i =
+      ∑ j, (gaugeQP F a₁ a₂ b i j).eval ν *
+        (((F ^ 2 + 4 * π ^ 2 * ‖ν‖ ^ 2) ^ (-((3 : ℝ) / 2)) : ℝ) : ℂ) * u j := by
+  rw [scatGaugeOpSym, weight_eq, dScatCurved_eq_sum]
+  simp only [divScatCurved_eq_sum, gaugeQP_eval, Finset.mul_sum, Finset.sum_mul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun l _ => ?_
+  ring
+
+/-- The `(i, j)` gauge kernel. -/
+def gaugeKerMat (i j : Fin 6) : E3 → ℂ := gaugeKer F (gaugeQP F a₁ a₂ b i j)
+
+theorem fourier_gaugeKerMat {F : ℝ} (hF : 0 < F) (a₁ a₂ b : ℝ) (ν : E3) (u : Fin 6 → ℂ)
+    (i : Fin 6) :
+    scatGaugeOpSym F a₁ a₂ b (2 * π * ν 0) (2 * π * ν 1) (2 * π * ν 2) u i =
+      ∑ j, 𝓕 (gaugeKerMat F a₁ a₂ b i j) ν * u j := by
+  rw [scatGaugeOpSym_eq]
+  simp only [gaugeKerMat, fourier_gaugeKer hF]
+
+theorem frozenKernel_gaugeKerMat {F : ℝ} (hF : 0 < F) (a₁ a₂ b : ℝ) (i j : Fin 6) :
+    FrozenKernel (fun x y => gaugeKerMat F a₁ a₂ b i j (x - y))
+      (fun x y => fderiv ℝ (gaugeKerMat F a₁ a₂ b i j) (x - y))
+      (kerConst F (gaugeQP F a₁ a₂ b i j)) (F / 4) :=
+  frozenKernel_gaugeKer hF _
+
+end GaugeEntries
 
 end MathlibExt.Analysis.Scattering.GaugeKernelFrozen3D
