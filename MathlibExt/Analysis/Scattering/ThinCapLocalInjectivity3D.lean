@@ -15,11 +15,11 @@ boundary point `p`: a function whose integrals vanish over the short geodesics n
 near `p` (Invent. Math. 205 (2016), Theorem 1). This file proves a theorem of that shape for the
 shell `r₀ ≤ |x| ≤ R` of `ℝ³` and a point `p` of the outer sphere `|x| = R`, from the thin-cap
 pieces of `ThinCapDefs3D`. It is a formalization of a known theorem, not new mathematics. We know
-of no other formal proof of local X-ray injectivity, or of X-ray injectivity for a curved metric
-that is not radial (search of 2026-12-31: web searches for Lean, Isabelle and Coq formalizations
-of the geodesic X-ray or ray transform found only a Euclidean Radon-transform problem in the Lean
-evaluation set; Mathlib was not searched by code). The earlier X-ray results of this repository
-are for radial (Herglotz) metrics.
+of no other formal proof of local X-ray injectivity (search of 2026-12-31: web searches for Lean,
+Isabelle and Coq formalizations of the geodesic X-ray or ray transform found only a Euclidean
+Radon-transform problem in the Lean evaluation set; Mathlib was not searched by code). Apart from
+the shell injectivity of `ThinCapShellInjectivity3D` (#1618, #1624), on which this file builds,
+the earlier X-ray results of this repository are for radial (Herglotz) metrics.
 
 ## Main results
 
