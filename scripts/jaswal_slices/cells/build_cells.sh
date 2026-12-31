@@ -21,10 +21,17 @@ mkdir -p "$LOG"
 # every younger request, even when nothing is reserved, so large cells are not starved by small ones.
 memtry() {
   mkdir -p ${G4B_TMP:-/tmp}/g4b_mem.d ${G4B_TMP:-/tmp}/g4b_wait.d
-  [ "$(flock ${G4B_TMP:-/tmp}/g4b_mem.lock bash -c 'u=0; for r in ${G4B_TMP:-/tmp}/g4b_mem.d/*; do [ -f "$r" ] || continue; p=${r##*/}
-      if kill -0 "$p" 2>/dev/null; then v=$(cat "$r" 2>/dev/null); u=$(( u + ${v:-0} )); else rm -f "$r"; fi; done
+  # (12-31, l223 after a container restart) /tmp outlives a restart, and a dead build's pid can come back as another
+  # process's thread, which kill -0 accepts: a 5,520 MB reservation held two slots for 18 min. A holder counts only if
+  # it is a process (Tgid = pid) that started no later than its file was written (5 s slack)
+  [ "$(flock ${G4B_TMP:-/tmp}/g4b_mem.lock bash -c 'alive() { kill -0 "$1" 2>/dev/null || return 1
+      [ "$(awk "/^Tgid:/{print \$2}" /proc/$1/status 2>/dev/null)" = "$1" ] || return 1
+      local st; st=$(awk -v t="$(getconf CLK_TCK)" -v b="$(awk "/^btime/{print \$2}" /proc/stat)" "{sub(/.*\\) /, \"\"); print b + int(\$20 / t)}" /proc/$1/stat 2>/dev/null)
+      [ -n "$st" ] && [ "$st" -le $(( $(stat -c %Y "$2" 2>/dev/null || echo 0) + 5 )) ]; }
+    u=0; for r in ${G4B_TMP:-/tmp}/g4b_mem.d/*; do [ -f "$r" ] || continue; p=${r##*/}
+      if alive "$p" "$r"; then v=$(cat "$r" 2>/dev/null); u=$(( u + ${v:-0} )); else rm -f "$r"; fi; done
     now=$(date +%s); mine=$(cat ${G4B_TMP:-/tmp}/g4b_wait.d/$2 2>/dev/null || echo $now)
-    for w in ${G4B_TMP:-/tmp}/g4b_wait.d/*; do [ -f "$w" ] || continue; p=${w##*/}; kill -0 "$p" 2>/dev/null || { rm -f "$w"; continue; }
+    for w in ${G4B_TMP:-/tmp}/g4b_wait.d/*; do [ -f "$w" ] || continue; p=${w##*/}; alive "$p" "$w" || { rm -f "$w"; continue; }
       t=$(cat "$w" 2>/dev/null); [ -n "$t" ] || continue; [ "$p" != "$2" ] && [ $(( now - t )) -gt 300 ] && [ "$t" -lt "$mine" ] && bl=1; done
     m=/sys/fs/cgroup/memory$(awk -F: "\$2==\"memory\"{print \$3}" /proc/self/cgroup)/memory.stat
     if [ -f "$m" ]; then a=$(awk "/^hierarchical_memory_limit /{l=\$2} /^total_rss /{r=\$2} END{print int((l-r)/1048576)-1500}" "$m")
