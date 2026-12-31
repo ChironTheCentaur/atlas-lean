@@ -35,6 +35,28 @@ instances, each run from the assembly's `CurvedVectorRigidityStatement` (#1632) 
 The `_of_v2` forms plug in every proved piece through #1654's `curvedVectorRigidity_of_v2`;
 `rigidity_C4`, `bump_lens_ne_G` and `bump_lens_ne_H` use #1654's proved `curvedVectorRigidity` and
 are unconditional.
+
+The rigidity assumes the explicit sphere-convexity bound `3 M R' / (2 c₀) < 1` on `g₁` (`hconv`), a
+smallness of `∇g₁` relative to `g₁` on the collar that makes the spheres strictly `g₁`-convex. It is
+much stronger than a strictly convex foliation. It also assumes a `C⁴` background with a global
+lower bound (`hlow`), and lens data only on chords that stay in the shell.
+
+## References
+
+No mathematical novelty is claimed. This is the three-dimensional case, with the foliation by
+spheres and under the bound `hconv`, of Stefanov–Uhlmann–Vasy's lens rigidity in a conformal class
+under a strictly convex foliation, which rests on the Uhlmann–Vasy local transform. Uniqueness of a
+conformal factor from boundary data goes back to Mukhometov and to Croke (for simple metrics, with
+all chords). The metrics `G` and `H` and the bump are this repository's examples (#1624, #1636).
+
+* P. Stefanov, G. Uhlmann, A. Vasy, *Boundary rigidity with partial data*, J. Amer. Math. Soc. 29
+  (2016), 299–332.
+* G. Uhlmann, A. Vasy, *The inverse problem for the local geodesic ray transform*, Invent. Math.
+  205 (2016), 83–120.
+* R. G. Mukhometov, *On a problem of reconstructing Riemannian metrics*, Siberian Math. J. 22
+  (1981), 420–433.
+* C. B. Croke, *Rigidity and the distance between boundary points*, J. Differential Geom. 33
+  (1991), 445–464.
 -/
 
 @[expose] public section
