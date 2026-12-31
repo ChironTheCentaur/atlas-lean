@@ -32,8 +32,9 @@ instances, each run from the assembly's `CurvedVectorRigidityStatement` (#1632) 
 * `bump_not_sameShellLensData_G` and `_H`: given the statement, the bump of #1636 changes the lens
   data of `G` and of `H` on the unit sphere.
 
-The `_of_v2` forms plug in every proved piece through #1654's `curvedVectorRigidity_of_v2`, so they
-rest on `V2Statement` alone; once `V2` is proved they become unconditional.
+The `_of_v2` forms plug in every proved piece through #1654's `curvedVectorRigidity_of_v2`;
+`rigidity_C4`, `bump_lens_ne_G` and `bump_lens_ne_H` use #1654's proved `curvedVectorRigidity` and
+are unconditional.
 -/
 
 @[expose] public section
@@ -51,7 +52,8 @@ open MathlibExt.Analysis.Scattering.ChordLaunchSmooth6_3D
 open MathlibExt.Analysis.Scattering.ThinCapDefs3D
 open MathlibExt.Analysis.Scattering.VecThinCapAssembly3D
 open MathlibExt.Analysis.Scattering.VecThinCapHybrid3D (V2Statement)
-open MathlibExt.Analysis.Scattering.VecThinCapWire3D (curvedVectorRigidity_of_v2)
+open MathlibExt.Analysis.Scattering.VecThinCapWire3D
+  (curvedVectorRigidity_of_v2 curvedVectorRigidity)
 open MathlibExt.Analysis.Scattering.ConformalLaunchNormalized6_3D
   (bumpF contDiff_bumpF bumpF_ne_zero_on_shell bumpC bumpF_center)
 open MathlibExt.Analysis.Scattering.FlatConformalOuterShellRigidity3D
@@ -593,6 +595,33 @@ theorem bump_not_sameShellLensData_H_of_v2 (h2 : V2Statement) :
     ¬ SameShellLensData H (conformalChange bumpF H) (metricDeriv H)
       (metricDeriv (conformalChange bumpF H)) (1 / 2) 1 :=
   bump_not_sameShellLensData_H (curvedVectorRigidity_of_v2 h2)
+
+/-! ### Unconditional (`V2` proved, #1654) -/
+
+/-- **Curved conformal outer-shell rigidity for a `C⁴` factor**, unconditional: the statement in
+the `C⁴` form with #1654's proved `curvedVectorRigidity`. -/
+theorem rigidity_C4 {f : E3 → ℝ} {g₁ : Form3D} {r₀ R R' c₀ C M : ℝ}
+    (hsm : SmoothMetric g₁) (h4g : ContDiff ℝ 4 g₁) (hlow : ∀ x w, c₀ * ‖w‖ ^ 2 ≤ g₁ x w w)
+    (hr₀ : 0 < r₀) (hrR : r₀ < R) (hRR' : R < R') (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M)
+    (hb1 : CollarMetricBounds g₁ (metricDeriv g₁) r₀ R' c₀ C M)
+    (hconv : 3 / (2 * c₀) * M * R' < 1) (hf : ContDiff ℝ 4 f) (hf0 : ∀ z, R ≤ ‖z‖ → f z = 0)
+    (hdata : SameShellLensData g₁ (conformalChange f g₁) (metricDeriv g₁)
+      (metricDeriv (conformalChange f g₁)) r₀ R) :
+    ∀ z ∈ outerShell3D r₀ R, f z = 0 :=
+  rigidity_C4_of_statement curvedVectorRigidity hsm h4g hlow hr₀ hrR hRR' hc₀ hC hM hb1 hconv hf
+    hf0 hdata
+
+/-- **The bump changes the lens data of `G`** on the unit sphere (unconditional). -/
+theorem bump_lens_ne_G :
+    ¬ SameShellLensData G (conformalChange bumpF G) (metricDeriv G)
+      (metricDeriv (conformalChange bumpF G)) (1 / 2) 1 :=
+  bump_not_sameShellLensData_G curvedVectorRigidity
+
+/-- **The bump changes the lens data of the anisotropic `H`** on the unit sphere (unconditional). -/
+theorem bump_lens_ne_H :
+    ¬ SameShellLensData H (conformalChange bumpF H) (metricDeriv H)
+      (metricDeriv (conformalChange bumpF H)) (1 / 2) 1 :=
+  bump_not_sameShellLensData_H curvedVectorRigidity
 
 end Instances
 
