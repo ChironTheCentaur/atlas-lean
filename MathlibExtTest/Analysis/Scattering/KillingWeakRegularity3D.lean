@@ -23,7 +23,7 @@ example (Γ : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3) →L[ℝ
     (w : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3) →L[ℝ] ℂ)
     (G : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3) →L[ℝ]
       EuclideanSpace ℝ (Fin 3) →L[ℝ] ℂ)
-    (c : EuclideanSpace ℝ (Fin 3)) (hΓ : ContDiff ℝ 1 Γ)
+    (c : EuclideanSpace ℝ (Fin 3)) (hΓ : ContDiffOn ℝ 1 Γ (Metric.ball c 1))
     (hw : LocallyIntegrableOn w (Metric.ball c 1))
     (hG : LocallyIntegrableOn G (Metric.ball c 1))
     (hwG : HasWeakGradOn w G (Metric.ball c 1))
