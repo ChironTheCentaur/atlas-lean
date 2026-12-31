@@ -57,3 +57,24 @@ info: 'MathlibExt.Analysis.Scattering.FreezingMultiplierCZ3D.not_h1Ball_mul_with
 -/
 #guard_msgs in
 #print axioms not_h1Ball_mul_without_derivative_term
+
+/-- Sums: two copies of an `H¹(B_L)` function. -/
+example {L A B : ℝ} {f : E3 → ℝ} (hf : H1Ball L A B f) :
+    H1Ball L (A + A) (B + B) (fun x => f x + f x) :=
+  h1Ball_add hf hf
+
+/--
+info: 'MathlibExt.Analysis.Scattering.FreezingMultiplierCZ3D.freezing_assembly_entries' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms freezing_assembly_entries
+
+/--
+info: 'MathlibExt.Analysis.Scattering.FreezingMultiplierCZ3D.errRe_add_errIm' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms errRe_add_errIm
