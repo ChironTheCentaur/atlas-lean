@@ -718,6 +718,7 @@ def CapPot {K : LocalInjectivity3D.ChartClass} (c : LocalInjectivity3D.ChartAt K
     (h : E3 → Sym6) : Prop :=
   ∃ (w : ℕ → E3 → ScatTensorDefs3D.Vec3C) (v₂ : E3 → ScatTensorDefs3D.Vec3C) (p : E3 → Sym6),
     (∀ n, c.ch.IsTestField (w n)) ∧
+    AEStronglyMeasurable v₂ volume ∧ AEStronglyMeasurable p volume ∧
     Filter.Tendsto (fun n => eLpNorm (w n - v₂) 2 (c.ch.measureF K.r)) Filter.atTop (nhds 0) ∧
     Filter.Tendsto (fun n => eLpNorm (c.ch.dsF F (w n) - p) 2 (c.ch.measureF K.r)) Filter.atTop
       (nhds 0) ∧
