@@ -438,7 +438,49 @@ theorem fderiv_comps_eq_zero {v : E3 → Vec3C} {z : E3} (hz : z ∉ tsupport v)
 
 section BoxBounds
 
-variable {a : Fin 3 → E3} {θ : Fin 3 → (E3 →L[ℝ] ℝ)} {Θ ε : ℝ}
+variable {a : Fin 3 → E3} {θ : Fin 3 → (E3 →L[ℝ] ℝ)} {Θ ε κ : ℝ}
+
+/-- The absolute freezing hypothesis gives the relative one with `κ = Θ ε`. -/
+theorem rel_of_abs (hΘ : 0 ≤ Θ) (hθ : ∀ i, ‖θ i‖ ≤ Θ) {z : E3}
+    (hz : ∀ i, ‖ch.frame z i - a i‖ ≤ ε) (i l : Fin 3) :
+    |θ l (ch.frame z i - a i)| ≤ Θ * ε := by
+  have := (θ l).le_opNorm (ch.frame z i - a i)
+  rw [Real.norm_eq_abs] at this
+  exact this.trans (mul_le_mul (hθ l) (hz i) (norm_nonneg _) hΘ)
+
+/-- **Freezing the frame, relative form.** If `|θₗ(Vᵢ(z) − aᵢ)| ≤ κ` for the coframe `θ` of
+`a`, the frame gradient differs from the frozen one by `|E|² ≤ 9 κ² |D_a v|²`. -/
+theorem frob_freeze_err_rel {κ : ℝ} (hspan : ∀ b, b = ∑ i, θ i b • a i)
+    (v : E3 → Vec3C) {z : E3} (hz : ∀ i l, |θ l (ch.frame z i - a i)| ≤ κ) :
+    frob (fun i j => ch.frameD v z i j - frozenD (comps v) a z i j) ≤
+      9 * κ ^ 2 * frob (frozenD (comps v) a z) := by
+  set Fz := frozenD (comps v) a z
+  have hent : ∀ i j, ‖ch.frameD v z i j - Fz i j‖ ^ 2 ≤ 3 * κ ^ 2 * ∑ i', ‖Fz i' j‖ ^ 2 := by
+    intro i j
+    have e : ch.frameD v z i j - Fz i j = fderiv ℝ (comps v j) z (ch.frame z i - a i) := by
+      simp only [ScatChart.frameD, Fz, frozenD, map_sub]; rfl
+    have h1 : ‖fderiv ℝ (comps v j) z (ch.frame z i - a i)‖ ≤ κ * ∑ i', ‖Fz i' j‖ := by
+      conv_lhs => rw [hspan (ch.frame z i - a i)]
+      simp only [map_sum, map_smul]
+      refine (norm_sum_le _ _).trans ?_
+      rw [Finset.mul_sum]
+      refine Finset.sum_le_sum fun l _ => ?_
+      rw [norm_smul, Real.norm_eq_abs]
+      exact mul_le_mul_of_nonneg_right (hz i l) (norm_nonneg _)
+    have h3 := sq_sum_three_le fun i' => ‖Fz i' j‖
+    rw [e]
+    calc _ ≤ (κ * ∑ i', ‖Fz i' j‖) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h1 2
+      _ = κ ^ 2 * (∑ i', ‖Fz i' j‖) ^ 2 := by ring
+      _ ≤ κ ^ 2 * (3 * ∑ i', ‖Fz i' j‖ ^ 2) := mul_le_mul_of_nonneg_left h3 (by positivity)
+      _ = _ := by ring
+  calc frob (fun i j => ch.frameD v z i j - Fz i j)
+      ≤ ∑ _i : Fin 3, ∑ j, 3 * κ ^ 2 * ∑ i', ‖Fz i' j‖ ^ 2 :=
+        Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => hent i j
+    _ = 9 * κ ^ 2 * frob Fz := by
+        simp only [frob, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+          ← Finset.mul_sum]
+        rw [Finset.sum_comm]
+        ring
 
 /-- **Freezing the frame.** If `‖Vᵢ(z) − aᵢ‖ ≤ ε` and `a` has a coframe bounded by `Θ`, the
 frame gradient differs from the frozen one by `|E|² ≤ 9 ε² Θ² |D_a v|²`. -/
@@ -480,12 +522,12 @@ theorem frob_neg (A : Fin 3 → Fin 3 → ℂ) : frob (fun i j => -A i j) = frob
   simp [frob]
 
 /-- (a) the frame gradient by the frozen one. -/
-theorem frob_frameD_le (hΘ : 0 ≤ Θ) (hε : 0 ≤ ε) (hspan : ∀ b, b = ∑ i, θ i b • a i)
-    (hθ : ∀ i, ‖θ i‖ ≤ Θ) (v : E3 → Vec3C) {z : E3} (hz : ∀ i, ‖ch.frame z i - a i‖ ≤ ε) :
-    frob (ch.frameD v z) ≤ (2 + 18 * ε ^ 2 * Θ ^ 2) * frob (frozenD (comps v) a z) := by
+theorem frob_frameD_le (hspan : ∀ b, b = ∑ i, θ i b • a i)
+    (v : E3 → Vec3C) {z : E3} (hz : ∀ i l, |θ l (ch.frame z i - a i)| ≤ κ) :
+    frob (ch.frameD v z) ≤ (2 + 18 * κ ^ 2) * frob (frozenD (comps v) a z) := by
   have h := frob_add_le (frozenD (comps v) a z)
     (fun i j => ch.frameD v z i j - frozenD (comps v) a z i j)
-  have he := frob_freeze_err ch hΘ hε hspan hθ v hz
+  have he := frob_freeze_err_rel ch hspan v hz
   have eq : (fun i j => frozenD (comps v) a z i j +
       (ch.frameD v z i j - frozenD (comps v) a z i j)) = ch.frameD v z := by
     funext i j; ring
@@ -493,14 +535,14 @@ theorem frob_frameD_le (hΘ : 0 ≤ Θ) (hε : 0 ≤ ε) (hspan : ∀ b, b = ∑
   linarith
 
 /-- (b) the symmetric frozen gradient by the symmetric frame gradient. -/
-theorem frob_symD_frozen_le (hΘ : 0 ≤ Θ) (hε : 0 ≤ ε) (hspan : ∀ b, b = ∑ i, θ i b • a i)
-    (hθ : ∀ i, ‖θ i‖ ≤ Θ) (v : E3 → Vec3C) {z : E3} (hz : ∀ i, ‖ch.frame z i - a i‖ ≤ ε) :
+theorem frob_symD_frozen_le (hspan : ∀ b, b = ∑ i, θ i b • a i)
+    (v : E3 → Vec3C) {z : E3} (hz : ∀ i l, |θ l (ch.frame z i - a i)| ≤ κ) :
     frob (symD (frozenD (comps v) a z)) ≤
-      2 * frob (symD (ch.frameD v z)) + 18 * ε ^ 2 * Θ ^ 2 * frob (frozenD (comps v) a z) := by
+      2 * frob (symD (ch.frameD v z)) + 18 * κ ^ 2 * frob (frozenD (comps v) a z) := by
   set E := fun i j => ch.frameD v z i j - frozenD (comps v) a z i j
   have h := frob_add_le (symD (ch.frameD v z)) (symD fun i j => -E i j)
   have h2 := frob_symD_le fun i j => -E i j
-  have he := frob_freeze_err ch hΘ hε hspan hθ v hz
+  have he := frob_freeze_err_rel ch hspan v hz
   rw [frob_neg] at h2
   have eq : (fun i j => symD (ch.frameD v z) i j + symD (fun i j => -E i j) i j) =
       symD (frozenD (comps v) a z) := by
@@ -529,11 +571,13 @@ theorem frob_symD_frameD_le (F : ℝ) {v : E3 → Vec3C} (hv : ContDiff ℝ 1 v)
 
 end BoxBounds
 
-/-- **Korn's inequality on a scattering box** (SUV Lemma 4.5 in the box form). -/
-theorem scat_korn {a : Fin 3 → E3} {θ : Fin 3 → (E3 →L[ℝ] ℝ)} {Θ ε Φ G ρmin ρmax F r : ℝ}
-    {S : Set E3} (hSr : S ⊆ ch.region) (hΘ : 0 ≤ Θ) (hε : 0 ≤ ε)
-    (hspan : ∀ b, b = ∑ i, θ i b • a i) (hθ : ∀ i, ‖θ i‖ ≤ Θ)
-    (hfr : ∀ z ∈ S, ∀ i, ‖ch.frame z i - a i‖ ≤ ε) (hη : 9 * ε ^ 2 * Θ ^ 2 ≤ 1 / 8)
+/-- **Korn's inequality on a scattering box, relative freezing.** As `scat_korn`, with the
+frame-freezing hypothesis in the coframe of `a`: `|θₗ(Vᵢ(z) − aᵢ)| ≤ κ` on `S` and `9 κ² ≤ 1/8`.
+For a diagonal frame `Vᵢ = λᵢ aᵢ` this is `|λᵢ − 1| ≤ κ`, the relative variation of the frame. -/
+theorem scat_korn_rel {a : Fin 3 → E3} {θ : Fin 3 → (E3 →L[ℝ] ℝ)} {κ Φ G ρmin ρmax F r : ℝ}
+    {S : Set E3} (hSr : S ⊆ ch.region)
+    (hspan : ∀ b, b = ∑ i, θ i b • a i)
+    (hfr : ∀ z ∈ S, ∀ i l, |θ l (ch.frame z i - a i)| ≤ κ) (hη : 9 * κ ^ 2 ≤ 1 / 8)
     (hφ : ∀ z ∈ S, ∀ i, |fderiv ℝ (fun y => F / ch.x y) z (ch.frame z i)| ≤ Φ)
     (hG : ∀ z ∈ S, ∀ k i j, |ch.Γs z k i j| ≤ G)
     (hρ0 : 0 < ρmin) (hρ : ∀ z ∈ S, ρmin ≤ ch.weight r z ∧ ch.weight r z ≤ ρmax)
@@ -545,7 +589,7 @@ theorem scat_korn {a : Fin 3 → E3} {θ : Fin 3 → (E3 →L[ℝ] ℝ)} {Θ ε 
         9 * (Φ + 3 * G) ^ 2 * ∫ z, ch.weight r z * ‖v z‖ ^ 2) := by
   set ρ := ch.weight r
   set K := 9 * (Φ + 3 * G) ^ 2
-  set η := 9 * ε ^ 2 * Θ ^ 2
+  set η := 9 * κ ^ 2
   set Fz := fun z => frozenD (comps v) a z
   have hu := contDiff_comps hv
   have huc := hasCompactSupport_comps hvc
@@ -584,7 +628,7 @@ theorem scat_korn {a : Fin 3 → E3} {θ : Fin 3 → (E3 →L[ℝ] ℝ)} {Θ ε 
       (Eventually.of_forall fun z => ?_)
     by_cases hz : z ∈ tsupport v
     · have hzS := hvS hz
-      have hb := frob_symD_frozen_le ch hΘ hε hspan hθ v (hfr z hzS)
+      have hb := frob_symD_frozen_le ch hspan v (hfr z hzS)
       have hc := frob_symD_frameD_le ch F hv1 (hSr hzS) (hφ z hzS) (hG z hzS) (v := v)
       obtain ⟨h1, -⟩ := hρ z hzS
       have hd1 : ‖ch.dsF F v z‖ ^ 2 ≤ ρ z * ‖ch.dsF F v z‖ ^ 2 / ρmin := by
@@ -596,7 +640,7 @@ theorem scat_korn {a : Fin 3 → E3} {θ : Fin 3 → (E3 →L[ℝ] ℝ)} {Θ ε 
         field_simp
       simp only [Fz] at hb ⊢
       rw [e]
-      have : 18 * ε ^ 2 * Θ ^ 2 = 2 * η := by simp only [η]; ring
+      have : 18 * κ ^ 2 = 2 * η := by simp only [η]; ring
       rw [this] at hb
       have hK' : 18 * (Φ + 3 * G) ^ 2 = 2 * K := by simp only [K]; ring
       rw [hK'] at hc
@@ -633,7 +677,7 @@ theorem scat_korn {a : Fin 3 → E3} {θ : Fin 3 → (E3 →L[ℝ] ℝ)} {Θ ε 
     linarith
   -- step 3: back to the frame gradient and the weight
   have step3 : ∫ z, ρ z * frob (ch.frameD v z) ≤
-      ∫ z, ρmax * (2 + 18 * ε ^ 2 * Θ ^ 2) * frob (Fz z) := by
+      ∫ z, ρmax * (2 + 18 * κ ^ 2) * frob (Fz z) := by
     refine integral_mono_of_nonneg (Eventually.of_forall fun z => ?_) (hFint.const_mul _)
       (Eventually.of_forall fun z => ?_)
     · by_cases hz : z ∈ tsupport v
@@ -641,15 +685,15 @@ theorem scat_korn {a : Fin 3 → E3} {θ : Fin 3 → (E3 →L[ℝ] ℝ)} {Θ ε 
       · simp [(hoff z hz).1, frob]
     · by_cases hz : z ∈ tsupport v
       · have hzS := hvS hz
-        have ha := frob_frameD_le ch hΘ hε hspan hθ v (hfr z hzS)
+        have ha := frob_frameD_le ch hspan v (hfr z hzS)
         obtain ⟨h1, h2⟩ := hρ z hzS
         have hρz : 0 ≤ ρ z := hρ0.le.trans h1
         have hf0 := frob_nonneg (ch.frameD v z)
         have hF0 := frob_nonneg (Fz z)
         simp only [Fz] at ha hF0 ⊢
-        calc ρ z * frob (ch.frameD v z) ≤ ρ z * ((2 + 18 * ε ^ 2 * Θ ^ 2) *
+        calc ρ z * frob (ch.frameD v z) ≤ ρ z * ((2 + 18 * κ ^ 2) *
               frob (frozenD (comps v) a z)) := mul_le_mul_of_nonneg_left ha hρz
-          _ ≤ ρmax * ((2 + 18 * ε ^ 2 * Θ ^ 2) * frob (frozenD (comps v) a z)) :=
+          _ ≤ ρmax * ((2 + 18 * κ ^ 2) * frob (frozenD (comps v) a z)) :=
               mul_le_mul_of_nonneg_right h2 (by positivity)
           _ = _ := by ring
       · simp [(hoff z hz).1, (hoff z hz).2.1, frob]
@@ -658,8 +702,8 @@ theorem scat_korn {a : Fin 3 → E3} {θ : Fin 3 → (E3 →L[ℝ] ℝ)} {Θ ε 
   · obtain ⟨z, hz⟩ := hne
     have hρmax : ρmin ≤ ρmax := (hρ z (hvS hz)).1.trans (hρ z (hvS hz)).2
     have hρmax0 : 0 ≤ ρmax := hρ0.le.trans hρmax
-    have hc : 2 + 18 * ε ^ 2 * Θ ^ 2 ≤ 9 / 4 := by linarith
-    calc _ ≤ ρmax * (2 + 18 * ε ^ 2 * Θ ^ 2) * P := step3
+    have hc : 2 + 18 * κ ^ 2 ≤ 9 / 4 := by linarith
+    calc _ ≤ ρmax * (2 + 18 * κ ^ 2) * P := step3
       _ ≤ ρmax * (9 / 4) * (16 * R / ρmin) := by
           apply mul_le_mul (mul_le_mul_of_nonneg_left hc hρmax0) hPle hP0 (by positivity)
       _ = 36 * (ρmax / ρmin) * R := by field_simp; ring
@@ -670,6 +714,24 @@ theorem scat_korn {a : Fin 3 → E3} {θ : Fin 3 → (E3 →L[ℝ] ℝ)} {Θ ε 
     have hR' : R = 0 := by
       simp [R, (hoff _ (h0 _)).2.2.1, (hoff _ (h0 _)).2.2.2]
     rw [hL, hR']; simp
+
+
+/-- **Korn's inequality on a scattering box** (SUV Lemma 4.5 in the box form). -/
+theorem scat_korn {a : Fin 3 → E3} {θ : Fin 3 → (E3 →L[ℝ] ℝ)} {Θ ε Φ G ρmin ρmax F r : ℝ}
+    {S : Set E3} (hSr : S ⊆ ch.region) (hΘ : 0 ≤ Θ) (_hε : 0 ≤ ε)
+    (hspan : ∀ b, b = ∑ i, θ i b • a i) (hθ : ∀ i, ‖θ i‖ ≤ Θ)
+    (hfr : ∀ z ∈ S, ∀ i, ‖ch.frame z i - a i‖ ≤ ε) (hη : 9 * ε ^ 2 * Θ ^ 2 ≤ 1 / 8)
+    (hφ : ∀ z ∈ S, ∀ i, |fderiv ℝ (fun y => F / ch.x y) z (ch.frame z i)| ≤ Φ)
+    (hG : ∀ z ∈ S, ∀ k i j, |ch.Γs z k i j| ≤ G)
+    (hρ0 : 0 < ρmin) (hρ : ∀ z ∈ S, ρmin ≤ ch.weight r z ∧ ch.weight r z ≤ ρmax)
+    {v : E3 → Vec3C} (hv : ContDiff ℝ 2 v) (hvc : HasCompactSupport v) (hvS : tsupport v ⊆ S)
+    (hD : Integrable fun z => ch.weight r z * ‖ch.dsF F v z‖ ^ 2)
+    (hN : Integrable fun z => ch.weight r z * ‖v z‖ ^ 2) :
+    ∫ z, ch.weight r z * frob (ch.frameD v z) ≤
+      36 * (ρmax / ρmin) * ((∫ z, ch.weight r z * ‖ch.dsF F v z‖ ^ 2) +
+        9 * (Φ + 3 * G) ^ 2 * ∫ z, ch.weight r z * ‖v z‖ ^ 2) :=
+  scat_korn_rel ch hSr hspan (fun z hz i l => rel_of_abs ch hΘ hθ (hfr z hz) i l)
+    (by nlinarith) hφ hG hρ0 hρ hv hvc hvS hD hN
 
 /-! ### Non-vacuity: the frame hypotheses on the model chart -/
 
