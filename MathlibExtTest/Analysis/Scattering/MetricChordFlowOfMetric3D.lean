@@ -21,7 +21,7 @@ open MathlibExt.Analysis.Scattering.OuterShellBoundaryRigidityConditional3D
 open MathlibExt.Analysis.Scattering.ConformalOuterShellLinearPeeling3D
 open MathlibExt.Analysis.Scattering.NonlinearPseudoLin3D
 open MathlibExt.Analysis.Scattering.MetricChordFlowOfMetric3D
-open MathlibExt.Analysis.Scattering.ConformalChordFlowOfMetric3D (PointwiseCoercive)
+open MathlibExt.Analysis.Scattering.ConformalChordFlowOfMetric3D (PointwiseCoercive chordV)
 open Set
 
 namespace MathlibExtTest.Analysis.Scattering.MetricChordFlowOfMetric3D
@@ -72,6 +72,56 @@ noncomputable example : ConformalChordFlow euclid3D (fun x => (4 : ℝ) • eucl
     (fun _ _ _ => 0) (1 / 2) 1 :=
   metricChordFlowOfMetric one_pos one_pos (by norm_num) euclid_collarMetricBounds
     scaled_collarMetricBounds euclid_scaled_extension
+
+/-! ## A pair where a cutoff at the `g₁`-unit speed fails: `g₂ = ¼ · Euclid` -/
+
+/-- `¼ · Euclid` has the collar bounds with `c₀' = ¼`. -/
+lemma quarter_collarMetricBounds {r₀ R : ℝ} :
+    CollarMetricBounds (fun x => (1 / 4 : ℝ) • euclid3D x) (fun _ _ _ => 0) r₀ R (1 / 4) (1 / 4)
+      0 := by
+  refine ⟨fun x _ u w => ?_,
+    (continuousOn_const : ContinuousOn (fun _ : E3 => (1 / 4 : ℝ) • euclid3D 0) _),
+    fun x _ a b => ?_, fun x _ w => ?_, fun x _ w => ?_, fun x _ u v w => by simp⟩
+  · simp only [smul_apply, smul_eq_mul, euclid3D]
+    rw [innerSL_apply_apply, innerSL_apply_apply, real_inner_comm]
+  · exact (hasFDerivWithinAt_const (((1 / 4 : ℝ) • euclid3D 0) a b) x _ :
+      HasFDerivWithinAt (fun _ : E3 => ((1 / 4 : ℝ) • euclid3D 0) a b) (0 : E3 →L[ℝ] ℝ) _ x)
+  · simp only [smul_apply, smul_eq_mul, euclid3D]
+    rw [innerSL_apply_apply, real_inner_self_eq_norm_sq]
+  · simp only [smul_apply, smul_eq_mul, euclid3D]
+    rw [innerSL_apply_apply, real_inner_self_eq_norm_sq]
+
+lemma euclid_quarter_extension :
+    MetricC2Extension euclid3D (fun x => (1 / 4 : ℝ) • euclid3D x) 1 (1 / 4) where
+  metric₁ := contDiff_const
+  metric₂ := (contDiff_const : ContDiff ℝ 2 fun _ : E3 => (1 / 4 : ℝ) • euclid3D 0)
+  lower₁ x w := by rw [euclid3D, innerSL_apply_apply, real_inner_self_eq_norm_sq, one_mul]
+  lower₂ x w := by
+    simp only [smul_apply, smul_eq_mul, euclid3D]
+    rw [innerSL_apply_apply, real_inner_self_eq_norm_sq]
+
+-- The package is built for `g₁ = Euclid`, `g₂ = ¼ · Euclid`.
+noncomputable example : ConformalChordFlow euclid3D (fun x => (1 / 4 : ℝ) • euclid3D x)
+    (fun _ _ _ => 0) (fun _ _ _ => 0) (1 / 2) 1 :=
+  metricChordFlowOfMetric one_pos one_pos (by norm_num) euclid_collarMetricBounds
+    quarter_collarMetricBounds euclid_quarter_extension
+
+/-- At a shell point, `v = 2 e₀` is a `¼ · Euclid` unit vector of norm `2`, so a cutoff at the
+`g₁ = Euclid` unit speed `1` would cut the `g₂` geodesic; `chordV 1 ¼` covers it, via the library
+lemma applied to `g₂`'s bounds. -/
+example : ∃ x ∈ outerShell3D (1 / 2) 1, ∃ v : E3,
+    ((1 / 4 : ℝ) • euclid3D x) v v = 1 ∧ 1 < ‖v‖ ∧ ‖v‖ ≤ chordV 1 (1 / 4) := by
+  have hn : ‖EuclideanSpace.single (0 : Fin 3) (2 : ℝ)‖ = 2 := by
+    rw [PiLp.norm_single]; norm_num
+  have hx : EuclideanSpace.single (0 : Fin 3) (1 : ℝ) ∈ outerShell3D (1 / 2) 1 := by
+    simp only [outerShell3D, Set.mem_ofPred_eq, PiLp.norm_single, norm_one]
+    norm_num
+  have hu : ((1 / 4 : ℝ) • euclid3D (EuclideanSpace.single (0 : Fin 3) (1 : ℝ)))
+      (EuclideanSpace.single 0 2) (EuclideanSpace.single 0 2) = 1 := by
+    simp only [smul_apply, smul_eq_mul, euclid3D]
+    rw [innerSL_apply_apply, real_inner_self_eq_norm_sq, hn]; norm_num
+  exact ⟨_, hx, _, hu, by rw [hn]; norm_num,
+    norm_le_chordV_of_unit one_pos (by norm_num) (Or.inr rfl) quarter_collarMetricBounds hx hu⟩
 
 /-! ## Hypotheses near the shell only -/
 

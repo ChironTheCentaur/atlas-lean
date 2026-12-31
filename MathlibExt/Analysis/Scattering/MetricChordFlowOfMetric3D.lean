@@ -317,11 +317,13 @@ def metricChordFlowOfNear (hR : 0 < R) (hc₀ : 0 < c₀) (hc₀' : 0 < c₀')
       exact this
     exact fwdFlow_eq_of_solution _ (α := fun s => (η (s - T), η' (s - T))) (by simp) hd hs
 
-/-- **The Stefanov–Uhlmann identity from hypotheses near the shell only.** Let `g₁, g₂` satisfy
-`CollarMetricBounds` on the shell, be `C²` with lower bounds `c₁, c₂ > 0` on an open neighbourhood
-of the closed shell, and have the same lens data. Then there is a flow package for the pair (the
-flow of the blended extensions `blendMetric χⱼ gⱼ`) such that on every `g₁` unit shell chord with
-endpoints on `S_R`, `∫₀^{2T} DΦ₂(γ, γ'; 2T - s)(0, a₂ - a₁) ds = 0`. -/
+/-- **The Stefanov–Uhlmann identity with the `C²` and coercivity hypotheses near the shell only.**
+Let `g₁, g₂` be `C²` with lower bounds `c₁, c₂ > 0` on an open neighbourhood of the closed shell,
+satisfy `CollarMetricBounds`, and have the same lens data. (Main's `CollarMetricBounds` still asks
+for symmetry, continuity and the derivative `Dgⱼ` on the whole closed ball `‖x‖ ≤ R`, core
+included, so `gⱼ` must still be continuous and differentiable there.) Then there is a flow
+package for the pair (the flow of the blended extensions `blendMetric χⱼ gⱼ`) such that on every
+`g₁` unit shell chord with endpoints on `S_R`, `∫₀^{2T} DΦ₂(γ, γ'; 2T - s)(0, a₂ - a₁) ds = 0`. -/
 theorem nonlinear_chord_identity_near (hR : 0 < R) (hc₀ : 0 < c₀) (hc₀' : 0 < c₀') {c₁ c₂ : ℝ}
     (hc₁ : 0 < c₁) (hc₂ : 0 < c₂)
     (hg₁ : CollarMetricBounds g₁ Dg₁ r₀ R c₀ C M) (hg₂ : CollarMetricBounds g₂ Dg₂ r₀ R c₀' C' M')
