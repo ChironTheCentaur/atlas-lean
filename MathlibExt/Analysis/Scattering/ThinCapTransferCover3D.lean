@@ -5,7 +5,6 @@ Authors: ATLAS Formalization Project
 -/
 module
 
-public import Mathlib
 public import MathlibExt.Analysis.Scattering.ThinCapDefs3D
 public import MathlibExt.Analysis.Scattering.MetricDerivLipschitz3D
 
