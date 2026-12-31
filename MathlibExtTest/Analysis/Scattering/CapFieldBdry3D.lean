@@ -246,4 +246,11 @@ info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.fromCap_cap'
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.fromCap_cap
 
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.fromCap_of_geom'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.fromCap_of_geom
+
 end MathlibExtTest.Analysis.Scattering.CapFieldBdry3D

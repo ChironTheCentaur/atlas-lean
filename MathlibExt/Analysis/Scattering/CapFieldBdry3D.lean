@@ -854,6 +854,43 @@ theorem fromCap_cap {K : LocalInjectivity3D.ChartClass} (c : LocalInjectivity3D.
   · filter_upwards [hE0] with z hz hzC
     simp [cutE, hz (hColP hzC)]
 
+/-- **The geometric facts of one cap** that `fromCap` needs, beyond the cap potential: Korn's
+collar conditions on the chart, the chart's metric is the shell's `G`, and a `C¹` cutoff with
+compact support in the cap image, equal to `1` near the `piece`, whose support leaves `Mset` only
+inside the image of the collar; the piece lies in the image of `M ∩ region`, and its part in the
+level collar `Col` lies in the image of the cap's collar. -/
+def CapGeom {K : LocalInjectivity3D.ChartClass} (c : LocalInjectivity3D.ChartAt K) (G : Form3D)
+    (Mset piece Col : Set E3) : Prop :=
+  0 < c.d ∧ 0 < c.rr ∧ 0 ≤ K.l₂ * c.η ∧
+    (c.rr + K.l₂ * c.η) ^ 2 < s₀ c.rr c.d c.η ^ 2 + c.d ^ 2 * c.rr ^ 2 ∧
+    136 * (c.rr + K.l₂ * c.η + c.d * c.rr - s₀ c.rr c.d c.η) ≤ 1 ∧ c.G = G ∧
+    ∃ χ : E3 → ℝ, ContDiff ℝ 1 χ ∧ HasCompactSupport χ ∧
+      tsupport χ ⊆ Ψ c.O c.rr c.d c.η '' c.ch.region ∧
+      tsupport χ \ Mset ⊆ Ψ c.O c.rr c.d c.η '' c.collar ∧
+      piece ⊆ Ψ c.O c.rr c.d c.η '' (c.M ∩ c.ch.region) ∧ (∀ z ∈ piece, χ =ᶠ[𝓝 z] fun _ => 1) ∧
+      Col ∩ piece ⊆ Ψ c.O c.rr c.d c.η '' c.collar
+
+/-- **`CapSplit.fromCap` from the caps' geometry**, with `toCap := capRead`: the field's exact
+statement, for any caps and pieces satisfying `CapGeom`. -/
+theorem fromCap_of_geom {ι : Type*} {R : ℝ} {G : Form3D} (D : GlobalTensorRigidity3D.ShellData R G)
+    {Kof : (ι → ℝ) → LocalInjectivity3D.ChartClass} {Col : ℝ → Set E3}
+    (caps : ∀ m, ℝ → ℝ → Set (LocalInjectivity3D.ChartAt (Kof m)))
+    (piece : ∀ m, LocalInjectivity3D.ChartAt (Kof m) → Set E3)
+    (hgeom : ∀ m η σ, ∀ c ∈ caps m η σ, CapGeom c G D.Mset (piece m c) (Col σ)) :
+    ∀ m η σ (g : E3 → Sym6), (∀ᵐ z ∂volume, z ∉ D.Mset → g z = 0) →
+      ∀ c ∈ caps m η σ, ∀ F, GlobalTensorRigidity3D.CapPot c F (capRead c g) →
+      ∃ u, D.bdry u ∧ (∀ᵐ z ∂volume, z ∈ piece m c → g z = D.ds u z) ∧
+        ∀ᵐ z ∂volume, z ∈ Col σ ∩ piece m c → u z = 0 := by
+  intro m η σ g _ c hc F hpot
+  obtain ⟨hd, hr, hη₂, hcc, hcol, hG, χ, hχ, hχc, hχV, hoffM, hpiece, hχ1, hColP⟩ :=
+    hgeom m η σ c hc
+  obtain ⟨u, hu, hds, hz⟩ := fromCap_cap c F g hd hr hη₂ hcc hcol hpot (B := Metric.ball 0 R)
+    hχ hχc hχV hoffM hpiece hχ1 hColP
+  refine ⟨u, hu, ?_, hz⟩
+  change ∀ᵐ z ∂volume, z ∈ piece m c → g z = GlobalTensorRigidity3D.dsE G u z
+  rw [← hG]
+  exact hds
+
 end FromCap
 
 end MathlibExt.Analysis.Scattering.CapFieldBdry3D
