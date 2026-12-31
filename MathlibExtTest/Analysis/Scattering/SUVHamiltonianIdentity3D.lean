@@ -34,17 +34,17 @@ example {Gm₁ Gm₂ : CoMetric3D} {DGm₁ DGm₂ : CoDeriv3D} (g₁ : Form3D) (
     (hinv : ∀ s ∈ Icc (0 : ℝ) ℓ, ∀ ξ : Cov3, g₁ (Z s).1 (Gm₁ (Z s).1 ξ) = ξ)
     (hinv' : ∀ s ∈ Icc (0 : ℝ) ℓ, ∀ v : E3, Gm₁ (Z s).1 (g₁ (Z s).1 v) = v)
     (hsymm : ∀ s ∈ Icc (0 : ℝ) ℓ, ∀ v w : E3, g₁ (Z s).1 v w = g₁ (Z s).1 w v) :
-    ∫ s in (0 : ℝ)..ℓ, suvUIntegrand g₁ Gm₁ DGm₁ F bdf Fd Z ℓ s = 0 := by
+    ∫ s in (0 : ℝ)..ℓ, suvUIntegrand g₁ Gm₁ DGm₁ Gm₂ DGm₂ F bdf Fd Z ℓ s = 0 := by
   fail_if_success
     (clear hlens
-     exact suv_identity_u g₁ F bdf Fd hZ hV₁ (by assumption) hinv hinv' hsymm)
+     exact suv_identity_u g₁ F bdf Fd hZ hV₁ (by assumption) (fun _ _ => rfl) hinv hinv' hsymm)
   fail_if_success
     (clear hsymm
-     exact suv_identity_u g₁ F bdf Fd hZ hV₁ hlens hinv hinv' (by assumption))
+     exact suv_identity_u g₁ F bdf Fd hZ hV₁ hlens (fun _ _ => rfl) hinv hinv' (by assumption))
   fail_if_success
     (clear hinv'
-     exact suv_identity_u g₁ F bdf Fd hZ hV₁ hlens hinv (by assumption) hsymm)
-  exact suv_identity_u g₁ F bdf Fd hZ hV₁ hlens hinv hinv' hsymm
+     exact suv_identity_u g₁ F bdf Fd hZ hV₁ hlens (fun _ _ => rfl) hinv (by assumption) hsymm)
+  exact suv_identity_u g₁ F bdf Fd hZ hV₁ hlens (fun _ _ => rfl) hinv hinv' hsymm
 
 /-! ## A concrete pair: flat cometric against the zero cometric -/
 

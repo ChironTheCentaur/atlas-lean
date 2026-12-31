@@ -42,8 +42,9 @@ transform of `f₀`. The `A`-term is as in SUV.
 
 ## What is assumed
 
-* A flow package `HamFlow Gm₂ DGm₂` (global flow of the second Hamiltonian field with its
-  derivative, as in `ConformalChordFlow`); discharging it from metrics is a separate rung.
+* A flow package `FieldFlow W` (global forward flow of a field `W` with its derivative, as in
+  `ConformalChordFlow`) whose field is the Hamiltonian field of `Gm₂` at the points of the
+  bicharacteristic (`hW`). `LegendreHamFlow3D` builds one from #1721's tangent flow package.
 * Lens data in cotangent form. It follows from tangent lens data when the two metrics agree as
   tensors at the two end points (the Legendre maps agree there).
 * For `suv_identity_f`: the first metric `g₁` is symmetric and inverse to `Gm₁` at the points of
@@ -117,29 +118,34 @@ structure IsBichar (Gm : CoMetric3D) (DGm : CoDeriv3D) (Z : ℝ → Phase3) (ℓ
   nonneg : 0 ≤ ℓ
   hasDeriv : ∀ s ∈ Icc (0 : ℝ) ℓ, HasDerivWithinAt Z (hamField Gm DGm (Z s)) (Icc 0 ℓ) s
 
-/-- A global flow of the Hamiltonian field of `Gm` with its derivative, in the form used by
-`su_identity` (compare `ConformalChordFlow`). -/
-structure HamFlow (Gm : CoMetric3D) (DGm : CoDeriv3D) where
+/-- A global forward flow of a field `W` on phase space with its derivative, in the form used by
+`su_identity` (compare `ConformalChordFlow`). The identities below need `W` to be the Hamiltonian
+field of `Gm₂` only at the points of the bicharacteristic, which is what a Legendre conjugate of a
+cut-off geodesic spray gives (`LegendreHamFlow3D`). -/
+structure FieldFlow (W : Phase3 → Phase3) where
   Φ : Phase3 → ℝ → Phase3
   DΦ : Phase3 → ℝ → Phase3 →L[ℝ] Phase3
-  cont_V : Continuous (hamField Gm DGm)
+  cont_V : Continuous W
   cont_Φ : ContinuousOn (fun q : Phase3 × ℝ => Φ q.1 q.2) (univ ×ˢ Ici 0)
   cont_D : ContinuousOn (fun q : Phase3 × ℝ => DΦ q.1 q.2) (univ ×ˢ Ici 0)
   hasFDeriv : ∀ p, ∀ τ > 0, HasFDerivAt (fun q : Phase3 × ℝ => Φ q.1 q.2)
     ((DΦ p τ).comp (ContinuousLinearMap.fst ℝ Phase3 ℝ) +
-      (ContinuousLinearMap.snd ℝ Phase3 ℝ).smulRight (hamField Gm DGm (Φ p τ))) (p, τ)
-  transport : ∀ p, ∀ τ > 0, DΦ p τ (hamField Gm DGm p) = hamField Gm DGm (Φ p τ)
+      (ContinuousLinearMap.snd ℝ Phase3 ℝ).smulRight (W (Φ p τ))) (p, τ)
+  transport : ∀ p, ∀ τ > 0, DΦ p τ (W p) = W (Φ p τ)
   init : ∀ p, Φ p 0 = p
   D_zero : ∀ p, DΦ p 0 = ContinuousLinearMap.id ℝ Phase3
 
-variable {Gm₁ Gm₂ : CoMetric3D} {DGm₁ DGm₂ : CoDeriv3D}
+/-- A global flow of the Hamiltonian field of `Gm` itself. -/
+abbrev HamFlow (Gm : CoMetric3D) (DGm : CoDeriv3D) := FieldFlow (hamField Gm DGm)
+
+variable {Gm₁ Gm₂ : CoMetric3D} {DGm₁ DGm₂ : CoDeriv3D} {W : Phase3 → Phase3}
 
 /-- The integrand of the Hamiltonian identity. -/
-def hamIntegrand (Gm₁ : CoMetric3D) (DGm₁ : CoDeriv3D) (F : HamFlow Gm₂ DGm₂)
+def hamIntegrand (Gm₁ : CoMetric3D) (DGm₁ : CoDeriv3D) (F : FieldFlow W)
     (Z : ℝ → Phase3) (ℓ s : ℝ) : Phase3 :=
-  F.DΦ (Z s) (ℓ - s) (hamField Gm₁ DGm₁ (Z s) - hamField Gm₂ DGm₂ (Z s))
+  F.DΦ (Z s) (ℓ - s) (hamField Gm₁ DGm₁ (Z s) - W (Z s))
 
-lemma continuousOn_hamIntegrand (F : HamFlow Gm₂ DGm₂) {Z : ℝ → Phase3} {ℓ : ℝ}
+lemma continuousOn_hamIntegrand (F : FieldFlow W) {Z : ℝ → Phase3} {ℓ : ℝ}
     (hZ : IsBichar Gm₁ DGm₁ Z ℓ) (hV₁ : Continuous (hamField Gm₁ DGm₁)) :
     ContinuousOn (hamIntegrand Gm₁ DGm₁ F Z ℓ) (Icc 0 ℓ) := by
   have hcZ : ContinuousOn Z (Icc 0 ℓ) := fun s hs => (hZ.hasDeriv s hs).continuousWithinAt
@@ -150,7 +156,7 @@ lemma continuousOn_hamIntegrand (F : HamFlow Gm₂ DGm₂) {Z : ℝ → Phase3} 
   exact hD.clm_apply ((hV₁.comp_continuousOn hcZ).sub (F.cont_V.comp_continuousOn hcZ))
 
 /-- **SU identity without lens data** (SUV Lemma `SU-identity`, cotangent form). -/
-theorem ham_su_defect (F : HamFlow Gm₂ DGm₂) {Z : ℝ → Phase3} {ℓ : ℝ}
+theorem ham_su_defect (F : FieldFlow W) {Z : ℝ → Phase3} {ℓ : ℝ}
     (hZ : IsBichar Gm₁ DGm₁ Z ℓ) (hV₁ : Continuous (hamField Gm₁ DGm₁)) :
     ∫ s in (0 : ℝ)..ℓ, hamIntegrand Gm₁ DGm₁ F Z ℓ s = Z ℓ - F.Φ (Z 0) ℓ := by
   have hcZ : ContinuousOn Z (Icc 0 ℓ) := fun s hs => (hZ.hasDeriv s hs).continuousWithinAt
@@ -165,7 +171,7 @@ theorem ham_su_defect (F : HamFlow Gm₂ DGm₂) {Z : ℝ → Phase3} {ℓ : ℝ
   exact h.symm
 
 /-- **SU identity with lens data** (SUV Proposition `pr1`). -/
-theorem ham_su_identity (F : HamFlow Gm₂ DGm₂) {Z : ℝ → Phase3} {ℓ : ℝ}
+theorem ham_su_identity (F : FieldFlow W) {Z : ℝ → Phase3} {ℓ : ℝ}
     (hZ : IsBichar Gm₁ DGm₁ Z ℓ) (hV₁ : Continuous (hamField Gm₁ DGm₁))
     (hlens : F.Φ (Z 0) ℓ = Z ℓ) :
     ∫ s in (0 : ℝ)..ℓ, hamIntegrand Gm₁ DGm₁ F Z ℓ s = 0 := by
@@ -175,11 +181,11 @@ theorem ham_su_identity (F : HamFlow Gm₂ DGm₂) {Z : ℝ → Phase3} {ℓ : �
 
 /-- SUV's weight `A^j_i(z) = -½ ∂Ξ̃ᵢ/∂ξⱼ(τ, z)`, as a covector in `i`, at flow time `τ`
 (SUV eq. (4) with `τ` the exit time). -/
-def suvA (F : HamFlow Gm₂ DGm₂) (j : Fin 3) (z : Phase3) (τ : ℝ) : Cov3 :=
+def suvA (F : FieldFlow W) (j : Fin 3) (z : Phase3) (τ : ℝ) : Cov3 :=
   -(1 / 2 : ℝ) • (F.DΦ z τ (0, eDual j)).2
 
 /-- The corrected `B`-weight `Bʳ(z) = ∂Ξ̃/∂x (g⁻¹ eʳ)` at flow time `τ`. -/
-def suvB (Gm₁ : CoMetric3D) (F : HamFlow Gm₂ DGm₂) (r : Fin 3) (z : Phase3) (τ : ℝ) : Cov3 :=
+def suvB (Gm₁ : CoMetric3D) (F : FieldFlow W) (r : Fin 3) (z : Phase3) (τ : ℝ) : Cov3 :=
   (F.DΦ z τ (Gm₁ z.1 (eDual r), 0)).2
 
 /-- The cometric difference `f = Gm₁ - Gm₂` lowered by `g₁` on both sides: `f₀ = (g₁ ⊗ g₁) f`. -/
@@ -191,18 +197,19 @@ def fD (g₁ : Form3D) (DGm₁ DGm₂ : CoDeriv3D) (j : Fin 3) (x v w : E3) : �
   g₁ x v ((DGm₁ x (e j) - DGm₂ x (e j)) (g₁ x w))
 
 /-- The full `f`-form integrand of `J f` along `Z` (SUV `tilde-I-defn`, corrected `B`). -/
-def suvJIntegrand (g₁ : Form3D) (Gm₁ : CoMetric3D) (DGm₁ : CoDeriv3D)
-    (F : HamFlow Gm₂ DGm₂) (Z : ℝ → Phase3) (ℓ s : ℝ) : Cov3 :=
+def suvJIntegrand (g₁ : Form3D) (Gm₁ : CoMetric3D) (DGm₁ : CoDeriv3D) (Gm₂ : CoMetric3D)
+    (DGm₂ : CoDeriv3D) (F : FieldFlow W) (Z : ℝ → Phase3) (ℓ s : ℝ) : Cov3 :=
   (∑ j, fD g₁ DGm₁ DGm₂ j (Z s).1 (Gm₁ (Z s).1 (Z s).2) (Gm₁ (Z s).1 (Z s).2) •
       suvA F j (Z s) (ℓ - s)) +
     ∑ r, f₀ g₁ Gm₁ Gm₂ (Z s).1 (e r) (Gm₁ (Z s).1 (Z s).2) • suvB Gm₁ F r (Z s) (ℓ - s)
 
 /-- Pointwise: the momentum part of the SU integrand is the `f`-form integrand. -/
-lemma snd_hamIntegrand (g₁ : Form3D) (F : HamFlow Gm₂ DGm₂) (Z : ℝ → Phase3) (ℓ s : ℝ)
+lemma snd_hamIntegrand (g₁ : Form3D) (F : FieldFlow W) (Z : ℝ → Phase3) (ℓ s : ℝ)
+    (hW : W (Z s) = hamField Gm₂ DGm₂ (Z s))
     (hinv : ∀ ξ : Cov3, g₁ (Z s).1 (Gm₁ (Z s).1 ξ) = ξ)
     (hinv' : ∀ v : E3, Gm₁ (Z s).1 (g₁ (Z s).1 v) = v)
     (hsymm : ∀ v w : E3, g₁ (Z s).1 v w = g₁ (Z s).1 w v) :
-    (hamIntegrand Gm₁ DGm₁ F Z ℓ s).2 = suvJIntegrand g₁ Gm₁ DGm₁ F Z ℓ s := by
+    (hamIntegrand Gm₁ DGm₁ F Z ℓ s).2 = suvJIntegrand g₁ Gm₁ DGm₁ Gm₂ DGm₂ F Z ℓ s := by
   set x := (Z s).1
   set ξ := (Z s).2
   set D := F.DΦ (Z s) (ℓ - s)
@@ -239,7 +246,7 @@ lemma snd_hamIntegrand (g₁ : Form3D) (F : HamFlow Gm₂ DGm₂) (Z : ℝ → P
     rw [hv]
     simp [Prod.fst_sum]
   unfold hamIntegrand suvJIntegrand
-  rw [hsplit, map_add, hpos, hmom, map_sum, map_sum, Prod.snd_add, Prod.snd_sum, Prod.snd_sum,
+  rw [hW, hsplit, map_add, hpos, hmom, map_sum, map_sum, Prod.snd_add, Prod.snd_sum, Prod.snd_sum,
     add_comm]
   congr 1
   · refine Finset.sum_congr rfl fun j _ => ?_
@@ -252,13 +259,14 @@ lemma snd_hamIntegrand (g₁ : Form3D) (F : HamFlow Gm₂ DGm₂) (Z : ℝ → P
 /-- **The SU identity in SUV's tensors (`f`-form).** Along a bicharacteristic `Z = (X, Ξ)` of the
 first cometric with cotangent lens data, writing `X' = g⁻¹Ξ` for the velocity,
 `∫₀^ℓ (Σⱼ fⱼ(X)(X', X') Aʲ(Z, ℓ - s) + Σ_r f₀(X)(e_r, X') Bʳ(Z, ℓ - s)) ds = 0`. -/
-theorem suv_identity_f (g₁ : Form3D) (F : HamFlow Gm₂ DGm₂) {Z : ℝ → Phase3} {ℓ : ℝ}
+theorem suv_identity_f (g₁ : Form3D) (F : FieldFlow W) {Z : ℝ → Phase3} {ℓ : ℝ}
     (hZ : IsBichar Gm₁ DGm₁ Z ℓ) (hV₁ : Continuous (hamField Gm₁ DGm₁))
     (hlens : F.Φ (Z 0) ℓ = Z ℓ)
+    (hW : ∀ s ∈ Icc (0 : ℝ) ℓ, W (Z s) = hamField Gm₂ DGm₂ (Z s))
     (hinv : ∀ s ∈ Icc (0 : ℝ) ℓ, ∀ ξ : Cov3, g₁ (Z s).1 (Gm₁ (Z s).1 ξ) = ξ)
     (hinv' : ∀ s ∈ Icc (0 : ℝ) ℓ, ∀ v : E3, Gm₁ (Z s).1 (g₁ (Z s).1 v) = v)
     (hsymm : ∀ s ∈ Icc (0 : ℝ) ℓ, ∀ v w : E3, g₁ (Z s).1 v w = g₁ (Z s).1 w v) :
-    ∫ s in (0 : ℝ)..ℓ, suvJIntegrand g₁ Gm₁ DGm₁ F Z ℓ s = 0 := by
+    ∫ s in (0 : ℝ)..ℓ, suvJIntegrand g₁ Gm₁ DGm₁ Gm₂ DGm₂ F Z ℓ s = 0 := by
   have hint : IntervalIntegrable (hamIntegrand Gm₁ DGm₁ F Z ℓ) volume 0 ℓ :=
     (continuousOn_hamIntegrand F hZ hV₁).intervalIntegrable_of_Icc hZ.nonneg
   have h := congrArg Prod.snd (ham_su_identity F hZ hV₁ hlens)
@@ -268,7 +276,7 @@ theorem suv_identity_f (g₁ : Form3D) (F : HamFlow Gm₂ DGm₂) {Z : ℝ → P
   rw [← h]
   refine (intervalIntegral.integral_congr fun s hs => ?_).symm
   have hs' : s ∈ Icc (0 : ℝ) ℓ := by rwa [uIcc_of_le hZ.nonneg] at hs
-  exact snd_hamIntegrand g₁ F Z ℓ s (hinv s hs') (hinv' s hs') (hsymm s hs')
+  exact snd_hamIntegrand g₁ F Z ℓ s (hW s hs') (hinv s hs') (hinv' s hs') (hsymm s hs')
 
 /-- `uⱼ = e^{-F/x} fⱼ` (`j ≥ 1`), with `x` a boundary defining function and `F` SUV's digamma. -/
 def uD (g₁ : Form3D) (DGm₁ DGm₂ : CoDeriv3D) (bdf : E3 → ℝ) (Fd : ℝ) (j : Fin 3)
@@ -280,17 +288,19 @@ def u₀ (g₁ : Form3D) (Gm₁ Gm₂ : CoMetric3D) (bdf : E3 → ℝ) (Fd : ℝ
   Real.exp (-(Fd / bdf x)) * f₀ g₁ Gm₁ Gm₂ x v w
 
 /-- The `u`-form integrand: `e^{F/x}(Σⱼ uⱼ(X', X') Aʲ + Σ_r u₀(e_r, X') Bʳ)`. -/
-def suvUIntegrand (g₁ : Form3D) (Gm₁ : CoMetric3D) (DGm₁ : CoDeriv3D)
-    (F : HamFlow Gm₂ DGm₂) (bdf : E3 → ℝ) (Fd : ℝ) (Z : ℝ → Phase3) (ℓ s : ℝ) : Cov3 :=
+def suvUIntegrand (g₁ : Form3D) (Gm₁ : CoMetric3D) (DGm₁ : CoDeriv3D) (Gm₂ : CoMetric3D)
+    (DGm₂ : CoDeriv3D) (F : FieldFlow W) (bdf : E3 → ℝ) (Fd : ℝ) (Z : ℝ → Phase3)
+    (ℓ s : ℝ) : Cov3 :=
   Real.exp (Fd / bdf (Z s).1) •
     ((∑ j, uD g₁ DGm₁ DGm₂ bdf Fd j (Z s).1 (Gm₁ (Z s).1 (Z s).2) (Gm₁ (Z s).1 (Z s).2) •
         suvA F j (Z s) (ℓ - s)) +
       ∑ r, u₀ g₁ Gm₁ Gm₂ bdf Fd (Z s).1 (e r) (Gm₁ (Z s).1 (Z s).2) •
         suvB Gm₁ F r (Z s) (ℓ - s))
 
-lemma suvUIntegrand_eq (g₁ : Form3D) (F : HamFlow Gm₂ DGm₂) (bdf : E3 → ℝ) (Fd : ℝ)
+lemma suvUIntegrand_eq (g₁ : Form3D) (F : FieldFlow W) (bdf : E3 → ℝ) (Fd : ℝ)
     (Z : ℝ → Phase3) (ℓ s : ℝ) :
-    suvUIntegrand g₁ Gm₁ DGm₁ F bdf Fd Z ℓ s = suvJIntegrand g₁ Gm₁ DGm₁ F Z ℓ s := by
+    suvUIntegrand g₁ Gm₁ DGm₁ Gm₂ DGm₂ F bdf Fd Z ℓ s =
+      suvJIntegrand g₁ Gm₁ DGm₁ Gm₂ DGm₂ F Z ℓ s := by
   have hexp : Real.exp (Fd / bdf (Z s).1) * Real.exp (-(Fd / bdf (Z s).1)) = 1 := by
     rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
   simp only [suvUIntegrand, suvJIntegrand, uD, u₀, smul_add, Finset.smul_sum, smul_smul,
@@ -299,32 +309,33 @@ lemma suvUIntegrand_eq (g₁ : Form3D) (F : HamFlow Gm₂ DGm₂) (bdf : E3 → 
 /-- **The SU identity in SUV's variables `u₀, u₁, u₂, u₃` (W1a).** With
 `uⱼ = e^{-F/x}(g₁ ⊗ g₁)∂ⱼ f`, `u₀ = e^{-F/x}(g₁ ⊗ g₁) f`, `f = g₁⁻¹ - g₂⁻¹`:
 `∫₀^ℓ e^{F/x(X)} (Σⱼ Aʲ(Z, ℓ - s) uⱼ(X)(X', X') + Σ_r Bʳ(Z, ℓ - s) u₀(X)(e_r, X')) ds = 0`. -/
-theorem suv_identity_u (g₁ : Form3D) (F : HamFlow Gm₂ DGm₂) (bdf : E3 → ℝ) (Fd : ℝ)
+theorem suv_identity_u (g₁ : Form3D) (F : FieldFlow W) (bdf : E3 → ℝ) (Fd : ℝ)
     {Z : ℝ → Phase3} {ℓ : ℝ}
     (hZ : IsBichar Gm₁ DGm₁ Z ℓ) (hV₁ : Continuous (hamField Gm₁ DGm₁))
     (hlens : F.Φ (Z 0) ℓ = Z ℓ)
+    (hW : ∀ s ∈ Icc (0 : ℝ) ℓ, W (Z s) = hamField Gm₂ DGm₂ (Z s))
     (hinv : ∀ s ∈ Icc (0 : ℝ) ℓ, ∀ ξ : Cov3, g₁ (Z s).1 (Gm₁ (Z s).1 ξ) = ξ)
     (hinv' : ∀ s ∈ Icc (0 : ℝ) ℓ, ∀ v : E3, Gm₁ (Z s).1 (g₁ (Z s).1 v) = v)
     (hsymm : ∀ s ∈ Icc (0 : ℝ) ℓ, ∀ v w : E3, g₁ (Z s).1 v w = g₁ (Z s).1 w v) :
-    ∫ s in (0 : ℝ)..ℓ, suvUIntegrand g₁ Gm₁ DGm₁ F bdf Fd Z ℓ s = 0 := by
+    ∫ s in (0 : ℝ)..ℓ, suvUIntegrand g₁ Gm₁ DGm₁ Gm₂ DGm₂ F bdf Fd Z ℓ s = 0 := by
   simp only [suvUIntegrand_eq]
-  exact suv_identity_f g₁ F hZ hV₁ hlens hinv hinv' hsymm
+  exact suv_identity_f g₁ F hZ hV₁ hlens hW hinv hinv' hsymm
 
 /-- **Weights at exit time zero**: `Aʲ(z, 0) = -½ eʲ`, i.e. `A^j_i = -½ δ^j_i` (the leading term
 of SUV Lemma `lemma:A`). -/
-theorem suvA_zero (F : HamFlow Gm₂ DGm₂) (j : Fin 3) (z : Phase3) :
+theorem suvA_zero (F : FieldFlow W) (j : Fin 3) (z : Phase3) :
     suvA F j z 0 = -(1 / 2 : ℝ) • eDual j := by
   simp [suvA, F.D_zero]
 
 /-- The `i`-th component `A^j_i` of the weight at `τ = 0`. -/
-theorem suvA_zero_apply (F : HamFlow Gm₂ DGm₂) (i j : Fin 3) (z : Phase3) :
+theorem suvA_zero_apply (F : FieldFlow W) (i j : Fin 3) (z : Phase3) :
     suvA F j z 0 (e i) = if i = j then -(1 / 2 : ℝ) else 0 := by
   rw [suvA_zero, smul_apply, eDual_e, smul_eq_mul]
   split_ifs <;> simp_all
 
 /-- At `τ = 0` the corrected `B`-weight is `0` (the flow derivative is the identity, so the
 position block does not reach the momentum). -/
-theorem suvB_zero (F : HamFlow Gm₂ DGm₂) (r : Fin 3) (z : Phase3) :
+theorem suvB_zero (F : FieldFlow W) (r : Fin 3) (z : Phase3) :
     suvB Gm₁ F r z 0 = 0 := by
   simp [suvB, F.D_zero]
 
