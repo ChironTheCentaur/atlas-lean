@@ -13,7 +13,8 @@ public import MathlibExt.Analysis.Scattering.OuterShellBoundaryRigidityCondition
 
 The end theorem of the `BR-NL` line: two smooth metrics on `ℝ³` with the same boundary distances
 on the sphere `S_R` are isometric on the outer shell `r₀ ≤ ‖z‖ ≤ R` by a diffeomorphism fixing
-`‖z‖ ≥ R`. Here it is PROVED FROM ONE STRUCTURE `NonlinearRigidityInputs`, whose fields are the
+`S_R` POINTWISE (first gauge `ψ₀` from boundary determination, then layer maps fixing
+`‖z‖ ≥ r`). Here it is PROVED FROM ONE STRUCTURE `NonlinearRigidityInputs`, whose fields are the
 pieces that are not yet in the library. Each field names its owner. As a piece lands, its field
 is replaced by a theorem and this file must still compile; deleting any field use breaks the
 proof (gate control).
@@ -30,7 +31,8 @@ Starting at `r = R`, with `G` the metric carried forward (`G = Ψ^* g₂`, equal
 4. `weighted_injectivity`: the refined normal-gauge local estimate of SUV 2021 for the operator of
    step 3 (weight `DΦ₂` depending on `G`) gives `G = g₁` on a layer of uniform depth `δ`.
 5. `NonlinearLayerStripping3D.layer_stripping_loop` (BR-NL-3, proved) composes the steps.
-The data enter once, through `dist_to_lens`: equal boundary distances give admissibility.
+The data enter once, through `boundary_gauge`: equal boundary distances give the first gauge `ψ₀`
+(fixing `S_R` pointwise only) and an admissible `G₀`; the end map is `ψ₀ ∘ Ψ`.
 
 ## What is NOT here, and is not implied
 
@@ -43,6 +45,7 @@ claimed true for any metric here.
 set_option autoImplicit false
 
 open Set
+open scoped ContDiff
 
 @[expose] public section
 
@@ -71,13 +74,33 @@ for the normal field `N` (BR-NL-2's output (c)). -/
 def NormalGauged (g₁ G : Form3D) (N : 𝔼 → 𝔼) (r c : ℝ) : Prop :=
   ∀ z ∈ outerShell3D (r - c / 2) r, ∀ w : 𝔼, (G z - g₁ z) (N z) w = 0
 
+/-- `DG` is the true derivative field of `G`: `DG x a b` is the derivative at `x` of
+`y ↦ G y a b`. Without this tie the lens data are vacuous: `DG` is free data in
+`IsUnitShellGeodesic3D`, and a fake `DG` makes every `g₁`-chord a unit `G`-geodesic. -/
+def IsDerivField (G : Form3D) (DG : DForm3D) : Prop :=
+  ∀ x a b : 𝔼, HasFDerivAt (fun y => G y a b) (DG x a b) x
+
+/-- The admissible class carried through the loop: smooth, class bounds, EQUAL TO `g₁` OUTSIDE
+the ball (so all jets agree at `S_R` from outside), and the same lens data as `g₁` on shell chords
+for its true derivative field. NB `SameShellLensData` compares Euclidean velocities at `S_R`:
+stronger than the lens relation of Stefanov–Uhlmann–Vasy (defined modulo maps fixing `∂M`
+pointwise); it is stated AFTER the first gauge `ψ₀`, which is where it can hold. -/
+def Admissible (g₁ : Form3D) (Dg₁ : DForm3D) (r₀ R : ℝ) (Bounds : Form3D → Prop) :
+    Set Form3D :=
+  {G | ContDiff ℝ ∞ G ∧ Bounds G ∧ (∀ z : 𝔼, R ≤ ‖z‖ → G z = g₁ z) ∧
+    ∃ DG : DForm3D, IsDerivField G DG ∧ SameShellLensData g₁ G Dg₁ DG r₀ R}
+
 /-- The pieces of the end theorem that are not yet in the library, for a fixed known metric `g₁`
 on the shell `r₀ ≤ ‖z‖ ≤ R`. -/
 structure NonlinearRigidityInputs (g₁ : Form3D) (Dg₁ : DForm3D) (r₀ R : ℝ) where
   /-- Class bounds used by the local estimate (`C^k` bounds, coercivity, convexity margins).
   Must be invariant under pullback by smooth diffeomorphisms fixing `‖z‖ ≥ r`, see
-  `invariance`. OWNER: weighted_injectivity's thread. -/
+  `invariance`, and must imply what `gauge` needs: `G` symmetric and coercive on an open set
+  containing a closed annulus around each `S_r`. OWNER: weighted_injectivity's thread. -/
   Bounds : Form3D → Prop
+  /-- `S_R` is strictly convex for the metric. Stefanov–Uhlmann–Vasy assume it "with respect to
+  each of the two metrics"; here it is a HYPOTHESIS on `g₂` of the end theorem, not derived. -/
+  BdryConvex : Form3D → Prop
   /-- The inward `g₁`-normal field from `S_r` (BR-NL-2's `N1`). -/
   N₁ : ℝ → 𝔼 → 𝔼
   /-- BR-NL-1's chord identity (`nonlinear_chord_identity`) for `G` on every unit `g₁`-chord of
@@ -89,58 +112,77 @@ structure NonlinearRigidityInputs (g₁ : Form3D) (Dg₁ : DForm3D) (r₀ R : �
   δ : ℝ
   c_pos : 0 < c
   δ_pos : 0 < δ
-  /-- (A) DATA. Equal boundary distances for a smooth `g₂` give lens data of shell chords,
-  agreement on `S_R` and the class bounds. MISSING (owner: none yet). -/
-  dist_to_lens : ∀ g₂ : Form3D, ContDiff ℝ ⊤ g₂ → EqualBoundaryDistances g₁ g₂ R →
-    (∃ Dg₂ : DForm3D, SameShellLensData g₁ g₂ Dg₁ Dg₂ r₀ R) ∧ Bounds g₂ ∧
-      ∀ z : 𝔼, ‖z‖ = R → g₂ z = g₁ z
-  /-- (B) GAUGE, BR-NL-2 version A, smooth. -/
-  gauge : ∀ r ∈ Ioc r₀ R, ∀ G : Form3D, ContDiff ℝ ⊤ G → Bounds G →
-    (∀ z ∈ outerShell3D r R, G z = g₁ z) →
-    ∃ ψ : LayerDiffeo 𝔼 ⊤ r, NormalGauged g₁ (pull ψ.toHomeomorph G) (N₁ r) r c
-  /-- (L) INVARIANCE. Lens data, smoothness and bounds survive a smooth diffeomorphism fixing
-  `‖z‖ ≥ r`. MISSING (lens part: geodesics push forward; owner: none yet). -/
-  invariance : ∀ r ∈ Ioc r₀ R, ∀ ψ : LayerDiffeo 𝔼 ⊤ r, ∀ G : Form3D, ContDiff ℝ ⊤ G →
-    Bounds G → (∃ DG : DForm3D, SameShellLensData g₁ G Dg₁ DG r₀ R) →
-    ContDiff ℝ ⊤ (pull ψ.toHomeomorph G) ∧ Bounds (pull ψ.toHomeomorph G) ∧
-      ∃ DG : DForm3D, SameShellLensData g₁ (pull ψ.toHomeomorph G) Dg₁ DG r₀ R
-  /-- (C) IDENTITY, BR-NL-1 (+ its R2: the flow package from smooth metrics). -/
-  identity : ∀ r ∈ Ioc r₀ R, ∀ G : Form3D, ∀ DG : DForm3D, ContDiff ℝ ⊤ G → Bounds G →
-    SameShellLensData g₁ G Dg₁ DG r₀ R → ChordIdentity G DG (r - c)
-  /-- (W) WEIGHTED NORMAL-GAUGE LOCAL INJECTIVITY (SUV 2021 refined estimate). MISSING, large. -/
-  weighted_injectivity : ∀ r ∈ Ioc r₀ R, ∀ G : Form3D, ∀ DG : DForm3D, ContDiff ℝ ⊤ G →
-    Bounds G → (∀ z ∈ outerShell3D r R, G z = g₁ z) → NormalGauged g₁ G (N₁ r) r c →
-    ChordIdentity G DG (r - c) → ∀ z ∈ outerShell3D (max r₀ (r - δ)) r, G z = g₁ z
-
-/-- The admissible class carried through the loop. -/
-def Admissible (g₁ : Form3D) (Dg₁ : DForm3D) (r₀ R : ℝ) (Bounds : Form3D → Prop) :
-    Set Form3D :=
-  {G | ContDiff ℝ ⊤ G ∧ Bounds G ∧ ∃ DG : DForm3D, SameShellLensData g₁ G Dg₁ DG r₀ R}
+  /-- The layer gained stays inside the gauged collar `[r - c/2, r]`. -/
+  δ_le : δ ≤ c / 2
+  /-- `Dg₁` is the true derivative field of `g₁`. -/
+  Dg₁_deriv : IsDerivField g₁ Dg₁
+  /-- (A) DATA + FIRST GAUGE (boundary determination, Lassas–Sharafutdinov–Uhlmann 2003, and
+  local distance-to-lens for short chords). Equal boundary distances for a smooth `g₂` with `S_R`
+  strictly convex give `ψ₀` fixing `S_R` POINTWISE and a smooth `G₀` equal to `ψ₀^* g₂` in the
+  closed ball and to `g₁` outside (smooth by equal `∞`-jets), admissible. MISSING (A1, A2). The
+  lens part for deep chords is the hypothesis under option F1(a) and is not implied by distances
+  in general (W0_NORMS.md §4). -/
+  boundary_gauge : ∀ g₂ : Form3D, ContDiff ℝ ∞ g₂ → BdryConvex g₂ →
+    EqualBoundaryDistances g₁ g₂ R → ∃ ψ₀ : SphereGauge 𝔼 ∞ R, ∃ G₀ : Form3D,
+      (∀ z : 𝔼, ‖z‖ ≤ R → G₀ z = pull ψ₀.toFun g₂ z) ∧ G₀ ∈ Admissible g₁ Dg₁ r₀ R Bounds
+  /-- (B) GAUGE, BR-NL-2 version A, smooth. `G = g₁` on ALL of `‖z‖ ≥ r` (not only on `S_r`),
+  so the normal-gauge map glues to the identity smoothly. -/
+  gauge : ∀ r ∈ Ioc r₀ R, ∀ G ∈ Admissible g₁ Dg₁ r₀ R Bounds,
+    (∀ z : 𝔼, r ≤ ‖z‖ → G z = g₁ z) →
+    ∃ ψ : LayerDiffeo 𝔼 ∞ r, NormalGauged g₁ (pull ψ.toHomeomorph G) (N₁ r) r c
+  /-- (L) INVARIANCE. The class survives a smooth diffeomorphism fixing `‖z‖ ≥ r`.
+  MISSING (lens part: geodesics push forward; owner: none yet). -/
+  invariance : ∀ r ∈ Ioc r₀ R, ∀ ψ : LayerDiffeo 𝔼 ∞ r, ∀ G ∈ Admissible g₁ Dg₁ r₀ R Bounds,
+    pull ψ.toHomeomorph G ∈ Admissible g₁ Dg₁ r₀ R Bounds
+  /-- (C) IDENTITY, BR-NL-1 (+ its R2: the flow package from smooth metrics), on the chords of
+  `max r₀ (r - c) ≤ ‖z‖ ≤ R` (no chord enters the core). -/
+  identity : ∀ r ∈ Ioc r₀ R, ∀ G : Form3D, ∀ DG : DForm3D, ContDiff ℝ ∞ G → Bounds G →
+    IsDerivField G DG → SameShellLensData g₁ G Dg₁ DG r₀ R →
+    ChordIdentity G DG (max r₀ (r - c))
+  /-- (W) WEIGHTED NORMAL-GAUGE LOCAL INJECTIVITY (SUV 2021 Thm 6.2 + Thm 6.4 + §7.3; norms in
+  `br-nl/w0/W0_NORMS.md`). MISSING, large. -/
+  weighted_injectivity : ∀ r ∈ Ioc r₀ R, ∀ G : Form3D, ∀ DG : DForm3D, ContDiff ℝ ∞ G →
+    Bounds G → IsDerivField G DG → (∀ z : 𝔼, r ≤ ‖z‖ → G z = g₁ z) →
+    NormalGauged g₁ G (N₁ r) r c → ChordIdentity G DG (max r₀ (r - c)) →
+    ∀ z ∈ outerShell3D (max r₀ (r - δ)) r, G z = g₁ z
 
 /-- **Nonlinear boundary rigidity of the outer shell, from the named inputs.** Smooth `g₁, g₂`
-with equal boundary distances on `S_R`: there is a smooth diffeomorphism `Ψ` of `ℝ³`, fixing
-`‖z‖ ≥ R`, with `Ψ^* g₂ = g₁` on the shell `r₀ ≤ ‖z‖ ≤ R` (equivalently `g₂ = (Ψ⁻¹)^* g₁` on
-`Ψ(shell)`). Nothing is assumed in the core `‖z‖ < r₀`. -/
+with equal boundary distances on `S_R`, `S_R` strictly convex for `g₂`: there is a smooth map
+`Ψ`, injective near the closed ball, mapping it onto itself and fixing the sphere `S_R`
+POINTWISE, with `Ψ^* g₂ = g₁` on the shell `r₀ ≤ ‖z‖ ≤ R`. `Ψ` is NOT the identity outside the
+ball and need not have derivative `id` on `S_R` (with that requirement the statement is false for
+every `g₁`: REVIEW_1722.md, controls in the test file). Nothing is assumed in the core. -/
 theorem nonlinear_outer_shell_rigidity_of_inputs {g₁ g₂ : Form3D} {Dg₁ : DForm3D} {r₀ R : ℝ}
     (I : NonlinearRigidityInputs g₁ Dg₁ r₀ R) (hr₀ : 0 ≤ r₀) (hrR : r₀ ≤ R)
-    (hg₂ : ContDiff ℝ ⊤ g₂) (hdist : EqualBoundaryDistances g₁ g₂ R) :
-    ∃ Ψ : LayerDiffeo 𝔼 ⊤ R, ∀ z ∈ outerShell3D r₀ R, ∀ u w : 𝔼,
-      g₂ (Ψ.toHomeomorph z) (fderiv ℝ Ψ.toHomeomorph z u) (fderiv ℝ Ψ.toHomeomorph z w) =
-        g₁ z u w := by
-  have hn : (1 : WithTop ℕ∞) ≤ ⊤ := le_top
-  obtain ⟨hlens, hB, hbdry⟩ := I.dist_to_lens g₂ hg₂ hdist
+    (hg₂ : ContDiff ℝ ∞ g₂) (hconv : I.BdryConvex g₂)
+    (hdist : EqualBoundaryDistances g₁ g₂ R) :
+    ∃ Ψ : SphereGauge 𝔼 ∞ R, ∀ z ∈ outerShell3D r₀ R, ∀ u w : 𝔼,
+      g₂ (Ψ.toFun z) (fderiv ℝ Ψ.toFun z u) (fderiv ℝ Ψ.toFun z w) = g₁ z u w := by
+  have hn : (1 : WithTop ℕ∞) ≤ ∞ := by exact_mod_cast (le_top : (1 : ℕ∞) ≤ ⊤)
+  obtain ⟨ψ₀, G₀, hG₀in, hG₀⟩ := I.boundary_gauge g₂ hg₂ hconv hdist
+  have hbdry : ∀ z : 𝔼, ‖z‖ = R → G₀ z = g₁ z := fun z hz => hG₀.2.2.1 z hz.ge
   obtain ⟨Ψ, -, hΨ⟩ := layer_stripping_loop (𝒢 := Admissible g₁ Dg₁ r₀ R I.Bounds) hn hr₀ hrR
-    I.δ_pos ⟨hg₂, hB, hlens⟩ hbdry fun r hr G hG hGr => by
-      obtain ⟨hGs, hGB, hGl⟩ := hG
-      obtain ⟨ψ, hψ⟩ := I.gauge r hr G hGs hGB hGr
-      obtain ⟨hs, hb, DG, hl⟩ := I.invariance r hr ψ G hGs hGB hGl
+    I.δ_pos hG₀ hbdry fun r hr G hG hGr => by
       have hr0 : 0 < r := hr₀.trans_lt hr.1
-      have hagree : ∀ z ∈ outerShell3D r R, pull ψ.toHomeomorph G z = g₁ z := fun z hz => by
-        rw [LayerDiffeo.pull_eq hn hr0 ψ G hz.1]; exact hGr z hz
-      exact ⟨ψ, ⟨hs, hb, DG, hl⟩, I.weighted_injectivity r hr _ DG hs hb hagree hψ
-        (I.identity r hr _ DG hs hb hl)⟩
-  exact ⟨Ψ, fun z hz u w => by
-    have h := hΨ z hz
-    rw [← pull_apply, h]⟩
+      have hout : ∀ z : 𝔼, r ≤ ‖z‖ → G z = g₁ z := fun z hz => by
+        rcases le_or_gt ‖z‖ R with h | h
+        · exact hGr z ⟨hz, h⟩
+        · exact hG.2.2.1 z h.le
+      obtain ⟨ψ, hψ⟩ := I.gauge r hr G hG hout
+      have hP := I.invariance r hr ψ G hG
+      obtain ⟨hs, hb, -, DG, hDG, hl⟩ := id hP
+      have hagree : ∀ z : 𝔼, r ≤ ‖z‖ → pull ψ.toHomeomorph G z = g₁ z := fun z hz => by
+        rw [LayerDiffeo.pull_eq hn hr0 ψ G hz]; exact hout z hz
+      exact ⟨ψ, hP, I.weighted_injectivity r hr _ DG hs hb hDG hagree hψ
+        (I.identity r hr _ DG hs hb hDG hl)⟩
+  refine ⟨ψ₀.compLayer Ψ, fun z hz u w => ?_⟩
+  have hzR : ‖z‖ ≤ R := hz.2
+  have hΨz : ‖Ψ.toHomeomorph z‖ ≤ R := (Ψ.norm_le_iff z).2 hzR
+  have h1 := SphereGauge.pull_compLayer hn ψ₀ Ψ g₂ hzR
+  have h2 : pull Ψ.toHomeomorph (pull ψ₀.toFun g₂) z = pull Ψ.toHomeomorph G₀ z := by
+    change (pull ψ₀.toFun g₂ (Ψ.toHomeomorph z)).bilinearComp _ _ =
+      (G₀ (Ψ.toHomeomorph z)).bilinearComp _ _
+    rw [hG₀in _ hΨz]
+  rw [← pull_apply, h1, h2, hΨ z hz]
 
 end MathlibExt.Analysis.Scattering.NonlinearBoundaryRigiditySkeleton3D

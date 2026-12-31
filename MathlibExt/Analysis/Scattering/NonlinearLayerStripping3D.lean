@@ -177,7 +177,93 @@ theorem pull_eq {r : ℝ} (hn : 1 ≤ n) (hr : 0 < r) (ψ : LayerDiffeo E n r) (
   ext u w
   simp [hd, ψ.fix z hz]
 
+/-- A `LayerDiffeo` fixing `‖z‖ ≥ r` keeps the closed ball `‖z‖ ≤ r`. -/
+theorem norm_le_iff {r : ℝ} (ψ : LayerDiffeo E n r) (z : E) :
+    ‖ψ.toHomeomorph z‖ ≤ r ↔ ‖z‖ ≤ r := by
+  constructor
+  · intro h
+    by_contra hz
+    push Not at hz
+    rw [ψ.fix z hz.le] at h
+    linarith
+  · intro hz
+    rcases hz.lt_or_eq with hz | hz
+    · by_contra h
+      push Not at h
+      have h2 := ψ.fix _ h.le
+      have h3 : ψ.toHomeomorph z = z := ψ.toHomeomorph.injective h2
+      rw [h3] at h
+      linarith
+    · rw [ψ.fix z hz.ge, hz]
+
+theorem image_closedBall {r : ℝ} (ψ : LayerDiffeo E n r) :
+    ψ.toHomeomorph '' Metric.closedBall (0 : E) r = Metric.closedBall 0 r := by
+  ext y
+  simp only [Set.mem_image, Metric.mem_closedBall, dist_zero_right]
+  constructor
+  · rintro ⟨z, hz, rfl⟩
+    exact (ψ.norm_le_iff z).2 hz
+  · intro hy
+    refine ⟨ψ.toHomeomorph.symm y, ?_, ψ.toHomeomorph.apply_symm_apply y⟩
+    rw [← ψ.norm_le_iff, ψ.toHomeomorph.apply_symm_apply]
+    exact hy
+
 end LayerDiffeo
+
+/-- The FIRST gauge of nonlinear rigidity: a `C^n` map, injective on an open set containing the
+closed ball `‖z‖ ≤ R`, fixing the sphere `S_R` POINTWISE and mapping the closed ball onto itself
+(Stefanov–Uhlmann–Vasy: "a diffeomorphism fixing `∂M` pointwise"). It is NOT required to be the
+identity outside the ball, nor to have derivative `id` on `S_R`: equal boundary data only fix
+the sphere pointwise (boundary normal coordinates of the two metrics differ off `S_R`). -/
+structure SphereGauge (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] (n : WithTop ℕ∞)
+    (R : ℝ) where
+  /-- The map. -/
+  toFun : E → E
+  /-- An open set containing the closed ball, where the map is defined as a diffeomorphism. -/
+  source : Set E
+  isOpen_source : IsOpen source
+  closedBall_subset : Metric.closedBall (0 : E) R ⊆ source
+  contDiffOn : ContDiffOn ℝ n toFun source
+  injOn : InjOn toFun source
+  fix_sphere : ∀ z, ‖z‖ = R → toFun z = z
+  image_closedBall : toFun '' Metric.closedBall (0 : E) R = Metric.closedBall 0 R
+
+namespace SphereGauge
+
+variable {n : WithTop ℕ∞} {R : ℝ}
+
+/-- First the layer map `Ψ` (inside the ball), then the first gauge `ψ₀`. -/
+def compLayer (ψ₀ : SphereGauge E n R) (Ψ : LayerDiffeo E n R) : SphereGauge E n R where
+  toFun := ψ₀.toFun ∘ Ψ.toHomeomorph
+  source := Ψ.toHomeomorph ⁻¹' ψ₀.source
+  isOpen_source := ψ₀.isOpen_source.preimage Ψ.toHomeomorph.continuous
+  closedBall_subset := fun z hz => ψ₀.closedBall_subset (by
+    simp only [Metric.mem_closedBall, dist_zero_right] at hz ⊢
+    exact (Ψ.norm_le_iff z).2 hz)
+  contDiffOn := ψ₀.contDiffOn.comp Ψ.contDiff.contDiffOn fun _ hz => hz
+  injOn := fun _ hx _ hy h => Ψ.toHomeomorph.injective (ψ₀.injOn hx hy h)
+  fix_sphere := fun z hz => by
+    simp only [Function.comp_apply, Ψ.fix z hz.ge, ψ₀.fix_sphere z hz]
+  image_closedBall := by
+    rw [Set.image_comp, Ψ.image_closedBall, ψ₀.image_closedBall]
+
+theorem compLayer_toFun (ψ₀ : SphereGauge E n R) (Ψ : LayerDiffeo E n R) :
+    (ψ₀.compLayer Ψ).toFun = ψ₀.toFun ∘ Ψ.toHomeomorph := rfl
+
+/-- Inside the ball the pullback by `ψ₀ ∘ Ψ` is the pullback by `Ψ` of the pullback by `ψ₀`. -/
+theorem pull_compLayer (hn : 1 ≤ n) (ψ₀ : SphereGauge E n R) (Ψ : LayerDiffeo E n R)
+    (g : MetricField E) {z : E} (hz : ‖z‖ ≤ R) :
+    pull (ψ₀.compLayer Ψ).toFun g z = pull Ψ.toHomeomorph (pull ψ₀.toFun g) z := by
+  have hΨz : Ψ.toHomeomorph z ∈ ψ₀.source := ψ₀.closedBall_subset (by
+    simp only [Metric.mem_closedBall, dist_zero_right]; exact (Ψ.norm_le_iff z).2 hz)
+  have h0 : DifferentiableAt ℝ ψ₀.toFun (Ψ.toHomeomorph z) :=
+    (ψ₀.contDiffOn.contDiffAt (ψ₀.isOpen_source.mem_nhds hΨz)).differentiableAt (by
+      intro h; rw [h] at hn; exact absurd hn (by decide))
+  have h1 : DifferentiableAt ℝ Ψ.toHomeomorph z := Ψ.differentiable hn z
+  ext u w
+  simp [compLayer_toFun, fderiv_comp z h0 h1]
+
+end SphereGauge
 
 /-- **The nonlinear layer-stripping loop.** Suppose that for every radius `r ∈ (r₀, R]` and every
 metric `G` of the class `𝒢` agreeing with `g₁` on `r ≤ ‖z‖ ≤ R` there is a `C^n` diffeomorphism

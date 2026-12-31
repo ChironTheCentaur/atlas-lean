@@ -7,8 +7,10 @@ Authors: ChironTheCentaur
 module
 
 import MathlibExt.Analysis.Scattering.NonlinearLayerStripping3D
+import Mathlib
 
-open Set
+open Set Filter Topology
+open scoped ContDiff
 open MathlibExt.Analysis.Scattering.NonlinearLayerStripping3D
 
 /-! Axiom audits for `NonlinearLayerStripping3D` and the skeleton are run by the gate script
@@ -63,5 +65,163 @@ theorem nonuniform_depth_fails :
   · intro r hr; linarith [hr.1]
   · rintro ⟨Ψ, ⟨-, z, hz, hne⟩, hall⟩
     exact hne (hall z hz)
+
+/-! ## Controls: the end theorem may NOT require `Ψ = id` outside the ball (REVIEW_1722.md S1)
+
+`old_form_forces_sphere`: a map fixing `‖z‖ ≥ R` with `Ψ^* g₂ = g₁` on the shell forces
+`g₂ = g₁` on `S_R`. Equal boundary data do not give that, so the old conclusion is false.
+Two radial maps `φ` on `ℝ` (the 1-D slice of the reviewer's `ρ(‖z‖) z/‖z‖`), `R = 1`, with
+`g₁ := φ^* e` and `g₂ := e`, `e` Euclidean, so `g₁, g₂` are isometric by a map fixing `S_R`:
+* `φ₁ x = (x + x³)/2` (`ρ'(1) = 2`): the new conclusion holds (`Ψ = φ₁`), the old one fails
+  already at the sphere.
+* `φ₂ x = (5x − 2x³ + x⁵)/4` (`ρ'(1) = 1`, `ρ''(1) = 2`, so `g₁ = g₂` on `S_R`): the new conclusion
+  holds (`Ψ = φ₂`), the old one fails one derivative deeper (a smooth map fixing `‖z‖ ≥ 1` has
+  `(Ψ')²` flat at `1`, while `(φ₂')²` has slope `4` there). -/
+
+theorem old_form_forces_sphere {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {n : WithTop ℕ∞} (hn : 1 ≤ n) {r₀ R : ℝ} (hR : 0 < R) (hr : r₀ ≤ R) {g₁ g₂ : MetricField E}
+    (Ψ : LayerDiffeo E n R) (h : ∀ z ∈ shell r₀ R, pull Ψ.toHomeomorph g₂ z = g₁ z) {z : E}
+    (hz : ‖z‖ = R) : g₂ z = g₁ z := by
+  rw [← h z ⟨by rw [hz]; exact hr, hz.le⟩, LayerDiffeo.pull_eq hn hR Ψ g₂ hz.ge]
+
+/-- The Euclidean metric on `ℝ`. -/
+noncomputable def e : MetricField ℝ := fun _ => ContinuousLinearMap.mul ℝ ℝ
+
+/-- A smooth strictly increasing `f` fixing `±1` is a first gauge for `R = 1`. -/
+noncomputable def gaugeOfStrictMono (f : ℝ → ℝ) (hc : ContDiff ℝ ∞ f) (hm : StrictMono f)
+    (h1 : f 1 = 1) (hm1 : f (-1) = -1) : SphereGauge ℝ ∞ 1 where
+  toFun := f
+  source := univ
+  isOpen_source := isOpen_univ
+  closedBall_subset := subset_univ _
+  contDiffOn := hc.contDiffOn
+  injOn := hm.injective.injOn
+  fix_sphere := fun z hz => by
+    rw [Real.norm_eq_abs] at hz
+    rcases abs_eq zero_le_one |>.1 hz with h | h <;> rw [h] <;> assumption
+  image_closedBall := by
+    rw [Real.closedBall_eq_Icc, zero_sub, zero_add,
+      hc.continuous.continuousOn.image_Icc_of_monotoneOn (by norm_num) (hm.monotone.monotoneOn _),
+      h1, hm1]
+
+lemma pull_e_apply (f : ℝ → ℝ) {f' x : ℝ} (hf : HasDerivAt f f' x) :
+    pull f e x 1 1 = f' ^ 2 := by
+  simp [e, hf.hasFDerivAt.fderiv, sq]
+
+/-! ### Counterexample 1: `ρ'(1) = 2` -/
+
+noncomputable def φ₁ (x : ℝ) : ℝ := (x + x ^ 3) / 2
+
+lemma hasDerivAt_φ₁ (x : ℝ) : HasDerivAt φ₁ ((1 + 3 * x ^ 2) / 2) x := by
+  have := ((hasDerivAt_id x).add (hasDerivAt_pow 3 x)).div_const 2
+  convert this using 1
+  funext y; simp [φ₁]
+
+lemma strictMono_φ₁ : StrictMono φ₁ := by
+  intro a b hab
+  have h : 0 < 1 + a ^ 2 + a * b + b ^ 2 := by nlinarith [sq_nonneg (a + b)]
+  unfold φ₁; nlinarith [mul_pos (sub_pos.2 hab) h]
+
+noncomputable def gauge₁ : SphereGauge ℝ ∞ 1 :=
+  gaugeOfStrictMono φ₁ (by unfold φ₁; fun_prop) strictMono_φ₁ (by norm_num [φ₁])
+    (by norm_num [φ₁])
+
+theorem counterexample₁ :
+    (∃ Ψ : SphereGauge ℝ ∞ 1, ∀ z ∈ shell (0 : ℝ) 1, pull Ψ.toFun e z = pull φ₁ e z) ∧
+    ¬ ∃ Ψ : LayerDiffeo ℝ ∞ 1, ∀ z ∈ shell (0 : ℝ) 1, pull Ψ.toHomeomorph e z = pull φ₁ e z := by
+  refine ⟨⟨gauge₁, fun _ _ => rfl⟩, ?_⟩
+  rintro ⟨Ψ, h⟩
+  have h1 := old_form_forces_sphere (by exact_mod_cast (le_top : (1 : ℕ∞) ≤ ⊤)) one_pos zero_le_one Ψ h (z := 1) (by simp)
+  have h2 := congrArg (fun B : ℝ →L[ℝ] ℝ →L[ℝ] ℝ => B 1 1) h1
+  have h3 : pull φ₁ e 1 1 1 = 4 := by rw [pull_e_apply φ₁ (hasDerivAt_φ₁ 1)]; norm_num
+  simp only [h3] at h2
+  norm_num [e] at h2
+
+/-! ### Counterexample 2: `ρ'(1) = 1`, `ρ''(1) = 2` -/
+
+noncomputable def φ₂ (x : ℝ) : ℝ := (5 * x - 2 * x ^ 3 + x ^ 5) / 4
+
+noncomputable def φ₂' (x : ℝ) : ℝ := (5 - 6 * x ^ 2 + 5 * x ^ 4) / 4
+
+lemma hasDerivAt_φ₂ (x : ℝ) : HasDerivAt φ₂ (φ₂' x) x := by
+  have := ((((hasDerivAt_id x).const_mul 5).sub ((hasDerivAt_pow 3 x).const_mul 2)).add
+    (hasDerivAt_pow 5 x)).div_const 4
+  convert this using 1
+  · funext y; simp [φ₂]
+  · simp [φ₂']; ring
+
+lemma hasDerivAt_φ₂' (x : ℝ) : HasDerivAt φ₂' ((-12 * x + 20 * x ^ 3) / 4) x := by
+  have := ((((hasDerivAt_pow 2 x).const_mul 6).const_sub 5).add
+    ((hasDerivAt_pow 4 x).const_mul 5)).div_const 4
+  convert this using 1
+  funext y; simp [φ₂']; ring
+
+lemma strictMono_φ₂ : StrictMono φ₂ :=
+  strictMono_of_deriv_pos fun x => by
+    rw [(hasDerivAt_φ₂ x).deriv]; unfold φ₂'; nlinarith [sq_nonneg (x ^ 2 - 3 / 5)]
+
+noncomputable def gauge₂ : SphereGauge ℝ ∞ 1 :=
+  gaugeOfStrictMono φ₂ (by unfold φ₂; fun_prop) strictMono_φ₂ (by norm_num [φ₂])
+    (by norm_num [φ₂])
+
+/-- A smooth map fixing `‖z‖ ≥ 1` has `(Ψ')²` with slope `0` at `1`. -/
+lemma flat_of_fix (Ψ : LayerDiffeo ℝ ∞ 1) :
+    HasDerivAt (fun x => deriv Ψ.toHomeomorph x ^ 2) 0 1 := by
+  set d := deriv Ψ.toHomeomorph
+  have hd : ContDiff ℝ ∞ d := (contDiff_infty_iff_deriv.1 Ψ.contDiff).2
+  have hd' : Continuous (deriv d) := hd.continuous_deriv (by exact_mod_cast (le_top : (1 : ℕ∞) ≤ ⊤))
+  have hev : ∀ y : ℝ, 1 < y → d =ᶠ[𝓝 y] fun _ => 1 := fun y hy => by
+    filter_upwards [lt_mem_nhds hy] with w hw
+    have h : (Ψ.toHomeomorph : ℝ → ℝ) =ᶠ[𝓝 w] id := by
+      filter_upwards [lt_mem_nhds hw] with v hv
+      exact Ψ.fix v (by rw [Real.norm_eq_abs, abs_of_pos (by linarith)]; exact hv.le)
+    simp [d, h.deriv_eq]
+  have hzero : deriv d 1 = 0 := by
+    have hlim : Tendsto (deriv d) (𝓝[>] 1) (𝓝 (deriv d 1)) :=
+      (hd'.tendsto 1).mono_left nhdsWithin_le_nhds
+    refine tendsto_nhds_unique hlim (tendsto_const_nhds.congr' ?_)
+    filter_upwards [self_mem_nhdsWithin] with y hy
+    rw [(hev y hy).deriv_eq, deriv_const]
+  have hd1 : d 1 = 1 := by
+    have : ContinuousAt d 1 := hd.continuous.continuousAt
+    refine tendsto_nhds_unique (this.tendsto.mono_left nhdsWithin_le_nhds :
+      Tendsto d (𝓝[>] 1) _) (tendsto_const_nhds.congr' ?_)
+    filter_upwards [self_mem_nhdsWithin] with y hy
+    exact ((hev y hy).eq_of_nhds).symm
+  have := ((hd.differentiable (by simp) 1).hasDerivAt.pow 2)
+  convert this using 1
+  simp [hzero]
+
+theorem counterexample₂ :
+    (∃ Ψ : SphereGauge ℝ ∞ 1, ∀ z ∈ shell (1 / 2 : ℝ) 1, pull Ψ.toFun e z = pull φ₂ e z) ∧
+    (∀ z : ℝ, ‖z‖ = 1 → e z = pull φ₂ e z) ∧
+    ¬ ∃ Ψ : LayerDiffeo ℝ ∞ 1,
+      ∀ z ∈ shell (1 / 2 : ℝ) 1, pull Ψ.toHomeomorph e z = pull φ₂ e z := by
+  refine ⟨⟨gauge₂, fun _ _ => rfl⟩, fun z hz => ?_, ?_⟩
+  · rw [Real.norm_eq_abs] at hz
+    ext
+    have hφ : fderiv ℝ φ₂ z = ContinuousLinearMap.id ℝ ℝ := by
+      rw [(hasDerivAt_φ₂ z).hasFDerivAt.fderiv]
+      rcases abs_eq zero_le_one |>.1 hz with h | h <;> ext <;> simp [h, φ₂'] <;> norm_num
+    simp [e, hφ]
+  · rintro ⟨Ψ, h⟩
+    -- slopes at `1` within `[1/2, 1]` of `(Ψ')²` and of `(φ₂')²`
+    have hA := (flat_of_fix Ψ).hasDerivWithinAt (s := Icc (1 / 2 : ℝ) 1)
+    have hB : HasDerivWithinAt (fun x => φ₂' x ^ 2) 4 (Icc (1 / 2 : ℝ) 1) 1 := by
+      have := ((hasDerivAt_φ₂' 1).pow 2).hasDerivWithinAt (s := Icc (1 / 2 : ℝ) 1)
+      convert this using 1; norm_num [φ₂']
+    have heq : ∀ x ∈ Icc (1 / 2 : ℝ) 1, deriv Ψ.toHomeomorph x ^ 2 = φ₂' x ^ 2 := by
+      intro x hx
+      have hx' : x ∈ shell (1 / 2 : ℝ) 1 := by
+        simp only [shell, mem_ofPred_eq, Real.norm_eq_abs, abs_of_pos (by linarith [hx.1] : 0 < x)]
+        exact hx
+      have h1 := congrArg (fun B : ℝ →L[ℝ] ℝ →L[ℝ] ℝ => B 1 1) (h x hx')
+      have hΨ := ((Ψ.differentiable (by exact_mod_cast (le_top : (1 : ℕ∞) ≤ ⊤))) x).hasDerivAt
+      rw [pull_e_apply _ hΨ, pull_e_apply φ₂ (hasDerivAt_φ₂ x)] at h1
+      exact h1
+    have hA' := hA.congr_of_mem (fun x hx => (heq x hx).symm) ⟨by norm_num, le_rfl⟩
+    have := (uniqueDiffOn_Icc (by norm_num : (1 / 2 : ℝ) < 1) 1 ⟨by norm_num, le_rfl⟩).eq_deriv _
+      hA' hB
+    norm_num at this
 
 end MathlibExtTest.NonlinearLayerStripping3D
