@@ -311,8 +311,8 @@ example : ¬ TensorLensCapCoercivity euclid3D (fun _ _ _ => 0) (1 / 2) 1
 
 /-- In the same cap every hypothesis of the reduction but the gauged estimate is met. -/
 example (hco : GaugedTensorLensCapCoercivity euclid3D (fun _ _ _ => 0) (1 / 2) 1
-      (EuclideanSpace.single 0 1) 1 1 (1 / 4)) {F : TField} (hFm : Measurable F) {m : ℝ}
-    (hFb : ∀ z i j, |F z i j| ≤ m)
+      (EuclideanSpace.single 0 1) 1 1 (1 / 4)) {F : TField} (hFm : Measurable F)
+    (hFs : IsSymmTField F) {m : ℝ} (hFb : ∀ z i j, |F z i j| ≤ m)
     (hF0 : ∀ z ∉ lensCap (EuclideanSpace.single 0 1) 1 1 (1 / 4), F z = 0)
     (hsol : IsCapSolenoidal euclid3D 1 (EuclideanSpace.single 0 1) 1 1 (1 / 4) F)
     (hI : ∀ (γ γ' γ'' : ℝ → E3) (a b s : ℝ), a < b →
@@ -322,7 +322,7 @@ example (hco : GaugedTensorLensCapCoercivity euclid3D (fun _ _ _ => 0) (1 / 2) 1
         (γ' s) → ∫ t in a..b, quad (F (γ t)) (γ' t) = 0) :
     ∀ i j, ∀ᵐ z, 0 < capDepth (EuclideanSpace.single 0 1) 1 1 (1 / 4) z → F z i j = 0 :=
   tensorLensCapInjectivity_of_coercivity one_pos one_pos le_rfl (flat_bounds' _ _) zero_le_one
-    (by simp) le_rfl (by norm_num) (by norm_num) hco hFm hFb hF0 hsol hI
+    (by simp) le_rfl (by norm_num) (by norm_num) hco hFm hFs hFb hF0 hsol hI
 
 /-- The gauged hypothesis is implied by the ungauged one, so it is the weaker of the two. -/
 example {g : Form3D} {Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {r₀ R : ℝ} {x₀ : E3} {d r η : ℝ}
@@ -333,3 +333,80 @@ example {g : Form3D} {Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {r₀ R : ℝ}
 /-- `quad` is the quadratic form of the array: the identity gives `‖a‖²` on a coordinate vector. -/
 example : quad (fun i j => if i = j then 1 else 0) (ee 1) = 1 := by
   simp [quad]
+
+/-! ## Planted control for the symmetry condition
+
+Without `IsSymmTField` both estimates would be asked for the constant skew array `skewA` on the
+cap. It is a nonzero field in the class of `GaugedTensorLensCapCoercivity` minus the symmetry
+condition, and the right side of the estimate is `0` for it: `quad` of it is `0`, so its chord
+integrals and its form vanish, and it is cap-solenoidal. Pairing it with `skewA · ψ` for a bump
+`ψ` in the cap makes the left side positive. The symmetry condition excludes it. -/
+
+/-- A skew array: `1` at `(0, 1)`, `-1` at `(1, 0)`, `0` elsewhere. -/
+def skewA : Fin 3 → Fin 3 → ℝ := fun i j =>
+  if i = 0 ∧ j = 1 then 1 else if i = 1 ∧ j = 0 then -1 else 0
+
+/-- `skewA` on the flat test cap. -/
+noncomputable def skewCap : TField :=
+  (lensCap (EuclideanSpace.single 0 1) 1 1 (1 / 4)).indicator fun _ => skewA
+
+theorem quad_skewCap (z v : E3) : quad (skewCap z) v = 0 := by
+  by_cases hz : z ∈ lensCap (EuclideanSpace.single 0 1) 1 1 (1 / 4)
+  · simp only [skewCap, indicator_of_mem hz, quad, skewA, Fin.sum_univ_three]
+    norm_num
+    ring
+  · rw [skewCap, indicator_of_notMem hz]
+    simp [quad]
+
+theorem tensorChordIntegral_skewCap (z v : E3) :
+    tensorChordIntegral euclid3D (fun _ _ _ => 0) (1 / 2) 1 skewCap z v = 0 := by
+  unfold tensorChordIntegral
+  split_ifs with h
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, hI⟩ := h.choose_spec
+    simp only [quad_skewCap, intervalIntegral.integral_zero] at hI
+    exact hI
+  · rfl
+
+theorem tensorCapForm_skewCap (W : ℝ → E3 → Dir → ℝ) (h : ℝ) :
+    tensorCapForm euclid3D (fun _ _ _ => 0) (1 / 2) 1 (EuclideanSpace.single 0 1) 1 1 (1 / 4) W h
+      skewCap = 0 := by
+  simp [tensorCapForm, quad_skewCap]
+
+theorem isCapSolenoidal_skewCap :
+    IsCapSolenoidal euclid3D 1 (EuclideanSpace.single 0 1) 1 1 (1 / 4) skewCap := by
+  intro u _ _ hsub
+  have hint : ∀ x, u x ≠ 0 → x ∈ Metric.ball (0 : E3) 1 := fun x hx => by
+    have h1 := hsub (subset_tsupport _ (Function.mem_support.2 hx))
+    have h2 : interior (lensCap (EuclideanSpace.single 0 1) 1 1 (1 / 4)) ⊆
+        interior (Metric.closedBall (0 : E3) 1) :=
+      interior_mono fun z hz => mem_closedBall_zero_iff.2 hz.1
+    rw [interior_closedBall _ one_ne_zero] at h2
+    exact h2 h1
+  have hs := lieField_symm one_pos (flat_bounds' (1 / 2) 1) hint
+  have : ∀ z, ∑ i, ∑ j, skewCap z i j * lieField euclid3D 1 u z i j = 0 := fun z => by
+    by_cases hz : z ∈ lensCap (EuclideanSpace.single 0 1) 1 1 (1 / 4)
+    · simp only [skewCap, indicator_of_mem hz, skewA, Fin.sum_univ_three]
+      norm_num
+      rw [hs z 0 1]
+      ring
+    · rw [skewCap, indicator_of_notMem hz]
+      simp
+  simp [this]
+
+/-- `skewCap` is not symmetric, so `IsSymmTField` is what excludes it. -/
+theorem not_isSymmTField_skewCap : ¬ IsSymmTField skewCap := by
+  intro h
+  have hx : ‖(EuclideanSpace.single 0 1 : E3)‖ = 1 := by simp
+  have hmem : (EuclideanSpace.single 0 1 : E3) ∈ lensCap (EuclideanSpace.single 0 1) 1 1 (1 / 4) :=
+    ball_subset_lensCap zero_le_one hx (Metric.mem_ball_self (by norm_num)) hx.le
+  have := h (EuclideanSpace.single 0 1) 0 1
+  simp only [skewCap, indicator_of_mem hmem, skewA] at this
+  norm_num at this
+
+/--
+info: 'MathlibExt.Analysis.Scattering.TensorLensCapCarlemanInjectivity3D.lieField_symm' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms lieField_symm

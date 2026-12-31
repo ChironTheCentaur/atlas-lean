@@ -36,9 +36,17 @@ functions on a lens cap to one coercivity estimate, `LensCapCoercivity`. This fi
   inside `S_R`, then `TensorLensCapCoercivity` fails. The twin applies it to #1541's flat test cap.
 * `abs_tensorCapForm_le`: #1541's `O(1)` bound on the lower layer, for tensor fields.
 * `tensorLensCapInjectivity_of_coercivity` (P2 headline): under `GaugedTensorLensCapCoercivity`,
-  a bounded measurable field `F` that vanishes off the cap, is solenoidal in the cap
+  a bounded measurable symmetric field `F` that vanishes off the cap, is solenoidal in the cap
   (`IsCapSolenoidal`), and has zero integrals over the chords of the admissible cone has every
   component equal to `0` almost everywhere on `{D > 0}`.
+
+## Symmetric fields
+
+Every estimate here is asked only for symmetric fields (`IsSymmTField`). An earlier version of
+this file left that condition out, which a review found: then a constant skew array on the cap
+has `quad = 0`, hence zero chord integrals and zero form, and zero Frobenius product with every
+`lieField`, so both estimates failed for every metric for that trivial reason. P1 refutes the
+estimate on symmetric fields, since `lieField` is symmetric (`lieField_symm`).
 
 ## The gauge and the weight
 
@@ -98,6 +106,11 @@ abbrev TField : Type := E3 → Fin 3 → Fin 3 → ℝ
 /-- `A(a, a) = ∑ᵢⱼ Aᵢⱼ aᵢ aⱼ`. -/
 def quad (A : Fin 3 → Fin 3 → ℝ) (a : E3) : ℝ := ∑ i, ∑ j, A i j * a i * a j
 
+/-- `F` is a field of symmetric arrays. The estimates below are asked only for such fields: a
+constant skew array has `quad = 0`, so all its chord integrals vanish, and its Frobenius product
+with every symmetric field is `0`, so without this condition they fail for a trivial reason. -/
+def IsSymmTField (F : TField) : Prop := ∀ z i j, F z i j = F z j i
+
 /-- The `i`-th coordinate vector of `E3`. -/
 abbrev ee (i : Fin 3) : E3 := EuclideanSpace.single i 1
 
@@ -124,15 +137,16 @@ def tensorCapForm (g : Form3D) (Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ) (r�
     ∫ w : Dir, W h z w * quad (F z) (launch g z w) *
       tensorChordIntegral g Dg r₀ R F z (launch g z w) ∂(volume : Measure E3).toSphere
 
-/-- **The tensor version of #1541's `LensCapCoercivity`**, for all bounded measurable tensor
-fields in the cap, tested against matrix fields `φ` of smooth compactly supported functions. -/
+/-- **The tensor version of #1541's `LensCapCoercivity`**, for all bounded measurable symmetric
+tensor fields in the cap, tested against matrix fields `φ` of smooth compactly supported
+functions. -/
 def TensorLensCapCoercivity (g : Form3D) (Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ) (r₀ R : ℝ)
     (x₀ : E3) (d r η : ℝ) : Prop :=
   ∃ (S B h₀ c : ℝ) (k : ℕ) (W : ℝ → E3 → Dir → ℝ), 0 < h₀ ∧ 0 < c ∧
     (∀ h z w, |W h z w| ≤ B) ∧
     (∀ h ∈ Ioo 0 h₀, ∀ z ∈ lensCap x₀ d r η, ∀ w, W h z w ≠ 0 →
       inner ℝ (z + d • x₀) (launch g z w) ^ 2 ≤ S ^ 2 * h) ∧
-    ∀ h ∈ Ioo 0 h₀, ∀ F : TField, Measurable F → (∃ m, ∀ z i j, |F z i j| ≤ m) →
+    ∀ h ∈ Ioo 0 h₀, ∀ F : TField, Measurable F → IsSymmTField F → (∃ m, ∀ z i j, |F z i j| ≤ m) →
       (∀ z ∉ lensCap x₀ d r η, F z = 0) → ∀ φ : Fin 3 → Fin 3 → E3 → ℝ,
         (∀ i j, ContDiff ℝ ∞ (φ i j)) → (∀ i j, HasCompactSupport (φ i j)) →
         c * h ^ k * (∫ z, Real.exp (capDepth x₀ d r η z / h) * ∑ i, ∑ j, F z i j * φ i j z) ^ 2 ≤
@@ -433,6 +447,19 @@ theorem lieField_eq_zero_of_notMem {x : E3} (hx : x ∉ tsupport u) : lieField g
   funext i j
   simp [lieField, Set.piecewise, hu0, hD0]
 
+/-- `½ L_u g` is symmetric, for `u` vanishing outside the open ball. -/
+theorem lieField_symm (hR : 0 < R) (hg : CollarMetricBounds g Dg r₀ R c₀ C M)
+    (hint : ∀ x, u x ≠ 0 → x ∈ ball (0 : E3) R) : IsSymmTField (lieField g R u) := by
+  intro x i j
+  by_cases hx : x ∈ closedBall (0 : E3) R
+  · simp only [lieField, Set.piecewise, hx, ite_true, fderiv_g_eq hg hx (hint x),
+      dg_symm hR hg hx (ee i) (ee j)]
+    ring
+  · have hu0 : u x = 0 := by
+      by_contra h0
+      exact hx (ball_subset_closedBall (hint x h0))
+    simp [lieField, Set.piecewise, hx, hu0]
+
 /-- On the shell, `|g(a, b)| ≤ (C / 2)(‖a‖² + ‖b‖²)`, by polarization. -/
 theorem abs_g_le (hg : CollarMetricBounds g Dg r₀ R c₀ C M) (hc₀ : 0 ≤ c₀) (hC : 0 ≤ C) {x : E3}
     (hx : x ∈ outerShell3D r₀ R) (a b : E3) : |g x a b| ≤ C / 2 * (‖a‖ ^ 2 + ‖b‖ ^ 2) := by
@@ -616,7 +643,7 @@ theorem not_tensorLensCapCoercivity (hR : 0 < R) (hg : CollarMetricBounds g Dg r
     exact (measure_ball_pos volume x₁ hr₂0).trans_le (measure_mono hfsupp)
   -- the coercivity estimate says the pairing is `0`
   have hh : h₀ / 2 ∈ Ioo 0 h₀ := ⟨by positivity, by linarith⟩
-  have key := hcoer (h₀ / 2) hh F hmeas ⟨_, hbd⟩ hzero φ hφs hφc
+  have key := hcoer (h₀ / 2) hh F hmeas (lieField_symm hR hg hint) ⟨_, hbd⟩ hzero φ hφs hφc
   rw [hF_def, tensorCapForm_lie_eq_zero hR hg hu1 hint (hF_def ▸ hmeas) hbd, mul_zero] at key
   have : 0 < c * (h₀ / 2) ^ k * (∫ z, f z) ^ 2 := by positivity
   exact absurd key (not_le.2 this)
@@ -641,7 +668,7 @@ def GaugedTensorLensCapCoercivity (g : Form3D) (Dg : E3 → E3 → E3 → E3 →
     (∀ h z w, |W h z w| ≤ B) ∧
     (∀ h ∈ Ioo 0 h₀, ∀ z ∈ lensCap x₀ d r η, ∀ w, W h z w ≠ 0 →
       inner ℝ (z + d • x₀) (launch g z w) ^ 2 ≤ S ^ 2 * h) ∧
-    ∀ h ∈ Ioo 0 h₀, ∀ F : TField, Measurable F → (∃ m, ∀ z i j, |F z i j| ≤ m) →
+    ∀ h ∈ Ioo 0 h₀, ∀ F : TField, Measurable F → IsSymmTField F → (∃ m, ∀ z i j, |F z i j| ≤ m) →
       (∀ z ∉ lensCap x₀ d r η, F z = 0) → IsCapSolenoidal g R x₀ d r η F →
       ∀ φ : Fin 3 → Fin 3 → E3 → ℝ,
         (∀ i j, ContDiff ℝ ∞ (φ i j)) → (∀ i j, HasCompactSupport (φ i j)) →
@@ -656,7 +683,7 @@ theorem gauged_of_tensorLensCapCoercivity {g : Form3D} {Dg : E3 → E3 → E3 �
     GaugedTensorLensCapCoercivity g Dg r₀ R x₀ d r η := by
   obtain ⟨S, B, h₀, c, k, W, h1, h2, h3, h4, h5⟩ := h
   exact ⟨S, B, h₀, c, k, W, h1, h2, h3, h4,
-    fun h hh F hm hb hz _ φ hφ hφc => h5 h hh F hm hb hz φ hφ hφc⟩
+    fun h hh F hm hs hb hz _ φ hφ hφc => h5 h hh F hm hs hb hz φ hφ hφc⟩
 
 section Layer
 
@@ -808,8 +835,8 @@ theorem tensorLensCapInjectivity_of_coercivity (hc₀ : 0 < c₀) (hC : 0 < C) (
     (hg : CollarMetricBounds g Dg r₀ R c₀ C M) (hd : 0 ≤ d) (hx : ‖x₀‖ = r) (hrR : r ≤ R)
     (hη : η ≤ r - r₀) (hconv : 3 / (2 * c₀) * M * ((1 + d) * R) < 1)
     (hco : GaugedTensorLensCapCoercivity g Dg r₀ R x₀ d r η) {F : TField} (hFm : Measurable F)
-    {m : ℝ} (hFb : ∀ z i j, |F z i j| ≤ m) (hF0 : ∀ z ∉ lensCap x₀ d r η, F z = 0)
-    (hsol : IsCapSolenoidal g R x₀ d r η F)
+    (hFs : IsSymmTField F) {m : ℝ} (hFb : ∀ z i j, |F z i j| ≤ m)
+    (hF0 : ∀ z ∉ lensCap x₀ d r η, F z = 0) (hsol : IsCapSolenoidal g R x₀ d r η F)
     (hI : ∀ (γ γ' γ'' : ℝ → E3) (a b s : ℝ), a < b → ShellGeodesicOn g Dg γ γ' γ'' r₀ R a b →
       ‖γ a‖ = R → ‖γ b‖ = R → s ∈ Icc a b → γ s ∈ lensCap x₀ d r η →
       InCapCone x₀ d r η (convexConst c₀ C M ((1 + d) * R)) (γ s) (γ' s) →
@@ -861,7 +888,7 @@ theorem tensorLensCapInjectivity_of_coercivity (hc₀ : 0 < c₀) (hC : 0 < C) (
           by_cases hij : i = a ∧ j = b
           · simp only [hφ, hij, and_self, ite_true]; exact hψs.mul_left
           · simp only [hφ, hij, ite_false]; exact HasCompactSupport.zero
-        have h2 := hco h hh F hFm ⟨m, hFb⟩ hF0 hsol φ hφs hφc
+        have h2 := hco h hh F hFm hFs ⟨m, hFb⟩ hF0 hsol φ hφs hφc
         have hpair : ∀ z, Real.exp (capDepth x₀ d r η z / h) * ∑ i, ∑ j, F z i j * φ i j z =
             ψ z • Fa z := fun z => by
           have hs : ∑ i, ∑ j, F z i j * φ i j z = F z a b * e z := by
