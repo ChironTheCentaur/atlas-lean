@@ -119,8 +119,8 @@ for (r, s, suf, q) in pairs:
     else:
         Lr = 'boundOf %s.tab.ps %s.upP (%d, %d)' % (mod, mod, r, s)
     if suf == '_q':
-        cap = '(%s : ℝ) 0 0' % ('585009 / 1000000')
-        capT = '(585009 / 1000000 : ℝ) 0 0'
+        cap = '(%s : ℝ) 0 0' % ('%s / %s' % (cl[0][1], cl[0][2]))
+        capT = '(%s / %s : ℝ) 0 0' % (cl[0][1], cl[0][2])
     else:
         capT = '(bC %d %d) (%s %d %d) (%s %d %d)' % (r, s, wN, r, s, wN, s, r)
     L.append('''theorem pb_%s : Charts.PairBound (S.h %d) (S.h %d) %s
@@ -136,7 +136,7 @@ for (r, s, suf, q) in pairs:
        ('have hc : ((S.pairTuples 0 (S.cls 24)).card : ℝ) = 24 := by\n      have h24 : S.cls 24 = 1 := by decide\n      have e := sum_pairTuples_pole S 24 0 (by rw [h24]; decide)\n        (fun j hj => T2d.poleCls_one (hj.trans h24)) (fun _ _ => (1 : ℝ))\n      rw [Finset.sum_filter] at e\n      have e2 : ((S.pairTuples 0 (S.cls 24)).card : ℝ) = ncl S.cls 0 := by\n        rw [ncl, ← e]; simp\n      rw [e2, hn 0]; norm_num [%s.tab]\n    rw [hc]' % mod if suf == '_k' else '')))
     if suf == '_q':
         L.append('''  rw [eL]
-  convert e0 using 3 <;> norm_num
+  convert e0 using 1 <;> norm_num
 ''')
     else:
         L.append('''  rw [eL]
