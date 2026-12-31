@@ -3,7 +3,9 @@ Copyright (c) 2026 ATLAS Formalization Project. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: ATLAS Formalization Project
 -/
-import MathlibExt.Analysis.Scattering.ThinCapUnchartLip3D
+module
+
+public import MathlibExt.Analysis.Scattering.ThinCapUnchartLip3D
 
 /-!
 # Tests for `ThinCapUnchartLip3D` (`BR-13`, piece `A4`)
