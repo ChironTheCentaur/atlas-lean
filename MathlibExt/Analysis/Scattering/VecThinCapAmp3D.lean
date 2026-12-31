@@ -7,6 +7,7 @@ module
 
 public import MathlibExt.Analysis.Scattering.VecThinCapDefs3D
 public import MathlibExt.Analysis.Scattering.ConformalNormalizedWeightAmp3D
+public import MathlibExt.Analysis.Scattering.VecThinCapHybrid3D
 
 /-!
 # Amplitude bounds for the curved vector thin-cap line from blown-up chord maps (`V1-iii`)
@@ -58,6 +59,12 @@ open MathlibExt.Analysis.Scattering.VecLensCapCarlemanInjectivity3D
 open MathlibExt.Analysis.Scattering.ThinCapDefs3D
 open MathlibExt.Analysis.Scattering.ConformalNormalizedWeightAmp3D
 open MathlibExt.Analysis.Scattering.VecThinCapDefs3D
+open MathlibExt.Analysis.Scattering.VecThinCapHybrid3D
+open MathlibExt.Analysis.ODE.FlowContDiffDependence
+open MathlibExt.Analysis.Scattering.CurvedGrazingGeodesicExistencePicard3D
+open MathlibExt.Analysis.Scattering.TwoSidedGrazingFlowRegularity3D
+open MathlibExt.Analysis.Scattering.GeodesicFlowC2Dependence3D
+open MathlibExt.Analysis.Scattering.GeodesicExpMapKernelSplit3D
 
 noncomputable section
 
@@ -320,5 +327,78 @@ theorem ampBounds_of_launch {Ψ : L3 → ℝ} {V : Set L3} {Kv : Set E3} {x₁ :
           (norm_add_le _ _).trans (by gcongr; exact norm_add_le _ _)
       _ ≤ C₁' + C₂' * Cτ * Cω + C₁' * Cτ := by gcongr
       _ ≤ Ct := by linarith
+
+/-! ## Homogeneity of a geodesic family
+
+Launching with velocity `μ u` runs the geodesic of `u` at speed `μ`. -/
+
+section Scale
+
+variable {g : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ} {C S P : Set (E3 × E3)} {δ T : ℝ}
+  {φ : E3 × E3 → ℝ → E3 × E3}
+
+/-- The geodesic field is Lipschitz on every closed ball, for a family on all of `E3`. -/
+theorem exists_lipschitz_geodesicField_ball (hF : IsGeodesicFamily g univ C S δ T φ P) (B : ℝ) :
+    ∃ Lf : NNReal, LipschitzOnWith Lf (geodesicField g (metricDeriv g))
+      (closedBall (0 : E3 × E3) B) := by
+  have hc := contDiffOn_geodesicField isOpen_univ hF.contDiffOn_g hF.coercive
+  rw [univ_prod_univ] at hc
+  obtain ⟨Lf, M, M2, h⟩ := exists_isC2FieldOn_of_contDiffOn isOpen_univ hc
+    (isCompact_closedBall (0 : E3 × E3) (B + 1)) (subset_univ _) one_pos
+    (S := closedBall (0 : E3 × E3) B) fun x hx => by
+      refine closedBall_subset_closedBall' ?_
+      rw [mem_closedBall] at hx; linarith
+  exact ⟨Lf, h.c1.lip⟩
+
+/-- **Homogeneity.** For launches `(x, u)` and `(x, μ u)` of the family with `0 ≤ μ ≤ 1`,
+`φ (x, μ u) s = (γ (μ s), μ γ' (μ s))` on `[0, 1]`, where `(γ, γ') = φ (x, u)`. -/
+theorem IsGeodesicFamily.scale (hF : IsGeodesicFamily g univ C S δ T φ P) {x u : E3} {μ : ℝ}
+    (hμ0 : 0 ≤ μ) (hμ1 : μ ≤ 1) (hq : (x, u) ∈ P) (hq' : (x, μ • u) ∈ P) {s : ℝ}
+    (hs : s ∈ Icc (0 : ℝ) 1) :
+    φ (x, μ • u) s = ((φ (x, u) (μ * s)).1, μ • (φ (x, u) (μ * s)).2) := by
+  set β : ℝ → E3 × E3 := fun s => ((φ (x, u) (μ * s)).1, μ • (φ (x, u) (μ * s)).2)
+  have hIcc : ∀ s ∈ Icc (0 : ℝ) 1, μ * s ∈ Ioo (-T) T := fun s hs =>
+    hF.Icc_subset ⟨mul_nonneg hμ0 hs.1, by nlinarith [hs.1, hs.2]⟩
+  have hβd : ∀ s ∈ Icc (0 : ℝ) 1, HasDerivAt β (geodesicField g (metricDeriv g) (β s)) s := by
+    intro s hs
+    have hm : HasDerivAt (fun s : ℝ => μ * s) μ s := by
+      simpa using (hasDerivAt_id s).const_mul μ
+    have h1 : HasDerivAt (fun s => φ (x, u) (μ * s))
+        (μ • geodesicField g (metricDeriv g) (φ (x, u) (μ * s))) s :=
+      (hF.deriv _ hq (μ * s) (hIcc s hs)).scomp s hm
+    have h2 : HasDerivAt β (((ContinuousLinearMap.fst ℝ E3 E3).prod
+        (μ • ContinuousLinearMap.snd ℝ E3 E3)) (μ • geodesicField g (metricDeriv g)
+          (φ (x, u) (μ * s)))) s :=
+      ((ContinuousLinearMap.fst ℝ E3 E3).prod (μ • ContinuousLinearMap.snd ℝ E3 E3)).hasFDerivAt
+        |>.comp_hasDerivAt s h1 |>.congr_of_eventuallyEq (Eventually.of_forall fun _ => rfl)
+    refine h2.congr_deriv ?_
+    simp only [geodesicField, β, ContinuousLinearMap.prod_apply, ContinuousLinearMap.coe_fst',
+      ContinuousLinearMap.smul_apply, ContinuousLinearMap.coe_snd', Prod.smul_mk,
+      christoffel_smul (hF.coercive _ (mem_univ _)), smul_smul]
+    congr 1
+    ring_nf
+  have hαd : ∀ s ∈ Icc (0 : ℝ) 1, HasDerivAt (φ (x, μ • u))
+      (geodesicField g (metricDeriv g) (φ (x, μ • u) s)) s := fun s hs =>
+    hF.deriv _ hq' s (hF.Icc_subset hs)
+  have hαc : ContinuousOn (φ (x, μ • u)) (Icc 0 1) := fun s hs =>
+    (hαd s hs).continuousAt.continuousWithinAt
+  have hβc : ContinuousOn β (Icc 0 1) := fun s hs => (hβd s hs).continuousAt.continuousWithinAt
+  obtain ⟨B₁, hB₁⟩ := isCompact_Icc.exists_bound_of_continuousOn hαc
+  obtain ⟨B₂, hB₂⟩ := isCompact_Icc.exists_bound_of_continuousOn hβc
+  obtain ⟨Lf, hL⟩ := exists_lipschitz_geodesicField_ball hF (max B₁ B₂)
+  have hmem : ∀ {f : ℝ → E3 × E3} {B : ℝ}, (∀ s ∈ Icc (0 : ℝ) 1, ‖f s‖ ≤ B) → B ≤ max B₁ B₂ →
+      ∀ s ∈ Ico (0 : ℝ) 1, f s ∈ closedBall (0 : E3 × E3) (max B₁ B₂) := fun hf hB s hs => by
+    rw [mem_closedBall, dist_zero_right]
+    exact (hf s (Ico_subset_Icc_self hs)).trans hB
+  have h0 : φ (x, μ • u) 0 = β 0 := by
+    simp only [β, mul_zero, hF.init _ hq, hF.init _ hq']
+  exact ODE_solution_unique_of_mem_Icc_right (v := fun _ => geodesicField g (metricDeriv g))
+    (s := fun _ => closedBall (0 : E3 × E3) (max B₁ B₂)) (fun _ _ => hL) hαc
+    (fun s hs => (hαd s (Ico_subset_Icc_self hs)).hasDerivWithinAt)
+    (hmem hB₁ (le_max_left _ _)) hβc
+    (fun s hs => (hβd s (Ico_subset_Icc_self hs)).hasDerivWithinAt)
+    (hmem hB₂ (le_max_right _ _)) h0 hs
+
+end Scale
 
 end MathlibExt.Analysis.Scattering.VecThinCapAmp3D
