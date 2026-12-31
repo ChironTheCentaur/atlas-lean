@@ -365,4 +365,71 @@ theorem level_along_segment {φ φ' φ'' : ℝ → ℝ} {s L t₀ Ca : ℝ} (hs 
       linarith [hd σ (Ioo_subset_Icc_self hσ)]
   exact fun σ hσ => ⟨hd σ hσ, hmono ⟨le_rfl, hL.le⟩ hσ hσ.1⟩
 
+/-! ## 2d: bounds on the frame components -/
+
+section Bounds
+
+open MathlibExt.Analysis.Scattering.ScatTensorDefs3D
+
+theorem norm_unsym_le (u : Sym6) (i j : Fin 3) : ‖unsym u i j‖ ≤ ‖u‖ := by
+  have h2 : (1 : ℝ) ≤ √2 := by rw [Real.one_le_sqrt]; norm_num
+  have hk : ∀ k, ‖u k‖ ≤ ‖u‖ := fun k => PiLp.norm_apply_le u k
+  have hd : ∀ k, ‖u k / ((√2 : ℝ) : ℂ)‖ ≤ ‖u‖ := fun k => by
+    rw [norm_div, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
+    exact (div_le_self (norm_nonneg _) h2).trans (hk k)
+  have hd' : ∀ k, ‖u k‖ / |√2| ≤ ‖u‖ := fun k => by
+    rw [abs_of_nonneg (Real.sqrt_nonneg _)]
+    exact (div_le_self (norm_nonneg _) h2).trans (hk k)
+  fin_cases i <;> fin_cases j <;> simp [unsym, hk, hd']
+
+/-- `|u(d, d)| ≤ 9 ‖u‖` for frame components `|d_i| ≤ 1`. -/
+theorem norm_contr_le (u : Sym6) {d : Fin 3 → ℝ} (hd : ∀ i, |d i| ≤ 1) :
+    ‖contr u d‖ ≤ 9 * ‖u‖ := by
+  have hterm : ∀ i j, ‖((d i * d j : ℝ) : ℂ) * unsym u i j‖ ≤ ‖u‖ := fun i j => by
+    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_mul]
+    have : |d i| * |d j| ≤ 1 := by
+      nlinarith [hd i, hd j, abs_nonneg (d i), abs_nonneg (d j)]
+    nlinarith [norm_unsym_le u i j, norm_nonneg u, norm_nonneg (unsym u i j),
+      mul_nonneg (abs_nonneg (d i)) (abs_nonneg (d j))]
+  calc ‖contr u d‖ ≤ ∑ i : Fin 3, ∑ j : Fin 3, ‖((d i * d j : ℝ) : ℂ) * unsym u i j‖ := by
+        unfold contr
+        exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => norm_sum_le _ _)
+    _ ≤ ∑ _i : Fin 3, ∑ _j : Fin 3, ‖u‖ := by gcongr with i _ j _; exact hterm i j
+    _ = 9 * ‖u‖ := by simp; ring
+
+/-- `|⟨v, d⟩| ≤ 3 ‖v‖` for `|d_i| ≤ 1`. -/
+theorem norm_comp_le (v : E3 → Vec3C) {d : Fin 3 → ℝ} (hd : ∀ i, |d i| ≤ 1) (z : E3) :
+    ‖comp v d z‖ ≤ 3 * ‖v z‖ := by
+  have hterm : ∀ j, ‖(d j : ℂ) * v z j‖ ≤ ‖v z‖ := fun j => by
+    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+    nlinarith [hd j, PiLp.norm_apply_le (v z) j, abs_nonneg (d j), norm_nonneg (v z j)]
+  calc ‖comp v d z‖ ≤ ∑ j : Fin 3, ‖(d j : ℂ) * v z j‖ := norm_sum_le _ _
+    _ ≤ ∑ _j : Fin 3, ‖v z‖ := by gcongr with j _; exact hterm j
+    _ = 3 * ‖v z‖ := by simp
+
+/-- `|Σ d_i d_j Γs_{kij} v_k| ≤ 27 Γ_B ‖v‖` for `|d_i| ≤ 1` and `|Γs| ≤ Γ_B`. -/
+theorem norm_accTerm_le (ch : ScatChart) (v : E3 → Vec3C) {d : Fin 3 → ℝ} (hd : ∀ i, |d i| ≤ 1)
+    {z : E3} {ΓB : ℝ} (hΓ : ∀ k i j, |ch.Γs z k i j| ≤ ΓB) :
+    ‖accTerm ch v d z‖ ≤ 27 * ΓB * ‖v z‖ := by
+  have hterm : ∀ i j k, ‖((d i * d j * ch.Γs z k i j : ℝ) : ℂ) * v z k‖ ≤ ΓB * ‖v z‖ :=
+    fun i j k => by
+      rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_mul, abs_mul]
+      have h1 : |d i| * |d j| ≤ 1 := by
+        nlinarith [hd i, hd j, abs_nonneg (d i), abs_nonneg (d j)]
+      have hΓ0 : 0 ≤ ΓB := (abs_nonneg _).trans (hΓ k i j)
+      have h2 : |d i| * |d j| * |ch.Γs z k i j| ≤ ΓB := by
+        nlinarith [hΓ k i j, abs_nonneg (ch.Γs z k i j), mul_nonneg (abs_nonneg (d i))
+          (abs_nonneg (d j))]
+      exact mul_le_mul h2 (PiLp.norm_apply_le (v z) k) (norm_nonneg _) hΓ0
+  calc ‖accTerm ch v d z‖
+      ≤ ∑ i : Fin 3, ∑ j : Fin 3, ∑ k : Fin 3, ‖((d i * d j * ch.Γs z k i j : ℝ) : ℂ) * v z k‖ := by
+        unfold accTerm
+        refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => ?_)
+        exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ => norm_sum_le _ _)
+    _ ≤ ∑ _i : Fin 3, ∑ _j : Fin 3, ∑ _k : Fin 3, ΓB * ‖v z‖ := by
+        gcongr with i _ j _ k _; exact hterm i j k
+    _ = 27 * ΓB * ‖v z‖ := by simp; ring
+
+end Bounds
+
 end MathlibExt.Analysis.Scattering.ScatCollarPoincare3D
