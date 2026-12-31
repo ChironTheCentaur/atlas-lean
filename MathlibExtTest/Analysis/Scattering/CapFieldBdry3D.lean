@@ -162,4 +162,18 @@ info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.shellBdry_cutE_extend'
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.shellBdry_cutE_extend
 
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.capField_class'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.capField_class
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.capPot_class'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.capPot_class
+
 end MathlibExtTest.Analysis.Scattering.CapFieldBdry3D

@@ -431,6 +431,65 @@ theorem capPot_weak (hd : 0 < d) (hr : 0 < rr) (hη₂ : 0 ≤ η₂)
   rw [e]
   exact ((hterm 0).add (hterm 1)).add (hterm 2)
 
+open PolarChartFrameFacts3D (polarCoframe) in
+open PolarCapScatChart3D (Ψ) in
+set_option maxSynthPendingDepth 3 in
+/-- **The Euclidean cap field is in the class on the cap image** (fromCap step 3, assembled):
+for `w = (v, Dv)` admissible on an open `U` in the region with `v` and `Dv` in `L²_loc(U)`, the
+field `capField` is admissible on `Ψ '' U` and both its parts are `L²_loc(Ψ '' U)`. -/
+theorem capField_class {U : Set E3} (hU : IsOpen U)
+    (hUr : U ⊆ (polarCapChart O rr d η η₂ Gm hs hGm).region) {w : E3 → UCOnTau3D.WField}
+    (hw : UCOnTau3D.AdmOn U w) (hv : L2Loc U fun z => (w z).1)
+    (hD : ∀ j, L2Loc U fun z => (w z).2 j) (F : ℝ) :
+    UCOnTau3D.AdmE (Ψ O rr d η '' U) (CapToEuclid3D.capField O rr d η η₂ Gm hs hGm F w) ∧
+      L2Loc (Ψ O rr d η '' U) (fun z => (CapToEuclid3D.capField O rr d η η₂ Gm hs hGm F w z).1) ∧
+      L2Loc (Ψ O rr d η '' U) (fun z => (CapToEuclid3D.capField O rr d η η₂ Gm hs hGm F w z).2) :=
+  by
+  have hθc : ∀ i, ContDiffOn ℝ 2 (fun z => polarCoframe rr d η z i) U := fun i =>
+    (PolarChartFrameFacts3D.contDiffOn_polarCoframe (O := O) (η₂ := η₂) (G := Gm) (hs := hs)
+      (hG := hGm) i).mono hUr
+  have hadm := CapToEuclid3D.admE_capField hU hUr hw F
+  exact ⟨hadm, L2Loc.eField (CapToEuclid3D.isInvPair_cap hs) hU
+    (L2Loc.covOf_cf hU hUr hθc hv) (L2Loc.weakGradCov hU hUr hθc hv hD) hadm⟩
+
+open PolarCapScatChart3D (Ψ) in
+set_option maxSynthPendingDepth 3 in
+/-- **A cap potential gives a Euclidean field of the class on the cap image** (fromCap steps 2-3):
+under `capPot_weak`'s hypotheses, with `Dv` its weak gradient and `w = (v₂, Dv)`, `w` is admissible
+on the region, `wdsF v₂ Dv = p` a.e. there, and `capField w` is admissible with `L²_loc` parts on
+`Ψ '' region`. -/
+theorem capPot_class (hd : 0 < d) (hr : 0 < rr) (hη₂ : 0 ≤ η₂)
+    (hc : (rr + η₂) ^ 2 < s₀ rr d η ^ 2 + d ^ 2 * rr ^ 2)
+    (hcol : 136 * (rr + η₂ + d * rr - s₀ rr d η) ≤ 1) (F q : ℝ) {w : ℕ → E3 → Vec3C}
+    {v₂ : E3 → Vec3C} {p : E3 → Sym6}
+    (hw : ∀ n, (polarCapChart O rr d η η₂ Gm hs hGm).IsTestField (w n))
+    (hvm : AEStronglyMeasurable v₂ volume) (hpm : AEStronglyMeasurable p volume)
+    (htv : Tendsto (fun n => eLpNorm (w n - v₂) 2
+      ((polarCapChart O rr d η η₂ Gm hs hGm).measureF q)) atTop (𝓝 0))
+    (htp : Tendsto (fun n => eLpNorm ((polarCapChart O rr d η η₂ Gm hs hGm).dsF F (w n) - p) 2
+      ((polarCapChart O rr d η η₂ Gm hs hGm).measureF q)) atTop (𝓝 0)) :
+    ∃ Dv : Fin 3 → E3 → E3 →L[ℝ] ℂ,
+      UCOnTau3D.AdmOn (polarCapChart O rr d η η₂ Gm hs hGm).region
+        (fun z => (v₂ z, fun j => Dv j z)) ∧
+      (∀ᵐ z ∂volume.restrict (polarCapChart O rr d η η₂ Gm hs hGm).region,
+        KillingWeakScatBridge3D.wdsF (polarCapChart O rr d η η₂ Gm hs hGm) F v₂ Dv z = p z) ∧
+      UCOnTau3D.AdmE (Ψ O rr d η '' (polarCapChart O rr d η η₂ Gm hs hGm).region)
+        (CapToEuclid3D.capField O rr d η η₂ Gm hs hGm F fun z => (v₂ z, fun j => Dv j z)) ∧
+      L2Loc (Ψ O rr d η '' (polarCapChart O rr d η η₂ Gm hs hGm).region) (fun z =>
+        (CapToEuclid3D.capField O rr d η η₂ Gm hs hGm F (fun y => (v₂ y, fun j => Dv j y)) z).1) ∧
+      L2Loc (Ψ O rr d η '' (polarCapChart O rr d η η₂ Gm hs hGm).region) (fun z =>
+        (CapToEuclid3D.capField O rr d η η₂ Gm hs hGm F (fun y => (v₂ y, fun j => Dv j y)) z).2) :=
+  by
+  set P := polarCapChart O rr d η η₂ Gm hs hGm
+  obtain ⟨Dv, hvD, hDL, hvL, hp⟩ :=
+    capPot_weak hd hr hη₂ hc hcol F q hw hvm hpm htv htp
+  have hU := P.isOpen_region
+  have hadm : UCOnTau3D.AdmOn P.region (fun z => (v₂ z, fun j => Dv j z)) := fun j =>
+    ⟨L2Loc.locallyIntegrableOn hU (GlobalTensorRigidity3D.L2Loc.clm (M := fun _ =>
+      ((EuclideanSpace.proj (𝕜 := ℂ) j).restrictScalars ℝ : Vec3C →L[ℝ] ℂ))
+      continuousOn_const hvL), L2Loc.locallyIntegrableOn hU (hDL j), hvD j⟩
+  exact ⟨Dv, hadm, hp, capField_class hU subset_rfl hadm hvL hDL F⟩
+
 end Cap
 
 section Extend
