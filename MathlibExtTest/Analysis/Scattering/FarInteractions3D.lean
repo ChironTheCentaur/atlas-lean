@@ -132,3 +132,66 @@ info: 'MathlibExt.Analysis.Scattering.FarInteractions3D.hoff_fails_without_decay
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.FarInteractions3D.hoff_fails_without_decay
+
+/--
+info: 'MathlibExt.Analysis.Scattering.FarInteractions3D.invChart_eq_chartChange'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.FarInteractions3D.invChart_eq_chartChange
+
+/--
+info: 'MathlibExt.Analysis.Scattering.FarInteractions3D.abs_inv_sub_eq_chart'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.FarInteractions3D.abs_inv_sub_eq_chart
+
+/--
+info: 'MathlibExt.Analysis.Scattering.FarInteractions3D.wK_mul_exp'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.FarInteractions3D.wK_mul_exp
+
+/--
+info: 'MathlibExt.Analysis.Scattering.FarInteractions3D.hoff_far_tau'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.FarInteractions3D.hoff_far_tau
+
+/--
+info: 'MathlibExt.Analysis.Scattering.FarInteractions3D.x_mem_near'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.FarInteractions3D.x_mem_near
+
+/--
+info: 'MathlibExt.Analysis.Scattering.FarInteractions3D.rpow_le_near'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.FarInteractions3D.rpow_le_near
+
+/--
+info: 'MathlibExt.Analysis.Scattering.FarInteractions3D.weight_le_near'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.FarInteractions3D.weight_le_near
+
+/--
+info: 'MathlibExt.Analysis.Scattering.FarInteractions3D.abs_inv_near_le'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.FarInteractions3D.abs_inv_near_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.FarInteractions3D.near_ratio_unbounded'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.FarInteractions3D.near_ratio_unbounded

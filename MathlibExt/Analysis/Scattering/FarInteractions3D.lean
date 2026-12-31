@@ -39,6 +39,16 @@ terms, factor `2`).
 * `hoff_of_decay`, `hoff_far`: with `D ≥ τ R` and `∑ ‖w j‖² ≤ Λ U`, the `H-off` shape
   `∑ o_i² ≤ Co² U / R²` with `Co = 2 √(Q Λ) / (κ τ)`, `Q = (a₀² + 3a₁²/4) C_W(κ/2)²`.
 * `hoff_add`: two far terms (commutator without the output cut), factor `2`.
+* Interface v6 (REVIEW_1704): `farτ` (far `:⇔ dsc(i, j) ≥ τR`, `τ` absolute); `invChart`, the
+  `1/x` box chart, with `invChart_eq_chartChange` (two boxes' charts differ by an exact affine map)
+  and `abs_inv_sub_eq_chart`; `farOpJ` and **`hoff_far_tau`**: the pieces stay in their own charts
+  and the chart change `J i j` (`‖J i j‖ ≤ e^{p·dsc(i,j)}`) goes into the pair operator, rate
+  `κ - p`; `Co = 2 √(Q Λ) / ((κ - p) τ)` with `Λ` the local C3 ratio.
+* Near weight ratio on the collar (v6, H-ovl's `Λ'` for the `τR` near set; it replaces 4f-C's
+  meeting-box `weight_ge_neighbour`, #1698): `x_mem_near`, `rpow_le_near`, `weight_le_near`
+  (`x_w^{2r-4} ≤ ((1+η)/(1-η))^{|2r-4|} x_z^{2r-4}` when both are within `D` of `1/x_j` in `1/x`
+  and `D x_j ≤ η < 1`; on the collar `η ≤ (4/3 + τ) R δ₀`, so `Λ' = 1 + O(τ R δ₀)`),
+  `abs_inv_near_le`; control `near_ratio_unbounded` (no uniform ratio without `D x_j < 1`).
 * Controls: `hoff_fails_without_decay` (a factor that does not decay in `R`, e.g. rate `κ = 0`
   or a threshold `D` that does not grow with `R`, cannot give the `1/R²` shape) and rung 4g's
   `not_summable_counting_zero` (at rate `0` the box sum is not even finite).
@@ -323,6 +333,186 @@ theorem hoff_add {ι : Type*} (s : Finset ι) {o p q : ι → ℝ} (ho : ∀ i, 
   refine Finset.sum_le_sum fun i _ => ?_
   have h1 : o i ^ 2 ≤ (p i + q i) ^ 2 := pow_le_pow_left₀ (ho i) (hopq i) 2
   nlinarith [sq_nonneg (p i - q i)]
+
+/-! ## Interface v6: far `:⇔ dsc ≥ τR`, transport in the pair operators, the `1/x` chart -/
+
+/-- **The `1/x` box chart** (interface v6): box `b = (x_b, y_b)` has coordinates
+`(1/x - 1/x_b, (y - y_b)/x_b)`. The kernels of `TrueNormalKernelDecay` and of the frozen tails are
+stated in it. -/
+def invChart (b : ℝ × (Fin 2 → ℝ)) (z : E3) : E3 :=
+  (EuclideanSpace.equiv (Fin 3) ℝ).symm
+    ![1 / z 0 - 1 / b.1, (z 1 - b.2 0) / b.1, (z 2 - b.2 1) / b.1]
+
+/-- The change from box `b`'s `1/x` chart to box `b'`'s: a translation in `X` and the scaling
+`x_b / x_b'` in `Y`. -/
+def chartChange (b b' : ℝ × (Fin 2 → ℝ)) (Z : E3) : E3 :=
+  (EuclideanSpace.equiv (Fin 3) ℝ).symm ![Z 0 + (1 / b.1 - 1 / b'.1),
+    b.1 / b'.1 * Z 1 + (b.2 0 - b'.2 0) / b'.1, b.1 / b'.1 * Z 2 + (b.2 1 - b'.2 1) / b'.1]
+
+/-- **The map between two boxes' `1/x` charts is exactly affine** (the overlap lemma's
+`U⁻¹ m(D) U = m(Lᵀ D)` needs this; with the linearised normal coordinate it fails). -/
+theorem invChart_eq_chartChange {b b' : ℝ × (Fin 2 → ℝ)} (hb : b.1 ≠ 0) (hb' : b'.1 ≠ 0)
+    (z : E3) : invChart b' z = chartChange b b' (invChart b z) := by
+  ext i; fin_cases i <;> simp [invChart, chartChange] <;> field_simp <;> ring
+
+/-- In the `1/x` chart the normal part of the scattering distance is the coordinate difference. -/
+theorem abs_inv_sub_eq_chart (b : ℝ × (Fin 2 → ℝ)) (z z' : E3) :
+    |1 / z 0 - 1 / z' 0| = |invChart b z 0 - invChart b z' 0| := by
+  simp [invChart]
+
+/-- The far relation of interface v6: `dsc(i, j) ≥ τ R`. -/
+def farτ (R τ : ℝ) (i j : Idx) : Prop := τ * R ≤ dscB (baseOf (4 * R / 3) i) (baseOf (4 * R / 3) j)
+
+instance (R τ : ℝ) : DecidableRel (farτ R τ) := fun _ _ => Classical.propDecidable _
+
+/-- `wK R κ i j · e^{p · dsc(i,j)} = wK R (κ - p) i j`. -/
+theorem wK_mul_exp (R κ p : ℝ) (i j : Idx) :
+    wK R κ i j * exp (p * dscB (baseOf (4 * R / 3) i) (baseOf (4 * R / 3) j)) =
+      wK R (κ - p) i j := by
+  rw [wK, wK, ← exp_add]; ring_nf
+
+/-- The pair operators with transport (interface v6): `w j` stays in box `j`'s chart, `J i j`
+moves it to box `i`'s, and the kernel operator of `TrueNormalKernelDecay` acts there. -/
+def farOpJ {R : ℝ} {far : Idx → Idx → Prop} [DecidableRel far] {K : Idx → Idx → E3 → E3 → ℂ}
+    {K' : Idx → Idx → E3 → E3 → (E3 →L[ℝ] ℂ)} {A κ c : ℝ}
+    (hK : TrueNormalKernelDecay R far K K' A κ c) (J : Idx → Idx → L2 →L[ℂ] L2) (i j : Idx) :
+    L2 →L[ℂ] L2 :=
+  if h : far i j then (hK i j h).op.comp (J i j) else 0
+
+/-- **Rung 4f-B2 headline, interface v6.** Far means `dsc(i, j) ≥ τ R` (`farτ`). The pieces `w j`
+stay in their own box charts, so `∑ ‖w j‖² ≤ Λ U` with `Λ` the local C3 ratio; the chart change
+`J i j` (box `j` → box `i`) costs at most `e^{p · dsc(i,j)}`, which lowers the rate to `κ - p > 0`.
+With the true normal kernel in the `1/x` chart of box `i` (`TrueNormalKernelDecay`, `A` free of
+`R`): `∑_{i∈s} o i² ≤ Co² U / R²`, `Co = 2 √(Q Λ) / ((κ - p) τ)`,
+`Q = (a₀² + 3a₁²/4) C_W((κ - p)/2)²`, `a₀ = 2(4π/c²)A`, `a₁ = 2(4π/c)A`. -/
+theorem hoff_far_tau {R κ p τ A c Λ U : ℝ} (hR : 1 ≤ R) (hκp : p < κ) (hτ : 0 < τ)
+    (hA : 0 ≤ A) (hc : 0 < c) (hΛ : 0 ≤ Λ) (s : Finset Idx)
+    {K : Idx → Idx → E3 → E3 → ℂ} {K' : Idx → Idx → E3 → E3 → (E3 →L[ℝ] ℂ)}
+    (hK : TrueNormalKernelDecay R (farτ R τ) K K' A κ c) (J : Idx → Idx → L2 →L[ℂ] L2)
+    (hJ : ∀ i j w, ‖J i j w‖ ≤ exp (p * dscB (baseOf (4 * R / 3) i) (baseOf (4 * R / 3) j)) * ‖w‖)
+    (w : Idx → L2) (hSU : ∑ j ∈ s, ‖w j‖ ^ 2 ≤ Λ * U) :
+    ∑ i ∈ s, √(wSq (halfWeight 1) (𝓕₂ (farSum s (farτ R τ) (farOpJ hK J) w i))) ^ 2 ≤
+      (2 * √(((2 * (4 * π / c ^ 2) * A) ^ 2 + 3 * (2 * (4 * π / c) * A) ^ 2 / 4) *
+          countConst ((κ - p) / 2) ^ 2 * Λ) / ((κ - p) * τ)) ^ 2 * U / R ^ 2 := by
+  have hκ' : 0 < κ - p := by linarith
+  have hJe : ∀ i j w, ‖J i j w‖ ≤ exp (p * dscB (baseOf (4 * R / 3) i) (baseOf (4 * R / 3) j)) *
+      ‖w‖ := hJ
+  have h := (far_h1_sum hR hκ' (a₀ := 2 * (4 * π / c ^ 2) * A) (a₁ := 2 * (4 * π / c) * A)
+    (by positivity) (by positivity) s (farτ R τ) (D := τ * R) (fun i j h => h)
+    (farOpJ hK J) w (fun i j h u => ?_) (fun i j h m u ψ => ?_)).2
+  · refine hoff_of_decay s
+      (fun i => √(wSq (halfWeight 1) (𝓕₂ (farSum s (farτ R τ) (farOpJ hK J) w i))))
+      (Q := ((2 * (4 * π / c ^ 2) * A) ^ 2 + 3 * (2 * (4 * π / c) * A) ^ 2 / 4) *
+        countConst ((κ - p) / 2) ^ 2) (D := τ * R) (S := ∑ j ∈ s, ‖w j‖ ^ 2)
+      (by positivity) hκ' hτ (by linarith) (by positivity) hΛ le_rfl hSU ?_
+    refine (Finset.sum_le_sum fun i _ => (Real.sq_sqrt (wSq_nonneg _ _)).le).trans (h.trans_eq ?_)
+    have he : exp (-((κ - p) * (τ * R) / 2)) ^ 2 = exp (-((κ - p) * (τ * R))) := by
+      rw [← exp_nat_mul]; congr 1; push_cast; ring
+    rw [mul_pow (countConst ((κ - p) / 2)), he]
+    ring
+  · simp only [farOpJ, h, ↓reduceDIte, ContinuousLinearMap.comp_apply]
+    have hd := wK_mul_exp R κ p i j
+    calc _ ≤ 2 * (4 * π / c ^ 2) * (A * wK R κ i j) * ‖J i j u‖ := (hK i j h).norm_op_le _
+      _ ≤ 2 * (4 * π / c ^ 2) * (A * wK R κ i j) *
+          (exp (p * dscB (baseOf (4 * R / 3) i) (baseOf (4 * R / 3) j)) * ‖u‖) := by
+          have := (wK_pos R κ i j).le; gcongr; exact hJe i j u
+      _ = _ := by rw [← hd]; ring
+  · simp only [farOpJ, h, ↓reduceDIte, ContinuousLinearMap.comp_apply]
+    have hd := wK_mul_exp R κ p i j
+    calc _ ≤ 2 * (4 * π / c) * (A * wK R κ i j) * ‖ej m‖ * ‖J i j u‖ * ‖ψ.toLp 2 volume‖ :=
+          (hK i j h).weak_bound (ej m) (J i j u) ψ
+      _ ≤ 2 * (4 * π / c) * (A * wK R κ i j) * ‖ej m‖ *
+          (exp (p * dscB (baseOf (4 * R / 3) i) (baseOf (4 * R / 3) j)) * ‖u‖) *
+            ‖ψ.toLp 2 volume‖ := by
+          have := (wK_pos R κ i j).le; gcongr; exact hJe i j u
+      _ = _ := by rw [show ‖ej m‖ = 1 by simp [ej], ← hd]; ring
+
+/-! ## Interface v6: the near weight ratio on the collar -/
+
+/-- **Near points in the `1/x` coordinate.** If `|1/x_z - 1/x_j| ≤ D` and `D x_j ≤ η < 1`, then
+`x_j/(1+η) ≤ x_z ≤ x_j/(1-η)`. (On the collar support `x_j ≤ δ₀`, a near box has
+`D = L + τR` with `L = 4R/3` its half height in `1/x`, so `η ≤ (4/3 + τ) R δ₀` is small.) -/
+theorem x_mem_near {xj xz D η : ℝ} (hxj : 0 < xj) (hxz : 0 < xz) (hD : |1 / xz - 1 / xj| ≤ D)
+    (hη : D * xj ≤ η) (hη1 : η < 1) :
+    xj / (1 + η) ≤ xz ∧ xz ≤ xj / (1 - η) := by
+  obtain ⟨h1, h2⟩ := abs_le.1 hD
+  have hD0 : 0 ≤ D := (abs_nonneg _).trans hD
+  have hη0 : 0 ≤ η := (mul_nonneg hD0 hxj.le).trans hη
+  have e1 : 1 / xz ≤ (1 + η) / xj := by
+    rw [add_div, div_eq_mul_inv]; rw [div_eq_mul_inv] at h2
+    have : D ≤ η / xj := by rw [le_div_iff₀ hxj]; exact hη
+    linarith [show (1 : ℝ) * xj⁻¹ = 1 / xj by ring]
+  have e2 : (1 - η) / xj ≤ 1 / xz := by
+    rw [sub_div]
+    have : D ≤ η / xj := by rw [le_div_iff₀ hxj]; exact hη
+    linarith
+  constructor
+  · rw [div_le_iff₀ (by linarith)]
+    rw [div_le_div_iff₀ hxz hxj] at e1; linarith
+  · rw [le_div_iff₀ (by linarith)]
+    rw [div_le_div_iff₀ hxj hxz] at e2; linarith
+
+/-- **The near weight ratio.** If `x_w` (a point of box `j`) and `x_z` (a point of a near box) both
+satisfy `x_j/(1+η) ≤ · ≤ x_j/(1-η)`, `0 ≤ η < 1`, then `x_w^e ≤ ((1+η)/(1-η))^{|e|} x_z^e`. So the
+neighbour ratio `Λ' = ((1+η)/(1-η))^{|2r-4|} = 1 + O(η)` on the collar. -/
+theorem rpow_le_near {xj xw xz η e : ℝ} (hxj : 0 < xj) (hη0 : 0 ≤ η) (hη1 : η < 1)
+    (hw : xj / (1 + η) ≤ xw ∧ xw ≤ xj / (1 - η)) (hz : xj / (1 + η) ≤ xz ∧ xz ≤ xj / (1 - η)) :
+    xw ^ e ≤ ((1 + η) / (1 - η)) ^ |e| * xz ^ e := by
+  have h1η : 0 < 1 - η := by linarith
+  have h1η' : 0 < 1 + η := by linarith
+  have hxw : 0 < xw := (div_pos hxj h1η').trans_le hw.1
+  have hxz : 0 < xz := (div_pos hxj h1η').trans_le hz.1
+  set q := (1 + η) / (1 - η)
+  have hq1 : 1 ≤ q := by rw [le_div_iff₀ h1η]; linarith
+  -- `xw / xz ∈ [1/q, q]`
+  have ht1 : xw / xz ≤ q := by
+    rw [div_le_iff₀ hxz]
+    calc xw ≤ xj / (1 - η) := hw.2
+      _ = q * (xj / (1 + η)) := by simp only [q]; field_simp
+      _ ≤ q * xz := by gcongr; exact hz.1
+  have ht2 : xz / xw ≤ q := by
+    rw [div_le_iff₀ hxw]
+    calc xz ≤ xj / (1 - η) := hz.2
+      _ = q * (xj / (1 + η)) := by simp only [q]; field_simp
+      _ ≤ q * xw := by gcongr; exact hw.1
+  have hratio : (xw / xz) ^ e ≤ q ^ |e| := by
+    rcases le_total 0 e with he | he
+    · rw [abs_of_nonneg he]; exact Real.rpow_le_rpow (by positivity) ht1 he
+    · rw [abs_of_nonpos he, show xw / xz = (xz / xw)⁻¹ by rw [inv_div],
+        Real.inv_rpow (by positivity), ← Real.rpow_neg (by positivity)]
+      exact Real.rpow_le_rpow (by positivity) ht2 (by linarith)
+  rw [Real.div_rpow hxw.le hxz.le, div_le_iff₀ (Real.rpow_pos_of_pos hxz _)] at hratio
+  exact hratio
+
+/-- **Near weight ratio for `μ_r`** (interface v6, H-ovl on the collar). With `x` the chart's
+boundary coordinate: if `w` lies in box `j` and `z` in a box near `j`, both within `D` of `1/x_j`
+in `1/x` (`D = L + τR`), and `D x_j ≤ η < 1`, then
+`x_w^{2r-4} ≤ ((1+η)/(1-η))^{|2r-4|} · x_z^{2r-4}`. -/
+theorem weight_le_near (ch : MathlibExt.Analysis.Scattering.ScatTensorDefs3D.ScatChart) (r : ℝ)
+    {xj D η : ℝ} (hxj : 0 < xj) (hη1 : η < 1)
+    (hη : D * xj ≤ η) {w z : E3} (hw0 : 0 < ch.x w) (hz0 : 0 < ch.x z)
+    (hw : |1 / ch.x w - 1 / xj| ≤ D) (hz : |1 / ch.x z - 1 / xj| ≤ D) :
+    ch.weight r w ≤ ((1 + η) / (1 - η)) ^ |2 * r - 4| * ch.weight r z := by
+  have hD0 : 0 ≤ D := (abs_nonneg _).trans hw
+  have hη0 : 0 ≤ η := (mul_nonneg hD0 hxj.le).trans hη
+  exact rpow_le_near hxj hη0 hη1 (x_mem_near hxj hw0 hw hη hη1) (x_mem_near hxj hz0 hz hη hη1)
+
+/-- The `1/x` distance from a near box: `|1/x_z - 1/x_j| ≤ h + d` when `z` is within `h` of the
+near box's `1/x_{j'}` and `|1/x_{j'} - 1/x_j| ≤ d` (the normal part of `dsc(j, j') ≤ τR`). -/
+theorem abs_inv_near_le {xz xj xj' h d : ℝ} (hz : |1 / xz - 1 / xj'| ≤ h)
+    (hj : |1 / xj' - 1 / xj| ≤ d) : |1 / xz - 1 / xj| ≤ h + d :=
+  (abs_sub_le _ _ _).trans (add_le_add hz hj)
+
+/-- **Control: the ratio is not uniform without the collar condition.** For any bound `Λ'`, a near
+point with `D x_j` close to `1` (a row reaching down towards `k = 3`, off the collar support) beats
+it: `x_j / x_z = 1 + D x_j` is unbounded as `D x_j → ∞`, so `η < 1` is load-bearing. -/
+theorem near_ratio_unbounded (Λ' : ℝ) : ∃ xj xz D : ℝ, 0 < xj ∧ 0 < xz ∧
+    |1 / xz - 1 / xj| ≤ D ∧ Λ' < xj / xz := by
+  refine ⟨1, 1 / (|Λ'| + 2), |Λ'| + 1, one_pos, by positivity, ?_, ?_⟩
+  · rw [one_div_one_div, div_one, abs_le]
+    constructor <;> linarith [abs_nonneg Λ']
+  · rw [one_div_one_div]
+    linarith [le_abs_self Λ']
 
 /-! ## Control -/
 
