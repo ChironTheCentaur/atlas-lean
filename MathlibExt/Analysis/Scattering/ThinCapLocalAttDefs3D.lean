@@ -33,7 +33,8 @@ form by the Uhlmann–Vasy method), not new mathematics.
   local data.
 * `localAttShellXRayVanishes_zero_iff`: at zero attenuation the local data are those of
   `local_injective`, and `localAtt_zero` specializes `LocalAttStatement` to the hypotheses and
-  conclusion of `local_injective`.
+  conclusion of `local_injective`; `localW_id` does the same for `LocalWStatement` at `N = 1`,
+  `W = id`.
 -/
 
 @[expose] public section
@@ -111,5 +112,27 @@ theorem localAtt_zero (h : LocalAttStatement) {G : Form3D} {r₀ R c₀ C M ε :
     ∃ δ > 0, ∀ z ∈ ball p δ ∩ outerShell3D r₀ R, f z = 0 :=
   h G r₀ R c₀ C M (fun _ => 0) p ε hG hr₀ hr₀R hc₀ hC hM hg hconv contDiff_const hp hε f hfc
     ((localAttShellXRayVanishes_zero_iff _ _ _ _ _ _).2 hI)
+
+/-- With `N = 1` and `W = id` the local weighted statement is `local_injective`'s: a scalar `f`
+enters as `f · e₀`. -/
+theorem localW_id (h : LocalWStatement) {G : Form3D} {r₀ R c₀ C M ε : ℝ} {p : E3}
+    (hG : SmoothMetric G) (hr₀ : 0 < r₀) (hr₀R : r₀ < R) (hc₀ : 0 < c₀) (hC : 0 < C)
+    (hM : 0 ≤ M) (hg : CollarMetricBounds G (metricDeriv G) r₀ R c₀ C M)
+    (hconv : 3 / (2 * c₀) * M * R < 1) (hp : ‖p‖ = R) (hε : 0 < ε) {f : E3 → ℝ}
+    (hfc : ContinuousOn f (outerShell3D r₀ R)) (hI : LocalShellXRayVanishes G r₀ R p ε f) :
+    ∃ δ > 0, ∀ z ∈ ball p δ ∩ outerShell3D r₀ R, f z = 0 := by
+  set v : Vec 1 := EuclideanSpace.single 0 1 with hv
+  obtain ⟨δ, hδ, hz⟩ := h 1 G r₀ R c₀ C M (fun _ _ => ContinuousLinearMap.id ℝ (Vec 1)) p ε hG
+    hr₀ hr₀R hc₀ hC hM hg hconv (isShellWeight_id 1 r₀ R) hp hε (fun z => f z • v)
+    (hfc.smul continuousOn_const) fun ξ ξ' ξ'' a b hab hξ ha hb hB => by
+      simp only [ContinuousLinearMap.id_apply]
+      rw [intervalIntegral.integral_smul_const, hI ξ ξ' ξ'' a b hab hξ ha hb hB, zero_smul]
+  refine ⟨δ, hδ, fun z hz' => ?_⟩
+  have hv0 : v ≠ 0 := by
+    rw [hv]
+    intro h0
+    have := congrArg (fun x : Vec 1 => x 0) h0
+    simp at this
+  exact (smul_eq_zero.1 (hz z hz')).resolve_right hv0
 
 end MathlibExt.Analysis.Scattering.ThinCapLocalAttDefs3D
