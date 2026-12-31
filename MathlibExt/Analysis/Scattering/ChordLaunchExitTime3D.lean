@@ -42,7 +42,7 @@ No mathematical novelty is claimed: ODE uniqueness and #1637's chords.
 @[expose] public section
 
 open Set Metric Filter Topology
-open scoped NNReal
+open scoped NNReal Manifold ContDiff
 open MathlibExt.Analysis.Scattering.NonRadialMetricGeodesicVariation3D
 open MathlibExt.Analysis.Scattering.NonConformalMetricFlowShooting3D
 open MathlibExt.Analysis.Scattering.NonlinearPseudolinearizationCollar3D hiding E3
@@ -194,5 +194,146 @@ theorem exists_launchChords (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M)
       (hU hz)⟩
 
 end Launch
+
+/-! ## A smooth exit time for every launch -/
+
+section Extension
+
+variable {p : E3} {r_c δ : ℝ} {K : ℝ≥0}
+
+/-- The hypotheses of #1634's `chord_exitT_g₁` at a small-slope launch, with `T₀ = exitT`. -/
+theorem launch_exit_facts (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M)
+    (hconv : 3 / (2 * c₀) * M * R < 1) (hg : CollarMetricBounds G Dg r₀ R c₀ C M)
+    (hG2 : ContDiff ℝ 2 G) (hco : PointwiseCoercive G) (hr₀ : 0 ≤ r₀) (hp : ‖p‖ = r_c)
+    (hrc : r_c < R) (hδ : 0 < δ) (hδr : δ ≤ r_c - r₀)
+    (hX : LipschitzWith K (geoField (cutAccel R (chordSpeed c₀) G))) {z v : E3}
+    (hz : z ∈ ball p (radius₀ c₀ C M R r_c 0 δ)) (hunit : G z v v = 1)
+    (hslope : inner ℝ z v ^ 2 ≤ slope₀ c₀ C M R 0 δ ^ 2 * ‖z‖ ^ 2 * ‖v‖ ^ 2) :
+    0 < exitT hX R (z, v) ∧ ‖(fwdFlow hX (z, v) (exitT hX R (z, v))).1‖ = R ∧
+      0 < inner ℝ (fwdFlow hX (z, v) (exitT hX R (z, v))).1
+        (fwdFlow hX (z, v) (exitT hX R (z, v))).2 ∧
+      ∀ t ∈ Ico 0 (exitT hX R (z, v)), ‖(fwdFlow hX (z, v) t).1‖ < R := by
+  have hR : 0 < R := by linarith [norm_nonneg p]
+  obtain ⟨K', hK0, hK⟩ := exists_derivLipschitz_of_contDiff hG2 hR hg
+  have hs : inner ℝ (z + (0 : ℝ) • p) v ^ 2 ≤
+      slope₀ c₀ C M R 0 δ ^ 2 * ‖z + (0 : ℝ) • p‖ ^ 2 * ‖v‖ ^ 2 := by
+    simpa only [zero_smul, add_zero] using hslope
+  obtain ⟨γ, γ', γ'', T, t₀, hu, -, hT, ht₀, h0, h0', -, hin, -, htr⟩ :=
+    exists_transversal_unit_chord hc₀ hC hM hK0 hconv hg hK hp hrc le_rfl hδ hr₀
+      (by linarith) hz hunit hs
+  rw [← h0, ← h0', exitT_eq_chord hX hR hc₀ hg hG2 hco hu ht₀ hT hin]
+  have hfl := fun {t : ℝ} (ht : t ∈ Icc 0 (T - t₀)) =>
+    fwdFlow_eq_chord hX hR hc₀ hg hG2 hco hu (Ioo_subset_Icc_self ht₀) ht
+  have hend := hfl ⟨by linarith [ht₀.2], le_rfl⟩
+  simp only [add_sub_cancel] at hend
+  refine ⟨by linarith [ht₀.2], by rw [hend]; exact hT, by rw [hend]; exact htr, fun t ht => ?_⟩
+  rw [hfl ⟨ht.1, ht.2.le⟩]
+  exact hin _ ⟨by linarith [ht.1, ht₀.1], by linarith [ht.2]⟩
+
+/-- **A smooth exit time for every launch, equal to the chord's on small-slope launches** (the
+form the V1c assembly asks for). There are `σ, r, τmin > 0` and one function `exitT'` with: the
+`LaunchChordsOn` body on every `U ⊆ B(p, r)`; `(z, v) ↦ exitT' z v` is `C²` on all of
+`E3 × E3`; and `exitT' ≥ τmin` everywhere. It is `χ · exitT + (1 - χ)` for #1634's first exit
+time of the cut-off spray and a smooth `χ ∈ [0, 1]` equal to `1` on the compact set of unit
+small-slope launches over `closedBall p r`, and supported where that exit time is `C²` and above
+half its minimum there. Needs `G ∈ C³`, the regularity of #1634's exit time. -/
+theorem exists_smooth_launchChords (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M)
+    (hconv : 3 / (2 * c₀) * M * R < 1) (hg : CollarMetricBounds G Dg r₀ R c₀ C M)
+    (hG3 : ContDiff ℝ 3 G) (hco : PointwiseCoercive G) (hr₀ : 0 ≤ r₀) (hp : ‖p‖ = r_c)
+    (hrc : r_c < R) (hδ : 0 < δ) (hδr : δ ≤ r_c - r₀) :
+    ∃ (exitT' : E3 → E3 → ℝ) (σ r τmin : ℝ), 0 < σ ∧ 0 < r ∧ 0 < τmin ∧
+      (∀ U ⊆ ball p r, ∀ z ∈ U, ∀ v : E3, G z v v = 1 →
+        inner ℝ z v ^ 2 ≤ σ ^ 2 * ‖z‖ ^ 2 * ‖v‖ ^ 2 →
+        ∃ (γ γ' γ'' : ℝ → E3) (T t₀ : ℝ), IsUnitShellGeodesic3D G Dg γ γ' γ'' (r_c - δ) R T ∧
+          ‖γ (-T)‖ = R ∧ ‖γ T‖ = R ∧ t₀ ∈ Icc (-T) T ∧ γ t₀ = z ∧ γ' t₀ = v ∧
+          exitT' z v = T - t₀) ∧
+      ContDiff ℝ 2 (fun q : E3 × E3 => exitT' q.1 q.2) ∧ ∀ z v, τmin ≤ exitT' z v := by
+  have hR : 0 < R := by linarith [norm_nonneg p]
+  have hG2 : ContDiff ℝ 2 G := hG3.of_le (by norm_num)
+  obtain ⟨K, hX⟩ := exists_lipschitz_geoField_cutAccel (R := R) (V := chordSpeed c₀) hG2 hco
+  set σ := slope₀ c₀ C M R 0 δ with hσdef
+  set ρ := radius₀ c₀ C M R r_c 0 δ with hρdef
+  have hσ : 0 < σ := slope₀_pos hc₀ hC hconv hR le_rfl hδ
+  have hρ : 0 < ρ := radius₀_pos hc₀ hC hconv hrc le_rfl hδ
+  have hρ1 : ρ ≤ δ / 2 := min_le_left _ _
+  have hρ2 : ρ ≤ (R - r_c) / 2 := (min_le_right _ _).trans (min_le_left _ _)
+  set r := ρ / 2 with hrdef
+  have hr : 0 < r := half_pos hρ
+  -- the compact set of unit small-slope launches
+  set Kc : Set (E3 × E3) := (Prod.fst ⁻¹' closedBall p r) ∩
+    ({q | G q.1 q.2 q.2 = 1} ∩ {q | inner ℝ q.1 q.2 ^ 2 ≤ σ ^ 2 * ‖q.1‖ ^ 2 * ‖q.2‖ ^ 2})
+    with hKcdef
+  have hball : ∀ q ∈ Kc, q.1 ∈ ball p ρ := fun q hq =>
+    closedBall_subset_ball (half_lt_self hρ) hq.1
+  have facts := fun q (hq : q ∈ Kc) => launch_exit_facts hc₀ hC hM hconv hg hG2 hco hr₀ hp hrc
+    hδ hδr hX (hball q hq) hq.2.1 hq.2.2
+  have hGc : Continuous fun q : E3 × E3 => G q.1 q.2 q.2 :=
+    ((hG2.continuous.comp continuous_fst).clm_apply continuous_snd).clm_apply continuous_snd
+  have hKcl : IsClosed Kc :=
+    (isClosed_closedBall.preimage continuous_fst).inter ((isClosed_eq hGc continuous_const).inter
+      (isClosed_le (by fun_prop) (by fun_prop)))
+  have hKsub : Kc ⊆ closedBall p r ×ˢ closedBall (0 : E3) (chordSpeed c₀) := fun q hq => by
+    refine ⟨hq.1, mem_closedBall_zero_iff.2 (norm_le_chordSpeed hc₀ hg ?_ hq.2.1)⟩
+    have h1 : ‖q.1 - p‖ < ρ := mem_ball_iff_norm.1 (hball q hq)
+    have h2 := norm_sub_norm_le p q.1
+    have h3 := norm_sub_norm_le q.1 p
+    rw [norm_sub_rev] at h2
+    exact ⟨by linarith, by linarith⟩
+  have hK : IsCompact Kc :=
+    ((isCompact_closedBall p r).prod (isCompact_closedBall 0 _)).of_isClosed_subset hKcl hKsub
+  obtain ⟨U, hUo, hKU, hTc, -, -⟩ := chord_exitT_g₁ (hG3.of_le (by norm_num)) hco hX hR hK
+    (T₀ := exitT hX R) (fun q hq => (facts q hq).1) (fun q hq => (facts q hq).2.1)
+    (fun q hq => (facts q hq).2.2.1) (fun q hq => (facts q hq).2.2.2)
+  -- a uniform lower bound on `Kc`
+  obtain ⟨m, hm0, hm⟩ : ∃ m > 0, ∀ q ∈ Kc, m ≤ exitT hX R q := by
+    rcases Kc.eq_empty_or_nonempty with h | h
+    · exact ⟨1, one_pos, by simp [h]⟩
+    · obtain ⟨q₀, hq₀, hmin⟩ := hK.exists_isMinOn h (hTc.continuousOn.mono hKU)
+      exact ⟨exitT hX R q₀, (facts q₀ hq₀).1, fun q hq => hmin hq⟩
+  set V' := U ∩ exitT hX R ⁻¹' Ioi (m / 2) with hV'def
+  have hV'o : IsOpen V' := hTc.continuousOn.isOpen_inter_preimage hUo isOpen_Ioi
+  have hKV' : Kc ⊆ V' := fun q hq => ⟨hKU hq, by
+    show m / 2 < exitT hX R q; linarith [hm q hq]⟩
+  obtain ⟨ε, hε, hεV⟩ := hK.exists_cthickening_subset_open hV'o hKV'
+  -- the cut-off
+  obtain ⟨χ, hχ0, hχ1, hχI⟩ := exists_contMDiffMap_zero_one_of_isClosed (𝓘(ℝ, E3 × E3)) (n := 2)
+    isOpen_thickening.isClosed_compl hKcl
+    (disjoint_compl_left_iff_subset.2 (self_subset_thickening hε Kc))
+  have hχs : ContDiff ℝ 2 χ := contMDiff_iff_contDiff.1 χ.contMDiff
+  have hχout : ∀ q, q ∉ thickening ε Kc → χ q = 0 := fun q hq => by
+    simpa using hχ0 (show q ∈ (thickening ε Kc)ᶜ from hq)
+  have hthV : thickening ε Kc ⊆ V' := (thickening_subset_cthickening ε Kc).trans hεV
+  set F : E3 × E3 → ℝ := fun q => χ q * exitT hX R q + (1 - χ q) with hFdef
+  refine ⟨fun z v => F (z, v), σ, r, min (m / 2) 1, hσ, hr, lt_min (half_pos hm0) one_pos,
+    fun U' hU' z hz v hunit hslope => ?_, ?_, fun z v => ?_⟩
+  · have hq : (z, v) ∈ Kc := ⟨ball_subset_closedBall (hU' hz), hunit, hslope⟩
+    have h1 : χ (z, v) = 1 := by simpa using hχ1 hq
+    obtain ⟨γ, γ', γ'', T, t₀, h⟩ := launchChords_exitT hc₀ hC hM hconv hg hG2 hco hr₀ hp hrc
+      hδ hδr hX z (hball (z, v) hq : z ∈ ball p ρ) v hunit hslope
+    refine ⟨γ, γ', γ'', T, t₀, h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, ?_⟩
+    simp only [hFdef, h1, one_mul, sub_self, add_zero]
+    exact h.2.2.2.2.2.2
+  · refine contDiff_iff_contDiffAt.2 fun q => ?_
+    by_cases hq : q ∈ closure (thickening ε Kc)
+    · have hqU : q ∈ U :=
+        (hεV (closure_thickening_subset_cthickening ε Kc hq)).1
+      have he := (hTc q hqU).contDiffAt (hUo.mem_nhds hqU)
+      exact (hχs.contDiffAt.mul he).add (contDiffAt_const.sub hχs.contDiffAt)
+    · refine (contDiffAt_const (c := (1 : ℝ))).congr_of_eventuallyEq ?_
+      filter_upwards [isClosed_closure.isOpen_compl.mem_nhds hq] with q' hq'
+      have h0 : χ q' = 0 := hχout q' fun h => hq' (subset_closure h)
+      simp [hFdef, h0]
+  · by_cases hq : (z, v) ∈ thickening ε Kc
+    · have he : m / 2 < exitT hX R (z, v) := (hthV hq).2
+      have hI := hχI (z, v)
+      have h3 : min (m / 2) 1 ≤ m / 2 := min_le_left _ _
+      have h4 : min (m / 2) 1 ≤ 1 := min_le_right _ _
+      show min (m / 2) 1 ≤ χ (z, v) * exitT hX R (z, v) + (1 - χ (z, v))
+      nlinarith [hI.1, hI.2]
+    · have h0 := hχout _ hq
+      show min (m / 2) 1 ≤ χ (z, v) * exitT hX R (z, v) + (1 - χ (z, v))
+      rw [h0]; simp
+
+end Extension
 
 end MathlibExt.Analysis.Scattering.ChordLaunchExitTime3D

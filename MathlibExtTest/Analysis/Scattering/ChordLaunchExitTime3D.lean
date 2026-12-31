@@ -14,7 +14,7 @@ import MathlibExt.Analysis.Scattering.FlatCapLineForm3D
 * A computed exit time: for the Euclidean metric, the cut-off flow from `p₀ = (3/2) e₂` with
   velocity `e₀` first reaches `S₂` at time `√7 / 2`, for EVERY Lipschitz constant of the cut-off
   spray (`exitT_line`, from `exitT_eq_chord` on the line chord).
-* Non-vacuity of `exists_launchChords` at the same launch.
+* Non-vacuity of `exists_launchChords` and `exists_smooth_launchChords` at the same launch.
 * Axiom audits.
 -/
 
@@ -107,7 +107,31 @@ theorem launch_line :
   · change inner ℝ e₀ e₀ = (1 : ℝ); rw [real_inner_self_eq_norm_sq, norm_e₀, one_pow]
   · rw [inner_p₀_e₀, zero_pow two_ne_zero]; positivity
 
+/-- **Non-vacuity** of `exists_smooth_launchChords`: a `C²` exit time with a positive floor that is
+the chord's at the launch `(p₀, e₀)`. -/
+theorem smooth_line :
+    ∃ (exitT' : E3 → E3 → ℝ) (τmin : ℝ), 0 < τmin ∧
+      ContDiff ℝ 2 (fun q : E3 × E3 => exitT' q.1 q.2) ∧ (∀ z v, τmin ≤ exitT' z v) ∧
+      ∃ (γ γ' γ'' : ℝ → E3) (T t₀ : ℝ),
+        IsUnitShellGeodesic3D euclidG euclidDg γ γ' γ'' (3 / 2 - 1 / 4) 2 T ∧
+        ‖γ (-T)‖ = 2 ∧ ‖γ T‖ = 2 ∧ t₀ ∈ Icc (-T) T ∧ γ t₀ = p₀ ∧ γ' t₀ = e₀ ∧
+        exitT' p₀ e₀ = T - t₀ := by
+  obtain ⟨ex, σ, r, τm, hσ, hr, hτ, h, hc, hfl⟩ := exists_smooth_launchChords (r₀ := 1) one_pos
+    one_pos le_rfl (by norm_num) (collarMetricBounds_euclid 1 2) contDiff_const euclid_coercive
+    zero_le_one norm_p₀ (by norm_num) (by norm_num : (0 : ℝ) < 1 / 4) (by norm_num)
+  refine ⟨ex, τm, hτ, hc, hfl, h (ball p₀ r) subset_rfl p₀ (mem_ball_self hr) e₀ ?_ ?_⟩
+  · change inner ℝ e₀ e₀ = (1 : ℝ); rw [real_inner_self_eq_norm_sq, norm_e₀, one_pow]
+  · rw [inner_p₀_e₀, zero_pow two_ne_zero]; positivity
+
 /-! ### Axiom audits -/
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ChordLaunchExitTime3D.exists_smooth_launchChords' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms exists_smooth_launchChords
 
 /--
 info: 'MathlibExt.Analysis.Scattering.ChordLaunchExitTime3D.exists_launchChords' depends on axioms: [propext,
