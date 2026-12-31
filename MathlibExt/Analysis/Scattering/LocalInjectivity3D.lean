@@ -44,10 +44,12 @@ Nothing in this file proves `LocalInjectivity`; that is the rest of rung 5d.
 noncomputable section
 
 open MeasureTheory Set Filter Topology Real
-open scoped ENNReal NNReal InnerProductSpace
+open scoped ENNReal NNReal InnerProductSpace ComplexConjugate ContDiff
 open MathlibExt.Analysis.Scattering.ScatTensorDefs3D
 open MathlibExt.Analysis.Scattering.PolarCapScatChart3D (polarCapChart s₀ Ψ xc Form3D)
 open MathlibExt.Analysis.Scattering.ScatStarSolBoxNorms3D
+open MathlibExt.Analysis.Scattering.ScatKorn3D (symD)
+open MathlibExt.Analysis.Scattering.ScatCollarPoincare3D (continuous_unsym)
 
 namespace MathlibExt.Analysis.Scattering.LocalInjectivity3D
 
@@ -223,6 +225,118 @@ The box norms (ruling 6.1) and the operator forms `StarSolBoundOn`, `NormalUpper
 
 /-! ## The chart-level objects -/
 
+/-! ## The cutoff identities
+
+`dsF (χ v) = χ dsF v + sym(dχ ⊗ v)` (`PotentialsCutoff3D.dsF_smul`) moves a cutoff across the weak
+divergence: `δ_F (χ u) = χ δ_F u - (dχ) ⌟ u` on test one-forms. For a weakly solenoidal `u` this is
+`δ_F (χ u) = -(dχ) ⌟ u`, an `L²` one-form, which is what `HZero` reads (step 3). -/
+
+section Cutoff
+
+variable (ch : ScatChart)
+
+/-- The contraction `(a ⌟ U)_j = Σ_i a_i U_ij` of a real covector with a symmetric tensor. -/
+def contrV (a : Fin 3 → ℝ) (u : Sym6) : Vec3C :=
+  WithLp.toLp 2 fun j => ∑ i, (a i : ℂ) * unsym u i j
+
+theorem inner_symD_eq_contrV (a : Fin 3 → ℝ) (b : Vec3C) (u : Sym6) :
+    ⟪u, toSym6 (symD fun i j => (a i : ℂ) * b j)⟫_ℂ = ⟪contrV a u, b⟫_ℂ := by
+  have hsym : ∀ i j, symD (fun i j => (a i : ℂ) * b j) i j =
+      symD (fun i j => (a i : ℂ) * b j) j i := fun i j => by simp only [symD]; ring
+  rw [← inner_conj_symm, inner_toSym6 _ hsym]
+  simp only [contrV, PiLp.inner_apply, RCLike.inner_apply', Fin.sum_univ_three, symD, map_add,
+    map_mul, map_div₀, Complex.conj_ofReal, Complex.conj_conj]
+  rw [unsym_symm u 1 0, unsym_symm u 2 0, unsym_symm u 2 1]
+  ring
+
+/-- **Cutoff identity, pointwise.** `⟪χ g, dsF v⟫ = ⟪g, dsF (χ v)⟫ - ⟪(dχ) ⌟ g, v⟫`. -/
+theorem inner_smul_dsF (F : ℝ) {χ : E3 → ℝ} {v : E3 → Vec3C} {z : E3} (hz : z ∈ ch.region)
+    (hχ : DifferentiableAt ℝ χ z) (hv : DifferentiableAt ℝ v z) (g : Sym6) :
+    ⟪(χ z : ℂ) • g, ch.dsF F v z⟫_ℂ = ⟪g, ch.dsF F (fun y => (χ y : ℂ) • v y) z⟫_ℂ -
+      ⟪contrV (fun i => fderiv ℝ χ z (ch.frame z i)) g, v z⟫_ℂ := by
+  rw [PotentialsCutoff3D.dsF_smul ch F hz hχ hv, inner_add_right, inner_smul_left,
+    inner_smul_right, inner_symD_eq_contrV, Complex.conj_ofReal]
+  ring
+
+/-- **Cutoff identity, integrated.** For `P = χ u` in `L²_F` and a test one-form `v`,
+`∫ ⟪P, dsF v⟫ = ∫ ⟪u, dsF (χ v)⟫ - ∫ ⟪(dχ) ⌟ u, v⟫`. -/
+theorem integral_cutoff (F r : ℝ) {χ : E3 → ℝ} (hχ : ContDiff ℝ ∞ χ) {u P : ch.L2F r}
+    (hP : (P : E3 → Sym6) =ᵐ[ch.measureF r] fun z => (χ z : ℂ) • (u : E3 → Sym6) z)
+    {v : E3 → Vec3C} (hv : ch.IsTestField v) :
+    ∫ z, ⟪(P : E3 → Sym6) z, ch.dsF F v z⟫_ℂ ∂ch.measureF r =
+      ∫ z, ⟪(u : E3 → Sym6) z, ch.dsF F (fun y => (χ y : ℂ) • v y) z⟫_ℂ ∂ch.measureF r -
+      ∫ z, ⟪contrV (fun i => fderiv ℝ χ z (ch.frame z i)) ((u : E3 → Sym6) z), v z⟫_ℂ
+        ∂ch.measureF r := by
+  obtain ⟨hvs, hvc, hvr⟩ := hv
+  have hχc : ContDiff ℝ ∞ fun y => (χ y : ℂ) := Complex.ofRealCLM.contDiff.comp hχ
+  have hw : ContDiff ℝ ∞ fun y => (χ y : ℂ) • v y := hχc.smul hvs
+  have hwc : HasCompactSupport fun y => (χ y : ℂ) • v y :=
+    HasCompactSupport.smul_left (f := fun y => (χ y : ℂ)) hvc
+  have hwr : tsupport (fun y => (χ y : ℂ) • v y) ⊆ ch.region :=
+    (tsupport_smul_subset_right _ _).trans hvr
+  have m1 := PotentialsDensity3D.memLp_dsF ch F r (hvs.of_le (by simp)) hvc hvr
+  have m2 := PotentialsDensity3D.memLp_dsF ch F r (hw.of_le (by simp)) hwc hwr
+  have hA : Integrable (fun z => ⟪(P : E3 → Sym6) z, ch.dsF F v z⟫_ℂ) (ch.measureF r) :=
+    (L2.integrable_inner P (m1.toLp _)).congr
+      (by filter_upwards [m1.coeFn_toLp] with z hz; rw [hz])
+  have hB : Integrable (fun z => ⟪(u : E3 → Sym6) z,
+      ch.dsF F (fun y => (χ y : ℂ) • v y) z⟫_ℂ) (ch.measureF r) :=
+    (L2.integrable_inner u (m2.toLp _)).congr
+      (by filter_upwards [m2.coeFn_toLp] with z hz; rw [hz])
+  have hC : ∫ z, ⟪contrV (fun i => fderiv ℝ χ z (ch.frame z i)) ((u : E3 → Sym6) z), v z⟫_ℂ
+      ∂ch.measureF r = (∫ z, ⟪(u : E3 → Sym6) z, ch.dsF F (fun y => (χ y : ℂ) • v y) z⟫_ℂ
+        ∂ch.measureF r) - ∫ z, ⟪(P : E3 → Sym6) z, ch.dsF F v z⟫_ℂ ∂ch.measureF r := by
+    rw [← integral_sub hB hA]
+    refine integral_congr_ae ?_
+    filter_upwards [hP, PotentialsCutoff3D.ae_mem_region ch r] with z hz hzr
+    rw [hz, inner_smul_dsF ch F hzr (hχ.differentiable (by simp) z)
+      (hvs.differentiable (by simp) z)]
+    ring
+  rw [hC]; ring
+
+/-- The contraction is bounded: `‖a ⌟ u‖ ≤ 3 A ‖u‖` when `|a_i| ≤ A`. -/
+theorem norm_contrV_le {a : Fin 3 → ℝ} {A : ℝ} (ha : ∀ i, |a i| ≤ A) (u : Sym6) :
+    ‖contrV a u‖ ≤ 3 * A * ‖u‖ := by
+  set b := contrV a u
+  have hA : 0 ≤ A := (abs_nonneg _).trans (ha 0)
+  have h1 : ‖b‖ ^ 2 ≤ ‖u‖ * (3 * (A * ‖b‖)) := by
+    have hb : (‖b‖ ^ 2 : ℝ) = RCLike.re ⟪b, b⟫_ℂ := by
+      rw [inner_self_eq_norm_sq_to_K]; norm_cast
+    rw [hb, ← inner_symD_eq_contrV]
+    refine (RCLike.re_le_norm _).trans ((norm_inner_le_norm _ _).trans ?_)
+    exact mul_le_mul_of_nonneg_left (PotentialsCutoff3D.norm_toSym6_symD_le
+      fun i => by simpa using ha i) (norm_nonneg _)
+  rcases (norm_nonneg b).eq_or_lt with h0 | hpos
+  · rw [← h0]; positivity
+  · nlinarith
+
+theorem continuous_contrV : Continuous fun p : (Fin 3 → ℝ) × Sym6 => contrV p.1 p.2 := by
+  refine (PiLp.continuous_toLp 2 _).comp (continuous_pi fun j => ?_)
+  exact continuous_finsetSum _ fun i _ =>
+    (Complex.continuous_ofReal.comp ((continuous_apply i).comp continuous_fst)).mul
+      ((continuous_unsym i j).comp continuous_snd)
+
+/-- A test one-form cut off by a smooth `χ` is a test one-form. -/
+theorem isTestField_smul {χ : E3 → ℝ} (hχ : ContDiff ℝ ∞ χ) {v : E3 → Vec3C}
+    (hv : ch.IsTestField v) : ch.IsTestField fun y => (χ y : ℂ) • v y :=
+  ⟨(Complex.ofRealCLM.contDiff.comp hχ).smul hv.1,
+    HasCompactSupport.smul_left (f := fun y => (χ y : ℂ)) hv.2.1,
+    (tsupport_smul_subset_right _ _).trans hv.2.2⟩
+
+/-- The contraction of a cutoff's frame derivatives with an `L²_F` tensor is `L²_F`. -/
+theorem memLp_contrV (r : ℝ) {χ : E3 → ℝ} (hχ : ContDiff ℝ ∞ χ) {A : ℝ}
+    (hA : ∀ z i, |fderiv ℝ χ z (ch.frame z i)| ≤ A) (u : ch.L2F r) :
+    MemLp (fun z => contrV (fun i => fderiv ℝ χ z (ch.frame z i)) ((u : E3 → Sym6) z)) 2
+      (ch.measureF r) := by
+  have ha : Continuous fun z i => fderiv ℝ χ z (ch.frame z i) := continuous_pi fun i =>
+    (hχ.continuous_fderiv (by simp)).clm_apply (ch.contDiff_frame i).continuous
+  refine (Lp.memLp u).of_le_mul (c := 3 * A)
+    (continuous_contrV.comp_aestronglyMeasurable
+      (ha.aestronglyMeasurable.prodMk (Lp.aestronglyMeasurable u))) ?_
+  exact Eventually.of_forall fun z => norm_contrV_le (hA z) _
+
+end Cutoff
+
 section ChartObjects
 
 variable {K : ChartClass} (c : ChartAt K)
@@ -231,13 +345,36 @@ variable {K : ChartClass} (c : ChartAt K)
 functionals on test one-forms. -/
 abbrev Funct := (E3 → Vec3C) → ℂ
 
-/-- The weak conjugated divergence `δ_F u : v ↦ ⟪u, dsF v⟫` (its `μ_r`-adjoint, M4 / ruling 4). -/
-def divF (F : ℝ) (u : c.ch.L2F K.r) : Funct :=
-  fun v => ∫ z, ⟪(u : E3 → Sym6) z, c.ch.dsF F v z⟫_ℂ ∂c.ch.measureF K.r
+/-- The weak conjugated divergence `δ_F u : v ↦ ⟪u, dsF v⟫` (its `μ_r`-adjoint, M4 / ruling 4), as a
+distribution: it reads test one-forms only, and is `0` on every other `v`. -/
+def divF (F : ℝ) (u : c.ch.L2F K.r) : Funct := by
+  classical exact fun v =>
+    if c.ch.IsTestField v then ∫ z, ⟪(u : E3 → Sym6) z, c.ch.dsF F v z⟫_ℂ ∂c.ch.measureF K.r else 0
 
-/-- `L²` one-forms as functionals: `h ↦ (v ↦ ∫ ⟪h, v⟫ dμ_r)`. -/
-def embOne (h : c.ch.L2F1 K.r) : Funct :=
-  fun v => ∫ z, ⟪(h : E3 → Vec3C) z, v z⟫_ℂ ∂c.ch.measureF K.r
+/-- `L²` one-forms as functionals: `h ↦ (v ↦ ∫ ⟪h, v⟫ dμ_r)` on test one-forms, `0` elsewhere. -/
+def embOne (h : c.ch.L2F1 K.r) : Funct := by
+  classical exact fun v =>
+    if c.ch.IsTestField v then ∫ z, ⟪(h : E3 → Vec3C) z, v z⟫_ℂ ∂c.ch.measureF K.r else 0
+
+/-- **Cutoff divergence (step 3).** If `u` is weakly solenoidal (`δ_F u = 0` on test one-forms)
+and `P = χ u`, then `δ_F P = -(dχ) ⌟ u`, read as the `L²` one-form `-h` with `h =ᵐ (dχ) ⌟ u`. -/
+theorem divF_cutoff (F : ℝ) {χ : E3 → ℝ} (hχ : ContDiff ℝ ∞ χ) {u P : c.ch.L2F K.r}
+    (hsol : ∀ w, c.ch.IsTestField w → divF c F u w = 0)
+    (hP : (P : E3 → Sym6) =ᵐ[c.ch.measureF K.r] fun z => (χ z : ℂ) • (u : E3 → Sym6) z)
+    {h : c.ch.L2F1 K.r}
+    (hh : (h : E3 → Vec3C) =ᵐ[c.ch.measureF K.r]
+      fun z => contrV (fun i => fderiv ℝ χ z (c.ch.frame z i)) ((u : E3 → Sym6) z)) :
+    divF c F P = embOne c (-h) := by
+  funext v
+  by_cases hv : c.ch.IsTestField v
+  · have h0 := hsol _ (isTestField_smul c.ch hχ hv)
+    simp only [divF, embOne, hv, isTestField_smul c.ch hχ hv, ite_true] at h0 ⊢
+    rw [integral_cutoff c.ch F K.r hχ hP hv, h0, zero_sub]
+    rw [← integral_neg]
+    refine integral_congr_ae ?_
+    filter_upwards [hh, Lp.coeFn_neg h] with z hz hz'
+    rw [hz', Pi.neg_apply, inner_neg_left, hz]
+  · simp only [divF, embOne, hv, ite_false]
 
 /-- The admissible set of `(★sol′)`: support in `{x < δ₀} ∩ U`. -/
 def admSet (U : Set E3) (δ₀ : ℝ) : Set (c.ch.L2F K.r) :=
