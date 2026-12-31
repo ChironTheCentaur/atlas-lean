@@ -150,17 +150,19 @@ theorem collarGradInjectivityExit_self (g₁ : Form3D) (Dg₁ : E3 → E3 → E3
 
 /-! ## The pieces, as propositions -/
 
-/-- `V1` (`V1b` + `V1c`, with `V1a` as the input `hD`): for a `C⁴` pair `g₂ = e^{2f} g₁`, `f = 0`
-off the ball of radius `r_c`, whose flow derivative is `C²` jointly, at each point `p` of `S_{r_c}`
-there are chord maps on a ball about `p`, true chords on the pairs of slope at most `σ`, whose
-amplitudes on both sheets have the bounds of `A4` with diagonal value `δᵢⱼ`. -/
+/-- `V1` (`V1b` + `V1c`, with `V1a` as the input): for a `C⁴` pair `g₂ = e^{2f} g₁`, `f = 0`
+off the ball of radius `r_c`, whose flow derivative is `C²` jointly for times `τ ≥ 0` (the form in
+which #1623's `chord_DΦ₂_contDiff_two` gives it), at each point `p` of `S_{r_c}` there are chord
+maps on a ball about `p`, true chords on the pairs of slope at most `σ`, whose amplitudes on both
+sheets have the bounds of `A4` with diagonal value `δᵢⱼ`. Off those pairs the builder chooses the
+extension of `exitT`; keeping the times `exitT ∓ time` nonnegative keeps it inside the input. -/
 def V1Statement : Prop :=
   ∀ (f : E3 → ℝ) (g₁ g₂ : Form3D) (Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ)
     (r₀ r_c R' c₀ C M : ℝ), 0 < r₀ → r₀ < r_c → r_c < R' → 0 < c₀ → 0 < C → 0 ≤ M →
     ContDiff ℝ 4 g₁ → CollarMetricBounds g₁ Dg₁ r₀ R' c₀ C M → 3 / (2 * c₀) * M * R' < 1 →
     g₂ = conformalChange f g₁ → ContDiff ℝ 4 f → (∀ z, r_c ≤ ‖z‖ → f z = 0) →
     ∀ Fl : ConformalChordFlow g₁ g₂ Dg₁ Dg₂ r₀ R',
-      ContDiff ℝ 2 (fun q : (E3 × E3) × ℝ => Fl.DΦ₂ q.1 q.2) →
+      ContDiffOn ℝ 2 (fun q : (E3 × E3) × ℝ => Fl.DΦ₂ q.1 q.2) (univ ×ˢ Ici 0) →
       ∀ p : E3, ‖p‖ = r_c → ∀ d : ℝ, 0 < d → d ≤ 1 →
         ∃ (σ ρJ CJ : ℝ) (c : ChordMaps), 0 < σ ∧ 0 < ρJ ∧ 0 ≤ CJ ∧
           c.IsChordOn g₁ Dg₁ r₀ R' (admPairs p d σ ρJ) ∧
@@ -325,10 +327,11 @@ theorem v1_hyps_euclid (r₀ R' : ℝ) :
     ContDiff ℝ 4 euclid3D ∧ CollarMetricBounds euclid3D (fun _ _ _ => 0) r₀ R' 1 1 0 ∧
       3 / (2 * 1) * 0 * R' < 1 ∧ euclid3D = conformalChange (fun _ => 0) euclid3D ∧
       ContDiff ℝ 4 (fun _ : E3 => (0 : ℝ)) ∧
-      ContDiff ℝ 2 (fun q : (E3 × E3) × ℝ => (euclidChordFlow r₀ R').DΦ₂ q.1 q.2) := by
+      ContDiffOn ℝ 2 (fun q : (E3 × E3) × ℝ => (euclidChordFlow r₀ R').DΦ₂ q.1 q.2)
+        (univ ×ˢ Ici 0) := by
   refine ⟨contDiff_const, euclid_collarMetricBounds, by norm_num, ?_, contDiff_const, ?_⟩
   · funext z; simp [conformalChange]
-  · exact contDiff_const.add (contDiff_snd.smul contDiff_const)
+  · exact (contDiff_const.add (contDiff_snd.smul contDiff_const)).contDiffOn
 
 /-- The hypotheses of `V7Statement` other than `CollarGradInjectivityExit` (the output of `V6`)
 hold for the Euclidean pair with `f = 0`. -/
