@@ -88,4 +88,4 @@ example {r₀ R : ℝ}
   intro R₁ h₁ h₂ h₃
   obtain ⟨ε, hε, h⟩ := hlocal R₁ h₁ h₂ h₃
   exact ⟨ε, 1, 0, 0, 1, 0, 0, 0, hε, one_pos, le_rfl, le_rfl, one_pos, by norm_num, by simp,
-    by norm_num, by norm_num, le_rfl, fun _ => h⟩
+    by norm_num, by norm_num, by norm_num, fun _ => h⟩
