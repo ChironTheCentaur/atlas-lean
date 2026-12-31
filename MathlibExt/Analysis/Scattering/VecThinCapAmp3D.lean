@@ -88,8 +88,8 @@ theorem contDiffAt_projP {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] 
 /-- `P_v ∘ P_v = g(v, v)² · id`; so `P_v` is an involution for a `g`-unit `v`. -/
 theorem projP_projP (g : Form3D) (x v u : E3) :
     projP g x v (projP g x v u) = (g x v v) ^ 2 • u := by
-  simp only [projP, map_sub, map_smul, ContinuousLinearMap.sub_apply,
-    ContinuousLinearMap.smul_apply, smul_eq_mul]
+  simp only [projP, map_sub, map_smul, sub_apply,
+    smul_apply, smul_eq_mul]
   module
 
 /-! ## `AmpBounds` only sees the ball -/
@@ -153,8 +153,8 @@ theorem comp_prod_split (L : L3 →L[ℝ] ℝ) (B : E3 × E3 →L[ℝ] E3) (c : 
         (L.comp inT).comp c := by
   refine ContinuousLinearMap.ext fun u => ?_
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
-    ContinuousLinearMap.add_apply, inX, inV, inT, ContinuousLinearMap.coe_fst',
-    ContinuousLinearMap.id_apply, ContinuousLinearMap.zero_apply]
+    add_apply, inX, inV, inT, ContinuousLinearMap.coe_fst',
+    ContinuousLinearMap.id_apply, zero_apply]
   rw [← map_add, ← map_add]
   congr 1
   ext <;> simp
@@ -374,7 +374,7 @@ theorem IsGeodesicFamily.scale (hF : IsGeodesicFamily g univ C S δ T φ P) {x u
         |>.comp_hasDerivAt s h1 |>.congr_of_eventuallyEq (Eventually.of_forall fun _ => rfl)
     refine h2.congr_deriv ?_
     simp only [geodesicField, β, ContinuousLinearMap.prod_apply, ContinuousLinearMap.coe_fst',
-      ContinuousLinearMap.smul_apply, ContinuousLinearMap.coe_snd', Prod.smul_mk,
+      smul_apply, ContinuousLinearMap.coe_snd', Prod.smul_mk,
       christoffel_smul (hF.coercive _ (mem_univ _)), smul_smul]
     congr 1
     ring_nf
@@ -465,7 +465,7 @@ theorem invExp_launch_maps {x₁ : E3} {ψ : E3 × E3 → E3} {ρs : ℝ}
       ((hasFDerivAt_norm_of_ne hψ0).comp p hdψ).fderiv]
     have hn1 : ‖‖ψ p‖⁻¹ • innerSL ℝ (ψ p)‖ ≤ 1 :=
       ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun u => by
-        rw [ContinuousLinearMap.smul_apply, innerSL_apply_apply, norm_smul, norm_inv, norm_norm,
+        rw [smul_apply, innerSL_apply_apply, norm_smul, norm_inv, norm_norm,
           one_mul, Real.norm_eq_abs]
         calc ‖ψ p‖⁻¹ * |inner ℝ (ψ p) u| ≤ ‖ψ p‖⁻¹ * (‖ψ p‖ * ‖u‖) := by
               gcongr; exact abs_real_inner_le_norm _ _
@@ -589,7 +589,7 @@ theorem contDiffAt_chartLaunchAmp {G g : Form3D} {DΦ₂ : Weight} {exitT : E3 �
     (he : ContDiffOn ℝ ∞ e.symm e.target)
     (hexit : ContDiff ℝ 2 (fun q : E3 × E3 => exitT q.1 q.2)) (hexit0 : ∀ z v, 0 < exitT z v)
     (hP : IsOpen P) (hφ : ContDiffOn ℝ 2 (fun z : (E3 × E3) × ℝ => φ z.1 z.2) (P ×ˢ Ioo (-T) T))
-    (hT : 0 < T) (hφ0 : ∀ q ∈ P, φ q 0 = q) (hlam : lam ≠ 0) {q : L3} (hx : q.1 ∈ e.target)
+    (hT : 0 < T) (hφ0 : ∀ q ∈ P, φ q 0 = q) {q : L3} (hx : q.1 ∈ e.target)
     (hpos : 0 < g q.1 q.2.1 q.2.1) (hr : q.2.2 = 0)
     (hLP : (q.1, lam • ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1)) ∈ P) (i j : Fin 3) :
     ContDiffAt ℝ 2 (chartLaunchAmp G g DΦ₂ exitT e φ lam s i j) q := by
@@ -664,7 +664,7 @@ theorem chartLaunchAmp_zero {G g : Form3D} {DΦ₂ : Weight} {exitT : E3 → E3 
     rw [h0, hφ0 _ hLP]
   have hunit : G (e.symm q.1) (s • fderiv ℝ e.symm q.1 ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1))
       (s • fderiv ℝ e.symm q.1 ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1)) = 1 := by
-    simp only [map_smul, ContinuousLinearMap.smul_apply, smul_eq_mul]
+    simp only [map_smul, smul_apply, smul_eq_mul]
     rw [← hiso _ hx]
     have hm : (√(g q.1 q.2.1 q.2.1))⁻¹ * ((√(g q.1 q.2.1 q.2.1))⁻¹ * g q.1 q.2.1 q.2.1) = 1 := by
       rw [← mul_assoc, ← mul_inv, Real.mul_self_sqrt hpos.le, inv_mul_cancel₀ hpos.ne']
@@ -696,7 +696,7 @@ theorem chartAmp_eq_chartLaunchAmp {G g : Form3D} {DΦ₂ : Weight} {exitT : E3 
   have hwn : 0 < ‖w‖ := norm_pos_iff.2 hψ0
   -- the launch side
   have hga : g x (nrm w) (nrm w) = ‖w‖⁻¹ * (‖w‖⁻¹ * a) := by
-    simp only [nrm, map_smul, ContinuousLinearMap.smul_apply, smul_eq_mul, ha]
+    simp only [nrm, map_smul, smul_apply, smul_eq_mul, ha]
   have hν : √(g x (nrm w) (nrm w)) = ‖w‖⁻¹ * √a := by
     rw [hga, ← mul_assoc, Real.sqrt_mul (mul_self_nonneg _), Real.sqrt_mul_self (by positivity)]
   have hvh : (√(g x (nrm w) (nrm w)))⁻¹ • nrm w = (√a)⁻¹ • w := by
@@ -717,7 +717,7 @@ theorem chartAmp_eq_chartLaunchAmp {G g : Form3D} {DΦ₂ : Weight} {exitT : E3 
     hne (e.symm.injOn (by simpa using hx) (by simpa using hx') h)
   unfold chartAmp vecAmp chartChordMaps chartLaunchAmp
   dsimp only
-  rw [if_neg hne', e.right_inv hx, e.right_inv hx', ← hw, ← ha, hvh, htime, hsc]
+  rw [ite_eq_right_of_eq_false _ _ (eq_false hne'), e.right_inv hx, e.right_inv hx', ← hw, ← ha, hvh, htime, hsc]
   dsimp only
   rw [hQ1, smul_smul, show (√a)⁻¹ * (√a / lam) = lam⁻¹ by field_simp]
 
@@ -783,7 +783,7 @@ theorem exists_chartLaunchAmp_tube {G g : Form3D} {DΦ₂ : Weight} {exitT : E3 
     obtain ⟨hxt, hxb⟩ := hρ₃ hx
     refine ⟨⟨⟨⟨hxt, hxb⟩, hv0, trivial⟩, ?_⟩, ?_⟩
     · show |r| * _ < lam; rw [hr, abs_zero, zero_mul]; exact hlam0
-    · exact contDiffAt_chartLaunchAmp hG hD hU hg he hexit hexit0 hP hφ hT hφ0 hlam0.ne' hxt
+    · exact contDiffAt_chartLaunchAmp hG hD hU hg he hexit hexit0 hP hφ hT hφ0 hxt
         (hgpos x v hv0) hr (hLP x hxb v hv0) i j
   have hKc : IsCompact (closedBall x₁ ρ₃ ×ˢ (sphere (0 : E3) 1 ×ˢ ({0} : Set ℝ))) :=
     (isCompact_closedBall _ _).prod ((isCompact_sphere _ _).prod isCompact_singleton)
@@ -820,7 +820,7 @@ theorem norm_mul_sqrt_nrm (g : Form3D) (x : E3) {w : E3} (hw : w ≠ 0) :
     ‖w‖ * √(g x (nrm w) (nrm w)) = √(g x w w) := by
   have hwn : 0 < ‖w‖ := norm_pos_iff.2 hw
   have hga : g x (nrm w) (nrm w) = (‖w‖⁻¹ * ‖w‖⁻¹) * g x w w := by
-    simp only [nrm, map_smul, ContinuousLinearMap.smul_apply, smul_eq_mul]; ring
+    simp only [nrm, map_smul, smul_apply, smul_eq_mul]; ring
   rw [hga, Real.sqrt_mul (mul_self_nonneg _), Real.sqrt_mul_self (by positivity), ← mul_assoc,
     mul_inv_cancel₀ hwn.ne', one_mul]
 
