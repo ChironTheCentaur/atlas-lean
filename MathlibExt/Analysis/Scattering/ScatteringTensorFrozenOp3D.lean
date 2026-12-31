@@ -51,25 +51,32 @@ scattering solenoidal divergence `div_F^{curv} = (d_F^{curv})^*`.
 * `fourier_frozenTensorXRay` and `fourier_divScatCurvedOp`: exact Fourier multiplier identities
   linking physical-space `I_F` and `div_F^{curv}` to `ScatteringTensorSymbol3D.rayEval` and
   `ScatteringTensorSymbol3D.divScatCurved`.
+* `frozenNormalForm_eq_scatWeighted`: exact Plancherel factorization identity
+  `frozenNormalForm F a₁ a₂ b χ u = ∫ ν, scatNormalQuadWeighted ... (scatChiWeight F S χ) (𝓕 u ν)`
+  for any continuous `χ` supported in `[-S, S]` (giving both exact lower and upper symbol bounds).
 * `frozen_tensor_xray_half_sobolev_coercive`: global physical-space `H^{-1/2}_F` coercivity
   `c ‖u‖²_{H^{-1/2}_F} ≤ ‖χ I_F u‖²_{L²} + ‖div_F^{curv} u‖²_{H^{-3/2}_F}` for all
   `u : Fin 6 → 𝓢(E3, ℂ)`, uniform over all general anisotropic bends with `κ_min ≤ κ ≤ κ_max`.
 * `frozen_tensor_xray_solenoidal_injective`: physical-space solenoidal injectivity of `I_F` from
   ANY arbitrarily small slope aperture `|λ| ≤ ε`.
-* `frozen_normalGauge_injective`: companion SUV 2021 normal-gauge (`u₀ = u₃ = u₄ = 0`, zero
-  solenoidal penalty) physical-space injectivity from any slope aperture `|λ| ≤ ε`.
+* `frozen_normalGauge_injective`: companion normal-gauge (`u₀ = u₃ = u₄ = 0`, zero solenoidal
+  penalty) physical-space injectivity from any slope aperture `|λ| ≤ ε`.
 
 ## Honest scope
 
 This module treats the frozen constant-bend parabolic model on `ℝ³` (step `SCAT-2` of the
-stripped-down Tier 3 curved 3D symmetric 2-tensor boundary rigidity roadmap). Variable-coefficient
+stripped-down Tier 3 curved 3D symmetric 2-tensor boundary rigidity roadmap). The frozen normal
+form `frozenNormalForm` integrates against the flat Euclidean measure `dx dθ dλ` with no
+chart-dependent Jacobian factor; matching the geometric chart normalization, variable-coefficient
 geodesic freezing errors (`SCAT-4`), the nested Dirichlet collar solenoidal projection (`SCAT-3`,
 SUV 2018 Lemma 4.13), and curved shell layer stripping (`SCAT-5`–`SCAT-6`) are subsequent rungs.
 
 ## References
 
+* P. Stefanov, G. Uhlmann, A. Vasy, *Inverting the local geodesic X-ray transform on tensors*,
+  J. Anal. Math. 136 (2018), 151–208.
 * P. Stefanov, G. Uhlmann, A. Vasy, *Local and global boundary rigidity and the geodesic X-ray
-  transform in the normal gauge*, Ann. of Math. 187 (2018), 695–757.
+  transform in the normal gauge*, Ann. of Math. 194 (2021), 1–95.
 * P. Stefanov, G. Uhlmann, A. Vasy, *Boundary rigidity with partial data*, J. Amer. Math. Soc.
   29 (2016), 299–332.
 * G. Uhlmann, A. Vasy, *The inverse problem for the local geodesic ray transform*, Invent. Math.
@@ -2656,6 +2663,200 @@ theorem frozenNormalForm_ge_scatNormalQuad {F κ_min κ_max a₁ a₂ b S : ℝ}
         unfold frozenNormalForm
         exact integral_mono (hχ_int.mul_const _) hRHS_int fun lam =>
           mul_le_mul_of_nonneg_left (hlam_lower lam) (sq_nonneg _)
+
+/-- **Exact Plancherel factorization identity for `frozenNormalForm`**:
+for any continuous slope cutoff `χ` supported in `[-S, S]` and any strictly convex bend
+`κ_min ≤ κ(θ) ≤ κ_max`,
+`frozenNormalForm F a₁ a₂ b χ u = ∫ ν, scatNormalQuadWeighted ... (scatChiWeight F S χ) (𝓕 u ν)`,
+giving both the exact lower and exact upper symbol identities with zero remainder. -/
+theorem frozenNormalForm_eq_scatWeighted {F κ_min κ_max a₁ a₂ b S : ℝ}
+    (hF : 0 < F) (hκmin : 0 < κ_min) (hS : 0 < S)
+    (hbend : ∀ θ : ℝ, κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ∧
+      bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ≤ κ_max)
+    {χ : ℝ → ℝ} (hχ_cont : Continuous χ) (hχ_supp : ∀ lam : ℝ, S < |lam| → χ lam = 0)
+    (u : Fin 6 → 𝓢(E3, ℂ)) :
+    frozenNormalForm F a₁ a₂ b χ (fun i => u i) =
+      ∫ ν : E3, scatNormalQuadWeighted F a₁ a₂ b (2 * Real.pi * ν 0) (2 * Real.pi * ν 1)
+        (2 * Real.pi * ν 2) (scatChiWeight F S χ) (fun i => 𝓕 (u i : E3 → ℂ) ν) := by
+  have hSle : -S ≤ S := by linarith
+  have hplanch : ∀ (lam θ : ℝ),
+      ∫ x : E3, ‖frozenTensorXRay F a₁ a₂ b lam θ (fun i => u i) x‖ ^ 2 =
+        ∫ ν : E3,
+          (Real.pi / (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) *
+              ‖zParam F (2 * Real.pi * ν 0)‖)) *
+            Real.exp (-(F * (2 * Real.pi * ν 1 * Real.cos θ +
+                2 * Real.pi * ν 2 * Real.sin θ) ^ 2) /
+              (2 * bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) *
+                ‖zParam F (2 * Real.pi * ν 0)‖ ^ 2)) *
+            Real.exp (F * lam ^ 2 / (2 * bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ))) *
+            ‖rayEval F a₁ a₂ b (2 * Real.pi * ν 0) (2 * Real.pi * ν 1) (2 * Real.pi * ν 2) θ
+              (fun i => 𝓕 (u i : E3 → ℂ) ν)‖ ^ 2 := by
+    intro lam θ
+    have hκθ : 0 < bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) :=
+      lt_of_lt_of_le hκmin (hbend θ).1
+    rw [← integral_norm_sq_fourier_eq (integrable_frozenTensorXRay (lam := lam) hF hκθ u)
+      (memLp_two_frozenTensorXRay (lam := lam) hF hκθ u)]
+    refine integral_congr_ae (.of_forall fun ν => ?_)
+    dsimp only
+    rw [fourier_frozenTensorXRay (lam := lam) hF hκθ u ν, norm_mul, mul_pow,
+      norm_sq_parabolicGaussFactor hF hκθ]
+    have hq : 2 * Real.pi * (ν 1 * Real.cos θ + ν 2 * Real.sin θ) =
+        2 * Real.pi * ν 1 * Real.cos θ + 2 * Real.pi * ν 2 * Real.sin θ := by ring
+    rw [hq]
+  set M_sym : ℝ := (6 / F) * ((2 * κ_max / F + 2 * κ_max / F) ^ 2 + 8 +
+    16 * κ_max / F + 4 * (κ_max / F) ^ 2 + 1)
+  set C_sym : ℝ := (Real.pi / κ_min) * Real.exp (F * S ^ 2 / (2 * κ_min)) * M_sym
+  set Φ : ℝ → ℝ → E3 → ℝ := fun lam θ ν =>
+    χ lam ^ 2 *
+      ((Real.pi / (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) *
+          ‖zParam F (2 * Real.pi * ν 0)‖)) *
+        Real.exp (-(F * (2 * Real.pi * ν 1 * Real.cos θ +
+            2 * Real.pi * ν 2 * Real.sin θ) ^ 2) /
+          (2 * bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) *
+            ‖zParam F (2 * Real.pi * ν 0)‖ ^ 2)) *
+        Real.exp (F * lam ^ 2 / (2 * bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ))) *
+        ‖rayEval F a₁ a₂ b (2 * Real.pi * ν 0) (2 * Real.pi * ν 1) (2 * Real.pi * ν 2) θ
+          (fun i => 𝓕 (u i : E3 → ℂ) ν)‖ ^ 2)
+  have hΦ_cont : Continuous (fun q : (ℝ × ℝ) × E3 => Φ q.1.1 q.1.2 q.2) :=
+    ((hχ_cont.comp (continuous_fst.comp continuous_fst)).pow 2).mul
+      (continuous_planchIntegrand_comp hF hκmin (fun t => (hbend t).1)
+        (continuous_fst.comp continuous_fst) continuous_snd (continuous_snd.comp continuous_fst) u)
+  have hΦ_bd : ∀ lam ∈ Set.Ioc (-S) S, ∀ (θ : ℝ) (ν : E3),
+      Φ lam θ ν ≤ χ lam ^ 2 * C_sym * normSq6 (fun i => 𝓕 (u i : E3 → ℂ) ν) := by
+    intro lam hlam θ ν
+    have hlam2 : lam ^ 2 ≤ S ^ 2 := by nlinarith [hlam.1, hlam.2]
+    have hκθ := (hbend θ).1
+    have hr := rayEval_norm_sq_le hF hκmin a₁ a₂ b
+      (2 * Real.pi * ν 0) (2 * Real.pi * ν 1) (2 * Real.pi * ν 2) θ (hbend θ)
+      (fun i => 𝓕 (u i : E3 → ℂ) ν)
+    have hpi_le : Real.pi / bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ≤ Real.pi / κ_min :=
+      div_le_div_of_nonneg_left Real.pi_pos.le hκmin hκθ
+    have hexp_le :
+        Real.exp (F * lam ^ 2 / (2 * bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ))) ≤
+          Real.exp (F * S ^ 2 / (2 * κ_min)) :=
+      Real.exp_le_exp.2 (div_le_div₀ (by positivity) (by nlinarith) (by positivity) (by linarith))
+    dsimp only [Φ, C_sym]
+    have hrew :
+        (Real.pi / (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) *
+            ‖zParam F (2 * Real.pi * ν 0)‖)) *
+          Real.exp (-(F * (2 * Real.pi * ν 1 * Real.cos θ +
+              2 * Real.pi * ν 2 * Real.sin θ) ^ 2) /
+            (2 * bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) *
+              ‖zParam F (2 * Real.pi * ν 0)‖ ^ 2)) *
+          Real.exp (F * lam ^ 2 / (2 * bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ))) *
+          ‖rayEval F a₁ a₂ b (2 * Real.pi * ν 0) (2 * Real.pi * ν 1) (2 * Real.pi * ν 2) θ
+            (fun i => 𝓕 (u i : E3 → ℂ) ν)‖ ^ 2 =
+        ((Real.pi / bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) *
+          Real.exp (F * lam ^ 2 / (2 * bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)))) *
+          ((1 / ‖zParam F (2 * Real.pi * ν 0)‖) *
+            Real.exp (-(F * (2 * Real.pi * ν 1 * Real.cos θ +
+                2 * Real.pi * ν 2 * Real.sin θ) ^ 2) /
+              (2 * bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) *
+                ‖zParam F (2 * Real.pi * ν 0)‖ ^ 2)) *
+            ‖rayEval F a₁ a₂ b (2 * Real.pi * ν 0) (2 * Real.pi * ν 1) (2 * Real.pi * ν 2) θ
+              (fun i => 𝓕 (u i : E3 → ℂ) ν)‖ ^ 2) := by ring
+    rw [hrew]
+    have hmain := mul_le_mul (mul_le_mul hpi_le hexp_le (Real.exp_pos _).le (by positivity))
+      hr (by positivity) (by positivity)
+    have hmul := mul_le_mul_of_nonneg_left hmain (sq_nonneg (χ lam))
+    linarith
+  have hΦ_int : Integrable (fun q : (ℝ × ℝ) × E3 => Φ q.1.1 q.1.2 q.2)
+      (((volume.restrict (Set.Ioc (-S) S)).prod
+        (volume.restrict (Set.Ioc 0 (2 * Real.pi)))).prod volume) := by
+    have h1 : IntegrableOn (fun lam : ℝ => χ lam ^ 2 * C_sym) (Set.Ioc (-S) S) volume :=
+      (((hχ_cont.pow 2).mul continuous_const).intervalIntegrable (-S) S).1
+    have h2 : IntegrableOn (fun _ : ℝ => (1 : ℝ)) (Set.Ioc 0 (2 * Real.pi)) volume :=
+      integrableOn_const (by rw [Real.volume_Ioc]; exact ENNReal.ofReal_ne_top)
+    have hdom : Integrable (fun q : (ℝ × ℝ) × E3 =>
+        (χ q.1.1 ^ 2 * C_sym) * normSq6 (fun i => 𝓕 (u i : E3 → ℂ) q.2))
+        (((volume.restrict (Set.Ioc (-S) S)).prod
+          (volume.restrict (Set.Ioc 0 (2 * Real.pi)))).prod volume) := by
+      simpa only [mul_one] using (h1.mul_prod h2).mul_prod (integrable_normSq6_fourier u)
+    refine hdom.mono' hΦ_cont.aestronglyMeasurable ?_
+    have hae1 : ∀ᵐ p : ℝ × ℝ ∂(volume.restrict (Set.Ioc (-S) S)).prod
+        (volume.restrict (Set.Ioc 0 (2 * Real.pi))), p.1 ∈ Set.Ioc (-S) S :=
+      Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Ioc)
+    have hae : ∀ᵐ q : (ℝ × ℝ) × E3 ∂(((volume.restrict (Set.Ioc (-S) S)).prod
+        (volume.restrict (Set.Ioc 0 (2 * Real.pi)))).prod volume), q.1.1 ∈ Set.Ioc (-S) S :=
+      Measure.quasiMeasurePreserving_fst.ae hae1
+    filter_upwards [hae] with ⟨⟨lam, θ⟩, ν⟩ hlam
+    have hκθ : 0 < bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) :=
+      lt_of_lt_of_le hκmin (hbend θ).1
+    rw [Real.norm_of_nonneg (by dsimp only [Φ]; positivity)]
+    exact hΦ_bd lam hlam θ ν
+  have hfn_eq_Ioc : frozenNormalForm F a₁ a₂ b χ (fun i => u i) =
+      ∫ lam in Set.Ioc (-S) S, ∫ θ in Set.Ioc (0 : ℝ) (2 * Real.pi), ∫ ν : E3, Φ lam θ ν := by
+    unfold frozenNormalForm
+    have hsupp_eq : (fun lam : ℝ => χ lam ^ 2 * ∫ θ in (0 : ℝ)..(2 * Real.pi),
+        ∫ x : E3, ‖frozenTensorXRay F a₁ a₂ b lam θ (fun i => u i) x‖ ^ 2) =
+        Set.indicator (Set.Ioc (-S) S) (fun lam : ℝ => χ lam ^ 2 * ∫ θ in (0 : ℝ)..(2 * Real.pi),
+          ∫ x : E3, ‖frozenTensorXRay F a₁ a₂ b lam θ (fun i => u i) x‖ ^ 2) := by
+      ext lam
+      by_cases hmem : lam ∈ Set.Ioc (-S) S
+      · simp [Set.indicator_of_mem hmem]
+      · simp only [Set.indicator_of_notMem hmem]
+        have hχ0 : χ lam = 0 := by
+          by_cases hlt : lam = -S
+          · subst hlt
+            have hlim : Tendsto (fun t : ℝ => χ (-S - t)) (𝓝[>] 0) (𝓝 (χ (-S))) := by
+              have hc : ContinuousAt (fun t : ℝ => χ (-S - t)) 0 :=
+                (hχ_cont.comp (continuous_const.sub continuous_id)).continuousAt
+              simpa using hc.tendsto.mono_left nhdsWithin_le_nhds
+            have hev : ∀ᶠ t in 𝓝[>] (0 : ℝ), χ (-S - t) = 0 := by
+              filter_upwards [self_mem_nhdsWithin] with t ht
+              rw [Set.mem_Ioi] at ht
+              exact hχ_supp (-S - t) (by rw [abs_of_neg (by linarith)]; linarith)
+            exact tendsto_nhds_unique hlim (tendsto_const_nhds.congr' (hev.mono fun _ h => h.symm))
+          · apply hχ_supp
+            rw [Set.mem_Ioc, not_and_or, not_lt, not_le] at hmem
+            rcases hmem with h1 | h2
+            · have hlt' : lam < -S := lt_of_le_of_ne h1 hlt
+              rw [abs_of_neg (by linarith)]; linarith
+            · rw [abs_of_pos (by linarith)]; linarith
+        simp [hχ0]
+    rw [hsupp_eq, integral_indicator measurableSet_Ioc]
+    refine setIntegral_congr_fun measurableSet_Ioc fun lam _ => ?_
+    rw [intervalIntegral.integral_of_le (by positivity), ← integral_const_mul]
+    refine setIntegral_congr_fun measurableSet_Ioc fun θ _ => ?_
+    rw [hplanch lam θ, ← integral_const_mul]
+  rw [hfn_eq_Ioc]
+  have hswap1 := integral_prod_symm (fun q : (ℝ × ℝ) × E3 => Φ q.1.1 q.1.2 q.2) hΦ_int
+  have hfold_lhs :
+      ∫ lam in Set.Ioc (-S) S, ∫ θ in Set.Ioc (0 : ℝ) (2 * Real.pi), ∫ ν : E3, Φ lam θ ν =
+        ∫ q : (ℝ × ℝ) × E3, Φ q.1.1 q.1.2 q.2
+          ∂(((volume.restrict (Set.Ioc (-S) S)).prod
+            (volume.restrict (Set.Ioc 0 (2 * Real.pi)))).prod volume) := by
+    rw [integral_prod _ hΦ_int, integral_prod _ hΦ_int.integral_prod_left]
+  rw [hfold_lhs, hswap1]
+  refine integral_congr_ae (.of_forall fun ν => ?_)
+  have hslice_int : Integrable (fun p : ℝ × ℝ => Φ p.1 p.2 ν)
+      ((volume.restrict (Set.Ioc (-S) S)).prod (volume.restrict (Set.Ioc 0 (2 * Real.pi)))) := by
+    have h1 : IntegrableOn
+        (fun lam : ℝ => χ lam ^ 2 * C_sym * normSq6 (fun i => 𝓕 (u i : E3 → ℂ) ν))
+        (Set.Ioc (-S) S) volume :=
+      ((((hχ_cont.pow 2).mul continuous_const).mul continuous_const).intervalIntegrable (-S) S).1
+    have h2 : IntegrableOn (fun _ : ℝ => (1 : ℝ)) (Set.Ioc 0 (2 * Real.pi)) volume :=
+      integrableOn_const (by rw [Real.volume_Ioc]; exact ENNReal.ofReal_ne_top)
+    have hdom : Integrable (fun p : ℝ × ℝ =>
+        χ p.1 ^ 2 * C_sym * normSq6 (fun i => 𝓕 (u i : E3 → ℂ) ν))
+        ((volume.restrict (Set.Ioc (-S) S)).prod (volume.restrict (Set.Ioc 0 (2 * Real.pi)))) := by
+      simpa only [mul_one] using h1.mul_prod h2
+    refine hdom.mono' (hΦ_cont.comp (continuous_id.prodMk continuous_const)).aestronglyMeasurable ?_
+    filter_upwards [Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Ioc)]
+      with ⟨lam, θ⟩ hlam
+    have hκθ : 0 < bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) :=
+      lt_of_lt_of_le hκmin (hbend θ).1
+    rw [Real.norm_of_nonneg (by dsimp only [Φ]; positivity)]
+    exact hΦ_bd lam hlam θ ν
+  dsimp only
+  rw [integral_prod_symm (fun p : ℝ × ℝ => Φ p.1 p.2 ν) hslice_int]
+  unfold scatNormalQuadWeighted scatChiWeight
+  rw [intervalIntegral.integral_of_le (by positivity)]
+  refine setIntegral_congr_fun measurableSet_Ioc fun θ _ => ?_
+  rw [intervalIntegral.integral_of_le hSle, ← integral_const_mul, ← integral_mul_const]
+  refine setIntegral_congr_fun measurableSet_Ioc fun lam _ => ?_
+  dsimp only [Φ]
+  ring
 
 /-- Standalone upper bound `gaugePenalty ≤ C_d * normSq6 U` for integrability of `gaugePenalty`. -/
 private lemma gaugePenalty_le_const_mul {F : ℝ} (hF : 0 < F) (a₁ a₂ b ξ e₁ e₂ : ℝ)
