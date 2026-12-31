@@ -336,15 +336,14 @@ box-norm system `Bx`. -/
 def Escapes {ch : ScatChart} (fam : CurveFamily ch) : Prop :=
   ∀ L : Set E3, IsCompact L → L ⊆ ch.region → ∀ z lam θ, ∃ T, ∀ t, T < |t| → fam.γ z lam θ t ∉ L
 
-/-- **The launch condition** (REVIEW_1716 S1; RULING_FLOW_2010 21:40Z, sphere form). The curve
-from `(z, λ, θ)` starts with frame velocity `ω(λ, θ) = (λ, cos θ, sin θ)/√(1 + λ²) ∈ S²` in the
-scattering frame `(x²∂_x, x∂_{y₁}, x∂_{y₂})` (the chart's frame, frozen at the base point `z`;
-Euclidean launch velocity `D(z) ω`), and the family's cutoff is the class's `χ`. `(λ, θ) ↦ ω` is
-the map of `LaunchSphereCoV`. Without this a family launched in one direction only would be
+/-- **The launch condition** (REVIEW_1716 S1; END_THEOREM_PLAN 00:50Z/01:00Z, model velocity). The
+curve from `(z, λ, θ)` starts with frame velocity `(λ, cos θ, sin θ)` in the scattering frame
+`(x²∂_x, x∂_{y₁}, x∂_{y₂})` (the chart's frame, frozen at the base point `z`; Euclidean launch
+velocity `D(z)(λ, cos θ, sin θ)`), the velocity of the normal operator's model (#1730), and the
+family's cutoff is the class's `χ`. Without this a family launched in one direction only would be
 allowed. -/
 def Launch {K : ChartClass} {ch : ScatChart} (fam : CurveFamily ch) : Prop :=
-  fam.χ = K.χ ∧ ∀ z lam θ, fam.vel z lam θ 0 =
-    (Real.sqrt (1 + lam ^ 2))⁻¹ • WithLp.toLp 2 ![lam, Real.cos θ, Real.sin θ]
+  fam.χ = K.χ ∧ ∀ z lam θ, fam.vel z lam θ 0 = WithLp.toLp 2 ![lam, Real.cos θ, Real.sin θ]
 
 /-- **Control (S1).** A family satisfying `Launch` is not launched in one direction only: the
 launches at `θ = 0` and `θ = π/2` differ. -/
