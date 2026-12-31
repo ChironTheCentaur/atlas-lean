@@ -170,7 +170,8 @@ lemma norm_sq_zetaVec (F : ℝ) (ν : E3) : ‖zetaVec F ν‖ ^ 2 = zetaSq F ν
   simp [zetaVec, Fin.sum_univ_three, zetaSq, norm_sq_zParam]
   rw [mul_pow _ |ν 1|, mul_pow _ |ν 2|, _root_.sq_abs, _root_.sq_abs, ← mul_pow, ← mul_pow]
 
-lemma norm_sq_bendVec (a₁ a₂ b : ℝ) : ‖bendVec a₁ a₂ b‖ ^ 2 = 4 * a₁ ^ 2 + 4 * a₂ ^ 2 + 8 * b ^ 2 := by
+lemma norm_sq_bendVec (a₁ a₂ b : ℝ) :
+    ‖bendVec a₁ a₂ b‖ ^ 2 = 4 * a₁ ^ 2 + 4 * a₂ ^ 2 + 8 * b ^ 2 := by
   rw [EuclideanSpace.norm_sq_eq]
   simp [bendVec, Fin.sum_univ_six, mul_pow]
   ring
