@@ -10,7 +10,7 @@ public import MathlibExt.Analysis.Scattering.CollarDecayDsF3D
 /-!
 # The slab Poincaré estimate on `{x > η}` (tensor rigidity, collar constants CC3)
 
-PARTIAL. #1703's scattering Poincaré estimate (`ScatPoincare3D.scat_poincare`) rerun with a weight
+#1703's scattering Poincaré estimate (`ScatPoincare3D.scat_poincare`) rerun with a weight
 `θ` that is nondecreasing along `V₀` and constant along `V₁, V₂` (`SlabWeight`). The weight enters
 the two commutator identities only through `V₀ θ ≥ 0`, which has the good sign, and `V_i θ = 0`:
 
@@ -19,7 +19,11 @@ the two commutator identities only through `V₀ θ ≥ 0`, which has the good s
   by `θ`, and the same constants: `∫ θ ‖v‖² ≤ (100 / F²) ∫ θ ‖dsF v‖²` under `8 D ≤ F`,
   `348 G² ≤ F²`.
 
-Not yet done: graph limits, the limit `θ ↑ 1_{x > η}`, and the class constants (`OuterPoincareDsF`).
+* `scat_poincare_w_graph`: the same for graph limits (`w n → v`, `dsF (w n) → q` in `L²(μ_r)`);
+* `slab_poincare_graph`: with `θ_k = σ(k (x - η))` and `k → ∞` (Fatou),
+  `∫_{x > η} ‖v‖² ≤ (100 / F²) ∫_{x > η} ‖q‖²`.
+
+The class constants are in `CollarOuterPoincareClass3D`.
 
 No mathematical novelty is claimed; the method is #1703's (Stefanov–Uhlmann–Vasy).
 -/
@@ -603,7 +607,8 @@ theorem scat_poincare_w_graph (hx : Measurable ch.x) {r G D F : ℝ} (h : Aligne
       hθ.integrable (hw n) r ((ScatCollarPoincare3D.continuousOn_dsF ch F hv1).norm.pow 2)
         fun z hz => by simp [ch.dsF_eq_zero_of_notMem F hz]
     have hp := scat_poincare_w h hθ hF hFD hFG (hw n)
-    have hsq : eLpNorm (w n) 2 ν ^ 2 ≤ (ENNReal.ofReal (10 / F) * eLpNorm (ch.dsF F (w n)) 2 ν) ^ 2 := by
+    have hsq : eLpNorm (w n) 2 ν ^ 2 ≤
+        (ENNReal.ofReal (10 / F) * eLpNorm (ch.dsF F (w n)) 2 ν) ^ 2 := by
       rw [mul_pow, sq_eLpNorm_two ((hwm n).mono_measure hν),
         sq_eLpNorm_two ((hdm n).mono_measure hν), lintegral_wμ_eq_ofReal hθ hθm r (hwm n) hI1,
         lintegral_wμ_eq_ofReal hθ hθm r (hdm n) hI2, ← ENNReal.ofReal_pow (by positivity),
@@ -620,7 +625,8 @@ theorem scat_poincare_w_graph (hx : Measurable ch.x) {r G D F : ℝ} (h : Aligne
       have e1 : eLpNorm v 2 ν ≤ eLpNorm (w n) 2 ν + eLpNorm (w n - v) 2 ν := by
         have := eLpNorm_sub_le (f := w n) (g := w n - v) (p := 2) (μ := ν) (by norm_num)
         rwa [sub_sub_cancel] at this
-      have e2 : eLpNorm (ch.dsF F (w n)) 2 ν ≤ eLpNorm q 2 ν + eLpNorm (ch.dsF F (w n) - q) 2 ν := by
+      have e2 : eLpNorm (ch.dsF F (w n)) 2 ν ≤
+          eLpNorm q 2 ν + eLpNorm (ch.dsF F (w n) - q) 2 ν := by
         have := eLpNorm_add_le (f := q) (g := ch.dsF F (w n) - q) (p := 2) (μ := ν) (by norm_num)
         rwa [add_sub_cancel] at this
       have e3 := eLpNorm_mono_measure (w n - v) (p := 2) hν
@@ -636,7 +642,8 @@ theorem scat_poincare_w_graph (hx : Measurable ch.x) {r G D F : ℝ} (h : Aligne
     have ht : Tendsto (fun n => ENNReal.ofReal (10 / F) * eLpNorm q 2 ν +
         (ENNReal.ofReal (10 / F) * eLpNorm (ch.dsF F (w n) - q) 2 μ + eLpNorm (w n - v) 2 μ))
         atTop (𝓝 (ENNReal.ofReal (10 / F) * eLpNorm q 2 ν)) := by
-      have := ((ENNReal.Tendsto.const_mul (a := ENNReal.ofReal (10 / F)) hwq (Or.inr ENNReal.ofReal_ne_top)).add hwv).const_add
+      have := ((ENNReal.Tendsto.const_mul (a := ENNReal.ofReal (10 / F)) hwq
+        (Or.inr ENNReal.ofReal_ne_top)).add hwv).const_add
         (ENNReal.ofReal (10 / F) * eLpNorm q 2 ν)
       simpa using this
     exact ge_of_tendsto' ht hb
