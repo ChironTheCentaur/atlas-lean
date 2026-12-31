@@ -146,6 +146,161 @@ theorem a7_measurable : A7MeasurableStatement := by
     (hFi.locallyIntegrable.locallyIntegrableOn U) htest
   exact hae
 
+/-! ## Functions above parabolas
+
+Along a shell geodesic, `ψ = |γ|²/2` satisfies `ψ s + ψ' s (t - s) + κ/2 (t - s)² ≤ ψ t`
+(`capDepth_ge` with `x₀ = 0`, `d = 0`). Three consequences. -/
+
+section Parabola
+
+variable {ψ ψ' : ℝ → ℝ} {κ a b : ℝ}
+
+/-- Past a critical point, `ψ` is nondecreasing. -/
+lemma le_of_above_parabola (hκ : 0 < κ)
+    (hQ : ∀ s ∈ Icc a b, ∀ t ∈ Icc a b, ψ s + ψ' s * (t - s) + κ / 2 * (t - s) ^ 2 ≤ ψ t)
+    {s₀ s t : ℝ} (hs₀ : s₀ ∈ Icc a b) (h0 : ψ' s₀ = 0) (hs : s ∈ Icc a b) (ht : t ∈ Icc a b)
+    (h1 : s₀ ≤ s) (h2 : s ≤ t) : ψ s ≤ ψ t := by
+  have q1 := hQ s hs s₀ hs₀
+  have q2 := hQ s₀ hs₀ s hs
+  have q3 := hQ s hs t ht
+  rw [h0, zero_mul, add_zero] at q2
+  have hd : 0 ≤ ψ' s := by
+    rcases h1.lt_or_eq with h1 | h1
+    · have : κ * (s - s₀) ^ 2 ≤ ψ' s * (s - s₀) := by nlinarith
+      have hp : 0 < s - s₀ := by linarith
+      by_contra hneg
+      have := mul_neg_of_neg_of_pos (not_le.1 hneg) hp
+      nlinarith [sq_nonneg (s - s₀)]
+    · subst h1; rw [h0]
+  nlinarith [mul_nonneg hd (show 0 ≤ t - s by linarith), sq_nonneg (t - s)]
+
+/-- Before a critical point, `ψ` is nonincreasing. -/
+lemma le_of_above_parabola_left (hκ : 0 < κ)
+    (hQ : ∀ s ∈ Icc a b, ∀ t ∈ Icc a b, ψ s + ψ' s * (t - s) + κ / 2 * (t - s) ^ 2 ≤ ψ t)
+    {s₀ s t : ℝ} (hs₀ : s₀ ∈ Icc a b) (h0 : ψ' s₀ = 0) (hs : s ∈ Icc a b) (ht : t ∈ Icc a b)
+    (h1 : s ≤ s₀) (h2 : t ≤ s) : ψ s ≤ ψ t := by
+  have q1 := hQ s hs s₀ hs₀
+  have q2 := hQ s₀ hs₀ s hs
+  have q3 := hQ s hs t ht
+  rw [h0, zero_mul, add_zero] at q2
+  have hd : ψ' s ≤ 0 := by
+    rcases h1.lt_or_eq with h1 | h1
+    · have : κ * (s - s₀) ^ 2 ≤ ψ' s * (s - s₀) := by nlinarith
+      have hp : s - s₀ < 0 := by linarith
+      by_contra hneg
+      have := mul_neg_of_pos_of_neg (not_le.1 hneg) hp
+      nlinarith [sq_nonneg (s - s₀)]
+    · subst h1; rw [h0]
+  nlinarith [mul_nonneg_of_nonpos_of_nonpos hd (show t - s ≤ 0 by linarith), sq_nonneg (t - s)]
+
+/-- Between two times, `ψ` is at most the larger endpoint value. -/
+lemma le_max_of_above_parabola (hκ : 0 < κ)
+    (hQ : ∀ s ∈ Icc a b, ∀ t ∈ Icc a b, ψ s + ψ' s * (t - s) + κ / 2 * (t - s) ^ 2 ≤ ψ t)
+    {t₁ t₂ t : ℝ} (h₁ : t₁ ∈ Icc a b) (h₂ : t₂ ∈ Icc a b) (h1 : t₁ ≤ t) (h2 : t ≤ t₂) :
+    ψ t ≤ max (ψ t₁) (ψ t₂) := by
+  have ht : t ∈ Icc a b := ⟨h₁.1.trans h1, h2.trans h₂.2⟩
+  have q1 := hQ t ht t₁ h₁
+  have q2 := hQ t ht t₂ h₂
+  have e1 : ψ t + ψ' t * (t₁ - t) ≤ ψ t₁ := by nlinarith [sq_nonneg (t₁ - t)]
+  have e2 : ψ t + ψ' t * (t₂ - t) ≤ ψ t₂ := by nlinarith [sq_nonneg (t₂ - t)]
+  rcases h1.lt_or_eq with h1 | h1
+  · rcases h2.lt_or_eq with h2 | h2
+    · have : (t₂ - t₁) * ψ t ≤ (t₂ - t) * ψ t₁ + (t - t₁) * ψ t₂ := by nlinarith
+      have hm1 := le_max_left (ψ t₁) (ψ t₂)
+      have hm2 := le_max_right (ψ t₁) (ψ t₂)
+      nlinarith
+    · rw [h2]; exact le_max_right _ _
+  · rw [← h1]; exact le_max_left _ _
+
+/-- `ψ` takes no value three times. -/
+lemma not_three_of_above_parabola (hκ : 0 < κ)
+    (hQ : ∀ s ∈ Icc a b, ∀ t ∈ Icc a b, ψ s + ψ' s * (t - s) + κ / 2 * (t - s) ^ 2 ≤ ψ t)
+    {c t₁ t₂ t₃ : ℝ} (h₁ : t₁ ∈ Icc a b) (h₂ : t₂ ∈ Icc a b) (h₃ : t₃ ∈ Icc a b)
+    (h12 : t₁ < t₂) (h23 : t₂ < t₃) (e₁ : ψ t₁ = c) (e₂ : ψ t₂ = c) (e₃ : ψ t₃ = c) : False := by
+  have q1 := hQ t₂ h₂ t₁ h₁
+  have q3 := hQ t₂ h₂ t₃ h₃
+  rw [e₁, e₂] at q1
+  rw [e₂, e₃] at q3
+  have p1 : 0 < (t₁ - t₂) ^ 2 := by have : t₁ - t₂ ≠ 0 := by linarith
+                                    positivity
+  have p3 : 0 < (t₃ - t₂) ^ 2 := by have : t₃ - t₂ ≠ 0 := by linarith
+                                    positivity
+  rcases le_or_gt (ψ' t₂) 0 with h | h
+  · nlinarith [mul_nonneg_of_nonpos_of_nonpos h (show t₁ - t₂ ≤ 0 by linarith)]
+  · nlinarith [mul_pos h (show 0 < t₃ - t₂ by linarith)]
+
+/-- A level set of a continuous `ψ` above parabolas is null. -/
+lemma volume_level_eq_zero (hκ : 0 < κ) (hc : ContinuousOn ψ (Icc a b))
+    (hQ : ∀ s ∈ Icc a b, ∀ t ∈ Icc a b, ψ s + ψ' s * (t - s) + κ / 2 * (t - s) ^ 2 ≤ ψ t)
+    (c : ℝ) : volume {t ∈ Icc a b | ψ t = c} = 0 := by
+  set S := {t ∈ Icc a b | ψ t = c}
+  rcases S.eq_empty_or_nonempty with h | hne
+  · rw [h, measure_empty]
+  have hSc : IsCompact S := isCompact_Icc.of_isClosed_subset
+    (hc.preimage_isClosed_of_isClosed isClosed_Icc isClosed_singleton) fun t ht => ht.1
+  have hsub : S ⊆ {sInf S, sSup S} := by
+    intro t ht
+    have h1 : sInf S ≤ t := csInf_le hSc.bddBelow ht
+    have h2 : t ≤ sSup S := le_csSup hSc.bddAbove ht
+    have hi := hSc.sInf_mem hne
+    have hs := hSc.sSup_mem hne
+    rcases h1.lt_or_eq with h1 | h1
+    · rcases h2.lt_or_eq with h2 | h2
+      · exact (not_three_of_above_parabola hκ hQ hi.1 ht.1 hs.1 h1 h2 hi.2 ht.2 hs.2).elim
+      · exact Or.inr h2
+    · exact Or.inl h1.symm
+  exact measure_mono_null hsub ((Set.toFinite _).measure_zero _)
+
+end Parabola
+
+/-! ## Shell geodesics -/
+
+section Shell
+
+variable {g : Form3D} {Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {γ γ' γ'' : ℝ → E3}
+  {r₀ R c₀ C M a b : ℝ}
+
+/-- `‖γ‖²/2` lies above parabolas along a shell geodesic. -/
+lemma ShellGeodesicOn.normSq_above (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M) (hR : 0 ≤ R)
+    (hconv : 3 / (2 * c₀) * M * R < 1) (hg : CollarMetricBounds g Dg r₀ R c₀ C M)
+    (h : ShellGeodesicOn g Dg γ γ' γ'' r₀ R a b) :
+    ∀ s ∈ Icc a b, ∀ t ∈ Icc a b, ‖γ s‖ ^ 2 / 2 + inner ℝ (γ s) (γ' s) * (t - s) +
+      convexConst c₀ C M R / 2 * (t - s) ^ 2 ≤ ‖γ t‖ ^ 2 / 2 := by
+  intro s hs t ht
+  have hc : 3 / (2 * c₀) * M * ((1 + 0) * R) < 1 := by rwa [add_zero, one_mul]
+  have h1 := capDepth_ge (x₀ := 0) (r := 0) (η := 0) hc₀ hC hM le_rfl norm_zero hR hc hg h hs ht
+  simp only [capDepth, smul_zero, add_zero, mul_zero, sub_zero, ne_eq, OfNat.ofNat_ne_zero,
+    not_false_eq_true, zero_pow, one_mul] at h1
+  linarith
+
+lemma ShellGeodesicOn.toGeodesicOn (h : ShellGeodesicOn g Dg γ γ' γ'' r₀ R a b) :
+    GeodesicOn g Dg γ γ' γ'' a b :=
+  ⟨h.hasDeriv_γ, h.hasDeriv_γ', h.ode, h.unit⟩
+
+lemma GeodesicOn.toShell (h : GeodesicOn g Dg γ γ' γ'' a b)
+    (hin : ∀ t ∈ Icc a b, γ t ∈ outerShell3D r₀ R) : ShellGeodesicOn g Dg γ γ' γ'' r₀ R a b :=
+  ⟨hin, h.hasDeriv_γ, h.hasDeriv_γ', h.ode, h.unit⟩
+
+lemma ShellGeodesicOn.mono_radius {R' : ℝ} (h : ShellGeodesicOn g Dg γ γ' γ'' r₀ R a b)
+    (hRR : R ≤ R') : ShellGeodesicOn g Dg γ γ' γ'' r₀ R' a b :=
+  ⟨fun t ht => ⟨(h.in_shell t ht).1, (h.in_shell t ht).2.trans hRR⟩, h.hasDeriv_γ, h.hasDeriv_γ',
+    h.ode, h.unit⟩
+
+/-- At an interior minimum of `‖γ‖`, the radial speed is zero. -/
+lemma ShellGeodesicOn.inner_eq_zero_of_min (h : ShellGeodesicOn g Dg γ γ' γ'' r₀ R a b)
+    {t : ℝ} (ht : t ∈ Ioo a b) (hmin : ∀ u ∈ Icc a b, ‖γ t‖ ≤ ‖γ u‖) :
+    inner ℝ (γ t) (γ' t) = 0 := by
+  have htc := Ioo_subset_Icc_self ht
+  have hd : HasDerivAt (fun u => ‖γ u‖ ^ 2) (2 * inner ℝ (γ t) (γ' t)) t :=
+    ((h.hasDeriv_γ t htc).norm_sq).hasDerivAt (Icc_mem_nhds ht.1 ht.2)
+  have hloc : IsLocalMin (fun u => ‖γ u‖ ^ 2) t := by
+    filter_upwards [Icc_mem_nhds ht.1 ht.2] with u hu
+    exact pow_le_pow_left₀ (norm_nonneg _) (hmin u hu) 2
+  have := hloc.hasDerivAt_eq_zero hd
+  linarith
+
+end Shell
+
 /-! ## The collar bounds of `G` extend a little past `S_R` -/
 
 section Extend
