@@ -12,7 +12,6 @@ public import Mathlib.Geometry.Manifold.PartitionOfUnity
 /-!
 # The limit level map is smooth across the inner sphere (`BR-NL`, rung `L-B3c`)
 
-PARTIAL: general ODE part only.
 
 ## Route (planner RULING 27)
 
@@ -73,9 +72,9 @@ theorem exists_cutoff {K U : Set E} (hK : IsCompact K) (hU : IsOpen U) (hKU : K 
     self_subset_thickening hδ2 K, fun x hx => hf1 (thickening_subset_cthickening _ _ hx)⟩
   exact hK.cthickening.of_isClosed_subset (isClosed_tsupport _) hsupp
 
-/-- **Global flow of a compactly supported field.** A `C^∞` field with compact support has, for every
-`T > 0`, integral curves on `(-T, T)` through every initial point, smooth jointly in time and initial
-point. -/
+/-- **Global flow of a compactly supported field.** A `C^∞` field with compact support has, for
+every `T > 0`, integral curves on `(-T, T)` through every initial point, smooth jointly in time and
+initial point. -/
 theorem exists_global_flow {V : E → E} (hV : ContDiff ℝ ∞ V) (hVc : HasCompactSupport V)
     {T : ℝ} (hT : 0 < T) :
     ∃ θ : ℝ × E → E, (∀ x, θ (0, x) = x) ∧
@@ -100,6 +99,126 @@ theorem exists_global_flow {V : E → E} (hV : ContDiff ℝ ∞ V) (hVc : HasCom
   refine ODE.contDiffOn_solutions (U := univ) (t₀ := 0) (V := V) le_top isOpen_univ isOpen_univ
     isOpen_Ioo ordConnected_Ioo hV.contDiffOn (mapsTo_univ _ _) (fun x _ => hα0 x)
     (fun x _ t ht => (hθd x t ht).hasDerivWithinAt) ⟨by linarith, hT⟩
+
+/-- An injective endomorphism of a finite-dimensional space is bounded below. -/
+theorem exists_lower_bound_of_injective {L : E →L[ℝ] E} (hL : Function.Injective L) :
+    ∃ c > 0, ∀ v, c * ‖v‖ ≤ ‖L v‖ := by
+  set e : E ≃L[ℝ] E := (LinearEquiv.ofInjectiveEndo L.toLinearMap hL).toContinuousLinearEquiv
+  have he : ∀ v, e v = L v := fun v => rfl
+  refine ⟨(‖(e.symm : E →L[ℝ] E)‖ + 1)⁻¹, by positivity, fun v => ?_⟩
+  have h1 : ‖v‖ ≤ ‖(e.symm : E →L[ℝ] E)‖ * ‖L v‖ := by
+    calc ‖v‖ = ‖(e.symm : E →L[ℝ] E) (e v)‖ := by simp
+      _ ≤ _ := by rw [he]; exact ContinuousLinearMap.le_opNorm _ _
+  rw [inv_mul_le_iff₀ (by positivity)]
+  nlinarith [norm_nonneg (L v)]
+
+/-- **Injective derivatives form an open set.** -/
+theorem eventually_injective_fderiv {F : E → E} {z : E} (hF : ContDiffAt ℝ 1 F z)
+    (hz : Function.Injective (fderiv ℝ F z)) :
+    ∀ᶠ y in 𝓝 z, Function.Injective (fderiv ℝ F y) := by
+  obtain ⟨c, hc, hcv⟩ := exists_lower_bound_of_injective hz
+  have hcont : ContinuousAt (fderiv ℝ F) z := (hF.fderiv_right (m := 0) (by norm_num)).continuousAt
+  filter_upwards [hcont.eventually (Metric.ball_mem_nhds _ (half_pos hc))] with y hy
+  refine (injective_iff_map_eq_zero _).2 fun v hv => ?_
+  rw [dist_eq_norm] at hy
+  have h1 := hcv v
+  have h2 : ‖(fderiv ℝ F z) v‖ ≤ c / 2 * ‖v‖ := by
+    have : (fderiv ℝ F z) v = -((fderiv ℝ F y - fderiv ℝ F z) v) := by
+      simp [hv]
+    rw [this, norm_neg]
+    exact (ContinuousLinearMap.le_opNorm _ _).trans (by gcongr)
+  have : ‖v‖ ≤ 0 := by nlinarith [norm_nonneg v]
+  exact norm_le_zero_iff.1 this
+
+/-- **Local injectivity** at a point with injective derivative (inverse function theorem). -/
+theorem eventually_injOn {F : E → E} {z : E} (hF : ContDiffAt ℝ 1 F z)
+    (hz : Function.Injective (fderiv ℝ F z)) :
+    ∃ N ∈ 𝓝 z, InjOn F N := by
+  set e : E ≃L[ℝ] E :=
+    (LinearEquiv.ofInjectiveEndo (fderiv ℝ F z).toLinearMap hz).toContinuousLinearEquiv
+  have hs : HasStrictFDerivAt F (e : E →L[ℝ] E) z := by
+    have : (e : E →L[ℝ] E) = fderiv ℝ F z := by ext v; rfl
+    rw [this]
+    exact hF.hasStrictFDerivAt (hF.differentiableAt one_ne_zero).hasFDerivAt one_ne_zero
+  refine ⟨(hs.toOpenPartialHomeomorph F).source,
+    (hs.toOpenPartialHomeomorph F).open_source.mem_nhds hs.mem_toOpenPartialHomeomorph_source, ?_⟩
+  have := (hs.toOpenPartialHomeomorph F).injOn
+  simpa using this
+
+/-- **Injective near a compact set.** A `C¹` map on an open `O` that is injective on a compact
+`C ⊆ O`, with injective derivative at every point of `C`, is injective with injective derivative on
+an open neighbourhood of `C`. -/
+theorem exists_open_injOn {F : E → E} {O C : Set E} (hO : IsOpen O) (hC : IsCompact C)
+    (hCO : C ⊆ O) (hF : ContDiffOn ℝ 1 F O) (hinj : InjOn F C)
+    (hD : ∀ z ∈ C, Function.Injective (fderiv ℝ F z)) :
+    ∃ W : Set E, IsOpen W ∧ C ⊆ W ∧ W ⊆ O ∧ InjOn F W ∧
+      ∀ z ∈ W, Function.Injective (fderiv ℝ F z) := by
+  -- the open set of injective derivatives
+  set D : Set E := {z | z ∈ O ∧ ∀ᶠ y in 𝓝 z, y ∈ O ∧ Function.Injective (fderiv ℝ F y)}
+  have hDo : IsOpen D := by
+    refine isOpen_iff_mem_nhds.2 fun z hz => ?_
+    filter_upwards [hz.2.eventually_nhds] with y hy using ⟨hy.self_of_nhds.1, hy⟩
+  have hCD : C ⊆ D := fun z hz => ⟨hCO hz, (hO.eventually_mem (hCO hz)).and
+    (eventually_injective_fderiv (hF.contDiffAt (hO.mem_nhds (hCO hz))) (hD z hz))⟩
+  obtain ⟨δ₀, hδ₀, hδ₀D⟩ := hC.exists_cthickening_subset_open hDo hCD
+  -- injective on some thickening, by compactness
+  have key : ∃ δ > 0, δ ≤ δ₀ ∧ InjOn F (thickening δ C) := by
+    by_contra hcon
+    push Not at hcon
+    have hn : ∀ n : ℕ, ∃ x y, x ∈ thickening (δ₀ / (n + 1)) C ∧ y ∈ thickening (δ₀ / (n + 1)) C ∧
+        F x = F y ∧ x ≠ y := by
+      intro n
+      have h := hcon (δ₀ / (n + 1)) (by positivity)
+        (div_le_self hδ₀.le (by linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]))
+      simp only [InjOn, not_forall] at h
+      obtain ⟨x, hx, y, hy, hxy, hne⟩ := h
+      exact ⟨x, y, hx, hy, hxy, hne⟩
+    choose x y hx hy hxy hne using hn
+    have hKc : IsCompact (cthickening δ₀ C) := hC.cthickening
+    have hsub : ∀ n : ℕ, thickening (δ₀ / (n + 1)) C ⊆ cthickening δ₀ C := fun n =>
+      (thickening_subset_cthickening _ _).trans (cthickening_mono
+        (div_le_self hδ₀.le (by linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)])) _)
+    obtain ⟨⟨a, b⟩, hab, φ, hφ, hlim⟩ := (hKc.prod hKc).tendsto_subseq
+      (x := fun n => (x n, y n)) fun n => ⟨hsub n (hx n), hsub n (hy n)⟩
+    have hlx : Tendsto (x ∘ φ) atTop (𝓝 a) := (continuous_fst.tendsto _).comp hlim
+    have hly : Tendsto (y ∘ φ) atTop (𝓝 b) := (continuous_snd.tendsto _).comp hlim
+    -- the limits lie in `C`
+    have hdist : ∀ {w : ℕ → E} {c : E}, (∀ n : ℕ, w n ∈ thickening (δ₀ / (n + 1)) C) →
+        Tendsto (w ∘ φ) atTop (𝓝 c) → c ∈ C := by
+      intro w c hw hwc
+      have hne : C.Nonempty := by
+        obtain ⟨z, hz, -⟩ := mem_thickening_iff.1 (hw 0)
+        exact ⟨z, hz⟩
+      rw [← hC.isClosed.closure_eq, mem_closure_iff_infDist_zero hne]
+      have h1 : Tendsto (fun n => infDist ((w ∘ φ) n) C) atTop (𝓝 (infDist c C)) :=
+        ((continuous_infDist_pt C).tendsto c).comp hwc
+      have h2 : Tendsto (fun n : ℕ => δ₀ / ((φ n : ℝ) + 1)) atTop (𝓝 0) := by
+        have : Tendsto (fun n : ℕ => (φ n : ℝ) + 1) atTop atTop :=
+          tendsto_atTop_add_const_right _ 1
+            (tendsto_natCast_atTop_atTop.comp hφ.tendsto_atTop)
+        simpa [div_eq_mul_inv] using this.inv_tendsto_atTop.const_mul δ₀
+      refine le_antisymm (le_of_tendsto_of_tendsto' h1 h2 fun n => ?_) infDist_nonneg
+      exact ((mem_thickening_iff_infDist_lt hne).1 (hw (φ n))).le
+    have ha := hdist hx hlx
+    have hb := hdist hy hly
+    -- `F a = F b`, so `a = b`
+    have hFa : Tendsto (F ∘ x ∘ φ) atTop (𝓝 (F a)) :=
+      ((hF.continuousOn.continuousAt (hO.mem_nhds (hCO ha))).tendsto).comp hlx
+    have hFb : Tendsto (F ∘ y ∘ φ) atTop (𝓝 (F b)) :=
+      ((hF.continuousOn.continuousAt (hO.mem_nhds (hCO hb))).tendsto).comp hly
+    have hFab : F a = F b := tendsto_nhds_unique hFa (by
+      refine hFb.congr fun n => ?_
+      simp [hxy])
+    have hab' : a = b := hinj ha hb hFab
+    subst hab'
+    obtain ⟨N, hN, hNinj⟩ := eventually_injOn (hF.contDiffAt (hO.mem_nhds (hCO ha))) (hD a ha)
+    obtain ⟨n, hn1, hn2⟩ := ((hlx.eventually hN).and (hly.eventually hN)).exists
+    exact hne (φ n) (hNinj hn1 hn2 (hxy (φ n)))
+  obtain ⟨δ, hδ, hδδ₀, hδinj⟩ := key
+  have hthD : thickening δ C ⊆ D :=
+    (thickening_subset_cthickening _ _).trans ((cthickening_mono hδδ₀ _).trans hδ₀D)
+  refine ⟨thickening δ C, isOpen_thickening, self_subset_thickening hδ C,
+    fun z hz => (hthD hz).1, hδinj, fun z hz => (hthD hz).2.self_of_nhds.2⟩
 
 end General
 
@@ -166,7 +285,8 @@ theorem hasDerivAt_jet_ray (hΨ : ContDiffOn ℝ ∞ Ψ (openShell τ ρ))
 open shell `τ < ‖z‖ < ρ` with bounded first and second derivatives (`ShellJets`, `L-B1`), whose
 Christoffel fields `Γ₁`, `Γ₂` are smooth on open sets containing the thin closed band
 `τ ≤ ‖z‖ ≤ τ + s₀` and its image under `Ψ̄`, has a `C^∞` extension `F` to `τ / 2 < ‖z‖ < ρ` equal to
-`Ψ̄ = shellExt τ ρ Ψ` on the band `τ ≤ ‖z‖ < ρ`. (`F` is not claimed to be an isometry inside `S_τ`.) -/
+`Ψ̄ = shellExt τ ρ Ψ` on the band `τ ≤ ‖z‖ < ρ`. (`F` is not claimed to be an isometry inside
+`S_τ`.) -/
 theorem exists_contDiffOn_extension
     (J : ShellJets Ψ (fderiv ℝ Ψ) (fderiv ℝ (fderiv ℝ Ψ)) τ ρ A B)
     (hΨ : ContDiffOn ℝ ∞ Ψ (openShell τ ρ))
@@ -267,7 +387,8 @@ theorem exists_contDiffOn_extension
       intro t h1 h2
       have e1 : Real.exp a < Real.exp t := Real.exp_lt_exp.2 h1
       have e2 : Real.exp t < ρ / r₁ := by
-        rw [← Real.exp_log (div_pos (by linarith) hr₁pos : (0 : ℝ) < ρ / r₁)]; exact Real.exp_lt_exp.2 h2
+        rw [← Real.exp_log (div_pos (by linarith) hr₁pos : (0 : ℝ) < ρ / r₁)]
+        exact Real.exp_lt_exp.2 h2
       rw [hea] at e1
       refine ⟨?_, ?_⟩ <;> rw [hnorm]
       · calc τ ≤ ‖x‖ := hx.1
@@ -327,13 +448,15 @@ theorem exists_contDiffOn_extension
     have hlogd : ContDiffAt ℝ ∞ (fun y : 𝔼 => Real.log (‖y‖ / r₁)) x :=
       (hn.div_const r₁).log (div_ne_zero hxn hr₁pos.ne')
     have hqd : ContDiffAt ℝ ∞ q x := (contDiffAt_const.div hn hxn).smul contDiffAt_id
-    have hΨd : ContDiffAt ℝ ∞ Ψ (q x) := hΨ.contDiffAt (isOpen_openShell τ ρ |>.mem_nhds (hqS x hx0))
+    have hΨd : ContDiffAt ℝ ∞ Ψ (q x) :=
+      hΨ.contDiffAt (isOpen_openShell τ ρ |>.mem_nhds (hqS x hx0))
     have hDΨd : ContDiffAt ℝ ∞ (fderiv ℝ Ψ) (q x) :=
       (hΨ.fderiv_of_isOpen (isOpen_openShell τ ρ) (m := ∞) le_rfl).contDiffAt
         (isOpen_openShell τ ρ |>.mem_nhds (hqS x hx0))
     have hX₀ : ContDiffAt ℝ ∞ X₀ x :=
       hqd.prodMk ((hΨd.comp x hqd).prodMk (hDΨd.comp x hqd))
-    have hin : (Real.log (‖x‖ / r₁), X₀ x) ∈ Ioo (-T) T ×ˢ (univ : Set (𝔼 × (𝔼 × (𝔼 →L[ℝ] 𝔼)))) := by
+    have hin : (Real.log (‖x‖ / r₁), X₀ x) ∈
+        Ioo (-T) T ×ˢ (univ : Set (𝔼 × (𝔼 × (𝔼 →L[ℝ] 𝔼)))) := by
       refine ⟨⟨?_, ?_⟩, trivial⟩
       · have : Real.log (τ / (2 * r₁)) < Real.log (‖x‖ / r₁) := by
           refine Real.log_lt_log (by positivity) ?_
@@ -367,6 +490,68 @@ theorem exists_contDiffOn_extension
     refine (hΨ.contDiffAt ((isOpen_openShell τ ρ).mem_nhds hxS)).congr_of_eventuallyEq ?_
     filter_upwards [(isOpen_openShell τ ρ).mem_nhds hxS] with y hy
     rw [hFb y (openShell_subset_band τ ρ hy), shellExt_eq J.d1 hy]
+
+/-- The derivative of a smooth extension of `Ψ̄` is `D̄ = shellExt DΨ` on the band (inner sphere
+included, by continuity). -/
+theorem fderiv_eq_of_extension (J : ShellJets Ψ (fderiv ℝ Ψ) (fderiv ℝ (fderiv ℝ Ψ)) τ ρ A B)
+    {F : 𝔼 → 𝔼} (hF : ContDiffOn ℝ ∞ F (openShell (τ / 2) ρ))
+    (hFb : ∀ z ∈ band τ ρ, F z = shellExt τ ρ Ψ z) {z : 𝔼} (hz : z ∈ band τ ρ) :
+    fderiv ℝ F z = shellExt τ ρ (fderiv ℝ Ψ) z := by
+  have hτ := J.hτ
+  have hO : ∀ y ∈ openShell τ ρ, fderiv ℝ F y = fderiv ℝ Ψ y := fun y hy => by
+    refine Filter.EventuallyEq.fderiv_eq ?_
+    filter_upwards [(isOpen_openShell τ ρ).mem_nhds hy] with w hw
+    rw [hFb w (openShell_subset_band τ ρ hw), shellExt_eq J.d1 hw]
+  have hzO : z ∈ openShell (τ / 2) ρ := ⟨by linarith [hz.1], hz.2⟩
+  have hc : ContinuousAt (fderiv ℝ F) z :=
+    ((hF.contDiffAt ((isOpen_openShell _ ρ).mem_nhds hzO)).fderiv_right
+      (m := 0) (by simp)).continuousAt
+  have hnb : (𝓝[openShell τ ρ] z).NeBot :=
+    mem_closure_iff_nhdsWithin_neBot.1 (band_subset_closure J.hτ J.hτρ hz)
+  have h1 : Tendsto (fderiv ℝ F) (𝓝[openShell τ ρ] z) (𝓝 (fderiv ℝ F z)) :=
+    hc.tendsto.mono_left nhdsWithin_le_nhds
+  have h2 : Tendsto (fderiv ℝ F) (𝓝[openShell τ ρ] z) (𝓝 (shellExt τ ρ (fderiv ℝ Ψ) z)) := by
+    refine (tendsto_ext_d2 J hz).congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with y hy
+    exact (hO y hy).symm
+  exact tendsto_nhds_unique h1 h2
+
+/-- **`L-B3c`, embedding form.** If moreover `Ψ̄` is injective on the band with injective
+derivative there (`L-B3b`, `injective_shellExt`), then for every `ρ' < ρ` the smooth extension is
+an embedding (injective, injective derivative) on an open neighbourhood `W` of the closed band
+`τ ≤ ‖z‖ ≤ ρ'`, and equals `Ψ̄` with derivative `D̄` on the band. -/
+theorem exists_embedding_extension
+    (J : ShellJets Ψ (fderiv ℝ Ψ) (fderiv ℝ (fderiv ℝ Ψ)) τ ρ A B)
+    (hΨ : ContDiffOn ℝ ∞ Ψ (openShell τ ρ))
+    (hjet : ∀ z ∈ openShell τ ρ, ∀ u w, fderiv ℝ (fderiv ℝ Ψ) z u w =
+      Γ₂ (Ψ z) (fderiv ℝ Ψ z u) (fderiv ℝ Ψ z w) - fderiv ℝ Ψ z (Γ₁ z u w))
+    {U₁ U₂ : Set 𝔼} (hU₁ : IsOpen U₁) (hU₂ : IsOpen U₂)
+    (hΓ₁ : ContDiffOn ℝ ∞ Γ₁ U₁) (hΓ₂ : ContDiffOn ℝ ∞ Γ₂ U₂)
+    {s₀ : ℝ} (hs₀ : 0 < s₀) (hs₀ρ : τ + s₀ < ρ)
+    (h₁ : ∀ z : 𝔼, τ ≤ ‖z‖ → ‖z‖ ≤ τ + s₀ → z ∈ U₁)
+    (h₂ : ∀ z : 𝔼, τ ≤ ‖z‖ → ‖z‖ ≤ τ + s₀ → shellExt τ ρ Ψ z ∈ U₂)
+    (hinj : InjOn (shellExt τ ρ Ψ) (band τ ρ))
+    (hD : ∀ z ∈ band τ ρ, Function.Injective ⇑(shellExt τ ρ (fderiv ℝ Ψ) z : 𝔼 →L[ℝ] 𝔼))
+    {ρ' : ℝ} (hρ' : ρ' < ρ) :
+    ∃ F : 𝔼 → 𝔼, ∃ W : Set 𝔼, IsOpen W ∧ {z : 𝔼 | τ ≤ ‖z‖ ∧ ‖z‖ ≤ ρ'} ⊆ W ∧
+      W ⊆ openShell (τ / 2) ρ ∧ ContDiffOn ℝ ∞ F W ∧ InjOn F W ∧
+      (∀ z ∈ W, Function.Injective (fderiv ℝ F z)) ∧
+      ∀ z ∈ band τ ρ, F z = shellExt τ ρ Ψ z ∧ fderiv ℝ F z = shellExt τ ρ (fderiv ℝ Ψ) z := by
+  have hτ := J.hτ
+  obtain ⟨F, hF, hFb⟩ := exists_contDiffOn_extension J hΨ hjet hU₁ hU₂ hΓ₁ hΓ₂ hs₀ hs₀ρ h₁ h₂
+  have hFd := fun z hz => fderiv_eq_of_extension J hF hFb (z := z) hz
+  set C : Set 𝔼 := {z | τ ≤ ‖z‖ ∧ ‖z‖ ≤ ρ'}
+  have hCb : C ⊆ band τ ρ := fun z hz => ⟨hz.1, hz.2.trans_lt hρ'⟩
+  have hCO : C ⊆ openShell (τ / 2) ρ := fun z hz => ⟨by linarith [hz.1], hz.2.trans_lt hρ'⟩
+  have hCc : IsCompact C := (isCompact_closedBall (0 : 𝔼) ρ').of_isClosed_subset
+    ((isClosed_le continuous_const continuous_norm).inter
+      (isClosed_le continuous_norm continuous_const))
+    (fun z hz => by simpa using hz.2)
+  obtain ⟨W, hWo, hCW, hWO, hWinj, hWD⟩ := exists_open_injOn (isOpen_openShell _ ρ) hCc hCO
+    (hF.of_le (by simp)) (fun x hx y hy hxy => hinj (hCb hx) (hCb hy) (by
+      rwa [hFb x (hCb hx), hFb y (hCb hy)] at hxy))
+    (fun z hz => by rw [hFd z (hCb hz)]; exact hD z (hCb hz))
+  exact ⟨F, W, hWo, hCW, hWO, hF.mono hWO, hWinj, hWD, fun z hz => ⟨hFb z hz, hFd z hz⟩⟩
 
 end Extension
 
