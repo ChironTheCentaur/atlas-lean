@@ -78,15 +78,29 @@ info: 'MathlibExt.Analysis.Scattering.LocalInjectivity3D.steps34_zero' depends o
 #guard_msgs (whitespace := lax) in
 #print axioms steps34_zero
 
+/--
+info: 'MathlibExt.Analysis.Scattering.LocalInjectivity3D.Launch.not_one_direction' depends on
+axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Launch.not_one_direction
+
 /-- The coupling core at concrete numbers: `P ≤ (1/4) Z`, `Z ≤ 2 P` forces `P = 0`. -/
 example (P Z : ℝ) (hP : 0 ≤ P) (h3 : P ≤ 1 / 4 * Z) (h4 : Z ≤ 2 * P) : P = 0 :=
   coupling_core (C := 1) (W := 4) hP (by norm_num) (by norm_num) h3 h4 (by norm_num)
 
 /-- `StarSolBound` is 4f-D's `StarSolBoundOn` on each chart, unchanged. -/
 example (K : ChartClass) (Bx : BoxSystem K) (Nt : NormalOps K) :
-    StarSolBound K Bx Nt ↔ ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ C δ₀ : ℝ, 0 < δ₀ ∧ ∀ c : ChartAt K,
-      ∀ fam, StarSolBoundOn (Bx c F).2 (fun u => ‖u‖) (Nt c F fam) (divF c F)
-        (admSet c c.ch.region) C δ₀ :=
+    StarSolBound K Bx Nt ↔ ∃ η₁ > 0, ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ C δ₀ : ℝ, 0 < δ₀ ∧
+      ∀ c : ChartAt K, c.η ≤ η₁ → ∀ fam, TrueFam K fam →
+        StarSolBoundOn (Bx c F).2 (fun u => ‖u‖) (Nt c F fam) (divF c F)
+          (admSet c c.ch.region) C δ₀ :=
   Iff.rfl
+
+/-- S1 control: a true family is never launched in one direction only. -/
+example (K : ChartClass) {ch : MathlibExt.Analysis.Scattering.ScatTensorDefs3D.ScatChart}
+    (fam : MathlibExt.Analysis.Scattering.ScatTensorDefs3D.CurveFamily ch)
+    (h : TrueFam K fam) : ¬ ∃ e, ∀ z lam θ, fam.vel z lam θ 0 = e :=
+  Launch.not_one_direction h.2.2
 
 end MathlibExtTest.Analysis.Scattering.LocalInjectivity3D
