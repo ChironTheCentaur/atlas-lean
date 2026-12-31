@@ -43,17 +43,29 @@ Math. 136 (2018), arXiv:1410.5145) and G. Uhlmann, A. Vasy (Invent. Math. 205 (2
 * `BF_modelFamily`, `dsF_modelChart`: on the model chart (`x = -1/z₀` on `z₀ < 0`, coordinate
   frame, bend coefficients `(a₁, a₂, b)`, parabolic rays) `BF` is `frozenTensorXRay` and `dsF` is
   `dScatCurvedOp` of `ScatteringTensorFrozenOp3D`, so the two definitions cannot drift apart.
+* `BF_dsF_eq_zero`: along a geodesic family (`IsGeodesic`, `vel' = -Γ(vel, vel)`), `BF` kills
+  `dsF v` for a test one-form `v` wherever the curve leaves `tsupport v`
+  (`modelFamily_isGeodesic`: the model rays are geodesics).
 * `nonvacuity_witness`: a nonzero `dsF v`, `v` a test one-form, killed by the model `BF`.
 
 ## Conventions and scope
 
 * `BF` takes `(z, lam, θ)`; the weight is `e^{F (1/x(γ t) - 1/x(z))}` (`e^{-F ΔX}` in box
-  coordinates); the cutoff `χ` enters only the normal form `BFform`, as in `frozenNormalForm`.
+  coordinates), cut off by the indicator of the region (so `BF` reads `u` and `x` only there); the
+  cutoff `χ` enters only the normal form `BFform`, as in `frozenNormalForm`. `BFform` is a lower
+  integral (`ℝ≥0∞`), so a non-integrable integrand gives `∞`, not `0`.
+* The model identities are pointwise. `μ_r` on `modelChart` has weight `|z₀|^{4 - 2r}`, not the
+  frozen `dz`, so `BFform (modelFamily …) ≠ frozenNormalForm`; freezing the form, measure weight
+  included, is rung 4e's job.
 * `AF` is stated for bounded operators between Hilbert spaces: `B`, `D` and the penalty `M` are
   abstract there (in the application `M = ⟨D⟩⁻³` with Mathlib's `𝓕` and
   `⟨ζ⟩ = √(F² + Σ (2π ν_k)²)`). Unbounded `dsF` and `BF` on `L2F` are not set up as operators here.
 * The chart's frame, connection coefficients and metric are data; nothing derives the frame or
-  `Γ` from the metric. The frozen limit of `dsFAdj` (`divScatCurvedOp` up to density-derivative
+  `Γ` from the metric. The metric `g` is unused here, and the frame is not assumed to be a basis
+  (a degenerate frame can collapse `potSpace`): end-to-end rungs must add a frame
+  nondegeneracy bound, `g`-orthonormality of the frame and that `Γ` is `g`'s Levi-Civita
+  connection (`modelChart`'s flat `g` is not compatible with its `Γ`, by design).
+  The frozen limit of `dsFAdj` (`divScatCurvedOp` up to density-derivative
   terms) is not proved here.
 
 ## References
@@ -98,6 +110,13 @@ def toSym6 (T : Fin 3 → Fin 3 → ℂ) : Sym6 :=
 def unsym (u : Sym6) : Fin 3 → Fin 3 → ℂ :=
   ![![u 0, u 3 / √2, u 4 / √2], ![u 3 / √2, u 1, u 5 / √2], ![u 4 / √2, u 5 / √2, u 2]]
 
+/-- `unsym` inverts `toSym6` on symmetric matrices. -/
+theorem unsym_toSym6 {T : Fin 3 → Fin 3 → ℂ} (hT : ∀ i j, T i j = T j i) (i j : Fin 3) :
+    unsym (toSym6 T) i j = T i j := by
+  have h2 : ((√2 : ℝ) : ℂ) ≠ 0 := by
+    exact_mod_cast (Real.sqrt_pos.2 (by norm_num : (0 : ℝ) < 2)).ne'
+  fin_cases i <;> fin_cases j <;> simp [unsym, toSym6, symIdx, symCoef, h2, hT 1 0, hT 2 0, hT 2 1]
+
 /-- `unsym u` is symmetric. -/
 theorem unsym_symm (u : Sym6) (i j : Fin 3) : unsym u i j = unsym u j i := by
   fin_cases i <;> fin_cases j <;> rfl
@@ -121,7 +140,8 @@ theorem inner_toSym6 (T : Fin 3 → Fin 3 → ℂ) (hT : ∀ i j, T i j = T j i)
 /-- A scattering chart: a boundary defining function `x`, positive on an open region, a frame
 (the scattering frame `(x² ∂_x, x ∂_{y₁}, x ∂_{y₂})` in the application) with `C²` bounds on the
 region, the connection coefficients `Γ z k i j` of the metric in the frame, and the metric itself.
-All are data; nothing here derives the frame or `Γ` from the metric. -/
+All are data; nothing here derives the frame or `Γ` from the metric. The metric `g` is unused
+in this file, and the frame is not assumed to be a basis: rungs that need either must add it. -/
 structure ScatChart where
   /-- The boundary defining function. -/
   x : E3 → ℝ
@@ -537,6 +557,58 @@ theorem inner_dsF_dsFAdj (F r : ℝ) {v : E3 → Vec3C} (hv : ch.IsTestField v) 
     ← Finset.sum_neg_distrib]
   exact Finset.sum_congr rfl fun j _ => hAB i j
 
+/-! ## The conjugated field and where `dsF v` vanishes -/
+
+/-- The components of `e^{F/x} v` are `C¹` for a test one-form `v`. -/
+lemma contDiff_conjField (F : ℝ) {v : E3 → Vec3C} (hv : ch.IsTestField v) (k : Fin 3) :
+    ContDiff ℝ 1 fun z => (((rexp (F / ch.x z) : ℝ) : ℂ) • v z : Vec3C) k := by
+  obtain ⟨hvs, -, hvr⟩ := hv
+  have hvk : ContDiff ℝ 1 fun z => v z k :=
+    ((EuclideanSpace.proj (𝕜 := ℂ) k : Vec3C →L[ℂ] ℂ).restrictScalars ℝ).contDiff.comp
+      (hvs.of_le (by norm_cast))
+  have hsup : Function.support (fun z => v z k) ⊆ Function.support v := fun z hz h =>
+    hz (by simp [h])
+  have := contDiff_mul_of_tsupport hvk ((ch.contDiffOn_expC F).of_le (by norm_cast))
+    ch.isOpen_region ((closure_mono hsup).trans hvr)
+  simpa using this
+
+/-- The conjugated field is eventually `0` near a point off `tsupport v`. -/
+lemma conjField_eventually_zero (F : ℝ) {v : E3 → Vec3C} {z : E3} (hz : z ∉ tsupport v)
+    (k : Fin 3) :
+    (fun y => (((rexp (F / ch.x y) : ℝ) : ℂ) • v y : Vec3C) k) =ᶠ[𝓝 z] fun _ => 0 := by
+  filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hz] with y hy
+  simp [hy]
+
+/-- `dsF v` vanishes off `tsupport v`. -/
+lemma dsF_eq_zero_of_notMem (F : ℝ) {v : E3 → Vec3C} {z : E3} (hz : z ∉ tsupport v) :
+    ch.dsF F v z = 0 := by
+  have hD : ∀ i j, ch.frameD (fun y => ((rexp (F / ch.x y) : ℝ) : ℂ) • v y) z i j = 0 :=
+    fun i j => by
+      simp only [frameD]
+      rw [(ch.conjField_eventually_zero F hz j).fderiv_eq]
+      simp
+  have hw0 : ∀ k, ((((rexp (F / ch.x z) : ℝ) : ℂ) • v z : Vec3C)) k = 0 := fun k =>
+    (ch.conjField_eventually_zero F hz k).self_of_nhds
+  have : ∀ i j, ch.dsym (fun y => ((rexp (F / ch.x y) : ℝ) : ℂ) • v y) z i j = 0 :=
+    fun i j => by simp only [dsym, hD, hw0]; simp
+  simp only [dsF]
+  rw [show ch.dsym (fun y => ((rexp (F / ch.x y) : ℝ) : ℂ) • v y) z = fun _ _ => 0 from
+    funext fun i => funext fun j => this i j]
+  ext k
+  simp [toSym6]
+
+/-- `dsF v` vanishes off the region. -/
+lemma dsF_eq_zero_of_notMem_region (F : ℝ) {v : E3 → Vec3C} (hv : ch.IsTestField v) {z : E3}
+    (hz : z ∉ ch.region) : ch.dsF F v z = 0 :=
+  ch.dsF_eq_zero_of_notMem F fun h => hz (hv.2.2 h)
+
+/-- The symmetric gradient is symmetric. -/
+lemma dsym_symm (w : E3 → Vec3C) (z : E3) (i j : Fin 3) : ch.dsym w z i j = ch.dsym w z j i := by
+  simp only [dsym, Γs]
+  rw [add_comm (ch.frameD w z i j)]
+  congr 1
+  exact Finset.sum_congr rfl fun k _ => by rw [add_comm (ch.Γ z k i j)]
+
 /-! ## The potentials and the projection off them -/
 
 /-- The potentials in `L2F r`: the closed span of the classes of `dsF v`, `v` a test one-form. -/
@@ -592,15 +664,111 @@ namespace CurveFamily
 variable {ch : ScatChart} (fam : CurveFamily ch)
 
 /-- The base-point-weighted ray transform
-`BF u (z, lam, θ) = ∫ e^{F (1/x(γ t) - 1/x(z))} ⟪γ̇ ⊗ γ̇, u(γ t)⟫ dt`. -/
+`BF u (z, lam, θ) = ∫ 1_Ω(γ t) e^{F (1/x(γ t) - 1/x(z))} ⟪γ̇ ⊗ γ̇, u(γ t)⟫ dt`, with the
+indicator of the region `Ω`, so that `BF` reads `u` (and `x`) only on the region. -/
 def BF (F : ℝ) (u : E3 → Sym6) (z : E3) (lam θ : ℝ) : ℂ :=
-  ∫ t : ℝ, ((rexp (F / ch.x (fam.γ z lam θ t) - F / ch.x z) : ℝ) : ℂ) *
+  ∫ t : ℝ, ch.region.indicator (fun _ => (1 : ℂ)) (fam.γ z lam θ t) *
+    ((rexp (F / ch.x (fam.γ z lam θ t) - F / ch.x z) : ℝ) : ℂ) *
     ⟪symPair (fam.vel z lam θ t), u (fam.γ z lam θ t)⟫_ℂ
 
-/-- The normal form `∫ χ(lam)² ∫_0^{2π} ∫ |BF u|² dμ_r`. -/
-def BFform (F r : ℝ) (u : E3 → Sym6) : ℝ :=
-  ∫ lam : ℝ, fam.χ lam ^ 2 *
-    ∫ θ in (0 : ℝ)..(2 * Real.pi), ∫ z, ‖fam.BF F u z lam θ‖ ^ 2 ∂ch.measureF r
+/-- The normal form `∫ χ(lam)² ∫_0^{2π} ∫ |BF u|² dμ_r`, as a lower integral (so it is `∞`, not
+`0`, where an integrand fails to be integrable). Freezing it to `frozenNormalForm`, including the
+measure weight, is rung 4e's job: on `modelChart` only the pointwise identity `BF_modelFamily`
+holds, since `μ_r` there has weight `|z₀|^{4 - 2r}`. -/
+def BFform (F r : ℝ) (u : E3 → Sym6) : ℝ≥0∞ :=
+  ∫⁻ lam : ℝ, ‖fam.χ lam‖ₑ ^ 2 *
+    ∫⁻ θ in Set.Ioc (0 : ℝ) (2 * Real.pi), ∫⁻ z, ‖fam.BF F u z lam θ‖ₑ ^ 2 ∂ch.measureF r
+
+/-- The curves are geodesics of the connection `Γ`: in frame components,
+`vel' = -Γ(vel, vel)`, i.e. `vel'_k = -Σ_{i,j} Γ k i j vel_i vel_j`. -/
+def IsGeodesic : Prop :=
+  ∀ z lam θ t, HasDerivAt (fam.vel z lam θ)
+    (WithLp.toLp 2 fun k => -∑ i, ∑ j, ch.Γ (fam.γ z lam θ t) k i j *
+      fam.vel z lam θ t i * fam.vel z lam θ t j) t
+
+/-- **Gauge annihilation on a curved chart.** Along a geodesic family, `BF` kills `dsF v` for a
+test one-form `v` at each `(z, lam, θ)` whose curve leaves `tsupport v` for large `|t|`: the
+integrand is `e^{-F/x(z)} d/dt ⟨γ̇, e^{F/x} v⟩(γ t)`. -/
+theorem BF_dsF_eq_zero (hg : fam.IsGeodesic) (F : ℝ) {v : E3 → Vec3C} (hv : ch.IsTestField v)
+    {z : E3} {lam θ : ℝ} (hexit : ∃ T, ∀ t, T < |t| → fam.γ z lam θ t ∉ tsupport v) :
+    fam.BF F (ch.dsF F v) z lam θ = 0 := by
+  obtain ⟨T, hT⟩ := hexit
+  set γ := fam.γ z lam θ with hγ
+  set vel := fam.vel z lam θ with hvel
+  set w : E3 → Vec3C := fun y => ((rexp (F / ch.x y) : ℝ) : ℂ) • v y with hw
+  have hwk : ∀ k, ContDiff ℝ 1 fun y => w y k := ch.contDiff_conjField F hv
+  have hwd : ∀ k, Differentiable ℝ fun y => w y k := fun k => (hwk k).differentiable one_ne_zero
+  have hγd : ∀ t, HasDerivAt γ (∑ i, vel t i • ch.frame (γ t) i) t := fam.hasDerivAt_γ z lam θ
+  have hγc : Continuous γ := continuous_iff_continuousAt.2 fun t => (hγd t).continuousAt
+  have hvc : Continuous vel := continuous_iff_continuousAt.2 fun t => (hg z lam θ t).continuousAt
+  have hvk : ∀ i, Continuous fun t => vel t i := fun i =>
+    (EuclideanSpace.proj (𝕜 := ℝ) i).continuous.comp hvc
+  -- the primitive and its derivative
+  set acc : Fin 3 → ℝ → ℝ := fun k t => -∑ i, ∑ j, ch.Γ (γ t) k i j * vel t i * vel t j with hacc
+  set f : ℝ → ℂ := fun t => ∑ k, ((vel t k : ℝ) : ℂ) * w (γ t) k with hf
+  set f' : ℝ → ℂ := fun t => ∑ k, (((acc k t : ℝ) : ℂ) * w (γ t) k +
+    ((vel t k : ℝ) : ℂ) * fderiv ℝ (fun y => w y k) (γ t) (∑ i, vel t i • ch.frame (γ t) i))
+    with hf'
+  have hderiv : ∀ t, HasDerivAt f (f' t) t := fun t => by
+    refine HasDerivAt.fun_sum fun k _ => ?_
+    have h1 : HasDerivAt (fun t => vel t k) (acc k t) t := by
+      exact (EuclideanSpace.proj (𝕜 := ℝ) k).hasFDerivAt.comp_hasDerivAt t (hg z lam θ t)
+    exact h1.ofReal_comp.mul ((hwd k (γ t)).hasFDerivAt.comp_hasDerivAt t (hγd t))
+  -- off `tsupport v` both vanish
+  have hw0 : ∀ y ∉ tsupport v, ∀ k, w y k = 0 := fun y hy k =>
+    (ch.conjField_eventually_zero F hy k).self_of_nhds
+  have hdw0 : ∀ y ∉ tsupport v, ∀ k, fderiv ℝ (fun y => w y k) y = 0 := fun y hy k => by
+    rw [(ch.conjField_eventually_zero F hy k).fderiv_eq]; simp
+  have hf'0 : ∀ t, γ t ∉ tsupport v → f' t = 0 := fun t ht => by
+    simp [hf', hw0 _ ht, hdw0 _ ht]
+  have hf0 : ∀ t, γ t ∉ tsupport v → f t = 0 := fun t ht => by simp [hf, hw0 _ ht]
+  have hcs : ∀ g : ℝ → ℂ, (∀ t, γ t ∉ tsupport v → g t = 0) → HasCompactSupport g :=
+    fun g hg0 => HasCompactSupport.intro (isCompact_Icc (a := -T) (b := T)) fun t ht => by
+      refine hg0 t (hT t ?_)
+      by_contra h
+      exact ht (abs_le.1 (not_lt.1 h))
+  have hwc : ∀ k, Continuous fun t => w (γ t) k := fun k => (hwk k).continuous.comp hγc
+  have hfc : Continuous f := continuous_finsetSum _ fun k _ =>
+    (Complex.continuous_ofReal.comp (hvk k)).mul (hwc k)
+  have hf'c : Continuous f' := by
+    refine continuous_finsetSum _ fun k _ => ?_
+    have hΓ : ∀ i j, Continuous fun t => ch.Γ (γ t) k i j := fun i j =>
+      (ch.contDiff_Γ k i j).continuous.comp hγc
+    have hacc_c : Continuous (acc k) := (continuous_finsetSum _ fun i _ =>
+      continuous_finsetSum _ fun j _ => ((hΓ i j).mul (hvk i)).mul (hvk j)).neg
+    have hdir : Continuous fun t => ∑ i, vel t i • ch.frame (γ t) i :=
+      continuous_finsetSum _ fun i _ =>
+        (hvk i).smul (((ch.contDiff_frame i).continuous).comp hγc)
+    exact ((Complex.continuous_ofReal.comp hacc_c).mul (hwc k)).add
+      ((Complex.continuous_ofReal.comp (hvk k)).mul
+        ((((hwk k).continuous_fderiv one_ne_zero).comp hγc).clm_apply hdir))
+  have hint := integral_eq_zero_of_hasDerivAt_of_integrable hderiv
+    (hf'c.integrable_of_hasCompactSupport (hcs f' hf'0))
+    (hfc.integrable_of_hasCompactSupport (hcs f hf0))
+  -- the integrand is `e^{-F/x(z)} f'`
+  have hpt : ∀ t, ch.region.indicator (fun _ => (1 : ℂ)) (γ t) *
+      ((rexp (F / ch.x (γ t) - F / ch.x z) : ℝ) : ℂ) *
+      ⟪symPair (vel t), ch.dsF F v (γ t)⟫_ℂ = ((rexp (-F / ch.x z) : ℝ) : ℂ) * f' t := by
+    intro t
+    by_cases hp : γ t ∈ tsupport v
+    swap
+    · rw [ch.dsF_eq_zero_of_notMem F hp, hf'0 t hp]; simp
+    rw [indicator_of_mem (hv.2.2 hp), one_mul]
+    have hsym := ch.dsym_symm w (γ t)
+    simp only [ScatChart.dsF, ← hw, inner_smul_right, symPair]
+    rw [inner_toSym6 (fun i j => ((vel t i * vel t j : ℝ) : ℂ)) (fun i j => by rw [mul_comm])]
+    simp only [unsym_toSym6 hsym, Complex.conj_ofReal]
+    have hex : rexp (F / ch.x (γ t) - F / ch.x z) * rexp (-F / ch.x (γ t)) =
+        rexp (-F / ch.x z) := by
+      rw [← Real.exp_add]; congr 1; ring
+    simp only [hf', map_sum, map_smul, Complex.real_smul]
+    simp only [hacc, ScatChart.dsym, ScatChart.frameD, ScatChart.Γs, Fin.sum_univ_three]
+    rw [← hex]
+    push_cast
+    ring
+  unfold BF
+  exact (integral_congr_ae (Eventually.of_forall hpt)).trans
+    (by rw [integral_const_mul, hint, mul_zero])
 
 end CurveFamily
 
@@ -748,14 +916,38 @@ def modelFamily (a₁ a₂ b : ℝ) (χ : ℝ → ℝ) : CurveFamily (modelChart
   hasDerivAt_γ z lam θ t := by
     simpa only [modelChart, sum_smul_single] using hasDerivAt_parabolicRay' a₁ a₂ b z lam θ t
 
+/-- The model rays are geodesics of the model connection: `vel' = (2κ, 0, 0) = -Γ(vel, vel)`. -/
+theorem modelFamily_isGeodesic (a₁ a₂ b : ℝ) (χ : ℝ → ℝ) :
+    (modelFamily a₁ a₂ b χ).IsGeodesic := by
+  intro z lam θ t
+  set κ := bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) with hκ
+  have h : HasDerivAt (fun t => parabolicVel a₁ a₂ b lam θ t)
+      ((2 * κ) • EuclideanSpace.single (0 : Fin 3) (1 : ℝ)) t := by
+    have h0 : HasDerivAt (fun t : ℝ => lam + 2 * κ * t) (2 * κ) t := by
+      simpa using ((hasDerivAt_id t).const_mul (2 * κ)).const_add lam
+    simpa [parabolicVel, ← hκ] using
+      ((h0.smul_const (EuclideanSpace.single (0 : Fin 3) (1 : ℝ))).add_const
+        ((Real.cos θ) • EuclideanSpace.single (1 : Fin 3) (1 : ℝ))).add_const
+        ((Real.sin θ) • EuclideanSpace.single (2 : Fin 3) (1 : ℝ))
+  refine h.congr_deriv ?_
+  ext k
+  fin_cases k <;> simp [modelFamily, modelChart, modelΓ, bendMat, parabolicVel, Fin.sum_univ_three,
+    hκ, bendForm]
+  ring
+
 /-- **`BF` on the model is the frozen transform** `frozenTensorXRay`. -/
-theorem BF_modelFamily (a₁ a₂ b F : ℝ) (χ : ℝ → ℝ) (u : E3 → Sym6) (z : E3) (lam θ : ℝ) :
+theorem BF_modelFamily (a₁ a₂ b F : ℝ) (χ : ℝ → ℝ) {u : E3 → Sym6}
+    (hu : ∀ y, ¬ y 0 < 0 → u y = 0) (z : E3) (lam θ : ℝ) :
     (modelFamily a₁ a₂ b χ).BF F u z lam θ =
       frozenTensorXRay F a₁ a₂ b lam θ (fun i y => u y i) z := by
   unfold CurveFamily.BF frozenTensorXRay
   refine integral_congr_ae (Eventually.of_forall fun t => ?_)
   simp only [modelFamily]
-  rw [modelChart_div_x, modelChart_div_x]
+  by_cases hp : (parabolicRay a₁ a₂ b z lam θ t) 0 < 0
+  swap
+  · simp [hu _ hp]
+  rw [indicator_of_mem (show parabolicRay a₁ a₂ b z lam θ t ∈ (modelChart a₁ a₂ b).region from hp),
+    one_mul, modelChart_div_x, modelChart_div_x]
   congr 1
   · congr 2
     simp [parabolicRay, parabolicShift]
@@ -876,7 +1068,8 @@ theorem nonvacuity_witness (F : ℝ) (hF : 0 < F) (χ : ℝ → ℝ) :
     ∃ v, (modelChart 1 1 0).IsTestField v ∧ (modelChart 1 1 0).dsF F v ≠ 0 ∧
       ∀ z lam θ, (modelFamily 1 1 0 χ).BF F ((modelChart 1 1 0).dsF F v) z lam θ = 0 := by
   refine ⟨witnessField, isTestField_witnessField, dsF_witnessField_ne F, fun z lam θ => ?_⟩
-  rw [BF_modelFamily]
+  rw [BF_modelFamily 1 1 0 F χ (fun y hy =>
+    (modelChart 1 1 0).dsF_eq_zero_of_notMem_region F isTestField_witnessField hy)]
   set vS : Fin 3 → 𝓢(E3, ℂ) :=
     ![hasCompactSupport_witnessφ.toSchwartzMap contDiff_witnessφ, 0, 0] with hvS
   have hv : (fun j => (vS j : E3 → ℂ)) = witnessV := by
