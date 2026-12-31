@@ -341,4 +341,44 @@ theorem layer_stripping_loop_of_continuous_depth {n : WithTop ℕ∞} (hn : 1 �
   have : δ r₁ ≤ δ r := hmin ⟨hr.1.le, hr.2⟩
   exact max_le_max le_rfl (by linarith)
 
+/-- **Continuation in the level (`L-B4`, variant B of the loop).** Let `T` be a set of levels
+containing `R`, OPEN BELOW (every `τ ∈ T` with `r₀ < τ` has a `δ > 0` with every level of
+`[τ - δ, τ] ∩ [r₀, R]` in `T`) and CLOSED FROM ABOVE (if every level of `(τ, R]` is in `T` then so
+is `τ`). Then `r₀ ∈ T`, indeed `[r₀, R] ⊆ T`. In the application `T` is the set of levels `τ` with
+a gauge `Ψ` such that `Ψ^* g₂ = g₁` on `[τ, R]`; the kind of map `Ψ` does not enter here. -/
+theorem continuation_of_open_below {T : Set ℝ} {r₀ R : ℝ} (hrR : r₀ ≤ R) (hR : R ∈ T)
+    (hopen : ∀ τ ∈ T, r₀ < τ → ∃ δ > 0, ∀ σ ∈ Icc (τ - δ) τ, r₀ ≤ σ → σ ∈ T)
+    (hclosed : ∀ τ ∈ Icc r₀ R, (∀ σ ∈ Ioc τ R, σ ∈ T) → τ ∈ T) :
+    Icc r₀ R ⊆ T := by
+  set S : Set ℝ := {τ | τ ∈ Icc r₀ R ∧ Icc τ R ⊆ T} with hS
+  have hRS : R ∈ S := ⟨⟨hrR, le_rfl⟩, fun σ hσ => by rw [le_antisymm hσ.2 hσ.1]; exact hR⟩
+  have hbdd : BddBelow S := ⟨r₀, fun τ hτ => hτ.1.1⟩
+  set τs := sInf S with hτs
+  have hτs_le : τs ≤ R := csInf_le hbdd hRS
+  have hr₀τs : r₀ ≤ τs := le_csInf ⟨R, hRS⟩ fun τ hτ => hτ.1.1
+  -- every level above `τs` is in `T`
+  have habove : ∀ σ ∈ Ioc τs R, σ ∈ T := fun σ hσ => by
+    obtain ⟨s, hs, hsσ⟩ := exists_lt_of_csInf_lt ⟨R, hRS⟩ hσ.1
+    exact hs.2 ⟨hsσ.le, hσ.2⟩
+  have hτsT : τs ∈ T := hclosed τs ⟨hr₀τs, hτs_le⟩ habove
+  have hτsS : Icc τs R ⊆ T := fun σ hσ => by
+    rcases hσ.1.lt_or_eq with h | h
+    · exact habove σ ⟨h, hσ.2⟩
+    · rw [← h]; exact hτsT
+  -- `τs = r₀`, else the level can be pushed below `τs`
+  have heq : τs = r₀ := by
+    by_contra hne
+    have hlt : r₀ < τs := lt_of_le_of_ne hr₀τs (Ne.symm hne)
+    obtain ⟨δ, hδ, hδT⟩ := hopen τs hτsT hlt
+    have hmS : max r₀ (τs - δ) ∈ S := by
+      refine ⟨⟨le_max_left _ _, (max_le hrR (by linarith)).trans le_rfl⟩, fun σ hσ => ?_⟩
+      rcases le_or_gt σ τs with h | h
+      · exact hδT σ ⟨(le_max_right _ _).trans hσ.1, h⟩ ((le_max_left _ _).trans hσ.1)
+      · exact habove σ ⟨h, hσ.2⟩
+    have := csInf_le hbdd hmS
+    have : τs - δ < τs := by linarith
+    rcases max_cases r₀ (τs - δ) with ⟨hm, _⟩ | ⟨hm, _⟩ <;> linarith
+  intro σ hσ
+  exact hτsS ⟨heq ▸ hσ.1, hσ.2⟩
+
 end MathlibExt.Analysis.Scattering.NonlinearLayerStripping3D
