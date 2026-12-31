@@ -34,8 +34,8 @@ Not yet done: `a7`. Plan (notes kept here, on the branch):
    `ShellGeodesicOn.unique` gives `ξ = ζ(t* + ·)` on the overlap. Convexity past the minimum shows
    that `{|ζ| < r}` and `{|ξ| < r}` correspond, so `∫ F ∘ γ = ∫ f ∘ ξ = 0` (`{|ξ| = r}` has at most
    two points).
-5. `A7MeasurableStatement` then gives `F = 0` a.e. on `{capDepth > 0}`; continuity of `f` on the open
-   set `e⁻¹(U ∩ {|e⁻¹| < r})` and a limit `s • z → z` give `f = 0` near `p`, which is
+5. `A7MeasurableStatement` then gives `F = 0` a.e. on `{capDepth > 0}`; continuity of `f` on the
+   open set `e⁻¹(U ∩ {|e⁻¹| < r})` and a limit `s • z → z` give `f = 0` near `p`, which is
    `IsLocalVanishingStep`; `outer_shell_vanishing_of_continuousOn_3D` finishes.
 -/
 
@@ -145,5 +145,164 @@ theorem a7_measurable : A7MeasurableStatement := by
   have hae := hUo.ae_eq_zero_of_integral_contDiff_smul_eq_zero (f := F) (μ := volume)
     (hFi.locallyIntegrable.locallyIntegrableOn U) htest
   exact hae
+
+/-! ## The collar bounds of `G` extend a little past `S_R` -/
+
+section Extend
+
+variable {G : Form3D} {r₀ R c₀ C M K δ : ℝ}
+
+/-- Radial projection to `S_R` keeps the direction: `(R/|x|) x` has norm `R`. -/
+lemma norm_radial (hR : 0 ≤ R) {x : E3} (hx : x ≠ 0) : ‖(R / ‖x‖) • x‖ = R := by
+  have hn : 0 < ‖x‖ := norm_pos_iff.2 hx
+  rw [norm_smul, Real.norm_eq_abs, abs_div, abs_of_nonneg hR, abs_of_pos hn,
+    div_mul_cancel₀ _ hn.ne']
+
+/-- Points of the segment from `(R/|x|) x` to `x` have norm between `R` and `|x|`. -/
+lemma norm_mem_segment_radial (hR : 0 < R) {x y : E3} (hRx : R ≤ ‖x‖)
+    (hy : y ∈ segment ℝ ((R / ‖x‖) • x) x) : R ≤ ‖y‖ ∧ ‖y‖ ≤ ‖x‖ := by
+  have hn : 0 < ‖x‖ := hR.trans_le hRx
+  obtain ⟨a, b, ha, hb, hab, rfl⟩ := hy
+  have e : a • ((R / ‖x‖) • x) + b • x = (a * (R / ‖x‖) + b) • x := by
+    rw [smul_smul, ← add_smul]
+  have hc : 0 ≤ a * (R / ‖x‖) + b := by positivity
+  rw [e, norm_smul, Real.norm_of_nonneg hc, add_mul, mul_assoc, div_mul_cancel₀ _ hn.ne']
+  constructor <;> nlinarith
+
+/-- The derivative bound past `S_R`, by `DerivLipschitz` from the radial projection. -/
+lemma derivBd_ext (hR : 0 < R) (hr₀R : r₀ ≤ R) (hK0 : 0 ≤ K) (hδ : 0 ≤ δ)
+    (hg : CollarMetricBounds G (metricDeriv G) r₀ R c₀ C M)
+    (hK : DerivLipschitz (metricDeriv G) (R + δ) K) {x : E3} (hx : x ∈ outerShell3D r₀ (R + δ))
+    (u v w : E3) : |metricDeriv G x u v w| ≤ (M + K * δ) * ‖u‖ * ‖v‖ * ‖w‖ := by
+  have hp : 0 ≤ ‖u‖ * ‖v‖ * ‖w‖ := by positivity
+  by_cases hxR : ‖x‖ ≤ R
+  · have h := hg.deriv_bd x ⟨hx.1, hxR⟩ u v w
+    have : M * ‖u‖ * ‖v‖ * ‖w‖ ≤ (M + K * δ) * ‖u‖ * ‖v‖ * ‖w‖ := by
+      have := mul_nonneg hK0 hδ
+      nlinarith
+    linarith
+  · rw [not_le] at hxR
+    have hx0 : x ≠ 0 := fun h => by rw [h, norm_zero] at hxR; linarith
+    set y := (R / ‖x‖) • x
+    have hy : ‖y‖ = R := norm_radial hR.le hx0
+    have hdist : ‖x - y‖ ≤ δ := by
+      rw [← dist_eq_norm, dist_radialProj hx0, abs_of_pos (by linarith)]; linarith [hx.2]
+    have h1 := hg.deriv_bd y ⟨hy ▸ hr₀R, hy.le⟩ u v w
+    have h2 := hK y (by simpa [hy] using (by linarith : R ≤ R + δ))
+      x (by simpa using hx.2) u v w
+    have h3 : K * ‖x - y‖ * ‖u‖ * ‖v‖ * ‖w‖ ≤ K * δ * ‖u‖ * ‖v‖ * ‖w‖ := by
+      have := mul_le_mul_of_nonneg_left hdist hK0
+      nlinarith
+    have h4 := abs_sub_abs_le_abs_sub (metricDeriv G x u v w) (metricDeriv G y u v w)
+    nlinarith [abs_nonneg (metricDeriv G y u v w)]
+
+/-- The metric moves by at most `(M + Kδ) δ |w|²` from the radial projection. -/
+lemma metric_sub_ext (hG : SmoothMetric G) (hR : 0 < R) (hr₀R : r₀ ≤ R) (hK0 : 0 ≤ K)
+    (hδ : 0 ≤ δ) (hg : CollarMetricBounds G (metricDeriv G) r₀ R c₀ C M)
+    (hK : DerivLipschitz (metricDeriv G) (R + δ) K) {x : E3} (hxR : R < ‖x‖)
+    (hx : ‖x‖ ≤ R + δ) (w : E3) :
+    |G x w w - G ((R / ‖x‖) • x) w w| ≤ (M + K * δ) * δ * ‖w‖ ^ 2 := by
+  have hx0 : x ≠ 0 := fun h => by rw [h, norm_zero] at hxR; linarith
+  set y := (R / ‖x‖) • x
+  have hdist : ‖x - y‖ ≤ δ := by
+    rw [← dist_eq_norm, dist_radialProj hx0, abs_of_pos (by linarith)]; linarith
+  have hM' : 0 ≤ M + K * δ := by
+    have := hg.deriv_bd y ⟨(norm_radial hR.le hx0).symm ▸ hr₀R, (norm_radial hR.le hx0).le⟩ 0 0 0
+    have h0 : 0 ≤ M := by
+      have h5 := hg.deriv_bd y ⟨(norm_radial hR.le hx0).symm ▸ hr₀R, (norm_radial hR.le hx0).le⟩
+      by_contra hneg
+      rw [not_le] at hneg
+      obtain ⟨e, he⟩ : ∃ e : E3, ‖e‖ = 1 := ⟨EuclideanSpace.single 0 1, by simp⟩
+      have := h5 e e e
+      rw [he] at this
+      linarith [abs_nonneg (metricDeriv G y e e e)]
+    positivity
+  have hdiff : ∀ z ∈ segment ℝ y x,
+      HasFDerivWithinAt (fun z => G z w w) (metricDeriv G z w w) (segment ℝ y x) z :=
+    fun z _ => (hasFDerivAt_metric_apply
+      ((hG.smooth.differentiable (by norm_num)) z) w w).hasFDerivWithinAt
+  have hbd : ∀ z ∈ segment ℝ y x, ‖metricDeriv G z w w‖ ≤ (M + K * δ) * ‖w‖ ^ 2 := by
+    intro z hz
+    obtain ⟨h1, h2⟩ := norm_mem_segment_radial hR hxR.le hz
+    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun u => ?_
+    rw [Real.norm_eq_abs]
+    have := derivBd_ext hR hr₀R hK0 hδ hg hK ⟨hr₀R.trans h1, h2.trans hx⟩ w w u
+    calc _ ≤ _ := this
+      _ = (M + K * δ) * ‖w‖ ^ 2 * ‖u‖ := by ring
+  have h := (convex_segment y x).norm_image_sub_le_of_norm_hasFDerivWithin_le hdiff hbd
+    (left_mem_segment ℝ y x) (right_mem_segment ℝ y x)
+  rw [← Real.norm_eq_abs]
+  calc ‖G x w w - G y w w‖ ≤ (M + K * δ) * ‖w‖ ^ 2 * ‖x - y‖ := h
+    _ ≤ (M + K * δ) * ‖w‖ ^ 2 * δ := mul_le_mul_of_nonneg_left hdist (by positivity)
+    _ = _ := by ring
+
+lemma derivLipschitz_mono {Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {r r' : ℝ} (hrr : r ≤ r')
+    (hK : DerivLipschitz Dg r' K) : DerivLipschitz Dg r K := fun x hx y hy =>
+  hK x (closedBall_subset_closedBall hrr hx) y (closedBall_subset_closedBall hrr hy)
+
+/-- **The collar bounds extend past `S_R`.** For a `C³` metric with the collar bounds and the
+convexity condition on `r₀ ≤ |x| ≤ R`, the same hold, with other constants, on `r₀ ≤ |x| ≤ R'` for
+some `R' > R`. -/
+theorem exists_collar_extend (hG : SmoothMetric G) (hr₀ : 0 < r₀) (hrR : r₀ < R) (hc₀ : 0 < c₀)
+    (hC : 0 < C) (hM : 0 ≤ M) (hg : CollarMetricBounds G (metricDeriv G) r₀ R c₀ C M)
+    (hconv : 3 / (2 * c₀) * M * R < 1) :
+    ∃ R' c₀' C' M' : ℝ, R < R' ∧ 0 < c₀' ∧ 0 < C' ∧ 0 ≤ M' ∧
+      CollarMetricBounds G (metricDeriv G) r₀ R' c₀' C' M' ∧ 3 / (2 * c₀') * M' * R' < 1 := by
+  have hR : 0 < R := hr₀.trans hrR
+  obtain ⟨K, hK0, hK⟩ :=
+    MetricDerivLipschitz3D.exists_derivLipschitz_metricDeriv_of_contDiff_three hG.smooth (R + 1)
+  set φ : ℝ → ℝ := fun δ => 3 / (2 * (c₀ - (M + K * δ) * δ)) * (M + K * δ) * (R + δ)
+  set ψ : ℝ → ℝ := fun δ => c₀ - (M + K * δ) * δ
+  have hψc : Continuous ψ := by fun_prop
+  have hφc : ContinuousAt φ 0 := by
+    have h0 : ψ 0 ≠ 0 := by simp only [ψ, mul_zero, sub_zero]; exact hc₀.ne'
+    have : ContinuousAt (fun δ => 3 / (2 * ψ δ)) 0 :=
+      continuousAt_const.div (continuousAt_const.mul hψc.continuousAt) (by simpa using h0)
+    exact (this.mul (by fun_prop)).mul (by fun_prop)
+  have hφ0 : φ 0 < 1 := by simpa [φ] using hconv
+  have hψ0 : 0 < ψ 0 := by simpa [ψ] using hc₀
+  obtain ⟨ε, hε, hεP⟩ := Metric.eventually_nhds_iff.1
+    ((hφc.eventually (gt_mem_nhds hφ0)).and (hψc.continuousAt.eventually (lt_mem_nhds hψ0)))
+  set δ := min (ε / 2) 1 with hδdef
+  have hδ0 : 0 < δ := lt_min (by linarith) one_pos
+  have hδ1 : δ ≤ 1 := min_le_right _ _
+  obtain ⟨hφδ, hψδ⟩ := hεP (show dist δ 0 < ε by
+    rw [Real.dist_eq, sub_zero, abs_of_pos hδ0]; linarith [min_le_left (ε / 2) 1])
+  have hK' : DerivLipschitz (metricDeriv G) (R + δ) K := derivLipschitz_mono (by linarith) hK
+  have hMK : 0 ≤ (M + K * δ) * δ := by positivity
+  refine ⟨R + δ, ψ δ, C + (M + K * δ) * δ, M + K * δ, by linarith, hψδ, by positivity,
+    by positivity, ?_, hφδ⟩
+  have hdiff := hG.smooth.differentiable (by norm_num)
+  refine ⟨fun x _ u w => hG.symm x u w, hG.smooth.continuous.continuousOn,
+    fun x _ a b => (hasFDerivAt_metric_apply (hdiff x) a b).hasFDerivWithinAt, ?_, ?_,
+    fun x hx u v w => derivBd_ext hR hrR.le hK0 hδ0.le hg hK' hx u v w⟩
+  · intro x hx w
+    have hw := sq_nonneg ‖w‖
+    by_cases hxR : ‖x‖ ≤ R
+    · have := hg.lower x ⟨hx.1, hxR⟩ w
+      have : (M + K * δ) * δ * ‖w‖ ^ 2 ≥ 0 := by positivity
+      simp only [ψ]; nlinarith
+    · rw [not_le] at hxR
+      have hx0 : x ≠ 0 := fun h => by rw [h, norm_zero] at hxR; linarith
+      have h1 := metric_sub_ext hG hR hrR.le hK0 hδ0.le hg hK' hxR hx.2 w
+      have hy := norm_radial hR.le hx0
+      have h2 := hg.lower ((R / ‖x‖) • x) ⟨by rw [hy]; exact hrR.le, by rw [hy]⟩ w
+      simp only [ψ]
+      have := (abs_le.1 h1).1
+      nlinarith
+  · intro x hx w
+    by_cases hxR : ‖x‖ ≤ R
+    · have := hg.upper x ⟨hx.1, hxR⟩ w
+      have : (M + K * δ) * δ * ‖w‖ ^ 2 ≥ 0 := by positivity
+      nlinarith
+    · rw [not_le] at hxR
+      have hx0 : x ≠ 0 := fun h => by rw [h, norm_zero] at hxR; linarith
+      have h1 := metric_sub_ext hG hR hrR.le hK0 hδ0.le hg hK' hxR hx.2 w
+      have hy := norm_radial hR.le hx0
+      have h2 := hg.upper ((R / ‖x‖) • x) ⟨by rw [hy]; exact hrR.le, by rw [hy]⟩ w
+      have := (abs_le.1 h1).2
+      nlinarith
+
+end Extend
 
 end MathlibExt.Analysis.Scattering.ThinCapTransferCover3D
