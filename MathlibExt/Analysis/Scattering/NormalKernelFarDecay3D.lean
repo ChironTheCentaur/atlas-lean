@@ -32,6 +32,11 @@ the own-bend weight `W′ = ownBendWeightCut F S χ ζ x κ μ` against the conj
 * K5c (derivative core): `inv_abs_s_le` (`dsc ≥ 1` keeps `|s|⁻¹ ≤ 2(1+2κ+C_l)(1+|μ|)`),
   `poly_gauss_le`, `sq_gauss_le`, `poly_sheet_le` (polynomial factors `(1+|μ|)^n (1+s²)` and a
   density `|s|^{-k}` at rate `F/(6(1+ε₁))`);
+* K5c (derivative): `hasFDerivAt_sheet_quot` (quotient rule for a sheet `a/(s² J)` in the base
+  point, in norm), `sheet_hasFDerivAt_le` (each sheet's `z`-derivative is at most
+  `sheetDerivConst · e^{-(F/(6(1+ε₁))) dsc}`, from `‖a'‖ ≤ M (1+|μ|)^n (1+s²) W′ e^{-F Δ}`,
+  `‖s'‖ ≤ C_s`, `‖J'‖ ≤ C_J`), `sheet_hasFDerivAt_le_ruled` (at `SlackRuled ε₁`, i.e. `ε₁ ≤ 1/20`,
+  the rate is `2F/13 = 8 · F/52`), `twoSheet_hasFDerivAt_le` (both sheets, factor `2`);
 * control `quarter_gaussian_no_decay`: with the Gaussian `e^{-F μ²/(4κ)}` instead of
   `e^{-F μ²/(2κ)}` (and `ε = 0`) no bound `≤ A e^{-c |μ s + κ s²|}` with `c > 0` holds: along
   `μ = -2κ s` the product is `1` while `|μ s + κ s²| = κ s²` is unbounded. The rate `1/5` is below
@@ -41,10 +46,11 @@ the own-bend weight `W′ = ownBendWeightCut F S χ ζ x κ μ` against the conj
 ## Scope
 The curve-shape inputs `Δ ≥ μ s + (1 - ε) κ s²` and `dsc ≤ (1 + ε₁)(|μ s| + κ s²) + C_l |s|` are
 hypotheses (their supplier is K2B-4's `X″` bound with `LaunchStayPositive3D.taylor_lower`, with
-`ε, ε₁` small by the collar width). Only the NEAR kernel (amplitude `A · χ_ρ`) is bounded here; the
-launch part beyond `ρ` has no kernel and goes through rung 4f-B2's `far_h1_sum` at launch level. The
-`z`-derivative of the kernel itself (its formula, from `ψ`'s `C²` bounds) and the far-pair form
-`TrueNormalKernelDecay` (K5d) are later steps; `poly_sheet_le` is the bound they reduce to.
+`ε, ε₁` small by the collar width). The `z`-derivative inputs (`‖∂_z a‖`, `‖∂_z s‖`, `‖∂_z J‖`)
+are hypotheses too: they come from `ψ`'s `C²`/`C³` bounds on `|y - z| < ρ₁/4` (B1, #1750) through
+the chain rule, which is not done here. Only the NEAR kernel (amplitude `A · χ_ρ`) is bounded
+here; the launch part beyond `ρ` has no kernel and goes through rung 4f-B2's `far_h1_sum` at
+launch level. The far-pair form `TrueNormalKernelDecay` (K5d) is a later step.
 
 No mathematical novelty is claimed. The method follows P. Stefanov, G. Uhlmann, A. Vasy
 (J. Anal. Math. 136 (2018), arXiv:1410.5145).
@@ -430,6 +436,151 @@ theorem launchKernel_abs_le {d : Fin 3 → ℝ} {e ψz : E3 → E3} {A : ℝ × 
         rw [div_eq_inv_mul, div_eq_inv_mul, mul_add]
     _ ≤ B + B := add_le_add h₁ h₂
     _ = 2 * B := by ring
+
+/-! ## K5c (derivative): the `z`-derivative of one sheet and of both sheets -/
+
+/-- The ruled slack (plan owner 21:01Z): `0 ≤ ε₁ ≤ 1/20`, at the far-pair rate `F/52`. -/
+def SlackRuled (ε₁ : ℝ) : Prop := 0 ≤ ε₁ ∧ ε₁ ≤ 1 / 20
+
+/-- The constant of the derivative bound of one sheet. -/
+def sheetDerivConst (F S : ℝ) (χ : ℝ → ℝ) (κ M J₀ Cl Cs CJ : ℝ) (n : ℕ) : ℝ :=
+  derivConst F S χ κ M J₀ Cl n 2 + 2 * Cs * derivConst F S χ κ M J₀ Cl 0 3 +
+    CJ / J₀ * derivConst F S χ κ M J₀ Cl 0 2
+
+/-- **The derivative of a quotient `a / (s² J)`, in norm.** For `a, s, J : E → ℝ` differentiable at
+`z` with `s z ≠ 0`, `J z > 0`, the quotient has a derivative `g'` with
+`‖g'‖ ≤ ‖a'‖ / (|s|² J) + 2 ‖s'‖ |a| / (|s|³ J) + ‖J'‖ |a| / (|s|² J²)`. -/
+theorem hasFDerivAt_sheet_quot {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {a s J : E → ℝ} {a' s' J' : E →L[ℝ] ℝ} {z : E} (ha : HasFDerivAt a a' z)
+    (hs : HasFDerivAt s s' z) (hJ : HasFDerivAt J J' z) (hs0 : s z ≠ 0) (hJ0 : 0 < J z) :
+    ∃ g' : E →L[ℝ] ℝ, HasFDerivAt (fun w => a w / (s w ^ 2 * J w)) g' z ∧
+      ‖g'‖ ≤ ‖a'‖ / (|s z| ^ 2 * J z) + 2 * ‖s'‖ * (|a z| / (|s z| ^ 3 * J z)) +
+        ‖J'‖ * |a z| / (|s z| ^ 2 * J z ^ 2) := by
+  set D : E → ℝ := fun w => s w * s w * J w with hDdef
+  have hD : HasFDerivAt D ((s z * s z) • J' + J z • (s z • s' + s z • s')) z :=
+    (hs.mul hs).mul hJ
+  have hsp : 0 < |s z| := abs_pos.2 hs0
+  have hDz : D z = |s z| ^ 2 * J z := by simp only [D, sq_abs]; ring
+  have hDpos : 0 < D z := by rw [hDz]; positivity
+  have hinv : HasFDerivAt (fun w => (D w)⁻¹) ((-(D z ^ 2)⁻¹) • ((s z * s z) • J' +
+      J z • (s z • s' + s z • s'))) z :=
+    (hasDerivAt_inv hDpos.ne').comp_hasFDerivAt z hD
+  refine ⟨a z • ((-(D z ^ 2)⁻¹) • ((s z * s z) • J' + J z • (s z • s' + s z • s'))) +
+    (D z)⁻¹ • a', ?_, ?_⟩
+  · have := ha.mul hinv
+    convert this using 1
+    funext w; simp only [D, Pi.mul_apply, div_eq_mul_inv, sq]
+  · have hn1 : ‖(s z * s z) • J' + J z • (s z • s' + s z • s')‖ ≤
+        |s z| ^ 2 * ‖J'‖ + J z * (2 * |s z| * ‖s'‖) := by
+      refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+      · rw [norm_smul, Real.norm_eq_abs, abs_mul, ← sq]
+      · rw [norm_smul, Real.norm_eq_abs, abs_of_pos hJ0]
+        refine mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans ?_) hJ0.le
+        rw [norm_smul, Real.norm_eq_abs]; linarith
+    have hstep : ‖a z • ((-(D z ^ 2)⁻¹) • ((s z * s z) • J' + J z • (s z • s' + s z • s'))) +
+        (D z)⁻¹ • a'‖ ≤ |a z| * ((D z ^ 2)⁻¹ * (|s z| ^ 2 * ‖J'‖ + J z * (2 * |s z| * ‖s'‖))) +
+          (D z)⁻¹ * ‖a'‖ := by
+      refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+      · rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs, abs_neg,
+          abs_of_pos (by positivity : 0 < (D z ^ 2)⁻¹)]
+        gcongr
+      · rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.2 hDpos)]
+    refine hstep.trans (le_of_eq ?_)
+    rw [hDz]; field_simp; ring
+
+/-- **K5c (derivative), one sheet.** A sheet `a / (s² J)` whose amplitude, scale and Jacobian
+factor are differentiable in the base point `z`, with `|a z| ≤ M W′ e^{-F Δ}`,
+`‖a'‖ ≤ M (1+|μ|)^n (1+s²) W′ e^{-F Δ}` (reviewer D1: `μ²` and `F`-factors go into `n` and `M`),
+`‖s'‖ ≤ C_s`, `‖J'‖ ≤ C_J` and `J ≥ J₀ > 0`, on a launch with the curve-shape inputs of
+`poly_sheet_le`, has a derivative of norm at most `sheetDerivConst · e^{-(F/(6(1+ε₁))) dsc}`. -/
+theorem sheet_hasFDerivAt_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {a s J : E → ℝ} {a' s' J' : E →L[ℝ] ℝ} {z : E}
+    {F S x κ μ ε Δ M J₀ ε₁ Cl dsc Cs CJ : ℝ} {χ ζ : ℝ → ℝ} (n : ℕ)
+    (ha : HasFDerivAt a a' z) (hs : HasFDerivAt s s' z) (hJd : HasFDerivAt J J' z)
+    (hF : 0 < F) (hS : 0 ≤ S) (hκ : 0 < κ) (hζ1 : ∀ t, ζ t ≤ 1) (hε : ε ≤ 1 / 20)
+    (hΔ : μ * s z + (1 - ε) * κ * s z ^ 2 ≤ Δ) (hε₁0 : 0 ≤ ε₁) (hε₁ : ε₁ ≤ 1) (hCl : 0 ≤ Cl)
+    (hdsc : dsc ≤ (1 + ε₁) * (|μ * s z| + κ * s z ^ 2) + Cl * |s z|) (h1 : 1 ≤ dsc) (hM : 0 ≤ M)
+    (hJ₀ : 0 < J₀) (hJ : J₀ ≤ J z) (hs' : ‖s'‖ ≤ Cs) (hJ' : ‖J'‖ ≤ CJ)
+    (ha0 : |a z| ≤ M * (ownBendWeightCut F S χ ζ x κ μ * exp (-F * Δ)))
+    (ha1 : ‖a'‖ ≤ M * ((1 + |μ|) ^ n * (1 + s z ^ 2)) *
+      (ownBendWeightCut F S χ ζ x κ μ * exp (-F * Δ))) :
+    ∃ g' : E →L[ℝ] ℝ, HasFDerivAt (fun w => a w / (s w ^ 2 * J w)) g' z ∧
+      ‖g'‖ ≤ sheetDerivConst F S χ κ M J₀ Cl Cs CJ n * exp (-(F / (6 * (1 + ε₁))) * dsc) := by
+  have hs0 : s z ≠ 0 := by
+    rintro h; rw [h] at hdsc; simp at hdsc; linarith
+  have hJpos : 0 < J z := hJ₀.trans_le hJ
+  obtain ⟨g', hg, hgn⟩ := hasFDerivAt_sheet_quot ha hs hJd hs0 hJpos
+  refine ⟨g', hg, hgn.trans ?_⟩
+  set W := ownBendWeightCut F S χ ζ x κ μ * exp (-F * Δ)
+  set r := exp (-(F / (6 * (1 + ε₁))) * dsc)
+  have hMW : 0 ≤ M * W := (abs_nonneg _).trans ha0
+  -- `|a|` in the polynomial shape with `n = 0`
+  have ha0' : |a z| ≤ M * ((1 + |μ|) ^ 0 * (1 + s z ^ 2)) * W := by
+    have : M * W ≤ M * ((1 + |μ|) ^ 0 * (1 + s z ^ 2)) * W := by
+      have h : M * ((1 + |μ|) ^ 0 * (1 + s z ^ 2)) * W = (1 + s z ^ 2) * (M * W) := by ring
+      rw [h]; nlinarith [sq_nonneg (s z)]
+    exact ha0.trans this
+  have hA := poly_sheet_le (a := ‖a'‖) (J := J z) n 2 hF hS hκ hζ1 hε hΔ hε₁0 hε₁ hCl hdsc h1
+    hM hJ₀ hJ (by rw [abs_norm]; exact ha1)
+  have hB := poly_sheet_le (a := a z) (J := J z) 0 3 hF hS hκ hζ1 hε hΔ hε₁0 hε₁ hCl hdsc h1
+    hM hJ₀ hJ ha0'
+  have hC := poly_sheet_le (a := a z) (J := J z) 0 2 hF hS hκ hζ1 hε hΔ hε₁0 hε₁ hCl hdsc h1
+    hM hJ₀ hJ ha0'
+  have hsp : 0 < |s z| := abs_pos.2 hs0
+  have hCJ : 0 ≤ CJ := (norm_nonneg _).trans hJ'
+  have hCs : 0 ≤ Cs := (norm_nonneg _).trans hs'
+  have hJterm : ‖J'‖ * |a z| / (|s z| ^ 2 * J z ^ 2) ≤ CJ / J₀ * (|a z| / (|s z| ^ 2 * J z)) := by
+    rw [div_mul_div_comm, div_le_div_iff₀ (by positivity) (by positivity)]
+    have h2 : ‖J'‖ * J₀ ≤ CJ * J z := mul_le_mul hJ' hJ hJ₀.le hCJ
+    have hp : 0 ≤ |a z| * (|s z| ^ 2 * J z) := by positivity
+    nlinarith [mul_le_mul_of_nonneg_right h2 hp]
+  calc ‖a'‖ / (|s z| ^ 2 * J z) + 2 * ‖s'‖ * (|a z| / (|s z| ^ 3 * J z)) +
+        ‖J'‖ * |a z| / (|s z| ^ 2 * J z ^ 2)
+      ≤ derivConst F S χ κ M J₀ Cl n 2 * r + 2 * Cs * (derivConst F S χ κ M J₀ Cl 0 3 * r) +
+        CJ / J₀ * (derivConst F S χ κ M J₀ Cl 0 2 * r) := by
+        rw [abs_norm] at hA
+        refine add_le_add (add_le_add hA ?_) ?_
+        · exact mul_le_mul (by linarith) hB (by positivity) (by positivity)
+        · exact hJterm.trans (mul_le_mul_of_nonneg_left hC (by positivity))
+    _ = _ := by simp only [sheetDerivConst]; ring
+
+/-- **K5c (derivative) at the ruled slack**: with `SlackRuled ε₁` the rate is at least `2F/13`,
+which is `8 · F/52` (`K5d` keeps `dsc ≥ dscB/4` and halves the rate for `e^{-c|Δ|}`). -/
+theorem sheet_hasFDerivAt_le_ruled {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {a s J : E → ℝ} {a' s' J' : E →L[ℝ] ℝ} {z : E}
+    {F S x κ μ ε Δ M J₀ ε₁ Cl dsc Cs CJ : ℝ} {χ ζ : ℝ → ℝ} (n : ℕ)
+    (ha : HasFDerivAt a a' z) (hs : HasFDerivAt s s' z) (hJd : HasFDerivAt J J' z)
+    (hF : 0 < F) (hS : 0 ≤ S) (hκ : 0 < κ) (hζ1 : ∀ t, ζ t ≤ 1) (hε : ε ≤ 1 / 20)
+    (hΔ : μ * s z + (1 - ε) * κ * s z ^ 2 ≤ Δ) (hε₁ : SlackRuled ε₁) (hCl : 0 ≤ Cl)
+    (hdsc : dsc ≤ (1 + ε₁) * (|μ * s z| + κ * s z ^ 2) + Cl * |s z|) (h1 : 1 ≤ dsc) (hM : 0 ≤ M)
+    (hJ₀ : 0 < J₀) (hJ : J₀ ≤ J z) (hs' : ‖s'‖ ≤ Cs) (hJ' : ‖J'‖ ≤ CJ)
+    (ha0 : |a z| ≤ M * (ownBendWeightCut F S χ ζ x κ μ * exp (-F * Δ)))
+    (ha1 : ‖a'‖ ≤ M * ((1 + |μ|) ^ n * (1 + s z ^ 2)) *
+      (ownBendWeightCut F S χ ζ x κ μ * exp (-F * Δ))) :
+    ∃ g' : E →L[ℝ] ℝ, HasFDerivAt (fun w => a w / (s w ^ 2 * J w)) g' z ∧
+      ‖g'‖ ≤ sheetDerivConst F S χ κ M J₀ Cl Cs CJ n * exp (-(2 * F / 13) * dsc) := by
+  obtain ⟨g', hg, hgn⟩ := sheet_hasFDerivAt_le n ha hs hJd hF hS hκ hζ1 hε hΔ hε₁.1
+    (hε₁.2.trans (by norm_num)) hCl hdsc h1 hM hJ₀ hJ hs' hJ' ha0 ha1
+  refine ⟨g', hg, hgn.trans ?_⟩
+  have hc : 0 ≤ sheetDerivConst F S χ κ M J₀ Cl Cs CJ n :=
+    (mul_nonneg_iff_of_pos_right (exp_pos _)).1 ((norm_nonneg g').trans hgn)
+  have hd : 0 ≤ dsc := by linarith
+  have hr : 2 * F / 13 ≤ F / (6 * (1 + ε₁)) := by
+    rw [le_div_iff₀ (by linarith [hε₁.1])]; nlinarith [hε₁.2]
+  refine mul_le_mul_of_nonneg_left (exp_le_exp.2 ?_) hc
+  nlinarith [mul_le_mul_of_nonneg_right hr hd]
+
+/-- **K5c (derivative), both sheets.** The near kernel is the sum of its two sheets
+`a₁/(s² J) + a₂/(s² J)` (`launchKernel` with `s² J` the inverse of `launchDens`); if each sheet has
+a derivative bounded by `B`, the sum has one bounded by `2B`. -/
+theorem twoSheet_hasFDerivAt_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {g₁ g₂ : E → ℝ} {z : E} {B : ℝ}
+    (h₁ : ∃ g' : E →L[ℝ] ℝ, HasFDerivAt g₁ g' z ∧ ‖g'‖ ≤ B)
+    (h₂ : ∃ g' : E →L[ℝ] ℝ, HasFDerivAt g₂ g' z ∧ ‖g'‖ ≤ B) :
+    ∃ g' : E →L[ℝ] ℝ, HasFDerivAt (fun w => g₁ w + g₂ w) g' z ∧ ‖g'‖ ≤ 2 * B := by
+  obtain ⟨a, ha, han⟩ := h₁
+  obtain ⟨b, hb, hbn⟩ := h₂
+  exact ⟨a + b, ha.add hb, (norm_add_le _ _).trans (by linarith)⟩
 
 /-- **Control: the Gaussian `e^{-F μ²/(4κ)}` gives no decay.** For `F > 0`, `κ > 0` there are no
 `A` and `c > 0` with `e^{-F(μ s + κ s²)} e^{-F μ²/(4κ)} ≤ A e^{-c |μ s + κ s²|}` for all `μ, s`:
