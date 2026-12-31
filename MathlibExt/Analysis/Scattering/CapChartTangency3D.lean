@@ -23,11 +23,15 @@ component of a global displacement is a fixed multiple of the normal component o
 * `fderiv_comp_symm`: `De(p) ∘ D(e⁻¹)(e p) = id` for a partial homeomorphism.
 * `capChart_inner_symm`: for a `CapChart` with `‖e p‖ = ρ`, `⟪p, D(e⁻¹)(e p) w⟫ =
   λ ⟪e p, w⟫` with `λ = ⟪p, D(e⁻¹)(e p) (e p)⟫ / ‖e p‖²`.
+* `capChart_slope_small`: for every `σ > 0` there are `ρ₁, s₀ > 0` with `B(e p, ρ₁)` in the target
+  such that a chart displacement `w` at `x ∈ B(e p, ρ₁)` with `|⟪x + e p, w⟫| ≤ s₀ ‖w‖` has global
+  image `v = D(e⁻¹)(x) w` of radial slope `⟪e⁻¹ x, v⟫² ≤ σ² ‖e⁻¹ x‖² ‖v‖²`. This is the form in
+  which `V2` feeds the chart launches to `LaunchChordsOn`.
 
 ## Scope
 
-Exact and at the cap point only. The slope bound on chart pairs near `e p` (with the remainder
-of `e⁻¹` to first order) is left to the use in `V2`, since its form depends on how `V2` is stated.
+`capChart_inner_symm` is exact at the cap point; `capChart_slope_small` adds the continuity of
+`e⁻¹` and of its derivative at `e p` (from `CapChart.smooth_symm`), with no rate.
 The proof uses a curve on `S_r` through `p` with velocity `u`, `(1 - ‖u‖²t²/r²) p + t u`, which
 stays in the closed ball for small `t`.
 -/
@@ -175,5 +179,133 @@ theorem capChart_inner_symm {G g : Form3D} {r ρ : ℝ} {p : E3} {e : OpenPartia
   rcases div_eq_zero_iff.1 h2 with h | h
   · exact h
   · exact absurd h hr2.ne'
+
+/-! ## Small chart slope gives small global slope -/
+
+/-- **Small chart slope gives small global slope.** Near the cap point, a chart displacement `w`
+at `x` whose normal component `⟪x + e p, w⟫` is small has a global image `D(e⁻¹)(x) w` of small
+radial slope at `e⁻¹ x`. -/
+theorem capChart_slope_small {G g : Form3D} {r ρ : ℝ} {p : E3} {e : OpenPartialHomeomorph E3 E3}
+    (hc : CapChart G r p e g ρ) (hr : 0 < r) (hp : ‖p‖ = r) (hρ : 0 < ρ) (hep : ‖e p‖ = ρ)
+    {σ : ℝ} (hσ : 0 < σ) :
+    ∃ ρ₁ > 0, ∃ s₀ > 0, ball (e p) ρ₁ ⊆ e.target ∧ ∀ x ∈ ball (e p) ρ₁, ∀ w : E3,
+      |inner ℝ (x + e p) w| ≤ s₀ * ‖w‖ →
+        inner ℝ (e.symm x) (fderiv ℝ e.symm x w) ^ 2 ≤
+          σ ^ 2 * ‖e.symm x‖ ^ 2 * ‖fderiv ℝ e.symm x w‖ ^ 2 := by
+  have hsrc : e.source ∈ 𝓝 p := e.open_source.mem_nhds hc.mem
+  have hpt : e p ∈ e.target := e.map_source hc.mem
+  have htgt : e.target ∈ 𝓝 (e p) := e.open_target.mem_nhds hpt
+  have hd : DifferentiableAt ℝ e p := (hc.smooth.contDiffAt hsrc).differentiableAt (by simp)
+  have hcs := hc.smooth_symm.contDiffAt htgt
+  have hds : DifferentiableAt ℝ e.symm (e p) := hcs.differentiableAt (by simp)
+  have hsp : e.symm (e p) = p := e.left_inv hc.mem
+  set A := fderiv ℝ e.symm (e p) with hA
+  set B := fderiv ℝ e p with hB
+  set lam := inner ℝ p (A (e p)) / ‖e p‖ ^ 2 with hlam
+  -- `‖A w‖ ≥ ‖w‖ / (‖B‖ + 1)`
+  set m := (‖B‖ + 1)⁻¹ with hm
+  have hm0 : 0 < m := by positivity
+  have hAlow : ∀ w, m * ‖w‖ ≤ ‖A w‖ := by
+    intro w
+    have h1 : ‖w‖ ≤ ‖B‖ * ‖A w‖ := by
+      have := B.le_opNorm (A w)
+      rwa [hB, hA, fderiv_comp_symm hc.mem hd hds] at this
+    rw [hm, inv_mul_le_iff₀ (by positivity)]
+    nlinarith [norm_nonneg (A w)]
+  -- continuity of `e⁻¹` and its derivative at `e p`
+  have hc1 : ContinuousAt e.symm (e p) := hds.continuousAt
+  have hc2 : ContinuousAt (fderiv ℝ e.symm) (e p) :=
+    (hcs.fderiv_right (m := 1) (by simp)).continuousAt
+  -- the margin
+  set K := |lam| + 1 with hK
+  have hK0 : 0 < K := by positivity
+  set ε := min (min (r / 2) (m / 2)) (σ * r * m / (4 * (‖A‖ + 1 + r + K))) with hε
+  have hε0 : 0 < ε := by
+    simp only [hε, lt_min_iff]; refine ⟨⟨by positivity, by positivity⟩, by positivity⟩
+  have hεr : ε ≤ r / 2 := (min_le_left _ _).trans (min_le_left _ _)
+  have hεm : ε ≤ m / 2 := (min_le_left _ _).trans (min_le_right _ _)
+  have hεs : ε * (4 * (‖A‖ + 1 + r + K)) ≤ σ * r * m := by
+    have := min_le_right (min (r / 2) (m / 2)) (σ * r * m / (4 * (‖A‖ + 1 + r + K)))
+    rw [← hε, le_div_iff₀ (by positivity)] at this; exact this
+  have hm1 : m ≤ 1 := by rw [hm]; exact inv_le_one_of_one_le₀ (by linarith [norm_nonneg B])
+  have hε1 : ε ≤ 1 := by linarith
+  have hev : ∀ᶠ x in 𝓝 (e p), x ∈ e.target ∧ ‖e.symm x - p‖ < ε ∧
+      ‖fderiv ℝ e.symm x - A‖ < ε := by
+    have h1 : ∀ᶠ x in 𝓝 (e p), ‖e.symm x - p‖ < ε := by
+      have := hc1.eventually (ball_mem_nhds (e.symm (e p)) hε0)
+      exact this.mono fun x hx => by rw [hsp] at hx; simpa [dist_eq_norm] using hx
+    have h2 : ∀ᶠ x in 𝓝 (e p), ‖fderiv ℝ e.symm x - A‖ < ε := by
+      have := hc2.eventually (ball_mem_nhds (fderiv ℝ e.symm (e p)) hε0)
+      exact this.mono fun x hx => by simpa [dist_eq_norm] using hx
+    filter_upwards [htgt, h1, h2] with x hx1 hx2 hx3 using ⟨hx1, hx2, hx3⟩
+  obtain ⟨ρ', hρ', hball⟩ := Metric.eventually_nhds_iff_ball.1 hev
+  set ρ₁ := min ρ' ε with hρ₁
+  have hρ₁0 : 0 < ρ₁ := lt_min hρ' hε0
+  refine ⟨ρ₁, hρ₁0, ε, hε0, fun x hx => (hball x (ball_subset_ball (min_le_left _ _) hx)).1,
+    fun x hx w hw => ?_⟩
+  obtain ⟨-, hxa, hxD⟩ := hball x (ball_subset_ball (min_le_left _ _) hx)
+  have hxe : ‖x - e p‖ < ε := by
+    have := ball_subset_ball (min_le_right ρ' ε) hx; rwa [mem_ball, dist_eq_norm] at this
+  set a := e.symm x
+  set D := fderiv ℝ e.symm x
+  -- the normal component at `e p`
+  have hnorm : |inner ℝ (e p) w| ≤ ε * ‖w‖ := by
+    have h1 : inner ℝ (e p) w = (inner ℝ (x + e p) w - inner ℝ (x - e p) w) / 2 := by
+      rw [inner_add_left, inner_sub_left]; ring
+    have h2 : |inner ℝ (x - e p) w| ≤ ε * ‖w‖ :=
+      (abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right hxe.le (norm_nonneg _))
+    rw [h1, abs_div, abs_two]
+    have h3 : |inner ℝ (x + e p) w - inner ℝ (x - e p) w| ≤
+        |inner ℝ (x + e p) w| + |inner ℝ (x - e p) w| := by
+      simpa [sub_eq_add_neg, abs_neg] using abs_add_le (inner ℝ (x + e p) w) (-inner ℝ (x - e p) w)
+    linarith
+  -- the upper bound
+  have htan := capChart_inner_symm hc hr hp hρ hep w
+  have hDA : ‖D w - A w‖ ≤ ε * ‖w‖ := by
+    have := (D - A).le_opNorm w
+    simp only [sub_apply] at this
+    exact this.trans (mul_le_mul_of_nonneg_right hxD.le (norm_nonneg _))
+  have hDw : ‖D w‖ ≤ (‖A‖ + 1) * ‖w‖ := by
+    have h1 : ‖D w‖ ≤ ‖A w‖ + ‖D w - A w‖ := by
+      have := norm_add_le (A w) (D w - A w); rwa [add_sub_cancel] at this
+    have h2 := A.le_opNorm w
+    have h3 : ε * ‖w‖ ≤ ‖w‖ := by nlinarith [norm_nonneg w]
+    have h4 : (‖A‖ + 1) * ‖w‖ = ‖A‖ * ‖w‖ + ‖w‖ := by ring
+    linarith
+  have hup : |inner ℝ a (D w)| ≤ (K * ε + ε * (‖A‖ + 1) + r * ε) * ‖w‖ := by
+    have hsplit : inner ℝ a (D w) =
+        lam * inner ℝ (e p) w + inner ℝ (a - p) (D w) + inner ℝ p (D w - A w) := by
+      rw [inner_sub_left, inner_sub_right, htan]; ring
+    rw [hsplit]
+    have t1 : |lam * inner ℝ (e p) w| ≤ K * (ε * ‖w‖) := by
+      rw [abs_mul]; exact mul_le_mul (by rw [hK]; linarith) hnorm (abs_nonneg _) hK0.le
+    have t2 : |inner ℝ (a - p) (D w)| ≤ ε * ((‖A‖ + 1) * ‖w‖) :=
+      (abs_real_inner_le_norm _ _).trans (mul_le_mul hxa.le hDw (norm_nonneg _) hε0.le)
+    have t3 : |inner ℝ p (D w - A w)| ≤ r * (ε * ‖w‖) := by
+      have := abs_real_inner_le_norm p (D w - A w); rw [hp] at this
+      exact this.trans (mul_le_mul_of_nonneg_left hDA hr.le)
+    have := abs_add_three (lam * inner ℝ (e p) w) (inner ℝ (a - p) (D w))
+      (inner ℝ p (D w - A w))
+    nlinarith
+  -- the lower bound
+  have ha : r / 2 ≤ ‖a‖ := by
+    have : ‖p‖ ≤ ‖a‖ + ‖a - p‖ := by
+      have := norm_sub_le a (a - p); rwa [sub_sub_cancel] at this
+    rw [hp] at this; linarith
+  have hDl : m / 2 * ‖w‖ ≤ ‖D w‖ := by
+    have h1 : ‖A w‖ ≤ ‖D w‖ + ‖D w - A w‖ := by
+      have := norm_sub_le (D w) (D w - A w); rwa [sub_sub_cancel] at this
+    nlinarith [hAlow w, norm_nonneg w]
+  have hlow : σ * (r / 2) * (m / 2 * ‖w‖) ≤ σ * ‖a‖ * ‖D w‖ :=
+    mul_le_mul (mul_le_mul_of_nonneg_left ha hσ.le) hDl (by positivity) (by positivity)
+  have hcmp : (K * ε + ε * (‖A‖ + 1) + r * ε) * ‖w‖ ≤ σ * (r / 2) * (m / 2 * ‖w‖) := by
+    have h1 : K * ε + ε * (‖A‖ + 1) + r * ε = ε * (4 * (‖A‖ + 1 + r + K)) / 4 := by ring
+    have h2 : K * ε + ε * (‖A‖ + 1) + r * ε ≤ σ * r * m / 4 := by rw [h1]; linarith
+    have h3 : σ * (r / 2) * (m / 2 * ‖w‖) = σ * r * m / 4 * ‖w‖ := by ring
+    rw [h3]; exact mul_le_mul_of_nonneg_right h2 (norm_nonneg w)
+  have hfin : |inner ℝ a (D w)| ≤ σ * ‖a‖ * ‖D w‖ := hup.trans (hcmp.trans hlow)
+  have := sq_le_sq' (abs_le.1 hfin).1 (abs_le.1 hfin).2
+  calc inner ℝ a (D w) ^ 2 ≤ (σ * ‖a‖ * ‖D w‖) ^ 2 := this
+    _ = σ ^ 2 * ‖a‖ ^ 2 * ‖D w‖ ^ 2 := by ring
 
 end MathlibExt.Analysis.Scattering.CapChartTangency3D

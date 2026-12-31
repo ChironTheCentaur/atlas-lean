@@ -65,6 +65,14 @@ info: 'MathlibExt.Analysis.Scattering.CapChartTangency3D.capChart_inner_symm' de
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.CapChartTangency3D.capChart_inner_symm
 
+/--
+info: 'MathlibExt.Analysis.Scattering.CapChartTangency3D.capChart_slope_small' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.CapChartTangency3D.capChart_slope_small
+
 /-! ## The identity chart -/
 
 namespace Ctl
@@ -88,5 +96,13 @@ theorem tangency_nonvacuous (G : Form3D) (w : E3) :
         ‖(OpenPartialHomeomorph.refl E3) (EuclideanSpace.single 2 (1 : ℝ))‖ ^ 2 *
         inner ℝ ((OpenPartialHomeomorph.refl E3) (EuclideanSpace.single 2 1)) w :=
   capChart_inner_symm (refl_capChart G) one_pos (by simp) one_pos (by simp) w
+
+/-- `capChart_slope_small` fires on the identity chart, at every `σ > 0`. -/
+theorem slope_nonvacuous (G : Form3D) {σ : ℝ} (hσ : 0 < σ) :
+    ∃ ρ₁ > (0 : ℝ), ∃ s₀ > (0 : ℝ), ball (EuclideanSpace.single 2 (1 : ℝ)) ρ₁ ⊆
+      (OpenPartialHomeomorph.refl E3).target := by
+  obtain ⟨ρ₁, h1, s₀, h2, h3, -⟩ := capChart_slope_small (refl_capChart G) one_pos (by simp)
+    one_pos (by simp) hσ
+  exact ⟨ρ₁, h1, s₀, h2, by simp⟩
 
 end Ctl
