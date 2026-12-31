@@ -183,7 +183,7 @@ theorem norm_E₁_le {y : E3} (hy : y ∈ annulus R D.η₁) (hyR : ‖y‖ ≤ 
   rcases hyR.lt_or_eq with h | h
   · exact (D.tube₁.inside _ hy h).le
   · have hp : y ∈ sphere (0 : E3) R := by simpa using h
-    show ‖normalExp g₁ R D.ρ₁ D.V₁ y‖ ≤ R
+    change ‖normalExp g₁ R D.ρ₁ D.V₁ y‖ ≤ R
     rw [normalExp_of_mem_sphere D.set₁ hp, h]
 
 /-! ## The collar -/
@@ -481,22 +481,22 @@ omit hg₁ hg₂ in
 theorem Collar.sphere_mem_invGood (hC : D.Collar c) {p : E3} (hp : ‖p‖ = R) :
     p ∈ D.invGood c := by
   refine ⟨⟨D.sphere_mem_target₂ hp, ?_⟩, ?_⟩
-  · show D.e₂.symm p ∈ D.e₁.source
+  · change D.e₂.symm p ∈ D.e₁.source
     rw [D.e₂_symm_sphere hp]; exact D.sphere_mem_source₁ hp
-  · show R - c / 4 < ‖D.invGauge p‖
+  · change R - c / 4 < ‖D.invGauge p‖
     rw [D.invGauge_sphere hp, hp]; linarith [hC.pos]
 
 omit hg₁ hg₂ in
 theorem invGauge_mem_src {x : E3} (hx : x ∈ D.invDom) : D.invGauge x ∈ D.firstGauge.source := by
   refine ⟨D.e₁.map_source hx.2, ?_⟩
-  show D.e₁.symm (D.e₁ (D.e₂.symm x)) ∈ annulus R D.η₂
+  change D.e₁.symm (D.e₁ (D.e₂.symm x)) ∈ annulus R D.η₂
   rw [D.e₁.left_inv hx.2, ← D.e₂_source]; exact D.e₂.map_target hx.1
 
 omit hg₁ hg₂ in
 theorem firstGauge_invGauge {x : E3} (hx : x ∈ D.invDom) :
     D.firstGauge.toFun (D.invGauge x) = x := by
   have hs : D.e₂.symm x ∈ D.e₂.source := D.e₂.map_target hx.1
-  show D.E₂ (D.e₁.symm (D.e₁ (D.e₂.symm x))) = x
+  change D.E₂ (D.e₁.symm (D.e₁ (D.e₂.symm x))) = x
   rw [D.e₁.left_inv hx.2, ← D.e₂_eq' hs]; exact D.e₂.right_inv hx.1
 
 omit hg₁ hg₂ in
@@ -528,7 +528,7 @@ theorem norm_invGauge_le {x : E3} (hx : x ∈ D.invDom) (hxR : ‖x‖ ≤ R) :
     ‖D.invGauge x‖ ≤ R := by
   have h1 := D.norm_e₂_symm_le hx.1 hxR
   have h2 : D.e₂.symm x ∈ annulus R D.η₁ := by rw [← D.e₁_source]; exact hx.2
-  show ‖D.e₁ (D.e₂.symm x)‖ ≤ R
+  change ‖D.e₁ (D.e₂.symm x)‖ ≤ R
   rw [D.e₁_eq' hx.2]; exact D.norm_E₁_le h2 h1
 
 omit hg₁ hg₂ in
@@ -643,7 +643,7 @@ theorem exists_contDiffOn_normalField (Dd : GaugeData g₁ g₂ R) :
         ((isOpen_annulus R Dd.η₁).mem_nhds hy)
     have hn : ContDiffAt ℝ ∞ (fun y : E3 => ‖y‖⁻¹ • y) (Dd.e₁.symm x) :=
       ((contDiffAt_norm ℝ hy0).inv (norm_ne_zero_iff.2 hy0)).smul contDiffAt_id
-    show ContDiffAt ℝ ∞ (fun x => fderiv ℝ Dd.E₁ (Dd.e₁.symm x) (‖Dd.e₁.symm x‖⁻¹ • Dd.e₁.symm x)) x
+    change ContDiffAt ℝ ∞ (fun x => fderiv ℝ Dd.E₁ (Dd.e₁.symm x) (‖Dd.e₁.symm x‖⁻¹ • Dd.e₁.symm x)) x
     exact (hDE.comp x hσ).clm_apply (hn.comp x hσ)
   exact (hF.mono inter_subset_right).congr fun z hz => (hspec z hz.1).2.2.1
 
@@ -654,7 +654,7 @@ theorem inner_normalField_ne (Dd : GaugeData g₁ g₂ R) {p : E3} (hp : ‖p‖
   obtain ⟨ε, hε, hspec⟩ := normalField_spec Dd.goodInverse
   have hpA : p ∈ annulus R ε := mem_annulus_of_sphere (R := R) hε hp
   rw [(hspec p hpA).2.2.1]
-  show inner ℝ (fderiv ℝ Dd.E₁ (Dd.e₁.symm p) (‖Dd.e₁.symm p‖⁻¹ • Dd.e₁.symm p)) p ≠ 0
+  change inner ℝ (fderiv ℝ Dd.E₁ (Dd.e₁.symm p) (‖Dd.e₁.symm p‖⁻¹ • Dd.e₁.symm p)) p ≠ 0
   have hR := Dd.R_pos
   rw [Dd.e₁_symm_sphere hp, hp, map_smul, Dd.fderiv_E₁_sphere hp, sphereDeriv_radial hp hR,
     real_inner_smul_left, inner_neg_left, real_inner_smul_left]
@@ -716,7 +716,7 @@ theorem boundary_gauge_of_pairHyp {g₁ g₂ : Form3D} {Dg₁ Dg₂ : DForm3D} {
       hglue.contDiffOn.congr fun z hz => ?_⟩,
     fun z hz => D.pull_firstGauge_eq htan hz⟩
   · have hz' : ‖z‖ = R := by simpa using hz
-    show R - c / 4 < ‖z‖
+    change R - c / 4 < ‖z‖
     rw [hz']; linarith [hC.pos]
   · split_ifs with hzR
     · rw [carried_eq_pull _ hz.1 hzR, hC.cutMetric_eq_pull (le_of_lt hz.2)]
