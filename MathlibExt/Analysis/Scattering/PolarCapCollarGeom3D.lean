@@ -17,7 +17,8 @@ This file discharges every field of `CollarGeom` (from `ScatCollarPoincare3D`) o
 No field is left as a hypothesis. The one geometric input is `hbig`: the big box
 `{ξ₁ ≤ x ≤ 2ξ₂, |y_i| ≤ Y + 1/10}` lies in the chart's region `‖Ψ w‖ < r + η₂`; `hbig_of_sq`
 reduces it to a one-variable inequality via the exact radius `norm_Ψ_sq`, and `witness_hbig`
-checks it on `witnessChart`.
+checks it on `witnessChart`, where the witness collar has positive volume
+(`witnessCollarGeom_volume_pos`).
 
 ## Contents
 
@@ -33,7 +34,8 @@ checks it on `witnessChart`.
 * `polarCollarGeom`, `polarCollarGeomFamily`: the assembled `CollarGeom` and `CollarGeomFamily`,
   with directions `flatDir`, `C_lin = 17`, `L = 1/(8ξ₂)`, `S₂` = the big box, `A_k = A`.
 * `norm_Ψ_sq`, `hbig_of_sq`, `witness_hbig`, `witnessCollarGeom`, `witnessCollarGeom_A_nonempty`:
-  the region condition and a nonempty witness (`ξ₁ = ξ₂ = 1/40`, `Y = 1/10` on `witnessChart`).
+  the region condition and a witness of positive volume (`ξ₁ = 1/80`, `ξ₂ = 1/40`, `Y = 1/10`
+  on `witnessChart`; `witnessCollarGeom_volume_pos`).
 
 ## What is not here
 
@@ -683,10 +685,10 @@ section Witness
 
 open MathlibExt.Analysis.Scattering.ScatCollarPoincare3D
 
-/-- The big box of `ξ₁ = ξ₂ = 1/40`, `Y = 1/10` lies in the region of `witnessChart`
+/-- The big box of `ξ₁ = 1/80`, `ξ₂ = 1/40`, `Y = 1/10` lies in the region of `witnessChart`
 (`r = d = 1`, `η = η₂ = 1/10`, so `s₀ = 19/10`). -/
 theorem witness_hbig :
-    ∀ w ∈ bigBox 1 1 (1 / 10) (1 / 40) (1 / 40) (1 / 10),
+    ∀ w ∈ bigBox 1 1 (1 / 10) (1 / 80) (1 / 40) (1 / 10),
       ‖Ψ (LinearIsometryEquiv.refl ℝ E3) 1 1 (1 / 10) w‖ < 1 + 1 / 10 := by
   refine hbig_of_sq s₀_witness zero_le_one zero_le_one (by norm_num) fun ρ hρ => ?_
   have hs : s₀ 1 1 (1 / 10) = 19 / 10 := by norm_num [s₀]
@@ -700,10 +702,11 @@ theorem witness_hbig :
     div_le_div_of_nonneg_left (by positivity) hq hsq
   nlinarith
 
-/-- The witness collar: the whole box `x = 1/40`, `|y_i| ≤ 1/10` of `witnessChart`, weight `ν`. -/
+/-- The witness collar: the whole box `1/80 ≤ x ≤ 1/40`, `|y_i| ≤ 1/10` of `witnessChart`,
+weight `ν`. -/
 def witnessCollarGeom (ν : ℝ) : CollarGeom witnessChart ν :=
   polarCollarGeom (LinearIsometryEquiv.refl ℝ E3) 1 1 (1 / 10) (1 / 10) (fun _ => innerSL ℝ)
-    s₀_witness smoothMetric_euclid ν (by norm_num) le_rfl witness_hbig _
+    s₀_witness smoothMetric_euclid ν (by norm_num) (by norm_num) witness_hbig _
     isClosed_box.measurableSet subset_rfl
 
 /-- The witness collar is nonempty: `(log (77/76), 0, 0)` has `x = 1/40`. -/
@@ -713,8 +716,30 @@ theorem witnessCollarGeom_A_nonempty (ν : ℝ) : (witnessCollarGeom ν).A.Nonem
     simp [Real.exp_log (by norm_num : (0 : ℝ) < 77 / 76)]
   have hx : xc 1 1 (1 / 10) (!₂[Real.log (77 / 76), 0, 0] : E3) = 1 / 40 := by
     simp only [xc, hexp, s₀]; norm_num
-  change _ ∈ box 1 1 (1 / 10) (1 / 40) (1 / 40) (1 / 10)
-  refine ⟨hx.ge, hx.le, ?_, ?_⟩ <;> simp
+  change _ ∈ box 1 1 (1 / 10) (1 / 80) (1 / 40) (1 / 10)
+  refine ⟨by rw [hx]; norm_num, hx.le, ?_, ?_⟩ <;> simp
+
+/-- **The witness collar has positive volume** (so `collar_poincare` on it is not vacuous): it
+contains the nonempty open set `1/80 < x < 1/40`, `|y_i| < 1/10`. -/
+theorem witnessCollarGeom_volume_pos (ν : ℝ) : 0 < volume (witnessCollarGeom ν).A := by
+  set U : Set E3 := {w | 1 / 80 < xc 1 1 (1 / 10) w ∧ xc 1 1 (1 / 10) w < 1 / 40 ∧
+    |w 1| < 1 / 10 ∧ |w 2| < 1 / 10}
+  have hxc : Continuous (xc 1 1 (1 / 10)) := (contDiff_xc (n := 0)).continuous
+  have hp1 : Continuous fun w : E3 => w 1 := (EuclideanSpace.proj (1 : Fin 3)).continuous
+  have hp2 : Continuous fun w : E3 => w 2 := (EuclideanSpace.proj (2 : Fin 3)).continuous
+  have hU : IsOpen U :=
+    (isOpen_lt continuous_const hxc).inter ((isOpen_lt hxc continuous_const).inter
+      ((isOpen_lt hp1.abs continuous_const).inter (isOpen_lt hp2.abs continuous_const)))
+  have hne : U.Nonempty := by
+    refine ⟨!₂[Real.log (307 / 304), 0, 0], ?_⟩
+    have hexp : rexp ((!₂[Real.log (307 / 304), 0, 0] : E3) 0) = 307 / 304 := by
+      simp [Real.exp_log (by norm_num : (0 : ℝ) < 307 / 304)]
+    have hx : xc 1 1 (1 / 10) (!₂[Real.log (307 / 304), 0, 0] : E3) = 3 / 160 := by
+      simp only [xc, hexp, s₀]; norm_num
+    refine ⟨by rw [hx]; norm_num, by rw [hx]; norm_num, ?_, ?_⟩ <;> simp
+  have hsub : U ⊆ (witnessCollarGeom ν).A := fun w ⟨h1, h2, h3, h4⟩ =>
+    ⟨h1.le, h2.le, h3.le, h4.le⟩
+  exact (hU.measure_pos volume hne).trans_le (measure_mono hsub)
 
 end Witness
 

@@ -94,3 +94,29 @@ info: 'MathlibExt.Analysis.Scattering.PolarCapCollarGeom3D.witnessCollarGeom_A_n
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms witnessCollarGeom_A_nonempty
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PolarCapCollarGeom3D.witnessCollarGeom_volume_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms witnessCollarGeom_volume_pos
+
+open MathlibExt.Analysis.Scattering.ScatTensorDefs3D
+  MathlibExt.Analysis.Scattering.ScatCollarPoincare3D
+  MathlibExt.Analysis.Scattering.PolarCapScatChart3D in
+/-- End-to-end interface check: `collar_poincare` applies to the witness collar as is. -/
+example (ν F : ℝ) (hF : 0 < F) {v : E3 → Vec3C} (hv : ContDiff ℝ 1 v)
+    (hv0 : ∀ p ∈ (witnessCollarGeom ν).S₂ \ (witnessCollarGeom ν).A, v p = 0)
+    (hfin : ∫⁻ p in (witnessCollarGeom ν).A, ‖v p‖ₑ ^ 2 ∂witnessChart.measureF ν ≠ ⊤)
+    (hsmall : (witnessCollarGeom ν).Clin * Fintype.card (witnessCollarGeom ν).ι *
+      (((witnessCollarGeom ν).J * ENNReal.ofReal (2 * Real.exp
+        (-(2 * (F * (witnessCollarGeom ν).cone) * (witnessCollarGeom ν).L)))) * 9 + 2 * ((witnessCollarGeom ν).J *
+        ENNReal.ofReal (2 / (F * (witnessCollarGeom ν).cone) ^ 2)) *
+        ENNReal.ofReal (27 * (witnessCollarGeom ν).ΓB) ^ 2) ≤ 2⁻¹) :
+    ∫⁻ p in (witnessCollarGeom ν).A, ‖v p‖ₑ ^ 2 ∂witnessChart.measureF ν ≤
+      2 * ((witnessCollarGeom ν).Clin * Fintype.card (witnessCollarGeom ν).ι *
+        (2 * ((witnessCollarGeom ν).J *
+          ENNReal.ofReal (2 / (F * (witnessCollarGeom ν).cone) ^ 2))) *
+        ∫⁻ p in (witnessCollarGeom ν).S₂,
+          (9 * ‖witnessChart.dsF F v p‖ₑ) ^ 2 ∂witnessChart.measureF ν) :=
+  collar_poincare (witnessCollarGeom ν) hF hv hv0 hfin hsmall
