@@ -974,8 +974,7 @@ On steep pairs the amplitude reads the extended exit time of #1642 (the cut-off 
 exit time: harmless, since `V2`'s kernel gives those pairs no weight, and the diagonal value and the
 bounds hold for any `C²` positive exit time. -/
 theorem v1c : V1cStatement := by
-  intro f G g₂ Dg₂ r₀ R' c₀ C M r_c ρ cg Cg Mg Kg p e g hS hg₂ hf hf0 Fl hD hU φ ψ ρ₂ CJ₂
-    hA2 δ hδ hδr
+  intro G g₂ Dg₂ r₀ R' c₀ C M r_c ρ cg Cg Mg Kg p e g hS Fl hD hU φ ψ ρ₂ CJ₂ hA2 δ hδ hδr
   obtain ⟨exitT, σ, r, τmin, hσ, hr, hτ, hchords, hexit, hfloor⟩ :=
     exists_smooth_launchChords hS.c₀_pos hS.C_pos hS.M_nonneg hS.convex hS.bounds
       hS.smooth.smooth (pointwiseCoercive_of_isCoercive hS.smooth.coercive) hS.r₀_pos.le
@@ -992,7 +991,8 @@ theorem v1c : V1cStatement := by
     (fun z v => hτ.trans_le (hfloor z v)) hF hρ₂ hx₁ hψ (fun z hz w hw => (hball z hz w hw).1)
     hexp
   refine ⟨σ, min ρJ ε, CJ, exitT, hσ, lt_min hρJ hε, (min_le_left _ _).trans hρJ2, hCJ,
-    (ball_subset_ball (min_le_left _ _)).trans hsub, ?_, hexit.continuous.continuousOn,
+    (ball_subset_ball (min_le_left _ _)).trans hsub, ?_, hexit.continuous,
+    fun z v => hτ.le.trans (hfloor z v),
     fun b i j => AmpBounds.anti_ball (hAB b i j) (min_le_left _ _)⟩
   unfold LaunchChordsOn
   refine hchords _ ?_
