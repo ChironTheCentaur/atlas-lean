@@ -29,7 +29,7 @@ REVIEW_1680 B3).
   and smallness condition, for `v₀ = lim v n` in `L²(A)` and `g = lim dsF (v n)` in `L²(S₂)`,
   `v n` `C¹` and zero on `S₂ \ A`. It is used on the outer collar of `LevelSetCollarInBox3D`.
 
-* `aestronglyMeasurable_wdsF`: `wdsF v₀ Dv₀` is measurable on the region for measurable `v₀, Dv₀`.
+* `aestronglyMeasurable_wdsF`: `wdsF v₀ Dv₀` is measurable on `U ⊆ region` when `v₀, Dv₀` are.
 * `exists_lintegral_le_measureF`, `L1locTendsto_of_measureF`: on a compact subset of the region the
   density of `μ_r` is bounded below, so C2's `L²(S₂, μ_r)` convergence gives C1's `L¹_loc`.
 
@@ -331,7 +331,8 @@ component derivatives to `Dv₀`, in `L¹_loc(U)` with `U ⊆ region`, then `dsF
 in `L¹_loc(U)`. -/
 theorem L1locTendsto_dsF {U : Set E3} (hU : U ⊆ ch.region) (F : ℝ) {v : ℕ → E3 → Vec3C}
     (hv : ∀ n, ContDiff ℝ 1 (v n)) {v₀ : E3 → Vec3C} {Dv₀ : Fin 3 → E3 → E3 →L[ℝ] ℂ}
-    (hv₀ : AEStronglyMeasurable v₀ volume) (hDv₀ : ∀ j, AEStronglyMeasurable (Dv₀ j) volume)
+    (hv₀ : AEStronglyMeasurable v₀ (volume.restrict U))
+    (hDv₀ : ∀ j, AEStronglyMeasurable (Dv₀ j) (volume.restrict U))
     (htv : L1locTendsto v v₀ U)
     (htD : ∀ j, L1locTendsto (fun n z => fderiv ℝ (fun y => v n y j) z) (Dv₀ j) U) :
     L1locTendsto (fun n => ch.dsF F (v n)) (wdsF ch F v₀ Dv₀) U := by
@@ -365,9 +366,11 @@ theorem L1locTendsto_dsF {U : Set E3} (hU : U ⊆ ch.region) (F : ℝ) {v : ℕ 
     refine (setLIntegral_mono' hKm (hpt n)).trans_eq ?_
     rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
       lintegral_add_left' (f := fun z => ‖v n z - v₀ z‖ₑ)
-        (((hv n).continuous.aestronglyMeasurable.sub hv₀.restrict).eNorm),
+        (((hv n).continuous.aestronglyMeasurable.sub
+          (hv₀.mono_measure (Measure.restrict_mono hKU le_rfl))).eNorm),
       lintegral_finsetSum' (f := fun j z => ‖dv n j z - Dv₀ j z‖ₑ) _ fun j _ =>
-        ((hdvc n j).aestronglyMeasurable.sub (hDv₀ j).restrict).eNorm]
+        ((hdvc n j).aestronglyMeasurable.sub
+          ((hDv₀ j).mono_measure (Measure.restrict_mono hKU le_rfl))).eNorm]
   have hlim : Tendsto (fun n => ENNReal.ofReal M * ((∫⁻ z in K, ‖v n z - v₀ z‖ₑ) +
       ∑ j, ∫⁻ z in K, ‖dv n j z - Dv₀ j z‖ₑ)) atTop (𝓝 0) := by
     have h := (htv K hKU hK).add (tendsto_finsetSum Finset.univ fun j _ => htD j K hKU hK)
@@ -377,26 +380,27 @@ theorem L1locTendsto_dsF {U : Set E3} (hU : U ⊆ ch.region) (F : ℝ) {v : ℕ 
 
 /-- **`wdsF` of a measurable field is measurable** on the region (its coefficients are continuous
 there). -/
-theorem aestronglyMeasurable_wdsF (F : ℝ) {v₀ : E3 → Vec3C} {Dv₀ : Fin 3 → E3 → E3 →L[ℝ] ℂ}
-    (hv : AEStronglyMeasurable v₀ volume) (hD : ∀ j, AEStronglyMeasurable (Dv₀ j) volume) :
-    AEStronglyMeasurable (wdsF ch F v₀ Dv₀) (volume.restrict ch.region) := by
-  set μ := volume.restrict ch.region
-  have hr := ch.isOpen_region.measurableSet
+theorem aestronglyMeasurable_wdsF (F : ℝ) {U : Set E3} (hr : MeasurableSet U)
+    (hUr : U ⊆ ch.region) {v₀ : E3 → Vec3C} {Dv₀ : Fin 3 → E3 → E3 →L[ℝ] ℂ}
+    (hv : AEStronglyMeasurable v₀ (volume.restrict U))
+    (hD : ∀ j, AEStronglyMeasurable (Dv₀ j) (volume.restrict U)) :
+    AEStronglyMeasurable (wdsF ch F v₀ Dv₀) (volume.restrict U) := by
+  set μ := volume.restrict U
   have hex : AEStronglyMeasurable (ex ch F) μ :=
-    (contDiffOn_ex F).continuousOn.aestronglyMeasurable hr
+    ((contDiffOn_ex F).continuousOn.mono hUr).aestronglyMeasurable hr
   have hdex : AEStronglyMeasurable (fun z => fderiv ℝ (ex ch F) z) μ :=
-    ((contDiffOn_ex F).continuousOn_fderiv_of_isOpen ch.isOpen_region
-      (by norm_num)).aestronglyMeasurable hr
+    (((contDiffOn_ex F).continuousOn_fderiv_of_isOpen ch.isOpen_region
+      (by norm_num)).mono hUr).aestronglyMeasurable hr
   have hem : AEStronglyMeasurable (fun z => rexp (-F / ch.x z)) μ :=
-    (Real.continuous_exp.comp_continuousOn
-      (ch.contDiffOn_div_x (-F)).continuousOn).aestronglyMeasurable hr
+    ((Real.continuous_exp.comp_continuousOn
+      (ch.contDiffOn_div_x (-F)).continuousOn).mono hUr).aestronglyMeasurable hr
   have hfr : ∀ i, AEStronglyMeasurable (fun z => ch.frame z i) μ := fun i =>
     (ch.contDiff_frame i).continuous.aestronglyMeasurable
   have hΓ : ∀ k i j, AEStronglyMeasurable (fun z => (ch.Γs z k i j : ℂ)) μ := fun k i j =>
     (Complex.continuous_ofReal.comp ((((ch.contDiff_Γ k i j).continuous).add
       ((ch.contDiff_Γ k j i).continuous)).div_const 2)).aestronglyMeasurable
   have hvj : ∀ j, AEStronglyMeasurable (fun z => v₀ z j) μ := fun j =>
-    ((EuclideanSpace.proj (𝕜 := ℂ) j).continuous.comp_aestronglyMeasurable hv).restrict
+    (EuclideanSpace.proj (𝕜 := ℂ) j).continuous.comp_aestronglyMeasurable hv
   have happ : ∀ {A : E3 → E3 →L[ℝ] ℂ} {b : E3 → E3}, AEStronglyMeasurable A μ →
       AEStronglyMeasurable b μ → AEStronglyMeasurable (fun z => A z (b z)) μ := fun hA hb =>
     (ContinuousLinearMap.apply ℝ ℂ).aestronglyMeasurable_comp₂ (E := E3) hb hA
@@ -411,7 +415,7 @@ theorem aestronglyMeasurable_wdsF (F : ℝ) {v₀ : E3 → Vec3C} {Dv₀ : Fin 3
       simp [conjGrad, Complex.real_smul]
     rw [e]
     exact ((Complex.continuous_ofReal.comp_aestronglyMeasurable hex).mul
-      (happ (hD j).restrict (hfr i))).add
+      (happ (hD j) (hfr i))).add
       ((Complex.continuous_ofReal.comp_aestronglyMeasurable (happR hdex (hfr i))).mul (hvj j))
   have hw : ∀ i j, AEStronglyMeasurable (fun z => wdsym ch F v₀ Dv₀ z i j) μ := fun i j => by
     have hk : ∀ k, AEStronglyMeasurable (fun z => (ch.Γs z k i j : ℂ) * (ex ch F z • v₀ z k)) μ :=
@@ -452,8 +456,9 @@ component derivatives to `Dv₀`, in `L¹_loc(U)`, `U ⊆ region` open. Then eac
 theorem closure_weak {U : Set E3} (hU : IsOpen U) (hUr : U ⊆ ch.region) (F : ℝ)
     {v : ℕ → E3 → Vec3C} (hv : ∀ n, ContDiff ℝ 1 (v n)) {v₀ : E3 → Vec3C}
     {Dv₀ : Fin 3 → E3 → E3 →L[ℝ] ℂ} (hv₀ : ∀ j, LocallyIntegrableOn (fun z => v₀ z j) U)
-    (hDv₀ : ∀ j, LocallyIntegrableOn (Dv₀ j) U) (hv₀m : AEStronglyMeasurable v₀ volume)
-    (hDv₀m : ∀ j, AEStronglyMeasurable (Dv₀ j) volume)
+    (hDv₀ : ∀ j, LocallyIntegrableOn (Dv₀ j) U)
+    (hv₀m : AEStronglyMeasurable v₀ (volume.restrict U))
+    (hDv₀m : ∀ j, AEStronglyMeasurable (Dv₀ j) (volume.restrict U))
     (htv : L1locTendsto v v₀ U)
     (htD : ∀ j, L1locTendsto (fun n z => fderiv ℝ (fun y => v n y j) z) (Dv₀ j) U) :
     (∀ j, HasWeakGradOn (fun z => v₀ z j) (Dv₀ j) U) ∧
@@ -474,8 +479,8 @@ theorem closure_weak {U : Set E3} (hU : IsOpen U) (hUr : U ⊆ ch.region) (F : �
     exact ae_eq_of_L1locTendsto hw htg hKU hK
       (fun n => ((continuousOn_dsF (ch := ch) F (hv n)).mono
         (hKU.trans hUr)).aestronglyMeasurable hK.isClosed.measurableSet)
-      ((aestronglyMeasurable_wdsF F hv₀m hDv₀m).mono_measure
-        (Measure.restrict_mono (hKU.trans hUr) le_rfl)) hgm.restrict
+      ((aestronglyMeasurable_wdsF F hU.measurableSet hUr hv₀m hDv₀m).mono_measure
+        (Measure.restrict_mono hKU le_rfl)) hgm.restrict
 
 /-! ### The collar Poincaré estimate for limits of `C¹` fields (REVIEW_1691 C2, REVIEW_1680 B3) -/
 
@@ -636,7 +641,8 @@ theorem exists_lintegral_le_measureF {K : Set E3} (hK : IsCompact K) (hKr : K �
 for every open `U ⊆ S₂ ∩ region` (for the Lebesgue measure). -/
 theorem L1locTendsto_of_measureF {V : Type*} [NormedAddCommGroup V] {r : ℝ} {S U : Set E3}
     (hUS : U ⊆ S) (hUr : U ⊆ ch.region) {f : ℕ → E3 → V} {f₀ : E3 → V}
-    (hf : ∀ n, AEStronglyMeasurable (f n) volume) (hf₀ : AEStronglyMeasurable f₀ volume)
+    (hf : ∀ n, AEStronglyMeasurable (f n) (volume.restrict U))
+    (hf₀ : AEStronglyMeasurable f₀ (volume.restrict U))
     (ht : Tendsto (fun n => ∫⁻ z in S, ‖f n z - f₀ z‖ₑ ^ 2 ∂ch.measureF r) atTop (𝓝 0)) :
     L1locTendsto f f₀ U := fun K hKU hK => by
   obtain ⟨c, hc, hle⟩ := exists_lintegral_le_measureF hK (hKU.trans hUr) r
@@ -648,7 +654,7 @@ theorem L1locTendsto_of_measureF {V : Type*} [NormedAddCommGroup V] {r : ℝ} {S
   have hb := ENNReal.Tendsto.const_mul hr (Or.inr hc)
   rw [mul_zero] at hb
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hb (fun _ => bot_le)
-    fun n => hle _ (((hf n).sub hf₀).restrict.eNorm)
+    fun n => hle _ ((((hf n).sub hf₀).mono_measure (Measure.restrict_mono hKU le_rfl)).eNorm)
 
 
 end Chart
