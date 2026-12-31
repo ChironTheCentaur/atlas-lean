@@ -261,7 +261,7 @@ variable {g : Form3D} {Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {γ γ' γ'' 
   {r₀ R c₀ C M a b : ℝ}
 
 /-- `‖γ‖²/2` lies above parabolas along a shell geodesic. -/
-lemma ShellGeodesicOn.normSq_above (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M) (hR : 0 ≤ R)
+lemma shell_normSq_above (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M) (hR : 0 ≤ R)
     (hconv : 3 / (2 * c₀) * M * R < 1) (hg : CollarMetricBounds g Dg r₀ R c₀ C M)
     (h : ShellGeodesicOn g Dg γ γ' γ'' r₀ R a b) :
     ∀ s ∈ Icc a b, ∀ t ∈ Icc a b, ‖γ s‖ ^ 2 / 2 + inner ℝ (γ s) (γ' s) * (t - s) +
@@ -273,21 +273,21 @@ lemma ShellGeodesicOn.normSq_above (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M
     not_false_eq_true, zero_pow, one_mul] at h1
   linarith
 
-lemma ShellGeodesicOn.toGeodesicOn (h : ShellGeodesicOn g Dg γ γ' γ'' r₀ R a b) :
+lemma shell_toGeodesicOn (h : ShellGeodesicOn g Dg γ γ' γ'' r₀ R a b) :
     GeodesicOn g Dg γ γ' γ'' a b :=
   ⟨h.hasDeriv_γ, h.hasDeriv_γ', h.ode, h.unit⟩
 
-lemma GeodesicOn.toShell (h : GeodesicOn g Dg γ γ' γ'' a b)
+lemma geodesicOn_toShell (h : GeodesicOn g Dg γ γ' γ'' a b)
     (hin : ∀ t ∈ Icc a b, γ t ∈ outerShell3D r₀ R) : ShellGeodesicOn g Dg γ γ' γ'' r₀ R a b :=
   ⟨hin, h.hasDeriv_γ, h.hasDeriv_γ', h.ode, h.unit⟩
 
-lemma ShellGeodesicOn.mono_radius {R' : ℝ} (h : ShellGeodesicOn g Dg γ γ' γ'' r₀ R a b)
+lemma shell_mono_radius {R' : ℝ} (h : ShellGeodesicOn g Dg γ γ' γ'' r₀ R a b)
     (hRR : R ≤ R') : ShellGeodesicOn g Dg γ γ' γ'' r₀ R' a b :=
   ⟨fun t ht => ⟨(h.in_shell t ht).1, (h.in_shell t ht).2.trans hRR⟩, h.hasDeriv_γ, h.hasDeriv_γ',
     h.ode, h.unit⟩
 
 /-- At an interior minimum of `‖γ‖`, the radial speed is zero. -/
-lemma ShellGeodesicOn.inner_eq_zero_of_min (h : ShellGeodesicOn g Dg γ γ' γ'' r₀ R a b)
+lemma shell_inner_eq_zero_of_min (h : ShellGeodesicOn g Dg γ γ' γ'' r₀ R a b)
     {t : ℝ} (ht : t ∈ Ioo a b) (hmin : ∀ u ∈ Icc a b, ‖γ t‖ ≤ ‖γ u‖) :
     inner ℝ (γ t) (γ' t) = 0 := by
   have htc := Ioo_subset_Icc_self ht
@@ -459,5 +459,383 @@ theorem exists_collar_extend (hG : SmoothMetric G) (hr₀ : 0 < r₀) (hrR : r�
       nlinarith
 
 end Extend
+
+section Transfer
+
+/-- The pulled-back function: `f ∘ e⁻¹` on the cap, cut off at `|e⁻¹ y| < r`. -/
+noncomputable def capF (e : OpenPartialHomeomorph E3 E3) (r : ℝ) (f : E3 → ℝ) (x₁ : E3)
+    (ρ η : ℝ) : E3 → ℝ :=
+  (lensCap x₁ 1 ρ η).indicator fun y => if ‖e.symm y‖ < r then f (e.symm y) else 0
+
+/-- Along a chord launched in the cone the depth stays positive. -/
+lemma depth_pos_of_cone {g : Form3D} {Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {γ γ' γ'' : ℝ → E3}
+    {x₀ : E3} {r₀ R r c₀ C M d η a b s : ℝ} (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M)
+    (hd : 0 ≤ d) (hx : ‖x₀‖ = r) (hrR : r ≤ R) (hconv : 3 / (2 * c₀) * M * ((1 + d) * R) < 1)
+    (hg : CollarMetricBounds g Dg r₀ R c₀ C M) (h : ShellGeodesicOn g Dg γ γ' γ'' r₀ R a b)
+    (hs : s ∈ Icc a b)
+    (hcone : InCapCone x₀ d r η (convexConst c₀ C M ((1 + d) * R)) (γ s) (γ' s)) :
+    ∀ t ∈ Icc a b, 0 < capDepth x₀ d r η (γ t) := by
+  intro t ht
+  have hκ : 0 < convexConst c₀ C M ((1 + d) * R) := div_pos (by linarith) hC
+  have h1 := capDepth_ge (η := η) hc₀ hC hM hd hx hrR hconv hg h hs ht
+  set κ := convexConst c₀ C M ((1 + d) * R)
+  set D := capDepth x₀ d r η (γ s)
+  set P := inner ℝ (γ s + d • x₀) (γ' s)
+  have hcone' : P ^ 2 < 2 * κ * D := hcone
+  have hD : 0 < D := by nlinarith [sq_nonneg P]
+  have : 0 < D + P * (t - s) + κ / 2 * (t - s) ^ 2 := by
+    nlinarith [sq_nonneg (κ * (t - s) + P), sq_nonneg P]
+  linarith
+
+set_option maxHeartbeats 1000000 in -- one long proof with many `linarith` calls
+theorem chord_transfer (h5g : A5GeodesicStatement) {G g : Form3D} {r₀ R R' r c₀ C M K c₀' C' M'
+    K' ρ η cg Cg Mg Kg : ℝ} {p : E3} {e : OpenPartialHomeomorph E3 E3} {f : E3 → ℝ}
+    (hG : SmoothMetric G) (hgm : GoodMetric g ρ (e p) cg Cg Mg Kg) (hch : CapChart G r p e g ρ)
+    (hr₀ : 0 < r₀) (hr₀r : r₀ < r) (hrR : r ≤ R) (hRR' : R ≤ R')
+    (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M) (hg : CollarMetricBounds G (metricDeriv G) r₀ R c₀ C M)
+    (hconv : 3 / (2 * c₀) * M * R < 1) (hK0 : 0 ≤ K) (hK : DerivLipschitz (metricDeriv G) R K)
+    (hc₀' : 0 < c₀') (hC' : 0 < C') (hM' : 0 ≤ M')
+    (hg' : CollarMetricBounds G (metricDeriv G) r₀ R' c₀' C' M')
+    (hconv' : 3 / (2 * c₀') * M' * R' < 1) (hK0' : 0 ≤ K')
+    (hK' : DerivLipschitz (metricDeriv G) R' K')
+    (hη : η ≤ ρ / 2)
+    (hcapW : ∀ y ∈ lensCap (e p) 1 ρ η, y ∈ e.target ∧ r₀ < ‖e.symm y‖ ∧ ‖e.symm y‖ < R')
+    (hf0 : ∀ z ∈ outerShell3D r₀ R, r < ‖z‖ → f z = 0)
+    (hI : ShellXRayVanishes G (metricDeriv G) r₀ R f)
+    (γ γ' γ'' : ℝ → E3) (a b s : ℝ) (hab : a < b)
+    (hγ : ShellGeodesicOn g (metricDeriv g) γ γ' γ'' (ρ / 2) (2 * ρ) a b)
+    (hγa : ‖γ a‖ = 2 * ρ) (hγb : ‖γ b‖ = 2 * ρ) (hs : s ∈ Icc a b)
+    (hcone : InCapCone (e p) 1 ρ η (convexConst cg Cg Mg ((1 + 1) * (2 * ρ))) (γ s) (γ' s)) :
+    ∫ t in a..b, capF e r f (e p) ρ η (γ t) = 0 := by
+  have hρ := hgm.ρ_pos
+  have hcg := hgm.c₀_pos
+  have hCg := hgm.C_pos
+  have hMg := hgm.M_nonneg
+  have hgb := hgm.bounds
+  have hconvg : 3 / (2 * cg) * Mg * ((1 + 1) * (2 * ρ)) < 1 := by
+    have := hgm.convex; ring_nf; ring_nf at this; linarith
+  set W : Set E3 := e.target ∩ e.symm ⁻¹' {z | r₀ < ‖z‖ ∧ ‖z‖ < R'} with hWdef
+  have hWo : IsOpen W := e.isOpen_inter_preimage_symm
+    ((isOpen_lt continuous_const continuous_norm).inter
+      (isOpen_lt continuous_norm continuous_const))
+  have hcapW' : lensCap (e p) 1 ρ η ⊆ W := fun y hy =>
+    ⟨(hcapW y hy).1, (hcapW y hy).2.1, (hcapW y hy).2.2⟩
+  -- the depth is positive along the whole chord
+  have hdep : ∀ t ∈ Icc a b, 0 < capDepth (e p) 1 ρ η (γ t) :=
+    depth_pos_of_cone hcg hCg hMg zero_le_one hgm.norm_x₁ (by linarith) hconvg hgb hγ hs hcone
+  have hcapof : ∀ t ∈ Icc a b, ‖γ t‖ ≤ ρ → γ t ∈ lensCap (e p) 1 ρ η := fun t ht hρt => by
+    refine ⟨hρt, ?_⟩
+    have := hdep t ht
+    simp only [capDepth] at this
+    have h0 : 0 ≤ (1 + 1) * ρ - η := by linarith
+    nlinarith [norm_nonneg (γ t + (1 : ℝ) • e p)]
+  -- the integrand vanishes unless the chord is in the cap and `|e⁻¹ γ| < r`
+  set B := {t ∈ Icc a b | γ t ∈ lensCap (e p) 1 ρ η ∧ ‖e.symm (γ t)‖ < r}
+  rcases B.eq_empty_or_nonempty with hB | hB
+  · refine intervalIntegral.integral_congr_ae ?_ |>.trans intervalIntegral.integral_zero
+    refine Filter.Eventually.of_forall fun t ht => ?_
+    rw [uIoc_of_le hab.le] at ht
+    simp only [capF]
+    by_cases hc : γ t ∈ lensCap (e p) 1 ρ η
+    · rw [indicator_of_mem hc]
+      split_ifs with hr
+      · exact absurd (show t ∈ B from ⟨Ioc_subset_Icc_self ht, hc, hr⟩) (hB ▸ notMem_empty t)
+      · rfl
+    · rw [indicator_of_notMem hc]
+  obtain ⟨t₀, ht₀⟩ := hB
+  -- the times in the closed ball `B_ρ` form an interval `[t₁, t₂]` inside `(a, b)`
+  set T := {t ∈ Icc a b | ‖γ t‖ ≤ ρ} with hTdef
+  have hγc : ContinuousOn γ (Icc a b) := fun t ht => (hγ.hasDeriv_γ t ht).continuousWithinAt
+  have hTc : IsCompact T := isCompact_Icc.of_isClosed_subset
+    (hγc.norm.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Iic) fun t ht => ht.1
+  have ht₀T : t₀ ∈ T := ⟨ht₀.1, ht₀.2.1.1⟩
+  have hTne : T.Nonempty := ⟨t₀, ht₀T⟩
+  set t₁ := sInf T
+  set t₂ := sSup T
+  have ht₁ := hTc.sInf_mem hTne
+  have ht₂ := hTc.sSup_mem hTne
+  have hTsub : ∀ t ∈ T, t₁ ≤ t ∧ t ≤ t₂ := fun t ht =>
+    ⟨csInf_le hTc.bddBelow ht, le_csSup hTc.bddAbove ht⟩
+  have hκg : 0 < convexConst cg Cg Mg (2 * ρ) := by
+    have : 3 / (2 * cg) * Mg * (2 * ρ) < 1 := by
+      have h1 : 3 / (2 * cg) * Mg * (2 * ρ) ≤ 3 / (2 * cg) * Mg * ((1 + 1) * (2 * ρ)) :=
+        mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+      linarith
+    exact div_pos (by linarith) hCg
+  have hconvg2 : 3 / (2 * cg) * Mg * (2 * ρ) < 1 := by
+    have h1 : 3 / (2 * cg) * Mg * (2 * ρ) ≤ 3 / (2 * cg) * Mg * ((1 + 1) * (2 * ρ)) :=
+      mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+    linarith
+  have hQγ := shell_normSq_above hcg hCg hMg (by linarith) hconvg2 hgb hγ
+  have hTint : ∀ t, t₁ ≤ t → t ≤ t₂ → t ∈ T := fun t h1 h2 => by
+    have hm := le_max_of_above_parabola hκg hQγ ht₁.1 ht₂.1 h1 h2
+    refine ⟨⟨ht₁.1.1.trans h1, h2.trans ht₂.1.2⟩, ?_⟩
+    have e1 : ‖γ t₁‖ ^ 2 / 2 ≤ ρ ^ 2 / 2 := by
+      have := pow_le_pow_left₀ (norm_nonneg _) ht₁.2 2; linarith
+    have e2 : ‖γ t₂‖ ^ 2 / 2 ≤ ρ ^ 2 / 2 := by
+      have := pow_le_pow_left₀ (norm_nonneg _) ht₂.2 2; linarith
+    have : ‖γ t‖ ^ 2 ≤ ρ ^ 2 := by have := max_le e1 e2; linarith
+    exact (pow_le_pow_iff_left₀ (norm_nonneg _) hρ.le two_ne_zero).1 this
+  have hat₁ : a < t₁ := by
+    refine lt_of_le_of_ne ht₁.1.1 fun h => ?_
+    have h2 : ‖γ t₁‖ ≤ ρ := ht₁.2
+    rw [← h, hγa] at h2; linarith
+  have ht₂b : t₂ < b := by
+    refine lt_of_le_of_ne ht₂.1.2 fun h => ?_
+    have h2 : ‖γ t₂‖ ≤ ρ := ht₂.2
+    rw [h, hγb] at h2; linarith
+  have ht₁₂ : t₁ ≤ t₂ := (hTsub t₀ ht₀T).1.trans (hTsub t₀ ht₀T).2
+  -- a window `J = [j₁, j₂]` around `[t₁, t₂]` on which the chord stays in `W`
+  have hwin : ∀ t ∈ T, ∃ τ > 0, ∀ u ∈ Icc a b, dist u t < τ → γ u ∈ W := fun t ht => by
+    have hmem : W ∈ 𝓝 (γ t) := hWo.mem_nhds (hcapW' (hcapof t ht.1 ht.2))
+    obtain ⟨τ, hτ, hτW⟩ := Metric.mem_nhdsWithin_iff.1 ((hγc t ht.1).preimage_mem_nhdsWithin hmem)
+    exact ⟨τ, hτ, fun u hu hd => hτW ⟨hd, hu⟩⟩
+  obtain ⟨τ₁, hτ₁, hW₁⟩ := hwin t₁ ht₁
+  obtain ⟨τ₂, hτ₂, hW₂⟩ := hwin t₂ ht₂
+  set j₁ := max a (t₁ - τ₁ / 2)
+  set j₂ := min b (t₂ + τ₂ / 2)
+  have hj₁ : j₁ < t₁ := max_lt hat₁ (by linarith)
+  have hj₂ : t₂ < j₂ := lt_min ht₂b (by linarith)
+  have haj₁ : a ≤ j₁ := le_max_left _ _
+  have hj₂b : j₂ ≤ b := min_le_left _ _
+  have hJab : ∀ t ∈ Icc j₁ j₂, t ∈ Icc a b := fun t ht => ⟨haj₁.trans ht.1, ht.2.trans hj₂b⟩
+  have hJW : ∀ t ∈ Icc j₁ j₂, γ t ∈ W := fun t ht => by
+    rcases lt_or_ge t t₁ with h1 | h1
+    · refine hW₁ t (hJab t ht) ?_
+      rw [Real.dist_eq, abs_of_neg (by linarith)]
+      have : t₁ - τ₁ / 2 ≤ t := (le_max_right _ _).trans ht.1
+      linarith
+    rcases le_or_gt t t₂ with h2 | h2
+    · have := hTint t h1 h2; exact hcapW' (hcapof t this.1 this.2)
+    · refine hW₂ t (hJab t ht) ?_
+      rw [Real.dist_eq, abs_of_pos (by linarith)]
+      have : t ≤ t₂ + τ₂ / 2 := ht.2.trans (min_le_right _ _)
+      linarith
+  have hJout : ∀ t ∈ Icc j₁ j₂, ‖γ t‖ ≤ ρ → t₁ ≤ t ∧ t ≤ t₂ := fun t ht hρt =>
+    hTsub t ⟨hJab t ht, hρt⟩
+  -- the pulled-back curve is a `G`-geodesic of the extended shell on `J`
+  have hj₁₂ : j₁ < j₂ := by linarith
+  have hJg : GeodesicOn g (metricDeriv g) γ γ' γ'' j₁ j₂ :=
+    shell_toGeodesicOn (hγ.mono haj₁ hj₂b)
+  obtain ⟨ζ'', hζG⟩ := h5g G g r ρ p e hG hgm.toSmoothMetric hch γ γ' γ'' j₁ j₂ hj₁₂ hJg
+    fun t ht => (hJW t ht).1
+  set ζ : ℝ → E3 := fun t => e.symm (γ t) with hζdef
+  set ζ' : ℝ → E3 := fun t => fderiv ℝ e.symm (γ t) (γ' t) with hζ'def
+  have hζ : ShellGeodesicOn G (metricDeriv G) ζ ζ' ζ'' r₀ R' j₁ j₂ :=
+    geodesicOn_toShell hζG fun t ht => ⟨(hJW t ht).2.1.le, (hJW t ht).2.2.le⟩
+  have hζsrc : ∀ t ∈ Icc j₁ j₂, ζ t ∈ e.source := fun t ht => e.map_target (hJW t ht).1
+  have hζe : ∀ t ∈ Icc j₁ j₂, e (ζ t) = γ t := fun t ht => e.right_inv (hJW t ht).1
+  -- `|ζ| ≤ r` forces `|γ| ≤ ρ`
+  have hζin : ∀ t ∈ Icc j₁ j₂, ‖ζ t‖ ≤ r → ‖γ t‖ ≤ ρ := fun t ht h => by
+    rw [← hζe t ht]; exact hch.inside _ (hζsrc t ht) h
+  have hj₁r : r < ‖ζ j₁‖ := by
+    by_contra hcon
+    have h1 := hζin j₁ (left_mem_Icc.2 hj₁₂.le) (not_lt.1 hcon)
+    linarith [(hJout j₁ (left_mem_Icc.2 hj₁₂.le) h1).1]
+  have hj₂r : r < ‖ζ j₂‖ := by
+    by_contra hcon
+    have h1 := hζin j₂ (right_mem_Icc.2 hj₁₂.le) (not_lt.1 hcon)
+    linarith [(hJout j₂ (right_mem_Icc.2 hj₁₂.le) h1).2]
+  -- the minimum of `|ζ|` on `J`
+  have hζc : ContinuousOn ζ (Icc j₁ j₂) := fun t ht => (hζ.hasDeriv_γ t ht).continuousWithinAt
+  obtain ⟨ts, hts, htsmin⟩ := isCompact_Icc.exists_isMinOn (nonempty_Icc.2 hj₁₂.le)
+    hζc.norm
+  have ht₀J : t₀ ∈ Icc j₁ j₂ := ⟨hj₁.le.trans (hTsub t₀ ht₀T).1, (hTsub t₀ ht₀T).2.trans hj₂.le⟩
+  have htsr : ‖ζ ts‖ < r := (htsmin ht₀J).trans_lt ht₀.2.2
+  have htsI : ts ∈ Ioo j₁ j₂ := by
+    refine ⟨lt_of_le_of_ne hts.1 fun h => ?_, lt_of_le_of_ne hts.2 fun h => ?_⟩
+    · rw [h] at hj₁r; linarith
+    · rw [← h] at hj₂r; linarith
+  have hts0 : inner ℝ (ζ ts) (ζ' ts) = 0 :=
+    shell_inner_eq_zero_of_min hζ htsI fun u hu => htsmin hu
+  have htsr₀ : r₀ < ‖ζ ts‖ := (hJW ts hts).2.1
+  -- the `G`-chord through `ζ ts` with velocity `ζ' ts`
+  have hR : 0 < R := hr₀.trans_le (hr₀r.le.trans hrR)
+  set x₀ : E3 := R • EuclideanSpace.single 0 1
+  have hx₀ : ‖x₀‖ = R := by simp [x₀, norm_smul, abs_of_pos hR]
+  have hκ : 0 < convexConst c₀ C M ((1 + 0) * R) := by
+    rw [add_zero, one_mul]; exact div_pos (by linarith) hC
+  obtain ⟨ξ, ξ', ξ'', a', b', ha', hb', hξ, hξ0, hξ'0, hξa, hξb⟩ :=
+    exists_shell_chord_of_cone (η := R - r₀) hR hc₀ hC hM hK0 le_rfl hx₀ le_rfl le_rfl
+      (by rwa [add_zero, one_mul]) hg hK (htsr.trans_le hrR) (hζG.unit ts hts) (by
+        change inner ℝ (ζ ts + (0 : ℝ) • x₀) (ζ' ts) ^ 2 < 2 * convexConst c₀ C M ((1 + 0) * R) *
+          capDepth x₀ 0 R (R - r₀) (ζ ts)
+        rw [zero_smul, add_zero, hts0]
+        simp only [capDepth, zero_smul, add_zero, one_mul]
+        have : r₀ ^ 2 < ‖ζ ts‖ ^ 2 := pow_lt_pow_left₀ htsr₀ hr₀.le two_ne_zero
+        have e1 : (R - (R - r₀)) = r₀ := by ring
+        have hκR : 0 < convexConst c₀ C M R := div_pos (by linarith) hC
+        rw [e1]
+        nlinarith)
+  -- `ξ = ζ (· + ts)` on the overlap of the two intervals
+  set L := max a' (j₁ - ts)
+  set U := min b' (j₂ - ts)
+  have hL0 : L ≤ 0 := max_le ha'.le (by linarith [htsI.1])
+  have hU0 : 0 ≤ U := le_min hb'.le (by linarith [htsI.2])
+  have hξL : ShellGeodesicOn G (metricDeriv G) ξ ξ' ξ'' r₀ R' L U :=
+    shell_mono_radius (hξ.mono (le_max_left _ _) (min_le_left _ _)) hRR'
+  have hζL : ShellGeodesicOn G (metricDeriv G) (fun u => ζ (u + ts)) (fun u => ζ' (u + ts))
+      (fun u => ζ'' (u + ts)) r₀ R' L U :=
+    (hζ.shift ts (a' := j₁ - ts) (b' := j₂ - ts) (by ring) (by ring)).mono (le_max_right _ _)
+      (min_le_right _ _)
+  have hR' : 0 < R' := hR.trans_le hRR'
+  have huniq : ∀ u ∈ Icc L U, ξ u = ζ (u + ts) := fun u hu =>
+    (ShellGeodesicOn.unique hR' hc₀' hM' hK0' hg' hK' hξL hζL ⟨hL0, hU0⟩
+      (by rw [hξ0, zero_add]) (by rw [hξ'0, zero_add]) hu).1
+  -- convexity of `|ζ|²` on `J` and of `|ξ|²` on `[a', b']`
+  have hκ' : 0 < convexConst c₀' C' M' R' := div_pos (by linarith) hC'
+  have hκR : 0 < convexConst c₀ C M R := div_pos (by linarith) hC
+  have hQζ := shell_normSq_above hc₀' hC' hM' hR'.le hconv' hg' hζ
+  have hQξ := shell_normSq_above hc₀ hC hM hR.le hconv hg hξ
+  have hξin0 : (0 : ℝ) ∈ Icc a' b' := ⟨ha'.le, hb'.le⟩
+  have hξd0 : inner ℝ (ξ 0) (ξ' 0) = 0 := by rw [hξ0, hξ'0]; exact hts0
+  have hsqlt : ∀ {x y : ℝ}, 0 ≤ y → x ^ 2 / 2 ≤ y ^ 2 / 2 → x ≤ y := fun {x y} hy h => by
+    nlinarith [sq_nonneg (x - y), sq_nonneg (x + y)]
+  -- (i) where `|ζ| < r` on `J`, the time is in `ξ`'s interval
+  have hi : ∀ t ∈ Icc j₁ j₂, ‖ζ t‖ < r → t - ts ∈ Icc a' b' := by
+    intro t ht hζt
+    refine ⟨?_, ?_⟩
+    · by_contra hcon
+      rw [not_le] at hcon
+      have haU : a' ∈ Icc L U := ⟨max_le le_rfl (by linarith [ht.1]), ha'.le.trans hU0⟩
+      have h1 := huniq a' haU
+      have hmon := le_of_above_parabola_left hκ' hQζ hts (by rw [hζdef]; exact hts0)
+        (show a' + ts ∈ Icc j₁ j₂ from ⟨by linarith [ht.1], by linarith [htsI.2]⟩) ht
+        (by linarith) (by linarith)
+      rw [← h1, hξa] at hmon
+      have := hsqlt (norm_nonneg _) hmon
+      linarith
+    · by_contra hcon
+      rw [not_le] at hcon
+      have hbU : b' ∈ Icc L U := ⟨hL0.trans hb'.le, le_min le_rfl (by linarith [ht.2])⟩
+      have h1 := huniq b' hbU
+      have hmon := le_of_above_parabola hκ' hQζ hts (by rw [hζdef]; exact hts0)
+        (show b' + ts ∈ Icc j₁ j₂ from ⟨by linarith [htsI.1], by linarith [ht.2]⟩) ht
+        (by linarith) (by linarith)
+      rw [← h1, hξb] at hmon
+      have := hsqlt (norm_nonneg _) hmon
+      linarith
+  -- (ii) where `|ξ| < r`, the time is in `J`
+  have hii : ∀ u ∈ Icc a' b', ‖ξ u‖ < r → u + ts ∈ Icc j₁ j₂ := by
+    intro u hu hξu
+    refine ⟨?_, ?_⟩
+    · by_contra hcon
+      rw [not_le] at hcon
+      set v := j₁ - ts
+      have hvU : v ∈ Icc L U := ⟨max_le (by linarith [hu.1]) le_rfl,
+        (by linarith [htsI.1] : v ≤ 0).trans hU0⟩
+      have hva : v ∈ Icc a' b' := ⟨by linarith [hu.1], by linarith [htsI.1]⟩
+      have h1 := huniq v hvU
+      have hmon := le_of_above_parabola_left hκR hQξ hξin0 hξd0 hva hu
+        (by linarith [htsI.1]) (by linarith)
+      rw [h1, show v + ts = j₁ by ring] at hmon
+      have := hsqlt (norm_nonneg _) hmon
+      linarith
+    · by_contra hcon
+      rw [not_le] at hcon
+      set v := j₂ - ts
+      have hvU : v ∈ Icc L U := ⟨hL0.trans (by linarith [htsI.2]),
+        le_min (by linarith [hu.2]) le_rfl⟩
+      have hvb : v ∈ Icc a' b' := ⟨by linarith [htsI.2], by linarith [hu.2]⟩
+      have h1 := huniq v hvU
+      have hmon := le_of_above_parabola hκR hQξ hξin0 hξd0 hvb hu (by linarith [htsI.2])
+        (by linarith)
+      rw [h1, show v + ts = j₂ by ring] at hmon
+      have := hsqlt (norm_nonneg _) hmon
+      linarith
+  -- the integrand, written along `ξ`
+  set H : ℝ → ℝ := fun u => if ‖ξ u‖ < r then f (ξ u) else 0
+  have hpt : ∀ t ∈ Icc a b, capF e r f (e p) ρ η (γ t) =
+      (Icc a' b').indicator H (t - ts) := by
+    intro t ht
+    by_cases hP : γ t ∈ lensCap (e p) 1 ρ η ∧ ‖e.symm (γ t)‖ < r
+    · have htT : t ∈ T := ⟨ht, hP.1.1⟩
+      have htJ : t ∈ Icc j₁ j₂ := ⟨hj₁.le.trans (hTsub t htT).1, (hTsub t htT).2.trans hj₂.le⟩
+      have hmem := hi t htJ hP.2
+      have htU : t - ts ∈ Icc L U := ⟨max_le hmem.1 (by linarith [htJ.1]),
+        le_min hmem.2 (by linarith [htJ.2])⟩
+      have he := huniq (t - ts) htU
+      rw [show t - ts + ts = t by ring] at he
+      have hP2 : ‖ζ t‖ < r := hP.2
+      simp only [capF, indicator_of_mem hP.1, hP.2, ↓reduceIte, indicator_of_mem hmem, H, he, hP2]
+      rfl
+    · have hL : capF e r f (e p) ρ η (γ t) = 0 := by
+        simp only [capF]
+        by_cases hc : γ t ∈ lensCap (e p) 1 ρ η
+        · have hn : ¬ ‖e.symm (γ t)‖ < r := fun h => hP ⟨hc, h⟩
+          rw [indicator_of_mem hc]; simp only [hn, ↓reduceIte]
+        · rw [indicator_of_notMem hc]
+      rw [hL]
+      by_cases hmem : t - ts ∈ Icc a' b'
+      · rw [indicator_of_mem hmem]
+        simp only [H]
+        split_ifs with hξr
+        · exfalso
+          have htJ := hii (t - ts) hmem hξr
+          rw [show t - ts + ts = t by ring] at htJ
+          have htU : t - ts ∈ Icc L U := ⟨max_le hmem.1 (by linarith [htJ.1]),
+            le_min hmem.2 (by linarith [htJ.2])⟩
+          have he := huniq (t - ts) htU
+          rw [show t - ts + ts = t by ring] at he
+          rw [he] at hξr
+          exact hP ⟨hcapof t ht (hζin t htJ hξr.le), hξr⟩
+        · rfl
+      · rw [indicator_of_notMem hmem]
+  -- the integral
+  set Kf : ℝ → ℝ := (Icc a' b').indicator H
+  have hρ : 0 < ρ := hgm.ρ_pos
+  have step1 : ∫ t in a..b, capF e r f (e p) ρ η (γ t) = ∫ t in a..b, Kf (t - ts) :=
+    intervalIntegral.integral_congr fun t ht => hpt t (by rwa [uIcc_of_le hab.le] at ht)
+  rw [step1, intervalIntegral.integral_comp_sub_right (fun u => Kf u) ts,
+    intervalIntegral.integral_of_le (by linarith)]
+  have hKout : ∀ u ∉ Ioc (a - ts) (b - ts), Kf u = 0 := by
+    intro u hu
+    by_cases hmem : u ∈ Icc a' b'
+    · simp only [Kf, indicator_of_mem hmem, H]
+      split_ifs with hξr
+      · exfalso
+        have htJ := hii u hmem hξr
+        have htU : u ∈ Icc L U := ⟨max_le hmem.1 (by linarith [htJ.1]),
+          le_min hmem.2 (by linarith [htJ.2])⟩
+        have he := huniq u htU
+        rw [he] at hξr
+        have h1 := hζin _ htJ hξr.le
+        have hab' := hJab _ htJ
+        apply hu
+        refine ⟨?_, by linarith [hab'.2]⟩
+        refine lt_of_le_of_ne (by linarith [hab'.1]) fun h => ?_
+        rw [show u + ts = a by linarith, hγa] at h1
+        linarith
+      · rfl
+    · simp only [Kf, indicator_of_notMem hmem]
+  have hBig1 : ∫ u in Ioc (a - ts) (b - ts), Kf u =
+      ∫ u in Ioc (a - ts) (b - ts) ∪ Icc a' b', Kf u :=
+    (setIntegral_eq_of_subset_of_forall_sdiff_eq_zero (measurableSet_Ioc.union measurableSet_Icc)
+      subset_union_left fun u hu => hKout u hu.2).symm
+  have hBig2 : ∫ u in Ioc (a - ts) (b - ts) ∪ Icc a' b', Kf u = ∫ u in Icc a' b', Kf u :=
+    setIntegral_eq_of_subset_of_forall_sdiff_eq_zero (measurableSet_Ioc.union measurableSet_Icc)
+      subset_union_right fun u hu => by simp only [Kf, indicator_of_notMem hu.2]
+  have hKH : ∫ u in Icc a' b', Kf u = ∫ u in a'..b', H u := by
+    rw [setIntegral_congr_fun measurableSet_Icc (g := H) fun u hu => by
+      simp only [Kf, indicator_of_mem hu], integral_Icc_eq_integral_Ioc,
+      intervalIntegral.integral_of_le (by linarith)]
+  -- `H = f ∘ ξ` off the null level set `{|ξ| = r}`
+  have hξc : ContinuousOn ξ (Icc a' b') := fun u hu => (hξ.hasDeriv_γ u hu).continuousWithinAt
+  have hnull := volume_level_eq_zero (ψ := fun u => ‖ξ u‖ ^ 2 / 2)
+    (ψ' := fun u => inner ℝ (ξ u) (ξ' u)) hκR ((hξc.norm.pow 2).div_const 2) hQξ (r ^ 2 / 2)
+  have hHf : ∫ u in a'..b', H u = ∫ u in a'..b', f (ξ u) := by
+    refine intervalIntegral.integral_congr_ae ?_
+    filter_upwards [measure_eq_zero_iff_ae_notMem.1 hnull] with u hu hmem
+    rw [uIoc_of_le (by linarith)] at hmem
+    have hmem' : u ∈ Icc a' b' := Ioc_subset_Icc_self hmem
+    simp only [H]
+    split_ifs with hξr
+    · rfl
+    · have hne : ‖ξ u‖ ≠ r := fun h => hu ⟨hmem', by simp only [h]⟩
+      exact (hf0 _ (hξ.in_shell u hmem') (lt_of_le_of_ne (not_lt.1 hξr) hne.symm)).symm
+  rw [hBig1, hBig2, hKH, hHf]
+  exact hI ξ ξ' ξ'' a' b' (by linarith) hξ hξa hξb
+
+end Transfer
 
 end MathlibExt.Analysis.Scattering.ThinCapTransferCover3D
