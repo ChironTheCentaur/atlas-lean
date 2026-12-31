@@ -374,7 +374,7 @@ lemma ev_lt_of_continuous {f : ℝ → ℝ} (hf : Continuous f) (h0 : f 0 = 0) {
 a unit `g₁`-tangent `u` and `ρ > 0` there are a unit `g₁`-chord `γ` and the unit `G`-geodesic
 `η` given by the lens data, both `ρ`-close to `(p₀, u)` on `[-T, T]`, with
 `E_{g₁}(γ) ≤ E_G(γ)` and `E_G(η) ≤ E_{g₁}(η)`. -/
-theorem lens_chord_pair {g₁ G : Form3D} {Dg₁ DG : DForm3D} {r₀ R c₁ cG ρ : ℝ}
+theorem lens_chord_pair {g₁ G : Form3D} {Dg₁ DG : DForm3D} {r₀ R c₁ cG ρ T₀ : ℝ}
     (hU : IsOpen U) (hRU : Metric.closedBall (0 : 𝔼) R ⊆ U)
     (hg₁ : ContDiffOn ℝ ∞ g₁ U) (hs₁ : IsSymmForm g₁)
     (hd₁ : ∀ x ∈ U, ∀ a b : 𝔼, HasFDerivAt (fun y => g₁ y a b) (Dg₁ x a b) x)
@@ -382,7 +382,8 @@ theorem lens_chord_pair {g₁ G : Form3D} {Dg₁ DG : DForm3D} {r₀ R c₁ cG �
     (hG : ContDiffOn ℝ ∞ G U) (hsG : IsSymmForm G)
     (hdG : ∀ x ∈ U, ∀ a b : 𝔼, HasFDerivAt (fun y => G y a b) (DG x a b) x)
     (hcG : CoerciveOnBall G cG R)
-    (hlens : SameLensCovector g₁ G Dg₁ DG r₀ R) (hshort : ShortChords g₁ Dg₁ r₀ R)
+    (hT₀ : 0 < T₀) (hlens : SameLensCovectorShort g₁ G Dg₁ DG r₀ R T₀)
+    (hshort : ShortChords g₁ Dg₁ r₀ R)
     {p₀ u : 𝔼} (hp₀ : ‖p₀‖ = R) (hu : inner ℝ u p₀ = 0) (hu1 : g₁ p₀ u u = 1) (hρ : 0 < ρ) :
     ∃ (γ γ' γ'' η η' η'' : ℝ → 𝔼) (T : ℝ), IsUnitShellGeodesic3D g₁ Dg₁ γ γ' γ'' r₀ R T ∧
       IsUnitShellGeodesic3D G DG η η' η'' 0 R T ∧
@@ -420,15 +421,16 @@ theorem lens_chord_pair {g₁ G : Form3D} {Dg₁ DG : DForm3D} {r₀ R c₁ cG �
   have hA : 0 ≤ A := by positivity
   set K := 36 * M ^ 2 * B ^ 2 / c₀ + 9 * M₂ * B ^ 2
   have key : ∀ᶠ ε in 𝓝[>] (0 : ℝ), 0 < ε ∧ (ε * (2 * B + 1) < ρ ∧ ε * (6 * A + 1) < ρ ∧
-      4 * ε ^ 2 * |K| < c₀) := by
+      4 * ε ^ 2 * |K| < c₀ ∧ ε < T₀) := by
     refine (eventually_mem_nhdsWithin.mono fun ε hε => hε).and ?_
     refine Filter.Eventually.filter_mono nhdsWithin_le_nhds ?_
     refine (ev_lt_of_continuous (by fun_prop) (by simp) hρ).and
       ((ev_lt_of_continuous (by fun_prop) (by simp) hρ).and
-        (ev_lt_of_continuous (by fun_prop) (by simp) hc0))
-  obtain ⟨ε, hε0, h1, h2, h3⟩ := key.exists
+        ((ev_lt_of_continuous (by fun_prop) (by simp) hc0).and
+          (ev_lt_of_continuous (f := fun ε : ℝ => ε) (by fun_prop) (by simp) hT₀)))
+  obtain ⟨ε, hε0, h1, h2, h3, h4⟩ := key.exists
   obtain ⟨γ, γ', γ'', T, hγ, hγa, hγb, hzp, hup, hTε⟩ := hshort p₀ u hp₀ hu hu1 ε hε0
-  obtain ⟨η, η', η'', hη, hl, hr, -, -⟩ := hlens γ γ' γ'' T hγ hγa hγb
+  obtain ⟨η, η', η'', hη, hl, hr, -, -⟩ := hlens γ γ' γ'' T (hTε.trans h4) hγ hγa hγb
   have hT0 := hγ.hτ
   have hsmall : 4 * T ^ 2 * K ≤ c₀ := by
     have hT2 : T ^ 2 ≤ ε ^ 2 := pow_le_pow_left₀ hT0.le hTε.le 2
@@ -471,7 +473,7 @@ lemma depth_le {z p₀ : 𝔼} {R : ℝ} (hp₀ : ‖p₀‖ = R) : R - ‖z‖ 
 `q = G - g₁` cannot be bounded below by `m d^k - C d^(k+1)` with `m > 0`. Lens data give the
 `G`-geodesic `η` along a short `g₁`-chord; `E_G(η) ≤ E_{g₁}(η)` (rung E), but `∫_η q > 0` since
 `η` dips inside (convexity of `S_R` for `G`). -/
-theorem sign_step_pos {g₁ G : Form3D} {Dg₁ DG : DForm3D} {r₀ R c₁ cG ρ m C : ℝ} {k : ℕ}
+theorem sign_step_pos {g₁ G : Form3D} {Dg₁ DG : DForm3D} {r₀ R c₁ cG ρ m C T₀ : ℝ} {k : ℕ}
     (hU : IsOpen U) (hRU : Metric.closedBall (0 : 𝔼) R ⊆ U)
     (hg₁ : ContDiffOn ℝ ∞ g₁ U) (hs₁ : IsSymmForm g₁)
     (hd₁ : ∀ x ∈ U, ∀ a b : 𝔼, HasFDerivAt (fun y => g₁ y a b) (Dg₁ x a b) x)
@@ -479,7 +481,8 @@ theorem sign_step_pos {g₁ G : Form3D} {Dg₁ DG : DForm3D} {r₀ R c₁ cG ρ 
     (hG : ContDiffOn ℝ ∞ G U) (hsG : IsSymmForm G)
     (hdG : ∀ x ∈ U, ∀ a b : 𝔼, HasFDerivAt (fun y => G y a b) (DG x a b) x)
     (hcG : CoerciveOnBall G cG R)
-    (hlens : SameLensCovector g₁ G Dg₁ DG r₀ R) (hshort : ShortChords g₁ Dg₁ r₀ R)
+    (hT₀ : 0 < T₀) (hlens : SameLensCovectorShort g₁ G Dg₁ DG r₀ R T₀)
+    (hshort : ShortChords g₁ Dg₁ r₀ R)
     (hconv : BoundaryStrictlyConvex G DG R)
     {p₀ u : 𝔼} (hp₀ : ‖p₀‖ = R) (hu : inner ℝ u p₀ = 0) (hu1 : g₁ p₀ u u = 1)
     (hm : 0 < m) (hρ : 0 < ρ)
@@ -487,7 +490,7 @@ theorem sign_step_pos {g₁ G : Form3D} {Dg₁ DG : DForm3D} {r₀ R c₁ cG ρ 
       m * (R - ‖z‖) ^ k - C * (R - ‖z‖) ^ (k + 1) ≤ G z v v - g₁ z v v) : False := by
   have hρ₁ : 0 < min ρ (m / (2 * (|C| + 1))) := lt_min hρ (by positivity)
   obtain ⟨γ, γ', γ'', η, η', η'', T, hγ, hη, -, hs2, hclose⟩ :=
-    lens_chord_pair hU hRU hg₁ hs₁ hd₁ hc₁ hG hsG hdG hcG hlens hshort hp₀ hu hu1 hρ₁
+    lens_chord_pair hU hRU hg₁ hs₁ hd₁ hc₁ hG hsG hdG hcG hT₀ hlens hshort hp₀ hu hu1 hρ₁
   have hT : -T ≤ T := by linarith [hη.hτ]
   have hηU : MapsTo η (Icc (-T) T) U := fun t ht => hRU (shell_subset_ball (hη.in_shell t ht))
   have hηc : ContinuousOn η (Icc (-T) T) := fun t ht => (hη.hasDeriv_γ t ht).continuousWithinAt
@@ -514,7 +517,7 @@ theorem sign_step_pos {g₁ G : Form3D} {Dg₁ DG : DForm3D} {r₀ R c₁ cG ρ 
 
 /-- **Sign step, negative case**: the mirror bound `q ≤ -(m d^k) + C d^(k+1)` is impossible
 too, now along the `g₁`-chord `γ` (`E_{g₁}(γ) ≤ E_G(γ)`, convexity of `S_R` for `g₁`). -/
-theorem sign_step_neg {g₁ G : Form3D} {Dg₁ DG : DForm3D} {r₀ R c₁ cG ρ m C : ℝ} {k : ℕ}
+theorem sign_step_neg {g₁ G : Form3D} {Dg₁ DG : DForm3D} {r₀ R c₁ cG ρ m C T₀ : ℝ} {k : ℕ}
     (hU : IsOpen U) (hRU : Metric.closedBall (0 : 𝔼) R ⊆ U)
     (hg₁ : ContDiffOn ℝ ∞ g₁ U) (hs₁ : IsSymmForm g₁)
     (hd₁ : ∀ x ∈ U, ∀ a b : 𝔼, HasFDerivAt (fun y => g₁ y a b) (Dg₁ x a b) x)
@@ -522,7 +525,8 @@ theorem sign_step_neg {g₁ G : Form3D} {Dg₁ DG : DForm3D} {r₀ R c₁ cG ρ 
     (hG : ContDiffOn ℝ ∞ G U) (hsG : IsSymmForm G)
     (hdG : ∀ x ∈ U, ∀ a b : 𝔼, HasFDerivAt (fun y => G y a b) (DG x a b) x)
     (hcG : CoerciveOnBall G cG R)
-    (hlens : SameLensCovector g₁ G Dg₁ DG r₀ R) (hshort : ShortChords g₁ Dg₁ r₀ R)
+    (hT₀ : 0 < T₀) (hlens : SameLensCovectorShort g₁ G Dg₁ DG r₀ R T₀)
+    (hshort : ShortChords g₁ Dg₁ r₀ R)
     (hconv₁ : BoundaryStrictlyConvex g₁ Dg₁ R)
     {p₀ u : 𝔼} (hp₀ : ‖p₀‖ = R) (hu : inner ℝ u p₀ = 0) (hu1 : g₁ p₀ u u = 1)
     (hm : 0 < m) (hρ : 0 < ρ)
@@ -530,7 +534,7 @@ theorem sign_step_neg {g₁ G : Form3D} {Dg₁ DG : DForm3D} {r₀ R c₁ cG ρ 
       G z v v - g₁ z v v ≤ -(m * (R - ‖z‖) ^ k) + C * (R - ‖z‖) ^ (k + 1)) : False := by
   have hρ₁ : 0 < min ρ (m / (2 * (|C| + 1))) := lt_min hρ (by positivity)
   obtain ⟨γ, γ', γ'', η, η', η'', T, hγ, hη, hs1, -, hclose⟩ :=
-    lens_chord_pair hU hRU hg₁ hs₁ hd₁ hc₁ hG hsG hdG hcG hlens hshort hp₀ hu hu1 hρ₁
+    lens_chord_pair hU hRU hg₁ hs₁ hd₁ hc₁ hG hsG hdG hcG hT₀ hlens hshort hp₀ hu hu1 hρ₁
   have hT : -T ≤ T := by linarith [hγ.hτ]
   have hγU : MapsTo γ (Icc (-T) T) U := fun t ht => hRU (shell_subset_ball (hγ.in_shell t ht))
   have hγc : ContinuousOn γ (Icc (-T) T) := fun t ht => (hγ.hasDeriv_γ t ht).continuousWithinAt
