@@ -354,6 +354,86 @@ info: 'MathlibExt.Analysis.Scattering.ThinCapDifferenceKernel3D.exp_bookkeeping'
 #print axioms exp_bookkeeping
 
 /--
+info: 'MathlibExt.Analysis.Scattering.ThinCapDifferenceKernel3D.raw_grad_f1' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms raw_grad_f1
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ThinCapDifferenceKernel3D.raw_grad_f2' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms raw_grad_f2
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ThinCapDifferenceKernel3D.raw_grad_f3' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms raw_grad_f3
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ThinCapDifferenceKernel3D.raw_grad_f4' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms raw_grad_f4
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ThinCapDifferenceKernel3D.raw_grad_f5' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms raw_grad_f5
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ThinCapDifferenceKernel3D.raw_grad_e1' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms raw_grad_e1
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ThinCapDifferenceKernel3D.raw_grad_e2' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms raw_grad_e2
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ThinCapDifferenceKernel3D.raw_grad_e3' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms raw_grad_e3
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ThinCapDifferenceKernel3D.raw_grad_e4' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms raw_grad_e4
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ThinCapDifferenceKernel3D.raw_grad_e5' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms raw_grad_e5
+
+/--
 info: 'MathlibExt.Analysis.Scattering.ThinCapDifferenceKernel3D.raw_grad_le' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
@@ -448,6 +528,38 @@ info: 'MathlibExt.Analysis.Scattering.ThinCapDifferenceKernel3D.combine_grad' de
 -/
 #guard_msgs in
 #print axioms combine_grad
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ThinCapDifferenceKernel3D.chart_pair_geom' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms chart_pair_geom
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ThinCapDifferenceKernel3D.abs_capK_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms abs_capK_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ThinCapDifferenceKernel3D.contDiffAt_capK' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms contDiffAt_capK
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ThinCapDifferenceKernel3D.capPsi_far' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms capPsi_far
 
 /--
 info: 'MathlibExt.Analysis.Scattering.ThinCapDifferenceKernel3D.capK_near' depends on axioms: [propext,
