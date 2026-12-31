@@ -210,3 +210,50 @@ info: 'MathlibExt.Analysis.Scattering.TensorRigidityConversions3D.weightF_eq_coo
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.TensorRigidityConversions3D.weightF_eq_coords
+
+/-- The neighbour ratio at 4a's polar width `δ = 1/34` feeds `le_integral_measureF` on a
+neighbourhood: positive ratio, and the pointwise bound on a neighbouring box. -/
+example (ch : MathlibExt.Analysis.Scattering.ScatTensorDefs3D.ScatChart) (r xj xj' : ℝ)
+    (hxj : 0 < xj) {w z : E3} (hw : |ch.x w - xj| ≤ 1 / 34 * xj)
+    (hw' : |ch.x w - xj'| ≤ 1 / 34 * xj') (hz : |ch.x z - xj'| ≤ 1 / 34 * xj') :
+    0 < neighbourΛ (1 / 34) (2 * r - 4) ∧
+      min (((1 - 1 / 34) * xj) ^ (2 * r - 4)) (((1 + 1 / 34) * xj) ^ (2 * r - 4)) /
+        neighbourΛ (1 / 34) (2 * r - 4) ≤ ch.weight r z :=
+  ⟨neighbourΛ_pos (by norm_num) (by norm_num) _,
+    weight_ge_neighbour ch r (by norm_num) (by norm_num) hxj hw hw' hz⟩
+
+/--
+info: 'MathlibExt.Analysis.Scattering.TensorRigidityConversions3D.min_rpow_le_rpow' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.TensorRigidityConversions3D.min_rpow_le_rpow
+
+/--
+info: 'MathlibExt.Analysis.Scattering.TensorRigidityConversions3D.x_mem_neighbour' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.TensorRigidityConversions3D.x_mem_neighbour
+
+/--
+info: 'MathlibExt.Analysis.Scattering.TensorRigidityConversions3D.neighbourΛ_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.TensorRigidityConversions3D.neighbourΛ_pos
+
+/--
+info: 'MathlibExt.Analysis.Scattering.TensorRigidityConversions3D.rpow_ge_neighbour' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.TensorRigidityConversions3D.rpow_ge_neighbour
+
+/--
+info: 'MathlibExt.Analysis.Scattering.TensorRigidityConversions3D.weight_ge_neighbour' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.TensorRigidityConversions3D.weight_ge_neighbour
+
+/--
+info: 'MathlibExt.Analysis.Scattering.TensorRigidityConversions3D.not_neighbour_in_one_box' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.TensorRigidityConversions3D.not_neighbour_in_one_box

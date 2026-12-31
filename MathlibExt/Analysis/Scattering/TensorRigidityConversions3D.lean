@@ -37,6 +37,9 @@ conversions between them, each with its factor stated, and the density step.
   `ρ ∫ h ≤ ∫ h dμ_r ≤ Λ ρ ∫ h` when `ρ ≤ x^{2r-4} ≤ Λ ρ` on the support (the hypothesis `hρ`
   of `scat_korn_glob_loc`); `integral_eq_sum_pou` is the partition step of H-pou
   (`Σ φ_j² = 1` on the support) and `sum_setIntegral_le_mul` the bounded-overlap step of H-ovl.
+  `weight_ge_neighbour` is the neighbour ratio H-ovl needs: on any box meeting box `j` (relative
+  `x`-width `δ < 1`), `x^{2r-4} ≥ ρⱼ / neighbourΛ δ (2r-4)` with `ρⱼ` box `j`'s lower weight, from
+  `x_mem_neighbour` (`(1-δ)²/(1+δ) xⱼ ≤ x ≤ (1+δ)²/(1-δ) xⱼ`; control `not_neighbour_in_one_box`).
 * **C5, density.** `exists_contDiff_eLpNorm_sub_le`: for a measure `μ` carried by an open `W`
   (`μ Wᶜ = 0`) and finite on compacts inside `W`, every `g ∈ L²(μ)` is approximated by smooth
   compactly supported `w` with `tsupport w ⊆ W`. `measureF_compl_region` and
@@ -389,6 +392,105 @@ theorem sum_setIntegral_le_mul {ι : Type*} (s : Finset ι) (N : ι → Set E3)
     (hint.const_mul _) fun z => ?_
   rw [hM0]
   exact mul_le_mul_of_nonneg_right (hM z) (hh0 z)
+
+/-! ### C3′: the neighbour weight ratio (for H-ovl) -/
+
+/-- `t^e ≥ min(lo^e, hi^e)` for `t ∈ [lo, hi]`, `lo > 0`, any real exponent `e`. -/
+theorem min_rpow_le_rpow {lo hi t e : ℝ} (hlo : 0 < lo) (h1 : lo ≤ t) (h2 : t ≤ hi) :
+    min (lo ^ e) (hi ^ e) ≤ t ^ e := by
+  rcases le_total 0 e with he | he
+  · exact (min_le_left _ _).trans (Real.rpow_le_rpow hlo.le h1 he)
+  · exact (min_le_right _ _).trans (Real.rpow_le_rpow_of_nonpos (hlo.trans_le h1) h2 he)
+
+/-- **Whitney neighbour comparability.** Boxes with relative `x`-width `δ < 1`: if `w` lies in
+box `j` and box `j'` (`|x w - xⱼ| ≤ δ xⱼ`, `|x w - xⱼ'| ≤ δ xⱼ'`) and `z` lies in box `j'`, then
+`(1-δ)²/(1+δ) · xⱼ ≤ x z ≤ (1+δ)²/(1-δ) · xⱼ`. -/
+theorem x_mem_neighbour {δ xj xj' xw xz : ℝ} (hδ0 : 0 ≤ δ) (hδ1 : δ < 1) (hxj : 0 < xj)
+    (hw : |xw - xj| ≤ δ * xj) (hw' : |xw - xj'| ≤ δ * xj') (hz : |xz - xj'| ≤ δ * xj') :
+    (1 - δ) ^ 2 / (1 + δ) * xj ≤ xz ∧ xz ≤ (1 + δ) ^ 2 / (1 - δ) * xj := by
+  obtain ⟨hw1, hw2⟩ := abs_le.1 hw
+  obtain ⟨hw1', hw2'⟩ := abs_le.1 hw'
+  obtain ⟨hz1, hz2⟩ := abs_le.1 hz
+  have h1δ : 0 < 1 - δ := by linarith
+  have h1δ' : 0 < 1 + δ := by linarith
+  have hxw : (1 - δ) * xj ≤ xw := by linarith
+  have hxj' : 0 < xj' := by nlinarith
+  -- `xⱼ'` against `xⱼ`
+  have hlo' : (1 - δ) * xj ≤ (1 + δ) * xj' := by linarith
+  have hhi' : (1 - δ) * xj' ≤ (1 + δ) * xj := by linarith
+  constructor
+  · rw [div_mul_eq_mul_div, div_le_iff₀ h1δ']
+    have : (1 - δ) * xj' ≤ xz := by linarith
+    nlinarith [mul_le_mul_of_nonneg_left hlo' h1δ.le]
+  · rw [div_mul_eq_mul_div, le_div_iff₀ h1δ]
+    have : xz ≤ (1 + δ) * xj' := by linarith
+    nlinarith [mul_le_mul_of_nonneg_left hhi' h1δ'.le]
+
+/-- The neighbour ratio `Λ'(δ, e) = max((1-δ)^e, (1+δ)^e) / min(lo^e, hi^e)` with
+`lo = (1-δ)²/(1+δ)`, `hi = (1+δ)²/(1-δ)`: the weight `x^e` on any box meeting box `j` is at least
+`ρⱼ / Λ'`, where `ρⱼ = min(((1-δ)xⱼ)^e, ((1+δ)xⱼ)^e)` is box `j`'s lower weight (the `ρlo` that
+`polar_korn_partition` feeds to `scat_korn_glob_loc`; `δ = 1/34` there). -/
+def neighbourΛ (δ e : ℝ) : ℝ :=
+  max ((1 - δ) ^ e) ((1 + δ) ^ e) /
+    min (((1 - δ) ^ 2 / (1 + δ)) ^ e) (((1 + δ) ^ 2 / (1 - δ)) ^ e)
+
+theorem neighbourΛ_pos {δ : ℝ} (hδ0 : 0 ≤ δ) (hδ1 : δ < 1) (e : ℝ) : 0 < neighbourΛ δ e := by
+  have h1δ : 0 < 1 - δ := by linarith
+  have h1δ' : 0 < 1 + δ := by linarith
+  unfold neighbourΛ
+  refine div_pos (lt_max_of_lt_left (Real.rpow_pos_of_pos h1δ _)) (lt_min ?_ ?_) <;>
+    exact Real.rpow_pos_of_pos (by positivity) _
+
+/-- **Neighbour weight ratio (real form).** In the setting of `x_mem_neighbour`, with `xz > 0`,
+`ρⱼ / Λ'(δ, e) ≤ xz ^ e` for `ρⱼ = min(((1-δ)xⱼ)^e, ((1+δ)xⱼ)^e)`. -/
+theorem rpow_ge_neighbour {δ e xj xj' xw xz : ℝ} (hδ0 : 0 ≤ δ) (hδ1 : δ < 1) (hxj : 0 < xj)
+    (hw : |xw - xj| ≤ δ * xj) (hw' : |xw - xj'| ≤ δ * xj') (hz : |xz - xj'| ≤ δ * xj') :
+    min (((1 - δ) * xj) ^ e) (((1 + δ) * xj) ^ e) / neighbourΛ δ e ≤ xz ^ e := by
+  have h1δ : 0 < 1 - δ := by linarith
+  have h1δ' : 0 < 1 + δ := by linarith
+  obtain ⟨hz1, hz2⟩ := x_mem_neighbour hδ0 hδ1 hxj hw hw' hz
+  have hlo : 0 < (1 - δ) ^ 2 / (1 + δ) := by positivity
+  set m := min (((1 - δ) ^ 2 / (1 + δ)) ^ e) (((1 + δ) ^ 2 / (1 - δ)) ^ e) with hm
+  set M := max ((1 - δ) ^ e) ((1 + δ) ^ e) with hM
+  have hm0 : 0 < m := lt_min (Real.rpow_pos_of_pos hlo _) (Real.rpow_pos_of_pos (by positivity) _)
+  have hM0 : 0 < M := lt_max_of_lt_left (Real.rpow_pos_of_pos h1δ _)
+  have hxje : 0 < xj ^ e := Real.rpow_pos_of_pos hxj _
+  -- `xz / xⱼ ∈ [lo, hi]`
+  have ht := min_rpow_le_rpow (e := e) hlo ((le_div_iff₀ hxj).2 hz1) ((div_le_iff₀ hxj).2 hz2)
+  have hxz0 : 0 ≤ xz := (mul_pos hlo hxj).le.trans hz1
+  rw [Real.div_rpow hxz0 hxj.le, le_div_iff₀ hxje] at ht
+  -- `ρⱼ ≤ M xⱼ^e`
+  have hρ : min (((1 - δ) * xj) ^ e) (((1 + δ) * xj) ^ e) ≤ M * xj ^ e := by
+    rw [Real.mul_rpow h1δ.le hxj.le]
+    exact (min_le_left _ _).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hxje.le)
+  unfold neighbourΛ
+  rw [← hm, ← hM, div_div_eq_mul_div, div_le_iff₀ hM0]
+  calc min (((1 - δ) * xj) ^ e) (((1 + δ) * xj) ^ e) * m ≤ M * xj ^ e * m :=
+        mul_le_mul_of_nonneg_right hρ hm0.le
+    _ = M * (m * xj ^ e) := by ring
+    _ ≤ M * xz ^ e := mul_le_mul_of_nonneg_left ht hM0.le
+    _ = xz ^ e * M := mul_comm _ _
+
+/-- **Neighbour weight ratio for `μ_r`.** If `w` lies in box `j` and in box `j'`
+(`|x w - xⱼ| ≤ δ xⱼ`, `|x w - xⱼ'| ≤ δ xⱼ'`, `δ < 1`), then on box `j'` the weight is at least
+`ρⱼ / Λ'(δ, 2r - 4)`: the hypothesis `hlo` of `le_integral_measureF` with `S = nbrs j`. -/
+theorem weight_ge_neighbour (ch : ScatChart) (r : ℝ) {δ xj xj' : ℝ} (hδ0 : 0 ≤ δ) (hδ1 : δ < 1)
+    (hxj : 0 < xj) {w z : E3} (hw : |ch.x w - xj| ≤ δ * xj) (hw' : |ch.x w - xj'| ≤ δ * xj')
+    (hz : |ch.x z - xj'| ≤ δ * xj') :
+    min (((1 - δ) * xj) ^ (2 * r - 4)) (((1 + δ) * xj) ^ (2 * r - 4)) /
+      neighbourΛ δ (2 * r - 4) ≤ ch.weight r z :=
+  rpow_ge_neighbour hδ0 hδ1 hxj hw hw' hz
+
+/-- **Control: a neighbour box is not inside box `j`'s weight range.** At `δ = 1/2`, `xⱼ = 1`,
+a neighbour point has `x = 1/6 < (1 - δ) xⱼ` (and `1/6 = (1-δ)²/(1+δ)`, so `x_mem_neighbour` is
+sharp there): box `j`'s own lower bound cannot be used on its neighbours. -/
+theorem not_neighbour_in_one_box :
+    ¬ ∀ xj' xw xz : ℝ, |xw - 1| ≤ 1 / 2 * 1 → |xw - xj'| ≤ 1 / 2 * xj' →
+      |xz - xj'| ≤ 1 / 2 * xj' → min ((1 - 1 / 2) * (1 : ℝ)) ((1 + 1 / 2) * 1) ≤ xz := by
+  intro h
+  have := h (1 / 3) (1 / 2) (1 / 6) (by norm_num [abs_le]) (by norm_num [abs_le])
+    (by norm_num [abs_le])
+  norm_num at this
 
 /-! ### C5: density of smooth compactly supported fields -/
 
