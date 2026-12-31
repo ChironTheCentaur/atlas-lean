@@ -122,4 +122,25 @@ info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.bilin_eq_sum_basis'
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.bilin_eq_sum_basis
 
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.nullG_BF_conjDown'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.nullG_BF_conjDown
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.nullG_normalFn_zero'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.nullG_normalFn_zero
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.nullG_normalFn_ae'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.nullG_normalFn_ae
+
 end MathlibExtTest.Analysis.Scattering.GlobalTensorRigidity3D

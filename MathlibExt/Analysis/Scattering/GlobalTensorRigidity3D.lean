@@ -9,6 +9,7 @@ public import MathlibExt.Analysis.Scattering.TauChartFamily3D
 public import MathlibExt.Analysis.Scattering.UCOnTau3D
 public import MathlibExt.Analysis.Scattering.LocalInjectivity3D
 public import MathlibExt.Analysis.Scattering.ShellGlobalChart3D
+public import MathlibExt.Analysis.Scattering.KernelToBox3D
 
 /-!
 # Global tensor rigidity: the end-theorem skeleton (tensor rigidity step 9)
@@ -308,6 +309,70 @@ theorem ucOnTau_shell_dsE {G : PolarCapScatChart3D.Form3D} (hG : ThinCapDefs3D.S
   intro u hu hds hCu
   refine ucOnAE_dsE (chrBil_symm hG) h u hu hds ?_
   filter_upwards [hCu] with z hz hz' using hz (hC hz')
+
+/-! ### A10: `I_g f = 0` gives `N(e^{-F/x} f) = 0` (the derivation lemma)
+
+For a geodesic family of #1728's `shellChart` whose curve from `(z, λ, θ)` is a chord window
+(ends outside the closed ball, outside `M` off `[a, b]`), `NullG` kills `rayI` (`nullG_family`),
+so by 5d's F5 (`BF_conj`) `B_F (e^{-F/x} f) = e^{-F/x(z)} I f = 0` for EVERY weight `F`. #1730's
+`N = normalFn` is linear in the transform (`normalFn_zero`), so `N (e^{-F/x} f) = 0` at every base
+point all of whose launches are chord windows, hence a.e. on any set of such points. -/
+
+section A10
+
+variable {R : ℝ} {G : PolarCapScatChart3D.Form3D} {hG : ThinCapDefs3D.SmoothMetric G}
+
+/-- #1728's global chart of the shell. -/
+local notation "SC" => ShellGlobalChart3D.shellChart R G hG
+
+/-- A launch `(z, λ, θ)` of `fam` is a **chord window**: some `[a, b]` with both ends outside the
+closed ball and the curve outside `M` off `[a, b]`. -/
+def ChordWindow (fam : ScatTensorDefs3D.CurveFamily SC)
+    (z : E3) (lam θ : ℝ) : Prop :=
+  ∃ a b, a ≤ b ∧ R < ‖fam.γ z lam θ a‖ ∧ R < ‖fam.γ z lam θ b‖ ∧
+    ∀ t ∉ Icc a b, fam.γ z lam θ t ∉ Metric.ball 0 R
+
+/-- **A10, the transform**: `NullG` gives `B_F (e^{-F/x} f) = 0` on every chord window, for every
+`F`. -/
+theorem nullG_BF_conjDown {f : E3 → Sym6} (hf : ShellGlobalChart3D.NullG R G f)
+    {fam : ScatTensorDefs3D.CurveFamily SC} (hg : fam.IsGeodesic) (F : ℝ)
+    {z : E3} {lam θ : ℝ} (hw : ChordWindow fam z lam θ) :
+    fam.BF F (LocalInjectivity3D.conjDown SC F f) z lam θ = 0 := by
+  obtain ⟨a, b, hab, ha, hb, hout⟩ := hw
+  rw [LocalInjectivity3D.BF_conj]
+  have h := ShellGlobalChart3D.nullG_family hf fam hg hab ha hb hout
+  simp only [LocalInjectivity3D.rayI] at *
+  rw [h, mul_zero]
+
+/-- **A10, the normal operator**: at a base point all of whose launches are chord windows,
+#1730's `N = normalFn` of `B_F (e^{-F/x} f)` vanishes. -/
+theorem nullG_normalFn_zero {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+    {f : E3 → Sym6} (hf : ShellGlobalChart3D.NullG R G f)
+    {fam : ScatTensorDefs3D.CurveFamily SC} (hg : fam.IsGeodesic)
+    (F S : ℝ) (χ ζ : ℝ → ℝ) (xf : E3 → ℝ) (κ : E3 → ℝ → ℝ) (p : E3 → ℝ → ℝ → V) {z : E3}
+    (hw : ∀ lam θ, ChordWindow fam z lam θ) :
+    KernelToBox3D.normalFn F S χ ζ xf κ p
+      (fun z' lam θ => fam.BF F (LocalInjectivity3D.conjDown SC F f) z' lam θ) z = 0 := by
+  have hb : (fun z' lam θ => fam.BF F (LocalInjectivity3D.conjDown SC F f) z' lam θ) z =
+      (fun _ _ _ => (0 : ℂ)) z := by
+    funext lam θ
+    exact nullG_BF_conjDown hf hg F (hw lam θ)
+  simp only [KernelToBox3D.normalFn, KernelToBox3D.normalFnW] at *
+  simp only [hb]
+  simp
+
+/-- **A10, a.e.**: on a set `A` of base points whose launches are all chord windows, `N` of
+`B_F (e^{-F/x} f)` vanishes a.e. on `A`, for any measure. -/
+theorem nullG_normalFn_ae {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+    {f : E3 → Sym6} (hf : ShellGlobalChart3D.NullG R G f)
+    {fam : ScatTensorDefs3D.CurveFamily SC} (hg : fam.IsGeodesic)
+    (F S : ℝ) (χ ζ : ℝ → ℝ) (xf : E3 → ℝ) (κ : E3 → ℝ → ℝ) (p : E3 → ℝ → ℝ → V)
+    (μ : Measure E3) {A : Set E3} (hA : ∀ z ∈ A, ∀ lam θ, ChordWindow fam z lam θ) :
+    ∀ᵐ z ∂μ, z ∈ A → KernelToBox3D.normalFn F S χ ζ xf κ p
+      (fun z' lam θ => fam.BF F (LocalInjectivity3D.conjDown SC F f) z' lam θ) z = 0 :=
+  Filter.Eventually.of_forall fun z hz => nullG_normalFn_zero hf hg F S χ ζ xf κ p (hA z hz)
+
+end A10
 
 /-- **The global objects of the shell** of `E3` with the metric `G`. `d^s` is `dsE G`
 (A9, #1728) and `I_g f = 0` is `ShellGlobalChart3D.NullG R G f` (#1728); only the boundary class,
