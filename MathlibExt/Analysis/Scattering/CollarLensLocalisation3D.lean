@@ -495,20 +495,174 @@ theorem outerShell3D_zero (R : ℝ) : outerShell3D 0 R = Metric.closedBall (0 : 
 
 end Uniqueness
 
+section PointwiseFlow
+
+open CurvedGrazingGeodesicExistencePicard3D Metric
+
+variable {g : Form3D} {Dg : DForm3D}
+
+/-! Pointwise versions of the closed-ball lemmas of `CurvedGrazingGeodesicExistencePicard3D`:
+only the true derivative at the point is used, so the metric need only be defined near the
+shell. -/
+
+theorem dg_add_right_at {x : 𝔼} (hd : ∀ a b : 𝔼, HasFDerivAt (fun y => g y a b) (Dg x a b) x)
+    (a b c : 𝔼) : Dg x a (b + c) = Dg x a b + Dg x a c :=
+  (hd a (b + c)).unique (((hd a b).add (hd a c)).congr_of_eventuallyEq
+    (Filter.Eventually.of_forall fun y => by simp))
+
+theorem dg_smul_right_at {x : 𝔼} (hd : ∀ a b : 𝔼, HasFDerivAt (fun y => g y a b) (Dg x a b) x)
+    (a b : 𝔼) (s : ℝ) : Dg x a (s • b) = s • Dg x a b :=
+  (hd a (s • b)).unique (((hd a b).const_mul s).congr_of_eventuallyEq
+    (Filter.Eventually.of_forall fun y => by simp))
+
+theorem dg_add_left_at {x : 𝔼} (hd : ∀ a b : 𝔼, HasFDerivAt (fun y => g y a b) (Dg x a b) x)
+    (a a' b : 𝔼) : Dg x (a + a') b = Dg x a b + Dg x a' b :=
+  (hd (a + a') b).unique (((hd a b).add (hd a' b)).congr_of_eventuallyEq
+    (Filter.Eventually.of_forall fun y => by simp))
+
+theorem dg_sub_left_at {x : 𝔼} (hd : ∀ a b : 𝔼, HasFDerivAt (fun y => g y a b) (Dg x a b) x)
+    (a a' b : 𝔼) : Dg x (a - a') b = Dg x a b - Dg x a' b := by
+  rw [eq_sub_iff_add_eq, ← dg_add_left_at hd, sub_add_cancel]
+
+theorem dg_sub_right_at {x : 𝔼} (hd : ∀ a b : 𝔼, HasFDerivAt (fun y => g y a b) (Dg x a b) x)
+    (a b b' : 𝔼) : Dg x a (b - b') = Dg x a b - Dg x a b' := by
+  rw [eq_sub_iff_add_eq, ← dg_add_right_at hd, sub_add_cancel]
+
+theorem isLinearMap_koszulForm_at {x : 𝔼}
+    (hd : ∀ a b : 𝔼, HasFDerivAt (fun y => g y a b) (Dg x a b) x) (v : 𝔼) :
+    IsLinearMap ℝ (koszulForm Dg x v) := by
+  refine ⟨fun w w' => ?_, fun s w => ?_⟩
+  · simp only [koszulForm, dg_add_right_at hd, add_apply, map_add]; ring
+  · simp only [koszulForm, dg_smul_right_at hd, smul_apply, map_smul,
+      smul_eq_mul]; ring
+
+theorem christoffel_spec_at {c₀ : ℝ} {x : 𝔼}
+    (hd : ∀ a b : 𝔼, HasFDerivAt (fun y => g y a b) (Dg x a b) x) (hc₀ : 0 < c₀)
+    (hco : ∀ w, c₀ * ‖w‖ ^ 2 ≤ g x w w) (v w : 𝔼) :
+    g x (christoffel g Dg x v) w + koszulForm Dg x v w = 0 := by
+  rw [christoffel, solveLM_spec (isCoercive_of_lower hc₀ hco), neg_apply,
+    koszulCLM_apply (isLinearMap_koszulForm_at hd v)]
+  ring
+
+theorem norm_christoffel_le_at {K : Set 𝔼} {c₀ M : ℝ} {x : 𝔼}
+    (hd : ∀ a b : 𝔼, HasFDerivAt (fun y => g y a b) (Dg x a b) x) (hc₀ : 0 < c₀) (hM0 : 0 ≤ M)
+    (hM : ∀ x ∈ K, ∀ u v w : 𝔼, |Dg x u v w| ≤ M * ‖u‖ * ‖v‖ * ‖w‖) (hxK : x ∈ K)
+    (hco : ∀ w, c₀ * ‖w‖ ^ 2 ≤ g x w w) (v : 𝔼) :
+    ‖christoffel g Dg x v‖ ≤ (3 / 2) * M * ‖v‖ ^ 2 / c₀ := by
+  have hlin := isLinearMap_koszulForm_at hd v
+  refine (norm_le_of_coercive_solution hc₀ hco (ℓ := -koszulCLM Dg x v)
+    (fun w => solveLM_spec (isCoercive_of_lower hc₀ hco) _ w)).trans ?_
+  gcongr
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w => ?_
+  rw [neg_apply, norm_neg, koszulCLM_apply hlin, Real.norm_eq_abs]
+  exact abs_koszulForm_le hM hxK v w
+
+theorem dist_christoffel_le_at {K : Set 𝔼} {c₀ : ℝ}
+    (hg_d : ∀ x ∈ K, ∀ a b : 𝔼, HasFDerivAt (fun y => g y a b) (Dg x a b) x) (hc₀ : 0 < c₀)
+    (hco : ∀ x ∈ K, ∀ w, c₀ * ‖w‖ ^ 2 ≤ g x w w)
+    {Lg M L V : ℝ} (hLg : 0 ≤ Lg) (hM0 : 0 ≤ M) (hLn : 0 ≤ L)
+    (hg_lip : ∀ x ∈ K, ∀ y ∈ K, ‖g x - g y‖ ≤ Lg * ‖x - y‖)
+    (hM : ∀ x ∈ K, ∀ u v w : 𝔼, |Dg x u v w| ≤ M * ‖u‖ * ‖v‖ * ‖w‖)
+    (hL : ∀ x ∈ K, ∀ y ∈ K, ∀ u v w : 𝔼,
+      |Dg x u v w - Dg y u v w| ≤ L * ‖x - y‖ * ‖u‖ * ‖v‖ * ‖w‖)
+    {p q : 𝔼 × 𝔼} (hp : p ∈ K ×ˢ closedBall (0 : 𝔼) V) (hq : q ∈ K ×ˢ closedBall (0 : 𝔼) V) :
+    dist (christoffel g Dg p.1 p.2) (christoffel g Dg q.1 q.2) ≤
+      ((3 / 2 * L * V ^ 2 + 3 * M * V) + Lg * ((3 / 2) * M * V ^ 2 / c₀)) / c₀ * dist p q := by
+  have hsl : ∀ x ∈ K, ∀ a a' b : 𝔼, Dg x (a - a') b = Dg x a b - Dg x a' b :=
+    fun x hx => dg_sub_left_at (hg_d x hx)
+  have hsr : ∀ x ∈ K, ∀ a b b' : 𝔼, Dg x a (b - b') = Dg x a b - Dg x a b' :=
+    fun x hx => dg_sub_right_at (hg_d x hx)
+  have hV : 0 ≤ V := (norm_nonneg _).trans (mem_closedBall_zero_iff.1 hp.2)
+  refine dist_solution_le (B := fun p : 𝔼 × 𝔼 => g p.1)
+    (ℓ := fun p : 𝔼 × 𝔼 => -koszulCLM Dg p.1 p.2)
+    (u := fun p : 𝔼 × 𝔼 => christoffel g Dg p.1 p.2) (S := K ×ˢ closedBall (0 : 𝔼) V)
+    hc₀ (fun p hp => hco p.1 hp.1)
+    (fun p hp w => solveLM_spec (isCoercive_of_lower hc₀ (hco p.1 hp.1)) _ w)
+    (fun p hp q hq => ?_) (fun p hp q hq => ?_) (fun p hp => ?_) hp hq
+  · exact (hg_lip _ hp.1 _ hq.1).trans (mul_le_mul_of_nonneg_left
+      (by rw [← dist_eq_norm]; exact (Prod.dist_eq (x := p) (y := q) ▸ le_max_left _ _)) hLg)
+  · refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w => ?_
+    rw [sub_apply, neg_apply,
+      neg_apply, koszulCLM_apply (isLinearMap_koszulForm_at (hg_d _ hp.1) _),
+      koszulCLM_apply (isLinearMap_koszulForm_at (hg_d _ hq.1) _), Real.norm_eq_abs,
+      show -koszulForm Dg p.1 p.2 w - -koszulForm Dg q.1 q.2 w =
+        -(koszulForm Dg p.1 p.2 w - koszulForm Dg q.1 q.2 w) by ring, abs_neg]
+    refine (abs_koszulForm_sub_le hsl hsr hM hL hM0 hLn hp.1 hq.1
+      (mem_closedBall_zero_iff.1 hp.2) (mem_closedBall_zero_iff.1 hq.2) w).trans ?_
+    have h1 : ‖p.1 - q.1‖ ≤ dist p q := by
+      rw [← dist_eq_norm]; exact (Prod.dist_eq (x := p) (y := q) ▸ le_max_left _ _)
+    have h2 : ‖p.2 - q.2‖ ≤ dist p q := by
+      rw [← dist_eq_norm]; exact (Prod.dist_eq (x := p) (y := q) ▸ le_max_right _ _)
+    have hw := norm_nonneg w
+    have : (3 / 2) * L * V ^ 2 * ‖p.1 - q.1‖ + 3 * M * V * ‖p.2 - q.2‖ ≤
+        (3 / 2 * L * V ^ 2 + 3 * M * V) * dist p q := by
+      have a1 : 0 ≤ (3 / 2) * L * V ^ 2 := by positivity
+      have a2 : 0 ≤ 3 * M * V := by positivity
+      nlinarith [mul_le_mul_of_nonneg_left h1 a1, mul_le_mul_of_nonneg_left h2 a2]
+    exact mul_le_mul_of_nonneg_right this hw
+  · refine (norm_christoffel_le_at (hg_d _ hp.1) hc₀ hM0 hM hp.1 (hco p.1 hp.1) p.2).trans ?_
+    have := mem_closedBall_zero_iff.1 hp.2
+    gcongr
+
+
+theorem hasDerivWithinAt_speed_at {s : Set ℝ} {γ γ' u u' : ℝ → 𝔼} {t : ℝ} {Ω : Set 𝔼}
+    (ht : t ∈ s) (hg_c : ContinuousOn g Ω)
+    (hg_d : ∀ x ∈ Ω, ∀ a b : 𝔼, HasFDerivAt (fun y => g y a b) (Dg x a b) x)
+    (hmaps : MapsTo γ s Ω)
+    (hγ : HasDerivWithinAt γ (γ' t) s t) (hu : HasDerivWithinAt u (u' t) s t) :
+    HasDerivWithinAt (fun r => g (γ r) (u r) (u r))
+      (Dg (γ t) (u t) (u t) (γ' t) + g (γ t) (u' t) (u t) + g (γ t) (u t) (u' t)) s t := by
+  have h1 : HasDerivWithinAt (fun r => g (γ r) (u t) (u t))
+      (Dg (γ t) (u t) (u t) (γ' t)) s t :=
+    (hg_d (γ t) (hmaps ht) (u t) (u t)).comp_hasDerivWithinAt t hγ
+  have hg_cont : ContinuousWithinAt (fun r => g (γ r)) s t :=
+    (hg_c (γ t) (hmaps ht)).comp hγ.continuousWithinAt hmaps
+  have hu_cont : ContinuousWithinAt u s t := hu.continuousWithinAt
+  have hsub : 𝓝[s \ {t}] t ≤ 𝓝[s] t := nhdsWithin_mono t Set.sdiff_subset
+  have hsl := hasDerivWithinAt_iff_tendsto_slope.1 hu
+  have h2 : Tendsto (fun r => (r - t)⁻¹ * g (γ r) (u r - u t) (u t))
+      (𝓝[s \ {t}] t) (𝓝 (g (γ t) (u' t) (u t))) := by
+    have hgu : Tendsto (fun r => g (γ r) (slope u t r) (u t))
+        (𝓝[s \ {t}] t) (𝓝 (g (γ t) (u' t) (u t))) := by
+      have h1_t : Tendsto (fun r => g (γ r) (slope u t r))
+          (𝓝[s \ {t}] t) (𝓝 (g (γ t) (u' t))) :=
+        ((isBoundedBilinearMap_apply (𝕜 := ℝ) (F := 𝔼 →L[ℝ] ℝ)).continuous.tendsto _).comp
+          ((hg_cont.tendsto.mono_left hsub).prodMk_nhds hsl)
+      exact ((isBoundedBilinearMap_apply (𝕜 := ℝ) (F := ℝ)).continuous.tendsto _).comp
+        (h1_t.prodMk_nhds tendsto_const_nhds)
+    refine hgu.congr fun r => ?_
+    simp [slope_def_module, map_smul, smul_eq_mul]
+  have h3 : Tendsto (fun r => (r - t)⁻¹ * g (γ r) (u r) (u r - u t))
+      (𝓝[s \ {t}] t) (𝓝 (g (γ t) (u t) (u' t))) := by
+    have hgw : Tendsto (fun r => g (γ r) (u r) (slope u t r))
+        (𝓝[s \ {t}] t) (𝓝 (g (γ t) (u t) (u' t))) := by
+      have h1_t : Tendsto (fun r => g (γ r) (u r)) (𝓝[s \ {t}] t) (𝓝 (g (γ t) (u t))) :=
+        ((isBoundedBilinearMap_apply (𝕜 := ℝ) (F := 𝔼 →L[ℝ] ℝ)).continuous.tendsto _).comp
+          ((hg_cont.tendsto.mono_left hsub).prodMk_nhds (hu_cont.tendsto.mono_left hsub))
+      exact ((isBoundedBilinearMap_apply (𝕜 := ℝ) (F := ℝ)).continuous.tendsto _).comp
+        (h1_t.prodMk_nhds hsl)
+    refine hgw.congr fun r => ?_
+    simp [slope_def_module, map_smul, smul_eq_mul]
+  rw [hasDerivWithinAt_iff_tendsto_slope]
+  refine (((hasDerivWithinAt_iff_tendsto_slope.1 h1).add h2).add h3).congr fun r => ?_
+  simp only [slope_def_field, map_sub, sub_apply]; ring
+
+end PointwiseFlow
+
 section Continuation
 
 open CurvedGrazingGeodesicExistencePicard3D Metric
 
-/-- **(E) from shell bounds (Picard–Lindelöf).** For a symmetric `C¹` metric `G` on the closed ball
-that is `c₀`-coercive on the shell `[ρ, R]`, with `DG` bounded and `G`, `DG` Lipschitz there, a unit
-inward vector at `p ∈ S_R` launches a unit geodesic that stays in the shell until time `L` or until
-it first meets `S_ρ` or `S_R` again. -/
+/-- **(E) from shell bounds (Picard–Lindelöf).** For a metric `G` that is symmetric, continuous
+and has its true derivative field at the points of the shell `[ρ, R]` (nothing is asked inside
+`ρ`), `c₀`-coercive there, with `DG` bounded and `G`, `DG` Lipschitz there, a unit inward vector
+at `p ∈ S_R` launches a unit geodesic that stays in the shell until time `L` or until it first
+meets `S_ρ` or `S_R` again. -/
 theorem geodesicContinues_of_bounds {G : Form3D} {DG : DForm3D} {ρ R c₀ M Lg L : ℝ}
     (hR : 0 < R) (hρR : ρ < R) (hc₀ : 0 < c₀) (hM0 : 0 ≤ M) (hLg : 0 ≤ Lg) (hL0 : 0 ≤ L)
-    (hg_symm : ∀ x ∈ closedBall (0 : 𝔼) R, ∀ u w : 𝔼, G x u w = G x w u)
-    (hg_c : ContinuousOn G (closedBall 0 R))
-    (hg_d : ∀ x ∈ closedBall (0 : 𝔼) R, ∀ a b : 𝔼,
-      HasFDerivWithinAt (fun y => G y a b) (DG x a b) (closedBall 0 R) x)
+    (hg_symm : ∀ x ∈ outerShell3D ρ R, ∀ u w : 𝔼, G x u w = G x w u)
+    (hg_c : ContinuousOn G (outerShell3D ρ R))
+    (hg_d : ∀ x ∈ outerShell3D ρ R, ∀ a b : 𝔼, HasFDerivAt (fun y => G y a b) (DG x a b) x)
     (hg_lo : ∀ x ∈ outerShell3D ρ R, ∀ w : 𝔼, c₀ * ‖w‖ ^ 2 ≤ G x w w)
     (hDg_bd : ∀ x ∈ outerShell3D ρ R, ∀ u v w : 𝔼, |DG x u v w| ≤ M * ‖u‖ * ‖v‖ * ‖w‖)
     (hg_lip : ∀ x ∈ outerShell3D ρ R, ∀ y ∈ outerShell3D ρ R, ‖G x - G y‖ ≤ Lg * ‖x - y‖)
@@ -517,12 +671,11 @@ theorem geodesicContinues_of_bounds {G : Form3D} {DG : DForm3D} {ρ R c₀ M Lg 
     GeodesicContinues G DG ρ R := by
   intro p v s₀ T hp hu hin hT
   set K := outerShell3D ρ R with hKdef
-  have hK : K ⊆ closedBall (0 : 𝔼) R := fun x hx => mem_closedBall_zero_iff.2 hx.2
   set Γ := christoffel G DG with hΓdef
   have hΓ : ∀ x ∈ K, ∀ v w : 𝔼, G x (Γ x v) w + koszulForm DG x v w = 0 := fun x hx v w =>
-    christoffel_spec hR hg_d hc₀ (hK hx) (hg_lo x hx) v w
+    christoffel_spec_at (hg_d x hx) hc₀ (hg_lo x hx) v w
   have hΓ_bd : ∀ x ∈ K, ∀ v : 𝔼, ‖Γ x v‖ ≤ (3 / 2) * M * ‖v‖ ^ 2 / c₀ := fun x hx v =>
-    norm_christoffel_le hR hg_d hc₀ hM0 hDg_bd (hK hx) hx (hg_lo x hx) v
+    norm_christoffel_le_at (hg_d x hx) hc₀ hM0 hDg_bd hx (hg_lo x hx) v
   set V := Real.sqrt (2 / c₀) with hVdef
   have hV0 : 0 ≤ V := Real.sqrt_nonneg _
   have hV2 : V ^ 2 = 2 / c₀ := Real.sq_sqrt (by positivity)
@@ -541,7 +694,7 @@ theorem geodesicContinues_of_bounds {G : Form3D} {DG : DForm3D} {ρ R c₀ M Lg 
   set F : 𝔼 × 𝔼 → 𝔼 × 𝔼 := fun q => (q.2, Γ q.1 q.2) with hFdef
   set LΓ := ((3 / 2 * L * V ^ 2 + 3 * M * V) + Lg * ((3 / 2) * M * V ^ 2 / c₀)) / c₀
   have hΓl : ∀ q ∈ S, ∀ q' ∈ S, dist (Γ q.1 q.2) (Γ q'.1 q'.2) ≤ LΓ * dist q q' :=
-    fun q hq q' hq' => dist_christoffel_le hR hg_d hK hc₀ hg_lo hLg hM0 hL0 hg_lip hDg_bd hDg_lip
+    fun q hq q' hq' => dist_christoffel_le_at hg_d hc₀ hg_lo hLg hM0 hL0 hg_lip hDg_bd hDg_lip
       hq hq'
   have hFl : LipschitzOnWith (Real.toNNReal (max 1 LΓ)) F S := by
     refine LipschitzOnWith.of_dist_le_mul fun q hq q' hq' => ?_
@@ -623,12 +776,11 @@ theorem geodesicContinues_of_bounds {G : Form3D} {DG : DForm3D} {ρ R c₀ M Lg 
       fun t ht => (hasDerivWithinAt_prod_parts (hd t ht)).1
     have hγ'd : ∀ t ∈ Icc s₀ b, HasDerivWithinAt (fun r => (α r).2) (Γ (α t).1 (α t).2)
         (Icc s₀ b) t := fun t ht => (hasDerivWithinAt_prod_parts (hd t ht)).2
-    have hmaps : MapsTo (fun r => (α r).1) (Icc s₀ b) (closedBall 0 R) := fun t ht =>
-      hK (hall t ht).1
+    have hmaps : MapsTo (fun r => (α r).1) (Icc s₀ b) K := fun t ht => (hall t ht).1
     have hd0 : ∀ t ∈ Icc s₀ b, HasDerivWithinAt (fun r => G (α r).1 (α r).2 (α r).2) 0
         (Icc s₀ b) t := by
       intro t ht
-      have h1 := hasDerivWithinAt_speed (γ' := fun r => (α r).2)
+      have h1 := hasDerivWithinAt_speed_at (γ' := fun r => (α r).2)
         (u' := fun r => Γ (α r).1 (α r).2) ht hg_c hg_d hmaps
         (hγd t ht) (hγ'd t ht)
       have hz : DG (α t).1 (α t).2 (α t).2 (α t).2 + G (α t).1 (Γ (α t).1 (α t).2) (α t).2 +
