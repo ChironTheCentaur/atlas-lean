@@ -202,7 +202,8 @@ lemma stronglyMeasurable_kerInt {A : Bool → E3 × E3 → ℝ} (hA : ∀ b, Mea
 lemma abs_kerInt_le {A : Bool → E3 × E3 → ℝ} {B : ℝ} (hB : ∀ b q, |A b q| ≤ B)
     {ψ : E3 × E3 → E3} {J : E3 × E3 → ℝ} {x₁ : E3} {ρ₁ CJ : ℝ}
     (hψlow : ∀ q ∈ offDiag x₁ ρ₁, ‖q.2 - q.1‖ ≤ 2 * ‖ψ q‖)
-    (hCJ : 0 ≤ CJ) (hJb : ∀ q ∈ offDiag x₁ ρ₁, |J q| ≤ CJ) {f : E3 → ℝ} {m : ℝ} (hfb : ∀ y, |f y| ≤ m)
+    (hCJ : 0 ≤ CJ) (hJb : ∀ q ∈ offDiag x₁ ρ₁, |J q| ≤ CJ) {f : E3 → ℝ} {m : ℝ}
+    (hfb : ∀ y, |f y| ≤ m)
     (hf0 : ∀ y ∉ ball x₁ ρ₁, f y = 0) (x : E3) :
     |kerInt A ψ J x₁ ρ₁ f x| ≤
       ∫ v in ball (0 : E3) (2 * ρ₁), (2 * B * CJ * 4 * m) * (‖v‖ ^ 2)⁻¹ := by
