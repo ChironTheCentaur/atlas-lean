@@ -31,6 +31,7 @@ open MathlibExt.Analysis.Scattering.UVLensCapArtificialBoundary3D
 open MathlibExt.Analysis.Scattering.GeodesicFlowC2Dependence3D
 open MathlibExt.Analysis.Scattering.LensCapCarlemanInjectivity3D (LensCapCoercivity)
 open MathlibExt.Analysis.Scattering.ThinCapDefs3D
+open MathlibExt.Analysis.Scattering.ThinCapChart3D
 open MathlibExt.Analysis.Scattering.ThinCapShellInjectivity3D
 
 /-! ## Axiom guards -/
@@ -284,6 +285,19 @@ theorem coercivity_G (h4 : A4Statement) : ∃ η₀ > 0, ∀ η ∈ Ioo 0 η₀,
     LensCapCoercivity G (metricDeriv G) (1 / 2) (2 * 1) (ee 2) 1 1 η :=
   a6_of_a4 h4 G 1 (ee 2) 1 2 (2 / 25) (1 / 25) 1 goodMetric_G one_pos le_rfl
 
+/-- `A5` at this metric: a cap chart to a `GoodMetric` at every point of the shell off the inner
+sphere. -/
+theorem chart_G {p : E3} (h₁ : 1 / 2 < ‖p‖) (h₂ : ‖p‖ ≤ 2) :
+    ∃ (e : OpenPartialHomeomorph E3 E3) (g : Form3D) (ρ c₀ C M K : ℝ),
+      CapChart G ‖p‖ p e g ρ ∧ GoodMetric g ρ (e p) c₀ C M K :=
+  a5_chart G (1 / 2) 2 ‖p‖ 1 2 (2 / 25) p smoothMetric_G (by norm_num) h₁ h₂ rfl one_pos two_pos
+    (by norm_num) (bounds_G _) (by norm_num)
+
+/-- At `e₀` the chart is not the identity: there the first derivatives of `G` do not vanish. -/
+theorem metricDeriv_G_ne_zero : metricDeriv G (ee 0) (ee 0) (ee 0) (ee 0) ≠ 0 := by
+  rw [metricDeriv_G]
+  simp
+
 /-- The shell is not empty. -/
 theorem ee_mem_shell : ee 2 ∈ outerShell3D (1 / 2) 2 := by
   constructor <;> simp; norm_num
@@ -337,5 +351,13 @@ info: 'MathlibExtTest.Analysis.Scattering.ThinCapShellInjectivity3D.coercivity_G
 -/
 #guard_msgs in
 #print axioms coercivity_G
+
+/--
+info: 'MathlibExtTest.Analysis.Scattering.ThinCapShellInjectivity3D.chart_G' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms chart_G
 
 end MathlibExtTest.Analysis.Scattering.ThinCapShellInjectivity3D
