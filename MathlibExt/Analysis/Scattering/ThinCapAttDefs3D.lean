@@ -90,12 +90,13 @@ abbrev Vec (N : ℕ) : Type := EuclideanSpace ℝ (Fin N)
 /-- A matrix weight on the tangent bundle: `W x v : ℝᴺ →L ℝᴺ`. -/
 abbrev MWeight (N : ℕ) : Type := E3 → E3 → Vec N →L[ℝ] Vec N
 
-/-- `W` is a weight of the shell: on an open set containing every `(x, v)` with `x` in the closed
-shell and `v ≠ 0`, it is `C²` and invertible. -/
+/-- `W` is a weight of the shell: on `V × {v ≠ 0}`, for an open `V` containing the closed shell,
+it is `C²` and invertible. (The product form makes the neighbourhood uniform in `v`, so a chart
+pulls it back to a ball weight near any cap, including the part of the ball outside the shell.) -/
 structure IsShellWeight {N : ℕ} (W : MWeight N) (r₀ R : ℝ) : Prop where
-  exists_open : ∃ U : Set (E3 × E3), IsOpen U ∧
-    (∀ x ∈ outerShell3D r₀ R, ∀ v : E3, v ≠ 0 → (x, v) ∈ U) ∧
-    ContDiffOn ℝ 2 (fun q : E3 × E3 => W q.1 q.2) U ∧ ∀ q ∈ U, IsUnit (W q.1 q.2)
+  exists_open : ∃ V : Set E3, IsOpen V ∧ outerShell3D r₀ R ⊆ V ∧
+    ContDiffOn ℝ 2 (fun q : E3 × E3 => W q.1 q.2) (V ×ˢ {v | v ≠ 0}) ∧
+    ∀ x ∈ V, ∀ v : E3, v ≠ 0 → IsUnit (W x v)
 
 /-- `W` is a weight near the ball `B̄(x₁, ρ)`: on an open set containing every `(x, v)` with
 `x ∈ B̄(x₁, ρ)` and `v ≠ 0`, it is `C²` and invertible. This is what the cap pieces ask, in the
@@ -169,7 +170,8 @@ def WLensCapCoercivity {N : ℕ} (g : Form3D) (Dg : E3 → E3 → E3 → E3 →L
 form, with one inverse exponential map and, for each entry `(i, j)`, an amplitude `J i j` with the
 bounds of `A4` and diagonal value `δᵢⱼ`. The kernel `sheetKer` is linear in the amplitude, so the
 two sheets, whose weight ratios differ, enter through their mean (`wRatio`): `J i j` is
-`expJac⁻¹ · entry (wRatio …) i j`. -/
+`expJac⁻¹ · entry (wRatio …) i j`. The sums stay inside the `z`-integral, as the pointwise identity
+gives them (no integrability in `z` is asked). -/
 def WA3Statement : Prop :=
   ∀ (N : ℕ) (g : Form3D) (ρ : ℝ) (x₁ : E3) (c₀ C M K : ℝ) (W : MWeight N)
     (ρW : ℝ), GoodMetric g ρ x₁ c₀ C M K → 0 < ρW → IsBallWeight W x₁ ρW →
@@ -179,7 +181,7 @@ def WA3Statement : Prop :=
         lensCap x₁ d ρ η ⊆ ball x₁ ρ₁ →
         ∃ h₀ > 0, ∀ h ∈ Ioo 0 h₀, ∀ F : E3 → Vec N, VCapFn x₁ d ρ η F →
           wCapForm g (metricDeriv g) (ρ / 2) (2 * ρ) W x₁ d ρ η (metricWeight g χ x₁ d) h F =
-            ∑ i, ∑ j, ∫ z, rexp (2 * capDepth x₁ d ρ η z / h) * F z i *
+            ∫ z, rexp (2 * capDepth x₁ d ρ η z / h) * ∑ i, ∑ j, F z i *
               ∫ y, 2 * sheetKer χ x₁ d h z (ψ (z, y)) (J i j (z, y)) * F y j
 
 /-- The launch-normalised weight between `z` and `y` on the chart chord of `A2`'s family, averaged
@@ -270,7 +272,7 @@ def AttWStatement : Prop :=
 /-- The identity is a weight of every shell: the unweighted case. -/
 theorem isShellWeight_id (N : ℕ) (r₀ R : ℝ) :
     IsShellWeight (fun _ _ => ContinuousLinearMap.id ℝ (Vec N)) r₀ R :=
-  ⟨⟨univ, isOpen_univ, fun _ _ _ _ => mem_univ _, contDiffOn_const, fun _ _ => isUnit_one⟩⟩
+  ⟨⟨univ, isOpen_univ, subset_univ _, contDiffOn_const, fun _ _ _ _ => isUnit_one⟩⟩
 
 /-! ## Consistency with #1624 at zero attenuation -/
 
