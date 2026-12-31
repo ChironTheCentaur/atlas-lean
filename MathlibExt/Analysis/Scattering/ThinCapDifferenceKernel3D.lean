@@ -549,4 +549,26 @@ theorem norm_slopeD_le (h : ℝ) (P u : E3) (V' : E3 × E3 →L[ℝ] E3) :
     exact (ContinuousLinearMap.opNorm_comp_le (dirD u) V').trans
       (mul_le_mul_of_nonneg_right (norm_dirD_le u) (norm_nonneg V'))
 
+
+/-- **The slope derivative, difference**. -/
+theorem norm_slopeD_sub_le (h : ℝ) (P u w : E3) (V' W' : E3 × E3 →L[ℝ] E3) :
+    ‖slopeD h P u V' - slopeD h P w W'‖ ≤ (√h)⁻¹ * (‖dir u - dir w‖ +
+      ‖P‖ * (‖dirD u - dirD w‖ * ‖V'‖ + ‖dirD w‖ * ‖V' - W'‖)) := by
+  have e : slopeD h P u V' - slopeD h P w W' = (√h)⁻¹ •
+      ((innerSL ℝ (dir u - dir w)).comp (ContinuousLinearMap.fst ℝ E3 E3) +
+        (innerSL ℝ P).comp ((dirD u - dirD w).comp V' + (dirD w).comp (V' - W'))) := by
+    ext v <;> simp [slopeD] <;> ring
+  rw [e, norm_smul, norm_inv, Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg h)]
+  gcongr
+  refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+  · refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+    rw [innerSL_apply_norm]
+    exact (mul_le_mul_of_nonneg_left (ContinuousLinearMap.norm_fst_le ℝ E3 E3)
+      (norm_nonneg _)).trans_eq (mul_one _)
+  · refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+    rw [innerSL_apply_norm]
+    refine mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans (add_le_add ?_ ?_)) (norm_nonneg P)
+    · exact ContinuousLinearMap.opNorm_comp_le _ _
+    · exact ContinuousLinearMap.opNorm_comp_le _ _
+
 end MathlibExt.Analysis.Scattering.ThinCapDifferenceKernel3D
