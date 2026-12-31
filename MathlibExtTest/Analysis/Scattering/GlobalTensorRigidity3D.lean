@@ -157,4 +157,74 @@ info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.normalUpperBound_nt
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.normalUpperBound_ntOfLin
 
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.admE_zero'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.admE_zero
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.admE_add'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.admE_add
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.shellBdry_zero'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.shellBdry_zero
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.shellBdry_add'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.shellBdry_add
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.shellBdry_sub'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.shellBdry_sub
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.shellBdry_admSub'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.shellBdry_admSub
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.shellBdry_uc'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.shellBdry_uc
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.shellBdry_cutoff'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.shellBdry_cutoff
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.dsE_congr_pt'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.dsE_congr_pt
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.glue_of_agree'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.glue_of_agree
+
 end MathlibExtTest.Analysis.Scattering.GlobalTensorRigidity3D

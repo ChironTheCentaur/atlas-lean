@@ -430,19 +430,129 @@ theorem nullG_normalFn_ae {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
 
 end A10
 
+/-! ### The boundary class (plan owner ruling, RULING_BDRY_NOREENTRY.md §1, 20:50Z revision)
+
+`shellBdry M U u`: `u = 0` a.e. outside `M` (the extension-by-zero form of SUV's `∂M` condition)
+AND `u` admissible on the open set `U` (the ball `‖z‖ < R`): locally integrable with a weak
+gradient (`AdmE`). Both are closed conditions; no density or limits. -/
+
+set_option maxSynthPendingDepth 3
+
+/-- **The boundary class**: zero a.e. outside `M`, admissible on `U`. -/
+def shellBdry (M U : Set E3) (u : E3 → EField) : Prop :=
+  (∀ᵐ z ∂volume, z ∉ M → u z = 0) ∧ UCOnTau3D.AdmE U u
+
+theorem admE_zero (U : Set E3) : UCOnTau3D.AdmE U (0 : E3 → EField) :=
+  ⟨locallyIntegrableOn_zero, locallyIntegrableOn_zero, fun ψ _ _ _ e => by simp⟩
+
+theorem admE_add {U : Set E3} {u w : E3 → EField} (hu : UCOnTau3D.AdmE U u)
+    (hw : UCOnTau3D.AdmE U w) : UCOnTau3D.AdmE U (u + w) := by
+  have h := hu.sub ((admE_zero U).sub hw)
+  have e : u - (0 - w) = u + w := by abel
+  rwa [e] at h
+
+theorem shellBdry_zero (M U : Set E3) : shellBdry M U 0 :=
+  ⟨Filter.Eventually.of_forall fun _ _ => rfl, admE_zero U⟩
+
+theorem shellBdry_add {M U : Set E3} {u w : E3 → EField} (hu : shellBdry M U u)
+    (hw : shellBdry M U w) : shellBdry M U (u + w) := by
+  refine ⟨?_, admE_add hu.2 hw.2⟩
+  filter_upwards [hu.1, hw.1] with z h1 h2 hz
+  rw [Pi.add_apply, h1 hz, h2 hz, add_zero]
+
+theorem shellBdry_sub {M U : Set E3} {u w : E3 → EField} (hu : shellBdry M U u)
+    (hw : shellBdry M U w) : shellBdry M U (u - w) := by
+  refine ⟨?_, hu.2.sub hw.2⟩
+  filter_upwards [hu.1, hw.1] with z h1 h2 hz
+  rw [Pi.sub_apply, h1 hz, h2 hz, sub_zero]
+
+/-- **Admissibility** on any `Ω_τ ⊆ U` (what `admSub` and `ucOnTau_shell_dsE` take). -/
+theorem shellBdry_admSub {M U V : Set E3} {u w : E3 → EField} (hu : shellBdry M U u)
+    (hw : shellBdry M U w) (hVU : V ⊆ U) : UCOnTau3D.AdmE V (u - w) :=
+  (hu.2.sub hw.2).mono hVU
+
+/-- **The cutoff of a field** by a real `χ`: `χ u` with its product-rule gradient
+`χ ∂u + dχ ⊗ u`. -/
+def cutE (χ : E3 → ℝ) (u : E3 → EField) (z : E3) : EField :=
+  (χ z • (u z).1, χ z • (u z).2 + (fderiv ℝ χ z).smulRight ((u z).1))
+
+/-- **The cutoff keeps the class**, for `χ` that is `C¹` on the open `U`. -/
+theorem shellBdry_cutoff {M U : Set E3} (hU : IsOpen U) {u : E3 → EField} {χ : E3 → ℝ}
+    (hχ : ContDiffOn ℝ 1 χ U) (hu : shellBdry M U u) : shellBdry M U (cutE χ u) := by
+  obtain ⟨h0, h1, h2, h3⟩ := hu
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · filter_upwards [h0] with z h hz
+    have e := h hz
+    simp only [cutE, e, Pi.zero_apply, Prod.fst_zero, Prod.snd_zero, smul_zero, zero_add]
+    ext <;> simp
+  · have hc : ContinuousOn (fun z => χ z • ContinuousLinearMap.id ℝ (E3 →L[ℝ] ℂ)) U :=
+      hχ.continuousOn.smul continuousOn_const
+    simpa [cutE] using KillingWeakRegularity3D.locallyIntegrableOn_clm_continuousOn hU hc h1
+  · have hc : ContinuousOn (fun z => χ z • ContinuousLinearMap.id ℝ (E3 →L[ℝ] E3 →L[ℝ] ℂ)) U :=
+      hχ.continuousOn.smul continuousOn_const
+    have hd : ContinuousOn (fun z => ContinuousLinearMap.smulRightL ℝ E3 (E3 →L[ℝ] ℂ)
+        (fderiv ℝ χ z)) U :=
+      (ContinuousLinearMap.smulRightL ℝ E3 (E3 →L[ℝ] ℂ)).continuous.comp_continuousOn
+        (hχ.continuousOn_fderiv_of_isOpen hU le_rfl)
+    have := (KillingWeakRegularity3D.locallyIntegrableOn_clm_continuousOn hU hc h2).add
+      (KillingWeakRegularity3D.locallyIntegrableOn_clm_continuousOn hU hd h1)
+    exact this
+  · simpa [cutE] using h3.smul_contDiffOn hU h1 h2 hχ
+
+/-- `dsE` is pointwise in the field: fields equal at `z` have equal `dsE` at `z`. -/
+theorem dsE_congr_pt (G : PolarCapScatChart3D.Form3D) {u w : E3 → EField} {z : E3}
+    (h : u z = w z) : dsE G u z = dsE G w z := by
+  simp only [dsE, edsE, h]
+
+/-- **Gluing the cap potentials** (CapSplit.glue's conclusion) once they agree: if per-cap
+potentials `u i` of `g` on pieces `P i` covering `Ω` all agree a.e. on their pieces with ONE of
+them, `u i₀` (UC on the overlaps, `glue_euclid`), then `u i₀` is a potential of `g` on `Ω`
+vanishing on the collar. No regularity is lost: `u i₀` is already in the class. -/
+theorem glue_of_agree (G : PolarCapScatChart3D.Form3D) {ι : Type*} [Countable ι]
+    {P : ι → Set E3} {u : ι → E3 → EField} {g : E3 → Sym6} {Ω C : Set E3} (i₀ : ι)
+    (hcov : Ω ⊆ ⋃ i, P i) (hpot : ∀ i, ∀ᵐ z ∂volume, z ∈ P i → g z = dsE G (u i) z)
+    (hcol : ∀ i, ∀ᵐ z ∂volume, z ∈ C ∩ P i → u i z = 0)
+    (hagree : ∀ i, ∀ᵐ z ∂volume, z ∈ P i → u i z = u i₀ z) :
+    (∀ᵐ z ∂volume, z ∈ Ω → g z = dsE G (u i₀) z) ∧ ∀ᵐ z ∂volume, z ∈ C ∩ Ω → u i₀ z = 0 := by
+  have hp := ae_all_iff.2 hpot
+  have hc := ae_all_iff.2 hcol
+  have ha := ae_all_iff.2 hagree
+  constructor
+  · filter_upwards [hp, ha] with z h1 h2 hz
+    obtain ⟨i, hi⟩ := mem_iUnion.1 (hcov hz)
+    rw [h1 i hi, dsE_congr_pt G (h2 i hi)]
+  · filter_upwards [hc, ha] with z h1 h2 hz
+    obtain ⟨i, hi⟩ := mem_iUnion.1 (hcov hz.2)
+    rw [← h2 i hi]
+    exact h1 i ⟨hz.1, hi⟩
+
+/-- **UC's input**: two fields of the class agree a.e. on `Ω \ closure M` (the collar of
+`ucOnTau_shell_dsE`). -/
+theorem shellBdry_uc {M U : Set E3} {u w : E3 → EField} (hu : shellBdry M U u)
+    (hw : shellBdry M U w) (Ω : Set E3) : ∀ᵐ z ∂volume, z ∈ Ω \ closure M → (u - w) z = 0 := by
+  filter_upwards [(shellBdry_sub hu hw).1] with z h hz
+  exact h fun hzM => hz.2 (subset_closure hzM)
+
 /-- **The global objects of the shell** of `E3` with the metric `G`. `d^s` is `dsE G`
-(A9, #1728) and `I_g f = 0` is `ShellGlobalChart3D.NullG R G f` (#1728); only the boundary class,
-the layer data and their derivation from `NullG` remain fields. -/
+(A9, #1728), `I_g f = 0` is `ShellGlobalChart3D.NullG R G f` (#1728) and the boundary class is
+`shellBdry M U` (ruling §1); only `M`, `U`, the layer data and their derivation from `NullG` are
+fields. -/
 structure ShellData (R : ℝ) (G : PolarCapScatChart3D.Form3D) where
-  /-- The boundary class: the closure class of `Dom`, `w = 0` on `∂M`: owner "Prove closed
-  range". -/
-  bdry : (E3 → EField) → Prop
+  /-- The manifold `M ⊆ E3` (the closed shell in the application). -/
+  Mset : Set E3
+  /-- The open set on which fields of the class are admissible (the ball `‖z‖ < R`). -/
+  Uadm : Set E3
   /-- The layer data: `nullF g σ` is the N-form vanishing of `g`'s transform on the caps of the
   level `σ` (`N` = `KernelToBox3D.normalFn`, #1730): owner "Wire tensor rigidity end theorem". -/
   nullF : (E3 → Sym6) → ℝ → Prop
   /-- T3 / A10: `I_g f = 0` on every geodesic gives the layer data on every layer below `R`
   (starts from `ShellGlobalChart3D.nullG_BF_zero`): owner "Wire tensor rigidity end theorem". -/
   layer_of_geod : ∀ f, ShellGlobalChart3D.NullG R G f → ∀ σ, σ ≤ R → nullF f σ
+
+/-- The shell's boundary class: `shellBdry M`. -/
+abbrev ShellData.bdry {R : ℝ} {G : PolarCapScatChart3D.Form3D} (D : ShellData R G) :
+    (E3 → EField) → Prop :=
+  shellBdry D.Mset D.Uadm
 
 /-- The shell's `d^s`. -/
 abbrev ShellData.ds {R : ℝ} {G : PolarCapScatChart3D.Form3D} (_ : ShellData R G) :
