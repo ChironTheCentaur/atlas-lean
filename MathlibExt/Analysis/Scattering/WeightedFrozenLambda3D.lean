@@ -109,7 +109,8 @@ theorem inner_kernel_fourier_1d_lam {F a₁ a₂ b ξ e₁ e₂ θ : ℝ}
   have hw_i : Integrable (fun s : ℝ => ((hθ (2 * κ * s) : ℝ) : ℂ) *
       (parabolicTensorVec a₁ a₂ b 0 θ s i * parabolicGaussKernel F κ ξ q 0 s)) :=
     hbase_i.bdd_mul (c := M)
-      ((Complex.continuous_ofReal.comp (hc.comp (continuous_const.mul continuous_id))).aestronglyMeasurable)
+      ((Complex.continuous_ofReal.comp
+        (hc.comp (continuous_const.mul continuous_id))).aestronglyMeasurable)
       (.of_forall fun s => by rw [Complex.norm_real, Real.norm_eq_abs]; exact hb _)
   have hgs_int : Integrable gs := Complex.conjCLE.integrable_comp_iff.2 hw_i
   have hgt_int : Integrable gt :=
@@ -771,7 +772,8 @@ theorem abs_lamAmpD_le {F κ κ_min κ_max w₁ w₂ : ℝ} (hF : 0 < F) (hκmin
     refine (abs_add_le _ _).trans ?_
     nlinarith
   refine hstep.trans ?_
-  have hFs : 2 + F * |s| ≤ (2 + F) * (1 + s ^ 2) := by nlinarith [mul_le_mul_of_nonneg_left hs hF.le]
+  have hFs : 2 + F * |s| ≤ (2 + F) * (1 + s ^ 2) := by
+    nlinarith [mul_le_mul_of_nonneg_left hs hF.le]
   calc 4 * κ * ε * P * (2 + F * |s|) * E
       ≤ 4 * κ_max * ε * ((1 + 4 * κ_max ^ 2) * (1 + s ^ 2)) * ((2 + F) * (1 + s ^ 2)) *
           Real.exp (-(F * κ_min) * s ^ 2) := by
@@ -897,7 +899,177 @@ theorem norm_lamRayFactor_le {F κ_min κ_max : ℝ} (hF : 0 < F) (hκmin : 0 < 
       _ ≤ ε * C := mul_le_mul_of_nonneg_left hC2 hε
       _ = C * ε := by ring
 
+private theorem one_add_sq_mul_exp_le {a t : ℝ} (ha : 0 < a) :
+    (1 + t ^ 2) * Real.exp (-(2 * a) * t ^ 2) ≤ (1 + 1 / a) * Real.exp (-a * t ^ 2) := by
+  have hp := pow_le_exp_mul 1 ha (sq_nonneg t)
+  simp only [pow_one, Nat.cast_one] at hp
+  have he1 : 1 ≤ Real.exp (a * t ^ 2) := Real.one_le_exp (by positivity)
+  have h1 : 1 + t ^ 2 ≤ (1 + 1 / a) * Real.exp (a * t ^ 2) := by nlinarith
+  calc (1 + t ^ 2) * Real.exp (-(2 * a) * t ^ 2)
+      ≤ (1 + 1 / a) * Real.exp (a * t ^ 2) * Real.exp (-(2 * a) * t ^ 2) :=
+        mul_le_mul_of_nonneg_right h1 (Real.exp_pos _).le
+    _ = (1 + 1 / a) * Real.exp (-a * t ^ 2) := by
+        rw [mul_assoc, ← Real.exp_add]; congr 2; ring
+
+/-- The exact factor `Φ_j` with its Gaussian kept:
+`‖Φ_j‖ ≤ √(π/(κ_min |z|)) √K (1 + t²) e^{-F t²/(4κ_max)}`, `t = q / |z|`. -/
+theorem norm_rayFactor_le {F κ_min κ_max a₁ a₂ b ξ e₁ e₂ θ : ℝ} (hF : 0 < F) (hκmin : 0 < κ_min)
+    (hlo : κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ))
+    (hhi : bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ≤ κ_max) (j : Fin 6) :
+    ‖rayFactor F a₁ a₂ b ξ e₁ e₂ θ j‖ ≤
+      Real.sqrt (Real.pi / (κ_min * ‖zParam F ξ‖)) *
+        Real.sqrt (4 + 8 * (κ_max / F) ^ 2 + 6) *
+        ((1 + ((e₁ * Real.cos θ + e₂ * Real.sin θ) / ‖zParam F ξ‖) ^ 2) *
+          Real.exp (-(F / (4 * κ_max)) *
+            ((e₁ * Real.cos θ + e₂ * Real.sin θ) / ‖zParam F ξ‖) ^ 2)) := by
+  set κ := bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)
+  set q := e₁ * Real.cos θ + e₂ * Real.sin θ
+  set zN := ‖zParam F ξ‖
+  set tt := q / zN
+  have hκp : 0 < κ := lt_of_lt_of_le hκmin hlo
+  have hκmax : 0 < κ_max := lt_of_lt_of_le hκp hhi
+  have hz : 0 < zN := norm_zParam_pos hF ξ
+  unfold rayFactor
+  rw [norm_mul]
+  -- the Gaussian factor
+  have hg2 := norm_sq_parabolicGaussFactor hF hκp ξ q 0
+  simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero, zero_div,
+    Real.exp_zero, mul_one] at hg2
+  have hX : ‖parabolicGaussFactor F κ ξ q 0‖ ≤
+      Real.sqrt (Real.pi / (κ_min * zN)) * Real.exp (-(F / (4 * κ_max)) * tt ^ 2) := by
+    have hX0 : 0 ≤ Real.sqrt (Real.pi / (κ_min * zN)) * Real.exp (-(F / (4 * κ_max)) * tt ^ 2) :=
+      by positivity
+    refine (pow_le_pow_iff_left₀ (norm_nonneg _) hX0 two_ne_zero).1 ?_
+    rw [hg2, mul_pow, Real.sq_sqrt (by positivity), ← Real.exp_nat_mul]
+    have h1 : Real.pi / (κ * zN) ≤ Real.pi / (κ_min * zN) :=
+      div_le_div_of_nonneg_left Real.pi_pos.le (by positivity) (by nlinarith)
+    have h2 : -(F * q ^ 2) / (2 * κ * zN ^ 2) ≤ ((2 : ℕ) : ℝ) * (-(F / (4 * κ_max)) * tt ^ 2) := by
+      have htt : tt ^ 2 = q ^ 2 / zN ^ 2 := by simp only [tt]; rw [div_pow]
+      rw [htt]
+      have hq : 0 ≤ q ^ 2 / zN ^ 2 := by positivity
+      have : F * q ^ 2 / (2 * κ * zN ^ 2) = F / (2 * κ) * (q ^ 2 / zN ^ 2) := by
+        field_simp
+      rw [neg_div, this]
+      have hk : F / (2 * κ_max) ≤ F / (2 * κ) :=
+        div_le_div_of_nonneg_left hF.le (by positivity) (by linarith)
+      push_cast
+      have h24 : 2 * (F / (4 * κ_max)) = F / (2 * κ_max) := by field_simp; ring
+      nlinarith [mul_le_mul_of_nonneg_right hk hq]
+    exact mul_le_mul h1 (Real.exp_le_exp.2 h2) (Real.exp_pos _).le (by positivity)
+  -- the ray vector
+  have hR : ‖rayVec F a₁ a₂ b ξ e₁ e₂ θ j‖ ≤
+      Real.sqrt (4 + 8 * (κ_max / F) ^ 2 + 6) * (1 + tt ^ 2) := by
+    have hn := normSq6_rayVec_le (ξ := ξ) (e₁ := e₁) (e₂ := e₂) hF hκmax ⟨hκp.le, hhi⟩
+    have hj := norm_sq_apply_le_normSq6 (rayVec F a₁ a₂ b ξ e₁ e₂ θ) j
+    have hY0 : 0 ≤ Real.sqrt (4 + 8 * (κ_max / F) ^ 2 + 6) * (1 + tt ^ 2) := by positivity
+    refine (pow_le_pow_iff_left₀ (norm_nonneg _) hY0 two_ne_zero).1 ?_
+    rw [mul_pow, Real.sq_sqrt (by positivity)]
+    refine hj.trans (hn.trans ?_)
+    gcongr
+    nlinarith [sq_nonneg tt]
+  calc ‖parabolicGaussFactor F κ ξ q 0‖ * ‖rayVec F a₁ a₂ b ξ e₁ e₂ θ j‖
+      ≤ (Real.sqrt (Real.pi / (κ_min * zN)) * Real.exp (-(F / (4 * κ_max)) * tt ^ 2)) *
+          (Real.sqrt (4 + 8 * (κ_max / F) ^ 2 + 6) * (1 + tt ^ 2)) :=
+        mul_le_mul hX hR (norm_nonneg _) (by positivity)
+    _ = _ := by ring
+
+/-- **W3c-3a: the uniform order `-1` bound for the launch-speed-weighted frozen symbol.** For a
+weight `h(ω, λ)` with `|h| ≤ ε` and `|∂_λ h| ≤ ε`, every entry of `lamSym h` is at most
+`C ε / ⟨ζ⟩`, `⟨ζ⟩ = √(F² + ξ² + |η|²)`, with `C` uniform over the admissible bends
+(it depends on `F`, `κ_min`, `κ_max`, `S`, `χ`, as the unweighted bound
+`scatNormalOpSym_upper_bound` does). With `fourier_lamKernel` this is the symbol of
+`lamKernel h`. Planner RULING 32: this uniform entry form is what W5 consumes for COLUMN 0;
+columns 1-2 need the column-weighted form (W3c-3b). -/
+theorem norm_lamSym_le {F κ_min κ_max S : ℝ} (hF : 0 < F) (hκmin : 0 < κ_min)
+    (hκle : κ_min ≤ κ_max) (hS : 0 < S) {χ : ℝ → ℝ} (hχ : Continuous χ) :
+    ∃ C > 0, ∀ (a₁ a₂ b ξ e₁ e₂ : ℝ),
+      (∀ θ : ℝ, κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ∧
+        bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ≤ κ_max) →
+      ∀ {h h' : ℝ → ℝ → ℝ → ℝ} {ε : ℝ},
+        (∀ w₁ w₂ l : ℝ, HasDerivAt (h w₁ w₂) (h' w₁ w₂ l) l) →
+        (∀ w₁ w₂ l : ℝ, |h w₁ w₂ l| ≤ ε) → (∀ w₁ w₂ l : ℝ, |h' w₁ w₂ l| ≤ ε) →
+        ∀ i j : Fin 6,
+          ‖lamSym F a₁ a₂ b S χ ξ e₁ e₂ h i j‖ ≤
+            C * ε / Real.sqrt (F ^ 2 + ξ ^ 2 + e₁ ^ 2 + e₂ ^ 2) := by
+  have hκmax : 0 < κ_max := lt_of_lt_of_le hκmin hκle
+  obtain ⟨C₁, hC₁, hΨ⟩ := norm_lamRayFactor_le hF hκmin hκle
+  set Mχ : ℝ := Real.exp (F * S ^ 2 / (2 * κ_min)) * (∫ lam in (-S)..S, χ lam ^ 2) + 1
+  have hMχ : 0 < Mχ := by
+    have : 0 ≤ ∫ lam in (-S)..S, χ lam ^ 2 :=
+      intervalIntegral.integral_nonneg (by linarith) fun _ _ => sq_nonneg _
+    positivity
+  set Kr : ℝ := 4 + 8 * (κ_max / F) ^ 2 + 6
+  set a : ℝ := F / (4 * (2 * κ_max))
+  have ha : 0 < a := by positivity
+  set Cθ : ℝ := 2 * Real.sqrt 2 * (Real.pi + Real.pi ^ (3 / 2 : ℝ) / Real.sqrt a)
+  set K : ℝ := Mχ * C₁ * Real.sqrt (Real.pi / κ_min) * Real.sqrt Kr * (1 + 1 / a)
+  have hK : 0 < K := by positivity
+  refine ⟨K * Cθ, by positivity, fun a₁ a₂ b ξ e₁ e₂ hbend h h' ε hd hb hb' i j => ?_⟩
+  have hε : 0 ≤ ε := (abs_nonneg _).trans (hb 0 0 0)
+  set zN := ‖zParam F ξ‖
+  have hz : 0 < zN := norm_zParam_pos hF ξ
+  set g : ℝ → ℝ := fun θ => K * ε * ((1 / zN) *
+    Real.exp (-a * ((e₁ * Real.cos θ + e₂ * Real.sin θ) / zN) ^ 2))
+  have hgc : Continuous g := by simp only [g]; fun_prop
+  have hpt : ∀ θ : ℝ, ‖((chiMoment F S χ (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) : ℝ) : ℂ) *
+      (starRingEnd ℂ (lamRayFactor F a₁ a₂ b ξ e₁ e₂ θ (h (Real.cos θ) (Real.sin θ)) i) *
+        rayFactor F a₁ a₂ b ξ e₁ e₂ θ j)‖ ≤ g θ := by
+    intro θ
+    set κ := bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)
+    set tt := (e₁ * Real.cos θ + e₂ * Real.sin θ) / zN
+    obtain ⟨hlo, hhi⟩ := hbend θ
+    have hchi := chiMoment_bounds hF hκmin hS hlo hhi hχ
+    have hchi' : ‖((chiMoment F S χ κ : ℝ) : ℂ)‖ ≤ Mχ := by
+      rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hchi.1]; linarith [hchi.2]
+    have hP := hΨ a₁ a₂ b ξ e₁ e₂ θ hlo hhi (hθ := h (Real.cos θ) (Real.sin θ))
+      (hθ' := h' (Real.cos θ) (Real.sin θ)) (fun x => hd _ _ x) (fun x => hb _ _ x)
+      (fun x => hb' _ _ x) i
+    have hR := norm_rayFactor_le (ξ := ξ) (e₁ := e₁) (e₂ := e₂) (j := j) hF hκmin hlo hhi
+    have hE := one_add_sq_mul_exp_le (t := tt) ha
+    have h2a : -(F / (4 * κ_max)) = -(2 * a) := by simp only [a]; field_simp
+    rw [h2a] at hR
+    have hsq : Real.sqrt (Real.pi / (κ_min * zN)) = Real.sqrt (Real.pi / κ_min) / Real.sqrt zN := by
+      rw [← Real.sqrt_div' _ hz.le, div_div]
+    rw [hsq] at hR
+    have hZ : 0 < Real.sqrt zN := Real.sqrt_pos.2 hz
+    have hzz : Real.sqrt zN * Real.sqrt zN = zN := Real.mul_self_sqrt hz.le
+    rw [norm_mul, norm_mul, Complex.norm_conj]
+    calc ‖((chiMoment F S χ κ : ℝ) : ℂ)‖ *
+          (‖lamRayFactor F a₁ a₂ b ξ e₁ e₂ θ (h (Real.cos θ) (Real.sin θ)) i‖ *
+            ‖rayFactor F a₁ a₂ b ξ e₁ e₂ θ j‖)
+        ≤ Mχ * (C₁ * ε / Real.sqrt zN *
+            (Real.sqrt (Real.pi / κ_min) / Real.sqrt zN * Real.sqrt Kr *
+              ((1 + tt ^ 2) * Real.exp (-(2 * a) * tt ^ 2)))) := by
+          gcongr
+      _ ≤ Mχ * (C₁ * ε / Real.sqrt zN *
+            (Real.sqrt (Real.pi / κ_min) / Real.sqrt zN * Real.sqrt Kr *
+              ((1 + 1 / a) * Real.exp (-a * tt ^ 2)))) := by
+          gcongr
+      _ = g θ := by
+          simp only [g, K, tt]
+          field_simp
+          rw [show Real.sqrt zN ^ 2 = zN by rw [sq, hzz]]
+          ring
+  have hθ := intervalIntegral.norm_integral_le_of_norm_le
+    (f := fun θ => ((chiMoment F S χ (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) : ℝ) : ℂ) *
+      (starRingEnd ℂ (lamRayFactor F a₁ a₂ b ξ e₁ e₂ θ (h (Real.cos θ) (Real.sin θ)) i) *
+        rayFactor F a₁ a₂ b ξ e₁ e₂ θ j))
+    (μ := volume) (by positivity : (0 : ℝ) ≤ 2 * Real.pi) (.of_forall fun θ _ => hpt θ)
+    (hgc.intervalIntegrable (μ := volume) _ _)
+  unfold lamSym
+  refine hθ.trans ?_
+  have hint := integral_exp_neg_linear_sq_le (ξ := ξ) (e₁ := e₁) (e₂ := e₂) hF
+    (by positivity : 0 < 2 * κ_max)
+  simp only [g]
+  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul]
+  calc K * ε * (1 / zN * ∫ θ in (0 : ℝ)..(2 * Real.pi),
+        Real.exp (-a * ((e₁ * Real.cos θ + e₂ * Real.sin θ) / zN) ^ 2))
+      ≤ K * ε * (Cθ / Real.sqrt (F ^ 2 + ξ ^ 2 + e₁ ^ 2 + e₂ ^ 2)) := by
+        gcongr
+    _ = K * Cθ * ε / Real.sqrt (F ^ 2 + ξ ^ 2 + e₁ ^ 2 + e₂ ^ 2) := by ring
+
 end MathlibExt.Analysis.Scattering.WeightedFrozenLambda3D
+
 
 
 

@@ -156,7 +156,8 @@ private theorem norm_integral_chirp_tail_le {a δ t : ℝ} (ha : a ≠ 0)
       rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd]
       · ring
       · refine ContinuousOn.intervalIntegrable fun x hx => ?_
-        exact ((continuous_pow 2).continuousAt.inv₀ (pow_ne_zero 2 (hpos x hx).ne')).continuousWithinAt
+        exact ((continuous_pow 2).continuousAt.inv₀
+          (pow_ne_zero 2 (hpos x hx).ne')).continuousWithinAt
     calc ‖∫ x in δ..t, U' x * chirp a x‖
         ≤ ∫ x in δ..t, (1 / (2 * |a|)) * (x ^ 2)⁻¹ := by
           refine intervalIntegral.norm_integral_le_of_norm_le hδt (.of_forall fun x hx => ?_) ?_
@@ -246,7 +247,8 @@ theorem norm_integral_mul_chirp_le {a : ℝ} (ha : a ≠ 0) (β : ℝ) {b b' : �
     hb'i.mul_bdd hvc.aestronglyMeasurable (.of_forall hvb)
   have hbv : Integrable (fun t => b t * v t) :=
     hbi.mul_bdd hvc.aestronglyMeasurable (.of_forall hvb)
-  have hibp := MeasureTheory.integral_mul_deriv_eq_deriv_mul_of_integrable (u := b) (v := v) (u' := b')
+  have hibp := MeasureTheory.integral_mul_deriv_eq_deriv_mul_of_integrable (u := b) (v := v)
+    (u' := b')
     (v' := v') (fun t _ => hb t) (fun t _ => hv t) hbv' hb'v hbv
   have hrw : (fun t => b t * Complex.exp (Complex.I * ((a * t ^ 2 + β * t : ℝ) : ℂ))) =
       fun t => c * (b t * v' t) := by
