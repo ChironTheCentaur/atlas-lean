@@ -561,4 +561,117 @@ theorem exists_convex_extension {g : Form3D} {R₀ ε c τlo : ℝ} (hτ : 0 < �
   · intro z hz v hv0 hv
     exact lt_of_lt_of_le (by have := norm_pos_iff.2 hv0; positivity) (hunif z hz v hv)
 
+/-! ## The full-vector form (for the chord-window exit lemma) -/
+
+/-- Tangent convexity `κ‖v‖² ≤ sphereForm` on `τlo ≤ ‖z‖` upgrades, on a bounded range, to the
+full-vector form `κ'‖v‖² - C₁⟪z,v⟫² ≤ sphereForm G z v` for every `v`. -/
+theorem sphereForm_full_of_tangent {G : Form3D} (hG : ThinCapDefs3D.SmoothMetric G)
+    {τlo ρ κ : ℝ} (hτ : 0 < τlo) (hκ : 0 < κ)
+    (htan : ∀ z : E3, τlo ≤ ‖z‖ → ∀ v : E3, inner ℝ z v = 0 → κ * ‖v‖ ^ 2 ≤ sphereForm G z v) :
+    ∃ κ' > 0, ∃ C₁ ≥ 0, ∀ z : E3, τlo ≤ ‖z‖ → ‖z‖ ≤ ρ → ∀ v : E3,
+      κ' * ‖v‖ ^ 2 - C₁ * inner ℝ z v ^ 2 ≤ sphereForm G z v := by
+  obtain ⟨C, hC0, hC⟩ := exists_bound_bilin (contDiff_chrBil hG).continuous
+    (isCompact_closedBall (0 : E3) ρ)
+  set ρ' := max ρ 0
+  have hρ' : 0 ≤ ρ' := le_max_right _ _
+  set D := 2 * ρ' ^ 2 * C ^ 2 / κ + ρ' * C + κ / 2
+  have hD : 0 ≤ D := by positivity
+  refine ⟨κ / 2, by positivity, D / τlo ^ 2, by positivity, fun z hz hzρ v => ?_⟩
+  have hz0 : 0 < ‖z‖ := lt_of_lt_of_le hτ hz
+  have hzz : (0 : ℝ) < ‖z‖ ^ 2 := by positivity
+  have hzb : z ∈ Metric.closedBall (0 : E3) ρ := by
+    rw [Metric.mem_closedBall, dist_zero_right]; exact hzρ
+  have hzρ' : ‖z‖ ≤ ρ' := hzρ.trans (le_max_left _ _)
+  have hI : ∀ a b : E3, |inner ℝ z (chrBil G z a b)| ≤ ρ' * C * ‖a‖ * ‖b‖ := fun a b => by
+    calc |inner ℝ z (chrBil G z a b)| ≤ ‖z‖ * ‖chrBil G z a b‖ := abs_real_inner_le_norm _ _
+      _ ≤ ρ' * (C * ‖a‖ * ‖b‖) := mul_le_mul hzρ' (hC z hzb a b) (norm_nonneg _) hρ'
+      _ = ρ' * C * ‖a‖ * ‖b‖ := by ring
+  set β := inner ℝ z v / ‖z‖ ^ 2
+  set t := v - β • z
+  have hzself : inner ℝ z z = ‖z‖ ^ 2 := real_inner_self_eq_norm_sq z
+  have ht : inner ℝ z t = 0 := by
+    simp only [t, inner_sub_right, inner_smul_right, hzself, β]; field_simp; ring
+  have hvt : v = t + β • z := by simp [t]
+  have hnorm : ‖v‖ ^ 2 = ‖t‖ ^ 2 + β ^ 2 * ‖z‖ ^ 2 := by
+    rw [hvt, ← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq,
+      ← real_inner_self_eq_norm_sq]
+    simp only [inner_add_left, inner_add_right, inner_smul_left, inner_smul_right,
+      real_inner_comm t z, ht, RCLike.conj_to_real, hzself]
+    have ht' : inner ℝ t z = 0 := by rw [real_inner_comm]; exact ht
+    rw [ht']; ring
+  have hexp : inner ℝ z (chrBil G z v v) = inner ℝ z (chrBil G z t t) +
+      β * (inner ℝ z (chrBil G z t z) + inner ℝ z (chrBil G z z t)) +
+      β ^ 2 * inner ℝ z (chrBil G z z z) := by
+    rw [hvt]
+    simp only [map_add, map_smul, ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply,
+      inner_add_right, inner_smul_right]
+    ring
+  have hsf : sphereForm G z v = (‖t‖ ^ 2 - inner ℝ z (chrBil G z t t)) + β ^ 2 * ‖z‖ ^ 2 -
+      β * (inner ℝ z (chrBil G z t z) + inner ℝ z (chrBil G z z t)) -
+      β ^ 2 * inner ℝ z (chrBil G z z z) := by
+    simp only [sphereForm]; rw [hexp, hnorm]; ring
+  have htf : κ * ‖t‖ ^ 2 ≤ ‖t‖ ^ 2 - inner ℝ z (chrBil G z t t) := htan z hz t ht
+  have hY : |β * (inner ℝ z (chrBil G z t z) + inner ℝ z (chrBil G z z t))| ≤
+      2 * ρ' * C * ‖t‖ * (|β| * ‖z‖) := by
+    rw [abs_mul]
+    have h1 := hI t z
+    have h2 := hI z t
+    have : |inner ℝ z (chrBil G z t z) + inner ℝ z (chrBil G z z t)| ≤
+        2 * ρ' * C * ‖t‖ * ‖z‖ := by
+      calc _ ≤ |inner ℝ z (chrBil G z t z)| + |inner ℝ z (chrBil G z z t)| := abs_add_le _ _
+        _ ≤ _ := by linarith
+    calc |β| * |inner ℝ z (chrBil G z t z) + inner ℝ z (chrBil G z z t)|
+        ≤ |β| * (2 * ρ' * C * ‖t‖ * ‖z‖) := mul_le_mul_of_nonneg_left this (abs_nonneg _)
+      _ = _ := by ring
+  have hZ : β ^ 2 * inner ℝ z (chrBil G z z z) ≤ ρ' * C * (|β| * ‖z‖) ^ 2 := by
+    have h := hI z z
+    have : inner ℝ z (chrBil G z z z) ≤ ρ' * C * ‖z‖ * ‖z‖ := (le_abs_self _).trans h
+    calc β ^ 2 * inner ℝ z (chrBil G z z z) ≤ β ^ 2 * (ρ' * C * ‖z‖ * ‖z‖) :=
+          mul_le_mul_of_nonneg_left this (sq_nonneg _)
+      _ = _ := by rw [mul_pow, sq_abs]; ring
+  set b := |β| * ‖z‖
+  have hb2 : b ^ 2 = β ^ 2 * ‖z‖ ^ 2 := by simp only [b]; rw [mul_pow, sq_abs]
+  -- AM-GM on the cross term
+  have hamgm : 2 * ρ' * C * ‖t‖ * b ≤ κ / 2 * ‖t‖ ^ 2 + 2 * ρ' ^ 2 * C ^ 2 / κ * b ^ 2 := by
+    have : 0 ≤ (κ / 2) * (‖t‖ - 2 * ρ' * C / κ * b) ^ 2 := by positivity
+    have e : (κ / 2) * (‖t‖ - 2 * ρ' * C / κ * b) ^ 2 =
+        κ / 2 * ‖t‖ ^ 2 + 2 * ρ' ^ 2 * C ^ 2 / κ * b ^ 2 - 2 * ρ' * C * ‖t‖ * b := by
+      field_simp; ring
+    linarith
+  have hmain : κ / 2 * ‖v‖ ^ 2 - D * b ^ 2 ≤ sphereForm G z v := by
+    rw [hsf, hnorm, ← hb2]
+    have := le_abs_self (β * (inner ℝ z (chrBil G z t z) + inner ℝ z (chrBil G z z t)))
+    simp only [D]
+    linarith [htf, hY, hZ, hamgm, sq_nonneg b]
+  -- `b² = ⟪z,v⟫² / ‖z‖² ≤ ⟪z,v⟫² / τlo²`
+  have hbz : b ^ 2 = inner ℝ z v ^ 2 / ‖z‖ ^ 2 := by
+    rw [hb2]; simp only [β]; field_simp
+  have hτz : τlo ^ 2 ≤ ‖z‖ ^ 2 := by nlinarith
+  have hbτ : D * b ^ 2 ≤ D / τlo ^ 2 * inner ℝ z v ^ 2 := by
+    rw [hbz]
+    have h' : inner ℝ z v ^ 2 / ‖z‖ ^ 2 ≤ inner ℝ z v ^ 2 / τlo ^ 2 :=
+      div_le_div_of_nonneg_left (sq_nonneg _) (by positivity) hτz
+    calc D * (inner ℝ z v ^ 2 / ‖z‖ ^ 2) ≤ D * (inner ℝ z v ^ 2 / τlo ^ 2) :=
+          mul_le_mul_of_nonneg_left h' hD
+      _ = D / τlo ^ 2 * inner ℝ z v ^ 2 := by ring
+  linarith
+
+/-- **The convex extension, full-vector form** (the interface agreed with the chord-window
+exit lemma): as `exists_convex_extension`, with the convexity also stated for every vector on
+`τlo ≤ ‖z‖ ≤ R + 1`. -/
+theorem exists_convex_extension_full {g : Form3D} {R₀ ε c τlo : ℝ} (hτ : 0 < τlo)
+    (hR : τlo ≤ R₀) (hε : 0 < ε) (hc : 0 < c) (hsym : ∀ x u w, g x u w = g x w u)
+    (hg : MetricNearShell g 0 (R₀ + 3 * ε) c 4) (hconv : SpheresConvexOn g τlo (R₀ + ε)) :
+    ∃ R > R₀ + 3 * ε, ∃ G : Form3D, ThinCapDefs3D.SmoothMetric G ∧ ContDiff ℝ 4 G ∧
+      (∀ z : E3, ‖z‖ < R₀ + ε / 2 → G z = g z) ∧ (∀ z : E3, R - 1 ≤ ‖z‖ → G z = euclid3D z) ∧
+      SpheresConvexFrom G τlo ∧
+      (∃ κ > 0, ∀ z : E3, τlo ≤ ‖z‖ → ∀ v : E3, inner ℝ z v = 0 →
+        κ * ‖v‖ ^ 2 ≤ sphereForm G z v) ∧
+      ∃ κ > 0, ∃ C₁ ≥ 0, ∀ z : E3, τlo ≤ ‖z‖ → ‖z‖ ≤ R + 1 → ∀ v : E3,
+        κ * ‖v‖ ^ 2 - C₁ * inner ℝ z v ^ 2 ≤ sphereForm G z v := by
+  obtain ⟨R, hR', G, hGS, hG4, hin, hout, hcv, κ, hκ, htan⟩ :=
+    exists_convex_extension hτ hR hε hc hsym hg hconv
+  exact ⟨R, hR', G, hGS, hG4, hin, hout, hcv, ⟨κ, hκ, htan⟩,
+    sphereForm_full_of_tangent (ρ := R + 1) hGS hτ hκ htan⟩
+
 end MathlibExt.Analysis.Scattering.ShellConvexExtensionBuild3D
