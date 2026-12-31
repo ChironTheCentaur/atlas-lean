@@ -143,7 +143,8 @@ end MathlibExtTest.Analysis.Scattering.ThinCapConnW3D
 #guard_msgs (whitespace := lax) in
 #print axioms isUnit_of_mul_eq_one
 
-/-- info: 'MathlibExt.Analysis.Scattering.ThinCapConnW3D.exists_lipschitz_connField' depends on axioms:
+/-- info: 'MathlibExt.Analysis.Scattering.ThinCapConnW3D.exists_lipschitz_connField' depends on
+axioms:
 [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms exists_lipschitz_connField
