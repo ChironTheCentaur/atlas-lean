@@ -88,4 +88,14 @@ info: 'MathlibExt.Analysis.Scattering.NormalTangentialFreeze3D.symTT_needs_sqrt2
 -/
 #guard_msgs (whitespace := lax) in #print axioms symTT_needs_sqrt2
 
+/--
+info: 'MathlibExt.Analysis.Scattering.NormalTangentialFreeze3D.integrable_conv_ae' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms integrable_conv_ae
+
+/--
+info: 'MathlibExt.Analysis.Scattering.NormalTangentialFreeze3D.absorb_bound_D0'' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms absorb_bound_D0'
+
 end MathlibExtTest.Analysis.Scattering.NormalTangentialFreeze3D

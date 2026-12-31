@@ -31,6 +31,8 @@ side once the coefficients are small in the Wiener-type norm `M(k) = ∫ |k| ⟨
   `a(ν)(k ⋆ U)(ν) = (k ⋆ aU)(ν) + (ak ⋆ U)(ν)` with `a(ν) = 2πν₀`.
 * `absorb_bound_D0`: the `D₀` level, `‖ξ_F D₀V‖²₋₁ ≤ 288 (‖D₀R‖²₋₁ + 192 (M(ak_T)² +
   M(ak_x)²/4) ‖R‖²₋₁)`, so `‖D₀²V‖²₋₁` is controlled too.
+* `integrable_conv_ae`, `absorb_bound_D0'` (review S4): the Leibniz integrability hypotheses of
+  `absorb_bound_D0` follow from `M(k) < ∞` and the a priori finiteness (Schur for `∫⁻ |k||U|`).
 * `uTT_true_bound` (**W6c-3b**): one component of `u_TT = u^s + i sym(η ⊗ V_T) + k₁ ⋆ W₁ + k₂ ⋆ W₂`
   satisfies `‖u‖²₋₂ ≤ 4 (‖u^s‖²₋₂ + ∫⟨ζ⟩⁻²|V_T|² + 2M(k₁)²‖W₁‖²₋₁ + 2M(k₂)²‖W₂‖²₋₁)`;
   `uTT_true_bound_of_absorb` combines it with `absorb_bound`.
@@ -375,6 +377,134 @@ theorem absorb_bound_D0 {F : ℝ} (hF : 1 ≤ F) {β : ℂ} (hβ : ‖β‖ ≤ 
             48 * cM (dV kx) ^ 2 * nrm F (-1) R := by
           rw [eq_comm, ENNReal.eq_div_iff (by norm_num) (by norm_num)]; ring
         rw [e]; ring
+
+/-! ## 4b. The Leibniz integrability hypotheses are automatic (review S4) -/
+
+/-- `conv_sobolev_le` with the absolute convolution `∫⁻ |k(z)| |U(ν − z)|` (lower integral) on the
+left; the same Schur proof. -/
+lemma absconv_sobolev_le {F : ℝ} (hF : 1 ≤ F) {k U : E3 → ℂ} (hk : Measurable k)
+    (hU : Measurable U) :
+    ∫⁻ ν, ENNReal.ofReal (sobWt F (-1) ν) * (∫⁻ z, ‖k z‖ₑ * ‖U (ν - z)‖ₑ) ^ 2 ≤
+      2 * cM k ^ 2 * nrm F (-1) U := by
+  set s : ℤ := -1
+  set W : E3 → ℝ≥0∞ := fun ν => ENNReal.ofReal (sobWt F s ν)
+  set M := ∫⁻ z, ‖k z‖ₑ * aw s z
+  have hW : Measurable W := ENNReal.measurable_ofReal.comp
+    (NegSobMultiplier3D.measurable_sobWt F s)
+  have hke : Measurable fun z => ‖k z‖ₑ := hk.eNorm
+  have hUe : Measurable fun z => ‖U z‖ₑ := hU.eNorm
+  have hP : ∀ ν z, W ν ≤ 2 ^ s.natAbs * (aw s z * aw s z) * W (ν - z) := fun ν z => by
+    simp only [W, NegSobMultiplier3D.aw_sq]
+    have := FrozenHodgeGrad3D.zetaSq_pos one_pos z
+    have h2 : (2 : ℝ≥0∞) ^ s.natAbs = ENNReal.ofReal ((2 : ℝ) ^ s.natAbs) := by
+      rw [ENNReal.ofReal_pow (by norm_num)]; simp
+    rw [h2, ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+    exact ENNReal.ofReal_le_ofReal (NegSobMultiplier3D.peetre_zpow hF s ν z)
+  have hpt : ∀ ν, W ν * (∫⁻ z, ‖k z‖ₑ * ‖U (ν - z)‖ₑ) ^ 2 ≤
+      2 ^ s.natAbs * M * ∫⁻ z, ‖k z‖ₑ * aw s z * (W (ν - z) * ‖U (ν - z)‖ₑ ^ 2) := fun ν => by
+    have hUs : Measurable fun z => ‖U (ν - z)‖ₑ := hUe.comp (measurable_const.sub measurable_id)
+    have h2 := NegSobMultiplier3D.lintegral_mul_sq_le hke hUs (measurable_aw s)
+      (NegSobMultiplier3D.aw_ne_zero s) (NegSobMultiplier3D.aw_ne_top s)
+    calc W ν * (∫⁻ z, ‖k z‖ₑ * ‖U (ν - z)‖ₑ) ^ 2
+        ≤ W ν * (M * ∫⁻ z, ‖k z‖ₑ * (aw s z)⁻¹ * ‖U (ν - z)‖ₑ ^ 2) := by gcongr
+      _ = M * ∫⁻ z, W ν * (‖k z‖ₑ * (aw s z)⁻¹ * ‖U (ν - z)‖ₑ ^ 2) := by
+          rw [lintegral_const_mul' (W ν) _ ENNReal.ofReal_ne_top]; ring
+      _ ≤ M * ∫⁻ z, 2 ^ s.natAbs * (‖k z‖ₑ * aw s z * (W (ν - z) * ‖U (ν - z)‖ₑ ^ 2)) := by
+          refine mul_le_mul_right (lintegral_mono fun z => ?_) M
+          have hinv : (aw s z * aw s z) * (aw s z)⁻¹ = aw s z := by
+            rw [mul_assoc, ENNReal.mul_inv_cancel (NegSobMultiplier3D.aw_ne_zero s z)
+              (NegSobMultiplier3D.aw_ne_top s z), mul_one]
+          calc W ν * (‖k z‖ₑ * (aw s z)⁻¹ * ‖U (ν - z)‖ₑ ^ 2)
+              ≤ 2 ^ s.natAbs * (aw s z * aw s z) * W (ν - z) *
+                  (‖k z‖ₑ * (aw s z)⁻¹ * ‖U (ν - z)‖ₑ ^ 2) := by gcongr; exact hP ν z
+            _ = 2 ^ s.natAbs * (‖k z‖ₑ * ((aw s z * aw s z) * (aw s z)⁻¹) *
+                  (W (ν - z) * ‖U (ν - z)‖ₑ ^ 2)) := by ring
+            _ = _ := by rw [hinv]
+      _ = 2 ^ s.natAbs * M * ∫⁻ z, ‖k z‖ₑ * aw s z * (W (ν - z) * ‖U (ν - z)‖ₑ ^ 2) := by
+          rw [lintegral_const_mul' _ _ (by simp)]; ring
+  have hmeas : Measurable (Function.uncurry fun ν z =>
+      ‖k z‖ₑ * aw s z * (W (ν - z) * ‖U (ν - z)‖ₑ ^ 2)) := by
+    have hs : Measurable fun p : E3 × E3 => p.1 - p.2 := measurable_fst.sub measurable_snd
+    exact ((hke.comp measurable_snd).mul ((measurable_aw s).comp measurable_snd)).mul
+      ((hW.comp hs).mul ((hUe.comp hs).pow_const 2))
+  calc ∫⁻ ν, W ν * (∫⁻ z, ‖k z‖ₑ * ‖U (ν - z)‖ₑ) ^ 2
+      ≤ ∫⁻ ν, 2 ^ s.natAbs * M *
+          ∫⁻ z, ‖k z‖ₑ * aw s z * (W (ν - z) * ‖U (ν - z)‖ₑ ^ 2) := lintegral_mono hpt
+    _ = 2 ^ s.natAbs * M *
+          ∫⁻ z, ∫⁻ ν, ‖k z‖ₑ * aw s z * (W (ν - z) * ‖U (ν - z)‖ₑ ^ 2) := by
+        rw [lintegral_const_mul (2 ^ s.natAbs * M)
+          (f := fun ν => ∫⁻ z, ‖k z‖ₑ * aw s z * (W (ν - z) * ‖U (ν - z)‖ₑ ^ 2))
+          (by exact hmeas.lintegral_prod_right'), lintegral_lintegral_swap hmeas.aemeasurable]
+    _ = 2 ^ s.natAbs * M * ∫⁻ z, ‖k z‖ₑ * aw s z * ∫⁻ ν, W ν * ‖U ν‖ₑ ^ 2 := by
+        congr 1; refine lintegral_congr fun z => ?_
+        rw [lintegral_const_mul' _ _ (ENNReal.mul_ne_top eNorm_ne_top
+          (NegSobMultiplier3D.aw_ne_top s z)),
+          lintegral_sub_right_eq_self (fun ν => W ν * ‖U ν‖ₑ ^ 2) z]
+    _ = 2 * cM k ^ 2 * nrm F (-1) U := by
+        rw [lintegral_mul_const (f := fun z => ‖k z‖ₑ * aw s z) _ (hke.mul (measurable_aw s))]
+        simp only [s, cM, nrm, W, M]; norm_num; ring
+
+/-- **Review S4.** If `M(k) < ∞` and `‖U‖²₋₁ < ∞` (`1 ≤ F`), then `z ↦ k(z) U(ν − z)` is
+integrable for a.e. `ν`. -/
+theorem integrable_conv_ae {F : ℝ} (hF : 1 ≤ F) {k U : E3 → ℂ} (hk : Measurable k)
+    (hU : Measurable U) (hM : cM k ≠ ∞) (hN : nrm F (-1) U ≠ ∞) :
+    ∀ᵐ ν, Integrable fun z => k z * U (ν - z) := by
+  have hF0 : 0 < F := by linarith
+  set G : E3 → ℝ≥0∞ := fun ν => ∫⁻ z, ‖k z‖ₑ * ‖U (ν - z)‖ₑ
+  have hmeas : Measurable (Function.uncurry fun ν z => ‖k z‖ₑ * ‖U (ν - z)‖ₑ) :=
+    (hk.eNorm.comp measurable_snd).mul (hU.eNorm.comp (measurable_fst.sub measurable_snd))
+  have hG : Measurable G := hmeas.lintegral_prod_right'
+  have hW : Measurable fun ν => ENNReal.ofReal (sobWt F (-1) ν) := ENNReal.measurable_ofReal.comp
+    (NegSobMultiplier3D.measurable_sobWt F (-1))
+  have hfin : ∫⁻ ν, ENNReal.ofReal (sobWt F (-1) ν) * G ν ^ 2 ≠ ∞ :=
+    ne_top_of_le_ne_top (ENNReal.mul_ne_top (ENNReal.mul_ne_top (by norm_num)
+      (ENNReal.pow_ne_top hM)) hN) (absconv_sobolev_le hF hk hU)
+  have hae := ae_lt_top (hW.mul (hG.pow_const 2)) hfin
+  filter_upwards [hae] with ν hν
+  simp only [Pi.mul_apply] at hν
+  have hw : ENNReal.ofReal (sobWt F (-1) ν) ≠ 0 := by
+    rw [ne_eq, ENNReal.ofReal_eq_zero, not_le]; exact NormalGaugeSpaces3D.sobWt_pos hF0 _ ν
+  have hG2 : G ν ^ 2 ≠ ∞ := by
+    intro h; rw [h, ENNReal.mul_top hw] at hν; exact lt_irrefl _ hν
+  have hGν : G ν ≠ ∞ := fun h => hG2 (by rw [h]; simp)
+  refine ⟨(hk.mul (hU.comp (measurable_const.sub measurable_id))).aestronglyMeasurable, ?_⟩
+  rw [HasFiniteIntegral]
+  simp_rw [eNorm_mul]
+  exact lt_top_iff_ne_top.2 hGν
+
+/-- **W6c-3a, `D₀` level, without `hI`**: the four Leibniz integrability hypotheses follow from
+`M(k_T), M(k_x), M(ak_T), M(ak_x) < ∞` and the two a priori finiteness hypotheses. -/
+theorem absorb_bound_D0' {F : ℝ} (hF : 1 ≤ F) {β : ℂ} (hβ : ‖β‖ ≤ F / 4) {kT kx V R : E3 → ℂ}
+    (hkT : Measurable kT) (hkx : Measurable kx) (hV : Measurable V) (hR : Measurable R)
+    (hS : SmallCoeffs F kT kx) (hfin : nrm F (-1) (xiV F V) ≠ ∞)
+    (hfin1 : nrm F (-1) (xiV F (dV V)) ≠ ∞)
+    (hMT : cM kT ≠ ∞) (hMx : cM kx ≠ ∞) (hMT1 : cM (dV kT) ≠ ∞) (hMx1 : cM (dV kx) ≠ ∞)
+    (heq : ∀ᵐ ν, ((1 / 2 : ℂ) * symXiF F ν + β) * V ν =
+      R ν - conv kT V ν - (1 / 2 : ℂ) * conv kx (xiV F V) ν) :
+    nrm F (-1) (xiV F (dV V)) ≤
+      288 * (nrm F (-1) (dV R) + (192 * cM (dV kT) ^ 2 + 48 * cM (dV kx) ^ 2) * nrm F (-1) R) := by
+  have hxV := measurable_xiV F hV
+  have hdV := measurable_dV hV
+  have hsplit := nrm_xiV_eq F V hV
+  have hnV : nrm F (-1) V ≠ ∞ := by
+    have h1 : nrm F (-1) V ≤ nrm F (-1) (xiV F V) := by
+      have h := nrm_F_le F V
+      have h1F : (1 : ℝ≥0∞) ≤ ENNReal.ofReal (F ^ 2) := by
+        rw [← ENNReal.ofReal_one]; exact ENNReal.ofReal_le_ofReal (by nlinarith)
+      calc nrm F (-1) V = 1 * nrm F (-1) V := (one_mul _).symm
+        _ ≤ ENNReal.ofReal (F ^ 2) * nrm F (-1) V := by gcongr
+        _ ≤ _ := h
+    exact ne_top_of_le_ne_top hfin h1
+  have hndV : nrm F (-1) (dV V) ≠ ∞ := by
+    refine ne_top_of_le_ne_top hfin ?_
+    rw [hsplit]; exact le_add_self
+  have hndxV : nrm F (-1) (dV (xiV F V)) ≠ ∞ := by rw [← xiV_dV]; exact hfin1
+  have i1 := integrable_conv_ae hF hkT hdV hMT hndV
+  have i2 := integrable_conv_ae hF (measurable_dV hkT) hV hMT1 hnV
+  have i3 := integrable_conv_ae hF hkx (measurable_dV hxV) hMx hndxV
+  have i4 := integrable_conv_ae hF (measurable_dV hkx) hxV hMx1 hfin
+  exact absorb_bound_D0 hF hβ hkT hkx hV hR hS hfin hfin1
+    (by filter_upwards [i1, i2, i3, i4] with ν a b c d using ⟨a, b, c, d⟩) heq
 
 /-! ## 5. Controls on the absorption step -/
 
