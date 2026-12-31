@@ -14,7 +14,8 @@ Proves **arbitrary-amplitude (non-near-flat) 3D curved-metric local outer-shell 
 rigidity** above an arbitrary unprobed interior core `Metric.closedBall 0 r₀` (`0 < r₀ < R`)
 on any `C²` simple Herglotz radial ball `(B_R, g₀ = n(‖x‖)² |dx|²) ⊂ ℝ³`:
 
-Using ONLY short length-minimizing geodesics `c` staying strictly inside the outer shell
+Using ONLY short length-minimizing geodesics `c` between two points of `Metric.sphere 0 R`
+(boundary data) staying strictly inside the outer shell
 `{r₀ < ‖x‖ ≤ R}` (equivalently `∀ t ∈ Icc 0 1, r₀ < ‖c.γ t‖` — ZERO rays entering the interior
 core `Metric.closedBall 0 r₀`!):
 
@@ -2990,7 +2991,8 @@ private lemma outerShell_sym2Tensor_integrable {n : ℝ → ℝ} {R r₀ : ℝ}
 (local linearized boundary rigidity above an unprobed interior core `B_{r₀}`):**
 for any `0 < r₀ < R`, any `C²` simple Herglotz radial index `n` on `[0, R]` (arbitrary amplitude!),
 and any `C²` symmetric 2-tensor `h` on `Metric.closedBall 0 R`, if `I₂ h(c) = 0` along every
-minimizing `C¹` curve `c` staying strictly outside `Metric.closedBall 0 r₀`, then `h = L_v g₀`
+minimizing `C¹` curve `c` between two points of `Metric.sphere 0 R` staying strictly outside
+`Metric.closedBall 0 r₀`, then `h = L_v g₀`
 on the ENTIRE closed outer shell `Metric.closedBall 0 R \ Metric.ball 0 r₀` for the explicit
 `C¹` radial-gauge vector field `v` vanishing on `Metric.sphere 0 R`! -/
 theorem curved_herglotz_outerShell_sym2Tensor_xray_rigidity_3D {n : ℝ → ℝ} {R r₀ : ℝ}
@@ -3003,10 +3005,12 @@ theorem curved_herglotz_outerShell_sym2Tensor_xray_rigidity_3D {n : ℝ → ℝ}
       EuclideanSpace ℝ (Fin 3) →L[ℝ] ℝ}
     (hR : 0 < R) (hr₀0 : 0 < r₀) (hr₀R : r₀ < R)
     (hH : IsC2SimpleHerglotzRadial n R) (hh : IsC2Sym2TensorOnBall h Dh D2h R)
-    (hxray : ∀ (x y : EuclideanSpace ℝ (Fin 3)) (c : AdmissibleRadialCurve R x y),
-      radialLen n c.γ c.γ' = radialBdryDist n R x y →
-      (∀ t ∈ Icc (0 : ℝ) 1, r₀ < ‖c.γ t‖) →
-      sym2TensorXRayIntegral n h c.γ c.γ' = 0) :
+    (hxray : ∀ x ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
+      ∀ y ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
+      ∀ c : AdmissibleRadialCurve R x y,
+        radialLen n c.γ c.γ' = radialBdryDist n R x y →
+        (∀ t ∈ Icc (0 : ℝ) 1, r₀ < ‖c.γ t‖) →
+        sym2TensorXRayIntegral n h c.γ c.γ' = 0) :
     ∃ (n' : ℝ → ℝ)
       (v : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3))
       (Dv : EuclideanSpace ℝ (Fin 3) →
@@ -3104,8 +3108,19 @@ theorem curved_herglotz_outerShell_sym2Tensor_xray_rigidity_3D {n : ℝ → ℝ}
           obtain ⟨hu₁, hu₂, hu₁₂⟩ := orthonormal_rot_frame he₁ he₂ he₁₂ φ₀
           obtain ⟨c, hmin, hrp_le, -, hgauge_c, hrad_eval⟩ :=
             exists_minimizing_clairaut_sym2Tensor hR hn_c hρd hρ'c hρ'pos hanti hp hπ hu₁ hu₂ hu₁₂
+          have hsph : ∀ a : ℝ, R • (Real.cos a • u₁ + Real.sin a • u₂) ∈
+              Metric.sphere (0 : E3) R := fun a => by
+            have hsq : ‖Real.cos a • u₁ + Real.sin a • u₂‖ ^ 2 = 1 := by
+              rw [norm_add_sq_real, norm_smul, norm_smul, inner_smul_left, inner_smul_right,
+                hu₁, hu₂, hu₁₂, Real.norm_eq_abs, Real.norm_eq_abs]
+              simp only [conj_trivial, mul_one, mul_zero, add_zero, sq_abs]
+              linarith [Real.sin_sq_add_cos_sq a]
+            have h1 : ‖Real.cos a • u₁ + Real.sin a • u₂‖ = 1 :=
+              (pow_left_inj₀ (norm_nonneg _) zero_le_one two_ne_zero).1 (by simpa using hsq)
+            rw [Metric.mem_sphere, dist_zero_right, norm_smul, Real.norm_of_nonneg hR.le, h1,
+              mul_one]
           have hIh : sym2TensorXRayIntegral n h c.γ c.γ' = 0 :=
-            hxray _ _ c hmin fun t ht => hr₀rp.trans_le (hrp_le t ht)
+            hxray _ (hsph _) _ (hsph _) c hmin fun t ht => hr₀rp.trans_le (hrp_le t ht)
           have hIL : sym2TensorXRayIntegral n (conformalLieDerivCLM n n' v Dv) c.γ c.γ' = 0 :=
             hgauge_c r₀ hr₀0 hr₀rp v Dv (hv_c.mono hshell_sub) (hDv_c.mono hshell_sub)
               (fun y hy => hv_d y (hopen_sub hy)) hv_bdry
@@ -3170,7 +3185,7 @@ for any `0 < r₀ < R`, any `C²` simple Herglotz radial index `n` on `[0, R]` (
 any `C²` symmetric 2-tensor `h`, and any `C¹` drift 1-form `A` on `Metric.closedBall 0 R`, if the
 nonlinear asymmetric Randers–Finsler length `ε ↦ randersLen n h A ε c.γ c.γ'` is stationary to
 first order at `ε = 0` (`HasDerivAt ... 0 0`) ONLY along directed length-minimizing `C¹` curves
-`c` staying strictly outside the unprobed core `Metric.closedBall 0 r₀`, then simultaneously on
+`c` between two points of `Metric.sphere 0 R` staying strictly outside the unprobed core `Metric.closedBall 0 r₀`, then simultaneously on
 the ENTIRE outer shell `Metric.closedBall 0 R \ Metric.ball 0 r₀`:
 1. `h = L_v g₀` on `Metric.closedBall 0 R \ Metric.ball 0 r₀` (`v ∈ C¹`, `v|_{S²_R} = 0`), AND
 2. `A = ∇φ` on `Metric.ball 0 R \ Metric.closedBall 0 r₀` (`φ ∈ C¹`, `φ|_{S²_R} = 0`, `curl A = 0`
@@ -3188,10 +3203,12 @@ theorem curved_herglotz_outerShell_nonlinear_randers_rigidity_3D {n : ℝ → �
     (hR : 0 < R) (hr₀0 : 0 < r₀) (hr₀R : r₀ < R)
     (hH : IsC2SimpleHerglotzRadial n R)
     (hh : IsC2Sym2TensorOnBall h Dh D2h R) (hA : IsC1VectorFieldOnBall A DA R)
-    (hstat : ∀ (x y : EuclideanSpace ℝ (Fin 3)) (c : AdmissibleRadialCurve R x y),
-      radialLen n c.γ c.γ' = radialBdryDist n R x y →
-      (∀ t ∈ Icc (0 : ℝ) 1, r₀ < ‖c.γ t‖) →
-      HasDerivAt (fun ε : ℝ => randersLen n h A ε c.γ c.γ') 0 0) :
+    (hstat : ∀ x ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
+      ∀ y ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
+      ∀ c : AdmissibleRadialCurve R x y,
+        radialLen n c.γ c.γ' = radialBdryDist n R x y →
+        (∀ t ∈ Icc (0 : ℝ) 1, r₀ < ‖c.γ t‖) →
+        HasDerivAt (fun ε : ℝ => randersLen n h A ε c.γ c.γ') 0 0) :
     (∃ (n' : ℝ → ℝ)
       (v : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3))
       (Dv : EuclideanSpace ℝ (Fin 3) →
@@ -3211,24 +3228,28 @@ theorem curved_herglotz_outerShell_nonlinear_randers_rigidity_3D {n : ℝ → �
         HasFDerivAt φ (innerSL ℝ (A x)) x)) ∧
       (∀ x ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) R \ Metric.ball 0 r₀,
         ∀ w₁ w₂ : EuclideanSpace ℝ (Fin 3), inner ℝ (DA x w₁) w₂ = inner ℝ (DA x w₂) w₁)) := by
-  have hdecouple : ∀ (x y : EuclideanSpace ℝ (Fin 3)) (c : AdmissibleRadialCurve R x y),
-      radialLen n c.γ c.γ' = radialBdryDist n R x y →
-      (∀ t ∈ Icc (0 : ℝ) 1, r₀ < ‖c.γ t‖) →
-      sym2TensorXRayIntegral n h c.γ c.γ' = 0 ∧ oneFormXRayIntegral A c.γ c.γ' = 0 := by
-    intro x y c hmin hAvoid
+  have hdecouple : ∀ x ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
+        ∀ y ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
+        ∀ c : AdmissibleRadialCurve R x y,
+        radialLen n c.γ c.γ' = radialBdryDist n R x y →
+        (∀ t ∈ Icc (0 : ℝ) 1, r₀ < ‖c.γ t‖) →
+        sym2TensorXRayIntegral n h c.γ c.γ' = 0 ∧ oneFormXRayIntegral A c.γ c.γ' = 0 := by
+    intro x hx y hy c hmin hAvoid
     have hfwd : sym2TensorXRayIntegral n h c.γ c.γ' + oneFormXRayIntegral A c.γ c.γ' = 0 :=
-      (hasDerivAt_randersLen_zero hR hH hh.cont_h hA.cont_A c).unique (hstat x y c hmin hAvoid)
+      (hasDerivAt_randersLen_zero hR hH hh.cont_h hA.cont_A c).unique
+        (hstat x hx y hy c hmin hAvoid)
     have hrev : sym2TensorXRayIntegral n h c.γ c.γ' - oneFormXRayIntegral A c.γ c.γ' = 0 := by
       have h1 := (hasDerivAt_randersLen_zero hR hH hh.cont_h hA.cont_A (reverseCurve c)).unique
-        (hstat y x (reverseCurve c) (isMinimizing_reverse hmin) (reverseCurve_outerShell hAvoid))
+        (hstat y hy x hx (reverseCurve c) (isMinimizing_reverse hmin)
+          (reverseCurve_outerShell hAvoid))
       dsimp only [randersLinearizedXRay] at h1
       rw [sym2TensorXRayIntegral_reverse, oneFormXRayIntegral_reverse] at h1
       linarith
     exact ⟨by linarith, by linarith⟩
   exact ⟨curved_herglotz_outerShell_sym2Tensor_xray_rigidity_3D hR hr₀0 hr₀R hH hh
-      fun x y c hmin hAvoid => (hdecouple x y c hmin hAvoid).1,
+      fun x hx y hy c hmin hAvoid => (hdecouple x hx y hy c hmin hAvoid).1,
     curved_herglotz_outerShell_oneForm_xray_rigidity_3D hR hr₀0 hr₀R hH hA
-      fun x _ y _ c hmin hAvoid => (hdecouple x y c hmin hAvoid).2⟩
+      fun x hx y hy c hmin hAvoid => (hdecouple x hx y hy c hmin hAvoid).2⟩
 
 /-! ## Section 5: Exact Interior-Cloaking Sharpness Converse & Strongly Curved Witness -/
 
@@ -3282,9 +3303,9 @@ theorem outerShell_interior_cloaking_converse {n : ℝ → ℝ} {R r₀ : ℝ} {
 
 /-- **Concrete strongly curved 3D outer-shell witness (`n(r) = 1 + 10 r²`):**
 on ANY outer shell `{r₀ ≤ ‖x‖ ≤ R} ⊂ ℝ³` (`0 < r₀ < R`, arbitrary amplitude!), stationary
-nonlinear asymmetric Randers–Finsler lengths along minimizing curves strictly avoiding the core
-`Metric.closedBall 0 r₀` simultaneously recover BOTH `h = L_v g₀` (`v|_{S²_R} = 0`) AND
-`A = ∇φ` (`φ|_{S²_R} = 0`, `curl A = 0`) on the outer shell `closedBall 0 R \ ball 0 r₀`. -/
+nonlinear asymmetric Randers–Finsler lengths along minimizing curves between boundary points
+strictly avoiding the core `Metric.closedBall 0 r₀` simultaneously recover BOTH `h = L_v g₀`
+(`v|_{S²_R} = 0`) AND `A = ∇φ` (`φ|_{S²_R} = 0`, `curl A = 0`) on the outer shell `closedBall 0 R \ ball 0 r₀`. -/
 theorem quadIndex_outerShell_nonlinear_randers_rigidity_3D_example {R r₀ : ℝ}
     {h : EuclideanSpace ℝ (Fin 3) →
       EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3) →L[ℝ] ℝ}
@@ -3297,10 +3318,12 @@ theorem quadIndex_outerShell_nonlinear_randers_rigidity_3D_example {R r₀ : ℝ
     {DA : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3)}
     (hR : 0 < R) (hr₀0 : 0 < r₀) (hr₀R : r₀ < R)
     (hh : IsC2Sym2TensorOnBall h Dh D2h R) (hA : IsC1VectorFieldOnBall A DA R)
-    (hstat : ∀ (x y : EuclideanSpace ℝ (Fin 3)) (c : AdmissibleRadialCurve R x y),
-      radialLen (quadIndex 1 10) c.γ c.γ' = radialBdryDist (quadIndex 1 10) R x y →
-      (∀ t ∈ Icc (0 : ℝ) 1, r₀ < ‖c.γ t‖) →
-      HasDerivAt (fun ε : ℝ => randersLen (quadIndex 1 10) h A ε c.γ c.γ') 0 0) :
+    (hstat : ∀ x ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
+      ∀ y ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
+      ∀ c : AdmissibleRadialCurve R x y,
+        radialLen (quadIndex 1 10) c.γ c.γ' = radialBdryDist (quadIndex 1 10) R x y →
+        (∀ t ∈ Icc (0 : ℝ) 1, r₀ < ‖c.γ t‖) →
+        HasDerivAt (fun ε : ℝ => randersLen (quadIndex 1 10) h A ε c.γ c.γ') 0 0) :
     (∃ (n' : ℝ → ℝ)
       (v : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3))
       (Dv : EuclideanSpace ℝ (Fin 3) →

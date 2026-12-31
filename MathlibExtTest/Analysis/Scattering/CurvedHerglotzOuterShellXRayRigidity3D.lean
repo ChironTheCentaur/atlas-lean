@@ -94,10 +94,12 @@ example
     {A : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3)}
     {DA : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3)}
     (hh : IsC2Sym2TensorOnBall h Dh D2h 1) (hA : IsC1VectorFieldOnBall A DA 1)
-    (hstat : ∀ (x y : EuclideanSpace ℝ (Fin 3)) (c : AdmissibleRadialCurve 1 x y),
-      radialLen (quadIndex 1 10) c.γ c.γ' = radialBdryDist (quadIndex 1 10) 1 x y →
-      (∀ t ∈ Icc (0 : ℝ) 1, (1 / 2 : ℝ) < ‖c.γ t‖) →
-      HasDerivAt (fun ε : ℝ => randersLen (quadIndex 1 10) h A ε c.γ c.γ') 0 0) :
+    (hstat : ∀ x ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
+      ∀ y ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
+      ∀ c : AdmissibleRadialCurve 1 x y,
+        radialLen (quadIndex 1 10) c.γ c.γ' = radialBdryDist (quadIndex 1 10) 1 x y →
+        (∀ t ∈ Icc (0 : ℝ) 1, (1 / 2 : ℝ) < ‖c.γ t‖) →
+        HasDerivAt (fun ε : ℝ => randersLen (quadIndex 1 10) h A ε c.γ c.γ') 0 0) :
     (∃ (n' : ℝ → ℝ)
       (v : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3))
       (Dv : EuclideanSpace ℝ (Fin 3) →

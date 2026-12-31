@@ -36,7 +36,8 @@ Riemannian background `g₀` by a `C²` symmetric 2-tensor `h` and a `C¹` drift
    `curved_herglotz_nonlinear_randers_stationary_rigidity_3D`,
    `quadIndex_linearized_randers_rigidity_3D_example`): stationary first-order Randers–Finsler
    lengths (equivalently `I₂ h(c) + I₁ A(c) = 0`) along all minimizing curves in `(B_R, g₀)`
-   force `h = L_v g₀` on `Metric.closedBall 0 R \ {0}` (with `v ∈ C¹`, `v|_{S²_R} = 0`, and
+   between two points of `Metric.sphere 0 R` (boundary data only) force `h = L_v g₀` on
+   `Metric.closedBall 0 R \ {0}` (with `v` `C¹` away from the origin, `v|_{S²_R} = 0`, and
    continuous origin extension `v(x) → v₀`) AND `A = ∇φ` on `Metric.ball 0 R` (with `φ ∈ C¹`,
    `φ|_{S²_R} = 0`, and `curl A = 0`), instantiated on the strongly curved metric
    `n(r) = 1 + 10 r²` (`quadIndex 1 10`).
@@ -631,9 +632,11 @@ for any `C²` simple Herglotz radial index `n` on `B_R ⊂ ℝ³` (`g₀ = n(‖
 amplitude — NOT restricted to near-flat metrics!), any `C²` symmetric 2-tensor `h` on
 `Metric.closedBall 0 R`, and any `C¹` drift 1-form `A` on `Metric.closedBall 0 R`, if the
 linearized Randers–Finsler X-ray transform `I₂ h(c) + I₁ A(c) = 0` along every directed
-length-minimizing `C¹` curve `c` in `(B_R, g₀)`, then simultaneously:
-1. `h = L_v g₀` on `Metric.closedBall 0 R \ {0}` for a `C¹` potential vector field `v` vanishing
-   on `Metric.sphere 0 R` with continuous origin limit `v(x) → v₀` as `x → 0`, AND
+length-minimizing `C¹` curve `c` in `(B_R, g₀)` between two points of `Metric.sphere 0 R`, then
+simultaneously (s-injectivity of `I₂`, with a potential that is `C¹` away from the origin and
+continuous at it):
+1. `h = L_v g₀` on `Metric.closedBall 0 R \ {0}` for a potential vector field `v`, `C¹` on
+   `Metric.ball 0 R \ {0}`, vanishing on `Metric.sphere 0 R` with continuous origin limit `v(x) → v₀` as `x → 0`, AND
 2. `A = ∇φ` on `Metric.ball 0 R` for a `C¹` scalar potential `φ` continuous on
    `Metric.closedBall 0 R` vanishing on `Metric.sphere 0 R`, with `DA` symmetric (`curl A = 0`)
    everywhere on `Metric.closedBall 0 R`! -/
@@ -649,9 +652,11 @@ theorem curved_herglotz_linearized_randers_rigidity_3D {n : ℝ → ℝ} {R : �
     {DA : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3)}
     (hR : 0 < R) (hH : IsC2SimpleHerglotzRadial n R)
     (hh : IsC2Sym2TensorOnBall h Dh D2h R) (hA : IsC1VectorFieldOnBall A DA R)
-    (hxray : ∀ (x y : EuclideanSpace ℝ (Fin 3)) (c : AdmissibleRadialCurve R x y),
-      radialLen n c.γ c.γ' = radialBdryDist n R x y →
-      randersLinearizedXRay n h A c.γ c.γ' = 0) :
+    (hxray : ∀ x ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
+      ∀ y ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
+      ∀ c : AdmissibleRadialCurve R x y,
+        radialLen n c.γ c.γ' = radialBdryDist n R x y →
+        randersLinearizedXRay n h A c.γ c.γ' = 0) :
     (∃ (n' : ℝ → ℝ)
       (v : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3))
       (Dv : EuclideanSpace ℝ (Fin 3) →
@@ -672,27 +677,29 @@ theorem curved_herglotz_linearized_randers_rigidity_3D {n : ℝ → ℝ} {R : �
         HasFDerivAt φ (innerSL ℝ (A x)) x)) ∧
       (∀ x ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) R,
         ∀ w₁ w₂ : EuclideanSpace ℝ (Fin 3), inner ℝ (DA x w₁) w₂ = inner ℝ (DA x w₂) w₁)) := by
-  have hdecouple : ∀ (x y : EuclideanSpace ℝ (Fin 3)) (c : AdmissibleRadialCurve R x y),
-      radialLen n c.γ c.γ' = radialBdryDist n R x y →
-      sym2TensorXRayIntegral n h c.γ c.γ' = 0 ∧ oneFormXRayIntegral A c.γ c.γ' = 0 := by
-    intro x y c hmin
+  have hdecouple : ∀ x ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
+        ∀ y ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
+        ∀ c : AdmissibleRadialCurve R x y,
+        radialLen n c.γ c.γ' = radialBdryDist n R x y →
+        sym2TensorXRayIntegral n h c.γ c.γ' = 0 ∧ oneFormXRayIntegral A c.γ c.γ' = 0 := by
+    intro x hx y hy c hmin
     have hfwd : sym2TensorXRayIntegral n h c.γ c.γ' + oneFormXRayIntegral A c.γ c.γ' = 0 :=
-      hxray x y c hmin
+      hxray x hx y hy c hmin
     have hrev : sym2TensorXRayIntegral n h c.γ c.γ' - oneFormXRayIntegral A c.γ c.γ' = 0 := by
-      have h1 := hxray y x (reverseCurve c) (isMinimizing_reverse hmin)
+      have h1 := hxray y hy x hx (reverseCurve c) (isMinimizing_reverse hmin)
       dsimp only [randersLinearizedXRay] at h1
       rw [sym2TensorXRayIntegral_reverse, oneFormXRayIntegral_reverse] at h1
       linarith
     exact ⟨by linarith, by linarith⟩
-  exact ⟨curved_herglotz_sym2Tensor_xray_rigidity_3D hR hH hh fun x y c hmin =>
-      (hdecouple x y c hmin).1,
-    curved_herglotz_oneForm_xray_rigidity_3D hR hH hA fun x _ y _ c hmin =>
-      (hdecouple x y c hmin).2⟩
+  exact ⟨curved_herglotz_sym2Tensor_xray_rigidity_3D hR hH hh fun x hx y hy c hmin =>
+      (hdecouple x hx y hy c hmin).1,
+    curved_herglotz_oneForm_xray_rigidity_3D hR hH hA fun x hx y hy c hmin =>
+      (hdecouple x hx y hy c hmin).2⟩
 
 /-- **Nonlinear stationary-length Randers–Finsler rigidity (no curve-regularity side conditions):**
 if the nonlinear asymmetric Randers–Finsler length `ε ↦ randersLen n h A ε c.γ c.γ'` is
 stationary to first order at `ε = 0` (`HasDerivAt ... 0 0`) along every length-minimizing `C¹`
-curve `c` in `(B_R, g₀)`, then `(h, A) = (L_v g₀, ∇φ)` with boundary-vanishing potentials
+curve `c` in `(B_R, g₀)` between two points of `Metric.sphere 0 R`, then `(h, A) = (L_v g₀, ∇φ)` with boundary-vanishing potentials
 `v|_{S²_R} = 0`, `φ|_{S²_R} = 0`, continuous origin extension `v(x) → v₀`, and `curl A = 0`! -/
 theorem curved_herglotz_nonlinear_randers_stationary_rigidity_3D {n : ℝ → ℝ} {R : ℝ}
     {h : EuclideanSpace ℝ (Fin 3) →
@@ -706,9 +713,11 @@ theorem curved_herglotz_nonlinear_randers_stationary_rigidity_3D {n : ℝ → �
     {DA : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3)}
     (hR : 0 < R) (hH : IsC2SimpleHerglotzRadial n R)
     (hh : IsC2Sym2TensorOnBall h Dh D2h R) (hA : IsC1VectorFieldOnBall A DA R)
-    (hstat : ∀ (x y : EuclideanSpace ℝ (Fin 3)) (c : AdmissibleRadialCurve R x y),
-      radialLen n c.γ c.γ' = radialBdryDist n R x y →
-      HasDerivAt (fun ε : ℝ => randersLen n h A ε c.γ c.γ') 0 0) :
+    (hstat : ∀ x ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
+      ∀ y ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
+      ∀ c : AdmissibleRadialCurve R x y,
+        radialLen n c.γ c.γ' = radialBdryDist n R x y →
+        HasDerivAt (fun ε : ℝ => randersLen n h A ε c.γ c.γ') 0 0) :
     (∃ (n' : ℝ → ℝ)
       (v : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3))
       (Dv : EuclideanSpace ℝ (Fin 3) →
@@ -729,13 +738,14 @@ theorem curved_herglotz_nonlinear_randers_stationary_rigidity_3D {n : ℝ → �
         HasFDerivAt φ (innerSL ℝ (A x)) x)) ∧
       (∀ x ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) R,
         ∀ w₁ w₂ : EuclideanSpace ℝ (Fin 3), inner ℝ (DA x w₁) w₂ = inner ℝ (DA x w₂) w₁)) :=
-  curved_herglotz_linearized_randers_rigidity_3D hR hH hh hA fun x y c hmin =>
-    (hasDerivAt_randersLen_zero hR hH hh.cont_h hA.cont_A c).unique (hstat x y c hmin)
+  curved_herglotz_linearized_randers_rigidity_3D hR hH hh hA fun x hx y hy c hmin =>
+    (hasDerivAt_randersLen_zero hR hH hh.cont_h hA.cont_A c).unique (hstat x hx y hy c hmin)
 
 /-- **Concrete strongly curved 3D non-near-flat Randers–Finsler witness:**
 for `n(r) = quadIndex 1 10 r = 1 + 10 r²` on `B_R ⊂ ℝ³` (`R > 0`, arbitrary amplitude!), any `C²`
 metric perturbation `h` and `C¹` drift 1-form `A` whose nonlinear Randers–Finsler lengths are
-stationary to first order along all minimizing curves of `(B_R, (1 + 10 ‖x‖²)² |dx|²)` are a pure
+stationary to first order along all minimizing curves of `(B_R, (1 + 10 ‖x‖²)² |dx|²)` between
+boundary points are a pure
 gauge pair `(h, A) = (L_v g₀, ∇φ)` with `v|_{S²_R} = 0`, `φ|_{S²_R} = 0`, and `v(x) → v₀`. -/
 theorem quadIndex_linearized_randers_rigidity_3D_example {R : ℝ}
     {h : EuclideanSpace ℝ (Fin 3) →
@@ -748,9 +758,11 @@ theorem quadIndex_linearized_randers_rigidity_3D_example {R : ℝ}
     {A : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3)}
     {DA : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3)}
     (hR : 0 < R) (hh : IsC2Sym2TensorOnBall h Dh D2h R) (hA : IsC1VectorFieldOnBall A DA R)
-    (hstat : ∀ (x y : EuclideanSpace ℝ (Fin 3)) (c : AdmissibleRadialCurve R x y),
-      radialLen (quadIndex 1 10) c.γ c.γ' = radialBdryDist (quadIndex 1 10) R x y →
-      HasDerivAt (fun ε : ℝ => randersLen (quadIndex 1 10) h A ε c.γ c.γ') 0 0) :
+    (hstat : ∀ x ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
+      ∀ y ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
+      ∀ c : AdmissibleRadialCurve R x y,
+        radialLen (quadIndex 1 10) c.γ c.γ' = radialBdryDist (quadIndex 1 10) R x y →
+        HasDerivAt (fun ε : ℝ => randersLen (quadIndex 1 10) h A ε c.γ c.γ') 0 0) :
     (∃ (n' : ℝ → ℝ)
       (v : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3))
       (Dv : EuclideanSpace ℝ (Fin 3) →
