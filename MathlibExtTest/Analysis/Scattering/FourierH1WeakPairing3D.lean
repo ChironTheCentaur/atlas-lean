@@ -116,3 +116,9 @@ info: 'MathlibExt.Analysis.Scattering.FourierH1WeakPairing3D.exists_fourierH1Le_
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms exists_fourierH1Le_ne_zero
+
+/--
+info: 'MathlibExt.Analysis.Scattering.FourierH1WeakPairing3D.abs_integral_le_of_C1_of_smooth' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.FourierH1WeakPairing3D.abs_integral_le_of_C1_of_smooth

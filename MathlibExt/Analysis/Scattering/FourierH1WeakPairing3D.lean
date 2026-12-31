@@ -278,12 +278,13 @@ theorem fderiv_mollSeq_eq_zero (n : ℕ) {x : E3} (hx : x ∉ cthickening 1 (tsu
   by_contra h
   exact hx (tsupport_mollSeq_subset n (support_fderiv_subset ℝ h))
 
-/-- **`C¹` tests.** A weak bound against Schwartz tests gives the real pairing bound
-`|∫ f ∂ᵥφ| ≤ C √(∫ φ²)` for every `C¹` real `φ` with compact support: pass to the limit in the
-mollified tests `φ_n = ρ̃_n ⋆ φ` (dominated convergence on the compact `1`-thickening of
+/-- **`C¹` tests from smooth tests.** A pairing bound `|∫ f ∂ᵥϕ| ≤ C √(∫ ϕ²)` for smooth
+compactly supported real `ϕ` passes to every `C¹` real `φ` with compact support: pass to the limit
+in the mollified tests `φ_n = ρ̃_n ⋆ φ` (dominated convergence on the compact `1`-thickening of
 `tsupport φ`, where `f` is integrable). -/
-theorem abs_integral_le_of_C1 {f : E3 → ℝ} (hf : MemLp f 2) {v : E3} {C : ℝ}
-    (hW : ∀ ψ : 𝓢(E3, ℂ), ‖⟪(∂_{v} ψ).toLp 2, toL2C hf⟫‖ ≤ C * ‖ψ.toLp 2‖)
+theorem abs_integral_le_of_C1_of_smooth {f : E3 → ℝ} (hf : MemLp f 2) {v : E3} {C : ℝ}
+    (hS : ∀ ϕ : E3 → ℝ, HasCompactSupport ϕ → ContDiff ℝ ∞ ϕ →
+      |∫ x, f x * fderiv ℝ ϕ x v| ≤ C * √(∫ x, ϕ x ^ 2))
     (hφ : ContDiff ℝ 1 φ) (hc : HasCompactSupport φ) :
     |∫ x, f x * fderiv ℝ φ x v| ≤ C * √(∫ x, φ x ^ 2) := by
   set K := cthickening 1 (tsupport φ) with hKdef
@@ -358,7 +359,16 @@ theorem abs_integral_le_of_C1 {f : E3 → ℝ} (hf : MemLp f 2) {v : E3} {C : �
       · rw [indicator_of_notMem hx, mollSeq_eq_zero n hx]; simp
   refine le_of_tendsto_of_tendsto' (continuous_abs.tendsto _ |>.comp hL)
     ((hR.sqrt).const_mul C) fun n => ?_
-  exact abs_integral_le_of_smooth hf hW (hasCompactSupport_mollSeq hc n) (contDiff_mollSeq hφc n)
+  exact hS _ (hasCompactSupport_mollSeq hc n) (contDiff_mollSeq hφc n)
+
+/-- **`C¹` tests.** A weak bound against Schwartz tests gives the real pairing bound
+`|∫ f ∂ᵥφ| ≤ C √(∫ φ²)` for every `C¹` real `φ` with compact support. -/
+theorem abs_integral_le_of_C1 {f : E3 → ℝ} (hf : MemLp f 2) {v : E3} {C : ℝ}
+    (hW : ∀ ψ : 𝓢(E3, ℂ), ‖⟪(∂_{v} ψ).toLp 2, toL2C hf⟫‖ ≤ C * ‖ψ.toLp 2‖)
+    (hφ : ContDiff ℝ 1 φ) (hc : HasCompactSupport φ) :
+    |∫ x, f x * fderiv ℝ φ x v| ≤ C * √(∫ x, φ x ^ 2) :=
+  abs_integral_le_of_C1_of_smooth hf (fun _ hc' hs' => abs_integral_le_of_smooth hf hW hc' hs')
+    hφ hc
 
 /-! ### `H1Ball` -/
 
