@@ -73,6 +73,10 @@ theorem Φ_neg_Φ (t : ℝ) (m : M) : fl.Φ (-t) (fl.Φ t m) = m := by
 theorem Φ_Φ_neg (t : ℝ) (m : M) : fl.Φ t (fl.Φ (-t) m) = m := by
   rw [fl.Φ_add, neg_add_cancel, fl.Φ_zero]
 
+/-- The density never vanishes: an `InvariantFlow` with `ρ = 0` (where every map would preserve
+`μ = 0`) cannot be built. -/
+theorem ρ_ne_zero (m : M) : fl.ρ m ≠ 0 := (fl.ρ_pos m).ne'
+
 theorem measurable_Φ_apply (t : ℝ) : Measurable (fl.Φ t) :=
   fl.measurable_Φ.comp (measurable_const.prodMk measurable_id)
 
@@ -83,7 +87,8 @@ theorem lintegral_comp_div {w G : M → ENNReal} (hw : Measurable w) (hG : Measu
       ∫⁻ n, fl.ρ n * (w (fl.Φ (-t) n) / fl.ρ (fl.Φ (-t) n) * G n) := by
   set f : M → ENNReal := fun n => w (fl.Φ (-t) n) / fl.ρ (fl.Φ (-t) n) * G n with hf
   have hfm : Measurable f :=
-    ((hw.comp (fl.measurable_Φ_apply _)).div (fl.measurable_ρ.comp (fl.measurable_Φ_apply _))).mul hG
+    ((hw.comp (fl.measurable_Φ_apply _)).div
+      (fl.measurable_ρ.comp (fl.measurable_Φ_apply _))).mul hG
   have hc := lintegral_withDensity_eq_lintegral_mul (volume : Measure M) fl.measurable_ρ
     (hfm.comp (fl.measurable_Φ_apply t))
   have h1 : ∫⁻ m, w m * G (fl.Φ t m) = ∫⁻ m, f (fl.Φ t m) ∂fl.μ := by
