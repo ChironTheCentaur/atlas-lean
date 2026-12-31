@@ -1275,4 +1275,128 @@ theorem entry_form_eq (hM : LaunchBlockSmooth DΦ R x₁ ρJ) (hwm : Measurable 
 
 end Sheet
 
+/-! ## The normalized weight error on thin caps -/
+
+section Main
+
+theorem AmpBounds.mono {x₁ : E3} {ρ C C' a : ℝ} {J : E3 × E3 → ℝ} (hJ : AmpBounds x₁ ρ C a J)
+    (hC : C ≤ C') : AmpBounds x₁ ρ C' a J :=
+  ⟨hJ.smooth, fun p h1 h2 => (hJ.sub_le p h1 h2).trans
+    (mul_le_mul_of_nonneg_right hC (norm_nonneg _)),
+    fun p h1 h2 h3 => (hJ.deriv_le p h1 h2 h3).trans hC⟩
+
+theorem le_sum_sum {f : Fin 3 → Fin 3 → ℝ} (hf : ∀ i j, 0 ≤ f i j) (i j : Fin 3) :
+    f i j ≤ ∑ i, ∑ j, f i j :=
+  (Finset.single_le_sum (fun j _ => hf i j) (Finset.mem_univ j)).trans
+    (Finset.single_le_sum (fun i _ => Finset.sum_nonneg fun j _ => hf i j) (Finset.mem_univ i))
+
+theorem capFn_comp {x₁ : E3} {d ρ η m : ℝ} {w : E3 → E3} (hwm : Measurable w)
+    (hwb : ∀ z, ‖w z‖ ≤ m) (hw0 : ∀ z ∉ lensCap x₁ d ρ η, w z = 0) (i : Fin 3) :
+    CapFn x₁ d ρ η (fun z => w z i) :=
+  ⟨(EuclideanSpace.proj (𝕜 := ℝ) i).continuous.measurable.comp hwm,
+    ⟨m, fun z => by rw [← Real.norm_eq_abs]; exact (PiLp.norm_apply_le _ _).trans (hwb z)⟩,
+    fun z hz => by simp [hw0 z hz]⟩
+
+/-- **J2c: the normalized conformal weight error is small against the half norm.** Under the
+thin-cap `A4` and the launch smoothness `LaunchBlockSmooth` (which holds for #1579's flow when
+`f ∈ C⁴` and `R > r`), for every `A > 0` there is a cap radius below which, for all small `h`, the
+difference of the normalized vector cap forms is at most `A h³ ∑ᵢ N_h(wᵢ)`. -/
+theorem normalized_error_le (hA4 : A4Statement) {lam : ℝ} (hlam : 0 < lam)
+    {DΦ : E6 → ℝ → E6 →L[ℝ] E6} {R : ℝ} {x₁ : E3} {ρ ρJ d S : ℝ} {O : E3 ≃ₗᵢ[ℝ] E3}
+    {χ : ℝ → ℝ} (hM : LaunchBlockSmooth DΦ R x₁ ρJ) (hρJ : 0 < ρJ) (hρ : 0 < ρ) (hx : ‖x₁‖ = ρ)
+    (hd0 : 0 < d) (hd1 : d ≤ 1) (hO : O x₁ = ρ • EuclideanSpace.single 2 1)
+    (hχ : SlopeCut χ S) :
+    ∀ A > 0, ∃ ρ₀ > 0, ∀ η : ℝ, 0 < η → lensCap x₁ d ρ η ⊆ ball x₁ ρ₀ →
+      ∃ h₀ > 0, ∀ h ∈ Ioo 0 h₀, ∀ ρ₁ > 0, (∀ z ∈ lensCap x₁ d ρ η, ρ₁ ≤ O (z + d • x₁) 2) →
+        ∀ (w : E3 → E3) (m : ℝ), Measurable w → (∀ z, ‖w z‖ ≤ m) →
+          (∀ z ∉ lensCap x₁ d ρ η, w z = 0) →
+          |(h ^ 3)⁻¹ * (nVecCapForm DΦ R x₁ d ρ η (fun h => capWeight χ x₁ d h) h w -
+              nVecCapForm flatWeight R x₁ d ρ η (fun h => capWeight χ x₁ d h) h w)| ≤
+            A * ∑ i, capHalfNorm lam O x₁ d ((1 + d) * ρ - η) h (fun z => w z i) := by
+  obtain ⟨c, hc, H⟩ := hA4
+  obtain ⟨C, hC, hA1⟩ := a1 lam c hlam hc
+  have hp := fun i j => nAmp_ampBounds hM (s := 1) (by norm_num) i j
+  have hn := fun i j => nAmp_ampBounds hM (s := -1) (by norm_num) i j
+  choose Cp hCp0 hCp using hp
+  choose Cn hCn0 hCn using hn
+  set CJ := ∑ i, ∑ j, (Cp i j + Cn i j)
+  have hCJ0 : 0 ≤ CJ := Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ =>
+    add_nonneg (hCp0 i j) (hCn0 i j)
+  have hCpJ : ∀ i j, Cp i j ≤ CJ := fun i j =>
+    (le_add_of_nonneg_right (hCn0 i j)).trans
+      (le_sum_sum (fun i j => add_nonneg (hCp0 i j) (hCn0 i j)) i j)
+  have hCnJ : ∀ i j, Cn i j ≤ CJ := fun i j =>
+    (le_add_of_nonneg_left (hCp0 i j)).trans
+      (le_sum_sum (fun i j => add_nonneg (hCp0 i j) (hCn0 i j)) i j)
+  intro A hA
+  set A' := A / (12 * C)
+  have hA' : 0 < A' := by positivity
+  have hψ := smallInvExp_sub x₁
+  obtain ⟨ρ₁', hρ₁', H1⟩ := H ρ d S 1 ρJ CJ x₁ O χ _ hρ hx hd0 hd1 hO hχ hψ hρJ hCJ0 A' hA'
+  obtain ⟨ρ₀', hρ₀', H0⟩ := H ρ d S 0 ρJ CJ x₁ O χ _ hρ hx hd0 hd1 hO hχ hψ hρJ hCJ0 A' hA'
+  refine ⟨min (min ρ₁' ρ₀') ρJ, by positivity, fun η hη hcap => ?_⟩
+  have c1 : lensCap x₁ d ρ η ⊆ ball x₁ ρ₁' :=
+    hcap.trans (ball_subset_ball ((min_le_left _ _).trans (min_le_left _ _)))
+  have c0 : lensCap x₁ d ρ η ⊆ ball x₁ ρ₀' :=
+    hcap.trans (ball_subset_ball ((min_le_left _ _).trans (min_le_right _ _)))
+  have cJ : lensCap x₁ d ρ η ⊆ closedBall x₁ ρJ :=
+    hcap.trans ((ball_subset_ball (min_le_right _ _)).trans ball_subset_closedBall)
+  obtain ⟨h₁, hh₁, K1⟩ := H1 η hη c1
+  obtain ⟨h₂, hh₂, K0⟩ := H0 η hη c0
+  refine ⟨min h₁ h₂, by positivity, fun h hh ρ₁ hρ₁ hlens w m hwm hwb hw0 => ?_⟩
+  have hh0 : 0 < h := hh.1
+  have hI1 : h ∈ Ioo 0 h₁ := ⟨hh0, hh.2.trans_le (min_le_left _ _)⟩
+  have hI0 : h ∈ Ioo 0 h₂ := ⟨hh0, hh.2.trans_le (min_le_right _ _)⟩
+  -- the kernels of the two sheets, entry by entry
+  have kern : ∀ (s : ℝ) (Cs : Fin 3 → Fin 3 → ℝ), (∀ i j, Cs i j ≤ CJ) →
+      (∀ i j, AmpBounds x₁ ρJ (Cs i j) (if i = j then 1 else 0)
+        (dirAmp (nAmp DΦ R s i j) (if i = j then 1 else 0))) → ∀ i j,
+      ∃ k : E3 × E3 → ℝ, RateKernel c k A' ∧ ∀ z ∈ lensCap x₁ d ρ η, ∀ y ∈ lensCap x₁ d ρ η,
+        z ≠ y → sheetDiff DΦ R χ x₁ d ρ η h s i j z y =
+          k (chart h ((1 + d) * ρ - η) (O (z + d • x₁)),
+            chart h ((1 + d) * ρ - η) (O (y + d • x₁))) := by
+    intro s Cs hCs hJ i j
+    have hab := AmpBounds.mono (hJ i j) (hCs i j)
+    by_cases hij : i = j
+    · simp only [hij, ite_true] at hab
+      obtain ⟨k, hk, he⟩ := K1 h hI1 _ hab
+      exact ⟨k, hk, fun z hz y hy hzy => by rw [← he z hz y hy hzy]; simp [sheetDiff, hij]⟩
+    · simp only [hij, ite_false] at hab
+      obtain ⟨k, hk, he⟩ := K0 h hI0 _ hab
+      exact ⟨k, hk, fun z hz y hy hzy => by rw [← he z hz y hy hzy]; simp [sheetDiff, hij]⟩
+  choose kp hkp hkpe using kern 1 Cp hCpJ hCp
+  choose kn hkn hkne using kern (-1) Cn hCnJ hCn
+  -- the difference, entry by entry
+  have hws : ∀ z, w z ≠ 0 → z ∈ closedBall x₁ ρJ := fun z hz => by
+    by_contra hc; exact hz (hw0 z fun hl => hc (cJ hl))
+  have hwr : ∀ z, ρ < ‖z‖ → w z = 0 := fun z hz => hw0 z fun hc => absurd hc.1 (not_le.2 hz)
+  have hχc : Continuous χ := hχ.smooth.continuous
+  rw [nVecCapForm_sub_eq hM hwm hwb hws hwr hρ.le h (measurable_capWeight hχc x₁ d h)
+    (fun _ _ => abs_gaussCut_le hχ.mem _) zero_le_one d ρ η]
+  set N : Fin 3 → ℝ := fun i => capHalfNorm lam O x₁ d ((1 + d) * ρ - η) h (fun z => w z i)
+  have hE : ∀ i j, |∫ z, Real.exp (2 * capDepth x₁ d ρ η z / h) * ∫ ω : Dir,
+      capWeight χ x₁ d h z ω * (∫ t : ℝ, gEnt DΦ R x₁ ρJ w i j (z, z + t • (ω : E3), ω))
+        ∂(volume : Measure E3).toSphere| ≤ h ^ 3 * (C * (A' + A') * (N i + N j)) := by
+    intro i j
+    rw [entry_form_eq (k := fun p => kp i j p + kn i j p) hM hwm hwb hw0 cJ hχc hχ.mem hχ.even
+      hh0.ne' i j fun z hz y hy hzy => by rw [hkpe i j z hz y hy hzy, hkne i j z hz y hy hzy]]
+    have hb := abs_kernel_cap_le hA1 (RateKernel.add (hkp i j) (hkn i j)) (capFn_comp hwm hwb hw0 i)
+      (capFn_comp hwm hwb hw0 j) hh0 hρ₁ hx hd0.le hlens
+    rw [abs_mul, abs_of_pos (inv_pos.2 hh0)]
+    calc h⁻¹ * _ ≤ h⁻¹ * (h ^ 4 * (C * (A' + A') * (N i + N j))) :=
+          mul_le_mul_of_nonneg_left hb (inv_nonneg.2 hh0.le)
+      _ = _ := by field_simp
+  have hN : ∀ i, 0 ≤ N i := fun i => capHalfNorm_nonneg _ _ _ _ _ _ _
+  rw [abs_mul, abs_of_pos (by positivity)]
+  calc (h ^ 3)⁻¹ * |∑ i, ∑ j, _| ≤ (h ^ 3)⁻¹ * ∑ i, ∑ j, h ^ 3 * (C * (A' + A') * (N i + N j)) := by
+        refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans
+          (Finset.sum_le_sum fun i _ => (Finset.abs_sum_le_sum_abs _ _).trans
+            (Finset.sum_le_sum fun j _ => hE i j))) (by positivity)
+    _ = A * ∑ i, N i := by
+        simp only [Fin.sum_univ_three, A']
+        field_simp
+        ring
+
+end Main
+
 end MathlibExt.Analysis.Scattering.ConformalNormalizedWeightAmp3D
