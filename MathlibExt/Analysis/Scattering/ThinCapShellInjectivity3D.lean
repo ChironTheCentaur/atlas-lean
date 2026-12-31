@@ -37,6 +37,23 @@ geodesics run.
 
 The conclusion is a uniqueness statement for continuous functions. No stability is claimed. The
 data are the integrals over the geodesics that stay in the shell and have both ends on `|x| = R`.
+
+## References
+
+No mathematical novelty is claimed. The strategy is that of Uhlmann and Vasy: local injectivity
+near a strictly convex boundary point, then a global result by layer stripping along a foliation
+by strictly convex hypersurfaces. Those papers work with smooth metrics and assume the convex
+foliation geometrically. Here the metric is only `C³`, the foliation is by the spheres
+`|x| = const`, and its convexity comes from the explicit gradient smallness `3/(2c₀) M R < 1`
+instead, so the class of metrics is narrower. The data are also only the chords in the shell.
+
+* G. Uhlmann, A. Vasy, *The inverse problem for the local geodesic ray transform*, Invent. Math.
+  205 (2016), 83-120, doi:10.1007/s00222-015-0631-7, arXiv:1210.2084.
+* P. Stefanov, G. Uhlmann, A. Vasy, *Boundary rigidity with partial data*, J. Amer. Math. Soc. 29
+  (2016), 299-332, doi:10.1090/jams/846, arXiv:1306.2995 (the global step under a convex
+  foliation, there for lens data of a conformal factor).
+* A. Vasy, *A semiclassical approach to geometric X-ray transforms in the presence of convexity*,
+  arXiv:2012.14307.
 -/
 
 @[expose] public section
