@@ -74,6 +74,17 @@ example {ι : Type*} (C R : ℝ) (x N n : ι → ℝ) (h : NormalFreezeAll C R x
 /-- The threshold is explicit: `R₀′ = C_*(5 √M (K + K_d) + 3 C_o) + 1 = 6` at `C_* = M = K = 1`. -/
 example : solR0 1 1 1 0 0 = 6 := by unfold solR0; norm_num
 
+/-! ## `HZeroOn` takes an `ℝ≥0∞`-valued `L²` norm (REVIEW_1713): divergences that are not `L²`
+get `l2 = ∞`, and then the bound holds with nothing to prove. -/
+
+example {ι V W : Type*} (B : BoxNorms ι V W) (Λ F : ℝ) (l2 : W → ℝ≥0∞) :
+    HZeroOn B Λ F l2 ↔ ∀ g, B.hm1Box g ≤ ENNReal.ofReal (Real.sqrt Λ / F) * l2 g :=
+  Iff.rfl
+
+example {ι V W : Type*} (B : BoxNorms ι V W) : HZeroOn B 1 1 (fun _ => ⊤) := by
+  intro g
+  simp
+
 /-! ## Axioms -/
 
 /--
