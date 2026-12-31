@@ -720,6 +720,84 @@ theorem chartAmp_eq_chartLaunchAmp {G g : Form3D} {DΦ₂ : Weight} {exitT : E3 
   dsimp only
   rw [hQ1, smul_smul, show (√a)⁻¹ * (√a / lam) = lam⁻¹ by field_simp]
 
+/-- The good set of the chart launch amplitude: an open set on which it is `C²`, equal to `δᵢⱼ` at
+zero length, inside the chart with a nonzero launch and chart speed below `λ₀`, and containing a
+tube `closedBall x₁ ρ₃ × S² × [-t₁, t₁]`. -/
+theorem exists_chartLaunchAmp_tube {G g : Form3D} {DΦ₂ : Weight} {exitT : E3 → E3 → ℝ}
+    {e : OpenPartialHomeomorph E3 E3} {φ : E3 × E3 → ℝ → E3 × E3} {P : Set (E3 × E3)} {T : ℝ}
+    {lam s cg ρ₂ ρ₃ : ℝ} {x₁ : E3} (hG : ContDiff ℝ 2 G)
+    (hD : ContDiffOn ℝ 2 (fun q : (E3 × E3) × ℝ => DΦ₂ q.1 q.2) (univ ×ˢ Ici 0))
+    (hU : ∀ q τ, 0 ≤ τ → IsUnit (DΦ₂ q τ)) (hg : ContDiff ℝ 2 g) (hcg : 0 < cg)
+    (hlow : ∀ x w, cg * ‖w‖ ^ 2 ≤ g x w w) (he : ContDiffOn ℝ ∞ e.symm e.target)
+    (hiso : ∀ y ∈ e.target, ∀ a b : E3,
+      g y a b = G (e.symm y) (fderiv ℝ e.symm y a) (fderiv ℝ e.symm y b))
+    (hexit : ContDiff ℝ 2 (fun q : E3 × E3 => exitT q.1 q.2)) (hexit0 : ∀ z v, 0 < exitT z v)
+    (hP : IsOpen P) (hφ : ContDiffOn ℝ 2 (fun z : (E3 × E3) × ℝ => φ z.1 z.2) (P ×ˢ Ioo (-T) T))
+    (hT : 0 < T) (hφ0 : ∀ q ∈ P, φ q 0 = q)
+    (hPball : ∀ z ∈ ball x₁ ρ₂, ∀ w ∈ ball (0 : E3) ρ₂, (z, w) ∈ P)
+    (hlam : lam = ρ₂ * √cg / 2) (hρ₂ : 0 < ρ₂) (hs : s * s = 1)
+    (hρ₃ : closedBall x₁ ρ₃ ⊆ e.target ∩ ball x₁ ρ₂) (i j : Fin 3) :
+    ∃ (V : Set L3) (t₁ : ℝ), 0 < t₁ ∧ IsOpen V ∧
+      ContDiffOn ℝ 2 (chartLaunchAmp G g DΦ₂ exitT e φ lam s i j) V ∧
+      (∀ x v, ((x, v, 0) : L3) ∈ V →
+        chartLaunchAmp G g DΦ₂ exitT e φ lam s i j (x, v, 0) = if i = j then 1 else 0) ∧
+      (∀ q ∈ V, |q.2.2| * √(g q.1 q.2.1 q.2.1) < lam) ∧
+      closedBall x₁ ρ₃ ×ˢ (sphere (0 : E3) 1 ×ˢ Icc (-t₁) t₁) ⊆ V := by
+  set Ψ := chartLaunchAmp G g DΦ₂ exitT e φ lam s i j
+  have hlam0 : 0 < lam := by rw [hlam]; have := Real.sqrt_pos.2 hcg; positivity
+  have hscg : 0 < √cg := Real.sqrt_pos.2 hcg
+  -- the launch at speed `λ₀` stays in `A2`'s domain
+  have hgpos : ∀ x (v : E3), v ≠ 0 → 0 < g x v v := fun x v hv =>
+    lt_of_lt_of_le (by have := norm_pos_iff.2 hv; positivity) (hlow x v)
+  have hLP : ∀ x ∈ ball x₁ ρ₂, ∀ v : E3, v ≠ 0 → (x, lam • ((√(g x v v))⁻¹ • v)) ∈ P := by
+    intro x hx v hv
+    refine hPball x hx _ (mem_ball_zero_iff.2 ?_)
+    have hn := norm_pos_iff.2 hv
+    have hν : √cg * ‖v‖ ≤ √(g x v v) := by
+      rw [← Real.sqrt_sq hn.le, ← Real.sqrt_mul hcg.le]; exact Real.sqrt_le_sqrt (hlow x v)
+    have hνp : 0 < √(g x v v) := Real.sqrt_pos.2 (hgpos x v hv)
+    rw [norm_smul, norm_smul, Real.norm_of_nonneg hlam0.le, norm_inv,
+      Real.norm_of_nonneg hνp.le]
+    calc lam * ((√(g x v v))⁻¹ * ‖v‖) ≤ lam * ((√cg * ‖v‖)⁻¹ * ‖v‖) := by
+          gcongr
+      _ = ρ₂ / 2 := by rw [hlam]; field_simp
+      _ < ρ₂ := by linarith
+  have hcont : Continuous (fun q : L3 => |q.2.2| * √(g q.1 q.2.1 q.2.1)) :=
+    (continuous_abs.comp (continuous_snd.comp continuous_snd)).mul
+      (Real.continuous_sqrt.comp (((hg.continuous.comp continuous_fst).clm_apply
+        (continuous_fst.comp continuous_snd)).clm_apply (continuous_fst.comp continuous_snd)))
+  set W₀ : Set L3 := ((e.target ∩ ball x₁ ρ₂) ×ˢ ({v : E3 | v ≠ 0} ×ˢ univ)) ∩
+    {q | |q.2.2| * √(g q.1 q.2.1 q.2.1) < lam}
+  have hW₀ : IsOpen W₀ :=
+    (((e.open_target.inter isOpen_ball).prod (isOpen_ne.prod isOpen_univ))).inter
+      (isOpen_lt hcont continuous_const)
+  set V : Set L3 := W₀ ∩ {q | ContDiffAt ℝ 2 Ψ q}
+  have hVo : IsOpen V := by
+    refine hW₀.inter (isOpen_iff_mem_nhds.2 fun q hq => ?_)
+    exact (ContDiffAt.eventually hq (by simp)).mono fun y hy => hy
+  have hK₀ : closedBall x₁ ρ₃ ×ˢ (sphere (0 : E3) 1 ×ˢ ({0} : Set ℝ)) ⊆ V := by
+    rintro ⟨x, v, r⟩ ⟨hx, hv, hr⟩
+    have hr : r = 0 := hr
+    have hv0 : v ≠ 0 := ne_zero_of_mem_sphere one_ne_zero ⟨v, hv⟩
+    obtain ⟨hxt, hxb⟩ := hρ₃ hx
+    refine ⟨⟨⟨⟨hxt, hxb⟩, hv0, trivial⟩, ?_⟩, ?_⟩
+    · show |r| * _ < lam; rw [hr, abs_zero, zero_mul]; exact hlam0
+    · exact contDiffAt_chartLaunchAmp hG hD hU hg he hexit hexit0 hP hφ hT hφ0 hlam0.ne' hxt
+        (hgpos x v hv0) hr (hLP x hxb v hv0) i j
+  have hKc : IsCompact (closedBall x₁ ρ₃ ×ˢ (sphere (0 : E3) 1 ×ˢ ({0} : Set ℝ))) :=
+    (isCompact_closedBall _ _).prod ((isCompact_sphere _ _).prod isCompact_singleton)
+  obtain ⟨t₁, ht₁, hth⟩ := hKc.exists_cthickening_subset_open hVo hK₀
+  refine ⟨V, t₁, ht₁, hVo, fun q hq => hq.2.contDiffWithinAt, ?_, fun q hq => hq.1.2, ?_⟩
+  · intro x v hq
+    obtain ⟨⟨⟨⟨hxt, hxb⟩, hv0, -⟩, -⟩, -⟩ := hq
+    exact chartLaunchAmp_zero hU (fun z v => (hexit0 z v).le) hiso hφ0 hlam0.ne' hs hxt
+      (hgpos x v hv0) rfl (hLP x hxb v hv0) i j
+  · rintro ⟨x, v, r⟩ ⟨hx, hv, hr⟩
+    refine hth (Metric.mem_cthickening_of_dist_le _ (x, v, 0) _ _ ⟨hx, hv, rfl⟩ ?_)
+    rw [Prod.dist_eq, Prod.dist_eq, dist_self, dist_self, Real.dist_eq, sub_zero]
+    simp only [max_le_iff]
+    exact ⟨ht₁.le, ht₁.le, abs_le.2 hr⟩
+
 end ChartAmpSmooth
 
 end MathlibExt.Analysis.Scattering.VecThinCapAmp3D
