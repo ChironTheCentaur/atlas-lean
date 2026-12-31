@@ -1418,6 +1418,9 @@ instantiating `NC-5` on `NC-4`'s genuinely non-radial, off-diagonal anisotropic 
 1. Quantitative `1/2`-Hölder boundary stability on `S²_1` with explicit `C_bdry > 0`;
 2. Inductive all-order normal-jet vanishing `∀ m : ℕ, J m = 0` at every `z ∈ S²_1`;
 3. Complete radial-analytic outer-shell 2-tensor uniqueness `h ≡ 0` on ALL of `outerShell3D (1/2) 1`
+   ("radial-analytic" is the hypothesis `hseries : h x = ∑' m, …`; since `tsum` is `0` where the
+   series diverges, it also admits `h` that vanish there, so the theorem is slightly stronger than
+   its name)
    with ZERO radial symmetry, ZERO finite bandlimit, and ZERO assumption on `‖x‖ < 1 / 2`! -/
 theorem nonRadialAnisoCurvedMetric3D_grazing_rigidity_witness_3D {ε : ℝ} (hε : |ε| ≤ 1 / 10) :
     let g := nonRadialAnisoCurvedMetric3D ε

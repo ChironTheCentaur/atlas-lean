@@ -46,6 +46,17 @@ nonlinear non-radial 3D boundary rigidity program (Barrier Track B / `B2a`):
    (`sym2TensorXRayIntegral_sub_le`, `stefanov_uhlmann_pseudolinearization_bound_3D`,
    `local_nonradial_nonlinear_stability_fusion_3D`,
    `stefanov_uhlmann_nonlinear_contraction_rigidity_3D`).
+
+## References
+
+* V. A. Sharafutdinov, *Integral Geometry of Tensor Fields*, Inverse and Ill-Posed Problems
+  Series, VSP, Utrecht, 1994.
+* G. P. Paternain, M. Salo, G. Uhlmann, *Tensor tomography on surfaces*, Invent. Math. 193
+  (2013), 229–247.
+* P. Stefanov, G. Uhlmann, *Rigidity for metrics with the same lengths of geodesics*,
+  Math. Res. Lett. 5 (1998), 83–96.
+* P. Stefanov, G. Uhlmann, *Boundary rigidity and stability for generic simple metrics*,
+  J. Amer. Math. Soc. 18 (2005), 975–1003.
 -/
 
 open Set MeasureTheory Real Filter Topology
@@ -605,8 +616,8 @@ theorem nonradial_oneSided_xray_bound_of_bdryDist {n : ℝ → ℝ} {R δ : ℝ}
   have hup := riemBdryDist_add_le_concavity hn_c hn_pos hh_c hpsd c₀ hmin
   linarith
 
-/-! ## Section 3: CROWN JEWEL 1 — Unconditional 3D Non-Radial Nonlinear Deformation Rigidity
-(True `S²_R × S²_R` Boundary Data!) -/
+/-! ## Section 3: CROWN JEWEL 1 — Unconditional 3D Non-Radial Deformation Rigidity, Linearized
+(first variation of the family; true `S²_R × S²_R` boundary data) -/
 
 omit [CompleteSpace V] in
 private lemma continuousOn_conformalLieDerivCLM_b {n n' : ℝ → ℝ} {s : Set V}
@@ -1051,15 +1062,17 @@ theorem nonradial_deformation_xray_vanish {n : ℝ → ℝ} {R : ℝ} {x y : V}
     field_simp [hC_pos.ne']
   linarith
 
-/-- **CROWN JEWEL 1 — Unconditional 3D Non-Radial Nonlinear Deformation Boundary Rigidity
-Around Arbitrary-Amplitude Curved Herglotz Metrics (True `S²_R × S²_R` Boundary Data!):**
+/-- **CROWN JEWEL 1 — Unconditional 3D Non-Radial Deformation Boundary Rigidity, Linearized
+(the conclusion is about the first variation `h` of the family only), Around Arbitrary-Amplitude
+Curved Herglotz Metrics (True `S²_R × S²_R` Boundary Data!):**
 Let `g₀ = n(‖x‖)² |dx|²` be ANY arbitrary-amplitude `C²` simple Herglotz radial metric on
 `B_R ⊂ ℝ³`, let `h` be ANY `C²` symmetric 2-tensor on `closedBall 0 R`, and let
 `g_ε = g₀ + ε h + rem ε` be ANY non-radial nonlinear metric family with `‖rem ε‖_{C⁰} = o(|ε|)`
 satisfying the one-sided boundary-distance preservation `d_{g_ε}(x, y) ≥ d_{g₀}(x, y) - o(|ε|)`
 for all `x, y ∈ Metric.sphere 0 R` (in particular ANY boundary-isometric family `d_{g_ε} = d_{g₀}`).
 Then `h` is unconditionally a conformal Lie derivative `h = L_v g₀` on `closedBall 0 R \ {0}`
-for a `C¹` vector field `v` vanishing on `Metric.sphere 0 R` — with ZERO geodesic-ODE or
+for a vector field `v`, `C¹` on `closedBall 0 R \ {0}` with no condition at `0`, vanishing on
+`Metric.sphere 0 R` — with ZERO geodesic-ODE or
 non-conjugacy hypothesis! -/
 theorem nonradial_nonlinear_deformation_boundary_rigidity_3D {n : ℝ → ℝ} {R : ℝ}
     {h : EuclideanSpace ℝ (Fin 3) →
@@ -1832,11 +1845,13 @@ theorem local_nonradial_nonlinear_stability_fusion_3D
 
 /-- **CROWN JEWEL 2C — Stefanov–Uhlmann Nonlinear Contraction Closure (Conditional on Quantitative
 Linear Stability):**
-If `g₁ = g₀ + h` (already gauge-fixed into a solenoidal/boundary-normal gauge) has IDENTICAL
+If `g₁ = g₀ + h` has IDENTICAL
 boundary distances to `g₀` on `S²_R × S²_R`, satisfies geodesic shooting stability
 `max ‖c₁ - c₀‖ ‖c₁' - c₀'‖ ≤ C_geo * (M_h + M_Dh)`, and obeys a quantitative linear stability bound
 `M_h + M_Dh ≤ C_stab * B` (explicitly stronger than the borderline `√B` rate) with
-`C_stab * C_Q * (M_h + M_Dh) < 1`, then **`h = 0` identically on `Metric.closedBall 0 R`**. -/
+`C_stab * C_Q * (M_h + M_Dh) < 1`, then **`h = 0` identically on `Metric.closedBall 0 R`**.
+No gauge is a hypothesis: the gauge is hidden in the linear stability bound, whose `B = 0` case
+is s-injectivity of the X-ray transform for this particular `h`. -/
 theorem stefanov_uhlmann_nonlinear_contraction_rigidity_3D
     {n : ℝ → ℝ} {R c_n L_n M_h M_Dh v₀ V₀ L_max C_geo C_stab : ℝ}
     {h : EuclideanSpace ℝ (Fin 3) →
@@ -2227,8 +2242,10 @@ theorem nonradial_conformal_pseudolinearization_bound_3D
 In the conformal class `g₁ = (1 + f) · g₀` (ZERO nonlinear gauge fixing required!), if
 `d_{g₁} = d_{g₀}` on `S²_R × S²_R`, geodesic shooting stability
 `max ‖c₁ - c₀‖ ‖c₁' - c₀'‖ ≤ C_geo * (M_f + L_f)` holds, and a quantitative scalar `I₀` stability
-bound `M_f + L_f ≤ C_stab * B` (explicitly satisfied by differentiated-data Lipschitz `I₀` stability
-plus interpolation!) holds with `C_stab * (L_max + (C_n * V₀ + L_n * V₀ + C_n) * C_geo) *
+bound `M_f + L_f ≤ C_stab * B` holds (an assumption: it bounds the sup and Lipschitz constant of `f`
+by the undifferentiated sup `B` of the data, so its `B = 0` case is injectivity of `I₀` on this `f`;
+the contraction removes only the quadratic error) with `C_stab * (L_max + (C_n * V₀ + L_n * V₀ +
+C_n) * C_geo) *
 (M_f + L_f) < 1`, then **`f = 0` identically on `Metric.closedBall 0 R`**. -/
 theorem nonradial_conformal_contraction_rigidity_3D
     {n : ℝ → ℝ} {R C_n L_n M_f L_f V₀ L_max C_geo C_stab : ℝ}

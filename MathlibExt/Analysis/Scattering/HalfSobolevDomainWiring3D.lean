@@ -42,8 +42,7 @@ Even all of these would give a conditional statement: the curved-minus-frozen id
 variables (#1538, #1541) and the secant-slope versus launch-slope comparison (#1541 follow-up,
 #1545) are missing. Note also that a symmetric `R` defined on all of `L²` is automatically
 bounded (Hellinger-Toeplitz), so the remainder must first be shown to be `L²`-bounded before it
-can be used here. Mathematics classical (Plancherel, Fourier multipliers);
-first formalization here.
+can be used here. Mathematics classical (Plancherel, Fourier multipliers).
 -/
 
 @[expose] public section
