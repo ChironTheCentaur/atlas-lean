@@ -7,6 +7,7 @@ module
 
 public import MathlibExt.Analysis.Scattering.NonlinearLayerStripping3D
 public import MathlibExt.Analysis.Scattering.OuterShellBoundaryRigidityConditional3D
+public import MathlibExt.Analysis.Scattering.ConformalOuterShellLinearPeeling3D
 
 /-!
 # Skeleton of nonlinear lens rigidity on a strictly convex outer shell (`BR-NL` end theorem)
@@ -58,6 +59,7 @@ open MathlibExt.Analysis.Scattering.NonlinearPseudolinearizationCollar3D
 open MathlibExt.Analysis.Scattering.NonRadialMetricGeodesicVariation3D
 open MathlibExt.Analysis.Scattering.OuterShellBoundaryRigidityConditional3D
 open MathlibExt.Analysis.Scattering.NonConformalMetricFlowShooting3D
+open MathlibExt.Analysis.Scattering.ConformalOuterShellLinearPeeling3D (ConformalChordFlow)
 
 /-- Euclidean three-space. -/
 local notation "𝔼" => EuclideanSpace ℝ (Fin 3)
@@ -338,6 +340,35 @@ def IsLevelMap (g₁ g₂ : Form3D) {R σ : ℝ} (ψ₀ : SphereGauge 𝔼 ∞ R
     (∀ z ∈ outerShell3D τ R, pull Ψ.toFun g₂ z = g₁ z) ∧
     ∃ V : Set 𝔼, IsOpen V ∧ Metric.sphere (0 : 𝔼) R ⊆ V ∧ ContDiffOn ℝ ∞ (carried g₁ g₂ Ψ) V
 
+/-- **BR-NL-1's chord identity** (REVIEW_1749 J1: a definition, no longer a free field): the
+conclusion of `nonlinear_chord_identity_near` (#1721, `MetricChordFlowOfMetric3D`) for the pair
+`(g₁, G)`. There is a flow package for the pair on the shell `σ ≤ ‖z‖ ≤ R` such that on every
+unit `g₁`-chord of `a ≤ ‖z‖ ≤ R` with both ends on `S_R` the integrand `suIntegrand F γ γ' T`
+of #1721 (`NonlinearPseudoLin3D`, written out here because #1721 is not on this branch)
+integrates to zero. At `a = σ` this is #1721's conclusion verbatim, with `r₀ := σ`. -/
+def ChordIdentity (g₁ : Form3D) (Dg₁ : DForm3D) (G : Form3D) (DG : DForm3D) (σ a R : ℝ) :
+    Prop :=
+  ∃ F : ConformalChordFlow g₁ G Dg₁ DG σ R,
+    ∀ (γ γ' γ'' : ℝ → 𝔼) (T : ℝ), IsUnitShellGeodesic3D g₁ Dg₁ γ γ' γ'' a R T →
+      ‖γ (-T)‖ = R → ‖γ T‖ = R →
+      ∫ s in (0 : ℝ)..2 * T, F.DΦ₂ (γ (s - T), γ' (s - T)) (2 * T - s)
+        (0, F.a₂ (γ (s - T)) (γ' (s - T)) - F.a₁ (γ (s - T)) (γ' (s - T))) = 0
+
+/-- **A level map keeps the open ball side strictly inside** (RULING 27's fourth clause, derived
+rather than assumed): a point of the source with `‖z‖ < R` is mapped to `‖Ψ z‖ < R`. If
+`‖Ψ z‖ = R`, then `w = Ψ z ∈ S_R` has `Ψ w = ψ₀ w = w = Ψ z` (`ψ₀` fixes `S_R`), so `z = w` by
+injectivity on the source, contradicting `‖z‖ < R`. -/
+theorem IsLevelMap.norm_lt {g₁ g₂ : Form3D} {R σ τ : ℝ} {ψ₀ : SphereGauge 𝔼 ∞ R}
+    {Ψ : ShellEmbedding σ R} (hL : IsLevelMap g₁ g₂ ψ₀ τ Ψ) (hσR : σ ≤ R) {z : 𝔼}
+    (hz : z ∈ Ψ.source) (hzR : ‖z‖ < R) : ‖Ψ.toFun z‖ < R := by
+  refine lt_of_le_of_ne (Ψ.mapsTo_ball z hz hzR.le) fun hw => ?_
+  have hws : Ψ.toFun z ∈ Ψ.source := Ψ.shell_subset ⟨by rw [hw]; exact hσR, hw.le⟩
+  have hfix : Ψ.toFun (Ψ.toFun z) = Ψ.toFun z := by
+    rw [(hL.1 _ hw).1, ψ₀.fix_sphere _ hw]
+  have := Ψ.injOn hws hz hfix
+  rw [this] at hw
+  exact hzR.ne hw
+
 /-- The pieces of the end theorem that are not yet in the library, for ONE pair `(g₁, g₂)`
 (RULING 6) on the shell `r₀ ≤ ‖z‖ ≤ R`, loop of variant B (RULINGS 7, 8, 12). Every constant
 (collar widths, depths) is chosen per field call, after `g₂` and after the level map: nothing is
@@ -346,9 +377,6 @@ structure NonlinearRigidityInputs (g₁ : Form3D) (Dg₁ : DForm3D) (g₂ : Form
     (r₀ R : ℝ) where
   /-- The inward `g₁`-normal field from `S_r` (BR-NL-2's `N1`). -/
   N₁ : ℝ → 𝔼 → 𝔼
-  /-- BR-NL-1's chord identity, SHELL version (`nonlinear_chord_identity_near`, #1721), for `G`
-  on every unit `g₁`-chord of `a ≤ ‖z‖ ≤ R` with ends on `S_R`, derivative field `DG`. -/
-  ChordIdentity : Form3D → DForm3D → ℝ → Prop
   /-- (A) FIRST GAUGE = boundary determination from lens data (A1, A1b jets, A1c glue). -/
   boundary_gauge : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R →
     ∃ ψ₀ : SphereGauge 𝔼 ∞ R, GoodFirstGauge g₁ g₂ ψ₀
@@ -371,14 +399,16 @@ structure NonlinearRigidityInputs (g₁ : Form3D) (Dg₁ : DForm3D) (g₂ : Form
   identity : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R → ∀ ψ₀ : SphereGauge 𝔼 ∞ R, GoodFirstGauge g₁ g₂ ψ₀ →
     ∀ τ ∈ Ioc r₀ R, ∀ σ a : ℝ, σ ≤ a → ∀ Ψ : ShellEmbedding σ R, IsLevelMap g₁ g₂ ψ₀ τ Ψ →
     ∀ DG : DForm3D, IsDerivFieldOn (carried g₁ g₂ Ψ) DG (outerShell3D σ R) →
-    CollarLensData g₁ (carried g₁ g₂ Ψ) Dg₁ DG a σ R → ChordIdentity (carried g₁ g₂ Ψ) DG a
+    CollarLensData g₁ (carried g₁ g₂ Ψ) Dg₁ DG a σ R →
+      ChordIdentity g₁ Dg₁ (carried g₁ g₂ Ψ) DG σ a R
   /-- (W) WEIGHTED NORMAL-GAUGE LOCAL INJECTIVITY (SUV 2021 Thm 6.2 + 6.4 + §7.3), per metric:
   the depth `δ` depends on the carried metric. MISSING, large. -/
   weighted_injectivity : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R → ∀ ψ₀ : SphereGauge 𝔼 ∞ R,
     GoodFirstGauge g₁ g₂ ψ₀ → ∀ τ ∈ Ioc r₀ R, ∀ c > 0, ∀ σ a : ℝ, σ ≤ a → a < τ →
     ∀ Ψ : ShellEmbedding σ R, IsLevelMap g₁ g₂ ψ₀ τ Ψ →
     ∀ DG : DForm3D, IsDerivFieldOn (carried g₁ g₂ Ψ) DG (outerShell3D σ R) →
-    NormalGauged g₁ (carried g₁ g₂ Ψ) (N₁ τ) τ c → ChordIdentity (carried g₁ g₂ Ψ) DG a →
+    NormalGauged g₁ (carried g₁ g₂ Ψ) (N₁ τ) τ c →
+    ChordIdentity g₁ Dg₁ (carried g₁ g₂ Ψ) DG σ a R →
     ∃ δ > 0, ∀ z ∈ outerShell3D (max a (τ - δ)) τ, carried g₁ g₂ Ψ z = g₁ z
   /-- (G1) UNIQUENESS (`L-B2`, RULING 8): two level maps at `τ` agree, with their derivatives,
   on the shell `[τ, R]`. MISSING. -/
