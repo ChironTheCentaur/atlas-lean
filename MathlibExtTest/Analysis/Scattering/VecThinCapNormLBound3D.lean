@@ -36,7 +36,8 @@ example {G g : Form3D} {DΦ₂ : Weight} {c : ChordMaps} {e : OpenPartialHomeomo
     {x₁ : E3} {ρ₁ cg : ℝ} (hes : ContinuousOn e.symm (closedBall x₁ ρ₁))
     (hdes : ContinuousOn (fderiv ℝ e.symm) (closedBall x₁ ρ₁)) (hcg : 0 < cg)
     (hgl : ∀ x ∈ closedBall x₁ ρ₁, ∀ w : E3, cg * ‖w‖ ^ 2 ≤ g x w w) (hG : Continuous G)
-    (hD : Continuous fun p : E3 × E3 => DΦ₂ p (c.exitT p.1 p.2)) : True := by
+    (hD : ContinuousOn (fun p : E3 × E3 => DΦ₂ p (c.exitT p.1 p.2))
+      ((e.symm '' closedBall x₁ ρ₁) ×ˢ Set.univ)) : True := by
   fail_if_success
     have : ∃ B, ∀ χ S, SlopeCut χ S → ∀ h x w, ‖normL G DΦ₂ c e g χ x₁ ρ₁ h x w‖ ≤ B :=
       normL_bounded hes hdes hcg hgl hG hD
@@ -47,8 +48,10 @@ set_option linter.unusedVariables false in
 example {G g : Form3D} {DΦ₂ : Weight} {c : ChordMaps} {e : OpenPartialHomeomorph E3 E3}
     {x₁ : E3} {ρ₁ cg : ℝ} (hes : ContinuousOn e.symm (closedBall x₁ ρ₁))
     (hdes : ContinuousOn (fderiv ℝ e.symm) (closedBall x₁ ρ₁)) (hcg : 0 < cg)
-    (hG : Continuous G) (hD : Continuous fun p : E3 × E3 => DΦ₂ p (c.exitT p.1 p.2))
-    (hU : ∀ p : E3 × E3, IsUnit (DΦ₂ p (c.exitT p.1 p.2))) : True := by
+    (hG : Continuous G) (hD : ContinuousOn (fun p : E3 × E3 => DΦ₂ p (c.exitT p.1 p.2))
+      ((e.symm '' closedBall x₁ ρ₁) ×ˢ Set.univ))
+    (hU : ∀ p ∈ (e.symm '' closedBall x₁ ρ₁) ×ˢ (Set.univ : Set E3),
+      IsUnit (DΦ₂ p (c.exitT p.1 p.2))) : True := by
   fail_if_success
     have : ∃ B, ∀ χ S, SlopeCut χ S → ∀ h x w, ‖normL G DΦ₂ c e g χ x₁ ρ₁ h x w‖ ≤ B :=
       normL_bounded (cg := cg) hes hdes hcg (fun _ _ _ => le_rfl) hG hD hU

@@ -31,7 +31,8 @@ The bound is `(√cg)⁻¹ · 3 · MG · (MDe · (√cg)⁻¹)² · Minv`, where
   (`CapChart`), with the ball inside its target.
 * `g` coercive on the ball (`cg ‖w‖² ≤ g x w w`): `GoodMetric`'s lower bound.
 * `G` continuous: the global metric.
-* `p ↦ DΦ₂ p (c.exitT p.1 p.2)` continuous and unit-valued on all of `E3 × E3`: for the flow
+* `p ↦ DΦ₂ p (c.exitT p.1 p.2)` continuous and unit-valued on the launch data
+  `e⁻¹(closedBall x₁ ρ₁) × E3` (only the compact part with `‖v‖ ≤ V` is used): for the flow
   package of #1623 (`DΦ₂` continuous on `univ ×ˢ Ici 0`, a unit for `τ ≥ 0` by #1631's
   `isUnit_chord_DΦ₂`) and #1642's exit time (`C²` on `E3 × E3`, with a positive floor), this
   is the composition. That composition is not formalized here: the hypotheses are stated for
@@ -126,8 +127,9 @@ the hypothesis `hLb` of `V4` for the plan's normalized launch weight. -/
 theorem normL_bounded (hes : ContinuousOn e.symm (closedBall x₁ ρ₁))
     (hdes : ContinuousOn (fderiv ℝ e.symm) (closedBall x₁ ρ₁)) (hcg : 0 < cg)
     (hgl : ∀ x ∈ closedBall x₁ ρ₁, ∀ w : E3, cg * ‖w‖ ^ 2 ≤ g x w w) (hG : Continuous G)
-    (hD : Continuous fun p : E3 × E3 => DΦ₂ p (c.exitT p.1 p.2))
-    (hU : ∀ p : E3 × E3, IsUnit (DΦ₂ p (c.exitT p.1 p.2))) :
+    (hD : ContinuousOn (fun p : E3 × E3 => DΦ₂ p (c.exitT p.1 p.2))
+      ((e.symm '' closedBall x₁ ρ₁) ×ˢ univ))
+    (hU : ∀ p ∈ (e.symm '' closedBall x₁ ρ₁) ×ˢ (univ : Set E3), IsUnit (DΦ₂ p (c.exitT p.1 p.2))) :
     ∃ B, ∀ χ S, SlopeCut χ S → ∀ h x w, ‖normL G DΦ₂ c e g χ x₁ ρ₁ h x w‖ ≤ B := by
   have hK : IsCompact (closedBall x₁ ρ₁) := isCompact_closedBall x₁ ρ₁
   have hGc : ContinuousOn (fun x => G (e.symm x)) (closedBall x₁ ρ₁) :=
@@ -137,11 +139,14 @@ theorem normL_bounded (hes : ContinuousOn e.symm (closedBall x₁ ρ₁))
   set V := MDe * (√cg)⁻¹
   have hP : IsCompact ((e.symm '' closedBall x₁ ρ₁) ×ˢ closedBall (0 : E3) V) :=
     IsCompact.prod (hK.image_of_continuousOn hes) (isCompact_closedBall _ _)
-  have hinv : Continuous fun p : E3 × E3 => Ring.inverse (DΦ₂ p (c.exitT p.1 p.2)) := by
-    refine continuous_iff_continuousAt.2 fun p => ?_
-    exact ContinuousAt.comp (g := Ring.inverse) (f := fun p : E3 × E3 => DΦ₂ p (c.exitT p.1 p.2))
-      (ringInverse_continuousAt (V := E3 × E3) (hU p)) hD.continuousAt
-  obtain ⟨Mi, hMi⟩ := hP.exists_bound_of_continuousOn hinv.continuousOn
+  have hsub : (e.symm '' closedBall x₁ ρ₁) ×ˢ closedBall (0 : E3) V ⊆
+      (e.symm '' closedBall x₁ ρ₁) ×ˢ univ := prod_mono le_rfl (subset_univ _)
+  have hinv : ContinuousOn (fun p : E3 × E3 => Ring.inverse (DΦ₂ p (c.exitT p.1 p.2)))
+      ((e.symm '' closedBall x₁ ρ₁) ×ˢ closedBall (0 : E3) V) := fun p hp =>
+    ContinuousAt.comp_continuousWithinAt (g := Ring.inverse)
+      (f := fun p : E3 × E3 => DΦ₂ p (c.exitT p.1 p.2))
+      (ringInverse_continuousAt (V := E3 × E3) (hU p (hsub hp))) ((hD p (hsub hp)).mono hsub)
+  obtain ⟨Mi, hMi⟩ := hP.exists_bound_of_continuousOn hinv
   have hs0 : 0 < √cg := Real.sqrt_pos.2 hcg
   refine ⟨(√cg)⁻¹ * (3 * max MG 0 * V ^ 2 * max Mi 0), fun χ S hχ h x w => ?_⟩
   have hB0 : 0 ≤ (√cg)⁻¹ * (3 * max MG 0 * V ^ 2 * max Mi 0) := by positivity
@@ -181,8 +186,9 @@ theorem normL_bounded (hes : ContinuousOn e.symm (closedBall x₁ ρ₁))
 theorem normL_hLb (hes : ContinuousOn e.symm (closedBall x₁ ρ₁))
     (hdes : ContinuousOn (fderiv ℝ e.symm) (closedBall x₁ ρ₁)) (hcg : 0 < cg)
     (hgl : ∀ x ∈ closedBall x₁ ρ₁, ∀ w : E3, cg * ‖w‖ ^ 2 ≤ g x w w) (hG : Continuous G)
-    (hD : Continuous fun p : E3 × E3 => DΦ₂ p (c.exitT p.1 p.2))
-    (hU : ∀ p : E3 × E3, IsUnit (DΦ₂ p (c.exitT p.1 p.2))) :
+    (hD : ContinuousOn (fun p : E3 × E3 => DΦ₂ p (c.exitT p.1 p.2))
+      ((e.symm '' closedBall x₁ ρ₁) ×ˢ univ))
+    (hU : ∀ p ∈ (e.symm '' closedBall x₁ ρ₁) ×ˢ (univ : Set E3), IsUnit (DΦ₂ p (c.exitT p.1 p.2))) :
     ∀ χ S, SlopeCut χ S → ∃ B, ∀ h x w, ‖normL G DΦ₂ c e g χ x₁ ρ₁ h x w‖ ≤ B := by
   obtain ⟨B, hB⟩ := normL_bounded hes hdes hcg hgl hG hD hU
   exact fun χ S hχ => ⟨B, hB χ S hχ⟩
@@ -198,8 +204,8 @@ theorem normL_bounded_refl :
     ∃ B, ∀ χ S, SlopeCut χ S → ∀ h x w,
       ‖normL (fun _ => innerSL ℝ) (fun _ _ => 1) zeroChordMaps (OpenPartialHomeomorph.refl E3)
         (fun _ => innerSL ℝ) χ 0 1 h x w‖ ≤ B := by
-  refine normL_bounded (cg := 1) ?_ ?_ one_pos ?_ continuous_const continuous_const
-    fun _ => isUnit_one
+  refine normL_bounded (cg := 1) ?_ ?_ one_pos ?_ continuous_const continuousOn_const
+    fun _ _ => isUnit_one
   · exact continuous_id.continuousOn
   · have : fderiv ℝ (OpenPartialHomeomorph.refl E3).symm =
         fun _ => ContinuousLinearMap.id ℝ E3 := by
