@@ -90,6 +90,43 @@ theorem L2Loc.locallyIntegrableOn {U : Set E3} (hU : IsOpen U) {f : E3 → W} (h
   have : IsFiniteMeasure (volume.restrict K) := isFiniteMeasure_restrict.2 hK.measure_lt_top.ne
   exact (hf K hK hKU).integrable one_le_two
 
+/-- **`L²_loc` from a pointwise bound** by two `L²_loc` fields with a continuous factor. -/
+theorem L2Loc.of_bound {W₁ W₂ : Type*} [NormedAddCommGroup W₁] [NormedAddCommGroup W₂]
+    {U : Set E3} {g : E3 → W} (hg : LocallyIntegrableOn g U) {f₁ : E3 → W₁} {f₂ : E3 → W₂}
+    (h₁ : L2Loc U f₁) (h₂ : L2Loc U f₂) {c : E3 → ℝ} (hc : ContinuousOn c U)
+    (h : ∀ z ∈ U, ‖g z‖ ≤ c z * (‖f₁ z‖ + ‖f₂ z‖)) : L2Loc U g := by
+  intro K hK hKU
+  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn (hc.mono hKU)
+  have hs : MemLp (fun z => ‖f₁ z‖ + ‖f₂ z‖) 2 (volume.restrict K) :=
+    (h₁ K hK hKU).norm.add (h₂ K hK hKU).norm
+  refine hs.of_le_mul (c := C) (hg.integrableOn_compact_subset hKU hK).aestronglyMeasurable ?_
+  filter_upwards [ae_restrict_mem hK.measurableSet] with z hz
+  have hcz : c z ≤ C := (le_abs_self _).trans (by simpa using hC z hz)
+  have h0 : 0 ≤ ‖f₁ z‖ + ‖f₂ z‖ := by positivity
+  calc ‖g z‖ ≤ c z * (‖f₁ z‖ + ‖f₂ z‖) := h z (hKU hz)
+    _ ≤ C * (‖f₁ z‖ + ‖f₂ z‖) := mul_le_mul_of_nonneg_right hcz h0
+    _ = C * ‖‖f₁ z‖ + ‖f₂ z‖‖ := by rw [Real.norm_of_nonneg h0]
+
+/-- `L²_loc` from a pointwise bound by a field and a triple of fields. -/
+theorem L2Loc.of_bound3 {W₁ W₂ : Type*} [NormedAddCommGroup W₁] [NormedAddCommGroup W₂]
+    {U : Set E3} {g : E3 → W} (hg : LocallyIntegrableOn g U) {f : E3 → W₁}
+    {D : Fin 3 → E3 → W₂} (hf : L2Loc U f) (hD : ∀ j, L2Loc U (D j)) {c : E3 → ℝ}
+    (hc : ContinuousOn c U)
+    (h : ∀ z ∈ U, ‖g z‖ ≤ c z * (‖f z‖ + ∑ j, ‖D j z‖)) : L2Loc U g := by
+  intro K hK hKU
+  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn (hc.mono hKU)
+  have hs : MemLp (fun z => ‖f z‖ + (‖D 0 z‖ + ‖D 1 z‖ + ‖D 2 z‖)) 2 (volume.restrict K) :=
+    (hf K hK hKU).norm.add ((((hD 0) K hK hKU).norm.add ((hD 1) K hK hKU).norm).add
+      ((hD 2) K hK hKU).norm)
+  refine hs.of_le_mul (c := C) (hg.integrableOn_compact_subset hKU hK).aestronglyMeasurable ?_
+  filter_upwards [ae_restrict_mem hK.measurableSet] with z hz
+  have hcz : c z ≤ C := (le_abs_self _).trans (by simpa using hC z hz)
+  have h0 : 0 ≤ ‖f z‖ + (‖D 0 z‖ + ‖D 1 z‖ + ‖D 2 z‖) := by positivity
+  calc ‖g z‖ ≤ c z * (‖f z‖ + ∑ j, ‖D j z‖) := h z (hKU hz)
+    _ = c z * (‖f z‖ + (‖D 0 z‖ + ‖D 1 z‖ + ‖D 2 z‖)) := by rw [Fin.sum_univ_three]
+    _ ≤ C * (‖f z‖ + (‖D 0 z‖ + ‖D 1 z‖ + ‖D 2 z‖)) := mul_le_mul_of_nonneg_right hcz h0
+    _ = C * ‖‖f z‖ + (‖D 0 z‖ + ‖D 1 z‖ + ‖D 2 z‖)‖ := by rw [Real.norm_of_nonneg h0]
+
 /-- **`L²_loc` under a change of variables.** -/
 theorem L2Loc.comp_inv [NormedSpace ℝ W] {U : Set E3} {Ψ Φ : E3 → E3} (hU : IsOpen U)
     (hΨ : ContDiffOn ℝ 1 Ψ U) (hΦΨ : ∀ w ∈ U, Φ (Ψ w) = w) (hΦc : ContinuousOn Φ (Ψ '' U))
@@ -99,6 +136,133 @@ theorem L2Loc.comp_inv [NormedSpace ℝ W] {U : Set E3} {Ψ Φ : E3 → E3} (hU 
     (CapToEuclid3D.locallyIntegrableOn_comp_inv hU hΨ hΦΨ hΦc hUo (L2Loc.locallyIntegrableOn hU hf))
     (CapToEuclid3D.locallyIntegrableOn_comp_inv (f := fun z => ‖f z‖ ^ 2) hU hΨ hΦΨ hΦc hUo
       (L2Loc.sq hU hf))
+
+section Bounds
+
+set_option maxSynthPendingDepth 3
+
+open KillingWeakScatBridge3D (ex conjGrad weakGradCov cf)
+open KillingScatFrameBridge3D (covOf)
+
+variable {ch : ScatChart} {θ : E3 → Fin 3 → (E3 →L[ℝ] ℝ)} {F : ℝ} {v : E3 → Vec3C}
+  {Dv : Fin 3 → E3 → E3 →L[ℝ] ℂ}
+
+theorem norm_covOf_cf_le (z : E3) :
+    ‖covOf θ (cf ch F v) z‖ ≤ (∑ j, ‖θ z j‖) * Real.exp (F / ch.x z) * ‖v z‖ := by
+  unfold covOf
+  refine (norm_sum_le _ _).trans ?_
+  rw [Finset.sum_mul, Finset.sum_mul]
+  refine Finset.sum_le_sum fun j _ => ?_
+  rw [ContinuousLinearMap.norm_smulRight_apply, mul_assoc]
+  gcongr
+  calc ‖cf ch F v z j‖ = Real.exp (F / ch.x z) * ‖v z j‖ := by
+        rw [show cf ch F v z j = ((Real.exp (F / ch.x z) : ℝ) : ℂ) * v z j from rfl, norm_mul,
+          Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
+    _ ≤ Real.exp (F / ch.x z) * ‖v z‖ := by gcongr; exact PiLp.norm_apply_le _ _
+
+theorem norm_conjGrad_le (j : Fin 3) (z : E3) :
+    ‖conjGrad ch F v Dv j z‖ ≤ (ex ch F z + ‖fderiv ℝ (ex ch F) z‖) * (‖v z‖ + ‖Dv j z‖) := by
+  unfold conjGrad
+  have he : 0 ≤ ex ch F z := (Real.exp_pos _).le
+  refine (norm_add_le _ _).trans ?_
+  rw [norm_smul, ContinuousLinearMap.norm_smulRight_apply, Real.norm_of_nonneg he]
+  have h1 : ‖v z j‖ ≤ ‖v z‖ := PiLp.norm_apply_le _ _
+  have := norm_nonneg (Dv j z)
+  have := norm_nonneg (v z)
+  have := norm_nonneg (fderiv ℝ (ex ch F) z)
+  nlinarith [mul_le_mul_of_nonneg_left h1 (norm_nonneg (fderiv ℝ (ex ch F) z))]
+
+/-- The factor in `norm_weakGradCov_le`. -/
+def gcFactor (ch : ScatChart) (θ : E3 → Fin 3 → (E3 →L[ℝ] ℝ)) (F : ℝ) (z : E3) : ℝ :=
+  ∑ j, (‖ContinuousLinearMap.smulRightL ℝ E3 ℂ‖ * ‖θ z j‖ *
+      (ex ch F z + ‖fderiv ℝ (ex ch F) z‖) +
+    ‖(ContinuousLinearMap.smulRightL ℝ E3 ℂ).flip‖ * ex ch F z * ‖fderiv ℝ (fun y => θ y j) z‖)
+
+theorem norm_weakGradCov_le (z : E3) :
+    ‖weakGradCov ch θ F v Dv z‖ ≤ gcFactor ch θ F z * (‖v z‖ + ∑ j, ‖Dv j z‖) := by
+  unfold weakGradCov gcFactor
+  refine (norm_sum_le _ _).trans ?_
+  rw [Finset.sum_mul]
+  refine Finset.sum_le_sum fun j _ => ?_
+  have he : 0 ≤ ex ch F z := (Real.exp_pos _).le
+  have hS : ‖Dv j z‖ ≤ ∑ i, ‖Dv i z‖ :=
+    Finset.single_le_sum (f := fun i => ‖Dv i z‖) (fun _ _ => norm_nonneg _) (Finset.mem_univ j)
+  have hvj : ‖v z j‖ ≤ ‖v z‖ := PiLp.norm_apply_le _ _
+  set A := ‖ContinuousLinearMap.smulRightL ℝ E3 ℂ‖
+  set B := ‖(ContinuousLinearMap.smulRightL ℝ E3 ℂ).flip‖
+  have hA : 0 ≤ A := norm_nonneg _
+  have hB : 0 ≤ B := norm_nonneg _
+  have t1 : ‖(ContinuousLinearMap.smulRightL ℝ E3 ℂ (θ z j)).comp (conjGrad ch F v Dv j z)‖ ≤
+      A * ‖θ z j‖ * ((ex ch F z + ‖fderiv ℝ (ex ch F) z‖) * (‖v z‖ + ∑ i, ‖Dv i z‖)) := by
+    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+    refine mul_le_mul ((ContinuousLinearMap.smulRightL ℝ E3 ℂ).le_opNorm _) ?_ (norm_nonneg _)
+      (by positivity)
+    refine (norm_conjGrad_le j z).trans ?_
+    gcongr
+  have t2 : ‖((ContinuousLinearMap.smulRightL ℝ E3 ℂ).flip (ex ch F z • v z j)).comp
+      (fderiv ℝ (fun y => θ y j) z)‖ ≤
+      B * ex ch F z * ‖fderiv ℝ (fun y => θ y j) z‖ * (‖v z‖ + ∑ i, ‖Dv i z‖) := by
+    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+    have h1 := (ContinuousLinearMap.smulRightL ℝ E3 ℂ).flip.le_opNorm (ex ch F z • v z j)
+    rw [norm_smul, Real.norm_of_nonneg he] at h1
+    have hS0 : 0 ≤ ∑ i, ‖Dv i z‖ := Finset.sum_nonneg fun _ _ => norm_nonneg _
+    calc _ ≤ B * (ex ch F z * ‖v z j‖) * ‖fderiv ℝ (fun y => θ y j) z‖ :=
+          mul_le_mul_of_nonneg_right h1 (norm_nonneg _)
+      _ ≤ B * (ex ch F z * (‖v z‖ + ∑ i, ‖Dv i z‖)) * ‖fderiv ℝ (fun y => θ y j) z‖ := by
+          gcongr; linarith
+      _ = _ := by ring
+  refine (norm_add_le _ _).trans ?_
+  calc _ ≤ A * ‖θ z j‖ * ((ex ch F z + ‖fderiv ℝ (ex ch F) z‖) * (‖v z‖ + ∑ i, ‖Dv i z‖)) +
+        B * ex ch F z * ‖fderiv ℝ (fun y => θ y j) z‖ * (‖v z‖ + ∑ i, ‖Dv i z‖) :=
+        add_le_add t1 t2
+    _ = _ := by ring
+
+theorem continuousOn_ex {U : Set E3} (hUr : U ⊆ ch.region) : ContinuousOn (ex ch F) U :=
+  (KillingWeakScatBridge3D.contDiffOn_ex F).continuousOn.mono hUr
+
+theorem continuousOn_fderiv_ex {U : Set E3} (hU : IsOpen U) (hUr : U ⊆ ch.region) :
+    ContinuousOn (fun z => fderiv ℝ (ex ch F) z) U :=
+  ((KillingWeakScatBridge3D.contDiffOn_ex F).mono hUr).continuousOn_fderiv_of_isOpen hU
+    (by norm_num)
+
+variable {U : Set E3} (hU : IsOpen U) (hUr : U ⊆ ch.region)
+  (hθc : ∀ i, ContDiffOn ℝ 2 (fun z => θ z i) U)
+
+include hU hUr hθc in
+/-- **The cap covector `ω = covOf θ (e^{F/x} v)` is `L²_loc`** when `v` is. -/
+theorem L2Loc.covOf_cf (hv : L2Loc U v) : L2Loc U (covOf θ (cf ch F v)) := by
+  have hvj : ∀ j, LocallyIntegrableOn (fun z => v z j) U := fun j =>
+    L2Loc.locallyIntegrableOn hU (GlobalTensorRigidity3D.L2Loc.clm (M := fun _ =>
+      ((EuclideanSpace.proj (𝕜 := ℂ) j).restrictScalars ℝ : Vec3C →L[ℝ] ℂ))
+      continuousOn_const hv)
+  have hc : ContinuousOn (fun z => (∑ j, ‖θ z j‖) * Real.exp (F / ch.x z)) U :=
+    (continuousOn_finsetSum _ fun j _ => (hθc j).continuousOn.norm).mul (continuousOn_ex hUr)
+  refine L2Loc.of_bound (KillingWeakScatBridge3D.locallyIntegrableOn_covOf hU hUr hθc hvj) hv hv
+    hc fun z _ => (norm_covOf_cf_le z).trans ?_
+  have : 0 ≤ (∑ j, ‖θ z j‖) * Real.exp (F / ch.x z) := by positivity
+  nlinarith [norm_nonneg (v z)]
+
+include hU hUr hθc in
+/-- **Its weak gradient is `L²_loc`** when `v` and `Dv` are. -/
+theorem L2Loc.weakGradCov (hv : L2Loc U v) (hD : ∀ j, L2Loc U (Dv j)) :
+    L2Loc U (weakGradCov ch θ F v Dv) := by
+  have hvj : ∀ j, LocallyIntegrableOn (fun z => v z j) U := fun j =>
+    L2Loc.locallyIntegrableOn hU (GlobalTensorRigidity3D.L2Loc.clm (M := fun _ =>
+      ((EuclideanSpace.proj (𝕜 := ℂ) j).restrictScalars ℝ : Vec3C →L[ℝ] ℂ))
+      continuousOn_const hv)
+  have hDl : ∀ j, LocallyIntegrableOn (Dv j) U := fun j => L2Loc.locallyIntegrableOn hU (hD j)
+  have hDθ : ∀ j, ContinuousOn (fun z => fderiv ℝ (fun y => θ y j) z) U := fun j =>
+    (hθc j).continuousOn_fderiv_of_isOpen hU (by norm_num)
+  have hc : ContinuousOn (gcFactor ch θ F) U := by
+    unfold gcFactor
+    refine continuousOn_finsetSum _ fun j _ => ?_
+    exact ((continuousOn_const.mul (hθc j).continuousOn.norm).mul
+      ((continuousOn_ex hUr).add (continuousOn_fderiv_ex hU hUr).norm)).add
+      ((continuousOn_const.mul (continuousOn_ex hUr)).mul (hDθ j).norm)
+  exact L2Loc.of_bound3 (KillingWeakScatBridge3D.locallyIntegrableOn_weakGradCov hU hUr hθc hvj
+    hDl) hv hD hc fun z _ => norm_weakGradCov_le z
+
+end Bounds
 
 section Cap
 
