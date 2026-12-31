@@ -6,6 +6,7 @@ Authors: ChironTheCentaur
 module
 
 public import MathlibExt.Analysis.Scattering.NonlinearLensInvariance3D
+public import MathlibExt.Analysis.Scattering.GaugedLensAdmissible3D
 import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
@@ -48,6 +49,9 @@ open MathlibExt.Analysis.Scattering.NonlinearPseudolinearizationCollar3D
 open MathlibExt.Analysis.Scattering.NonRadialMetricGeodesicVariation3D
 open MathlibExt.Analysis.Scattering.NonlinearBoundaryRigiditySkeleton3D
 open MathlibExt.Analysis.Scattering.NonlinearLensInvariance3D
+open MathlibExt.Analysis.Scattering.GaugedLensAdmissible3D
+open MathlibExt.Analysis.Scattering.LensBoundaryDetermination3D
+open MathlibExt.Analysis.Scattering.NonConformalMetricFlowShooting3D
 
 namespace MathlibExt.Analysis.Scattering.CollarLensLocalisation3D
 
@@ -317,5 +321,129 @@ theorem collar_dip {g₁ G : Form3D} {Dg₁ DG : DForm3D} {γ γ' γ'' θ θ' θ
     rw [div_lt_iff₀ (by positivity)]; linarith
   have h3 : ρ₁ ^ 2 < ‖θ t‖ ^ 2 := by linarith
   exact lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) h3
+
+/-! ### Part b: assembly -/
+
+/-- Strict convexity of the sphere through `p` at `p` for `(g, Dg)` (the body of #1734's
+`ConvexAt`, restated here with its body exposed). -/
+def SphereConvexAt (g : Form3D) (Dg : DForm3D) (p : 𝔼) : Prop :=
+  ∀ v a : 𝔼, inner ℝ p v = 0 → g p v v = 1 →
+    (∀ w, g p a w + koszulForm Dg p v w = 0) → 0 < ‖v‖ ^ 2 + inner ℝ p a
+
+section Transversal
+
+variable {g : Form3D} {Dg : DForm3D} {θ θ' θ'' : ℝ → 𝔼} {a b R : ℝ}
+
+theorem geodesicOn_mono (hθ : GeodesicOn g Dg θ θ' θ'' a b) {a' b' : ℝ} (ha : a ≤ a')
+    (hb : b' ≤ b) : GeodesicOn g Dg θ θ' θ'' a' b' := by
+  have hs : Icc a' b' ⊆ Icc a b := Icc_subset_Icc ha hb
+  exact ⟨fun t ht => (hθ.hasDeriv_γ t (hs ht)).mono hs,
+    fun t ht => (hθ.hasDeriv_γ' t (hs ht)).mono hs, fun t ht => hθ.ode t (hs ht),
+    fun t ht => hθ.unit t (hs ht)⟩
+
+/-- A unit geodesic of the closed ball that starts on a strictly convex `S_R` points strictly
+inward. -/
+theorem geodesicOn_start_inward (hθ : GeodesicOn g Dg θ θ' θ'' a b) (hab : a < b)
+    (hball : ∀ t ∈ Icc a b, ‖θ t‖ ≤ R) (hp : ‖θ a‖ = R) (hconv : SphereConvexAt g Dg (θ a)) :
+    inner ℝ (θ' a) (θ a) < 0 := by
+  have hmem : a ∈ Icc a b := ⟨le_rfl, hab.le⟩
+  have hle : ∀ t ∈ Icc a b, ‖θ t‖ ^ 2 ≤ R ^ 2 := fun t ht => by
+    have := hball t ht; have := norm_nonneg (θ t); nlinarith
+  have hnonpos : inner ℝ (θ' a) (θ a) ≤ 0 := by
+    have hmax : IsLocalMaxOn (fun s => ‖θ s‖ ^ 2) (Icc a b) a :=
+      Filter.eventually_of_mem self_mem_nhdsWithin fun t ht => by simpa [hp] using hle t ht
+    have hcone : (b - a) ∈ posTangentConeAt (Icc a b) a :=
+      sub_mem_posTangentConeAt_of_segment_subset ((convex_Icc _ _).segment_subset hmem
+        ⟨hab.le, le_rfl⟩)
+    have := hmax.hasFDerivWithinAt_nonpos (geodesicOn_hasDeriv_normSq hθ hmem).hasFDerivWithinAt
+      hcone
+    simp at this
+    rw [real_inner_comm]
+    nlinarith
+  rcases hnonpos.lt_or_eq with hlt | h0
+  · exact hlt
+  exfalso
+  have hD : 0 < 2 * (inner ℝ (θ a) (θ'' a) + ‖θ' a‖ ^ 2) := by
+    have := hconv (θ' a) (θ'' a) (by rw [real_inner_comm]; exact h0) (hθ.unit a hmem)
+      (hθ.ode a hmem)
+    linarith
+  obtain ⟨t, ht, hgt⟩ := exists_gt_of_hasDerivWithinAt_left hab hD
+    (geodesicOn_hasDeriv_inner hθ hmem)
+  have hval : 2 * inner ℝ (θ a) (θ' a) = 0 := by rw [real_inner_comm, h0, mul_zero]
+  have hsub : Icc a t ⊆ Icc a b := Icc_subset_Icc le_rfl ht.2
+  have hinc : ‖θ a‖ ^ 2 < ‖θ t‖ ^ 2 := by
+    have hcont : ContinuousOn (fun s => ‖θ s‖ ^ 2) (Icc a t) := fun s hs =>
+      ((geodesicOn_hasDeriv_normSq hθ (hsub hs)).continuousWithinAt).mono hsub
+    have hder : ∀ ξ ∈ Ioo a t, HasDerivAt (fun s => ‖θ s‖ ^ 2) (2 * inner ℝ (θ ξ) (θ' ξ)) ξ :=
+      fun ξ hξ => (geodesicOn_hasDeriv_normSq hθ (hsub (Ioo_subset_Icc_self hξ))).hasDerivAt
+        (Icc_mem_nhds (by linarith [hξ.1]) (by linarith [hξ.2, ht.2]))
+    obtain ⟨ξ, hξ, hslope⟩ := exists_hasDerivAt_eq_slope _ _ ht.1 hcont hder
+    have h := hgt ξ ⟨hξ.1, hξ.2.le⟩
+    beta_reduce at h
+    rw [hval] at h
+    rw [hslope] at h
+    have := (div_pos_iff_of_pos_right (sub_pos.2 ht.1)).1 h
+    linarith
+  have := hle t ⟨ht.1.le, ht.2⟩
+  rw [hp] at hinc
+  linarith
+
+/-- A unit geodesic of the closed ball that ends on a strictly convex `S_R` points strictly
+outward. -/
+theorem geodesicOn_end_outward (hθ : GeodesicOn g Dg θ θ' θ'' a b) (hab : a < b)
+    (hball : ∀ t ∈ Icc a b, ‖θ t‖ ≤ R) (hp : ‖θ b‖ = R) (hconv : SphereConvexAt g Dg (θ b)) :
+    0 < inner ℝ (θ' b) (θ b) := by
+  have hmem : b ∈ Icc a b := ⟨hab.le, le_rfl⟩
+  have hle : ∀ t ∈ Icc a b, ‖θ t‖ ^ 2 ≤ R ^ 2 := fun t ht => by
+    have := hball t ht; have := norm_nonneg (θ t); nlinarith
+  have hnonneg : 0 ≤ inner ℝ (θ' b) (θ b) := by
+    have hmax : IsLocalMaxOn (fun s => ‖θ s‖ ^ 2) (Icc a b) b :=
+      Filter.eventually_of_mem self_mem_nhdsWithin fun t ht => by simpa [hp] using hle t ht
+    have hcone : (a - b) ∈ posTangentConeAt (Icc a b) b :=
+      sub_mem_posTangentConeAt_of_segment_subset ((convex_Icc _ _).segment_subset hmem
+        ⟨le_rfl, hab.le⟩)
+    have := hmax.hasFDerivWithinAt_nonpos (geodesicOn_hasDeriv_normSq hθ hmem).hasFDerivWithinAt
+      hcone
+    simp at this
+    rw [real_inner_comm]
+    nlinarith
+  rcases hnonneg.lt_or_eq with hlt | h0
+  · exact hlt
+  exfalso
+  have hD : 0 < 2 * (inner ℝ (θ b) (θ'' b) + ‖θ' b‖ ^ 2) := by
+    have := hconv (θ' b) (θ'' b) (by rw [real_inner_comm]; exact h0.symm) (hθ.unit b hmem)
+      (hθ.ode b hmem)
+    linarith
+  obtain ⟨t, ht, hlt⟩ := exists_lt_of_hasDerivWithinAt_right hab hD
+    (geodesicOn_hasDeriv_inner hθ hmem)
+  have hval : 2 * inner ℝ (θ b) (θ' b) = 0 := by rw [real_inner_comm, ← h0, mul_zero]
+  have hsub : Icc t b ⊆ Icc a b := Icc_subset_Icc ht.1 le_rfl
+  have hdec : ‖θ b‖ ^ 2 < ‖θ t‖ ^ 2 := by
+    have hcont : ContinuousOn (fun s => ‖θ s‖ ^ 2) (Icc t b) := fun s hs =>
+      ((geodesicOn_hasDeriv_normSq hθ (hsub hs)).continuousWithinAt).mono hsub
+    have hder : ∀ ξ ∈ Ioo t b, HasDerivAt (fun s => ‖θ s‖ ^ 2) (2 * inner ℝ (θ ξ) (θ' ξ)) ξ :=
+      fun ξ hξ => (geodesicOn_hasDeriv_normSq hθ (hsub (Ioo_subset_Icc_self hξ))).hasDerivAt
+        (Icc_mem_nhds (by linarith [hξ.1, ht.1]) (by linarith [hξ.2]))
+    obtain ⟨ξ, hξ, hslope⟩ := exists_hasDerivAt_eq_slope _ _ ht.2 hcont hder
+    have h := hlt ξ ⟨hξ.1.le, hξ.2⟩
+    beta_reduce at h hslope
+    rw [hval, hslope, div_lt_iff₀ (sub_pos.2 ht.2), zero_mul] at h
+    linarith
+  have := hle t ⟨ht.1, ht.2.le⟩
+  rw [hp] at hdec
+  linarith
+
+/-- No interior touching: a unit geodesic of the closed ball meets a strictly convex `S_R` only
+at the ends of its interval. -/
+theorem geodesicOn_no_interior_touch (hθ : GeodesicOn g Dg θ θ' θ'' a b)
+    (hball : ∀ t ∈ Icc a b, ‖θ t‖ ≤ R) {t : ℝ} (ht : t ∈ Ioo a b) (hp : ‖θ t‖ = R)
+    (hconv : SphereConvexAt g Dg (θ t)) : False := by
+  have h1 := geodesicOn_start_inward (geodesicOn_mono hθ ht.1.le le_rfl) ht.2
+    (fun s hs => hball s ⟨by linarith [hs.1, ht.1], hs.2⟩) hp hconv
+  have h2 := geodesicOn_end_outward (geodesicOn_mono hθ le_rfl ht.2.le) ht.1
+    (fun s hs => hball s ⟨hs.1, by linarith [hs.2, ht.2]⟩) hp hconv
+  linarith
+
+end Transversal
 
 end MathlibExt.Analysis.Scattering.CollarLensLocalisation3D
