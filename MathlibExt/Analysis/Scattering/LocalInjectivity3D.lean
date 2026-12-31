@@ -351,6 +351,56 @@ theorem step1_sol_killed {K : ChartClass} {Nt : NormalOps K} (hCoV : NormalKerne
   rw [map_sub, hN, zero_sub, neg_eq_zero] at hp
   exact ⟨hN, hp⟩
 
+/-! ## Step 3: `(★sol′)` on the cut-off field, in real numbers -/
+
+/-- **Step 3, norm chain.** Let `P = ψ g₂` be admissible for `(★sol′)`, with
+`‖N P‖_{H¹_box} = ‖N a‖_{H¹_box}` for `a = ∇ψ ⊙ v₂` (since `N g₂ = 0` and `N` kills the potential
+part) and `δ_F P = ι b` for `b = ∇ψ ⌟ g₂` (since `δ_F g₂ = 0`). Then `NormalUpperBound` and `HZero`
+give `‖P‖ ≤ C (C_U ‖a‖ + (√Λ/F) ‖b‖)`. Generic in the spaces. -/
+theorem step3_bound {ι V W H : Type*} (B : BoxNorms ι V W) (nrm : V → ℝ) (N : V → V)
+    (δF : V → W) (adm : ℝ → Set V) {C δ₀ CU Λ F : ℝ} (emb : H → W) (nrmH : H → ℝ)
+    (hC : 0 ≤ C) (hCU : 0 ≤ CU) (hF : 0 < F)
+    (hstar : StarSolBoundOn B nrm N δF adm C δ₀) (hNU : NormalUpperBoundOn B nrm N CU)
+    (hHZ : ∀ h, B.hm1Box (emb h) ≤ ENNReal.ofReal (Real.sqrt Λ / F) * ENNReal.ofReal (nrmH h))
+    {P a : V} {b : H} (hP : P ∈ adm δ₀) (hNa : B.h1Box (N P) = B.h1Box (N a))
+    (hδb : δF P = emb b) (ha : 0 ≤ nrm a) (hb : 0 ≤ nrmH b) :
+    nrm P ≤ C * (CU * nrm a + Real.sqrt Λ / F * nrmH b) := by
+  have hq : 0 ≤ Real.sqrt Λ / F := div_nonneg (Real.sqrt_nonneg _) hF.le
+  have h1 := hstar P hP
+  rw [hNa, hδb] at h1
+  have h2 : B.h1Box (N a) + B.hm1Box (emb b) ≤
+      ENNReal.ofReal (CU * nrm a + Real.sqrt Λ / F * nrmH b) := by
+    rw [ENNReal.ofReal_add (mul_nonneg hCU ha) (mul_nonneg hq hb), ENNReal.ofReal_mul hCU,
+      ENNReal.ofReal_mul hq]
+    exact add_le_add (hNU a) (hHZ b)
+  have h3 : ENNReal.ofReal (nrm P) ≤
+      ENNReal.ofReal (C * (CU * nrm a + Real.sqrt Λ / F * nrmH b)) := by
+    rw [ENNReal.ofReal_mul hC]
+    exact h1.trans (by gcongr)
+  exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 h3
+
+/-- **Steps 3 + 4 + coupling, in real numbers.** With the cutoff bounds `‖a‖, ‖b‖ ≤ (Cψ/W) Z`
+(`|∇_sc ψ| ≤ Cψ/W`), the collar bound `Z ≤ C' ‖P‖` of step 4, and `W` beyond the threshold,
+`‖P‖ = 0`. -/
+theorem steps34_zero {ι V W H : Type*} (B : BoxNorms ι V W) (nrm : V → ℝ) (N : V → V)
+    (δF : V → W) (adm : ℝ → Set V) {C δ₀ CU Λ F Cψ Wd C' Z : ℝ} (emb : H → W) (nrmH : H → ℝ)
+    (hC : 0 ≤ C) (hCU : 0 ≤ CU) (hF : 0 < F) (hCψ : 0 ≤ Cψ) (hWd : 0 < Wd)
+    (hstar : StarSolBoundOn B nrm N δF adm C δ₀) (hNU : NormalUpperBoundOn B nrm N CU)
+    (hHZ : ∀ h, B.hm1Box (emb h) ≤ ENNReal.ofReal (Real.sqrt Λ / F) * ENNReal.ofReal (nrmH h))
+    {P a : V} {b : H} (hP : P ∈ adm δ₀) (hNa : B.h1Box (N P) = B.h1Box (N a))
+    (hδb : δF P = emb b) (hP0 : 0 ≤ nrm P) (ha : 0 ≤ nrm a) (hb : 0 ≤ nrmH b)
+    (hacut : nrm a ≤ Cψ / Wd * Z) (hbcut : nrmH b ≤ Cψ / Wd * Z) (h4 : Z ≤ C' * nrm P)
+    (hWbig : C * (CU + Real.sqrt Λ / F) * Cψ * C' < Wd) : nrm P = 0 := by
+  have hq : 0 ≤ Real.sqrt Λ / F := div_nonneg (Real.sqrt_nonneg _) hF.le
+  have h3 := step3_bound B nrm N δF adm emb nrmH hC hCU hF hstar hNU hHZ hP hNa hδb ha hb
+  have hlin : nrm P ≤ (C * (CU + Real.sqrt Λ / F) * Cψ) / Wd * Z := by
+    have e1 : CU * nrm a + Real.sqrt Λ / F * nrmH b ≤ (CU + Real.sqrt Λ / F) * (Cψ / Wd * Z) := by
+      nlinarith [mul_le_mul_of_nonneg_left hacut hCU, mul_le_mul_of_nonneg_left hbcut hq]
+    calc nrm P ≤ C * (CU * nrm a + Real.sqrt Λ / F * nrmH b) := h3
+      _ ≤ C * ((CU + Real.sqrt Λ / F) * (Cψ / Wd * Z)) := mul_le_mul_of_nonneg_left e1 hC
+      _ = _ := by ring
+  exact coupling_core hP0 (by positivity) hWd hlin h4 hWbig
+
 /-! ## The headline -/
 
 /-- **Local injectivity on one cap (rung 5d).** There are `η₀ > 0` and `F₀` depending on the class

@@ -57,6 +57,27 @@ info: 'MathlibExt.Analysis.Scattering.LocalInjectivity3D.step1_sol_killed' depen
 #guard_msgs (whitespace := lax) in
 #print axioms step1_sol_killed
 
+/--
+info: 'MathlibExt.Analysis.Scattering.LocalInjectivity3D.sub_solProj_mem' depends on axioms:
+[propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms sub_solProj_mem
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LocalInjectivity3D.step3_bound' depends on axioms:
+[propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms step3_bound
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LocalInjectivity3D.steps34_zero' depends on axioms:
+[propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms steps34_zero
+
 /-- The coupling core at concrete numbers: `P ≤ (1/4) Z`, `Z ≤ 2 P` forces `P = 0`. -/
 example (P Z : ℝ) (hP : 0 ≤ P) (h3 : P ≤ 1 / 4 * Z) (h4 : Z ≤ 2 * P) : P = 0 :=
   coupling_core (C := 1) (W := 4) hP (by norm_num) (by norm_num) h3 h4 (by norm_num)
