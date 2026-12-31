@@ -12,6 +12,12 @@ import MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D
 open MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D
 
 /--
+info: 'MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D.ynorm_le_of_angle' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ynorm_le_of_angle
+
+/--
 info: 'MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D.fderiv_apply_eq_chrVec' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
