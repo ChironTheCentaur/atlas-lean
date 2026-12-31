@@ -24,8 +24,8 @@ inside the ball), a margin vector `m > 0` of `TauChartFamily3D.sphereMarg` gives
   `κ_min` by compactness from the strict `G`-convexity of the spheres on the open shell.
 * Fields 1, 5 from the margins: `rlo = r₀ + m₃`, `rhi = R − m₄`, `m₁ = m₀`, `m₄ = m₂`.
 * **κ_max** (for any class, REVIEW_CHART_CLASS K2): `kappaMax K = B_x (1 + 3B/(2c_G))/(c_G c_x)`
-  and `Mem.hess_le_kappaMax`: `Hess_G x̃ (u, u) ≤ κ_max · |dx̃| · G(u, u)` on an open collar, from the
-  Koszul bound `‖Γ(a, b)‖ ≤ 3B/(2c_G) ‖a‖ ‖b‖` (`norm_chrMap_le`).
+  and `Mem.hess_le_kappaMax`: `Hess_G x̃ (u, u) ≤ κ_max · |dx̃| · G(u, u)` on an open collar,
+  from the Koszul bound `‖Γ(a, b)‖ ≤ 3B/(2c_G) ‖a‖ ‖b‖` (`norm_chrMap_le`).
 
 No mathematical novelty is claimed.
 -/
@@ -660,5 +660,75 @@ theorem Mem.hess_le_kappaMax {K : ChartClass} {O : E3 ≃ₗᵢ[ℝ] E3} {rr d :
         exact mul_nonneg hκ (norm_nonneg _)
 
 end KappaMax
+
+/-! ## The shell's class as data (for the cap adapter of the end theorem) -/
+
+section Data
+
+open TensorChartClass3D (ChartClass)
+open TensorChartClass3D.ChartClass (hessG)
+open TauChartFamily3D (sphereMarg)
+open UCOnTau3D (shellXt)
+
+/-- The hypotheses of `shell_classBridge`, bundled. -/
+structure ShellBridgeData where
+  σ : ShellScalings
+  d : ℝ
+  r₀ : ℝ
+  R : ℝ
+  G : Form3D
+  m : Fin 5 → ℝ
+  hd : 0 < d
+  hd1 : d ≤ 1
+  hr₀ : 0 ≤ r₀
+  hG : ContDiff ℝ 4 G
+  hGm : ThinCapDefs3D.SmoothMetric G
+  hconv : ∀ z : E3, r₀ < ‖z‖ → ‖z‖ < R → ∀ u, u ≠ 0 →
+    fderiv ℝ (fun y : E3 => ‖y‖) z u = 0 → 0 < hessG G (fun y : E3 => ‖y‖) z u u
+  hm : ∀ i, 0 < m i
+  hle : r₀ + m 3 ≤ R - m 4
+
+namespace ShellBridgeData
+
+variable (S : ShellBridgeData)
+
+/-- **The shell's class `K`** (`shell_classBridge`). -/
+def K : ChartClass := (shell_classBridge S.σ S.hd S.hd1 S.hr₀ S.hG S.hGm S.hconv S.hm S.hle).choose
+
+theorem K_ηbar : S.K.ηbar = min (S.m 3 / 2) (S.m 4 / (2 * S.σ.l₂)) :=
+  (shell_classBridge S.σ S.hd S.hd1 S.hr₀ S.hG S.hGm S.hconv S.hm S.hle).choose_spec.2.2.2.2.2.2.2.1
+
+theorem K_l₂ : S.K.l₂ = S.σ.l₂ :=
+  (shell_classBridge S.σ S.hd S.hd1 S.hr₀ S.hG S.hGm S.hconv S.hm S.hle).choose_spec.2.2.2.2.1
+
+/-- Every cap of a level in the margin class is a member of `K`. -/
+theorem mem (O : E3 ≃ₗᵢ[ℝ] E3) {r : ℝ}
+    (hr : r ∈ UniformLayerStep3D.ChartClass (sphereMarg S.d S.r₀ S.R) S.m) :
+    S.K.Mem O r S.d S.G (shellCollar S.r₀ S.R S.m) (shellXt S.R) :=
+  (shell_classBridge S.σ S.hd S.hd1 S.hr₀ S.hG S.hGm S.hconv S.hm
+    S.hle).choose_spec.2.2.2.2.2.2.2.2 O r hr
+
+/-- Every admitted height has `s₀ > 0`. -/
+theorem s₀_pos {r : ℝ} (hr : r ∈ UniformLayerStep3D.ChartClass (sphereMarg S.d S.r₀ S.R) S.m)
+    {η : ℝ} (hη : η ∈ Ioc 0 S.K.ηbar) : 0 < s₀ r S.d η := by
+  have h3 : S.m 3 ≤ r - S.r₀ := by simpa [sphereMarg] using hr 3
+  have hη3 : η ≤ S.m 3 / 2 := by
+    have := hη.2; rw [S.K_ηbar] at this; exact this.trans (min_le_left _ _)
+  have := S.hm 3
+  have := S.hr₀
+  have := S.hd
+  simp only [s₀]
+  nlinarith
+
+/-- The image of the closed chart region at an admitted height lies in the shell's collar. -/
+theorem image_closure_subset (O : E3 ≃ₗᵢ[ℝ] E3) {r : ℝ}
+    (hr : r ∈ UniformLayerStep3D.ChartClass (sphereMarg S.d S.r₀ S.R) S.m) {η : ℝ}
+    (hη : η ∈ Ioc 0 S.K.ηbar) :
+    Ψ O r S.d η '' closure (region O r S.d η (S.K.l₂ * η)) ⊆ shellCollar S.r₀ S.R S.m :=
+  (S.mem O hr).cap_sub η hη
+
+end ShellBridgeData
+
+end Data
 
 end MathlibExt.Analysis.Scattering.ShellClassBridge3D
