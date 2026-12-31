@@ -113,6 +113,9 @@ for c in new:
         top = top.replace(h, hashlib.sha256(strip_split(pb.decode()).encode()).hexdigest())
     if ok: u0[c] = hashlib.sha256(strip_split(top).encode()).hexdigest()
 bad = 0; out = ['cell\told\tnew\tunsplit0\tverdict']
+eh = [open(x).readline().rstrip('\n') for x in sys.argv[1:3]]   # 12-31: the #engine header must match too (both sides must have one)
+if not eh[0].startswith('#engine=') or eh[0] != eh[1]:
+    out.append('ENGINE HEADER DIFFERS\told %s\tnew %s' % tuple(eh)); bad = 1
 if set(old) != set(new):
     out.append('CELL SETS DIFFER\told-only %s\tnew-only %s' % (sorted(set(old) - set(new)), sorted(set(new) - set(old)))); bad = 1
 for c in sorted(set(old) & set(new)):
