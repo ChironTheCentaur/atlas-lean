@@ -94,4 +94,60 @@ theorem shellGeodesic_vel_eq (hF : IsGeodesicFamily g W C S δ T φ P) {γ γ' �
   rw [hcv, mul_one] at hfs
   rw [hfs, scaleVel_apply, h, smul_smul, mul_comm]
 
+section WChord
+
+open MathlibExt.Analysis.Scattering.ThinCapAttDefs3D
+
+variable {g : Form3D} {Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {γ γ' γ'' : ℝ → E3}
+  {r₀ R c₀ C M K a b : ℝ}
+
+/-- **The weighted chord integral does not depend on a choice** (`chordIntegral_eq` with a
+weight): on a chord of the shell with both ends on `S_R`, `wChordIntegral` is the normalised
+weighted integral along that chord. -/
+theorem wChordIntegral_eq {N : ℕ} (W : MWeight N) (F : E3 → Vec N) (hR : 0 < R) (hc₀ : 0 < c₀)
+    (hC : 0 < C) (hM : 0 ≤ M) (hK0 : 0 ≤ K)
+    (hconv : 3 / (2 * c₀) * M * R < 1) (hg : CollarMetricBounds g Dg r₀ R c₀ C M)
+    (hK : DerivLipschitz Dg R K) (h : ShellGeodesicOn g Dg γ γ' γ'' r₀ R a b) (ha : a < 0)
+    (hb : 0 < b) (hγa : ‖γ a‖ = R) (hγb : ‖γ b‖ = R) :
+    wChordIntegral g Dg r₀ R W F (γ 0) (γ' 0) =
+      ∫ t in a..b, (W (γ 0) (γ' 0)).inverse (W (γ t) (γ' t) (F (γ t))) := by
+  have hex : ∃ I, IsWChordIntegral g Dg r₀ R W F (γ 0) (γ' 0) I :=
+    ⟨_, γ, γ', γ'', a, b, ha, hb, h, rfl, rfl, hγa, hγb, rfl⟩
+  rw [wChordIntegral, dite_eq_left hex]
+  obtain ⟨β, β', β'', a', b', ha', hb', hβ, h0, h1, hβa, hβb, hI⟩ := hex.choose_spec
+  rw [hI]
+  have key : ∀ t ∈ Icc (max a a') (min b b'), β t = γ t ∧ β' t = γ' t := fun t ht => by
+    have hc : (0 : ℝ) ∈ Icc (max a a') (min b b') :=
+      ⟨(max_lt ha ha').le, (lt_min hb hb').le⟩
+    exact ShellGeodesicOn.unique hR hc₀ hM hK0 hg hK
+      (hβ.mono (le_max_right _ _) (min_le_right _ _))
+      (h.mono (le_max_left _ _) (min_le_left _ _)) hc h0 h1 ht
+  have inβ := fun {s} (hs : s ∈ Ioo a' b') => norm_lt_of_mem_Ioo hc₀ hC hM hR.le hconv hg hβ hs
+  have inγ := fun {s} (hs : s ∈ Ioo a b) => norm_lt_of_mem_Ioo hc₀ hC hM hR.le hconv hg h hs
+  have hb2 : b = b' := by
+    rcases lt_trichotomy b b' with h2 | h2 | h2
+    · have h3 := (key b ⟨max_le (by linarith) (by linarith), by rw [min_eq_left h2.le]⟩).1
+      have h4 := inβ (s := b) ⟨by linarith, h2⟩
+      rw [h3, hγb] at h4; exact absurd h4 (lt_irrefl _)
+    · exact h2
+    · have h3 := (key b' ⟨max_le (by linarith) (by linarith), by rw [min_eq_right h2.le]⟩).1
+      have h4 := inγ (s := b') ⟨by linarith, h2⟩
+      rw [← h3, hβb] at h4; exact absurd h4 (lt_irrefl _)
+  have ha2 : a = a' := by
+    rcases lt_trichotomy a a' with h2 | h2 | h2
+    · have h3 := (key a' ⟨by rw [max_eq_right h2.le], le_min (by linarith) (by linarith)⟩).1
+      have h4 := inγ (s := a') ⟨h2, by linarith⟩
+      rw [← h3, hβa] at h4; exact absurd h4 (lt_irrefl _)
+    · exact h2
+    · have h3 := (key a ⟨by rw [max_eq_left h2.le], le_min (by linarith) (by linarith)⟩).1
+      have h4 := inβ (s := a) ⟨h2, by linarith⟩
+      rw [h3, hγa] at h4; exact absurd h4 (lt_irrefl _)
+  subst hb2 ha2
+  refine intervalIntegral.integral_congr fun t ht => ?_
+  rw [uIcc_of_le (by linarith)] at ht
+  have hk := key t (by simpa using ht)
+  simp only [hk.1, hk.2]
+
+end WChord
+
 end MathlibExt.Analysis.Scattering.ThinCapAttKernel3D
