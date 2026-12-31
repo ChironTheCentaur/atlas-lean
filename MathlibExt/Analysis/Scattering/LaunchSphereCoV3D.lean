@@ -21,6 +21,8 @@ with a unit vector `ω ∈ S²`. The two are related by
   for every measurable `G ≥ 0`, `σ = volume.toSphere`;
 * `lintegral_sphere_time_launch` (headline): with the time rescale `t = s √(1 + λ²)`,
   `∫_{S²} ∫_ℝ Φ(ω, t) dt dσ = ∫_θ ∫_λ ∫_s (1 + λ²)⁻¹ Φ(launchDir λ θ, s √(1 + λ²))`.
+* `lintegral_sphere_linear`: for a linear launch rescale `A` (the `D(z)` of the 21:50Z ruling),
+  `∫_{S²} G(Aω/|Aω|) |Aω|⁻³ dσ(ω) = |det A|⁻¹ ∫_{S²} G dσ`.
   So a `(λ, θ, s)` frozen operator with weight `w` equals the sphere-form operator with weight
   `W_sph(launchDir λ θ, s √(1+λ²)) = (1 + λ²) · w(λ, θ, s)`: the exact factor is `(1 + λ²)`
   (`(1+λ²)^{3/2}` from the angle Jacobian times `(1+λ²)^{-1/2}` from `ds = dt / √(1+λ²)`).
@@ -351,5 +353,83 @@ theorem lintegral_sphere_time_launch {Φ : E3 × ℝ → ℝ≥0∞} (hΦ : Meas
   congr 2
   rw [← spd_sq]
   field_simp
+
+/-! ## A linear launch rescale on the sphere (the `D(z)` of `RULING_FLOW_2010` 21:50Z) -/
+
+/-- `∫ H(A v) dv = |det A|⁻¹ ∫ H` for a linear equivalence `A` of `ℝ³`. -/
+theorem lintegral_comp_linearEquiv (A : E3 ≃L[ℝ] E3) (H : E3 → ℝ≥0∞) :
+    ∫⁻ v, H (A v) = ENNReal.ofReal |(LinearMap.det (A : E3 →ₗ[ℝ] E3))⁻¹| * ∫⁻ v, H v := by
+  have hL : LinearMap.det (A : E3 →ₗ[ℝ] E3) ≠ 0 :=
+    (LinearEquiv.isUnit_det' A.toLinearEquiv).ne_zero
+  have hmap : Measure.map A volume =
+      ENNReal.ofReal |(LinearMap.det (A : E3 →ₗ[ℝ] E3))⁻¹| • volume :=
+    Measure.map_linearMap_addHaar_eq_smul_addHaar volume hL
+  have h := A.toHomeomorph.measurableEmbedding.lintegral_map (μ := volume) H
+  rw [show (A.toHomeomorph : E3 → E3) = A from rfl, hmap, lintegral_smul_measure] at h
+  exact h.symm
+
+/-- **Sphere measure under a linear launch rescale.** For a linear equivalence `A` and every
+measurable `G ≥ 0`, `∫_{S²} G(Aω/|Aω|) |Aω|⁻³ dσ(ω) = |det A|⁻¹ ∫_{S²} G dσ`. -/
+theorem lintegral_sphere_linear (A : E3 ≃L[ℝ] E3) {G : E3 → ℝ≥0∞} (hG : Measurable G) :
+    ∫⁻ ω, G (‖A (ω : E3)‖⁻¹ • A (ω : E3)) * ENNReal.ofReal (‖A (ω : E3)‖⁻¹ ^ 3) ∂sph =
+      ENNReal.ofReal |(LinearMap.det (A : E3 →ₗ[ℝ] E3))⁻¹| * ∫⁻ ω, G (ω : E3) ∂sph := by
+  have hH := measurable_testH hG
+  have hA : Measurable fun v => testH G (A v) := hH.comp A.continuous.measurable
+  have hpos : ∀ ω : Metric.sphere (0 : E3) 1, 0 < ‖A (ω : E3)‖ := fun ω => by
+    have : (ω : E3) ≠ 0 := by
+      intro h; have := ω.2; simp [h] at this
+    exact norm_pos_iff.2 (fun h => this (A.injective (h.trans A.map_zero.symm)))
+  -- radial form of the left side
+  have e1 : ∫⁻ v, testH G (A v) =
+      (∫⁻ ω, G (‖A (ω : E3)‖⁻¹ • A (ω : E3)) * ENNReal.ofReal (‖A (ω : E3)‖⁻¹ ^ 3) ∂sph) * c0 := by
+    have hGs : Measurable fun ω : Metric.sphere (0 : E3) 1 =>
+        G (‖A (ω : E3)‖⁻¹ • A (ω : E3)) * ENNReal.ofReal (‖A (ω : E3)‖⁻¹ ^ 3) := by
+      have hc : Continuous fun ω : Metric.sphere (0 : E3) 1 => A (ω : E3) :=
+        A.continuous.comp continuous_subtype_val
+      exact (hG.comp ((hc.norm.inv₀ fun ω => (hpos ω).ne').smul hc).measurable).mul
+        ((hc.norm.inv₀ fun ω => (hpos ω).ne').pow 3).measurable.ennreal_ofReal
+    rw [lintegral_eq_sphere_radial _ hA, ← lintegral_mul_const _ hGs]
+    refine lintegral_congr fun ω => ?_
+    have hr := hpos ω
+    have hm : Measurable fun t : ℝ => ENNReal.ofReal (t ^ 2) *
+        (Ioo (1 : ℝ) 2).indicator 1 (t * ‖A (ω : E3)‖) :=
+      (by fun_prop : Measurable fun t : ℝ => ENNReal.ofReal (t ^ 2)).mul
+        ((measurable_const.indicator measurableSet_Ioo).comp (by fun_prop))
+    have hcongr : ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ 2) * testH G (A (t • (ω : E3))) =
+        ∫⁻ t in Ioi (0 : ℝ), G (‖A (ω : E3)‖⁻¹ • A (ω : E3)) *
+          (ENNReal.ofReal (t ^ 2) * (Ioo (1 : ℝ) 2).indicator 1 (t * ‖A (ω : E3)‖)) := by
+      refine setLIntegral_congr_fun measurableSet_Ioi fun t ht => ?_
+      have ht0 : (0 : ℝ) < t := ht
+      have hn : ‖A (t • (ω : E3))‖ = t * ‖A (ω : E3)‖ := by
+        rw [map_smul, norm_smul, Real.norm_eq_abs, abs_of_pos ht0]
+      rw [testH, hn, map_smul, smul_smul]
+      have : (t * ‖A (ω : E3)‖)⁻¹ * t = ‖A (ω : E3)‖⁻¹ := by field_simp
+      rw [this]; ring
+    rw [hcongr, lintegral_const_mul _ hm, ← lintegral_indicator measurableSet_Ioi]
+    have hind : (Ioi (0 : ℝ)).indicator (fun t : ℝ => ENNReal.ofReal (t ^ 2) *
+        (Ioo (1 : ℝ) 2).indicator 1 (t * ‖A (ω : E3)‖)) =
+        fun t => ENNReal.ofReal (t ^ 2) * (Ioo (1 : ℝ) 2).indicator 1 (t * ‖A (ω : E3)‖) := by
+      funext t
+      by_cases h : t ∈ Ioi (0 : ℝ)
+      · rw [indicator_of_mem h]
+      · have : t * ‖A (ω : E3)‖ ∉ Ioo (1 : ℝ) 2 := fun h' => absurd h'.1
+          (not_lt.2 ((mul_nonpos_of_nonpos_of_nonneg (not_lt.1 h) hr.le).trans zero_le_one))
+        simp [indicator_of_notMem h, indicator_of_notMem this]
+    rw [hind, lintegral_rad_scale hr, mul_assoc]
+  -- the right side
+  have e2 : ∫⁻ v, testH G (A v) =
+      ENNReal.ofReal |(LinearMap.det (A : E3 →ₗ[ℝ] E3))⁻¹| * ((∫⁻ ω, G (ω : E3) ∂sph) * c0) := by
+    rw [lintegral_comp_linearEquiv A (testH G)]
+    congr 1
+    have hGs : Measurable fun ω : Metric.sphere (0 : E3) 1 => G (ω : E3) :=
+      hG.comp measurable_subtype_coe
+    rw [lintegral_eq_sphere_radial _ hH, ← lintegral_mul_const _ hGs]
+    refine lintegral_congr fun ω => ?_
+    have hω : ‖(ω : E3)‖ = 1 := by simp
+    rw [← setLIntegral_Ioi_rad, ← lintegral_const_mul _ measurable_rad]
+    refine setLIntegral_congr_fun measurableSet_Ioi fun t ht => ?_
+    rw [testH_sphere hω ht, rad]; ring
+  rw [e1, ← mul_assoc] at e2
+  exact (ENNReal.mul_left_inj c0_ne_zero c0_ne_top).1 e2
 
 end MathlibExt.Analysis.Scattering.LaunchSphereCoV3D

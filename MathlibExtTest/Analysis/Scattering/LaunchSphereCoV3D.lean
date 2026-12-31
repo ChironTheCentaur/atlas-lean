@@ -53,4 +53,8 @@ axioms: [propext, Classical.choice, Quot.sound] -/
 axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms lintegral_rad_scale
 
+/-- info: 'MathlibExt.Analysis.Scattering.LaunchSphereCoV3D.lintegral_sphere_linear' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms lintegral_sphere_linear
+
 end MathlibExtTest.LaunchSphereCoV3D
