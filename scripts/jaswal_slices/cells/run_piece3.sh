@@ -132,9 +132,12 @@ PYEOF
     [ -n "$kh" ] && [ -n "$lv" ] || { echo "$SL $PC NOT DONE: no git HEAD or lean --version for the MANIFEST"; rm -rf "$X"; exit 8; }
     printf 'batch %s\nkit %s\ntree %s\ntoolchain %s\n' "$B" "$kh" "$kh" "$lv" > "$X/s/MANIFEST"
     sed -n 's/\.olean$/.lean/p' "$X/l" | while read -r f; do [ -f "$f" ] && sha256sum "$f"; done > "$X/s/SOURCES.sha256"
+    # 12-31: the generated sources ship too (main's full check builds cells from source; a hash-bound olean is not enough)
+    cut -c67- "$X/s/SOURCES.sha256" > "$X/srcl"; [ "$(wc -l < "$X/srcl")" -ge 4 ] || { echo "$SL $PC NOT DONE: fewer than 4 sources to ship"; rm -rf "$X"; exit 8; }
     cp "$R/done.tsv" "$R/GATE.md" "$X/s/" && { [ -z "${REBUILD_OF:-}" ] || cp "$R/REBUILD_CHECK.tsv" "$X/s/"; } &&
-    tar czf "$X/$B.tgz" -C "$LB" -T "$X/l" -C "$X/s" $(cd "$X/s" && ls) &&
-    [ "$(tar tzf "$X/$B.tgz" | wc -l)" = "$(( $(wc -l < "$X/l") + $(ls "$X/s" | wc -l) ))" ] || { echo "$SL $PC NOT DONE: olean tar failed"; rm -rf "$X"; exit 8; }
+    tar czf "$X/$B.tgz" -C "$PWD" -T "$X/srcl" -C "$LB" -T "$X/l" -C "$X/s" $(cd "$X/s" && ls) &&
+    [ "$(tar tzf "$X/$B.tgz" | wc -l)" = "$(( $(wc -l < "$X/srcl") + $(wc -l < "$X/l") + $(ls "$X/s" | wc -l) ))" ] &&
+    mkdir "$X/v" && tar xzf "$X/$B.tgz" -C "$X/v" -T "$X/srcl" && ( cd "$X/v" && sha256sum -c --quiet "$X/s/SOURCES.sha256" ) || { echo "$SL $PC NOT DONE: olean tar failed"; rm -rf "$X"; exit 8; }
     H=$(sha256sum < "$X/$B.tgz" | cut -c1-64); mkdir -p "$OD"; rm -f "$OD/$B.oleans.tgz".p[0-9][0-9]
     split -b 90000000 -d -a 2 "$X/$B.tgz" "$OD/$B.oleans.tgz.p" &&
     [ "$(cat "$OD/$B.oleans.tgz".p[0-9][0-9] | sha256sum | cut -c1-64)" = "$H" ] &&
