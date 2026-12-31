@@ -16,8 +16,8 @@ namespace MathlibExtTest.LaunchStayPositive3D
 open MathlibExt.Analysis.Scattering.LaunchStayPositive3D
 
 /-- The frozen parabola of a shallow launch stays positive (`x = 1`, `λ = 1`, `κ = 1`). -/
-example (s : ℝ) : 0 < (1 : ℝ) + 1 * 1 ^ 2 * (1 * s + (1 - 0 * 1) * s ^ 2) :=
-  parabola_pos (by norm_num) (by norm_num) one_pos le_rfl (by norm_num) (by norm_num) s
+example (s : ℝ) : 0 < (1 : ℝ) + 1 ^ 2 * (1 * s + (1 - 0 * 1) * s ^ 2) :=
+  parabola_pos (by norm_num) (by norm_num) (by norm_num) (by norm_num) s
 
 /-- Control: the bend-dip launch really exits (`X(-2) < 0`). -/
 example : (7 / 10 : ℝ) + (7 / 10) ^ 2 * (2 * (-2) + (1 - 5 / 7 * (7 / 10)) * (-2) ^ 2) < 0 :=
@@ -52,5 +52,13 @@ depends on axioms: [propext, Classical.choice, Quot.sound] -/
 /-- info: 'MathlibExt.Analysis.Scattering.LaunchStayPositive3D.exit_of_no_cut' depends on
 axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms exit_of_no_cut
+
+/-- info: 'MathlibExt.Analysis.Scattering.LaunchStayPositive3D.taylor_right' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms taylor_right
+
+/-- info: 'MathlibExt.Analysis.Scattering.LaunchStayPositive3D.stays_pos_right' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms stays_pos_right
 
 end MathlibExtTest.LaunchStayPositive3D
