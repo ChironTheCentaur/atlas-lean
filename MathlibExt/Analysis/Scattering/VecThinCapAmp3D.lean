@@ -484,4 +484,92 @@ theorem invExp_launch_maps {x₁ : E3} {ψ : E3 × E3 → E3} {ρs : ℝ}
 
 end InvExp
 
+/-! ## The chart amplitude as a function of launch and time -/
+
+section ChartAmp
+
+variable {G : Form3D} {DΦ₂ : Weight}
+
+/-- The weight read at a positive time, along `C²` maps, is `C²`. -/
+theorem contDiffAt_weight {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    (hD : ContDiffOn ℝ 2 (fun q : (E3 × E3) × ℝ => DΦ₂ q.1 q.2) (univ ×ˢ Ici 0))
+    {a : X → E3 × E3} {t : X → ℝ} {q : X} (ha : ContDiffAt ℝ 2 a q) (ht : ContDiffAt ℝ 2 t q)
+    (hpos : 0 < t q) : ContDiffAt ℝ 2 (fun q => DΦ₂ (a q) (t q)) q := by
+  have hmem : univ ×ˢ Ici (0 : ℝ) ∈ 𝓝 (a q, t q) :=
+    prod_mem_nhds univ_mem (Ici_mem_nhds hpos)
+  exact (hD.contDiffAt hmem).comp q (ha.prodMk ht)
+
+/-- The entry of the normalized weight, along `C²` maps with positive times, is `C²`. -/
+theorem contDiffAt_ampEntry_normAmp {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    (hG : ContDiff ℝ 2 G)
+    (hD : ContDiffOn ℝ 2 (fun q : (E3 × E3) × ℝ => DΦ₂ q.1 q.2) (univ ×ˢ Ici 0))
+    (hU : ∀ q τ, 0 ≤ τ → IsUnit (DΦ₂ q τ)) {z V y V' : X → E3} {τ τ' : X → ℝ} {q : X}
+    (hz : ContDiffAt ℝ 2 z q) (hV : ContDiffAt ℝ 2 V q) (hy : ContDiffAt ℝ 2 y q)
+    (hV' : ContDiffAt ℝ 2 V' q) (hτ : ContDiffAt ℝ 2 τ q) (hτ' : ContDiffAt ℝ 2 τ' q)
+    (hp : 0 < τ q) (hp' : 0 < τ' q) (i j : Fin 3) :
+    ContDiffAt ℝ 2 (fun q => ampEntry G (z q) (V q) (y q) (V' q)
+      (normAmp DΦ₂ (z q, V q) (τ q) (y q, V' q) (τ' q)) i j) q := by
+  have hA := contDiffAt_weight hD (hz.prodMk hV) hτ hp
+  have hB := contDiffAt_weight hD (hy.prodMk hV') hτ' hp'
+  have hinv : ContDiffAt ℝ 2 (fun q => (DΦ₂ (z q, V q) (τ q)).inverse) q := by
+    obtain ⟨u, hu⟩ := hU (z q, V q) (τ q) hp.le
+    have hi : ContDiffAt ℝ 2 ContinuousLinearMap.inverse (DΦ₂ (z q, V q) (τ q)) := by
+      rw [← hu]
+      exact contDiffAt_map_inverse (ContinuousLinearEquiv.unitsEquiv ℝ (E3 × E3) u)
+    exact hi.comp q hA
+  have hN := hinv.clm_comp hB
+  have hPj : ContDiffAt ℝ 2 (fun q => projP G (y q) (V' q) (EuclideanSpace.single j (1 : ℝ))) q :=
+    contDiffAt_projP hG hy hV' contDiffAt_const
+  have hNu : ContDiffAt ℝ 2 (fun q => (normAmp DΦ₂ (z q, V q) (τ q) (y q, V' q) (τ' q)
+      ((0 : E3), projP G (y q) (V' q) (EuclideanSpace.single j (1 : ℝ)))).2) q :=
+    contDiffAt_snd.comp q (hN.clm_apply (contDiffAt_const.prodMk hPj))
+  exact contDiffAt_const.inner ℝ (contDiffAt_projP hG hz hV hNu)
+
+/-- On the diagonal the normalized entry is `δᵢⱼ`, for a `G`-unit launch and a positive time. -/
+theorem ampEntry_normAmp_diag (hU : ∀ q τ, 0 ≤ τ → IsUnit (DΦ₂ q τ)) {z V : E3} {τ : ℝ}
+    (hτ : 0 ≤ τ) (hV : G z V V = 1) (i j : Fin 3) :
+    ampEntry G z V z V (normAmp DΦ₂ (z, V) τ (z, V) τ) i j = if i = j then 1 else 0 := by
+  obtain ⟨u, hu⟩ := hU (z, V) τ hτ
+  have hid : normAmp DΦ₂ (z, V) τ (z, V) τ = ContinuousLinearMap.id ℝ _ := by
+    rw [normAmp, ← hu]
+    have := ContinuousLinearMap.inverse_equiv (ContinuousLinearEquiv.unitsEquiv ℝ (E3 × E3) u)
+    rw [show ((u : (E3 × E3) →L[ℝ] (E3 × E3))) =
+      ((ContinuousLinearEquiv.unitsEquiv ℝ (E3 × E3) u : (E3 × E3) ≃L[ℝ] (E3 × E3)) :
+        (E3 × E3) →L[ℝ] (E3 × E3)) from rfl, this]
+    exact ContinuousLinearEquiv.coe_symm_comp_coe _
+  simp only [ampEntry, hid, ContinuousLinearMap.id_apply, projP_projP, hV, one_pow, one_smul,
+    EuclideanSpace.inner_single_left]
+  by_cases hij : i = j
+  · subst hij; simp
+  · simp [hij]
+
+/-- The chart amplitude of entry `(i, j)` on the sheet of sign `s`, at a chart point `x`, a chart
+launch `ω` (any nonzero vector; it is normalized for `g`) and a Euclidean chart length `r`. The
+`g`-unit launch is `v̂ = ω / |ω|_g`, the time is `t = r |ω|_g`, the chart geodesic is read from
+the family at the fixed launch speed `λ₀` (so that the launches stay in `A2`'s domain), and
+everything is pushed to global points and vectors by `e⁻¹`. -/
+def chartLaunchAmp (G g : Form3D) (DΦ₂ : Weight) (exitT : E3 → E3 → ℝ)
+    (e : OpenPartialHomeomorph E3 E3) (φ : E3 × E3 → ℝ → E3 × E3) (lam s : ℝ) (i j : Fin 3)
+    (q : L3) : ℝ :=
+  ampEntry G (e.symm q.1) (s • fderiv ℝ e.symm q.1 ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1))
+    (e.symm (φ (q.1, lam • ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1)) (q.2.2 * √(g q.1 q.2.1 q.2.1) / lam)).1)
+    (s • fderiv ℝ e.symm
+      (φ (q.1, lam • ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1)) (q.2.2 * √(g q.1 q.2.1 q.2.1) / lam)).1
+      (lam⁻¹ • (φ (q.1, lam • ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1))
+        (q.2.2 * √(g q.1 q.2.1 q.2.1) / lam)).2))
+    (normAmp DΦ₂
+      (e.symm q.1, s • fderiv ℝ e.symm q.1 ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1))
+      (exitT (e.symm q.1) (s • fderiv ℝ e.symm q.1 ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1)))
+      (e.symm (φ (q.1, lam • ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1))
+        (q.2.2 * √(g q.1 q.2.1 q.2.1) / lam)).1,
+       s • fderiv ℝ e.symm
+        (φ (q.1, lam • ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1)) (q.2.2 * √(g q.1 q.2.1 q.2.1) / lam)).1
+        (lam⁻¹ • (φ (q.1, lam • ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1))
+          (q.2.2 * √(g q.1 q.2.1 q.2.1) / lam)).2))
+      (exitT (e.symm q.1) (s • fderiv ℝ e.symm q.1 ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1)) -
+        s * (q.2.2 * √(g q.1 q.2.1 q.2.1))))
+    i j
+
+end ChartAmp
+
 end MathlibExt.Analysis.Scattering.VecThinCapAmp3D
