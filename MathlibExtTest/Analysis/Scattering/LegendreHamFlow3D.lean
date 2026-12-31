@@ -24,6 +24,7 @@ open MathlibExt.Analysis.Scattering.ConformalOuterShellLinearPeeling3D
 open MathlibExt.Analysis.Scattering.SUVHamiltonianIdentity3D
 open MathlibExt.Analysis.Scattering.LegendreHamFlow3D
 open Set
+open scoped ContDiff
 
 noncomputable section
 
@@ -67,6 +68,20 @@ example {g₁ g₂ : Form3D} {Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] �
       hγ h1 h2 hspd hg₁ hDg₁ hDGm₁ hV₁ hinv hinv' hsymm)
   exact suv_identity_u_of_tangent F hlensT hg hGm hLM hML hDg₂ hDGm₂ hbdy bdf Fd
     hγ h1 h2 hspd hg₁ hDg₁ hDGm₁ hV₁ hinv hinv' hsymm
+
+/-- Smoothness of the conjugated derivative needs the tangent flow derivative's smoothness. -/
+example {g₁ g₂ : Form3D} {Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {r₀ R : ℝ}
+    (F : ConformalChordFlow g₁ g₂ Dg₁ Dg₂ r₀ R) {Gm₂ : CoMetric3D}
+    (hg : ContDiff ℝ 1 g₂) (hGm : ContDiff ℝ 1 Gm₂) (hLM : ∀ x ξ, g₂ x (Gm₂ x ξ) = ξ)
+    (hML : ∀ x v, Gm₂ x (g₂ x v) = v) (hgs : ContDiff ℝ ∞ g₂) (hGms : ContDiff ℝ ∞ Gm₂)
+    (hΦ₂ : ContDiff ℝ ∞ (fun y : (E3 × E3) × ℝ => F.Φ₂ y.1 y.2))
+    (hDΦ₂ : ContDiff ℝ ∞ (fun y : (E3 × E3) × ℝ => F.DΦ₂ y.1 y.2))
+    {κc : E3 → Phase3} (hκ : ContDiff ℝ ∞ κc) :
+    ContDiff ℝ ∞ (fun z : E3 × ℝ => (legendreFlow F hg hGm hLM hML).DΦ (κc z.1) z.2) := by
+  fail_if_success
+    (clear hDΦ₂
+     exact contDiff_legendreFlow_DΦ F hg hGm hLM hML hgs hGms hΦ₂ (by assumption) hκ)
+  exact contDiff_legendreFlow_DΦ F hg hGm hLM hML hgs hGms hΦ₂ hDΦ₂ hκ
 
 /-! ## The acceleration hypothesis is load-bearing -/
 
@@ -125,6 +140,14 @@ info: 'MathlibExt.Analysis.Scattering.LegendreHamFlow3D.legendre_lens' depends o
 -/
 #guard_msgs in
 #print axioms legendre_lens
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LegendreHamFlow3D.contDiff_legendreFlow_DΦ' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms contDiff_legendreFlow_DΦ
 
 end MathlibExtTest.Analysis.Scattering.LegendreHamFlow3D
 

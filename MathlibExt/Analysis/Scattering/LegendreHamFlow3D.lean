@@ -39,7 +39,8 @@ the Legendre map `L(x, v) = (x, g₂(x) v)`, inverse `M(x, ξ) = (x, g₂⁻¹(x
   `chordV c₀ c₀'`, which bounds unit vectors of either metric, not this mixed vector.
 * `g₁` is `C¹` with derivative `Dg₁`, symmetric and inverse to `Gm₁` on the shell, with `DGm₁`
   the derivative of `Gm₁` there; the chord is then a bicharacteristic (`isBichar_chordLift`).
-* Not supplied: joint smoothness of `(z, t) ↦ DZ̃(z, t)` beyond continuity (W1b's need).
+* For W1b's `hD` (`contDiff_legendreFlow_DΦ`): `g₂`, `Gm₂` smooth, and #1721's `(Φ₂, DΦ₂)` jointly
+  smooth in `(y, t)` (smooth dependence of an ODE flow on data; named, not proved here).
 
 ## References
 
@@ -58,6 +59,8 @@ open MathlibExt.Analysis.Scattering.NonConformalMetricFlowShooting3D (outerShell
 open MathlibExt.Analysis.Scattering.ConformalOuterShellLinearPeeling3D
 open MathlibExt.Analysis.Scattering.NonRadialMetricGeodesicVariation3D (koszulForm)
 open MathlibExt.Analysis.Scattering.SUVHamiltonianIdentity3D
+
+open scoped ContDiff
 
 noncomputable section
 
@@ -204,6 +207,33 @@ theorem legendre_lens (F : ConformalChordFlow g₁ g₂ Dg₁ Dg₂ r₀ R) {Gm�
       (γ (2 * T - T), g₁ (γ (2 * T - T)) (γ' (2 * T - T))) := by
   have e : 2 * T - T = T := by ring
   simp only [legendreFlow, legM, zero_sub, e, hg0, hML, hend, legL, hgT]
+
+/-! ## Smoothness of the conjugated flow derivative (W1b's `hD`) -/
+
+lemma contDiff_infty_legL (hg : ContDiff ℝ ∞ g) : ContDiff ℝ ∞ (legL g) :=
+  contDiff_fst.prodMk ((hg.comp contDiff_fst).clm_apply contDiff_snd)
+
+lemma contDiff_infty_legM (hGm : ContDiff ℝ ∞ Gm) : ContDiff ℝ ∞ (legM Gm) :=
+  contDiff_fst.prodMk ((hGm.comp contDiff_fst).clm_apply contDiff_snd)
+
+/-- **W1b's `hD` from the tangent side.** If `g₂`, `Gm₂` are smooth and #1721's flow and its
+derivative are jointly smooth in `(y, t)`, then for every smooth chart `κc` the map
+`(p, t) ↦ DZ̃(κc p, t)` is smooth. The joint smoothness of `(Φ₂, DΦ₂)` (smooth dependence of an
+ODE flow on data) stays a named input. -/
+theorem contDiff_legendreFlow_DΦ (F : ConformalChordFlow g₁ g₂ Dg₁ Dg₂ r₀ R) {Gm₂ : CoMetric3D}
+    (hg : ContDiff ℝ 1 g₂) (hGm : ContDiff ℝ 1 Gm₂) (hLM : ∀ x ξ, g₂ x (Gm₂ x ξ) = ξ)
+    (hML : ∀ x v, Gm₂ x (g₂ x v) = v) (hgs : ContDiff ℝ ∞ g₂) (hGms : ContDiff ℝ ∞ Gm₂)
+    (hΦ₂ : ContDiff ℝ ∞ (fun y : (E3 × E3) × ℝ => F.Φ₂ y.1 y.2))
+    (hDΦ₂ : ContDiff ℝ ∞ (fun y : (E3 × E3) × ℝ => F.DΦ₂ y.1 y.2))
+    {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] {κc : P → Phase3}
+    (hκ : ContDiff ℝ ∞ κc) :
+    ContDiff ℝ ∞ (fun z : P × ℝ => (legendreFlow F hg hGm hLM hML).DΦ (κc z.1) z.2) := by
+  have hm : ContDiff ℝ ∞ (fun z : P × ℝ => (legM Gm₂ (κc z.1), z.2)) :=
+    ((contDiff_infty_legM hGms).comp (hκ.comp contDiff_fst)).prodMk contDiff_snd
+  have hdL := (contDiff_infty_iff_fderiv.mp (contDiff_infty_legL hgs)).2
+  have hdM := (contDiff_infty_iff_fderiv.mp (contDiff_infty_legM hGms)).2
+  exact (hdL.comp (hΦ₂.comp hm)).clm_comp
+    ((hDΦ₂.comp hm).clm_comp (hdM.comp (hκ.comp contDiff_fst)))
 
 /-- The cotangent lift `Z(s) = (γ(s - T), g₁ γ'(s - T))` of a chord on `[-T, T]`, on `[0, 2T]`. -/
 def chordLift (g₁ : Form3D) (γ γ' : ℝ → E3) (T s : ℝ) : Phase3 :=
