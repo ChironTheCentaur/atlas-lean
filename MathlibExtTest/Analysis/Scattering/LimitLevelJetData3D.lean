@@ -15,7 +15,7 @@ open MathlibExt.Analysis.Scattering.LimitLevelJetData3D
 open MathlibExt.Analysis.Scattering.LimitLevelClosed3D
 open MathlibExt.Analysis.Scattering.LimitLevelInjectivity3D
 open MathlibExt.Analysis.Scattering.NonlinearBoundaryRigiditySkeleton3D
-open MathlibExt.Analysis.Scattering.NonlinearLayerStripping3D (SphereGauge pull pull_apply)
+open MathlibExt.Analysis.Scattering.NonlinearLayerStripping3D (pull pull_apply)
 open MathlibExt.Analysis.Scattering.NonRadialMetricGeodesicVariation3D (koszulForm)
 open MathlibExt.Analysis.Scattering.OuterShellBoundaryRigidityConditional3D (euclid3D)
 
@@ -32,15 +32,7 @@ local instance : CompleteSpace (𝔼 →L[ℝ] 𝔼) := FiniteDimensional.comple
 /-! ## Non-vacuity: identity level maps of the Euclidean shell `1 ≤ ‖z‖ ≤ 2` -/
 
 /-- The identity first gauge. -/
-def idGauge : SphereGauge 𝔼 ∞ 2 where
-  toFun := id
-  source := univ
-  isOpen_source := isOpen_univ
-  closedBall_subset := subset_univ _
-  contDiffOn := contDiffOn_id
-  injOn := injOn_id _
-  fix_sphere _ _ := rfl
-  image_closedBall := image_id _
+def idGauge : ShellEmbedding 2 2 := ShellEmbedding.id 2 2
 
 /-- The family: the identity at every level. -/
 def idFam : (σ : ℝ) → ShellEmbedding σ 2 := fun σ => ShellEmbedding.id σ 2
@@ -96,7 +88,7 @@ theorem euclid_closed_of_jetData :
     ∃ Ψ : ShellEmbedding 1 2, IsLevelMap euclid3D euclid3D idGauge 1 Ψ := by
   obtain ⟨A, B, J, I, Γ₁, Γ₂, U₁, U₂, s₀, hjet, hU₁, hU₂, hΓ₁, hΓ₂, hs₀, hs₀R, h₁, h₂⟩ :=
     euclid_jetData
-  exact exists_closed_level_map idGauge one_pos one_lt_two contDiff_const contDiff_const
+  exact exists_closed_level_map idGauge (fun _ _ => rfl) one_pos one_lt_two contDiff_const contDiff_const
     euclid_metric euclid_metric euclid_deriv euclid_deriv (euclid_convex 1) (euclid_convex 2) idFam
     (fun σ _ => id_level σ) (fun _ _ _ _ _ _ _ => ⟨rfl, rfl⟩) J I hjet hU₁ hU₂ hΓ₁ hΓ₂ hs₀ hs₀R
     h₁ h₂

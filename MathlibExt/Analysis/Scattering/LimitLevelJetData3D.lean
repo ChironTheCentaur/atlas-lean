@@ -50,7 +50,7 @@ open MathlibExt.Analysis.Scattering.NonRadialMetricGeodesicVariation3D (koszulFo
 open MathlibExt.Analysis.Scattering.NonlinearPseudolinearizationCollar3D (Form3D)
 open MathlibExt.Analysis.Scattering.LimitLevelInjectivity3D
 open MathlibExt.Analysis.Scattering.LimitLevelClosed3D
-open MathlibExt.Analysis.Scattering.NonlinearLayerStripping3D (SphereGauge pull pull_apply)
+open MathlibExt.Analysis.Scattering.NonlinearLayerStripping3D (pull pull_apply)
 open MathlibExt.Analysis.Scattering.NonConformalMetricFlowShooting3D (outerShell3D)
 open MathlibExt.Analysis.Scattering.CurvedGrazingGeodesicExistencePicard3D
 open MathlibExt.Analysis.Scattering.GeodesicFlowC2Dependence3D
@@ -147,7 +147,7 @@ theorem fderiv_eq_of_eqOn_shell {σ : ℝ} (hσ : 0 < σ) (hσR : σ < R) {f h :
 /-- The full coherence hypothesis of `closed_limit` from coherence of VALUES only (`0 < τ`). For
 `σ' < R` the shell has interior (`fderiv_eq_of_eqOn_shell`); for `σ' = R` it is the sphere `S_R`,
 where both maps have `ψ₀`'s derivative (`IsLevelMap`'s first clause). -/
-theorem coh_of_values (hτ : 0 < τ) {ψ₀ : SphereGauge 𝔼 ∞ R} {Φ : (σ : ℝ) → ShellEmbedding σ R}
+theorem coh_of_values (hτ : 0 < τ) {ψ₀ : ShellEmbedding R R} {Φ : (σ : ℝ) → ShellEmbedding σ R}
     (hΦ : ∀ σ ∈ Ioc τ R, IsLevelMap g₁ g₂ ψ₀ σ (Φ σ))
     (hval : ∀ σ ∈ Ioc τ R, ∀ σ' ∈ Ioc τ R, σ ≤ σ' → ∀ z ∈ outerShell3D σ' R,
       (Φ σ).toFun z = (Φ σ').toFun z) :
@@ -172,7 +172,7 @@ theorem coh_of_values (hτ : 0 < τ) {ψ₀ : SphereGauge 𝔼 ∞ R} {Φ : (σ 
 theorem limitJetData_of_metrics (hτ : 0 < τ) (hτR : τ < R)
     (hg₁ : ContDiff ℝ ∞ g₁) (hg₂ : ContDiff ℝ ∞ g₂) (hm₁ : IsMetricOnBall g₁ R)
     (hm₂ : IsMetricOnBall g₂ R) (hD₁ : IsDerivField g₁ Dg₁) (hD₂ : IsDerivField g₂ Dg₂)
-    (ψ₀ : SphereGauge 𝔼 ∞ R)
+    (ψ₀ : ShellEmbedding R R)
     (Φ : (σ : ℝ) → ShellEmbedding σ R) (hΦ : ∀ σ ∈ Ioc τ R, IsLevelMap g₁ g₂ ψ₀ σ (Φ σ))
     (hcoh : ∀ σ ∈ Ioc τ R, ∀ σ' ∈ Ioc τ R, σ ≤ σ' → ∀ z ∈ outerShell3D σ' R,
       (Φ σ).toFun z = (Φ σ').toFun z ∧ fderiv ℝ (Φ σ).toFun z = fderiv ℝ (Φ σ').toFun z) :
@@ -249,7 +249,7 @@ theorem limitJetData_of_metrics (hτ : 0 < τ) (hτR : τ < R)
 
 /-- **`limitJetData_of_family`: `L-B1`'s data for the limit map, from `PairHyp`.** -/
 theorem limitJetData_of_family {r₀ : ℝ} (H : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R)
-    (ψ₀ : SphereGauge 𝔼 ∞ R) (hτ : 0 < τ) (hτR : τ < R)
+    (ψ₀ : ShellEmbedding R R) (hτ : 0 < τ) (hτR : τ < R)
     (Φ : (σ : ℝ) → ShellEmbedding σ R) (hΦ : ∀ σ ∈ Ioc τ R, IsLevelMap g₁ g₂ ψ₀ σ (Φ σ))
     (hcoh : ∀ σ ∈ Ioc τ R, ∀ σ' ∈ Ioc τ R, σ ≤ σ' → ∀ z ∈ outerShell3D σ' R,
       (Φ σ).toFun z = (Φ σ').toFun z ∧ fderiv ℝ (Φ σ).toFun z = fderiv ℝ (Φ σ').toFun z) :
@@ -259,12 +259,24 @@ theorem limitJetData_of_family {r₀ : ℝ} (H : PairHyp g₁ Dg₁ g₂ Dg₂ r
 
 /-- **The skeleton's `closed_limit`, from `PairHyp` and `0 < τ` (RULING 29) alone.** -/
 theorem closed_limit_of_family {r₀ : ℝ} (H : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R)
-    (ψ₀ : SphereGauge 𝔼 ∞ R) (τ : ℝ) (hτI : τ ∈ Ico r₀ R) (hτ : 0 < τ)
+    (ψ₀ : ShellEmbedding R R) (hψ₀ : GoodFirstGauge g₁ g₂ ψ₀) (τ : ℝ) (hτI : τ ∈ Ico r₀ R)
+    (hτ : 0 < τ)
     (Φ : (σ : ℝ) → ShellEmbedding σ R) (hΦ : ∀ σ ∈ Ioc τ R, IsLevelMap g₁ g₂ ψ₀ σ (Φ σ))
     (hcoh : ∀ σ ∈ Ioc τ R, ∀ σ' ∈ Ioc τ R, σ ≤ σ' → ∀ z ∈ outerShell3D σ' R,
       (Φ σ).toFun z = (Φ σ').toFun z ∧ fderiv ℝ (Φ σ).toFun z = fderiv ℝ (Φ σ').toFun z) :
     ∃ Ψ : ShellEmbedding τ R, IsLevelMap g₁ g₂ ψ₀ τ Ψ :=
-  closed_limit_of_jetData H ψ₀ τ hτI hτ Φ hΦ hcoh
+  closed_limit_of_jetData H ψ₀ hψ₀ τ hτI hτ Φ hΦ hcoh
     (limitJetData_of_family H ψ₀ hτ hτI.2 Φ hΦ hcoh)
+
+/-- **The skeleton field `closed_limit`, verbatim** (`NonlinearRigidityInputs.closed_limit`):
+`closed_limit_of_family` with `0 < τ` from `PairHyp.pos` (RULING 29) and `r₀ ≤ τ`. -/
+theorem closed_limit_field {r₀ : ℝ} : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R → ∀ ψ₀ : ShellEmbedding R R,
+    GoodFirstGauge g₁ g₂ ψ₀ → ∀ τ ∈ Ico r₀ R, ∀ Φ : (σ : ℝ) → ShellEmbedding σ R,
+    (∀ σ ∈ Ioc τ R, IsLevelMap g₁ g₂ ψ₀ σ (Φ σ)) →
+    (∀ σ ∈ Ioc τ R, ∀ σ' ∈ Ioc τ R, σ ≤ σ' → ∀ z ∈ outerShell3D σ' R,
+      (Φ σ).toFun z = (Φ σ').toFun z ∧ fderiv ℝ (Φ σ).toFun z = fderiv ℝ (Φ σ').toFun z) →
+    ∃ Ψ : ShellEmbedding τ R, IsLevelMap g₁ g₂ ψ₀ τ Ψ :=
+  fun H ψ₀ hψ₀ τ hτI Φ hΦ hcoh =>
+    closed_limit_of_family H ψ₀ hψ₀ τ hτI (H.pos.trans_le hτI.1) Φ hΦ hcoh
 
 end MathlibExt.Analysis.Scattering.LimitLevelJetData3D

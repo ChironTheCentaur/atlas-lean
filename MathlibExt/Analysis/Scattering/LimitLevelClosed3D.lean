@@ -50,7 +50,7 @@ open MathlibExt.Analysis.Scattering.ConformalOuterShellLinearPeeling3D (geoField
 open MathlibExt.Analysis.Scattering.NonlinearPseudolinearizationCollar3D (Form3D)
 open MathlibExt.Analysis.Scattering.LimitLevelInjectivity3D
 open MathlibExt.Analysis.Scattering.LimitLevelSmooth3D
-open MathlibExt.Analysis.Scattering.NonlinearLayerStripping3D (SphereGauge pull)
+open MathlibExt.Analysis.Scattering.NonlinearLayerStripping3D (pull)
 open MathlibExt.Analysis.Scattering.NonConformalMetricFlowShooting3D (outerShell3D)
 
 /-- Euclidean three-space. -/
@@ -236,7 +236,8 @@ every level of `(τ, R]` (the hypotheses of the skeleton's `closed_limit`), whos
 `limMap` on the open shell `τ < ‖z‖ < R` has the analytic data of `L-B1` (bounded jets,
 isometry carrying geodesics, the jet equation with `C^∞` coefficients near the closed band and its
 image), and a strictly convex `S_τ` for `g₁` and `S_R` for `g₂`, gives a level map AT `τ`. -/
-theorem exists_closed_level_map (ψ₀ : SphereGauge 𝔼 ∞ R) (hτ : 0 < τ) (hτR : τ < R)
+theorem exists_closed_level_map (ψ₀ : ShellEmbedding R R)
+    (hψ₀ : ∀ z : 𝔼, ‖z‖ = R → ψ₀.toFun z = z) (hτ : 0 < τ) (hτR : τ < R)
     (hg₁ : ContDiff ℝ ∞ g₁) (hg₂ : ContDiff ℝ ∞ g₂) (hm₁ : IsMetricOnBall g₁ R)
     (hm₂ : IsMetricOnBall g₂ R) (hD₁ : IsDerivField g₁ Dg₁) (hD₂ : IsDerivField g₂ Dg₂)
     (hconv : BoundaryStrictlyConvex g₁ Dg₁ τ) (hconv₂ : BoundaryStrictlyConvex g₂ Dg₂ R)
@@ -347,7 +348,7 @@ theorem exists_closed_level_map (ψ₀ : SphereGauge 𝔼 ∞ R) (hτ : 0 < τ) 
       (isClosed_le continuous_norm continuous_const))
     (fun z hz => mem_closedBall_zero_iff.2 hz.2)
   have hGR : ∀ z : 𝔼, ‖z‖ = R → G z = z := fun z hz => by
-    rw [(hGΦ z (by rw [hz]; linarith)).eq_of_nhds, ((hΦ σ₀ hσ₀).1 z hz).1, ψ₀.fix_sphere z hz]
+    rw [(hGΦ z (by rw [hz]; linarith)).eq_of_nhds, ((hΦ σ₀ hσ₀).1 z hz).1, hψ₀ z hz]
   -- strictly inside the ball off `S_R`
   have hGlt : ∀ z ∈ C, ‖z‖ < R → ‖G z‖ < R := by
     intro z hz hzR
@@ -356,7 +357,7 @@ theorem exists_closed_level_map (ψ₀ : SphereGauge 𝔼 ∞ R) (hτ : 0 < τ) 
     · exact hSτ z h.symm
     · have hzO : z ∈ (openShell τ R : Set 𝔼) := ⟨h, hzR⟩
       rw [shellExt_eq J.d1 hzO, hval z hzO]
-      exact (hΦ _ (mid_mem hzO)).norm_lt (mid_mem hzO).2 (hzsrc z hzO) hzR
+      exact (hΦ _ (mid_mem hzO)).norm_lt hψ₀ (mid_mem hzO).2 (hzsrc z hzO) hzR
   have hinjC : InjOn G C := by
     intro x hx y hy hxy
     rcases eq_or_lt_of_le hx.2 with hxR | hxR <;> rcases eq_or_lt_of_le hy.2 with hyR | hyR
@@ -477,7 +478,8 @@ def LimitJetData (g₁ g₂ : Form3D) (Dg₁ Dg₂ : DForm3D) (τ R : ℝ)
 (RULING 29) and `LimitJetData` (the jets and Christoffel coefficients of the common map) as the
 only extra inputs. -/
 theorem closed_limit_of_jetData {r₀ : ℝ} (H : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R)
-    (ψ₀ : SphereGauge 𝔼 ∞ R) (τ : ℝ) (hτI : τ ∈ Ico r₀ R) (hτ : 0 < τ)
+    (ψ₀ : ShellEmbedding R R) (hψ₀ : GoodFirstGauge g₁ g₂ ψ₀) (τ : ℝ) (hτI : τ ∈ Ico r₀ R)
+    (hτ : 0 < τ)
     (Φ : (σ : ℝ) → ShellEmbedding σ R) (hΦ : ∀ σ ∈ Ioc τ R, IsLevelMap g₁ g₂ ψ₀ σ (Φ σ))
     (hcoh : ∀ σ ∈ Ioc τ R, ∀ σ' ∈ Ioc τ R, σ ≤ σ' → ∀ z ∈ outerShell3D σ' R,
       (Φ σ).toFun z = (Φ σ').toFun z ∧ fderiv ℝ (Φ σ).toFun z = fderiv ℝ (Φ σ').toFun z)
@@ -487,7 +489,7 @@ theorem closed_limit_of_jetData {r₀ : ℝ} (H : PairHyp g₁ Dg₁ g₂ Dg₂ 
   obtain ⟨κ, hκ, hfol⟩ := H.foliation₁
   have hconv : BoundaryStrictlyConvex g₁ Dg₁ τ := fun z v a hz hzv hv ha =>
     hκ.trans_le (hfol τ ⟨hτI.1, hτI.2.le⟩ hτ z v a hz hzv hv ha)
-  exact exists_closed_level_map ψ₀ hτ hτI.2 H.smooth₁ H.smooth₂ H.metric₁ H.metric₂ H.deriv₁
+  exact exists_closed_level_map ψ₀ hψ₀.1 hτ hτI.2 H.smooth₁ H.smooth₂ H.metric₁ H.metric₂ H.deriv₁
     H.deriv₂ hconv H.convex₂ Φ hΦ hcoh J I hjet hU₁ hU₂ hΓ₁ hΓ₂ hs₀ hs₀R h₁ h₂
 
 end Closed
