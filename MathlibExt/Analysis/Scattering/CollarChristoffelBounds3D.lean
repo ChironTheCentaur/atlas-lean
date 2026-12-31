@@ -103,7 +103,8 @@ theorem fderiv_inv_gmat (hg : ContDiff ℝ 1 g) (hpos : ∀ w a, a ≠ 0 → 0 <
       fderiv_clm_apply hd (differentiableAt_const _)]
     simp
   -- differentiate `Σ_s A_ps I_sq = δ_pq`
-  have hid : ∀ z, ∀ p q, ∑ s, gmat g z p s * (gmat g z)⁻¹ s q = (1 : Matrix (Fin 3) (Fin 3) ℝ) p q :=
+  have hid : ∀ z, ∀ p q,
+      ∑ s, gmat g z p s * (gmat g z)⁻¹ s q = (1 : Matrix (Fin 3) (Fin 3) ℝ) p q :=
     fun z p q => by
       rw [← Matrix.mul_apply, Matrix.mul_nonsing_inv _ (isUnit_det_gmat hpos z)]
   have hzero : A * dI + dA * I = 0 := by
@@ -463,8 +464,8 @@ lemma fderiv3_Ψ_O (O : E3 ≃ₗᵢ[ℝ] E3) (r d η : ℝ) (w u c a : E3) :
       (O.toContinuousLinearEquiv : E3 →L[ℝ] E3)
         (fderiv ℝ (fderiv ℝ (Ψ (LinearIsometryEquiv.refl ℝ E3) r d η)) z c a) :=
     funext fun z => fderiv_fderiv_Ψ_O O r d η z c a
-  have hd := differentiableAt_fderiv2_apply (contDiff_Ψ (n := 3) (O := LinearIsometryEquiv.refl ℝ E3)
-    (r := r) (d := d) (η := η)) w c a
+  have hd := differentiableAt_fderiv2_apply
+    (contDiff_Ψ (n := 3) (O := LinearIsometryEquiv.refl ℝ E3) (r := r) (d := d) (η := η)) w c a
   have hh := (O.toContinuousLinearEquiv : E3 →L[ℝ] E3).hasFDerivAt.comp w hd.hasFDerivAt
   rw [h]
   exact congrArg (fun L : E3 →L[ℝ] E3 => L u) hh.fderiv
@@ -548,13 +549,20 @@ theorem norm_fderiv_chr_pull_le (hG : ContDiff ℝ 3 G) (hGc : ∀ z, IsCoercive
     have hQ : ∀ c, ‖Q u (e c)‖ ≤ D2 * ‖u‖ := fun c => by simpa [norm_e] using hP2 u (e c)
     have t1 := (hG1 (P u) (P (e a)) (P (e b))).trans
       (show B * ‖P u‖ * ‖P (e a)‖ * ‖P (e b)‖ ≤ B * (D1 * ‖u‖) * D1 * D1 by
-        gcongr; exact hP1 u; exact hPe a; exact hPe b)
+        gcongr
+        · exact hP1 u
+        · exact hPe a
+        · exact hPe b)
     have t2 := (hG0 (Q u (e a)) (P (e b))).trans
       (show B * ‖Q u (e a)‖ * ‖P (e b)‖ ≤ B * (D2 * ‖u‖) * D1 by
-        gcongr; exact hQ a; exact hPe b)
+        gcongr
+        · exact hQ a
+        · exact hPe b)
     have t3 := (hG0 (P (e a)) (Q u (e b))).trans
       (show B * ‖P (e a)‖ * ‖Q u (e b)‖ ≤ B * D1 * (D2 * ‖u‖) by
-        gcongr; exact hPe a; exact hQ b)
+        gcongr
+        · exact hPe a
+        · exact hQ b)
     refine (abs_add_three _ _ _).trans ?_
     nlinarith
   have h2 : ∀ u k a b, |fderiv ℝ (fun z => dg g z k a b) w u| ≤
