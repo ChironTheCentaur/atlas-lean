@@ -133,7 +133,7 @@ PYEOF
     printf 'batch %s\nkit %s\ntree %s\ntoolchain %s\n' "$B" "$kh" "$kh" "$lv" > "$X/s/MANIFEST"
     sed -n 's/\.olean$/.lean/p' "$X/l" | while read -r f; do [ -f "$f" ] && sha256sum "$f"; done > "$X/s/SOURCES.sha256"
     # 12-31: the generated sources ship too (main's full check builds cells from source; a hash-bound olean is not enough)
-    cut -c67- "$X/s/SOURCES.sha256" > "$X/srcl"; [ "$(wc -l < "$X/srcl")" -ge 4 ] || { echo "$SL $PC NOT DONE: fewer than 4 sources to ship"; rm -rf "$X"; exit 8; }
+    cut -c67- "$X/s/SOURCES.sha256" > "$X/srcl"; [ "$(wc -l < "$X/srcl")" -ge 4 ] && [ "$(wc -l < "$X/srcl")" = "$(grep -c '\.olean$' "$X/l")" ] || { echo "$SL $PC NOT DONE: a module to ship has no .lean source ($(wc -l < "$X/srcl") sources, $(grep -c '\.olean$' "$X/l") oleans)"; rm -rf "$X"; exit 8; }
     cp "$R/done.tsv" "$R/GATE.md" "$X/s/" && { [ -z "${REBUILD_OF:-}" ] || cp "$R/REBUILD_CHECK.tsv" "$X/s/"; } &&
     tar czf "$X/$B.tgz" -C "$PWD" -T "$X/srcl" -C "$LB" -T "$X/l" -C "$X/s" $(cd "$X/s" && ls) &&
     [ "$(tar tzf "$X/$B.tgz" | wc -l)" = "$(( $(wc -l < "$X/srcl") + $(wc -l < "$X/l") + $(ls "$X/s" | wc -l) ))" ] &&
