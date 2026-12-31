@@ -700,11 +700,11 @@ private theorem one_add_v_sq_le {κ κ_max s : ℝ} (hκ0 : 0 ≤ κ) (hκ : κ 
 /-- The amplitude is a Gaussian times `ε`. -/
 theorem abs_lamAmp_le {F κ κ_min κ_max w₁ w₂ : ℝ} (hF : 0 < F) (hκmin : 0 < κ_min)
     (hκlo : κ_min ≤ κ) (hκhi : κ ≤ κ_max) (hw1 : |w₁| ≤ 1) (hw2 : |w₂| ≤ 1)
-    {hθ : ℝ → ℝ} {ε : ℝ} (hb : ∀ x, |hθ x| ≤ ε) (i : Fin 6) (s : ℝ) :
+    {hθ : ℝ → ℝ} {ε : ℝ} {s : ℝ} (hb : |hθ (2 * κ * s)| ≤ ε) (i : Fin 6) :
     |lamAmp F κ w₁ w₂ hθ i s| ≤
       ε * (2 * (1 + 4 * κ_max ^ 2) * (1 + 4 / (F * κ_min)) ^ 2) *
         Real.exp (-(F * κ_min / 2) * s ^ 2) := by
-  have hε : 0 ≤ ε := (abs_nonneg _).trans (hb 0)
+  have hε : 0 ≤ ε := (abs_nonneg _).trans hb
   have hκ0 : 0 ≤ κ := hκmin.le.trans hκlo
   have hK := abs_kernelTensorVec_le (v := 2 * κ * s) hw1 hw2 i
   have hv := one_add_v_sq_le (s := s) hκ0 hκhi
@@ -717,8 +717,7 @@ theorem abs_lamAmp_le {F κ κ_min κ_max w₁ w₂ : ℝ} (hF : 0 < F) (hκmin 
   calc |hθ (2 * κ * s)| * |kernelTensorVec (2 * κ * s) w₁ w₂ i| * Real.exp (-(F * κ) * s ^ 2)
       ≤ ε * (2 * ((1 + 4 * κ_max ^ 2) * (1 + s ^ 2) ^ 2)) * Real.exp (-(F * κ_min) * s ^ 2) := by
         gcongr
-        · exact hb _
-        · exact hK.trans (by nlinarith)
+        exact hK.trans (by nlinarith)
     _ = ε * (2 * (1 + 4 * κ_max ^ 2)) *
           ((1 + s ^ 2) ^ 2 * Real.exp (-(F * κ_min) * s ^ 2)) := by ring
     _ ≤ ε * (2 * (1 + 4 * κ_max ^ 2)) *
@@ -729,12 +728,12 @@ theorem abs_lamAmp_le {F κ κ_min κ_max w₁ w₂ : ℝ} (hF : 0 < F) (hκmin 
 /-- The amplitude's derivative is a Gaussian times `ε`. -/
 theorem abs_lamAmpD_le {F κ κ_min κ_max w₁ w₂ : ℝ} (hF : 0 < F) (hκmin : 0 < κ_min)
     (hκlo : κ_min ≤ κ) (hκhi : κ ≤ κ_max) (hw1 : |w₁| ≤ 1) (hw2 : |w₂| ≤ 1)
-    {hθ hθ' : ℝ → ℝ} {ε : ℝ} (hb : ∀ x, |hθ x| ≤ ε) (hb' : ∀ x, |hθ' x| ≤ ε) (i : Fin 6)
-    (s : ℝ) :
+    {hθ hθ' : ℝ → ℝ} {ε : ℝ} {s : ℝ} (hb : |hθ (2 * κ * s)| ≤ ε)
+    (hb' : |hθ' (2 * κ * s)| ≤ ε) (i : Fin 6) :
     |lamAmpD F κ w₁ w₂ hθ hθ' i s| ≤
       ε * (4 * κ_max * (1 + 4 * κ_max ^ 2) * (2 + F) * (1 + 4 / (F * κ_min)) ^ 2) *
         Real.exp (-(F * κ_min / 2) * s ^ 2) := by
-  have hε : 0 ≤ ε := (abs_nonneg _).trans (hb 0)
+  have hε : 0 ≤ ε := (abs_nonneg _).trans hb
   have hκ0 : 0 ≤ κ := hκmin.le.trans hκlo
   have hκmax : 0 ≤ κ_max := hκ0.trans hκhi
   have hK := abs_kernelTensorVec_le (v := 2 * κ * s) hw1 hw2 i
@@ -749,8 +748,8 @@ theorem abs_lamAmpD_le {F κ κ_min κ_max w₁ w₂ : ℝ} (hF : 0 < F) (hκmin
   have hpg := poly_gauss_le (by positivity : 0 < F * κ_min) s
   have hstep : |lamAmpD F κ w₁ w₂ hθ hθ' i s| ≤ 4 * κ * ε * P * (2 + F * |s|) * E := by
     unfold lamAmpD
-    have ha := hb (2 * κ * s)
-    have ha' := hb' (2 * κ * s)
+    have ha := hb
+    have ha' := hb'
     have t1 : |hθ' (2 * κ * s) * (2 * κ) * kernelTensorVec (2 * κ * s) w₁ w₂ i +
         hθ (2 * κ * s) * (kernelTensorVecD (2 * κ * s) w₁ w₂ i * (2 * κ))| ≤
         8 * κ * ε * P := by
@@ -785,26 +784,115 @@ theorem abs_lamAmpD_le {F κ κ_min κ_max w₁ w₂ : ℝ} (hF : 0 < F) (hκmin
         gcongr
     _ = _ := by ring
 
-/-- **W3c-3a step 4: the weighted factor is `O(ε |z|^{-1/2})`.** Van der Corput
+/-- `(1 + s²)ⁿ e^{-a s²} ≤ (1 + 2(n+1)/a)ⁿ e^{-(a/2) s²}`. -/
+theorem poly_gauss_le_pow {a : ℝ} (ha : 0 < a) (n : ℕ) (s : ℝ) :
+    (1 + s ^ 2) ^ n * Real.exp (-a * s ^ 2) ≤
+      (1 + 2 * (n + 1) / a) ^ n * Real.exp (-(a / 2) * s ^ 2) := by
+  set b : ℝ := a / (2 * (n + 1)) with hb_def
+  have hb : 0 < b := by positivity
+  have hp := pow_le_exp_mul 1 hb (sq_nonneg s)
+  simp only [pow_one, Nat.cast_one] at hp
+  have hbinv : 1 / b = 2 * (n + 1) / a := by rw [hb_def]; field_simp
+  rw [hbinv] at hp
+  have he1 : 1 ≤ Real.exp (b * s ^ 2) := Real.one_le_exp (by positivity)
+  have h1 : 1 + s ^ 2 ≤ (1 + 2 * (n + 1) / a) * Real.exp (b * s ^ 2) := by
+    have : 0 ≤ 2 * (n + 1) / a := by positivity
+    nlinarith
+  have h2 := pow_le_pow_left₀ (by positivity) h1 n
+  rw [mul_pow, ← Real.exp_nat_mul] at h2
+  have hnb : (n : ℝ) * b ≤ a / 2 := by
+    rw [hb_def, mul_div_assoc', div_le_div_iff₀ (by positivity) (by norm_num)]
+    nlinarith
+  have h3 : (n : ℝ) * (b * s ^ 2) + -a * s ^ 2 ≤ -(a / 2) * s ^ 2 := by
+    nlinarith [sq_nonneg s, mul_le_mul_of_nonneg_right hnb (sq_nonneg s)]
+  calc (1 + s ^ 2) ^ n * Real.exp (-a * s ^ 2)
+      ≤ (1 + 2 * (n + 1) / a) ^ n * Real.exp (n * (b * s ^ 2)) * Real.exp (-a * s ^ 2) :=
+        mul_le_mul_of_nonneg_right h2 (Real.exp_pos _).le
+    _ = (1 + 2 * (n + 1) / a) ^ n * Real.exp (n * (b * s ^ 2) + -a * s ^ 2) := by
+        rw [mul_assoc, ← Real.exp_add]
+    _ ≤ _ := by gcongr
+
+/-- The amplitude bound for a polynomially growing weight `|h(x)| ≤ ε (1 + x²)^p`. -/
+theorem abs_lamAmp_le_pow {F κ κ_min κ_max w₁ w₂ : ℝ} (hF : 0 < F) (hκmin : 0 < κ_min)
+    (hκlo : κ_min ≤ κ) (hκhi : κ ≤ κ_max) (hw1 : |w₁| ≤ 1) (hw2 : |w₂| ≤ 1)
+    {hθ : ℝ → ℝ} {ε : ℝ} {p : ℕ} (hb : ∀ x, |hθ x| ≤ ε * (1 + x ^ 2) ^ p) (i : Fin 6)
+    (s : ℝ) :
+    |lamAmp F κ w₁ w₂ hθ i s| ≤
+      ε * (2 * (1 + 4 * κ_max ^ 2) * (1 + 4 / (F * κ_min)) ^ 2 *
+        ((1 + 4 * κ_max ^ 2) ^ p * (1 + 2 * (p + 1) / (F * κ_min / 2)) ^ p)) *
+        Real.exp (-(F * κ_min / 2 / 2) * s ^ 2) := by
+  have hε : 0 ≤ ε := by simpa using (abs_nonneg _).trans (hb 0)
+  have hκ0 : 0 ≤ κ := hκmin.le.trans hκlo
+  have hA := abs_lamAmp_le hF hκmin hκlo hκhi hw1 hw2 (hb (2 * κ * s)) i
+  have hQ : (1 + (2 * κ * s) ^ 2) ^ p ≤ (1 + 4 * κ_max ^ 2) ^ p * (1 + s ^ 2) ^ p := by
+    rw [← mul_pow]; exact pow_le_pow_left₀ (by positivity) (one_add_v_sq_le hκ0 hκhi) p
+  have hpg := poly_gauss_le_pow (by positivity : 0 < F * κ_min / 2) p s
+  refine hA.trans ?_
+  calc ε * (1 + (2 * κ * s) ^ 2) ^ p * (2 * (1 + 4 * κ_max ^ 2) * (1 + 4 / (F * κ_min)) ^ 2) *
+        Real.exp (-(F * κ_min / 2) * s ^ 2)
+      ≤ ε * ((1 + 4 * κ_max ^ 2) ^ p * (1 + s ^ 2) ^ p) *
+          (2 * (1 + 4 * κ_max ^ 2) * (1 + 4 / (F * κ_min)) ^ 2) *
+          Real.exp (-(F * κ_min / 2) * s ^ 2) := by gcongr
+    _ = ε * (2 * (1 + 4 * κ_max ^ 2) * (1 + 4 / (F * κ_min)) ^ 2 * (1 + 4 * κ_max ^ 2) ^ p) *
+          ((1 + s ^ 2) ^ p * Real.exp (-(F * κ_min / 2) * s ^ 2)) := by ring
+    _ ≤ ε * (2 * (1 + 4 * κ_max ^ 2) * (1 + 4 / (F * κ_min)) ^ 2 * (1 + 4 * κ_max ^ 2) ^ p) *
+          ((1 + 2 * (p + 1) / (F * κ_min / 2)) ^ p *
+            Real.exp (-(F * κ_min / 2 / 2) * s ^ 2)) := by gcongr
+    _ = _ := by ring
+
+/-- The amplitude-derivative bound for a polynomially growing weight. -/
+theorem abs_lamAmpD_le_pow {F κ κ_min κ_max w₁ w₂ : ℝ} (hF : 0 < F) (hκmin : 0 < κ_min)
+    (hκlo : κ_min ≤ κ) (hκhi : κ ≤ κ_max) (hw1 : |w₁| ≤ 1) (hw2 : |w₂| ≤ 1)
+    {hθ hθ' : ℝ → ℝ} {ε : ℝ} {p : ℕ} (hb : ∀ x, |hθ x| ≤ ε * (1 + x ^ 2) ^ p)
+    (hb' : ∀ x, |hθ' x| ≤ ε * (1 + x ^ 2) ^ p) (i : Fin 6) (s : ℝ) :
+    |lamAmpD F κ w₁ w₂ hθ hθ' i s| ≤
+      ε * (4 * κ_max * (1 + 4 * κ_max ^ 2) * (2 + F) * (1 + 4 / (F * κ_min)) ^ 2 *
+        ((1 + 4 * κ_max ^ 2) ^ p * (1 + 2 * (p + 1) / (F * κ_min / 2)) ^ p)) *
+        Real.exp (-(F * κ_min / 2 / 2) * s ^ 2) := by
+  have hε : 0 ≤ ε := by simpa using (abs_nonneg _).trans (hb 0)
+  have hκ0 : 0 ≤ κ := hκmin.le.trans hκlo
+  have hκmax : 0 ≤ κ_max := hκ0.trans hκhi
+  have hA := abs_lamAmpD_le hF hκmin hκlo hκhi hw1 hw2 (hb (2 * κ * s)) (hb' (2 * κ * s)) i
+  have hQ : (1 + (2 * κ * s) ^ 2) ^ p ≤ (1 + 4 * κ_max ^ 2) ^ p * (1 + s ^ 2) ^ p := by
+    rw [← mul_pow]; exact pow_le_pow_left₀ (by positivity) (one_add_v_sq_le hκ0 hκhi) p
+  have hpg := poly_gauss_le_pow (by positivity : 0 < F * κ_min / 2) p s
+  refine hA.trans ?_
+  set K := 4 * κ_max * (1 + 4 * κ_max ^ 2) * (2 + F) * (1 + 4 / (F * κ_min)) ^ 2
+  have hK : 0 ≤ K := by positivity
+  calc ε * (1 + (2 * κ * s) ^ 2) ^ p * K * Real.exp (-(F * κ_min / 2) * s ^ 2)
+      ≤ ε * ((1 + 4 * κ_max ^ 2) ^ p * (1 + s ^ 2) ^ p) * K *
+          Real.exp (-(F * κ_min / 2) * s ^ 2) := by gcongr
+    _ = ε * (K * (1 + 4 * κ_max ^ 2) ^ p) *
+          ((1 + s ^ 2) ^ p * Real.exp (-(F * κ_min / 2) * s ^ 2)) := by ring
+    _ ≤ ε * (K * (1 + 4 * κ_max ^ 2) ^ p) *
+          ((1 + 2 * (p + 1) / (F * κ_min / 2)) ^ p *
+            Real.exp (-(F * κ_min / 2 / 2) * s ^ 2)) := by gcongr
+    _ = _ := by ring
+
+/-- **W3c-3a step 4, polynomially growing weight**: the weighted factor is `O(ε |z|^{-1/2})`
+also when `|h(λ)|, |∂_λ h(λ)| ≤ ε (1 + λ²)^p` (W5b-4's request: the true-minus-frozen deviation
+grows polynomially in the launch slope on `ζ`'s support). Van der Corput
 (`norm_integral_mul_chirp_le`, phase `ξ κ s²`) for `|ξ| > F`, and the Gaussian `L¹` bound for
 `|ξ| ≤ F` (review repair B1); only `|h| ≤ ε` and `|∂_λ h| ≤ ε` are used. The constant depends on
-`F`, `κ_min`, `κ_max` only. -/
-theorem norm_lamRayFactor_le {F κ_min κ_max : ℝ} (hF : 0 < F) (hκmin : 0 < κ_min)
-    (hκle : κ_min ≤ κ_max) :
+`F`, `κ_min`, `κ_max` and `p` only. -/
+theorem norm_lamRayFactor_le_pow {F κ_min κ_max : ℝ} (hF : 0 < F) (hκmin : 0 < κ_min)
+    (hκle : κ_min ≤ κ_max) (p : ℕ) :
     ∃ C > 0, ∀ (a₁ a₂ b ξ e₁ e₂ θ : ℝ),
       κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) →
       bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ≤ κ_max →
       ∀ {hθ hθ' : ℝ → ℝ} {ε : ℝ}, (∀ x, HasDerivAt hθ (hθ' x) x) →
-        (∀ x, |hθ x| ≤ ε) → (∀ x, |hθ' x| ≤ ε) → ∀ i : Fin 6,
+        (∀ x, |hθ x| ≤ ε * (1 + x ^ 2) ^ p) → (∀ x, |hθ' x| ≤ ε * (1 + x ^ 2) ^ p) →
+        ∀ i : Fin 6,
         ‖lamRayFactor F a₁ a₂ b ξ e₁ e₂ θ hθ i‖ ≤ C * ε / Real.sqrt ‖zParam F ξ‖ := by
   have hκmax : 0 < κ_max := lt_of_lt_of_le hκmin hκle
-  set c : ℝ := F * κ_min / 2 with hc_def
+  set c : ℝ := F * κ_min / 2 / 2 with hc_def
   have hc : 0 < c := by positivity
   set IG : ℝ := ∫ s : ℝ, Real.exp (-c * s ^ 2)
   have hIG : 0 < IG := by
     simp only [IG]; rw [integral_gaussian]; positivity
-  set K₀ : ℝ := 2 * (1 + 4 * κ_max ^ 2) * (1 + 4 / (F * κ_min)) ^ 2
-  set K₁ : ℝ := 4 * κ_max * (1 + 4 * κ_max ^ 2) * (2 + F) * (1 + 4 / (F * κ_min)) ^ 2
+  set Kp : ℝ := (1 + 4 * κ_max ^ 2) ^ p * (1 + 2 * (p + 1) / (F * κ_min / 2)) ^ p
+  set K₀ : ℝ := 2 * (1 + 4 * κ_max ^ 2) * (1 + 4 / (F * κ_min)) ^ 2 * Kp
+  set K₁ : ℝ := 4 * κ_max * (1 + 4 * κ_max ^ 2) * (2 + F) * (1 + 4 / (F * κ_min)) ^ 2 * Kp
   have hK₀ : 0 < K₀ := by positivity
   have hK₁ : 0 < K₁ := by positivity
   set C : ℝ := K₀ * IG * Real.sqrt (2 * F) + 3 * K₁ * IG * Real.sqrt 2 / Real.sqrt κ_min
@@ -815,7 +903,7 @@ theorem norm_lamRayFactor_le {F κ_min κ_max : ℝ} (hF : 0 < F) (hκmin : 0 < 
     simp only [C]; have : 0 ≤ K₀ * IG * Real.sqrt (2 * F) := by positivity
     linarith
   refine ⟨C, by positivity, fun a₁ a₂ b ξ e₁ e₂ θ hlo hhi hθ hθ' ε hd hb hb' i => ?_⟩
-  have hε : 0 ≤ ε := (abs_nonneg _).trans (hb 0)
+  have hε : 0 ≤ ε := by simpa using (abs_nonneg _).trans (hb 0)
   set κ := bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)
   set q := e₁ * Real.cos θ + e₂ * Real.sin θ
   have hκp : 0 < κ := lt_of_lt_of_le hκmin hlo
@@ -830,11 +918,11 @@ theorem norm_lamRayFactor_le {F κ_min κ_max : ℝ} (hF : 0 < F) (hκmin : 0 < 
     rw [this]; exact (measurable_deriv β).aestronglyMeasurable
   have hGi : Integrable (fun s : ℝ => Real.exp (-c * s ^ 2)) := integrable_exp_neg_mul_sq hc
   have hβb : ∀ s, |β s| ≤ ε * K₀ * Real.exp (-c * s ^ 2) := fun s => by
-    have := abs_lamAmp_le hF hκmin hlo hhi hw1 hw2 hb i s
-    simpa [c, neg_div] using this
+    have := abs_lamAmp_le_pow hF hκmin hlo hhi hw1 hw2 hb i s
+    simpa [c, K₀, Kp, mul_assoc] using this
   have hβ'b : ∀ s, |β' s| ≤ ε * K₁ * Real.exp (-c * s ^ 2) := fun s => by
-    have := abs_lamAmpD_le hF hκmin hlo hhi hw1 hw2 hb hb' i s
-    simpa [c, neg_div] using this
+    have := abs_lamAmpD_le_pow hF hκmin hlo hhi hw1 hw2 hb hb' i s
+    simpa [c, K₁, Kp, mul_assoc] using this
   have hβi : Integrable (fun s => ((β s : ℝ) : ℂ)) :=
     (hGi.const_mul (ε * K₀)).mono'
       (Complex.continuous_ofReal.comp hβc).aestronglyMeasurable
@@ -898,6 +986,21 @@ theorem norm_lamRayFactor_le {F κ_min κ_max : ℝ} (hF : 0 < F) (hκmin : 0 < 
           field_simp
       _ ≤ ε * C := mul_le_mul_of_nonneg_left hC2 hε
       _ = C * ε := by ring
+
+/-- **W3c-3a step 4: the weighted factor is `O(ε |z|^{-1/2})`** (bounded weight, `p = 0` of
+`norm_lamRayFactor_le_pow`). Only `|h| ≤ ε` and `|∂_λ h| ≤ ε` are used. -/
+theorem norm_lamRayFactor_le {F κ_min κ_max : ℝ} (hF : 0 < F) (hκmin : 0 < κ_min)
+    (hκle : κ_min ≤ κ_max) :
+    ∃ C > 0, ∀ (a₁ a₂ b ξ e₁ e₂ θ : ℝ),
+      κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) →
+      bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ≤ κ_max →
+      ∀ {hθ hθ' : ℝ → ℝ} {ε : ℝ}, (∀ x, HasDerivAt hθ (hθ' x) x) →
+        (∀ x, |hθ x| ≤ ε) → (∀ x, |hθ' x| ≤ ε) → ∀ i : Fin 6,
+        ‖lamRayFactor F a₁ a₂ b ξ e₁ e₂ θ hθ i‖ ≤ C * ε / Real.sqrt ‖zParam F ξ‖ := by
+  obtain ⟨C, hC, h⟩ := norm_lamRayFactor_le_pow hF hκmin hκle 0
+  exact ⟨C, hC, fun a₁ a₂ b ξ e₁ e₂ θ hlo hhi hθ hθ' ε hd hb hb' i =>
+    h a₁ a₂ b ξ e₁ e₂ θ hlo hhi hd (fun x => by simpa using hb x) (fun x => by simpa using hb' x)
+      i⟩
 
 private theorem one_add_sq_mul_exp_le {a t : ℝ} (ha : 0 < a) :
     (1 + t ^ 2) * Real.exp (-(2 * a) * t ^ 2) ≤ (1 + 1 / a) * Real.exp (-a * t ^ 2) := by
@@ -973,26 +1076,28 @@ theorem norm_rayFactor_le {F κ_min κ_max a₁ a₂ b ξ e₁ e₂ θ : ℝ} (h
         mul_le_mul hX hR (norm_nonneg _) (by positivity)
     _ = _ := by ring
 
-/-- **W3c-3a: the uniform order `-1` bound for the launch-speed-weighted frozen symbol.** For a
-weight `h(ω, λ)` with `|h| ≤ ε` and `|∂_λ h| ≤ ε`, every entry of `lamSym h` is at most
+/-- **W3c-3a: the uniform order `-1` bound for the launch-speed-weighted frozen symbol,
+polynomially growing weight.** For a weight `h(ω, λ)` with `|h|, |∂_λ h| ≤ ε (1 + λ²)^p`,
+every entry of `lamSym h` is at most
 `C ε / ⟨ζ⟩`, `⟨ζ⟩ = √(F² + ξ² + |η|²)`, with `C` uniform over the admissible bends
 (it depends on `F`, `κ_min`, `κ_max`, `S`, `χ`, as the unweighted bound
 `scatNormalOpSym_upper_bound` does). With `fourier_lamKernel` this is the symbol of
 `lamKernel h`. Planner RULING 32: this uniform entry form is what W5 consumes for COLUMN 0;
 columns 1-2 need the column-weighted form (W3c-3b). -/
-theorem norm_lamSym_le {F κ_min κ_max S : ℝ} (hF : 0 < F) (hκmin : 0 < κ_min)
-    (hκle : κ_min ≤ κ_max) (hS : 0 < S) {χ : ℝ → ℝ} (hχ : Continuous χ) :
+theorem norm_lamSym_le_pow {F κ_min κ_max S : ℝ} (hF : 0 < F) (hκmin : 0 < κ_min)
+    (hκle : κ_min ≤ κ_max) (hS : 0 < S) {χ : ℝ → ℝ} (hχ : Continuous χ) (p : ℕ) :
     ∃ C > 0, ∀ (a₁ a₂ b ξ e₁ e₂ : ℝ),
       (∀ θ : ℝ, κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ∧
         bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ≤ κ_max) →
       ∀ {h h' : ℝ → ℝ → ℝ → ℝ} {ε : ℝ},
         (∀ w₁ w₂ l : ℝ, HasDerivAt (h w₁ w₂) (h' w₁ w₂ l) l) →
-        (∀ w₁ w₂ l : ℝ, |h w₁ w₂ l| ≤ ε) → (∀ w₁ w₂ l : ℝ, |h' w₁ w₂ l| ≤ ε) →
+        (∀ w₁ w₂ l : ℝ, |h w₁ w₂ l| ≤ ε * (1 + l ^ 2) ^ p) →
+        (∀ w₁ w₂ l : ℝ, |h' w₁ w₂ l| ≤ ε * (1 + l ^ 2) ^ p) →
         ∀ i j : Fin 6,
           ‖lamSym F a₁ a₂ b S χ ξ e₁ e₂ h i j‖ ≤
             C * ε / Real.sqrt (F ^ 2 + ξ ^ 2 + e₁ ^ 2 + e₂ ^ 2) := by
   have hκmax : 0 < κ_max := lt_of_lt_of_le hκmin hκle
-  obtain ⟨C₁, hC₁, hΨ⟩ := norm_lamRayFactor_le hF hκmin hκle
+  obtain ⟨C₁, hC₁, hΨ⟩ := norm_lamRayFactor_le_pow hF hκmin hκle p
   set Mχ : ℝ := Real.exp (F * S ^ 2 / (2 * κ_min)) * (∫ lam in (-S)..S, χ lam ^ 2) + 1
   have hMχ : 0 < Mχ := by
     have : 0 ≤ ∫ lam in (-S)..S, χ lam ^ 2 :=
@@ -1005,7 +1110,7 @@ theorem norm_lamSym_le {F κ_min κ_max S : ℝ} (hF : 0 < F) (hκmin : 0 < κ_m
   set K : ℝ := Mχ * C₁ * Real.sqrt (Real.pi / κ_min) * Real.sqrt Kr * (1 + 1 / a)
   have hK : 0 < K := by positivity
   refine ⟨K * Cθ, by positivity, fun a₁ a₂ b ξ e₁ e₂ hbend h h' ε hd hb hb' i j => ?_⟩
-  have hε : 0 ≤ ε := (abs_nonneg _).trans (hb 0 0 0)
+  have hε : 0 ≤ ε := by simpa using (abs_nonneg _).trans (hb 0 0 0)
   set zN := ‖zParam F ξ‖
   have hz : 0 < zN := norm_zParam_pos hF ξ
   set g : ℝ → ℝ := fun θ => K * ε * ((1 / zN) *
@@ -1067,6 +1172,24 @@ theorem norm_lamSym_le {F κ_min κ_max S : ℝ} (hF : 0 < F) (hκmin : 0 < κ_m
       ≤ K * ε * (Cθ / Real.sqrt (F ^ 2 + ξ ^ 2 + e₁ ^ 2 + e₂ ^ 2)) := by
         gcongr
     _ = K * Cθ * ε / Real.sqrt (F ^ 2 + ξ ^ 2 + e₁ ^ 2 + e₂ ^ 2) := by ring
+
+/-- **W3c-3a: the uniform order `-1` bound** for a bounded weight (`p = 0` of
+`norm_lamSym_le_pow`): `|h|, |∂_λ h| ≤ ε` give `‖lamSym h‖ ≤ C ε / ⟨ζ⟩`. -/
+theorem norm_lamSym_le {F κ_min κ_max S : ℝ} (hF : 0 < F) (hκmin : 0 < κ_min)
+    (hκle : κ_min ≤ κ_max) (hS : 0 < S) {χ : ℝ → ℝ} (hχ : Continuous χ) :
+    ∃ C > 0, ∀ (a₁ a₂ b ξ e₁ e₂ : ℝ),
+      (∀ θ : ℝ, κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ∧
+        bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ≤ κ_max) →
+      ∀ {h h' : ℝ → ℝ → ℝ → ℝ} {ε : ℝ},
+        (∀ w₁ w₂ l : ℝ, HasDerivAt (h w₁ w₂) (h' w₁ w₂ l) l) →
+        (∀ w₁ w₂ l : ℝ, |h w₁ w₂ l| ≤ ε) → (∀ w₁ w₂ l : ℝ, |h' w₁ w₂ l| ≤ ε) →
+        ∀ i j : Fin 6,
+          ‖lamSym F a₁ a₂ b S χ ξ e₁ e₂ h i j‖ ≤
+            C * ε / Real.sqrt (F ^ 2 + ξ ^ 2 + e₁ ^ 2 + e₂ ^ 2) := by
+  obtain ⟨C, hC, H⟩ := norm_lamSym_le_pow hF hκmin hκle hS hχ 0
+  exact ⟨C, hC, fun a₁ a₂ b ξ e₁ e₂ hbend h h' ε hd hb hb' i j =>
+    H a₁ a₂ b ξ e₁ e₂ hbend hd (fun w₁ w₂ l => by simpa using hb w₁ w₂ l)
+      (fun w₁ w₂ l => by simpa using hb' w₁ w₂ l) i j⟩
 
 /-- **Consistency (`h ≡ 1`)**: the weighted factor with the unit weight is the exact factor. -/
 theorem lamRayFactor_one {F a₁ a₂ b ξ e₁ e₂ θ : ℝ} (hF : 0 < F)

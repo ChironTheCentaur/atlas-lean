@@ -55,4 +55,9 @@ axioms: [propext, Classical.choice, Quot.sound] -/
 axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms norm_lamSym_frame_le
 
+/-- info:
+'MathlibExt.Analysis.Scattering.WeightedFrozenColumns3D.norm_lamSym_frame_le_pow'
+depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms norm_lamSym_frame_le_pow
+
 end MathlibExtTest.WeightedFrozenColumns3D

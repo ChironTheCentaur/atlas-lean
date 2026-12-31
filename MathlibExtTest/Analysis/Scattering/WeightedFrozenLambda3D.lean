@@ -59,4 +59,29 @@ axioms: [propext, Classical.choice, Quot.sound] -/
 /-- Binding: the per-angle exact factor is the one the unweighted proof evaluates. -/
 example : @lamRayFactor_one = @lamRayFactor_one := rfl
 
+/-- info:
+'MathlibExt.Analysis.Scattering.WeightedFrozenLambda3D.poly_gauss_le_pow'
+depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms poly_gauss_le_pow
+
+/-- info:
+'MathlibExt.Analysis.Scattering.WeightedFrozenLambda3D.abs_lamAmp_le_pow'
+depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms abs_lamAmp_le_pow
+
+/-- info:
+'MathlibExt.Analysis.Scattering.WeightedFrozenLambda3D.abs_lamAmpD_le_pow'
+depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms abs_lamAmpD_le_pow
+
+/-- info:
+'MathlibExt.Analysis.Scattering.WeightedFrozenLambda3D.norm_lamRayFactor_le_pow'
+depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms norm_lamRayFactor_le_pow
+
+/-- info:
+'MathlibExt.Analysis.Scattering.WeightedFrozenLambda3D.norm_lamSym_le_pow'
+depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms norm_lamSym_le_pow
+
 end MathlibExtTest.WeightedFrozenLambda3D
