@@ -244,4 +244,46 @@ theorem euclid_convex (R : ℝ) : BoundaryStrictlyConvex euclid3D (fun _ _ _ => 
   rw [ha0, inner_zero_right, add_zero, ← real_inner_self_eq_norm_sq, hv']
   exact one_pos
 
+/-! ## Control: the shear example (thread A1, PLAN_A1.md §1a)
+
+`φ` fixes `S_R` pointwise with `Dφ(p) = L`, `L v = v - ⟪p, v⟫ W` (`W ⊥ p`, `W ≠ 0`), and
+`g₂ = (φ⁻¹)^* g₁` has `g₂(p) = ⟪L⁻¹ ·, L⁻¹ ·⟫` with `L⁻¹ v = v + ⟪p, v⟫ W`. At the entry point the
+`g₂` velocity is `L p`. Its Euclidean tangential part differs from that of `p` (so the old data
+fail for this gauge-equivalent pair), and its tangential covector is that of `p` (so the new data
+hold). -/
+
+open MathlibExt.Analysis.Scattering.NonlinearBoundaryRigiditySkeleton3D
+  MathlibExt.Analysis.Scattering.OuterShellBoundaryRigidityConditional3D in
+theorem shear_control (p W : EuclideanSpace ℝ (Fin 3)) (hp : ‖p‖ = 1) (hWp : inner ℝ p W = 0)
+    (hW : W ≠ 0) :
+    let L : EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3) :=
+      ContinuousLinearMap.id ℝ _ - (innerSL ℝ p).smulRight W
+    let Li : EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3) :=
+      ContinuousLinearMap.id ℝ _ + (innerSL ℝ p).smulRight W
+    tang p (L p) ≠ tang p p ∧
+      SameTangentialCovector euclid3D (fun _ => (innerSL ℝ).bilinearComp Li Li) p p p (L p) := by
+  intro L Li
+  have hpp : inner ℝ p p = (1 : ℝ) := by rw [real_inner_self_eq_norm_sq, hp]; norm_num
+  have hLp : L p = p - W := by simp [L, hp]
+  refine ⟨?_, ?_⟩
+  · have h1 : tang p (L p) = -W := by
+      rw [hLp, tang, hp, inner_sub_left, hpp, real_inner_comm, hWp]; simp
+    have h2 : tang p p = 0 := by rw [tang, hp, hpp]; simp
+    rw [h1, h2]; exact neg_ne_zero.mpr hW
+  · intro w hw
+    have hpw : inner ℝ p w = (0 : ℝ) := by rw [real_inner_comm]; exact hw
+    have hLiLp : Li (L p) = p := by
+      rw [hLp]; simp [Li, inner_sub_right, hWp, hp]
+    have hLiw : Li w = w := by simp [Li, hpw]
+    simp only [euclid3D, ContinuousLinearMap.bilinearComp_apply, hLiLp, hLiw]
+
+/-- The shear control is not vacuous: such `p, W` exist. -/
+theorem shear_witness :
+    ∃ p W : EuclideanSpace ℝ (Fin 3), ‖p‖ = 1 ∧ inner ℝ p W = 0 ∧ W ≠ 0 := by
+  refine ⟨EuclideanSpace.single 0 1, EuclideanSpace.single 1 1, by simp,
+    by simp [EuclideanSpace.inner_single_left], ?_⟩
+  intro h
+  have := congrArg (fun v : EuclideanSpace ℝ (Fin 3) => v 1) h
+  simp at this
+
 end MathlibExtTest.NonlinearLayerStripping3D
