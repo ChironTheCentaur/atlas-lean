@@ -16,7 +16,8 @@ open Set MathlibExt.Analysis.Scattering.KillingUniqueContinuation3D
 /-- Unique continuation on `ℝ³` coordinates (`EuclideanSpace ℝ (Fin 3)`), for a ball. -/
 example (Γ : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3) →L[ℝ]
       EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3))
-    (w : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3) →L[ℝ] ℝ) (c : EuclideanSpace ℝ (Fin 3))
+    (w : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3) →L[ℝ] ℂ)
+    (c : EuclideanSpace ℝ (Fin 3))
     (hw : ContDiffOn ℝ 2 w (Metric.ball c 1)) (hΓ : ContDiffOn ℝ 1 Γ (Metric.ball c 1))
     (hK : KillingOn Γ w (Metric.ball c 1)) (hw0 : ∀ x ∈ Metric.ball c (1 / 2), w x = 0) :
     ∀ x ∈ Metric.ball c 1, w x = 0 :=

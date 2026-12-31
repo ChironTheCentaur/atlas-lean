@@ -10,7 +10,8 @@ public import Mathlib
 /-!
 # Unique continuation for the coordinate Killing equation (rung 5e-core)
 
-A covector field `w` on an open set `U` of a real normed space solves the *coordinate Killing
+A covector field `w` (ℝ-linear and ℂ-valued, so that complex frame components are covered) on
+an open set `U` of a real normed space solves the *coordinate Killing
 equation* with Christoffel coefficients `Γ` when, in holonomic coordinates,
 `∂ᵢ wⱼ + ∂ⱼ wᵢ = 2 Γˡᵢⱼ wₗ`. Coordinate-free on `E`: `Dw(x) u v + Dw(x) v u = 2 w(x) (Γ(x) u v)`.
 
@@ -48,15 +49,15 @@ namespace MathlibExt.Analysis.Scattering.KillingUniqueContinuation3D
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The coordinate Killing equation `∂ᵢ wⱼ + ∂ⱼ wᵢ = 2 Γˡᵢⱼ wₗ` on `U`. -/
-def KillingOn (Γ : E → E →L[ℝ] E →L[ℝ] E) (w : E → E →L[ℝ] ℝ) (U : Set E) : Prop :=
+def KillingOn (Γ : E → E →L[ℝ] E →L[ℝ] E) (w : E → E →L[ℝ] ℂ) (U : Set E) : Prop :=
   ∀ x ∈ U, ∀ u v : E, fderiv ℝ w x u v + fderiv ℝ w x v u = 2 * w x (Γ x u v)
 
 /-- The 1-jet `(w, Dw)` of a covector field. -/
-def jet (w : E → E →L[ℝ] ℝ) (x : E) : (E →L[ℝ] ℝ) × (E →L[ℝ] E →L[ℝ] ℝ) :=
+def jet (w : E → E →L[ℝ] ℂ) (x : E) : (E →L[ℝ] ℂ) × (E →L[ℝ] E →L[ℝ] ℂ) :=
   (w x, fderiv ℝ w x)
 
 /-- The differentiated equation: `∂ₖ` of the Killing equation, in the direction `k`. -/
-theorem KillingOn.deriv_eq {Γ : E → E →L[ℝ] E →L[ℝ] E} {w : E → E →L[ℝ] ℝ} {U : Set E}
+theorem KillingOn.deriv_eq {Γ : E → E →L[ℝ] E →L[ℝ] E} {w : E → E →L[ℝ] ℂ} {U : Set E}
     (hU : IsOpen U) (hK : KillingOn Γ w U) {x : E} (hx : x ∈ U)
     (hw : ContDiffAt ℝ 2 w x) (hΓ : DifferentiableAt ℝ Γ x) (k u v : E) :
     fderiv ℝ (fderiv ℝ w) x k u v + fderiv ℝ (fderiv ℝ w) x k v u =
@@ -71,18 +72,18 @@ theorem KillingOn.deriv_eq {Γ : E → E →L[ℝ] E →L[ℝ] E} {w : E → E �
     ((hΓ.hasFDerivAt.clm_apply (hasFDerivAt_const u x)).clm_apply (hasFDerivAt_const v x))
   have hsum := (h1.add h2).sub (h3.const_mul 2)
   have hzero : (fun y => fderiv ℝ w y u v + fderiv ℝ w y v u - 2 * w y (Γ y u v)) =ᶠ[𝓝 x]
-      fun _ => (0 : ℝ) := by
+      fun _ => (0 : ℂ) := by
     filter_upwards [hU.mem_nhds hx] with y hy
-    rw [hK y hy u v]; ring
+    simp only [hK y hy u v, sub_self]
   have hc : HasFDerivAt (fun y => fderiv ℝ w y u v + fderiv ℝ w y v u - 2 * w y (Γ y u v))
-      (0 : E →L[ℝ] ℝ) x := (hasFDerivAt_const (0 : ℝ) x).congr_of_eventuallyEq hzero
+      (0 : E →L[ℝ] ℂ) x := (hasFDerivAt_const (0 : ℂ) x).congr_of_eventuallyEq hzero
   have := congrArg (fun L => L k) (hsum.unique hc)
   simp only [add_apply, sub_apply, smul_apply, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.flip_apply, zero_apply, map_zero, zero_add, smul_eq_mul] at this
   linear_combination this
 
 /-- **The second derivative is determined by the 1-jet.** -/
-theorem KillingOn.hessian_eq {Γ : E → E →L[ℝ] E →L[ℝ] E} {w : E → E →L[ℝ] ℝ} {U : Set E}
+theorem KillingOn.hessian_eq {Γ : E → E →L[ℝ] E →L[ℝ] E} {w : E → E →L[ℝ] ℂ} {U : Set E}
     (hU : IsOpen U) (hK : KillingOn Γ w U) {x : E} (hx : x ∈ U)
     (hw : ContDiffAt ℝ 2 w x) (hΓ : DifferentiableAt ℝ Γ x) (k i j : E) :
     2 * fderiv ℝ (fderiv ℝ w) x k i j =
@@ -101,14 +102,14 @@ theorem KillingOn.hessian_eq {Γ : E → E →L[ℝ] E →L[ℝ] E} {w : E → E
   linear_combination e1 + e2 - e3
 
 /-- Norm form of `hessian_eq`. -/
-theorem KillingOn.norm_hessian_le {Γ : E → E →L[ℝ] E →L[ℝ] E} {w : E → E →L[ℝ] ℝ} {U : Set E}
+theorem KillingOn.norm_hessian_le {Γ : E → E →L[ℝ] E →L[ℝ] E} {w : E → E →L[ℝ] ℂ} {U : Set E}
     (hU : IsOpen U) (hK : KillingOn Γ w U) {x : E} (hx : x ∈ U)
     (hw : ContDiffAt ℝ 2 w x) (hΓ : DifferentiableAt ℝ Γ x) :
     ‖fderiv ℝ (fderiv ℝ w) x‖ ≤
       3 * (‖fderiv ℝ w x‖ * ‖Γ x‖ + ‖w x‖ * ‖fderiv ℝ Γ x‖) := by
   set M := 3 * (‖fderiv ℝ w x‖ * ‖Γ x‖ + ‖w x‖ * ‖fderiv ℝ Γ x‖)
   have hM : 0 ≤ M := by positivity
-  have hQ : ∀ a b c : E, |fderiv ℝ w x a (Γ x b c) + w x (fderiv ℝ Γ x a b c)| ≤
+  have hQ : ∀ a b c : E, ‖fderiv ℝ w x a (Γ x b c) + w x (fderiv ℝ Γ x a b c)‖ ≤
       (‖fderiv ℝ w x‖ * ‖Γ x‖ + ‖w x‖ * ‖fderiv ℝ Γ x‖) * (‖a‖ * ‖b‖ * ‖c‖) := by
     intro a b c
     have t1 : ‖fderiv ℝ w x a (Γ x b c)‖ ≤ ‖fderiv ℝ w x‖ * ‖a‖ * (‖Γ x‖ * ‖b‖ * ‖c‖) :=
@@ -119,13 +120,11 @@ theorem KillingOn.norm_hessian_le {Γ : E → E →L[ℝ] E →L[ℝ] E} {w : E 
       calc ‖fderiv ℝ Γ x a b c‖ ≤ ‖fderiv ℝ Γ x a‖ * ‖b‖ * ‖c‖ := (fderiv ℝ Γ x a).le_opNorm₂ b c
         _ ≤ ‖fderiv ℝ Γ x‖ * ‖a‖ * ‖b‖ * ‖c‖ := by
           gcongr; exact (fderiv ℝ Γ x).le_opNorm a
-    rw [Real.norm_eq_abs] at t1 t2
-    calc _ ≤ |fderiv ℝ w x a (Γ x b c)| + |w x (fderiv ℝ Γ x a b c)| := abs_add_le _ _
+    calc _ ≤ ‖fderiv ℝ w x a (Γ x b c)‖ + ‖w x (fderiv ℝ Γ x a b c)‖ := norm_add_le _ _
       _ ≤ _ := by nlinarith [t1, t2]
   refine ContinuousLinearMap.opNorm_le_bound _ hM fun k => ?_
   refine ContinuousLinearMap.opNorm_le_bound₂ _ (by positivity) fun i => ?_
   intro j
-  rw [Real.norm_eq_abs]
   have h := hK.hessian_eq hU hx hw hΓ k i j
   have q1 := hQ k i j
   have q2 := hQ i k j
@@ -133,26 +132,26 @@ theorem KillingOn.norm_hessian_le {Γ : E → E →L[ℝ] E →L[ℝ] E} {w : E 
   have hT : fderiv ℝ (fderiv ℝ w) x k i j =
       (fderiv ℝ w x k (Γ x i j) + w x (fderiv ℝ Γ x k i j)) +
       (fderiv ℝ w x i (Γ x k j) + w x (fderiv ℝ Γ x i k j)) -
-      (fderiv ℝ w x j (Γ x k i) + w x (fderiv ℝ Γ x j k i)) := by linarith
+      (fderiv ℝ w x j (Γ x k i) + w x (fderiv ℝ Γ x j k i)) := by linear_combination h / 2
   rw [hT]
   have e : ‖k‖ * ‖i‖ * ‖j‖ = ‖i‖ * ‖k‖ * ‖j‖ := by ring
   have e' : ‖k‖ * ‖i‖ * ‖j‖ = ‖j‖ * ‖k‖ * ‖i‖ := by ring
   rw [← e] at q2; rw [← e'] at q3
-  calc _ ≤ |fderiv ℝ w x k (Γ x i j) + w x (fderiv ℝ Γ x k i j)| +
-        |fderiv ℝ w x i (Γ x k j) + w x (fderiv ℝ Γ x i k j)| +
-        |fderiv ℝ w x j (Γ x k i) + w x (fderiv ℝ Γ x j k i)| := by
-        refine (abs_sub _ _).trans ?_; gcongr; exact abs_add_le _ _
+  calc _ ≤ ‖fderiv ℝ w x k (Γ x i j) + w x (fderiv ℝ Γ x k i j)‖ +
+        ‖fderiv ℝ w x i (Γ x k j) + w x (fderiv ℝ Γ x i k j)‖ +
+        ‖fderiv ℝ w x j (Γ x k i) + w x (fderiv ℝ Γ x j k i)‖ := by
+        refine (norm_sub_le _ _).trans ?_; gcongr; exact norm_add_le _ _
     _ ≤ M * ‖k‖ * ‖i‖ * ‖j‖ := by
         simp only [M]; nlinarith [q1, q2, q3]
 
 /-- The 1-jet has derivative `(Dw, D²w)`. -/
-theorem hasFDerivAt_jet {w : E → E →L[ℝ] ℝ} {x : E} (hw : ContDiffAt ℝ 2 w x) :
+theorem hasFDerivAt_jet {w : E → E →L[ℝ] ℂ} {x : E} (hw : ContDiffAt ℝ 2 w x) :
     HasFDerivAt (jet w) ((fderiv ℝ w x).prod (fderiv ℝ (fderiv ℝ w) x)) x :=
   (hw.differentiableAt (by norm_num)).hasFDerivAt.prodMk
     ((hw.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)).hasFDerivAt
 
 /-- **Linear jet bound** `‖DJ‖ ≤ (1 + 3(‖Γ‖ + ‖DΓ‖)) ‖J‖`. -/
-theorem KillingOn.norm_jet_deriv_le {Γ : E → E →L[ℝ] E →L[ℝ] E} {w : E → E →L[ℝ] ℝ}
+theorem KillingOn.norm_jet_deriv_le {Γ : E → E →L[ℝ] E →L[ℝ] E} {w : E → E →L[ℝ] ℂ}
     {U : Set E} (hU : IsOpen U) (hK : KillingOn Γ w U) {x : E} (hx : x ∈ U)
     (hw : ContDiffAt ℝ 2 w x) (hΓ : DifferentiableAt ℝ Γ x) :
     ‖(fderiv ℝ w x).prod (fderiv ℝ (fderiv ℝ w) x)‖ ≤
@@ -169,7 +168,7 @@ theorem KillingOn.norm_jet_deriv_le {Γ : E → E →L[ℝ] E →L[ℝ] E} {w : 
 
 /-- **Grönwall along a segment.** On a ball inside `U` where `‖Γ‖ + ‖DΓ‖ ≤ C`, a jet vanishing
 at one point vanishes at every point of the ball. -/
-theorem KillingOn.jet_eq_zero_of_ball {Γ : E → E →L[ℝ] E →L[ℝ] E} {w : E → E →L[ℝ] ℝ}
+theorem KillingOn.jet_eq_zero_of_ball {Γ : E → E →L[ℝ] E →L[ℝ] E} {w : E → E →L[ℝ] ℂ}
     {U : Set E} (hU : IsOpen U) (hK : KillingOn Γ w U) (hw : ContDiffOn ℝ 2 w U)
     (hΓ : DifferentiableOn ℝ Γ U) {x₀ : E} {r C : ℝ} (hB : ball x₀ r ⊆ U)
     (hC : ∀ y ∈ ball x₀ r, ‖Γ y‖ + ‖fderiv ℝ Γ y‖ ≤ C) {y z : E} (hy : y ∈ ball x₀ r)
@@ -183,7 +182,7 @@ theorem KillingOn.jet_eq_zero_of_ball {Γ : E → E →L[ℝ] E →L[ℝ] E} {w 
   have hwA : ∀ p ∈ U, ContDiffAt ℝ 2 w p := fun p hp => hw.contDiffAt (hU.mem_nhds hp)
   have hΓA : ∀ p ∈ U, DifferentiableAt ℝ Γ p :=
     fun p hp => hΓ.differentiableAt (hU.mem_nhds hp)
-  set f : ℝ → (E →L[ℝ] ℝ) × (E →L[ℝ] E →L[ℝ] ℝ) := fun t => jet w (y + t • (z - y))
+  set f : ℝ → (E →L[ℝ] ℂ) × (E →L[ℝ] E →L[ℝ] ℂ) := fun t => jet w (y + t • (z - y))
   have hline : ∀ t : ℝ, HasDerivAt (fun s : ℝ => y + s • (z - y)) (z - y) t := by
     intro t
     simpa using ((hasDerivAt_id t).smul_const (z - y)).const_add y
@@ -212,7 +211,7 @@ theorem KillingOn.jet_eq_zero_of_ball {Γ : E → E →L[ℝ] E →L[ℝ] E} {w 
 
 /-- **Unique continuation for the coordinate Killing equation.** -/
 theorem KillingOn.uniqueContinuation {Γ : E → E →L[ℝ] E →L[ℝ] E}
-    {w : E → E →L[ℝ] ℝ} {U W : Set E} (hU : IsOpen U) (hUc : IsPreconnected U)
+    {w : E → E →L[ℝ] ℂ} {U W : Set E} (hU : IsOpen U) (hUc : IsPreconnected U)
     (hw : ContDiffOn ℝ 2 w U) (hΓ : ContDiffOn ℝ 1 Γ U) (hK : KillingOn Γ w U)
     (hW : IsOpen W) (hWU : W ⊆ U) (hWne : W.Nonempty) (hw0 : ∀ x ∈ W, w x = 0) :
     ∀ x ∈ U, w x = 0 := by
@@ -261,7 +260,7 @@ theorem KillingOn.uniqueContinuation {Γ : E → E →L[ℝ] E →L[ℝ] E}
 /-- Unique continuation for `v` when `φ • v` solves the equation and `φ ≠ 0`
 (`φ = e^{F/x}` in the scattering application). -/
 theorem KillingOn.eq_zero_of_smul {Γ : E → E →L[ℝ] E →L[ℝ] E} {φ : E → ℝ}
-    {v : E → E →L[ℝ] ℝ} {U W : Set E} (hU : IsOpen U) (hUc : IsPreconnected U)
+    {v : E → E →L[ℝ] ℂ} {U W : Set E} (hU : IsOpen U) (hUc : IsPreconnected U)
     (hw : ContDiffOn ℝ 2 (fun x => φ x • v x) U) (hΓ : ContDiffOn ℝ 1 Γ U)
     (hK : KillingOn Γ (fun x => φ x • v x) U) (hφ : ∀ x ∈ U, φ x ≠ 0)
     (hW : IsOpen W) (hWU : W ⊆ U) (hWne : W.Nonempty) (hv0 : ∀ x ∈ W, v x = 0) :
@@ -273,19 +272,19 @@ theorem KillingOn.eq_zero_of_smul {Γ : E → E →L[ℝ] E →L[ℝ] E} {φ : E
 
 /-! ### Control: preconnectedness cannot be dropped -/
 
-/-- The control field on `ℝ`: `0` for `x ≤ 1`, the identity covector for `x ≥ 2`. -/
-def ctrlW (x : ℝ) : ℝ →L[ℝ] ℝ := Real.smoothTransition (x - 1) • ContinuousLinearMap.id ℝ ℝ
+/-- The control field on `ℝ`: `0` for `x ≤ 1`, the covector `t ↦ (t : ℂ)` for `x ≥ 2`. -/
+def ctrlW (x : ℝ) : ℝ →L[ℝ] ℂ := Real.smoothTransition (x - 1) • Complex.ofRealCLM
 
 /-- The control set `(0,1) ∪ (2,3)`. -/
 def ctrlU : Set ℝ := Ioo 0 1 ∪ Ioo 2 3
 
 theorem ctrlW_eventually_const {x : ℝ} (hx : x ∈ ctrlU) :
-    ∃ c : ℝ →L[ℝ] ℝ, ctrlW =ᶠ[𝓝 x] fun _ => c := by
+    ∃ c : ℝ →L[ℝ] ℂ, ctrlW =ᶠ[𝓝 x] fun _ => c := by
   rcases hx with hx | hx
   · refine ⟨0, Filter.mem_of_superset (Ioo_mem_nhds hx.1 hx.2) fun y hy => ?_⟩
     change ctrlW y = 0
     rw [ctrlW, Real.smoothTransition.zero_of_nonpos (by linarith [hy.2] : y - 1 ≤ 0), zero_smul]
-  · refine ⟨ContinuousLinearMap.id ℝ ℝ,
+  · refine ⟨Complex.ofRealCLM,
       Filter.mem_of_superset (Ioo_mem_nhds hx.1 hx.2) fun y hy => ?_⟩
     simp [ctrlW, Real.smoothTransition.one_of_one_le (by linarith [hy.1] : 1 ≤ y - 1)]
 
@@ -310,7 +309,7 @@ theorem killing_uc_needs_connected :
   · intro x hx
     simp [ctrlW, Real.smoothTransition.zero_of_nonpos (by linarith [hx.2] : x - 1 ≤ 0)]
   · intro h
-    have := congrArg (fun L : ℝ →L[ℝ] ℝ => L 1) h
+    have := congrArg (fun L : ℝ →L[ℝ] ℂ => L 1) h
     simp [ctrlW, Real.smoothTransition.one_of_one_le (by norm_num : (1 : ℝ) ≤ 5 / 2 - 1)] at this
 
 end MathlibExt.Analysis.Scattering.KillingUniqueContinuation3D
