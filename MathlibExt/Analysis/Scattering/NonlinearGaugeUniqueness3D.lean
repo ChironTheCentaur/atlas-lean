@@ -31,6 +31,8 @@ continuity.
 * `shell_isometry_unique`: the same for any two maps `C²` near the shell (`0 ≤ τ < R`).
 * `gauge_unique_compLayer`: for `ψ₀.compLayer L` and `ψ₀.compLayer L'` the `S_R` jets agree
   automatically, so only the two isometry hypotheses remain.
+* `compLayer_jet_shell`, `gauge_unique_compLayer_shell`: the same for a collar first gauge
+  `ψ₀ : ShellEmbedding R R` (RULINGS 34, 36), through `ShellEmbedding.comp`.
 * `uniqueness_field`: the skeleton field `NonlinearRigidityInputs.uniqueness`, verbatim.
 
 ## References
@@ -596,11 +598,53 @@ theorem gauge_unique_compLayer {g₁ g₂ : Form3D} {τ R : ℝ} (hτ : 0 ≤ τ
     (fun z hz => ?_)
   rw [(compLayer_jet hR ψ₀ L hz).2, (compLayer_jet hR ψ₀ L' hz).2]
 
+/-- **RULING 34/36 form of `compLayer_jet`**: for a COLLAR first gauge `ψ₀ : ShellEmbedding R R`
+and a layer map `L` fixing `‖z‖ ≥ R`, the composite has the value and derivative of `ψ₀` on
+`S_R`. -/
+theorem compLayer_jet_shell {R : ℝ} (hR : 0 < R) (ψ₀ : ShellEmbedding R R) (L : LayerDiffeo 𝔼 ∞ R)
+    {σ' : ℝ} (h : ∀ z ∈ outerShell3D σ' R, L.toHomeomorph z ∈ ψ₀.source) {z : 𝔼} (hz : ‖z‖ = R) :
+    (ψ₀.comp L le_rfl h).toFun z = ψ₀.toFun z ∧
+      fderiv ℝ (ψ₀.comp L le_rfl h).toFun z = fderiv ℝ ψ₀.toFun z :=
+  ShellEmbedding.comp_eq hR ψ₀ L le_rfl h hz.ge hz.le
+
+/-- **RULING 34/36 form of `gauge_unique_compLayer`**: two composites `ψ₀ ∘ L`, `ψ₀ ∘ L'` of a
+collar first gauge with layer maps, both isometries `g₁ → g₂` on the shell `τ ≤ ‖z‖ ≤ R`, agree
+there with their derivatives. Only the `S_R` jets of `ψ₀` are used (they are shared), not that
+`ψ₀` fixes `S_R`. -/
+theorem gauge_unique_compLayer_shell {g₁ g₂ : Form3D} {τ R : ℝ} (hτ : 0 ≤ τ) (hτR : τ < R)
+    (hg₁ : ContDiff ℝ ∞ g₁) (hm₁ : IsMetricOnBall g₁ R)
+    (hg₂ : ContDiff ℝ ∞ g₂) (hm₂ : IsMetricOnBall g₂ R) (ψ₀ : ShellEmbedding R R)
+    (L L' : LayerDiffeo 𝔼 ∞ R)
+    (h : ∀ z ∈ outerShell3D τ R, L.toHomeomorph z ∈ ψ₀.source)
+    (h' : ∀ z ∈ outerShell3D τ R, L'.toHomeomorph z ∈ ψ₀.source)
+    (hiso : ∀ z ∈ outerShell3D τ R, pull (ψ₀.comp L le_rfl h).toFun g₂ z = g₁ z)
+    (hiso' : ∀ z ∈ outerShell3D τ R, pull (ψ₀.comp L' le_rfl h').toFun g₂ z = g₁ z) :
+    ∀ z ∈ outerShell3D τ R, (ψ₀.comp L le_rfl h).toFun z = (ψ₀.comp L' le_rfl h').toFun z ∧
+      fderiv ℝ (ψ₀.comp L le_rfl h).toFun z = fderiv ℝ (ψ₀.comp L' le_rfl h').toFun z := by
+  have hR : 0 < R := hτ.trans_lt hτR
+  set Ψ := ψ₀.comp L le_rfl h
+  set Ψ' := ψ₀.comp L' le_rfl h'
+  have hc2 : (2 : WithTop ℕ∞) ≤ ∞ := WithTop.coe_le_coe.2 le_top
+  have hsh : outerShell3D τ R ⊆ Ψ.source ∩ Ψ'.source := fun z hz =>
+    ⟨Ψ.shell_subset hz, Ψ'.shell_subset hz⟩
+  exact shell_isometry_unique hτ hτR hg₁ hm₁ hg₂ hm₂
+    (Ψ.isOpen_source.inter Ψ'.isOpen_source) hsh
+    ((Ψ.contDiffOn.mono inter_subset_left).of_le hc2)
+    ((Ψ'.contDiffOn.mono inter_subset_right).of_le hc2)
+    (fun z hz => Ψ.mapsTo_ball z (Ψ.shell_subset hz) hz.2)
+    (fun z hz => Ψ'.mapsTo_ball z (Ψ'.shell_subset hz) hz.2)
+    (fun z hz u w => by simpa only [pull_apply] using congrArg (fun F => F u w) (hiso z hz))
+    (fun z hz u w => by simpa only [pull_apply] using congrArg (fun F => F u w) (hiso' z hz))
+    (fun z hz => (compLayer_jet_shell hR ψ₀ L h hz).1.trans
+      (compLayer_jet_shell hR ψ₀ L' h' hz).1.symm)
+    (fun z hz => (compLayer_jet_shell hR ψ₀ L h hz).2.trans
+      (compLayer_jet_shell hR ψ₀ L' h' hz).2.symm)
+
 /-- **The skeleton field `uniqueness`** (`NonlinearRigidityInputs.uniqueness`, L-B2), verbatim.
 `PairHyp` is used only for the smoothness and positivity of `g₁, g₂` and `0 ≤ r₀`;
 `GoodFirstGauge` is not used. -/
 theorem uniqueness_field {g₁ : Form3D} {Dg₁ : DForm3D} {g₂ : Form3D} {Dg₂ : DForm3D} {r₀ R : ℝ} :
-    PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R → ∀ ψ₀ : SphereGauge 𝔼 ∞ R, GoodFirstGauge g₁ g₂ ψ₀ →
+    PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R → ∀ ψ₀ : ShellEmbedding R R, GoodFirstGauge g₁ g₂ ψ₀ →
     ∀ τ ∈ Icc r₀ R, ∀ Ψ Ψ' : ShellEmbedding τ R, IsLevelMap g₁ g₂ ψ₀ τ Ψ →
     IsLevelMap g₁ g₂ ψ₀ τ Ψ' → ∀ z ∈ outerShell3D τ R,
       Ψ.toFun z = Ψ'.toFun z ∧ fderiv ℝ Ψ.toFun z = fderiv ℝ Ψ'.toFun z := by
