@@ -609,11 +609,136 @@ theorem exists_deriv_bound {W : MWeight N} {i j : Fin N} {p : E3 × E3} {r : ℝ
   have b2 : ‖K₁‖ * ‖B' - A'‖ ≤ MK * (2 + Mu * (4 * Mv + 29 * cv)) := by gcongr
   linarith
 
+/-! ### Pieces of the assembly at one off-diagonal pair -/
+
+/-- The chord pair `(A, B)` is `|B - A|` away from the diagonal point `(A, A)`. -/
+theorem norm_chord_pair (p : E3 × E3) :
+    ‖(Am g ψ p, Bm g φ ψ p) - (Am g ψ p, Am g ψ p)‖ = ‖Bm g φ ψ p - Am g ψ p‖ := by
+  rw [Prod.mk_sub_mk, sub_self, Prod.norm_mk, norm_zero, max_eq_right (norm_nonneg _)]
+
+theorem dist_chord_pair (p : E3 × E3) :
+    dist (Am g ψ p, Bm g φ ψ p) (Am g ψ p, Am g ψ p) = ‖Bm g φ ψ p - Am g ψ p‖ := by
+  rw [dist_eq_norm, norm_chord_pair]
+
+/-- The ratio-kernel data that `exists_deriv_bound` asks for, from the `C²` bounds of `ratioM`
+at `(A, B)` and the cancellation on the diagonal. -/
+theorem chord_kernel_data {W : MWeight N} (i j : Fin N) {p : E3 × E3} {MK : ℝ}
+    (hMc : ContDiffAt ℝ 2 (ratioM W) (Am g ψ p, Bm g φ ψ p))
+    (hMD : ‖fderiv ℝ (ratioM W) (Am g ψ p, Bm g φ ψ p) -
+      fderiv ℝ (ratioM W) (Am g ψ p, Am g ψ p)‖ ≤
+        MK * ‖(Am g ψ p, Bm g φ ψ p) - (Am g ψ p, Am g ψ p)‖)
+    (hMb : ‖fderiv ℝ (ratioM W) (Am g ψ p, Bm g φ ψ p)‖ ≤ MK)
+    (hdiag0 : fderiv ℝ (ratioM W) (Am g ψ p, Am g ψ p) ∘L
+      (ContinuousLinearMap.id ℝ (E3 × E3)).prod (ContinuousLinearMap.id ℝ (E3 × E3)) = 0) :
+    ∃ K₁ K₀ : (E3 × E3) × (E3 × E3) →L[ℝ] ℝ,
+      HasFDerivAt (ratioK W i j) K₁ (Am g ψ p, Bm g φ ψ p) ∧
+      ‖K₁ - K₀‖ ≤ MK * ‖Bm g φ ψ p - Am g ψ p‖ ∧ ‖K₁‖ ≤ MK ∧
+      K₀ ∘L (ContinuousLinearMap.id ℝ (E3 × E3)).prod (ContinuousLinearMap.id ℝ (E3 × E3)) = 0 := by
+  refine ⟨entryCLM i j ∘L fderiv ℝ (ratioM W) (Am g ψ p, Bm g φ ψ p),
+    entryCLM i j ∘L fderiv ℝ (ratioM W) (Am g ψ p, Am g ψ p), ?_, ?_, ?_, ?_⟩
+  · rw [ratioK_eq]
+    exact (entryCLM i j).hasFDerivAt.comp _ ((hMc.differentiableAt (by norm_num)).hasFDerivAt)
+  · rw [← ContinuousLinearMap.comp_sub]
+    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+    rw [norm_chord_pair] at hMD
+    calc _ ≤ 1 * (MK * ‖Bm g φ ψ p - Am g ψ p‖) :=
+          mul_le_mul (norm_entryCLM_le i j) hMD (ContinuousLinearMap.opNorm_nonneg _) zero_le_one
+      _ = _ := one_mul _
+  · refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+    calc _ ≤ 1 * MK := mul_le_mul (norm_entryCLM_le i j) hMb (ContinuousLinearMap.opNorm_nonneg _) zero_le_one
+      _ = MK := one_mul _
+  · rw [ContinuousLinearMap.comp_assoc, hdiag0, ContinuousLinearMap.comp_zero]
+
+/-- The chord ratio entry is `C¹` at an off-diagonal pair. -/
+theorem contDiffAt_chord_ratioK {W : MWeight N} (i j : Fin N) {p : E3 × E3}
+    (hψc : ContDiffAt ℝ 1 ψ p) (hw0 : ψ p ≠ 0)
+    (hvc : ContDiffAt ℝ 2 (velG φ) (p.1, ψ p)) (hUc : ContDiffAt ℝ 2 (unitG g) (Zm ψ p))
+    (hNc : ContDiffAt ℝ 2 (nrm g) (Zm ψ p))
+    (hMc : ContDiffAt ℝ 2 (ratioM W) (Am g ψ p, Bm g φ ψ p)) :
+    ContDiffAt ℝ 1 (fun x => ratioK W i j (Am g ψ x, Bm g φ ψ x)) p := by
+  have hn : ContDiffAt ℝ 1 (fun x => ‖ψ x‖⁻¹) p :=
+    ((contDiffAt_norm ℝ hw0).comp p hψc).inv (norm_ne_zero_iff.2 hw0)
+  have hZc : ContDiffAt ℝ 1 (Zm ψ) p := contDiffAt_fst.prodMk (hn.smul hψc)
+  have hHc : ContDiffAt ℝ 1 (Hm φ ψ) p :=
+    hn.smul (ContDiffAt.comp (g := velG φ) (f := fun x : E3 × E3 => (x.1, ψ x)) p
+      (hvc.of_le (by norm_num)) (contDiffAt_fst.prodMk hψc))
+  have hUZ : ContDiffAt ℝ 1 (fun x => unitG g (Zm ψ x)) p := (hUc.of_le (by norm_num)).comp p hZc
+  have hNZ : ContDiffAt ℝ 1 (fun x => nrm g (Zm ψ x)) p := (hNc.of_le (by norm_num)).comp p hZc
+  have hAc : ContDiffAt ℝ 1 (Am g ψ) p := contDiffAt_fst.prodMk hUZ
+  have hBc : ContDiffAt ℝ 1 (Bm g φ ψ) p := contDiffAt_snd.prodMk (hUZ.add (hNZ.smul hHc))
+  have hM1 := ContDiffAt.comp (g := ratioM W) (f := fun x => (Am g ψ x, Bm g φ ψ x)) p
+    (hMc.of_le (by norm_num)) (hAc.prodMk hBc)
+  exact (entryCLM i j).contDiff.contDiffAt.comp p hM1
+
+/-- The value bound: the chord entry is within `MK |B - A|` of `δᵢⱼ`. -/
+theorem abs_chord_ratioK_sub_le {W : MWeight N} (i j : Fin N) {p : E3 × E3} {MK : ℝ}
+    (hA : IsUnit (W (Am g ψ p).1 (Am g ψ p).2)) (hA' : IsUnit (W (Am g ψ p).1 (-(Am g ψ p).2)))
+    (hML : ‖ratioM W (Am g ψ p, Bm g φ ψ p) - ratioM W (Am g ψ p, Am g ψ p)‖ ≤
+      MK * ‖(Am g ψ p, Bm g φ ψ p) - (Am g ψ p, Am g ψ p)‖) :
+    |ratioK W i j (Am g ψ p, Bm g φ ψ p) - (if i = j then 1 else 0)| ≤
+      MK * ‖Bm g φ ψ p - Am g ψ p‖ := by
+  have hAA : entryCLM i j (ratioM W (Am g ψ p, Am g ψ p)) = if i = j then 1 else 0 := by
+    rw [entryCLM_apply, ratioM_diag hA hA', entry_id]
+  have e1 : ratioK W i j (Am g ψ p, Bm g φ ψ p) =
+      entryCLM i j (ratioM W (Am g ψ p, Bm g φ ψ p)) := rfl
+  rw [e1, ← hAA, ← map_sub, ← Real.norm_eq_abs]
+  refine ((entryCLM i j).le_opNorm _).trans ?_
+  rw [norm_chord_pair] at hML
+  calc _ ≤ 1 * (MK * ‖Bm g φ ψ p - Am g ψ p‖) :=
+        mul_le_mul (norm_entryCLM_le i j) hML (norm_nonneg _) zero_le_one
+    _ = _ := one_mul _
+
+/-- **The pointwise facts at one off-diagonal pair**, from the local `C²` data of the velocity
+defect, the normalisation and the ratio kernel. -/
+theorem chord_pointwise {W : MWeight N} (i j : Fin N) {p : E3 × E3} {r : ℝ}
+    (hr : r = ‖p.2 - p.1‖) (hr0 : 0 < r) (hr1 : r ≤ 1)
+    (hψc : ContDiffAt ℝ 1 ψ p) (hψb : ‖fderiv ℝ ψ p‖ ≤ 3)
+    (hw1 : r / 2 ≤ ‖ψ p‖) (hw2 : ‖ψ p‖ ≤ 2 * r) (hw0 : ψ p ≠ 0)
+    {Mv cv Mu MK : ℝ} (hMv : 0 ≤ Mv) (hcv : 0 ≤ cv) (hMu : 0 ≤ Mu) (hMK : 0 ≤ MK)
+    (hvc : ContDiffAt ℝ 2 (velG φ) (p.1, ψ p))
+    (hvD : ‖fderiv ℝ (velG φ) (p.1, ψ p)‖ ≤ Mv * ‖ψ p‖)
+    (hvb : ‖velG φ (p.1, ψ p)‖ ≤ cv * ‖ψ p‖ ^ 2)
+    (hUc : ContDiffAt ℝ 2 (unitG g) (Zm ψ p)) (hUb : ‖fderiv ℝ (unitG g) (Zm ψ p)‖ ≤ Mu)
+    (hNc : ContDiffAt ℝ 2 (nrm g) (Zm ψ p)) (hNb : ‖fderiv ℝ (nrm g) (Zm ψ p)‖ ≤ Mu)
+    (hnb : |nrm g (Zm ψ p)| ≤ Mu)
+    (hA : IsUnit (W (Am g ψ p).1 (Am g ψ p).2)) (hA' : IsUnit (W (Am g ψ p).1 (-(Am g ψ p).2)))
+    (hdiag0 : fderiv ℝ (ratioM W) (Am g ψ p, Am g ψ p) ∘L
+      (ContinuousLinearMap.id ℝ (E3 × E3)).prod (ContinuousLinearMap.id ℝ (E3 × E3)) = 0)
+    (hkK : ‖Bm g φ ψ p - Am g ψ p‖ ≤ (1 + 2 * Mu * cv) * r →
+      ContDiffAt ℝ 2 (ratioM W) (Am g ψ p, Bm g φ ψ p) ∧
+      ‖ratioM W (Am g ψ p, Bm g φ ψ p) - ratioM W (Am g ψ p, Am g ψ p)‖ ≤
+        MK * ‖(Am g ψ p, Bm g φ ψ p) - (Am g ψ p, Am g ψ p)‖ ∧
+      ‖fderiv ℝ (ratioM W) (Am g ψ p, Bm g φ ψ p) -
+        fderiv ℝ (ratioM W) (Am g ψ p, Am g ψ p)‖ ≤
+          MK * ‖(Am g ψ p, Bm g φ ψ p) - (Am g ψ p, Am g ψ p)‖ ∧
+      ‖fderiv ℝ (ratioM W) (Am g ψ p, Bm g φ ψ p)‖ ≤ MK) :
+    ContDiffAt ℝ 1 (fun x => ratioK W i j (Am g ψ x, Bm g φ ψ x)) p ∧
+    |ratioK W i j (Am g ψ p, Bm g φ ψ p) - (if i = j then 1 else 0)| ≤
+      MK * (1 + 2 * Mu * cv) * r ∧
+    ‖fderiv ℝ (fun x => ratioK W i j (Am g ψ x, Bm g φ ψ x)) p‖ ≤
+      MK * (1 + 2 * Mu * cv) * (1 + 13 * Mu) + MK * (2 + Mu * (4 * Mv + 29 * cv)) := by
+  have hψ : HasFDerivAt ψ (fderiv ℝ ψ p) p := (hψc.differentiableAt one_ne_zero).hasFDerivAt
+  have hG : HasFDerivAt (velG φ) (fderiv ℝ (velG φ) (p.1, ψ p)) (p.1, ψ p) :=
+    (hvc.differentiableAt (by norm_num)).hasFDerivAt
+  have hU' : HasFDerivAt (unitG g) (fderiv ℝ (unitG g) (Zm ψ p)) (Zm ψ p) :=
+    (hUc.differentiableAt (by norm_num)).hasFDerivAt
+  have hN' : HasFDerivAt (nrm g) (fderiv ℝ (nrm g) (Zm ψ p)) (Zm ψ p) :=
+    (hNc.differentiableAt (by norm_num)).hasFDerivAt
+  obtain ⟨hdist, D, hD, hDb⟩ := exists_deriv_bound (W := W) (i := i) (j := j) hr hr0 hr1 hψ hψb
+    hw1 hw2 hMv hcv hMu hMK hG hvD hvb hU' hUb hN' hNb hnb (fun hd => by
+      obtain ⟨hMc, -, hMD, hMb⟩ := hkK hd
+      exact chord_kernel_data i j hMc hMD hMb hdiag0)
+  obtain ⟨hMc, hML, -, -⟩ := hkK hdist
+  refine ⟨contDiffAt_chord_ratioK i j hψc hw0 hvc hUc hNc hMc, ?_, ?_⟩
+  · refine (abs_chord_ratioK_sub_le i j hA hA' hML).trans ?_
+    calc _ ≤ MK * ((1 + 2 * Mu * cv) * r) := by gcongr
+      _ = _ := by ring
+  · rw [hD.fderiv]; exact hDb
+
 end Chord
 
 /-! ## The theorem -/
 
-set_option maxHeartbeats 1600000 in -- one long assembly term: twelve constants, chord estimates
 /-- **`WRatio`.** With `A2`'s geodesic family and inverse exponential map, every entry of the
 launch-normalised two-sheet weight ratio has the amplitude bounds of `A4`, with diagonal value
 `δᵢⱼ`, on a small ball. -/
@@ -709,7 +834,6 @@ theorem wRatio_bounds : WRatioStatement := by
     have hy' : p.2 ∈ closedBall x₁ ρ' := ball_subset_closedBall (ball_subset_ball hρ₂' h2)
     obtain ⟨hψc, hψd, hψD⟩ := hs p (hcb _ hz').1 (hcb _ hy').1
     rw [one_mul, ← hr] at hψd hψD
-    have hψ : HasFDerivAt ψ (fderiv ℝ ψ p) p := (hψc.differentiableAt one_ne_zero).hasFDerivAt
     have hsf : ‖ContinuousLinearMap.snd ℝ E3 E3 - ContinuousLinearMap.fst ℝ E3 E3‖ ≤ 2 :=
       ContinuousLinearMap.opNorm_le_bound _ (by norm_num) fun v => by
         have h1 := norm_fst_le v
@@ -740,8 +864,6 @@ theorem wRatio_bounds : WRatioStatement := by
     rw [(hasFDerivAt_velG_zero hF (hP0 _ hz')).fderiv, sub_zero,
       show (p.1, ψ p) - (p.1, (0 : E3)) = (0, ψ p) by ext <;> simp, Prod.norm_mk, norm_zero,
       max_eq_right (norm_nonneg _)] at hvD
-    have hG : HasFDerivAt (velG φ) (fderiv ℝ (velG φ) (p.1, ψ p)) (p.1, ψ p) :=
-      (hvc.differentiableAt (by norm_num)).hasFDerivAt
     have hvb := hcvb p.1 (ψ p) hpP (hP0 _ hz')
     -- the normalisation at `Zm ψ p`
     have hZK : Zm ψ p ∈ Kz := ⟨hz', by
@@ -752,10 +874,6 @@ theorem wRatio_bounds : WRatioStatement := by
       (by rw [dist_self]; exact hδu.le)
     obtain ⟨hNc, -, -, hNb⟩ := hu2 _ hZK (Zm ψ p) (Zm ψ p) (by rw [dist_self]; exact hδn.le)
       (by rw [dist_self]; exact hδn.le)
-    have hU' : HasFDerivAt (unitG g) (fderiv ℝ (unitG g) (Zm ψ p)) (Zm ψ p) :=
-      (hUc.differentiableAt (by norm_num)).hasFDerivAt
-    have hN' : HasFDerivAt (nrm g) (fderiv ℝ (nrm g) (Zm ψ p)) (Zm ψ p) :=
-      (hNc.differentiableAt (by norm_num)).hasFDerivAt
     have hnb : |nrm g (Zm ψ p)| ≤ Mu := by
       have := hMu3 _ hZK; rw [Real.norm_eq_abs] at this
       have := le_abs_self Mu3; linarith
@@ -774,83 +892,25 @@ theorem wRatio_bounds : WRatioStatement := by
       (contDiffAt_ratioM hU hWc hunit hAU hAU hAU' hAU').differentiableAt (by norm_num)
     have hdiag0 := fderiv_comp_diag_eq_zero hMd hdiagM
     -- the pointwise bound
-    obtain ⟨hdist, D, hD, hDb⟩ := exists_deriv_bound (W := W) (i := i) (j := j) hr hr0 hr1 hψ hψb
-      hw1 hw2 hMv hcv hMu hMK hG
-      (by linarith [hvD]) hvb hU'
-      (by have := abs_nonneg Mu3; linarith) hN'
-      (by have := abs_nonneg Mu3; linarith) hnb (fun hd => by
-        have hdK : dist (Am g ψ p, Bm g φ ψ p) (Am g ψ p, Am g ψ p) ≤ δK := by
-          rw [dist_eq_norm, Prod.mk_sub_mk, sub_self, Prod.norm_mk, norm_zero,
-            max_eq_right (norm_nonneg _)]
-          calc _ ≤ c1 * r := hd
-            _ ≤ c1 * (2 * ρ₂) := by gcongr
-            _ ≤ c1 * (2 * (δK / (2 * c1))) := by gcongr
-            _ = δK := by field_simp
-        obtain ⟨hMc, -, hMD, hMb⟩ := hk _ hkK _ (Am g ψ p, Am g ψ p) hdK
-          (by rw [dist_self]; exact hδK.le)
-        refine ⟨entryCLM i j ∘L fderiv ℝ (ratioM W) (Am g ψ p, Bm g φ ψ p),
-          entryCLM i j ∘L fderiv ℝ (ratioM W) (Am g ψ p, Am g ψ p), ?_, ?_, ?_, ?_⟩
-        · rw [ratioK_eq]
-          exact (entryCLM i j).hasFDerivAt.comp _
-            ((hMc.differentiableAt (by norm_num)).hasFDerivAt)
-        · rw [← ContinuousLinearMap.comp_sub]
-          refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
-          rw [Prod.mk_sub_mk, sub_self, Prod.norm_mk, norm_zero,
-            max_eq_right (norm_nonneg _)] at hMD
-          calc _ ≤ 1 * (MK * ‖Bm g φ ψ p - Am g ψ p‖) :=
-                mul_le_mul (norm_entryCLM_le i j) hMD (norm_nonneg _) zero_le_one
-            _ = _ := one_mul _
-        · refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
-          calc _ ≤ 1 * MK := mul_le_mul (norm_entryCLM_le i j) hMb (norm_nonneg _) zero_le_one
-            _ = MK := one_mul _
-        · rw [ContinuousLinearMap.comp_assoc, hdiag0, ContinuousLinearMap.comp_zero])
-    -- the ratio at `(Am, Bm)`
-    have hdK : dist (Am g ψ p, Bm g φ ψ p) (Am g ψ p, Am g ψ p) ≤ δK := by
-      rw [dist_eq_norm, Prod.mk_sub_mk, sub_self, Prod.norm_mk, norm_zero,
-        max_eq_right (norm_nonneg _)]
-      calc _ ≤ c1 * r := hdist
+    have hdK : ‖Bm g φ ψ p - Am g ψ p‖ ≤ c1 * r →
+        dist (Am g ψ p, Bm g φ ψ p) (Am g ψ p, Am g ψ p) ≤ δK := fun hd => by
+      rw [dist_chord_pair]
+      calc _ ≤ c1 * r := hd
         _ ≤ c1 * (2 * ρ₂) := by gcongr
         _ ≤ c1 * (2 * (δK / (2 * c1))) := by gcongr
         _ = δK := by field_simp
-    obtain ⟨hMc, hML, -, -⟩ := hk _ hkK _ (Am g ψ p, Am g ψ p) hdK
-      (by rw [dist_self]; exact hδK.le)
-    refine ⟨?_, ?_, ?_, ?_⟩
+    obtain ⟨hc, hb, hd⟩ := chord_pointwise (W := W) i j hr hr0 hr1 hψc hψb hw1 hw2 hw0 hMv hcv
+      hMu hMK hvc (by linarith [hvD]) hvb hUc (by have := abs_nonneg Mu3; linarith) hNc
+      (by have := abs_nonneg Mu3; linarith) hnb (hunit _ hAU) (hunit _ hAU') hdiag0
+      (fun hd' => (hk _ hkK _ (Am g ψ p, Am g ψ p) (hdK hd') (by rw [dist_self]; exact hδK.le)))
+    refine ⟨?_, hc, ?_, ?_⟩
     · have ho : IsOpen {x : E3 × E3 | x.1 ≠ x.2} := isOpen_ne_fun continuous_fst continuous_snd
       filter_upwards [ho.mem_nhds hne12] with x hx using entry_wRatio_eq W i j hx
-    · have hn : ContDiffAt ℝ 1 (fun x => ‖ψ x‖⁻¹) p :=
-        ((contDiffAt_norm ℝ hw0).comp p hψc).inv (norm_ne_zero_iff.2 hw0)
-      have hZc : ContDiffAt ℝ 1 (Zm ψ) p := contDiffAt_fst.prodMk (hn.smul hψc)
-      have hHc : ContDiffAt ℝ 1 (Hm φ ψ) p :=
-        hn.smul (ContDiffAt.comp (g := velG φ) (f := fun x : E3 × E3 => (x.1, ψ x)) p
-          (hvc.of_le (by norm_num)) (contDiffAt_fst.prodMk hψc))
-      have hUZ : ContDiffAt ℝ 1 (fun x => unitG g (Zm ψ x)) p :=
-        (hUc.of_le (by norm_num)).comp p hZc
-      have hNZ : ContDiffAt ℝ 1 (fun x => nrm g (Zm ψ x)) p :=
-        (hNc.of_le (by norm_num)).comp p hZc
-      have hAc : ContDiffAt ℝ 1 (Am g ψ) p := contDiffAt_fst.prodMk hUZ
-      have hBc : ContDiffAt ℝ 1 (Bm g φ ψ) p := contDiffAt_snd.prodMk (hUZ.add (hNZ.smul hHc))
-      have hM1 := ContDiffAt.comp (g := ratioM W) (f := fun x => (Am g ψ x, Bm g φ ψ x)) p
-        (hMc.of_le (by norm_num)) (hAc.prodMk hBc)
-      exact (entryCLM i j).contDiff.contDiffAt.comp p hM1
-    · have hAA : entryCLM i j (ratioM W (Am g ψ p, Am g ψ p)) = if i = j then 1 else 0 := by
-        rw [entryCLM_apply, ratioM_diag (hunit _ hAU) (hunit _ hAU'), entry_id]
-      have e1 : ratioK W i j (Am g ψ p, Bm g φ ψ p) =
-          entryCLM i j (ratioM W (Am g ψ p, Bm g φ ψ p)) := rfl
-      rw [e1, ← hAA, ← map_sub, ← Real.norm_eq_abs]
-      refine ((entryCLM i j).le_opNorm _).trans ?_
-      rw [Prod.mk_sub_mk, sub_self, Prod.norm_mk, norm_zero,
-        max_eq_right (norm_nonneg _)] at hML
-      calc _ ≤ 1 * (MK * ‖Bm g φ ψ p - Am g ψ p‖) :=
-            mul_le_mul (norm_entryCLM_le i j) hML (norm_nonneg _) zero_le_one
-        _ ≤ 1 * (MK * (c1 * r)) := by gcongr
-        _ = MK * c1 * r := by ring
-        _ ≤ CW * r := by
-            gcongr
-            have : 0 ≤ MK * c1 * (1 + 13 * Mu) + MK * (2 + Mu * (4 * Mv + 29 * cv)) := by
-              positivity
-            linarith
-    · rw [hD.fderiv]
-      refine hDb.trans ?_
+    · refine hb.trans ?_
+      gcongr
+      have : 0 ≤ MK * c1 * (1 + 13 * Mu) + MK * (2 + Mu * (4 * Mv + 29 * cv)) := by positivity
+      linarith
+    · refine hd.trans ?_
       have : 0 ≤ MK * c1 := by positivity
       linarith
   refine ⟨fun p h1 h2 hne => ?_, fun p h1 h2 => ?_, fun p h1 h2 hne => ?_⟩
