@@ -38,6 +38,13 @@ curve `c` in `(B_R, n₀(‖x‖)² |dx|²)` must vanish identically on `Metric.
 4. **Parseval & 3D closure:** Vanishing of all `a_k(r), b_k(r)` forces `f = 0` on every circle of
    radius `r ∈ (0, R]` via `tsum_sq_fourierCoeffOn`, hence on every 2D equatorial disk, hence on
    the entire 3D closed ball `B_R` (including `0` by continuity).
+
+## References
+
+* V. G. Romanov, *Integral Geometry and Inverse Problems for Hyperbolic Equations*, Springer,
+  1974.
+* N. L. Gerver, V. M. Markushevich, *Determination of a seismic wave velocity from the travel-time
+  curve*, Geophys. J. R. astr. Soc. 11 (1966), 165–173.
 -/
 
 @[expose] public noncomputable section
