@@ -1,0 +1,24 @@
+/-
+Copyright (c) 2026 ATLAS contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.UV.N23m7_p00.Row
+
+@[expose] public section
+
+namespace D4Packing.CasePairs.Ladder.UV.N23m7_p00
+
+open D4Packing.MarkedBridge D4Packing.MarkedBridge.UVK D4Packing.Scalar
+
+theorem c12_0 : chk2 1 true (row.cornerPoly row.H1 row.H2 ⟨(-1000000000000), 776500500000, 0, 1⟩) = true := by decide +kernel
+theorem c12_1 : chk2 0 true (row.cornerPoly row.H1 row.H2 ⟨(-223499500000), 194125125000, 0, 0⟩) = true := by decide +kernel
+theorem c12_2 : chk2 0 true (row.cornerPoly row.H1 row.H2 ⟨(-29374375000), 97062562500, 0, 0⟩) = true := by decide +kernel
+theorem c12_3 : chk2 1 true (row.cornerPoly row.H1 row.H2 ⟨67688187500, 97062562500, 0, 1⟩) = true := by decide +kernel
+theorem c12_4 : chk2 0 true (row.cornerPoly row.H1 row.H2 ⟨164750750000, 194125125000, 0, 0⟩) = true := by decide +kernel
+theorem c12_5 : chk2 0 true (row.cornerPoly row.H1 row.H2 ⟨358875875000, 97062562500, 0, 0⟩) = true := by decide +kernel
+theorem c12_6 : chk2 1 true (row.cornerPoly row.H1 row.H2 ⟨455938437500, 48531281250, 0, 1⟩) = true := by decide +kernel
+theorem c12_7 : chk2 0 true (row.cornerPoly row.H1 row.H2 ⟨504469718750, 48531281250, 0, 0⟩) = true := by decide +kernel
+
+end D4Packing.CasePairs.Ladder.UV.N23m7_p00

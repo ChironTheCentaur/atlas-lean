@@ -1,0 +1,13 @@
+share 0 cells 79 seconds 94454 hours 26.2
+share 1 cells 79 seconds 94445 hours 26.2
+share 2 cells 79 seconds 94454 hours 26.2
+share 3 cells 79 seconds 94449 hours 26.2
+share 4 cells 79 seconds 94463 hours 26.2
+share 5 cells 79 seconds 94453 hours 26.2
+share 6 cells 80 seconds 94509 hours 26.3
+share 7 cells 79 seconds 94464 hours 26.2
+share 8 cells 79 seconds 94454 hours 26.2
+share 9 cells 79 seconds 94463 hours 26.2
+share 10 cells 79 seconds 94460 hours 26.2
+share 11 cells 79 seconds 94452 hours 26.2
+total cells 949 skipped 2
