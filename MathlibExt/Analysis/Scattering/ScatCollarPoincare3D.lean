@@ -11,13 +11,22 @@ public import MathlibExt.Analysis.Scattering.ScatTensorDefs3D
 /-!
 # The uniform collar Poincaré estimate (tensor rigidity, rung 5b, part 2)
 
-PARTIAL. Done so far: the abstract assembly (2a).
+PARTIAL. Done so far: the abstract assembly (2a), the chart identity along frame lines (2b) and the
+segment geometry (2c). Not yet done: `CollarGeom` and `collar_poincare` itself (2d).
 
 * `cone_l2_two`: the `L²` contracting FTC of `ScatConeFTC3D` with segments that start in a set
   `S₁` and land in a set `S₂`.
 * `collar_assembly`: finitely many directions, a selection with `‖V‖² ≤ C_lin Σ_k 1_{A_k} |W_k|²`,
   `|W_k| ≤ ‖V‖`, `|H_k|² ≤ 2 G² + 2 C_acc² ‖V‖²` and `V = 0` on `S₂ \ A`. If
   `C_lin N (a + 2 b C_acc²) ≤ 1/2`, then `∫_A ‖V‖² ≤ 4 C_lin N b ∫_{S₂} G²`.
+* `hasDerivAt_comp_along` (review point B1): along a curve with `c' = X_d(c)`,
+  `d/ds ⟨v, d⟩ = (dsF v)(d, d) + F γ_x ⟨v, d⟩ + Σ d_i d_j Γs_{kij} v_k`, with
+  `γ_x = V_d x / x²` (`gammaX`). So the weight is `b = F γ_x`, and the connection term is a source.
+  `contr_dsF` is the pointwise identity behind it.
+* `level_along_segment` (review point B2): if `Φ` is 1-Lipschitz along the segment, `‖Hess Φ‖ ≤ 2/Φ`
+  (plus the acceleration `C_a`) on `{Φ ≥ t₀/2}`, `⟨∇Φ, γ̇⟩ ≥ s` at the start, `t₀ ≥ 8L/s` and
+  `C_a L ≤ s/8`, then `⟨∇Φ, γ̇⟩ ≥ s/2` and `Φ ≥ Φ(p)` along the whole segment.
+  `half_of_deriv_bound` gives `γ_x ≥ s/2` along the segment in the same way.
 
 No mathematical novelty is claimed. The method follows P. Stefanov, G. Uhlmann, A. Vasy
 (J. Anal. Math. 136 (2018), arXiv:1410.5145) and G. Uhlmann, A. Vasy (Invent. Math. 205 (2016)).
@@ -299,5 +308,61 @@ theorem hasDerivAt_comp_along (F : ℝ) {v : E3 → Vec3C} {d : Fin 3 → ℝ} {
   ring
 
 end Chart
+
+/-! ## 2c: segments keep the cone and the level set (review point B2) -/
+
+/-- A function that starts at `≥ s` and moves at rate `≤ K` with `K L ≤ s/2` stays `≥ s/2` on
+`[0, L]`. -/
+theorem half_of_deriv_bound {g g' : ℝ → ℝ} {s K L : ℝ}
+    (hg : ∀ σ ∈ Icc (0 : ℝ) L, HasDerivWithinAt g (g' σ) (Icc 0 L) σ)
+    (hK : ∀ σ ∈ Icc (0 : ℝ) L, |g' σ| ≤ K) (h0 : s ≤ g 0) (hKL : K * L ≤ s / 2) :
+    ∀ σ ∈ Icc (0 : ℝ) L, s / 2 ≤ g σ := by
+  intro σ hσ
+  have h := norm_image_sub_le_of_norm_deriv_le_segment' hg
+    (fun τ hτ => by simpa [Real.norm_eq_abs] using hK τ (Ico_subset_Icc_self hτ)) σ hσ
+  rw [Real.norm_eq_abs, sub_zero] at h
+  have hK0 : 0 ≤ K := (abs_nonneg _).trans (hK 0 ⟨le_rfl, hσ.1.trans hσ.2⟩)
+  have : K * σ ≤ K * L := mul_le_mul_of_nonneg_left hσ.2 hK0
+  have := (abs_le.1 h).1
+  linarith
+
+/-- **The level of `Φ` along a segment (B2).** Let `φ = Φ ∘ c` on `[0, L]`, with `φ' = ⟨∇Φ, ċ⟩`.
+Assume `φ'(0) ≥ s`, the Lipschitz bound `|φ σ − φ 0| ≤ σ` (`Φ` 1-Lipschitz, speed `≤ 1`), the
+Hessian bound `|φ''| ≤ 2/φ + C_a` wherever `φ ≥ t₀/2` (`C_a` from the acceleration of the line), and
+`t₀ ≥ 8L/s`, `C_a L ≤ s/8`, `φ 0 ≥ t₀`, `0 < s ≤ 1`, `L > 0`. Then `φ' ≥ s/2` and `φ ≥ φ 0` on `[0, L]`. -/
+theorem level_along_segment {φ φ' φ'' : ℝ → ℝ} {s L t₀ Ca : ℝ} (hs : 0 < s) (hs1 : s ≤ 1)
+    (hL : 0 < L) (ht₀ : 8 * L / s ≤ t₀) (hCaL : Ca * L ≤ s / 8)
+    (hφ : ∀ σ ∈ Icc (0 : ℝ) L, HasDerivWithinAt φ (φ' σ) (Icc 0 L) σ)
+    (hφ' : ∀ σ ∈ Icc (0 : ℝ) L, HasDerivWithinAt φ' (φ'' σ) (Icc 0 L) σ)
+    (h0 : t₀ ≤ φ 0) (hd0 : s ≤ φ' 0) (hlip : ∀ σ ∈ Icc (0 : ℝ) L, |φ σ - φ 0| ≤ σ)
+    (hhess : ∀ σ ∈ Icc (0 : ℝ) L, t₀ / 2 ≤ φ σ → |φ'' σ| ≤ 2 / φ σ + Ca) :
+    ∀ σ ∈ Icc (0 : ℝ) L, s / 2 ≤ φ' σ ∧ φ 0 ≤ φ σ := by
+  have h8 : 8 * L ≤ t₀ * s := by rwa [div_le_iff₀ hs] at ht₀
+  have ht₀ : 0 < t₀ := by nlinarith
+  -- along the whole segment `φ ≥ 7 t₀ / 8`
+  have hlow : ∀ σ ∈ Icc (0 : ℝ) L, 7 * t₀ / 8 ≤ φ σ := fun σ hσ => by
+    have := (abs_le.1 (hlip σ hσ)).1
+    have : L ≤ t₀ / 8 := by nlinarith [mul_le_mul_of_nonneg_left hs1 (le_of_lt ht₀)]
+    linarith [hσ.2]
+  set K := 16 / (7 * t₀) + Ca
+  have hK : ∀ σ ∈ Icc (0 : ℝ) L, |φ'' σ| ≤ K := fun σ hσ => by
+    have hφσ := hlow σ hσ
+    refine (hhess σ hσ (by linarith)).trans ?_
+    have : 2 / φ σ ≤ 16 / (7 * t₀) := by
+      rw [div_le_div_iff₀ (by linarith) (by positivity)]; nlinarith
+    linarith
+  have hKL : K * L ≤ s / 2 := by
+    have : 16 / (7 * t₀) * L ≤ 2 * s / 7 := by
+      rw [div_mul_eq_mul_div, div_le_div_iff₀ (by positivity) (by norm_num)]; nlinarith
+    simp only [K, add_mul]; linarith
+  have hd := half_of_deriv_bound hφ' hK hd0 hKL
+  have hmono : MonotoneOn φ (Icc 0 L) := by
+    refine monotoneOn_of_hasDerivWithinAt_nonneg (f' := φ') (convex_Icc 0 L)
+      (fun σ hσ => (hφ σ hσ).continuousWithinAt) (fun σ hσ => ?_) (fun σ hσ => ?_)
+    · rw [interior_Icc] at hσ ⊢
+      exact (hφ σ (Ioo_subset_Icc_self hσ)).mono Ioo_subset_Icc_self
+    · rw [interior_Icc] at hσ
+      linarith [hd σ (Ioo_subset_Icc_self hσ)]
+  exact fun σ hσ => ⟨hd σ hσ, hmono ⟨le_rfl, hL.le⟩ hσ hσ.1⟩
 
 end MathlibExt.Analysis.Scattering.ScatCollarPoincare3D
