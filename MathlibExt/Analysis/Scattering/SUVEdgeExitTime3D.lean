@@ -439,8 +439,8 @@ lemma strictConvexOn_exitEqn (h : ExitTimeHyp α Uq r₀ t₁ κ) (hΛ : 0 ≤ �
   refine ⟨convex_Icc _ _, fun x hx y hy hxy a b ha hb hab => ?_⟩
   obtain ⟨s, P⟩ := z
   rcases eq_or_ne s 0 with rfl | hs0
-  · obtain ⟨hreg, -⟩ := scaled_mem h hΛ hs hz.2 (T := 0) (by simp; positivity)
-    have hα := h.lower _ hreg 0 (by simp; exact h.t₁_pos.le)
+  · obtain ⟨hreg, -⟩ := scaled_mem h hΛ hs hz.2 (T := 0) (by simp only [abs_zero]; positivity)
+    have hα := h.lower _ hreg 0 (by simp only [abs_zero]; exact h.t₁_pos.le)
     simp only [exitEqn, zero_mul, add_zero, smul_eq_mul]
     simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow] at hα ⊢
     have hb' : b = 1 - a := by linarith
