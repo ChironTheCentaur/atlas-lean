@@ -14,9 +14,9 @@ public import MathlibExt.Analysis.Scattering.KernelL2ToH1Schur3D
 
 Two inputs of the 4f assembly (`ScatStarOpAssembly3D`, interface `INTERFACE_4F.md` v4).
 
-**1. Kernel = symbol on `L²`.** `H-froz` is stated for `frozenFullH1SqL2` (`ScatFrozenStarL2_3D`), the
-weighted `H¹_F` norm of `a_F(2πν) 𝓕₂ u` defined through the symbol. `H-dec` is an identity between
-operators given by kernels. This file defines the frozen KERNEL operator on `L²(ℝ³; ℂ⁶)`,
+**1. Kernel = symbol on `L²`.** `H-froz` is stated for `frozenFullH1SqL2`
+(`ScatFrozenStarL2_3D`), the weighted `H¹_F` norm of `a_F(2πν) 𝓕₂ u` defined through the
+symbol. `H-dec` is an identity between operators given by kernels. This file defines the frozen KERNEL operator on `L²(ℝ³; ℂ⁶)`,
 
   `(fullOpL2 u)_i = Σ_j T_{ij} u_j + Σ_j G_{ij} u_j`,
 
@@ -60,7 +60,7 @@ namespace MathlibExt.Analysis.Scattering.FrozenKernelSymbolL2_3D
 open Real MeasureTheory Set Filter FourierTransform
 open scoped SchwartzMap ENNReal ComplexInnerProductSpace Topology
 open MathlibExt.Analysis.Scattering.FixedLambdaFrozenScalarNormalEllipticity3D (E3)
-open MathlibExt.Analysis.Scattering.ScatteringTensorSymbol3D (bendForm)
+open MathlibExt.Analysis.Scattering.ScatteringTensorSymbol3D (bendForm normSq6 scatChiWeight)
 open MathlibExt.Analysis.Scattering.ScatteringTensorFrozenKernel3D
 open MathlibExt.Analysis.Scattering.SCAT2bWiring3D (entrySchur frozenK2 frozenK2'
   frozenKernel_frozenNormal measurable_frozenNormalKernel)
@@ -87,7 +87,8 @@ theorem coeFn_finsetSum {ι : Type*} (s : Finset ι) (f : ι → L2) :
   induction s using Finset.induction_on with
   | empty =>
     filter_upwards [Lp.coeFn_zero ℂ 2 (volume : Measure E3)] with x hx
-    simpa using hx
+    simp only [Finset.sum_empty]
+    exact hx
   | insert a s ha ih =>
     rw [Finset.sum_insert ha]
     filter_upwards [Lp.coeFn_add (f a) (∑ j ∈ s, f j), ih] with x h1 h2
@@ -265,8 +266,10 @@ theorem fourier_fullOpL2_ae {F κ_min κ_max a₁ a₂ b S : ℝ} (hF : 0 < F) (
       ((𝓕₂ (∑ j, gaugeOp hF a₁ a₂ b i j (u j)) : L2) : E3 → ℂ) ν =
         ∑ j, ((𝓕₂ (gaugeOp hF a₁ a₂ b i j (u j)) : L2) : E3 → ℂ) ν :=
     ae_all_iff.2 fun i => by
-      rw [map_sum]
-      exact coeFn_finsetSum Finset.univ (fun j => (𝓕₂ (gaugeOp hF a₁ a₂ b i j (u j)) : L2))
+      have e : 𝓕₂ (∑ j, gaugeOp hF a₁ a₂ b i j (u j)) = ∑ j, 𝓕₂ (gaugeOp hF a₁ a₂ b i j (u j)) :=
+        map_sum _ _ _
+      rw [e]
+      exact coeFn_finsetSum Finset.univ (fun j => 𝓕₂ (gaugeOp hF a₁ a₂ b i j (u j)))
   have hadd : ∀ᵐ ν ∂(volume : Measure E3), ∀ i,
       ((𝓕₂ (fullOpL2 hF hκmin hS hbend hχ u i) : L2) : E3 → ℂ) ν =
         ((𝓕₂ (normalOpL2 hF hκmin hS hbend hχ u i) : L2) : E3 → ℂ) ν +
@@ -403,7 +406,7 @@ theorem tail_cexp (h : FrozenKernel K K' A c) {ψ : E3 → ℝ} {M G : ℝ} (hψ
     exact (Complex.measurable_ofReal.comp ((hψ.measurable.comp measurable_fst).mul
       ((measurable_ind hB).comp measurable_snd))).mul h.meas
   meas' v := by
-    simp only [tailK', ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply,
+    simp only [tailK', add_apply, smul_apply,
       ContinuousLinearMap.comp_apply, Complex.ofRealCLM_apply, smul_eq_mul]
     refine ((Complex.measurable_ofReal.comp ((hψ.measurable.comp measurable_fst).mul
       ((measurable_ind hB).comp measurable_snd))).mul (h.meas' v)).add (h.meas.mul ?_)
@@ -447,7 +450,10 @@ theorem tail_cexp (h : FrozenKernel K K' A c) {ψ : E3 → ℝ} {M G : ℝ} (hψ
     · by_cases hnear : ‖x - y‖ < R
       · have h0 := hψ0 x y hy hnear
         have h1 := fderiv_eq_zero_of_near hψ0 hy hnear
-        simp [tailK', h0, h1, hrhs]
+        have hz : tailK' ψ B K K' x y = 0 := by
+          ext v; simp [tailK', h0, h1]
+        rw [hz, norm_zero]
+        exact hrhs
       · have hfar : R ≤ ‖x - y‖ := not_lt.1 hnear
         unfold tailK'
         rw [ind_of_mem hy, mul_one, one_smul]
@@ -470,7 +476,10 @@ theorem tail_cexp (h : FrozenKernel K K' A c) {ψ : E3 → ℝ} {M G : ℝ} (hψ
                 A * (Real.exp (-(c * R) / 2) * decayProf (c / 2) 2 (x - y)) * G := by
               gcongr
           _ = _ := by ring
-    · simp [tailK', ind_of_not_mem hy, hrhs]
+    · have hz : tailK' ψ B K K' x y = 0 := by
+        ext v; simp [tailK', ind_of_not_mem hy]
+      rw [hz, norm_zero]
+      exact hrhs
 
 /-- **The cut operator is `ψ · T` on inputs vanishing off `B`.** -/
 theorem tail_op_eq (h : FrozenKernel K K' A c) {ψ : E3 → ℝ} {M G : ℝ} (hψ : CutOff ψ M G)
@@ -488,7 +497,8 @@ theorem tail_op_eq (h : FrozenKernel K K' A c) {ψ : E3 → ℝ} {M G : ℝ} (h�
     Lp.coeFn_smul Complex.I (h.schurIm.op v)] with x a1 a2 a3 a4 a5 a6
   rw [a1, a2, a5, Pi.add_apply, a6, Pi.smul_apply, a3, a4, smul_eq_mul]
   have key : ∀ g : E3 → E3 → ℝ,
-      (∫ y, ((ψ x * ind B y * g x y : ℝ) : ℂ) * v y) = (ψ x : ℂ) * ∫ y, ((g x y : ℝ) : ℂ) * v y := by
+      (∫ y, ((ψ x * ind B y * g x y : ℝ) : ℂ) * v y) =
+        (ψ x : ℂ) * ∫ y, ((g x y : ℝ) : ℂ) * v y := by
     intro g
     rw [← integral_const_mul]
     refine integral_congr_ae ?_
@@ -531,6 +541,8 @@ theorem h1_tail_le (h : FrozenKernel K K' A c) {ψ : E3 → ℝ} {M G : ℝ} (h�
       h1Const (c / 2) ((M + G) * A * Real.exp (-(c * R) / 2)) := rfl
   rw [this, h1Const_mul, he, tailConst]
 
+-- The weak-pairing `calc` over a `Finset` sum of `CExpKernel` operators elaborates slowly.
+set_option maxHeartbeats 800000 in
 /-- `H¹` bound for a finite sum of `CExpKernel` operators with common constants:
 `wSq (Σ_k T_k v_k) ≤ h1Const c A · (Σ_k ‖v_k‖)²`. -/
 theorem h1_sum_cexp {ι : Type*} (s : Finset ι) {Kf : ι → E3 → E3 → ℂ}
@@ -643,6 +655,71 @@ theorem fullOp_tail_le {F κ_min κ_max S : ℝ} (hF : 0 < F) (hκmin : 0 < κ_m
     _ ≤ h1Const (F / 4 / 2) Am * (M + G) ^ 2 * Real.exp (-(F / 4 * R)) * 4 * (6 * l2SqL2 v) :=
         mul_le_mul_of_nonneg_left hcs (by positivity)
     _ = _ := by ring
+
+/-! ### Per-pair form (interface v6, REVIEW_1704 Q3)
+
+For a far pair `(i, k)`, the frozen kernel of box `i` (its own chart `X = 1/x`, a convolution) cut
+to output `φ_i` and input box `k` is `tailK (φ_i) (B_k) K`. If the chart-`i` distance between
+`supp φ_i` and `B_k` is at least `d ≥ 1` (for the `1/x` chart, `d = θ · dsc(i, k)`), the pair
+kernel is a `CExpKernel` with constant `(M + G) A e^{-c d/2}` (`tail_cexp`). `pair_bounds` gives
+the two pair-operator bounds of 4f-B2's `far_h1_sum` (`hT0`, `hT1`) at rate `c/2` in `d`;
+`pair_bounds_comp` composes them with a transport / Jacobian operator `U` bounded by `b e^{p d}`
+(box `k`'s own chart → box `i`'s), giving rate `c/2 - p`. -/
+
+/-- **The two pair bounds** of `far_h1_sum`, with the prefactor `e^{-(c/2) d}`:
+`‖T w‖ ≤ a₀ e^{-(c/2)d}‖w‖` and `|⟨∂ₘψ, T w⟩| ≤ a₁ e^{-(c/2)d}‖w‖‖ψ‖` for the cut operator
+`T = (tail_cexp …).op`, `a₀ = 2(4π/(c/2)²)(M + G)A`, `a₁ = 2(4π/(c/2))(M + G)A`. -/
+theorem pair_bounds (h : FrozenKernel K K' A c) {ψ : E3 → ℝ} {M G : ℝ} (hψ : CutOff ψ M G)
+    {B : Set E3} (hB : MeasurableSet B) {d : ℝ} (hd : 1 ≤ d)
+    (hψ0 : ∀ x y, y ∈ B → ‖x - y‖ < d → ψ x = 0) :
+    (∀ w : L2, ‖(tail_cexp h hψ hB hd hψ0).op w‖ ≤
+        (2 * (4 * π / (c / 2) ^ 2) * ((M + G) * A)) * Real.exp (-(c / 2) * d) * ‖w‖) ∧
+      ∀ (m : Fin 3) (w : L2) (φ : 𝓢(E3, ℂ)),
+        ‖⟪(∂_{ej m} φ).toLp 2, (tail_cexp h hψ hB hd hψ0).op w⟫‖ ≤
+          (2 * (4 * π / (c / 2)) * ((M + G) * A)) * Real.exp (-(c / 2) * d) * ‖w‖ *
+            ‖φ.toLp 2‖ := by
+  have he : Real.exp (-(c * d) / 2) = Real.exp (-(c / 2) * d) := by congr 1; ring
+  refine ⟨fun w => ?_, fun m w φ => ?_⟩
+  · refine ((tail_cexp h hψ hB hd hψ0).norm_op_le w).trans_eq ?_
+    rw [he]; ring
+  · refine ((tail_cexp h hψ hB hd hψ0).weak_bound (ej m) w φ).trans_eq ?_
+    rw [he, show ‖ej m‖ = 1 by simp [ej]]; ring
+
+/-- **Pair bounds through a transport operator**: if `T` has the two pair bounds with prefactor
+`e^{-κ d}` and `U` (box `k`'s chart → box `i`'s, Jacobian and weight ratio included) has
+`‖U w‖ ≤ b e^{p d}‖w‖`, then `T ∘ U` has them with constants `a₀ b`, `a₁ b` and rate `κ - p`. -/
+theorem pair_bounds_comp {T U : L2 →L[ℂ] L2} {a₀ a₁ b κ p d : ℝ} (ha₀ : 0 ≤ a₀) (ha₁ : 0 ≤ a₁)
+    (hT0 : ∀ w : L2, ‖T w‖ ≤ a₀ * Real.exp (-κ * d) * ‖w‖)
+    (hT1 : ∀ (m : Fin 3) (w : L2) (φ : 𝓢(E3, ℂ)),
+      ‖⟪(∂_{ej m} φ).toLp 2, T w⟫‖ ≤ a₁ * Real.exp (-κ * d) * ‖w‖ * ‖φ.toLp 2‖)
+    (hU : ∀ w : L2, ‖U w‖ ≤ b * Real.exp (p * d) * ‖w‖) :
+    (∀ w : L2, ‖T (U w)‖ ≤ (a₀ * b) * Real.exp (-(κ - p) * d) * ‖w‖) ∧
+      ∀ (m : Fin 3) (w : L2) (φ : 𝓢(E3, ℂ)),
+        ‖⟪(∂_{ej m} φ).toLp 2, T (U w)⟫‖ ≤
+          (a₁ * b) * Real.exp (-(κ - p) * d) * ‖w‖ * ‖φ.toLp 2‖ := by
+  have he : Real.exp (-κ * d) * Real.exp (p * d) = Real.exp (-(κ - p) * d) := by
+    rw [← Real.exp_add]; congr 1; ring
+  have hE := (Real.exp_pos (-κ * d)).le
+  refine ⟨fun w => ?_, fun m w φ => ?_⟩
+  · calc ‖T (U w)‖ ≤ a₀ * Real.exp (-κ * d) * ‖U w‖ := hT0 (U w)
+      _ ≤ a₀ * Real.exp (-κ * d) * (b * Real.exp (p * d) * ‖w‖) :=
+          mul_le_mul_of_nonneg_left (hU w) (by positivity)
+      _ = (a₀ * b) * Real.exp (-(κ - p) * d) * ‖w‖ := by rw [← he]; ring
+  · have hφ := norm_nonneg (φ.toLp 2 (volume : Measure E3))
+    calc ‖⟪(∂_{ej m} φ).toLp 2, T (U w)⟫‖ ≤ a₁ * Real.exp (-κ * d) * ‖U w‖ * ‖φ.toLp 2‖ :=
+          hT1 m (U w) φ
+      _ ≤ a₁ * Real.exp (-κ * d) * (b * Real.exp (p * d) * ‖w‖) * ‖φ.toLp 2‖ := by
+          gcongr; exact hU w
+      _ = (a₁ * b) * Real.exp (-(κ - p) * d) * ‖w‖ * ‖φ.toLp 2‖ := by rw [← he]; ring
+
+/-- **The chart separation from a pair distance**: if on `supp ψ × B` the chart distance is at
+least `θ · D` (the `1/x` chart: `D = dsc(i, k)`, `θ` the band constant) and `θ D ≥ 1`, then `ψ`
+vanishes within distance `θ D` of `B`, the hypothesis of `tail_cexp` / `pair_bounds` with
+`d = θ D`; the prefactor `e^{-(c/2) θ D}` is `e^{-κ dsc(i, k)}` with `κ = cθ/2`. -/
+theorem vanish_of_sep {ψ : E3 → ℝ} {B : Set E3} {θ D : ℝ}
+    (hsep : ∀ x y, y ∈ B → ψ x ≠ 0 → θ * D ≤ ‖x - y‖) :
+    ∀ x y, y ∈ B → ‖x - y‖ < θ * D → ψ x = 0 := fun x y hy hlt =>
+  by_contra fun hψ => absurd (hsep x y hy hψ) (not_le.2 hlt)
 
 end Tail
 
