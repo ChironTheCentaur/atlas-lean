@@ -754,9 +754,10 @@ private theorem chord_overlap_times {ζ ζ' ξ ξ' : ℝ → E3} {j₁ j₂ a' b
 metric launched in the cap cone either sees `capF` with zero integral (it never meets the cap
 where `|e⁻¹ γ| < r`), or there is a `G`-chord `ξ` of the shell `r₀ ≤ |z| ≤ R`, with both ends on
 `S_R`, such that `e⁻¹ ∘ γ = ξ (· - ts)` with matching velocities at every time where `γ` is in the
-cap with `|e⁻¹ γ| < r`, and `∫ capF ∘ γ = ∫ f ∘ ξ`. The values of `f` lie in any real normed
-space, so vector integrands of position pass through unchanged. -/
-theorem chord_transfer_cases (h5g : A5GeodesicStatement) {G g : Form3D}
+cap with `|e⁻¹ γ| < r`, and `∫ capF ∘ γ = ∫ f ∘ ξ`. Conversely, every time of `ξ` where
+`|ξ| < r` comes from such a cap time of `γ`. The values of `f` lie in any real normed space, so
+vector integrands of position pass through unchanged. -/
+theorem chord_transfer_cases_back (h5g : A5GeodesicStatement) {G g : Form3D}
     {r₀ R R' r c₀ C M K c₀' C' M' K' ρ η cg Cg Mg Kg : ℝ} {p : E3}
     {e : OpenPartialHomeomorph E3 E3} {f : E3 → E}
     (hG : SmoothMetric G) (hgm : GoodMetric g ρ (e p) cg Cg Mg Kg) (hch : CapChart G r p e g ρ)
@@ -781,6 +782,8 @@ theorem chord_transfer_cases (h5g : A5GeodesicStatement) {G g : Form3D}
       (∀ t ∈ Icc a b, γ t ∈ lensCap (e p) 1 ρ η → ‖e.symm (γ t)‖ < r →
         t - ts ∈ Icc a' b' ∧ ξ (t - ts) = e.symm (γ t) ∧
         ξ' (t - ts) = fderiv ℝ e.symm (γ t) (γ' t)) ∧
+      (∀ u ∈ Icc a' b', ‖ξ u‖ < r → u + ts ∈ Ioc a b ∧
+        (γ (u + ts) ∈ lensCap (e p) 1 ρ η ∧ ‖e.symm (γ (u + ts))‖ < r)) ∧
       ∫ t in a..b, capF e r f (e p) ρ η (γ t) = ∫ u in a'..b', f (ξ u) := by
   have hρ := hgm.ρ_pos
   have hcg := hgm.c₀_pos
@@ -938,8 +941,42 @@ theorem chord_transfer_cases (h5g : A5GeodesicStatement) {G g : Form3D}
     rw [← h, hγa] at h1
     linarith
   right
-  refine ⟨ξ, ξ', ξ'', a', b', ts, by linarith, hξ, hξa, hξb, hmatch, ?_⟩
+  refine ⟨ξ, ξ', ξ'', a', b', ts, by linarith, hξ, hξa, hξb, hmatch, hback, ?_⟩
   exact capF_integral_eq hab.le (by linarith) hκR hξ hQξ hf0 hmatch hback
+
+/-- **Chord transfer, the two cases.** `chord_transfer_cases_back` without the converse
+matching. -/
+theorem chord_transfer_cases (h5g : A5GeodesicStatement) {G g : Form3D}
+    {r₀ R R' r c₀ C M K c₀' C' M' K' ρ η cg Cg Mg Kg : ℝ} {p : E3}
+    {e : OpenPartialHomeomorph E3 E3} {f : E3 → E}
+    (hG : SmoothMetric G) (hgm : GoodMetric g ρ (e p) cg Cg Mg Kg) (hch : CapChart G r p e g ρ)
+    (hr₀ : 0 < r₀) (hr₀r : r₀ < r) (hrR : r ≤ R) (hRR' : R ≤ R')
+    (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M)
+    (hg : CollarMetricBounds G (metricDeriv G) r₀ R c₀ C M)
+    (hconv : 3 / (2 * c₀) * M * R < 1) (hK0 : 0 ≤ K) (hK : DerivLipschitz (metricDeriv G) R K)
+    (hc₀' : 0 < c₀') (hC' : 0 < C') (hM' : 0 ≤ M')
+    (hg' : CollarMetricBounds G (metricDeriv G) r₀ R' c₀' C' M')
+    (hconv' : 3 / (2 * c₀') * M' * R' < 1) (hK0' : 0 ≤ K')
+    (hK' : DerivLipschitz (metricDeriv G) R' K')
+    (hη : η ≤ ρ / 2)
+    (hcapW : ∀ y ∈ lensCap (e p) 1 ρ η, y ∈ e.target ∧ r₀ < ‖e.symm y‖ ∧ ‖e.symm y‖ < R')
+    (hf0 : ∀ z ∈ outerShell3D r₀ R, r < ‖z‖ → f z = 0)
+    (γ γ' γ'' : ℝ → E3) (a b s : ℝ) (hab : a < b)
+    (hγ : ShellGeodesicOn g (metricDeriv g) γ γ' γ'' (ρ / 2) (2 * ρ) a b)
+    (hγa : ‖γ a‖ = 2 * ρ) (hγb : ‖γ b‖ = 2 * ρ) (hs : s ∈ Icc a b)
+    (hcone : InCapCone (e p) 1 ρ η (convexConst cg Cg Mg ((1 + 1) * (2 * ρ))) (γ s) (γ' s)) :
+    (∫ t in a..b, capF e r f (e p) ρ η (γ t) = 0) ∨
+    ∃ (ξ ξ' ξ'' : ℝ → E3) (a' b' ts : ℝ), a' < b' ∧
+      ShellGeodesicOn G (metricDeriv G) ξ ξ' ξ'' r₀ R a' b' ∧ ‖ξ a'‖ = R ∧ ‖ξ b'‖ = R ∧
+      (∀ t ∈ Icc a b, γ t ∈ lensCap (e p) 1 ρ η → ‖e.symm (γ t)‖ < r →
+        t - ts ∈ Icc a' b' ∧ ξ (t - ts) = e.symm (γ t) ∧
+        ξ' (t - ts) = fderiv ℝ e.symm (γ t) (γ' t)) ∧
+      ∫ t in a..b, capF e r f (e p) ρ η (γ t) = ∫ u in a'..b', f (ξ u) := by
+  rcases chord_transfer_cases_back h5g hG hgm hch hr₀ hr₀r hrR hRR' hc₀ hC hM hg hconv hK0 hK hc₀'
+    hC' hM' hg' hconv' hK0' hK' hη hcapW hf0 γ γ' γ'' a b s hab hγ hγa hγb hs hcone with
+    h | ⟨ξ, ξ', ξ'', a', b', ts, hab', hξ, hξa, hξb, hmatch, -, hint⟩
+  · exact Or.inl h
+  · exact Or.inr ⟨ξ, ξ', ξ'', a', b', ts, hab', hξ, hξa, hξb, hmatch, hint⟩
 
 /-- **Chord transfer.** A `g`-chord launched in the cap cone sees the pulled-back function `capF`
 with zero integral, when `f` has zero `G`-X-ray over the shell chords and vanishes past
