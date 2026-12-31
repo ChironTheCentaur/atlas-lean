@@ -50,6 +50,9 @@ example (R : ℝ) (v : E3 → Vec3C) (z : E3) :
       (fderiv ℝ (fun y => v y j) z (e i) + fderiv ℝ (fun y => v y i) z (e j)) / 2 := by
   rw [dsG_apply]; simp [chr_euc]
 
+/-- The link's `Γ` is `C¹` for the Euclidean metric, as `ucOnTau_shell_euclid` needs. -/
+example : ContDiff ℝ 1 (chrBil euc) := contDiff_chrBil euc_smooth
+
 /--
 info: 'MathlibExt.Analysis.Scattering.ShellGlobalChart3D.shellChart' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
@@ -85,5 +88,23 @@ info: 'MathlibExt.Analysis.Scattering.ShellGlobalChart3D.nullG_BF_zero' depends 
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms nullG_BF_zero
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellGlobalChart3D.edsE_eFieldOf' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms edsE_eFieldOf
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellGlobalChart3D.dsG_eq_half_edsE' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms dsG_eq_half_edsE
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellGlobalChart3D.contDiff_chrBil' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms contDiff_chrBil
 
 end MathlibExtTest.Analysis.Scattering.ShellGlobalChart3D

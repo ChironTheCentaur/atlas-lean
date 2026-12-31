@@ -28,6 +28,11 @@ builds them on `ℝ³` in Euclidean coordinates, for a `C³` metric `G` (`ThinCa
   is a `g`-geodesic, and its ray integral (the integrand of `LocalInjectivity3D.rayI`, also
   `BF 0`) vanishes when `NullG` holds.
 
+* `chrBil G` (`Γ` as a bilinear map, `C¹`: `contDiff_chrBil`), `eFieldOf v` (the covector of `v`
+  and its derivative) and the link `edsE_eFieldOf` / `dsG_eq_half_edsE`: `dsG v` is half of
+  `UCOnTau3D.edsE (chrBil G) (eFieldOf v)`, the Euclidean `d^s` on which `ucOnTau_shell_euclid`
+  runs (on the annulus `Ω_τ = {τ < ‖z‖ < R}`).
+
 Frame components `f(Vᵢ, Vⱼ)` on the cap charts (the pointwise frame change to `wdsF`, row A5) are
 not here.
 
@@ -48,6 +53,7 @@ open scoped InnerProductSpace
 open MathlibExt.Analysis.Scattering.ScatTensorDefs3D
 open MathlibExt.Analysis.Scattering.PolarCapScatChart3D (e chr contDiff_chr Form3D)
 open MathlibExt.Analysis.Scattering.KillingScatFrameBridge3D
+open MathlibExt.Analysis.Scattering.UCOnTau3D (EField edsE)
 
 /-! ## The chart -/
 
@@ -176,5 +182,75 @@ theorem nullG_BF_zero {f : E3 → Sym6} (hf : NullG R G f) (fam : CurveFamily (s
     (hg : fam.IsGeodesic) (z : E3) (lam θ : ℝ) : fam.BF 0 f z lam θ = 0 := by
   have h := nullG_family hf fam hg z lam θ
   simpa [CurveFamily.BF] using h
+
+
+/-! ## The link to the Euclidean `d^s` of `UCOnTau3D` (`edsE`) -/
+
+/-- The Christoffel symbols of `G` as a bilinear map: `Γ(u, v) = Σₖ Σᵢⱼ Γᵏᵢⱼ uⁱ vʲ eₖ`. -/
+def chrBil (G : Form3D) (z : E3) : E3 →L[ℝ] E3 →L[ℝ] E3 :=
+  ∑ k, ∑ i, ∑ j, chr G z k i j •
+    (EuclideanSpace.proj i : E3 →L[ℝ] ℝ).smulRight
+      ((EuclideanSpace.proj j : E3 →L[ℝ] ℝ).smulRight (e k))
+
+lemma chrBil_apply (G : Form3D) (z u v : E3) :
+    chrBil G z u v = ∑ k, ∑ i, ∑ j, (chr G z k i j * u i * v j) • e k := by
+  simp only [chrBil]
+  simp [smul_smul]
+
+/-- `Γ = chr G` is `C¹` (so `ucOnTau_shell_euclid` applies to it on every `Ω_τ`). -/
+theorem contDiff_chrBil (hG : ThinCapDefs3D.SmoothMetric G) : ContDiff ℝ 1 (chrBil G) := by
+  unfold chrBil
+  refine ContDiff.sum fun k _ => ContDiff.sum fun i _ => ContDiff.sum fun j _ => ?_
+  exact (ContinuousLinearMap.toSpanSingleton ℝ _).contDiff.comp
+    (contDiff_chr (n := 1) (hG.smooth.of_le (by norm_num)) (metric_pos hG) k i j)
+
+/-- Frame (here: Euclidean) components to covectors: `x ↦ Σₗ xₗ dzˡ`. -/
+def covL : Vec3C →L[ℝ] (E3 →L[ℝ] ℂ) :=
+  ∑ l, (ContinuousLinearMap.smulRightL ℝ E3 ℂ (EuclideanSpace.proj l : E3 →L[ℝ] ℝ)).comp
+    ((EuclideanSpace.proj l : Vec3C →L[ℂ] ℂ).restrictScalars ℝ)
+
+lemma covL_apply (x : Vec3C) (a : E3) : covL x a = ∑ l, (a l : ℂ) * x l := by
+  simp [covL, ContinuousLinearMap.smulRight_apply]
+
+/-- The Euclidean weak field of a one-form `v` (components `vⱼ`): the covector `Σ vⱼ dzʲ` and its
+derivative. -/
+def eFieldOf (v : E3 → Vec3C) (z : E3) : EField :=
+  (covL (v z), covL.comp (fderiv ℝ v z))
+
+/-- `eFieldOf`'s second slot is the derivative of its first. -/
+theorem fderiv_eFieldOf {v : E3 → Vec3C} {z : E3} (hv : DifferentiableAt ℝ v z) :
+    fderiv ℝ (fun y => (eFieldOf v y).1) z = (eFieldOf v z).2 :=
+  (covL.hasFDerivAt.comp z hv.hasFDerivAt).fderiv
+
+lemma fderiv_comp_apply {v : E3 → Vec3C} {z : E3} (hv : DifferentiableAt ℝ v z) (j : Fin 3)
+    (u : E3) : fderiv ℝ (fun y => v y j) z u = fderiv ℝ v z u j := by
+  have h := (((EuclideanSpace.proj j : Vec3C →L[ℂ] ℂ).restrictScalars ℝ).hasFDerivAt.comp z
+    hv.hasFDerivAt).fderiv
+  change fderiv ℝ (((EuclideanSpace.proj j : Vec3C →L[ℂ] ℂ).restrictScalars ℝ) ∘ v) z u = _
+  rw [h]; rfl
+
+/-- **The link `dsG ↔ edsE`.** For a one-form differentiable at `z`, `UCOnTau3D.edsE (chrBil G)`
+of `eFieldOf v` in the coordinate directions is twice the matrix of `dsG v`:
+`edsE (eᵢ, eⱼ) = ∂ᵢvⱼ + ∂ⱼvᵢ - 2 Σₖ Γᵏᵢⱼ vₖ`, and `dsG v = toSym6 (edsE / 2)`. -/
+theorem edsE_eFieldOf {v : E3 → Vec3C} {z : E3} (hv : DifferentiableAt ℝ v z) (i j : Fin 3) :
+    edsE (chrBil G) (eFieldOf v) z (e i) (e j) =
+      fderiv ℝ (fun y => v y j) z (e i) + fderiv ℝ (fun y => v y i) z (e j) -
+        2 * ∑ k, (chr G z k i j : ℂ) * v z k := by
+  simp only [edsE, eFieldOf, ContinuousLinearMap.coe_comp, Function.comp_apply, covL_apply,
+    chrBil_apply, fderiv_comp_apply hv]
+  simp [e, Pi.single_apply, Finset.mul_sum, mul_comm, apply_ite (fun x : ℝ => (x : ℂ))]
+
+theorem dsG_eq_half_edsE (hG' : Differentiable ℝ G) {v : E3 → Vec3C} {z : E3}
+    (hv : DifferentiableAt ℝ v z) :
+    dsG R G hG v z = toSym6 fun i j => edsE (chrBil G) (eFieldOf v) z (e i) (e j) / 2 := by
+  rw [dsG_apply]
+  congr 1
+  funext i j
+  have hs : ∀ k, chr G z k j i = chr G z k i j := fun k =>
+    PolarCapScatChart3D.chr_symm hG' hG.symm z k j i
+  rw [edsE_eFieldOf hv]
+  simp_rw [hs]
+  simp only [add_self_div_two]
+  ring
 
 end MathlibExt.Analysis.Scattering.ShellGlobalChart3D
