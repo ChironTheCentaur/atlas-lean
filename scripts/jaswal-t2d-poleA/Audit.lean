@@ -2,6 +2,8 @@ import MathlibExt.Geometry.SpherePackingDimensionFour.MarkedBound.Bridge.CountRo
 import MathlibExt.Geometry.SpherePackingDimensionFour.MarkedBound.Bridge.CountCells
 import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2dScalarsA
 import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2d.Pairs.PA2_385_2_398
+import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2d.Pairs.PA2_398_2_410
+import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2d.Pairs.PA2_410_2_420
 import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2d.Psd.T2dA2_385_2_398
 #print axioms D4Packing.MarkedBridge.markedData_counts
 #print axioms D4Packing.MarkedBridge.countsTerm_eq
@@ -13,3 +15,9 @@ import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2d.Psd.T2dA2_
 #print axioms D4Packing.CasePairs.Ordinary.PA2_385_2_398.pair_0_0
 #print axioms D4Packing.CasePairs.Ordinary.PA2_385_2_398.pair_0_1_q
 #print axioms D4Packing.CasePairs.Ordinary.PA2_385_2_398.pair_0_1_k
+#print axioms D4Packing.CasePairs.Ordinary.PA2_398_2_410.pair_0_0
+#print axioms D4Packing.CasePairs.Ordinary.PA2_398_2_410.pair_0_1_q
+#print axioms D4Packing.CasePairs.Ordinary.PA2_398_2_410.pair_0_1_k
+#print axioms D4Packing.CasePairs.Ordinary.PA2_410_2_420.pair_0_0
+#print axioms D4Packing.CasePairs.Ordinary.PA2_410_2_420.pair_0_1_q
+#print axioms D4Packing.CasePairs.Ordinary.PA2_410_2_420.pair_0_1_k
