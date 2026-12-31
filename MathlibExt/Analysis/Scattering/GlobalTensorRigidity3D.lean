@@ -6,6 +6,7 @@ Authors: ATLAS Formalization Project
 module
 
 public import MathlibExt.Analysis.Scattering.TauChartFamily3D
+public import MathlibExt.Analysis.Scattering.UCOnTau3D
 public import MathlibExt.Analysis.Scattering.LocalInjectivity3D
 
 /-!
@@ -163,5 +164,59 @@ theorem global_tensor_rigidity {Kof : (ι → ℝ) → LocalInjectivity3D.ChartC
   exact ⟨v, hv.2, hv.1⟩
 
 end EndTheorem
+
+/-! ## The end theorem on the true space (reviewer T1, T3)
+
+`X := E3`, `μ := volume`, `x̃ := shellXt R` (so `Ω_τ` is the annulus `τ < ‖z‖ < R`, `UCOnTau3D`),
+fields `V := WField` (a one-form with its weak derivative, as `UCOnTau3D.wds` takes it) and
+tensors `W := Sym6`. The global objects that do not exist in Lean yet (JOIN_AUDIT A9: the global
+weak `d^s`, the boundary class, the layer data, and "`I f = 0` on every affine geodesic") are the
+fields of `ShellData`, with their real types, so later joins are checked against this statement. -/
+
+section Shell
+
+open MathlibExt.Analysis.Scattering.ScatTensorDefs3D (E3 Sym6)
+open MathlibExt.Analysis.Scattering.UCOnTau3D (WField shellXt omega_shell)
+
+/-- **The global objects of the shell, as stubs with their real types** (A9, owner "Prove closed
+range"; A10, owner this thread). -/
+structure ShellData (R : ℝ) where
+  /-- The global weak `d^s` of the metric on one-forms with weak derivative. -/
+  ds : (E3 → WField) → E3 → Sym6
+  /-- The boundary class: the closure class of `Dom`, `w = 0` on `∂M`. -/
+  bdry : (E3 → WField) → Prop
+  /-- The layer data: `nullF g σ` is the N-form vanishing of `g`'s transform on the caps of the
+  level `σ`. -/
+  nullF : (E3 → Sym6) → ℝ → Prop
+  /-- `I f = 0` on every affinely parametrised `g`-geodesic of the shell. -/
+  geodNull : (E3 → Sym6) → Prop
+  /-- T3 / A10: `I f = 0` on every geodesic gives the layer data on every layer below `R`. -/
+  layer_of_geod : ∀ f, geodNull f → ∀ σ, σ ≤ R → nullF f σ
+
+/-- The top layer of the shell is empty. -/
+theorem omega_shellXt_top {R : ℝ} (hR : 0 ≤ R) : Omega (shellXt R) R = ∅ := by
+  ext z
+  simp only [Omega, shellXt, mem_ofPred_eq, mem_empty_iff_false, iff_false]
+  split_ifs with h
+  · exact fun h' => (lt_irrefl _ (h'.trans h))
+  · exact fun h' => (not_lt.2 hR) h'
+
+variable {P ι B : Type*} [TopologicalSpace B] [Finite ι]
+
+/-- **The end theorem on the shell (skeleton).** For the shell `r₀ < ‖z‖ < R`: if `I f = 0` on
+every affine geodesic, then `f = d^s w` a.e. on the shell with `w` in the boundary class. -/
+theorem global_tensor_rigidity_shell {r₀ R : ℝ} (hr₀ : 0 ≤ r₀) (D : ShellData R)
+    {Kof : (ι → ℝ) → LocalInjectivity3D.ChartClass}
+    {Bx : ∀ m, LocalInjectivity3D.BoxSystem (Kof m)}
+    {Nt : ∀ m, LocalInjectivity3D.NormalOps (Kof m)} {f : E3 → Sym6} {Col : ℝ → Set E3}
+    {marg : P → ι → ℝ} {q : ℝ × B → P} {S : Set (ℝ × B)} {adm : (E3 → WField) → Prop}
+    (I : TensorRigidityInputs Kof Bx Nt volume (shellXt R) D.ds D.bdry f D.nullF Col r₀ R marg
+      q S adm)
+    (hf : D.geodNull f) :
+    ∃ w, D.bdry w ∧ ∀ᵐ z ∂volume, z ∈ {z : E3 | r₀ < ‖z‖ ∧ ‖z‖ < R} → f z = D.ds w z := by
+  obtain ⟨w, hw, hae⟩ := global_tensor_rigidity I (D.layer_of_geod f hf)
+  exact ⟨w, hw, by rwa [omega_shell hr₀] at hae⟩
+
+end Shell
 
 end MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D
