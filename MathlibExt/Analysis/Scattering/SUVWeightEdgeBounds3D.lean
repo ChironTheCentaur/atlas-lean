@@ -75,4 +75,24 @@ theorem suvB_edge_bound (F : HamFlow Gm₂ DGm₂) (κc : Coord Q → Phase3)
     exact contDiff_snd.comp (hD.clm_apply hv)
   exact weight_edge_bound_sqrt h hΛ hKq hKU hW _ (fun p => suvB_zero F r (κc p)) w
 
+omit [CompleteSpace Q] in
+/-- **Flow property for the weights.** Along a curve `Z` whose chart coordinates `P s` start in
+SUV's region and satisfy the cocycle of `geodX`, the weights read at the exit time are the weights
+of `suv_identity_u`'s integrand: `A(Z s, τ_δ(P s)) = A(Z s, ℓ - s)` and likewise for `B`, with
+`ℓ = τ_δ(P 0)` and `0 ≤ s < ℓ`. -/
+theorem suv_weights_flow (F : HamFlow Gm₂ DGm₂) (κc : Coord Q → Phase3)
+    (h : ExitTimeHyp α Uq r₀ t₁ κ) (hΛ : 0 ≤ Λ₀) (hKU : Kq ⊆ Uq) {δ : ℝ}
+    (hδ : δ ∈ Ioc 0 ((sMax r₀ t₁ κ Λ₀ / 2) ^ 2)) {P : ℝ → Coord Q} {Z : ℝ → Phase3}
+    (hκ : ∀ s, κc (P s) = Z s) (hp : SUVRegion Kq Λ₀ δ (P 0))
+    (hcoc : ∀ s ∈ Ico 0 (exitTime α δ (P 0)), ∀ t, 0 < t →
+      geodX α (P s) t = geodX α (P 0) (s + t)) :
+    ∀ s ∈ Ico 0 (exitTime α δ (P 0)),
+      (∀ j, suvA F j (κc (P s)) (exitTime α δ (P s)) =
+        suvA F j (Z s) (exitTime α δ (P 0) - s)) ∧
+      ∀ r, suvB Gm₁ F r (κc (P s)) (exitTime α δ (P s)) =
+        suvB Gm₁ F r (Z s) (exitTime α δ (P 0) - s) := by
+  intro s hs
+  rw [exitTime_flow_of_suvRegion h hΛ hKU hδ hp hcoc s hs, hκ]
+  exact ⟨fun _ => rfl, fun _ => rfl⟩
+
 end MathlibExt.Analysis.Scattering.SUVWeightEdgeBounds3D

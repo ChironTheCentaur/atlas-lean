@@ -741,6 +741,74 @@ theorem exitTime_edge_bound (h : ExitTimeHyp α Uq r₀ t₁ κ) (hΛ : 0 ≤ Λ
     (by fun_prop) (0 : ℝ) (fun _ => rfl) w
   simpa using this
 
+/-! ## The flow property `τ(Z s) = ℓ - s` -/
+
+omit [NormedAddCommGroup Q] [NormedSpace ℝ Q] in
+/-- **Flow property of the exit time.** Let `P s` be the coordinates of the points of one curve,
+`geodX α (P s)` its `x`-coordinate seen from `P s` (cocycle `x_{P s}(t) = x_{P 0}(s + t)`, the
+geodesic flow property). If `ℓ` is the first positive time with `x_{P 0}(ℓ) = δ`, then
+`exitTime α δ (P s) = ℓ - s` for `0 ≤ s < ℓ`. -/
+theorem exitTime_flow {α : Coord Q → ℝ → ℝ} {δ ℓ s : ℝ} {P : ℝ → Coord Q}
+    (hcoc : ∀ t, 0 < t → geodX α (P s) t = geodX α (P 0) (s + t))
+    (hroot : geodX α (P 0) ℓ = δ)
+    (hbefore : ∀ t ∈ Ioo 0 ℓ, geodX α (P 0) t ≠ δ) (hs : 0 ≤ s) (hsℓ : s < ℓ) :
+    exitTime α δ (P s) = ℓ - s := by
+  apply IsLeast.csInf_eq
+  refine ⟨⟨by linarith, ?_⟩, fun t ⟨ht0, ht⟩ => ?_⟩
+  · rw [hcoc _ (by linarith)]
+    convert hroot using 2
+    ring
+  · rw [hcoc t ht0] at ht
+    by_contra hlt
+    exact hbefore (s + t) ⟨by linarith, by linarith⟩ ht
+
+omit [CompleteSpace Q] in
+/-- On SUV's region the exit time is attained: it is positive, `x = δ` there, and `x < δ` before. -/
+lemma exitTime_root_of_suvRegion (h : ExitTimeHyp α Uq r₀ t₁ κ) (hΛ : 0 ≤ Λ₀) {Kq : Set Q}
+    (hKU : Kq ⊆ Uq) {δ : ℝ} (hδ : δ ∈ Ioc 0 ((sMax r₀ t₁ κ Λ₀ / 2) ^ 2)) {p : Coord Q}
+    (hp : SUVRegion Kq Λ₀ δ p) :
+    0 < exitTime α δ p ∧ geodX α p (exitTime α δ p) = δ ∧
+      ∀ t ∈ Ico 0 (exitTime α δ p), geodX α p t < δ := by
+  obtain ⟨P, hP, rfl⟩ := suvRegion_eq_scale hδ.1 hp
+  have hm := sMax_pos h hΛ
+  set s := Real.sqrt δ with hsdef
+  have hδs : δ = s ^ 2 := (Real.sq_sqrt hδ.1.le).symm
+  have hs0 : 0 < s := Real.sqrt_pos.2 hδ.1
+  have hs1 : s ≤ sMax r₀ t₁ κ Λ₀ / 2 := by
+    have := Real.sqrt_le_sqrt hδ.2
+    rwa [Real.sqrt_sq (by positivity)] at this
+  have hP' := boxClosed_subset hKU hP
+  have hz : (s, P) ∈ exitDom Uq r₀ t₁ κ Λ₀ := ⟨⟨by linarith, by linarith⟩, hP'⟩
+  obtain ⟨he, hg, hb⟩ := exitTime_scale h hΛ ⟨hs0, by linarith⟩ hP'
+  rw [hδs, he]
+  exact ⟨mul_pos hs0 (rootE_spec h hΛ hz).1.1, hg, hb⟩
+
+omit [CompleteSpace Q] in
+/-- **SUV's flow property on the region**: if the curve starts in SUV's region (`δ ≤ δ₁`), then
+`exitTime α δ (P s) = exitTime α δ (P 0) - s` along it, for `0 ≤ s < ℓ := exitTime α δ (P 0)`. -/
+theorem exitTime_flow_of_suvRegion (h : ExitTimeHyp α Uq r₀ t₁ κ) (hΛ : 0 ≤ Λ₀) {Kq : Set Q}
+    (hKU : Kq ⊆ Uq) {δ : ℝ} (hδ : δ ∈ Ioc 0 ((sMax r₀ t₁ κ Λ₀ / 2) ^ 2)) {P : ℝ → Coord Q}
+    (hp : SUVRegion Kq Λ₀ δ (P 0))
+    (hcoc : ∀ s ∈ Ico 0 (exitTime α δ (P 0)), ∀ t, 0 < t →
+      geodX α (P s) t = geodX α (P 0) (s + t)) :
+    ∀ s ∈ Ico 0 (exitTime α δ (P 0)), exitTime α δ (P s) = exitTime α δ (P 0) - s := by
+  intro s hs
+  obtain ⟨-, hroot, hb⟩ := exitTime_root_of_suvRegion h hΛ hKU hδ hp
+  exact exitTime_flow (hcoc s hs) hroot (fun t ht => (hb t ⟨ht.1.le, ht.2⟩).ne) hs.1 hs.2
+
+omit [CompleteSpace Q] [NormedAddCommGroup F] [NormedSpace ℝ F] in
+/-- The weight read at the exit time along the curve is the weight at `ℓ - s` (the form that
+`suv_identity_u`'s integrand uses). -/
+theorem weight_flow (h : ExitTimeHyp α Uq r₀ t₁ κ) (hΛ : 0 ≤ Λ₀) {Kq : Set Q}
+    (hKU : Kq ⊆ Uq) {δ : ℝ} (hδ : δ ∈ Ioc 0 ((sMax r₀ t₁ κ Λ₀ / 2) ^ 2)) {P : ℝ → Coord Q}
+    (hp : SUVRegion Kq Λ₀ δ (P 0))
+    (hcoc : ∀ s ∈ Ico 0 (exitTime α δ (P 0)), ∀ t, 0 < t →
+      geodX α (P s) t = geodX α (P 0) (s + t)) (W : Coord Q → ℝ → F) :
+    ∀ s ∈ Ico 0 (exitTime α δ (P 0)),
+      W (P s) (exitTime α δ (P s)) = W (P s) (exitTime α δ (P 0) - s) := by
+  intro s hs
+  rw [exitTime_flow_of_suvRegion h hΛ hKU hδ hp hcoc s hs]
+
 end exit
 
 end MathlibExt.Analysis.Scattering.SUVEdgeExitTime3D

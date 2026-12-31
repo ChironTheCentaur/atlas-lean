@@ -169,6 +169,42 @@ example (w : List (EdgeOp ℝ)) {α : Coord ℝ → ℝ → ℝ} {Uq Kq : Set �
      exact weight_edge_bound_sqrt (by assumption) hΛ hKq hKU hW w₀ hW0 w)
   exact weight_edge_bound_sqrt h hΛ hKq hKU hW w₀ hW0 w
 
+/-! ## The flow property on the flat curve -/
+
+/-- The flat geodesic flow in SUV coordinates: `x + λ s + s²`, `q`, `λ + 2 s`. -/
+def flatFlow (p : Coord ℝ) (s : ℝ) : Coord ℝ := (p.1 + p.2.2 * s + s ^ 2, p.2.1, p.2.2 + 2 * s)
+
+lemma flatFlow_cocycle (p : Coord ℝ) (s t : ℝ) :
+    geodX αflat (flatFlow p s) t = geodX αflat (flatFlow p 0) (s + t) := by
+  simp only [geodX, αflat, flatFlow]
+  ring
+
+/-- Non-vacuity of the flow property: it applies to the flat flow started at the origin. -/
+example {δ : ℝ} (hδ : δ ∈ Ioc 0 ((sMax 1 1 1 1 / 2) ^ 2)) :
+    ∀ s ∈ Ico 0 (exitTime αflat δ (flatFlow (0, 0, 0) 0)),
+      exitTime αflat δ (flatFlow (0, 0, 0) s) = exitTime αflat δ (flatFlow (0, 0, 0) 0) - s :=
+  exitTime_flow_of_suvRegion (Kq := Icc (-1) 1) exitTimeHyp_flat zero_le_one (subset_univ _) hδ
+    (by refine ⟨?_, ?_, ?_⟩ <;> norm_num [flatFlow] <;> linarith [hδ.1])
+    (fun s _ t _ => flatFlow_cocycle _ s t)
+
+/-- Control: the cocycle hypothesis is load-bearing. The family that does not move (`P s = 0`)
+has constant exit time `√δ`, not `√δ - s`. -/
+theorem flow_needs_cocycle {δ : ℝ} (hδ : 0 < δ) :
+    ¬ ∀ s ∈ Ico 0 (exitTime αflat δ (0, 0, 0)),
+      exitTime αflat δ ((fun _ : ℝ => ((0, 0, 0) : Coord ℝ)) s) =
+        exitTime αflat δ (0, 0, 0) - s := by
+  intro hflow
+  have he : exitTime αflat δ ((0 : ℝ), (0 : ℝ), (0 : ℝ)) = Real.sqrt δ := by
+    simpa using exitTime_flat δ 0 0 hδ
+  have hs : Real.sqrt δ / 2 ∈ Ico 0 (exitTime αflat δ (0, 0, 0)) := by
+    rw [he]
+    have := Real.sqrt_pos.2 hδ
+    exact ⟨by positivity, by linarith⟩
+  have := hflow _ hs
+  simp only [he] at this
+  have := Real.sqrt_pos.2 hδ
+  linarith
+
 /-! ## Axiom audits -/
 
 /-- info: 'MathlibExt.Analysis.Scattering.SUVEdgeExitTime3D.weight_edge_bound_sqrt' depends on
@@ -200,5 +236,15 @@ axioms: [propext, Classical.choice, Quot.sound] -/
 [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms suvB_edge_bound
+
+/-- info: 'MathlibExt.Analysis.Scattering.SUVEdgeExitTime3D.exitTime_flow_of_suvRegion' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms exitTime_flow_of_suvRegion
+
+/-- info: 'MathlibExt.Analysis.Scattering.SUVWeightEdgeBounds3D.suv_weights_flow' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms suv_weights_flow
 
 end MathlibExtTest.Analysis.Scattering.SUVEdgeExitTime3D
