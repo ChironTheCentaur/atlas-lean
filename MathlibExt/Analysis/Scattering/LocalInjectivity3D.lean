@@ -336,12 +336,12 @@ box-norm system `Bx`. -/
 def Escapes {ch : ScatChart} (fam : CurveFamily ch) : Prop :=
   ∀ L : Set E3, IsCompact L → L ⊆ ch.region → ∀ z lam θ, ∃ T, ∀ t, T < |t| → fam.γ z lam θ t ∉ L
 
-/-- **The launch condition** (REVIEW_1716 S1; END_THEOREM_PLAN 01:00Z, model velocity). The curve
-from `(z, λ, θ)` starts with the model frame velocity `(λ, cos θ, sin θ)` (not normalised: the
-family stays affine) in the scattering frame `(x²∂_x, x∂_{y₁}, x∂_{y₂})` (the chart's frame,
-frozen at the base point `z`; Euclidean launch velocity `D(z) (λ, cos θ, sin θ)`), and the
-family's cutoff is the class's `χ`. This is the velocity of #1730's `KernelToBox3D.normalFn`.
-Without this a family launched in one direction only would be allowed. -/
+/-- **The launch condition** (REVIEW_1716 S1; END_THEOREM_PLAN 00:50Z/01:00Z, model velocity). The
+curve from `(z, λ, θ)` starts with frame velocity `(λ, cos θ, sin θ)` in the scattering frame
+`(x²∂_x, x∂_{y₁}, x∂_{y₂})` (the chart's frame, frozen at the base point `z`; Euclidean launch
+velocity `D(z)(λ, cos θ, sin θ)`), the velocity of the normal operator's model (#1730), and the
+family's cutoff is the class's `χ`. Without this a family launched in one direction only would be
+allowed. -/
 def Launch {K : ChartClass} {ch : ScatChart} (fam : CurveFamily ch) : Prop :=
   fam.χ = K.χ ∧ ∀ z lam θ, fam.vel z lam θ 0 = WithLp.toLp 2 ![lam, Real.cos θ, Real.sin θ]
 
@@ -363,9 +363,38 @@ def TrueFam (K : ChartClass) {ch : ScatChart} (fam : CurveFamily ch) : Prop :=
 abbrev NormalOps (K : ChartClass) :=
   ∀ (c : ChartAt K) (_F : ℝ) (_fam : CurveFamily c.ch), c.ch.L2F K.r →L[ℂ] c.ch.L2F K.r
 
-/-- The box-norm system of a chart at weight `F` (supplied by 4f). -/
+/-- **The box data of a chart at weight `F`** (supplied by 4f; #1729 instantiates it with
+`W = ι → Hm1F F`, `B = boxNormsL2`, `div = deltaBox D` for the extended `L² → H⁻¹_F` operators
+`D j = φ_j δ_F` of `DivL2Extension3D`). `div` is `δ_F` on `L²` tensors and `one` the same map on
+`L²` one-forms; `compat` says both read the weak divergence: if `δ_F u` is the one-form `h` as a
+distribution (`divF u = embOne h`), then `div u = one h`. Both cut AFTER the divergence:
+`div u j ↔ φ_j δ_F u` and `one h j ↔ φ_j h` (cutting first, `δ_F(φ_j u)`, would make `compat` false
+by the commutator `∇φ_j ⌟ u`). Step 3 needs exactly this, to turn
+`divF_cutoff` into a bound by `HZero`. -/
+structure BoxData {K : ChartClass} (c : ChartAt K) (F : ℝ) where
+  ι : Type
+  W : Type
+  B : BoxNorms ι (c.ch.L2F K.r) W
+  div : c.ch.L2F K.r → W
+  one : c.ch.L2F1 K.r → W
+  compat : ∀ u h, divF c F u = embOne c h → div u = one h
+
+/-- **Step 3's divergence, in the box data.** For weakly solenoidal `u` and `P = χ u`, the box
+divergence of `P` is the box image of the one-form `-h`, `h =ᵐ (dχ) ⌟ u` (`divF_cutoff` and
+`compat`); `HZero` then bounds it by `(√Λ/F) ‖h‖`. -/
+theorem BoxData.div_cutoff {K : ChartClass} {c : ChartAt K} {F : ℝ} (D : BoxData c F)
+    {χ : E3 → ℝ} (hχ : ContDiff ℝ ∞ χ) {u P : c.ch.L2F K.r}
+    (hsol : ∀ w, c.ch.IsTestField w → divF c F u w = 0)
+    (hP : (P : E3 → Sym6) =ᵐ[c.ch.measureF K.r] fun z => (χ z : ℂ) • (u : E3 → Sym6) z)
+    {h : c.ch.L2F1 K.r}
+    (hh : (h : E3 → Vec3C) =ᵐ[c.ch.measureF K.r]
+      fun z => contrV (fun i => fderiv ℝ χ z (c.ch.frame z i)) ((u : E3 → Sym6) z)) :
+    D.div P = D.one (-h) :=
+  D.compat P (-h) (divF_cutoff c F hχ hsol hP hh)
+
+/-- The box data of every chart of the class, at every weight. -/
 abbrev BoxSystem (K : ChartClass) :=
-  ∀ (c : ChartAt K) (_F : ℝ), Σ ι : Type, BoxNorms ι (c.ch.L2F K.r) Funct
+  ∀ (c : ChartAt K) (F : ℝ), BoxData c F
 
 /-- **NormalKernelCoV K Nt** (lane A2, B1): `N u(z)` is an integral over launches at `z` of the
 curve data of `u`, so it vanishes when the transform of a representative vanishes on every curve.
@@ -435,21 +464,21 @@ the class: `C` and `δ₀` depend on the class and `F` only. -/
 def StarSolBound (K : ChartClass) (Bx : BoxSystem K) (Nt : NormalOps K) : Prop :=
   ∃ η₁ > 0, ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ C δ₀ : ℝ, 0 < δ₀ ∧ ∀ c : ChartAt K, c.η ≤ η₁ →
     ∀ fam : CurveFamily c.ch, TrueFam K fam →
-    StarSolBoundOn (Bx c F).2 (fun u => ‖u‖) (Nt c F fam) (divF c F) (admSet c c.ch.region) C δ₀
+    StarSolBoundOn (Bx c F).B (fun u => ‖u‖) (Nt c F fam) (Bx c F).div (admSet c c.ch.region) C δ₀
 
 /-- **NormalUpperBound K Bx Nt** (4f-U): `‖N u‖_{H¹_box} ≤ C_U ‖u‖`, uniformly in the number of
 boxes and on the class. -/
 def NormalUpperBound (K : ChartClass) (Bx : BoxSystem K) (Nt : NormalOps K) : Prop :=
   ∃ η₁ > 0, ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ CU : ℝ, ∀ c : ChartAt K, c.η ≤ η₁ →
     ∀ fam : CurveFamily c.ch, TrueFam K fam →
-    NormalUpperBoundOn (Bx c F).2 (fun u => ‖u‖) (Nt c F fam) CU
+    NormalUpperBoundOn (Bx c F).B (fun u => ‖u‖) (Nt c F fam) CU
 
 /-- **HZero K Bx** (Hodge rung; ruling 6.2, H-zero with `c = 1` plus overlap `Λ`): on `L²`
-one-forms `h` (as functionals), `‖h‖_{H⁻¹_box} ≤ (√Λ / F) ‖h‖`. This is `HZeroOn` of
-`ScatStarSolBoxNorms3D` read on the image of `embOne`. -/
+one-forms `h`, `‖h‖_{H⁻¹_box} ≤ (√Λ / F) ‖h‖`. This is `HZeroOn` of `ScatStarSolBoxNorms3D` read on
+the image of the box data's `one`. -/
 def HZero (K : ChartClass) (Bx : BoxSystem K) : Prop :=
   ∃ η₁ > 0, ∃ F₀ Λ : ℝ, ∀ F, F₀ ≤ F → ∀ c : ChartAt K, c.η ≤ η₁ → ∀ h : c.ch.L2F1 K.r,
-    (Bx c F).2.hm1Box (embOne c h) ≤ ENNReal.ofReal (Real.sqrt Λ / F) * ENNReal.ofReal ‖h‖
+    (Bx c F).B.hm1Box ((Bx c F).one h) ≤ ENNReal.ofReal (Real.sqrt Λ / F) * ENNReal.ofReal ‖h‖
 
 /-! ### B2: `NormalKernelCoV` gives `NormalKillsPot` -/
 
