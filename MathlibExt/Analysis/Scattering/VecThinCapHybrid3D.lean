@@ -26,7 +26,13 @@ states the three pieces that use the chart.
   `metricWeight · P_v ∘ snd ∘ DΦ₂((z, v), exitT)⁻¹` of the plan.
 * `HybridKernelForm`: the form equals the sum over entries and sheets of the two-sheet kernel
   forms with amplitudes `A b i j`.
-* `V2Statement`, `V4Statement`, `V5Statement`.
+* `A2Data`, `chartChordMaps`, `LaunchChordsOn` (restatement of 01:40Z): the chord maps of a
+  pair are those of the chart geodesic of `A2`'s family, pushed to global vectors; the only
+  global chords are those of the small-slope launches near `p`, for their exit times. The pair
+  chords of `VecThinCapDefs3D.V1Statement` (`IsChordOn` on global `admPairs`) are no longer used:
+  `V2` would have had to show that they are the short chords.
+* `V1cStatement` (replaces `VecThinCapDefs3D.V1Statement`), `V2Statement`, `V4Statement`,
+  `V5Statement`.
 
 ## Not checked by an instance
 
@@ -34,15 +40,18 @@ states the three pieces that use the chart.
 identity chart and the flat weight `normL` reduces to the launch weight of the flat vector
 estimate, which is not proved here. `chartLaunch` and `pullField` are the identity for the
 identity chart, so a mistake that swaps `e` and `e.symm` in them is not caught by the checks.
+`chartChordMaps_refl_euclid` checks the chart chord maps against the straight ones for the
+identity chart, the Euclidean metric and the straight family, so it does not catch an `e` /
+`e.symm` swap either. `LaunchChordsOn` has no instance here.
 
-## Gaps named by the statement review (BGmob95, 01:14Z)
+## Gaps named by the statement review (BGmob95, 01:14Z), and where they went
 
-* `V4` takes chart `AmpBounds` for `chartAmp`; they follow from `V1` composed with
-  `e.symm × e.symm` (about 0.25 session, not yet owned).
-* `V1` gives `IsChordOn` at `r₀`, `V2` needs it at `r_c - δ`: instantiate `V1` at `r₀' = r_c - δ`,
-  which needs a restriction lemma for `ConformalChordFlow`.
+* Chart `AmpBounds` for `chartAmp` from `V1`: `V1cStatement` now outputs them directly.
+* `V1` at the inner radius `r_c - δ`: `V1cStatement` now takes `δ` and outputs `LaunchChordsOn` at
+  `r_c - δ`.
 * Inside `V2`: `CapChart.inside` with `‖e p‖ = ρ` makes `De(p)` map `T_p S_{r_c}` onto
-  `T_{e p} S_ρ`, so chart pairs on small caps land in `V1`'s `admPairs`.
+  `T_{e p} S_ρ`, so small chart slope gives small global (radial) slope, as `LaunchChordsOn`
+  needs.
 
 ## References
 
@@ -62,8 +71,11 @@ open MathlibExt.Analysis.Scattering.UVLensCapArtificialBoundary3D
 open MathlibExt.Analysis.Scattering.LensCapCarlemanInjectivity3D
 open MathlibExt.Analysis.Scattering.GlobalCapBoxPatching3D
 open MathlibExt.Analysis.Scattering.GeodesicFlowC2Dependence3D
+open MathlibExt.Analysis.Scattering.ConformalOuterShellLayerPeeling3D
 open MathlibExt.Analysis.Scattering.ConformalOuterShellLinearPeeling3D
 open MathlibExt.Analysis.Scattering.VecLensCapCarlemanInjectivity3D
+open MathlibExt.Analysis.Scattering.GeodesicExpMapKernelSplit3D
+open MathlibExt.Analysis.Scattering.GeodesicKernelDiagonalSplit3D
 open MathlibExt.Analysis.Scattering.ThinCapDefs3D
 open MathlibExt.Analysis.Scattering.VecThinCapDefs3D
 
@@ -140,6 +152,53 @@ def chartAmp (G : Form3D) (DΦ₂ : Weight) (c : ChordMaps) (e : OpenPartialHome
     (b : Bool) (i j : Fin 3) (q : E3 × E3) : ℝ :=
   vecAmp G DΦ₂ c b i j (e.symm q.1, e.symm q.2)
 
+/-! ## Chord maps from the chart -/
+
+/-- `A2`'s conclusion for the chart metric `g` at `x₁`, with the family `φ` and the inverse `ψ` of
+the exponential map named, so that `V1c` and `V2` use the same ones. -/
+def A2Data (g : Form3D) (x₁ : E3) (φ : E3 × E3 → ℝ → E3 × E3) (ψ : E3 × E3 → E3) (ρ₁ CJ : ℝ) :
+    Prop :=
+  ∃ (C S P : Set (E3 × E3)) (δ T : ℝ), IsGeodesicFamily g univ C S δ T φ P ∧ 0 < ρ₁ ∧ 0 ≤ CJ ∧
+    SmallInvExp x₁ ψ ∧ AmpBounds x₁ ρ₁ CJ 1 (fun p => (expJac g φ (p.1, ψ p))⁻¹) ∧
+    (∀ z ∈ ball x₁ ρ₁, ∀ w ∈ ball (0 : E3) ρ₁,
+      (z, w) ∈ P ∧ 0 < expJac g φ (z, w) ∧ ψ (z, expMap g φ (z, w)) = w) ∧
+    ∀ z ∈ ball x₁ ρ₁, ∀ y ∈ ball x₁ ρ₁, (z, ψ (z, y)) ∈ P ∧ expMap g φ (z, ψ (z, y)) = y
+
+/-- `A2` is `A2Data` for every metric flat to first order at `x₁`. -/
+theorem a2Statement_iff : A2Statement ↔ ∀ (g : Form3D) (x₁ : E3), SmoothMetric g →
+    fderiv ℝ g x₁ = 0 → ∃ φ ψ ρ₁ CJ, A2Data g x₁ φ ψ ρ₁ CJ := by
+  constructor
+  · intro h g x₁ hg h0
+    obtain ⟨C, S, P, δ, T, φ, ψ, ρ₁, CJ, H⟩ := h g x₁ hg h0
+    exact ⟨φ, ψ, ρ₁, CJ, C, S, P, δ, T, H⟩
+  · intro h g x₁ hg h0
+    obtain ⟨φ, ψ, ρ₁, CJ, C, S, P, δ, T, H⟩ := h g x₁ hg h0
+    exact ⟨C, S, P, δ, T, φ, ψ, ρ₁, CJ, H⟩
+
+/-- The chord maps of the chart, at global pairs `(z, y)` with chart points `x = e z`,
+`x' = e y`: the chart geodesic from `x` to `x'` is `s ↦ φ (x, ψ (x, x')) s` on `[0, 1]`, of speed
+`t = |ψ (x, x')|_g`. The launch and the arrival velocity are its unit velocities at `x` and `x'`,
+pushed to global vectors by `e⁻¹`; the time is `t`. No global chord between `z` and `y` enters:
+`exitT` is only the exit time of a global launch through `S_{R'}`. -/
+def chartChordMaps (e : OpenPartialHomeomorph E3 E3) (g : Form3D) (φ : E3 × E3 → ℝ → E3 × E3)
+    (ψ : E3 × E3 → E3) (exitT : E3 → E3 → ℝ) : ChordMaps where
+  vel q := fderiv ℝ e.symm (e q.1)
+    ((√(g (e q.1) (ψ (e q.1, e q.2)) (ψ (e q.1, e q.2))))⁻¹ • ψ (e q.1, e q.2))
+  velAt q := fderiv ℝ e.symm (e q.2)
+    ((√(g (e q.1) (ψ (e q.1, e q.2)) (ψ (e q.1, e q.2))))⁻¹ • (φ (e q.1, ψ (e q.1, e q.2)) 1).2)
+  time q := √(g (e q.1) (ψ (e q.1, e q.2)) (ψ (e q.1, e q.2)))
+  exitT := exitT
+
+/-- The exit times of the global launches: every `G`-unit launch at a point of `U` with radial
+slope at most `σ` lies on a unit chord of the shell `r_in ≤ ‖x‖ ≤ R'` with both ends on `S_{R'}`,
+and `exitT` is the time from the launch to the forward exit. Backward exits are the exits of
+`(z, -v)`, which has the same slope. -/
+def LaunchChordsOn (G : Form3D) (DG : E3 → E3 → E3 → E3 →L[ℝ] ℝ) (r_in R' : ℝ)
+    (exitT : E3 → E3 → ℝ) (U : Set E3) (σ : ℝ) : Prop :=
+  ∀ z ∈ U, ∀ v : E3, G z v v = 1 → inner ℝ z v ^ 2 ≤ σ ^ 2 * ‖z‖ ^ 2 * ‖v‖ ^ 2 →
+    ∃ (γ γ' γ'' : ℝ → E3) (T t₀ : ℝ), IsUnitShellGeodesic3D G DG γ γ' γ'' r_in R' T ∧
+      ‖γ (-T)‖ = R' ∧ ‖γ T‖ = R' ∧ t₀ ∈ Icc (-T) T ∧ γ t₀ = z ∧ γ' t₀ = v ∧ exitT z v = T - t₀
+
 /-! ## The pieces that use the chart -/
 
 /-- The common hypotheses on a cap: a `C³` metric `G` with the collar bounds and the convexity
@@ -160,39 +219,82 @@ structure CapSetting (G : Form3D) (r₀ R' c₀ C M r_c : ℝ) (p : E3) (e : Ope
   chart : CapChart G r_c p e g ρ
   good : GoodMetric g ρ (e p) cg Cg Mg Kg
 
+/-- The `G`-unit launches at points of `U` with radial slope at most `σ`: where `LaunchChordsOn`
+pins `exitT`, and where `V2` needs it continuous. -/
+def smallLaunches (G : Form3D) (U : Set E3) (σ : ℝ) : Set (E3 × E3) :=
+  {q | q.1 ∈ U ∧ G q.1 q.2 q.2 = 1 ∧ inner ℝ q.1 q.2 ^ 2 ≤ σ ^ 2 * ‖q.1‖ ^ 2 * ‖q.2‖ ^ 2}
+
 /-- `V2`: the hybrid form with the normalized launch weight is the kernel form with the chart
-amplitudes. Given chord maps that are true chords on the small-slope pairs about `p` (`V1`'s
-output), there are `A3`'s chart objects `ψ`, `J` such that on every small enough cap and for
-every even slope cut `χ`, `HybridKernelForm` holds with `A = chartAmp`. The chart pairs the kernel
-sees for small `h` must be shown to lie in the global `admPairs`; that is part of `V2`. -/
+amplitudes. The chord maps are `chartChordMaps` of the chart family `φ` and inverse `ψ` of `A2`
+(the same `ψ` is the kernel's displacement), with exit times of the global small-slope launches
+near `p` (`LaunchChordsOn` at the inner radius `r_c - δ`, `V1c`'s output). Inside `V2`: the
+tangency lemma (small chart slope gives small global slope), the global chord through a chart
+launch is `e⁻¹` of the chart geodesic on the chart part (`A5`) and does not come back to the cap,
+and the change of variables. The weight is continuous and invertible for `τ ≥ 0` and `exitT`
+continuous on the small launches, so that both sides are true integrals (review of 02:01Z). -/
 def V2Statement : Prop :=
-  ∀ (G : Form3D) (DΦ₂ : Weight) (r₀ R' c₀ C M r_c ρ cg Cg Mg Kg d σ ρJ δ : ℝ) (p : E3)
-    (e : OpenPartialHomeomorph E3 E3) (g : Form3D) (c : ChordMaps),
-    CapSetting G r₀ R' c₀ C M r_c p e g ρ cg Cg Mg Kg → 0 < d → d ≤ 1 → 0 < σ → 0 < ρJ →
-    0 < δ → δ ≤ r_c - r₀ → c.IsChordOn G (metricDeriv G) (r_c - δ) R' (admPairs p d σ ρJ) →
-    ∃ (ψ : E3 × E3 → E3) (J : E3 × E3 → ℝ) (ρ₁ CJ : ℝ), 0 < ρ₁ ∧ 0 ≤ CJ ∧
-      SmallInvExp (e p) ψ ∧ AmpBounds (e p) ρ₁ CJ 1 J ∧
+  A5GeodesicStatement →
+  ∀ (G : Form3D) (DΦ₂ : Weight) (r₀ R' c₀ C M r_c ρ cg Cg Mg Kg σ ρJ δ ρ₂ CJ₂ : ℝ) (p : E3)
+    (e : OpenPartialHomeomorph E3 E3) (g : Form3D) (φ : E3 × E3 → ℝ → E3 × E3)
+    (ψ : E3 × E3 → E3) (exitT : E3 → E3 → ℝ),
+    CapSetting G r₀ R' c₀ C M r_c p e g ρ cg Cg Mg Kg → A2Data g (e p) φ ψ ρ₂ CJ₂ → 0 < σ →
+    0 < ρJ → ρJ ≤ ρ₂ → ball (e p) ρJ ⊆ e.target → 0 < δ → δ ≤ r_c - r₀ →
+    LaunchChordsOn G (metricDeriv G) (r_c - δ) R' exitT (e.symm '' ball (e p) ρJ) σ →
+    ContinuousOn (fun q : (E3 × E3) × ℝ => DΦ₂ q.1 q.2) (univ ×ˢ Ici 0) →
+    (∀ q τ, 0 ≤ τ → IsUnit (DΦ₂ q τ)) →
+    ContinuousOn (fun q : E3 × E3 => exitT q.1 q.2) (smallLaunches G (e.symm '' ball (e p) ρJ) σ) →
+    ∃ (J : E3 × E3 → ℝ) (ρ₁ CJ : ℝ), 0 < ρ₁ ∧ ρ₁ < ρJ ∧ 0 ≤ CJ ∧ AmpBounds (e p) ρ₁ CJ 1 J ∧
       ∀ (χ : ℝ → ℝ) (S η : ℝ), SlopeCut χ S → 0 < η → η < ρ / 2 →
         lensCap (e p) 1 ρ η ⊆ ball (e p) ρ₁ →
         HybridKernelForm G (metricDeriv G) DΦ₂ (r_c - δ) R' e g (e p) ρ η χ
-          (normL G DΦ₂ c e g χ (e p) ρ₁) ψ J (chartAmp G DΦ₂ c e)
+          (normL G DΦ₂ (chartChordMaps e g φ ψ exitT) e g χ (e p) ρ₁) ψ J
+          (chartAmp G DΦ₂ (chartChordMaps e g φ ψ exitT) e)
+
+/-- `V1c`: the amplitude bounds, for the chart chord maps. Under `V1`'s hypotheses on the weight
+(the conformal pair's flow, `C²` and invertible for `τ ≥ 0`), for every `A2` family of the chart
+and every inner radius `r_c - δ`, there are exit times of the small-slope launches near `p` and
+bounds of the chart amplitudes on both sheets with diagonal value `δᵢⱼ`. The conformal factor
+does not enter (only the weight does), so it is not a hypothesis: the assembly calls `V1c` at
+every level `r_c ∈ (r₀, R]`, where `f` need not vanish beyond `r_c`. `exitT` is continuous
+and nonnegative everywhere, so that `normL` is bounded for every slope cut (the weight is
+invertible at `exitT`). This replaces `VecThinCapDefs3D.V1Statement`, whose chords between global
+pairs `V2` cannot use cheaply. -/
+def V1cStatement : Prop :=
+  ∀ (G g₂ : Form3D) (Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ)
+    (r₀ R' c₀ C M r_c ρ cg Cg Mg Kg : ℝ) (p : E3) (e : OpenPartialHomeomorph E3 E3) (g : Form3D),
+    CapSetting G r₀ R' c₀ C M r_c p e g ρ cg Cg Mg Kg →
+    ∀ Fl : ConformalChordFlow G g₂ (metricDeriv G) Dg₂ r₀ R',
+      ContDiffOn ℝ 2 (fun q : (E3 × E3) × ℝ => Fl.DΦ₂ q.1 q.2) (univ ×ˢ Ici 0) →
+      (∀ q τ, 0 ≤ τ → IsUnit (Fl.DΦ₂ q τ)) →
+      ∀ (φ : E3 × E3 → ℝ → E3 × E3) (ψ : E3 × E3 → E3) (ρ₂ CJ₂ : ℝ),
+        A2Data g (e p) φ ψ ρ₂ CJ₂ → ∀ δ : ℝ, 0 < δ → δ ≤ r_c - r₀ →
+        ∃ (σ ρJ CJ : ℝ) (exitT : E3 → E3 → ℝ), 0 < σ ∧ 0 < ρJ ∧ ρJ ≤ ρ₂ ∧ 0 ≤ CJ ∧
+          ball (e p) ρJ ⊆ e.target ∧
+          LaunchChordsOn G (metricDeriv G) (r_c - δ) R' exitT (e.symm '' ball (e p) ρJ) σ ∧
+          Continuous (fun q : E3 × E3 => exitT q.1 q.2) ∧ (∀ z v, 0 ≤ exitT z v) ∧
+          ∀ (b : Bool) (i j : Fin 3), AmpBounds (e p) ρJ CJ (if i = j then 1 else 0)
+            (chartAmp G Fl.DΦ₂ (chartChordMaps e g φ ψ exitT) e b i j)
 
 /-- `V4`: the assembly. From `A1`, `A4` (one call per entry and sheet), the kernel form with
 amplitudes that have `A4`'s bounds with diagonal value `δᵢⱼ`, and #1629's flat vector duality, the
-hybrid estimate holds on every thin enough chart cap. -/
+hybrid estimate holds on every thin enough chart cap. The launch weight is a family `L χ` in the
+slope cut, with the kernel form for every slope cut, because the flat lower bound holds only for
+the cut-off `V4` chooses (review of 01:47Z: with `χ` given, `χ = 0` and `L = 0` make every
+hypothesis trivial). `V2` supplies `L χ = normL … χ …`. -/
 def V4Statement : Prop :=
   A1Statement → A4Statement →
   ∀ (G : Form3D) (DΦ₂ : Weight) (r₀ R' c₀ C M r_c ρ cg Cg Mg Kg δ ρA CA : ℝ) (p : E3)
-    (e : OpenPartialHomeomorph E3 E3) (g : Form3D) (χ : ℝ → ℝ) (S : ℝ)
-    (L : ℝ → E3 → Dir → (E3 × E3) →L[ℝ] E3) (ψ : E3 × E3 → E3) (J : E3 × E3 → ℝ) (ρ₁ CJ : ℝ)
-    (A : Bool → Fin 3 → Fin 3 → E3 × E3 → ℝ),
-    CapSetting G r₀ R' c₀ C M r_c p e g ρ cg Cg Mg Kg → 0 < δ → δ ≤ r_c - r₀ → SlopeCut χ S →
-    (∃ B, ∀ h x w, ‖L h x w‖ ≤ B) →
-    (∀ h x w, L h x w ≠ 0 → metricWeight g χ (e p) 1 h x w ≠ 0) →
+    (e : OpenPartialHomeomorph E3 E3) (g : Form3D)
+    (L : (ℝ → ℝ) → ℝ → E3 → Dir → (E3 × E3) →L[ℝ] E3) (ψ : E3 × E3 → E3) (J : E3 × E3 → ℝ)
+    (ρ₁ CJ : ℝ) (A : Bool → Fin 3 → Fin 3 → E3 × E3 → ℝ),
+    CapSetting G r₀ R' c₀ C M r_c p e g ρ cg Cg Mg Kg → 0 < δ → δ ≤ r_c - r₀ →
+    (∀ χ S, SlopeCut χ S → ∃ B, ∀ h x w, ‖L χ h x w‖ ≤ B) →
+    (∀ χ h x w, L χ h x w ≠ 0 → metricWeight g χ (e p) 1 h x w ≠ 0) →
     0 < ρ₁ → 0 ≤ CJ → SmallInvExp (e p) ψ → AmpBounds (e p) ρ₁ CJ 1 J →
     0 < ρA → 0 ≤ CA → (∀ b i j, AmpBounds (e p) ρA CA (if i = j then 1 else 0) (A b i j)) →
-    (∀ η, 0 < η → η < ρ / 2 → lensCap (e p) 1 ρ η ⊆ ball (e p) ρ₁ →
-      HybridKernelForm G (metricDeriv G) DΦ₂ (r_c - δ) R' e g (e p) ρ η χ L ψ J A) →
+    (∀ (χ : ℝ → ℝ) (S : ℝ), SlopeCut χ S → ∀ η, 0 < η → η < ρ / 2 →
+      lensCap (e p) 1 ρ η ⊆ ball (e p) ρ₁ →
+      HybridKernelForm G (metricDeriv G) DΦ₂ (r_c - δ) R' e g (e p) ρ η χ (L χ) ψ J A) →
     ∃ η₀ > 0, ∀ η ∈ Ioo 0 η₀, HybridCoercivity G (metricDeriv G) DΦ₂ (r_c - δ) R' e g (e p) ρ η
 
 /-- `V5`: the transfer. The hybrid estimate on a chart cap whose global preimage lies at least
@@ -243,5 +345,26 @@ theorem hybridCoercivity_refl_iff (G : Form3D) (DG : E3 → E3 → E3 → E3 →
     HybridCoercivity G DG DΦ₂ r₀ R' (OpenPartialHomeomorph.refl E3) G x₁ ρ η ↔
       VecLensCapCoercivity G DG DΦ₂ r₀ R' x₁ 1 ρ η := by
   simp only [HybridCoercivity, VecLensCapCoercivity, hybridCapForm_refl]
+
+/-- The straight family: `(z, w) ↦ (z + s w, w)`, and its inverse exponential map `y - z`. -/
+def flatFamily : E3 × E3 → ℝ → E3 × E3 := fun q s => (q.1 + s • q.2, q.2)
+
+/-- **For the identity chart, the Euclidean metric and the straight family, the chart chord maps
+are the straight ones** (`flatChordMaps`, for which `vecAmp_euclid` holds). This checks the
+normalization by the speed and that the arrival velocity is the velocity, not the position, of
+the family at time one. -/
+theorem chartChordMaps_refl_euclid (exitT : E3 → E3 → ℝ) (q : E3 × E3) :
+    (chartChordMaps (OpenPartialHomeomorph.refl E3) euclid3D flatFamily
+        (fun q => q.2 - q.1) exitT).vel q = (flatChordMaps exitT).vel q ∧
+      (chartChordMaps (OpenPartialHomeomorph.refl E3) euclid3D flatFamily
+        (fun q => q.2 - q.1) exitT).velAt q = (flatChordMaps exitT).velAt q ∧
+      (chartChordMaps (OpenPartialHomeomorph.refl E3) euclid3D flatFamily
+        (fun q => q.2 - q.1) exitT).time q = (flatChordMaps exitT).time q := by
+  have hn : √(euclid3D q.1 (q.2 - q.1) (q.2 - q.1)) = ‖q.2 - q.1‖ := by
+    change √(inner ℝ (q.2 - q.1) (q.2 - q.1)) = _
+    rw [real_inner_self_eq_norm_sq, Real.sqrt_sq (norm_nonneg _)]
+  refine ⟨?_, ?_, hn⟩ <;>
+    simp only [chartChordMaps, flatChordMaps, flatFamily, OpenPartialHomeomorph.refl_symm,
+      mfld_simps, fderiv_id, ContinuousLinearMap.id_apply, hn]
 
 end MathlibExt.Analysis.Scattering.VecThinCapHybrid3D
