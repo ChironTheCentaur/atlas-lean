@@ -524,8 +524,9 @@ theorem width_floor {φ φ' : ℝ → ℝ} {t₁ t₂ c₁ c₂ V : ℝ} (hV : 0
 
 /-- **Width floors of the window** (review N1 for the `normalFn` factor): with `|φ′| ≤ V` for
 `φ = ‖Φ(p, ·)‖²`, both transitions take time `≥ x/(4V)`: `x/(4V) ≤ b′ - b″` and
-`x/(4V) ≤ a″ - a′`. Kept for reference only: by `kernel2box/k2b5/RULING_WINDOW_CK.md` (12-31) the
-window enters the bounds only through measurability, so no kernel or symbol bound should use this. -/
+`x/(4V) ≤ a″ - a′`. Kept for reference only: by `kernel2box/k2b5/RULING_WINDOW_CK.md`
+(12-31) the window enters the bounds only through measurability, so no kernel or symbol bound
+should use this. -/
 theorem shellEnds_width (hΦ : Continuous Φ) (hx : 0 < x) {p : X} {φ' : ℝ → ℝ}
     (hd : ∀ s, HasDerivAt (fun t => ‖Φ (p, t)‖ ^ 2) (φ' s) s) {V : ℝ} (hV : 0 < V)
     (hφV : ∀ s, |φ' s| ≤ V)
