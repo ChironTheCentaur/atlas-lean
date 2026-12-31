@@ -47,12 +47,6 @@ variable {O : E3 ≃ₗᵢ[ℝ] E3} {r d η : ℝ}
 
 /-! ## `refSet` is compact -/
 
-lemma continuous_ynorm : Continuous ynorm := by
-  unfold ynorm
-  exact Real.continuous_sqrt.comp
-    (((contDiff_coord (n := 0) 1).continuous.pow 2).add
-      ((contDiff_coord (n := 0) 2).continuous.pow 2))
-
 lemma isClosed_refSet (η₀ X Ymax : ℝ) : IsClosed (refSet r d η₀ X Ymax) := by
   have hx : Continuous (xc r d 0) := (contDiff_xc (n := 0)).continuous
   exact (isClosed_le continuous_const hx).inter
