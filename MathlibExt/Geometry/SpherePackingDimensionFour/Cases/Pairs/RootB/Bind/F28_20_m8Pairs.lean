@@ -34,7 +34,7 @@ set_option autoImplicit false
 namespace D4Packing.CasePairs.RootB.Bind.F28_20_m8.Pairs
 
 open D4Packing.MarkedBridge D4Packing.Marked D4Packing.CasePairs.Ordinary
-open D4Packing.CasePairs.Ordinary.F28_20_m8
+open D4Packing.CasePairs.Ordinary.F28_20_m8 D4Packing.CasePairs.Ladder
 
 open D4Packing.Reduction
 

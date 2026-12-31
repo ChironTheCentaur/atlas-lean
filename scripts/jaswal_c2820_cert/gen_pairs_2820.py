@@ -120,7 +120,7 @@ set_option autoImplicit false
 ''' % (PK, name, PK, PK, ('\npublic import %s.Ladder.RootBRows\npublic import %s.RootB.Data.%s' % (PK, PK, ROOTB) if ROOTB else '') + ('\npublic import %s.Ladder.CoverPieces' % PK if PIECES else ''), name))
 NS = 'D4Packing.CasePairs.RootB.Bind.%s.Pairs' % name
 L.append('namespace %s\n' % NS)
-L.append('open D4Packing.MarkedBridge D4Packing.Marked D4Packing.CasePairs.Ordinary\nopen D4Packing.CasePairs.Ordinary.%s\n' % name)
+L.append('open D4Packing.MarkedBridge D4Packing.Marked D4Packing.CasePairs.Ordinary\nopen D4Packing.CasePairs.Ordinary.%s D4Packing.CasePairs.Ladder\n' % name)
 if PIECES: L.append('open D4Packing.Reduction\n')
 if ROOTB:
     L.append('open D4Packing.CasePairs.Ladder.LRootB\n')
