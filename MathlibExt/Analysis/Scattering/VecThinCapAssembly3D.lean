@@ -11,9 +11,10 @@ public import MathlibExt.Analysis.Scattering.VecThinCapHybrid3D
 /-!
 # The assembly of the curved vector thin-cap line (`BR-13c-1`)
 
-`curvedVectorRigidity_of_pieces`: from the statements of the pieces, linear conformal rigidity of
-the outer shell for a curved background `g₁` (lens data on `S_R`, chords exiting through
-`S_{R'}`, `R < R'`), with no hypothesis on injectivity.
+`curvedVectorRigidity_of_pieces`: from the statements of the pieces, conformal rigidity of the
+outer shell for a curved background `g₁` (lens data on `S_R`, chords exiting through `S_{R'}`,
+`R < R'`), with no hypothesis on injectivity. The rigidity is nonlinear: the same data force
+`f = 0`, with no smallness of `f`. Only the peeling inside the proof is linear.
 
 The route, at every level `r_c ∈ (r₀, R]` and every `p ∈ S_{r_c}`:
 
@@ -30,8 +31,8 @@ continuity of `e⁻¹` at `e p`; the weight bound along chords that `V5` asks co
 continuity on a compact set.
 
 The pieces enter as hypotheses, so this file is the check that their statements compose. Each
-is proved on its own branch (`V1c`, `V4`, `V7`, `A1` to `A5`) or being built (`V2`, `V5`, the
-bound of `normL`).
+is proved on its own branch (`V1c`, `V4`, `V5`, `V7`, the bound of `normL`, `A1` to `A5`) or
+being built (`V2`).
 -/
 
 @[expose] public section
@@ -70,10 +71,14 @@ def NormLBoundStatement : Prop :=
     (∀ z v, 0 ≤ c.exitT z v) →
     ∀ (χ : ℝ → ℝ) (S : ℝ), SlopeCut χ S → ∃ B, ∀ h x w, ‖normL G DΦ₂ c e g χ x₁ ρ₁ h x w‖ ≤ B
 
-/-- **Linear conformal rigidity of the outer shell on a curved background.** A `C⁴` metric `g₁`
-with the collar bounds and the convexity condition up to `R' > R`, and a conformal change
-`g₂ = e^{2f} g₁` by a `C¹` factor vanishing outside `B_R`, with the same lens data on `S_R` and a
-chord flow whose weight is `C²` and invertible for `τ ≥ 0`: then `f = 0` on the shell. -/
+/-- **Conformal rigidity of the outer shell on a curved background** (nonlinear: no smallness of
+`f`). A `C⁴` metric `g₁` with the collar bounds and the convexity condition up to `R' > R`, and a
+conformal change `g₂ = e^{2f} g₁` by a factor vanishing outside `B_R`, with the same lens data on
+`S_R` and a chord flow whose weight is `C²` and invertible for `τ ≥ 0`: then `f = 0` on the shell.
+
+Only `C¹` is asked of `f` here, but the `C²` weight is the derivative of the flow of `g₂`, so in
+effect the hypothesis asks for a smooth `f` (for a `C⁴` factor these facts are derived, as in
+`#1648`). -/
 def CurvedVectorRigidityStatement : Prop :=
   ∀ (f : E3 → ℝ) (g₁ g₂ : Form3D) (Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ)
     (r₀ R R' c₀ C M c₀' C' M' : ℝ), SmoothMetric g₁ → ContDiff ℝ 4 g₁ → 0 < r₀ → r₀ < R →
