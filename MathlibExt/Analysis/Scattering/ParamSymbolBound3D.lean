@@ -19,7 +19,7 @@ This file discharges the named hypothesis `ParamSymbolBound` of
 `herglotz-d1/t3-scat-eframe/HANDOFF_SYMBOL.md`:
 
   `paramSet F_lo F_hi κ_min κ_max = {q | F_lo < q 0 < F_hi, F_lo < q 1 < F_hi,`
-  `                                     ∀ θ, κ_min < bendForm (q 2) (q 3) (q 4) (cos θ) (sin θ) < κ_max}`.
+  `  ∀ θ, κ_min < bendForm (q 2) (q 3) (q 4) (cos θ) (sin θ) < κ_max}`.
 
 For `0 < S`, `χ` continuous, `0 < F_lo` and `0 < κ_min ≤ κ_max`, every parameter derivative of
 order `≤ 3` of `q ↦ symP S χ q ζ i j` is bounded by `C / √(1 + ‖ζ‖²)` on that set, with `C`
@@ -220,6 +220,7 @@ section Polar
 
 variable (A : ContinuousMultilinearMap ℝ (fun _ : Fin 3 => E) ℂ)
 
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
 private lemma v3 (a b c : E) (x : E) :
     (Function.update ![a, b, c] 0 x = ![x, b, c]) ∧ (Function.update ![a, b, c] 1 x = ![a, x, c]) ∧
       (Function.update ![a, b, c] 2 x = ![a, b, x]) := by
@@ -281,7 +282,8 @@ theorem polar3 (hsym : ∀ (m : Fin 3 → E) (σ : Equiv.Perm (Fin 3)), A (m ∘
       simp only [add0, add1, add2, sub0, sub1, sub2]
       rw [p2 x x y, p3 x x y, p1 x y y, p3 x y y]
       ring
-    have hcube : ∀ z : E, A ![z, z, z] = 8 * A ![(1 / 2 : ℝ) • z, (1 / 2 : ℝ) • z, (1 / 2 : ℝ) • z] :=
+    have hcube : ∀ z : E,
+        A ![z, z, z] = 8 * A ![(1 / 2 : ℝ) • z, (1 / 2 : ℝ) • z, (1 / 2 : ℝ) • z] :=
       fun z => by rw [smul0, smul1, smul2]; push_cast; ring
     have h1 : ‖(1 / 2 : ℝ) • (x + y)‖ ≤ 1 := by
       rw [norm_smul]; have := norm_add_le x y; norm_num; linarith
@@ -346,7 +348,8 @@ theorem polar_le {k : ℕ} (hk : k ≤ 3) (A : ContinuousMultilinearMap ℝ (fun
     have := bilin_polar (T := fun a b => A ![a, b])
       (fun a b c => by simpa [(v2 a c _).1] using A.map_update_add ![a, c] 0 a b)
       (fun a b c => by simpa [(v2 a c _).1] using A.map_update_sub ![a, c] 0 a b)
-      (fun r a b => by simpa [(v2 a b _).1, Complex.real_smul] using A.map_update_smul ![a, b] 0 r a)
+      (fun r a b => by
+        simpa [(v2 a b _).1, Complex.real_smul] using A.map_update_smul ![a, b] 0 r a)
       (fun a b => by
         have := hsym ![a, b] (Equiv.swap 0 1)
         rw [← this]; congr 1; funext i; fin_cases i <;> rfl)
@@ -475,7 +478,7 @@ lemma abs_bendL_le (θ : ℝ) (v : P5) : |bendL θ v| ≤ 2 * ‖v‖ := by
   have hcs2 : |2 * Real.cos θ * Real.sin θ| ≤ 1 := by
     rw [abs_le]; constructor <;> nlinarith [sq_nonneg (Real.cos θ + Real.sin θ),
       sq_nonneg (Real.cos θ - Real.sin θ)]
-  simp only [bendL, ContinuousLinearMap.add_apply, ContinuousLinearMap.coe_smul', Pi.smul_apply,
+  simp only [bendL, add_apply, FunLike.coe_smul, Pi.smul_apply,
     ContinuousLinearMap.proj_apply, smul_eq_mul]
   calc |Real.cos θ ^ 2 * v 2 + 2 * Real.cos θ * Real.sin θ * v 4 + Real.sin θ ^ 2 * v 3|
       ≤ Real.cos θ ^ 2 * |v 2| + |2 * Real.cos θ * Real.sin θ| * |v 4| +
@@ -546,7 +549,7 @@ lemma contDiffAt_RrS (ζ : E3) (i j : Fin 6) {n : WithTop ℕ∞} {x : P5 × ℝ
   have hz1 : ((x.1 0 : ℂ) + (ζ 0 : ℂ) * Complex.I) ≠ 0 := ne_zero_of_re_pos (by simpa using hF)
   have hz2 : ((x.1 0 : ℂ) - (ζ 0 : ℂ) * Complex.I) ≠ 0 := ne_zero_of_re_pos (by simpa using hF)
   have hbL : ContDiffAt ℝ n (fun y : P5 × ℝ => bendL y.2 y.1) x := by
-    simp only [bendL, ContinuousLinearMap.add_apply, ContinuousLinearMap.coe_smul', Pi.smul_apply,
+    simp only [bendL, add_apply, FunLike.coe_smul, Pi.smul_apply,
       ContinuousLinearMap.proj_apply, smul_eq_mul]
     fun_prop
   have h0 : ContDiffAt ℝ n (fun y : P5 × ℝ => y.1 0) x := by fun_prop
@@ -584,7 +587,7 @@ def Dc (τ : ℂ) : ℂ := Fc F v0 τ ^ 2 + (ξ : ℂ) ^ 2
 variable {F v0 κq κv ξ}
 
 /-- The elementary estimates on the small polydisc around a real point. -/
-lemma ext_estimates (hF : 0 < F) (hκ : 0 < κq) {τ : ℂ} (h1 : ‖τ‖ * |v0| ≤ F / 16)
+lemma ext_estimates (hF : 0 < F) (_hκ : 0 < κq) {τ : ℂ} (h1 : ‖τ‖ * |v0| ≤ F / 16)
     (h2 : ‖τ‖ * |κv| ≤ κq / 16) :
     ‖Fc F v0 τ - F‖ ≤ F / 16 ∧ ‖κc κq κv τ - κq‖ ≤ κq / 16 ∧
       ‖Dc F v0 ξ τ - ((F ^ 2 + ξ ^ 2 : ℝ) : ℂ)‖ ≤ 3 / 16 * (F ^ 2 + ξ ^ 2) ∧
@@ -980,7 +983,7 @@ lemma Wc_deriv_bound (hS : 0 ≤ S) (hχ : Continuous χ) {Flo Fhi κmin κmax :
   obtain ⟨C0, hC0⟩ := hK.exists_bound_of_continuousOn (hcont.mono hKO)
   refine ⟨8 * max C0 0, by positivity, fun θ q h1 h2 h3 h4 i hi => ?_⟩
   have hmem : wMap θ q + 0 ∈ O := by
-    simp only [add_zero, O, Set.mem_setOf_eq, wMap, ContinuousLinearMap.prod_apply]
+    simp only [add_zero, O, Set.mem_ofPred_eq, wMap, ContinuousLinearMap.prod_apply]
     exact lt_of_lt_of_le hκmin h3
   have hfun : (fun y => Wc S χ y θ) = fun y => Wfun S χ (wMap θ y + 0) := by
     funext y; rw [add_zero, Wc_eq hS]
@@ -1262,7 +1265,7 @@ end Copied
 
 /-! ## Per-direction bound for the ζ-dependent factor -/
 
-lemma gauss_poly_le {a a0 x K1 : ℝ} (ha0 : 0 < a0) (ha : a0 ≤ a) (hx : 0 ≤ x) (hK1 : 0 ≤ K1) :
+lemma gauss_poly_le {a a0 x K1 : ℝ} (ha0 : 0 < a0) (ha : a0 ≤ a) (hx : 0 ≤ x) (_hK1 : 0 ≤ K1) :
     (4 + K1 + 6 * x) ^ 2 * Real.exp (-(a * x)) ≤
       (2 * (4 + K1) ^ 2 + 72 * (4 / a0) ^ 2) * Real.exp (-(a / 2 * x)) := by
   have hsq : (4 + K1 + 6 * x) ^ 2 ≤ 2 * (4 + K1) ^ 2 + 72 * x ^ 2 := by
@@ -1471,7 +1474,8 @@ lemma G_deriv_le {S : ℝ} {χ : ℝ → ℝ} (hS : 0 ≤ S) (hχ : Continuous �
   have hR : ContDiffOn ℝ 3 (fun y => RrS ζ i j y θ) O := fun y hy =>
     (contDiffAt_RrS_sec ζ i j θ hy.1 hy.2.ne').contDiffWithinAt
   rw [← iteratedFDerivWithin_of_isOpen k hO hqO]
-  refine (norm_iteratedFDerivWithin_mul_le hW hR hO.uniqueDiffOn hqO (by exact_mod_cast hk)).trans ?_
+  refine (norm_iteratedFDerivWithin_mul_le hW hR hO.uniqueDiffOn hqO
+    (by exact_mod_cast hk)).trans ?_
   set R0 := 36 * (Kw Flo κmax * Mθ κmax (q 0) (ζ 0) (ζ 1 * Real.cos θ + ζ 2 * Real.sin θ))
     / min (rad Flo κmin) 1 ^ 3
   have hR0 : 0 ≤ R0 := by
@@ -1482,7 +1486,8 @@ lemma G_deriv_le {S : ℝ} {χ : ℝ → ℝ} (hS : 0 ≤ S) (hχ : Continuous �
     positivity
   have hterm : ∀ m ∈ Finset.range (k + 1),
       (k.choose m : ℝ) * ‖iteratedFDerivWithin ℝ m (fun y => Wc S χ y θ) O q‖ *
-        ‖iteratedFDerivWithin ℝ (k - m) (fun y => RrS ζ i j y θ) O q‖ ≤ (k.choose m : ℝ) * (MW * R0) := by
+        ‖iteratedFDerivWithin ℝ (k - m) (fun y => RrS ζ i j y θ) O q‖ ≤
+          (k.choose m : ℝ) * (MW * R0) := by
     intro m hm
     have hm' : m ≤ k := Nat.lt_succ_iff.1 (Finset.mem_range.1 hm)
     rw [iteratedFDerivWithin_of_isOpen m hO hqO, iteratedFDerivWithin_of_isOpen (k - m) hO hqO]
@@ -1536,7 +1541,7 @@ lemma isOpen_paramSet (Flo Fhi κmin κmax : ℝ) : IsOpen (paramSet Flo Fhi κm
   have hset : paramSet Flo Fhi κmin κmax =
       {q : P5 | Flo < q 0} ∩ {q | q 0 < Fhi} ∩ {q | Flo < q 1} ∩ {q | q 1 < Fhi} ∩
         {q | ∀ θ : ℝ, κmin < bendL θ q ∧ bendL θ q < κmax} := by
-    ext q; simp only [paramSet, bendL_apply, Set.mem_setOf_eq, Set.mem_inter_iff, and_assoc]
+    ext q; simp only [paramSet, bendL_apply, Set.mem_ofPred_eq, Set.mem_inter_iff, and_assoc]
   rw [hset]
   refine (((((isOpen_lt continuous_const (continuous_apply 0)).inter
     (isOpen_lt (continuous_apply 0) continuous_const)).inter
@@ -1545,7 +1550,8 @@ lemma isOpen_paramSet (Flo Fhi κmin κmax : ℝ) : IsOpen (paramSet Flo Fhi κm
   rw [isOpen_iff_mem_nhds]
   intro q0 hq0
   have hK : IsCompact (Set.Icc (0 : ℝ) (2 * π)) := isCompact_Icc
-  have hev : ∀ᶠ q in nhds q0, ∀ θ ∈ Set.Icc (0 : ℝ) (2 * π), κmin < bendL θ q ∧ bendL θ q < κmax := by
+  have hev : ∀ᶠ q in nhds q0, ∀ θ ∈ Set.Icc (0 : ℝ) (2 * π),
+      κmin < bendL θ q ∧ bendL θ q < κmax := by
     refine hK.eventually_forall_of_forall_eventually fun θ _ => ?_
     have hopen : IsOpen {x : P5 × ℝ | κmin < bendL x.2 x.1 ∧ bendL x.2 x.1 < κmax} :=
       (isOpen_lt continuous_const continuous_bendL_joint).inter
@@ -1581,7 +1587,7 @@ lemma contDiffOn_G {S : ℝ} {χ : ℝ → ℝ} (hS : 0 ≤ S) (hχ : Continuous
   have hfun : Function.uncurry (fun x θ => Wc S χ x θ * Rr ζ i j x θ) =
       fun y : P5 × ℝ => Wfun S χ (y.1 1, bendL y.2 y.1) * RrS ζ i j y.1 y.2 := by
     funext y
-    show Wc S χ y.1 y.2 * Rr ζ i j y.1 y.2 = _
+    change Wc S χ y.1 y.2 * Rr ζ i j y.1 y.2 = _
     rw [Rr_eq_RrS, Wc_eq hS]
     rfl
   rw [hfun]; exact hWm.mul hR
@@ -1704,16 +1710,16 @@ theorem convex_paramSet (Flo Fhi κmin κmax : ℝ) : Convex ℝ (paramSet Flo F
   have hc : ∀ (u v lo : ℝ), lo < u → lo < v → lo < a * u + b * v := by
     intro u v lo hu hv
     rcases ha.eq_or_lt with h | h
-    · subst h; simp at hab; subst hab; simpa using hv
+    · subst h; rw [zero_add] at hab; subst hab; simpa using hv
     · have e : lo = a * lo + b * lo := by rw [← add_mul, hab, one_mul]
       nlinarith [mul_pos h (sub_pos.2 hu), mul_nonneg hb (sub_pos.2 hv).le]
   have hc' : ∀ (u v hi : ℝ), u < hi → v < hi → a * u + b * v < hi := by
     intro u v hi hu hv
     rcases ha.eq_or_lt with h | h
-    · subst h; simp at hab; subst hab; simpa using hv
+    · subst h; rw [zero_add] at hab; subst hab; simpa using hv
     · have e : hi = a * hi + b * hi := by rw [← add_mul, hab, one_mul]
       nlinarith [mul_pos h (sub_pos.2 hu), mul_nonneg hb (sub_pos.2 hv).le]
-  simp only [paramSet, Set.mem_setOf_eq, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at hx hy ⊢
+  simp only [paramSet, Set.mem_ofPred_eq, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at hx hy ⊢
   refine ⟨hc _ _ _ hx.1 hy.1, hc' _ _ _ hx.2.1 hy.2.1, hc _ _ _ hx.2.2.1 hy.2.2.1,
     hc' _ _ _ hx.2.2.2.1 hy.2.2.2.1, fun θ => ?_⟩
   have e := hlin θ

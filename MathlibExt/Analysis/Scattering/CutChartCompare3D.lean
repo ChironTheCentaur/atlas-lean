@@ -312,8 +312,8 @@ theorem lintegral_h1Dens_psiJ_le {xj δ : ℝ} (hδ : δ ≤ 1 / 2) {s : Set E3}
         rw [← sub_smul, norm_smul, show ‖eDir 0‖ = 1 from norm_eDir 0, mul_one, Real.norm_eq_abs,
           sub_neg_eq_add]
         exact (gJd_bounds hδ (mem_cutSet.1 (hsc hz))).1
-      · simp [psiD_eDir_ne xj z (k := 1) (by decide)]; positivity
-      · simp [psiD_eDir_ne xj z (k := 2) (by decide)]; positivity)
+      · simpa [psiD_eDir_ne xj z (k := 1) (by decide)] using (by positivity : (0 : ℝ) ≤ 10 * δ)
+      · simpa [psiD_eDir_ne xj z (k := 2) (by decide)] using (by positivity : (0 : ℝ) ≤ 10 * δ))
     (by positivity)
     (fun z hz => by rw [det_psiD]; exact (gJd_bounds hδ (mem_cutSet.1 (hsc hz))).2.1) hα
   refine key.trans (le_of_eq ?_)

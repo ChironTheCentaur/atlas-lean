@@ -49,4 +49,4 @@ example : ∑ k, (![1 + 1 / 10, 1 / 10, 1 / 10] : Fin 3 → ℝ) k ^ 2 ≤
     (1 + 2 * (1 / 10)) ^ 2 * ∑ k, (![1, 0, 0] : Fin 3 → ℝ) k ^ 2 :=
   sum_sq_le_of_le _ _ (by norm_num) (fun k => by fin_cases k <;> simp)
     (fun k => by fin_cases k <;> norm_num) (fun k => by
-      fin_cases k <;> simp [Fin.sum_univ_three] <;> norm_num)
+      fin_cases k <;> simp [Fin.sum_univ_three])
