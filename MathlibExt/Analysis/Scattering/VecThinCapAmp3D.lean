@@ -983,7 +983,7 @@ theorem v1c : V1cStatement := by
     (fun z v => hτ.trans_le (hfloor z v)) hF hρ₂ hx₁ hψ (fun z hz w hw => (hball z hz w hw).1)
     hexp
   refine ⟨σ, min ρJ ε, CJ, exitT, hσ, lt_min hρJ hε, (min_le_left _ _).trans hρJ2, hCJ,
-    (ball_subset_ball (min_le_left _ _)).trans hsub, ?_,
+    (ball_subset_ball (min_le_left _ _)).trans hsub, ?_, hexit.continuous.continuousOn,
     fun b i j => AmpBounds.anti_ball (hAB b i j) (min_le_left _ _)⟩
   unfold LaunchChordsOn
   refine hchords _ ?_
