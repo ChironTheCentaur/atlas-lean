@@ -7,6 +7,7 @@ module
 
 public import MathlibExt.Analysis.Scattering.SphereNormalExpMap3D
 public import MathlibExt.Analysis.Scattering.LensBoundaryDetermination3D
+public import MathlibExt.Analysis.Scattering.NonlinearGaugeStep3D
 
 /-!
 # The first gauge `ψ₀ = E₂ ∘ E₁⁻¹` near the boundary sphere (`BR-NL` rung `A1a-3`)
@@ -48,6 +49,7 @@ open MathlibExt.Analysis.Scattering.OuterShellSemigeodesicGauge3D
 open MathlibExt.Analysis.Scattering.NonlinearLayerStripping3D
 open MathlibExt.Analysis.Scattering.NonlinearBoundaryRigiditySkeleton3D
 open MathlibExt.Analysis.Scattering.NonConformalMetricFlowShooting3D (outerShell3D)
+open MathlibExt.Analysis.Scattering.LevelNormalField3D
 
 local notation "E3" => EuclideanSpace ℝ (Fin 3)
 
@@ -104,15 +106,57 @@ structure GaugeData (g₁ g₂ : Metric3) (R : ℝ) where
   e₁_symm_smooth : ContDiffOn ℝ ∞ e₁.symm e₁.target
   e₂_smooth : ContDiffOn ℝ ∞ e₂ e₂.source
   e₂_symm_smooth : ContDiffOn ℝ ∞ e₂.symm e₂.target
+  e₁_target : ∃ ε, 0 < ε ∧ annulus R ε ⊆ e₁.target
 
 /-- The data exist for every pair of metrics in the setting of #1733. -/
 theorem exists_gaugeData {g₁ g₂ : Metric3} {R ρ₁ V₁ ρ₂ V₂ : ℝ}
     (h₁ : NormalExpSetting g₁ R ρ₁ V₁) (h₂ : NormalExpSetting g₂ R ρ₂ V₂) :
     Nonempty (GaugeData g₁ g₂ R) := by
-  obtain ⟨η₁, t₁, e₁, hs₁, he₁, hc₁, hc₁', -⟩ := exists_normalExp_inverse h₁
+  obtain ⟨η₁, t₁, e₁, hs₁, he₁, hc₁, hc₁', ht₁⟩ := exists_normalExp_inverse h₁
   obtain ⟨η₂, t₂, e₂, hs₂, he₂, hc₂, hc₂', -⟩ := exists_normalExp_inverse h₂
   exact ⟨⟨ρ₁, V₁, ρ₂, V₂, η₁, η₂, h₁, h₂, t₁, t₂, e₁, e₂, hs₁, hs₂, he₁, he₂, hc₁, hc₁', hc₂,
-    hc₂'⟩⟩
+    hc₂', ht₁⟩⟩
+
+/-! ## The setting from the hypotheses of the end theorem -/
+
+/-- A smooth metric of the closed ball has a normal-exponential setting at `S_R`. -/
+theorem exists_normalExpSetting {g : Metric3} {R : ℝ} (hR : 0 < R) (hg : ContDiff ℝ ∞ g)
+    (hm : IsMetricOnBall g R) : ∃ ρ V : ℝ, NormalExpSetting g R ρ V := by
+  have hO : IsOpen {x | x ∈ (univ : Set E3) ∧ IsCoercive (g x)} :=
+    MathlibExt.Analysis.Scattering.NonlinearGaugeStep3D.isOpen_coercive isOpen_univ
+      hg.continuous.continuousOn
+  have hS : sphere (0 : E3) R ⊆ {x | x ∈ (univ : Set E3) ∧ IsCoercive (g x)} := by
+    intro p hp
+    have hpn : ‖p‖ = R := by simpa using hp
+    exact ⟨mem_univ _, MathlibExt.Analysis.Scattering.NonlinearGaugeStep3D.isCoercive_of_pos
+      fun v hv => hm.2 p hpn.le v hv⟩
+  obtain ⟨ε, hε, hεU⟩ := exists_annulus_subset hR hO hS
+  set ρ := min ε R / 5 with hρ
+  have hρ0 : 0 < ρ := by positivity
+  have hρε : 4 * ρ < ε := by rw [hρ]; linarith [min_le_left ε R]
+  have hρR : 3 * ρ < R := by rw [hρ]; linarith [min_le_right ε R]
+  have hW : closedAnnulus R (3 * ρ) ⊆ annulus R ε := fun x hx =>
+    show |‖x‖ - R| < ε from lt_of_le_of_lt (show |‖x‖ - R| ≤ 3 * ρ from hx) (by linarith)
+  have hνc : ContinuousOn (inwardUnitMetricNormal3D g) (sphere (0 : E3) R) := fun p hp => by
+    have hpn : ‖p‖ = R := by simpa using hp
+    have hp0 : p ≠ 0 := by rintro rfl; simp at hpn; linarith
+    exact (contDiffAt_inwardUnitMetricNormal3D hg hp0 (hS hp).2 (hm.1 p)).continuousAt
+      |>.continuousWithinAt
+  obtain ⟨V, hV⟩ := (isCompact_sphere (0 : E3) R).exists_bound_of_continuousOn hνc
+  exact ⟨ρ, V,
+    { ρ_pos := hρ0
+      three_ρ_lt := hρR
+      smooth := hg
+      nhd := ⟨annulus R ε, isOpen_annulus R ε, hW, fun x hx => ⟨(hεU hx).2, hm.1 x⟩⟩
+      speed := hV }⟩
+
+/-- **The first gauge exists** for every pair of smooth metrics of the closed ball. -/
+theorem exists_gaugeData_of_metric {g₁ g₂ : Metric3} {R : ℝ} (hR : 0 < R)
+    (h₁ : ContDiff ℝ ∞ g₁) (hm₁ : IsMetricOnBall g₁ R) (h₂ : ContDiff ℝ ∞ g₂)
+    (hm₂ : IsMetricOnBall g₂ R) : Nonempty (GaugeData g₁ g₂ R) := by
+  obtain ⟨ρ₁, V₁, s₁⟩ := exists_normalExpSetting hR h₁ hm₁
+  obtain ⟨ρ₂, V₂, s₂⟩ := exists_normalExpSetting hR h₂ hm₂
+  exact exists_gaugeData s₁ s₂
 
 namespace GaugeData
 
@@ -325,7 +369,8 @@ theorem fderiv_firstGauge_tangent {p w : E3} (hp : ‖p‖ = R) (hw : inner ℝ 
 
 /-- `Dψ₀ ν₁ = ν₂` on `S_R`. -/
 theorem fderiv_firstGauge_normal {p : E3} (hp : ‖p‖ = R) :
-    fderiv ℝ D.firstGauge.toFun p (inwardUnitMetricNormal3D g₁ p) = inwardUnitMetricNormal3D g₂ p := by
+    fderiv ℝ D.firstGauge.toFun p (inwardUnitMetricNormal3D g₁ p) =
+      inwardUnitMetricNormal3D g₂ p := by
   change fderiv ℝ D.ψ p (inwardUnitMetricNormal3D g₁ p) = inwardUnitMetricNormal3D g₂ p
   have hR := D.R_pos
   have h1 : fderiv ℝ D.e₁.symm p (inwardUnitMetricNormal3D g₁ p) = -(R⁻¹ • p) := by
@@ -376,20 +421,24 @@ theorem inner_fderiv_firstGauge_pos {p : E3} (hp : ‖p‖ = R) :
   have hin₁ := inwardUnitMetricNormal3D_inward hc₁ hs₁ hlo₁ hp0
   have hin₂ := inwardUnitMetricNormal3D_inward hc₂ hs₂ hlo₂ hp0
   obtain ⟨a, ha⟩ := D.decomp hp p
-  have hsplit : p = a • inwardUnitMetricNormal3D g₁ p + (p - a • inwardUnitMetricNormal3D g₁ p) := by abel
-  have hD : fderiv ℝ D.firstGauge.toFun p (a • inwardUnitMetricNormal3D g₁ p + (p - a • inwardUnitMetricNormal3D g₁ p)) =
+  have hsplit : p = a • inwardUnitMetricNormal3D g₁ p + (p - a • inwardUnitMetricNormal3D g₁ p) :=
+    by abel
+  have hD : fderiv ℝ D.firstGauge.toFun p
+      (a • inwardUnitMetricNormal3D g₁ p + (p - a • inwardUnitMetricNormal3D g₁ p)) =
       a • inwardUnitMetricNormal3D g₂ p + (p - a • inwardUnitMetricNormal3D g₁ p) := by
     rw [map_add, map_smul, D.fderiv_firstGauge_normal hp, D.fderiv_firstGauge_tangent hp ha]
   rw [← hsplit] at hD
   have hpp : inner ℝ p p = R ^ 2 := by rw [real_inner_self_eq_norm_sq, hp]
   have ha' : inner ℝ p p - a * inner ℝ (inwardUnitMetricNormal3D g₁ p) p = 0 := by
-    rw [inner_sub_right, inner_smul_right, real_inner_comm (inwardUnitMetricNormal3D g₁ p) p] at ha; exact ha
+    rw [inner_sub_right, inner_smul_right, real_inner_comm (inwardUnitMetricNormal3D g₁ p) p] at ha
+    exact ha
   have hRpos := D.R_pos
   have hneg : a < 0 := by
     rw [hpp] at ha'
     by_contra h; push Not at h
     nlinarith [mul_nonpos_of_nonneg_of_nonpos h hin₁.le]
-  have ha2 : inner ℝ (p - a • inwardUnitMetricNormal3D g₁ p) p = 0 := by rw [real_inner_comm]; exact ha
+  have ha2 : inner ℝ (p - a • inwardUnitMetricNormal3D g₁ p) p = 0 := by
+    rw [real_inner_comm]; exact ha
   rw [hD, inner_add_left, inner_smul_left, conj_trivial, ha2]
   nlinarith
 
@@ -531,6 +580,30 @@ theorem normalGauged_firstGauge :
     have : R - 2 * c / 2 = R - c := by ring
     rw [this] at hz; exact hz
   exact D.pull_sub_normalPush (hsub hz') w
+
+/-- `e₁` is a good inverse in the sense of `LevelNormalField3D`. -/
+theorem goodInverse : GoodInverse g₁ R D.ρ₁ D.V₁ D.e₁ :=
+  ⟨D.set₁, D.η₁, D.tube₁, D.e₁_source, D.e₁_eq, D.e₁_target⟩
+
+/-- **The first gauge puts `ψ₀^* g₂` in the `g₁`-normal gauge of the skeleton's field
+`normalField g₁ R`** on a collar inside its source. -/
+theorem normalGauged_normalField :
+    ∃ c : ℝ, 0 < c ∧ c < R ∧ outerShell3D (R - c) R ⊆ D.firstGauge.source ∧
+      NormalGauged g₁ (pull D.firstGauge.toFun g₂) (normalField g₁ R) R (2 * c) := by
+  obtain ⟨ε, hε, hspec⟩ := normalField_spec D.goodInverse
+  have hU : IsOpen (D.src ∩ annulus R ε) := D.isOpen_src.inter (isOpen_annulus R ε)
+  obtain ⟨c, hc, hcR, hsub⟩ := exists_collar_subset hU D.R_pos fun p hp =>
+    ⟨D.sphere_subset_src (by simpa using hp), mem_annulus_of_sphere hε (by simpa using hp)⟩
+  refine ⟨c, hc, hcR, fun z hz => (hsub hz).1, fun z hz w => ?_⟩
+  have hz' : z ∈ outerShell3D (R - c) R := by
+    have : R - 2 * c / 2 = R - c := by ring
+    rw [this] at hz; exact hz
+  obtain ⟨hzs, hzA⟩ := hsub hz'
+  obtain ⟨-, -, hN, -⟩ := hspec z hzA
+  have hfield : normalField g₁ R z = -D.normalPush z := by
+    rw [hN, normalPush, neg_neg]; rfl
+  rw [hfield, map_neg, neg_apply, neg_eq_zero]
+  exact D.pull_sub_normalPush hzs w
 
 end GaugeData
 
