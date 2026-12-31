@@ -227,21 +227,15 @@ theorem comb_le {N X Y a b c e K K' p : ℝ} (hN : N ≤ X + Y) (h1 : X ≤ a * 
     N ≤ (K * b + K' * e) * p := by
   nlinarith [mul_le_mul_of_nonneg_right h3 hb, mul_le_mul_of_nonneg_right h4 he]
 
-set_option maxHeartbeats 400000 in
--- the proof builds the test function `c̄ ψ`, its derivative and four `L²` identities in one place
-/-- **The product rule, weakly.** For a differentiable coefficient `c` with `|c| ≤ K₀`,
-`‖∇c‖ ≤ K₁`, and `h ∈ L²` whose `∂_m`-derivative is `H ∈ L²` (on the Fourier side),
-`|⟨∂_m ψ, c h⟩| ≤ (K₀ ‖H‖ + K₁ ‖h‖) ‖ψ‖` for every Schwartz `ψ`. Only a bounded
-derivative is used (no `C²`, not even continuity of `∇c`). -/
-theorem weak_mul_le {c : E3 → ℂ} {K₀ K₁ : ℝ} (hc : Differentiable ℝ c) (hc0 : ∀ x, ‖c x‖ ≤ K₀)
-    (hc1 : ∀ x, ‖fderiv ℝ c x‖ ≤ K₁) {h H : L2} (m : Fin 3)
+/-- The test function `c̄ ψ` in the weak identity: `⟨c̄ ∂_m ψ + (∂_m c̄) ψ, h⟩ = -⟨c̄ ψ, H⟩`. -/
+theorem inner_conj_mul_deriv {c : E3 → ℂ} {K₀ K₁ : ℝ} (hc : Differentiable ℝ c)
+    (hc0 : ∀ x, ‖c x‖ ≤ K₀) (hc1 : ∀ x, ‖fderiv ℝ c x‖ ≤ K₁) {h H : L2} (m : Fin 3)
     (hH : (𝓕₂ H : E3 → ℂ) =ᵐ[volume]
       fun ν => 2 * π * Complex.I * ((ν m : ℝ) : ℂ) * (𝓕₂ h : E3 → ℂ) ν)
-    (ψ : 𝓢(E3, ℂ)) :
-    ‖⟪(∂_{ej m} ψ).toLp 2, mulF c h⟫‖ ≤ (K₀ * ‖H‖ + K₁ * ‖h‖) * ‖ψ.toLp 2‖ := by
+    (ψ : 𝓢(E3, ℂ)) {cc d : E3 → ℂ} (hcc : cc = fun x => conj (c x))
+    (hdd : d = fun x => conj (fderiv ℝ c x (ej m))) :
+    ⟪mulF cc ((∂_{ej m} ψ).toLp 2) + mulF d (ψ.toLp 2), h⟫ = -⟪mulF cc (ψ.toLp 2), H⟫ := by
   have hcd : Differentiable ℝ c := hc
-  obtain ⟨cc, hcc⟩ : ∃ cc : E3 → ℂ, cc = fun x => conj (c x) := ⟨_, rfl⟩
-  obtain ⟨d, hdd⟩ : ∃ d : E3 → ℂ, d = fun x => conj (fderiv ℝ c x (ej m)) := ⟨_, rfl⟩
   have hccc : Continuous cc := by rw [hcc]; exact Complex.continuous_conj.comp hcd.continuous
   have hdc : AEStronglyMeasurable d := by
     rw [hdd]
@@ -316,12 +310,42 @@ theorem weak_mul_le {c : E3 → ℂ} {K₀ K₁ : ℝ} (hc : Differentiable ℝ 
       simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
         Complex.conjCLE_apply, RCLike.norm_conj]
       exact (fderiv ℝ c x).le_opNorm v
-  -- assemble
   have hin0 := inner_toLp_deriv hf1 hf2 hdiff hd1 m hg2 hH
-  have hin : ⟪L, h⟫ = -⟪mulF cc (ψ.toLp 2), H⟫ := by
-    rw [← hgL, ← hfL]; exact hin0
-  have e0 : ⟪mulF cc ((∂_{ej m} ψ).toLp 2), h⟫ = ⟪L, h⟫ - ⟪mulF d (ψ.toLp 2), h⟫ := by
-    rw [hL, inner_add_left]; ring
+  rw [hgL, hfL, hL] at hin0
+  exact hin0
+
+/-- **The product rule, weakly.** For a differentiable coefficient `c` with `|c| ≤ K₀`,
+`‖∇c‖ ≤ K₁`, and `h ∈ L²` whose `∂_m`-derivative is `H ∈ L²` (on the Fourier side),
+`|⟨∂_m ψ, c h⟩| ≤ (K₀ ‖H‖ + K₁ ‖h‖) ‖ψ‖` for every Schwartz `ψ`. Only a bounded
+derivative is used (no `C²`, not even continuity of `∇c`). -/
+theorem weak_mul_le {c : E3 → ℂ} {K₀ K₁ : ℝ} (hc : Differentiable ℝ c) (hc0 : ∀ x, ‖c x‖ ≤ K₀)
+    (hc1 : ∀ x, ‖fderiv ℝ c x‖ ≤ K₁) {h H : L2} (m : Fin 3)
+    (hH : (𝓕₂ H : E3 → ℂ) =ᵐ[volume]
+      fun ν => 2 * π * Complex.I * ((ν m : ℝ) : ℂ) * (𝓕₂ h : E3 → ℂ) ν)
+    (ψ : 𝓢(E3, ℂ)) :
+    ‖⟪(∂_{ej m} ψ).toLp 2, mulF c h⟫‖ ≤ (K₀ * ‖H‖ + K₁ * ‖h‖) * ‖ψ.toLp 2‖ := by
+  have hcd : Differentiable ℝ c := hc
+  obtain ⟨cc, hcc⟩ : ∃ cc : E3 → ℂ, cc = fun x => conj (c x) := ⟨_, rfl⟩
+  obtain ⟨d, hdd⟩ : ∃ d : E3 → ℂ, d = fun x => conj (fderiv ℝ c x (ej m)) := ⟨_, rfl⟩
+  have hccc : Continuous cc := by rw [hcc]; exact Complex.continuous_conj.comp hcd.continuous
+  have hdc : AEStronglyMeasurable d := by
+    rw [hdd]
+    exact (Complex.continuous_conj.measurable.comp
+      (measurable_fderiv_apply_const ℝ c (ej m))).aestronglyMeasurable
+  have hcc0 : ∀ x, ‖cc x‖ ≤ K₀ := fun x => by rw [hcc, RCLike.norm_conj]; exact hc0 x
+  have hd0 : ∀ x, ‖d x‖ ≤ K₁ := fun x => by
+    rw [hdd, RCLike.norm_conj]
+    refine ((fderiv ℝ c x).le_opNorm _).trans ?_
+    rw [ej, PiLp.norm_single, norm_one, mul_one]; exact hc1 x
+  have hK₀ : 0 ≤ K₀ := (norm_nonneg _).trans (hc0 0)
+  have hK₁ : 0 ≤ K₁ := (norm_nonneg _).trans (hc1 0)
+  have bc : IsBdd c := ⟨hcd.continuous.aestronglyMeasurable, K₀, hc0⟩
+  have bcc : IsBdd cc := ⟨hccc.aestronglyMeasurable, K₀, hcc0⟩
+  have bd : IsBdd d := ⟨hdc, K₁, hd0⟩
+  have hin := inner_conj_mul_deriv hc hc0 hc1 m hH ψ hcc hdd
+  have e0 : ⟪mulF cc ((∂_{ej m} ψ).toLp 2), h⟫ =
+      ⟪mulF cc ((∂_{ej m} ψ).toLp 2) + mulF d (ψ.toLp 2), h⟫ - ⟪mulF d (ψ.toLp 2), h⟫ := by
+    rw [inner_add_left]; ring
   have hg : ∀ x, cc x = conj (c x) := fun x => congrFun hcc x
   rw [inner_mulF (f := c) (g := cc) bc bcc hg, e0, hin]
   have a1 := norm_inner_le_norm (𝕜 := ℂ) (mulF cc (ψ.toLp 2)) H
