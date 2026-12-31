@@ -676,9 +676,10 @@ theorem collar_lens_data {Ψ : 𝔼 → 𝔼} {ρ₁ τ c R κ B A c₀ c₂ : �
   -- end velocity
   have hθ'T : θ' b = γ' b := by
     have hθR : ‖θ b‖ = R := by rw [hθT, hf]
-    have hout₁ := geodesicOn_end_outward hθ (by linarith) (fun t ht => (hθs t ht).2) hθR
-      (by rw [hθT]; exact sphereConvexAt_of_eq (sphereConvexAt_of_boundary hconv₁ hf) (hGR _ hf)
-        (hDR _ hf))
+    have hcG : SphereConvexAt G DG (θ b) := by
+      rw [hθT]
+      exact sphereConvexAt_of_eq (sphereConvexAt_of_boundary hconv₁ hf) (hGR _ hf) (hDR _ hf)
+    have hout₁ := geodesicOn_end_outward hθ (by linarith) (fun t ht => (hθs t ht).2) hθR hcG
     have hout₂ := geodesicOn_end_outward hγg (by linarith) hγball hf
       (sphereConvexAt_of_boundary hconv₁ hf)
     rw [hθT] at hout₁
