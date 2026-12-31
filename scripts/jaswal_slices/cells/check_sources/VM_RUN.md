@@ -42,7 +42,7 @@ the walker resumes its own claim, ckpt restores built cells. Ship each DONE batc
 Nothing on the VM is deleted before its push reads back.
 
 ## 12-31 23:00Z addendum: the PC's four big-cell batches (179 194 196 395) as a fifth list, no gh needed
-The 38 on list_a..list_d are unchanged (sha256 equal to the c7af55bf1d4 lists). The four go on list_e.txt, run by a fifth walker vm-e
+The 38 on list_a..list_d are unchanged (sha256 equal to the c7af55bf1d4 lists). The four go on list_e.txt (order 395 196 194 179, so the VM and the PC, which starts 179 ~00:05Z, work from opposite ends; sha256 in SHA256SUMS), run by a fifth walker vm-e
 (own RUNS root g4b_rebuild_vme, owner vm-e, same shared memory gate) at any time, alongside or after the 38: claims are per root and
 the lists are disjoint, so it cannot stop or touch the other walkers.
 
