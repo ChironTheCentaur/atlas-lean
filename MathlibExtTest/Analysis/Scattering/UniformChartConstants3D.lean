@@ -76,4 +76,25 @@ info: 'MathlibExt.Analysis.Scattering.UniformChartConstants3D.not_cover_diag' de
 #guard_msgs (whitespace := lax) in
 #print axioms not_cover_diag
 
+/--
+info: 'MathlibExt.Analysis.Scattering.UniformChartConstants3D.isCompact_annulus' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms isCompact_annulus
+
+/--
+info: 'MathlibExt.Analysis.Scattering.UniformChartConstants3D.Ψ_region_subset' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms Ψ_region_subset
+
+/--
+info: 'MathlibExt.Analysis.Scattering.UniformChartConstants3D.classUniformCoVRadius' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms classUniformCoVRadius
+
 end MathlibExtTest.Analysis.Scattering.UniformChartConstants3D

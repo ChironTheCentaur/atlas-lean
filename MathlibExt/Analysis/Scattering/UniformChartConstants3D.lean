@@ -6,6 +6,7 @@ Authors: ATLAS Formalization Project
 module
 
 public import MathlibExt.Analysis.Scattering.SmallEtaChartFamily3D
+public import MathlibExt.Analysis.Scattering.CurvedRayIntegralToKernelCoV3D
 
 /-!
 # Uniform chart constants for the small-`η` family (tensor rigidity)
@@ -340,6 +341,92 @@ theorem not_cover_diag {a : ℝ} (ha : 0 ≤ a) :
     · exact absurd hw' (not_lt.2 hσi)
 
 end LateralCover
+
+
+/-! ## `ClassUniformCoVRadius`: one change-of-variables radius for every chart of the class -/
+
+section CoV
+
+open MeasureTheory Metric
+open MathlibExt.Analysis.Scattering.GeodesicExpMapKernelSplit3D (expMap)
+open MathlibExt.Analysis.Scattering.GeodesicKernelDiagonalSplit3D (expJac curvedKernel)
+open MathlibExt.Analysis.Scattering.CurvedRayIntegralToKernelCoV3D
+  (integral_sphere_ray_eq_curvedKernel)
+
+variable {g : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ} {φ : E3 × E3 → ℝ → E3 × E3} {P : Set (E3 × E3)}
+
+/-- The change of variables at the base point `z` with radius `ρ`, inverse `ψ` and quadratic
+constant `Cq` (the per-point body of lane A2's `exists_normalKernelCoV`): on `B(0, ρ)` the map
+`w ↦ exp_z w` is defined, differentiable, with positive Jacobian, `ψ (z, ·)` is its left inverse,
+and `|w - (exp_z w - z)| ≤ Cq |exp_z w - z|²`. -/
+def CoVAt (g : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ) (φ : E3 × E3 → ℝ → E3 × E3) (P : Set (E3 × E3))
+    (ρ : ℝ) (ψ : E3 × E3 → E3) (Cq : ℝ) (z : E3) : Prop :=
+  ∀ w ∈ ball (0 : E3) ρ, (z, w) ∈ P ∧ DifferentiableAt ℝ (fun w => expMap g φ (z, w)) w ∧
+    0 < expJac g φ (z, w) ∧ ψ (z, expMap g φ (z, w)) = w ∧
+    ‖w - (expMap g φ (z, w) - z)‖ ≤ Cq * ‖expMap g φ (z, w) - z‖ ^ 2
+
+/-- A change-of-variables radius uniform on `K`: one `ρ > 0`, `ψ` and `Cq` for every `z ∈ K`.
+This is the shape lane A2 (B1) proves for a compact `K` by a finite subcover. -/
+def UniformCoVOn (g : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ) (φ : E3 × E3 → ℝ → E3 × E3)
+    (P : Set (E3 × E3)) (K : Set E3) : Prop :=
+  ∃ ρ > 0, ∃ ψ : E3 × E3 → E3, Measurable ψ ∧ ∃ Cq, 0 ≤ Cq ∧ ∀ z ∈ K, CoVAt g φ P ρ ψ Cq z
+
+lemma UniformCoVOn.mono {K K' : Set E3} (h : UniformCoVOn g φ P K) (hK : K' ⊆ K) :
+    UniformCoVOn g φ P K' := by
+  obtain ⟨ρ, hρ, ψ, hψ, Cq, hCq, h⟩ := h
+  exact ⟨ρ, hρ, ψ, hψ, Cq, hCq, fun z hz => h z (hK hz)⟩
+
+/-- The shell annulus `R_lo ≤ ‖z‖ ≤ R` (compact; the geodesic family must be defined at rest on
+it). -/
+def annulus (Rlo R : ℝ) : Set E3 := {z | Rlo ≤ ‖z‖ ∧ ‖z‖ ≤ R}
+
+lemma isCompact_annulus (Rlo R : ℝ) : IsCompact (annulus Rlo R) :=
+  (isCompact_closedBall (0 : E3) R).of_isClosed_subset
+    ((isClosed_le continuous_const continuous_norm).inter
+      (isClosed_le continuous_norm continuous_const))
+    fun z hz => by rw [mem_closedBall, dist_zero_right]; exact hz.2
+
+/-- Every chart of level `r`, shift `d`, height `η` and lens slack `η₂` maps its region into the
+annulus `r - η < ‖z‖ < r + η₂`, whatever the rotation `O`. -/
+lemma Ψ_region_subset (hr : 0 ≤ r) (hd : 0 ≤ d) (hs : 0 < s₀ r d η) {η₂ Rlo R : ℝ}
+    (hlo : Rlo ≤ r - η) (hR : r + η₂ ≤ R) :
+    Ψ O r d η '' region O r d η η₂ ⊆ annulus Rlo R := by
+  rintro _ ⟨w, hw, rfl⟩
+  refine ⟨?_, (le_of_lt hw.2).trans hR⟩
+  have h1 := norm_Ψ_add (O := O) hs w
+  have h2 : ‖d • x₀ O r‖ = d * r := by rw [norm_smul, norm_x₀ hr, Real.norm_of_nonneg hd]
+  have h3 : ‖Ψ O r d η w + d • x₀ O r‖ ≤ ‖Ψ O r d η w‖ + ‖d • x₀ O r‖ := norm_add_le _ _
+  have h4 : s₀ r d η < ρc r d η w := by rw [ρc_eq]; linarith [hw.1]
+  simp only [s₀] at h4
+  linarith
+
+/-- **`ClassUniformCoVRadius`** (for one metric `g`). If the change of variables is uniform on the
+shell annulus `R_lo ≤ ‖z‖ ≤ R` (lane A2's output on that compact set), then ONE `ρ₀ > 0`, `ψ`,
+`Cq` serve every chart of the class: every rotation `O` (base point), every level `r` (`τ`), every
+`d`, `η`, `η₂` with `R_lo ≤ r - η` and `r + η₂ ≤ R`, at every point of its region; and there the
+curved ray integral is the kernel integral with `K = curvedKernel g φ W ψ` for every bounded
+measurable `W`, `f`. The constants are chosen before the chart: `τ` enters only through the two annulus bounds. -/
+theorem classUniformCoVRadius {Rlo R : ℝ}
+    (hB1 : UniformCoVOn g φ P (annulus Rlo R)) :
+    ∃ ρ₀ > 0, ∃ ψ : E3 × E3 → E3, Measurable ψ ∧ ∃ Cq, 0 ≤ Cq ∧
+      ∀ (O : E3 ≃ₗᵢ[ℝ] E3) (r d η η₂ : ℝ), 0 ≤ r → 0 ≤ d → 0 < s₀ r d η → Rlo ≤ r - η →
+        r + η₂ ≤ R → ∀ w ∈ region O r d η η₂,
+        CoVAt g φ P ρ₀ ψ Cq (Ψ O r d η w) ∧
+        ∀ W : E3 × E3 × ℝ → ℝ, Measurable W → (∃ B, ∀ x, |W x| ≤ B) →
+        ∀ f : E3 → ℝ, Measurable f → (∃ m, ∀ y, |f y| ≤ m) →
+          ∫ ω : sphere (0 : E3) 1, (∫ t in Ioo 0 ρ₀,
+              W (Ψ O r d η w, (ω : E3), t) * f (expMap g φ (Ψ O r d η w, t • (ω : E3))))
+              ∂(volume : Measure E3).toSphere =
+            ∫ y in (fun v => expMap g φ (Ψ O r d η w, v)) '' ball (0 : E3) ρ₀,
+              curvedKernel g φ W ψ (Ψ O r d η w, y) * f y := by
+  obtain ⟨ρ, hρ, ψ, hψ, Cq, hCq, h⟩ := hB1
+  refine ⟨ρ, hρ, ψ, hψ, Cq, hCq, fun O r d η η₂ hr hd hs hlo hR w hw => ?_⟩
+  have hz := h _ (Ψ_region_subset (O := O) hr hd hs hlo hR ⟨w, hw, rfl⟩)
+  refine ⟨hz, fun W hWm ⟨B, hWb⟩ f hfm ⟨m, hfb⟩ => ?_⟩
+  exact integral_sphere_ray_eq_curvedKernel (fun v hv => (hz v hv).2.1)
+    (fun v hv => (hz v hv).2.2.1) (fun v hv => (hz v hv).2.2.2.1) hWm hWb hfm hfb
+
+end CoV
 
 end MathlibExt.Analysis.Scattering.UniformChartConstants3D
 
