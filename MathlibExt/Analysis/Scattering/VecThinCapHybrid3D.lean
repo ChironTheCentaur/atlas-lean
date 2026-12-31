@@ -219,13 +219,19 @@ structure CapSetting (G : Form3D) (r₀ R' c₀ C M r_c : ℝ) (p : E3) (e : Ope
   chart : CapChart G r_c p e g ρ
   good : GoodMetric g ρ (e p) cg Cg Mg Kg
 
+/-- The `G`-unit launches at points of `U` with radial slope at most `σ`: where `LaunchChordsOn`
+pins `exitT`, and where `V2` needs it continuous. -/
+def smallLaunches (G : Form3D) (U : Set E3) (σ : ℝ) : Set (E3 × E3) :=
+  {q | q.1 ∈ U ∧ G q.1 q.2 q.2 = 1 ∧ inner ℝ q.1 q.2 ^ 2 ≤ σ ^ 2 * ‖q.1‖ ^ 2 * ‖q.2‖ ^ 2}
+
 /-- `V2`: the hybrid form with the normalized launch weight is the kernel form with the chart
 amplitudes. The chord maps are `chartChordMaps` of the chart family `φ` and inverse `ψ` of `A2`
 (the same `ψ` is the kernel's displacement), with exit times of the global small-slope launches
 near `p` (`LaunchChordsOn` at the inner radius `r_c - δ`, `V1c`'s output). Inside `V2`: the
 tangency lemma (small chart slope gives small global slope), the global chord through a chart
 launch is `e⁻¹` of the chart geodesic on the chart part (`A5`) and does not come back to the cap,
-and the change of variables. -/
+and the change of variables. The weight is continuous and invertible for `τ ≥ 0` and `exitT`
+continuous on the small launches, so that both sides are true integrals (review of 02:01Z). -/
 def V2Statement : Prop :=
   A5GeodesicStatement →
   ∀ (G : Form3D) (DΦ₂ : Weight) (r₀ R' c₀ C M r_c ρ cg Cg Mg Kg σ ρJ δ ρ₂ CJ₂ : ℝ) (p : E3)
@@ -234,6 +240,9 @@ def V2Statement : Prop :=
     CapSetting G r₀ R' c₀ C M r_c p e g ρ cg Cg Mg Kg → A2Data g (e p) φ ψ ρ₂ CJ₂ → 0 < σ →
     0 < ρJ → ρJ ≤ ρ₂ → ball (e p) ρJ ⊆ e.target → 0 < δ → δ ≤ r_c - r₀ →
     LaunchChordsOn G (metricDeriv G) (r_c - δ) R' exitT (e.symm '' ball (e p) ρJ) σ →
+    ContinuousOn (fun q : (E3 × E3) × ℝ => DΦ₂ q.1 q.2) (univ ×ˢ Ici 0) →
+    (∀ q τ, 0 ≤ τ → IsUnit (DΦ₂ q τ)) →
+    ContinuousOn (fun q : E3 × E3 => exitT q.1 q.2) (smallLaunches G (e.symm '' ball (e p) ρJ) σ) →
     ∃ (J : E3 × E3 → ℝ) (ρ₁ CJ : ℝ), 0 < ρ₁ ∧ ρ₁ ≤ ρJ ∧ 0 ≤ CJ ∧ AmpBounds (e p) ρ₁ CJ 1 J ∧
       ∀ (χ : ℝ → ℝ) (S η : ℝ), SlopeCut χ S → 0 < η → η < ρ / 2 →
         lensCap (e p) 1 ρ η ⊆ ball (e p) ρ₁ →
@@ -259,25 +268,31 @@ def V1cStatement : Prop :=
         ∃ (σ ρJ CJ : ℝ) (exitT : E3 → E3 → ℝ), 0 < σ ∧ 0 < ρJ ∧ ρJ ≤ ρ₂ ∧ 0 ≤ CJ ∧
           ball (e p) ρJ ⊆ e.target ∧
           LaunchChordsOn G (metricDeriv G) (r_c - δ) R' exitT (e.symm '' ball (e p) ρJ) σ ∧
+          ContinuousOn (fun q : E3 × E3 => exitT q.1 q.2)
+            (smallLaunches G (e.symm '' ball (e p) ρJ) σ) ∧
           ∀ (b : Bool) (i j : Fin 3), AmpBounds (e p) ρJ CJ (if i = j then 1 else 0)
             (chartAmp G Fl.DΦ₂ (chartChordMaps e g φ ψ exitT) e b i j)
 
 /-- `V4`: the assembly. From `A1`, `A4` (one call per entry and sheet), the kernel form with
 amplitudes that have `A4`'s bounds with diagonal value `δᵢⱼ`, and #1629's flat vector duality, the
-hybrid estimate holds on every thin enough chart cap. -/
+hybrid estimate holds on every thin enough chart cap. The launch weight is a family `L χ` in the
+slope cut, with the kernel form for every slope cut, because the flat lower bound holds only for
+the cut-off `V4` chooses (review of 01:47Z: with `χ` given, `χ = 0` and `L = 0` make every
+hypothesis trivial). `V2` supplies `L χ = normL … χ …`. -/
 def V4Statement : Prop :=
   A1Statement → A4Statement →
   ∀ (G : Form3D) (DΦ₂ : Weight) (r₀ R' c₀ C M r_c ρ cg Cg Mg Kg δ ρA CA : ℝ) (p : E3)
-    (e : OpenPartialHomeomorph E3 E3) (g : Form3D) (χ : ℝ → ℝ) (S : ℝ)
-    (L : ℝ → E3 → Dir → (E3 × E3) →L[ℝ] E3) (ψ : E3 × E3 → E3) (J : E3 × E3 → ℝ) (ρ₁ CJ : ℝ)
-    (A : Bool → Fin 3 → Fin 3 → E3 × E3 → ℝ),
-    CapSetting G r₀ R' c₀ C M r_c p e g ρ cg Cg Mg Kg → 0 < δ → δ ≤ r_c - r₀ → SlopeCut χ S →
-    (∃ B, ∀ h x w, ‖L h x w‖ ≤ B) →
-    (∀ h x w, L h x w ≠ 0 → metricWeight g χ (e p) 1 h x w ≠ 0) →
+    (e : OpenPartialHomeomorph E3 E3) (g : Form3D)
+    (L : (ℝ → ℝ) → ℝ → E3 → Dir → (E3 × E3) →L[ℝ] E3) (ψ : E3 × E3 → E3) (J : E3 × E3 → ℝ)
+    (ρ₁ CJ : ℝ) (A : Bool → Fin 3 → Fin 3 → E3 × E3 → ℝ),
+    CapSetting G r₀ R' c₀ C M r_c p e g ρ cg Cg Mg Kg → 0 < δ → δ ≤ r_c - r₀ →
+    (∀ χ S, SlopeCut χ S → ∃ B, ∀ h x w, ‖L χ h x w‖ ≤ B) →
+    (∀ χ h x w, L χ h x w ≠ 0 → metricWeight g χ (e p) 1 h x w ≠ 0) →
     0 < ρ₁ → 0 ≤ CJ → SmallInvExp (e p) ψ → AmpBounds (e p) ρ₁ CJ 1 J →
     0 < ρA → 0 ≤ CA → (∀ b i j, AmpBounds (e p) ρA CA (if i = j then 1 else 0) (A b i j)) →
-    (∀ η, 0 < η → η < ρ / 2 → lensCap (e p) 1 ρ η ⊆ ball (e p) ρ₁ →
-      HybridKernelForm G (metricDeriv G) DΦ₂ (r_c - δ) R' e g (e p) ρ η χ L ψ J A) →
+    (∀ (χ : ℝ → ℝ) (S : ℝ), SlopeCut χ S → ∀ η, 0 < η → η < ρ / 2 →
+      lensCap (e p) 1 ρ η ⊆ ball (e p) ρ₁ →
+      HybridKernelForm G (metricDeriv G) DΦ₂ (r_c - δ) R' e g (e p) ρ η χ (L χ) ψ J A) →
     ∃ η₀ > 0, ∀ η ∈ Ioo 0 η₀, HybridCoercivity G (metricDeriv G) DΦ₂ (r_c - δ) R' e g (e p) ρ η
 
 /-- `V5`: the transfer. The hybrid estimate on a chart cap whose global preimage lies at least
