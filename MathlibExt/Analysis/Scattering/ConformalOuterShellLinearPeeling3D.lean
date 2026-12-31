@@ -245,6 +245,8 @@ structure ConformalChordFlow (g₁ g₂ : Form3D) (Dg₁ Dg₂ : E3 → E3 → E
       (ContinuousLinearMap.snd ℝ (E3 × E3) ℝ).smulRight (geoField a₂ (Φ₂ p τ))) (p, τ)
   transport : ∀ p, ∀ τ > 0, DΦ₂ p τ (geoField a₂ p) = geoField a₂ (Φ₂ p τ)
   init : ∀ p, Φ₂ p 0 = p
+  /-- The flow derivative is the identity at time `0`. -/
+  D_zero : ∀ p, DΦ₂ p 0 = ContinuousLinearMap.id ℝ (E3 × E3)
   /-- Forward semigroup (flow) property. -/
   semigroup : ∀ p, ∀ s ≥ 0, ∀ τ ≥ 0, Φ₂ (Φ₂ p s) τ = Φ₂ p (s + τ)
   traj : ∀ (η η' η'' : ℝ → E3) (T : ℝ), IsUnitShellGeodesic3D g₂ Dg₂ η η' η'' r₀ R T →
@@ -511,6 +513,7 @@ def euclidChordFlow (r₀ R : ℝ) :
     ext q <;> simp [geoField]
   transport := fun p τ _ => by simp [geoField]
   init := fun p => by simp
+  D_zero := fun p => by ext q <;> simp
   semigroup := fun p s _ τ _ => by simp [add_smul, add_assoc]
   traj := fun η η' η'' T hη s hs => by
     have := euclid_geodesic_affine hη (s - T) (shift_mapsTo hs)
