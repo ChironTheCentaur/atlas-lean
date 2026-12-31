@@ -5,7 +5,7 @@ Authors: ATLAS Formalization Project
 -/
 module
 
-public import MathlibExt.Analysis.Scattering.UniformLayerStep3D
+public import MathlibExt.Analysis.Scattering.TauChartFamily3D
 public import MathlibExt.Analysis.Scattering.LocalInjectivity3D
 
 /-!
@@ -46,22 +46,24 @@ noncomputable section
 
 namespace MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D
 
-open Set MathlibExt.Analysis.Scattering.TensorLayerStripping3D
+open Set MeasureTheory MathlibExt.Analysis.Scattering.TensorLayerStripping3D
 
 section Inputs
 
-variable {X V W P ι : Type*} [AddCommGroup V] [AddCommGroup W]
+variable {X V W P ι B : Type*} [TopologicalSpace B] [MeasurableSpace X] [AddCommGroup V]
+  [AddCommGroup W]
 
 /-- **The open inputs of the end theorem.** `Kof m` is the 5d chart class attached to the margin
 vector `m` of rung 6a; `Bx m` and `Nt m` are the box-norm system and the normal operator family
-that every 5d hypothesis of that class speaks of. `xt`, `ds`, `bdry`, `f`, `null`, `Col`, `marg`,
-`q` are rung 6a/6b's data on the layer range `[τ₀, τ₁]`. Every field is open (owner in
-`STATUS_END.md`). -/
+that every 5d hypothesis of that class speaks of. `μ`, `xt`, `ds`, `bdry`, `f`, `nullF`, `Col`,
+`marg`, `q`, `S` are the data of the a.e. layer stripping (`TauChartFamily3D`): charts indexed by
+(level, base point) in the compact `S`. Every field is open (owner in `STATUS_END.md`). -/
 structure TensorRigidityInputs (Kof : (ι → ℝ) → LocalInjectivity3D.ChartClass)
     (Bx : ∀ m, LocalInjectivity3D.BoxSystem (Kof m))
-    (Nt : ∀ m, LocalInjectivity3D.NormalOps (Kof m))
+    (Nt : ∀ m, LocalInjectivity3D.NormalOps (Kof m)) (μ : Measure X)
     (xt : X → ℝ) (ds : (X → V) → X → W) (bdry : (X → V) → Prop) (f : X → W)
-    (null : ℝ → Prop) (Col : ℝ → Set X) (τ₀ τ₁ : ℝ) (marg : P → ι → ℝ) (q : ℝ → P) : Prop where
+    (nullF : (X → W) → ℝ → Prop) (Col : ℝ → Set X) (τ₀ τ₁ : ℝ) (marg : P → ι → ℝ)
+    (q : ℝ × B → P) (S : Set (ℝ × B)) (adm : (X → V) → Prop) : Prop where
   /-- Hodge rung (H-zero): owner "Prove frozen Hodge split". -/
   hZero : ∀ m : ι → ℝ, (∀ i, 0 < m i) → LocalInjectivity3D.HZero (Kof m) (Bx m)
   /-- `(★sol′)` for the true `N`: owner "Assemble solenoidal bound" (4f-D, #1713). -/
@@ -69,9 +71,10 @@ structure TensorRigidityInputs (Kof : (ι → ℝ) → LocalInjectivity3D.ChartC
   /-- 4f-U operator instantiation: owner "Assemble solenoidal bound". -/
   normalUpper : ∀ m : ι → ℝ, (∀ i, 0 < m i) →
     LocalInjectivity3D.NormalUpperBound (Kof m) (Bx m) (Nt m)
-  /-- 3d (#1712), with `δ₀ ≤ 1/(136R)`: owner "Prove local injectivity" (instantiation). -/
+  /-- 3d (#1712) on the class, with `δ₀ ≤ 1/(136R)`: owner "Prove local injectivity". -/
   closedRange : ∀ m : ι → ℝ, (∀ i, 0 < m i) → LocalInjectivity3D.ClosedRangePot (Kof m)
-  /-- B1, N's kernel by main's change of variables: owner "Prove kernel L2 to H1 bounds" (A2). -/
+  /-- B1, N's kernel by main's change of variables (#1717): owner "Prove kernel L2 to H1
+  bounds" (A2). -/
   kernelCoV : ∀ m : ι → ℝ, (∀ i, 0 < m i) → LocalInjectivity3D.NormalKernelCoV (Kof m) (Nt m)
   /-- Rung 5d's theorem: owner "Prove local injectivity" (#1716). -/
   localInjectivity : ∀ m : ι → ℝ, (∀ i, 0 < m i) →
@@ -81,62 +84,75 @@ structure TensorRigidityInputs (Kof : (ι → ℝ) → LocalInjectivity3D.ChartC
     LocalInjectivity3D.ClosedRangePot (Kof m) →
     LocalInjectivity3D.NormalKernelCoV (Kof m) (Nt m) →
     LocalInjectivity3D.LocalInjectivity (Kof m)
-  /-- Rung 6a part 1 (τ-family, caps, `GlueCaps`, cutoff, a.e.): owner "Prove uniform layer
-  step". From local injectivity on one cap of the class to rung 6a's `LocalInj` on every `Ω_τ`
-  whose chart lies in the margin class `m`, with one layer depth for each cap depth. -/
-  capsToLayer : ∀ m : ι → ℝ, (∀ i, 0 < m i) → LocalInjectivity3D.LocalInjectivity (Kof m) →
+  /-- The cap wrapper: owner "Wire tensor rigidity end theorem" (this thread). 5d on each of
+  finitely many caps of the level set `σ`, glued (`GlueCapsWeak3D`) into `LocalInjAE` on the
+  layer, for every level all of whose charts lie in the margin class `m`. -/
+  capWrapper : ∀ m : ι → ℝ, (∀ i, 0 < m i) → LocalInjectivity3D.LocalInjectivity (Kof m) →
     ∃ η₀ : ℝ, 0 < η₀ ∧ ∀ η : ℝ, 0 < η → η ≤ η₀ → ∃ c : ℝ, 0 < c ∧
-      ∀ τ, q τ ∈ UniformLayerStep3D.ChartClass marg m →
-        UniformLayerStep3D.LocalInj xt ds bdry f null Col τ c
-  /-- The chart margins of `Ω_τ` are continuous on `[τ₀, τ₁]`: owner "Prove uniform layer step"
-  (TauChartFamily3D). -/
-  tauCont : ∀ i, ContinuousOn (fun τ => marg (q τ) i) (Icc τ₀ τ₁)
-  /-- The chart margins of `Ω_τ` are positive on `[τ₀, τ₁]` (strict convexity of the level
-  sets): owner "Prove uniform layer step". -/
-  tauPos : ∀ τ ∈ Icc τ₀ τ₁, ∀ i, 0 < marg (q τ) i
-  /-- Unique continuation on each `Ω_τ` from the collar (UCOnTau): owner "Prove uniform layer
-  step". -/
-  ucOnTau : ∀ τ, τ₀ < τ → τ ≤ τ₁ → UniformLayerStep3D.UCOn xt ds Col τ
+      ∀ σ, (∀ p, (σ, p) ∈ S → q (σ, p) ∈ UniformLayerStep3D.ChartClass marg m) →
+        TauChartFamily3D.LocalInjAE μ xt ds bdry nullF Col σ c
+  /-- `S` is compact: owner "Prove uniform layer step". -/
+  compactS : IsCompact S
+  /-- The chart margins are continuous on `S`: owner "Prove uniform layer step". -/
+  tauCont : ∀ i, ContinuousOn (fun x => marg (q x) i) S
+  /-- The chart margins are positive on `S` (strict convexity of the level sets): owner
+  "Prove uniform layer step". -/
+  tauPos : ∀ x ∈ S, ∀ i, 0 < marg (q x) i
+  /-- The cutoff `χ v` of a potential (weak product rule): owner "Prove uniform layer step". -/
+  cutoff : ∀ ε > 0, ∀ τ, τ₀ < τ → τ ≤ τ₁ → ∀ v, TauChartFamily3D.IsPotAE μ xt ds bdry f τ v →
+    TauChartFamily3D.CutoffAt μ xt ds bdry τ ε v
+  /-- The collar of a level lies in its layer: owner "Prove uniform layer step". -/
+  colSub : ∀ σ, Col σ ⊆ Omega xt σ
+  /-- Unique continuation on each `Ω_τ` from the collar (`UCOnTau3D`): owner "Prove uniform
+  layer step". -/
+  ucOnTau : ∀ τ σ, τ < σ → TauChartFamily3D.UCOnAE μ xt ds adm τ (Col σ)
+  /-- Differences of boundary-condition fields are admissible for unique continuation: owner
+  "Prove uniform layer step". -/
+  admSub : ∀ u w, bdry u → bdry w → adm (u - w)
 
 end Inputs
 
 section EndTheorem
 
-variable {X V W P ι : Type*} [AddCommGroup V] [AddCommGroup W] [Finite ι]
+variable {X V W P ι B : Type*} [TopologicalSpace B] [MeasurableSpace X] [AddCommGroup V]
+  [AddCommGroup W] [Finite ι]
 
-omit [AddCommGroup W] [Finite ι] in
+omit [AddCommGroup V] [AddCommGroup W] [Finite ι] in
 /-- The empty top layer: when `Ω_{τ₁} = ∅`, `0` is a potential there. -/
-theorem isPot_zero_of_empty {xt : X → ℝ} {ds : (X → V) → X → W} {bdry : (X → V) → Prop}
-    {f : X → W} {τ₁ : ℝ} (htop : Omega xt τ₁ = ∅) (h0 : bdry 0) :
-    IsPot xt ds bdry f τ₁ 0 :=
-  ⟨fun p hp => by rw [htop] at hp; exact absurd hp (notMem_empty p), h0⟩
+theorem isPotAE_zero_of_empty [Zero V] {μ : Measure X} {xt : X → ℝ} {ds : (X → V) → X → W}
+    {bdry : (X → V) → Prop} {f : X → W} {τ₁ : ℝ} (htop : Omega xt τ₁ = ∅) (h0 : bdry 0) :
+    TauChartFamily3D.IsPotAE μ xt ds bdry f τ₁ 0 :=
+  ⟨Filter.Eventually.of_forall fun p hp => by rw [htop] at hp; exact absurd hp (notMem_empty p),
+    h0⟩
 
-/-- **The end theorem (skeleton).** From the open inputs: if `d^s` is additive, the boundary
-condition is closed under addition and holds for `0`, the top layer `Ω_{τ₁}` is empty, and the
-transform vanishes on every layer below `τ₁`, then `f = d^s w` on `Ω_{τ₀}` with `w` meeting the
-boundary condition. -/
+/-- **The end theorem (skeleton).** From the open inputs: if `d^s` is additive a.e., the
+boundary condition is closed under addition and holds for `0`, the transform data `nullF` is
+stable under subtracting potentials, the top layer `Ω_{τ₁}` is empty, and the transform vanishes
+on every layer below `τ₁`, then `f = d^s w` a.e. on `Ω_{τ₀}` with `w` meeting the boundary
+condition. -/
 theorem global_tensor_rigidity {Kof : (ι → ℝ) → LocalInjectivity3D.ChartClass}
     {Bx : ∀ m, LocalInjectivity3D.BoxSystem (Kof m)}
-    {Nt : ∀ m, LocalInjectivity3D.NormalOps (Kof m)}
+    {Nt : ∀ m, LocalInjectivity3D.NormalOps (Kof m)} {μ : Measure X}
     {xt : X → ℝ} {ds : (X → V) → X → W} {bdry : (X → V) → Prop} {f : X → W}
-    {null : ℝ → Prop} {Col : ℝ → Set X} {τ₀ τ₁ : ℝ} {marg : P → ι → ℝ} {q : ℝ → P}
-    (I : TensorRigidityInputs Kof Bx Nt xt ds bdry f null Col τ₀ τ₁ marg q)
-    (hds : ∀ u w, ds (u + w) = ds u + ds w) (hbdry : ∀ u w, bdry u → bdry w → bdry (u + w))
-    (h0 : bdry 0) (htop : Omega xt τ₁ = ∅) (hnull : ∀ σ, σ ≤ τ₁ → null σ) :
-    ∃ w, bdry w ∧ ∀ p ∈ Omega xt τ₀, f p = ds w p := by
-  -- rung 6a: one margin class for the whole compact layer range
-  obtain ⟨m, hm, hK⟩ := UniformLayerStep3D.exists_uniform_class isCompact_Icc I.tauCont I.tauPos
-  -- rung 5d on that class, from its five named hypotheses
-  have hLI := I.localInjectivity m hm (I.hZero m hm) (I.starSol m hm) (I.normalUpper m hm)
-    (I.closedRange m hm) (I.kernelCoV m hm)
-  -- rung 6a part 1: from one cap to the layer, one depth `c` for the cap depth `η₀ / 2`
-  obtain ⟨η₀, hη₀, hη⟩ := I.capsToLayer m hm hLI
-  obtain ⟨c, hc, hstep⟩ := hη (η₀ / 2) (by linarith) (by linarith)
-  have hLS : LocalStep xt ds bdry f null c τ₀ τ₁ :=
-    UniformLayerStep3D.localStep_of_localInj hds hbdry hc
-      (fun τ h0 h1 => hstep τ (hK τ ⟨h0.le, h1⟩)) I.ucOnTau
-  -- rung 6b: strip from the empty top layer down to `τ₀`
-  obtain ⟨v, hv, -⟩ := layer_stripping hLS (fun σ _ h => hnull σ h) (isPot_zero_of_empty htop h0)
+    {nullF : (X → W) → ℝ → Prop} {Col : ℝ → Set X} {τ₀ τ₁ : ℝ} {marg : P → ι → ℝ}
+    {q : ℝ × B → P} {S : Set (ℝ × B)} {adm : (X → V) → Prop}
+    (I : TensorRigidityInputs Kof Bx Nt μ xt ds bdry f nullF Col τ₀ τ₁ marg q S adm)
+    (hds : ∀ u w, ds (u + w) =ᵐ[μ] ds u + ds w) (hbdry : ∀ u w, bdry u → bdry w → bdry (u + w))
+    (hnullF : ∀ u σ, bdry u → nullF f σ → nullF (f - ds u) σ)
+    (h0 : bdry 0) (htop : Omega xt τ₁ = ∅) (hnull : ∀ σ, σ ≤ τ₁ → nullF f σ) :
+    ∃ w, bdry w ∧ ∀ᵐ p ∂μ, p ∈ Omega xt τ₀ → f p = ds w p := by
+  -- rung 5d on every class, from its five named hypotheses; then the cap wrapper
+  have hquant : TauChartFamily3D.QuantLocalInjIdx marg q S
+      fun _ σ c => TauChartFamily3D.LocalInjAE μ xt ds bdry nullF Col σ c := by
+    intro m hm
+    have hLI := I.localInjectivity m hm (I.hZero m hm) (I.starSol m hm) (I.normalUpper m hm)
+      (I.closedRange m hm) (I.kernelCoV m hm)
+    obtain ⟨η₀, hη₀, hη⟩ := I.capWrapper m hm hLI
+    exact ⟨η₀, hη₀, fun η h1 h2 => hη η h1 h2⟩
+  -- rungs 6a + 6b, a.e.: one class on `S`, the uniform step, strip from the empty top layer
+  obtain ⟨v, hv, -⟩ := TauChartFamily3D.uniform_layer_stripping_ae (μ := μ) I.compactS hds hbdry
+    hnullF I.tauCont I.tauPos hquant I.cutoff I.colSub I.admSub I.ucOnTau hnull
+    (isPotAE_zero_of_empty htop h0)
   exact ⟨v, hv.2, hv.1⟩
 
 end EndTheorem
