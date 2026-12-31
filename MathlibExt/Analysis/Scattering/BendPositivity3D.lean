@@ -376,6 +376,82 @@ theorem bend_ge (hs : 0 < s₀ r d η) (hG : MathlibExt.Analysis.Scattering.Thin
   have := mul_le_mul_of_nonneg_left hM (sq_nonneg ‖v‖)
   linarith
 
+/-- One coordinate of `DΨ`: for `i = 1, 2`, `ρ u_i = S (a_i − w_i a₀)` with `a = O⁻¹ DΨ u`,
+`S = √(1 + w₁² + w₂²)` (differentiate `q_i(Ψ w) = w_i q₀(Ψ w)`, `q = O⁻¹(· + d x₀)`). -/
+lemma fderiv_Ψ_coord (hs : 0 < s₀ r d η) (w u : E3) {i : Fin 3} (hi : i ≠ 0) :
+    u i * ρc r d η w = √(1 + w 1 ^ 2 + w 2 ^ 2) *
+      ((O.symm (fderiv ℝ (Ψ O r d η) w u)) i -
+        w i * (O.symm (fderiv ℝ (Ψ O r d η) w u)) 0) := by
+  set S := √(1 + w 1 ^ 2 + w 2 ^ 2)
+  have hS : 0 < S := MathlibExt.Analysis.Scattering.PolarCapScatChart3D.sqrt_one_add_pos w
+  set F : E3 → E3 := fun w' => O.symm (Ψ O r d η w' + d • x₀ O r)
+  have hF : ∀ w', F w' = ρc r d η w' •
+      MathlibExt.Analysis.Scattering.PolarCapScatChart3D.uhat w' := fun w' => by
+    simp only [F]
+    rw [MathlibExt.Analysis.Scattering.PolarCapScatChart3D.Ψ_add, map_smul,
+      LinearIsometryEquiv.symm_apply_apply]
+  have hid : (fun w' => F w' i) = fun w' => w' i * F w' 0 := by
+    funext w'
+    rw [hF]
+    fin_cases i
+    · exact absurd rfl hi
+    all_goals simp [MathlibExt.Analysis.Scattering.PolarCapScatChart3D.uhat_apply]; ring
+  set Lq : E3 →L[ℝ] E3 := (O.symm.toContinuousLinearEquiv : E3 →L[ℝ] E3)
+  have hΨ : HasFDerivAt (Ψ O r d η) (fderiv ℝ (Ψ O r d η) w) w :=
+    ((MathlibExt.Analysis.Scattering.PolarCapScatChart3D.contDiff_Ψ (n := 1)).differentiable
+      one_ne_zero w).hasFDerivAt
+  have hFd : HasFDerivAt F (Lq.comp (fderiv ℝ (Ψ O r d η) w)) w := by
+    have := Lq.hasFDerivAt.comp w (hΨ.add_const (d • x₀ O r))
+    exact this
+  have hFk : ∀ k : Fin 3, HasFDerivAt (fun w' => F w' k)
+      ((EuclideanSpace.proj (𝕜 := ℝ) k).comp (Lq.comp (fderiv ℝ (Ψ O r d η) w))) w :=
+    fun k => (EuclideanSpace.proj (𝕜 := ℝ) k).hasFDerivAt.comp w hFd
+  have hR := ((EuclideanSpace.proj (𝕜 := ℝ) i).hasFDerivAt (x := w)).mul (hFk 0)
+  have hR' : HasFDerivAt (fun w' => F w' i) ((EuclideanSpace.proj (𝕜 := ℝ) i w) •
+      (EuclideanSpace.proj (𝕜 := ℝ) 0).comp (Lq.comp (fderiv ℝ (Ψ O r d η) w)) +
+      F w 0 • EuclideanSpace.proj (𝕜 := ℝ) i) w := by
+    rw [hid]; exact hR
+  have hu := (hFk i).unique hR'
+  have hval := congrArg (fun L : E3 →L[ℝ] ℝ => L u) hu
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.add_apply,
+    ContinuousLinearMap.smul_apply, smul_eq_mul, Lq,
+    ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv] at hval
+  have hF0 : F w 0 = ρc r d η w * S⁻¹ := by
+    rw [hF]; simp [MathlibExt.Analysis.Scattering.PolarCapScatChart3D.uhat_apply, S]
+  have hval' : (O.symm (fderiv ℝ (Ψ O r d η) w u)) i =
+      w i * (O.symm (fderiv ℝ (Ψ O r d η) w u)) 0 + F w 0 * u i := by
+    simpa using hval
+  rw [hF0] at hval'
+  rw [hval']
+  field_simp
+  ring
+
+/-- **`DΨ` on tangential vectors**: `ρ² |u|² ≤ (1 + |y|²)² ‖DΨ_w u‖²` for `u = u₁ e₁ + u₂ e₂`. At
+`y = 0` this is `‖DΨ u‖ ≥ ρ |u|`; on the cap `|y|² = O(η)` (REVIEW_POSITIVITY addition). -/
+theorem norm_fderiv_Ψ_tan_ge (hs : 0 < s₀ r d η) (w u : E3) :
+    ρc r d η w ^ 2 * (u 1 ^ 2 + u 2 ^ 2) ≤
+      (1 + w 1 ^ 2 + w 2 ^ 2) ^ 2 * ‖fderiv ℝ (Ψ O r d η) w u‖ ^ 2 := by
+  set S := √(1 + w 1 ^ 2 + w 2 ^ 2)
+  set a := O.symm (fderiv ℝ (Ψ O r d η) w u)
+  have hS2 : S ^ 2 = 1 + w 1 ^ 2 + w 2 ^ 2 := Real.sq_sqrt (by positivity)
+  have h1 := fderiv_Ψ_coord (O := O) hs w u (i := 1) (by decide)
+  have h2 := fderiv_Ψ_coord (O := O) hs w u (i := 2) (by decide)
+  have ha : ‖fderiv ℝ (Ψ O r d η) w u‖ ^ 2 = a 0 ^ 2 + a 1 ^ 2 + a 2 ^ 2 := by
+    rw [← O.symm.norm_map, EuclideanSpace.norm_sq_eq, Fin.sum_univ_three]
+    simp [a]
+  rw [ha]
+  have e1 : (u 1 * ρc r d η w) ^ 2 + (u 2 * ρc r d η w) ^ 2 =
+      S ^ 2 * ((a 1 - w 1 * a 0) ^ 2 + (a 2 - w 2 * a 0) ^ 2) := by
+    rw [h1, h2]; ring
+  have hCS : (a 1 - w 1 * a 0) ^ 2 + (a 2 - w 2 * a 0) ^ 2 ≤
+      (1 + w 1 ^ 2 + w 2 ^ 2) * (a 0 ^ 2 + a 1 ^ 2 + a 2 ^ 2) := by
+    nlinarith [sq_nonneg (a 0 + w 1 * a 1 + w 2 * a 2), sq_nonneg (w 1 * a 2 - w 2 * a 1)]
+  have : ρc r d η w ^ 2 * (u 1 ^ 2 + u 2 ^ 2) =
+      S ^ 2 * ((a 1 - w 1 * a 0) ^ 2 + (a 2 - w 2 * a 0) ^ 2) := by rw [← e1]; ring
+  rw [this, hS2]
+  have hY : 0 ≤ 1 + w 1 ^ 2 + w 2 ^ 2 := by positivity
+  nlinarith [mul_le_mul_of_nonneg_left hCS hY]
+
 end Chart
 
 end MathlibExt.Analysis.Scattering.BendPositivity3D
