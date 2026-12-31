@@ -175,4 +175,177 @@ theorem integral_kernel_image (hs : MeasurableSet s)
   simp only [Complex.real_smul]
   ring
 
+/-! ## The box chart change `X_lin ↦ X − X_j = −X_lin / (1 + x_j X_lin)` -/
+
+/-- The normal coordinate change from the linearised chart to the `1/x` chart. -/
+def gJ (xj t : ℝ) : ℝ := -t / (1 + xj * t)
+
+/-- Its derivative `−1/(1 + x_j t)²`. -/
+def gJd (xj t : ℝ) : ℝ := -1 / (1 + xj * t) ^ 2
+
+/-- Box `j`'s chart change `Ψ_j : (X_lin, Y) ↦ (−X_lin/(1 + x_j X_lin), Y)` (`Y` is the same in
+both charts). -/
+def psiJ (xj : ℝ) (Z : E3) : E3 := Z + (gJ xj (Z 0) - Z 0) • eDir 0
+
+/-- `DΨ_j = diag(−1/(1 + x_j X_lin)², 1, 1)`. -/
+def psiD (xj : ℝ) (Z : E3) : E3 →L[ℝ] E3 :=
+  ContinuousLinearMap.id ℝ E3 +
+    ((gJd xj (Z 0) - 1) • (EuclideanSpace.proj (0 : Fin 3) : E3 →L[ℝ] ℝ)).smulRight (eDir 0)
+
+theorem hasDerivAt_gJ {xj t : ℝ} (ht : 1 + xj * t ≠ 0) : HasDerivAt (gJ xj) (gJd xj t) t := by
+  have h := ((hasDerivAt_id t).neg).div (((hasDerivAt_id t).const_mul xj).const_add 1) ht
+  refine h.congr_deriv ?_
+  simp only [gJd, id, mul_one, Pi.neg_apply]
+  field_simp
+  ring
+
+theorem psiJ_apply_zero (xj : ℝ) (Z : E3) : psiJ xj Z 0 = gJ xj (Z 0) := by
+  simp [psiJ, eDir]
+
+theorem psiJ_apply_ne {xj : ℝ} (Z : E3) {k : Fin 3} (hk : k ≠ 0) : psiJ xj Z k = Z k := by
+  simp [psiJ, eDir, hk]
+
+theorem hasFDerivAt_psiJ {xj : ℝ} {Z : E3} (hZ : 1 + xj * Z 0 ≠ 0) :
+    HasFDerivAt (psiJ xj) (psiD xj Z) Z := by
+  have hp : HasFDerivAt (fun Z : E3 => Z 0) (EuclideanSpace.proj (0 : Fin 3) : E3 →L[ℝ] ℝ) Z :=
+    (EuclideanSpace.proj (0 : Fin 3) : E3 →L[ℝ] ℝ).hasFDerivAt
+  have hc : HasFDerivAt (fun Z : E3 => gJ xj (Z 0) - Z 0)
+      ((gJd xj (Z 0) - 1) • (EuclideanSpace.proj (0 : Fin 3) : E3 →L[ℝ] ℝ)) Z :=
+    have hh : HasDerivAt (fun t => gJ xj t - t) (gJd xj (Z 0) - 1) (Z 0) :=
+      (hasDerivAt_gJ hZ).sub (hasDerivAt_id' _)
+    HasDerivAt.comp_hasFDerivAt (h₂ := fun t => gJ xj t - t) (f := fun Z : E3 => Z 0) Z hh hp
+  exact (hasFDerivAt_id Z).add (hc.smul_const (eDir 0))
+
+theorem psiD_eDir_zero (xj : ℝ) (Z : E3) : psiD xj Z (eDir 0) = gJd xj (Z 0) • eDir 0 := by
+  simp only [psiD, add_apply, ContinuousLinearMap.id_apply,
+    ContinuousLinearMap.smulRight_apply, smul_apply]
+  simp [eDir]
+  module
+
+theorem psiD_eDir_ne (xj : ℝ) (Z : E3) {k : Fin 3} (hk : k ≠ 0) : psiD xj Z (eDir k) = eDir k := by
+  simp [psiD, eDir, hk]
+
+theorem det_psiD (xj : ℝ) (Z : E3) : (psiD xj Z).det = gJd xj (Z 0) := by
+  rw [ContinuousLinearMap.det, ← LinearMap.det_toMatrix (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis,
+    Matrix.det_fin_three]
+  simp only [LinearMap.toMatrix_apply, OrthonormalBasis.coe_toBasis,
+    EuclideanSpace.basisFun_apply, ContinuousLinearMap.coe_coe]
+  have h0 := psiD_eDir_zero xj Z
+  have h1 := psiD_eDir_ne xj Z (k := 1) (by decide)
+  have h2 := psiD_eDir_ne xj Z (k := 2) (by decide)
+  simp only [eDir] at h0 h1 h2
+  rw [h0, h1, h2]
+  simp
+
+/-- `Ψ_j` is an involution: `X ↦ −X/(1 + x_j X)` is its own inverse (so the reverse chart change
+is `Ψ_j` again, and every statement here applies in both directions). -/
+theorem gJ_gJ {xj t : ℝ} (ht : 1 + xj * t ≠ 0) : gJ xj (gJ xj t) = t := by
+  have h1 : 1 + xj * gJ xj t = 1 / (1 + xj * t) := by
+    unfold gJ; field_simp; ring
+  have ht' : 1 + t * xj ≠ 0 := by rwa [mul_comm]
+  rw [gJ, h1]; unfold gJ; field_simp
+
+theorem psiJ_psiJ {xj : ℝ} {Z : E3} (hZ : 1 + xj * Z 0 ≠ 0) : psiJ xj (psiJ xj Z) = Z := by
+  ext k
+  by_cases hk : k = 0
+  · subst hk; rw [psiJ_apply_zero, psiJ_apply_zero, gJ_gJ hZ]
+  · rw [psiJ_apply_ne _ hk, psiJ_apply_ne _ hk]
+
+/-- The cut region of box `j` in the linearised chart: `|x_j X_lin| < δ`. -/
+def cutSet (xj δ : ℝ) : Set E3 := {Z | |xj * Z 0| < δ}
+
+theorem mem_cutSet {xj δ : ℝ} {Z : E3} : Z ∈ cutSet xj δ ↔ |xj * Z 0| < δ := Iff.rfl
+
+theorem isOpen_cutSet (xj δ : ℝ) : IsOpen (cutSet xj δ) :=
+  isOpen_lt ((continuous_const.mul (EuclideanSpace.proj (0 : Fin 3)).continuous).abs)
+    continuous_const
+
+theorem one_add_ne_zero_of_cut {xj δ : ℝ} (hδ : δ ≤ 1 / 2) {Z : E3} (hZ : Z ∈ cutSet xj δ) :
+    1 + xj * Z 0 ≠ 0 := by
+  have := (abs_lt.1 (mem_cutSet.1 hZ)).1; intro h; linarith
+
+theorem injOn_psiJ {xj δ : ℝ} (hδ : δ ≤ 1 / 2) : InjOn (psiJ xj) (cutSet xj δ) := by
+  intro Z hZ Z' hZ' h
+  rw [← psiJ_psiJ (one_add_ne_zero_of_cut hδ hZ), h, psiJ_psiJ (one_add_ne_zero_of_cut hδ hZ')]
+
+/-- Size of `DΨ_j` on the cut: for `|x_j t| < δ ≤ 1/2`, `|g′ + 1| ≤ 10δ` and
+`1/(1+δ)² ≤ |g′| ≤ 1/(1−δ)²`. -/
+theorem gJd_bounds {xj δ t : ℝ} (hδ : δ ≤ 1 / 2) (ht : |xj * t| < δ) :
+    |gJd xj t + 1| ≤ 10 * δ ∧ 1 / (1 + δ) ^ 2 ≤ |gJd xj t| ∧ |gJd xj t| ≤ 1 / (1 - δ) ^ 2 := by
+  obtain ⟨h1, h2⟩ := abs_lt.1 ht
+  set a := 1 + xj * t with ha
+  have ha0 : 0 < a := by linarith
+  have hlo : 1 - δ < a := by linarith
+  have hhi : a < 1 + δ := by linarith
+  have hδ0 : 0 < δ := lt_of_le_of_lt (abs_nonneg _) ht
+  have hg : gJd xj t = -1 / a ^ 2 := rfl
+  have habs : |gJd xj t| = 1 / a ^ 2 := by
+    rw [hg, neg_div, abs_neg, abs_of_pos (by positivity)]
+  refine ⟨?_, ?_, ?_⟩
+  · rw [hg, show -1 / a ^ 2 + 1 = (a ^ 2 - 1) / a ^ 2 by field_simp; ring, abs_div,
+      abs_of_pos (by positivity : 0 < a ^ 2), div_le_iff₀ (by positivity)]
+    have hq : |a ^ 2 - 1| ≤ 5 / 2 * δ := by
+      rw [abs_le]; constructor <;> nlinarith
+    have ha2 : 1 / 4 ≤ a ^ 2 := by nlinarith
+    nlinarith
+  · rw [habs]; exact one_div_le_one_div_of_le (by positivity) (by nlinarith)
+  · rw [habs]; exact one_div_le_one_div_of_le (by nlinarith) (by nlinarith)
+
+/-- **(i) for box `j`'s chart, `H¹`**: on any open `s` inside the cut `|x_j X_lin| < δ ≤ 1/2`,
+`∫_s h1Dens(v ∘ Ψ_j) ≤ (1 + 20δ)²(1 + δ)² ∫_{Ψ_j(s)} h1Dens(v)`. With `δ = C τ x_j R` this is the
+`1 + C τ x_j R` of v6 ruling 2 (i); by `psiJ_psiJ` the same lemma gives the other direction. -/
+theorem lintegral_h1Dens_psiJ_le {xj δ : ℝ} (hδ : δ ≤ 1 / 2) {s : Set E3} (hso : IsOpen s)
+    (hsc : s ⊆ cutSet xj δ) {v : E3 → ℂ} (hv : Differentiable ℝ v) {α : ℝ} (hα : 0 ≤ α) :
+    ∫⁻ z in s, ENNReal.ofReal (h1Dens α (v ∘ psiJ xj) z) ≤
+      ENNReal.ofReal ((1 + 20 * δ) ^ 2 * (1 + δ) ^ 2) *
+        ∫⁻ y in psiJ xj '' s, ENNReal.ofReal (h1Dens α v y) := by
+  rcases s.eq_empty_or_nonempty with rfl | ⟨z₀, hz₀⟩
+  · simp
+  have hδ0 : 0 ≤ δ := (abs_nonneg _).trans (mem_cutSet.1 (hsc hz₀)).le
+  have key := lintegral_h1Dens_comp_le (Ψ' := psiD xj) (σ := ![-1, 1, 1]) (ε := 10 * δ)
+    (Jlo := 1 / (1 + δ) ^ 2) hso
+    (fun z hz => hasFDerivAt_psiJ (one_add_ne_zero_of_cut hδ (hsc hz)))
+    ((injOn_psiJ hδ).mono hsc) hv (fun k => by fin_cases k <;> simp) (by positivity)
+    (fun z hz k => by
+      fin_cases k
+      · simp only [Fin.zero_eta, Fin.isValue, psiD_eDir_zero, Matrix.cons_val_zero]
+        rw [← sub_smul, norm_smul, show ‖eDir 0‖ = 1 from norm_eDir 0, mul_one, Real.norm_eq_abs,
+          sub_neg_eq_add]
+        exact (gJd_bounds hδ (mem_cutSet.1 (hsc hz))).1
+      · simp [psiD_eDir_ne xj z (k := 1) (by decide)]; positivity
+      · simp [psiD_eDir_ne xj z (k := 2) (by decide)]; positivity)
+    (by positivity)
+    (fun z hz => by rw [det_psiD]; exact (gJd_bounds hδ (mem_cutSet.1 (hsc hz))).2.1) hα
+  refine key.trans (le_of_eq ?_)
+  congr 2
+  field_simp
+  ring
+
+/-- **(i) for box `j`'s chart, `L²`**: on a measurable `s` inside the cut,
+`(1+δ)⁻² ∫_s |g ∘ Ψ_j|² ≤ ∫_{Ψ_j(s)} |g|² ≤ (1−δ)⁻² ∫_s |g ∘ Ψ_j|²`. -/
+theorem lintegral_sq_psiJ {xj δ : ℝ} (hδ : δ ≤ 1 / 2) {s : Set E3} (hso : IsOpen s)
+    (hsc : s ⊆ cutSet xj δ) (g : E3 → ℂ) :
+    ENNReal.ofReal (1 / (1 + δ) ^ 2) * ∫⁻ z in s, ‖g (psiJ xj z)‖ₑ ^ 2 ≤
+        ∫⁻ y in psiJ xj '' s, ‖g y‖ₑ ^ 2 ∧
+      ∫⁻ y in psiJ xj '' s, ‖g y‖ₑ ^ 2 ≤
+        ENNReal.ofReal (1 / (1 - δ) ^ 2) * ∫⁻ z in s, ‖g (psiJ xj z)‖ₑ ^ 2 := by
+  have hd : ∀ z ∈ s, HasFDerivWithinAt (psiJ xj) (psiD xj z) s z := fun z hz =>
+    (hasFDerivAt_psiJ (one_add_ne_zero_of_cut hδ (hsc hz))).hasFDerivWithinAt
+  have hinj := (injOn_psiJ hδ).mono hsc
+  exact ⟨le_lintegral_sq_image hso.measurableSet hd hinj g fun z hz => by
+      rw [det_psiD]; exact (gJd_bounds hδ (mem_cutSet.1 (hsc hz))).2.1,
+    lintegral_sq_image_le hso.measurableSet hd hinj g fun z hz => by
+      rw [det_psiD]; exact (gJd_bounds hδ (mem_cutSet.1 (hsc hz))).2.2⟩
+
+/-- **(ii) for box `j`'s chart**: an integral operator with any kernel `K`, applied to `h`
+supported in `Ψ_j(s)`, has kernel `K(·, Ψ_j z′) |g′(z′₀)|` on `s`. -/
+theorem integral_kernel_psiJ {xj δ : ℝ} (hδ : δ ≤ 1 / 2) {s : Set E3} (hso : IsOpen s)
+    (hsc : s ⊆ cutSet xj δ) (K : E3 → E3 → ℂ) {h : E3 → ℂ} (hh : ∀ y, y ∉ psiJ xj '' s → h y = 0)
+    (x : E3) :
+    ∫ y, K x y * h y = ∫ z' in s, K x (psiJ xj z') * |gJd xj (z' 0)| * h (psiJ xj z') := by
+  rw [integral_kernel_image hso.measurableSet (fun z hz =>
+      (hasFDerivAt_psiJ (one_add_ne_zero_of_cut hδ (hsc hz))).hasFDerivWithinAt)
+      ((injOn_psiJ hδ).mono hsc) K hh x]
+  simp only [det_psiD]
+
 end MathlibExt.Analysis.Scattering.CutChartCompare3D

@@ -56,7 +56,8 @@ open MathlibExt.Analysis.Scattering.FrameVariationSymbol3D
 open MathlibExt.Analysis.Scattering.FrameVariationKN3D
 open MathlibExt.Analysis.Scattering.FrameVariationLink3D
 open MathlibExt.Analysis.Scattering.FrameVariationSob3D
-open MathlibExt.Analysis.Scattering.ParamSymbolBound3D (paramSet exists_paramSymbolBound convex_paramSet)
+open MathlibExt.Analysis.Scattering.ParamSymbolBound3D
+  (paramSet exists_paramSymbolBound convex_paramSet)
 
 local notation "E3" => EuclideanSpace ℝ (Fin 3)
 
@@ -773,7 +774,8 @@ theorem eFrameSym_symbolScale_paramSet {S : ℝ} (hS : 0 < S) {χ : ℝ → ℝ}
       SymbolScale (eFrameSym S χ φ aZ pZ pj i j) R (xj * R)
         (832 * G * max K 1 ^ 6 * max C₀ 0) := by
   obtain ⟨C₀, hB⟩ := exists_paramSymbolBound (Fhi := Fhi) hS hχ hFlo hκmin hκ
-  exact ⟨C₀, fun {R xj G K} hR hx hxR hG hK {φ aZ pZ pj} i j {V} hVo hBV hφ hφs hφd hQ hQU hQd hQj hQ0 hc hc0 hcd =>
+  exact ⟨C₀, fun {R xj G K} hR hx hxR hG hK {φ aZ pZ pj} i j {V} hVo hBV hφ hφs hφd hQ hQU hQd
+      hQj hQ0 hc hc0 hcd =>
     eFrameSym_symbolScale hS hχ hB (convex_paramSet _ _ _ _)
       (paramSet_subset_frameAdmissible hFlo hκmin) hR hx hxR hG hK i j hVo hBV hφ hφs hφd hQ hQU
       hQd hQj hQ0 hc hc0 hcd⟩
