@@ -20,8 +20,10 @@ field goes through the plan owner. Every field is independent of the height `η`
 * **3. The metric `G`** in Euclidean coordinates, on the collar `Ucol` of the closed chart region
   (`{x > −x_ext}`): `‖G‖_{C⁴} ≤ B` and `G ≥ c_G · I` with `c_G > 0`.
 * **4. g-convexity (critical):** the level sets of the foliation `x̃` are strictly `G`-convex on the
-  collar: `Hess_G x̃ (u, u) ≥ κ_min · G(u, u)` for `u` tangent to the level set (`dx̃ u = 0`),
-  `κ_min > 0`. `Hess_G f (u, v) = D²f(u, v) − df(Γ_G(u, v))` with the coordinate Christoffel
+  collar, in unit-normal form: `Hess_G x̃ (u, u) ≥ κ_min · |dx̃| · G(u, u)` for `u` tangent to the
+  level set (`dx̃ u = 0`), `κ_min > 0`. So that rescaling `x̃` cannot meet it for free
+  (REVIEW_CHART_CLASS K2), `x̃` is normalized: `‖x̃‖_{C²} ≤ B_x` and `|dx̃| ≥ c_x > 0` on the collar
+  (Euclidean norms; comparable to the `G`-norms by fields 3). `Hess_G f (u, v) = D²f(u, v) − df(Γ_G(u, v))` with the coordinate Christoffel
   symbols `chr` of `PolarCapScatChart3D`.
 * **5. Chart margins, `η → 0` limits:** `m₁ ≤ s₀Lim = (1 + d) r − 1`, `m₄ ≤ hcLim =
   ((1 + d) r)² + d² r² − r²`. The RELATIVE `H_az` margin (`≥ 1 + m₂`, F8) and the angular margin
@@ -61,6 +63,8 @@ structure ChartClass where
   cG : ℝ
   xext : ℝ
   κmin : ℝ
+  Bx : ℝ
+  cx : ℝ
   m₁ : ℝ
   m₂ : ℝ
   m₃ : ℝ
@@ -81,6 +85,7 @@ structure ChartClass where
   xext_pos : 0 < xext
   /-- The g-convexity margin (critical). -/
   κmin_pos : 0 < κmin
+  cx_pos : 0 < cx
   m₁_pos : 0 < m₁
   m₂_pos : 0 < m₂
   m₃_pos : 0 < m₃
@@ -116,7 +121,10 @@ structure Mem (O : E3 ≃ₗᵢ[ℝ] E3) (rr d : ℝ) (G : Form3D) (Ucol : Set E
   c4 : ∀ z ∈ Ucol, ∀ m ≤ 4, ‖iteratedFDeriv ℝ m G z‖ ≤ K.B
   coercive : ∀ z ∈ Ucol, ∀ u, K.cG * ‖u‖ ^ 2 ≤ G z u u
   xt_smooth : ContDiffOn ℝ 2 xt Ucol
-  convex : ∀ z ∈ Ucol, ∀ u, fderiv ℝ xt z u = 0 → K.κmin * G z u u ≤ hessG G xt z u u
+  xt_c2 : ∀ z ∈ Ucol, ∀ m ≤ 2, ‖iteratedFDeriv ℝ m xt z‖ ≤ K.Bx
+  xt_grad : ∀ z ∈ Ucol, K.cx ≤ ‖fderiv ℝ xt z‖
+  convex : ∀ z ∈ Ucol, ∀ u, fderiv ℝ xt z u = 0 →
+    K.κmin * ‖fderiv ℝ xt z‖ * G z u u ≤ hessG G xt z u u
   s₀_margin : K.m₁ ≤ s₀Lim rr d
   hc_margin : K.m₄ ≤ hcLim rr d
 
@@ -140,7 +148,8 @@ theorem Mem.pos {O : E3 ≃ₗᵢ[ℝ] E3} {rr d : ℝ} {G : Form3D} {Ucol : Set
 theorem Mem.of_le {K' : ChartClass} {O : E3 ≃ₗᵢ[ℝ] E3} {rr d : ℝ} {G : Form3D} {Ucol : Set E3}
     {xt : E3 → ℝ} (h : K.Mem O rr d G Ucol xt) (hr : Icc K.rlo K.rhi ⊆ Icc K'.rlo K'.rhi)
     (hd : Icc K.dlo K.dhi ⊆ Icc K'.dlo K'.dhi) (hB : K.B ≤ K'.B) (hc : K'.cG ≤ K.cG)
-    (hκ : K'.κmin ≤ K.κmin) (h₁ : K'.m₁ ≤ K.m₁) (h₄ : K'.m₄ ≤ K.m₄) :
+    (hκ : K'.κmin ≤ K.κmin) (hBx : K.Bx ≤ K'.Bx) (hcx : K'.cx ≤ K.cx) (h₁ : K'.m₁ ≤ K.m₁)
+    (h₄ : K'.m₄ ≤ K.m₄) :
     K'.Mem O rr d G Ucol xt where
   rr_mem := hr h.rr_mem
   d_mem := hd h.d_mem
@@ -149,14 +158,23 @@ theorem Mem.of_le {K' : ChartClass} {O : E3 ≃ₗᵢ[ℝ] E3} {rr d : ℝ} {G :
   c4 z hz m hm := (h.c4 z hz m hm).trans hB
   coercive z hz u := le_trans (mul_le_mul_of_nonneg_right hc (by positivity)) (h.coercive z hz u)
   xt_smooth := h.xt_smooth
+  xt_c2 z hz m hm := (h.xt_c2 z hz m hm).trans hBx
+  xt_grad z hz := hcx.trans (h.xt_grad z hz)
   convex z hz u hu := by
     have hG : 0 ≤ G z u u := by
       rcases eq_or_ne u 0 with rfl | hu0
       · simp
       · exact (h.pos hz hu0).le
-    exact le_trans (mul_le_mul_of_nonneg_right hκ hG) (h.convex z hz u hu)
+    exact le_trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hκ (norm_nonneg _)) hG)
+      (h.convex z hz u hu)
   s₀_margin := h₁.trans h.s₀_margin
   hc_margin := h₄.trans h.hc_margin
+
+/-- **Control: a metric degenerate in one direction is in no class.** If `G z u u = 0` for some
+`u ≠ 0` at a collar point, coercivity fails. -/
+theorem not_mem_of_flat {O : E3 ≃ₗᵢ[ℝ] E3} {rr d : ℝ} {G : Form3D} {Ucol : Set E3}
+    {xt : E3 → ℝ} {z : E3} (hz : z ∈ Ucol) {u : E3} (hu : u ≠ 0) (hflat : G z u u = 0) :
+    ¬ K.Mem O rr d G Ucol xt := fun h => (h.pos hz hu).ne' hflat
 
 end ChartClass
 

@@ -78,7 +78,7 @@ theorem HasWeakGradOn.sub' {U : Set E3} {f₁ f₂ : E3 → ℂ} {g₁ g₂ : E3
     integrable_smul_of_tsupport hψ1.continuous hψc hψs (fun x hx => by
       obtain ⟨t, ht, hi'⟩ := hg x hx
       exact ⟨t, ht, (ContinuousLinearMap.apply ℝ ℂ u).integrable_comp hi'⟩)
-  simp_rw [smul_sub, ContinuousLinearMap.sub_apply, smul_sub]
+  simp_rw [smul_sub, sub_apply, smul_sub]
   rw [integral_sub (hI _ hf₁) (hI _ hf₂), integral_sub (hJ _ hg₁) (hJ _ hg₂),
     h₁ ψ hψ hψc hψs u, h₂ ψ hψ hψc hψs u]
   ring
@@ -90,8 +90,8 @@ theorem conjGrad_sub (F : ℝ) (v₁ v₂ : E3 → Vec3C) (D₁ D₂ : Fin 3 →
     (j : Fin 3) (z : E3) :
     conjGrad ch F (v₁ - v₂) (D₁ - D₂) j z = conjGrad ch F v₁ D₁ j z - conjGrad ch F v₂ D₂ j z := by
   ext u
-  simp only [conjGrad, Pi.sub_apply, PiLp.sub_apply, ContinuousLinearMap.add_apply,
-    ContinuousLinearMap.sub_apply, ContinuousLinearMap.smul_apply,
+  simp only [conjGrad, Pi.sub_apply, PiLp.sub_apply, add_apply,
+    sub_apply, smul_apply,
     ContinuousLinearMap.smulRight_apply, smul_sub]
   ring
 
@@ -100,7 +100,7 @@ theorem wdsF_sub (F : ℝ) (v₁ v₂ : E3 → Vec3C) (D₁ D₂ : Fin 3 → E3 
     wdsF ch F (v₁ - v₂) (D₁ - D₂) z = wdsF ch F v₁ D₁ z - wdsF ch F v₂ D₂ z := by
   ext k
   simp only [wdsF, wdsym, toSym6, conjGrad_sub, PiLp.smul_apply, PiLp.sub_apply,
-    ContinuousLinearMap.sub_apply, Pi.sub_apply, smul_eq_mul, smul_sub, Finset.sum_sub_distrib,
+    sub_apply, Pi.sub_apply, smul_eq_mul, smul_sub, Finset.sum_sub_distrib,
     mul_sub]
   ring
 
@@ -137,7 +137,8 @@ def cutGrad (χ : E3 → ℝ) (v : E3 → Vec3C) (Dv : Fin 3 → E3 → E3 →L[
     E3 →L[ℝ] ℂ :=
   χ z • Dv j z + (fderiv ℝ χ z).smulRight (v z j)
 
-/-- **Weak product rule for the cutoff** (component by component, `HasWeakGradOn.smul_contDiffOn`). -/
+/-- **Weak product rule for the cutoff** (component by component,
+`HasWeakGradOn.smul_contDiffOn`). -/
 theorem hasWeakGradOn_cutoff {U : Set E3} (hU : IsOpen U) {χ : E3 → ℝ} (hχ : ContDiffOn ℝ 1 χ U)
     {v : E3 → Vec3C} {Dv : Fin 3 → E3 → E3 →L[ℝ] ℂ}
     (hv : ∀ j, LocallyIntegrableOn (fun z => v z j) U) (hD : ∀ j, LocallyIntegrableOn (Dv j) U)

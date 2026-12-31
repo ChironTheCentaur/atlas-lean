@@ -110,7 +110,7 @@ theorem weakGrad_ae_zero {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] 
   have hg1 : ContDiff ℝ 1 g := hg.of_le (by exact_mod_cast le_top)
   have hI : Integrable fun x => g x • G x := integrable_smul_of_tsupport hg1.continuous hgc hgs hG
   rw [ContinuousLinearMap.integral_apply hI]
-  simp only [ContinuousLinearMap.smul_apply, ContinuousLinearMap.zero_apply]
+  simp only [smul_apply, zero_apply]
   rw [← neg_neg (∫ x, g x • G x u), ← hwG g hg hgc hgs u, neg_eq_zero]
   refine integral_eq_zero_of_ae (hw0.mono fun x hx => ?_)
   by_cases hxU : x ∈ U
@@ -202,7 +202,8 @@ theorem omega_shell {R τ : ℝ} (hτ : 0 ≤ τ) :
 
 theorem isOpen_omega_shell {R τ : ℝ} (hτ : 0 ≤ τ) : IsOpen (Omega (shellXt R) τ) := by
   rw [omega_shell hτ]
-  exact (isOpen_lt continuous_const continuous_norm).inter (isOpen_lt continuous_norm continuous_const)
+  exact (isOpen_lt continuous_const continuous_norm).inter
+    (isOpen_lt continuous_norm continuous_const)
 
 theorem isPreconnected_omega_shell {R τ : ℝ} (hτ : 0 ≤ τ) :
     IsPreconnected (Omega (shellXt R) τ) := by
@@ -363,7 +364,7 @@ def edsE (Γ : E3 → E3 →L[ℝ] E3 →L[ℝ] E3) (w : E3 → EField) : E3 →
 theorem edsE_add (Γ : E3 → E3 →L[ℝ] E3 →L[ℝ] E3) (u w : E3 → EField) :
     edsE Γ (u + w) = edsE Γ u + edsE Γ w := by
   funext z a b
-  simp only [edsE, Pi.add_apply, Prod.fst_add, Prod.snd_add, ContinuousLinearMap.add_apply]
+  simp only [edsE, Pi.add_apply, Prod.fst_add, Prod.snd_add, add_apply]
   ring
 
 /-- Euclidean admissibility on `U`: `w ∈ W^{1,1}_loc(U)` with gradient `G`. -/
@@ -386,7 +387,7 @@ theorem AdmE.sub {U : Set E3} {u w : E3 → EField} (hu : AdmE U u) (hw : AdmE U
     integrable_smul_of_tsupport h1.continuous h2 h3 (fun x hx => by
       obtain ⟨t, ht, hi'⟩ := hg x hx
       exact ⟨t, ht, (ContinuousLinearMap.apply ℝ (E3 →L[ℝ] ℂ) e).integrable_comp hi'⟩)
-  simp only [Pi.sub_apply, Prod.fst_sub, Prod.snd_sub, ContinuousLinearMap.sub_apply, smul_sub]
+  simp only [Pi.sub_apply, Prod.fst_sub, Prod.snd_sub, sub_apply, smul_sub]
   rw [integral_sub (hI _ a₁) (hI _ a₂), integral_sub (hJ _ b₁) (hJ _ b₂),
     c₁ ψ h1 h2 h3 e, c₂ ψ h1 h2 h3 e]
   abel

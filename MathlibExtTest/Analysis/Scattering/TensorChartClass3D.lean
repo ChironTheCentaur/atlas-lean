@@ -14,6 +14,8 @@ import MathlibExt.Analysis.Scattering.TensorChartClass3D
 * Membership is satisfiable for the Euclidean metric with an empty collar (fields 1 and 5 checked
   with real numbers: `s₀Lim 2 1 = 3`, `hcLim 2 1 = 16`); the collar fields are vacuous here.
 * `d ≤ 1` follows from membership.
+* Control: the metric `G(u, v) = u₀ v₀` (flat in two directions) fails membership at any collar
+  point (`not_mem_of_flat`).
 * Axiom guards.
 -/
 
@@ -37,6 +39,8 @@ noncomputable def K₀ : ChartClass where
   cG := 1
   xext := 1
   κmin := 1
+  Bx := 1
+  cx := 1
   m₁ := 1
   m₂ := 1
   m₃ := 1
@@ -54,6 +58,7 @@ noncomputable def K₀ : ChartClass where
   cG_pos := one_pos
   xext_pos := one_pos
   κmin_pos := one_pos
+  cx_pos := one_pos
   m₁_pos := one_pos
   m₂_pos := one_pos
   m₃_pos := one_pos
@@ -67,12 +72,29 @@ example : K₀.Mem (LinearIsometryEquiv.refl ℝ E3) 2 1 (fun _ => innerSL ℝ) 
   c4 _ h := h.elim
   coercive _ h := h.elim
   xt_smooth := contDiffOn_const
+  xt_c2 _ h := h.elim
+  xt_grad _ h := h.elim
   convex _ h := h.elim
   s₀_margin := by simp [K₀, ChartClass.s₀Lim]; norm_num
   hc_margin := by simp [K₀, ChartClass.hcLim]; norm_num
 
 example {O : E3 ≃ₗᵢ[ℝ] E3} {rr d : ℝ} {G} {U : Set E3} {xt : E3 → ℝ}
     (h : K₀.Mem O rr d G U xt) : d ≤ 1 := h.d_le_one
+
+/-- The flat metric `u₀ v₀` is in no class with a nonempty collar. -/
+example (K : ChartClass) (O : E3 ≃ₗᵢ[ℝ] E3) (rr d : ℝ) (xt : E3 → ℝ) :
+    ¬ K.Mem O rr d (fun _ => (innerSL ℝ (EuclideanSpace.single (0 : Fin 3) (1 : ℝ))).smulRight
+      (innerSL ℝ (EuclideanSpace.single (0 : Fin 3) (1 : ℝ)))) {0} xt :=
+  ChartClass.not_mem_of_flat (z := 0) rfl (u := EuclideanSpace.single 1 1)
+    (fun h => by simpa using congrArg (fun v : E3 => v 1) h)
+    (by simp [EuclideanSpace.inner_single_left])
+
+/--
+info: 'MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass.not_mem_of_flat'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass.not_mem_of_flat
 
 /--
 info: 'MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass.l₂_pos'
