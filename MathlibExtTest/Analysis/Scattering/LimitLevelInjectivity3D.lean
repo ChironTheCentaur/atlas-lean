@@ -80,4 +80,11 @@ theorem euclid_C1 :
       (band 1 2) (EuclideanSpace.single 0 1) :=
   hasFDerivWithinAt_ext id_jets ⟨by simp, by simp⟩
 
+/-- **Control (non-vacuity), ball version.** The metrics need be positive only on `‖z‖ ≤ 2`. -/
+theorem euclid_injOn_ball : InjOn (shellExt 1 2 (id : 𝔼 → 𝔼)) (band 1 2) :=
+  injOn_shellExt_ball (R := 2) two_pos le_rfl id_jets id_isometry euclid_contDiff euclid_contDiff
+    ⟨fun _ a b => real_inner_comm b a, fun _ _ _ hv => real_inner_self_pos.2 hv⟩
+    ⟨fun _ a b => real_inner_comm b a, fun _ _ _ hv => real_inner_self_pos.2 hv⟩
+    euclid_deriv euclid_deriv (fun _ hz => hz.2.le) (euclid_convex 1) (injOn_id _)
+
 end MathlibExtTest.LimitLevelInjectivity3D

@@ -72,6 +72,7 @@ open MathlibExt.Analysis.Scattering.NonRadialMetricGeodesicVariation3D (koszulFo
 open MathlibExt.Analysis.Scattering.ConformalChordFlowOfMetric3D
 open MathlibExt.Analysis.Scattering.ConformalOuterShellLinearPeeling3D (geoField)
 open MathlibExt.Analysis.Scattering.NonlinearPseudolinearizationCollar3D (Form3D)
+open MathlibExt.Analysis.Scattering.OuterShellBoundaryRigidityConditional3D (euclid3D)
 
 /-- Euclidean three-space. -/
 local notation "𝔼" => EuclideanSpace ℝ (Fin 3)
@@ -987,5 +988,93 @@ theorem injOn_shellExt (J : ShellJets Ψ Ψ' Ψ'' τ ρ A B)
   have hqO : q ∈ openShell τ ρ := ⟨lt_of_le_of_ne hq.1 (Ne.symm hqτ), hq.2⟩
   rw [shellExt_eq J.d1 hpO, shellExt_eq J.d1 hqO] at hpq
   exact hinj hpO hqO hpq
+
+/-! ## Metrics positive only on the closed ball (review of `f005447b7`, as A1a-2's J1) -/
+
+/-- **A uniform coercivity constant on the image**: if `Ψ` maps the shell into `closedBall R` and
+`g₂` is a metric on that ball, one `c > 0` bounds `g₂` from below at every image point. -/
+theorem exists_uniform_coercive_image {R : ℝ} (hR : 0 ≤ R) (hg₂ : Continuous g₂)
+    (hm₂ : IsMetricOnBall g₂ R) (himg : ∀ z ∈ openShell τ ρ, ‖Ψ z‖ ≤ R) :
+    ∃ c > 0, ∀ z ∈ openShell τ ρ, ∀ v : 𝔼, c * ‖v‖ ^ 2 ≤ g₂ (Ψ z) v v := by
+  obtain ⟨δ, hδ, c, hc, h⟩ := exists_coercive_collar hR hg₂ hm₂.2
+  exact ⟨c, hc, fun z hz v => h _ (by linarith [himg z hz]) v⟩
+
+/-- **The blend**: a `C²` metric on the closed ball agrees, with its derivative field, on a
+neighbourhood of the ball with a `C²` metric coercive at every point. -/
+theorem exists_coercive_blend {R : ℝ} (hR : 0 < R) (hg : ContDiff ℝ 2 g)
+    (hmet : IsMetricOnBall g R) (hD : IsDerivField g Dg) :
+    ∃ (G : Form3D) (DG : DForm3D), ContDiff ℝ 2 G ∧ PointwiseCoercive G ∧ IsDerivField G DG ∧
+      ∀ z : 𝔼, ‖z‖ ≤ R → G z = g z ∧ DG z = Dg z := by
+  obtain ⟨hsym, hpos⟩ := hmet
+  obtain ⟨δ, hδ, c, hc, hcoer⟩ := exists_coercive_collar hR.le hg.continuous hpos
+  let χ : ContDiffBump (0 : 𝔼) :=
+    ⟨R + δ / 4, R + δ / 2, by positivity, by linarith⟩
+  set G := blendBall χ g with hGdef
+  have hGeq : ∀ z : 𝔼, ‖z‖ ≤ R + δ / 4 → G z = g z := fun z hz => blendBall_eq hz
+  have hGc : ContDiff ℝ 2 G := by
+    have : ContDiff ℝ 2 fun z => χ z • g z + (1 - χ z) • euclid3D 0 :=
+      (χ.contDiff.smul hg).add ((contDiff_const.sub χ.contDiff).smul contDiff_const)
+    exact this
+  have hGco : PointwiseCoercive G := by
+    refine fun z => ⟨min c 1, lt_min hc one_pos, fun v => ?_⟩
+    rw [hGdef, blendBall_apply, real_inner_self_eq_norm_sq]
+    have h0 : 0 ≤ χ z := χ.nonneg
+    have h1 : χ z ≤ 1 := χ.le_one
+    have hm1 : min c 1 ≤ 1 := min_le_right _ _
+    have hmc : min c 1 ≤ c := min_le_left _ _
+    have hv := sq_nonneg ‖v‖
+    rcases lt_or_ge ‖z‖ (R + δ) with hz | hz
+    · have := hcoer z hz v
+      nlinarith [mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hmc hv) h0,
+        mul_le_mul_of_nonneg_left this h0,
+        mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hm1 hv) (sub_nonneg.2 h1)]
+    · have hχ : χ z = 0 := χ.zero_of_le_dist (by
+        change R + δ / 2 ≤ dist z 0; rw [dist_zero_right]; linarith)
+      rw [hχ]; nlinarith
+  have hGd : Differentiable ℝ G := hGc.differentiable (by norm_num)
+  let DG : DForm3D := fun x => if ‖x‖ < R + δ / 4 then Dg x else metricD G x
+  have hDGeq : ∀ x : 𝔼, ‖x‖ < R + δ / 4 → DG x = Dg x := fun x hx => by
+    simp only [DG, hx, ite_true]
+  have hGD : IsDerivField G DG := by
+    intro x a b
+    by_cases hx : ‖x‖ < R + δ / 4
+    · rw [hDGeq x hx]
+      refine (hD x a b).congr_of_eventuallyEq ?_
+      have hopen : IsOpen {y : 𝔼 | ‖y‖ < R + δ / 4} :=
+        isOpen_lt continuous_norm continuous_const
+      filter_upwards [hopen.mem_nhds hx] with y hy
+      rw [hGeq y (le_of_lt hy)]
+    · have e : DG x = metricD G x := by simp only [DG, hx, ite_false]
+      rw [e]; exact hasFDerivAt_metricD hGd x a b
+  exact ⟨G, DG, hGc, hGco, hGD, fun z hz =>
+    ⟨hGeq z (by linarith), hDGeq z (by linarith)⟩⟩
+
+/-- **`L-B3b` with metrics positive only on the closed ball** (`IsMetricOnBall`, the skeleton's
+interface): the band lies in the ball (`ρ ≤ R`) and `Ψ` maps the open shell into it. -/
+theorem injOn_shellExt_ball {R : ℝ} (hR : 0 < R) (hρR : ρ ≤ R)
+    (J : ShellJets Ψ Ψ' Ψ'' τ ρ A B) (I : ShellIsometry g₁ g₂ Dg₁ Dg₂ Ψ Ψ' Ψ'' τ ρ)
+    (hg₁ : ContDiff ℝ 2 g₁) (hg₂ : ContDiff ℝ 2 g₂) (hm₁ : IsMetricOnBall g₁ R)
+    (hm₂ : IsMetricOnBall g₂ R) (hD₁ : IsDerivField g₁ Dg₁) (hD₂ : IsDerivField g₂ Dg₂)
+    (himg : ∀ z ∈ openShell τ ρ, ‖Ψ z‖ ≤ R)
+    (hconv : BoundaryStrictlyConvex g₁ Dg₁ τ) (hinj : InjOn Ψ (openShell τ ρ)) :
+    InjOn (shellExt τ ρ Ψ) (band τ ρ) := by
+  obtain ⟨G₁, DG₁, hG₁, hco₁, hGD₁, he₁⟩ := exists_coercive_blend hR hg₁ hm₁ hD₁
+  obtain ⟨G₂, DG₂, hG₂, hco₂, hGD₂, he₂⟩ := exists_coercive_blend hR hg₂ hm₂ hD₂
+  have hzR : ∀ z ∈ (openShell τ ρ : Set 𝔼), ‖z‖ ≤ R := fun z hz => (hz.2.trans_le hρR).le
+  have I' : ShellIsometry G₁ G₂ DG₁ DG₂ Ψ Ψ' Ψ'' τ ρ := by
+    refine ⟨fun z hz a b => ?_, fun z hz u a ha w => ?_⟩
+    · rw [(he₁ z (hzR z hz)).1, (he₂ _ (himg z hz)).1]; exact I.iso z hz a b
+    · have ha' : ∀ w, g₁ z a w + koszulForm Dg₁ z u w = 0 := fun w => by
+        have := ha w
+        rwa [(he₁ z (hzR z hz)).1, koszulForm, (he₁ z (hzR z hz)).2] at this
+      have := I.geod z hz u a ha' w
+      rwa [← (he₂ _ (himg z hz)).1, koszulForm, ← (he₂ _ (himg z hz)).2] at this
+  have hconv' : BoundaryStrictlyConvex G₁ DG₁ τ := by
+    intro z v a hz hzv hv ha
+    have hzτ : ‖z‖ ≤ R := by rw [hz]; linarith [J.hτρ]
+    rw [(he₁ z hzτ).1] at hv ha
+    simp only [koszulForm, (he₁ z hzτ).2] at ha
+    exact hconv z v a hz hzv hv (fun w => by simpa only [koszulForm] using ha w)
+  exact injOn_shellExt J I' hG₁ hG₂ hco₁ hco₂ hGD₁ hGD₂ hconv' hinj
 
 end MathlibExt.Analysis.Scattering.LimitLevelInjectivity3D
