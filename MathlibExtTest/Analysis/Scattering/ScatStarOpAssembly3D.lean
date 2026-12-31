@@ -87,3 +87,9 @@ info: 'MathlibExt.Analysis.Scattering.ScatFrozenStarL2_3D.hfroz_shape' depends o
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.ScatFrozenStarL2_3D.hfroz_shape
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ScatStarOpIMS3D.ims_integral_le_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ScatStarOpIMS3D.ims_integral_le_sub

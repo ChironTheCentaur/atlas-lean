@@ -35,7 +35,7 @@ are fixed in `herglotz-d1/t3-scat-4f/INTERFACE_4F.md`.
   exact shape `‖Freeze^N_j u‖ ≤ (C/R + C x_j R) ‖u‖_{L²(nbrs j)}`.
 * `absorb_core`: the absorption step for an abstract smallness parameter `θ ≤ 1/2`.
 * `absorbR0`: the explicit threshold `R₀ = 4 C_* (2 √M (C_c + C_n + C_g) + C_o) + 1`.
-* `star_op_assembly`: `(★op)` with explicit constant `6 C_*² (1 + C_φ/R²)` for `R ≥ R₀` and
+* `star_op_assembly`: `(★op)` with explicit constant `6 C_*² K_out` for `R ≥ R₀` and
   `x_j R ≤ 1/R₀` on every box; `star_op_assembly_delta`: the same with `0 ≤ x_j ≤ δ₀ = 1/(R R₀)`.
 * Controls: `absorb_fails_without_comm` and `absorb_fails_below_threshold` show the absorption
   cannot hold without the commutator bound, or for `R` below the threshold.
@@ -71,9 +71,9 @@ lemma sq_add3_le (p q r : ℝ) : (p + q + r) ^ 2 ≤ 3 * (p ^ 2 + q ^ 2 + r ^ 2)
 
 /-- **Absorption core.** Per-box inputs in squared-norm form; `θ` is the smallness of the local
 error terms (relative to `‖u‖²_{L²(nbrs j)}`) and `εo²` that of the summed off-diagonal term.
-If `3 C_*² (M θ + εo²) ≤ 1/2`, then `U ≤ 6 C_*² (1 + C_φ/R²) A`. -/
+If `3 C_*² (M θ + εo²) ≤ 1/2`, then `U ≤ 6 C_*² K_out A`. -/
 theorem absorb_core {ι : Type*} (s : Finset ι)
-    {U A M Cs Cφ R θ εo : ℝ} {Uj Nj fj aj ej oj : ι → ℝ}
+    {U A M Cs Kout θ εo : ℝ} {Uj Nj fj aj ej oj : ι → ℝ}
     (hU0 : 0 ≤ U) (hθ : 0 ≤ θ)
     (hf0 : ∀ j ∈ s, 0 ≤ fj j)
     (hpou : U ≤ ∑ j ∈ s, Uj j)
@@ -82,9 +82,9 @@ theorem absorb_core {ι : Type*} (s : Finset ι)
     (hdec : ∀ j ∈ s, fj j ≤ aj j + ej j + oj j)
     (hloc : ∀ j ∈ s, ej j ^ 2 ≤ θ * Nj j)
     (hoff : ∑ j ∈ s, oj j ^ 2 ≤ εo ^ 2 * U)
-    (hout : ∑ j ∈ s, aj j ^ 2 ≤ (1 + Cφ / R ^ 2) * A)
+    (hout : ∑ j ∈ s, aj j ^ 2 ≤ Kout * A)
     (hsmall : 3 * Cs ^ 2 * (M * θ + εo ^ 2) ≤ 1 / 2) :
-    U ≤ 6 * Cs ^ 2 * (1 + Cφ / R ^ 2) * A := by
+    U ≤ 6 * Cs ^ 2 * Kout * A := by
   have hCs : 0 ≤ Cs ^ 2 := sq_nonneg _
   -- frozen + triangle, box by box
   have hbox : ∀ j ∈ s, Uj j ≤ 3 * Cs ^ 2 * (aj j ^ 2 + θ * Nj j + oj j ^ 2) := by
@@ -104,7 +104,7 @@ theorem absorb_core {ι : Type*} (s : Finset ι)
       _ = _ := by
           rw [← mul_sum, sum_add_distrib, sum_add_distrib, ← mul_sum]
   have hθN : θ * (∑ j ∈ s, Nj j) ≤ θ * (M * U) := mul_le_mul_of_nonneg_left hovl hθ
-  have hA : 3 * Cs ^ 2 * (∑ j ∈ s, aj j ^ 2) ≤ 3 * Cs ^ 2 * ((1 + Cφ / R ^ 2) * A) :=
+  have hA : 3 * Cs ^ 2 * (∑ j ∈ s, aj j ^ 2) ≤ 3 * Cs ^ 2 * (Kout * A) :=
     mul_le_mul_of_nonneg_left hout (by positivity)
   have hrest : 3 * Cs ^ 2 * (θ * (∑ j ∈ s, Nj j) + ∑ j ∈ s, oj j ^ 2) ≤
       (3 * Cs ^ 2 * (M * θ + εo ^ 2)) * U := by
@@ -158,10 +158,11 @@ lemma small_of_R0 {Cs M K Co R₀ : ℝ} (hCs : 0 ≤ Cs) (hM : 0 ≤ M) (hK : 0
 * `hcomm`, `hgauge`: near parts of the commutator (4b′) and of the gauge freezing (4e-op), 4f-B;
 * `hnormal`: the named `NormalFreeze` (4f-D);
 * `hoff`: the summed off-diagonal remainder `Σ ‖OffDiag_j u‖² ≤ C_o² ‖u‖²/R²` (4f-B);
-* `hout`: the outer `H¹` IMS bound `Σ ‖φ_j A_F u‖² ≤ (1 + C_φ/R²) ‖A_F u‖²` (4f-C).
-Then for `R ≥ R₀` and `x_j R ≤ 1/R₀`, `‖u‖² ≤ 6 C_*² (1 + C_φ/R²) ‖A_F u‖²`. -/
+* `hout`: the outer `H¹` IMS bound `Σ ‖φ_j A_F u‖² ≤ K_out ‖A_F u‖²` (C4: `K_out = Λ (1 + C/R)`
+  from `ScatStarOpIMS3D.ims_integral_le_sub` and the measure ratio `Λ`).
+Then for `R ≥ R₀` and `x_j R ≤ 1/R₀`, `‖u‖² ≤ 6 C_*² K_out ‖A_F u‖²`. -/
 theorem star_op_assembly {ι : Type*} (s : Finset ι)
-    {U A M Cs Cφ R Cc Cn Cg Co : ℝ} {x Uj Nj fj aj cj nj gj oj : ι → ℝ}
+    {U A M Cs Kout R Cc Cn Cg Co : ℝ} {x Uj Nj fj aj cj nj gj oj : ι → ℝ}
     (hU0 : 0 ≤ U) (hM : 0 ≤ M) (hCs : 0 ≤ Cs) (hCc : 0 ≤ Cc) (hCn : 0 ≤ Cn) (hCg : 0 ≤ Cg)
     (hCo : 0 ≤ Co)
     (hN0 : ∀ j ∈ s, 0 ≤ Nj j) (hf0 : ∀ j ∈ s, 0 ≤ fj j) (hc0 : ∀ j ∈ s, 0 ≤ cj j)
@@ -174,10 +175,10 @@ theorem star_op_assembly {ι : Type*} (s : Finset ι)
     (hnormal : NormalFreeze s Cn R x Nj nj)
     (hgauge : ∀ j ∈ s, gj j ≤ (Cg / R + Cg * x j * R) * Real.sqrt (Nj j))
     (hoff : ∑ j ∈ s, oj j ^ 2 ≤ Co ^ 2 * U / R ^ 2)
-    (hout : ∑ j ∈ s, aj j ^ 2 ≤ (1 + Cφ / R ^ 2) * A)
+    (hout : ∑ j ∈ s, aj j ^ 2 ≤ Kout * A)
     (hR : absorbR0 Cs M Cc Cn Cg Co ≤ R)
     (hxR : ∀ j ∈ s, x j * R ≤ 1 / absorbR0 Cs M Cc Cn Cg Co) :
-    U ≤ 6 * Cs ^ 2 * (1 + Cφ / R ^ 2) * A := by
+    U ≤ 6 * Cs ^ 2 * Kout * A := by
   set R₀ := absorbR0 Cs M Cc Cn Cg Co with hR₀def
   set K := Cc + Cn + Cg with hKdef
   have hK : 0 ≤ K := by positivity
@@ -227,7 +228,7 @@ theorem star_op_assembly {ι : Type*} (s : Finset ι)
 
 /-- `(★op)` with the collar condition `0 ≤ x_j ≤ δ₀ = 1/(R R₀)` in place of `x_j R ≤ 1/R₀`. -/
 theorem star_op_assembly_delta {ι : Type*} (s : Finset ι)
-    {U A M Cs Cφ R Cc Cn Cg Co : ℝ} {x Uj Nj fj aj cj nj gj oj : ι → ℝ}
+    {U A M Cs Kout R Cc Cn Cg Co : ℝ} {x Uj Nj fj aj cj nj gj oj : ι → ℝ}
     (hU0 : 0 ≤ U) (hM : 0 ≤ M) (hCs : 0 ≤ Cs) (hCc : 0 ≤ Cc) (hCn : 0 ≤ Cn) (hCg : 0 ≤ Cg)
     (hCo : 0 ≤ Co)
     (hN0 : ∀ j ∈ s, 0 ≤ Nj j) (hf0 : ∀ j ∈ s, 0 ≤ fj j) (hc0 : ∀ j ∈ s, 0 ≤ cj j)
@@ -240,10 +241,10 @@ theorem star_op_assembly_delta {ι : Type*} (s : Finset ι)
     (hnormal : NormalFreeze s Cn R x Nj nj)
     (hgauge : ∀ j ∈ s, gj j ≤ (Cg / R + Cg * x j * R) * Real.sqrt (Nj j))
     (hoff : ∑ j ∈ s, oj j ^ 2 ≤ Co ^ 2 * U / R ^ 2)
-    (hout : ∑ j ∈ s, aj j ^ 2 ≤ (1 + Cφ / R ^ 2) * A)
+    (hout : ∑ j ∈ s, aj j ^ 2 ≤ Kout * A)
     (hR : absorbR0 Cs M Cc Cn Cg Co ≤ R)
     (hδ : ∀ j ∈ s, x j ≤ 1 / (R * absorbR0 Cs M Cc Cn Cg Co)) :
-    U ≤ 6 * Cs ^ 2 * (1 + Cφ / R ^ 2) * A := by
+    U ≤ 6 * Cs ^ 2 * Kout * A := by
   have hR₀ : 0 < absorbR0 Cs M Cc Cn Cg Co := absorbR0_pos hCs (by positivity) hCo
   have hRpos : 0 < R := hR₀.trans_le hR
   refine star_op_assembly s hU0 hM hCs hCc hCn hCg hCo hN0 hf0 hc0 hn0 hg0 hx0 hpou hovl hfroz
