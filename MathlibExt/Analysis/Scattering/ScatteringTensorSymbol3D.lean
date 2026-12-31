@@ -35,16 +35,27 @@ X-ray normal operator on symmetric 2-tensors with curved parabolic geodesics
 * `scattering_tensor_symbol_order_minus_one_coercive`: uniform optimal **Order `-1`** ellipticity
   of `scatNormalQuad + gaugePenalty` across all `(ξ, e₁, e₂) ∈ ℝ³` and all positive-definite
   anisotropic bends `κ_min ≤ κ(ω) ≤ κ_max`, with constant depending only on `(F, κ_min, κ_max)`.
+* `scatNormalQuadWeighted_bounds` and
+  `scattering_tensor_symbol_chiWeighted_order_minus_one_coercive`:
+  two-sided comparison and Order `-1` ellipticity for the true frozen `x = 0` normal-operator
+  weight `w_χ(κ) = (π / κ) ∫_{-S}^S χ(λ)² exp(F λ² / (2 κ)) dλ` arising from `N = I_F^* χ² I_F`.
 * `normalGauge_tangential_symbol_anisotropic_coercive`: companion `3 × 3` tangential normal-gauge
-  anisotropic symbol coercivity bound (bridge for nonlinear Stefanov–Uhlmann–Vasy 2021).
+  symbol bound with explicit weights `(|z|⁴/R⁴, 1, |z|²/R²) · R⁻¹` (Orders `(-5, -1, -3)`).
 
 ## Honest scope
 
 This module proves the **principal-symbol** algebraic and Fourier-angle ellipticity engine
-(`BR-T3-SCAT-1`) on the model half-space `ℝ³₊`, completely standalone off `Mathlib`. Connecting
-this symbol ellipticity to a curved 3D shell symmetric 2-tensor X-ray injectivity theorem
-requires the downstream collar/operator modules (`SCAT-2..6`: nested Dirichlet collar, frozen
-normal operator, freezing perturbation error, and layer-stripping assembly).
+(`BR-T3-SCAT-1`) on the frozen `x = 0` half-space model `ℝ³₊`, completely standalone off `Mathlib`.
+Exact `λ̂`-factorization into `w_χ(κ(θ)) · (1/|z|) e^{-F q²/(2 κ |z|²)} |vᵀ u|²` holds for the
+frozen `x = 0` normal operator `N = I_F^* χ² I_F` (the physical-space derivation is formalized in
+`SCAT-2`, `ScatteringTensorFrozenOp3D`, while this file proves the symbol-level comparison and
+ellipticity). For the normal gauge, the `η ⊗ η` component degenerates by 4 orders to `-5` as
+`e ≫ |z|` (consistent with Stefanov–Uhlmann–Vasy 2021's observation that normal gauge is not
+elliptic even on tangential-tangential tensors); downstream operator modules `SCAT-2..4` therefore
+use the isotropic Order `-1` solenoidal theorem. Connecting this symbol ellipticity to a curved 3D
+shell symmetric 2-tensor X-ray injectivity theorem requires the downstream collar/operator modules
+(`SCAT-2..6`: frozen normal operator, nested Dirichlet collar, freezing perturbation error, and
+layer-stripping assembly).
 
 ## References
 
@@ -2185,9 +2196,12 @@ private lemma normalGauge_even_odd_bound {F a₁ a₂ b ξ e : ℝ}
 
 /-- **Companion Theorem (`3 × 3` Normal-Gauge Anisotropic Symbol Coercivity)**:
 For purely tangential tensors `u = (0, u₁₁, u₂₂, 0, 0, u₅)` (normal gauge `u₀α = 0`, no
-solenoidal penalty!), the scattering normal operator is uniformly positive definite with exact
+solenoidal penalty), the scattering normal symbol is pointwise positive definite with explicit
 anisotropic weights `(|z|⁴ / (|z|² + e²)², 1, |z|² / (|z|² + e²))` times `1 / √(|z|² + e²)`
-(matching SUV 2021's Order `(-5, -1, -3)` anisotropic ellipticity!). -/
+(Orders `(-5, -1, -3)`). Because the `u₁₁` (`η ⊗ η`) component degenerates by 4 orders to `-5`
+when `e ≫ |z|` (matching the non-ellipticity of the normal gauge noted in Stefanov–Uhlmann–Vasy
+2021), downstream variable-coefficient operator rungs (`SCAT-2..4`) use the isotropic Order `-1`
+solenoidal theorem `scattering_tensor_symbol_order_minus_one_coercive`. -/
 theorem normalGauge_tangential_symbol_anisotropic_coercive
     {F κ_min κ_max : ℝ} (hF : 0 < F) (hκmin : 0 < κ_min) (_hκle : κ_min ≤ κ_max) :
     ∃ c > 0, ∀ (a₁ a₂ b ξ e : ℝ),
@@ -2308,5 +2322,184 @@ theorem normalGauge_tangential_symbol_anisotropic_coercive
             gcongr
           exact mul_le_mul h1 heven_odd (by positivity) (by positivity)
       _ ≤ scatNormalQuad F a₁ a₂ b ξ e 0 u := hsub_int
+
+/-! ## Section 10: Exact Frozen-Model `c_χ(κ) · π / κ` Weight Comparison -/
+
+/-- Exact frozen `x = 0` `λ̂`-cutoff weight
+`w_χ(κ) = (π / κ) ∫_{-S}^{S} χ(λ)² exp(F λ² / (2 κ)) dλ`
+arising from the frozen curved parabolic normal operator `N = I_F^* χ² I_F`. -/
+noncomputable def scatChiWeight (F S : ℝ) (χ : ℝ → ℝ) (κ : ℝ) : ℝ :=
+  (Real.pi / κ) * ∫ lam in (-S)..S, χ lam ^ 2 * Real.exp (F * lam ^ 2 / (2 * κ))
+
+/-- Weighted principal symbol quadratic form retaining an arbitrary `θ`-dependent bend weight
+`w(κ(θ))` (in particular `w = scatChiWeight F S χ`). -/
+noncomputable def scatNormalQuadWeighted (F a₁ a₂ b ξ e₁ e₂ : ℝ) (w : ℝ → ℝ)
+    (u : Fin 6 → ℂ) : ℝ :=
+  ∫ θ in (0 : ℝ)..(2 * Real.pi),
+    w (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) *
+      ((1 / ‖zParam F ξ‖) *
+        Real.exp (-(F * (e₁ * Real.cos θ + e₂ * Real.sin θ) ^ 2) /
+          (2 * bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) * ‖zParam F ξ‖ ^ 2)) *
+        ‖rayEval F a₁ a₂ b ξ e₁ e₂ θ u‖ ^ 2)
+
+/-- Uniform two-sided bounds on the frozen `λ̂`-cutoff weight `scatChiWeight F S χ κ` for
+`0 < κ_min ≤ κ ≤ κ_max`:
+`(π / κ_max) ∫_{-S}^S χ² ≤ w_χ(κ) ≤ (π / κ_min) exp(F S² / (2 κ_min)) ∫_{-S}^S χ²`. -/
+theorem scatChiWeight_bounds {F κ_min κ_max S κ : ℝ}
+    (hF : 0 < F) (hκmin : 0 < κ_min) (hS : 0 < S) (hκlo : κ_min ≤ κ) (hκhi : κ ≤ κ_max)
+    {χ : ℝ → ℝ} (hχ_cont : Continuous χ) :
+    (Real.pi / κ_max) * (∫ lam in (-S)..S, χ lam ^ 2) ≤ scatChiWeight F S χ κ ∧
+      scatChiWeight F S χ κ ≤
+        (Real.pi / κ_min) * Real.exp (F * S ^ 2 / (2 * κ_min)) *
+          (∫ lam in (-S)..S, χ lam ^ 2) := by
+  have hκp : 0 < κ := lt_of_lt_of_le hκmin hκlo
+  have hκmax : 0 < κ_max := lt_of_lt_of_le hκp hκhi
+  have hSle : -S ≤ S := by linarith
+  have hi_base : IntervalIntegrable (fun lam : ℝ => χ lam ^ 2) volume (-S) S :=
+    (hχ_cont.pow 2).intervalIntegrable _ _
+  have hi_wt : IntervalIntegrable
+      (fun lam : ℝ => χ lam ^ 2 * Real.exp (F * lam ^ 2 / (2 * κ))) volume (-S) S :=
+    ((hχ_cont.pow 2).mul (Real.continuous_exp.comp
+      ((continuous_const.mul (continuous_id.pow 2)).div_const _))).intervalIntegrable _ _
+  have hchi_nn : 0 ≤ ∫ lam in (-S)..S, χ lam ^ 2 :=
+    intervalIntegral.integral_nonneg hSle fun _ _ => sq_nonneg _
+  have hint_lo : ∫ lam in (-S)..S, χ lam ^ 2 ≤
+      ∫ lam in (-S)..S, χ lam ^ 2 * Real.exp (F * lam ^ 2 / (2 * κ)) := by
+    refine intervalIntegral.integral_mono_on hSle hi_base hi_wt fun lam _ => ?_
+    have hexp : (1 : ℝ) ≤ Real.exp (F * lam ^ 2 / (2 * κ)) :=
+      Real.one_le_exp (by positivity)
+    nlinarith [sq_nonneg (χ lam)]
+  have hint_hi : ∫ lam in (-S)..S, χ lam ^ 2 * Real.exp (F * lam ^ 2 / (2 * κ)) ≤
+      Real.exp (F * S ^ 2 / (2 * κ_min)) * ∫ lam in (-S)..S, χ lam ^ 2 := by
+    rw [← intervalIntegral.integral_const_mul]
+    refine intervalIntegral.integral_mono_on hSle hi_wt (hi_base.const_mul _) fun lam hlam => ?_
+    have hlam2 : lam ^ 2 ≤ S ^ 2 := by nlinarith [hlam.1, hlam.2]
+    have hfrac : F * lam ^ 2 / (2 * κ) ≤ F * S ^ 2 / (2 * κ_min) :=
+      div_le_div₀ (by positivity) (by nlinarith) (by positivity) (by linarith)
+    have hexp : Real.exp (F * lam ^ 2 / (2 * κ)) ≤ Real.exp (F * S ^ 2 / (2 * κ_min)) :=
+      Real.exp_le_exp.2 hfrac
+    nlinarith [sq_nonneg (χ lam)]
+  have hpi_lo : Real.pi / κ_max ≤ Real.pi / κ :=
+    div_le_div_of_nonneg_left Real.pi_pos.le hκp hκhi
+  have hpi_hi : Real.pi / κ ≤ Real.pi / κ_min :=
+    div_le_div_of_nonneg_left Real.pi_pos.le hκmin hκlo
+  unfold scatChiWeight
+  constructor
+  · exact mul_le_mul hpi_lo hint_lo hchi_nn (by positivity)
+  · calc (Real.pi / κ) * ∫ lam in (-S)..S, χ lam ^ 2 * Real.exp (F * lam ^ 2 / (2 * κ))
+        ≤ (Real.pi / κ_min) *
+            (Real.exp (F * S ^ 2 / (2 * κ_min)) * ∫ lam in (-S)..S, χ lam ^ 2) :=
+          mul_le_mul hpi_hi hint_hi
+            (intervalIntegral.integral_nonneg hSle fun _ _ => by positivity) (by positivity)
+      _ = _ := by ring
+
+private lemma continuous_scatNormalIntegrand_theta {F κ_min a₁ a₂ b ξ e₁ e₂ : ℝ}
+    (hF : 0 < F) (hκmin : 0 < κ_min)
+    (hbend : ∀ θ : ℝ, κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ))
+    (u : Fin 6 → ℂ) :
+    Continuous (fun θ : ℝ =>
+      (1 / ‖zParam F ξ‖) *
+        Real.exp (-(F * (e₁ * Real.cos θ + e₂ * Real.sin θ) ^ 2) /
+          (2 * bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) * ‖zParam F ξ‖ ^ 2)) *
+        ‖rayEval F a₁ a₂ b ξ e₁ e₂ θ u‖ ^ 2) := by
+  have hzp : 0 < ‖zParam F ξ‖ := norm_zParam_pos hF ξ
+  have hbc : Continuous (fun θ : ℝ => bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) := by
+    unfold bendForm; fun_prop
+  have hbne : ∀ θ : ℝ, 2 * bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) * ‖zParam F ξ‖ ^ 2 ≠ 0 :=
+    fun θ => (mul_pos (mul_pos two_pos (lt_of_lt_of_le hκmin (hbend θ))) (sq_pos_of_pos hzp)).ne'
+  have hray : Continuous (fun θ : ℝ => rayEval F a₁ a₂ b ξ e₁ e₂ θ u) := by
+    unfold rayEval rayVec bendForm
+    dsimp only
+    fun_prop
+  exact (continuous_const.mul (Real.continuous_exp.comp
+    ((continuous_const.mul ((continuous_const.mul Real.continuous_cos
+      |>.add (continuous_const.mul Real.continuous_sin)).pow 2)).neg.div
+      ((continuous_const.mul hbc).mul continuous_const) hbne))).mul (hray.norm.pow 2)
+
+/-- Two-sided comparison between `scatNormalQuadWeighted` and `scatNormalQuad` for any weight
+`w` such that `θ ↦ w (κ(θ))` is continuous and `w_min ≤ w κ ≤ w_max` on `[κ_min, κ_max]`. -/
+theorem scatNormalQuadWeighted_bounds {F κ_min κ_max a₁ a₂ b ξ e₁ e₂ w_min w_max : ℝ}
+    (hF : 0 < F) (hκmin : 0 < κ_min)
+    (hbend : ∀ θ : ℝ, κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ∧
+      bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ≤ κ_max)
+    {w : ℝ → ℝ} (hw_cont : Continuous (fun θ : ℝ => w (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ))))
+    (hw_bd : ∀ κ : ℝ, κ_min ≤ κ → κ ≤ κ_max → w_min ≤ w κ ∧ w κ ≤ w_max)
+    (u : Fin 6 → ℂ) :
+    w_min * scatNormalQuad F a₁ a₂ b ξ e₁ e₂ u ≤
+      scatNormalQuadWeighted F a₁ a₂ b ξ e₁ e₂ w u ∧
+    scatNormalQuadWeighted F a₁ a₂ b ξ e₁ e₂ w u ≤
+      w_max * scatNormalQuad F a₁ a₂ b ξ e₁ e₂ u := by
+  have hbase_c := continuous_scatNormalIntegrand_theta (ξ := ξ) (e₁ := e₁) (e₂ := e₂)
+    hF hκmin (fun θ => (hbend θ).1) u
+  have hi_base := hbase_c.intervalIntegrable (μ := volume) 0 (2 * Real.pi)
+  have hi_wt := (hw_cont.mul hbase_c).intervalIntegrable (μ := volume) 0 (2 * Real.pi)
+  have h2pi : (0 : ℝ) ≤ 2 * Real.pi := by positivity
+  unfold scatNormalQuadWeighted scatNormalQuad
+  constructor
+  · rw [← intervalIntegral.integral_const_mul]
+    refine intervalIntegral.integral_mono_on h2pi (hi_base.const_mul w_min) hi_wt fun θ _ => ?_
+    exact mul_le_mul_of_nonneg_right (hw_bd _ (hbend θ).1 (hbend θ).2).1 (by positivity)
+  · rw [← intervalIntegral.integral_const_mul]
+    refine intervalIntegral.integral_mono_on h2pi hi_wt (hi_base.const_mul w_max) fun θ _ => ?_
+    exact mul_le_mul_of_nonneg_right (hw_bd _ (hbend θ).1 (hbend θ).2).2 (by positivity)
+
+/-- **Weighted Order `-1` Ellipticity (`N = I_F^* χ² I_F` True Frozen Weight)**:
+retaining the exact `θ`-dependent frozen weight `w_χ(κ(θ)) = (π / κ(θ)) ∫_{-S}^S χ² e^{F λ²/(2κ)}`
+preserves uniform optimal Order `-1` ellipticity across all `(ξ, e₁, e₂) ∈ ℝ³` and all
+anisotropic bends `κ_min ≤ κ(ω) ≤ κ_max`. -/
+theorem scattering_tensor_symbol_chiWeighted_order_minus_one_coercive
+    {F κ_min κ_max S : ℝ} (hF : 0 < F) (hκmin : 0 < κ_min) (hκle : κ_min ≤ κ_max) (hS : 0 < S)
+    {χ : ℝ → ℝ} (hχ_cont : Continuous χ) (hχ_pos : 0 < ∫ lam in (-S)..S, χ lam ^ 2) :
+    ∃ c > 0, ∀ (a₁ a₂ b ξ e₁ e₂ : ℝ),
+      (∀ θ : ℝ, κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ∧
+        bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ≤ κ_max) →
+      ∀ u : Fin 6 → ℂ,
+        c / Real.sqrt (F ^ 2 + ξ ^ 2 + e₁ ^ 2 + e₂ ^ 2) * normSq6 u ≤
+          scatNormalQuadWeighted F a₁ a₂ b ξ e₁ e₂ (scatChiWeight F S χ) u +
+            gaugePenalty F a₁ a₂ b ξ e₁ e₂ u := by
+  obtain ⟨c₀, hc₀, hsym⟩ := scattering_tensor_symbol_order_minus_one_coercive hF hκmin hκle
+  have hκmax : 0 < κ_max := lt_of_lt_of_le hκmin hκle
+  set w_min : ℝ := (Real.pi / κ_max) * ∫ lam in (-S)..S, χ lam ^ 2
+  have hwmin_pos : 0 < w_min := mul_pos (div_pos Real.pi_pos hκmax) hχ_pos
+  set m : ℝ := min w_min 1
+  have hm_pos : 0 < m := lt_min hwmin_pos one_pos
+  refine ⟨m * c₀, mul_pos hm_pos hc₀, fun a₁ a₂ b ξ e₁ e₂ hbend u => ?_⟩
+  have hw_cont : Continuous (fun θ : ℝ =>
+      scatChiWeight F S χ (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ))) := by
+    have hbc : Continuous (fun θ : ℝ => bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) := by
+      unfold bendForm; fun_prop
+    have hbne : ∀ θ : ℝ, bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ≠ 0 :=
+      fun θ => (lt_of_lt_of_le hκmin (hbend θ).1).ne'
+    have h2bne : ∀ p : ℝ × ℝ, 2 * bendForm a₁ a₂ b (Real.cos p.1) (Real.sin p.1) ≠ 0 :=
+      fun p => mul_ne_zero two_ne_zero (hbne p.1)
+    have hjoint : Continuous (fun p : ℝ × ℝ =>
+        χ p.2 ^ 2 * Real.exp
+          (F * p.2 ^ 2 / (2 * bendForm a₁ a₂ b (Real.cos p.1) (Real.sin p.1)))) :=
+      ((hχ_cont.comp continuous_snd).pow 2).mul (Real.continuous_exp.comp
+        ((continuous_const.mul (continuous_snd.pow 2)).div
+          (continuous_const.mul (hbc.comp continuous_fst)) h2bne))
+    unfold scatChiWeight
+    exact (continuous_const.div hbc hbne).mul
+      (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' hjoint (-S) S)
+  have hlow := (scatNormalQuadWeighted_bounds (ξ := ξ) (e₁ := e₁) (e₂ := e₂)
+    hF hκmin hbend hw_cont
+    (fun κ hlo hhi => scatChiWeight_bounds hF hκmin hS hlo hhi hχ_cont) u).1
+  have hQ_nn : 0 ≤ scatNormalQuad F a₁ a₂ b ξ e₁ e₂ u :=
+    intervalIntegral.integral_nonneg (by positivity) fun _ _ => by positivity
+  have hG_nn : 0 ≤ gaugePenalty F a₁ a₂ b ξ e₁ e₂ u := by
+    unfold gaugePenalty; exact mul_nonneg (by positivity) (normSq3_nonneg _)
+  have hpt := hsym a₁ a₂ b ξ e₁ e₂ hbend u
+  calc m * c₀ / Real.sqrt (F ^ 2 + ξ ^ 2 + e₁ ^ 2 + e₂ ^ 2) * normSq6 u
+      = m * (c₀ / Real.sqrt (F ^ 2 + ξ ^ 2 + e₁ ^ 2 + e₂ ^ 2) * normSq6 u) := by ring
+    _ ≤ m * (scatNormalQuad F a₁ a₂ b ξ e₁ e₂ u + gaugePenalty F a₁ a₂ b ξ e₁ e₂ u) :=
+        mul_le_mul_of_nonneg_left hpt hm_pos.le
+    _ = m * scatNormalQuad F a₁ a₂ b ξ e₁ e₂ u + m * gaugePenalty F a₁ a₂ b ξ e₁ e₂ u := by ring
+    _ ≤ w_min * scatNormalQuad F a₁ a₂ b ξ e₁ e₂ u + 1 * gaugePenalty F a₁ a₂ b ξ e₁ e₂ u :=
+        add_le_add (mul_le_mul_of_nonneg_right (min_le_left _ _) hQ_nn)
+          (mul_le_mul_of_nonneg_right (min_le_right _ _) hG_nn)
+    _ ≤ scatNormalQuadWeighted F a₁ a₂ b ξ e₁ e₂ (scatChiWeight F S χ) u +
+          gaugePenalty F a₁ a₂ b ξ e₁ e₂ u := by
+        rw [one_mul]
+        exact add_le_add hlow le_rfl
 
 end MathlibExt.Analysis.Scattering.ScatteringTensorSymbol3D
