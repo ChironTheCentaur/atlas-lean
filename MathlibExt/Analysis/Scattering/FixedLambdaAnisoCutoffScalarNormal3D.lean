@@ -51,8 +51,7 @@ argument is different and is not reproduced: the Fourier transform of their cut-
 pointwise positive, and they conclude by convergence `χ_n → e^{-s²}` in Schwartz space. The class
 here is another neighbourhood of the Gaussian. `aniso_cutoff_normal_op_elliptic` does prove the
 existence statement of Lemma 3.6 for the frozen model: some `χ ∈ C_c^∞` with `χ ≥ 0`, `χ(0) = 1`
-(`gaussCutoff`) gives an elliptic operator. Mathematics known (UV 2016); first formalization of this
-stage.
+(`gaussCutoff`) gives an elliptic operator. Mathematics known (UV 2016).
 -/
 
 @[expose] public section
