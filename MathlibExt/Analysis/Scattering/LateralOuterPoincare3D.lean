@@ -92,17 +92,17 @@ lemma exists_sector (w : E3) : ∃ σ, w ∈ sector σ := by
   rcases le_total |w 2| |w 1| with h | h
   · rcases le_total 0 (w 1) with h1 | h1
     · refine ⟨0, ?_⟩
-      show |w 2| ≤ 2 * w 1
+      change |w 2| ≤ 2 * w 1
       rw [abs_of_nonneg h1] at h; linarith
     · refine ⟨1, ?_⟩
-      show |w 2| ≤ -(2 * w 1)
+      change |w 2| ≤ -(2 * w 1)
       rw [abs_of_nonpos h1] at h; linarith
   · rcases le_total 0 (w 2) with h2 | h2
     · refine ⟨2, ?_⟩
-      show |w 1| ≤ 2 * w 2
+      change |w 1| ≤ 2 * w 2
       rw [abs_of_nonneg h2] at h; linarith
     · refine ⟨3, ?_⟩
-      show |w 1| ≤ -(2 * w 2)
+      change |w 1| ≤ -(2 * w 2)
       rw [abs_of_nonpos h2] at h; linarith
 
 /-- **The directions point outward in `y`**: `y · c ≥ 0` on the sector. -/

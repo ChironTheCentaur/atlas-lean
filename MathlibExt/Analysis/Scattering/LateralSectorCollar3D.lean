@@ -112,7 +112,7 @@ theorem tOf_pos_le_Yc (hη : c.η ≤ ηLat K.toChartClass) :
   have hYsq := Yc_sq_ge hd0 hd1 hr0 hκ hη0 hη2
   have ht0 : 0 < tOf c.rr c.d c.η := Real.sqrt_pos.2 (by positivity)
   refine ⟨ht0, ?_⟩
-  show tOf c.rr c.d c.η ≤ YcOf c.rr c.d c.η (L - 1)
+  change tOf c.rr c.d c.η ≤ YcOf c.rr c.d c.η (L - 1)
   unfold YcOf
   refine Real.le_sqrt_of_sq_le ?_
   nlinarith [sq_nonneg (tOf c.rr c.d c.η)]
@@ -274,7 +274,9 @@ theorem psiLat_hasFDerivAt (hη : c.η ≤ ηLat K.toChartClass) (h₁ : SlabPro
       change |(ynorm z)⁻¹ * (z 1 * frame c.rr c.d c.η z j 1 + z 2 * frame c.rr c.d c.η z j 2)| ≤
         xc c.rr c.d c.η z
       rw [frame_apply, frame_apply]
-      fin_cases j <;> simp [scale]
+      fin_cases j <;>
+        simp only [Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, one_ne_zero, ↓reduceIte,
+          scale, mul_zero, Fin.reduceEq, add_zero, zero_add, abs_zero, abs_mul, abs_inv]
       all_goals first
         | exact hx
         | (simp only [abs_of_nonneg (show 0 ≤ xc c.rr c.d c.η z from hx), abs_of_pos hyp]
