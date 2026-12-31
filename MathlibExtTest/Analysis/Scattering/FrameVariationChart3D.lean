@@ -69,3 +69,30 @@ uniform in `ζ`). -/
 example : ContinuousOn (fun p : ℝ × ℝ => p.1 + p.2) (Set.univ ×ˢ Set.univ) :=
   continuousOn_uncurry_of_lipschitz (g := fun q ζ => q + ζ) (L := 1)
     (fun ζ q _ q' _ => by simp) (fun q _ => continuous_const.add continuous_id)
+
+open MathlibExt.Analysis.Scattering.ParamSymbolBound3D in
+/-- Wiring with piece 3 (#1705): on `paramSet` no symbol hypothesis is left; a sample point
+(`Flo = 1`, `κ ∈ (1, 2)`) is frame-admissible. -/
+example {S : ℝ} (hS : 0 < S) {χ : ℝ → ℝ} (hχ : Continuous χ) :
+    (∃ C₀ : ℝ, ∀ {R xj G K : ℝ} (_hR : 0 < R) (_hx : 0 < xj) (_hxR : xj * R ≤ 1) (_hG : 0 ≤ G)
+      (_hK : 0 ≤ K) {φ aZ : E3 → ℝ} {pZ : E3 → Fin 4 → ℝ} {pj : Fin 4 → ℝ} (i j : Fin 6)
+      {V : Set E3} (_hVo : IsOpen V) (_hBV : Metric.closedBall 0 R ⊆ V)
+      (_hφ : ContDiff ℝ 3 φ) (_hφs : ∀ Z, R < ‖Z‖ → φ Z = 0)
+      (_hφd : ∀ Z, ∀ m : ℕ, m ≤ 3 → ‖iteratedFDeriv ℝ m φ Z‖ ≤ G / R ^ m)
+      (_hQ : ContDiffOn ℝ 3 (frameQ aZ pZ) V)
+      (_hQU : ∀ Z ∈ V, frameQ aZ pZ Z ∈ paramSet 1 3 1 2)
+      (_hQd : ∀ Z ∈ V, ∀ m : ℕ, 1 ≤ m → m ≤ 3 →
+        ‖iteratedFDeriv ℝ m (frameQ aZ pZ) Z‖ ≤ (K * xj) ^ m)
+      (_hQj : kerParam4 pj ∈ paramSet 1 3 1 2)
+      (_hQ0 : ∀ Z ∈ V, ‖frameQ aZ pZ Z - kerParam4 pj‖ ≤ K * xj * R)
+      (_hc : ContDiffOn ℝ 3 (frameC aZ i j) V)
+      (_hc0 : ∀ Z ∈ V, |frameC aZ i j Z - 1| ≤ K * xj * R)
+      (_hcd : ∀ Z ∈ V, ∀ m : ℕ, 1 ≤ m → m ≤ 3 →
+        ‖iteratedFDeriv ℝ m (frameC aZ i j) Z‖ ≤ (K * xj) ^ m),
+      SymbolScale (eFrameSym S χ φ aZ pZ pj i j) R (xj * R)
+        (832 * G * max K 1 ^ 6 * max C₀ 0)) :=
+  eFrameSym_symbolScale_paramSet hS hχ one_pos one_pos one_le_two
+
+open MathlibExt.Analysis.Scattering.ParamSymbolBound3D in
+example : ∀ q ∈ paramSet 1 3 1 2, FrameAdmissible q :=
+  paramSet_subset_frameAdmissible one_pos one_pos

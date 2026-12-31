@@ -7,6 +7,7 @@ module
 
 public import MathlibExt.Analysis.Scattering.FrameVariationSob3D
 public import MathlibExt.Analysis.Scattering.FrameVariationLink3D
+public import MathlibExt.Analysis.Scattering.ParamSymbolBound3D
 
 /-!
 # The `E_frame` symbol has size `x_j R` at scale `R` (tensor rigidity, E_frame piece 4b-iii)
@@ -55,6 +56,7 @@ open MathlibExt.Analysis.Scattering.FrameVariationSymbol3D
 open MathlibExt.Analysis.Scattering.FrameVariationKN3D
 open MathlibExt.Analysis.Scattering.FrameVariationLink3D
 open MathlibExt.Analysis.Scattering.FrameVariationSob3D
+open MathlibExt.Analysis.Scattering.ParamSymbolBound3D (paramSet exists_paramSymbolBound convex_paramSet)
 
 local notation "E3" => EuclideanSpace ℝ (Fin 3)
 
@@ -730,5 +732,50 @@ theorem SymbolScale.mono_eps {b : E3 → E3 → ℂ} {R ε ε' C : ℝ} (h : Sym
   have hR := h.pos
   refine { h with deriv := fun ν Z n hn => (h.deriv ν Z n hn).trans ?_ }
   gcongr
+
+/-! ## Wiring: piece 3's parameter set (`ParamSymbolBound3D`, #1705) -/
+
+/-- Every parameter of piece 3's set `paramSet Flo Fhi κmin κmax` (`Flo, κmin > 0`) is
+frame-admissible: `q = frameParam a (kerParam4 p)` with `p = (q₁, q₂, q₃, q₄)`, `a = √(q₁/q₀)`. -/
+theorem paramSet_subset_frameAdmissible {Flo Fhi κmin κmax : ℝ} (hFlo : 0 < Flo)
+    (hκmin : 0 < κmin) : ∀ q ∈ paramSet Flo Fhi κmin κmax, FrameAdmissible q := by
+  rintro q ⟨h0, -, h1, -, hb⟩
+  have hq0 : 0 < q 0 := hFlo.trans h0
+  have hq1 : 0 < q 1 := hFlo.trans h1
+  refine ⟨√(q 1 / q 0), Real.sqrt_pos.2 (div_pos hq1 hq0), ![q 1, q 2, q 3, q 4],
+    ⟨by simpa using hq1, κmin, κmax, hκmin, fun θ => ?_⟩, ?_⟩
+  · simpa using ⟨(hb θ).1.le, (hb θ).2.le⟩
+  · have ha : √(q 1 / q 0) ^ 2 = q 1 / q 0 := Real.sq_sqrt (div_pos hq1 hq0).le
+    funext k
+    fin_cases k <;> simp [frameParam, kerParam4, kerParam, ha]
+    field_simp
+
+/-- **Piece 4b-iii with piece 3 plugged in.** On piece 3's parameter set the symbol bound is a
+theorem (`exists_paramSymbolBound`), so the frame symbol has size `x_j R` with no symbol input left:
+some `C₀` (depending on `S, χ, Flo, Fhi, κmin, κmax` only) works. -/
+theorem eFrameSym_symbolScale_paramSet {S : ℝ} (hS : 0 < S) {χ : ℝ → ℝ} (hχ : Continuous χ)
+    {Flo Fhi κmin κmax : ℝ} (hFlo : 0 < Flo) (hκmin : 0 < κmin) (hκ : κmin ≤ κmax) :
+    ∃ C₀ : ℝ, ∀ {R xj G K : ℝ} (_hR : 0 < R) (_hx : 0 < xj) (_hxR : xj * R ≤ 1) (_hG : 0 ≤ G)
+      (_hK : 0 ≤ K) {φ aZ : E3 → ℝ} {pZ : E3 → Fin 4 → ℝ} {pj : Fin 4 → ℝ} (i j : Fin 6)
+      {V : Set E3} (_hVo : IsOpen V) (_hBV : Metric.closedBall 0 R ⊆ V)
+      (_hφ : ContDiff ℝ 3 φ) (_hφs : ∀ Z, R < ‖Z‖ → φ Z = 0)
+      (_hφd : ∀ Z, ∀ m : ℕ, m ≤ 3 → ‖iteratedFDeriv ℝ m φ Z‖ ≤ G / R ^ m)
+      (_hQ : ContDiffOn ℝ 3 (frameQ aZ pZ) V)
+      (_hQU : ∀ Z ∈ V, frameQ aZ pZ Z ∈ paramSet Flo Fhi κmin κmax)
+      (_hQd : ∀ Z ∈ V, ∀ m : ℕ, 1 ≤ m → m ≤ 3 →
+        ‖iteratedFDeriv ℝ m (frameQ aZ pZ) Z‖ ≤ (K * xj) ^ m)
+      (_hQj : kerParam4 pj ∈ paramSet Flo Fhi κmin κmax)
+      (_hQ0 : ∀ Z ∈ V, ‖frameQ aZ pZ Z - kerParam4 pj‖ ≤ K * xj * R)
+      (_hc : ContDiffOn ℝ 3 (frameC aZ i j) V)
+      (_hc0 : ∀ Z ∈ V, |frameC aZ i j Z - 1| ≤ K * xj * R)
+      (_hcd : ∀ Z ∈ V, ∀ m : ℕ, 1 ≤ m → m ≤ 3 →
+        ‖iteratedFDeriv ℝ m (frameC aZ i j) Z‖ ≤ (K * xj) ^ m),
+      SymbolScale (eFrameSym S χ φ aZ pZ pj i j) R (xj * R)
+        (832 * G * max K 1 ^ 6 * max C₀ 0) := by
+  obtain ⟨C₀, hB⟩ := exists_paramSymbolBound (Fhi := Fhi) hS hχ hFlo hκmin hκ
+  exact ⟨C₀, fun {R xj G K} hR hx hxR hG hK {φ aZ pZ pj} i j {V} hVo hBV hφ hφs hφd hQ hQU hQd hQj hQ0 hc hc0 hcd =>
+    eFrameSym_symbolScale hS hχ hB (convex_paramSet _ _ _ _)
+      (paramSet_subset_frameAdmissible hFlo hκmin) hR hx hxR hG hK i j hVo hBV hφ hφs hφd hQ hQU
+      hQd hQj hQ0 hc hc0 hcd⟩
 
 end MathlibExt.Analysis.Scattering.FrameVariationChart3D
