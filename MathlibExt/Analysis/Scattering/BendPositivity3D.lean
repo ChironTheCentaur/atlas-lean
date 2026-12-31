@@ -25,6 +25,8 @@ two unit normals. On the cap (`‖z + p‖ ≥ (1 + d) r − η`, `‖z‖ ≤ r
 
 All of it is exact (no `O(·)`): `θ² = (‖p‖² − (‖z + p‖ − ‖z‖)²) / (‖z‖ ‖z + p‖)` (`theta_sq_eq`).
 
+`C_Γ` from the class: `norm_gammaV_le_class`, `C_Γ = (243/2) B / c_G` at every collar point (crude).
+
 No mathematical novelty is claimed.
 -/
 
@@ -33,6 +35,26 @@ No mathematical novelty is claimed.
 set_option autoImplicit false
 
 noncomputable section
+
+/-- Instance search does not reach the norms on the iterated spaces of continuous linear maps on
+its own; these local instances (the standard ones) let it. -/
+noncomputable local instance instNACGBilBP :
+    NormedAddCommGroup (EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3) →L[ℝ] ℝ) :=
+  inferInstance
+
+noncomputable local instance instNSBilBP :
+    NormedSpace ℝ (EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3) →L[ℝ] ℝ) :=
+  inferInstance
+
+noncomputable local instance instNACGTriBP :
+    NormedAddCommGroup (EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3) →L[ℝ]
+      EuclideanSpace ℝ (Fin 3) →L[ℝ] ℝ) :=
+  inferInstance
+
+noncomputable local instance instNSTriBP :
+    NormedSpace ℝ (EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3) →L[ℝ]
+      EuclideanSpace ℝ (Fin 3) →L[ℝ] ℝ) :=
+  inferInstance
 
 namespace MathlibExt.Analysis.Scattering.BendPositivity3D
 
@@ -290,6 +312,99 @@ theorem cap_bounds {r d η η₂ : ℝ} {z p : E3} (hd : 0 < d) (hr : η < r) (h
           div_le_div_of_nonneg_right hnum (by positivity)
       _ ≤ d * r / ((r - η) * ((1 + d) * r - η)) :=
           div_le_div_of_nonneg_left (by positivity) hden0 hden
+
+/-! ## The Christoffel vector bound `C_Γ` from the class constants -/
+
+section ChrBound
+
+open MathlibExt.Analysis.Scattering.PolarCapScatChart3D (chrL dg gmat)
+open MathlibExt.Analysis.Scattering.UniformChartConstantsClass3D (abs_inv_apply_le dotProduct_gmat
+  norm_sq_sum_smul_e norm_e)
+
+/-- **`|Γ^m_{ij}(z)| ≤ 3 c_G⁻¹ (3/2) B`** from `|DG(z)| ≤ B` and `G(z) ≥ c_G` (the metric itself, not a
+pull-back). -/
+theorem abs_chr_G_le {G : Form3D} {z : E3} {B cG : ℝ} (hcG : 0 < cG) (hB : 0 ≤ B)
+    (hG1 : ∀ v x y, |fderiv ℝ G z v x y| ≤ B * ‖v‖ * ‖x‖ * ‖y‖)
+    (hGc : ∀ x, cG * ‖x‖ ^ 2 ≤ G z x x) (m i j : Fin 3) :
+    |chr G z m i j| ≤ 3 * (cG⁻¹ * (3 / 2 * B)) := by
+  have hdg : ∀ k a b, |dg G z k a b| ≤ B := fun k a b => by
+    simpa [dg, norm_e] using hG1 (e k) (e a) (e b)
+  have hchrL : ∀ l, |chrL G z l i j| ≤ 3 / 2 * B := by
+    intro l
+    simp only [chrL]
+    rw [abs_div, abs_two, div_le_iff₀ two_pos]
+    have := abs_add_three (dg G z i l j) (dg G z j l i) (-dg G z l i j)
+    rw [abs_neg] at this
+    have h := hdg i l j; have h' := hdg j l i; have h'' := hdg l i j
+    calc |dg G z i l j + dg G z j l i - dg G z l i j|
+        = |dg G z i l j + dg G z j l i + -dg G z l i j| := by ring_nf
+      _ ≤ _ := this
+      _ ≤ 3 / 2 * B * 2 := by linarith
+  have hinv : ∀ l, |(gmat G z)⁻¹ m l| ≤ cG⁻¹ := by
+    refine abs_inv_apply_le hcG (fun v => ?_) m
+    rw [dotProduct_gmat, ← norm_sq_sum_smul_e v]
+    exact hGc _
+  simp only [chr]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+  calc ∑ l, |(gmat G z)⁻¹ m l * chrL G z l i j|
+      ≤ ∑ _l : Fin 3, cG⁻¹ * (3 / 2 * B) := by
+        refine Finset.sum_le_sum fun l _ => ?_
+        rw [abs_mul]
+        exact mul_le_mul (hinv l) (hchrL l) (abs_nonneg _) (by positivity)
+    _ = 3 * (cG⁻¹ * (3 / 2 * B)) := by simp
+
+/-- **`‖Γ^G(a, b)‖ ≤ 27 X ‖a‖ ‖b‖`** from `|Γ^m_{ij}| ≤ X` (crude: each coordinate `≤ ‖·‖`). -/
+theorem norm_gammaV_le {G : Form3D} {z : E3} {X : ℝ} (hX : ∀ m i j, |chr G z m i j| ≤ X)
+    (a b : E3) : ‖gammaV G z a b‖ ≤ 27 * X * ‖a‖ * ‖b‖ := by
+  have hX0 : 0 ≤ X := (abs_nonneg _).trans (hX 0 0 0)
+  have hc : ∀ m, |∑ i, ∑ j, chr G z m i j * a i * b j| ≤ 9 * X * ‖a‖ * ‖b‖ := by
+    intro m
+    have hij : ∀ i j, |chr G z m i j * a i * b j| ≤ X * ‖a‖ * ‖b‖ := by
+      intro i j
+      rw [abs_mul, abs_mul]
+      have ha : |a i| ≤ ‖a‖ := by simpa using PiLp.norm_apply_le a i
+      have hb : |b j| ≤ ‖b‖ := by simpa using PiLp.norm_apply_le b j
+      exact mul_le_mul (mul_le_mul (hX m i j) ha (abs_nonneg _) hX0) hb (abs_nonneg _)
+        (by positivity)
+    calc |∑ i, ∑ j, chr G z m i j * a i * b j|
+        ≤ ∑ i, ∑ j, |chr G z m i j * a i * b j| :=
+          (Finset.abs_sum_le_sum_abs _ _).trans
+            (Finset.sum_le_sum fun i _ => Finset.abs_sum_le_sum_abs _ _)
+      _ ≤ ∑ _i : Fin 3, ∑ _j : Fin 3, X * ‖a‖ * ‖b‖ :=
+          Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => hij i j
+      _ = 9 * X * ‖a‖ * ‖b‖ := by simp; ring
+  calc ‖gammaV G z a b‖ ≤ ∑ m, ‖(∑ i, ∑ j, chr G z m i j * a i * b j) • e m‖ :=
+        norm_sum_le _ _
+    _ ≤ ∑ _m : Fin 3, 9 * X * ‖a‖ * ‖b‖ := by
+        refine Finset.sum_le_sum fun m _ => ?_
+        rw [norm_smul, norm_e, mul_one, Real.norm_eq_abs]
+        exact hc m
+    _ = 27 * X * ‖a‖ * ‖b‖ := by simp; ring
+
+/-- **`C_Γ` from the class at a collar point**: `‖Γ^G(a, b)‖ ≤ (243/2)(B/c_G) ‖a‖ ‖b‖`, from the
+`C⁴` field (`m = 1`) and coercivity of `Mem` at `z ∈ Ucol`. -/
+theorem norm_gammaV_le_class {K : MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass}
+    {O : E3 ≃ₗᵢ[ℝ] E3} {r d : ℝ} {G : Form3D} {Ucol : Set E3} {xt : E3 → ℝ}
+    (hm : K.Mem O r d G Ucol xt) {z : E3} (hz : z ∈ Ucol) (a b : E3) :
+    ‖gammaV G z a b‖ ≤ 243 / 2 * (K.B / K.cG) * ‖a‖ * ‖b‖ := by
+  have hD : ‖fderiv ℝ G z‖ ≤ K.B := by
+    have := hm.c4 z hz 1 (by norm_num)
+    rwa [norm_iteratedFDeriv_one] at this
+  have hG1 : ∀ v x y, |fderiv ℝ G z v x y| ≤ K.B * ‖v‖ * ‖x‖ * ‖y‖ := by
+    intro v x y
+    rw [← Real.norm_eq_abs]
+    calc ‖fderiv ℝ G z v x y‖ ≤ ‖fderiv ℝ G z v x‖ * ‖y‖ := (fderiv ℝ G z v x).le_opNorm y
+      _ ≤ ‖fderiv ℝ G z v‖ * ‖x‖ * ‖y‖ := by
+          gcongr; exact (fderiv ℝ G z v).le_opNorm x
+      _ ≤ ‖fderiv ℝ G z‖ * ‖v‖ * ‖x‖ * ‖y‖ := by
+          gcongr; exact (fderiv ℝ G z).le_opNorm v
+      _ ≤ K.B * ‖v‖ * ‖x‖ * ‖y‖ := by gcongr
+  have h := norm_gammaV_le (abs_chr_G_le K.cG_pos K.B_nonneg hG1 (hm.coercive z hz)) a b
+  have : 27 * (3 * (K.cG⁻¹ * (3 / 2 * K.B))) = 243 / 2 * (K.B / K.cG) := by
+    field_simp; ring
+  rwa [this] at h
+
+end ChrBound
 
 /-! ## At a chart point: the bend lower bound -/
 

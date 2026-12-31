@@ -85,4 +85,22 @@ info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.PolarBoxData.h1LocErr_of_
 #guard_msgs (whitespace := lax) in
 #print axioms PolarBoxData.h1LocErr_of_class
 
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.abs_chr_G_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms abs_chr_G_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.norm_gammaV_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms norm_gammaV_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.norm_gammaV_le_class' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms norm_gammaV_le_class
+
 end MathlibExtTest.Analysis.Scattering.BendPositivity3D
