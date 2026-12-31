@@ -212,4 +212,134 @@ theorem wChordIntegral_eq_integral_expMap (hF : IsGeodesicFamily g W C S δ T φ
 
 end WChordExp
 
+section TimeWeight
+
+variable {g : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ} {W : Set E3} {C S : Set (E3 × E3)} {δ T : ℝ}
+  {φ : E3 × E3 → ℝ → E3 × E3} {P : Set (E3 × E3)}
+
+/-- The forward weight with a factor along the ray: `W_h(z, ω) A(ω, s)`. -/
+noncomputable def fwdTWeight (Wh : E3 → sphere (0 : E3) 1 → ℝ) (A : E3 → ℝ → ℝ)
+    (x : E3 × E3 × ℝ) : ℝ :=
+  Wh x.1 (dirOf x.2.1) * A x.2.1 x.2.2
+
+/-- The backward weight with a factor along the ray: `W_h(z, -ω) A(-ω, -s)`. -/
+noncomputable def bwdTWeight (Wh : E3 → sphere (0 : E3) 1 → ℝ) (A : E3 → ℝ → ℝ)
+    (x : E3 × E3 × ℝ) : ℝ :=
+  Wh x.1 (dirOf (-x.2.1)) * A (-x.2.1) (-x.2.2)
+
+/-- **The inner integral with a factor along the ray** (`inner_capForm_eq_kernel` with the chord
+integrand `A(ω, t) f(exp_z(t u_ω))`): if, for every launch the weight sees, `I ω` is that integral
+over `|t| < √(g z ω ω) ρ`, then `∫ W_h(z, ω) I ω dω` is the sum of the forward and backward kernel
+integrals of the weights `fwdTWeight`, `bwdTWeight`. -/
+theorem inner_eq_kernel_of_timeWeight (hF : IsGeodesicFamily g W C S δ T φ P)
+    {ψ : E3 × E3 → E3} {z : E3} {ρ : ℝ} (hρ : 0 < ρ)
+    (hP : ∀ w ∈ ball (0 : E3) ρ, (z, w) ∈ P ∧ 0 < expJac g φ (z, w) ∧
+      ψ (z, expMap g φ (z, w)) = w)
+    {Wh : E3 → sphere (0 : E3) 1 → ℝ} {B : ℝ} (hWm : Measurable (Wh z)) (hWb : ∀ z ω, |Wh z ω| ≤ B)
+    {A : E3 → ℝ → ℝ} {BA : ℝ} (hAm : Measurable fun x : E3 × ℝ => A x.1 x.2)
+    (hAb : ∀ u t, |A u t| ≤ BA)
+    {f : E3 → ℝ} (hfm : Measurable f) {m : ℝ} (hfb : ∀ y, |f y| ≤ m)
+    (I : sphere (0 : E3) 1 → ℝ)
+    (hI : ∀ ω, Wh z ω ≠ 0 → I ω = ∫ t in Ioo (-(√(g z ω ω) * ρ)) (√(g z ω ω) * ρ),
+      A ω t * f (expMap g φ (z, t • unitLaunch g z ω))) :
+    ∫ ω : sphere (0 : E3) 1, Wh z ω * I ω ∂(volume : Measure E3).toSphere =
+      (∫ y in (fun w => expMap g φ (z, w)) '' ball (0 : E3) ρ,
+        curvedKernel g φ (launchWeight g (fwdTWeight Wh A)) ψ (z, y) * f y) +
+      ∫ y in (fun w => expMap g φ (z, w)) '' ball (0 : E3) ρ,
+        curvedKernel g φ (launchWeight g (bwdTWeight Wh A)) ψ (z, y) * f y := by
+  have hz0 : (z, (0 : E3)) ∈ P := (hP 0 (mem_ball_self hρ)).1
+  have hcz : IsCoercive (g z) := by
+    have h := (hF.C_subset (hF.mem_C hz0 hF.zero_mem)).1
+    rw [hF.init _ hz0] at h
+    exact hF.coercive z h
+  have hd : ∀ w ∈ ball (0 : E3) ρ, DifferentiableAt ℝ (fun w => expMap g φ (z, w)) w :=
+    fun w hw => (hasFDerivAt_expMap_snd hF (p := (z, w)) (hP w hw).1).differentiableAt
+  have hJ := fun w hw => (hP w hw).2.1
+  have hinv := fun w hw => (hP w hw).2.2
+  classical
+  set E : E3 → E3 := (ball (0 : E3) ρ).piecewise (fun w => expMap g φ (z, w)) fun _ => z
+  have hEm : Measurable E := ContinuousOn.measurable_piecewise
+    (fun w hw => (hd w hw).continuousAt.continuousWithinAt) continuousOn_const
+    measurableSet_ball
+  have hEb : ∀ w ∈ ball (0 : E3) ρ, E w = expMap g φ (z, w) := fun w hw =>
+    piecewise_eq_of_mem _ _ _ hw
+  have hsq : ∀ ω : sphere (0 : E3) 1, 0 < √(g z ω ω) := fun ω =>
+    sqrt_pos_of_coercive hcz (ω := ω) (by rintro h; simpa [h] using ω.2)
+  have hLn : ∀ ω : sphere (0 : E3) 1, ‖unitLaunch g z ω‖ = (√(g z ω ω))⁻¹ := fun ω => by
+    rw [unitLaunch, norm_smul, norm_inv, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
+    simp
+  have hmemb : ∀ ω : sphere (0 : E3) 1, ∀ t, |t| < √(g z ω ω) * ρ →
+      t • unitLaunch g z ω ∈ ball (0 : E3) ρ := fun ω t ht => by
+    rw [mem_ball_zero_iff, norm_smul, hLn, Real.norm_eq_abs, ← div_eq_mul_inv,
+      div_lt_iff₀ (hsq ω), mul_comm]
+    exact ht
+  have hpt : ∀ ω : sphere (0 : E3) 1, Wh z ω * I ω =
+        (∫ s in Ioo 0 (√(g z ω ω) * ρ), fwdTWeight Wh A (z, (ω : E3), s) *
+          f (expMap g φ (z, s • unitLaunch g z ω))) +
+        ∫ s in Ioo 0 (√(g z (sphereNeg ω) (sphereNeg ω)) * ρ),
+          bwdTWeight Wh A (z, ((sphereNeg ω : sphere (0 : E3) 1) : E3), s) *
+          f (expMap g φ (z, s • unitLaunch g z (sphereNeg ω))) := fun ω => by
+    by_cases hW0 : Wh z ω = 0
+    · have h1 : ∀ s, fwdTWeight Wh A (z, (ω : E3), s) = 0 := fun s => by
+        simp [fwdTWeight, dirOf_coe, hW0]
+      have h2 : ∀ s, bwdTWeight Wh A (z, ((sphereNeg ω : sphere (0 : E3) 1) : E3), s) = 0 :=
+        fun s => by simp [bwdTWeight, sphereNeg, dirOf_coe, hW0]
+      simp [hW0, h1, h2]
+    set τ := √(g z ω ω) * ρ
+    have hτ0 : 0 ≤ τ := by positivity
+    rw [hI ω hW0]
+    have h1 : ∫ t in Ioo (-τ) τ, A ω t * f (expMap g φ (z, t • unitLaunch g z ω)) =
+        ∫ t in Ioo (-τ) τ, A ω t * f (E (t • unitLaunch g z ω)) :=
+      setIntegral_congr_fun measurableSet_Ioo fun t ht => by
+        rw [hEb _ (hmemb ω t (abs_lt.2 ht))]
+    have hHm : Measurable fun t => A ω t * f (E (t • unitLaunch g z ω)) :=
+      (hAm.comp (measurable_const.prodMk measurable_id)).mul
+        (hfm.comp (hEm.comp (by fun_prop)))
+    have h2 := integral_Ioo_symm_eq (H := fun t => A ω t * f (E (t • unitLaunch g z ω)))
+      hHm (m := BA * m) (fun t => by
+        rw [abs_mul]
+        exact mul_le_mul (hAb _ _) (hfb _) (abs_nonneg _) ((abs_nonneg _).trans (hAb ω 0)))
+      hτ0
+    beta_reduce at h2
+    rw [h1, h2, mul_add, ← integral_const_mul, ← integral_const_mul]
+    have hneg : g z (sphereNeg ω) (sphereNeg ω) = g z ω ω := by simp [sphereNeg]
+    rw [hneg]
+    congr 1
+    · refine setIntegral_congr_fun measurableSet_Ioo fun t ht => ?_
+      rw [hEb _ (hmemb ω t (by rw [abs_of_pos ht.1]; exact ht.2))]
+      simp [fwdTWeight, dirOf_coe, mul_assoc]
+    · refine setIntegral_congr_fun measurableSet_Ioo fun t ht => ?_
+      have hm : (-t) • unitLaunch g z ω ∈ ball (0 : E3) ρ :=
+        hmemb ω (-t) (by rw [abs_neg, abs_of_pos ht.1]; exact ht.2)
+      rw [hEb _ hm]
+      have : (-t) • unitLaunch g z ω = t • unitLaunch g z (sphereNeg ω) := by
+        simp [sphereNeg, unitLaunch_neg, neg_smul, smul_neg]
+      rw [this]
+      simp [bwdTWeight, sphereNeg, dirOf_coe, mul_assoc]
+  have hfwm : Measurable fun x : E3 × ℝ => fwdTWeight Wh A (z, x) :=
+    (hWm.comp (measurable_dirOf.comp measurable_fst)).mul hAm
+  have hbwm : Measurable fun x : E3 × ℝ => bwdTWeight Wh A (z, x) :=
+    (hWm.comp (measurable_dirOf.comp measurable_fst.neg)).mul
+      (hAm.comp (measurable_fst.neg.prodMk measurable_snd.neg))
+  have hfwb : ∀ x, |fwdTWeight Wh A x| ≤ B * BA := fun x => by
+    rw [fwdTWeight, abs_mul]
+    exact mul_le_mul (hWb _ _) (hAb _ _) (abs_nonneg _) ((abs_nonneg _).trans (hWb z e₀))
+  have hbwb : ∀ x, |bwdTWeight Wh A x| ≤ B * BA := fun x => by
+    rw [bwdTWeight, abs_mul]
+    exact mul_le_mul (hWb _ _) (hAb _ _) (abs_nonneg _) ((abs_nonneg _).trans (hWb z e₀))
+  obtain ⟨hI1, hK1⟩ := sheet_eq_kernel (ψ := ψ) hρ.le hd hJ hinv hcz hfwm hfwb hfm hfb
+  obtain ⟨hI2, hK2⟩ := sheet_eq_kernel (ψ := ψ) hρ.le hd hJ hinv hcz hbwm hbwb hfm hfb
+  have hI2' : Integrable (fun ω : sphere (0 : E3) 1 =>
+      ∫ s in Ioo 0 (√(g z (sphereNeg ω) (sphereNeg ω)) * ρ),
+      bwdTWeight Wh A (z, ((sphereNeg ω : sphere (0 : E3) 1) : E3), s) *
+        f (expMap g φ (z, s • unitLaunch g z (sphereNeg ω)))) (volume : Measure E3).toSphere := by
+    have h : MeasurePreserving sphereNegEquiv (volume : Measure E3).toSphere
+        (volume : Measure E3).toSphere := measurePreserving_sphereNeg
+    exact (h.integrable_comp_emb sphereNegEquiv.measurableEmbedding).2 hI2
+  rw [integral_congr_ae (Eventually.of_forall hpt), integral_add hI1 hI2', ← hK1, ← hK2,
+    integral_sphereNeg (fun ω => ∫ s in Ioo 0 (√(g z ω ω) * ρ),
+      bwdTWeight Wh A (z, (ω : E3), s) * f (expMap g φ (z, s • unitLaunch g z ω)))]
+
+end TimeWeight
+
 end MathlibExt.Analysis.Scattering.ThinCapAttKernel3D
