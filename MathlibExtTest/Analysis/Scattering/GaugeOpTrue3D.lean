@@ -134,3 +134,10 @@ info: 'MathlibExt.Analysis.Scattering.GaugeOpTrue3D.h1_locErr_le'
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms h1_locErr_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GaugeOpTrue3D.inner_conj_mul_deriv'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms inner_conj_mul_deriv
