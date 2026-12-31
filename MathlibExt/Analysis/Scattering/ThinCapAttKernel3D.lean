@@ -682,7 +682,7 @@ theorem speed_flow (hF : IsGeodesicFamily g W C S δ T φ P) (hsymm : ∀ x u w,
     have hk := christoffel_metricDeriv_spec hco (φ q s).2 (φ q s).2
     simp only [koszulForm, metricDeriv_apply] at hk
     rw [hsymm _ (φ q s).2]
-    simp only [Function.comp_apply, add_apply]
+    simp only [add_apply]
     linarith
   have hcont : ContinuousOn E (Ioo (-T) T) := fun s hs => (hd s hs).continuousAt.continuousWithinAt
   have h0 : (0 : ℝ) ∈ Ioo (-T) T := hF.zero_mem
