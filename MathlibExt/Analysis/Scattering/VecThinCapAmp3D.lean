@@ -675,6 +675,51 @@ theorem chartLaunchAmp_zero {G g : Form3D} {DΦ₂ : Weight} {exitT : E3 → E3 
   rw [inv_smul_smul₀ hlam, hr, zero_mul, mul_zero, sub_zero]
   exact ampEntry_normAmp_diag hU (hexit0 _ _) hunit i j
 
+/-- Off the diagonal of the chart, the chart amplitude of `chartChordMaps` is the chart launch
+amplitude at the chart launch `nrm ψ` and length `‖ψ‖`, when the chart geodesic speed `|ψ|_g` is at
+most the launch speed `λ₀`, by the homogeneity of the family. -/
+theorem chartAmp_eq_chartLaunchAmp {G g : Form3D} {DΦ₂ : Weight} {exitT : E3 → E3 → ℝ}
+    {e : OpenPartialHomeomorph E3 E3} {φ : E3 × E3 → ℝ → E3 × E3} {ψ : E3 × E3 → E3}
+    {C S P : Set (E3 × E3)} {δ T lam : ℝ} (hF : IsGeodesicFamily g univ C S δ T φ P)
+    (hlam : 0 < lam) {x x' : E3} (hx : x ∈ e.target) (hx' : x' ∈ e.target) (hne : x ≠ x')
+    (hψ0 : ψ (x, x') ≠ 0) (hpos : 0 < g x (ψ (x, x')) (ψ (x, x')))
+    (hle : √(g x (ψ (x, x')) (ψ (x, x'))) ≤ lam) (hP : (x, ψ (x, x')) ∈ P)
+    (hPu : (x, lam • ((√(g x (ψ (x, x')) (ψ (x, x'))))⁻¹ • ψ (x, x'))) ∈ P)
+    (hexp : (φ (x, ψ (x, x')) 1).1 = x') (b : Bool) (i j : Fin 3) :
+    chartAmp G DΦ₂ (chartChordMaps e g φ ψ exitT) e b i j (x, x') =
+      chartLaunchAmp G g DΦ₂ exitT e φ lam (if b then 1 else -1) i j
+        (x, nrm (ψ (x, x')), ‖ψ (x, x')‖) := by
+  set w := ψ (x, x') with hw
+  set a := g x w w with ha
+  have hsa : 0 < √a := Real.sqrt_pos.2 hpos
+  have hwn : 0 < ‖w‖ := norm_pos_iff.2 hψ0
+  -- the launch side
+  have hga : g x (nrm w) (nrm w) = ‖w‖⁻¹ * (‖w‖⁻¹ * a) := by
+    simp only [nrm, map_smul, ContinuousLinearMap.smul_apply, smul_eq_mul, ha]
+  have hν : √(g x (nrm w) (nrm w)) = ‖w‖⁻¹ * √a := by
+    rw [hga, ← mul_assoc, Real.sqrt_mul (mul_self_nonneg _), Real.sqrt_mul_self (by positivity)]
+  have hvh : (√(g x (nrm w) (nrm w)))⁻¹ • nrm w = (√a)⁻¹ • w := by
+    rw [hν, nrm, smul_smul, mul_inv, inv_inv]
+    rw [show ‖w‖ * (√a)⁻¹ * ‖w‖⁻¹ = (√a)⁻¹ by field_simp]
+  have htime : ‖w‖ * √(g x (nrm w) (nrm w)) = √a := by
+    rw [hν, ← mul_assoc, mul_inv_cancel₀ hwn.ne', one_mul]
+  -- the arrival side, by homogeneity
+  have hμu : (√a / lam) • (lam • ((√a)⁻¹ • w)) = w := by
+    rw [smul_smul, smul_smul]
+    rw [show √a / lam * lam * (√a)⁻¹ = 1 by field_simp, one_smul]
+  have hsc := IsGeodesicFamily.scale hF (div_nonneg hsa.le hlam.le) ((div_le_one hlam).2 hle) hPu
+    (by rw [hμu]; exact hP) (s := 1) ⟨zero_le_one, le_rfl⟩
+  rw [hμu, mul_one] at hsc
+  have hQ1 : (φ (x, lam • ((√a)⁻¹ • w)) (√a / lam)).1 = x' := by
+    rw [← hexp, hsc]
+  have hne' : e.symm x ≠ e.symm x' := fun h =>
+    hne (e.symm.injOn (by simpa using hx) (by simpa using hx') h)
+  unfold chartAmp vecAmp chartChordMaps chartLaunchAmp
+  dsimp only
+  rw [if_neg hne', e.right_inv hx, e.right_inv hx', ← hw, ← ha, hvh, htime, hsc]
+  dsimp only
+  rw [hQ1, smul_smul, show (√a)⁻¹ * (√a / lam) = lam⁻¹ by field_simp]
+
 end ChartAmpSmooth
 
 end MathlibExt.Analysis.Scattering.VecThinCapAmp3D
