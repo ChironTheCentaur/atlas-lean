@@ -464,7 +464,7 @@ def toBoxFamily : BoxFamily c F where
   chain j θ hc hd Z i := polar_chain P.hF (P.hb j) (P.data j) P.hφ₀ (P.place j) θ hc hd Z i
   cut j := mulCut (P.box j).smooth.continuous.measurable (P.box j).le_one
   h1 j v := P.h1L2 j (tr c.ch K.r (P.box j).B v)
-  h1_nonneg j v := P.h1L2_nonneg j _
+  h1_nonneg j _ := P.h1L2_nonneg j _
 
 /-! The pins, by definition. -/
 

@@ -218,11 +218,8 @@ theorem bendForm_centre_eq_hess (hG : MathlibExt.Analysis.Scattering.ThinCapDefs
     bendForm (a1C r d η (pullMetric O r d η G) c) (a2C r d η (pullMetric O r d η G) c)
         (bC r d η (pullMetric O r d η G) c) w₁ w₂ =
       hessG (pullMetric O r d η G) (xc r d η) c (tanVec w₁ w₂) (tanVec w₁ w₂) / 2 := by
-  have hconst : (fun y => fderiv ℝ (xc r d η) y (tanVec w₁ w₂)) = fun _ => (0 : ℝ) := by
-    funext y; rw [fderiv_xc, tanVec_apply]; simp
   have hsym := chr_symm_pull (r := r) (d := d) (η := η) (O := O) (G := G) hG c 0 2 1
-  simp only [hessG, hconst, fderiv_const, Pi.zero_apply, ContinuousLinearMap.zero_apply,
-    fderiv_xc, e_apply, Fin.sum_univ_three, tanVec_apply]
+  simp only [hessG, fderiv_xc, e_apply, Fin.sum_univ_three, tanVec_apply]
   simp only [bendForm, a1C, a2C, bC]
   norm_num
   rw [hsym]
