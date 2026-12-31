@@ -511,6 +511,133 @@ lemma trCut_ae {χ : E3 → ℝ} (hχm : Measurable χ) (hχ1 : ∀ z, |χ z| �
 
 end OneForms
 
+/-! ## 6. The chart test one-form of a frequency test, and `pairO` -/
+
+/-- **A box of the chart**: the affine box map and a chart cut-off `χ` (smooth, compactly
+supported inside the region, `|χ| ≤ 1`); the box cut-off is `φ = χ ∘ Φ`. -/
+structure ChartBox (ch : ScatChart) where
+  B : AffBox
+  χ : E3 → ℝ
+  smooth : ContDiff ℝ ∞ χ
+  compact : HasCompactSupport χ
+  supp : tsupport χ ⊆ ch.region
+  le_one : ∀ z, |χ z| ≤ 1
+
+namespace AffBox
+
+variable (B : AffBox)
+
+/-- `Φ⁻¹ z = L⁻¹ (z − p)`. -/
+def inv (z : E3) : E3 := B.L.symm (z - B.p)
+
+lemma inv_map (Z : E3) : B.inv (B.map Z) = Z := by simp [inv, map]
+
+lemma contDiff_inv {n : WithTop ℕ∞} : ContDiff ℝ n B.inv :=
+  B.L.symm.contDiff.comp (contDiff_id.sub contDiff_const)
+
+end AffBox
+
+section TestField
+
+variable {ch : ScatChart} (r : ℝ) (X : ChartBox ch)
+
+/-- The smooth inverse weight `|det L|^{-1/2} x^{-(r-2)}` (equal to `s⁻¹ ∘ Φ⁻¹` on the region;
+REVIEW_BOXDATA_STATEMENT S2: no indicator). -/
+def sigInv (z : E3) : ℝ := X.B.jac ^ (-(1 / 2 : ℝ)) * ch.x z ^ (-(r - 2))
+
+lemma sT_sq_mul_sigInv {Z : E3} (hz : X.B.map Z ∈ ch.region) :
+    sT ch r X.B Z ^ 2 * sigInv r X (X.B.map Z) = sT ch r X.B Z := by
+  have hx := ch.x_pos _ hz
+  have hj := X.B.jac_pos
+  set x := ch.x (X.B.map Z)
+  have hd : (ch.dens r (X.B.map Z) : ℝ) = x ^ (2 * r - 4) := by
+    rw [ScatChart.dens, Set.indicator_of_mem hz, Real.coe_toNNReal _ (ch.weight_pos r hz).le]
+    rfl
+  have hs : sT ch r X.B Z = X.B.jac ^ (1 / 2 : ℝ) * x ^ (r - 2) := by
+    rw [sT, hd, Real.sqrt_eq_rpow, Real.mul_rpow hj.le (Real.rpow_nonneg hx.le _),
+      ← Real.rpow_mul hx.le]
+    congr 2; ring
+  rw [hs, sigInv]
+  rw [show (X.B.jac ^ (1 / 2 : ℝ) * x ^ (r - 2)) ^ 2 * (X.B.jac ^ (-(1 / 2 : ℝ)) * x ^ (-(r - 2)))
+      = (X.B.jac ^ (1 / 2 : ℝ) * X.B.jac ^ (1 / 2 : ℝ) * X.B.jac ^ (-(1 / 2 : ℝ))) *
+        (x ^ (r - 2) * x ^ (r - 2) * x ^ (-(r - 2))) by ring]
+  rw [← Real.rpow_add hj, ← Real.rpow_add hj, ← Real.rpow_add hx, ← Real.rpow_add hx]
+  congr 2 <;> ring
+
+/-- **The chart test one-form** of a frequency test `θ`:
+`test θ z = χ(z) sigInv(z) ψ(Φ⁻¹ z)`, `ψ = physTest θ`. -/
+def testOf {F : ℝ} (hF : 0 < F) (θ : E3 → V3) (hc : HasCompactSupport θ) (hd : ContDiff ℝ ∞ θ)
+    (z : E3) : Vec3C :=
+  ((X.χ z * sigInv r X z : ℝ) : ℂ) • (physTest hF θ hc hd) (X.B.inv z)
+
+lemma testOf_map {F : ℝ} (hF : 0 < F) (θ : E3 → V3) (hc : HasCompactSupport θ)
+    (hd : ContDiff ℝ ∞ θ) (Z : E3) :
+    testOf r X hF θ hc hd (X.B.map Z) =
+      ((X.χ (X.B.map Z) * sigInv r X (X.B.map Z) : ℝ) : ℂ) • (physTest hF θ hc hd) Z := by
+  rw [testOf, X.B.inv_map]
+
+/-- A smooth function times a function smooth on an open set containing its `tsupport` is
+smooth. -/
+lemma contDiff_mul_of_tsupport {U : Set E3} (hU : IsOpen U) {g f : E3 → ℝ}
+    (hg : ContDiff ℝ ∞ g) (hgU : tsupport g ⊆ U) (hf : ContDiffOn ℝ ∞ f U) :
+    ContDiff ℝ ∞ fun z => g z * f z := by
+  refine contDiff_iff_contDiffAt.2 fun z => ?_
+  by_cases hz : z ∈ U
+  · exact hg.contDiffAt.mul (hf.contDiffAt (hU.mem_nhds hz))
+  · have h0 : z ∉ tsupport g := fun h => hz (hgU h)
+    rw [notMem_tsupport_iff_eventuallyEq] at h0
+    refine contDiffAt_const (c := (0 : ℝ)).congr_of_eventuallyEq ?_
+    filter_upwards [h0] with y hy
+    simp [hy]
+
+/-- `testOf θ` is a test one-form, given `x` smooth on the region (the polar chart's
+`contDiff_xc`). -/
+theorem isTestField_testOf (hx : ContDiffOn ℝ ∞ ch.x ch.region) {F : ℝ} (hF : 0 < F)
+    (θ : E3 → V3) (hc : HasCompactSupport θ) (hd : ContDiff ℝ ∞ θ) :
+    ch.IsTestField (testOf r X hF θ hc hd) := by
+  have hsig : ContDiffOn ℝ ∞ (sigInv r X) ch.region :=
+    contDiffOn_const.mul (hx.rpow_const_of_ne fun z hz => (ch.x_pos z hz).ne')
+  have hprod : ContDiff ℝ ∞ fun z => X.χ z * sigInv r X z :=
+    contDiff_mul_of_tsupport ch.isOpen_region X.smooth X.supp hsig
+  have hcs : HasCompactSupport fun z => X.χ z * sigInv r X z :=
+    HasCompactSupport.mul_right (f := X.χ) X.compact
+  have hts : tsupport (fun z => X.χ z * sigInv r X z) ⊆ ch.region :=
+    (tsupport_mul_subset_left (f := X.χ)).trans X.supp
+  have hcC : HasCompactSupport fun z => ((X.χ z * sigInv r X z : ℝ) : ℂ) :=
+    hcs.comp_left Complex.ofReal_zero
+  refine ⟨(Complex.ofRealCLM.contDiff.comp hprod).smul
+      ((physTest hF θ hc hd).smooth ⊤ |>.comp X.B.contDiff_inv), ?_, ?_⟩
+  · exact HasCompactSupport.smul_right (f := fun z => ((X.χ z * sigInv r X z : ℝ) : ℂ)) hcC
+  · refine (tsupport_smul_subset_left _ _).trans ?_
+    exact (tsupport_comp_subset Complex.ofReal_zero _).trans hts
+
+/-- **The pairing identity for one-forms (P2).** For `h ∈ L²(μ_r)` one-forms,
+`⟪emb (𝓕 (χ T h)), tst θ⟫ = ∫ ⟪h, testOf θ⟫ dμ_r`. -/
+theorem inner_oneMap_tst (hx : ContDiffOn ℝ ∞ ch.x ch.region) {F : ℝ} (hF : 0 < F)
+    (h : ch.L2F1 r) (θ : E3 → V3) (hc : HasCompactSupport θ) (hd : ContDiff ℝ ∞ θ) :
+    ⟪emb hF (𝓕 (trCut ch r X.B X.smooth.continuous.measurable X.le_one h)), tst hF θ hc hd⟫_ℂ =
+      ∫ z, ⟪(h : E3 → Vec3C) z, testOf r X hF θ hc hd z⟫_ℂ ∂ch.measureF r := by
+  have hT : Continuous (testOf r X hF θ hc hd) :=
+    (isTestField_testOf r X hx hF θ hc hd).1.continuous
+  rw [inner_emb_fourier_tst, L2.inner_def,
+    integral_measureF_eq ch r X.B ((Lp.stronglyMeasurable h).inner hT.stronglyMeasurable)]
+  refine integral_congr_ae ?_
+  filter_upwards [trCut_ae ch r X.B X.smooth.continuous.measurable X.le_one h,
+    (physTest hF θ hc hd).coeFn_toLp 2 (volume : Measure E3)] with Z h1 h2
+  rw [h1, h2, testOf_map, inner_smul_left, inner_smul_right, Complex.conj_ofReal]
+  by_cases h0 : X.χ (X.B.map Z) = 0
+  · simp [h0]
+  have hz : X.B.map Z ∈ ch.region := X.supp (subset_tsupport _ h0)
+  have key := sT_sq_mul_sigInv r X hz
+  have e : ((sT ch r X.B Z ^ 2 : ℝ) : ℂ) * (((X.χ (X.B.map Z) * sigInv r X (X.B.map Z) : ℝ) : ℂ) *
+      ⟪(h : E3 → Vec3C) (X.B.map Z), (physTest hF θ hc hd) Z⟫_ℂ) =
+      (((X.χ (X.B.map Z) * (sT ch r X.B Z ^ 2 * sigInv r X (X.B.map Z))) : ℝ) : ℂ) *
+        ⟪(h : E3 → Vec3C) (X.B.map Z), (physTest hF θ hc hd) Z⟫_ℂ := by
+    push_cast; ring
+  rw [e, key]
+
+end TestField
+
 /-! ## 2. Box data from duality -/
 
 variable {K : ChartClass}
