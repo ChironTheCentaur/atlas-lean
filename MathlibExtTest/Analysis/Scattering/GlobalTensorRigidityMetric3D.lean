@@ -11,6 +11,8 @@ import MathlibExt.Analysis.Scattering.GlobalTensorRigidityMetric3D
 
 namespace MathlibExtTest.GlobalTensorRigidityMetric3D
 
+open MathlibExt.Analysis.Scattering.GlobalTensorRigidityMetric3D
+
 /--
 info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidityMetric3D.dsE_congr_ball'
   depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -22,7 +24,6 @@ info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidityMetric3D.dsE_congr_bal
 info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidityMetric3D.global_tensor_rigidity_metric'
   depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
-open MathlibExt.Analysis.Scattering.GlobalTensorRigidityMetric3D in
 #guard_msgs (whitespace := lax) in
 #print axioms global_tensor_rigidity_metric
 
