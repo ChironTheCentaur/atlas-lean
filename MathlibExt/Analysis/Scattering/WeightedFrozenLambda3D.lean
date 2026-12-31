@@ -617,13 +617,13 @@ theorem abs_kernelTensorVecD_le {v w₁ w₂ : ℝ} (hw1 : |w₁| ≤ 1) (hw2 : 
   have hv : |v| ≤ 1 + v ^ 2 := by nlinarith [sq_nonneg (|v| - 1), sq_abs v]
   fin_cases i <;> simp only [kernelTensorVecD]
   · rw [abs_mul, abs_two]; nlinarith
-  · simp; positivity
-  · simp; positivity
+  · rw [abs_zero]; positivity
+  · rw [abs_zero]; positivity
   · rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg 2)]
     nlinarith [Real.sqrt_nonneg 2, abs_nonneg w₁, sq_nonneg v]
   · rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg 2)]
     nlinarith [Real.sqrt_nonneg 2, abs_nonneg w₂, sq_nonneg v]
-  · simp; positivity
+  · rw [abs_zero]; positivity
 
 /-- `(1 + s²)² e^{-a s²} ≤ (1 + 4/a)² e^{-(a/2) s²}`. -/
 theorem poly_gauss_le {a : ℝ} (ha : 0 < a) (s : ℝ) :
@@ -1068,7 +1068,16 @@ theorem norm_lamSym_le {F κ_min κ_max S : ℝ} (hF : 0 < F) (hκmin : 0 < κ_m
         gcongr
     _ = K * Cθ * ε / Real.sqrt (F ^ 2 + ξ ^ 2 + e₁ ^ 2 + e₂ ^ 2) := by ring
 
+/-- **Consistency (`h ≡ 1`)**: the weighted factor with the unit weight is the exact factor. -/
+theorem lamRayFactor_one {F a₁ a₂ b ξ e₁ e₂ θ : ℝ} (hF : 0 < F)
+    (hκ : 0 < bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) (i : Fin 6) :
+    lamRayFactor F a₁ a₂ b ξ e₁ e₂ θ (fun _ => 1) i = rayFactor F a₁ a₂ b ξ e₁ e₂ θ i := by
+  unfold lamRayFactor rayFactor
+  simp only [Complex.ofReal_one, one_mul]
+  exact integral_parabolicTensorVec_mul_gauss (e₁ := e₁) (e₂ := e₂) hF hκ i
+
 end MathlibExt.Analysis.Scattering.WeightedFrozenLambda3D
+
 
 
 
