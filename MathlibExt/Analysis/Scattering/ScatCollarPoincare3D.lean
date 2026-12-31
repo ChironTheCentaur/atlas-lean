@@ -432,4 +432,60 @@ theorem norm_accTerm_le (ch : ScatChart) (v : E3 → Vec3C) {d : Fin 3 → ℝ} 
 
 end Bounds
 
+/-! ## 2d: continuity on the region -/
+
+section Cont
+
+open MathlibExt.Analysis.Scattering.ScatTensorDefs3D
+
+variable (ch : ScatChart)
+
+theorem continuousOn_frameD {u : E3 → Vec3C} (hu : ContDiffOn ℝ 1 u ch.region) (i j : Fin 3) :
+    ContinuousOn (fun z => ch.frameD u z i j) ch.region := by
+  have huj : ContDiffOn ℝ 1 (fun z => u z j) ch.region :=
+    ((EuclideanSpace.proj j : Vec3C →L[ℂ] ℂ).restrictScalars ℝ).contDiff.comp_contDiffOn hu
+  have hf := huj.continuousOn_fderiv_of_isOpen ch.isOpen_region le_rfl
+  exact hf.clm_apply ((ch.contDiff_frame i).continuous.continuousOn)
+
+theorem continuousOn_Γs (k i j : Fin 3) : ContinuousOn (fun z => ch.Γs z k i j) ch.region :=
+  (((ch.contDiff_Γ k i j).continuous.add (ch.contDiff_Γ k j i).continuous).div_const 2).continuousOn
+
+theorem continuousOn_dsym {u : E3 → Vec3C} (hu : ContDiffOn ℝ 1 u ch.region) (i j : Fin 3) :
+    ContinuousOn (fun z => ch.dsym u z i j) ch.region := by
+  simp only [ScatChart.dsym]
+  refine (((continuousOn_frameD ch hu i j).add (continuousOn_frameD ch hu j i)).div_const 2).sub
+    (continuousOn_finsetSum _ fun k _ => ?_)
+  exact (Complex.continuous_ofReal.comp_continuousOn (continuousOn_Γs ch k i j)).mul
+    ((PiLp.continuous_apply 2 _ k).comp_continuousOn hu.continuousOn)
+
+theorem continuous_toSym6 : Continuous toSym6 := by
+  unfold toSym6
+  exact (PiLp.continuous_toLp 2 _).comp (continuous_pi fun k =>
+    continuous_const.mul ((continuous_apply _).comp (continuous_apply _)))
+
+theorem continuousOn_dsF (F : ℝ) {v : E3 → Vec3C} (hv : ContDiff ℝ 1 v) :
+    ContinuousOn (ch.dsF F v) ch.region := by
+  have hu : ContDiffOn ℝ 1 (fun z => ((rexp (F / ch.x z) : ℝ) : ℂ) • v z) ch.region :=
+    ((ch.contDiffOn_expC F).of_le (by norm_num)).smul hv.contDiffOn
+  have hT : ContinuousOn (fun z => toSym6 (ch.dsym (fun z => ((rexp (F / ch.x z) : ℝ) : ℂ) • v z) z))
+      ch.region := by
+    unfold toSym6
+    refine (PiLp.continuous_toLp 2 _).comp_continuousOn (continuousOn_pi.2 fun k => ?_)
+    exact continuousOn_const.mul (continuousOn_dsym ch hu _ _)
+  have he : ContinuousOn (fun z => ((rexp (-F / ch.x z) : ℝ) : ℂ)) ch.region :=
+    (ch.contDiffOn_expC (-F)).continuousOn
+  exact he.smul hT
+
+theorem continuousOn_gammaX (d : Fin 3 → ℝ) : ContinuousOn (gammaX ch d) ch.region := by
+  have hx := ch.contDiffOn_x
+  have hf := hx.continuousOn_fderiv_of_isOpen ch.isOpen_region (by norm_num)
+  have hV : Continuous (frameVec ch d) := by
+    unfold frameVec
+    exact continuous_finsetSum _ fun i _ =>
+      (continuous_const (y := d i)).smul (ch.contDiff_frame i).continuous
+  refine (hf.clm_apply hV.continuousOn).div (hx.continuousOn.pow 2) fun z hz => ?_
+  exact pow_ne_zero _ (ch.x_pos z hz).ne'
+
+end Cont
+
 end MathlibExt.Analysis.Scattering.ScatCollarPoincare3D
