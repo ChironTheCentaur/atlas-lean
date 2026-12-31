@@ -286,16 +286,16 @@ theorem normSq6_normalGaugeTestVec_le {F κ_max a₁ a₂ b ξ e : ℝ} (hF : 0 
       -(zParam F ξ ^ 2 / (e : ℂ) ^ 2) * u₁₁ := rfl
   have e1 : normalGaugeTestVec F a₁ a₂ b ξ e u₁₁ u₂₂ u₅ 1 =
       (((2 * a₁ : ℝ)) : ℂ) * zParam F ξ / (e : ℂ) ^ 2 * u₁₁ := by
-    show 2 * (a₁ : ℂ) * zParam F ξ / (e : ℂ) ^ 2 * u₁₁ = _; push_cast; ring
+    change 2 * (a₁ : ℂ) * zParam F ξ / (e : ℂ) ^ 2 * u₁₁ = _; push_cast; ring
   have e2 : normalGaugeTestVec F a₁ a₂ b ξ e u₁₁ u₂₂ u₅ 2 =
       u₂₂ + (((2 * a₂ : ℝ)) : ℂ) * zParam F ξ / (e : ℂ) ^ 2 * u₁₁ := by
-    show u₂₂ + 2 * (a₂ : ℂ) * zParam F ξ / (e : ℂ) ^ 2 * u₁₁ = _; push_cast; ring
+    change u₂₂ + 2 * (a₂ : ℂ) * zParam F ξ / (e : ℂ) ^ 2 * u₁₁ = _; push_cast; ring
   have e3 : normalGaugeTestVec F a₁ a₂ b ξ e u₁₁ u₂₂ u₅ 3 = 0 := rfl
   have e4 : normalGaugeTestVec F a₁ a₂ b ξ e u₁₁ u₂₂ u₅ 4 =
       -(Complex.I * zParam F ξ / (e : ℂ)) * u₅ := rfl
   have e5 : normalGaugeTestVec F a₁ a₂ b ξ e u₁₁ u₂₂ u₅ 5 =
       (((2 * Real.sqrt 2 * b : ℝ)) : ℂ) * zParam F ξ / (e : ℂ) ^ 2 * u₁₁ := by
-    show 2 * ((Real.sqrt 2 : ℝ) : ℂ) * (b : ℂ) * zParam F ξ / (e : ℂ) ^ 2 * u₁₁ = _
+    change 2 * ((Real.sqrt 2 : ℝ) : ℂ) * (b : ℂ) * zParam F ξ / (e : ℂ) ^ 2 * u₁₁ = _
     push_cast; ring
   have n0 : ‖normalGaugeTestVec F a₁ a₂ b ξ e u₁₁ u₂₂ u₅ 0‖ ^ 2 ≤ 4 * (ρ ^ 2 * ‖u₁₁‖ ^ 2) := by
     rw [e0, norm_mul, norm_neg, k0, mul_pow]
@@ -658,7 +658,7 @@ theorem normalGauge_tangential_quad_ge_explicit
       scatNormalQuad F a₁ a₂ b ξ e 0 (normalGaugeVec u₁₁ u₂₂ u₅) := by
   set wA : ℝ := Real.exp (-(F * 4) / (2 * κ_min)) * (Real.pi / 2)
   set wB : ℝ := Real.exp (-(F / (2 * κ_min))) / 14
-  show min wA wB / _ * _ ≤ _
+  change min wA wB / _ * _ ≤ _
   set z := zParam F ξ
   set z2 := ‖z‖ ^ 2
   set R2 := z2 + e ^ 2
