@@ -29,7 +29,8 @@ the constant is `c = 1/(2π)`. That value needs `sup α < 2` in chart units; the
   coordinates).
 * `tangent_symbol_add_pen_pos`: the same for #1593's real symbol in an arbitrary invertible frame
   `A`, with the penalty in FRAME coordinates: `‖H̃ (Aᵀξ', ξ₃ - i c)‖²`, `H̃ = Mᵀ H M`,
-  `M = diag(A, 1)`.
+  `M = diag(A, 1)`. Frame coordinates are those of an orthonormal frame of the frozen metric;
+  there the flat divergence `H̃ ξ̃` is the principal part of the metric divergence.
 * `plus_sign_zero`, `plus_sign_form_zero`: the other sign `ξ + i c e₃` has an exact zero, at
   `ξ = (√(c/2π), 0, 0)`, for every bend.
 * `threshold_zero`: sharpness. For `α ≡ 2` and `c = 1/(2π)` (so `α₁ = 4πc`) there is a nonzero
@@ -52,6 +53,8 @@ so three directions give three linear equations, and the penalty gives three mor
 * No uniform order `-1` lower bound `c₀ / √(1 + ‖ξ‖²) · ‖H‖² ≤ …`: the statements here are
   pointwise in `ξ`, with no constant.
 * The cut-off `ψ`: only `ψ ≡ 1`, as in #1593.
+* Everything is at the symbol level. It says nothing about the boundary problem of the gauge on
+  the cap's lower face (#1595).
 -/
 
 @[expose] public section
