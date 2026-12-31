@@ -636,7 +636,8 @@ length-minimizing `C¹` curve `c` in `(B_R, g₀)` between two points of `Metric
 simultaneously (s-injectivity of `I₂`, with a potential that is `C¹` away from the origin and
 continuous at it):
 1. `h = L_v g₀` on `Metric.closedBall 0 R \ {0}` for a potential vector field `v`, `C¹` on
-   `Metric.ball 0 R \ {0}`, vanishing on `Metric.sphere 0 R` with continuous origin limit `v(x) → v₀` as `x → 0`, AND
+   `Metric.ball 0 R \ {0}`, vanishing on `Metric.sphere 0 R` with continuous origin limit
+   `v(x) → v₀` as `x → 0`, AND
 2. `A = ∇φ` on `Metric.ball 0 R` for a `C¹` scalar potential `φ` continuous on
    `Metric.closedBall 0 R` vanishing on `Metric.sphere 0 R`, with `DA` symmetric (`curl A = 0`)
    everywhere on `Metric.closedBall 0 R`! -/
@@ -699,7 +700,8 @@ theorem curved_herglotz_linearized_randers_rigidity_3D {n : ℝ → ℝ} {R : �
 /-- **Nonlinear stationary-length Randers–Finsler rigidity (no curve-regularity side conditions):**
 if the nonlinear asymmetric Randers–Finsler length `ε ↦ randersLen n h A ε c.γ c.γ'` is
 stationary to first order at `ε = 0` (`HasDerivAt ... 0 0`) along every length-minimizing `C¹`
-curve `c` in `(B_R, g₀)` between two points of `Metric.sphere 0 R`, then `(h, A) = (L_v g₀, ∇φ)` with boundary-vanishing potentials
+curve `c` in `(B_R, g₀)` between two points of `Metric.sphere 0 R`, then `(h, A) = (L_v g₀, ∇φ)`
+with boundary-vanishing potentials
 `v|_{S²_R} = 0`, `φ|_{S²_R} = 0`, continuous origin extension `v(x) → v₀`, and `curl A = 0`! -/
 theorem curved_herglotz_nonlinear_randers_stationary_rigidity_3D {n : ℝ → ℝ} {R : ℝ}
     {h : EuclideanSpace ℝ (Fin 3) →

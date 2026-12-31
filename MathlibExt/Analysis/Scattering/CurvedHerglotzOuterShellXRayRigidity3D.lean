@@ -3185,7 +3185,8 @@ for any `0 < r₀ < R`, any `C²` simple Herglotz radial index `n` on `[0, R]` (
 any `C²` symmetric 2-tensor `h`, and any `C¹` drift 1-form `A` on `Metric.closedBall 0 R`, if the
 nonlinear asymmetric Randers–Finsler length `ε ↦ randersLen n h A ε c.γ c.γ'` is stationary to
 first order at `ε = 0` (`HasDerivAt ... 0 0`) ONLY along directed length-minimizing `C¹` curves
-`c` between two points of `Metric.sphere 0 R` staying strictly outside the unprobed core `Metric.closedBall 0 r₀`, then simultaneously on
+`c` between two points of `Metric.sphere 0 R` staying strictly outside the unprobed core
+`Metric.closedBall 0 r₀`, then simultaneously on
 the ENTIRE outer shell `Metric.closedBall 0 R \ Metric.ball 0 r₀`:
 1. `h = L_v g₀` on `Metric.closedBall 0 R \ Metric.ball 0 r₀` (`v ∈ C¹`, `v|_{S²_R} = 0`), AND
 2. `A = ∇φ` on `Metric.ball 0 R \ Metric.closedBall 0 r₀` (`φ ∈ C¹`, `φ|_{S²_R} = 0`, `curl A = 0`
@@ -3305,7 +3306,8 @@ theorem outerShell_interior_cloaking_converse {n : ℝ → ℝ} {R r₀ : ℝ} {
 on ANY outer shell `{r₀ ≤ ‖x‖ ≤ R} ⊂ ℝ³` (`0 < r₀ < R`, arbitrary amplitude!), stationary
 nonlinear asymmetric Randers–Finsler lengths along minimizing curves between boundary points
 strictly avoiding the core `Metric.closedBall 0 r₀` simultaneously recover BOTH `h = L_v g₀`
-(`v|_{S²_R} = 0`) AND `A = ∇φ` (`φ|_{S²_R} = 0`, `curl A = 0`) on the outer shell `closedBall 0 R \ ball 0 r₀`. -/
+(`v|_{S²_R} = 0`) AND `A = ∇φ` (`φ|_{S²_R} = 0`, `curl A = 0`) on the outer shell
+`closedBall 0 R \ ball 0 r₀`. -/
 theorem quadIndex_outerShell_nonlinear_randers_rigidity_3D_example {R r₀ : ℝ}
     {h : EuclideanSpace ℝ (Fin 3) →
       EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3) →L[ℝ] ℝ}

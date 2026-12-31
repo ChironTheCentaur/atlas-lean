@@ -15,9 +15,12 @@ This module closes the quantization bridge from `NC-8` (`NonRadialLocalNormalOpe
 and `NC-9` (`NonRadialScatteringNormalCoercivity3D`, PR #1522) by proving directly from the curved
 non-radial 3D geodesic ODE that the **true curved-metric exponentially conjugated normal operator**
 `N_λ(f) = ∫_0^{2π} (I_λ(f_cos; γ_θ, τ)² + I_λ(f_sin; γ_θ, τ)²) dθ` (both scalar and full
-3-component radial-gauged symmetric 2-tensor) is unconditionally strictly coercive at large `λ`,
-with ZERO assumed operator remainder bound, ZERO bandlimit, ZERO radial symmetry, and ZERO
-real-analyticity:
+3-component radial-gauged symmetric 2-tensor) is coercive on each single-frequency plane-wave mode
+with constant amplitude, at one base point `x`, for `λ ≥ λ₀(k)`, along any given family of grazing
+geodesics through `x` (their existence is a hypothesis), for metrics with the small-gradient
+condition `(3/(2c₀))‖Dg₀‖R < 1`. No operator remainder bound is assumed. It is not a coercivity
+estimate for the normal operator on general tensor fields: there is no uniformity in `k`, no
+cross terms between modes, and the amplitude does not depend on `x`.
 
 1. **Section 1 — Exact Gaussian Fourier Transform & Exact Uhlmann–Vasy Symbol Identity:**
    - Proves `gaussian_cosine_fourier_integral_exact` and `gaussian_sine_fourier_integral_exact`
@@ -44,8 +47,8 @@ real-analyticity:
      normalization `g₀(x)(v θ)(v θ) ∈ [c₀, C₀]`, at explicit `λ ≥ λ₀` (independent of the tensor
      amplitudes `(h₁₁, h₁₂, h₂₂)`!), the TRUE curved-metric conjugated normal operator obeys an
      explicit positive elliptic lower bound inherited from `uvScalarSymbol3D` / `uvSym2Symbol3D`,
-     forcing **`h₁₁ = 0 ∧ h₁₂ = 0 ∧ h₂₂ = 0` unconditionally** when the curved normal operator
-     vanishes!
+     forcing `h₁₁ = 0 ∧ h₁₂ = 0 ∧ h₂₂ = 0` for that mode when the curved normal operator
+     vanishes on it.
 
 4. **Section 4 — Concrete Non-Radial Curved-Metric Normal-Operator Quantization Witness:**
    - Instantiates `curved_normal_op_sym2_quantization_3D` directly on the non-radial off-diagonal
@@ -1462,8 +1465,9 @@ private theorem curved_normal_op_sym2_pointwise_lower_3D
   linarith only [hq_c, hq_s, hsq_c, hsq_s, hmain_eq, hmain_ge, hhalf_pt]
 
 
-/-- **True Curved-Metric Full 3-Component Symmetric-2-Tensor Normal-Operator Quantization &
-Zero-Kernel Coercivity (ZERO Bandlimit, ZERO Assumed Operator Remainder!):**
+/-- **True Curved-Metric Full 3-Component Symmetric-2-Tensor Normal-Operator Quantization on One
+Plane-Wave Mode (No Assumed Operator Remainder):** single-mode scope: one frequency `k`, constant
+amplitude, one base point, `λ₀` depending on `k`, along a given family of grazing geodesics.
 for ANY strictly radial-foliation convex non-radial Lipschitz-`C¹` 3D SPD metric `(g₀, Dg₀)` and
 ANY tangential frequency `k ≥ 0`, there exists an explicit Carleman threshold `λ₀ > 0`
 (INDEPENDENT of the tensor amplitudes `(h₁₁, h₁₂, h₂₂)`!) such that for EVERY `lam ≥ λ₀`, the

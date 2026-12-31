@@ -25,19 +25,23 @@ conjugated local normal-operator engine and breaking the factorized-profile rest
      non-analytic `O(1 / (λ κ))` Gaussian localization bound for any `L`-Lipschitz perturbation
      via closed-form FTC.
 
-2. **Section 2 — 3D Uhlmann–Vasy Normal-Operator Symbol Ellipticity (Scalars & Full Sym2):**
-   - Defines the horizontal Gaussian normal-operator symbols `uvScalarSymbol3D a` and
-     `uvSym2Symbol3D a h₁₁ h₁₂ h₂₂` on the 3D tangent circle `S¹(T_x S²)`.
+2. **Section 2 — 3D Uhlmann–Vasy-Type Model Symbol Ellipticity (Scalars & Full Sym2):**
+   - Defines the explicit model Gaussian symbols `uvScalarSymbol3D a` and
+     `uvSym2Symbol3D a h₁₁ h₁₂ h₂₂` (integrals `∫₀^{2π} e^{-a cos²θ}(…)² dθ`) on the 3D tangent
+     circle `S¹(T_x S²)`. No normal operator of an X-ray transform is defined in this file, and
+     the identification of these integrals with one is not proved here.
    - Proves uniform order-`-1` scalar ellipticity (`π / (2 * exp 1 * √(1 + a)) ≤ uvScalarSymbol3D`)
      and solenoidal 2-tensor order-`-1` ellipticity (`π / (8 * exp 1 * √(1 + a)) * h₂₂ ^ 2`).
    - Proves exact parity decoupling of the shear component `h₁₂` (`θ ↦ 2π - θ`) and proves **full
-     3-component radial-gauged symmetric 2-tensor ellipticity** (`ZERO` kernel in 3D!) with an
+     3-component radial-gauged symmetric 2-tensor ellipticity** (the model symbol has no kernel)
+     with an
      explicit closed-form `(1 + a) ^ (-(5 / 2))` lower bound via disjoint two-interval separation
      `J₁ = [π/2, π/2 + δ/4]` vs `J₂ = [π/2 + 3δ/4, π/2 + δ]`.
 
-3. **Section 3 — Weighted Normal-Operator Coercivity & 3D Transverse-Slice Obstruction:**
-   - Lifts Section 2 to finite-sum frequency coercivity (`H^{-1/2}` for scalars, `H^{-5/2}` for
-     full 3-component symmetric 2-tensors) at any fixed `λ > 0` with zero bandlimit assumption.
+3. **Section 3 — Weighted Model-Symbol Lower Bounds & 3D Transverse-Slice Obstruction:**
+   - Lifts Section 2 to lower bounds for the model symbol summed over any finite set of
+     frequencies (`H^{-1/2}` for scalars, `H^{-5/2}` for full 3-component symmetric 2-tensors) at
+     any fixed `λ > 0`. These bound model integrals, not an operator.
    - Proves `nonradial_3d_transverse_slice_nonfactorized_obstruction_3D`: for ANY non-radial
      curved 3D metric `g₀` and ANY **non-factorized, arbitrarily sign-changing** perturbation
      `g₁ x - g₀ x = ψ x • A (x / ‖x‖)` vanishing on `outerShell3D R₁ R`, one-sided nonlinear
@@ -47,14 +51,16 @@ conjugated local normal-operator engine and breaking the factorized-profile rest
 4. **Section 4 — Global SUV Layer-Stripping Closure & Oscillatory Non-Factorized Witness:**
    - Proves the topological `sInf` Stefanov–Uhlmann–Vasy global layer-stripping bootstrap
      (`suv_local_to_global_outer_shell_layer_stripping_3D`): local thin-cap injectivity at every
-     `R₁ ∈ (r₀, R]` implies global nonlinear equality `∀ x ∈ outerShell3D r₀ R, g₁ x = g₀ x`.
+     `R₁ ∈ (r₀, R]` (assumed, hypothesis `hlocal_cap`) implies global equality
+     `∀ x ∈ outerShell3D r₀ R, g₁ x = g₀ x`. This is a topological closure lemma.
    - Proves equatorial-plane invariance (`inner ℝ e₂ (γ t) = 0`) for grazing geodesics of
      `nonRadialAnisoCurvedMetric3D ε` directly from the non-radial geodesic ODE via Grönwall.
    - Constructs `oscFlatBump3D R₁ x := flatBump1D R₁ ‖x‖ * cos (inner ℝ e₂ x / (R₁ - ‖x‖))` (0 for
      `‖x‖ ≥ R₁`), proves it is globally continuous on `ℝ³`, vanishes identically on
      `outerShell3D (3/4) 1` (zero jets at all orders), and changes sign infinitely often near
      `S²_{3/4}`, yet one-sided `riemBdryDist g₀ 1 ≤ riemBdryDist g₁ 1` on equatorial collar-crossing
-     geodesics forces **`c = 0` unconditionally**!
+     geodesics forces `c = 0`, given minimising equatorial collar-crossing `g₀`-geodesics through
+     every depth (assumed; their existence for this `g₀` is not proved here).
 -/
 
 open MeasureTheory Set Real
@@ -358,17 +364,18 @@ theorem nonradial_conjugated_gaussian_localization_3D {r₀ R c₀ C₀ M_Dg₀ 
     _ ≤ L * (2 / (lam * κ)) := mul_le_mul_of_nonneg_left hgauss hL
     _ = 2 * L / (lam * κ) := by ring
 
-/-! ## Section 2: Exact 3D Uhlmann–Vasy Normal-Operator Symbol Ellipticity -/
+/-! ## Section 2: Exact 3D Uhlmann–Vasy-Type Model Symbol Ellipticity -/
 
-/-- The 3D Uhlmann–Vasy horizontal Gaussian normal-operator principal symbol on `T_x S²` for
-scalars at normalized tangential frequency `a = ‖ξ_tan‖² / (λ α) ≥ 0`:
+/-- The 3D Uhlmann–Vasy-type model Gaussian symbol on `T_x S²` for scalars (an explicit
+integral; it is not linked in this file to the normal operator of any X-ray transform) at
+normalized tangential frequency `a = ‖ξ_tan‖² / (λ α) ≥ 0`:
 `σ_scal(a) = ∫_0^{2π} exp (-a cos² θ) dθ`. -/
 noncomputable def uvScalarSymbol3D (a : ℝ) : ℝ :=
   ∫ θ in (0 : ℝ)..(2 * π), Real.exp (-a * Real.cos θ ^ 2)
 
-/-- The 3D Uhlmann–Vasy / Stefanov–Uhlmann–Vasy horizontal Gaussian normal-operator symbol
-quadratic form on ALL 3 components `(h₁₁, h₁₂, h₂₂)` of a radial-gauged tangential symmetric
-2-tensor in `T_x S²` aligned with `ξ_tan = (‖ξ_tan‖, 0)`. -/
+/-- The 3D Uhlmann–Vasy-type model Gaussian symbol quadratic form (an explicit integral, not
+linked in this file to a normal operator) on ALL 3 components `(h₁₁, h₁₂, h₂₂)` of a radial-gauged
+tangential symmetric 2-tensor in `T_x S²` aligned with `ξ_tan = (‖ξ_tan‖, 0)`. -/
 noncomputable def uvSym2Symbol3D (a h₁₁ h₁₂ h₂₂ : ℝ) : ℝ :=
   ∫ θ in (0 : ℝ)..(2 * π),
     Real.exp (-a * Real.cos θ ^ 2) *
@@ -585,9 +592,10 @@ theorem uv_sym2_symbol_parity_decoupling_3D (a h₁₁ h₁₂ h₂₂ : ℝ) :
     intervalIntegral.integral_add hi_d hi_c, hcross_zero, add_zero,
     intervalIntegral.integral_const_mul]
 
-/-- **Full 3-Component Radial-Gauged Symmetric-2-Tensor Symbol Ellipticity (ZERO Kernel in 3D!):**
+/-- **Full 3-Component Radial-Gauged Symmetric-2-Tensor Model-Symbol Ellipticity (the model
+symbol has no kernel):**
 for EVERY tangential frequency parameter `a ≥ 0` and EVERY symmetric `2×2` tangential tensor
-`(h₁₁, h₁₂, h₂₂) ∈ ℝ³` (NO solenoidal restriction!), the 3D Uhlmann–Vasy normal-operator symbol
+`(h₁₁, h₁₂, h₂₂) ∈ ℝ³` (NO solenoidal restriction!), the 3D Uhlmann–Vasy-type model symbol
 satisfies the explicit, strictly positive closed-form `(1 + a) ^ (-5/2)` ellipticity bound
 via disjoint two-interval separation `J₁ = [π/2, π/2 + δ/4]` vs `J₂ = [π/2 + 3δ/4, π/2 + δ]`. -/
 theorem uv_full_sym2_symbol_elliptic_lower_3D {a : ℝ} (ha : 0 ≤ a) (h₁₁ h₁₂ h₂₂ : ℝ) :
@@ -867,12 +875,13 @@ theorem uv_full_sym2_symbol_elliptic_lower_3D {a : ℝ} (ha : 0 ≤ a) (h₁₁ 
     (by positivity : (0 : ℝ) ≤ h₁₁ ^ 2 + 2 * h₁₂ ^ 2 + h₂₂ ^ 2)
   exact hfinal.trans htot_δ
 
-/-! ## Section 3: Weighted Normal-Operator Coercivity & 3D Transverse-Slice Obstruction -/
+/-! ## Section 3: Weighted Model-Symbol Lower Bounds & 3D Transverse-Slice Obstruction -/
 
-/-- **Weighted Conjugated Normal-Operator `H^{-1/2}` Coercivity for Arbitrary Scalar Expansions:**
-for ANY finite family of tangential frequencies `ξ : ι → ℝ²` (NO bandlimit!) and ANY `λ, α > 0`,
-the 3D Uhlmann–Vasy conjugated normal-operator quadratic form coerces the weighted `H^{-1/2}` norm
-with explicit constant `π / (2 * exp 1)`! -/
+/-- **Weighted `H^{-1/2}` Lower Bound for the Model Gaussian Symbol (Uhlmann–Vasy Type), Scalars:**
+for ANY finite family of tangential frequencies and ANY `λ, α > 0`, the model symbol summed over
+the frequencies bounds the weighted `H^{-1/2}` norm from below with explicit constant
+`π / (2 * exp 1)`. The identification of this symbol with the normal operator of the conjugated
+X-ray transform is not proved here. -/
 theorem uv_conjugated_normal_op_scalar_coercivity_3D {ι : Type*} (s : Finset ι)
     {lam α : ℝ} (hlam : 0 < lam) (hα : 0 < α)
     (ξsq u : ι → ℝ) (hξ_nn : ∀ k ∈ s, 0 ≤ ξsq k) :
@@ -885,10 +894,11 @@ theorem uv_conjugated_normal_op_scalar_coercivity_3D {ι : Type*} (s : Finset ι
   linarith [show π / (2 * Real.exp 1) * (u k ^ 2 / √(1 + ξsq k / (lam * α))) =
     π / (2 * Real.exp 1 * √(1 + ξsq k / (lam * α))) * u k ^ 2 by ring]
 
-/-- **Weighted Conjugated Normal-Operator `H^{-5/2}` Coercivity for Full 3-Component Symmetric
-2-Tensors (ZERO Kernel, ZERO Bandlimit!):** for ANY finite family of tangential frequencies
-`ξsq k ≥ 0` and ANY 3-component radial-gauged symmetric 2-tensor amplitudes `(h₁₁ k, h₁₂ k, h₂₂ k)`,
-the 3D Uhlmann–Vasy conjugated normal operator coerces ALL 3 components simultaneously! -/
+/-- **Weighted `H^{-5/2}` Lower Bound for the Model Gaussian Symbol (Uhlmann–Vasy Type), Full
+3-Component Symmetric 2-Tensors:** for ANY finite family of tangential frequencies `ξsq k ≥ 0` and
+ANY 3-component radial-gauged symmetric 2-tensor amplitudes `(h₁₁ k, h₁₂ k, h₂₂ k)`, the model
+symbol summed over the frequencies bounds all 3 components from below. The identification of this
+symbol with the normal operator of the conjugated X-ray transform is not proved here. -/
 theorem uv_conjugated_normal_op_sym2_coercivity_3D {ι : Type*} (s : Finset ι)
     {lam α : ℝ} (hlam : 0 < lam) (hα : 0 < α)
     (ξsq h₁₁ h₁₂ h₂₂ : ι → ℝ) (hξ_nn : ∀ k ∈ s, 0 ≤ ξsq k) :
@@ -1243,7 +1253,8 @@ theorem nonradial_3d_transverse_slice_nonfactorized_obstruction_3D {r₀ R₁ R 
 
 /-- **Global Stefanov–Uhlmann–Vasy (2021) Topological Layer-Stripping Closure:**
 if two continuous metrics `g₀, g₁` on `outerShell3D r₀ R` agree on the outer boundary sphere `S²_R`
-and satisfy the **local thin-cap injectivity property** at every interior radius `R₁ ∈ (r₀, R]`
+and satisfy the **local thin-cap injectivity property** (assumed, hypothesis `hlocal_cap`) at
+every interior radius `R₁ ∈ (r₀, R]`
 (whenever `g₁ = g₀` on `outerShell3D R₁ R`, there exists `ε > 0` such that `g₁ = g₀` on
 `outerShell3D (max r₀ (R₁ - ε)) R₁`), then **`∀ x ∈ outerShell3D r₀ R, g₁ x = g₀ x`** globally
 across the entire outer shell (with zero assumptions on any interior core `‖x‖ < r₀`)! -/
@@ -1647,9 +1658,10 @@ oscillating `C^∞` flat bump** `g₁(x) = g₀(x) + (c * oscFlatBump3D (3 / 4) 
 2. **Genuine infinite sign oscillation near `S²_{3/4}`:** for every `δ > 0`, `oscFlatBump3D (3/4)`
    takes BOTH strictly positive AND strictly negative values arbitrarily close to `S²_{3/4}`
    (so it is strictly non-factorized and defeats `NC-5`, `NC-6`, and `NC-7`!);
-3. **Destroyed unconditionally by 3D transverse-slice + Grönwall + collar ablation:** one-sided
-   nonlinear boundary distance dominance `riemBdryDist g₀ 1 ≤ riemBdryDist g₁ 1` along equatorial
-   collar-crossing grazing geodesics forces **`c = 0` UNCONDITIONALLY**! -/
+3. **Conditional on the geodesics:** assuming minimising equatorial collar-crossing
+   `g₀`-geodesics through every depth, along which `riemBdryDist g₀ 1 ≤ riemBdryDist g₁ 1`, one
+   has `c = 0` (3D transverse slice + Grönwall + collar ablation). The existence of those
+   geodesics for this `g₀` is not proved here. -/
 theorem nonRadialAnisoCurvedMetric3D_oscillatory_flat_bump_witness_3D
     {ε c : ℝ} (hε : |ε| ≤ 1 / 10) (hc : |c| ≤ 1 / 10) :
     let g₀ := nonRadialAnisoCurvedMetric3D ε

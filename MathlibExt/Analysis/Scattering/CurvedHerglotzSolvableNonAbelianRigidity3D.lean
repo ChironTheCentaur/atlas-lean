@@ -38,13 +38,16 @@ Higgs field rigidity from the unipotent group `U_N(ℝ)`
    `N` diagonal connections `A_{ii}` up to boundary-vanishing gradients `∇u_i`; even
    determinant-only scattering data recovers the trace Higgs field `∑ Φ_{ii}` and trace connection
    `∑ A_{ii}` up to a gradient!
-4. **Full nonlinear Borel `B_N^+(ℝ)` & central-extended `ℝ_{>0} · U_N(ℝ)` scattering rigidity
-   (global & outer-shell), gauge-invariance & cloaking converses, and `quadIndex 1 10` witness**
+4. **Nonlinear Borel `B_N^+(ℝ)` & central-extended `ℝ_{>0} · U_N(ℝ)` scattering rigidity
+   relative to a reference pair with scalar diagonal (global & outer-shell), gauge-invariance &
+   cloaking converses, and `quadIndex 1 10` witness**
    (`IsC1BorelGaugeOnBall`, `borel_gauge_invariance`, `curved_herglotz_nonlinear_borel_rigidity_3D`,
    `curved_herglotz_nonlinear_central_solvable_rigidity_3D`,
    `curved_herglotz_outerShell_nonlinear_borel_rigidity_3D`, `outerShell_borel_cloaking_converse`,
    `quadIndex_nonlinear_borel_rigidity_3D_example`):
-   for ANY upper-triangular `(A₁, Φ₁)` with equal diagonals and ANY arbitrary upper-triangular
+   for any upper-triangular reference pair `(A₁, Φ₁)` whose diagonal entries are all equal
+   (scalar diagonal, hypothesis `hdiag₁`; this is not rigidity between two arbitrary Borel pairs)
+   and ANY arbitrary upper-triangular
    Borel `(A₂, Φ₂)` (possibly all distinct diagonals!), matching nonlinear Borel scattering
    matrices force exact gauge equivalence `A₂ = G⁻¹ dG + G⁻¹ A₁ G`, `Φ₂ = G⁻¹ Φ₁ G` for a global
    `C¹` positive Borel gauge `G : E3 → B_N^+(ℝ)` with `G|_{S²_R} = 1` and non-constant

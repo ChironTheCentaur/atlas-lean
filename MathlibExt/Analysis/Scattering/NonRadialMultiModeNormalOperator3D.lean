@@ -14,9 +14,12 @@ public import MathlibExt.Analysis.Scattering.NonRadialNormalKernelQuantization3D
 Lifts `NC-10` (`NonRadialNormalKernelQuantization3D`, single-axis tangential frequency `k ≥ 0`)
 to **arbitrary finite 2D multi-frequency superpositions of full 3-component radial-gauged
 symmetric 2-tensors on an actual curved 3D spherical cap**, proving strictly positive multi-mode
-weighted `H^{-5/2}` coercivity and unconditional zero-kernel injectivity directly from the
-non-radial curved geodesic ODE — with **ZERO assumed operator remainder bound**, **ZERO
-bandlimit**, **ZERO radial symmetry**, and **ZERO real-analyticity**:
+weighted `H^{-5/2}` coercivity and zero-kernel injectivity directly from the non-radial curved
+geodesic ODE, with no assumed operator remainder bound, no radial symmetry and no
+real-analyticity. Scope: for each finite mode set `s`, with cap width `L₀ = L₀(s)` and threshold
+`λ₀ = λ₀(s, L)` independent of the amplitudes (any finite mode set; the constants depend on `s`,
+so this is not a bound uniform over all frequencies), along a given family of grazing geodesics
+(a hypothesis), for metrics with the small-gradient condition:
 
 1. **Section 1 — Exact 2D Tangential Rotation Invariance & Arbitrary 2D Wavevector Quantization:**
    - Given ANY 2D tangential wavevector `(ξ₁, ξ₂) ∈ ℝ²` in an orthonormal tangent frame `(e₁, e₂)`,
@@ -2742,7 +2745,9 @@ private theorem curved_cap_multimode_pointwise_lower_3D
   linarith only [hq, hdiff_sq]
 
 /-- **True Curved-Metric Multi-Mode 3-Component Symmetric-2-Tensor Normal-Operator Quantization
-& Unconditional Zero-Kernel Coercivity (ZERO Bandlimit, ZERO Assumed Remainder!):**
+& Zero-Kernel Coercivity on Any Finite Mode Set (Constants Depend on `s`; No Assumed Remainder):**
+for each finite mode set `s`, with `L₀ = L₀(s)` and `λ₀ = λ₀(s, L)` independent of the amplitudes,
+along a given family of grazing geodesics (hypothesis on `γ`):
 for ANY strictly radial-foliation convex non-radial Lipschitz-`C¹` 3D SPD metric `(g₀, Dg₀)` and
 ANY finite half-lattice mode set `s : Finset (ℤ × ℤ)` (`∀ m ∈ s, ∀ n ∈ s, m + n ≠ (0, 0)`), there
 exist an explicit cap width `L₀ > 0` and for every `0 < L ≤ L₀` an explicit Carleman threshold
@@ -3073,7 +3078,8 @@ instantiates `curved_cap_multimode_sym2_normal_op_quantization_3D` directly on
 `g₀ = nonRadialAnisoCurvedMetric3D ε` (`|ε| ≤ 1 / 10`) on `outerShell3D (1 / 2) 1` together with
 the **EXPLICIT** curved spherical cap `sphericalCapPoint3D` and Gram–Schmidt orthonormal tangent
 frame `(sphericalCapFrameE1_3D, sphericalCapFrameE2_3D)` on ANY sphere `S_r` (`r ∈ [1/2, 1]`)
-and ANY finite half-lattice mode set `s : Finset (ℤ × ℤ)` (ZERO bandlimit!)! -/
+and ANY finite half-lattice mode set `s : Finset (ℤ × ℤ)` (any finite mode set; constants
+depend on `s`). -/
 theorem nonRadialAnisoCurvedMetric3D_multimode_quantization_witness_3D
     {ε : ℝ} (hε : |ε| ≤ 1 / 10)
     (s : Finset (ℤ × ℤ)) (hs : ∀ m ∈ s, ∀ n ∈ s, m + n ≠ (0, 0)) :

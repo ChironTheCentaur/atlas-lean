@@ -8,14 +8,20 @@ module
 public import MathlibExt.Analysis.Scattering.CurvedHerglotzJointDopplerXRayRigidity3D
 
 /-!
-# Curved-Metric 3D Herglotz Higher-Order (Order-`m`, Order-3 & Order-4 Hooke–`qP`) Tensor Rigidity
+# Curved-Metric 3D Herglotz Order-`m`, Order-3 & Order-4 Radial-Gauge Tensor X-Ray Injectivity
 
-Proves **arbitrary-amplitude (non-near-flat) 3D curved-metric higher-order symmetric tensor
-geodesic X-ray rigidity**—uniformly for **all orders `m ≥ 1`**, with specialized **order-3 &
-order-4 (linearized curved-metric Hooke–`qP`) mixed-parity** and **nonlinear curved-metric
+Proves **arbitrary-amplitude (non-near-flat) 3D curved-metric radial-gauge higher-order symmetric
+tensor X-ray injectivity**—uniformly for **all orders `m ≥ 1`**, with specialized **order-3 &
+order-4 (linearized curved-metric Hooke–`qP`) mixed-parity** and **first-variation (linearised)
 quartic-Finsler** theorems—on any `C²` simple Herglotz radial ball `(B_R, g₀ = n(‖x‖)² |dx|²)
 ⊂ ℝ³`, both globally on `Metric.closedBall 0 R \ {0}` and locally on any outer shell
-`Metric.closedBall 0 R \ Metric.ball 0 r₀` (`0 < r₀ < R`):
+`Metric.closedBall 0 R \ Metric.ball 0 r₀` (`0 < r₀ < R`).
+
+Scope: every tensor theorem here assumes the unknown is already in radial gauge
+(`IsRadialGaugeMultilinear`: `T(x)` kills any tuple containing `x`). Nothing here shows that a
+general symmetric tensor can be moved into that gauge, so these are injectivity results on the
+radial-gauge slice, not s-injectivity. The quartic-Finsler theorems use stationarity at `ε = 0`,
+i.e. the linear transform `I₄ C + I₃ T`.
 
 1. **Arbitrary-order `m` symmetric tensor X-ray transform, `(-1)^m` parity & polarization
    (`symTensorXRayIntegral`, `symTensorXRayIntegral_reverse`,
@@ -42,7 +48,8 @@ quartic-Finsler** theorems—on any `C²` simple Herglotz radial ball `(B_R, g�
    Proves `HasDerivAt (quarticFinslerLen n C T · c) (I₄ C(c) + I₃ T(c)) 0` with NO non-vanishing
    speed (`γ' t ≠ 0`) or origin-avoidance hypothesis, working simultaneously for global and
    outer-shell fields.
-5. **Mixed-parity order-3/4 & nonlinear quartic-Finsler rigidity + interior-cloaking converse +
+5. **Mixed-parity order-3/4 & first-variation (linearised) quartic-Finsler rigidity +
+   interior-cloaking converse +
    `quadIndex 1 10` witness (`curved_herglotz_outerShell_order34_xray_rigidity_3D`,
    `curved_herglotz_outerShell_nonlinear_quarticFinsler_rigidity_3D`,
    `curved_herglotz_nonlinear_quarticFinsler_rigidity_3D`,
@@ -2325,7 +2332,8 @@ theorem curved_herglotz_outerShell_order34_xray_rigidity_3D {n : ℝ → ℝ} {R
       hR hr₀0 hr₀R hH hT_cont hT_sym hT_rad
       (fun x hx y hy c hmin hAvoid => (hdecouple x hx y hy c hmin hAvoid).2)⟩
 
-/-- **Outer-shell 3D nonlinear stationary quartic-Finsler (`qP`-Hooke + cubic drift) rigidity:**
+/-- **Outer-shell 3D first-variation (linearised) quartic-Finsler (`qP`-Hooke + cubic drift)
+rigidity, radial gauge:**
 Stationarity of the nonlinear curved-metric quartic-Finsler length at `ε = 0` along all directed
 minimizing outer-shell curves avoiding `Metric.closedBall 0 r₀` forces `C = 0` AND `T = 0` on
 `Metric.closedBall 0 R \ Metric.ball 0 r₀` (with `C, T` unrestricted inside `Metric.ball 0 r₀`!). -/
@@ -2363,7 +2371,8 @@ theorem curved_herglotz_outerShell_nonlinear_quarticFinsler_rigidity_3D {n : ℝ
   exact (hasDerivAt_quarticFinslerLen_zero hR hH c (hC_cont.comp hγ_c hγ_shell)
     (hT_cont.comp hγ_c hγ_shell)).unique (hstat x hx y hy c hmin hAvoid)
 
-/-- **Global 3D nonlinear stationary quartic-Finsler (`qP`-Hooke + cubic drift) rigidity** on
+/-- **Global 3D first-variation (linearised) quartic-Finsler (`qP`-Hooke + cubic drift) rigidity,
+radial gauge** on
 `Metric.closedBall 0 R \ {0}` for arbitrary-amplitude simple Herglotz radial metrics. -/
 theorem curved_herglotz_nonlinear_quarticFinsler_rigidity_3D {n : ℝ → ℝ} {R : ℝ}
     {C : EuclideanSpace ℝ (Fin 3) →

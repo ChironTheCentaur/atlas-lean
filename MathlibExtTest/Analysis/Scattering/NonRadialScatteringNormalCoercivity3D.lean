@@ -63,3 +63,29 @@ info: 'MathlibExt.Analysis.Scattering.NonRadialScatteringNormalCoercivity3D.nonR
 `ε = 1 / 10`. -/
 example := nonRadialAnisoCurvedMetric3D_stationary_phase_witness_3D
   (ε := (1 / 10 : ℝ)) (by norm_num)
+
+open MathlibExt.Analysis.Scattering.NonConformalMetricFlowShooting3D Real in
+/-- The board's point about `suv_curved_coercive_global_outer_shell_rigidity_3D`, checked: its
+hypothesis `hcoer_cap` follows from the bare local cap hypothesis of the closure lemma, with
+`E = Q₀ = R_rem = 0`, `c₀ = lam = 1`, `C_rem = C_ε = 0`. So the coercivity numbers carry no
+information beyond that lemma's hypothesis (the converse direction is the theorem itself). -/
+example {r₀ R : ℝ}
+    {g₀ g₁ : EuclideanSpace ℝ (Fin 3) →
+      EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3) →L[ℝ] ℝ}
+    (hlocal : ∀ R₁ : ℝ, r₀ < R₁ → R₁ ≤ R →
+      (∀ x ∈ outerShell3D R₁ R, g₁ x = g₀ x) →
+      ∃ ε > 0, ∀ x ∈ outerShell3D (max r₀ (R₁ - ε)) R₁, g₁ x = g₀ x) :
+    ∀ R₁ : ℝ, r₀ < R₁ → R₁ ≤ R →
+      (∀ x ∈ outerShell3D R₁ R, g₁ x = g₀ x) →
+      ∃ (ε c₀ C_rem C_ε lam E Q₀ R_rem : ℝ),
+        0 < ε ∧ 0 < c₀ ∧ 0 ≤ C_rem ∧ 0 ≤ E ∧ 0 < lam ∧
+        c₀ * E ≤ Q₀ ∧
+        |R_rem| ≤ (C_rem / √lam + C_ε * ε) * E ∧
+        C_ε * ε ≤ c₀ / 4 ∧
+        (4 * C_rem / c₀) ^ 2 ≤ lam ∧
+        Q₀ + R_rem ≤ 0 ∧
+        (E = 0 → ∀ x ∈ outerShell3D (max r₀ (R₁ - ε)) R₁, g₁ x = g₀ x) := by
+  intro R₁ h₁ h₂ h₃
+  obtain ⟨ε, hε, h⟩ := hlocal R₁ h₁ h₂ h₃
+  exact ⟨ε, 1, 0, 0, 1, 0, 0, 0, hε, one_pos, le_rfl, le_rfl, one_pos, by norm_num, by simp,
+    by norm_num, by norm_num, le_rfl, fun _ => h⟩

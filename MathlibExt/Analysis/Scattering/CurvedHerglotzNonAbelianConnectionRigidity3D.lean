@@ -11,10 +11,13 @@ public import Mathlib.Data.Matrix.Mul
 /-!
 # Curved-Metric 3D Herglotz Non-Abelian Matrix Connection & Higgs Field Rigidity
 
+(Nonlinear for unipotent `U_N`; linearised / trivial-family form for general `GL_N`.)
+
 Proves **arbitrary-amplitude (non-near-flat) 3D curved-metric non-abelian `N × N` matrix
 connection and Higgs field rigidity**—both globally on `(B_R, g₀ = n(‖x‖)² |dx|²) ⊂ ℝ³` and
 locally on any outer shell `Metric.closedBall 0 R \ Metric.ball 0 r₀` (`0 < r₀ < R`)—for every
-`C²` simple Herglotz radial refractive index `n` and every matrix dimension `N : ℕ`:
+`C²` simple Herglotz radial refractive index `n` and every matrix dimension `N : ℕ`
+(nonlinear for unipotent `U_N`; linearised for `GL_N`):
 
 1. **Exact nonlinear `GL_N` parallel-transport gauge invariance & pseudolinearization identity**
    (`connHiggsMatrix`, `IsParallelTransportSol`, `gaugeTransformConn`, `gaugeTransformHiggs`,

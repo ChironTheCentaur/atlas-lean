@@ -2639,6 +2639,8 @@ whose constants satisfy `C³` interpolation and the explicit `10/9` smallness co
    package for THIS `ψ` (continuity, sup norm `M_h` attained, Lipschitz and derivative bounds
    `M_Dh`, angular degree `≤ K`, outer-shell curve stability), then
    `pullbackMetric ψ Dψ g₁ = conformalMetric n` on `outerShell3D r₀ R`.
+Part 1 does not show that its own gauge satisfies the regularity package of part 2, so the two
+parts do not chain without a proof of that package for the gauge of part 1.
 No assumption is made on the core `‖z‖ < r₀`. The linear stability `hlin_stab_shell` of `NC-1` is
 not among the hypotheses. The band limit, the `C³` interpolation, the curve stability and the
 smallness condition are.

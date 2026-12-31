@@ -42,19 +42,23 @@ non-radial 3D outer caps:
      osculating tangent Gaussian model `∫_{-τ}^{τ} exp (-λ κ₀ t² / 2) * f (γ 0 + t • γ' 0) dt` up
      to `O(1 / λ) + O(1 / λ^{3/2})` (relative error `O(1 / √λ)` vs the `Θ(1 / √λ)` main signal!).
 
-3. **Section 3 — Large-`λ` Curved-Metric Normal-Operator Coercivity (Scalar & Full 3-Component
-   Symmetric 2-Tensors with Schur Kernel Remainder):**
-   - Lifts `NC-8`'s `uv_conjugated_normal_op_scalar_coercivity_3D` and
-     `uv_conjugated_normal_op_sym2_coercivity_3D` across curved-metric perturbations to prove
-     explicit `(ε, lam)` coercivity & zero-kernel injectivity
+3. **Section 3 — Large-`λ` Model-Symbol Coercivity under an Assumed Remainder Bound (Scalar &
+   Full 3-Component Symmetric 2-Tensors with Schur Kernel Remainder):**
+   - Adds to `NC-8`'s model-symbol bounds `uv_conjugated_normal_op_scalar_coercivity_3D` and
+     `uv_conjugated_normal_op_sym2_coercivity_3D` a free real remainder `R` whose size
+     `|R| ≤ (C_rem / √lam + C_ε * ε) * E` is assumed (no curved metric appears), and proves
+     explicit `(ε, lam)` coercivity and that the perturbed model form has no kernel
      (`uv_curved_normal_op_scalar_coercivity_3D`, `uv_curved_normal_op_sym2_coercivity_3D`, and
      Schur-matrix `uv_curved_normal_op_sym2_schur_kernel_coercivity_3D`).
 
-4. **Section 4 — End-to-End SUV Global Outer-Shell Coercive Layer-Stripping Master Theorem &
-   Concrete Non-Radial Curved Stationary-Phase Witness:**
-   - Composes Section 1–3 with `NC-8`'s `suv_local_to_global_outer_shell_layer_stripping_3D` to
-     prove `suv_curved_coercive_global_outer_shell_rigidity_3D` globally on `outerShell3D r₀ R`
-     with ZERO core assumptions, ZERO radial symmetry, ZERO real-analyticity, and ZERO bandlimit.
+4. **Section 4 — Packaging of the `NC-8` Layer-Stripping Closure Lemma & Concrete Non-Radial
+   Curved Stationary-Phase Witness:**
+   - `suv_curved_coercive_global_outer_shell_rigidity_3D` packages `NC-8`'s closure lemma
+     `suv_local_to_global_outer_shell_layer_stripping_3D` with `large_lambda_coercive_injectivity`.
+     Its quantities `E`, `Q₀`, `R` are free real numbers, not yet connected to `g₀`, `g₁` or to
+     boundary distance data, so its hypothesis is equivalent to the local cap hypothesis of the
+     closure lemma (take `E = Q₀ = R = 0`). It is a restatement of that lemma, not a new rigidity
+     theorem.
    - Proves exact Lipschitz constants `L_g = 1 / 4`, `L_Dg = 1 / 20` on
      `nonRadialAnisoCurvedMetric3D ε` (`|ε| ≤ 1 / 10`) and proves
      explicit `λ₀` for which the curved-metric phase + trajectory remainder is strictly `< 1 / 2`
@@ -315,7 +319,7 @@ theorem coercive_perturbation_lower_bound {c₀ C_rem C_ε ε lam E Q₀ R : ℝ
   linarith
 
 /-- **Large-`λ` Coercive Perturbation Injectivity:** under `coercive_perturbation_lower_bound`,
-non-positivity `Q₀ + R ≤ 0` forces `E = 0` unconditionally! -/
+non-positivity `Q₀ + R ≤ 0` forces `E = 0` (given the stated thresholds). -/
 theorem large_lambda_coercive_injectivity {c₀ C_rem C_ε ε lam E Q₀ R : ℝ}
     (hc₀ : 0 < c₀) (hCrem : 0 ≤ C_rem) (hE : 0 ≤ E) (hlam : 0 < lam)
     (hcoer : c₀ * E ≤ Q₀)
@@ -1313,11 +1317,11 @@ theorem nonradial_curved_grazing_xray_stationary_phase_3D
   rw [hdecomp]
   exact (abs_add_le _ _).trans (add_le_add hphase htraj)
 
-/-! ## Section 3: Large-`λ` Curved-Metric Normal-Operator Coercivity (Scalar & Full Sym2) -/
+/-! ## Section 3: Large-`λ` Model-Symbol Coercivity under an Assumed Remainder (Scalar & Sym2) -/
 
-/-- **Large-`λ` Curved-Metric Scalar Normal-Operator Coercivity & Zero-Kernel Injectivity:**
-lifts `NC-8`'s `uv_conjugated_normal_op_scalar_coercivity_3D` across any curved-metric/thin-cap
-remainder `R` bounded by `(C_rem / √lam + C_ε * ε) * E_{H^{-1/2}}(u)`. -/
+/-- **Large-`λ` Scalar Model-Symbol Coercivity under an Assumed Remainder Bound:**
+lifts `NC-8`'s model-symbol bound `uv_conjugated_normal_op_scalar_coercivity_3D` across a free
+real remainder `R` assumed to be bounded by `(C_rem / √lam + C_ε * ε) * E_{H^{-1/2}}(u)`. -/
 theorem uv_curved_normal_op_scalar_coercivity_3D {ι : Type*} (s : Finset ι)
     {lam α C_rem C_ε ε R : ℝ} (hlam : 0 < lam) (hα : 0 < α) (hCrem : 0 ≤ C_rem)
     (ξsq u : ι → ℝ) (hξ_nn : ∀ k ∈ s, 0 ≤ ξsq k)
@@ -1353,10 +1357,10 @@ theorem uv_curved_normal_op_scalar_coercivity_3D {ι : Type*} (s : Finset ι)
   have hu2 : u k ^ 2 = 0 := (div_eq_zero_iff.1 hterm0).resolve_right hden_pos.ne'
   exact sq_eq_zero_iff.1 hu2
 
-/-- **Large-`λ` Curved-Metric Full 3-Component Symmetric-2-Tensor Normal-Operator Coercivity &
-Zero-Kernel Injectivity (ZERO Kernel, ZERO Bandlimit!):** lifts `NC-8`'s
-`uv_conjugated_normal_op_sym2_coercivity_3D` across any curved-metric/thin-cap remainder `R`
-bounded by `(C_rem / √lam + C_ε * ε) * E_{H^{-5/2}}(h₁₁, h₁₂, h₂₂)`. -/
+/-- **Large-`λ` Full 3-Component Symmetric-2-Tensor Model-Symbol Coercivity under an Assumed
+Remainder Bound (the perturbed model form has no kernel on the finite mode set `s`):** lifts
+`NC-8`'s model-symbol bound `uv_conjugated_normal_op_sym2_coercivity_3D` across a free real
+remainder `R` assumed to be bounded by `(C_rem / √lam + C_ε * ε) * E_{H^{-5/2}}(h₁₁, h₁₂, h₂₂)`. -/
 theorem uv_curved_normal_op_sym2_coercivity_3D {ι : Type*} (s : Finset ι)
     {lam α C_rem C_ε ε R : ℝ} (hlam : 0 < lam) (hα : 0 < α) (hCrem : 0 ≤ C_rem)
     (ξsq h₁₁ h₁₂ h₂₂ : ι → ℝ) (hξ_nn : ∀ k ∈ s, 0 ≤ ξsq k)
@@ -1406,8 +1410,9 @@ theorem uv_curved_normal_op_sym2_coercivity_3D {ι : Type*} (s : Finset ι)
 Operator:** directly combines `schur_test_finset_quadratic_bound` (Section 1) with
 `uv_curved_normal_op_sym2_coercivity_3D`: if the curved-metric off-diagonal remainder matrix
 `K : ι → ι → ℝ` acting on the weighted `H^{-5/4}` channel amplitudes has row/column `ℓ¹` norms
-bounded by `M₁, M₂` with `√(M₁ * M₂) ≤ C_rem / √lam + C_ε * ε`, then the full variable-coefficient
-normal operator has **ZERO kernel across all 3 radial-gauged tensor components**! -/
+bounded by `M₁, M₂` with `√(M₁ * M₂) ≤ C_rem / √lam + C_ε * ε`, then the perturbed model form
+has no kernel across all 3 radial-gauged tensor components (a statement about the model symbol
+plus `K`; no curved metric appears). -/
 theorem uv_curved_normal_op_sym2_schur_kernel_coercivity_3D {ι : Type*} (s : Finset ι)
     {lam α C_rem C_ε ε M₁ M₂ : ℝ} (hlam : 0 < lam) (hα : 0 < α)
     (hCrem : 0 ≤ C_rem) (hM₁ : 0 ≤ M₁) (hM₂ : 0 ≤ M₂)
@@ -1472,19 +1477,23 @@ theorem uv_curved_normal_op_sym2_schur_kernel_coercivity_3D {ι : Type*} (s : Fi
   exact (uv_curved_normal_op_sym2_coercivity_3D s hlam hα hCrem ξsq h₁₁ h₁₂ h₂₂ hξ_nn hrem
     hε_small hlam_large).2
 
-/-! ## Section 4: Global SUV Coercive Outer-Shell Rigidity & Concrete Curved Witness -/
+/-! ## Section 4: Packaging of the NC-8 Closure Lemma & Concrete Curved Witness -/
 
-/-- **End-to-End Non-Analytic Global Outer-Shell Coercive Layer-Stripping Rigidity Master Theorem:**
-composes `large_lambda_coercive_injectivity` (Section 1) with `NC-8`'s topological `sInf` closure
-`suv_local_to_global_outer_shell_layer_stripping_3D`:
-given ANY two continuous 3D metrics `g₀, g₁` on `outerShell3D r₀ R` agreeing on `S²_R`, if at every
+/-- **Packaging of the `NC-8` closure lemma:** composes `large_lambda_coercive_injectivity`
+(Section 1) with `NC-8`'s topological `sInf` closure
+`suv_local_to_global_outer_shell_layer_stripping_3D`. If at every level a coercive quadratic form
+`E`, with `Q₀ + R ≤ 0`, controls the cap difference (faithfulness `E = 0 → g₁ = g₀`), then
+`g₁ = g₀` on the shell. `E`, `Q₀`, `R` are free real numbers, not yet connected to `g₀`, `g₁` or
+the boundary distance data; taking `E = Q₀ = R = 0` shows the hypothesis `hcoer_cap` is
+equivalent to the closure lemma's local cap hypothesis, so this restates that lemma.
+
+In detail: given two continuous 3D metrics `g₀, g₁` on `outerShell3D r₀ R` agreeing on `S²_R`,
+if at every
 peeling level `R₁ ∈ (r₀, R]` where `g₁ = g₀` on `outerShell3D R₁ R`, the residual difference on a
 thin cap `outerShell3D (max r₀ (R₁ - ε)) R₁` carries a non-positive curved conjugated normal
 quadratic form `Q₀ + R ≤ 0` with symbol coercivity `c₀ * E ≤ Q₀`, curved remainder
 `|R| ≤ (C_rem / √lam + C_ε * ε) * E` at thresholds `C_ε * ε ≤ c₀ / 4` and `(4 C_rem / c₀)² ≤ lam`,
-and faithfulness `E = 0 → g₁ = g₀` on the cap, then **`g₁ = g₀` globally across ALL of
-`outerShell3D r₀ R`** with ZERO core assumptions, ZERO radial symmetry, ZERO real-analyticity, and
-ZERO bandlimit! -/
+and faithfulness `E = 0 → g₁ = g₀` on the cap, then `g₁ = g₀` on all of `outerShell3D r₀ R`. -/
 theorem suv_curved_coercive_global_outer_shell_rigidity_3D {r₀ R : ℝ}
     {g₀ g₁ : EuclideanSpace ℝ (Fin 3) →
       EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3) →L[ℝ] ℝ}
