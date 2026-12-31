@@ -22,17 +22,18 @@ mkdir -p "$LOG"
 memtry() {
   mkdir -p ${G4B_TMP:-/tmp}/g4b_mem.d ${G4B_TMP:-/tmp}/g4b_wait.d
   # (12-31, l223 after a container restart) /tmp outlives a restart, and a dead build's pid can come back as another
-  # process's thread, which kill -0 accepts: a 5,520 MB reservation held two slots for 18 min. A holder counts only if
-  # it is a process (Tgid = pid) that started no later than its file was written (5 s slack)
+  # process's thread, which kill -0 accepts: a 5,520 MB reservation held two slots for 18 min. A reservation or wait file
+  # holds "<value> <start>", <start> being its holder's start time in clock ticks since boot (/proc/<pid>/stat field 22,
+  # no wall clock: a file's mtime on drvfs is the Windows clock, 49 s off WSL's, 12-31 PC). It counts only while that
+  # pid is a process (Tgid = pid) with that same start time; a file of an older kit (one field) as before (kill -0)
   [ "$(flock ${G4B_TMP:-/tmp}/g4b_mem.lock bash -c 'alive() { kill -0 "$1" 2>/dev/null || return 1
       [ "$(awk "/^Tgid:/{print \$2}" /proc/$1/status 2>/dev/null)" = "$1" ] || return 1
-      local st; st=$(awk -v t="$(getconf CLK_TCK)" -v b="$(awk "/^btime/{print \$2}" /proc/stat)" "{sub(/.*\\) /, \"\"); print b + int(\$20 / t)}" /proc/$1/stat 2>/dev/null)
-      [ -n "$st" ] && [ "$st" -le $(( $(stat -c %Y "$2" 2>/dev/null || echo 0) + 5 )) ]; }
+      local w; w=$(cut -s -d" " -f2 "$2" 2>/dev/null); [ -z "$w" ] || [ "$w" = "$(awk "{sub(/.*\\) /, \"\"); print \$20}" /proc/$1/stat 2>/dev/null)" ]; }
     u=0; for r in ${G4B_TMP:-/tmp}/g4b_mem.d/*; do [ -f "$r" ] || continue; p=${r##*/}
-      if alive "$p" "$r"; then v=$(cat "$r" 2>/dev/null); u=$(( u + ${v:-0} )); else rm -f "$r"; fi; done
-    now=$(date +%s); mine=$(cat ${G4B_TMP:-/tmp}/g4b_wait.d/$2 2>/dev/null || echo $now)
+      if alive "$p" "$r"; then v=$(cut -d" " -f1 "$r" 2>/dev/null); u=$(( u + ${v:-0} )); else rm -f "$r"; fi; done
+    now=$(date +%s); mine=$(cut -d" " -f1 ${G4B_TMP:-/tmp}/g4b_wait.d/$2 2>/dev/null); mine=${mine:-$now}
     for w in ${G4B_TMP:-/tmp}/g4b_wait.d/*; do [ -f "$w" ] || continue; p=${w##*/}; alive "$p" "$w" || { rm -f "$w"; continue; }
-      t=$(cat "$w" 2>/dev/null); [ -n "$t" ] || continue; [ "$p" != "$2" ] && [ $(( now - t )) -gt 300 ] && [ "$t" -lt "$mine" ] && bl=1; done
+      t=$(cut -d" " -f1 "$w" 2>/dev/null); [ -n "$t" ] || continue; [ "$p" != "$2" ] && [ $(( now - t )) -gt 300 ] && [ "$t" -lt "$mine" ] && bl=1; done
     m=/sys/fs/cgroup/memory$(awk -F: "\$2==\"memory\"{print \$3}" /proc/self/cgroup)/memory.stat
     if [ -f "$m" ]; then a=$(awk "/^hierarchical_memory_limit /{l=\$2} /^total_rss /{r=\$2} END{print int((l-r)/1048576)-1500}" "$m")
       lim=$(awk "/^hierarchical_memory_limit /{print int(\$2/1048576)-1500}" "$m")
@@ -46,12 +47,12 @@ memtry() {
     sm=0; [ "$1" -le 2000 ] && [ "$u" -ge "${BACKFILL_AT:-4000}" ] && [ $(( u + $1 )) -le "$lim" ] && [ "$a" -ge "$1" ] && sm=1
     [ "${bl:-0}" = 1 ] && [ "$sm" = 0 ] && exit 0
     if { [ $(( u + $1 )) -le "${MEMBUDGET:-10500}" ] && [ "$a" -ge "$1" ]; } || [ "$u" = 0 ] || [ "$sm" = 1 ]; then
-      echo "$1" > ${G4B_TMP:-/tmp}/g4b_mem.d/$2; rm -f ${G4B_TMP:-/tmp}/g4b_wait.d/$2; echo 1; fi' _ "$1" "$2")" = 1 ]
+      echo "$1 $(awk "{sub(/.*\\) /, \"\"); print \$20}" /proc/$2/stat 2>/dev/null)" > ${G4B_TMP:-/tmp}/g4b_mem.d/$2; rm -f ${G4B_TMP:-/tmp}/g4b_wait.d/$2; echo 1; fi' _ "$1" "$2")" = 1 ]
 }
 # a build slot (at most SLOTS builds at once in this container) and a memory reservation, both or neither
 # (a slot is not held while waiting for memory)
 slotmem() {
-  [ -f ${G4B_TMP:-/tmp}/g4b_wait.d/$2 ] || { mkdir -p ${G4B_TMP:-/tmp}/g4b_wait.d; date +%s > ${G4B_TMP:-/tmp}/g4b_wait.d/$2; }
+  [ -f ${G4B_TMP:-/tmp}/g4b_wait.d/$2 ] || { mkdir -p ${G4B_TMP:-/tmp}/g4b_wait.d; echo "$(date +%s) $(awk '{sub(/.*\) /, ""); print $20}' /proc/$2/stat 2>/dev/null)" > ${G4B_TMP:-/tmp}/g4b_wait.d/$2; }
   while :; do
     for k in $(seq 1 "${SLOTS:-3}"); do exec {fd}>${G4B_TMP:-/tmp}/g4b_slot.$k; if flock -n $fd; then
       if memtry "$1" "$2"; then SLOTFD=$fd; return; fi; exec {fd}>&-; break; fi; exec {fd}>&-; done
