@@ -59,7 +59,10 @@ if not all(c in f for c in d): sys.exit(1)
 print(' '.join('%s:%s' % (c, f[c]) for c in d))
 EOF
 }
-OLDT3=""; TIER2=""; STORED=$(awk -F'\t' 'NR>1 && NF>=2 {printf "%s_%s ", $1, $2}' "$ST")
+# TIER2 starts from the sweep's own tier-2 PASSes (g4/REBUILD_TIER2_CANDIDATES.tsv: batch, batchname, cell, tier/form;
+# 310 cells from the 278 surviving records, 12-31), so those cells take the sweep's path the first time
+T2T=${TIER2_TSV:-$G4/REBUILD_TIER2_CANDIDATES.tsv}; [ -s "$T2T" ] || { echo "no tier-2 cell list $T2T"; exit 6; }
+OLDT3=""; TIER2=$(awk -F'\t' '!/^#/ && $1 != "batch" && NF>=3 {printf "%s_%s ", $2, $3}' "$T2T"); STORED=$(awk -F'\t' 'NR>1 && NF>=2 {printf "%s_%s ", $1, $2}' "$ST")
 grep -v '^#' "$RUNS/SWEEP_QUEUE.tsv" | while IFS=$'\t' read -r n rel sl ty br co nc fg; do
   PC=$(echo "$ty" | tr t T)_b${br}_k$co; B=${sl}_$PC; R=$RUNS/$B
   [ -f "$R/DONE" ] && continue
