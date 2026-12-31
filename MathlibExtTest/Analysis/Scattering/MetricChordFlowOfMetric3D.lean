@@ -194,4 +194,30 @@ info: 'MathlibExt.Analysis.Scattering.MetricChordFlowOfMetric3D.nonlinear_chord_
 #guard_msgs in
 #print axioms nonlinear_chord_identity_near
 
+/-! ## Matching `g₂` geodesics only in the closed ball -/
+
+-- The per-chord lens hypothesis is used: without it the identity does not follow.
+example {g₁ g₂ : Form3D} {Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {R c₀ C M c₀' C' M' c₁ c₂ : ℝ}
+    (hR : 0 < R) (hc₀ : 0 < c₀) (hc₀' : 0 < c₀') (hc₁ : 0 < c₁) (hc₂ : 0 < c₂)
+    (hg₁ : CollarMetricBounds g₁ Dg₁ 0 R c₀ C M) (hg₂ : CollarMetricBounds g₂ Dg₂ 0 R c₀' C' M')
+    (hn₁ : MetricNearShell g₁ 0 R c₁ 2) (hn₂ : MetricNearShell g₂ 0 R c₂ 2)
+    {γ γ' γ'' : ℝ → E3} {r T : ℝ} (hγ : IsUnitShellGeodesic3D g₁ Dg₁ γ γ' γ'' r R T)
+    (hη : ∃ η η' η'' : ℝ → E3, IsUnitShellGeodesic3D g₂ Dg₂ η η' η'' 0 R T ∧
+      γ (-T) = η (-T) ∧ γ' (-T) = η' (-T) ∧ γ T = η T ∧ γ' T = η' T) :
+    ∃ F : ConformalChordFlow g₁ g₂ Dg₁ Dg₂ 0 R,
+      ∫ s in (0 : ℝ)..2 * T, suIntegrand F γ γ' T s = 0 := by
+  obtain ⟨F, hF⟩ := nonlinear_chord_identity_ball hR hc₀ hc₀' hc₁ hc₂ hg₁ hg₂ hn₁ hn₂
+  fail_if_success
+    (clear hη
+     exact ⟨F, hF γ γ' γ'' r T hγ (by assumption)⟩)
+  exact ⟨F, hF γ γ' γ'' r T hγ hη⟩
+
+/--
+info: 'MathlibExt.Analysis.Scattering.MetricChordFlowOfMetric3D.nonlinear_chord_identity_ball' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms nonlinear_chord_identity_ball
+
 end MathlibExtTest.Analysis.Scattering.MetricChordFlowOfMetric3D

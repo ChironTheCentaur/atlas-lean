@@ -339,4 +339,44 @@ theorem nonlinear_chord_identity_near (hR : 0 < R) (hc₀ : 0 < c₀) (hc₀' : 
   exact ⟨metricChordFlowOfNear hR hc₀ hc₀' hg₁ hg₂ hG₁ hG₂ (hco hc₁ hl₁) (hco hc₂ hl₂) he₁ he₂,
     fun γ γ' γ'' T hγ h1 h2 => nonlinear_chord_identity hc₀ hg₁ _ hlens hγ h1 h2⟩
 
+/-! ## Lens data whose `g₂` geodesics live in the closed ball -/
+
+/-- A unit geodesic in the shell `r ≤ ‖x‖ ≤ R` is one in the closed ball `0 ≤ ‖x‖ ≤ R`. -/
+lemma unitShellGeodesic_to_ball {g : Form3D} {Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ}
+    {γ γ' γ'' : ℝ → E3} {r T : ℝ} (hγ : IsUnitShellGeodesic3D g Dg γ γ' γ'' r R T) :
+    IsUnitShellGeodesic3D g Dg γ γ' γ'' 0 R T where
+  hτ := hγ.hτ
+  in_shell t ht := ⟨norm_nonneg _, (hγ.in_shell t ht).2⟩
+  hasDeriv_γ := hγ.hasDeriv_γ
+  hasDeriv_γ' := hγ.hasDeriv_γ'
+  ode := hγ.ode
+  unit := hγ.unit
+
+/-- **The identity when the matching `g₂` geodesic only stays in the closed ball.** The package is
+built on the ball (`r₀ = 0`), so the `C²`, coercivity and collar hypotheses are asked on the ball
+for both metrics. The lens hypothesis is per chord: the `g₁` chord may lie in any shell
+`r ≤ ‖x‖ ≤ R`, and its matching unit `g₂` geodesic need only lie in the closed ball. -/
+theorem nonlinear_chord_identity_ball (hR : 0 < R) (hc₀ : 0 < c₀) (hc₀' : 0 < c₀') {c₁ c₂ : ℝ}
+    (hc₁ : 0 < c₁) (hc₂ : 0 < c₂)
+    (hg₁ : CollarMetricBounds g₁ Dg₁ 0 R c₀ C M) (hg₂ : CollarMetricBounds g₂ Dg₂ 0 R c₀' C' M')
+    (hn₁ : MetricNearShell g₁ 0 R c₁ 2) (hn₂ : MetricNearShell g₂ 0 R c₂ 2) :
+    ∃ F : ConformalChordFlow g₁ g₂ Dg₁ Dg₂ 0 R,
+      ∀ (γ γ' γ'' : ℝ → E3) (r T : ℝ), IsUnitShellGeodesic3D g₁ Dg₁ γ γ' γ'' r R T →
+        (∃ η η' η'' : ℝ → E3, IsUnitShellGeodesic3D g₂ Dg₂ η η' η'' 0 R T ∧
+          γ (-T) = η (-T) ∧ γ' (-T) = η' (-T) ∧ γ T = η T ∧ γ' T = η' T) →
+        ∫ s in (0 : ℝ)..2 * T, suIntegrand F γ γ' T s = 0 := by
+  obtain ⟨χ₁, -, -, hG₁, hl₁, he₁⟩ := exists_blend_extension hn₁
+  obtain ⟨χ₂, -, -, hG₂, hl₂, he₂⟩ := exists_blend_extension hn₂
+  have hco : ∀ {c : ℝ} {G : Form3D}, 0 < c → (∀ x w, min c 1 * ‖w‖ ^ 2 ≤ G x w w) →
+      PointwiseCoercive G := fun hc hl x => ⟨min _ 1, lt_min hc one_pos, hl x⟩
+  refine ⟨metricChordFlowOfNear hR hc₀ hc₀' hg₁ hg₂ hG₁ hG₂ (hco hc₁ hl₁) (hco hc₂ hl₂) he₁ he₂,
+    fun γ γ' γ'' r T hγ hη => ?_⟩
+  have hγ0 := unitShellGeodesic_to_ball hγ
+  have hT := hγ.hτ
+  rw [chord_su_defect hc₀ hg₁ _ hγ0]
+  obtain ⟨η, η', η'', hη, e1, e2, e3, e4⟩ := hη
+  have := (metricChordFlowOfNear hR hc₀ hc₀' hg₁ hg₂ hG₁ hG₂ (hco hc₁ hl₁) (hco hc₂ hl₂) he₁
+    he₂).traj η η' η'' T hη (2 * T) ⟨by linarith, le_rfl⟩
+  rw [e1, e2, this, show 2 * T - T = T by ring, e3, e4, sub_self]
+
 end MathlibExt.Analysis.Scattering.MetricChordFlowOfMetric3D
