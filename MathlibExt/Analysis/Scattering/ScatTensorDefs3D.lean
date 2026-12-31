@@ -5,10 +5,11 @@ Authors: ATLAS Formalization Project
 -/
 module
 
-public import MathlibExt.Analysis.Scattering.ScatteringTensorSymbol3D
+public import MathlibExt.Analysis.Scattering.ScatteringTensorFrozenOp3D
 public import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import Mathlib.MeasureTheory.Function.L2Space
@@ -119,7 +120,7 @@ structure ScatChart where
   /-- A bound on the frame and its first two derivatives on the region. -/
   frameC2 : ℝ
   isOpen_region : IsOpen region
-  contDiff_x : ContDiff ℝ 3 x
+  contDiffOn_x : ContDiffOn ℝ 3 x region
   x_pos : ∀ z ∈ region, 0 < x z
   contDiff_frame : ∀ i, ContDiff ℝ 2 fun z => frame z i
   frame_bound : ∀ z ∈ region, ∀ i, ∀ m ≤ 2,
@@ -319,9 +320,13 @@ def IsTestField (v : E3 → Vec3C) : Prop :=
 
 /-! ## Integration by parts for `dsF` -/
 
-lemma measurable_dens (r : ℝ) : Measurable (ch.dens r) :=
-  measurable_real_toNNReal.comp
-    ((ch.contDiff_x.continuous.measurable.pow_const _).indicator ch.isOpen_region.measurableSet)
+lemma measurable_dens (r : ℝ) : Measurable (ch.dens r) := by
+  classical
+  refine measurable_real_toNNReal.comp ?_
+  rw [← piecewise_eq_indicator]
+  exact ContinuousOn.measurable_piecewise
+    (ch.contDiffOn_x.continuousOn.rpow_const fun z hz => Or.inl (ch.x_pos z hz).ne')
+    continuousOn_const ch.isOpen_region.measurableSet
 
 lemma weight_pos (r : ℝ) {z : E3} (hz : z ∈ ch.region) : 0 < ch.weight r z :=
   Real.rpow_pos_of_pos (ch.x_pos z hz) _
@@ -338,7 +343,7 @@ lemma integral_measureF (r : ℝ) {h : E3 → ℂ} (h0 : ∀ z ∉ ch.region, h 
   · simp [h0 z hz]
 
 lemma contDiffOn_div_x (F : ℝ) : ContDiffOn ℝ 3 (fun z => F / ch.x z) ch.region :=
-  contDiffOn_const.div ch.contDiff_x.contDiffOn fun z hz => (ch.x_pos z hz).ne'
+  contDiffOn_const.div ch.contDiffOn_x fun z hz => (ch.x_pos z hz).ne'
 
 lemma contDiffOn_expC (F : ℝ) :
     ContDiffOn ℝ 3 (fun z => ((rexp (F / ch.x z) : ℝ) : ℂ)) ch.region :=
@@ -346,7 +351,7 @@ lemma contDiffOn_expC (F : ℝ) :
     (ch.contDiffOn_div_x F))
 
 lemma contDiffOn_weight (r : ℝ) : ContDiffOn ℝ 3 (ch.weight r) ch.region :=
-  ch.contDiff_x.contDiffOn.rpow_const_of_ne fun z hz => (ch.x_pos z hz).ne'
+  ch.contDiffOn_x.rpow_const_of_ne fun z hz => (ch.x_pos z hz).ne'
 
 lemma contDiffOn_wU (F r : ℝ) {u : E3 → Sym6} (hu : ContDiff ℝ 1 u) (i j : Fin 3) :
     ContDiffOn ℝ 1 (ch.wU F r u i j) ch.region := by
@@ -399,9 +404,6 @@ theorem inner_dsF_dsFAdj (F r : ℝ) {v : E3 → Vec3C} (hv : ch.IsTestField v) 
   have hV : ∀ i, ContDiff ℝ 1 fun z => ch.frame z i := fun i =>
     (ch.contDiff_frame i).of_le (by norm_num)
   have hwU := ch.contDiffOn_wU F r hu
-  have hexp : ∀ z, ((rexp (F / ch.x z) : ℝ) : ℂ) * ((rexp (-F / ch.x z) : ℝ) : ℂ) = 1 := fun z => by
-    rw [← Complex.ofReal_mul, ← Real.exp_add, neg_div, add_neg_cancel, Real.exp_zero,
-      Complex.ofReal_one]
   -- the integrands
   set A : Fin 3 → Fin 3 → E3 → ℂ := fun i j z => fderiv ℝ (f j) z (ch.frame z i) * ch.wU F r u i j z
     with hA
@@ -517,6 +519,268 @@ theorem inner_dsF_dsFAdj (F r : ℝ) {v : E3 → Vec3C} (hv : ch.IsTestField v) 
     ← Finset.sum_neg_distrib]
   exact Finset.sum_congr rfl fun j _ => hAB i j
 
+/-! ## The potentials and the projection off them -/
+
+/-- The potentials in `L2F r`: the closed span of the classes of `dsF v`, `v` a test one-form. -/
+def potSpace (F r : ℝ) : Submodule ℂ (ch.L2F r) :=
+  (Submodule.span ℂ {f : ch.L2F r | ∃ v, ch.IsTestField v ∧
+    (f : E3 → Sym6) =ᵐ[ch.measureF r] ch.dsF F v}).topologicalClosure
+
+instance (F r : ℝ) : (ch.potSpace F r)ᗮ.HasOrthogonalProjection :=
+  Submodule.HasOrthogonalProjection.ofCompleteSpace _
+
+/-- The orthogonal projection onto the complement of the potentials (the solenoidal part). -/
+def solProj (F r : ℝ) : ch.L2F r →L[ℂ] ch.L2F r := (ch.potSpace F r)ᗮ.starProjection
+
+theorem solProj_idem (F r : ℝ) (f : ch.L2F r) :
+    ch.solProj F r (ch.solProj F r f) = ch.solProj F r f :=
+  Submodule.starProjection_eq_self_iff.2 (Submodule.starProjection_apply_mem _ f)
+
+/-- The solenoidal part is orthogonal to every potential. -/
+theorem inner_solProj_pot (F r : ℝ) (f : ch.L2F r) {p : ch.L2F r} (hp : p ∈ ch.potSpace F r) :
+    ⟪ch.solProj F r f, p⟫_ℂ = 0 :=
+  Submodule.inner_left_of_mem_orthogonal hp (Submodule.starProjection_apply_mem _ f)
+
+/-- The solenoidal part is orthogonal to the class of `dsF v` for each test one-form `v`. -/
+theorem inner_solProj_dsF (F r : ℝ) (f p : ch.L2F r) {v : E3 → Vec3C} (hv : ch.IsTestField v)
+    (hp : (p : E3 → Sym6) =ᵐ[ch.measureF r] ch.dsF F v) :
+    ⟪ch.solProj F r f, p⟫_ℂ = 0 :=
+  ch.inner_solProj_pot F r f
+    ((Submodule.span ℂ _).le_topologicalClosure (Submodule.subset_span ⟨v, hv, hp⟩))
+
 end ScatChart
+
+/-! ## Curve families and the ray transform -/
+
+/-- The tensor `a ⊗ a` of a frame-component velocity, in the basis of `toSym6`. -/
+def symPair (a : E3) : Sym6 := toSym6 fun i j => ((a i * a j : ℝ) : ℂ)
+
+/-- A family of curves `t ↦ γ z lam θ t` from each base point `z` (`lam` the normal speed
+parameter, `θ` the tangential direction), with velocity `vel` in frame components, and the cutoff
+`χ` in `lam` of the normal form. -/
+structure CurveFamily (ch : ScatChart) where
+  /-- The curves. -/
+  γ : E3 → ℝ → ℝ → ℝ → E3
+  /-- The velocity, in the frame. -/
+  vel : E3 → ℝ → ℝ → ℝ → E3
+  /-- The cutoff in `lam`. -/
+  χ : ℝ → ℝ
+  start : ∀ z lam θ, γ z lam θ 0 = z
+  hasDerivAt_γ : ∀ z lam θ t,
+    HasDerivAt (γ z lam θ) (∑ i, vel z lam θ t i • ch.frame (γ z lam θ t) i) t
+
+namespace CurveFamily
+
+variable {ch : ScatChart} (fam : CurveFamily ch)
+
+/-- The base-point-weighted ray transform
+`BF u (z, lam, θ) = ∫ e^{F (1/x(γ t) - 1/x(z))} ⟪γ̇ ⊗ γ̇, u(γ t)⟫ dt`. -/
+def BF (F : ℝ) (u : E3 → Sym6) (z : E3) (lam θ : ℝ) : ℂ :=
+  ∫ t : ℝ, ((rexp (F / ch.x (fam.γ z lam θ t) - F / ch.x z) : ℝ) : ℂ) *
+    ⟪symPair (fam.vel z lam θ t), u (fam.γ z lam θ t)⟫_ℂ
+
+/-- The normal form `∫ χ(lam)² ∫_0^{2π} ∫ |BF u|² dμ_r`. -/
+def BFform (F r : ℝ) (u : E3 → Sym6) : ℝ :=
+  ∫ lam : ℝ, fam.χ lam ^ 2 *
+    ∫ θ in (0 : ℝ)..(2 * Real.pi), ∫ z, ‖fam.BF F u z lam θ‖ ^ 2 ∂ch.measureF r
+
+end CurveFamily
+
+/-! ## The operator `AF = BF* BF + D M D*`, on Hilbert spaces
+
+`B` stands for `BF`, `D` for `dsF` and `M` for the penalty `Mpen` (in the application `⟨D⟩⁻³`, as
+`negThreeHalfSobolevNormSq3` of `ScatteringTensorFrozenOp3D`); only boundedness and positivity of
+`M` are used. -/
+
+section AF
+
+variable {H K L : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+  [NormedAddCommGroup K] [InnerProductSpace ℂ K] [CompleteSpace K]
+  [NormedAddCommGroup L] [InnerProductSpace ℂ L] [CompleteSpace L]
+
+/-- `AF = B† B + D M D†`. -/
+def AF (B : H →L[ℂ] K) (D : L →L[ℂ] H) (M : L →L[ℂ] L) : H →L[ℂ] H :=
+  B.adjoint ∘L B + D ∘L M ∘L D.adjoint
+
+theorem inner_AF (B : H →L[ℂ] K) (D : L →L[ℂ] H) (M : L →L[ℂ] L) (u : H) :
+    ⟪AF B D M u, u⟫_ℂ = ⟪B u, B u⟫_ℂ + ⟪M (D.adjoint u), D.adjoint u⟫_ℂ := by
+  simp only [AF, add_apply, ContinuousLinearMap.comp_apply, inner_add_left,
+    ContinuousLinearMap.adjoint_inner_left]
+  exact congrArg _ (ContinuousLinearMap.adjoint_inner_right D _ _).symm
+
+theorem AF_nonneg (B : H →L[ℂ] K) (D : L →L[ℂ] H) {M : L →L[ℂ] L} (hM : M.IsPositive) (u : H) :
+    0 ≤ RCLike.re ⟪AF B D M u, u⟫_ℂ := by
+  rw [inner_AF, map_add]
+  exact add_nonneg (by rw [inner_self_eq_norm_sq_to_K]; norm_cast; positivity)
+    (hM.re_inner_nonneg_left _)
+
+/-- A field with `B u = 0` and `D† u = 0` is in the kernel of `AF`. -/
+theorem AF_kills_potential_of_BF_zero (B : H →L[ℂ] K) (D : L →L[ℂ] H) (M : L →L[ℂ] L) {u : H}
+    (hB : B u = 0) (hD : D.adjoint u = 0) : AF B D M u = 0 := by
+  simp [AF, hB, hD]
+
+/-- With `M` strictly positive, `AF u = 0` exactly when `B u = 0` and `D† u = 0`. -/
+theorem AF_eq_zero_iff (B : H →L[ℂ] K) (D : L →L[ℂ] H) {M : L →L[ℂ] L} (hM : M.IsPositive)
+    (hMs : ∀ w, w ≠ 0 → 0 < RCLike.re ⟪M w, w⟫_ℂ) (u : H) :
+    AF B D M u = 0 ↔ B u = 0 ∧ D.adjoint u = 0 := by
+  refine ⟨fun h => ?_, fun h => AF_kills_potential_of_BF_zero B D M h.1 h.2⟩
+  have h0 := congrArg RCLike.re (inner_AF B D M u)
+  rw [h, inner_zero_left, map_add, map_zero, inner_self_eq_norm_sq_to_K] at h0
+  norm_cast at h0
+  have h1 := hM.re_inner_nonneg_left (D.adjoint u)
+  have h2 : ‖B u‖ ^ 2 = 0 := by linarith [sq_nonneg ‖B u‖]
+  refine ⟨norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 h2), ?_⟩
+  by_contra hne
+  linarith [hMs _ hne]
+
+end AF
+
+/-! ## The model chart: the frozen operators of `ScatteringTensorFrozenOp3D`
+
+On the half-space `z₀ < 0` with `x = -1/z₀`, the coordinate frame, the bend coefficients
+`(a₁, a₂, b)` as the only connection coefficients, and the parabolic rays of
+`ScatteringTensorFrozenOp3D` as the family, `BF` is that file's `frozenTensorXRay` and `dsF` its
+`dScatCurvedOp`. So the two definitions of the frozen transform cannot drift apart. -/
+
+section Model
+
+open ScatteringTensorSymbol3D ScatteringTensorFrozenOp3D
+
+/-- The bend matrix `[[0, 0, 0], [0, a₁, b], [0, b, a₂]]`. -/
+def bendMat (a₁ a₂ b : ℝ) : Fin 3 → Fin 3 → ℝ := ![![0, 0, 0], ![0, a₁, b], ![0, b, a₂]]
+
+/-- The model connection coefficients: `Γ 0 i j = -2 (bendMat) i j`, the rest `0`. -/
+def modelΓ (a₁ a₂ b : ℝ) (k i j : Fin 3) : ℝ := if k = 0 then -2 * bendMat a₁ a₂ b i j else 0
+
+lemma isOpen_halfSpace : IsOpen {z : E3 | z 0 < 0} :=
+  isOpen_lt (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 3)).continuous continuous_const
+
+/-- The model chart. -/
+def modelChart (a₁ a₂ b : ℝ) : ScatChart where
+  x z := -(z 0)⁻¹
+  region := {z | z 0 < 0}
+  frame _ i := EuclideanSpace.single i 1
+  Γ _ := modelΓ a₁ a₂ b
+  g _ := innerSL ℝ
+  frameC2 := 1
+  isOpen_region := isOpen_halfSpace
+  contDiffOn_x := ((EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 3)).contDiff.contDiffOn.inv
+    fun z hz => (show z 0 < 0 from hz).ne).neg
+  x_pos z hz := neg_pos.2 (inv_lt_zero.2 hz)
+  contDiff_frame _ := contDiff_const
+  frame_bound z _ i m _ := by
+    rcases Nat.eq_zero_or_pos m with rfl | hm
+    · simp
+    · rw [iteratedFDeriv_const_of_ne hm.ne']; simp
+  contDiff_Γ _ _ _ := contDiff_const
+  contDiff_g := contDiff_const
+  g_symm _ a b := real_inner_comm b a
+  g_pos _ a ha := real_inner_self_pos.2 ha
+
+lemma modelChart_div_x (a₁ a₂ b F : ℝ) (z : E3) :
+    F / (modelChart a₁ a₂ b).x z = -(F * z 0) := by
+  simp only [modelChart, div_neg, div_inv_eq_mul]
+
+/-- The parabolic velocity `(lam + 2κt, cos θ, sin θ)`. -/
+def parabolicVel (a₁ a₂ b lam θ t : ℝ) : E3 :=
+  (lam + 2 * bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) * t) •
+      EuclideanSpace.single (0 : Fin 3) (1 : ℝ) +
+    (Real.cos θ) • EuclideanSpace.single (1 : Fin 3) (1 : ℝ) +
+    (Real.sin θ) • EuclideanSpace.single (2 : Fin 3) (1 : ℝ)
+
+lemma hasDerivAt_parabolicRay' (a₁ a₂ b : ℝ) (x : E3) (lam θ s : ℝ) :
+    HasDerivAt (fun t : ℝ => parabolicRay a₁ a₂ b x lam θ t) (parabolicVel a₁ a₂ b lam θ s) s := by
+  unfold parabolicRay parabolicShift parabolicVel
+  set κ := bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)
+  have h0 : HasDerivAt (fun t : ℝ => lam * t + κ * t ^ 2) (lam + 2 * κ * s) s := by
+    have ha : HasDerivAt (fun t : ℝ => lam * t) lam s := by
+      simpa using (hasDerivAt_id s).const_mul lam
+    have hb : HasDerivAt (fun t : ℝ => κ * t ^ 2) (2 * κ * s) s := by
+      have := (hasDerivAt_pow 2 s).const_mul κ
+      convert this using 1; ring
+    exact ha.add hb
+  have h1 : HasDerivAt (fun t : ℝ => t * Real.cos θ) (Real.cos θ) s := by
+    simpa using (hasDerivAt_id s).mul_const (Real.cos θ)
+  have h2 : HasDerivAt (fun t : ℝ => t * Real.sin θ) (Real.sin θ) s := by
+    simpa using (hasDerivAt_id s).mul_const (Real.sin θ)
+  have hs := ((h0.smul_const (EuclideanSpace.single (0 : Fin 3) (1 : ℝ))).add
+    (h1.smul_const (EuclideanSpace.single (1 : Fin 3) (1 : ℝ)))).add
+    (h2.smul_const (EuclideanSpace.single (2 : Fin 3) (1 : ℝ)))
+  simpa using hs.const_add x
+
+lemma sum_smul_single (V : E3) : ∑ i, V i • EuclideanSpace.single i (1 : ℝ) = V := by
+  ext k; fin_cases k <;> simp [Fin.sum_univ_three]
+
+/-- The model family: the parabolic rays, with cutoff `χ`. -/
+def modelFamily (a₁ a₂ b : ℝ) (χ : ℝ → ℝ) : CurveFamily (modelChart a₁ a₂ b) where
+  γ z lam θ t := parabolicRay a₁ a₂ b z lam θ t
+  vel _ lam θ t := parabolicVel a₁ a₂ b lam θ t
+  χ := χ
+  start z lam θ := by simp [parabolicRay, parabolicShift]
+  hasDerivAt_γ z lam θ t := by
+    simpa only [modelChart, sum_smul_single] using hasDerivAt_parabolicRay' a₁ a₂ b z lam θ t
+
+/-- **`BF` on the model is the frozen transform** `frozenTensorXRay`. -/
+theorem BF_modelFamily (a₁ a₂ b F : ℝ) (χ : ℝ → ℝ) (u : E3 → Sym6) (z : E3) (lam θ : ℝ) :
+    (modelFamily a₁ a₂ b χ).BF F u z lam θ = frozenTensorXRay F a₁ a₂ b lam θ (fun i y => u y i) z := by
+  unfold CurveFamily.BF frozenTensorXRay
+  refine integral_congr_ae (Eventually.of_forall fun t => ?_)
+  simp only [modelFamily]
+  rw [modelChart_div_x, modelChart_div_x]
+  congr 1
+  · congr 2
+    simp [parabolicRay, parabolicShift]
+    ring
+  · simp only [PiLp.inner_apply, RCLike.inner_apply', Fin.sum_univ_six, symPair, toSym6,
+      symIdx, symCoef, parabolicTensorVec, parabolicVel]
+    simp
+    simp only [← Complex.ofReal_cos, ← Complex.ofReal_sin, Complex.conj_ofReal, map_ofNat]
+    ring
+
+/-- The derivative of `e^{-F z₀} f` along `d`. -/
+lemma fderiv_expMul (F : ℝ) {f : E3 → ℂ} (hf : Differentiable ℝ f) (y d : E3) :
+    fderiv ℝ (fun y : E3 => ((rexp (-(F * y 0)) : ℝ) : ℂ) * f y) y d =
+      ((rexp (-(F * y 0)) : ℝ) : ℂ) * (fderiv ℝ f y d - (F * d 0 : ℝ) * f y) := by
+  have hlin : HasFDerivAt (fun y : E3 => -(F * y 0))
+      (-(F • (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 3) : E3 →L[ℝ] ℝ))) y :=
+    ((EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 3)).hasFDerivAt.const_smul F).neg
+  have hE := Complex.ofRealCLM.hasFDerivAt.comp y hlin.exp
+  rw [show (fun y : E3 => ((rexp (-(F * y 0)) : ℝ) : ℂ) * f y) =
+      (Complex.ofRealCLM ∘ fun y : E3 => rexp (-(F * y 0))) * f from rfl,
+    (hE.mul (hf y).hasFDerivAt).fderiv]
+  simp only [add_apply, smul_apply, ContinuousLinearMap.comp_apply, Complex.ofRealCLM_apply,
+    neg_apply, smul_eq_mul, Function.comp_apply, PiLp.proj_apply]
+  push_cast
+  ring
+
+/-- **`dsF` on the model is the frozen gradient** `dScatCurvedOp`. -/
+theorem dsF_modelChart (a₁ a₂ b F : ℝ) {v : Fin 3 → E3 → ℂ} (hv : ∀ j, Differentiable ℝ (v j))
+    (z : E3) (i : Fin 6) :
+    (modelChart a₁ a₂ b).dsF F (fun y => WithLp.toLp 2 fun j => v j y) z i =
+      dScatCurvedOp F a₁ a₂ b v i z := by
+  have hw : ∀ j, (fun y => ((((rexp (F / (modelChart a₁ a₂ b).x y) : ℝ) : ℂ) •
+      (WithLp.toLp 2 fun j => v j y : Vec3C)) : Vec3C) j) =
+      fun y : E3 => ((rexp (-(F * y 0)) : ℝ) : ℂ) * v j y := fun j => by
+    funext y; simp [modelChart_div_x]
+  have hD : ∀ k j, (modelChart a₁ a₂ b).frameD
+      (fun y => ((rexp (F / (modelChart a₁ a₂ b).x y) : ℝ) : ℂ) • WithLp.toLp 2 fun j => v j y)
+      z k j = ((rexp (-(F * z 0)) : ℝ) : ℂ) *
+        (coordDeriv k (v j) z - ((F * (EuclideanSpace.single k (1 : ℝ) : E3) 0 : ℝ) : ℂ) * v j z) :=
+    fun k j => by
+      simp only [ScatChart.frameD]
+      rw [hw j, fderiv_expMul F (hv j)]
+      rfl
+  have h2 : ((√2 : ℝ) : ℂ) * ((√2 : ℝ) : ℂ) = 2 := by
+    rw [← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]; norm_num
+  have h2' : ((√2 : ℝ) : ℂ) ≠ 0 := by exact_mod_cast (Real.sqrt_pos.2 (by norm_num : (0 : ℝ) < 2)).ne'
+  simp only [ScatChart.dsF, PiLp.smul_apply, smul_eq_mul, toSym6, ScatChart.dsym, hD,
+    ScatChart.Γs]
+  simp only [modelChart, modelΓ, bendMat, Fin.sum_univ_three]
+  have hdiv : ∀ X : ℂ, X / ((√2 : ℝ) : ℂ) = ((√2 : ℝ) : ℂ) * X / 2 := fun X => by
+    rw [div_eq_div_iff h2' two_ne_zero]; linear_combination (-X) * h2
+  fin_cases i <;> simp [symIdx, symCoef, dScatCurvedOp, hdiv] <;>
+    simp only [div_neg, div_inv_eq_mul, Complex.exp_neg] <;> field_simp <;> ring
+
+end Model
 
 end MathlibExt.Analysis.Scattering.ScatTensorDefs3D
