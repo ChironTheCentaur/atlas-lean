@@ -21,6 +21,8 @@ with a unit vector `ω ∈ S²`. The two are related by
   for every measurable `G ≥ 0`, `σ = volume.toSphere`;
 * `lintegral_sphere_time_launch` (headline): with the time rescale `t = s √(1 + λ²)`,
   `∫_{S²} ∫_ℝ Φ(ω, t) dt dσ = ∫_θ ∫_λ ∫_s (1 + λ²)⁻¹ Φ(launchDir λ θ, s √(1 + λ²))`.
+* `sphTime_eq_launchTime`, `integral_sphere_time_launch`: the measure form of the headline and its
+  signed (Bochner) version, for integrable real `Φ`.
 * `lintegral_sphere_linear`: for a linear launch rescale `A` (the `D(z)` of the 21:50Z ruling),
   `∫_{S²} G(Aω/|Aω|) |Aω|⁻³ dσ(ω) = |det A|⁻¹ ∫_{S²} G dσ`.
   So a `(λ, θ, s)` frozen operator with weight `w` equals the sphere-form operator with weight
@@ -431,5 +433,111 @@ theorem lintegral_sphere_linear (A : E3 ≃L[ℝ] E3) {G : E3 → ℝ≥0∞} (h
     rw [testH_sphere hω ht, rad]; ring
   rw [e1, ← mul_assoc] at e2
   exact (ENNReal.mul_left_inj c0_ne_zero c0_ne_top).1 e2
+
+/-! ## Signed (Bochner) form (K2B-2: the 6×6 kernel entries are signed)
+
+`sphTime_eq_launchTime` is the measure form of `lintegral_sphere_time_launch`: the push-forward of
+`σ ⊗ dt` to `E3 × ℝ` equals the push-forward by `launchT` of `(1 + λ²)⁻¹ dθ dλ ds` on
+`(-π, π) × ℝ × ℝ`. From it, `integral_sphere_time_launch` holds for every integrable real `Φ`. -/
+
+open scoped NNReal
+
+/-- The launch-coordinate map `(θ, (λ, s)) ↦ (launchDir λ θ, s √(1 + λ²))`. -/
+def launchT (q : ℝ × ℝ × ℝ) : E3 × ℝ := (launchDir q.2.1 q.1, q.2.2 * spd q.2.1)
+
+/-- The launch density `(1 + λ²)⁻¹`. -/
+def launchW (q : ℝ × ℝ × ℝ) : ℝ≥0 := Real.toNNReal (1 + q.2.1 ^ 2)⁻¹
+
+theorem continuous_spd : Continuous spd := Real.continuous_sqrt.comp (by fun_prop)
+
+theorem measurable_launchT : Measurable launchT :=
+  ((continuous_launchDir.comp (continuous_snd.fst.prodMk continuous_fst)).prodMk
+    (continuous_snd.snd.mul (continuous_spd.comp continuous_snd.fst))).measurable
+
+theorem measurable_launchW : Measurable launchW :=
+  (by fun_prop : Measurable fun q : ℝ × ℝ × ℝ => (1 + q.2.1 ^ 2)⁻¹).real_toNNReal
+
+/-- The sphere-time measure, pushed to `E3 × ℝ`. -/
+def sphTime : Measure (E3 × ℝ) :=
+  Measure.map (fun p : Metric.sphere (0 : E3) 1 × ℝ => ((p.1 : E3), p.2)) (sph.prod volume)
+
+/-- The launch-coordinate measure `(1 + λ²)⁻¹ dθ dλ ds` on `(-π, π) × ℝ × ℝ`, pushed by
+`launchT`. -/
+def launchTime : Measure (E3 × ℝ) :=
+  Measure.map launchT
+    (((volume.restrict (Ioo (-π) π)).prod (volume : Measure (ℝ × ℝ))).withDensity
+      fun q => (launchW q : ℝ≥0∞))
+
+theorem measurable_coeProd :
+    Measurable (fun p : Metric.sphere (0 : E3) 1 × ℝ => ((p.1 : E3), p.2)) :=
+  (measurable_subtype_coe.comp measurable_fst).prodMk measurable_snd
+
+/-- **The two measures agree** (measure form of `lintegral_sphere_time_launch`). -/
+theorem sphTime_eq_launchTime : sphTime = launchTime := by
+  refine Measure.ext_of_lintegral _ fun f hf => ?_
+  have hT := measurable_launchT
+  rw [sphTime, launchTime, lintegral_map hf measurable_coeProd, lintegral_map hf hT]
+  erw [lintegral_withDensity_eq_lintegral_mul _ (measurable_launchW.coe_nnreal_ennreal)
+      (hf.comp hT)]
+  have hf2 : Measurable fun p : Metric.sphere (0 : E3) 1 × ℝ => f ((p.1 : E3), p.2) :=
+    hf.comp measurable_coeProd
+  rw [lintegral_prod _ hf2.aemeasurable]
+  have hΦ := lintegral_sphere_time_launch hf
+  rw [hΦ]
+  have hg : Measurable fun q : ℝ × ℝ × ℝ => (launchW q : ℝ≥0∞) * f (launchT q) :=
+    measurable_launchW.coe_nnreal_ennreal.mul (hf.comp hT)
+  change _ = ∫⁻ q, (launchW q : ℝ≥0∞) * f (launchT q) ∂((volume.restrict (Ioo (-π) π)).prod
+    (volume : Measure (ℝ × ℝ)))
+  rw [lintegral_prod _ hg.aemeasurable]
+  refine lintegral_congr fun θ => ?_
+  have hg' : Measurable fun p : ℝ × ℝ => (launchW (θ, p) : ℝ≥0∞) * f (launchT (θ, p)) :=
+    hg.comp (measurable_const.prodMk measurable_id)
+  rw [Measure.volume_eq_prod, lintegral_prod _ hg'.aemeasurable]
+  rfl
+
+theorem coe_launchW (θ l s : ℝ) : (launchW (θ, l, s) : ℝ) = (1 + l ^ 2)⁻¹ :=
+  Real.coe_toNNReal _ (by positivity)
+
+/-- Integrability transfers from the sphere side to the launch side. -/
+theorem integrable_launch_of_sphere {Φ : E3 × ℝ → ℝ} (hΦm : StronglyMeasurable Φ)
+    (hΦ : Integrable (fun p : Metric.sphere (0 : E3) 1 × ℝ => Φ ((p.1 : E3), p.2))
+      (sph.prod volume)) :
+    Integrable (fun q : ℝ × ℝ × ℝ => launchW q • Φ (launchT q))
+      ((volume.restrict (Ioo (-π) π)).prod (volume : Measure (ℝ × ℝ))) := by
+  have h1 : Integrable Φ sphTime :=
+    (integrable_map_measure hΦm.aestronglyMeasurable measurable_coeProd.aemeasurable).2 hΦ
+  have hm : AEStronglyMeasurable Φ launchTime := by
+    rw [← sphTime_eq_launchTime]; exact hΦm.aestronglyMeasurable
+  rw [sphTime_eq_launchTime] at h1
+  have h2 := (integrable_map_measure hm measurable_launchT.aemeasurable).1 h1
+  exact (integrable_withDensity_iff_integrable_smul measurable_launchW).1 h2
+
+/-- **LaunchSphereCoV, signed (Bochner) form.** For a strongly measurable `Φ` integrable on
+`S² × ℝ`,
+`∫_{S²} ∫_ℝ Φ(ω, t) dt dσ = ∫_{-π}^{π} ∫_ℝ ∫_ℝ (1 + λ²)⁻¹ Φ(launchDir λ θ, s √(1 + λ²))`. -/
+theorem integral_sphere_time_launch {Φ : E3 × ℝ → ℝ} (hΦm : StronglyMeasurable Φ)
+    (hΦ : Integrable (fun p : Metric.sphere (0 : E3) 1 × ℝ => Φ ((p.1 : E3), p.2))
+      (sph.prod volume)) :
+    ∫ ω, (∫ t, Φ ((ω : E3), t)) ∂sph =
+      ∫ θ in Ioo (-π) π, ∫ l, ∫ s, (1 + l ^ 2)⁻¹ * Φ (launchDir l θ, s * spd l) := by
+  have hg := integrable_launch_of_sphere hΦm hΦ
+  have e1 : ∫ ω, (∫ t, Φ ((ω : E3), t)) ∂sph = ∫ y, Φ y ∂sphTime := by
+    rw [sphTime, integral_map measurable_coeProd.aemeasurable hΦm.aestronglyMeasurable,
+      integral_prod _ hΦ]
+  have hmT : AEStronglyMeasurable Φ launchTime := by
+    rw [← sphTime_eq_launchTime]; exact hΦm.aestronglyMeasurable
+  rw [e1, sphTime_eq_launchTime, launchTime,
+    integral_map measurable_launchT.aemeasurable hmT,
+    integral_withDensity_eq_integral_smul measurable_launchW, integral_prod _ hg]
+  refine setIntegral_congr_ae measurableSet_Ioo ?_
+  have hae := hg.prod_right_ae
+  rw [ae_restrict_iff' measurableSet_Ioo] at hae
+  filter_upwards [hae] with θ hθ hθmem
+  have hθ' := hθ hθmem
+  rw [Measure.volume_eq_prod] at hθ'
+  rw [Measure.volume_eq_prod, integral_prod _ hθ']
+  refine integral_congr_ae (Filter.Eventually.of_forall fun l => ?_)
+  refine integral_congr_ae (Filter.Eventually.of_forall fun s => ?_)
+  simp only [launchT, NNReal.smul_def, coe_launchW, smul_eq_mul]
 
 end MathlibExt.Analysis.Scattering.LaunchSphereCoV3D
