@@ -906,4 +906,93 @@ theorem normalGauge_frozen_symbol_lower_bound_axis
     _ ≤ _ := hTV
     _ ≤ _ := mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt hyX) (Real.sqrt_nonneg _)
 
+/-! ## Section 5: general `η = e (cos φ, sin φ)` by rotation -/
+
+lemma rotU_rotU_neg (φ : ℝ) (y : Fin 6 → ℂ) : rotU φ (rotU (-φ) y) = y := by
+  have hcs : ((Real.cos φ : ℝ) : ℂ) ^ 2 + ((Real.sin φ : ℝ) : ℂ) ^ 2 = 1 := by
+    rw [← Complex.ofReal_pow, ← Complex.ofReal_pow, ← Complex.ofReal_add,
+      Real.cos_sq_add_sin_sq]
+    simp
+  have hs2 : (((Real.sqrt 2 : ℝ) : ℂ)) ^ 2 = 2 := by
+    rw [← Complex.ofReal_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]; norm_num
+  set c : ℂ := ((Real.cos φ : ℝ) : ℂ)
+  set s : ℂ := ((Real.sin φ : ℝ) : ℂ)
+  funext i
+  fin_cases i <;> simp only [rotU, Real.cos_neg, Real.sin_neg, Complex.ofReal_neg, Fin.zero_eta,
+    Fin.mk_one, Fin.reduceFinMk]
+  · linear_combination (y 1 * (c ^ 2 + s ^ 2 + 1)) * hcs + (c ^ 2 * s ^ 2 * (y 1 - y 2)) * hs2
+  · linear_combination (y 2 * (c ^ 2 + s ^ 2 + 1)) * hcs - (c ^ 2 * s ^ 2 * (y 1 - y 2)) * hs2
+  · linear_combination (y 3) * hcs
+  · linear_combination (y 4) * hcs
+  · linear_combination (y 5 * (c ^ 2 + s ^ 2 + 1)) * hcs + (2 * c ^ 2 * s ^ 2 * y 5) * hs2
+
+/-- A tangential tensor (`u 0 = u 3 = u 4 = 0`) stays tangential in the rotated frame. -/
+lemma rotU_tangential_eq (φ : ℝ) {u : Fin 6 → ℂ} (hu0 : u 0 = 0) (hu3 : u 3 = 0)
+    (hu4 : u 4 = 0) : rotU φ u = normalGaugeVec (rotU φ u 1) (rotU φ u 2) (rotU φ u 5) := by
+  funext i
+  fin_cases i <;> simp [rotU, normalGaugeVec, hu0, hu3, hu4]
+
+/-- **W6d′, frozen normal-gauge symbol bound, any `η = e (cos φ, sin φ)`, explicit constant.**
+Write `v = rotU φ u` for the components of the tangential tensor `u` in the frame
+`(e_η, e_⊥)`: `v 1 = u_ηη`, `v 2 = u_⊥⊥`, `v 5 = u_η⊥` (unit symmetric tensor). Then
+`c² (‖v 2‖² + ρ ‖v 5‖² + ρ² ‖v 1‖²) ≤ (|z|² + e²) ‖a_N(ζ) u‖²`,
+`ρ = |z|² / (|z|² + e²)`, `c = ngFrozenConst F κ_min κ_max w_min`. -/
+theorem normalGauge_frozen_symbol_lower_bound
+    {F κ_min κ_max w_min : ℝ} (hF : 0 < F) (hκmin : 0 < κ_min) (hw_min : 0 < w_min)
+    (a₁ a₂ b ξ e φ : ℝ) (w : ℝ → ℝ)
+    (hbend : ∀ θ : ℝ, κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ∧
+      bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ≤ κ_max)
+    (hw_cont : Continuous (fun θ : ℝ => w (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ))))
+    (hw_bd : ∀ κ : ℝ, κ_min ≤ κ → κ ≤ κ_max → w_min ≤ w κ)
+    (he : 0 ≤ e) (u : Fin 6 → ℂ) (hu0 : u 0 = 0) (hu3 : u 3 = 0) (hu4 : u 4 = 0) :
+    ngFrozenConst F κ_min κ_max w_min ^ 2 *
+        xWeightSq F ξ e (rotU φ u 1) (rotU φ u 2) (rotU φ u 5) ≤
+      (‖zParam F ξ‖ ^ 2 + e ^ 2) *
+        normSq6 (scatNormalOpSym F a₁ a₂ b ξ (e * Real.cos φ) (e * Real.sin φ) w u) := by
+  set v := rotU φ u with hv_def
+  have hv : v = normalGaugeVec (v 1) (v 2) (v 5) := rotU_tangential_eq φ hu0 hu3 hu4
+  have hbend' : ∀ θ : ℝ,
+      κ_min ≤ bendForm (rotA1 φ a₁ a₂ b) (rotA2 φ a₁ a₂ b) (rotB φ a₁ a₂ b)
+        (Real.cos θ) (Real.sin θ) ∧
+      bendForm (rotA1 φ a₁ a₂ b) (rotA2 φ a₁ a₂ b) (rotB φ a₁ a₂ b)
+        (Real.cos θ) (Real.sin θ) ≤ κ_max := by
+    intro θ; rw [bendForm_rot]; exact hbend (θ + φ)
+  have hnp : 0 < ‖zParam F ξ‖ := norm_zParam_pos hF ξ
+  have hX0 : 0 ≤ xWeightSq F ξ e (v 1) (v 2) (v 5) := by
+    unfold xWeightSq; dsimp only; positivity
+  have hQu := normalGauge_tangential_quad_ge_explicit hF hκmin _ _ _ ξ e hbend' he
+    (v 1) (v 2) (v 5)
+  rw [← hv, hv_def, scatNormalQuad_rot] at hQu
+  have hXeq : (‖zParam F ξ‖ ^ 2 / (‖zParam F ξ‖ ^ 2 + e ^ 2)) ^ 2 * ‖v 1‖ ^ 2 + ‖v 2‖ ^ 2 +
+      ‖zParam F ξ‖ ^ 2 / (‖zParam F ξ‖ ^ 2 + e ^ 2) * ‖v 5‖ ^ 2 =
+      xWeightSq F ξ e (v 1) (v 2) (v 5) := by unfold xWeightSq; dsimp only; ring
+  rw [hXeq] at hQu
+  have hQw := scatNormalQuadWeighted_ge_min hF hκmin hbend hw_cont hw_bd
+    (ξ := ξ) (e₁ := e * Real.cos φ) (e₂ := e * Real.sin φ) u
+  obtain ⟨y', hy', hyX'⟩ := exists_testVec_axis hF hκmin hbend' he (v 1) (v 2) (v 5)
+  have hy : ∀ θ : ℝ,
+      rayEval F a₁ a₂ b ξ (e * Real.cos φ) (e * Real.sin φ) θ (rotU (-φ) y') =
+        rayEval F a₁ a₂ b ξ (e * Real.cos φ) (e * Real.sin φ) θ u := by
+    intro θ
+    have h1 := rayEval_rot F a₁ a₂ b ξ e φ (θ - φ) (rotU (-φ) y')
+    have h2 := rayEval_rot F a₁ a₂ b ξ e φ (θ - φ) u
+    rw [rotU_rotU_neg, sub_add_cancel] at h1
+    rw [sub_add_cancel] at h2
+    rw [← h1, ← h2, hy' (θ - φ), ← hv]
+  have hyX : normSq6 (rotU (-φ) y') ≤
+      (4 + 80 * (κ_max / F) ^ 2) * xWeightSq F ξ e (v 1) (v 2) (v 5) := by
+    rw [normSq6_rotU]; exact hyX'
+  have hTV := scatNormalQuadWeighted_le_of_rayEval_eq hF hκmin (fun θ => (hbend θ).1)
+    hw_cont hy
+  unfold ngFrozenConst
+  refine sq_bound_of_chain (by positivity) (by positivity) hX0 (normSq6_nonneg _) hw_min.le
+    (ngQuadConst_pos F κ_min).le ?_
+  calc w_min * (ngQuadConst F κ_min / Real.sqrt (‖zParam F ξ‖ ^ 2 + e ^ 2) *
+        xWeightSq F ξ e (v 1) (v 2) (v 5))
+      ≤ w_min * scatNormalQuad F a₁ a₂ b ξ (e * Real.cos φ) (e * Real.sin φ) u :=
+        mul_le_mul_of_nonneg_left hQu hw_min.le
+    _ ≤ _ := hQw
+    _ ≤ _ := hTV
+    _ ≤ _ := mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt hyX) (Real.sqrt_nonneg _)
+
 end MathlibExt.Analysis.Scattering.NormalGaugeFrozenSymbol3D
