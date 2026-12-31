@@ -7,6 +7,7 @@ module
 
 public import MathlibExt.Analysis.Scattering.WeightedLaunchKernel3D
 public import MathlibExt.Analysis.Scattering.NormalKernelFarDecay3D
+public import MathlibExt.Analysis.Scattering.KernelL2ToH1Schur3D
 
 /-!
 # Weighted kernel bounds (nonlinear rigidity, W3)
@@ -22,9 +23,10 @@ RULING 17). This file carries the size bounds of the unweighted near kernel (K2B
 * `weighted_sheet_le`: one sheet of the weighted amplitude, with `|w| ≤ ε`, is at most
   `ε · sheetConst · e^{-(F/(5(1+ε₁))) dsc}`.
 * `weighted_launchKernel_abs_le`: if both sheets of `|A|` are bounded by `B`, the kernel of `w · A`
-  is at most `2 ε B` when `|w| ≤ ε`.
+  is at most `2 ε B` when `|w| ≤ ε` wherever `A ≠ 0` (support form, review R1 of #1747).
 * `remainder_launchKernel_abs_le`: the same for the remainder multiplier `phaseWeight a Zc z - c`
-  of a phase-space weight with `|a - c| ≤ ε`, which is the form W5 consumes.
+  of a phase-space weight with `|a - c| ≤ ε` at the curve data of launches in the support of `A`,
+  which is the form W5 consumes.
 
 Not here (W3b, W3c, the edge-to-box bridge): the true-minus-frozen rate part, the s-Taylor split
 and the derivative bounds. Credit: Stefanov–Uhlmann–Vasy, Ann. of Math. 194 (2021),
@@ -46,8 +48,8 @@ local notation "E3" => EuclideanSpace ℝ (Fin 3)
 open MathlibExt.Analysis.Scattering.KernelToBox3D (diagLin ownBendWeightCut)
 open MathlibExt.Analysis.Scattering.LaunchKernelCoV3D
 open MathlibExt.Analysis.Scattering.NormalKernelFarDecay3D (sheetConst sheet_le launchKernel_abs_le)
-open MathlibExt.Analysis.Scattering.WeightedLaunchKernel3D (abs_launchKernel_mul_le phaseWeight
-  abs_phaseWeight_sub_le)
+open MathlibExt.Analysis.Scattering.WeightedLaunchKernel3D (abs_launchKernel_mul_le
+  abs_launchKernel_mul_le_supp phaseWeight abs_phaseWeight_sub_le)
 
 theorem sheetConst_mul (F S : ℝ) (χ : ℝ → ℝ) (κ c M J₀ ε₁ Cl : ℝ) :
     sheetConst F S χ κ (c * M) J₀ ε₁ Cl = c * sheetConst F S χ κ M J₀ ε₁ Cl := by
@@ -69,9 +71,10 @@ theorem weighted_sheet_le {F S x κ μ s ε' Δ M J₀ J ε₁ Cl dsc a w ε : �
   rwa [sheetConst_mul] at this
 
 /-- **W3a, both sheets.** If both sheets of `|A|` are bounded by `B` (as `launchKernel_abs_le`
-takes them, e.g. from `sheet_le`), the kernel of `w · A` is at most `2 ε B` when `|w| ≤ ε`. -/
+takes them, e.g. from `sheet_le`), the kernel of `w · A` is at most `2 ε B` when `|w| ≤ ε`
+wherever `A ≠ 0` (support form, review R1 of #1747). -/
 theorem weighted_launchKernel_abs_le {d : Fin 3 → ℝ} {e ψz : E3 → E3} {A w : ℝ × ℝ × ℝ → ℝ}
-    {y : E3} {B ε : ℝ} (hε : ∀ q, |w q| ≤ ε)
+    {y : E3} {B ε : ℝ} (hε : ∀ q, A q ≠ 0 → |w q| ≤ ε)
     (h₁ : |A (launchCoord d ψz y)| / (cylS (diagLin (dinv d) (ψz y)) ^ 2 *
       (|d 0 * d 1 * d 2| * |(fderiv ℝ e (ψz y)).det|)) ≤ B)
     (h₂ : |A (flipS (launchCoord d (fun y => -ψz y) y))| /
@@ -82,19 +85,87 @@ theorem weighted_launchKernel_abs_le {d : Fin 3 → ℝ} {e ψz : E3 → E3} {A 
     refine (le_abs_self _).trans (launchKernel_abs_le (A := fun q => |A q|) ?_ ?_)
     · simpa only [abs_abs] using h₁
     · simpa only [abs_abs] using h₂
-  exact (abs_launchKernel_mul_le d e ψz A hε y).trans (mul_le_mul_of_nonneg_left hK hε0)
+  exact (abs_launchKernel_mul_le_supp d e ψz A hε y).trans (mul_le_mul_of_nonneg_left hK hε0)
 
 /-- **W3a for `R_w`.** For a phase-space weight with `|a - c| ≤ ε`, the remainder kernel
 `K_{(w - c) A}` (`w = phaseWeight a Zc z`) is at most `2 ε B` under the sheet bounds of `|A|`. -/
 theorem remainder_launchKernel_abs_le {P : Type*} {d : Fin 3 → ℝ} {e ψz : E3 → E3}
-    {A : ℝ × ℝ × ℝ → ℝ} {y : E3} {B ε c : ℝ} {a : P → ℝ} (ha : ∀ p, |a p - c| ≤ ε)
-    (Zc : E3 → ℝ × ℝ × ℝ → P) (z : E3)
+    {A : ℝ × ℝ × ℝ → ℝ} {y : E3} {B ε c : ℝ} {a : P → ℝ}
+    (Zc : E3 → ℝ × ℝ × ℝ → P) (z : E3) (ha : ∀ q, A q ≠ 0 → |a (Zc z q) - c| ≤ ε)
     (h₁ : |A (launchCoord d ψz y)| / (cylS (diagLin (dinv d) (ψz y)) ^ 2 *
       (|d 0 * d 1 * d 2| * |(fderiv ℝ e (ψz y)).det|)) ≤ B)
     (h₂ : |A (flipS (launchCoord d (fun y => -ψz y) y))| /
       (cylS (diagLin (dinv d) (ψz y)) ^ 2 * (|d 0 * d 1 * d 2| * |(fderiv ℝ e (ψz y)).det|)) ≤ B)
     (hε0 : 0 ≤ ε) :
     |launchKernel d e ψz (fun q => (phaseWeight a Zc z q - c) * A q) y| ≤ ε * (2 * B) :=
-  weighted_launchKernel_abs_le (fun q => abs_phaseWeight_sub_le ha Zc z q) h₁ h₂ hε0
+  weighted_launchKernel_abs_le (w := fun q => phaseWeight a Zc z q - c) ha h₁ h₂ hε0
+
+/-! ## W3c-1: a multiplier vanishing to first order on the diagonal is a Schur term
+
+The `s · m₁` term of the s-Taylor split (`br-nl/w3/STATEMENT_W3C.md` §2) multiplies a frozen kernel
+(`|K| ≲ e^{-c‖Δ‖}/‖Δ‖²`, `‖DK‖ ≲ e^{-c‖Δ‖}/‖Δ‖³`) by a factor `g` with `|g| ≤ ε ‖x - y‖` and
+`‖D_x g‖ ≤ ε G`. The product loses one order of singularity and so lies in rung 4c's class
+`CExpKernel` (`|·| ≲ e^{-c‖Δ‖}/‖Δ‖`, `‖D·‖ ≲ e^{-c‖Δ‖}/‖Δ‖²`) with constant `ε A (1 + G)`: by
+`KernelL2ToH1Schur3D` it maps `L²` to `H¹` with norm `O(ε)`. The hypotheses on `g` are in box units
+(`x - y`); W5b-3 delivers them for the launch multiplier (planner RULING 21). -/
+
+open MathlibExt.Analysis.Scattering.KernelL2ToH1Schur3D (CExpKernel decayProf decayProf_nonneg
+  decayProf_one_eq)
+
+theorem decayProf_two_eq_mul {c : ℝ} {z : E3} (hz : z ≠ 0) :
+    decayProf c 2 z = ‖z‖ * decayProf c 3 z := by
+  have hn : 0 < ‖z‖ := norm_pos_iff.2 hz
+  unfold decayProf
+  rw [show (-2 : ℝ) = 1 + (-3) by norm_num, Real.rpow_add hn, Real.rpow_one]
+  ring
+
+/-- `‖a • f‖ ≤ ‖a‖ ‖f‖` for a complex scalar on a real-linear map into `ℂ`. -/
+theorem norm_csmul_clm_le (a : ℂ) (f : E3 →L[ℝ] ℂ) : ‖a • f‖ ≤ ‖a‖ * ‖f‖ :=
+  ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v => by
+    rw [smul_apply, smul_eq_mul, norm_mul, mul_assoc]
+    exact mul_le_mul_of_nonneg_left (f.le_opNorm v) (norm_nonneg _)
+
+/-- **W3c-1.** A kernel with the frozen-kernel bounds (`|K| ≤ A e^{-c‖Δ‖}/‖Δ‖²`,
+`‖K'‖ ≤ A e^{-c‖Δ‖}/‖Δ‖³`, `K'` the `x`-derivative), times a factor `g` with `|g| ≤ ε ‖x - y‖` and
+`‖g'‖ ≤ ε G`, is a `CExpKernel` with constant `ε A (1 + G)`, the same rate `c`. -/
+theorem multiplier_cexpKernel {K g : E3 → E3 → ℂ} {K' g' : E3 → E3 → (E3 →L[ℝ] ℂ)}
+    {A c ε G : ℝ} (hc : 0 < c) (hA : 0 ≤ A) (hε : 0 ≤ ε) (hG : 0 ≤ G)
+    (hKm : Measurable fun p : E3 × E3 => K p.1 p.2)
+    (hKm' : ∀ v, Measurable fun p : E3 × E3 => K' p.1 p.2 v)
+    (hKd : ∀ x y, x ≠ y → HasFDerivAt (fun x => K x y) (K' x y) x)
+    (hK : ∀ x y, ‖K x y‖ ≤ A * decayProf c 2 (x - y))
+    (hK' : ∀ x y, x ≠ y → ‖K' x y‖ ≤ A * decayProf c 3 (x - y))
+    (hgm : Measurable fun p : E3 × E3 => g p.1 p.2)
+    (hgm' : ∀ v, Measurable fun p : E3 × E3 => g' p.1 p.2 v)
+    (hgd : ∀ x y, x ≠ y → HasFDerivAt (fun x => g x y) (g' x y) x)
+    (hg : ∀ x y, ‖g x y‖ ≤ ε * ‖x - y‖)
+    (hg' : ∀ x y, x ≠ y → ‖g' x y‖ ≤ ε * G) :
+    CExpKernel (fun x y => g x y * K x y) (fun x y => g x y • K' x y + K x y • g' x y)
+      (ε * A * (1 + G)) c := by
+  refine ⟨hc, by positivity, hgm.mul hKm, fun v => ?_, fun x y hxy => ?_, fun x y => ?_,
+    fun x y hxy => ?_⟩
+  · simp only [add_apply, smul_apply, smul_eq_mul]
+    exact (hgm.mul (hKm' v)).add (hKm.mul (hgm' v))
+  · exact (hgd x y hxy).mul (hKd x y hxy)
+  · rw [norm_mul, decayProf_one_eq]
+    have h1 := hg x y
+    have h2 := hK x y
+    have hd := decayProf_nonneg c 2 (x - y)
+    calc ‖g x y‖ * ‖K x y‖ ≤ (ε * ‖x - y‖) * (A * decayProf c 2 (x - y)) :=
+          mul_le_mul h1 h2 (norm_nonneg _) (by positivity)
+      _ ≤ ε * A * (1 + G) * (‖x - y‖ * decayProf c 2 (x - y)) := by
+          have : 0 ≤ ε * A * G * (‖x - y‖ * decayProf c 2 (x - y)) := by positivity
+          nlinarith
+  · have hz : x - y ≠ 0 := sub_ne_zero.2 hxy
+    have h3 := decayProf_two_eq_mul (c := c) hz
+    have hd := decayProf_nonneg c 3 (x - y)
+    have hd2 := decayProf_nonneg c 2 (x - y)
+    calc ‖g x y • K' x y + K x y • g' x y‖ ≤ ‖g x y‖ * ‖K' x y‖ + ‖K x y‖ * ‖g' x y‖ :=
+          (norm_add_le _ _).trans (add_le_add (norm_csmul_clm_le _ _) (norm_csmul_clm_le _ _))
+      _ ≤ (ε * ‖x - y‖) * (A * decayProf c 3 (x - y)) +
+            (A * decayProf c 2 (x - y)) * (ε * G) :=
+          add_le_add (mul_le_mul (hg x y) (hK' x y hxy) (norm_nonneg _) (by positivity))
+            (mul_le_mul (hK x y) (hg' x y hxy) (norm_nonneg _) (by positivity))
+      _ = ε * A * (1 + G) * decayProf c 2 (x - y) := by rw [h3]; ring
 
 end MathlibExt.Analysis.Scattering.WeightedKernelBounds3D

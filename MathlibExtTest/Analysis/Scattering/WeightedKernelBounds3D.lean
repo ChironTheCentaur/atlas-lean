@@ -33,4 +33,19 @@ depends on axioms: [propext, Classical.choice, Quot.sound] -/
 depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms remainder_launchKernel_abs_le
 
+/-- info: 'MathlibExt.Analysis.Scattering.WeightedKernelBounds3D.multiplier_cexpKernel'
+depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms multiplier_cexpKernel
+
+/-- info: 'MathlibExt.Analysis.Scattering.WeightedLaunchKernel3D.abs_mul_le_of_supp' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.WeightedLaunchKernel3D.abs_mul_le_of_supp
+
+/-- Control for the support form: a weight `5` that breaks `|w| ≤ 1` is accepted where the amplitude
+vanishes, and the one-sheet bound `|5 · 0| ≤ 1 · |0|` still holds. -/
+example : |(5 : ℝ) * 0| ≤ 1 * |(0 : ℝ)| :=
+  MathlibExt.Analysis.Scattering.WeightedLaunchKernel3D.abs_mul_le_of_supp
+    (w := fun _ => 5) (A := fun _ => 0) (M := 1) (fun _ h => absurd rfl h) (0, 0, 0)
+
 end MathlibExtTest.WeightedKernelBounds3D

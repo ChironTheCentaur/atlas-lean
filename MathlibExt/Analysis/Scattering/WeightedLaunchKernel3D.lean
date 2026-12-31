@@ -96,9 +96,19 @@ theorem launchKernel_weight_split (d : Fin 3 → ℝ) (e ψz : E3 → E3) (w A :
       c * launchKernel d e ψz A y + launchKernel d e ψz (fun q => (w q - c) * A q) y := by
   simp only [launchKernel]; ring
 
-/-- A bounded multiplier: `|K_{wA}| ≤ M · K_{|A|}` when `|w| ≤ M` on both sheets' coordinates. -/
-theorem abs_launchKernel_mul_le (d : Fin 3 → ℝ) (e ψz : E3 → E3) {w : ℝ × ℝ × ℝ → ℝ}
-    (A : ℝ × ℝ × ℝ → ℝ) {M : ℝ} (hw : ∀ q, |w q| ≤ M) (y : E3) :
+/-- One sheet of a multiplier bounded on the support of the amplitude:
+`|w q · A q| ≤ M |A q|` when `|w q| ≤ M` wherever `A q ≠ 0`. -/
+theorem abs_mul_le_of_supp {w A : ℝ × ℝ × ℝ → ℝ} {M : ℝ} (hw : ∀ q, A q ≠ 0 → |w q| ≤ M)
+    (q : ℝ × ℝ × ℝ) : |w q * A q| ≤ M * |A q| := by
+  by_cases hA : A q = 0
+  · simp [hA]
+  · rw [abs_mul]; exact mul_le_mul_of_nonneg_right (hw q hA) (abs_nonneg _)
+
+/-- A multiplier bounded on the support of the amplitude (review R1 of #1747): `|K_{wA}| ≤
+M · K_{|A|}` when `|w| ≤ M` at every launch where `A ≠ 0`. SUV's closeness `|A - c| ≤ ε` holds only
+there (on `supp f`, `t̂ ≤ T₀`), so this is the form W5 consumes. -/
+theorem abs_launchKernel_mul_le_supp (d : Fin 3 → ℝ) (e ψz : E3 → E3) {w : ℝ × ℝ × ℝ → ℝ}
+    (A : ℝ × ℝ × ℝ → ℝ) {M : ℝ} (hw : ∀ q, A q ≠ 0 → |w q| ≤ M) (y : E3) :
     |launchKernel d e ψz (fun q => w q * A q) y| ≤
       M * launchKernel d e ψz (fun q => |A q|) y := by
   have hD := launchDens_nonneg d e ψz y
@@ -107,10 +117,8 @@ theorem abs_launchKernel_mul_le (d : Fin 3 → ℝ) (e ψz : E3 → E3) {w : ℝ
   rw [abs_mul, abs_of_nonneg hD]
   have h1 := abs_add_le (w (sheetPos d ψz y) * A (sheetPos d ψz y))
     (w (sheetNeg d ψz y) * A (sheetNeg d ψz y))
-  have h2 : |w (sheetPos d ψz y) * A (sheetPos d ψz y)| ≤ M * |A (sheetPos d ψz y)| := by
-    rw [abs_mul]; exact mul_le_mul_of_nonneg_right (hw _) (abs_nonneg _)
-  have h3 : |w (sheetNeg d ψz y) * A (sheetNeg d ψz y)| ≤ M * |A (sheetNeg d ψz y)| := by
-    rw [abs_mul]; exact mul_le_mul_of_nonneg_right (hw _) (abs_nonneg _)
+  have h2 := abs_mul_le_of_supp hw (sheetPos d ψz y)
+  have h3 := abs_mul_le_of_supp hw (sheetNeg d ψz y)
   calc launchDens d e ψz y * |w (sheetPos d ψz y) * A (sheetPos d ψz y) +
         w (sheetNeg d ψz y) * A (sheetNeg d ψz y)|
       ≤ launchDens d e ψz y * (M * |A (sheetPos d ψz y)| + M * |A (sheetNeg d ψz y)|) :=
@@ -118,6 +126,13 @@ theorem abs_launchKernel_mul_le (d : Fin 3 → ℝ) (e ψz : E3 → E3) {w : ℝ
     _ = M * (launchDens d e ψz y * (|A (launchCoord d ψz y)| +
         |A (flipS (launchCoord d (fun y => -ψz y) y))|)) := by
         simp only [sheetPos, sheetNeg]; ring
+
+/-- A bounded multiplier: `|K_{wA}| ≤ M · K_{|A|}` when `|w| ≤ M` on both sheets' coordinates. -/
+theorem abs_launchKernel_mul_le (d : Fin 3 → ℝ) (e ψz : E3 → E3) {w : ℝ × ℝ × ℝ → ℝ}
+    (A : ℝ × ℝ × ℝ → ℝ) {M : ℝ} (hw : ∀ q, |w q| ≤ M) (y : E3) :
+    |launchKernel d e ψz (fun q => w q * A q) y| ≤
+      M * launchKernel d e ψz (fun q => |A q|) y :=
+  abs_launchKernel_mul_le_supp d e ψz A (fun q _ => hw q) y
 
 /-! ## The weighted operator's near part is a kernel operator -/
 
@@ -170,7 +185,12 @@ theorem integral_weighted_system_eq_kernel {E : Type*} [NormedAddCommGroup E]
 /-! ## Phase-space weights as multipliers (planner RULING 13) -/
 
 /-- A phase-space weight `a : P → ℝ` read on the curve data `Zc z q ∈ P` of the launch `q` from
-`z` (for SUV: `P = point × covector × exit time`, `Zc z q = (X, Ξ, τ)` of `γ_q(s)`). -/
+`z` (for SUV: `P = point × covector × exit time`, `Zc z q = (X, Ξ, τ)` of `γ_q(s)`).
+
+Orientation (review point 1 of #1747): `Zc z q` must use the orientation of `q` itself. For the
+second sheet `q₋` that is the velocity `-γ̇` and the forward exit time along it, so that the sheet
+average `(w(q₊) + w(q₋))/2` of the frozen limit is SUV's sum over both orientations of the one
+geodesic; the bound on `a` is then needed at `(y, ±ξ)`. -/
 def phaseWeight {P : Type*} (a : P → ℝ) (Zc : E3 → ℝ × ℝ × ℝ → P) (z : E3) (q : ℝ × ℝ × ℝ) :
     ℝ := a (Zc z q)
 
@@ -183,6 +203,15 @@ launch (SUV `lemma:A`: `c = -½`, `ε = C √δ`). -/
 theorem abs_phaseWeight_sub_le {P : Type*} {a : P → ℝ} {c ε : ℝ} (ha : ∀ p, |a p - c| ≤ ε)
     (Zc : E3 → ℝ × ℝ × ℝ → P) (z : E3) (q : ℝ × ℝ × ℝ) : |phaseWeight a Zc z q - c| ≤ ε :=
   ha _
+
+/-- The remainder bound on the support of the amplitude (review R1 of #1747): `|a - c| ≤ ε` is
+needed only at the curve data of launches with `A q ≠ 0`. -/
+theorem abs_launchKernel_phaseWeight_sub_le_supp {P : Type*} (d : Fin 3 → ℝ) (e ψz : E3 → E3)
+    {a : P → ℝ} {c ε : ℝ} (Zc : E3 → ℝ × ℝ × ℝ → P) (z : E3) (A : ℝ × ℝ × ℝ → ℝ)
+    (ha : ∀ q, A q ≠ 0 → |a (Zc z q) - c| ≤ ε) (y : E3) :
+    |launchKernel d e ψz (fun q => (phaseWeight a Zc z q - c) * A q) y| ≤
+      ε * launchKernel d e ψz (fun q => |A q|) y :=
+  abs_launchKernel_mul_le_supp d e ψz A ha y
 
 /-- The remainder of the split is small: with `|a - c| ≤ ε`, the kernel of `(w - c) · A` is at
 most `ε` times the kernel of `|A|`. -/
