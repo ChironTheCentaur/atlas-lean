@@ -17,8 +17,11 @@ bounded uniformly (rung `L-B1`). This file closes the loop at the limit level `S
 * `L-B3a` (extension). A map whose derivative is bounded on the open shell is Lipschitz across it
   (`norm_sub_le_shell`), although the shell is not convex, so it has limits at the inner sphere
   (`exists_tendsto_openShell`) and extends continuously to the band `τ ≤ ‖z‖ < ρ`
-  (`shellExt`, `continuousOn_shellExt`). Applied to `Ψ` and `DΨ`, the isometry survives at the
-  limit level (`iso_shellExt`) and `D̄ = shellExt DΨ` is injective there (`injective_shellExt`).
+  (`shellExt`, `continuousOn_shellExt`). With a second-derivative bound the extension is
+  differentiable on the band, one-sided at the inner sphere, with derivative the extension of
+  the derivative (`taylor_shell`, `hasFDerivWithinAt_shellExt`); for `Ψ`: `hasFDerivWithinAt_ext`,
+  so `Ψ̄` is `C¹` on the band. The isometry survives at the limit level (`iso_shellExt`) and
+  `D̄ = shellExt DΨ` is injective there (`injective_shellExt`).
 * `L-B3b` (injectivity, `injOn_shellExt`). If `S_τ` is strictly convex for `g₁`
   (`BoundaryStrictlyConvex g₁ Dg₁ τ`) and `Ψ` is injective on the open shell, then `Ψ̄` is
   injective on the band, the inner sphere included.
@@ -43,9 +46,10 @@ are `C²` and coercive at every point (`PointwiseCoercive`), as in
 
 ## Not claimed
 
-Not that `Ψ̄` is differentiable at the inner sphere (one-sided `C¹`) or smooth across it (rung
-`L-B3c`), and nothing about the metrics being coercive only on a ball. Standard analysis; no
-novelty.
+Not that `Ψ̄` is smooth across the inner sphere (rung `L-B3c`, exp intertwining), nor the
+`closed_limit` field of the skeleton itself (that also needs `L-B1`'s bounds from the level maps
+and the embedding packaging), and nothing about the metrics being coercive only on a ball.
+Standard analysis; no novelty.
 -/
 
 set_option autoImplicit false
@@ -335,7 +339,7 @@ lemma band_subset_closure {τ ρ : ℝ} (hτ : 0 < τ) (hτρ : τ < ρ) :
 section Extension
 
 variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
-  {F : V → G} {F' : V → V →L[ℝ] G} {τ ρ A : ℝ}
+  {F : V → G} {F' : V → V →L[ℝ] G} {τ ρ A B : ℝ}
 
 /-- The extension of `F` from the open shell to the band, by limits from inside. -/
 def shellExt (τ ρ : ℝ) (F : V → G) : V → G := extendFrom (openShell τ ρ) F
@@ -359,6 +363,140 @@ theorem continuousOn_shellExt (hτ : 0 < τ) (hτρ : τ < ρ)
     (hA : ∀ z ∈ openShell τ ρ, ‖F' z‖ ≤ A) : ContinuousOn (shellExt τ ρ F) (band τ ρ) :=
   continuousOn_extendFrom (band_subset_closure hτ hτρ)
     (fun _ hz => ⟨_, tendsto_shellExt hτ hτρ hF hA hz⟩)
+
+omit [CompleteSpace G] in
+/-- **Quadratic Taylor bound across the shell**, from a second-derivative bound `B`. -/
+theorem taylor_shell {F' : V → V →L[ℝ] G} {F'' : V → V →L[ℝ] V →L[ℝ] G} (hτ : 0 < τ)
+    (hF : ∀ z ∈ openShell τ ρ, HasFDerivAt F (F' z) z)
+    (hF' : ∀ z ∈ openShell τ ρ, HasFDerivAt F' (F'' z) z)
+    (hB : ∀ z ∈ openShell τ ρ, ‖F'' z‖ ≤ B) {x y : V} (hx : x ∈ openShell τ ρ)
+    (hy : y ∈ openShell τ ρ) (h4 : 4 * ‖x - y‖ ≤ τ) (hxρ : ‖x‖ + 4 * ‖x - y‖ < ρ)
+    (hyρ : ‖y‖ + ‖x - y‖ < ρ) :
+    ‖F y - F x - F' x (y - x)‖ ≤ 50 * B * ‖x - y‖ ^ 2 := by
+  set h := ‖x - y‖
+  have h0 : 0 ≤ h := norm_nonneg _
+  have hG : ∀ z ∈ openShell τ ρ, HasFDerivAt (fun p => F p - F' x p) (F' z - F' x) z :=
+    fun z hz => (hF z hz).sub (F' x).hasFDerivAt
+  have hbd : ∀ z ∈ openShell τ ρ, ‖z - x‖ ≤ 2 * h → ‖F' z - F' x‖ ≤ 10 * B * h := by
+    intro z hz hzx
+    have hzn : ‖z‖ ≤ ‖x‖ + ‖z - x‖ := by
+      have := norm_add_le x (z - x); simp at this; linarith
+    have := norm_sub_le_shell (A := B) hτ hF' hz hx (by linarith) (by linarith) (by linarith)
+      (fun w hw _ => hB w hw)
+    have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB x hx)
+    nlinarith
+  have := norm_sub_le_shell (A := 10 * B * h) hτ hG hx hy (by linarith) (by linarith) hyρ hbd
+  have e : (F x - F' x x) - (F y - F' x y) = -(F y - F x - F' x (y - x)) := by
+    rw [map_sub]; abel
+  rw [e, norm_neg] at this
+  nlinarith
+
+/-- **`L-B3a`: the extension is differentiable at the band**, the inner sphere included (one-sided
+there), with derivative the extension of `F'`. -/
+theorem hasFDerivWithinAt_shellExt [CompleteSpace (V →L[ℝ] G)] {F' : V → V →L[ℝ] G}
+    {F'' : V → V →L[ℝ] V →L[ℝ] G} (hτ : 0 < τ) (hτρ : τ < ρ)
+    (hF : ∀ z ∈ openShell τ ρ, HasFDerivAt F (F' z) z)
+    (hF' : ∀ z ∈ openShell τ ρ, HasFDerivAt F' (F'' z) z)
+    (hA : ∀ z ∈ openShell τ ρ, ‖F' z‖ ≤ A) (hB : ∀ z ∈ openShell τ ρ, ‖F'' z‖ ≤ B) {z : V}
+    (hz : z ∈ band τ ρ) :
+    HasFDerivWithinAt (shellExt τ ρ F) (shellExt τ ρ F' z) (band τ ρ) z := by
+  rcases eq_or_lt_of_le hz.1 with hb | hi
+  swap
+  · have hO : z ∈ openShell τ ρ := ⟨hi, hz.2⟩
+    have ev : shellExt τ ρ F =ᶠ[𝓝 z] F :=
+      Filter.mem_of_superset ((isOpen_openShell τ ρ).mem_nhds hO) fun w hw => shellExt_eq hF hw
+    rw [shellExt_eq hF' hO]
+    exact ((hF z hO).congr_of_eventuallyEq ev).hasFDerivWithinAt
+  have hB0 : 0 ≤ B := by
+    obtain ⟨w, hw⟩ : (openShell τ ρ : Set V).Nonempty :=
+      (mem_closure_iff_nhdsWithin_neBot.1 (band_subset_closure hτ hτρ hz)).nonempty_of_mem
+        self_mem_nhdsWithin
+    exact (norm_nonneg _).trans (hB w hw)
+  set r := min (τ / 8) ((ρ - τ) / 16)
+  have hr : 0 < r := lt_min (by linarith) (by linarith)
+  have r1 : r ≤ τ / 8 := min_le_left _ _
+  have r2 : r ≤ (ρ - τ) / 16 := min_le_right _ _
+  have nb : ∀ w : V, ‖w - z‖ < r → ‖w‖ < τ + r := fun w hw => by
+    have := norm_add_le z (w - z); rw [add_sub_cancel, ← hb] at this; linarith
+  set E : V → V → ℝ := fun x y => ‖F y - F x - F' x (y - x)‖
+  -- step 1: both points inside
+  have s1 : ∀ x ∈ openShell τ ρ, ∀ y ∈ openShell τ ρ, ‖x - z‖ < r → ‖y - z‖ < r →
+      E x y ≤ 50 * B * ‖x - y‖ ^ 2 := by
+    intro x hx y hy hxz hyz
+    have hxy : ‖x - y‖ < 2 * r := by
+      calc ‖x - y‖ = ‖(x - z) - (y - z)‖ := by congr 1; abel
+        _ ≤ ‖x - z‖ + ‖y - z‖ := norm_sub_le _ _
+        _ < 2 * r := by linarith
+    exact taylor_shell hτ hF hF' hB hx hy (by linarith) (by linarith [nb x hxz])
+      (by linarith [nb y hyz])
+  have tF := tendsto_shellExt hτ hτρ hF hA hz
+  have tF' : Tendsto F' (𝓝[openShell τ ρ] z) (𝓝 (shellExt τ ρ F' z)) :=
+    tendsto_shellExt hτ hτρ hF' hB hz
+  have hnb : (𝓝[openShell τ ρ] z).NeBot :=
+    mem_closure_iff_nhdsWithin_neBot.1 (band_subset_closure hτ hτρ hz)
+  have hball : Metric.ball z r ∈ 𝓝[openShell τ ρ] z :=
+    nhdsWithin_le_nhds (Metric.ball_mem_nhds z hr)
+  -- step 2: the base point goes to `z`
+  have s2 : ∀ y ∈ openShell τ ρ, ‖y - z‖ < r →
+      ‖F y - shellExt τ ρ F z - shellExt τ ρ F' z (y - z)‖ ≤ 50 * B * ‖z - y‖ ^ 2 := by
+    intro y hy hyz
+    have c1 : Tendsto (fun x => E x y) (𝓝[openShell τ ρ] z)
+        (𝓝 ‖F y - shellExt τ ρ F z - shellExt τ ρ F' z (y - z)‖) :=
+      ((tendsto_const_nhds.sub tF).sub
+        (((continuous_fst.clm_apply continuous_snd).tendsto (shellExt τ ρ F' z, y - z)).comp
+          (tF'.prodMk_nhds (tendsto_const_nhds.sub
+            (tendsto_nhdsWithin_of_tendsto_nhds tendsto_id))))).norm
+    have c2 : Tendsto (fun x => 50 * B * ‖x - y‖ ^ 2) (𝓝[openShell τ ρ] z)
+        (𝓝 (50 * B * ‖z - y‖ ^ 2)) :=
+      tendsto_const_nhds.mul (((tendsto_nhdsWithin_of_tendsto_nhds tendsto_id).sub
+        tendsto_const_nhds).norm.pow 2)
+    refine le_of_tendsto_of_tendsto c1 c2 ?_
+    filter_upwards [self_mem_nhdsWithin, hball] with x hx hxb
+    rw [Metric.mem_ball, dist_eq_norm] at hxb
+    exact s1 x hx y hy hxb hyz
+  -- step 3: the moving point goes to the band
+  have s3 : ∀ y ∈ band τ ρ, ‖y - z‖ < r →
+      ‖shellExt τ ρ F y - shellExt τ ρ F z - shellExt τ ρ F' z (y - z)‖ ≤
+        50 * B * ‖y - z‖ ^ 2 := by
+    intro y hy hyz
+    have : (𝓝[openShell τ ρ] y).NeBot :=
+      mem_closure_iff_nhdsWithin_neBot.1 (band_subset_closure hτ hτρ hy)
+    have tFy := tendsto_shellExt hτ hτρ hF hA hy
+    have hid : Tendsto (fun w : V => w) (𝓝[openShell τ ρ] y) (𝓝 y) :=
+      tendsto_nhdsWithin_of_tendsto_nhds tendsto_id
+    have c1 : Tendsto (fun w => ‖F w - shellExt τ ρ F z - shellExt τ ρ F' z (w - z)‖)
+        (𝓝[openShell τ ρ] y)
+        (𝓝 ‖shellExt τ ρ F y - shellExt τ ρ F z - shellExt τ ρ F' z (y - z)‖) :=
+      ((tFy.sub tendsto_const_nhds).sub ((shellExt τ ρ F' z).continuous.tendsto _ |>.comp
+        (hid.sub tendsto_const_nhds))).norm
+    have c2 : Tendsto (fun w => 50 * B * ‖z - w‖ ^ 2) (𝓝[openShell τ ρ] y)
+        (𝓝 (50 * B * ‖y - z‖ ^ 2)) := by
+      rw [norm_sub_rev y z]
+      exact tendsto_const_nhds.mul ((tendsto_const_nhds.sub hid).norm.pow 2)
+    refine le_of_tendsto_of_tendsto c1 c2 ?_
+    have hb' : Metric.ball z r ∈ 𝓝[openShell τ ρ] y :=
+      nhdsWithin_le_nhds (Metric.isOpen_ball.mem_nhds (by
+        rw [Metric.mem_ball, dist_eq_norm]; exact hyz))
+    filter_upwards [self_mem_nhdsWithin, hb'] with w hw hwb
+    rw [Metric.mem_ball, dist_eq_norm] at hwb
+    exact s2 w hw hwb
+  -- step 4: quadratic error is little-o
+  rw [hasFDerivWithinAt_iff_isLittleO, Asymptotics.isLittleO_iff]
+  intro c hc
+  have hball' : Metric.ball z (min r (c / (50 * B + 1))) ∈ 𝓝[band τ ρ] z :=
+    nhdsWithin_le_nhds (Metric.ball_mem_nhds z (lt_min hr (by positivity)))
+  filter_upwards [self_mem_nhdsWithin, hball'] with y hy hyb
+  rw [Metric.mem_ball, dist_eq_norm] at hyb
+  have hyr : ‖y - z‖ < r := hyb.trans_le (min_le_left _ _)
+  have hyc : ‖y - z‖ ≤ c / (50 * B + 1) := hyb.le.trans (min_le_right _ _)
+  have key := s3 y hy hyr
+  have h1 : 50 * B * ‖y - z‖ ≤ c := by
+    have := mul_le_mul_of_nonneg_left hyc (by positivity : (0 : ℝ) ≤ 50 * B + 1)
+    rw [mul_div_cancel₀ _ (by positivity : (50 * B + 1 : ℝ) ≠ 0)] at this
+    nlinarith [norm_nonneg (y - z)]
+  calc _ ≤ 50 * B * ‖y - z‖ ^ 2 := key
+    _ = (50 * B * ‖y - z‖) * ‖y - z‖ := by ring
+    _ ≤ c * ‖y - z‖ := mul_le_mul_of_nonneg_right h1 (norm_nonneg _)
 
 end Extension
 
@@ -509,6 +647,16 @@ local instance : CompleteSpace (𝔼 →L[ℝ] 𝔼) := FiniteDimensional.comple
 lemma tendsto_ext_d2 (J : ShellJets Ψ Ψ' Ψ'' τ ρ A B) {p : 𝔼} (hp : p ∈ band τ ρ) :
     Tendsto Ψ' (𝓝[openShell τ ρ] p) (𝓝 (shellExt τ ρ Ψ' p)) :=
   tendsto_shellExt J.hτ J.hτρ J.d2 J.b2 hp
+
+/-- **`L-B3a` for `Ψ`**: `Ψ̄` is differentiable on the band, one-sided at the inner sphere, with
+derivative `D̄`; so `Ψ̄` is `C¹` on the band (`D̄` is continuous there). -/
+theorem hasFDerivWithinAt_ext (J : ShellJets Ψ Ψ' Ψ'' τ ρ A B) {p : 𝔼} (hp : p ∈ band τ ρ) :
+    HasFDerivWithinAt (shellExt τ ρ Ψ) (shellExt τ ρ Ψ' p) (band τ ρ) p :=
+  hasFDerivWithinAt_shellExt J.hτ J.hτρ J.d1 J.d2 J.b1 J.b2 hp
+
+theorem continuousOn_ext_d1 (J : ShellJets Ψ Ψ' Ψ'' τ ρ A B) :
+    ContinuousOn (shellExt τ ρ Ψ') (band τ ρ) :=
+  continuousOn_shellExt J.hτ J.hτρ J.d2 J.b2
 
 /-- **The isometry holds at the limit level** (by continuity), for the extensions
 `Ψ̄ = shellExt Ψ`, `D̄ = shellExt Ψ'`. -/

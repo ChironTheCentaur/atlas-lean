@@ -73,4 +73,11 @@ theorem euclid_shellExt {z : 𝔼} (hz : z ∈ band 1 2) : shellExt 1 2 (id : �
   have := mem_closure_iff_nhdsWithin_neBot.1 (band_subset_closure (V := 𝔼) one_pos one_lt_two hz)
   exact tendsto_nhds_unique h (Filter.tendsto_id.mono_left nhdsWithin_le_nhds)
 
+/-- **Control.** The extension is differentiable at a point of the inner sphere. -/
+theorem euclid_C1 :
+    HasFDerivWithinAt (shellExt 1 2 (id : 𝔼 → 𝔼))
+      (shellExt 1 2 (fun _ : 𝔼 => ContinuousLinearMap.id ℝ 𝔼) (EuclideanSpace.single 0 1))
+      (band 1 2) (EuclideanSpace.single 0 1) :=
+  hasFDerivWithinAt_ext id_jets ⟨by simp, by simp⟩
+
 end MathlibExtTest.LimitLevelInjectivity3D
