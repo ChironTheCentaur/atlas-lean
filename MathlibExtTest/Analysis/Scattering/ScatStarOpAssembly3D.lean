@@ -9,6 +9,7 @@ import MathlibExt.Analysis.Scattering.ScatStarOpAssembly3D
 import MathlibExt.Analysis.Scattering.ScatStarOpIMS3D
 import MathlibExt.Analysis.Scattering.ScatFrozenStarL2_3D
 import MathlibExt.Analysis.Scattering.ScatBoxQuantChange3D
+import MathlibExt.Analysis.Scattering.NormalUpperBound3D
 
 /-!
 # Tests for the 4f-A assembly (`ScatStarOpAssembly3D`, `ScatStarOpIMS3D`, `ScatFrozenStarL2_3D`)
@@ -130,3 +131,21 @@ info: 'MathlibExt.Analysis.Scattering.ScatStarOpAssembly3D.absorb_sol_fails_with
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.ScatStarOpAssembly3D.absorb_sol_fails_without_div
+
+/--
+info: 'MathlibExt.Analysis.Scattering.NormalUpperBound3D.normal_upper_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.NormalUpperBound3D.normal_upper_core
+
+/--
+info: 'MathlibExt.Analysis.Scattering.NormalUpperBound3D.normal_upper_assembly' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.NormalUpperBound3D.normal_upper_assembly
+
+/--
+info: 'MathlibExt.Analysis.Scattering.NormalUpperBound3D.normal_upper_fails_without_far' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.NormalUpperBound3D.normal_upper_fails_without_far
