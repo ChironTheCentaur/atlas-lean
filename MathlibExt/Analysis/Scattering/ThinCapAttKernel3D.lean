@@ -563,4 +563,83 @@ lemma IsBallWeight.bounded {N : ℕ} {Λ : MWeight N} {x₁ : E3} {ρ : ℝ} (h�
 
 end WeightBound
 
+section SignedEntry
+
+open MathlibExt.Analysis.Scattering.ThinCapAttDefs3D
+
+/-- The weight ratio along the sheet of sign `σ` (`σ = 1` forward, `σ = -1` backward), as a
+function of the launch vector `w`: with `n = |w|_g⁻¹`, `y = exp_z(w)` and `v' = ∂ₛφ(z, w)(1)`,
+`W(z, σ n w)⁻¹ W(y, σ n v')`. -/
+noncomputable def sRatio {N : ℕ} (g : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ) (φ : E3 × E3 → ℝ → E3 × E3)
+    (Λ : MWeight N) (z : E3) (σ : ℝ) (w : E3) : Vec N →L[ℝ] Vec N :=
+  (Λ z ((σ * (√(g z w w))⁻¹) • w)).inverse ∘L
+    Λ (φ (z, w) 1).1 ((σ * (√(g z w w))⁻¹) • (φ (z, w) 1).2)
+
+variable {g : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ} {W : Set E3} {C S : Set (E3 × E3)} {δ T : ℝ}
+  {φ : E3 × E3 → ℝ → E3 × E3} {P : Set (E3 × E3)}
+
+set_option synthInstance.maxHeartbeats 400000 in
+/-- **The signed ratio is continuous where it is defined**, and so is cut off measurably: there is
+an open set `G` of launch vectors, containing every nonzero `(z, w) ∈ P` whose two weight arguments
+lie over `B̄(x₁, ρ)` with nonzero velocities and whose entry is below `B`, on which the entry is
+continuous and below `B`. -/
+lemma exists_open_sRatio (hF : IsGeodesicFamily g W C S δ T φ P) {N : ℕ} {Λ : MWeight N}
+    {x₁ : E3} {ρ : ℝ} (hΛ : IsBallWeight Λ x₁ ρ) {z : E3} (hz : z ∈ closedBall x₁ ρ) (hzW : z ∈ W)
+    {σ : ℝ} (hσ : σ ≠ 0) (i j : Fin N) (B : ℝ) :
+    ∃ G : Set E3, IsOpen G ∧ ContinuousOn (fun w => entry (sRatio g φ Λ z σ w) i j) G ∧
+      (∀ w ∈ G, |entry (sRatio g φ Λ z σ w) i j| < B) ∧
+      ∀ w, w ≠ 0 → (z, w) ∈ P → (φ (z, w) 1).1 ∈ closedBall x₁ ρ → (φ (z, w) 1).2 ≠ 0 →
+        |entry (sRatio g φ Λ z σ w) i j| < B → w ∈ G := by
+  obtain ⟨U, hUo, hUm, hcd, hunit⟩ := hΛ.exists_open
+  have hcz : IsCoercive (g z) := hF.coercive z hzW
+  set O : Set E3 := {w | w ≠ 0} ∩ (fun w => (z, w)) ⁻¹' P
+  have hOo : IsOpen O := isOpen_ne.inter (hF.isOpen_P.preimage (by fun_prop))
+  have hflow := contDiffOn_geodesic_flow hF.isOpen_W hF.contDiffOn_g hF.coercive hF.isCompact_C
+    hF.C_subset hF.δ_pos hF.ball_subset hF.isOpen_P hF.init hF.deriv hF.mem
+  have h1T : (1 : ℝ) ∈ Ioo (-T) T := ⟨by linarith [hF.one_lt], hF.one_lt⟩
+  have hφc : ContinuousOn (fun w : E3 => φ (z, w) 1) O := by
+    have hm : MapsTo (fun w : E3 => ((z, w), (1 : ℝ))) O (P ×ˢ Ioo (-T) T) :=
+      fun w (hw : w ∈ O) => ⟨hw.2, h1T⟩
+    exact hflow.continuousOn.comp (by fun_prop) hm
+  have hnc : ContinuousOn (fun w : E3 => σ * (√(g z w w))⁻¹) O := by
+    refine continuousOn_const.mul (ContinuousOn.inv₀ (by fun_prop) fun w (hw : w ∈ O) => ?_)
+    exact (sqrt_pos_of_coercive hcz hw.1).ne'
+  have hΛc : ContinuousOn (fun q : E3 × E3 => Λ q.1 q.2) U := hcd.continuousOn
+  have hΛi : ContinuousOn (fun q : E3 × E3 => (Λ q.1 q.2).inverse) U := by
+    intro q hq
+    have hu := hunit q hq
+    have h := NormedRing.inverse_continuousAt hu.unit
+    rw [hu.unit_spec, ContinuousLinearMap.ringInverse_eq_inverse] at h
+    exact ContinuousAt.comp_continuousWithinAt (f := fun q : E3 × E3 => Λ q.1 q.2) h (hΛc q hq)
+  set a : E3 → E3 × E3 := fun w => (z, (σ * (√(g z w w))⁻¹) • w)
+  set b : E3 → E3 × E3 := fun w => ((φ (z, w) 1).1, (σ * (√(g z w w))⁻¹) • (φ (z, w) 1).2)
+  have hac : ContinuousOn a O := continuousOn_const.prodMk (hnc.smul continuousOn_id)
+  have hbc : ContinuousOn b O :=
+    (continuous_fst.comp_continuousOn hφc).prodMk (hnc.smul (continuous_snd.comp_continuousOn hφc))
+  set O' := O ∩ a ⁻¹' U ∩ b ⁻¹' U
+  have hO'o : IsOpen O' := by
+    have h1 := hac.isOpen_inter_preimage hOo hUo
+    exact (hbc.mono inter_subset_left).isOpen_inter_preimage h1 hUo
+  have hec : ContinuousOn (fun w => entry (sRatio g φ Λ z σ w) i j) O' := by
+    have hA : ContinuousOn (fun w => (Λ (a w).1 (a w).2).inverse) O' :=
+      hΛi.comp (hac.mono fun w hw => hw.1.1) fun w hw => hw.1.2
+    have hB : ContinuousOn (fun w => Λ (b w).1 (b w).2) O' :=
+      hΛc.comp (hbc.mono fun w hw => hw.1.1) fun w hw => hw.2
+    have hcomp : ContinuousOn (fun w => (Λ (a w).1 (a w).2).inverse ∘L Λ (b w).1 (b w).2) O' :=
+      hA.clm_comp hB
+    have hev : Continuous fun A : Vec N →L[ℝ] Vec N => entry A i j := by
+      unfold entry; fun_prop
+    exact hev.comp_continuousOn hcomp
+  refine ⟨O' ∩ (fun w => |entry (sRatio g φ Λ z σ w) i j|) ⁻¹' Iio B,
+    hec.abs.isOpen_inter_preimage hO'o isOpen_Iio, hec.mono inter_subset_left,
+    fun w hw => hw.2, fun w hw0 hP hy hv hB => ⟨⟨⟨⟨hw0, hP⟩, ?_⟩, ?_⟩, hB⟩⟩
+  · have hn : σ * (√(g z w w))⁻¹ ≠ 0 :=
+      mul_ne_zero hσ (inv_ne_zero (sqrt_pos_of_coercive hcz hw0).ne')
+    exact hUm z hz _ (smul_ne_zero hn hw0)
+  · have hn : σ * (√(g z w w))⁻¹ ≠ 0 :=
+      mul_ne_zero hσ (inv_ne_zero (sqrt_pos_of_coercive hcz hw0).ne')
+    exact hUm _ hy _ (smul_ne_zero hn hv)
+
+end SignedEntry
+
 end MathlibExt.Analysis.Scattering.ThinCapAttKernel3D
