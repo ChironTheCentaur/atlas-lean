@@ -227,4 +227,338 @@ lemma contDiff_radialFactor_phiF (K s0 sA sB s3 ℓ L : ℝ) {n : ℕ∞} :
   exact Real.contDiff_exp.contDiffAt.comp z (contDiffAt_const.mul
     ((contDiffAt_phiF K s0 sA sB s3 ℓ L hz).comp z (contDiff_norm_sq ℝ).contDiffAt))
 
+/-! ## The extension -/
+
+lemma sphereForm_zero (G : Form3D) (z : E3) : sphereForm G z 0 = 0 := by simp [sphereForm]
+
+/-- A continuous family of bilinear maps is uniformly bounded on a compact set (in the
+coordinate form, avoiding the operator norm of the two-level map space). -/
+lemma exists_bound_bilin {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {B : E3 → E3 →L[ℝ] E3 →L[ℝ] F} (hB : Continuous B) {Kc : Set E3} (hK : IsCompact Kc) :
+    ∃ Λ ≥ 0, ∀ z ∈ Kc, ∀ u v : E3, ‖B z u v‖ ≤ Λ * ‖u‖ * ‖v‖ := by
+  have hb : ∀ i j : Fin 3, ∃ M, ∀ z ∈ Kc, ‖B z (e i) (e j)‖ ≤ M := fun i j =>
+    hK.exists_bound_of_continuousOn
+      ((hB.clm_apply continuous_const).clm_apply continuous_const).continuousOn
+  choose M hM using hb
+  refine ⟨∑ i, ∑ j, max (M j i) 0, Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ =>
+    le_max_right _ _, fun z hz u v => ?_⟩
+  have hexp : B z u v = ∑ i, ∑ j, (v i * u j) • B z (e j) (e i) := by
+    conv_lhs => rw [← ShellGlobalChart3D.sum_smul_e u, ← ShellGlobalChart3D.sum_smul_e v]
+    simp only [map_sum, map_smul, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul,
+      Pi.smul_apply, Finset.smul_sum, smul_smul]
+  rw [hexp]
+  calc ‖∑ i, ∑ j, (v i * u j) • B z (e j) (e i)‖
+      ≤ ∑ i, ∑ j, ‖(v i * u j) • B z (e j) (e i)‖ :=
+        (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => norm_sum_le _ _)
+    _ ≤ ∑ i, ∑ j, ‖v‖ * ‖u‖ * max (M j i) 0 := by
+        refine Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => ?_
+        rw [norm_smul, norm_mul]
+        have h1 : ‖v i‖ ≤ ‖v‖ := PiLp.norm_apply_le v i
+        have h2 : ‖u j‖ ≤ ‖u‖ := PiLp.norm_apply_le u j
+        have h3 : ‖B z (e j) (e i)‖ ≤ max (M j i) 0 := (hM j i z hz).trans (le_max_left _ _)
+        have := mul_le_mul h1 h2 (norm_nonneg _) (norm_nonneg _)
+        exact mul_le_mul this h3 (norm_nonneg _) (by positivity)
+    _ = (∑ i, ∑ j, max (M j i) 0) * ‖u‖ * ‖v‖ := by
+        simp only [Finset.sum_mul, Finset.mul_sum]; refine Finset.sum_congr rfl fun i _ =>
+          Finset.sum_congr rfl fun j _ => by ring
+
+set_option maxHeartbeats 2000000 in
+/-- **The convex extension** (NOTE_CONVEX_EXTENSION §2 with the 22:30Z radii). -/
+theorem exists_convex_extension {g : Form3D} {R₀ ε c τlo : ℝ} (hτ : 0 < τlo) (hR : τlo ≤ R₀)
+    (hε : 0 < ε) (hc : 0 < c) (hsym : ∀ x u w, g x u w = g x w u)
+    (hg : MetricNearShell g 0 (R₀ + 3 * ε) c 4) (hconv : SpheresConvexOn g τlo (R₀ + ε)) :
+    ∃ R > R₀ + 3 * ε, ∃ G : Form3D, ThinCapDefs3D.SmoothMetric G ∧ ContDiff ℝ 4 G ∧
+      (∀ z : E3, ‖z‖ < R₀ + ε / 2 → G z = g z) ∧ (∀ z : E3, R - 1 ≤ ‖z‖ → G z = euclid3D z) ∧
+      SpheresConvexFrom G τlo ∧
+      ∃ κ > 0, ∀ z : E3, τlo ≤ ‖z‖ → ∀ v : E3, inner ℝ z v = 0 → κ * ‖v‖ ^ 2 ≤ sphereForm G z v := by
+  obtain ⟨U, hU, hKU, hgU, hlow⟩ := hg
+  have hR₀ : 0 < R₀ := lt_of_lt_of_le hτ hR
+  have hout : ∀ z ∉ U, (R₀ + 3 * ε / 2) ^ 2 < ‖z‖ ^ 2 := by
+    intro z hz
+    have : ¬ (0 ≤ ‖z‖ ∧ ‖z‖ ≤ R₀ + 3 * ε) := fun h' => hz (hKU h')
+    have h1 : R₀ + 3 * ε < ‖z‖ := by
+      by_contra h'; push_neg at h'; exact this ⟨norm_nonneg _, h'⟩
+    nlinarith
+  -- radii (in `s = ‖z‖²`)
+  set s0 := (R₀ + ε / 2) ^ 2
+  set sA := (R₀ + 3 * ε / 4) ^ 2
+  set sP := (R₀ + 7 * ε / 8) ^ 2
+  set s1 := (R₀ + ε) ^ 2
+  set s2 := (R₀ + 3 * ε / 2) ^ 2
+  set sB := (R₀ + 7 * ε / 4) ^ 2
+  set s3 := (R₀ + 2 * ε) ^ 2
+  have h0A : s0 < sA := by simp only [s0, sA]; nlinarith
+  have hAP : sA ≤ sP := by simp only [sA, sP]; nlinarith
+  have hP1 : sP < s1 := by simp only [sP, s1]; nlinarith
+  have h12 : s1 < s2 := by simp only [s1, s2]; nlinarith
+  have h2B : s2 ≤ sB := by simp only [s2, sB]; nlinarith
+  have hB3 : sB < s3 := by simp only [sB, s3]; nlinarith
+  have hs0 : 0 ≤ s0 := sq_nonneg _
+  -- the blend
+  set Gt := blendC s1 s2 g
+  have hGt4 : ContDiff ℝ 4 Gt := contDiff_blendC h12 hU hgU hout
+  have hGtsym : ∀ z u v, Gt z u v = Gt z v u := blendC_symm hsym s1 s2
+  set c' := min c 1
+  have hc' : 0 < c' := lt_min hc one_pos
+  have hGtlow : ∀ z v, c' * ‖v‖ ^ 2 ≤ Gt z v v := blendC_lower h12 hc hlow hout
+  have hGtpos : ∀ z (x : E3), x ≠ 0 → 0 < Gt z x x := fun z x hx =>
+    lt_of_lt_of_le (by have := norm_pos_iff.2 hx; positivity) (hGtlow z x)
+  have hGtS : ThinCapDefs3D.SmoothMetric Gt :=
+    { smooth := hGt4.of_le (by norm_num)
+      symm := hGtsym
+      coercive := fun z => ⟨c', hc', fun u => by have := hGtlow z u; nlinarith⟩ }
+  -- compactness constants on the closed ball `R₀ + 3ε/2`
+  set ρ := R₀ + 3 * ε / 2
+  obtain ⟨Λ₀, -, hΛ₀⟩ := exists_bound_bilin hGt4.continuous (isCompact_closedBall (0 : E3) ρ)
+  obtain ⟨Cb₀, -, hCb₀⟩ := exists_bound_bilin (contDiff_chrBil hGtS).continuous
+    (isCompact_closedBall (0 : E3) ρ)
+  set Λ := max Λ₀ 1
+  set Cb := max Cb₀ 0
+  have hΛ : 0 < Λ := lt_of_lt_of_le one_pos (le_max_right _ _)
+  have hCb : 0 ≤ Cb := le_max_right _ _
+  -- the pump constant
+  set K := (ρ * Cb + 1) * Λ ^ 2 / (2 * c' ^ 2 * sP) + 1
+  have hsP : 0 < sP := by simp only [sP]; positivity
+  have hK0 : 0 ≤ K := by simp only [K]; positivity
+  have hK : (ρ * Cb + 1) ≤ 2 * (K - 1) * c' ^ 2 * sP / Λ ^ 2 := by
+    have hc2 : c' ^ 2 ≠ 0 := by positivity
+    have hL2 : Λ ^ 2 ≠ 0 := by positivity
+    have : 2 * (K - 1) * c' ^ 2 * sP / Λ ^ 2 = ρ * Cb + 1 := by
+      simp only [K]; field_simp; ring
+    exact this.ge
+  -- the tail constants
+  obtain ⟨Bd, hBd0, hBd⟩ := exists_bound_deriv_smoothTransition
+  set m := pumpInt s0 sA sB s3 s3
+  have hm : 0 ≤ m := pumpInt_nonneg _ _ _ _ (sq_nonneg _)
+  set ℓ := Real.log (1 + s3)
+  set L := 4 * K * m * Bd + 1
+  have hL : 0 < L := by simp only [L]; positivity
+  set Φ := phiF K s0 sA sB s3 ℓ L
+  set a := radialFactor Φ
+  set G := confMetric a Gt
+  -- facts about `Φ`
+  have hΦd : ∀ s : ℝ, 0 ≤ s → DifferentiableAt ℝ Φ s := fun s hs =>
+    (contDiffAt_phiF (n := 1) K s0 sA sB s3 ℓ L (by linarith)).differentiableAt one_ne_zero
+  have hΦnn : ∀ s : ℝ, 0 ≤ s → 0 ≤ Φ s := fun s hs =>
+    mul_nonneg (mul_nonneg hK0 (pumpInt_nonneg _ _ _ _ hs)) (tail_nonneg _ _ _)
+  have hΦ0 : ∀ s : ℝ, 0 ≤ s → s ≤ s0 → Φ s = 0 := fun s hs h => by
+    simp [Φ, phiF, pumpInt_of_le h0A hs h]
+  have hlogs : ∀ s : ℝ, 0 ≤ s → s < s3 → Real.log (1 + s) < ℓ := fun s hs h =>
+    Real.log_lt_log (by linarith) (by linarith)
+  have hdΦ : ∀ s : ℝ, 0 ≤ s → deriv Φ s = K * (pumpRate s0 sA sB s3 s * tail ℓ L s +
+      pumpInt s0 sA sB s3 s * deriv (tail ℓ L) s) := fun s hs =>
+    deriv_phiF K s0 sA sB s3 ℓ L (by linarith)
+  have hdΦnn : ∀ s : ℝ, 0 ≤ s → s < s3 → 0 ≤ deriv Φ s := fun s hs h => by
+    rw [hdΦ s hs, deriv_tail_of_log_lt hL (by linarith) (hlogs s hs h)]
+    simp only [mul_zero, add_zero]
+    exact mul_nonneg hK0 (mul_nonneg (pumpRate_nonneg _ _ _ _ _) (tail_nonneg _ _ _))
+  have hdΦK : ∀ s : ℝ, sA ≤ s → s ≤ sB → deriv Φ s = K := fun s h1 h2 => by
+    have hs : 0 ≤ s := le_trans (sq_nonneg _) h1
+    have h3 : s < s3 := lt_of_le_of_lt h2 hB3
+    rw [hdΦ s hs, deriv_tail_of_log_lt hL (by linarith) (hlogs s hs h3),
+      pumpRate_eq_one h0A hB3 h1 h2, tail_of_log_le hL (hlogs s hs h3).le]
+    ring
+  have hherg : ∀ s : ℝ, 0 ≤ s → -(1 / 2 : ℝ) ≤ 2 * s * deriv Φ s := fun s hs => by
+    rw [hdΦ s hs]
+    have hpi0 := pumpInt_nonneg s0 sA sB s3 hs
+    have hpim : pumpInt s0 sA sB s3 s ≤ m := pumpInt_le hB3 s
+    have hdt := abs_deriv_tail_le (ℓ := ℓ) hL (by linarith : (-1 : ℝ) < s) hBd
+    have hdt' : -(Bd / (L * (1 + s))) ≤ deriv (tail ℓ L) s := neg_le_of_abs_le hdt
+    have h1s : 0 < 1 + s := by linarith
+    have hpos1 : 0 ≤ pumpRate s0 sA sB s3 s * tail ℓ L s :=
+      mul_nonneg (pumpRate_nonneg _ _ _ _ _) (tail_nonneg _ _ _)
+    have hq : 0 ≤ Bd / (L * (1 + s)) := by positivity
+    have hlow1 : -(m * (Bd / (L * (1 + s)))) ≤ pumpInt s0 sA sB s3 s * deriv (tail ℓ L) s := by
+      have h' : pumpInt s0 sA sB s3 s * (-(Bd / (L * (1 + s)))) ≤
+          pumpInt s0 sA sB s3 s * deriv (tail ℓ L) s := mul_le_mul_of_nonneg_left hdt' hpi0
+      nlinarith [mul_le_mul_of_nonneg_right hpim hq]
+    have hfrac : s * (Bd / (L * (1 + s))) ≤ Bd / L := by
+      rw [mul_div_assoc']
+      rw [div_le_div_iff₀ (by positivity) hL]
+      nlinarith
+    have hKm : 2 * K * m * (Bd / L) ≤ 1 / 2 := by
+      have : 2 * K * m * (Bd / L) = (2 * K * m * Bd) / L := by ring
+      rw [this, div_le_iff₀ hL]
+      simp only [L]; nlinarith [mul_nonneg (mul_nonneg hK0 hm) hBd0]
+    nlinarith [mul_nonneg hK0 hpos1, mul_le_mul_of_nonneg_left hlow1 (mul_nonneg (by norm_num : (0:ℝ) ≤ 2) (mul_nonneg hs hK0)),
+      mul_le_mul_of_nonneg_left hfrac (mul_nonneg (mul_nonneg (by norm_num : (0:ℝ) ≤ 2) hK0) hm)]
+  -- facts about `a` and `G`
+  have ha1 : ∀ z : E3, 1 ≤ a z := fun z => Real.one_le_exp (by
+    have := hΦnn (‖z‖ ^ 2) (sq_nonneg _); linarith)
+  have ha4 : ContDiff ℝ 4 a := contDiff_radialFactor_phiF K s0 sA sB s3 ℓ L
+  have hG4 : ContDiff ℝ 4 G := contDiff_confMetric ha4 hGt4
+  have hGlow : ∀ z v, c' * ‖v‖ ^ 2 ≤ G z v v := fun z v => by
+    rw [confMetric_apply]
+    have := hGtlow z v
+    have h0 : 0 ≤ Gt z v v := le_trans (by positivity) this
+    nlinarith [ha1 z]
+  have hGpos : ∀ z (x : E3), x ≠ 0 → 0 < G z x x := fun z x hx =>
+    lt_of_lt_of_le (by have := norm_pos_iff.2 hx; positivity) (hGlow z x)
+  have hGS : ThinCapDefs3D.SmoothMetric G :=
+    { smooth := hG4.of_le (by norm_num)
+      symm := fun z u v => by rw [confMetric_apply, confMetric_apply, hGtsym]
+      coercive := fun z => ⟨c', hc', fun u => by have := hGlow z u; nlinarith⟩ }
+  -- the sphere form of `G`
+  have hform : ∀ z : E3, ∀ v : E3, inner ℝ z v = 0 → ∃ w : E3, (∀ x, Gt z w x = inner ℝ z x) ∧
+      sphereForm G z v = sphereForm Gt z v + 2 * deriv Φ (‖z‖ ^ 2) * inner ℝ z w * Gt z v v := by
+    intro z v hv
+    obtain ⟨w, hw⟩ := exists_dual (hGtpos z)
+    exact ⟨w, hw, sphereForm_radialConf hGtsym hGtpos hGpos (hΦd _ (sq_nonneg _))
+      (hGt4.differentiable (by norm_num) z) hw hv⟩
+  -- region A: compactness
+  set S : Set (E3 × E3) := {p | τlo ≤ ‖p.1‖ ∧ ‖p.1‖ ≤ R₀ + 7 * ε / 8 ∧ ‖p.2‖ = 1 ∧
+    inner ℝ p.1 p.2 = 0}
+  have hScpt : IsCompact S := by
+    refine (isCompact_closedBall (0 : E3) (R₀ + 7 * ε / 8)).prod (isCompact_closedBall (0 : E3) 1)
+      |>.of_isClosed_subset ?_ ?_
+    · refine ((isClosed_le continuous_const (continuous_fst.norm)).inter
+        ((isClosed_le (continuous_fst.norm) continuous_const).inter
+        ((isClosed_eq (continuous_snd.norm) continuous_const).inter
+        (isClosed_eq (continuous_fst.inner continuous_snd) continuous_const))))
+    · intro p hp
+      exact ⟨by simpa [Metric.mem_closedBall] using hp.2.1, by
+        simp [Metric.mem_closedBall, hp.2.2.1]⟩
+  have hSpos : ∀ p ∈ S, 0 < sphereForm Gt p.1 p.2 := by
+    intro p hp
+    have hlt : ‖p.1‖ ^ 2 < s1 := by
+      have := hp.2.1; simp only [s1]; nlinarith [norm_nonneg p.1]
+    have hev : Gt =ᶠ[𝓝 p.1] g := blendC_eventuallyEq_g h12 hlt
+    have hcongr : sphereForm Gt p.1 p.2 = sphereForm g p.1 p.2 := by
+      simp only [sphereForm, chrBil_congr hev]
+    rw [hcongr]
+    refine hconv p.1 hp.1 (by linarith [hp.2.1]) p.2 ?_ hp.2.2.2
+    intro h0; have := hp.2.2.1; rw [h0, norm_zero] at this; exact zero_ne_one this
+  obtain ⟨κA, hκA, hκAS⟩ : ∃ κA > 0, ∀ p ∈ S, κA ≤ sphereForm Gt p.1 p.2 := by
+    rcases S.eq_empty_or_nonempty with hS | hS
+    · exact ⟨1, one_pos, fun p hp => by rw [hS] at hp; exact absurd hp (Set.notMem_empty _)⟩
+    · obtain ⟨p₀, hp₀, hmin⟩ := hScpt.exists_isMinOn hS (continuous_sphereForm hGtS).continuousOn
+      exact ⟨_, hSpos p₀ hp₀, fun p hp => hmin hp⟩
+  -- the uniform bound
+  set κ := min κA (1 / 2)
+  have hκ : 0 < κ := lt_min hκA (by norm_num)
+  have hunif : ∀ z : E3, τlo ≤ ‖z‖ → ∀ v : E3, inner ℝ z v = 0 →
+      κ * ‖v‖ ^ 2 ≤ sphereForm G z v := by
+    intro z hz v hv
+    have hz0 : 0 < ‖z‖ := lt_of_lt_of_le hτ hz
+    obtain ⟨w, hw, hfz⟩ := hform z v hv
+    have hzw : 0 ≤ inner ℝ z w := by
+      rw [← hw w]; exact le_trans (by positivity) (hGtlow z w)
+    have hvv : c' * ‖v‖ ^ 2 ≤ Gt z v v := hGtlow z v
+    have hvv0 : 0 ≤ Gt z v v := le_trans (by positivity) hvv
+    rw [hfz]
+    rcases lt_or_ge ‖z‖ (R₀ + 7 * ε / 8) with h1 | h1
+    · -- region A: `G̃ = g` and the pump is nonnegative
+      have hs3 : ‖z‖ ^ 2 < s3 := by simp only [s3]; nlinarith
+      have hd := hdΦnn _ (sq_nonneg _) hs3
+      have hP : 0 ≤ 2 * deriv Φ (‖z‖ ^ 2) * inner ℝ z w * Gt z v v := by positivity
+      rcases eq_or_ne v 0 with h0 | h0
+      · subst h0; simp [sphereForm_zero]
+      have hvn : 0 < ‖v‖ := norm_pos_iff.2 h0
+      have hu : (z, ‖v‖⁻¹ • v) ∈ S := ⟨hz, h1.le, by rw [norm_smul, norm_inv, norm_norm,
+        inv_mul_cancel₀ hvn.ne'], by rw [inner_smul_right, hv, mul_zero]⟩
+      have hA := hκAS _ hu
+      have hsc : sphereForm Gt z v = ‖v‖ ^ 2 * sphereForm Gt z (‖v‖⁻¹ • v) := by
+        rw [sphereForm_smul]
+        field_simp
+      have : κ * ‖v‖ ^ 2 ≤ κA * ‖v‖ ^ 2 :=
+        mul_le_mul_of_nonneg_right (min_le_left _ _) (sq_nonneg _)
+      nlinarith [mul_le_mul_of_nonneg_left hA (sq_nonneg ‖v‖)]
+    rcases le_or_gt ‖z‖ ρ with h2 | h2
+    · -- region B: the pump beats the blend
+      have hsA : sA ≤ ‖z‖ ^ 2 := by simp only [sA]; nlinarith
+      have hsB : ‖z‖ ^ 2 ≤ sB := by simp only [sB, ρ] at *; nlinarith
+      rw [hdΦK _ hsA hsB]
+      have hzb : z ∈ Metric.closedBall (0 : E3) ρ := by
+        rw [Metric.mem_closedBall, dist_zero_right]; exact h2
+      have hΛz : ∀ u x, ‖Gt z u x‖ ≤ Λ * ‖u‖ * ‖x‖ := fun u x =>
+        (hΛ₀ z hzb u x).trans (by gcongr; exact le_max_left _ _)
+      have hCz : ∀ u x, ‖chrBil Gt z u x‖ ≤ Cb * ‖u‖ * ‖x‖ := fun u x =>
+        (hCb₀ z hzb u x).trans (by gcongr; exact le_max_left _ _)
+      -- `‖z‖ ≤ Λ ‖w‖`
+      have hzz : ‖z‖ ^ 2 ≤ Λ * ‖w‖ * ‖z‖ := by
+        have h' : Gt z w z = ‖z‖ ^ 2 := by rw [hw, real_inner_self_eq_norm_sq]
+        rw [← h']
+        calc Gt z w z ≤ ‖Gt z w z‖ := le_abs_self _
+          _ ≤ Λ * ‖w‖ * ‖z‖ := hΛz w z
+      have hzw' : ‖z‖ ≤ Λ * ‖w‖ := by
+        have := hzz; rw [sq] at this
+        exact le_of_mul_le_mul_right (by linarith) hz0
+      have hww : c' * ‖w‖ ^ 2 ≤ inner ℝ z w := by rw [← hw w]; exact hGtlow z w
+      have hzw2 : c' * ‖z‖ ^ 2 / Λ ^ 2 ≤ inner ℝ z w := by
+        have h' : ‖z‖ ^ 2 ≤ Λ ^ 2 * ‖w‖ ^ 2 := by
+          have := mul_self_le_mul_self hz0.le hzw'; nlinarith
+        rw [div_le_iff₀ (by positivity)]
+        nlinarith [mul_le_mul_of_nonneg_left h' hc'.le]
+      -- the blend term
+      have hchr : |inner ℝ z (chrBil Gt z v v)| ≤ ρ * Cb * ‖v‖ ^ 2 := by
+        calc |inner ℝ z (chrBil Gt z v v)| ≤ ‖z‖ * ‖chrBil Gt z v v‖ := abs_real_inner_le_norm _ _
+          _ ≤ ‖z‖ * (Cb * ‖v‖ * ‖v‖) := by gcongr; exact hCz v v
+          _ ≤ ρ * (Cb * ‖v‖ * ‖v‖) := by gcongr
+          _ = ρ * Cb * ‖v‖ ^ 2 := by ring
+      have hSF : ‖v‖ ^ 2 - ρ * Cb * ‖v‖ ^ 2 ≤ sphereForm Gt z v := by
+        simp only [sphereForm]; linarith [le_abs_self (inner ℝ z (chrBil Gt z v v))]
+      -- the pump term
+      have hsPz : sP ≤ ‖z‖ ^ 2 := by simp only [sP]; nlinarith
+      have hpump : (ρ * Cb + 1) * ‖v‖ ^ 2 ≤ 2 * K * inner ℝ z w * Gt z v v := by
+        have h1' : 2 * (K - 1) * c' ^ 2 * sP / Λ ^ 2 * ‖v‖ ^ 2 ≤
+            2 * K * inner ℝ z w * Gt z v v := by
+          have hq : c' * sP / Λ ^ 2 ≤ inner ℝ z w := le_trans (by gcongr) hzw2
+          have hq0 : 0 ≤ c' * sP / Λ ^ 2 := by positivity
+          calc 2 * (K - 1) * c' ^ 2 * sP / Λ ^ 2 * ‖v‖ ^ 2
+              ≤ 2 * K * (c' * sP / Λ ^ 2) * (c' * ‖v‖ ^ 2) := by
+                have : 2 * (K - 1) * c' ^ 2 * sP / Λ ^ 2 * ‖v‖ ^ 2 =
+                    2 * (K - 1) * (c' * sP / Λ ^ 2) * (c' * ‖v‖ ^ 2) := by ring
+                rw [this]; gcongr; linarith
+            _ ≤ 2 * K * inner ℝ z w * Gt z v v := by gcongr
+        exact le_trans (mul_le_mul_of_nonneg_right hK (sq_nonneg _)) h1'
+      have : κ ≤ 1 / 2 := min_le_right _ _
+      nlinarith [sq_nonneg ‖v‖]
+    · -- region C: Euclidean blend, Herglotz tail
+      have hs2 : s2 < ‖z‖ ^ 2 := by simp only [s2, ρ] at *; nlinarith
+      have hev : Gt =ᶠ[𝓝 z] euclid3D := blendC_eventuallyEq_euclid h12 hs2
+      have hGtz : ∀ u x, Gt z u x = inner ℝ u x := fun u x => by
+        rw [hev.eq_of_nhds, euclid3D_apply]
+      have hwz : w = z := by
+        refine ext_inner_right ℝ fun x => ?_
+        rw [← hGtz, hw]
+      have hSF : sphereForm Gt z v = ‖v‖ ^ 2 := by
+        simp [sphereForm, chrBil_of_eq_euclid hev]
+      rw [hSF, hwz, hGtz, real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq]
+      have hh := hherg (‖z‖ ^ 2) (sq_nonneg _)
+      have : κ ≤ 1 / 2 := min_le_right _ _
+      nlinarith [sq_nonneg ‖v‖, mul_le_mul_of_nonneg_right hh (sq_nonneg ‖v‖)]
+  refine ⟨Real.sqrt (Real.exp (ℓ + L)) + (R₀ + 3 * ε) + 1, by
+    have := Real.sqrt_nonneg (Real.exp (ℓ + L)); linarith, G, hGS, hG4, ?_, ?_, ?_, κ, hκ, hunif⟩
+  · -- `G = g` inside
+    intro z hz
+    have hs : ‖z‖ ^ 2 ≤ s0 := by simp only [s0]; nlinarith [norm_nonneg z]
+    have hs1 : ‖z‖ ^ 2 < s1 := by linarith
+    have haz : a z = 1 := by
+      simp [a, radialFactor, hΦ0 _ (sq_nonneg _) hs]
+    have hev : Gt =ᶠ[𝓝 z] g := blendC_eventuallyEq_g h12 hs1
+    ext u v
+    rw [confMetric_apply, haz, one_mul, hev.eq_of_nhds]
+  · -- `G = δ` outside
+    intro z hz
+    have hzR : Real.sqrt (Real.exp (ℓ + L)) + (R₀ + 3 * ε) ≤ ‖z‖ := by linarith
+    have hsq : Real.exp (ℓ + L) ≤ ‖z‖ ^ 2 := by
+      have h1 : Real.sqrt (Real.exp (ℓ + L)) ≤ ‖z‖ := by nlinarith
+      calc Real.exp (ℓ + L) = Real.sqrt (Real.exp (ℓ + L)) ^ 2 :=
+            (Real.sq_sqrt (Real.exp_pos _).le).symm
+        _ ≤ ‖z‖ ^ 2 := by gcongr
+    have hlog : ℓ + L ≤ Real.log (1 + ‖z‖ ^ 2) := by
+      rw [← Real.log_exp (ℓ + L)]
+      exact Real.log_le_log (Real.exp_pos _) (by linarith)
+    have hΦz : Φ (‖z‖ ^ 2) = 0 := by simp [Φ, phiF, tail_of_ge_log hL hlog]
+    have haz : a z = 1 := by simp [a, radialFactor, hΦz]
+    have hs2 : s2 < ‖z‖ ^ 2 := by
+      have : (R₀ + 3 * ε / 2) < ‖z‖ := by
+        have := Real.sqrt_nonneg (Real.exp (ℓ + L)); linarith
+      simp only [s2]; nlinarith
+    have hev : Gt =ᶠ[𝓝 z] euclid3D := blendC_eventuallyEq_euclid h12 hs2
+    ext u v
+    rw [confMetric_apply, haz, one_mul, hev.eq_of_nhds]
+  · intro z hz v hv0 hv
+    exact lt_of_lt_of_le (by have := norm_pos_iff.2 hv0; positivity) (hunif z hz v hv)
+
 end MathlibExt.Analysis.Scattering.ShellConvexExtensionBuild3D
