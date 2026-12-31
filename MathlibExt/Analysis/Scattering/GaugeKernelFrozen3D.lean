@@ -20,8 +20,8 @@ The frozen gauge symbol of SCAT-2b (#1689) is `a_G(ζ) = ⟨ζ⟩⁻³ d_F(ζ) d
 `⟨ζ⟩² = F² + 4π²|ν|²`. Each of its `6 × 6` entries is `P_{ij}(ν) ⟨ζ⟩⁻³` for a quadratic polynomial
 `P_{ij}` with complex coefficients. This module builds the convolution kernel of every such
 multiplier by Gaussian subordination,
-`K_P(z) = ∫₀^∞ e^{-s|z|² - F²/4s} (α/s + (i/π) Σ β_k z_k + tr γ / 2π² - (s/π²) Σ γ_{kl} z_k z_l) ds / 4π²`
-(`gaugeKer`), and shows it lies in rung 4b′'s frozen kernel class (#1685, `FrozenKernel`), so that
+`K_P(z) = ∫₀^∞ e^{-s|z|² - F²/4s} amp_P(s, z) ds / 4π²` with
+`amp_P(s, z) = α/s + (i/π) Σ β_k z_k + tr γ / 2π² - (s/π²) Σ γ_{kl} z_k z_l` (`gaugeKer`), and shows it lies in rung 4b′'s frozen kernel class (#1685, `FrozenKernel`), so that
 4b′'s commutator bound `h1_commutator_le` applies to the gauge part of the frozen operator.
 
 ## Main results
