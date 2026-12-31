@@ -143,13 +143,13 @@ private lemma hasFDerivAt_sqrt_real {f : E3 → ℝ} {df : E3 →L[ℝ] ℝ} {x 
     HasFDerivAt (fun y => Real.sqrt (f y)) ((1 / (2 * Real.sqrt (f x))) • df) x :=
   (Real.hasDerivAt_sqrt hx).comp_hasFDerivAt x hf
 
-private lemma integrable_sum_fin6 {α E : Type*} [MeasurableSpace α] {μ : Measure α}
+lemma integrable_sum_fin6 {α E : Type*} [MeasurableSpace α] {μ : Measure α}
     [NormedAddCommGroup E] {f : Fin 6 → α → E} (hf : ∀ i, Integrable (f i) μ) :
     Integrable (fun x => ∑ i : Fin 6, f i x) μ := by
   simp only [Fin.sum_univ_six]
   exact (((((hf 0).add (hf 1)).add (hf 2)).add (hf 3)).add (hf 4)).add (hf 5)
 
-private lemma integral_sum_fin6 {α E : Type*} [MeasurableSpace α] {μ : Measure α}
+lemma integral_sum_fin6 {α E : Type*} [MeasurableSpace α] {μ : Measure α}
     [NormedAddCommGroup E] [NormedSpace ℝ E] {f : Fin 6 → α → E} (hf : ∀ i, Integrable (f i) μ) :
     ∫ x, (∑ i : Fin 6, f i x) ∂μ = ∑ i : Fin 6, ∫ x, f i x ∂μ := by
   simp only [Fin.sum_univ_six]
@@ -345,7 +345,7 @@ noncomputable def scatFullOpSym (F a₁ a₂ b ξ e₁ e₂ : ℝ) (w : ℝ → 
     (u : Fin 6 → ℂ) : Fin 6 → ℂ :=
   fun i => scatNormalOpSym F a₁ a₂ b ξ e₁ e₂ w u i + scatGaugeOpSym F a₁ a₂ b ξ e₁ e₂ u i
 
-private lemma continuous_scatNormalMat_integrand {F κ_min a₁ a₂ b ξ e₁ e₂ : ℝ}
+lemma continuous_scatNormalMat_integrand {F κ_min a₁ a₂ b ξ e₁ e₂ : ℝ}
     (hF : 0 < F) (hκmin : 0 < κ_min)
     (hbend : ∀ θ : ℝ, κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ))
     {w : ℝ → ℝ} (hw_cont : Continuous (fun θ : ℝ => w (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ))))
@@ -3442,7 +3442,7 @@ private lemma integrable_parabolicTensorVec_mul_gauss {F a₁ a₂ b ξ e₁ e�
     linarith
   exact mul_le_mul (by linarith) hexp (Real.exp_pos _).le (by positivity)
 
-private lemma inner_kernel_fourier_1d {F a₁ a₂ b ξ e₁ e₂ lam θ : ℝ}
+lemma inner_kernel_fourier_1d {F a₁ a₂ b ξ e₁ e₂ lam θ : ℝ}
     (hF : 0 < F) (hκ : 0 < bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) (i j : Fin 6) :
     ((1 / (2 * bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) : ℝ) : ℂ) *
       ∫ r : ℝ, ∫ u : ℝ,
@@ -3577,7 +3577,7 @@ private lemma inner_kernel_fourier_1d {F a₁ a₂ b ξ e₁ e₂ lam θ : ℝ}
         rw [hmod]
     _ = _ := by rw [norm_sq_parabolicGaussFactor hF hκ ξ q lam]
 
-private noncomputable def polarG (F a₁ a₂ b S ξ e₁ e₂ : ℝ) (χ : ℝ → ℝ) (i j : Fin 6)
+noncomputable def polarG (F a₁ a₂ b S ξ e₁ e₂ : ℝ) (χ : ℝ → ℝ) (i j : Fin 6)
     (θ r u : ℝ) : ℂ :=
   let κ := bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)
   let q := e₁ * Real.cos θ + e₂ * Real.sin θ
@@ -3587,7 +3587,7 @@ private noncomputable def polarG (F a₁ a₂ b S ξ e₁ e₂ : ℝ) (χ : ℝ 
     kernelTensorVec (u + κ * r) (Real.cos θ) (Real.sin θ) j : ℝ) : ℂ) *
     Complex.exp (Complex.I * ((ξ * (r * u) + q * r : ℝ) : ℂ))
 
-private lemma polarG_int_and_unif_bound
+lemma polarG_int_and_unif_bound
     {F κ_min κ_max a₁ a₂ b S ξ e₁ e₂ : ℝ} (hF : 0 < F) (hκmin : 0 < κ_min) (hS : 0 < S)
     (hbend : ∀ θ : ℝ, κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ∧
       bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ≤ κ_max)
@@ -3825,7 +3825,7 @@ private lemma polarG_int_and_unif_bound
         have := mul_le_mul_of_nonneg_left habs_poly (show 0 ≤ (M_χ / κ_min) * 48 by positivity)
         linarith
 
-private lemma polarG_joint_cont
+lemma polarG_joint_cont
     {F κ_min κ_max a₁ a₂ b S ξ e₁ e₂ : ℝ} (hκmin : 0 < κ_min)
     (hbend : ∀ θ : ℝ, κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ∧
       bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ≤ κ_max)
