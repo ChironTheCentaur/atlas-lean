@@ -624,8 +624,10 @@ theorem ChartAt.p_zero_on_collar {K : ChartClass} (c : ChartAt K) (F : ℝ)
 
 /-! ## The headline -/
 
-/-- **Local injectivity on one cap (rung 5d).** There are `η₀ > 0` and `F₀` depending on the class
-only such that, on every chart of the class at height `η ≤ η₀` and for every `F ≥ F₀`: if the
+/-- **Local injectivity on one cap (rung 5d).** There is `F₀` depending on the class only, and for
+every `F ≥ F₀` an `η₀ > 0` depending on the class and `F` (F is fixed BEFORE η: the constants of
+`StarSolBound`, `NormalUpperBound` and `δ₀` depend on `F`), such that, on every chart of the class
+at height `η ≤ η₀`: if the
 original field `f` (supported in `M ∩ Ω₂`, with `u = e^{-F/x} f ∈ L²(μ_r)`) has `N u = 0` for the
 true family of the chart (geodesic, escaping compacts, launched with frame velocity
 `(λ, cos θ, sin θ)` and the class's cutoff: `TrueFam`), then `f = d^s(e^{F/x} v₂)` on the whole
@@ -636,7 +638,7 @@ region `Ω₂` (so `d^s(e^{F/x} v₂) = 0` off `M`), with `v₂` a graph-norm li
 of each `L²` limit), so the collar, `L²` and Korn statements of the end theorem are about one
 function. -/
 def LocalInjectivity (K : ChartClass) (Nt : NormalOps K) : Prop :=
-  ∃ η₀ F₀ : ℝ, 0 < η₀ ∧ ∀ c : ChartAt K, c.η ≤ η₀ → ∀ F, F₀ ≤ F →
+  ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ η₀ : ℝ, 0 < η₀ ∧ ∀ c : ChartAt K, c.η ≤ η₀ →
     ∀ fam : CurveFamily c.ch, TrueFam K fam →
     ∀ f : E3 → Sym6, AEStronglyMeasurable f volume →
       (∀ z, z ∉ c.M ∩ c.ch.region → f z = 0) →
