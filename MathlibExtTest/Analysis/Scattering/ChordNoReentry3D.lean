@@ -27,11 +27,10 @@ open MathlibExt.Analysis.Scattering.ChordNoReentry3D
 /-! ## Axiom guards -/
 
 /--
-info: 'MathlibExt.Analysis.Scattering.ChordNoReentry3D.norm_sq_chord_ge' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.ChordNoReentry3D.norm_sq_chord_ge'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.ChordNoReentry3D.norm_sq_chord_ge
 
 /--
