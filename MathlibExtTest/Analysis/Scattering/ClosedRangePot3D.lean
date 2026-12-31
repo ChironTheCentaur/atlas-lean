@@ -104,4 +104,22 @@ info: 'MathlibExt.Analysis.Scattering.ClosedRangePot3D.diag_not_closed' depends 
 #guard_msgs (whitespace := lax) in
 #print axioms diag_not_closed
 
+/--
+info: 'MathlibExt.Analysis.Scattering.ClosedRangePot3D.polar_dom_grad' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms polar_dom_grad
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ClosedRangePot3D.memLp_gradVec' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms memLp_gradVec
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ClosedRangePot3D.norm_gradVec_sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms norm_gradVec_sq
+
 end MathlibExtTest.Analysis.Scattering.ClosedRangePot3D

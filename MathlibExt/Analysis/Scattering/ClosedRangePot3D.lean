@@ -556,6 +556,173 @@ theorem polar_grad_cauchy (hd : 0 < d) (hr : 0 < rr) (hη₂ : 0 ≤ η₂)
   simp only
   rw [dsF_add_smul P F hv hw (-1) z, neg_one_smul, ← sub_eq_add_neg]
 
+/-! ### The frame gradient on all of `Dom` (REVIEW_1712: the extension lemma) -/
+
+/-- The frame gradient as a vector in `ℂ^(3×3)`: `‖gradVec v z‖² = frob (frameD v z)`. -/
+def gradVec (ch : ScatChart) (v : E3 → Vec3C) (z : E3) : EuclideanSpace ℂ (Fin 3 × Fin 3) :=
+  WithLp.toLp 2 fun p => ch.frameD v z p.1 p.2
+
+lemma norm_gradVec_sq (ch : ScatChart) (v : E3 → Vec3C) (z : E3) :
+    ‖gradVec ch v z‖ ^ 2 = frob (ch.frameD v z) := by
+  rw [EuclideanSpace.norm_sq_eq, Fintype.sum_prod_type]
+  rfl
+
+/-- `frameD` is linear on test one-forms. -/
+lemma frameD_add_smul (ch : ScatChart) {v u : E3 → Vec3C} (hv : ch.IsTestField v)
+    (hu : ch.IsTestField u) (c : ℂ) (z : E3) (i j : Fin 3) :
+    ch.frameD (v + c • u) z i j = ch.frameD v z i j + c * ch.frameD u z i j := by
+  have dv : Differentiable ℝ fun y => v y j :=
+    (ScatPoincare3D.test_comp hv j).1.differentiable one_ne_zero
+  have du : Differentiable ℝ fun y => u y j :=
+    (ScatPoincare3D.test_comp hu j).1.differentiable one_ne_zero
+  have hh : HasFDerivAt (fun y => v y j + c * u y j)
+      (fderiv ℝ (fun y => v y j) z + c • fderiv ℝ (fun y => u y j) z) z :=
+    (dv z).hasFDerivAt.add ((du z).hasFDerivAt.const_mul c)
+  have hfun : (fun y => (v + c • u) y j) = fun y => v y j + c * u y j := by
+    funext y; simp [Pi.add_apply, Pi.smul_apply, PiLp.add_apply, PiLp.smul_apply]
+  simp only [ScatChart.frameD]
+  rw [hfun, hh.fderiv]
+  simp
+
+lemma gradVec_add_smul (ch : ScatChart) {v u : E3 → Vec3C} (hv : ch.IsTestField v)
+    (hu : ch.IsTestField u) (c : ℂ) (z : E3) :
+    gradVec ch (v + c • u) z = gradVec ch v z + c • gradVec ch u z := by
+  refine PiLp.ext fun p => ?_
+  simp only [gradVec, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
+  exact frameD_add_smul ch hv hu c z p.1 p.2
+
+lemma gradVec_eq_zero_of_notMem (ch : ScatChart) {v : E3 → Vec3C} {z : E3} (hz : z ∉ tsupport v) :
+    gradVec ch v z = 0 := by
+  refine PiLp.ext fun p => ?_
+  simp [gradVec, ScatKornGlobal3D.frameD_eq_zero ch hz]
+
+/-- The frame gradient of a test one-form is square integrable for `μ_r`. -/
+lemma memLp_gradVec (ch : ScatChart) {r : ℝ} {v : E3 → Vec3C} (hv : ch.IsTestField v) :
+    MemLp (gradVec ch v) 2 (ch.measureF r) := by
+  have hc : Continuous (gradVec ch v) := by
+    refine (PiLp.continuous_toLp 2 _).comp (continuous_pi fun p => ?_)
+    exact ScatKornGlobal3D.continuous_frameD ch (ScatPoincare3D.test_contDiff_one hv) p.1 p.2
+  rw [memLp_two_iff_integrable_sq_norm hc.aestronglyMeasurable]
+  exact ScatPoincare3D.test_integrable hv r (hc.norm.pow 2).continuousOn fun z hz => by
+    simp [gradVec_eq_zero_of_notMem ch hz]
+
+/-- `g` is a frame gradient of `x ∈ Dom`: the limit of the gradients of test one-forms whose graph
+pairs converge to `x`. -/
+def IsDomGrad (ch : ScatChart) (F r : ℝ) (x : ch.L2F1 r × ch.L2F r)
+    (g : Lp (EuclideanSpace ℂ (Fin 3 × Fin 3)) 2 (ch.measureF r)) : Prop :=
+  ∃ (xs : ℕ → ch.L2F1 r × ch.L2F r) (vs : ℕ → E3 → Vec3C)
+    (gs : ℕ → Lp (EuclideanSpace ℂ (Fin 3 × Fin 3)) 2 (ch.measureF r)),
+    (∀ n, ch.IsTestField (vs n) ∧ ((xs n).1 : E3 → Vec3C) =ᵐ[ch.measureF r] vs n ∧
+      ((xs n).2 : E3 → Sym6) =ᵐ[ch.measureF r] ch.dsF F (vs n) ∧
+      (gs n : E3 → EuclideanSpace ℂ (Fin 3 × Fin 3)) =ᵐ[ch.measureF r] gradVec ch (vs n)) ∧
+    Tendsto xs atTop (𝓝 x) ∧ Tendsto gs atTop (𝓝 g)
+
+/-- If `‖a n - a m‖ ≤ c ‖b n - b m‖` and `b` converges, then `a` is Cauchy. -/
+lemma cauchySeq_of_le {E G : Type*} [NormedAddCommGroup E] [NormedAddCommGroup G]
+    {a : ℕ → E} {b : ℕ → G} {c : ℝ} (hc : 0 ≤ c) (h : ∀ n m, ‖a n - a m‖ ≤ c * ‖b n - b m‖)
+    {y : G} (hb : Tendsto b atTop (𝓝 y)) : CauchySeq a := by
+  have hbc := hb.cauchySeq
+  rw [Metric.cauchySeq_iff] at hbc ⊢
+  intro ε hε
+  obtain ⟨N, hN⟩ := hbc (ε / (c + 1)) (by positivity)
+  refine ⟨N, fun n hn m hm => ?_⟩
+  rw [dist_eq_norm]
+  have h1 := hN n hn m hm
+  rw [dist_eq_norm] at h1
+  calc ‖a n - a m‖ ≤ c * ‖b n - b m‖ := h n m
+    _ ≤ (c + 1) * ‖b n - b m‖ := by gcongr; linarith
+    _ < (c + 1) * (ε / (c + 1)) := by gcongr
+    _ = ε := by field_simp
+
+/-- **The frame gradient on all of `Dom`** (REVIEW_1712's owed lemma). On the polar chart, for
+`F ≥ F₀` and `R ≥ 1` there is `K ≥ 0` such that, if the whole region lies in `{x ≤ ξ}` with
+`136 R ξ ≤ 1` (e.g. `R = 1` and region top `≤ 1/136`), every `x ∈ Dom` has a frame gradient
+`g` (`IsDomGrad`), it is unique, and `‖g‖ ≤ √K ‖dsF-part of x‖`. So `Dom ⊆ {∇_V v ∈ L²(μ_r)}`
+with `‖∇_V v‖² ≤ K ‖dsF v‖²`. -/
+theorem polar_dom_grad (hd : 0 < d) (hr : 0 < rr) (hη₂ : 0 ≤ η₂)
+    (hc : (rr + η₂) ^ 2 < s₀ rr d η ^ 2 + d ^ 2 * rr ^ 2) (r : ℝ) :
+    ∃ F₀ > 0, ∀ F ≥ F₀, ∀ R ≥ 1, ∃ K : ℝ, 0 ≤ K ∧ ∀ ξ : ℝ, 136 * R * ξ ≤ 1 →
+      (∀ z ∈ (polarCapChart O rr d η η₂ Gm hs hGm).region, xc rr d η z ≤ ξ) →
+      ∀ x ∈ Dom (polarCapChart O rr d η η₂ Gm hs hGm) F r,
+        (∃ g, IsDomGrad (polarCapChart O rr d η η₂ Gm hs hGm) F r x g ∧ ‖g‖ ≤ √K * ‖x.2‖) ∧
+        ∀ g g', IsDomGrad (polarCapChart O rr d η η₂ Gm hs hGm) F r x g →
+          IsDomGrad (polarCapChart O rr d η η₂ Gm hs hGm) F r x g' → g = g' := by
+  set P := polarCapChart O rr d η η₂ Gm hs hGm
+  obtain ⟨F₀, hF₀, hG⟩ := polar_grad_cauchy (O := O) (Gm := Gm) (hGm := hGm) (hs := hs)
+    hd hr hη₂ hc r
+  refine ⟨F₀, hF₀, fun F hF R hR => ?_⟩
+  obtain ⟨K, hK⟩ := hG F hF R hR
+  -- `K ≥ 0` is not part of `polar_grad_cauchy`; use `max K 0`
+  refine ⟨max K 0, le_max_right _ _, fun ξ hξ hreg => ?_⟩
+  have hsupp : ∀ v, P.IsTestField v → ∀ z ∈ tsupport v, xc rr d η z ≤ ξ :=
+    fun v hv z hz => hreg z (hv.2.2 hz)
+  -- the pair bound on classes
+  have pair : ∀ v w, P.IsTestField v → P.IsTestField w →
+      ∀ (g g' : Lp (EuclideanSpace ℂ (Fin 3 × Fin 3)) 2 (P.measureF r)) (p p' : P.L2F r),
+      (g : E3 → _) =ᵐ[P.measureF r] gradVec P v → (g' : E3 → _) =ᵐ[P.measureF r] gradVec P w →
+      (p : E3 → Sym6) =ᵐ[P.measureF r] P.dsF F v → (p' : E3 → Sym6) =ᵐ[P.measureF r] P.dsF F w →
+      ‖g - g'‖ ≤ √(max K 0) * ‖p - p'‖ := by
+    intro v w hv hw g g' p p' hg hg' hp hp'
+    have hvw := isTestField_add_smul P hv hw (-1)
+    have eg : ‖g - g'‖ ^ 2 = ∫ z, P.weight r z * frob (P.frameD (v + (-1 : ℂ) • w) z) := by
+      rw [norm_sq_eq_integral, ← ScatPoincare3D.integral_measureF_real P r fun z hz => by
+        rw [← norm_gradVec_sq, gradVec_eq_zero_of_notMem P fun h => hz (hvw.2.2 h)]; simp]
+      refine integral_congr_ae ?_
+      filter_upwards [Lp.coeFn_sub g g', hg, hg'] with z h1 h2 h3
+      rw [h1, Pi.sub_apply, h2, h3, ← norm_gradVec_sq, gradVec_add_smul P hv hw, neg_one_smul,
+        ← sub_eq_add_neg]
+    have ep : ‖p - p'‖ ^ 2 = ∫ z, P.weight r z * ‖P.dsF F v z - P.dsF F w z‖ ^ 2 := by
+      rw [norm_sq_eq_integral, ← ScatPoincare3D.integral_measureF_real P r fun z hz => by
+        rw [P.dsF_eq_zero_of_notMem_region F hv hz, P.dsF_eq_zero_of_notMem_region F hw hz]
+        simp]
+      refine integral_congr_ae ?_
+      filter_upwards [Lp.coeFn_sub p p', hp, hp'] with z h1 h2 h3
+      rw [h1, Pi.sub_apply, h2, h3]
+    have hb := hK ξ hξ v w hv hw (hsupp v hv) (hsupp w hw)
+    have hsq : ‖g - g'‖ ^ 2 ≤ (√(max K 0) * ‖p - p'‖) ^ 2 := by
+      rw [mul_pow, Real.sq_sqrt (le_max_right _ _), eg]
+      refine hb.trans ?_
+      rw [← ep]
+      exact mul_le_mul_of_nonneg_right (le_max_left _ _) (sq_nonneg _)
+    exact (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 hsq
+  -- the zero field
+  have h0g : ((0 : Lp (EuclideanSpace ℂ (Fin 3 × Fin 3)) 2 (P.measureF r)) : E3 → _)
+      =ᵐ[P.measureF r] gradVec P 0 :=
+    (Lp.coeFn_zero _ _ _).trans (Eventually.of_forall fun z =>
+      (gradVec_eq_zero_of_notMem P (by simp)).symm)
+  have h0p : ((0 : P.L2F r) : E3 → Sym6) =ᵐ[P.measureF r] P.dsF F 0 :=
+    (Lp.coeFn_zero _ _ _).trans (Eventually.of_forall fun z => (dsF_zero P F z).symm)
+  intro x hx
+  constructor
+  · have hxc : x ∈ closure (graph P F r : Set (P.L2F1 r × P.L2F r)) := by
+      rw [← Submodule.topologicalClosure_coe]; exact hx
+    obtain ⟨xs, hxs, hlim⟩ := mem_closure_iff_seq_limit.1 hxc
+    choose vs hvs h1 h2 using hxs
+    set gs := fun n => (memLp_gradVec P (r := r) (hvs n)).toLp _
+    have hgs : ∀ n, (gs n : E3 → _) =ᵐ[P.measureF r] gradVec P (vs n) := fun n =>
+      (memLp_gradVec P (hvs n)).coeFn_toLp
+    have hcs : CauchySeq gs :=
+      cauchySeq_of_le (Real.sqrt_nonneg _) (fun n m => pair _ _ (hvs n) (hvs m) _ _ _ _
+        (hgs n) (hgs m) (h2 n) (h2 m)) ((continuous_snd.tendsto x).comp hlim)
+    obtain ⟨g, hg⟩ := cauchySeq_tendsto_of_complete hcs
+    refine ⟨g, ⟨xs, vs, gs, fun n => ⟨hvs n, h1 n, h2 n, hgs n⟩, hlim, hg⟩, ?_⟩
+    have hbn : ∀ n, ‖gs n‖ ≤ √(max K 0) * ‖(xs n).2‖ := fun n => by
+      simpa using pair _ _ (hvs n) (isTestField_zero P) _ _ _ _ (hgs n) h0g (h2 n) h0p
+    exact le_of_tendsto_of_tendsto' hg.norm
+      ((((continuous_snd.tendsto x).comp hlim).norm).const_mul _) hbn
+  · rintro g g' ⟨xs, vs, gs, hs1, hx1, hg1⟩ ⟨xs', vs', gs', hs2, hx2, hg2⟩
+    have hdiff : Tendsto (fun n => gs n - gs' n) atTop (𝓝 (g - g')) := hg1.sub hg2
+    have hsnd : Tendsto (fun n => (xs n).2 - (xs' n).2) atTop (𝓝 (x.2 - x.2)) :=
+      ((continuous_snd.tendsto x).comp hx1).sub ((continuous_snd.tendsto x).comp hx2)
+    rw [sub_self] at hsnd
+    have hb : ∀ n, ‖gs n - gs' n‖ ≤ √(max K 0) * ‖(xs n).2 - (xs' n).2‖ := fun n =>
+      pair _ _ (hs1 n).1 (hs2 n).1 _ _ _ _ (hs1 n).2.2.2 (hs2 n).2.2.2 (hs1 n).2.2.1
+        (hs2 n).2.2.1
+    have hle : ‖g - g'‖ ≤ √(max K 0) * ‖(0 : P.L2F r)‖ :=
+      le_of_tendsto_of_tendsto' hdiff.norm (hsnd.norm.const_mul _) hb
+    rw [norm_zero, mul_zero] at hle
+    exact sub_eq_zero.1 (norm_le_zero_iff.1 hle)
+
 end Polar
 
 
