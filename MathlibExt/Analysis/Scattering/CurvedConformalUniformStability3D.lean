@@ -22,10 +22,15 @@ background `g₁` under the hypotheses of `rigidity_C4` and a bound `M_f`. Take 
 proved anywhere (`herglotz-d1/CONFORMAL_STAB_CHECK.md`).
 
 * `ShellLensDataClose g₁ g₂ … δ`: every unit `g₁`-chord of the shell with both ends on `S_R` has a
-  unit `g₂`-geodesic in the shell with the same initial point and velocity, whose end point and end
-  velocity are within `δ` (in total) of the `g₁`-chord's. At `δ = 0` it is `SameShellLensData`
-  (`shellLensDataClose_zero_iff`). Like `SameShellLensData`, it asks that the `g₂`-geodesic stay in
-  the shell, which boundary data do not show.
+  unit `g₂`-geodesic with the same initial point and velocity that stays in the shell up to its own
+  exit time `b₂` on `S_R`, with exit time, point and velocity within `δ` (in total) of the
+  `g₁`-chord's. At `δ = 0` it is `SameShellLensData` (`shellLensDataClose_zero_iff`). Like
+  `SameShellLensData`, it asks that the `g₂`-geodesic stay in the shell, which boundary data do not
+  show.
+
+**Scope.** For a small multiple `τ · bump` of a fixed factor one expects closeness with `δ = O(τ)`
+(the exit data move Lipschitz in the metric under the convexity condition); this is not proved
+here, so the only witness of the hypotheses is the zero factor.
 * `C5Bounded f M_f`: `f` is `C⁵` with every derivative of order at most `5` bounded by `M_f`.
 
 The planned proof is by contradiction and compactness:
@@ -60,15 +65,16 @@ noncomputable section
 namespace MathlibExt.Analysis.Scattering.CurvedConformalUniformStability3D
 
 /-- **Lens data `δ`-close on `S_R`.** Every unit-speed `g₁`-geodesic on `[-T, T]` in the shell with
-both ends on `S_R` has a unit-speed `g₂`-geodesic on `[-T, T]` in the shell with the same initial
-point and velocity, whose end point and end velocity differ from the `g₁`-geodesic's by at most `δ`
-in total. -/
+both ends on `S_R` has a unit-speed `g₂`-geodesic with the same initial point and velocity at `-T`,
+in the shell up to its own exit time `b₂` on `S_R`. Its exit time, exit point and exit velocity
+differ from the `g₁`-geodesic's by at most `δ` in total. -/
 def ShellLensDataClose (g₁ g₂ : Form3D) (Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ)
     (r₀ R δ : ℝ) : Prop :=
   ∀ (γ γ' γ'' : ℝ → E3) (T : ℝ), IsUnitShellGeodesic3D g₁ Dg₁ γ γ' γ'' r₀ R T →
     ‖γ (-T)‖ = R → ‖γ T‖ = R →
-    ∃ η η' η'' : ℝ → E3, IsUnitShellGeodesic3D g₂ Dg₂ η η' η'' r₀ R T ∧
-      γ (-T) = η (-T) ∧ γ' (-T) = η' (-T) ∧ ‖η T - γ T‖ + ‖η' T - γ' T‖ ≤ δ
+    ∃ (η η' η'' : ℝ → E3) (b₂ : ℝ), -T < b₂ ∧ ShellGeodesicOn g₂ Dg₂ η η' η'' r₀ R (-T) b₂ ∧
+      γ (-T) = η (-T) ∧ γ' (-T) = η' (-T) ∧ ‖η b₂‖ = R ∧
+      |b₂ - T| + ‖η b₂ - γ T‖ + ‖η' b₂ - γ' T‖ ≤ δ
 
 /-- At `δ = 0`, closeness is equality of the lens data. -/
 theorem shellLensDataClose_zero_iff (g₁ g₂ : Form3D) (Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ)
@@ -76,30 +82,35 @@ theorem shellLensDataClose_zero_iff (g₁ g₂ : Form3D) (Dg₁ Dg₂ : E3 → E
     ShellLensDataClose g₁ g₂ Dg₁ Dg₂ r₀ R 0 ↔ SameShellLensData g₁ g₂ Dg₁ Dg₂ r₀ R := by
   constructor
   · intro h γ γ' γ'' T hγ ha hb
-    obtain ⟨η, η', η'', hη, h1, h2, h3⟩ := h γ γ' γ'' T hγ ha hb
-    have hn1 : ‖η T - γ T‖ = 0 := le_antisymm (by linarith [norm_nonneg (η' T - γ' T)])
-      (norm_nonneg _)
-    have hn2 : ‖η' T - γ' T‖ = 0 := le_antisymm (by linarith [norm_nonneg (η T - γ T)])
-      (norm_nonneg _)
-    exact ⟨η, η', η'', hη, h1, h2, (sub_eq_zero.1 (norm_eq_zero.1 hn1)).symm,
-      (sub_eq_zero.1 (norm_eq_zero.1 hn2)).symm⟩
+    obtain ⟨η, η', η'', b₂, -, hη, h1, h2, -, h3⟩ := h γ γ' γ'' T hγ ha hb
+    have n1 := abs_nonneg (b₂ - T)
+    have n2 := norm_nonneg (η b₂ - γ T)
+    have n3 := norm_nonneg (η' b₂ - γ' T)
+    have e1 : |b₂ - T| = 0 := by linarith
+    have e2 : ‖η b₂ - γ T‖ = 0 := by linarith
+    have e3 : ‖η' b₂ - γ' T‖ = 0 := by linarith
+    have hb₂ : b₂ = T := sub_eq_zero.1 (abs_eq_zero.1 e1)
+    subst hb₂
+    exact ⟨η, η', η'', hη.toUnit hγ.hτ, h1, h2, (sub_eq_zero.1 (norm_eq_zero.1 e2)).symm,
+      (sub_eq_zero.1 (norm_eq_zero.1 e3)).symm⟩
   · intro h γ γ' γ'' T hγ ha hb
     obtain ⟨η, η', η'', hη, h1, h2, h3, h4⟩ := h γ γ' γ'' T hγ ha hb
-    exact ⟨η, η', η'', hη, h1, h2, by simp [h3, h4]⟩
+    exact ⟨η, η', η'', T, by linarith [hγ.hτ], ofUnit hη, h1, h2, by rw [← h3, hb],
+      by simp [h3, h4]⟩
 
 /-- Closeness gets weaker as `δ` grows. -/
 theorem ShellLensDataClose.mono {g₁ g₂ : Form3D} {Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ}
     {r₀ R δ δ' : ℝ} (h : ShellLensDataClose g₁ g₂ Dg₁ Dg₂ r₀ R δ) (hδ : δ ≤ δ') :
     ShellLensDataClose g₁ g₂ Dg₁ Dg₂ r₀ R δ' := by
   intro γ γ' γ'' T hγ ha hb
-  obtain ⟨η, η', η'', hη, h1, h2, h3⟩ := h γ γ' γ'' T hγ ha hb
-  exact ⟨η, η', η'', hη, h1, h2, h3.trans hδ⟩
+  obtain ⟨η, η', η'', b₂, hb₂, hη, h1, h2, h3, h4⟩ := h γ γ' γ'' T hγ ha hb
+  exact ⟨η, η', η'', b₂, hb₂, hη, h1, h2, h3, h4.trans hδ⟩
 
 /-- A metric's lens data are `δ`-close to its own for every `δ ≥ 0`. -/
 theorem shellLensDataClose_self (g : Form3D) (Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ) (r₀ R : ℝ)
     {δ : ℝ} (hδ : 0 ≤ δ) : ShellLensDataClose g g Dg Dg r₀ R δ := by
-  intro γ γ' γ'' T hγ _ _
-  exact ⟨γ, γ', γ'', hγ, rfl, rfl, by simpa using hδ⟩
+  intro γ γ' γ'' T hγ _ hb
+  exact ⟨γ, γ', γ'', T, by linarith [hγ.hτ], ofUnit hγ, rfl, rfl, hb, by simpa using hδ⟩
 
 /-- **The `C⁵` bound** (a hypothesis of the stability): `f` is `C⁵`, and every derivative of order
 at most `5` is bounded by `M` everywhere. -/
