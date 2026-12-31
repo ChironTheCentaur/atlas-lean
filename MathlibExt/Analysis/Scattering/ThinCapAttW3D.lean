@@ -15,7 +15,8 @@ public import MathlibExt.Analysis.Scattering.ChordLaunchSmooth6_3D
 
 For a `C³` metric `G` with the collar bounds and the convexity condition `3MR/(2c₀) < 1` on the
 shell `r₀ ≤ ‖x‖ ≤ R`, and a `C³` attenuation `att`, `attW : AttWStatement` (#1662's
-`ThinCapAttDefs3D`) gives a scalar weight `W`, `C²` and invertible on all of `E3 × E3`, with
+`ThinCapAttDefs3D`) gives a scalar weight `W`, `C²` and invertible on all of `E3 × E3` (so it
+meets the product form of `IsShellWeight` with `V = E3`), with
 `W(γ t, γ' t) = κ e^{-∫_t^b att(γ)}` along every unit shell chord `γ : [a, b]` with both ends on
 `S_R`, for a constant `κ ≠ 0` of the chord.
 
@@ -646,11 +647,11 @@ theorem attW : AttWStatement := by
       have h0 : ψ q' = 0 := hψout q' fun h => hq' (subset_closure h)
       simp [hFdef, h0]
   refine ⟨fun x v => rexp (-F (x, v)) • ContinuousLinearMap.id ℝ (Vec 1), ?_, ?_⟩
-  · refine ⟨univ, isOpen_univ, fun _ _ _ _ => mem_univ _, ?_, fun q _ => ?_⟩
+  · refine ⟨univ, isOpen_univ, subset_univ _, ?_, fun x _ v _ => ?_⟩
     · exact ((hF.neg.exp).smul contDiff_const).contDiffOn
-    · have hc : rexp (-F (q.1, q.2)) ≠ 0 := (exp_pos _).ne'
-      refine ⟨⟨rexp (-F (q.1, q.2)) • ContinuousLinearMap.id ℝ (Vec 1),
-        (rexp (-F (q.1, q.2)))⁻¹ • ContinuousLinearMap.id ℝ (Vec 1), ?_, ?_⟩, rfl⟩ <;>
+    · have hc : rexp (-F (x, v)) ≠ 0 := (exp_pos _).ne'
+      refine ⟨⟨rexp (-F (x, v)) • ContinuousLinearMap.id ℝ (Vec 1),
+        (rexp (-F (x, v)))⁻¹ • ContinuousLinearMap.id ℝ (Vec 1), ?_, ?_⟩, rfl⟩ <;>
       · ext1 u
         simp [smul_smul, hc]
   · intro γ γ' γ'' a b hab h ha hb
