@@ -11,6 +11,7 @@ public import MathlibExt.Analysis.Scattering.LocalInjectivity3D
 public import MathlibExt.Analysis.Scattering.ShellGlobalChart3D
 public import MathlibExt.Analysis.Scattering.KernelToBox3D
 public import MathlibExt.Analysis.Scattering.ScatStarSolJoins3D
+public import MathlibExt.Analysis.Scattering.ShellChordWindowBand3D
 
 /-!
 # Global tensor rigidity: the end-theorem skeleton (tensor rigidity step 9)
@@ -376,57 +377,165 @@ point all of whose launches are chord windows, hence a.e. on any set of such poi
 
 section A10
 
+open scoped InnerProductSpace
+
 variable {R : ℝ} {G : PolarCapScatChart3D.Form3D} {hG : ThinCapDefs3D.SmoothMetric G}
 
 /-- #1728's global chart of the shell. -/
 local notation "SC" => ShellGlobalChart3D.shellChart R G hG
 
-/-- A launch `(z, λ, θ)` of `fam` is a **chord window**: some `[a, b]` with both ends outside the
-closed ball and the curve outside `M` off `[a, b]`. -/
-def ChordWindow (fam : ScatTensorDefs3D.CurveFamily SC)
-    (z : E3) (lam θ : ℝ) : Prop :=
-  ∃ a b, a ≤ b ∧ R < ‖fam.γ z lam θ a‖ ∧ R < ‖fam.γ z lam θ b‖ ∧
-    ∀ t ∉ Icc a b, fam.γ z lam θ t ∉ Metric.ball 0 R
+/-- #1725's binding of a curve family to the launch space `E3 × ℝ × ℝ` of
+`ShellChordWindowBand3D`: `Φ((z, λ, θ), t) = γ_{z,λ,θ}(t)`. -/
+def famΦ (fam : ScatTensorDefs3D.CurveFamily SC) (q : (E3 × ℝ × ℝ) × ℝ) : E3 :=
+  fam.γ q.1.1 q.1.2.1 q.1.2.2 q.2
 
-/-- **A10, the transform**: `NullG` gives `B_F (e^{-F/x} f) = 0` on every chord window, for every
-`F`. -/
-theorem nullG_BF_conjDown {f : E3 → Sym6} (hf : ShellGlobalChart3D.NullG R G f)
-    {fam : ScatTensorDefs3D.CurveFamily SC} (hg : fam.IsGeodesic) (F : ℝ)
-    {z : E3} {lam θ : ℝ} (hw : ChordWindow fam z lam θ) :
-    fam.BF F (LocalInjectivity3D.conjDown SC F f) z lam θ = 0 := by
-  obtain ⟨a, b, hab, ha, hb, hout⟩ := hw
-  rw [LocalInjectivity3D.BF_conj]
-  have h := ShellGlobalChart3D.nullG_family hf fam hg hab ha hb hout
-  simp only [LocalInjectivity3D.rayI] at *
-  rw [h, mul_zero]
+/-- **The windowed transform** (A10 re-ruling): `B_F` with the chord window `ϑ_w` of the launch
+(`ShellChordWindowBand3D.shellWindow`, levels `R² + x/4`, `R² + x/2`) under the integral. The
+integrand carries the indicator of `M`, so it is already cut to `closedBall 0 R` (ruling: every
+lemma carrying `ϑ_w` is applied after the cut). -/
+def BFw (fam : ScatTensorDefs3D.CurveFamily SC) (x F : ℝ) (u : E3 → Sym6) (z : E3)
+    (lam θ : ℝ) : ℂ :=
+  ∫ t : ℝ, (ShellChordWindowBand3D.shellWindow (famΦ fam) R x (z, lam, θ) t : ℂ) *
+    ((SC).region.indicator (fun _ => (1 : ℂ)) (fam.γ z lam θ t) *
+      ((Real.exp (F / (SC).x (fam.γ z lam θ t) - F / (SC).x z) : ℝ) : ℂ) *
+      ⟪ScatTensorDefs3D.symPair (fam.vel z lam θ t), u (fam.γ z lam θ t)⟫_ℂ)
 
-/-- **A10, the normal operator**: at a base point all of whose launches are chord windows,
-#1730's `N = normalFn` of `B_F (e^{-F/x} f)` vanishes. -/
+/-- **The named window inputs at a launch** (owner: thread "Prove no-reentry window"; not derived
+here): both exits through the level `R² + x/2`, the start inside `R² + x/4`, and `‖γ‖²` twice
+differentiable with `(‖γ‖²)″ ≥ 0` wherever `‖γ‖ > R`. -/
+structure WindowAt (fam : ScatTensorDefs3D.CurveFamily SC) (x : ℝ) (z : E3) (lam θ : ℝ) :
+    Prop where
+  hexf : ∃ t, 0 ≤ t ∧ R ^ 2 + x / 2 ≤ ‖fam.γ z lam θ t‖ ^ 2
+  hexb : ∃ t, 0 ≤ t ∧ R ^ 2 + x / 2 ≤ ‖fam.γ z lam θ (-t)‖ ^ 2
+  h0 : ‖z‖ ^ 2 < R ^ 2 + x / 4
+  rad : ∃ φ' φ'' : ℝ → ℝ, (∀ s, HasDerivAt (fun t => ‖fam.γ z lam θ t‖ ^ 2) (φ' s) s) ∧
+    (∀ s, HasDerivAt φ' (φ'' s) s) ∧ ∀ s, R ^ 2 < ‖fam.γ z lam θ s‖ ^ 2 → 0 ≤ φ'' s
+
+/-- The window is jointly measurable in launch and time, from continuity and the exits alone
+(ruling: window levels need only measurability). -/
+theorem measurable_famWindow {fam : ScatTensorDefs3D.CurveFamily SC}
+    (hΦ : Continuous (famΦ fam)) {x : ℝ} (hx : 0 ≤ x)
+    (hex : ∀ z lam θ, (∃ t, 0 ≤ t ∧ R ^ 2 + x / 2 ≤ ‖fam.γ z lam θ t‖ ^ 2) ∧
+      ∃ t, 0 ≤ t ∧ R ^ 2 + x / 2 ≤ ‖fam.γ z lam θ (-t)‖ ^ 2) :
+    Measurable fun q : (E3 × ℝ × ℝ) × ℝ =>
+      ShellChordWindowBand3D.shellWindow (famΦ fam) R x q.1 q.2 :=
+  ShellChordWindowBand3D.measurable_shellWindow hΦ (fun p => (hex p.1 p.2.1 p.2.2).1)
+    (fun p => (hex p.1 p.2.1 p.2.2).2) hx
+
+/-- **A10, the transform** (re-ruled): `NullG` gives `B_F^w (e^{-F/x} f) = 0` at every launch with
+the named window inputs, for every `F`. The chord is `[a′, b′]` of the window; no chord-window
+hypothesis. -/
+theorem nullG_BFw_conjDown {f : E3 → Sym6} (hf : ShellGlobalChart3D.NullG R G f)
+    {fam : ScatTensorDefs3D.CurveFamily SC} (hg : fam.IsGeodesic) (hΦ : Continuous (famΦ fam))
+    {x : ℝ} (hx : 0 < x) (F : ℝ) {z : E3} {lam θ : ℝ} (hw : WindowAt fam x z lam θ) :
+    BFw fam x F (LocalInjectivity3D.conjDown SC F f) z lam θ = 0 := by
+  obtain ⟨hexf, hexb, h0, φ', φ'', hd, hd', hconv⟩ := hw
+  have h0' : ‖famΦ fam ((z, lam, θ), 0)‖ ^ 2 < R ^ 2 + x / 4 := by
+    simpa [famΦ, fam.start] using h0
+  have hcut : ∀ t, R < ‖famΦ fam ((z, lam, θ), t)‖ →
+      (SC).region.indicator (fun _ => (1 : ℂ)) (fam.γ z lam θ t) *
+        ((Real.exp (F / (SC).x (fam.γ z lam θ t) - F / (SC).x z) : ℝ) : ℂ) *
+        ⟪ScatTensorDefs3D.symPair (fam.vel z lam θ t),
+          LocalInjectivity3D.conjDown SC F f (fam.γ z lam θ t)⟫_ℂ
+        = 0 := by
+    intro t ht
+    have : fam.γ z lam θ t ∉ (SC).region := by
+      change fam.γ z lam θ t ∉ Metric.ball 0 R
+      simp only [Metric.mem_ball, dist_zero_right, not_lt]
+      exact ht.le
+    rw [Set.indicator_of_notMem this, zero_mul, zero_mul]
+  rw [BFw, ShellChordWindowBand3D.shellWindow_chord (Φ := famΦ fam) (p := (z, lam, θ)) hΦ hx
+    hd hd' hconv hexf hexb h0' hcut]
+  -- the ends `a′, b′` are outside the closed ball, at the level `R² + x/2`
+  have hc : R ^ 2 + x / 4 < R ^ 2 + x / 2 := by linarith
+  have hb0 : ShellChordWindowBand3D.bwdR (famΦ fam) ((z, lam, θ), 0) < R ^ 2 + x / 2 := by
+    simp only [ShellChordWindowBand3D.bwdR, neg_zero]; linarith
+  have hf0 : ShellChordWindowBand3D.fwdR (famΦ fam) ((z, lam, θ), 0) < R ^ 2 + x / 2 := by
+    simp only [ShellChordWindowBand3D.fwdR]; linarith
+  have ha := ShellChordWindowBand3D.hitTime_eq (f := ShellChordWindowBand3D.bwdR (famΦ fam))
+    (c := R ^ 2 + x / 2) (p := (z, lam, θ)) (ShellChordWindowBand3D.continuous_bwdR hΦ) hexb hb0
+  have hb := ShellChordWindowBand3D.hitTime_eq (f := ShellChordWindowBand3D.fwdR (famΦ fam))
+    (c := R ^ 2 + x / 2) (p := (z, lam, θ)) (ShellChordWindowBand3D.continuous_fwdR hΦ) hexf hf0
+  have hout : ∀ w : E3, ‖w‖ ^ 2 = R ^ 2 + x / 2 → R < ‖w‖ := by
+    intro w hw'
+    by_contra hn
+    push Not at hn
+    rcases le_or_gt 0 R with hR | hR
+    · have := pow_le_pow_left₀ (norm_nonneg w) hn 2; linarith
+    · linarith [norm_nonneg w]
+  obtain ⟨h1, h2, h3, h4⟩ := ShellChordWindowBand3D.shellEnds_order (Φ := famΦ fam) (R := R)
+    (p := (z, lam, θ)) hΦ hx hexf hexb h0'
+  have hea : (ShellChordWindowBand3D.shellEnds (famΦ fam) R x (z, lam, θ)).1 =
+      -ShellChordWindowBand3D.hitTime (ShellChordWindowBand3D.bwdR (famΦ fam)) (R ^ 2 + x / 2)
+        (z, lam, θ) := rfl
+  have heb : (ShellChordWindowBand3D.shellEnds (famΦ fam) R x (z, lam, θ)).2.2.2 =
+      ShellChordWindowBand3D.hitTime (ShellChordWindowBand3D.fwdR (famΦ fam)) (R ^ 2 + x / 2)
+        (z, lam, θ) := rfl
+  have hRa : R < ‖fam.γ z lam θ (ShellChordWindowBand3D.shellEnds (famΦ fam) R x
+      (z, lam, θ)).1‖ := by
+    rw [hea]; exact hout _ ha
+  have hRb : R < ‖fam.γ z lam θ (ShellChordWindowBand3D.shellEnds (famΦ fam) R x
+      (z, lam, θ)).2.2.2‖ := by
+    rw [heb]; exact hout _ hb
+  have hI := hf _ _ _ _ ⟨by linarith,
+    ShellGlobalChart3D.isGGeodesicOn_of_family fam hg z lam θ _ _, hRa, hRb⟩
+  have hpt : ∀ t, (SC).region.indicator (fun _ => (1 : ℂ)) (fam.γ z lam θ t) *
+        ((Real.exp (F / (SC).x (fam.γ z lam θ t) - F / (SC).x z) : ℝ) : ℂ) *
+        ⟪ScatTensorDefs3D.symPair (fam.vel z lam θ t),
+          LocalInjectivity3D.conjDown SC F f (fam.γ z lam θ t)⟫_ℂ =
+      ((Real.exp (-F / (SC).x z) : ℝ) : ℂ) *
+        ((Metric.ball (0 : E3) R).indicator (fun _ => (1 : ℂ)) (fam.γ z lam θ t) *
+          ⟪ScatTensorDefs3D.symPair (fam.vel z lam θ t), f (fam.γ z lam θ t)⟫_ℂ) := by
+    intro t
+    simp only [LocalInjectivity3D.conjDown, inner_smul_right]
+    have he : Real.exp (F / (SC).x (fam.γ z lam θ t) - F / (SC).x z) *
+        Real.exp (-F / (SC).x (fam.γ z lam θ t)) = Real.exp (-F / (SC).x z) := by
+      rw [← Real.exp_add]; congr 1; ring
+    have he' : ((Real.exp (F / (SC).x (fam.γ z lam θ t) - F / (SC).x z) : ℝ) : ℂ) *
+        ((Real.exp (-F / (SC).x (fam.γ z lam θ t)) : ℝ) : ℂ) =
+        ((Real.exp (-F / (SC).x z) : ℝ) : ℂ) := by
+      rw [← Complex.ofReal_mul, he]
+    change _ = _ * ((SC).region.indicator _ _ * _)
+    calc _ = (SC).region.indicator (fun _ => (1 : ℂ)) (fam.γ z lam θ t) *
+          (((Real.exp (F / (SC).x (fam.γ z lam θ t) - F / (SC).x z) : ℝ) : ℂ) *
+            ((Real.exp (-F / (SC).x (fam.γ z lam θ t)) : ℝ) : ℂ)) *
+          ⟪ScatTensorDefs3D.symPair (fam.vel z lam θ t), f (fam.γ z lam θ t)⟫_ℂ := by ring
+      _ = _ := by rw [he']; ring
+  simp only [hpt]
+  rw [integral_const_mul]
+  simp only [ShellGlobalChart3D.IgRay] at hI
+  rw [hI, mul_zero]
+
+/-- **A10, the normal operator** (re-ruled): at a base point all of whose launches carry the named
+window inputs, #1730's `N = normalFn` of the windowed `B_F^w (e^{-F/x} f)` vanishes. -/
 theorem nullG_normalFn_zero {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
     {f : E3 → Sym6} (hf : ShellGlobalChart3D.NullG R G f)
-    {fam : ScatTensorDefs3D.CurveFamily SC} (hg : fam.IsGeodesic)
+    {fam : ScatTensorDefs3D.CurveFamily SC} (hg : fam.IsGeodesic) (hΦ : Continuous (famΦ fam))
+    {x : ℝ} (hx : 0 < x)
     (F S : ℝ) (χ ζ : ℝ → ℝ) (xf : E3 → ℝ) (κ : E3 → ℝ → ℝ) (p : E3 → ℝ → ℝ → V) {z : E3}
-    (hw : ∀ lam θ, ChordWindow fam z lam θ) :
+    (hw : ∀ lam θ, WindowAt fam x z lam θ) :
     KernelToBox3D.normalFn F S χ ζ xf κ p
-      (fun z' lam θ => fam.BF F (LocalInjectivity3D.conjDown SC F f) z' lam θ) z = 0 := by
-  have hb : (fun z' lam θ => fam.BF F (LocalInjectivity3D.conjDown SC F f) z' lam θ) z =
+      (fun z' lam θ => BFw fam x F (LocalInjectivity3D.conjDown SC F f) z' lam θ) z = 0 := by
+  have hb : (fun z' lam θ => BFw fam x F (LocalInjectivity3D.conjDown SC F f) z' lam θ) z =
       (fun _ _ _ => (0 : ℂ)) z := by
     funext lam θ
-    exact nullG_BF_conjDown hf hg F (hw lam θ)
+    exact nullG_BFw_conjDown hf hg hΦ hx F (hw lam θ)
   simp only [KernelToBox3D.normalFn, KernelToBox3D.normalFnW] at *
   simp only [hb]
   simp
 
-/-- **A10, a.e.**: on a set `A` of base points whose launches are all chord windows, `N` of
-`B_F (e^{-F/x} f)` vanishes a.e. on `A`, for any measure. -/
+/-- **A10, a.e.** (re-ruled): `N` of `B_F^w (e^{-F/x} f)` vanishes a.e. on the set `A` of base
+points whose launches carry the window inputs, for any measure. No chord-window hypothesis. -/
 theorem nullG_normalFn_ae {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
     {f : E3 → Sym6} (hf : ShellGlobalChart3D.NullG R G f)
-    {fam : ScatTensorDefs3D.CurveFamily SC} (hg : fam.IsGeodesic)
+    {fam : ScatTensorDefs3D.CurveFamily SC} (hg : fam.IsGeodesic) (hΦ : Continuous (famΦ fam))
+    {x : ℝ} (hx : 0 < x)
     (F S : ℝ) (χ ζ : ℝ → ℝ) (xf : E3 → ℝ) (κ : E3 → ℝ → ℝ) (p : E3 → ℝ → ℝ → V)
-    (μ : Measure E3) {A : Set E3} (hA : ∀ z ∈ A, ∀ lam θ, ChordWindow fam z lam θ) :
+    (μ : Measure E3) {A : Set E3} (hA : ∀ z ∈ A, ∀ lam θ, WindowAt fam x z lam θ) :
     ∀ᵐ z ∂μ, z ∈ A → KernelToBox3D.normalFn F S χ ζ xf κ p
-      (fun z' lam θ => fam.BF F (LocalInjectivity3D.conjDown SC F f) z' lam θ) z = 0 :=
-  Filter.Eventually.of_forall fun z hz => nullG_normalFn_zero hf hg F S χ ζ xf κ p (hA z hz)
+      (fun z' lam θ => BFw fam x F (LocalInjectivity3D.conjDown SC F f) z' lam θ) z = 0 :=
+  Filter.Eventually.of_forall fun z hz =>
+    nullG_normalFn_zero hf hg hΦ hx F S χ ζ xf κ p (hA z hz)
 
 end A10
 
