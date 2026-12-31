@@ -29,11 +29,12 @@ REVIEW_1680 B3).
   and smallness condition, for `v₀ = lim v n` in `L²(A)` and `g = lim dsF (v n)` in `L²(S₂)`,
   `v n` `C¹` and zero on `S₂ \ A`. It is used on the outer collar of `LevelSetCollarInBox3D`.
 
-Left to the application (5c): that its field is such a limit (the approximating sequence, with
-convergence of the full gradient in `L¹_loc` for C1), and measurability of `wdsF v₀ Dv₀` (a
-hypothesis of `closure_weak`). The weighted `L²(μ_r)` of C2 and the Lebesgue `L¹_loc` of C1 are
-separate hypotheses: on a compact subset of the region the density of `μ_r` is bounded below, so the
-first implies the second, but that comparison is not proved here.
+* `aestronglyMeasurable_wdsF`: `wdsF v₀ Dv₀` is measurable on the region for measurable `v₀, Dv₀`.
+* `exists_lintegral_le_measureF`, `L1locTendsto_of_measureF`: on a compact subset of the region the
+  density of `μ_r` is bounded below, so C2's `L²(S₂, μ_r)` convergence gives C1's `L¹_loc`.
+
+Left to the application (5c): that its field is such a limit, i.e. the approximating sequence,
+with convergence of the full gradient in `L¹_loc` for C1 (from Korn, or from the density step).
 
 No mathematical novelty is claimed. The method follows P. Stefanov, G. Uhlmann, A. Vasy
 (J. Anal. Math. 136 (2018), arXiv:1410.5145) and G. Uhlmann, A. Vasy (Invent. Math. 205 (2016)).
@@ -374,6 +375,66 @@ theorem L1locTendsto_dsF {U : Set E3} (hU : U ⊆ ch.region) (F : ℝ) {v : ℕ 
     simpa using ENNReal.Tendsto.const_mul h (Or.inr ENNReal.ofReal_ne_top)
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ => bot_le) hb
 
+/-- **`wdsF` of a measurable field is measurable** on the region (its coefficients are continuous
+there). -/
+theorem aestronglyMeasurable_wdsF (F : ℝ) {v₀ : E3 → Vec3C} {Dv₀ : Fin 3 → E3 → E3 →L[ℝ] ℂ}
+    (hv : AEStronglyMeasurable v₀ volume) (hD : ∀ j, AEStronglyMeasurable (Dv₀ j) volume) :
+    AEStronglyMeasurable (wdsF ch F v₀ Dv₀) (volume.restrict ch.region) := by
+  set μ := volume.restrict ch.region
+  have hr := ch.isOpen_region.measurableSet
+  have hex : AEStronglyMeasurable (ex ch F) μ :=
+    (contDiffOn_ex F).continuousOn.aestronglyMeasurable hr
+  have hdex : AEStronglyMeasurable (fun z => fderiv ℝ (ex ch F) z) μ :=
+    ((contDiffOn_ex F).continuousOn_fderiv_of_isOpen ch.isOpen_region
+      (by norm_num)).aestronglyMeasurable hr
+  have hem : AEStronglyMeasurable (fun z => rexp (-F / ch.x z)) μ :=
+    (Real.continuous_exp.comp_continuousOn
+      (ch.contDiffOn_div_x (-F)).continuousOn).aestronglyMeasurable hr
+  have hfr : ∀ i, AEStronglyMeasurable (fun z => ch.frame z i) μ := fun i =>
+    (ch.contDiff_frame i).continuous.aestronglyMeasurable
+  have hΓ : ∀ k i j, AEStronglyMeasurable (fun z => (ch.Γs z k i j : ℂ)) μ := fun k i j =>
+    (Complex.continuous_ofReal.comp ((((ch.contDiff_Γ k i j).continuous).add
+      ((ch.contDiff_Γ k j i).continuous)).div_const 2)).aestronglyMeasurable
+  have hvj : ∀ j, AEStronglyMeasurable (fun z => v₀ z j) μ := fun j =>
+    ((EuclideanSpace.proj (𝕜 := ℂ) j).continuous.comp_aestronglyMeasurable hv).restrict
+  have happ : ∀ {A : E3 → E3 →L[ℝ] ℂ} {b : E3 → E3}, AEStronglyMeasurable A μ →
+      AEStronglyMeasurable b μ → AEStronglyMeasurable (fun z => A z (b z)) μ := fun hA hb =>
+    (ContinuousLinearMap.apply ℝ ℂ).aestronglyMeasurable_comp₂ (E := E3) hb hA
+  have happR : ∀ {A : E3 → E3 →L[ℝ] ℝ} {b : E3 → E3}, AEStronglyMeasurable A μ →
+      AEStronglyMeasurable b μ → AEStronglyMeasurable (fun z => A z (b z)) μ := fun hA hb =>
+    (ContinuousLinearMap.apply ℝ ℝ).aestronglyMeasurable_comp₂ (E := E3) hb hA
+  have hcg : ∀ i j, AEStronglyMeasurable
+      (fun z => conjGrad ch F v₀ Dv₀ j z (ch.frame z i)) μ := fun i j => by
+    have e : (fun z => conjGrad ch F v₀ Dv₀ j z (ch.frame z i)) = fun z =>
+        ((ex ch F z : ℂ) * Dv₀ j z (ch.frame z i) +
+          (fderiv ℝ (ex ch F) z (ch.frame z i) : ℂ) * v₀ z j) := funext fun z => by
+      simp [conjGrad, Complex.real_smul]
+    rw [e]
+    exact ((Complex.continuous_ofReal.comp_aestronglyMeasurable hex).mul
+      (happ (hD j).restrict (hfr i))).add
+      ((Complex.continuous_ofReal.comp_aestronglyMeasurable (happR hdex (hfr i))).mul (hvj j))
+  have hw : ∀ i j, AEStronglyMeasurable (fun z => wdsym ch F v₀ Dv₀ z i j) μ := fun i j => by
+    have hk : ∀ k, AEStronglyMeasurable (fun z => (ch.Γs z k i j : ℂ) * (ex ch F z • v₀ z k)) μ :=
+      fun k => by
+      have e : (fun z => (ch.Γs z k i j : ℂ) * (ex ch F z • v₀ z k)) =
+          fun z => (ch.Γs z k i j : ℂ) * ((ex ch F z : ℂ) * v₀ z k) :=
+        funext fun z => by rw [Complex.real_smul]
+      rw [e]
+      exact (hΓ k i j).mul ((Complex.continuous_ofReal.comp_aestronglyMeasurable hex).mul (hvj k))
+    simp only [wdsym]
+    exact ((continuous_id.div_const (2 : ℂ)).comp_aestronglyMeasurable
+      ((hcg i j).add (hcg j i))).sub (Finset.aestronglyMeasurable_fun_sum _ fun k _ => hk k)
+  have hT : AEStronglyMeasurable (fun z => toSym6 (wdsym ch F v₀ Dv₀ z)) μ := by
+    have e : (fun z => toSym6 (wdsym ch F v₀ Dv₀ z)) = fun z => ∑ k : Fin 6,
+        ((symCoef k : ℂ) * wdsym ch F v₀ Dv₀ z (symIdx k).1 (symIdx k).2) •
+          (PiLp.single 2 k (1 : ℂ) : Sym6) := funext fun z => by
+      ext l
+      simp [toSym6, Pi.single_apply]
+    rw [e]
+    exact Finset.aestronglyMeasurable_fun_sum _ fun k _ =>
+      (aestronglyMeasurable_const.mul (hw _ _)).smul aestronglyMeasurable_const
+  exact (Complex.continuous_ofReal.comp_aestronglyMeasurable hem).smul hT
+
 /-! ### The closure: weak gradient and `wdsF = lim dsF` (REVIEW_1691 C1) -/
 
 theorem L1locTendsto_coord {U : Set E3} {v : ℕ → E3 → Vec3C} {v₀ : E3 → Vec3C}
@@ -393,7 +454,6 @@ theorem closure_weak {U : Set E3} (hU : IsOpen U) (hUr : U ⊆ ch.region) (F : �
     {Dv₀ : Fin 3 → E3 → E3 →L[ℝ] ℂ} (hv₀ : ∀ j, LocallyIntegrableOn (fun z => v₀ z j) U)
     (hDv₀ : ∀ j, LocallyIntegrableOn (Dv₀ j) U) (hv₀m : AEStronglyMeasurable v₀ volume)
     (hDv₀m : ∀ j, AEStronglyMeasurable (Dv₀ j) volume)
-    (hwm : AEStronglyMeasurable (wdsF ch F v₀ Dv₀) volume)
     (htv : L1locTendsto v v₀ U)
     (htD : ∀ j, L1locTendsto (fun n z => fderiv ℝ (fun y => v n y j) z) (Dv₀ j) U) :
     (∀ j, HasWeakGradOn (fun z => v₀ z j) (Dv₀ j) U) ∧
@@ -414,7 +474,8 @@ theorem closure_weak {U : Set E3} (hU : IsOpen U) (hUr : U ⊆ ch.region) (F : �
     exact ae_eq_of_L1locTendsto hw htg hKU hK
       (fun n => ((continuousOn_dsF (ch := ch) F (hv n)).mono
         (hKU.trans hUr)).aestronglyMeasurable hK.isClosed.measurableSet)
-      hwm.restrict hgm.restrict
+      ((aestronglyMeasurable_wdsF F hv₀m hDv₀m).mono_measure
+        (Measure.restrict_mono (hKU.trans hUr) le_rfl)) hgm.restrict
 
 /-! ### The collar Poincaré estimate for limits of `C¹` fields (REVIEW_1691 C2, REVIEW_1680 B3) -/
 
@@ -525,6 +586,70 @@ theorem collar_poincare_closure (G : CollarGeom ch r) {F : ℝ} (hF : 0 < F)
   have hsq := ENNReal.rpow_le_rpow hfinal (by norm_num : (0 : ℝ) ≤ 2)
   rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), hhalf, hhalf, hhalf] at hsq
   simpa [R] using hsq
+
+/-! ### From the weighted `L²(μ_r)` of C2 to the `L¹_loc` of C1 -/
+
+theorem continuousOn_weight (r : ℝ) : ContinuousOn (ch.weight r) ch.region :=
+  ch.contDiffOn_x.continuousOn.rpow_const fun z hz => Or.inl (ch.x_pos z hz).ne'
+
+/-- **`L¹` on a compact set of the region is controlled by `L²(μ_r)`**: the density of `μ_r` is
+bounded below there, so `∫_K f ≤ c (∫_K f² dμ_r)^{1/2}` with `c < ∞`. -/
+theorem exists_lintegral_le_measureF {K : Set E3} (hK : IsCompact K) (hKr : K ⊆ ch.region)
+    (r : ℝ) : ∃ c : ℝ≥0∞, c ≠ ∞ ∧ ∀ f : E3 → ℝ≥0∞, AEMeasurable f (volume.restrict K) →
+      ∫⁻ z in K, f z ≤ c * (∫⁻ z in K, f z ^ 2 ∂ch.measureF r) ^ (1 / 2 : ℝ) := by
+  rcases K.eq_empty_or_nonempty with hKe | hKn
+  · exact ⟨0, ENNReal.zero_ne_top, fun f _ => by simp [hKe]⟩
+  obtain ⟨z₀, hz₀, hmin⟩ := hK.exists_isMinOn hKn ((continuousOn_weight (ch := ch) r).mono hKr)
+  set m := ch.weight r z₀
+  have hm : 0 < m := ch.weight_pos r (hKr hz₀)
+  have hKm := hK.isClosed.measurableSet
+  refine ⟨ENNReal.ofReal m⁻¹ ^ (1 / 2 : ℝ) * volume K ^ (1 / 2 : ℝ),
+    ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (by norm_num) ENNReal.ofReal_ne_top)
+      (ENNReal.rpow_ne_top_of_nonneg (by norm_num) hK.measure_lt_top.ne), fun f hf => ?_⟩
+  -- Cauchy-Schwarz against `1` on `K`
+  have hcs := ENNReal.lintegral_mul_le_Lp_mul_Lq (volume.restrict K) Real.HolderConjugate.two_two
+    hf aemeasurable_const (g := fun _ => 1)
+  simp only [Pi.mul_apply, mul_one, ENNReal.one_rpow, lintegral_const, Measure.restrict_apply_univ,
+    one_mul] at hcs
+  -- the weight is at least `m` on `K`
+  have hdens : ∀ z ∈ K, ENNReal.ofReal m ≤ (ch.dens r z : ℝ≥0∞) := fun z hz => by
+    simp only [ScatChart.dens, indicator_of_mem (hKr hz)]
+    rw [ENNReal.ofReal, ENNReal.coe_le_coe]
+    exact Real.toNNReal_le_toNNReal (hmin hz)
+  have hw : ∫⁻ z in K, f z ^ (2 : ℝ) ≤ ENNReal.ofReal m⁻¹ * ∫⁻ z in K, f z ^ 2 ∂ch.measureF r := by
+    rw [ScatChart.measureF, restrict_withDensity hKm, lintegral_withDensity_eq_lintegral_mul₀'
+      (ch.measurable_dens r).coe_nnreal_ennreal.aemeasurable
+      ((hf.pow_const 2).mono_ac (withDensity_absolutelyContinuous _ _)),
+      ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    refine setLIntegral_mono' hKm fun z hz => ?_
+    rw [ENNReal.rpow_two, Pi.mul_apply, ← mul_assoc]
+    refine le_mul_of_one_le_left bot_le ?_
+    calc (1 : ℝ≥0∞) = ENNReal.ofReal m⁻¹ * ENNReal.ofReal m := by
+          rw [← ENNReal.ofReal_mul (by positivity), inv_mul_cancel₀ hm.ne', ENNReal.ofReal_one]
+      _ ≤ _ := by gcongr; exact hdens z hz
+  calc ∫⁻ z in K, f z ≤ (∫⁻ z in K, f z ^ (2 : ℝ)) ^ (1 / 2 : ℝ) * volume K ^ (1 / 2 : ℝ) := hcs
+    _ ≤ (ENNReal.ofReal m⁻¹ * ∫⁻ z in K, f z ^ 2 ∂ch.measureF r) ^ (1 / 2 : ℝ) *
+        volume K ^ (1 / 2 : ℝ) := by gcongr
+    _ = _ := by rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num)]; ring
+
+/-- **C2's convergence gives C1's.** Convergence in `L²(S₂, μ_r)` gives `L¹_loc(U)` convergence
+for every open `U ⊆ S₂ ∩ region` (for the Lebesgue measure). -/
+theorem L1locTendsto_of_measureF {V : Type*} [NormedAddCommGroup V] {r : ℝ} {S U : Set E3}
+    (hUS : U ⊆ S) (hUr : U ⊆ ch.region) {f : ℕ → E3 → V} {f₀ : E3 → V}
+    (hf : ∀ n, AEStronglyMeasurable (f n) volume) (hf₀ : AEStronglyMeasurable f₀ volume)
+    (ht : Tendsto (fun n => ∫⁻ z in S, ‖f n z - f₀ z‖ₑ ^ 2 ∂ch.measureF r) atTop (𝓝 0)) :
+    L1locTendsto f f₀ U := fun K hKU hK => by
+  obtain ⟨c, hc, hle⟩ := exists_lintegral_le_measureF hK (hKU.trans hUr) r
+  have hK' : Tendsto (fun n => ∫⁻ z in K, ‖f n z - f₀ z‖ₑ ^ 2 ∂ch.measureF r) atTop (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ht (fun _ => bot_le)
+      fun n => lintegral_mono_set (hKU.trans hUS)
+  have hr := (ENNReal.continuous_rpow_const (y := (1 / 2 : ℝ))).tendsto 0 |>.comp hK'
+  rw [ENNReal.zero_rpow_of_pos (by norm_num)] at hr
+  have hb := ENNReal.Tendsto.const_mul hr (Or.inr hc)
+  rw [mul_zero] at hb
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hb (fun _ => bot_le)
+    fun n => hle _ (((hf n).sub hf₀).restrict.eNorm)
+
 
 end Chart
 

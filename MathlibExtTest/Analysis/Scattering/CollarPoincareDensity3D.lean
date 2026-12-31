@@ -111,6 +111,34 @@ info: 'MathlibExt.Analysis.Scattering.CollarPoincareDensity3D.collar_poincare_cl
 #guard_msgs (whitespace := lax) in
 #print axioms collar_poincare_closure
 
+/--
+info: 'MathlibExt.Analysis.Scattering.CollarPoincareDensity3D.continuousOn_weight'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms continuousOn_weight
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CollarPoincareDensity3D.exists_lintegral_le_measureF'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_lintegral_le_measureF
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CollarPoincareDensity3D.L1locTendsto_of_measureF'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms L1locTendsto_of_measureF
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CollarPoincareDensity3D.aestronglyMeasurable_wdsF'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms aestronglyMeasurable_wdsF
+
 /-- Interface check: the zero sequence meets every hypothesis of `closure_weak`. -/
 example (ch : ScatChart) (F : ℝ) :
     (∀ _j : Fin 3, MathlibExt.Analysis.Scattering.KillingWeakRegularity3D.HasWeakGradOn
@@ -131,7 +159,6 @@ example (ch : ScatChart) (F : ℝ) :
     (fun _ => contDiff_const) (v₀ := fun _ => 0) (Dv₀ := fun _ _ => 0)
     (fun _ => continuous_const.locallyIntegrable.locallyIntegrableOn _)
     (fun _ => continuous_const.locallyIntegrable.locallyIntegrableOn _)
-    aestronglyMeasurable_const (fun _ => aestronglyMeasurable_const)
-    (by rw [hw]; exact aestronglyMeasurable_const) (h0 _ _ _ rfl)
+    aestronglyMeasurable_const (fun _ => aestronglyMeasurable_const) (h0 _ _ _ rfl)
     (fun j => h0 _ _ _ (by funext n z; simp))
   simpa using hc.1
