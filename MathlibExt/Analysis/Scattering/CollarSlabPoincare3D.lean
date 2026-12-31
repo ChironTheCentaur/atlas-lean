@@ -646,4 +646,105 @@ theorem scat_poincare_w_graph (hx : Measurable ch.x) {r G D F : ℝ} (h : Aligne
     div_pow] at hsq
   convert hsq using 3; norm_num
 
+/-! ## The slab `{x > η}` -/
+
+/-- The slab weights `θ_k = σ(k (x - η))` (`σ = Real.smoothTransition`): `0` on `{x ≤ η}`, `1` on
+`{x ≥ η + 1/k}`. -/
+def slabW (ch : ScatChart) (η k : ℝ) (z : E3) : ℝ := Real.smoothTransition (k * (ch.x z - η))
+
+lemma fderiv_slabW (η k : ℝ) {z : E3} (hz : z ∈ ch.region) (u : E3) :
+    fderiv ℝ (slabW ch η k) z u =
+      deriv Real.smoothTransition (k * (ch.x z - η)) * (k * fderiv ℝ ch.x z u) := by
+  have hxd : DifferentiableAt ℝ ch.x z :=
+    (ch.contDiffOn_x.differentiableOn (by norm_num) z hz).differentiableAt
+      (ch.isOpen_region.mem_nhds hz)
+  have hg : HasFDerivAt (fun z => k * (ch.x z - η)) (k • fderiv ℝ ch.x z) z :=
+    (hxd.hasFDerivAt.sub_const η).const_mul k
+  have hσ : HasDerivAt Real.smoothTransition (deriv Real.smoothTransition (k * (ch.x z - η)))
+      (k * (ch.x z - η)) :=
+    ((Real.smoothTransition.contDiff (n := 1)).differentiable one_ne_zero _).hasDerivAt
+  have := hσ.comp_hasFDerivAt z hg
+  rw [show slabW ch η k = Real.smoothTransition ∘ fun z => k * (ch.x z - η) from rfl,
+    this.fderiv]
+  simp [smul_eq_mul]
+
+lemma slabWeight_slabW {r G D : ℝ} (h : Aligned ch r G D) (η : ℝ) {k : ℝ} (hk : 0 < k) :
+    SlabWeight ch (slabW ch η k) where
+  contDiffOn := (Real.smoothTransition.contDiff (n := 1)).comp_contDiffOn
+    (contDiffOn_const.mul ((ch.contDiffOn_x.of_le (by norm_num)).sub contDiffOn_const))
+  nonneg z := Real.smoothTransition.nonneg _
+  le_one z := Real.smoothTransition.le_one _
+  frame0 z hz := by
+    rw [fderiv_slabW η k hz, h.frame_x_zero z hz]
+    exact mul_nonneg (Real.smoothTransition.monotone.deriv_nonneg)
+      (mul_nonneg hk.le (sq_nonneg _))
+  framei z hz i hi := by
+    rw [fderiv_slabW η k hz, h.frame_x_ne z hz i hi]; ring
+
+lemma measurable_slabW (hx : Measurable ch.x) (η k : ℝ) : Measurable (slabW ch η k) :=
+  Real.smoothTransition.continuous.measurable.comp
+    (measurable_const.mul (hx.sub measurable_const))
+
+/-- **The slab Poincaré estimate for graph limits.** On an aligned chart with `8 D ≤ F` and
+`348 G² ≤ F²`, if test fields `w n → v` and `dsF (w n) → q` in `L²(μ_r)`, then
+`∫_{x > η} ‖v‖² ≤ (100 / F²) ∫_{x > η} ‖q‖²` for every `η`. -/
+theorem slab_poincare_graph (hx : Measurable ch.x) {r G D F : ℝ} (h : Aligned ch r G D)
+    (hF : 0 < F) (hFD : 8 * D ≤ F) (hFG : 348 * G ^ 2 ≤ F ^ 2) (η : ℝ)
+    {w : ℕ → E3 → Vec3C} {v : E3 → Vec3C} {q : E3 → Sym6} (hw : ∀ n, ch.IsTestField (w n))
+    (hwv : Tendsto (fun n => eLpNorm (w n - v) 2 (ch.measureF r)) atTop (𝓝 0))
+    (hwq : Tendsto (fun n => eLpNorm (ch.dsF F (w n) - q) 2 (ch.measureF r)) atTop (𝓝 0)) :
+    ∫⁻ z in {z | η < ch.x z}, ‖v z‖ₑ ^ 2 ∂ch.measureF r ≤
+      ENNReal.ofReal (100 / F ^ 2) * ∫⁻ z in {z | η < ch.x z}, ‖q z‖ₑ ^ 2 ∂ch.measureF r := by
+  set μ := ch.measureF r
+  set S := {z | η < ch.x z}
+  have hS : MeasurableSet S := measurableSet_lt measurable_const hx
+  have hwm : ∀ n, AEStronglyMeasurable (w n) μ := fun n =>
+    (test_contDiff_one (hw n)).continuous.aestronglyMeasurable
+  have hvm : AEStronglyMeasurable v μ := CollarDecayDsF3D.aestronglyMeasurable_of_tendsto hwm hwv
+  set θ : ℕ → E3 → ℝ := fun n => slabW ch η ((n : ℝ) + 1)
+  have hk : ∀ n : ℕ, (0 : ℝ) < (n : ℝ) + 1 := fun n => by positivity
+  have hθ0 : ∀ n z, z ∉ S → θ n z = 0 := fun n z hz => by
+    simp only [S, mem_ofPred_eq, not_lt] at hz
+    exact Real.smoothTransition.zero_of_nonpos
+      (mul_nonpos_of_nonneg_of_nonpos (hk n).le (by linarith))
+  have hb : ∀ n, ∫⁻ z, ENNReal.ofReal (θ n z) * ‖v z‖ₑ ^ 2 ∂μ ≤
+      ENNReal.ofReal (100 / F ^ 2) * ∫⁻ z in S, ‖q z‖ₑ ^ 2 ∂μ := by
+    intro n
+    refine (scat_poincare_w_graph hx h (slabWeight_slabW h η (hk n)) (measurable_slabW hx η _)
+      hF hFD hFG hw hwv hwq).trans (mul_le_mul_right ?_ _)
+    rw [← lintegral_indicator hS]
+    refine lintegral_mono fun z => ?_
+    by_cases hz : z ∈ S
+    · rw [indicator_of_mem hz]
+      calc ENNReal.ofReal (θ n z) * ‖q z‖ₑ ^ 2 ≤ 1 * ‖q z‖ₑ ^ 2 := by
+            gcongr; exact ENNReal.ofReal_le_one.2 (Real.smoothTransition.le_one _)
+        _ = _ := one_mul _
+    · have h0 : θ n z = 0 := hθ0 n z hz
+      simp only [θ] at h0
+      simp [h0]
+  have hlim : ∀ z, Tendsto (fun n => ENNReal.ofReal (θ n z) * ‖v z‖ₑ ^ 2) atTop
+      (𝓝 (S.indicator (fun z => ‖v z‖ₑ ^ 2) z)) := by
+    intro z
+    by_cases hz : z ∈ S
+    · rw [indicator_of_mem hz]
+      have ht : 0 < ch.x z - η := by simp only [S, mem_ofPred_eq] at hz; linarith
+      obtain ⟨N, hN⟩ := exists_nat_ge (1 / (ch.x z - η))
+      refine tendsto_const_nhds.congr' (eventually_atTop.2 ⟨N, fun n hn => ?_⟩)
+      have h1 : 1 ≤ ((n : ℝ) + 1) * (ch.x z - η) := by
+        have : (N : ℝ) ≤ n := by exact_mod_cast hn
+        rw [div_le_iff₀ ht] at hN
+        nlinarith
+      simp only [θ, slabW, Real.smoothTransition.one_of_one_le h1, ENNReal.ofReal_one, one_mul]
+    · rw [indicator_of_notMem hz]
+      simp [hθ0 _ z hz]
+  have hmeas : ∀ n, AEMeasurable (fun z => ENNReal.ofReal (θ n z) * ‖v z‖ₑ ^ 2) μ := fun n =>
+    (measurable_slabW hx η _).ennreal_ofReal.aemeasurable.mul (hvm.eNorm.pow_const 2)
+  calc ∫⁻ z in S, ‖v z‖ₑ ^ 2 ∂μ = ∫⁻ z, S.indicator (fun z => ‖v z‖ₑ ^ 2) z ∂μ :=
+        (lintegral_indicator hS _).symm
+    _ = ∫⁻ z, liminf (fun n => ENNReal.ofReal (θ n z) * ‖v z‖ₑ ^ 2) atTop ∂μ :=
+        lintegral_congr fun z => ((hlim z).liminf_eq).symm
+    _ ≤ liminf (fun n => ∫⁻ z, ENNReal.ofReal (θ n z) * ‖v z‖ₑ ^ 2 ∂μ) atTop :=
+        lintegral_liminf_le' hmeas
+    _ ≤ _ := liminf_le_of_frequently_le' (Frequently.of_forall hb)
+
 end MathlibExt.Analysis.Scattering.CollarSlabPoincare3D
