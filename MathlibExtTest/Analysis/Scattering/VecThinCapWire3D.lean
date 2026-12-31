@@ -28,3 +28,11 @@ info: 'MathlibExt.Analysis.Scattering.VecThinCapWire3D.normL_bound' depends on a
 -/
 #guard_msgs in
 #print axioms normL_bound
+
+/--
+info: 'MathlibExt.Analysis.Scattering.VecThinCapWire3D.curvedVectorRigidity' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms curvedVectorRigidity

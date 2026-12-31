@@ -30,31 +30,33 @@ example : ∀ χ S, SlopeCut χ S → ∃ B, ∀ h x w,
   obtain ⟨B, hB⟩ := normL_bounded_refl
   exact fun χ S hχ => ⟨B, hB χ S hχ⟩
 
-set_option linter.unusedVariables false in
 /-- Negative control: without `hU` the statement does not elaborate. -/
-example {G g : Form3D} {DΦ₂ : Weight} {c : ChordMaps} {e : OpenPartialHomeomorph E3 E3}
-    {x₁ : E3} {ρ₁ cg : ℝ} (hes : ContinuousOn e.symm (closedBall x₁ ρ₁))
-    (hdes : ContinuousOn (fderiv ℝ e.symm) (closedBall x₁ ρ₁)) (hcg : 0 < cg)
-    (hgl : ∀ x ∈ closedBall x₁ ρ₁, ∀ w : E3, cg * ‖w‖ ^ 2 ≤ g x w w) (hG : Continuous G)
-    (hD : ContinuousOn (fun p : E3 × E3 => DΦ₂ p (c.exitT p.1 p.2))
-      ((e.symm '' closedBall x₁ ρ₁) ×ˢ Set.univ)) : True := by
+example : True := by
   fail_if_success
-    have : ∃ B, ∀ χ S, SlopeCut χ S → ∀ h x w, ‖normL G DΦ₂ c e g χ x₁ ρ₁ h x w‖ ≤ B :=
-      normL_bounded hes hdes hcg hgl hG hD
+    have : ∀ {G g : Form3D} {DΦ₂ : Weight} {c : ChordMaps} {e : OpenPartialHomeomorph E3 E3}
+        {x₁ : E3} {ρ₁ cg : ℝ}, ContinuousOn e.symm (closedBall x₁ ρ₁) →
+        ContinuousOn (fderiv ℝ e.symm) (closedBall x₁ ρ₁) → 0 < cg →
+        (∀ x ∈ closedBall x₁ ρ₁, ∀ w : E3, cg * ‖w‖ ^ 2 ≤ g x w w) → Continuous G →
+        ContinuousOn (fun p : E3 × E3 => DΦ₂ p (c.exitT p.1 p.2))
+          ((e.symm '' closedBall x₁ ρ₁) ×ˢ Set.univ) →
+        ∃ B, ∀ χ S, SlopeCut χ S → ∀ h x w, ‖normL G DΦ₂ c e g χ x₁ ρ₁ h x w‖ ≤ B :=
+      fun hes hdes hcg hgl hG hD => normL_bounded hes hdes hcg hgl hG hD
   trivial
 
-set_option linter.unusedVariables false in
-/-- Negative control: without coercivity the statement does not elaborate. -/
-example {G g : Form3D} {DΦ₂ : Weight} {c : ChordMaps} {e : OpenPartialHomeomorph E3 E3}
-    {x₁ : E3} {ρ₁ cg : ℝ} (hes : ContinuousOn e.symm (closedBall x₁ ρ₁))
-    (hdes : ContinuousOn (fderiv ℝ e.symm) (closedBall x₁ ρ₁)) (hcg : 0 < cg)
-    (hG : Continuous G) (hD : ContinuousOn (fun p : E3 × E3 => DΦ₂ p (c.exitT p.1 p.2))
-      ((e.symm '' closedBall x₁ ρ₁) ×ˢ Set.univ))
-    (hU : ∀ p ∈ (e.symm '' closedBall x₁ ρ₁) ×ˢ (Set.univ : Set E3),
-      IsUnit (DΦ₂ p (c.exitT p.1 p.2))) : True := by
+/-- Negative control: without coercivity (here a bogus `le_rfl`) the statement does not
+elaborate. -/
+example : True := by
   fail_if_success
-    have : ∃ B, ∀ χ S, SlopeCut χ S → ∀ h x w, ‖normL G DΦ₂ c e g χ x₁ ρ₁ h x w‖ ≤ B :=
-      normL_bounded (cg := cg) hes hdes hcg (fun _ _ _ => le_rfl) hG hD hU
+    have : ∀ {G g : Form3D} {DΦ₂ : Weight} {c : ChordMaps} {e : OpenPartialHomeomorph E3 E3}
+        {x₁ : E3} {ρ₁ cg : ℝ}, ContinuousOn e.symm (closedBall x₁ ρ₁) →
+        ContinuousOn (fderiv ℝ e.symm) (closedBall x₁ ρ₁) → 0 < cg → Continuous G →
+        ContinuousOn (fun p : E3 × E3 => DΦ₂ p (c.exitT p.1 p.2))
+          ((e.symm '' closedBall x₁ ρ₁) ×ˢ Set.univ) →
+        (∀ p ∈ (e.symm '' closedBall x₁ ρ₁) ×ˢ (Set.univ : Set E3),
+          IsUnit (DΦ₂ p (c.exitT p.1 p.2))) →
+        ∃ B, ∀ χ S, SlopeCut χ S → ∀ h x w, ‖normL G DΦ₂ c e g χ x₁ ρ₁ h x w‖ ≤ B :=
+      fun {_ _ _ _ _ _ _ cg} hes hdes hcg hG hD hU =>
+        normL_bounded (cg := cg) hes hdes hcg (fun _ _ _ => le_rfl) hG hD hU
   trivial
 
 /--
