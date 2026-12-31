@@ -58,10 +58,11 @@ this by integration along rays from the outer face.
 
 * The estimate in the normal gauge, `TensorLensCapCoercivityOn (IsNormalGauge x₀ d)`, is NOT proved
   for any cap. `eq_zero_of_symGrad_normal` only shows that the obstruction above is absent.
-* With this `H¹` test norm the estimate in the normal gauge is FALSE as well, by a computation on
-  paper that is not in Lean: `F_n = χ cos(nφ) e_φ ⊗ e_φ`, with `φ` the angle about the axis through
-  `x₀`, is symmetric and in the normal gauge, its form is `O(n⁻⁵)` at fixed `h`, and the left side
-  with the test field `F_n / n` is at least `c n⁻²`. Do not build on it with this test norm.
+* With this `H¹` test norm the estimate in the normal gauge is expected to fail as well (a paper
+  computation that is not in Lean and not reviewed): `F_n = χ cos(nφ) e_φ ⊗ e_φ`, with `φ` the
+  angle about the axis through `x₀`, is symmetric and in the normal gauge; if its form is `O(n⁻⁵)`
+  at fixed `h`, the left side with the test field `F_n / n`, at least `c n⁻²`, contradicts it.
+  Check this before building on the normal gauge with this test norm.
 * Only the Euclidean metric is treated in the refutation and in the normal gauge.
 * Nothing here says that the X-ray transform fails to be injective up to potentials. The field is a
   potential; the claim is that it is not removed by the solenoidal gauge of the cap.
