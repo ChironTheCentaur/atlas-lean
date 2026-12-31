@@ -53,7 +53,7 @@ non-radial 3D outer caps:
 
 4. **Section 4 — Packaging of the `NC-8` Layer-Stripping Closure Lemma & Concrete Non-Radial
    Curved Stationary-Phase Witness:**
-   - `suv_curved_coercive_global_outer_shell_rigidity_3D` packages `NC-8`'s closure lemma
+   - `outer_shell_layer_stripping_of_coercive_caps_3D` packages `NC-8`'s closure lemma
      `suv_local_to_global_outer_shell_layer_stripping_3D` with `large_lambda_coercive_injectivity`.
      Its quantities `E`, `Q₀`, `R` are free real numbers, not yet connected to `g₀`, `g₁` or to
      boundary distance data, so its hypothesis is equivalent to the local cap hypothesis of the
@@ -1488,13 +1488,12 @@ the boundary distance data; taking `E = Q₀ = R = 0` shows the hypothesis `hcoe
 equivalent to the closure lemma's local cap hypothesis, so this restates that lemma.
 
 In detail: given two continuous 3D metrics `g₀, g₁` on `outerShell3D r₀ R` agreeing on `S²_R`,
-if at every
-peeling level `R₁ ∈ (r₀, R]` where `g₁ = g₀` on `outerShell3D R₁ R`, the residual difference on a
-thin cap `outerShell3D (max r₀ (R₁ - ε)) R₁` carries a non-positive curved conjugated normal
-quadratic form `Q₀ + R ≤ 0` with symbol coercivity `c₀ * E ≤ Q₀`, curved remainder
-`|R| ≤ (C_rem / √lam + C_ε * ε) * E` at thresholds `C_ε * ε ≤ c₀ / 4` and `(4 C_rem / c₀)² ≤ lam`,
-and faithfulness `E = 0 → g₁ = g₀` on the cap, then `g₁ = g₀` on all of `outerShell3D r₀ R`. -/
-theorem suv_curved_coercive_global_outer_shell_rigidity_3D {r₀ R : ℝ}
+if at every peeling level `R₁ ∈ (r₀, R]` where `g₁ = g₀` on `outerShell3D R₁ R` there are real
+numbers `ε, c₀, C_rem, C_ε, lam, E, Q₀, R` with `0 < ε`, `0 < c₀`, `c₀ * E ≤ Q₀`,
+`|R| ≤ (C_rem / √lam + C_ε * ε) * E`, `C_ε * ε ≤ c₀ / 4`, `(4 C_rem / c₀)² ≤ lam`, `Q₀ + R ≤ 0`
+and `E = 0 → g₁ = g₀` on the cap `outerShell3D (max r₀ (R₁ - ε)) R₁`, then `g₁ = g₀` on all of
+`outerShell3D r₀ R`. -/
+theorem outer_shell_layer_stripping_of_coercive_caps_3D {r₀ R : ℝ}
     {g₀ g₁ : EuclideanSpace ℝ (Fin 3) →
       EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3) →L[ℝ] ℝ}
     (hr₀ : 0 < r₀) (hr₀R : r₀ ≤ R)

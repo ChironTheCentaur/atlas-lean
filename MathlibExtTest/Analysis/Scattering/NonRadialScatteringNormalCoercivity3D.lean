@@ -44,12 +44,12 @@ info: 'MathlibExt.Analysis.Scattering.NonRadialScatteringNormalCoercivity3D.uv_c
 #print axioms uv_curved_normal_op_sym2_schur_kernel_coercivity_3D
 
 /--
-info: 'MathlibExt.Analysis.Scattering.NonRadialScatteringNormalCoercivity3D.suv_curved_coercive_global_outer_shell_rigidity_3D' depends on axioms: [propext,
+info: 'MathlibExt.Analysis.Scattering.NonRadialScatteringNormalCoercivity3D.outer_shell_layer_stripping_of_coercive_caps_3D' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms suv_curved_coercive_global_outer_shell_rigidity_3D
+#print axioms outer_shell_layer_stripping_of_coercive_caps_3D
 
 /--
 info: 'MathlibExt.Analysis.Scattering.NonRadialScatteringNormalCoercivity3D.nonRadialAnisoCurvedMetric3D_stationary_phase_witness_3D' depends on axioms: [propext,
@@ -65,7 +65,7 @@ example := nonRadialAnisoCurvedMetric3D_stationary_phase_witness_3D
   (ε := (1 / 10 : ℝ)) (by norm_num)
 
 open MathlibExt.Analysis.Scattering.NonConformalMetricFlowShooting3D Real in
-/-- The board's point about `suv_curved_coercive_global_outer_shell_rigidity_3D`, checked: its
+/-- The board's point about `outer_shell_layer_stripping_of_coercive_caps_3D`, checked: its
 hypothesis `hcoer_cap` follows from the bare local cap hypothesis of the closure lemma, with
 `E = Q₀ = R_rem = 0`, `c₀ = lam = 1`, `C_rem = C_ε = 0`. So the coercivity numbers carry no
 information beyond that lemma's hypothesis (the converse direction is the theorem itself). -/
