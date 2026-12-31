@@ -25,6 +25,7 @@ public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cer
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cert2824F
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.Cert2720F
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.CapstoneWired
+import MathlibExt.Geometry.SpherePackingDimensionFour.WeightedFlags.ScalarTree.ScalarTreeAll
 
 /-!
 # Sphere packing in dimension four (Jaswal 2026): the discharged certificate checks
@@ -33,7 +34,7 @@ Source: M. Jaswal, *The sphere packing problem in dimension 4* (2026),
 doi:10.5281/zenodo.25255648; Lean package doi:10.5281/zenodo.25255650, `HYPOTHESES.md`.
 
 `SpherePackingDimensionFourJaswal` states the hypotheses of the package's main theorems as
-`JaswalHypotheses C`: 34 certificate checks and two Tammes values. Twenty-one of the checks are proved
+`JaswalHypotheses C`: 34 certificate checks and two Tammes values. Twenty-two of the checks are proved
 in `MathlibExt`, from the package's own definitions restated token for token, by kernel-checked
 certificates generated from the deposit, and so are both Tammes values (exact Bachoc–Vallentin
 three-point certificates on `S²`):
@@ -57,6 +58,7 @@ three-point certificates on `S²`):
 | `c2724` | `D4Packing.CasePairsData.Cert2724F` | `D4Packing.CasePairs.T2b.cert2724F` |
 | `c2824` | `D4Packing.CasePairsData.Cert2824F` | `D4Packing.CasePairs.T2b.cert2824F` |
 | `c2720` | `D4Packing.CasePairsData.Cert2720F` | `D4Packing.CasePairs.T2a.cert2720F` |
+| `scalar` | `Ineq25Check ∨ D4Packing.Scalar.VPos` | `Or.inr …Scalar.Dep.Root.T0.vPos_scalar` |
 | `ladder21` | `D4Packing.CasePairsData.CertLadder21F` | `…CasePairs.Ladder.Capstone.ladderInputs.ladder21` |
 | `ladder22` | `D4Packing.CasePairsData.CertLadder22F` | `…CasePairs.Ladder.Capstone.ladderInputs.ladder22` |
 | `c22` | `D4Packing.CasePairsData.Cert22F` | `…CasePairs.Ladder.Capstone.ladderInputs.steps22` |
@@ -65,7 +67,7 @@ three-point certificates on `S²`):
 | `tammes8` | `Tammes8` | `MathlibExt.Geometry.BachocVallentin.tammes8` |
 
 This file wires them in: `jaswalHypotheses_iff_open` shows that `JaswalHypotheses C` is exactly
-`JaswalOpen C`, the 13 fields still open (`captureB` and 12 restated checks), and
+`JaswalOpen C`, the 12 fields still open (`captureB` and 11 restated checks), and
 `jaswalCapstone_iff` restates the conditional capstone with `JaswalOpen C` as its hypothesis.
 Nothing here proves an open field.
 -/
@@ -124,6 +126,13 @@ theorem c2824 : D4Packing.CasePairsData.Cert2824F := D4Packing.CasePairs.T2b.cer
 /-- **`HYPOTHESES.md` row `cases.c2720`, discharged.** Proposition 6.1 for the pair (27,20). -/
 theorem c2720 : D4Packing.CasePairsData.Cert2720F := D4Packing.CasePairs.T2a.cert2720F
 
+/-- **`HYPOTHESES.md` row `scalar`, discharged on its second branch.** The inequality `VPos` of
+the package's `Flags/Scalar/Ineq25.lean` (Appendix A.5), from the 215 leaf tests of the
+subdivision tree `tree0` (`vPos_of_tree0`; the generated `ScalarTree` modules, imported
+privately so that importers of this file do not load the leaves). -/
+theorem scalar : D4Packing.Scalar.Ineq25Check ∨ D4Packing.Scalar.VPos :=
+  Or.inr D4Packing.Scalar.Dep.Root.T0.vPos_scalar
+
 /-- **`HYPOTHESES.md` row `ladder21`, discharged.** The five certificates of the ladder of 21 inner points
 (Lemma E.1 (a)). -/
 theorem ladder21 : D4Packing.CasePairsData.CertLadder21F :=
@@ -171,7 +180,7 @@ theorem jaswalCapBContract_of_not {C : JaswalCheckProps} (h : ¬ C.capBOrbit) :
     JaswalCapBContract C :=
   fun hO => (h hO).elim
 
-/-- The open fields and the twenty-three discharged facts give the hypotheses of the package. -/
+/-- The open fields and the twenty-four discharged facts give the hypotheses of the package. -/
 theorem jaswalHypotheses_of_open {C : JaswalCheckProps} (h : JaswalOpen C) :
     JaswalHypotheses C :=
   { h with
@@ -193,26 +202,27 @@ theorem jaswalHypotheses_of_open {C : JaswalCheckProps} (h : JaswalOpen C) :
     c2724 := c2724
     c2824 := c2824
     c2720 := c2720
+    scalar := scalar
     ladder21 := ladder21
     ladder22 := ladder22
     c22 := c22
     steps23 := steps23
     tammes7 := tammes7 }
 
-/-- The hypotheses of the package give its open fields (forgetting the twenty-three discharged
+/-- The hypotheses of the package give its open fields (forgetting the twenty-four discharged
 facts). -/
 theorem jaswalOpen_of_hypotheses {C : JaswalCheckProps} (h : JaswalHypotheses C) :
     JaswalOpen C :=
   { h with }
 
 /-- **The wiring.** The hypotheses of the package's main theorems are exactly the fields still
-open in ATLAS: the twenty-three discharged facts drop out. -/
+open in ATLAS: the twenty-four discharged facts drop out. -/
 theorem jaswalHypotheses_iff_open (C : JaswalCheckProps) :
     JaswalHypotheses C ↔ JaswalOpen C :=
   ⟨jaswalOpen_of_hypotheses, jaswalHypotheses_of_open⟩
 
 /-- **The conditional capstone with the discharged checks removed.** `JaswalCapstone C` holds iff
-the 13 open fields imply Theorems 1.1 and 1.2. -/
+the 12 open fields imply Theorems 1.1 and 1.2. -/
 theorem jaswalCapstone_iff (C : JaswalCheckProps) :
     JaswalCapstone C ↔ (JaswalOpen C → Theorem11 ∧ Theorem12) :=
   ⟨fun h o => h (jaswalHypotheses_of_open o), fun h o => h (jaswalOpen_of_hypotheses o)⟩
