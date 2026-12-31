@@ -461,7 +461,7 @@ variable {U : Set 𝔼}
 /-- **Tangent pairs.** If the first `k` derivatives of `q = G - g₁` vanish on `S_R`, the `k`-th
 normal derivative of `q` vanishes on `(u, u)` for `g₁`-unit tangent `u`: otherwise `q` has a
 definite sign `≈ ± m d^k` at depth `d` near `(p₀, u)`, contradicting `sign_step_pos/neg`. -/
-theorem normalJet_tangent_zero {g₁ G : Form3D} {Dg₁ DG : DForm3D} {r₀ R c₁ cG : ℝ} {k : ℕ}
+theorem normalJet_tangent_zero {g₁ G : Form3D} {Dg₁ DG : DForm3D} {r₀ R c₁ cG T₀ : ℝ} {k : ℕ}
     (hU : IsOpen U) (hRU : Metric.closedBall (0 : 𝔼) R ⊆ U)
     (hg₁ : ContDiffOn ℝ ∞ g₁ U) (hs₁ : IsSymmForm g₁)
     (hd₁ : ∀ x ∈ U, ∀ a b : 𝔼, HasFDerivAt (fun y => g₁ y a b) (Dg₁ x a b) x)
@@ -469,7 +469,8 @@ theorem normalJet_tangent_zero {g₁ G : Form3D} {Dg₁ DG : DForm3D} {r₀ R c�
     (hG : ContDiffOn ℝ ∞ G U) (hsG : IsSymmForm G)
     (hdG : ∀ x ∈ U, ∀ a b : 𝔼, HasFDerivAt (fun y => G y a b) (DG x a b) x)
     (hcG : CoerciveOnBall G cG R) (hconv : BoundaryStrictlyConvex G DG R)
-    (hlens : SameLensCovector g₁ G Dg₁ DG r₀ R) (hshort : ShortChords g₁ Dg₁ r₀ R)
+    (hT₀ : 0 < T₀) (hlens : SameLensCovectorShort g₁ G Dg₁ DG r₀ R T₀)
+    (hshort : ShortChords g₁ Dg₁ r₀ R)
     (H : ∀ j < k, ∀ p : 𝔼, ‖p‖ = R → iteratedFDeriv ℝ j (fun z => G z - g₁ z) p = 0)
     {p₀ u : 𝔼} (hp₀ : ‖p₀‖ = R) (hR : 0 < R) (hu : inner ℝ u p₀ = 0) (hu1 : g₁ p₀ u u = 1) :
     iteratedFDeriv ℝ k (fun z => G z - g₁ z) p₀ (fun _ => -(‖p₀‖⁻¹ • p₀)) u u = 0 := by
@@ -522,7 +523,7 @@ theorem normalJet_tangent_zero {g₁ G : Form3D} {Dg₁ DG : DForm3D} {r₀ R c�
   rcases lt_or_gt_of_ne hβ with hneg | hpos
   · -- negative: `q ≤ -m d^k + C d^(k+1)`, against convexity for `g₁`
     refine sign_step_neg (m := -β / 2 / k !) (C := C) (k := k) hU hRU hg₁ hs₁ hd₁ hc₁ hG hsG hdG
-      hcG hlens hshort hconv₁ hp₀ hu hu1 (by apply div_pos <;> linarith) hρ ?_
+      hcG hT₀ hlens hshort hconv₁ hp₀ hu hu1 (by apply div_pos <;> linarith) hρ ?_
     intro z hz hzp v hv
     obtain ⟨h1, h2⟩ := hTay z hz hzp v hv
     rw [abs_of_neg hneg] at h2
@@ -534,7 +535,7 @@ theorem normalJet_tangent_zero {g₁ G : Form3D} {Dg₁ DG : DForm3D} {r₀ R c�
     have he : -(-β / 2 / k ! * (R - ‖z‖) ^ k) = (R - ‖z‖) ^ k / k ! * (β / 2) := by ring
     rw [he]; linarith
   · refine sign_step_pos (m := β / 2 / k !) (C := C) (k := k) hU hRU hg₁ hs₁ hd₁ hc₁ hG hsG hdG
-      hcG hlens hshort hconv hp₀ hu hu1 (by apply div_pos <;> linarith) hρ ?_
+      hcG hT₀ hlens hshort hconv hp₀ hu hu1 (by apply div_pos <;> linarith) hρ ?_
     intro z hz hzp v hv
     obtain ⟨h1, h2⟩ := hTay z hz hzp v hv
     rw [abs_of_pos hpos] at h2
@@ -671,7 +672,7 @@ variable {U : Set 𝔼}
 (`multilinear_eq_zero_of_normal`, tangential slots vanish by the induction hypothesis), and
 `B = 0` needs BOTH the lens data (tangent pairs, `normalJet_tangent_zero`) and the gauge
 (the `N₁` row, `normalJet_row_zero`), joined by transversality of `N₁`. -/
-theorem jets_vanish {g₁ G : Form3D} {Dg₁ DG : DForm3D} {r₀ R c₁ cG c : ℝ} {N₁ : 𝔼 → 𝔼}
+theorem jets_vanish {g₁ G : Form3D} {Dg₁ DG : DForm3D} {r₀ R c₁ cG c T₀ : ℝ} {N₁ : 𝔼 → 𝔼}
     (hU : IsOpen U) (hRU : Metric.closedBall (0 : 𝔼) R ⊆ U) (hR : 0 < R)
     (hg₁ : ContDiffOn ℝ ∞ g₁ U) (hs₁ : IsSymmForm g₁)
     (hd₁ : ∀ x ∈ U, ∀ a b : 𝔼, HasFDerivAt (fun y => g₁ y a b) (Dg₁ x a b) x)
@@ -679,7 +680,8 @@ theorem jets_vanish {g₁ G : Form3D} {Dg₁ DG : DForm3D} {r₀ R c₁ cG c : �
     (hG : ContDiffOn ℝ ∞ G U) (hsG : IsSymmForm G)
     (hdG : ∀ x ∈ U, ∀ a b : 𝔼, HasFDerivAt (fun y => G y a b) (DG x a b) x)
     (hcG : CoerciveOnBall G cG R) (hconv : BoundaryStrictlyConvex G DG R)
-    (hlens : SameLensCovector g₁ G Dg₁ DG r₀ R) (hshort : ShortChords g₁ Dg₁ r₀ R)
+    (hT₀ : 0 < T₀) (hlens : SameLensCovectorShort g₁ G Dg₁ DG r₀ R T₀)
+    (hshort : ShortChords g₁ Dg₁ r₀ R)
     (hS : ∀ z : 𝔼, ‖z‖ = R → G z = g₁ z) (hc : 0 < c)
     (hgauge : ∀ z : 𝔼, R - c ≤ ‖z‖ → ‖z‖ ≤ R → ∀ w : 𝔼, (G z - g₁ z) (N₁ z) w = 0)
     (hNc : ∀ p : 𝔼, ‖p‖ = R → ContinuousAt N₁ p)
@@ -729,7 +731,7 @@ theorem jets_vanish {g₁ G : Form3D} {Dg₁ DG : DForm3D} {r₀ R c₁ cG c : �
       simp only [map_smul, smul_apply, smul_eq_mul]
       rw [← mul_assoc, ← mul_inv, Real.mul_self_sqrt hpos.le, inv_mul_cancel₀ hpos.ne']
     have hu : inner ℝ (s⁻¹ • t) p = 0 := by rw [inner_smul_left, ht, mul_zero]
-    have h0 := normalJet_tangent_zero hU hRU hg₁ hs₁ hd₁ hc₁ hconv₁ hG hsG hdG hcG hconv hlens
+    have h0 := normalJet_tangent_zero hU hRU hg₁ hs₁ hd₁ hc₁ hconv₁ hG hsG hdG hcG hconv hT₀ hlens
       hshort H hp hR hu hu1
     have e : B t t = s ^ 2 * B (s⁻¹ • t) (s⁻¹ • t) := by
       simp only [map_smul, smul_apply, smul_eq_mul]
@@ -767,7 +769,7 @@ lemma no_shortChords_zero {g₁ : Form3D} {Dg₁ : DForm3D} {r₀ c₁ : ℝ}
 theorem jetsFromLens {g₁ : Form3D} {Dg₁ : DForm3D} {N₁ : 𝔼 → 𝔼} {r₀ R : ℝ}
     (hshort : ShortChords g₁ Dg₁ r₀ R) : JetsFromLensStatement g₁ Dg₁ N₁ r₀ R := by
   intro c₁ hg₁ hs₁ hc₁ hconv₁ hd₁ _ U₁ hU₁ hSU₁ hN₁ hNt G DG c₀ c U hc hU hRU hG hsG hcG hdG
-    hgauge hS hconv hlens k z hz
+    hgauge hS hconv ⟨T₀, hT₀, hlens⟩ k z hz
   rcases lt_trichotomy R 0 with hR | hR | hR
   · exact absurd hz (by linarith [norm_nonneg z])
   · subst hR; exact (no_shortChords_zero hc₁ hshort).elim
@@ -776,7 +778,7 @@ theorem jetsFromLens {g₁ : Form3D} {Dg₁ : DForm3D} {N₁ : 𝔼 → 𝔼} {r
   have hgauge' : ∀ z : 𝔼, R - c ≤ ‖z‖ → ‖z‖ ≤ R → ∀ w : 𝔼, (G z - g₁ z) (N₁ z) w = 0 :=
     fun z h1 h2 w => hgauge z ⟨by linarith, h2⟩ w
   have h := jets_vanish hU hRU hR hg₁.contDiffOn hs₁ (fun x _ a b => hd₁ x a b) hc₁ hconv₁ hG hsG
-    hdG hcG hconv hlens hshort hS hc hgauge' hNc hNt k z hz
+    hdG hcG hconv hT₀ hlens hshort hS hc hgauge' hNc hNt k z hz
   have hzU : z ∈ U := hRU (by simp [hz])
   have hGz : ContDiffAt ℝ k G z :=
     (hG.contDiffAt (hU.mem_nhds hzU)).of_le (by exact_mod_cast le_top)
