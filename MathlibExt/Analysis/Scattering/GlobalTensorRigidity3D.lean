@@ -782,13 +782,14 @@ theorem capWrapper_of_split {R : ℝ} {G : PolarCapScatChart3D.Form3D} {D : Shel
     {q : ℝ × B → P} {S : Set (ℝ × B)} (Sp : CapSplit D Kof Nt Col marg q S) :
     CapWrapper Kof Nt volume (shellXt R) D.ds D.bdry D.nullS Col marg q S := by
   intro m hm hLI
-  obtain ⟨η₀, F₀, hη₀, h5⟩ := hLI
+  obtain ⟨F₀, hF⟩ := hLI
+  obtain ⟨η₀, hη₀, h5⟩ := hF F₀ le_rfl
   refine ⟨η₀, hη₀, fun η h1 h2 => ⟨Sp.depth m η, Sp.depth_pos m η h1, fun σ hσ g _ hn => ?_⟩⟩
   refine Sp.glue m hm η h1 σ hσ g hn.2 fun c hc => ?_
   have hcη : c.η ≤ η₀ := (Sp.classBridge m hm η σ hσ c hc).symm ▸ h2
   obtain ⟨hmeas, hmem, hN⟩ := Sp.nForm m η σ g hn.1 c hc F₀
   exact Sp.fromCap m η σ g hn.2 c hc F₀
-    (h5 c hcη F₀ le_rfl (Sp.fam m c) (Sp.fam_true m c) (Sp.toCap m c g) hmeas
+    (h5 c hcη (Sp.fam m c) (Sp.fam_true m c) (Sp.toCap m c g) hmeas
       (Sp.toCap_supp m c g) hmem hN)
 
 /-- The two boundary spheres of the shell are null, so a.e. on the open shell is a.e. on the
