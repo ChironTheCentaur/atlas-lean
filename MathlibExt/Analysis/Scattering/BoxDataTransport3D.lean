@@ -412,6 +412,105 @@ lemma tr_ae (u : Lp E 2 (ch.measureF r)) :
 
 end Transport
 
+/-! ## 5. One-forms: `O h = emb (𝓕 (χ T h))` and its pairing identity -/
+
+section OneForms
+
+variable (ch : ScatChart) (r : ℝ) (B : AffBox)
+
+/-- `ν = s² dZ` pushes forward to `μ_r` under `Φ`. -/
+theorem map_nu :
+    ((volume : Measure E3).withDensity fun Z => ENNReal.ofReal (sT ch r B Z ^ 2)).map B.map =
+      ch.measureF r := by
+  ext A hA
+  rw [Measure.map_apply B.measurable_map hA, withDensity_apply _ (B.measurable_map hA),
+    ← lintegral_indicator (B.measurable_map hA), ← lintegral_indicator_one hA]
+  rw [← lintegral_sT_sq ch r B _ (measurable_one.indicator hA)]
+  refine lintegral_congr fun Z => ?_
+  by_cases hZ : B.map Z ∈ A
+  · simp [Set.indicator_of_mem hZ, Set.indicator_of_mem (show Z ∈ B.map ⁻¹' A from hZ)]
+  · simp [Set.indicator_of_notMem hZ, Set.indicator_of_notMem (show Z ∉ B.map ⁻¹' A from hZ)]
+
+/-- **The one-measure change of variables for integrals**: `∫ G dμ_r = ∫ s² · G∘Φ`. -/
+theorem integral_measureF_eq {G : E3 → ℂ} (hG : StronglyMeasurable G) :
+    ∫ z, G z ∂ch.measureF r = ∫ Z, ((sT ch r B Z ^ 2 : ℝ) : ℂ) * G (B.map Z) := by
+  rw [← map_nu ch r B, integral_map_of_stronglyMeasurable B.measurable_map hG]
+  have e : (fun Z => ENNReal.ofReal (sT ch r B Z ^ 2)) =
+      fun Z => ((Real.toNNReal (sT ch r B Z ^ 2) : NNReal) : ENNReal) := rfl
+  rw [e, integral_withDensity_eq_integral_smul
+    (((measurable_sT ch r B).pow_const 2).real_toNNReal)]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun Z => ?_)
+  simp only [NNReal.smul_def, Real.coe_toNNReal _ (sq_nonneg _), Complex.real_smul]
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
+
+lemma eLpNorm_trCut_le {χ : E3 → ℝ} (hχm : Measurable χ) (hχ1 : ∀ z, |χ z| ≤ 1)
+    (u : Lp E 2 (ch.measureF r)) :
+    eLpNorm (fun Z => ((χ (B.map Z) * sT ch r B Z : ℝ) : ℂ) • (u : E3 → E) (B.map Z)) 2 volume ≤
+      eLpNorm (u : E3 → E) 2 (ch.measureF r) := by
+  have hm : AEStronglyMeasurable
+      (fun Z => ((χ (B.map Z) * sT ch r B Z : ℝ) : ℂ) • (u : E3 → E) (B.map Z)) volume :=
+    ((Complex.continuous_ofReal.measurable.comp ((hχm.comp B.measurable_map).mul
+      (measurable_sT ch r B))).aestronglyMeasurable).smul
+      ((Lp.stronglyMeasurable u).comp_measurable B.measurable_map).aestronglyMeasurable
+  rw [← eLpNorm_tr ch r B u]
+  refine eLpNorm_mono hm fun Z => ?_
+  rw [norm_smul, norm_smul, Complex.norm_real, Complex.norm_real, Real.norm_eq_abs,
+    Real.norm_eq_abs, abs_mul]
+  exact mul_le_mul_of_nonneg_right (mul_le_of_le_one_left (abs_nonneg _) (hχ1 _))
+    (norm_nonneg _)
+
+lemma memLp_trCut {χ : E3 → ℝ} (hχm : Measurable χ) (hχ1 : ∀ z, |χ z| ≤ 1)
+    (u : Lp E 2 (ch.measureF r)) :
+    MemLp (fun Z => ((χ (B.map Z) * sT ch r B Z : ℝ) : ℂ) • (u : E3 → E) (B.map Z)) 2 volume :=
+  memLp_iff.2 ((eLpNorm_trCut_le ch r B hχm hχ1 u).trans_lt (Lp.eLpNorm_lt_top u))
+
+/-- The cut transport `(χ T u)(Z) = χ(Φ Z) s(Z) u(Φ Z)`, `|χ| ≤ 1`, as a linear map. -/
+def trCutLin {χ : E3 → ℝ} (hχm : Measurable χ) (hχ1 : ∀ z, |χ z| ≤ 1) :
+    Lp E 2 (ch.measureF r) →ₗ[ℂ] Lp E 2 (volume : Measure E3) where
+  toFun u := (memLp_trCut ch r B hχm hχ1 u).toLp _
+  map_add' u v := by
+    refine Lp.ext ?_
+    filter_upwards [(memLp_trCut ch r B hχm hχ1 (u + v)).coeFn_toLp,
+      (memLp_trCut ch r B hχm hχ1 u).coeFn_toLp, (memLp_trCut ch r B hχm hχ1 v).coeFn_toLp,
+      Lp.coeFn_add ((memLp_trCut ch r B hχm hχ1 u).toLp _)
+        ((memLp_trCut ch r B hχm hχ1 v).toLp _),
+      ae_pull ch r B (Lp.coeFn_add u v)] with Z h1 h2 h3 h4 h5
+    rw [h4, h1, Pi.add_apply, h2, h3]
+    by_cases hs : sT ch r B Z = 0
+    · simp [hs]
+    · rw [h5 hs, Pi.add_apply, smul_add]
+  map_smul' a u := by
+    refine Lp.ext ?_
+    filter_upwards [(memLp_trCut ch r B hχm hχ1 (a • u)).coeFn_toLp,
+      (memLp_trCut ch r B hχm hχ1 u).coeFn_toLp,
+      Lp.coeFn_smul a ((memLp_trCut ch r B hχm hχ1 u).toLp _),
+      ae_pull ch r B (Lp.coeFn_smul a u)] with Z h1 h2 h3 h4
+    rw [RingHom.id_apply, h3, h1, Pi.smul_apply, h2]
+    by_cases hs : sT ch r B Z = 0
+    · simp [hs]
+    · rw [h4 hs, Pi.smul_apply, smul_comm]
+
+lemma norm_trCutLin_le {χ : E3 → ℝ} (hχm : Measurable χ) (hχ1 : ∀ z, |χ z| ≤ 1)
+    (u : Lp E 2 (ch.measureF r)) : ‖trCutLin ch r B hχm hχ1 u‖ ≤ 1 * ‖u‖ := by
+  rw [one_mul]
+  change ‖(memLp_trCut ch r B hχm hχ1 u).toLp _‖ ≤ ‖u‖
+  rw [Lp.norm_toLp, Lp.norm_def]
+  exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top u) (eLpNorm_trCut_le ch r B hχm hχ1 u)
+
+/-- **The cut transport** `u ↦ χ∘Φ · T u`, `‖χ T u‖ ≤ ‖u‖`. -/
+def trCut {χ : E3 → ℝ} (hχm : Measurable χ) (hχ1 : ∀ z, |χ z| ≤ 1) :
+    Lp E 2 (ch.measureF r) →L[ℂ] Lp E 2 (volume : Measure E3) :=
+  (trCutLin ch r B hχm hχ1).mkContinuous 1 (norm_trCutLin_le ch r B hχm hχ1)
+
+lemma trCut_ae {χ : E3 → ℝ} (hχm : Measurable χ) (hχ1 : ∀ z, |χ z| ≤ 1)
+    (u : Lp E 2 (ch.measureF r)) :
+    (trCut ch r B hχm hχ1 u : E3 → E) =ᵐ[volume]
+      fun Z => ((χ (B.map Z) * sT ch r B Z : ℝ) : ℂ) • (u : E3 → E) (B.map Z) :=
+  (memLp_trCut ch r B hχm hχ1 u).coeFn_toLp
+
+end OneForms
+
 /-! ## 2. Box data from duality -/
 
 variable {K : ChartClass}
