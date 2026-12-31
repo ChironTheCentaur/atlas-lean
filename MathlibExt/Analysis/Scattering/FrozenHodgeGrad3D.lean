@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Fourier.LpSpace
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.Normed.Ring.Units
 public import MathlibExt.Analysis.Scattering.GaugeOpLocal3D
+public import MathlibExt.Analysis.Scattering.ScatteringTensorFrozenOp3D
 
 /-!
 # Frozen Hodge split for the curved scattering 2-tensor gradient (tensor rigidity step 4f)
@@ -36,6 +37,7 @@ Parameters are `Admissible K F a₁ a₂ b`: `0 < F`, `|a₁|, |a₂|, |b| ≤ K
 * (H3) `norm_sq_pGradL2_le`: `‖P^grad_j w‖² ≤ 8 ‖δ_j w‖²_{H⁻¹_F}` for every `w ∈ L²`, with
   `‖δ_j w‖²_{H⁻¹_F} := divNegSq = ∫ ‖δ̂(ν) ŵ(ν)‖² / ⟨ζ⟩²`; `norm_pGradL2_le`: `C_H = √8`.
   (This beats the brief's `C_H = (sup|d̂|/⟨ζ⟩)/c_H = 8√3`: only `c_H` enters.)
+* `divNegSq_eq_sum_negSob1` / `divNegSq_toLp_schwartz`: `divNegSq w = Σ_l negSob1 F ((δ_j w)_l)`.
 * (H4) all constants are absolute (`1/8`, `3`, `√8`); the only condition is `F ≥ 12 κ_max`.
 * H-zero `negSob1_mul_le` / `sqrt_negSob1_mul_le`: `‖c w‖_{H⁻¹_F} ≤ (‖c‖∞/F) ‖w‖_{L²}` in the
   repo's `GaugeOpLocal3D.negSob1` (weight `⟨ζ⟩⁻²`, dual of `‖∇φ‖² + F²‖φ‖²`), for every
@@ -49,9 +51,10 @@ Parameters are `Admissible K F a₁ a₂ b`: `0 < F`, `|a₁|, |a₂|, |b| ≤ K
 ## Scope
 
 Constant coefficients, `L²(ℝ³)` with Lebesgue measure (box `j`'s lin chart). `divNegSq` is stated
-on the Fourier side; its identification with `Σ_l negSob1 F ((δ_j w)_l)` for Schwartz `w` is not
-proved here. No mathematical novelty is claimed: the frozen Hodge decomposition is the
-solenoidal-gauge step of Stefanov–Uhlmann–Vasy.
+on the Fourier side and identified with `Σ_l negSob1 F ((δ_j w)_l)` by `divNegSq_eq_sum_negSob1`
+(any `w ∈ L²` whose `δ_j w` is given by functions) and `divNegSq_toLp_schwartz` (Schwartz `w`).
+No mathematical novelty is claimed: the frozen Hodge decomposition is the solenoidal-gauge step of
+Stefanov–Uhlmann–Vasy.
 
 ## References
 
@@ -642,6 +645,8 @@ theorem norm_pGradL2_le {K F a₁ a₂ b : ℝ} (hp : Admissible K F a₁ a₂ b
 section NegSob
 
 open MathlibExt.Analysis.Scattering.GaugeOpLocal3D (negSob1 integrable_negSob1 negSob1_errOp_le)
+open MathlibExt.Analysis.Scattering.ScatteringTensorFrozenOp3D
+  (divScatCurvedOp fourier_divScatCurvedOp)
 open MathlibExt.Analysis.Scattering.GaugePenaltyLocalization3D (jw jw_pos F_le_jw IsBoxFn errOp
   dphi)
 open MathlibExt.Analysis.Scattering.FourierPlancherelL1L2 (memLp_two_fourier
@@ -742,6 +747,71 @@ theorem sqrt_negSob1_errOp_le_split {F A A₁ A₂ τ x R : ℝ} (hF : 0 < F) (h
     (by positivity : 0 ≤ τ * x * R) hc hd hu hus h₀ h₁ h₂ l
   refine h.trans (le_of_eq ?_)
   ring
+
+/-! ### `divNegSq` is the repo's box `H⁻¹_F` norm of `δ_j w`
+
+For every `w ∈ L²` and every `g = (g_l)` whose Fourier transform is `δ̂_j(ν) ŵ(ν)` (i.e. `g = δ_j w`
+in the sense of distributions, with each `g_l` given by a function), `divNegSq w` is
+`Σ_l negSob1 F g_l`. For Schwartz `w` the hypothesis holds with `g = divScatCurvedOp w`
+(`divNegSq_toLp_schwartz`). -/
+
+/-- **`divNegSq` as a sum of `negSob1`**: if `𝓕 g_l = (δ̂_j ŵ)_l` a.e. for each `l`, then
+`divNegSq F a₁ a₂ b w = Σ_l negSob1 F g_l`. -/
+theorem divNegSq_eq_sum_negSob1 {K F a₁ a₂ b : ℝ} (hp : Admissible K F a₁ a₂ b) (w : L2S)
+    (g : Fin 3 → E3 → ℂ)
+    (hg : ∀ l, ∀ᵐ ν, 𝓕 (g l) ν = divHat F a₁ a₂ b ν (fourierS6 w ν) l) :
+    divNegSq F a₁ a₂ b w = ∑ l, negSob1 F (g l) := by
+  set T : Fin 3 → E3 → ℝ := fun l ν => ‖divHat F a₁ a₂ b ν (fourierS6 w ν) l‖ ^ 2 / zetaSq F ν
+  have hm : AEStronglyMeasurable (fun ν => divHat F a₁ a₂ b ν (fourierS6 w ν)) volume :=
+    (continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable
+      ((continuous_divHat F a₁ a₂ b).aestronglyMeasurable.prodMk
+        (Lp.aestronglyMeasurable (fourierS6 w)))
+  have hT : ∀ l, Integrable (T l) := by
+    intro l
+    refine (integrable_divNeg hp w).mono' ?_ (.of_forall fun ν => ?_)
+    · have hl : AEStronglyMeasurable (fun ν => divHat F a₁ a₂ b ν (fourierS6 w ν) l) volume :=
+        (EuclideanSpace.proj (𝕜 := ℂ) l).continuous.comp_aestronglyMeasurable hm
+      exact ((hl.norm.pow 2).aemeasurable.div
+        (continuous_zetaSq F).measurable.aemeasurable).aestronglyMeasurable
+    · have hz := zetaSq_pos hp.F_pos ν
+      rw [Real.norm_of_nonneg (by positivity)]
+      have h1 : ‖divHat F a₁ a₂ b ν (fourierS6 w ν) l‖ ≤ ‖divHat F a₁ a₂ b ν (fourierS6 w ν)‖ :=
+        PiLp.norm_apply_le _ l
+      exact div_le_div_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _) h1 2) hz.le
+  unfold divNegSq
+  have hsum : (fun ν => ‖divHat F a₁ a₂ b ν (fourierS6 w ν)‖ ^ 2 / zetaSq F ν) =
+      fun ν => ∑ l, T l ν := by
+    funext ν; simp only [T, ← Finset.sum_div, EuclideanSpace.norm_sq_eq]
+  rw [hsum, integral_finsetSum _ fun l _ => hT l]
+  refine Finset.sum_congr rfl fun l _ => ?_
+  unfold negSob1
+  refine integral_congr_ae ?_
+  filter_upwards [hg l] with ν h
+  simp only [T, h, jw_sq_eq_zetaSq]; ring
+
+/-- The `i`-th component of a `Sym⁶`-valued Schwartz field, as a scalar Schwartz function. -/
+noncomputable def compS (u : SchwartzMap E3 S6) (i : Fin 6) : SchwartzMap E3 ℂ :=
+  u.postcompCLM (EuclideanSpace.proj (𝕜 := ℂ) i)
+
+lemma fourier_compS (u : SchwartzMap E3 S6) (i : Fin 6) (ν : E3) :
+    𝓕 (compS u i : E3 → ℂ) ν = 𝓕 (u : E3 → S6) ν i := by
+  rw [Real.fourier_eq, Real.fourier_eq]
+  have hi : Integrable (fun v => 𝐞 (-inner ℝ v ν) • (u : E3 → S6) v) :=
+    (Real.fourierIntegral_convergent_iff ν).2 u.integrable
+  have := (EuclideanSpace.proj (𝕜 := ℂ) i).integral_comp_comm hi
+  exact this
+
+/-- **Schwartz case**: `divNegSq (u : L²) = Σ_l negSob1 F ((δ_j u)_l)` with
+`δ_j = divScatCurvedOp F a₁ a₂ b` the physical-space frozen divergence. -/
+theorem divNegSq_toLp_schwartz {K F a₁ a₂ b : ℝ} (hp : Admissible K F a₁ a₂ b)
+    (u : SchwartzMap E3 S6) :
+    divNegSq F a₁ a₂ b (u.toLp 2) =
+      ∑ l, negSob1 F (divScatCurvedOp F a₁ a₂ b (fun i => (compS u i : E3 → ℂ)) l) := by
+  refine divNegSq_eq_sum_negSob1 hp _ _ fun l => ?_
+  have h1 : fourierS6 (u.toLp 2) = (𝓕 u).toLp 2 := SchwartzMap.toLp_fourier_eq u
+  filter_upwards [((𝓕 u).coeFn_toLp 2 (μ := volume) : _ =ᵐ[volume] _)] with ν hν
+  rw [fourier_divScatCurvedOp F a₁ a₂ b (fun i => compS u i) l ν, h1, hν, divHat_apply]
+  simp only [fourier_compS, SchwartzMap.fourier_coe]
 
 end NegSob
 
