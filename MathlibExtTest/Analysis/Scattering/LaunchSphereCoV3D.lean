@@ -57,4 +57,16 @@ axioms: [propext, Classical.choice, Quot.sound] -/
 axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms lintegral_sphere_linear
 
+/-- info: 'MathlibExt.Analysis.Scattering.LaunchSphereCoV3D.sphTime_eq_launchTime' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms sphTime_eq_launchTime
+
+/-- info: 'MathlibExt.Analysis.Scattering.LaunchSphereCoV3D.integrable_launch_of_sphere' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms integrable_launch_of_sphere
+
+/-- info: 'MathlibExt.Analysis.Scattering.LaunchSphereCoV3D.integral_sphere_time_launch' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms integral_sphere_time_launch
+
 end MathlibExtTest.LaunchSphereCoV3D
