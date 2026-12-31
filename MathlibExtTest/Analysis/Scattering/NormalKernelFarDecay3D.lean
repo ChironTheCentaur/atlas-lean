@@ -82,4 +82,20 @@ axioms: [propext, Classical.choice, Quot.sound] -/
 axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms sheet_le_slack
 
+/-- info: 'MathlibExt.Analysis.Scattering.NormalKernelFarDecay3D.inv_abs_s_le' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms inv_abs_s_le
+
+/-- info: 'MathlibExt.Analysis.Scattering.NormalKernelFarDecay3D.poly_gauss_le' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms poly_gauss_le
+
+/-- info: 'MathlibExt.Analysis.Scattering.NormalKernelFarDecay3D.sq_gauss_le' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms sq_gauss_le
+
+/-- info: 'MathlibExt.Analysis.Scattering.NormalKernelFarDecay3D.poly_sheet_le' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms poly_sheet_le
+
 end MathlibExtTest.NormalKernelFarDecay3D

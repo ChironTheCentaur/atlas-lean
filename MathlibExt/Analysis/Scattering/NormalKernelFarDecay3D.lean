@@ -29,6 +29,9 @@ the own-bend weight `W′ = ownBendWeightCut F S χ ζ x κ μ` against the conj
   `|a| / (s² J) ≤ sheetConst · e^{-(F/(5(1+ε₁))) dsc}` when
   `1 ≤ dsc ≤ (1+ε₁)(|μ s| + κ s²) + C_l |s|`),
   `launchKernel_abs_le` (both sheets of `LaunchKernelCoV3D.launchKernel`, factor `2`);
+* K5c (derivative core): `inv_abs_s_le` (`dsc ≥ 1` keeps `|s|⁻¹ ≤ 2(1+2κ+C_l)(1+|μ|)`),
+  `poly_gauss_le`, `sq_gauss_le`, `poly_sheet_le` (polynomial factors `(1+|μ|)^n (1+s²)` and a
+  density `|s|^{-k}` at rate `F/(6(1+ε₁))`);
 * control `quarter_gaussian_no_decay`: with the Gaussian `e^{-F μ²/(4κ)}` instead of
   `e^{-F μ²/(2κ)}` (and `ε = 0`) no bound `≤ A e^{-c |μ s + κ s²|}` with `c > 0` holds: along
   `μ = -2κ s` the product is `1` while `|μ s + κ s²| = κ s²` is unbounded. The rate `1/5` is below
@@ -40,7 +43,8 @@ The curve-shape inputs `Δ ≥ μ s + (1 - ε) κ s²` and `dsc ≤ (1 + ε₁)(
 hypotheses (their supplier is K2B-4's `X″` bound with `LaunchStayPositive3D.taylor_lower`, with
 `ε, ε₁` small by the collar width). Only the NEAR kernel (amplitude `A · χ_ρ`) is bounded here; the
 launch part beyond `ρ` has no kernel and goes through rung 4f-B2's `far_h1_sum` at launch level. The
-`z`-derivative bound (K5c) and the far-pair form `TrueNormalKernelDecay` (K5d) are later steps.
+`z`-derivative of the kernel itself (its formula, from `ψ`'s `C²` bounds) and the far-pair form
+`TrueNormalKernelDecay` (K5d) are later steps; `poly_sheet_le` is the bound they reduce to.
 
 No mathematical novelty is claimed. The method follows P. Stefanov, G. Uhlmann, A. Vasy
 (J. Anal. Math. 136 (2018), arXiv:1410.5145).
@@ -264,6 +268,145 @@ theorem sheet_le_slack {F S x κ μ s ε Δ M J₀ J ε₁ Cl dsc a : ℝ} {χ �
     rw [le_div_iff₀ (by positivity)]; nlinarith
   refine mul_le_mul_of_nonneg_left (exp_le_exp.2 ?_) hc
   nlinarith [mul_le_mul_of_nonneg_right hr hd]
+
+/-! ## K5c (derivative core): polynomial factors are paid by the spare weight -/
+
+/-- **`dsc ≥ 1` keeps `s` away from `0`, polynomially in `μ`**: if
+`1 ≤ dsc ≤ (1+ε₁)(|μ s| + κ s²) + C_l |s|` with `ε₁ ≤ 1`, then
+`|s|⁻¹ ≤ 2(1 + 2κ + C_l)(1 + |μ|)`. -/
+theorem inv_abs_s_le {κ μ s ε₁ Cl dsc : ℝ} (hκ : 0 < κ) (hε₁0 : 0 ≤ ε₁) (hε₁ : ε₁ ≤ 1)
+    (hCl : 0 ≤ Cl) (hdsc : dsc ≤ (1 + ε₁) * (|μ * s| + κ * s ^ 2) + Cl * |s|) (h1 : 1 ≤ dsc) :
+    |s|⁻¹ ≤ 2 * (1 + 2 * κ + Cl) * (1 + |μ|) := by
+  have hs : s ≠ 0 := by
+    rintro rfl; simp at hdsc; linarith
+  have hsp : 0 < |s| := abs_pos.2 hs
+  have hμ := abs_nonneg μ
+  rw [inv_le_iff_one_le_mul₀' hsp]
+  rcases le_total 1 |s| with h | h
+  · nlinarith [mul_nonneg (by positivity : (0 : ℝ) ≤ 2 * κ + Cl) hμ]
+  · have hs2 : κ * s ^ 2 ≤ κ * |s| := by
+      have : s ^ 2 ≤ |s| := by rw [← sq_abs]; nlinarith
+      exact mul_le_mul_of_nonneg_left this hκ.le
+    have habs : |μ * s| = |μ| * |s| := abs_mul μ s
+    have hq : 0 ≤ |μ * s| + κ * s ^ 2 := by positivity
+    have : 1 ≤ 2 * (|μ| * |s| + κ * |s|) + Cl * |s| := by
+      have h3 : (1 + ε₁) * (|μ * s| + κ * s ^ 2) ≤ 2 * (|μ * s| + κ * s ^ 2) := by nlinarith
+      rw [habs] at h3; nlinarith
+    nlinarith [mul_nonneg hμ hsp.le, mul_nonneg hκ.le hsp.le, mul_nonneg hCl hsp.le,
+      mul_nonneg (mul_nonneg hμ hsp.le) (by positivity : (0 : ℝ) ≤ 2 * κ + Cl)]
+
+/-- **A polynomial in `|μ|` is paid by the Gaussian in `μ`**:
+`(1 + |μ|)^n e^{-t μ²} ≤ n! e^{1 + 1/(4t)}`. -/
+theorem poly_gauss_le {t μ : ℝ} (ht : 0 < t) (n : ℕ) :
+    (1 + |μ|) ^ n * exp (-t * μ ^ 2) ≤ n.factorial * exp (1 + 1 / (4 * t)) := by
+  have hx : 0 ≤ 1 + |μ| := by positivity
+  have h1 : (1 + |μ|) ^ n ≤ n.factorial * exp (1 + |μ|) := by
+    have := Real.pow_div_factorial_le_exp (1 + |μ|) hx n
+    have hf : (0 : ℝ) < n.factorial := by exact_mod_cast n.factorial_pos
+    rwa [div_le_iff₀ hf, mul_comm] at this
+  have h2 : |μ| ≤ t * μ ^ 2 + 1 / (4 * t) := by
+    have : 0 ≤ (2 * t * |μ| - 1) ^ 2 / (4 * t) := by positivity
+    have e : t * μ ^ 2 + 1 / (4 * t) - |μ| = (2 * t * |μ| - 1) ^ 2 / (4 * t) := by
+      field_simp; rw [← sq_abs μ]; ring
+    linarith
+  calc (1 + |μ|) ^ n * exp (-t * μ ^ 2) ≤ n.factorial * exp (1 + |μ|) * exp (-t * μ ^ 2) :=
+        mul_le_mul_of_nonneg_right h1 (exp_pos _).le
+    _ = n.factorial * exp (1 + |μ| + -t * μ ^ 2) := by rw [mul_assoc, ← exp_add]
+    _ ≤ n.factorial * exp (1 + 1 / (4 * t)) :=
+        mul_le_mul_of_nonneg_left (exp_le_exp.2 (by linarith)) (by positivity)
+
+/-- **`s²` is paid by the Gaussian in `s`**: `(1 + s²) e^{-b s²} ≤ 1 + 1/b`. -/
+theorem sq_gauss_le {b s : ℝ} (hb : 0 < b) : (1 + s ^ 2) * exp (-b * s ^ 2) ≤ 1 + 1 / b := by
+  have he : exp (-b * s ^ 2) ≤ 1 := exp_le_one_iff.2 (by nlinarith [sq_nonneg s])
+  have hx : b * s ^ 2 ≤ exp (b * s ^ 2) := by linarith [add_one_le_exp (b * s ^ 2)]
+  have h2 : s ^ 2 * exp (-b * s ^ 2) ≤ 1 / b := by
+    rw [le_div_iff₀ hb, show -b * s ^ 2 = -(b * s ^ 2) by ring, exp_neg]
+    rw [show s ^ 2 * (exp (b * s ^ 2))⁻¹ * b = b * s ^ 2 / exp (b * s ^ 2) by field_simp]
+    rw [div_le_one (exp_pos _)]; exact hx
+  nlinarith [exp_pos (-b * s ^ 2)]
+
+/-- The constant of the polynomial sheet bound. -/
+def derivConst (F S : ℝ) (χ : ℝ → ℝ) (κ M J₀ Cl : ℝ) (n k : ℕ) : ℝ :=
+  M / J₀ * (launchMoment F S χ κ / (2 * κ)) * (2 * (1 + 2 * κ + Cl)) ^ k * exp (F * Cl ^ 2 / κ) *
+    ((n + k).factorial * exp (1 + 1 / (4 * (F / (100 * κ))))) * (1 + 1 / (F * κ / 30))
+
+/-- **K5c (derivative core), one sheet.** The `z`-derivative of a sheet brings polynomial factors
+`(1 + |μ|)^n (1 + s²)` and a density `|s|^{-k}`. Under the hypotheses of `sheet_le` (with
+`ε₁ ≤ 1`), `|a| / (|s|^k J) ≤ derivConst · e^{-(F/(6(1+ε₁))) dsc}`: the rate drop `F/5 → F/6` and
+the kept `(F/100)(κ s² + μ²/κ)` pay for them (reviewer's D1: `μ²` is paid by the `μ`-Gaussian). -/
+theorem poly_sheet_le {F S x κ μ s ε Δ M J₀ J ε₁ Cl dsc a : ℝ} {χ ζ : ℝ → ℝ} (n k : ℕ)
+    (hF : 0 < F) (hS : 0 ≤ S) (hκ : 0 < κ) (hζ1 : ∀ t, ζ t ≤ 1) (hε : ε ≤ 1 / 20)
+    (hΔ : μ * s + (1 - ε) * κ * s ^ 2 ≤ Δ) (hε₁0 : 0 ≤ ε₁) (hε₁ : ε₁ ≤ 1) (hCl : 0 ≤ Cl)
+    (hdsc : dsc ≤ (1 + ε₁) * (|μ * s| + κ * s ^ 2) + Cl * |s|) (h1 : 1 ≤ dsc) (hM : 0 ≤ M)
+    (hJ₀ : 0 < J₀) (hJ : J₀ ≤ J)
+    (ha : |a| ≤ M * ((1 + |μ|) ^ n * (1 + s ^ 2)) *
+      (ownBendWeightCut F S χ ζ x κ μ * exp (-F * Δ))) :
+    |a| / (|s| ^ k * J) ≤ derivConst F S χ κ M J₀ Cl n k * exp (-(F / (6 * (1 + ε₁))) * dsc) := by
+  have hs : s ≠ 0 := by rintro rfl; simp at hdsc; linarith
+  set G := launchMoment F S χ κ / (2 * κ)
+  set r := F / (6 * (1 + ε₁)) with hr
+  set B := 2 * (1 + 2 * κ + Cl)
+  set P := |μ * s| + κ * s ^ 2
+  have hG : 0 ≤ G := by
+    have : 0 ≤ launchMoment F S χ κ :=
+      intervalIntegral.integral_nonneg (by linarith) fun _ _ => by positivity
+    positivity
+  have hr0 : 0 ≤ r := by positivity
+  have hrF : r ≤ F / 5 := by
+    rw [hr]; exact div_le_div_of_nonneg_left hF.le (by norm_num) (by nlinarith)
+  have hw := weight_conj_le (x := x) (μ := μ) (s := s) hF.le hS hκ hζ1 hε hΔ (χ := χ)
+  have hinv := inv_abs_s_le hκ hε₁0 hε₁ hCl hdsc h1
+  have hsp : 0 < |s| := abs_pos.2 hs
+  have hsk : (|s| ^ k)⁻¹ ≤ B ^ k * (1 + |μ|) ^ k := by
+    rw [← inv_pow, ← mul_pow]; exact pow_le_pow_left₀ (by positivity) hinv k
+  -- the exponent
+  have hlin := quad_absorb_linear (L := r * Cl) (s := s) hF hκ
+  have hL : 25 * (r * Cl) ^ 2 / (F * κ) ≤ F * Cl ^ 2 / κ := by
+    rw [div_le_div_iff₀ (by positivity) hκ]
+    have : r ^ 2 ≤ (F / 5) ^ 2 := pow_le_pow_left₀ hr0 hrF 2
+    nlinarith [sq_nonneg Cl, mul_le_mul_of_nonneg_right this (by positivity : (0 : ℝ) ≤ Cl ^ 2 * κ)]
+  have hd : r * dsc ≤ (F / 6) * P + r * Cl * |s| := by
+    have h6 : r * (1 + ε₁) = F / 6 := by rw [hr]; field_simp
+    have := mul_le_mul_of_nonneg_left hdsc hr0
+    have e : r * ((1 + ε₁) * (|μ * s| + κ * s ^ 2) + Cl * |s|) =
+        r * (1 + ε₁) * (|μ * s| + κ * s ^ 2) + r * Cl * |s| := by ring
+    rw [e, h6] at this; exact this
+  have hP : κ * s ^ 2 ≤ P := by simp only [P]; linarith [abs_nonneg (μ * s)]
+  have hexp : -(F / 5) * P - (F / 100) * (κ * s ^ 2 + μ ^ 2 / κ) ≤
+      (F * Cl ^ 2 / κ - r * dsc) + (-(F / (100 * κ)) * μ ^ 2) + (-(F * κ / 30) * s ^ 2) := by
+    have : (F / 100) * (μ ^ 2 / κ) = (F / (100 * κ)) * μ ^ 2 := by field_simp
+    have h30 : (F * κ / 30) * s ^ 2 ≤ (F / 30) * P := by
+      have := mul_le_mul_of_nonneg_left hP (by positivity : (0 : ℝ) ≤ F / 30)
+      linarith [show (F * κ / 30) * s ^ 2 = (F / 30) * (κ * s ^ 2) by ring]
+    nlinarith
+  have hμ := poly_gauss_le (t := F / (100 * κ)) (μ := μ) (by positivity) (n + k)
+  have hsq := sq_gauss_le (b := F * κ / 30) (s := s) (by positivity)
+  have hJpos : 0 < J := hJ₀.trans_le hJ
+  have hpoly : 0 ≤ (1 + |μ|) ^ n * (1 + s ^ 2) := by positivity
+  calc |a| / (|s| ^ k * J)
+      ≤ M * ((1 + |μ|) ^ n * (1 + s ^ 2)) * (G * exp (-(F / 5) * P -
+          (F / 100) * (κ * s ^ 2 + μ ^ 2 / κ))) / (|s| ^ k * J₀) := by
+        gcongr
+        exact ha.trans (mul_le_mul_of_nonneg_left hw (by positivity))
+    _ ≤ M * ((1 + |μ|) ^ n * (1 + s ^ 2)) * (G * (exp (F * Cl ^ 2 / κ - r * dsc) *
+          exp (-(F / (100 * κ)) * μ ^ 2) * exp (-(F * κ / 30) * s ^ 2))) / (|s| ^ k * J₀) := by
+        rw [← exp_add, ← exp_add]; gcongr
+    _ = M / J₀ * G * exp (F * Cl ^ 2 / κ) * (|s| ^ k)⁻¹ *
+          ((1 + |μ|) ^ n * exp (-(F / (100 * κ)) * μ ^ 2)) *
+          ((1 + s ^ 2) * exp (-(F * κ / 30) * s ^ 2)) * exp (-r * dsc) := by
+        rw [sub_eq_add_neg, exp_add, show -(r * dsc) = -r * dsc by ring]
+        field_simp
+    _ ≤ M / J₀ * G * exp (F * Cl ^ 2 / κ) * (B ^ k * (1 + |μ|) ^ k) *
+          ((1 + |μ|) ^ n * exp (-(F / (100 * κ)) * μ ^ 2)) *
+          ((1 + s ^ 2) * exp (-(F * κ / 30) * s ^ 2)) * exp (-r * dsc) := by gcongr
+    _ = M / J₀ * G * exp (F * Cl ^ 2 / κ) * B ^ k *
+          ((1 + |μ|) ^ (n + k) * exp (-(F / (100 * κ)) * μ ^ 2)) *
+          ((1 + s ^ 2) * exp (-(F * κ / 30) * s ^ 2)) * exp (-r * dsc) := by
+        rw [pow_add]; ring
+    _ ≤ M / J₀ * G * exp (F * Cl ^ 2 / κ) * B ^ k *
+          ((n + k).factorial * exp (1 + 1 / (4 * (F / (100 * κ))))) *
+          (1 + 1 / (F * κ / 30)) * exp (-r * dsc) := by gcongr
+    _ = _ := by simp only [derivConst, G, B, r]; ring
 
 /-- **K5c (size), both sheets of `launchKernel`.** If each sheet's amplitude, divided by the
 launch density's `s² J` (`s = cylS(D⁻¹ ψ y)`, `J = |d₀ d₁ d₂| |det e′(ψ y)|`), is at most `B`, then
