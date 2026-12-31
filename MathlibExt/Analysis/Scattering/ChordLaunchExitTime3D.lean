@@ -293,7 +293,7 @@ theorem exists_smooth_launchChords (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M
   set V' := U ∩ exitT hX R ⁻¹' Ioi (m / 2) with hV'def
   have hV'o : IsOpen V' := hTc.continuousOn.isOpen_inter_preimage hUo isOpen_Ioi
   have hKV' : Kc ⊆ V' := fun q hq => ⟨hKU hq, by
-    show m / 2 < exitT hX R q; linarith [hm q hq]⟩
+    change m / 2 < exitT hX R q; linarith [hm q hq]⟩
   obtain ⟨ε, hε, hεV⟩ := hK.exists_cthickening_subset_open hV'o hKV'
   -- the cut-off
   obtain ⟨χ, hχ0, hχ1, hχI⟩ := exists_contMDiffMap_zero_one_of_isClosed (𝓘(ℝ, E3 × E3)) (n := 2)
@@ -328,10 +328,10 @@ theorem exists_smooth_launchChords (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M
       have hI := hχI (z, v)
       have h3 : min (m / 2) 1 ≤ m / 2 := min_le_left _ _
       have h4 : min (m / 2) 1 ≤ 1 := min_le_right _ _
-      show min (m / 2) 1 ≤ χ (z, v) * exitT hX R (z, v) + (1 - χ (z, v))
+      change min (m / 2) 1 ≤ χ (z, v) * exitT hX R (z, v) + (1 - χ (z, v))
       nlinarith [hI.1, hI.2]
     · have h0 := hχout _ hq
-      show min (m / 2) 1 ≤ χ (z, v) * exitT hX R (z, v) + (1 - χ (z, v))
+      change min (m / 2) 1 ≤ χ (z, v) * exitT hX R (z, v) + (1 - χ (z, v))
       rw [h0]; simp
 
 end Extension
