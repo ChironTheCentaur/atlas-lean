@@ -195,3 +195,10 @@ info: 'MathlibExt.Analysis.Scattering.FarInteractions3D.near_ratio_unbounded'
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.FarInteractions3D.near_ratio_unbounded
+
+/--
+info: 'MathlibExt.Analysis.Scattering.FarInteractions3D.dsc_le_chart'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.FarInteractions3D.dsc_le_chart

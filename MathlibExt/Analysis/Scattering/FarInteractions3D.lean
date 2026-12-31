@@ -49,6 +49,7 @@ terms, factor `2`).
   (`x_w^{2r-4} ≤ ((1+η)/(1-η))^{|2r-4|} x_z^{2r-4}` when both are within `D` of `1/x_j` in `1/x`
   and `D x_j ≤ η < 1`; on the collar `η ≤ (4/3 + τ) R δ₀`, so `Λ' = 1 + O(τ R δ₀)`),
   `abs_inv_near_le`; control `near_ratio_unbounded` (no uniform ratio without `D x_j < 1`).
+* `dsc_le_chart`: on box `b`'s band the `1/x` chart distance is `≥ dsc(z, z')/5` (point level).
 * Controls: `hoff_fails_without_decay` (a factor that does not decay in `R`, e.g. rate `κ = 0`
   or a threshold `D` that does not grow with `R`, cannot give the `1/R²` shape) and rung 4g's
   `not_summable_counting_zero` (at rate `0` the box sum is not even finite).
@@ -359,6 +360,31 @@ theorem invChart_eq_chartChange {b b' : ℝ × (Fin 2 → ℝ)} (hb : b.1 ≠ 0)
 theorem abs_inv_sub_eq_chart (b : ℝ × (Fin 2 → ℝ)) (z z' : E3) :
     |1 / z 0 - 1 / z' 0| = |invChart b z 0 - invChart b z' 0| := by
   simp [invChart]
+
+/-- **The `1/x` chart dominates the scattering distance.** For a point `z` of box `b`'s band
+(`x_z ≥ x_b/2`) and ANY `z'`: `dsc(z, z') ≤ 5 ‖invChart b z - invChart b z'‖`.
+So the chart distance is at least `dsc(z, z')/5` on `supp φ_i × (everything)`. Passing to the
+box distance `dsc(i, k)` needs far pairs (`farτ`, `τR` above the box size): for touching pairs
+`dsc(z, z')` can be `0` while `dsc(i, k) ≈ 4R`, so no `θ · dsc(i, k)` bound holds there. -/
+theorem dsc_le_chart {b : ℝ × (Fin 2 → ℝ)} (hb : 0 < b.1) {z z' : E3} (hz : b.1 / 2 ≤ z 0) :
+    WhitneyBoxSchur3D.dsc z z' ≤ 5 * ‖invChart b z - invChart b z'‖ := by
+  set v := invChart b z - invChart b z'
+  have hc : ∀ k : Fin 3, |v k| ≤ ‖v‖ := fun k => by
+    simpa [Real.norm_eq_abs] using PiLp.norm_apply_le v k
+  have h0 : |1 / z 0 - 1 / z' 0| = |v 0| := by simp [v, invChart]
+  have h1 : |z 1 - z' 1| = b.1 * |v 1| := by
+    simp only [v, invChart, PiLp.sub_apply]; simp
+    rw [← sub_div, abs_div, abs_of_pos hb]; field_simp; ring_nf
+  have h2 : |z 2 - z' 2| = b.1 * |v 2| := by
+    simp only [v, invChart, PiLp.sub_apply]; simp
+    rw [← sub_div, abs_div, abs_of_pos hb]; field_simp; ring_nf
+  have hm : b.1 / 2 ≤ max (z 0) (z' 0) := hz.trans (le_max_left _ _)
+  have hm0 : 0 < max (z 0) (z' 0) := (half_pos hb).trans_le hm
+  unfold WhitneyBoxSchur3D.dsc
+  rw [h0, h1, h2]
+  have hq : (b.1 * |v 1| + b.1 * |v 2|) / max (z 0) (z' 0) ≤ 2 * (|v 1| + |v 2|) := by
+    rw [div_le_iff₀ hm0]; nlinarith [abs_nonneg (v 1), abs_nonneg (v 2)]
+  linarith [hc 0, hc 1, hc 2]
 
 /-- The far relation of interface v6: `dsc(i, j) ≥ τ R`. -/
 def farτ (R τ : ℝ) (i j : Idx) : Prop := τ * R ≤ dscB (baseOf (4 * R / 3) i) (baseOf (4 * R / 3) j)
