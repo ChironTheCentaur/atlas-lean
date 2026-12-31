@@ -80,6 +80,38 @@ for c in set(new) - set(u0):
     if hashlib.sha256(b).hexdigest() != new[c]: continue
     ls = b.split(b'\n'); t = ls[:-1] if ls and ls[-1] == b'' else ls
     u0[c] = hashlib.sha256(b''.join(l + b'\n' for l in t if l.decode() not in HB)).hexdigest()
+# a cell built split by check (split_cell.py: the top module records each part's sha256) is compared as the split of
+# the module without those lines (12-31, pilot 176 S2355 T001_b1_k010 e189_c0/c1, e190_c0/c1): the split puts the two
+# lines at the end of the block before them, so each part and the top drop them plus the blank line after them where a
+# blank line precedes them (the join of split_cell.py's blocks), the top's part shas are those of the stripped parts,
+# and the sha of the stripped top is what a kit before 78d0faf72ef gives. Only for a top in the tree whose sha256 is the
+# done.tsv one and whose every part has the sha the top records; the value goes in the unsplit0 column
+C, S = '-- one membership case per piece: the default budget runs out near 7 pieces (batch 344, 10 pieces)', 'set_option maxHeartbeats 4000000 in'
+def strip_split(t):
+    L = t.split('\n'); o = []; i = 0
+    while i < len(L):
+        if L[i] == C and i + 1 < len(L) and L[i + 1] == S:
+            i += 2
+            if i < len(L) and L[i] == '' and o and o[-1] == '': i += 1
+            continue
+        o.append(L[i]); i += 1
+    return '\n'.join(o)
+sp = re.compile(r'^-- split part (\S+) sha256 ([0-9a-f]{64})$')
+for c in new:
+    f = sys.argv[5] + c + '.lean'
+    if not os.path.isfile(f): continue
+    b = open(f, 'rb').read()
+    if hashlib.sha256(b).hexdigest() != new[c]: continue
+    top = b.decode(); parts = [m.groups() for m in map(sp.match, top.split('\n')) if m]
+    if not parts: continue
+    ok = True
+    for x, h in parts:
+        pf = sys.argv[5] + c + '_' + x + '.lean'
+        if not os.path.isfile(pf): ok = False; break
+        pb = open(pf, 'rb').read()
+        if hashlib.sha256(pb).hexdigest() != h: ok = False; break
+        top = top.replace(h, hashlib.sha256(strip_split(pb.decode()).encode()).hexdigest())
+    if ok: u0[c] = hashlib.sha256(strip_split(top).encode()).hexdigest()
 bad = 0; out = ['cell\told\tnew\tunsplit0\tverdict']
 if set(old) != set(new):
     out.append('CELL SETS DIFFER\told-only %s\tnew-only %s' % (sorted(set(old) - set(new)), sorted(set(new) - set(old)))); bad = 1
