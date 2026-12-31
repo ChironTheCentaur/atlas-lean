@@ -14,8 +14,8 @@ public import MathlibExt.Analysis.Scattering.OuterShellBoundaryRigidityCondition
 The end theorem of the `BR-NL` line: two smooth metrics on `ℝ³` with the same lens relation on
 the shell chords (travel data) are isometric on the outer shell `r₀ ≤ ‖z‖ ≤ R` by a
 diffeomorphism fixing `S_R` POINTWISE (first gauge `ψ₀` from boundary determination, then layer
-maps fixing `‖z‖ ≥ r`). Here it is PROVED FROM ONE STRUCTURE `NonlinearRigidityInputs`, whose fields are the
-pieces that are not yet in the library. Each field names its owner. As a piece lands, its field
+maps fixing `‖z‖ ≥ r`). Here it is PROVED FROM ONE STRUCTURE `NonlinearRigidityInputs`, whose
+fields are the pieces that are not yet in the library. Each field names its owner. As a piece lands, its field
 is replaced by a theorem and this file must still compile; deleting any field use breaks the
 proof (gate control).
 
