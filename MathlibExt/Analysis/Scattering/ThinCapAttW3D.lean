@@ -460,4 +460,212 @@ theorem exists_chord_cross (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M)
 
 end Chord
 
+/-! ## The attenuation integral, by an added coordinate -/
+
+section Aug
+
+/-- The added coordinate integrates `φ` along the flow: the field `(X, φ ∘ π)`. -/
+def augField (X : E3 × E3 → E3 × E3) (φ : E3 → ℝ) (z : (E3 × E3) × ℝ) : (E3 × E3) × ℝ :=
+  (X z.1, φ z.1.1)
+
+/-- A bump, `1` on `B̄(0, |R|)`. -/
+def xBump (R : ℝ) : ContDiffBump (0 : E3) where
+  rIn := |R| + 1
+  rOut := |R| + 2
+  rIn_pos := by positivity
+  rIn_lt_rOut := by linarith
+
+/-- The attenuation, cut off outside a ball. -/
+def attCut (R : ℝ) (att : E3 → ℝ) (x : E3) : ℝ := xBump R x * att x
+
+lemma attCut_eq {R : ℝ} {att : E3 → ℝ} {x : E3} (hx : ‖x‖ ≤ R) : attCut R att x = att x := by
+  have h : xBump R x = 1 := by
+    refine (xBump R).one_of_mem_closedBall ?_
+    rw [mem_closedBall, dist_zero_right]
+    change ‖x‖ ≤ |R| + 1
+    linarith [le_abs_self R]
+  rw [attCut, h, one_mul]
+
+theorem contDiff_attCut {R : ℝ} {att : E3 → ℝ} (hatt : ContDiff ℝ 3 att) :
+    ContDiff ℝ 3 (attCut R att) :=
+  (xBump R).contDiff.mul hatt
+
+theorem hasCompactSupport_attCut (R : ℝ) (att : E3 → ℝ) : HasCompactSupport (attCut R att) :=
+  (xBump R).hasCompactSupport.mul_right
+
+variable {X : E3 × E3 → E3 × E3} {φ : E3 → ℝ} {K K' : ℝ≥0}
+
+theorem exists_lipschitz_augField (hX : LipschitzWith K X) (hφ : ContDiff ℝ 1 φ)
+    (hφc : HasCompactSupport φ) : ∃ Ka, LipschitzWith Ka (augField X φ) := by
+  obtain ⟨Cφ, hCφ⟩ := ContDiff.lipschitzWith_of_hasCompactSupport hφc hφ one_ne_zero
+  exact ⟨_, (hX.comp LipschitzWith.prod_fst).prodMk
+    ((hCφ.comp LipschitzWith.prod_fst).comp LipschitzWith.prod_fst)⟩
+
+theorem contDiff_augField (hX : ContDiff ℝ 2 X) (hφ : ContDiff ℝ 2 φ) :
+    ContDiff ℝ 2 (augField X φ) :=
+  (hX.comp contDiff_fst).prodMk (hφ.comp (contDiff_fst.comp contDiff_fst))
+
+variable (hX : LipschitzWith K X) (hY : LipschitzWith K' fun p => -X p) {Ka Ka' : ℝ≥0}
+  (hXa : LipschitzWith Ka (augField X φ)) (hYa : LipschitzWith Ka' fun p => -augField X φ p)
+
+/-- **The added coordinate is the integral of `φ` along the flow of `X`.** -/
+theorem twoFlow_augField_snd (hφ : Continuous φ) (p : E3 × E3) (τ : ℝ) :
+    (twoFlow hXa hYa (p, 0) τ).2 = ∫ s in (0 : ℝ)..τ, φ (twoFlow hX hY p s).1 := by
+  have hfst := twoFlow_fst_of_fst hX hY hXa hYa (fun z => rfl)
+  have hc : Continuous fun s => twoFlow hX hY p s :=
+    continuous_iff_continuousAt.2 fun s => (hasDerivAt_twoFlow hX hY p s).continuousAt
+  have hd : ∀ s, HasDerivAt (fun s => (twoFlow hXa hYa (p, 0) s).2)
+      (φ (twoFlow hX hY p s).1) s := by
+    intro s
+    have h := (hasFDerivAt_snd (𝕜 := ℝ) (p := twoFlow hXa hYa (p, 0) s)).comp_hasDerivAt s
+      (hasDerivAt_twoFlow hXa hYa (p, 0) s)
+    simp only [ContinuousLinearMap.coe_snd', augField] at h
+    rw [hfst] at h
+    exact h
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ => hd s)
+    ((hφ.comp (continuous_fst.comp hc)).intervalIntegrable _ _), twoFlow_zero, sub_zero]
+
+end Aug
+
+/-! ## The weight -/
+
+/-- **`attW`.** The scalar weight `W(x, v) = exp(-ψ(x, v) I(x, v))`, where `I` is the
+attenuation integral from `(x, v)` to the surface `⟪x, v⟫ = 0` along a modified spray and `ψ`
+is a cut-off, `1` on the chord states. -/
+theorem attW : AttWStatement := by
+  intro G r₀ R c₀ C M att hsm hr₀ hrR hc₀ hC hM hg hconv hatt
+  have hR : 0 < R := hr₀.trans hrR
+  have hG3 := hsm.smooth
+  have hd : Differentiable ℝ G := hG3.differentiable (by norm_num)
+  have hco : PointwiseCoercive G := fun x => by
+    obtain ⟨c, hc, h⟩ := hsm.coercive x
+    exact ⟨c, hc, fun w => by have := h w; rw [sq, ← mul_assoc]; exact this⟩
+  have hκ := convexConst_pos hC hconv
+  have hX2 := contDiff_geoField_wAccel (κ := convexConst c₀ C M R) (R := R)
+    (V := chordSpeed c₀) hG3 hco
+  obtain ⟨K, hX⟩ := exists_lipschitz_geoField_wAccel (κ := convexConst c₀ C M R) (R := R)
+    (V := chordSpeed c₀) hG3 hco
+  have hY := lipschitzWith_neg hX
+  have hφ3 := contDiff_attCut (R := R) hatt
+  obtain ⟨Ka, hXa⟩ := exists_lipschitz_augField hX (hφ3.of_le (by norm_num))
+    (hasCompactSupport_attCut R att)
+  have hYa := lipschitzWith_neg hXa
+  have hΦa : ContDiff ℝ 2 (fun z : ((E3 × E3) × ℝ) × ℝ => twoFlow hXa hYa z.1 z.2) :=
+    contDiff_twoFlow hXa hYa (contDiff_augField hX2 (hφ3.of_le (by norm_num)))
+  have hΦ : ContDiff ℝ 2 (fun z : (E3 × E3) × ℝ => twoFlow hX hY z.1 z.2) :=
+    contDiff_twoFlow hX hY hX2
+  -- the attenuation integral to the crossing
+  set I : E3 × E3 → ℝ := fun p => (twoFlow hXa hYa (p, 0) (crossT hX hY p)).2 with hIdef
+  have hDo := isOpen_crossDom hX hY hκ hG3 hco
+  have hIc : ContDiffOn ℝ 2 I (crossDom hX hY) := by
+    have h1 : ContDiffOn ℝ 2 (fun p : E3 × E3 => ((p, (0 : ℝ)), crossT hX hY p))
+        (crossDom hX hY) :=
+      (contDiffOn_id.prodMk contDiffOn_const).prodMk (contDiffOn_crossT hX hY hκ hG3 hco)
+    exact (contDiff_snd.comp hΦa).comp_contDiffOn h1
+  -- the states where the cut-off is `1`
+  set L := chordLen c₀ C M R
+  set Kset : Set (E3 × E3) := {p | 1 / C ≤ ‖p.2‖ ^ 2 ∧
+    ∃ s ∈ Icc (-L) L, radMom (twoFlow hX hY p s) = 0} with hKdef
+  have hKcl : IsClosed Kset := by
+    have : CompactSpace (Icc (-L) L) := isCompact_iff_compactSpace.1 isCompact_Icc
+    have hS : IsClosed {z : (E3 × E3) × Icc (-L) L |
+        radMom (twoFlow hX hY z.1 (z.2 : ℝ)) = 0} := by
+      have hc : Continuous fun z : (E3 × E3) × Icc (-L) L => twoFlow hX hY z.1 (z.2 : ℝ) :=
+        hΦ.continuous.comp (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))
+      exact isClosed_eq ((continuous_fst.comp hc).inner (continuous_snd.comp hc))
+        continuous_const
+    have hP := isClosedMap_fst_of_compactSpace _ hS
+    have e : Kset = {p : E3 × E3 | 1 / C ≤ ‖p.2‖ ^ 2} ∩ (Prod.fst '' {z : (E3 × E3) ×
+        Icc (-L) L | radMom (twoFlow hX hY z.1 (z.2 : ℝ)) = 0}) := by
+      ext p
+      constructor
+      · rintro ⟨h1, s, hs, h0⟩
+        exact ⟨h1, ⟨(p, ⟨s, hs⟩), h0, rfl⟩⟩
+      · rintro ⟨h1, ⟨z, h0, rfl⟩⟩
+        exact ⟨h1, z.2, z.2.2, h0⟩
+    rw [e]
+    exact (isClosed_le continuous_const (continuous_snd.norm.pow 2)).inter hP
+  have hKD : Kset ⊆ crossDom hX hY := fun p ⟨h1, s, _, h0⟩ => by
+    refine ⟨fun h => ?_, s, h0⟩
+    rw [h, norm_zero] at h1
+    have : 0 < 1 / C := by positivity
+    linarith [show (0 : ℝ) ^ 2 = 0 by norm_num]
+  obtain ⟨U', hU'o, hKU', hU'D⟩ := normal_exists_closure_subset hKcl hDo hKD
+  obtain ⟨ψ, hψ0, hψ1, -⟩ := exists_contMDiffMap_zero_one_of_isClosed (𝓘(ℝ, E3 × E3)) (n := 2)
+    hU'o.isClosed_compl hKcl (disjoint_compl_left_iff_subset.2 hKU')
+  have hψs : ContDiff ℝ 2 ψ := contMDiff_iff_contDiff.1 ψ.contMDiff
+  have hψout : ∀ q, q ∉ U' → ψ q = 0 := fun q hq => by
+    simpa using hψ0 (show q ∈ U'ᶜ from hq)
+  -- the exponent
+  set F : E3 × E3 → ℝ := fun q => ψ q * I q with hFdef
+  have hF : ContDiff ℝ 2 F := by
+    refine contDiff_iff_contDiffAt.2 fun q => ?_
+    by_cases hq : q ∈ closure U'
+    · have hqD : q ∈ crossDom hX hY := hU'D hq
+      exact hψs.contDiffAt.mul ((hIc q hqD).contDiffAt (hDo.mem_nhds hqD))
+    · refine (contDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq ?_
+      filter_upwards [isClosed_closure.isOpen_compl.mem_nhds hq] with q' hq'
+      have h0 : ψ q' = 0 := hψout q' fun h => hq' (subset_closure h)
+      simp [hFdef, h0]
+  refine ⟨fun x v => rexp (-F (x, v)) • ContinuousLinearMap.id ℝ (Vec 1), ?_, ?_⟩
+  · refine ⟨univ, isOpen_univ, fun _ _ _ _ => mem_univ _, ?_, fun q _ => ?_⟩
+    · exact ((hF.neg.exp).smul contDiff_const).contDiffOn
+    · have hc : rexp (-F (q.1, q.2)) ≠ 0 := (exp_pos _).ne'
+      refine ⟨⟨rexp (-F (q.1, q.2)) • ContinuousLinearMap.id ℝ (Vec 1),
+        (rexp (-F (q.1, q.2)))⁻¹ • ContinuousLinearMap.id ℝ (Vec 1), ?_, ?_⟩, rfl⟩ <;>
+      · ext1 u
+        simp [smul_smul, hc]
+  · intro γ γ' γ'' a b hab h ha hb
+    obtain ⟨⟨t₀, ht₀, hcross⟩, hlen⟩ := exists_chord_cross hc₀ hC hM hconv hg hab h ha hb
+    refine ⟨rexp (∫ s in t₀..b, att (γ s)), (exp_pos _).ne', fun t ht u => ?_⟩
+    have hflow : ∀ {s : ℝ}, t + s ∈ Icc a b →
+        twoFlow hX hY (γ t, γ' t) s = (γ (t + s), γ' (t + s)) := fun hs =>
+      twoFlow_chord hX hY hc₀ hC hM hconv hR hg hd hco h ht hs
+    have hft : twoFlow hX hY (γ t, γ' t) (t₀ - t) = (γ t₀, γ' t₀) := by
+      have := hflow (s := t₀ - t) (by rw [add_sub_cancel]; exact ht₀)
+      rwa [add_sub_cancel] at this
+    have hv : (γ t, γ' t).2 ≠ 0 := fun h0 => by
+      have hu := h.unit t ht
+      simp only at h0
+      rw [h0] at hu
+      simp at hu
+    have hcT : crossT hX hY (γ t, γ' t) = t₀ - t :=
+      crossT_eq hX hY hκ hv (by rw [hft]; exact hcross)
+    have hKt : (γ t, γ' t) ∈ Kset := by
+      refine ⟨one_div_le_normSq hC hg (h.in_shell t ht) (h.unit t ht), t₀ - t,
+        ⟨by linarith [ht.2, ht₀.1], by linarith [ht.1, ht₀.2]⟩, by rw [hft]; exact hcross⟩
+    have hψt : ψ (γ t, γ' t) = 1 := by simpa using hψ1 hKt
+    -- the integral along the chord
+    have c1 : ContinuousOn γ (Icc a b) := fun t ht => (h.hasDeriv_γ t ht).continuousWithinAt
+    have hattc : ContinuousOn (fun s => att (γ s)) (Icc a b) :=
+      hatt.continuous.comp_continuousOn c1
+    have hIt : I (γ t, γ' t) = ∫ s in t..t₀, att (γ s) := by
+      rw [hIdef]
+      simp only
+      rw [hcT, twoFlow_augField_snd hX hY hXa hYa hφ3.continuous]
+      have e1 : ∫ s in (0 : ℝ)..t₀ - t, attCut R att (twoFlow hX hY (γ t, γ' t) s).1 =
+          ∫ s in (0 : ℝ)..t₀ - t, att (γ (t + s)) := by
+        refine intervalIntegral.integral_congr fun s hs => ?_
+        have hs' : t + s ∈ Icc a b := by
+          rcases le_total 0 (t₀ - t) with h0 | h0
+          · rw [uIcc_of_le h0] at hs
+            exact ⟨by linarith [hs.1, ht.1], by linarith [hs.2, ht₀.2]⟩
+          · rw [uIcc_of_ge h0] at hs
+            exact ⟨by linarith [hs.1, ht₀.1], by linarith [hs.2, ht.2]⟩
+        rw [hflow hs', attCut_eq (h.in_shell _ hs').2]
+      rw [e1, intervalIntegral.integral_comp_add_left (fun x => att (γ x)) t, add_zero,
+        add_sub_cancel]
+    have hsplit : (∫ s in t..t₀, att (γ s)) + ∫ s in t₀..b, att (γ s) =
+        ∫ s in t..b, att (γ s) :=
+      intervalIntegral.integral_add_adjacent_intervals
+        ((hattc.mono (uIcc_subset_Icc ht ht₀)).intervalIntegrable (μ := volume))
+        ((hattc.mono (uIcc_subset_Icc ht₀ ⟨hab.le, le_rfl⟩)).intervalIntegrable (μ := volume))
+    simp only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.coe_id', id_eq]
+    congr 1
+    rw [hFdef]
+    simp only
+    rw [hψt, hIt, one_mul, ← exp_add]
+    congr 1
+    linarith
+
 end MathlibExt.Analysis.Scattering.ThinCapAttW3D
