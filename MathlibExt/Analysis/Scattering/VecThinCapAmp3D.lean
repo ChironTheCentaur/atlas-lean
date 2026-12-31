@@ -11,36 +11,37 @@ public import MathlibExt.Analysis.Scattering.VecThinCapHybrid3D
 public import MathlibExt.Analysis.Scattering.ChordLaunchExitTime3D
 
 /-!
-# Amplitude bounds for the curved vector thin-cap line from blown-up chord maps (`V1-iii`)
+# `V1c`: exit times and chart amplitude bounds for the curved vector thin-cap line
 
-`V1Statement` (`VecThinCapDefs3D`) asks, on a ball about a cap point, for chord maps
-`c = (vel, velAt, time, exitT)` whose amplitudes `vecAmp g DΦ₂ c b i j` have the thin-cap
-`AmpBounds` with diagonal value `δᵢⱼ`. This file proves the amplitude half: it takes the chord maps
-as parameters and asks only that, off the diagonal, `vel`, `velAt` and `time` are read from `C²`
-functions `vH, vaH, tH` of `(z, y, ω)` at the direction `ω = (y - z)/|y - z|`, and that
-`exitT` is `C²` where it is used.
+`VecThinCapHybrid3D.V1cStatement` asks, for a cap setting, a conformal pair's weight `DΦ₂` (`C²` and
+invertible for `τ ≥ 0`), an `A2` family `φ` with inverse exponential map `ψ` of the chart metric
+`g`, and an inner radius `r_c - δ`, for exit times of the small-slope global launches near `p`
+and `AmpBounds` of the chart amplitudes `chartAmp G DΦ₂ (chartChordMaps e g φ ψ exitT) e b i j`
+with diagonal value `δᵢⱼ`, on both sheets and with one constant. This file proves it (`v1c`).
 
-The point is the derivative bound. `vel` moves at rate `1/|y - z|`, so the derivative of the
-amplitude in the velocity has to be `O(|y - z|)` (the plan's `∂_w E = O(t)`). Written as a function
-`Ψ(z, y, ω)` that is `δᵢⱼ` on the whole diagonal `y = z`, for every `ω`, this is #1636's
-`ampBounds_of_diag`, which gets it from two derivatives by compactness. The diagonal value holds
-because there `velAt = vel`, `time = 0`, so the normalized weight is `DΦ₂(q, τ)⁻¹ ∘ DΦ₂(q, τ) = I`,
-and `P_v ∘ P_v = g(v, v)² · I = I` for a `g`-unit `v`.
+The exit times, their `C²` regularity and their positive floor are #1642's
+`exists_smooth_launchChords`. The amplitude is the work here. `ψ` is only `C¹`, so the amplitude
+is not differentiated through `ψ`. Instead it is written as `Ψ(x, ω, r)`, with chart launch
+`ω = nrm ψ` on the sphere and length `r = ‖ψ‖`, where `Ψ` reads the chart geodesic from the family
+at the fixed small launch speed `λ₀` (`chartLaunchAmp`). `Ψ` is `C²` near
+`closedBall × S² × {0}` from the family's joint `C²` dependence, and it is `δᵢⱼ` at `r = 0`. The
+homogeneity of the family (`IsGeodesicFamily.scale`) identifies it with `chartAmp` off the
+diagonal (`chartAmp_eq_chartLaunchAmp`). `ampBounds_of_launch` then turns the two derivatives of
+`Ψ` and the rates of `nrm ψ` (`O(1/|y - x|)`) and `‖ψ‖` (`O(1)`) into `AmpBounds`.
 
 ## Main results
 
-* `contDiffAt_projP`: `P_v u` is `C²` jointly in `(x, v, u)` for a `C²` metric.
-* `projP_projP`: `P_v (P_v u) = g(v, v)² u`.
-* `AmpBounds.congr_ball`: `AmpBounds` only sees the ball.
-* `ampBounds_vecAmp_of_blowup`: **the result.** With the hypotheses above, every entry of `vecAmp`
-  on each sheet has `AmpBounds`, and one constant serves all of them
-  (`exists_ampBounds_vecAmp_of_blowup`).
+* `ampBounds_of_launch`: `AmpBounds` for `J = Ψ(x, ω, τ)`, with `Ψ` `C²` near a tube and constant
+  at `τ = 0`.
+* `IsGeodesicFamily.scale`: `φ (x, μ u) s = (φ (x, u) (μ s)).1, μ (φ (x, u) (μ s)).2`.
+* `contDiffAt_ampEntry_normAmp`, `ampEntry_normAmp_diag`: the normalized entries are `C²`, and
+  `δᵢⱼ` on the diagonal for a `G`-unit launch (`P_v ∘ P_v = g(v, v)² · I`).
+* `exists_ampBounds_chartAmp`: `V1-iii` on a chart.
+* `v1c : V1cStatement`.
 
-## How `V1` uses it
-
-The chord maps come from `g₁`'s inverse exponential map (`V1-i`) and the exit time through `S_{R'}`
-with its cut-off extension (`V1-ii`). Both are separate pieces; this file asks of them only the
-hypotheses `ChordBlowup` collects.
+On steep pairs, the amplitude reads #1642's extended exit time (its cut-off blend), not an exit
+time. That is harmless, since `V2`'s kernel gives those pairs no weight, and the bounds hold for
+any positive `C²` exit time.
 
 No novelty is claimed.
 -/
@@ -208,7 +209,8 @@ theorem ampBounds_of_launch {Ψ : L3 → ℝ} {V : Set L3} {Kv : Set E3} {x₁ :
     intro x v t hx hv ht
     have := (convex_Icc (-t₁) t₁).norm_image_sub_le_of_norm_hasFDerivWithin_le
       (f := fun t' => Ψ (x, v, t')) (f' := fun t' => (fderiv ℝ Ψ (x, v, t')).comp inT)
-      (fun t' ht' => ((hd _ (hK (mK hx hv ht'))).comp t' (hasFDerivAt_inT x v t')).hasFDerivWithinAt)
+      (fun t' ht' =>
+        ((hd _ (hK (mK hx hv ht'))).comp t' (hasFDerivAt_inT x v t')).hasFDerivWithinAt)
       (fun t' ht' => (ContinuousLinearMap.opNorm_comp_le _ _).trans
         (mul_le_of_le_one_right h1' norm_inT_le |>.trans' (by
           gcongr; exact hC₁' _ (mK hx hv ht'))))
@@ -411,7 +413,8 @@ a pair moves at rate `O(1/|y - x|)`, and the Euclidean length `‖ψ (x, y)‖` 
 section InvExp
 
 /-- `‖snd - fst‖ ≤ 2`. -/
-theorem norm_snd_sub_fst_le : ‖ContinuousLinearMap.snd ℝ E3 E3 - ContinuousLinearMap.fst ℝ E3 E3‖ ≤ 2 :=
+theorem norm_snd_sub_fst_le :
+    ‖ContinuousLinearMap.snd ℝ E3 E3 - ContinuousLinearMap.fst ℝ E3 E3‖ ≤ 2 :=
   (norm_sub_le _ _).trans (by
     linarith [ContinuousLinearMap.norm_snd_le ℝ E3 E3, ContinuousLinearMap.norm_fst_le ℝ E3 E3])
 
@@ -440,7 +443,10 @@ theorem exists_invExp_bounds {x₁ : E3} {ψ : E3 × E3 → E3} (hψ : SmallInvE
   calc ‖fderiv ℝ ψ p‖ ≤ ‖ContinuousLinearMap.snd ℝ E3 E3 - ContinuousLinearMap.fst ℝ E3 E3‖ +
         ‖fderiv ℝ ψ p - (ContinuousLinearMap.snd ℝ E3 E3 - ContinuousLinearMap.fst ℝ E3 E3)‖ :=
         norm_le_insert' _ _
-    _ ≤ 2 + 1 / 4 * 2 := by gcongr; exact norm_snd_sub_fst_le; exact hd.trans (by gcongr)
+    _ ≤ 2 + 1 / 4 * 2 := by
+      gcongr
+      · exact norm_snd_sub_fst_le
+      · exact hd.trans (by gcongr)
     _ ≤ 3 := by norm_num
 
 /-- The launch map `nrm ∘ ψ` and the length `‖ψ‖` of a pair, with the rates that
@@ -553,7 +559,8 @@ def chartLaunchAmp (G g : Form3D) (DΦ₂ : Weight) (exitT : E3 → E3 → ℝ)
     (e : OpenPartialHomeomorph E3 E3) (φ : E3 × E3 → ℝ → E3 × E3) (lam s : ℝ) (i j : Fin 3)
     (q : L3) : ℝ :=
   ampEntry G (e.symm q.1) (s • fderiv ℝ e.symm q.1 ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1))
-    (e.symm (φ (q.1, lam • ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1)) (q.2.2 * √(g q.1 q.2.1 q.2.1) / lam)).1)
+    (e.symm (φ (q.1, lam • ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1))
+      (q.2.2 * √(g q.1 q.2.1 q.2.1) / lam)).1)
     (s • fderiv ℝ e.symm
       (φ (q.1, lam • ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1)) (q.2.2 * √(g q.1 q.2.1 q.2.1) / lam)).1
       (lam⁻¹ • (φ (q.1, lam • ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1))
@@ -717,7 +724,8 @@ theorem chartAmp_eq_chartLaunchAmp {G g : Form3D} {DΦ₂ : Weight} {exitT : E3 
     hne (e.symm.injOn (by simpa using hx) (by simpa using hx') h)
   unfold chartAmp vecAmp chartChordMaps chartLaunchAmp
   dsimp only
-  rw [ite_eq_right_of_eq_false _ _ (eq_false hne'), e.right_inv hx, e.right_inv hx', ← hw, ← ha, hvh, htime, hsc]
+  rw [ite_eq_right_of_eq_false _ _ (eq_false hne'), e.right_inv hx, e.right_inv hx', ← hw, ← ha,
+    hvh, htime, hsc]
   dsimp only
   rw [hQ1, smul_smul, show (√a)⁻¹ * (√a / lam) = lam⁻¹ by field_simp]
 
@@ -782,7 +790,8 @@ theorem exists_chartLaunchAmp_tube {G g : Form3D} {DΦ₂ : Weight} {exitT : E3 
     have hv0 : v ≠ 0 := ne_zero_of_mem_sphere one_ne_zero ⟨v, hv⟩
     obtain ⟨hxt, hxb⟩ := hρ₃ hx
     refine ⟨⟨⟨⟨hxt, hxb⟩, hv0, trivial⟩, ?_⟩, ?_⟩
-    · show |r| * _ < lam; rw [hr, abs_zero, zero_mul]; exact hlam0
+    · change |r| * _ < lam
+      rw [hr, abs_zero, zero_mul]; exact hlam0
     · exact contDiffAt_chartLaunchAmp hG hD hU hg he hexit hexit0 hP hφ hT hφ0 hxt
         (hgpos x v hv0) hr (hLP x hxb v hv0) i j
   have hKc : IsCompact (closedBall x₁ ρ₃ ×ˢ (sphere (0 : E3) 1 ×ˢ ({0} : Set ℝ))) :=
