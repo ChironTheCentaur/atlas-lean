@@ -58,7 +58,7 @@ def mixRC (q : ℕ) (U : List (List (List ℤ))) (fq hs : List ℤ) (En Ed Rn Rd
 theorem one_sub_g {Rn Rd : ℤ} (hRd : 0 < Rd) {R : ℝ} (hR : R = Rn / Rd) (hR2 : R ≤ 1.32) :
     1 - g R = (Gn Rn Rd : ℝ) / (64 * Rd ^ 2) := by
   have hRd' : (Rd : ℝ) ≠ 0 := by exact_mod_cast hRd.ne'
-  rw [g_eq' hR2, hR, Gn]; push_cast; field_simp; ring
+  rw [g_eq hR2, hR, Gn]; push_cast; field_simp; ring
 
 theorem ev_mixRC {q : ℕ} (hq : 0 < q) (U : List (List (List ℤ))) (fq hs : List ℤ) {En : ℤ}
     (hEn : 0 < En) (Ed : ℤ) {Rn Rd : ℤ} (hRd : 0 < Rd) {R : ℝ} (hR : R = Rn / Rd)
@@ -249,8 +249,8 @@ theorem sok_ofR {fl : List Bool} {Rn Rd : ℤ} {lo hi : ℚ}
 theorem capCredit_nonneg {Hf : ℝ → ℝ} {h k t : ℝ} (Ha : 0 ≤ Hf (h ^ 2 - 1))
     (Hd : 0 ≤ Hf (k ^ 2 - 1)) : 0 ≤ capCredit Hf h k t := by
   unfold capCredit
-  have := Gc_nonneg' (k - 1) t
-  have := Gc_nonneg' (h - 1) t
+  have := Gc_nonneg (k - 1) t
+  have := Gc_nonneg (h - 1) t
   positivity
 
 /-- **A pair piece of case (a) without cap credits**: `𝒦 + Δ ≤ 0` for `t ∈ [lo, hi]`. -/

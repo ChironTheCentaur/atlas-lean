@@ -34,6 +34,8 @@ The port of Jaswal's package tracks its own `Reduction/Mixed.lean` (Proposition 
 mixedA assembly and its test twin were renamed to `Reduction/MixedA.lean` and `Test/MixedA.lean`. The
 declaration names (`D4Packing.Reduction.Mixed.mixedACheck`, `...mixedBCheck`) and every statement are
 unchanged. `Reduction/MixedA.lean` has the same bytes as the old `Reduction/Mixed.lean`; `Test/MixedA.lean`
-differs only in its import line. `MixedRow.lean` and `MixedRowB.lean` now cite `g_eq'` and `Gc_nonneg'`,
-the port's primed copies in `NearTerms`. Because those two modules changed, every row module rebuilds;
-the old gate records (da2ab3741b51484c, 8f645d90d5fdcef5) pin the pre-rename bytes.
+differs only in its import line. `MixedRow.lean` and `MixedRowB.lean` are #857's bytes and cite `g_eq` and
+`Gc_nonneg` from `NearTerms`: the base merges 44d1fcab63, which puts `NearTerms`/`MixedTerms` back to their
+unprimed names (identical duplicates of the port's `Mixed.g_eq`/`Radial.Gc_nonneg`, which Lean accepts; see
+JASWAL-FINISH/landing/CLASH_TEST.md). Every row module still rebuilds against this base, and the old gate
+records (da2ab3741b51484c, 8f645d90d5fdcef5) pin the pre-rename bytes.
