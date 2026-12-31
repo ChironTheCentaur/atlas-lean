@@ -540,4 +540,196 @@ theorem measurable_dsF (hx : Measurable ch.x) (F : ℝ) {v : E3 → Vec3C} (hv :
 
 end Meas
 
+/-! ## 2d: the collar geometry and the collar Poincaré estimate -/
+
+section Collar
+
+open MathlibExt.Analysis.Scattering.ScatTensorDefs3D
+
+/-- **The collar geometry**, as data and hypotheses (each to be discharged for a concrete chart by a
+later rung; none of them mentions `v` or `F`).
+* `A` is `𝒞 ∩ {Φ ≥ t}` and `S₂ ⊇ A` is `A ∪ Ω₂ᶜ`, where the fields vanish off `A`.
+* `dir k`, `k : ι`, is a finite list of frame directions with `|dir k i| ≤ 1`; `Ak k` is the
+  set where direction `k` is selected, and `select` is the uniform invertibility (constant `Clin`)
+  of `w ↦ (⟨w, dir k⟩)_{k selected}`.
+* `T k s p` is the flow of the frame field `X_{dir k}` (`flow`), jointly measurable, `T k 0 = id`;
+  segments of length `L` from `Ak k` stay in the region (`inRegion`), and the pushforward of the
+  measure from `Ak k` is at most `J` times the measure on `S₂` (`push`: shift invariance of
+  `{Φ ≥ t}` plus the Jacobian bound; `level_along_segment` is the lemma behind the invariance).
+* `cone ≤ γ_x` along the segments (`half_of_deriv_bound` gives it from the start value).
+* `|Γs| ≤ ΓB` on `S₂`, and `x` is measurable. -/
+structure CollarGeom (ch : ScatChart) (r : ℝ) where
+  ι : Type
+  [fin : Fintype ι]
+  dir : ι → Fin 3 → ℝ
+  dir_le : ∀ k i, |dir k i| ≤ 1
+  A : Set E3
+  S₂ : Set E3
+  measurableSet_A : MeasurableSet A
+  measurableSet_S₂ : MeasurableSet S₂
+  A_subset : A ⊆ S₂
+  Ak : ι → Set E3
+  measurableSet_Ak : ∀ k, MeasurableSet (Ak k)
+  Clin : ℝ≥0∞
+  select : ∀ p ∈ A, ∀ w : Vec3C,
+    ‖w‖ₑ ^ 2 ≤ Clin * ∑ k, (Ak k).indicator (fun _ => ‖∑ j, (dir k j : ℂ) * w j‖ₑ ^ 2) p
+  L : ℝ
+  L_pos : 0 < L
+  T : ι → ℝ → E3 → E3
+  measurable_T : ∀ k, Measurable fun q : ℝ × E3 => T k q.1 q.2
+  T_zero : ∀ k p, T k 0 p = p
+  flow : ∀ k, ∀ p ∈ Ak k, ∀ s ∈ Icc (0 : ℝ) L,
+    HasDerivAt (fun s => T k s p) (frameVec ch (dir k) (T k s p)) s
+  inRegion : ∀ k, ∀ p ∈ Ak k, ∀ s ∈ Icc (0 : ℝ) L, T k s p ∈ ch.region
+  J : ℝ≥0∞
+  push : ∀ k, ∀ s ∈ Icc (0 : ℝ) L, ∀ g : E3 → ℝ≥0∞, Measurable g →
+    ∫⁻ p in Ak k, g (T k s p) ∂ch.measureF r ≤ J * ∫⁻ p in S₂, g p ∂ch.measureF r
+  cone : ℝ
+  cone_pos : 0 < cone
+  cone_le : ∀ k, ∀ p ∈ Ak k, ∀ s ∈ Icc (0 : ℝ) L, cone ≤ gammaX ch (dir k) (T k s p)
+  ΓB : ℝ
+  Γs_le : ∀ z ∈ S₂, ∀ k i j, |ch.Γs z k i j| ≤ ΓB
+  measurable_x : Measurable ch.x
+
+attribute [instance] CollarGeom.fin
+
+variable {ch : ScatChart} {r : ℝ}
+
+theorem continuous_comp {v : E3 → Vec3C} (hv : Continuous v) (d : Fin 3 → ℝ) :
+    Continuous (comp v d) := by
+  unfold comp
+  exact continuous_finsetSum _ fun j _ =>
+    continuous_const.mul ((PiLp.continuous_apply 2 _ j).comp hv)
+
+theorem continuous_accTerm {v : E3 → Vec3C} (hv : Continuous v) (d : Fin 3 → ℝ) :
+    Continuous (accTerm ch v d) := by
+  unfold accTerm
+  refine continuous_finsetSum _ fun i _ => continuous_finsetSum _ fun j _ =>
+    continuous_finsetSum _ fun k _ => ?_
+  refine (Complex.continuous_ofReal.comp (continuous_const.mul ?_)).mul
+    ((PiLp.continuous_apply 2 _ k).comp hv)
+  exact ((ch.contDiff_Γ k i j).continuous.add (ch.contDiff_Γ k j i).continuous).div_const 2
+
+theorem sq_bound_aux {h u c w : ℝ} (h0 : 0 ≤ h) (hu : 0 ≤ u) (hc : 0 ≤ c) (hw : 0 ≤ w)
+    (hh : h ≤ 9 * u + c * w) :
+    ENNReal.ofReal h ^ 2 ≤
+      2 * (9 * ENNReal.ofReal u) ^ 2 + 2 * ENNReal.ofReal c ^ 2 * ENNReal.ofReal w ^ 2 := by
+  have e : ENNReal.ofReal (2 * (9 * u) ^ 2 + 2 * c ^ 2 * w ^ 2) =
+      2 * (9 * ENNReal.ofReal u) ^ 2 + 2 * ENNReal.ofReal c ^ 2 * ENNReal.ofReal w ^ 2 := by
+    rw [ENNReal.ofReal_add (show 0 ≤ 2 * (9 * u) ^ 2 by positivity)
+        (show 0 ≤ 2 * c ^ 2 * w ^ 2 by positivity),
+      ENNReal.ofReal_mul (show (0 : ℝ) ≤ 2 by norm_num),
+      ENNReal.ofReal_mul (show 0 ≤ 2 * c ^ 2 by positivity),
+      ENNReal.ofReal_mul (show (0 : ℝ) ≤ 2 by norm_num),
+      ENNReal.ofReal_pow (show 0 ≤ 9 * u by positivity), ENNReal.ofReal_pow hc,
+      ENNReal.ofReal_pow hw, ENNReal.ofReal_mul (show (0 : ℝ) ≤ 9 by norm_num)]
+    norm_num
+  rw [← e, ← ENNReal.ofReal_pow h0]
+  exact ENNReal.ofReal_le_ofReal (by nlinarith [sq_nonneg (9 * u - c * w), mul_nonneg hc hw])
+
+/-- The source along direction `k`: `(dsF v)(d, d)` plus the connection term. -/
+noncomputable def src (ch : ScatChart) (F : ℝ) (v : E3 → Vec3C) (d : Fin 3 → ℝ) (z : E3) : ℂ :=
+  contr (ch.dsF F v z) d + accTerm ch v d z
+
+/-- **The uniform collar Poincaré estimate (lemma 5b), for `C¹` fields.** Let `v` be a `C¹`
+one-form vanishing on `S₂ \ A` (beyond `Σ₂`), with `∫_A ‖v‖² < ∞`. Write `κ = F · cone`. If
+`C_lin N (9 J·2e^{-2κL} + 2 J (2/κ²) (27 Γ_B)²) ≤ 1/2`, then
+`∫_A ‖v‖² ≤ 2 C_lin N · 2 J (2/κ²) ∫_{S₂} (9 ‖dsF v‖)²`.
+The constant does not involve `t`, `δ`, `W` or the slab: those enter only through the sets `A`,
+`S₂` of `CollarGeom`. -/
+theorem collar_poincare (G : CollarGeom ch r) {F : ℝ} (hF : 0 < F) {v : E3 → Vec3C}
+    (hv : ContDiff ℝ 1 v) (hv0 : ∀ p ∈ G.S₂ \ G.A, v p = 0)
+    (hfin : ∫⁻ p in G.A, ‖v p‖ₑ ^ 2 ∂ch.measureF r ≠ ∞)
+    (hsmall : G.Clin * Fintype.card G.ι *
+      ((G.J * ENNReal.ofReal (2 * Real.exp (-(2 * (F * G.cone) * G.L)))) * 9 +
+        2 * (G.J * ENNReal.ofReal (2 / (F * G.cone) ^ 2)) * ENNReal.ofReal (27 * G.ΓB) ^ 2) ≤ 2⁻¹) :
+    ∫⁻ p in G.A, ‖v p‖ₑ ^ 2 ∂ch.measureF r ≤
+      2 * (G.Clin * Fintype.card G.ι * (2 * (G.J * ENNReal.ofReal (2 / (F * G.cone) ^ 2))) *
+        ∫⁻ p in G.S₂, (9 * ‖ch.dsF F v p‖ₑ) ^ 2 ∂ch.measureF r) := by
+  set μ := ch.measureF r
+  have : SFinite μ := by simp only [μ, ScatChart.measureF]; infer_instance
+  have hκ : 0 < F * G.cone := mul_pos hF G.cone_pos
+  have hL := G.L_pos
+  have hvc := hv.continuous
+  have hdsFm := measurable_dsF ch G.measurable_x F hvc
+  have hsrcm : ∀ k, Measurable (src ch F v (G.dir k)) := fun k =>
+    ((continuous_contr (G.dir k)).measurable.comp hdsFm).add
+      (continuous_accTerm hvc (G.dir k)).measurable
+  have hcm : ∀ k, Measurable (comp v (G.dir k)) := fun k => (continuous_comp hvc _).measurable
+  -- the pointwise cone bound along each segment
+  have hpt : ∀ k, ∀ p ∈ G.Ak k, ‖comp v (G.dir k) p‖ₑ ^ 2 ≤
+      ENNReal.ofReal (2 * Real.exp (-(2 * (F * G.cone) * G.L))) *
+        ‖comp v (G.dir k) (G.T k G.L p)‖ₑ ^ 2 + ENNReal.ofReal (2 / (F * G.cone)) *
+        ∫⁻ s in Ioc (0 : ℝ) G.L, ENNReal.ofReal (Real.exp (-((F * G.cone) * s))) *
+          ‖src ch F v (G.dir k) (G.T k s p)‖ₑ ^ 2 := by
+    intro k p hp
+    set d := G.dir k
+    have hcT : ContinuousOn (fun s => G.T k s p) (Icc 0 G.L) := fun s hs =>
+      (G.flow k p hp s hs).continuousAt.continuousWithinAt
+    have hmaps : MapsTo (fun s => G.T k s p) (Icc 0 G.L) ch.region := fun s hs =>
+      G.inRegion k p hp s hs
+    have hgc : ContinuousOn (fun σ => gammaX ch d (G.T k σ p)) (Icc 0 G.L) :=
+      (continuousOn_gammaX ch d).comp hcT hmaps
+    set b : ℝ → ℂ := fun s => ((F * gammaX ch d (G.T k (projIcc 0 G.L hL.le s) p) : ℝ) : ℂ)
+    have hb : Continuous b := by
+      have : Continuous fun s => gammaX ch d (G.T k (projIcc 0 G.L hL.le s) p) :=
+        hgc.comp_continuous (continuous_subtype_val.comp continuous_projIcc)
+          fun s => (projIcc 0 G.L hL.le s).2
+      exact Complex.continuous_ofReal.comp (continuous_const.mul this)
+    have hpr : ∀ s ∈ Icc (0 : ℝ) G.L, ((projIcc 0 G.L hL.le s : Icc 0 G.L) : ℝ) = s :=
+      fun s hs => by rw [projIcc_of_mem _ hs]
+    have hbκ : ∀ s ∈ Icc (0 : ℝ) G.L, F * G.cone ≤ (b s).re := fun s hs => by
+      simp only [b, Complex.ofReal_re, hpr s hs]
+      exact mul_le_mul_of_nonneg_left (G.cone_le k p hp s hs) hF.le
+    have hw : ContinuousOn (fun s => comp v d (G.T k s p)) (Icc 0 G.L) :=
+      (continuous_comp hvc d).comp_continuousOn hcT
+    have hh : ContinuousOn (fun s => src ch F v d (G.T k s p)) (Icc 0 G.L) := by
+      have : ContinuousOn (src ch F v d) ch.region :=
+        ((continuous_contr d).comp_continuousOn (continuousOn_dsF ch F hv)).add
+          (continuous_accTerm hvc d).continuousOn
+      exact this.comp hcT hmaps
+    have hd : ∀ s ∈ Ioo (0 : ℝ) G.L, HasDerivAt (fun s => comp v d (G.T k s p))
+        (src ch F v d (G.T k s p) + b s * comp v d (G.T k s p)) s := fun s hs => by
+      have hs' := Ioo_subset_Icc_self hs
+      have hder := hasDerivAt_comp_along ch F (G.flow k p hp s hs') (G.inRegion k p hp s hs')
+        ((hv.differentiable one_ne_zero) _)
+      convert hder using 1
+      simp only [src, b, hpr s hs']
+      ring
+    have := pointwise_enorm_of_ode hκ hL.le hb hbκ hw hh hd
+    simpa only [G.T_zero] using this
+  -- the `L²` bound for each direction
+  have hk : ∀ k, ∫⁻ p in G.Ak k, ‖comp v (G.dir k) p‖ₑ ^ 2 ∂μ ≤
+      (G.J * ENNReal.ofReal (2 * Real.exp (-(2 * (F * G.cone) * G.L)))) *
+        ∫⁻ p in G.S₂, ‖comp v (G.dir k) p‖ₑ ^ 2 ∂μ +
+      (G.J * ENNReal.ofReal (2 / (F * G.cone) ^ 2)) *
+        ∫⁻ p in G.S₂, ‖src ch F v (G.dir k) p‖ₑ ^ 2 ∂μ := fun k =>
+    cone_l2_two (G.measurableSet_Ak k) (G.measurable_T k) (hcm k) (hsrcm k) hκ hL.le (G.push k)
+      (hpt k)
+  have hΓ0 : ∀ p ∈ G.S₂, 0 ≤ G.ΓB := fun p hp => (abs_nonneg _).trans (G.Γs_le p hp 0 0 0)
+  refine collar_assembly (μ := μ) G.measurableSet_A G.measurableSet_S₂ G.A_subset
+    G.measurableSet_Ak (V := v) (W := fun k => comp v (G.dir k))
+    (H := fun k => src ch F v (G.dir k)) (G := fun p => 9 * ‖ch.dsF F v p‖ₑ) hcm
+    hvc.measurable.eNorm (measurable_const.mul hdsFm.eNorm) hk ?_ (Cw := 9) ?_
+    (Cacc := ENNReal.ofReal (27 * G.ΓB)) ?_ hv0 hsmall hfin
+  · intro p hp
+    refine (G.select p hp (v p)).trans_eq ?_
+    congr 1
+  · intro k p _
+    have h3 := norm_comp_le v (G.dir_le k) p
+    rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
+      ← ENNReal.ofReal_pow (norm_nonneg _), show (9 : ℝ≥0∞) = ENNReal.ofReal 9 by simp,
+      ← ENNReal.ofReal_mul (by norm_num)]
+    exact ENNReal.ofReal_le_ofReal (by nlinarith [norm_nonneg (comp v (G.dir k) p)])
+  · intro k p hp
+    have hc := norm_contr_le (ch.dsF F v p) (G.dir_le k)
+    have ha := norm_accTerm_le ch v (G.dir_le k) (G.Γs_le p hp)
+    have hH : ‖src ch F v (G.dir k) p‖ ≤ 9 * ‖ch.dsF F v p‖ + 27 * G.ΓB * ‖v p‖ :=
+      (norm_add_le _ _).trans (add_le_add hc ha)
+    have h0 : 0 ≤ 27 * G.ΓB := by linarith [hΓ0 p hp]
+    rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm]
+    exact sq_bound_aux (norm_nonneg _) (norm_nonneg _) h0 (norm_nonneg _) hH
+
+end Collar
+
 end MathlibExt.Analysis.Scattering.ScatCollarPoincare3D
