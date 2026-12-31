@@ -32,17 +32,23 @@ theorem chr_euc (z : E3) (k i j : Fin 3) : chr euc z k i j = 0 := by
   simp [chr, MathlibExt.Analysis.Scattering.PolarCapScatChart3D.chrL,
     MathlibExt.Analysis.Scattering.PolarCapScatChart3D.dg, h]
 
-/-- Non-vacuity of `IsGGeodesic`: straight lines are geodesics of the Euclidean metric. -/
-example (a b : E3) : IsGGeodesic euc (fun t => a + t • b) (fun _ => b) := fun t => by
+/-- Non-vacuity of `IsGGeodesicOn`: straight lines are geodesics of the Euclidean metric. -/
+theorem line_geodesicOn (a b : E3) (s t : ℝ) :
+    IsGGeodesicOn euc (fun t => a + t • b) (fun _ => b) s t := fun u _ => by
   refine ⟨?_, ?_⟩
-  · simpa using ((hasDerivAt_id t).smul_const b).const_add a
-  · have h0 : (WithLp.toLp 2 fun k => -∑ i, ∑ j, chr euc (a + t • b) k i j * b i * b j : E3) =
+  · simpa using (((hasDerivAt_id u).smul_const b).const_add a).hasDerivWithinAt
+  · have h0 : (WithLp.toLp 2 fun k => -∑ i, ∑ j, chr euc (a + u • b) k i j * b i * b j : E3) =
         0 := by
       ext k; simp [chr_euc]
-    rw [h0]; exact hasDerivAt_const t b
+    rw [h0]; exact (hasDerivAt_const u b).hasDerivWithinAt
+
+/-- Non-vacuity of `IsChord`: a diameter of the unit ball, from `-2 e₀` to `2 e₀`. -/
+example : IsChord 1 euc (fun t => (0 : E3) + t • e 0) (fun _ => e 0) (-2) 2 := by
+  refine ⟨by norm_num, line_geodesicOn 0 (e 0) (-2) 2, ?_, ?_⟩ <;>
+    simp [e, norm_smul]
 
 /-- The zero tensor has vanishing transform. -/
-example (R : ℝ) : NullG R euc 0 := fun γ γ' _ => by simp [IgRay]
+example (R : ℝ) : NullG R euc 0 := fun γ γ' a b _ => by simp [IgRay]
 
 /-- For the Euclidean metric `dsG` is the plain symmetrised derivative. -/
 example (R : ℝ) (v : E3 → Vec3C) (z : E3) :
@@ -72,10 +78,10 @@ info: 'MathlibExt.Analysis.Scattering.ShellGlobalChart3D.isCoframe_shellChart' d
 #print axioms isCoframe_shellChart
 
 /--
-info: 'MathlibExt.Analysis.Scattering.ShellGlobalChart3D.isGGeodesic_of_family' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.ShellGlobalChart3D.isGGeodesicOn_of_family' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms isGGeodesic_of_family
+#print axioms isGGeodesicOn_of_family
 
 /--
 info: 'MathlibExt.Analysis.Scattering.ShellGlobalChart3D.nullG_family' depends on axioms: [propext, Classical.choice, Quot.sound]
