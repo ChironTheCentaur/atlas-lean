@@ -297,4 +297,167 @@ theorem contDiffOn_crossT (hκ : 0 < κ) (hG : ContDiff ℝ 3 G) (hco : Pointwis
 
 end Cross
 
+/-! ## Along the chords -/
+
+section Chord
+
+variable {G : Form3D} {Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {r₀ R c₀ C M : ℝ}
+
+/-- `Γ(x, v)` solves the geodesic equation's pointwise identity on the shell. -/
+lemma gamma_ode (hR : 0 < R) (hg : CollarMetricBounds G Dg r₀ R c₀ C M)
+    (hd : Differentiable ℝ G) (hco : PointwiseCoercive G) {x : E3} (hx : x ∈ outerShell3D r₀ R)
+    (v w : E3) : G x (gamma G x v) w + koszulForm Dg x v w = 0 := by
+  rw [gamma_spec hco, koszulForm_eq_kz hR hg hd (shell_subset_ball hx)]
+  ring
+
+/-- **Convexity on the shell:** `κ ≤ ‖v‖² + ⟪x, Γ(x, v)⟫` for `‖v‖² ≥ 1 / C`. -/
+theorem convF_ge (hc₀ : 0 < c₀) (hM : 0 ≤ M) (hconv : 3 / (2 * c₀) * M * R < 1)
+    (hR : 0 < R) (hg : CollarMetricBounds G Dg r₀ R c₀ C M) (hd : Differentiable ℝ G)
+    (hco : PointwiseCoercive G) {x v : E3} (hx : x ∈ outerShell3D r₀ R) (hv : 1 / C ≤ ‖v‖ ^ 2) :
+    convexConst c₀ C M R ≤ convF G (x, v) := by
+  set a := gamma G x v
+  have h1 := hg.lower x hx a
+  have h2 := gamma_ode hR hg hd hco hx v a
+  have h3 := koszul_bound (hg.deriv_bd x hx) v a
+  have h4 : ‖a‖ ≤ 3 / (2 * c₀) * M * ‖v‖ ^ 2 := by
+    have h5 : c₀ * ‖a‖ ^ 2 ≤ 3 / 2 * M * ‖v‖ ^ 2 * ‖a‖ := by
+      linarith [(abs_le.1 h3).1]
+    have h6 : 3 / (2 * c₀) * M * ‖v‖ ^ 2 = 3 / 2 * M * ‖v‖ ^ 2 / c₀ := by field_simp
+    rw [h6, le_div_iff₀ hc₀]
+    rcases (norm_nonneg a).eq_or_lt with h0 | h0
+    · rw [← h0, zero_mul]; positivity
+    · nlinarith
+  have hxR : ‖x‖ ≤ R := hx.2
+  have h7 : -(R * (3 / (2 * c₀) * M * ‖v‖ ^ 2)) ≤ ⟪x, a⟫_ℝ := by
+    refine (neg_le_neg ?_).trans (neg_le_of_abs_le (abs_real_inner_le_norm x a))
+    exact mul_le_mul hxR h4 (norm_nonneg _) hR.le
+  have e : convF G (x, v) = ‖v‖ ^ 2 + ⟪x, a⟫_ℝ := rfl
+  rw [e]
+  calc convexConst c₀ C M R = (1 - 3 / (2 * c₀) * M * R) * (1 / C) := by
+        rw [convexConst]; ring
+    _ ≤ (1 - 3 / (2 * c₀) * M * R) * ‖v‖ ^ 2 := mul_le_mul_of_nonneg_left hv (by linarith)
+    _ ≤ _ := by linarith
+
+lemma one_div_le_normSq (hC : 0 < C) (hg : CollarMetricBounds G Dg r₀ R c₀ C M) {x v : E3}
+    (hx : x ∈ outerShell3D r₀ R) (hv : G x v v = 1) : 1 / C ≤ ‖v‖ ^ 2 := by
+  have h := hg.upper x hx v
+  rw [hv] at h
+  rw [div_le_iff₀ hC]; linarith
+
+/-- On `G`-unit states of the shell the cut-off is `1`. -/
+theorem wChi_eq_one (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M)
+    (hconv : 3 / (2 * c₀) * M * R < 1) (hR : 0 < R) (hg : CollarMetricBounds G Dg r₀ R c₀ C M)
+    (hd : Differentiable ℝ G) (hco : PointwiseCoercive G) {x v : E3}
+    (hx : x ∈ outerShell3D r₀ R) (hv : G x v v = 1) :
+    wChi (convexConst c₀ C M R) R (chordSpeed c₀) G (x, v) = 1 := by
+  have hκ := convexConst_pos hC hconv
+  have h1 := convF_ge hc₀ hM hconv hR hg hd hco hx (one_div_le_normSq hC hg hx hv)
+  rw [wChi, cutBump_eq_one hx.2 (norm_le_chordSpeed hc₀ hg hx hv), one_mul]
+  exact smoothTransition.one_of_one_le ((one_le_div hκ).2 h1)
+
+variable {γ γ' γ'' : ℝ → E3} {a b : ℝ}
+
+/-- Along a unit geodesic of the shell the modified acceleration is the geodesic one. -/
+theorem wAccel_eq (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M)
+    (hconv : 3 / (2 * c₀) * M * R < 1) (hR : 0 < R) (hg : CollarMetricBounds G Dg r₀ R c₀ C M)
+    (hd : Differentiable ℝ G) (hco : PointwiseCoercive G)
+    (h : ShellGeodesicOn G Dg γ γ' γ'' r₀ R a b) {t : ℝ} (ht : t ∈ Icc a b) :
+    wAccel (convexConst c₀ C M R) R (chordSpeed c₀) G (γ t) (γ' t) = γ'' t := by
+  have hs := h.in_shell t ht
+  rw [wAccel, wChi_eq_one hc₀ hC hM hconv hR hg hd hco hs (h.unit t ht), one_smul]
+  refine eq_of_coercive hc₀ (hg.lower _ hs) fun w => ?_
+  have h1 := gamma_ode hR hg hd hco hs (γ' t) w
+  have h2 := h.ode t ht w
+  linarith
+
+variable {K K' : ℝ≥0}
+  (hX : LipschitzWith K (geoField (wAccel (convexConst c₀ C M R) R (chordSpeed c₀) G)))
+  (hY : LipschitzWith K' fun p => -geoField (wAccel (convexConst c₀ C M R) R (chordSpeed c₀) G) p)
+
+/-- **The flow follows the chord**, forwards and backwards, while it stays on `[a, b]`. -/
+theorem twoFlow_chord (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M)
+    (hconv : 3 / (2 * c₀) * M * R < 1) (hR : 0 < R) (hg : CollarMetricBounds G Dg r₀ R c₀ C M)
+    (hd : Differentiable ℝ G) (hco : PointwiseCoercive G)
+    (h : ShellGeodesicOn G Dg γ γ' γ'' r₀ R a b) {t s : ℝ} (ht : t ∈ Icc a b)
+    (hs : t + s ∈ Icc a b) :
+    twoFlow hX hY (γ t, γ' t) s = (γ (t + s), γ' (t + s)) := by
+  have hacc := fun {u : ℝ} (hu : u ∈ Icc a b) => wAccel_eq hc₀ hC hM hconv hR hg hd hco h hu
+  by_cases hs0 : 0 ≤ s
+  · have e : twoFlow hX hY (γ t, γ' t) s = fwdFlow hX (γ t, γ' t) s := by simp [twoFlow, hs0]
+    rw [e]
+    have hm : MapsTo (fun u : ℝ => t + u) (Icc 0 s) (Icc a b) := fun u hu =>
+      ⟨by linarith [hu.1, ht.1], by linarith [hu.2, hs.2]⟩
+    refine fwdFlow_eq_of_solution hX (α := fun u => (γ (t + u), γ' (t + u))) (by simp)
+      (fun u hu => ?_) ⟨hs0, le_rfl⟩
+    have hdu : HasDerivWithinAt (fun u : ℝ => t + u) 1 (Icc 0 s) u :=
+      ((hasDerivAt_id u).const_add t).hasDerivWithinAt
+    have h1 := (h.hasDeriv_γ _ (hm hu)).scomp u hdu hm
+    have h2 := (h.hasDeriv_γ' _ (hm hu)).scomp u hdu hm
+    rw [one_smul] at h1 h2
+    have h3 := h1.prodMk h2
+    have e2 : geoField (wAccel (convexConst c₀ C M R) R (chordSpeed c₀) G)
+        (γ (t + u), γ' (t + u)) = (γ' (t + u), γ'' (t + u)) := by
+      simp only [geoField]; rw [hacc (hm hu)]
+    rw [e2]
+    exact h3
+  · have hs' : 0 ≤ -s := by linarith
+    have e : twoFlow hX hY (γ t, γ' t) s = fwdFlow hY (γ t, γ' t) (-s) := by simp [twoFlow, hs0]
+    rw [e]
+    have hm : MapsTo (fun u : ℝ => t - u) (Icc 0 (-s)) (Icc a b) := fun u hu =>
+      ⟨by linarith [hu.2, hs.1], by linarith [hu.1, ht.2]⟩
+    have hα : ∀ u ∈ Icc 0 (-s), HasDerivWithinAt (fun u => (γ (t - u), γ' (t - u)))
+        (-geoField (wAccel (convexConst c₀ C M R) R (chordSpeed c₀) G)
+          (γ (t - u), γ' (t - u))) (Icc 0 (-s)) u := by
+      intro u hu
+      have hdu : HasDerivWithinAt (fun u : ℝ => t - u) (-1) (Icc 0 (-s)) u :=
+        ((hasDerivAt_id u).const_sub t).hasDerivWithinAt
+      have h1 := (h.hasDeriv_γ _ (hm hu)).scomp u hdu hm
+      have h2 := (h.hasDeriv_γ' _ (hm hu)).scomp u hdu hm
+      rw [neg_one_smul] at h1 h2
+      have h3 := h1.prodMk h2
+      have e2 : -geoField (wAccel (convexConst c₀ C M R) R (chordSpeed c₀) G)
+          (γ (t - u), γ' (t - u)) = (-γ' (t - u), -γ'' (t - u)) := by
+        simp only [geoField]; rw [hacc (hm hu)]; rfl
+      rw [e2]
+      exact h3
+    rw [fwdFlow_eq_of_solution hY (x := (γ t, γ' t)) (by simp) hα ⟨hs', le_rfl⟩]
+    simp [sub_neg_eq_add]
+
+/-- The length bound of the shell chords. -/
+def chordLen (c₀ C M R : ℝ) : ℝ := 2 * R * chordSpeed c₀ / convexConst c₀ C M R
+
+/-- **Every chord crosses `⟪x, v⟫ = 0`**, and it is at most `chordLen` long. -/
+theorem exists_chord_cross (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M)
+    (hconv : 3 / (2 * c₀) * M * R < 1) (hg : CollarMetricBounds G Dg r₀ R c₀ C M)
+    (hab : a < b) (h : ShellGeodesicOn G Dg γ γ' γ'' r₀ R a b) (ha : ‖γ a‖ = R)
+    (hb : ‖γ b‖ = R) :
+    (∃ t ∈ Icc a b, radMom (γ t, γ' t) = 0) ∧ b - a ≤ chordLen c₀ C M R := by
+  have hκ := convexConst_pos hC hconv
+  have hA : a ∈ Icc a b := ⟨le_rfl, hab.le⟩
+  have hB : b ∈ Icc a b := ⟨hab.le, le_rfl⟩
+  have e1 := normSq_ge hc₀ hC hM hconv hg h hA hB
+  have e2 := normSq_ge hc₀ hC hM hconv hg h hB hA
+  rw [ha, hb] at e1 e2
+  set κ := convexConst c₀ C M R
+  have hba : 0 < b - a := by linarith
+  have i1 : ⟪γ a, γ' a⟫_ℝ ≤ -(κ * (b - a)) / 2 := by nlinarith
+  have i2 : κ * (b - a) / 2 ≤ ⟪γ b, γ' b⟫_ℝ := by nlinarith
+  refine ⟨?_, ?_⟩
+  · have c1 : ContinuousOn γ (Icc a b) := fun t ht => (h.hasDeriv_γ t ht).continuousWithinAt
+    have c2 : ContinuousOn γ' (Icc a b) := fun t ht => (h.hasDeriv_γ' t ht).continuousWithinAt
+    have hf : ContinuousOn (fun t => ⟪γ t, γ' t⟫_ℝ) (Icc a b) := c1.inner c2
+    have h0 : (0 : ℝ) ∈ Icc (⟪γ a, γ' a⟫_ℝ) (⟪γ b, γ' b⟫_ℝ) :=
+      ⟨by nlinarith, by nlinarith⟩
+    obtain ⟨t, ht, ht0⟩ := intermediate_value_Icc hab.le hf h0
+    exact ⟨t, ht, ht0⟩
+  · have hV := norm_le_chordSpeed hc₀ hg (h.in_shell a hA) (h.unit a hA)
+    have hi : -(R * chordSpeed c₀) ≤ ⟪γ a, γ' a⟫_ℝ := by
+      refine (neg_le_neg ?_).trans (neg_le_of_abs_le (abs_real_inner_le_norm _ _))
+      rw [ha]; exact mul_le_mul_of_nonneg_left hV (by linarith [norm_nonneg (γ a)])
+    unfold chordLen
+    rw [le_div_iff₀ hκ]
+    nlinarith
+
+end Chord
+
 end MathlibExt.Analysis.Scattering.ThinCapAttW3D
