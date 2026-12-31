@@ -32,9 +32,16 @@ Route (a), launches on `g₂`-unit shell chords, `g₁ = euclid3D`, explicit con
   coefficient `chordGen` (`conformalGen_eq`: #1602's copy of the generator is #1608's, by `rfl`).
 * `chordGen_sub_flatGen_le`: `K = 3 C₂ V² + 6 C₁ V` from bounds `‖∇f‖ ≤ C₁`, `‖∇²f‖ ≤ C₂` on the
   shell (`exists_gradient_bounds` gives such bounds on any ball), `V = chordV c₀ c₀'`.
-* `chordGen_eq_flatGen`: the coefficient is the flat generator where `f` vanishes nearby; this is
-  the hypothesis `hout` of the windowed bound J1′ (#1612).
+* `chordGen_eq_flatGen`: the coefficient is the flat generator where `f` vanishes nearby (for
+  launches on `g₂`-chords only; see below for J1′).
 * `weight_sub_flat_le_chord` (headline): #1608's bound along `g₂`-chords with that constant.
+
+For the window of J1′ (#1612), whose launches `(z + tω, ω)` are `g₁`-chords, use route (b)'s
+coefficient with:
+* `cutSpray_fderiv_eq_flatGen`: for `g₁ = euclid3D`, the cut-off spray's derivative at `(x, v)` is
+  the flat generator for EVERY speed `v` once `∇f x = 0` and `∇²f x = 0`;
+* `gradient_eq_zero_of_mem_closure`: both hold on the closure of an open set where `f = 0`, which
+  covers a window's exit endpoint on `S_r`.
 
 The merge of #1608 with #1602 also needed `DPhi_zero` (`DΦ₂ p 0 = id`) to be re-proved, since
 #1602 asks for the flow derivative only at positive times; that is done in #1608's file.
@@ -65,7 +72,8 @@ open MathlibExt.Analysis.Scattering.ConformalOuterShellLinearPeeling3D
 open MathlibExt.Analysis.Scattering.ConformalChordFlowOfMetric3D
   (ConformalC2Extension conformalChordFlowOfMetric cutAccel chordV PointwiseCoercive
     contDiff_cutAccel hasCompactSupport_cutAccel varEq_DΦ₂ chord_varEq_conformalGen
-    chord_flow_mem_and_speed_le conformalGen_eq_flat_of_eventuallyEq_zero)
+    chord_flow_mem_and_speed_le conformalGen_eq_flat_of_eventuallyEq_zero confAccel cutBump
+    hasFDerivAt_geoField_confAccel gamma_conformal_euclid conformalGen_zero)
 open MathlibExt.Analysis.Scattering.ConformalJacobiWeightPerturbation3D
 
 noncomputable section
@@ -241,6 +249,62 @@ theorem weight_sub_flat_le_chord {η η' η'' : ℝ → E3} {T C₁ C₂ r ρ ρ
     fun τ hτ => chordGen_sub_flatGen_le hR hc₀ hc₀' hg₁ hg₂ hE hη hC₁ hC₂ τ ⟨hτ.1, hτ.2.le⟩
 
 end ConformalFlat
+
+/-! ## Flat coefficient where `f` is flat to second order (for the window of J1′) -/
+
+/-- **The cut-off spray is flat where `∇f` and `∇²f` vanish**, for `g₁ = euclid3D`, at every
+speed `v`: the acceleration and its derivative both vanish there, bump included. -/
+theorem cutSpray_fderiv_eq_flatGen {f : E3 → ℝ} (hf : ContDiff ℝ 2 f)
+    (hco : PointwiseCoercive (conformalChange f euclid3D)) (R V : ℝ) {x : E3}
+    (h1 : gradient f x = 0) (h2 : fderiv ℝ (gradient f) x = 0) (v : E3) :
+    fderiv ℝ (geoField (cutAccel R V (conformalChange f euclid3D))) (x, v) = flatGen := by
+  have hfd : Differentiable ℝ f := hf.differentiable (by norm_num)
+  have hc : HasFDerivAt (fun q : E6 => confAccel f q.1 q.2)
+      ((ContinuousLinearMap.snd ℝ E3 E3).comp
+        (ConformalChordFlowOfMetric3D.conformalGen (gradient f x) (fderiv ℝ (gradient f) x) v))
+      (x, v) :=
+    (hasFDerivAt_geoField_confAccel hf x v).snd
+  rw [h1, h2, conformalGen_zero] at hc
+  have hc0 : (ContinuousLinearMap.snd ℝ E3 E3).comp
+      ((ContinuousLinearMap.snd ℝ E3 E3).prod (0 : E6 →L[ℝ] E3)) = 0 := by
+    refine ContinuousLinearMap.ext fun q => ?_; simp
+  rw [hc0] at hc
+  have hb : HasFDerivAt (fun q : E6 => cutBump R V q) (fderiv ℝ (cutBump R V) (x, v)) (x, v) :=
+    ((cutBump R V).contDiff (n := 1)).differentiable one_ne_zero _ |>.hasFDerivAt
+  have hA : HasFDerivAt (fun q : E6 => cutAccel R V (conformalChange f euclid3D) q.1 q.2)
+      (0 : E6 →L[ℝ] E3)
+      (x, v) := by
+    have hfun : (fun q : E6 => cutAccel R V (conformalChange f euclid3D) q.1 q.2) =
+        fun q : E6 => cutBump R V q • confAccel f q.1 q.2 := by
+      funext q; simp only [cutAccel, gamma_conformal_euclid hfd hco]
+    rw [hfun]
+    have hz : confAccel f x v = 0 := by simp [confAccel, h1]
+    refine (hb.smul hc).congr_fderiv ?_
+    refine ContinuousLinearMap.ext fun q => ?_
+    simp [hz]
+  have hgeo : HasFDerivAt (geoField (cutAccel R V (conformalChange f euclid3D)))
+      ((ContinuousLinearMap.snd ℝ E3 E3).prod 0) (x, v) :=
+    hasFDerivAt_snd.prodMk hA
+  rw [hgeo.fderiv]; rfl
+
+/-- Where `f` vanishes on an open set, `∇f` and `∇²f` vanish on its closure (`f ∈ C²`); this
+covers the exit endpoint of a window on the sphere `S_r`. -/
+theorem gradient_eq_zero_of_mem_closure {f : E3 → ℝ} (hf : ContDiff ℝ 2 f) {U : Set E3}
+    (hU : IsOpen U) (h0 : ∀ y ∈ U, f y = 0) {x : E3} (hx : x ∈ closure U) :
+    gradient f x = 0 ∧ fderiv ℝ (gradient f) x = 0 := by
+  have hg : ContDiff ℝ 1 (gradient f) := by
+    have h1 : ContDiff ℝ 1 (fderiv ℝ f) := hf.fderiv_right (m := 1) (by norm_num)
+    exact (InnerProductSpace.toDual ℝ E3).symm.toContinuousLinearEquiv.contDiff.comp h1
+  have hU1 : ∀ y ∈ U, gradient f =ᶠ[𝓝 y] 0 := fun y hy => by
+    filter_upwards [hU.mem_nhds hy] with z hz
+    have hz' : f =ᶠ[𝓝 z] 0 := by
+      filter_upwards [hU.mem_nhds hz] with w hw using h0 w hw
+    rw [gradient, hz'.fderiv_eq]; simp
+  refine ⟨?_, ?_⟩
+  · exact (closure_minimal (fun y hy => (hU1 y hy).eq_of_nhds)
+      (isClosed_eq hg.continuous continuous_const)) hx
+  · exact (closure_minimal (fun y hy => by simpa using (hU1 y hy).fderiv_eq)
+      (isClosed_eq (hg.continuous_fderiv one_ne_zero) continuous_const)) hx
 
 /-- A `C²` function has bounded gradient and Hessian on every closed ball. -/
 theorem exists_gradient_bounds {f : E3 → ℝ} (hf : ContDiff ℝ 2 f) (R : ℝ) :

@@ -133,6 +133,22 @@ info: 'MathlibExt.Analysis.Scattering.ConformalJacobiWeightPerturbation3D.DPhi_z
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.ConformalJacobiWeightPerturbation3D.DPhi_zero
 
+/--
+info: 'MathlibExt.Analysis.Scattering.ConformalJacobiWeightOfExtension3D.cutSpray_fderiv_eq_flatGen' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms cutSpray_fderiv_eq_flatGen
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ConformalJacobiWeightOfExtension3D.gradient_eq_zero_of_mem_closure' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms gradient_eq_zero_of_mem_closure
+
 /-! ## Negative controls -/
 
 /-- The global constant needs the `C²` metric. -/
@@ -160,8 +176,17 @@ example {f : E3 → ℝ} {Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {
      exact chordGen_sub_flatGen_le hR hc₀ hc₀' hg₁ hg₂ hE hη hC₁ (by assumption))
   exact chordGen_sub_flatGen_le hR hc₀ hc₀' hg₁ hg₂ hE hη hC₁ hC₂
 
-/-- With `f = 0` near the position, the coefficient is flat (the `hout` input of J1′). -/
+/-- With `f = 0` near the position, the `g₂`-chord coefficient is flat. -/
 example : chordGen (fun p _ => p) (fun _ : E3 => 0) (0, 0) 0 = flatGen := by
   have h := conformalGen_eq_flat_of_eventuallyEq_zero
     (f := fun _ : E3 => (0 : ℝ)) (x := (0 : E3)) Filter.EventuallyEq.rfl (0 : E3)
   exact h
+
+/-- The cut-off spray's flatness needs `∇²f x = 0`. -/
+example {f : E3 → ℝ} (hf : ContDiff ℝ 2 f) (hco : PointwiseCoercive (conformalChange f euclid3D))
+    (R V : ℝ) {x : E3} (h1 : gradient f x = 0) (h2 : fderiv ℝ (gradient f) x = 0) (v : E3) :
+    fderiv ℝ (geoField (cutAccel R V (conformalChange f euclid3D))) (x, v) = flatGen := by
+  fail_if_success
+    (clear h2
+     exact cutSpray_fderiv_eq_flatGen hf hco R V h1 (by assumption) v)
+  exact cutSpray_fderiv_eq_flatGen hf hco R V h1 h2 v
