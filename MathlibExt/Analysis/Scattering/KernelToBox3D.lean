@@ -145,4 +145,62 @@ theorem normalFn_zero {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] (χ
     (p : E3 → ℝ → ℝ → V) (z : E3) : normalFn χ p (fun _ _ _ => 0) z = 0 := by
   simp [normalFn]
 
+/-! ## The launch weight that freezes to `frozenNormalKernel` (K2B stop note, 12-31 19:40Z)
+
+`frozenNormalKernel` (`ScatteringTensorFrozenKernel3D`) is the kernel of `I^* χ² I` with `I`
+integrated over every base point. Read at the output point `y`, with `μ` the velocity there, it is
+a launch-point operator whose launch weight is
+`W(μ, θ) = chiMoment F S χ κ / (2κ) · exp(-F μ² / (2κ))`, `κ = κ(θ)` the bend, not `χ(μ)²`
+(`herglotz-d1/t3-scat-4f/kernel2box/stop_k2b3/STOP_K2B3.md`). `normalFnW` takes the weight as a
+function, so either choice is an instance. -/
+
+/-- The launch-point normal operator with a general launch weight `W z λ θ`. -/
+def normalFnW {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] (W : E3 → ℝ → ℝ → ℝ)
+    (p : E3 → ℝ → ℝ → V) (b : E3 → ℝ → ℝ → ℂ) (z : E3) : V :=
+  ∫ θ in Set.Ioo (-Real.pi) Real.pi, ∫ l : ℝ, ((W z l θ : ℝ) * b z l θ : ℂ) • p z l θ
+
+/-- `normalFn` is `normalFnW` with the weight `χ(λ)²`. -/
+theorem normalFn_eq_normalFnW {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+    (χ : ℝ → ℝ) (p : E3 → ℝ → ℝ → V) (b : E3 → ℝ → ℝ → ℂ) (z : E3) :
+    normalFn χ p b z = normalFnW (fun _ l _ => χ l ^ 2) p b z := rfl
+
+/-- `normalFnW` is linear in the transform: it vanishes when `B_F u` does (route (b), fact 1). -/
+theorem normalFnW_zero {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+    (W : E3 → ℝ → ℝ → ℝ) (p : E3 → ℝ → ℝ → V) (z : E3) :
+    normalFnW W p (fun _ _ _ => 0) z = 0 := by
+  simp [normalFnW]
+
+/-- The `λ`-moment `∫_{-S}^{S} χ(λ)² e^{F λ² / (2κ)} dλ`; the same expression as
+`ScatteringTensorFrozenKernel3D.chiMoment` (bridged by `rfl` where both are imported). -/
+def launchMoment (F S : ℝ) (χ : ℝ → ℝ) (κ : ℝ) : ℝ :=
+  ∫ lam in (-S)..S, χ lam ^ 2 * Real.exp (F * lam ^ 2 / (2 * κ))
+
+/-- **The own-bend launch weight** `W(μ) = launchMoment κ / (2κ) · e^{-F μ² / (2κ)}` at bend `κ`. -/
+def ownBendWeight (F S : ℝ) (χ : ℝ → ℝ) (κ μ : ℝ) : ℝ :=
+  launchMoment F S χ κ / (2 * κ) * Real.exp (-F * μ ^ 2 / (2 * κ))
+
+theorem ownBendWeight_nonneg {F S κ : ℝ} (hS : 0 ≤ S) (hκ : 0 < κ) (χ : ℝ → ℝ) (μ : ℝ) :
+    0 ≤ ownBendWeight F S χ κ μ := by
+  have hm : 0 ≤ launchMoment F S χ κ :=
+    intervalIntegral.integral_nonneg (by linarith) fun _ _ => by positivity
+  unfold ownBendWeight
+  positivity
+
+/-- The weight identity behind the stop note: after the base-point shift `s = (μ - λ)/(2κ)`, the
+two exponentials of `I^* χ² I` give `e^{-F(μσ + κσ²)} · e^{F λ²/(2κ)} · e^{-F μ²/(2κ)}`. -/
+theorem frozen_exponent_split {κ : ℝ} (hκ : κ ≠ 0) (F lam μ σ s : ℝ)
+    (hs : s = (μ - lam) / (2 * κ)) :
+    -F * ((lam * s + κ * s ^ 2) + (lam * (s + σ) + κ * (s + σ) ^ 2)) =
+      -F * (μ * σ + κ * σ ^ 2) + F * lam ^ 2 / (2 * κ) + (-F * μ ^ 2 / (2 * κ)) := by
+  subst hs
+  field_simp
+  ring
+
+/-- On the sheet `σ = r > 0`, `μ = u - κ r`: the exponent of `frozenNormalKernel`. -/
+theorem frozen_exponent_sheet {κ : ℝ} (hκ : κ ≠ 0) (F u r : ℝ) :
+    -F * ((u - κ * r) * r + κ * r ^ 2) + (-F * (u - κ * r) ^ 2 / (2 * κ)) =
+      -F * (u ^ 2 / (2 * κ) + κ * r ^ 2 / 2) := by
+  field_simp
+  ring
+
 end MathlibExt.Analysis.Scattering.KernelToBox3D
