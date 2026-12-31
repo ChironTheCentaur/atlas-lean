@@ -9,10 +9,7 @@ public import MathlibExt.Analysis.Scattering.ConformalWeightedVecCapForm3D
 public import MathlibExt.Analysis.Scattering.ThinCapDefs3D
 
 /-!
-# The launch-normalized weight of the vector cap form: its amplitude (BR-12j, J2c)
-
-PARTIAL. Not yet done: the kernel form of the normalized cap form and the error bound through the
-thin-cap `A4` (as a hypothesis) and `A1`.
+# The launch-normalized weight error of the vector cap form on thin caps (BR-12j, J2c)
 
 The weight `DΦ₂` of #1579 carried from a point `y` of a straight chord to its exit through `S_R` is,
 on the diagonal `y = z`, `I + O(√η)` and not `I`. Multiplying the chord transform at the launch
@@ -30,6 +27,19 @@ what the thin-cap `A4` and `A1` need.
   used is that the direction derivative of `M` is Lipschitz in the base point; Hölder continuity is
   not enough, since the direction moves at rate `1/|y - z|`.
 * `nAmp_ampBounds`: every entry of the normalized amplitude, on each sheet, has `AmpBounds`.
+* `nVecCapForm`: the normalized form; `nVecCapForm_flat`: for the flat weight it is #1612's form.
+* `nVecCapForm_sub_eq`, `entry_form_eq`: the difference of the normalized forms is a sum of nine
+  two-point kernel forms, each the sum of the two sheets that the thin-cap `A4` reads.
+* `abs_kernel_cap_le`: a rate kernel in the chart is bounded by the half norms (`A1`, with the
+  chart change of variables).
+* `normalized_error_le`: **the result.** Given `A4Statement` (a hypothesis, owned by the thin-cap
+  thread) and `LaunchBlockSmooth`, for every `A > 0` and all thin enough caps and small `h`,
+  `h⁻³ |nVecCapForm DΦ - nVecCapForm flat| ≤ A ∑ᵢ N_h(wᵢ)`.
+* `contDiffAt_exitTime`: for `|y| < R` the exit time is smooth, so the exit sphere is to be taken
+  strictly outside the cap (`R = r + δ₀`); at `R = r` chords from near `S_r` graze.
+
+Conditional: `A4Statement` is a hypothesis; `LaunchBlockSmooth` is a hypothesis (it holds on paper
+for `f ∈ C⁴` and `R > r`; the `C²` dependence of `DΦ₂` is built by #1602's thread).
 
 No mathematical novelty is claimed.
 -/
@@ -563,8 +573,8 @@ theorem wChord_eq (DΦ : E6 → ℝ → E6 →L[ℝ] E6) (R : ℝ) (w : E3 → E
 
 /-- **The launch-normalized vector cap form**: `wVecCapForm` with the chord transform at the launch
 `(z, ω)` multiplied by the inverse of the velocity block at `z`. It vanishes on zero data as
-`wVecCapForm` does; its launch weight `B(z, ω)⁻¹` is a bounded linear map of the launch, which #1600's
-`L` allows. -/
+`wVecCapForm` does; its launch weight `B(z, ω)⁻¹` is a bounded linear map of the launch, which
+#1600's `L` allows. -/
 noncomputable def nVecCapForm (DΦ : E6 → ℝ → E6 →L[ℝ] E6) (R : ℝ) (x₀ : E3) (d r η : ℝ)
     (W : ℝ → E3 → Dir → ℝ) (h : ℝ) (w : E3 → E3) : ℝ :=
   ∫ z, Real.exp (2 * capDepth x₀ d r η z / h) *
@@ -600,7 +610,8 @@ theorem normalized_integrand {DΦ : E6 → ℝ → E6 →L[ℝ] E6} {R : ℝ} {w
 /-! ## Cut-offs to the compact set of launches -/
 
 /-- Launches with both points in `closedBall x₁ ρ` and a unit direction. -/
-noncomputable def launchK (x₁ : E3) (ρ : ℝ) : Set T3 := closedBall x₁ ρ ×ˢ (closedBall x₁ ρ ×ˢ sphere 0 1)
+noncomputable def launchK (x₁ : E3) (ρ : ℝ) : Set T3 :=
+  closedBall x₁ ρ ×ˢ (closedBall x₁ ρ ×ˢ sphere 0 1)
 
 open Classical in
 /-- The normalized amplitude on `launchK`, `0` off it: measurable and bounded. -/
@@ -828,7 +839,8 @@ section Chart
 variable {h c d r η ρ₁ : ℝ} {x₀ : E3} {O : E3 ≃ₗᵢ[ℝ] E3}
 
 /-- A two-point kernel form in scaled coordinates is the form in the frame, over `h⁴`. -/
-theorem integral_kernel_scaled (hh : 0 < h) {f g : E3 → ℝ} (hf : ∀ p, f p ≠ 0 → p ∈ FlatCapRescalingToLaunchOp3D.upper)
+theorem integral_kernel_scaled (hh : 0 < h) {f g : E3 → ℝ}
+    (hf : ∀ p, f p ≠ 0 → p ∈ FlatCapRescalingToLaunchOp3D.upper)
     (hg : ∀ p, g p ≠ 0 → p ∈ FlatCapRescalingToLaunchOp3D.upper) (k : E3 × E3 → ℝ) :
     ∫ ζ, scaled h c f ζ * ∫ ζ', k (ζ, ζ') * scaled h c g ζ' =
       (h ^ 4)⁻¹ * ∫ p, Real.exp (chart h c p 2) * f p *
@@ -1163,9 +1175,10 @@ theorem entry_dir_eq (hM : LaunchBlockSmooth DΦ R x₁ ρJ) (hwm : Measurable w
     (hχ1 : ∀ l, 0 ≤ χ l ∧ χ l ≤ 1) (d h : ℝ) (i j : Fin 3) (z : E3) :
     ∫ ω : Dir, capWeight χ x₁ d h z ω *
       (∫ t : ℝ, gEnt DΦ R x₁ ρJ w i j (z, z + t • (ω : E3), ω)) ∂(volume : Measure E3).toSphere =
-    ∫ y, (gaussCut χ (ThinCapDefs3D.slope x₁ d h z (y - z)) * gEnt DΦ R x₁ ρJ w i j (z, y, nrm (y - z)) +
-      gaussCut χ (-ThinCapDefs3D.slope x₁ d h z (y - z)) * gEnt DΦ R x₁ ρJ w i j (z, y, -nrm (y - z))) /
-        ‖y - z‖ ^ 2 := by
+    ∫ y, (gaussCut χ (ThinCapDefs3D.slope x₁ d h z (y - z)) *
+        gEnt DΦ R x₁ ρJ w i j (z, y, nrm (y - z)) +
+      gaussCut χ (-ThinCapDefs3D.slope x₁ d h z (y - z)) *
+        gEnt DΦ R x₁ ρJ w i j (z, y, -nrm (y - z))) / ‖y - z‖ ^ 2 := by
   obtain ⟨Cn, hCn0, hCn⟩ := exists_norm_nAmpCut_le hM
   have fe := lineFn_gEnt hwm hwb hwr hM hCn0 hCn i j
   set W' : E3 → ℝ := fun u => gaussCut χ (inner ℝ (z + d • x₁) u / √h)
@@ -1396,6 +1409,21 @@ theorem normalized_error_le (hA4 : A4Statement) {lam : ℝ} (hlam : 0 < lam)
         simp only [Fin.sum_univ_three, A']
         field_simp
         ring
+
+/-- **Exits through a larger sphere do not graze.** For base points strictly inside `S_R` the exit
+time is smooth in the base point and the direction, so `LaunchBlockSmooth` is to be read with
+`R > r` (for instance `R = r + δ₀`). At `R = r` the gradient blows up near `S_r`. -/
+theorem contDiffAt_exitTime {R : ℝ} {p : E3 × E3} (hp : ‖p.1‖ < R) :
+    ContDiffAt ℝ ⊤ (fun q : E3 × E3 => exitTime R q.1 q.2) p := by
+  have hR : 0 < R ^ 2 - ‖p.1‖ ^ 2 := by
+    have := norm_nonneg p.1
+    nlinarith
+  have hpos : ⟪p.1, p.2⟫_ℝ ^ 2 + R ^ 2 - ‖p.1‖ ^ 2 ≠ 0 := by
+    nlinarith [sq_nonneg ⟪p.1, p.2⟫_ℝ]
+  have hi : ContDiff ℝ ⊤ fun q : E3 × E3 => ⟪q.1, q.2⟫_ℝ := contDiff_fst.inner ℝ contDiff_snd
+  have hn : ContDiff ℝ ⊤ fun q : E3 × E3 => ‖q.1‖ ^ 2 := contDiff_fst.norm_sq ℝ
+  unfold exitTime
+  exact hi.contDiffAt.neg.add ((((hi.pow 2).add contDiff_const).sub hn).contDiffAt.sqrt hpos)
 
 end Main
 
