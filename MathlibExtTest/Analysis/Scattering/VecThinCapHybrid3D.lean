@@ -66,3 +66,18 @@ info: 'MathlibExt.Analysis.Scattering.VecThinCapHybrid3D.hybridCoercivity_refl_i
 -/
 #guard_msgs in
 #print axioms hybridCoercivity_refl_iff
+
+/--
+info: 'MathlibExt.Analysis.Scattering.VecThinCapHybrid3D.a2Statement_iff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms a2Statement_iff
+/--
+info: 'MathlibExt.Analysis.Scattering.VecThinCapHybrid3D.chartChordMaps_refl_euclid' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms chartChordMaps_refl_euclid
