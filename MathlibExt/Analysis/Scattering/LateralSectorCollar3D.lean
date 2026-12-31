@@ -11,26 +11,27 @@ public import MathlibExt.Analysis.Scattering.LocalInjectivityStep4_3D
 /-!
 # `LateralSectorCollar K` for every chart class (tensor rigidity, rung 5d)
 
-Discharges 5d's named hypothesis `LocalInjectivityStep4_3D.LateralSectorCollar K` with
-`C_lat = 5` and no use of `θ`: the whole region off the core
-`U = {x < η(1 + λ_t)} ∩ {|y| < Y_c}` (which contains `cutZone` and the slab) has
-`massOn (region \ U) ≤ 5 · cutMass` (`massOn_offCore_le`).
+Discharges 5d's named hypothesis `LocalInjectivityStep4_3D.LateralSectorCollar K`, word for
+word (`lateralSectorCollar`), with `C_lat = 12` and no use of `θ`. The whole region off the core
+`U = {x < η(1 + λ_t)} ∩ {|y| < Y_c}` contains `cutZone`, and on it
+`∫_{region \ U} (‖v₂‖² + ‖p‖²) ≤ 12 · cutMass` (`stepS`).
 
-* **The cutoff `ψ = ψX · ψ_lat`** (5d's `ChartAt.psi`): smooth (`contDiff_psi`), in `[0, 1]`,
-  `= 1` on `U` (`psi_eq_one`), and with frame derivatives
-  `|V_j ψ| ≤ A = D₀ (1 + λ₂)² η / λ_w + D₁ (1 + λ₂) η / Y_c` on the region (`psi_frame_le`), where
-  `D₀, D₁` bound `ψ₀', ψ₁'`; `A ≤ D₀ (1 + λ₂)² η / λ_w + D₁ (1 + λ₂) √(C_b η) → 0`
-  (`psiBound_small`). Step 3 of 5d imports these.
+* **The cutoff `ψ = ψX · ψ_lat`** (5d's `ChartAt.psi`): smooth (`contDiff_psi`), in `[0, 1]`
+  (`psi_mem`), `= 1` on `U` (`psi_eq_one`), with frame derivatives
+  `|V_j ψ| ≤ psiBound = D₀ (1 + λ₂)² η / λ_w + D₁ (1 + λ₂) η / Y_c` on the region
+  (`psi_frame_le`), where `D₀, D₁` bound `ψ₀', ψ₁'`. Since `(η / Y_c)² ≤ η r_hi`
+  (`eta_div_Yc_sq_le`), `psiBound → 0` uniformly as `η → 0` (`psiBound_small`).
 * **`M` lies in `U`** on the region (`mem_U_of_mem_M`, from `lateralCover_class`).
-* **The solenoidal step.** With `χ = 1 - ψ` (zero on the open `U ⊇ M ∩ region`), the IMS identity
-  `CollarDecayDsF3D.lintegral_cut_eq` gives `∫ ‖χ p + β‖² = ∫ ‖β‖²`, `β = sym(dχ ⊗ v₂)`,
-  `‖β‖ ≤ 3 A ‖v₂‖`, so `∫ ‖χ p‖² ≤ 36 A² ∫_{region \ U} ‖v₂‖²`. With the outward Poincaré
-  estimate `LateralOuterPoincare3D.outer_poincare_class` (`∫_{region \ U} ‖v₂‖² ≤ (C_P/F²)
-  ∫_{region \ U} ‖p‖²`, passed to graph limits) the loop closes for `C_P/F² ≤ 1/4` and
-  `A ≤ 1/6`.
+* **Step S.** With `χ = 1 - ψ` (zero on the open `U ⊇ M ∩ region`), `p` is orthogonal to
+  `dsF (χ² w_n)`, so the IMS identity `CollarDecayDsF3D.lintegral_cut_eq` gives
+  `∫ ‖χ p + β‖² = ∫ ‖β‖² =: B`, `β = sym(dχ ⊗ v₂)`, and `B ≤ 9 A² V`, `V = ∫_{region \ U} ‖v₂‖²`.
+  Pointwise `p = (χ p + β) - β + ψ p`, so `P = ∫_{region \ U} ‖p‖² ≤ 6 B + 3 cutMass`. The
+  outward Poincaré estimate `LateralOuterPoincare3D.outer_poincare_class`, passed to graph
+  limits (`graph_poincare`), gives `V ≤ (C_P/F²) P`; with `C_P/F² ≤ 1` and `54 A² ≤ 1/2` the
+  loop closes (`absorb_alg`): `V + P ≤ 12 cutMass`.
 
-Quantifiers: `F₀` depends on `K` only; `η₁` on `K` and `ψ₀, ψ₁` (through `D₀, D₁`); `θ` is not
-used. Route and constants: `herglotz-d1/t3-scat-4f/5d/LATERAL_P.md`.
+Quantifiers: `F₀ = max F₀^{op} (√C_P + 1)` depends on `K` only; `η₁ = min η₁^{op} (min ηLat η_A)`
+on `K` and `ψ₀, ψ₁` (through `D₀, D₁`; `A ≤ 1/11`). Route: `herglotz-d1/t3-scat-4f/5d/LATERAL_P.md`.
 -/
 
 @[expose] public section

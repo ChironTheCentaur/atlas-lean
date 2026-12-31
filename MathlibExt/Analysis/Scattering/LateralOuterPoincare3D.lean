@@ -108,8 +108,8 @@ lemma exists_sector (w : E3) : ∃ σ, w ∈ sector σ := by
 /-- **The directions point outward in `y`**: `y · c ≥ 0` on the sector. -/
 lemma secDir_inner_nonneg {σ : Fin 4} {w : E3} (hw : w ∈ sector σ) (k : Fin 4) :
     0 ≤ secDir σ k 1 * w 1 + secDir σ k 2 * w 2 := by
-  fin_cases σ <;> simp only [sector, mem_ofPred_eq] at hw <;> obtain ⟨h1, h2⟩ := abs_le.1 hw <;> fin_cases k <;>
-    norm_num [secDir] <;> linarith
+  fin_cases σ <;> simp only [sector, mem_ofPred_eq] at hw <;> obtain ⟨h1, h2⟩ := abs_le.1 hw <;>
+    fin_cases k <;> norm_num [secDir] <;> linarith
 
 /-- Real form of the selection bound: three coordinates recovered from four directional
 components. -/
