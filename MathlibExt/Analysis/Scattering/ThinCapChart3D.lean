@@ -11,6 +11,30 @@ public import MathlibExt.Analysis.Scattering.MetricDerivLipschitz3D
 /-!
 # Coordinates for the thin-cap route (`BR-13`, piece `A5`)
 
+Near a point `p` of a sphere `S_r` that is convex for a `C³` metric `G`, there are coordinates in
+which `G` becomes a metric `g` that is Euclidean to first order at `x₁ = e p`, has the bounds of
+the collar on the shell `ρ/2 ≤ |x| ≤ 2ρ` and satisfies the convexity condition up to `4ρ`; and the
+chart carries the ball `|x| ≤ r` into the ball of radius `ρ`. The inverse chart maps unit-speed
+geodesics of `g` to unit-speed geodesics of `G`.
+
+The inverse chart is explicit: `ψ(y) = p + S(y - x₁) - Γ(S(y - x₁), S(y - x₁))/2`, with `S` a frame
+for `G(p)` and `Γ` the Christoffel form of `G` at `p`. The metric `g` is the pull-back `ψ*G` blended
+into the Euclidean metric by a bump of radius `δ` around `x₁`, so it is `C³` on all of `ℝ³` and
+needs no inverse map. The chart `e` is the local inverse of `ψ`, from the inverse function theorem.
+
+* `exists_frame`: a positive symmetric form is Euclidean in some linear frame.
+* `chr`, `chr_compat`, `norm_chr_le`: the Christoffel form at a point, metric compatibility, and
+  `|Γ(u, u)| ≤ 3M/(2c₀) |u|²`.
+* `fderiv_gp_self`: the pulled-back metric has zero derivative at `x₁`.
+* `norm_le_of_psi`: the image of the ball lies in the ball of radius `ρ` tangent at `x₁`. This is
+  where `3/(2c₀) M R < 1` (convexity of `S_r` for `G`) is used; no Taylor expansion is needed.
+* `a5_chart : A5ChartStatement`, `a5_geodesic : A5GeodesicStatement`.
+
+## Scope
+
+The constants `ρ`, `M'`, `K'` of the `GoodMetric` are not explicit beyond what the statement asks:
+`c₀' = 1/2`, `C' = 3/2`, and `12 ρ M' = 1/2`. `K'` comes from compactness (via
+`MetricDerivLipschitz3D`).
 -/
 
 @[expose] public section
@@ -173,7 +197,8 @@ theorem chr_compat (hS : ∀ a b, B (S a) (S b) = inner ℝ a b) (hB : ∀ a b, 
   have := hD a u b; have := hD b u a; have := hD u a b; linarith
 
 /-- `|Γ(u, u)| ≤ 3M/(2c₀) |u|²`. -/
-theorem norm_chr_le (hS : ∀ a b, B (S a) (S b) = inner ℝ a b) {c₀ M : ℝ} (hc₀ : 0 < c₀) (hM0 : 0 ≤ M)
+theorem norm_chr_le (hS : ∀ a b, B (S a) (S b) = inner ℝ a b) {c₀ M : ℝ} (hc₀ : 0 < c₀)
+    (hM0 : 0 ≤ M)
     (hlow : ∀ w, c₀ * ‖w‖ ^ 2 ≤ B w w) (hM : ∀ u a b, |D u a b| ≤ M * ‖u‖ * ‖a‖ * ‖b‖)
     (u : E3) : ‖chr D S u u‖ ≤ 3 * M / (2 * c₀) * ‖u‖ ^ 2 := by
   set w := chr D S u u
@@ -222,8 +247,8 @@ theorem hasFDerivAt_psi (hΓ : ∀ u a, Γ u a = Γ a u) (y : E3) :
   have := ((hk.const_add p).sub (hq.const_smul (1 / 2 : ℝ)))
   refine this.congr_fderiv ?_
   ext h : 1
-  simp only [dpsi, ContinuousLinearMap.sub_apply, ContinuousLinearMap.add_apply,
-    ContinuousLinearMap.smul_apply, ContinuousLinearMap.coe_comp', Function.comp_apply,
+  simp only [dpsi, sub_apply, add_apply,
+    smul_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
     ContinuousLinearMap.flip_apply, ContinuousLinearEquiv.coe_coe]
   rw [hΓ (S h) (S (y - x₁))]
   module
@@ -285,13 +310,14 @@ theorem fderiv_gp_self {G : Form3D} (hG : ContDiff ℝ 1 G) (hsymm : ∀ x u w, 
   set Γ := chr D S
   have hD : ∀ u a b, D u a b = D u b a := fderiv_symm (hG.differentiable one_ne_zero) hsymm p
   have hΓ : ∀ u a, Γ u a = Γ a u := chr_symm hD
-  have hgd : Differentiable ℝ (gp Γ S p x₁ G) := (contDiff_gp Γ S p x₁ G hG).differentiable one_ne_zero
+  have hgd : Differentiable ℝ (gp Γ S p x₁ G) :=
+    (contDiff_gp Γ S p x₁ G hG).differentiable one_ne_zero
   have hψ := hasFDerivAt_psi S p x₁ hΓ x₁
   have hGd : HasFDerivAt G D (psi Γ S p x₁ x₁) := by
     rw [psi_self]; exact ((hG.differentiable one_ne_zero) p).hasFDerivAt
   ext u a b
-  rw [ContinuousLinearMap.zero_apply, ContinuousLinearMap.zero_apply,
-    ContinuousLinearMap.zero_apply, ← metricDeriv_apply]
+  rw [zero_apply, zero_apply,
+    zero_apply, ← metricDeriv_apply]
   have h1 := hasFDerivAt_metric_apply (hgd x₁) a b
   have h2 := ((hGd.comp x₁ hψ).clm_apply (hasFDerivAt_dpsi_apply Γ S x₁ a x₁)).clm_apply
     (hasFDerivAt_dpsi_apply Γ S x₁ b x₁)
@@ -300,7 +326,9 @@ theorem fderiv_gp_self {G : Form3D} (hG : ContDiff ℝ 1 G) (hsymm : ∀ x u w, 
     ext v
     have := chr_compat hS (hsymm p) hD (S v) (S a) (S b)
     simp only [dpsi_self] at *
-    simp
+    simp only [Function.comp_apply, ContinuousLinearEquiv.coe_coe, ContinuousLinearMap.comp_neg,
+      ContinuousLinearMap.flip_add, add_apply, neg_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.flip_apply, zero_apply]
     rw [psi_self]
     linarith
   rw [h1.unique h3]; rfl
@@ -426,7 +454,7 @@ theorem blend_bounds (y w : E3) (h0 : 0 ≤ θ y) (h1 : θ y ≤ 1)
   · rw [hz]; constructor <;> nlinarith [sq_nonneg ‖w‖]
   have hd : |gp y w w - ‖w‖ ^ 2| ≤ 1 / 2 * ‖w‖ ^ 2 := by
     have : gp y w w - ‖w‖ ^ 2 = (gp y - ip) w w := by
-      simp [ip_apply, real_inner_self_eq_norm_sq]
+      simp [ip_apply]
     rw [this]
     refine ((gp y - ip) w).le_opNorm w |>.trans ?_
     refine (mul_le_mul_of_nonneg_right ((gp y - ip).le_opNorm w) (norm_nonneg w)).trans ?_
@@ -557,7 +585,7 @@ theorem a5_chart : A5ChartStatement := by
   have hm : 0 < ‖m‖ := by
     refine norm_pos_iff.2 fun h0 => ?_
     have : inner ℝ m (S.symm p) = ‖p‖ ^ 2 := by
-      rw [hmdef, ContinuousLinearMap.adjoint_inner_left]; simp [real_inner_self_eq_norm_sq]
+      rw [hmdef, ContinuousLinearMap.adjoint_inner_left]; simp
     rw [h0, inner_zero_left, hp] at this
     nlinarith
   set ρ := 2 * ‖m‖ * (‖(S.symm : E3 →L[ℝ] E3)‖ ^ 2 + 1) / (1 - κ) with hρdef
@@ -662,7 +690,7 @@ theorem a5_chart : A5ChartStatement := by
   have hx₁src : x₁ ∈ Φ'.source := by
     rw [OpenPartialHomeomorph.restrOpen_source]
     refine ⟨ContDiffAt.mem_toOpenPartialHomeomorph_source _ _ _, mem_ball_self hr₁, ?_⟩
-    show (dpsi Γ S x₁ x₁).IsInvertible
+    change (dpsi Γ S x₁ x₁).IsInvertible
     rw [dpsi_self]; exact ⟨S, rfl⟩
   have hΦ'x₁ : Φ' x₁ = p := psi_self Γ S p x₁
   have hsrc : ∀ y ∈ Φ'.source, ‖y - x₁‖ < r₁ ∧ (dpsi Γ S x₁ y).IsInvertible := by
@@ -698,7 +726,7 @@ theorem a5_chart : A5ChartStatement := by
         small_radius hBc (norm_nonneg _) h1κ
       exact (mul_le_mul_of_nonneg_left h2 hBc).trans h3
   · rw [he_p]
-    have hx₁near : g x₁ = gq x₁ := hgnear x₁ (by simp; positivity)
+    have hx₁near : g x₁ = gq x₁ := hgnear x₁ (by simp only [sub_self, norm_zero]; positivity)
     exact
       { smooth := hg3
         symm := hgsymm
@@ -727,5 +755,90 @@ theorem a5_chart : A5ChartStatement := by
             deriv_bd := fun x _ u v w => hdgb x u v w }
         lipschitz := hK
         convex := convex_const hρ0 hCβ0 }
+
+/-! ## `A5`, geodesics -/
+
+section Geodesic
+
+variable {G g : Form3D} {r ρ : ℝ} {p : E3} {e : OpenPartialHomeomorph E3 E3}
+
+/-- The derivative of a metric that is the pull-back of `G` by `φ = e.symm` on the open target. -/
+theorem metricDeriv_of_isometry (hG : SmoothMetric G) (hg : SmoothMetric g)
+    (he : CapChart G r p e g ρ) {y : E3} (hy : y ∈ e.target) (a b u : E3) :
+    metricDeriv g y a b u =
+      fderiv ℝ G (e.symm y) (fderiv ℝ e.symm y u) (fderiv ℝ e.symm y a) (fderiv ℝ e.symm y b) +
+      G (e.symm y) (fderiv ℝ (fderiv ℝ e.symm) y u a) (fderiv ℝ e.symm y b) +
+      G (e.symm y) (fderiv ℝ e.symm y a) (fderiv ℝ (fderiv ℝ e.symm) y u b) := by
+  have hφ : ContDiffAt ℝ ∞ e.symm y := (he.smooth_symm y hy).contDiffAt (e.open_target.mem_nhds hy)
+  have hφd : HasFDerivAt e.symm (fderiv ℝ e.symm y) y :=
+    (hφ.differentiableAt (by simp)).hasFDerivAt
+  have hDφ : HasFDerivAt (fderiv ℝ e.symm) (fderiv ℝ (fderiv ℝ e.symm) y) y :=
+    ((hφ.fderiv_right (m := 1) (by simp)).differentiableAt one_ne_zero).hasFDerivAt
+  have hGd : HasFDerivAt G (fderiv ℝ G (e.symm y)) (e.symm y) :=
+    ((hG.smooth.differentiable (by norm_num)) _).hasFDerivAt
+  have h2 := ((hGd.comp y hφd).clm_apply (hDφ.clm_apply (hasFDerivAt_const a y))).clm_apply
+    (hDφ.clm_apply (hasFDerivAt_const b y))
+  have h1 := hasFDerivAt_metric_apply ((hg.smooth.differentiable (by norm_num)) y) a b
+  have heq : (fun z => g z a b) =ᶠ[𝓝 y]
+      fun z => G (e.symm z) (fderiv ℝ e.symm z a) (fderiv ℝ e.symm z b) := by
+    filter_upwards [e.open_target.mem_nhds hy] with z hz
+    exact he.isometry z hz a b
+  rw [(h1.congr_of_eventuallyEq heq.symm).unique h2]
+  simp only [add_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
+    ContinuousLinearMap.flip_apply, zero_apply, map_zero,
+    zero_add]
+  ring
+
+/-- `fderiv e.symm y` is onto on the target. -/
+theorem fderiv_symm_surjective (he : CapChart G r p e g ρ) {y : E3} (hy : y ∈ e.target)
+    (W : E3) : ∃ w, fderiv ℝ e.symm y w = W := by
+  have hx := e.map_target hy
+  have hφ : ContDiffAt ℝ ∞ e.symm y := (he.smooth_symm y hy).contDiffAt (e.open_target.mem_nhds hy)
+  have he' : ContDiffAt ℝ ∞ e (e.symm y) := (he.smooth _ hx).contDiffAt (e.open_source.mem_nhds hx)
+  have hey : e (e.symm y) = y := e.right_inv hy
+  have h1 : HasFDerivAt e.symm (fderiv ℝ e.symm y) (e (e.symm y)) := by
+    rw [hey]; exact (hφ.differentiableAt (by simp)).hasFDerivAt
+  have hc := h1.comp (e.symm y) ((he'.differentiableAt (by simp)).hasFDerivAt)
+  have hid : (e.symm ∘ e) =ᶠ[𝓝 (e.symm y)] id := by
+    filter_upwards [e.open_source.mem_nhds hx] with z hz
+    exact e.left_inv hz
+  have := (hc.congr_of_eventuallyEq hid.symm).unique (hasFDerivAt_id _)
+  refine ⟨fderiv ℝ e (e.symm y) W, ?_⟩
+  have h := congrArg (fun L : E3 →L[ℝ] E3 => L W) this
+  simpa using h
+
+/-- **`A5`, geodesics.** The inverse chart maps unit-speed geodesics of `g` to unit-speed
+geodesics of `G`. -/
+theorem a5_geodesic : A5GeodesicStatement := by
+  intro G g r ρ p e hG hg he γ γ' γ'' a b _ hγ hin
+  set φ : E3 → E3 := (e.symm : E3 → E3) with hφdef
+  refine ⟨fun t => fderiv ℝ (fderiv ℝ φ) (γ t) (γ' t) (γ' t) + fderiv ℝ φ (γ t) (γ'' t), ?_⟩
+  have hφ : ∀ t ∈ Icc a b, ContDiffAt ℝ ∞ φ (γ t) := fun t ht =>
+    (he.smooth_symm _ (hin t ht)).contDiffAt (e.open_target.mem_nhds (hin t ht))
+  have hφd : ∀ t ∈ Icc a b, HasFDerivAt φ (fderiv ℝ φ (γ t)) (γ t) := fun t ht =>
+    ((hφ t ht).differentiableAt (by simp)).hasFDerivAt
+  have hDφ : ∀ t ∈ Icc a b, HasFDerivAt (fderiv ℝ φ) (fderiv ℝ (fderiv ℝ φ) (γ t)) (γ t) :=
+    fun t ht => (((hφ t ht).fderiv_right (m := 1) (by simp)).differentiableAt
+      one_ne_zero).hasFDerivAt
+  refine ⟨fun t ht => ?_, fun t ht => ?_, fun t ht w => ?_, fun t ht => ?_⟩
+  · exact (hφd t ht).comp_hasDerivWithinAt t (hγ.hasDeriv_γ t ht)
+  · exact ((hDφ t ht).comp_hasDerivWithinAt t (hγ.hasDeriv_γ t ht)).clm_apply
+      (hγ.hasDeriv_γ' t ht)
+  · obtain ⟨w', rfl⟩ := fderiv_symm_surjective he (hin t ht) w
+    have hode := hγ.ode t ht w'
+    have hsym := (hφ t ht).isSymmSndFDerivAt (by simp [minSmoothness_of_isRCLikeNormedField])
+    simp only [koszulForm] at hode ⊢
+    rw [he.isometry _ (hin t ht), metricDeriv_of_isometry hG hg he (hin t ht),
+      metricDeriv_of_isometry hG hg he (hin t ht)] at hode
+    rw [metricDeriv_apply, metricDeriv_apply, map_add, add_apply]
+    have h1 := hsym (γ' t) w'
+    have h2 := hG.symm (φ (γ t)) (fderiv ℝ φ (γ t) (γ' t))
+      (fderiv ℝ (fderiv ℝ φ) (γ t) w' (γ' t))
+    rw [h1] at hode
+    simp only [hφdef] at h1 h2 hode ⊢
+    linarith
+  · rw [← he.isometry _ (hin t ht)]; exact hγ.unit t ht
+
+end Geodesic
 
 end MathlibExt.Analysis.Scattering.ThinCapChart3D
