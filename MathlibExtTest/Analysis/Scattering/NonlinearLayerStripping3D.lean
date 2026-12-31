@@ -304,4 +304,65 @@ theorem shear_witness :
   have := congrArg (fun v : EuclideanSpace ℝ (Fin 3) => v 1) h
   simp at this
 
+section Ruling36
+
+open MathlibExt.Analysis.Scattering.NonlinearBoundaryRigiditySkeleton3D
+  MathlibExt.Analysis.Scattering.OuterShellBoundaryRigidityConditional3D
+
+/-! ## Control (RULING 36): no shell of width zero
+
+At `r₀ = R` the first gauge cannot exist for `g₂ = 2 g₁`: a map fixing `S_R` pointwise is the
+identity on tangent vectors of `S_R`, so it cannot pull `2 g₁` back to `g₁` there. `PairHyp`
+therefore asks `r₀ < R`, and `pairHyp_not_eq` breaks if that is weakened back to `≤`. -/
+
+/-- A map fixing the unit sphere pointwise has `Dψ p u = u` for a unit `u ⊥ p`. -/
+theorem fderiv_tangent_of_fix {ψ : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3)}
+    (hfix : ∀ z : EuclideanSpace ℝ (Fin 3), ‖z‖ = 1 → ψ z = z)
+    {p u : EuclideanSpace ℝ (Fin 3)} (hp : ‖p‖ = 1) (hu : ‖u‖ = 1) (hpu : inner ℝ p u = 0)
+    (hd : DifferentiableAt ℝ ψ p) : fderiv ℝ ψ p u = u := by
+  set c : ℝ → EuclideanSpace ℝ (Fin 3) := fun t => Real.cos t • p + Real.sin t • u with hc
+  have hcn : ∀ t, ‖c t‖ = 1 := by
+    intro t
+    have h2 : ‖c t‖ ^ 2 = 1 := by
+      rw [hc, norm_add_sq_real, norm_smul, norm_smul, inner_smul_left, inner_smul_right, hpu]
+      simp only [Real.norm_eq_abs, hp, hu, mul_one, sq_abs, mul_zero, conj_trivial]
+      nlinarith [Real.cos_sq_add_sin_sq t]
+    have h0 : 0 ≤ ‖c t‖ := norm_nonneg _
+    nlinarith
+  have hc' : HasDerivAt c ((-Real.sin 0) • p + Real.cos 0 • u) 0 :=
+    ((Real.hasDerivAt_cos 0).smul_const p).add ((Real.hasDerivAt_sin 0).smul_const u)
+  simp only [Real.sin_zero, neg_zero, zero_smul, Real.cos_zero, one_smul, zero_add] at hc'
+  have hc0 : c 0 = p := by simp [hc]
+  have hcomp : HasDerivAt (ψ ∘ c) (fderiv ℝ ψ p u) 0 := by
+    have := (hc0 ▸ hd).hasFDerivAt.comp_hasDerivAt (0 : ℝ) hc'
+    simpa [hc0] using this
+  have heq : ψ ∘ c = c := funext fun t => hfix _ (hcn t)
+  rw [heq] at hcomp
+  exact hcomp.unique hc'
+
+/-- **The `g₂ = 2 g₁` witness**: at `R = 1` no first gauge pulls `2 · euclid` back to `euclid`. -/
+theorem no_goodFirstGauge_double :
+    ¬ ∃ ψ₀ : ShellEmbedding 1 1, GoodFirstGauge euclid3D ((2 : ℝ) • euclid3D) ψ₀ := by
+  rintro ⟨ψ₀, hfix, -, hpull⟩
+  set p : EuclideanSpace ℝ (Fin 3) := EuclideanSpace.single 0 1
+  set u : EuclideanSpace ℝ (Fin 3) := EuclideanSpace.single 1 1
+  have hp : ‖p‖ = 1 := by simp [p]
+  have hu : ‖u‖ = 1 := by simp [u]
+  have hpu : inner ℝ p u = 0 := by simp [p, u, EuclideanSpace.inner_single_left]
+  have hs : p ∈ ψ₀.source := ψ₀.shell_subset ⟨hp.ge, hp.le⟩
+  have hD := fderiv_tangent_of_fix hfix hp hu hpu (ψ₀.differentiableAt hs)
+  have := congrArg (fun F : EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3) →L[ℝ] ℝ =>
+    F u u) (hpull p hp)
+  have h1 : (innerSL ℝ u) u = 1 := by
+    rw [innerSL_apply_apply, real_inner_self_eq_norm_sq, hu]; norm_num
+  simp only [pull_apply, hD, hfix p hp, Pi.smul_apply, euclid3D, smul_apply,
+    smul_eq_mul, h1] at this
+  norm_num at this
+
+/-- `PairHyp` excludes `r₀ = R` (RULING 36). Breaks if `lt` is weakened to `le`. -/
+theorem pairHyp_not_eq {g₁ g₂ Dg₁ Dg₂ : _} {R : ℝ} :
+    ¬ PairHyp g₁ Dg₁ g₂ Dg₂ R R := fun H => lt_irrefl R H.lt
+
+end Ruling36
+
 end MathlibExtTest.NonlinearLayerStripping3D
