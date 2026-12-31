@@ -50,6 +50,12 @@ terms, factor `2`).
   and `D x_j ≤ η < 1`; on the collar `η ≤ (4/3 + τ) R δ₀`, so `Λ' = 1 + O(τ R δ₀)`),
   `abs_inv_near_le`; control `near_ratio_unbounded` (no uniform ratio without `D x_j < 1`).
 * `dsc_le_chart`: on box `b`'s band the `1/x` chart distance is `≥ dsc(z, z')/5` (point level).
+* Far pairs (quasi-triangle step, for the frozen tail and the true-kernel decay alike):
+  `dsc_ge_half_dscB` (`dsc(z, z') ≥ dsc(b, b')/2 - 6r` on `scatBox b r × scatBox b' r` in the
+  bands), `chart_ge_dscB_of_far` (`dsc(b, b') ≥ 24r` ⇒ `dsc(z, z') ≥ dsc(b, b')/4` and chart
+  distance `≥ dsc(b, b')/20`), `chart_ge_dscB_phiOf` (4a's boxes, `farτ R 48`).
+* `chart_le_dsc` (reverse comparison): `‖ΔZ‖ ≤ (4 + 4 D_Y) dsc(z, z')` on box `b`'s band when
+  `|Δy|₁ ≤ D_Y`.
 * Controls: `hoff_fails_without_decay` (a factor that does not decay in `R`, e.g. rate `κ = 0`
   or a threshold `D` that does not grow with `R`, cannot give the `1/R²` shape) and rung 4g's
   `not_summable_counting_zero` (at rate `0` the box sum is not even finite).
@@ -455,6 +461,167 @@ theorem hoff_far_tau {R κ p τ A c Λ U : ℝ} (hR : 1 ≤ R) (hκp : p < κ) (
             ‖ψ.toLp 2 volume‖ := by
           have := (wK_pos R κ i j).le; gcongr; exact hJe i j u
       _ = _ := by rw [show ‖ej m‖ = 1 by simp [ej], ← hd]; ring
+
+/-! ## Far pairs: pointwise distance is a fixed fraction of the box distance -/
+
+open MathlibExt.Analysis.Scattering.ScatBoxPartition3D (scatBox) in
+/-- `|1/x - 1/x_b| ≤ 2r` on `scatBox b r` within the band `x ≥ x_b/2`. -/
+theorem abs_inv_sub_base_le {b : ℝ × (Fin 2 → ℝ)} {r : ℝ} (hb : 0 < b.1) {z : E3}
+    (hz : z ∈ scatBox b r) (hband : b.1 / 2 ≤ z 0) : |1 / z 0 - 1 / b.1| ≤ 2 * r := by
+  have hz0 : 0 < z 0 := (half_pos hb).trans_le hband
+  have hr : 0 ≤ r := by
+    have := (abs_nonneg _).trans hz.1; exact nonneg_of_mul_nonneg_left this (by positivity)
+  rw [div_sub_div _ _ hz0.ne' hb.ne', one_mul, mul_one, abs_div, abs_of_pos (mul_pos hz0 hb),
+    abs_sub_comm, div_le_iff₀ (mul_pos hz0 hb)]
+  calc |z 0 - b.1| ≤ r * b.1 ^ 2 := hz.1
+    _ = r * b.1 * b.1 := by ring
+    _ ≤ r * (2 * z 0) * b.1 := by gcongr; linarith
+    _ = 2 * r * (z 0 * b.1) := by ring
+
+open MathlibExt.Analysis.Scattering.ScatBoxPartition3D (scatBox) in
+/-- **Quasi-triangle step.** For `z ∈ scatBox b r` and `z' ∈ scatBox b' r`, both in their bands
+(`x_b/2 ≤ x_z ≤ 2x_b`, likewise `z'`): `dsc(z, z') ≥ dsc(b, b')/2 - 6r`. Stated for any two
+boxes of the `scatBox` family, so it serves the frozen tail and the true-kernel decay alike. -/
+theorem dsc_ge_half_dscB {b b' : ℝ × (Fin 2 → ℝ)} {r : ℝ} (hb : 0 < b.1) (hb' : 0 < b'.1)
+    {z z' : E3} (hz : z ∈ scatBox b r) (hz' : z' ∈ scatBox b' r)
+    (hband : b.1 / 2 ≤ z 0 ∧ z 0 ≤ 2 * b.1) (hband' : b'.1 / 2 ≤ z' 0 ∧ z' 0 ≤ 2 * b'.1) :
+    dscB b b' / 2 - 6 * r ≤ WhitneyBoxSchur3D.dsc z z' := by
+  have hz0 : 0 < z 0 := (half_pos hb).trans_le hband.1
+  have hz0' : 0 < z' 0 := (half_pos hb').trans_le hband'.1
+  have hr : 0 ≤ r := by
+    have := (abs_nonneg _).trans hz.2.1; exact nonneg_of_mul_nonneg_left this hb
+  -- normal part
+  have hN := abs_inv_sub_base_le hb hz hband.1
+  have hN' := abs_inv_sub_base_le hb' hz' hband'.1
+  have hNb : |1 / b.1 - 1 / b'.1| - 4 * r ≤ |1 / z 0 - 1 / z' 0| := by
+    have := abs_sub_le (1 / b.1) (1 / z 0) (1 / b'.1)
+    have := abs_sub_le (1 / z 0) (1 / z' 0) (1 / b'.1)
+    linarith [abs_sub_comm (1 / z 0) (1 / b.1)]
+  -- tangential part
+  set M := max b.1 b'.1
+  set m := max (z 0) (z' 0)
+  have hM : 0 < M := lt_max_of_lt_left hb
+  have hm : 0 < m := lt_max_of_lt_left hz0
+  have hmM : m ≤ 2 * M := max_le (hband.2.trans (by gcongr; exact le_max_left _ _))
+    (hband'.2.trans (by gcongr; exact le_max_right _ _))
+  set Tb := |b.2 0 - b'.2 0| + |b.2 1 - b'.2 1|
+  set Ty := |z 1 - z' 1| + |z 2 - z' 2|
+  have hTy0 : 0 ≤ Ty := by positivity
+  have hTy : Tb - 4 * r * M ≤ Ty := by
+    have e1 := abs_sub_le (b.2 0) (z 1) (b'.2 0)
+    have e2 := abs_sub_le (z 1) (z' 1) (b'.2 0)
+    have e3 := abs_sub_le (b.2 1) (z 2) (b'.2 1)
+    have e4 := abs_sub_le (z 2) (z' 2) (b'.2 1)
+    have f1 : |b.2 0 - z 1| ≤ r * M := by
+      rw [abs_sub_comm]; exact hz.2.1.trans (by gcongr; exact le_max_left _ _)
+    have f2 : |z' 1 - b'.2 0| ≤ r * M := hz'.2.1.trans (by gcongr; exact le_max_right _ _)
+    have f3 : |b.2 1 - z 2| ≤ r * M := by
+      rw [abs_sub_comm]; exact hz.2.2.trans (by gcongr; exact le_max_left _ _)
+    have f4 : |z' 2 - b'.2 1| ≤ r * M := hz'.2.2.trans (by gcongr; exact le_max_right _ _)
+    simp only [Tb, Ty]; linarith
+  have hT : Tb / M / 2 - 2 * r ≤ Ty / m := by
+    have h1 : Ty / (2 * M) ≤ Ty / m := div_le_div_of_nonneg_left hTy0 hm hmM
+    have h2 : (Tb - 4 * r * M) / (2 * M) ≤ Ty / (2 * M) := by gcongr
+    have h3 : (Tb - 4 * r * M) / (2 * M) = Tb / M / 2 - 2 * r := by field_simp; ring
+    linarith
+  have hN0 : 0 ≤ |1 / b.1 - 1 / b'.1| := abs_nonneg _
+  unfold WhitneyBoxSchur3D.dsc dscB
+  linarith
+
+open MathlibExt.Analysis.Scattering.ScatBoxPartition3D (scatBox) in
+/-- **Far pairs, point level.** If moreover `dsc(b, b') ≥ 24 r`, then `dsc(z, z') ≥ dsc(b, b')/4`,
+and the `1/x` chart distance of box `b` is `≥ dsc(b, b')/20`. -/
+theorem chart_ge_dscB_of_far {b b' : ℝ × (Fin 2 → ℝ)} {r : ℝ} (hb : 0 < b.1) (hb' : 0 < b'.1)
+    {z z' : E3} (hz : z ∈ scatBox b r) (hz' : z' ∈ scatBox b' r)
+    (hband : b.1 / 2 ≤ z 0 ∧ z 0 ≤ 2 * b.1) (hband' : b'.1 / 2 ≤ z' 0 ∧ z' 0 ≤ 2 * b'.1)
+    (hfar : 24 * r ≤ dscB b b') :
+    dscB b b' / 4 ≤ WhitneyBoxSchur3D.dsc z z' ∧
+      dscB b b' / 20 ≤ ‖invChart b z - invChart b z'‖ := by
+  have h := dsc_ge_half_dscB hb hb' hz hz' hband hband'
+  have h4 : dscB b b' / 4 ≤ WhitneyBoxSchur3D.dsc z z' := by linarith
+  exact ⟨h4, by linarith [dsc_le_chart hb hband.1 (z' := z')]⟩
+
+open MathlibExt.Analysis.Scattering.ScatBoxPartition3D (phiOf scatBox_subset_band
+  tsupport_boxFun_subset three_le_idx xk_pos) in
+/-- **4a's boxes.** At scale `R` (`L = 4R/3`), for boxes `j, k` with `dsc(j, k) ≥ 48 R` (`farτ`
+with `τ = 48`), `z ∈ tsupport φ_j` and `z' ∈ tsupport φ_k`: `dsc(z, z') ≥ dsc(j, k)/4` and the
+`1/x` chart distance of box `j` is `≥ dsc(j, k)/20`. -/
+theorem chart_ge_dscB_phiOf {R : ℝ} (hR : 0 < R) {j k : Idx}
+    (hfar : farτ R 48 j k) {z z' : E3} (hz : z ∈ tsupport (phiOf (4 * R / 3) j))
+    (hz' : z' ∈ tsupport (phiOf (4 * R / 3) k)) :
+    dscB (baseOf (4 * R / 3) j) (baseOf (4 * R / 3) k) / 4 ≤ WhitneyBoxSchur3D.dsc z z' ∧
+      dscB (baseOf (4 * R / 3) j) (baseOf (4 * R / 3) k) / 20 ≤
+        ‖invChart (baseOf (4 * R / 3) j) z - invChart (baseOf (4 * R / 3) j) z'‖ := by
+  have hL : 0 < 4 * R / 3 := by positivity
+  have hj := tsupport_boxFun_subset hL (three_le_idx j) j.2.1 j.2.2 hz
+  have hk := tsupport_boxFun_subset hL (three_le_idx k) k.2.1 k.2.2 hz'
+  refine chart_ge_dscB_of_far (xk_pos hL (three_le_idx j)) (xk_pos hL (three_le_idx k)) hj hk
+    (scatBox_subset_band hL (three_le_idx j) _ _ hj)
+    (scatBox_subset_band hL (three_le_idx k) _ _ hk)
+    ?_
+  have : 24 * (3 * (4 * R / 3) / 2) = 48 * R := by ring
+  rw [this]; exact hfar
+
+/-- **Reverse chart comparison** (for the true kernel, REVIEW_1704 re-review). For `z` in box
+`b`'s band (`x_b/2 ≤ x_z ≤ 2x_b`), any `z'`, and tangential separation
+`|Δy|₁ ≤ D_Y`: `‖invChart b z - invChart b z'‖ ≤ (4 + 4 D_Y) · dsc(z, z')`. (If `x_{z'} ≤ 4x_b` the
+tangential parts compare with factor `4`; otherwise `|Δ(1/x)| ≥ 1/(4x_b)` pays for `|Δy|₁/x_b`.) -/
+theorem chart_le_dsc {b : ℝ × (Fin 2 → ℝ)} (hb : 0 < b.1) {z z' : E3} {DY : ℝ}
+    (hband : b.1 / 2 ≤ z 0 ∧ z 0 ≤ 2 * b.1)
+    (hDY : |z 1 - z' 1| + |z 2 - z' 2| ≤ DY) :
+    ‖invChart b z - invChart b z'‖ ≤ (4 + 4 * DY) * WhitneyBoxSchur3D.dsc z z' := by
+  have hz0 : 0 < z 0 := (half_pos hb).trans_le hband.1
+  set v := invChart b z - invChart b z'
+  have hDY0 : 0 ≤ DY := (by positivity : (0 : ℝ) ≤ |z 1 - z' 1| + |z 2 - z' 2|).trans hDY
+  have h0 : |v 0| = |1 / z 0 - 1 / z' 0| := by simp [v, invChart]
+  have h1 : |v 1| = |z 1 - z' 1| / b.1 := by
+    simp only [v, invChart, PiLp.sub_apply, Fin.isValue, one_div,
+      PiLp.continuousLinearEquiv_symm_apply, Matrix.cons_val_one, Matrix.cons_val_zero]
+    rw [← sub_div, abs_div, abs_of_pos hb]; ring_nf
+  have h2 : |v 2| = |z 2 - z' 2| / b.1 := by
+    simp only [v, invChart, PiLp.sub_apply, Fin.isValue, one_div,
+      PiLp.continuousLinearEquiv_symm_apply, Matrix.cons_val_two, Matrix.tail_cons,
+      Matrix.head_cons]
+    rw [← sub_div, abs_div, abs_of_pos hb]; ring_nf
+  -- `‖v‖ ≤ |v 0| + |v 1| + |v 2|`
+  have hv : ‖v‖ ≤ |v 0| + |v 1| + |v 2| := by
+    rw [EuclideanSpace.norm_eq, Real.sqrt_le_iff]
+    refine ⟨by positivity, ?_⟩
+    simp only [Fin.sum_univ_three, Real.norm_eq_abs, sq_abs]
+    nlinarith [abs_nonneg (v 0), abs_nonneg (v 1), abs_nonneg (v 2),
+      mul_nonneg (abs_nonneg (v 0)) (abs_nonneg (v 1)),
+      mul_nonneg (abs_nonneg (v 0)) (abs_nonneg (v 2)),
+      mul_nonneg (abs_nonneg (v 1)) (abs_nonneg (v 2)), sq_abs (v 0), sq_abs (v 1), sq_abs (v 2)]
+  set N := |1 / z 0 - 1 / z' 0|
+  set T := |z 1 - z' 1| + |z 2 - z' 2|
+  set m := max (z 0) (z' 0)
+  have hm : 0 < m := lt_max_of_lt_left hz0
+  have hT0 : 0 ≤ T := by positivity
+  have hd : WhitneyBoxSchur3D.dsc z z' = N + T / m := rfl
+  have hvN : ‖v‖ ≤ N + T / b.1 := by rw [h0, h1, h2] at hv; rw [add_div]; linarith
+  have hN0 : 0 ≤ N := abs_nonneg _
+  have hTm : 0 ≤ T / m := div_nonneg hT0 hm.le
+  rcases le_or_gt (z' 0) (4 * b.1) with hx | hx
+  · -- comparable heights: `m ≤ 4 x_b`
+    have hm4 : m ≤ 4 * b.1 := max_le (by linarith [hband.2]) hx
+    have : T / b.1 ≤ 4 * (T / m) := by
+      have e := div_le_div_of_nonneg_left (by positivity : 0 ≤ 4 * T) hm hm4
+      calc T / b.1 = 4 * T / (4 * b.1) := by field_simp
+        _ ≤ 4 * T / m := e
+        _ = 4 * (T / m) := mul_div_assoc _ _ _
+    rw [hd]; nlinarith
+  · -- `z'` much higher: the normal part pays for the tangential one
+    have hN : 1 / (4 * b.1) ≤ N := by
+      have e1 : 1 / (2 * b.1) ≤ 1 / z 0 := one_div_le_one_div_of_le hz0 hband.2
+      have e2 : 1 / z' 0 ≤ 1 / (4 * b.1) := one_div_le_one_div_of_le (by positivity) hx.le
+      have e3 : 1 / (4 * b.1) = 1 / (2 * b.1) - 1 / (4 * b.1) := by field_simp; ring
+      exact (le_abs_self _).trans' (by linarith)
+    have hTb : T / b.1 ≤ 4 * DY * N := by
+      rw [div_le_iff₀ hb]
+      have : 1 ≤ 4 * b.1 * N := by
+        rw [div_le_iff₀ (by positivity)] at hN; linarith
+      nlinarith
+    rw [hd]; nlinarith
 
 /-! ## Interface v6: the near weight ratio on the collar -/
 

@@ -202,3 +202,38 @@ info: 'MathlibExt.Analysis.Scattering.FarInteractions3D.dsc_le_chart'
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.FarInteractions3D.dsc_le_chart
+
+/--
+info: 'MathlibExt.Analysis.Scattering.FarInteractions3D.abs_inv_sub_base_le'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.FarInteractions3D.abs_inv_sub_base_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.FarInteractions3D.dsc_ge_half_dscB'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.FarInteractions3D.dsc_ge_half_dscB
+
+/--
+info: 'MathlibExt.Analysis.Scattering.FarInteractions3D.chart_ge_dscB_of_far'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.FarInteractions3D.chart_ge_dscB_of_far
+
+/--
+info: 'MathlibExt.Analysis.Scattering.FarInteractions3D.chart_ge_dscB_phiOf'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.FarInteractions3D.chart_ge_dscB_phiOf
+
+/--
+info: 'MathlibExt.Analysis.Scattering.FarInteractions3D.chart_le_dsc'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.FarInteractions3D.chart_le_dsc
