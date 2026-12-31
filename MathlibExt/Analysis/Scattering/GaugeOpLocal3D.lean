@@ -10,11 +10,50 @@ public import MathlibExt.Analysis.Scattering.FourierPlancherelL1L2
 public import Mathlib.Analysis.Fourier.Convolution
 public import Mathlib.Analysis.Fourier.LpSpace
 public import MathlibExt.Analysis.Scattering.WeakDerivToFourierH1_3D
+public import MathlibExt.Analysis.Scattering.GaugePenaltyLocalization3D
 
 /-!
 # Localizing the gauge operator in a scattering box (tensor rigidity rung 4e-op-F)
 
-PARTIAL: work in progress.
+Rung 4e-op asks for `‖φ_j A_G^true u - A_{G,j}(φ_j u)‖_{H¹} ≤ (C/R + C x_j R) ‖u‖_{L²}` with
+`A_G = d ⟨D⟩⁻³ δ`. Rung 4e-op-K (`GaugeKernelFrozen3D`) put the entries of the frozen
+`a_G = ⟨ζ⟩⁻³ d_F d_F*` in rung 4b′'s `FrozenKernel` class. This file proves the operator-level
+pieces on top of it.
+
+## Main results
+
+* `fourier_op`: the kernel operator of a convolution kernel `G(x - y)` in the frozen class is the
+  Fourier multiplier `𝓕 G` on all of `L²` (Schwartz inputs by Mathlib's convolution theorem, then
+  density). `fourier_gaugeOp_ae`: the `6 × 6` kernel operator `gaugeOp` is `scatGaugeOpSym`
+  (#1689) on `L²`. This is the operator ↔ multiplier bridge (4e-op-K review item 1).
+* `frozenKernel_gaugeKer_corr`: the correlation convention `K(y - x)` of W-A's normal kernel is
+  also in the frozen class, through `gaugeKer F P (-z) = gaugeKer F (negLin P) z` (item 2).
+* `frozenKernel_gaugeKerMat_unif`: one constant `gaugeA F κ_max` for every entry and every
+  admissible bend `κ_min ≤ bendForm ≤ κ_max` (item 3, via `abs_le_of_bend`).
+* `h1_gaugeComm_le` (pieces 1 and 2 of the 4e-op spec): `Σ_i ‖(φ A_G u - A_G(φ u))_i‖²_{H¹} ≤
+  36 h1Const(F/4, 2 G A) ‖u‖²`, halfWeight-1 `H¹` as in 4b′. With `exists_cutOff_phiOf`,
+  `G = C_g/R`: the `C/R` term.
+* `negSob1_coeff_deriv_le` (piece 3): the `H⁻¹` multiplier bound by Leibniz,
+  `‖c ∂_k u‖²_{H⁻¹} ≤ 2 (C₀² + C₁²/F²) ‖u‖²` with `|c| ≤ C₀`, `|∂_k c| ≤ C₁` only on the support
+  of `u` (REVIEW_1693 minor (a)). Only `C¹` coefficients: no Peetre inequality, no `C⁵` frame.
+* `dM_symbol_le`: `d_F ⟨D⟩⁻³` maps `H⁻¹` to `H¹`, uniformly for `|a₁|, |a₂|, |b| ≤ B`.
+* `h1_dM_errOp_le`: the inner freezing error `d_F ⟨D⟩⁻³ (δ^true - δ_F) u` (4e-i's `errOp`) in
+  `H¹`, `≤ 3 dMConst(F, B) W² ‖u‖²`. With coefficient bounds `C x_j R` on the box this is the
+  `C x_j R` term.
+
+## What is not proved here (owed to 4f, or a follow-up)
+
+* The OUTER freezing `φ (d^true - d_F) ⟨D⟩⁻³ δ^true u` in `H¹`. It needs an `H¹` multiplier
+  bound for `φ (c - c_j)` and, for the zero-order part `∂c` of `d^true = (δ^true)*`, one more
+  derivative of the coefficients (`C²`).
+* The single assembled 4e-op inequality for a true operator `A_G^true` on `L²`: there is no
+  `L²` definition of `A_G^true` in the repo yet. The inner freezing is stated on `C¹_c` fields
+  (`IsBoxFn`), on the Fourier side, and the commutator on `L²`.
+* A Lean control showing the commutator cannot be dropped; the gate plants defects instead.
+
+No mathematical novelty is claimed. The route follows Stefanov–Uhlmann–Vasy, *Inverting the local
+geodesic X-ray transform on tensors*, J. Anal. Math. 136 (2018), and Uhlmann–Vasy, *The inverse
+problem for the local geodesic ray transform*, Invent. Math. 205 (2016).
 -/
 
 @[expose] public section
@@ -281,32 +320,45 @@ theorem frozenKernel_gaugeKer_corr {F : ℝ} (hF : 0 < F) (P : QP) :
 
 /-! ### A constant uniform over the admissible bends (review item 3) -/
 
-theorem norm_dScatCurved_single_le {F a₁ a₂ b ξ e₁ e₂ B : ℝ} (hF : 0 ≤ F) (hξ : |ξ| ≤ 2 * π)
-    (h₁ : |e₁| ≤ 2 * π) (h₂ : |e₂| ≤ 2 * π) (ha₁ : |a₁| ≤ B) (ha₂ : |a₂| ≤ B) (hb : |b| ≤ B)
+theorem norm_dScatCurved_single_le' {F a₁ a₂ b ξ e₁ e₂ B J : ℝ} (hz : ‖zParam F ξ‖ ≤ J)
+    (h₁ : |e₁| ≤ J) (h₂ : |e₂| ≤ J) (ha₁ : |a₁| ≤ B) (ha₂ : |a₂| ≤ B) (hb : |b| ≤ B)
     (i : Fin 6) (l : Fin 3) :
-    ‖dScatCurved F a₁ a₂ b ξ e₁ e₂ (Pi.single l 1) i‖ ≤ F + 4 * π + 3 * B := by
+    ‖dScatCurved F a₁ a₂ b ξ e₁ e₂ (Pi.single l 1) i‖ ≤ 2 * J + 3 * B := by
   have hB : 0 ≤ B := (abs_nonneg _).trans hb
-  have hpi := Real.pi_pos
-  have hz : ‖zParam F ξ‖ ≤ F + 2 * π := by
-    have h2 := norm_sq_zParam F ξ
-    have h0 : 0 ≤ ‖zParam F ξ‖ := norm_nonneg _
-    nlinarith [sq_abs ξ, abs_nonneg ξ]
+  have hJ : 0 ≤ J := (norm_nonneg _).trans hz
   have hs1 : 1 ≤ |√2| := by
     rw [abs_of_nonneg (Real.sqrt_nonneg _)]
     exact Real.one_le_sqrt.2 (by norm_num)
   have hs2 : |√2| ≤ 3 / 2 := by
     rw [abs_of_nonneg (Real.sqrt_nonneg _), Real.sqrt_le_left (by norm_num)]; norm_num
   have hs0 : 0 < |√2| := by linarith
-  fin_cases i <;> fin_cases l <;> simp [dScatCurved] <;>
+  fin_cases i <;> fin_cases l <;>
+    simp only [Complex.norm_I, Complex.norm_div, Complex.norm_mul, Complex.norm_ofNat,
+      Complex.norm_real, Fin.isValue, Fin.mk_one, Fin.reduceEq, Fin.reduceFinMk, Fin.zero_eta,
+    Pi.single_eq_of_ne, Pi.single_eq_same, add_zero, dScatCurved, mul_one, mul_zero, ne_eq,
+    norm_eq_abs, norm_neg, norm_zero, not_false_eq_true, one_mul, one_ne_zero, sub_self, sub_zero,
+    zero_add, zero_div, zero_ne_one, zero_sub] <;>
     first
     | positivity
     | linarith
     | (rw [div_le_iff₀ hs0]; nlinarith [abs_nonneg e₁, abs_nonneg e₂, norm_nonneg (zParam F ξ)])
     | nlinarith [abs_nonneg b]
 
+theorem norm_dScatCurved_single_le {F a₁ a₂ b ξ e₁ e₂ B : ℝ} (hF : 0 ≤ F) (hξ : |ξ| ≤ 2 * π)
+    (h₁ : |e₁| ≤ 2 * π) (h₂ : |e₂| ≤ 2 * π) (ha₁ : |a₁| ≤ B) (ha₂ : |a₂| ≤ B) (hb : |b| ≤ B)
+    (i : Fin 6) (l : Fin 3) :
+    ‖dScatCurved F a₁ a₂ b ξ e₁ e₂ (Pi.single l 1) i‖ ≤ 2 * F + 4 * π + 3 * B := by
+  have hz : ‖zParam F ξ‖ ≤ F + 2 * π := by
+    have h2 := norm_sq_zParam F ξ
+    have h0 : 0 ≤ ‖zParam F ξ‖ := norm_nonneg _
+    nlinarith [sq_abs ξ, abs_nonneg ξ]
+  have h := norm_dScatCurved_single_le' (a₁ := a₁) (a₂ := a₂) (b := b) (e₁ := e₁) (e₂ := e₂) hz
+    (by linarith) (by linarith) ha₁ ha₂ hb i l
+  linarith
+
 theorem norm_dEnt_le {F a₁ a₂ b B : ℝ} (hF : 0 ≤ F) (ha₁ : |a₁| ≤ B) (ha₂ : |a₂| ≤ B)
     (hb : |b| ≤ B) {ν : E3} (hν : ∀ m, |ν m| ≤ 1) (i : Fin 6) (l : Fin 3) :
-    ‖dEnt F a₁ a₂ b i l ν‖ ≤ F + 4 * π + 3 * B := by
+    ‖dEnt F a₁ a₂ b i l ν‖ ≤ 2 * F + 4 * π + 3 * B := by
   have hpi := Real.pi_pos
   have h : ∀ m, |2 * π * ν m| ≤ 2 * π := fun m => by
     rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 * π)]
@@ -315,7 +367,7 @@ theorem norm_dEnt_le {F a₁ a₂ b B : ℝ} (hF : 0 ≤ F) (ha₁ : |a₁| ≤ 
 
 theorem norm_dC_le {F a₁ a₂ b B : ℝ} (hF : 0 ≤ F) (ha₁ : |a₁| ≤ B) (ha₂ : |a₂| ≤ B)
     (hb : |b| ≤ B) (i : Fin 6) (l : Fin 3) :
-    ‖dC F a₁ a₂ b i l‖ ≤ 2 * (F + 4 * π + 3 * B) := by
+    ‖dC F a₁ a₂ b i l‖ ≤ 2 * (2 * F + 4 * π + 3 * B) := by
   have hB : 0 ≤ B := (abs_nonneg _).trans hb
   have := norm_dEnt_le hF ha₁ ha₂ hb (ν := 0) (fun m => by simp) i l
   have hpi := Real.pi_pos
@@ -323,7 +375,7 @@ theorem norm_dC_le {F a₁ a₂ b B : ℝ} (hF : 0 ≤ F) (ha₁ : |a₁| ≤ B)
 
 theorem norm_dL_le {F a₁ a₂ b B : ℝ} (hF : 0 ≤ F) (ha₁ : |a₁| ≤ B) (ha₂ : |a₂| ≤ B)
     (hb : |b| ≤ B) (i : Fin 6) (l k : Fin 3) :
-    ‖dL F a₁ a₂ b i l k‖ ≤ 2 * (F + 4 * π + 3 * B) := by
+    ‖dL F a₁ a₂ b i l k‖ ≤ 2 * (2 * F + 4 * π + 3 * B) := by
   have h0 := norm_dEnt_le hF ha₁ ha₂ hb (ν := 0) (fun m => by simp) i l
   have h1 := norm_dEnt_le hF ha₁ ha₂ hb (ν := EuclideanSpace.single k 1) (fun m => by
     by_cases hm : m = k
@@ -363,9 +415,9 @@ theorem size_gaugeQP_le {F a₁ a₂ b D : ℝ} (hC : ∀ i l, ‖dC F a₁ a₂
   unfold QP.size
   linarith
 
-/-- The uniform constant `48 (2(F + 4π + 3B))² / 4π² · (48 + 40/F + 128/F²)`. -/
+/-- The uniform constant `48 (2(2F + 4π + 3B))² / 4π² · (48 + 40/F + 128/F²)`. -/
 def gaugeA (F B : ℝ) : ℝ :=
-  48 * (2 * (F + 4 * π + 3 * B)) ^ 2 / (4 * π ^ 2) * (48 + 40 / F + 128 / F ^ 2)
+  48 * (2 * (2 * F + 4 * π + 3 * B)) ^ 2 / (4 * π ^ 2) * (48 + 40 / F + 128 / F ^ 2)
 
 theorem kerConst_gaugeQP_le {F a₁ a₂ b B : ℝ} (hF : 0 < F) (ha₁ : |a₁| ≤ B) (ha₂ : |a₂| ≤ B)
     (hb : |b| ≤ B) (i j : Fin 6) : kerConst F (gaugeQP F a₁ a₂ b i j) ≤ gaugeA F B := by
@@ -404,7 +456,8 @@ theorem frozenKernel_gaugeKerMat_unif {F κ_min κ_max a₁ a₂ b : ℝ} (hF : 
     FrozenKernel (fun x y => gaugeKerMat F a₁ a₂ b i j (x - y))
       (fun x y => fderiv ℝ (gaugeKerMat F a₁ a₂ b i j) (x - y)) (gaugeA F κ_max) (F / 4) := by
   obtain ⟨h1, h2, h3⟩ := abs_le_of_bend hκ hbend
-  exact frozenKernel_mono (frozenKernel_gaugeKerMat hF a₁ a₂ b i j) (kerConst_gaugeQP_le hF h1 h2 h3 i j)
+  exact frozenKernel_mono (frozenKernel_gaugeKerMat hF a₁ a₂ b i j)
+    (kerConst_gaugeQP_le hF h1 h2 h3 i j)
 
 end Gauge
 
@@ -493,5 +546,390 @@ theorem h1_gaugeComm_le {F κ_min κ_max a₁ a₂ b : ℝ} (hF : 0 < F) (hκ : 
     _ = _ := by ring
 
 end Commutator
+
+/-! ## Freezing at the `H⁻¹` level from `C¹` coefficients (piece 3 of the 4e-op spec)
+
+`negSob1 F w = ∫ ⟨ζ⟩⁻² |𝓕 w|²` is the `H⁻¹_F` quantity (`⟨ζ⟩ = jw F ν`). A derivative costs one
+order (`negSob1 (∂_k g) ≤ ‖g‖²`), and a bounded factor costs `1/F²` (`negSob1 w ≤ ‖w‖²/F²`). So by
+Leibniz, `c ∂_k u = ∂_k(c u) - (∂_k c) u`, a `C¹` coefficient is a bounded multiplier
+`L² → H⁻¹` after a derivative: `negSob1 (c ∂_k u) ≤ 2 (C₀² + C₁²/F²) ‖u‖²` with `|c| ≤ C₀` and
+`|∂_k c| ≤ C₁` on the support of `u` only (review minor (a)). No Peetre inequality and no `C⁵`
+frame are needed. -/
+
+section NegSobolevOne
+
+open MathlibExt.Analysis.Scattering.GaugePenaltyLocalization3D (jw jw_pos F_le_jw continuous_jw
+  jw_sq IsBoxFn fourier_sum_fn isBoxFn_coordDeriv fourier_coordDeriv_box coordDeriv_mul dphi
+  isBoxFn_of_contDiff)
+open MathlibExt.Analysis.Scattering.ScatteringTensorFrozenOp3D (coordDeriv)
+open MathlibExt.Analysis.Scattering.FourierPlancherelL1L2 (memLp_two_fourier
+  integral_norm_sq_fourier_eq)
+
+/-- The `H⁻¹_F` quantity `∫ ⟨ζ⟩⁻² |𝓕 w|²`. -/
+def negSob1 (F : ℝ) (w : E3 → ℂ) : ℝ := ∫ ν, (1 / jw F ν ^ 2) * ‖𝓕 w ν‖ ^ 2
+
+theorem integrable_negSob1 {F : ℝ} (hF : 0 < F) {f : E3 → ℂ} (hf1 : Integrable f)
+    (hf2 : MemLp f 2) : Integrable fun ν => (1 / jw F ν ^ 2) * ‖𝓕 f ν‖ ^ 2 := by
+  have hsq : Integrable fun ν => ‖𝓕 f ν‖ ^ 2 :=
+    (memLp_two_fourier hf1 hf2).integrable_norm_pow two_ne_zero
+  refine hsq.bdd_mul (c := 1 / F ^ 2) ?_ (.of_forall fun ν => ?_)
+  · exact (continuous_const.div ((continuous_jw F).pow 2) fun ν =>
+      (pow_pos (jw_pos hF ν) 2).ne').aestronglyMeasurable
+  · rw [Real.norm_eq_abs, abs_of_nonneg (by have := jw_pos hF ν; positivity)]
+    exact one_div_le_one_div_of_le (by positivity) (pow_le_pow_left₀ hF.le (F_le_jw hF ν) 2)
+
+theorem negSob1_nonneg {F : ℝ} (hF : 0 < F) (f : E3 → ℂ) : 0 ≤ negSob1 F f :=
+  integral_nonneg fun ν => by have := jw_pos hF ν; positivity
+
+/-- `negSob1` of a finite sum: `≤ card s · Σ negSob1` (Cauchy–Schwarz). -/
+theorem negSob1_sum_le {F : ℝ} (hF : 0 < F) {ι : Type*} (s : Finset ι) {f : ι → E3 → ℂ}
+    (hf : ∀ n ∈ s, IsBoxFn (f n)) :
+    negSob1 F (fun x => ∑ n ∈ s, f n x) ≤ s.card * ∑ n ∈ s, negSob1 F (f n) := by
+  unfold negSob1
+  rw [← integral_finsetSum s fun n hn => integrable_negSob1 hF (hf n hn).integrable
+    (hf n hn).memLp, ← integral_const_mul]
+  refine integral_mono_of_nonneg (.of_forall fun ν => by have := jw_pos hF ν; positivity)
+    ((integrable_finsetSum s fun n hn => integrable_negSob1 hF (hf n hn).integrable
+      (hf n hn).memLp).const_mul _) (.of_forall fun ν => ?_)
+  simp only
+  rw [fourier_sum_fn s (fun n hn => (hf n hn).integrable) ν, ← Finset.mul_sum, ← mul_assoc,
+    mul_comm (s.card : ℝ), mul_assoc]
+  have hw : 0 ≤ 1 / jw F ν ^ 2 := by have := jw_pos hF ν; positivity
+  refine mul_le_mul_of_nonneg_left ?_ hw
+  calc ‖∑ n ∈ s, 𝓕 (f n) ν‖ ^ 2 ≤ (∑ n ∈ s, ‖𝓕 (f n) ν‖) ^ 2 :=
+        pow_le_pow_left₀ (norm_nonneg _) (norm_sum_le _ _) 2
+    _ ≤ s.card * ∑ n ∈ s, ‖𝓕 (f n) ν‖ ^ 2 := sq_sum_le_card_mul_sum_sq
+
+/-- A bounded factor costs `1/F²`: `negSob1 w ≤ ‖w‖² / F²`. -/
+theorem negSob1_le_l2 {F : ℝ} (hF : 0 < F) {w : E3 → ℂ} (hw : IsBoxFn w) :
+    negSob1 F w ≤ (1 / F ^ 2) * ∫ x, ‖w x‖ ^ 2 := by
+  rw [← integral_norm_sq_fourier_eq hw.integrable hw.memLp, ← integral_const_mul]
+  have hsq : Integrable fun ν => ‖𝓕 w ν‖ ^ 2 :=
+    (memLp_two_fourier hw.integrable hw.memLp).integrable_norm_pow two_ne_zero
+  refine integral_mono (integrable_negSob1 hF hw.integrable hw.memLp) (hsq.const_mul _)
+    fun ν => mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
+  exact one_div_le_one_div_of_le (by positivity) (pow_le_pow_left₀ hF.le (F_le_jw hF ν) 2)
+
+/-- A derivative costs one order: `negSob1 (∂_k g) ≤ ‖g‖²`. -/
+theorem negSob1_coordDeriv_le {F : ℝ} (hF : 0 < F) {g : E3 → ℂ} (hg : ContDiff ℝ 1 g)
+    (hc : HasCompactSupport g) (k : Fin 3) :
+    negSob1 F (coordDeriv k g) ≤ ∫ x, ‖g x‖ ^ 2 := by
+  have hb := isBoxFn_of_contDiff hg hc
+  have hdb := isBoxFn_coordDeriv hg hc k
+  rw [← integral_norm_sq_fourier_eq hb.integrable hb.memLp]
+  have hsq : Integrable fun ν => ‖𝓕 g ν‖ ^ 2 :=
+    (memLp_two_fourier hb.integrable hb.memLp).integrable_norm_pow two_ne_zero
+  refine integral_mono (integrable_negSob1 hF hdb.integrable hdb.memLp) hsq fun ν => ?_
+  simp only
+  rw [fourier_coordDeriv_box hg hc k ν, norm_mul, norm_mul, Complex.norm_I, one_mul,
+    Complex.norm_real, Real.norm_eq_abs, mul_pow, sq_abs, ← mul_assoc]
+  have hj := jw_pos hF ν
+  have hk : (2 * Real.pi * ν k) ^ 2 ≤ jw F ν ^ 2 := by
+    rw [GaugePenaltyLocalization3D.jw, Real.sq_sqrt (by positivity)]
+    fin_cases k <;> simp <;> nlinarith [sq_nonneg (2 * π * ν 0), sq_nonneg (2 * π * ν 1),
+      sq_nonneg (2 * π * ν 2), sq_nonneg F]
+  have hw : 1 / jw F ν ^ 2 * (2 * Real.pi * ν k) ^ 2 ≤ 1 := by
+    rw [div_mul_eq_mul_div, one_mul, div_le_one (by positivity)]; exact hk
+  calc 1 / jw F ν ^ 2 * (2 * Real.pi * ν k) ^ 2 * ‖𝓕 g ν‖ ^ 2 ≤ 1 * ‖𝓕 g ν‖ ^ 2 :=
+        mul_le_mul_of_nonneg_right hw (sq_nonneg _)
+    _ = _ := one_mul _
+
+theorem integral_norm_sq_mul_le {c : E3 → ℂ} {u : E3 → ℂ} {C : ℝ}
+    (hu : IsBoxFn u) (hc : ∀ x ∈ tsupport u, ‖c x‖ ≤ C) (hcc : Continuous c) :
+    ∫ x, ‖c x * u x‖ ^ 2 ≤ C ^ 2 * ∫ x, ‖u x‖ ^ 2 := by
+  have hb := hu.mul_left hcc
+  rw [← integral_const_mul]
+  refine integral_mono (hb.memLp.integrable_norm_pow two_ne_zero)
+    ((hu.memLp.integrable_norm_pow two_ne_zero).const_mul _) fun x => ?_
+  simp only
+  by_cases hx : x ∈ tsupport u
+  · rw [norm_mul, mul_pow]
+    have h0 : 0 ≤ ‖c x‖ := norm_nonneg _
+    exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ h0 (hc x hx) 2) (sq_nonneg _)
+  · have : u x = 0 := image_eq_zero_of_notMem_tsupport hx
+    simp [this]
+
+/-- **The `H⁻¹` multiplier bound by Leibniz**: for a `C¹` real coefficient `c` with `|c| ≤ C₀` and
+`|∂_k c| ≤ C₁` on `tsupport u`, and `u ∈ C¹_c`,
+`negSob1 (c ∂_k u) ≤ 2 (C₀² + C₁² / F²) ‖u‖²`. -/
+theorem negSob1_coeff_deriv_le {F : ℝ} (hF : 0 < F) {c : E3 → ℝ} {u : E3 → ℂ} {C₀ C₁ : ℝ}
+    (hc : ContDiff ℝ 1 c) (hu : ContDiff ℝ 1 u) (hus : HasCompactSupport u) (k : Fin 3)
+    (h₀ : ∀ x ∈ tsupport u, |c x| ≤ C₀) (h₁ : ∀ x ∈ tsupport u, |dphi c k x| ≤ C₁) :
+    negSob1 F (fun x => (c x : ℂ) * coordDeriv k u x) ≤
+      2 * (C₀ ^ 2 + C₁ ^ 2 / F ^ 2) * ∫ x, ‖u x‖ ^ 2 := by
+  have hcC : ContDiff ℝ 1 fun x => (c x : ℂ) := Complex.ofRealCLM.contDiff.comp hc
+  have hcu : ContDiff ℝ 1 fun x => (c x : ℂ) * u x := hcC.mul hu
+  have hcus : HasCompactSupport fun x => (c x : ℂ) * u x := hus.mul_left
+  have hub := isBoxFn_of_contDiff hu hus
+  have hdc : Continuous fun x => (dphi c k x : ℂ) :=
+    Complex.continuous_ofReal.comp ((hc.continuous_fderiv one_ne_zero).clm_apply
+      continuous_const)
+  -- Leibniz
+  have hL : (fun x => (c x : ℂ) * coordDeriv k u x) =
+      fun x => coordDeriv k (fun y => (c y : ℂ) * u y) x + (-1 : ℂ) * ((dphi c k x : ℂ) * u x) := by
+    funext x
+    rw [coordDeriv_mul (hc.differentiable one_ne_zero x) (hu.differentiable one_ne_zero x) k]
+    ring
+  have hA := isBoxFn_coordDeriv hcu hcus k
+  have hB : IsBoxFn fun x => (-1 : ℂ) * ((dphi c k x : ℂ) * u x) :=
+    (hub.mul_left hdc).const_mul _
+  rw [hL]
+  have hsum := negSob1_sum_le hF (Finset.univ : Finset (Fin 2))
+    (f := ![coordDeriv k (fun y => (c y : ℂ) * u y),
+      fun x => (-1 : ℂ) * ((dphi c k x : ℂ) * u x)]) (fun n _ => by fin_cases n; exacts [hA, hB])
+  simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Finset.card_univ,
+    Fintype.card_fin, Nat.cast_ofNat] at hsum
+  have h1 : negSob1 F (coordDeriv k fun y => (c y : ℂ) * u y) ≤ C₀ ^ 2 * ∫ x, ‖u x‖ ^ 2 :=
+    (negSob1_coordDeriv_le hF hcu hcus k).trans (integral_norm_sq_mul_le hub (fun x hx => by
+      rw [Complex.norm_real, Real.norm_eq_abs]; exact h₀ x hx) (Complex.continuous_ofReal.comp
+        hc.continuous))
+  have h2 : negSob1 F (fun x => (-1 : ℂ) * ((dphi c k x : ℂ) * u x)) ≤
+      (1 / F ^ 2) * (C₁ ^ 2 * ∫ x, ‖u x‖ ^ 2) := by
+    refine (negSob1_le_l2 hF hB).trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
+    have : ∀ x, ‖(-1 : ℂ) * ((dphi c k x : ℂ) * u x)‖ ^ 2 = ‖(dphi c k x : ℂ) * u x‖ ^ 2 := by
+      intro x; rw [norm_mul, norm_neg, norm_one, one_mul]
+    simp_rw [this]
+    exact integral_norm_sq_mul_le hub (fun x hx => by
+      rw [Complex.norm_real, Real.norm_eq_abs]; exact h₁ x hx) hdc
+  have hu0 : 0 ≤ ∫ x, ‖u x‖ ^ 2 := integral_nonneg fun _ => sq_nonneg _
+  have := hsum.trans (mul_le_mul_of_nonneg_left (add_le_add h1 h2) (by norm_num : (0 : ℝ) ≤ 2))
+  refine this.trans (le_of_eq ?_)
+  ring
+
+/-- The zero-order part: `negSob1 (d u) ≤ C² ‖u‖² / F²` when `|d| ≤ C` on `tsupport u`. -/
+theorem negSob1_coeff_le {F : ℝ} (hF : 0 < F) {d : E3 → ℝ} {u : E3 → ℂ} {C : ℝ}
+    (hd : Continuous d) (hu : IsBoxFn u) (h : ∀ x ∈ tsupport u, |d x| ≤ C) :
+    negSob1 F (fun x => (d x : ℂ) * u x) ≤ C ^ 2 / F ^ 2 * ∫ x, ‖u x‖ ^ 2 := by
+  refine (negSob1_le_l2 hF (hu.mul_left (Complex.continuous_ofReal.comp hd))).trans ?_
+  rw [show C ^ 2 / F ^ 2 = 1 / F ^ 2 * C ^ 2 by ring, mul_assoc]
+  exact mul_le_mul_of_nonneg_left (integral_norm_sq_mul_le (c := fun x => (d x : ℂ)) hu
+    (fun x hx => by
+    rw [Complex.norm_real, Real.norm_eq_abs]; exact h x hx) (Complex.continuous_ofReal.comp hd))
+    (by positivity)
+
+end NegSobolevOne
+
+/-! ## The frozen `d_F ⟨D⟩⁻³` maps `H⁻¹` to `H¹`, uniformly over bends -/
+
+section DM
+
+open MathlibExt.Analysis.Scattering.GaugePenaltyLocalization3D (jw jw_pos F_le_jw continuous_jw
+  jw_sq sum_sq_coords)
+open MathlibExt.Analysis.Scattering.ScatteringTensorSymbol3D (normSq6 normSq3)
+
+theorem norm_dEnt_le_jw {F a₁ a₂ b B : ℝ} (hF : 0 < F) (ha₁ : |a₁| ≤ B) (ha₂ : |a₂| ≤ B)
+    (hb : |b| ≤ B) (ν : E3) (i : Fin 6) (l : Fin 3) :
+    ‖dEnt F a₁ a₂ b i l ν‖ ≤ (2 + 3 * B / F) * jw F ν := by
+  have hB : 0 ≤ B := (abs_nonneg _).trans hb
+  have hj := jw_pos hF ν
+  have hJ2 := jw_sq F ν
+  have hsc := sum_sq_coords ν
+  have hcoord : ∀ m, |2 * π * ν m| ≤ jw F ν := fun m => by
+    rw [← Real.sqrt_sq (abs_nonneg _), sq_abs, ← Real.sqrt_sq hj.le]
+    refine Real.sqrt_le_sqrt ?_
+    fin_cases m <;> simp <;> nlinarith [sq_nonneg (2 * π * ν 0), sq_nonneg (2 * π * ν 1),
+      sq_nonneg (2 * π * ν 2)]
+  have hz : ‖zParam F (2 * π * ν 0)‖ ≤ jw F ν := by
+    have h2 := norm_sq_zParam F (2 * π * ν 0)
+    rw [← Real.sqrt_sq (norm_nonneg _), ← Real.sqrt_sq hj.le]
+    refine Real.sqrt_le_sqrt ?_
+    rw [h2]; nlinarith [sq_nonneg (2 * π * ν 1), sq_nonneg (2 * π * ν 2)]
+  have h := norm_dScatCurved_single_le' (a₁ := a₁) (a₂ := a₂) (b := b) hz (hcoord 1) (hcoord 2)
+    ha₁ ha₂ hb i l
+  have hBF : 3 * B ≤ 3 * B / F * jw F ν := by
+    rw [div_mul_eq_mul_div, le_div_iff₀ hF]
+    exact mul_le_mul_of_nonneg_left (F_le_jw hF ν) (by positivity)
+  unfold dEnt
+  nlinarith
+
+/-- The constant `18 (2 + 3B/F)² (1/F² + 1/4)`. -/
+def dMConst (F B : ℝ) : ℝ := 18 * (2 + 3 * B / F) ^ 2 * (1 / F ^ 2 + 1 / 4)
+
+/-- **The symbol of `d_F ⟨D⟩⁻³` is `H⁻¹ → H¹`** (halfWeight-1 `H¹`, as in 4b′):
+`(1 + π²|ν|²) |⟨ζ⟩⁻³ d_F(ζ) w|² ≤ dMConst F B · ⟨ζ⟩⁻² |w|²` at `ζ = 2πν`, for every bend with
+`|a₁|, |a₂|, |b| ≤ B`. -/
+theorem dM_symbol_le {F a₁ a₂ b B : ℝ} (hF : 0 < F) (ha₁ : |a₁| ≤ B) (ha₂ : |a₂| ≤ B)
+    (hb : |b| ≤ B) (ν : E3) (w : Fin 3 → ℂ) :
+    (1 + π ^ 2 * ‖ν‖ ^ 2) * normSq6 (fun i => ((1 / jw F ν ^ 3 : ℝ) : ℂ) *
+        dScatCurved F a₁ a₂ b (2 * π * ν 0) (2 * π * ν 1) (2 * π * ν 2) w i) ≤
+      dMConst F B * (1 / jw F ν ^ 2) * normSq3 w := by
+  have hB : 0 ≤ B := (abs_nonneg _).trans hb
+  set J := jw F ν with hJdef
+  have hj : 0 < J := jw_pos hF ν
+  set D := 2 + 3 * B / F
+  have hD : 0 ≤ D := by positivity
+  set S := ∑ l, ‖w l‖
+  have hS : 0 ≤ S := Finset.sum_nonneg fun _ _ => norm_nonneg _
+  have hrow : ∀ i, ‖dScatCurved F a₁ a₂ b (2 * π * ν 0) (2 * π * ν 1) (2 * π * ν 2) w i‖ ≤
+      D * J * S := fun i => by
+    rw [dScatCurved_eq_sum, Finset.mul_sum]
+    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun l _ => ?_)
+    rw [norm_mul]
+    exact mul_le_mul_of_nonneg_right (norm_dEnt_le_jw hF ha₁ ha₂ hb ν i l) (norm_nonneg _)
+  have hS2 : S ^ 2 ≤ 3 * normSq3 w := by
+    have := sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun l : Fin 3 => ‖w l‖)
+    simp only [Finset.card_univ, Fintype.card_fin, Nat.cast_ofNat] at this
+    simpa [S, normSq3, Fin.sum_univ_three, add_assoc] using this
+  have hN : normSq6 (fun i => ((1 / J ^ 3 : ℝ) : ℂ) *
+      dScatCurved F a₁ a₂ b (2 * π * ν 0) (2 * π * ν 1) (2 * π * ν 2) w i) ≤
+      (1 / J ^ 3) ^ 2 * (6 * (D * J * S) ^ 2) := by
+    have hsq : ∀ i, ‖((1 / J ^ 3 : ℝ) : ℂ) *
+        dScatCurved F a₁ a₂ b (2 * π * ν 0) (2 * π * ν 1) (2 * π * ν 2) w i‖ ^ 2 ≤
+        (1 / J ^ 3) ^ 2 * (D * J * S) ^ 2 := fun i => by
+      rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by positivity), mul_pow]
+      exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) (hrow i) 2)
+        (by positivity)
+    unfold normSq6
+    have := hsq 0; have := hsq 1; have := hsq 2; have := hsq 3; have := hsq 4; have := hsq 5
+    linarith
+  have hw : 1 + π ^ 2 * ‖ν‖ ^ 2 ≤ (1 / F ^ 2 + 1 / 4) * J ^ 2 := by
+    have hJ2 : J ^ 2 = F ^ 2 + 4 * π ^ 2 * ‖ν‖ ^ 2 := jw_sq F ν
+    have hFJ : F ^ 2 ≤ J ^ 2 := pow_le_pow_left₀ hF.le (F_le_jw hF ν) 2
+    have h1 : 1 ≤ J ^ 2 / F ^ 2 := by rw [le_div_iff₀ (by positivity)]; linarith
+    rw [add_mul, div_mul_eq_mul_div, one_mul]
+    nlinarith
+  have hw0 : 0 ≤ 1 + π ^ 2 * ‖ν‖ ^ 2 := by positivity
+  calc (1 + π ^ 2 * ‖ν‖ ^ 2) * normSq6 _
+      ≤ ((1 / F ^ 2 + 1 / 4) * J ^ 2) * ((1 / J ^ 3) ^ 2 * (6 * (D * J * S) ^ 2)) :=
+        mul_le_mul hw hN (ScatteringTensorSymbol3D.normSq6_nonneg _) (by positivity)
+    _ = 6 * D ^ 2 * (1 / F ^ 2 + 1 / 4) * (1 / J ^ 2) * S ^ 2 := by
+        field_simp
+    _ ≤ 6 * D ^ 2 * (1 / F ^ 2 + 1 / 4) * (1 / J ^ 2) * (3 * normSq3 w) :=
+        mul_le_mul_of_nonneg_left hS2 (by positivity)
+    _ = _ := by unfold dMConst; ring
+
+end DM
+
+/-! ## The inner freezing error in `H¹` (the `C x_j R` term of 4e-op) -/
+
+section InnerFreezing
+
+open MathlibExt.Analysis.Scattering.GaugePenaltyLocalization3D (jw jw_pos IsBoxFn errOp dphi
+  isBoxFn_coordDeriv isBoxFn_of_contDiff)
+open MathlibExt.Analysis.Scattering.ScatteringTensorFrozenOp3D (coordDeriv)
+open MathlibExt.Analysis.Scattering.ScatteringTensorSymbol3D (normSq6 normSq3)
+
+theorem negSob1_add_le {F : ℝ} (hF : 0 < F) {f g : E3 → ℂ} (hf : IsBoxFn f) (hg : IsBoxFn g) :
+    negSob1 F (fun x => f x + g x) ≤ 2 * (negSob1 F f + negSob1 F g) := by
+  have h := negSob1_sum_le hF (Finset.univ : Finset (Fin 2)) (f := ![f, g])
+    (fun n _ => by fin_cases n; exacts [hf, hg])
+  simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Finset.card_univ,
+    Fintype.card_fin, Nat.cast_ofNat] at h
+  exact h
+
+variable {c : Fin 3 → Fin 6 → Fin 3 → E3 → ℝ} {d : Fin 3 → Fin 6 → E3 → ℝ}
+  {u : Fin 6 → E3 → ℂ} {C₀ C₁ C₂ : ℝ}
+
+/-- **The freezing error of the divergence is `L² → H⁻¹`** with constant
+`216 (C₀² + C₁²/F²) + 12 C₂²/F²`, from `C¹` coefficients bounded on the support of `u`:
+`|c_{jik}| ≤ C₀`, `|∂_k c_{jik}| ≤ C₁`, `|d_{ji}| ≤ C₂`. -/
+theorem negSob1_errOp_le {F : ℝ} (hF : 0 < F) (hc : ∀ j i k, ContDiff ℝ 1 (c j i k))
+    (hd : ∀ j i, Continuous (d j i)) (hu : ∀ i, ContDiff ℝ 1 (u i))
+    (hus : ∀ i, HasCompactSupport (u i))
+    (h₀ : ∀ j i k, ∀ x ∈ tsupport (u i), |c j i k x| ≤ C₀)
+    (h₁ : ∀ j i k, ∀ x ∈ tsupport (u i), |dphi (c j i k) k x| ≤ C₁)
+    (h₂ : ∀ j i, ∀ x ∈ tsupport (u i), |d j i x| ≤ C₂) (j : Fin 3) :
+    negSob1 F (errOp c d u j) ≤
+      (216 * (C₀ ^ 2 + C₁ ^ 2 / F ^ 2) + 12 * (C₂ ^ 2 / F ^ 2)) * ∑ i, ∫ x, ‖u i x‖ ^ 2 := by
+  have hub : ∀ i, IsBoxFn (u i) := fun i => isBoxFn_of_contDiff (hu i) (hus i)
+  have hf : ∀ i k, IsBoxFn fun x => (c j i k x : ℂ) * coordDeriv k (u i) x := fun i k =>
+    (isBoxFn_coordDeriv (hu i) (hus i) k).mul_left
+      (Complex.continuous_ofReal.comp (hc j i k).continuous)
+  have hg : ∀ i, IsBoxFn fun x => (d j i x : ℂ) * u i x := fun i =>
+    (hub i).mul_left (Complex.continuous_ofReal.comp (hd j i))
+  have hfi : ∀ i, IsBoxFn fun x => ∑ k, (c j i k x : ℂ) * coordDeriv k (u i) x := fun i =>
+    IsBoxFn.sum _ fun k _ => hf i k
+  have hA : IsBoxFn fun x => ∑ i, ∑ k, (c j i k x : ℂ) * coordDeriv k (u i) x :=
+    IsBoxFn.sum _ fun i _ => hfi i
+  have hB : IsBoxFn fun x => ∑ i, (d j i x : ℂ) * u i x := IsBoxFn.sum _ fun i _ => hg i
+  set N := ∑ i, ∫ x, ‖u i x‖ ^ 2
+  have hN : ∀ i, 0 ≤ ∫ x, ‖u i x‖ ^ 2 := fun i => integral_nonneg fun _ => sq_nonneg _
+  have hfk : ∀ i k, negSob1 F (fun x => (c j i k x : ℂ) * coordDeriv k (u i) x) ≤
+      2 * (C₀ ^ 2 + C₁ ^ 2 / F ^ 2) * ∫ x, ‖u i x‖ ^ 2 := fun i k =>
+    negSob1_coeff_deriv_le hF (hc j i k) (hu i) (hus i) k (h₀ j i k) (h₁ j i k)
+  have hAi : ∀ i, negSob1 F (fun x => ∑ k, (c j i k x : ℂ) * coordDeriv k (u i) x) ≤
+      3 * (3 * (2 * (C₀ ^ 2 + C₁ ^ 2 / F ^ 2) * ∫ x, ‖u i x‖ ^ 2)) := fun i => by
+    refine (negSob1_sum_le hF Finset.univ fun k _ => hf i k).trans ?_
+    simp only [Finset.card_univ, Fintype.card_fin, Nat.cast_ofNat]
+    refine mul_le_mul_of_nonneg_left ((Finset.sum_le_sum fun k _ => hfk i k).trans_eq ?_)
+      (by norm_num)
+    simp
+  have hAs : negSob1 F (fun x => ∑ i, ∑ k, (c j i k x : ℂ) * coordDeriv k (u i) x) ≤
+      108 * (C₀ ^ 2 + C₁ ^ 2 / F ^ 2) * N := by
+    refine (negSob1_sum_le hF Finset.univ fun i _ => hfi i).trans ?_
+    simp only [Finset.card_univ, Fintype.card_fin, Nat.cast_ofNat]
+    calc (6 : ℝ) * ∑ i, negSob1 F (fun x => ∑ k, (c j i k x : ℂ) * coordDeriv k (u i) x)
+        ≤ 6 * ∑ i, 3 * (3 * (2 * (C₀ ^ 2 + C₁ ^ 2 / F ^ 2) * ∫ x, ‖u i x‖ ^ 2)) :=
+          mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ => hAi i) (by norm_num)
+      _ = _ := by simp only [N, Finset.mul_sum]; refine Finset.sum_congr rfl fun i _ => ?_; ring
+  have hBs : negSob1 F (fun x => ∑ i, (d j i x : ℂ) * u i x) ≤ 6 * (C₂ ^ 2 / F ^ 2) * N := by
+    refine (negSob1_sum_le hF Finset.univ fun i _ => hg i).trans ?_
+    simp only [Finset.card_univ, Fintype.card_fin, Nat.cast_ofNat]
+    calc (6 : ℝ) * ∑ i, negSob1 F (fun x => (d j i x : ℂ) * u i x)
+        ≤ 6 * ∑ i, C₂ ^ 2 / F ^ 2 * ∫ x, ‖u i x‖ ^ 2 :=
+          mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ =>
+            negSob1_coeff_le hF (hd j i) (hub i) (h₂ j i)) (by norm_num)
+      _ = _ := by simp only [N, Finset.mul_sum]; refine Finset.sum_congr rfl fun i _ => ?_; ring
+  have h := negSob1_add_le hF hA hB
+  have hE : errOp c d u j = fun x => (∑ i, ∑ k, (c j i k x : ℂ) * coordDeriv k (u i) x) +
+      ∑ i, (d j i x : ℂ) * u i x := rfl
+  rw [hE]
+  refine h.trans ?_
+  nlinarith
+
+/-- **Inner freezing in `H¹`**: the frozen `d_F ⟨D⟩⁻³` applied to the freezing error
+`E u = δ^true u - δ_F u` of the divergence (rung 4e-i's `errOp`) has
+`∫ (1 + π²|ν|²) |⟨ζ⟩⁻³ d_F(ζ) 𝓕(E u)(ν)|² ≤ 3 dMConst(F, B) W² Σ_i ‖u_i‖²`,
+`W² = 216 (C₀² + C₁²/F²) + 12 C₂²/F²`, for every bend with `|a₁|, |a₂|, |b| ≤ B`. With the
+coefficients of the error bounded by `C x_j R` on the box, this is the `C x_j R` term. -/
+theorem h1_dM_errOp_le {F a₁ a₂ b B : ℝ} (hF : 0 < F) (ha₁ : |a₁| ≤ B) (ha₂ : |a₂| ≤ B)
+    (hb : |b| ≤ B) (hc : ∀ j i k, ContDiff ℝ 1 (c j i k))
+    (hd : ∀ j i, Continuous (d j i)) (hu : ∀ i, ContDiff ℝ 1 (u i))
+    (hus : ∀ i, HasCompactSupport (u i))
+    (h₀ : ∀ j i k, ∀ x ∈ tsupport (u i), |c j i k x| ≤ C₀)
+    (h₁ : ∀ j i k, ∀ x ∈ tsupport (u i), |dphi (c j i k) k x| ≤ C₁)
+    (h₂ : ∀ j i, ∀ x ∈ tsupport (u i), |d j i x| ≤ C₂) :
+    ∫ ν, (1 + π ^ 2 * ‖ν‖ ^ 2) * normSq6 (fun i => ((1 / jw F ν ^ 3 : ℝ) : ℂ) *
+        dScatCurved F a₁ a₂ b (2 * π * ν 0) (2 * π * ν 1) (2 * π * ν 2)
+          (fun j => 𝓕 (errOp c d u j) ν) i) ≤
+      3 * dMConst F B * (216 * (C₀ ^ 2 + C₁ ^ 2 / F ^ 2) + 12 * (C₂ ^ 2 / F ^ 2)) *
+        ∑ i, ∫ x, ‖u i x‖ ^ 2 := by
+  have hub : ∀ i, IsBoxFn (u i) := fun i => isBoxFn_of_contDiff (hu i) (hus i)
+  have hEb : ∀ j, IsBoxFn (errOp c d u j) := fun j => by
+    have hf : ∀ i k, IsBoxFn fun x => (c j i k x : ℂ) * coordDeriv k (u i) x := fun i k =>
+      (isBoxFn_coordDeriv (hu i) (hus i) k).mul_left
+        (Complex.continuous_ofReal.comp (hc j i k).continuous)
+    have hg : ∀ i, IsBoxFn fun x => (d j i x : ℂ) * u i x := fun i =>
+      (hub i).mul_left (Complex.continuous_ofReal.comp (hd j i))
+    exact (IsBoxFn.sum _ fun i _ => IsBoxFn.sum _ fun k _ => hf i k).add
+      (IsBoxFn.sum _ fun i _ => hg i)
+  have hI : ∀ j, Integrable fun ν => (1 / jw F ν ^ 2) * ‖𝓕 (errOp c d u j) ν‖ ^ 2 := fun j =>
+    integrable_negSob1 hF (hEb j).integrable (hEb j).memLp
+  have hB0 : 0 ≤ B := (abs_nonneg _).trans hb
+  have hK : 0 ≤ dMConst F B := by unfold dMConst; positivity
+  have hrhs : Integrable fun ν => dMConst F B * ((1 / jw F ν ^ 2) * ‖𝓕 (errOp c d u 0) ν‖ ^ 2 +
+      (1 / jw F ν ^ 2) * ‖𝓕 (errOp c d u 1) ν‖ ^ 2 +
+      (1 / jw F ν ^ 2) * ‖𝓕 (errOp c d u 2) ν‖ ^ 2) :=
+    (((hI 0).add (hI 1)).add (hI 2)).const_mul _
+  refine (integral_mono_of_nonneg (.of_forall fun ν => ?_) hrhs (.of_forall fun ν => ?_)).trans ?_
+  · have := ScatteringTensorSymbol3D.normSq6_nonneg (fun i => ((1 / jw F ν ^ 3 : ℝ) : ℂ) *
+      dScatCurved F a₁ a₂ b (2 * π * ν 0) (2 * π * ν 1) (2 * π * ν 2)
+        (fun j => 𝓕 (errOp c d u j) ν) i)
+    simp only [Pi.zero_apply]; positivity
+  · refine (dM_symbol_le hF ha₁ ha₂ hb ν _).trans (le_of_eq ?_)
+    simp only [normSq3]; ring
+  rw [integral_const_mul]
+  have h01 : Integrable fun ν => (1 / jw F ν ^ 2) * ‖𝓕 (errOp c d u 0) ν‖ ^ 2 +
+      (1 / jw F ν ^ 2) * ‖𝓕 (errOp c d u 1) ν‖ ^ 2 := (hI 0).add (hI 1)
+  rw [integral_add h01 (hI 2)]
+  rw [integral_add (hI 0) (hI 1)]
+  have e := fun j => negSob1_errOp_le hF hc hd hu hus h₀ h₁ h₂ (C₀ := C₀) (C₁ := C₁) (C₂ := C₂) j
+  have e0 := e 0; have e1 := e 1; have e2 := e 2
+  unfold negSob1 at e0 e1 e2
+  have := mul_le_mul_of_nonneg_left (add_le_add (add_le_add e0 e1) e2) hK
+  refine this.trans (le_of_eq ?_)
+  ring
+
+end InnerFreezing
 
 end MathlibExt.Analysis.Scattering.GaugeOpLocal3D
