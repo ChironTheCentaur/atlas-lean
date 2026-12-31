@@ -3,6 +3,8 @@ Copyright (c) 2026 ChironTheCentaur. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: ChironTheCentaur
 -/
+module
+
 import MathlibExt.Analysis.Scattering.NonRadialMultiModeNormalOperator3D
 
 /-!
