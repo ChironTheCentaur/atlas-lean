@@ -17,6 +17,12 @@ fields that are solenoidal in the interior of the cap. This file shows that the 
 for the Euclidean metric, on every nonempty cap whose lower face lies above the core, and states the
 reduction for other gauges.
 
+## Symmetric fields
+
+The estimates are asked only for symmetric fields (`IsSymmTField`, from #1585). That condition was
+missing in an earlier version and was added after review: without it a constant skew array on the
+cap refutes every estimate here for a trivial reason.
+
 ## The counterexample
 
 Let `w = (|z|⁻³ - r⁻³) e₂ × z`, a harmonic and divergence free field away from `0`, and let `F` be
@@ -35,8 +41,9 @@ this by integration along rays from the outer face.
 
 ## Main results
 
-* `integral_capTwist`, `isCapSolenoidal_capTwist`, `abs_capTwist_le`, `capTwist_ne_zero`: the
-  properties of the field.
+* `integral_capTwist`, `isCapSolenoidal_capTwist`, `isSymmTField_capTwist`, `abs_capTwist_le`,
+  `capTwist_ne_zero`: the properties of the field. It is symmetric, so the refutation survives the
+  symmetry condition (`IsSymmTField`) that #1585 now puts on every estimate.
 * `not_gaugedTensorLensCapCoercivity`: the refutation.
 * `TensorLensCapCoercivityOn 𝒢`, `tensorLensCapInjectivity_of_coercivityOn`: the hypothesis and the
   reduction for an arbitrary class `𝒢` of fields, with the proof of #1585.
@@ -51,6 +58,10 @@ this by integration along rays from the outer face.
 
 * The estimate in the normal gauge, `TensorLensCapCoercivityOn (IsNormalGauge x₀ d)`, is NOT proved
   for any cap. `eq_zero_of_symGrad_normal` only shows that the obstruction above is absent.
+* With this `H¹` test norm the estimate in the normal gauge is FALSE as well, by a computation on
+  paper that is not in Lean: `F_n = χ cos(nφ) e_φ ⊗ e_φ`, with `φ` the angle about the axis through
+  `x₀`, is symmetric and in the normal gauge, its form is `O(n⁻⁵)` at fixed `h`, and the left side
+  with the test field `F_n / n` is at least `c n⁻²`. Do not build on it with this test norm.
 * Only the Euclidean metric is treated in the refutation and in the normal gauge.
 * Nothing here says that the X-ray transform fails to be injective up to potentials. The field is a
   potential; the claim is that it is not removed by the solenoidal gauge of the cap.
@@ -86,14 +97,14 @@ namespace MathlibExt.Analysis.Scattering.FlatTensorCapGauge3D
 
 /-! ## The reduction for an arbitrary class of fields -/
 
-/-- `TensorLensCapCoercivity` asked only for fields in the class `𝒢`. -/
+/-- `TensorLensCapCoercivity` asked only for symmetric fields in the class `𝒢`. -/
 def TensorLensCapCoercivityOn (𝒢 : TField → Prop) (g : Form3D)
     (Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ) (r₀ R : ℝ) (x₀ : E3) (d r η : ℝ) : Prop :=
   ∃ (S B h₀ c : ℝ) (k : ℕ) (W : ℝ → E3 → Dir → ℝ), 0 < h₀ ∧ 0 < c ∧
     (∀ h z w, |W h z w| ≤ B) ∧
     (∀ h ∈ Ioo 0 h₀, ∀ z ∈ lensCap x₀ d r η, ∀ w, W h z w ≠ 0 →
       inner ℝ (z + d • x₀) (launch g z w) ^ 2 ≤ S ^ 2 * h) ∧
-    ∀ h ∈ Ioo 0 h₀, ∀ F : TField, Measurable F → (∃ m, ∀ z i j, |F z i j| ≤ m) →
+    ∀ h ∈ Ioo 0 h₀, ∀ F : TField, Measurable F → IsSymmTField F → (∃ m, ∀ z i j, |F z i j| ≤ m) →
       (∀ z ∉ lensCap x₀ d r η, F z = 0) → 𝒢 F → ∀ φ : Fin 3 → Fin 3 → E3 → ℝ,
         (∀ i j, ContDiff ℝ ∞ (φ i j)) → (∀ i j, HasCompactSupport (φ i j)) →
         c * h ^ k * (∫ z, Real.exp (capDepth x₀ d r η z / h) * ∑ i, ∑ j, F z i j * φ i j z) ^ 2 ≤
@@ -116,8 +127,8 @@ theorem tensorLensCapInjectivity_of_coercivityOn {𝒢 : TField → Prop}
     (hg : CollarMetricBounds g Dg r₀ R c₀ C M) (hd : 0 ≤ d) (hx : ‖x₀‖ = r) (hrR : r ≤ R)
     (hη : η ≤ r - r₀) (hconv : 3 / (2 * c₀) * M * ((1 + d) * R) < 1)
     (hco : TensorLensCapCoercivityOn 𝒢 g Dg r₀ R x₀ d r η) {F : TField} (hFm : Measurable F)
-    {m : ℝ} (hFb : ∀ z i j, |F z i j| ≤ m) (hF0 : ∀ z ∉ lensCap x₀ d r η, F z = 0)
-    (hsol : 𝒢 F)
+    (hFs : IsSymmTField F) {m : ℝ} (hFb : ∀ z i j, |F z i j| ≤ m)
+    (hF0 : ∀ z ∉ lensCap x₀ d r η, F z = 0) (hsol : 𝒢 F)
     (hI : ∀ (γ γ' γ'' : ℝ → E3) (a b s : ℝ), a < b → ShellGeodesicOn g Dg γ γ' γ'' r₀ R a b →
       ‖γ a‖ = R → ‖γ b‖ = R → s ∈ Icc a b → γ s ∈ lensCap x₀ d r η →
       InCapCone x₀ d r η (convexConst c₀ C M ((1 + d) * R)) (γ s) (γ' s) →
@@ -169,7 +180,7 @@ theorem tensorLensCapInjectivity_of_coercivityOn {𝒢 : TField → Prop}
           by_cases hij : i = a ∧ j = b
           · simp only [hφ, hij, and_self, ite_true]; exact hψs.mul_left
           · simp only [hφ, hij, ite_false]; exact HasCompactSupport.zero
-        have h2 := hco h hh F hFm ⟨m, hFb⟩ hF0 hsol φ hφs hφc
+        have h2 := hco h hh F hFm hFs ⟨m, hFb⟩ hF0 hsol φ hφs hφc
         have hpair : ∀ z, Real.exp (capDepth x₀ d r η z / h) * ∑ i, ∑ j, F z i j * φ i j z =
             ψ z • Fa z := fun z => by
           have hs : ∑ i, ∑ j, F z i j * φ i j z = F z a b * e z := by
@@ -589,6 +600,13 @@ theorem measurable_capTwist : Measurable (capTwist x₀ d r η) :=
     (by fun_prop) (by fun_prop)).inter (measurableSet_lt (f := fun _ => ((1 + d) * r - η : ℝ))
       (g := fun z : E3 => ‖z + d • x₀‖) (by fun_prop) (by fun_prop))
 
+/-- `capTwist` is symmetric, so it lies in the class of fields on which the estimates are asked. -/
+theorem isSymmTField_capTwist : IsSymmTField (capTwist x₀ d r η) := fun z i j => by
+  by_cases hz : z ∈ lensCap x₀ d r η
+  · simp only [capTwist, indicator_of_mem hz]
+    exact twist_symm z i j
+  · simp only [capTwist, indicator_of_notMem hz, Pi.zero_apply]
+
 /-- **No estimate for a class that contains the field**: `TensorLensCapCoercivityOn 𝒢` is false for
 the Euclidean metric, on every nonempty lens cap whose lower face lies above the core, if
 `capTwist` is in `𝒢`. -/
@@ -600,7 +618,7 @@ theorem not_tensorLensCapCoercivityOn {𝒢 : TField → Prop} (h𝒢 : 𝒢 (ca
   have hκ : convexConst 1 1 0 ((1 + d) * R) = 1 := by simp [convexConst]
   exact capTwist_ne_zero hd hx hη0 hηr <| tensorLensCapInjectivity_of_coercivityOn one_pos one_pos
     le_rfl (euclid_bounds r₀ R) hd hx hrR hη.le (by norm_num) hco measurable_capTwist
-    (abs_capTwist_le hd hx hηr) (fun z hz => indicator_of_notMem hz _) h𝒢
+    isSymmTField_capTwist (abs_capTwist_le hd hx hηr) (fun z hz => indicator_of_notMem hz _) h𝒢
     fun γ γ' γ'' a b s hab hγ ha hb hs _ hc =>
       integral_capTwist hγ hab ha hb hs (by rwa [hκ] at hc)
 

@@ -56,7 +56,17 @@ symmetrised gradient `0`. -/
 example (z : E3) (i j : Fin 3) : symGrad (fun _ => EuclideanSpace.single 0 1) z i j = 0 := by
   simp [symGrad]
 
+/-- The refuting field is symmetric, so the symmetry condition on the estimates does not remove it,
+while the planted skew array of #1585's twin is not symmetric. -/
+example : IsSymmTField (capTwist (EuclideanSpace.single 2 1) 1 1 (1 / 2)) :=
+  isSymmTField_capTwist
+
 /-! ## Axioms -/
+
+/-- info: 'MathlibExt.Analysis.Scattering.FlatTensorCapGauge3D.isSymmTField_capTwist' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms isSymmTField_capTwist
 
 /-- info: 'MathlibExt.Analysis.Scattering.FlatTensorCapGauge3D.tensorLensCapInjectivity_of_coercivityOn' depends on axioms:
 [propext, Classical.choice, Quot.sound] -/
