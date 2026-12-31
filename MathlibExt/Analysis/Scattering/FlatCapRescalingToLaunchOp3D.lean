@@ -44,7 +44,8 @@ arguments.
 * The remainder is bounded by `‖û‖²` in `L²`, not in `H^{-1/2}` or in the norm dual to `H¹`. The
   main term controls only the weaker norm, so the remainder is NOT absorbed. Smallness in `h` alone
   does not help, because the `L²` norm is not bounded by the weaker one. `LensCapCoercivity`
-  is still not proved for any cap.
+  is not proved in this file (for the Euclidean metric it is proved later, in
+  `FlatCapCoercivity3D`, `lensCapCoercivity_euclid`).
 * `F` is supported in one box. Summing over boxes needs the commutator bound of BR-11g-4.
 * Euclidean metric only, with this launch weight only.
 * `massE` is a definition (an integral), not a number.

@@ -34,8 +34,9 @@ the norm of `LensCapCoercivity`. The factor `3` in the first result is not optim
 
 ## What is not proved
 
-`LensCapCoercivity` is still NOT proved for any cap, flat included. Missing, as priced in the
-open check: the identification of `capForm` with line integrals in the Euclidean case, the
+`LensCapCoercivity` is NOT proved in this file. (For the Euclidean metric it is proved later, in
+`FlatCapCoercivity3D`, `lensCapCoercivity_euclid`.) Missing here, as priced in the open check:
+the identification of `capForm` with line integrals in the Euclidean case, the
 rescaling of the cap (depth by `h`, level sets by `√h`), the localisation to boxes with the
 comparison of the cap operator with frozen ones (the level sets of the depth are spheres, so there
 is no global frame), and the passage from Schwartz functions to bounded measurable ones. Here `f`

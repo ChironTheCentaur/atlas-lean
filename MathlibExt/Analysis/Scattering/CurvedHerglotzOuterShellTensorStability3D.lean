@@ -2625,20 +2625,30 @@ theorem outer_shell_nonconformal_holder_contraction_3D {n : ℝ → ℝ} {r₀ R
       (norm_nonneg w)
   exact abs_nonpos_iff.1 (h1.trans h2)
 
-/-- **GRAND TRACK NC CAPSTONE (`NC-1` + `NC-2b` + `NC-3` Complete Outer-Shell Non-Conformal
-Diffeomorphism Rigidity):**
-for ANY curved `C²` simple Herglotz background `(B_R, g₀ = n(‖x‖)² |dx|²)`, inner radius
-`0 < r₀ < R`, and angular degree `K : ℕ`, there exists an explicit shell stability constant
-`C_K > 0` such that EVERY 6-component `C¹` SPD metric `g₁` on `closedBall 0 R` matching
-`conformalMetric n`'s boundary distance on `S²_R`, admitting a `C¹` boundary-normal exponential map
-(`NC-2b`) with shell contraction `θ < 1`, and whose semigeodesic-gauged perturbation
-`h = pullbackMetric ψ Dψ g₁ - conformalMetric n` on `outerShell3D r₀ R` has angular degree `≤ K`,
-obeys `C³` interpolation and scale-invariant outer-shell curve stability, and lies below the
-explicit `10/9` contraction threshold satisfies:
-1. `ψ|_{S²_R} = id` and `ψ|_{closedBall 0 (r₀ / 2)} = id` (fixing both the boundary AND the core!),
-2. **`pullbackMetric ψ Dψ g₁ z = conformalMetric n z` identically on `outerShell3D r₀ R`**!
-With **ZERO assumptions on any interior trapping core `‖z‖ < r₀`** and **ZERO assumed linear
-stability hypothesis (`hlin_stab_shell` completely discharged)**! -/
+/-- **NC capstone (`NC-1` + `NC-2b` + `NC-3`), outer-shell non-conformal rigidity in a gauge:**
+for a curved `C²` simple Herglotz background `(B_R, g₀ = n(‖x‖)² |dx|²)`, inner radius
+`0 < r₀ < R` and angular degree `K : ℕ`, there is a shell stability constant `C_K > 0` such that
+for every `C¹` SPD metric `g₁` on `closedBall 0 R` with `conformalMetric n`'s boundary distances
+on `S²_R` and a `C¹` boundary-normal exponential map (`NC-2b`) with shell contraction `θ < 1`,
+whose constants satisfy `C³` interpolation and the explicit `10/9` smallness condition:
+1. a gauge exists: a `C¹` map `ψ` of `closedBall 0 R` into itself, with `Dψ` its derivative,
+   fixing `S²_R` and `closedBall 0 (r₀ / 2)`, preserving the boundary distances, and putting
+   `g₁` in exact radial gauge on `outerShell3D r₀ R`;
+2. for EVERY gauge `(ψ, Dψ)` (`Dψ` the derivative of `ψ`) with those boundary distances and
+   radial gauge, if `h = pullbackMetric ψ Dψ g₁ - conformalMetric n` satisfies the regularity
+   package for THIS `ψ` (continuity, sup norm `M_h` attained, Lipschitz and derivative bounds
+   `M_Dh`, angular degree `≤ K`, outer-shell curve stability), then
+   `pullbackMetric ψ Dψ g₁ = conformalMetric n` on `outerShell3D r₀ R`.
+No assumption is made on the core `‖z‖ < r₀`. The linear stability `hlin_stab_shell` of `NC-1` is
+not among the hypotheses. The band limit, the `C³` interpolation, the curve stability and the
+smallness condition are. Here "`C³` interpolation" is only the inequality
+`M_Dh ≤ C_LK M_h^{2/3} M_3^{1/3}` for some chosen number `M_3`; `M_3` is not tied to any `C³`
+bound of `h`.
+
+(Before 2026-12-31 the regularity package was assumed for every pair `(ψ, Dψ)` with an
+unconstrained `Dψ`, with one shared `M_h`; a junk pair with pullback `conformalMetric n` then
+forced `M_h = 0` and the conclusion with no analysis. It is now a hypothesis about each gauge
+separately, and the conclusion is proved by the `10/9` contraction.) -/
 theorem outer_shell_semigeodesic_holder_rigidity_3D {n : ℝ → ℝ} {r₀ R : ℝ} (K : ℕ)
     (hr₀ : 0 < r₀) (hr₀R : r₀ < R) (hH : IsC2SimpleHerglotzRadial n R) :
     ∃ C_K : ℝ, 0 < C_K ∧
@@ -2678,56 +2688,6 @@ theorem outer_shell_semigeodesic_holder_rigidity_3D {n : ℝ → ℝ} {r₀ R : 
         (∀ x ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
           ∀ y ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
             riemBdryDist g₁ R x y = radialBdryDist n R x y) →
-        (∀ (ψ : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3))
-          (Dψ : EuclideanSpace ℝ (Fin 3) →
-            EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3)),
-          (∀ x ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
-            ∀ y ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
-              riemBdryDist (pullbackMetric ψ Dψ g₁) R x y = radialBdryDist n R x y) →
-          (∀ z ∈ outerShell3D r₀ R, ∀ w : EuclideanSpace ℝ (Fin 3),
-            (pullbackMetric ψ Dψ g₁ z - conformalMetric n z) z w = 0) →
-          let h := fun z => pullbackMetric ψ Dψ g₁ z - conformalMetric n z
-          ContinuousOn h (outerShell3D r₀ R) ∧
-          (∀ z ∈ outerShell3D r₀ R, ∀ u w : EuclideanSpace ℝ (Fin 3), h z u w = h z w u) ∧
-          (∀ z ∈ outerShell3D r₀ R, ‖h z‖ ≤ M_h) ∧
-          (∃ z₀ ∈ outerShell3D r₀ R, M_h ≤ ‖h z₀‖) ∧
-          (∀ z₁ ∈ outerShell3D r₀ R, ∀ z₂ ∈ outerShell3D r₀ R,
-            ‖h z₁ - h z₂‖ ≤ M_Dh * ‖z₁ - z₂‖) ∧
-          (∃ Dh : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3) →
-              EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3) →L[ℝ] ℝ,
-            (∀ z ∈ outerShell3D r₀ R, ∀ u w : EuclideanSpace ℝ (Fin 3),
-              HasFDerivWithinAt (fun p => h p u w) (Dh z u w) (outerShell3D r₀ R) z) ∧
-            (∀ z ∈ outerShell3D r₀ R, ∀ u w : EuclideanSpace ℝ (Fin 3),
-              ‖Dh z u w‖ ≤ M_Dh * ‖u‖ * ‖w‖)) ∧
-          (∀ z ∈ outerShell3D r₀ R, ∀ w : EuclideanSpace ℝ (Fin 3),
-            0 ≤ pullbackMetric ψ Dψ g₁ z w w) ∧
-          (∀ (e₁ e₂ : EuclideanSpace ℝ (Fin 3)) (r : ℝ),
-            ‖e₁‖ = 1 → ‖e₂‖ = 1 → inner ℝ e₁ e₂ = 0 → r ∈ Icc r₀ R →
-            let u_e : ℝ → EuclideanSpace ℝ (Fin 3) := fun φ => Real.cos φ • e₁ + Real.sin φ • e₂
-            let w_e : ℝ → EuclideanSpace ℝ (Fin 3) :=
-              fun φ => (-Real.sin φ) • e₁ + Real.cos φ • e₂
-            h (r • e₁) e₂ e₂ =
-              (1 / (2 * π)) * (∫ θ in (0 : ℝ)..2 * π, h (r • u_e θ) (w_e θ) (w_e θ)) +
-              ∑ k ∈ Finset.Icc 1 K,
-                (1 / π) * (∫ θ in (0 : ℝ)..2 * π,
-                  h (r • u_e θ) (w_e θ) (w_e θ) * Real.cos ((k : ℝ) * θ))) ∧
-          (∀ (x y : EuclideanSpace ℝ (Fin 3)) (c₀ : AdmissibleRadialCurve R x y),
-            x ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R →
-            y ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R →
-            radialLen n c₀.γ c₀.γ' = radialBdryDist n R x y →
-            (∀ t ∈ Icc (0 : ℝ) 1, r₀ < ‖c₀.γ t‖) →
-            ∃ (v₀ V₀ : ℝ) (c₁ : AdmissibleRadialCurve R x y),
-              0 < v₀ ∧ V₀ ≤ V_max ∧ V₀ ≤ κ_v * v₀ ∧
-              (∀ t ∈ Icc (0 : ℝ) 1, v₀ ≤ ‖c₀.γ' t‖ ∧ ‖c₀.γ' t‖ ≤ V₀) ∧
-              (∀ t ∈ Icc (0 : ℝ) 1, c₁.γ t ∈ outerShell3D r₀ R) ∧
-              (∀ t ∈ Icc (0 : ℝ) 1, ∀ s ∈ Icc (0 : ℝ) 1,
-                c₀.γ t + s • (c₁.γ t - c₀.γ t) ∈ outerShell3D r₀ R) ∧
-              riemLen (pullbackMetric ψ Dψ g₁) c₁.γ c₁.γ' =
-                riemBdryDist (pullbackMetric ψ Dψ g₁) R x y ∧
-              radialLen n c₁.γ c₁.γ' ≤ L_max ∧
-              (∀ t ∈ Icc (0 : ℝ) 1, v₀ ≤ ‖c₁.γ' t‖ ∧ ‖c₁.γ' t‖ ≤ V₀) ∧
-              (∀ t ∈ Icc (0 : ℝ) 1,
-                max ‖c₁.γ t - c₀.γ t‖ ‖c₁.γ' t - c₀.γ' t‖ ≤ C_geo * (M_h + M_Dh) * v₀))) →
         M_Dh ≤ C_LK * M_h ^ (2 / 3 : ℝ) * M_3 ^ (1 / 3 : ℝ) →
         (let C_Q := 1 + L_max / c_n ^ 4 +
             (V_max ^ 2 / c_n + 2 * V_max / c_n + L_n * V_max ^ 2 / c_n ^ 2 +
@@ -2735,35 +2695,101 @@ theorem outer_shell_semigeodesic_holder_rigidity_3D {n : ℝ → ℝ} {r₀ R : 
           let S := M_h ^ (1 / 3 : ℝ) + C_LK * M_3 ^ (1 / 3 : ℝ)
           C_K * (C_Q ^ (2 / 3 : ℝ) * S ^ (5 / 3 : ℝ) + C_Q * S ^ 2 * M_h ^ (2 / 9 : ℝ)) *
             M_h ^ (1 / 9 : ℝ) < 1) →
-        ∃ (ψ ψInv : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3))
+        (∃ (ψ ψInv : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3))
           (Dψ : EuclideanSpace ℝ (Fin 3) →
             EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3)),
+          (∀ z ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) R,
+            ψ z ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) R ∧
+            HasFDerivWithinAt ψ (Dψ z) (Metric.closedBall 0 R) z) ∧
+          ContinuousOn Dψ (Metric.closedBall 0 R) ∧
           (∀ x ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R, ψ x = x ∧ ψInv x = x) ∧
           (∀ z ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) (r₀ / 2),
             ψ z = z ∧ ψInv z = z) ∧
-          (∀ z ∈ outerShell3D r₀ R, pullbackMetric ψ Dψ g₁ z = conformalMetric n z) := by
+          (∀ x ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
+            ∀ y ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
+              riemBdryDist (pullbackMetric ψ Dψ g₁) R x y = radialBdryDist n R x y) ∧
+          (∀ z ∈ outerShell3D r₀ R, ∀ w : EuclideanSpace ℝ (Fin 3),
+            (pullbackMetric ψ Dψ g₁ z - conformalMetric n z) z w = 0)) ∧
+        (∀ (ψ : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3))
+          (Dψ : EuclideanSpace ℝ (Fin 3) →
+            EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3)),
+          (∀ z ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) R,
+            HasFDerivWithinAt ψ (Dψ z) (Metric.closedBall 0 R) z) →
+          (∀ x ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
+            ∀ y ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
+              riemBdryDist (pullbackMetric ψ Dψ g₁) R x y = radialBdryDist n R x y) →
+          (∀ z ∈ outerShell3D r₀ R, ∀ w : EuclideanSpace ℝ (Fin 3),
+            (pullbackMetric ψ Dψ g₁ z - conformalMetric n z) z w = 0) →
+           (let h := fun z => pullbackMetric ψ Dψ g₁ z - conformalMetric n z
+            ContinuousOn h (outerShell3D r₀ R) ∧
+            (∀ z ∈ outerShell3D r₀ R, ∀ u w : EuclideanSpace ℝ (Fin 3), h z u w = h z w u) ∧
+            (∀ z ∈ outerShell3D r₀ R, ‖h z‖ ≤ M_h) ∧
+            (∃ z₀ ∈ outerShell3D r₀ R, M_h ≤ ‖h z₀‖) ∧
+            (∀ z₁ ∈ outerShell3D r₀ R, ∀ z₂ ∈ outerShell3D r₀ R,
+              ‖h z₁ - h z₂‖ ≤ M_Dh * ‖z₁ - z₂‖) ∧
+            (∃ Dh : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3) →
+                EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3) →L[ℝ] ℝ,
+              (∀ z ∈ outerShell3D r₀ R, ∀ u w : EuclideanSpace ℝ (Fin 3),
+                HasFDerivWithinAt (fun p => h p u w) (Dh z u w) (outerShell3D r₀ R) z) ∧
+              (∀ z ∈ outerShell3D r₀ R, ∀ u w : EuclideanSpace ℝ (Fin 3),
+                ‖Dh z u w‖ ≤ M_Dh * ‖u‖ * ‖w‖)) ∧
+            (∀ z ∈ outerShell3D r₀ R, ∀ w : EuclideanSpace ℝ (Fin 3),
+              0 ≤ pullbackMetric ψ Dψ g₁ z w w) ∧
+            (∀ (e₁ e₂ : EuclideanSpace ℝ (Fin 3)) (r : ℝ),
+              ‖e₁‖ = 1 → ‖e₂‖ = 1 → inner ℝ e₁ e₂ = 0 → r ∈ Icc r₀ R →
+              let u_e : ℝ → EuclideanSpace ℝ (Fin 3) := fun φ => Real.cos φ • e₁ + Real.sin φ • e₂
+              let w_e : ℝ → EuclideanSpace ℝ (Fin 3) :=
+                fun φ => (-Real.sin φ) • e₁ + Real.cos φ • e₂
+              h (r • e₁) e₂ e₂ =
+                (1 / (2 * π)) * (∫ θ in (0 : ℝ)..2 * π, h (r • u_e θ) (w_e θ) (w_e θ)) +
+                ∑ k ∈ Finset.Icc 1 K,
+                  (1 / π) * (∫ θ in (0 : ℝ)..2 * π,
+                    h (r • u_e θ) (w_e θ) (w_e θ) * Real.cos ((k : ℝ) * θ))) ∧
+            (∀ (x y : EuclideanSpace ℝ (Fin 3)) (c₀ : AdmissibleRadialCurve R x y),
+              x ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R →
+              y ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R →
+              radialLen n c₀.γ c₀.γ' = radialBdryDist n R x y →
+              (∀ t ∈ Icc (0 : ℝ) 1, r₀ < ‖c₀.γ t‖) →
+              ∃ (v₀ V₀ : ℝ) (c₁ : AdmissibleRadialCurve R x y),
+                0 < v₀ ∧ V₀ ≤ V_max ∧ V₀ ≤ κ_v * v₀ ∧
+                (∀ t ∈ Icc (0 : ℝ) 1, v₀ ≤ ‖c₀.γ' t‖ ∧ ‖c₀.γ' t‖ ≤ V₀) ∧
+                (∀ t ∈ Icc (0 : ℝ) 1, c₁.γ t ∈ outerShell3D r₀ R) ∧
+                (∀ t ∈ Icc (0 : ℝ) 1, ∀ s ∈ Icc (0 : ℝ) 1,
+                  c₀.γ t + s • (c₁.γ t - c₀.γ t) ∈ outerShell3D r₀ R) ∧
+                riemLen (pullbackMetric ψ Dψ g₁) c₁.γ c₁.γ' =
+                  riemBdryDist (pullbackMetric ψ Dψ g₁) R x y ∧
+                radialLen n c₁.γ c₁.γ' ≤ L_max ∧
+                (∀ t ∈ Icc (0 : ℝ) 1, v₀ ≤ ‖c₁.γ' t‖ ∧ ‖c₁.γ' t‖ ≤ V₀) ∧
+                (∀ t ∈ Icc (0 : ℝ) 1,
+                  max ‖c₁.γ t - c₀.γ t‖ ‖c₁.γ' t - c₀.γ' t‖ ≤ C_geo * (M_h + M_Dh) * v₀))) →
+          ∀ z ∈ outerShell3D r₀ R, pullbackMetric ψ Dψ g₁ z = conformalMetric n z) := by
   obtain ⟨C_K, hCK_pos, hContr⟩ :=
     outer_shell_nonconformal_holder_contraction_3D K hr₀ hr₀R hH
   refine ⟨C_K, hCK_pos, ?_⟩
   intro c₀ c_n L_n θ M_h M_Dh M_3 V_max κ_v L_max C_geo C_LK g₁ Dg₁ Φ DΦ Φ_t Φ_tt DΦ_t
     hc₀ hcn hLn hθ_nn hθ_lt hMh_nn hMDh_nn hM3_nn hVmax hκv hLmax hCgeo hCLK
-    hn_pos hn_lo hn_lip hg₁_symm hg₁_lo hg₁_c hg₁_d hExp hDF_shell heq_dist hgauge_reg hLK hsmall
+    hn_pos hn_lo hn_lip hg₁_symm hg₁_lo hg₁_c hg₁_d hExp hDF_shell heq_dist hLK hsmall
   have hR : 0 < R := hr₀.trans hr₀R
   have hn_nn : ∀ r ∈ Icc 0 R, 0 ≤ n r := fun r hr => (hn_pos r hr).le
   have hconformal_dist : ∀ x ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
       ∀ y ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
         riemBdryDist (conformalMetric n) R x y = radialBdryDist n R x y := fun x _ y _ =>
     riemBdryDist_conformalMetric hn_nn
-  obtain ⟨ψ, ψInv, Dψ, hbdry, hcore, hdist_pb, hrad_zero, -⟩ :=
-    outer_shell_semigeodesic_exact_gauge_fusion_3D hr₀ hr₀R hc₀ hθ_nn hθ_lt
-      hH.simple.cont hn_pos hg₁_symm hg₁_lo hg₁_c hg₁_d hExp hDF_shell
-      (fun x hx y hy => by rw [heq_dist x hx y hy, hconformal_dist x hx y hy])
+  have hhalf_nn : 0 ≤ r₀ / 2 := (half_pos hr₀).le
+  obtain ⟨ψ, ψInv, Dψ, hψ_inB, hDψ_c, hbdry, hcore, hdist_pb, hrad_zero⟩ :=
+    exists_exact_outer_shell_semigeodesic_diffeo_3D hr₀ hr₀R hc₀ hθ_nn hθ_lt
+      (hH.simple.cont.mono (Icc_subset_Icc_left hhalf_nn))
+      (fun r hr => hn_pos r ⟨hhalf_nn.trans hr.1, hr.2⟩)
+      hg₁_symm hg₁_lo hg₁_c hg₁_d hExp hDF_shell
   have hdist_rad : ∀ x ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
       ∀ y ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
         riemBdryDist (pullbackMetric ψ Dψ g₁) R x y = radialBdryDist n R x y := fun x hx y hy => by
-    rw [hdist_pb x hx y hy, hconformal_dist x hx y hy]
+    rw [hdist_pb x hx y hy, heq_dist x hx y hy]
+  refine ⟨⟨ψ, ψInv, Dψ, hψ_inB, hDψ_c, hbdry, hcore, hdist_rad, hrad_zero⟩, ?_⟩
+  clear hψ_inB hDψ_c hbdry hcore hdist_pb hrad_zero hdist_rad
+  intro ψ Dψ _ hdist_rad hrad_zero hreg
   obtain ⟨hh_c, hh_symm, hh_bd, hh_att, hh_lip, ⟨Dh, hh_d, hDh_bd⟩, hpsd_pb, hband, hcurve_pb⟩ :=
-    hgauge_reg ψ Dψ hdist_rad hrad_zero
+    hreg
   let h := fun z => pullbackMetric ψ Dψ g₁ z - conformalMetric n z
   have hpb_eq : (fun z => conformalMetric n z + h z) = pullbackMetric ψ Dψ g₁ := by
     funext z; ext u w; simp only [h, add_apply, sub_apply]; ring
@@ -2797,7 +2823,7 @@ theorem outer_shell_semigeodesic_holder_rigidity_3D {n : ℝ → ℝ} {r₀ R : 
     hContr hcn hLn hMh_nn hMDh_nn hM3_nn hVmax hκv hLmax hCgeo hCLK
       hn_nn hn_lo hn_lip hh_c hh_symm hrad_zero hh_bd hh_att hh_lip hh_d hDh_bd hpsd' hLK hband
       hcurve' hsmall
-  refine ⟨ψ, ψInv, Dψ, hbdry, hcore, fun z hz => ?_⟩
+  intro z hz
   exact sub_eq_zero.1 (hh0 z hz)
 
 /-- **Concrete Non-Flat Curved Witness (`quadIndex 1 10`):**
