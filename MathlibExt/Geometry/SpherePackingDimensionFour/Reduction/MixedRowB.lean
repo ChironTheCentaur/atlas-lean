@@ -182,7 +182,7 @@ theorem pair_credit_box {q : ℕ} (hq : 0 < q) {mats : List (List (List ℤ))}
       (hPoly hs q En Ed).eval (h ^ 2 - 1) * Gc (k - 1) t * (61 / 10) / 2 := by
     cases cy
     · simp only [Bool.false_eq_true, ↓reduceIte, zero_div]
-      have := Gc_nonneg (k - 1) t
+      have := Gc_nonneg' (k - 1) t
       positivity
     · have g := fM_le_Gc (cap_of (hy rfl) k0 kk1 tt1)
       rw [e1] at g
@@ -195,7 +195,7 @@ theorem pair_credit_box {q : ℕ} (hq : 0 < q) {mats : List (List (List ℤ))}
       (hPoly hs q En Ed).eval (k ^ 2 - 1) * Gc (h - 1) t * (61 / 10) / 2 := by
     cases cx
     · simp only [Bool.false_eq_true, ↓reduceIte, zero_div]
-      have := Gc_nonneg (h - 1) t
+      have := Gc_nonneg' (h - 1) t
       positivity
     · have g := fM_le_Gc (cap_of (hx rfl) h0 hh1 tt1)
       rw [e1] at g

@@ -2,7 +2,7 @@
 
 `Reduction/` holds the 495 generated Lean modules behind Jaswal's two mixed reduction fields:
 - `MathlibExt.Geometry.SpherePackingDimensionFour.Reduction.Mixed.mixedACheck : MixedACheck`
-  (rows `MixedA25`, `MixedA26`, `MixedA27`, assembled in `Mixed.lean`);
+  (rows `MixedA25`, `MixedA26`, `MixedA27`, assembled in `MixedA.lean`);
 - `...Reduction.Mixed.mixedBCheck : MixedBCheck` (rows `MixedB28` to `MixedB32`, assembled in `MixedB.lean`).
 
 `Test/` holds their two test twins, which pin the statements and the standard axioms.
@@ -17,7 +17,7 @@ To build:
 
 ```
 scripts/mixed_rows/stage_mixed_rows.sh   # sha256-checks, then copies into the gitignored Lake paths
-lake build MathlibExtTest.Geometry.SpherePackingDimensionFour.Reduction.Mixed
+lake build MathlibExtTest.Geometry.SpherePackingDimensionFour.Reduction.MixedA
 lake build MathlibExtTest.Geometry.SpherePackingDimensionFour.Reduction.MixedB
 ```
 
@@ -27,3 +27,13 @@ the two scripted gates exactly: mixedA GATE PASS (hash da2ab3741b51484c) and mix
 those gates.
 The staging script refuses to run on a changed byte, an extra file or a missing file. All three failures
 were planted and caught.
+
+## Rename for the Jaswal bridge (#1012)
+
+The port of Jaswal's package tracks its own `Reduction/Mixed.lean` (Proposition 3.7) and test twin, so the
+mixedA assembly and its test twin were renamed to `Reduction/MixedA.lean` and `Test/MixedA.lean`. The
+declaration names (`D4Packing.Reduction.Mixed.mixedACheck`, `...mixedBCheck`) and every statement are
+unchanged. `Reduction/MixedA.lean` has the same bytes as the old `Reduction/Mixed.lean`; `Test/MixedA.lean`
+differs only in its import line. `MixedRow.lean` and `MixedRowB.lean` now cite `g_eq'` and `Gc_nonneg'`,
+the port's primed copies in `NearTerms`. Because those two modules changed, every row module rebuilds;
+the old gate records (da2ab3741b51484c, 8f645d90d5fdcef5) pin the pre-rename bytes.
