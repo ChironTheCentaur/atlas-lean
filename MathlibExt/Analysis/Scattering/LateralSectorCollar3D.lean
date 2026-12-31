@@ -208,6 +208,156 @@ theorem Yc_lt_of_psiLat_lt (hη : c.η ≤ ηLat K.toChartClass) (h₁ : SlabPro
 
 end Cutoff
 
+/-! ## Frame derivatives of `ψ` -/
+
+section Grad
+
+variable {K : ChartClass} (c : ChartAt K) {ψ₀ ψ₁ : ℝ → ℝ}
+
+/-- The derivative of `|y|` off `y = 0`. -/
+theorem hasFDerivAt_ynorm {z : E3} (hz : ynorm z ≠ 0) :
+    HasFDerivAt ynorm ((ynorm z)⁻¹ • ((z 1) • (EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 3)) +
+      (z 2) • (EuclideanSpace.proj (𝕜 := ℝ) (2 : Fin 3)))) z := by
+  set P1 := EuclideanSpace.proj (𝕜 := ℝ) (ι := Fin 3) 1
+  set P2 := EuclideanSpace.proj (𝕜 := ℝ) (ι := Fin 3) 2
+  have h1 : HasFDerivAt (fun w : E3 => w 1 ^ 2) ((2 * z 1) • P1) z := by
+    have := (P1.hasFDerivAt (x := z)).pow 2
+    simpa [P1] using this
+  have h2 : HasFDerivAt (fun w : E3 => w 2 ^ 2) ((2 * z 2) • P2) z := by
+    have := (P2.hasFDerivAt (x := z)).pow 2
+    simpa [P2] using this
+  have hq0 : z 1 ^ 2 + z 2 ^ 2 ≠ 0 := by
+    intro h0; apply hz; unfold ynorm; rw [h0, Real.sqrt_zero]
+  have hs := (h1.add h2).sqrt hq0
+  have hq : 0 < √(z 1 ^ 2 + z 2 ^ 2) := Real.sqrt_pos.2 (lt_of_le_of_ne (by positivity) hq0.symm)
+  refine HasFDerivAt.congr_fderiv (f := ynorm) hs ?_
+  ext u
+  simp only [smul_apply, add_apply, smul_eq_mul, Pi.add_apply]
+  change _ = (√(z 1 ^ 2 + z 2 ^ 2))⁻¹ * _
+  field_simp
+
+/-- `|z_i| ≤ |y|` for `i = 1, 2`. -/
+lemma abs_le_ynorm (z : E3) : |z 1| ≤ ynorm z ∧ |z 2| ≤ ynorm z := by
+  constructor
+  · rw [← Real.sqrt_sq_eq_abs]; exact Real.sqrt_le_sqrt (by nlinarith [sq_nonneg (z 2)])
+  · rw [← Real.sqrt_sq_eq_abs]; exact Real.sqrt_le_sqrt (by nlinarith [sq_nonneg (z 1)])
+
+/-- **`ψ_lat`'s frame derivatives**: `|V_j ψ_lat| ≤ D₁ x / Y_c`. -/
+theorem psiLat_hasFDerivAt (hη : c.η ≤ ηLat K.toChartClass) (h₁ : SlabProfile ψ₁) {D₁ : ℝ}
+    (hD₁ : ∀ s, |deriv ψ₁ s| ≤ D₁) {z : E3} (hx : 0 ≤ c.ch.x z) :
+    ∃ L : E3 →L[ℝ] ℝ, HasFDerivAt (c.psiLat ψ₁) L z ∧
+      ∀ j, |L (c.ch.frame z j)| ≤ D₁ * (c.Yc)⁻¹ * c.ch.x z := by
+  have hY := Yc_pos c hη
+  have hD0 : 0 ≤ D₁ := (abs_nonneg _).trans (hD₁ 0)
+  by_cases hz : ynorm z < c.Yc
+  · have hev : c.psiLat ψ₁ =ᶠ[𝓝 z] fun _ => 1 := by
+      filter_upwards [(continuous_ynorm.tendsto z).eventually (eventually_lt_nhds hz)] with y hy
+      exact h₁.2.1 _ (div_nonpos_of_nonpos_of_nonneg (by linarith) hY.le)
+    refine ⟨0, (hasFDerivAt_const (1 : ℝ) z).congr_of_eventuallyEq hev, fun j => ?_⟩
+    simpa using (by positivity : (0 : ℝ) ≤ D₁ * (c.Yc)⁻¹ * c.ch.x z)
+  · push Not at hz
+    have hz0 : ynorm z ≠ 0 := by linarith
+    set Ly := (ynorm z)⁻¹ • ((z 1) • (EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 3)) +
+      (z 2) • (EuclideanSpace.proj (𝕜 := ℝ) (2 : Fin 3)))
+    have hs : HasFDerivAt (fun y => (ynorm y - c.Yc) / c.Yc) ((c.Yc)⁻¹ • Ly) z := by
+      have := ((hasFDerivAt_ynorm hz0).sub_const c.Yc).const_mul (c.Yc)⁻¹
+      refine this.congr_of_eventuallyEq (Eventually.of_forall fun y => ?_) |>.congr_fderiv ?_
+      · simp only [div_eq_inv_mul]
+      · ext u; simp [Ly]
+    have hψ : HasDerivAt ψ₁ (deriv ψ₁ ((ynorm z - c.Yc) / c.Yc)) ((ynorm z - c.Yc) / c.Yc) :=
+      ((h₁.1.differentiable (by simp)) _).hasDerivAt
+    refine ⟨_, hψ.comp_hasFDerivAt z hs, fun j => ?_⟩
+    have hLy : |Ly (c.ch.frame z j)| ≤ c.ch.x z := by
+      have hyp : 0 < ynorm z := lt_of_le_of_ne (PolarCapCollarGeom3D.ynorm_nonneg z) hz0.symm
+      obtain ⟨a1, a2⟩ := abs_le_ynorm z
+      change |(ynorm z)⁻¹ * (z 1 * frame c.rr c.d c.η z j 1 + z 2 * frame c.rr c.d c.η z j 2)| ≤
+        xc c.rr c.d c.η z
+      rw [frame_apply, frame_apply]
+      fin_cases j <;> simp [scale]
+      all_goals first
+        | exact hx
+        | (simp only [abs_of_nonneg (show 0 ≤ xc c.rr c.d c.η z from hx), abs_of_pos hyp]
+           rw [inv_mul_le_iff₀ hyp]
+           first
+             | exact mul_le_mul_of_nonneg_right a1 (show 0 ≤ xc c.rr c.d c.η z from hx)
+             | exact mul_le_mul_of_nonneg_right a2 (show 0 ≤ xc c.rr c.d c.η z from hx))
+    simp only [smul_apply, smul_eq_mul, abs_mul, abs_inv, abs_of_pos hY]
+    calc |deriv ψ₁ ((ynorm z - c.Yc) / c.Yc)| * ((c.Yc)⁻¹ * |Ly (c.ch.frame z j)|)
+        ≤ D₁ * ((c.Yc)⁻¹ * c.ch.x z) := by gcongr; exact hD₁ _
+      _ = D₁ * (c.Yc)⁻¹ * c.ch.x z := by ring
+
+/-- **`ψX`'s frame derivatives**: `|V_j ψX| ≤ D₀ x² / (λ_w η)`. -/
+theorem psiX_hasFDerivAt (h₀ : SlabProfile ψ₀) {D₀ : ℝ} (hD₀ : ∀ s, |deriv ψ₀ s| ≤ D₀)
+    (z : E3) :
+    ∃ L : E3 →L[ℝ] ℝ, HasFDerivAt (c.psiX ψ₀) L z ∧
+      ∀ j, |L (c.ch.frame z j)| ≤ D₀ * (K.lw * c.η)⁻¹ * c.ch.x z ^ 2 := by
+  have hb : 0 < K.lw * c.η := mul_pos K.lw_pos c.η_pos
+  have hD0 : 0 ≤ D₀ := (abs_nonneg _).trans (hD₀ 0)
+  set u : E3 → ℝ := fun y => (c.ch.x y - c.η - K.lt * c.η) / (K.lw * c.η)
+  have hxd : HasFDerivAt (xc c.rr c.d c.η) (fderiv ℝ (xc c.rr c.d c.η) z) z :=
+    ((contDiff_xc (n := 1)).differentiable one_ne_zero z).hasFDerivAt
+  have hu : HasFDerivAt u ((K.lw * c.η)⁻¹ • fderiv ℝ (xc c.rr c.d c.η) z) z := by
+    have := ((hxd.sub_const c.η).sub_const (K.lt * c.η)).const_mul (K.lw * c.η)⁻¹
+    refine this.congr_of_eventuallyEq (Eventually.of_forall fun y => ?_) |>.congr_fderiv ?_
+    · simp only [u, div_eq_inv_mul]; rfl
+    · ext v; simp
+  have hψ : HasDerivAt ψ₀ (deriv ψ₀ (u z)) (u z) :=
+    ((h₀.1.differentiable (by simp)) _).hasDerivAt
+  refine ⟨_, hψ.comp_hasFDerivAt z hu, fun j => ?_⟩
+  simp only [smul_apply, smul_eq_mul]
+  rw [CollarDecayDsF3D.chart_fderiv_x_frame c z j]
+  by_cases hj : j = 0
+  · simp only [hj, ite_true, abs_mul, abs_inv, abs_of_pos hb, abs_of_nonneg (sq_nonneg (c.ch.x z))]
+    calc |deriv ψ₀ (u z)| * ((K.lw * c.η)⁻¹ * c.ch.x z ^ 2) ≤
+        D₀ * ((K.lw * c.η)⁻¹ * c.ch.x z ^ 2) := by gcongr; exact hD₀ _
+      _ = _ := by ring
+  · simp only [hj, ite_false, mul_zero, abs_zero]
+    positivity
+
+/-- The bound `A` on the frame derivatives of `ψ` (and of `χ = 1 - ψ`). -/
+def psiBound (c : ChartAt K) (D₀ D₁ : ℝ) : ℝ :=
+  D₀ * (1 + K.l₂) ^ 2 * c.η / K.lw + D₁ * (1 + K.l₂) * c.η / c.Yc
+
+/-- **The frame derivatives of `ψ = ψX ψ_lat` on the region**: `|V_j ψ| ≤ A`. -/
+theorem psi_frame_le (hη : c.η ≤ ηLat K.toChartClass) (h₀ : SlabProfile ψ₀)
+    (h₁ : SlabProfile ψ₁) {D₀ D₁ : ℝ} (hD₀ : ∀ s, |deriv ψ₀ s| ≤ D₀)
+    (hD₁ : ∀ s, |deriv ψ₁ s| ≤ D₁) :
+    ∀ z ∈ c.ch.region, ∀ j, |fderiv ℝ (c.psi ψ₀ ψ₁) z (c.ch.frame z j)| ≤ psiBound c D₀ D₁ := by
+  intro z hz j
+  obtain ⟨hx0, hx1⟩ := (CollarDecayDsF3D.chart_x_lt_of_mem_region c) hz
+  have hY := Yc_pos c hη
+  have hD00 : 0 ≤ D₀ := (abs_nonneg _).trans (hD₀ 0)
+  have hD10 : 0 ≤ D₁ := (abs_nonneg _).trans (hD₁ 0)
+  obtain ⟨LX, hLX, hbX⟩ := psiX_hasFDerivAt c h₀ hD₀ z
+  obtain ⟨LL, hLL, hbL⟩ := psiLat_hasFDerivAt c hη h₁ hD₁ hx0.le
+  have hd := hLX.mul hLL
+  rw [show c.psi ψ₀ ψ₁ = c.psiX ψ₀ * c.psiLat ψ₁ from rfl, hd.fderiv]
+  simp only [add_apply, smul_apply, smul_eq_mul]
+  obtain ⟨a0, a1⟩ := h₀.2.2.2 ((c.ch.x z - c.η - K.lt * c.η) / (K.lw * c.η))
+  obtain ⟨b0, b1⟩ := h₁.2.2.2 ((ynorm z - c.Yc) / c.Yc)
+  have hX : |c.psiX ψ₀ z| ≤ 1 := abs_le.2 ⟨by change -1 ≤ ψ₀ _; linarith, a1⟩
+  have hL : |c.psiLat ψ₁ z| ≤ 1 := abs_le.2 ⟨by change -1 ≤ ψ₁ _; linarith, b1⟩
+  have hb : 0 < K.lw * c.η := mul_pos K.lw_pos c.η_pos
+  have e1 : D₀ * (K.lw * c.η)⁻¹ * c.ch.x z ^ 2 ≤ D₀ * (1 + K.l₂) ^ 2 * c.η / K.lw := by
+    have hsq : c.ch.x z ^ 2 ≤ ((1 + K.l₂) * c.η) ^ 2 := pow_le_pow_left₀ hx0.le hx1.le 2
+    calc D₀ * (K.lw * c.η)⁻¹ * c.ch.x z ^ 2 ≤ D₀ * (K.lw * c.η)⁻¹ * ((1 + K.l₂) * c.η) ^ 2 := by
+          gcongr
+      _ = D₀ * (1 + K.l₂) ^ 2 * c.η / K.lw := by
+          have := c.η_pos; have := K.lw_pos; field_simp
+  have e2 : D₁ * (c.Yc)⁻¹ * c.ch.x z ≤ D₁ * (1 + K.l₂) * c.η / c.Yc := by
+    calc D₁ * (c.Yc)⁻¹ * c.ch.x z ≤ D₁ * (c.Yc)⁻¹ * ((1 + K.l₂) * c.η) := by gcongr
+      _ = _ := by field_simp
+  calc |c.psiX ψ₀ z * LL (c.ch.frame z j) + c.psiLat ψ₁ z * LX (c.ch.frame z j)|
+      ≤ |c.psiX ψ₀ z| * |LL (c.ch.frame z j)| + |c.psiLat ψ₁ z| * |LX (c.ch.frame z j)| := by
+        rw [← abs_mul, ← abs_mul]; exact abs_add_le _ _
+    _ ≤ 1 * (D₁ * (c.Yc)⁻¹ * c.ch.x z) + 1 * (D₀ * (K.lw * c.η)⁻¹ * c.ch.x z ^ 2) := by
+        gcongr
+        · exact hbL j
+        · exact hbX j
+    _ ≤ psiBound c D₀ D₁ := by unfold psiBound; linarith
+
+end Grad
+
 end MathlibExt.Analysis.Scattering.LateralSectorCollar3D
 
 end
