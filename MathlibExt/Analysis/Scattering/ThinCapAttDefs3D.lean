@@ -90,12 +90,13 @@ abbrev Vec (N : ℕ) : Type := EuclideanSpace ℝ (Fin N)
 /-- A matrix weight on the tangent bundle: `W x v : ℝᴺ →L ℝᴺ`. -/
 abbrev MWeight (N : ℕ) : Type := E3 → E3 → Vec N →L[ℝ] Vec N
 
-/-- `W` is a weight of the shell: on an open set containing every `(x, v)` with `x` in the closed
-shell and `v ≠ 0`, it is `C²` and invertible. -/
+/-- `W` is a weight of the shell: on `V × {v ≠ 0}`, for an open `V` containing the closed shell,
+it is `C²` and invertible. (The product form makes the neighbourhood uniform in `v`, so a chart
+pulls it back to a ball weight near any cap, including the part of the ball outside the shell.) -/
 structure IsShellWeight {N : ℕ} (W : MWeight N) (r₀ R : ℝ) : Prop where
-  exists_open : ∃ U : Set (E3 × E3), IsOpen U ∧
-    (∀ x ∈ outerShell3D r₀ R, ∀ v : E3, v ≠ 0 → (x, v) ∈ U) ∧
-    ContDiffOn ℝ 2 (fun q : E3 × E3 => W q.1 q.2) U ∧ ∀ q ∈ U, IsUnit (W q.1 q.2)
+  exists_open : ∃ V : Set E3, IsOpen V ∧ outerShell3D r₀ R ⊆ V ∧
+    ContDiffOn ℝ 2 (fun q : E3 × E3 => W q.1 q.2) (V ×ˢ {v | v ≠ 0}) ∧
+    ∀ x ∈ V, ∀ v : E3, v ≠ 0 → IsUnit (W x v)
 
 /-- `W` is a weight near the ball `B̄(x₁, ρ)`: on an open set containing every `(x, v)` with
 `x ∈ B̄(x₁, ρ)` and `v ≠ 0`, it is `C²` and invertible. This is what the cap pieces ask, in the
@@ -271,7 +272,7 @@ def AttWStatement : Prop :=
 /-- The identity is a weight of every shell: the unweighted case. -/
 theorem isShellWeight_id (N : ℕ) (r₀ R : ℝ) :
     IsShellWeight (fun _ _ => ContinuousLinearMap.id ℝ (Vec N)) r₀ R :=
-  ⟨⟨univ, isOpen_univ, fun _ _ _ _ => mem_univ _, contDiffOn_const, fun _ _ => isUnit_one⟩⟩
+  ⟨⟨univ, isOpen_univ, subset_univ _, contDiffOn_const, fun _ _ _ _ => isUnit_one⟩⟩
 
 /-! ## Consistency with #1624 at zero attenuation -/
 
