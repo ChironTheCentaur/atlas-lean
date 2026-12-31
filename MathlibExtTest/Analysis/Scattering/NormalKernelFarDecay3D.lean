@@ -78,4 +78,8 @@ axioms: [propext, Classical.choice, Quot.sound] -/
 axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms launchKernel_abs_le
 
+/-- info: 'MathlibExt.Analysis.Scattering.NormalKernelFarDecay3D.sheet_le_slack' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms sheet_le_slack
+
 end MathlibExtTest.NormalKernelFarDecay3D

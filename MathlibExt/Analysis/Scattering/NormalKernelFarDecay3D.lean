@@ -245,6 +245,26 @@ theorem sheet_le {F S x κ μ s ε Δ M J₀ J ε₁ Cl dsc a : ℝ} {χ ζ : �
           exp (-r * dsc) := by gcongr
     _ = _ := by simp only [sheetConst, G, Cm, r]
 
+/-- **K5c (size) at the ruled slack `ε₁ ≤ 1/20`** (plan owner 20:38Z, far-pair rate `F/52`):
+the rate is at least `4F/21 = F/5.25`. -/
+theorem sheet_le_slack {F S x κ μ s ε Δ M J₀ J ε₁ Cl dsc a : ℝ} {χ ζ : ℝ → ℝ} (hF : 0 < F)
+    (hS : 0 ≤ S) (hκ : 0 < κ) (hζ1 : ∀ t, ζ t ≤ 1) (hε : ε ≤ 1 / 20)
+    (hΔ : μ * s + (1 - ε) * κ * s ^ 2 ≤ Δ) (hs : s ≠ 0) (hε₁0 : 0 ≤ ε₁) (hε₁ : ε₁ ≤ 1 / 20)
+    (hCl : 0 ≤ Cl) (hdsc : dsc ≤ (1 + ε₁) * (|μ * s| + κ * s ^ 2) + Cl * |s|) (h1 : 1 ≤ dsc)
+    (hM : 0 ≤ M) (hJ₀ : 0 < J₀) (hJ : J₀ ≤ J)
+    (ha : |a| ≤ M * (ownBendWeightCut F S χ ζ x κ μ * exp (-F * Δ))) :
+    |a| / (s ^ 2 * J) ≤ sheetConst F S χ κ M J₀ ε₁ Cl * exp (-(4 * F / 21) * dsc) := by
+  refine (sheet_le hF hS hκ hζ1 hε hΔ hs hε₁0 hCl hdsc h1 hM hJ₀ hJ ha).trans ?_
+  have hc : 0 ≤ sheetConst F S χ κ M J₀ ε₁ Cl := by
+    have : 0 ≤ launchMoment F S χ κ :=
+      intervalIntegral.integral_nonneg (by linarith) fun _ _ => by positivity
+    unfold sheetConst; positivity
+  have hd : 0 ≤ dsc := by linarith
+  have hr : 4 * F / 21 ≤ F / (5 * (1 + ε₁)) := by
+    rw [le_div_iff₀ (by positivity)]; nlinarith
+  refine mul_le_mul_of_nonneg_left (exp_le_exp.2 ?_) hc
+  nlinarith [mul_le_mul_of_nonneg_right hr hd]
+
 /-- **K5c (size), both sheets of `launchKernel`.** If each sheet's amplitude, divided by the
 launch density's `s² J` (`s = cylS(D⁻¹ ψ y)`, `J = |d₀ d₁ d₂| |det e′(ψ y)|`), is at most `B`, then
 `|launchKernel d e ψ A y| ≤ 2B`. Feed each sheet from `sheet_le`. -/
