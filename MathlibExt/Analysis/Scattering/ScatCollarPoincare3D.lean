@@ -129,7 +129,8 @@ theorem cone_l2_two [SFinite μ] {S₁ S₂ : Set X} (hS₁ : MeasurableSet S₁
 scalar components `W k` on selected sets `Ak k`; each component obeys an `L²` cone bound from
 `Ak k` into `S₂` (as `cone_l2_two` gives, with `a = J·2e^{-2κL}`, `b = J·2/κ²`); the source
 `H k` is bounded by `G` (the contracted `dsF v`) and `C_acc ‖V‖` (the connection terms); and
-`V = 0` on `S₂ \ A`. If the coefficient is at most `1/2`, then `∫_A ‖V‖² ≤ 4 C_lin N b ∫_{S₂} G²`. -/
+`V = 0` on `S₂ \ A`. If the coefficient is at most `1/2`, then
+`∫_A ‖V‖² ≤ 4 C_lin N b ∫_{S₂} G²`. -/
 theorem collar_assembly {ι : Type*} [Fintype ι] {A S₂ : Set X} (hA : MeasurableSet A)
     (hS₂ : MeasurableSet S₂) (hAS : A ⊆ S₂) {Ak : ι → Set X} (hAk : ∀ k, MeasurableSet (Ak k))
     {E : Type*} [NormedAddCommGroup E] {V : X → E} {W H : ι → X → ℂ} {G : X → ℝ≥0∞}
@@ -329,7 +330,8 @@ theorem half_of_deriv_bound {g g' : ℝ → ℝ} {s K L : ℝ}
 /-- **The level of `Φ` along a segment (B2).** Let `φ = Φ ∘ c` on `[0, L]`, with `φ' = ⟨∇Φ, ċ⟩`.
 Assume `φ'(0) ≥ s`, the Lipschitz bound `|φ σ − φ 0| ≤ σ` (`Φ` 1-Lipschitz, speed `≤ 1`), the
 Hessian bound `|φ''| ≤ 2/φ + C_a` wherever `φ ≥ t₀/2` (`C_a` from the acceleration of the line), and
-`t₀ ≥ 8L/s`, `C_a L ≤ s/8`, `φ 0 ≥ t₀`, `0 < s ≤ 1`, `L > 0`. Then `φ' ≥ s/2` and `φ ≥ φ 0` on `[0, L]`. -/
+`t₀ ≥ 8L/s`, `C_a L ≤ s/8`, `φ 0 ≥ t₀`, `0 < s ≤ 1`, `L > 0`. Then `φ' ≥ s/2` and `φ ≥ φ 0`
+on `[0, L]`. -/
 theorem level_along_segment {φ φ' φ'' : ℝ → ℝ} {s L t₀ Ca : ℝ} (hs : 0 < s) (hs1 : s ≤ 1)
     (hL : 0 < L) (ht₀ : 8 * L / s ≤ t₀) (hCaL : Ca * L ≤ s / 8)
     (hφ : ∀ σ ∈ Icc (0 : ℝ) L, HasDerivWithinAt φ (φ' σ) (Icc 0 L) σ)
@@ -467,7 +469,8 @@ theorem continuousOn_dsF (F : ℝ) {v : E3 → Vec3C} (hv : ContDiff ℝ 1 v) :
     ContinuousOn (ch.dsF F v) ch.region := by
   have hu : ContDiffOn ℝ 1 (fun z => ((rexp (F / ch.x z) : ℝ) : ℂ) • v z) ch.region :=
     ((ch.contDiffOn_expC F).of_le (by norm_num)).smul hv.contDiffOn
-  have hT : ContinuousOn (fun z => toSym6 (ch.dsym (fun z => ((rexp (F / ch.x z) : ℝ) : ℂ) • v z) z))
+  have hT : ContinuousOn
+      (fun z => toSym6 (ch.dsym (fun z => ((rexp (F / ch.x z) : ℝ) : ℂ) • v z) z))
       ch.region := by
     unfold toSym6
     refine (PiLp.continuous_toLp 2 _).comp_continuousOn (continuousOn_pi.2 fun k => ?_)
@@ -496,7 +499,9 @@ open MathlibExt.Analysis.Scattering.ScatTensorDefs3D
 
 theorem continuous_unsym (i j : Fin 3) : Continuous fun u : Sym6 => unsym u i j := by
   have hk : ∀ k : Fin 6, Continuous fun u : Sym6 => u k := fun k => PiLp.continuous_apply 2 _ k
-  fin_cases i <;> fin_cases j <;> simp only [unsym] <;> simp <;>
+  fin_cases i <;> fin_cases j <;>
+    simp only [unsym, Fin.isValue, Fin.reduceFinMk, Fin.zero_eta, Fin.mk_one, Matrix.cons_val',
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, Matrix.cons_val] <;>
     first | exact hk _ | exact (hk _).div_const _
 
 theorem continuous_contr (d : Fin 3 → ℝ) : Continuous fun u : Sym6 => contr u d := by
