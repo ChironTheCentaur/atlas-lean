@@ -306,4 +306,117 @@ theorem isometry_norm_fderiv2_le (hU : IsOpen U) (hΦ : ContDiffOn ℝ 2 Φ U)
     (isometry_norm_fderiv2_apply_le hU hΦ hiso hz hg₁ hg₂ hc₁ hco₁ hc₂ hco₂ hs₂ hC₁ hM₁ hM₂)
     u v
 
+/-! ### The bilinear Christoffel field
+
+`christoffelBil g x u v = -(g x)⁻¹ K(u, v)` with the symmetrised Koszul form
+`K(u, v)(w) = ½ (Dg u v w + Dg v u w) - ¼ (Dg w u v + Dg w v u)`, so that
+`christoffelBil g x u u = christoffel g (metricDeriv g) x u` and `christoffelBil g x` is symmetric
+whatever `g` is. -/
+
+section Bil
+
+set_option maxSynthPendingDepth 3
+
+/-- The flip `v ↦ w ↦ B w v` of a bilinear form, as a continuous linear map. -/
+noncomputable def flip₂ : (E3 →L[ℝ] E3 →L[ℝ] ℝ) →L[ℝ] (E3 →L[ℝ] E3 →L[ℝ] ℝ) :=
+  (ContinuousLinearMap.flipₗᵢ ℝ E3 E3 ℝ).toContinuousLinearEquiv.toContinuousLinearMap
+
+/-- `u ↦ v ↦ w ↦ D w u v`. -/
+noncomputable def koszulRot (D : E3 →L[ℝ] E3 →L[ℝ] E3 →L[ℝ] ℝ) :
+    E3 →L[ℝ] E3 →L[ℝ] E3 →L[ℝ] ℝ :=
+  flip₂.comp D.flip
+
+/-- The symmetrised Koszul form `K(u, v)(w)` of `D = Dg x`. -/
+noncomputable def koszulBilL (D : E3 →L[ℝ] E3 →L[ℝ] E3 →L[ℝ] ℝ) :
+    E3 →L[ℝ] E3 →L[ℝ] E3 →L[ℝ] ℝ :=
+  (1 / 2 : ℝ) • (D + D.flip) - (1 / 4 : ℝ) • (koszulRot D + (koszulRot D).flip)
+
+lemma koszulBilL_apply (D : E3 →L[ℝ] E3 →L[ℝ] E3 →L[ℝ] ℝ) (u v w : E3) :
+    koszulBilL D u v w = (1 / 2) * (D u v w + D v u w) - (1 / 4) * (D w u v + D w v u) := by
+  simp [koszulBilL, koszulRot, flip₂]
+  ring
+
+/-- The bilinear Christoffel field `Γ(x)(u, v)`, with values in `E3 →L E3 →L E3`. -/
+noncomputable def christoffelBil (g : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ) (x : E3) :
+    E3 →L[ℝ] E3 →L[ℝ] E3 :=
+  -((ContinuousLinearMap.compL ℝ E3 (E3 →L[ℝ] ℝ) E3 (ContinuousLinearMap.inverse (g x))).comp
+    (koszulBilL (fderiv ℝ g x)))
+
+lemma christoffelBil_apply (g : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ) (x u v : E3) :
+    christoffelBil g x u v =
+      -(ContinuousLinearMap.inverse (g x)) (koszulBilL (fderiv ℝ g x) u v) := by
+  simp [christoffelBil]
+
+lemma christoffelBil_comm (g : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ) (x u v : E3) :
+    christoffelBil g x u v = christoffelBil g x v u := by
+  rw [christoffelBil_apply, christoffelBil_apply]
+  congr 2
+  ext w
+  rw [koszulBilL_apply, koszulBilL_apply]
+  ring
+
+/-- On the diagonal the bilinear field is main's Christoffel acceleration. -/
+lemma christoffelBil_apply_self {g : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ} {x : E3} (hx : IsCoercive (g x))
+    (u : E3) : christoffelBil g x u u = christoffel g (metricDeriv g) x u := by
+  rw [christoffelBil_apply, christoffel_metricDeriv_eq hx]
+  congr 2
+  ext w
+  rw [koszulBilL_apply, koszulLin_apply']
+  ring
+
+/-- **(a″) The bilinear jet equation.**
+`D²Φ z u w = Γ₂(Φ z)(DΦ z u, DΦ z w) - DΦ z (Γ₁(z)(u, w))`. -/
+theorem isometry_fderiv2_bil (hU : IsOpen U) (hΦ : ContDiffOn ℝ 2 Φ U)
+    (hiso : ∀ y ∈ U, ∀ a b, g₂ (Φ y) (fderiv ℝ Φ y a) (fderiv ℝ Φ y b) = g₁ y a b)
+    {z : E3} (hz : z ∈ U) (hg₁ : DifferentiableAt ℝ g₁ z) (hg₂ : DifferentiableAt ℝ g₂ (Φ z))
+    {c₁ c₂ : ℝ} (hc₁ : 0 < c₁) (hco₁ : ∀ w, c₁ * ‖w‖ ^ 2 ≤ g₁ z w w)
+    (hc₂ : 0 < c₂) (hco₂ : ∀ w, c₂ * ‖w‖ ^ 2 ≤ g₂ (Φ z) w w)
+    (hs₂ : ∀ a b, g₂ (Φ z) a b = g₂ (Φ z) b a) (u w : E3) :
+    fderiv ℝ (fderiv ℝ Φ) z u w =
+      christoffelBil g₂ (Φ z) (fderiv ℝ Φ z u) (fderiv ℝ Φ z w) -
+        fderiv ℝ Φ z (christoffelBil g₁ z u w) := by
+  have h₁ := isCoercive_of_lower hc₁ hco₁
+  have h₂ := isCoercive_of_lower hc₂ hco₂
+  rw [isometry_fderiv2_polar hU hΦ hiso hz hg₁ hg₂ hc₁ hco₁ hc₂ hco₂ hs₂ u w,
+    ← christoffelBil_apply_self h₂, ← christoffelBil_apply_self h₂,
+    ← christoffelBil_apply_self h₁, ← christoffelBil_apply_self h₁]
+  simp only [map_add, map_sub, add_apply, sub_apply]
+  rw [christoffelBil_comm g₂ (Φ z) (fderiv ℝ Φ z w) (fderiv ℝ Φ z u),
+    christoffelBil_comm g₁ z w u]
+  module
+
+/-- **Smoothness of the bilinear field.** If `g` is `C^(n+1)` on an open `W` and every `g x` is
+coercive there, `christoffelBil g` is `C^n` on `W`. -/
+theorem contDiffOn_christoffelBil {g : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ} {W : Set E3} (hW : IsOpen W)
+    {n : WithTop ℕ∞} (hg : ContDiffOn ℝ (n + 1) g W) (hcoer : ∀ x ∈ W, IsCoercive (g x)) :
+    ContDiffOn ℝ n (christoffelBil g) W := by
+  intro x hx
+  have hxW : W ∈ 𝓝 x := hW.mem_nhds hx
+  refine ContDiffAt.contDiffWithinAt ?_
+  have hD : ContDiffOn ℝ n (fderiv ℝ g) W := hg.fderiv_of_isOpen hW le_rfl
+  have hgx : ContDiffAt ℝ n g x := (hg.contDiffAt hxW).of_le le_self_add
+  have hinv0 := contDiffAt_map_inverse (𝕜 := ℝ) (n := n) (coerciveEquiv (hcoer x hx))
+  rw [coe_coerciveEquiv] at hinv0
+  have hinv : ContDiffAt ℝ n (fun y => ContinuousLinearMap.inverse (g y)) x := hinv0.comp x hgx
+  have hc : ContDiffAt ℝ n
+      (fun y => ContinuousLinearMap.compL ℝ E3 (E3 →L[ℝ] ℝ) E3 (ContinuousLinearMap.inverse (g y)))
+      x := (ContinuousLinearMap.compL ℝ E3 (E3 →L[ℝ] ℝ) E3).contDiff.contDiffAt.comp x hinv
+  have hDx : ContDiffAt ℝ n (fderiv ℝ g) x := hD.contDiffAt hxW
+  have hF : ∀ {f : E3 → E3 →L[ℝ] E3 →L[ℝ] E3 →L[ℝ] ℝ}, ContDiffAt ℝ n f x →
+      ContDiffAt ℝ n (fun y => (f y).flip) x := fun hf =>
+    (ContinuousLinearMap.flipₗᵢ ℝ E3 E3 (E3 →L[ℝ] ℝ)).contDiff.contDiffAt.comp x hf
+  have hR : ContDiffAt ℝ n (fun y => koszulRot (fderiv ℝ g y)) x :=
+    contDiffAt_const.clm_comp (hF hDx)
+  have hK : ContDiffAt ℝ n (fun y => koszulBilL (fderiv ℝ g y)) x :=
+    ((hDx.add (hF hDx)).const_smul _).sub ((hR.add (hF hR)).const_smul _)
+  exact (hc.clm_comp hK).neg
+
+/-- `christoffelBil g` is continuous on `W` when `g` is `C¹` and coercive there. -/
+theorem continuousOn_christoffelBil {g : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ} {W : Set E3} (hW : IsOpen W)
+    (hg : ContDiffOn ℝ 1 g W) (hcoer : ∀ x ∈ W, IsCoercive (g x)) :
+    ContinuousOn (christoffelBil g) W :=
+  (contDiffOn_christoffelBil hW (n := 0) (by simpa using hg) hcoer).continuousOn
+
+end Bil
+
 end MathlibExt.Analysis.Scattering.IsometryJets3D
