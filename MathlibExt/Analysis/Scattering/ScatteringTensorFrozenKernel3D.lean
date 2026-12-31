@@ -3325,7 +3325,7 @@ lemma frozenNormalOp_eq_integral_sub (F a₁ a₂ b S : ℝ) (χ : ℝ → ℝ)
     (fun y : E3 => ((frozenNormalKernel F a₁ a₂ b S χ i j (y - x) : ℝ) : ℂ) * u j y) x
   simpa only [add_sub_cancel_left] using h
 
-private lemma integral_parabolicTensorVec_mul_gauss {F a₁ a₂ b ξ e₁ e₂ lam θ : ℝ}
+lemma integral_parabolicTensorVec_mul_gauss {F a₁ a₂ b ξ e₁ e₂ lam θ : ℝ}
     (hF : 0 < F) (hκ : 0 < bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) (i : Fin 6) :
     ∫ s : ℝ, parabolicTensorVec a₁ a₂ b lam θ s i *
         parabolicGaussKernel F (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) ξ
@@ -3367,7 +3367,7 @@ private lemma integral_parabolicTensorVec_mul_gauss {F a₁ a₂ b ξ e₁ e₂ 
     simp only [parabolicTensorVec, rayVec]
     rw [integral_const_mul, h]; ring
 
-private lemma integrable_parabolicTensorVec_mul_gauss {F a₁ a₂ b ξ e₁ e₂ lam θ : ℝ}
+lemma integrable_parabolicTensorVec_mul_gauss {F a₁ a₂ b ξ e₁ e₂ lam θ : ℝ}
     (hF : 0 < F) (hκ : 0 < bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) (i : Fin 6) :
     Integrable (fun s : ℝ => parabolicTensorVec a₁ a₂ b lam θ s i *
       parabolicGaussKernel F (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) ξ
