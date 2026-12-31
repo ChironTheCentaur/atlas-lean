@@ -6,6 +6,7 @@ Authors: ATLAS Formalization Project
 module
 
 public import MathlibExt.Analysis.Scattering.ScatCollarPoincare3D
+public import MathlibExt.Analysis.Scattering.ScatKornPolarFeed3D
 
 /-!
 # The scattering Poincaré estimate (tensor rigidity, rung 3b)
@@ -717,5 +718,157 @@ theorem scat_poincare_norm {r G D F : ℝ} (h : Aligned ch r G D) (hF : 0 < F) (
       show (100 : ℝ) = 10 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
   rw [h10, ← Real.sqrt_mul (by positivity)]
   exact Real.sqrt_le_sqrt this
+
+/-! ## The polar cap chart is aligned -/
+
+section Polar
+
+open MathlibExt.Analysis.Scattering.PolarCapScatChart3D (xc ρc s₀ polarCapChart ρc_eq ρc_pos Form3D
+  x₀ norm_Ψ_add Ψ fderiv_xc fderiv_scale fderiv_frame scale frame e e_apply diagCoef
+  fderiv_comp_zero hasDerivAt_xf contDiff_frame contDiff_scale)
+
+variable {O : E3 ≃ₗᵢ[ℝ] E3} {rr d η η₂ : ℝ} {Gm : Form3D} {hs : 0 < s₀ rr d η}
+  {hGm : ThinCapDefs3D.SmoothMetric Gm}
+
+/-- The divergence constant of the polar cap chart: `(3 + |2r - 4|) (r_c + η₂ + ‖d x₀‖)`. -/
+def polarD (O : E3 ≃ₗᵢ[ℝ] E3) (rr d η₂ r : ℝ) : ℝ := (3 + |2 * r - 4|) * (rr + η₂ + ‖d • x₀ O rr‖)
+
+/-- On the region, `0 < x < r_c + η₂ + ‖d x₀‖`. -/
+lemma polar_x_lt (hs : 0 < s₀ rr d η) {w : E3} (hw : w ∈ PolarCapScatChart3D.region O rr d η η₂) :
+    xc rr d η w < rr + η₂ + ‖d • x₀ O rr‖ := by
+  have hρ : ρc rr d η w < rr + η₂ + ‖d • x₀ O rr‖ := by
+    rw [← norm_Ψ_add (O := O) hs]
+    exact (norm_add_le _ _).trans_lt (by linarith [hw.2])
+  have := ρc_eq (r := rr) (d := d) (η := η) w
+  linarith
+
+lemma polar_frame_zero_coord (w : E3) (i : Fin 3) :
+    frame rr d η w i 0 = if i = 0 then scale rr d η w 0 else 0 := by
+  by_cases hi : i = 0
+  · subst hi; simp [frame, e_apply]
+  · simp [frame, e_apply, Ne.symm hi, hi]
+
+/-- `V₀ x = x²` on the polar cap chart. -/
+lemma polar_x_frame_zero (hs : 0 < s₀ rr d η) (w : E3) :
+    fderiv ℝ (xc rr d η) w (frame rr d η w 0) = xc rr d η w ^ 2 := by
+  rw [fderiv_xc, polar_frame_zero_coord]
+  simp only [ite_true, scale]
+  field_simp [(ρc_pos hs w).ne']
+
+/-- `V_i x = 0` (`i ≠ 0`) on the polar cap chart. -/
+lemma polar_x_frame_ne (w : E3) {i : Fin 3} (hi : i ≠ 0) :
+    fderiv ℝ (xc rr d η) w (frame rr d η w i) = 0 := by
+  rw [fderiv_xc, polar_frame_zero_coord]; simp [hi]
+
+/-- `div V_i = ∂_i a_i`: `2x - x²/ρ` for `i = 0`, `0` otherwise. -/
+lemma polar_divE (hs : 0 < s₀ rr d η) {w : E3} (hx : 0 < xc rr d η w) (i : Fin 3) :
+    divE (fun w => frame rr d η w i) w =
+      if i = 0 then 2 * xc rr d η w - xc rr d η w ^ 2 / ρc rr d η w else 0 := by
+  have hcomp : ∀ k u, fderiv ℝ (fun w => frame rr d η w i k) w u =
+      fderiv ℝ (fun w => scale rr d η w i) w u * e i k := fun k u => by
+    have hd : DifferentiableAt ℝ (fun w => frame rr d η w i) w :=
+      (contDiff_frame (n := 1) hs i).differentiable one_ne_zero w
+    have h := ((EuclideanSpace.proj (𝕜 := ℝ) k : E3 →L[ℝ] ℝ).hasFDerivAt.comp w hd.hasFDerivAt)
+    rw [show (fun w => frame rr d η w i k) =
+      (EuclideanSpace.proj (𝕜 := ℝ) k : E3 →L[ℝ] ℝ) ∘ fun w => frame rr d η w i from rfl, h.fderiv]
+    simp [fderiv_frame hs w u i]
+  have hsum : divE (fun w => frame rr d η w i) w = fderiv ℝ (fun w => scale rr d η w i) w (e i) := by
+    unfold divE
+    simp only [hcomp, e_apply]
+    rw [Finset.sum_eq_single i (fun k _ hk => by simp [hk]) (by simp)]
+    simp [e]
+  rw [hsum]
+  have hρ := (ρc_pos hs w).ne'
+  by_cases hi : i = 0
+  · subst hi
+    have h := fderiv_scale hs w (e 0) 0
+    have hs0 : scale rr d η w 0 ≠ 0 := by
+      simp only [scale, ite_true]; exact div_ne_zero (pow_ne_zero 2 hx.ne') hρ
+    simp only [e_apply, ite_true, mul_one, diagCoef] at h
+    simp only [ite_true]
+    exact mul_right_cancel₀ hs0 h
+  · simp only [scale, hi, ite_false, fderiv_xc, e_apply]
+    simp [Ne.symm hi]
+
+/-- `V_i(x^{2r-4}) / x^{2r-4}`: `(2r - 4) x` for `i = 0`, `0` otherwise. -/
+lemma polar_weight_frame (hs : 0 < s₀ rr d η) {w : E3} (hx : 0 < xc rr d η w) (r : ℝ) (i : Fin 3) :
+    fderiv ℝ (fun w => xc rr d η w ^ (2 * r - 4)) w (frame rr d η w i) /
+        xc rr d η w ^ (2 * r - 4) = if i = 0 then (2 * r - 4) * xc rr d η w else 0 := by
+  have hg := (hasDerivAt_xf (r := rr) (d := d) (η := η) (w 0)).rpow_const (p := 2 * r - 4)
+    (Or.inl hx.ne')
+  have h := fderiv_comp_zero hg (frame rr d η w i)
+  rw [show (fun w : E3 => xc rr d η w ^ (2 * r - 4)) =
+    fun w : E3 => (s₀ rr d η * (rexp (w 0) - 1)) ^ (2 * r - 4) from rfl, h,
+    polar_frame_zero_coord]
+  have hxp : 0 < xc rr d η w ^ (2 * r - 4) := Real.rpow_pos_of_pos hx _
+  by_cases hi : i = 0
+  · subst hi
+    simp only [ite_true, scale]
+    have hρ := ρc_pos hs w
+    change s₀ rr d η * rexp (w 0) * (2 * r - 4) * xc rr d η w ^ (2 * r - 4 - 1) *
+      (xc rr d η w ^ 2 / ρc rr d η w) / xc rr d η w ^ (2 * r - 4) = _
+    rw [Real.rpow_sub_one hx.ne']
+    rw [show s₀ rr d η * rexp (w 0) = ρc rr d η w from rfl]
+    field_simp
+  · simp [hi]
+
+/-- **The polar cap chart is aligned** (rung 3a′'s chart, #1686): `V₀ x = x²`, `V_i x = 0`, one
+`G` for `Γs` on the whole region (under `polar_Γs_uniform`'s `hc`), and the divergence constant
+`polarD`. -/
+theorem polar_aligned (hs : 0 < s₀ rr d η) (hd : 0 < d) (hr : 0 < rr) (hη₂ : 0 ≤ η₂)
+    (hc : (rr + η₂) ^ 2 < s₀ rr d η ^ 2 + d ^ 2 * rr ^ 2) (r : ℝ) :
+    ∃ G, Aligned (polarCapChart O rr d η η₂ Gm hs hGm) r G (polarD O rr d η₂ r) := by
+  obtain ⟨Gb, hGb⟩ := ScatKornPolarFeed3D.polar_Γs_uniform (O := O) (Gm := Gm) (hGm := hGm) hs hd
+    hr hη₂ hc
+  have hX0 : 0 ≤ rr + η₂ + ‖d • x₀ O rr‖ := by positivity
+  refine ⟨max Gb 0, le_max_right _ _, by unfold polarD; positivity, fun w _ =>
+    polar_x_frame_zero hs w, fun w _ i hi => polar_x_frame_ne w hi,
+    fun w hw k i j => (hGb w hw k i j).trans (le_max_left _ _), fun w hw i => ?_⟩
+  have hx : 0 < xc rr d η w := hw.1
+  have hxl := polar_x_lt (O := O) (η₂ := η₂) hs hw
+  have hρ := ρc_pos hs w
+  have hxρ : xc rr d η w < ρc rr d η w := by
+    rw [ρc_eq]; linarith
+  simp only [divW]
+  change |divE (fun w => frame rr d η w i) w +
+    fderiv ℝ (fun w => xc rr d η w ^ (2 * r - 4)) w (frame rr d η w i) /
+      xc rr d η w ^ (2 * r - 4)| ≤ _
+  rw [polar_divE hs hx, polar_weight_frame hs hx]
+  unfold polarD
+  by_cases hi : i = 0
+  · simp only [hi, ite_true]
+    have hq : 0 < xc rr d η w ^ 2 / ρc rr d η w := by positivity
+    have hq' : xc rr d η w ^ 2 / ρc rr d η w ≤ xc rr d η w := by
+      rw [div_le_iff₀ hρ]; nlinarith
+    have habs : |(2 * r - 4) * xc rr d η w| ≤ |2 * r - 4| * xc rr d η w := by
+      rw [abs_mul, abs_of_pos hx]
+    calc |2 * xc rr d η w - xc rr d η w ^ 2 / ρc rr d η w + (2 * r - 4) * xc rr d η w|
+        ≤ |2 * xc rr d η w - xc rr d η w ^ 2 / ρc rr d η w| + |(2 * r - 4) * xc rr d η w| :=
+          abs_add_le _ _
+      _ ≤ 3 * xc rr d η w + |2 * r - 4| * xc rr d η w := by
+          gcongr
+          rw [abs_le]; constructor <;> linarith
+      _ = (3 + |2 * r - 4|) * xc rr d η w := by ring
+      _ ≤ (3 + |2 * r - 4|) * (rr + η₂ + ‖d • x₀ O rr‖) := by gcongr
+  · simp only [hi, ite_false, add_zero, abs_zero]; positivity
+
+/-- **Rung 3b on the polar cap chart.** Under `hc`, there is `F₀` such that for every `F ≥ F₀` and
+every test one-form `v` of the chart, `∫ ‖v‖² dμ_r ≤ (100 / F²) ∫ ‖dsF v‖² dμ_r`. -/
+theorem polar_scat_poincare (hs : 0 < s₀ rr d η) (hd : 0 < d) (hr : 0 < rr) (hη₂ : 0 ≤ η₂)
+    (hc : (rr + η₂) ^ 2 < s₀ rr d η ^ 2 + d ^ 2 * rr ^ 2) (r : ℝ) :
+    ∃ F₀ > 0, ∀ F ≥ F₀, ∀ v : E3 → Vec3C,
+      (polarCapChart O rr d η η₂ Gm hs hGm).IsTestField v →
+      ∫ z, ‖v z‖ ^ 2 ∂(polarCapChart O rr d η η₂ Gm hs hGm).measureF r ≤
+        100 / F ^ 2 * ∫ z, ‖(polarCapChart O rr d η η₂ Gm hs hGm).dsF F v z‖ ^ 2
+          ∂(polarCapChart O rr d η η₂ Gm hs hGm).measureF r := by
+  obtain ⟨G, hG⟩ := polar_aligned (O := O) (Gm := Gm) (hGm := hGm) hs hd hr hη₂ hc r
+  have hG0 := hG.G_nonneg
+  have hD0 := hG.D_nonneg
+  refine ⟨1 + 8 * polarD O rr d η₂ r + 19 * G, by positivity, fun F hF v hv => ?_⟩
+  have hFpos : 0 < F := by linarith
+  have h19 : 19 * G ≤ F := by linarith
+  exact scat_poincare hG hFpos (by linarith) (by nlinarith) hv
+
+end Polar
 
 end MathlibExt.Analysis.Scattering.ScatPoincare3D
