@@ -340,7 +340,7 @@ theorem knOp_eq (h : KNSymbol b R M B) (hu : Integrable u) (hu3 : Integrable (�
   have e1 : knOp b u Z = ∫ ν, ∫ η, G ν η := by
     simp only [knOp, fourierInv_eq, hG]
     refine integral_congr_ae (ae_of_all _ fun ν => ?_)
-    show 𝐞 ⟪ν, Z⟫ • (b Z ν * 𝓕 u ν) = ∫ η, 𝐞 ⟪ν, Z⟫ • 𝐞 ⟪η, Z⟫ • (bhat b η ν * 𝓕 u ν)
+    change 𝐞 ⟪ν, Z⟫ • (b Z ν * 𝓕 u ν) = ∫ η, 𝐞 ⟪ν, Z⟫ • 𝐞 ⟪η, Z⟫ • (bhat b η ν * 𝓕 u ν)
     rw [hinv ν]
     simp only [Circle.smul_def, smul_eq_mul]
     rw [← integral_const_mul]
