@@ -71,13 +71,29 @@ theorem euclid_short_chord :
     (by change inner ℝ (e 1) (e 1) = (1 : ℝ); rw [real_inner_self_eq_norm_sq, norm_e]; norm_num)
     (by norm_num)
 
+theorem euclid_metric (R : ℝ) : IsMetricOnBall euclid3D R :=
+  ⟨euclid_symm, fun _ _ v hv => by
+    change 0 < inner ℝ v v
+    exact real_inner_self_pos.2 hv⟩
+
+/-- **Control (non-vacuity), ball version.** The same with coercivity on the closed ball only. -/
+theorem euclid_short_chord_ball :
+    ∃ (γ γ' γ'' : ℝ → 𝔼) (T : ℝ),
+      IsUnitShellGeodesic3D euclid3D (fun _ _ _ => 0) γ γ' γ'' 0 1 T ∧
+      γ (-T) = e 0 ∧ ‖γ T‖ = 1 ∧ T < 1 / 10 ∧
+      ∀ t ∈ Icc (-T) T, ‖γ t - e 0‖ < 1 / 10 ∧ ‖γ' t - e 1‖ < 1 / 10 :=
+  exists_short_chord_near_tangent_ball (r₀ := 0) (R := 1) one_pos one_pos contDiff_const
+    (euclid_metric 1) euclid_deriv (euclid_convex 1) (norm_e 0) inner_e01
+    (by change inner ℝ (e 1) (e 1) = (1 : ℝ); rw [real_inner_self_eq_norm_sq, norm_e]; norm_num)
+    (by norm_num)
+
 /-- The `ShortChords` corollary for the Euclidean metric. -/
 theorem euclid_shortChords :
     ∀ z u : 𝔼, ‖z‖ = 1 → inner ℝ u z = 0 → euclid3D z u u = 1 → ∀ ε : ℝ, 0 < ε →
       ∃ (γ γ' γ'' : ℝ → 𝔼) (T : ℝ),
         IsUnitShellGeodesic3D euclid3D (fun _ _ _ => 0) γ γ' γ'' (1 / 2) 1 T ∧
         ‖γ (-T)‖ = 1 ∧ ‖γ T‖ = 1 ∧ ‖γ (-T) - z‖ < ε ∧ ‖γ' (-T) - u‖ < ε ∧ T < ε :=
-  shortChords_of_convex (by norm_num) one_pos euclid_contDiff euclid_coercive euclid_symm
-    euclid_deriv (euclid_convex 1)
+  shortChords_of_convex (by norm_num) one_pos euclid_contDiff (euclid_metric 1) euclid_deriv
+    (euclid_convex 1)
 
 end MathlibExtTest.ShortBoundaryChords3D

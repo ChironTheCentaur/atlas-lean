@@ -12,16 +12,19 @@ public import MathlibExt.Analysis.Scattering.CurvedGrazingGeodesicExistencePicar
 /-!
 # Short chords near every boundary tangent direction (`BR-NL`, rung `A1a-2`)
 
-For a `C²` metric `g` on `ℝ³`, coercive at every point and symmetric, whose sphere `S_R` is
-strictly convex (`BoundaryStrictlyConvex`), every `g`-unit tangent vector `u` at a point `p` of
-`S_R` is the limit of SHORT unit `g`-geodesic chords of the shell `r₀ ≤ ‖z‖ ≤ R`: for every
-`ε > 0` there is a chord `γ` on `[-T, T]`, `T < ε`, entering at `γ (-T) = p`, leaving through
-`S_R`, with `‖γ t - p‖ < ε` and `‖γ' t - u‖ < ε` along the whole chord.
+For a `C²` symmetric metric `g` on `ℝ³`, positive definite on the closed ball (or at every point),
+whose sphere `S_R` is strictly convex (`BoundaryStrictlyConvex`), every `g`-unit tangent vector `u`
+at a point `p` of `S_R` is the limit of SHORT unit `g`-geodesic chords of the shell `r₀ ≤ ‖z‖ ≤ R`:
+for every `ε > 0` there is a chord `γ` on `[-T, T]`, `T < ε`, entering at `γ (-T) = p`, leaving
+through `S_R`, with `‖γ t - p‖ < ε` and `‖γ' t - u‖ < ε` along the whole chord.
 
 ## Main results
 
 * `exists_short_chord_near_tangent` (headline, `C²`).
 * `exists_short_chord_near_tangent_smooth`: the same for `ContDiff ℝ ∞ g`.
+* `exists_short_chord_near_tangent_ball`: `g` positive definite only on the closed ball
+  (`IsMetricOnBall`), via `exists_coercive_collar` and the blend `blendBall` with `⟪·,·⟫`.
+* `shortChords_of_convex`: the body of `ShortChords` (#1735) from `IsMetricOnBall`.
 * `quad_lower_of_deriv2`: a second-derivative lower bound gives a quadratic lower bound.
 
 ## Route
@@ -63,6 +66,7 @@ open MathlibExt.Analysis.Scattering.NonRadialMetricGeodesicVariation3D (koszulFo
 open MathlibExt.Analysis.Scattering.NonConformalMetricFlowShooting3D (outerShell3D)
 open MathlibExt.Analysis.Scattering.ConformalChordFlowOfMetric3D
 open MathlibExt.Analysis.Scattering.ConformalOuterShellLinearPeeling3D (geoField)
+open MathlibExt.Analysis.Scattering.OuterShellBoundaryRigidityConditional3D (euclid3D)
 
 /-- Euclidean three-space. -/
 local notation "𝔼" => EuclideanSpace ℝ (Fin 3)
@@ -371,18 +375,153 @@ theorem exists_short_chord_near_tangent_smooth {r₀ R : ℝ} (hrR : r₀ < R) (
   exists_short_chord_near_tangent hrR hR (hg.of_le (by simp : (2 : ℕ∞ω) ≤ ∞)) hco hsym hD hconv
     hp hpu hu hε
 
+
+/-! ## Coercivity on the closed ball only (review J1)
+
+The consumers know `g` positive definite only on the closed ball (`IsMetricOnBall`). Then `g` is
+uniformly coercive on a slightly larger open ball; blending it with the Euclidean metric outside
+gives a metric `g̃`, pointwise coercive on `ℝ³`, equal to `g` near the closed ball. Chords of `g̃`
+stay in the ball, where they are chords of `g`. -/
+
+/-- The true derivative field of a differentiable form. -/
+lemma hasFDerivAt_metricD {G : Form3D} (hgd : Differentiable ℝ G) (x a b : 𝔼) :
+    HasFDerivAt (fun y => G y a b) (metricD G x a b) x := by
+  have hg' : HasFDerivAt G (fderiv ℝ G x) x := (hgd x).hasFDerivAt
+  have h2 : HasFDerivAt (fun y => G y a)
+      ((ContinuousLinearMap.apply ℝ (𝔼 →L[ℝ] ℝ) a).comp (fderiv ℝ G x)) x :=
+    (ContinuousLinearMap.apply ℝ (𝔼 →L[ℝ] ℝ) a).hasFDerivAt.comp x hg'
+  exact (ContinuousLinearMap.apply ℝ ℝ b).hasFDerivAt.comp x h2
+
+/-- A continuous form positive definite on the closed ball `‖z‖ ≤ R` is uniformly coercive on a
+larger open ball `‖z‖ < R + δ`. -/
+theorem exists_coercive_collar {R : ℝ} (hR : 0 ≤ R) (hg : Continuous g)
+    (hpos : ∀ z : 𝔼, ‖z‖ ≤ R → ∀ v : 𝔼, v ≠ 0 → 0 < g z v v) :
+    ∃ δ > 0, ∃ c > 0, ∀ z : 𝔼, ‖z‖ < R + δ → ∀ v : 𝔼, c * ‖v‖ ^ 2 ≤ g z v v := by
+  set S : Set (𝔼 × 𝔼) := Metric.closedBall (0 : 𝔼) R ×ˢ Metric.sphere (0 : 𝔼) 1 with hSdef
+  have hS : IsCompact S := (isCompact_closedBall _ _).prod (isCompact_sphere _ _)
+  have hF : Continuous fun q : 𝔼 × 𝔼 => g q.1 q.2 q.2 :=
+    ((hg.comp continuous_fst).clm_apply continuous_snd).clm_apply continuous_snd
+  obtain ⟨e₀, he₀⟩ : ∃ e : 𝔼, ‖e‖ = 1 := ⟨EuclideanSpace.single 0 1, by simp⟩
+  have hne : S.Nonempty := ⟨(0, e₀), by simp [hSdef, hR, he₀]⟩
+  obtain ⟨q₀, hq₀, hmin⟩ := hS.exists_isMinOn hne hF.continuousOn
+  have hq₀1 : ‖q₀.2‖ = 1 := by simpa using hq₀.2
+  have hF0 : 0 < g q₀.1 q₀.2 q₀.2 :=
+    hpos _ (by simpa using hq₀.1) _ (by rw [← norm_ne_zero_iff, hq₀1]; exact one_ne_zero)
+  set c := g q₀.1 q₀.2 q₀.2 / 2 with hc
+  have hc0 : 0 < c := by positivity
+  have hU : IsOpen {q : 𝔼 × 𝔼 | c < g q.1 q.2 q.2} := isOpen_lt continuous_const hF
+  have hSU : S ⊆ {q : 𝔼 × 𝔼 | c < g q.1 q.2 q.2} := fun q hq => by
+    have := hmin hq; simp only [mem_ofPred_eq] at this ⊢; linarith
+  obtain ⟨δ, hδ, hsub⟩ := hS.exists_thickening_subset_open hU hSU
+  refine ⟨δ, hδ, c, hc0, fun z hz v => ?_⟩
+  have hunit : ∀ w : 𝔼, ‖w‖ = 1 → c < g z w w := by
+    intro w hw
+    have hzb : z ∈ Metric.thickening δ (Metric.closedBall (0 : 𝔼) R) := by
+      rw [thickening_closedBall hδ hR]; simpa [add_comm] using hz
+    obtain ⟨z', hz', hd⟩ := Metric.mem_thickening_iff.1 hzb
+    have hmem : (z, w) ∈ Metric.thickening δ S := Metric.mem_thickening_iff.2
+      ⟨(z', w), ⟨hz', by simpa using hw⟩, by rw [Prod.dist_eq, dist_self]; simpa using hd⟩
+    exact hsub hmem
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp
+  have hn : 0 < ‖v‖ := norm_pos_iff.2 hv
+  have h1 := hunit (‖v‖⁻¹ • v) (by rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hn.ne'])
+  simp only [map_smul, smul_apply, smul_eq_mul] at h1
+  have e : g z v v = ‖v‖ ^ 2 * (‖v‖⁻¹ * (‖v‖⁻¹ * g z v v)) := by field_simp
+  rw [e]
+  exact mul_le_mul_of_nonneg_left h1.le (by positivity) |>.trans_eq' (by ring)
+
+/-- The blend `χ g + (1 - χ) ⟪·,·⟫` with a bump `χ` equal to `1` near the closed ball. -/
+def blendBall (χ : ContDiffBump (0 : 𝔼)) (g : Form3D) : Form3D :=
+  fun z => χ z • g z + (1 - χ z) • euclid3D 0
+
+lemma blendBall_apply (χ : ContDiffBump (0 : 𝔼)) (z a b : 𝔼) :
+    blendBall χ g z a b = χ z * g z a b + (1 - χ z) * inner ℝ a b := by
+  simp only [blendBall, euclid3D, add_apply, smul_apply, smul_eq_mul]
+  rfl
+
+lemma blendBall_eq {χ : ContDiffBump (0 : 𝔼)} {z : 𝔼} (hz : ‖z‖ ≤ χ.rIn) :
+    blendBall χ g z = g z := by
+  rw [blendBall, χ.one_of_mem_closedBall (by simpa using hz)]; simp
+
+/-- **Short chords from coercivity on the closed ball only** (`IsMetricOnBall`). -/
+theorem exists_short_chord_near_tangent_ball {r₀ R : ℝ} (hrR : r₀ < R) (hR : 0 < R)
+    (hg : ContDiff ℝ 2 g) (hmet : IsMetricOnBall g R)
+    (hD : IsDerivField g Dg) (hconv : BoundaryStrictlyConvex g Dg R)
+    {p u : 𝔼} (hp : ‖p‖ = R) (hpu : inner ℝ p u = 0) (hu : g p u u = 1) {ε : ℝ} (hε : 0 < ε) :
+    ∃ (γ γ' γ'' : ℝ → 𝔼) (T : ℝ), IsUnitShellGeodesic3D g Dg γ γ' γ'' r₀ R T ∧
+      γ (-T) = p ∧ ‖γ T‖ = R ∧ T < ε ∧
+      ∀ t ∈ Icc (-T) T, ‖γ t - p‖ < ε ∧ ‖γ' t - u‖ < ε := by
+  obtain ⟨hsym, hpos⟩ := hmet
+  obtain ⟨δ, hδ, c, hc, hcoer⟩ := exists_coercive_collar hR.le hg.continuous hpos
+  let χ : ContDiffBump (0 : 𝔼) :=
+    ⟨R + δ / 4, R + δ / 2, by positivity, by linarith⟩
+  set G := blendBall χ g with hGdef
+  have hGeq : ∀ z : 𝔼, ‖z‖ ≤ R + δ / 4 → G z = g z := fun z hz => blendBall_eq hz
+  have hGc : ContDiff ℝ 2 G := by
+    have : ContDiff ℝ 2 fun z => χ z • g z + (1 - χ z) • euclid3D 0 :=
+      (χ.contDiff.smul hg).add ((contDiff_const.sub χ.contDiff).smul contDiff_const)
+    exact this
+  have hGco : PointwiseCoercive G := by
+    refine fun z => ⟨min c 1, lt_min hc one_pos, fun v => ?_⟩
+    rw [hGdef, blendBall_apply, real_inner_self_eq_norm_sq]
+    have h0 : 0 ≤ χ z := χ.nonneg
+    have h1 : χ z ≤ 1 := χ.le_one
+    have hm1 : min c 1 ≤ 1 := min_le_right _ _
+    have hmc : min c 1 ≤ c := min_le_left _ _
+    have hv := sq_nonneg ‖v‖
+    rcases lt_or_ge ‖z‖ (R + δ) with hz | hz
+    · have := hcoer z hz v
+      nlinarith [mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hmc hv) h0,
+        mul_le_mul_of_nonneg_left this h0,
+        mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hm1 hv) (sub_nonneg.2 h1)]
+    · have hχ : χ z = 0 := χ.zero_of_le_dist (by
+        change R + δ / 2 ≤ dist z 0; rw [dist_zero_right]; linarith)
+      rw [hχ]; nlinarith
+  have hGs : IsSymmForm G := fun z a b => by
+    rw [hGdef, blendBall_apply, blendBall_apply, hsym z a b, real_inner_comm]
+  have hGd : Differentiable ℝ G := hGc.differentiable (by norm_num)
+  let DG : DForm3D := fun x => if ‖x‖ < R + δ / 4 then Dg x else metricD G x
+  have hDGeq : ∀ x : 𝔼, ‖x‖ < R + δ / 4 → DG x = Dg x := fun x hx => by simp only [DG, hx, ite_true]
+  have hGD : IsDerivField G DG := by
+    intro x a b
+    by_cases hx : ‖x‖ < R + δ / 4
+    · rw [hDGeq x hx]
+      refine (hD x a b).congr_of_eventuallyEq ?_
+      have hopen : IsOpen {y : 𝔼 | ‖y‖ < R + δ / 4} := isOpen_lt continuous_norm continuous_const
+      filter_upwards [hopen.mem_nhds hx] with y hy
+      rw [hGeq y (le_of_lt hy)]
+    · have e : DG x = metricD G x := by simp only [DG, hx, ite_false]
+      rw [e]; exact hasFDerivAt_metricD hGd x a b
+  have hin : ∀ z : 𝔼, ‖z‖ ≤ R → ‖z‖ < R + δ / 4 := fun z hz => by linarith
+  have hGconv : BoundaryStrictlyConvex G DG R := by
+    intro z v a hz hzv hv ha
+    rw [hGeq z (by linarith)] at hv ha
+    simp only [koszulForm, hDGeq z (hin z hz.le)] at ha
+    exact hconv z v a hz hzv hv (fun w => by simpa only [koszulForm] using ha w)
+  obtain ⟨γ, γ', γ'', T, hγ, h1, h2, h3, h4⟩ := exists_short_chord_near_tangent hrR hR hGc
+    hGco hGs hGD hGconv hp hpu (by rw [hGeq p (by linarith)]; exact hu) hε
+  have hb : ∀ t ∈ Icc (-T) T, ‖γ t‖ ≤ R := fun t ht => (hγ.in_shell t ht).2
+  refine ⟨γ, γ', γ'', T, ⟨hγ.hτ, hγ.in_shell, hγ.hasDeriv_γ, hγ.hasDeriv_γ', fun t ht w => ?_,
+    fun t ht => ?_⟩, h1, h2, h3, h4⟩
+  · have := hγ.ode t ht w
+    rwa [hGeq _ (by linarith [hb t ht]), koszulForm, hDGeq _ (hin _ (hb t ht))] at this
+  · have := hγ.unit t ht
+    rwa [hGeq _ (by linarith [hb t ht])] at this
+
 /-- **The `ShortChords` corollary**, stated VERBATIM as the body of `ShortChords g₁ Dg₁ r₀ R` of
 `LensBoundaryDetermination3D` (atlas-lean draft #1735), so that `ShortChords g Dg r₀ R` is
 discharged by `shortChords_of_convex …` (definitional unfolding). -/
 theorem shortChords_of_convex {r₀ R : ℝ} (hrR : r₀ < R) (hR : 0 < R)
-    (hg : ContDiff ℝ ∞ g) (hco : PointwiseCoercive g) (hsym : IsSymmForm g)
+    (hg : ContDiff ℝ ∞ g) (hmet : IsMetricOnBall g R)
     (hD : IsDerivField g Dg) (hconv : BoundaryStrictlyConvex g Dg R) :
     ∀ z u : 𝔼, ‖z‖ = R → inner ℝ u z = 0 → g z u u = 1 → ∀ ε : ℝ, 0 < ε →
       ∃ (γ γ' γ'' : ℝ → 𝔼) (T : ℝ), IsUnitShellGeodesic3D g Dg γ γ' γ'' r₀ R T ∧
         ‖γ (-T)‖ = R ∧ ‖γ T‖ = R ∧ ‖γ (-T) - z‖ < ε ∧ ‖γ' (-T) - u‖ < ε ∧ T < ε := by
   intro z u hz huz hu ε hε
-  obtain ⟨γ, γ', γ'', T, hγ, h0, h1, hT, hclose⟩ := exists_short_chord_near_tangent_smooth
-    hrR hR hg hco hsym hD hconv hz (by rw [real_inner_comm]; exact huz) hu hε
+  obtain ⟨γ, γ', γ'', T, hγ, h0, h1, hT, hclose⟩ := exists_short_chord_near_tangent_ball
+    hrR hR (hg.of_le (by simp : (2 : ℕ∞ω) ≤ ∞)) hmet hD hconv hz
+    (by rw [real_inner_comm]; exact huz) hu hε
   have hmem : -T ∈ Icc (-T) T := ⟨le_rfl, by linarith [hγ.hτ]⟩
   exact ⟨γ, γ', γ'', T, hγ, by rw [h0, hz], h1, by rw [h0, sub_self, norm_zero]; exact hε,
     (hclose _ hmem).2, hT⟩
