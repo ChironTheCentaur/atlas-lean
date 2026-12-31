@@ -145,4 +145,103 @@ lemma cut_bound (hF : IsGeodesicFamily g W C S δ T φ P) (hsymm : ∀ x u w, g 
 
 end Cut
 
+section Chord
+
+variable {g : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ} {W : Set E3} {C S : Set (E3 × E3)} {δ T : ℝ}
+  {φ : E3 × E3 → ℝ → E3 × E3} {P : Set (E3 × E3)}
+
+/-- **Components of the weighted ray integral** are sums of scalar ray integrals with the cut
+ray factor: at every time `t ≠ 0` with `F(exp_z(t u)) ≠ 0`, the normalised weight
+`W(z, u)⁻¹ W(exp_z(t u), γ'(t))` is the signed ratio at `t u`, which lies in the cut. -/
+theorem component_eq_sum (hF : IsGeodesicFamily g W C S δ T φ P) {N : ℕ} {Λ : MWeight N}
+    {x₁ z u : E3} {ρW ρ' τ : ℝ} (hu : g z u u = 1) (hτ : τ * ‖u‖ ≤ ρ')
+    (hP : ∀ w ∈ ball (0 : E3) ρ', (z, w) ∈ P)
+    (hd : ContinuousOn (fun w => expMap g φ (z, w)) (ball (0 : E3) ρ'))
+    {F : E3 → Vec N} (hFm : ∀ j, Measurable fun y => F y j) {m : ℝ} (hFb : ∀ y j, |F y j| ≤ m)
+    (hFimg : ∀ y, F y ≠ 0 → y ∈ closedBall x₁ ρW)
+    {Gp Gm : Fin N → Fin N → Set E3}
+    (hGp : ∀ i j w, w ≠ 0 → (z, w) ∈ P → (φ (z, w) 1).1 ∈ closedBall x₁ ρW → w ∈ Gp i j)
+    (hGm : ∀ i j w, w ≠ 0 → (z, w) ∈ P → (φ (z, w) 1).1 ∈ closedBall x₁ ρW → w ∈ Gm i j)
+    {A : Fin N → Fin N → ℝ → ℝ} {BA : ℝ}
+    (hA : ∀ i j t, A i j t = if 0 < t then
+      (Gp i j).indicator (fun w => entry (sRatio g φ Λ z 1 w) i j) (t • u) else
+      (Gm i j).indicator (fun w => entry (sRatio g φ Λ z (-1) w) i j) (t • u))
+    (hAm : ∀ i j, Measurable (A i j)) (hAb : ∀ i j t, |A i j t| ≤ BA) (i : Fin N) :
+    (∫ t in Ioo (-τ) τ, (Λ z u).inverse
+        (Λ (expMap g φ (z, t • u)) (chordVel φ z u t) (F (expMap g φ (z, t • u))))) i =
+      ∑ j, ∫ t in Ioo (-τ) τ, A i j t * F (expMap g φ (z, t • u)) j := by
+  set y : ℝ → E3 := fun t => expMap g φ (z, t • u)
+  have hu0 : u ≠ 0 := by rintro rfl; simp at hu
+  have hmem : ∀ t ∈ Ioo (-τ) τ, t • u ∈ ball (0 : E3) ρ' := fun t ht => by
+    rw [mem_ball_zero_iff, norm_smul, Real.norm_eq_abs]
+    exact (mul_lt_mul_of_pos_right (abs_lt.2 ht) (norm_pos_iff.2 hu0)).trans_le hτ
+  -- the pointwise identity, entry by entry
+  have hpt : ∀ t ∈ Ioo (-τ) τ, t ≠ 0 → ∀ i' j,
+      entry ((Λ z u).inverse ∘L Λ (y t) (chordVel φ z u t)) i' j * F (y t) j =
+        A i' j t * F (y t) j := by
+    intro t ht ht0 i' j
+    by_cases hFy : F (y t) = 0
+    · simp [hFy]
+    congr 1
+    set w := t • u
+    have hw0 : w ≠ 0 := smul_ne_zero ht0 hu0
+    have hPw := hP w (hmem t ht)
+    have hyw : (φ (z, w) 1).1 = y t := hF.flow_one hPw
+    have hcb := hFimg _ hFy
+    rw [← hyw] at hcb
+    have hsg := sign_mul_inv_sqrt (B := g z) hu ht0
+    have hvel : chordVel φ z u t = t⁻¹ • (φ (z, w) 1).2 := by simp [ThinCapAttKernel3D.chordVel, ht0]; rfl
+    have hu' : t⁻¹ • w = u := by simp [w, smul_smul, inv_mul_cancel₀ ht0]
+    rw [hA]
+    split_ifs with htp
+    · simp only [htp, ↓reduceIte] at hsg
+      rw [indicator_of_mem (hGp i' j w hw0 hPw hcb)]
+      simp only [sRatio]
+      rw [hsg, hu', hyw, ← hvel]
+    · simp only [htp, ↓reduceIte] at hsg
+      rw [indicator_of_mem (hGm i' j w hw0 hPw hcb)]
+      simp only [sRatio]
+      rw [hsg, hu', hyw, ← hvel]
+  -- measurability and bounds of the scalar terms
+  have hyc : ContinuousOn y (Ioo (-τ) τ) :=
+    hd.comp (by fun_prop : Continuous fun t : ℝ => t • u).continuousOn hmem
+  have hint : ∀ i' j, IntegrableOn (fun t => A i' j t * F (y t) j) (Ioo (-τ) τ) := by
+    intro i' j
+    have hmeas : AEStronglyMeasurable (fun t => A i' j t * F (y t) j)
+        (volume.restrict (Ioo (-τ) τ)) :=
+      ((hAm i' j).aemeasurable.mul
+        ((hFm j).comp_aemeasurable (hyc.aemeasurable measurableSet_Ioo))).aestronglyMeasurable
+    refine (integrableOn_const (C := BA * m) (s := Ioo (-τ) τ) (μ := volume)
+      measure_Ioo_lt_top.ne).mono' hmeas (Eventually.of_forall fun t => ?_)
+    rw [Real.norm_eq_abs, abs_mul]
+    exact mul_le_mul (hAb _ _ _) (hFb _ _) (abs_nonneg _) ((abs_nonneg _).trans (hAb i' j 0))
+  set Y : ℝ → Vec N := fun t =>
+    ∑ i', (∑ j, A i' j t * F (y t) j) • EuclideanSpace.single i' (1 : ℝ)
+  have hYi : ∀ t i', Y t i' = ∑ j, A i' j t * F (y t) j := fun t i' => by
+    simp [Y, Pi.single_apply]
+  have hXY : ∀ t ∈ Ioo (-τ) τ, t ≠ 0 →
+      (Λ z u).inverse (Λ (y t) (chordVel φ z u t) (F (y t))) = Y t := by
+    intro t ht ht0
+    ext i'
+    rw [hYi, ← ContinuousLinearMap.comp_apply, apply_eq_sum_entry]
+    exact Finset.sum_congr rfl fun j _ => hpt t ht ht0 i' j
+  have hYint : IntegrableOn Y (Ioo (-τ) τ) :=
+    integrable_finsetSum _ fun i' _ =>
+      (integrable_finsetSum _ fun j _ => hint i' j).smul_const _
+  have hcongr : ∫ t in Ioo (-τ) τ, (Λ z u).inverse
+      (Λ (expMap g φ (z, t • u)) (chordVel φ z u t) (F (expMap g φ (z, t • u)))) =
+      ∫ t in Ioo (-τ) τ, Y t := by
+    refine setIntegral_congr_ae measurableSet_Ioo ?_
+    filter_upwards [(countable_singleton (0 : ℝ)).ae_notMem volume] with t ht0 ht
+    exact hXY t ht (by simpa using ht0)
+  rw [hcongr]
+  have hcomp := (EuclideanSpace.proj (𝕜 := ℝ) i).integral_comp_comm hYint
+  have hcomp' : (∫ t in Ioo (-τ) τ, Y t) i = ∫ t in Ioo (-τ) τ, Y t i := by
+    simpa using hcomp.symm
+  rw [hcomp']
+  simp only [hYi]
+  exact integral_finsetSum _ fun j _ => hint i j
+
+end Chord
+
 end MathlibExt.Analysis.Scattering.ThinCapAttA3
