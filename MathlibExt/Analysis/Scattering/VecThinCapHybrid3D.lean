@@ -35,6 +35,15 @@ identity chart and the flat weight `normL` reduces to the launch weight of the f
 estimate, which is not proved here. `chartLaunch` and `pullField` are the identity for the
 identity chart, so a mistake that swaps `e` and `e.symm` in them is not caught by the checks.
 
+## Gaps named by the statement review (BGmob95, 01:14Z)
+
+* `V4` takes chart `AmpBounds` for `chartAmp`; they follow from `V1` composed with
+  `e.symm × e.symm` (about 0.25 session, not yet owned).
+* `V1` gives `IsChordOn` at `r₀`, `V2` needs it at `r_c - δ`: instantiate `V1` at `r₀' = r_c - δ`,
+  which needs a restriction lemma for `ConformalChordFlow`.
+* Inside `V2`: `CapChart.inside` with `‖e p‖ = ρ` makes `De(p)` map `T_p S_{r_c}` onto
+  `T_{e p} S_ρ`, so chart pairs on small caps land in `V1`'s `admPairs`.
+
 ## References
 
 * G. Uhlmann, A. Vasy, *The inverse problem for the local geodesic ray transform*, Invent. Math.
@@ -102,13 +111,16 @@ def projPL (G : Form3D) (z v : E3) : E3 →L[ℝ] E3 :=
   G z v v • ContinuousLinearMap.id ℝ E3 - (2 : ℝ) • ((G z).flip v).smulRight v
 
 /-- The normalized launch weight of the plan, at the chart point `x` and chart direction `w`:
-`metricWeight · P_v ∘ snd ∘ DΦ₂((z, v), exitT z v)⁻¹` with `z = e⁻¹ x`, `v` the global launch. -/
+`metricWeight · P_v ∘ snd ∘ DΦ₂((z, v), exitT z v)⁻¹` with `z = e⁻¹ x`, `v` the global launch,
+cut off to `closedBall x₁ ρ₁`. The cut-off does not change the form on caps inside the ball, and
+makes `normL` bounded (`V4`'s hypothesis), since off the chart's target `e.symm x` is junk. -/
 def normL (G : Form3D) (DΦ₂ : Weight) (c : ChordMaps) (e : OpenPartialHomeomorph E3 E3)
-    (g : Form3D) (χ : ℝ → ℝ) (x₁ : E3) : ℝ → E3 → Dir → (E3 × E3) →L[ℝ] E3 :=
-  fun h x w => metricWeight g χ x₁ 1 h x w •
+    (g : Form3D) (χ : ℝ → ℝ) (x₁ : E3) (ρ₁ : ℝ) : ℝ → E3 → Dir → (E3 × E3) →L[ℝ] E3 :=
+  fun h x w => (closedBall x₁ ρ₁).indicator (fun x => metricWeight g χ x₁ 1 h x w •
     ((projPL G (e.symm x) (chartLaunch e g x w)).comp
       ((ContinuousLinearMap.snd ℝ E3 E3).comp
-        (DΦ₂ (e.symm x, chartLaunch e g x w) (c.exitT (e.symm x) (chartLaunch e g x w))).inverse))
+        (DΦ₂ (e.symm x, chartLaunch e g x w)
+          (c.exitT (e.symm x) (chartLaunch e g x w))).inverse))) x
 
 /-- On small caps, the hybrid form with launch weight `L` is the sum over entries `(i, j)` and
 sheets `b` of the kernel forms with displacement `ψ`, Jacobian `J` and amplitudes `A b i j`, in
@@ -163,7 +175,7 @@ def V2Statement : Prop :=
       ∀ (χ : ℝ → ℝ) (S η : ℝ), SlopeCut χ S → 0 < η → η < ρ / 2 →
         lensCap (e p) 1 ρ η ⊆ ball (e p) ρ₁ →
         HybridKernelForm G (metricDeriv G) DΦ₂ (r_c - δ) R' e g (e p) ρ η χ
-          (normL G DΦ₂ c e g χ (e p)) ψ J (chartAmp G DΦ₂ c e)
+          (normL G DΦ₂ c e g χ (e p) ρ₁) ψ J (chartAmp G DΦ₂ c e)
 
 /-- `V4`: the assembly. From `A1`, `A4` (one call per entry and sheet), the kernel form with
 amplitudes that have `A4`'s bounds with diagonal value `δᵢⱼ`, and #1629's flat vector duality, the
