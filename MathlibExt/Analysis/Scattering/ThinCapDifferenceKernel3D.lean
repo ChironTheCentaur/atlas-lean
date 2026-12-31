@@ -14,7 +14,8 @@ STATUS: PARTIAL. `A4Statement` (`ThinCapDefs3D`) is NOT yet proved here. This he
 pieces are filled in below as they are proved. Done: `P1` (phase identities, `unZ_chart`), `P2`
 (`slope_err`), the scalar Gaussian bound of `P3` (`poly_mul_gauss_le`), the chart distance
 (`norm_chart_sub_sq`, `_le`, `_ge`, `frame_two`), the bracket size (`inv_norm_sq_err`,
-`abs_sheetKer_sub_le`). Not yet done: all of `P4`, `P5`.
+`abs_sheetKer_sub_le`). `P4` so far: `hasFDerivAt_dir`, `norm_dirD_le`,
+`norm_dirD_sub_le`. Not yet done: the rest of `P4`, `P5`.
 
 ## Notation
 
@@ -376,5 +377,126 @@ theorem abs_sheetKer_sub_le {χ : ℝ → ℝ} {x₁ : E3} {d h ε LG CJ a J : �
   calc _ ≤ |(gaussCut χ s' - gaussCut χ s) * iV * J| + |gaussCut χ s * (iV - iW) * J| +
         |gaussCut χ s * iW * (J - a)| := abs_add_three _ _ _
     _ ≤ _ := by linarith
+
+
+/-! ## `P4`: the derivative of the direction map -/
+
+/-- The derivative of `dir`: `‖u‖⁻¹ (id - û ⊗ û)`. -/
+def dirD (u : E3) : E3 →L[ℝ] E3 :=
+  ‖u‖⁻¹ • ContinuousLinearMap.id ℝ E3 - (‖u‖ ^ 3)⁻¹ • (innerSL ℝ u).smulRight u
+
+theorem hasFDerivAt_dir {u : E3} (hu : u ≠ 0) :
+    HasFDerivAt dir (dirD u) u := by
+  have hn : 0 < ‖u‖ := norm_pos_iff.2 hu
+  have h1 : HasFDerivAt (fun w : E3 => ‖w‖ ^ 2) (2 • innerSL ℝ u) u := by
+    simpa using (hasFDerivAt_id u).norm_sq
+  have h2 : HasFDerivAt (fun w : E3 => √(‖w‖ ^ 2))
+      ((1 / (2 * √(‖u‖ ^ 2))) • 2 • innerSL ℝ u) u :=
+    (Real.hasDerivAt_sqrt (by positivity)).comp_hasFDerivAt u h1
+  have h3 := (hasDerivAt_inv (Real.sqrt_pos.2 (by positivity : (0:ℝ) < ‖u‖ ^ 2)).ne').comp_hasFDerivAt
+    u h2
+  have h4 := h3.smul (hasFDerivAt_id u)
+  have e : (fun w : E3 => ‖w‖⁻¹ • w) = fun w => (√(‖w‖ ^ 2))⁻¹ • id w := by
+    funext w; simp [Real.sqrt_sq (norm_nonneg w)]
+  refine HasFDerivAt.congr_fderiv (f := dir) (by unfold dir; rw [e]; exact h4) ?_
+  ext v i
+  simp [dirD, Real.sqrt_sq hn.le]
+  field_simp
+  ring
+
+theorem norm_smulRight_inner_le (a b : E3) : ‖(innerSL ℝ a).smulRight b‖ ≤ ‖a‖ * ‖b‖ := by
+  rw [ContinuousLinearMap.norm_smulRight_apply]
+  exact mul_le_mul_of_nonneg_right (innerSL_apply_norm ℝ a).le (norm_nonneg _)
+
+theorem norm_dirD_le (u : E3) : ‖dirD u‖ ≤ 2 * ‖u‖⁻¹ := by
+  rcases eq_or_ne u 0 with rfl | hu
+  · have : dirD 0 = 0 := by ext v i; simp [dirD]
+    rw [this]; simp
+  have hn : 0 < ‖u‖ := norm_pos_iff.2 hu
+  refine (norm_sub_le _ _).trans ?_
+  rw [norm_smul, norm_smul, norm_inv, norm_inv, norm_norm, norm_pow, norm_norm]
+  have h1 : ‖ContinuousLinearMap.id ℝ E3‖ ≤ 1 := ContinuousLinearMap.norm_id_le
+  have h2 := norm_smulRight_inner_le u u
+  have e : (‖u‖ ^ 3)⁻¹ * (‖u‖ * ‖u‖) = ‖u‖⁻¹ := by field_simp
+  calc ‖u‖⁻¹ * ‖ContinuousLinearMap.id ℝ E3‖ + (‖u‖ ^ 3)⁻¹ * ‖(innerSL ℝ u).smulRight u‖
+      ≤ ‖u‖⁻¹ * 1 + (‖u‖ ^ 3)⁻¹ * (‖u‖ * ‖u‖) := by gcongr
+    _ = 2 * ‖u‖⁻¹ := by rw [e]; ring
+
+theorem smulRight_inner_sub (u w : E3) :
+    (innerSL ℝ u).smulRight u - (innerSL ℝ w).smulRight w =
+      (innerSL ℝ (u - w)).smulRight u + (innerSL ℝ w).smulRight (u - w) := by
+  ext v i
+  simp; ring
+
+theorem real_inv_sub_le {a b δ : ℝ} (hb : 0 < b) (ha : b / 2 ≤ a) (hd : |a - b| ≤ δ) :
+    |a⁻¹ - b⁻¹| ≤ 2 * δ * (b ^ 2)⁻¹ := by
+  have ha0 : 0 < a := by linarith
+  have e : a⁻¹ - b⁻¹ = (b - a) / (a * b) := by field_simp
+  rw [e, abs_div, abs_of_pos (by positivity : 0 < a * b), div_le_iff₀ (by positivity), abs_sub_comm]
+  have : 2 * δ * (b ^ 2)⁻¹ * (a * b) = δ * (2 * a / b) := by field_simp
+  rw [this]
+  have h2 : 1 ≤ 2 * a / b := by rw [le_div_iff₀ hb]; linarith
+  nlinarith [abs_nonneg (a - b)]
+
+theorem real_inv_cube_sub_le {a b δ : ℝ} (hb : 0 < b) (ha : b / 2 ≤ a) (ha' : a ≤ 3 / 2 * b)
+    (hd : |a - b| ≤ δ) : |(a ^ 3)⁻¹ - (b ^ 3)⁻¹| * a ^ 2 ≤ 10 * δ * (b ^ 2)⁻¹ := by
+  have ha0 : 0 < a := by linarith
+  have e : |(a ^ 3)⁻¹ - (b ^ 3)⁻¹| * a ^ 2 = |b - a| * (a ^ 2 + a * b + b ^ 2) / (a * b ^ 3) := by
+    have : (a ^ 3)⁻¹ - (b ^ 3)⁻¹ = (b - a) * (a ^ 2 + a * b + b ^ 2) / (a ^ 3 * b ^ 3) := by
+      field_simp; ring
+    rw [this, abs_div, abs_mul, abs_of_pos (by positivity : 0 < a ^ 2 + a * b + b ^ 2),
+      abs_of_pos (by positivity : 0 < a ^ 3 * b ^ 3)]
+    field_simp
+  rw [e, div_le_iff₀ (by positivity), abs_sub_comm]
+  have hq : a ^ 2 + a * b + b ^ 2 ≤ 5 * (a * b) := by nlinarith
+  have : 10 * δ * (b ^ 2)⁻¹ * (a * b ^ 3) = δ * (10 * (a * b)) := by field_simp
+  rw [this]
+  have hδ : 0 ≤ δ := (abs_nonneg _).trans hd
+  calc |a - b| * (a ^ 2 + a * b + b ^ 2) ≤ δ * (5 * (a * b)) :=
+        mul_le_mul hd hq (by positivity) hδ
+    _ ≤ δ * (10 * (a * b)) := by gcongr; nlinarith [mul_pos ha0 hb]
+
+theorem norm_dirD_sub_le {u w : E3} (hw : w ≠ 0) (huw : ‖u - w‖ ≤ ‖w‖ / 2) :
+    ‖dirD u - dirD w‖ ≤ 16 * ‖u - w‖ * (‖w‖ ^ 2)⁻¹ := by
+  have hb : 0 < ‖w‖ := norm_pos_iff.2 hw
+  have ha : ‖w‖ / 2 ≤ ‖u‖ := by have := norm_le_insert' w u; rw [norm_sub_rev] at huw; linarith
+  have ha' : ‖u‖ ≤ 3 / 2 * ‖w‖ := by have := norm_le_insert' u w; linarith
+  have ha0 : 0 < ‖u‖ := by linarith
+  have hd : |‖u‖ - ‖w‖| ≤ ‖u - w‖ := abs_norm_sub_norm_le u w
+  have e : dirD u - dirD w = (‖u‖⁻¹ - ‖w‖⁻¹) • ContinuousLinearMap.id ℝ E3 -
+      ((‖u‖ ^ 3)⁻¹ - (‖w‖ ^ 3)⁻¹) • (innerSL ℝ u).smulRight u -
+      (‖w‖ ^ 3)⁻¹ • ((innerSL ℝ (u - w)).smulRight u + (innerSL ℝ w).smulRight (u - w)) := by
+    rw [← smulRight_inner_sub]; simp only [dirD]; module
+  rw [e]
+  have h1 := real_inv_sub_le hb ha hd
+  have h2 := real_inv_cube_sub_le hb ha ha' hd
+  have hT := norm_smulRight_inner_le u u
+  have hT1 := norm_smulRight_inner_le (u - w) u
+  have hT2 := norm_smulRight_inner_le w (u - w)
+  have hid : ‖ContinuousLinearMap.id ℝ E3‖ ≤ 1 := ContinuousLinearMap.norm_id_le
+  set δ := ‖u - w‖
+  have hδ : 0 ≤ δ := norm_nonneg _
+  have t1 : ‖(‖u‖⁻¹ - ‖w‖⁻¹) • ContinuousLinearMap.id ℝ E3‖ ≤ 2 * δ * (‖w‖ ^ 2)⁻¹ := by
+    rw [norm_smul, Real.norm_eq_abs]
+    calc _ ≤ (2 * δ * (‖w‖ ^ 2)⁻¹) * 1 := mul_le_mul h1 hid (norm_nonneg _) (by positivity)
+      _ = _ := mul_one _
+  have t2 : ‖((‖u‖ ^ 3)⁻¹ - (‖w‖ ^ 3)⁻¹) • (innerSL ℝ u).smulRight u‖ ≤ 10 * δ * (‖w‖ ^ 2)⁻¹ := by
+    rw [norm_smul, Real.norm_eq_abs]
+    calc _ ≤ |(‖u‖ ^ 3)⁻¹ - (‖w‖ ^ 3)⁻¹| * (‖u‖ * ‖u‖) :=
+          mul_le_mul_of_nonneg_left hT (abs_nonneg _)
+      _ = |(‖u‖ ^ 3)⁻¹ - (‖w‖ ^ 3)⁻¹| * ‖u‖ ^ 2 := by ring
+      _ ≤ _ := h2
+  have t3 : ‖(‖w‖ ^ 3)⁻¹ • ((innerSL ℝ (u - w)).smulRight u + (innerSL ℝ w).smulRight (u - w))‖ ≤
+      4 * δ * (‖w‖ ^ 2)⁻¹ := by
+    rw [norm_smul, norm_inv, norm_pow, norm_norm]
+    have hs := (norm_add_le _ _).trans (add_le_add hT1 hT2)
+    calc _ ≤ (‖w‖ ^ 3)⁻¹ * (δ * ‖u‖ + ‖w‖ * δ) := mul_le_mul_of_nonneg_left hs (by positivity)
+      _ ≤ (‖w‖ ^ 3)⁻¹ * (δ * (3 / 2 * ‖w‖) + ‖w‖ * δ) := by gcongr
+      _ = 5 / 2 * δ * (‖w‖ ^ 2)⁻¹ := by field_simp; ring
+      _ ≤ 4 * δ * (‖w‖ ^ 2)⁻¹ := by gcongr; norm_num
+  have hsub : ∀ P Q R : E3 →L[ℝ] E3, ‖P - Q - R‖ ≤ ‖P‖ + ‖Q‖ + ‖R‖ := fun P Q R =>
+    (norm_sub_le _ _).trans (by linarith [norm_sub_le P Q])
+  refine (hsub _ _ _).trans ?_
+  linarith
 
 end MathlibExt.Analysis.Scattering.ThinCapDifferenceKernel3D
