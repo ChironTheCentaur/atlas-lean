@@ -17,8 +17,8 @@ segment geometry (2c). Not yet done: `CollarGeom` and `collar_poincare` itself (
 * `cone_l2_two`: the `L²` contracting FTC of `ScatConeFTC3D` with segments that start in a set
   `S₁` and land in a set `S₂`.
 * `collar_assembly`: finitely many directions, a selection with `‖V‖² ≤ C_lin Σ_k 1_{A_k} |W_k|²`,
-  `|W_k| ≤ ‖V‖`, `|H_k|² ≤ 2 G² + 2 C_acc² ‖V‖²` and `V = 0` on `S₂ \ A`. If
-  `C_lin N (a + 2 b C_acc²) ≤ 1/2`, then `∫_A ‖V‖² ≤ 4 C_lin N b ∫_{S₂} G²`.
+  `|W_k|² ≤ C_w ‖V‖²`, `|H_k|² ≤ 2 G² + 2 C_acc² ‖V‖²` and `V = 0` on `S₂ \ A`. If
+  `C_lin N (a C_w + 2 b C_acc²) ≤ 1/2`, then `∫_A ‖V‖² ≤ 4 C_lin N b ∫_{S₂} G²`.
 * `hasDerivAt_comp_along` (review point B1): along a curve with `c' = X_d(c)`,
   `d/ds ⟨v, d⟩ = (dsF v)(d, d) + F γ_x ⟨v, d⟩ + Σ d_i d_j Γs_{kij} v_k`, with
   `γ_x = V_d x / x²` (`gammaX`). So the weight is `b = F γ_x`, and the connection term is a source.
@@ -138,10 +138,10 @@ theorem collar_assembly {ι : Type*} [Fintype ι] {A S₂ : Set X} (hA : Measura
     (hk : ∀ k, ∫⁻ p in Ak k, ‖W k p‖ₑ ^ 2 ∂μ ≤
       a * ∫⁻ p in S₂, ‖W k p‖ₑ ^ 2 ∂μ + b * ∫⁻ p in S₂, ‖H k p‖ₑ ^ 2 ∂μ)
     (hsel : ∀ p ∈ A, ‖V p‖ₑ ^ 2 ≤ Clin * ∑ k, (Ak k).indicator (fun p => ‖W k p‖ₑ ^ 2) p)
-    (hWV : ∀ k, ∀ p ∈ S₂, ‖W k p‖ₑ ≤ ‖V p‖ₑ)
+    {Cw : ℝ≥0∞} (hWV : ∀ k, ∀ p ∈ S₂, ‖W k p‖ₑ ^ 2 ≤ Cw * ‖V p‖ₑ ^ 2)
     (hHG : ∀ k, ∀ p ∈ S₂, ‖H k p‖ₑ ^ 2 ≤ 2 * G p ^ 2 + 2 * Cacc ^ 2 * ‖V p‖ₑ ^ 2)
     (hV0 : ∀ p ∈ S₂ \ A, V p = 0)
-    (hsmall : Clin * Fintype.card ι * (a + 2 * b * Cacc ^ 2) ≤ 2⁻¹)
+    (hsmall : Clin * Fintype.card ι * (a * Cw + 2 * b * Cacc ^ 2) ≤ 2⁻¹)
     (hfin : ∫⁻ p in A, ‖V p‖ₑ ^ 2 ∂μ ≠ ∞) :
     ∫⁻ p in A, ‖V p‖ₑ ^ 2 ∂μ ≤ 2 * (Clin * Fintype.card ι * (2 * b) * ∫⁻ p in S₂, G p ^ 2 ∂μ) := by
   set Q := ∫⁻ p in A, ‖V p‖ₑ ^ 2 ∂μ
@@ -152,9 +152,9 @@ theorem collar_assembly {ι : Type*} [Fintype ι] {A S₂ : Set X} (hA : Measura
     rw [setLIntegral_congr_fun (hS₂.diff hA) (g := fun _ => 0) fun p hp => by simp [hV0 p hp]]
     simp only [lintegral_const, zero_mul, add_zero]
     rfl
-  have hWk : ∀ k, ∫⁻ p in S₂, ‖W k p‖ₑ ^ 2 ∂μ ≤ Q := fun k => by
-    rw [← hQ]
-    exact setLIntegral_mono' hS₂ fun p hp => by gcongr; exact hWV k p hp
+  have hWk : ∀ k, ∫⁻ p in S₂, ‖W k p‖ₑ ^ 2 ∂μ ≤ Cw * Q := fun k => by
+    rw [← hQ, ← lintegral_const_mul _ (hV.pow_const 2)]
+    exact setLIntegral_mono' hS₂ fun p hp => hWV k p hp
   have hHk : ∀ k, ∫⁻ p in S₂, ‖H k p‖ₑ ^ 2 ∂μ ≤ 2 * Γ + 2 * Cacc ^ 2 * Q := fun k => by
     calc ∫⁻ p in S₂, ‖H k p‖ₑ ^ 2 ∂μ ≤ ∫⁻ p in S₂, (2 * G p ^ 2 + 2 * Cacc ^ 2 * ‖V p‖ₑ ^ 2) ∂μ :=
           setLIntegral_mono' hS₂ (hHG k)
@@ -173,13 +173,13 @@ theorem collar_assembly {ι : Type*} [Fintype ι] {A S₂ : Set X} (hA : Measura
             ((hW k).eNorm.pow_const 2).indicator (hAk k)]
           congr 1
           exact Finset.sum_congr rfl fun k _ => lintegral_indicator (hAk k) _
-  have hmain : Q ≤ Clin * Fintype.card ι * (a + 2 * b * Cacc ^ 2) * Q +
+  have hmain : Q ≤ Clin * Fintype.card ι * (a * Cw + 2 * b * Cacc ^ 2) * Q +
       Clin * Fintype.card ι * (2 * b) * Γ := by
     calc Q ≤ Clin * ∑ k, ∫⁻ p in Ak k, ‖W k p‖ₑ ^ 2 ∂μ := hsum
-      _ ≤ Clin * ∑ _k : ι, (a * Q + b * (2 * Γ + 2 * Cacc ^ 2 * Q)) := by
+      _ ≤ Clin * ∑ _k : ι, (a * (Cw * Q) + b * (2 * Γ + 2 * Cacc ^ 2 * Q)) := by
           gcongr with k
           exact (hk k).trans (by gcongr; exacts [hWk k, hHk k])
-      _ = Clin * Fintype.card ι * (a + 2 * b * Cacc ^ 2) * Q +
+      _ = Clin * Fintype.card ι * (a * Cw + 2 * b * Cacc ^ 2) * Q +
           Clin * Fintype.card ι * (2 * b) * Γ := by
           rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]; ring
   exact absorb hfin hsmall hmain
@@ -487,5 +487,57 @@ theorem continuousOn_gammaX (d : Fin 3 → ℝ) : ContinuousOn (gammaX ch d) ch.
   exact pow_ne_zero _ (ch.x_pos z hz).ne'
 
 end Cont
+
+/-! ## 2d: measurability and continuity of the pieces -/
+
+section Meas
+
+open MathlibExt.Analysis.Scattering.ScatTensorDefs3D
+
+theorem continuous_unsym (i j : Fin 3) : Continuous fun u : Sym6 => unsym u i j := by
+  have hk : ∀ k : Fin 6, Continuous fun u : Sym6 => u k := fun k => PiLp.continuous_apply 2 _ k
+  fin_cases i <;> fin_cases j <;> simp only [unsym] <;> simp <;>
+    first | exact hk _ | exact (hk _).div_const _
+
+theorem continuous_contr (d : Fin 3 → ℝ) : Continuous fun u : Sym6 => contr u d := by
+  unfold contr
+  exact continuous_finsetSum _ fun i _ => continuous_finsetSum _ fun j _ =>
+    continuous_const.mul (continuous_unsym i j)
+
+variable (ch : ScatChart)
+
+theorem measurable_frameD {F : ℝ} {v : E3 → Vec3C} (i j : Fin 3) :
+    Measurable fun z => ch.frameD (fun z => ((rexp (F / ch.x z) : ℝ) : ℂ) • v z) z i j := by
+  simp only [ScatChart.frameD]
+  have hf := measurable_fderiv ℝ (fun z => (((rexp (F / ch.x z) : ℝ) : ℂ) • v z) j)
+  have hfr : Measurable fun z => ch.frame z i := (ch.contDiff_frame i).continuous.measurable
+  exact (isBoundedBilinearMap_apply (𝕜 := ℝ) (E := E3) (F := ℂ)).continuous.measurable.comp
+    (hf.prodMk hfr)
+
+theorem measurable_dsF (hx : Measurable ch.x) (F : ℝ) {v : E3 → Vec3C} (hv : Continuous v) :
+    Measurable (ch.dsF F v) := by
+  have hΓ : ∀ k i j, Measurable fun z => ch.Γs z k i j := fun k i j =>
+    (((ch.contDiff_Γ k i j).continuous.add (ch.contDiff_Γ k j i).continuous).div_const
+      2).measurable
+  have hdsym : ∀ i j, Measurable fun z =>
+      ch.dsym (fun z => ((rexp (F / ch.x z) : ℝ) : ℂ) • v z) z i j := fun i j => by
+    simp only [ScatChart.dsym]
+    refine (((measurable_frameD ch i j).add
+      (measurable_frameD ch j i)).div_const 2).sub
+      (Finset.measurable_sum _ fun k _ => ?_)
+    refine (Complex.measurable_ofReal.comp (hΓ k i j)).mul ?_
+    have : Measurable fun z => ((rexp (F / ch.x z) : ℝ) : ℂ) • v z :=
+      (Complex.measurable_ofReal.comp (Real.measurable_exp.comp (measurable_const.div hx))).smul
+        hv.measurable
+    exact (PiLp.continuous_apply 2 _ k).measurable.comp this
+  have hT : Measurable fun z =>
+      toSym6 (ch.dsym (fun z => ((rexp (F / ch.x z) : ℝ) : ℂ) • v z) z) := by
+    unfold toSym6
+    exact (PiLp.continuous_toLp 2 _).measurable.comp (Measurable.of_eval fun k =>
+      measurable_const.mul (hdsym _ _))
+  exact (Complex.measurable_ofReal.comp (Real.measurable_exp.comp
+    (measurable_const.div hx))).smul hT
+
+end Meas
 
 end MathlibExt.Analysis.Scattering.ScatCollarPoincare3D
