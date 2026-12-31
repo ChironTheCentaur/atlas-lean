@@ -157,9 +157,10 @@ structure ChartClass where
   lt_pos : 0 < lt
   lw_pos : 0 < lw
   lℓ_pos : 0 < lℓ
-  /-- F10 / lateral cover (REVIEW_1715; exact form to come with the `LateralCover` lemma of
-  "Prove uniform chart constants"): `λ₂ ≥ λt + λw + 2`. -/
-  lateral_room : lt + lw + 2 ≤ l₂
+  /-- F10 / lateral cover, strict: `λ₂ > λt + λw + 2`. This is the leading-order reading of the
+  `LateralCover` condition `√2 tan φ_c < Y_c` of "Prove uniform chart constants" (four half-planes;
+  `√2` is sharp there). Placeholder until the shared chart class lands. -/
+  lateral_room : lt + lw + 2 < l₂
   m₁_pos : 0 < m₁
   m₂_pos : 0 < m₂
   m₃_pos : 0 < m₃
