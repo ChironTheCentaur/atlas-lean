@@ -97,6 +97,18 @@ example : ∃ C, 0 ≤ C ∧ ∀ s ∈ Ioc 0 (sC 1 1 1 1 / 2), ∀ P' ∈ Kflat,
     launchRescaled_id Kflat_compact s₀_lt (subset_univ _) Kflat_compact Kflat_convex Kflat_box
     (fun _ hz => hz.2) (fun _ hz => hz.2)
 
+/-- Non-vacuity of `curve_bridge_pts` (points given directly). -/
+example : ∃ C, 0 ≤ C ∧ ∀ s ∈ Ioc 0 (sC 1 1 1 1 / 2), ∀ (p pf : ℝ → Coord ℝ) (u : ℝ),
+    p u ∈ Kflat → pf u ∈ Kflat → DifferentiableAt ℝ p u → DifferentiableAt ℝ pf u →
+    ‖(exitTime αflat (s ^ 2) (scaleS s (p u)) - 0) -
+        (exitTime αflat (s ^ 2) (scaleS s (pf u)) - 0)‖ ≤
+      C * s * ‖p u - pf u‖ ∧
+    ‖fderiv ℝ (fun u' => (exitTime αflat (s ^ 2) (scaleS s (p u')) - 0) -
+        (exitTime αflat (s ^ 2) (scaleS s (pf u')) - 0)) u‖ ≤
+      C * s * (‖p u - pf u‖ * ‖fderiv ℝ p u‖ + ‖fderiv ℝ p u - fderiv ℝ pf u‖) :=
+  curve_bridge_pts (W := fun _ t => t) exitTimeHyp_flat zero_le_one contDiff_snd 0 (fun _ => rfl)
+    Kflat_compact Kflat_convex Kflat_box s₀_lt
+
 /-- Non-vacuity of the `x_c` bound: `c ≤ δ / 2`. -/
 example (w : List (EdgeOp ℝ)) :
     ∃ δ₁ > 0, ∃ C, ∀ δ ∈ Ioc 0 δ₁, ∀ c ∈ Icc 0 ((1 / 2) * δ), ∀ p,
@@ -146,6 +158,11 @@ axioms: [propext, Classical.choice, Quot.sound] -/
 [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms launch_bridge
+
+/-- info: 'MathlibExt.Analysis.Scattering.SUVLaunchPullback3D.curve_bridge_pts' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms curve_bridge_pts
 
 /-- info: 'MathlibExt.Analysis.Scattering.SUVLaunchPullback3D.curve_weight_edgeC_bound_sqrt'
 depends on axioms: [propext, Classical.choice, Quot.sound] -/

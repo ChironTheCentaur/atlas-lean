@@ -649,4 +649,115 @@ theorem curve_weight_edgeC_bound_sqrt [CompleteSpace Q] (h : ExitTimeHyp α Uq r
 
 end xc
 
+/-! ## The bridge with the compared points given directly
+
+On W3b's sheets the true and frozen curve data are functions of the box variable `Δ` (indexed by
+the own point and the box size, not by `s = √δ`), so the comparison is stated for arbitrary
+differentiable maps `p, pf` into the rescaled curve box. -/
+
+section pts
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+
+/-- **Slice bridge.** For a jointly `C^∞` family vanishing at `s = 0` and a compact convex `Kc`:
+`‖G(s, p u) - G(s, pf u)‖ ≤ C s ‖p u - pf u‖` and the derivative of `u ↦ G(s, p u) - G(s, pf u)`
+is `≤ C s (‖p u - pf u‖ ‖Dp u‖ + ‖Dp u - Dpf u‖)`, for all differentiable `p, pf` with values in
+`Kc` at `u`. -/
+theorem slice_bridge {O : Set (ℝ × E)} {G : ℝ × E → F} (hO : IsOpen O)
+    (hG : ContDiffOn ℝ ∞ G O) (hG0 : ∀ P, ((0 : ℝ), P) ∈ O → G (0, P) = 0) {Kc : Set E}
+    (hKc : IsCompact Kc) (hKcv : Convex ℝ Kc) {s₀ : ℝ} (hsub : Icc 0 s₀ ×ˢ Kc ⊆ O) :
+    ∃ C, 0 ≤ C ∧ ∀ s ∈ Icc 0 s₀, ∀ (p pf : E' → E) (u : E'), p u ∈ Kc → pf u ∈ Kc →
+      DifferentiableAt ℝ p u → DifferentiableAt ℝ pf u →
+      ‖G (s, p u) - G (s, pf u)‖ ≤ C * s * ‖p u - pf u‖ ∧
+      ‖fderiv ℝ (fun u' => G (s, p u') - G (s, pf u')) u‖ ≤
+        C * s * (‖p u - pf u‖ * ‖fderiv ℝ p u‖ + ‖fderiv ℝ p u - fderiv ℝ pf u‖) := by
+  obtain ⟨C, hC, b⟩ := slice_bounds hO hG hG0 hKc hsub
+  refine ⟨C, hC, fun s hs p pf u hp hpf hdp hdpf => ?_⟩
+  set f : E → F := fun P => G (s, P)
+  have hfd : ∀ P ∈ Kc, DifferentiableAt ℝ f P := fun P hP =>
+    differentiableAt_slice hO hG (hsub ⟨hs, hP⟩)
+  have hfb : ∀ P ∈ Kc, ‖fderiv ℝ f P‖ ≤ C * s := fun P hP => (b s hs P hP).2.1
+  have hgd : ∀ P ∈ Kc, DifferentiableAt ℝ (fun P => fderiv ℝ f P) P := fun P hP =>
+    (differentiableAt_slice hO (contDiffOn_pD hO hG) (hsub ⟨hs, hP⟩)).congr_of_eventuallyEq
+      (fderiv_slice_eventuallyEq hO hG (hsub ⟨hs, hP⟩))
+  have hgb : ∀ P ∈ Kc, ‖fderiv ℝ (fun P => fderiv ℝ f P) P‖ ≤ C * s := fun P hP =>
+    (b s hs P hP).2.2
+  have hD1 : ‖f (p u) - f (pf u)‖ ≤ C * s * ‖p u - pf u‖ :=
+    hKcv.norm_image_sub_le_of_norm_fderiv_le hfd hfb hpf hp
+  have hD2 : ‖fderiv ℝ f (p u) - fderiv ℝ f (pf u)‖ ≤ C * s * ‖p u - pf u‖ :=
+    hKcv.norm_image_sub_le_of_norm_fderiv_le hgd hgb hpf hp
+  refine ⟨hD1, ?_⟩
+  have hc1 : HasFDerivAt (fun u' => f (p u')) ((fderiv ℝ f (p u)).comp (fderiv ℝ p u)) u := by
+    have := (hfd _ hp).hasFDerivAt.comp u hdp.hasFDerivAt
+    exact this
+  have hc2 : HasFDerivAt (fun u' => f (pf u')) ((fderiv ℝ f (pf u)).comp (fderiv ℝ pf u)) u := by
+    have := (hfd _ hpf).hasFDerivAt.comp u hdpf.hasFDerivAt
+    exact this
+  have hd : HasFDerivAt (fun u' => f (p u') - f (pf u'))
+      ((fderiv ℝ f (p u)).comp (fderiv ℝ p u) - (fderiv ℝ f (pf u)).comp (fderiv ℝ pf u)) u :=
+    hc1.sub hc2
+  change ‖fderiv ℝ (fun u' => f (p u') - f (pf u')) u‖ ≤ _
+  rw [hd.fderiv]
+  have hsplit : (fderiv ℝ f (p u)).comp (fderiv ℝ p u) - (fderiv ℝ f (pf u)).comp (fderiv ℝ pf u)
+      = (fderiv ℝ f (p u) - fderiv ℝ f (pf u)).comp (fderiv ℝ p u) +
+        (fderiv ℝ f (pf u)).comp (fderiv ℝ p u - fderiv ℝ pf u) := by
+    ext v; simp
+  rw [hsplit]
+  have hB := hfb _ hpf
+  calc ‖(fderiv ℝ f (p u) - fderiv ℝ f (pf u)).comp (fderiv ℝ p u) +
+        (fderiv ℝ f (pf u)).comp (fderiv ℝ p u - fderiv ℝ pf u)‖
+      ≤ ‖fderiv ℝ f (p u) - fderiv ℝ f (pf u)‖ * ‖fderiv ℝ p u‖ +
+          ‖fderiv ℝ f (pf u)‖ * ‖fderiv ℝ p u - fderiv ℝ pf u‖ :=
+        (norm_add_le _ _).trans (add_le_add (ContinuousLinearMap.opNorm_comp_le _ _)
+          (ContinuousLinearMap.opNorm_comp_le _ _))
+    _ ≤ C * s * ‖p u - pf u‖ * ‖fderiv ℝ p u‖ + C * s * ‖fderiv ℝ p u - fderiv ℝ pf u‖ :=
+        add_le_add (mul_le_mul_of_nonneg_right hD2 (norm_nonneg _))
+          (mul_le_mul_of_nonneg_right hB (norm_nonneg _))
+    _ = C * s * (‖p u - pf u‖ * ‖fderiv ℝ p u‖ + ‖fderiv ℝ p u - fderiv ℝ pf u‖) := by ring
+
+/-- **Weight bridge with the compared points given directly** (W3b's sheets). For `δ = s²`,
+`s ∈ (0, s₀]`, rescaled curve points `p u, pf u` in a compact convex `Kc ⊆ curveBox`:
+the curve weights `a_δ` at `scaleS s (p u)` and `scaleS s (pf u)` differ by `≤ C s ‖p u - pf u‖`,
+and the derivative in `u` of the difference is `≤ C s (‖p - pf‖ ‖Dp‖ + ‖Dp - Dpf‖)`. -/
+theorem curve_bridge_pts [CompleteSpace Q] (h : ExitTimeHyp α Uq r₀ t₁ κ) (hΛ : 0 ≤ Λ₀)
+    (hW : ContDiff ℝ ∞ (fun z : Coord Q × ℝ => W z.1 z.2)) (w₀ : F) (hW0 : ∀ p, W p 0 = w₀)
+    {Kc : Set (Coord Q)} (hKc : IsCompact Kc) (hKcv : Convex ℝ Kc)
+    (hKcB : Kc ⊆ curveBox Uq Λ₀) {s₀ : ℝ} (hs₀ : s₀ < sC r₀ t₁ κ Λ₀) :
+    ∃ C, 0 ≤ C ∧ ∀ s ∈ Ioc 0 s₀, ∀ (p pf : E' → Coord Q) (u : E'), p u ∈ Kc → pf u ∈ Kc →
+      DifferentiableAt ℝ p u → DifferentiableAt ℝ pf u →
+      ‖(W (scaleS s (p u)) (exitTime α (s ^ 2) (scaleS s (p u))) - w₀) -
+          (W (scaleS s (pf u)) (exitTime α (s ^ 2) (scaleS s (pf u))) - w₀)‖ ≤
+        C * s * ‖p u - pf u‖ ∧
+      ‖fderiv ℝ (fun u' => (W (scaleS s (p u')) (exitTime α (s ^ 2) (scaleS s (p u'))) - w₀) -
+          (W (scaleS s (pf u')) (exitTime α (s ^ 2) (scaleS s (pf u'))) - w₀)) u‖ ≤
+        C * s * (‖p u - pf u‖ * ‖fderiv ℝ p u‖ + ‖fderiv ℝ p u - fderiv ℝ pf u‖) := by
+  have hm := sC_pos h hΛ
+  have hsubC : Icc 0 s₀ ×ˢ Kc ⊆ curveDom Uq r₀ t₁ κ Λ₀ := fun z hz =>
+    ⟨⟨by linarith [hz.1.1], by linarith [hz.1.2]⟩, hKcB hz.2⟩
+  obtain ⟨C, hC, b⟩ := slice_bridge (E := Coord Q) (F := F) (E' := E')
+    (isOpen_curveDom (Λ₀ := Λ₀) h) (contDiffOn_curveG h hΛ hW w₀) (fun P _ => curveG_zero hW0 P)
+    hKc hKcv hsubC
+  refine ⟨C, hC, fun s hs p pf u hp hpf hdp hdpf => ?_⟩
+  have hsC : s ∈ Ioo 0 (sC r₀ t₁ κ Λ₀) := ⟨hs.1, by linarith [hs.2]⟩
+  have hbox : IsOpen (curveBox Uq Λ₀) := by
+    have h1 : IsOpen {P : Coord Q | |P.1| < 1} := isOpen_lt (by fun_prop) continuous_const
+    have h2 : IsOpen {P : Coord Q | P.2.1 ∈ Uq} := h.isOpen.preimage (by fun_prop)
+    have h3 : IsOpen {P : Coord Q | |P.2.2| < Λ₀ + 1} := isOpen_lt (by fun_prop) continuous_const
+    exact h1.inter (h2.inter h3)
+  have e1 : ∀ᶠ u' in 𝓝 u, p u' ∈ curveBox Uq Λ₀ :=
+    hdp.continuousAt.preimage_mem_nhds (hbox.mem_nhds (hKcB hp))
+  have e2 : ∀ᶠ u' in 𝓝 u, pf u' ∈ curveBox Uq Λ₀ :=
+    hdpf.continuousAt.preimage_mem_nhds (hbox.mem_nhds (hKcB hpf))
+  have he : (fun u' => (W (scaleS s (p u')) (exitTime α (s ^ 2) (scaleS s (p u'))) - w₀) -
+      (W (scaleS s (pf u')) (exitTime α (s ^ 2) (scaleS s (pf u'))) - w₀)) =ᶠ[𝓝 u]
+      fun u' => curveG α κ Λ₀ W w₀ (s, p u') - curveG α κ Λ₀ W w₀ (s, pf u') := by
+    filter_upwards [e1, e2] with u' h1 h2
+    rw [curveWeight_eq_curveG h hΛ w₀ hsC h1, curveWeight_eq_curveG h hΛ w₀ hsC h2]
+  obtain ⟨b1, b2⟩ := b s (Ioc_subset_Icc_self hs) p pf u hp hpf hdp hdpf
+  refine ⟨?_, ?_⟩
+  · rw [he.eq_of_nhds]; exact b1
+  · rw [he.fderiv_eq]; exact b2
+
+end pts
+
 end MathlibExt.Analysis.Scattering.SUVLaunchPullback3D
