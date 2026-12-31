@@ -12,31 +12,35 @@ public import MathlibExt.Analysis.Scattering.MetricDerivLipschitz3D
 /-!
 # Transfer and cover for the thin-cap route (`BR-13`, piece `A7`)
 
-PARTIAL. Proved so far:
-
 * `a7_measurable : A7MeasurableStatement`: the step of `lensCapInjectivity_of_coercivity` (#1541)
   for a bounded measurable `F` supported in the cap: coercivity plus vanishing cone-chord integrals
   give `F = 0` a.e. on `{capDepth > 0}`.
+* `a7 (h5 : A5ChartStatement) (h5g : A5GeodesicStatement) (h6 : A6Statement) : A7Statement`:
+  injectivity of the shell X-ray transform on continuous functions, for a `C³` metric with the
+  collar bounds and convex spheres, FROM the chart (`A5`) and the thin-cap coercivity (`A6`),
+  which enter as hypotheses.
 
-Not yet done: `a7`. Plan (notes kept here, on the branch):
+Route.
 
-1. Extend the collar bounds of `G` a little past `S_R`: from `SmoothMetric G` and the convexity
-   condition, some `R' > R` with `CollarMetricBounds G _ r₀ R'` and `3/(2c₀') M' R' < 1`
-   (radial projection plus `DerivLipschitz`, `MetricDerivLipschitz3D`). Then near `p ∈ S_R` the
-   pulled-back chords are still shell geodesics, convex in `|·|²`, and unique.
-2. At `p ∈ S_r`: chart `e`, metric `g` from `A5ChartStatement`; `d = 1`; `η₀` from `A6Statement`;
-   `η` small so that the cap lies in `O = target ∩ e⁻¹'(ball p ε)`, `ball p ε ⊆ {r₀ < |·| < R'}`.
-3. `F = 1_cap · 1_{|e⁻¹ y| < r} · f ∘ e⁻¹` (strict cut-off; `f` is never read outside the shell).
-4. Chords: by `capDepth_ge` and the cone condition the depth is positive along the whole `g`-chord
-   `γ`, so `{|γ| ≤ ρ}` is an interval inside the cap. On a slightly larger interval `J` with
-   `γ(J) ⊆ O`, `ζ = e⁻¹ ∘ γ` is a `G`-shell geodesic (`A5GeodesicStatement`). At the minimum `t*`
-   of `|ζ|` (if `< r`), `⟪ζ, ζ'⟫ = 0`, so `exists_shell_chord_of_cone` gives a `G`-chord `ξ`, and
-   `ShellGeodesicOn.unique` gives `ξ = ζ(t* + ·)` on the overlap. Convexity past the minimum shows
-   that `{|ζ| < r}` and `{|ξ| < r}` correspond, so `∫ F ∘ γ = ∫ f ∘ ξ = 0` (`{|ξ| = r}` has at most
-   two points).
-5. `A7MeasurableStatement` then gives `F = 0` a.e. on `{capDepth > 0}`; continuity of `f` on the
-   open set `e⁻¹(U ∩ {|e⁻¹| < r})` and a limit `s • z → z` give `f = 0` near `p`, which is
-   `IsLocalVanishingStep`; `outer_shell_vanishing_of_continuousOn_3D` finishes.
+1. `exists_collar_extend`: the collar bounds of `G` hold a little past `S_R`, on `r₀ ≤ |z| ≤ R'`
+   (radial projection plus `DerivLipschitz` from `MetricDerivLipschitz3D`), with the convexity
+   condition kept. So pulled-back chords near `S_R` are still shell geodesics, and unique.
+2. At `p ∈ S_r`: chart `e` and metric `g` from `A5ChartStatement`, `d = 1`, `η₀` from
+   `A6Statement`, and `η` so small that the cap lies in `target ∩ e⁻¹'{r₀ < |·| < R'}`.
+3. `capF`: `F = 1_cap · 1_{|e⁻¹ y| < r} · f ∘ e⁻¹` (strict cut-off; `f` is never read outside the
+   shell).
+4. `chord_transfer_cases`: the depth is positive along a `g`-chord launched in the cone
+   (`capDepth_ge`), so `{|γ| ≤ ρ}` is an interval inside the cap; on a slightly larger interval
+   `ζ = e⁻¹ ∘ γ` is a `G`-shell geodesic (`A5GeodesicStatement`). At the minimum of `|ζ|`,
+   `⟪ζ, ζ'⟫ = 0`, so `exists_shell_chord_of_cone` gives a `G`-chord `ξ`, equal to a shift of `ζ` on
+   the overlap (`ShellGeodesicOn.unique` on the extended shell). Convexity of `|·|²` past the
+   minimum shows that `{|ζ| < r}` and `{|ξ| < r}` correspond, so `∫ F ∘ γ = ∫ f ∘ ξ` (the level set
+   `{|ξ| = r}` is null). Stated for one chord and one chart, for integrands in any real normed
+   space.
+5. `a7`: `a7_measurable` gives `F = 0` a.e. on `{capDepth > 0}`; continuity of `f` on an open set
+   gives `f ∘ e⁻¹ = 0` there; openness of `e` maps `{|z| < r}` near `p` into it; a radial limit
+   covers `|z| = r`. That is `IsLocalVanishingStep`, and `outer_shell_vanishing_of_continuousOn_3D`
+   finishes.
 -/
 
 @[expose] public section
@@ -55,6 +59,7 @@ open MathlibExt.Analysis.Scattering.GlobalCapBoxPatching3D
 open MathlibExt.Analysis.Scattering.GeodesicFlowC2Dependence3D
 open MathlibExt.Analysis.Scattering.CurvedNoReturnChords3D
 open MathlibExt.Analysis.Scattering.ThinCapDefs3D
+open MathlibExt.Analysis.Scattering.MetricDerivLipschitz3D
 
 noncomputable section
 
@@ -898,5 +903,164 @@ theorem chord_transfer (h5g : A5GeodesicStatement) {G g : Form3D}
   · rw [hint]; exact hI ξ ξ' ξ'' a' b' hab' hξ hξa hξb
 
 end Transfer
+
+/-! ## `A7`: the cover
+
+For each radius `r ∈ (r₀, R]` and each `x₀ ∈ S_r`, the chart of `A5` at `x₀` and the coercivity of
+`A6` on a thin cap give, through `a7_measurable` and `chord_transfer`, `f = 0` on a ball around
+`x₀` inside the shell. The outer-shell loop `outer_shell_vanishing_of_continuousOn_3D` turns these
+local steps into `f = 0` on the whole shell. -/
+
+/-- **`A7`.** Given the chart (`A5`), the geodesic transfer (`A5`) and the coercivity on thin caps
+(`A6`), the X-ray transform of the shell `r₀ ≤ |z| ≤ R` is injective on continuous functions, for
+a `C³` metric `G` with the collar bounds and convex spheres. -/
+theorem a7 (h5 : A5ChartStatement) (h5g : A5GeodesicStatement) (h6 : A6Statement) :
+    A7Statement := by
+  classical
+  intro G r₀ R c₀ C M hG hr₀ hr₀R hc₀ hC hM hg hconv f hfc hI
+  obtain ⟨R', c₀', C', M', hRR', hc₀', hC', hM', hg', hconv'⟩ :=
+    exists_collar_extend hG hr₀ hr₀R hc₀ hC hM hg hconv
+  obtain ⟨K, hK0, hK⟩ := exists_derivLipschitz_metricDeriv (hG.smooth.of_le (by norm_num)) R
+  obtain ⟨K', hK0', hK'⟩ := exists_derivLipschitz_metricDeriv (hG.smooth.of_le (by norm_num)) R'
+  refine outer_shell_vanishing_of_continuousOn_3D hr₀ hr₀R hfc fun r hr => ?_
+  intro hf0 x₀ hx₀
+  have hx : ‖x₀‖ = r := mem_sphere_zero_iff_norm.1 hx₀
+  obtain ⟨e, g, ρ, cg, Cg, Mg, Kg, hch, hgm⟩ :=
+    h5 G r₀ R r c₀ C M x₀ hG hr₀ hr.1 hr.2 hx hc₀ hC hM hg hconv
+  obtain ⟨η₀, hη₀, hcoer⟩ := h6 g ρ (e x₀) cg Cg Mg Kg 1 hgm one_pos le_rfl
+  have hρ := hgm.ρ_pos
+  have hx₁ : ‖e x₀‖ = ρ := hgm.norm_x₁
+  -- a small cap whose pull-back lies in the extended shell
+  set W : Set E3 := e.target ∩ e.symm ⁻¹' {z | r₀ < ‖z‖ ∧ ‖z‖ < R'} with hWdef
+  have hWo : IsOpen W := e.isOpen_inter_preimage_symm
+    ((isOpen_lt continuous_const continuous_norm).inter
+      (isOpen_lt continuous_norm continuous_const))
+  have hxW : e x₀ ∈ W := ⟨e.map_source hch.mem, by
+    simp only [mem_preimage, mem_ofPred_eq, e.left_inv hch.mem, hx]
+    exact ⟨hr.1, hr.2.trans_lt hRR'⟩⟩
+  obtain ⟨ε, hε, hεW⟩ := Metric.isOpen_iff.1 hWo _ hxW
+  set η := min (min (η₀ / 2) (ρ / 2)) (ε ^ 2 / (4 * ρ)) with hηdef
+  have hη0 : 0 < η := lt_min (lt_min (by linarith) (by linarith)) (by positivity)
+  have hηη₀ : η < η₀ := (min_le_left _ _).trans_lt ((min_le_left _ _).trans_lt (by linarith))
+  have hηρ : η ≤ ρ / 2 := (min_le_left _ _).trans (min_le_right _ _)
+  have hηε : 4 * ρ * η ≤ ε ^ 2 := by
+    have h1 : η ≤ ε ^ 2 / (4 * ρ) := min_le_right _ _
+    rw [le_div_iff₀ (by positivity)] at h1; linarith
+  have hcapW : ∀ y ∈ lensCap (e x₀) 1 ρ η, y ∈ e.target ∧ r₀ < ‖e.symm y‖ ∧ ‖e.symm y‖ < R' := by
+    intro y hy
+    have h1 := lensCap_subset_ball one_pos hx₁ (by linarith) hy
+    have h2 : ‖y - e x₀‖ < ε := by
+      have : ‖y - e x₀‖ ^ 2 < ε ^ 2 := by linarith
+      exact (pow_lt_pow_iff_left₀ (norm_nonneg _) hε.le two_ne_zero).1 this
+    have := hεW (show y ∈ ball (e x₀) ε by rwa [mem_ball, dist_eq_norm])
+    exact ⟨this.1, this.2.1, this.2.2⟩
+  -- the pulled-back function and its properties
+  set V : Set E3 := e.target ∩ e.symm ⁻¹' ball 0 r with hVdef
+  have hVo : IsOpen V := e.isOpen_inter_preimage_symm isOpen_ball
+  set S := lensCap (e x₀) 1 ρ η ∩ V with hSdef
+  set F := capF e r f (e x₀) ρ η with hFdef
+  have hFeq : F = S.indicator (fun y => f (e.symm y)) := by
+    funext y
+    simp only [hFdef, capF]
+    by_cases hy : y ∈ lensCap (e x₀) 1 ρ η
+    · rw [indicator_of_mem hy]
+      by_cases hr' : ‖e.symm y‖ < r
+      · have hyS : y ∈ S := ⟨hy, (hcapW y hy).1, mem_ball_zero_iff.2 hr'⟩
+        simp only [hr', ↓reduceIte, indicator_of_mem hyS]
+      · have hyS : y ∉ S := fun (h : y ∈ S) => hr' (mem_ball_zero_iff.1 h.2.2)
+        simp only [hr', ↓reduceIte, indicator_of_notMem hyS]
+    · rw [indicator_of_notMem hy, indicator_of_notMem fun (h : y ∈ S) => hy h.1]
+  have hsh : ∀ y ∈ S, e.symm y ∈ outerShell3D r₀ R := fun y hy =>
+    ⟨(hcapW y hy.1).2.1.le, (mem_ball_zero_iff.1 hy.2.2).le.trans hr.2⟩
+  have hFc : ContinuousOn (fun y => f (e.symm y)) S :=
+    hfc.comp (e.continuousOn_symm.mono fun y hy => hy.2.1) hsh
+  have hSm : MeasurableSet S := measurableSet_lensCap.inter hVo.measurableSet
+  have hshc : IsCompact (outerShell3D r₀ R) := (isCompact_closedBall (0 : E3) R).of_isClosed_subset
+    ((isClosed_le continuous_const continuous_norm).inter
+      (isClosed_le continuous_norm continuous_const)) fun z hz => mem_closedBall_zero_iff.2 hz.2
+  obtain ⟨m, hm⟩ := hshc.exists_bound_of_continuousOn hfc
+  have hCF : CapFn (e x₀) 1 ρ η F := by
+    refine ⟨?_, ⟨max m 0, fun y => ?_⟩, fun y hy => ?_⟩
+    · rw [hFeq, ← piecewise_eq_indicator]
+      exact hFc.measurable_piecewise continuousOn_const hSm
+    · rw [hFeq]
+      by_cases hy : y ∈ S
+      · rw [indicator_of_mem hy, ← Real.norm_eq_abs]
+        exact (hm _ (hsh y hy)).trans (le_max_left _ _)
+      · rw [indicator_of_notMem hy, abs_zero]; exact le_max_right _ _
+    · simp only [hFdef, capF, indicator_of_notMem hy]
+  have hae := a7_measurable g ρ (e x₀) cg Cg Mg Kg 1 η hgm one_pos le_rfl hη0 hηρ
+    (hcoer η ⟨hη0, hηη₀⟩) F hCF fun γ γ' γ'' a b s hab hγ hγa hγb hs _ hcone =>
+      chord_transfer h5g hG hgm hch hr₀ hr.1 hr.2 hRR'.le hc₀ hC hM hg hconv hK0 hK hc₀' hC'
+        hM' hg' hconv' hK0' hK' hηρ hcapW hf0 hI γ γ' γ'' a b s hab hγ hγa hγb hs hcone
+  -- from almost everywhere to everywhere on an open set
+  set O : Set E3 := {y | 0 < capDepth (e x₀) 1 ρ η y} ∩ ball 0 ρ ∩ V with hOdef
+  have hOo : IsOpen O :=
+    ((isOpen_lt continuous_const contDiff_capDepth.continuous).inter isOpen_ball).inter hVo
+  have hOS : O ⊆ S := fun y hy => by
+    refine ⟨⟨(mem_ball_zero_iff.1 hy.1.2).le, ?_⟩, hy.2⟩
+    have h1 : 0 < capDepth (e x₀) 1 ρ η y := hy.1.1
+    simp only [capDepth] at h1
+    have h0 : 0 ≤ (1 + 1) * ρ - η := by linarith
+    nlinarith [norm_nonneg (y + (1 : ℝ) • e x₀)]
+  have hOF : EqOn F 0 O := by
+    have h1 : F =ᵐ[volume.restrict O] 0 := by
+      rw [EventuallyEq, ae_restrict_iff' hOo.measurableSet]
+      filter_upwards [hae] with y hy hyO using hy hyO.1.1
+    refine Measure.eqOn_open_of_ae_eq h1 hOo ?_ continuousOn_const
+    rw [hFeq]
+    exact (hFc.mono hOS).congr fun y hy => indicator_of_mem (hOS hy) _
+  have hfO : ∀ y ∈ O, f (e.symm y) = 0 := fun y hy => by
+    have := hOF hy
+    rw [hFeq, indicator_of_mem (hOS hy)] at this
+    exact this
+  -- a ball around `x₀` that the chart maps into `O` below radius `r`
+  have hdep0 : 0 < capDepth (e x₀) 1 ρ η (e x₀) := by
+    simp only [capDepth, one_smul]
+    rw [← two_smul ℝ (e x₀), norm_smul, hx₁, Real.norm_two]
+    nlinarith
+  have hev : ∀ᶠ z in 𝓝 x₀, z ∈ e.source ∧ 0 < capDepth (e x₀) 1 ρ η (e z) :=
+    (e.open_source.eventually_mem hch.mem).and
+      ((contDiff_capDepth.continuous.continuousAt.comp (e.continuousAt hch.mem)).eventually
+        (lt_mem_nhds hdep0))
+  obtain ⟨δ, hδ, hδs⟩ := Metric.eventually_nhds_iff_ball.1 hev
+  have hin : ∀ z ∈ e.source, ‖z‖ < r → ‖e z‖ < ρ := by
+    intro z hz hzr
+    have hopen : IsOpen (e '' (e.source ∩ ball 0 r)) := e.isOpen_image_source_inter isOpen_ball
+    have hsub : e '' (e.source ∩ ball 0 r) ⊆ closedBall 0 ρ := by
+      rintro _ ⟨w, hw, rfl⟩
+      exact mem_closedBall_zero_iff.2 (hch.inside w hw.1 (mem_ball_zero_iff.1 hw.2).le)
+    have := interior_maximal hsub hopen ⟨z, ⟨hz, mem_ball_zero_iff.2 hzr⟩, rfl⟩
+    rw [interior_closedBall _ hρ.ne'] at this
+    exact mem_ball_zero_iff.1 this
+  have key : ∀ z ∈ ball x₀ δ, ‖z‖ < r → f z = 0 := by
+    intro z hz hzr
+    obtain ⟨hzs, hzd⟩ := hδs z hz
+    have := hfO (e z) ⟨⟨hzd, mem_ball_zero_iff.2 (hin z hzs hzr)⟩, e.map_source hzs, by
+      simp only [mem_preimage, e.left_inv hzs, mem_ball_zero_iff]; exact hzr⟩
+    rwa [e.left_inv hzs] at this
+  refine ⟨δ, hδ, fun z hz => ?_⟩
+  rcases lt_trichotomy ‖z‖ r with h | h | h
+  · exact key z hz.1 h
+  · -- on the sphere `S_r`: approach `z` radially from inside
+    have hpath : Tendsto (fun ε : ℝ => (1 - ε) • z) (𝓝[>] 0) (𝓝 z) :=
+      ((show Continuous fun ε : ℝ => (1 - ε) • z by fun_prop).tendsto' 0 z (by simp)).mono_left
+        nhdsWithin_le_nhds
+    have hrpos : 0 < r := hr₀.trans hr.1
+    have hin2 : ∀ᶠ ε : ℝ in 𝓝[>] 0, (1 - ε) • z ∈ ball x₀ δ ∧
+        (1 - ε) • z ∈ outerShell3D r₀ R ∧ ‖(1 - ε) • z‖ < r := by
+      filter_upwards [hpath.eventually (isOpen_ball.mem_nhds hz.1),
+        hpath.norm.eventually (lt_mem_nhds (show r₀ < ‖z‖ by rw [h]; exact hr.1)),
+        Ioo_mem_nhdsGT one_pos] with ε h1 h2 h3
+      have h4 : ‖(1 - ε) • z‖ < r := by
+        rw [norm_smul, Real.norm_of_nonneg (by linarith [h3.2]), h]
+        nlinarith [h3.1]
+      exact ⟨h1, ⟨h2.le, h4.le.trans hr.2⟩, h4⟩
+    have h1 : Tendsto (fun ε : ℝ => f ((1 - ε) • z)) (𝓝[>] 0) (𝓝 (f z)) :=
+      (hfc z hz.2).tendsto.comp
+        (tendsto_nhdsWithin_iff.2 ⟨hpath, hin2.mono fun ε h => h.2.1⟩)
+    exact tendsto_nhds_unique h1
+      (tendsto_const_nhds.congr' (hin2.mono fun ε h => (key _ h.1 h.2.2).symm))
+  · exact hf0 z hz.2 h
 
 end MathlibExt.Analysis.Scattering.ThinCapTransferCover3D
