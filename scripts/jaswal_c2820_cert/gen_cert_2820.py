@@ -21,8 +21,8 @@ the definition of `Cert2820F` in ExplicitCertificates.lean and checked against t
 RootB/Side2820.lean; the triple order is read from the cut tables' `tab.ts` order as gen_rows_2820.py uses it
 (TIDX 000->0, 001->1, 011->2, 111->3).
 
---plant scal: `Scal.neg` of m8 is stated with the triple bounds negated (`upT.map (fun z => -z)` for `upT`), so
-`C + Σ L < 0` is false; its `decide +kernel` must fail. (Test only; never ships.)
+--plant scal: `Scal.neg` of m8 is stated without the triple bounds (`[]` for `upT`); `gate_cloud.sh` first shows by
+`#eval` that this statement is false (C + Σ upP ≥ 0), then that its `decide +kernel` fails. (Test only; never ships.)
 """
 import os, re, sys
 
@@ -92,7 +92,7 @@ for k in FILES:
     CNS = 'D4Packing.CasePairs.RootB.Cells.%s' % F
     A, V, Dd = conj[20 + k]
     rbX = '(D4Packing.CasePairs.RootB.%s.tab.rb lamS)' % X
-    upTn = '(upT.map (fun z => -z))' if (PLANT and k == 8) else 'upT'
+    upTn = '([] : List ℤ)' if (PLANT and k == 8) else 'upT'
     # ---------------- Scalars
     w(os.path.join(D, 'RootB/Bind/%sScalars.lean' % F), HEAD + '''public import %(PKG)s.Ladder.RootBRows
 public import %(PKG)s.RootB.Data.%(X)s

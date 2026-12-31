@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Cloud gate of the Cert2820F assembly (everything but the 12 Rows). Run from the atlas-lean root, lake on PATH.
 # Last line: GATE PASS or GATE FAIL <step>. Steps: build (15 modules), audit (27 names, sets compared),
-# plant_scal (Scal.neg with negated triple bounds must fail), plant_pair (m8 pair (0,0) bound below the row must fail),
+# plant_scal (Scal.neg without the triple bounds, shown false by #eval, must fail), plant_pair (m8 pair (0,0) bound below the row must fail),
 # stub (12 Rows with every cell `sorry` -> Cert2820F builds, the test twin's axiom guard must FAIL, sorryAx shown),
 # clean (regenerated sources byte-identical to the commit).
 set -u
@@ -30,8 +30,13 @@ diff $W/want.txt $W/got.txt > /dev/null || fail audit
 [ "$(grep -c "depends on axioms" $W/audit.out)" = 27 ] || fail "audit extra"
 echo "audit 27/27 std (sets equal)"
 # plant_scal
+echo "import $P.RootB.Bind.F28_20_m8Scalars
+open D4Packing.CasePairs.Ordinary D4Packing.CasePairs.Ladder D4Packing.CasePairs.Ordinary.F28_20_m8
+#eval LRootB.negOK tab (D4Packing.CasePairs.RootB.X_28_20_m8.tab.rb lamS) ubar upP ([] : List ℤ)" > $W/PlantFalse.lean
+lake env lean $W/PlantFalse.lean > $W/plant_false.out 2>&1 || fail "plant_scal eval"
+[ "$(cat $W/plant_false.out)" = false ] || fail "plant_scal statement not false"
 python3 $K/gen_cert_2820.py --plant > /dev/null
-grep -q "upT.map (fun z => -z)" $PD/RootB/Bind/F28_20_m8Scalars.lean || fail "plant_scal not planted"
+grep -q "upP (\[\] : List ℤ) = true" $PD/RootB/Bind/F28_20_m8Scalars.lean || fail "plant_scal not planted"
 if lake env lean $PD/RootB/Bind/F28_20_m8Scalars.lean > $W/plant_scal.out 2>&1; then fail plant_scal; fi
 grep -q "error" $W/plant_scal.out || fail "plant_scal no error"
 python3 $K/gen_cert_2820.py > /dev/null; echo "plant_scal red"
