@@ -62,6 +62,8 @@ open MathlibExt.Analysis.Scattering.LensCapCarlemanInjectivity3D
 open MathlibExt.Analysis.Scattering.GeodesicFlowC2Dependence3D
 open MathlibExt.Analysis.Scattering.ThinCapDefs3D
 open MathlibExt.Analysis.Scattering.GlobalCapBoxPatching3D
+open MathlibExt.Analysis.Scattering.GeodesicExpMapKernelSplit3D
+open MathlibExt.Analysis.Scattering.GeodesicKernelDiagonalSplit3D
 
 noncomputable section
 
@@ -162,6 +164,30 @@ def WA3Statement : Prop :=
           wCapForm g (metricDeriv g) (ρ / 2) (2 * ρ) W x₁ d ρ η (metricWeight g χ x₁ d) h F =
             ∑ i, ∑ j, ∫ z, rexp (2 * capDepth x₁ d ρ η z / h) * F z i *
               ∫ y, 2 * sheetKer χ x₁ d h z (ψ (z, y)) (J i j (z, y)) * F y j
+
+/-- The launch-normalised weight between `z` and `y` on the chart chord of `A2`'s family: the
+unit launch velocity at `z` is `ψ(z, y)/|ψ(z, y)|_g` and the arrival velocity at `y` is
+`∂ₜφ(z, ψ(z, y))(1)/|ψ(z, y)|_g`; the ratio is `W(z, ·)⁻¹ W(y, ·)`. -/
+def wRatio {N : ℕ} (g : Form3D) (φ : E3 × E3 → ℝ → E3 × E3) (ψ : E3 × E3 → E3) (W : MWeight N)
+    (p : E3 × E3) : Vec N →L[ℝ] Vec N :=
+  let n := (√(g p.1 (ψ p) (ψ p)))⁻¹
+  (W p.1 (n • ψ p)).inverse ∘L W p.2 (n • (φ (p.1, ψ p) 1).2)
+
+/-- The entry `(i, j)` of a linear map of `ℝᴺ`. -/
+def entry {N : ℕ} (A : Vec N →L[ℝ] Vec N) (i j : Fin N) : ℝ :=
+  inner ℝ (EuclideanSpace.single i 1) (A (EuclideanSpace.single j 1))
+
+/-- `WRatio`: with `A2`'s geodesic family and inverse exponential map, every entry of the
+launch-normalised weight has `A4`'s amplitude bounds with diagonal value `δᵢⱼ`, on a small ball.
+This is the amplitude factor that `WA3` multiplies `A3`'s `expJac⁻¹` by. -/
+def WRatioStatement : Prop :=
+  ∀ (N : ℕ) (g : Form3D) (x₁ : E3) (C S P : Set (E3 × E3)) (δ T : ℝ)
+    (φ : E3 × E3 → ℝ → E3 × E3) (ψ : E3 × E3 → E3) (ρA : ℝ) (W : MWeight N) (ρW : ℝ),
+    SmoothMetric g → IsGeodesicFamily g univ C S δ T φ P → 0 < ρA → SmallInvExp x₁ ψ →
+    (∀ z ∈ ball x₁ ρA, ∀ y ∈ ball x₁ ρA, (z, ψ (z, y)) ∈ P ∧ expMap g φ (z, ψ (z, y)) = y) →
+    0 < ρW → IsBallWeight W x₁ ρW →
+    ∃ ρ₂ CW : ℝ, 0 < ρ₂ ∧ ρ₂ ≤ min ρA ρW ∧ 0 ≤ CW ∧
+      ∀ i j, AmpBounds x₁ ρ₂ CW (if i = j then 1 else 0) (fun p => entry (wRatio g φ ψ W p) i j)
 
 /-- `WA6`: coercivity of the weighted cap form on every thin enough cap, for a `GoodMetric`. -/
 def WA6Statement : Prop :=
