@@ -16,6 +16,7 @@ import MathlibExt.Analysis.Scattering.CurvedConformalWitness3D
 * `f = 0` on the non-flat `G`: every hypothesis holds together, so the form is not vacuous.
 * The bump `f ≠ 0` on `G` and on the anisotropic `H`: it meets every hypothesis but the data and
   changes the metric, so (given `V2`) the lens data differ.
+* With `V2` proved (#1654): `rigidity_C4`, and the lens data of the bump differ, unconditionally.
 * Negative controls: dropping the data hypothesis makes the statement false at the bump; the proof
   term needs the data, the vanishing of `f` outside the ball, and the convexity condition.
 -/
@@ -345,6 +346,30 @@ info: 'MathlibExt.Analysis.Scattering.CurvedConformalWitness3D.bump_not_sameShel
 #guard_msgs in
 #print axioms bump_not_sameShellLensData_H_of_v2
 
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedConformalWitness3D.rigidity_C4' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms rigidity_C4
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedConformalWitness3D.bump_lens_ne_G' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms bump_lens_ne_G
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CurvedConformalWitness3D.bump_lens_ne_H' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms bump_lens_ne_H
+
 /-! ## The `C⁴` form, written out -/
 
 /-- Curved conformal rigidity for a `C⁴` factor, resting on `V2` alone. -/
@@ -404,6 +429,26 @@ example (h2 : V2Statement) : ¬ SameShellLensData G (conformalChange bumpF G) (m
 example (h2 : V2Statement) : ¬ SameShellLensData H (conformalChange bumpF H) (metricDeriv H)
     (metricDeriv (conformalChange bumpF H)) (1 / 2) 1 :=
   bump_not_sameShellLensData_H_of_v2 h2
+
+/-! ## Unconditional -/
+
+/-- Curved conformal rigidity for a `C⁴` factor, with no open piece. -/
+example : ∀ {f : E3 → ℝ} {g₁ : Form3D} {r₀ R R' c₀ C M : ℝ}, SmoothMetric g₁ →
+    ContDiff ℝ 4 g₁ → (∀ x w, c₀ * ‖w‖ ^ 2 ≤ g₁ x w w) → 0 < r₀ → r₀ < R → R < R' → 0 < c₀ →
+    0 < C → 0 ≤ M → CollarMetricBounds g₁ (metricDeriv g₁) r₀ R' c₀ C M →
+    3 / (2 * c₀) * M * R' < 1 → ContDiff ℝ 4 f → (∀ z, R ≤ ‖z‖ → f z = 0) →
+    SameShellLensData g₁ (conformalChange f g₁) (metricDeriv g₁)
+      (metricDeriv (conformalChange f g₁)) r₀ R →
+    ∀ z ∈ outerShell3D r₀ R, f z = 0 :=
+  fun hsm h4g hlow hr₀ hrR hRR' hc₀ hC hM hb1 hconv hf hf0 hdata =>
+    rigidity_C4 hsm h4g hlow hr₀ hrR hRR' hc₀ hC hM hb1 hconv hf hf0 hdata
+
+/-- The lens data of `e^{2f} G` and `e^{2f} H` differ from those of `G` and `H`. -/
+example : ¬ SameShellLensData G (conformalChange bumpF G) (metricDeriv G)
+      (metricDeriv (conformalChange bumpF G)) (1 / 2) 1 ∧
+    ¬ SameShellLensData H (conformalChange bumpF H) (metricDeriv H)
+      (metricDeriv (conformalChange bumpF H)) (1 / 2) 1 :=
+  ⟨bump_lens_ne_G, bump_lens_ne_H⟩
 
 /-! ## Negative controls -/
 
