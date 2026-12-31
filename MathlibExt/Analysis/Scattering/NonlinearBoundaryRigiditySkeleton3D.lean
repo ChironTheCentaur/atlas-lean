@@ -9,10 +9,10 @@ public import MathlibExt.Analysis.Scattering.NonlinearLayerStripping3D
 public import MathlibExt.Analysis.Scattering.OuterShellBoundaryRigidityConditional3D
 
 /-!
-# Skeleton of nonlinear boundary rigidity on a strictly convex outer shell (`BR-NL` end theorem)
+# Skeleton of nonlinear lens rigidity on a strictly convex outer shell (`BR-NL` end theorem)
 
-The end theorem of the `BR-NL` line: two smooth metrics on `ℝ³` with the same boundary distances
-on the sphere `S_R` are isometric on the outer shell `r₀ ≤ ‖z‖ ≤ R` by a diffeomorphism fixing
+The end theorem of the `BR-NL` line: two smooth metrics on `ℝ³` with the same lens relation on
+the shell chords (travel data) are isometric on the outer shell `r₀ ≤ ‖z‖ ≤ R` by a diffeomorphism fixing
 `S_R` POINTWISE (first gauge `ψ₀` from boundary determination, then layer maps fixing
 `‖z‖ ≥ r`). Here it is PROVED FROM ONE STRUCTURE `NonlinearRigidityInputs`, whose fields are the
 pieces that are not yet in the library. Each field names its owner. As a piece lands, its field
@@ -31,7 +31,7 @@ Starting at `r = R`, with `G` the metric carried forward (`G = Ψ^* g₂`, equal
 4. `weighted_injectivity`: the refined normal-gauge local estimate of SUV 2021 for the operator of
    step 3 (weight `DΦ₂` depending on `G`) gives `G = g₁` on a layer of uniform depth `δ`.
 5. `NonlinearLayerStripping3D.layer_stripping_loop` (BR-NL-3, proved) composes the steps.
-The data enter once, through `boundary_gauge`: equal boundary distances give the first gauge `ψ₀`
+The data enter once, through `boundary_gauge`: the same lens relation gives the first gauge `ψ₀`
 (fixing `S_R` pointwise only) and an admissible `G₀`; the end map is `ψ₀ ∘ Ψ`.
 
 ## What is NOT here, and is not implied
@@ -65,9 +65,29 @@ local notation "𝔼" => EuclideanSpace ℝ (Fin 3)
 /-- Derivative fields of metrics, as in `SameShellLensData`. -/
 abbrev DForm3D := 𝔼 → 𝔼 → 𝔼 → 𝔼 →L[ℝ] ℝ
 
-/-- Equal boundary distances on the sphere `S_R` (curves in the closed ball). -/
+/-- Equal boundary distances on the sphere `S_R` (curves in the closed ball). NOT the hypothesis
+of the end theorem: distances determine the metric only near `S_R` (W0_NORMS.md §4); kept for the
+collar corollary. -/
 def EqualBoundaryDistances (g₁ g₂ : Form3D) (R : ℝ) : Prop :=
   ∀ x y : 𝔼, ‖x‖ = R → ‖y‖ = R → riemBdryDist g₁ R x y = riemBdryDist g₂ R x y
+
+/-- The tangential part of `v` at a point `z` of a sphere centred at `0`. -/
+def tang (z v : 𝔼) : 𝔼 := v - (inner ℝ v z / ‖z‖ ^ 2) • z
+
+/-- **The data (Sky's choice 2026-12-31: travel data, whole shell).** The lens relation of `g₂`
+agrees with that of `g₁` on the shell chords: for every unit `g₁`-geodesic of the shell
+`r₀ ≤ ‖z‖ ≤ R` running for time `2T` between two points of `S_R`, the unit `g₂`-geodesic of the
+closed ball with the same entry point and the same TANGENTIAL entry direction exits at the same
+point, with the same tangential exit direction, after the same time. Tangential parts only, as in
+Stefanov–Uhlmann–Vasy (lens data live on the unit ball bundle of `∂M`, so they are invariant under
+maps fixing `S_R` pointwise). The `g₂` geodesic may leave the shell (it stays in the ball). This
+is SUV Thm 1.4's hypothesis for the foliation by the spheres `S_r`, `r₀ < r ≤ R`. -/
+def SameLensRelation (g₁ g₂ : Form3D) (Dg₁ Dg₂ : DForm3D) (r₀ R : ℝ) : Prop :=
+  ∀ (γ γ' γ'' : ℝ → 𝔼) (T : ℝ), IsUnitShellGeodesic3D g₁ Dg₁ γ γ' γ'' r₀ R T →
+    ‖γ (-T)‖ = R → ‖γ T‖ = R →
+    ∃ η η' η'' : ℝ → 𝔼, IsUnitShellGeodesic3D g₂ Dg₂ η η' η'' 0 R T ∧
+      γ (-T) = η (-T) ∧ tang (γ (-T)) (γ' (-T)) = tang (η (-T)) (η' (-T)) ∧
+      γ T = η T ∧ tang (γ T) (γ' T) = tang (η T) (η' T)
 
 /-- `G` is in the `g₁`-normal gauge on the layer `r - c/2 ≤ ‖z‖ ≤ r`: `(G - g₁)(N, ·) = 0`
 for the normal field `N` (BR-NL-2's output (c)). -/
@@ -116,14 +136,16 @@ structure NonlinearRigidityInputs (g₁ : Form3D) (Dg₁ : DForm3D) (r₀ R : �
   δ_le : δ ≤ c / 2
   /-- `Dg₁` is the true derivative field of `g₁`. -/
   Dg₁_deriv : IsDerivField g₁ Dg₁
-  /-- (A) DATA + FIRST GAUGE (boundary determination, Lassas–Sharafutdinov–Uhlmann 2003, and
-  local distance-to-lens for short chords). Equal boundary distances for a smooth `g₂` with `S_R`
-  strictly convex give `ψ₀` fixing `S_R` POINTWISE and a smooth `G₀` equal to `ψ₀^* g₂` in the
-  closed ball and to `g₁` outside (smooth by equal `∞`-jets), admissible. MISSING (A1, A2). The
-  lens part for deep chords is the hypothesis under option F1(a) and is not implied by distances
-  in general (W0_NORMS.md §4). -/
-  boundary_gauge : ∀ g₂ : Form3D, ContDiff ℝ ∞ g₂ → BdryConvex g₂ →
-    EqualBoundaryDistances g₁ g₂ R → ∃ ψ₀ : SphereGauge 𝔼 ∞ R, ∃ G₀ : Form3D,
+  /-- (A) FIRST GAUGE = boundary determination from lens data (Stefanov–Uhlmann 2009,
+  Lassas–Sharafutdinov–Uhlmann 2003 for distances): the same lens relation for a smooth `g₂` with
+  `S_R` strictly convex gives `ψ₀` fixing `S_R` POINTWISE (boundary normal coordinates of `g₂` after
+  those of `g₁`) and a smooth `G₀` equal to `ψ₀^* g₂` in the closed ball and to `g₁` outside
+  (smooth by equal `∞`-jets), admissible: its geodesics are `ψ₀⁻¹` of `g₂`'s, so tangential data
+  become full Euclidean velocities and `g₂`-geodesics of the ball become shell geodesics.
+  MISSING (A1 + its lens part). -/
+  boundary_gauge : ∀ g₂ : Form3D, ∀ Dg₂ : DForm3D, ContDiff ℝ ∞ g₂ → BdryConvex g₂ →
+    IsDerivField g₂ Dg₂ → SameLensRelation g₁ g₂ Dg₁ Dg₂ r₀ R →
+    ∃ ψ₀ : SphereGauge 𝔼 ∞ R, ∃ G₀ : Form3D,
       (∀ z : 𝔼, ‖z‖ ≤ R → G₀ z = pull ψ₀.toFun g₂ z) ∧ G₀ ∈ Admissible g₁ Dg₁ r₀ R Bounds
   /-- (B) GAUGE, BR-NL-2 version A, smooth. `G = g₁` on ALL of `‖z‖ ≥ r` (not only on `S_r`),
   so the normal-gauge map glues to the identity smoothly. -/
@@ -146,20 +168,21 @@ structure NonlinearRigidityInputs (g₁ : Form3D) (Dg₁ : DForm3D) (r₀ R : �
     NormalGauged g₁ G (N₁ r) r c → ChordIdentity G DG (max r₀ (r - c)) →
     ∀ z ∈ outerShell3D (max r₀ (r - δ)) r, G z = g₁ z
 
-/-- **Nonlinear boundary rigidity of the outer shell, from the named inputs.** Smooth `g₁, g₂`
-with equal boundary distances on `S_R`, `S_R` strictly convex for `g₂`: there is a smooth map
+/-- **Nonlinear lens rigidity of the outer shell, from the named inputs.** Smooth `g₁, g₂` with
+the same lens relation on the shell chords (`SameLensRelation`, travel data), `S_R` strictly convex
+for `g₂`: there is a smooth map
 `Ψ`, injective near the closed ball, mapping it onto itself and fixing the sphere `S_R`
 POINTWISE, with `Ψ^* g₂ = g₁` on the shell `r₀ ≤ ‖z‖ ≤ R`. `Ψ` is NOT the identity outside the
 ball and need not have derivative `id` on `S_R` (with that requirement the statement is false for
 every `g₁`: REVIEW_1722.md, controls in the test file). Nothing is assumed in the core. -/
 theorem nonlinear_outer_shell_rigidity_of_inputs {g₁ g₂ : Form3D} {Dg₁ : DForm3D} {r₀ R : ℝ}
     (I : NonlinearRigidityInputs g₁ Dg₁ r₀ R) (hr₀ : 0 ≤ r₀) (hrR : r₀ ≤ R)
-    (hg₂ : ContDiff ℝ ∞ g₂) (hconv : I.BdryConvex g₂)
-    (hdist : EqualBoundaryDistances g₁ g₂ R) :
+    {Dg₂ : DForm3D} (hg₂ : ContDiff ℝ ∞ g₂) (hconv : I.BdryConvex g₂)
+    (hDg₂ : IsDerivField g₂ Dg₂) (hlens : SameLensRelation g₁ g₂ Dg₁ Dg₂ r₀ R) :
     ∃ Ψ : SphereGauge 𝔼 ∞ R, ∀ z ∈ outerShell3D r₀ R, ∀ u w : 𝔼,
       g₂ (Ψ.toFun z) (fderiv ℝ Ψ.toFun z u) (fderiv ℝ Ψ.toFun z w) = g₁ z u w := by
   have hn : (1 : WithTop ℕ∞) ≤ ∞ := by exact_mod_cast (le_top : (1 : ℕ∞) ≤ ⊤)
-  obtain ⟨ψ₀, G₀, hG₀in, hG₀⟩ := I.boundary_gauge g₂ hg₂ hconv hdist
+  obtain ⟨ψ₀, G₀, hG₀in, hG₀⟩ := I.boundary_gauge g₂ Dg₂ hg₂ hconv hDg₂ hlens
   have hbdry : ∀ z : 𝔼, ‖z‖ = R → G₀ z = g₁ z := fun z hz => hG₀.2.2.1 z hz.ge
   obtain ⟨Ψ, -, hΨ⟩ := layer_stripping_loop (𝒢 := Admissible g₁ Dg₁ r₀ R I.Bounds) hn hr₀ hrR
     I.δ_pos hG₀ hbdry fun r hr G hG hGr => by

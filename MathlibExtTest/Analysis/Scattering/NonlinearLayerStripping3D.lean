@@ -131,7 +131,8 @@ theorem counterexample₁ :
     ¬ ∃ Ψ : LayerDiffeo ℝ ∞ 1, ∀ z ∈ shell (0 : ℝ) 1, pull Ψ.toHomeomorph e z = pull φ₁ e z := by
   refine ⟨⟨gauge₁, fun _ _ => rfl⟩, ?_⟩
   rintro ⟨Ψ, h⟩
-  have h1 := old_form_forces_sphere (by exact_mod_cast (le_top : (1 : ℕ∞) ≤ ⊤)) one_pos zero_le_one Ψ h (z := 1) (by simp)
+  have h1 := old_form_forces_sphere (by exact_mod_cast (le_top : (1 : ℕ∞) ≤ ⊤)) one_pos
+    zero_le_one Ψ h (z := 1) (by simp)
   have h2 := congrArg (fun B : ℝ →L[ℝ] ℝ →L[ℝ] ℝ => B 1 1) h1
   have h3 : pull φ₁ e 1 1 1 = 4 := by rw [pull_e_apply φ₁ (hasDerivAt_φ₁ 1)]; norm_num
   simp only [h3] at h2
