@@ -534,6 +534,195 @@ theorem outer_poincare_chart (ν : ℝ) {ξ₂ Y a b ΓB F : ℝ} (hd : 0 ≤ d)
 
 end Chart
 
+/-! ## Uniformly over a chart class -/
+
+section Class
+
+open MathlibExt.Analysis.Scattering.CollarOuterPoincareClass3D (lens_of_class metric_bounds_at
+  hc_margin_of_le)
+open MathlibExt.Analysis.Scattering.SmallEtaChartFamily3D (abs_Γs_le)
+open MathlibExt.Analysis.Scattering.CollarChristoffelBounds3D (chr_bounds_class_at X0)
+open MathlibExt.Analysis.Scattering.LocalInjectivity3D (ChartAt)
+
+/-- The `ENNReal` form of the smallness condition from a real one. -/
+lemma hsmall_of_real {Jr E Q Γ : ℝ} (hJ : 0 ≤ Jr) (hE : 0 ≤ E) (hQ : 0 ≤ Q) (hΓ : 0 ≤ Γ)
+    (h : 14 * 16 * ((Jr * E) * 9 + 2 * (Jr * Q) * (27 * Γ) ^ 2) ≤ 1 / 2) :
+    (14 : ℝ≥0∞) * 16 * ((ENNReal.ofReal Jr * ENNReal.ofReal E) * 9 +
+      2 * (ENNReal.ofReal Jr * ENNReal.ofReal Q) * ENNReal.ofReal (27 * Γ) ^ 2) ≤ 2⁻¹ := by
+  have e : ENNReal.ofReal (14 * 16 * ((Jr * E) * 9 + 2 * (Jr * Q) * (27 * Γ) ^ 2)) =
+      (14 : ℝ≥0∞) * 16 * ((ENNReal.ofReal Jr * ENNReal.ofReal E) * 9 +
+        2 * (ENNReal.ofReal Jr * ENNReal.ofReal Q) * ENNReal.ofReal (27 * Γ) ^ 2) := by
+    rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
+      ENNReal.ofReal_add (by positivity) (by positivity), ENNReal.ofReal_mul (by positivity),
+      ENNReal.ofReal_mul hJ, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
+      ENNReal.ofReal_mul hJ, ENNReal.ofReal_pow (by positivity)]
+    simp
+  rw [← e, show (2⁻¹ : ℝ≥0∞) = ENNReal.ofReal (1 / 2) by
+    rw [one_div, ENNReal.ofReal_inv_of_pos (by norm_num)]; simp]
+  exact ENNReal.ofReal_le_ofReal h
+
+/-- The constant of the chart estimate, as one real number. -/
+lemma const_eq {Jr F : ℝ} (hJ : 0 ≤ Jr) (hF : 0 < F) :
+    2 * (14 * 16 * (2 * (ENNReal.ofReal Jr * ENNReal.ofReal (2 / (F * 1) ^ 2)))) * 81 =
+      ENNReal.ofReal (145152 * Jr / F ^ 2) := by
+  rw [show 145152 * Jr / F ^ 2 = 2 * (14 * 16 * (2 * (Jr * (2 / (F * 1) ^ 2)))) * 81 by
+      field_simp; ring,
+    ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
+    ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
+    ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul hJ]
+  simp
+
+/-- The real smallness condition for `F ≥ 448 J (9 + 2916 Γ²) + 1`, flow time `≥ 1`. -/
+lemma small_real {Jr G F ξ₂ : ℝ} (hJ : 0 ≤ Jr) (hξ₂ : 0 < ξ₂) (hξ₂h : ξ₂ ≤ 1 / 2)
+    (hF : 448 * Jr * (9 + 2916 * G ^ 2) + 1 ≤ F) :
+    14 * 16 * ((Jr * (2 * Real.exp (-(2 * (F * 1) * (1 / 2 / ξ₂))))) * 9 +
+      2 * (Jr * (2 / (F * 1) ^ 2)) * (27 * G) ^ 2) ≤ 1 / 2 := by
+  have hP : 0 ≤ 448 * Jr * (9 + 2916 * G ^ 2) := by positivity
+  have hF1 : 1 ≤ F := by linarith
+  have hFpos : 0 < F := by linarith
+  have hexp : 2 * Real.exp (-(2 * (F * 1) * (1 / 2 / ξ₂))) ≤ 1 / F := by
+    have h1 : Real.exp (-(2 * (F * 1) * (1 / 2 / ξ₂))) ≤ Real.exp (-(2 * F)) := by
+      refine Real.exp_le_exp.2 ?_
+      have : 1 ≤ 1 / 2 / ξ₂ := by rw [le_div_iff₀ hξ₂]; linarith
+      have := mul_le_mul_of_nonneg_left this (by linarith : (0 : ℝ) ≤ 2 * (F * 1))
+      linarith
+    have h2 : 2 * F ≤ Real.exp (2 * F) := by linarith [Real.add_one_le_exp (2 * F)]
+    have h3 : Real.exp (-(2 * F)) = (Real.exp (2 * F))⁻¹ := Real.exp_neg _
+    rw [h3] at h1
+    have h4 : (Real.exp (2 * F))⁻¹ ≤ (2 * F)⁻¹ := inv_anti₀ (by positivity) h2
+    calc 2 * Real.exp (-(2 * (F * 1) * (1 / 2 / ξ₂))) ≤ 2 * (2 * F)⁻¹ := by linarith
+      _ = 1 / F := by field_simp
+  have hq : 2 / (F * 1) ^ 2 ≤ 2 / F := by
+    rw [mul_one]
+    exact div_le_div_of_nonneg_left (by norm_num) hFpos (le_self_pow₀ hF1 (by norm_num))
+  have hb1 : Jr * (2 * Real.exp (-(2 * (F * 1) * (1 / 2 / ξ₂)))) * 9 ≤ Jr * (1 / F) * 9 := by
+    have := mul_le_mul_of_nonneg_left hexp hJ
+    linarith
+  have hb2 : 2 * (Jr * (2 / (F * 1) ^ 2)) * (27 * G) ^ 2 ≤ 2 * (Jr * (2 / F)) * (27 * G) ^ 2 := by
+    have := mul_le_mul_of_nonneg_left hq hJ
+    have h27 : 0 ≤ (27 * G) ^ 2 := sq_nonneg _
+    nlinarith
+  have e : 14 * 16 * ((Jr * (1 / F)) * 9 + 2 * (Jr * (2 / F)) * (27 * G) ^ 2) =
+      224 * Jr * (9 + 2916 * G ^ 2) / F := by field_simp; ring
+  have hc : 224 * Jr * (9 + 2916 * G ^ 2) / F ≤ 1 / 2 := by
+    rw [div_le_iff₀ hFpos]; linarith
+  linarith
+
+/-- **The outward Poincaré estimate, uniformly over a chart class.** With
+`C_P = 145152 · 2^{|2r - 3|}` and explicit `F₀, η₁ > 0` depending on `K` only: for every chart of
+height `η ≤ η₁`, every core `{x < a} ∩ {|y| < b}`, every `F ≥ F₀` and every test field,
+`∫_{region \ core} ‖v‖² ≤ (C_P/F²) ∫_{region \ core} ‖dsF v‖²`. -/
+theorem outer_poincare_class (K : LocalInjectivity3D.ChartClass) :
+    ∃ CP : ℝ, 0 ≤ CP ∧ ∃ F₀ > 0, ∃ η₁ > 0, ∀ F, F₀ ≤ F → ∀ c : ChartAt K, c.η ≤ η₁ →
+      ∀ a b : ℝ, ∀ v : E3 → Vec3C, c.ch.IsTestField v →
+        ∫⁻ z in c.ch.region \ core c.rr c.d c.η a b, ‖v z‖ₑ ^ 2 ∂c.ch.measureF K.r ≤
+          ENNReal.ofReal (CP / F ^ 2) *
+            ∫⁻ z in c.ch.region \ core c.rr c.d c.η a b, ‖c.ch.dsF F v z‖ₑ ^ 2
+              ∂c.ch.measureF K.r := by
+  have hl₂ : 0 < K.l₂ := by have := K.lateral_room; linarith [K.lt_pos, K.lw_pos]
+  have hrlo := K.rlo_pos
+  have hdlo := K.dlo_pos
+  have hm₄ := K.m₄_pos
+  have hrhi : 0 < K.rhi := hrlo.trans_le K.rlo_le
+  have hdhi : 0 < K.dhi := hdlo.trans_le K.dlo_le
+  obtain ⟨Cm, hCm⟩ : ∃ Cm, Cm = 2 * (1 + K.dhi) * K.rhi + 2 * K.rhi * K.l₂ + K.l₂ ^ 2 :=
+    ⟨_, rfl⟩
+  have hCm0 : 0 ≤ Cm := by rw [hCm]; positivity
+  obtain ⟨η₁, hη₁⟩ : ∃ η₁, η₁ = min K.ηbar (min (1 / 2) (min ((1 + K.dlo) * K.rlo / 2)
+      (min (K.m₄ / (2 * (Cm + 1))) (1 / (2 * (1 + K.l₂)))))) := ⟨_, rfl⟩
+  have hη1 : 0 < η₁ := by
+    rw [hη₁]
+    exact lt_min K.ηbar_pos (lt_min (by norm_num) (lt_min (by positivity)
+      (lt_min (by positivity) (by positivity))))
+  have hη1b : η₁ ≤ K.ηbar := hη₁ ▸ min_le_left _ _
+  have hη1h : η₁ ≤ 1 / 2 := hη₁ ▸ (min_le_right _ _).trans (min_le_left _ _)
+  have hη1r : η₁ ≤ (1 + K.dlo) * K.rlo / 2 :=
+    hη₁ ▸ (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_left _ _))
+  have hη1m : η₁ ≤ K.m₄ / (2 * (Cm + 1)) := hη₁ ▸ (min_le_right _ _).trans
+    ((min_le_right _ _).trans ((min_le_right _ _).trans (min_le_left _ _)))
+  have hη1l : η₁ ≤ 1 / (2 * (1 + K.l₂)) := hη₁ ▸ (min_le_right _ _).trans
+    ((min_le_right _ _).trans ((min_le_right _ _).trans (min_le_right _ _)))
+  have hη1lt : η₁ < (1 + K.dlo) * K.rlo := by
+    have : 0 < (1 + K.dlo) * K.rlo := by positivity
+    linarith
+  have hX : 0 ≤ (1 + K.l₂) * η₁ := by positivity
+  set ξ₂ := (1 + K.l₂) * η₁ with hξ₂def
+  have hξ₂ : 0 < ξ₂ := by positivity
+  have hξ₂h : ξ₂ ≤ 1 / 2 := by
+    rw [hξ₂def]
+    calc (1 + K.l₂) * η₁ ≤ (1 + K.l₂) * (1 / (2 * (1 + K.l₂))) := by gcongr
+      _ = 1 / 2 := by field_simp
+  set Ymax := 2 * K.dhi * K.rhi * ((1 + K.dhi) * K.rhi + (1 + K.l₂) * η₁) / (K.m₄ / 2)
+  obtain ⟨D1, D2, D3, σ, hD1, hD2, hD3, hσ, hcb⟩ := chr_bounds_class_at (rlo := K.rlo)
+    (rhi := K.rhi) (dlo := K.dlo) (dhi := K.dhi) (η₀ := η₁) (X := (1 + K.l₂) * η₁)
+    (Ymax := Ymax) hrlo hdlo.le hη1.le hη1lt hX
+  obtain ⟨Cref, hCref⟩ : ∃ Cref, Cref = X0 K.B K.cG D1 D2 σ := ⟨_, rfl⟩
+  have hCref0 : 0 ≤ Cref := by
+    have := K.B_nonneg; have := K.cG_pos
+    rw [hCref]; simp only [X0]; positivity
+  obtain ⟨G, hGdef⟩ : ∃ G, G = 2 * ((1 + K.l₂) * η₁) +
+      ((1 + K.dhi) * K.rhi + (1 + K.l₂) * η₁) * Cref := ⟨_, rfl⟩
+  have hG0 : 0 ≤ G := by rw [hGdef]; positivity
+  set Jr : ℝ := 2 ^ |2 * K.r - 3| with hJr
+  have hJ : 0 ≤ Jr := by positivity
+  set F₀ : ℝ := 448 * Jr * (9 + 2916 * G ^ 2) + 1 with hF₀def
+  have hF₀ : 0 < F₀ := by positivity
+  refine ⟨145152 * Jr, by positivity, F₀, hF₀, η₁, hη1, fun F hF c hc a b v hv => ?_⟩
+  have hFpos : 0 < F := hF₀.trans_le hF
+  have hηp := c.η_pos
+  have hηbar : c.η ∈ Ioc 0 K.ηbar := ⟨hηp, hc.trans hη1b⟩
+  have hr := c.mem.rr_mem
+  have hd := c.mem.d_mem
+  have hrr0 : 0 < c.rr := c.mem.rr_pos
+  have hsmall0 : c.η * (2 * (1 + c.d) * c.rr + 2 * c.rr * K.l₂ + K.l₂ ^ 2) ≤ K.m₄ / 2 := by
+    have h1 : 2 * (1 + c.d) * c.rr + 2 * c.rr * K.l₂ + K.l₂ ^ 2 ≤ Cm := by
+      have e1 : (1 + c.d) * c.rr ≤ (1 + K.dhi) * K.rhi :=
+        mul_le_mul (by linarith [hd.2]) hr.2 hrr0.le (by linarith)
+      have e2 : c.rr * K.l₂ ≤ K.rhi * K.l₂ := mul_le_mul_of_nonneg_right hr.2 hl₂.le
+      rw [hCm]; linarith
+    have h2 : c.η * (2 * (Cm + 1)) ≤ K.m₄ :=
+      (le_div_iff₀ (by positivity : (0 : ℝ) < 2 * (Cm + 1))).1 (hc.trans hη1m)
+    calc _ ≤ c.η * Cm := mul_le_mul_of_nonneg_left h1 hηp.le
+      _ ≤ K.m₄ / 2 := by linarith
+  have hmar := hc_margin_of_le (rr := c.rr) (d := c.d) (η := c.η) (l₂ := K.l₂)
+    c.mem.hc_margin hηp.le (by linarith) hsmall0
+  have hΓ : ∀ z ∈ c.ch.region, ∀ k i j, |c.ch.Γs z k i j| ≤ G := by
+    intro z hz k i j
+    obtain ⟨hx0, hxX, hρ, hy⟩ := lens_of_class c hc hmar hz
+    obtain ⟨hB0, hB1, hB2, hBc⟩ := metric_bounds_at c hηbar hz
+    have hC : ∀ m a b, |chr (pullMetric c.O c.rr c.d c.η c.G) z m a b| ≤ Cref := fun m a b =>
+      hCref ▸ (hcb K.B_nonneg K.cG_pos c.O c.rr c.d hr hd c.G (c.mem.smooth.of_le (by norm_num))
+        c.mem.metric.coercive c.η hηp.le hc z hx0 hxX hy hB0 hB1 hB2 hBc m a b).1
+    have hΓ := abs_Γs_le c.s₀_pos hx0 hC k i j
+    change |(Γp c.rr c.d c.η (pullMetric c.O c.rr c.d c.η c.G) z k i j +
+      Γp c.rr c.d c.η (pullMetric c.O c.rr c.d c.η c.G) z k j i) / 2| ≤ G
+    refine hΓ.trans ?_
+    have := mul_le_mul_of_nonneg_right hρ hCref0
+    rw [hGdef]; linarith
+  have hreg : region c.O c.rr c.d c.η (K.l₂ * c.η) ⊆ box c.rr c.d c.η 0 ξ₂ Ymax := fun z hz => by
+    obtain ⟨-, hxX, -, hy⟩ := lens_of_class c hc hmar hz
+    exact ⟨hz.1, hxX, hy⟩
+  have hη₂ : K.l₂ * c.η ≤ slack c.rr c.d c.η ξ₂ := by
+    unfold slack s₀
+    have h1 : c.η ≤ η₁ := hc
+    have h2 : 0 ≤ c.d * c.rr := mul_nonneg c.mem.d_pos.le hrr0.le
+    have h3 : 0 ≤ (1 + c.d) * c.rr := mul_nonneg (by linarith [c.mem.d_pos]) hrr0.le
+    have h4 : K.l₂ * c.η ≤ K.l₂ * η₁ := mul_le_mul_of_nonneg_left h1 hl₂.le
+    rw [hξ₂def]
+    linarith
+  have hsm := small_real hJ hξ₂ hξ₂h hF
+  have hsmallE := hsmall_of_real hJ (by positivity) (by positivity) hG0 hsm
+  have key := outer_poincare_chart (O := c.O) (r := c.rr) (d := c.d) (η := c.η)
+    (η₂ := K.l₂ * c.η) (G := c.G) (hs := c.s₀_pos) (hG := c.mem.metric) K.r (a := a) (b := b)
+    c.mem.d_pos.le hrr0 hξ₂ hη₂ hreg hG0 hΓ hFpos hsmallE hv
+  refine key.trans (le_of_eq ?_)
+  simp_rw [mul_pow (9 : ℝ≥0∞) _ 2]
+  rw [lintegral_const_mul' _ _ (by simp), ← mul_assoc,
+    show (9 : ℝ≥0∞) ^ 2 = 81 by norm_num, const_eq hJ hFpos]
+  rfl
+
+end Class
+
 end MathlibExt.Analysis.Scattering.LateralOuterPoincare3D
 
 end
