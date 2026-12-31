@@ -23,6 +23,17 @@ The proof runs `contDiffOn_two_flow_joint` (#1540) on the augmented field
 `ContDiff ℝ 3 X` and global Lipschitz bounds for `X` and `-X`. For the package
 `conformalChordFlowOfMetric` this means a `C⁴` metric `g₁` and a `C⁴` factor `f`.
 
+## Main results
+
+* `hasDerivAt_twoD`: `s ↦ ∂_q twoFlow q s` solves the variational equation at every time,
+  including the gluing time `s = 0`.
+* `norm_twoD_le`, `norm_twoFlow_le`: exponential bounds.
+* `contDiffOn_augFlow`: the augmented flow is jointly `C²` on a box.
+* `contDiff_twoD`: the flow derivative is jointly `C²` in `(q, s)`.
+* `exists_bound_partial_two`: uniform bounds on `∂_p F` and `∂_p² F` for a jointly `C²` `F`.
+* `chord_DΦ₂_contDiff_two`, `chord_DΦ₂_partial_bounds`: the same for the weight `DΦ₂` of
+  `conformalChordFlowOfMetric`, with `g₁` and `f` in `C⁴`.
+
 No novelty is claimed: standard ODE theory.
 -/
 
