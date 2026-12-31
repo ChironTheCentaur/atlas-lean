@@ -36,3 +36,11 @@ axioms: [propext, Classical.choice, Quot.sound] -/
 /-- info: 'MathlibExt.Analysis.Scattering.CurveShapeRateKernel3D.rate_factor_fails' depends on
 axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms rate_factor_fails
+
+/-- info: 'MathlibExt.Analysis.Scattering.CurveShapeRateKernel3D.curveShape_rate_C1' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms curveShape_rate_C1
+
+/-- info: 'MathlibExt.Analysis.Scattering.CurveShapeRateKernel3D.rate_needs_diag' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms rate_needs_diag

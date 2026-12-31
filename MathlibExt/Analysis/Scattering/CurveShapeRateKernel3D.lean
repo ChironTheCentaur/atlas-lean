@@ -26,6 +26,10 @@ each point give the two-sided rate bounds of the `RateKernel` class (`DecayKerne
   give the four `RateKernel` fields at rate `c/2` with constant `ε'/c + 8ε`. With
   `ε = C x_j` and `ε' = C' x_j` (curves deviating from the osculating model by `O(x_j)` in the
   relative sense) the constant is `x_j (C'/c + 8C)`.
+* `curveShape_rate_C1`: the same with `g` only `C¹` and `‖Dg‖ ≤ B' e^{-(c/2) d}` taken directly
+  (constant `B' + 8ε`); this is the entry point for `C²` flow data.
+* `rate_needs_diag`: control. Without `g = 0` on the diagonal (`g ≡ 1`) the kernel `1/d²` has no
+  bound `A e^{-cd}/d` for any `A`, `c`.
 * `rate_factor_fails`: control. A nonzero kernel that does not scale with `t` (curvature data
   independent of `x_j`) has no bound with constant `C t` for all `t > 0`.
 
@@ -379,7 +383,73 @@ theorem curveShape_rate {g : E3 × E3 → ℝ} {ε ε' c : ℝ} (hε : 0 ≤ ε)
   exact rate_of_numerator (by positivity) (by positivity)
     (fun p hp => (hs p hp).of_le (by norm_num)) hsz hgr
 
+/-- **Curve-shape rate bound, `C¹` entry (review note N1).** Same as `curveShape_rate`, but `g` only
+`C¹` off the diagonal and the gradient bound `‖Dg‖ ≤ B' e^{-(c/2) d}` taken directly (as the
+change-of-variables formula gives it from `C²` flow data), so no second derivative of `g` is used.
+The constant is `B' + 4 (2 ε)`. -/
+theorem curveShape_rate_C1 {g : E3 × E3 → ℝ} {ε B' c : ℝ} (hε : 0 ≤ ε) (hB' : 0 ≤ B')
+    (hc : 0 < c) (hs : ∀ p : E3 × E3, p.1 ≠ p.2 → ContDiffAt ℝ 1 g p)
+    (hdiag : ∀ x, g (x, x) = 0)
+    (hcont : ∀ x ω : E3, ‖ω‖ = 1 → ContinuousOn (fun r : ℝ => g (x, x - r • ω)) (Ici 0))
+    (hsize : ∀ x ω : E3, ‖ω‖ = 1 → ∀ r : ℝ, 0 < r →
+      |deriv (fun r : ℝ => g (x, x - r • ω)) r| ≤ ε * rexp (-(c * r)))
+    (hlim : ∀ x ω : E3, ‖ω‖ = 1 → Tendsto (fun r : ℝ => g (x, x - r • ω)) atTop (𝓝 0))
+    (hD : ∀ p : E3 × E3, p.1 ≠ p.2 →
+      ‖fderiv ℝ g p‖ ≤ B' * rexp (-(c / 2 * ‖p.1 - p.2‖))) :
+    0 ≤ B' + 4 * (2 * ε) ∧
+    (∀ p : E3 × E3, p.1 ≠ p.2 → ContDiffAt ℝ 1 (fun q => g q * (‖q.1 - q.2‖ ^ 2)⁻¹) p) ∧
+    (∀ p : E3 × E3, p.1 ≠ p.2 → |g p * (‖p.1 - p.2‖ ^ 2)⁻¹| ≤
+      (B' + 4 * (2 * ε)) * rexp (-(c / 2 * ‖p.1 - p.2‖)) * ‖p.1 - p.2‖⁻¹) ∧
+    (∀ p : E3 × E3, p.1 ≠ p.2 → ‖fderiv ℝ (fun q => g q * (‖q.1 - q.2‖ ^ 2)⁻¹) p‖ ≤
+      (B' + 4 * (2 * ε)) * rexp (-(c / 2 * ‖p.1 - p.2‖)) * (‖p.1 - p.2‖ ^ 2)⁻¹) := by
+  have hdiff : ∀ x ω : E3, ‖ω‖ = 1 → ∀ r : ℝ, 0 < r →
+      HasDerivAt (fun r : ℝ => g (x, x - r • ω)) (deriv (fun r : ℝ => g (x, x - r • ω)) r) r :=
+    fun x ω hω r hr => (differentiableAt_comp_ray
+      ((hs _ (ray_ne hω hr)).differentiableAt (by norm_num))).hasDerivAt
+  have hsz : ∀ p : E3 × E3, p.1 ≠ p.2 →
+      |g p| ≤ 2 * ε * ‖p.1 - p.2‖ * rexp (-(c / 2 * ‖p.1 - p.2‖)) := fun p hp => by
+    obtain ⟨hω, hpe⟩ := ray_of_pair hp
+    have h0 : (fun r : ℝ => g (p.1, p.1 - r • (‖p.1 - p.2‖⁻¹ • (p.1 - p.2)))) 0 = 0 := by
+      simp [hdiag]
+    have := radial_rate hε hc h0 (hcont _ _ hω) (hdiff _ _ hω) (hsize _ _ hω) (hlim _ _ hω)
+      (norm_nonneg (p.1 - p.2))
+    simpa only [hpe] using this
+  exact rate_of_numerator (by positivity) hB' hs hsz hD
+
 /-! ## Control -/
+
+/-- **Control: the diagonal hypothesis is needed (review note N4).** For `g ≡ 1` (which meets
+every other hypothesis of `curveShape_rate_C1` except decay and `g = 0` on the diagonal) the
+kernel `1 / d²` has no bound `|k| ≤ A e^{-cd} / d` off the diagonal, for any `A` and `c`. -/
+theorem rate_needs_diag (A c : ℝ) :
+    ¬ ∀ p : E3 × E3, p.1 ≠ p.2 →
+      |(1 : ℝ) * (‖p.1 - p.2‖ ^ 2)⁻¹| ≤ A * rexp (-(c * ‖p.1 - p.2‖)) * ‖p.1 - p.2‖⁻¹ := by
+  intro h
+  set M : ℝ := |A| * rexp |c| + 1 with hM
+  have hM1 : 1 ≤ M := by have := mul_nonneg (abs_nonneg A) (exp_pos |c|).le; linarith
+  set d : ℝ := M⁻¹ with hd
+  have hd0 : 0 < d := by positivity
+  have hd1 : d ≤ 1 := inv_le_one_of_one_le₀ hM1
+  set e : E3 := EuclideanSpace.single 0 1
+  have he : ‖e‖ = 1 := by simp [e]
+  have hn : ‖((0 : E3), -(d • e)).1 - ((0 : E3), -(d • e)).2‖ = d := by
+    simp [norm_smul, he, abs_of_pos hd0]
+  have hp : ((0 : E3), -(d • e)).1 ≠ ((0 : E3), -(d • e)).2 := fun h0 => by
+    rw [h0, sub_self, norm_zero] at hn; exact hd0.ne hn
+  have := h _ hp
+  rw [hn, one_mul, abs_of_pos (by positivity)] at this
+  have hE : rexp (-(c * d)) ≤ rexp |c| := exp_le_exp.2 (by
+    nlinarith [neg_abs_le c, abs_nonneg c])
+  have h2 : A * rexp (-(c * d)) ≤ |A| * rexp |c| :=
+    (le_abs_self _).trans (by rw [abs_mul, abs_of_pos (exp_pos _)]; gcongr)
+  -- 1/d² ≤ A e^{-cd}/d gives M = 1/d ≤ A e^{-cd} ≤ |A| e^{|c|} = M - 1
+  have : d⁻¹ ≤ A * rexp (-(c * d)) := by
+    have h3 : (d ^ 2)⁻¹ = d⁻¹ * d⁻¹ := by rw [sq, mul_inv]
+    rw [h3] at this
+    exact le_of_mul_le_mul_right this (by positivity)
+  rw [hd, inv_inv] at this
+  linarith
+
 
 /-- **Control: the `x_j` factor fails without `x_j`-scaling.** A kernel value `k p ≠ 0` that does
 not depend on `t` (curvature data independent of the box height `x_j = t`) has no bound
