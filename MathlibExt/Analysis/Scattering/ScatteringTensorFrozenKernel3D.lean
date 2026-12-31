@@ -87,7 +87,7 @@ private lemma abs_le_of_sq_le_sq {x r : ℝ} (hr : 0 ≤ r) (h : x ^ 2 ≤ r ^ 2
 private lemma le_of_sq_le_sq_nonneg {a b : ℝ} (hb : 0 ≤ b) (h : a ^ 2 ≤ b ^ 2) : a ≤ b :=
   (le_abs_self a).trans (abs_le_of_sq_le_sq hb h)
 
-private lemma norm_sq_apply_le_normSq6 (u : Fin 6 → ℂ) (i : Fin 6) :
+lemma norm_sq_apply_le_normSq6 (u : Fin 6 → ℂ) (i : Fin 6) :
     ‖u i‖ ^ 2 ≤ normSq6 u := by
   unfold normSq6
   have h0 := sq_nonneg ‖u 0‖; have h1 := sq_nonneg ‖u 1‖; have h2 := sq_nonneg ‖u 2‖
@@ -637,7 +637,7 @@ theorem scatFullOpSym_lower_bound
     rw [mul_pow, Real.sq_sqrt hu_pos.le, Real.sq_sqrt (normSq6_nonneg Au)] at h3
     exact h3
 
-private lemma pow_le_exp_mul (n : ℕ) {a x : ℝ} (ha : 0 < a) (hx : 0 ≤ x) :
+lemma pow_le_exp_mul (n : ℕ) {a x : ℝ} (ha : 0 < a) (hx : 0 ≤ x) :
     x ^ n ≤ ((n : ℝ) / a) ^ n * Real.exp (a * x) := by
   cases n with
   | zero => simp [Real.one_le_exp (mul_nonneg ha.le hx)]
@@ -746,7 +746,7 @@ private lemma integral_exp_neg_sin_sq_le {b : ℝ} (hb : 0 < b) :
     rw [mul_div_assoc]; linarith [hpi_nn]
   linarith [hsplit, hjordan, hgauss_le, hsqrt_eq, h2]
 
-private lemma integral_exp_neg_linear_sq_le {F κ_max ξ e₁ e₂ : ℝ}
+lemma integral_exp_neg_linear_sq_le {F κ_max ξ e₁ e₂ : ℝ}
     (hF : 0 < F) (hκmax : 0 < κ_max) :
     (1 / ‖zParam F ξ‖) *
       ∫ θ in (0 : ℝ)..(2 * Real.pi),
@@ -874,7 +874,7 @@ private lemma integral_exp_neg_linear_sq_le {F κ_max ξ e₁ e₂ : ℝ}
           refine div_le_div_of_nonneg_right ?_ hR_pos.le
           nlinarith [Real.pi_pos, Real.sqrt_nonneg 2]
 
-private lemma normSq6_rayVec_le {F κ_max a₁ a₂ b ξ e₁ e₂ θ : ℝ}
+lemma normSq6_rayVec_le {F κ_max a₁ a₂ b ξ e₁ e₂ θ : ℝ}
     (hF : 0 < F) (hκmax : 0 < κ_max)
     (hκ : 0 ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ∧
       bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ≤ κ_max) :
@@ -1575,7 +1575,7 @@ lemma parabolicTensorVec_eq_kernelTensorVec (a₁ a₂ b lam θ s : ℝ) (i : Fi
         (Real.cos θ) (Real.sin θ) i : ℝ) : ℂ) := by
   fin_cases i <;> simp [parabolicTensorVec, kernelTensorVec]
 
-private lemma abs_kernelTensorVec_le {v w₁ w₂ : ℝ} (hw1 : |w₁| ≤ 1) (hw2 : |w₂| ≤ 1) (i : Fin 6) :
+lemma abs_kernelTensorVec_le {v w₁ w₂ : ℝ} (hw1 : |w₁| ≤ 1) (hw2 : |w₂| ≤ 1) (i : Fin 6) :
     |kernelTensorVec v w₁ w₂ i| ≤ 2 * (1 + v ^ 2) := by
   have hs2 : Real.sqrt 2 ≤ 2 := sqrt_two_le_two
   have hv : |v| ≤ 1 + v ^ 2 := by

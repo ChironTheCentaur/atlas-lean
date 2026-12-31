@@ -585,4 +585,110 @@ theorem fourier_lamKernel
     hhc.comp (continuous_const.prodMk (continuous_const.prodMk continuous_id))
   rw [inner_kernel_fourier_1d_lam hF hκp hcθ (hhb _ _) i j]
 
+/-! ## W3c-3a step 4: the weighted factor by van der Corput, and the order `-1` entry bound -/
+
+/-- The `v`-derivative of `kernelTensorVec v w₁ w₂`. -/
+def kernelTensorVecD (v w₁ w₂ : ℝ) : Fin 6 → ℝ :=
+  fun i => match i with
+    | 0 => 2 * v
+    | 1 => 0
+    | 2 => 0
+    | 3 => Real.sqrt 2 * w₁
+    | 4 => Real.sqrt 2 * w₂
+    | 5 => 0
+
+theorem hasDerivAt_kernelTensorVec (v w₁ w₂ : ℝ) (i : Fin 6) :
+    HasDerivAt (fun x => kernelTensorVec x w₁ w₂ i) (kernelTensorVecD v w₁ w₂ i) v := by
+  fin_cases i <;> simp only [kernelTensorVec, kernelTensorVecD, Fin.zero_eta, Fin.mk_one,
+    Fin.reduceFinMk]
+  · simpa using hasDerivAt_pow 2 v
+  · exact hasDerivAt_const _ _
+  · exact hasDerivAt_const _ _
+  · simpa using ((hasDerivAt_id v).mul_const w₁).const_mul (Real.sqrt 2)
+  · simpa using ((hasDerivAt_id v).mul_const w₂).const_mul (Real.sqrt 2)
+  · exact hasDerivAt_const _ _
+
+theorem abs_kernelTensorVecD_le {v w₁ w₂ : ℝ} (hw1 : |w₁| ≤ 1) (hw2 : |w₂| ≤ 1) (i : Fin 6) :
+    |kernelTensorVecD v w₁ w₂ i| ≤ 2 * (1 + v ^ 2) := by
+  have hs2 : Real.sqrt 2 ≤ 2 := by
+    rw [Real.sqrt_le_left (by norm_num)]; norm_num
+  have hv : |v| ≤ 1 + v ^ 2 := by nlinarith [sq_nonneg (|v| - 1), sq_abs v]
+  fin_cases i <;> simp only [kernelTensorVecD]
+  · rw [abs_mul, abs_two]; nlinarith
+  · simp; positivity
+  · simp; positivity
+  · rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg 2)]
+    nlinarith [Real.sqrt_nonneg 2, abs_nonneg w₁, sq_nonneg v]
+  · rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg 2)]
+    nlinarith [Real.sqrt_nonneg 2, abs_nonneg w₂, sq_nonneg v]
+  · simp; positivity
+
+/-- `(1 + s²)² e^{-a s²} ≤ (1 + 4/a)² e^{-(a/2) s²}`. -/
+theorem poly_gauss_le {a : ℝ} (ha : 0 < a) (s : ℝ) :
+    (1 + s ^ 2) ^ 2 * Real.exp (-a * s ^ 2) ≤ (1 + 4 / a) ^ 2 * Real.exp (-(a / 2) * s ^ 2) := by
+  have hp := pow_le_exp_mul 1 (by positivity : 0 < a / 4) (sq_nonneg s)
+  simp only [pow_one, Nat.cast_one] at hp
+  have he1 : 1 ≤ Real.exp (a / 4 * s ^ 2) := Real.one_le_exp (by positivity)
+  have h1 : 1 + s ^ 2 ≤ (1 + 4 / a) * Real.exp (a / 4 * s ^ 2) := by
+    have : 1 / (a / 4) = 4 / a := by field_simp
+    rw [this] at hp
+    nlinarith
+  have h2 : (1 + s ^ 2) ^ 2 ≤ (1 + 4 / a) ^ 2 * Real.exp (a / 2 * s ^ 2) := by
+    have hsq := pow_le_pow_left₀ (by positivity) h1 2
+    have : Real.exp (a / 4 * s ^ 2) ^ 2 = Real.exp (a / 2 * s ^ 2) := by
+      rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+    rw [mul_pow, this] at hsq
+    exact hsq
+  calc (1 + s ^ 2) ^ 2 * Real.exp (-a * s ^ 2)
+      ≤ (1 + 4 / a) ^ 2 * Real.exp (a / 2 * s ^ 2) * Real.exp (-a * s ^ 2) :=
+        mul_le_mul_of_nonneg_right h2 (Real.exp_pos _).le
+    _ = (1 + 4 / a) ^ 2 * Real.exp (-(a / 2) * s ^ 2) := by
+        rw [mul_assoc, ← Real.exp_add]; congr 2; ring
+
+/-- The real amplitude `β(s) = h(2 κ s) p_i(s) e^{-F κ s²}` of the weighted factor. -/
+def lamAmp (F κ w₁ w₂ : ℝ) (hθ : ℝ → ℝ) (i : Fin 6) (s : ℝ) : ℝ :=
+  hθ (2 * κ * s) * kernelTensorVec (2 * κ * s) w₁ w₂ i * Real.exp (-(F * κ) * s ^ 2)
+
+/-- Its derivative. -/
+def lamAmpD (F κ w₁ w₂ : ℝ) (hθ hθ' : ℝ → ℝ) (i : Fin 6) (s : ℝ) : ℝ :=
+  (hθ' (2 * κ * s) * (2 * κ) * kernelTensorVec (2 * κ * s) w₁ w₂ i +
+      hθ (2 * κ * s) * (kernelTensorVecD (2 * κ * s) w₁ w₂ i * (2 * κ))) *
+      Real.exp (-(F * κ) * s ^ 2) +
+    hθ (2 * κ * s) * kernelTensorVec (2 * κ * s) w₁ w₂ i *
+      (Real.exp (-(F * κ) * s ^ 2) * (-(F * κ) * (2 * s)))
+
+theorem hasDerivAt_lamAmp (F κ w₁ w₂ : ℝ) {hθ hθ' : ℝ → ℝ}
+    (hd : ∀ x, HasDerivAt hθ (hθ' x) x) (i : Fin 6) (s : ℝ) :
+    HasDerivAt (lamAmp F κ w₁ w₂ hθ i) (lamAmpD F κ w₁ w₂ hθ hθ' i s) s := by
+  have hl : HasDerivAt (fun x : ℝ => 2 * κ * x) (2 * κ) s := by
+    simpa using (hasDerivAt_id s).const_mul (2 * κ)
+  have h1 : HasDerivAt (fun x => hθ (2 * κ * x)) (hθ' (2 * κ * s) * (2 * κ)) s :=
+    (hd _).comp s hl
+  have h2 : HasDerivAt (fun x => kernelTensorVec (2 * κ * x) w₁ w₂ i)
+      (kernelTensorVecD (2 * κ * s) w₁ w₂ i * (2 * κ)) s :=
+    (hasDerivAt_kernelTensorVec (2 * κ * s) w₁ w₂ i).comp s hl
+  have h3 : HasDerivAt (fun x : ℝ => Real.exp (-(F * κ) * x ^ 2))
+      (Real.exp (-(F * κ) * s ^ 2) * (-(F * κ) * (2 * s))) s := by
+    have := ((hasDerivAt_pow 2 s).const_mul (-(F * κ))).exp
+    simpa using this
+  exact (h1.mul h2).mul h3
+
+/-- The weighted factor as a damped chirp: `Ψ_i^h = ∫ β(s) e^{i(ξ κ s² + q s)} ds`. -/
+theorem lamRayFactor_eq (F a₁ a₂ b ξ e₁ e₂ θ : ℝ) (hθ : ℝ → ℝ) (i : Fin 6) :
+    lamRayFactor F a₁ a₂ b ξ e₁ e₂ θ hθ i =
+      ∫ s : ℝ, ((lamAmp F (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) (Real.cos θ)
+          (Real.sin θ) hθ i s : ℝ) : ℂ) *
+        Complex.exp (Complex.I * (((ξ * bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) * s ^ 2 +
+          (e₁ * Real.cos θ + e₂ * Real.sin θ) * s : ℝ) : ℂ)) := by
+  unfold lamRayFactor
+  refine integral_congr_ae (.of_forall fun s => ?_)
+  simp only
+  rw [parabolicTensorVec_eq_kernelTensorVec, zero_add]
+  unfold lamAmp parabolicGaussKernel
+  push_cast
+  rw [mul_assoc, mul_assoc, mul_assoc, ← Complex.exp_add]
+  congr 3
+  apply Complex.ext <;> simp [zParam, Complex.mul_re, Complex.mul_im] <;> ring
+
 end MathlibExt.Analysis.Scattering.WeightedFrozenLambda3D
+
