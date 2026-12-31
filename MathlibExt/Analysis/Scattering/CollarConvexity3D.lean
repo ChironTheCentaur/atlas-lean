@@ -40,6 +40,10 @@ curve point; strict convexity of the collar (CHART_CLASS `κ_min`) gives a secon
     times `a ≤ b` outside the closed `R`-ball, incoming at `a` and outgoing at `b`, the curve is
     outside `ball 0 R` off `[a, b]`: exactly the body of `ChordWindow`.
   - control `reentry_without_convexity`.
+* NoReentry (b) as RULED (plan owner 21:30Z, radial continuation): `radialExt` (the curve on
+  `[t₋, t₊]`, outward radial rays outside), `radialExt_of_mem`, `chordWindow_radialExt` (a chord
+  window `[a, b] ⊇ [t₋, t₊]` for every `R`), control `incoming_ray_reenters`. It needs `M` radial in the
+  shell chart (so that the rays stay outside `M`), which is the caller's.
 
 ## Scope
 The `X″` and radial-convexity bounds are hypotheses. Their suppliers: K2B-4's `X″` bound (chart
@@ -343,5 +347,71 @@ theorem reentry_without_convexity :
   have := h Real.cos (fun s => -Real.sin s) (fun s => Real.hasDerivAt_cos s) (by simp)
     (by simp) (by simp) π (fun hm => by linarith [hm.2, Real.pi_pos])
   rw [Real.cos_pi] at this; norm_num at this
+
+/-! ## NoReentry (b), ruled form: radial continuation off the window (plan owner 21:30Z) -/
+
+/-- **The radial continuation of a curve off `[tl, tr]`.** On `[tl, tr]` it is `c`; after `tr` it
+is the outward radial ray `c(tr) · (1 + (t - tr))`, before `tl` the ray `c(tl) · (1 + (tl - t))`.
+(`tr` is the first time after the outgoing exit from `M` at which `c` leaves the collar
+`{x > -x_ext/2}`, `tl` the same backwards; on `[tl, tr]` `c` is the `G`-geodesic.) -/
+def radialExt (c : ℝ → E3) (tl tr : ℝ) (t : ℝ) : E3 :=
+  if t < tl then (1 + (tl - t)) • c tl else if tr < t then (1 + (t - tr)) • c tr else c t
+
+theorem radialExt_of_mem {c : ℝ → E3} {tl tr t : ℝ} (ht : t ∈ Icc tl tr) :
+    radialExt c tl tr t = c t := by
+  simp [radialExt, not_lt.2 ht.1, not_lt.2 ht.2]
+
+/-- **The radial continuation is a chord window.** If `tl ≤ tr` and `c(tl), c(tr) ≠ 0`, then for
+every `R ≥ 0` the radial continuation has the chord window of `GlobalTensorRigidity3D.ChordWindow`
+(#1725): some `a ≤ b` with both ends outside the closed `R`-ball and the curve outside `ball 0 R`
+off `[a, b]`. The window contains `[tl, tr]`. -/
+theorem chordWindow_radialExt {c : ℝ → E3} {tl tr R : ℝ} (hR : 0 ≤ R) (h : tl ≤ tr)
+    (hl : c tl ≠ 0) (hr' : c tr ≠ 0) :
+    ∃ a b, a ≤ tl ∧ tr ≤ b ∧ R < ‖radialExt c tl tr a‖ ∧ R < ‖radialExt c tl tr b‖ ∧
+      ∀ t ∉ Icc a b, radialExt c tl tr t ∉ Metric.ball 0 R := by
+  have hnl : 0 < ‖c tl‖ := norm_pos_iff.2 hl
+  have hnr : 0 < ‖c tr‖ := norm_pos_iff.2 hr'
+  set a := tl - (R + 1) / ‖c tl‖
+  set b := tr + (R + 1) / ‖c tr‖
+  have ha : a < tl := by
+    have : 0 < (R + 1) / ‖c tl‖ := by positivity
+    simp only [a]; linarith
+  have hb : tr < b := by
+    have : 0 < (R + 1) / ‖c tr‖ := by positivity
+    simp only [b]; linarith
+  -- norms on the rays
+  have hlow : ∀ t, t < tl → ‖radialExt c tl tr t‖ = (1 + (tl - t)) * ‖c tl‖ := by
+    intro t ht
+    simp only [radialExt, ht, ↓reduceIte, norm_smul, Real.norm_eq_abs]
+    rw [abs_of_pos (by linarith)]
+  have hhigh : ∀ t, tr < t → ‖radialExt c tl tr t‖ = (1 + (t - tr)) * ‖c tr‖ := by
+    intro t ht
+    have : ¬ t < tl := by linarith
+    simp only [radialExt, this, ht, ↓reduceIte, norm_smul, Real.norm_eq_abs]
+    rw [abs_of_pos (by linarith)]
+  have hea : (tl - a) * ‖c tl‖ = R + 1 := by simp only [a]; field_simp; ring
+  have heb : (b - tr) * ‖c tr‖ = R + 1 := by simp only [b]; field_simp; ring
+  refine ⟨a, b, ha.le, hb.le, ?_, ?_, fun t ht => ?_⟩
+  · rw [hlow a ha]; nlinarith
+  · rw [hhigh b hb]; nlinarith
+  · rw [Metric.mem_ball, dist_zero_right, not_lt]
+    rcases not_and_or.1 ht with h1 | h1
+    · push Not at h1
+      rw [hlow t (h1.trans ha)]
+      have : (tl - a) * ‖c tl‖ ≤ (tl - t) * ‖c tl‖ :=
+        mul_le_mul_of_nonneg_right (by linarith) hnl.le
+      nlinarith
+    · push Not at h1
+      rw [hhigh t (hb.trans h1)]
+      have : (b - tr) * ‖c tr‖ ≤ (t - tr) * ‖c tr‖ :=
+        mul_le_mul_of_nonneg_right (by linarith) hnr.le
+      nlinarith
+
+/-- **Control: continuing along the INCOMING radial direction re-enters.** The ray
+`(1 - (t - tr)) • p` from `p ≠ 0` reaches `0` (the centre, inside every ball of positive radius) at
+`t = tr + 1`, so no chord window can come from it. -/
+theorem incoming_ray_reenters {p : E3} {tr R : ℝ} (hR : 0 < R) :
+    (1 - ((tr + 1) - tr)) • p ∈ Metric.ball (0 : E3) R := by
+  simp [hR]
 
 end MathlibExt.Analysis.Scattering.CollarConvexity3D

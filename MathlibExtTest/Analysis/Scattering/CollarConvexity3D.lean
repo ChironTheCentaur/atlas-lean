@@ -63,4 +63,12 @@ axioms: [propext, Classical.choice, Quot.sound] -/
 axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms reentry_without_convexity
 
+/-- info: 'MathlibExt.Analysis.Scattering.CollarConvexity3D.chordWindow_radialExt' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms chordWindow_radialExt
+
+/-- info: 'MathlibExt.Analysis.Scattering.CollarConvexity3D.incoming_ray_reenters' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms incoming_ray_reenters
+
 end MathlibExtTest.CollarConvexity3D
