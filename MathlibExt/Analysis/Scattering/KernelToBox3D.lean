@@ -201,19 +201,20 @@ theorem frozen_exponent_sheet {κ : ℝ} (hκ : κ ≠ 0) (F u r : ℝ) :
 
 The Gaussian `ownBendWeight` is positive for every launch, and a launch with `μ² > 4κ/x(z)` dips
 below `x = 0`, where the region-cut transform no longer equals the full one. `ownBendWeightCut`
-multiplies by `ζ(x μ² / (4κ))`, with `ζ = 1` on `[0, 1/2]` and `ζ = 0` on `[1, ∞)`: steep launches
-get weight `0` (`ownBendWeightCut_eq_zero`), and shallow ones keep the Gaussian
+multiplies by `ζ(x μ² / (4κ))`, with `ζ = 1` on `[0, 1/2]` and `ζ = 0` on `[3/4, ∞)` (the margin
+below the model parabola's `1` covers the bend varying along true curves, REVIEW_1730 W2): steep
+launches get weight `0` (`ownBendWeightCut_eq_zero`), and shallow ones keep the Gaussian
 (`ownBendWeightCut_eq_of_shallow`), so the frozen limit `x → 0` is unchanged. -/
 
 /-- The own-bend Gaussian weight times the locality cutoff `ζ(x μ² / (4κ))`, at height `x`. -/
 def ownBendWeightCut (F S : ℝ) (χ ζ : ℝ → ℝ) (x κ μ : ℝ) : ℝ :=
   ownBendWeight F S χ κ μ * ζ (x * μ ^ 2 / (4 * κ))
 
-/-- Steep launches (`x μ² ≥ 4κ`) carry no weight. -/
-theorem ownBendWeightCut_eq_zero {F S : ℝ} {χ ζ : ℝ → ℝ} (hζ : ∀ t, 1 ≤ t → ζ t = 0)
-    {x κ μ : ℝ} (hκ : 0 < κ) (hsteep : 4 * κ ≤ x * μ ^ 2) :
+/-- Steep launches (`x μ² ≥ 3κ`) carry no weight. -/
+theorem ownBendWeightCut_eq_zero {F S : ℝ} {χ ζ : ℝ → ℝ} (hζ : ∀ t, 3 / 4 ≤ t → ζ t = 0)
+    {x κ μ : ℝ} (hκ : 0 < κ) (hsteep : 3 * κ ≤ x * μ ^ 2) :
     ownBendWeightCut F S χ ζ x κ μ = 0 := by
-  have h1 : 1 ≤ x * μ ^ 2 / (4 * κ) := by rw [le_div_iff₀ (by positivity)]; linarith
+  have h1 : 3 / 4 ≤ x * μ ^ 2 / (4 * κ) := by rw [le_div_iff₀ (by positivity)]; linarith
   simp [ownBendWeightCut, hζ _ h1]
 
 /-- Shallow launches (`x μ² ≤ 2κ`, `x ≥ 0`) keep the Gaussian weight exactly. -/
@@ -235,10 +236,10 @@ theorem ownBendWeightCut_nonneg {F S κ : ℝ} (hS : 0 ≤ S) (hκ : 0 < κ) (χ
     (hζ : ∀ t, 0 ≤ ζ t) (x μ : ℝ) : 0 ≤ ownBendWeightCut F S χ ζ x κ μ :=
   mul_nonneg (ownBendWeight_nonneg hS hκ χ μ) (hζ _)
 
-/-- **Planted control for the cut (weight level).** At a steep launch (`x μ² ≥ 4κ`) the plain
+/-- **Planted control for the cut (weight level).** At a steep launch (`x μ² ≥ 3κ`) the plain
 Gaussian weight is strictly positive, so it leaks below `x = 0`, while the cut weight is `0`. -/
-theorem steep_launch_leak_control {F S : ℝ} {χ ζ : ℝ → ℝ} (hζ : ∀ t, 1 ≤ t → ζ t = 0)
-    {x κ μ : ℝ} (hκ : 0 < κ) (hm : 0 < launchMoment F S χ κ) (hsteep : 4 * κ ≤ x * μ ^ 2) :
+theorem steep_launch_leak_control {F S : ℝ} {χ ζ : ℝ → ℝ} (hζ : ∀ t, 3 / 4 ≤ t → ζ t = 0)
+    {x κ μ : ℝ} (hκ : 0 < κ) (hm : 0 < launchMoment F S χ κ) (hsteep : 3 * κ ≤ x * μ ^ 2) :
     0 < ownBendWeight F S χ κ μ ∧ ownBendWeightCut F S χ ζ x κ μ = 0 := by
   refine ⟨?_, ownBendWeightCut_eq_zero hζ hκ hsteep⟩
   unfold ownBendWeight
@@ -246,14 +247,30 @@ theorem steep_launch_leak_control {F S : ℝ} {χ ζ : ℝ → ℝ} (hζ : ∀ t
 
 /-! ## The ruled true normal operator `N` (END_THEOREM_PLAN 00:15Z/00:25Z) -/
 
-/-- **The true normal operator `N`, read at the launch base point `z`.**
-`N u (z) = ∫_{-π}^{π} ∫_ℝ W′(z, λ, θ) · b(z, λ, θ) · p(z, λ, θ) dλ dθ` with the own-bend cut weight
+/-- The sphere-form factor `(1 + λ²)^{3/2}`. `N` below is stated for the MODEL launch velocity
+`(λ, cos θ, sin θ)` in the scattering frame frozen at `z` (END_THEOREM_PLAN 00:50Z, REVIEW_1730 W1):
+then its frozen limit is `frozenNormalKernel` exactly. If `p, b` come instead from a family with
+UNIT launch velocity `(λ, cos θ, sin θ)/√(1 + λ²)` (5d's `Launch` as of #1716 @ 8e5dc74509d), then
+`p · b` carries `(1 + λ²)^{-3/2}` and the weight must be multiplied by this factor. -/
+def sphereFormFactor (l : ℝ) : ℝ := Real.sqrt (1 + l ^ 2) ^ 3
+
+/-- **The true normal operator `N`, read at the launch base point `z`**, for the family launched
+with the MODEL frame velocity `(λ, cos θ, sin θ)` (`p = symPair (fam.vel z λ θ 0)`,
+`b = fam.BF F u z λ θ` the two-sided transform in that parametrisation):
+`N u (z) = ∫_{-π}^{π} ∫_ℝ W′(z, λ, θ) · b(z, λ, θ) · p(z, λ, θ) dλ dθ`, with the own-bend cut weight
 `W′ = launchMoment F S χ κ_z(θ) / (2κ_z(θ)) · e^{-F λ²/(2κ_z(θ))} · ζ(x(z) λ² / (4κ_z(θ)))`.
-Here `xf z` is the height `x(z)`, `κ z θ` the bend at `z` in direction `θ`, `p` the launch tensor
-`symPair (fam.vel z λ θ 0)` and `b` the two-sided curve transform `fam.BF F u z λ θ`. -/
+Here `xf z` is the height `x(z)` and `κ z θ` the bend at `z` in direction `θ`. -/
 def normalFn {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] (F S : ℝ) (χ ζ : ℝ → ℝ)
     (xf : E3 → ℝ) (κ : E3 → ℝ → ℝ) (p : E3 → ℝ → ℝ → V) (b : E3 → ℝ → ℝ → ℂ) (z : E3) : V :=
   normalFnW (fun z l θ => ownBendWeightCut F S χ ζ (xf z) (κ z θ) l) p b z
+
+/-- The sphere-form factor exactly undoes the unit-speed normalisation: with `v = (λ, ω)`,
+`|v| = √(1+λ²)`, `p_unit = p_model / |v|²` and `b_unit = b_model / |v|`. -/
+theorem sphereFormFactor_mul (l : ℝ) :
+    sphereFormFactor l * ((Real.sqrt (1 + l ^ 2))⁻¹ ^ 2 * (Real.sqrt (1 + l ^ 2))⁻¹) = 1 := by
+  have h : 0 < Real.sqrt (1 + l ^ 2) := Real.sqrt_pos.2 (by positivity)
+  unfold sphereFormFactor
+  field_simp
 
 /-- `N` is linear in the transform: it vanishes when `B_F u` does (route (b), fact 1). -/
 theorem normalFn_zero {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] (F S : ℝ)

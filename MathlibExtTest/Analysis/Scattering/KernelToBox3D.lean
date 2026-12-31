@@ -49,7 +49,7 @@ axioms: [propext, Classical.choice, Quot.sound] -/
 axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms boxMap_sub
 
-/-- Pin of `N`'s definition (00:15Z/00:25Z): own-bend Gaussian times the cut
+/-- Pin of `N`'s definition (00:15Z/00:25Z/00:50Z, model velocity): own-bend Gaussian times the cut
 `ζ(x λ² / (4κ))`, Lebesgue `dλ dθ` over `ℝ × (-π, π)`. -/
 example (F S : ℝ) (χ ζ : ℝ → ℝ) (xf : E3 → ℝ) (κ : E3 → ℝ → ℝ) (p : E3 → ℝ → ℝ → ℂ)
     (b : E3 → ℝ → ℝ → ℂ) (z : E3) :
@@ -102,5 +102,9 @@ axioms: [propext, Classical.choice, Quot.sound] -/
 /-- info: 'MathlibExt.Analysis.Scattering.KernelToBox3D.steep_launch_leak_control' depends on
 axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms steep_launch_leak_control
+
+/-- info: 'MathlibExt.Analysis.Scattering.KernelToBox3D.sphereFormFactor_mul' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms sphereFormFactor_mul
 
 end MathlibExtTest.KernelToBox3D
