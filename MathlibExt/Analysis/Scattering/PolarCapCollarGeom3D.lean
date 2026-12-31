@@ -13,9 +13,11 @@ public import MathlibExt.Analysis.Scattering.ScatCollarPoincare3D
 
 This file discharges every field of `CollarGeom` (from `ScatCollarPoincare3D`) on the cap chart
 `polarCapChart` of `PolarCapScatChart3D`, for a **box collar**: any measurable `A` inside
-`box = {ξ₁ ≤ x ≤ ξ₂, |y₁|, |y₂| ≤ Y}` (box coordinates `w = (w₀, y)`, `x = s₀(e^{w₀} - 1)`).
+`box = {ξ₁ < x ≤ ξ₂, |y₁|, |y₂| ≤ Y}` (box coordinates `w = (w₀, y)`, `x = s₀(e^{w₀} - 1)`),
+with `0 ≤ ξ₁ < ξ₂`. The box is open at its lower end, so `ξ₁ = 0` is allowed: the box
+`0 < x ≤ ξ₂` reaches the boundary `x = 0`.
 No field is left as a hypothesis. The one geometric input is `hbig`: the big box
-`{ξ₁ ≤ x ≤ 2ξ₂, |y_i| ≤ Y + 1/10}` lies in the chart's region `‖Ψ w‖ < r + η₂`; `hbig_of_sq`
+`{ξ₁ < x ≤ 2ξ₂, |y_i| ≤ Y + 1/10}` lies in the chart's region `‖Ψ w‖ < r + η₂`; `hbig_of_sq`
 reduces it to a one-variable inequality via the exact radius `norm_Ψ_sq`, and `witness_hbig`
 checks it on `witnessChart`, where the witness collar has positive volume
 (`witnessCollarGeom_volume_pos`).
@@ -256,46 +258,47 @@ section Box
 
 variable (r d η : ℝ) (ξ₁ ξ₂ Y : ℝ)
 
-/-- The box collar `ξ₁ ≤ x ≤ ξ₂`, `|y_i| ≤ Y`. -/
-def box : Set E3 := {w | ξ₁ ≤ xc r d η w ∧ xc r d η w ≤ ξ₂ ∧ |w 1| ≤ Y ∧ |w 2| ≤ Y}
+/-- The box collar `ξ₁ < x ≤ ξ₂`, `|y_i| ≤ Y`. -/
+def box : Set E3 := {w | ξ₁ < xc r d η w ∧ xc r d η w ≤ ξ₂ ∧ |w 1| ≤ Y ∧ |w 2| ≤ Y}
 
-/-- Where the flows from the box go for `s ≤ 1/(8 ξ₂)`: `ξ₁ ≤ x ≤ 2 ξ₂`, `|y_i| ≤ Y + 1/10`. -/
+/-- Where the flows from the box go for `s ≤ 1/(8 ξ₂)`: `ξ₁ < x ≤ 2 ξ₂`, `|y_i| ≤ Y + 1/10`. -/
 def bigBox : Set E3 :=
-  {w | ξ₁ ≤ xc r d η w ∧ xc r d η w ≤ 2 * ξ₂ ∧ |w 1| ≤ Y + 1 / 10 ∧ |w 2| ≤ Y + 1 / 10}
+  {w | ξ₁ < xc r d η w ∧ xc r d η w ≤ 2 * ξ₂ ∧ |w 1| ≤ Y + 1 / 10 ∧ |w 2| ≤ Y + 1 / 10}
 
 variable {r d η ξ₁ ξ₂ Y}
 
-lemma box_subset_bigBox (hξ₁ : 0 < ξ₁) : box r d η ξ₁ ξ₂ Y ⊆ bigBox r d η ξ₁ ξ₂ Y :=
+lemma box_subset_bigBox (hξ₁ : 0 ≤ ξ₁) : box r d η ξ₁ ξ₂ Y ⊆ bigBox r d η ξ₁ ξ₂ Y :=
   fun w ⟨h1, h2, h3, h4⟩ => ⟨h1, by linarith, by linarith, by linarith⟩
 
-lemma isClosed_box : IsClosed (box r d η ξ₁ ξ₂ Y) := by
+lemma measurableSet_box : MeasurableSet (box r d η ξ₁ ξ₂ Y) := by
   have hx := (contDiff_xc (r := r) (d := d) (η := η) (n := 0)).continuous
   have h1 := (PiLp.continuous_apply 2 (fun _ : Fin 3 => ℝ) (1 : Fin 3)).abs
   have h2 := (PiLp.continuous_apply 2 (fun _ : Fin 3 => ℝ) (2 : Fin 3)).abs
-  exact (isClosed_le continuous_const hx).inter ((isClosed_le hx continuous_const).inter
-    ((isClosed_le h1 continuous_const).inter (isClosed_le h2 continuous_const)))
+  exact (isOpen_lt continuous_const hx).measurableSet.inter
+    ((isClosed_le hx continuous_const).inter ((isClosed_le h1 continuous_const).inter
+      (isClosed_le h2 continuous_const))).measurableSet
 
-lemma isClosed_bigBox : IsClosed (bigBox r d η ξ₁ ξ₂ Y) := by
+lemma measurableSet_bigBox : MeasurableSet (bigBox r d η ξ₁ ξ₂ Y) := by
   have hx := (contDiff_xc (r := r) (d := d) (η := η) (n := 0)).continuous
   have h1 := (PiLp.continuous_apply 2 (fun _ : Fin 3 => ℝ) (1 : Fin 3)).abs
   have h2 := (PiLp.continuous_apply 2 (fun _ : Fin 3 => ℝ) (2 : Fin 3)).abs
-  exact (isClosed_le continuous_const hx).inter ((isClosed_le hx continuous_const).inter
-    ((isClosed_le h1 continuous_const).inter (isClosed_le h2 continuous_const)))
+  exact (isOpen_lt continuous_const hx).measurableSet.inter
+    ((isClosed_le hx continuous_const).inter ((isClosed_le h1 continuous_const).inter
+      (isClosed_le h2 continuous_const))).measurableSet
 
 lemma norm_sq_eq_three (w : E3) : ‖w‖ ^ 2 = w 0 ^ 2 + w 1 ^ 2 + w 2 ^ 2 := by
   rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_three]; simp [sq_abs]
 
-/-- The big box is compact: `w₀` ranges in `[0, log (1 + 2 ξ₂ / s₀)]` there. -/
-lemma isCompact_bigBox (hs : 0 < s₀ r d η) (hξ₁ : 0 < ξ₁) :
-    IsCompact (bigBox r d η ξ₁ ξ₂ Y) := by
-  refine Metric.isCompact_of_isClosed_isBounded isClosed_bigBox ?_
+/-- The big box is bounded: `w₀` ranges in `[0, log (1 + 2 ξ₂ / s₀)]` there. -/
+lemma isBounded_bigBox (hs : 0 < s₀ r d η) (hξ₁ : 0 ≤ ξ₁) :
+    Bornology.IsBounded (bigBox r d η ξ₁ ξ₂ Y) := by
   set W := Real.log (1 + 2 * ξ₂ / s₀ r d η)
   refine (Metric.isBounded_closedBall (x := (0 : E3)) (r := √(W ^ 2 + 2 * (Y + 1 / 10) ^ 2))).subset
     fun w ⟨h1, h2, h3, h4⟩ => ?_
   rw [Metric.mem_closedBall, dist_zero_right]
   have hx : xc r d η w = s₀ r d η * (rexp (w 0) - 1) := rfl
   have he1 : 1 < rexp (w 0) := by
-    have : 0 < s₀ r d η * (rexp (w 0) - 1) := hx ▸ hξ₁.trans_le h1
+    have : 0 < s₀ r d η * (rexp (w 0) - 1) := hx ▸ hξ₁.trans_lt h1
     nlinarith [(mul_pos_iff_of_pos_left hs).1 this]
   have hw0 : 0 ≤ w 0 := (Real.one_lt_exp_iff.1 he1).le
   have hξ₂ : 0 < ξ₂ := by linarith
@@ -312,15 +315,15 @@ lemma isCompact_bigBox (hs : 0 < s₀ r d η) (hξ₁ : 0 < ξ₁) :
 
 /-- **Where the flow goes.** From a point of the box, for `0 ≤ s ≤ 1/(8 ξ₂)` and a direction with
 `|c₁|, |c₂| ≤ 1/2`: `7/8 ≤ u ≤ 1`, and the flow stays in the big box. -/
-theorem flow_bounds (hs : 0 < s₀ r d η) (hξ₁ : 0 < ξ₁) {c : Fin 3 → ℝ} (hc1 : |c 1| ≤ 1 / 2)
+theorem flow_bounds (hs : 0 < s₀ r d η) (hξ₁ : 0 ≤ ξ₁) {c : Fin 3 → ℝ} (hc1 : |c 1| ≤ 1 / 2)
     (hc2 : |c 2| ≤ 1 / 2) {p : E3} (hp : p ∈ box r d η ξ₁ ξ₂ Y) {s : ℝ}
     (hsL : s ∈ Icc (0 : ℝ) (1 / (8 * ξ₂))) :
     0 < xf r d η (p 0) ∧ 7 / 8 ≤ uf r d η s (p 0) ∧ uf r d η s (p 0) ≤ 1 ∧
       flowMap r d η c s p ∈ bigBox r d η ξ₁ ξ₂ Y := by
   obtain ⟨h1, h2, h3, h4⟩ := hp
   rw [xc_eq_xf] at h1 h2
-  have hxp : 0 < xf r d η (p 0) := hξ₁.trans_le h1
-  have hξ₂ : 0 < ξ₂ := hξ₁.trans_le (h1.trans h2)
+  have hxp : 0 < xf r d η (p 0) := hξ₁.trans_lt h1
+  have hξ₂ : 0 < ξ₂ := (hξ₁.trans_lt h1).trans_le h2
   have hsx : s * xf r d η (p 0) ≤ 1 / 8 := by
     calc s * xf r d η (p 0) ≤ 1 / (8 * ξ₂) * ξ₂ :=
           mul_le_mul hsL.2 h2 hxp.le (by positivity)
@@ -342,7 +345,7 @@ theorem flow_bounds (hs : 0 < s₀ r d η) (hξ₁ : 0 < ξ₁) {c : Fin 3 → �
     nlinarith [abs_nonneg (c i), abs_nonneg (Real.log (uf r d η s (p 0)))]
   obtain ⟨e0, e1, e2⟩ := flowMap_apply (r := r) (d := d) (η := η) c s p
   refine ⟨hxp, hu1, hu2, ?_, ?_, ?_, ?_⟩
-  · rw [hX, le_div_iff₀ hu0]; nlinarith [mul_le_mul_of_nonneg_left hu2 hξ₁.le]
+  · rw [hX, lt_div_iff₀ hu0]; nlinarith [mul_le_mul_of_nonneg_left hu2 hξ₁]
   · rw [hX, div_le_iff₀ hu0]; nlinarith [mul_le_mul_of_nonneg_left hu1 hξ₂.le]
   · rw [e1]; have := hshift 1 hc1
     calc |p 1 - c 1 * Real.log (uf r d η s (p 0))|
@@ -354,7 +357,7 @@ theorem flow_bounds (hs : 0 < s₀ r d η) (hξ₁ : 0 < ξ₁) {c : Fin 3 → �
       _ ≤ Y + 1 / 10 := by linarith
 
 /-- The flow map at a fixed time is injective on the box. -/
-theorem injOn_flowMap (hs : 0 < s₀ r d η) (hξ₁ : 0 < ξ₁) {c : Fin 3 → ℝ} (hc1 : |c 1| ≤ 1 / 2)
+theorem injOn_flowMap (hs : 0 < s₀ r d η) (hξ₁ : 0 ≤ ξ₁) {c : Fin 3 → ℝ} (hc1 : |c 1| ≤ 1 / 2)
     (hc2 : |c 2| ≤ 1 / 2) {s : ℝ} (hsL : s ∈ Icc (0 : ℝ) (1 / (8 * ξ₂))) :
     InjOn (flowMap r d η c s) (box r d η ξ₁ ξ₂ Y) := by
   intro p hp q hq hpq
@@ -440,10 +443,10 @@ lemma measurable_flowMap2 (c : Fin 3 → ℝ) :
   unfold flowMap φf uf xf
   fun_prop
 
-lemma bigBox_subset_region (hξ₁ : 0 < ξ₁)
+lemma bigBox_subset_region (hξ₁ : 0 ≤ ξ₁)
     (hbig : ∀ w ∈ bigBox r d η ξ₁ ξ₂ Y, ‖Ψ O r d η w‖ < r + η₂) :
     bigBox r d η ξ₁ ξ₂ Y ⊆ (polarCapChart O r d η η₂ G hs hG).region :=
-  fun w hw => ⟨hξ₁.trans_le hw.1, hbig w hw⟩
+  fun w hw => ⟨hξ₁.trans_lt hw.1, hbig w hw⟩
 
 /-- **`γ_x = c₀`** on the cap chart: `V_c x / x² = c₀ (x²/ρ) ρ / x²`. -/
 theorem gammaX_polarCap {c : Fin 3 → ℝ} (hc : c 0 = 1) {z : E3} (hz : xc r d η z ≠ 0) :
@@ -457,7 +460,7 @@ theorem gammaX_polarCap {c : Fin 3 → ℝ} (hc : c 0 = 1) {z : E3} (hz : xc r d
 
 /-- A bound on the symmetrized connection coefficients over the big box (compactness; not
 explicit, like `frameC2`). -/
-theorem exists_Γs_bound (hξ₁ : 0 < ξ₁) :
+theorem exists_Γs_bound (hξ₁ : 0 ≤ ξ₁) :
     ∃ B, ∀ z ∈ bigBox r d η ξ₁ ξ₂ Y, ∀ k i j,
       |(polarCapChart O r d η η₂ G hs hG).Γs z k i j| ≤ B := by
   set ch := polarCapChart O r d η η₂ G hs hG
@@ -465,9 +468,11 @@ theorem exists_Γs_bound (hξ₁ : 0 < ξ₁) :
   have hf : Continuous f := continuous_finsetSum _ fun q _ =>
     ((((ch.contDiff_Γ q.1 q.2.1 q.2.2).continuous).add
       (ch.contDiff_Γ q.1 q.2.2 q.2.1).continuous).div_const 2).abs
-  obtain ⟨B, hB⟩ := (isCompact_bigBox (Y := Y) hs hξ₁).exists_bound_of_continuousOn
-    hf.continuousOn
+  obtain ⟨B, hB⟩ :=
+    (isBounded_bigBox (Y := Y) hs hξ₁).isCompact_closure.exists_bound_of_continuousOn
+      hf.continuousOn
   refine ⟨B, fun z hz k i j => ?_⟩
+  replace hz := subset_closure hz
   have h1 : |ch.Γs z k i j| ≤ f z :=
     Finset.single_le_sum (f := fun q : Fin 3 × Fin 3 × Fin 3 => |ch.Γs z q.1 q.2.1 q.2.2|)
       (fun q _ => abs_nonneg _) (Finset.mem_univ (k, i, j))
@@ -483,7 +488,7 @@ lemma dens_eq {ch : ScatChart} (hchx : ∀ z, ch.x z = xc r d η z) (ν : ℝ) {
 /-- **The push-forward bound** for the flow from a box collar, with `J = 2^{|2ν - 3|}`, for any
 chart with `x = xc` whose region contains the big box. -/
 theorem push_flowMap (hs₀ : 0 < s₀ r d η) {ch : ScatChart} (hchx : ∀ z, ch.x z = xc r d η z)
-    (ν : ℝ) (hξ₁ : 0 < ξ₁)
+    (ν : ℝ) (hξ₁ : 0 ≤ ξ₁)
     (hreg : bigBox r d η ξ₁ ξ₂ Y ⊆ ch.region) {c : Fin 3 → ℝ}
     (hc1 : |c 1| ≤ 1 / 2) (hc2 : |c 2| ≤ 1 / 2) {A : Set E3} (hA : MeasurableSet A)
     (hAb : A ⊆ box r d η ξ₁ ξ₂ Y) {s : ℝ} (hsL : s ∈ Icc (0 : ℝ) (1 / (8 * ξ₂)))
@@ -497,7 +502,7 @@ theorem push_flowMap (hs₀ : 0 < s₀ r d η) {ch : ScatChart} (hchx : ∀ z, c
   rw [ScatChart.measureF, restrict_withDensity hA,
     lintegral_withDensity_eq_lintegral_mul _ hD
       (show Measurable fun p => g (flowMap r d η c s p) from hg.comp hT),
-    restrict_withDensity isClosed_bigBox.measurableSet,
+    restrict_withDensity measurableSet_bigBox,
     lintegral_withDensity_eq_lintegral_mul _ hD hg]
   simp only [Pi.mul_apply]
   calc ∫⁻ p in A, (ch.dens ν p : ℝ≥0∞) * g (flowMap r d η c s p)
@@ -559,11 +564,11 @@ lemma flowMap_zero (hs : 0 < s₀ r d η) (c : Fin 3 → ℝ) (p : E3) : flowMap
 
 variable (O r d η η₂ G hs hG) in
 /-- **The collar geometry of a box collar on the cap chart** (rung 5b, part 3). For a measurable
-`A` inside the box `ξ₁ ≤ x ≤ ξ₂, |y_i| ≤ Y`, with the big box `ξ₁ ≤ x ≤ 2ξ₂, |y_i| ≤ Y + 1/10`
+`A` inside the box `ξ₁ < x ≤ ξ₂, |y_i| ≤ Y`, with the big box `ξ₁ < x ≤ 2ξ₂, |y_i| ≤ Y + 1/10`
 inside the chart's region (`hbig`): the three directions `flatDir` (`c₀ = 1`), the exact flows
 `flowMap`, `L = 1/(8 ξ₂)`, `S₂` = the big box, `C_lin = 17`, `J = 2^{|2ν - 3|}`, `cone = 1`, and a
 compactness bound `Γ_B`. -/
-def polarCollarGeom (ν : ℝ) (hξ₁ : 0 < ξ₁) (hξ : ξ₁ ≤ ξ₂)
+def polarCollarGeom (ν : ℝ) (hξ₁ : 0 ≤ ξ₁) (hξ : ξ₁ < ξ₂)
     (hbig : ∀ w ∈ bigBox r d η ξ₁ ξ₂ Y, ‖Ψ O r d η w‖ < r + η₂) (A : Set E3)
     (hA : MeasurableSet A) (hAb : A ⊆ box r d η ξ₁ ξ₂ Y) :
     CollarGeom (polarCapChart O r d η η₂ G hs hG) ν where
@@ -573,7 +578,7 @@ def polarCollarGeom (ν : ℝ) (hξ₁ : 0 < ξ₁) (hξ : ξ₁ ≤ ξ₂)
   A := A
   S₂ := bigBox r d η ξ₁ ξ₂ Y
   measurableSet_A := hA
-  measurableSet_S₂ := isClosed_bigBox.measurableSet
+  measurableSet_S₂ := measurableSet_bigBox
   A_subset := hAb.trans (box_subset_bigBox hξ₁)
   Ak _ := A
   measurableSet_Ak _ := hA
@@ -609,7 +614,7 @@ def polarCollarGeom (ν : ℝ) (hξ₁ : 0 < ξ₁) (hξ : ξ₁ ≤ ξ₂)
 variable (O r d η η₂ G hs hG) in
 /-- **A family of box collars** (one set `A t` per level `t`), with all the numeric constants of
 `polarCollarGeom` shared: the input of `collar_poincare_uniform`. -/
-def polarCollarGeomFamily (ν t₀ : ℝ) (hξ₁ : 0 < ξ₁) (hξ : ξ₁ ≤ ξ₂)
+def polarCollarGeomFamily (ν t₀ : ℝ) (hξ₁ : 0 ≤ ξ₁) (hξ : ξ₁ < ξ₂)
     (hbig : ∀ w ∈ bigBox r d η ξ₁ ξ₂ Y, ‖Ψ O r d η w‖ < r + η₂) (A : ℝ → Set E3)
     (hA : ∀ t, MeasurableSet (A t)) (hAb : ∀ t, A t ⊆ box r d η ξ₁ ξ₂ Y) :
     CollarGeomFamily (polarCapChart O r d η η₂ G hs hG) ν t₀ where
@@ -702,12 +707,12 @@ theorem witness_hbig :
     div_le_div_of_nonneg_left (by positivity) hq hsq
   nlinarith
 
-/-- The witness collar: the whole box `1/80 ≤ x ≤ 1/40`, `|y_i| ≤ 1/10` of `witnessChart`,
+/-- The witness collar: the whole box `1/80 < x ≤ 1/40`, `|y_i| ≤ 1/10` of `witnessChart`,
 weight `ν`. -/
 def witnessCollarGeom (ν : ℝ) : CollarGeom witnessChart ν :=
   polarCollarGeom (LinearIsometryEquiv.refl ℝ E3) 1 1 (1 / 10) (1 / 10) (fun _ => innerSL ℝ)
     s₀_witness smoothMetric_euclid ν (by norm_num) (by norm_num) witness_hbig _
-    isClosed_box.measurableSet subset_rfl
+    measurableSet_box subset_rfl
 
 /-- The witness collar is nonempty: `(log (77/76), 0, 0)` has `x = 1/40`. -/
 theorem witnessCollarGeom_A_nonempty (ν : ℝ) : (witnessCollarGeom ν).A.Nonempty := by
@@ -738,7 +743,7 @@ theorem witnessCollarGeom_volume_pos (ν : ℝ) : 0 < volume (witnessCollarGeom 
       simp only [xc, hexp, s₀]; norm_num
     refine ⟨by rw [hx]; norm_num, by rw [hx]; norm_num, ?_, ?_⟩ <;> simp
   have hsub : U ⊆ (witnessCollarGeom ν).A := fun w ⟨h1, h2, h3, h4⟩ =>
-    ⟨h1.le, h2.le, h3.le, h4.le⟩
+    ⟨h1, h2.le, h3.le, h4.le⟩
   exact (hU.measure_pos volume hne).trans_le (measure_mono hsub)
 
 end Witness
