@@ -78,4 +78,60 @@ info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.capPot_weak'
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.capPot_weak
 
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.L2Loc.of_bound'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.L2Loc.of_bound
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.L2Loc.of_bound3'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.L2Loc.of_bound3
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.norm_covOf_cf_le'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.norm_covOf_cf_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.norm_conjGrad_le'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.norm_conjGrad_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.norm_weakGradCov_le'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.norm_weakGradCov_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.L2Loc.covOf_cf'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.L2Loc.covOf_cf
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.L2Loc.weakGradCov'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.L2Loc.weakGradCov
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.L2Loc.eField'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.L2Loc.eField
+
 end MathlibExtTest.Analysis.Scattering.CapFieldBdry3D

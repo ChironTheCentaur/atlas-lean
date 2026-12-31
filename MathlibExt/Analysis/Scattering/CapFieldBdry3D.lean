@@ -264,6 +264,70 @@ theorem L2Loc.weakGradCov (hv : L2Loc U v) (hD : ∀ j, L2Loc U (Dv j)) :
 
 end Bounds
 
+section Euclid
+
+set_option maxSynthPendingDepth 3
+
+open CapToEuclid3D (eField gradComp IsInvPair)
+
+variable {Ψ Φ : E3 → E3} {H U : Set E3} {ω : E3 → E3 →L[ℝ] ℂ}
+  {Gw : E3 → E3 →L[ℝ] E3 →L[ℝ] ℂ}
+
+/-- **The Euclidean field of an `L²_loc` cap covector is `L²_loc`**, both parts. -/
+theorem L2Loc.eField (h : IsInvPair Ψ Φ H) (hU : IsOpen U) (hω : L2Loc U ω) (hG : L2Loc U Gw)
+    (hadm : UCOnTau3D.AdmE (Ψ '' U) (eField Φ ω Gw)) :
+    L2Loc (Ψ '' U) (fun z => (eField Φ ω Gw z).1) ∧
+      L2Loc (Ψ '' U) (fun z => (eField Φ ω Gw z).2) := by
+  have hUo := h.isOpen_image hU
+  have hsub := h.image_subset U
+  have hΦc : ContinuousOn Φ (Ψ '' U) := h.smooth_inv.continuousOn.mono hsub
+  have hΨU : ContDiffOn ℝ 1 Ψ U := h.smooth.contDiffOn.of_le (by norm_num)
+  have hDΦ : ContinuousOn (fderiv ℝ Φ) (Ψ '' U) :=
+    (h.smooth_inv.continuousOn_fderiv_of_isOpen h.isOpen (by norm_num)).mono hsub
+  have hD2Φ : ContinuousOn (fun z => fderiv ℝ (fderiv ℝ Φ) z) (Ψ '' U) :=
+    ((h.smooth_inv.fderiv_of_isOpen h.isOpen (by norm_num : (1 : WithTop ℕ∞) + 1 ≤ 2)
+      ).continuousOn_fderiv_of_isOpen h.isOpen le_rfl).mono hsub
+  have hω1 := L2Loc.comp_inv hU hΨU (fun w _ => h.left w) hΦc hUo hω
+  have hG1 := L2Loc.comp_inv hU hΨU (fun w _ => h.left w) hΦc hUo hG
+  refine ⟨L2Loc.of_bound hadm.1 hω1 hω1 hDΦ.norm fun z _ => ?_,
+    L2Loc.of_bound hadm.2.1 hG1 hω1 (c := fun z => ‖(ContinuousLinearMap.compL ℝ E3 E3 ℂ).flip‖ *
+      ‖fderiv ℝ Φ z‖ * ‖fderiv ℝ Φ z‖ + ‖ContinuousLinearMap.compL ℝ E3 E3 ℂ‖ *
+        ‖fderiv ℝ (fderiv ℝ Φ) z‖)
+      ((continuousOn_const.mul hDΦ.norm |>.mul hDΦ.norm).add
+        (continuousOn_const.mul hD2Φ.norm)) fun z _ => ?_⟩
+  · calc ‖(ω (Φ z)).comp (fderiv ℝ Φ z)‖ ≤ ‖ω (Φ z)‖ * ‖fderiv ℝ Φ z‖ :=
+          ContinuousLinearMap.opNorm_comp_le _ _
+      _ ≤ ‖fderiv ℝ Φ z‖ * (‖ω (Φ z)‖ + ‖ω (Φ z)‖) := by
+          nlinarith [norm_nonneg (ω (Φ z)), norm_nonneg (fderiv ℝ Φ z)]
+  · set A := ‖(ContinuousLinearMap.compL ℝ E3 E3 ℂ).flip‖
+    set B := ‖ContinuousLinearMap.compL ℝ E3 E3 ℂ‖
+    set P := fderiv ℝ Φ z
+    set Q := fderiv ℝ (fderiv ℝ Φ) z
+    have t1 : ‖((ContinuousLinearMap.compL ℝ E3 E3 ℂ).flip P).comp ((Gw (Φ z)).comp P)‖ ≤
+        A * ‖P‖ * ‖P‖ * ‖Gw (Φ z)‖ := by
+      refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+      have h1 := (ContinuousLinearMap.compL ℝ E3 E3 ℂ).flip.le_opNorm P
+      have h2 := ContinuousLinearMap.opNorm_comp_le (Gw (Φ z)) P
+      calc _ ≤ (A * ‖P‖) * (‖Gw (Φ z)‖ * ‖P‖) :=
+            mul_le_mul h1 h2 (norm_nonneg _) (by positivity)
+        _ = _ := by ring
+    have t2 : ‖((ContinuousLinearMap.compL ℝ E3 E3 ℂ) (ω (Φ z))).comp Q‖ ≤
+        B * ‖ω (Φ z)‖ * ‖Q‖ := by
+      refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+      exact mul_le_mul_of_nonneg_right ((ContinuousLinearMap.compL ℝ E3 E3 ℂ).le_opNorm _)
+        (norm_nonneg _)
+    change ‖gradComp (fun y => ω (Φ y)) (fun y => (Gw (Φ y)).comp (fderiv ℝ Φ y))
+      (fderiv ℝ Φ) z‖ ≤ _
+    unfold gradComp
+    refine (norm_add_le _ _).trans ((add_le_add t1 t2).trans ?_)
+    have := norm_nonneg (Gw (Φ z))
+    have := norm_nonneg (ω (Φ z))
+    have hA : 0 ≤ A * ‖P‖ * ‖P‖ := by positivity
+    have hB : 0 ≤ B * ‖Q‖ := by positivity
+    nlinarith
+
+end Euclid
+
 section Cap
 
 variable {O : E3 ≃ₗᵢ[ℝ] E3} {rr d η η₂ : ℝ} {Gm : Form3D} {hs : 0 < s₀ rr d η}
