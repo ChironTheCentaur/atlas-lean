@@ -15,6 +15,11 @@ the map `p ↦ Φ.DΦ₂ p (exitTime Rx p.1 p.2)` is `C²` and takes invertible 
 containing `closedBall x₁ ρ ×ˢ sphere 0 1`. This is the body of BR-12j's `LaunchSmooth6`, spelled
 out.
 
+The exit time here is the Euclidean straight-line exit from `closedBall 0 Rx` (#1612). The
+statement holds for any `C⁴` metric `g₁`, but `p ↦ DΦ₂ p (exitTime Rx p)` is the chord weight
+only for `g₁ = euclid3D`, where the `g₁`-chords are straight lines. The curved route needs the exit
+time of the `g₁`-geodesic through `S_R′`, which this file does not provide.
+
 Invertibility holds at every time `τ ≥ 0`, focal points included: the backward flow undoes the
 forward flow, so its derivative at `Φ₂ p τ` is a two-sided inverse of `DΦ₂ p τ`.
 
@@ -111,7 +116,7 @@ theorem isUnit_chord_DΦ₂ (hR : 0 < R) (hc₀ : 0 < c₀) (hc₀' : 0 < c₀')
         hE.contDiff₂ (hE.coercive₂ hc₀)).choose_spec)
     (contDiff_geoField_cutAccel hE.contDiff₂ (hE.coercive₂ hc₀)) p hτ
 
-/-- The exit time from `closedBall 0 Rx` along `y + t ω`, as in #1612. -/
+/-- The Euclidean exit time from `closedBall 0 Rx` along the line `y + t ω`, as in #1612. -/
 noncomputable def exitTimeOf (Rx : ℝ) (y ω : E3) : ℝ :=
   -⟪y, ω⟫ + Real.sqrt (⟪y, ω⟫ ^ 2 + Rx ^ 2 - ‖y‖ ^ 2)
 
