@@ -101,7 +101,7 @@ theorem chart_geodesicOn (hg : SmoothMetric g) (hF : IsGeodesicFamily g univ C S
     ∃ k' : ℝ → E3,
       GeodesicOn g (metricDeriv g) (fun u => expMap g φ (x, u • L)) k'
         (fun u => christoffel g (metricDeriv g) (expMap g φ (x, u • L)) (k' u)) (-τ) τ ∧
-      k' 0 = L := by
+      k' 0 = L ∧ ∀ u ∈ Icc (-τ) τ, φ (x, u • L) 1 = (expMap g φ (x, u • L), u • k' u) := by
   have hρ : 0 < ρ := lt_of_le_of_lt (by positivity) hτL
   -- a launch time `τ' > τ` with `τ' L` still a launch of the family
   obtain ⟨τ', hτ'τ, hτ'L⟩ : ∃ τ', τ < τ' ∧ τ' * ‖L‖ < ρ := by
@@ -143,8 +143,22 @@ theorem chart_geodesicOn (hg : SmoothMetric g) (hF : IsGeodesicFamily g univ C S
   have hfw : ∀ s ∈ Icc (-τ) τ,
       HasDerivWithinAt f (geodesicField g (metricDeriv g) (f s)) (Icc (-τ) τ) s :=
     fun s hs => (hfd s hs).hasDerivWithinAt
+  have hflow : ∀ u ∈ Icc (-τ) τ, φ (x, u • L) 1 = (expMap g φ (x, u • L), u • k' u) := by
+    intro u hu
+    have hc : (τ'⁻¹ * u) • (τ' • L) = u • L := by
+      rw [smul_smul]; congr 1; field_simp
+    have hcq : (x, (τ'⁻¹ * u) • (τ' • L)) ∈ P := by
+      rw [hc]
+      exact hP _ (by
+        rw [mem_ball_zero_iff, norm_smul, Real.norm_eq_abs]
+        exact lt_of_le_of_lt (mul_le_mul_of_nonneg_right (abs_le.2 hu) (norm_nonneg L)) hτL)
+    have h1 := flow_smul hF hq hcq (t := 1) ⟨by linarith, hT1⟩ (by rw [mul_one]; exact hcs u hu)
+    rw [hc, mul_one] at h1
+    rw [h1, ← hpos u hu]
+    simp only [f, k', scaleVel_apply, smul_smul, Prod.mk.injEq, mul_comm u τ'⁻¹]
+    exact ⟨rfl, rfl⟩
   refine ⟨k', ⟨fun s hs => ?_, fun s hs => ?_, fun s hs w => ?_, fun s hs => ?_⟩, by
-    simp [k', hf0]⟩
+    simp [k', hf0], hflow⟩
   · have h1 : HasDerivWithinAt (fun u => (f u).1) (f s).2 (Icc (-τ) τ) s :=
       (hfw s hs).fst
     exact h1.congr_of_mem (fun u hu => (hpos u hu).symm) hs
