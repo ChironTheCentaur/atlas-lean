@@ -50,3 +50,33 @@ info: 'MathlibExt.Analysis.Scattering.ScatCollarPoincare3D.hasDerivAt_comp_along
 -/
 #guard_msgs in
 #print axioms hasDerivAt_comp_along
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ScatCollarPoincare3D.collar_poincare_uniform' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms collar_poincare_uniform
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ScatCollarPoincare3D.flatCollarGeom_A_nonempty' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms flatCollarGeom_A_nonempty
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ScatCollarPoincare3D.killing_control' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms killing_control
+
+/-- The witness meets `collar_poincare`'s geometry with a nonempty collar. -/
+example : ∃ G : CollarGeom flatChart 2, G.A.Nonempty := ⟨flatCollarGeom, flatCollarGeom_A_nonempty⟩
+
+/-- The Killing control at `F = L = 1`, for any constant. -/
+example (C : ℝ) := killing_control (F := 1) (L := 1) (by norm_num) C

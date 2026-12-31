@@ -737,4 +737,297 @@ theorem collar_poincare (G : CollarGeom ch r) {F : ℝ} (hF : 0 < F) {v : E3 →
 
 end Collar
 
+/-! ## Uniformity in the level `t`
+
+The constant of `collar_poincare` depends only on the numeric fields of the geometry. A family of
+geometries indexed by the level `t ≥ t₀`, sharing those fields, therefore gets one constant for
+every level. This is the dispatch's control "the constant stated with `t` universally
+quantified". -/
+
+section Family
+
+open MathlibExt.Analysis.Scattering.ScatTensorDefs3D
+
+/-- A family `t ↦ geom t` of collar geometries (sets indexed by the level `t ≥ t₀`) whose numeric
+fields do not depend on `t`. -/
+structure CollarGeomFamily (ch : ScatChart) (r t₀ : ℝ) where
+  geom : ℝ → CollarGeom ch r
+  N : ℕ
+  Clin : ℝ≥0∞
+  J : ℝ≥0∞
+  L : ℝ
+  cone : ℝ
+  ΓB : ℝ
+  card_eq : ∀ t, t₀ ≤ t → Fintype.card (geom t).ι = N
+  Clin_eq : ∀ t, t₀ ≤ t → (geom t).Clin = Clin
+  J_eq : ∀ t, t₀ ≤ t → (geom t).J = J
+  L_eq : ∀ t, t₀ ≤ t → (geom t).L = L
+  cone_eq : ∀ t, t₀ ≤ t → (geom t).cone = cone
+  ΓB_eq : ∀ t, t₀ ≤ t → (geom t).ΓB = ΓB
+
+variable {ch : ScatChart} {r t₀ : ℝ}
+
+/-- **The collar Poincaré estimate, uniform in the level.** One smallness condition and one
+constant, both in terms of the shared numeric fields, serve every level `t ≥ t₀`. -/
+theorem collar_poincare_uniform (Gf : CollarGeomFamily ch r t₀) {F : ℝ} (hF : 0 < F)
+    (hsmall : Gf.Clin * Gf.N *
+      ((Gf.J * ENNReal.ofReal (2 * Real.exp (-(2 * (F * Gf.cone) * Gf.L)))) * 9 +
+        2 * (Gf.J * ENNReal.ofReal (2 / (F * Gf.cone) ^ 2)) * ENNReal.ofReal (27 * Gf.ΓB) ^ 2) ≤
+      2⁻¹) :
+    ∀ t, t₀ ≤ t → ∀ v : E3 → Vec3C, ContDiff ℝ 1 v →
+      (∀ p ∈ (Gf.geom t).S₂ \ (Gf.geom t).A, v p = 0) →
+      ∫⁻ p in (Gf.geom t).A, ‖v p‖ₑ ^ 2 ∂ch.measureF r ≠ ∞ →
+      ∫⁻ p in (Gf.geom t).A, ‖v p‖ₑ ^ 2 ∂ch.measureF r ≤
+        2 * (Gf.Clin * Gf.N * (2 * (Gf.J * ENNReal.ofReal (2 / (F * Gf.cone) ^ 2))) *
+          ∫⁻ p in (Gf.geom t).S₂, (9 * ‖ch.dsF F v p‖ₑ) ^ 2 ∂ch.measureF r) := by
+  intro t ht v hv hv0 hfin
+  have h := collar_poincare (Gf.geom t) hF hv hv0 hfin (by
+    rw [Gf.card_eq t ht, Gf.Clin_eq t ht, Gf.J_eq t ht, Gf.L_eq t ht, Gf.cone_eq t ht,
+      Gf.ΓB_eq t ht]
+    exact hsmall)
+  rwa [Gf.card_eq t ht, Gf.Clin_eq t ht, Gf.J_eq t ht, Gf.cone_eq t ht] at h
+
+end Family
+
+/-! ## On the model chart: a witness that the geometry can be met with `A ≠ ∅`, and the Killing
+control
+
+`modelChart 0 0 0` (from `ScatTensorDefs3D`) has `x = -1/z₀` on `z₀ < 0`, the coordinate frame
+and `Γ = 0`, so `γ_x = d₀`. -/
+
+section Model
+
+open MathlibExt.Analysis.Scattering.ScatTensorDefs3D
+
+/-- The flat model chart. -/
+noncomputable abbrev flatChart : ScatChart := modelChart 0 0 0
+
+theorem frameVec_flat (d : Fin 3 → ℝ) (z : E3) (i : Fin 3) : frameVec flatChart d z i = d i := by
+  simp only [frameVec, flatChart, modelChart]
+  fin_cases i <;> simp [Fin.sum_univ_three]
+
+theorem frameVec_flat_eq (d : Fin 3 → ℝ) (z w : E3) :
+    frameVec flatChart d z = frameVec flatChart d w := rfl
+
+/-- On the model chart, `γ_x = d₀`. -/
+theorem gammaX_flat (d : Fin 3 → ℝ) {z : E3} (hz : z 0 < 0) : gammaX flatChart d z = d 0 := by
+  have hz0 : z 0 ≠ 0 := hz.ne
+  set pr := (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 3) : E3 →L[ℝ] ℝ)
+  have hpr : ∀ y : E3, pr y = y 0 := fun y => rfl
+  have hd : HasFDerivAt (fun y : E3 => -(pr y)⁻¹) (-((-((pr z) ^ 2)⁻¹) • pr)) z :=
+    ((hasDerivAt_inv (by rwa [hpr])).comp_hasFDerivAt z pr.hasFDerivAt).neg
+  have hx : flatChart.x = fun y : E3 => -(pr y)⁻¹ := rfl
+  unfold gammaX
+  rw [hx, hd.fderiv]
+  simp [hpr, frameVec_flat]
+  field_simp
+
+theorem Γs_flat (z : E3) (k i j : Fin 3) : flatChart.Γs z k i j = 0 := by
+  simp only [ScatChart.Γs, flatChart, modelChart, modelΓ]
+  fin_cases k <;> fin_cases i <;> fin_cases j <;> simp [bendMat]
+
+theorem measurable_x_flat : Measurable flatChart.x :=
+  ((PiLp.continuous_apply 2 _ (0 : Fin 3)).measurable.inv).neg
+
+theorem dens_flat_two {z : E3} (hz : z 0 < 0) : (flatChart.dens 2 z : ℝ≥0∞) = 1 := by
+  have hm : z ∈ flatChart.region := hz
+  simp only [ScatChart.dens, indicator_of_mem hm, ScatChart.weight,
+    show (2 : ℝ) * 2 - 4 = 0 by norm_num, Real.rpow_zero, Real.toNNReal_one, ENNReal.coe_one]
+
+theorem measurable_dens_flat_two : Measurable fun z => (flatChart.dens 2 z : ℝ≥0∞) := by
+  refine Measurable.coe_nnreal_ennreal (Measurable.real_toNNReal ?_)
+  refine Measurable.indicator ?_ ?_
+  · exact (measurable_x_flat.pow_const _)
+  · exact measurableSet_lt (PiLp.continuous_apply 2 _ (0 : Fin 3)).measurable measurable_const
+
+/-- The three model directions, all with `d₀ = 1`. -/
+noncomputable def flatDir : Fin 3 → Fin 3 → ℝ := ![![1, 0, 0], ![1, 1 / 2, 0], ![1, 0, 1 / 2]]
+
+/-- The model collar: the slab `-2 ≤ z₀ ≤ -1`. -/
+def flatA : Set E3 := {z | -2 ≤ z 0 ∧ z 0 ≤ -1}
+
+theorem measurableSet_flatA : MeasurableSet flatA := by
+  have hc := (PiLp.continuous_apply 2 (fun _ : Fin 3 => ℝ) (0 : Fin 3)).measurable
+  exact (measurableSet_le measurable_const hc).inter (measurableSet_le hc measurable_const)
+
+theorem enorm_sq_eq (c : ℂ) : ‖c‖ₑ ^ 2 = ENNReal.ofReal (‖c‖ ^ 2) := by
+  rw [← ofReal_norm, ENNReal.ofReal_pow (norm_nonneg _)]
+
+theorem flat_select (w : Vec3C) :
+    ‖w‖ₑ ^ 2 ≤ 17 * ∑ k, ‖∑ j, (flatDir k j : ℂ) * w j‖ₑ ^ 2 := by
+  have hn : ‖w‖ ^ 2 = ‖w 0‖ ^ 2 + ‖w 1‖ ^ 2 + ‖w 2‖ ^ 2 := by
+    rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_three]
+  set c1 := w 0
+  set c2 := w 0 + w 1 / 2
+  set c3 := w 0 + w 2 / 2
+  have e1 : w 1 = 2 * (c2 - c1) := by simp only [c1, c2]; ring
+  have e2 : w 2 = 2 * (c3 - c1) := by simp only [c1, c3]; ring
+  have h1 : ‖w 1‖ ≤ 2 * ‖c2‖ + 2 * ‖c1‖ := by
+    rw [e1, norm_mul]; simp only [Complex.norm_ofNat]
+    nlinarith [norm_sub_le c2 c1]
+  have h2 : ‖w 2‖ ≤ 2 * ‖c3‖ + 2 * ‖c1‖ := by
+    rw [e2, norm_mul]; simp only [Complex.norm_ofNat]
+    nlinarith [norm_sub_le c3 c1]
+  have hsum : ∑ k, ‖∑ j, (flatDir k j : ℂ) * w j‖ₑ ^ 2 =
+      ENNReal.ofReal (‖c1‖ ^ 2 + ‖c2‖ ^ 2 + ‖c3‖ ^ 2) := by
+    simp only [Fin.sum_univ_three, flatDir, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, Complex.ofReal_one,
+      Complex.ofReal_zero, Complex.ofReal_div, Complex.ofReal_ofNat, one_mul, zero_mul, add_zero,
+      enorm_sq_eq]
+    rw [ENNReal.ofReal_add (by positivity) (by positivity),
+      ENNReal.ofReal_add (by positivity) (by positivity)]
+    congr 3 <;> simp only [c2, c3] <;> ring_nf
+  rw [hsum, show (17 : ℝ≥0∞) = ENNReal.ofReal 17 by simp, ← ENNReal.ofReal_mul (by norm_num),
+    ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), hn]
+  refine ENNReal.ofReal_le_ofReal ?_
+  have := norm_nonneg c1; have := norm_nonneg c2; have := norm_nonneg c3
+  have := norm_nonneg (w 1); have := norm_nonneg (w 2)
+  nlinarith [sq_nonneg (‖c2‖ - ‖c1‖), sq_nonneg (‖c3‖ - ‖c1‖)]
+
+/-- The flow of `X_{dir k}`: a translation. -/
+noncomputable def flatT (k : Fin 3) (s : ℝ) (p : E3) : E3 :=
+  p + s • frameVec flatChart (flatDir k) 0
+
+theorem flatT_zero_coord (k : Fin 3) (s : ℝ) (p : E3) : flatT k s p 0 = p 0 + s := by
+  fin_cases k <;> simp [flatT, frameVec_flat, flatDir]
+
+/-- **Non-vacuity witness.** A collar geometry on the flat model chart (weight `r = 2`, so
+`μ = Lebesgue measure on {z₀ < 0}`) with `A` the slab `-2 ≤ z₀ ≤ -1`, three directions with
+`d₀ = 1`, translations as the flows, `L = 1/2`, `J = 1`, `cone = 1`, `Γ_B = 0`, `S₂ = univ`. -/
+noncomputable def flatCollarGeom : CollarGeom flatChart 2 where
+  ι := Fin 3
+  dir := flatDir
+  dir_le k i := by
+    fin_cases k <;> fin_cases i <;> norm_num [flatDir]
+  A := flatA
+  S₂ := univ
+  measurableSet_A := measurableSet_flatA
+  measurableSet_S₂ := MeasurableSet.univ
+  A_subset := subset_univ _
+  Ak _ := flatA
+  measurableSet_Ak _ := measurableSet_flatA
+  Clin := 17
+  select p hp w := by
+    simp only [indicator_of_mem hp]
+    exact flat_select w
+  L := 1 / 2
+  L_pos := by norm_num
+  T := flatT
+  measurable_T k := (continuous_snd.add (continuous_fst.smul continuous_const)).measurable
+  T_zero k p := by simp [flatT]
+  flow k p _ s _ := by
+    change HasDerivAt (fun s => p + s • frameVec flatChart (flatDir k) 0)
+      (frameVec flatChart (flatDir k) 0) s
+    simpa only [one_smul] using
+      ((hasDerivAt_id' s).smul_const (frameVec flatChart (flatDir k) 0)).const_add p
+  inRegion k p hp s hs := by
+    change flatT k s p 0 < 0
+    rw [flatT_zero_coord]
+    have := hp.2; have := hs.2; norm_num at *; linarith
+  J := 1
+  push k s hs g hg := by
+    have hD := measurable_dens_flat_two
+    set D := fun z => (flatChart.dens 2 z : ℝ≥0∞)
+    set v := s • frameVec flatChart (flatDir k) 0
+    have hmem : ∀ p ∈ flatA, (p + v) 0 < 0 := fun p hp => by
+      have : (p + v) 0 = p 0 + s := flatT_zero_coord k s p
+      rw [this]; have := hp.2; have := hs.2; norm_num at *; linarith
+    have hmeas : Measurable fun p => D (p + v) * g (p + v) :=
+      (hD.mul hg).comp (measurable_id.add_const v)
+    calc ∫⁻ p in flatA, g (flatT k s p) ∂flatChart.measureF 2
+        = ∫⁻ p in flatA, D (p + v) * g (p + v) := by
+          rw [ScatChart.measureF, restrict_withDensity measurableSet_flatA,
+            lintegral_withDensity_eq_lintegral_mul _ hD
+              (show Measurable fun p => g (flatT k s p) from
+                hg.comp (measurable_id.add_const v))]
+          refine setLIntegral_congr_fun measurableSet_flatA fun p hp => ?_
+          simp only [Pi.mul_apply, flatT]
+          rw [show D p = 1 from dens_flat_two (by have := hp.2; linarith),
+            show D (p + v) = 1 from dens_flat_two (hmem p hp)]
+      _ ≤ ∫⁻ p, D (p + v) * g (p + v) := setLIntegral_le_lintegral _ _
+      _ = ∫⁻ q, D q * g q := lintegral_add_right_eq_self (fun q => D q * g q) v
+      _ = 1 * ∫⁻ p in univ, g p ∂flatChart.measureF 2 := by
+          rw [one_mul, Measure.restrict_univ, ScatChart.measureF,
+            lintegral_withDensity_eq_lintegral_mul _ hD hg]
+          rfl
+  cone := 1
+  cone_pos := one_pos
+  cone_le k p hp s hs := by
+    have h0 : flatT k s p 0 < 0 := by
+      rw [flatT_zero_coord]; have := hp.2; have := hs.2; norm_num at *; linarith
+    rw [gammaX_flat _ h0]
+    fin_cases k <;> simp [flatDir]
+  ΓB := 0
+  Γs_le z _ k i j := by simp [Γs_flat]
+  measurable_x := measurable_x_flat
+
+/-- The witness has a nonempty collar. -/
+theorem flatCollarGeom_A_nonempty : flatCollarGeom.A.Nonempty := by
+  refine ⟨EuclideanSpace.single 0 (-3 / 2), ?_⟩
+  simp only [flatCollarGeom, flatA, mem_ofPred_eq, PiLp.single_apply, ite_true]
+  norm_num
+
+/-- **Killing control ((G3) dropped).** On the flat chart, `v = e^{-F/x} K` with the translation
+`K = e₀` is in the kernel of `dsF`. Along the direction `d = -e₀`, which has `γ_x = -1`, so that
+(G3)'s cone condition fails, the segment bound that `collar_poincare` is built from fails for every
+constant `C` once `F L ≥ 1`: the source vanishes, but `|w(0)| = e^{F L} |w(L)|`. -/
+theorem killing_control {F L : ℝ} (hFL : 1 ≤ F * L) (C : ℝ) :
+    let v : E3 → Vec3C := fun z => ((rexp (-F / flatChart.x z) : ℝ) : ℂ) •
+      (EuclideanSpace.single 0 (1 : ℂ) : Vec3C)
+    let d : Fin 3 → ℝ := ![-1, 0, 0]
+    let p : E3 := EuclideanSpace.single 0 (-1)
+    let T : ℝ → E3 := fun s => p + s • frameVec flatChart d p
+    (∀ z, flatChart.dsF F v z = 0) ∧ (∀ s, 0 ≤ s → gammaX flatChart d (T s) = -1) ∧
+      ¬ (‖comp v d (T 0)‖ ^ 2 ≤ 2 * Real.exp (-(2 * F * L)) * ‖comp v d (T L)‖ ^ 2 +
+          C * ∫ s in (0 : ℝ)..L, ‖src flatChart F v d (T s)‖ ^ 2) := by
+  intro v d p T
+  have hT0 : ∀ s, T s 0 = -1 - s := fun s => by
+    simp [T, p, frameVec_flat, d]; ring
+  have hconst : (fun z => ((rexp (F / flatChart.x z) : ℝ) : ℂ) • v z) =
+      fun _ => (EuclideanSpace.single 0 (1 : ℂ) : Vec3C) := by
+    funext z
+    simp only [v, smul_smul, ← Complex.ofReal_mul, ← Real.exp_add, neg_div, add_neg_cancel,
+      Real.exp_zero, Complex.ofReal_one, one_smul]
+  have hds : ∀ z, flatChart.dsF F v z = 0 := fun z => by
+    unfold ScatChart.dsF
+    rw [hconst]
+    have hD : flatChart.dsym (fun _ => (EuclideanSpace.single 0 (1 : ℂ) : Vec3C)) z =
+        fun _ _ => 0 := by
+      funext i j
+      simp [ScatChart.dsym, ScatChart.frameD, Γs_flat]
+    have h0 : toSym6 (fun _ _ => (0 : ℂ)) = 0 := by
+      unfold toSym6; ext k; simp
+    rw [hD, h0, smul_zero]
+  have hcomp : ∀ s, comp v d (T s) = -((rexp (F * (-1 - s)) : ℝ) : ℂ) := fun s => by
+    simp only [comp, Fin.sum_univ_three, v, d, PiLp.smul_apply, smul_eq_mul]
+    have hx : -F / flatChart.x (T s) = F * (-1 - s) := by
+      rw [neg_div, modelChart_div_x, hT0]; ring
+    simp [hx]
+  refine ⟨hds, fun s _ => ?_, ?_⟩
+  · rw [gammaX_flat _ (by rw [hT0]; linarith)]; simp [d]
+  · have hsrc : ∀ s, src flatChart F v d (T s) = 0 := fun s => by
+      simp only [src, hds, accTerm, Γs_flat, mul_zero, zero_mul, Complex.ofReal_zero,
+        Finset.sum_const_zero, add_zero]
+      have hu : ∀ i j : Fin 3, unsym (0 : Sym6) i j = 0 := fun i j => by
+        fin_cases i <;> fin_cases j <;> simp [unsym]
+      simp [contr, hu]
+    simp only [hsrc, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
+      intervalIntegral.integral_zero, mul_zero, add_zero, hcomp, norm_neg, Complex.norm_real,
+      Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), not_le]
+    rw [← Real.exp_nat_mul, ← Real.exp_nat_mul]
+    push_cast
+    have h2 : (2 : ℝ) * Real.exp (-4) < 1 := by
+      have := Real.add_one_lt_exp (show (4 : ℝ) ≠ 0 by norm_num)
+      rw [Real.exp_neg, mul_inv_lt_iff₀ (Real.exp_pos 4)]; linarith
+    calc 2 * Real.exp (-(2 * F * L)) * Real.exp (2 * (F * (-1 - L)))
+        = 2 * Real.exp (-(2 * F * L) + 2 * (F * (-1 - L))) := by rw [Real.exp_add]; ring
+      _ ≤ 2 * Real.exp (-4 + 2 * (F * (-1 - 0))) := by
+          refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (by norm_num)
+          have h4 : 4 * 1 ≤ 4 * (F * L) := by linarith
+          linarith
+      _ = (2 * Real.exp (-4)) * Real.exp (2 * (F * (-1 - 0))) := by rw [Real.exp_add]; ring
+      _ < Real.exp (2 * (F * (-1 - 0))) := mul_lt_of_lt_one_left (Real.exp_pos _) h2
+
+end Model
+
 end MathlibExt.Analysis.Scattering.ScatCollarPoincare3D
