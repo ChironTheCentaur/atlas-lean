@@ -44,17 +44,15 @@ example : ¬ ∀ z : EuclideanSpace ℝ (Fin 3),
   not_encard_boxes_le_eight
 
 /--
-info: 'MathlibExt.Analysis.Scattering.ScatBoxPartition3D.exists_scatBoxPartition' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.ScatBoxPartition3D.exists_scatBoxPartition'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms exists_scatBoxPartition
 
 /--
-info: 'MathlibExt.Analysis.Scattering.ScatBoxPartition3D.not_encard_boxes_le_eight' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.ScatBoxPartition3D.not_encard_boxes_le_eight'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms not_encard_boxes_le_eight

@@ -35,27 +35,24 @@ example : ∀ A' : ℝ, ¬ H1Ball 1 A' (1 * 0) (fun x : E3 => x 0 * 1) :=
   (not_h1Ball_mul_without_derivative_term one_pos).2
 
 /--
-info: 'MathlibExt.Analysis.Scattering.FreezingMultiplierCZ3D.h1Ball_mul' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.FreezingMultiplierCZ3D.h1Ball_mul'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms h1Ball_mul
 
 /--
-info: 'MathlibExt.Analysis.Scattering.FreezingMultiplierCZ3D.freezing_assembly' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.FreezingMultiplierCZ3D.freezing_assembly'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms freezing_assembly
 
 /--
-info: 'MathlibExt.Analysis.Scattering.FreezingMultiplierCZ3D.not_h1Ball_mul_without_derivative_term' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.FreezingMultiplierCZ3D.not_h1Ball_mul_without_derivative_term'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms not_h1Ball_mul_without_derivative_term
 
 /-- Sums: two copies of an `H¹(B_L)` function. -/
@@ -64,17 +61,15 @@ example {L A B : ℝ} {f : E3 → ℝ} (hf : H1Ball L A B f) :
   h1Ball_add hf hf
 
 /--
-info: 'MathlibExt.Analysis.Scattering.FreezingMultiplierCZ3D.freezing_assembly_entries' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.FreezingMultiplierCZ3D.freezing_assembly_entries'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms freezing_assembly_entries
 
 /--
-info: 'MathlibExt.Analysis.Scattering.FreezingMultiplierCZ3D.errRe_add_errIm' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.FreezingMultiplierCZ3D.errRe_add_errIm'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms errRe_add_errIm

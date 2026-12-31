@@ -11,7 +11,8 @@ import MathlibExt.Analysis.Scattering.WhitneyBoxSchur3D
 # Tests for `MathlibExt.Analysis.Scattering.WhitneyBoxSchur3D`
 -/
 
-open MathlibExt.Analysis.Scattering.ScatBoxPartition3D MathlibExt.Analysis.Scattering.WhitneyBoxSchur3D
+open MathlibExt.Analysis.Scattering.ScatBoxPartition3D
+open MathlibExt.Analysis.Scattering.WhitneyBoxSchur3D
 
 /-- The counting bound is uniform: the same constant for every `L ≥ 4/3` (`R ≥ 1`). -/
 example {c : ℝ} (hc : 0 < c) : ∀ L : ℝ, 4 / 3 ≤ L → ∀ i : Idx,
@@ -33,25 +34,22 @@ example : Summable (fun _ : Unit => (2 : ℝ) ^ 2) ∧
     (hasSum_fintype _).summable (fun _ => (hasSum_fintype _).summable) (fun _ => by simp)
 
 /--
-info: 'MathlibExt.Analysis.Scattering.WhitneyBoxSchur3D.whitney_box_schur' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.WhitneyBoxSchur3D.whitney_box_schur'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms whitney_box_schur
 
 /--
-info: 'MathlibExt.Analysis.Scattering.WhitneyBoxSchur3D.scatBoxPartition_explicit' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.WhitneyBoxSchur3D.scatBoxPartition_explicit'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms scatBoxPartition_explicit
 
 /--
-info: 'MathlibExt.Analysis.Scattering.WhitneyBoxSchur3D.not_summable_counting_zero' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.WhitneyBoxSchur3D.not_summable_counting_zero'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms not_summable_counting_zero
