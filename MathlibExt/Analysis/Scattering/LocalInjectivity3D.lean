@@ -1,0 +1,333 @@
+/-
+Copyright (c) 2026 ATLAS Formalization Project. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: ATLAS Formalization Project
+-/
+module
+
+public import Mathlib
+public import MathlibExt.Analysis.Scattering.CollarAssembly3D
+public import MathlibExt.Analysis.Scattering.ScatPoincare3D
+public import MathlibExt.Analysis.Scattering.PotentialsKilled3D
+public import MathlibExt.Analysis.Scattering.ScatStarSolBoxNorms3D
+
+/-!
+# Local injectivity on one cap (tensor rigidity rung 5d): statement and coupling core
+
+This file states rung 5d of the curved 3D tensor rigidity theorem: the local injectivity of the
+geodesic ray transform on symmetric 2-tensors, modulo potentials, on one lens cap of the polar cap
+chart (`PolarCapScatChart3D.polarCapChart`). The theorem and the coupling argument behind it are
+due to Stefanov, Uhlmann and Vasy (local and global rigidity, and the solenoidal-gauge coupling
+with a cutoff). As far as we know this is the first formal statement of that local step for
+2-tensors on a curved chart; nothing here claims more.
+
+## What is proved here, and what is named
+
+* `coupling_core`: the abstract absorption step `P ≤ (C/W) Z`, `Z ≤ C' P`, `C C' < W ⇒ P = 0`,
+  with the control `coupling_fails_at_threshold` (`W = C C'` leaves `P = 1`).
+* `BF_conj`: the base-point-weighted transform of the conjugated field `u = e^{-F/x} f` is
+  `e^{-F/x(z)}` times the plain ray integral `rayI f` of the ORIGINAL field `f` (fix F5).
+* `ChartClass`: the bounded class of polar-cap charts (fixes F8, F10; the class holds only the
+  `η → 0` limits of the margins), and `ChartClass.Mem`.
+* The named hypotheses of route (b) (`RULING_FLOW_2010`): `StarSolBound`, `NormalUpperBound`,
+  `HZero`, `ClosedRangePot`, `NormalKernelCoV`, stated here as Props over the class, all about
+  ONE normal-operator family `Nt` and ONE box-norm system `Bx`. `LateralSectorCollar` and
+  `ChartClassBounds` (owner "Shrink collar charts") are not stated yet.
+* `normalKillsPot_of_kernelCoV` (item B2): `N` kills every potential.
+* The headline Prop `LocalInjectivity`.
+
+Nothing in this file proves `LocalInjectivity`; that is the rest of rung 5d.
+-/
+
+@[expose] public section
+
+noncomputable section
+
+open MeasureTheory Set Filter Topology Real
+open scoped ENNReal NNReal InnerProductSpace
+open MathlibExt.Analysis.Scattering.ScatTensorDefs3D
+open MathlibExt.Analysis.Scattering.PolarCapScatChart3D (polarCapChart s₀ Ψ xc Form3D)
+open MathlibExt.Analysis.Scattering.ScatStarSolBoxNorms3D
+
+namespace MathlibExt.Analysis.Scattering.LocalInjectivity3D
+
+/-! ## The coupling core -/
+
+/-- **Coupling core.** `P = ‖ψ g₂‖`, `Z = ‖v₂‖_Z + ‖g₂‖_Z` on the support of `∇ψ`. Step 3 gives
+`P ≤ (C/W) Z` and step 4 gives `Z ≤ C' P`; once the cutoff width beats the product of the two
+constants, `ψ g₂ = 0`. -/
+theorem coupling_core {P Z C C' W : ℝ} (hP : 0 ≤ P) (hC : 0 ≤ C) (hW : 0 < W)
+    (h3 : P ≤ C / W * Z) (h4 : Z ≤ C' * P) (hWbig : C * C' < W) : P = 0 := by
+  have h3' : P * W ≤ C * Z := by
+    rw [div_mul_eq_mul_div, le_div_iff₀ hW] at h3; exact h3
+  have h4' : C * Z ≤ C * (C' * P) := mul_le_mul_of_nonneg_left h4 hC
+  nlinarith
+
+/-- **Control (threshold).** At `W = C C'` the two bounds do not force `P = 0`. -/
+theorem coupling_fails_at_threshold :
+    ∃ P Z C C' W : ℝ, 0 ≤ P ∧ 0 ≤ C ∧ 0 < W ∧ P ≤ C / W * Z ∧ Z ≤ C' * P ∧ C * C' = W ∧
+      P ≠ 0 :=
+  ⟨1, 1, 1, 1, 1, by norm_num⟩
+
+/-! ## The ray integral of the original field -/
+
+section Ray
+
+variable {ch : ScatChart} (fam : CurveFamily ch)
+
+/-- The plain ray integral of the ORIGINAL field `f` along the curve from `(z, lam, θ)`:
+`∫ 1_Ω(γ t) ⟪γ̇ ⊗ γ̇, f(γ t)⟫ dt`. -/
+def rayI (f : E3 → Sym6) (z : E3) (lam θ : ℝ) : ℂ :=
+  ∫ t : ℝ, ch.region.indicator (fun _ => (1 : ℂ)) (fam.γ z lam θ t) *
+    ⟪symPair (fam.vel z lam θ t), f (fam.γ z lam θ t)⟫_ℂ
+
+/-- The conjugated field `u = e^{-F/x} f`. -/
+def conjDown (ch : ScatChart) (F : ℝ) (f : E3 → Sym6) (y : E3) : Sym6 :=
+  ((rexp (-F / ch.x y) : ℝ) : ℂ) • f y
+
+/-- **F5.** `B_F u = e^{-F/x(z)} · I f` for `u = e^{-F/x} f`: the hypothesis `I f = 0` of rung 5d
+on the original field is the hypothesis `B_F u = 0` of the normal operator. -/
+theorem BF_conj (F : ℝ) (f : E3 → Sym6) (z : E3) (lam θ : ℝ) :
+    fam.BF F (conjDown ch F f) z lam θ = ((rexp (-F / ch.x z) : ℝ) : ℂ) * rayI fam f z lam θ := by
+  unfold CurveFamily.BF rayI conjDown
+  rw [← integral_const_mul]
+  congr 1
+  ext t
+  rw [inner_smul_right]
+  have he : rexp (F / ch.x (fam.γ z lam θ t) - F / ch.x z) * rexp (-F / ch.x (fam.γ z lam θ t)) =
+      rexp (-F / ch.x z) := by
+    rw [← Real.exp_add]; congr 1; ring
+  have he' : ((rexp (F / ch.x (fam.γ z lam θ t) - F / ch.x z) : ℝ) : ℂ) *
+      ((rexp (-F / ch.x (fam.γ z lam θ t)) : ℝ) : ℂ) = ((rexp (-F / ch.x z) : ℝ) : ℂ) := by
+    rw [← Complex.ofReal_mul, he]
+  calc _ = ch.region.indicator (fun _ => (1 : ℂ)) (fam.γ z lam θ t) *
+        (((rexp (F / ch.x (fam.γ z lam θ t) - F / ch.x z) : ℝ) : ℂ) *
+          ((rexp (-F / ch.x (fam.γ z lam θ t)) : ℝ) : ℂ)) *
+        ⟪symPair (fam.vel z lam θ t), f (fam.γ z lam θ t)⟫_ℂ := by ring
+    _ = _ := by rw [he']; ring
+
+/-- `I f = 0` on the whole family implies `B_F u = 0` on the whole family. -/
+theorem BF_conj_eq_zero {F : ℝ} {f : E3 → Sym6} (hI : ∀ z lam θ, rayI fam f z lam θ = 0)
+    (z : E3) (lam θ : ℝ) : fam.BF F (conjDown ch F f) z lam θ = 0 := by
+  rw [BF_conj, hI, mul_zero]
+
+end Ray
+
+/-! ## The chart class -/
+
+/-- A `C⁴` bound on a metric. -/
+def MetricC4Bound (G : Form3D) (B : ℝ) : Prop :=
+  ContDiff ℝ 4 G ∧ ∀ z, ∀ m ≤ 4, ‖iteratedFDeriv ℝ m G z‖ ≤ B
+
+/-- **The chart class `K`** (BRIEF_5D, F8, F10, 19:25Z). It fixes the weight `r`, the cap radius
+and depth ranges, the scaling ratios `η₂′ = l₂ η`, `t = lt η`, `w = lw η` and the hbig shift
+ratio `lℓ`, the lateral room `l₂ > 1 + lt + lw`, the `η → 0` LIMITS of three margins (`s₀ - 1`,
+the hc margin and the angular margin), the RELATIVE `H_az` margin, and the `C⁴` bound of the
+metric. `η` is not in the class: `η₀` is an output of rung 5d. -/
+structure ChartClass where
+  r : ℝ
+  rlo : ℝ
+  rhi : ℝ
+  dlo : ℝ
+  dhi : ℝ
+  l₂ : ℝ
+  lt : ℝ
+  lw : ℝ
+  lℓ : ℝ
+  m₁ : ℝ
+  m₂ : ℝ
+  m₃ : ℝ
+  m₄ : ℝ
+  B : ℝ
+  rlo_pos : 0 < rlo
+  rlo_le : rlo ≤ rhi
+  dlo_pos : 0 < dlo
+  dlo_le : dlo ≤ dhi
+  lt_pos : 0 < lt
+  lw_pos : 0 < lw
+  lℓ_pos : 0 < lℓ
+  /-- F10: lateral room. -/
+  lateral_room : 1 + lt + lw < l₂
+  m₁_pos : 0 < m₁
+  m₂_pos : 0 < m₂
+  m₃_pos : 0 < m₃
+  m₄_pos : 0 < m₄
+
+namespace ChartClass
+
+variable (K : ChartClass)
+
+/-- The `η → 0` limit of `s₀ - 1`. -/
+def s₀Lim (rr d : ℝ) : ℝ := (1 + d) * rr - 1
+
+/-- The `η → 0` limit of the hc margin `s₀² + d² r² - (r + η₂′)²` (REVIEW_1679 N1). -/
+def hcLim (rr d : ℝ) : ℝ := ((1 + d) * rr) ^ 2 + d ^ 2 * rr ^ 2 - rr ^ 2
+
+/-- **Membership** of a cap `(O, rr, d, G)` in the class: parameter ranges, the `C⁴` bound, the
+limits of `s₀ - 1` and of the hc margin. The angular margin's limit and the RELATIVE `H_az`
+margin (F8) are geometric facts of the chart family; they are carried by `ChartClassBounds` (owner:
+"Shrink collar charts"), which states them as `≥ m₃` and `≥ 1 + m₂`. -/
+structure Mem (O : E3 ≃ₗᵢ[ℝ] E3) (rr d : ℝ) (G : Form3D) : Prop where
+  rr_mem : rr ∈ Icc K.rlo K.rhi
+  d_mem : d ∈ Icc K.dlo K.dhi
+  smooth : ThinCapDefs3D.SmoothMetric G
+  c4 : MetricC4Bound G K.B
+  s₀_margin : K.m₁ ≤ s₀Lim rr d
+  hc_margin : K.m₄ ≤ hcLim rr d
+
+end ChartClass
+
+/-- **A chart of the class at height `η`**: a member cap, `0 < η` with `0 < s₀`, and the polar cap
+chart with `η₂′ = l₂ η`. -/
+structure ChartAt (K : ChartClass) where
+  O : E3 ≃ₗᵢ[ℝ] E3
+  rr : ℝ
+  d : ℝ
+  G : Form3D
+  η : ℝ
+  mem : K.Mem O rr d G
+  η_pos : 0 < η
+  s₀_pos : 0 < s₀ rr d η
+
+namespace ChartAt
+
+variable {K : ChartClass} (c : ChartAt K)
+
+/-- The polar cap chart of `c`, with `η₂′ = l₂ η`. -/
+def ch : ScatChart := polarCapChart c.O c.rr c.d c.η (K.l₂ * c.η) c.G c.s₀_pos c.mem.smooth
+
+/-- The cap `M` (the `rr`-ball, pulled back by `Ψ`). -/
+def M : Set E3 := {w | ‖Ψ c.O c.rr c.d c.η w‖ ≤ c.rr}
+
+/-- The collar `𝒞 = Ω₂ \ M`. -/
+def collar : Set E3 := c.ch.region \ c.M
+
+end ChartAt
+
+/-! ## Box norms
+
+The box norms (ruling 6.1) and the operator forms `StarSolBoundOn`, `NormalUpperBoundOn` are 4f-D's
+(`ScatStarSolBoxNorms3D`, imported unchanged), so the named hypotheses below match theirs by
+`Iff.rfl`. -/
+
+/-! ## The chart-level objects -/
+
+section ChartObjects
+
+variable {K : ChartClass} (c : ChartAt K)
+
+/-- One-form functionals: the weak divergence `δ_F u` and the `L²` one-forms live here, as
+functionals on test one-forms. -/
+abbrev Funct := (E3 → Vec3C) → ℂ
+
+/-- The weak conjugated divergence `δ_F u : v ↦ ⟪u, dsF v⟫` (its `μ_r`-adjoint, M4 / ruling 4). -/
+def divF (F : ℝ) (u : c.ch.L2F K.r) : Funct :=
+  fun v => ∫ z, ⟪(u : E3 → Sym6) z, c.ch.dsF F v z⟫_ℂ ∂c.ch.measureF K.r
+
+/-- `L²` one-forms as functionals: `h ↦ (v ↦ ∫ ⟪h, v⟫ dμ_r)`. -/
+def embOne (h : c.ch.L2F1 K.r) : Funct :=
+  fun v => ∫ z, ⟪(h : E3 → Vec3C) z, v z⟫_ℂ ∂c.ch.measureF K.r
+
+/-- The admissible set of `(★sol′)`: support in `{x < δ₀} ∩ U`. -/
+def admSet (U : Set E3) (δ₀ : ℝ) : Set (c.ch.L2F K.r) :=
+  {u | ∀ᵐ z ∂c.ch.measureF K.r, z ∉ {w | c.ch.x w < δ₀} ∩ U → (u : E3 → Sym6) z = 0}
+
+end ChartObjects
+
+/-! ## The named hypotheses (route (b), RULING_FLOW_2010), as Props over the class
+
+The true normal operator `N` is the launch-sphere operator at each base point (lane A2, B1). It is
+an ARGUMENT `Nt` of every hypothesis below, so they all speak of the same operator; likewise the
+box-norm system `Bx`. -/
+
+/-- The weak-escape condition: every curve leaves every compact subset of the region. -/
+def Escapes {ch : ScatChart} (fam : CurveFamily ch) : Prop :=
+  ∀ L : Set E3, IsCompact L → L ⊆ ch.region → ∀ z lam θ, ∃ T, ∀ t, T < |t| → fam.γ z lam θ t ∉ L
+
+/-- The family of normal operators, one per chart, weight `F` and curve family. -/
+abbrev NormalOps (K : ChartClass) :=
+  ∀ (c : ChartAt K) (_F : ℝ) (_fam : CurveFamily c.ch), c.ch.L2F K.r →L[ℂ] c.ch.L2F K.r
+
+/-- The box-norm system of a chart at weight `F` (supplied by 4f). -/
+abbrev BoxSystem (K : ChartClass) :=
+  ∀ (c : ChartAt K) (_F : ℝ), Σ ι : Type, BoxNorms ι (c.ch.L2F K.r) Funct
+
+/-- **NormalKernelCoV K Nt** (lane A2, B1): `N u(z)` is an integral over launches at `z` of the
+curve data of `u`, so it vanishes when the transform of a representative vanishes on every curve.
+(The kernel identity itself, by main's change of variables, is what B1 proves; this is the
+consequence 5d uses.) -/
+def NormalKernelCoV (K : ChartClass) (Nt : NormalOps K) : Prop :=
+  ∀ c : ChartAt K, ∀ F, ∀ fam : CurveFamily c.ch, fam.IsGeodesic → Escapes fam →
+    ∀ (u : c.ch.L2F K.r) (g : E3 → Sym6), (u : E3 → Sym6) =ᵐ[c.ch.measureF K.r] g →
+      (∀ z lam θ, fam.BF F g z lam θ = 0) → Nt c F fam u = 0
+
+/-- **NormalKillsPot K Nt** (B2, this rung): `N` kills every potential, i.e. the closure in `L2F`
+of `dsF` of test fields (so all of `dsF '' Dom`). Proved below from `NormalKernelCoV`. -/
+def NormalKillsPot (K : ChartClass) (Nt : NormalOps K) : Prop :=
+  ∀ c : ChartAt K, ∀ F, ∀ fam : CurveFamily c.ch, fam.IsGeodesic → Escapes fam →
+    ∀ p ∈ c.ch.potSpace F K.r, Nt c F fam p = 0
+
+/-- **ClosedRangePot K** (3d, #1712): `u - solProj u` is a graph-norm limit of `dsF` of test fields
+of the chart region (`v ∈ Dom`), with `‖v‖ ≤ C_Q ‖u‖`. -/
+def ClosedRangePot (K : ChartClass) : Prop :=
+  ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ CQ : ℝ, ∀ c : ChartAt K, ∀ u : c.ch.L2F K.r,
+    ∃ (w : ℕ → E3 → Vec3C) (v : E3 → Vec3C), (∀ n, c.ch.IsTestField (w n)) ∧
+      Tendsto (fun n => eLpNorm (w n - v) 2 (c.ch.measureF K.r)) atTop (𝓝 0) ∧
+      Tendsto (fun n => eLpNorm (c.ch.dsF F (w n) -
+        ((u - c.ch.solProj F K.r u : c.ch.L2F K.r) : E3 → Sym6)) 2 (c.ch.measureF K.r))
+        atTop (𝓝 0) ∧
+      eLpNorm v 2 (c.ch.measureF K.r) ≤ ENNReal.ofReal CQ * ENNReal.ofReal ‖u‖
+
+/-- **StarSolBound K Bx Nt** (4f): `(★sol′)` for the true `N` on `{x < δ₀} ∩ Ω₂`, uniformly on
+the class: `C` and `δ₀` depend on the class and `F` only. -/
+def StarSolBound (K : ChartClass) (Bx : BoxSystem K) (Nt : NormalOps K) : Prop :=
+  ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ C δ₀ : ℝ, 0 < δ₀ ∧ ∀ c : ChartAt K, ∀ fam : CurveFamily c.ch,
+    StarSolBoundOn (Bx c F).2 (fun u => ‖u‖) (Nt c F fam) (divF c F) (admSet c c.ch.region) C δ₀
+
+/-- **NormalUpperBound K Bx Nt** (4f-U): `‖N u‖_{H¹_box} ≤ C_U ‖u‖`, uniformly in the number of
+boxes and on the class. -/
+def NormalUpperBound (K : ChartClass) (Bx : BoxSystem K) (Nt : NormalOps K) : Prop :=
+  ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ CU : ℝ, ∀ c : ChartAt K, ∀ fam : CurveFamily c.ch,
+    NormalUpperBoundOn (Bx c F).2 (fun u => ‖u‖) (Nt c F fam) CU
+
+/-- **HZero K Bx** (Hodge rung; ruling 6.2, H-zero with `c = 1` plus overlap `Λ`): on `L²`
+one-forms `h` (as functionals), `‖h‖_{H⁻¹_box} ≤ (√Λ / F) ‖h‖`. This is `HZeroOn` of
+`ScatStarSolBoxNorms3D` read on the image of `embOne`. -/
+def HZero (K : ChartClass) (Bx : BoxSystem K) : Prop :=
+  ∃ F₀ Λ : ℝ, ∀ F, F₀ ≤ F → ∀ c : ChartAt K, ∀ h : c.ch.L2F1 K.r,
+    (Bx c F).2.hm1Box (embOne c h) ≤ ENNReal.ofReal (Real.sqrt Λ / F) * ENNReal.ofReal ‖h‖
+
+/-! ### B2: `NormalKernelCoV` gives `NormalKillsPot` -/
+
+/-- **B2.** Per-curve FTC (`BF_dsF_eq_zero`, via `potSpace_killed`) kills `dsF v` of every test
+field along a geodesic family that escapes compacts; `NormalKernelCoV` turns that into `N (dsF v)
+= 0`, and the continuity of `N` on `L2F` extends it to the closure. -/
+theorem normalKillsPot_of_kernelCoV {K : ChartClass} {Nt : NormalOps K}
+    (h : NormalKernelCoV K Nt) : NormalKillsPot K Nt := by
+  intro c F fam hg hesc p hp
+  exact PotentialsKilled3D.potSpace_killed fam hg F K.r hesc (Nt c F fam)
+    (fun v _ f hf hBF => h c F fam hg hesc f _ hf hBF) hp
+
+/-! ## The headline -/
+
+/-- **Local injectivity on one cap (rung 5d).** There are `η₀ > 0` and `F₀` depending on the class
+only such that, on every chart of the class at height `η ≤ η₀` and for every `F ≥ F₀`: if the ray
+integral of the ORIGINAL field `f` (supported in `M ∩ Ω₂`, with `e^{-F/x} f ∈ L²(μ_r)`) vanishes
+on a geodesic family whose curves leave every compact subset of the region, then
+`f = d^s(e^{F/x} v₂)` on `M`, with `v₂` a graph-norm limit of test fields (`v₂ ∈ Dom`) and
+`v₂ = 0` a.e. on the collar. In conjugated form: `dsF F (w n) → e^{-F/x} f` on `M`. -/
+def LocalInjectivity (K : ChartClass) : Prop :=
+  ∃ η₀ F₀ : ℝ, 0 < η₀ ∧ ∀ c : ChartAt K, c.η ≤ η₀ → ∀ F, F₀ ≤ F →
+    ∀ fam : CurveFamily c.ch, fam.IsGeodesic → Escapes fam →
+    ∀ f : E3 → Sym6, AEStronglyMeasurable f volume →
+      (∀ z, z ∉ c.M ∩ c.ch.region → f z = 0) →
+      MemLp (conjDown c.ch F f) 2 (c.ch.measureF K.r) →
+      (∀ z lam θ, rayI fam f z lam θ = 0) →
+      ∃ (w : ℕ → E3 → Vec3C) (v₂ : E3 → Vec3C) (p : E3 → Sym6),
+        (∀ n, c.ch.IsTestField (w n)) ∧
+        Tendsto (fun n => eLpNorm (w n - v₂) 2 (c.ch.measureF K.r)) atTop (𝓝 0) ∧
+        Tendsto (fun n => eLpNorm (c.ch.dsF F (w n) - p) 2 (c.ch.measureF K.r)) atTop (𝓝 0) ∧
+        (∀ᵐ z ∂(c.ch.measureF K.r).restrict c.M, p z = conjDown c.ch F f z) ∧
+        (∀ᵐ z ∂volume.restrict c.collar, v₂ z = 0)
+
+end MathlibExt.Analysis.Scattering.LocalInjectivity3D
