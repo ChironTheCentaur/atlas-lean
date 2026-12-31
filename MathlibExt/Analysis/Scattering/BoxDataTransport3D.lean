@@ -1,0 +1,477 @@
+/-
+Copyright (c) 2026 ATLAS Formalization Project. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: ATLAS Formalization Project
+-/
+module
+
+public import MathlibExt.Analysis.Scattering.LocalInjectivity3D
+public import MathlibExt.Analysis.Scattering.DivCutSplit3D
+public import MathlibExt.Analysis.Scattering.GaugeChainBox3D
+
+/-!
+# The box data of 5d's `StarSolBound`, with `compat` by duality (tensor rigidity 4f)
+
+`LocalInjectivity3D` (5d, #1716) takes, per chart, a `BoxData c F`: box norms `B` on `L2F`, a box
+divergence `div : L2F → W`, the same map `one` on `L²` one-forms, and
+`compat : divF u = embOne h → div u = one h` (if `δ_F u` is the one-form `h` as a distribution,
+the box divergences agree). This file builds it on `#1729`'s divergence type `W = ι → Hm1F F`.
+
+## Part 1 (this file, abstract): compat by duality
+
+* **Frequency tests.** `tst θ` is a smooth compactly supported `θ : ℝ³ → ℂ³` as an element of
+  `Hm1F F = L²(⟨ζ⟩⁻² dν; ℂ³)`. `eq_zero_of_inner_tst`: an element with `⟪g, tst θ⟫ = 0` for
+  every such `θ` is `0` (smooth compactly supported functions are dense in `L²(⟨ζ⟩⁻² dν)`).
+* **`DualBox c F`**: per box `j`, maps `D j : L2F → Hm1F`, `O j : L2F1 → Hm1F`, a chart test
+  one-form `test j θ` for each frequency test, and the two pairing identities
+  `⟪D j u, tst θ⟫ = divF c F u (test j θ)` and `⟪O j h, tst θ⟫ = embOne c h (test j θ)`, plus the
+  box norms' cut-offs and `H¹` norms on `L2F`.
+* **`DualBox.toBoxData`** is 5d's `BoxData`, with `W = ι → Hm1F F`, `cutW j = id`,
+  `hm1 j g = ‖g j‖` (`#1729`'s `boxNormsL2` shape), `div u j = D j u`, `one h j = O j h`, and
+  `compat` PROVED (`DualBox.compat`): `D j u − O j h` pairs to `0` with every test, so it is `0`.
+  No Friedrichs step: the hypothesis `divF u = embOne h` is used only at the test one-forms
+  `test j θ`.
+
+## Part 2 (in progress): the concrete instance
+
+Done here: `emb : L² →L Hm1F` (`‖emb g‖ ≤ ‖g‖/F`), the physical test `physTest θ`
+(`𝓕 physTest θ = ⟨ζ⟩⁻² θ`) and `inner_emb_fourier_tst` (`⟪emb (𝓕 f), tst θ⟫ = ⟪f, physTest θ⟫`,
+Plancherel); the affine box `AffBox` (`Φ Z = p + L Z`, `map_volume`), the one-measure weight `sT`
+(`s² = |det L| dens_r ∘ Φ`), `lintegral_sT_sq` and the transport `tr : L²(μ_r) →ₗᵢ L²` (an isometry,
+tensors and one-forms alike). NOT yet done: `O j h = emb (𝓕 (φ_j T_j h))` with its pairing
+identity, `D j = Dop ∘ T_j` with its pairing identity (integration by parts and C1's `chain_dsF`),
+and the `DualBox` instance (statement note `BOXDATA_STATEMENT.md`).
+No mathematical novelty is claimed: weak divergences are determined by their pairings with test
+functions (e.g. Stefanov–Uhlmann–Vasy, J. Anal. Math. 136 (2018)).
+-/
+@[expose] public noncomputable section
+
+namespace MathlibExt.Analysis.Scattering.BoxDataTransport3D
+
+open Real MeasureTheory
+open scoped ContDiff _root_.InnerProductSpace FourierTransform
+open MathlibExt.Analysis.Scattering.ScatTensorDefs3D (ScatChart Vec3C Sym6)
+open MathlibExt.Analysis.Scattering.FrozenHodgeGrad3D (E3 V3 zetaSq zetaSq_pos continuous_zetaSq)
+open MathlibExt.Analysis.Scattering.DivL2Extension3D (Hm1F hm1Meas hm1Wt measurable_hm1Wt)
+open MathlibExt.Analysis.Scattering.ScatStarSolBoxNorms3D (BoxNorms)
+open MathlibExt.Analysis.Scattering.LocalInjectivity3D (ChartClass ChartAt BoxData divF embOne)
+
+/-! ## 1. Frequency tests in `Hm1F` and separation -/
+
+section Tests
+
+variable {F : ℝ}
+
+lemma hm1Wt_lt_top (_hF : 0 < F) (ν : E3) : hm1Wt F ν < ⊤ := ENNReal.ofReal_lt_top
+
+lemma isFiniteMeasureOnCompacts_hm1Meas (hF : 0 < F) :
+    IsFiniteMeasureOnCompacts (hm1Meas F) := by
+  refine ⟨fun K hK => ?_⟩
+  have hc : Continuous fun ν => 1 / zetaSq F ν :=
+    continuous_const.div (continuous_zetaSq F) fun ν => (zetaSq_pos hF ν).ne'
+  rw [withDensity_apply _ hK.measurableSet]
+  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn hc.continuousOn
+  calc ∫⁻ ν in K, hm1Wt F ν ≤ ∫⁻ _ in K, ENNReal.ofReal M :=
+        setLIntegral_mono measurable_const fun ν hν =>
+          ENNReal.ofReal_le_ofReal ((le_abs_self _).trans (by simpa using hM ν hν))
+    _ = ENNReal.ofReal M * volume K := setLIntegral_const _ _
+    _ < ⊤ := ENNReal.mul_lt_top ENNReal.ofReal_lt_top hK.measure_lt_top
+
+/-- A smooth compactly supported frequency test `θ` as an element of `Hm1F F`. -/
+def tst (hF : 0 < F) (θ : E3 → V3) (hc : HasCompactSupport θ) (hd : ContDiff ℝ ∞ θ) : Hm1F F :=
+  have := isFiniteMeasureOnCompacts_hm1Meas hF
+  (hd.continuous.memLp_of_hasCompactSupport hc).toLp θ
+
+/-- **Separation.** An element of `Hm1F F` orthogonal to every frequency test is `0`. -/
+theorem eq_zero_of_inner_tst (hF : 0 < F) {g : Hm1F F}
+    (h : ∀ θ hc hd, ⟪g, tst hF θ hc hd⟫_ℂ = 0) : g = 0 := by
+  have := isFiniteMeasureOnCompacts_hm1Meas hF
+  have hD := MeasureTheory.Lp.dense_hasCompactSupport_contDiff (E := E3) (F := V3)
+    (μ := hm1Meas F) (p := 2) ENNReal.ofNat_ne_top
+  have hS : {f : Hm1F F | ∃ θ : E3 → V3, f =ᵐ[hm1Meas F] θ ∧ HasCompactSupport θ ∧
+      ContDiff ℝ ∞ θ} ⊆ {f | ⟪g, f⟫_ℂ = 0} := by
+    rintro f ⟨θ, hfθ, hc, hd⟩
+    have hf : f = tst hF θ hc hd := Lp.ext (hfθ.trans ((hd.continuous.memLp_of_hasCompactSupport
+      (μ := hm1Meas F) hc).coeFn_toLp).symm)
+    simp only [Set.mem_ofPred_eq, hf, h θ hc hd]
+  have hcl : IsClosed {f : Hm1F F | ⟪g, f⟫_ℂ = 0} :=
+    isClosed_eq (continuous_const.inner continuous_id) continuous_const
+  have hg : ⟪g, g⟫_ℂ = 0 := hcl.closure_subset_iff.2 hS (hD.closure_eq ▸ Set.mem_univ g)
+  exact inner_self_eq_zero.1 hg
+
+end Tests
+
+/-! ## 3. `L²` into `Hm1F`, and the physical test of a frequency test
+
+`emb` is the inclusion `L²(dν) ⊆ L²(⟨ζ⟩⁻² dν) = Hm1F F` (`⟨ζ⟩² ≥ F²`, so `‖emb g‖ ≤ ‖g‖ / F`).
+For a frequency test `θ`, `physTest θ` is the Schwartz field with `𝓕 (physTest θ) = ⟨ζ⟩⁻² θ`.
+Then `⟪emb (𝓕 f), tst θ⟫ = ⟪f, physTest θ⟫_{L²}` (`inner_emb_fourier_tst`): the `⟨ζ⟩` weights
+cancel and Plancherel moves `𝓕` across. -/
+
+section Emb
+
+variable {F : ℝ}
+
+/-- `L²(ℝ³; ℂ³)`, Lebesgue. -/
+abbrev L2V := Lp (α := E3) V3 2 (volume : Measure E3)
+
+lemma ae_hm1_of_ae {p : E3 → Prop} (h : ∀ᵐ ν ∂volume, p ν) : ∀ᵐ ν ∂hm1Meas F, p ν :=
+  (withDensity_absolutelyContinuous _ _).ae_le h
+
+/-- The inclusion `L² ⊆ Hm1F F`, as a linear map. -/
+def embLin (hF : 0 < F) : L2V →ₗ[ℂ] Hm1F F where
+  toFun g := (DivL2Extension3D.memLp_hm1 hF (Lp.memLp g)).toLp g
+  map_add' g g' := by
+    refine Lp.ext ?_
+    filter_upwards [(DivL2Extension3D.memLp_hm1 hF (Lp.memLp (g + g'))).coeFn_toLp,
+      (DivL2Extension3D.memLp_hm1 hF (Lp.memLp g)).coeFn_toLp,
+      (DivL2Extension3D.memLp_hm1 hF (Lp.memLp g')).coeFn_toLp,
+      Lp.coeFn_add ((DivL2Extension3D.memLp_hm1 hF (Lp.memLp g)).toLp g)
+        ((DivL2Extension3D.memLp_hm1 hF (Lp.memLp g')).toLp g'),
+      ae_hm1_of_ae (Lp.coeFn_add g g')] with ν h1 h2 h3 h4 h5
+    rw [h4, h1, Pi.add_apply, h2, h3, h5, Pi.add_apply]
+  map_smul' a g := by
+    refine Lp.ext ?_
+    filter_upwards [(DivL2Extension3D.memLp_hm1 hF (Lp.memLp (a • g))).coeFn_toLp,
+      (DivL2Extension3D.memLp_hm1 hF (Lp.memLp g)).coeFn_toLp,
+      Lp.coeFn_smul a ((DivL2Extension3D.memLp_hm1 hF (Lp.memLp g)).toLp g),
+      ae_hm1_of_ae (Lp.coeFn_smul a g)] with ν h1 h2 h3 h4
+    rw [RingHom.id_apply, h3, h1, Pi.smul_apply, h2, h4, Pi.smul_apply]
+
+lemma embLin_ae (hF : 0 < F) (g : L2V) : (embLin hF g : E3 → V3) =ᵐ[hm1Meas F] g :=
+  (DivL2Extension3D.memLp_hm1 hF (Lp.memLp g)).coeFn_toLp
+
+/-- `‖emb g‖ ≤ ‖g‖ / F`. -/
+lemma norm_embLin_le (hF : 0 < F) (g : L2V) : ‖embLin hF g‖ ≤ (1 / F) * ‖g‖ := by
+  have hle := DivL2Extension3D.hm1Meas_le hF
+  simp only [embLin, LinearMap.coe_mk, AddHom.coe_mk]
+  rw [Lp.norm_toLp, Lp.norm_def]
+  have h1 : eLpNorm (g : E3 → V3) 2 (hm1Meas F) ≤
+      eLpNorm (g : E3 → V3) 2 (ENNReal.ofReal (1 / F ^ 2) • volume) :=
+    eLpNorm_mono_measure _ hle
+  have h3 : eLpNorm (g : E3 → V3) 2 (ENNReal.ofReal (1 / F ^ 2) • volume) =
+      ENNReal.ofReal (1 / F) * eLpNorm (g : E3 → V3) 2 volume := by
+    rw [eLpNorm_smul_measure_of_ne_top (p := 2) (by norm_num), smul_eq_mul]
+    congr 1
+    have e2 : ((1 : ENNReal) / 2).toReal = (1 / 2 : ℝ) := by
+      rw [ENNReal.toReal_div]; norm_num
+    rw [e2, ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num), ← Real.sqrt_eq_rpow,
+      Real.sqrt_div' _ (sq_nonneg F), Real.sqrt_sq hF.le, Real.sqrt_one]
+    exact Lp.aestronglyMeasurable g
+  have hfin : eLpNorm (g : E3 → V3) 2 volume ≠ ⊤ := (Lp.memLp g).eLpNorm_ne_top
+  calc (eLpNorm (g : E3 → V3) 2 (hm1Meas F)).toReal
+      ≤ (ENNReal.ofReal (1 / F) * eLpNorm (g : E3 → V3) 2 volume).toReal :=
+        ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfin) (h1.trans h3.le)
+    _ = (1 / F) * (eLpNorm (g : E3 → V3) 2 volume).toReal := by
+        rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity)]
+
+/-- **The inclusion `L² →L Hm1F F`**, `‖emb g‖ ≤ ‖g‖ / F`. -/
+def emb (hF : 0 < F) : L2V →L[ℂ] Hm1F F :=
+  (embLin hF).mkContinuous (1 / F) (norm_embLin_le hF)
+
+lemma emb_ae (hF : 0 < F) (g : L2V) : (emb hF g : E3 → V3) =ᵐ[hm1Meas F] g := embLin_ae hF g
+
+lemma norm_emb_le (hF : 0 < F) (g : L2V) : ‖emb hF g‖ ≤ (1 / F) * ‖g‖ := norm_embLin_le hF g
+
+end Emb
+
+section PhysTest
+
+variable {F : ℝ}
+
+lemma contDiff_zetaSq (F : ℝ) : ContDiff ℝ ∞ (zetaSq F) := by
+  have hc : ∀ i, ContDiff ℝ ∞ fun ν : E3 => ν i := fun i =>
+    (EuclideanSpace.proj (𝕜 := ℝ) (ι := Fin 3) i).contDiff
+  change ContDiff ℝ _ fun ν : E3 =>
+    F ^ 2 + (2 * π * ν 0) ^ 2 + (2 * π * ν 1) ^ 2 + (2 * π * ν 2) ^ 2
+  exact ((contDiff_const.add ((contDiff_const.mul (hc 0)).pow 2)).add
+    ((contDiff_const.mul (hc 1)).pow 2)).add ((contDiff_const.mul (hc 2)).pow 2)
+
+/-- The frequency profile `⟨ζ⟩⁻² θ` of the physical test. -/
+def wTest (F : ℝ) (θ : E3 → V3) (ν : E3) : V3 := ((1 / zetaSq F ν : ℝ) : ℂ) • θ ν
+
+lemma hasCompactSupport_wTest {θ : E3 → V3} (hc : HasCompactSupport θ) :
+    HasCompactSupport (wTest F θ) :=
+  HasCompactSupport.smul_left (f := fun ν => ((1 / zetaSq F ν : ℝ) : ℂ)) hc
+
+lemma contDiff_wTest (hF : 0 < F) {θ : E3 → V3} (hd : ContDiff ℝ ∞ θ) :
+    ContDiff ℝ ∞ (wTest F θ) := by
+  have h1 : ContDiff ℝ ∞ fun ν => 1 / zetaSq F ν :=
+    contDiff_const.div (contDiff_zetaSq F) fun ν => (zetaSq_pos hF ν).ne'
+  exact (Complex.ofRealCLM.contDiff.comp h1).smul hd
+
+/-- **The physical test** of a frequency test: the Schwartz field with `𝓕 ψ = ⟨ζ⟩⁻² θ`. -/
+def physTest (hF : 0 < F) (θ : E3 → V3) (hc : HasCompactSupport θ) (hd : ContDiff ℝ ∞ θ) :
+    SchwartzMap E3 V3 :=
+  𝓕⁻ ((hasCompactSupport_wTest (F := F) hc).toSchwartzMap (contDiff_wTest hF hd))
+
+lemma fourier_physTest (hF : 0 < F) (θ : E3 → V3) (hc : HasCompactSupport θ)
+    (hd : ContDiff ℝ ∞ θ) (ν : E3) : 𝓕 (physTest hF θ hc hd) ν = wTest F θ ν := by
+  rw [physTest, FourierTransform.fourier_fourierInv_eq]
+  rfl
+
+/-- `⟪emb g, tst θ⟫_{Hm1F} = ⟪g, ⟨ζ⟩⁻² θ⟫_{L²}`: the weights cancel. -/
+theorem inner_emb_tst (hF : 0 < F) (g : L2V) (θ : E3 → V3) (hc : HasCompactSupport θ)
+    (hd : ContDiff ℝ ∞ θ) :
+    ⟪emb hF g, tst hF θ hc hd⟫_ℂ = ⟪g, (𝓕 (physTest hF θ hc hd)).toLp 2⟫_ℂ := by
+  have := isFiniteMeasureOnCompacts_hm1Meas hF
+  rw [L2.inner_def, L2.inner_def]
+  have e1 : ∫ ν, ⟪(emb hF g : E3 → V3) ν, (tst hF θ hc hd : E3 → V3) ν⟫_ℂ ∂hm1Meas F =
+      ∫ ν, ⟪(g : E3 → V3) ν, θ ν⟫_ℂ ∂hm1Meas F := by
+    refine integral_congr_ae ?_
+    filter_upwards [emb_ae hF g, (hd.continuous.memLp_of_hasCompactSupport
+      (μ := hm1Meas F) hc).coeFn_toLp] with ν h1 h2
+    rw [h1]; congr 1
+  rw [e1, integral_withDensity_eq_integral_toReal_smul (measurable_hm1Wt F)
+    (Filter.Eventually.of_forall fun ν => hm1Wt_lt_top hF ν)]
+  refine integral_congr_ae ?_
+  filter_upwards [(𝓕 (physTest hF θ hc hd)).coeFn_toLp 2 (volume : Measure E3)] with ν h
+  rw [h, fourier_physTest, wTest, inner_smul_right, hm1Wt,
+    ENNReal.toReal_ofReal (one_div_nonneg.2 (zetaSq_pos hF ν).le), Complex.real_smul]
+
+/-- **The pairing on Fourier images**: `⟪emb (𝓕 f), tst θ⟫ = ⟪f, physTest θ⟫_{L²}` (Plancherel). -/
+theorem inner_emb_fourier_tst (hF : 0 < F) (f : L2V) (θ : E3 → V3) (hc : HasCompactSupport θ)
+    (hd : ContDiff ℝ ∞ θ) :
+    ⟪emb hF (𝓕 f), tst hF θ hc hd⟫_ℂ = ⟪f, (physTest hF θ hc hd).toLp 2⟫_ℂ := by
+  rw [inner_emb_tst, ← SchwartzMap.toLp_fourier_eq]
+  exact (Lp.fourierTransformₗᵢ E3 V3).inner_map_map f _
+
+end PhysTest
+
+/-! ## 4. The transport `T_j` (one measure, STATUS_COEFF)
+
+A box is an affine bijection `Φ Z = p + L Z` of `ℝ³` (the (b') box map is the case
+`L = diag(a t², t, t)`). With `s(Z)² = |det L| · dens_r(Φ Z)`, `T u (Z) = s(Z) u(Φ Z)` maps `L2F r`
+(tensors) and `L2F1 r` (one-forms) isometrically into Lebesgue `L²`: `∫ s² |u∘Φ|² = ∫ |u|² dμ_r`. -/
+
+/-- An affine box chart `Φ Z = p + L Z`. -/
+structure AffBox where
+  p : E3
+  L : E3 ≃L[ℝ] E3
+
+namespace AffBox
+
+variable (B : AffBox)
+
+/-- The box map. -/
+def map (Z : E3) : E3 := B.p + B.L Z
+
+/-- `|det L|`. -/
+def jac : ℝ := |LinearMap.det (B.L : E3 →ₗ[ℝ] E3)|
+
+lemma det_ne_zero : LinearMap.det (B.L : E3 →ₗ[ℝ] E3) ≠ 0 :=
+  (LinearEquiv.isUnit_det' B.L.toLinearEquiv).ne_zero
+
+lemma jac_pos : 0 < B.jac := abs_pos.2 B.det_ne_zero
+
+lemma continuous_map : Continuous B.map := continuous_const.add B.L.continuous
+
+lemma measurable_map : Measurable B.map := B.continuous_map.measurable
+
+/-- **Change of variables**: `volume.map Φ = |det L|⁻¹ • volume`. -/
+theorem map_volume : (volume : Measure E3).map B.map = ENNReal.ofReal B.jac⁻¹ • volume := by
+  have hL : (volume : Measure E3).map (B.L : E3 →ₗ[ℝ] E3) =
+      ENNReal.ofReal |(LinearMap.det (B.L : E3 →ₗ[ℝ] E3))⁻¹| • volume :=
+    Measure.map_linearMap_addHaar_eq_smul_addHaar _ B.det_ne_zero
+  have hcomp : B.map = (fun z => B.p + z) ∘ fun Z => B.L Z := rfl
+  rw [hcomp, ← Measure.map_map (measurable_const_add B.p) B.L.continuous.measurable]
+  change ((volume : Measure E3).map (B.L : E3 →ₗ[ℝ] E3)).map _ = _
+  rw [hL, Measure.map_smul, map_add_left_eq_self, jac, abs_inv]
+  exact (measurable_const_add B.p).aemeasurable
+
+lemma lintegral_comp (g : E3 → ENNReal) (hg : Measurable g) :
+    ∫⁻ Z, g (B.map Z) = ENNReal.ofReal B.jac⁻¹ * ∫⁻ z, g z := by
+  rw [← lintegral_map hg B.measurable_map, B.map_volume, lintegral_smul_measure, smul_eq_mul]
+
+/-- Pull-back of an a.e. statement. -/
+lemma ae_comp {P : E3 → Prop} (h : ∀ᵐ z ∂(volume : Measure E3), P z) :
+    ∀ᵐ Z ∂(volume : Measure E3), P (B.map Z) := by
+  refine ae_of_ae_map B.measurable_map.aemeasurable ?_
+  rw [B.map_volume]
+  exact Measure.ae_smul_measure h _
+
+end AffBox
+
+section Transport
+
+variable (ch : ScatChart) (r : ℝ) (B : AffBox)
+
+/-- The transport weight `s(Z) = (|det L| dens_r(Φ Z))^{1/2}`. -/
+def sT (Z : E3) : ℝ := Real.sqrt (B.jac * (ch.dens r (B.map Z) : ℝ))
+
+lemma sT_nonneg (Z : E3) : 0 ≤ sT ch r B Z := Real.sqrt_nonneg _
+
+lemma sT_sq (Z : E3) : sT ch r B Z ^ 2 = B.jac * (ch.dens r (B.map Z) : ℝ) :=
+  Real.sq_sqrt (mul_nonneg B.jac_pos.le (NNReal.coe_nonneg _))
+
+lemma measurable_sT : Measurable (sT ch r B) :=
+  (measurable_const.mul (measurable_coe_nnreal_real.comp
+    ((ch.measurable_dens r).comp B.measurable_map))).sqrt
+
+/-- **The one-measure change of variables**: `∫⁻ s² g∘Φ = ∫⁻ g dμ_r`. -/
+theorem lintegral_sT_sq (g : E3 → ENNReal) (hg : Measurable g) :
+    ∫⁻ Z, ENNReal.ofReal (sT ch r B Z ^ 2) * g (B.map Z) = ∫⁻ z, g z ∂ch.measureF r := by
+  have e : ∀ Z, ENNReal.ofReal (sT ch r B Z ^ 2) * g (B.map Z) =
+      ENNReal.ofReal B.jac * ((ch.dens r (B.map Z) : ENNReal) * g (B.map Z)) := fun Z => by
+    rw [sT_sq, ENNReal.ofReal_mul B.jac_pos.le, ENNReal.ofReal_coe_nnreal, mul_assoc]
+  have hd : Measurable fun z => (ch.dens r z : ENNReal) :=
+    measurable_coe_nnreal_ennreal.comp (ch.measurable_dens r)
+  simp_rw [e]
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+    B.lintegral_comp (fun z => (ch.dens r z : ENNReal) * g z) (hd.mul hg), ← mul_assoc,
+    ← ENNReal.ofReal_mul B.jac_pos.le, mul_inv_cancel₀ B.jac_pos.ne', ENNReal.ofReal_one,
+    one_mul, ScatChart.measureF, lintegral_withDensity_eq_lintegral_mul _ hd hg]
+  rfl
+
+/-- A `μ_r`-a.e. statement holds at `Φ Z` wherever `s(Z) ≠ 0`. -/
+lemma ae_pull {P : E3 → Prop} (h : ∀ᵐ z ∂ch.measureF r, P z) :
+    ∀ᵐ Z ∂(volume : Measure E3), sT ch r B Z ≠ 0 → P (B.map Z) := by
+  have hd : Measurable fun z => (ch.dens r z : ENNReal) :=
+    measurable_coe_nnreal_ennreal.comp (ch.measurable_dens r)
+  rw [ScatChart.measureF, ae_withDensity_iff hd] at h
+  filter_upwards [B.ae_comp h] with Z hZ hs
+  refine hZ ?_
+  intro h0
+  apply hs
+  simp only [ENNReal.coe_eq_zero] at h0
+  simp [sT, h0]
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
+
+lemma aesm_tr (u : Lp E 2 (ch.measureF r)) :
+    AEStronglyMeasurable (fun Z => (sT ch r B Z : ℂ) • (u : E3 → E) (B.map Z)) volume :=
+  ((Complex.continuous_ofReal.measurable.comp (measurable_sT ch r B)).aestronglyMeasurable).smul
+    ((Lp.stronglyMeasurable u).comp_measurable B.measurable_map).aestronglyMeasurable
+
+lemma enorm_tr_sq (Z : E3) (v : E) :
+    ‖(sT ch r B Z : ℂ) • v‖ₑ ^ (2 : ℝ) = ENNReal.ofReal (sT ch r B Z ^ 2) * ‖v‖ₑ ^ (2 : ℝ) := by
+  rw [eNorm_smul, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num)]
+  congr 1
+  rw [show ‖(sT ch r B Z : ℂ)‖ₑ = ENNReal.ofReal (sT ch r B Z) by
+      rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg (sT_nonneg ch r B Z)],
+    ENNReal.ofReal_rpow_of_nonneg (sT_nonneg ch r B Z) (by norm_num)]
+  norm_cast
+
+/-- **`T` is an isometry** at the level of `eLpNorm`. -/
+theorem eLpNorm_tr (u : Lp E 2 (ch.measureF r)) :
+    eLpNorm (fun Z => (sT ch r B Z : ℂ) • (u : E3 → E) (B.map Z)) 2 volume =
+      eLpNorm (u : E3 → E) 2 (ch.measureF r) := by
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num) (aesm_tr ch r B u),
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num)
+      (Lp.aestronglyMeasurable u)]
+  congr 1
+  simp only [ENNReal.toReal_ofNat]
+  simp_rw [enorm_tr_sq]
+  exact lintegral_sT_sq ch r B (fun z => ‖(u : E3 → E) z‖ₑ ^ (2 : ℝ))
+    ((Lp.stronglyMeasurable u).eNorm.pow_const _)
+
+lemma memLp_tr (u : Lp E 2 (ch.measureF r)) :
+    MemLp (fun Z => (sT ch r B Z : ℂ) • (u : E3 → E) (B.map Z)) 2 volume :=
+  memLp_iff.2 ((eLpNorm_tr ch r B u).trans_lt (Lp.eLpNorm_lt_top u))
+
+/-- `T` on representatives: `μ_r`-a.e. equal fields have a.e. equal transports. -/
+lemma tr_congr {f g : E3 → E} (h : f =ᵐ[ch.measureF r] g) :
+    (fun Z => (sT ch r B Z : ℂ) • f (B.map Z)) =ᵐ[volume]
+      fun Z => (sT ch r B Z : ℂ) • g (B.map Z) := by
+  filter_upwards [ae_pull ch r B h] with Z hZ
+  by_cases hs : sT ch r B Z = 0
+  · simp [hs]
+  · rw [hZ hs]
+
+/-- **The transport** `T u = s · u∘Φ`, as a linear map `L²(μ_r; E) → L²(ℝ³; E)`. -/
+def trLin : Lp E 2 (ch.measureF r) →ₗ[ℂ] Lp E 2 (volume : Measure E3) where
+  toFun u := (memLp_tr ch r B u).toLp _
+  map_add' u v := by
+    refine Lp.ext ?_
+    filter_upwards [(memLp_tr ch r B (u + v)).coeFn_toLp, (memLp_tr ch r B u).coeFn_toLp,
+      (memLp_tr ch r B v).coeFn_toLp, Lp.coeFn_add ((memLp_tr ch r B u).toLp _)
+        ((memLp_tr ch r B v).toLp _), tr_congr ch r B (Lp.coeFn_add u v)] with Z h1 h2 h3 h4 h5
+    rw [h4, h1, Pi.add_apply, h2, h3, h5, Pi.add_apply, smul_add]
+  map_smul' a u := by
+    refine Lp.ext ?_
+    filter_upwards [(memLp_tr ch r B (a • u)).coeFn_toLp, (memLp_tr ch r B u).coeFn_toLp,
+      Lp.coeFn_smul a ((memLp_tr ch r B u).toLp _), tr_congr ch r B (Lp.coeFn_smul a u)]
+      with Z h1 h2 h3 h4
+    rw [RingHom.id_apply, h3, h1, Pi.smul_apply, h2, h4, Pi.smul_apply, smul_comm]
+
+lemma trLin_ae (u : Lp E 2 (ch.measureF r)) :
+    (trLin ch r B u : E3 → E) =ᵐ[volume] fun Z => (sT ch r B Z : ℂ) • (u : E3 → E) (B.map Z) :=
+  (memLp_tr ch r B u).coeFn_toLp
+
+lemma norm_trLin (u : Lp E 2 (ch.measureF r)) : ‖trLin ch r B u‖ = ‖u‖ := by
+  rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae (trLin_ae ch r B u), eLpNorm_tr]
+
+/-- **The transport `T_j` as a linear isometry** `L²(μ_r; E) → L²(ℝ³; E)` (`E = Sym⁶` for
+tensors, `ℂ³` for one-forms). -/
+def tr : Lp E 2 (ch.measureF r) →ₗᵢ[ℂ] Lp E 2 (volume : Measure E3) :=
+  ⟨trLin ch r B, norm_trLin ch r B⟩
+
+lemma tr_ae (u : Lp E 2 (ch.measureF r)) :
+    (tr ch r B u : E3 → E) =ᵐ[volume] fun Z => (sT ch r B Z : ℂ) • (u : E3 → E) (B.map Z) :=
+  trLin_ae ch r B u
+
+end Transport
+
+/-! ## 2. Box data from duality -/
+
+variable {K : ChartClass}
+
+/-- **Box data by duality.** Per box `j`: the box divergence `D j` of tensors and the same map `O j`
+on one-forms (into `Hm1F F`), a chart test one-form `test j θ` for each frequency test `θ`, and the
+pairing identities: `D j u` and `O j h` pair with `θ` as `divF u` and `embOne h` read at
+`test j θ`. The box norms' cut-offs `cut` and `H¹` norms `h1` on `L2F` ride along. -/
+structure DualBox (c : ChartAt K) (F : ℝ) where
+  ι : Type
+  hF : 0 < F
+  D : ι → c.ch.L2F K.r → Hm1F F
+  O : ι → c.ch.L2F1 K.r → Hm1F F
+  test : ι → (E3 → V3) → (E3 → Vec3C)
+  pairD : ∀ j u θ (hc : HasCompactSupport θ) (hd : ContDiff ℝ ∞ θ),
+    ⟪D j u, tst hF θ hc hd⟫_ℂ = divF c F u (test j θ)
+  pairO : ∀ j h θ (hc : HasCompactSupport θ) (hd : ContDiff ℝ ∞ θ),
+    ⟪O j h, tst hF θ hc hd⟫_ℂ = embOne c h (test j θ)
+  cut : ι → c.ch.L2F K.r → c.ch.L2F K.r
+  h1 : ι → c.ch.L2F K.r → ℝ
+  h1_nonneg : ∀ j v, 0 ≤ h1 j v
+
+namespace DualBox
+
+variable {c : ChartAt K} {F : ℝ} (X : DualBox c F)
+
+/-- The box norms: `#1729`'s `boxNormsL2` shape on `L2F` (`W = ι → Hm1F F`, `cutW j = id`,
+`hm1 j g = ‖g j‖`). -/
+def boxNorms : BoxNorms X.ι (c.ch.L2F K.r) (X.ι → Hm1F F) where
+  cut := X.cut
+  cutW _ g := g
+  h1 := X.h1
+  hm1 j g := ‖g j‖
+  h1_nonneg := X.h1_nonneg
+  hm1_nonneg _ _ := norm_nonneg _
+
+/-- **compat by duality**: if `δ_F u` is the one-form `h` as a distribution, then
+`D j u = O j h` in every box. -/
+theorem compat (u : c.ch.L2F K.r) (h : c.ch.L2F1 K.r) (hd : divF c F u = embOne c h) (j : X.ι) :
+    X.D j u = X.O j h := by
+  refine sub_eq_zero.1 (eq_zero_of_inner_tst X.hF fun θ hc hθ => ?_)
+  rw [inner_sub_left, X.pairD, X.pairO, hd, sub_self]
+
+/-- **5d's `BoxData`**, with `compat` proved. -/
+def toBoxData : BoxData c F where
+  ι := X.ι
+  W := X.ι → Hm1F F
+  B := X.boxNorms
+  div u j := X.D j u
+  one h j := X.O j h
+  compat u h hd := funext (X.compat u h hd)
+
+/-- The `H⁻¹_box` square of the box data is `Σ_j ‖g j‖²` (ruling 6.1, `hm1BoxSq_deltaBox`). -/
+theorem hm1BoxSq_toBoxData (g : X.ι → Hm1F F) :
+    X.toBoxData.B.hm1BoxSq g = ∑' j, ENNReal.ofReal ‖g j‖ ^ 2 := rfl
+
+theorem toBoxData_div (u : c.ch.L2F K.r) (j : X.ι) : X.toBoxData.div u j = X.D j u := rfl
+
+theorem toBoxData_one (h : c.ch.L2F1 K.r) (j : X.ι) : X.toBoxData.one h j = X.O j h := rfl
+
+end DualBox
+
+end MathlibExt.Analysis.Scattering.BoxDataTransport3D
