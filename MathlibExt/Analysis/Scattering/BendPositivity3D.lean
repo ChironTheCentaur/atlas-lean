@@ -17,7 +17,8 @@ foliation is `N(z) = ‖z‖`. For `v` tangent to the level set of `X` at `z`,
 `Hess_G X(v, v) ≥ ‖v‖² (κ (1 − θ²) − (1/‖z‖ − 1/‖z + p‖) − 3 C_Γ θ)`
 
 (`hess_compare`) whenever `Hess_G N(u, u) ≥ κ ‖u‖²` on the tangent plane of `N` at `z` (field 4 with
-`G ≥ c_G`: `κ = κ_min c_G`) and `‖Γ^G(a, b)‖ ≤ C_Γ ‖a‖ ‖b‖`; `θ = ‖n_X − n_N‖` is the angle between the
+`G ≥ c_G`: `κ = κ_min c_G`) and `‖Γ^G(a, b)‖ ≤ C_Γ ‖a‖ ‖b‖`; `θ = ‖n_X − n_N‖` is the angle
+between the
 two unit normals. On the cap (`‖z + p‖ ≥ (1 + d) r − η`, `‖z‖ ≤ r + η₂`, `‖p‖ = d r`), `cap_bounds`:
 
 * `θ² ≤ 2 d r (η + η₂) / ((r − η)((1 + d) r − η))` (so `θ = O(√η)`, REVIEW_POSITIVITY correction 2);
@@ -163,7 +164,7 @@ theorem hess_compare (G : Form3D) (p : E3) (s : ℝ) {z v : E3} (hz : z ≠ 0) (
   have hθ : θ = ‖nN - nX‖ := by rw [norm_sub_rev]; rfl
   have hθ0 : 0 ≤ θ := norm_nonneg _
   have hnXv : inner ℝ nX v = 0 := by
-    show inner ℝ (B⁻¹ • (z + p)) v = 0
+    change inner ℝ (B⁻¹ • (z + p)) v = 0
     rw [inner_smul_left, hv]; simp
   set α := inner ℝ nN v
   have hα : |α| ≤ θ * ‖v‖ := by
@@ -180,8 +181,8 @@ theorem hess_compare (G : Form3D) (p : E3) (s : ℝ) {z v : E3} (hz : z ≠ 0) (
     field_simp
     ring
   have hv'sq : ‖v'‖ ^ 2 = ‖v‖ ^ 2 - α ^ 2 := by
-    rw [norm_sub_sq_real, inner_smul_right, norm_smul, mul_pow, hnN, real_inner_comm, Real.norm_eq_abs,
-      sq_abs]
+    rw [norm_sub_sq_real, inner_smul_right, norm_smul, mul_pow, hnN, real_inner_comm,
+      Real.norm_eq_abs, sq_abs]
     ring
   have hα2 : α ^ 2 ≤ θ ^ 2 * ‖v‖ ^ 2 := by
     have := sq_le_sq' (neg_le_of_abs_le hα) (le_of_abs_le hα)
@@ -321,9 +322,9 @@ open MathlibExt.Analysis.Scattering.PolarCapScatChart3D (chrL dg gmat)
 open MathlibExt.Analysis.Scattering.UniformChartConstantsClass3D (abs_inv_apply_le dotProduct_gmat
   norm_sq_sum_smul_e norm_e)
 
-/-- **`|Γ^m_{ij}(z)| ≤ 3 c_G⁻¹ (3/2) B`** from `|DG(z)| ≤ B` and `G(z) ≥ c_G` (the metric itself, not a
-pull-back). -/
-theorem abs_chr_G_le {G : Form3D} {z : E3} {B cG : ℝ} (hcG : 0 < cG) (hB : 0 ≤ B)
+/-- **`|Γ^m_{ij}(z)| ≤ 3 c_G⁻¹ (3/2) B`** from `|DG(z)| ≤ B` and `G(z) ≥ c_G` (the metric itself,
+not a pull-back). -/
+theorem abs_chr_G_le {G : Form3D} {z : E3} {B cG : ℝ} (hcG : 0 < cG) (_hB : 0 ≤ B)
     (hG1 : ∀ v x y, |fderiv ℝ G z v x y| ≤ B * ‖v‖ * ‖x‖ * ‖y‖)
     (hGc : ∀ x, cG * ‖x‖ ^ 2 ≤ G z x x) (m i j : Fin 3) :
     |chr G z m i j| ≤ 3 * (cG⁻¹ * (3 / 2 * B)) := by
@@ -439,7 +440,8 @@ lemma xc_eq_comp (hs : 0 < s₀ r d η) :
 the level sets of `N = ‖·‖` are `κ`-convex at `z` and `‖Γ^G(a, b)‖ ≤ C_Γ ‖a‖ ‖b‖` at `z`, then for
 every tangential direction `u = w₁ e₁ + w₂ e₂`,
 `bend(w₁, w₂) ≥ ½ ‖DΨ_c u‖² · margin(κ, C_Γ, r, d, η, η₂)`. -/
-theorem bend_ge (hs : 0 < s₀ r d η) (hG : MathlibExt.Analysis.Scattering.ThinCapDefs3D.SmoothMetric G)
+theorem bend_ge (hs : 0 < s₀ r d η)
+    (hG : MathlibExt.Analysis.Scattering.ThinCapDefs3D.SmoothMetric G)
     {c : E3} (hc : c ∈ region O r d η η₂) (hd : 0 < d) (hηr : η < r) (hη : 0 ≤ η) (hη₂ : 0 ≤ η₂)
     {κ CΓ : ℝ} (hκ : 0 ≤ κ) (hC : 0 ≤ CΓ)
     (hconv : ∀ u, inner ℝ (Ψ O r d η c) u = 0 →
