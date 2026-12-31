@@ -244,6 +244,24 @@ theorem euclid_convex (R : ℝ) : BoundaryStrictlyConvex euclid3D (fun _ _ _ => 
   rw [ha0, inner_zero_right, add_zero, ← real_inner_self_eq_norm_sq, hv']
   exact one_pos
 
+/-! ## Control: foliation convexity is satisfiable (planner RULING 15)
+
+The Euclidean metric with zero derivative satisfies `FoliationConvex` on every shell with margin
+`κ = 1`: on every sphere the geodesic acceleration is `0` and `‖v‖² = 1`. -/
+
+open MathlibExt.Analysis.Scattering.NonlinearBoundaryRigiditySkeleton3D
+  MathlibExt.Analysis.Scattering.OuterShellBoundaryRigidityConditional3D
+  MathlibExt.Analysis.Scattering.NonRadialMetricGeodesicVariation3D in
+theorem euclid_foliationConvex (r₀ R : ℝ) :
+    FoliationConvex euclid3D (fun _ _ _ => 0) r₀ R := by
+  refine ⟨1, one_pos, fun τ _ _ z v a _ _ hv ha => ?_⟩
+  have ha0 : a = 0 := by
+    have h := ha a
+    simp only [euclid3D, koszulForm, zero_apply, mul_zero, sub_zero, add_zero] at h
+    exact inner_self_eq_zero.mp h
+  have hv' : inner ℝ v v = (1 : ℝ) := hv
+  rw [ha0, inner_zero_right, add_zero, ← real_inner_self_eq_norm_sq, hv']
+
 /-! ## Control: the shear example (thread A1, PLAN_A1.md §1a)
 
 `φ` fixes `S_R` pointwise with `Dφ(p) = L`, `L v = v - ⟪p, v⟫ W` (`W ⊥ p`, `W ≠ 0`), and
