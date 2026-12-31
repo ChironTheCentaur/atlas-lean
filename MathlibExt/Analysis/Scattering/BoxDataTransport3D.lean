@@ -1067,6 +1067,35 @@ theorem chain_of_alpha (B : CutData) (hφ : ∀ Z, B.φ Z = X.χ (X.B.map Z)) {F
 
 end ChainOfAlpha
 
+section FrozenCheck
+
+open MathlibExt.Analysis.Scattering.DivCutSplit3D (cFr dFr)
+open MathlibExt.Analysis.Scattering.GaugeCoeffToBox3D (dsCoefR dsCoefG stdE stdC kd)
+open MathlibExt.Analysis.Scattering.ScatTensorDefs3D (symIdx symCoef modelΓ bendMat)
+
+set_option linter.flexible false in
+/-- **Frozen check, first order**: `cFr_{lik} = −α_k[i, l]` for the model coefficients (the
+frozen `alphaF`, `dsCoefR_model`). `54` entries, `fin_cases`. -/
+theorem cFr_eq_model (F a₁ a₂ b : ℝ) (l : Fin 3) (i : Fin 6) (k : Fin 3) (y : E3) :
+    cFr l i k y = -dsCoefR stdE (stdC F) (modelΓ a₁ a₂ b) (some k) i l := by
+  have hs : √2 * √2 = 2 := Real.mul_self_sqrt (by norm_num)
+  have h2 : (√2 : ℝ) ≠ 0 := by positivity
+  fin_cases l <;> fin_cases i <;> fin_cases k <;>
+    simp [cFr, dsCoefG, stdE, kd, symIdx, symCoef] <;> field_simp <;> linarith
+
+set_option linter.flexible false in
+/-- **Frozen check, zeroth order**: `dFr_{li} = α_0[i, l]` (constant frozen coefficients, so the
+`Σ ∂_k α_k` term vanishes). `18` entries, `fin_cases`. -/
+theorem dFr_eq_model (F a₁ a₂ b : ℝ) (l : Fin 3) (i : Fin 6) (y : E3) :
+    dFr F a₁ a₂ b l i y = dsCoefR stdE (stdC F) (modelΓ a₁ a₂ b) none i l := by
+  have hs : √2 * √2 = 2 := Real.mul_self_sqrt (by norm_num)
+  have h2 : (√2 : ℝ) ≠ 0 := by positivity
+  fin_cases l <;> fin_cases i <;>
+    simp [dFr, dsCoefG, stdC, kd, symIdx, symCoef, modelΓ, bendMat] <;> field_simp <;>
+    (try rw [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]) <;> linarith
+
+end FrozenCheck
+
 end TensorPair
 
 /-! ## 2. Box data from duality -/
