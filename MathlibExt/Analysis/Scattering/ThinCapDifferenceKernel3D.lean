@@ -902,8 +902,227 @@ theorem exp_bookkeeping {τ S s D : ℝ} (hτ : 0 < τ) (hS : 0 ≤ S) (hs : |s|
     _ = _ := by ring_nf
 
 
-set_option maxHeartbeats 1600000 in
--- Many `nlinarith`/`field_simp` steps in one scalar inequality.
+theorem raw_grad_f1 {r τ ε CJ a CZ Q s : ℝ} (hr : 0 < r) (hτ : 0 < τ) (hε : 0 ≤ ε) (hQ : 1 ≤ Q)
+    (hCJ : 0 ≤ CJ) (hCJQ : CJ ≤ Q) (hCZ : 0 ≤ CZ) (hCZQ : CZ ≤ Q) :
+    4 * CJ * CZ * r ≤ 4 * Q ^ 4 * ((ε + r) * (1 + τ) ^ 2 * (1 + |s|)) := by
+  have ha : 0 ≤ |a| := abs_nonneg a
+  have hs : 0 ≤ |s| := abs_nonneg s
+  have hQ0 : 0 ≤ Q := by linarith
+  have hτ1 : 1 ≤ (1 + τ) ^ 2 := by nlinarith
+  have hs1 : 1 ≤ 1 + |s| := by linarith
+  have hQ2 : Q ^ 2 ≤ Q ^ 4 := pow_le_pow_right₀ hQ (by norm_num)
+  set E := (ε + r) * (1 + τ) ^ 2 * (1 + |s|) with hE
+  have hE1 : ε + r ≤ E := by
+    rw [hE]; nlinarith [mul_le_mul hτ1 hs1 zero_le_one (by positivity), add_nonneg hε hr.le]
+  have hE0 : 0 ≤ ε + r := by linarith
+  have hEr : r ≤ E := by linarith
+  have hEε : ε ≤ E := by linarith
+  have hQQ : ∀ x y : ℝ, 0 ≤ x → x ≤ Q → 0 ≤ y → y ≤ Q → x * y ≤ Q ^ 2 := fun x y hx hxQ hy hyQ => by
+    calc x * y ≤ Q * Q := mul_le_mul hxQ hyQ hy hQ0
+      _ = Q ^ 2 := by ring
+  have hQQQ : ∀ x y z : ℝ, 0 ≤ x → x ≤ Q → 0 ≤ y → y ≤ Q → 0 ≤ z → z ≤ Q → x * y * z ≤ Q ^ 3 :=
+    fun x y z hx hxQ hy hyQ hz hzQ => by
+      calc x * y * z ≤ Q * Q * Q := mul_le_mul (mul_le_mul hxQ hyQ hy hQ0) hzQ hz (by positivity)
+        _ = Q ^ 3 := by ring
+  have h1 := hQQ CJ CZ hCJ hCJQ hCZ hCZQ
+  calc 4 * CJ * CZ * r = 4 * ((CJ * CZ) * r) := by ring
+    _ ≤ 4 * (Q ^ 4 * E) := by
+        refine mul_le_mul_of_nonneg_left ?_ (by norm_num)
+        exact mul_le_mul (h1.trans hQ2) hEr hr.le (by positivity)
+    _ = 4 * Q ^ 4 * E := by ring
+
+theorem raw_grad_f2 {r τ ε CJ M a p CZ Q s : ℝ} (hr : 0 < r) (hτ : 0 < τ) (hε : 0 ≤ ε) (hε1 : ε ≤ 1)
+    (hQ : 1 ≤ Q) (hCJ : 0 ≤ CJ) (hCJQ : CJ ≤ Q) (hM : 0 ≤ M) (hMQ : M ≤ Q) (haQ : |a| ≤ Q)
+    (hp : 0 ≤ p) (hpQ : p ≤ Q) (hCZQ : CZ ≤ Q) :
+    9 * CZ * (16 * CJ * r + 32 * |a| * M * p * ε + 50 * |a| * ε * r) ≤
+      882 * Q ^ 4 * ((ε + r) * (1 + τ) ^ 2 * (1 + |s|)) := by
+  have ha : 0 ≤ |a| := abs_nonneg a
+  have hs : 0 ≤ |s| := abs_nonneg s
+  have hQ0 : 0 ≤ Q := by linarith
+  have hτ1 : 1 ≤ (1 + τ) ^ 2 := by nlinarith
+  have hs1 : 1 ≤ 1 + |s| := by linarith
+  have hQ2 : Q ^ 2 ≤ Q ^ 4 := pow_le_pow_right₀ hQ (by norm_num)
+  set E := (ε + r) * (1 + τ) ^ 2 * (1 + |s|) with hE
+  have hE1 : ε + r ≤ E := by
+    rw [hE]; nlinarith [mul_le_mul hτ1 hs1 zero_le_one (by positivity), add_nonneg hε hr.le]
+  have hE0 : 0 ≤ ε + r := by linarith
+  have hEr : r ≤ E := by linarith
+  have hEε : ε ≤ E := by linarith
+  have hQQ : ∀ x y : ℝ, 0 ≤ x → x ≤ Q → 0 ≤ y → y ≤ Q → x * y ≤ Q ^ 2 := fun x y hx hxQ hy hyQ => by
+    calc x * y ≤ Q * Q := mul_le_mul hxQ hyQ hy hQ0
+      _ = Q ^ 2 := by ring
+  have hQQQ : ∀ x y z : ℝ, 0 ≤ x → x ≤ Q → 0 ≤ y → y ≤ Q → 0 ≤ z → z ≤ Q → x * y * z ≤ Q ^ 3 :=
+    fun x y z hx hxQ hy hyQ hz hzQ => by
+      calc x * y * z ≤ Q * Q * Q := mul_le_mul (mul_le_mul hxQ hyQ hy hQ0) hzQ hz (by positivity)
+        _ = Q ^ 3 := by ring
+  have g1 : CJ * r ≤ Q * E := mul_le_mul hCJQ hEr hr.le hQ0
+  have g2 : |a| * M * p * ε ≤ Q ^ 3 * E :=
+    mul_le_mul (hQQQ _ _ _ ha haQ hM hMQ hp hpQ) hEε hε (by positivity)
+  have g3 : |a| * ε * r ≤ Q * E := by
+    calc |a| * ε * r ≤ Q * 1 * E := mul_le_mul (mul_le_mul haQ hε1 hε hQ0) hEr hr.le
+          (by positivity)
+      _ = Q * E := by ring
+  have hQ13 : Q ≤ Q ^ 3 := by
+    have := pow_le_pow_right₀ hQ (show 1 ≤ 3 by norm_num); rwa [pow_one] at this
+  have hE0' : 0 ≤ E := hE0.trans hE1
+  have hQE : Q * E ≤ Q ^ 3 * E := mul_le_mul_of_nonneg_right hQ13 hE0'
+  have : 16 * CJ * r + 32 * |a| * M * p * ε + 50 * |a| * ε * r ≤ 98 * (Q ^ 3 * E) := by
+    linarith
+  calc 9 * CZ * (16 * CJ * r + 32 * |a| * M * p * ε + 50 * |a| * ε * r)
+      ≤ 9 * Q * (98 * (Q ^ 3 * E)) :=
+        mul_le_mul (by linarith) this (by positivity) (by positivity)
+    _ = 882 * Q ^ 4 * E := by ring
+
+theorem raw_grad_f3 {r τ ε a CZ Q s : ℝ} (hr : 0 < r) (hτ : 0 < τ) (hε : 0 ≤ ε) (hε1 : ε ≤ 1)
+    (hQ : 1 ≤ Q) (haQ : |a| ≤ Q) (hCZ : 0 ≤ CZ) (hCZQ : CZ ≤ Q) :
+    8 * |a| * ε * CZ * r ≤ 8 * Q ^ 4 * ((ε + r) * (1 + τ) ^ 2 * (1 + |s|)) := by
+  have ha : 0 ≤ |a| := abs_nonneg a
+  have hs : 0 ≤ |s| := abs_nonneg s
+  have hQ0 : 0 ≤ Q := by linarith
+  have hτ1 : 1 ≤ (1 + τ) ^ 2 := by nlinarith
+  have hs1 : 1 ≤ 1 + |s| := by linarith
+  have hQ2 : Q ^ 2 ≤ Q ^ 4 := pow_le_pow_right₀ hQ (by norm_num)
+  set E := (ε + r) * (1 + τ) ^ 2 * (1 + |s|) with hE
+  have hE1 : ε + r ≤ E := by
+    rw [hE]; nlinarith [mul_le_mul hτ1 hs1 zero_le_one (by positivity), add_nonneg hε hr.le]
+  have hE0 : 0 ≤ ε + r := by linarith
+  have hEr : r ≤ E := by linarith
+  have hEε : ε ≤ E := by linarith
+  have hQQ : ∀ x y : ℝ, 0 ≤ x → x ≤ Q → 0 ≤ y → y ≤ Q → x * y ≤ Q ^ 2 := fun x y hx hxQ hy hyQ => by
+    calc x * y ≤ Q * Q := mul_le_mul hxQ hyQ hy hQ0
+      _ = Q ^ 2 := by ring
+  have hQQQ : ∀ x y z : ℝ, 0 ≤ x → x ≤ Q → 0 ≤ y → y ≤ Q → 0 ≤ z → z ≤ Q → x * y * z ≤ Q ^ 3 :=
+    fun x y z hx hxQ hy hyQ hz hzQ => by
+      calc x * y * z ≤ Q * Q * Q := mul_le_mul (mul_le_mul hxQ hyQ hy hQ0) hzQ hz (by positivity)
+        _ = Q ^ 3 := by ring
+  have h1 := hQQ _ _ ha haQ hCZ hCZQ
+  have h2 : ε * r ≤ E := (mul_le_of_le_one_left hr.le hε1).trans hEr
+  calc 8 * |a| * ε * CZ * r = 8 * ((|a| * CZ) * (ε * r)) := by ring
+    _ ≤ 8 * (Q ^ 4 * E) := by
+        refine mul_le_mul_of_nonneg_left ?_ (by norm_num)
+        exact mul_le_mul (h1.trans hQ2) h2 (by positivity) (by positivity)
+    _ = 8 * Q ^ 4 * E := by ring
+
+theorem raw_grad_f4 {r τ ε CJ M a p CZ Q s : ℝ} (hr : 0 < r) (hτ : 0 < τ) (hε : 0 ≤ ε) (hε1 : ε ≤ 1)
+    (hQ : 1 ≤ Q) (hCJ : 0 ≤ CJ) (hCJQ : CJ ≤ Q) (hM : 0 ≤ M) (hMQ : M ≤ Q) (haQ : |a| ≤ Q)
+    (hp : 0 ≤ p) (hpQ : p ≤ Q) (hCZ : 0 ≤ CZ) (hCZQ : CZ ≤ Q) :
+    (4 * M * CJ * r + 10 * M * |a| * ε * r + 2 * M * |a| * p * ε) *
+      (2 * CZ * τ + 2 + 2 * |s| * CZ) ≤ 32 * Q ^ 4 * ((ε + r) * (1 + τ) ^ 2 * (1 + |s|)) := by
+  have ha : 0 ≤ |a| := abs_nonneg a
+  have hs : 0 ≤ |s| := abs_nonneg s
+  have hQ0 : 0 ≤ Q := by linarith
+  have hτ1 : 1 ≤ (1 + τ) ^ 2 := by nlinarith
+  have hs1 : 1 ≤ 1 + |s| := by linarith
+  have hQ2 : Q ^ 2 ≤ Q ^ 4 := pow_le_pow_right₀ hQ (by norm_num)
+  set E := (ε + r) * (1 + τ) ^ 2 * (1 + |s|) with hE
+  have hE1 : ε + r ≤ E := by
+    rw [hE]; nlinarith [mul_le_mul hτ1 hs1 zero_le_one (by positivity), add_nonneg hε hr.le]
+  have hE0 : 0 ≤ ε + r := by linarith
+  have hEr : r ≤ E := by linarith
+  have hEε : ε ≤ E := by linarith
+  have hQQ : ∀ x y : ℝ, 0 ≤ x → x ≤ Q → 0 ≤ y → y ≤ Q → x * y ≤ Q ^ 2 := fun x y hx hxQ hy hyQ => by
+    calc x * y ≤ Q * Q := mul_le_mul hxQ hyQ hy hQ0
+      _ = Q ^ 2 := by ring
+  have hQQQ : ∀ x y z : ℝ, 0 ≤ x → x ≤ Q → 0 ≤ y → y ≤ Q → 0 ≤ z → z ≤ Q → x * y * z ≤ Q ^ 3 :=
+    fun x y z hx hxQ hy hyQ hz hzQ => by
+      calc x * y * z ≤ Q * Q * Q := mul_le_mul (mul_le_mul hxQ hyQ hy hQ0) hzQ hz (by positivity)
+        _ = Q ^ 3 := by ring
+  have g1 : 4 * M * CJ * r + 10 * M * |a| * ε * r + 2 * M * |a| * p * ε ≤
+      16 * Q ^ 3 * (ε + r) := by
+    have hQ23 : Q ^ 2 ≤ Q ^ 3 := pow_le_pow_right₀ hQ (by norm_num)
+    have a1 : M * CJ * r ≤ Q ^ 3 * (ε + r) :=
+      mul_le_mul ((hQQ _ _ hM hMQ hCJ hCJQ).trans hQ23) (by linarith) hr.le (by positivity)
+    have a2 : M * |a| * ε * r ≤ Q ^ 3 * (ε + r) := by
+      have : ε * r ≤ ε + r := by
+        have := mul_le_of_le_one_left hr.le hε1; linarith
+      calc M * |a| * ε * r = (M * |a|) * (ε * r) := by ring
+        _ ≤ Q ^ 3 * (ε + r) := mul_le_mul ((hQQ _ _ hM hMQ ha haQ).trans hQ23) this
+            (by positivity) (by positivity)
+    have a3 : M * |a| * p * ε ≤ Q ^ 3 * (ε + r) :=
+      mul_le_mul (hQQQ _ _ _ hM hMQ ha haQ hp hpQ) (by linarith) hε (by positivity)
+    linarith
+  have g2 : 2 * CZ * τ + 2 + 2 * |s| * CZ ≤ 2 * Q * ((1 + τ) ^ 2 * (1 + |s|)) := by
+    have h1 : CZ * τ ≤ Q * τ := mul_le_mul_of_nonneg_right hCZQ hτ.le
+    have h2 : |s| * CZ ≤ |s| * Q := mul_le_mul_of_nonneg_left hCZQ hs
+    have h3 : 1 + τ + |s| ≤ (1 + τ) ^ 2 * (1 + |s|) := by
+      nlinarith [mul_nonneg hτ.le hs, mul_nonneg (mul_nonneg hτ.le hτ.le) hs, sq_nonneg τ]
+    have h4 : 1 ≤ Q := hQ
+    nlinarith [mul_le_mul_of_nonneg_left h3 hQ0]
+  calc _ ≤ (16 * Q ^ 3 * (ε + r)) * (2 * Q * ((1 + τ) ^ 2 * (1 + |s|))) :=
+        mul_le_mul g1 g2 (by positivity) (by positivity)
+    _ = 32 * Q ^ 4 * E := by rw [hE]; ring
+
+theorem raw_grad_f5 {r τ ε CJ M a p CZ Q s : ℝ} (hr : 0 < r) (hr1 : r ≤ 1) (hτ : 0 < τ) (hε : 0 ≤ ε)
+    (hQ : 1 ≤ Q) (hCJ : 0 ≤ CJ) (hCJQ : CJ ≤ Q) (hMQ : M ≤ Q) (haQ : |a| ≤ Q) (hp : 0 ≤ p)
+    (hpQ : p ≤ Q) (hCZ : 0 ≤ CZ) (hCZQ : CZ ≤ Q) :
+    4 * M * (|a| + CJ * (r * τ)) * (2 * ε * (r * τ) + 50 * p * ε) * CZ ≤
+      208 * Q ^ 4 * ((ε + r) * (1 + τ) ^ 2 * (1 + |s|)) := by
+  have ha : 0 ≤ |a| := abs_nonneg a
+  have hs : 0 ≤ |s| := abs_nonneg s
+  have hQ0 : 0 ≤ Q := by linarith
+  have hτ1 : 1 ≤ (1 + τ) ^ 2 := by nlinarith
+  have hs1 : 1 ≤ 1 + |s| := by linarith
+  have hQ2 : Q ^ 2 ≤ Q ^ 4 := pow_le_pow_right₀ hQ (by norm_num)
+  set E := (ε + r) * (1 + τ) ^ 2 * (1 + |s|) with hE
+  have hE1 : ε + r ≤ E := by
+    rw [hE]; nlinarith [mul_le_mul hτ1 hs1 zero_le_one (by positivity), add_nonneg hε hr.le]
+  have hE0 : 0 ≤ ε + r := by linarith
+  have hEr : r ≤ E := by linarith
+  have hEε : ε ≤ E := by linarith
+  have hQQ : ∀ x y : ℝ, 0 ≤ x → x ≤ Q → 0 ≤ y → y ≤ Q → x * y ≤ Q ^ 2 := fun x y hx hxQ hy hyQ => by
+    calc x * y ≤ Q * Q := mul_le_mul hxQ hyQ hy hQ0
+      _ = Q ^ 2 := by ring
+  have hQQQ : ∀ x y z : ℝ, 0 ≤ x → x ≤ Q → 0 ≤ y → y ≤ Q → 0 ≤ z → z ≤ Q → x * y * z ≤ Q ^ 3 :=
+    fun x y z hx hxQ hy hyQ hz hzQ => by
+      calc x * y * z ≤ Q * Q * Q := mul_le_mul (mul_le_mul hxQ hyQ hy hQ0) hzQ hz (by positivity)
+        _ = Q ^ 3 := by ring
+  have g1 : |a| + CJ * (r * τ) ≤ Q * (1 + τ) := by
+    have : CJ * (r * τ) ≤ Q * τ := by
+      calc CJ * (r * τ) ≤ Q * (1 * τ) := by gcongr
+        _ = Q * τ := by ring
+    linarith
+  have g2 : 2 * ε * (r * τ) + 50 * p * ε ≤ 52 * Q * ε * (1 + τ) := by
+    have h1 : ε * (r * τ) ≤ ε * τ := by gcongr; nlinarith
+    have h2 : p * ε ≤ Q * ε := mul_le_mul_of_nonneg_right hpQ hε
+    nlinarith [mul_nonneg hε hτ.le, mul_nonneg (mul_nonneg hQ0 hε) hτ.le]
+  have g3 : ε * (1 + τ) ^ 2 ≤ E := by
+    rw [hE]
+    have : ε ≤ (ε + r) * (1 + |s|) := by nlinarith
+    nlinarith [sq_nonneg (1 + τ)]
+  calc 4 * M * (|a| + CJ * (r * τ)) * (2 * ε * (r * τ) + 50 * p * ε) * CZ
+      ≤ 4 * Q * (Q * (1 + τ)) * (52 * Q * ε * (1 + τ)) * Q := by gcongr
+    _ = 208 * Q ^ 4 * (ε * (1 + τ) ^ 2) := by ring
+    _ ≤ 208 * Q ^ 4 * E := by gcongr
+
+theorem raw_grad_e1 {r τ CJ CZ : ℝ} (hr : 0 < r) (hτ : 0 < τ) :
+    r ^ 2 * (4 * ((r * τ) ^ 2)⁻¹ * CJ * (CZ * r)) = 4 * CJ * CZ * r / τ ^ 2 := by
+  field_simp
+
+theorem raw_grad_e2 {r τ ε CJ M a p CZ : ℝ} (hr : 0 < r) (hτ : 0 < τ) :
+    r ^ 2 * (2 * (((r * τ) ^ 2)⁻¹) ^ 2 * (16 * CJ * (r * τ) +
+        16 * |a| * M * (2 * p * ε * τ) + 50 * |a| * ε * (r * τ)) * (9 / 2 * (r * τ) * (CZ * r))) =
+      9 * CZ * (16 * CJ * r + 32 * |a| * M * p * ε + 50 * |a| * ε * r) / τ ^ 2 := by
+  field_simp; ring
+
+theorem raw_grad_e3 {r τ ε a CZ : ℝ} (hr : 0 < r) (hτ : 0 < τ) :
+    r ^ 2 * (2 * |a| * (((r * τ) ^ 2)⁻¹) ^ 2 * (4 * ε * (r * τ) ^ 2 * (CZ * r))) =
+      8 * |a| * ε * CZ * r / τ ^ 2 := by
+  field_simp; ring
+
+theorem raw_grad_e4 {r τ ε CJ M a p CZ s : ℝ} (hr : 0 < r) (hτ : 0 < τ) :
+    r ^ 2 * (((r * τ) ^ 2)⁻¹ * (4 * M * CJ * (r * τ) + 10 * M * |a| * ε * (r * τ) +
+        M * |a| * (2 * p * ε * τ)) *
+        (r⁻¹ * (CZ * r + (r ^ 2 * (2 + CZ * τ) + 2 * (r * |s|) * (CZ * r)) / (r * τ)))) =
+      (4 * M * CJ * r + 10 * M * |a| * ε * r + 2 * M * |a| * p * ε) *
+        (2 * CZ * τ + 2 + 2 * |s| * CZ) / τ ^ 2 := by
+  field_simp; ring
+
+theorem raw_grad_e5 {r τ ε CJ M a p CZ : ℝ} (hr : 0 < r) (hτ : 0 < τ) :
+    r ^ 2 * (4 * ((r * τ) ^ 2)⁻¹ * M * (|a| + CJ * (r * τ)) *
+        (r⁻¹ * (2 * ε * (r * τ) + 50 * p * ε) * (CZ * r))) =
+      4 * M * (|a| + CJ * (r * τ)) * (2 * ε * (r * τ) + 50 * p * ε) * CZ / τ ^ 2 := by
+  field_simp
+
 /-- **The raw gradient bound in `τ` form**: with `n = rτ`, `h = r²`, `‖L‖ ≤ CZ r`,
 `σ = 2 p ε τ`, `β = r² (2 + CZ τ)`, `|⟪P, dir w⟫| = r |s|` and all constants below `Q`, the bound of
 `norm_sheetD_sub_comp_le`, times `h`, is at most `1200 Q⁴ (ε + r) (1 + τ)² (1 + |s|) / τ²`. -/
@@ -920,130 +1139,30 @@ theorem raw_grad_le {r τ ε CJ M a p CZ Q s : ℝ} (hr : 0 < r) (hr1 : r ≤ 1)
       4 * ((r * τ) ^ 2)⁻¹ * M * (|a| + CJ * (r * τ)) *
         (r⁻¹ * (2 * ε * (r * τ) + 50 * p * ε) * (CZ * r))) ≤
       1200 * Q ^ 4 * (ε + r) * (1 + τ) ^ 2 * (1 + |s|) / τ ^ 2 := by
-  have ha : 0 ≤ |a| := abs_nonneg a
-  have hs : 0 ≤ |s| := abs_nonneg s
   have hQ0 : 0 ≤ Q := by linarith
-  have e1 : r ^ 2 * (4 * ((r * τ) ^ 2)⁻¹ * CJ * (CZ * r)) = 4 * CJ * CZ * r / τ ^ 2 := by
-    field_simp
-  have e2 : r ^ 2 * (2 * (((r * τ) ^ 2)⁻¹) ^ 2 * (16 * CJ * (r * τ) +
-        16 * |a| * M * (2 * p * ε * τ) + 50 * |a| * ε * (r * τ)) * (9 / 2 * (r * τ) * (CZ * r))) =
-      9 * CZ * (16 * CJ * r + 32 * |a| * M * p * ε + 50 * |a| * ε * r) / τ ^ 2 := by
-    field_simp; ring
-  have e3 : r ^ 2 * (2 * |a| * (((r * τ) ^ 2)⁻¹) ^ 2 * (4 * ε * (r * τ) ^ 2 * (CZ * r))) =
-      8 * |a| * ε * CZ * r / τ ^ 2 := by
-    field_simp; ring
-  have e4 : r ^ 2 * (((r * τ) ^ 2)⁻¹ * (4 * M * CJ * (r * τ) + 10 * M * |a| * ε * (r * τ) +
-        M * |a| * (2 * p * ε * τ)) *
-        (r⁻¹ * (CZ * r + (r ^ 2 * (2 + CZ * τ) + 2 * (r * |s|) * (CZ * r)) / (r * τ)))) =
-      (4 * M * CJ * r + 10 * M * |a| * ε * r + 2 * M * |a| * p * ε) *
-        (2 * CZ * τ + 2 + 2 * |s| * CZ) / τ ^ 2 := by
-    field_simp; ring
-  have e5 : r ^ 2 * (4 * ((r * τ) ^ 2)⁻¹ * M * (|a| + CJ * (r * τ)) *
-        (r⁻¹ * (2 * ε * (r * τ) + 50 * p * ε) * (CZ * r))) =
-      4 * M * (|a| + CJ * (r * τ)) * (2 * ε * (r * τ) + 50 * p * ε) * CZ / τ ^ 2 := by
-    field_simp
-  rw [mul_add, mul_add, mul_add, mul_add, e1, e2, e3, e4, e5]
+  rw [mul_add, mul_add, mul_add, mul_add]
+  rw [raw_grad_e1 (r := r) (τ := τ) (CJ := CJ) (CZ := CZ) (hr := hr) (hτ := hτ)]
+  rw [raw_grad_e2 (r := r) (τ := τ) (ε := ε) (CJ := CJ) (M := M) (a := a) (p := p) (CZ := CZ) hr hτ]
+  rw [raw_grad_e3 (r := r) (τ := τ) (ε := ε) (a := a) (CZ := CZ) (hr := hr) (hτ := hτ)]
+  rw [raw_grad_e4 (r := r) (τ := τ) (ε := ε) (CJ := CJ) (M := M) (a := a) (p := p) (CZ := CZ)
+    (s := s) hr hτ]
+  rw [raw_grad_e5 (r := r) (τ := τ) (ε := ε) (CJ := CJ) (M := M) (a := a) (p := p) (CZ := CZ) hr hτ]
   rw [← add_div, ← add_div, ← add_div, ← add_div]
   gcongr ?_ / _
-  have hτ1 : 1 ≤ (1 + τ) ^ 2 := by nlinarith
-  have hs1 : 1 ≤ 1 + |s| := by linarith
-  have hQ4 : Q ≤ Q ^ 4 := by nlinarith [pow_le_pow_right₀ hQ (show 1 ≤ 4 by norm_num)]
-  have hQ2 : Q ^ 2 ≤ Q ^ 4 := pow_le_pow_right₀ hQ (by norm_num)
-  have hQ3 : Q ^ 3 ≤ Q ^ 4 := pow_le_pow_right₀ hQ (by norm_num)
-  set E := (ε + r) * (1 + τ) ^ 2 * (1 + |s|) with hE
-  have hE1 : ε + r ≤ E := by
-    rw [hE]; nlinarith [mul_le_mul hτ1 hs1 zero_le_one (by positivity), add_nonneg hε hr.le]
-  have hE0 : 0 ≤ ε + r := by linarith
-  -- term by term
-  have hEr : r ≤ E := by linarith
-  have hEε : ε ≤ E := by linarith
-  have hQQ : ∀ x y : ℝ, 0 ≤ x → x ≤ Q → 0 ≤ y → y ≤ Q → x * y ≤ Q ^ 2 := fun x y hx hxQ hy hyQ => by
-    calc x * y ≤ Q * Q := mul_le_mul hxQ hyQ hy hQ0
-      _ = Q ^ 2 := by ring
-  have hQQQ : ∀ x y z : ℝ, 0 ≤ x → x ≤ Q → 0 ≤ y → y ≤ Q → 0 ≤ z → z ≤ Q → x * y * z ≤ Q ^ 3 :=
-    fun x y z hx hxQ hy hyQ hz hzQ => by
-      calc x * y * z ≤ Q * Q * Q := mul_le_mul (mul_le_mul hxQ hyQ hy hQ0) hzQ hz (by positivity)
-        _ = Q ^ 3 := by ring
-  have f1 : 4 * CJ * CZ * r ≤ 4 * Q ^ 4 * E := by
-    have h1 := hQQ CJ CZ hCJ hCJQ hCZ hCZQ
-    calc 4 * CJ * CZ * r = 4 * ((CJ * CZ) * r) := by ring
-      _ ≤ 4 * (Q ^ 4 * E) := by
-          refine mul_le_mul_of_nonneg_left ?_ (by norm_num)
-          exact mul_le_mul (h1.trans hQ2) hEr hr.le (by positivity)
-      _ = 4 * Q ^ 4 * E := by ring
-  have f2 : 9 * CZ * (16 * CJ * r + 32 * |a| * M * p * ε + 50 * |a| * ε * r) ≤
-      882 * Q ^ 4 * E := by
-    have g1 : CJ * r ≤ Q * E := mul_le_mul hCJQ hEr hr.le hQ0
-    have g2 : |a| * M * p * ε ≤ Q ^ 3 * E :=
-      mul_le_mul (hQQQ _ _ _ ha haQ hM hMQ hp hpQ) hEε hε (by positivity)
-    have g3 : |a| * ε * r ≤ Q * E := by
-      calc |a| * ε * r ≤ Q * 1 * E := mul_le_mul (mul_le_mul haQ hε1 hε hQ0) hEr hr.le
-            (by positivity)
-        _ = Q * E := by ring
-    have hQ13 : Q ≤ Q ^ 3 := by
-      have := pow_le_pow_right₀ hQ (show 1 ≤ 3 by norm_num); rwa [pow_one] at this
-    have hE0' : 0 ≤ E := hE0.trans hE1
-    have hQE : Q * E ≤ Q ^ 3 * E := mul_le_mul_of_nonneg_right hQ13 hE0'
-    have : 16 * CJ * r + 32 * |a| * M * p * ε + 50 * |a| * ε * r ≤ 98 * (Q ^ 3 * E) := by
-      linarith
-    calc 9 * CZ * (16 * CJ * r + 32 * |a| * M * p * ε + 50 * |a| * ε * r)
-        ≤ 9 * Q * (98 * (Q ^ 3 * E)) :=
-          mul_le_mul (by linarith) this (by positivity) (by positivity)
-      _ = 882 * Q ^ 4 * E := by ring
-  have f3 : 8 * |a| * ε * CZ * r ≤ 8 * Q ^ 4 * E := by
-    have h1 := hQQ _ _ ha haQ hCZ hCZQ
-    have h2 : ε * r ≤ E := (mul_le_of_le_one_left hr.le hε1).trans hEr
-    calc 8 * |a| * ε * CZ * r = 8 * ((|a| * CZ) * (ε * r)) := by ring
-      _ ≤ 8 * (Q ^ 4 * E) := by
-          refine mul_le_mul_of_nonneg_left ?_ (by norm_num)
-          exact mul_le_mul (h1.trans hQ2) h2 (by positivity) (by positivity)
-      _ = 8 * Q ^ 4 * E := by ring
-  have f4 : (4 * M * CJ * r + 10 * M * |a| * ε * r + 2 * M * |a| * p * ε) *
-      (2 * CZ * τ + 2 + 2 * |s| * CZ) ≤ 32 * Q ^ 4 * E := by
-    have g1 : 4 * M * CJ * r + 10 * M * |a| * ε * r + 2 * M * |a| * p * ε ≤
-        16 * Q ^ 3 * (ε + r) := by
-      have hQ23 : Q ^ 2 ≤ Q ^ 3 := pow_le_pow_right₀ hQ (by norm_num)
-      have a1 : M * CJ * r ≤ Q ^ 3 * (ε + r) :=
-        mul_le_mul ((hQQ _ _ hM hMQ hCJ hCJQ).trans hQ23) (by linarith) hr.le (by positivity)
-      have a2 : M * |a| * ε * r ≤ Q ^ 3 * (ε + r) := by
-        have : ε * r ≤ ε + r := by
-          have := mul_le_of_le_one_left hr.le hε1; linarith
-        calc M * |a| * ε * r = (M * |a|) * (ε * r) := by ring
-          _ ≤ Q ^ 3 * (ε + r) := mul_le_mul ((hQQ _ _ hM hMQ ha haQ).trans hQ23) this
-              (by positivity) (by positivity)
-      have a3 : M * |a| * p * ε ≤ Q ^ 3 * (ε + r) :=
-        mul_le_mul (hQQQ _ _ _ hM hMQ ha haQ hp hpQ) (by linarith) hε (by positivity)
-      linarith
-    have g2 : 2 * CZ * τ + 2 + 2 * |s| * CZ ≤ 2 * Q * ((1 + τ) ^ 2 * (1 + |s|)) := by
-      have h1 : CZ * τ ≤ Q * τ := mul_le_mul_of_nonneg_right hCZQ hτ.le
-      have h2 : |s| * CZ ≤ |s| * Q := mul_le_mul_of_nonneg_left hCZQ hs
-      have h3 : 1 + τ + |s| ≤ (1 + τ) ^ 2 * (1 + |s|) := by
-        nlinarith [mul_nonneg hτ.le hs, mul_nonneg (mul_nonneg hτ.le hτ.le) hs, sq_nonneg τ]
-      have h4 : 1 ≤ Q := hQ
-      nlinarith [mul_le_mul_of_nonneg_left h3 hQ0]
-    calc _ ≤ (16 * Q ^ 3 * (ε + r)) * (2 * Q * ((1 + τ) ^ 2 * (1 + |s|))) :=
-          mul_le_mul g1 g2 (by positivity) (by positivity)
-      _ = 32 * Q ^ 4 * E := by rw [hE]; ring
-  have f5 : 4 * M * (|a| + CJ * (r * τ)) * (2 * ε * (r * τ) + 50 * p * ε) * CZ ≤
-      208 * Q ^ 4 * E := by
-    have g1 : |a| + CJ * (r * τ) ≤ Q * (1 + τ) := by
-      have : CJ * (r * τ) ≤ Q * τ := by
-        calc CJ * (r * τ) ≤ Q * (1 * τ) := by gcongr
-          _ = Q * τ := by ring
-      linarith
-    have g2 : 2 * ε * (r * τ) + 50 * p * ε ≤ 52 * Q * ε * (1 + τ) := by
-      have h1 : ε * (r * τ) ≤ ε * τ := by gcongr; nlinarith
-      have h2 : p * ε ≤ Q * ε := mul_le_mul_of_nonneg_right hpQ hε
-      nlinarith [mul_nonneg hε hτ.le, mul_nonneg (mul_nonneg hQ0 hε) hτ.le]
-    have g3 : ε * (1 + τ) ^ 2 ≤ E := by
-      rw [hE]
-      have : ε ≤ (ε + r) * (1 + |s|) := by nlinarith
-      nlinarith [sq_nonneg (1 + τ)]
-    calc 4 * M * (|a| + CJ * (r * τ)) * (2 * ε * (r * τ) + 50 * p * ε) * CZ
-        ≤ 4 * Q * (Q * (1 + τ)) * (52 * Q * ε * (1 + τ)) * Q := by gcongr
-      _ = 208 * Q ^ 4 * (ε * (1 + τ) ^ 2) := by ring
-      _ ≤ 208 * Q ^ 4 * E := by gcongr
-  have : 0 ≤ Q ^ 4 * E := by positivity
+  have f1 := raw_grad_f1 (r := r) (τ := τ) (ε := ε) (CJ := CJ) (a := a) (CZ := CZ)
+    (Q := Q) (s := s) hr hτ hε hQ hCJ hCJQ hCZ hCZQ
+  have f2 := raw_grad_f2 (r := r) (τ := τ) (ε := ε) (CJ := CJ) (M := M) (a := a) (p := p) (CZ := CZ)
+    (Q := Q) (s := s) hr hτ hε hε1 hQ hCJ hCJQ hM hMQ haQ hp hpQ hCZQ
+  have f3 := raw_grad_f3 (r := r) (τ := τ) (ε := ε) (a := a) (CZ := CZ)
+    (Q := Q) (s := s) hr hτ hε hε1 hQ haQ hCZ hCZQ
+  have f4 := raw_grad_f4 (r := r) (τ := τ) (ε := ε) (CJ := CJ) (M := M) (a := a) (p := p) (CZ := CZ)
+    (Q := Q) (s := s) hr hτ hε hε1 hQ hCJ hCJQ hM hMQ haQ hp hpQ hCZ hCZQ
+  have f5 := raw_grad_f5 (r := r) (τ := τ) (ε := ε) (CJ := CJ) (M := M) (a := a) (p := p) (CZ := CZ)
+    (Q := Q) (s := s) hr hr1 hτ hε hQ hCJ hCJQ hMQ haQ hp hpQ hCZ hCZQ
+  have : 0 ≤ Q ^ 4 * ((ε + r) * (1 + τ) ^ 2 * (1 + |s|)) := by
+    have : 0 ≤ ε + r := by linarith
+    have : 0 ≤ 1 + |s| := by have := abs_nonneg s; linarith
+    positivity
   linarith
 
 
@@ -1437,8 +1556,97 @@ theorem combine_grad {τ S s D Q σ X Y : ℝ} (hτ : 0 < τ) (hS : 0 ≤ S) (hs
 
 /-! ## `P5`: assembly -/
 
-set_option maxHeartbeats 4000000 in
--- One long case analysis at a pair of chart points near the cap; it elaborates in one piece.
+/-- **The chart geometry of a pair**: the phase is `-(sτ + τ²/2)` and the chart distance is at most
+`τ (1 + |s|) + τ²/2`, for `τ = ‖y - z‖/√h` and the flat slope `s`. -/
+theorem chart_pair_geom {O : E3 ≃ₗᵢ[ℝ] E3} {x₁ z y : E3} {d h c : ℝ} {q : E3 × E3} (hh : 0 < h)
+    (hq1 : chart h c (O (z + d • x₁)) = q.1) (hq2 : chart h c (O (y + d • x₁)) = q.2) :
+    q.1 2 - q.2 2 = -(slope x₁ d h z (y - z) * (‖y - z‖ / √h) + (‖y - z‖ / √h) ^ 2 / 2) ∧
+      ‖q.1 - q.2‖ ≤ ‖y - z‖ / √h * (1 + |slope x₁ d h z (y - z)|) + (‖y - z‖ / √h) ^ 2 / 2 := by
+  set r := √h with hr_def
+  have hr : 0 < r := Real.sqrt_pos.2 hh
+  have hrr : r ^ 2 = h := Real.sq_sqrt hh.le
+  set τ := ‖y - z‖ / r with hτ_def
+  have hτ : 0 ≤ τ := by positivity
+  set sl := slope x₁ d h z (y - z) with hsl_def
+  have hsτ : sl * τ = inner ℝ (z + d • x₁) (y - z) / h := by
+    rw [hsl_def, ThinCapDefs3D.slope, hτ_def, ← hrr]
+    rcases eq_or_ne ‖y - z‖ 0 with h0 | h0
+    · simp [norm_eq_zero.1 h0]
+    · field_simp; rw [Real.sqrt_sq hr.le]
+  have hB : inner ℝ (z + d • x₁) (y - z) / h + ‖y - z‖ ^ 2 / (2 * h) = sl * τ + τ ^ 2 / 2 := by
+    rw [hsτ, hτ_def, div_pow, hrr]; ring
+  constructor
+  · have e := chart_two_sub' O x₁ d h c z y
+    rw [hq1, hq2, hB] at e
+    linarith
+  · have e := norm_chart_sub_le hh O x₁ d c z y
+    rw [hq1, hq2, norm_sub_rev, hB] at e
+    have h2 : |sl * τ + τ ^ 2 / 2| ≤ |sl| * τ + τ ^ 2 / 2 := by
+      refine (abs_add_le _ _).trans ?_
+      rw [abs_mul, abs_of_nonneg hτ, abs_of_nonneg (by positivity : (0:ℝ) ≤ τ ^ 2 / 2)]
+    nlinarith
+
+/-- `|k| ≤ e^{ζ₂ - ζ'₂} h |Ψ|`, as `0 ≤ θ ≤ 1`. -/
+theorem abs_capK_le {θ : E3 → ℝ} {χ : ℝ → ℝ} {O : E3 ≃ₗᵢ[ℝ] E3} {x₁ : E3} {d h c a : ℝ}
+    {ψ : E3 × E3 → E3} {J : E3 × E3 → ℝ} (hh : 0 ≤ h) (hθ01 : ∀ x, 0 ≤ θ x ∧ θ x ≤ 1)
+    (q : E3 × E3) :
+    |capK θ χ O x₁ d h c a ψ J q| ≤ rexp (q.1 2 - q.2 2) *
+      (h * |capPsi χ x₁ d h a ψ J (capZ O x₁ d h c q.1, capZ O x₁ d h c q.2)|) := by
+  have hz := hθ01 (capZ O x₁ d h c q.1)
+  have hy := hθ01 (capZ O x₁ d h c q.2)
+  rw [capK, abs_mul, abs_mul, abs_mul, abs_mul, abs_of_nonneg hz.1, abs_of_nonneg hy.1,
+    abs_of_nonneg hh, abs_of_pos (Real.exp_pos _)]
+  have h01 : θ (capZ O x₁ d h c q.1) * θ (capZ O x₁ d h c q.2) ≤ 1 := by nlinarith
+  have : 0 ≤ h * rexp (q.1 2 - q.2 2) *
+      |capPsi χ x₁ d h a ψ J (capZ O x₁ d h c q.1, capZ O x₁ d h c q.2)| := by positivity
+  nlinarith [mul_nonneg hz.1 hy.1]
+
+/-- The kernel is `C¹` where `Z` is `C¹` at both points and the bracket is `C¹` at their images. -/
+theorem contDiffAt_capK {θ : E3 → ℝ} {χ : ℝ → ℝ} {O : E3 ≃ₗᵢ[ℝ] E3} {x₁ : E3} {d h c a : ℝ}
+    {ψ : E3 × E3 → E3} {J : E3 × E3 → ℝ} {q : E3 × E3} (hθ : ContDiff ℝ 1 θ)
+    (hZ1 : ContDiffAt ℝ 1 (capZ O x₁ d h c) q.1) (hZ2 : ContDiffAt ℝ 1 (capZ O x₁ d h c) q.2)
+    (hP : ContDiffAt ℝ 1 (capPsi χ x₁ d h a ψ J) (capZ O x₁ d h c q.1, capZ O x₁ d h c q.2)) :
+    ContDiffAt ℝ 1 (capK θ χ O x₁ d h c a ψ J) q := by
+  set Z := capZ O x₁ d h c
+  have hP' : ContDiffAt ℝ 1 ((capPsi χ x₁ d h a ψ J) ∘ Prod.map Z Z) q :=
+    ContDiffAt.comp q hP (ContDiffAt.prodMap' hZ1 hZ2)
+  have hT1 : ContDiffAt ℝ 1 (fun q : E3 × E3 => θ (Z q.1)) q :=
+    hθ.contDiffAt.comp q (hZ1.comp q contDiffAt_fst)
+  have hT2 : ContDiffAt ℝ 1 (fun q : E3 × E3 => θ (Z q.2)) q :=
+    hθ.contDiffAt.comp q (hZ2.comp q contDiffAt_snd)
+  have hdd : ContDiffAt ℝ 1 (fun q : E3 × E3 => q.1 2 - q.2 2) q := by
+    have e : (fun q : E3 × E3 => q.1 2 - q.2 2) = depthDiff := by funext v; simp [depthDiff]
+    rw [e]; exact depthDiff.contDiff.contDiffAt
+  have e : capK θ χ O x₁ d h c a ψ J = fun q : E3 × E3 => θ (Z q.1) * θ (Z q.2) *
+      (h * rexp (q.1 2 - q.2 2)) * ((capPsi χ x₁ d h a ψ J) ∘ Prod.map Z Z) q := rfl
+  rw [e]
+  exact ((hT1.mul hT2).mul (contDiffAt_const.mul hdd.exp)).mul hP'
+
+/-- **Far slopes**: if the flat slope exceeds `S + τ/8` and the curved one is within `τ/8` of it,
+both cut-offs and their derivatives vanish, so the bracket and its derivative are `0`. -/
+theorem capPsi_far {χ : ℝ → ℝ} {x₁ : E3} {d h a S τ : ℝ} {z y u : E3}
+    {V' : E3 × E3 →L[ℝ] E3} {j₀ : ℝ} {J' : E3 × E3 →L[ℝ] ℝ} {ψ : E3 × E3 → E3}
+    {J : E3 × E3 → ℝ}
+    (hGz : ∀ l, S < |l| → gaussCut χ l = 0 ∧ deriv (gaussCut χ) l = 0)
+    (hs : S + τ / 8 < |slope x₁ d h z (y - z)|)
+    (hss : |slope x₁ d h z u - slope x₁ d h z (y - z)| ≤ τ / 8) (hτ : 0 ≤ τ)
+    (hu : ψ (z, y) = u) :
+    capPsi χ x₁ d h a ψ J (z, y) = 0 ∧
+      sheetD h (z + d • x₁) u V' (gaussCut χ (slope x₁ d h z u))
+          (deriv (gaussCut χ) (slope x₁ d h z u)) j₀ J' -
+        sheetD h (z + d • x₁) (y - z) W' (gaussCut χ (slope x₁ d h z (y - z)))
+          (deriv (gaussCut χ) (slope x₁ d h z (y - z))) a 0 = 0 := by
+  have hs' : S < |slope x₁ d h z u| := by
+    have h2 := abs_sub_abs_le_abs_sub (slope x₁ d h z (y - z)) (slope x₁ d h z u)
+    rw [abs_sub_comm] at h2
+    linarith
+  obtain ⟨g1, g1'⟩ := hGz _ hs'
+  obtain ⟨g0, g0'⟩ := hGz _ (lt_of_le_of_lt (by linarith) hs)
+  refine ⟨?_, ?_⟩
+  · rw [capPsi, sheetKer, sheetKer]; simp only
+    rw [hu, g1, g0]; ring
+  · rw [g1, g1', g0, g0']; simp [sheetD]
+
 /-- **The kernel near the cap**: at chart points whose `Z`-images lie within `2ρ₀` of `x₁`, the
 kernel is `C¹` with the size and gradient bounds of a rate-`1/8` kernel. -/
 theorem capK_near {ρ d S a ρJ CJ ρε ρ₀ ε h c M Mθ Q : ℝ} {x₁ : E3} {O : E3 ≃ₗᵢ[ℝ] E3}
@@ -1516,64 +1724,23 @@ theorem capK_near {ρ d S a ρJ CJ ρε ρ₀ ε h c M Mθ Q : ℝ} {x₁ : E3} 
   have hΨ := hasFDerivAt_capPsi hχ x₁ d h a hψF hψ0 hJF hzy
   obtain ⟨Dk, hDk, hDkle⟩ := capK_hasFDerivAt_le (θ := θ) (χ := χ) (O := O) (x₁ := x₁) (d := d)
     (c := c) (a := a) (ψ := ψ) (J := J) (q := q) hh.le hZ1 hZ2 hθ hθ01 hMθ hΨ hl1 hl2 hMθh
-  -- smoothness
-  have hsmooth : ContDiffAt ℝ 1 (capK θ χ O x₁ d h c a ψ J) q := by
-    have hP0 : ContDiffAt ℝ 1 (capPsi χ x₁ d h a ψ J) (Prod.map Z Z q) :=
-      contDiffAt_capPsi hχ x₁ d a hh hψC hψ0 hJC hzy
-    have hP : ContDiffAt ℝ 1 ((capPsi χ x₁ d h a ψ J) ∘ Prod.map Z Z) q :=
-      ContDiffAt.comp q hP0 (ContDiffAt.prodMap' hZC1 hZC2)
-    have hT1 : ContDiffAt ℝ 1 (fun q : E3 × E3 => θ (Z q.1)) q :=
-      hθ.contDiffAt.comp q (hZC1.comp q contDiffAt_fst)
-    have hT2 : ContDiffAt ℝ 1 (fun q : E3 × E3 => θ (Z q.2)) q :=
-      hθ.contDiffAt.comp q (hZC2.comp q contDiffAt_snd)
-    have hdd : ContDiffAt ℝ 1 (fun q : E3 × E3 => q.1 2 - q.2 2) q := by
-      have e : (fun q : E3 × E3 => q.1 2 - q.2 2) = depthDiff := by funext v; simp [depthDiff]
-      rw [e]; exact depthDiff.contDiff.contDiffAt
-    have e : capK θ χ O x₁ d h c a ψ J = fun q : E3 × E3 => θ (Z q.1) * θ (Z q.2) *
-        (h * rexp (q.1 2 - q.2 2)) * ((capPsi χ x₁ d h a ψ J) ∘ Prod.map Z Z) q := rfl
-    rw [e]
-    exact ((hT1.mul hT2).mul (contDiffAt_const.mul hdd.exp)).mul hP
+  have hsmooth : ContDiffAt ℝ 1 (capK θ χ O x₁ d h c a ψ J) q :=
+    contDiffAt_capK hθ hZC1 hZC2 (contDiffAt_capPsi hχ x₁ d a hh hψC hψ0 hJC hzy)
   -- the chart geometry of the pair
   have hn : 0 < ‖y - z‖ := norm_pos_iff.2 (sub_ne_zero.2 hzy.symm)
   set r := √h with hr_def
   have hr : 0 < r := Real.sqrt_pos.2 hh
-  have hr1 : r ≤ 1 := Real.sqrt_le_one.2 hh1
-  have hrr : r ^ 2 = h := Real.sq_sqrt hh.le
   set τ := ‖y - z‖ / r with hτ_def
   have hτ : 0 < τ := by positivity
   set sl := slope x₁ d h z (y - z) with hsl_def
-  have hsτ : sl * τ = inner ℝ (z + d • x₁) (y - z) / h := by
-    rw [hsl_def, ThinCapDefs3D.slope, hτ_def, ← hrr]; field_simp; rw [Real.sqrt_sq hr.le]
-  have hq1 : chart h c (O (z + d • x₁)) = q.1 := hcz
-  have hq2 : chart h c (O (y + d • x₁)) = q.2 := hcy
-  have hph : q.1 2 - q.2 2 = -(sl * τ + τ ^ 2 / 2) := by
-    have e := chart_two_sub' O x₁ d h c z y
-    rw [hq1, hq2] at e
-    have : τ ^ 2 / 2 = ‖y - z‖ ^ 2 / (2 * h) := by rw [hτ_def, div_pow, hrr]; ring
-    rw [hsτ, this]; linarith
+  obtain ⟨hph, hDle⟩ := chart_pair_geom (q := q) hh hcz hcy
   set D := ‖q.1 - q.2‖ with hD_def
   have hD0 : 0 < D := norm_pos_iff.2 (sub_ne_zero.2 hq)
-  have hDle : D ≤ τ * (1 + |sl|) + τ ^ 2 / 2 := by
-    have e := norm_chart_sub_le hh O x₁ d c z y
-    rw [hq1, hq2, norm_sub_rev, ← hD_def] at e
-    have : inner ℝ (z + d • x₁) (y - z) / h + ‖y - z‖ ^ 2 / (2 * h) = sl * τ + τ ^ 2 / 2 := by
-      rw [hsτ, hτ_def, div_pow, hrr]; ring
-    rw [this] at e
-    have h2 : |sl * τ + τ ^ 2 / 2| ≤ |sl| * τ + τ ^ 2 / 2 := by
-      refine (abs_add_le _ _).trans ?_
-      rw [abs_mul, abs_of_pos hτ, abs_of_nonneg (by positivity : (0:ℝ) ≤ τ ^ 2 / 2)]
-    nlinarith
-  -- the kernel value and its derivative
   set Ψv := capPsi χ x₁ d h a ψ J (z, y) with hΨv
-  have hkv : capK θ χ O x₁ d h c a ψ J q = θ z * θ y * (h * rexp (q.1 2 - q.2 2)) * Ψv := rfl
-  have hθz := hθ01 z
-  have hθy := hθ01 y
   have hksz : |capK θ χ O x₁ d h c a ψ J q| ≤ rexp (-(sl * τ + τ ^ 2 / 2)) * (h * |Ψv|) := by
-    rw [hkv, ← hph, abs_mul, abs_mul, abs_mul, abs_mul, abs_of_nonneg hθz.1, abs_of_nonneg hθy.1,
-      abs_of_pos hh, abs_of_pos (Real.exp_pos _)]
-    have h01 : θ z * θ y ≤ 1 := by nlinarith
-    have : 0 ≤ h * rexp (q.1 2 - q.2 2) * |Ψv| := by positivity
-    nlinarith [mul_nonneg hθz.1 hθy.1]
+    have := abs_capK_le (χ := χ) (O := O) (x₁ := x₁) (d := d) (c := c) (a := a) (ψ := ψ)
+      (J := J) hh.le hθ01 q
+    rwa [hph] at this
   rw [hDk.fderiv]
   rw [hph] at hDkle
   have hσ : 0 ≤ ε + √h := by positivity
@@ -1591,26 +1758,16 @@ theorem capK_near {ρ d S a ρJ CJ ρε ρ₀ ε h c M Mθ Q : ℝ} {x₁ : E3} 
     refine ⟨hksz.trans (combine_size hτ hS hs hD0 hDle hQ hσ hY), hDkle.trans ?_⟩
     exact combine_grad hτ hS hs hD0 hDle hQ hσ hX hY
   · replace hs := not_le.1 hs
-    have hs' : S < |slope x₁ d h z (ψ (z, y))| := by
-      have h1 : ‖z + d • x₁‖ * (2 * ε * ‖y - z‖) / r ≤ τ / 8 := by
-        have e : ‖z + d • x₁‖ * (2 * ε * ‖y - z‖) / r = 2 * (‖z + d • x₁‖ * ε) * τ := by
-          rw [hτ_def]; ring
-        rw [e]
-        have : ‖z + d • x₁‖ * ε ≤ Q * ε := mul_le_mul_of_nonneg_right hPQ hε.le
-        nlinarith
-      have h2 := abs_sub_abs_le_abs_sub sl (slope x₁ d h z (ψ (z, y)))
-      rw [abs_sub_comm] at h2
-      linarith
-    obtain ⟨g1, g1'⟩ := hGz _ hs'
-    obtain ⟨g0, g0'⟩ := hGz _ (lt_of_le_of_lt (by linarith) hs)
-    have hΨ0 : Ψv = 0 := by
-      rw [hΨv, capPsi, sheetKer, sheetKer]; simp only
-      rw [g1, ← hsl_def, g0]; ring
-    have hΨ'0 : sheetD h (z + d • x₁) (ψ (z, y)) (fderiv ℝ ψ (z, y))
-          (gaussCut χ (slope x₁ d h z (ψ (z, y)))) (deriv (gaussCut χ) (slope x₁ d h z (ψ (z, y))))
-          (J (z, y)) (fderiv ℝ J (z, y)) -
-        sheetD h (z + d • x₁) (y - z) W' (gaussCut χ sl) (deriv (gaussCut χ) sl) a 0 = 0 := by
-      rw [g1, g1', g0, g0']; simp [sheetD]
+    have h1 : ‖z + d • x₁‖ * (2 * ε * ‖y - z‖) / r ≤ τ / 8 := by
+      have e : ‖z + d • x₁‖ * (2 * ε * ‖y - z‖) / r = 2 * (‖z + d • x₁‖ * ε) * τ := by
+        rw [hτ_def]; ring
+      rw [e]
+      have k1 := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hPQ hε.le) hτ.le
+      have k2 := mul_le_mul_of_nonneg_right hεQ hτ.le
+      linarith only [k1, k2]
+    obtain ⟨hΨ0, hΨ'0⟩ := capPsi_far (a := a) (V' := fderiv ℝ ψ (z, y)) (J' := fderiv ℝ J (z, y))
+      (j₀ := J (z, y)) (J := J) hGz hs (hss.trans h1) hτ.le rfl
+    rw [← hΨv] at hΨ0
     constructor
     · refine hksz.trans ?_
       rw [hΨ0, abs_zero, mul_zero, mul_zero]; positivity
@@ -1619,7 +1776,6 @@ theorem capK_near {ρ d S a ρJ CJ ρε ρ₀ ε h c M Mθ Q : ℝ} {x₁ : E3} 
       erw [hΨ'0]
       simp only [ContinuousLinearMap.zero_comp, norm_zero, mul_zero, abs_zero, add_zero]
       positivity
-
 
 /-- **Away from the cap the kernel vanishes near the point**: if `Z` sends either chart point
 more than `2ρ₀` from `x₁`, the bump kills the kernel on a neighbourhood. -/
