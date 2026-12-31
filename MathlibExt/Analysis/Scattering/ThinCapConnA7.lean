@@ -16,8 +16,9 @@ For a connection `A : E3 → E3 →L (ℝᴺ →L ℝᴺ)`, linear in the direct
 `f : E3 → ℝᴺ` over a chord `γ : [a, b]` is `∫_a^b Φ(t) f(γ t) dt`, where `Φ` is the transport of
 the chord: `Φ' = Φ A(γ, γ')` on `[a, b]` with `Φ(b) = 1`. `ConnShellXRayVanishes` says these
 integrals vanish on every shell chord with both ends on `S_R`: for each chord, a transport `Φ` with
-`∫ Φ f = 0` exists. The transport is unique (`transport_unique`), so this is the vanishing of the
-transform, not a choice.
+`∫ Φ f = 0` exists. The transport exists (`exists_transport`) and is unique (`transport_unique`),
+so this is the vanishing of the transform, not a choice, and it is equivalent to the `∀ Φ` form
+(`connShellXRayVanishes_iff_forall`).
 
 `connW` (`ThinCapConnW3D`) gives a weight `W` of the shell with `W' = W A` along the chords. On a
 chord, `W(t) = W(b) Φ(t)` by uniqueness for `Y' = Y A` (`eq_zero_of_right_linear`), so the weighted
@@ -191,6 +192,55 @@ theorem integral_weight_eq_zero {N : ℕ} {G : Form3D} {r₀ R : ℝ} {A : E3 �
   have hint : IntervalIntegrable (fun t => Φ t (f (γ t))) volume a b :=
     (hΦc.clm_apply hfγ).intervalIntegrable_of_Icc hab.le
   rw [intervalIntegral.integral_congr hcongr, Wb.intervalIntegral_comp_comm hint, hI, map_zero]
+
+/-! ## The data are not vacuous -/
+
+/-- From a weight with `W' = W A` along the chord, `W(b)⁻¹ W` is the transport. -/
+theorem isTransport_of_weight {N : ℕ} {A : E3 → E3 →L[ℝ] Mat N} {W : MWeight N}
+    {γ γ' : ℝ → E3} {a b : ℝ} (hu : IsUnit (W (γ b) (γ' b)))
+    (hW : ∀ t ∈ Icc a b, HasDerivWithinAt (fun s => W (γ s) (γ' s))
+      (W (γ t) (γ' t) ∘L A (γ t) (γ' t)) (Icc a b) t) :
+    IsTransport A γ γ' a b (fun t => Ring.inverse (W (γ b) (γ' b)) * W (γ t) (γ' t)) := by
+  refine ⟨Ring.inverse_mul_cancel _ hu, fun t ht => ?_⟩
+  have h1 := (hW t ht).const_mul (Ring.inverse (W (γ b) (γ' b)))
+  convert h1 using 1
+  exact (mul_assoc _ _ _).symm
+
+/-- **Every shell chord has a transport**, for a `C³` connection: `W(b)⁻¹ W` with `connW`'s
+weight. So `ConnShellXRayVanishes` is not vacuous. -/
+theorem exists_transport {N : ℕ} {G : Form3D} {r₀ R c₀ C M : ℝ} {A : E3 → E3 →L[ℝ] Mat N}
+    (hG : SmoothMetric G) (hr₀ : 0 < r₀) (hr₀R : r₀ < R) (hc₀ : 0 < c₀) (hC : 0 < C)
+    (hM : 0 ≤ M) (hg : CollarMetricBounds G (metricDeriv G) r₀ R c₀ C M)
+    (hconv : 3 / (2 * c₀) * M * R < 1) (hA : ContDiff ℝ 3 A) {γ γ' γ'' : ℝ → E3} {a b : ℝ}
+    (hab : a < b) (h : ShellGeodesicOn G (metricDeriv G) γ γ' γ'' r₀ R a b) (ha : ‖γ a‖ = R)
+    (hb : ‖γ b‖ = R) : ∃ Φ : ℝ → Mat N, IsTransport A γ γ' a b Φ := by
+  obtain ⟨W, -, hWch⟩ := connW N G r₀ R c₀ C M A hG hr₀ hr₀R hc₀ hC hM hg hconv hA
+  have hc := hWch γ γ' γ'' a b hab h ha hb
+  exact ⟨_, isTransport_of_weight (hc b ⟨hab.le, le_rfl⟩).1 fun t ht => (hc t ht).2⟩
+
+/-- **The data in the `∀ Φ` form.** `ConnShellXRayVanishes` holds iff the connection integral
+vanishes for EVERY transport of every chord. -/
+theorem connShellXRayVanishes_iff_forall {N : ℕ} {G : Form3D} {r₀ R c₀ C M : ℝ}
+    {A : E3 → E3 →L[ℝ] Mat N} (hG : SmoothMetric G) (hr₀ : 0 < r₀) (hr₀R : r₀ < R)
+    (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M) (hg : CollarMetricBounds G (metricDeriv G) r₀ R c₀ C M)
+    (hconv : 3 / (2 * c₀) * M * R < 1) (hA : ContDiff ℝ 3 A) (f : E3 → Vec N) :
+    ConnShellXRayVanishes G r₀ R A f ↔
+      ∀ (γ γ' γ'' : ℝ → E3) (a b : ℝ), a < b →
+        ShellGeodesicOn G (metricDeriv G) γ γ' γ'' r₀ R a b → ‖γ a‖ = R → ‖γ b‖ = R →
+        ∀ Φ : ℝ → Mat N, IsTransport A γ γ' a b Φ → ∫ t in a..b, Φ t (f (γ t)) = 0 := by
+  constructor
+  · intro hI γ γ' γ'' a b hab h ha hb Ψ hΨ
+    obtain ⟨Φ, hΦ, hΦI⟩ := hI γ γ' γ'' a b hab h ha hb
+    have hγ : ContinuousOn γ (Icc a b) := fun t ht => (h.hasDeriv_γ t ht).continuousWithinAt
+    have hγ' : ContinuousOn γ' (Icc a b) := fun t ht => (h.hasDeriv_γ' t ht).continuousWithinAt
+    have he := transport_unique hA.continuous hγ hγ' hΦ hΨ
+    rw [← hΦI]
+    refine intervalIntegral.integral_congr fun t ht => ?_
+    rw [uIcc_of_le hab.le] at ht
+    rw [he t ht]
+  · intro hI γ γ' γ'' a b hab h ha hb
+    obtain ⟨Φ, hΦ⟩ := exists_transport hG hr₀ hr₀R hc₀ hC hM hg hconv hA hab h ha hb
+    exact ⟨Φ, hΦ, hI γ γ' γ'' a b hab h ha hb Φ hΦ⟩
 
 /-! ## Injectivity -/
 

@@ -172,3 +172,18 @@ axioms: [propext, Classical.choice, Quot.sound] -/
 axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExtTest.Analysis.Scattering.ThinCapConnA7.transport_zero
+
+/-- info: 'MathlibExt.Analysis.Scattering.ThinCapConnA7.isTransport_of_weight' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ThinCapConnA7.isTransport_of_weight
+
+/-- info: 'MathlibExt.Analysis.Scattering.ThinCapConnA7.exists_transport' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ThinCapConnA7.exists_transport
+
+/-- info: 'MathlibExt.Analysis.Scattering.ThinCapConnA7.connShellXRayVanishes_iff_forall' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ThinCapConnA7.connShellXRayVanishes_iff_forall
