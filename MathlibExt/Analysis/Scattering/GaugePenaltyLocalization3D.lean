@@ -1449,7 +1449,10 @@ theorem commutator_term_needed {F : ℝ} (hF : 0 < F) :
     · simp [hx]
     · have hx2 : ‖x‖ < 2 := (hφsupp x hx).trans (by norm_num)
       have hb := hball x hx2
-      fin_cases j <;> simp [divScatCurvedOp, hcd0, hU0]
+      fin_cases j <;> simp only [divScatCurvedOp, Fin.isValue, neg_add_rev, Complex.ofReal_zero,
+        mul_zero, ne_eq, one_ne_zero, not_false_eq_true, hU0, add_zero, Fin.reduceEq, hcd0,
+        zero_div, sub_zero, neg_zero, sub_self, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
+        mul_eq_zero, Complex.ofReal_eq_zero]
       right; linear_combination -hb
   have hUb : ∀ i, IsBoxFn (U i) := fun i =>
     isBoxFn_of_contDiff (hU1 i) ((hu2 i).comp_left Complex.ofReal_zero)
