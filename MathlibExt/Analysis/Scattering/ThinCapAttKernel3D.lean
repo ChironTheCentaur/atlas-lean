@@ -231,7 +231,7 @@ noncomputable def bwdTWeight (Wh : E3 → sphere (0 : E3) 1 → ℝ) (A : E3 →
 /-- **The inner integral with a factor along the ray** (`inner_capForm_eq_kernel` with the chord
 integrand `A(ω, t) f(exp_z(t u_ω))`): if, for every launch the weight sees, `I ω` is that integral
 over `|t| < √(g z ω ω) ρ`, then `∫ W_h(z, ω) I ω dω` is the sum of the forward and backward kernel
-integrals of the weights `fwdTWeight`, `bwdTWeight`. -/
+integrals of the weights `fwdTWeight`, `bwdTWeight` (and `W_h(z, ·) I` is integrable). -/
 theorem inner_eq_kernel_of_timeWeight (hF : IsGeodesicFamily g W C S δ T φ P)
     {ψ : E3 × E3 → E3} {z : E3} {ρ : ℝ} (hρ : 0 < ρ)
     (hP : ∀ w ∈ ball (0 : E3) ρ, (z, w) ∈ P ∧ 0 < expJac g φ (z, w) ∧
@@ -243,6 +243,7 @@ theorem inner_eq_kernel_of_timeWeight (hF : IsGeodesicFamily g W C S δ T φ P)
     (I : sphere (0 : E3) 1 → ℝ)
     (hI : ∀ ω, Wh z ω ≠ 0 → I ω = ∫ t in Ioo (-(√(g z ω ω) * ρ)) (√(g z ω ω) * ρ),
       A ω t * f (expMap g φ (z, t • unitLaunch g z ω))) :
+    Integrable (fun ω => Wh z ω * I ω) (volume : Measure E3).toSphere ∧
     ∫ ω : sphere (0 : E3) 1, Wh z ω * I ω ∂(volume : Measure E3).toSphere =
       (∫ y in (fun w => expMap g φ (z, w)) '' ball (0 : E3) ρ,
         curvedKernel g φ (launchWeight g (fwdTWeight Wh A)) ψ (z, y) * f y) +
@@ -337,6 +338,7 @@ theorem inner_eq_kernel_of_timeWeight (hF : IsGeodesicFamily g W C S δ T φ P)
     have h : MeasurePreserving sphereNegEquiv (volume : Measure E3).toSphere
         (volume : Measure E3).toSphere := measurePreserving_sphereNeg
     exact (h.integrable_comp_emb sphereNegEquiv.measurableEmbedding).2 hI2
+  refine ⟨(hI1.add hI2').congr (Eventually.of_forall fun ω => (hpt ω).symm), ?_⟩
   rw [integral_congr_ae (Eventually.of_forall hpt), integral_add hI1 hI2', ← hK1, ← hK2,
     integral_sphereNeg (fun ω => ∫ s in Ioo 0 (√(g z ω ω) * ρ),
       bwdTWeight Wh A (z, (ω : E3), s) * f (expMap g φ (z, s • unitLaunch g z ω)))]
@@ -460,5 +462,67 @@ theorem kernel_bwdT (hc₀ : 0 < c₀) (hlow : ∀ x w, c₀ * ‖w‖ ^ 2 ≤ g
   ring
 
 end KernelT
+
+section VecInner
+
+open MathlibExt.Analysis.Scattering.ThinCapAttDefs3D
+
+variable {g : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ} {W : Set E3} {C S : Set (E3 × E3)} {δ T : ℝ}
+  {φ : E3 × E3 → ℝ → E3 × E3} {P : Set (E3 × E3)}
+
+/-- **The inner integral for `ℝᴺ`-valued data with a matrix factor along the ray.** If, for every
+launch the weight sees, the `i`-th component of `V ω` is `∑ⱼ ∫ A i j (ω, t) Fⱼ(exp_z(t u_ω)) dt`
+over `|t| < √(g z ω ω) ρ`, then `⟪c, ∫ W_h(z, ω) V ω dω⟫` is the sum over `(i, j)` of `cᵢ` times
+the forward and backward kernel integrals of `Fⱼ` with the weights of `A i j`. -/
+theorem inner_vec_eq_kernel (hF : IsGeodesicFamily g W C S δ T φ P)
+    {ψ : E3 × E3 → E3} {z : E3} {ρ : ℝ} (hρ : 0 < ρ)
+    (hP : ∀ w ∈ ball (0 : E3) ρ, (z, w) ∈ P ∧ 0 < expJac g φ (z, w) ∧
+      ψ (z, expMap g φ (z, w)) = w)
+    {Wh : E3 → sphere (0 : E3) 1 → ℝ} {B : ℝ} (hWm : Measurable (Wh z)) (hWb : ∀ z ω, |Wh z ω| ≤ B)
+    {N : ℕ} {A : Fin N → Fin N → E3 → ℝ → ℝ} {BA : ℝ}
+    (hAm : ∀ i j, Measurable fun x : E3 × ℝ => A i j x.1 x.2) (hAb : ∀ i j u t, |A i j u t| ≤ BA)
+    {F : E3 → Vec N} (hFm : ∀ j, Measurable fun y => F y j) {m : ℝ} (hFb : ∀ y j, |F y j| ≤ m)
+    (V : sphere (0 : E3) 1 → Vec N)
+    (hV : ∀ ω, Wh z ω ≠ 0 → ∀ i, V ω i = ∑ j, ∫ t in Ioo (-(√(g z ω ω) * ρ)) (√(g z ω ω) * ρ),
+      A i j ω t * F (expMap g φ (z, t • unitLaunch g z ω)) j) (c : Vec N) :
+    inner ℝ c (∫ ω : sphere (0 : E3) 1, Wh z ω • V ω ∂(volume : Measure E3).toSphere) =
+      ∑ i, ∑ j, c i *
+        ((∫ y in (fun w => expMap g φ (z, w)) '' ball (0 : E3) ρ,
+          curvedKernel g φ (launchWeight g (fwdTWeight Wh (A i j))) ψ (z, y) * F y j) +
+        ∫ y in (fun w => expMap g φ (z, w)) '' ball (0 : E3) ρ,
+          curvedKernel g φ (launchWeight g (bwdTWeight Wh (A i j))) ψ (z, y) * F y j) := by
+  set σ := (volume : Measure E3).toSphere
+  set I : Fin N → Fin N → sphere (0 : E3) 1 → ℝ := fun i j ω =>
+    ∫ t in Ioo (-(√(g z ω ω) * ρ)) (√(g z ω ω) * ρ),
+      A i j ω t * F (expMap g φ (z, t • unitLaunch g z ω)) j
+  have key := fun i j => inner_eq_kernel_of_timeWeight hF hρ hP hWm hWb (hAm i j) (hAb i j)
+    (hFm j) (fun y => hFb y j) (I i j) (fun _ _ => rfl)
+  set X : sphere (0 : E3) 1 → Vec N := fun ω => Wh z ω • V ω
+  have hXi : ∀ i ω, X ω i = ∑ j, Wh z ω * I i j ω := fun i ω => by
+    by_cases h0 : Wh z ω = 0
+    · simp [X, h0]
+    · simp only [X, PiLp.smul_apply, smul_eq_mul, hV ω h0 i, Finset.mul_sum, I]
+  have hXint : ∀ i, Integrable (fun ω => X ω i) σ := fun i => by
+    simp only [hXi]
+    exact integrable_finsetSum _ fun j _ => (key i j).1
+  have hX : Integrable X σ := by
+    have h : X = fun ω => ∑ i, X ω i • EuclideanSpace.single i (1 : ℝ) := by
+      funext ω; ext k; simp [Pi.single_apply]
+    rw [h]
+    exact integrable_finsetSum _ fun i _ => (hXint i).smul_const _
+  have hcomp : ∀ i, (∫ ω, X ω ∂σ) i = ∫ ω, X ω i ∂σ := fun i => by
+    have := (EuclideanSpace.proj (𝕜 := ℝ) i).integral_comp_comm hX
+    simpa using this.symm
+  rw [show (∫ ω : sphere (0 : E3) 1, Wh z ω • V ω ∂σ) = ∫ ω, X ω ∂σ from rfl,
+    PiLp.inner_apply]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [hcomp i, real_inner_eq_re_inner, RCLike.re_to_real, real_inner_comm]
+  simp only [inner, star_trivial, RCLike.re_to_real]
+  rw [integral_congr_ae (Eventually.of_forall (hXi i)), integral_finsetSum _
+    fun j _ => (key i j).1, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [(key i j).2]
+
+end VecInner
 
 end MathlibExt.Analysis.Scattering.ThinCapAttKernel3D
