@@ -5,7 +5,6 @@ Authors: ATLAS Formalization Project
 -/
 module
 
-public import Mathlib
 public import MathlibExt.Analysis.Scattering.GeodesicFlowC2Dependence3D
 public import MathlibExt.Analysis.Scattering.NonlinearPseudolinearizationCollar3D
 
