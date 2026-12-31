@@ -12,11 +12,20 @@ public import MathlibExt.Analysis.Scattering.CurvedConformalWitness3D
 
 `two_factor_rigidity`: if `e^{2f₁} g₁` and `e^{2f₂} g₁` (`f₁, f₂ ∈ C⁴`) agree outside `B_R` and have
 the same lens data on `S_R`, and the first satisfies the collar bounds and the convexity condition
-up to `R' > R`, then `f₁ = f₂` on the shell `r₀ < ‖z‖ < R`. No smallness of `f₁` or `f₂`.
+up to `R' > R`, then `f₁ = f₂` on the closed shell `r₀ ≤ ‖z‖ ≤ R`. No smallness of `f₂ − f₁`;
+`f₁` is not free, since the convexity condition on `e^{2f₁} g₁` bounds `|∇f₁| R'`.
 
 The proof is a change of background: `g₁' := e^{2f₁} g₁` and `f := f₂ − f₁`, so that
 `e^{2f} g₁' = e^{2f₂} g₁`, and then the `C⁴` form of the curved rigidity
 (`CurvedConformalWitness3D.rigidity_C4_of_statement` with `VecThinCapWire3D.curvedVectorRigidity`).
+## References
+
+No mathematical novelty is claimed: this is the change of background in the conformal class, as in
+Stefanov–Uhlmann–Vasy's global lens rigidity in a conformal class (2016), here applied to
+`VecThinCapWire3D.curvedVectorRigidity`; see the references there.
+
+* P. Stefanov, G. Uhlmann, A. Vasy, *Boundary rigidity with partial data*, J. Amer. Math. Soc.
+  29 (2016), 299–332.
 -/
 
 @[expose] public section
@@ -54,7 +63,9 @@ theorem smoothMetric_conformalChange {f : E3 → ℝ} {g : Form3D} {c₀ : ℝ} 
   symm x u w := by simp only [conformalChange, smul_apply, hsm.symm x u w]
   coercive x := ⟨c₀, hc₀, fun u => by rw [mul_assoc, ← sq]; exact hlow x u⟩
 
-/-- **Two conformal factors on a curved background.** -/
+/-- **Two conformal factors on a curved background.** `f₁ = f₂` on the closed shell. The
+convexity condition `hconv` is on `e^{2f₁} g₁`, so it bounds `∇f₁`; there is no smallness of
+`f₂ − f₁`. -/
 theorem two_factor_rigidity {f₁ f₂ : E3 → ℝ} {g₁ : Form3D} {r₀ R R' c₀ C M : ℝ}
     (hsm : SmoothMetric g₁) (h4g : ContDiff ℝ 4 g₁) (hf₁ : ContDiff ℝ 4 f₁)
     (hf₂ : ContDiff ℝ 4 f₂) (hlow : ∀ x w, c₀ * ‖w‖ ^ 2 ≤ conformalChange f₁ g₁ x w w)
