@@ -18,6 +18,11 @@ Where `arg ζ > 0`:
 * `inner_unchart_unchartD`: `⟪unchart h c ζ, unchartD h c ζ v⟫ = h v₂` (for `0 ≤ h`);
 * `norm_unchartD_le`: if `0 < h`, `0 < m ≤ (unchart h c ζ) 2` and `‖unchart h c ζ‖ ≤ R`,
   then `‖unchartD h c ζ‖ ≤ √h (1 + (√h + R) / m)` (no upper bound on `h` is needed).
+
+For the cap point `capZ O x₁ d h c ζ = O⁻¹ (unchart h c ζ) - d x₁` (`unZ` of
+`ThinCapDifferenceKernel3D`), with `‖x₁‖ = ρ > 0`, `O x₁ = ρ e₂`, `0 < d ≤ 1`, `0 < h ≤ 1` and
+`‖capZ ζ - x₁‖ ≤ ρ/4`: `cap_upper` (G1), `capZ_good` (G2), `capZ_deriv` (G3: derivative `capZD`,
+`C¹`, `‖capZD‖ ≤ √h (7 + 2/ρ)`, cancellation), `capZ_pair` (G4) and `continuous_capZ` (G5).
 -/
 
 @[expose] public section
@@ -181,5 +186,177 @@ theorem norm_unchartD_le {h c m R : ℝ} (hh : 0 < h) (hm : 0 < m) {ζ : E3}
     _ ≤ √h * ‖v‖ + √h * (√h + R) * ‖v‖ / m := by
         gcongr
     _ = √h * (1 + (√h + R) / m) * ‖v‖ := by field_simp
+
+/-! ## The cap point `Z ζ = O⁻¹ (unchart h c ζ) - d x₁` -/
+
+section Cap
+
+variable {O : E3 ≃ₗᵢ[ℝ] E3} {x₁ : E3} {ρ d h c : ℝ}
+
+/-- The point of the cap at a chart point (`unZ` of `ThinCapDifferenceKernel3D`, by `rfl`). -/
+def capZ (O : E3 ≃ₗᵢ[ℝ] E3) (x₁ : E3) (d h c : ℝ) (ζ : E3) : E3 :=
+  O.symm (unchart h c ζ) - d • x₁
+
+/-- Its derivative. -/
+def capZD (O : E3 ≃ₗᵢ[ℝ] E3) (h c : ℝ) (ζ : E3) : E3 →L[ℝ] E3 :=
+  O.symm.toContinuousLinearEquiv.toContinuousLinearMap.comp (unchartD h c ζ)
+
+theorem capZD_apply (O : E3 ≃ₗᵢ[ℝ] E3) (h c : ℝ) (ζ v : E3) :
+    capZD O h c ζ v = O.symm (unchartD h c ζ v) := rfl
+
+theorem norm_capZD_apply (O : E3 ≃ₗᵢ[ℝ] E3) (h c : ℝ) (ζ v : E3) :
+    ‖capZD O h c ζ v‖ = ‖unchartD h c ζ v‖ := by
+  rw [capZD_apply, LinearIsometryEquiv.norm_map]
+
+theorem capZ_add (O : E3 ≃ₗᵢ[ℝ] E3) (x₁ : E3) (d h c : ℝ) (ζ : E3) :
+    capZ O x₁ d h c ζ + d • x₁ = O.symm (unchart h c ζ) := by
+  simp [capZ]
+
+/-- **(G1)** Near `x₁` the lifted point is in the upper region, at height `≥ ρ/2`. -/
+theorem cap_upper (hρ : 0 < ρ) (hx : ‖x₁‖ = ρ) (hO : O x₁ = ρ • EuclideanSpace.single 2 1)
+    (hd : 0 < d) (hd1 : d ≤ 1) {z : E3} (hz : ‖z - x₁‖ ≤ ρ / 4) :
+    ρ / 2 ≤ O (z + d • x₁) 2 ∧ ‖O (z + d • x₁)‖ ≤ 3 * ρ := by
+  have e : O (z + d • x₁) = O (z - x₁) + (1 + d) • O x₁ := by
+    rw [← map_smul, ← map_add]; congr 1; module
+  have h2 : |O (z - x₁) 2| ≤ ρ / 4 :=
+    calc |O (z - x₁) 2| ≤ ‖O (z - x₁)‖ := by simpa using PiLp.norm_apply_le (O (z - x₁)) 2
+      _ = ‖z - x₁‖ := O.norm_map _
+      _ ≤ ρ / 4 := hz
+  have h3 : O x₁ 2 = ρ := by rw [hO]; simp
+  refine ⟨?_, ?_⟩
+  · rw [e]
+    simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, h3]
+    nlinarith [(abs_le.1 h2).1]
+  · rw [O.norm_map]
+    calc ‖z + d • x₁‖ = ‖(z - x₁) + (1 + d) • x₁‖ := by congr 1; module
+      _ ≤ ‖z - x₁‖ + (1 + d) * ‖x₁‖ := by
+          refine (norm_add_le _ _).trans ?_
+          rw [norm_smul, Real.norm_of_nonneg (by linarith)]
+      _ ≤ 3 * ρ := by rw [hx]; nlinarith
+
+/-- **(G2)** Near `x₁` the chart point is good: `arg > 0`, height `≥ ρ/2`, size `≤ 3ρ`, and the
+chart inverts `capZ`. -/
+theorem capZ_good (hh : 0 < h) (hρ : 0 < ρ) (hx : ‖x₁‖ = ρ)
+    (hO : O x₁ = ρ • EuclideanSpace.single 2 1) (hd : 0 < d) (hd1 : d ≤ 1) {ζ : E3}
+    (hζ : ‖capZ O x₁ d h c ζ - x₁‖ ≤ ρ / 4) :
+    0 < argU h c ζ ∧ ρ / 2 ≤ unchart h c ζ 2 ∧ ‖unchart h c ζ‖ ≤ 3 * ρ ∧
+      O (capZ O x₁ d h c ζ + d • x₁) = unchart h c ζ ∧
+      chart h c (O (capZ O x₁ d h c ζ + d • x₁)) = ζ := by
+  have e : O (capZ O x₁ d h c ζ + d • x₁) = unchart h c ζ := by
+    rw [capZ_add, LinearIsometryEquiv.apply_symm_apply]
+  obtain ⟨h1, h2⟩ := cap_upper hρ hx hO hd hd1 hζ
+  rw [e] at h1 h2
+  have hq2 : unchart h c ζ 2 = √(argU h c ζ) := by simp [unchart, argU]
+  have hpos : 0 < unchart h c ζ 2 := by linarith
+  refine ⟨?_, h1, h2, e, ?_⟩
+  · rw [hq2] at hpos; exact Real.sqrt_pos.1 hpos
+  · rw [e]; exact chart_unchart hh hpos
+
+theorem hasFDerivAt_capZ {ζ : E3} (hA : 0 < argU h c ζ) :
+    HasFDerivAt (capZ O x₁ d h c) (capZD O h c ζ) ζ :=
+  ((O.symm.toContinuousLinearEquiv.toContinuousLinearMap.hasFDerivAt).comp ζ
+    (hasFDerivAt_unchart hA)).sub_const (d • x₁)
+
+theorem contDiffAt_one_capZ {ζ : E3} (hA : 0 < argU h c ζ) :
+    ContDiffAt ℝ 1 (capZ O x₁ d h c) ζ :=
+  (O.symm.toContinuousLinearEquiv.toContinuousLinearMap.contDiff.contDiffAt.comp ζ
+    (contDiffAt_one_unchart hA)).sub contDiffAt_const
+
+theorem norm_capZD_le' {m R : ℝ} (hh : 0 < h) (hm : 0 < m) {ζ : E3}
+    (hq : m ≤ unchart h c ζ 2) (hR : ‖unchart h c ζ‖ ≤ R) :
+    ‖capZD O h c ζ‖ ≤ √h * (1 + (√h + R) / m) := by
+  have hb := norm_unchartD_le hh hm hq hR
+  refine ContinuousLinearMap.opNorm_le_bound _ ((norm_nonneg _).trans hb) fun v => ?_
+  rw [norm_capZD_apply]
+  exact (ContinuousLinearMap.le_opNorm _ v).trans (by gcongr)
+
+theorem inner_capZ_capZD (hh : 0 ≤ h) {ζ : E3} (hA : 0 < argU h c ζ) (v : E3) :
+    inner ℝ (capZ O x₁ d h c ζ + d • x₁) (capZD O h c ζ v) = h * v 2 := by
+  rw [capZ_add, capZD_apply, LinearIsometryEquiv.inner_map_map]
+  exact inner_unchart_unchartD hh hA v
+
+/-- **(G3)** Derivative, `C¹`, the norm bound `√h (7 + 2/ρ)` and the cancellation for `capZ`
+near `x₁`. -/
+theorem capZ_deriv (hh : 0 < h) (hh1 : h ≤ 1) (hρ : 0 < ρ) (hx : ‖x₁‖ = ρ)
+    (hO : O x₁ = ρ • EuclideanSpace.single 2 1) (hd : 0 < d) (hd1 : d ≤ 1) {ζ : E3}
+    (hζ : ‖capZ O x₁ d h c ζ - x₁‖ ≤ ρ / 4) :
+    HasFDerivAt (capZ O x₁ d h c) (capZD O h c ζ) ζ ∧ ContDiffAt ℝ 1 (capZ O x₁ d h c) ζ ∧
+      ‖capZD O h c ζ‖ ≤ √h * (7 + 2 / ρ) ∧
+      ∀ v : E3, inner ℝ (capZ O x₁ d h c ζ + d • x₁) (capZD O h c ζ v) = h * v 2 := by
+  obtain ⟨hA, h1, h2, -, -⟩ := capZ_good (c := c) hh hρ hx hO hd hd1 hζ
+  refine ⟨hasFDerivAt_capZ hA, contDiffAt_one_capZ hA, ?_, inner_capZ_capZD hh.le hA⟩
+  refine (norm_capZD_le' hh (by positivity) h1 h2).trans ?_
+  have hs1 : √h ≤ 1 := Real.sqrt_le_one.2 hh1
+  have e : (√h + 3 * ρ) / (ρ / 2) = 2 * √h / ρ + 6 := by field_simp; ring
+  have : 2 * √h / ρ ≤ 2 / ρ := by gcongr; linarith
+  refine mul_le_mul_of_nonneg_left ?_ (Real.sqrt_nonneg _)
+  rw [e]; linarith
+
+/-- **(G4)** The pair map `(v, v') ↦ (DZ ζ v, DZ ζ' v')`: its norm, and the cancellation of its
+difference against `z + d x₁`. -/
+theorem capZ_pair (hh : 0 < h) (hh1 : h ≤ 1) (hρ : 0 < ρ) (hx : ‖x₁‖ = ρ)
+    (hO : O x₁ = ρ • EuclideanSpace.single 2 1) (hd : 0 < d) (hd1 : d ≤ 1) {ζ ζ' : E3}
+    (hζ : ‖capZ O x₁ d h c ζ - x₁‖ ≤ ρ / 4) (hζ' : ‖capZ O x₁ d h c ζ' - x₁‖ ≤ ρ / 4) :
+    ‖(capZD O h c ζ).prodMap (capZD O h c ζ')‖ ≤ √h * (7 + 2 / ρ) ∧
+      ∀ v : E3 × E3, |inner ℝ (capZ O x₁ d h c ζ + d • x₁)
+        ((ContinuousLinearMap.snd ℝ E3 E3 - ContinuousLinearMap.fst ℝ E3 E3)
+          ((capZD O h c ζ).prodMap (capZD O h c ζ') v))| ≤
+        (2 * h + ‖capZ O x₁ d h c ζ' - capZ O x₁ d h c ζ‖ * (√h * (7 + 2 / ρ))) * ‖v‖ := by
+  obtain ⟨-, -, hB, hI⟩ := capZ_deriv (c := c) hh hh1 hρ hx hO hd hd1 hζ
+  obtain ⟨-, -, hB', hI'⟩ := capZ_deriv (c := c) hh hh1 hρ hx hO hd hd1 hζ'
+  set B := √h * (7 + 2 / ρ)
+  have hB0 : 0 ≤ B := (norm_nonneg _).trans hB
+  have pm : ∀ w : E3 × E3, (capZD O h c ζ).prodMap (capZD O h c ζ') w =
+      (capZD O h c ζ w.1, capZD O h c ζ' w.2) := fun _ => rfl
+  refine ⟨ContinuousLinearMap.opNorm_le_bound _ hB0 fun v => ?_, fun v => ?_⟩
+  · rw [pm]
+    refine norm_prod_le_iff.2 ⟨?_, ?_⟩
+    · exact ((capZD O h c ζ).le_opNorm v.1).trans
+        (mul_le_mul hB (norm_fst_le v) (norm_nonneg _) hB0)
+    · exact ((capZD O h c ζ').le_opNorm v.2).trans
+        (mul_le_mul hB' (norm_snd_le v) (norm_nonneg _) hB0)
+  · set z := capZ O x₁ d h c ζ
+    set y := capZ O x₁ d h c ζ'
+    have hv1 : |v.1 2| ≤ ‖v‖ := by
+      simpa using (PiLp.norm_apply_le v.1 2).trans (norm_fst_le v)
+    have hv2 : |v.2 2| ≤ ‖v‖ := by
+      simpa using (PiLp.norm_apply_le v.2 2).trans (norm_snd_le v)
+    have e : inner ℝ (z + d • x₁) ((ContinuousLinearMap.snd ℝ E3 E3 -
+        ContinuousLinearMap.fst ℝ E3 E3) ((capZD O h c ζ).prodMap (capZD O h c ζ') v)) =
+        h * v.2 2 - inner ℝ (y - z) (capZD O h c ζ' v.2) - h * v.1 2 := by
+      have hz : z + d • x₁ = (y + d • x₁) - (y - z) := by abel
+      simp only [sub_apply, ContinuousLinearMap.coe_snd', ContinuousLinearMap.coe_fst', pm,
+        inner_sub_right]
+      rw [hI v.1, hz, inner_sub_left, hI' v.2]
+    have hyz : |inner ℝ (y - z) (capZD O h c ζ' v.2)| ≤ ‖y - z‖ * (B * ‖v‖) :=
+      (abs_real_inner_le_norm _ _).trans (by
+        gcongr
+        exact ((capZD O h c ζ').le_opNorm v.2).trans
+          (mul_le_mul hB' (norm_snd_le v) (norm_nonneg _) hB0))
+    rw [e]
+    calc |h * v.2 2 - inner ℝ (y - z) (capZD O h c ζ' v.2) - h * v.1 2|
+        ≤ |h * v.2 2| + |inner ℝ (y - z) (capZD O h c ζ' v.2)| + |h * v.1 2| := by
+          refine (abs_sub _ _).trans ?_
+          gcongr
+          exact abs_sub _ _
+      _ ≤ h * ‖v‖ + ‖y - z‖ * (B * ‖v‖) + h * ‖v‖ := by
+          rw [abs_mul, abs_mul, abs_of_pos hh]
+          gcongr
+      _ = (2 * h + ‖y - z‖ * B) * ‖v‖ := by ring
+
+theorem continuous_unchart (h c : ℝ) : Continuous (unchart h c) := by
+  have e : unchart h c = fun x => √h • tanP x + √(argU h c x) • EuclideanSpace.single 2 1 :=
+    funext (unchart_eq h c)
+  have hA : Continuous (argU h c) := by unfold argU tanSq; fun_prop
+  rw [e]
+  exact (tanP.continuous.const_smul √h).add
+    ((Real.continuous_sqrt.comp hA).smul (continuous_const (y := (EuclideanSpace.single 2 1 : E3))))
+
+/-- **(G5)** `capZ` is continuous everywhere. -/
+theorem continuous_capZ (O : E3 ≃ₗᵢ[ℝ] E3) (x₁ : E3) (d h c : ℝ) :
+    Continuous (capZ O x₁ d h c) :=
+  (O.symm.continuous.comp (continuous_unchart h c)).sub continuous_const
+
+end Cap
 
 end MathlibExt.Analysis.Scattering.ThinCapUnchartLip3D

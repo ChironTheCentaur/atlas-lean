@@ -69,6 +69,57 @@ example : unchartD 1 1 (0 : E3) ≠ 0 := by
   have h2 := congrArg (fun x : E3 => x 0) this
   simp at h2
 
+/-! ## The cap point (`G1`–`G5`)
+
+`O = id`, `x₁ = e₂`, `ρ = d = h = c = 1`, `ζ = (3/2) e₂`: `unchart = 2 e₂`, so `capZ ζ = x₁`. -/
+
+lemma capZ_ex : capZ (LinearIsometryEquiv.refl ℝ E3) (EuclideanSpace.single 2 1) 1 1 1
+    (EuclideanSpace.single 2 (3 / 2)) = EuclideanSpace.single 2 1 := by
+  have hu : unchart 1 1 (EuclideanSpace.single 2 (3 / 2) : E3) = EuclideanSpace.single 2 2 := by
+    ext i; fin_cases i <;> simp [unchart, tanSq]
+    norm_num
+  rw [capZ, hu]
+  change EuclideanSpace.single 2 2 - (1 : ℝ) • EuclideanSpace.single 2 1 = _
+  ext i; fin_cases i <;> simp
+  norm_num
+
+lemma hζ_ex : ‖capZ (LinearIsometryEquiv.refl ℝ E3) (EuclideanSpace.single 2 1) 1 1 1
+    (EuclideanSpace.single 2 (3 / 2)) - EuclideanSpace.single 2 1‖ ≤ 1 / 4 := by
+  rw [capZ_ex, sub_self, norm_zero]; norm_num
+
+lemma hO_ex : (LinearIsometryEquiv.refl ℝ E3) (EuclideanSpace.single 2 1) =
+    (1 : ℝ) • EuclideanSpace.single 2 1 := by simp
+
+lemma hx_ex : ‖(EuclideanSpace.single 2 1 : E3)‖ = 1 := by rw [PiLp.norm_single, norm_one]
+
+/-- `G2` fires: the chart inverts the cap point. -/
+example : chart 1 1 ((LinearIsometryEquiv.refl ℝ E3)
+    (capZ (LinearIsometryEquiv.refl ℝ E3) (EuclideanSpace.single 2 1) 1 1 1
+      (EuclideanSpace.single 2 (3 / 2)) + (1 : ℝ) • EuclideanSpace.single 2 1)) =
+    EuclideanSpace.single 2 (3 / 2) :=
+  (capZ_good one_pos one_pos hx_ex hO_ex one_pos le_rfl hζ_ex).2.2.2.2
+
+/-- `G3` fires: the norm bound `√1 (7 + 2/1)`. -/
+example : ‖capZD (LinearIsometryEquiv.refl ℝ E3) 1 1 (EuclideanSpace.single 2 (3 / 2))‖ ≤
+    √1 * (7 + 2 / 1) :=
+  (capZ_deriv one_pos le_rfl one_pos hx_ex hO_ex one_pos le_rfl hζ_ex).2.2.1
+
+/-- `G4` fires on the diagonal pair. -/
+example : ‖(capZD (LinearIsometryEquiv.refl ℝ E3) 1 1 (EuclideanSpace.single 2 (3 / 2))).prodMap
+    (capZD (LinearIsometryEquiv.refl ℝ E3) 1 1 (EuclideanSpace.single 2 (3 / 2)))‖ ≤
+    √1 * (7 + 2 / 1) :=
+  (capZ_pair one_pos le_rfl one_pos hx_ex hO_ex one_pos le_rfl hζ_ex hζ_ex).1
+
+/-- `G5` fires. -/
+example : Continuous (capZ (LinearIsometryEquiv.refl ℝ E3) (EuclideanSpace.single 2 1) 1 1 1) :=
+  continuous_capZ _ _ _ _ _
+
+/-- **Negative control for `G1`**: without `‖z - x₁‖ ≤ ρ/4` the height bound fails (`z = -x₁`
+lifts to `0`). -/
+example : ¬ (1 / 2 : ℝ) ≤ (LinearIsometryEquiv.refl ℝ E3)
+    (-EuclideanSpace.single 2 1 + (1 : ℝ) • EuclideanSpace.single 2 1) 2 := by
+  simp
+
 /-! ## Axiom guards -/
 
 /--
@@ -142,3 +193,105 @@ info: 'MathlibExt.Analysis.Scattering.ThinCapUnchartLip3D.norm_unchartD_le' depe
 -/
 #guard_msgs in
 #print axioms norm_unchartD_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ThinCapUnchartLip3D.capZD_apply' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms capZD_apply
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ThinCapUnchartLip3D.norm_capZD_apply' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms norm_capZD_apply
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ThinCapUnchartLip3D.capZ_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms capZ_add
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ThinCapUnchartLip3D.cap_upper' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms cap_upper
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ThinCapUnchartLip3D.capZ_good' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms capZ_good
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ThinCapUnchartLip3D.hasFDerivAt_capZ' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms hasFDerivAt_capZ
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ThinCapUnchartLip3D.contDiffAt_one_capZ' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms contDiffAt_one_capZ
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ThinCapUnchartLip3D.norm_capZD_le'' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms norm_capZD_le'
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ThinCapUnchartLip3D.inner_capZ_capZD' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms inner_capZ_capZD
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ThinCapUnchartLip3D.capZ_deriv' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms capZ_deriv
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ThinCapUnchartLip3D.capZ_pair' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms capZ_pair
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ThinCapUnchartLip3D.continuous_unchart' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms continuous_unchart
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ThinCapUnchartLip3D.continuous_capZ' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms continuous_capZ
