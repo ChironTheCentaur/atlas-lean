@@ -12,7 +12,7 @@ import MathlibExt.Analysis.Scattering.LegendreHamFlow3D
 
 Negative controls (end-point agreement, cut-off speed and inverse derivative each removed: the
 same closing term fails), a flat example where the push-forward of a wrong spray is NOT the
-Hamiltonian field (so the acceleration hypothesis is load-bearing), and the axiom audit.
+Hamiltonian field (so the acceleration hypothesis is load-bearing), and the audit of axioms.
 -/
 
 open MathlibExt.Analysis.Scattering.NonlinearPseudolinearizationCollar3D
