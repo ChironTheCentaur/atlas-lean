@@ -89,6 +89,18 @@ info: 'MathlibExt.Analysis.Scattering.FlatVecLensCapCoercivity3D.vecLensCapCoerc
 #guard_msgs in
 #print axioms vecLensCapCoercivity_euclidFlow_glue
 
+/--
+info: 'MathlibExt.Analysis.Scattering.FlatVecLensCapCoercivity3D.collarGradInjectivity_euclidFlow' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms collarGradInjectivity_euclidFlow
+
+/-- End to end on a concrete shell `1 ≤ ‖x‖ ≤ 2`: no hypothesis is left. -/
+example : CollarGradInjectivity euclid3D (fun _ _ _ => 0) (euclidChordFlow 1 2).DΦ₂ 1 2 :=
+  collarGradInjectivity_euclidFlow one_pos one_lt_two
+
 /-- The glue form V6 consumes: flow package on `(r₀, R)`, estimate on the shell `r_c - 2η`. -/
 example {r₀ R r_c d η : ℝ} {p : E3} (hR : 0 < R) (hrR : r_c ≤ R) (hp : ‖p‖ = r_c)
     (hd : 0 ≤ d) (hη : 0 < η) (hr₀ : 0 ≤ r₀) (h2 : 2 * η ≤ r_c - r₀) :

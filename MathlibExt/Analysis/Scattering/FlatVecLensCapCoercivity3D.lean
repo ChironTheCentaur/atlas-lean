@@ -36,6 +36,8 @@ weight `(euclidChordFlow r₀ R).DΦ₂` of #1579, on every cap whose lower face
 ## Scope
 
 * FLAT ONLY: Euclidean metric, free flow, straight chords. No curved metric, no comparison.
+* `collarGradInjectivity_euclidFlow`: end to end, #1600's glue plus the glue form give
+  `CollarGradInjectivity` for the flat metric and the free flow with no open hypothesis.
 * `vecLensCapCoercivity_euclidFlow_glue`: the headline at inner radius `r_c - 2η`, the form the
   glue of #1600 (BR-FIX-1) consumes, for the free-flow weight of a package built on any shell
   (the weight does not depend on the shell). The test twin applies it.
@@ -609,5 +611,16 @@ theorem vecLensCapCoercivity_euclidFlow_glue {r₀ R r_c d η : ℝ} {p : E3} (h
       r_c η := by
   rw [euclidChordFlow_DΦ₂_eq r₀ R (r_c - 2 * η) R]
   exact vecLensCapCoercivity_euclidFlow hR hrR hp hd (by linarith) (by linarith)
+
+/-- **End to end: #1600's reduction with no open hypothesis.** For the flat metric and the free
+flow, `CollarGradInjectivity` (the named hypothesis of #1579) follows from #1600's glue and the cap
+estimate above, with `d = 0` and `η = (r_c - r₀) / 4` at every level. -/
+theorem collarGradInjectivity_euclidFlow {r₀ R : ℝ} (hr₀ : 0 < r₀) (hR : r₀ < R) :
+    CollarGradInjectivity euclid3D (fun _ _ _ => 0) (euclidChordFlow r₀ R).DΦ₂ r₀ R :=
+  collarGradInjectivity_of_vecLensCapCoercivity_flow (euclidChordFlow r₀ R) hr₀ one_pos one_pos
+    le_rfl (collarMetricBounds_euclid r₀ R) fun r_c hr_c p hp =>
+    ⟨0, (r_c - r₀) / 4, le_rfl, by linarith [hr_c.1], by linarith [hr_c.1], by norm_num,
+      vecLensCapCoercivity_euclidFlow_glue (by linarith) hr_c.2 hp le_rfl (by linarith [hr_c.1])
+        (by linarith [hr_c.1])⟩
 
 end MathlibExt.Analysis.Scattering.FlatVecLensCapCoercivity3D
