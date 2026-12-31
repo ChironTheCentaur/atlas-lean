@@ -8,49 +8,45 @@ LICENSE file in the root directory of this source tree.
 
 module
 
-import WantedExt.Geometry.SpherePackingDimensionFourJaswal.DensityBound
+import WantedExt.Geometry.SpherePackingDimensionFourJaswal.Lattice.Shell.Orthogonal
+
+-- Moved from MathlibExtTest (which may not import WantedExt); keep that library's options.
+set_option linter.mathlibStandardSet false
+set_option pp.mvars.anonymous false
 
 /-! Axiom audit of
-`WantedExt.Geometry.SpherePackingDimensionFourJaswal.DensityBound`:
+`WantedExt.Geometry.SpherePackingDimensionFourJaswal.Lattice.Shell.Orthogonal`:
 every theorem uses only the standard axioms `propext`, `Classical.choice` and
 `Quot.sound`. -/
 
 /--
 info:
-'D4Packing.PackingBounds.κ4_eq'
+'D4Packing.PackingBounds.D4blocks_involutive'
 depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms D4Packing.PackingBounds.κ4_eq
+#print axioms D4Packing.PackingBounds.D4blocks_involutive
 
 /--
 info:
-'D4Packing.PackingBounds.κ4_pos'
+'D4Packing.PackingBounds.D4B_apply'
 depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms D4Packing.PackingBounds.κ4_pos
+#print axioms D4Packing.PackingBounds.D4B_apply
 
 /--
 info:
-'D4Packing.PackingBounds.vol_ball'
+'D4Packing.PackingBounds.D4B_short'
 depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms D4Packing.PackingBounds.vol_ball
+#print axioms D4Packing.PackingBounds.D4B_short
 
 /--
 info:
-'D4Packing.PackingBounds.vol_closedBall'
+'D4Packing.PackingBounds.D4B_shell'
 depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms D4Packing.PackingBounds.vol_closedBall
-
-/--
-info:
-'D4Packing.PackingBounds.packing_sep'
-depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms D4Packing.PackingBounds.packing_sep
+#print axioms D4Packing.PackingBounds.D4B_shell
