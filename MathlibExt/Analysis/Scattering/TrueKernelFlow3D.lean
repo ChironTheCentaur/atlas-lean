@@ -237,6 +237,12 @@ structure FlowCurveFamily (ch : ScatChart) extends CurveFamily ch where
   measurable_Φ : Measurable fun p : ℝ × (E3 × ℝ × ℝ) => Φ p.1 p.2
   /-- The invariant density on `(z, λ, θ)`. -/
   ρ : E3 × ℝ × ℝ → ENNReal
+  /-- The density is measurable. -/
+  measurable_ρ : Measurable ρ
+  /-- The density is positive (so `ρ = 0`, which every map preserves, is excluded). -/
+  ρ_pos : ∀ m, 0 < ρ m
+  /-- The density is finite (the kernel assembly divides by it). -/
+  ρ_lt_top : ∀ m, ρ m < ⊤
   /-- Liouville: every `Φ_t` preserves `ρ dz dλ dθ`. -/
   liouville : ∀ t, MeasurePreserving (Φ t) ((volume : Measure (E3 × ℝ × ℝ)).withDensity ρ)
     ((volume : Measure (E3 × ℝ × ℝ)).withDensity ρ)
@@ -351,6 +357,9 @@ def modelFlowFamily (a₁ a₂ b : ℝ) (χ : ℝ → ℝ) : FlowCurveFamily (mo
     congr 2; ring_nf
   measurable_Φ := measurable_modelFlow a₁ a₂ b
   ρ := 1
+  measurable_ρ := measurable_one
+  ρ_pos _ := by simp
+  ρ_lt_top _ := by simp
   liouville t := by rw [withDensity_one]; exact measurePreserving_modelFlow a₁ a₂ b t
 
 end MathlibExt.Analysis.Scattering.TrueKernelFlow3D
