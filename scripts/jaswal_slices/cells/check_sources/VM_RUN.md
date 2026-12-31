@@ -68,3 +68,11 @@ plus ~10-20 min per close.
 
 GitHub copy of the parts (for a VM that cannot read the project folder): jaswal-sp4-data-3 branch vm-g4brb-bigcells @ 9a93f9c62cc7edf27f5eb85c6a0d5dcae1654d1c,
 g4brb-vm/g4brb_vm_bigcells_full.tgz.p00-p02 + SHA256SUMS (blob shas read back 22:58Z). The PC fetches them and copies them to the VM.
+
+## 12-31 23:25Z: bundle input that was missing
+The bundle (vm-g4brb-inputs @ cdba987725b1) lacks g4/g4b_runs/slice_primes.json (the encoding primes per slice), sha256
+d6aaa63313c42203b96ddcf0a1733682abed401ea788edd83d52dc90d4a8f55a. Any later bundle MUST include it. From kit 1 commit after d08b7bd18f9,
+prep_slice.sh refuses a slice with no entry ("NOT PREPARED: no encoding primes"), and rebuild_cloud.sh stops when the stored-cell list
+is absent, instead of reading both as empty. Every other input the walker reads is in the bundle, the deposit or this folder:
+SWEEP_QUEUE.tsv + done.tsv (g4b_runsB), REBUILD_STORED/TIER2 lists, oleans/MOVED.tsv, gen_tab_fex.py, check_engine.py, and for vm-e
+the big-cell tars + .done.

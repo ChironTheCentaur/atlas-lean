@@ -69,6 +69,7 @@ BIGOUT=${BIGOUT:-$G4/bigcell/cloud-results}
 # 176 (12-31): the sweep built e189/e190 (11,700 fields) split in its driver, and the rebuild deferred them at 10,000
 export SPLIT_LOCAL_MAXF=${SPLIT_LOCAL_MAXF:-12000}
 T2T=${TIER2_TSV:-$G4/REBUILD_TIER2_CANDIDATES.tsv}; [ -s "$T2T" ] || { echo "no tier-2 cell list $T2T"; exit 6; }
+[ -s "$ST" ] || { echo "no stored-cell list $ST"; exit 6; }   # 12-31: an absent input list must stop, not read as empty
 OLDT3=""; TIER2=$(awk -F'\t' '!/^#/ && $1 != "batch" && NF>=3 {printf "%s_%s ", $2, $3}' "$T2T"); STORED=$(awk -F'\t' 'NR>1 && NF>=2 {printf "%s_%s ", $1, $2}' "$ST")
 grep -v '^#' "$RUNS/SWEEP_QUEUE.tsv" | while IFS=$'\t' read -r n rel sl ty br co nc fg; do
   PC=$(echo "$ty" | tr t T)_b${br}_k$co; B=${sl}_$PC; R=$RUNS/$B
