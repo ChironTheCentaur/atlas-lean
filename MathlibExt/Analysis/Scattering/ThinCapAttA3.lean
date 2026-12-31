@@ -372,4 +372,96 @@ theorem kernel_merge (hF : IsGeodesicFamily g univ C S δ T φ P) {c₀ : ℝ} (
 
 end Merge
 
+section PerPoint
+
+variable {g : Form3D} {C S : Set (E3 × E3)} {δ T : ℝ}
+  {φ : E3 × E3 → ℝ → E3 × E3} {P : Set (E3 × E3)}
+
+/-- **The weighted cap form's integrand at one base point.** When every launch the weight sees runs
+on a chord of the shell that meets the support of `F` only inside `exp_z(B_ρ')`, the inner integral
+is `Σᵢ Σⱼ Fᵢ(z) ∫ 2 sheetKer(expJac⁻¹ · entry(wRatio)ᵢⱼ) Fⱼ`. -/
+theorem inner_wChord_eq_kernel (hF : IsGeodesicFamily g univ C S δ T φ P)
+    (hsymm : ∀ x u w, g x u w = g x w u) {c₀ Cg : ℝ} (hc₀ : 0 < c₀) (hCg : 0 < Cg)
+    (hlow : ∀ x w, c₀ * ‖w‖ ^ 2 ≤ g x w w) {x₁ : E3} {ρW : ℝ}
+    (hup : ∀ y ∈ closedBall x₁ ρW, ∀ v, g y v v ≤ Cg * ‖v‖ ^ 2)
+    {N : ℕ} {Λ : MWeight N} (hΛ : IsBallWeight Λ x₁ ρW) {Bw : ℝ} (hBw0 : 0 ≤ Bw)
+    (hBw : ∀ y ∈ closedBall x₁ ρW, ∀ v : E3, (√Cg)⁻¹ ≤ ‖v‖ → ‖v‖ ≤ (√c₀)⁻¹ →
+      ‖Λ y v‖ ≤ Bw ∧ ‖(Λ y v).inverse‖ ≤ Bw)
+    {χ : ℝ → ℝ} (hχ : ∀ l, χ (-l) = χ l) (hχm : Continuous χ) (hχ0 : ∀ l, 0 ≤ χ l)
+    (hχ1 : ∀ l, χ l ≤ 1) {d h : ℝ}
+    {ψ : E3 × E3 → E3} {z : E3} (hz : z ∈ closedBall x₁ ρW) {ρ' : ℝ} (hρ' : 0 < ρ')
+    (hP : ∀ w ∈ ball (0 : E3) ρ', (z, w) ∈ P ∧ 0 < expJac g φ (z, w) ∧
+      ψ (z, expMap g φ (z, w)) = w)
+    {r₀ R c₁ C' M K : ℝ} (hR : 0 < R) (hc₁ : 0 < c₁) (hC' : 0 < C') (hM : 0 ≤ M) (hK0 : 0 ≤ K)
+    (hconv : 3 / (2 * c₁) * M * R < 1)
+    (hg : CollarMetricBounds g (metricDeriv g) r₀ R c₁ C' M)
+    (hK : DerivLipschitz (metricDeriv g) R K)
+    {F : E3 → Vec N} (hFm : ∀ j, Measurable fun y => F y j) {m : ℝ} (hFb : ∀ y j, |F y j| ≤ m)
+    (hFimg : ∀ y, F y ≠ 0 → ψ (z, y) ∈ ball (0 : E3) ρ' ∧ expMap g φ (z, ψ (z, y)) = y ∧
+      y ∈ closedBall x₁ ρW)
+    (hNR : NoReturnChords g r₀ R (metricWeight g χ x₁ d h) (fun y => ‖F y‖) z ρ') :
+    inner ℝ (F z) (∫ ω : sphere (0 : E3) 1, metricWeight g χ x₁ d h z ω •
+        wChordIntegral g (metricDeriv g) r₀ R Λ F z (launch g z ω)
+        ∂(volume : Measure E3).toSphere) =
+      ∑ i, ∑ j, F z i * ∫ y, 2 * sheetKer χ x₁ d h z (ψ (z, y))
+        ((expJac g φ (z, ψ (z, y)))⁻¹ * entry (wRatio g φ ψ Λ (z, y)) i j) * F y j := by
+  set B := Bw * Bw + 1
+  have hB0 : 0 ≤ B := by positivity
+  have hcz : IsCoercive (g z) := hF.coercive z (mem_univ z)
+  have hep := fun i j => exists_open_sRatio hF hΛ hz (mem_univ z) one_ne_zero (Λ := Λ) i j B
+  have hem := fun i j => exists_open_sRatio hF hΛ hz (mem_univ z)
+    (neg_ne_zero.2 one_ne_zero) (Λ := Λ) i j B
+  choose Gp hGpo hcp hbp hGp using hep
+  choose Gm hGmo hcm hbm hGm using hem
+  have hGp' : ∀ i j w, w ≠ 0 → (z, w) ∈ P → (φ (z, w) 1).1 ∈ closedBall x₁ ρW → w ∈ Gp i j :=
+    fun i j w hw hPw hy => by
+      obtain ⟨hv, hb⟩ := cut_bound hF hsymm hc₀ hCg hlow hup hBw hz (Or.inl rfl) hw hPw hy i j
+      exact hGp i j w hw hPw hy hv hb
+  have hGm' : ∀ i j w, w ≠ 0 → (z, w) ∈ P → (φ (z, w) 1).1 ∈ closedBall x₁ ρW → w ∈ Gm i j :=
+    fun i j w hw hPw hy => by
+      obtain ⟨hv, hb⟩ := cut_bound hF hsymm hc₀ hCg hlow hup hBw hz (Or.inr rfl) hw hPw hy i j
+      exact hGm i j w hw hPw hy hv hb
+  set A : Fin N → Fin N → E3 → ℝ → ℝ := fun i j => rayFactor (unitLaunch g z) (Gp i j) (Gm i j)
+    (fun w => entry (sRatio g φ Λ z 1 w) i j) (fun w => entry (sRatio g φ Λ z (-1) w) i j)
+  have hL : Measurable (unitLaunch g z) := by
+    unfold unitLaunch
+    have : Continuous fun u : E3 => g z u u := by fun_prop
+    exact (this.measurable.sqrt.inv).smul measurable_id
+  have hAm : ∀ i j, Measurable fun x : E3 × ℝ => A i j x.1 x.2 := fun i j =>
+    measurable_rayFactor hL (hGpo i j) (hGmo i j) (hcp i j) (hcm i j)
+  have hAb : ∀ i j u t, |A i j u t| ≤ B := fun i j =>
+    abs_rayFactor_le hB0 (hbp i j) (hbm i j)
+  have hd : ContinuousOn (fun w => expMap g φ (z, w)) (ball (0 : E3) ρ') := fun w hw =>
+    (hasFDerivAt_expMap_snd hF (p := (z, w)) (hP w hw).1).differentiableAt.continuousAt
+      |>.continuousWithinAt
+  have hsq : ∀ ω : sphere (0 : E3) 1, 0 < √(g z ω ω) := fun ω =>
+    sqrt_pos_of_coercive hcz (ω := ω) (by rintro h; simpa [h] using ω.2)
+  have hLn : ∀ ω : sphere (0 : E3) 1, ‖unitLaunch g z ω‖ = (√(g z ω ω))⁻¹ := fun ω => by
+    rw [unitLaunch, norm_smul, norm_inv, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
+    simp
+  have hFimg' : ∀ y, F y ≠ 0 → y ∈ closedBall x₁ ρW := fun y hy => (hFimg y hy).2.2
+  have key := inner_vec_eq_kernel hF hρ' hP (Wh := metricWeight g χ x₁ d h)
+    (measurable_metricWeight hχm z) (abs_metricWeight_le hc₀ hlow hχ0 hχ1) hAm hAb hFm hFb
+    (fun ω => wChordIntegral g (metricDeriv g) r₀ R Λ F z (launch g z ω)) (fun ω hω i => by
+      obtain ⟨γ, γ', γ'', a, b, ha, hb, hγ, h0, h0', hγa, hγb, hτa, hτb, hNRω⟩ := hNR ω hω
+      have hτv : √(g z ω ω) * ρ' * ‖launch g z ω‖ ≤ ρ' := by
+        rw [launch_eq_unitLaunch, hLn, mul_right_comm, mul_inv_cancel₀ (hsq ω).ne', one_mul]
+      simp only
+      rw [wChordIntegral_eq_integral_expMap hF Λ F hR hc₁ hC' hM hK0 hconv hg hK hγ ha hb hγa hγb
+        (subset_univ _) h0 h0' hρ' (fun w hw => (hP w hw).1) hτa hτb hτv
+        (fun t ht ht' => norm_eq_zero.1 (hNRω t ht ht'))]
+      have hωn : ‖(ω : E3)‖ = 1 := by simp
+      exact component_eq_sum hF (launch_unit hc₀ (hlow z) hωn) hτv (fun w hw => (hP w hw).1) hd
+        hFm hFb hFimg' hGp' hGm' (A := fun i j t => A i j ω t) (fun _ _ _ => rfl)
+        (fun i j => (hAm i j).comp (measurable_const.prodMk measurable_id))
+        (fun i j t => hAb i j ω t) i) (F z)
+  rw [key]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+  congr 1
+  exact kernel_merge hF hc₀ hlow hχ hχm hχ0 hχ1 hρ' hP i j (hGpo i j) (hGmo i j) (hcp i j)
+    (hcm i j) hB0 (hbp i j) (hbm i j) (hGp' i j) (hGm' i j) (hFm j) (fun y => hFb y j)
+    (fun y hy => hFimg y fun h0 => hy (by simp [h0]))
+
+end PerPoint
+
 end MathlibExt.Analysis.Scattering.ThinCapAttA3
