@@ -52,15 +52,13 @@ provides a point-dependent `η₀ > 0`.
 
 Honest rate comparison against the literature:
 
-* **Stefanov–Uhlmann (2004)** (simple manifolds, global normal `ΨDO`): Lipschitz Sobolev stability
-  `‖f‖_{L²} ≲ ‖N f‖_{H¹}`.
-* **Uhlmann–Vasy (2016)** (local convex cap / strictly convex foliation, scattering `ΨDO` calculus):
-  Lipschitz weighted-Sobolev stability `‖f‖_{L²} ≲ ‖I f‖_{H^{1/2}}`.
-* **This module (local / outer collar)**: explicit Hölder stability
-  `‖f‖_∞ ≲ (1 + M_f + L) E^{3/56}` from `sup |I f| ≤ E` on `B(p, δ) ∩ Ω` and `R - σ < ‖x‖ ≤ R`
-  via elementary `H^{-1/2}` Carleman balancing + shifted mollification.
-* **This module (global shell `outerShell3D r₀ R`)**: qualitative uniform stability `‖f‖_∞ < ε`
-  from `sup |I f| ≤ δ(ε)` via Arzelà–Ascoli compactness + `#1624` injectivity.
+| Source | Norms | Rate | Region |
+| --- | --- | --- | --- |
+| Stefanov–Uhlmann (2004) | `L² ← H¹(N f)` | Lipschitz | Global simple manifold |
+| Uhlmann–Vasy (2016) | `L² ← H^{1/2}(I f)` | Lipschitz | Local cap / foliation |
+| This file (local/collar) | `L^∞ ← sup \|I f\|` (Lip) | `E^{3/56}` | `B(p,δ)∩Ω`, `R-σ<‖x‖≤R` |
+| This file (global unif.) | `L^∞ ← sup \|I f\|` (Lip) | Uniform | Full `outerShell3D r₀ R` |
+| This file (global cond.) | `L^∞ ← sup \|I f\|` (Lip) | `E^{(3/56)^N}` | Full shell (`σ_min > 0`) |
 
 The `E^{3/56}` rate is **not** sharp (microlocal scattering `ΨDO` inversion achieves Lipschitz
 Sobolev stability); it is the elementary rate obtained by black-box reuse of `#1624`'s `H^{-1/2}`
