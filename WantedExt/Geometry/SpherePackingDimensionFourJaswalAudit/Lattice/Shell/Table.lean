@@ -8,41 +8,37 @@ LICENSE file in the root directory of this source tree.
 
 module
 
-import WantedExt.Geometry.SpherePackingDimensionFourJaswal.Lattice.Shell.Orthogonal
+import WantedExt.Geometry.SpherePackingDimensionFourJaswal.Lattice.Shell.Table
+
+-- Moved from MathlibExtTest (which may not import WantedExt); keep that library's options.
+set_option linter.mathlibStandardSet false
+set_option pp.mvars.anonymous false
 
 /-! Axiom audit of
-`WantedExt.Geometry.SpherePackingDimensionFourJaswal.Lattice.Shell.Orthogonal`:
+`WantedExt.Geometry.SpherePackingDimensionFourJaswal.Lattice.Shell.Table`:
 every theorem uses only the standard axioms `propext`, `Classical.choice` and
 `Quot.sound`. -/
 
 /--
 info:
-'D4Packing.PackingBounds.D4blocks_involutive'
+'D4Packing.PackingBounds.D4_shell_range'
 depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms D4Packing.PackingBounds.D4blocks_involutive
+#print axioms D4Packing.PackingBounds.D4_shell_range
 
 /--
 info:
-'D4Packing.PackingBounds.D4B_apply'
+'D4Packing.PackingBounds.D4short_injective'
 depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms D4Packing.PackingBounds.D4B_apply
+#print axioms D4Packing.PackingBounds.D4short_injective
 
 /--
 info:
-'D4Packing.PackingBounds.D4B_short'
+'D4Packing.PackingBounds.D4_shell_card'
 depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms D4Packing.PackingBounds.D4B_short
-
-/--
-info:
-'D4Packing.PackingBounds.D4B_shell'
-depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms D4Packing.PackingBounds.D4B_shell
+#print axioms D4Packing.PackingBounds.D4_shell_card
