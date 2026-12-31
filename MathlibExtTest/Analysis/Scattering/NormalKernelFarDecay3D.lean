@@ -98,4 +98,29 @@ axioms: [propext, Classical.choice, Quot.sound] -/
 axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms poly_sheet_le
 
+/-- info: 'MathlibExt.Analysis.Scattering.NormalKernelFarDecay3D.hasFDerivAt_sheet_quot' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms hasFDerivAt_sheet_quot
+
+/-- info: 'MathlibExt.Analysis.Scattering.NormalKernelFarDecay3D.sheet_hasFDerivAt_le' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms sheet_hasFDerivAt_le
+
+/-- info: 'MathlibExt.Analysis.Scattering.NormalKernelFarDecay3D.sheet_hasFDerivAt_le_ruled' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms sheet_hasFDerivAt_le_ruled
+
+/-- info: 'MathlibExt.Analysis.Scattering.NormalKernelFarDecay3D.twoSheet_hasFDerivAt_le' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms twoSheet_hasFDerivAt_le
+
+/-- The ruled slack holds at `ε₁ = 1/20` and fails at `ε₁ = 1/12`. -/
+example : SlackRuled (1 / 20) := ⟨by norm_num, le_refl _⟩
+
+example : ¬ SlackRuled (1 / 12) := fun h => by have := h.2; norm_num at this
+
+/-- Control: the ruled rate `2F/13` (pair rate `F/52`) is not available at slack `ε₁ = 1/4`:
+`2/13 > 1/(6 · 5/4)`. -/
+example : ¬ (2 / 13 : ℝ) ≤ 1 / (6 * (1 + 1 / 4)) := by norm_num
+
 end MathlibExtTest.NormalKernelFarDecay3D
