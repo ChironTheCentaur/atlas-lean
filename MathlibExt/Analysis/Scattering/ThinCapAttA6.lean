@@ -154,4 +154,101 @@ theorem integral_diff_kernel₂ {lam a C A : ℝ} {k : E3 × E3 → ℝ} {E : E3
 
 end Chart
 
+section Flat
+
+variable {d ρ η h S : ℝ} {x₁ : E3} {χ : ℝ → ℝ}
+
+/-- The Euclidean kernel against a bounded function supported in `B̄(0, ρ)`, for `‖z‖ ≤ ρ`: at most
+`m` times the integral `K` of `1/‖v‖²` over `B̄(0, 2ρ)`. -/
+theorem abs_integral_sheetKer_flat_le (hχ : SlopeCut χ S) {G : E3 → ℝ}
+    {m : ℝ} (hm : ∀ y, |G y| ≤ m) (hG0 : ∀ y, ρ < ‖y‖ → G y = 0) {z : E3} (hz : ‖z‖ ≤ ρ) :
+    |∫ y, sheetKer χ x₁ d h z (y - z) 1 * G y| ≤
+      m * ∫ v : E3, (Metric.closedBall (0 : E3) (2 * ρ)).indicator (fun _ => (1 : ℝ)) v / ‖v‖ ^ 2 := by
+  have hm0 : 0 ≤ m := (abs_nonneg _).trans (hm 0)
+  have hK := ((integrable_ball_div_sq (2 * ρ)).const_mul m).comp_sub_right z
+  have hpt : ∀ y, ‖sheetKer χ x₁ d h z (y - z) 1 * G y‖ ≤ m *
+      ((Metric.closedBall (0 : E3) (2 * ρ)).indicator (fun _ => (1 : ℝ)) (y - z) / ‖y - z‖ ^ 2) :=
+    fun y => by
+      by_cases hy : ρ < ‖y‖
+      · rw [hG0 y hy, mul_zero, norm_zero]
+        exact mul_nonneg hm0 (div_nonneg (indicator_nonneg (fun _ _ => zero_le_one) _)
+          (sq_nonneg _))
+      · have h2 : y - z ∈ Metric.closedBall (0 : E3) (2 * ρ) := by
+          rw [mem_closedBall_zero_iff]; linarith [norm_sub_le y z, not_lt.1 hy]
+        rw [indicator_of_mem h2, sheetKer, mul_one, Real.norm_eq_abs, abs_mul, abs_mul,
+          abs_of_nonneg (by positivity : 0 ≤ (‖y - z‖ ^ 2)⁻¹), one_div, mul_comm m]
+        have h3 := abs_gaussCut_le (fun l => (hχ.mem l).1) (fun l => (hχ.mem l).2)
+          (slope x₁ d h z (y - z))
+        calc _ ≤ 1 * (‖y - z‖ ^ 2)⁻¹ * m := by gcongr; exact hm y
+          _ = _ := by ring
+  calc |∫ y, sheetKer χ x₁ d h z (y - z) 1 * G y|
+      ≤ ∫ y, m * ((Metric.closedBall (0 : E3) (2 * ρ)).indicator (fun _ => (1 : ℝ)) (y - z) /
+          ‖y - z‖ ^ 2) := by
+        rw [← Real.norm_eq_abs]; exact norm_integral_le_of_norm_le hK (Eventually.of_forall hpt)
+    _ = _ := by
+        rw [integral_const_mul]
+        congr 1
+        exact integral_sub_right_eq_self
+          (fun v : E3 => (Metric.closedBall (0 : E3) (2 * ρ)).indicator (fun _ => (1 : ℝ)) v /
+            ‖v‖ ^ 2) z
+
+/-- **The Euclidean form's integrand is integrable**, for two functions on the cap. -/
+theorem integrable_flat (hχ : SlopeCut χ S) (hx : ‖x₁‖ = ρ) (hd : 0 ≤ d) (hh : 0 < h)
+    {F G : E3 → ℝ} (hF : CapFn x₁ d ρ η F) (hG : CapFn x₁ d ρ η G) :
+    Integrable fun z => rexp (2 * capDepth x₁ d ρ η z / h) * F z *
+      ∫ y, 2 * sheetKer χ x₁ d h z (y - z) 1 * G y := by
+  obtain ⟨hFm, ⟨mF, hmF⟩, hF0⟩ := hF
+  obtain ⟨hGm, ⟨mG, hmG⟩, hG0⟩ := hG
+  have hG0' : ∀ y, ρ < ‖y‖ → G y = 0 := fun y hy => hG0 y fun h0 => absurd h0.1 (not_le.2 hy)
+  set K := ∫ v : E3, (Metric.closedBall (0 : E3) (2 * ρ)).indicator (fun _ => (1 : ℝ)) v / ‖v‖ ^ 2
+  have hK0 : 0 ≤ K := integral_nonneg fun v =>
+    div_nonneg (indicator_nonneg (fun _ _ => zero_le_one) _) (sq_nonneg _)
+  have hmF0 : 0 ≤ mF := (abs_nonneg _).trans (hmF 0)
+  have hmG0 : 0 ≤ mG := (abs_nonneg _).trans (hmG 0)
+  set B := rexp (((1 + d) * ρ) ^ 2 / h) * mF * (2 * (mG * K))
+  have hB0 : 0 ≤ B := by positivity
+  have hgi : Integrable ((Metric.closedBall (0 : E3) ρ).indicator fun _ => B) :=
+    (integrableOn_const (measure_closedBall_lt_top (x := (0 : E3)) (r := ρ)).ne).integrable_indicator
+      measurableSet_closedBall
+  have hgc := measurable_gaussCut hχ.smooth.continuous
+  have hjm : Measurable fun p : E3 × E3 => 2 * sheetKer χ x₁ d h p.1 (p.2 - p.1) 1 * G p.2 := by
+    unfold sheetKer ThinCapDefs3D.slope
+    exact (measurable_const.mul (((hgc.comp (by fun_prop)).mul (by fun_prop)).mul
+      measurable_const)).mul (hGm.comp measurable_snd)
+  have him : StronglyMeasurable fun z => ∫ y, 2 * sheetKer χ x₁ d h z (y - z) 1 * G y :=
+    hjm.stronglyMeasurable.integral_prod_right'
+  have hDm : Measurable fun z => rexp (2 * capDepth x₁ d ρ η z / h) := by
+    unfold capDepth; fun_prop
+  refine hgi.mono' ((hDm.mul hFm).aestronglyMeasurable.mul him.aestronglyMeasurable)
+    (Eventually.of_forall fun z => ?_)
+  by_cases hz : F z = 0
+  · rw [hz, mul_zero, zero_mul, norm_zero]
+    exact indicator_nonneg (fun _ _ => hB0) _
+  have hzL : z ∈ lensCap x₁ d ρ η := by_contra fun hc => hz (hF0 z hc)
+  have hzb : z ∈ Metric.closedBall (0 : E3) ρ := mem_closedBall_zero_iff.2 hzL.1
+  rw [indicator_of_mem hzb, Real.norm_eq_abs, abs_mul, abs_mul, abs_of_pos (Real.exp_pos _)]
+  have he : rexp (2 * capDepth x₁ d ρ η z / h) ≤ rexp (((1 + d) * ρ) ^ 2 / h) := by
+    apply Real.exp_le_exp.2
+    rw [div_le_div_iff_of_pos_right hh, capDepth]
+    have h1 : ‖z + d • x₁‖ ≤ (1 + d) * ρ := by
+      calc ‖z + d • x₁‖ ≤ ‖z‖ + ‖d • x₁‖ := norm_add_le _ _
+        _ = ‖z‖ + d * ρ := by rw [norm_smul, Real.norm_of_nonneg hd, hx]
+        _ ≤ (1 + d) * ρ := by linarith [hzL.1]
+    have h2 : ‖z + d • x₁‖ ^ 2 ≤ ((1 + d) * ρ) ^ 2 :=
+      pow_le_pow_left₀ (norm_nonneg _) h1 2
+    nlinarith [sq_nonneg ((1 + d) * ρ - η)]
+  have hi : |∫ y, 2 * sheetKer χ x₁ d h z (y - z) 1 * G y| ≤ 2 * (mG * K) := by
+    have e : (∫ y, 2 * sheetKer χ x₁ d h z (y - z) 1 * G y) =
+        2 * ∫ y, sheetKer χ x₁ d h z (y - z) 1 * G y := by
+      rw [← integral_const_mul]; exact integral_congr_ae (Eventually.of_forall fun y => by ring)
+    rw [e, abs_mul, abs_two]
+    exact mul_le_mul_of_nonneg_left (abs_integral_sheetKer_flat_le hχ hmG hG0' hzL.1)
+      zero_le_two
+  calc _ ≤ rexp (((1 + d) * ρ) ^ 2 / h) * mF * (2 * (mG * K)) := by
+        gcongr
+        · exact hmF z
+  _ = B := rfl
+
+end Flat
+
 end MathlibExt.Analysis.Scattering.ThinCapAttA6
