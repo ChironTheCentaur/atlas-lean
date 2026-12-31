@@ -398,4 +398,67 @@ lemma ampBounds_mul {x₁ : E3} {ρ C₁ C₂ a : ℝ} {J₁ J₂ : E3 × E3 →
 
 end Amp
 
+section KernelT
+
+open MathlibExt.Analysis.Scattering.ThinCapDefs3D
+open MathlibExt.Analysis.Scattering.ThinCapCurvedKernel3D
+open MathlibExt.Analysis.Scattering.UVLensCapArtificialBoundary3D
+open MathlibExt.Analysis.Scattering.FlatCapRescalingToLaunchOp3D
+open MathlibExt.Analysis.Scattering.GlobalCapBoxPatching3D
+
+variable {g : Form3D} {χ : ℝ → ℝ} {x₁ : E3} {d h c₀ : ℝ}
+
+/-- **The forward curved kernel with a ray factor** is `sheetKer` with amplitude
+`expJac⁻¹ · A(ψ̂, |ψ|_g)`. -/
+theorem kernel_fwdT (hc₀ : 0 < c₀) (hlow : ∀ x w, c₀ * ‖w‖ ^ 2 ≤ g x w w)
+    (φ : E3 × E3 → ℝ → E3 × E3) (ψ : E3 × E3 → E3) (A : E3 → ℝ → ℝ) (z y : E3) :
+    curvedKernel g φ (launchWeight g (fwdTWeight (metricWeight g χ x₁ d h) A)) ψ (z, y) =
+      sheetKer χ x₁ d h z (ψ (z, y)) ((expJac g φ (z, ψ (z, y)))⁻¹ *
+        A (‖ψ (z, y)‖⁻¹ • ψ (z, y))
+          (√(g z (‖ψ (z, y)‖⁻¹ • ψ (z, y)) (‖ψ (z, y)‖⁻¹ • ψ (z, y))) * ‖ψ (z, y)‖)) := by
+  simp only [curvedKernel, sheetKer]
+  generalize expJac g φ (z, ψ (z, y)) = j
+  generalize ψ (z, y) = V
+  rcases eq_or_ne V 0 with rfl | hV
+  · simp
+  have hu : ‖‖V‖⁻¹ • V‖ = 1 := norm_smul_inv_norm hV
+  have hne := sqrt_metric_ne_zero hc₀ hlow z hu
+  have hw : launchWeight g (fwdTWeight (metricWeight g χ x₁ d h) A) (z, ‖V‖⁻¹ • V, ‖V‖) =
+      gaussCut χ (slope x₁ d h z V) *
+        A (‖V‖⁻¹ • V) (√(g z (‖V‖⁻¹ • V) (‖V‖⁻¹ • V)) * ‖V‖) := by
+    simp only [launchWeight, fwdTWeight, hu, inv_one, one_smul, dirOf, unit_mem_sphere hV,
+      ↓reduceDIte, metricWeight, capWeight]
+    rw [← mul_assoc, mul_div_cancel₀ _ hne, capSlope_eq]
+  rw [hw, div_eq_mul_inv, mul_inv]
+  ring
+
+/-- **The backward curved kernel with a ray factor** is `sheetKer` with amplitude
+`expJac⁻¹ · A(-ψ̂, -|ψ|_g)`, for an even cut-off. -/
+theorem kernel_bwdT (hc₀ : 0 < c₀) (hlow : ∀ x w, c₀ * ‖w‖ ^ 2 ≤ g x w w)
+    (hχ : ∀ l, χ (-l) = χ l) (φ : E3 × E3 → ℝ → E3 × E3) (ψ : E3 × E3 → E3) (A : E3 → ℝ → ℝ)
+    (z y : E3) :
+    curvedKernel g φ (launchWeight g (bwdTWeight (metricWeight g χ x₁ d h) A)) ψ (z, y) =
+      sheetKer χ x₁ d h z (ψ (z, y)) ((expJac g φ (z, ψ (z, y)))⁻¹ *
+        A (-(‖ψ (z, y)‖⁻¹ • ψ (z, y)))
+          (-(√(g z (‖ψ (z, y)‖⁻¹ • ψ (z, y)) (‖ψ (z, y)‖⁻¹ • ψ (z, y))) * ‖ψ (z, y)‖))) := by
+  simp only [curvedKernel, sheetKer]
+  generalize expJac g φ (z, ψ (z, y)) = j
+  generalize ψ (z, y) = V
+  rcases eq_or_ne V 0 with rfl | hV
+  · simp
+  have hu : ‖‖V‖⁻¹ • V‖ = 1 := norm_smul_inv_norm hV
+  have hne := sqrt_metric_ne_zero hc₀ hlow z hu
+  have hneg : g z (-(‖V‖⁻¹ • V)) (-(‖V‖⁻¹ • V)) = g z (‖V‖⁻¹ • V) (‖V‖⁻¹ • V) := by simp
+  have hw : launchWeight g (bwdTWeight (metricWeight g χ x₁ d h) A) (z, ‖V‖⁻¹ • V, ‖V‖) =
+      gaussCut χ (slope x₁ d h z V) *
+        A (-(‖V‖⁻¹ • V)) (-(√(g z (‖V‖⁻¹ • V) (‖V‖⁻¹ • V)) * ‖V‖)) := by
+    simp only [launchWeight, bwdTWeight, hu, inv_one, one_smul, dirOf, neg_unit_mem_sphere hV,
+      ↓reduceDIte, metricWeight, capWeight]
+    rw [hneg, ← mul_assoc, mul_div_cancel₀ _ hne, inner_neg_right, neg_div, gaussCut_neg hχ,
+      capSlope_eq]
+  rw [hw, div_eq_mul_inv, mul_inv]
+  ring
+
+end KernelT
+
 end MathlibExt.Analysis.Scattering.ThinCapAttKernel3D
