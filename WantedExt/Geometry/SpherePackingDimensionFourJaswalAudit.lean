@@ -10,6 +10,10 @@ module
 
 public import WantedExt.Geometry.SpherePackingDimensionFourJaswal
 
+-- Moved from MathlibExtTest (which may not import WantedExt); keep that library's options.
+set_option linter.mathlibStandardSet false
+set_option pp.mvars.anonymous false
+
 /-!
 # Jaswal 2026 dimension-four bridge: axiom guards and API checks
 

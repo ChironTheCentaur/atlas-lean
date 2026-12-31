@@ -10,6 +10,10 @@ module
 
 import WantedExt.Geometry.SpherePackingDimensionFourJaswal.ContactPropagation.Corollary
 
+-- Moved from MathlibExtTest (which may not import WantedExt); keep that library's options.
+set_option linter.mathlibStandardSet false
+set_option pp.mvars.anonymous false
+
 /-! Axiom audit of
 `WantedExt.Geometry.SpherePackingDimensionFourJaswal.ContactPropagation.Corollary`:
 every theorem uses only the standard axioms `propext`, `Classical.choice` and
