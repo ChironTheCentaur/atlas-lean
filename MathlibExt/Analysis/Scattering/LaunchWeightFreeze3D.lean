@@ -14,14 +14,16 @@ public import MathlibExt.Analysis.Scattering.ScatteringTensorFrozenKernel3D
 The true normal operator uses the cut own-bend weight `W′ = W · ζ(x λ² / (4κ))`
 (`KernelToBox3D.ownBendWeightCut`); the frozen kernel `frozenNormalKernel` uses the uncut
 Gaussian `W = chiMoment / (2κ) · e^{-F λ² / (2κ)}`. Where `ζ < 1` the launch is steep
-(`x λ² > 2κ`), so the Gaussian is already below `e^{-F/x}`: the cut costs at most
-`chiMoment / (2κ) · e^{-F/x}` per launch, relative to the frozen constant `chiMoment / (2κ)`
+(`x λ² > 2κ`), so half the Gaussian is already below `e^{-F/(2x)}`: the cut costs at most
+`chiMoment / (2κ) · e^{-F/(2x)} · e^{-F λ²/(4κ)}` per launch, relative to the frozen constant
+`chiMoment / (2κ)`, and keeps half the Gaussian for the decay in `Δ₀`
 (END_THEOREM_PLAN 00:15Z: "remainder ≤ C e^{-F/x_j}, named inside NormalFreezeOwn").
 `W′` is differentiable in the base point when the bend `κ_z` and the boundary distance `x(z)` are.
 
 ## Main results
 
-* `abs_ownBendWeight_sub_cut_le`: `|W - W′| ≤ chiMoment / (2κ) · e^{-F/x}` for `0 ≤ ζ ≤ 1`.
+* `abs_ownBendWeight_sub_cut_le`: `|W - W′| ≤ chiMoment / (2κ) · e^{-F/(2x)} · e^{-F μ²/(4κ)}` for
+  `0 ≤ ζ ≤ 1`.
 * `ownBendWeight_le`: `W ≤ chiMoment / (2κ)`.
 * `differentiableAt_ownBendWeightCut`: `z ↦ W′(x(z), κ(z), μ)` is differentiable at `z`.
 -/
@@ -58,29 +60,36 @@ theorem ownBendWeight_le {F S : ℝ} (hF : 0 ≤ F) (hS : 0 ≤ S) (χ : ℝ →
     _ = _ := mul_one _
 
 /-- **The cut remainder (NormalFreezeOwn).** For a cut `0 ≤ ζ ≤ 1` with `ζ = 1` on `[0, 1/2]`,
-`|W - W′| ≤ chiMoment / (2κ) · e^{-F/x}` at every launch, `x > 0`, `F ≥ 0`. -/
+`|W - W′| ≤ chiMoment / (2κ) · e^{-F/(2x)} · e^{-F μ² / (4κ)}` at every launch, `x > 0`, `F ≥ 0`:
+the boundary factor `e^{-F/(2x)}` and half the Gaussian, so the remainder kernel keeps its decay
+in `Δ₀` (review of #1737, C3). -/
 theorem abs_ownBendWeight_sub_cut_le {F S : ℝ} (hF : 0 ≤ F) (hS : 0 ≤ S) (χ : ℝ → ℝ)
     {ζ : ℝ → ℝ} (hζ1 : ∀ t, 0 ≤ t → t ≤ 1 / 2 → ζ t = 1) (hζ0 : ∀ t, 0 ≤ ζ t)
     (hζle : ∀ t, ζ t ≤ 1) {x κ : ℝ} (hx : 0 < x) (hκ : 0 < κ) (μ : ℝ) :
     |ownBendWeight F S χ κ μ - ownBendWeightCut F S χ ζ x κ μ| ≤
-      chiMoment F S χ κ / (2 * κ) * Real.exp (-F / x) := by
+      chiMoment F S χ κ / (2 * κ) * Real.exp (-F / (2 * x)) *
+        Real.exp (-F * μ ^ 2 / (4 * κ)) := by
   have hc : 0 ≤ chiMoment F S χ κ / (2 * κ) := div_nonneg (chiMoment_nonneg hS χ κ) (by linarith)
   rcases le_or_gt (x * μ ^ 2) (2 * κ) with hsh | hst
   · rw [ownBendWeightCut_eq_of_shallow hζ1 hx.le hκ hsh, sub_self, abs_zero]
     positivity
-  · -- steep launch: the Gaussian is below `e^{-F/x}`
+  · -- steep launch: half the Gaussian is below `e^{-F/(2x)}`
     have hdiff : ownBendWeight F S χ κ μ - ownBendWeightCut F S χ ζ x κ μ =
         ownBendWeight F S χ κ μ * (1 - ζ (x * μ ^ 2 / (4 * κ))) := by
       simp only [ownBendWeightCut]; ring
     have hz : 0 ≤ 1 - ζ (x * μ ^ 2 / (4 * κ)) := by linarith [hζle (x * μ ^ 2 / (4 * κ))]
     have hz1 : 1 - ζ (x * μ ^ 2 / (4 * κ)) ≤ 1 := by linarith [hζ0 (x * μ ^ 2 / (4 * κ))]
-    have hexp : Real.exp (-F * μ ^ 2 / (2 * κ)) ≤ Real.exp (-F / x) := by
+    have hexp : Real.exp (-F * μ ^ 2 / (2 * κ)) ≤
+        Real.exp (-F / (2 * x)) * Real.exp (-F * μ ^ 2 / (4 * κ)) := by
+      rw [← Real.exp_add]
       apply Real.exp_le_exp.2
-      have h1 : 1 / x ≤ μ ^ 2 / (2 * κ) := by
-        rw [div_le_div_iff₀ hx (by linarith)]; linarith
-      have h2 : F * (1 / x) ≤ F * (μ ^ 2 / (2 * κ)) := mul_le_mul_of_nonneg_left h1 hF
-      have e1 : -F * μ ^ 2 / (2 * κ) = -(F * (μ ^ 2 / (2 * κ))) := by ring
-      have e2 : -F / x = -(F * (1 / x)) := by ring
+      have h1 : 1 / (2 * x) ≤ μ ^ 2 / (4 * κ) := by
+        rw [div_le_div_iff₀ (by linarith) (by linarith)]; linarith
+      have h2 : F * (1 / (2 * x)) ≤ F * (μ ^ 2 / (4 * κ)) := mul_le_mul_of_nonneg_left h1 hF
+      have e1 : -F * μ ^ 2 / (2 * κ) = -(F * (μ ^ 2 / (4 * κ))) - F * (μ ^ 2 / (4 * κ)) := by
+        field_simp; ring
+      have e2 : -F / (2 * x) + -F * μ ^ 2 / (4 * κ) =
+          -(F * (1 / (2 * x))) - F * (μ ^ 2 / (4 * κ)) := by ring
       rw [e1, e2]; linarith
     have hW0 : 0 ≤ ownBendWeight F S χ κ μ := by
       unfold ownBendWeight; rw [launchMoment_eq_chiMoment]; positivity
@@ -89,7 +98,9 @@ theorem abs_ownBendWeight_sub_cut_le {F S : ℝ} (hF : 0 ≤ F) (hS : 0 ≤ S) (
         ≤ ownBendWeight F S χ κ μ * 1 := by gcongr
       _ = chiMoment F S χ κ / (2 * κ) * Real.exp (-F * μ ^ 2 / (2 * κ)) := by
         rw [mul_one]; rfl
-      _ ≤ chiMoment F S χ κ / (2 * κ) * Real.exp (-F / x) := by gcongr
+      _ ≤ chiMoment F S χ κ / (2 * κ) *
+          (Real.exp (-F / (2 * x)) * Real.exp (-F * μ ^ 2 / (4 * κ))) := by gcongr
+      _ = _ := by ring
 
 /-- **`W′` is differentiable in the base point** when `x(z)` and `κ(z) > 0` are and `ζ` is
 (`F, S > 0`, `χ` continuous): the `∂_z W′` that the kernel-derivative bounds need. -/

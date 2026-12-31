@@ -20,7 +20,7 @@ example (F S : ℝ) (hF : 0 ≤ F) (hS : 0 ≤ S) (χ : ℝ → ℝ) (μ : ℝ) 
     |MathlibExt.Analysis.Scattering.KernelToBox3D.ownBendWeight F S χ 1 μ -
         MathlibExt.Analysis.Scattering.KernelToBox3D.ownBendWeightCut F S χ (fun _ => 1) 1 1 μ| ≤
       MathlibExt.Analysis.Scattering.ScatteringTensorFrozenKernel3D.chiMoment F S χ 1 / (2 * 1) *
-        Real.exp (-F / 1) :=
+        Real.exp (-F / (2 * 1)) * Real.exp (-F * μ ^ 2 / (4 * 1)) :=
   abs_ownBendWeight_sub_cut_le hF hS χ (fun _ _ _ => rfl) (fun _ => zero_le_one)
     (fun _ => le_rfl) one_pos one_pos μ
 
