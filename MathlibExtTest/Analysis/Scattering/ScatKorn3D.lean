@@ -46,3 +46,10 @@ info: 'MathlibExt.Analysis.Scattering.ScatKorn3D.traceSymb_no_bound'
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms traceSymb_no_bound
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ScatKorn3D.scat_korn_rel'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms scat_korn_rel
