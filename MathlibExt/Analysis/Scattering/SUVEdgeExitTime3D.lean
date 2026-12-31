@@ -292,6 +292,7 @@ structure ExitTimeHyp (α : Coord Q → ℝ → ℝ) (Uq : Set Q) (r₀ t₁ κ 
 def exitEqn (α : Coord Q → ℝ → ℝ) (z : (ℝ × Coord Q) × ℝ) : ℝ :=
   z.1.2.1 - 1 + z.1.1 * z.1.2.2.2 * z.2 + z.2 ^ 2 * α (scale (z.1.1 ^ 2) z.1.2) (z.1.1 * z.2)
 
+omit [NormedAddCommGroup Q] [NormedSpace ℝ Q] in
 lemma geodX_scale (α : Coord Q → ℝ → ℝ) (s T : ℝ) (P : Coord Q) :
     geodX α (scale (s ^ 2) P) (s * T) = s ^ 2 + s ^ 2 * exitEqn α ((s, P), T) := by
   simp only [geodX, exitEqn, scale]
@@ -305,15 +306,18 @@ def boxOpen (Uq : Set Q) (Λ₀ : ℝ) : Set (Coord Q) :=
 def boxClosed (Kq : Set Q) (Λ₀ : ℝ) : Set (Coord Q) :=
   Icc (-(1 / 2)) (1 / 2) ×ˢ Kq ×ˢ Icc (-Λ₀) Λ₀
 
+omit [NormedSpace ℝ Q] in
 lemma isOpen_boxOpen {Uq : Set Q} (hU : IsOpen Uq) (Λ₀ : ℝ) : IsOpen (boxOpen Uq Λ₀) := by
   refine (isOpen_lt (continuous_abs.comp continuous_fst) continuous_const).inter
     ((hU.preimage (continuous_fst.comp continuous_snd)).inter
       (isOpen_lt (continuous_abs.comp (continuous_snd.comp continuous_snd)) continuous_const))
 
+omit [NormedSpace ℝ Q] in
 lemma isCompact_boxClosed {Kq : Set Q} (hK : IsCompact Kq) (Λ₀ : ℝ) :
     IsCompact (boxClosed Kq Λ₀) :=
   isCompact_Icc.prod (hK.prod isCompact_Icc)
 
+omit [NormedAddCommGroup Q] [NormedSpace ℝ Q] in
 lemma boxClosed_subset {Kq Uq : Set Q} (h : Kq ⊆ Uq) {Λ₀ : ℝ} :
     boxClosed Kq Λ₀ ⊆ boxOpen Uq Λ₀ := by
   rintro ⟨X, q, Λ⟩ ⟨hX, hq, hΛ⟩
@@ -388,9 +392,11 @@ def exitDom (Uq : Set Q) (r₀ t₁ κ Λ₀ : ℝ) : Set (ℝ × Coord Q) :=
 lemma isOpen_exitDom (h : ExitTimeHyp α Uq r₀ t₁ κ) : IsOpen (exitDom Uq r₀ t₁ κ Λ₀) :=
   isOpen_Ioo.prod (isOpen_boxOpen h.isOpen Λ₀)
 
+omit [NormedAddCommGroup Q] [NormedSpace ℝ Q] in
 lemma abs_lt_of_mem_exitDom {z : ℝ × Coord Q} (hz : z ∈ exitDom Uq r₀ t₁ κ Λ₀) :
     |z.1| < sMax r₀ t₁ κ Λ₀ := abs_lt.2 hz.1
 
+omit [NormedAddCommGroup Q] [NormedSpace ℝ Q] in
 lemma exitEqn_zero_neg {z : ℝ × Coord Q} (hz : z ∈ exitDom Uq r₀ t₁ κ Λ₀) :
     exitEqn α (z, 0) < 0 := by
   have := (abs_lt.1 hz.2.1).2
@@ -436,7 +442,7 @@ lemma strictConvexOn_exitEqn (h : ExitTimeHyp α Uq r₀ t₁ κ) (hΛ : 0 ≤ �
   · obtain ⟨hreg, -⟩ := scaled_mem h hΛ hs hz.2 (T := 0) (by simp; positivity)
     have hα := h.lower _ hreg 0 (by simp; exact h.t₁_pos.le)
     simp only [exitEqn, zero_mul, add_zero, smul_eq_mul]
-    simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_mul] at hα ⊢
+    simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow] at hα ⊢
     have hb' : b = 1 - a := by linarith
     subst hb'
     have hxy' : 0 < (x - y) ^ 2 := by positivity [sub_ne_zero.2 hxy]
@@ -506,7 +512,7 @@ lemma rootE_spec (h : ExitTimeHyp α Uq r₀ t₁ κ) (hΛ : 0 ≤ Λ₀) {z : �
     root_unique_of_convex hconv h0 hT' (Ioo_subset_Ioc_self hT₀) e e₀
   have hset : {T | T ∈ Ioc 0 (Tm κ) ∧ exitEqn α (z, T) = 0} = {T₀} := by
     ext T
-    simp only [mem_setOf_eq, mem_singleton_iff]
+    simp only [mem_singleton_iff]
     exact ⟨fun ⟨h1, h2⟩ => huniq T h1 h2, fun e => e ▸ ⟨Ioo_subset_Ioc_self hT₀, e₀⟩⟩
   have hroot : rootE α κ z = T₀ := by rw [rootE, hset, csInf_singleton]
   rw [hroot]
@@ -612,6 +618,7 @@ theorem exitTime_scale (h : ExitTimeHyp α Uq r₀ t₁ κ) (hΛ : 0 ≤ Λ₀) 
 def SUVRegion (Kq : Set Q) (Λ₀ δ : ℝ) (p : Coord Q) : Prop :=
   |p.1| ≤ δ / 2 ∧ p.2.1 ∈ Kq ∧ |p.2.2| ≤ Λ₀ * δ
 
+omit [NormedAddCommGroup Q] [NormedSpace ℝ Q] in
 lemma suvRegion_eq_scale {Kq : Set Q} {Λ₀ δ : ℝ} (hδ : 0 < δ) {p : Coord Q}
     (hp : SUVRegion Kq Λ₀ δ p) :
     ∃ P ∈ boxClosed Kq Λ₀, scale (Real.sqrt δ ^ 2) P = p := by
@@ -631,6 +638,7 @@ lemma suvRegion_eq_scale {Kq : Set Q} {Λ₀ δ : ℝ} (hδ : 0 < δ) {p : Coord
     simp only [scale]
     rw [div_mul_cancel₀ _ hδ.ne', div_mul_cancel₀ _ hδ.ne']
 
+omit [NormedAddCommGroup Q] [NormedSpace ℝ Q] in
 /-- Transfer of a rescaled bound to SUV's region: `‖·‖ ≤ C sᵐ` on `scale(s²) K` for `s ∈ (0, s₁]`
 becomes `‖·‖ ≤ C (√δ)ᵐ` on `SUVRegion` for `δ ∈ (0, s₁²]`. -/
 lemma bound_on_suvRegion {Kq : Set Q} {Λ₀ s₁ C : ℝ} (hs₁ : 0 ≤ s₁) (m : ℕ)
@@ -660,6 +668,7 @@ lemma contDiffOn_rescaled_weight (h : ExitTimeHyp α Uq r₀ t₁ κ) (hΛ : 0 �
   exact hW.comp_contDiffOn (hsc.contDiffOn.prodMk
     (contDiff_fst.contDiffOn.mul (contDiffOn_rootE h hΛ)))
 
+omit [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace Q] in
 lemma rescaled_weight_eq (h : ExitTimeHyp α Uq r₀ t₁ κ) (hΛ : 0 ≤ Λ₀) (W : Coord Q → ℝ → F)
     {s : ℝ} (hs : s ∈ Ioc 0 (sMax r₀ t₁ κ Λ₀ / 2)) :
     ∀ P, (s, P) ∈ exitDom Uq r₀ t₁ κ Λ₀ →
@@ -669,6 +678,7 @@ lemma rescaled_weight_eq (h : ExitTimeHyp α Uq r₀ t₁ κ) (hΛ : 0 ≤ Λ₀
   have := sMax_pos h hΛ
   rw [(exitTime_scale h hΛ ⟨hs.1, by linarith [hs.2]⟩ hP.2).1]
 
+omit [CompleteSpace Q] in
 lemma sub_box_exitDom (h : ExitTimeHyp α Uq r₀ t₁ κ) (hΛ : 0 ≤ Λ₀) {Kq : Set Q}
     (hKU : Kq ⊆ Uq) :
     Icc 0 (sMax r₀ t₁ κ Λ₀ / 2) ×ˢ boxClosed Kq Λ₀ ⊆ exitDom Uq r₀ t₁ κ Λ₀ := by
