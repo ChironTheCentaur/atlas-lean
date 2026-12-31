@@ -11,8 +11,9 @@ public import MathlibExt.Analysis.Scattering.CurvedHerglotzOneFormXRayRigidity3D
 # Curved-Metric 3D Herglotz Symmetric 2-Tensor Geodesic X-Ray Rigidity
 
 Proves coordinate-free **arbitrary-amplitude (non-near-flat) 3D curved-metric symmetric 2-tensor
-geodesic X-ray rigidity** (s-injectivity of the linearized boundary distance operator `I₂`) on any
-`C²` simple Herglotz radial ball `(B_R, g₀ = n(‖x‖)² |dx|²)`:
+geodesic X-ray rigidity** (s-injectivity of the linearized boundary distance operator `I₂`, with
+a potential that is `C¹` away from the origin and continuous at it) on any `C²` simple Herglotz
+radial ball `(B_R, g₀ = n(‖x‖)² |dx|²)`:
 
 If a `C²` symmetric bilinear 2-tensor field `h` on `Metric.closedBall 0 R` has vanishing geodesic
 X-ray integral `I₂ h(c) = ∫₀¹ h(c.γ t)(c.γ' t, c.γ' t) / (n(‖c.γ t‖) ‖c.γ' t‖) dt = 0` along every
@@ -5707,9 +5708,11 @@ private lemma sym2Tensor_rem_tan_eq_zero {n ρ' : ℝ → ℝ} {R : ℝ}
         (h x - conformalLieDerivCLM n (fun r => (r * ρ' r - rho n r) / r ^ 2) v Dv x) w u)
     (hrem_rad : ∀ x ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) R \ {0},
       ∀ w, (h x - conformalLieDerivCLM n (fun r => (r * ρ' r - rho n r) / r ^ 2) v Dv x) x w = 0)
-    (hxray : ∀ (x y : EuclideanSpace ℝ (Fin 3)) (c : AdmissibleRadialCurve R x y),
-      radialLen n c.γ c.γ' = radialBdryDist n R x y →
-      sym2TensorXRayIntegral n h c.γ c.γ' = 0)
+    (hxray : ∀ x ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
+      ∀ y ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
+      ∀ c : AdmissibleRadialCurve R x y,
+        radialLen n c.γ c.γ' = radialBdryDist n R x y →
+        sym2TensorXRayIntegral n h c.γ c.γ' = 0)
     {x : EuclideanSpace ℝ (Fin 3)}
     (hx : x ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin 3)) R \ {0})
     (w : EuclideanSpace ℝ (Fin 3)) (hxw : inner ℝ x w = 0) :
@@ -5785,7 +5788,18 @@ private lemma sym2Tensor_rem_tan_eq_zero {n ρ' : ℝ → ℝ} {R : ℝ}
         have hann_open_sub : Metric.ball (0 : E3) R \ Metric.closedBall 0 r₀ ⊆
             Metric.ball (0 : E3) R \ {0} := fun y hy =>
           ⟨hy.1, fun h0 => hy.2 (by rw [h0]; exact Metric.mem_closedBall_self hr₀_pos.le)⟩
-        have hI_h : sym2TensorXRayIntegral n h c.γ c.γ' = 0 := hxray _ _ c hmin
+        have hsph : ∀ a : ℝ, R • (Real.cos a • u₁ + Real.sin a • u₂) ∈
+            Metric.sphere (0 : E3) R := fun a => by
+          have hsq : ‖Real.cos a • u₁ + Real.sin a • u₂‖ ^ 2 = 1 := by
+            rw [norm_add_sq_real, norm_smul, norm_smul, inner_smul_left, inner_smul_right,
+              hu₁, hu₂, hu₁₂, Real.norm_eq_abs, Real.norm_eq_abs]
+            simp only [conj_trivial, mul_one, mul_zero, add_zero, sq_abs]
+            linarith [Real.sin_sq_add_cos_sq a]
+          have h1 : ‖Real.cos a • u₁ + Real.sin a • u₂‖ = 1 :=
+            (pow_left_inj₀ (norm_nonneg _) zero_le_one two_ne_zero).1 (by simpa using hsq)
+          rw [Metric.mem_sphere, dist_zero_right, norm_smul, Real.norm_of_nonneg hR.le, h1,
+            mul_one]
+        have hI_h : sym2TensorXRayIntegral n h c.γ c.γ' = 0 := hxray _ (hsph _) _ (hsph _) c hmin
         have hI_L : sym2TensorXRayIntegral n (conformalLieDerivCLM n n' v Dv) c.γ c.γ' = 0 :=
           hgauge_c r₀ hr₀_pos hr₀_lt v Dv (hv_c.mono hann_sub) (hDv_c.mono hann_sub)
             (fun y hy => hv_d y (hann_open_sub hy)) hv_bdry
@@ -5840,7 +5854,8 @@ private lemma sym2Tensor_rem_tan_eq_zero {n ρ' : ℝ → ℝ} {R : ℝ}
     simp only [map_smul, smul_apply, smul_eq_mul, h0, mul_zero]
 
 /-- **Arbitrary-amplitude 3D curved-metric symmetric 2-tensor geodesic X-ray rigidity
-(linearized boundary rigidity / s-injectivity of `I₂`):**
+(linearized boundary rigidity / s-injectivity of `I₂`, with a potential that is `C¹` away from
+the origin and continuous at it):**
 for any `C²` simple Herglotz radial refractive index `n` on `B_R ⊂ ℝ³` (`g₀ = n(‖x‖)² |dx|²`,
 arbitrary amplitude — NOT restricted to near-flat metrics!) and any `C²` symmetric 2-tensor
 field `h` on `Metric.closedBall 0 R`, if the geodesic X-ray integral `I₂ h(c) = 0` along every
@@ -5859,9 +5874,11 @@ theorem curved_herglotz_sym2Tensor_xray_rigidity_3D {n : ℝ → ℝ} {R : ℝ}
       EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3) →
       EuclideanSpace ℝ (Fin 3) →L[ℝ] ℝ}
     (hR : 0 < R) (hH : IsC2SimpleHerglotzRadial n R) (hh : IsC2Sym2TensorOnBall h Dh D2h R)
-    (hxray : ∀ (x y : EuclideanSpace ℝ (Fin 3)) (c : AdmissibleRadialCurve R x y),
-      radialLen n c.γ c.γ' = radialBdryDist n R x y →
-      sym2TensorXRayIntegral n h c.γ c.γ' = 0) :
+    (hxray : ∀ x ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
+      ∀ y ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
+      ∀ c : AdmissibleRadialCurve R x y,
+        radialLen n c.γ c.γ' = radialBdryDist n R x y →
+        sym2TensorXRayIntegral n h c.γ c.γ' = 0) :
     ∃ (n' : ℝ → ℝ)
       (v : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3))
       (Dv : EuclideanSpace ℝ (Fin 3) →
@@ -5938,9 +5955,11 @@ theorem quadIndex_sym2Tensor_xray_rigidity_3D_example {R : ℝ}
       EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3) →
       EuclideanSpace ℝ (Fin 3) →L[ℝ] ℝ}
     (hR : 0 < R) (hh : IsC2Sym2TensorOnBall h Dh D2h R)
-    (hxray : ∀ (x y : EuclideanSpace ℝ (Fin 3)) (c : AdmissibleRadialCurve R x y),
-      radialLen (quadIndex 1 10) c.γ c.γ' = radialBdryDist (quadIndex 1 10) R x y →
-      sym2TensorXRayIntegral (quadIndex 1 10) h c.γ c.γ' = 0) :
+    (hxray : ∀ x ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
+      ∀ y ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) R,
+      ∀ c : AdmissibleRadialCurve R x y,
+        radialLen (quadIndex 1 10) c.γ c.γ' = radialBdryDist (quadIndex 1 10) R x y →
+        sym2TensorXRayIntegral (quadIndex 1 10) h c.γ c.γ' = 0) :
     ∃ (n' : ℝ → ℝ)
       (v : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3))
       (Dv : EuclideanSpace ℝ (Fin 3) →
