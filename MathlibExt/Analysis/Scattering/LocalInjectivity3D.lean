@@ -452,6 +452,42 @@ def ClosedRangePot (K : ChartClass) : Prop :=
         atTop (𝓝 0) ∧
       eLpNorm v 2 (c.ch.measureF K.r) ≤ ENNReal.ofReal CQ * ENNReal.ofReal ‖u‖
 
+/-! ## The slab cutoff and the Combes–Thomas hypothesis (step 4, slab piece)
+
+The slab cutoff is `ψ_x = ψ₀((x - η - t)/w)` with `t = λ_t η`, `w = λ_w η` (SETTLE_M1_M2, option
+(d)): `ψ_x = 1` on `{x ≤ η + t} ⊇ M`, and `∇ψ_x` lives in the slab `{η + t ≤ x ≤ η + t + w}` of
+#1692's outer collar. `CTInstanceDsF` is the slab bound that 5a (Combes–Thomas for `dsF`, thread
+"Instantiate Combes–Thomas for dsF") and 5b give together: for a graph-norm limit `v₂` of test
+fields whose `p = lim dsF (w n)` is weakly solenoidal off `M`, the slab mass of `(v₂, p)` is bounded
+by the `ψ_x`-weighted mass of `p` off `M`, with `C` uniform in `η ≤ η₁`. It is a named
+hypothesis until that thread lands. -/
+
+/-- A slab profile: smooth, `1` on `(-∞, 0]`, `0` on `[1, ∞)`, values in `[0, 1]`. -/
+def SlabProfile (ψ₀ : ℝ → ℝ) : Prop :=
+  ContDiff ℝ ∞ ψ₀ ∧ (∀ s ≤ 0, ψ₀ s = 1) ∧ (∀ s, 1 ≤ s → ψ₀ s = 0) ∧ ∀ s, ψ₀ s ∈ Icc (0 : ℝ) 1
+
+/-- The slab cutoff `ψ_x z = ψ₀((x z - η - λ_t η)/(λ_w η))`. -/
+def ChartAt.psiX {K : ChartClass} (c : ChartAt K) (ψ₀ : ℝ → ℝ) (z : E3) : ℝ :=
+  ψ₀ ((c.ch.x z - c.η - K.lt * c.η) / (K.lw * c.η))
+
+/-- The slab `{η + t ≤ x ≤ η + t + w}` in the region. -/
+def ChartAt.slab {K : ChartClass} (c : ChartAt K) : Set E3 :=
+  c.ch.region ∩ {z | c.η + K.lt * c.η ≤ c.ch.x z ∧ c.ch.x z ≤ c.η + K.lt * c.η + K.lw * c.η}
+
+/-- **CTInstanceDsF K** (5a + 5b on the slab; thread "Instantiate Combes–Thomas for dsF"). -/
+def CTInstanceDsF (K : ChartClass) : Prop :=
+  ∃ η₁ > 0, ∃ F₀, ∀ F ≥ F₀, ∀ ψ₀, SlabProfile ψ₀ → ∃ C : ℝ, 0 ≤ C ∧
+    ∀ c : ChartAt K, c.η ≤ η₁ →
+    ∀ (w : ℕ → E3 → Vec3C) (v₂ : E3 → Vec3C) (p : E3 → Sym6),
+      (∀ n, c.ch.IsTestField (w n)) →
+      Tendsto (fun n => eLpNorm (w n - v₂) 2 (c.ch.measureF K.r)) atTop (𝓝 0) →
+      Tendsto (fun n => eLpNorm (c.ch.dsF F (w n) - p) 2 (c.ch.measureF K.r)) atTop (𝓝 0) →
+      (∀ φ, c.ch.IsTestField φ → Disjoint (tsupport φ) c.M →
+        ∫ z, ⟪p z, c.ch.dsF F φ z⟫_ℂ ∂c.ch.measureF K.r = 0) →
+      ∫⁻ z in c.slab, (‖v₂ z‖ₑ ^ 2 + ‖p z‖ₑ ^ 2) ∂c.ch.measureF K.r ≤
+        ENNReal.ofReal C *
+          ∫⁻ z in c.ch.region \ c.M, ‖((c.psiX ψ₀ z : ℝ) : ℂ) • p z‖ₑ ^ 2 ∂c.ch.measureF K.r
+
 /-- **StarSolBound K Bx Nt** (4f): `(★sol′)` for the true `N` on `{x < δ₀} ∩ Ω₂`, uniformly on
 the class: `C` and `δ₀` depend on the class and `F` only. -/
 def StarSolBound (K : ChartClass) (Bx : BoxSystem K) (Nt : NormalOps K) : Prop :=
@@ -514,6 +550,23 @@ theorem sub_solProj_mem (ch : ScatChart) (F r : ℝ) (u : ch.L2F r) :
     Submodule.isClosed_topologicalClosure _
   rw [Submodule.orthogonal_orthogonal_eq_closure, hc.submodule_topologicalClosure_eq] at h
   exact h
+
+/-- **Step 1, N-form.** If `N u = 0`, then `N` kills the solenoidal part too (B2 on `u - f_s`).
+This is the form the headline takes: its data is `N u = 0` for the `L²` class `u`, so it applies to
+residuals that are only classes (layer stripping, #1718). -/
+theorem step1_sol_killed_N {K : ChartClass} {Nt : NormalOps K} (hCoV : NormalKernelCoV K Nt)
+    (c : ChartAt K) (hc : c.η ≤ hCoV.choose) (F : ℝ) (fam : CurveFamily c.ch)
+    (hfam : TrueFam K fam) (u : c.ch.L2F K.r) (hN : Nt c F fam u = 0) :
+    Nt c F fam (c.ch.solProj F K.r u) = 0 := by
+  obtain ⟨hη₁, h⟩ := hCoV.choose_spec
+  have hp : Nt c F fam (u - c.ch.solProj F K.r u) = 0 := by
+    have hg := hfam.1
+    have hesc := hfam.2.1
+    refine clmKillsPotSpace (Nt c F fam) (fun v hv f' hf' => ?_) (sub_solProj_mem c.ch F K.r u)
+    exact h c hc F fam hfam f' _ hf' fun z lam θ =>
+      fam.BF_dsF_eq_zero hg F hv (hesc _ hv.2.1 hv.2.2 z lam θ)
+  rw [map_sub, hN, zero_sub, neg_eq_zero] at hp
+  exact hp
 
 /-- **Step 1.** If the ray integral of the original field `f` vanishes on the family, then
 `N u = 0` for `u = [e^{-F/x} f]`, and `N f_s = 0` for its solenoidal part `f_s = solProj u`
@@ -594,13 +647,13 @@ on the true family of the chart (geodesic, escaping compacts, launched with fram
 `(λ, cos θ, sin θ)` and the class's cutoff: `TrueFam`), then
 `f = d^s(e^{F/x} v₂)` on `M`, with `v₂` a graph-norm limit of test fields (`v₂ ∈ Dom`) and
 `v₂ = 0` a.e. on the collar. In conjugated form: `dsF F (w n) → e^{-F/x} f` on `M`. -/
-def LocalInjectivity (K : ChartClass) : Prop :=
+def LocalInjectivity (K : ChartClass) (Nt : NormalOps K) : Prop :=
   ∃ η₀ F₀ : ℝ, 0 < η₀ ∧ ∀ c : ChartAt K, c.η ≤ η₀ → ∀ F, F₀ ≤ F →
     ∀ fam : CurveFamily c.ch, TrueFam K fam →
     ∀ f : E3 → Sym6, AEStronglyMeasurable f volume →
       (∀ z, z ∉ c.M ∩ c.ch.region → f z = 0) →
-      MemLp (conjDown c.ch F f) 2 (c.ch.measureF K.r) →
-      (∀ z lam θ, rayI fam f z lam θ = 0) →
+      ∀ hmem : MemLp (conjDown c.ch F f) 2 (c.ch.measureF K.r),
+      Nt c F fam (hmem.toLp _) = 0 →
       ∃ (w : ℕ → E3 → Vec3C) (v₂ : E3 → Vec3C) (p : E3 → Sym6),
         (∀ n, c.ch.IsTestField (w n)) ∧
         Tendsto (fun n => eLpNorm (w n - v₂) 2 (c.ch.measureF K.r)) atTop (𝓝 0) ∧
