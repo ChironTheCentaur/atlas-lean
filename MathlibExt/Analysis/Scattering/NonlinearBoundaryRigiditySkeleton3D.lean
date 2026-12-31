@@ -124,6 +124,15 @@ def Admissible (g₁ : Form3D) (Dg₁ : DForm3D) (r₀ R : ℝ) (Bounds : Form3D
   {G | ContDiff ℝ ∞ G ∧ IsSymmForm G ∧ Bounds G ∧ (∀ z : 𝔼, R ≤ ‖z‖ → G z = g₁ z) ∧
     ∃ DG : DForm3D, IsDerivField G DG ∧ SameBallLensData g₁ G Dg₁ DG r₀ R}
 
+/-- **`S_R` is strictly convex for `g`** (Stefanov–Uhlmann–Vasy assume it "with respect to each
+of the two metrics"; here it is a hypothesis on `g₂`). At every `z ∈ S_R` and unit tangent `v`,
+every geodesic acceleration `a` (`g z a w + K_g(z, v) w = 0` for all `w`, the geodesic equation of
+`IsUnitShellGeodesic3D`) gives `½ d²/dt² ‖η‖² = ‖v‖² + ⟪z, a⟫ > 0`: tangent geodesics leave the
+ball to second order. The Euclidean metric satisfies it (test control `euclid_convex`). -/
+def BoundaryStrictlyConvex (g : Form3D) (Dg : DForm3D) (R : ℝ) : Prop :=
+  ∀ z v a : 𝔼, ‖z‖ = R → inner ℝ z v = 0 → g z v v = 1 →
+    (∀ w, g z a w + koszulForm Dg z v w = 0) → 0 < ‖v‖ ^ 2 + inner ℝ z a
+
 /-- The pieces of the end theorem that are not yet in the library, for a fixed known metric `g₁`
 on the shell `r₀ ≤ ‖z‖ ≤ R`. -/
 structure NonlinearRigidityInputs (g₁ : Form3D) (Dg₁ : DForm3D) (r₀ R : ℝ) where
@@ -132,9 +141,6 @@ structure NonlinearRigidityInputs (g₁ : Form3D) (Dg₁ : DForm3D) (r₀ R : �
   `invariance`, and must imply what `gauge` needs: `G` symmetric and coercive on an open set
   containing a closed annulus around each `S_r`. OWNER: weighted_injectivity's thread. -/
   Bounds : Form3D → Prop
-  /-- `S_R` is strictly convex for the metric. Stefanov–Uhlmann–Vasy assume it "with respect to
-  each of the two metrics"; here it is a HYPOTHESIS on `g₂` of the end theorem, not derived. -/
-  BdryConvex : Form3D → Prop
   /-- The inward `g₁`-normal field from `S_r` (BR-NL-2's `N1`). -/
   N₁ : ℝ → 𝔼 → 𝔼
   /-- BR-NL-1's chord identity (`nonlinear_chord_identity`) for `G` on every unit `g₁`-chord of
@@ -157,8 +163,8 @@ structure NonlinearRigidityInputs (g₁ : Form3D) (Dg₁ : DForm3D) (r₀ R : �
   (smooth by equal `∞`-jets), admissible: its geodesics are `ψ₀⁻¹` of `g₂`'s, so tangential data
   become full Euclidean velocities (`SameBallLensData`).
   MISSING (A1 + its lens part). -/
-  boundary_gauge : ∀ g₂ : Form3D, ∀ Dg₂ : DForm3D, ContDiff ℝ ∞ g₂ → BdryConvex g₂ →
-    IsDerivField g₂ Dg₂ → SameLensRelation g₁ g₂ Dg₁ Dg₂ r₀ R →
+  boundary_gauge : ∀ g₂ : Form3D, ∀ Dg₂ : DForm3D, ContDiff ℝ ∞ g₂ →
+    BoundaryStrictlyConvex g₂ Dg₂ R → IsDerivField g₂ Dg₂ → SameLensRelation g₁ g₂ Dg₁ Dg₂ r₀ R →
     ∃ ψ₀ : SphereGauge 𝔼 ∞ R, ∃ G₀ : Form3D,
       (∀ z : 𝔼, ‖z‖ ≤ R → G₀ z = pull ψ₀.toFun g₂ z) ∧ G₀ ∈ Admissible g₁ Dg₁ r₀ R Bounds
   /-- (B) GAUGE, BR-NL-2 version A, smooth. `G = g₁` on ALL of `‖z‖ ≥ r` (not only on `S_r`),
@@ -200,7 +206,7 @@ ball and need not have derivative `id` on `S_R` (with that requirement the state
 every `g₁`: REVIEW_1722.md, controls in the test file). Nothing is assumed in the core. -/
 theorem nonlinear_outer_shell_rigidity_of_inputs {g₁ g₂ : Form3D} {Dg₁ : DForm3D} {r₀ R : ℝ}
     (I : NonlinearRigidityInputs g₁ Dg₁ r₀ R) (hr₀ : 0 ≤ r₀) (hrR : r₀ ≤ R)
-    {Dg₂ : DForm3D} (hg₂ : ContDiff ℝ ∞ g₂) (hconv : I.BdryConvex g₂)
+    {Dg₂ : DForm3D} (hg₂ : ContDiff ℝ ∞ g₂) (hconv : BoundaryStrictlyConvex g₂ Dg₂ R)
     (hDg₂ : IsDerivField g₂ Dg₂) (hlens : SameLensRelation g₁ g₂ Dg₁ Dg₂ r₀ R) :
     ∃ Ψ : SphereGauge 𝔼 ∞ R, ∀ z ∈ outerShell3D r₀ R, ∀ u w : 𝔼,
       g₂ (Ψ.toFun z) (fderiv ℝ Ψ.toFun z u) (fderiv ℝ Ψ.toFun z w) = g₁ z u w := by
