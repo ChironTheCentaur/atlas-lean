@@ -10,7 +10,7 @@ public import MathlibExt.Analysis.Scattering.ThinCapDefs3D
 /-!
 # The X-ray transform with matrix weights on a curved shell: definitions and statements (`BR-13n`)
 
-For `N ≥ 1`, a weight `W(x, v) : ℝᴺ →L ℝᴺ`, invertible and `C³` near the shell, and
+For `N ≥ 1`, a weight `W(x, v) : ℝᴺ →L ℝᴺ`, invertible and `C²` near the shell, and
 `f : ℝ³ → ℝᴺ`, the weighted transform along a unit-speed chord `γ` of the shell
 `r₀ ≤ ‖x‖ ≤ R`, with both ends on `S_R`, is `∫_a^b W(γ t, γ' t) f(γ t) dt`.
 The target is its injectivity (`WA7Statement`) for a `C³` metric with the collar bounds and the
@@ -23,8 +23,10 @@ Corollaries:
 The route copies the scalar thin-cap route of #1624 (`A1`–`A7`). The one new idea is to
 normalise at the launch. On the chord launched at `z` with velocity `v`, the data are multiplied by
 `W(z, v)⁻¹` (`wChordIntegral`). On a thin cap the weighted cap form is then the two-sheet kernel
-form, with the matrix amplitude `J · W(z, v_{zy})⁻¹ W(y, v'_{zy})`. This is a function of the pair
-`(z, y)` and is `I` on the diagonal. So `A4` applies entry by entry, with `a = δᵢⱼ`, although the
+form, with the matrix amplitude `J · (A₊ + A₋)/2`, where `A₊ = W(z, v_{zy})⁻¹ W(y, v'_{zy})` is the
+forward sheet and `A₋ = W(z, -v_{zy})⁻¹ W(y, -v'_{zy})` the backward one (the chord reaches `y`
+with `-v'`). This is a function of the pair `(z, y)` and is `I` on the diagonal. So `A4` applies
+entry by entry, with `a = δᵢⱼ`, although the
 weight depends on the direction. This is how `V4` treats the `6 × 6` weight of the vector line.
 
 * `WA3Statement`: the weighted cap form is the kernel form, with entrywise amplitudes with `A4`'s
@@ -34,6 +36,11 @@ weight depends on the direction. This is how `V4` treats the `6 × 6` weight of 
 * `WA7Statement`: injectivity on the shell.
 * `AttA7Statement`: the attenuated transform, and `attA7_zero`, which recovers #1624's `A7` at
   `a = 0`.
+
+## Scope
+
+PSUZ take `C^∞` weights. Here the weight is `C²` near the shell, and the metric `C³`, as in #1624.
+That is this route's choice and not theirs.
 
 ## References
 
@@ -45,6 +52,14 @@ Paternain–Salo–Uhlmann–Zhou, by the Uhlmann–Vasy method.
   Amer. J. Math. 141 (2019), 1707–1750.
 * G. Uhlmann, A. Vasy, *The inverse problem for the local geodesic ray transform*,
   Invent. Math. 205 (2016), 83–120.
+
+Earlier results for the attenuated transform are in two dimensions: Arbuzov–Bukhgeim–Kazantsev
+(1998) in the plane, and Salo–Uhlmann (2011) on simple surfaces.
+
+* E. V. Arbuzov, A. L. Bukhgeim, S. G. Kazantsev, *Two-dimensional tomography problems and the
+  theory of A-analytic functions*, Siberian Adv. Math. 8 (1998), 1–20.
+* M. Salo, G. Uhlmann, *The attenuated ray transform on simple surfaces*, J. Differential Geom. 88
+  (2011), 161–187.
 -/
 
 @[expose] public section
@@ -76,19 +91,19 @@ abbrev Vec (N : ℕ) : Type := EuclideanSpace ℝ (Fin N)
 abbrev MWeight (N : ℕ) : Type := E3 → E3 → Vec N →L[ℝ] Vec N
 
 /-- `W` is a weight of the shell: on an open set containing every `(x, v)` with `x` in the closed
-shell and `v ≠ 0`, it is `C³` and invertible. -/
+shell and `v ≠ 0`, it is `C²` and invertible. -/
 structure IsShellWeight {N : ℕ} (W : MWeight N) (r₀ R : ℝ) : Prop where
   exists_open : ∃ U : Set (E3 × E3), IsOpen U ∧
     (∀ x ∈ outerShell3D r₀ R, ∀ v : E3, v ≠ 0 → (x, v) ∈ U) ∧
-    ContDiffOn ℝ 3 (fun q : E3 × E3 => W q.1 q.2) U ∧ ∀ q ∈ U, IsUnit (W q.1 q.2)
+    ContDiffOn ℝ 2 (fun q : E3 × E3 => W q.1 q.2) U ∧ ∀ q ∈ U, IsUnit (W q.1 q.2)
 
 /-- `W` is a weight near the ball `B̄(x₁, ρ)`: on an open set containing every `(x, v)` with
-`x ∈ B̄(x₁, ρ)` and `v ≠ 0`, it is `C³` and invertible. This is what the cap pieces ask, in the
+`x ∈ B̄(x₁, ρ)` and `v ≠ 0`, it is `C²` and invertible. This is what the cap pieces ask, in the
 chart, where the weight is pulled back from the shell's and known only near the cap. -/
 structure IsBallWeight {N : ℕ} (W : MWeight N) (x₁ : E3) (ρ : ℝ) : Prop where
   exists_open : ∃ U : Set (E3 × E3), IsOpen U ∧
     (∀ x ∈ closedBall x₁ ρ, ∀ v : E3, v ≠ 0 → (x, v) ∈ U) ∧
-    ContDiffOn ℝ 3 (fun q : E3 × E3 => W q.1 q.2) U ∧ ∀ q ∈ U, IsUnit (W q.1 q.2)
+    ContDiffOn ℝ 2 (fun q : E3 × E3 => W q.1 q.2) U ∧ ∀ q ∈ U, IsUnit (W q.1 q.2)
 
 /-! ## The weighted transform -/
 
@@ -152,7 +167,9 @@ def WLensCapCoercivity {N : ℕ} (g : Form3D) (Dg : E3 → E3 → E3 → E3 →L
 
 /-- `WA3`: `A3` for the weighted cap form. On small caps the weighted form is the two-sheet kernel
 form, with one inverse exponential map and, for each entry `(i, j)`, an amplitude `J i j` with the
-bounds of `A4` and diagonal value `δᵢⱼ`. -/
+bounds of `A4` and diagonal value `δᵢⱼ`. The kernel `sheetKer` is linear in the amplitude, so the
+two sheets, whose weight ratios differ, enter through their mean (`wRatio`): `J i j` is
+`expJac⁻¹ · entry (wRatio …) i j`. -/
 def WA3Statement : Prop :=
   ∀ (N : ℕ) (g : Form3D) (ρ : ℝ) (x₁ : E3) (c₀ C M K : ℝ) (W : MWeight N)
     (ρW : ℝ), GoodMetric g ρ x₁ c₀ C M K → 0 < ρW → IsBallWeight W x₁ ρW →
@@ -165,13 +182,20 @@ def WA3Statement : Prop :=
             ∑ i, ∑ j, ∫ z, rexp (2 * capDepth x₁ d ρ η z / h) * F z i *
               ∫ y, 2 * sheetKer χ x₁ d h z (ψ (z, y)) (J i j (z, y)) * F y j
 
-/-- The launch-normalised weight between `z` and `y` on the chart chord of `A2`'s family: the
-unit launch velocity at `z` is `ψ(z, y)/|ψ(z, y)|_g` and the arrival velocity at `y` is
-`∂ₜφ(z, ψ(z, y))(1)/|ψ(z, y)|_g`; the ratio is `W(z, ·)⁻¹ W(y, ·)`. -/
-def wRatio {N : ℕ} (g : Form3D) (φ : E3 × E3 → ℝ → E3 × E3) (ψ : E3 × E3 → E3) (W : MWeight N)
-    (p : E3 × E3) : Vec N →L[ℝ] Vec N :=
+/-- The launch-normalised weight between `z` and `y` on the chart chord of `A2`'s family, averaged
+over the two sheets. The unit launch velocity at `z` is `u = ψ(z, y)/|ψ(z, y)|_g` and the arrival
+velocity at `y` is `u' = ∂ₜφ(z, ψ(z, y))(1)/|ψ(z, y)|_g`. The forward sheet's ratio is
+`W(z, u)⁻¹ W(y, u')`, the backward sheet's (launch `-u`, the chord reaching `y` with `-u'`) is
+`W(z, -u)⁻¹ W(y, -u')`, and this is their mean. On the diagonal `ψ(z, z) = 0` and both velocities
+vanish, so the value there is set to `I`, the limit (`AmpBounds` asks smoothness only off the
+diagonal). -/
+noncomputable def wRatio {N : ℕ} (g : Form3D) (φ : E3 × E3 → ℝ → E3 × E3) (ψ : E3 × E3 → E3)
+    (W : MWeight N) (p : E3 × E3) : Vec N →L[ℝ] Vec N :=
   let n := (√(g p.1 (ψ p) (ψ p)))⁻¹
-  (W p.1 (n • ψ p)).inverse ∘L W p.2 (n • (φ (p.1, ψ p) 1).2)
+  haveI := Classical.propDecidable (p.1 = p.2)
+  if p.1 = p.2 then ContinuousLinearMap.id ℝ (Vec N) else
+    (1 / 2 : ℝ) • ((W p.1 (n • ψ p)).inverse ∘L W p.2 (n • (φ (p.1, ψ p) 1).2) +
+      (W p.1 (-(n • ψ p))).inverse ∘L W p.2 (-(n • (φ (p.1, ψ p) 1).2)))
 
 /-- The entry `(i, j)` of a linear map of `ℝᴺ`. -/
 def entry {N : ℕ} (A : Vec N →L[ℝ] Vec N) (i j : Fin N) : ℝ :=
@@ -230,7 +254,9 @@ def AttA7Statement : Prop :=
 
 /-- `AttW`: an attenuation gives a weight of the shell (`N = 1`) that is, on every chord, a
 nonzero constant times `exp(-∫_t^b a)`. (For instance `exp(-∫_0^{τ(x,v)} a)`, with `τ` the exit
-time through a larger sphere `S_{R'}`, which every chord from the shell crosses transversally.) -/
+time through a larger sphere `S_{R'}`, which the chords of the shell cross transversally; inward or
+trapped states, where `τ` may not exist, are handled by a cutoff in the exponent that is `1` near
+the compact set of shell-chord states.) -/
 def AttWStatement : Prop :=
   ∀ (G : Form3D) (r₀ R c₀ C M : ℝ) (att : E3 → ℝ), SmoothMetric G → 0 < r₀ → r₀ < R → 0 < c₀ →
     0 < C → 0 ≤ M → CollarMetricBounds G (metricDeriv G) r₀ R c₀ C M →
