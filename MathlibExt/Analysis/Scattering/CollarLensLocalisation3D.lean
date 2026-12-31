@@ -446,4 +446,258 @@ theorem geodesicOn_no_interior_touch (hθ : GeodesicOn g Dg θ θ' θ'' a b)
 
 end Transversal
 
+/-! ### The named ODE inputs -/
+
+/-- **(U) Uniqueness.** Two unit geodesics on `[a, b]` in `S` with the same point and velocity at
+`a` agree on `[a, b]`, with their velocities (Picard–Lindelöf). -/
+def GeodesicUniqueIn (g : Form3D) (Dg : DForm3D) (S : Set 𝔼) : Prop :=
+  ∀ (θ₁ θ₁' θ₁'' θ₂ θ₂' θ₂'' : ℝ → 𝔼) (a b : ℝ), GeodesicOn g Dg θ₁ θ₁' θ₁'' a b →
+    GeodesicOn g Dg θ₂ θ₂' θ₂'' a b → (∀ t ∈ Icc a b, θ₁ t ∈ S ∧ θ₂ t ∈ S) →
+    θ₁ a = θ₂ a → θ₁' a = θ₂' a → ∀ t ∈ Icc a b, θ₁ t = θ₂ t ∧ θ₁' t = θ₂' t
+
+/-- **(E) Continuation in the shell.** From `p ∈ S_R` with a unit, strictly inward `v`, a unit
+geodesic runs in the shell `[ρ, R]` on `[s₀, b]`, `b ≤ s₀ + L`, and either lasts the whole time `L`
+or ends on `S_ρ` or on `S_R`. -/
+def GeodesicContinues (G : Form3D) (DG : DForm3D) (ρ R : ℝ) : Prop :=
+  ∀ (p v : 𝔼) (s₀ L : ℝ), ‖p‖ = R → G p v v = 1 → inner ℝ v p < 0 → 0 < L →
+    ∃ (θ θ' θ'' : ℝ → 𝔼) (b : ℝ), s₀ < b ∧ b ≤ s₀ + L ∧ GeodesicOn G DG θ θ' θ'' s₀ b ∧
+      θ s₀ = p ∧ θ' s₀ = v ∧ (∀ t ∈ Icc s₀ b, ρ ≤ ‖θ t‖ ∧ ‖θ t‖ ≤ R) ∧
+      (b = s₀ + L ∨ ‖θ b‖ = ρ ∨ ‖θ b‖ = R)
+
+/-- **(P) Push-forward by `Ψ` on the shell.** `Ψ ∘ θ` is a unit `g₂`-geodesic of the closed ball,
+with velocity `DΨ θ'`, for every unit `G`-geodesic `θ` of the shell `[ρ, R]`. -/
+def PushesGeodesics (Ψ : 𝔼 → 𝔼) (G : Form3D) (DG : DForm3D) (g₂ : Form3D) (Dg₂ : DForm3D)
+    (ρ R : ℝ) : Prop :=
+  ∀ (θ θ' θ'' : ℝ → 𝔼) (a b : ℝ), GeodesicOn G DG θ θ' θ'' a b →
+    (∀ t ∈ Icc a b, ρ ≤ ‖θ t‖ ∧ ‖θ t‖ ≤ R) →
+    ∃ ζ'' : ℝ → 𝔼, GeodesicOn g₂ Dg₂ (fun t => Ψ (θ t)) (fun t => fderiv ℝ Ψ (θ t) (θ' t)) ζ''
+      a b ∧ ∀ t ∈ Icc a b, ‖Ψ (θ t)‖ ≤ R
+
+section Assembly
+
+variable {g₁ g₂ G : Form3D} {Dg₁ Dg₂ DG : DForm3D}
+
+/-- `G = g₁` on `‖z‖ ≥ τ` forces `DG = Dg₁` there (one-sided at `S_τ`). -/
+theorem derivField_eq_of_out {τ : ℝ} (hτ : 0 < τ) (hG_out : ∀ z : 𝔼, τ ≤ ‖z‖ → G z = g₁ z)
+    (hGd : IsDerivField G DG) (hg₁d : IsDerivField g₁ Dg₁) {z : 𝔼} (hz : τ ≤ ‖z‖) :
+    DG z = Dg₁ z := by
+  funext a b
+  rcases hz.eq_or_lt with h | h
+  · exact fderiv_eq_of_eqOn_exterior hτ h.symm (hGd z a b) (hg₁d z a b)
+      fun y hy => by rw [hG_out y hy]
+  · have hev : (fun y => G y a b) =ᶠ[𝓝 z] fun y => g₁ y a b :=
+      Filter.eventually_of_mem ((isOpen_lt continuous_const continuous_norm).mem_nhds h)
+        fun y hy => by change G y a b = g₁ y a b; rw [hG_out y (le_of_lt hy)]
+    exact (hGd z a b).unique ((hg₁d z a b).congr_of_eventuallyEq hev)
+
+theorem sphereConvexAt_of_boundary {g : Form3D} {Dg : DForm3D} {R : ℝ}
+    (h : BoundaryStrictlyConvex g Dg R) {z : 𝔼} (hz : ‖z‖ = R) : SphereConvexAt g Dg z :=
+  fun v a hv hu ho => h z v a hz hv hu ho
+
+theorem sphereConvexAt_of_eq {p : 𝔼} (hc : SphereConvexAt g₁ Dg₁ p) (hG : G p = g₁ p)
+    (hD : DG p = Dg₁ p) : SphereConvexAt G DG p := fun v a hv hu ho => by
+  refine hc v a hv (by rwa [hG] at hu) fun w => ?_
+  have := ho w
+  simp only [koszulForm, hD, hG] at this ⊢
+  exact this
+
+theorem geodesicOn_transfer {τ : ℝ} (hτ : 0 < τ) (hG_out : ∀ z : 𝔼, τ ≤ ‖z‖ → G z = g₁ z)
+    (hGd : IsDerivField G DG) (hg₁d : IsDerivField g₁ Dg₁) {γ γ' γ'' : ℝ → 𝔼} {a b : ℝ}
+    (hγ : GeodesicOn g₁ Dg₁ γ γ' γ'' a b) (hout : ∀ t ∈ Icc a b, τ ≤ ‖γ t‖) :
+    GeodesicOn G DG γ γ' γ'' a b := by
+  refine ⟨hγ.hasDeriv_γ, hγ.hasDeriv_γ', fun t ht w => ?_, fun t ht => ?_⟩
+  · have := hγ.ode t ht w
+    simp only [koszulForm, derivField_eq_of_out hτ hG_out hGd hg₁d (hout t ht),
+      hG_out _ (hout t ht)] at this ⊢
+    exact this
+  · rw [hG_out _ (hout t ht)]; exact hγ.unit t ht
+
+/-- **L-B5: lens data in collar form.** -/
+theorem collar_lens_data {Ψ : 𝔼 → 𝔼} {ρ₁ τ c R κ B A c₀ c₂ : ℝ} (hτ : 0 < τ) (hρτ : ρ₁ < τ)
+    (hτR : τ < R) (hc0 : 0 ≤ c) (hc : 0 ≤ τ - c)
+    (hG_out : ∀ z : 𝔼, τ ≤ ‖z‖ → G z = g₁ z) (hGd : IsDerivField G DG)
+    (hg₁d : IsDerivField g₁ Dg₁) (hg₁s : IsSymmForm g₁) (hg₁c : CoerciveOnBall g₁ c₀ R)
+    (hg₂s : IsSymmForm g₂) (hg₂c : CoerciveOnBall g₂ c₂ R)
+    (hconv₁ : BoundaryStrictlyConvex g₁ Dg₁ R) (hconv₂ : BoundaryStrictlyConvex g₂ Dg₂ R)
+    (hM : CollarMargin G DG ρ₁ R κ B) (hU : CollarUpper g₁ Dg₁ (τ - c) R A)
+    (hκ : 0 < κ) (hB : 0 ≤ B) (hA : 0 < A)
+    (hdepth : B * Real.sqrt (dipSq A τ c) ≤ κ)
+    (hdepth' : dipSq A τ c < 2 * κ * (τ ^ 2 - ρ₁ ^ 2))
+    (hfix : ∀ z : 𝔼, ‖z‖ = R → Ψ z = z) (hΨd : ∀ z : 𝔼, ‖z‖ = R → DifferentiableAt ℝ Ψ z)
+    (hpull : ∀ z : 𝔼, ‖z‖ = R → pull Ψ g₂ z = G z) (hinj : InjOn Ψ (outerShell3D ρ₁ R))
+    (hlens : SameLensCovector g₁ g₂ Dg₁ Dg₂ (τ - c) R)
+    (hE : GeodesicContinues G DG ρ₁ R) (hUG : GeodesicUniqueIn G DG (outerShell3D ρ₁ R))
+    (hU₂ : GeodesicUniqueIn g₂ Dg₂ (Metric.closedBall 0 R))
+    (hP : PushesGeodesics Ψ G DG g₂ Dg₂ ρ₁ R) :
+    SameLensDataIn g₁ G Dg₁ DG (τ - c) ρ₁ R := by
+  intro γ γ' γ'' T hγ hs hf
+  obtain ⟨η, η', η'', hη, hs₂, hf₂, hcs, hcf⟩ := hlens γ γ' γ'' T hγ hs hf
+  have hT := hγ.hτ
+  have hR : 0 < R := by linarith
+  have hmS : -T ∈ Icc (-T) T := ⟨le_rfl, by linarith⟩
+  have hmE : T ∈ Icc (-T) T := ⟨by linarith, le_rfl⟩
+  have hγg : GeodesicOn g₁ Dg₁ γ γ' γ'' (-T) T :=
+    ⟨hγ.hasDeriv_γ, hγ.hasDeriv_γ', hγ.ode, hγ.unit⟩
+  have hηg : GeodesicOn g₂ Dg₂ η η' η'' (-T) T :=
+    ⟨hη.hasDeriv_γ, hη.hasDeriv_γ', hη.ode, hη.unit⟩
+  have hγball : ∀ t ∈ Icc (-T) T, ‖γ t‖ ≤ R := fun t ht => (hγ.in_shell t ht).2
+  have hηball : ∀ t ∈ Icc (-T) T, ‖η t‖ ≤ R := fun t ht => (hη.in_shell t ht).2
+  have hGR : ∀ z : 𝔼, ‖z‖ = R → G z = g₁ z := fun z hz => hG_out z (by rw [hz]; exact hτR.le)
+  have hDR : ∀ z : 𝔼, ‖z‖ = R → DG z = Dg₁ z := fun z hz =>
+    derivField_eq_of_out hτ hG_out hGd hg₁d (by rw [hz]; exact hτR.le)
+  -- the `G`-geodesic with `γ`'s data at `S_R`
+  have hγin := geodesicOn_start_inward hγg (by linarith) hγball hs
+    (sphereConvexAt_of_boundary hconv₁ hs)
+  obtain ⟨θ, θ', θ'', b, hb0, hbL, hθ, hθ0, hθ0', hθs, hexit⟩ :=
+    hE (γ (-T)) (γ' (-T)) (-T) (2 * T) hs (by rw [hGR _ hs]; exact hγ.unit _ hmS) hγin
+      (by linarith)
+  have hbT : b ≤ T := by linarith
+  -- first entry time `t₀` of `γ` into `‖z‖ ≤ τ`
+  have hγcont : ContinuousOn (fun t => ‖γ t‖) (Icc (-T) T) := fun t ht =>
+    (hγ.hasDeriv_γ t ht).continuousWithinAt.norm
+  set K : Set ℝ := (Icc (-T) T ∩ (fun t => ‖γ t‖) ⁻¹' Iic τ) ∪ {T} with hK
+  have hKc : IsClosed K :=
+    (hγcont.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Iic).union isClosed_singleton
+  have hKne : K.Nonempty := ⟨T, Or.inr rfl⟩
+  have hKbdd : BddBelow K := ⟨-T, fun t ht => by
+    rcases ht with h | h
+    · exact h.1.1
+    · rw [Set.mem_singleton_iff.1 h]; linarith⟩
+  set t₀ := sInf K with ht₀
+  have ht₀K : t₀ ∈ K := hKc.csInf_mem hKne hKbdd
+  have ht₀T : t₀ ≤ T := csInf_le hKbdd (Or.inr rfl)
+  have ht₀m : -T ≤ t₀ := le_csInf hKne fun t ht => by
+    rcases ht with h | h
+    · exact h.1.1
+    · rw [Set.mem_singleton_iff.1 h]; linarith
+  have hbefore : ∀ t ∈ Icc (-T) T, t < t₀ → τ < ‖γ t‖ := fun t ht hlt => by
+    by_contra hle
+    exact absurd (csInf_le hKbdd (Or.inl ⟨ht, not_lt.1 hle⟩)) (not_le.2 hlt)
+  have hat : τ ≤ ‖γ t₀‖ := by
+    by_contra hlt
+    replace hlt := not_le.1 hlt
+    have hne : -T < t₀ := by
+      rcases ht₀m.eq_or_lt with h | h
+      · exfalso; rw [← h, hs] at hlt; linarith
+      · exact h
+    obtain ⟨δ, hδ, hball⟩ := Metric.continuousWithinAt_iff.1 (hγcont t₀ ⟨ht₀m, ht₀T⟩)
+      (τ - ‖γ t₀‖) (by linarith)
+    set x := t₀ - min (δ / 2) ((t₀ + T) / 2) with hx
+    have hm1 : 0 < min (δ / 2) ((t₀ + T) / 2) := lt_min (by linarith) (by linarith)
+    have hm2 := min_le_left (δ / 2) ((t₀ + T) / 2)
+    have hm3 := min_le_right (δ / 2) ((t₀ + T) / 2)
+    have hxI : x ∈ Icc (-T) T := ⟨by linarith, by linarith⟩
+    have hd := hball hxI (by rw [Real.dist_eq, abs_of_neg (by linarith)]; linarith)
+    rw [Real.dist_eq] at hd
+    have := hbefore x hxI (by linarith)
+    have := (abs_lt.1 hd).2
+    linarith
+  have hγout : ∀ t ∈ Icc (-T) t₀, τ ≤ ‖γ t‖ := fun t ht => by
+    rcases ht.2.eq_or_lt with h | h
+    · rw [h]; exact hat
+    · exact (hbefore t ⟨ht.1, h.le.trans ht₀T⟩ h).le
+  -- `θ = γ` up to `min b t₀`
+  set m := min b t₀ with hm
+  have hmb : m ≤ b := min_le_left _ _
+  have hmt : m ≤ t₀ := min_le_right _ _
+  have hagree : ∀ t ∈ Icc (-T) m, θ t = γ t ∧ θ' t = γ' t := by
+    refine hUG θ θ' θ'' γ γ' γ'' (-T) m (geodesicOn_mono hθ le_rfl hmb)
+      (geodesicOn_transfer hτ hG_out hGd hg₁d (geodesicOn_mono hγg le_rfl (hmt.trans ht₀T))
+        fun t ht => hγout t ⟨ht.1, ht.2.trans hmt⟩) (fun t ht => ⟨hθs t ⟨ht.1, ht.2.trans hmb⟩,
+        ?_, (hγball t ⟨ht.1, (ht.2.trans hmt).trans ht₀T⟩)⟩) hθ0 hθ0'
+    exact (le_of_lt hρτ).trans (hγout t ⟨ht.1, ht.2.trans hmt⟩)
+  -- `θ` never reaches `S_ρ₁`
+  have hpos : ∀ t ∈ Icc (-T) b, ρ₁ < ‖θ t‖ := by
+    intro t ht
+    by_cases hbt : b ≤ t₀
+    · have hmb' : m = b := min_eq_left hbt
+      rw [(hagree t ⟨ht.1, hmb' ▸ ht.2⟩).1]
+      exact lt_of_lt_of_le hρτ (hγout t ⟨ht.1, ht.2.trans hbt⟩)
+    · replace hbt := not_le.1 hbt
+      have hmt' : m = t₀ := min_eq_right hbt.le
+      have ht₀T' : t₀ < T := lt_of_lt_of_le hbt hbT
+      have hτeq : ‖γ t₀‖ = τ := by
+        rcases ht₀K with h | h
+        · exact le_antisymm h.2 hat
+        · exact absurd (Set.mem_singleton_iff.1 h) ht₀T'.ne
+      have hag₀ := hagree t₀ ⟨ht₀m, hmt'.symm ▸ le_rfl⟩
+      rcases le_total t t₀ with htt | htt
+      · rw [(hagree t ⟨ht.1, hmt'.symm ▸ htt⟩).1]
+        exact lt_of_lt_of_le hρτ (hγout t ⟨ht.1, htt⟩)
+      · exact collar_dip (geodesicOn_mono hγg ht₀m le_rfl) ht₀T'
+          (geodesicOn_mono hθ ht₀m le_rfl) hbt.le
+          (fun s hs' => (hγ.in_shell s ⟨ht₀m.trans hs'.1, hs'.2⟩))
+          (fun s hs' => hθs s ⟨ht₀m.trans hs'.1, hs'.2⟩) hτeq (by rw [hf]; exact hτR.le)
+          hag₀.1 hag₀.2 hM hU hκ hB hA hc0 hc hdepth hdepth' t ⟨htt, ht.2⟩
+  -- push forward and match with `η`
+  obtain ⟨ζ'', hζ, hζball⟩ := hP θ θ' θ'' (-T) b hθ hθs
+  have hθm : θ (-T) = γ (-T) := hθ0
+  have hΨp : Ψ (γ (-T)) = γ (-T) := hfix _ hs
+  have hw : fderiv ℝ Ψ (γ (-T)) (γ' (-T)) = η' (-T) := by
+    have hpη : η (-T) = γ (-T) := hs₂.symm
+    have hin₁ := geodesicOn_start_inward hζ hb0 hζball (by rw [hθm, hΨp, hs])
+      (by rw [hθm, hΨp]; exact sphereConvexAt_of_boundary hconv₂ hs)
+    simp only [hθm, hθ0', hΨp] at hin₁
+    have hin₂ := geodesicOn_start_inward hηg (by linarith) hηball (by rw [hpη, hs])
+      (by rw [hpη]; exact sphereConvexAt_of_boundary hconv₂ hs)
+    rw [hpη] at hin₂
+    have hu₁ := hζ.unit (-T) ⟨le_rfl, hb0.le⟩
+    simp only [hθm, hθ0', hΨp] at hu₁
+    have hu₂ := hη.unit (-T) hmS
+    rw [hpη] at hu₂
+    refine general_metric_boundary_normal_equal_initial_velocity_3D hg₂c.1 (hg₂s (γ (-T)))
+      (hg₂c.2 _ hs.le) hin₁ hin₂ (by rw [hu₁, hu₂]) fun u hu => ?_
+    have h1 := hcs u hu
+    rw [hpη] at h1
+    rw [← h1, ← hGR _ hs, ← hpull _ hs, pull_apply, hΨp,
+      fderiv_eq_self_of_fix_sphere hR hfix hs (hΨd _ hs) hu]
+  have hmatch := hU₂ (fun t => Ψ (θ t)) (fun t => fderiv ℝ Ψ (θ t) (θ' t)) ζ'' η η' η'' (-T) b
+    hζ (geodesicOn_mono hηg le_rfl hbT) (fun t ht => ⟨by
+      simpa [Metric.mem_closedBall, dist_zero_right] using hζball t ht, by
+      simpa [Metric.mem_closedBall, dist_zero_right] using hηball t ⟨ht.1, ht.2.trans hbT⟩⟩)
+    (by rw [hθm, hΨp, hs₂]) (by rw [hθm, hθ0', hw])
+  -- the `G`-geodesic lasts exactly `2T`
+  have hbeq : b = T := by
+    by_contra hne
+    have hlt : b < T := lt_of_le_of_ne hbT hne
+    rcases hexit with h | h | h
+    · exact hne (by linarith)
+    · exact absurd h (hpos b ⟨hb0.le, le_rfl⟩).ne'
+    · have hbI : b ∈ Icc (-T) b := ⟨hb0.le, le_rfl⟩
+      have hηb : η b = θ b := by rw [← (hmatch b hbI).1, hfix _ h]
+      exact geodesicOn_no_interior_touch hηg hηball ⟨hb0, hlt⟩ (by rw [hηb, h])
+        (sphereConvexAt_of_boundary hconv₂ (by rw [hηb, h]))
+  subst hbeq
+  -- end point
+  have hθT : θ b = γ b := by
+    have h1 := (hmatch b hmE).1
+    rw [← hf₂, ← hfix _ hf] at h1
+    exact hinj ⟨(hθs b hmE).1, (hθs b hmE).2⟩ ⟨by rw [hf]; linarith, hf.le⟩ h1
+  -- end velocity
+  have hθ'T : θ' b = γ' b := by
+    have hθR : ‖θ b‖ = R := by rw [hθT, hf]
+    have hout₁ := geodesicOn_end_outward hθ (by linarith) (fun t ht => (hθs t ht).2) hθR
+      (by rw [hθT]; exact sphereConvexAt_of_eq (sphereConvexAt_of_boundary hconv₁ hf) (hGR _ hf)
+        (hDR _ hf))
+    have hout₂ := geodesicOn_end_outward hγg (by linarith) hγball hf
+      (sphereConvexAt_of_boundary hconv₁ hf)
+    rw [hθT] at hout₁
+    have hu₁ := hθ.unit b hmE
+    rw [hθT, hGR _ hf] at hu₁
+    have key : -θ' b = -γ' b := by
+      refine general_metric_boundary_normal_equal_initial_velocity_3D hg₁c.1 (hg₁s (γ b))
+        (hg₁c.2 _ hf.le) (by rw [inner_neg_left]; linarith) (by rw [inner_neg_left]; linarith)
+        (by simp only [map_neg, neg_apply, neg_neg]; rw [hu₁, hγ.unit _ hmE]) fun u hu => ?_
+      simp only [map_neg, neg_apply, neg_inj]
+      have h2 := (hmatch b hmE).2
+      have h1 := hcf u hu
+      rw [← hf₂] at h1
+      rw [h1, ← h2, ← hGR _ hf, ← hpull _ hf, pull_apply, hθT, hfix _ hf,
+        fderiv_eq_self_of_fix_sphere hR hfix hf (hΨd _ hf) hu]
+    exact neg_inj.1 key
+  exact ⟨θ, θ', θ'', ⟨hT, fun t ht => hθs t ht, hθ.hasDeriv_γ, hθ.hasDeriv_γ', hθ.ode,
+    hθ.unit⟩, hθ0.symm, hθ0'.symm, hθT.symm, hθ'T.symm⟩
+
+end Assembly
+
 end MathlibExt.Analysis.Scattering.CollarLensLocalisation3D
