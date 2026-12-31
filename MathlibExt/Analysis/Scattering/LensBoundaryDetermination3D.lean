@@ -72,6 +72,27 @@ def SameLensCovector (g₁ g₂ : Form3D) (Dg₁ Dg₂ : DForm3D) (r₀ R : ℝ)
       (∀ w : 𝔼, inner ℝ w (γ (-T)) = 0 → g₁ (γ (-T)) (γ' (-T)) w = g₂ (η (-T)) (η' (-T)) w) ∧
       (∀ w : 𝔼, inner ℝ w (γ T) = 0 → g₁ (γ T) (γ' T) w = g₂ (η T) (η' T) w)
 
+/-- **Lens relation on short chords.** `SameLensCovector` for the chords of time `2T` with
+`T < T₀` only. The jets need no more (`LensJetSign3D.lens_chord_pair` uses chords of arbitrarily
+small time), and a metric matched with `g₂` only on a collar of `S_R` can have just this. -/
+def SameLensCovectorShort (g₁ g₂ : Form3D) (Dg₁ Dg₂ : DForm3D) (r₀ R T₀ : ℝ) : Prop :=
+  ∀ (γ γ' γ'' : ℝ → 𝔼) (T : ℝ), T < T₀ → IsUnitShellGeodesic3D g₁ Dg₁ γ γ' γ'' r₀ R T →
+    ‖γ (-T)‖ = R → ‖γ T‖ = R →
+    ∃ η η' η'' : ℝ → 𝔼, IsUnitShellGeodesic3D g₂ Dg₂ η η' η'' 0 R T ∧
+      γ (-T) = η (-T) ∧ γ T = η T ∧
+      (∀ w : 𝔼, inner ℝ w (γ (-T)) = 0 → g₁ (γ (-T)) (γ' (-T)) w = g₂ (η (-T)) (η' (-T)) w) ∧
+      (∀ w : 𝔼, inner ℝ w (γ T) = 0 → g₁ (γ T) (γ' T) w = g₂ (η T) (η' T) w)
+
+/-- The full lens relation gives it for every `T₀`. -/
+theorem SameLensCovector.short {g₁ g₂ : Form3D} {Dg₁ Dg₂ : DForm3D} {r₀ R : ℝ}
+    (h : SameLensCovector g₁ g₂ Dg₁ Dg₂ r₀ R) (T₀ : ℝ) :
+    SameLensCovectorShort g₁ g₂ Dg₁ Dg₂ r₀ R T₀ := fun γ γ' γ'' T _ => h γ γ' γ'' T
+
+/-- The lens hypothesis of `JetsFromLensStatement`, from the full lens relation (RULING 34). -/
+theorem SameLensCovector.exists_short {g₁ g₂ : Form3D} {Dg₁ Dg₂ : DForm3D} {r₀ R : ℝ}
+    (h : SameLensCovector g₁ g₂ Dg₁ Dg₂ r₀ R) :
+    ∃ T₀ : ℝ, 0 < T₀ ∧ SameLensCovectorShort g₁ g₂ Dg₁ Dg₂ r₀ R T₀ := ⟨1, one_pos, h.short 1⟩
+
 /-- `g` is symmetric and coercive with constant `c₀ > 0` on the closed ball `‖z‖ ≤ R`. -/
 def CoerciveOnBall (g : Form3D) (c₀ R : ℝ) : Prop :=
   0 < c₀ ∧ ∀ z : 𝔼, ‖z‖ ≤ R → ∀ v : 𝔼, c₀ * ‖v‖ ^ 2 ≤ g z v v
@@ -131,7 +152,7 @@ def JetsFromLensStatement (g₁ : Form3D) (Dg₁ : DForm3D) (N₁ : 𝔼 → �
     Metric.closedBall 0 R ⊆ U → ContDiffOn ℝ ∞ G U → IsSymmForm G → CoerciveOnBall G c₀ R →
     (∀ x ∈ U, ∀ a b : 𝔼, HasFDerivAt (fun y => G y a b) (DG x a b) x) →
     NormalGauged g₁ G N₁ R (2 * c) → (∀ z : 𝔼, ‖z‖ = R → G z = g₁ z) →
-    BoundaryStrictlyConvex G DG R → SameLensCovector g₁ G Dg₁ DG r₀ R →
+    BoundaryStrictlyConvex G DG R → (∃ T₀ : ℝ, 0 < T₀ ∧ SameLensCovectorShort g₁ G Dg₁ DG r₀ R T₀) →
     ∀ k : ℕ, ∀ z : 𝔼, ‖z‖ = R → iteratedFDeriv ℝ k G z = iteratedFDeriv ℝ k g₁ z
 
 /-- **(A1c-1) Jet glue** (ball case of the helper thread's `FlatGlue`). A map smooth on an open set

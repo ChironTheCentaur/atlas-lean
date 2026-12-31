@@ -8,6 +8,7 @@ module
 public import MathlibExt.Analysis.Scattering.ExitTimeChart3D
 public import MathlibExt.Analysis.Scattering.NonlinearBoundaryRigiditySkeleton3D
 public import MathlibExt.Analysis.Scattering.LensFirstGauge3D
+public import MathlibExt.Analysis.Scattering.NonlinearGaugeStep3D
 
 /-!
 # Wiring 2, the rest: foliation convexity bridge and the flow property of the chart
@@ -375,8 +376,8 @@ lemma NormalExpSetting_mono_V {ρ V V' : ℝ} (h : NormalExpSetting g rc ρ V) (
 
 /-- **Wiring 2 from the end theorem's hypotheses alone**: at every level `r_c ∈ [r₀, R]` and for
 every band `[ν₁, ν₂]` (`0 < ν₁`), the setting comes from
-`LensFirstGauge3D.exists_normalExpSetting_le` (speed bound raised above `ν₂`), convexity from
-`FoliationConvex`. -/
+`NonlinearGaugeStep3D.exists_normalExpSetting_le` (#1755 @ b53608800; speed bound raised above
+`ν₂`), convexity from `FoliationConvex`. -/
 theorem exists_exitTimeHyp_of_pairHyp' {g₁ g₂ : Metric3} {Dg₁ Dg₂ : DForm3D} {r₀ R : ℝ}
     (H : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R) (hrc : rc ∈ Icc r₀ R) {ν₁ : ℝ} (hν₁ : 0 < ν₁) (ν₂ : ℝ) :
     ∃ ρ V : ℝ, NormalExpSetting g₁ rc ρ V ∧ ν₂ < V + 1 ∧
@@ -386,7 +387,7 @@ theorem exists_exitTimeHyp_of_pairHyp' {g₁ g₂ : Metric3} {Dg₁ Dg₂ : DFor
         ExitTimeHyp α Uq r₁ t₁ κ ∧ baseSet rc ν₁ ν₂ ⊆ Uq ∧
         ∀ p, InRegion Uq r₁ p → ∀ t ∈ Icc (-t₁) t₁,
           geodX α p t = levelAlong hX e rc (p, t) ∧ (p, t) ∈ chartDom hX e rc η V := by
-  obtain ⟨ρ, V, h⟩ := MathlibExt.Analysis.Scattering.LensFirstGauge3D.exists_normalExpSetting_le
+  obtain ⟨ρ, V, h⟩ := MathlibExt.Analysis.Scattering.NonlinearGaugeStep3D.exists_normalExpSetting_le
     (H.pos.trans_le hrc.1) hrc.2 H.smooth₁ H.metric₁
   have h' := NormalExpSetting_mono_V h (le_max_left V ν₂)
   exact ⟨ρ, max V ν₂, h', by linarith [le_max_right V ν₂],

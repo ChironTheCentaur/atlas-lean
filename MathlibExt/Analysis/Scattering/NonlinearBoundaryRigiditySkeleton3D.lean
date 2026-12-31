@@ -174,10 +174,11 @@ def FoliationConvex (g : Form3D) (Dg : DForm3D) (r₀ R : ℝ) : Prop :=
 /-- The hypotheses of the end theorem, for ONE pair `(g₁, g₂)` (RULING 6). -/
 structure PairHyp (g₁ : Form3D) (Dg₁ : DForm3D) (g₂ : Form3D) (Dg₂ : DForm3D) (r₀ R : ℝ) :
     Prop where
-  nonneg : 0 ≤ r₀
   /-- RULING 29: the inner radius is positive (the whole shell; the origin is out of scope). -/
   pos : 0 < r₀
-  le : r₀ ≤ R
+  /-- RULING 36: a true shell. At `r₀ = R` the lens data are vacuous and `boundary_gauge` is false
+  (`g₂ = 2 g₁`, test file `no_goodFirstGauge_double`). -/
+  lt : r₀ < R
   smooth₁ : ContDiff ℝ ∞ g₁
   metric₁ : IsMetricOnBall g₁ R
   convex₁ : BoundaryStrictlyConvex g₁ Dg₁ R
@@ -190,6 +191,12 @@ structure PairHyp (g₁ : Form3D) (Dg₁ : DForm3D) (g₂ : Form3D) (Dg₂ : DFo
   deriv₂ : IsDerivField g₂ Dg₂
   /-- The data: travel data on the shell chords (covector form). -/
   lens : SameLensRelation g₁ g₂ Dg₁ Dg₂ r₀ R
+
+theorem PairHyp.nonneg {g₁ g₂ : Form3D} {Dg₁ Dg₂ : DForm3D} {r₀ R : ℝ}
+    (H : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R) : 0 ≤ r₀ := H.pos.le
+
+theorem PairHyp.le {g₁ g₂ : Form3D} {Dg₁ Dg₂ : DForm3D} {r₀ R : ℝ}
+    (H : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R) : r₀ ≤ R := by linarith [H.lt]
 
 /-- **A level map of variant B (RULING 12):** an EMBEDDING of an open neighbourhood of the closed
 shell `σ ≤ ‖z‖ ≤ R` (smooth, injective, with injective derivative) mapping its ball side into the
