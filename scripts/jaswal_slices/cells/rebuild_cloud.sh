@@ -73,6 +73,9 @@ OLDT3=""; TIER2=$(awk -F'\t' '!/^#/ && $1 != "batch" && NF>=3 {printf "%s_%s ", 
 grep -v '^#' "$RUNS/SWEEP_QUEUE.tsv" | while IFS=$'\t' read -r n rel sl ty br co nc fg; do
   PC=$(echo "$ty" | tr t T)_b${br}_k$co; B=${sl}_$PC; R=$RUNS/$B
   [ -f "$R/DONE" ] && continue
+  # a clean stop between batches (12-31: kills at a boundary landed in a claim or a dump twice): touch RUNS/STOP.<OWNER>;
+  # the walker removes it and exits 0 before claiming the next batch, so a relaunch onto a new kit or list loses nothing
+  [ -f "$RUNS/STOP.$OWNER" ] && { rm -f "$RUNS/STOP.$OWNER"; echo "[$(date -u +%FT%TZ)] $OWNER: stop requested, stopping before batch $n"; exit 11; }
   # project folder entry cap (12-30: 49,914 of 50,000): wait before a batch while fewer than ENTRY_MIN_FREE (100)
   # entries are left; a batch adds about 14 entries while it runs and keeps 5 (folder, DONE, RECORDS.tgz, claim)
   # the count (find over the whole folder, ~5 min) is shared in g4/bigcell/FOLDER_ENTRIES "<entries> <epoch>": a
@@ -124,5 +127,5 @@ grep -v '^#' "$RUNS/SWEEP_QUEUE.tsv" | while IFS=$'\t' read -r n rel sl ty br co
     done
     [ -f "$RUNS/claims/$n.failed" ] && mv "$RUNS/claims/$n.failed" "$RUNS/claims/$n.failed-eval-$(date -u +%H%MZ)"
   done
-done; r=$?; [ $r = 0 ] || exit $r
+done; r=$?; [ $r = 11 ] && exit 0; [ $r = 0 ] || exit $r
 echo "[$(date -u +%FT%TZ)] $OWNER: rebuild list walked"
