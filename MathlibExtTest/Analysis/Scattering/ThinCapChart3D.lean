@@ -5,7 +5,6 @@ Authors: ATLAS Formalization Project
 -/
 module
 
-public import Mathlib
 public import MathlibExt.Analysis.Scattering.ThinCapChart3D
 
 /-!

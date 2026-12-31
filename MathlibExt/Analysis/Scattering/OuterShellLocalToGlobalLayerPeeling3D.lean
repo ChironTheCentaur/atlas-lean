@@ -220,7 +220,7 @@ theorem oracle_at_inner_radius_needed_3D {r₀ R : ℝ} (hr₀ : 0 < r₀) (hrR 
 /-! ## Smoke test -/
 
 /-- Smoke test on `outerShell3D (1/2) 1`: the vanishing field meets the oracle everywhere, and the
-theorem applies. -/
+theorem applies. This only checks the trivial case; it is not a non-vacuity witness. -/
 theorem outer_shell_half_one_example_3D :
     ∀ z ∈ outerShell3D (1 / 2) 1, (fun _ : E3 => (0 : ℝ)) z = 0 :=
   outer_shell_vanishing_of_local_oracle_3D (by norm_num)

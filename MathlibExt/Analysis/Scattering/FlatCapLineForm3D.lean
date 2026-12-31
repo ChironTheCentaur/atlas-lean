@@ -32,7 +32,8 @@ Euclidean metric. That is the first step of a proof of `LensCapCoercivity` on a 
 
 ## What is not proved
 
-`LensCapCoercivity` is still NOT proved for any cap. The conjugated form is the frozen operator of
+`LensCapCoercivity` is NOT proved in this file (for the Euclidean metric it is proved later, in
+`FlatCapCoercivity3D`, `lensCapCoercivity_euclid`). The conjugated form is the frozen operator of
 `LaunchFormL2Localization3D` with bend `α = 1/2`, but the normal `(z + d x₀) / ‖z + d x₀‖` and the
 tangent frame depend on `z`. Three steps are not done:
 * the rescaling to the `(θ, l)` launch coordinates of `launchOp` at the scale `h` (depth) and `√h`
