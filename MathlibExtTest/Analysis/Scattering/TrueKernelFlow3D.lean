@@ -21,8 +21,9 @@ example (a₁ a₂ b s t : ℝ) (m : EuclideanSpace ℝ (Fin 3) × ℝ × ℝ) :
 /-- The pair substitution applied to the model flow family. -/
 example (a₁ a₂ b : ℝ) (χ : ℝ → ℝ) {Q : EuclideanSpace ℝ (Fin 3) × ℝ × ℝ → ℝ → ℝ → ENNReal}
     (hQ : Measurable (fun p : (EuclideanSpace ℝ (Fin 3) × ℝ × ℝ) × ℝ × ℝ => Q p.1 p.2.1 p.2.2)) :
-    ∫⁻ m, ∫⁻ t, ∫⁻ t', Q (modelFlow a₁ a₂ b t m) (t' - t) t ∂volume ∂volume ∂volume =
-      ∫⁻ n, ∫⁻ τ, ∫⁻ t, Q n τ t ∂volume ∂volume ∂volume :=
+    ∫⁻ m, ∫⁻ t, ∫⁻ t', Q (modelFlow a₁ a₂ b t m) (t' - t) t ∂volume ∂volume
+        ∂(modelFlowFamily a₁ a₂ b χ).μ =
+      ∫⁻ n, ∫⁻ τ, ∫⁻ t, Q n τ t ∂volume ∂volume ∂(modelFlowFamily a₁ a₂ b χ).μ :=
   (modelFlowFamily a₁ a₂ b χ).lintegral_pair hQ
 
 /-! Axiom guards. -/
@@ -38,3 +39,11 @@ on axioms: [propext, Classical.choice, Quot.sound] -/
 /-- info: 'MathlibExt.Analysis.Scattering.TrueKernelFlow3D.modelFlowFamily' depends on
 axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms modelFlowFamily
+
+/-- info: 'MathlibExt.Analysis.Scattering.TrueKernelFlow3D.FlowCurveFamily.integral_weight_sq_norm'
+depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms FlowCurveFamily.integral_weight_sq_norm
+
+/-- info: 'MathlibExt.Analysis.Scattering.TrueKernelFlow3D.FlowCurveFamily.bfIntegrand_Φ_self'
+depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms FlowCurveFamily.bfIntegrand_Φ_self

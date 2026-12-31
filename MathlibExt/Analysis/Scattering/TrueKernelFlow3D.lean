@@ -22,15 +22,18 @@ it into `∫ dn ∫ dτ ∫ dt` with `n = Φ_t m` the point reached at time `t`,
   along the curves and carries the velocities, and whose time maps preserve Lebesgue measure.
   The flow property and the measure preservation (Liouville) are fields: Mathlib has no
   Liouville theorem, so for a general family they are named hypotheses (plan option A).
+* `FlowCurveFamily.integral_pair`, `FlowCurveFamily.integral_weight_sq_norm` (step 1b): the
+  Bochner form, and `∫ dm W(m) ‖∫ dt b m t‖² = ∫ dt ∫ dn ∫ dτ W b conj b` in flow coordinates;
+  `bfIntegrand_Φ`, `bfIntegrand_Φ_self`: the `B_F` integrand seen from the point reached.
 * `modelFlow`, `modelFlowFamily`: the fields hold for the model family of `ScatTensorDefs3D`
   (parabolic rays, normal speed `λ + 2κ(θ) t`), with `measurePreserving_modelFlow` proved from
   two skew translations (`measurePreserving_skewAdd`, `measurePreserving_skewAdd'`).
 
 ## Scope
 
-Step 1 of rung 4d0 (`herglotz-d1/t3-a2/PAPER_4d0.md`). Not here: `|B_F u|²` as a double integral
-and the kernel assembly (step 1b), the change of variables at a fixed point (step 2), and the
-blow-up at the diagonal (step 3).
+Steps 1 and 1b of rung 4d0 (`herglotz-d1/t3-a2/PAPER_4d0.md`). Not here: the change of
+variables at a fixed point (step 2) that turns `(n, τ)` into a pair of points, and the blow-up at
+the diagonal (step 3).
 
 No mathematical novelty is claimed. The method follows P. Stefanov, G. Uhlmann, A. Vasy
 (J. Anal. Math. 136 (2018), arXiv:1410.5145) and G. Uhlmann, A. Vasy (Invent. Math. 205 (2016)).
@@ -40,7 +43,8 @@ No mathematical novelty is claimed. The method follows P. Stefanov, G. Uhlmann, 
 
 noncomputable section
 
-open MeasureTheory
+open MeasureTheory ComplexConjugate
+open scoped InnerProductSpace
 
 namespace MathlibExt.Analysis.Scattering.TrueKernelFlow3D
 
@@ -49,6 +53,12 @@ open ScatTensorDefs3D ScatteringTensorFrozenOp3D ScatteringTensorSymbol3D
 local notation "E3" => EuclideanSpace ℝ (Fin 3)
 
 section Flow
+
+/-- `‖∫ f‖² = ∫ dt ∫ dt' f(t) conj f(t')` for integrable `f`. -/
+theorem sq_norm_integral_eq {X : Type*} [MeasurableSpace X] {ν : Measure X} (f : X → ℂ) :
+    ((‖∫ t, f t ∂ν‖ ^ 2 : ℝ) : ℂ) = ∫ t, ∫ t', f t * conj (f t') ∂ν ∂ν := by
+  simp_rw [integral_const_mul, integral_conj, integral_mul_const]
+  rw [Complex.mul_conj, Complex.normSq_eq_norm_sq]
 
 variable {M : Type*} [MeasurableSpace M] {μ : Measure M} [SFinite μ]
 
@@ -81,6 +91,59 @@ theorem lintegral_flow_pair (Φ : ℝ → M → M) (hΦ : ∀ t, MeasurePreservi
   rw [lintegral_lintegral_swap (mC.lintegral_prod_right').aemeasurable]
   congr 1; ext n
   exact lintegral_lintegral_swap (mD n).aemeasurable
+
+/-- The time-sorted pair map `(t, m, t') ↦ (t, Φ_t m, t' - t)` preserves `vol × μ × vol`. -/
+theorem measurePreserving_flowPairT (Φ : ℝ → M → M) (hΦ : ∀ t, MeasurePreserving (Φ t) μ μ)
+    (hm : Measurable (fun p : ℝ × M => Φ p.1 p.2)) :
+    MeasurePreserving (fun p : ℝ × M × ℝ => (p.1, Φ p.1 p.2.1, p.2.2 - p.1))
+      ((volume : Measure ℝ).prod (μ.prod volume)) ((volume : Measure ℝ).prod (μ.prod volume)) :=
+  (MeasurePreserving.id (volume : Measure ℝ)).skew_product
+    (g := fun (t : ℝ) (q : M × ℝ) => (Φ t q.1, q.2 - t))
+    ((hm.comp (measurable_fst.prodMk (measurable_fst.comp measurable_snd))).prodMk
+      ((measurable_snd.comp measurable_snd).sub measurable_fst))
+    (ae_of_all _ fun t => ((hΦ t).prod (measurePreserving_sub_right volume t)).map_eq)
+
+/-- **Flow substitution, Bochner form.** For `Q` integrable on `vol × μ × vol`,
+`∫ dt ∫ dm ∫ dt' Q(t, Φ_t m, t' - t) = ∫ dt ∫ dn ∫ dτ Q(t, n, τ)`. -/
+theorem integral_flow_pair {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (Φ : ℝ → M → M) (hΦ : ∀ t, MeasurePreserving (Φ t) μ μ)
+    (hm : Measurable (fun p : ℝ × M => Φ p.1 p.2)) {Q : ℝ × M × ℝ → E}
+    (hQ : Integrable Q ((volume : Measure ℝ).prod (μ.prod volume))) :
+    ∫ t, ∫ m, ∫ t', Q (t, Φ t m, t' - t) ∂volume ∂μ ∂volume =
+      ∫ t, ∫ n, ∫ τ, Q (t, n, τ) ∂volume ∂μ ∂volume := by
+  have hΨ := measurePreserving_flowPairT Φ hΦ hm
+  have hQΨ : Integrable (fun p : ℝ × M × ℝ => Q (p.1, Φ p.1 p.2.1, p.2.2 - p.1))
+      ((volume : Measure ℝ).prod (μ.prod volume)) :=
+    (hΨ.integrable_comp hQ.aestronglyMeasurable).2 hQ
+  have e1 := integral_map (μ := (volume : Measure ℝ).prod (μ.prod volume))
+    hΨ.measurable.aemeasurable (f := Q) (by rw [hΨ.map_eq]; exact hQ.aestronglyMeasurable)
+  rw [hΨ.map_eq] at e1
+  rw [integral_prod _ hQ] at e1
+  rw [integral_prod _ hQΨ] at e1
+  have h1 : ∀ᵐ t ∂(volume : Measure ℝ), ∫ q, Q (t, q) ∂(μ.prod volume) =
+      ∫ n, ∫ τ, Q (t, n, τ) ∂volume ∂μ := by
+    filter_upwards [hQ.prod_right_ae] with t ht
+    exact integral_prod _ ht
+  have h2 : ∀ᵐ t ∂(volume : Measure ℝ),
+      ∫ q, Q (t, Φ t q.1, q.2 - t) ∂(μ.prod volume) =
+      ∫ m, ∫ t', Q (t, Φ t m, t' - t) ∂volume ∂μ := by
+    filter_upwards [hQΨ.prod_right_ae] with t ht
+    exact integral_prod _ ht
+  rw [integral_congr_ae h1, integral_congr_ae h2] at e1
+  exact e1.symm
+
+/-- Moving the time integral outside: for `P` integrable on `vol × μ × vol`,
+`∫ dm ∫ dt ∫ dt' P(t, m, t') = ∫ dt ∫ dm ∫ dt' P(t, m, t')`. -/
+theorem integral_swap_outer {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {P : ℝ × M × ℝ → E} (hP : Integrable P ((volume : Measure ℝ).prod (μ.prod volume))) :
+    ∫ m, ∫ t, ∫ t', P (t, m, t') ∂volume ∂volume ∂μ =
+      ∫ t, ∫ m, ∫ t', P (t, m, t') ∂volume ∂μ ∂volume := by
+  rw [← Measure.prodAssoc_prod] at hP
+  have h2 := ((integrable_map_equiv MeasurableEquiv.prodAssoc P).1 hP).integral_prod_left
+  exact integral_integral_swap (f := fun m t => ∫ t', P (t, m, t')) (by
+    have := h2.swap
+    simp only [MeasurableEquiv.prodAssoc, MeasurableEquiv.coe_mk] at this
+    exact this)
 
 end Flow
 
@@ -151,11 +214,19 @@ theorem measurePreserving_modelFlow (a₁ a₂ b t : ℝ) :
 
 /-- A curve family with a flow `Φ` on the launch data `(z, λ, θ)`: `Φ_t` moves the base point to
 the curve's point at time `t`, the curve from `Φ_t m` is the same curve shifted in time (for the
-points and the velocities), `Φ` is a measurable flow, and each `Φ_t` preserves Lebesgue measure
-(Liouville; a named hypothesis for a general family). -/
+points and the velocities), `Φ` is a measurable flow, and each `Φ_t` preserves the measure
+`ρ dz dλ dθ` for a density field `ρ` (Liouville; a named hypothesis for a general family). The
+density is needed because the scattering frame is not divergence free (review REVIEW_1699 note 1);
+the model has `ρ = 1`. The flow property asks for a family given by an autonomous flow on
+`(z, λ, θ)` (for scattering curves: tangential frame speed kept at `1`); affinely parametrized
+geodesics do not satisfy it as stated. -/
 structure FlowCurveFamily (ch : ScatChart) extends CurveFamily ch where
   /-- The flow on `(z, λ, θ)`. -/
   Φ : ℝ → E3 × ℝ × ℝ → E3 × ℝ × ℝ
+  /-- `Φ_0` is the identity. -/
+  Φ_zero : ∀ m, Φ 0 m = m
+  /-- `Φ` is a flow. -/
+  Φ_add : ∀ s t m, Φ s (Φ t m) = Φ (t + s) m
   /-- The base point moves along the curve. -/
   fst_Φ : ∀ t m, (Φ t m).1 = γ m.1 m.2.1 m.2.2 t
   /-- The curve from `Φ_t m` is the curve from `m`, shifted by `t`. -/
@@ -164,22 +235,112 @@ structure FlowCurveFamily (ch : ScatChart) extends CurveFamily ch where
   vel_Φ : ∀ t s m, vel (Φ t m).1 (Φ t m).2.1 (Φ t m).2.2 s = vel m.1 m.2.1 m.2.2 (t + s)
   /-- `Φ` is jointly measurable. -/
   measurable_Φ : Measurable fun p : ℝ × (E3 × ℝ × ℝ) => Φ p.1 p.2
-  /-- Liouville: every `Φ_t` preserves Lebesgue measure on `(z, λ, θ)`. -/
-  liouville : ∀ t, MeasurePreserving (Φ t) volume volume
+  /-- The invariant density on `(z, λ, θ)`. -/
+  ρ : E3 × ℝ × ℝ → ENNReal
+  /-- Liouville: every `Φ_t` preserves `ρ dz dλ dθ`. -/
+  liouville : ∀ t, MeasurePreserving (Φ t) ((volume : Measure (E3 × ℝ × ℝ)).withDensity ρ)
+    ((volume : Measure (E3 × ℝ × ℝ)).withDensity ρ)
+
+/-- The invariant measure `ρ dz dλ dθ` of a flow family. -/
+abbrev FlowCurveFamily.μ {ch : ScatChart} (fam : FlowCurveFamily ch) : Measure (E3 × ℝ × ℝ) :=
+  (volume : Measure (E3 × ℝ × ℝ)).withDensity fam.ρ
 
 /-- The pair substitution for a flow family, in the family's own terms. -/
 theorem FlowCurveFamily.lintegral_pair {ch : ScatChart} (fam : FlowCurveFamily ch)
     {Q : E3 × ℝ × ℝ → ℝ → ℝ → ENNReal}
     (hQ : Measurable (fun p : (E3 × ℝ × ℝ) × ℝ × ℝ => Q p.1 p.2.1 p.2.2)) :
-    ∫⁻ m, ∫⁻ t, ∫⁻ t', Q (fam.Φ t m) (t' - t) t ∂volume ∂volume ∂volume =
-      ∫⁻ n, ∫⁻ τ, ∫⁻ t, Q n τ t ∂volume ∂volume ∂volume :=
+    ∫⁻ m, ∫⁻ t, ∫⁻ t', Q (fam.Φ t m) (t' - t) t ∂volume ∂volume ∂fam.μ =
+      ∫⁻ n, ∫⁻ τ, ∫⁻ t, Q n τ t ∂volume ∂volume ∂fam.μ :=
   lintegral_flow_pair fam.Φ fam.liouville fam.measurable_Φ hQ
 
+/-- Going back along the flow undoes it. -/
+theorem FlowCurveFamily.Φ_neg_Φ {ch : ScatChart} (fam : FlowCurveFamily ch) (t : ℝ)
+    (m : E3 × ℝ × ℝ) : fam.Φ (-t) (fam.Φ t m) = m := by
+  rw [fam.Φ_add, add_neg_cancel, fam.Φ_zero]
+
+/-- **The pair substitution for a flow family, Bochner form.** An integrand `P(t, m, t')` over
+launch data `m` and two curve times is rewritten in the point `n = Φ_t m` reached at time `t`
+and the time difference `τ = t' - t`:
+`∫ dt ∫ dm ∫ dt' P(t, m, t') = ∫ dt ∫ dn ∫ dτ P(t, Φ_{-t} n, τ + t)`. -/
+theorem FlowCurveFamily.integral_pair {ch : ScatChart} (fam : FlowCurveFamily ch)
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {P : ℝ × (E3 × ℝ × ℝ) × ℝ → E}
+    (hP : Integrable (fun p : ℝ × (E3 × ℝ × ℝ) × ℝ => P (p.1, fam.Φ (-p.1) p.2.1, p.2.2 + p.1))
+      ((volume : Measure ℝ).prod (fam.μ.prod volume))) :
+    ∫ t, ∫ m, ∫ t', P (t, m, t') ∂volume ∂fam.μ ∂volume =
+      ∫ t, ∫ n, ∫ τ, P (t, fam.Φ (-t) n, τ + t) ∂volume ∂fam.μ ∂volume := by
+  have := integral_flow_pair fam.Φ fam.liouville fam.measurable_Φ hP
+  simpa only [fam.Φ_neg_Φ, sub_add_cancel] using this
+
+/-- **The normal form along a flow family (rung 4d0, step 1b).** For a weight `W` on the launch
+data and a curve integrand `b m t`, with `P(t, m, t') = W m · b m t · conj (b m t')` integrable
+in the flow coordinates `(t, n, τ)`,
+`∫ dm W(m) ‖∫ dt b m t‖² = ∫ dt ∫ dn ∫ dτ P(t, Φ_{-t} n, τ + t)`. -/
+theorem FlowCurveFamily.integral_weight_sq_norm {ch : ScatChart} (fam : FlowCurveFamily ch)
+    (W : E3 × ℝ × ℝ → ℝ) (b : E3 × ℝ × ℝ → ℝ → ℂ)
+    (hP : Integrable (fun p : ℝ × (E3 × ℝ × ℝ) × ℝ =>
+      (W (fam.Φ (-p.1) p.2.1) : ℂ) * b (fam.Φ (-p.1) p.2.1) p.1 *
+        conj (b (fam.Φ (-p.1) p.2.1) (p.2.2 + p.1)))
+      ((volume : Measure ℝ).prod (fam.μ.prod volume))) :
+    ∫ m, (W m : ℂ) * ((‖∫ t, b m t‖ ^ 2 : ℝ) : ℂ) ∂fam.μ =
+      ∫ t, ∫ n, ∫ τ, (W (fam.Φ (-t) n) : ℂ) * b (fam.Φ (-t) n) t *
+        conj (b (fam.Φ (-t) n) (τ + t)) ∂volume ∂fam.μ ∂volume := by
+  set P : ℝ × (E3 × ℝ × ℝ) × ℝ → ℂ := fun p => (W p.2.1 : ℂ) * b p.2.1 p.1 * conj (b p.2.1 p.2.2)
+  have hΨ := measurePreserving_flowPairT fam.Φ fam.liouville fam.measurable_Φ
+  have hP0 : Integrable P ((volume : Measure ℝ).prod (fam.μ.prod volume)) := by
+    have := (hΨ.integrable_comp hP.aestronglyMeasurable).2 hP
+    refine this.congr (ae_of_all _ fun p => ?_)
+    simp only [Function.comp_apply, fam.Φ_neg_Φ, sub_add_cancel, P]
+  have e1 : ∀ m, (W m : ℂ) * ((‖∫ t, b m t‖ ^ 2 : ℝ) : ℂ) = ∫ t, ∫ t', P (t, m, t') := fun m => by
+    rw [sq_norm_integral_eq, ← integral_const_mul]
+    refine integral_congr_ae (ae_of_all _ fun t => ?_)
+    simp only [P, ← integral_const_mul, mul_assoc]
+  simp_rw [e1]
+  rw [integral_swap_outer hP0]
+  exact fam.integral_pair (P := P) hP
+
+/-- The integrand of `BF` at launch data `m = (z, λ, θ)` and curve time `t`. -/
+def FlowCurveFamily.bfIntegrand {ch : ScatChart} (fam : FlowCurveFamily ch) (F : ℝ)
+    (u : E3 → Sym6) (m : E3 × ℝ × ℝ) (t : ℝ) : ℂ :=
+  ch.region.indicator (fun _ => (1 : ℂ)) (fam.γ m.1 m.2.1 m.2.2 t) *
+    ((Real.exp (F / ch.x (fam.γ m.1 m.2.1 m.2.2 t) - F / ch.x m.1) : ℝ) : ℂ) *
+    ⟪symPair (fam.vel m.1 m.2.1 m.2.2 t), u (fam.γ m.1 m.2.1 m.2.2 t)⟫_ℂ
+
+theorem FlowCurveFamily.BF_eq_integral {ch : ScatChart} (fam : FlowCurveFamily ch) (F : ℝ)
+    (u : E3 → Sym6) (m : E3 × ℝ × ℝ) :
+    fam.BF F u m.1 m.2.1 m.2.2 = ∫ t, fam.bfIntegrand F u m t := rfl
+
+/-- **The curve integrand seen from the point reached.** At launch data `Φ_{-t} n` and time
+`τ + t` the curve is at `γ_n(τ)` with velocity `vel_n(τ)`: only the base-point weight still sees
+`Φ_{-t} n`. -/
+theorem FlowCurveFamily.bfIntegrand_Φ {ch : ScatChart} (fam : FlowCurveFamily ch) (F : ℝ)
+    (u : E3 → Sym6) (t τ : ℝ) (n : E3 × ℝ × ℝ) :
+    fam.bfIntegrand F u (fam.Φ (-t) n) (τ + t) =
+      ch.region.indicator (fun _ => (1 : ℂ)) (fam.γ n.1 n.2.1 n.2.2 τ) *
+        ((Real.exp (F / ch.x (fam.γ n.1 n.2.1 n.2.2 τ) - F / ch.x (fam.Φ (-t) n).1) : ℝ) : ℂ) *
+        ⟪symPair (fam.vel n.1 n.2.1 n.2.2 τ), u (fam.γ n.1 n.2.1 n.2.2 τ)⟫_ℂ := by
+  have hγ := fam.γ_Φ (-t) (τ + t) n
+  have hv := fam.vel_Φ (-t) (τ + t) n
+  rw [show -t + (τ + t) = τ by ring] at hγ hv
+  simp only [FlowCurveFamily.bfIntegrand, hγ, hv]
+
+/-- The `τ = 0` end: at time `t` from `Φ_{-t} n` the curve is at `n` itself. -/
+theorem FlowCurveFamily.bfIntegrand_Φ_self {ch : ScatChart} (fam : FlowCurveFamily ch) (F : ℝ)
+    (u : E3 → Sym6) (t : ℝ) (n : E3 × ℝ × ℝ) :
+    fam.bfIntegrand F u (fam.Φ (-t) n) t =
+      ch.region.indicator (fun _ => (1 : ℂ)) n.1 *
+        ((Real.exp (F / ch.x n.1 - F / ch.x (fam.Φ (-t) n).1) : ℝ) : ℂ) *
+        ⟪symPair (fam.vel n.1 n.2.1 n.2.2 0), u n.1⟫_ℂ := by
+  have := fam.bfIntegrand_Φ F u t 0 n
+  rw [zero_add, fam.start] at this
+  exact this
+
 /-- **The model family carries a flow**: all `FlowCurveFamily` fields hold for the parabolic rays,
-with `modelFlow` (Liouville from `measurePreserving_modelFlow`). -/
+with `modelFlow` (`ρ = 1`, Liouville from `measurePreserving_modelFlow`). -/
 def modelFlowFamily (a₁ a₂ b : ℝ) (χ : ℝ → ℝ) : FlowCurveFamily (modelChart a₁ a₂ b) where
   toCurveFamily := modelFamily a₁ a₂ b χ
   Φ := modelFlow a₁ a₂ b
+  Φ_zero := modelFlow_zero a₁ a₂ b
+  Φ_add := modelFlow_add a₁ a₂ b
   fst_Φ _ _ := rfl
   γ_Φ t s m := by
     have := congrArg Prod.fst (modelFlow_add a₁ a₂ b s t m)
@@ -189,6 +350,7 @@ def modelFlowFamily (a₁ a₂ b : ℝ) (χ : ℝ → ℝ) : FlowCurveFamily (mo
     simp only [modelFamily, modelFlow, parabolicVel]
     congr 2; ring_nf
   measurable_Φ := measurable_modelFlow a₁ a₂ b
-  liouville := measurePreserving_modelFlow a₁ a₂ b
+  ρ := 1
+  liouville t := by rw [withDensity_one]; exact measurePreserving_modelFlow a₁ a₂ b t
 
 end MathlibExt.Analysis.Scattering.TrueKernelFlow3D
