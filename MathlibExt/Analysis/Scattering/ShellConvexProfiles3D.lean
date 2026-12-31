@@ -41,7 +41,7 @@ open scoped ContDiff
 /-- `0` on `s ≤ p`, `1` on `q ≤ s`. -/
 def ramp (p q s : ℝ) : ℝ := smoothTransition ((s - p) / (q - p))
 
-lemma contDiff_ramp (p q : ℝ) : ContDiff ℝ ∞ (ramp p q) :=
+lemma contDiff_ramp (p q : ℝ) {n : ℕ∞} : ContDiff ℝ n (ramp p q) :=
   smoothTransition.contDiff.comp ((contDiff_id.sub contDiff_const).div_const _)
 
 lemma ramp_of_le {p q s : ℝ} (hpq : p < q) (h : s ≤ p) : ramp p q s = 0 :=
@@ -81,7 +81,7 @@ theorem exists_bound_deriv_smoothTransition :
 /-- The pump rate: `0` off `(s0, s3)`, `1` on `[sA, sB]`. -/
 def pumpRate (s0 sA sB s3 s : ℝ) : ℝ := ramp s0 sA s * (1 - ramp sB s3 s)
 
-lemma contDiff_pumpRate (s0 sA sB s3 : ℝ) : ContDiff ℝ ∞ (pumpRate s0 sA sB s3) :=
+lemma contDiff_pumpRate (s0 sA sB s3 : ℝ) {n : ℕ∞} : ContDiff ℝ n (pumpRate s0 sA sB s3) :=
   (contDiff_ramp s0 sA).mul (contDiff_const.sub (contDiff_ramp sB s3))
 
 lemma pumpRate_nonneg (s0 sA sB s3 s : ℝ) : 0 ≤ pumpRate s0 sA sB s3 s :=
@@ -104,7 +104,7 @@ def pumpInt (s0 sA sB s3 s : ℝ) : ℝ := ∫ t in (0 : ℝ)..s, pumpRate s0 sA
 
 lemma hasDerivAt_pumpInt (s0 sA sB s3 s : ℝ) :
     HasDerivAt (pumpInt s0 sA sB s3) (pumpRate s0 sA sB s3 s) s :=
-  ((contDiff_pumpRate s0 sA sB s3).continuous.integral_hasStrictDerivAt 0 s).hasDerivAt
+  ((contDiff_pumpRate (n := 0) s0 sA sB s3).continuous.integral_hasStrictDerivAt 0 s).hasDerivAt
 
 lemma deriv_pumpInt (s0 sA sB s3 : ℝ) : deriv (pumpInt s0 sA sB s3) = pumpRate s0 sA sB s3 :=
   funext fun s => (hasDerivAt_pumpInt s0 sA sB s3 s).deriv
@@ -137,8 +137,8 @@ lemma pumpInt_le {s0 sA sB s3 : ℝ} (h3 : sB < s3) (s : ℝ) :
   · exact monotone_pumpInt _ _ _ _ h
   · have hsplit := intervalIntegral.integral_add_adjacent_intervals
       (μ := MeasureTheory.volume) (a := 0) (b := s3) (c := s)
-      ((contDiff_pumpRate s0 sA sB s3).continuous.intervalIntegrable _ _)
-      ((contDiff_pumpRate s0 sA sB s3).continuous.intervalIntegrable _ _)
+      ((contDiff_pumpRate (n := 0) s0 sA sB s3).continuous.intervalIntegrable _ _)
+      ((contDiff_pumpRate (n := 0) s0 sA sB s3).continuous.intervalIntegrable _ _)
     have hz : ∫ t in s3..s, pumpRate s0 sA sB s3 t = 0 := by
       rw [intervalIntegral.integral_congr (g := fun _ => (0 : ℝ)) fun t ht => ?_]
       · simp
