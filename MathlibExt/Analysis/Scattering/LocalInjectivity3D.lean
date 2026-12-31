@@ -10,6 +10,7 @@ public import MathlibExt.Analysis.Scattering.CollarAssembly3D
 public import MathlibExt.Analysis.Scattering.ScatPoincare3D
 public import MathlibExt.Analysis.Scattering.PotentialsKilled3D
 public import MathlibExt.Analysis.Scattering.ScatStarSolBoxNorms3D
+public import MathlibExt.Analysis.Scattering.TensorChartClass3D
 
 /-!
 # Local injectivity on one cap (tensor rigidity rung 5d): statement and coupling core
@@ -117,89 +118,31 @@ end Ray
 
 /-! ## The chart class -/
 
-/-- A `C⁴` bound on a metric. -/
-def MetricC4Bound (G : Form3D) (B : ℝ) : Prop :=
-  ContDiff ℝ 4 G ∧ ∀ z, ∀ m ≤ 4, ‖iteratedFDeriv ℝ m G z‖ ≤ B
-
-/-- **The chart class `K`** (BRIEF_5D, F8, F10, 19:25Z). It fixes the weight `r`, the cap radius
-and depth ranges, the scaling ratios `η₂′ = l₂ η`, `t = lt η`, `w = lw η` and the hbig shift
-ratio `lℓ`, the lateral room `l₂ > 1 + lt + lw`, the `η → 0` LIMITS of three margins (`s₀ - 1`,
-the hc margin and the angular margin), the RELATIVE `H_az` margin, and the `C⁴` bound of the
-metric. `η` is not in the class: `η₀` is an output of rung 5d. -/
-structure ChartClass where
+/-- **The 5d class `K`**: the shared chart class `TensorChartClass3D.ChartClass` (CHART_CLASS.md,
+one definition for 5d, the uniform chart constants, the layer step and the end theorem), plus
+the two ANALYTIC parameters of 5d's statement: the weight `r` of `μ_r` and the launch cutoff `χ`
+in `lam` (nonzero near `lam = 0`). No geometric field is added here; every chart field (ranges,
+scalings, lateral room, metric, convexity, margins) is the shared class's. -/
+structure ChartClass extends TensorChartClass3D.ChartClass where
+  /-- The weight exponent of `μ_r`. -/
   r : ℝ
-  rlo : ℝ
-  rhi : ℝ
-  dlo : ℝ
-  dhi : ℝ
-  l₂ : ℝ
-  lt : ℝ
-  lw : ℝ
-  lℓ : ℝ
-  m₁ : ℝ
-  m₂ : ℝ
-  m₃ : ℝ
-  m₄ : ℝ
-  B : ℝ
-  /-- Lower ellipticity bound of the metric. -/
-  ell : ℝ
-  /-- The cutoff `χ(λ)` in the normal launch speed, fixed by the class. -/
+  /-- The launch cutoff in `lam`. -/
   χ : ℝ → ℝ
-  rlo_pos : 0 < rlo
-  rlo_le : rlo ≤ rhi
-  dlo_pos : 0 < dlo
-  dlo_le : dlo ≤ dhi
-  /-- `d ≤ 1` (REVIEW_1715). -/
-  dhi_le_one : dhi ≤ 1
-  ell_pos : 0 < ell
-  /-- `χ` does not vanish near `λ = 0`, so every tangential direction is launched. -/
   χ_ne_zero : ∃ ε > 0, ∀ lam ∈ Ioo (-ε) ε, χ lam ≠ 0
-  lt_pos : 0 < lt
-  lw_pos : 0 < lw
-  lℓ_pos : 0 < lℓ
-  /-- F10 / lateral cover, strict: `λ₂ > λt + λw + 2`. This is the leading-order reading of the
-  `LateralCover` condition `√2 tan φ_c < Y_c` of "Prove uniform chart constants" (four half-planes;
-  `√2` is sharp there). Placeholder until the shared chart class lands. -/
-  lateral_room : lt + lw + 2 < l₂
-  m₁_pos : 0 < m₁
-  m₂_pos : 0 < m₂
-  m₃_pos : 0 < m₃
-  m₄_pos : 0 < m₄
 
-namespace ChartClass
-
-variable (K : ChartClass)
-
-/-- The `η → 0` limit of `s₀ - 1`. -/
-def s₀Lim (rr d : ℝ) : ℝ := (1 + d) * rr - 1
-
-/-- The `η → 0` limit of the hc margin `s₀² + d² r² - (r + η₂′)²` (REVIEW_1679 N1). -/
-def hcLim (rr d : ℝ) : ℝ := ((1 + d) * rr) ^ 2 + d ^ 2 * rr ^ 2 - rr ^ 2
-
-/-- **Membership** of a cap `(O, rr, d, G)` in the class: parameter ranges, the `C⁴` bound, the
-limits of `s₀ - 1` and of the hc margin. The angular margin's limit and the RELATIVE `H_az`
-margin (F8) are geometric facts of the chart family; they are carried by `ChartClassBounds` (owner:
-"Shrink collar charts"), which states them as `≥ m₃` and `≥ 1 + m₂`. -/
-structure Mem (O : E3 ≃ₗᵢ[ℝ] E3) (rr d : ℝ) (G : Form3D) : Prop where
-  rr_mem : rr ∈ Icc K.rlo K.rhi
-  d_mem : d ∈ Icc K.dlo K.dhi
-  smooth : ThinCapDefs3D.SmoothMetric G
-  c4 : MetricC4Bound G K.B
-  elliptic : ∀ z a, K.ell * ‖a‖ ^ 2 ≤ G z a a
-  s₀_margin : K.m₁ ≤ s₀Lim rr d
-  hc_margin : K.m₄ ≤ hcLim rr d
-
-end ChartClass
-
-/-- **A chart of the class at height `η`**: a member cap, `0 < η` with `0 < s₀`, and the polar cap
-chart with `η₂′ = l₂ η`. -/
+/-- **A chart of the class at height `η`**: a member cap (with the collar `Ucol` of its closed
+chart region and its foliation `xt`, as the shared class's `Mem` takes them; `Mem.metric` is the
+`SmoothMetric` that `polarCapChart` needs), `0 < η` with `0 < s₀`, and the polar cap chart with
+`η₂′ = l₂ η`. -/
 structure ChartAt (K : ChartClass) where
   O : E3 ≃ₗᵢ[ℝ] E3
   rr : ℝ
   d : ℝ
   G : Form3D
+  Ucol : Set E3
+  xt : E3 → ℝ
   η : ℝ
-  mem : K.Mem O rr d G
+  mem : K.Mem O rr d G Ucol xt
   η_pos : 0 < η
   s₀_pos : 0 < s₀ rr d η
 
@@ -208,7 +151,7 @@ namespace ChartAt
 variable {K : ChartClass} (c : ChartAt K)
 
 /-- The polar cap chart of `c`, with `η₂′ = l₂ η`. -/
-def ch : ScatChart := polarCapChart c.O c.rr c.d c.η (K.l₂ * c.η) c.G c.s₀_pos c.mem.smooth
+def ch : ScatChart := polarCapChart c.O c.rr c.d c.η (K.l₂ * c.η) c.G c.s₀_pos c.mem.metric
 
 /-- The cap `M` (the `rr`-ball, pulled back by `Ψ`). -/
 def M : Set E3 := {w | ‖Ψ c.O c.rr c.d c.η w‖ ≤ c.rr}

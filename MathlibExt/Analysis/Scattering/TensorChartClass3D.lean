@@ -16,22 +16,27 @@ field goes through the plan owner. Every field is independent of the height `η`
 `η`-dependent margins are 5d's `η₀(K)`).
 
 * **1. Shell geometry:** `r ∈ [rlo, rhi]`, `0 < rlo`; `d ∈ [dlo, dhi]`, `0 < dlo ≤ dhi ≤ 1`.
-* **2. Scalings:** `l₂, lt, lw, lℓ > 0` with the lateral room `1 + lt + lw < l₂` (F10).
+* **2. Scalings:** `l₂, lt, lw, lℓ > 0` with the lateral room `lt + lw + 2 < l₂`, strict (the
+  four-square-half-plane condition of REVIEW_1715 L1; F10 withdrawn, plan owner 00:05Z).
 * **3. The metric `G`** in Euclidean coordinates, on the collar `Ucol` of the closed chart region
   (`{x > −x_ext}`): `‖G‖_{C⁴} ≤ B` and `G ≥ c_G · I` with `c_G > 0`.
 * **4. g-convexity (critical):** the level sets of the foliation `x̃` are strictly `G`-convex on the
   collar, in unit-normal form: `Hess_G x̃ (u, u) ≥ κ_min · |dx̃| · G(u, u)` for `u` tangent to the
   level set (`dx̃ u = 0`), `κ_min > 0`. So that rescaling `x̃` cannot meet it for free
   (REVIEW_CHART_CLASS K2), `x̃` is normalized: `‖x̃‖_{C²} ≤ B_x` and `|dx̃| ≥ c_x > 0` on the collar
-  (Euclidean norms; comparable to the `G`-norms by fields 3). `Hess_G f (u, v) = D²f(u, v) − df(Γ_G(u, v))` with the coordinate Christoffel
-  symbols `chr` of `PolarCapScatChart3D`.
+  (Euclidean norms; comparable to the `G`-norms by fields 3).
+  `Hess_G f (u, v) = D²f(u, v) − df(Γ_G(u, v))` with the coordinate Christoffel symbols `chr` of
+  `PolarCapScatChart3D`.
 * **5. Chart margins, `η → 0` limits:** `m₁ ≤ s₀Lim = (1 + d) r − 1`, `m₄ ≤ hcLim =
   ((1 + d) r)² + d² r² − r²`. The RELATIVE `H_az` margin (`≥ 1 + m₂`, F8) and the angular margin
   (`≥ m₃`) are carried, with these constants, by 5d's `ChartClassBounds`, as in #1716.
 
 `ChartClass.Mem K O rr d G Ucol x̃` is membership of the cap `(O, rr, d, G)` with the collar `Ucol`
-and foliation `x̃` supplied by the chart family. Outputs such as `η₀(K)` are functions of `K`,
-never fields.
+and foliation `x̃` supplied by the chart family. The collar is tied to the cap (REVIEW_CHART_CLASS
+K4): it contains the ball of radius `x_ext` about the cap's boundary point `x₀ = rr · O e₀`, so it
+is never empty and `x_ext` is used (`not_mem_empty_collar`). The chart family keeps its collar
+where `x̃` is smooth (K5: for `shellXt R`, strictly inside `‖z‖ < R`). Outputs such as `η₀(K)`
+are functions of `K`, never fields.
 
 No mathematical novelty is claimed. The method follows P. Stefanov, G. Uhlmann, A. Vasy (J. Anal.
 Math. 136 (2018), arXiv:1410.5145).
@@ -47,7 +52,7 @@ namespace MathlibExt.Analysis.Scattering.TensorChartClass3D
 
 open Set
 open MathlibExt.Analysis.Scattering.ScatTensorDefs3D (E3)
-open MathlibExt.Analysis.Scattering.PolarCapScatChart3D (Form3D chr e)
+open MathlibExt.Analysis.Scattering.PolarCapScatChart3D (Form3D chr e x₀)
 
 /-- **The chart class `K`.** Fields 1, 2, the constants of fields 3, 4, 5. -/
 structure ChartClass where
@@ -78,8 +83,8 @@ structure ChartClass where
   lt_pos : 0 < lt
   lw_pos : 0 < lw
   lℓ_pos : 0 < lℓ
-  /-- F10: lateral room, strict. -/
-  lateral_room : 1 + lt + lw < l₂
+  /-- Lateral room for four square half-planes (REVIEW_1715 L1), strict. -/
+  lateral_room : lt + lw + 2 < l₂
   B_nonneg : 0 ≤ B
   cG_pos : 0 < cG
   xext_pos : 0 < xext
@@ -115,8 +120,12 @@ and the foliation `x̃` of the family, in the class: fields 1, 3, 4, 5 (field 2 
 structure Mem (O : E3 ≃ₗᵢ[ℝ] E3) (rr d : ℝ) (G : Form3D) (Ucol : Set E3) (xt : E3 → ℝ) :
     Prop where
   rr_mem : rr ∈ Icc K.rlo K.rhi
+  collar_ball : Metric.ball (x₀ O rr) K.xext ⊆ Ucol
   d_mem : d ∈ Icc K.dlo K.dhi
   smooth : ContDiff ℝ 4 G
+  /-- `G` is a metric everywhere (`C³`, symmetric, coercive at each point), as `polarCapChart`
+  needs; the uniform constants are those on the collar. -/
+  metric : MathlibExt.Analysis.Scattering.ThinCapDefs3D.SmoothMetric G
   symm : ∀ z u w, G z u w = G z w u
   c4 : ∀ z ∈ Ucol, ∀ m ≤ 4, ‖iteratedFDeriv ℝ m G z‖ ≤ K.B
   coercive : ∀ z ∈ Ucol, ∀ u, K.cG * ‖u‖ ^ 2 ≤ G z u u
@@ -149,11 +158,13 @@ theorem Mem.of_le {K' : ChartClass} {O : E3 ≃ₗᵢ[ℝ] E3} {rr d : ℝ} {G :
     {xt : E3 → ℝ} (h : K.Mem O rr d G Ucol xt) (hr : Icc K.rlo K.rhi ⊆ Icc K'.rlo K'.rhi)
     (hd : Icc K.dlo K.dhi ⊆ Icc K'.dlo K'.dhi) (hB : K.B ≤ K'.B) (hc : K'.cG ≤ K.cG)
     (hκ : K'.κmin ≤ K.κmin) (hBx : K.Bx ≤ K'.Bx) (hcx : K'.cx ≤ K.cx) (h₁ : K'.m₁ ≤ K.m₁)
-    (h₄ : K'.m₄ ≤ K.m₄) :
+    (h₄ : K'.m₄ ≤ K.m₄) (hx : K'.xext ≤ K.xext) :
     K'.Mem O rr d G Ucol xt where
   rr_mem := hr h.rr_mem
+  collar_ball := (Metric.ball_subset_ball hx).trans h.collar_ball
   d_mem := hd h.d_mem
   smooth := h.smooth
+  metric := h.metric
   symm := h.symm
   c4 z hz m hm := (h.c4 z hz m hm).trans hB
   coercive z hz u := le_trans (mul_le_mul_of_nonneg_right hc (by positivity)) (h.coercive z hz u)
@@ -175,6 +186,11 @@ theorem Mem.of_le {K' : ChartClass} {O : E3 ≃ₗᵢ[ℝ] E3} {rr d : ℝ} {G :
 theorem not_mem_of_flat {O : E3 ≃ₗᵢ[ℝ] E3} {rr d : ℝ} {G : Form3D} {Ucol : Set E3}
     {xt : E3 → ℝ} {z : E3} (hz : z ∈ Ucol) {u : E3} (hu : u ≠ 0) (hflat : G z u u = 0) :
     ¬ K.Mem O rr d G Ucol xt := fun h => (h.pos hz hu).ne' hflat
+
+/-- **Control (K4): no cap is in a class with an empty collar.** -/
+theorem not_mem_empty_collar {O : E3 ≃ₗᵢ[ℝ] E3} {rr d : ℝ} {G : Form3D} {xt : E3 → ℝ} :
+    ¬ K.Mem O rr d G ∅ xt := fun h =>
+  h.collar_ball (Metric.mem_ball_self K.xext_pos)
 
 end ChartClass
 
