@@ -15,7 +15,8 @@ pieces are filled in below as they are proved. Done: `P1` (phase identities, `un
 (`slope_err`), the scalar Gaussian bound of `P3` (`poly_mul_gauss_le`), the chart distance
 (`norm_chart_sub_sq`, `_le`, `_ge`, `frame_two`), the bracket size (`inv_norm_sq_err`,
 `abs_sheetKer_sub_le`). `P4` so far: `hasFDerivAt_dir`, `norm_dirD_le`,
-`norm_dirD_sub_le`. Not yet done: the rest of `P4`, `P5`.
+`norm_dirD_sub_le`, `hasFDerivAt_slope`, `norm_slopeD_le`, `norm_slopeD_sub_le`. Not yet done: the
+sheet derivative and its difference bound, the `Z` Lipschitz bound, `P5`.
 
 ## Notation
 
@@ -71,6 +72,15 @@ pieces are filled in below as they are proved. Done: `P1` (phase identities, `un
   `unchart` root argument is `≤ 0`, `Zζ` has normal coordinate `-d x₁`-offset `0`, far from the
   ball, so `θ ∘ Z = 0` near such `ζ` (continuity) and `k` is locally `0`; elsewhere all factors
   are `C¹`. Off the diagonal `Zζ ≠ Zζ'` where `θ ≠ 0` (`chart_unchart`).
+* Next lemma (`P4`, sheet derivative): for `G` with `HasDerivAt G (G' l) l`, `f q = G(slope q.1 (V q))
+  (‖V q‖²)⁻¹ j q` has derivative `(G'(s) i j₀) • slopeD + (G(s) j₀) • (-2 i²) • (innerSL u ∘ V')
+  + (G(s) i) • J'` (`i = ‖u‖⁻²`, `u = V p`). Difference against the flat sheet (`V = snd - fst`,
+  `j = a`, `J' = 0`): write `G'(s')i'J - G'(s)ia = [G'(s')-G'(s)]i'J + G'(s)(i'-i)J + G'(s)i(J-a)`
+  and use `norm_slopeD_le`, `norm_slopeD_sub_le` with `‖Dψ‖ ≤ 2 + ε‖Δ‖`,
+  `‖dir ψ - dir Δ‖ ≤ 2ε‖Δ‖` (`norm_dir_sub_le`), `‖dirD ψ - dirD Δ‖ ≤ 16 ε` (`norm_dirD_sub_le`),
+  `‖innerSL ψ ∘ Dψ - innerSL Δ ∘ (snd - fst)‖ ≤ 4 ε ‖Δ‖²`, `|i' - i| ≤ 10 ε ‖Δ‖ i`
+  (`inv_norm_sq_err`). Needs bounds `|G|, |G'| ≤ M`, `G'` Lipschitz: from `SlopeCut` (`χ ∈ C²`
+  with compact support).
 * `‖DZ‖ ≤ C √h`: Lipschitz bound of `unchart` near the image of the ball (`√` is
   `1/(2√a)`-Lipschitz on `[a, ∞)`), then `norm_fderiv_le_of_lip'`.
 -/
