@@ -24,13 +24,15 @@ Three facts about the cap chart `polarCapChart` of `PolarCapScatChart3D`, for th
   - `gnomAngle w = arccos (1/√(1 + |y|²))` is the polar angle of `Ψ w + d x₀` from the axis
     (`angle_axis_eq_gnomAngle`), with `tan θ = |y|` (`tan_gnomAngle`).
   - `abs_y_le_of_angle`: the 5b0′ bound `φ = s₀ θ ≤ φ_Σ,max` with `φ_Σ,max / s₀ < π/2` gives
-    `|y_i| ≤ Y := tan (φ_Σ,max / s₀)`, so `θ_Σ = φ_Σ,max / s₀` is proved, not assumed.
+    `|y| ≤ Y := tan (φ_Σ,max / s₀)` (`ynorm_le_of_angle`), so `θ_Σ = φ_Σ,max / s₀` is
+    proved, not assumed.
   - `region_subset_box`: the whole region lies in the box `0 < x ≤ ξ₂* = r + η₂ + d r - s₀`,
-    `|y_i| ≤ √(1/c² - 1)`, with `c = (d²r² + s₀² - (r + η₂)²)/(2 d r s₀) > 0` (#1686 review N3).
+    `|y| ≤ √(1/c² - 1)`, with `c = (d²r² + s₀² - (r + η₂)²)/(2 d r s₀) > 0` (#1686 review N3).
     The box is open at `x = 0`, which `PolarCapCollarGeom3D` now allows (`ξ₁ = 0`).
   - `CollarInBox` names what is left (#1688 review N1): the collar set lies in a box, and `v = 0`
-    on the margin `bigBox \ A`. The margin (`x` up to `2ξ₂`, `|y|` up to `Y + 1/10`) has to lie in
-    the region (`hbig`), so the box for `A` must sit strictly inside the region's box.
+    on the margin `bigBox \ A`. The margin (`x` up to `ξ₂/(1-ℓ)`, `|y|` up to `Y + ℓ/(2(1-ℓ))`)
+    has to lie in the region (`hbig`), so the box for `A` must sit strictly inside the region's
+    box.
     The level-set collar of `Φ` and the support of `v` are properties of the application.
 
 No mathematical novelty is claimed. The scattering frame and its coframe follow P. Stefanov,
@@ -235,6 +237,16 @@ theorem abs_y_le_of_angle (hs : 0 < s₀ r d η) {φmax : ℝ} (hφ : φmax / s�
   · exact (Real.abs_le_sqrt (by nlinarith [sq_nonneg (w 2)])).trans htan
   · exact (Real.abs_le_sqrt (by nlinarith [sq_nonneg (w 1)])).trans htan
 
+/-- The round form of `abs_y_le_of_angle`: `|y| = tan θ ≤ tan (φ_max / s₀)`. -/
+theorem ynorm_le_of_angle (hs : 0 < s₀ r d η) {φmax : ℝ} (hφ : φmax / s₀ r d η < π / 2)
+    {w : E3} (hw : s₀ r d η * gnomAngle w ≤ φmax) : ynorm w ≤ Real.tan (φmax / s₀ r d η) := by
+  have hθ : gnomAngle w ≤ φmax / s₀ r d η := by rw [le_div_iff₀ hs]; linarith
+  have h0 := gnomAngle_nonneg w
+  have htan : Real.tan (gnomAngle w) ≤ Real.tan (φmax / s₀ r d η) :=
+    Real.strictMonoOn_tan.monotoneOn ⟨by linarith [Real.pi_pos], by linarith⟩
+      ⟨by linarith [Real.pi_pos], hφ⟩ hθ
+  rwa [tan_gnomAngle] at htan
+
 /-- The top of the region: `x ≤ ξ₂* := r + η₂ + d r - s₀` there. -/
 theorem xc_le_of_mem_region (hs : 0 < s₀ r d η) (hd : 0 ≤ d) (hr : 0 ≤ r) {w : E3}
     (hw : w ∈ region O r d η η₂) : xc r d η w < r + η₂ + d * r - s₀ r d η := by
@@ -299,7 +311,7 @@ theorem y_sq_lt_of_mem_region (hs : 0 < s₀ r d η) (hd : 0 < d) (hr : 0 < r)
   linarith
 
 /-- **The region lies in an explicit box open at `x = 0`**: `0 < x ≤ r + η₂ + d r - s₀` and
-`|y_i| ≤ √(1/c² - 1)`, `c` as in `y_sq_lt_of_mem_region`. -/
+`|y| ≤ √(1/c² - 1)`, `c` as in `y_sq_lt_of_mem_region`. -/
 theorem region_subset_box (hs : 0 < s₀ r d η) (hd : 0 < d) (hr : 0 < r)
     (hA : d ^ 2 * r ^ 2 - (r + η₂) ^ 2 ≤ s₀ r d η ^ 2)
     (hc : 0 < (d ^ 2 * r ^ 2 + s₀ r d η ^ 2 - (r + η₂) ^ 2) / (2 * d * r * s₀ r d η)) :
@@ -307,19 +319,17 @@ theorem region_subset_box (hs : 0 < s₀ r d η) (hd : 0 < d) (hr : 0 < r)
       √(1 / ((d ^ 2 * r ^ 2 + s₀ r d η ^ 2 - (r + η₂) ^ 2) / (2 * d * r * s₀ r d η)) ^ 2 - 1) := by
   intro w hw
   have hy := y_sq_lt_of_mem_region (O := O) hs hd hr hA hc hw
-  refine ⟨hw.1, (xc_le_of_mem_region hs hd.le hr.le hw).le, ?_, ?_⟩
-  · exact Real.abs_le_sqrt (by nlinarith [sq_nonneg (w 2)])
-  · exact Real.abs_le_sqrt (by nlinarith [sq_nonneg (w 1)])
+  exact ⟨hw.1, (xc_le_of_mem_region hs hd.le hr.le hw).le, Real.sqrt_le_sqrt hy.le⟩
 
 /-- **The collar-in-box input** (#1688 review N1), named: the collar set `A` lies in the box, and
-`v` vanishes on the margin `bigBox \ A` (`x` up to `2 ξ₂`, `|y_i|` up to `Y + 1/10`). This is the
-input `collar_poincare` needs beyond `polarCollarGeom`; it is a property of the application
-(the level-set collar of `Φ` and the support of `v`), not of the chart. -/
-def CollarInBox (r d η ξ₁ ξ₂ Y : ℝ) (A : Set E3) (v : E3 → Vec3C) : Prop :=
-  A ⊆ box r d η ξ₁ ξ₂ Y ∧ ∀ p ∈ bigBox r d η ξ₁ ξ₂ Y \ A, v p = 0
+`v` vanishes on the margin `bigBox \ A` (`x` up to `ξ₂/(1 - ℓ)`, `|y|` up to `Y + marg ℓ`).
+This is the input `collar_poincare` needs beyond `polarCollarGeom`; it is a property of the
+application (the level-set collar of `Φ` and the support of `v`), not of the chart. -/
+def CollarInBox (r d η ℓ ξ₁ ξ₂ Y : ℝ) (A : Set E3) (v : E3 → Vec3C) : Prop :=
+  A ⊆ box r d η ξ₁ ξ₂ Y ∧ ∀ p ∈ bigBox r d η ℓ ξ₁ ξ₂ Y \ A, v p = 0
 
 /-- Non-vacuity of `region_subset_box`: on `witnessChart` (`r = d = 1`, `η = η₂ = 1/10`,
-`s₀ = 19/10`, so `c = 17/19`) the region lies in the box `0 < x ≤ 1/5`, `|y_i| ≤ √(1/c² - 1)`. -/
+`s₀ = 19/10`, so `c = 17/19`) the region lies in the box `0 < x ≤ 1/5`, `|y| ≤ √(1/c² - 1)`. -/
 theorem witness_region_subset_box :
     region (LinearIsometryEquiv.refl ℝ E3) 1 1 (1 / 10) (1 / 10) ⊆
       box 1 1 (1 / 10) 0 (1 / 5) √(1 / (17 / 19) ^ 2 - 1) := by
