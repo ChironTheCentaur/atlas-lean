@@ -193,6 +193,20 @@ theorem normL_hLb (hes : ContinuousOn e.symm (closedBall x₁ ρ₁))
   obtain ⟨B, hB⟩ := normL_bounded hes hdes hcg hgl hG hD hU
   exact fun χ S hχ => ⟨B, hB χ S hχ⟩
 
+/-- `normL_hLb` with the flow-side hypotheses in the form of `V1c`'s output and `V2`'s
+hypotheses: `DΦ₂` continuous on `univ ×ˢ Ici 0` and a unit there, and the exit time continuous
+and nonnegative on all of `E3 × E3`. -/
+theorem normL_hLb_of_flow (hes : ContinuousOn e.symm (closedBall x₁ ρ₁))
+    (hdes : ContinuousOn (fderiv ℝ e.symm) (closedBall x₁ ρ₁)) (hcg : 0 < cg)
+    (hgl : ∀ x ∈ closedBall x₁ ρ₁, ∀ w : E3, cg * ‖w‖ ^ 2 ≤ g x w w) (hG : Continuous G)
+    (hcD : ContinuousOn (fun q : (E3 × E3) × ℝ => DΦ₂ q.1 q.2) (univ ×ˢ Ici 0))
+    (hUD : ∀ q τ, 0 ≤ τ → IsUnit (DΦ₂ q τ)) (hT : Continuous fun q : E3 × E3 => c.exitT q.1 q.2)
+    (hT0 : ∀ z v, 0 ≤ c.exitT z v) :
+    ∀ χ S, SlopeCut χ S → ∃ B, ∀ h x w, ‖normL G DΦ₂ c e g χ x₁ ρ₁ h x w‖ ≤ B := by
+  have hD : Continuous fun p : E3 × E3 => DΦ₂ p (c.exitT p.1 p.2) :=
+    hcD.comp_continuous (continuous_id.prodMk hT) fun p => ⟨mem_univ _, hT0 p.1 p.2⟩
+  exact normL_hLb hes hdes hcg hgl hG hD.continuousOn fun p _ => hUD p _ (hT0 p.1 p.2)
+
 /-! ## The hypotheses hold together -/
 
 /-- Some chord maps (only `exitT` enters `normL`). -/

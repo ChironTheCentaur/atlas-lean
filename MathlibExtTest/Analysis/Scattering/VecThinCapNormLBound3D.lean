@@ -113,3 +113,11 @@ info: 'MathlibExt.Analysis.Scattering.VecThinCapNormLBound3D.normL_bounded_refl'
 #guard_msgs in
 #print axioms normL_bounded_refl
 
+/--
+info: 'MathlibExt.Analysis.Scattering.VecThinCapNormLBound3D.normL_hLb_of_flow' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms normL_hLb_of_flow
+
