@@ -6,8 +6,8 @@
 Writes a Lean file that takes, for every type, floor branch and choice of cap parts, the statement of the sweep's
 theorem `dep` as a hypothesis and proves `Open`, then `cert`. The statements (and the cap parts P01, P02, P12) are cut
 from the sweep's own generator gen_piece.py and the bound `L` from one of its cell tables, so a change of the sweep's
-form shows here as an error. Nothing is assumed beyond the listed hypotheses. Plants: one piece missing, one piece
-stated for the other branch; both must fail."""
+form shows here as an error. Nothing is assumed beyond the listed hypotheses. Plants: one piece missing (no other hypothesis
+may stand in for it), one piece stated for the other branch; both must fail."""
 import sys, re, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_assembly as A
@@ -49,7 +49,7 @@ for t in TY:
     replace hm : m < %d := %s (%s)
     interval_cases i <;> interval_cases j <;> interval_cases k <;> interval_cases m
     exacts [%s]''' % (t[2], nc, rel.replace('hx', 'hj'), len_(R, S), nc, rel.replace('hx', 'hk'), len_(R, Q), nc, rel.replace('hx', 'hm'), len_(S, Q),
-                      ', '.join('h%s_%d%d%d%d' % ((t[1],) + c) for c in cs)))
+                      ', '.join('(by assumption)' if plant == 'drop-piece' and (t[1],) + c == ('011', 1, 0, 0, 0) else 'h%s_%d%d%d%d' % ((t[1],) + c) for c in cs)))
 o.append('theorem open_of_dep\n%s :\n    Assembly.Open := by\n  constructor\n%s' % ('\n'.join(hyps), '\n'.join(prf)))
 o.append('#print axioms open_of_dep\nend %s.DepCheck' % ns)
 open(out, 'w').write('\n'.join(o) + '\n')

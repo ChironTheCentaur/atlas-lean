@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Gate for the generated assembly files of the bent slices (run after every module is built with lake).
 
-  gate_assembly.py GEN_PIECE.py CELLTAB.lean          GEN_PIECE / CELLTAB: the cell sweep's generator and one cell table
+  gate_assembly.py GEN_PIECE.py CELLTAB.lean [--slices S2310,..]   (a trial on some slices can't pass)   GEN_PIECE / CELLTAB: the cell sweep's generator and one cell table
 
 Checks: git head and committed files; generator reproduces the files byte for byte; lake accepts every module as built
 from the files on disk; no sorry/admit; standard axioms of `cert`; statement of `cert` is the type of Cert2624F2.rN cut
@@ -13,14 +13,15 @@ import gen_assembly as A
 gp, ct = map(os.path.abspath, sys.argv[1:3]); HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(A.ROOT); os.environ['PATH'] = os.path.expanduser('~/.elan/bin') + ':' + os.environ['PATH']
 T = tempfile.mkdtemp(); fail = []; D = os.path.relpath(A.PAIRS, A.ROOT) + '/T2f'
-SL = list(A.SLICES); STD = '[propext, Classical.choice, Quot.sound]'
+SL = [x for x in A.SLICES if '--slices' not in sys.argv or x in sys.argv[sys.argv.index('--slices') + 1].split(',')]; STD = '[propext, Classical.choice, Quot.sound]'
 def run(*c): p = subprocess.run(c, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True); return p.returncode, p.stdout
 def say(ok, m):
     print('OK  ' if ok else 'FAIL', m, flush=True)
     if not ok: fail.append(m)
 def lean(txt, nm):
     f = os.path.join(T, nm + '.lean'); open(f, 'w').write(txt); return run('lake', 'env', 'lean', f)
-def red(rc, out): return rc != 0 and re.search(r'\berror', out) is not None
+def red(rc, out):   # refused by the kernel or elaborator, not for a missing build file
+    return rc != 0 and re.search(r'\berror', out) is not None and 'object file' not in out and 'nknown' not in out
 sha = lambda f: hashlib.sha256(open(f, 'rb').read()).hexdigest()
 print('head', run('git', 'rev-parse', 'HEAD')[1].strip())
 FILES = [D + '/SweepPieces.lean', D + '/Slices/S2250/UVBound.lean', D + '/Slices/S2275/UV2Tie.lean', D + '/Slices/S2300/Sweep.lean'] + \
