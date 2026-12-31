@@ -30,21 +30,28 @@ example (A : Vec 2 →L[ℝ] Vec 2) (i j : Fin 2) :
     entry ((1 / 2 : ℝ) • (A + A)) i j = entry A i j := by
   rw [entry_half_add]; ring
 /--
-info: 'MathlibExt.Analysis.Scattering.ThinCapAttA3.wa3' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms wa3
-/--
-info: 'MathlibExt.Analysis.Scattering.ThinCapAttA3.kernel_merge' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms kernel_merge
-/--
-info: 'MathlibExt.Analysis.Scattering.ThinCapAttA3.inner_wChord_eq_kernel' depends on axioms: [propext,
+info: 'MathlibExt.Analysis.Scattering.ThinCapAttA3.wa3' depends on axioms:
+ [propext,
  Classical.choice,
  Quot.sound]
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
+#print axioms wa3
+/--
+info: 'MathlibExt.Analysis.Scattering.ThinCapAttA3.kernel_merge' depends on axioms:
+ [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms kernel_merge
+/--
+info: 'MathlibExt.Analysis.Scattering.ThinCapAttA3.inner_wChord_eq_kernel' depends on axioms:
+ [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
 #print axioms inner_wChord_eq_kernel
 /--
 info: 'MathlibExt.Analysis.Scattering.ThinCapAttA3.component_eq_sum' depends on axioms: [propext,
