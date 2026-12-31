@@ -27,6 +27,9 @@ field goes through the plan owner. Every field is independent of the height `η`
   (Euclidean norms; comparable to the `G`-norms by fields 3).
   `Hess_G f (u, v) = D²f(u, v) − df(Γ_G(u, v))` with the coordinate Christoffel symbols `chr` of
   `PolarCapScatChart3D`.
+* **6. The collar holds the caps (K6):** `η̄ > 0`, and for every `η ∈ (0, η̄]` the cap image
+  `Ψ_η '' closure(region η)` (`η₂ = λ₂ η`) lies in `Ucol` (`Mem.cap_sub`; consumers:
+  `Mem.c4_cap`, `Mem.coercive_cap`). 5d's `η₀(K)` is also `≤ η̄`.
 * **5. Chart margins, `η → 0` limits:** `m₁ ≤ s₀Lim = (1 + d) r − 1`, `m₄ ≤ hcLim =
   ((1 + d) r)² + d² r² − r²`. The RELATIVE `H_az` margin (`≥ 1 + m₂`, F8) and the angular margin
   (`≥ m₃`) are carried, with these constants, by 5d's `ChartClassBounds`, as in #1716.
@@ -52,7 +55,7 @@ namespace MathlibExt.Analysis.Scattering.TensorChartClass3D
 
 open Set
 open MathlibExt.Analysis.Scattering.ScatTensorDefs3D (E3)
-open MathlibExt.Analysis.Scattering.PolarCapScatChart3D (Form3D chr e x₀)
+open MathlibExt.Analysis.Scattering.PolarCapScatChart3D (Form3D chr e x₀ Ψ region)
 
 /-- **The chart class `K`.** Fields 1, 2, the constants of fields 3, 4, 5. -/
 structure ChartClass where
@@ -74,6 +77,8 @@ structure ChartClass where
   m₂ : ℝ
   m₃ : ℝ
   m₄ : ℝ
+  /-- The largest cap height `η` the class admits (K6, plan owner 00:55Z). -/
+  ηbar : ℝ
   rlo_pos : 0 < rlo
   rlo_le : rlo ≤ rhi
   dlo_pos : 0 < dlo
@@ -95,6 +100,7 @@ structure ChartClass where
   m₂_pos : 0 < m₂
   m₃_pos : 0 < m₃
   m₄_pos : 0 < m₄
+  ηbar_pos : 0 < ηbar
 
 namespace ChartClass
 
@@ -136,6 +142,10 @@ structure Mem (O : E3 ≃ₗᵢ[ℝ] E3) (rr d : ℝ) (G : Form3D) (Ucol : Set E
     K.κmin * ‖fderiv ℝ xt z‖ * G z u u ≤ hessG G xt z u u
   s₀_margin : K.m₁ ≤ s₀Lim rr d
   hc_margin : K.m₄ ≤ hcLim rr d
+  /-- **The collar contains every cap point** (REVIEW_1718 K6, plan owner 00:55Z): for each
+  admitted height `η ∈ (0, η̄]`, the image under `Ψ_η` of the closed chart region with
+  `η₂ = λ₂ η` lies in `Ucol`. So fields 3-4 hold at every point of every admitted cap. -/
+  cap_sub : ∀ η ∈ Ioc 0 K.ηbar, Ψ O rr d η '' closure (region O rr d η (K.l₂ * η)) ⊆ Ucol
 
 variable {K}
 
@@ -158,7 +168,7 @@ theorem Mem.of_le {K' : ChartClass} {O : E3 ≃ₗᵢ[ℝ] E3} {rr d : ℝ} {G :
     {xt : E3 → ℝ} (h : K.Mem O rr d G Ucol xt) (hr : Icc K.rlo K.rhi ⊆ Icc K'.rlo K'.rhi)
     (hd : Icc K.dlo K.dhi ⊆ Icc K'.dlo K'.dhi) (hB : K.B ≤ K'.B) (hc : K'.cG ≤ K.cG)
     (hκ : K'.κmin ≤ K.κmin) (hBx : K.Bx ≤ K'.Bx) (hcx : K'.cx ≤ K.cx) (h₁ : K'.m₁ ≤ K.m₁)
-    (h₄ : K'.m₄ ≤ K.m₄) (hx : K'.xext ≤ K.xext) :
+    (h₄ : K'.m₄ ≤ K.m₄) (hx : K'.xext ≤ K.xext) (hl : K'.l₂ = K.l₂) (hη : K'.ηbar ≤ K.ηbar) :
     K'.Mem O rr d G Ucol xt where
   rr_mem := hr h.rr_mem
   collar_ball := (Metric.ball_subset_ball hx).trans h.collar_ball
@@ -180,6 +190,33 @@ theorem Mem.of_le {K' : ChartClass} {O : E3 ≃ₗᵢ[ℝ] E3} {rr d : ℝ} {G :
       (h.convex z hz u hu)
   s₀_margin := h₁.trans h.s₀_margin
   hc_margin := h₄.trans h.hc_margin
+  cap_sub η hη' := by rw [hl]; exact h.cap_sub η ⟨hη'.1, hη'.2.trans hη⟩
+
+/-- Every point of an admitted cap is a collar point (K6). -/
+theorem Mem.mem_of_region {O : E3 ≃ₗᵢ[ℝ] E3} {rr d : ℝ} {G : Form3D} {Ucol : Set E3}
+    {xt : E3 → ℝ} (h : K.Mem O rr d G Ucol xt) {η : ℝ} (hη : η ∈ Ioc 0 K.ηbar) {w : E3}
+    (hw : w ∈ region O rr d η (K.l₂ * η)) : Ψ O rr d η w ∈ Ucol :=
+  h.cap_sub η hη ⟨w, subset_closure hw, rfl⟩
+
+/-- **The `C⁴` bound of `G` holds at every cap point** (K6). -/
+theorem Mem.c4_cap {O : E3 ≃ₗᵢ[ℝ] E3} {rr d : ℝ} {G : Form3D} {Ucol : Set E3}
+    {xt : E3 → ℝ} (h : K.Mem O rr d G Ucol xt) {η : ℝ} (hη : η ∈ Ioc 0 K.ηbar) {w : E3}
+    (hw : w ∈ region O rr d η (K.l₂ * η)) {m : ℕ} (hm : m ≤ 4) :
+    ‖iteratedFDeriv ℝ m G (Ψ O rr d η w)‖ ≤ K.B :=
+  h.c4 _ (h.mem_of_region hη hw) m hm
+
+/-- **Coercivity of `G` at every cap point** (K6). -/
+theorem Mem.coercive_cap {O : E3 ≃ₗᵢ[ℝ] E3} {rr d : ℝ} {G : Form3D} {Ucol : Set E3}
+    {xt : E3 → ℝ} (h : K.Mem O rr d G Ucol xt) {η : ℝ} (hη : η ∈ Ioc 0 K.ηbar) {w : E3}
+    (hw : w ∈ region O rr d η (K.l₂ * η)) (u : E3) :
+    K.cG * ‖u‖ ^ 2 ≤ G (Ψ O rr d η w) u u :=
+  h.coercive _ (h.mem_of_region hη hw) u
+
+/-- **Control (K6): a collar that misses one cap point is not admitted.** -/
+theorem not_mem_of_cap_point_outside {O : E3 ≃ₗᵢ[ℝ] E3} {rr d : ℝ} {G : Form3D}
+    {Ucol : Set E3} {xt : E3 → ℝ} {η : ℝ} (hη : η ∈ Ioc 0 K.ηbar) {w : E3}
+    (hw : w ∈ region O rr d η (K.l₂ * η)) (hout : Ψ O rr d η w ∉ Ucol) :
+    ¬ K.Mem O rr d G Ucol xt := fun h => hout (h.mem_of_region hη hw)
 
 /-- **Control: a metric degenerate in one direction is in no class.** If `G z u u = 0` for some
 `u ≠ 0` at a collar point, coercivity fails. -/
