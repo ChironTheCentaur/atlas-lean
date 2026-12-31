@@ -16,7 +16,8 @@ namespace MathlibExtTest.Analysis.Scattering.NormalGaugeSpaces3D
 open MathlibExt.Analysis.Scattering.NormalGaugeSpaces3D
 
 /-- The weights at `F = 1`, `ν = 0`: `ρ = 1`, so all three `𝒳` weights are `1`. -/
-example : rho 1 0 = 1 := by simp [rho, xiSq, MathlibExt.Analysis.Scattering.FrozenHodgeGrad3D.zetaSq]
+example : rho 1 0 = 1 := by
+  simp [rho, xiSq, MathlibExt.Analysis.Scattering.FrozenHodgeGrad3D.zetaSq]
 
 /-- `ρ ≤ 1` everywhere (`𝒳 ⊃ H⁰` componentwise is the easy direction). -/
 example (ν : MathlibExt.Analysis.Scattering.FrozenHodgeGrad3D.E3) : rho 2 ν ≤ 1 :=
