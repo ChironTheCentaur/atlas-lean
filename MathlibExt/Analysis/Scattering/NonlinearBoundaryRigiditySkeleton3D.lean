@@ -124,6 +124,11 @@ def Admissible (g₁ : Form3D) (Dg₁ : DForm3D) (r₀ R : ℝ) (Bounds : Form3D
   {G | ContDiff ℝ ∞ G ∧ IsSymmForm G ∧ Bounds G ∧ (∀ z : 𝔼, R ≤ ‖z‖ → G z = g₁ z) ∧
     ∃ DG : DForm3D, IsDerivField G DG ∧ SameBallLensData g₁ G Dg₁ DG r₀ R}
 
+/-- `g` is a Riemannian metric on the closed ball `‖z‖ ≤ R`: symmetric and positive definite
+there. (Without it the convexity condition can hold vacuously where `g` degenerates.) -/
+def IsMetricOnBall (g : Form3D) (R : ℝ) : Prop :=
+  IsSymmForm g ∧ ∀ z : 𝔼, ‖z‖ ≤ R → ∀ v : 𝔼, v ≠ 0 → 0 < g z v v
+
 /-- **`S_R` is strictly convex for `g`** (Stefanov–Uhlmann–Vasy assume it "with respect to each
 of the two metrics"; here it is a hypothesis on `g₂`). At every `z ∈ S_R` and unit tangent `v`,
 every geodesic acceleration `a` (`g z a w + K_g(z, v) w = 0` for all `w`, the geodesic equation of
@@ -163,7 +168,7 @@ structure NonlinearRigidityInputs (g₁ : Form3D) (Dg₁ : DForm3D) (r₀ R : �
   (smooth by equal `∞`-jets), admissible: its geodesics are `ψ₀⁻¹` of `g₂`'s, so tangential data
   become full Euclidean velocities (`SameBallLensData`).
   MISSING (A1 + its lens part). -/
-  boundary_gauge : ∀ g₂ : Form3D, ∀ Dg₂ : DForm3D, ContDiff ℝ ∞ g₂ →
+  boundary_gauge : ∀ g₂ : Form3D, ∀ Dg₂ : DForm3D, ContDiff ℝ ∞ g₂ → IsMetricOnBall g₂ R →
     BoundaryStrictlyConvex g₂ Dg₂ R → IsDerivField g₂ Dg₂ → SameLensRelation g₁ g₂ Dg₁ Dg₂ r₀ R →
     ∃ ψ₀ : SphereGauge 𝔼 ∞ R, ∃ G₀ : Form3D,
       (∀ z : 𝔼, ‖z‖ ≤ R → G₀ z = pull ψ₀.toFun g₂ z) ∧ G₀ ∈ Admissible g₁ Dg₁ r₀ R Bounds
@@ -197,21 +202,22 @@ structure NonlinearRigidityInputs (g₁ : Form3D) (Dg₁ : DForm3D) (r₀ R : �
     NormalGauged g₁ G (N₁ r) r c → ChordIdentity G DG (max r₀ (r - c)) →
     ∀ z ∈ outerShell3D (max r₀ (r - δ)) r, G z = g₁ z
 
-/-- **Nonlinear lens rigidity of the outer shell, from the named inputs.** Smooth `g₁, g₂` with
-the same lens relation on the shell chords (`SameLensRelation`, travel data), `S_R` strictly convex
-for `g₂`: there is a smooth map
-`Ψ`, injective near the closed ball, mapping it onto itself and fixing the sphere `S_R`
+/-- **Nonlinear lens rigidity of the outer shell, from the named inputs.** Smooth `g₁, g₂` (`g₂` a
+metric on the closed ball, `IsMetricOnBall`) with the same lens relation on the shell chords
+(`SameLensRelation`, travel data), `S_R` strictly convex for `g₂`: there is a smooth map `Ψ`,
+injective near the closed ball, mapping it onto itself and fixing the sphere `S_R`
 POINTWISE, with `Ψ^* g₂ = g₁` on the shell `r₀ ≤ ‖z‖ ≤ R`. `Ψ` is NOT the identity outside the
 ball and need not have derivative `id` on `S_R` (with that requirement the statement is false for
 every `g₁`: REVIEW_1722.md, controls in the test file). Nothing is assumed in the core. -/
 theorem nonlinear_outer_shell_rigidity_of_inputs {g₁ g₂ : Form3D} {Dg₁ : DForm3D} {r₀ R : ℝ}
     (I : NonlinearRigidityInputs g₁ Dg₁ r₀ R) (hr₀ : 0 ≤ r₀) (hrR : r₀ ≤ R)
-    {Dg₂ : DForm3D} (hg₂ : ContDiff ℝ ∞ g₂) (hconv : BoundaryStrictlyConvex g₂ Dg₂ R)
-    (hDg₂ : IsDerivField g₂ Dg₂) (hlens : SameLensRelation g₁ g₂ Dg₁ Dg₂ r₀ R) :
+    {Dg₂ : DForm3D} (hg₂ : ContDiff ℝ ∞ g₂) (hmet : IsMetricOnBall g₂ R)
+    (hconv : BoundaryStrictlyConvex g₂ Dg₂ R) (hDg₂ : IsDerivField g₂ Dg₂)
+    (hlens : SameLensRelation g₁ g₂ Dg₁ Dg₂ r₀ R) :
     ∃ Ψ : SphereGauge 𝔼 ∞ R, ∀ z ∈ outerShell3D r₀ R, ∀ u w : 𝔼,
       g₂ (Ψ.toFun z) (fderiv ℝ Ψ.toFun z u) (fderiv ℝ Ψ.toFun z w) = g₁ z u w := by
   have hn : (1 : WithTop ℕ∞) ≤ ∞ := by exact_mod_cast (le_top : (1 : ℕ∞) ≤ ⊤)
-  obtain ⟨ψ₀, G₀, hG₀in, hG₀⟩ := I.boundary_gauge g₂ Dg₂ hg₂ hconv hDg₂ hlens
+  obtain ⟨ψ₀, G₀, hG₀in, hG₀⟩ := I.boundary_gauge g₂ Dg₂ hg₂ hmet hconv hDg₂ hlens
   have hbdry : ∀ z : 𝔼, ‖z‖ = R → G₀ z = g₁ z := fun z hz => hG₀.2.2.2.1 z hz.ge
   obtain ⟨Ψ, -, hΨ⟩ := layer_stripping_loop (𝒢 := Admissible g₁ Dg₁ r₀ R I.Bounds) hn hr₀ hrR
     I.δ_pos hG₀ hbdry fun r hr G hG hGr => by
