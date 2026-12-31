@@ -358,6 +358,31 @@ theorem nAmpMap_diag {DΦ : E6 → ℝ → E6 →L[ℝ] E6} {R : ℝ} {z ω : E3
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply] at h2
   simp only [nAmpMap, ContinuousLinearMap.comp_apply, h, h2, ContinuousLinearMap.id_apply]
 
+/-- The normalized amplitude is `C²` where both velocity blocks are, and invertible. -/
+theorem contDiffAt_nAmpMap {DΦ : E6 → ℝ → E6 →L[ℝ] E6} {R : ℝ} {U : Set (E3 × E3)}
+    (hUo : IsOpen U) (hC : ContDiffOn ℝ 2 (fun p : E3 × E3 => velBlock DΦ R p.1 p.2) U)
+    (hunit : ∀ p ∈ U, IsUnit (velBlock DΦ R p.1 p.2)) {s : ℝ} (hs0 : s ≠ 0) {q : T3}
+    (h1 : (q.1, s • q.2.2) ∈ U) (h2 : (q.2.1, s • q.2.2) ∈ U) (h3 : q.2.2 ≠ 0) :
+    ContDiffAt ℝ 2 (fun q : T3 => nAmpMap DΦ R (q.1, q.2.1, s • q.2.2)) q := by
+    have hsω : s • q.2.2 ≠ 0 := smul_ne_zero hs0 h3
+    have cω : ContDiffAt ℝ 2 (fun q : T3 => s • q.2.2) q := by fun_prop
+    have c1 : ContDiffAt ℝ 2 (fun q : T3 => ((q.1, s • q.2.2) : E3 × E3)) q := by fun_prop
+    have c2 : ContDiffAt ℝ 2 (fun q : T3 => ((q.2.1, s • q.2.2) : E3 × E3)) q := by fun_prop
+    have hB1 : ContDiffAt ℝ 2 (fun q : T3 => velBlock DΦ R q.1 (s • q.2.2)) q :=
+      (hC.contDiffAt (hUo.mem_nhds h1)).comp (g := fun p : E3 × E3 => velBlock DΦ R p.1 p.2) q c1
+    have hB2 : ContDiffAt ℝ 2 (fun q : T3 => velBlock DΦ R q.2.1 (s • q.2.2)) q :=
+      (hC.contDiffAt (hUo.mem_nhds h2)).comp (g := fun p : E3 × E3 => velBlock DΦ R p.1 p.2) q c2
+    have hI : ContDiffAt ℝ 2 (fun q : T3 => Ring.inverse (velBlock DΦ R q.1 (s • q.2.2))) q := by
+      have hu := hunit _ h1
+      have : CompleteSpace (E3 →L[ℝ] E3) := FiniteDimensional.completeSpace ℝ _
+      have : HasSummableGeomSeries (E3 →L[ℝ] E3) := inferInstance
+      have := contDiffAt_ringInverse (𝕜 := ℝ) (n := 2) hu.unit
+      rw [hu.unit_spec] at this
+      exact this.comp q hB1
+    have hP : ContDiffAt ℝ 2 (fun q : T3 => refl (s • q.2.2)) q :=
+      (contDiffAt_refl hsω).comp (g := refl) q cω
+    exact hP.clm_comp (hI.clm_comp (hB2.clm_comp hP))
+
 /-- **Every entry of the normalized amplitude has `AmpBounds`**, on each sheet, with diagonal value
 `δ_ij`. -/
 theorem nAmp_ampBounds {DΦ : E6 → ℝ → E6 →L[ℝ] E6} {R : ℝ} {x₁ : E3} {ρ s : ℝ}
@@ -380,25 +405,7 @@ theorem nAmp_ampBounds {DΦ : E6 → ℝ → E6 →L[ℝ] E6} {R : ℝ} {x₁ : 
     exact ⟨hKU ⟨h1, hsω⟩, hKU ⟨h2, hsω⟩, fun h => by simp [h] at h3'⟩
   · intro q hq
     obtain ⟨h1, h2, h3⟩ := hq
-    have hsω : s • q.2.2 ≠ 0 := smul_ne_zero hs0 h3
-    have cω : ContDiffAt ℝ 2 (fun q : T3 => s • q.2.2) q := by fun_prop
-    have c1 : ContDiffAt ℝ 2 (fun q : T3 => ((q.1, s • q.2.2) : E3 × E3)) q := by fun_prop
-    have c2 : ContDiffAt ℝ 2 (fun q : T3 => ((q.2.1, s • q.2.2) : E3 × E3)) q := by fun_prop
-    have hB1 : ContDiffAt ℝ 2 (fun q : T3 => velBlock DΦ R q.1 (s • q.2.2)) q :=
-      (hC.contDiffAt (hUo.mem_nhds h1)).comp (g := fun p : E3 × E3 => velBlock DΦ R p.1 p.2) q c1
-    have hB2 : ContDiffAt ℝ 2 (fun q : T3 => velBlock DΦ R q.2.1 (s • q.2.2)) q :=
-      (hC.contDiffAt (hUo.mem_nhds h2)).comp (g := fun p : E3 × E3 => velBlock DΦ R p.1 p.2) q c2
-    have hI : ContDiffAt ℝ 2 (fun q : T3 => Ring.inverse (velBlock DΦ R q.1 (s • q.2.2))) q := by
-      have hu := hunit _ h1
-      have : CompleteSpace (E3 →L[ℝ] E3) := FiniteDimensional.completeSpace ℝ _
-      have : HasSummableGeomSeries (E3 →L[ℝ] E3) := inferInstance
-      have := contDiffAt_ringInverse (𝕜 := ℝ) (n := 2) hu.unit
-      rw [hu.unit_spec] at this
-      exact this.comp q hB1
-    have hP : ContDiffAt ℝ 2 (fun q : T3 => refl (s • q.2.2)) q :=
-      (contDiffAt_refl hsω).comp (g := refl) q cω
-    have hA : ContDiffAt ℝ 2 (fun q : T3 => nAmpMap DΦ R (q.1, q.2.1, s • q.2.2)) q :=
-      hP.clm_comp (hI.clm_comp (hB2.clm_comp hP))
+    have hA := contDiffAt_nAmpMap hUo hC hunit hs0 h1 h2 h3
     exact ((EuclideanSpace.proj i : E3 →L[ℝ] ℝ).contDiff.contDiffAt.comp q
       (hA.clm_apply contDiffAt_const)).contDiffWithinAt
   · have h1 : (z, s • ω) ∈ U := hq.1
@@ -586,5 +593,155 @@ theorem normalized_integrand {DΦ : E6 → ℝ → E6 →L[ℝ] E6} {R : ℝ} {w
     ).integral_comp_comm hi, ← integral_inner (ContinuousLinearMap.integrable_comp _ hi)]
   refine integral_congr_ae (Eventually.of_forall fun t => ?_)
   simp only [nAmpMap, ContinuousLinearMap.comp_apply, refl_eq_householder hω]
+
+/-! ## Cut-offs to the compact set of launches -/
+
+/-- Launches with both points in `closedBall x₁ ρ` and a unit direction. -/
+noncomputable def launchK (x₁ : E3) (ρ : ℝ) : Set T3 := closedBall x₁ ρ ×ˢ (closedBall x₁ ρ ×ˢ sphere 0 1)
+
+open Classical in
+/-- The normalized amplitude on `launchK`, `0` off it: measurable and bounded. -/
+noncomputable def nAmpCut (DΦ : E6 → ℝ → E6 →L[ℝ] E6) (R : ℝ) (x₁ : E3) (ρ : ℝ) :
+    T3 → E3 →L[ℝ] E3 :=
+  (launchK x₁ ρ).piecewise (nAmpMap DΦ R) 0
+
+open Classical in
+/-- The velocity block on `closedBall x₁ ρ × S²`, `0` off it. -/
+noncomputable def velCut (DΦ : E6 → ℝ → E6 →L[ℝ] E6) (R : ℝ) (x₁ : E3) (ρ : ℝ) :
+    E3 × E3 → E3 →L[ℝ] E3 :=
+  (closedBall x₁ ρ ×ˢ sphere (0 : E3) 1).piecewise (fun p => velBlock DΦ R p.1 p.2) 0
+
+theorem isCompact_launchK (x₁ : E3) (ρ : ℝ) : IsCompact (launchK x₁ ρ) :=
+  show IsCompact (closedBall x₁ ρ ×ˢ (closedBall x₁ ρ ×ˢ sphere (0 : E3) 1)) from
+  (isCompact_closedBall _ _).prod ((isCompact_closedBall _ _).prod (isCompact_sphere _ _))
+
+theorem continuousOn_nAmpMap {DΦ : E6 → ℝ → E6 →L[ℝ] E6} {R : ℝ} {x₁ : E3} {ρ : ℝ}
+    (hM : LaunchBlockSmooth DΦ R x₁ ρ) : ContinuousOn (nAmpMap DΦ R) (launchK x₁ ρ) := by
+  obtain ⟨U, hUo, hKU, hC, hunit⟩ := hM
+  intro q hq
+  obtain ⟨h1, h2, h3⟩ : q.1 ∈ closedBall x₁ ρ ∧ q.2.1 ∈ closedBall x₁ ρ ∧ q.2.2 ∈ sphere 0 1 := hq
+  have h3' : q.2.2 ≠ 0 := fun h => by simp [h] at h3
+  have e1 : (q.1, (1 : ℝ) • q.2.2) ∈ U := by rw [one_smul]; exact hKU ⟨h1, h3⟩
+  have e2 : (q.2.1, (1 : ℝ) • q.2.2) ∈ U := by rw [one_smul]; exact hKU ⟨h2, h3⟩
+  have hA := contDiffAt_nAmpMap hUo hC hunit one_ne_zero (q := q) e1 e2 h3'
+  simp only [one_smul] at hA
+  exact hA.continuousAt.continuousWithinAt
+
+open Classical in
+theorem measurable_nAmpCut {DΦ : E6 → ℝ → E6 →L[ℝ] E6} {R : ℝ} {x₁ : E3} {ρ : ℝ}
+    (hM : LaunchBlockSmooth DΦ R x₁ ρ) : Measurable (nAmpCut DΦ R x₁ ρ) :=
+  (continuousOn_nAmpMap hM).measurable_piecewise continuousOn_const
+    (isCompact_launchK x₁ ρ).isClosed.measurableSet
+
+open Classical in
+theorem exists_norm_nAmpCut_le {DΦ : E6 → ℝ → E6 →L[ℝ] E6} {R : ℝ} {x₁ : E3} {ρ : ℝ}
+    (hM : LaunchBlockSmooth DΦ R x₁ ρ) : ∃ C, 0 ≤ C ∧ ∀ q, ‖nAmpCut DΦ R x₁ ρ q‖ ≤ C := by
+  obtain ⟨C, hC⟩ := (isCompact_launchK x₁ ρ).exists_bound_of_continuousOn (continuousOn_nAmpMap hM)
+  refine ⟨max C 0, le_max_right _ _, fun q => ?_⟩
+  by_cases hq : q ∈ launchK x₁ ρ
+  · simp only [nAmpCut, piecewise_eq_of_mem _ _ _ hq]; exact (hC q hq).trans (le_max_left _ _)
+  · simp only [nAmpCut, piecewise_eq_of_notMem _ _ _ hq, Pi.zero_apply, norm_zero]
+    exact le_max_right _ _
+
+theorem continuousOn_velBlock {DΦ : E6 → ℝ → E6 →L[ℝ] E6} {R : ℝ} {x₁ : E3} {ρ : ℝ}
+    (hM : LaunchBlockSmooth DΦ R x₁ ρ) :
+    ContinuousOn (fun p : E3 × E3 => velBlock DΦ R p.1 p.2) (closedBall x₁ ρ ×ˢ sphere 0 1) := by
+  obtain ⟨U, hUo, hKU, hC, -⟩ := hM
+  exact hC.continuousOn.mono hKU
+
+open Classical in
+theorem measurable_velCut {DΦ : E6 → ℝ → E6 →L[ℝ] E6} {R : ℝ} {x₁ : E3} {ρ : ℝ}
+    (hM : LaunchBlockSmooth DΦ R x₁ ρ) : Measurable (velCut DΦ R x₁ ρ) :=
+  (continuousOn_velBlock hM).measurable_piecewise continuousOn_const
+    ((isCompact_closedBall _ _).prod (isCompact_sphere _ _)).isClosed.measurableSet
+
+open Classical in
+theorem exists_norm_velCut_le {DΦ : E6 → ℝ → E6 →L[ℝ] E6} {R : ℝ} {x₁ : E3} {ρ : ℝ}
+    (hM : LaunchBlockSmooth DΦ R x₁ ρ) : ∃ C, 0 ≤ C ∧ ∀ p, ‖velCut DΦ R x₁ ρ p‖ ≤ C := by
+  obtain ⟨C, hC⟩ := ((isCompact_closedBall x₁ ρ).prod (isCompact_sphere (0 : E3) 1)
+    ).exists_bound_of_continuousOn (continuousOn_velBlock hM)
+  refine ⟨max C 0, le_max_right _ _, fun p => ?_⟩
+  by_cases hq : p ∈ closedBall x₁ ρ ×ˢ sphere (0 : E3) 1
+  · simp only [velCut, piecewise_eq_of_mem _ _ _ hq]; exact (hC p hq).trans (le_max_left _ _)
+  · simp only [velCut, piecewise_eq_of_notMem _ _ _ hq, Pi.zero_apply, norm_zero]
+    exact le_max_right _ _
+
+theorem norm_householderR_unit {ω : E3} (hω : ‖ω‖ = 1) (a : E3) : ‖householderR ω a‖ = ‖a‖ := by
+  have h := inner_householderR_unit hω a a
+  rw [real_inner_self_eq_norm_sq] at h
+  have h2 : ∑ i, a i * a i = ‖a‖ ^ 2 := by
+    rw [← real_inner_self_eq_norm_sq, PiLp.inner_apply]; simp [sq]
+  rw [h2] at h
+  exact (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 h
+
+section Line
+
+variable {DΦ : E6 → ℝ → E6 →L[ℝ] E6} {R : ℝ} {x₁ : E3} {ρJ : ℝ} {w : E3 → E3} {m ρ : ℝ}
+
+/-- Along a line, the weighted integrand is integrable when `w` is supported in `closedBall x₁ ρJ`
+and in the ball of radius `ρ`. -/
+theorem integrable_velLine (hM : LaunchBlockSmooth DΦ R x₁ ρJ) (hwm : Measurable w)
+    (hwb : ∀ z, ‖w z‖ ≤ m) (hws : ∀ z, w z ≠ 0 → z ∈ closedBall x₁ ρJ)
+    (hwr : ∀ z, ρ < ‖z‖ → w z = 0) (z : E3) {ω : E3} (hω : ‖ω‖ = 1) :
+    Integrable fun t : ℝ => velBlock DΦ R (z + t • ω) ω (householderR ω (w (z + t • ω))) := by
+  obtain ⟨Cv, hCv0, hCv⟩ := exists_norm_velCut_le hM
+  set F : E3 → E3 := fun y => velCut DΦ R x₁ ρJ (y, ω) (householderR ω (w y))
+  have hF : ∀ y, velBlock DΦ R y ω (householderR ω (w y)) = F y := fun y => by
+    by_cases hy : w y = 0
+    · simp [F, hy, householderR]
+    · have hm : (y, ω) ∈ closedBall x₁ ρJ ×ˢ sphere (0 : E3) 1 :=
+        ⟨hws y hy, mem_sphere_zero_iff_norm.2 hω⟩
+      classical
+      simp only [F, velCut, piecewise_eq_of_mem _ _ _ hm]
+  simp only [hF]
+  refine integrable_line_vec (m := Cv * m) (ρ := ρ) ?_ (fun y => ?_) (fun y hy => ?_) z ω hω
+  · have h1 : Measurable fun y : E3 => velCut DΦ R x₁ ρJ (y, ω) :=
+      (measurable_velCut hM).comp (measurable_id.prodMk measurable_const)
+    have h2 : Measurable fun y : E3 => householderR ω (w y) := by
+      simp only [← householderCLM_apply]; exact (householderCLM ω).continuous.measurable.comp hwm
+    have hc : Continuous fun p : (E3 →L[ℝ] E3) × E3 => p.1 p.2 := continuous_fst.clm_apply
+      continuous_snd
+    exact hc.measurable2 h1 h2
+  · refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
+    rw [norm_householderR_unit hω]
+    exact mul_le_mul (hCv _) (hwb y) (norm_nonneg _) hCv0
+  · simp [F, hwr y hy, householderR]
+
+open Classical in
+/-- **The normalized integrand along a line, with the cut amplitude.** -/
+theorem normalized_integrand_cut (hM : LaunchBlockSmooth DΦ R x₁ ρJ) (hwm : Measurable w)
+    (hwb : ∀ z, ‖w z‖ ≤ m) (hws : ∀ z, w z ≠ 0 → z ∈ closedBall x₁ ρJ)
+    (hwr : ∀ z, ρ < ‖z‖ → w z = 0) (z : E3) {ω : E3} (hω : ‖ω‖ = 1) :
+    ⟪householderR ω (w z), Ring.inverse (velBlock DΦ R z ω) (wChord DΦ R w z ω)⟫_ℝ =
+      ∫ t : ℝ, ⟪w z, nAmpCut DΦ R x₁ ρJ (z, z + t • ω, ω) (w (z + t • ω))⟫_ℝ := by
+  by_cases hz : w z = 0
+  · simp [hz, householderR]
+  rw [normalized_integrand hω (integrable_velLine hM hwm hwb hws hwr z hω)]
+  refine integral_congr_ae (Eventually.of_forall fun t => ?_)
+  by_cases hy : w (z + t • ω) = 0
+  · simp [hy]
+  · have hm : ((z, z + t • ω, ω) : T3) ∈ launchK x₁ ρJ :=
+      ⟨hws z hz, hws _ hy, mem_sphere_zero_iff_norm.2 hω⟩
+    simp only [nAmpCut, piecewise_eq_of_mem _ _ _ hm]
+
+/-- The flat integrand along a line. -/
+theorem flat_integrand_line (hwm : Measurable w) (hwb : ∀ z, ‖w z‖ ≤ m)
+    (hwr : ∀ z, ρ < ‖z‖ → w z = 0) (z : E3) {ω : E3} (hω : ‖ω‖ = 1) :
+    ⟪householderR ω (w z), Ring.inverse (velBlock flatWeight R z ω) (wChord flatWeight R w z ω)⟫_ℝ =
+      ∫ t : ℝ, ⟪w z, w (z + t • ω)⟫_ℝ := by
+  have hi : Integrable fun t : ℝ =>
+      velBlock flatWeight R (z + t • ω) ω (householderR ω (w (z + t • ω))) := by
+    simp only [velBlock_flat, one_apply_eq_self, ← householderCLM_apply]
+    exact (householderCLM ω).integrable_comp (integrable_line_vec hwm hwb hwr z ω hω)
+  rw [normalized_integrand hω hi]
+  have hω0 : ω ≠ 0 := fun h => by simp [h] at hω
+  refine integral_congr_ae (Eventually.of_forall fun t => ?_)
+  have e : nAmpMap flatWeight R (z, z + t • ω, ω) = ContinuousLinearMap.id ℝ E3 := by
+    simp only [nAmpMap, velBlock_flat, Ring.inverse_one]
+    rw [ContinuousLinearMap.one_def, ContinuousLinearMap.id_comp, ContinuousLinearMap.id_comp]
+    exact refl_refl hω0
+  simp only [e, ContinuousLinearMap.id_apply]
+
+end Line
 
 end MathlibExt.Analysis.Scattering.ConformalNormalizedWeightAmp3D
