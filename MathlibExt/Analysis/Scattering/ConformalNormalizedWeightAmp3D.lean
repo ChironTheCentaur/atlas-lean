@@ -46,6 +46,9 @@ open MathlibExt.Analysis.Scattering.FlatCapRescalingToLaunchOp3D
 open MathlibExt.Analysis.Scattering.LensCapCarlemanInjectivity3D
 open MathlibExt.Analysis.Scattering.UVLensCapArtificialBoundary3D
 open MathlibExt.Analysis.Scattering.FlatCapLineForm3D
+open MathlibExt.Analysis.Scattering.GlobalCapBoxPatching3D
+open MathlibExt.Analysis.Scattering.GlobalCapDuality3D
+open MathlibExt.Analysis.Scattering.DecayKernelHalfSobolev3D
 
 namespace MathlibExt.Analysis.Scattering.ConformalNormalizedWeightAmp3D
 
@@ -817,5 +820,136 @@ theorem LineFn.integrable_z (hf : LineFn f m ρ) (hρ : 0 ≤ ρ) (hB : 0 ≤ B)
     simp [hf.2.2 (z, _, _) (Or.inl hz')]
 
 end Nested
+
+/-! ## A two-point kernel in the chart, and the `A1` bound -/
+
+section Chart
+
+variable {h c d r η ρ₁ : ℝ} {x₀ : E3} {O : E3 ≃ₗᵢ[ℝ] E3}
+
+/-- A two-point kernel form in scaled coordinates is the form in the frame, over `h⁴`. -/
+theorem integral_kernel_scaled (hh : 0 < h) {f g : E3 → ℝ} (hf : ∀ p, f p ≠ 0 → p ∈ FlatCapRescalingToLaunchOp3D.upper)
+    (hg : ∀ p, g p ≠ 0 → p ∈ FlatCapRescalingToLaunchOp3D.upper) (k : E3 × E3 → ℝ) :
+    ∫ ζ, scaled h c f ζ * ∫ ζ', k (ζ, ζ') * scaled h c g ζ' =
+      (h ^ 4)⁻¹ * ∫ p, Real.exp (chart h c p 2) * f p *
+        ∫ p', Real.exp (chart h c p' 2) * g p' * k (chart h c p, chart h c p') := by
+  have e0 : ∀ ζ, ∫ ζ', k (ζ, ζ') * scaled h c g ζ' =
+      (h ^ 2)⁻¹ * ∫ p', Real.exp (chart h c p' 2) * g p' * k (ζ, chart h c p') := by
+    intro ζ
+    rw [← integral_scaled hh hg (fun ζ' => k (ζ, ζ'))]
+    exact integral_congr_ae (Eventually.of_forall fun ζ' => mul_comm _ _)
+  simp only [e0]
+  rw [integral_scaled hh hf]
+  have e1 : ∀ p, Real.exp (chart h c p 2) * f p * ((h ^ 2)⁻¹ *
+      ∫ p', Real.exp (chart h c p' 2) * g p' * k (chart h c p, chart h c p')) =
+      (h ^ 2)⁻¹ * (Real.exp (chart h c p 2) * f p *
+        ∫ p', Real.exp (chart h c p' 2) * g p' * k (chart h c p, chart h c p')) := fun p => by ring
+  simp only [e1]
+  rw [integral_const_mul, ← mul_assoc]
+  congr 1
+  rw [← mul_inv, ← pow_add]
+
+/-- The same form in the cap's own coordinates. -/
+theorem integral_kernel_framed (hh : 0 < h) (F G : E3 → ℝ) (k : E3 × E3 → ℝ) :
+    ∫ z, Real.exp (capDepth x₀ d r η z / h) * F z * ∫ y, Real.exp (capDepth x₀ d r η y / h) *
+      G y * k (chart h ((1 + d) * r - η) (O (z + d • x₀)),
+        chart h ((1 + d) * r - η) (O (y + d • x₀))) =
+    ∫ p, Real.exp (chart h ((1 + d) * r - η) p 2) * framed O x₀ d F p *
+      ∫ p', Real.exp (chart h ((1 + d) * r - η) p' 2) * framed O x₀ d G p' *
+        k (chart h ((1 + d) * r - η) p, chart h ((1 + d) * r - η) p') := by
+  have tr : ∀ A : E3 → ℝ, ∫ z, A z = ∫ p, A (O.symm p - d • x₀) := fun A => by
+    rw [O.symm.measurePreserving.integral_comp O.symm.toHomeomorph.measurableEmbedding
+      (fun y => A (y - d • x₀)), integral_sub_right_eq_self]
+  have e2 : ∀ p, capDepth x₀ d r η (O.symm p - d • x₀) / h = chart h ((1 + d) * r - η) p 2 := by
+    intro p; rw [capDepth, sub_add_cancel, O.symm.norm_map, chart_two]; field_simp
+  have e3 : ∀ p, O (O.symm p - d • x₀ + d • x₀) = p := fun p => by simp
+  rw [tr]
+  refine integral_congr_ae (Eventually.of_forall fun p => ?_)
+  simp only [e2, e3]
+  rw [tr]
+  simp only [e2, e3]
+  rfl
+
+theorem inBox_of_capFn {F : E3 → ℝ} (hF : CapFn x₀ d r η F) (hh : 0 < h) (hx : ‖x₀‖ = r)
+    (hd : 0 ≤ d) (hlens : ∀ z ∈ lensCap x₀ d r η, ρ₁ ≤ O (z + d • x₀) 2) :
+    InBox O x₀ d h ((1 + d) * r / √h) ρ₁ F := by
+  obtain ⟨-, -, hF0⟩ := hF
+  have hcap : ∀ z, F z ≠ 0 → z ∈ lensCap x₀ d r η := fun z hz => by
+    by_contra hc; exact hz (hF0 z hc)
+  intro z hz
+  refine ⟨?_, hlens z (hcap z hz)⟩
+  rw [div_pow, Real.sq_sqrt hh.le, div_mul_cancel₀ _ hh.ne']
+  have h1 : ‖O (z + d • x₀)‖ ≤ (1 + d) * r := by
+    rw [O.norm_map]
+    have h2 := norm_add_le z (d • x₀)
+    rw [norm_smul, hx, Real.norm_of_nonneg hd] at h2
+    linarith [(hcap z hz).1]
+  have h2 := pow_le_pow_left₀ (norm_nonneg _) h1 2
+  rw [norm_sq_eq_tanSq] at h2
+  nlinarith [sq_nonneg (O (z + d • x₀) 2)]
+
+theorem capFn_norm_zero {F : E3 → ℝ} (hF : CapFn x₀ d r η F) : ∀ z, r < ‖z‖ → F z = 0 :=
+  fun z hz => hF.2.2 z fun hc => absurd hc.1 (not_le.2 hz)
+
+/-- The scaled function of a cap function is integrable and square integrable. -/
+theorem integrable_memLp_scaled {F : E3 → ℝ} (hF : CapFn x₀ d r η F) (hh : 0 < h) (hρ₁ : 0 < ρ₁)
+    (hx : ‖x₀‖ = r) (hd : 0 ≤ d) (hlens : ∀ z ∈ lensCap x₀ d r η, ρ₁ ≤ O (z + d • x₀) 2) :
+    Integrable (scaled h c (framed O x₀ d F)) ∧ MemLp (scaled h c (framed O x₀ d F)) 2 := by
+  obtain ⟨m, hm⟩ := hF.2.1
+  have hr : 0 ≤ r := hx ▸ norm_nonneg _
+  obtain ⟨b, B, h1, h2⟩ := scaled_bound (c := c) hh hρ₁ (by positivity)
+    (inBox_of_capFn hF hh hx hd hlens) (capFn_norm_zero hF) hx hd hm
+  have hmeas := measurable_scaled (h := h) (c := c) (measurable_framed (O := O) (x₀ := x₀)
+    (d := d) hF.1)
+  have hcs : HasCompactSupport (scaled h c (framed O x₀ d F)) :=
+    HasCompactSupport.intro (isCompact_closedBall 0 B) fun ζ hζ => h2 ζ hζ
+  have hb : ∀ᵐ ζ ∂(volume : Measure E3), ‖scaled h c (framed O x₀ d F) ζ‖ ≤ b :=
+    Eventually.of_forall fun ζ => by rw [Real.norm_eq_abs]; exact h1 ζ
+  refine ⟨?_, hcs.memLp_of_bound hmeas.aestronglyMeasurable b hb⟩
+  have := hcs.memLp_of_bound (p := 1) hmeas.aestronglyMeasurable b hb
+  exact memLp_one_iff_integrable.1 this
+
+theorem framed_upper {F : E3 → ℝ} (hF : CapFn x₀ d r η F) (hh : 0 < h) (hρ₁ : 0 < ρ₁)
+    (hx : ‖x₀‖ = r) (hd : 0 ≤ d) (hlens : ∀ z ∈ lensCap x₀ d r η, ρ₁ ≤ O (z + d • x₀) 2) :
+    ∀ p, framed O x₀ d F p ≠ 0 → p ∈ FlatCapRescalingToLaunchOp3D.upper := fun p hp =>
+  show 0 < p 2 from hρ₁.trans_le ((inBox_of_capFn hF hh hx hd hlens).framed hp).2
+
+/-- **A two-point rate kernel on the cap is bounded by the half norms** (`A1` in the chart). -/
+theorem abs_kernel_cap_le {lam cR C A : ℝ} (hA1 : ∀ (k : E3 × E3 → ℝ) (A : ℝ), RateKernel cR k A →
+      ∀ u v : E3 → ℝ, Integrable u → MemLp u 2 → Integrable v → MemLp v 2 →
+      Integrable (fun p : E3 × E3 => k p * (u p.1 * v p.2)) ∧
+      |∫ p : E3 × E3, k p * (u p.1 * v p.2)| ≤ C * A * (halfNorm lam u + halfNorm lam v))
+    {k : E3 × E3 → ℝ} (hk : RateKernel cR k A) {F G : E3 → ℝ} (hF : CapFn x₀ d r η F)
+    (hG : CapFn x₀ d r η G) (hh : 0 < h) (hρ₁ : 0 < ρ₁) (hx : ‖x₀‖ = r) (hd : 0 ≤ d)
+    (hlens : ∀ z ∈ lensCap x₀ d r η, ρ₁ ≤ O (z + d • x₀) 2) :
+    |∫ z, Real.exp (capDepth x₀ d r η z / h) * F z * ∫ y, Real.exp (capDepth x₀ d r η y / h) *
+      G y * k (chart h ((1 + d) * r - η) (O (z + d • x₀)),
+        chart h ((1 + d) * r - η) (O (y + d • x₀)))| ≤
+      h ^ 4 * (C * A * (capHalfNorm lam O x₀ d ((1 + d) * r - η) h F +
+        capHalfNorm lam O x₀ d ((1 + d) * r - η) h G)) := by
+  set cc := (1 + d) * r - η
+  obtain ⟨u1, u2⟩ := integrable_memLp_scaled (c := cc) hF hh hρ₁ hx hd hlens
+  obtain ⟨v1, v2⟩ := integrable_memLp_scaled (c := cc) hG hh hρ₁ hx hd hlens
+  obtain ⟨hI, hB⟩ := hA1 k A hk _ _ u1 u2 v1 v2
+  rw [integral_kernel_framed hh]
+  have e := integral_kernel_scaled (c := cc) hh (framed_upper hF hh hρ₁ hx hd hlens)
+    (framed_upper hG hh hρ₁ hx hd hlens) k
+  have h4 : (h ^ 4) ≠ 0 := by positivity
+  have e' : ∫ p, Real.exp (chart h cc p 2) * framed O x₀ d F p *
+      ∫ p', Real.exp (chart h cc p' 2) * framed O x₀ d G p' * k (chart h cc p, chart h cc p') =
+      h ^ 4 * ∫ p : E3 × E3, k p * (scaled h cc (framed O x₀ d F) p.1 *
+        scaled h cc (framed O x₀ d G) p.2) := by
+    rw [Measure.volume_eq_prod, integral_prod _ (by rwa [Measure.volume_eq_prod] at hI)]
+    have e1 : ∀ ζ, ∫ ζ', k (ζ, ζ') * (scaled h cc (framed O x₀ d F) ζ *
+        scaled h cc (framed O x₀ d G) ζ') = scaled h cc (framed O x₀ d F) ζ *
+          ∫ ζ', k (ζ, ζ') * scaled h cc (framed O x₀ d G) ζ' := fun ζ => by
+      rw [← integral_const_mul]
+      exact integral_congr_ae (Eventually.of_forall fun ζ' => by ring)
+    simp only [e1, e]
+    field_simp
+  rw [e', abs_mul, abs_of_pos (by positivity)]
+  exact mul_le_mul_of_nonneg_left hB (by positivity)
+
+end Chart
 
 end MathlibExt.Analysis.Scattering.ConformalNormalizedWeightAmp3D
