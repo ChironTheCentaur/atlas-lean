@@ -19,7 +19,7 @@ open MathlibExt.Analysis.Scattering.ThinCapAttA3
 
 /-- The identity's entries are `δᵢⱼ`: off the diagonal `0`. -/
 example : entry (ContinuousLinearMap.id ℝ (Vec 2)) 0 1 = 0 := by
-  simp [entry]
+  simp [entry, EuclideanSpace.inner_single_left]
 
 /-- On the diagonal `1`. -/
 example : entry (ContinuousLinearMap.id ℝ (Vec 2)) 1 1 = 1 := by
