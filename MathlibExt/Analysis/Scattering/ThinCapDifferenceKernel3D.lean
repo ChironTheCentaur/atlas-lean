@@ -583,4 +583,27 @@ theorem norm_slopeD_sub_le (h : ℝ) (P u w : E3) (V' W' : E3 × E3 →L[ℝ] E3
     · exact ContinuousLinearMap.opNorm_comp_le _ _
     · exact ContinuousLinearMap.opNorm_comp_le _ _
 
+
+/-! ## `P4`: the derivative of a sheet -/
+
+/-- The derivative of `q ↦ G(slope q.1 (V q)) (‖V q‖²)⁻¹ j q`, from the values `u = V p`,
+`P = p.1 + d x₁`, `Gs = G(s)`, `G's = G'(s)`, `j₀ = j p` and the derivatives `V'`, `J'`. -/
+def sheetD (h : ℝ) (P u : E3) (V' : E3 × E3 →L[ℝ] E3) (Gs G's j₀ : ℝ)
+    (J' : E3 × E3 →L[ℝ] ℝ) : E3 × E3 →L[ℝ] ℝ :=
+  (Gs * (‖u‖ ^ 2)⁻¹) • J' + j₀ • (Gs • (-((‖u‖ ^ 2) ^ 2)⁻¹ • (2 • (innerSL ℝ u).comp V')) +
+    (‖u‖ ^ 2)⁻¹ • (G's • slopeD h P u V'))
+
+theorem hasFDerivAt_sheet (x₁ : E3) (d h : ℝ) {G G' : ℝ → ℝ} (hG : ∀ l, HasDerivAt G (G' l) l)
+    {V : E3 × E3 → E3} {V' : E3 × E3 →L[ℝ] E3} {j : E3 × E3 → ℝ} {J' : E3 × E3 →L[ℝ] ℝ}
+    {p : E3 × E3} (hV : HasFDerivAt V V' p) (h0 : V p ≠ 0) (hj : HasFDerivAt j J' p) :
+    HasFDerivAt (fun q : E3 × E3 => G (slope x₁ d h q.1 (V q)) * (‖V q‖ ^ 2)⁻¹ * j q)
+      (sheetD h (p.1 + d • x₁) (V p) V' (G (slope x₁ d h p.1 (V p)))
+        (G' (slope x₁ d h p.1 (V p))) (j p) J') p := by
+  have h1 := (hG _).comp_hasFDerivAt p (hasFDerivAt_slope x₁ d h hV h0)
+  have hn : ‖V p‖ ^ 2 ≠ 0 := by positivity
+  have h2 := (hasDerivAt_inv hn).comp_hasFDerivAt p hV.norm_sq
+  have h3 := (h1.mul h2).mul hj
+  refine h3.congr_fderiv ?_
+  ext v <;> simp [sheetD]
+
 end MathlibExt.Analysis.Scattering.ThinCapDifferenceKernel3D
