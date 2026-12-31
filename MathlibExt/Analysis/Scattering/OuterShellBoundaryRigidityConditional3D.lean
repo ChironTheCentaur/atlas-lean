@@ -720,9 +720,11 @@ radius `r_c ∈ (r₀, R]` and for every `Λ` there are `K₀` and `δ₁ > 0` s
 `δ ≤ δ₁`, every radial-gauge `h ∈ 𝓗` with `C^k` bound `Λ` whose `g₁`-ray integrals are at most `B τ`
 satisfies `‖h‖_{L^∞(collar)} ≤ K₀ B ^ α`. The constant does not depend on `δ`.
 
-As written it mentions only the known metric `g₁`. But the class `𝓗` is the caller's choice, and
-the theorems below only ask that `𝓗` contain the difference `g₂ - g₁`. With `𝓗 = {g₂ - g₁}` it is
-an assumption about the given difference, as in `LinearCollarStability` of
+As written it mentions only the known metric `g₁`. But the class `𝓗` is the caller's choice.
+`exists_next_layer` and `outer_shell_rigidity_of_extension` ask only that `𝓗` contain the
+difference `g₂ - g₁`; `conditional_outer_shell_rigidity_3D` asks that it contain every `h` equal
+to `g₂ - g₁` on the shell. With `𝓗 = {h | h = g₂ - g₁ on the shell}`, which meets both, it is an
+assumption about the given difference, as in `LinearCollarStability` of
 `NonlinearPseudolinearizationCollar3D`. For `𝓗 = Set.univ` it is NOT proved in this library for
 any metric. -/
 def LinearCollarHolderStability (g₁ : Form3D) (Dg₁ : E3 → E3 → E3 → E3 →L[ℝ] ℝ)

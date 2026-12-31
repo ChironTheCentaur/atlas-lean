@@ -166,9 +166,11 @@ depth `δ ≤ δ₁`, every `q ∈ 𝓠` of class `C^k` with bound `Λ` whose in
 the collar are at most `B τ` satisfies `|q| ≤ K₀ B ^ α` on the collar. The constant does not depend
 on `δ`, and the bound holds up to the inner edge of the collar.
 
-As written it mentions only the known metric `g₁`. But the class `𝓠` is the caller's choice, and
-the theorems below only ask that `𝓠` contain `e^{2f} - 1`. With that one-element class it is an
-assumption about the given pair. For `𝓠 = Set.univ` it is NOT proved in this
+As written it mentions only the known metric `g₁`. But the class `𝓠` is the caller's choice.
+`exists_next_conformal_layer` and `conformal_outer_shell_rigidity_of_extension` ask only that `𝓠`
+contain `e^{2f} - 1`; `conditional_conformal_outer_shell_rigidity_3D` asks that it contain every
+`q` equal to `e^{2f} - 1` on the shell. With `𝓠 = {q | q = e^{2f} - 1 on the shell}`, which meets
+both, it is an assumption about the given pair. For `𝓠 = Set.univ` it is NOT proved in this
 library for any metric, and it is stronger than the weighted estimate of Uhlmann–Vasy; see the
 module docstring. -/
 def ScalarCollarHolderStability (g₁ : Form3D) (Dg₁ : E3 → E3 → E3 → E3 →L[ℝ] ℝ)
