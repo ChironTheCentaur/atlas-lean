@@ -139,15 +139,25 @@ structure ChartClass where
   m₃ : ℝ
   m₄ : ℝ
   B : ℝ
+  /-- Lower ellipticity bound of the metric. -/
+  ell : ℝ
+  /-- The cutoff `χ(λ)` in the normal launch speed, fixed by the class. -/
+  χ : ℝ → ℝ
   rlo_pos : 0 < rlo
   rlo_le : rlo ≤ rhi
   dlo_pos : 0 < dlo
   dlo_le : dlo ≤ dhi
+  /-- `d ≤ 1` (REVIEW_1715). -/
+  dhi_le_one : dhi ≤ 1
+  ell_pos : 0 < ell
+  /-- `χ` does not vanish near `λ = 0`, so every tangential direction is launched. -/
+  χ_ne_zero : ∃ ε > 0, ∀ lam ∈ Ioo (-ε) ε, χ lam ≠ 0
   lt_pos : 0 < lt
   lw_pos : 0 < lw
   lℓ_pos : 0 < lℓ
-  /-- F10: lateral room. -/
-  lateral_room : 1 + lt + lw < l₂
+  /-- F10 / lateral cover (REVIEW_1715; exact form to come with the `LateralCover` lemma of
+  "Prove uniform chart constants"): `λ₂ ≥ λt + λw + 2`. -/
+  lateral_room : lt + lw + 2 ≤ l₂
   m₁_pos : 0 < m₁
   m₂_pos : 0 < m₂
   m₃_pos : 0 < m₃
@@ -172,6 +182,7 @@ structure Mem (O : E3 ≃ₗᵢ[ℝ] E3) (rr d : ℝ) (G : Form3D) : Prop where
   d_mem : d ∈ Icc K.dlo K.dhi
   smooth : ThinCapDefs3D.SmoothMetric G
   c4 : MetricC4Bound G K.B
+  elliptic : ∀ z a, K.ell * ‖a‖ ^ 2 ≤ G z a a
   s₀_margin : K.m₁ ≤ s₀Lim rr d
   hc_margin : K.m₄ ≤ hcLim rr d
 
@@ -244,6 +255,30 @@ box-norm system `Bx`. -/
 def Escapes {ch : ScatChart} (fam : CurveFamily ch) : Prop :=
   ∀ L : Set E3, IsCompact L → L ⊆ ch.region → ∀ z lam θ, ∃ T, ∀ t, T < |t| → fam.γ z lam θ t ∉ L
 
+/-- **The launch condition** (REVIEW_1716 S1; RULING_FLOW_2010 21:40Z, sphere form). The curve
+from `(z, λ, θ)` starts with frame velocity `ω(λ, θ) = (λ, cos θ, sin θ)/√(1 + λ²) ∈ S²` in the
+scattering frame `(x²∂_x, x∂_{y₁}, x∂_{y₂})` (the chart's frame, frozen at the base point `z`;
+Euclidean launch velocity `D(z) ω`), and the family's cutoff is the class's `χ`. `(λ, θ) ↦ ω` is
+the map of `LaunchSphereCoV`. Without this a family launched in one direction only would be
+allowed. -/
+def Launch {K : ChartClass} {ch : ScatChart} (fam : CurveFamily ch) : Prop :=
+  fam.χ = K.χ ∧ ∀ z lam θ, fam.vel z lam θ 0 =
+    (Real.sqrt (1 + lam ^ 2))⁻¹ • WithLp.toLp 2 ![lam, Real.cos θ, Real.sin θ]
+
+/-- **Control (S1).** A family satisfying `Launch` is not launched in one direction only: the
+launches at `θ = 0` and `θ = π/2` differ. -/
+theorem Launch.not_one_direction {K : ChartClass} {ch : ScatChart} {fam : CurveFamily ch}
+    (h : Launch (K := K) fam) : ¬ ∃ e : E3, ∀ z lam θ, fam.vel z lam θ 0 = e := by
+  rintro ⟨e, he⟩
+  have h0 := (h.2 0 0 0).symm.trans (he 0 0 0)
+  have h1 := (h.2 0 0 (π / 2)).symm.trans (he 0 0 (π / 2))
+  have h2 := congrArg (fun v : E3 => v 1) (h0.trans h1.symm)
+  simp at h2
+
+/-- The true-family conditions: geodesic, escaping compacts, launched by `Launch`. -/
+def TrueFam (K : ChartClass) {ch : ScatChart} (fam : CurveFamily ch) : Prop :=
+  fam.IsGeodesic ∧ Escapes fam ∧ Launch (K := K) fam
+
 /-- The family of normal operators, one per chart, weight `F` and curve family. -/
 abbrev NormalOps (K : ChartClass) :=
   ∀ (c : ChartAt K) (_F : ℝ) (_fam : CurveFamily c.ch), c.ch.L2F K.r →L[ℂ] c.ch.L2F K.r
@@ -257,20 +292,21 @@ curve data of `u`, so it vanishes when the transform of a representative vanishe
 (The kernel identity itself, by main's change of variables, is what B1 proves; this is the
 consequence 5d uses.) -/
 def NormalKernelCoV (K : ChartClass) (Nt : NormalOps K) : Prop :=
-  ∀ c : ChartAt K, ∀ F, ∀ fam : CurveFamily c.ch, fam.IsGeodesic → Escapes fam →
+  ∃ η₁ > 0, ∀ c : ChartAt K, c.η ≤ η₁ → ∀ F, ∀ fam : CurveFamily c.ch, TrueFam K fam →
     ∀ (u : c.ch.L2F K.r) (g : E3 → Sym6), (u : E3 → Sym6) =ᵐ[c.ch.measureF K.r] g →
       (∀ z lam θ, fam.BF F g z lam θ = 0) → Nt c F fam u = 0
 
 /-- **NormalKillsPot K Nt** (B2, this rung): `N` kills every potential, i.e. the closure in `L2F`
 of `dsF` of test fields (so all of `dsF '' Dom`). Proved below from `NormalKernelCoV`. -/
 def NormalKillsPot (K : ChartClass) (Nt : NormalOps K) : Prop :=
-  ∀ c : ChartAt K, ∀ F, ∀ fam : CurveFamily c.ch, fam.IsGeodesic → Escapes fam →
+  ∃ η₁ > 0, ∀ c : ChartAt K, c.η ≤ η₁ → ∀ F, ∀ fam : CurveFamily c.ch, TrueFam K fam →
     ∀ p ∈ c.ch.potSpace F K.r, Nt c F fam p = 0
 
 /-- **ClosedRangePot K** (3d, #1712): `u - solProj u` is a graph-norm limit of `dsF` of test fields
 of the chart region (`v ∈ Dom`), with `‖v‖ ≤ C_Q ‖u‖`. -/
 def ClosedRangePot (K : ChartClass) : Prop :=
-  ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ CQ : ℝ, ∀ c : ChartAt K, ∀ u : c.ch.L2F K.r,
+  ∃ η₁ > 0, ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ CQ : ℝ, ∀ c : ChartAt K, c.η ≤ η₁ →
+    ∀ u : c.ch.L2F K.r,
     ∃ (w : ℕ → E3 → Vec3C) (v : E3 → Vec3C), (∀ n, c.ch.IsTestField (w n)) ∧
       Tendsto (fun n => eLpNorm (w n - v) 2 (c.ch.measureF K.r)) atTop (𝓝 0) ∧
       Tendsto (fun n => eLpNorm (c.ch.dsF F (w n) -
@@ -281,20 +317,22 @@ def ClosedRangePot (K : ChartClass) : Prop :=
 /-- **StarSolBound K Bx Nt** (4f): `(★sol′)` for the true `N` on `{x < δ₀} ∩ Ω₂`, uniformly on
 the class: `C` and `δ₀` depend on the class and `F` only. -/
 def StarSolBound (K : ChartClass) (Bx : BoxSystem K) (Nt : NormalOps K) : Prop :=
-  ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ C δ₀ : ℝ, 0 < δ₀ ∧ ∀ c : ChartAt K, ∀ fam : CurveFamily c.ch,
+  ∃ η₁ > 0, ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ C δ₀ : ℝ, 0 < δ₀ ∧ ∀ c : ChartAt K, c.η ≤ η₁ →
+    ∀ fam : CurveFamily c.ch, TrueFam K fam →
     StarSolBoundOn (Bx c F).2 (fun u => ‖u‖) (Nt c F fam) (divF c F) (admSet c c.ch.region) C δ₀
 
 /-- **NormalUpperBound K Bx Nt** (4f-U): `‖N u‖_{H¹_box} ≤ C_U ‖u‖`, uniformly in the number of
 boxes and on the class. -/
 def NormalUpperBound (K : ChartClass) (Bx : BoxSystem K) (Nt : NormalOps K) : Prop :=
-  ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ CU : ℝ, ∀ c : ChartAt K, ∀ fam : CurveFamily c.ch,
+  ∃ η₁ > 0, ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ CU : ℝ, ∀ c : ChartAt K, c.η ≤ η₁ →
+    ∀ fam : CurveFamily c.ch, TrueFam K fam →
     NormalUpperBoundOn (Bx c F).2 (fun u => ‖u‖) (Nt c F fam) CU
 
 /-- **HZero K Bx** (Hodge rung; ruling 6.2, H-zero with `c = 1` plus overlap `Λ`): on `L²`
 one-forms `h` (as functionals), `‖h‖_{H⁻¹_box} ≤ (√Λ / F) ‖h‖`. This is `HZeroOn` of
 `ScatStarSolBoxNorms3D` read on the image of `embOne`. -/
 def HZero (K : ChartClass) (Bx : BoxSystem K) : Prop :=
-  ∃ F₀ Λ : ℝ, ∀ F, F₀ ≤ F → ∀ c : ChartAt K, ∀ h : c.ch.L2F1 K.r,
+  ∃ η₁ > 0, ∃ F₀ Λ : ℝ, ∀ F, F₀ ≤ F → ∀ c : ChartAt K, c.η ≤ η₁ → ∀ h : c.ch.L2F1 K.r,
     (Bx c F).2.hm1Box (embOne c h) ≤ ENNReal.ofReal (Real.sqrt Λ / F) * ENNReal.ofReal ‖h‖
 
 /-! ### B2: `NormalKernelCoV` gives `NormalKillsPot` -/
@@ -320,9 +358,12 @@ equation and the escape of compacts) kills the transform of `dsF v` for every te
 extends it to the closure. -/
 theorem normalKillsPot_of_kernelCoV {K : ChartClass} {Nt : NormalOps K}
     (h : NormalKernelCoV K Nt) : NormalKillsPot K Nt := by
-  intro c F fam hg hesc p hp
+  obtain ⟨η₁, hη₁, h⟩ := h
+  refine ⟨η₁, hη₁, fun c hc F fam hfam p hp => ?_⟩
+  have hg := hfam.1
+  have hesc := hfam.2.1
   refine clmKillsPotSpace (Nt c F fam) (fun v hv f hf => ?_) hp
-  exact h c F fam hg hesc f _ hf fun z lam θ =>
+  exact h c hc F fam hfam f _ hf fun z lam θ =>
     fam.BF_dsF_eq_zero hg F hv (hesc _ hv.2.1 hv.2.2 z lam θ)
 
 /-! ## Step 1: the solenoidal part is killed too -/
@@ -340,28 +381,84 @@ theorem sub_solProj_mem (ch : ScatChart) (F r : ℝ) (u : ch.L2F r) :
 `N u = 0` for `u = [e^{-F/x} f]`, and `N f_s = 0` for its solenoidal part `f_s = solProj u`
 (`N` kills `u - f_s ∈ potSpace` by B2). -/
 theorem step1_sol_killed {K : ChartClass} {Nt : NormalOps K} (hCoV : NormalKernelCoV K Nt)
-    (c : ChartAt K) (F : ℝ) (fam : CurveFamily c.ch) (hg : fam.IsGeodesic) (hesc : Escapes fam)
-    {f : E3 → Sym6} (hI : ∀ z lam θ, rayI fam f z lam θ = 0) (u : c.ch.L2F K.r)
+    (c : ChartAt K) (hc : c.η ≤ hCoV.choose) (F : ℝ) (fam : CurveFamily c.ch)
+    (hfam : TrueFam K fam) {f : E3 → Sym6} (hI : ∀ z lam θ, rayI fam f z lam θ = 0)
+    (u : c.ch.L2F K.r)
     (hu : (u : E3 → Sym6) =ᵐ[c.ch.measureF K.r] conjDown c.ch F f) :
     Nt c F fam u = 0 ∧ Nt c F fam (c.ch.solProj F K.r u) = 0 := by
-  have hN : Nt c F fam u = 0 :=
-    hCoV c F fam hg hesc u _ hu (BF_conj_eq_zero fam hI)
-  have hp : Nt c F fam (u - c.ch.solProj F K.r u) = 0 :=
-    normalKillsPot_of_kernelCoV hCoV c F fam hg hesc _ (sub_solProj_mem c.ch F K.r u)
+  obtain ⟨hη₁, h⟩ := hCoV.choose_spec
+  have hN : Nt c F fam u = 0 := h c hc F fam hfam u _ hu (BF_conj_eq_zero fam hI)
+  have hp : Nt c F fam (u - c.ch.solProj F K.r u) = 0 := by
+    have hg := hfam.1
+    have hesc := hfam.2.1
+    refine clmKillsPotSpace (Nt c F fam) (fun v hv f' hf' => ?_) (sub_solProj_mem c.ch F K.r u)
+    exact h c hc F fam hfam f' _ hf' fun z lam θ =>
+      fam.BF_dsF_eq_zero hg F hv (hesc _ hv.2.1 hv.2.2 z lam θ)
   rw [map_sub, hN, zero_sub, neg_eq_zero] at hp
   exact ⟨hN, hp⟩
+
+/-! ## Step 3: `(★sol′)` on the cut-off field, in real numbers -/
+
+/-- **Step 3, norm chain.** Let `P = ψ g₂` be admissible for `(★sol′)`, with
+`‖N P‖_{H¹_box} = ‖N a‖_{H¹_box}` for `a = ∇ψ ⊙ v₂` (since `N g₂ = 0` and `N` kills the potential
+part) and `δ_F P = ι b` for `b = ∇ψ ⌟ g₂` (since `δ_F g₂ = 0`). Then `NormalUpperBound` and `HZero`
+give `‖P‖ ≤ C (C_U ‖a‖ + (√Λ/F) ‖b‖)`. Generic in the spaces. -/
+theorem step3_bound {ι V W H : Type*} (B : BoxNorms ι V W) (nrm : V → ℝ) (N : V → V)
+    (δF : V → W) (adm : ℝ → Set V) {C δ₀ CU Λ F : ℝ} (emb : H → W) (nrmH : H → ℝ)
+    (hC : 0 ≤ C) (hCU : 0 ≤ CU) (hF : 0 < F)
+    (hstar : StarSolBoundOn B nrm N δF adm C δ₀) (hNU : NormalUpperBoundOn B nrm N CU)
+    (hHZ : ∀ h, B.hm1Box (emb h) ≤ ENNReal.ofReal (Real.sqrt Λ / F) * ENNReal.ofReal (nrmH h))
+    {P a : V} {b : H} (hP : P ∈ adm δ₀) (hNa : B.h1Box (N P) = B.h1Box (N a))
+    (hδb : δF P = emb b) (ha : 0 ≤ nrm a) (hb : 0 ≤ nrmH b) :
+    nrm P ≤ C * (CU * nrm a + Real.sqrt Λ / F * nrmH b) := by
+  have hq : 0 ≤ Real.sqrt Λ / F := div_nonneg (Real.sqrt_nonneg _) hF.le
+  have h1 := hstar P hP
+  rw [hNa, hδb] at h1
+  have h2 : B.h1Box (N a) + B.hm1Box (emb b) ≤
+      ENNReal.ofReal (CU * nrm a + Real.sqrt Λ / F * nrmH b) := by
+    rw [ENNReal.ofReal_add (mul_nonneg hCU ha) (mul_nonneg hq hb), ENNReal.ofReal_mul hCU,
+      ENNReal.ofReal_mul hq]
+    exact add_le_add (hNU a) (hHZ b)
+  have h3 : ENNReal.ofReal (nrm P) ≤
+      ENNReal.ofReal (C * (CU * nrm a + Real.sqrt Λ / F * nrmH b)) := by
+    rw [ENNReal.ofReal_mul hC]
+    exact h1.trans (by gcongr)
+  exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 h3
+
+/-- **Steps 3 + 4 + coupling, in real numbers.** With the cutoff bounds `‖a‖, ‖b‖ ≤ (Cψ/W) Z`
+(`|∇_sc ψ| ≤ Cψ/W`), the collar bound `Z ≤ C' ‖P‖` of step 4, and `W` beyond the threshold,
+`‖P‖ = 0`. -/
+theorem steps34_zero {ι V W H : Type*} (B : BoxNorms ι V W) (nrm : V → ℝ) (N : V → V)
+    (δF : V → W) (adm : ℝ → Set V) {C δ₀ CU Λ F Cψ Wd C' Z : ℝ} (emb : H → W) (nrmH : H → ℝ)
+    (hC : 0 ≤ C) (hCU : 0 ≤ CU) (hF : 0 < F) (hCψ : 0 ≤ Cψ) (hWd : 0 < Wd)
+    (hstar : StarSolBoundOn B nrm N δF adm C δ₀) (hNU : NormalUpperBoundOn B nrm N CU)
+    (hHZ : ∀ h, B.hm1Box (emb h) ≤ ENNReal.ofReal (Real.sqrt Λ / F) * ENNReal.ofReal (nrmH h))
+    {P a : V} {b : H} (hP : P ∈ adm δ₀) (hNa : B.h1Box (N P) = B.h1Box (N a))
+    (hδb : δF P = emb b) (hP0 : 0 ≤ nrm P) (ha : 0 ≤ nrm a) (hb : 0 ≤ nrmH b)
+    (hacut : nrm a ≤ Cψ / Wd * Z) (hbcut : nrmH b ≤ Cψ / Wd * Z) (h4 : Z ≤ C' * nrm P)
+    (hWbig : C * (CU + Real.sqrt Λ / F) * Cψ * C' < Wd) : nrm P = 0 := by
+  have hq : 0 ≤ Real.sqrt Λ / F := div_nonneg (Real.sqrt_nonneg _) hF.le
+  have h3 := step3_bound B nrm N δF adm emb nrmH hC hCU hF hstar hNU hHZ hP hNa hδb ha hb
+  have hlin : nrm P ≤ (C * (CU + Real.sqrt Λ / F) * Cψ) / Wd * Z := by
+    have e1 : CU * nrm a + Real.sqrt Λ / F * nrmH b ≤ (CU + Real.sqrt Λ / F) * (Cψ / Wd * Z) := by
+      nlinarith [mul_le_mul_of_nonneg_left hacut hCU, mul_le_mul_of_nonneg_left hbcut hq]
+    calc nrm P ≤ C * (CU * nrm a + Real.sqrt Λ / F * nrmH b) := h3
+      _ ≤ C * ((CU + Real.sqrt Λ / F) * (Cψ / Wd * Z)) := mul_le_mul_of_nonneg_left e1 hC
+      _ = _ := by ring
+  exact coupling_core hP0 (by positivity) hWd hlin h4 hWbig
 
 /-! ## The headline -/
 
 /-- **Local injectivity on one cap (rung 5d).** There are `η₀ > 0` and `F₀` depending on the class
 only such that, on every chart of the class at height `η ≤ η₀` and for every `F ≥ F₀`: if the ray
 integral of the ORIGINAL field `f` (supported in `M ∩ Ω₂`, with `e^{-F/x} f ∈ L²(μ_r)`) vanishes
-on a geodesic family whose curves leave every compact subset of the region, then
+on the true family of the chart (geodesic, escaping compacts, launched with frame velocity
+`(λ, cos θ, sin θ)` and the class's cutoff: `TrueFam`), then
 `f = d^s(e^{F/x} v₂)` on `M`, with `v₂` a graph-norm limit of test fields (`v₂ ∈ Dom`) and
 `v₂ = 0` a.e. on the collar. In conjugated form: `dsF F (w n) → e^{-F/x} f` on `M`. -/
 def LocalInjectivity (K : ChartClass) : Prop :=
   ∃ η₀ F₀ : ℝ, 0 < η₀ ∧ ∀ c : ChartAt K, c.η ≤ η₀ → ∀ F, F₀ ≤ F →
-    ∀ fam : CurveFamily c.ch, fam.IsGeodesic → Escapes fam →
+    ∀ fam : CurveFamily c.ch, TrueFam K fam →
     ∀ f : E3 → Sym6, AEStronglyMeasurable f volume →
       (∀ z, z ∉ c.M ∩ c.ch.region → f z = 0) →
       MemLp (conjDown c.ch F f) 2 (c.ch.measureF K.r) →
