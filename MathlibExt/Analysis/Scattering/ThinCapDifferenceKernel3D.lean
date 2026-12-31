@@ -606,4 +606,483 @@ theorem hasFDerivAt_sheet (x₁ : E3) (d h : ℝ) {G G' : ℝ → ℝ} (hG : ∀
   refine h3.congr_fderiv ?_
   ext v <;> simp [sheetD]
 
+
+/-! ## `P4`: the sheet difference in chart directions -/
+
+/-- `sheetD` as a sum of three scaled maps. -/
+theorem sheetD_eq (h : ℝ) (P u : E3) (V' : E3 × E3 →L[ℝ] E3) (Gs G's j₀ : ℝ)
+    (J' : E3 × E3 →L[ℝ] ℝ) :
+    sheetD h P u V' Gs G's j₀ J' = (Gs * (‖u‖ ^ 2)⁻¹) • J' +
+      (-(2 * j₀ * Gs * ((‖u‖ ^ 2)⁻¹) ^ 2)) • (innerSL ℝ u).comp V' +
+      (j₀ * (‖u‖ ^ 2)⁻¹ * G's) • slopeD h P u V' := by
+  ext v <;> simp [sheetD] <;> ring
+
+/-- **The flat slope derivative in chart directions**, using the structure
+`|⟪P, (snd - fst)(L v)⟫| ≤ β ‖v‖` (for the chart, `β = h(2 + ...)`). -/
+theorem norm_flat_slopeD_comp_le (h : ℝ) (P : E3) {w : E3} (hw : w ≠ 0)
+    (L : E3 × E3 →L[ℝ] E3 × E3) {β : ℝ} (hβ0 : 0 ≤ β)
+    (hβ : ∀ v, |inner ℝ P ((ContinuousLinearMap.snd ℝ E3 E3 - ContinuousLinearMap.fst ℝ E3 E3)
+      (L v))| ≤ β * ‖v‖) :
+    ‖(slopeD h P w (ContinuousLinearMap.snd ℝ E3 E3 - ContinuousLinearMap.fst ℝ E3 E3)).comp L‖ ≤
+      (√h)⁻¹ * (‖L‖ + (β + 2 * |inner ℝ P (dir w)| * ‖L‖) / ‖w‖) := by
+  have hn : 0 < ‖w‖ := norm_pos_iff.2 hw
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v => ?_
+  set x := (ContinuousLinearMap.snd ℝ E3 E3 - ContinuousLinearMap.fst ℝ E3 E3) (L v)
+  have hx : ‖x‖ ≤ 2 * (‖L‖ * ‖v‖) := by
+    refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
+    exact mul_le_mul norm_snd_sub_fst_le (L.le_opNorm v) (norm_nonneg _) zero_le_two
+  have e : (slopeD h P w (ContinuousLinearMap.snd ℝ E3 E3 - ContinuousLinearMap.fst ℝ E3 E3)).comp
+      L v = (√h)⁻¹ * (inner ℝ (dir w) (L v).1 +
+        ‖w‖⁻¹ * (inner ℝ P x - inner ℝ (dir w) x * inner ℝ P (dir w))) := by
+    simp only [ContinuousLinearMap.comp_apply, slopeD, dirD, x, dir]
+    simp [inner_sub_right, inner_smul_right, inner_smul_left]
+    field_simp
+    ring
+  rw [e, norm_mul, norm_inv, Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg h), mul_assoc]
+  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+  have h1 : |inner ℝ (dir w) (L v).1| ≤ ‖L‖ * ‖v‖ := by
+    refine (abs_real_inner_le_norm _ _).trans ?_
+    calc ‖dir w‖ * ‖(L v).1‖ ≤ 1 * ‖L v‖ :=
+          mul_le_mul (norm_dir_le w) (norm_fst_le _) (norm_nonneg _) zero_le_one
+      _ ≤ ‖L‖ * ‖v‖ := by rw [one_mul]; exact L.le_opNorm v
+  have h2 : |inner ℝ (dir w) x| ≤ 2 * (‖L‖ * ‖v‖) :=
+    (abs_real_inner_le_norm _ _).trans
+      ((mul_le_mul (norm_dir_le w) hx (norm_nonneg _) zero_le_one).trans_eq (one_mul _))
+  have h3 : |‖w‖⁻¹ * (inner ℝ P x - inner ℝ (dir w) x * inner ℝ P (dir w))| ≤
+      (β + 2 * |inner ℝ P (dir w)| * ‖L‖) / ‖w‖ * ‖v‖ := by
+    rw [abs_mul, abs_of_pos (inv_pos.2 hn), inv_mul_eq_div, div_mul_eq_mul_div]
+    gcongr
+    refine (abs_sub _ _).trans ?_
+    rw [abs_mul]
+    nlinarith [hβ v, abs_nonneg (inner ℝ P (dir w)), norm_nonneg v, norm_nonneg L]
+  calc |inner ℝ (dir w) (L v).1 + ‖w‖⁻¹ * (inner ℝ P x - inner ℝ (dir w) x * inner ℝ P (dir w))|
+      ≤ ‖L‖ * ‖v‖ + (β + 2 * |inner ℝ P (dir w)| * ‖L‖) / ‖w‖ * ‖v‖ :=
+        (abs_add_le _ _).trans (add_le_add h1 h3)
+    _ = (‖L‖ + (β + 2 * |inner ℝ P (dir w)| * ‖L‖) / ‖w‖) * ‖v‖ := by ring
+
+
+local notation "W'" => (ContinuousLinearMap.snd ℝ E3 E3 - ContinuousLinearMap.fst ℝ E3 E3)
+
+/-- **The curved minus flat sheet derivative in chart directions `L`**, raw form. -/
+theorem norm_sheetD_sub_comp_le {h ε CJ M σ lam β a j₀ Gs Gs' G's G's' : ℝ} {P u w : E3}
+    {V' : E3 × E3 →L[ℝ] E3} {J' : E3 × E3 →L[ℝ] ℝ} (L : E3 × E3 →L[ℝ] E3 × E3)
+    (hw : w ≠ 0) (hu : ‖u - w‖ ≤ ε * ‖w‖ ^ 2) (hε : ε * ‖w‖ ≤ 1 / 2)
+    (hV : ‖V' - W'‖ ≤ ε * ‖w‖) (hJ : |j₀ - a| ≤ CJ * ‖w‖) (hJ' : ‖J'‖ ≤ CJ)
+    (hG1' : |Gs'| ≤ 1) (hG1 : |Gs| ≤ 1) (hM' : |G's'| ≤ M) (hσ : 0 ≤ σ)
+    (hGd : |Gs' - Gs| ≤ M * σ) (hGd' : |G's' - G's| ≤ M * σ) (hL : ‖L‖ ≤ lam) (hβ0 : 0 ≤ β)
+    (hβ : ∀ v, |inner ℝ P (W' (L v))| ≤ β * ‖v‖) :
+    ‖(sheetD h P u V' Gs' G's' j₀ J' - sheetD h P w W' Gs G's a 0).comp L‖ ≤
+      4 * (‖w‖ ^ 2)⁻¹ * CJ * lam +
+      2 * ((‖w‖ ^ 2)⁻¹) ^ 2 * (16 * CJ * ‖w‖ + 16 * |a| * M * σ + 50 * |a| * ε * ‖w‖) *
+        (9 / 2 * ‖w‖ * lam) +
+      2 * |a| * ((‖w‖ ^ 2)⁻¹) ^ 2 * (4 * ε * ‖w‖ ^ 2 * lam) +
+      (‖w‖ ^ 2)⁻¹ * (4 * M * CJ * ‖w‖ + 10 * M * |a| * ε * ‖w‖ + M * |a| * σ) *
+        ((√h)⁻¹ * (lam + (β + 2 * |inner ℝ P (dir w)| * lam) / ‖w‖)) +
+      4 * (‖w‖ ^ 2)⁻¹ * M * (|a| + CJ * ‖w‖) *
+        ((√h)⁻¹ * (2 * ε * ‖w‖ + 50 * ‖P‖ * ε) * lam) := by
+  have hn : 0 < ‖w‖ := norm_pos_iff.2 hw
+  obtain ⟨hi4, hierr⟩ := inv_norm_sq_err hw hu hε
+  set n := ‖w‖ with hn_def
+  set i := (n ^ 2)⁻¹ with hi_def
+  set i' := (‖u‖ ^ 2)⁻¹ with hi'_def
+  have hi : 0 < i := by positivity
+  have hi' : 0 ≤ i' := by positivity
+  have hCJ : 0 ≤ CJ := (norm_nonneg _).trans hJ'
+  have hM : 0 ≤ M := (abs_nonneg _).trans hM'
+  have hε0 : 0 ≤ ε := by
+    have := (norm_nonneg _).trans hu
+    exact nonneg_of_mul_nonneg_left this (by positivity)
+  have hlam : 0 ≤ lam := (norm_nonneg _).trans hL
+  have huw : ‖u - w‖ ≤ n / 2 := by
+    calc ‖u - w‖ ≤ ε * n ^ 2 := hu
+      _ = (ε * n) * n := by ring
+      _ ≤ 1 / 2 * n := by gcongr
+      _ = n / 2 := by ring
+  have hun : ‖u‖ ≤ 3 / 2 * n := by have := norm_le_insert' u w; linarith
+  have hV3 : ‖V'‖ ≤ 3 := by
+    have := norm_le_insert' V' W'
+    have := norm_snd_sub_fst_le
+    linarith
+  have hj₀ : |j₀| ≤ |a| + CJ * n := by have := abs_sub_abs_le_abs_sub j₀ a; linarith
+  -- the decomposition
+  set X' := (innerSL ℝ u).comp V'
+  set X := (innerSL ℝ w).comp W'
+  set Y' := slopeD h P u V'
+  set Y := slopeD h P w W'
+  set c' := 2 * j₀ * Gs' * i' ^ 2
+  set c := 2 * a * Gs * i ^ 2
+  set k := j₀ * i' * G's' - a * i * G's
+  have e : sheetD h P u V' Gs' G's' j₀ J' - sheetD h P w W' Gs G's a 0 =
+      (Gs' * i') • J' + (c - c') • X' + c • (X - X') + k • Y + (j₀ * i' * G's') • (Y' - Y) := by
+    rw [sheetD_eq, sheetD_eq]
+    simp only [X', X, Y', Y, c', c, k, i', i, hn_def]
+    ext v <;> simp <;> ring
+  rw [e]
+  simp only [ContinuousLinearMap.add_comp, ContinuousLinearMap.smul_comp]
+  -- the five pieces
+  have b1 : ‖(Gs' * i') • J'.comp L‖ ≤ 4 * i * CJ * lam := by
+    rw [norm_smul, Real.norm_eq_abs, abs_mul, abs_of_nonneg hi']
+    have := (J'.opNorm_comp_le L).trans (mul_le_mul hJ' hL (norm_nonneg _) hCJ)
+    calc |Gs'| * i' * ‖J'.comp L‖ ≤ 1 * (4 * i) * (CJ * lam) := by gcongr
+      _ = _ := by ring
+  have hX' : ‖X'‖ ≤ 9 / 2 * n := by
+    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+    rw [innerSL_apply_norm]
+    calc ‖u‖ * ‖V'‖ ≤ 3 / 2 * n * 3 := by gcongr
+      _ = 9 / 2 * n := by ring
+  have hXX : ‖X - X'‖ ≤ 4 * ε * n ^ 2 := by
+    have e2 : X' - X = (innerSL ℝ (u - w)).comp V' + (innerSL ℝ w).comp (V' - W') := by
+      simp only [X', X]; ext v <;> simp
+    rw [norm_sub_rev, e2]
+    refine (norm_add_le _ _).trans ?_
+    have t1 := ContinuousLinearMap.opNorm_comp_le (innerSL ℝ (u - w)) V'
+    have t2 := ContinuousLinearMap.opNorm_comp_le (innerSL ℝ w) (V' - W')
+    rw [innerSL_apply_norm] at t1 t2
+    calc _ ≤ ‖u - w‖ * ‖V'‖ + ‖w‖ * ‖V' - W'‖ := add_le_add t1 t2
+      _ ≤ ε * n ^ 2 * 3 + n * (ε * n) := by gcongr
+      _ = 4 * ε * n ^ 2 := by ring
+  have hii : |i' ^ 2 - i ^ 2| ≤ 50 * ε * n * i ^ 2 := by
+    have : i' ^ 2 - i ^ 2 = (i' - i) * (i' + i) := by ring
+    rw [this, abs_mul, abs_of_nonneg (by positivity : 0 ≤ i' + i)]
+    calc |i' - i| * (i' + i) ≤ (10 * ε * n * i) * (5 * i) :=
+          mul_le_mul hierr (by linarith) (by positivity) ((abs_nonneg _).trans hierr)
+      _ = 50 * ε * n * i ^ 2 := by ring
+  have hi'2 : i' ^ 2 ≤ 16 * i ^ 2 := by nlinarith
+  have hcc : |c - c'| ≤ 2 * i ^ 2 * (16 * CJ * n + 16 * |a| * M * σ + 50 * |a| * ε * n) := by
+    have e3 : c - c' = -2 * ((j₀ - a) * Gs' * i' ^ 2 + a * (Gs' - Gs) * i' ^ 2 +
+        a * Gs * (i' ^ 2 - i ^ 2)) := by simp only [c, c']; ring
+    rw [e3, abs_mul, show |(-2 : ℝ)| = 2 by norm_num]
+    have q1 : |(j₀ - a) * Gs' * i' ^ 2| ≤ CJ * n * 1 * (16 * i ^ 2) := by
+      rw [abs_mul, abs_mul, abs_of_nonneg (by positivity : 0 ≤ i' ^ 2)]; gcongr
+    have q2 : |a * (Gs' - Gs) * i' ^ 2| ≤ |a| * (M * σ) * (16 * i ^ 2) := by
+      rw [abs_mul, abs_mul, abs_of_nonneg (by positivity : 0 ≤ i' ^ 2)]; gcongr
+    have q3 : |a * Gs * (i' ^ 2 - i ^ 2)| ≤ |a| * 1 * (50 * ε * n * i ^ 2) := by
+      rw [abs_mul, abs_mul]; gcongr
+    have := abs_add_three ((j₀ - a) * Gs' * i' ^ 2) (a * (Gs' - Gs) * i' ^ 2)
+      (a * Gs * (i' ^ 2 - i ^ 2))
+    have : 2 * |(j₀ - a) * Gs' * i' ^ 2 + a * (Gs' - Gs) * i' ^ 2 + a * Gs * (i' ^ 2 - i ^ 2)| ≤
+        2 * (CJ * n * 1 * (16 * i ^ 2) + |a| * (M * σ) * (16 * i ^ 2) +
+          |a| * 1 * (50 * ε * n * i ^ 2)) := by linarith
+    refine this.trans (le_of_eq ?_); ring
+  have b2 : ‖(c - c') • X'.comp L‖ ≤
+      2 * i ^ 2 * (16 * CJ * n + 16 * |a| * M * σ + 50 * |a| * ε * n) * (9 / 2 * n * lam) := by
+    rw [norm_smul, Real.norm_eq_abs]
+    exact mul_le_mul hcc ((X'.opNorm_comp_le L).trans (mul_le_mul hX' hL (norm_nonneg _)
+      (by positivity))) (norm_nonneg _) (by positivity)
+  have b3 : ‖c • (X - X').comp L‖ ≤ 2 * |a| * i ^ 2 * (4 * ε * n ^ 2 * lam) := by
+    rw [norm_smul, Real.norm_eq_abs]
+    have hc : |c| ≤ 2 * |a| * i ^ 2 := by
+      simp only [c]; rw [abs_mul, abs_mul, abs_mul, abs_of_nonneg (by positivity : 0 ≤ i ^ 2)]
+      calc |(2 : ℝ)| * |a| * |Gs| * i ^ 2 = 2 * |a| * |Gs| * i ^ 2 := by norm_num
+        _ ≤ 2 * |a| * 1 * i ^ 2 := by gcongr
+        _ = _ := by ring
+    exact mul_le_mul hc (((X - X').opNorm_comp_le L).trans (mul_le_mul hXX hL (norm_nonneg _)
+      (by positivity))) (norm_nonneg _) (by positivity)
+  have hk : |k| ≤ i * (4 * M * CJ * n + 10 * M * |a| * ε * n + M * |a| * σ) := by
+    have e4 : k = (j₀ - a) * i' * G's' + a * (i' - i) * G's' + a * i * (G's' - G's) := by
+      simp only [k]; ring
+    rw [e4]
+    have q1 : |(j₀ - a) * i' * G's'| ≤ CJ * n * (4 * i) * M := by
+      rw [abs_mul, abs_mul, abs_of_nonneg hi']; gcongr
+    have q2 : |a * (i' - i) * G's'| ≤ |a| * (10 * ε * n * i) * M := by
+      rw [abs_mul, abs_mul]; gcongr
+    have q3 : |a * i * (G's' - G's)| ≤ |a| * i * (M * σ) := by
+      rw [abs_mul, abs_mul, abs_of_pos hi]; gcongr
+    have := abs_add_three ((j₀ - a) * i' * G's') (a * (i' - i) * G's') (a * i * (G's' - G's))
+    have : |(j₀ - a) * i' * G's' + a * (i' - i) * G's' + a * i * (G's' - G's)| ≤
+        CJ * n * (4 * i) * M + |a| * (10 * ε * n * i) * M + |a| * i * (M * σ) := by linarith
+    refine this.trans (le_of_eq ?_); ring
+  have b4 : ‖k • Y.comp L‖ ≤ i * (4 * M * CJ * n + 10 * M * |a| * ε * n + M * |a| * σ) *
+      ((√h)⁻¹ * (lam + (β + 2 * |inner ℝ P (dir w)| * lam) / n)) := by
+    rw [norm_smul, Real.norm_eq_abs]
+    refine mul_le_mul hk ((norm_flat_slopeD_comp_le h P hw L hβ0 hβ).trans ?_) (norm_nonneg _)
+      (by positivity)
+    gcongr
+  have hYY : ‖Y' - Y‖ ≤ (√h)⁻¹ * (2 * ε * n + 50 * ‖P‖ * ε) := by
+    refine (norm_slopeD_sub_le h P u w V' W').trans ?_
+    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+    have d1 : ‖dir u - dir w‖ ≤ 2 * ε * n := by
+      rw [norm_sub_rev]
+      refine (norm_dir_sub_le hw u).trans ?_
+      rw [div_le_iff₀ hn, norm_sub_rev]
+      calc 2 * ‖u - w‖ ≤ 2 * (ε * n ^ 2) := by gcongr
+        _ = 2 * ε * n * n := by ring
+    have d2 : ‖dirD u - dirD w‖ ≤ 16 * ε := by
+      refine (norm_dirD_sub_le hw huw).trans ?_
+      calc 16 * ‖u - w‖ * i ≤ 16 * (ε * n ^ 2) * i := by gcongr
+        _ = 16 * ε * (n ^ 2 * i) := by ring
+        _ = 16 * ε := by rw [hi_def, mul_inv_cancel₀ (by positivity), mul_one]
+    have d3 : ‖dirD w‖ * ‖V' - W'‖ ≤ 2 * ε := by
+      calc ‖dirD w‖ * ‖V' - W'‖ ≤ 2 * n⁻¹ * (ε * n) :=
+            mul_le_mul (norm_dirD_le w) hV (norm_nonneg _) (by positivity)
+        _ = 2 * ε * (n * n⁻¹) := by ring
+        _ = 2 * ε := by rw [mul_inv_cancel₀ hn.ne', mul_one]
+    have : ‖dirD u - dirD w‖ * ‖V'‖ ≤ 16 * ε * 3 :=
+      mul_le_mul d2 hV3 (norm_nonneg _) (by positivity)
+    have hP := norm_nonneg P
+    calc ‖dir u - dir w‖ + ‖P‖ * (‖dirD u - dirD w‖ * ‖V'‖ + ‖dirD w‖ * ‖V' - W'‖)
+        ≤ 2 * ε * n + ‖P‖ * (16 * ε * 3 + 2 * ε) := by gcongr
+      _ = 2 * ε * n + 50 * ‖P‖ * ε := by ring
+  have b5 : ‖(j₀ * i' * G's') • (Y' - Y).comp L‖ ≤
+      4 * i * M * (|a| + CJ * n) * ((√h)⁻¹ * (2 * ε * n + 50 * ‖P‖ * ε) * lam) := by
+    rw [norm_smul, Real.norm_eq_abs, abs_mul, abs_mul, abs_of_nonneg hi']
+    have := ((Y' - Y).opNorm_comp_le L).trans (mul_le_mul hYY hL (norm_nonneg _)
+      (by positivity))
+    calc |j₀| * i' * |G's'| * ‖(Y' - Y).comp L‖ ≤ (|a| + CJ * n) * (4 * i) * M *
+          ((√h)⁻¹ * (2 * ε * n + 50 * ‖P‖ * ε) * lam) := by gcongr
+      _ = _ := by ring
+  refine (norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans (add_le_add
+    ((norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans (add_le_add b1 b2)) b3)) b4))
+    b5) |>.trans (le_of_eq ?_)
+  simp only [hi_def, hn_def]
+
+
+/-! ## The slope cut-off `G = gaussCut χ` -/
+
+theorem contDiff_gaussCut {χ : ℝ → ℝ} {S : ℝ} (hχ : SlopeCut χ S) : ContDiff ℝ 2 (gaussCut χ) := by
+  unfold gaussCut
+  exact (Real.contDiff_exp.comp (contDiff_id.pow 2).neg).mul hχ.smooth
+
+theorem gaussCut_eq_zero {χ : ℝ → ℝ} {S : ℝ} (hχ : SlopeCut χ S) {l : ℝ} (hl : S ≤ |l|) :
+    gaussCut χ l = 0 := by
+  simp [gaussCut, hχ.zero l hl]
+
+theorem hasCompactSupport_gaussCut {χ : ℝ → ℝ} {S : ℝ} (hχ : SlopeCut χ S) :
+    HasCompactSupport (gaussCut χ) := by
+  refine HasCompactSupport.intro (isCompact_Icc (a := -S) (b := S)) fun l hl => ?_
+  refine gaussCut_eq_zero hχ ?_
+  simp only [mem_Icc, not_and_or, not_le] at hl
+  rcases hl with hl | hl
+  · rw [abs_of_neg (by linarith [hχ.pos])]; linarith
+  · rw [abs_of_pos (by linarith [hχ.pos])]; linarith
+
+/-- **Bounds on the slope cut-off**: `|G| ≤ 1`, and `G`, `G'` bounded by `M` and `M`-Lipschitz;
+`G = G' = 0` for `|l| > S`. -/
+theorem gaussCut_bounds {χ : ℝ → ℝ} {S : ℝ} (hχ : SlopeCut χ S) :
+    ∃ M, 1 ≤ M ∧ (∀ l, HasDerivAt (gaussCut χ) (deriv (gaussCut χ) l) l) ∧
+      (∀ l, |gaussCut χ l| ≤ 1) ∧ (∀ l, |deriv (gaussCut χ) l| ≤ M) ∧
+      (∀ l l', |gaussCut χ l - gaussCut χ l'| ≤ M * |l - l'|) ∧
+      (∀ l l', |deriv (gaussCut χ) l - deriv (gaussCut χ) l'| ≤ M * |l - l'|) ∧
+      (∀ l, S < |l| → gaussCut χ l = 0 ∧ deriv (gaussCut χ) l = 0) := by
+  have hG := contDiff_gaussCut hχ
+  have hc := hasCompactSupport_gaussCut hχ
+  have hd : Differentiable ℝ (gaussCut χ) := hG.differentiable (by norm_num)
+  have hG1 : ContDiff ℝ 1 (deriv (gaussCut χ)) := by
+    have := hG.iterate_deriv' 1 1; simpa using this
+  have hd' : Differentiable ℝ (deriv (gaussCut χ)) := hG1.differentiable (by norm_num)
+  obtain ⟨M1, hM1⟩ := hG1.continuous.bounded_above_of_compact_support hc.deriv
+  obtain ⟨M2, hM2⟩ := (hG1.continuous_deriv (by norm_num)).bounded_above_of_compact_support
+    hc.deriv.deriv
+  refine ⟨max 1 (max M1 M2), le_max_left _ _, fun l => (hd l).hasDerivAt, fun l => ?_,
+    fun l => ?_, fun l l' => ?_, fun l l' => ?_, fun l hl => ?_⟩
+  · simpa [Real.norm_eq_abs] using abs_gaussCut_le (fun l => (hχ.mem l).1) (fun l => (hχ.mem l).2) l
+  · exact (hM1 l).trans (le_max_of_le_right (le_max_left _ _))
+  · have := Convex.norm_image_sub_le_of_norm_deriv_le (f := gaussCut χ) (s := univ)
+      (C := max 1 (max M1 M2))
+      (fun x _ => hd x) (fun x _ => (hM1 x).trans (le_max_of_le_right (le_max_left M1 M2)))
+      convex_univ (mem_univ l') (mem_univ l)
+    simpa [Real.norm_eq_abs] using this
+  · have := Convex.norm_image_sub_le_of_norm_deriv_le (f := deriv (gaussCut χ)) (s := univ)
+      (C := max 1 (max M1 M2))
+      (fun x _ => hd' x) (fun x _ => (hM2 x).trans (le_max_of_le_right (le_max_right M1 M2)))
+      convex_univ (mem_univ l') (mem_univ l)
+    simpa [Real.norm_eq_abs] using this
+  · have hev : gaussCut χ =ᶠ[𝓝 l] fun _ => 0 := by
+      have ho : IsOpen {l' : ℝ | S < |l'|} := isOpen_lt continuous_const continuous_abs
+      filter_upwards [ho.mem_nhds hl] with l' hl' using gaussCut_eq_zero hχ hl'.le
+    exact ⟨gaussCut_eq_zero hχ hl.le, by rw [hev.deriv_eq]; simp⟩
+
+
+/-! ## `P3`: the exponent, rate `1/8` -/
+
+/-- **Exponential bookkeeping**: with `|s| ≤ S + τ/8` and `D ≤ τ(1 + |s|) + τ²/2`,
+`e^{-(sτ + τ²/2)} (1 + τ)^m / τ^j ≤ (1 + S)^j e^{(2S + 1 + m + j)²} e^{-D/8} / D^j`. -/
+theorem exp_bookkeeping {τ S s D : ℝ} (hτ : 0 < τ) (hS : 0 ≤ S) (hs : |s| ≤ S + τ / 8)
+    (hD0 : 0 < D) (hD : D ≤ τ * (1 + |s|) + τ ^ 2 / 2) (m j : ℕ) :
+    rexp (-(s * τ + τ ^ 2 / 2)) * (1 + τ) ^ m / τ ^ j ≤
+      (1 + S) ^ j * rexp ((2 * S + 1 + m + j) ^ 2) * (rexp (-(D / 8)) / D ^ j) := by
+  have hDτ : D ≤ τ * ((1 + S) * (1 + τ)) := by
+    calc D ≤ τ * (1 + |s|) + τ ^ 2 / 2 := hD
+      _ ≤ τ * (1 + (S + τ / 8)) + τ ^ 2 / 2 := by gcongr
+      _ ≤ τ * ((1 + S) * (1 + τ)) := by nlinarith [mul_nonneg hS hτ.le]
+  have hinv : (τ ^ j)⁻¹ ≤ ((1 + S) * (1 + τ)) ^ j / D ^ j := by
+    have h1 : τ⁻¹ ≤ (1 + S) * (1 + τ) / D := by
+      rw [le_div_iff₀ hD0]
+      calc τ⁻¹ * D ≤ τ⁻¹ * (τ * ((1 + S) * (1 + τ))) := by gcongr
+        _ = (1 + S) * (1 + τ) := by field_simp
+    rw [← div_pow, ← inv_pow]
+    exact pow_le_pow_left₀ (by positivity) h1 j
+  have hexp : -(s * τ + τ ^ 2 / 2) + D / 8 ≤ (2 * S + 1 + 0) * τ - τ ^ 2 / 4 := by
+    have h1 : -(s * τ) ≤ (S + τ / 8) * τ := by
+      have := neg_abs_le s
+      have : -s ≤ S + τ / 8 := by linarith
+      nlinarith
+    have h2 : D ≤ τ * (1 + (S + τ / 8)) + τ ^ 2 / 2 := hD.trans (by gcongr)
+    nlinarith [mul_nonneg hS hτ.le]
+  have hg := poly_mul_gauss_le (2 * S + 1 + 0) (m + j) hτ.le
+  push_cast at hg
+  have key : rexp (-(s * τ + τ ^ 2 / 2)) * rexp (D / 8) ≤
+      rexp ((2 * S + 1 + 0) * τ - τ ^ 2 / 4) := by
+    rw [← Real.exp_add]; exact Real.exp_le_exp.2 hexp
+  have hED : rexp (-(D / 8)) * rexp (D / 8) = 1 := by rw [← Real.exp_add]; simp
+  rw [div_eq_mul_inv]
+  calc rexp (-(s * τ + τ ^ 2 / 2)) * (1 + τ) ^ m * (τ ^ j)⁻¹
+      ≤ rexp (-(s * τ + τ ^ 2 / 2)) * (1 + τ) ^ m * (((1 + S) * (1 + τ)) ^ j / D ^ j) := by
+        gcongr
+    _ = (1 + S) ^ j * ((1 + τ) ^ (m + j) * (rexp (-(s * τ + τ ^ 2 / 2)) * rexp (D / 8))) *
+          (rexp (-(D / 8)) / D ^ j) := by
+        rw [mul_pow, pow_add]
+        field_simp
+        rw [mul_comm, hED]
+    _ ≤ (1 + S) ^ j * ((1 + τ) ^ (m + j) * rexp ((2 * S + 1 + 0) * τ - τ ^ 2 / 4)) *
+          (rexp (-(D / 8)) / D ^ j) := by gcongr
+    _ ≤ (1 + S) ^ j * rexp ((2 * S + 1 + 0 + (m + j)) ^ 2) * (rexp (-(D / 8)) / D ^ j) := by
+        gcongr
+    _ = _ := by ring_nf
+
+
+set_option maxHeartbeats 1600000 in
+-- Many `nlinarith`/`field_simp` steps in one scalar inequality.
+/-- **The raw gradient bound in `τ` form**: with `n = rτ`, `h = r²`, `‖L‖ ≤ CZ r`,
+`σ = 2 p ε τ`, `β = r² (2 + CZ τ)`, `|⟪P, dir w⟫| = r |s|` and all constants below `Q`, the bound of
+`norm_sheetD_sub_comp_le`, times `h`, is at most `1200 Q⁴ (ε + r) (1 + τ)² (1 + |s|) / τ²`. -/
+theorem raw_grad_le {r τ ε CJ M a p CZ Q s : ℝ} (hr : 0 < r) (hr1 : r ≤ 1) (hτ : 0 < τ)
+    (hε : 0 ≤ ε) (hε1 : ε ≤ 1) (hQ : 1 ≤ Q) (hCJ : 0 ≤ CJ) (hCJQ : CJ ≤ Q) (hM : 0 ≤ M)
+    (hMQ : M ≤ Q) (haQ : |a| ≤ Q) (hp : 0 ≤ p) (hpQ : p ≤ Q) (hCZ : 0 ≤ CZ) (hCZQ : CZ ≤ Q) :
+    r ^ 2 * (4 * ((r * τ) ^ 2)⁻¹ * CJ * (CZ * r) +
+      2 * (((r * τ) ^ 2)⁻¹) ^ 2 * (16 * CJ * (r * τ) + 16 * |a| * M * (2 * p * ε * τ) +
+        50 * |a| * ε * (r * τ)) * (9 / 2 * (r * τ) * (CZ * r)) +
+      2 * |a| * (((r * τ) ^ 2)⁻¹) ^ 2 * (4 * ε * (r * τ) ^ 2 * (CZ * r)) +
+      ((r * τ) ^ 2)⁻¹ * (4 * M * CJ * (r * τ) + 10 * M * |a| * ε * (r * τ) +
+        M * |a| * (2 * p * ε * τ)) *
+        (r⁻¹ * (CZ * r + (r ^ 2 * (2 + CZ * τ) + 2 * (r * |s|) * (CZ * r)) / (r * τ))) +
+      4 * ((r * τ) ^ 2)⁻¹ * M * (|a| + CJ * (r * τ)) *
+        (r⁻¹ * (2 * ε * (r * τ) + 50 * p * ε) * (CZ * r))) ≤
+      1200 * Q ^ 4 * (ε + r) * (1 + τ) ^ 2 * (1 + |s|) / τ ^ 2 := by
+  have ha : 0 ≤ |a| := abs_nonneg a
+  have hs : 0 ≤ |s| := abs_nonneg s
+  have hQ0 : 0 ≤ Q := by linarith
+  have e1 : r ^ 2 * (4 * ((r * τ) ^ 2)⁻¹ * CJ * (CZ * r)) = 4 * CJ * CZ * r / τ ^ 2 := by
+    field_simp
+  have e2 : r ^ 2 * (2 * (((r * τ) ^ 2)⁻¹) ^ 2 * (16 * CJ * (r * τ) +
+        16 * |a| * M * (2 * p * ε * τ) + 50 * |a| * ε * (r * τ)) * (9 / 2 * (r * τ) * (CZ * r))) =
+      9 * CZ * (16 * CJ * r + 32 * |a| * M * p * ε + 50 * |a| * ε * r) / τ ^ 2 := by
+    field_simp; ring
+  have e3 : r ^ 2 * (2 * |a| * (((r * τ) ^ 2)⁻¹) ^ 2 * (4 * ε * (r * τ) ^ 2 * (CZ * r))) =
+      8 * |a| * ε * CZ * r / τ ^ 2 := by
+    field_simp; ring
+  have e4 : r ^ 2 * (((r * τ) ^ 2)⁻¹ * (4 * M * CJ * (r * τ) + 10 * M * |a| * ε * (r * τ) +
+        M * |a| * (2 * p * ε * τ)) *
+        (r⁻¹ * (CZ * r + (r ^ 2 * (2 + CZ * τ) + 2 * (r * |s|) * (CZ * r)) / (r * τ)))) =
+      (4 * M * CJ * r + 10 * M * |a| * ε * r + 2 * M * |a| * p * ε) *
+        (2 * CZ * τ + 2 + 2 * |s| * CZ) / τ ^ 2 := by
+    field_simp; ring
+  have e5 : r ^ 2 * (4 * ((r * τ) ^ 2)⁻¹ * M * (|a| + CJ * (r * τ)) *
+        (r⁻¹ * (2 * ε * (r * τ) + 50 * p * ε) * (CZ * r))) =
+      4 * M * (|a| + CJ * (r * τ)) * (2 * ε * (r * τ) + 50 * p * ε) * CZ / τ ^ 2 := by
+    field_simp
+  rw [mul_add, mul_add, mul_add, mul_add, e1, e2, e3, e4, e5]
+  rw [← add_div, ← add_div, ← add_div, ← add_div]
+  gcongr ?_ / _
+  have hτ1 : 1 ≤ (1 + τ) ^ 2 := by nlinarith
+  have hs1 : 1 ≤ 1 + |s| := by linarith
+  have hQ4 : Q ≤ Q ^ 4 := by nlinarith [pow_le_pow_right₀ hQ (show 1 ≤ 4 by norm_num)]
+  have hQ2 : Q ^ 2 ≤ Q ^ 4 := pow_le_pow_right₀ hQ (by norm_num)
+  have hQ3 : Q ^ 3 ≤ Q ^ 4 := pow_le_pow_right₀ hQ (by norm_num)
+  set E := (ε + r) * (1 + τ) ^ 2 * (1 + |s|) with hE
+  have hE1 : ε + r ≤ E := by
+    rw [hE]; nlinarith [mul_le_mul hτ1 hs1 zero_le_one (by positivity), add_nonneg hε hr.le]
+  have hE0 : 0 ≤ ε + r := by linarith
+  -- term by term
+  have hEr : r ≤ E := by linarith
+  have hEε : ε ≤ E := by linarith
+  have hQQ : ∀ x y : ℝ, 0 ≤ x → x ≤ Q → 0 ≤ y → y ≤ Q → x * y ≤ Q ^ 2 := fun x y hx hxQ hy hyQ => by
+    calc x * y ≤ Q * Q := mul_le_mul hxQ hyQ hy hQ0
+      _ = Q ^ 2 := by ring
+  have hQQQ : ∀ x y z : ℝ, 0 ≤ x → x ≤ Q → 0 ≤ y → y ≤ Q → 0 ≤ z → z ≤ Q → x * y * z ≤ Q ^ 3 :=
+    fun x y z hx hxQ hy hyQ hz hzQ => by
+      calc x * y * z ≤ Q * Q * Q := mul_le_mul (mul_le_mul hxQ hyQ hy hQ0) hzQ hz (by positivity)
+        _ = Q ^ 3 := by ring
+  have f1 : 4 * CJ * CZ * r ≤ 4 * Q ^ 4 * E := by
+    have h1 := hQQ CJ CZ hCJ hCJQ hCZ hCZQ
+    calc 4 * CJ * CZ * r = 4 * ((CJ * CZ) * r) := by ring
+      _ ≤ 4 * (Q ^ 4 * E) := by
+          refine mul_le_mul_of_nonneg_left ?_ (by norm_num)
+          exact mul_le_mul (h1.trans hQ2) hEr hr.le (by positivity)
+      _ = 4 * Q ^ 4 * E := by ring
+  have f2 : 9 * CZ * (16 * CJ * r + 32 * |a| * M * p * ε + 50 * |a| * ε * r) ≤
+      882 * Q ^ 4 * E := by
+    have g1 : CJ * r ≤ Q * E := mul_le_mul hCJQ hEr hr.le hQ0
+    have g2 : |a| * M * p * ε ≤ Q ^ 3 * E :=
+      mul_le_mul (hQQQ _ _ _ ha haQ hM hMQ hp hpQ) hEε hε (by positivity)
+    have g3 : |a| * ε * r ≤ Q * E := by
+      calc |a| * ε * r ≤ Q * 1 * E := mul_le_mul (mul_le_mul haQ hε1 hε hQ0) hEr hr.le
+            (by positivity)
+        _ = Q * E := by ring
+    have hQ13 : Q ≤ Q ^ 3 := by
+      have := pow_le_pow_right₀ hQ (show 1 ≤ 3 by norm_num); rwa [pow_one] at this
+    have hE0' : 0 ≤ E := hE0.trans hE1
+    have hQE : Q * E ≤ Q ^ 3 * E := mul_le_mul_of_nonneg_right hQ13 hE0'
+    have : 16 * CJ * r + 32 * |a| * M * p * ε + 50 * |a| * ε * r ≤ 98 * (Q ^ 3 * E) := by
+      linarith
+    calc 9 * CZ * (16 * CJ * r + 32 * |a| * M * p * ε + 50 * |a| * ε * r)
+        ≤ 9 * Q * (98 * (Q ^ 3 * E)) :=
+          mul_le_mul (by linarith) this (by positivity) (by positivity)
+      _ = 882 * Q ^ 4 * E := by ring
+  have f3 : 8 * |a| * ε * CZ * r ≤ 8 * Q ^ 4 * E := by
+    have h1 := hQQ _ _ ha haQ hCZ hCZQ
+    have h2 : ε * r ≤ E := (mul_le_of_le_one_left hr.le hε1).trans hEr
+    calc 8 * |a| * ε * CZ * r = 8 * ((|a| * CZ) * (ε * r)) := by ring
+      _ ≤ 8 * (Q ^ 4 * E) := by
+          refine mul_le_mul_of_nonneg_left ?_ (by norm_num)
+          exact mul_le_mul (h1.trans hQ2) h2 (by positivity) (by positivity)
+      _ = 8 * Q ^ 4 * E := by ring
+  have f4 : (4 * M * CJ * r + 10 * M * |a| * ε * r + 2 * M * |a| * p * ε) *
+      (2 * CZ * τ + 2 + 2 * |s| * CZ) ≤ 32 * Q ^ 4 * E := by
+    have g1 : 4 * M * CJ * r + 10 * M * |a| * ε * r + 2 * M * |a| * p * ε ≤
+        16 * Q ^ 3 * (ε + r) := by
+      have hQ23 : Q ^ 2 ≤ Q ^ 3 := pow_le_pow_right₀ hQ (by norm_num)
+      have a1 : M * CJ * r ≤ Q ^ 3 * (ε + r) :=
+        mul_le_mul ((hQQ _ _ hM hMQ hCJ hCJQ).trans hQ23) (by linarith) hr.le (by positivity)
+      have a2 : M * |a| * ε * r ≤ Q ^ 3 * (ε + r) := by
+        have : ε * r ≤ ε + r := by
+          have := mul_le_of_le_one_left hr.le hε1; linarith
+        calc M * |a| * ε * r = (M * |a|) * (ε * r) := by ring
+          _ ≤ Q ^ 3 * (ε + r) := mul_le_mul ((hQQ _ _ hM hMQ ha haQ).trans hQ23) this
+              (by positivity) (by positivity)
+      have a3 : M * |a| * p * ε ≤ Q ^ 3 * (ε + r) :=
+        mul_le_mul (hQQQ _ _ _ hM hMQ ha haQ hp hpQ) (by linarith) hε (by positivity)
+      linarith
+    have g2 : 2 * CZ * τ + 2 + 2 * |s| * CZ ≤ 2 * Q * ((1 + τ) ^ 2 * (1 + |s|)) := by
+      have h1 : CZ * τ ≤ Q * τ := mul_le_mul_of_nonneg_right hCZQ hτ.le
+      have h2 : |s| * CZ ≤ |s| * Q := mul_le_mul_of_nonneg_left hCZQ hs
+      have h3 : 1 + τ + |s| ≤ (1 + τ) ^ 2 * (1 + |s|) := by
+        nlinarith [mul_nonneg hτ.le hs, mul_nonneg (mul_nonneg hτ.le hτ.le) hs, sq_nonneg τ]
+      have h4 : 1 ≤ Q := hQ
+      nlinarith [mul_le_mul_of_nonneg_left h3 hQ0]
+    calc _ ≤ (16 * Q ^ 3 * (ε + r)) * (2 * Q * ((1 + τ) ^ 2 * (1 + |s|))) :=
+          mul_le_mul g1 g2 (by positivity) (by positivity)
+      _ = 32 * Q ^ 4 * E := by rw [hE]; ring
+  have f5 : 4 * M * (|a| + CJ * (r * τ)) * (2 * ε * (r * τ) + 50 * p * ε) * CZ ≤
+      208 * Q ^ 4 * E := by
+    have g1 : |a| + CJ * (r * τ) ≤ Q * (1 + τ) := by
+      have : CJ * (r * τ) ≤ Q * τ := by
+        calc CJ * (r * τ) ≤ Q * (1 * τ) := by gcongr
+          _ = Q * τ := by ring
+      linarith
+    have g2 : 2 * ε * (r * τ) + 50 * p * ε ≤ 52 * Q * ε * (1 + τ) := by
+      have h1 : ε * (r * τ) ≤ ε * τ := by gcongr; nlinarith
+      have h2 : p * ε ≤ Q * ε := mul_le_mul_of_nonneg_right hpQ hε
+      nlinarith [mul_nonneg hε hτ.le, mul_nonneg (mul_nonneg hQ0 hε) hτ.le]
+    have g3 : ε * (1 + τ) ^ 2 ≤ E := by
+      rw [hE]
+      have : ε ≤ (ε + r) * (1 + |s|) := by nlinarith
+      nlinarith [sq_nonneg (1 + τ)]
+    calc 4 * M * (|a| + CJ * (r * τ)) * (2 * ε * (r * τ) + 50 * p * ε) * CZ
+        ≤ 4 * Q * (Q * (1 + τ)) * (52 * Q * ε * (1 + τ)) * Q := by gcongr
+      _ = 208 * Q ^ 4 * (ε * (1 + τ) ^ 2) := by ring
+      _ ≤ 208 * Q ^ 4 * E := by gcongr
+  have : 0 ≤ Q ^ 4 * E := by positivity
+  linarith
+
 end MathlibExt.Analysis.Scattering.ThinCapDifferenceKernel3D
