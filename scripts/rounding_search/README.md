@@ -43,3 +43,15 @@ STEPS=138 C26DIR=.../certificates/stability/c26 python3 -I scripts/rounding_sear
 
 Both parts print the sha256 of every production file and twin and of the concatenated c26
 modules; the result is a PASS only when both parts PASS with the same sha256 lines.
+
+## c26 in the library (cover26 field of the Jaswal bridge)
+
+`WantedExt` may not import `MathlibExtTest` (`scripts/check_axioms.lean`, `mayImport`), so the bridge can use
+`C26.cover` only from a copy inside `MathlibExt`, the way C18 lives there. `stage_c26_lib.sh` writes that copy
+(gitignored) from the committed `C26/` modules, changing only the module prefix
+`MathlibExtTest.…RoundingSearch.C26` to `MathlibExt.…RoundingSearch.C26`, and checks it against
+`C26_LIB.SHA256SUMS`. The renamed modules are new modules, so nothing built under the old names is reused: a full
+kernel run of all 692 modules. `run_c26_vm.sh` (restartable) stages, builds them with `c26_drive.py` (one
+`lake build` per module, in import order, memory-gated, ledger of finished modules, 30-minute bucket copies) and
+then runs the gate on the library copy: `C26_LIB=1 STEPS=138 python3 -I scripts/rounding_search/gate_c26.py`.
+`C26_COSTS.tsv` holds the PC's wall seconds per module from the 12-18 run under the old names (scheduling only).

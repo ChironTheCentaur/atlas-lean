@@ -52,7 +52,12 @@ FC, FL, FD = RS + "FastCount.lean", RS + "FastLevel.lean", RS + "FastData.lean"
 tw = lambda f: f.replace("MathlibExt/", "MathlibExtTest/", 1)
 PROD = [BD, FC, FL, FD]
 TWINS = [tw(BD), tw(FC), tw(FL)]
-CMP = "MathlibExtTest/Geometry/SpherePackingDimensionFour/RoundingSearch/C26"
+# C26_LIB=1: check the copy staged INTO MathlibExt by stage_c26_lib.sh (module prefix renamed, bound to
+# C26_LIB.SHA256SUMS there); steps 1, 3, 8 only, since step 5/6 regenerate under the MathlibExtTest names.
+LIBMODE = os.environ.get("C26_LIB") == "1"
+CMP = ("MathlibExt" if LIBMODE else "MathlibExtTest") + "/Geometry/SpherePackingDimensionFour/RoundingSearch/C26"
+if LIBMODE and STEPS - set("138"):
+    sys.exit("C26_LIB=1 runs steps 1, 3 and 8 only (STEPS=138)")
 CNS = CMP.replace("/", ".")
 CMODS = sorted(f for f in os.listdir(CMP) if f.endswith(".lean") and not f.startswith("GatePlant"))
 mod = lambda f: f[:-5].replace("/", ".")
