@@ -33,7 +33,7 @@ with a cutoff). As far as we know this is the first formal statement of that loc
   `HZero`, `ClosedRangePot`, `NormalKernelCoV`, stated here as Props over the class, all about
   ONE normal-operator family `Nt` and ONE box-norm system `Bx`. `LateralSectorCollar` and
   `ChartClassBounds` (owner "Shrink collar charts") are not stated yet.
-* `normalKillsPot_of_kernelCoV` (item B2): `N` kills every potential.
+* `clmKillsPotSpace` and `normalKillsPot_of_kernelCoV` (item B2): `N` kills every potential.
 * The headline Prop `LocalInjectivity`.
 
 Nothing in this file proves `LocalInjectivity`; that is the rest of rung 5d.
@@ -299,14 +299,31 @@ def HZero (K : ChartClass) (Bx : BoxSystem K) : Prop :=
 
 /-! ### B2: `NormalKernelCoV` gives `NormalKillsPot` -/
 
-/-- **B2.** Per-curve FTC (`BF_dsF_eq_zero`, via `potSpace_killed`) kills `dsF v` of every test
-field along a geodesic family that escapes compacts; `NormalKernelCoV` turns that into `N (dsF v)
-= 0`, and the continuity of `N` on `L2F` extends it to the closure. -/
+/-- **CLMKillsPotSpace.** A continuous linear map on `L2F r`, into any normed space, that
+vanishes on the class of `dsF v` for every test field `v` vanishes on all of `potSpace` (the
+`L2F`-closure). -/
+theorem clmKillsPotSpace {ch : ScatChart} {F r : ℝ} {Y : Type*} [NormedAddCommGroup Y]
+    [NormedSpace ℂ Y] (T : ch.L2F r →L[ℂ] Y)
+    (hT : ∀ v, ch.IsTestField v → ∀ f : ch.L2F r,
+      (f : E3 → Sym6) =ᵐ[ch.measureF r] ch.dsF F v → T f = 0)
+    {p : ch.L2F r} (hp : p ∈ ch.potSpace F r) : T p = 0 := by
+  have hle : ch.potSpace F r ≤ LinearMap.ker (T : ch.L2F r →ₗ[ℂ] Y) := by
+    refine Submodule.topologicalClosure_minimal _ ?_ T.isClosed_ker
+    refine Submodule.span_le.2 ?_
+    rintro f ⟨v, hv, hf⟩
+    exact hT v hv f hf
+  exact hle hp
+
+/-- **B2.** Per-curve FTC along the geodesic family (`BF_dsF_eq_zero`, which needs the geodesic
+equation and the escape of compacts) kills the transform of `dsF v` for every test field `v`;
+`NormalKernelCoV` turns that into `N [dsF v] = 0`, and `clmKillsPotSpace` (N is a CLM on `L2F`)
+extends it to the closure. -/
 theorem normalKillsPot_of_kernelCoV {K : ChartClass} {Nt : NormalOps K}
     (h : NormalKernelCoV K Nt) : NormalKillsPot K Nt := by
   intro c F fam hg hesc p hp
-  exact PotentialsKilled3D.potSpace_killed fam hg F K.r hesc (Nt c F fam)
-    (fun v _ f hf hBF => h c F fam hg hesc f _ hf hBF) hp
+  refine clmKillsPotSpace (Nt c F fam) (fun v hv f hf => ?_) hp
+  exact h c F fam hg hesc f _ hf fun z lam θ =>
+    fam.BF_dsF_eq_zero hg F hv (hesc _ hv.2.1 hv.2.2 z lam θ)
 
 /-! ## The headline -/
 

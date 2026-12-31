@@ -37,6 +37,13 @@ info: 'MathlibExt.Analysis.Scattering.LocalInjectivity3D.BF_conj' depends on axi
 #print axioms BF_conj
 
 /--
+info: 'MathlibExt.Analysis.Scattering.LocalInjectivity3D.clmKillsPotSpace' depends on axioms:
+[propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms clmKillsPotSpace
+
+/--
 info: 'MathlibExt.Analysis.Scattering.LocalInjectivity3D.normalKillsPot_of_kernelCoV' depends on
 axioms: [propext, Classical.choice, Quot.sound]
 -/
