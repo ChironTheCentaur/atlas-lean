@@ -10,7 +10,46 @@ public import MathlibExt.Analysis.Scattering.ThinCapAttW3D
 /-!
 # The connection weight of the shell (BR-13n, `connW`)
 
-PARTIAL: statement and linear-ODE tools only.
+For a `C³` metric `G` with the collar bounds and the convexity condition `3MR/(2c₀) < 1` on the
+shell `r₀ ≤ ‖x‖ ≤ R`, and a `C³` connection `A : E3 → E3 →L (ℝᴺ →L ℝᴺ)`, linear in the direction,
+`connW : ConnWStatement` gives a matrix weight `W`, `C²` and invertible on all of `E3 × E3` (so it
+meets the product form of `IsShellWeight` with `V = E3`), with
+`d/dt W(γ t, γ' t) = W(γ t, γ' t) ∘ A(γ t, γ' t)` (within `[a, b]`) along every unit shell chord
+`γ : [a, b]` with both ends on `S_R`. The statement is the one agreed with the attenuated-shell
+plan: `A` on the right (so `W = K Φ` with a constant left factor), the cut-off in `A`'s support
+(so `W` is invertible everywhere), and `W` a unit at every chord time.
+
+## The route
+
+`W(p) = U(p, τ(p))`, where `U(p, ·)` solves the matrix transport `U' = -A U`, `U(p, 0) = 1`, along
+the modified spray of `attW` (#1663, `ThinCapAttW3D`), and `τ = ψ · crossT` is the time to the
+surface `⟪x, v⟫ = 0`, cut off by the smooth Urysohn function `ψ` of `attW` (`1` on the chord
+states, supported in the crossing states).
+
+* `connField`: the field `(X, -χ(U) A'(p) U)` on `(E3 × E3) × (ℝᴺ →L ℝᴺ)`, with
+  `A' = cutBump · A` (compact support) and a clip `χ` in the matrix coordinate (a bump, `1` on a
+  ball). It is `C²` with compact support in the added coordinate, so globally Lipschitz, and its
+  two-sided flow (#1634's `twoFlow`, `contDiff_twoFlow`) is `C²` in `(state, time)`. The clip is
+  what makes the linear equation globally Lipschitz; it is `1` on the part of the flow that the
+  chords use, by Grönwall (`norm_connU_le`): `‖U(p, s)‖ ≤ ‖1‖ e^{K₀ |s|}` and chords are at most
+  `chordLen` long.
+* `isUnit_connU`: along every orbit `U(p, ·)` solves a linear equation `Y' = B Y`, so it has a left
+  inverse (`exists_left_inv`: solve `V' = -V B`, the product is constant), hence it is a unit in
+  finite dimension (`isUnit_of_mul_eq_one`). This holds at EVERY state, with no estimate.
+* Along a chord with crossing time `t₀`, `τ(γ t, γ' t) = t₀ - t`, and the cocycle
+  `U(p_t, t₀ - t) · U(p_{t₀}, t - t₀) = 1` holds by Grönwall uniqueness for the difference
+  (`norm_le_of_linear` with zero start). So `W(p_t)` is the inverse of `V(t) = U(p_{t₀}, t - t₀)`,
+  which solves `V' = -A V`, and Mathlib's derivative of `Ring.inverse` gives
+  `W' = -V⁻¹ V' V⁻¹ = W A`.
+
+## References
+
+No mathematical novelty is claimed: `W` is the fundamental solution of the transport equation
+`X W = W A` along the geodesic flow, the standard reduction of the transform with a connection to
+one with a matrix weight, as in
+
+* G. P. Paternain, M. Salo, G. Uhlmann, H. Zhou, *The geodesic X-ray transform with matrix weights*,
+  Amer. J. Math. 141 (2019), 1707–1750.
 -/
 
 @[expose] public section
@@ -257,5 +296,206 @@ theorem norm_connU_le {K₀ : ℝ} (hK₀ : ∀ q, ‖A' q‖ ≤ K₀) (hχ0 : 
   rwa [twoFlow_zero] at h
 
 end Conn
+
+/-! ## The weight -/
+
+/-- **`connW`.** `W(p) = U(p, ψ(p) σ(p))`, where `U(p, ·)` is the matrix transport
+`U' = -A U`, `U(p, 0) = 1`, along a modified spray, `σ(p)` is the time to the surface
+`⟪x, v⟫ = 0` and `ψ` is a cut-off, `1` on the chord states. -/
+theorem connW : ConnWStatement := by
+  intro N G r₀ R c₀ C M A hsm hr₀ hrR hc₀ hC hM hg hconv hA
+  have hR : 0 < R := hr₀.trans hrR
+  have hG3 := hsm.smooth
+  have hd : Differentiable ℝ G := hG3.differentiable (by norm_num)
+  have hco : PointwiseCoercive G := fun x => by
+    obtain ⟨c, hc, h⟩ := hsm.coercive x
+    exact ⟨c, hc, fun w => by have := h w; rw [sq, ← mul_assoc]; exact this⟩
+  have hκ := convexConst_pos hC hconv
+  have hX2 := contDiff_geoField_wAccel (κ := convexConst c₀ C M R) (R := R)
+    (V := chordSpeed c₀) hG3 hco
+  obtain ⟨K, hX⟩ := exists_lipschitz_geoField_wAccel (κ := convexConst c₀ C M R) (R := R)
+    (V := chordSpeed c₀) hG3 hco
+  have hY := lipschitzWith_neg hX
+  have hΦ : ContDiff ℝ 2 (fun z : (E3 × E3) × ℝ => twoFlow hX hY z.1 z.2) :=
+    contDiff_twoFlow hX hY hX2
+  -- the cut-off connection and its bound
+  set A' : E3 × E3 → Mat N := fun p => cutBump R (chordSpeed c₀) p • A p.1 p.2 with hA'def
+  have hAp : ContDiff ℝ 3 (fun p : E3 × E3 => A p.1 p.2) :=
+    (hA.comp contDiff_fst).clm_apply contDiff_snd
+  have hA'3 : ContDiff ℝ 3 A' := (cutBump R (chordSpeed c₀)).contDiff.smul hAp
+  have hA'c : HasCompactSupport A' :=
+    (cutBump R (chordSpeed c₀)).hasCompactSupport.smul_right
+  obtain ⟨K₀, hK₀⟩ := hA'3.continuous.bounded_above_of_compact_support hA'c
+  have hK0 : 0 ≤ K₀ := (norm_nonneg _).trans (hK₀ 0)
+  set L := chordLen c₀ C M R
+  set ρ : ℝ := ‖(1 : Mat N)‖ * rexp (K₀ * L) with hρdef
+  have hρ : 0 ≤ ρ := by positivity
+  -- the clip in the matrix coordinate
+  let χb : ContDiffBump (0 : Mat N) :=
+    { rIn := ρ + 1, rOut := ρ + 2, rIn_pos := by positivity, rIn_lt_rOut := by linarith }
+  set χ : Mat N → ℝ := ⇑χb with hχdef
+  obtain ⟨Kc, hXc⟩ := exists_lipschitz_connField (χ := χ) hX (hA'3.of_le (by norm_num)) hA'c
+    (χb.contDiff) χb.hasCompactSupport
+  have hYc := lipschitzWith_neg hXc
+  have hΦc : ContDiff ℝ 2 (fun z : ((E3 × E3) × Mat N) × ℝ => twoFlow hXc hYc z.1 z.2) :=
+    contDiff_twoFlow hXc hYc (contDiff_connField hX2 (hA'3.of_le (by norm_num)) χb.contDiff)
+  set U : E3 × E3 → ℝ → Mat N := fun p s => (twoFlow hXc hYc (p, 1) s).2 with hUdef
+  have hU0 : ∀ p, U p 0 = 1 := fun p => by simp [hUdef, twoFlow_zero]
+  have hUd : ∀ p s, HasDerivAt (U p) (-(χ (U p s) • A' (twoFlow hX hY p s)) * U p s) s :=
+    fun p s => hasDerivAt_connU hX hY hXc hYc p 1 s
+  have hχ0 : ∀ m, 0 ≤ χ m := fun m => χb.nonneg
+  have hχ1 : ∀ m, χ m ≤ 1 := fun m => χb.le_one
+  have hUunit : ∀ p s, IsUnit (U p s) := fun p s =>
+    isUnit_connU hX hY hXc hYc hA'3.continuous hK₀ χb.continuous hχ0 hχ1 p s
+  have hUn : ∀ p s, ‖U p s‖ ≤ ‖(1 : Mat N)‖ * rexp (K₀ * |s|) := fun p s =>
+    norm_connU_le hX hY hXc hYc hK₀ hχ0 hχ1 p s
+  have hχeq : ∀ p s, |s| ≤ L → χ (U p s) = 1 := fun p s hs => by
+    refine χb.one_of_mem_closedBall ?_
+    rw [mem_closedBall, dist_zero_right]
+    have h1 : ‖U p s‖ ≤ ρ := (hUn p s).trans (by
+      rw [hρdef]
+      gcongr)
+    change ‖U p s‖ ≤ ρ + 1
+    linarith
+  -- the states where the cut-off is `1`
+  have hDo := isOpen_crossDom hX hY hκ hG3 hco
+  set Kset : Set (E3 × E3) := {p | 1 / C ≤ ‖p.2‖ ^ 2 ∧
+    ∃ s ∈ Icc (-L) L, radMom (twoFlow hX hY p s) = 0} with hKdef
+  have hKcl : IsClosed Kset := by
+    have : CompactSpace (Icc (-L) L) := isCompact_iff_compactSpace.1 isCompact_Icc
+    have hS : IsClosed {z : (E3 × E3) × Icc (-L) L |
+        radMom (twoFlow hX hY z.1 (z.2 : ℝ)) = 0} := by
+      have hc : Continuous fun z : (E3 × E3) × Icc (-L) L => twoFlow hX hY z.1 (z.2 : ℝ) :=
+        hΦ.continuous.comp (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))
+      exact isClosed_eq ((continuous_fst.comp hc).inner (continuous_snd.comp hc))
+        continuous_const
+    have hP := isClosedMap_fst_of_compactSpace _ hS
+    have e : Kset = {p : E3 × E3 | 1 / C ≤ ‖p.2‖ ^ 2} ∩ (Prod.fst '' {z : (E3 × E3) ×
+        Icc (-L) L | radMom (twoFlow hX hY z.1 (z.2 : ℝ)) = 0}) := by
+      ext p
+      constructor
+      · rintro ⟨h1, s, hs, h0⟩
+        exact ⟨h1, ⟨(p, ⟨s, hs⟩), h0, rfl⟩⟩
+      · rintro ⟨h1, ⟨z, h0, rfl⟩⟩
+        exact ⟨h1, z.2, z.2.2, h0⟩
+    rw [e]
+    exact (isClosed_le continuous_const (continuous_snd.norm.pow 2)).inter hP
+  have hKD : Kset ⊆ crossDom hX hY := fun p ⟨h1, s, _, h0⟩ => by
+    refine ⟨fun h => ?_, s, h0⟩
+    rw [h, norm_zero] at h1
+    have : 0 < 1 / C := by positivity
+    linarith [show (0 : ℝ) ^ 2 = 0 by norm_num]
+  obtain ⟨U', hU'o, hKU', hU'D⟩ := normal_exists_closure_subset hKcl hDo hKD
+  obtain ⟨ψ, hψ0, hψ1, -⟩ := exists_contMDiffMap_zero_one_of_isClosed (𝓘(ℝ, E3 × E3)) (n := 2)
+    hU'o.isClosed_compl hKcl (disjoint_compl_left_iff_subset.2 hKU')
+  have hψs : ContDiff ℝ 2 ψ := contMDiff_iff_contDiff.1 ψ.contMDiff
+  have hψout : ∀ q, q ∉ U' → ψ q = 0 := fun q hq => by
+    simpa using hψ0 (show q ∈ U'ᶜ from hq)
+  -- the transport time
+  set τ : E3 × E3 → ℝ := fun q => ψ q * crossT hX hY q with hτdef
+  have hτ : ContDiff ℝ 2 τ := by
+    refine contDiff_iff_contDiffAt.2 fun q => ?_
+    by_cases hq : q ∈ closure U'
+    · have hqD : q ∈ crossDom hX hY := hU'D hq
+      exact hψs.contDiffAt.mul
+        ((contDiffOn_crossT hX hY hκ hG3 hco q hqD).contDiffAt (hDo.mem_nhds hqD))
+    · refine (contDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq ?_
+      filter_upwards [isClosed_closure.isOpen_compl.mem_nhds hq] with q' hq'
+      have h0 : ψ q' = 0 := hψout q' fun h => hq' (subset_closure h)
+      simp [hτdef, h0]
+  have hWc : ContDiff ℝ 2 (fun q : E3 × E3 => U q (τ q)) :=
+    (contDiff_snd.comp hΦc).comp ((contDiff_id.prodMk contDiff_const).prodMk hτ)
+  refine ⟨fun x v => U (x, v) (τ (x, v)), ⟨univ, isOpen_univ, subset_univ _, hWc.contDiffOn,
+    fun x _ v _ => hUunit _ _⟩, ?_⟩
+  intro γ γ' γ'' a b hab h ha hb t ht
+  obtain ⟨⟨t₀, ht₀, hcross⟩, hlen⟩ := exists_chord_cross hc₀ hC hM hconv hg hab h ha hb
+  have hflow : ∀ {t s : ℝ}, t ∈ Icc a b → t + s ∈ Icc a b →
+      twoFlow hX hY (γ t, γ' t) s = (γ (t + s), γ' (t + s)) := fun ht hs =>
+    twoFlow_chord hX hY hc₀ hC hM hconv hR hg hd hco h ht hs
+  -- the transport time along the chord
+  have hτt : ∀ t ∈ Icc a b, τ (γ t, γ' t) = t₀ - t := by
+    intro t ht
+    have hft : twoFlow hX hY (γ t, γ' t) (t₀ - t) = (γ t₀, γ' t₀) := by
+      have := hflow (s := t₀ - t) ht (by rw [add_sub_cancel]; exact ht₀)
+      rwa [add_sub_cancel] at this
+    have hv : (γ t, γ' t).2 ≠ 0 := fun h0 => by
+      have hu := h.unit t ht
+      simp only at h0
+      rw [h0] at hu
+      simp at hu
+    have hcT : crossT hX hY (γ t, γ' t) = t₀ - t :=
+      crossT_eq hX hY hκ hv (by rw [hft]; exact hcross)
+    have hKt : (γ t, γ' t) ∈ Kset := by
+      refine ⟨one_div_le_normSq hC hg (h.in_shell t ht) (h.unit t ht), t₀ - t,
+        ⟨by linarith [ht.2, ht₀.1], by linarith [ht.1, ht₀.2]⟩, by rw [hft]; exact hcross⟩
+    have hψt : ψ (γ t, γ' t) = 1 := by simpa using hψ1 hKt
+    rw [hτdef]
+    simp only
+    rw [hψt, hcT, one_mul]
+  -- the transport along the chord
+  have hAeq : ∀ u ∈ Icc a b, A' (γ u, γ' u) = A (γ u) (γ' u) := fun u hu => by
+    rw [hA'def]
+    simp only
+    rw [cutBump_eq_one (h.in_shell u hu).2 (norm_le_chordSpeed hc₀ hg (h.in_shell u hu)
+      (h.unit u hu)), one_smul]
+  have hUc : ∀ {t s : ℝ}, t ∈ Icc a b → t + s ∈ Icc a b → |s| ≤ L →
+      HasDerivAt (U (γ t, γ' t)) (-A (γ (t + s)) (γ' (t + s)) * U (γ t, γ' t) s) s := by
+    intro t s ht hs hsL
+    have h1 := hUd (γ t, γ' t) s
+    rw [hχeq _ _ hsL, one_smul, hflow ht hs, hAeq _ hs] at h1
+    exact h1
+  set Vt : ℝ → Mat N := fun u => U (γ t₀, γ' t₀) (u - t₀) with hVtdef
+  have hVd : ∀ u ∈ Icc a b, HasDerivAt Vt (-A (γ u) (γ' u) * Vt u) u := by
+    intro u hu
+    have hs : t₀ + (u - t₀) ∈ Icc a b := by rw [add_sub_cancel]; exact hu
+    have hsL : |u - t₀| ≤ L := abs_le.2
+      ⟨by linarith [hu.1, ht₀.2], by linarith [hu.2, ht₀.1]⟩
+    have h1 := (hUc ht₀ hs hsL).comp_sub_const u t₀
+    rw [add_sub_cancel] at h1
+    exact h1
+  -- the cocycle: `W(γ t) Vt(t) = 1`
+  have hco1 : ∀ t ∈ Icc a b, U (γ t, γ' t) (t₀ - t) * Vt t = 1 := by
+    intro t ht
+    have hm : ∀ s ∈ uIcc 0 (t₀ - t), t + s ∈ Icc a b ∧ |s| ≤ L := by
+      intro s hs
+      rcases le_total 0 (t₀ - t) with h0 | h0
+      · rw [uIcc_of_le h0] at hs
+        exact ⟨⟨by linarith [hs.1, ht.1], by linarith [hs.2, ht₀.2]⟩,
+          abs_le.2 ⟨by linarith [hs.1], by linarith [hs.2, ht₀.2, ht.1]⟩⟩
+      · rw [uIcc_of_ge h0] at hs
+        exact ⟨⟨by linarith [hs.1, ht₀.1], by linarith [hs.2, ht.2]⟩,
+          abs_le.2 ⟨by linarith [hs.1, ht₀.1, ht.2], by linarith [hs.2]⟩⟩
+    have hfd : ∀ s ∈ uIcc 0 (t₀ - t), HasDerivAt
+        (fun s => U (γ t, γ' t) s * Vt t - Vt (t + s))
+        (-A (γ (t + s)) (γ' (t + s)) * (U (γ t, γ' t) s * Vt t - Vt (t + s))) s := by
+      intro s hs
+      obtain ⟨h1, h2⟩ := hm s hs
+      have d1 := (hUc ht h1 h2).mul_const (Vt t)
+      have d2 := HasDerivAt.comp_const_add t s (hVd (t + s) h1)
+      convert d1.sub d2 using 1
+      rw [mul_sub, mul_assoc]
+    have hn := norm_le_of_linear (B := fun s => -A (γ (t + s)) (γ' (t + s))) (K := K₀)
+      (fun s hs => by rw [norm_neg, ← hAeq _ (hm s hs).1]; exact hK₀ _) hfd
+    simp only [hU0, one_mul, add_zero, sub_self, norm_zero, zero_mul] at hn
+    have h0 := norm_le_zero_iff.1 hn
+    rw [sub_eq_zero, add_sub_cancel] at h0
+    rw [h0, hVtdef]
+    simp only [sub_self, hU0]
+  -- the conclusion at `t`
+  refine ⟨hUunit _ _, ?_⟩
+  have hinv : ∀ u ∈ Icc a b, U (γ u, γ' u) (τ (γ u, γ' u)) = Ring.inverse (Vt u) := by
+    intro u hu
+    rw [hτt u hu]
+    exact (ring_inverse_eq (isUnit_of_mul_eq_one (hco1 u hu)) (hco1 u hu)).symm
+  obtain ⟨w, hw⟩ := isUnit_of_mul_eq_one (hco1 t ht)
+  have hfr := hasFDerivAt_ringInverse (𝕜 := ℝ) w
+  rw [hw] at hfr
+  have hfd := hfr.comp_hasDerivAt t (hVd t ht)
+  refine (hfd.hasDerivWithinAt.congr_of_mem (fun u hu => hinv u hu) ht).congr_deriv ?_
+  show _ = U (γ t, γ' t) (τ (γ t, γ' t)) ∘L A (γ t) (γ' t)
+  rw [hinv t ht, ← hw, Ring.inverse_unit]
+  simp only [neg_apply, ContinuousLinearMap.mulLeftRight_apply, neg_mul,
+    mul_neg, neg_neg, mul_assoc, Units.mul_inv, mul_one]
+  rfl
 
 end MathlibExt.Analysis.Scattering.ThinCapConnW3D
