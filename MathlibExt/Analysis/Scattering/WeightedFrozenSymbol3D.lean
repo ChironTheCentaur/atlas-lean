@@ -467,6 +467,174 @@ theorem fourier_dirKernel
   ring
 
 
+/-! ## W3c-2b: a bounded angular weight is dominated by the unweighted diagonal -/
+
+/-- The nonnegative angular density `w(κ(θ)) · ‖z‖⁻¹ · e^{-F q² / (2 κ ‖z‖²)}` of the symbol. -/
+def angDens (F a₁ a₂ b ξ e₁ e₂ : ℝ) (wθ : ℝ → ℝ) (θ : ℝ) : ℝ :=
+  wθ θ * (1 / ‖zParam F ξ‖) *
+    Real.exp (-(F * (e₁ * Real.cos θ + e₂ * Real.sin θ) ^ 2) /
+      (2 * bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) * ‖zParam F ξ‖ ^ 2))
+
+/-- A diagonal entry of the angular-weight symbol is the real integral `∫ D ‖v_k‖²`. -/
+theorem scatNormalMatSymθ_diag (F a₁ a₂ b ξ e₁ e₂ : ℝ) (wθ : ℝ → ℝ) (k : Fin 6) :
+    scatNormalMatSymθ F a₁ a₂ b ξ e₁ e₂ wθ k k =
+      ((∫ θ in (0 : ℝ)..(2 * Real.pi),
+        angDens F a₁ a₂ b ξ e₁ e₂ wθ θ * ‖rayVec F a₁ a₂ b ξ e₁ e₂ θ k‖ ^ 2 : ℝ) : ℂ) := by
+  rw [← intervalIntegral.integral_ofReal]
+  unfold scatNormalMatSymθ angDens
+  refine intervalIntegral.integral_congr fun θ _ => ?_
+  rw [mul_assoc _ (starRingEnd ℂ _), Complex.conj_mul']
+  push_cast
+  ring
+
+/-- **W3c-2b (domination).** For a nonnegative continuous bend weight `w` and a continuous angular
+multiplier `m` with `|m| ≤ M`, every entry of the symbol with angular weight `m · (w ∘ κ)` is at
+most `M` times the mean of two diagonal entries of the unweighted symbol:
+`‖a^{m}_{ij}‖ ≤ M (Re a_{ii} + Re a_{jj}) / 2`. -/
+theorem norm_scatNormalMatSymθ_mul_le {F κ_min a₁ a₂ b ξ e₁ e₂ : ℝ} (hF : 0 < F)
+    (hκmin : 0 < κ_min) (hbend : ∀ θ : ℝ, κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ))
+    {w : ℝ → ℝ}
+    (hw_cont : Continuous (fun θ : ℝ => w (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ))))
+    (hw0 : ∀ θ : ℝ, 0 ≤ w (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)))
+    {m : ℝ → ℝ} {M : ℝ} (hmc : Continuous m) (hm : ∀ θ, |m θ| ≤ M) (i j : Fin 6) :
+    ‖scatNormalMatSymθ F a₁ a₂ b ξ e₁ e₂
+        (fun θ => m θ * w (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ))) i j‖ ≤
+      M * ((scatNormalMatSym F a₁ a₂ b ξ e₁ e₂ w i i).re +
+        (scatNormalMatSym F a₁ a₂ b ξ e₁ e₂ w j j).re) / 2 := by
+  set wk : ℝ → ℝ := fun θ => w (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) with hwk
+  set D : ℝ → ℝ := angDens F a₁ a₂ b ξ e₁ e₂ wk with hD
+  set v : ℝ → Fin 6 → ℂ := fun θ => rayVec F a₁ a₂ b ξ e₁ e₂ θ with hv
+  have hD0 : ∀ θ, 0 ≤ D θ := fun θ =>
+    mul_nonneg (mul_nonneg (hw0 θ) (by positivity)) (Real.exp_pos _).le
+  have hg := fun k l => continuous_scatNormalMat_integrand (ξ := ξ) (e₁ := e₁) (e₂ := e₂) hF
+    hκmin hbend hw_cont k l
+  have hgD : ∀ k l, (fun θ : ℝ => ((w (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) *
+      (1 / ‖zParam F ξ‖) * Real.exp (-(F * (e₁ * Real.cos θ + e₂ * Real.sin θ) ^ 2) /
+        (2 * bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) * ‖zParam F ξ‖ ^ 2)) : ℝ) : ℂ) *
+      starRingEnd ℂ (rayVec F a₁ a₂ b ξ e₁ e₂ θ k) * rayVec F a₁ a₂ b ξ e₁ e₂ θ l) =
+      fun θ => ((D θ : ℝ) : ℂ) * starRingEnd ℂ (v θ k) * v θ l := fun k l => rfl
+  have hf_eq : (fun θ : ℝ => (((m θ * wk θ) * (1 / ‖zParam F ξ‖) *
+      Real.exp (-(F * (e₁ * Real.cos θ + e₂ * Real.sin θ) ^ 2) /
+        (2 * bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) * ‖zParam F ξ‖ ^ 2)) : ℝ) : ℂ) *
+      starRingEnd ℂ (v θ i) * v θ j) =
+      fun θ => (m θ : ℂ) * (((D θ : ℝ) : ℂ) * starRingEnd ℂ (v θ i) * v θ j) := by
+    funext θ; simp only [hD, angDens]; push_cast; ring
+  have hfc : Continuous fun θ : ℝ =>
+      (m θ : ℂ) * (((D θ : ℝ) : ℂ) * starRingEnd ℂ (v θ i) * v θ j) :=
+    (Complex.continuous_ofReal.comp hmc).mul (by rw [← hgD]; exact hg i j)
+  have hnk : ∀ k, Continuous fun θ : ℝ => D θ * ‖v θ k‖ ^ 2 := fun k => by
+    have := (by rw [← hgD]; exact hg k k :
+      Continuous fun θ : ℝ => ((D θ : ℝ) : ℂ) * starRingEnd ℂ (v θ k) * v θ k).norm
+    refine this.congr fun θ => ?_
+    rw [mul_assoc, Complex.conj_mul', norm_mul, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_nonneg (hD0 θ)]
+    rw [Complex.norm_pow, Complex.norm_real, norm_norm]
+  have h2π : (0 : ℝ) ≤ 2 * Real.pi := by positivity
+  have hdiag : ∀ k, (scatNormalMatSym F a₁ a₂ b ξ e₁ e₂ w k k).re =
+      ∫ θ in (0 : ℝ)..(2 * Real.pi), D θ * ‖v θ k‖ ^ 2 := fun k => by
+    rw [scatNormalMatSym_eq_θ, scatNormalMatSymθ_diag, Complex.ofReal_re]
+  unfold scatNormalMatSymθ
+  rw [hf_eq, hdiag i, hdiag j]
+  calc ‖∫ θ in (0 : ℝ)..(2 * Real.pi),
+          (m θ : ℂ) * (((D θ : ℝ) : ℂ) * starRingEnd ℂ (v θ i) * v θ j)‖
+      ≤ ∫ θ in (0 : ℝ)..(2 * Real.pi),
+          ‖(m θ : ℂ) * (((D θ : ℝ) : ℂ) * starRingEnd ℂ (v θ i) * v θ j)‖ :=
+        intervalIntegral.norm_integral_le_integral_norm h2π
+    _ ≤ ∫ θ in (0 : ℝ)..(2 * Real.pi), M * (D θ * ‖v θ i‖ ^ 2 + D θ * ‖v θ j‖ ^ 2) / 2 := by
+        refine intervalIntegral.integral_mono_on h2π (hfc.norm.intervalIntegrable _ _)
+          ((((hnk i).add (hnk j)).const_mul M).div_const 2 |>.intervalIntegrable _ _)
+          fun θ _ => ?_
+        rw [norm_mul, norm_mul, norm_mul, Complex.norm_real, Complex.norm_real, Real.norm_eq_abs,
+          Real.norm_eq_abs, abs_of_nonneg (hD0 θ), Complex.norm_conj]
+        have hmθ := hm θ
+        have hD := hD0 θ
+        have ha := norm_nonneg (v θ i)
+        have hb := norm_nonneg (v θ j)
+        have hM : 0 ≤ M := (abs_nonneg _).trans hmθ
+        have hab : ‖v θ i‖ * ‖v θ j‖ ≤ (‖v θ i‖ ^ 2 + ‖v θ j‖ ^ 2) / 2 := by
+          nlinarith [sq_nonneg (‖v θ i‖ - ‖v θ j‖)]
+        calc |m θ| * (D θ * ‖v θ i‖ * ‖v θ j‖) ≤ M * (D θ * ((‖v θ i‖ ^ 2 + ‖v θ j‖ ^ 2) / 2)) := by
+              rw [mul_assoc (D θ)]
+              exact mul_le_mul hmθ (mul_le_mul_of_nonneg_left hab hD) (by positivity) hM
+          _ = M * (D θ * ‖v θ i‖ ^ 2 + D θ * ‖v θ j‖ ^ 2) / 2 := by ring
+    _ = M * ((∫ θ in (0 : ℝ)..(2 * Real.pi), D θ * ‖v θ i‖ ^ 2) +
+          ∫ θ in (0 : ℝ)..(2 * Real.pi), D θ * ‖v θ j‖ ^ 2) / 2 := by
+        rw [intervalIntegral.integral_div, intervalIntegral.integral_const_mul,
+          intervalIntegral.integral_add ((hnk i).intervalIntegrable _ _)
+            ((hnk j).intervalIntegrable _ _)]
+
+/-- The bend weight `w_χ ∘ κ` is continuous in `θ` and nonnegative. -/
+theorem scatChiWeight_bend_cont_nonneg {F κ_min κ_max a₁ a₂ b S : ℝ} (hF : 0 < F)
+    (hκmin : 0 < κ_min) (hS : 0 < S)
+    (hbend : ∀ θ : ℝ, κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ∧
+      bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ≤ κ_max)
+    {χ : ℝ → ℝ} (hχ_cont : Continuous χ) :
+    Continuous (fun θ : ℝ => scatChiWeight F S χ (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ))) ∧
+      ∀ θ : ℝ, 0 ≤ scatChiWeight F S χ (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) := by
+  have hbc : Continuous (fun θ : ℝ => bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) := by
+    unfold bendForm; fun_prop
+  have hne : ∀ θ : ℝ, bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ≠ 0 :=
+    fun θ => (lt_of_lt_of_le hκmin (hbend θ).1).ne'
+  have hchi_c : Continuous (fun θ : ℝ => chiMoment F S χ
+      (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ))) := by
+    have h2ne : ∀ p : ℝ × ℝ, 2 * bendForm a₁ a₂ b (Real.cos p.1) (Real.sin p.1) ≠ 0 :=
+      fun p => mul_ne_zero two_ne_zero (hne p.1)
+    have hjoint : Continuous (fun p : ℝ × ℝ =>
+        χ p.2 ^ 2 *
+          Real.exp (F * p.2 ^ 2 / (2 * bendForm a₁ a₂ b (Real.cos p.1) (Real.sin p.1)))) :=
+      ((hχ_cont.comp continuous_snd).pow 2).mul (Real.continuous_exp.comp
+        ((continuous_const.mul (continuous_snd.pow 2)).div
+          (continuous_const.mul (hbc.comp continuous_fst)) h2ne))
+    exact intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' hjoint (-S) S
+  refine ⟨?_, fun θ => ?_⟩
+  · simp_rw [scatChiWeight_eq_chiMoment]
+    exact (continuous_const.div hbc hne).mul hchi_c
+  · rw [scatChiWeight_eq_chiMoment]
+    exact mul_nonneg (div_nonneg Real.pi_pos.le (lt_of_lt_of_le hκmin (hbend θ).1).le)
+      (chiMoment_bounds hF hκmin hS (hbend θ).1 (hbend θ).2 hχ_cont).1
+
+/-- **W3c-2, the order `-1` bound.** With the exact cut-off weight `w_χ` and a continuous
+angular multiplier `|m| ≤ M`, every entry of the weighted frozen symbol is at most
+`M · C / ⟨ζ⟩`, `⟨ζ⟩ = √(F² + ξ² + |η|²)`, with `C` uniform over the admissible bends. With
+`fourier_dirKernel` this is the symbol of the direction-weighted frozen kernel
+(`m(θ) = μ(cos θ, sin θ)`). -/
+theorem norm_scatNormalMatSymθ_chi_le {F κ_min κ_max S : ℝ} (hF : 0 < F) (hκmin : 0 < κ_min)
+    (hκle : κ_min ≤ κ_max) (hS : 0 < S) {χ : ℝ → ℝ} (hχ : Continuous χ) :
+    ∃ C > 0, ∀ (a₁ a₂ b ξ e₁ e₂ : ℝ),
+      (∀ θ : ℝ, κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ∧
+        bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ≤ κ_max) →
+      ∀ {m : ℝ → ℝ} {M : ℝ}, Continuous m → (∀ θ, |m θ| ≤ M) → ∀ i j : Fin 6,
+        ‖scatNormalMatSymθ F a₁ a₂ b ξ e₁ e₂
+            (fun θ => m θ * scatChiWeight F S χ (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)))
+            i j‖ ≤ M * (C / Real.sqrt (F ^ 2 + ξ ^ 2 + e₁ ^ 2 + e₂ ^ 2)) := by
+  obtain ⟨C, hC, h⟩ := scatNormalOpSym_upper_bound hF hκmin hκle hS hχ
+  refine ⟨C, hC, fun a₁ a₂ b ξ e₁ e₂ hbend m M hmc hm i j => ?_⟩
+  have hM : 0 ≤ M := (abs_nonneg _).trans (hm 0)
+  obtain ⟨hwc, hw0⟩ := scatChiWeight_bend_cont_nonneg hF hκmin hS hbend hχ
+  have hpos : 0 ≤ C / Real.sqrt (F ^ 2 + ξ ^ 2 + e₁ ^ 2 + e₂ ^ 2) := by positivity
+  have hdiag : ∀ k : Fin 6, (scatNormalMatSym F a₁ a₂ b ξ e₁ e₂ (scatChiWeight F S χ) k k).re ≤
+      C / Real.sqrt (F ^ 2 + ξ ^ 2 + e₁ ^ 2 + e₂ ^ 2) := by
+    intro k
+    have hu := h a₁ a₂ b ξ e₁ e₂ hbend (Pi.single k 1)
+    have h1 : normSq6 (Pi.single k (1 : ℂ)) = 1 := by
+      fin_cases k <;> simp [normSq6]
+    have hj : scatNormalOpSym F a₁ a₂ b ξ e₁ e₂ (scatChiWeight F S χ) (Pi.single k 1) k =
+        scatNormalMatSym F a₁ a₂ b ξ e₁ e₂ (scatChiWeight F S χ) k k := by
+      simp [scatNormalOpSym, Pi.single_apply]
+    set A := scatNormalOpSym F a₁ a₂ b ξ e₁ e₂ (scatChiWeight F S χ) (Pi.single k 1)
+    have hle : ‖A k‖ ^ 2 ≤ normSq6 A := by
+      unfold normSq6
+      fin_cases k <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk] <;>
+        nlinarith [sq_nonneg ‖A 0‖, sq_nonneg ‖A 1‖, sq_nonneg ‖A 2‖, sq_nonneg ‖A 3‖,
+          sq_nonneg ‖A 4‖, sq_nonneg ‖A 5‖]
+    rw [h1, mul_one] at hu
+    rw [← hj]
+    exact (Complex.re_le_norm _).trans
+      ((pow_le_pow_iff_left₀ (norm_nonneg _) hpos two_ne_zero).1 (hle.trans hu))
+  refine (norm_scatNormalMatSymθ_mul_le hF hκmin (fun θ => (hbend θ).1) hwc hw0 hmc hm i j).trans ?_
+  have := add_le_add (hdiag i) (hdiag j)
+  nlinarith
+
 /-! ## The instance `μ ≡ 1` is the unweighted transform -/
 
 theorem dirKernel_one (F a₁ a₂ b S : ℝ) (χ : ℝ → ℝ) (i j : Fin 6) :

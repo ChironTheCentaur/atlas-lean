@@ -345,7 +345,7 @@ noncomputable def scatFullOpSym (F a₁ a₂ b ξ e₁ e₂ : ℝ) (w : ℝ → 
     (u : Fin 6 → ℂ) : Fin 6 → ℂ :=
   fun i => scatNormalOpSym F a₁ a₂ b ξ e₁ e₂ w u i + scatGaugeOpSym F a₁ a₂ b ξ e₁ e₂ u i
 
-private lemma continuous_scatNormalMat_integrand {F κ_min a₁ a₂ b ξ e₁ e₂ : ℝ}
+lemma continuous_scatNormalMat_integrand {F κ_min a₁ a₂ b ξ e₁ e₂ : ℝ}
     (hF : 0 < F) (hκmin : 0 < κ_min)
     (hbend : ∀ θ : ℝ, κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ))
     {w : ℝ → ℝ} (hw_cont : Continuous (fun θ : ℝ => w (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ))))
