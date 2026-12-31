@@ -238,22 +238,6 @@ def mono (Ψ : ShellEmbedding σ R) {σ' : ℝ} (h : σ ≤ σ') : ShellEmbeddin
   fderiv_injective := Ψ.fderiv_injective
   mapsTo_ball := Ψ.mapsTo_ball
 
-/-- The first gauge as a level map at `σ = R`. -/
-def ofSphereGauge (ψ₀ : SphereGauge 𝔼 ∞ R)
-    (hinj : ∀ z ∈ ψ₀.source, Function.Injective (fderiv ℝ ψ₀.toFun z)) :
-    ShellEmbedding R R where
-  toFun := ψ₀.toFun
-  source := ψ₀.source
-  isOpen_source := ψ₀.isOpen_source
-  shell_subset := fun z hz => ψ₀.closedBall_subset (by simpa using hz.2)
-  contDiffOn := ψ₀.contDiffOn
-  injOn := ψ₀.injOn
-  fderiv_injective := hinj
-  mapsTo_ball := fun z _ hz => by
-    have : ψ₀.toFun z ∈ ψ₀.toFun '' Metric.closedBall (0 : 𝔼) R := ⟨z, by simpa using hz, rfl⟩
-    rw [ψ₀.image_closedBall] at this
-    simpa using this
-
 /-- A layer map `ψ` fixing `‖z‖ ≥ τ` has injective derivative everywhere. -/
 theorem _root_.MathlibExt.Analysis.Scattering.NonlinearLayerStripping3D.LayerDiffeo.fderiv_injective
     {τ : ℝ} (ψ : LayerDiffeo 𝔼 ∞ τ) (z : 𝔼) :
@@ -327,19 +311,20 @@ theorem carried_eq_pull {g₁ g₂ : Form3D} {σ R : ℝ} (Ψ : ShellEmbedding �
     (hz : z ∈ Ψ.source) (hzR : ‖z‖ ≤ R) : carried g₁ g₂ Ψ z = pull Ψ.toFun g₂ z := by
   simp [carried, hz, hzR]
 
-/-- The first gauge from boundary determination is usable: injective derivative on its source,
-the glued metric (`ψ₀^* g₂` in the ball, `g₁` outside) is smooth (A1c-1's glue shape), and
-`ψ₀^* g₂ = g₁` on `S_R`. -/
-def GoodFirstGauge (g₁ g₂ : Form3D) {R : ℝ} (ψ₀ : SphereGauge 𝔼 ∞ R) : Prop :=
-  (∀ z ∈ ψ₀.source, Function.Injective (fderiv ℝ ψ₀.toFun z)) ∧
-    ContDiff ℝ ∞ (fun z => if ‖z‖ ≤ R then pull ψ₀.toFun g₂ z else g₁ z) ∧
+/-- The first gauge from boundary determination is usable (RULING 34: a COLLAR map, an embedding
+`ψ₀ : ShellEmbedding R R` of a neighbourhood of `S_R`, no ball extension): `ψ₀` fixes `S_R`
+pointwise, the carried metric (`ψ₀^* g₂` on the ball side of the source, `g₁` elsewhere) is smooth
+on an open `V ⊇ S_R` (the shape of `IsLevelMap`'s third clause), and `ψ₀^* g₂ = g₁` on `S_R`. -/
+def GoodFirstGauge (g₁ g₂ : Form3D) {R : ℝ} (ψ₀ : ShellEmbedding R R) : Prop :=
+  (∀ z : 𝔼, ‖z‖ = R → ψ₀.toFun z = z) ∧
+    (∃ V : Set 𝔼, IsOpen V ∧ Metric.sphere (0 : 𝔼) R ⊆ V ∧ ContDiffOn ℝ ∞ (carried g₁ g₂ ψ₀) V) ∧
     ∀ z : 𝔼, ‖z‖ = R → pull ψ₀.toFun g₂ z = g₁ z
 
 /-- `Ψ` is a level map AT LEVEL `τ` for the first gauge `ψ₀`: same value and derivative as `ψ₀`
 on `S_R` (RULING 8: layer maps fix `‖z‖ ≥ τ`, so this is kept for free), `Ψ^* g₂ = g₁` on the
 shell `τ ≤ ‖z‖ ≤ R`, and the carried metric is smooth on a neighbourhood of `S_R` (REVIEW_1749
 B1: the 1-jet of `Ψ` on `S_R` does not make the glue smooth at `S_R`; kept by `comp` and `mono`). -/
-def IsLevelMap (g₁ g₂ : Form3D) {R σ : ℝ} (ψ₀ : SphereGauge 𝔼 ∞ R) (τ : ℝ)
+def IsLevelMap (g₁ g₂ : Form3D) {R σ : ℝ} (ψ₀ : ShellEmbedding R R) (τ : ℝ)
     (Ψ : ShellEmbedding σ R) : Prop :=
   (∀ z : 𝔼, ‖z‖ = R → Ψ.toFun z = ψ₀.toFun z ∧ fderiv ℝ Ψ.toFun z = fderiv ℝ ψ₀.toFun z) ∧
     (∀ z ∈ outerShell3D τ R, pull Ψ.toFun g₂ z = g₁ z) ∧
@@ -363,13 +348,14 @@ def ChordIdentity (g₁ : Form3D) (Dg₁ : DForm3D) (G : Form3D) (DG : DForm3D) 
 rather than assumed): a point of the source with `‖z‖ < R` is mapped to `‖Ψ z‖ < R`. If
 `‖Ψ z‖ = R`, then `w = Ψ z ∈ S_R` has `Ψ w = ψ₀ w = w = Ψ z` (`ψ₀` fixes `S_R`), so `z = w` by
 injectivity on the source, contradicting `‖z‖ < R`. -/
-theorem IsLevelMap.norm_lt {g₁ g₂ : Form3D} {R σ τ : ℝ} {ψ₀ : SphereGauge 𝔼 ∞ R}
+theorem IsLevelMap.norm_lt {g₁ g₂ : Form3D} {R σ τ : ℝ} {ψ₀ : ShellEmbedding R R}
+    (hψ₀ : ∀ y : 𝔼, ‖y‖ = R → ψ₀.toFun y = y)
     {Ψ : ShellEmbedding σ R} (hL : IsLevelMap g₁ g₂ ψ₀ τ Ψ) (hσR : σ ≤ R) {z : 𝔼}
     (hz : z ∈ Ψ.source) (hzR : ‖z‖ < R) : ‖Ψ.toFun z‖ < R := by
   refine lt_of_le_of_ne (Ψ.mapsTo_ball z hz hzR.le) fun hw => ?_
   have hws : Ψ.toFun z ∈ Ψ.source := Ψ.shell_subset ⟨by rw [hw]; exact hσR, hw.le⟩
   have hfix : Ψ.toFun (Ψ.toFun z) = Ψ.toFun z := by
-    rw [(hL.1 _ hw).1, ψ₀.fix_sphere _ hw]
+    rw [(hL.1 _ hw).1, hψ₀ _ hw]
   have := Ψ.injOn hws hz hfix
   rw [this] at hw
   exact hzR.ne hw
@@ -382,11 +368,11 @@ structure NonlinearRigidityInputs (g₁ : Form3D) (Dg₁ : DForm3D) (g₂ : Form
     (r₀ R : ℝ) where
   /-- (A) FIRST GAUGE = boundary determination from lens data (A1, A1b jets, A1c glue). -/
   boundary_gauge : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R →
-    ∃ ψ₀ : SphereGauge 𝔼 ∞ R, GoodFirstGauge g₁ g₂ ψ₀
+    ∃ ψ₀ : ShellEmbedding R R, GoodFirstGauge g₁ g₂ ψ₀
   /-- (B) GAUGE, BR-NL-2 part 3 per pair (RULING 11: round spheres, `#1733`): at a level `τ`, a
   layer map `ψ` fixing `‖z‖ ≥ τ`, mapping the collar into the source of `Ψ`, putting the carried
   metric of `Ψ ∘ ψ` in the `g₁`-normal gauge on `τ - c/2 ≤ ‖z‖ ≤ τ`. -/
-  gauge : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R → ∀ ψ₀ : SphereGauge 𝔼 ∞ R, GoodFirstGauge g₁ g₂ ψ₀ →
+  gauge : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R → ∀ ψ₀ : ShellEmbedding R R, GoodFirstGauge g₁ g₂ ψ₀ →
     ∀ τ (hτ : τ ∈ Ioc r₀ R) (Ψ : ShellEmbedding τ R), IsLevelMap g₁ g₂ ψ₀ τ Ψ →
     ∃ c > 0, ∃ ψ : LayerDiffeo 𝔼 ∞ τ,
       ∃ h : (∀ z ∈ outerShell3D (τ - c) R, ψ.toHomeomorph z ∈ Ψ.source),
@@ -394,19 +380,19 @@ structure NonlinearRigidityInputs (g₁ : Form3D) (Dg₁ : DForm3D) (g₂ : Form
   /-- (L5) COLLAR LENS DATA (`L-B5`, RULING 12): a level map at `τ` defined on a neighbourhood of
   `[σ, R]`, `σ < τ`, has lens data for its carried metric on the chords of a collar
   `[max r₀ (τ - c), R]` with `σ ≤ τ - c` (the matched `g₂`-geodesic is `Ψ ∘ θ`). MISSING. -/
-  collar_lens : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R → ∀ ψ₀ : SphereGauge 𝔼 ∞ R, GoodFirstGauge g₁ g₂ ψ₀ →
+  collar_lens : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R → ∀ ψ₀ : ShellEmbedding R R, GoodFirstGauge g₁ g₂ ψ₀ →
     ∀ τ ∈ Ioc r₀ R, ∀ σ < τ, ∀ Ψ : ShellEmbedding σ R, IsLevelMap g₁ g₂ ψ₀ τ Ψ →
     ∃ c > 0, σ ≤ τ - c ∧ ∃ DG : DForm3D, IsDerivFieldOn (carried g₁ g₂ Ψ) DG (outerShell3D σ R) ∧
       CollarLensData g₁ (carried g₁ g₂ Ψ) Dg₁ DG (max r₀ (τ - c)) σ R
   /-- (C) IDENTITY, BR-NL-1 shell version, on the chords of `[a, R]`. MISSING (R2 wiring). -/
-  identity : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R → ∀ ψ₀ : SphereGauge 𝔼 ∞ R, GoodFirstGauge g₁ g₂ ψ₀ →
+  identity : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R → ∀ ψ₀ : ShellEmbedding R R, GoodFirstGauge g₁ g₂ ψ₀ →
     ∀ τ ∈ Ioc r₀ R, ∀ σ a : ℝ, σ ≤ a → ∀ Ψ : ShellEmbedding σ R, IsLevelMap g₁ g₂ ψ₀ τ Ψ →
     ∀ DG : DForm3D, IsDerivFieldOn (carried g₁ g₂ Ψ) DG (outerShell3D σ R) →
     CollarLensData g₁ (carried g₁ g₂ Ψ) Dg₁ DG a σ R →
       ChordIdentity g₁ Dg₁ (carried g₁ g₂ Ψ) DG σ a R
   /-- (W) WEIGHTED NORMAL-GAUGE LOCAL INJECTIVITY (SUV 2021 Thm 6.2 + 6.4 + §7.3), per metric:
   the depth `δ` depends on the carried metric. MISSING, large. -/
-  weighted_injectivity : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R → ∀ ψ₀ : SphereGauge 𝔼 ∞ R,
+  weighted_injectivity : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R → ∀ ψ₀ : ShellEmbedding R R,
     GoodFirstGauge g₁ g₂ ψ₀ → ∀ τ ∈ Ioc r₀ R, ∀ c > 0, ∀ σ a : ℝ, σ ≤ a → a < τ →
     ∀ Ψ : ShellEmbedding σ R, IsLevelMap g₁ g₂ ψ₀ τ Ψ →
     ∀ DG : DForm3D, IsDerivFieldOn (carried g₁ g₂ Ψ) DG (outerShell3D σ R) →
@@ -415,14 +401,14 @@ structure NonlinearRigidityInputs (g₁ : Form3D) (Dg₁ : DForm3D) (g₂ : Form
     ∃ δ > 0, ∀ z ∈ outerShell3D (max a (τ - δ)) τ, carried g₁ g₂ Ψ z = g₁ z
   /-- (G1) UNIQUENESS (`L-B2`, RULING 8): two level maps at `τ` agree, with their derivatives,
   on the shell `[τ, R]`. MISSING. -/
-  uniqueness : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R → ∀ ψ₀ : SphereGauge 𝔼 ∞ R, GoodFirstGauge g₁ g₂ ψ₀ →
+  uniqueness : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R → ∀ ψ₀ : ShellEmbedding R R, GoodFirstGauge g₁ g₂ ψ₀ →
     ∀ τ ∈ Icc r₀ R, ∀ Ψ Ψ' : ShellEmbedding τ R, IsLevelMap g₁ g₂ ψ₀ τ Ψ →
     IsLevelMap g₁ g₂ ψ₀ τ Ψ' → ∀ z ∈ outerShell3D τ R,
       Ψ.toFun z = Ψ'.toFun z ∧ fderiv ℝ Ψ.toFun z = fderiv ℝ Ψ'.toFun z
   /-- (G2′) CLOSEDNESS + INJECTIVITY (`L-B1` jets + `L-B3`): a coherent family of level maps at
   every level of `(τ, R]` gives a level map at `τ` (injective there by foliation convexity of
   `S_τ`). MISSING. -/
-  closed_limit : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R → ∀ ψ₀ : SphereGauge 𝔼 ∞ R,
+  closed_limit : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R → ∀ ψ₀ : ShellEmbedding R R,
     GoodFirstGauge g₁ g₂ ψ₀ → ∀ τ ∈ Ico r₀ R, ∀ Φ : (σ : ℝ) → ShellEmbedding σ R,
     (∀ σ ∈ Ioc τ R, IsLevelMap g₁ g₂ ψ₀ σ (Φ σ)) →
     (∀ σ ∈ Ioc τ R, ∀ σ' ∈ Ioc τ R, σ ≤ σ' → ∀ z ∈ outerShell3D σ' R,
@@ -469,7 +455,7 @@ theorem carried_comp_eq {g₁ g₂ : Form3D} {R τ : ℝ} (hτ : 0 < τ) (Ψ : S
     simp only [pull_apply, hfix, hd, ContinuousLinearMap.id_apply, carried_eq_of_lt _ hzR]
 
 /-- A composite with a layer map is still a level map at `τ`. -/
-theorem isLevelMap_comp {g₁ g₂ : Form3D} {R τ : ℝ} {ψ₀ : SphereGauge 𝔼 ∞ R} (hτ : 0 < τ)
+theorem isLevelMap_comp {g₁ g₂ : Form3D} {R τ : ℝ} {ψ₀ : ShellEmbedding R R} (hτ : 0 < τ)
     (Ψ : ShellEmbedding τ R) (hΨ : IsLevelMap g₁ g₂ ψ₀ τ Ψ) (ψ : LayerDiffeo 𝔼 ∞ τ)
     (hτR : τ ≤ R) {σ' : ℝ} (h : ∀ z ∈ outerShell3D σ' R, ψ.toHomeomorph z ∈ Ψ.source) :
     IsLevelMap g₁ g₂ ψ₀ τ (Ψ.comp ψ hτR h) := by
@@ -505,13 +491,8 @@ theorem nonlinear_outer_shell_rigidity_of_inputs {g₁ g₂ : Form3D} {Dg₁ Dg�
   set T : Set ℝ := {τ | τ ∈ Icc r₀ R ∧ ∃ Ψ : ShellEmbedding τ R, IsLevelMap g₁ g₂ ψ₀ τ Ψ}
     with hT
   have hR : R ∈ T := by
-    refine ⟨⟨H.le, le_rfl⟩, ShellEmbedding.ofSphereGauge ψ₀ hψ₀.1, fun _ _ => ⟨rfl, rfl⟩,
-      fun z hz => hψ₀.2.2 z (le_antisymm hz.2 hz.1), univ, isOpen_univ, subset_univ _, ?_⟩
-    refine (contDiffOn_univ.2 hψ₀.2.1).congr fun z _ => ?_
-    by_cases hz : ‖z‖ ≤ R
-    · have hs : z ∈ ψ₀.source := ψ₀.closedBall_subset (by simpa using hz)
-      simp only [carried, ShellEmbedding.ofSphereGauge, hs, hz, and_self, ↓reduceIte]
-    · simp only [carried, hz, and_false, ↓reduceIte]
+    exact ⟨⟨H.le, le_rfl⟩, ψ₀, fun _ _ => ⟨rfl, rfl⟩,
+      fun z hz => hψ₀.2.2 z (le_antisymm hz.2 hz.1), hψ₀.2.1⟩
   have hopen : ∀ τ ∈ T, r₀ < τ → ∃ δ > 0, ∀ σ ∈ Icc (τ - δ) τ, r₀ ≤ σ → σ ∈ T := by
     rintro τ ⟨hτI, Ψ, hΨ⟩ hr₀τ
     have hτ : τ ∈ Ioc r₀ R := ⟨hr₀τ, hτI.2⟩
@@ -563,7 +544,7 @@ theorem nonlinear_outer_shell_rigidity_of_inputs {g₁ g₂ : Form3D} {Dg₁ Dg�
     exact ⟨hτI, Ψ, hΨ⟩
   have hr₀T : r₀ ∈ T := continuation_of_open_below H.le hR hopen hclosed ⟨le_rfl, H.le⟩
   obtain ⟨-, Ψ, hΨ⟩ := hr₀T
-  refine ⟨Ψ, fun z hz => by rw [(hΨ.1 z hz).1, ψ₀.fix_sphere z hz], fun z hz u w => ?_⟩
+  refine ⟨Ψ, fun z hz => by rw [(hΨ.1 z hz).1, hψ₀.1 z hz], fun z hz u w => ?_⟩
   have := congrArg (fun F : 𝔼 →L[ℝ] 𝔼 →L[ℝ] ℝ => F u w) (hΨ.2.1 z hz)
   simpa only [pull_apply] using this
 
