@@ -49,13 +49,58 @@ axioms: [propext, Classical.choice, Quot.sound] -/
 axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms boxMap_sub
 
-/-- Pin of `N`'s definition: `χ²` (not `χ`), Lebesgue `dλ dθ` over `ℝ × (-π, π)`. -/
-example (χ : ℝ → ℝ) (p : E3 → ℝ → ℝ → ℂ) (b : E3 → ℝ → ℝ → ℂ) (z : E3) :
-    normalFn χ p b z =
-      ∫ θ in Set.Ioo (-Real.pi) Real.pi, ∫ l : ℝ, ((χ l ^ 2 : ℝ) * b z l θ : ℂ) • p z l θ := rfl
+/-- Pin of `N`'s definition (00:15Z/00:25Z): own-bend Gaussian times the cut
+`ζ(x λ² / (4κ))`, Lebesgue `dλ dθ` over `ℝ × (-π, π)`. -/
+example (F S : ℝ) (χ ζ : ℝ → ℝ) (xf : E3 → ℝ) (κ : E3 → ℝ → ℝ) (p : E3 → ℝ → ℝ → ℂ)
+    (b : E3 → ℝ → ℝ → ℂ) (z : E3) :
+    normalFn F S χ ζ xf κ p b z =
+      ∫ θ in Set.Ioo (-Real.pi) Real.pi, ∫ l : ℝ,
+        (((∫ lam in (-S)..S, χ lam ^ 2 * Real.exp (F * lam ^ 2 / (2 * κ z θ))) / (2 * κ z θ) *
+          Real.exp (-F * l ^ 2 / (2 * κ z θ)) * ζ (xf z * l ^ 2 / (4 * κ z θ)) : ℝ) *
+          b z l θ : ℂ) • p z l θ := rfl
 
 /-- info: 'MathlibExt.Analysis.Scattering.KernelToBox3D.normalFn_zero' depends on
 axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms normalFn_zero
+
+/-- info: 'MathlibExt.Analysis.Scattering.KernelToBox3D.normalFnW_zero' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms normalFnW_zero
+
+/-- info: 'MathlibExt.Analysis.Scattering.KernelToBox3D.normalFnChiSq_eq_normalFnW' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms normalFnChiSq_eq_normalFnW
+
+/-- info: 'MathlibExt.Analysis.Scattering.KernelToBox3D.ownBendWeight_nonneg' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ownBendWeight_nonneg
+
+/-- info: 'MathlibExt.Analysis.Scattering.KernelToBox3D.frozen_exponent_split' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms frozen_exponent_split
+
+/-- info: 'MathlibExt.Analysis.Scattering.KernelToBox3D.frozen_exponent_sheet' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms frozen_exponent_sheet
+
+/-- info: 'MathlibExt.Analysis.Scattering.KernelToBox3D.ownBendWeightCut_eq_zero' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ownBendWeightCut_eq_zero
+
+/-- info: 'MathlibExt.Analysis.Scattering.KernelToBox3D.ownBendWeightCut_eq_of_shallow' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ownBendWeightCut_eq_of_shallow
+
+/-- info: 'MathlibExt.Analysis.Scattering.KernelToBox3D.ownBendWeightCut_zero_height' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ownBendWeightCut_zero_height
+
+/-- info: 'MathlibExt.Analysis.Scattering.KernelToBox3D.ownBendWeightCut_nonneg' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms ownBendWeightCut_nonneg
+
+/-- info: 'MathlibExt.Analysis.Scattering.KernelToBox3D.steep_launch_leak_control' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms steep_launch_leak_control
 
 end MathlibExtTest.KernelToBox3D
