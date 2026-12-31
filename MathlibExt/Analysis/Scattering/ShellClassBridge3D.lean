@@ -731,4 +731,15 @@ end ShellBridgeData
 
 end Data
 
+/-! ## `LateralCover`'s room condition from `lateral_room` -/
+
+/-- **`LateralCover`'s `√2 a_c < Y_c` from the class's lateral room** at the leading-order radii
+of `UniformChartConstants3D.LateralCover`'s docstring, `a_c = t` and `Y_c = t √(λ₂ − λ_t − λ_w)`
+(`t = √(η/c_M) > 0`): `λ₂ > λ_t + λ_w + 2` gives `√2 t < t √(λ₂ − λ_t − λ_w)`. -/
+theorem sqrt_two_mul_lt_lateral (K : TensorChartClass3D.ChartClass) {t : ℝ} (ht : 0 < t) :
+    √2 * t < t * √(K.l₂ - K.lt - K.lw) := by
+  rw [mul_comm]
+  exact mul_lt_mul_of_pos_left (Real.sqrt_lt_sqrt (by norm_num) (by linarith [K.lateral_room]))
+    ht
+
 end MathlibExt.Analysis.Scattering.ShellClassBridge3D
