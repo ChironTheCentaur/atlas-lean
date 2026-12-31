@@ -19,9 +19,12 @@ proves that version, and the vector dual form that #1600's `VecLensCapCoercivity
 
 * `exists_even_cutoff_smooth`, `exists_cutoff_symbol_smooth`: the cut-off of `FlatCapSymbol3D`
   is `C^∞`. The original statements export continuity only; the slope cut-off of the
-  normalized-weight error bound (`SlopeCut`) needs `C²`.
-* `exists_kernel_lower_unif`: `exists_kernel_lower` with `κ` chosen before the cap depth `η`, the
-  chart height `c` and the lens bound.
+  normalized-weight error bound (`SlopeCut`) needs `C²`. #1615's `slopeCut_of_gaussProfile`
+  (`ThinCapCoercivity3D`) gets `SlopeCut` another way; these copies avoid importing it.
+* `exists_kernel_lower_unif`: `exists_kernel_lower` with `κ` chosen before the centre `x₀`, the
+  frame `O`, the cap depth `η`, the chart height `c` and the lens bound. #1615's
+  `ThinCapCoercivity3D.exists_kernel_lower_unif` is uniform in `c` only; it reaches thinner caps
+  through `lensCap_mono` instead.
 * `exists_capForm_lower_unif`: the flat form bound with `S`, `ψ` and `κ` chosen once for all
   depths `η ≤ η₀` and all inner chord radii `r₀ < r - η`; only `h₀` depends on `η` and `r₀`.
 * `exists_vec_cap_duality`: #1607's duality summed over the three components of a vector field.
@@ -241,8 +244,9 @@ theorem exists_kernel_lower_unif {ε c₀ : ℝ} {ψ g₁ g₂ g₃ : ℝ → �
     (H : GaussProfile ε (fun l => ψ l * Real.exp (-l ^ 2)) g₁ g₂ g₃)
     (he : ∀ l, ψ (-l) = ψ l) (hψ : Continuous ψ) (hψ0 : ∀ l, 0 ≤ ψ l) (hc₀ : 0 < c₀)
     (hsym : ∀ τ (ξ : E3), c₀ / (1 + τ ^ 2 + ‖ξ‖ ^ 2) ≤ (convSym (capKer ψ τ) ξ).re)
-    (hl : 0 < lam) (hr : 0 < r) (hρ₁ : 0 < ρ₁) (hx : ‖x₀‖ = r) (hd : 0 ≤ d) :
-    ∃ κ : ℝ, 0 < κ ∧ ∀ η c : ℝ, (∀ z ∈ lensCap x₀ d r η, ρ₁ ≤ O (z + d • x₀) 2) →
+    (hl : 0 < lam) (hr : 0 < r) (hρ₁ : 0 < ρ₁) (hd : 0 ≤ d) :
+    ∃ κ : ℝ, 0 < κ ∧ ∀ (x₀ : E3) (O : E3 ≃ₗᵢ[ℝ] E3), ‖x₀‖ = r → ∀ η c : ℝ,
+      (∀ z ∈ lensCap x₀ d r η, ρ₁ ≤ O (z + d • x₀) 2) →
       ∀ h : ℝ, 0 < h → h ≤ 1 → ∀ F, CapFn x₀ d r η F →
       κ * h ^ 4 * capHalfNorm lam O x₀ d c h F ≤
         ∫ p, ∫ v, capU x₀ d c h F p * capU x₀ d c h F (p + v) *
@@ -250,7 +254,7 @@ theorem exists_kernel_lower_unif {ε c₀ : ℝ} {ψ g₁ g₂ g₃ : ℝ → �
   set T := (1 + d) * r + 1 with hT
   obtain ⟨C, hC, hpull⟩ := exists_chart_pull (T := T) (by positivity) hρ₁
   obtain ⟨κ, hκ, hhalf⟩ := exists_half_le_slices hl
-  refine ⟨κ * c₀ / (C * π), by positivity, fun η c hlens h hh h1 F hF => ?_⟩
+  refine ⟨κ * c₀ / (C * π), by positivity, fun x₀ O hx η c hlens h hh h1 F hF => ?_⟩
   obtain ⟨hUm, ⟨m, hm⟩, hU0⟩ := capU_bound hF hh hx hd c
   obtain ⟨hi, hJ⟩ := form_eq_integral_freq H he hψ hψ0 hh hUm hm hU0
   set U := capU x₀ d c h F
@@ -327,15 +331,16 @@ variable {R r d η₀ lam : ℝ} {x₀ : E3} {O : E3 ≃ₗᵢ[ℝ] E3}
 
 /-- **The flat form bound, uniform in the cap depth (E3).** Fix the level `r`, the centre `x₀`,
 the lens parameter `d > 0` and a largest depth `η₀`. One slope bound `S`, one smooth even cut-off
-`ψ` and one constant `κ` serve every depth `η ∈ [0, η₀]` and every inner chord radius
+`ψ` and one constant `κ` serve every centre `x₀` on `S_r` with every frame `O`, every depth
+`η ∈ [0, η₀]` and every inner chord radius
 `0 ≤ r₀ < r - η`: for `h` below a threshold `h₀(η, r₀)`, `κ N_h(F) ≤ h⁻³ Q_h(F)` for every bounded
 `F` on the cap. `κ` does not depend on `η` or `r₀`. -/
-theorem exists_capForm_lower_unif (hR : 0 < R) (hrR : r ≤ R) (hr : 0 < r) (hx : ‖x₀‖ = r)
+theorem exists_capForm_lower_unif (hR : 0 < R) (hrR : r ≤ R) (hr : 0 < r)
     (hd : 0 < d) (hc₀ : 0 ≤ (1 + d) * r - η₀)
-    (hlens : (1 - d ^ 2) * r ^ 2 < ((1 + d) * r - η₀) ^ 2)
-    (hO : O x₀ = r • EuclideanSpace.single 2 1) (hl : 0 < lam) :
+    (hlens : (1 - d ^ 2) * r ^ 2 < ((1 + d) * r - η₀) ^ 2) (hl : 0 < lam) :
     ∃ (S κ : ℝ) (ψ : ℝ → ℝ), 0 < S ∧ 0 < κ ∧ ContDiff ℝ ∞ ψ ∧ (∀ l, ψ (-l) = ψ l) ∧
       (∀ l, 0 ≤ ψ l ∧ ψ l ≤ 1) ∧ (∀ l, S ≤ |l| → ψ l = 0) ∧
+      ∀ (x₀ : E3) (O : E3 ≃ₗᵢ[ℝ] E3), ‖x₀‖ = r → O x₀ = r • EuclideanSpace.single 2 1 →
       ∀ η ∈ Icc 0 η₀, ∀ r₀ : ℝ, 0 ≤ r₀ → r₀ < r - η →
         ∃ h₀ : ℝ, 0 < h₀ ∧ h₀ ≤ 1 ∧
           (∀ h ∈ Ioo 0 h₀, (r₀ + d * r) ^ 2 + S ^ 2 * h ≤ ((1 + d) * r - η) ^ 2) ∧
@@ -347,9 +352,10 @@ theorem exists_capForm_lower_unif (hR : 0 < R) (hrR : r ≤ R) (hr : 0 < r) (hx 
     exists_cutoff_symbol_smooth
   set ρ₁ := (((1 + d) * r - η₀) ^ 2 - (1 - d ^ 2) * r ^ 2) / (2 * d * r) with hρ₁def
   have hρ₁ : 0 < ρ₁ := div_pos (sub_pos.2 hlens) (by positivity)
-  obtain ⟨κ, hκ, hker⟩ := exists_kernel_lower_unif (lam := lam) (O := O) H he hψ
-    (fun l => (hψb l).1) hc₀' hsym hl hr hρ₁ hx hd.le
-  refine ⟨2 * S, κ, ψ, by positivity, hκ, hψs, he, hψb, hψ0, fun η hη r₀ hr₀ hηr => ?_⟩
+  obtain ⟨κ, hκ, hker⟩ := exists_kernel_lower_unif (lam := lam) H he hψ
+    (fun l => (hψb l).1) hc₀' hsym hl hr hρ₁ hd.le
+  refine ⟨2 * S, κ, ψ, by positivity, hκ, hψs, he, hψb, hψ0,
+    fun x₀ O hx hO η hη r₀ hr₀ hηr => ?_⟩
   have hρ : 0 ≤ (1 + d) * r - η := by linarith [hη.2]
   have hmono : ρ₁ ≤ (((1 + d) * r - η) ^ 2 - (1 - d ^ 2) * r ^ 2) / (2 * d * r) := by
     refine div_le_div_of_nonneg_right ?_ (by positivity)
@@ -370,7 +376,7 @@ theorem exists_capForm_lower_unif (hR : 0 < R) (hrR : r ≤ R) (hr : 0 < r) (hx 
   refine ⟨min 1 (gap / (2 * S) ^ 2), lt_min one_pos (div_pos hgap0 (by positivity)),
     min_le_left _ _, hcl, fun h hh F hF => ?_⟩
   have hh0 : 0 < h := hh.1
-  have key := hker η ((1 + d) * r - η) hlensη h hh0 (hh.2.le.trans (min_le_left _ _)) F hF
+  have key := hker x₀ O hx η ((1 + d) * r - η) hlensη h hh0 (hh.2.le.trans (min_le_left _ _)) F hF
   obtain ⟨hFm, ⟨m, hm⟩, hF0⟩ := hF
   rw [capForm_eq_kernel hR hrR hx hd.le hr₀ hρ (hcl h hh) hh0 hψ (fun l => (hψb l).1)
     (fun l => (hψb l).2) hψ0 hF0 hFm hm]

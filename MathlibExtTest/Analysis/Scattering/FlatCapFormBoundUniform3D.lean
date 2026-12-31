@@ -95,10 +95,10 @@ theorem one_kappa_two_depths : ∃ (O : E3 ≃ₗᵢ[ℝ] E3) (κ : ℝ) (ψ : �
           (fun h => capWeight ψ x₁ 1 h) h F := by
   obtain ⟨O, hO⟩ := exists_frame x₁
   rw [norm_x₁] at hO
-  obtain ⟨S, κ, ψ, -, hκ, hψ, -, -, -, H⟩ := exists_capForm_lower_unif (R := 1) (η₀ := 1 / 2)
-    (lam := 1) one_pos le_rfl one_pos norm_x₁ one_pos (by norm_num) (by norm_num) hO one_pos
+  obtain ⟨S, κ, ψ, -, hκ, hψ, -, -, -, H⟩ := exists_capForm_lower_unif (R := 1) (r := 1) (d := 1)
+    (η₀ := 1 / 2) (lam := 1) one_pos le_rfl one_pos one_pos (by norm_num) (by norm_num) one_pos
   refine ⟨O, κ, ψ, hκ, hψ.of_le (by simp), fun η hη => ?_⟩
-  obtain ⟨h₀, hh₀, -, -, hb⟩ := H η hη (1 / 4) (by norm_num) (by linarith [hη.2])
+  obtain ⟨h₀, hh₀, -, -, hb⟩ := H x₁ O norm_x₁ hO η hη (1 / 4) (by norm_num) (by linarith [hη.2])
   exact ⟨h₀, hh₀, hb⟩
 
 /-! ## Negative controls -/
@@ -112,14 +112,13 @@ example {κ K h P Q I : ℝ} {N : Fin 3 → ℝ} (hκ : 0 < κ) (hK : 0 < K) (hh
   exact vec_dual_of_primal hκ hK hh hP hdual hprimal
 
 /-- The uniform bound needs the lens inequality at the largest depth: it is not found without it. -/
-example (O : E3 ≃ₗᵢ[ℝ] E3) (hO : O x₁ = (1 : ℝ) • EuclideanSpace.single 2 1)
-    (hlens : (1 - (1 : ℝ) ^ 2) * 1 ^ 2 < ((1 + 1) * 1 - 1 / 2) ^ 2) : True := by
+example (hlens : (1 - (1 : ℝ) ^ 2) * 1 ^ 2 < ((1 + 1) * 1 - 1 / 2) ^ 2) : True := by
   fail_if_success
     clear hlens
-    have := exists_capForm_lower_unif (R := 1) (η₀ := 1 / 2) (O := O) (lam := 1) one_pos le_rfl
-      one_pos norm_x₁ one_pos (by norm_num) ‹_› hO one_pos
-  have := exists_capForm_lower_unif (R := 1) (η₀ := 1 / 2) (O := O) (lam := 1) one_pos le_rfl
-    one_pos norm_x₁ one_pos (by norm_num) hlens hO one_pos
+    have := exists_capForm_lower_unif (R := 1) (r := 1) (d := 1) (η₀ := 1 / 2) (lam := 1)
+      one_pos le_rfl one_pos one_pos (by norm_num) ‹_› one_pos
+  have := exists_capForm_lower_unif (R := 1) (r := 1) (d := 1) (η₀ := 1 / 2) (lam := 1) one_pos
+    le_rfl one_pos one_pos (by norm_num) hlens one_pos
   trivial
 
 end MathlibExtTest.Analysis.Scattering.FlatCapFormBoundUniform3D
