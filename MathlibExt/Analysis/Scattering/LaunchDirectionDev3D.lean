@@ -234,14 +234,150 @@ theorem nrm_fderiv_bounds (B : ℝ) :
           mul_le_mul_of_nonneg_left ((hC₂ V' hV'K).trans (le_max_left _ _)) (by positivity)
       _ = max C₂ 0 / r ^ 2 := by ring
 
+/-! ## Part 2b: linear-in-slope constants for `N`
+
+`N` commutes with the slope rescaling `T_c V = (c V₀) e₀ + V'` (`nrm_tsc`), and `T_{1/B}` maps the
+cone `‖V‖ ≤ B ‖V'‖` into the fixed cone `‖V‖ ≤ 2 ‖V'‖`. So `nrm_fderiv_bounds 2` gives
+`‖DN‖ ≤ M₁ B / ‖V'‖`, `‖D²N‖ ≤ M₂ B / ‖V'‖²` with `M₁, M₂` ABSOLUTE (`nrm_fderiv_bounds_lin`):
+the constants grow linearly in the slope bound `B`, not through a `B`-dependent compactness. -/
+
+/-- The slope rescaling `T_c V = (c V₀) e₀ + V'`. -/
+def tsc (c : ℝ) : E3 →L[ℝ] E3 :=
+  c • (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 3)).smulRight e0 + tanL
+
+theorem tsc_apply (c : ℝ) (V : E3) : tsc c V = (c * V 0) • e0 + tan V := by
+  simp [tsc, tanL_apply, smul_smul]
+
+theorem tan_tsc (c : ℝ) (V : E3) : tan (tsc c V) = tan V := by
+  rw [tsc_apply, ← tanL_apply, map_add, map_smul, tanL_apply, tanL_apply, tan_e0, smul_zero,
+    zero_add, tan_tan]
+
+theorem tsc_apply_zero (c : ℝ) (V : E3) : tsc c V 0 = c * V 0 := by
+  simp [tsc_apply, tan_apply_zero, e0_apply]
+
+theorem tsc_tsc (c d : ℝ) (V : E3) : tsc c (tsc d V) = tsc (c * d) V := by
+  ext i; fin_cases i <;> simp [tsc_apply, tan, e0_apply, mul_assoc]
+
+theorem tsc_one (V : E3) : tsc 1 V = V := by
+  ext i; fin_cases i <;> simp [tsc_apply, tan]
+
+theorem norm_tsc_apply_le (c : ℝ) (V : E3) : ‖tsc c V‖ ≤ (|c| + 1) * ‖V‖ := by
+  rw [tsc_apply]
+  calc _ ≤ ‖(c * V 0) • e0‖ + ‖tan V‖ := norm_add_le _ _
+    _ ≤ |c| * ‖V‖ + ‖V‖ := by
+        rw [norm_smul, norm_e0, mul_one, Real.norm_eq_abs, abs_mul]
+        gcongr
+        · exact abs_apply_le V 0
+        · exact norm_tan_le V
+    _ = _ := by ring
+
+theorem norm_tsc_le (c : ℝ) : ‖tsc c‖ ≤ |c| + 1 :=
+  ContinuousLinearMap.opNorm_le_bound _ (by positivity) (norm_tsc_apply_le c)
+
+theorem nrm_tsc (c : ℝ) (V : E3) : nrm (tsc c V) = tsc c (nrm V) := by
+  rw [nrm, nrm, tan_tsc, map_smul]
+
+theorem nrm_conj {c : ℝ} (hc : c ≠ 0) : (fun V => tsc c (nrm (tsc c⁻¹ V))) = nrm := by
+  funext V; rw [← nrm_tsc, tsc_tsc, mul_inv_cancel₀ hc, tsc_one]
+
+theorem tsc_mem_tanCone (c : ℝ) {V : E3} (hV : V ∈ tanCone) : tsc c V ∈ tanCone := by
+  change tan (tsc c V) ≠ 0; rw [tan_tsc]; exact hV
+
+theorem fderiv_nrm_conj {c : ℝ} (hc : c ≠ 0) {V : E3} (hV : V ∈ tanCone) :
+    fderiv ℝ nrm V = (tsc c).comp ((fderiv ℝ nrm (tsc c⁻¹ V)).comp (tsc c⁻¹)) := by
+  have h := (tsc c).hasFDerivAt.comp V
+    ((differentiableAt_nrm (tsc_mem_tanCone c⁻¹ hV)).hasFDerivAt.comp V (tsc c⁻¹).hasFDerivAt)
+  rw [show (⇑(tsc c) ∘ nrm ∘ ⇑(tsc c⁻¹)) = nrm from nrm_conj hc] at h
+  exact h.fderiv
+
+/-- Conjugation `A ↦ T_c ∘ A ∘ T_{c⁻¹}` on operators. -/
+def conjL (c : ℝ) : (E3 →L[ℝ] E3) →L[ℝ] (E3 →L[ℝ] E3) :=
+  (ContinuousLinearMap.compL ℝ E3 E3 E3 (tsc c)).comp
+    ((ContinuousLinearMap.compL ℝ E3 E3 E3).flip (tsc c⁻¹))
+
+theorem conjL_apply (c : ℝ) (A : E3 →L[ℝ] E3) :
+    conjL c A = (tsc c).comp (A.comp (tsc c⁻¹)) := rfl
+
+set_option maxSynthPendingDepth 3 in
+theorem norm_conjL_le (c : ℝ) : ‖conjL c‖ ≤ ‖tsc c‖ * ‖tsc c⁻¹‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun A => ?_
+  rw [conjL_apply]
+  calc _ ≤ ‖tsc c‖ * ‖A.comp (tsc c⁻¹)‖ := ContinuousLinearMap.opNorm_comp_le _ _
+    _ ≤ ‖tsc c‖ * (‖A‖ * ‖tsc c⁻¹‖) :=
+        mul_le_mul_of_nonneg_left (ContinuousLinearMap.opNorm_comp_le _ _) (norm_nonneg _)
+    _ = _ := by ring
+
+theorem fderiv_fderiv_nrm_conj {c : ℝ} (hc : c ≠ 0) {V : E3} (hV : V ∈ tanCone) :
+    fderiv ℝ (fderiv ℝ nrm) V =
+      (conjL c).comp ((fderiv ℝ (fderiv ℝ nrm) (tsc c⁻¹ V)).comp (tsc c⁻¹)) := by
+  have h := (conjL c).hasFDerivAt.comp V
+    ((differentiableAt_fderiv_nrm (tsc_mem_tanCone c⁻¹ hV)).hasFDerivAt.comp V
+      (tsc c⁻¹).hasFDerivAt)
+  refine (h.congr_of_eventuallyEq ?_).fderiv
+  filter_upwards [isOpen_tanCone.mem_nhds hV] with W hW
+  simp only [Function.comp_apply, conjL_apply]
+  exact fderiv_nrm_conj hc hW
+
+set_option maxSynthPendingDepth 3 in
+/-- **Linear-in-slope bounds.** With absolute constants `M₁, M₂` (no dependence on `B`): on the
+cone `‖V‖ ≤ B ‖V'‖`, `B ≥ 1`, `‖DN(V)‖ ≤ M₁ B / ‖V'‖` and `‖D²N(V)‖ ≤ M₂ B / ‖V'‖²`. -/
+theorem nrm_fderiv_bounds_lin :
+    ∃ M₁ M₂ : ℝ, 0 ≤ M₁ ∧ 0 ≤ M₂ ∧ ∀ B : ℝ, 1 ≤ B → ∀ V : E3, tan V ≠ 0 →
+      ‖V‖ ≤ B * ‖tan V‖ →
+      ‖fderiv ℝ nrm V‖ ≤ M₁ * B / ‖tan V‖ ∧
+        ‖fderiv ℝ (fderiv ℝ nrm) V‖ ≤ M₂ * B / ‖tan V‖ ^ 2 := by
+  obtain ⟨m₁, m₂, hm₁, hm₂, hb⟩ := nrm_fderiv_bounds 2
+  refine ⟨4 * m₁, 8 * m₂, by positivity, by positivity, fun B hB V hV hVB => ?_⟩
+  have hB0 : 0 < B := by linarith
+  have hBne : B ≠ 0 := hB0.ne'
+  set r := ‖tan V‖ with hr
+  have hr0 : 0 < r := norm_pos_iff.2 hV
+  set W := tsc B⁻¹ V with hW
+  have htW : tan W = tan V := tan_tsc _ _
+  have hWV : W ∈ tanCone := tsc_mem_tanCone _ hV
+  have hWB : ‖W‖ ≤ 2 * ‖tan W‖ := by
+    rw [htW, hW, tsc_apply]
+    calc _ ≤ ‖(B⁻¹ * V 0) • e0‖ + ‖tan V‖ := norm_add_le _ _
+      _ ≤ B⁻¹ * (B * r) + r := by
+          rw [norm_smul, norm_e0, mul_one, Real.norm_eq_abs, abs_mul, abs_inv, abs_of_pos hB0]
+          gcongr
+          exact (abs_apply_le V 0).trans hVB
+      _ = 2 * r := by field_simp; ring
+  obtain ⟨b1, b2⟩ := hb W (by rw [htW]; exact hV) hWB
+  rw [htW] at b1 b2
+  have hT : ‖tsc B‖ ≤ 2 * B := by
+    have := norm_tsc_le B; rw [abs_of_pos hB0] at this; linarith
+  have hS : ‖tsc B⁻¹‖ ≤ 2 := by
+    have := norm_tsc_le B⁻¹
+    rw [abs_of_pos (inv_pos.2 hB0)] at this
+    have : B⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hB
+    linarith
+  constructor
+  · rw [fderiv_nrm_conj hBne hV]
+    calc _ ≤ ‖tsc B‖ * (‖fderiv ℝ nrm W‖ * ‖tsc B⁻¹‖) :=
+          (ContinuousLinearMap.opNorm_comp_le _ _).trans
+            (mul_le_mul_of_nonneg_left (ContinuousLinearMap.opNorm_comp_le _ _) (norm_nonneg _))
+      _ ≤ (2 * B) * (m₁ / r * 2) := by gcongr
+      _ = 4 * m₁ * B / r := by ring
+  · rw [fderiv_fderiv_nrm_conj hBne hV]
+    have hL : ‖conjL B‖ ≤ 2 * B * 2 :=
+      (norm_conjL_le B).trans (mul_le_mul hT hS (norm_nonneg _) (by positivity))
+    calc _ ≤ ‖conjL B‖ * (‖fderiv ℝ (fderiv ℝ nrm) W‖ * ‖tsc B⁻¹‖) :=
+          (ContinuousLinearMap.opNorm_comp_le _ _).trans
+            (mul_le_mul_of_nonneg_left (ContinuousLinearMap.opNorm_comp_le _ _) (norm_nonneg _))
+      _ ≤ (2 * B * 2) * (m₂ / r ^ 2 * 2) := by gcongr
+      _ = 8 * m₂ * B / r ^ 2 := by ring
+
 /-! ## Part 3: the launch-direction deviation, true vs own-bend frozen launch map -/
 
 /-- **Pointwise normalized deviation.** For `Wf` with the tangential part of the identity at `Δ`,
 `‖Wf Δ‖ ≤ Bf ‖Δ'‖` and `‖W Δ − Wf Δ‖ ≤ ‖Δ'‖ / 2`: the normalized launch vectors differ by
 `≤ (2 M₁ / ‖Δ'‖) ‖W − Wf‖`, and the derivative of the difference by
 `≤ (2 M₁ / ‖Δ'‖) ‖DW − DWf‖ + (4 M₂ / ‖Δ'‖²) ‖W − Wf‖ ‖DWf‖`. -/
-theorem nrm_dev_pt (Bf : ℝ) :
-    ∃ M₁ M₂ : ℝ, 0 ≤ M₁ ∧ 0 ≤ M₂ ∧ ∀ (W Wf : E3 → E3) (Δ : E3),
+theorem nrm_dev_pt_of {Bf M₁ M₂ : ℝ} (h1 : 0 ≤ M₁) (h2 : 0 ≤ M₂)
+    (hb : ∀ V : E3, tan V ≠ 0 → ‖V‖ ≤ (2 * Bf + 1) * ‖tan V‖ →
+      ‖fderiv ℝ nrm V‖ ≤ M₁ / ‖tan V‖ ∧ ‖fderiv ℝ (fderiv ℝ nrm) V‖ ≤ M₂ / ‖tan V‖ ^ 2) :
+    ∀ (W Wf : E3 → E3) (Δ : E3),
       tan (Wf Δ) = tan Δ → tan Δ ≠ 0 → ‖Wf Δ‖ ≤ Bf * ‖tan Δ‖ →
       ‖W Δ - Wf Δ‖ ≤ ‖tan Δ‖ / 2 →
       DifferentiableAt ℝ W Δ → DifferentiableAt ℝ Wf Δ →
@@ -250,8 +386,7 @@ theorem nrm_dev_pt (Bf : ℝ) :
         2 * M₁ / ‖tan Δ‖ * ‖fderiv ℝ W Δ - fderiv ℝ Wf Δ‖ +
           4 * M₂ / ‖tan Δ‖ ^ 2 * ‖W Δ - Wf Δ‖ * ‖fderiv ℝ Wf Δ‖ ∧
       ‖fderiv ℝ nrm (W Δ)‖ ≤ 2 * M₁ / ‖tan Δ‖ ∧ ‖fderiv ℝ nrm (Wf Δ)‖ ≤ 2 * M₁ / ‖tan Δ‖ := by
-  obtain ⟨M₁, M₂, h1, h2, hb⟩ := nrm_fderiv_bounds (2 * Bf + 1)
-  refine ⟨M₁, M₂, h1, h2, fun W Wf Δ htan hΔ hBf hε hdW hdWf => ?_⟩
+  intro W Wf Δ htan hΔ hBf hε hdW hdWf
   set r := ‖tan Δ‖ with hrdef
   have hr : 0 < r := norm_pos_iff.2 hΔ
   have hBf0 : 0 ≤ Bf := by
@@ -297,6 +432,19 @@ theorem nrm_dev_pt (Bf : ℝ) :
     (fun P hP => differentiableAt_nrm (hU P hP)) (fun P hP => differentiableAt_fderiv_nrm (hU P hP))
     hA hB hdW hdWf
   exact ⟨c1, c2, hA _ hW, hA _ hWf⟩
+
+theorem nrm_dev_pt (Bf : ℝ) :
+    ∃ M₁ M₂ : ℝ, 0 ≤ M₁ ∧ 0 ≤ M₂ ∧ ∀ (W Wf : E3 → E3) (Δ : E3),
+      tan (Wf Δ) = tan Δ → tan Δ ≠ 0 → ‖Wf Δ‖ ≤ Bf * ‖tan Δ‖ →
+      ‖W Δ - Wf Δ‖ ≤ ‖tan Δ‖ / 2 →
+      DifferentiableAt ℝ W Δ → DifferentiableAt ℝ Wf Δ →
+      ‖nrm (W Δ) - nrm (Wf Δ)‖ ≤ 2 * M₁ / ‖tan Δ‖ * ‖W Δ - Wf Δ‖ ∧
+      ‖fderiv ℝ (fun Δ' => nrm (W Δ') - nrm (Wf Δ')) Δ‖ ≤
+        2 * M₁ / ‖tan Δ‖ * ‖fderiv ℝ W Δ - fderiv ℝ Wf Δ‖ +
+          4 * M₂ / ‖tan Δ‖ ^ 2 * ‖W Δ - Wf Δ‖ * ‖fderiv ℝ Wf Δ‖ ∧
+      ‖fderiv ℝ nrm (W Δ)‖ ≤ 2 * M₁ / ‖tan Δ‖ ∧ ‖fderiv ℝ nrm (Wf Δ)‖ ≤ 2 * M₁ / ‖tan Δ‖ := by
+  obtain ⟨M₁, M₂, h1, h2, hb⟩ := nrm_fderiv_bounds (2 * Bf + 1)
+  exact ⟨M₁, M₂, h1, h2, nrm_dev_pt_of h1 h2 hb⟩
 
 /-- The true inverse launch map in box units, `Δ ↦ diag(s)⁻¹ ψ(z, z + diag(s) Δ)`. -/
 def boxW (ψ : E3 × E3 → E3) (z : E3) (a t : ℝ) (Δ : E3) : E3 :=
@@ -425,27 +573,47 @@ theorem own_coef_le {ψ : E3 × E3 → E3} {z : E3} {a M₂ : ℝ} (ha : 0 < a)
   calc _ ≤ 1 / (2 * a) * M₂ + 2 * (1 / (4 * a) * (2 * M₂)) + 1 / (2 * a) * M₂ := by linarith
     _ = 2 * M₂ / a := by field_simp; ring
 
-/-- **Core estimate** behind `launch_dir_dev`, for abstract `W, Wf` with the numeric inputs
-that `#1756` (`box_model_le`, `box_model_fderiv_le`) and the frozen model supply. -/
-theorem dir_core {a cT R KQ K₀ K₁ : ℝ} (ha : 0 < a) (hcT : 0 < cT) (hR : 0 ≤ R)
-    (hKQ0 : 0 ≤ KQ) (hK₀0 : 0 ≤ K₀) (hK₁0 : 0 ≤ K₁) :
-    ∃ C, 0 ≤ C ∧ ∀ (W Wf : E3 → E3) (Δ : E3) (t : ℝ), 0 < t → a * t ≤ 1 →
-      t * (K₀ * R) ≤ cT / 2 → Δ ≠ 0 → cT * ‖Δ‖ ≤ ‖tan Δ‖ → ‖Δ‖ ≤ R →
+/-- The explicit constant of `dir_core_of`, in the normalization constants `N₁, N₂` of
+`nrm_dev_pt_of` and the steep constant `c_T`. -/
+def dcC (a cT R KQ K₀ K₁ N₁ N₂ : ℝ) : ℝ :=
+  (2 * N₁ * K₀ / cT + 2 * N₁ * K₁ / cT + 4 * N₂ * K₀ * (1 + 2 * KQ * R) / cT ^ 2) +
+    2 * N₁ * (1 + 2 * KQ * R + K₁ * R / a) / cT
+
+theorem dcC_nonneg {a cT R KQ K₀ K₁ N₁ N₂ : ℝ} (ha : 0 < a) (hcT : 0 < cT) (hR : 0 ≤ R)
+    (hKQ0 : 0 ≤ KQ) (hK₀0 : 0 ≤ K₀) (hK₁0 : 0 ≤ K₁) (hN₁ : 0 ≤ N₁) (hN₂ : 0 ≤ N₂) :
+    0 ≤ dcC a cT R KQ K₀ K₁ N₁ N₂ := by
+  unfold dcC; positivity
+
+/-- **Core estimate, explicit constant.** For abstract `W, Wf` with the numeric inputs that
+`#1756` (`box_model_le`, `box_model_fderiv_le`) and the frozen model supply, and ANY normalization
+constants `N₁, N₂` valid on the cone of `nrm_dev_pt_of`: the constant is `dcC … N₁ N₂`. -/
+theorem dir_core_of {a cT R KQ K₀ K₁ N₁ N₂ : ℝ} (ha : 0 < a) (hcT : 0 < cT) (hR : 0 ≤ R)
+    (hKQ0 : 0 ≤ KQ) (hK₀0 : 0 ≤ K₀) (hK₁0 : 0 ≤ K₁) (hN₁ : 0 ≤ N₁) (hN₂ : 0 ≤ N₂)
+    (hpt : ∀ (W Wf : E3 → E3) (Δ : E3),
+      tan (Wf Δ) = tan Δ → tan Δ ≠ 0 → ‖Wf Δ‖ ≤ (1 + KQ * R) / cT * ‖tan Δ‖ →
+      ‖W Δ - Wf Δ‖ ≤ ‖tan Δ‖ / 2 →
+      DifferentiableAt ℝ W Δ → DifferentiableAt ℝ Wf Δ →
+      ‖nrm (W Δ) - nrm (Wf Δ)‖ ≤ 2 * N₁ / ‖tan Δ‖ * ‖W Δ - Wf Δ‖ ∧
+      ‖fderiv ℝ (fun Δ' => nrm (W Δ') - nrm (Wf Δ')) Δ‖ ≤
+        2 * N₁ / ‖tan Δ‖ * ‖fderiv ℝ W Δ - fderiv ℝ Wf Δ‖ +
+          4 * N₂ / ‖tan Δ‖ ^ 2 * ‖W Δ - Wf Δ‖ * ‖fderiv ℝ Wf Δ‖ ∧
+      ‖fderiv ℝ nrm (W Δ)‖ ≤ 2 * N₁ / ‖tan Δ‖ ∧ ‖fderiv ℝ nrm (Wf Δ)‖ ≤ 2 * N₁ / ‖tan Δ‖) :
+    ∀ (W Wf : E3 → E3) (Δ : E3) (t : ℝ), 0 < t → a * t ≤ 1 → t * (K₀ * R) ≤ cT / 2 →
+      Δ ≠ 0 → cT * ‖Δ‖ ≤ ‖tan Δ‖ → ‖Δ‖ ≤ R →
       tan (Wf Δ) = tan Δ → ‖Wf Δ‖ ≤ (1 + KQ * R) * ‖Δ‖ → ‖fderiv ℝ Wf Δ‖ ≤ 1 + 2 * KQ * R →
       ‖W Δ - Wf Δ‖ ≤ t * K₀ * ‖Δ‖ ^ 2 → ‖fderiv ℝ W Δ - fderiv ℝ Wf Δ‖ ≤ t * K₁ * ‖Δ‖ →
       DifferentiableAt ℝ W Δ → DifferentiableAt ℝ Wf Δ →
-      ‖nrm (W Δ) - nrm (Wf Δ)‖ ≤ C * t * ‖Δ‖ ∧
-      ‖fderiv ℝ (fun Δ' => nrm (W Δ') - nrm (Wf Δ')) Δ‖ ≤ C * t ∧
-      ‖fderiv ℝ (fun Δ' => nrm (W Δ')) Δ‖ ≤ C / ‖Δ‖ ∧
-      ‖fderiv ℝ (fun Δ' => nrm (Wf Δ')) Δ‖ ≤ C / ‖Δ‖ ∧
+      ‖nrm (W Δ) - nrm (Wf Δ)‖ ≤ dcC a cT R KQ K₀ K₁ N₁ N₂ * t * ‖Δ‖ ∧
+      ‖fderiv ℝ (fun Δ' => nrm (W Δ') - nrm (Wf Δ')) Δ‖ ≤ dcC a cT R KQ K₀ K₁ N₁ N₂ * t ∧
+      ‖fderiv ℝ (fun Δ' => nrm (W Δ')) Δ‖ ≤ dcC a cT R KQ K₀ K₁ N₁ N₂ / ‖Δ‖ ∧
+      ‖fderiv ℝ (fun Δ' => nrm (Wf Δ')) Δ‖ ≤ dcC a cT R KQ K₀ K₁ N₁ N₂ / ‖Δ‖ ∧
       DifferentiableAt ℝ (fun Δ' => nrm (W Δ')) Δ ∧
       DifferentiableAt ℝ (fun Δ' => nrm (Wf Δ')) Δ := by
-  obtain ⟨N₁, N₂, hN₁, hN₂, hpt⟩ := nrm_dev_pt ((1 + KQ * R) / cT)
   set C₀ := 2 * N₁ * K₀ / cT + 2 * N₁ * K₁ / cT + 4 * N₂ * K₀ * (1 + 2 * KQ * R) / cT ^ 2
   set C₁ := 2 * N₁ * (1 + 2 * KQ * R + K₁ * R / a) / cT
   have hC₀ : 0 ≤ C₀ := by positivity
   have hC₁ : 0 ≤ C₁ := by positivity
-  refine ⟨C₀ + C₁, by positivity, ?_⟩
+  rw [show dcC a cT R KQ K₀ K₁ N₁ N₂ = C₀ + C₁ from rfl]
   intro W Wf Δ t ht hat hsmall hΔ0 hsteep hΔR htanf hWf2 hDWf hε hε' hdW hdWf
   set d := ‖Δ‖ with hd
   set r := ‖tan Δ‖ with hr
@@ -535,16 +703,46 @@ theorem dir_core {a cT R KQ K₀ K₁ : ℝ} (ha : 0 < a) (hcT : 0 < cT) (hR : 0
     exact (hcomp Wf hdWf v4 hDWf' hWfc).trans
       (div_le_div_of_nonneg_right (le_add_of_nonneg_left hC₀) hd0.le)
 
-/-- **W5b-4 (A′): true vs frozen launch direction, box units.** Under the steep cut-off
-`c_T ‖Δ‖ ≤ ‖Δ'‖` (`SteepCut`), `0 < ‖Δ‖ ≤ R`, the box scale `s = (a t², t, t)` with `a t ≤ 1`
-and the smallness `t K₀ R ≤ c_T / 2` (`K₀ = 2 M₂ + M₃ R / (2a)`), the normalized launch vectors
-`N(V) = V / ‖V'‖` of the true (`boxW`) and own-bend frozen (`frzW`) inverse launch maps satisfy
-`‖N(W Δ) − N(Wf Δ)‖ ≤ C t ‖Δ‖` and `‖D_Δ (N ∘ W − N ∘ Wf)‖ ≤ C t`, with `C` uniform in `ψ`,
-`z`, `Δ`, `t`. `N`'s `e₀` entry is the launch slope `λ_box = V₀/‖V'‖` (the physical launch
-normal speed is `a t λ_box`) and its tangential part the unit launch direction `ω`. -/
-theorem launch_dir_dev {a M₂ M₃ cT R : ℝ} (ha : 0 < a) (hM₂0 : 0 ≤ M₂) (hM₃0 : 0 ≤ M₃)
-    (hcT : 0 < cT) (hR : 0 ≤ R) :
-    ∃ C, 0 ≤ C ∧ ∀ (ψ : E3 × E3 → E3) (z Δ : E3) (t : ℝ), 0 < t → a * t ≤ 1 →
+
+/-- **Core estimate** behind `launch_dir_dev`, for abstract `W, Wf` with the numeric inputs
+that `#1756` (`box_model_le`, `box_model_fderiv_le`) and the frozen model supply. -/
+theorem dir_core {a cT R KQ K₀ K₁ : ℝ} (ha : 0 < a) (hcT : 0 < cT) (hR : 0 ≤ R)
+    (hKQ0 : 0 ≤ KQ) (hK₀0 : 0 ≤ K₀) (hK₁0 : 0 ≤ K₁) :
+    ∃ C, 0 ≤ C ∧ ∀ (W Wf : E3 → E3) (Δ : E3) (t : ℝ), 0 < t → a * t ≤ 1 →
+      t * (K₀ * R) ≤ cT / 2 → Δ ≠ 0 → cT * ‖Δ‖ ≤ ‖tan Δ‖ → ‖Δ‖ ≤ R →
+      tan (Wf Δ) = tan Δ → ‖Wf Δ‖ ≤ (1 + KQ * R) * ‖Δ‖ → ‖fderiv ℝ Wf Δ‖ ≤ 1 + 2 * KQ * R →
+      ‖W Δ - Wf Δ‖ ≤ t * K₀ * ‖Δ‖ ^ 2 → ‖fderiv ℝ W Δ - fderiv ℝ Wf Δ‖ ≤ t * K₁ * ‖Δ‖ →
+      DifferentiableAt ℝ W Δ → DifferentiableAt ℝ Wf Δ →
+      ‖nrm (W Δ) - nrm (Wf Δ)‖ ≤ C * t * ‖Δ‖ ∧
+      ‖fderiv ℝ (fun Δ' => nrm (W Δ') - nrm (Wf Δ')) Δ‖ ≤ C * t ∧
+      ‖fderiv ℝ (fun Δ' => nrm (W Δ')) Δ‖ ≤ C / ‖Δ‖ ∧
+      ‖fderiv ℝ (fun Δ' => nrm (Wf Δ')) Δ‖ ≤ C / ‖Δ‖ ∧
+      DifferentiableAt ℝ (fun Δ' => nrm (W Δ')) Δ ∧
+      DifferentiableAt ℝ (fun Δ' => nrm (Wf Δ')) Δ := by
+  obtain ⟨N₁, N₂, hN₁, hN₂, hpt⟩ := nrm_dev_pt ((1 + KQ * R) / cT)
+  exact ⟨_, dcC_nonneg ha hcT hR hKQ0 hK₀0 hK₁0 hN₁ hN₂,
+    dir_core_of ha hcT hR hKQ0 hK₀0 hK₁0 hN₁ hN₂ hpt⟩
+
+/-- The constant of `launch_dir_dev_of`: `dcC` at `K_Q = 2M₂/a`, `K₀ = 2M₂ + M₃R/(2a)`,
+`K₁ = 4M₂ + M₃R/a`. -/
+def ldC (a M₂ M₃ cT R N₁ N₂ : ℝ) : ℝ :=
+  dcC a cT R (2 * M₂ / a) (2 * M₂ + M₃ / (2 * a) * R) (4 * M₂ + M₃ / a * R) N₁ N₂
+
+/-- `launch_dir_dev` with the explicit constant `dcC … N₁ N₂` for ANY normalization constants
+`N₁, N₂` valid on the cone of `nrm_dev_pt_of` (used by `launch_dir_dev_slope`). -/
+theorem launch_dir_dev_of {a M₂ M₃ cT R N₁ N₂ : ℝ} (ha : 0 < a) (hM₂0 : 0 ≤ M₂) (hM₃0 : 0 ≤ M₃)
+    (hcT : 0 < cT) (hR : 0 ≤ R)
+    (hN₁ : 0 ≤ N₁) (hN₂ : 0 ≤ N₂)
+    (hpt : ∀ (W Wf : E3 → E3) (Δ : E3),
+      tan (Wf Δ) = tan Δ → tan Δ ≠ 0 →
+      ‖Wf Δ‖ ≤ (1 + 2 * M₂ / a * R) / cT * ‖tan Δ‖ → ‖W Δ - Wf Δ‖ ≤ ‖tan Δ‖ / 2 →
+      DifferentiableAt ℝ W Δ → DifferentiableAt ℝ Wf Δ →
+      ‖nrm (W Δ) - nrm (Wf Δ)‖ ≤ 2 * N₁ / ‖tan Δ‖ * ‖W Δ - Wf Δ‖ ∧
+      ‖fderiv ℝ (fun Δ' => nrm (W Δ') - nrm (Wf Δ')) Δ‖ ≤
+        2 * N₁ / ‖tan Δ‖ * ‖fderiv ℝ W Δ - fderiv ℝ Wf Δ‖ +
+          4 * N₂ / ‖tan Δ‖ ^ 2 * ‖W Δ - Wf Δ‖ * ‖fderiv ℝ Wf Δ‖ ∧
+      ‖fderiv ℝ nrm (W Δ)‖ ≤ 2 * N₁ / ‖tan Δ‖ ∧ ‖fderiv ℝ nrm (Wf Δ)‖ ≤ 2 * N₁ / ‖tan Δ‖) :
+    ∀ (ψ : E3 × E3 → E3) (z Δ : E3) (t : ℝ), 0 < t → a * t ≤ 1 →
       t * ((2 * M₂ + M₃ / (2 * a) * R) * R) ≤ cT / 2 →
       ψ (z, z) = 0 → (∀ v : E3, fderiv ℝ ψ (z, z) ((0 : E3), v) = v) →
       ‖iteratedFDeriv ℝ 2 ψ (z, z)‖ ≤ M₂ →
@@ -554,18 +752,18 @@ theorem launch_dir_dev {a M₂ M₃ cT R : ℝ} (ha : 0 < a) (hM₂0 : 0 ≤ M�
         ‖iteratedFDeriv ℝ 3 ψ ((z, z) + r • ((0 : E3), diagLin (boxScaleA a t) Δ))‖ ≤ M₃) →
       Δ ≠ 0 → cT * ‖Δ‖ ≤ ‖tan Δ‖ → ‖Δ‖ ≤ R →
       ‖nrm (boxW ψ z a t Δ) - nrm (frzW (ownA₁ a ψ z) (ownA₂ a ψ z) (ownB a ψ z) Δ)‖ ≤
-        C * t * ‖Δ‖ ∧
+        ldC a M₂ M₃ cT R N₁ N₂ * t * ‖Δ‖ ∧
       ‖fderiv ℝ (fun Δ' => nrm (boxW ψ z a t Δ') -
-          nrm (frzW (ownA₁ a ψ z) (ownA₂ a ψ z) (ownB a ψ z) Δ')) Δ‖ ≤ C * t ∧
-      ‖fderiv ℝ (fun Δ' => nrm (boxW ψ z a t Δ')) Δ‖ ≤ C / ‖Δ‖ ∧
+          nrm (frzW (ownA₁ a ψ z) (ownA₂ a ψ z) (ownB a ψ z) Δ')) Δ‖ ≤
+        ldC a M₂ M₃ cT R N₁ N₂ * t ∧
+      ‖fderiv ℝ (fun Δ' => nrm (boxW ψ z a t Δ')) Δ‖ ≤ ldC a M₂ M₃ cT R N₁ N₂ / ‖Δ‖ ∧
       ‖fderiv ℝ (fun Δ' => nrm (frzW (ownA₁ a ψ z) (ownA₂ a ψ z) (ownB a ψ z) Δ')) Δ‖ ≤
-        C / ‖Δ‖ ∧
+        ldC a M₂ M₃ cT R N₁ N₂ / ‖Δ‖ ∧
       DifferentiableAt ℝ (fun Δ' => nrm (boxW ψ z a t Δ')) Δ ∧
       DifferentiableAt ℝ (fun Δ' => nrm (frzW (ownA₁ a ψ z) (ownA₂ a ψ z) (ownB a ψ z) Δ')) Δ := by
   have hKQ0 : 0 ≤ 2 * M₂ / a := by positivity
-  obtain ⟨C, hC, hcore⟩ := dir_core (KQ := 2 * M₂ / a) (K₀ := 2 * M₂ + M₃ / (2 * a) * R)
-    (K₁ := 4 * M₂ + M₃ / a * R) ha hcT hR hKQ0 (by positivity) (by positivity)
-  refine ⟨C, hC, ?_⟩
+  have hcore := dir_core_of (KQ := 2 * M₂ / a) (K₀ := 2 * M₂ + M₃ / (2 * a) * R)
+    (K₁ := 4 * M₂ + M₃ / a * R) ha hcT hR hKQ0 (by positivity) (by positivity) hN₁ hN₂ hpt
   intro ψ z Δ t ht hat hsmall hψ0 hψ1 hM₂ hψ hM₃ hΔ0 hsteep hΔR
   set d := ‖Δ‖ with hd
   have hd0 : 0 < d := norm_pos_iff.2 hΔ0
@@ -607,6 +805,37 @@ theorem launch_dir_dev {a M₂ M₃ cT R : ℝ} (ha : 0 < a) (hM₂0 : 0 ≤ M�
       _ = _ := by ring
   exact hcore _ _ Δ t ht hat hsmall hΔ0 hsteep hΔR (tan_frzW _ _ _ Δ) hWf2 hDWf hε hε'
     (hasFDerivAt_boxW hdψ).differentiableAt (hasFDerivAt_frzW _ _ _ Δ).differentiableAt
+
+/-- **W5b-4 (A′): true vs frozen launch direction, box units.** Under the steep cut-off
+`c_T ‖Δ‖ ≤ ‖Δ'‖` (`SteepCut`), `0 < ‖Δ‖ ≤ R`, the box scale `s = (a t², t, t)` with `a t ≤ 1`
+and the smallness `t K₀ R ≤ c_T / 2` (`K₀ = 2 M₂ + M₃ R / (2a)`), the normalized launch vectors
+`N(V) = V / ‖V'‖` of the true (`boxW`) and own-bend frozen (`frzW`) inverse launch maps satisfy
+`‖N(W Δ) − N(Wf Δ)‖ ≤ C t ‖Δ‖` and `‖D_Δ (N ∘ W − N ∘ Wf)‖ ≤ C t`, with `C` uniform in `ψ`,
+`z`, `Δ`, `t`. `N`'s `e₀` entry is the launch slope `λ_box = V₀/‖V'‖` (the physical launch
+normal speed is `a t λ_box`) and its tangential part the unit launch direction `ω`. -/
+theorem launch_dir_dev {a M₂ M₃ cT R : ℝ} (ha : 0 < a) (hM₂0 : 0 ≤ M₂) (hM₃0 : 0 ≤ M₃)
+    (hcT : 0 < cT) (hR : 0 ≤ R) :
+    ∃ C, 0 ≤ C ∧ ∀ (ψ : E3 × E3 → E3) (z Δ : E3) (t : ℝ), 0 < t → a * t ≤ 1 →
+      t * ((2 * M₂ + M₃ / (2 * a) * R) * R) ≤ cT / 2 →
+      ψ (z, z) = 0 → (∀ v : E3, fderiv ℝ ψ (z, z) ((0 : E3), v) = v) →
+      ‖iteratedFDeriv ℝ 2 ψ (z, z)‖ ≤ M₂ →
+      (∀ r ∈ Icc (0 : ℝ) 1,
+        ContDiffAt ℝ 3 ψ ((z, z) + r • ((0 : E3), diagLin (boxScaleA a t) Δ))) →
+      (∀ r ∈ Icc (0 : ℝ) 1,
+        ‖iteratedFDeriv ℝ 3 ψ ((z, z) + r • ((0 : E3), diagLin (boxScaleA a t) Δ))‖ ≤ M₃) →
+      Δ ≠ 0 → cT * ‖Δ‖ ≤ ‖tan Δ‖ → ‖Δ‖ ≤ R →
+      ‖nrm (boxW ψ z a t Δ) - nrm (frzW (ownA₁ a ψ z) (ownA₂ a ψ z) (ownB a ψ z) Δ)‖ ≤
+        C * t * ‖Δ‖ ∧
+      ‖fderiv ℝ (fun Δ' => nrm (boxW ψ z a t Δ') -
+          nrm (frzW (ownA₁ a ψ z) (ownA₂ a ψ z) (ownB a ψ z) Δ')) Δ‖ ≤ C * t ∧
+      ‖fderiv ℝ (fun Δ' => nrm (boxW ψ z a t Δ')) Δ‖ ≤ C / ‖Δ‖ ∧
+      ‖fderiv ℝ (fun Δ' => nrm (frzW (ownA₁ a ψ z) (ownA₂ a ψ z) (ownB a ψ z) Δ')) Δ‖ ≤
+        C / ‖Δ‖ ∧
+      DifferentiableAt ℝ (fun Δ' => nrm (boxW ψ z a t Δ')) Δ ∧
+      DifferentiableAt ℝ (fun Δ' => nrm (frzW (ownA₁ a ψ z) (ownA₂ a ψ z) (ownB a ψ z) Δ')) Δ := by
+  obtain ⟨N₁, N₂, hN₁, hN₂, hpt⟩ := nrm_dev_pt ((1 + 2 * M₂ / a * R) / cT)
+  exact ⟨_, dcC_nonneg ha hcT hR (by positivity) (by positivity) (by positivity) hN₁ hN₂,
+    launch_dir_dev_of ha hM₂0 hM₃0 hcT hR hN₁ hN₂ hpt⟩
 
 /-! ## Part 3b: `SteepCut` from a cap on the true launch slope
 
@@ -694,6 +923,111 @@ theorem steepCut_of_slope {a M₂ M₃ R L : ℝ} (ha : 0 < a) (hM₂0 : 0 ≤ M
       _ = d / 2 := by ring
   have hkR : k * R ≤ 2 * M₂ / a * R := mul_le_mul_of_nonneg_right hkle hR
   nlinarith [mul_le_mul_of_nonneg_right hkR hr0]
+
+/-! ## Part 3c: the deviation with polynomial-in-slope constants (W5b-4 option 1)
+
+`ζ` of `#1730` is the only cut-off, so the true box launch slope `L` is not bounded uniformly.
+Feeding `steepCut_of_slope` (`c_T = 1/(2Λ)`, `Λ = 1 + L + K_Q R`) and the linear-in-slope
+normalization bounds (`nrm_fderiv_bounds_lin`) through `launch_dir_dev_of`, every constant is
+`C₀ (1 + L)³` with `C₀` independent of `L`, `ψ`, `z`, `Δ`, `t`. Since
+`(1 + L)³ ≤ 4 (1 + L²)²`, the weight deviation grows at most like `(1 + L²)²` in the box slope,
+which the Gaussian of the weight absorbs (`k = 2` in `#1764`'s `ε (1 + λ²)^k`). -/
+
+/-- **W5b-4 (A′) with polynomial-in-slope constants.** With `#1756`'s hypotheses on `ψ`,
+`0 < ‖Δ‖ ≤ R`, the true box launch slope capped, `|V₀| ≤ L ‖tan V‖` (`V = boxW Δ`), and the
+smallness `4 (1 + L + K_Q R) t K₀ R ≤ 1`: the four (A′) bounds hold with the constant
+`C₀ (1 + L)³`, `C₀` depending only on `a, M₂, M₃, R`. No `SteepCut` hypothesis. -/
+theorem launch_dir_dev_slope {a M₂ M₃ R : ℝ} (ha : 0 < a) (hM₂0 : 0 ≤ M₂) (hM₃0 : 0 ≤ M₃)
+    (hR : 0 ≤ R) :
+    ∃ C₀, 0 ≤ C₀ ∧ ∀ (L : ℝ) (ψ : E3 × E3 → E3) (z Δ : E3) (t : ℝ), 0 ≤ L → 0 < t →
+      a * t ≤ 1 →
+      4 * (1 + L + 2 * M₂ / a * R) * (t * ((2 * M₂ + M₃ / (2 * a) * R) * R)) ≤ 1 →
+      ψ (z, z) = 0 → (∀ v : E3, fderiv ℝ ψ (z, z) ((0 : E3), v) = v) →
+      ‖iteratedFDeriv ℝ 2 ψ (z, z)‖ ≤ M₂ →
+      (∀ r ∈ Icc (0 : ℝ) 1,
+        ContDiffAt ℝ 3 ψ ((z, z) + r • ((0 : E3), diagLin (boxScaleA a t) Δ))) →
+      (∀ r ∈ Icc (0 : ℝ) 1,
+        ‖iteratedFDeriv ℝ 3 ψ ((z, z) + r • ((0 : E3), diagLin (boxScaleA a t) Δ))‖ ≤ M₃) →
+      Δ ≠ 0 → ‖Δ‖ ≤ R → |boxW ψ z a t Δ 0| ≤ L * ‖tan (boxW ψ z a t Δ)‖ →
+      ‖nrm (boxW ψ z a t Δ) - nrm (frzW (ownA₁ a ψ z) (ownA₂ a ψ z) (ownB a ψ z) Δ)‖ ≤
+        C₀ * (1 + L) ^ 3 * t * ‖Δ‖ ∧
+      ‖fderiv ℝ (fun Δ' => nrm (boxW ψ z a t Δ') -
+          nrm (frzW (ownA₁ a ψ z) (ownA₂ a ψ z) (ownB a ψ z) Δ')) Δ‖ ≤ C₀ * (1 + L) ^ 3 * t ∧
+      ‖fderiv ℝ (fun Δ' => nrm (boxW ψ z a t Δ')) Δ‖ ≤ C₀ * (1 + L) ^ 3 / ‖Δ‖ ∧
+      ‖fderiv ℝ (fun Δ' => nrm (frzW (ownA₁ a ψ z) (ownA₂ a ψ z) (ownB a ψ z) Δ')) Δ‖ ≤
+        C₀ * (1 + L) ^ 3 / ‖Δ‖ := by
+  obtain ⟨m₁, m₂, hm₁, hm₂, hb⟩ := nrm_fderiv_bounds_lin
+  set q := 2 * M₂ / a * R with hq
+  set K₀ := 2 * M₂ + M₃ / (2 * a) * R with hK₀
+  set K₁ := 4 * M₂ + M₃ / a * R with hK₁
+  have hq0 : 0 ≤ q := by positivity
+  have hK₀0 : 0 ≤ K₀ := by positivity
+  have hK₁0 : 0 ≤ K₁ := by positivity
+  set X := K₀ + K₁ + (1 + 2 * q + K₁ * R / a) with hX
+  have hX0 : 0 ≤ X := by positivity
+  set D := 20 * m₁ * (1 + q) * X + 80 * m₂ * (1 + q) * K₀ * (1 + 2 * q) with hD
+  have hD0 : 0 ≤ D := by positivity
+  refine ⟨D * (1 + q) ^ 3, by positivity, ?_⟩
+  intro L ψ z Δ t hL ht hat hsm hψ0 hψ1 hM₂ hψ hM₃ hΔ0 hΔR hslope
+  set Λ := 1 + L + q with hΛ
+  have hΛ1 : 1 ≤ Λ := by linarith
+  have hΛ0 : 0 < Λ := by linarith
+  set cT := (2 * Λ)⁻¹ with hcT
+  have hcT0 : 0 < cT := by positivity
+  set Bf := (1 + 2 * M₂ / a * R) / cT with hBf
+  have hBf' : Bf = 2 * Λ * (1 + q) := by rw [hBf, hcT, div_inv_eq_mul]; ring
+  have hBf0 : 0 ≤ Bf := by rw [hBf']; positivity
+  have hB1 : 1 ≤ 2 * Bf + 1 := by linarith
+  have hpt := nrm_dev_pt_of (Bf := Bf) (M₁ := m₁ * (2 * Bf + 1)) (M₂ := m₂ * (2 * Bf + 1))
+    (by positivity) (by positivity) (fun V hV hVB => hb (2 * Bf + 1) hB1 V hV hVB)
+  have hx0 : 0 ≤ t * (K₀ * R) := by positivity
+  have hsm' : (1 + L) * (t * (K₀ * R)) ≤ 1 / 2 := by
+    have : (1 + L) * (t * (K₀ * R)) ≤ Λ * (t * (K₀ * R)) :=
+      mul_le_mul_of_nonneg_right (by linarith) hx0
+    linarith
+  have hsteep0 := steepCut_of_slope ha hM₂0 hM₃0 hR hL ht hat hψ0 hψ1 hM₂ hψ hM₃ hΔR hsm' hslope
+  have hsteep : cT * ‖Δ‖ ≤ ‖tan Δ‖ := by
+    rw [hcT, inv_mul_le_iff₀ (by positivity)]; exact hsteep0
+  have hsmall : t * (K₀ * R) ≤ cT / 2 := by
+    rw [hcT, show (2 * Λ)⁻¹ / 2 = 1 / (4 * Λ) by field_simp; ring, le_div_iff₀ (by positivity)]
+    linarith
+  obtain ⟨v1, v2, v3, v4, -, -⟩ := launch_dir_dev_of ha hM₂0 hM₃0 hcT0 hR (by positivity)
+    (by positivity) hpt ψ z Δ t ht hat hsmall hψ0 hψ1 hM₂ hψ hM₃ hΔ0 hsteep hΔR
+  -- the constant
+  have hN : 2 * Bf + 1 ≤ 5 * (1 + q) * Λ := by
+    have : 1 ≤ (1 + q) * Λ := one_le_mul_of_one_le_of_one_le (by linarith) hΛ1
+    rw [hBf']; linarith
+  have hΛ23 : Λ ^ 2 ≤ Λ ^ 3 := pow_le_pow_right₀ hΛ1 (by norm_num)
+  have hΛL : Λ ≤ (1 + L) * (1 + q) := by
+    have e : (1 + L) * (1 + q) = Λ + L * q := by rw [hΛ]; ring
+    rw [e]; linarith [mul_nonneg hL hq0]
+  have hC : ldC a M₂ M₃ cT R (m₁ * (2 * Bf + 1)) (m₂ * (2 * Bf + 1)) ≤
+      D * (1 + q) ^ 3 * (1 + L) ^ 3 := by
+    have e : ldC a M₂ M₃ cT R (m₁ * (2 * Bf + 1)) (m₂ * (2 * Bf + 1)) =
+        4 * Λ * (m₁ * (2 * Bf + 1)) * X + 16 * Λ ^ 2 * (m₂ * (2 * Bf + 1)) * K₀ * (1 + 2 * q) := by
+      simp only [ldC, dcC, hcT, div_inv_eq_mul, inv_pow, hX, hq, hK₀, hK₁]
+      ring
+    rw [e]
+    calc _ ≤ 4 * Λ * (m₁ * (5 * (1 + q) * Λ)) * X +
+          16 * Λ ^ 2 * (m₂ * (5 * (1 + q) * Λ)) * K₀ * (1 + 2 * q) := by gcongr
+      _ = Λ ^ 2 * (20 * m₁ * (1 + q) * X) + Λ ^ 3 * (80 * m₂ * (1 + q) * K₀ * (1 + 2 * q)) := by
+          ring
+      _ ≤ Λ ^ 3 * (20 * m₁ * (1 + q) * X) + Λ ^ 3 * (80 * m₂ * (1 + q) * K₀ * (1 + 2 * q)) := by
+          gcongr
+      _ = D * Λ ^ 3 := by rw [hD]; ring
+      _ ≤ D * ((1 + L) * (1 + q)) ^ 3 := by gcongr
+      _ = _ := by ring
+  have hd0 : 0 < ‖Δ‖ := norm_pos_iff.2 hΔ0
+  refine ⟨v1.trans ?_, v2.trans ?_, v3.trans ?_, v4.trans ?_⟩
+  · exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hC ht.le) hd0.le
+  · exact mul_le_mul_of_nonneg_right hC ht.le
+  · exact div_le_div_of_nonneg_right hC hd0.le
+  · exact div_le_div_of_nonneg_right hC hd0.le
+
+/-- `(1 + L)³ ≤ 4 (1 + L²)²`: the `k = 2` growth factor handed to `#1764`. -/
+theorem one_add_pow_three_le (L : ℝ) : (1 + L) ^ 3 ≤ 4 * (1 + L ^ 2) ^ 2 := by
+  nlinarith [sq_nonneg (L - 1), sq_nonneg L, sq_nonneg (L + 1), sq_nonneg (L ^ 2 - 1),
+    sq_nonneg (L ^ 2 + L)]
 
 /-! ## Part 4: wiring into `curve_bridge_pts` (W3b's sheet weights) -/
 

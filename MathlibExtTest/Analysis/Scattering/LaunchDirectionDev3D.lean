@@ -18,7 +18,7 @@ import MathlibExt.Analysis.Scattering.ExitTimeCocycle3D
 -/
 
 open Set
-open MathlibExt.Analysis.Scattering.KernelToBox3D (diagLin)
+open MathlibExt.Analysis.Scattering.KernelToBox3D (diagLin diagLin_apply)
 open MathlibExt.Analysis.Scattering.LaunchKernelFrozen3D (boxScaleA e0 e0_apply)
 open MathlibExt.Analysis.Scattering.BoxModelOwnBend3D
 open MathlibExt.Analysis.Scattering.LaunchDirectionDev3D
@@ -71,6 +71,63 @@ example : nrm (ei 1 + e0) ≠ nrm (ei 1) := by
     ext i; fin_cases i <;> simp [tan, ei, e0_apply]
   simp only [nrm, ht, tan_ei_one, norm_ei, inv_one, one_smul] at h0
   simp [ei, e0_apply] at h0
+
+/-- **Non-vacuity of `launch_dir_dev_slope`** (flat map, slope cap `L = 0`, no `SteepCut`). -/
+example : ∃ C₀ : ℝ, 0 ≤ C₀ ∧
+    ‖nrm (boxW flatL 0 1 (1 / 8) (ei 1)) -
+      nrm (frzW (ownA₁ 1 flatL 0) (ownA₂ 1 flatL 0) (ownB 1 flatL 0) (ei 1))‖ ≤
+      C₀ * (1 + 0) ^ 3 * (1 / 8) * ‖ei 1‖ := by
+  obtain ⟨C₀, hC, h⟩ := launch_dir_dev_slope (a := 1) (M₂ := 0) (M₃ := 0) (R := 1)
+    one_pos le_rfl le_rfl zero_le_one
+  have hb : boxW flatL 0 1 (1 / 8) (ei 1) 0 = 0 := by
+    simp [boxW, flatL_apply, diagLin_apply, boxScaleA, ei]
+  refine ⟨C₀, hC, (h 0 flatL 0 (ei 1) (1 / 8) le_rfl (by norm_num) (by norm_num) (by norm_num)
+    (by simp [flatL_apply]) (fun v => by rw [flatL.fderiv]; simp [flatL_apply])
+    (by rw [iteratedFDeriv_flatL le_rfl, norm_zero])
+    (fun _ _ => flatL.contDiff.contDiffAt)
+    (fun _ _ => by rw [iteratedFDeriv_flatL (by norm_num), norm_zero])
+    (by intro h0; have := congrArg (fun v : E3 => v 1) h0; simp [ei] at this)
+    (by rw [norm_ei]) (by rw [hb]; simp)).1⟩
+
+/-- The `B`-independence in `nrm_fderiv_bounds_lin` is real: the cone constant `B` enters only
+linearly, here at `B = 10`. -/
+example : ∃ M₁ : ℝ, 0 ≤ M₁ ∧ ‖fderiv ℝ nrm (ei 1 + (9 : ℝ) • e0)‖ ≤ M₁ * 10 / 1 := by
+  obtain ⟨M₁, _, hM₁, _, h⟩ := nrm_fderiv_bounds_lin
+  have ht : tan (ei 1 + (9 : ℝ) • e0) = ei 1 := by
+    ext i; fin_cases i <;> simp [tan, ei, e0_apply]
+  have hn : ‖ei 1 + (9 : ℝ) • e0‖ ≤ 10 := by
+    calc _ ≤ ‖ei 1‖ + ‖(9 : ℝ) • e0‖ := norm_add_le _ _
+      _ = 10 := by rw [norm_ei, norm_smul, norm_e0]; norm_num
+  have := (h 10 (by norm_num) _
+    (by rw [ht]; intro h0; have := congrArg (fun v : E3 => v 1) h0; simp [ei] at this)
+    (by rw [ht, norm_ei]; linarith)).1
+  rw [ht, norm_ei] at this
+  exact ⟨M₁, hM₁, this⟩
+
+/-- info: 'MathlibExt.Analysis.Scattering.LaunchDirectionDev3D.launch_dir_dev_slope' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms launch_dir_dev_slope
+
+/-- info: 'MathlibExt.Analysis.Scattering.LaunchDirectionDev3D.nrm_fderiv_bounds_lin' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms nrm_fderiv_bounds_lin
+
+/-- info: 'MathlibExt.Analysis.Scattering.LaunchDirectionDev3D.dir_core_of' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms dir_core_of
+
+/-- info: 'MathlibExt.Analysis.Scattering.LaunchDirectionDev3D.launch_dir_dev_of' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms launch_dir_dev_of
+
+/-- info: 'MathlibExt.Analysis.Scattering.LaunchDirectionDev3D.one_add_pow_three_le' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms one_add_pow_three_le
 
 /-- info: 'MathlibExt.Analysis.Scattering.LaunchDirectionDev3D.launch_dir_dev' depends on axioms:
 [propext, Classical.choice, Quot.sound] -/
