@@ -10,7 +10,8 @@ import MathlibExt.Analysis.Scattering.ConformalJacobiWeightOfExtension3D
 /-!
 # Tests for `ConformalJacobiWeightOfExtension3D`
 
-Axiom audit (including the re-proved `DPhi_zero`), and negative controls: the global constant
+Axiom audit (including `DPhi_zero`, now the package field `D_zero`, and its proof from the other
+fields `DPhi_zero_of_continuity`), and negative controls: the global constant
 needs the extension's smoothness, and the explicit constant needs the bounds on `∇f` and `∇²f`.
 -/
 
@@ -132,6 +133,14 @@ info: 'MathlibExt.Analysis.Scattering.ConformalJacobiWeightPerturbation3D.DPhi_z
 -/
 #guard_msgs in
 #print axioms MathlibExt.Analysis.Scattering.ConformalJacobiWeightPerturbation3D.DPhi_zero
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ConformalJacobiWeightPerturbation3D.DPhi_zero_of_continuity' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms MathlibExt.Analysis.Scattering.ConformalJacobiWeightPerturbation3D.DPhi_zero_of_continuity
 
 /--
 info: 'MathlibExt.Analysis.Scattering.ConformalJacobiWeightOfExtension3D.cutSpray_fderiv_eq_flatGen' depends on axioms: [propext,

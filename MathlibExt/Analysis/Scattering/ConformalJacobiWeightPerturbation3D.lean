@@ -207,10 +207,10 @@ theorem hasFDerivAt_Φ₂_space {g₁ g₂ : Form3D} {Dg₁ Dg₂ : E3 → E3 �
     simp
   exact h.congr_fderiv he
 
-/-- The flow derivative of a `ConformalChordFlow` is the identity at time `0`. The package asks for
-the derivative only at positive times, so this is a limit `τ → 0⁺`: the mean value inequality at
-time `τ` against the fixed map `DΦ₂ p 0`, then continuity of `Φ₂` and `DΦ₂` at time `0`. -/
-theorem DPhi_zero {g₁ g₂ : Form3D} {Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {r₀ R : ℝ}
+/-- The package's field `D_zero` is redundant: `DΦ₂ p 0 = id` follows from the other fields as a
+limit `τ → 0⁺` (the derivative is asked only at positive times): the mean value inequality at time
+`τ` against the fixed map `DΦ₂ p 0`, then continuity of `Φ₂` and `DΦ₂` at time `0`. -/
+theorem DPhi_zero_of_continuity {g₁ g₂ : Form3D} {Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {r₀ R : ℝ}
     (Φ : ConformalChordFlow g₁ g₂ Dg₁ Dg₂ r₀ R) (p : E6) :
     Φ.DΦ₂ p 0 = ContinuousLinearMap.id ℝ E6 := by
   set A := Φ.DΦ₂ p 0 with hA
@@ -265,6 +265,13 @@ theorem DPhi_zero {g₁ g₂ : Form3D} {Dg₁ Dg₂ : E3 → E3 → E3 → E3 �
     linarith
   rw [norm_eq_zero, sub_eq_zero] at h0
   simpa using h0.symm
+
+/-- The flow derivative of a `ConformalChordFlow` is the identity at time `0` (the field
+`D_zero`; see `DPhi_zero_of_continuity` for a proof from the other fields). -/
+theorem DPhi_zero {g₁ g₂ : Form3D} {Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {r₀ R : ℝ}
+    (Φ : ConformalChordFlow g₁ g₂ Dg₁ Dg₂ r₀ R) (p : E6) :
+    Φ.DΦ₂ p 0 = ContinuousLinearMap.id ℝ E6 :=
+  Φ.D_zero p
 
 /-- **Weight comparison.** If `τ ↦ D τ` solves the variational equation with a coefficient within
 `K` of the flat generator and starts at the identity, then `‖D τ − flatD τ‖ ≤ K (1+T) τ e^{(1+K)τ}`

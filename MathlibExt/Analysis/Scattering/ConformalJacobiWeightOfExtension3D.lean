@@ -43,8 +43,9 @@ coefficient with:
 * `gradient_eq_zero_of_mem_closure`: both hold on the closure of an open set where `f = 0`, which
   covers a window's exit endpoint on `S_r`.
 
-The merge of #1608 with #1602 also needed `DPhi_zero` (`DΦ₂ p 0 = id`) to be re-proved, since
-#1602 asks for the flow derivative only at positive times; that is done in #1608's file.
+#1602 asks for the flow derivative only at positive times. `DPhi_zero` (`DΦ₂ p 0 = id`) is now
+#1602's field `D_zero`; #1608's file also proves it from the other fields
+(`DPhi_zero_of_continuity`), so the field is redundant.
 
 ## Not proved here
 
