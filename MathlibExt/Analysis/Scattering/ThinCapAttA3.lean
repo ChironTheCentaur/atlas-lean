@@ -116,7 +116,8 @@ entry of the signed ratio is below `Bw² + 1`, `Bw` bounding the weight and its 
 vectors over `B̄(x₁, ρ)`. -/
 lemma cut_bound (hF : IsGeodesicFamily g W C S δ T φ P) (hsymm : ∀ x u w, g x u w = g x w u)
     {N : ℕ} {Λ : MWeight N} {x₁ : E3} {ρ c₀ Cg Bw : ℝ} (hc₀ : 0 < c₀) (hCg : 0 < Cg)
-    (hlow : ∀ x v, c₀ * ‖v‖ ^ 2 ≤ g x v v) (hup : ∀ y ∈ closedBall x₁ ρ, ∀ v, g y v v ≤ Cg * ‖v‖ ^ 2)
+    (hlow : ∀ x v, c₀ * ‖v‖ ^ 2 ≤ g x v v)
+    (hup : ∀ y ∈ closedBall x₁ ρ, ∀ v, g y v v ≤ Cg * ‖v‖ ^ 2)
     (hBw : ∀ y ∈ closedBall x₁ ρ, ∀ v : E3, (√Cg)⁻¹ ≤ ‖v‖ → ‖v‖ ≤ (√c₀)⁻¹ →
       ‖Λ y v‖ ≤ Bw ∧ ‖(Λ y v).inverse‖ ≤ Bw)
     {z : E3} (hz : z ∈ closedBall x₁ ρ) {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) {w : E3} (hw : w ≠ 0)
@@ -195,7 +196,8 @@ theorem component_eq_sum (hF : IsGeodesicFamily g W C S δ T φ P) {N : ℕ} {Λ
     have hcb := hFimg _ hFy
     rw [← hyw] at hcb
     have hsg := sign_mul_inv_sqrt (B := g z) hu ht0
-    have hvel : chordVel φ z u t = t⁻¹ • (φ (z, w) 1).2 := by simp [ThinCapAttKernel3D.chordVel, ht0]; rfl
+    have hvel : chordVel φ z u t = t⁻¹ • (φ (z, w) 1).2 := by
+      simp [ThinCapAttKernel3D.chordVel, ht0]; rfl
     have hu' : t⁻¹ • w = u := by simp [w, smul_smul, inv_mul_cancel₀ ht0]
     rw [hA]
     split_ifs with htp
