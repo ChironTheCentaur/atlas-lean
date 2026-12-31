@@ -525,4 +525,42 @@ theorem inner_vec_eq_kernel (hF : IsGeodesicFamily g W C S δ T φ P)
 
 end VecInner
 
+section WeightBound
+
+open MathlibExt.Analysis.Scattering.ThinCapAttDefs3D
+
+set_option synthInstance.maxHeartbeats 400000 in
+/-- **A ball weight and its inverse are bounded** on `B̄(x₁, ρ) × {κ₁ ≤ |v| ≤ κ₂}`, `κ₁ > 0`: a
+compact set inside the open set where the weight is continuous and invertible. -/
+lemma IsBallWeight.bounded {N : ℕ} {Λ : MWeight N} {x₁ : E3} {ρ : ℝ} (hΛ : IsBallWeight Λ x₁ ρ)
+    {κ₁ κ₂ : ℝ} (hκ : 0 < κ₁) :
+    ∃ B, 0 ≤ B ∧ ∀ y ∈ closedBall x₁ ρ, ∀ v : E3, κ₁ ≤ ‖v‖ → ‖v‖ ≤ κ₂ →
+      ‖Λ y v‖ ≤ B ∧ ‖(Λ y v).inverse‖ ≤ B := by
+  obtain ⟨U, -, hUm, hcd, hunit⟩ := hΛ.exists_open
+  set K : Set (E3 × E3) := closedBall x₁ ρ ×ˢ {v | κ₁ ≤ ‖v‖ ∧ ‖v‖ ≤ κ₂}
+  have hKc : IsCompact K := by
+    refine (isCompact_closedBall x₁ ρ).prod ?_
+    refine (isCompact_closedBall (0 : E3) κ₂).of_isClosed_subset ?_ fun v hv => ?_
+    · exact (isClosed_le continuous_const continuous_norm).inter
+        (isClosed_le continuous_norm continuous_const)
+    · simpa using hv.2
+  have hKU : K ⊆ U := fun q hq => by
+    have hv : q.2 ≠ 0 := by
+      intro h; have := hq.2.1; rw [h, norm_zero] at this; linarith
+    simpa using hUm q.1 hq.1 q.2 hv
+  have hc : ContinuousOn (fun q : E3 × E3 => Λ q.1 q.2) K := hcd.continuousOn.mono hKU
+  have hci : ContinuousOn (fun q : E3 × E3 => (Λ q.1 q.2).inverse) K := by
+    intro q hq
+    have hu := hunit q (hKU hq)
+    have h := NormedRing.inverse_continuousAt hu.unit
+    rw [hu.unit_spec, ContinuousLinearMap.ringInverse_eq_inverse] at h
+    exact ContinuousAt.comp_continuousWithinAt (f := fun q : E3 × E3 => Λ q.1 q.2) h (hc q hq)
+  obtain ⟨B₁, hB₁⟩ := hKc.exists_bound_of_continuousOn hc
+  obtain ⟨B₂, hB₂⟩ := hKc.exists_bound_of_continuousOn hci
+  refine ⟨max (max B₁ B₂) 0, le_max_right _ _, fun y hy v h1 h2 => ⟨?_, ?_⟩⟩
+  · exact (hB₁ (y, v) ⟨hy, h1, h2⟩).trans ((le_max_left _ _).trans (le_max_left _ _))
+  · exact (hB₂ (y, v) ⟨hy, h1, h2⟩).trans ((le_max_right _ _).trans (le_max_left _ _))
+
+end WeightBound
+
 end MathlibExt.Analysis.Scattering.ThinCapAttKernel3D
