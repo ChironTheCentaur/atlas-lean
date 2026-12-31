@@ -299,4 +299,97 @@ theorem norm_colSym_le {F κ_min κ_max S : ℝ} (hF : 0 < F) (hκmin : 0 < κ_m
         gcongr
     _ = 2 * K * Cθ * ε * B * ρs / R := by ring
 
+/-! ## Step 4: the tangential frame (review checks K1, K2) -/
+
+/-- The symmetric product `v ⊙ w = (v ⊗ w + w ⊗ v) / 2` of tangential vectors, in `tanVec` slots. -/
+def symTan (v₁ v₂ w₁ w₂ : ℝ) : Fin 6 → ℂ :=
+  tanVec ((v₁ * w₁ : ℝ) : ℂ) ((v₂ * w₂ : ℝ) : ℂ) (((v₁ * w₂ + v₂ * w₁) / 2 : ℝ) : ℂ)
+
+/-- `ωᵀ (v ⊙ w) ω = (ω · v)(ω · w)`, for every tangential `v, w`. -/
+theorem sum_rayVec_symTan (F a₁ a₂ b ξ e₁ e₂ θ v₁ v₂ w₁ w₂ : ℝ) :
+    ∑ j, rayVec F a₁ a₂ b ξ e₁ e₂ θ j * symTan v₁ v₂ w₁ w₂ j =
+      (((v₁ * Real.cos θ + v₂ * Real.sin θ) * (w₁ * Real.cos θ + w₂ * Real.sin θ) : ℝ) : ℂ) := by
+  unfold symTan
+  rw [sum_rayVec_tanVec]
+  unfold tanEval
+  push_cast; ring
+
+/-- `e_η = η / |η|`. -/
+def etaDir (e₁ e₂ : ℝ) : ℝ × ℝ :=
+  (e₁ / Real.sqrt (e₁ ^ 2 + e₂ ^ 2), e₂ / Real.sqrt (e₁ ^ 2 + e₂ ^ 2))
+
+/-- `e_⊥ = η^⊥ / |η|`, `η^⊥ = (-η₂, η₁)` (the sign of `e_⊥` only flips `u₁`). -/
+def perpDir (e₁ e₂ : ℝ) : ℝ × ℝ :=
+  (-e₂ / Real.sqrt (e₁ ^ 2 + e₂ ^ 2), e₁ / Real.sqrt (e₁ ^ 2 + e₂ ^ 2))
+
+/-- The two factors of the frame tensor `E_k`: the first is `e_η` iff `k = 2`, the second iff
+`k ≥ 1`, so `E_k` carries exactly `k` factors `e_η` (`frameFactors_eta_count`). -/
+def frameFirst (e₁ e₂ : ℝ) (k : ℕ) : ℝ × ℝ := if k = 2 then etaDir e₁ e₂ else perpDir e₁ e₂
+
+/-- See `frameFirst`. -/
+def frameSecond (e₁ e₂ : ℝ) (k : ℕ) : ℝ × ℝ := if 1 ≤ k then etaDir e₁ e₂ else perpDir e₁ e₂
+
+/-- The normalisation `c_k`: `1, √2, 1` (`u₁ = (e_⊥ ⊗ e_η + e_η ⊗ e_⊥)/√2 = √2 (e_⊥ ⊙ e_η)`). -/
+def frameCoef (k : ℕ) : ℝ := if k = 1 then Real.sqrt 2 else 1
+
+/-- **The W6a frame tensor** `E_k = c_k (first_k ⊙ second_k)`:
+`E₀ = e_⊥ ⊗ e_⊥`, `E₁ = (e_⊥ ⊗ e_η + e_η ⊗ e_⊥)/√2`, `E₂ = e_η ⊗ e_η`. -/
+def frameVec (e₁ e₂ : ℝ) (k : ℕ) : Fin 6 → ℂ := fun j =>
+  ((frameCoef k : ℝ) : ℂ) * symTan (frameFirst e₁ e₂ k).1 (frameFirst e₁ e₂ k).2
+    (frameSecond e₁ e₂ k).1 (frameSecond e₁ e₂ k).2 j
+
+/-- K2: for `k ≤ 2` the frame tensor `E_k` has exactly `k` factors `e_η` and `2 - k` factors
+`e_⊥` (a count, not a match by position). -/
+theorem frameFactors_eta_count (e₁ e₂ : ℝ) {k : ℕ} (hk : k ≤ 2) :
+    (if frameFirst e₁ e₂ k = etaDir e₁ e₂ ∧ k = 2 then 1 else 0) +
+      (if frameSecond e₁ e₂ k = etaDir e₁ e₂ ∧ 1 ≤ k then 1 else 0) = k := by
+  interval_cases k <;> simp [frameFirst, frameSecond]
+
+/-- K1: **the frame contraction is exact**: `Σ_j rayVec_j (E_k)_j = c_k (ω · e_η)^k (ω · e_⊥)^{2-k}`. -/
+theorem sum_rayVec_frameVec (F a₁ a₂ b ξ e₁ e₂ θ : ℝ) {k : ℕ} (hk : k ≤ 2) :
+    ∑ j, rayVec F a₁ a₂ b ξ e₁ e₂ θ j * frameVec e₁ e₂ k j =
+      ((frameCoef k *
+        ((etaDir e₁ e₂).1 * Real.cos θ + (etaDir e₁ e₂).2 * Real.sin θ) ^ k *
+        ((perpDir e₁ e₂).1 * Real.cos θ + (perpDir e₁ e₂).2 * Real.sin θ) ^ (2 - k) : ℝ) : ℂ) := by
+  have hsum : ∑ j, rayVec F a₁ a₂ b ξ e₁ e₂ θ j * frameVec e₁ e₂ k j =
+      ((frameCoef k : ℝ) : ℂ) * ∑ j, rayVec F a₁ a₂ b ξ e₁ e₂ θ j *
+        symTan (frameFirst e₁ e₂ k).1 (frameFirst e₁ e₂ k).2
+          (frameSecond e₁ e₂ k).1 (frameSecond e₁ e₂ k).2 j := by
+    rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun j _ => ?_; unfold frameVec; ring
+  rw [hsum, sum_rayVec_symTan]
+  interval_cases k <;> simp [frameFirst, frameSecond, frameCoef] <;> ring
+
+/-- `ω · e_η = q / |η|`. -/
+theorem eta_dot (e₁ e₂ θ : ℝ) :
+    (etaDir e₁ e₂).1 * Real.cos θ + (etaDir e₁ e₂).2 * Real.sin θ =
+      (e₁ * Real.cos θ + e₂ * Real.sin θ) / Real.sqrt (e₁ ^ 2 + e₂ ^ 2) := by
+  unfold etaDir; ring
+
+/-- The frame column bound used by `norm_colSym_le`: `|ωᵀ E_k ω| ≤ √2 (|q| / |η|)^k`. -/
+theorem norm_sum_rayVec_frameVec_le (F a₁ a₂ b ξ e₁ e₂ θ : ℝ) (hN2 : 0 < e₁ ^ 2 + e₂ ^ 2)
+    {k : ℕ} (hk : k ≤ 2) :
+    ‖∑ j, rayVec F a₁ a₂ b ξ e₁ e₂ θ j * frameVec e₁ e₂ k j‖ ≤
+      Real.sqrt 2 * (|e₁ * Real.cos θ + e₂ * Real.sin θ| / Real.sqrt (e₁ ^ 2 + e₂ ^ 2)) ^ k := by
+  set N := Real.sqrt (e₁ ^ 2 + e₂ ^ 2)
+  have hN : 0 < N := Real.sqrt_pos.2 hN2
+  rw [sum_rayVec_frameVec F a₁ a₂ b ξ e₁ e₂ θ hk, Complex.norm_real, Real.norm_eq_abs,
+    eta_dot, abs_mul, abs_mul, abs_pow, abs_pow, abs_div, abs_of_pos hN]
+  have hp : |(perpDir e₁ e₂).1 * Real.cos θ + (perpDir e₁ e₂).2 * Real.sin θ| ≤ 1 := by
+    have : (perpDir e₁ e₂).1 * Real.cos θ + (perpDir e₁ e₂).2 * Real.sin θ =
+        (e₁ * Real.sin θ - e₂ * Real.cos θ) / N := by unfold perpDir; ring
+    rw [this, abs_div, abs_of_pos hN, div_le_one hN]
+    exact abs_perp_dot_le_norm e₁ e₂ θ
+  have hc : |frameCoef k| ≤ Real.sqrt 2 := by
+    unfold frameCoef
+    split_ifs
+    · rw [abs_of_nonneg (Real.sqrt_nonneg _)]
+    · rw [abs_one, show (1 : ℝ) = Real.sqrt 1 by simp]
+      exact Real.sqrt_le_sqrt (by norm_num)
+  calc |frameCoef k| * (|e₁ * Real.cos θ + e₂ * Real.sin θ| / N) ^ k *
+        |(perpDir e₁ e₂).1 * Real.cos θ + (perpDir e₁ e₂).2 * Real.sin θ| ^ (2 - k)
+      ≤ Real.sqrt 2 * (|e₁ * Real.cos θ + e₂ * Real.sin θ| / N) ^ k * 1 := by
+        gcongr
+        exact pow_le_one₀ (abs_nonneg _) hp
+    _ = _ := by ring
+
 end MathlibExt.Analysis.Scattering.WeightedFrozenColumns3D
