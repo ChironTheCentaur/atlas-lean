@@ -579,14 +579,7 @@ theorem step1_sol_killed {K : ChartClass} {Nt : NormalOps K} (hCoV : NormalKerne
     Nt c F fam u = 0 ∧ Nt c F fam (c.ch.solProj F K.r u) = 0 := by
   obtain ⟨hη₁, h⟩ := hCoV.choose_spec
   have hN : Nt c F fam u = 0 := h c hc F fam hfam u _ hu (BF_conj_eq_zero fam hI)
-  have hp : Nt c F fam (u - c.ch.solProj F K.r u) = 0 := by
-    have hg := hfam.1
-    have hesc := hfam.2.1
-    refine clmKillsPotSpace (Nt c F fam) (fun v hv f' hf' => ?_) (sub_solProj_mem c.ch F K.r u)
-    exact h c hc F fam hfam f' _ hf' fun z lam θ =>
-      fam.BF_dsF_eq_zero hg F hv (hesc _ hv.2.1 hv.2.2 z lam θ)
-  rw [map_sub, hN, zero_sub, neg_eq_zero] at hp
-  exact ⟨hN, hp⟩
+  exact ⟨hN, step1_sol_killed_N hCoV c hc F fam hfam u hN⟩
 
 /-! ## Step 3: `(★sol′)` on the cut-off field, in real numbers -/
 
