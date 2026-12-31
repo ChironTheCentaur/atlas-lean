@@ -131,11 +131,9 @@ structure ChartClass extends TensorChartClass3D.ChartClass where
   χ_ne_zero : ∃ ε > 0, ∀ lam ∈ Ioo (-ε) ε, χ lam ≠ 0
 
 /-- **A chart of the class at height `η`**: a member cap (with the collar `Ucol` of its closed
-chart region and its foliation `xt`, as the shared class's `Mem` takes them), `0 < η` with
-`0 < s₀`, and the polar cap chart with `η₂′ = l₂ η`. `polarCapChart` needs `G` to be a
-`SmoothMetric`, i.e. `C³` and coercive on all of `E3`, while the class bounds `G` only on `Ucol`:
-`smooth` carries that global fact (JOIN_AUDIT E4: a metric-extension lemma, or the chart family,
-supplies it). -/
+chart region and its foliation `xt`, as the shared class's `Mem` takes them; `Mem.metric` is the
+`SmoothMetric` that `polarCapChart` needs), `0 < η` with `0 < s₀`, and the polar cap chart with
+`η₂′ = l₂ η`. -/
 structure ChartAt (K : ChartClass) where
   O : E3 ≃ₗᵢ[ℝ] E3
   rr : ℝ
@@ -145,7 +143,6 @@ structure ChartAt (K : ChartClass) where
   xt : E3 → ℝ
   η : ℝ
   mem : K.Mem O rr d G Ucol xt
-  smooth : ThinCapDefs3D.SmoothMetric G
   η_pos : 0 < η
   s₀_pos : 0 < s₀ rr d η
 
@@ -154,7 +151,7 @@ namespace ChartAt
 variable {K : ChartClass} (c : ChartAt K)
 
 /-- The polar cap chart of `c`, with `η₂′ = l₂ η`. -/
-def ch : ScatChart := polarCapChart c.O c.rr c.d c.η (K.l₂ * c.η) c.G c.s₀_pos c.smooth
+def ch : ScatChart := polarCapChart c.O c.rr c.d c.η (K.l₂ * c.η) c.G c.s₀_pos c.mem.metric
 
 /-- The cap `M` (the `rr`-ball, pulled back by `Ψ`). -/
 def M : Set E3 := {w | ‖Ψ c.O c.rr c.d c.η w‖ ≤ c.rr}
