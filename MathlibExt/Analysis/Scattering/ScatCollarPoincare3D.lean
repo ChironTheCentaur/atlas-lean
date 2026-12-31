@@ -175,4 +175,129 @@ theorem collar_assembly {ι : Type*} [Fintype ι] {A S₂ : Set X} (hA : Measura
           rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]; ring
   exact absorb hfin hsmall hmain
 
+/-! ## 2b: the derivative of a frame component along a frame line -/
+
+section Chart
+
+open MathlibExt.Analysis.Scattering.ScatTensorDefs3D
+
+variable (ch : ScatChart)
+
+/-- The frame vector field with frame components `d`. -/
+noncomputable def frameVec (d : Fin 3 → ℝ) (z : E3) : E3 := ∑ i, d i • ch.frame z i
+
+/-- The frame component `⟨v, d⟩ = Σ_j d_j v_j` of a one-form. -/
+def comp (v : E3 → Vec3C) (d : Fin 3 → ℝ) (z : E3) : ℂ := ∑ j, (d j : ℂ) * v z j
+
+/-- The contraction `u(d, d)` of a symmetric tensor. -/
+noncomputable def contr (u : Sym6) (d : Fin 3 → ℝ) : ℂ :=
+  ∑ i, ∑ j, ((d i * d j : ℝ) : ℂ) * unsym u i j
+
+/-- `γ_x = -V_d(1/x) = V_d x / x²`, the `x`-component of the direction in scattering units. -/
+noncomputable def gammaX (d : Fin 3 → ℝ) (z : E3) : ℝ :=
+  fderiv ℝ ch.x z (frameVec ch d z) / ch.x z ^ 2
+
+/-- The connection term `Σ_{ijk} d_i d_j Γs_{kij} v_k`. -/
+noncomputable def accTerm (v : E3 → Vec3C) (d : Fin 3 → ℝ) (z : E3) : ℂ :=
+  ∑ i, ∑ j, ∑ k, ((d i * d j * ch.Γs z k i j : ℝ) : ℂ) * v z k
+
+theorem unsym_toSym6 (T : Fin 3 → Fin 3 → ℂ) (hT : ∀ i j, T i j = T j i) (i j : Fin 3) :
+    unsym (toSym6 T) i j = T i j := by
+  have h2' : ((√2 : ℝ) : ℂ) ≠ 0 := by
+    exact_mod_cast (Real.sqrt_pos.2 (by norm_num : (0 : ℝ) < 2)).ne'
+  fin_cases i <;> fin_cases j <;>
+    simp [unsym, toSym6, symIdx, symCoef, hT 1 0, hT 2 0, hT 2 1, h2']
+
+theorem unsym_smul (c : ℂ) (u : Sym6) (i j : Fin 3) : unsym (c • u) i j = c * unsym u i j := by
+  fin_cases i <;> fin_cases j <;> simp [unsym, mul_div_assoc]
+
+variable {ch} in
+theorem hasFDerivAt_x {z : E3} (hz : z ∈ ch.region) : HasFDerivAt ch.x (fderiv ℝ ch.x z) z :=
+  ((ch.contDiffOn_x.differentiableOn (by norm_num)).differentiableAt
+    (ch.isOpen_region.mem_nhds hz)).hasFDerivAt
+
+/-- The frame derivative of the conjugated field `e^{F/x} v`. -/
+theorem frameD_expMul (F : ℝ) {v : E3 → Vec3C} {z : E3} (hz : z ∈ ch.region)
+    (hv : DifferentiableAt ℝ v z) (i j : Fin 3) :
+    ch.frameD (fun z => (rexp (F / ch.x z) : ℂ) • v z) z i j =
+      (rexp (F / ch.x z) : ℂ) * (ch.frameD v z i j +
+        ((F * -(fderiv ℝ ch.x z (ch.frame z i)) / ch.x z ^ 2 : ℝ) : ℂ) * v z j) := by
+  have hx := hasFDerivAt_x hz
+  have hx0 : ch.x z ≠ 0 := (ch.x_pos z hz).ne'
+  have hvj : HasFDerivAt (fun z => v z j)
+      (((EuclideanSpace.proj j : Vec3C →L[ℂ] ℂ).restrictScalars ℝ).comp (fderiv ℝ v z)) z :=
+    ((EuclideanSpace.proj j : Vec3C →L[ℂ] ℂ).restrictScalars ℝ).hasFDerivAt.comp z hv.hasFDerivAt
+  have hprod := (Complex.ofRealCLM.hasFDerivAt.comp z
+    ((((hasFDerivAt_inv hx0).comp z hx).const_mul F).exp)).mul hvj
+  have hfun : (fun y => ((rexp (F / ch.x y) : ℂ) • v y : Vec3C) j) =
+      fun y => (Complex.ofRealCLM (rexp (F * (ch.x y)⁻¹))) * v y j := by
+    funext y; simp [div_eq_mul_inv]
+  have hp' : HasFDerivAt (fun y => Complex.ofRealCLM (rexp (F * (ch.x y)⁻¹)) * v y j) _ z := hprod
+  simp only [ScatChart.frameD]
+  rw [hfun, hp'.fderiv, hvj.fderiv]
+  simp
+  field_simp
+
+theorem frameD_eq_fderiv {v : E3 → Vec3C} {z : E3} (hv : DifferentiableAt ℝ v z) (i j : Fin 3) :
+    ch.frameD v z i j = fderiv ℝ v z (ch.frame z i) j := by
+  have hvj : HasFDerivAt (fun z => v z j)
+      (((EuclideanSpace.proj j : Vec3C →L[ℂ] ℂ).restrictScalars ℝ).comp (fderiv ℝ v z)) z :=
+    ((EuclideanSpace.proj j : Vec3C →L[ℂ] ℂ).restrictScalars ℝ).hasFDerivAt.comp z hv.hasFDerivAt
+  simp only [ScatChart.frameD, hvj.fderiv]
+  rfl
+
+/-- **The contracted conjugated symmetric gradient.**
+`(dsF v)(d, d) = Σ d_i d_j V_i v_j − F γ_x ⟨v, d⟩ − Σ d_i d_j Γs_{kij} v_k`. -/
+theorem contr_dsF (F : ℝ) {v : E3 → Vec3C} {z : E3} (hz : z ∈ ch.region)
+    (hv : DifferentiableAt ℝ v z) (d : Fin 3 → ℝ) :
+    contr (ch.dsF F v z) d = (∑ i, ∑ j, ((d i * d j : ℝ) : ℂ) * ch.frameD v z i j) -
+      ((F * gammaX ch d z : ℝ) : ℂ) * comp v d z - accTerm ch v d z := by
+  have hsym : ∀ i j, ch.dsym (fun z => (rexp (F / ch.x z) : ℂ) • v z) z i j =
+      ch.dsym (fun z => (rexp (F / ch.x z) : ℂ) • v z) z j i := fun i j => by
+    simp only [ScatChart.dsym, ScatChart.Γs]
+    congr 1
+    · ring
+    · exact Finset.sum_congr rfl fun k _ => by rw [add_comm (ch.Γ z k i j)]
+  have hx0 : ch.x z ≠ 0 := (ch.x_pos z hz).ne'
+  have hexp : (rexp (-F / ch.x z) : ℂ) = (rexp (F / ch.x z) : ℂ)⁻¹ := by
+    rw [neg_div, Real.exp_neg]; push_cast; rfl
+  have he0 : (rexp (F / ch.x z) : ℂ) ≠ 0 := by exact_mod_cast (Real.exp_pos _).ne'
+  have hfx : fderiv ℝ ch.x z (frameVec ch d z) = ∑ i, d i * fderiv ℝ ch.x z (ch.frame z i) := by
+    simp [frameVec, map_sum, map_smul]
+  simp only [contr, ScatChart.dsF, unsym_smul, unsym_toSym6 _ hsym, ScatChart.dsym,
+    frameD_expMul ch F hz hv, gammaX, hfx, comp, accTerm, ScatChart.Γs, hexp, Fin.sum_univ_three]
+  generalize (rexp (F / ch.x z) : ℂ) = E at *
+  have hx0' : (ch.x z : ℂ) ≠ 0 := by exact_mod_cast hx0
+  simp only [PiLp.smul_apply, smul_eq_mul]
+  push_cast
+  field_simp
+  ring
+
+/-- **The frame component along a frame line (review point B1).** If `c' = X_d(c)`, then
+`d/ds ⟨v, d⟩(c s) = (dsF v)(d, d) + F γ_x ⟨v, d⟩ + Σ d_i d_j Γs_{kij} v_k`: the conjugation weight
+is `b = F γ_x` and the connection term goes into the source. -/
+theorem hasDerivAt_comp_along (F : ℝ) {v : E3 → Vec3C} {d : Fin 3 → ℝ} {c : ℝ → E3} {s : ℝ}
+    (hc : HasDerivAt c (frameVec ch d (c s)) s) (hz : c s ∈ ch.region)
+    (hv : DifferentiableAt ℝ v (c s)) :
+    HasDerivAt (fun t => comp v d (c t))
+      (contr (ch.dsF F v (c s)) d + ((F * gammaX ch d (c s) : ℝ) : ℂ) * comp v d (c s) +
+        accTerm ch v d (c s)) s := by
+  set Lc : Vec3C →L[ℝ] ℂ :=
+    ∑ j, (d j : ℂ) • ((EuclideanSpace.proj j : Vec3C →L[ℂ] ℂ).restrictScalars ℝ)
+  have hL : ∀ w : Vec3C, Lc w = ∑ j, (d j : ℂ) * w j := fun w => by
+    simp [Lc]
+  have hcomp : (fun t => comp v d (c t)) = fun t => Lc (v (c t)) := by
+    funext t; rw [hL]; rfl
+  have hder := (Lc.hasFDerivAt.comp (c s) hv.hasFDerivAt).comp_hasDerivAt s hc
+  rw [hcomp, contr_dsF ch F hz hv d]
+  convert hder using 1
+  · rfl
+  rw [ContinuousLinearMap.comp_apply, hL]
+  simp only [frameVec, frameD_eq_fderiv ch hv, Fin.sum_univ_three, map_add, map_smul,
+    PiLp.add_apply, PiLp.smul_apply, Complex.real_smul]
+  push_cast
+  ring
+
+end Chart
+
 end MathlibExt.Analysis.Scattering.ScatCollarPoincare3D
