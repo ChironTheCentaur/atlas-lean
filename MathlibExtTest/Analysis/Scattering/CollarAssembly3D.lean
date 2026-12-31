@@ -238,3 +238,31 @@ info: 'MathlibExt.Analysis.Scattering.CollarAssembly3D.witness_hsmall'
 #guard_msgs (whitespace := lax) in
 #print axioms witness_hsmall
 
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CollarAssembly3D.kornOn_of_partition'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms kornOn_of_partition
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CollarAssembly3D.kornOn_polar_partition'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms kornOn_polar_partition
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CollarAssembly3D.kornOn_witness_partition'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms kornOn_witness_partition
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CollarAssembly3D.polar_collar_killed_zero_of_graph_limit'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms polar_collar_killed_zero_of_graph_limit

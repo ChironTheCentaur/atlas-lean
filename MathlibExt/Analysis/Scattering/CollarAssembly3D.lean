@@ -10,6 +10,7 @@ public import MathlibExt.Analysis.Scattering.CollarKornClosure3D
 public import MathlibExt.Analysis.Scattering.PotentialsDensity3D
 public import MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D
 public import MathlibExt.Analysis.Scattering.PotentialsCutoff3D
+public import MathlibExt.Analysis.Scattering.ScatKornPolarFeed3D
 
 /-!
 # The collar assembly for limits of test fields (tensor rigidity, rung 5c)
@@ -41,6 +42,10 @@ estimate makes `v₀` vanish on the collar, and unique continuation makes it van
   `S₂ \ A`, and `p = 0` on an open `O ⊇ S₂ ∪ U`, then `v₂ = 0` a.e. on the collar and on `U`. A
   smooth cutoff `χ = 1` on `O` with support in a compact Korn set `S` carries the approximants
   into `S` (product rule `PotentialsCutoff3D.dsF_smul`).
+* `kornOn_of_partition`, `kornOn_polar_partition`, `kornOn_witness_partition`: `KornOn` from #1679's
+  partition Korn inequality (`scat_korn_glob_loc`, `polar_korn_partition`) on any `S` in the
+  region with `x ≤ ξ`, `136 R ξ ≤ 1`, not only on one box. `polar_collar_killed_zero_of_graph_limit`
+  is step 4 on the polar cap chart with Korn supplied this way.
 * `eventually_hsmall`, `witness_hsmall`: the smallness condition of `collar_poincare` holds for
   all large `F` (finite `Clin`, `J`), and for some `F > 0` on the witness collar.
 * `exists_test_seq`: a `C¹` field with compact support in an open `O ⊆ region` is such a limit,
@@ -1003,5 +1008,100 @@ theorem witness_hsmall (ν : ℝ) : ∃ F : ℝ, 0 < F ∧
       PolarCapCollarGeom3D.polarCollarGeom])).exists
 
 end Small
+
+/-! ### `KornOn` from the partition Korn inequality (#1679) -/
+
+section Partition
+
+open Classical in
+/-- **`KornOn` from a partition of unity (`scat_korn_glob_loc`, #1679).** If the hypotheses of
+`ScatKornGlobal3D.scat_korn_glob_loc` hold on all of `S` (the cutoffs `φⱼ` square-sum to `1` on
+`S`, frame, weight and coefficient bounds on `S`), then Korn holds on `S` with that theorem's
+constants. -/
+theorem kornOn_of_partition {ι : Type*} (s : Finset ι) (φ : ι → E3 → ℝ) (a : ι → Fin 3 → E3)
+    (θ : ι → Fin 3 → (E3 →L[ℝ] ℝ)) (ρlo : ι → ℝ) {κ Φ G Λ Bφ F r : ℝ} {N : ℕ} {S : Set E3}
+    (hSr : S ⊆ ch.region) (hφ : ∀ j ∈ s, ContDiff ℝ 2 (φ j))
+    (hsq : ∀ z ∈ S, ∑ j ∈ s, φ j z ^ 2 = 1)
+    (hB : ∀ j ∈ s, ∀ z i, |fderiv ℝ (φ j) z (ch.frame z i)| ≤ Bφ)
+    (hN : ∀ z, (s.filter fun j => z ∈ tsupport (φ j)).card ≤ N)
+    (hspan : ∀ j ∈ s, ∀ b, b = ∑ i, θ j i b • a j i)
+    (hfr : ∀ j ∈ s, ∀ z ∈ tsupport (φ j) ∩ S, ∀ i l, |θ j l (ch.frame z i - a j i)| ≤ κ)
+    (hη : 9 * κ ^ 2 ≤ 1 / 8)
+    (hΦ : ∀ z ∈ S, ∀ i, |fderiv ℝ (fun y => F / ch.x y) z (ch.frame z i)| ≤ Φ)
+    (hG : ∀ z ∈ S, ∀ k i j, |ch.Γs z k i j| ≤ G)
+    (hΛ : 0 ≤ Λ) (hρlo : ∀ j ∈ s, 0 < ρlo j)
+    (hρ : ∀ j ∈ s, ∀ z ∈ tsupport (φ j) ∩ S, ρlo j ≤ ch.weight r z ∧ ch.weight r z ≤ Λ * ρlo j) :
+    KornOn ch F r S (4 * (36 * Λ))
+      (2 * (36 * Λ) * (9 * (Φ + 3 * G) ^ 2 + 6 * N * Bφ ^ 2) + 6 * N * Bφ ^ 2) :=
+  fun _ hw hwc hwS => ScatKornGlobal3D.scat_korn_glob_loc ch s φ a θ ρlo hw hwc (hwS.trans hSr)
+    hφ (fun z hz => hsq z (hwS hz)) hB hN hspan
+    (fun j hj z hz => hfr j hj z ⟨hz.1, hwS hz.2⟩) hη (fun z hz => hΦ z (hwS hz))
+    (fun z hz => hG z (hwS hz)) hΛ hρlo fun j hj z hz => hρ j hj z ⟨hz.1, hwS hz.2⟩
+
+open MathlibExt.Analysis.Scattering.PolarCapScatChart3D (xc s₀ polarCapChart Form3D witnessChart)
+open MathlibExt.Analysis.Scattering.ScatKornPolarFeed3D (polarΛ)
+
+/-- **`KornOn` on the polar collar from the partition (`polar_korn_partition`, #1679).** Fix
+`R ≥ 1`. There are `Gb`, `Bc > 0` such that Korn holds, with explicit constants, on every
+`S ⊆ region` of the polar cap chart on which `x ≤ ξ`, `136 R ξ ≤ 1`: no single box is needed. -/
+theorem kornOn_polar_partition {O : E3 ≃ₗᵢ[ℝ] E3} {rr d η η₂ : ℝ} {Gm : Form3D}
+    {hs : 0 < s₀ rr d η} {hGm : ThinCapDefs3D.SmoothMetric Gm} (hd : 0 < d) (hr : 0 < rr)
+    (hη₂ : 0 ≤ η₂) (hc : (rr + η₂) ^ 2 < s₀ rr d η ^ 2 + d ^ 2 * rr ^ 2) (F q R : ℝ)
+    (hR : 1 ≤ R) :
+    ∃ Gb Bc : ℝ, 0 < Bc ∧ ∀ ξ : ℝ, 136 * R * ξ ≤ 1 → ∀ S : Set E3,
+      S ⊆ (polarCapChart O rr d η η₂ Gm hs hGm).region → (∀ z ∈ S, xc rr d η z ≤ ξ) →
+      KornOn (polarCapChart O rr d η η₂ Gm hs hGm) F q S (4 * (36 * polarΛ q))
+        (2 * (36 * polarΛ q) * (9 * (|F| + 3 * Gb) ^ 2 + 6 * 63 * (Bc / R) ^ 2) +
+          6 * 63 * (Bc / R) ^ 2) := by
+  obtain ⟨Gb, Bc, hBc, h⟩ :=
+    ScatKornPolarFeed3D.polar_korn_partition (O := O) (Gm := Gm) (hGm := hGm) hs hd hr hη₂ hc
+      F q R hR
+  exact ⟨Gb, Bc, hBc, fun ξ hξ S hSr hSx w hw hwc hwS =>
+    h ξ hξ w hw hwc (hwS.trans hSr) fun z hz => hSx z (hwS hz)⟩
+
+/-- **`KornOn` on the witness chart from the partition** (`witness_korn_partition`, `R = 1`):
+on every `S ⊆ region` with `x ≤ ξ ≤ 1/136`. -/
+theorem kornOn_witness_partition (F q : ℝ) : ∃ A B : ℝ, ∀ ξ : ℝ, 136 * ξ ≤ 1 → ∀ S : Set E3,
+    S ⊆ witnessChart.region → (∀ z ∈ S, xc 1 1 (1 / 10) z ≤ ξ) → KornOn witnessChart F q S A B := by
+  obtain ⟨Gb, Bc, -, h⟩ := ScatKornPolarFeed3D.witness_korn_partition F q
+  exact ⟨_, _, fun ξ hξ S hSr hSx w hw hwc hwS =>
+    h ξ (by linarith) w hw hwc (hwS.trans hSr) fun z hz => hSx z (hwS hz)⟩
+
+/-- **Step 4 on the polar cap chart, Korn from the partition.** `collar_killed_zero_of_graph_limit`
+on the polar cap chart of #1686 with `KornOn` supplied by `kornOn_polar_partition`: instead of a
+Korn hypothesis, the compact `S` only needs `x ≤ ξ` on it, `136 R ξ ≤ 1` (any `R ≥ 1`). -/
+theorem polar_collar_killed_zero_of_graph_limit {O' : E3 ≃ₗᵢ[ℝ] E3} {rr d η η₂ : ℝ}
+    {Gm : Form3D} {hs : 0 < s₀ rr d η} {hGm : ThinCapDefs3D.SmoothMetric Gm} (hd : 0 < d)
+    (hr : 0 < rr) (hη₂ : 0 ≤ η₂) (hc : (rr + η₂) ^ 2 < s₀ rr d η ^ 2 + d ^ 2 * rr ^ 2) {R : ℝ}
+    (hR : 1 ≤ R) {q : ℝ} (G : CollarGeom (polarCapChart O' rr d η η₂ Gm hs hGm) q) {F : ℝ}
+    (hF : 0 < F)
+    (hsmall : G.Clin * Fintype.card G.ι *
+      ((G.J * ENNReal.ofReal (2 * Real.exp (-(2 * (F * G.cone) * G.L)))) * 9 +
+        2 * (G.J * ENNReal.ofReal (2 / (F * G.cone) ^ 2)) * ENNReal.ofReal (27 * G.ΓB) ^ 2) ≤ 2⁻¹)
+    {S O U W : Set E3} (hSc : IsCompact S)
+    (hSr : S ⊆ (polarCapChart O' rr d η η₂ Gm hs hGm).region) {ξ : ℝ} (hξ : 136 * R * ξ ≤ 1)
+    (hSx : ∀ z ∈ S, xc rr d η z ≤ ξ) {χ : E3 → ℝ} (hχ : ContDiff ℝ ∞ χ)
+    (hχc : HasCompactSupport χ) (hχS : tsupport χ ⊆ S) (hO : IsOpen O) (hχO : ∀ z ∈ O, χ z = 1)
+    (hS₂O : G.S₂ ⊆ O) (hU : IsOpen U) (hUO : U ⊆ O) (hUc : IsPreconnected U)
+    {θ : E3 → Fin 3 → (E3 →L[ℝ] ℝ)} (hθ : IsCoframe (polarCapChart O' rr d η η₂ Gm hs hGm) θ U)
+    (hθc : ∀ i, ContDiffOn ℝ 2 (fun z => θ z i) U)
+    (hWo : IsOpen W) (hWA : W ⊆ G.A) (hWU : W ⊆ U) (hWne : W.Nonempty)
+    {w : ℕ → E3 → Vec3C} (hw : ∀ n, (polarCapChart O' rr d η η₂ Gm hs hGm).IsTestField (w n))
+    (hw0 : ∀ n, ∀ p ∈ G.S₂ \ G.A, w n p = 0)
+    {v₂ : E3 → Vec3C} (hv₂m : AEStronglyMeasurable v₂ volume)
+    {p : E3 → Sym6} (hpm : AEStronglyMeasurable p volume)
+    (hp0 : ∀ᵐ z ∂((polarCapChart O' rr d η η₂ Gm hs hGm).measureF q).restrict O, p z = 0)
+    (htv : Tendsto (fun n => eLpNorm (w n - v₂) 2
+      ((polarCapChart O' rr d η η₂ Gm hs hGm).measureF q)) atTop (𝓝 0))
+    (htp : Tendsto (fun n => eLpNorm ((polarCapChart O' rr d η η₂ Gm hs hGm).dsF F (w n) - p) 2
+      ((polarCapChart O' rr d η η₂ Gm hs hGm).measureF q)) atTop (𝓝 0)) :
+    (∫⁻ z in G.A, ‖v₂ z‖ₑ ^ 2 ∂(polarCapChart O' rr d η η₂ Gm hs hGm).measureF q) = 0 ∧
+      ∀ᵐ z ∂volume.restrict U, v₂ z = 0 := by
+  obtain ⟨Gb, Bc, -, hK⟩ := kornOn_polar_partition (O := O') (Gm := Gm) (hs := hs) (hGm := hGm)
+    hd hr hη₂ hc F q R hR
+  exact collar_killed_zero_of_graph_limit G hF hsmall hSc hSr (hK ξ hξ S hSr hSx) hχ hχc hχS hO
+    hχO hS₂O hU hUO hUc hθ hθc hWo hWA hWU hWne hw hw0 hv₂m hpm hp0 htv htp
+
+end Partition
 
 end MathlibExt.Analysis.Scattering.CollarAssembly3D
