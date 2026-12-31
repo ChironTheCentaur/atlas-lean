@@ -243,7 +243,7 @@ def V2Statement : Prop :=
     ContinuousOn (fun q : (E3 × E3) × ℝ => DΦ₂ q.1 q.2) (univ ×ˢ Ici 0) →
     (∀ q τ, 0 ≤ τ → IsUnit (DΦ₂ q τ)) →
     ContinuousOn (fun q : E3 × E3 => exitT q.1 q.2) (smallLaunches G (e.symm '' ball (e p) ρJ) σ) →
-    ∃ (J : E3 × E3 → ℝ) (ρ₁ CJ : ℝ), 0 < ρ₁ ∧ ρ₁ ≤ ρJ ∧ 0 ≤ CJ ∧ AmpBounds (e p) ρ₁ CJ 1 J ∧
+    ∃ (J : E3 × E3 → ℝ) (ρ₁ CJ : ℝ), 0 < ρ₁ ∧ ρ₁ < ρJ ∧ 0 ≤ CJ ∧ AmpBounds (e p) ρ₁ CJ 1 J ∧
       ∀ (χ : ℝ → ℝ) (S η : ℝ), SlopeCut χ S → 0 < η → η < ρ / 2 →
         lensCap (e p) 1 ρ η ⊆ ball (e p) ρ₁ →
         HybridKernelForm G (metricDeriv G) DΦ₂ (r_c - δ) R' e g (e p) ρ η χ
