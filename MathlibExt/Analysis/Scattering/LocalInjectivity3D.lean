@@ -325,6 +325,32 @@ theorem normalKillsPot_of_kernelCoV {K : ChartClass} {Nt : NormalOps K}
   exact h c F fam hg hesc f _ hf fun z lam θ =>
     fam.BF_dsF_eq_zero hg F hv (hesc _ hv.2.1 hv.2.2 z lam θ)
 
+/-! ## Step 1: the solenoidal part is killed too -/
+
+/-- `u - solProj u` lies in `potSpace` (the potentials are closed, so `potSpaceᗮᗮ = potSpace`). -/
+theorem sub_solProj_mem (ch : ScatChart) (F r : ℝ) (u : ch.L2F r) :
+    u - ch.solProj F r u ∈ ch.potSpace F r := by
+  have h := Submodule.sub_starProjection_mem_orthogonal (K := (ch.potSpace F r)ᗮ) u
+  have hc : IsClosed (ch.potSpace F r : Set (ch.L2F r)) :=
+    Submodule.isClosed_topologicalClosure _
+  rw [Submodule.orthogonal_orthogonal_eq_closure, hc.submodule_topologicalClosure_eq] at h
+  exact h
+
+/-- **Step 1.** If the ray integral of the original field `f` vanishes on the family, then
+`N u = 0` for `u = [e^{-F/x} f]`, and `N f_s = 0` for its solenoidal part `f_s = solProj u`
+(`N` kills `u - f_s ∈ potSpace` by B2). -/
+theorem step1_sol_killed {K : ChartClass} {Nt : NormalOps K} (hCoV : NormalKernelCoV K Nt)
+    (c : ChartAt K) (F : ℝ) (fam : CurveFamily c.ch) (hg : fam.IsGeodesic) (hesc : Escapes fam)
+    {f : E3 → Sym6} (hI : ∀ z lam θ, rayI fam f z lam θ = 0) (u : c.ch.L2F K.r)
+    (hu : (u : E3 → Sym6) =ᵐ[c.ch.measureF K.r] conjDown c.ch F f) :
+    Nt c F fam u = 0 ∧ Nt c F fam (c.ch.solProj F K.r u) = 0 := by
+  have hN : Nt c F fam u = 0 :=
+    hCoV c F fam hg hesc u _ hu (BF_conj_eq_zero fam hI)
+  have hp : Nt c F fam (u - c.ch.solProj F K.r u) = 0 :=
+    normalKillsPot_of_kernelCoV hCoV c F fam hg hesc _ (sub_solProj_mem c.ch F K.r u)
+  rw [map_sub, hN, zero_sub, neg_eq_zero] at hp
+  exact ⟨hN, hp⟩
+
 /-! ## The headline -/
 
 /-- **Local injectivity on one cap (rung 5d).** There are `η₀ > 0` and `F₀` depending on the class
