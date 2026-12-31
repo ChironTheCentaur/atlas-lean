@@ -45,8 +45,11 @@ type_stream() {   # one triple type: dump, normal cells, three-sweep cells, heav
 }
 # STREAMS=3: the three types side by side, each with SHARDS drivers: 3 x SHARDS Lean processes, each <= ~14 GB
 # (give each 16 GB: SHARDS=4 wants a 192 GB box). STREAMS=1: one type after another.
-if [ "$ST" -ge 3 ]; then for T in 000 001 011; do type_stream $T & done; wait
-else for T in 000 001 011; do type_stream $T; done; fi
+# C2302_FROM=rows skips the cell passes (to rerun only the assembly, or to test it on a partial state)
+if [ "${C2302_FROM:-}" != rows ]; then
+  if [ "$ST" -ge 3 ]; then for T in 000 001 011; do type_stream $T & done; wait
+  else for T in 000 001 011; do type_stream $T; done; fi
+fi
 # Rows: every cell module present and built (one lake call per cell, so a lost disk never rebuilds two at once)
 D=$A/MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Ladder/Cut/F23_2
 OPEN=0
