@@ -22,6 +22,9 @@ open MathlibExt.Analysis.Scattering.OuterShellBoundaryRigidityConditional3D
 open MathlibExt.Analysis.Scattering.ConformalOuterShellLinearPeeling3D
 open MathlibExt.Analysis.Scattering.NonlinearPseudoLin3D
 open Set
+open MathlibExt.Analysis.Scattering.NonlinearPseudolinearizationCollar3D
+  (chord chordVel chord_mem chord_hasDerivAt norm_sq_chord norm_sq_E3)
+open MathlibExt.Analysis.Scattering.NonRadialMetricGeodesicVariation3D (koszulForm)
 
 namespace MathlibExtTest.Analysis.Scattering.NonlinearPseudoLin3D
 
@@ -58,6 +61,37 @@ example {γ γ' γ'' : ℝ → E3} {T : ℝ}
     ∫ s in (0 : ℝ)..2 * T, suIntegrand (euclidChordFlow (1 / 2) 1) γ γ' T s = 0 :=
   nonlinear_chord_identity one_pos euclid_collarMetricBounds (euclidChordFlow _ _)
     (euclid_hypotheses 3).2 hγ h1 h2
+
+/-! ## Lens-data control: the hypothesis discriminates -/
+
+/-- The chord `t ↦ (√3/2, t, 0)` is a Euclidean unit shell geodesic of `outerShell3D (1/2) 1`. -/
+lemma chord_euclidGeodesic :
+    IsUnitShellGeodesic3D euclid3D (fun _ _ _ => 0) chord chordVel (fun _ => 0) (1 / 2) 1
+      (1 / 2) where
+  hτ := by norm_num
+  in_shell t ht := ⟨by linarith [(chord_mem ht).1], (chord_mem ht).2⟩
+  hasDeriv_γ t _ := (chord_hasDerivAt t).hasDerivWithinAt
+  hasDeriv_γ' t _ := hasDerivWithinAt_const _ _ _
+  ode t _ w := by simp [koszulForm, euclid3D]
+  unit t _ := by
+    rw [euclid3D, innerSL_apply_apply, real_inner_self_eq_norm_sq, norm_sq_E3]
+    simp [chordVel]
+
+-- Euclid against `4 · Euclid`: unit speeds differ by a factor 2, so the lens data differ and
+-- `SameShellLensData` fails. The planted defect (equal metrics up to scale) is caught.
+example : ¬ SameShellLensData euclid3D (fun x => (4 : ℝ) • euclid3D x) (fun _ _ _ => 0)
+    (fun _ _ _ => 0) (1 / 2) 1 := by
+  intro h
+  have hn : ‖chord (-(1 / 2))‖ = 1 := by
+    have h1 := norm_sq_chord (-(1 / 2)); have h0 := norm_nonneg (chord (-(1 / 2))); nlinarith
+  have hp : ‖chord (1 / 2)‖ = 1 := by
+    have h1 := norm_sq_chord (1 / 2); have h0 := norm_nonneg (chord (1 / 2)); nlinarith
+  obtain ⟨η, η', η'', hη, -, e2, -, -⟩ := h _ _ _ _ chord_euclidGeodesic hn hp
+  have hu := hη.unit (-(1 / 2)) ⟨le_rfl, by norm_num⟩
+  rw [← e2] at hu
+  simp only [smul_apply, smul_eq_mul, euclid3D] at hu
+  rw [innerSL_apply_apply, real_inner_self_eq_norm_sq, norm_sq_E3] at hu
+  simp [chordVel] at hu
 
 /-! ## Axiom audit -/
 
