@@ -169,7 +169,8 @@ def WLensCapCoercivity {N : ℕ} (g : Form3D) (Dg : E3 → E3 → E3 → E3 →L
 form, with one inverse exponential map and, for each entry `(i, j)`, an amplitude `J i j` with the
 bounds of `A4` and diagonal value `δᵢⱼ`. The kernel `sheetKer` is linear in the amplitude, so the
 two sheets, whose weight ratios differ, enter through their mean (`wRatio`): `J i j` is
-`expJac⁻¹ · entry (wRatio …) i j`. -/
+`expJac⁻¹ · entry (wRatio …) i j`. The sums stay inside the `z`-integral, as the pointwise identity
+gives them (no integrability in `z` is asked). -/
 def WA3Statement : Prop :=
   ∀ (N : ℕ) (g : Form3D) (ρ : ℝ) (x₁ : E3) (c₀ C M K : ℝ) (W : MWeight N)
     (ρW : ℝ), GoodMetric g ρ x₁ c₀ C M K → 0 < ρW → IsBallWeight W x₁ ρW →
@@ -179,7 +180,7 @@ def WA3Statement : Prop :=
         lensCap x₁ d ρ η ⊆ ball x₁ ρ₁ →
         ∃ h₀ > 0, ∀ h ∈ Ioo 0 h₀, ∀ F : E3 → Vec N, VCapFn x₁ d ρ η F →
           wCapForm g (metricDeriv g) (ρ / 2) (2 * ρ) W x₁ d ρ η (metricWeight g χ x₁ d) h F =
-            ∑ i, ∑ j, ∫ z, rexp (2 * capDepth x₁ d ρ η z / h) * F z i *
+            ∫ z, rexp (2 * capDepth x₁ d ρ η z / h) * ∑ i, ∑ j, F z i *
               ∫ y, 2 * sheetKer χ x₁ d h z (ψ (z, y)) (J i j (z, y)) * F y j
 
 /-- The launch-normalised weight between `z` and `y` on the chart chord of `A2`'s family, averaged
