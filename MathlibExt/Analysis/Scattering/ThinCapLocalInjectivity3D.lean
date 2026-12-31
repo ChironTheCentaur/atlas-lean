@@ -111,7 +111,7 @@ theorem norm_lt_of_mem_Ioo {G : Form3D} {r₀ R c₀ C M a b u : ℝ} {ξ ξ' ξ
 
 /-- **Chord transfer with local data**, at the outer sphere `r = R`. A `g`-chord launched in the
 cap cone sees `capF` with zero integral when the pull-back of the cap lies in `B(p, ε)` and `f` has
-zero integral over the shell chords in `B̄(p, ε)`: the `G`-chord that `chord_transfer_cases_back`
+zero integral over the shell chords in `B̄(p, ε)`: the `G`-chord that `chord_transfer_cases`
 gives runs, inside `|x| < R`, through the pull-back of the cap only. -/
 theorem local_chord_transfer (h5g : A5GeodesicStatement) {G g : Form3D}
     {r₀ R R' c₀ C M K c₀' C' M' K' ρ η cg Cg Mg Kg ε : ℝ} {p : E3}
@@ -136,18 +136,16 @@ theorem local_chord_transfer (h5g : A5GeodesicStatement) {G g : Form3D}
     ∫ t in a..b, capF e R f (e p) ρ η (γ t) = 0 := by
   have hf0 : ∀ z ∈ outerShell3D r₀ R, R < ‖z‖ → f z = 0 := fun z hz h =>
     absurd hz.2 (not_le.2 h)
-  rcases chord_transfer_cases_back h5g hG hgm hch hr₀ hr₀R le_rfl hRR' hc₀ hC hM hg hconv hK0 hK
+  rcases chord_transfer_cases h5g hG hgm hch hr₀ hr₀R le_rfl hRR' hc₀ hC hM hg hconv hK0 hK
     hc₀' hC' hM' hg' hconv' hK0' hK' hη hcapW hf0 γ γ' γ'' a b s hab hγ hγa hγb hs hcone with
-    h | ⟨ξ, ξ', ξ'', a', b', ts, hab', hξ, hξa, hξb, hmatch, hback, hint⟩
+    ⟨-, h⟩ | ⟨ξ, ξ', ξ'', a', b', ts, hab', hξ, hξa, hξb, -, hback, hint⟩
   · exact h
   · rw [hint]
     refine hI ξ ξ' ξ'' a' b' hab' hξ hξa hξb ?_
     have hin : ∀ u ∈ Ioo a' b', ξ u ∈ closedBall p ε := by
       intro u hu
       have hlt := norm_lt_of_mem_Ioo hc₀ hC hM (hr₀.trans hr₀R).le hconv hg hξ hξa hξb hu
-      obtain ⟨hts, hcap, hr⟩ := hback u (Ioo_subset_Icc_self hu) hlt
-      obtain ⟨-, heq, -⟩ := hmatch (u + ts) (Ioc_subset_Icc_self hts) hcap hr
-      rw [show u + ts - ts = u by ring] at heq
+      obtain ⟨-, hcap, -, heq, -⟩ := hback u (Ioo_subset_Icc_self hu) hlt
       rw [heq]
       exact ball_subset_closedBall (hcapB _ hcap)
     have hc : ContinuousOn ξ (Icc a' b') := fun t ht => (hξ.hasDeriv_γ t ht).continuousWithinAt

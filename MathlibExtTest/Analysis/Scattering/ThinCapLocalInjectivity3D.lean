@@ -10,7 +10,8 @@ public import MathlibExt.Analysis.Scattering.ThinCapLocalInjectivity3D
 /-!
 # Tests for `MathlibExt.Analysis.Scattering.ThinCapLocalInjectivity3D`
 
-* Axiom guards for every theorem of the module, and for `chord_transfer_cases_back`.
+* Axiom guards for every theorem of the module, and for `chord_transfer_cases` (with the converse
+  matching, from #1654).
 * `local_injective_G`: the local theorem for the metric `(1 + x₀² / 50) |dx|²`, which is not flat,
   at the point `2 e₂` of the outer sphere `|x| = 2`, with no hypothesis but those on `f`.
 -/
@@ -73,12 +74,12 @@ info: 'MathlibExt.Analysis.Scattering.ThinCapLocalInjectivity3D.LocalShellXRayVa
 #print axioms LocalShellXRayVanishes.of_shell
 
 /--
-info: 'MathlibExt.Analysis.Scattering.ThinCapTransferCover3D.chord_transfer_cases_back' depends on axioms: [propext,
+info: 'MathlibExt.Analysis.Scattering.ThinCapTransferCover3D.chord_transfer_cases' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
 #guard_msgs in
-#print axioms chord_transfer_cases_back
+#print axioms chord_transfer_cases
 
 /-! ## The local theorem for a metric that is not flat -/
 
