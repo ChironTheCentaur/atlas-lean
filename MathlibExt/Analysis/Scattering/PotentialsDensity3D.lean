@@ -245,11 +245,13 @@ theorem exists_bound_fin {K : Set E3} (hK : IsCompact K) (hKr : K ⊆ ch.region)
 
 /-- **Smooth test fields approximate a `C¹` field.** For `v` `C¹` with compact support in the
 region there is a compact `K' ⊆ region` such that for every `ε > 0` a mollification `w` of `v`
-is a test field with `tsupport w ⊆ K'` and `‖dsF w − dsF v‖ ≤ ε` everywhere. -/
+is a test field with `tsupport w ⊆ K'`, `‖dsF w − dsF v‖ ≤ ε` and `‖w − v‖ ≤ ε` everywhere.
+The second bound is exported for 5b-density, which needs `w → v` and `dsF w → dsF v` together. -/
 theorem exists_test_approx (F : ℝ) {v : E3 → Vec3C} (hv : ContDiff ℝ 1 v)
     (hvc : HasCompactSupport v) (hvr : tsupport v ⊆ ch.region) :
     ∃ K, IsCompact K ∧ K ⊆ ch.region ∧ tsupport v ⊆ K ∧ ∀ ε, 0 < ε → ∃ w : E3 → Vec3C,
-      ch.IsTestField w ∧ tsupport w ⊆ K ∧ ∀ z, ‖ch.dsF F w z - ch.dsF F v z‖ ≤ ε := by
+      ch.IsTestField w ∧ tsupport w ⊆ K ∧ (∀ z, ‖ch.dsF F w z - ch.dsF F v z‖ ≤ ε) ∧
+        ∀ z, ‖w z - v z‖ ≤ ε := by
   obtain ⟨δ0, hδ0, hsub⟩ := hvc.exists_cthickening_subset_open ch.isOpen_region hvr
   set K := cthickening δ0 (tsupport v) with hKdef
   have hK : IsCompact K := hvc.cthickening
@@ -285,7 +287,22 @@ theorem exists_test_approx (F : ℝ) {v : E3 → Vec3C} (hv : ContDiff ℝ 1 v)
   have hwK : tsupport w ⊆ K := (tsupport_moll_subset φ v).trans
     (cthickening_mono (min_le_left _ _) _)
   have hwc : HasCompactSupport w := hK.of_isClosed_subset (isClosed_tsupport _) hwK
-  refine ⟨w, ⟨hws, hwc, hwK.trans hsub⟩, hwK, fun z => ?_⟩
+  have hηε : η ≤ ε := by
+    rw [hη, div_le_iff₀ hA0]; nlinarith [mul_nonneg (mul_nonneg (by norm_num : (0:ℝ) ≤ 3)
+      (add_nonneg hV0 (add_nonneg hΦ0 (mul_nonneg (by norm_num : (0:ℝ) ≤ 3) (abs_nonneg G)))))
+      hε.le]
+  refine ⟨w, ⟨hws, hwc, hwK.trans hsub⟩, hwK, fun z => ?_, fun z => ?_⟩
+  rotate_left
+  · by_cases hz : z ∈ K
+    · have e0 := dist_moll_le φ hv.continuous z fun y hy =>
+        (h1 (lt_of_lt_of_le (mem_ball.1 hy) ((min_le_right _ _).trans (min_le_left _ _)))).le
+      rw [dist_eq_norm] at e0
+      exact e0.trans hηε
+    · have h0w : z ∉ tsupport w := fun h => hz (hwK h)
+      have h0v : z ∉ tsupport v := fun h => hz (self_subset_cthickening _ h)
+      rw [image_eq_zero_of_notMem_tsupport h0w, image_eq_zero_of_notMem_tsupport h0v, sub_zero,
+        norm_zero]
+      exact hε.le
   by_cases hz : z ∈ K
   · have hball0 : ∀ y ∈ ball z φ.rOut, dist (v y) (v z) ≤ η := fun y hy =>
       (h1 (lt_of_lt_of_le (mem_ball.1 hy) ((min_le_right _ _).trans (min_le_left _ _)))).le
@@ -321,7 +338,7 @@ theorem dsF_mem_potSpace (F r : ℝ) {v : E3 → Vec3C} (hv : ContDiff ℝ 1 v)
   intro ε hε
   set c := m.toReal + 1 with hc
   have hc0 : 0 < c := by positivity
-  obtain ⟨w, ⟨hws, hwc, hwr⟩, hwK, hb⟩ := happrox (ε / (2 * c)) (by positivity)
+  obtain ⟨w, ⟨hws, hwc, hwr⟩, hwK, hb, -⟩ := happrox (ε / (2 * c)) (by positivity)
   have hw1 : ContDiff ℝ 1 w := hws.of_le (by exact_mod_cast le_top)
   have hmw := memLp_dsF ch F r hw1 hwc hwr
   refine ⟨hmw.toLp _, Submodule.subset_span ⟨w, ⟨hws, hwc, hwr⟩, hmw.coeFn_toLp⟩, ?_⟩
