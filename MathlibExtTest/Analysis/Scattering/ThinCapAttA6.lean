@@ -26,18 +26,21 @@ example (x y : Vec 2) : inner ℝ x y = x 0 * y 0 + x 1 * y 1 := by
   rw [inner_eq_sum, Fin.sum_univ_two]
 
 /--
-info: 'MathlibExt.Analysis.Scattering.ThinCapAttA6.wa6' depends on axioms: [propext, Classical.choice,
+info: 'MathlibExt.Analysis.Scattering.ThinCapAttA6.wa6' depends on axioms:
+ [propext,
+ Classical.choice,
  Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms wa6
 
 /--
-info: 'MathlibExt.Analysis.Scattering.ThinCapAttA6.integral_diff_kernel₂' depends on axioms: [propext,
+info: 'MathlibExt.Analysis.Scattering.ThinCapAttA6.integral_diff_kernel₂' depends on axioms:
+ [propext,
  Classical.choice,
  Quot.sound]
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 #print axioms integral_diff_kernel₂
 
 /--
