@@ -11,81 +11,40 @@ public import MathlibExt.Analysis.Scattering.ThinCapUnchartLip3D
 /-!
 # `A4`: the curved minus flat cap kernel is a small rate kernel (`BR-13`, piece `A4`)
 
-STATUS: PARTIAL. `A4Statement` (`ThinCapDefs3D`) is NOT yet proved here. This header is the plan;
-pieces are filled in below as they are proved. Done: `P1` (phase identities, `unZ_chart`), `P2`
-(`slope_err`), the scalar Gaussian bound of `P3` (`poly_mul_gauss_le`), the chart distance
-(`norm_chart_sub_sq`, `_le`, `_ge`, `frame_two`), the bracket size (`inv_norm_sq_err`,
-`abs_sheetKer_sub_le`). `P4` so far: `hasFDerivAt_dir`, `norm_dirD_le`,
-`norm_dirD_sub_le`, `hasFDerivAt_slope`, `norm_slopeD_le`, `norm_slopeD_sub_le`. Not yet done: the
-sheet derivative and its difference bound, the `Z` Lipschitz bound, `P5`.
+STATUS: DONE. `theorem a4 : A4Statement` (statement in `ThinCapDefs3D`, unchanged) is proved here,
+with rate `c = 1/8`, on the standard axioms.
 
 ## Notation
 
 `p = z + d x₁`, `Δ = y - z`, `τ = |Δ| / √h`, `s = ⟪p, Δ⟫ / (√h |Δ|)` (flat slope),
-`s' = slope z (ψ(z, y))` (curved slope), `G = gaussCut χ`, `q = O p`, `ζ = chart h c q`,
-`c = (1 + d) ρ - η`.
+`s' = slope z (ψ(z, y))` (curved slope), `G = gaussCut χ`, `ζ = chart h c (O p)`,
+`c = (1 + d) ρ - η`, `Z = capZ O x₁ d h c = O⁻¹ ∘ unchart h c - d x₁` (`ThinCapUnchartLip3D`).
 
-## Paper proof (checked 12-30 against the statement; the hypotheses suffice)
+## Route
 
-1. Phase. `(capDepth z - capDepth y)/h = -(ζ_y 2 - ζ_z 2) = -(s τ + τ²/2)` exactly.
-   With `h |Δ|⁻² = τ⁻²` the flat term is `a τ⁻² e^{-(s + τ/2)² - τ²/4} χ(s)`.
-2. Slope error. `SmallInvExp` with `ε` gives `|ψ - Δ| ≤ ε |Δ|²`, hence
-   `|ψ/|ψ| - Δ/|Δ|| ≤ 2 ε |Δ|` and `|s' - s| ≤ 2 |p| ε τ`; `|Δ|² / |ψ|² = 1 + O(ε |Δ|)`.
-3. Size. With `|J - a| ≤ CJ √h τ` and `G` Lipschitz, the bracket is `≤ C (ε + √h) τ` on the union
-   of the two supports, where `|s| ≤ S + 2|p| ε τ`. So `|k| ≤ C (ε + √h) τ⁻¹ e^{-(sτ + τ²/2)}`.
-4. Chart distance. `ρ₀` small makes the normal at `z` close to `O⁻¹ e₂`; on the supports the
-   tangential chart displacement is `≥ τ/2`, so `τ/2 ≤ |Δζ| ≤ (1 + S + 1) τ + τ²/2`, and for
-   `ε ≤ 1/(16 |p|)` the exponent `-(sτ + τ²/2) ≤ -|Δζ|/4 + C_S` (rate `c = 1/4`).
-5. Gradient. `k(ζ, ζ') = e^{-(ζ'₂ - ζ₂)} Ψ(Z ζ, Z ζ')` with `Z = O⁻¹ ∘ unchart - d x₁`,
-   `‖DZ‖ ≤ C √h` near the cap (Lipschitz bound, `norm_fderiv_le_of_lip'`), and
-   `‖DΨ(z, y)‖ ≤ C (ε + √h) (1 + τ) / (√h τ²)` (needs `χ ∈ C²` and the derivative clause of
-   `SmallInvExp`). The phase is exactly linear in `ζ`, so it costs nothing.
-6. Globalisation. `Ψ` carries `θ(z) θ(y)`, `θ` a fixed bump `= 1` on `ball x₁ ρ₀`, `0` off
-   `ball x₁ (2ρ₀)`; `k = 0` where `unchart` is not used. `ρ₀` is chosen with `2 ρ₀` below the radii
-   of `SmallInvExp` at `ε` and of `AmpBounds`; `h₀` depends on `CJ, S, ρ, d, A` only, not on `J`.
-
-## Pieces (checkpointed, one commit each)
-
-* `P1` chart identities: phase, `unchart ∘ chart`, `Z` and its Lipschitz bound.
-* `P2` slope and unit-vector errors from `SmallInvExp` (value and derivative).
-* `P3` the size bound of the bracket and the exponential bookkeeping (rate `1/4`).
-* `P4` the derivative of `Ψ` and its bound.
-* `P5` assembly: `theorem a4 : A4Statement`.
-
-## Notes for `P3`-`P5` (handoff)
-
-* Chart distance: `O Δ = q_y - q_z`; `(O Δ) 2 = ⟪Δ, x₁⟫/ρ` (as `O x₁ = ρ e₂`), and
-  `(1 + d)⟪Δ, x₁⟫ = s √h ‖Δ‖ - ⟪z - x₁, Δ⟫`. With `|s| ≤ S + τ/8` and `‖Δ‖ ≤ 4ρ₀`,
-  `|(O Δ) 2| ≤ (S √h + 2 ρ₀) ‖Δ‖ / ρ`, so the tangential part is `≥ ‖Δ‖/2` once
-  `S √h + 2 ρ₀ ≤ ρ/2`. Lower bound `τ/2 ≤ ‖Δζ‖` is needed only where some term is nonzero.
-* `χ` is `0` on `|l| ≥ S` (closed), so `χ' = 0` there too: every term of `Ψ` and of `DΨ` carries
-  `G`, `G'` at `s` or `s'`, hence `|s| < S + |s' - s|` wherever a term is nonzero.
-* Gradient: do NOT bound `D(k)` by `‖DΨ‖ ‖DZ‖` with the phase inside `Ψ`: `∂_z Δζ₂ = -q_z/h` has
-  tangential part `q_t/h` and only cancels against `∂q₂/∂ζ_t = -√h q_t/q₂`. Split
-  `k = e^{-(ζ'₂ - ζ₂)} Ψ(Z ζ, Z ζ')` exactly.
-* `DΨ`: `(G'(s')rJ - G'(s)a) Ds' + G'(s) a (Ds' - Ds) + G(s') J Dr + G(s') r DJ`, with
-  `D dir(u) = ‖u‖⁻¹ (id - û ⊗ û)`, `‖D dir u - D dir v‖ ≤ C ‖u - v‖/‖v‖²` for `‖u - v‖ ≤ ‖v‖/2`,
-  and `SmallInvExp`'s derivative clause for `Dψ - (snd - fst)`.
-* Definition of `k` for `P5`: `θ` a `ContDiffBump` at `x₁` with radii `ρ₀, 2ρ₀`;
-  `k(ζ, ζ') = θ(Zζ) θ(Zζ') h e^{ζ₂ - ζ'₂} (sheet(ψ(Zζ, Zζ'), J(Zζ, Zζ')) - sheet(Zζ' - Zζ, a))`,
-  `Z = unZ O x₁ d h c` (continuous everywhere). Choose `2ρ₀ < ρ_ε` (radius of `SmallInvExp` at
-  `ε`) and `2ρ₀ < ρJ` strictly, so `ψ`, `J` are smooth near `closedBall x₁ (2ρ₀)`. Where the
-  `unchart` root argument is `≤ 0`, `Zζ` has normal coordinate `-d x₁`-offset `0`, far from the
-  ball, so `θ ∘ Z = 0` near such `ζ` (continuity) and `k` is locally `0`; elsewhere all factors
-  are `C¹`. Off the diagonal `Zζ ≠ Zζ'` where `θ ≠ 0` (`chart_unchart`).
-* Next lemma (`P4`, sheet derivative): for `G` with `HasDerivAt G (G' l) l`,
-  `f q = G(slope q.1 (V q)) (‖V q‖²)⁻¹ j q` has derivative
-  `(G'(s) i j₀) • slopeD + (G(s) j₀) • (-2 i²) • (innerSL u ∘ V') + (G(s) i) • J'`
-  (`i = ‖u‖⁻²`, `u = V p`). Difference against the flat sheet
-  (`V = snd - fst`, `j = a`, `J' = 0`): write
-  `G'(s')i'J - G'(s)ia = [G'(s')-G'(s)]i'J + G'(s)(i'-i)J + G'(s)i(J-a)`
-  and use `norm_slopeD_le`, `norm_slopeD_sub_le` with `‖Dψ‖ ≤ 2 + ε‖Δ‖`,
-  `‖dir ψ - dir Δ‖ ≤ 2ε‖Δ‖` (`norm_dir_sub_le`), `‖dirD ψ - dirD Δ‖ ≤ 16 ε` (`norm_dirD_sub_le`),
-  `‖innerSL ψ ∘ Dψ - innerSL Δ ∘ (snd - fst)‖ ≤ 4 ε ‖Δ‖²`, `|i' - i| ≤ 10 ε ‖Δ‖ i`
-  (`inv_norm_sq_err`). Needs bounds `|G|, |G'| ≤ M`, `G'` Lipschitz: from `SlopeCut` (`χ ∈ C²`
-  with compact support).
-* `‖DZ‖ ≤ C √h`: Lipschitz bound of `unchart` near the image of the ball (`√` is
-  `1/(2√a)`-Lipschitz on `[a, ∞)`), then `norm_fderiv_le_of_lip'`.
+1. Phase (`P1`). `(capDepth z - capDepth y)/h = ζ_z 2 - ζ_y 2 = -(s τ + τ²/2)` exactly
+   (`capDepth_sub_div`, `chart_two_sub'`), and `Z (chart (O p)) = z` (`unZ_chart`).
+2. Slope error (`P2`). `SmallInvExp` at `ε` gives `|ψ - Δ| ≤ ε |Δ|²`, hence
+   `|s' - s| ≤ 2 |p| ε τ` (`slope_err`).
+3. Size (`P3`, `pair_size_le`). `h |Ψ| ≤ 19 Q³ (ε + √h)(1 + τ)/τ` for the bracket
+   `Ψ = sheet(ψ, J) - sheet(Δ, a)`.
+4. Gradient (`P4`, `pair_grad_le`). The kernel is
+   `k(ζ, ζ') = θ(Zζ) θ(Zζ') h e^{ζ₂ - ζ'₂} Ψ(Zζ, Zζ')`
+   (`capK`); the phase is linear in `ζ`. The naive bound `‖DΨ‖ ‖DZ‖` is too weak (it loses
+   `ε/√h`). Instead the exact identity `⟪Zζ + d x₁, DZ v⟫ = h v₂` (`capZ_deriv`) bounds the
+   slope derivative in chart directions, `|⟪p, (snd - fst)(L v)⟫| ≤ (2h + |Δ| C √h) ‖v‖`
+   (`capZ_pair`, `norm_flat_slopeD_comp_le`), giving
+   `h ‖DΨ ∘ L‖ ≤ 1200 Q⁴ (ε + √h)(1 + τ)²(1 + |s|)/τ²`.
+5. Bookkeeping (`exp_bookkeeping`, `combine_size`, `combine_grad`). With
+   `D = |ζ - ζ'| ≤ τ(1 + |s|) + τ²/2` (`norm_chart_sub_le`) and `|s| ≤ S + τ/8`,
+   `e^{-(sτ + τ²/2)} (1 + τ)^m / τ^j ≤ C_S e^{-D/8} / D^j`. If `|s| > S + τ/8` then
+   `|s'| > S` too (as `16 Q ε ≤ 1`), so `G` and `G'` vanish at both slopes and so do `Ψ`, `DΨ`.
+6. Globalisation (`capK_near`, `capK_eventually_zero`, `a4`). `θ` is a bump, `1` on
+   `closedBall x₁ ρ₀`, `0` off `ball x₁ (2ρ₀)` (`exists_capBump`). Where both `Zζ`, `Zζ'` lie in
+   `closedBall x₁ (2ρ₀)` the bounds above apply; elsewhere `k` vanishes near the point. Constants:
+   `Q = max(1, M, CJ, |a|, 3ρ, 7 + 2/ρ)`, `K = a4Const Q S`, `ε = min(1/(16Q), A/(2K))`,
+   `ρ₀ = min(ρ/8, 1, ρ_ε/3, ρJ/3)`, `h₀ = min(1, (A/(2K))², (2 Mθ Q + 1)⁻²)`, so `K(ε + √h) ≤ A`.
+   `h₀` depends on `J` only through `ρJ, CJ`.
 -/
 
 @[expose] public section
@@ -1474,5 +1433,322 @@ theorem combine_grad {τ S s D Q σ X Y : ℝ} (hτ : 0 < τ) (hS : 0 ≤ S) (hs
           _ ≤ 1300 * (Q ^ 4 * (1 + S) ^ 3 * rexp ((2 * S + 6) ^ 2)) *
                 (σ * (rexp (-(D / 8)) / D ^ 2)) := by gcongr; norm_num
           _ = _ := by ring
+
+
+/-! ## `P5`: assembly -/
+
+set_option maxHeartbeats 4000000 in
+-- One long case analysis at a pair of chart points near the cap; it elaborates in one piece.
+/-- **The kernel near the cap**: at chart points whose `Z`-images lie within `2ρ₀` of `x₁`, the
+kernel is `C¹` with the size and gradient bounds of a rate-`1/8` kernel. -/
+theorem capK_near {ρ d S a ρJ CJ ρε ρ₀ ε h c M Mθ Q : ℝ} {x₁ : E3} {O : E3 ≃ₗᵢ[ℝ] E3}
+    {χ : ℝ → ℝ} {ψ : E3 × E3 → E3} {J : E3 × E3 → ℝ} {θ : E3 → ℝ}
+    (hρ : 0 < ρ) (hx : ‖x₁‖ = ρ) (hd : 0 < d) (hd1 : d ≤ 1)
+    (hO : O x₁ = ρ • EuclideanSpace.single 2 1) (hχ : SlopeCut χ S)
+    (hG1 : ∀ l, |gaussCut χ l| ≤ 1) (hG' : ∀ l, |deriv (gaussCut χ) l| ≤ M)
+    (hGL : ∀ l l', |gaussCut χ l - gaussCut χ l'| ≤ M * |l - l'|)
+    (hGL' : ∀ l l', |deriv (gaussCut χ) l - deriv (gaussCut χ) l'| ≤ M * |l - l'|)
+    (hGz : ∀ l, S < |l| → gaussCut χ l = 0 ∧ deriv (gaussCut χ) l = 0)
+    (hQ : 1 ≤ Q) (hMQ : M ≤ Q) (hCJQ : CJ ≤ Q) (haQ : |a| ≤ Q) (hρQ : 3 * ρ ≤ Q)
+    (hZQ : 7 + 2 / ρ ≤ Q) (hCJ : 0 ≤ CJ)
+    (hε : 0 < ε) (hεQ : 16 * Q * ε ≤ 1)
+    (hψ : ∀ p : E3 × E3, p.1 ∈ ball x₁ ρε → p.2 ∈ ball x₁ ρε →
+      ContDiffAt ℝ 1 ψ p ∧ ‖ψ p - (p.2 - p.1)‖ ≤ ε * ‖p.2 - p.1‖ ^ 2 ∧
+      ‖fderiv ℝ ψ p - W'‖ ≤ ε * ‖p.2 - p.1‖)
+    (hJ : AmpBounds x₁ ρJ CJ a J)
+    (hρ₀ : 0 < ρ₀) (hρ₀ρ : 2 * ρ₀ ≤ ρ / 4) (hρ₀1 : ρ₀ ≤ 1) (hρ₀ε : 2 * ρ₀ < ρε)
+    (hρ₀J : 2 * ρ₀ < ρJ)
+    (hθ : ContDiff ℝ 1 θ) (hθ01 : ∀ x, 0 ≤ θ x ∧ θ x ≤ 1) (hMθ : ∀ x, ‖fderiv ℝ θ x‖ ≤ Mθ)
+    (hh : 0 < h) (hh1 : h ≤ 1) (hMθh : 2 * Mθ * (√h * (7 + 2 / ρ)) ≤ 1)
+    {q : E3 × E3} (hq : q.1 ≠ q.2) (hz : ‖capZ O x₁ d h c q.1 - x₁‖ ≤ 2 * ρ₀)
+    (hy : ‖capZ O x₁ d h c q.2 - x₁‖ ≤ 2 * ρ₀) :
+    ContDiffAt ℝ 1 (capK θ χ O x₁ d h c a ψ J) q ∧
+      |capK θ χ O x₁ d h c a ψ J q| ≤
+        a4Const Q S * (ε + √h) * (rexp (-(‖q.1 - q.2‖ / 8)) / ‖q.1 - q.2‖) ∧
+      ‖fderiv ℝ (capK θ χ O x₁ d h c a ψ J) q‖ ≤
+        a4Const Q S * (ε + √h) * (rexp (-(‖q.1 - q.2‖ / 8)) / ‖q.1 - q.2‖ ^ 2) := by
+  set Z := capZ O x₁ d h c with hZ_def
+  set z := Z q.1 with hz_def
+  set y := Z q.2 with hy_def
+  have hS : 0 ≤ S := hχ.pos.le
+  have hQ0 : 0 < Q := by linarith
+  have hε16 : ε ≤ 1 / 16 := by
+    have : 16 * 1 * ε ≤ 16 * Q * ε := by gcongr
+    linarith
+  have hε1 : ε ≤ 1 := by linarith
+  have hz4 : ‖z - x₁‖ ≤ ρ / 4 := hz.trans hρ₀ρ
+  have hy4 : ‖y - x₁‖ ≤ ρ / 4 := hy.trans hρ₀ρ
+  obtain ⟨-, -, -, -, hcz⟩ := capZ_good (c := c) hh hρ hx hO hd hd1 hz4
+  obtain ⟨-, -, -, -, hcy⟩ := capZ_good (c := c) hh hρ hx hO hd hd1 hy4
+  have hzy : z ≠ y := by
+    intro e; apply hq; rw [← hcz, ← hcy, show capZ O x₁ d h c q.1 = capZ O x₁ d h c q.2 from e]
+  have hmem : ∀ {r : ℝ}, 2 * ρ₀ < r → z ∈ ball x₁ r ∧ y ∈ ball x₁ r := fun hr =>
+    ⟨by rw [mem_ball, dist_eq_norm]; linarith, by rw [mem_ball, dist_eq_norm]; linarith⟩
+  obtain ⟨hψC, hψv, hψd⟩ := hψ (z, y) (hmem hρ₀ε).1 (hmem hρ₀ε).2
+  simp only at hψv hψd
+  have hJC := hJ.smooth (z, y) (hmem hρ₀J).1 (hmem hρ₀J).2 hzy
+  have hJv := hJ.sub_le (z, y) (hmem hρ₀J).1 (hmem hρ₀J).2
+  have hJd := hJ.deriv_le (z, y) (hmem hρ₀J).1 (hmem hρ₀J).2 hzy
+  simp only at hJv
+  have hΔ : ‖y - z‖ ≤ 4 * ρ₀ := by
+    have := norm_sub_le (y - x₁) (z - x₁)
+    rw [sub_sub_sub_cancel_right] at this; linarith
+  have hεΔ : ε * ‖y - z‖ ≤ 1 / 2 := by
+    calc ε * ‖y - z‖ ≤ 1 / 16 * (4 * 1) := by
+          gcongr; linarith
+      _ ≤ 1 / 2 := by norm_num
+  obtain ⟨hψ0, -, hss⟩ := slope_err (x₁ := x₁) (d := d) (h := h) hzy hψv hεΔ
+  have hPQ : ‖z + d • x₁‖ ≤ Q := by
+    have := (cap_upper hρ hx hO hd hd1 hz4).2
+    rw [O.norm_map] at this; linarith
+  obtain ⟨hZ1, hZC1, -, -⟩ := capZ_deriv (c := c) hh hh1 hρ hx hO hd hd1 hz4
+  obtain ⟨hZ2, hZC2, -, -⟩ := capZ_deriv (c := c) hh hh1 hρ hx hO hd hd1 hy4
+  obtain ⟨hL, hβ⟩ := capZ_pair (c := c) hh hh1 hρ hx hO hd hd1 hz4 hy4
+  set L := (capZD O h c q.1).prodMap (capZD O h c q.2)
+  have hl1 : ‖capZD O h c q.1‖ ≤ √h * (7 + 2 / ρ) :=
+    (capZ_deriv (c := c) hh hh1 hρ hx hO hd hd1 hz4).2.2.1
+  have hl2 : ‖capZD O h c q.2‖ ≤ √h * (7 + 2 / ρ) :=
+    (capZ_deriv (c := c) hh hh1 hρ hx hO hd hd1 hy4).2.2.1
+  have hψF : HasFDerivAt ψ (fderiv ℝ ψ (z, y)) (z, y) :=
+    (hψC.differentiableAt (by norm_num)).hasFDerivAt
+  have hJF : HasFDerivAt J (fderiv ℝ J (z, y)) (z, y) :=
+    (hJC.differentiableAt (by norm_num)).hasFDerivAt
+  have hΨ := hasFDerivAt_capPsi hχ x₁ d h a hψF hψ0 hJF hzy
+  obtain ⟨Dk, hDk, hDkle⟩ := capK_hasFDerivAt_le (θ := θ) (χ := χ) (O := O) (x₁ := x₁) (d := d)
+    (c := c) (a := a) (ψ := ψ) (J := J) (q := q) hh.le hZ1 hZ2 hθ hθ01 hMθ hΨ hl1 hl2 hMθh
+  -- smoothness
+  have hsmooth : ContDiffAt ℝ 1 (capK θ χ O x₁ d h c a ψ J) q := by
+    have hP0 : ContDiffAt ℝ 1 (capPsi χ x₁ d h a ψ J) (Prod.map Z Z q) :=
+      contDiffAt_capPsi hχ x₁ d a hh hψC hψ0 hJC hzy
+    have hP : ContDiffAt ℝ 1 ((capPsi χ x₁ d h a ψ J) ∘ Prod.map Z Z) q :=
+      ContDiffAt.comp q hP0 (ContDiffAt.prodMap' hZC1 hZC2)
+    have hT1 : ContDiffAt ℝ 1 (fun q : E3 × E3 => θ (Z q.1)) q :=
+      hθ.contDiffAt.comp q (hZC1.comp q contDiffAt_fst)
+    have hT2 : ContDiffAt ℝ 1 (fun q : E3 × E3 => θ (Z q.2)) q :=
+      hθ.contDiffAt.comp q (hZC2.comp q contDiffAt_snd)
+    have hdd : ContDiffAt ℝ 1 (fun q : E3 × E3 => q.1 2 - q.2 2) q := by
+      have e : (fun q : E3 × E3 => q.1 2 - q.2 2) = depthDiff := by funext v; simp [depthDiff]
+      rw [e]; exact depthDiff.contDiff.contDiffAt
+    have e : capK θ χ O x₁ d h c a ψ J = fun q : E3 × E3 => θ (Z q.1) * θ (Z q.2) *
+        (h * rexp (q.1 2 - q.2 2)) * ((capPsi χ x₁ d h a ψ J) ∘ Prod.map Z Z) q := rfl
+    rw [e]
+    exact ((hT1.mul hT2).mul (contDiffAt_const.mul hdd.exp)).mul hP
+  -- the chart geometry of the pair
+  have hn : 0 < ‖y - z‖ := norm_pos_iff.2 (sub_ne_zero.2 hzy.symm)
+  set r := √h with hr_def
+  have hr : 0 < r := Real.sqrt_pos.2 hh
+  have hr1 : r ≤ 1 := Real.sqrt_le_one.2 hh1
+  have hrr : r ^ 2 = h := Real.sq_sqrt hh.le
+  set τ := ‖y - z‖ / r with hτ_def
+  have hτ : 0 < τ := by positivity
+  set sl := slope x₁ d h z (y - z) with hsl_def
+  have hsτ : sl * τ = inner ℝ (z + d • x₁) (y - z) / h := by
+    rw [hsl_def, ThinCapDefs3D.slope, hτ_def, ← hrr]; field_simp; rw [Real.sqrt_sq hr.le]
+  have hq1 : chart h c (O (z + d • x₁)) = q.1 := hcz
+  have hq2 : chart h c (O (y + d • x₁)) = q.2 := hcy
+  have hph : q.1 2 - q.2 2 = -(sl * τ + τ ^ 2 / 2) := by
+    have e := chart_two_sub' O x₁ d h c z y
+    rw [hq1, hq2] at e
+    have : τ ^ 2 / 2 = ‖y - z‖ ^ 2 / (2 * h) := by rw [hτ_def, div_pow, hrr]; ring
+    rw [hsτ, this]; linarith
+  set D := ‖q.1 - q.2‖ with hD_def
+  have hD0 : 0 < D := norm_pos_iff.2 (sub_ne_zero.2 hq)
+  have hDle : D ≤ τ * (1 + |sl|) + τ ^ 2 / 2 := by
+    have e := norm_chart_sub_le hh O x₁ d c z y
+    rw [hq1, hq2, norm_sub_rev, ← hD_def] at e
+    have : inner ℝ (z + d • x₁) (y - z) / h + ‖y - z‖ ^ 2 / (2 * h) = sl * τ + τ ^ 2 / 2 := by
+      rw [hsτ, hτ_def, div_pow, hrr]; ring
+    rw [this] at e
+    have h2 : |sl * τ + τ ^ 2 / 2| ≤ |sl| * τ + τ ^ 2 / 2 := by
+      refine (abs_add_le _ _).trans ?_
+      rw [abs_mul, abs_of_pos hτ, abs_of_nonneg (by positivity : (0:ℝ) ≤ τ ^ 2 / 2)]
+    nlinarith
+  -- the kernel value and its derivative
+  set Ψv := capPsi χ x₁ d h a ψ J (z, y) with hΨv
+  have hkv : capK θ χ O x₁ d h c a ψ J q = θ z * θ y * (h * rexp (q.1 2 - q.2 2)) * Ψv := rfl
+  have hθz := hθ01 z
+  have hθy := hθ01 y
+  have hksz : |capK θ χ O x₁ d h c a ψ J q| ≤ rexp (-(sl * τ + τ ^ 2 / 2)) * (h * |Ψv|) := by
+    rw [hkv, ← hph, abs_mul, abs_mul, abs_mul, abs_mul, abs_of_nonneg hθz.1, abs_of_nonneg hθy.1,
+      abs_of_pos hh, abs_of_pos (Real.exp_pos _)]
+    have h01 : θ z * θ y ≤ 1 := by nlinarith
+    have : 0 ≤ h * rexp (q.1 2 - q.2 2) * |Ψv| := by positivity
+    nlinarith [mul_nonneg hθz.1 hθy.1]
+  rw [hDk.fderiv]
+  rw [hph] at hDkle
+  have hσ : 0 ≤ ε + √h := by positivity
+  have hA0 : 0 ≤ a4Const Q S := by
+    unfold a4Const; have : 0 ≤ 1 + S := by linarith
+    positivity
+  have hY : h * |Ψv| ≤ 19 * Q ^ 3 * (ε + √h) * (1 + τ) / τ :=
+    pair_size_le (χ := χ) (x₁ := x₁) (d := d) hh hh1 hzy hψv hεΔ hε.le hJv hCJ hG1 hGL hQ hCJQ
+      hMQ haQ hPQ
+  refine ⟨hsmooth, ?_⟩
+  by_cases hs : |sl| ≤ S + τ / 8
+  · have hX := pair_grad_le (G := gaussCut χ) (G' := deriv (gaussCut χ)) L hh hh1 hzy hψv hεΔ
+      hε.le hε1 hψd hJv hJd hG1 hG' hGL hGL' hQ hCJQ hMQ haQ hPQ (by positivity) hZQ
+      (by rw [mul_comm]; exact hL) (fun v => by rw [mul_comm (7 + 2 / ρ)]; exact hβ v)
+    refine ⟨hksz.trans (combine_size hτ hS hs hD0 hDle hQ hσ hY), hDkle.trans ?_⟩
+    exact combine_grad hτ hS hs hD0 hDle hQ hσ hX hY
+  · replace hs := not_le.1 hs
+    have hs' : S < |slope x₁ d h z (ψ (z, y))| := by
+      have h1 : ‖z + d • x₁‖ * (2 * ε * ‖y - z‖) / r ≤ τ / 8 := by
+        have e : ‖z + d • x₁‖ * (2 * ε * ‖y - z‖) / r = 2 * (‖z + d • x₁‖ * ε) * τ := by
+          rw [hτ_def]; ring
+        rw [e]
+        have : ‖z + d • x₁‖ * ε ≤ Q * ε := mul_le_mul_of_nonneg_right hPQ hε.le
+        nlinarith
+      have h2 := abs_sub_abs_le_abs_sub sl (slope x₁ d h z (ψ (z, y)))
+      rw [abs_sub_comm] at h2
+      linarith
+    obtain ⟨g1, g1'⟩ := hGz _ hs'
+    obtain ⟨g0, g0'⟩ := hGz _ (lt_of_le_of_lt (by linarith) hs)
+    have hΨ0 : Ψv = 0 := by
+      rw [hΨv, capPsi, sheetKer, sheetKer]; simp only
+      rw [g1, ← hsl_def, g0]; ring
+    have hΨ'0 : sheetD h (z + d • x₁) (ψ (z, y)) (fderiv ℝ ψ (z, y))
+          (gaussCut χ (slope x₁ d h z (ψ (z, y)))) (deriv (gaussCut χ) (slope x₁ d h z (ψ (z, y))))
+          (J (z, y)) (fderiv ℝ J (z, y)) -
+        sheetD h (z + d • x₁) (y - z) W' (gaussCut χ sl) (deriv (gaussCut χ) sl) a 0 = 0 := by
+      rw [g1, g1', g0, g0']; simp [sheetD]
+    constructor
+    · refine hksz.trans ?_
+      rw [hΨ0, abs_zero, mul_zero, mul_zero]; positivity
+    · refine hDkle.trans ?_
+      rw [hΨ0]
+      erw [hΨ'0]
+      simp only [ContinuousLinearMap.zero_comp, norm_zero, mul_zero, abs_zero, add_zero]
+      positivity
+
+
+/-- **Away from the cap the kernel vanishes near the point**: if `Z` sends either chart point
+more than `2ρ₀` from `x₁`, the bump kills the kernel on a neighbourhood. -/
+theorem capK_eventually_zero {θ : E3 → ℝ} {χ : ℝ → ℝ} {O : E3 ≃ₗᵢ[ℝ] E3} {x₁ : E3}
+    {d h c a ρ₀ : ℝ} {ψ : E3 × E3 → E3} {J : E3 × E3 → ℝ}
+    (hθ0 : ∀ x, x ∉ ball x₁ (2 * ρ₀) → θ x = 0) {q : E3 × E3}
+    (hq : 2 * ρ₀ < ‖capZ O x₁ d h c q.1 - x₁‖ ∨ 2 * ρ₀ < ‖capZ O x₁ d h c q.2 - x₁‖) :
+    capK θ χ O x₁ d h c a ψ J =ᶠ[𝓝 q] fun _ => 0 := by
+  have hZ := continuous_capZ O x₁ d h c
+  have hc1 : Continuous fun q : E3 × E3 => ‖capZ O x₁ d h c q.1 - x₁‖ :=
+    ((hZ.comp continuous_fst).sub continuous_const).norm
+  have hc2 : Continuous fun q : E3 × E3 => ‖capZ O x₁ d h c q.2 - x₁‖ :=
+    ((hZ.comp continuous_snd).sub continuous_const).norm
+  have hoff : ∀ x, 2 * ρ₀ < ‖x - x₁‖ → θ x = 0 := fun x hx =>
+    hθ0 x (by rw [mem_ball, dist_eq_norm, not_lt]; exact hx.le)
+  rcases hq with hq | hq
+  · filter_upwards [(isOpen_lt continuous_const hc1).mem_nhds hq] with q' hq'
+    rw [capK, hoff _ hq']; ring
+  · filter_upwards [(isOpen_lt continuous_const hc2).mem_nhds hq] with q' hq'
+    rw [capK, hoff _ hq']; ring
+
+/-- **`A4`, proved**: the curved minus flat bracket on a thin cap, written in the chart, is a
+kernel of rate `1/8` with any prescribed constant `A`, once the cap is small and `h` is small. -/
+theorem a4 : A4Statement := by
+  refine ⟨1 / 8, by norm_num, ?_⟩
+  intro ρ d S a ρJ CJ x₁ O χ ψ hρ hx hd hd1 hO hχ hψ hρJ hCJ A hA
+  obtain ⟨M, hM1, -, hG1, hG', hGL, hGL', hGz⟩ := gaussCut_bounds hχ
+  have hS : 0 ≤ S := hχ.pos.le
+  set Q := max (max (max 1 M) (max CJ |a|)) (max (3 * ρ) (7 + 2 / ρ)) with hQ_def
+  have hQ : 1 ≤ Q := le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) (le_max_left _ _)
+  have hMQ : M ≤ Q := le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) (le_max_left _ _)
+  have hCJQ : CJ ≤ Q := le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) (le_max_left _ _)
+  have haQ : |a| ≤ Q := le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) (le_max_left _ _)
+  have hρQ : 3 * ρ ≤ Q := le_trans (le_max_left _ _) (le_max_right _ _)
+  have hZQ : 7 + 2 / ρ ≤ Q := le_trans (le_max_right _ _) (le_max_right _ _)
+  have hQ0 : 0 < Q := by linarith
+  set K := a4Const Q S with hK_def
+  have hK : 0 < K := by
+    rw [hK_def]; unfold a4Const; have : 0 < 1 + S := by linarith
+    positivity
+  set e := A / (2 * K) with he_def
+  have he : 0 < e := by positivity
+  set ε := min (1 / (16 * Q)) e with hε_def
+  have hε : 0 < ε := lt_min (by positivity) he
+  have hεQ : 16 * Q * ε ≤ 1 := by
+    have : ε ≤ 1 / (16 * Q) := min_le_left _ _
+    calc 16 * Q * ε ≤ 16 * Q * (1 / (16 * Q)) := by gcongr
+      _ = 1 := by field_simp
+  have hεe : ε ≤ e := min_le_right _ _
+  obtain ⟨ρε, hρε, hψε⟩ := hψ ε hε
+  set ρ₀ := min (min (ρ / 8) 1) (min (ρε / 3) (ρJ / 3)) with hρ₀_def
+  have hρ₀ : 0 < ρ₀ :=
+    lt_min (lt_min (by positivity) one_pos) (lt_min (by positivity) (by positivity))
+  have hρ₀8 : ρ₀ ≤ ρ / 8 := (min_le_left _ _).trans (min_le_left _ _)
+  have hρ₀1 : ρ₀ ≤ 1 := (min_le_left _ _).trans (min_le_right _ _)
+  have hρ₀ε : ρ₀ ≤ ρε / 3 := (min_le_right _ _).trans (min_le_left _ _)
+  have hρ₀J : ρ₀ ≤ ρJ / 3 := (min_le_right _ _).trans (min_le_right _ _)
+  refine ⟨ρ₀, hρ₀, ?_⟩
+  intro η hη hcap
+  obtain ⟨θ, hθ, hθ01, hθ1, hθ0, Mθ, hMθ0, hMθ⟩ := exists_capBump x₁ hρ₀
+  set h₀ := min 1 (min (e ^ 2) ((1 / (2 * Mθ * Q + 1)) ^ 2)) with hh₀_def
+  have hh₀ : 0 < h₀ := lt_min one_pos (lt_min (by positivity) (by positivity))
+  refine ⟨h₀, hh₀, ?_⟩
+  rintro h ⟨hh, hhh₀⟩ J hJ
+  have hh1 : h ≤ 1 := (hhh₀.trans_le (min_le_left _ _)).le
+  have hsq : ∀ t : ℝ, 0 < t → h ≤ t ^ 2 → √h ≤ t := by
+    intro t ht hle
+    rw [show t = √(t ^ 2) from (Real.sqrt_sq ht.le).symm]; exact Real.sqrt_le_sqrt hle
+  have hre : √h ≤ e :=
+    hsq e he (hhh₀.trans_le ((min_le_right _ _).trans (min_le_left _ _))).le
+  have hrθ : √h ≤ 1 / (2 * Mθ * Q + 1) :=
+    hsq _ (by positivity) (hhh₀.trans_le ((min_le_right _ _).trans (min_le_right _ _))).le
+  have hMθh : 2 * Mθ * (√h * (7 + 2 / ρ)) ≤ 1 := by
+    have h1 : 2 * Mθ * (√h * (7 + 2 / ρ)) ≤ 2 * Mθ * Q * √h := by
+      have : √h * (7 + 2 / ρ) ≤ √h * Q := mul_le_mul_of_nonneg_left hZQ (Real.sqrt_nonneg _)
+      nlinarith
+    have h2 : 2 * Mθ * Q * √h ≤ 2 * Mθ * Q * (1 / (2 * Mθ * Q + 1)) :=
+      mul_le_mul_of_nonneg_left hrθ (by positivity)
+    have h3 : 2 * Mθ * Q * (1 / (2 * Mθ * Q + 1)) ≤ 1 := by
+      rw [mul_one_div, div_le_one (by positivity)]; linarith
+    linarith
+  have hKA : K * (ε + √h) ≤ A := by
+    have : K * (ε + √h) ≤ K * (e + e) := by gcongr
+    calc K * (ε + √h) ≤ K * (e + e) := this
+      _ = A := by rw [he_def]; field_simp; ring
+  set c := (1 + d) * ρ - η
+  -- the pointwise bounds
+  have hpt : ∀ q : E3 × E3, q.1 ≠ q.2 →
+      ContDiffAt ℝ 1 (capK θ χ O x₁ d h c a ψ J) q ∧
+      |capK θ χ O x₁ d h c a ψ J q| ≤ K * (ε + √h) * (rexp (-(‖q.1 - q.2‖ / 8)) / ‖q.1 - q.2‖) ∧
+      ‖fderiv ℝ (capK θ χ O x₁ d h c a ψ J) q‖ ≤
+        K * (ε + √h) * (rexp (-(‖q.1 - q.2‖ / 8)) / ‖q.1 - q.2‖ ^ 2) := by
+    intro q hq
+    by_cases hgood : ‖capZ O x₁ d h c q.1 - x₁‖ ≤ 2 * ρ₀ ∧ ‖capZ O x₁ d h c q.2 - x₁‖ ≤ 2 * ρ₀
+    · exact capK_near hρ hx hd hd1 hO hχ hG1 hG' hGL hGL' hGz hQ hMQ hCJQ haQ hρQ hZQ hCJ hε hεQ
+        hψε hJ hρ₀ (by linarith) hρ₀1 (by linarith) (by linarith) hθ hθ01 hMθ hh hh1 hMθh hq
+        hgood.1 hgood.2
+    · have hev := capK_eventually_zero (χ := χ) (a := a) (ψ := ψ) (J := J) hθ0
+        (show 2 * ρ₀ < ‖capZ O x₁ d h c q.1 - x₁‖ ∨ 2 * ρ₀ < ‖capZ O x₁ d h c q.2 - x₁‖ by
+          by_contra hc; push Not at hc; exact hgood ⟨hc.1, hc.2⟩)
+      have hσ : 0 ≤ K * (ε + √h) := by positivity
+      refine ⟨contDiffAt_const.congr_of_eventuallyEq hev, ?_, ?_⟩
+      · rw [hev.eq_of_nhds, abs_zero]; positivity
+      · rw [hev.fderiv_eq, fderiv_const_apply, norm_zero]; positivity
+  refine ⟨capK θ χ O x₁ d h c a ψ J,
+    ⟨hA.le, fun q hq => (hpt q hq).1, fun q hq => ?_, fun q hq => ?_⟩, ?_⟩
+  · have hD : 0 < ‖q.1 - q.2‖ := norm_pos_iff.2 (sub_ne_zero.2 hq)
+    refine (hpt q hq).2.1.trans ?_
+    rw [div_eq_mul_inv, ← mul_assoc, show ‖q.1 - q.2‖ / 8 = 1 / 8 * ‖q.1 - q.2‖ by ring]
+    gcongr
+  · have hD : 0 < ‖q.1 - q.2‖ := norm_pos_iff.2 (sub_ne_zero.2 hq)
+    refine (hpt q hq).2.2.trans ?_
+    rw [div_eq_mul_inv, ← mul_assoc, show ‖q.1 - q.2‖ / 8 = 1 / 8 * ‖q.1 - q.2‖ by ring]
+    gcongr
+  -- the identity on the cap
+  intro z hz y hy hzy
+  have hin : ∀ w ∈ lensCap x₁ d ρ η, ‖w - x₁‖ < ρ₀ := fun w hw => by
+    have := hcap hw; rwa [mem_ball, dist_eq_norm] at this
+  have hzr := hin z hz
+  have hyr := hin y hy
+  have hz2 := (cap_upper hρ hx hO hd hd1 (z := z) (by linarith)).1
+  have hy2 := (cap_upper hρ hx hO hd hd1 (z := y) (by linarith)).1
+  have hZz : capZ O x₁ d h c (chart h c (O (z + d • x₁))) = z := by
+    rw [capZ_eq_unZ]; exact unZ_chart O x₁ hh (by linarith)
+  have hZy : capZ O x₁ d h c (chart h c (O (y + d • x₁))) = y := by
+    rw [capZ_eq_unZ]; exact unZ_chart O x₁ hh (by linarith)
+  have hθz : θ z = 1 := hθ1 z (by rw [mem_closedBall, dist_eq_norm]; exact hzr.le)
+  have hθy : θ y = 1 := hθ1 y (by rw [mem_closedBall, dist_eq_norm]; exact hyr.le)
+  rw [capK, hZz, hZy, hθz, hθy, capDepth_sub_div, capPsi]
+  ring
 
 end MathlibExt.Analysis.Scattering.ThinCapDifferenceKernel3D
