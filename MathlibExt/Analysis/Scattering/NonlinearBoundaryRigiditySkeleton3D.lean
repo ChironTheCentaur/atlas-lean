@@ -15,9 +15,9 @@ The end theorem of the `BR-NL` line: two smooth metrics on `ℝ³` with the same
 the shell chords (travel data) are isometric on the outer shell `r₀ ≤ ‖z‖ ≤ R` by a
 diffeomorphism fixing `S_R` POINTWISE (first gauge `ψ₀` from boundary determination, then layer
 maps fixing `‖z‖ ≥ r`). Here it is PROVED FROM ONE STRUCTURE `NonlinearRigidityInputs`, whose
-fields are the pieces that are not yet in the library. Each field names its owner. As a piece lands, its field
-is replaced by a theorem and this file must still compile; deleting any field use breaks the
-proof (gate control).
+fields are the pieces that are not yet in the library. Each field names its owner. As a piece
+lands, its field is replaced by a theorem and this file must still compile; deleting any field
+use breaks the proof (gate control).
 
 ## The route (Stefanov–Uhlmann–Vasy 2021, Ann. of Math. 194, §5; JAMS 29 (2016) §6)
 
@@ -152,10 +152,19 @@ structure NonlinearRigidityInputs (g₁ : Form3D) (Dg₁ : DForm3D) (r₀ R : �
   gauge : ∀ r ∈ Ioc r₀ R, ∀ G ∈ Admissible g₁ Dg₁ r₀ R Bounds,
     (∀ z : 𝔼, r ≤ ‖z‖ → G z = g₁ z) →
     ∃ ψ : LayerDiffeo 𝔼 ∞ r, NormalGauged g₁ (pull ψ.toHomeomorph G) (N₁ r) r c
-  /-- (L) INVARIANCE. The class survives a smooth diffeomorphism fixing `‖z‖ ≥ r`.
-  MISSING (lens part: geodesics push forward; owner: none yet). -/
-  invariance : ∀ r ∈ Ioc r₀ R, ∀ ψ : LayerDiffeo 𝔼 ∞ r, ∀ G ∈ Admissible g₁ Dg₁ r₀ R Bounds,
-    pull ψ.toHomeomorph G ∈ Admissible g₁ Dg₁ r₀ R Bounds
+  /-- (L) INVARIANCE of smoothness and lens data (BR-NL-4, thread "Prove travel data survives
+  coordinate changes"): for `ψ` fixing `‖z‖ ≥ r`, `η` is a unit `(G, DG)` geodesic iff `ψ⁻¹ ∘ η` is
+  a unit geodesic of `ψ^* G` with its TRUE derivative field. Convention: `DG x a b d` is the
+  derivative of `y ↦ G y a b` at `x` in direction `d`. MISSING. -/
+  invariance : ∀ r ∈ Ioc r₀ R, ∀ ψ : LayerDiffeo 𝔼 ∞ r, ∀ G : Form3D, ∀ DG : DForm3D,
+    ContDiff ℝ ∞ G → IsDerivField G DG → SameShellLensData g₁ G Dg₁ DG r₀ R →
+    ContDiff ℝ ∞ (pull ψ.toHomeomorph G) ∧ ∃ DG' : DForm3D,
+      IsDerivField (pull ψ.toHomeomorph G) DG' ∧
+        SameShellLensData g₁ (pull ψ.toHomeomorph G) Dg₁ DG' r₀ R
+  /-- (L2) INVARIANCE of the class bounds (plan L2: bounds of the canonical normal-gauge
+  representative). Separate from (L); owner: weighted_injectivity's design. MISSING. -/
+  bounds_invariance : ∀ r ∈ Ioc r₀ R, ∀ ψ : LayerDiffeo 𝔼 ∞ r,
+    ∀ G ∈ Admissible g₁ Dg₁ r₀ R Bounds, Bounds (pull ψ.toHomeomorph G)
   /-- (C) IDENTITY, BR-NL-1 (+ its R2: the flow package from smooth metrics), on the chords of
   `max r₀ (r - c) ≤ ‖z‖ ≤ R` (no chord enters the core). -/
   identity : ∀ r ∈ Ioc r₀ R, ∀ G : Form3D, ∀ DG : DForm3D, ContDiff ℝ ∞ G → Bounds G →
@@ -192,10 +201,13 @@ theorem nonlinear_outer_shell_rigidity_of_inputs {g₁ g₂ : Form3D} {Dg₁ : D
         · exact hGr z ⟨hz, h⟩
         · exact hG.2.2.1 z h.le
       obtain ⟨ψ, hψ⟩ := I.gauge r hr G hG hout
-      have hP := I.invariance r hr ψ G hG
-      obtain ⟨hs, hb, -, DG, hDG, hl⟩ := id hP
+      obtain ⟨hGs, -, -, DG₀, hDG₀, hl₀⟩ := id hG
+      obtain ⟨hs, DG, hDG, hl⟩ := I.invariance r hr ψ G DG₀ hGs hDG₀ hl₀
+      have hb := I.bounds_invariance r hr ψ G hG
       have hagree : ∀ z : 𝔼, r ≤ ‖z‖ → pull ψ.toHomeomorph G z = g₁ z := fun z hz => by
         rw [LayerDiffeo.pull_eq hn hr0 ψ G hz]; exact hout z hz
+      have hP : pull ψ.toHomeomorph G ∈ Admissible g₁ Dg₁ r₀ R I.Bounds :=
+        ⟨hs, hb, fun z hz => hagree z (hr.2.trans hz), DG, hDG, hl⟩
       exact ⟨ψ, hP, I.weighted_injectivity r hr _ DG hs hb hDG hagree hψ
         (I.identity r hr _ DG hs hb hDG hl)⟩
   refine ⟨ψ₀.compLayer Ψ, fun z hz u w => ?_⟩
