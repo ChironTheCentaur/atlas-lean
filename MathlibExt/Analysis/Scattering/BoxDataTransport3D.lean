@@ -921,6 +921,61 @@ theorem inner_Dop_tr_tst (hx : ContDiffOn ℝ ∞ ch.x ch.region) (B : CutData) 
 
 end ChartPair
 
+/-! ## 7b. The chain identity from coefficients `α` (step toward `BoxFamily.chain`)
+
+If the box's cut data has total coefficients `cFr + c = −α_kᵀ`, `dFr + d = α_0ᵀ − Σ_k ∂_k α_kᵀ`
+(`α` real, `C¹`), then `errAdj (cD, dD) ψ = Σ_m α_m ∂_m (φ ψ) + α_0 φ ψ` (`errAdj_alpha`, one
+product rule); this is C1's `chain_dsF` right-hand side for the transported field `φ ψ`. -/
+
+section ChainAlpha
+
+open MathlibExt.Analysis.Scattering.GaugePenaltyLocalization3D (dphi coordDeriv_mul)
+open MathlibExt.Analysis.Scattering.DivCutSplit3D (cFr dFr cTot dTot)
+
+lemma dphi_neg (a : E3 → ℝ) (k : Fin 3) (y : E3) : dphi (fun y => -a y) k y = -dphi a k y := by
+  simp [dphi]
+
+/-- **The product rule for the formal adjoint.** -/
+theorem errAdj_alpha (B : CutData) (F a₁ a₂ b : ℝ)
+    (α : Option (Fin 3) → Fin 6 → Fin 3 → E3 → ℝ) (hα : ∀ m i l, ContDiff ℝ 1 (α (some m) i l))
+    (hc : ∀ l i k y, cFr l i k y + B.c l i k y = -α (some k) i l y)
+    (hd : ∀ l i y, dFr F a₁ a₂ b l i y + B.d l i y =
+      α none i l y - ∑ k, dphi (α (some k) i l) k y)
+    {ψ : Fin 3 → E3 → ℂ} (hψ : ∀ l, ContDiff ℝ 1 (ψ l)) (i : Fin 6) (Z : E3) :
+    errAdj B.cD (B.dD F a₁ a₂ b) ψ i Z =
+      ∑ l, ∑ m, (α (some m) i l Z : ℂ) * coordDeriv m (fun y => (B.φ y : ℂ) * ψ l y) Z +
+        ∑ l, (α none i l Z : ℂ) * ((B.φ Z : ℂ) * ψ l Z) := by
+  rw [← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun l _ => ?_
+  have hY : DifferentiableAt ℝ (fun y => (B.φ y : ℂ) * ψ l y) Z :=
+    ((Complex.ofRealCLM.contDiff.comp B.contDiff1).mul (hψ l)).differentiable one_ne_zero Z
+  have hk : ∀ k, coordDeriv k (fun y => (B.cD l i k y : ℂ) * ψ l y) Z =
+      (-α (some k) i l Z : ℂ) * coordDeriv k (fun y => (B.φ y : ℂ) * ψ l y) Z +
+        (-dphi (α (some k) i l) k Z : ℂ) * ((B.φ Z : ℂ) * ψ l Z) := fun k => by
+    have e : (fun y => (B.cD l i k y : ℂ) * ψ l y) =
+        fun y => ((-α (some k) i l y : ℝ) : ℂ) * ((B.φ y : ℂ) * ψ l y) := by
+      funext y
+      simp only [CutData.cD, cTot, hc]
+      push_cast; ring
+    rw [e, coordDeriv_mul (φ := fun y => -α (some k) i l y)
+      ((hα k i l).differentiable one_ne_zero Z).neg hY, dphi_neg]
+    push_cast; ring
+  simp only [hk]
+  have e2 : (B.dD F a₁ a₂ b l i Z : ℂ) =
+      (B.φ Z : ℂ) * ((α none i l Z : ℂ) - ∑ k, (dphi (α (some k) i l) k Z : ℂ)) := by
+    simp only [CutData.dD, dTot, hd]
+    push_cast; ring
+  rw [e2]
+  simp only [neg_mul, Finset.sum_add_distrib, Finset.sum_neg_distrib, neg_add, neg_neg,
+    mul_sub, sub_mul, Finset.mul_sum, Finset.sum_mul]
+  have e3 : ∑ x, (B.φ Z : ℂ) * (dphi (α (some x) i l) x Z : ℂ) * ψ l Z =
+      ∑ x, (dphi (α (some x) i l) x Z : ℂ) * ((B.φ Z : ℂ) * ψ l Z) :=
+    Finset.sum_congr rfl fun _ _ => by ring
+  rw [e3]
+  ring
+
+end ChainAlpha
+
 end TensorPair
 
 /-! ## 2. Box data from duality -/
