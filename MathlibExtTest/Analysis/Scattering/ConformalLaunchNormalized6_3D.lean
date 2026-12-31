@@ -53,7 +53,11 @@ example {lam : ℝ} (hlam : 0 < lam) {DΦ : E6 → ℝ → E6 →L[ℝ] E6} {R :
 
 /-! ## The instance has a nonzero conformal factor -/
 
-example : bumpF 0 = 1 := bumpF_zero
+example : bumpF bumpC = 1 := bumpF_center
+
+example : ∃ x ∈ MathlibExt.Analysis.Scattering.NonConformalMetricFlowShooting3D.outerShell3D (1 / 2) 1,
+    bumpF x ≠ 0 :=
+  bumpF_ne_zero_on_shell
 
 example : bumpF ≠ 0 := bumpF_ne_zero
 
