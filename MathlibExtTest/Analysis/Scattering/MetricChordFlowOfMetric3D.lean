@@ -21,6 +21,8 @@ open MathlibExt.Analysis.Scattering.OuterShellBoundaryRigidityConditional3D
 open MathlibExt.Analysis.Scattering.ConformalOuterShellLinearPeeling3D
 open MathlibExt.Analysis.Scattering.NonlinearPseudoLin3D
 open MathlibExt.Analysis.Scattering.MetricChordFlowOfMetric3D
+open MathlibExt.Analysis.Scattering.ConformalChordFlowOfMetric3D (PointwiseCoercive)
+open Set
 
 namespace MathlibExtTest.Analysis.Scattering.MetricChordFlowOfMetric3D
 
@@ -71,6 +73,43 @@ noncomputable example : ConformalChordFlow euclid3D (fun x => (4 : ℝ) • eucl
   metricChordFlowOfMetric one_pos one_pos (by norm_num) euclid_collarMetricBounds
     scaled_collarMetricBounds euclid_scaled_extension
 
+/-! ## Hypotheses near the shell only -/
+
+example {g₁ g₂ : Form3D} {Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {r₀ R c₀ C M c₀' C' M' : ℝ}
+    (hR : 0 < R) (hc₀ : 0 < c₀) (hc₀' : 0 < c₀')
+    (hg₁ : CollarMetricBounds g₁ Dg₁ r₀ R c₀ C M) (hg₂ : CollarMetricBounds g₂ Dg₂ r₀ R c₀' C' M')
+    {G₁ G₂ : Form3D} (hG₁ : ContDiff ℝ 2 G₁) (hG₂ : ContDiff ℝ 2 G₂)
+    (hco₁ : PointwiseCoercive G₁) (hco₂ : PointwiseCoercive G₂)
+    (he₁ : ∀ x ∈ outerShell3D r₀ R, G₁ =ᶠ[nhds x] g₁)
+    (he₂ : ∀ x ∈ outerShell3D r₀ R, G₂ =ᶠ[nhds x] g₂) :
+    Nonempty (ConformalChordFlow g₁ g₂ Dg₁ Dg₂ r₀ R) := by
+  fail_if_success
+    (clear he₂
+     exact ⟨metricChordFlowOfNear hR hc₀ hc₀' hg₁ hg₂ hG₁ hG₂ hco₁ hco₂ he₁ (by assumption)⟩)
+  exact ⟨metricChordFlowOfNear hR hc₀ hc₀' hg₁ hg₂ hG₁ hG₂ hco₁ hco₂ he₁ he₂⟩
+
+-- The near-shell hypothesis holds for `4 · Euclid` with `U = univ`.
+example : MetricNearShell (fun x => (4 : ℝ) • euclid3D x) (1 / 2) 1 4 2 :=
+  ⟨univ, isOpen_univ, subset_univ _,
+    (contDiff_const : ContDiff ℝ 2 fun _ : E3 => (4 : ℝ) • euclid3D 0).contDiffOn,
+    fun x _ w => euclid_scaled_extension.lower₂ x w⟩
+
+-- A near-shell metric that is NOT globally coercive still gets a coercive extension: `g = 0` off
+-- the ball of radius 2 (only `U = ball 0 2` is constrained).
+example : ∃ χ : E3 → ℝ, ∀ x w, min 1 1 * ‖w‖ ^ 2 ≤ blendMetric χ
+    (fun x => if ‖x‖ < 2 then euclid3D x else 0) x w w := by
+  obtain ⟨χ, -, -, -, hl, -⟩ := exists_blend_extension (n := 2) (r₀ := 1 / 2) (R := 1)
+    (g := fun x => if ‖x‖ < 2 then euclid3D x else 0) (c := 1)
+    ⟨Metric.ball 0 2, Metric.isOpen_ball, fun x hx => by
+        simp only [Metric.mem_ball, dist_zero_right]; linarith [hx.2],
+      (contDiff_const : ContDiff ℝ 2 fun _ : E3 => euclid3D 0).contDiffOn.congr fun x hx => by
+        simp only [Metric.mem_ball, dist_zero_right] at hx; simp [hx, euclid3D],
+      fun x hx w => by
+        simp only [Metric.mem_ball, dist_zero_right] at hx
+        simp only [hx, ite_true, euclid3D, one_mul]
+        rw [innerSL_apply_apply, real_inner_self_eq_norm_sq]⟩
+  exact ⟨χ, hl⟩
+
 /-! ## Axiom audit -/
 
 /--
@@ -88,5 +127,21 @@ info: 'MathlibExt.Analysis.Scattering.MetricChordFlowOfMetric3D.nonlinear_chord_
 -/
 #guard_msgs in
 #print axioms nonlinear_chord_identity_of_extension
+
+/--
+info: 'MathlibExt.Analysis.Scattering.MetricChordFlowOfMetric3D.exists_blend_extension' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms exists_blend_extension
+
+/--
+info: 'MathlibExt.Analysis.Scattering.MetricChordFlowOfMetric3D.nonlinear_chord_identity_near' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms nonlinear_chord_identity_near
 
 end MathlibExtTest.Analysis.Scattering.MetricChordFlowOfMetric3D

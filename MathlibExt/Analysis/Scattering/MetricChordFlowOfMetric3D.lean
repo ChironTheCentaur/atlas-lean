@@ -42,8 +42,9 @@ Standard ODE theory, as in `ConformalChordFlowOfMetric3D`; no novelty is claimed
 @[expose] public section
 
 open Set
+open MathlibExt.Analysis.Scattering.NonRadialMetricGeodesicVariation3D (koszulForm)
 open MathlibExt.Analysis.Scattering.NonlinearPseudolinearizationCollar3D
-  (Form3D CollarMetricBounds IsUnitShellGeodesic3D)
+  (Form3D CollarMetricBounds IsUnitShellGeodesic3D shell_subset_ball uniqueDiff_ball)
 open MathlibExt.Analysis.Scattering.NonConformalMetricFlowShooting3D
 open MathlibExt.Analysis.Scattering.OuterShellBoundaryRigidityConditional3D
 open MathlibExt.Analysis.Scattering.ConformalOuterShellLinearPeeling3D
@@ -155,5 +156,185 @@ theorem nonlinear_chord_identity_of_extension (hR : 0 < R) (hc₀ : 0 < c₀) (h
     ∫ s in (0 : ℝ)..2 * T,
       suIntegrand (metricChordFlowOfMetric hR hc₀ hc₀' hg₁ hg₂ hE) γ γ' T s = 0 :=
   nonlinear_chord_identity hc₀ hg₁ _ hlens hγ h1 h2
+
+/-! ## Hypotheses near the shell only: extension to all of `E3` -/
+
+/-- **A metric known near the shell.** `g` is `Cⁿ` and has the lower bound `c ‖w‖² ≤ g x w w` on
+some open set `U` containing the closed shell `outerShell3D r₀ R`. Nothing is asked elsewhere. -/
+def MetricNearShell (g : Form3D) (r₀ R c : ℝ) (n : WithTop ℕ∞) : Prop :=
+  ∃ U : Set E3, IsOpen U ∧ outerShell3D r₀ R ⊆ U ∧ ContDiffOn ℝ n g U ∧
+    ∀ x ∈ U, ∀ w, c * ‖w‖ ^ 2 ≤ g x w w
+
+lemma isCompact_outerShell3D (r₀ R : ℝ) : IsCompact (outerShell3D r₀ R) := by
+  have : outerShell3D r₀ R = Metric.closedBall (0 : E3) R ∩ {z | r₀ ≤ ‖z‖} := by
+    ext z
+    simp [outerShell3D, Metric.mem_closedBall, dist_zero_right, and_comm]
+  rw [this]
+  exact (isCompact_closedBall 0 R).inter_right (isClosed_le continuous_const continuous_norm)
+
+/-- The blend `χ g + (1 - χ) ⟨·,·⟩` of a metric with the Euclidean one. -/
+def blendMetric (χ : E3 → ℝ) (g : Form3D) : Form3D :=
+  fun x => χ x • g x + (1 - χ x) • euclid3D x
+
+/-- **Extension of a metric known near the shell.** If `g` is `Cⁿ` (`n : ℕ`) with lower bound
+`c` on an open neighbourhood of the closed shell, there is a smooth cutoff `χ` with values in
+`[0, 1]`, equal to `1` near the shell and `0` off a neighbourhood whose closure lies in `U`, such
+that `blendMetric χ g` is `Cⁿ` on all of `E3`, has the global lower bound
+`min c 1 ‖w‖² ≤ G x w w`, and agrees with `g` near every shell point. -/
+theorem exists_blend_extension {g : Form3D} {r₀ R c : ℝ} {n : ℕ}
+    (h : MetricNearShell g r₀ R c n) :
+    ∃ χ : E3 → ℝ, ContDiff ℝ (⊤ : ℕ∞) χ ∧ (∀ x, χ x ∈ Icc (0 : ℝ) 1) ∧
+      ContDiff ℝ n (blendMetric χ g) ∧
+      (∀ x w, min c 1 * ‖w‖ ^ 2 ≤ blendMetric χ g x w w) ∧
+      ∀ x ∈ outerShell3D r₀ R, blendMetric χ g =ᶠ[nhds x] g := by
+  obtain ⟨U, hU, hKU, hgU, hlow⟩ := h
+  set K := outerShell3D r₀ R
+  obtain ⟨δ, hδ, hδU⟩ := (isCompact_outerShell3D r₀ R).exists_cthickening_subset_open hU hKU
+  have hd : Disjoint (Metric.thickening δ K)ᶜ (Metric.cthickening (δ / 2) K) := by
+    rw [disjoint_compl_left_iff_subset]
+    exact Metric.cthickening_subset_thickening' hδ (by linarith) K
+  obtain ⟨χ, hχ, hχr, hχ0, hχ1⟩ := exists_contDiff_zero_iff_one_iff_of_isClosed (n := (⊤ : ℕ∞))
+    (Metric.isOpen_thickening).isClosed_compl Metric.isClosed_cthickening hd
+  have hχI : ∀ x, χ x ∈ Icc (0 : ℝ) 1 := fun x => hχr ⟨x, rfl⟩
+  have hzero : ∀ x, x ∉ Metric.thickening δ K → χ x = 0 := fun x hx => (hχ0 x).1 hx
+  have hthU : Metric.thickening δ K ⊆ U :=
+    (Metric.thickening_subset_cthickening δ K).trans hδU
+  refine ⟨χ, hχ, hχI, ?_, ?_, ?_⟩
+  · -- smoothness: near `U` from `g`, outside the closed thickening `χ g` vanishes
+    have hE : ContDiff ℝ n (fun x : E3 => (1 - χ x) • euclid3D x) :=
+      ((contDiff_const.sub (hχ.of_le (WithTop.coe_le_coe.mpr le_top))).smul
+        (contDiff_const : ContDiff ℝ n fun _ : E3 => euclid3D 0))
+    refine ContDiff.add ?_ hE
+    rw [contDiff_iff_contDiffAt]
+    intro x
+    by_cases hx : x ∈ U
+    · exact ((hχ.of_le (WithTop.coe_le_coe.mpr le_top)).contDiffAt).smul
+        (hgU.contDiffAt (hU.mem_nhds hx))
+    · have hxc : x ∉ Metric.cthickening δ K := fun h' => hx (hδU h')
+      have hev : (fun y => χ y • g y) =ᶠ[nhds x] fun _ => 0 := by
+        filter_upwards [(Metric.isClosed_cthickening.isOpen_compl).mem_nhds hxc] with y hy
+        rw [hzero y fun h' => hy (Metric.thickening_subset_cthickening δ K h'), zero_smul]
+      exact contDiffAt_const.congr_of_eventuallyEq hev
+  · intro x w
+    have hE : euclid3D x w w = ‖w‖ ^ 2 := by
+      rw [euclid3D, innerSL_apply_apply, real_inner_self_eq_norm_sq]
+    simp only [blendMetric, add_apply, smul_apply, smul_eq_mul, hE]
+    have hm1 : min c 1 ≤ 1 := min_le_right _ _
+    have hmc : min c 1 ≤ c := min_le_left _ _
+    have hw := sq_nonneg ‖w‖
+    obtain ⟨h0, h1⟩ := hχI x
+    by_cases hx : x ∈ Metric.thickening δ K
+    · have hl := hlow x (hthU hx) w
+      nlinarith [mul_le_mul_of_nonneg_left hl h0, mul_nonneg (mul_nonneg h0 (sub_nonneg.2 hmc)) hw,
+        mul_nonneg (mul_nonneg (sub_nonneg.2 h1) (sub_nonneg.2 hm1)) hw]
+    · rw [hzero x hx]
+      nlinarith
+  · intro x hx
+    filter_upwards [Metric.isOpen_thickening.mem_nhds
+      (Metric.self_subset_thickening (half_pos hδ) K hx)] with y hy
+    have h1 : χ y = 1 := (hχ1 y).1 (Metric.thickening_subset_cthickening _ K hy)
+    simp [blendMetric, h1]
+
+/-- On the closed ball the given `Dg` is the Fréchet derivative, for `g` differentiable at `x`. -/
+lemma metricD_eq_of_differentiableAt {g : Form3D} {Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ}
+    (hR : 0 < R) (hg : CollarMetricBounds g Dg r₀ R c₀ C M) {x : E3} (hd : DifferentiableAt ℝ g x)
+    (hx : x ∈ Metric.closedBall (0 : E3) R) (a b : E3) : Dg x a b = metricD g x a b := by
+  have hg' : HasFDerivAt g (fderiv ℝ g x) x := hd.hasFDerivAt
+  have h2 : HasFDerivAt (fun y => g y a)
+      ((ContinuousLinearMap.apply ℝ (E3 →L[ℝ] ℝ) a).comp (fderiv ℝ g x)) x :=
+    (ContinuousLinearMap.apply ℝ (E3 →L[ℝ] ℝ) a).hasFDerivAt.comp x hg'
+  have h1 : HasFDerivAt (fun y => g y a b) (metricD g x a b) x :=
+    (ContinuousLinearMap.apply ℝ ℝ b).hasFDerivAt.comp x h2
+  exact (uniqueDiff_ball hR hx).eq (hg.deriv x hx a b) h1.hasFDerivWithinAt
+
+/-- The cut-off acceleration of an extension `G` that agrees with `g` near a shell point solves the
+geodesic equation of `g` (with the given `Dg`) there. -/
+theorem cutAccel_spec_near {g G : Form3D} {Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ} {V : ℝ}
+    (hR : 0 < R) (hg : CollarMetricBounds g Dg r₀ R c₀ C M) (hG : ContDiff ℝ 2 G)
+    (hco : PointwiseCoercive G) {x : E3} (hx : x ∈ outerShell3D r₀ R)
+    (hGx : G =ᶠ[nhds x] g) {v : E3} (hv : ‖v‖ ≤ V) (w : E3) :
+    g x (cutAccel R V G x v) w + koszulForm Dg x v w = 0 := by
+  have hb := shell_subset_ball hx
+  have hxR : ‖x‖ ≤ R := by simpa [Metric.mem_closedBall, dist_zero_right] using hb
+  have hGd : DifferentiableAt ℝ G x := (hG.differentiable (by norm_num)) x
+  have hgd : DifferentiableAt ℝ g x := hGx.differentiableAt_iff.mp hGd
+  have hf : fderiv ℝ G x = fderiv ℝ g x := hGx.fderiv_eq
+  have hK : koszulForm Dg x v w = kz G x v w := by
+    rw [kz_apply]
+    simp only [koszulForm, metricD_eq_of_differentiableAt hR hg hgd hb, metricD, hf]
+  rw [cutAccel, cutBump_eq_one hxR hv, one_smul, ← hGx.eq_of_nhds, gamma_spec hco, hK]
+  ring
+
+/-- **The flow package from metrics known near the shell.** `G₁, G₂` are `C²` on `E3` with global
+lower bounds `e₁, e₂ > 0` and agree with `g₁, g₂` near every shell point; the fields are cut off at
+speed `chordV c₀ c₀'`, which covers unit vectors of both `g₁` and `g₂`. -/
+def metricChordFlowOfNear (hR : 0 < R) (hc₀ : 0 < c₀) (hc₀' : 0 < c₀')
+    (hg₁ : CollarMetricBounds g₁ Dg₁ r₀ R c₀ C M) (hg₂ : CollarMetricBounds g₂ Dg₂ r₀ R c₀' C' M')
+    {G₁ G₂ : Form3D} (hG₁ : ContDiff ℝ 2 G₁) (hG₂ : ContDiff ℝ 2 G₂)
+    (hco₁ : PointwiseCoercive G₁) (hco₂ : PointwiseCoercive G₂)
+    (he₁ : ∀ x ∈ outerShell3D r₀ R, G₁ =ᶠ[nhds x] g₁)
+    (he₂ : ∀ x ∈ outerShell3D r₀ R, G₂ =ᶠ[nhds x] g₂) :
+    ConformalChordFlow g₁ g₂ Dg₁ Dg₂ r₀ R where
+  a₁ := cutAccel R (chordV c₀ c₀') G₁
+  a₂ := cutAccel R (chordV c₀ c₀') G₂
+  Φ₂ := fwdFlow (exists_lipschitz_geoField_cutAccel (R := R) (V := chordV c₀ c₀')
+    hG₂ hco₂).choose_spec
+  DΦ₂ := fun p τ => fderiv ℝ (fun q => fwdFlow (exists_lipschitz_geoField_cutAccel (R := R)
+    (V := chordV c₀ c₀') hG₂ hco₂).choose_spec q τ) p
+  V := chordV c₀ c₀'
+  speed := fun x hx v hv => norm_le_chordV_of_unit hc₀ hc₀' (Or.inl rfl) hg₁ hx hv
+  accel₁ := fun x hx v hv w => cutAccel_spec_near hR hg₁ hG₁ hco₁ hx (he₁ x hx) hv w
+  accel₂ := fun x hx v hv w => cutAccel_spec_near hR hg₂ hG₂ hco₂ hx (he₂ x hx) hv w
+  cont_a₁ := (contDiff_cutAccel hG₁ hco₁).continuous
+  cont_a₂ := (contDiff_cutAccel hG₂ hco₂).continuous
+  semigroup := fun p s hs τ hτ => fwdFlow_add _ p hs hτ
+  cont_Φ := continuousOn_fwdFlow_joint _
+  cont_D := continuousOn_fderiv_fwdFlow _ (contDiff_geoField_cutAccel hG₂ hco₂)
+  hasFDeriv := fun p τ hτ => hasFDerivAt_fwdFlow_joint _ (contDiff_geoField_cutAccel hG₂ hco₂) hτ
+  transport := fun p τ hτ => transport_of_flow _ hτ.le (differentiableAt_fwdFlow _
+    (contDiff_geoField_cutAccel hG₂ hco₂) p hτ.le).hasFDerivAt
+  init := fun p => fwdFlow_zero _ p
+  D_zero := fun p => by
+    simp only [fwdFlow_zero]
+    exact fderiv_fun_id
+  traj := fun η η' η'' T hη s hs => by
+    have hacc : ∀ t ∈ Icc (-T) T, η'' t = cutAccel R (chordV c₀ c₀') G₂ (η t) (η' t) := by
+      intro t ht
+      have hx := hη.in_shell t ht
+      have hv := norm_le_chordV_of_unit hc₀ hc₀' (Or.inr rfl) hg₂ hx (hη.unit t ht)
+      rw [← sub_eq_zero]
+      refine metric_eq_zero_of_forall hg₂ hc₀' hx fun u => ?_
+      rw [map_sub, sub_apply]
+      linear_combination hη.ode t ht u - cutAccel_spec_near hR hg₂ hG₂ hco₂ hx (he₂ _ hx) hv u
+    have hd : ∀ s ∈ Icc (0 : ℝ) (2 * T),
+        HasDerivWithinAt (fun s => (η (s - T), η' (s - T)))
+          (geoField (cutAccel R (chordV c₀ c₀') G₂) (η (s - T), η' (s - T)))
+          (Icc 0 (2 * T)) s := by
+      intro s hs
+      have := (hasDerivWithinAt_shift hη.hasDeriv_γ s hs).prodMk
+        (hasDerivWithinAt_shift hη.hasDeriv_γ' s hs)
+      rw [hacc _ (shift_mapsTo hs)] at this
+      exact this
+    exact fwdFlow_eq_of_solution _ (α := fun s => (η (s - T), η' (s - T))) (by simp) hd hs
+
+/-- **The Stefanov–Uhlmann identity from hypotheses near the shell only.** Let `g₁, g₂` satisfy
+`CollarMetricBounds` on the shell, be `C²` with lower bounds `c₁, c₂ > 0` on an open neighbourhood
+of the closed shell, and have the same lens data. Then there is a flow package for the pair (the
+flow of the blended extensions `blendMetric χⱼ gⱼ`) such that on every `g₁` unit shell chord with
+endpoints on `S_R`, `∫₀^{2T} DΦ₂(γ, γ'; 2T - s)(0, a₂ - a₁) ds = 0`. -/
+theorem nonlinear_chord_identity_near (hR : 0 < R) (hc₀ : 0 < c₀) (hc₀' : 0 < c₀') {c₁ c₂ : ℝ}
+    (hc₁ : 0 < c₁) (hc₂ : 0 < c₂)
+    (hg₁ : CollarMetricBounds g₁ Dg₁ r₀ R c₀ C M) (hg₂ : CollarMetricBounds g₂ Dg₂ r₀ R c₀' C' M')
+    (hn₁ : MetricNearShell g₁ r₀ R c₁ 2) (hn₂ : MetricNearShell g₂ r₀ R c₂ 2)
+    (hlens : SameShellLensData g₁ g₂ Dg₁ Dg₂ r₀ R) :
+    ∃ F : ConformalChordFlow g₁ g₂ Dg₁ Dg₂ r₀ R,
+      ∀ (γ γ' γ'' : ℝ → E3) (T : ℝ), IsUnitShellGeodesic3D g₁ Dg₁ γ γ' γ'' r₀ R T →
+        ‖γ (-T)‖ = R → ‖γ T‖ = R → ∫ s in (0 : ℝ)..2 * T, suIntegrand F γ γ' T s = 0 := by
+  obtain ⟨χ₁, -, -, hG₁, hl₁, he₁⟩ := exists_blend_extension hn₁
+  obtain ⟨χ₂, -, -, hG₂, hl₂, he₂⟩ := exists_blend_extension hn₂
+  have hco : ∀ {c : ℝ} {G : Form3D}, 0 < c → (∀ x w, min c 1 * ‖w‖ ^ 2 ≤ G x w w) →
+      PointwiseCoercive G := fun hc hl x => ⟨min _ 1, lt_min hc one_pos, hl x⟩
+  exact ⟨metricChordFlowOfNear hR hc₀ hc₀' hg₁ hg₂ hG₁ hG₂ (hco hc₁ hl₁) (hco hc₂ hl₂) he₁ he₂,
+    fun γ γ' γ'' T hγ h1 h2 => nonlinear_chord_identity hc₀ hg₁ _ hlens hγ h1 h2⟩
 
 end MathlibExt.Analysis.Scattering.MetricChordFlowOfMetric3D
