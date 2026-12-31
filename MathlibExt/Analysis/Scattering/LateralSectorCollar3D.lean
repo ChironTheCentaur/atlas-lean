@@ -668,6 +668,54 @@ theorem stepS (hη : c.η ≤ ηLat K.toChartClass) (h₀ : SlabProfile ψ₀) (
 
 end StepS
 
+/-! ## The named lateral piece -/
+
+/-- **`LateralSectorCollar K` holds for every chart class**, with `C_lat = 12` and `θ` unused:
+`F₀ = max F₀^{op} (√C_P + 1)` (so `C_P/F² ≤ 1`), and
+`η₁ = min η₁^{op} (min ηLat η_A)`, `η_A` from `psiBound_small` at `ε = 1/11`. -/
+theorem lateralSectorCollar (K : ChartClass) : LateralSectorCollar K := by
+  obtain ⟨CP, hCP, F₀, -, η₁, hη₁, hP⟩ := LateralOuterPoincare3D.outer_poincare_class K
+  refine ⟨max F₀ (√CP + 1), fun F hF ψ₀ ψ₁ h₀ h₁ θ _ => ?_⟩
+  obtain ⟨D₀, hD₀0, hD₀⟩ := exists_profile_deriv_le h₀
+  obtain ⟨D₁, hD₁0, hD₁⟩ := exists_profile_deriv_le h₁
+  obtain ⟨ηA, hηA, hsmall⟩ :=
+    psiBound_small (K := K) hD₀0 hD₁0 (ε := 1 / 11) (by norm_num)
+  refine ⟨12, by norm_num, min η₁ (min (ηLat K.toChartClass) ηA),
+    lt_min hη₁ (lt_min (ηLat_pos _) hηA), ?_⟩
+  intro c hc w v₂ p hg
+  have hcη1 : c.η ≤ η₁ := hc.trans (min_le_left _ _)
+  have hcL : c.η ≤ ηLat K.toChartClass := hc.trans ((min_le_right _ _).trans (min_le_left _ _))
+  have hcA : c.η ≤ ηA := hc.trans ((min_le_right _ _).trans (min_le_right _ _))
+  have hF0 : F₀ ≤ F := (le_max_left _ _).trans hF
+  have hFs : √CP + 1 ≤ F := (le_max_right _ _).trans hF
+  have hk : ENNReal.ofReal (CP / F ^ 2) ≤ 1 := by
+    rw [← ENNReal.ofReal_one]
+    refine ENNReal.ofReal_le_ofReal ?_
+    have hFpos : 0 < F := by linarith [Real.sqrt_nonneg CP]
+    rw [div_le_one (by positivity)]
+    have hsF : √CP ≤ F := by linarith
+    calc CP = √CP ^ 2 := (Real.sq_sqrt hCP).symm
+      _ ≤ F ^ 2 := pow_le_pow_left₀ (Real.sqrt_nonneg _) hsF 2
+  have hY := Yc_pos c hcL
+  have hl₂ : 0 ≤ 1 + K.l₂ := by linarith [K.lateral_room, K.lt_pos, K.lw_pos]
+  have hA0 : 0 ≤ psiBound c D₀ D₁ :=
+    add_nonneg (div_nonneg (mul_nonneg (mul_nonneg hD₀0 (sq_nonneg _)) c.η_pos.le)
+      K.lw_pos.le) (div_nonneg (mul_nonneg (mul_nonneg hD₁0 hl₂) c.η_pos.le) hY.le)
+  have hA1 : psiBound c D₀ D₁ ≤ 1 / 11 := hsmall c hcL hcA
+  have ha : 6 * ENNReal.ofReal ((3 * psiBound c D₀ D₁) ^ 2) ≤ 2⁻¹ := by
+    rw [← ENNReal.ofReal_ofNat 6, ← ENNReal.ofReal_mul (by norm_num),
+      ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_inv_of_pos two_pos]
+    refine ENNReal.ofReal_le_ofReal ?_
+    nlinarith
+  have hPc : ∀ v, c.ch.IsTestField v →
+      ∫⁻ z in c.ch.region \ U c, ‖v z‖ₑ ^ 2 ∂c.ch.measureF K.r ≤
+        ENNReal.ofReal (CP / F ^ 2) *
+          ∫⁻ z in c.ch.region \ U c, ‖c.ch.dsF F v z‖ₑ ^ 2 ∂c.ch.measureF K.r :=
+    fun v hv => hP F hF0 c hcη1 _ _ v hv
+  refine (stepS c hcL h₀ h₁ hA0 (psi_frame_le c hcL h₀ h₁ hD₀ hD₁) hk ha hPc hg).trans ?_
+  rw [ENNReal.ofReal_ofNat]
+  exact le_self_add
+
 end MathlibExt.Analysis.Scattering.LateralSectorCollar3D
 
 end
