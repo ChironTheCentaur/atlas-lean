@@ -14,6 +14,9 @@ public import MathlibExt.Analysis.Scattering.VecThinCapHybrid3D
 `L χ` with `hLb : ∀ χ S, SlopeCut χ S → ∃ B, ∀ h x w, ‖L χ h x w‖ ≤ B`. For the plan's weight
 `L χ = normL G DΦ₂ c e g χ x₁ ρ₁` this file proves it, with one bound `B` for every slope cut,
 every `h`, every chart point and every direction (`normL_bounded`, `normL_hLb`).
+`normL_hLb_of_flow` states the flow side as `V1c` and `V2` do, and `normL_bound_statement` is the
+form the final assembly uses (`SmoothMetric` for `g` and `G`; pointwise coercivity is made
+uniform on the ball by `exists_uniform_coercive`).
 
 The bound is `(√cg)⁻¹ · 3 · MG · (MDe · (√cg)⁻¹)² · Minv`, where on the closed ball
 `closedBall x₁ ρ₁` (outside it `normL` is `0`):
@@ -45,6 +48,7 @@ and the identity weight.
 @[expose] public section
 
 open MeasureTheory Set Filter Topology Metric
+open scoped ContDiff
 open MathlibExt.Analysis.Scattering.NonlinearPseudolinearizationCollar3D hiding E3
 open MathlibExt.Analysis.Scattering.OuterShellBoundaryRigidityConditional3D
 open MathlibExt.Analysis.Scattering.LensCapCarlemanInjectivity3D
@@ -206,6 +210,57 @@ theorem normL_hLb_of_flow (hes : ContinuousOn e.symm (closedBall x₁ ρ₁))
   have hD : Continuous fun p : E3 × E3 => DΦ₂ p (c.exitT p.1 p.2) :=
     hcD.comp_continuous (continuous_id.prodMk hT) fun p => ⟨mem_univ _, hT0 p.1 p.2⟩
   exact normL_hLb hes hdes hcg hgl hG hD.continuousOn fun p _ => hUD p _ (hT0 p.1 p.2)
+
+/-- A continuous form that is coercive at each point is uniformly coercive on a compact set. -/
+theorem exists_uniform_coercive {g : Form3D} (hg : Continuous g) (hc : ∀ x, IsCoercive (g x))
+    {K : Set E3} (hK : IsCompact K) : ∃ cg, 0 < cg ∧ ∀ x ∈ K, ∀ w : E3, cg * ‖w‖ ^ 2 ≤ g x w w := by
+  set T : Set (E3 × E3) := K ×ˢ sphere (0 : E3) 1
+  have hT : IsCompact T := hK.prod (isCompact_sphere _ _)
+  have hf : Continuous fun p : E3 × E3 => g p.1 p.2 p.2 :=
+    ((hg.comp continuous_fst).clm_apply continuous_snd).clm_apply continuous_snd
+  by_cases hTn : T.Nonempty
+  swap
+  · refine ⟨1, one_pos, fun x hx w => ?_⟩
+    obtain ⟨u, hu⟩ : (sphere (0 : E3) 1).Nonempty := NormedSpace.sphere_nonempty.2 zero_le_one
+    exact absurd ⟨(x, u), hx, hu⟩ hTn
+  obtain ⟨p₀, hp₀, hmin⟩ := hT.exists_isMinOn hTn hf.continuousOn
+  obtain ⟨C, hC, hCu⟩ := hc p₀.1
+  have hn₀ : ‖p₀.2‖ = 1 := mem_sphere_zero_iff_norm.1 hp₀.2
+  have hm : 0 < g p₀.1 p₀.2 p₀.2 := by
+    have := hCu p₀.2
+    rw [hn₀, mul_one, mul_one] at this
+    exact hC.trans_le this
+  refine ⟨g p₀.1 p₀.2 p₀.2, hm, fun x hx w => ?_⟩
+  rcases eq_or_ne w 0 with rfl | hw
+  · simp
+  have hr : 0 < ‖w‖ := norm_pos_iff.2 hw
+  set u := ‖w‖⁻¹ • w
+  have hu : (x, u) ∈ T := ⟨hx, mem_sphere_zero_iff_norm.2 (by
+    rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hr.ne'])⟩
+  have hwu : w = ‖w‖ • u := by rw [smul_smul, mul_inv_cancel₀ hr.ne', one_smul]
+  have hgu : g x (‖w‖ • u) (‖w‖ • u) = ‖w‖ ^ 2 * g x u u := by
+    simp only [map_smul, smul_apply, smul_eq_mul]
+    ring
+  rw [← hwu] at hgu
+  rw [hgu, mul_comm]
+  exact mul_le_mul_of_nonneg_left (hmin hu) (by positivity)
+
+/-- **The statement the final assembly uses** (`VecThinCapAssembly3D.NormLBoundStatement`, on
+#1632's branch at `ad5386711e`): `V4`'s `hLb` for `normL` from `CapChart`-type smoothness of the
+chart, `SmoothMetric` for `g` and `G`, and the flow-side facts of `V1c` and `V2`. -/
+theorem normL_bound_statement : ∀ (G : Form3D) (DΦ₂ : Weight) (c : ChordMaps)
+    (e : OpenPartialHomeomorph E3 E3) (g : Form3D) (x₁ : E3) (ρ₁ : ℝ),
+    closedBall x₁ ρ₁ ⊆ e.target → ContDiffOn ℝ ∞ e.symm e.target → SmoothMetric g →
+    SmoothMetric G → ContinuousOn (fun q : (E3 × E3) × ℝ => DΦ₂ q.1 q.2) (univ ×ˢ Ici 0) →
+    (∀ q τ, 0 ≤ τ → IsUnit (DΦ₂ q τ)) → Continuous (fun q : E3 × E3 => c.exitT q.1 q.2) →
+    (∀ z v, 0 ≤ c.exitT z v) → ∀ (χ : ℝ → ℝ) (S : ℝ), SlopeCut χ S →
+      ∃ B, ∀ h x w, ‖normL G DΦ₂ c e g χ x₁ ρ₁ h x w‖ ≤ B := by
+  intro G DΦ₂ c e g x₁ ρ₁ hball he hg hG hcD hUD hT hT0
+  obtain ⟨cg, hcg, hgl⟩ :=
+    exists_uniform_coercive hg.smooth.continuous hg.coercive (isCompact_closedBall x₁ ρ₁)
+  exact normL_hLb_of_flow (he.continuousOn.mono hball)
+    ((he.continuousOn_fderiv_of_isOpen e.open_target (by simp)).mono hball) hcg hgl
+    hG.smooth.continuous hcD hUD hT hT0
 
 /-! ## The hypotheses hold together -/
 

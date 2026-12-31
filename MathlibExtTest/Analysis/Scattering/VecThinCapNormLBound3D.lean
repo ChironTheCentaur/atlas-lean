@@ -121,3 +121,19 @@ info: 'MathlibExt.Analysis.Scattering.VecThinCapNormLBound3D.normL_hLb_of_flow' 
 #guard_msgs in
 #print axioms normL_hLb_of_flow
 
+/--
+info: 'MathlibExt.Analysis.Scattering.VecThinCapNormLBound3D.exists_uniform_coercive' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms exists_uniform_coercive
+
+/--
+info: 'MathlibExt.Analysis.Scattering.VecThinCapNormLBound3D.normL_bound_statement' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms normL_bound_statement
+
