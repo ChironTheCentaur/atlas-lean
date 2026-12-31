@@ -200,6 +200,21 @@ theorem exitTime_flow_of_suvRegion_local {α : Coord Q → ℝ → ℝ} {Uq : Se
   obtain ⟨-, hroot, hb⟩ := exitTime_root_of_suvRegion h hΛ hKU hδ hp
   exact exitTime_flow_local (hcoc s hs) hroot (fun t ht => (hb t ⟨ht.1.le, ht.2⟩).ne) hs.1 hs.2
 
+omit [CompleteSpace Q] in
+/-- **`weight_flow` with a local cocycle** (`SUVEdgeExitTime3D.weight_flow` asks the cocycle for
+every `t > 0`): the weight read at the exit time along the curve is the weight at `ℓ - s`, with the
+cocycle asked only on `0 < t ≤ ℓ - s`. This is the form `suv_identity_u`'s integrand uses. -/
+theorem weight_flow_local {F : Type*} {α : Coord Q → ℝ → ℝ} {Uq : Set Q} {r₀ t₁ κ Λ₀ : ℝ}
+    (h : ExitTimeHyp α Uq r₀ t₁ κ) (hΛ : 0 ≤ Λ₀) {Kq : Set Q}
+    (hKU : Kq ⊆ Uq) {δ : ℝ} (hδ : δ ∈ Ioc 0 ((sMax r₀ t₁ κ Λ₀ / 2) ^ 2)) {P : ℝ → Coord Q}
+    (hp : SUVRegion Kq Λ₀ δ (P 0))
+    (hcoc : ∀ s ∈ Ico 0 (exitTime α δ (P 0)), ∀ t ∈ Ioc 0 (exitTime α δ (P 0) - s),
+      geodX α (P s) t = geodX α (P 0) (s + t)) (W : Coord Q → ℝ → F) :
+    ∀ s ∈ Ico 0 (exitTime α δ (P 0)),
+      W (P s) (exitTime α δ (P s)) = W (P s) (exitTime α δ (P 0) - s) := by
+  intro s hs
+  rw [exitTime_flow_of_suvRegion_local h hΛ hKU hδ hp hcoc s hs]
+
 end ExitFlow
 
 section ChartExit

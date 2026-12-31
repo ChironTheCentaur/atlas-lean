@@ -608,6 +608,93 @@ theorem launch_dir_dev {a M₂ M₃ cT R : ℝ} (ha : 0 < a) (hM₂0 : 0 ≤ M�
   exact hcore _ _ Δ t ht hat hsmall hΔ0 hsteep hΔR (tan_frzW _ _ _ Δ) hWf2 hDWf hε hε'
     (hasFDerivAt_boxW hdψ).differentiableAt (hasFDerivAt_frzW _ _ _ Δ).differentiableAt
 
+/-! ## Part 3b: `SteepCut` from a cap on the true launch slope
+
+`#1730`'s cut `ζ(x λ²/(4κ))` and the curve box `|Λ| < Λ₀ + 1` both bound the **true** launch slope
+`λ = (boxW Δ)₀ / ‖tan (boxW Δ)‖`, not `‖Δ‖ / ‖Δ'‖`. A cap `|λ| ≤ L` gives `SteepCut` with
+`c_T = 1/(2(1 + L + K_Q R))`, once `(1 + L) t K₀ R ≤ 1/2`. The cap `L` is NOT uniform in the box
+height on `ζ`'s support (`L² ≈ 3κ/x`), so `c_T` degrades with `L` (STATUS_W5B4.md, 22:40Z). -/
+
+theorem bendQ_tan (a₁ a₂ b : ℝ) (Δ : E3) : bendQ a₁ a₂ b (tan Δ) = bendQ a₁ a₂ b Δ := by
+  simp [bendQ, tan, e0_apply]
+
+/-- **`SteepCut` from a slope cap.** With the `#1756` hypotheses on `ψ`, `‖Δ‖ ≤ R`, the true box
+launch slope capped, `|V₀| ≤ L ‖tan V‖` (`V = boxW Δ`), and `(1 + L) t K₀ R ≤ 1/2`:
+`‖Δ‖ ≤ 2 (1 + L + (2M₂/a) R) ‖tan Δ‖`. -/
+theorem steepCut_of_slope {a M₂ M₃ R L : ℝ} (ha : 0 < a) (hM₂0 : 0 ≤ M₂) (hM₃0 : 0 ≤ M₃)
+    (hR : 0 ≤ R) (hL : 0 ≤ L) {ψ : E3 × E3 → E3} {z Δ : E3} {t : ℝ} (ht : 0 < t)
+    (hat : a * t ≤ 1) (hψ0 : ψ (z, z) = 0) (hψ1 : ∀ v : E3, fderiv ℝ ψ (z, z) ((0 : E3), v) = v)
+    (hM₂ : ‖iteratedFDeriv ℝ 2 ψ (z, z)‖ ≤ M₂)
+    (hψ : ∀ r ∈ Icc (0 : ℝ) 1,
+      ContDiffAt ℝ 3 ψ ((z, z) + r • ((0 : E3), diagLin (boxScaleA a t) Δ)))
+    (hM₃ : ∀ r ∈ Icc (0 : ℝ) 1,
+      ‖iteratedFDeriv ℝ 3 ψ ((z, z) + r • ((0 : E3), diagLin (boxScaleA a t) Δ))‖ ≤ M₃)
+    (hΔR : ‖Δ‖ ≤ R)
+    (hsmall : (1 + L) * (t * ((2 * M₂ + M₃ / (2 * a) * R) * R)) ≤ 1 / 2)
+    (hslope : |boxW ψ z a t Δ 0| ≤ L * ‖tan (boxW ψ z a t Δ)‖) :
+    ‖Δ‖ ≤ 2 * (1 + L + 2 * M₂ / a * R) * ‖tan Δ‖ := by
+  set V := boxW ψ z a t Δ with hV
+  set Vf := frzW (ownA₁ a ψ z) (ownA₂ a ψ z) (ownB a ψ z) Δ with hVf
+  set d := ‖Δ‖ with hd
+  set r := ‖tan Δ‖ with hr
+  set K₀ := 2 * M₂ + M₃ / (2 * a) * R with hK₀
+  set k := |ownA₁ a ψ z| + 2 * |ownB a ψ z| + |ownA₂ a ψ z| with hk
+  have hd0 : 0 ≤ d := norm_nonneg _
+  have hr0 : 0 ≤ r := norm_nonneg _
+  have hK₀0 : 0 ≤ K₀ := by positivity
+  have hkle : k ≤ 2 * M₂ / a := own_coef_le ha hM₂
+  have hk0 : 0 ≤ k := by positivity
+  have hrd : r ≤ d := norm_tan_le Δ
+  -- the model error
+  have hε : ‖V - Vf‖ ≤ t * K₀ * R * d := by
+    calc ‖V - Vf‖ ≤ t * (2 * M₂ * d ^ 2 + M₃ / (2 * a) * d ^ 3) :=
+          box_model_le ha ht hat hψ0 hψ1 hM₂ hψ hM₃
+      _ ≤ t * (2 * M₂ * (R * d) + M₃ / (2 * a) * (R * (R * d))) := by
+          have h2 : d ^ 2 ≤ R * d := by rw [pow_two]; exact mul_le_mul_of_nonneg_right hΔR hd0
+          have h3 : d ^ 3 ≤ R * (R * d) := by
+            rw [pow_succ, mul_comm]; exact mul_le_mul hΔR h2 (by positivity) hR
+          gcongr
+      _ = t * K₀ * R * d := by rw [hK₀]; ring
+  set ε := ‖V - Vf‖ with hεdef
+  -- components
+  have hΔsplit : Δ = Δ 0 • e0 + tan Δ := by rw [tan]; abel
+  have hΔle : d ≤ |Δ 0| + r := by
+    calc d = ‖Δ 0 • e0 + tan Δ‖ := by rw [← hΔsplit]
+      _ ≤ ‖Δ 0 • e0‖ + r := norm_add_le _ _
+      _ = |Δ 0| + r := by rw [norm_smul, norm_e0, mul_one, Real.norm_eq_abs]
+  have hΔ0 : Δ 0 = Vf 0 + bendQ (ownA₁ a ψ z) (ownA₂ a ψ z) (ownB a ψ z) Δ := by
+    simp [hVf, frzW, frozenPsi, e0_apply]
+  have hbend : |bendQ (ownA₁ a ψ z) (ownA₂ a ψ z) (ownB a ψ z) Δ| ≤ k * R * r := by
+    rw [← bendQ_tan]
+    calc _ ≤ k * r ^ 2 := abs_bendQ_le _ _ _ _
+      _ ≤ k * (R * r) := by
+          gcongr; rw [pow_two]; exact mul_le_mul_of_nonneg_right (hrd.trans hΔR) hr0
+      _ = k * R * r := by ring
+  have hVf0 : |Vf 0| ≤ |V 0| + ε := by
+    have h1 : |(V - Vf) 0| ≤ ε := abs_apply_le _ 0
+    have h2 : (V - Vf) 0 = V 0 - Vf 0 := by simp
+    rw [h2] at h1
+    have := abs_sub_abs_le_abs_sub (Vf 0) (V 0)
+    rw [abs_sub_comm] at this
+    linarith
+  have htanV : ‖tan V‖ ≤ r + ε := by
+    have e : tan V = tan Vf + tan (V - Vf) := by rw [tan_sub]; abel
+    calc ‖tan V‖ = ‖tan Vf + tan (V - Vf)‖ := by rw [e]
+      _ ≤ ‖tan Vf‖ + ‖tan (V - Vf)‖ := norm_add_le _ _
+      _ ≤ r + ε := by rw [hVf, tan_frzW]; gcongr; exact norm_tan_le _
+  have hV0 : |V 0| ≤ L * (r + ε) := hslope.trans (mul_le_mul_of_nonneg_left htanV hL)
+  have hΔ0le : |Δ 0| ≤ L * (r + ε) + ε + k * R * r := by
+    rw [hΔ0]
+    calc _ ≤ |Vf 0| + |bendQ (ownA₁ a ψ z) (ownA₂ a ψ z) (ownB a ψ z) Δ| := abs_add_le _ _
+      _ ≤ _ := by linarith
+  have hεd : (1 + L) * ε ≤ d / 2 := by
+    calc (1 + L) * ε ≤ (1 + L) * (t * K₀ * R * d) := by gcongr
+      _ = (1 + L) * (t * (K₀ * R)) * d := by ring
+      _ ≤ 1 / 2 * d := mul_le_mul_of_nonneg_right hsmall hd0
+      _ = d / 2 := by ring
+  have hkR : k * R ≤ 2 * M₂ / a * R := mul_le_mul_of_nonneg_right hkle hR
+  nlinarith [mul_le_mul_of_nonneg_right hkR hr0]
+
 /-! ## Part 4: wiring into `curve_bridge_pts` (W3b's sheet weights) -/
 
 section wiring

@@ -6,6 +6,7 @@ Authors: ATLAS Formalization Project
 module
 
 import MathlibExt.Analysis.Scattering.LaunchDirectionDev3D
+import MathlibExt.Analysis.Scattering.ExitTimeCocycle3D
 
 /-!
 # Tests for `LaunchDirectionDev3D`
@@ -85,5 +86,15 @@ axioms: [propext, Classical.choice, Quot.sound] -/
 axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms nrm_fderiv_bounds
+
+/-- info: 'MathlibExt.Analysis.Scattering.LaunchDirectionDev3D.steepCut_of_slope' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms steepCut_of_slope
+
+/-- info: 'MathlibExt.Analysis.Scattering.ExitTimeCocycle3D.weight_flow_local' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ExitTimeCocycle3D.weight_flow_local
 
 end MathlibExtTest.Analysis.Scattering.LaunchDirectionDev3D
