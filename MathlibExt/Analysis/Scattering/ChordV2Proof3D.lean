@@ -35,7 +35,7 @@ The cut amplitudes are measurable and bounded by `ChordKernelRegProof3D.kernelRe
 No mathematical novelty is claimed: writing the localized normal operator of the X-ray transform
 in polar coordinates around a point, as a kernel with the Jacobian of the exponential map, is the
 standard step of Uhlmann–Vasy (Invent. Math. 2016) and Stefanov–Uhlmann–Vasy (J. Amer. Math. Soc.
-2018). What is new here is the Lean formalization with the explicit constants below.
+29 (2016)). What is new here is the Lean formalization with the explicit constants below.
 
 ## The constants
 
