@@ -30,9 +30,16 @@ is the identity on the diagonal, and the rest of the argument runs for any such 
 * `nVecCapForm6_flat`: for the flat weight the 6×6 form is #1612's `wVecCapForm`.
 * `normalized6_error_le`: the result for a weight with `LaunchSmooth6`, and
   `chord_normalized6_error_le`: **the result for the flow of `e^{2f} g₁`**, for every pair with
-  `f, g₁ ∈ C⁴` that the package accepts. No invertibility hypothesis and no cone of directions:
+  `f, g₁ ∈ C⁴` that the package accepts; `bump_normalized6_error_le`: for `g₁ = ⟨·,·⟩` and a
+  bump `f` that is not zero on the shell. No invertibility hypothesis and no cone of directions:
   the chords are Euclidean lines, the Euclidean exit time is smooth for `|y| < R`, and `DΦ₂` is the
   derivative of a global flow, so trapping does not enter.
+
+Scope. The chords are Euclidean lines, so `chord6` is #1579's chord transform when
+`g₁ = ⟨·,·⟩`; for a curved `g₁` this is the Euclidean-background form of #1612. The exit sphere
+`S_R` must lie strictly outside the cap (`‖x₁‖ + ρJ < R`). With #1600's exits on `S_R` itself this
+leaves out the top levels `r_c ∈ (R - ρJ, R]`, so the bound feeds the line with a larger exit
+sphere `R′ > R` (#1632's V6/V7), not #1600 at `R` directly.
 
 Conditional: `A4Statement` is a hypothesis (owned by the thin-cap thread).
 
@@ -782,7 +789,9 @@ set_option maxSynthPendingDepth 3
 
 /-- **J2c, 6×6, for the flow of `e^{2f} g₁`.** For every conformal pair that the flow package
 accepts, with `f, g₁ ∈ C⁴`, the conclusion of `normalized6_error_le` holds for the package's flow
-derivative `DΦ₂`, with the exit sphere `S_Rx` strictly outside the cap. Only `A4` is assumed. -/
+derivative `DΦ₂`, with the exit sphere `S_Rx` strictly outside the cap. Only `A4` is assumed. The
+chords are Euclidean lines: this is #1579's transform for `g₁ = ⟨·,·⟩` (see the module docstring
+for the exit sphere). -/
 theorem chord_normalized6_error_le (hA4 : A4Statement) {lam : ℝ} (hlam : 0 < lam)
     {f : E3 → ℝ} {g₁ : Form3D} {c₀ : ℝ} {Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ}
     {r₀ R C M c₀' C' M' : ℝ} (hR : 0 < R) (hc₀ : 0 < c₀) (hc₀' : 0 < c₀')
@@ -803,32 +812,52 @@ theorem chord_normalized6_error_le (hA4 : A4Statement) {lam : ℝ} (hlam : 0 < l
   normalized6_error_le hA4 hlam (chord_launchSmooth6 hR hc₀ hc₀' hg₁ hg₂ hE hg₄ hf₄ hRx) hRx hρJ
     hρ hx hd0 hd1 hO hχ
 
-/-! ### A conformal factor that is not zero -/
+/-! ### A conformal factor that is not zero on the shell -/
 
-/-- A smooth bump in the core: `1` on `‖z‖ ≤ 1/8`, `0` for `‖z‖ ≥ 1/4`. -/
+/-- The centre of the bump, on the sphere of radius `3/4` inside the shell `1/2 ≤ ‖z‖ ≤ 1`. -/
+noncomputable def bumpC : E3 := (3 / 4 : ℝ) • EuclideanSpace.single 2 1
+
+theorem norm_bumpC : ‖bumpC‖ = 3 / 4 := by
+  rw [bumpC, norm_smul, PiLp.norm_single, norm_one, mul_one, Real.norm_eq_abs,
+    abs_of_pos (by norm_num)]
+
+theorem bumpC_mem_shell : bumpC ∈ outerShell3D (1 / 2) 1 := by
+  refine ⟨?_, ?_⟩ <;> rw [norm_bumpC] <;> norm_num
+
+/-- A smooth bump in the shell: `1` on the ball of radius `1/16` about `bumpC`, `0` outside the
+ball of radius `1/8`, with values in `[0, 1]`. -/
 noncomputable def bumpF : E3 → ℝ :=
-  ((⟨1 / 8, 1 / 4, by norm_num, by norm_num⟩ : ContDiffBump (0 : E3)) : E3 → ℝ)
+  ((⟨1 / 16, 1 / 8, by norm_num, by norm_num⟩ : ContDiffBump bumpC) : E3 → ℝ)
 
-theorem bumpF_zero : bumpF 0 = 1 :=
+theorem bumpF_center : bumpF bumpC = 1 :=
   ContDiffBump.one_of_mem_closedBall _ (by simp)
 
+/-- The conformal factor is not zero, at a point of the shell. -/
+theorem bumpF_ne_zero_on_shell : ∃ x ∈ outerShell3D (1 / 2) 1, bumpF x ≠ 0 :=
+  ⟨bumpC, bumpC_mem_shell, by rw [bumpF_center]; exact one_ne_zero⟩
+
 theorem bumpF_ne_zero : bumpF ≠ 0 := fun h => by
-  have := congrFun h 0
-  rw [bumpF_zero] at this
+  have := congrFun h bumpC
+  rw [bumpF_center] at this
   exact one_ne_zero this
 
-theorem bumpF_eq_zero {x : E3} (hx : 1 / 4 ≤ ‖x‖) : bumpF x = 0 :=
-  ContDiffBump.zero_of_le_dist _ (by simpa [dist_zero_right] using hx)
+theorem bumpF_nonneg (x : E3) : 0 ≤ bumpF x := ContDiffBump.nonneg _
+
+theorem bumpF_le_one (x : E3) : bumpF x ≤ 1 := ContDiffBump.le_one _
 
 theorem contDiff_bumpF {n : ℕ∞} : ContDiff ℝ n bumpF :=
   ContDiffBump.contDiff _
 
-theorem fderiv_bumpF_eq_zero {x : E3} (hx : 1 / 2 ≤ ‖x‖) : fderiv ℝ bumpF x = 0 := by
-  have h : bumpF =ᶠ[𝓝 x] fun _ => 0 := by
-    have ho : IsOpen {y : E3 | 1 / 4 < ‖y‖} := isOpen_lt continuous_const continuous_norm
-    filter_upwards [ho.mem_nhds (show 1 / 4 < ‖x‖ by linarith)] with y hy
-    exact bumpF_eq_zero (le_of_lt hy)
-  rw [h.fderiv_eq, fderiv_const_apply]
+theorem exists_norm_fderiv_bumpF_le : ∃ B, ∀ x, ‖fderiv ℝ bumpF x‖ ≤ B := by
+  have hc : HasCompactSupport bumpF := ContDiffBump.hasCompactSupport _
+  exact ((contDiff_bumpF (n := 1)).continuous_fderiv one_ne_zero).bounded_above_of_compact_support
+    (hc.fderiv (𝕜 := ℝ))
+
+/-- A bound for the derivative of the bump. -/
+noncomputable def bumpB : ℝ := exists_norm_fderiv_bumpF_le.choose
+
+theorem norm_fderiv_bumpF_le (x : E3) : ‖fderiv ℝ bumpF x‖ ≤ bumpB :=
+  exists_norm_fderiv_bumpF_le.choose_spec x
 
 /-- The derivative of the metric `e^{2 bumpF} ⟨·,·⟩`. -/
 noncomputable def bumpDg (x a b : E3) : E3 →L[ℝ] ℝ :=
@@ -838,18 +867,18 @@ theorem conformal_bump_apply (z a b : E3) :
     conformalChange bumpF euclid3D z a b = Real.exp (2 * bumpF z) * ⟪a, b⟫_ℝ := by
   rw [conformalChange_apply, euclid3D, innerSL_apply_apply]
 
-/-- The bounds of the package for `g₂ = e^{2 bumpF} ⟨·,·⟩` on the shell `1/2 ≤ ‖z‖ ≤ 1`, where
-the bump vanishes. -/
+/-- The bounds of the package for `g₂ = e^{2 bumpF} ⟨·,·⟩` on the shell `1/2 ≤ ‖z‖ ≤ 1`: since
+`0 ≤ bumpF ≤ 1`, the metric lies between `⟨·,·⟩` and `e² ⟨·,·⟩`. -/
 theorem bump_collarMetricBounds :
-    CollarMetricBounds (conformalChange bumpF euclid3D) bumpDg (1 / 2) 1 1 1 0 := by
-  have hshell : ∀ x ∈ outerShell3D (1 / 2) 1, bumpF x = 0 := fun x hx =>
-    bumpF_eq_zero (by have := hx.1; linarith)
-  refine ⟨fun x _ u w => ?_, ?_, fun x _ a b => ?_, fun x hx w => ?_, fun x hx w => ?_,
-    fun x hx u v w => ?_⟩
+    CollarMetricBounds (conformalChange bumpF euclid3D) bumpDg (1 / 2) 1 1 (Real.exp 2)
+      (2 * Real.exp 2 * bumpB) := by
+  refine ⟨fun x _ u w => ?_, ?_, fun x _ a b => ?_, fun x _ w => ?_, fun x _ w => ?_,
+    fun x _ u v w => ?_⟩
   · rw [conformal_bump_apply, conformal_bump_apply, real_inner_comm]
   · have : Continuous (conformalChange bumpF euclid3D) := by
       unfold conformalChange euclid3D
-      exact ((continuous_const.mul (contDiff_bumpF (n := 0)).continuous).rexp).smul continuous_const
+      exact ((continuous_const.mul (contDiff_bumpF (n := 0)).continuous).rexp).smul
+        continuous_const
     exact this.continuousOn
   · have hf : HasFDerivAt bumpF (fderiv ℝ bumpF x) x :=
       ((contDiff_bumpF (n := 1)).differentiable one_ne_zero x).hasFDerivAt
@@ -862,12 +891,28 @@ theorem bump_collarMetricBounds :
     ext v
     simp only [bumpDg, smul_apply, smul_eq_mul]
     ring
-  · rw [conformal_bump_apply, hshell x hx, mul_zero, Real.exp_zero, one_mul,
-      real_inner_self_eq_norm_sq, one_mul]
-  · rw [conformal_bump_apply, hshell x hx, mul_zero, Real.exp_zero, one_mul,
-      real_inner_self_eq_norm_sq, one_mul]
-  · rw [bumpDg, fderiv_bumpF_eq_zero hx.1]
-    simp
+  · rw [conformal_bump_apply, real_inner_self_eq_norm_sq, one_mul]
+    have : 1 ≤ Real.exp (2 * bumpF x) := Real.one_le_exp (by linarith [bumpF_nonneg x])
+    nlinarith [sq_nonneg ‖w‖]
+  · rw [conformal_bump_apply, real_inner_self_eq_norm_sq]
+    have : Real.exp (2 * bumpF x) ≤ Real.exp 2 :=
+      Real.exp_le_exp.2 (by linarith [bumpF_le_one x])
+    nlinarith [sq_nonneg ‖w‖]
+  · have hE : Real.exp (2 * bumpF x) ≤ Real.exp 2 :=
+      Real.exp_le_exp.2 (by linarith [bumpF_le_one x])
+    have hB := norm_fderiv_bumpF_le x
+    have hfw : |fderiv ℝ bumpF x w| ≤ bumpB * ‖w‖ := by
+      rw [← Real.norm_eq_abs]
+      exact (ContinuousLinearMap.le_opNorm _ _).trans
+        (mul_le_mul_of_nonneg_right hB (norm_nonneg _))
+    have huv : |⟪u, v⟫_ℝ| ≤ ‖u‖ * ‖v‖ := abs_real_inner_le_norm u v
+    have hB0 : 0 ≤ bumpB := (norm_nonneg _).trans hB
+    simp only [bumpDg, smul_apply, smul_eq_mul, abs_mul, abs_two,
+      abs_of_pos (Real.exp_pos _)]
+    calc 2 * Real.exp (2 * bumpF x) * |⟪u, v⟫_ℝ| * |fderiv ℝ bumpF x w|
+        ≤ 2 * Real.exp 2 * (‖u‖ * ‖v‖) * (bumpB * ‖w‖) := by
+          gcongr
+      _ = 2 * Real.exp 2 * bumpB * ‖u‖ * ‖v‖ * ‖w‖ := by ring
 
 theorem bump_extension : ConformalC2Extension bumpF euclid3D 1 where
   metric := contDiff_const
@@ -875,9 +920,9 @@ theorem bump_extension : ConformalC2Extension bumpF euclid3D 1 where
     rw [euclid3D, innerSL_apply_apply, real_inner_self_eq_norm_sq, one_mul]
   factor := contDiff_bumpF
 
-/-- **An instance with a nonzero conformal factor.** For `g₁ = ⟨·,·⟩`, `f = bumpF ≠ 0` (a bump in
-the core) and the shell `1/2 ≤ ‖z‖ ≤ 1`, the package's flow satisfies the 6×6 bound, for every
-cap with the exit sphere outside it. -/
+/-- **An instance with a conformal factor that is not zero on the shell.** For `g₁ = ⟨·,·⟩`,
+`f = bumpF` (a bump centred at a point of the shell `1/2 ≤ ‖z‖ ≤ 1`, `bumpF_ne_zero_on_shell`),
+the package's flow satisfies the 6×6 bound, for every cap with the exit sphere outside it. -/
 theorem bump_normalized6_error_le (hA4 : A4Statement) {lam : ℝ} (hlam : 0 < lam)
     {Rx : ℝ} {x₁ : E3} {ρ ρJ d S : ℝ} {O : E3 ≃ₗᵢ[ℝ] E3} {χ : ℝ → ℝ} (hRx : ‖x₁‖ + ρJ < Rx)
     (hρJ : 0 < ρJ) (hρ : 0 < ρ) (hx : ‖x₁‖ = ρ) (hd0 : 0 < d) (hd1 : d ≤ 1)
