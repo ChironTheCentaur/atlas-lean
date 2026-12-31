@@ -1077,6 +1077,56 @@ theorem lineFn_gEnt (hM : LaunchBlockSmooth DΦ R x₁ ρJ) {Cn : ℝ} (hCn0 : 0
 
 end
 
+theorem exists_bound_capExp (x₀ : E3) (d r η h ρ : ℝ) :
+    ∃ CE, ∀ z : E3, ‖z‖ ≤ ρ → |Real.exp (2 * capDepth x₀ d r η z / h)| ≤ CE := by
+  have hc : Continuous fun z : E3 => Real.exp (2 * capDepth x₀ d r η z / h) := by
+    unfold capDepth; fun_prop
+  obtain ⟨C, hC⟩ := (isCompact_closedBall (0 : E3) ρ).exists_bound_of_continuousOn hc.continuousOn
+  exact ⟨C, fun z hz => by simpa using hC z (by simpa using hz)⟩
+
+/-- **The difference of the normalized forms, entry by entry.** -/
+theorem nVecCapForm_sub_eq (hM : LaunchBlockSmooth DΦ R x₁ ρJ) (hwm : Measurable w)
+    (hwb : ∀ z, ‖w z‖ ≤ m) (hws : ∀ z, w z ≠ 0 → z ∈ closedBall x₁ ρJ)
+    (hwr : ∀ z, ρ < ‖z‖ → w z = 0) (hρ : 0 ≤ ρ) {W : ℝ → E3 → Dir → ℝ} {B : ℝ} (h : ℝ)
+    (hWm : Measurable fun p : E3 × Dir => W h p.1 p.2) (hWb : ∀ z ω, |W h z ω| ≤ B) (hB : 0 ≤ B)
+    (d r η : ℝ) :
+    nVecCapForm DΦ R x₁ d r η W h w - nVecCapForm flatWeight R x₁ d r η W h w =
+      ∑ i, ∑ j, ∫ z, Real.exp (2 * capDepth x₁ d r η z / h) * ∫ ω : Dir, W h z ω *
+        (∫ t : ℝ, gEnt DΦ R x₁ ρJ w i j (z, z + t • (ω : E3), ω))
+          ∂(volume : Measure E3).toSphere := by
+  obtain ⟨Cn, hCn0, hCn⟩ := exists_norm_nAmpCut_le hM
+  obtain ⟨CE, hCE⟩ := exists_bound_capExp x₁ d r η h ρ
+  have hE : Measurable fun z : E3 => Real.exp (2 * capDepth x₁ d r η z / h) := by
+    unfold capDepth; fun_prop
+  have f1 := lineFn_cut hwm hwb hwr hM hCn0 hCn
+  have f2 := lineFn_flat (ρ := ρ) hwm hwb hwr
+  have fe := lineFn_gEnt hwm hwb hwr hM hCn0 hCn
+  have k1 : ∀ z (ω : Dir), ⟪householderR ω (w z), Ring.inverse (velBlock DΦ R z ω)
+      (wChord DΦ R w z ω)⟫_ℝ = ∫ t : ℝ, ⟪w z, nAmpCut DΦ R x₁ ρJ (z, z + t • (ω : E3), ω)
+        (w (z + t • (ω : E3)))⟫_ℝ := fun z ω =>
+    normalized_integrand_cut hM hwm hwb hws hwr z (norm_dir ω)
+  have k2 : ∀ z (ω : Dir), ⟪householderR ω (w z), Ring.inverse (velBlock flatWeight R z ω)
+      (wChord flatWeight R w z ω)⟫_ℝ = ∫ t : ℝ, ⟪w z, w (z + t • (ω : E3))⟫_ℝ := fun z ω =>
+    flat_integrand_line hwm hwb hwr z (norm_dir ω)
+  simp only [nVecCapForm, k1, k2]
+  rw [← integral_sub (f1.integrable_z hρ hB hWm hWb hE hCE) (f2.integrable_z hρ hB hWm hWb hE hCE),
+    ← integral_sum_sum fun i j => (fe i j).integrable_z hρ hB hWm hWb hE hCE]
+  refine integral_congr_ae (Eventually.of_forall fun z => ?_)
+  simp only
+  rw [← mul_sub, ← integral_sub (f1.integrable_ω hρ hWm hWb z) (f2.integrable_ω hρ hWm hWb z)]
+  simp only [← Finset.mul_sum]
+  rw [← integral_sum_sum fun i j => (fe i j).integrable_ω hρ hWm hWb z]
+  congr 1
+  refine integral_congr_ae (Eventually.of_forall fun ω => ?_)
+  simp only
+  rw [← mul_sub, ← integral_sub (f1.integrable_t z ω (norm_dir ω))
+      (f2.integrable_t z ω (norm_dir ω))]
+  simp only [← Finset.mul_sum]
+  rw [← integral_sum_sum fun i j => (fe i j).integrable_t z ω (norm_dir ω)]
+  congr 1
+  refine integral_congr_ae (Eventually.of_forall fun t => ?_)
+  exact inner_map_sub_inner _ _ _
+
 end Diff
 
 end MathlibExt.Analysis.Scattering.ConformalNormalizedWeightAmp3D
