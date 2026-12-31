@@ -1,0 +1,681 @@
+/-
+Copyright (c) 2026 ATLAS Formalization Project. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: ATLAS Formalization Project
+-/
+module
+
+public import Mathlib
+public import MathlibExt.Analysis.Scattering.CollarKornClosure3D
+public import MathlibExt.Analysis.Scattering.PotentialsDensity3D
+public import MathlibExt.Analysis.Scattering.PolarChartFrameFacts3D
+
+/-!
+# The collar assembly for limits of test fields (tensor rigidity, rung 5c)
+
+This file assembles the closure steps of rungs 5b-density and 5bd-korn with the Korn inequality
+and the density step of rung 3e. A field `v₀` that is an `L²(μ_r|_S)` limit of test fields `v n`
+(supported in a fixed set `S` on which Korn's inequality holds), with `dsF (v n)` converging in
+`L²(μ_r|_S)` to `g`, has a weak gradient `Dv₀` on every open `U ⊆ S` with a continuous coframe, and
+`wdsF v₀ Dv₀ = g` a.e. on `U`. When `g = 0` and the `v n` vanish beyond `Σ₂`, the collar Poincaré
+estimate makes `v₀` vanish on the collar, and unique continuation makes it vanish on `U`.
+
+## Main results
+
+* `frameD_sub`, `dsF_sub`: linearity of the frame gradient and of `dsF`.
+* `KornOn`: Korn's inequality on `S`, in the integral form of `ScatKornGlobal3D` (a named Prop).
+  Instances: `kornOn_polar_box` (every box of the polar cap chart, from `polar_box_korn`) and
+  `kornOn_witness` (the witness box of #1686, with a moving frame).
+* `eLpNorm_frameD_sub_le`: `KornOn` gives the difference form of Korn that `korn_closure` takes.
+* `korn_closure_li`: `korn_closure`, also exporting local integrability of `v₀` and `Dv₀`.
+* `test_closure`: the assembly for test-field approximants.
+* `killed_closure_zero`: with `g = 0`, unique continuation from an open set where `v₀ = 0`.
+* `collar_killed_zero` (headline): with `g = 0` and the approximants vanishing beyond `Σ₂`,
+  `∫_A ‖v₀‖² = 0` (collar Poincaré), and `v₀ = 0` a.e. on `U`.
+* `exists_test_seq`: a `C¹` field with compact support in an open `O ⊆ region` is such a limit,
+  with approximants supported in a compact subset of `O` (the non-vacuity instance).
+
+No mathematical novelty is claimed. The method follows P. Stefanov, G. Uhlmann, A. Vasy
+(J. Anal. Math. 136 (2018), arXiv:1410.5145) and G. Uhlmann, A. Vasy (Invent. Math. 205 (2016))
+-/
+
+@[expose] public section
+
+noncomputable section
+
+open Set Filter Topology Real MeasureTheory Metric
+open scoped ENNReal NNReal ContDiff
+open MathlibExt.Analysis.Scattering.ScatTensorDefs3D
+open MathlibExt.Analysis.Scattering.ScatKorn3D
+open MathlibExt.Analysis.Scattering.KillingWeakRegularity3D
+open MathlibExt.Analysis.Scattering.KillingWeakScatBridge3D
+open MathlibExt.Analysis.Scattering.KillingScatFrameBridge3D
+open MathlibExt.Analysis.Scattering.ScatCollarPoincare3D
+open MathlibExt.Analysis.Scattering.CollarPoincareDensity3D
+open MathlibExt.Analysis.Scattering.CollarKornClosure3D
+
+namespace MathlibExt.Analysis.Scattering.CollarAssembly3D
+
+variable {ch : ScatChart}
+
+/-! ### Linearity -/
+
+theorem differentiable_coord {w : E3 → Vec3C} (hw : ContDiff ℝ 1 w) (j : Fin 3) :
+    Differentiable ℝ fun y => w y j :=
+  (((EuclideanSpace.proj (𝕜 := ℂ) j : Vec3C →L[ℂ] ℂ).restrictScalars ℝ).contDiff.comp hw
+    |>.differentiable one_ne_zero)
+
+theorem frameD_sub {w v : E3 → Vec3C} (hw : ContDiff ℝ 1 w) (hv : ContDiff ℝ 1 v) (z : E3) :
+    ch.frameD (fun y => w y - v y) z = ch.frameD w z - ch.frameD v z := by
+  funext i j
+  have e : (fun y => (w y - v y) j) = fun y => w y j - v y j := by
+    funext y; simp
+  simp only [ScatChart.frameD, Pi.sub_apply]
+  rw [e, fderiv_fun_sub (differentiable_coord hw j z) (differentiable_coord hv j z)]
+  rfl
+
+theorem dsF_sub (F : ℝ) {w v : E3 → Vec3C} (hw : ContDiff ℝ 1 w) (hv : ContDiff ℝ 1 v)
+    (hwr : tsupport w ⊆ ch.region) (hvr : tsupport v ⊆ ch.region) :
+    ch.dsF F (w - v) = ch.dsF F w - ch.dsF F v := by
+  funext z
+  by_cases hz : z ∈ ch.region
+  · change ch.dsF F (fun y => w y - v y) z = ch.dsF F w z - ch.dsF F v z
+    rw [dsF_eq ch F (hw.sub hv) hz, dsF_eq ch F hw hz, dsF_eq ch F hv hz,
+      PotentialsDensity3D.toSym6_sub]
+    congr 1
+    funext i j
+    rw [frameD_sub hw hv z, ← PotentialsDensity3D.lowerM_sub ch F w v z i j]
+    simp only [symD, Pi.sub_apply]
+    ring
+  · have h1 : z ∉ tsupport w := fun h => hz (hwr h)
+    have h2 : z ∉ tsupport v := fun h => hz (hvr h)
+    have h3 : z ∉ tsupport (w - v) := fun h => (tsupport_sub w v h).elim h1 h2
+    rw [Pi.sub_apply, ch.dsF_eq_zero_of_notMem F h1, ch.dsF_eq_zero_of_notMem F h2,
+      ch.dsF_eq_zero_of_notMem F h3, sub_zero]
+
+/-! ### Korn's inequality on a set -/
+
+/-- **Korn's inequality on `S`** (the integral form of `ScatKornGlobal3D`): for every `C²` field
+with compact support in `S`, `∫ ρ |∇_V w|² ≤ A ∫ ρ |dsF w|² + B ∫ ρ |w|²`. -/
+def KornOn (ch : ScatChart) (F r : ℝ) (S : Set E3) (A B : ℝ) : Prop :=
+  ∀ w : E3 → Vec3C, ContDiff ℝ 2 w → HasCompactSupport w → tsupport w ⊆ S →
+    ∫ z, ch.weight r z * frob (ch.frameD w z) ≤
+      A * (∫ z, ch.weight r z * ‖ch.dsF F w z‖ ^ 2) + B * ∫ z, ch.weight r z * ‖w z‖ ^ 2
+
+/-- The weighted integral of a nonnegative function supported in `S ⊆ region` is the set
+lintegral for `μ_r` on `S`. -/
+theorem setLIntegral_measureF_eq {S : Set E3} (hSr : S ⊆ ch.region)
+    {r : ℝ} {h : E3 → ℝ} (hm : Measurable h) (h0 : ∀ z, 0 ≤ h z) (hS : ∀ z ∉ S, h z = 0)
+    (hi : Integrable fun z => ch.weight r z * h z) :
+    ∫⁻ z in S, ENNReal.ofReal (h z) ∂ch.measureF r =
+      ENNReal.ofReal (∫ z, ch.weight r z * h z) := by
+  have hmo : Measurable fun z => ENNReal.ofReal (h z) := ENNReal.measurable_ofReal.comp hm
+  have hsupp : (fun z => ENNReal.ofReal (h z)).support ⊆ S := fun z hz => by
+    by_contra hzS; exact hz (by simp [hS z hzS])
+  rw [setLIntegral_eq_of_support_subset hsupp, ScatChart.measureF,
+    lintegral_withDensity_eq_lintegral_mul _ (ch.measurable_dens r).coe_nnreal_ennreal hmo]
+  have hnn : ∀ z, 0 ≤ ch.weight r z * h z := fun z => by
+    by_cases hz : z ∈ S
+    · exact mul_nonneg (ch.weight_pos r (hSr hz)).le (h0 z)
+    · simp [hS z hz]
+  rw [ofReal_integral_eq_lintegral_ofReal hi (Eventually.of_forall hnn)]
+  refine lintegral_congr fun z => ?_
+  by_cases hz : z ∈ S
+  · simp only [Pi.mul_apply, ScatChart.dens, indicator_of_mem (hSr hz)]
+    rw [ENNReal.ofReal_mul (ch.weight_pos r (hSr hz)).le]
+    rfl
+  · simp [hS z hz]
+
+theorem sq_norm_le_frob (T : Fin 3 → Fin 3 → ℂ) : ‖T‖ ^ 2 ≤ frob T := by
+  have hf := frob_nonneg T
+  have hle : ‖T‖ ≤ Real.sqrt (frob T) := by
+    refine (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).2 fun i =>
+      (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).2 fun j => ?_
+    refine Real.le_sqrt_of_sq_le ?_
+    calc ‖T i j‖ ^ 2 ≤ ∑ j', ‖T i j'‖ ^ 2 :=
+          Finset.single_le_sum (f := fun j' => ‖T i j'‖ ^ 2) (fun _ _ => by positivity)
+            (Finset.mem_univ j)
+      _ ≤ frob T := Finset.single_le_sum (f := fun i' => ∑ j', ‖T i' j'‖ ^ 2)
+            (fun _ _ => by positivity) (Finset.mem_univ i)
+  calc ‖T‖ ^ 2 ≤ Real.sqrt (frob T) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hle 2
+    _ = frob T := Real.sq_sqrt hf
+
+theorem enorm_sq_eq {X : Type*} [NormedAddCommGroup X] (x : X) :
+    ‖x‖ₑ ^ 2 = ENNReal.ofReal (‖x‖ ^ 2) := by
+  rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+
+/-- `eLpNorm f 2 (μ_r|_S) ^ 2` is the weighted integral of `‖f‖²` when `f` is continuous and
+vanishes off `S`. -/
+theorem eLpNorm_sq_eq {S : Set E3} (hSr : S ⊆ ch.region) {r : ℝ}
+    {X : Type*} [NormedAddCommGroup X] {f : E3 → X} (hf : Continuous f)
+    (hS : ∀ z ∉ S, f z = 0) (hi : Integrable fun z => ch.weight r z * ‖f z‖ ^ 2) :
+    eLpNorm f 2 ((ch.measureF r).restrict S) ^ 2 =
+      ENNReal.ofReal (∫ z, ch.weight r z * ‖f z‖ ^ 2) := by
+  rw [← lintegral_sq_eq hf.aestronglyMeasurable]
+  refine (lintegral_congr fun z => enorm_sq_eq (f z)).trans ?_
+  exact setLIntegral_measureF_eq hSr (hf.norm.pow 2).measurable (fun z => by positivity)
+    (fun z hz => by simp [hS z hz]) hi
+
+theorem continuous_frob : Continuous frob := by
+  unfold frob; fun_prop
+
+theorem eLpNorm_frameD_sq_le {S : Set E3} (hSr : S ⊆ ch.region) {r : ℝ}
+    {w : E3 → Vec3C} (hw : ContDiff ℝ 1 w) (hwc : HasCompactSupport w) (hwS : tsupport w ⊆ S) :
+    eLpNorm (ch.frameD w) 2 ((ch.measureF r).restrict S) ^ 2 ≤
+      ENNReal.ofReal (∫ z, ch.weight r z * frob (ch.frameD w z)) := by
+  have hc := CollarKornClosure3D.continuous_frameD (ch := ch) hw
+  rw [← lintegral_sq_eq hc.aestronglyMeasurable,
+    ← setLIntegral_measureF_eq hSr (h := fun z => frob (ch.frameD w z))
+      (continuous_frob.comp hc).measurable
+      (fun z => frob_nonneg _)
+      (fun z hz => by simp [ScatKornGlobal3D.frameD_eq_zero ch (fun h => hz (hwS h)), frob])
+      (ScatKornGlobal3D.integrable_frameD ch r hw hwc (hwS.trans hSr))]
+  refine lintegral_mono fun z => ?_
+  rw [enorm_sq_eq]
+  exact ENNReal.ofReal_le_ofReal (sq_norm_le_frob _)
+
+/-- A continuous field vanishing off a compact `S ⊆ region` is in `L²(μ_r|_S)`. -/
+theorem memLp_restrict {S : Set E3} (hSc : IsCompact S) (hSr : S ⊆ ch.region) {r : ℝ}
+    {X : Type*} [NormedAddCommGroup X] {f : E3 → X} (hf : Continuous f)
+    (hS : ∀ z ∉ S, f z = 0) : MemLp f 2 ((ch.measureF r).restrict S) := by
+  have : IsFiniteMeasure ((ch.measureF r).restrict S) :=
+    isFiniteMeasure_restrict.2 (PotentialsDensity3D.measureF_lt_top ch r hSc hSr).ne
+  have hfc : HasCompactSupport f := HasCompactSupport.intro hSc hS
+  obtain ⟨C, hC⟩ := hf.bounded_above_of_compact_support hfc
+  exact MemLp.of_bound hf.aestronglyMeasurable C (Eventually.of_forall hC)
+
+/-- **Korn in the difference form of `korn_closure`.** If `KornOn ch F r S A B` holds, then for
+`C²` fields `w, v` with compact support in `S ⊆ region`,
+`‖∇_V w − ∇_V v‖ ≤ √(max A B 0) (‖dsF w − dsF v‖ + ‖w − v‖)` in `L²(μ_r|_S)`. -/
+theorem eLpNorm_frameD_sub_le {S : Set E3} (hSr : S ⊆ ch.region)
+    {F r A B : ℝ} (hK : KornOn ch F r S A B) {w v : E3 → Vec3C} (hw : ContDiff ℝ 2 w)
+    (hv : ContDiff ℝ 2 v) (hwc : HasCompactSupport w) (hvc : HasCompactSupport v)
+    (hwS : tsupport w ⊆ S) (hvS : tsupport v ⊆ S) :
+    eLpNorm (ch.frameD w - ch.frameD v) 2 ((ch.measureF r).restrict S) ≤
+      ENNReal.ofReal (Real.sqrt (max (max A B) 0)) *
+        (eLpNorm (ch.dsF F w - ch.dsF F v) 2 ((ch.measureF r).restrict S) +
+          eLpNorm (w - v) 2 ((ch.measureF r).restrict S)) := by
+  set μ := (ch.measureF r).restrict S
+  have hw1 : ContDiff ℝ 1 w := hw.of_le (by norm_num)
+  have hv1 : ContDiff ℝ 1 v := hv.of_le (by norm_num)
+  set d := w - v
+  have hd : ContDiff ℝ 2 d := hw.sub hv
+  have hd1 : ContDiff ℝ 1 d := hw1.sub hv1
+  have hdc : HasCompactSupport d := hwc.sub hvc
+  have hdS : tsupport d ⊆ S := (tsupport_sub w v).trans (union_subset hwS hvS)
+  have hdr : tsupport d ⊆ ch.region := hdS.trans hSr
+  have eD : ch.frameD w - ch.frameD v = ch.frameD d := funext fun z => (frameD_sub hw1 hv1 z).symm
+  have eS : ch.dsF F w - ch.dsF F v = ch.dsF F d :=
+    (dsF_sub F hw1 hv1 (hwS.trans hSr) (hvS.trans hSr)).symm
+  rw [eD, eS]
+  set a := ∫ z, ch.weight r z * ‖ch.dsF F d z‖ ^ 2
+  set b := ∫ z, ch.weight r z * ‖d z‖ ^ 2
+  have ha : 0 ≤ a := integral_nonneg fun z => by
+    by_cases hz : z ∈ ch.region
+    · exact mul_nonneg (ch.weight_pos r hz).le (by positivity)
+    · simp [ch.dsF_eq_zero_of_notMem F (fun h => hz (hdr h))]
+  have hb : 0 ≤ b := integral_nonneg fun z => by
+    by_cases hz : z ∈ ch.region
+    · exact mul_nonneg (ch.weight_pos r hz).le (by positivity)
+    · simp [image_eq_zero_of_notMem_tsupport (fun h => hz (hdr h))]
+  have hY : eLpNorm (ch.dsF F d) 2 μ ^ 2 = ENNReal.ofReal a :=
+    eLpNorm_sq_eq hSr (PotentialsDensity3D.continuous_dsF ch F hd1 hdc hdr)
+      (fun z hz => ch.dsF_eq_zero_of_notMem F (fun h => hz (hdS h)))
+      (ScatKornGlobal3D.integrable_dsF ch F r hd1 hdc hdr)
+  have hZ : eLpNorm d 2 μ ^ 2 = ENNReal.ofReal b :=
+    eLpNorm_sq_eq hSr hd.continuous
+      (fun z hz => image_eq_zero_of_notMem_tsupport (fun h => hz (hdS h)))
+      (ScatKornGlobal3D.integrable_norm ch r hd.continuous hdc hdr)
+  set M := max (max A B) 0
+  have hM : 0 ≤ M := le_max_right _ _
+  have hAM : A ≤ M := (le_max_left A B).trans (le_max_left _ _)
+  have hBM : B ≤ M := (le_max_right A B).trans (le_max_left _ _)
+  set X := eLpNorm (ch.frameD d) 2 μ
+  set Y := eLpNorm (ch.dsF F d) 2 μ
+  set Z := eLpNorm d 2 μ
+  have hlin : A * a + B * b ≤ M * (a + b) := by
+    nlinarith [mul_le_mul_of_nonneg_right hAM ha, mul_le_mul_of_nonneg_right hBM hb]
+  have hsq : X ^ 2 ≤ (ENNReal.ofReal (Real.sqrt M) * (Y + Z)) ^ 2 := by
+    calc X ^ 2 ≤ ENNReal.ofReal (∫ z, ch.weight r z * frob (ch.frameD d z)) :=
+          eLpNorm_frameD_sq_le hSr hd1 hdc hdS
+      _ ≤ ENNReal.ofReal (M * (a + b)) :=
+          ENNReal.ofReal_le_ofReal ((hK d hd hdc hdS).trans hlin)
+      _ = ENNReal.ofReal M * (Y ^ 2 + Z ^ 2) := by
+          rw [ENNReal.ofReal_mul hM, ENNReal.ofReal_add ha hb, hY, hZ]
+      _ ≤ ENNReal.ofReal M * (Y + Z) ^ 2 := by
+          gcongr
+          rw [add_sq]
+          exact add_le_add le_self_add le_rfl
+      _ = (ENNReal.ofReal (Real.sqrt M) * (Y + Z)) ^ 2 := by
+          rw [mul_pow, ← ENNReal.ofReal_pow (Real.sqrt_nonneg _), Real.sq_sqrt hM]
+  exact (ENNReal.pow_le_pow_left_iff two_ne_zero).1 hsq
+
+/-! ### The closure for test-field approximants -/
+
+section Closure
+
+variable {r : ℝ}
+
+/-- **`korn_closure`, exporting local integrability.** The conclusions of
+`CollarKornClosure3D.korn_closure`, together with local integrability on `U` of the components
+of `v₀` and of the weak gradients `Dv₀ j` (both are inputs of `wdsF_uniqueContinuation`). The
+proof is `korn_closure`'s. -/
+theorem korn_closure_li {S U : Set E3} (hU : IsOpen U) (hUS : U ⊆ S) (hUr : U ⊆ ch.region)
+    (F : ℝ) {θ : E3 → Fin 3 → (E3 →L[ℝ] ℝ)} (hθ : IsCoframe ch θ U)
+    (hθc : ∀ i, ContinuousOn (fun z => θ z i) U)
+    {v : ℕ → E3 → Vec3C} (hv : ∀ n, ContDiff ℝ 1 (v n)) {v₀ : E3 → Vec3C}
+    (hv₀m : AEStronglyMeasurable v₀ volume) {g : E3 → Sym6} (hgm : AEStronglyMeasurable g volume)
+    {C : ℝ≥0∞} (hC : C ≠ ⊤)
+    (hmD : ∀ n, MemLp (ch.frameD (v n)) 2 ((ch.measureF r).restrict S))
+    (hK : ∀ n m, eLpNorm (ch.frameD (v n) - ch.frameD (v m)) 2 ((ch.measureF r).restrict S) ≤
+      C * (eLpNorm (ch.dsF F (v n) - ch.dsF F (v m)) 2 ((ch.measureF r).restrict S) +
+        eLpNorm (v n - v m) 2 ((ch.measureF r).restrict S)))
+    (htv : Tendsto (fun n => eLpNorm (v n - v₀) 2 ((ch.measureF r).restrict S)) atTop (𝓝 0))
+    (htg : Tendsto (fun n => eLpNorm (ch.dsF F (v n) - g) 2 ((ch.measureF r).restrict S)) atTop
+      (𝓝 0)) :
+    ∃ Dv₀ : Fin 3 → E3 → E3 →L[ℝ] ℂ, (∀ j, HasWeakGradOn (fun z => v₀ z j) (Dv₀ j) U) ∧
+      (∀ j, LocallyIntegrableOn (fun z => v₀ z j) U) ∧ (∀ j, LocallyIntegrableOn (Dv₀ j) U) ∧
+      ∀ᵐ z ∂volume.restrict U, wdsF ch F v₀ Dv₀ z = g z := by
+  set μ := (ch.measureF r).restrict S
+  have hac : μ ≪ volume :=
+    ((withDensity_absolutelyContinuous _ _).restrict S).trans
+      Measure.restrict_le_self.absolutelyContinuous
+  have hUm := hU.measurableSet
+  have hacr : μ ≪ volume.restrict ch.region :=
+    ((measureF_ac_region r).restrict S).trans Measure.restrict_le_self.absolutelyContinuous
+  obtain ⟨G₁, hG₁⟩ := exists_frameD_limit hC hmD hK htv htg
+  have hG₁a : AEStronglyMeasurable G₁ μ := hG₁.1.aestronglyMeasurable
+  have htG₁ := hG₁.2
+  set G := hG₁a.mk G₁
+  have hGs : StronglyMeasurable G := hG₁a.stronglyMeasurable_mk
+  have htG : Tendsto (fun n => eLpNorm (ch.frameD (v n) - G) 2 μ) atTop (𝓝 0) := by
+    refine htG₁.congr fun n => eLpNorm_congr_ae ?_
+    exact (EventuallyEq.refl _ _).sub hG₁a.ae_eq_mk
+  set Dv₀ : Fin 3 → E3 → E3 →L[ℝ] ℂ := fun j z => ∑ i, (θ z i).smulRight (G z i j)
+  have hvc : ∀ n, AEStronglyMeasurable (v n) (volume.restrict U) := fun n =>
+    (hv n).continuous.aestronglyMeasurable
+  have hL1v : L1locTendsto v v₀ U :=
+    L1locTendsto_of_measureF hUS hUr hvc hv₀m.restrict
+      (tendsto_lintegral_sq (fun n => (hv n).continuous.aestronglyMeasurable.sub
+        (hv₀m.mono_ac hac)) htv)
+  have hL1D : L1locTendsto (fun n => ch.frameD (v n)) G U :=
+    L1locTendsto_of_measureF hUS hUr
+      (fun n => (CollarKornClosure3D.continuous_frameD (hv n)).aestronglyMeasurable)
+      hGs.aestronglyMeasurable
+      (tendsto_lintegral_sq (fun n =>
+        (CollarKornClosure3D.continuous_frameD (hv n)).aestronglyMeasurable.sub
+          hGs.aestronglyMeasurable) htG)
+  have hL1g : L1locTendsto (fun n => ch.dsF F (v n)) g U :=
+    L1locTendsto_of_measureF hUS hUr
+      (fun n => ((continuousOn_dsF ch F (hv n)).mono hUr).aestronglyMeasurable hUm) hgm.restrict
+      (tendsto_lintegral_sq (fun n => (((continuousOn_dsF ch F (hv n)).aestronglyMeasurable
+        ch.isOpen_region.measurableSet).mono_ac hacr).sub (hgm.mono_ac hac)) htg)
+  have htD : ∀ j, L1locTendsto (fun n z => fderiv ℝ (fun y => v n y j) z) (Dv₀ j) U :=
+    L1locTendsto_fderiv hθ hθc hv hGs hL1D
+  have hc : ∀ n j, ContDiff ℝ 1 fun y => v n y j := fun n j =>
+    ((EuclideanSpace.proj (𝕜 := ℂ) j).restrictScalars ℝ).contDiff.comp (hv n)
+  have hDm : ∀ j, AEStronglyMeasurable (Dv₀ j) (volume.restrict U) := fun j => by
+    refine Finset.aestronglyMeasurable_fun_sum _ fun i _ => ?_
+    exact (ContinuousLinearMap.smulRightL ℝ E3 ℂ).aestronglyMeasurable_comp₂
+      ((hθc i).aestronglyMeasurable hUm)
+      ((continuous_apply j).comp_stronglyMeasurable
+        ((continuous_apply i).comp_stronglyMeasurable hGs)).aestronglyMeasurable
+  have hv₀j : ∀ j, LocallyIntegrableOn (fun z => v₀ z j) U := fun j =>
+    locallyIntegrableOn_of_L1locTendsto hU
+      (fun n => (hc n j).continuous.locallyIntegrable.locallyIntegrableOn U)
+      ((EuclideanSpace.proj (𝕜 := ℂ) j).continuous.comp_aestronglyMeasurable hv₀m.restrict)
+      (L1locTendsto_coord hL1v j)
+  have hDv₀ : ∀ j, LocallyIntegrableOn (Dv₀ j) U := fun j =>
+    locallyIntegrableOn_of_L1locTendsto hU
+      (fun n => ((hc n j).continuous_fderiv one_ne_zero).locallyIntegrable.locallyIntegrableOn U)
+      (hDm j) (htD j)
+  obtain ⟨h1, h2⟩ := closure_weak hU hUr F hv hv₀j hDv₀ hv₀m.restrict hDm hL1v htD
+  exact ⟨Dv₀, h1, hv₀j, hDv₀, h2 g hgm hL1g⟩
+
+/-- **The closure for test fields (rung 5c, steps 1-3).** Let `S` be a compact subset of the
+region on which Korn's inequality holds (`KornOn`), and `U ⊆ S` open with a continuous coframe.
+Let test fields `v n` supported in `S` converge to `v₀`, and `dsF (v n)` converge to `g`, in
+`L²(μ_r|_S)`. Then `v₀` has a weak gradient `Dv₀` on `U` (components and `Dv₀` locally
+integrable there), and `wdsF v₀ Dv₀ = g` a.e. on `U`. Korn for the differences, which
+`korn_closure` takes as a hypothesis, is derived here from `KornOn` by linearity. -/
+theorem test_closure {S U : Set E3} (hSc : IsCompact S) (hSr : S ⊆ ch.region) {F A B : ℝ}
+    (hKo : KornOn ch F r S A B) (hU : IsOpen U) (hUS : U ⊆ S)
+    {θ : E3 → Fin 3 → (E3 →L[ℝ] ℝ)} (hθ : IsCoframe ch θ U)
+    (hθc : ∀ i, ContinuousOn (fun z => θ z i) U)
+    {v : ℕ → E3 → Vec3C} (hv : ∀ n, ch.IsTestField (v n)) (hvS : ∀ n, tsupport (v n) ⊆ S)
+    {v₀ : E3 → Vec3C} (hv₀m : AEStronglyMeasurable v₀ volume)
+    {g : E3 → Sym6} (hgm : AEStronglyMeasurable g volume)
+    (htv : Tendsto (fun n => eLpNorm (v n - v₀) 2 ((ch.measureF r).restrict S)) atTop (𝓝 0))
+    (htg : Tendsto (fun n => eLpNorm (ch.dsF F (v n) - g) 2 ((ch.measureF r).restrict S)) atTop
+      (𝓝 0)) :
+    ∃ Dv₀ : Fin 3 → E3 → E3 →L[ℝ] ℂ, (∀ j, HasWeakGradOn (fun z => v₀ z j) (Dv₀ j) U) ∧
+      (∀ j, LocallyIntegrableOn (fun z => v₀ z j) U) ∧ (∀ j, LocallyIntegrableOn (Dv₀ j) U) ∧
+      ∀ᵐ z ∂volume.restrict U, wdsF ch F v₀ Dv₀ z = g z := by
+  have h2 : ∀ n, ContDiff ℝ 2 (v n) := fun n => (hv n).1.of_le (by simp)
+  have h1 : ∀ n, ContDiff ℝ 1 (v n) := fun n => (h2 n).of_le (by norm_num)
+  refine korn_closure_li hU hUS (hUS.trans hSr) F hθ hθc h1 hv₀m hgm ENNReal.ofReal_ne_top
+    (fun n => memLp_restrict hSc hSr (CollarKornClosure3D.continuous_frameD (h1 n))
+      fun z hz => ScatKornGlobal3D.frameD_eq_zero ch fun h => hz (hvS n h))
+    (fun n m => eLpNorm_frameD_sub_le hSr hKo (h2 n) (h2 m) (hv n).2.1
+      (hv m).2.1 (hvS n) (hvS m)) htv htg
+
+/-- **Killed limits vanish (unique continuation).** In the setting of `test_closure`, with
+`dsF (v n) → 0` and a `C²` coframe on a preconnected `U`: if `v₀ = 0` a.e. on a nonempty open
+`W ⊆ U`, then `v₀ = 0` a.e. on `U`. -/
+theorem killed_closure_zero {S U : Set E3} (hSc : IsCompact S) (hSr : S ⊆ ch.region) {F A B : ℝ}
+    (hKo : KornOn ch F r S A B) (hU : IsOpen U) (hUS : U ⊆ S) (hUc : IsPreconnected U)
+    {θ : E3 → Fin 3 → (E3 →L[ℝ] ℝ)} (hθ : IsCoframe ch θ U)
+    (hθc : ∀ i, ContDiffOn ℝ 2 (fun z => θ z i) U)
+    {v : ℕ → E3 → Vec3C} (hv : ∀ n, ch.IsTestField (v n)) (hvS : ∀ n, tsupport (v n) ⊆ S)
+    {v₀ : E3 → Vec3C} (hv₀m : AEStronglyMeasurable v₀ volume)
+    (htv : Tendsto (fun n => eLpNorm (v n - v₀) 2 ((ch.measureF r).restrict S)) atTop (𝓝 0))
+    (htg : Tendsto (fun n => eLpNorm (ch.dsF F (v n)) 2 ((ch.measureF r).restrict S)) atTop
+      (𝓝 0))
+    {W : Set E3} (hWo : IsOpen W) (hWU : W ⊆ U) (hWne : W.Nonempty)
+    (hv₀W : ∀ᵐ z ∂volume.restrict W, v₀ z = 0) :
+    ∀ᵐ z ∂volume.restrict U, v₀ z = 0 := by
+  have htg' : Tendsto (fun n => eLpNorm (ch.dsF F (v n) - 0) 2 ((ch.measureF r).restrict S))
+      atTop (𝓝 0) := by simpa using htg
+  obtain ⟨Dv₀, hw, hvj, hDj, hds⟩ := test_closure hSc hSr hKo hU hUS hθ
+    (fun i => (hθc i).continuousOn) hv hvS hv₀m aestronglyMeasurable_const htv htg'
+  exact wdsF_uniqueContinuation hU (hUS.trans hSr) hθc hvj hDj hw hθ hUc
+    (hds.mono fun z hz => by simpa using hz) hWo hWU hWne hv₀W
+
+/-- `volume|_W ≪ μ_r|_A` for a measurable `W ⊆ A ∩ region`: the density of `μ_r` is positive
+on the region. -/
+theorem volume_restrict_ac {W A : Set E3} (hWm : MeasurableSet W) (hWA : W ⊆ A)
+    (hWr : W ⊆ ch.region) : volume.restrict W ≪ (ch.measureF r).restrict A := by
+  have h1 : volume.restrict W ≪ (volume.restrict W).withDensity fun z => (ch.dens r z : ℝ≥0∞) :=
+    withDensity_absolutelyContinuous' (ch.measurable_dens r).coe_nnreal_ennreal.aemeasurable
+      ((ae_restrict_iff' hWm).2 (Eventually.of_forall fun z hz => by
+        simp [ScatChart.dens, indicator_of_mem (hWr hz), ch.weight_pos r (hWr hz)]))
+  rw [← restrict_withDensity hWm] at h1
+  exact h1.trans (Measure.absolutelyContinuous_of_le (Measure.restrict_mono hWA le_rfl))
+
+/-- **The collar assembly (rung 5c, headline).** Let test fields `v n`, supported in a compact
+`S ⊆ region` on which Korn holds and vanishing on `S₂ \ A` (beyond `Σ₂`, with `A ⊆ S` the collar
+of a `CollarGeom`), converge to `v₀` in `L²(μ_r|_S)`, with `dsF (v n) → 0` there. Under the
+smallness condition of `collar_poincare`: `∫_A ‖v₀‖² = 0`, and if `U ⊆ S` is open and
+preconnected with a `C²` coframe and contains a nonempty open `W ⊆ A`, then `v₀ = 0` a.e. on
+`U`. -/
+theorem collar_killed_zero (G : CollarGeom ch r) {F : ℝ} (hF : 0 < F)
+    (hsmall : G.Clin * Fintype.card G.ι *
+      ((G.J * ENNReal.ofReal (2 * Real.exp (-(2 * (F * G.cone) * G.L)))) * 9 +
+        2 * (G.J * ENNReal.ofReal (2 / (F * G.cone) ^ 2)) * ENNReal.ofReal (27 * G.ΓB) ^ 2) ≤ 2⁻¹)
+    {S U W : Set E3} (hSc : IsCompact S) (hSr : S ⊆ ch.region) {A B : ℝ}
+    (hKo : KornOn ch F r S A B) (hAS : G.A ⊆ S) (hU : IsOpen U) (hUS : U ⊆ S)
+    (hUc : IsPreconnected U) {θ : E3 → Fin 3 → (E3 →L[ℝ] ℝ)} (hθ : IsCoframe ch θ U)
+    (hθc : ∀ i, ContDiffOn ℝ 2 (fun z => θ z i) U)
+    (hWo : IsOpen W) (hWA : W ⊆ G.A) (hWU : W ⊆ U) (hWne : W.Nonempty)
+    {v : ℕ → E3 → Vec3C} (hv : ∀ n, ch.IsTestField (v n)) (hvS : ∀ n, tsupport (v n) ⊆ S)
+    (hv0 : ∀ n, ∀ p ∈ G.S₂ \ G.A, v n p = 0)
+    {v₀ : E3 → Vec3C} (hv₀m : AEStronglyMeasurable v₀ volume)
+    (htv : Tendsto (fun n => eLpNorm (v n - v₀) 2 ((ch.measureF r).restrict S)) atTop (𝓝 0))
+    (htg : Tendsto (fun n => eLpNorm (ch.dsF F (v n)) 2 ((ch.measureF r).restrict S)) atTop
+      (𝓝 0)) :
+    (∫⁻ p in G.A, ‖v₀ p‖ₑ ^ 2 ∂ch.measureF r) = 0 ∧ ∀ᵐ z ∂volume.restrict U, v₀ z = 0 := by
+  set μ := ch.measureF r
+  have h1 : ∀ n, ContDiff ℝ 1 (v n) := fun n => (hv n).1.of_le (by simp)
+  have hacS : μ.restrict S ≪ volume :=
+    ((withDensity_absolutelyContinuous _ _).restrict S).trans
+      Measure.restrict_le_self.absolutelyContinuous
+  have hacA : μ.restrict G.A ≪ volume :=
+    ((withDensity_absolutelyContinuous _ _).restrict G.A).trans
+      Measure.restrict_le_self.absolutelyContinuous
+  -- finiteness of `∫_A ‖v n‖²`
+  have hfin : ∀ n, ∫⁻ p in G.A, ‖v n p‖ₑ ^ 2 ∂μ ≠ ⊤ := fun n => by
+    have hm := memLp_restrict (r := r) hSc hSr (h1 n).continuous
+      fun z hz => image_eq_zero_of_notMem_tsupport fun h => hz (hvS n h)
+    refine ne_top_of_le_ne_top ?_ (lintegral_mono_set hAS)
+    rw [lintegral_sq_eq (h1 n).continuous.aestronglyMeasurable]
+    exact ENNReal.pow_ne_top hm.eLpNorm_lt_top.ne
+  -- `L²(A)` convergence of the fields
+  have htA : Tendsto (fun n => ∫⁻ p in G.A, ‖v n p - v₀ p‖ₑ ^ 2 ∂μ) atTop (𝓝 0) := by
+    have h := tendsto_lintegral_sq (fun n => (h1 n).continuous.aestronglyMeasurable.sub
+      (hv₀m.mono_ac hacS)) htv
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun n => bot_le)
+      fun n => ?_
+    exact lintegral_mono_set hAS
+  -- `L²(S₂)` convergence of `dsF (v n)` to `0`
+  have htS : Tendsto (fun n => ∫⁻ p in G.S₂, ‖ch.dsF F (v n) p - (fun _ => (0 : Sym6)) p‖ₑ ^ 2 ∂μ)
+      atTop (𝓝 0) := by
+    have h := tendsto_lintegral_sq (fun n =>
+      (((continuousOn_dsF ch F (h1 n)).aestronglyMeasurable
+        ch.isOpen_region.measurableSet).mono_ac
+        (((measureF_ac_region r).restrict S).trans
+          Measure.restrict_le_self.absolutelyContinuous))) htg
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun n => bot_le)
+      fun n => ?_
+    have hsupp : (fun p => ‖ch.dsF F (v n) p‖ₑ ^ 2).support ⊆ S := fun p hp => by
+      by_contra hpS
+      exact hp (by simp [ch.dsF_eq_zero_of_notMem F fun h => hpS (hvS n h)])
+    simp only [sub_zero]
+    rw [setLIntegral_eq_of_support_subset hsupp]
+    exact setLIntegral_le_lintegral _ _
+  have hP := collar_poincare_closure G hF hsmall h1 hv0 hfin (hv₀m.mono_ac hacA)
+    aestronglyMeasurable_const htA htS
+  have hA0 : ∫⁻ p in G.A, ‖v₀ p‖ₑ ^ 2 ∂μ = 0 := le_antisymm (by simpa using hP) bot_le
+  refine ⟨hA0, ?_⟩
+  -- `v₀ = 0` a.e. on the collar, hence on `W`
+  have hae : ∀ᵐ p ∂μ.restrict G.A, v₀ p = 0 := by
+    have h := (lintegral_eq_zero_iff' ((hv₀m.mono_ac hacA).eNorm.pow_const 2)).1 hA0
+    exact h.mono fun p hp => by simpa using hp
+  have hWr : W ⊆ ch.region := hWU.trans (hUS.trans hSr)
+  exact killed_closure_zero hSc hSr hKo hU hUS hUc hθ hθc hv hvS hv₀m htv htg hWo hWU hWne
+    ((volume_restrict_ac (r := r) hWo.measurableSet hWA hWr).ae_le hae)
+
+end Closure
+
+/-! ### The `C¹` instance: test-field approximants -/
+
+section Approx
+
+open PotentialsDensity3D (exists_bound_fin bumpOf moll contDiff_moll tsupport_moll_subset
+  dist_moll_le dist_fderiv_moll_le norm_dsF_sub_le)
+open ScatKornGlobal3D (exists_Γs_bound)
+
+/-- **Test fields approximate a `C¹` field inside a given open set.** As
+`PotentialsDensity3D.exists_test_approx` (same proof), with the compact `K` inside a given open
+`O ⊆ region`, so that the approximants stay inside a set where Korn holds (or inside the
+collar). -/
+theorem exists_test_approx_in (F : ℝ) {O : Set E3} (hO : IsOpen O) (hOr : O ⊆ ch.region)
+    {v : E3 → Vec3C} (hv : ContDiff ℝ 1 v) (hvc : HasCompactSupport v) (hvO : tsupport v ⊆ O) :
+    ∃ K, IsCompact K ∧ K ⊆ O ∧ tsupport v ⊆ K ∧ ∀ ε, 0 < ε → ∃ w : E3 → Vec3C,
+      ch.IsTestField w ∧ tsupport w ⊆ K ∧ (∀ z, ‖ch.dsF F w z - ch.dsF F v z‖ ≤ ε) ∧
+        ∀ z, ‖w z - v z‖ ≤ ε := by
+  obtain ⟨δ0, hδ0, hsubO⟩ := hvc.exists_cthickening_subset_open hO hvO
+  set K := cthickening δ0 (tsupport v) with hKdef
+  have hK : IsCompact K := hvc.cthickening
+  have hsub : K ⊆ ch.region := hsubO.trans hOr
+  refine ⟨K, hK, hsubO, self_subset_cthickening _, fun ε hε => ?_⟩
+  -- the constants on `K`
+  obtain ⟨V, hV0, hV⟩ := exists_bound_fin ch hK hsub (f := fun i z => ‖ch.frame z i‖)
+    fun i => (ch.contDiff_frame i).continuous.norm.continuousOn
+  have hd : ContinuousOn (fun z => fderiv ℝ (fun y => F / ch.x y) z) ch.region :=
+    (ch.contDiffOn_div_x F).continuousOn_fderiv_of_isOpen ch.isOpen_region (by norm_num)
+  obtain ⟨Φ, hΦ0, hΦ⟩ := exists_bound_fin ch hK hsub
+    (f := fun i z => fderiv ℝ (fun y => F / ch.x y) z (ch.frame z i))
+    fun i => hd.clm_apply (ch.contDiff_frame i).continuous.continuousOn
+  obtain ⟨G, hG⟩ := exists_Γs_bound ch hK
+  set G' := |G|
+  have hG' : ∀ z ∈ K, ∀ k i j, |ch.Γs z k i j| ≤ G' := fun z hz k i j =>
+    (hG z hz k i j).trans (le_abs_self _)
+  set A := 3 * (V + (Φ + 3 * G')) + 1 with hA
+  have hA0 : 0 < A := by positivity
+  set η := ε / A with hη
+  have hη0 : 0 < η := div_pos hε hA0
+  -- uniform continuity of `v` and `Dv`
+  obtain ⟨δ1, hδ1, h1⟩ := Metric.uniformContinuous_iff.1
+    (hvc.uniformContinuous_of_continuous hv.continuous) η hη0
+  obtain ⟨δ2, hδ2, h2⟩ := Metric.uniformContinuous_iff.1
+    ((hvc.fderiv (𝕜 := ℝ)).uniformContinuous_of_continuous (hv.continuous_fderiv one_ne_zero))
+      η hη0
+  set ρ := min δ0 (min δ1 δ2) with hρdef
+  have hρ : 0 < ρ := lt_min hδ0 (lt_min hδ1 hδ2)
+  set φ := bumpOf hρ
+  set w := moll φ v
+  have hws : ContDiff ℝ ∞ w := contDiff_moll φ hv.continuous
+  have hw1 : ContDiff ℝ 1 w := hws.of_le (by exact_mod_cast le_top)
+  have hwK : tsupport w ⊆ K := (tsupport_moll_subset φ v).trans
+    (cthickening_mono (min_le_left _ _) _)
+  have hwc : HasCompactSupport w := hK.of_isClosed_subset (isClosed_tsupport _) hwK
+  have hηε : η ≤ ε := by
+    rw [hη, div_le_iff₀ hA0]; nlinarith [mul_nonneg (mul_nonneg (by norm_num : (0:ℝ) ≤ 3)
+      (add_nonneg hV0 (add_nonneg hΦ0 (mul_nonneg (by norm_num : (0:ℝ) ≤ 3) (abs_nonneg G)))))
+      hε.le]
+  refine ⟨w, ⟨hws, hwc, hwK.trans hsub⟩, hwK, fun z => ?_, fun z => ?_⟩
+  rotate_left
+  · by_cases hz : z ∈ K
+    · have e0 := dist_moll_le φ hv.continuous z fun y hy =>
+        (h1 (lt_of_lt_of_le (mem_ball.1 hy) ((min_le_right _ _).trans (min_le_left _ _)))).le
+      rw [dist_eq_norm] at e0
+      exact e0.trans hηε
+    · have h0w : z ∉ tsupport w := fun h => hz (hwK h)
+      have h0v : z ∉ tsupport v := fun h => hz (self_subset_cthickening _ h)
+      rw [image_eq_zero_of_notMem_tsupport h0w, image_eq_zero_of_notMem_tsupport h0v, sub_zero,
+        norm_zero]
+      exact hε.le
+  by_cases hz : z ∈ K
+  · have hball0 : ∀ y ∈ ball z φ.rOut, dist (v y) (v z) ≤ η := fun y hy =>
+      (h1 (lt_of_lt_of_le (mem_ball.1 hy) ((min_le_right _ _).trans (min_le_left _ _)))).le
+    have hball1 : ∀ y ∈ ball z φ.rOut, dist (fderiv ℝ v y) (fderiv ℝ v z) ≤ η := fun y hy =>
+      (h2 (lt_of_lt_of_le (mem_ball.1 hy) ((min_le_right _ _).trans (min_le_right _ _)))).le
+    have e0 := dist_moll_le φ hv.continuous z hball0
+    have e1 := dist_fderiv_moll_le φ hv hvc z hball1
+    rw [dist_eq_norm] at e0 e1
+    have hb := norm_dsF_sub_le ch F hw1 hv (hsub hz) (fun i => (le_abs_self _).trans (hV z hz i))
+      (hΦ z hz) (hG' z hz)
+    have hG0 : 0 ≤ G' := abs_nonneg _
+    calc ‖ch.dsF F w z - ch.dsF F v z‖ ≤ 3 * (V * ‖fderiv ℝ w z - fderiv ℝ v z‖ +
+          (Φ + 3 * G') * ‖w z - v z‖) := hb
+      _ ≤ 3 * (V * η + (Φ + 3 * G') * η) := by gcongr
+      _ ≤ A * η := by rw [hA]; nlinarith
+      _ = ε := by rw [hη]; field_simp
+  · have h0w : z ∉ tsupport w := fun h => hz (hwK h)
+    have h0v : z ∉ tsupport v := fun h => hz (self_subset_cthickening _ h)
+    rw [ch.dsF_eq_zero_of_notMem F h0w, ch.dsF_eq_zero_of_notMem F h0v, sub_zero, norm_zero]
+    exact hε.le
+
+/-- An `L²(μ_r)` bound for a function bounded by `C` and vanishing off `K` (any target). -/
+theorem eLpNorm_le_of_bound' {r : ℝ} {X : Type*} [NormedAddCommGroup X] {K : Set E3}
+    {g : E3 → X} (hg : AEStronglyMeasurable g (ch.measureF r)) (h0 : ∀ z ∉ K, g z = 0) {C : ℝ}
+    (hC : ∀ z, ‖g z‖ ≤ C) :
+    eLpNorm g 2 (ch.measureF r) ≤ ch.measureF r K ^ (2 : ℝ≥0∞).toReal⁻¹ * ENNReal.ofReal C := by
+  rw [← eLpNorm_restrict_eq_of_support_subset hg fun z hz => by
+    by_contra h; exact hz (h0 z h)]
+  have := eLpNorm_le_of_ae_bound (μ := (ch.measureF r).restrict K) (p := 2)
+    hg.restrict (Eventually.of_forall hC)
+  rwa [Measure.restrict_apply_univ] at this
+
+/-- **A `C¹` field is an `L²(μ_r)` limit of test fields, with `dsF` (rung 5c, step 1).** For
+`v₀` `C¹` with compact support in an open `O ⊆ region`, there are test fields `v n` supported in
+one compact `K ⊆ O` with `v n → v₀` and `dsF (v n) → dsF v₀` in `L²(μ_r)` (`ε = 1/(n+1)` in
+`exists_test_approx_in`). -/
+theorem exists_test_seq (F r : ℝ) {O : Set E3} (hO : IsOpen O) (hOr : O ⊆ ch.region)
+    {v₀ : E3 → Vec3C} (hv : ContDiff ℝ 1 v₀) (hvc : HasCompactSupport v₀) (hvO : tsupport v₀ ⊆ O) :
+    ∃ K, IsCompact K ∧ K ⊆ O ∧ ∃ v : ℕ → E3 → Vec3C, (∀ n, ch.IsTestField (v n)) ∧
+      (∀ n, tsupport (v n) ⊆ K) ∧
+      Tendsto (fun n => eLpNorm (v n - v₀) 2 (ch.measureF r)) atTop (𝓝 0) ∧
+      Tendsto (fun n => eLpNorm (ch.dsF F (v n) - ch.dsF F v₀) 2 (ch.measureF r)) atTop (𝓝 0) := by
+  obtain ⟨K, hK, hKO, hvK, happ⟩ := exists_test_approx_in F hO hOr hv hvc hvO
+  have hKr : K ⊆ ch.region := hKO.trans hOr
+  choose v hvt hvK' hbd hbv using fun n : ℕ => happ (1 / ((n : ℝ) + 1)) (by positivity)
+  refine ⟨K, hK, hKO, v, hvt, hvK', ?_, ?_⟩
+  all_goals
+    set m := ch.measureF r K ^ (2 : ℝ≥0∞).toReal⁻¹
+    have hm : m ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg (by norm_num)
+      (PotentialsDensity3D.measureF_lt_top ch r hK hKr).ne
+    have hlim : Tendsto (fun n : ℕ => m * ENNReal.ofReal (1 / ((n : ℝ) + 1))) atTop (𝓝 0) := by
+      have h1 : Tendsto (fun n : ℕ => ENNReal.ofReal (1 / ((n : ℝ) + 1))) atTop (𝓝 0) := by
+        simpa using (ENNReal.tendsto_ofReal tendsto_one_div_add_atTop_nhds_zero_nat)
+      simpa using ENNReal.Tendsto.const_mul h1 (Or.inr hm)
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim
+      (fun n => bot_le) fun n => ?_
+  · have h1 : ContDiff ℝ 1 (v n) := (hvt n).1.of_le (by simp)
+    exact eLpNorm_le_of_bound' (h1.continuous.sub hv.continuous).aestronglyMeasurable
+      (fun z hz => by
+        rw [Pi.sub_apply, image_eq_zero_of_notMem_tsupport (fun h => hz (hvK' n h)),
+          image_eq_zero_of_notMem_tsupport (fun h => hz (hvK h)), sub_zero])
+      (hbv n)
+  · have h1 : ContDiff ℝ 1 (v n) := (hvt n).1.of_le (by simp)
+    exact eLpNorm_le_of_bound'
+      ((PotentialsDensity3D.continuous_dsF ch F h1 (hvt n).2.1 (hvt n).2.2).sub
+        (PotentialsDensity3D.continuous_dsF ch F hv hvc (hvO.trans hOr))).aestronglyMeasurable
+      (fun z hz => by
+        rw [Pi.sub_apply, ch.dsF_eq_zero_of_notMem F (fun h => hz (hvK' n h)),
+          ch.dsF_eq_zero_of_notMem F (fun h => hz (hvK h)), sub_zero])
+      (hbd n)
+
+/-- **The closure on a `C¹` instance (non-vacuity of `test_closure`).** If Korn holds on a
+compact `S ⊆ region` and `v₀` is `C¹` with compact support in `interior S`, then `test_closure`'s
+hypotheses are met with `g = dsF v₀`: for every open `U ⊆ S` with a continuous coframe, `v₀` has
+a weak gradient `Dv₀` on `U` with `wdsF v₀ Dv₀ = dsF v₀` a.e. on `U`. -/
+theorem c1_closure {S U : Set E3} (hSc : IsCompact S) (hSr : S ⊆ ch.region) {F r A B : ℝ}
+    (hKo : KornOn ch F r S A B) (hU : IsOpen U) (hUS : U ⊆ S)
+    {θ : E3 → Fin 3 → (E3 →L[ℝ] ℝ)} (hθ : IsCoframe ch θ U)
+    (hθc : ∀ i, ContinuousOn (fun z => θ z i) U)
+    {v₀ : E3 → Vec3C} (hv : ContDiff ℝ 1 v₀) (hvc : HasCompactSupport v₀)
+    (hvS : tsupport v₀ ⊆ interior S) :
+    ∃ Dv₀ : Fin 3 → E3 → E3 →L[ℝ] ℂ, (∀ j, HasWeakGradOn (fun z => v₀ z j) (Dv₀ j) U) ∧
+      ∀ᵐ z ∂volume.restrict U, wdsF ch F v₀ Dv₀ z = ch.dsF F v₀ z := by
+  obtain ⟨K, -, hKO, v, hvt, hvK, htv, htg⟩ :=
+    exists_test_seq (ch := ch) F r isOpen_interior (interior_subset.trans hSr) hv hvc hvS
+  obtain ⟨Dv₀, h1, -, -, h4⟩ := test_closure hSc hSr hKo hU hUS hθ hθc hvt
+    (fun n => (hvK n).trans (hKO.trans interior_subset)) hv.continuous.aestronglyMeasurable
+    (PotentialsDensity3D.continuous_dsF ch F hv hvc
+      ((hvS.trans interior_subset).trans hSr)).aestronglyMeasurable
+    (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds htv (fun n => bot_le)
+      fun n => eLpNorm_mono_measure _ Measure.restrict_le_self)
+    (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds htg (fun n => bot_le)
+      fun n => eLpNorm_mono_measure _ Measure.restrict_le_self)
+  exact ⟨Dv₀, h1, h4⟩
+
+end Approx
+
+/-! ### Instances of `KornOn` -/
+
+section Polar
+
+open MathlibExt.Analysis.Scattering.PolarCapScatChart3D (xc s₀ polarCapChart Form3D witnessChart)
+
+/-- **`KornOn` on every box of the polar cap chart** (from `polar_box_korn`): on a compact `S` in
+the region with `|x − xⱼ| ≤ δ xⱼ`, `δ ≤ 1/34`. -/
+theorem kornOn_polar_box {O : E3 ≃ₗᵢ[ℝ] E3} {rr d η η₂ : ℝ} {Gm : Form3D}
+    {hs : 0 < s₀ rr d η} {hGm : ThinCapDefs3D.SmoothMetric Gm} {S : Set E3} (hSc : IsCompact S)
+    (hSr : S ⊆ (polarCapChart O rr d η η₂ Gm hs hGm).region) {xj δ : ℝ} (hxj : 0 < xj)
+    (hδ0 : 0 ≤ δ) (hδ : δ ≤ 1 / 34) (hx : ∀ w ∈ S, |xc rr d η w - xj| ≤ δ * xj) (F q : ℝ) :
+    ∃ A B : ℝ, KornOn (polarCapChart O rr d η η₂ Gm hs hGm) F q S A B := by
+  obtain ⟨G, hG⟩ := ScatKornGlobal3D.polar_box_korn hSc hSr hxj hδ0 hδ hx F q
+  set R := max (((1 + δ) * xj) ^ (2 * q - 4)) (((1 - δ) * xj) ^ (2 * q - 4)) /
+    min (((1 - δ) * xj) ^ (2 * q - 4)) (((1 + δ) * xj) ^ (2 * q - 4))
+  exact ⟨36 * R, 36 * R * (9 * (|F| + 3 * G) ^ 2), fun w hw hwc hwS =>
+    (hG w hw hwc hwS).trans_eq (by ring)⟩
+
+/-- **`KornOn` on the witness box** of the polar cap chart of #1686, which contains a
+neighbourhood of `wStar` and on which the frame moves. -/
+theorem kornOn_witness (F q : ℝ) : ∃ S : Set E3, IsCompact S ∧ S ⊆ witnessChart.region ∧
+    (∃ U, IsOpen U ∧ ScatKornGlobal3D.wStar ∈ U ∧ U ⊆ S) ∧
+    ∃ A B : ℝ, KornOn witnessChart F q S A B := by
+  obtain ⟨S, hSc, hSr, hU, -, hx⟩ := ScatKornGlobal3D.witness_box
+  obtain ⟨A, B, h⟩ := kornOn_polar_box hSc hSr (by norm_num) (by norm_num) le_rfl hx F q
+  exact ⟨S, hSc, hSr, hU, A, B, h⟩
+
+/-- **The closure on the witness chart (non-vacuity of `test_closure` on a real chart).** On the
+polar cap chart of #1686 there are a compact box `S` and an open `U ∋ wStar`, `U ⊆ S`, such that
+every `C¹` field `v₀` with compact support in `interior S` has a weak gradient `Dv₀` on `U` with
+`wdsF v₀ Dv₀ = dsF v₀` a.e. on `U`: Korn is `kornOn_witness`, the coframe is `polarCoframe`. -/
+theorem witness_c1_closure (F q : ℝ) : ∃ S U : Set E3, IsCompact S ∧ IsOpen U ∧
+    ScatKornGlobal3D.wStar ∈ U ∧ U ⊆ S ∧ ∀ v₀ : E3 → Vec3C, ContDiff ℝ 1 v₀ →
+      HasCompactSupport v₀ → tsupport v₀ ⊆ interior S →
+      ∃ Dv₀ : Fin 3 → E3 → E3 →L[ℝ] ℂ, (∀ j, HasWeakGradOn (fun z => v₀ z j) (Dv₀ j) U) ∧
+        ∀ᵐ z ∂volume.restrict U, wdsF witnessChart F v₀ Dv₀ z = witnessChart.dsF F v₀ z := by
+  obtain ⟨S, hSc, hSr, ⟨U, hUo, hwU, hUS⟩, A, B, hK⟩ := kornOn_witness F q
+  refine ⟨S, U, hSc, hUo, hwU, hUS, fun v₀ hv hvc hvS => ?_⟩
+  exact c1_closure hSc hSr hK hUo hUS
+    ((PolarChartFrameFacts3D.isCoframe_polarCapChart).mono (hUS.trans hSr))
+    (fun i => ((PolarChartFrameFacts3D.contDiffOn_polarCoframe (n := 0) i).continuousOn).mono
+      (hUS.trans hSr)) hv hvc hvS
+
+end Polar
+
+end MathlibExt.Analysis.Scattering.CollarAssembly3D
