@@ -108,4 +108,11 @@ info: 'MathlibExt.Analysis.Scattering.ShellClassBridge3D.Mem.hess_le_kappaMax' d
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.ShellClassBridge3D.Mem.hess_le_kappaMax
 
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellClassBridge3D.sqrt_two_mul_lt_lateral' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellClassBridge3D.sqrt_two_mul_lt_lateral
+
 end MathlibExtTest.Analysis.Scattering.ShellClassBridge3D
