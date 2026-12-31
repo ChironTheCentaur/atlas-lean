@@ -99,7 +99,8 @@ theorem id_jet_eq : ∀ z ∈ (openShell 1 2 : Set 𝔼), ∀ u w : 𝔼,
 /-- **Control (non-vacuity).** Every hypothesis of `exists_closed_level_map` holds for the
 identity family of the Euclidean shell `1 ≤ ‖z‖ ≤ 2`. -/
 theorem euclid_closed : ∃ Ψ : ShellEmbedding 1 2, IsLevelMap euclid3D euclid3D idGauge 1 Ψ :=
-  exists_closed_level_map (U₁ := univ) (U₂ := univ) (s₀ := 1 / 2) idGauge (fun _ _ => rfl) one_pos one_lt_two
+  exists_closed_level_map (U₁ := univ) (U₂ := univ) (s₀ := 1 / 2) idGauge (fun _ _ => rfl)
+    one_pos one_lt_two
     contDiff_const contDiff_const euclid_metric euclid_metric euclid_deriv euclid_deriv
     (euclid_convex 1) (euclid_convex 2) idFam (fun σ _ => id_level σ)
     (fun _ _ _ _ _ _ _ => ⟨rfl, rfl⟩) id_jets id_isometry id_jet_eq isOpen_univ isOpen_univ

@@ -88,7 +88,8 @@ theorem euclid_closed_of_jetData :
     ∃ Ψ : ShellEmbedding 1 2, IsLevelMap euclid3D euclid3D idGauge 1 Ψ := by
   obtain ⟨A, B, J, I, Γ₁, Γ₂, U₁, U₂, s₀, hjet, hU₁, hU₂, hΓ₁, hΓ₂, hs₀, hs₀R, h₁, h₂⟩ :=
     euclid_jetData
-  exact exists_closed_level_map idGauge (fun _ _ => rfl) one_pos one_lt_two contDiff_const contDiff_const
+  exact exists_closed_level_map idGauge (fun _ _ => rfl)
+    one_pos one_lt_two contDiff_const contDiff_const
     euclid_metric euclid_metric euclid_deriv euclid_deriv (euclid_convex 1) (euclid_convex 2) idFam
     (fun σ _ => id_level σ) (fun _ _ _ _ _ _ _ => ⟨rfl, rfl⟩) J I hjet hU₁ hU₂ hΓ₁ hΓ₂ hs₀ hs₀R
     h₁ h₂
