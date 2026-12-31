@@ -39,3 +39,15 @@ axioms: [propext, Classical.choice, Quot.sound] -/
 /-- info: 'MathlibExt.Analysis.Scattering.CurvedKernelUniformCoV3D.dy_sub_id' depends on
 axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms dy_sub_id
+
+/-- info: 'MathlibExt.Analysis.Scattering.CurvedKernelUniformCoV3D.measurable_indicator_curvedKernel' depends
+on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms measurable_indicator_curvedKernel
+
+/-- info: 'MathlibExt.Analysis.Scattering.CurvedKernelUniformCoV3D.expMap_smul' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms expMap_smul
+
+/-- info: 'MathlibExt.Analysis.Scattering.CurvedKernelUniformCoV3D.frameAffineFreeze' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms frameAffineFreeze

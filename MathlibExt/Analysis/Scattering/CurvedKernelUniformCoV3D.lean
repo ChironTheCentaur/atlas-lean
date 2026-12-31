@@ -49,6 +49,9 @@ open MeasureTheory Set Metric Filter Topology
 open MathlibExt.Analysis.Scattering.GeodesicExpMapKernelSplit3D
 open MathlibExt.Analysis.Scattering.GeodesicKernelDiagonalSplit3D
 open MathlibExt.Analysis.Scattering.CurvedRayIntegralToKernelCoV3D
+open MathlibExt.Analysis.ODE.FlowContDiffDependence
+open MathlibExt.Analysis.Scattering.TwoSidedGrazingFlowRegularity3D
+open MathlibExt.Analysis.Scattering.GeodesicFlowC2Dependence3D
 
 namespace MathlibExt.Analysis.Scattering.CurvedKernelUniformCoV3D
 
@@ -560,7 +563,8 @@ theorem normalKernelCoV_C2 (hF : IsGeodesicFamily g Ω C S δ T φ P) {K : Set E
         (p.1, ψ p) ∈ P ∧ expMap g φ (p.1, ψ p) = p.2 ∧
         ‖ψ p - (p.2 - p.1)‖ ≤ M * ‖p.2 - p.1‖ ^ 2 ∧ ‖ψ p‖ ≤ 2 * ‖p.2 - p.1‖) ∧
       ∀ z ∈ U,
-        (∀ w ∈ ball (0 : E3) (ρ₁ / 2), (z, w) ∈ P ∧ 1 / 2 < expJac g φ (z, w) ∧
+        (∀ w ∈ ball (0 : E3) (ρ₁ / 2), (z, w) ∈ P ∧
+          DifferentiableAt ℝ (fun w => expMap g φ (z, w)) w ∧ 1 / 2 < expJac g φ (z, w) ∧
           expMap g φ (z, w) ∈ ball z ρ₁ ∧ ψ (z, expMap g φ (z, w)) = w) ∧
         ∀ W : E3 × E3 × ℝ → ℝ, Measurable W → (∃ B, ∀ x, |W x| ≤ B) →
         ∀ f : E3 → ℝ, Measurable f → (∃ m, ∀ y, |f y| ≤ m) →
@@ -576,7 +580,9 @@ theorem normalKernelCoV_C2 (hF : IsGeodesicFamily g Ω C S δ T φ P) {K : Set E
             ∫ y in (fun w => expMap g φ (z, w)) '' ball (0 : E3) (ρ₁ / 2),
               curvedKernel g φ (Wrev W) ψ (z, y) * f y) := by
   obtain ⟨U, hU, hKU, ρ₁, hρ₁, ψ, M, hM, hψm, hD, hL⟩ := exists_uniform_C2 hF hK hKP
-  refine ⟨U, hU, hKU, ρ₁, hρ₁, ψ, M, hM, hψm, fun p h1 h2 => ?_, fun z hz => ⟨hL z hz, ?_⟩⟩
+  refine ⟨U, hU, hKU, ρ₁, hρ₁, ψ, M, hM, hψm, fun p h1 h2 => ?_, fun z hz => ⟨fun w hw =>
+    ⟨(hL z hz w hw).1, (hasFDerivAt_expMap_snd hF (p := (z, w)) (hL z hz w hw).1).differentiableAt,
+      (hL z hz w hw).2⟩, ?_⟩⟩
   · obtain ⟨hc, hd1, hd2, hP, hexp, hq, h2b⟩ := hD p h1 h2
     have hdy := dy_sub_id (ψ := ψ) (U := U) (ρ := ρ₁) (M := M)
       (fun q hq1 hq2 => ⟨(hD q hq1 hq2).1, (hD q hq1 hq2).2.2.1, (hD q hq1 hq2).2.2.2.2.2.1⟩)
@@ -590,6 +596,139 @@ theorem normalKernelCoV_C2 (hF : IsGeodesicFamily g Ω C S δ T φ P) {K : Set E
   have hinv := fun w hw => (hL z hz w hw).2.2.2
   exact ⟨integral_sphere_ray_eq_curvedKernel hd hJ hinv hWm hWb hfm hfb,
     integral_sphere_ray_neg_eq_curvedKernel hd hJ hinv hWm hWb hfm hfb⟩
+
+/-- **Joint measurability of the kernel** (L3): on an open set `D` where `ψ` is continuous and lands
+in `P`, the kernel `curvedKernel g φ W ψ`, cut off to `D`, is measurable in `(z, y)`. -/
+theorem measurable_indicator_curvedKernel (hF : IsGeodesicFamily g Ω C S δ T φ P)
+    {W : E3 × E3 × ℝ → ℝ} (hW : Measurable W) {ψ : E3 × E3 → E3} (hψm : Measurable ψ)
+    {D : Set (E3 × E3)} (hD : IsOpen D) (hψc : ContinuousOn ψ D)
+    (hP : ∀ p ∈ D, (p.1, ψ p) ∈ P) :
+    Measurable (D.indicator (curvedKernel g φ W ψ)) := by
+  classical
+  set J : E3 × E3 → ℝ := fun p => expJac g φ (p.1, ψ p)
+  have hJc : ContinuousOn J D := fun p hp =>
+    ContinuousAt.comp_continuousWithinAt (g := expJac g φ) (f := fun q : E3 × E3 => (q.1, ψ q))
+      (contDiffAt_expJac hF (hP p hp)).continuousAt
+      (continuousWithinAt_fst.prodMk (hψc p hp))
+  have hJm : Measurable (D.piecewise J 1) :=
+    hJc.measurable_piecewise continuousOn_const hD.measurableSet
+  have hN : Measurable fun p : E3 × E3 => W (p.1, ‖ψ p‖⁻¹ • ψ p, ‖ψ p‖) :=
+    hW.comp (measurable_fst.prodMk (((hψm.norm).inv.smul hψm).prodMk hψm.norm))
+  have heq : D.indicator (curvedKernel g φ W ψ) = D.indicator
+      (fun p => W (p.1, ‖ψ p‖⁻¹ • ψ p, ‖ψ p‖) / (‖ψ p‖ ^ 2 * D.piecewise J 1 p)) := by
+    refine indicator_congr fun p hp => ?_
+    simp only [curvedKernel, Set.piecewise_eq_of_mem _ _ _ hp, J]
+  rw [heq]
+  exact (hN.div ((hψm.norm.pow_const 2).mul hJm)).indicator hD.measurableSet
+
+/-- **Geodesic homogeneity** (L1): rescaling the launch velocity by `c`, `|c| ≤ 1`, rescales time.
+`φ (z, c v) t = (γ (c t), c γ' (c t))` with `(γ, γ') = φ (z, v)`. -/
+theorem flow_smul (hF : IsGeodesicFamily g Ω C S δ T φ P) {z v : E3} {c : ℝ} (hc : |c| ≤ 1)
+    (hv : (z, v) ∈ P) (hcv : (z, c • v) ∈ P) {t : ℝ} (ht : t ∈ Ioo (-T) T) :
+    φ (z, c • v) t = ((φ (z, v) (c * t)).1, c • (φ (z, v) (c * t)).2) := by
+  set Φ := φ (z, v)
+  set G := φ (z, c • v)
+  set f : ℝ → E3 × E3 := fun s => ((Φ (c * s)).1, c • (Φ (c * s)).2) with hfdef
+  set b := (|t| + T) / 2
+  have hT : 0 < T := by linarith [hF.one_lt]
+  have htT : |t| < T := abs_lt.2 ⟨by linarith [ht.1], ht.2⟩
+  have hbT : b < T := by simp only [b]; linarith
+  have htb : t ∈ Ioo (-b) b := by
+    have := abs_lt.1 (show |t| < b by simp only [b]; linarith); exact ⟨this.1, this.2⟩
+  have hsub : ∀ s ∈ Icc (-b) b, s ∈ Ioo (-T) T := fun s hs =>
+    ⟨by linarith [hs.1], by linarith [hs.2]⟩
+  have hcs : ∀ s ∈ Ioo (-T) T, c * s ∈ Ioo (-T) T := fun s hs => by
+    have h1 : |c * s| < T := by
+      rw [abs_mul]
+      calc |c| * |s| ≤ 1 * |s| := mul_le_mul_of_nonneg_right hc (abs_nonneg _)
+        _ = |s| := one_mul _
+        _ < T := abs_lt.2 ⟨by linarith [hs.1], hs.2⟩
+    exact ⟨(abs_lt.1 h1).1, (abs_lt.1 h1).2⟩
+  -- f solves the geodesic equation
+  set L : E3 × E3 →L[ℝ] E3 × E3 :=
+    (ContinuousLinearMap.fst ℝ E3 E3).prod (c • ContinuousLinearMap.snd ℝ E3 E3)
+  have hfL : f = fun s => L (Φ (c * s)) := by
+    funext s; simp [hfdef, L]
+  have hfd : ∀ s ∈ Ioo (-T) T, HasDerivAt f (geodesicField g (metricDeriv g) (f s)) s := by
+    intro s hs
+    have h1 : HasDerivAt (fun s => Φ (c * s))
+        (c • geodesicField g (metricDeriv g) (Φ (c * s))) s := by
+      have := (hF.deriv _ hv (c * s) (hcs s hs)).scomp s ((hasDerivAt_id s).const_mul c)
+      simp only [mul_one] at this
+      exact this
+    have h2 := L.hasFDerivAt.comp_hasDerivAt s h1
+    rw [hfL]
+    convert h2 using 1
+    · rfl
+    have hW : (Φ (c * s)).1 ∈ Ω := (hF.C_subset (hF.mem_C hv (hcs s hs))).1
+    have hLq : ∀ q : E3 × E3, L q = (q.1, c • q.2) := fun q => rfl
+    simp only [hLq]
+    simp only [geodesicField, Prod.smul_fst, Prod.smul_snd, christoffel_smul (hF.coercive _ hW),
+      smul_smul, pow_two]
+  have hGd : ∀ s ∈ Ioo (-T) T, HasDerivAt G (geodesicField g (metricDeriv g) (G s)) s :=
+    fun s hs => hF.deriv _ hcv s hs
+  -- a compact set carrying both curves, with a Lipschitz field on it
+  have hfc : ContinuousOn f (Icc (-b) b) := fun s hs =>
+    (hfd s (hsub s hs)).continuousAt.continuousWithinAt
+  have hGc : ContinuousOn G (Icc (-b) b) := fun s hs =>
+    (hGd s (hsub s hs)).continuousAt.continuousWithinAt
+  set K := G '' Icc (-b) b ∪ f '' Icc (-b) b
+  have hK : IsCompact K := (isCompact_Icc.image_of_continuousOn hGc).union
+    (isCompact_Icc.image_of_continuousOn hfc)
+  have hKU : K ⊆ Ω ×ˢ (univ : Set E3) := by
+    rintro _ (⟨s, hs, rfl⟩ | ⟨s, hs, rfl⟩)
+    · exact hF.C_subset (hF.mem_C hcv (hsub s hs))
+    · exact ⟨(hF.C_subset (hF.mem_C hv (hcs s (hsub s hs)))).1, mem_univ _⟩
+  have hUo : IsOpen (Ω ×ˢ (univ : Set E3)) := hF.isOpen_W.prod isOpen_univ
+  obtain ⟨δ', hδ', hδU⟩ := hK.exists_cthickening_subset_open hUo hKU
+  obtain ⟨Lf, M, M2, h⟩ := exists_isC2FieldOn_of_contDiffOn hUo
+    (contDiffOn_geodesicField hF.isOpen_W hF.contDiffOn_g hF.coercive) (hK.cthickening) hδU hδ'
+    (S := K) fun x hx => closedBall_subset_cthickening hx δ'
+  have heq : f 0 = G 0 := by
+    simp only [hfdef, mul_zero, Φ, G, hF.init _ hv, hF.init _ hcv]
+  have := ODE_solution_unique_of_mem_Ioo (v := fun _ => geodesicField g (metricDeriv g))
+    (s := fun _ => K) (fun _ _ => h.c1.lip) (show (0 : ℝ) ∈ Ioo (-b) b from
+      ⟨by simp only [b]; linarith [abs_nonneg t, hT], by simp only [b]; linarith [abs_nonneg t]⟩)
+    (fun s hs => ⟨hfd s (hsub s (Ioo_subset_Icc_self hs)),
+      Or.inr ⟨s, Ioo_subset_Icc_self hs, rfl⟩⟩)
+    (fun s hs => ⟨hGd s (hsub s (Ioo_subset_Icc_self hs)),
+      Or.inl ⟨s, Ioo_subset_Icc_self hs, rfl⟩⟩) heq htb
+  exact this.symm
+
+/-- **Homogeneity of `exp`**: for `0 ≤ c ≤ 1`, `exp_z (c v)` is the geodesic of `(z, v)` at
+time `c`. -/
+theorem expMap_smul (hF : IsGeodesicFamily g Ω C S δ T φ P) {z v : E3} {c : ℝ} (hc0 : 0 ≤ c)
+    (hc1 : c ≤ 1) (hv : (z, v) ∈ P) (hcv : (z, c • v) ∈ P) :
+    expMap g φ (z, c • v) = (φ (z, v) c).1 := by
+  rw [← hF.flow_one hcv, flow_smul hF (abs_le.2 ⟨by linarith, hc1⟩) hv hcv
+    (hF.Icc_subset ⟨zero_le_one, le_rfl⟩), mul_one]
+
+/-- **FrameAffineFreeze** (scalar core): if `u > 0` and `|u'| ≤ A u²` on `[0, t]`, then
+`|u 0 / u t − 1| ≤ A t u 0`. With `u = x ∘ γ` this is the `1 + O(x t)` gap between the base-point
+rescale `x(z)` and the frame scale `x(γ t)` along a curve whose `x`-velocity is `O(x²)`. -/
+theorem frameAffineFreeze {u u' : ℝ → ℝ} {A t : ℝ} (ht : 0 ≤ t)
+    (hpos : ∀ s ∈ Icc 0 t, 0 < u s) (hd : ∀ s ∈ Icc 0 t, HasDerivAt u (u' s) s)
+    (hb : ∀ s ∈ Icc 0 t, |u' s| ≤ A * u s ^ 2) :
+    |u 0 / u t - 1| ≤ A * t * u 0 := by
+  have hw : ∀ s ∈ Icc 0 t, HasDerivWithinAt (fun s => (u s)⁻¹) (-(u' s) / u s ^ 2) (Icc 0 t) s :=
+    fun s hs => by
+      have := ((hd s hs).inv (hpos s hs).ne').hasDerivWithinAt (s := Icc 0 t)
+      rw [neg_div] at this ⊢
+      exact this
+  have hwb : ∀ s ∈ Ico 0 t, ‖-(u' s) / u s ^ 2‖ ≤ A := fun s hs => by
+    have hs' := Ico_subset_Icc_self hs
+    have hu := pow_pos (hpos s hs') 2
+    rw [Real.norm_eq_abs, abs_div, abs_neg, abs_of_pos hu, div_le_iff₀ hu]
+    exact hb s hs'
+  have hmv := norm_image_sub_le_of_norm_deriv_le_segment' hw hwb t ⟨ht, le_rfl⟩
+  rw [Real.norm_eq_abs, sub_zero] at hmv
+  have h0 := hpos 0 ⟨le_rfl, ht⟩
+  have ht' := hpos t ⟨ht, le_rfl⟩
+  have heq : u 0 / u t - 1 = u 0 * ((u t)⁻¹ - (u 0)⁻¹) := by
+    field_simp
+  rw [heq, abs_mul, abs_of_pos h0]
+  calc u 0 * |(u t)⁻¹ - (u 0)⁻¹| ≤ u 0 * (A * t) := mul_le_mul_of_nonneg_left hmv h0.le
+    _ = A * t * u 0 := by ring
 
 /-- Curves in scattering time `s = t_E / x(z)`: the weight on Euclidean time. -/
 def scatWeight (x : E3 → ℝ) (a : E3 × E3 × ℝ → ℝ) (p : E3 × E3 × ℝ) : ℝ :=
