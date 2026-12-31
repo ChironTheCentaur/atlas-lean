@@ -473,6 +473,62 @@ def PushesGeodesics (Ψ : 𝔼 → 𝔼) (G : Form3D) (DG : DForm3D) (g₂ : For
     ∃ ζ'' : ℝ → 𝔼, GeodesicOn g₂ Dg₂ (fun t => Ψ (θ t)) (fun t => fderiv ℝ Ψ (θ t) (θ' t)) ζ''
       a b ∧ ∀ t ∈ Icc a b, ‖Ψ (θ t)‖ ≤ R
 
+section Pushforward
+
+variable {Ψ : 𝔼 → 𝔼} {g₂ G : Form3D} {Dg₂ DG : DForm3D}
+
+/-- The derivative field of `G` at a point near which `G = Ψ^* g₂`. -/
+theorem derivField_pull_local (hΨ : ContDiff ℝ 2 Ψ) (hg₂d : Differentiable ℝ g₂)
+    (hg₂ : IsDerivField g₂ Dg₂) (hGd : IsDerivField G DG) {x : 𝔼}
+    (hloc : ∀ᶠ y in 𝓝 x, G y = pull Ψ g₂ y) (a b d : 𝔼) :
+    DG x a b d = Dg₂ (Ψ x) (fderiv ℝ Ψ x a) (fderiv ℝ Ψ x b) (fderiv ℝ Ψ x d)
+      + g₂ (Ψ x) (fderiv ℝ (fderiv ℝ Ψ) x d a) (fderiv ℝ Ψ x b)
+      + g₂ (Ψ x) (fderiv ℝ Ψ x a) (fderiv ℝ (fderiv ℝ Ψ) x d b) := by
+  have hG' : HasFDerivAt (fun y => pull Ψ g₂ y a b) (DG x a b) x :=
+    (hGd x a b).congr_of_eventuallyEq (hloc.mono fun y hy => by beta_reduce; rw [hy])
+  have h1 := hG'.unique (hasFDerivAt_pull_apply hΨ (hg₂d (Ψ x)) a b)
+  have hM' : ∀ y a b, Dg₂ y a b = ((fderiv ℝ g₂ y).flip a).flip b := fun y a b =>
+    (hg₂ y a b).unique (hasDerivField_fderiv hg₂d y a b)
+  rw [h1, hM']
+  simp
+
+/-- **(P) from a local identification.** If `Ψ` is `C²`, `G = Ψ^* g₂` near every point of the
+shell `[ρ, R]`, `DΨ` is onto there and `Ψ` maps the shell into the closed ball, then `Ψ` pushes
+unit `G`-geodesics of the shell to unit `g₂`-geodesics (`g₂` symmetric, true derivative fields). -/
+theorem pushesGeodesics_of_local {ρ R : ℝ} (hΨ : ContDiff ℝ 2 Ψ) (hg₂d : Differentiable ℝ g₂)
+    (hg₂ : IsDerivField g₂ Dg₂) (hg₂s : IsSymmForm g₂) (hGd : IsDerivField G DG)
+    (hloc : ∀ x : 𝔼, ρ ≤ ‖x‖ → ‖x‖ ≤ R → ∀ᶠ y in 𝓝 x, G y = pull Ψ g₂ y)
+    (hsurj : ∀ x : 𝔼, ρ ≤ ‖x‖ → ‖x‖ ≤ R → ∀ w, ∃ u, fderiv ℝ Ψ x u = w)
+    (hmaps : ∀ x : 𝔼, ρ ≤ ‖x‖ → ‖x‖ ≤ R → ‖Ψ x‖ ≤ R) :
+    PushesGeodesics Ψ G DG g₂ Dg₂ ρ R := by
+  intro θ θ' θ'' a b h hs
+  have h1 : ∀ x, HasFDerivAt Ψ (fderiv ℝ Ψ x) x := fun x =>
+    (hΨ.differentiable (by norm_num) x).hasFDerivAt
+  have h2 : ∀ x, HasFDerivAt (fderiv ℝ Ψ) (fderiv ℝ (fderiv ℝ Ψ) x) x := fun x =>
+    ((hΨ.fderiv_right (m := 1) (by norm_num)).differentiable (by norm_num) x).hasFDerivAt
+  have hs2 : ∀ x v w, fderiv ℝ (fderiv ℝ Ψ) x v w = fderiv ℝ (fderiv ℝ Ψ) x w v :=
+    fun x v w => (hΨ.contDiffAt.isSymmSndFDerivAt (by simp)) v w
+  refine ⟨fun t => fderiv ℝ (fderiv ℝ Ψ) (θ t) (θ' t) (θ' t) + fderiv ℝ Ψ (θ t) (θ'' t),
+    ⟨fun t ht => (h1 (θ t)).comp_hasDerivWithinAt t (h.hasDeriv_γ t ht),
+    fun t ht => ?_, fun t ht w => ?_, fun t ht => ?_⟩, fun t ht => hmaps _ (hs t ht).1 (hs t ht).2⟩
+  · exact ((h2 (θ t)).comp_hasDerivWithinAt t (h.hasDeriv_γ t ht)).clm_apply
+      (h.hasDeriv_γ' t ht)
+  · obtain ⟨u, rfl⟩ := hsurj (θ t) (hs t ht).1 (hs t ht).2 w
+    have hl := hloc (θ t) (hs t ht).1 (hs t ht).2
+    have hGθ : G (θ t) = pull Ψ g₂ (θ t) := hl.self_of_nhds
+    have ho := h.ode t ht u
+    rw [hGθ] at ho
+    simp only [koszulForm, pull_apply, derivField_pull_local hΨ hg₂d hg₂ hGd hl] at ho
+    simp only [koszulForm, map_add, _root_.add_apply]
+    rw [hs2 (θ t) u (θ' t), hg₂s (Ψ (θ t)) (fderiv ℝ (fderiv ℝ Ψ) (θ t) (θ' t) u)] at ho
+    linear_combination ho
+  · have hGθ : G (θ t) = pull Ψ g₂ (θ t) := (hloc (θ t) (hs t ht).1 (hs t ht).2).self_of_nhds
+    have hu := h.unit t ht
+    rw [hGθ, pull_apply] at hu
+    exact hu
+
+end Pushforward
+
 section Assembly
 
 variable {g₁ g₂ G : Form3D} {Dg₁ Dg₂ DG : DForm3D}
