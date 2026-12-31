@@ -5,7 +5,7 @@ Authors: ATLAS Formalization Project
 -/
 module
 
-public import MathlibExt.Analysis.Scattering.ScatPoincare3D
+public import MathlibExt.Analysis.Scattering.CollarDecayDsF3D
 
 /-!
 # The slab Poincaré estimate on `{x > η}` (tensor rigidity, collar constants CC3)
@@ -539,5 +539,111 @@ theorem scat_poincare_w {r G D F : ℝ} (h : Aligned ch r G D) (hθ : SlabWeight
     nlinarith
   rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
   linarith
+
+/-! ## Graph limits -/
+
+/-- The measure `θ μ_r`. -/
+def wμ (ch : ScatChart) (r : ℝ) (θ : E3 → ℝ) : Measure E3 :=
+  (ch.measureF r).withDensity fun z => ENNReal.ofReal (θ z)
+
+lemma wμ_le (hθ : SlabWeight ch θ) (r : ℝ) : wμ ch r θ ≤ ch.measureF r := by
+  calc wμ ch r θ ≤ (ch.measureF r).withDensity 1 :=
+        withDensity_mono (ae_of_all _ fun z => by
+          simpa using ENNReal.ofReal_le_one.2 (hθ.le_one z))
+    _ = ch.measureF r := withDensity_one
+
+lemma lintegral_wμ {X : Type*} [NormedAddCommGroup X] (hθ : SlabWeight ch θ) (hθm : Measurable θ)
+    (r : ℝ) {f : E3 → X} (hf : AEStronglyMeasurable f (ch.measureF r)) :
+    ∫⁻ z, ‖f z‖ₑ ^ 2 ∂wμ ch r θ = ∫⁻ z, ENNReal.ofReal (θ z) * ‖f z‖ₑ ^ 2 ∂ch.measureF r :=
+  lintegral_withDensity_eq_lintegral_mul₀' hθm.ennreal_ofReal.aemeasurable
+    ((hf.mono_measure (wμ_le hθ r)).eNorm.pow_const 2)
+
+lemma lintegral_wμ_eq_ofReal {X : Type*} [NormedAddCommGroup X] (hθ : SlabWeight ch θ)
+    (hθm : Measurable θ) (r : ℝ) {f : E3 → X} (hf : AEStronglyMeasurable f (ch.measureF r))
+    (hi : Integrable (fun z => θ z * ‖f z‖ ^ 2) (ch.measureF r)) :
+    ∫⁻ z, ‖f z‖ₑ ^ 2 ∂wμ ch r θ = ENNReal.ofReal (∫ z, θ z * ‖f z‖ ^ 2 ∂ch.measureF r) := by
+  rw [lintegral_wμ hθ hθm r hf, ofReal_integral_eq_lintegral_ofReal hi
+    (ae_of_all _ fun z => mul_nonneg (hθ.nonneg z) (sq_nonneg _))]
+  refine lintegral_congr fun z => ?_
+  rw [ENNReal.ofReal_mul (hθ.nonneg z), ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+
+lemma sq_eLpNorm_two {X : Type*} [NormedAddCommGroup X] {μ : Measure E3} {f : E3 → X}
+    (hf : AEStronglyMeasurable f μ) : eLpNorm f 2 μ ^ 2 = ∫⁻ z, ‖f z‖ₑ ^ 2 ∂μ := by
+  have h := eLpNorm_nnreal_pow_eq_lintegral (p := 2) (by norm_num) hf
+  simpa using h
+
+/-- **The weighted estimate for graph limits**: if test fields `w n → v` and `dsF (w n) → q` in
+`L²(μ_r)`, then `∫ θ ‖v‖² ≤ (100 / F²) ∫ θ ‖q‖²`. -/
+theorem scat_poincare_w_graph (hx : Measurable ch.x) {r G D F : ℝ} (h : Aligned ch r G D)
+    (hθ : SlabWeight ch θ) (hθm : Measurable θ) (hF : 0 < F) (hFD : 8 * D ≤ F)
+    (hFG : 348 * G ^ 2 ≤ F ^ 2) {w : ℕ → E3 → Vec3C} {v : E3 → Vec3C} {q : E3 → Sym6}
+    (hw : ∀ n, ch.IsTestField (w n))
+    (hwv : Tendsto (fun n => eLpNorm (w n - v) 2 (ch.measureF r)) atTop (𝓝 0))
+    (hwq : Tendsto (fun n => eLpNorm (ch.dsF F (w n) - q) 2 (ch.measureF r)) atTop (𝓝 0)) :
+    ∫⁻ z, ENNReal.ofReal (θ z) * ‖v z‖ₑ ^ 2 ∂ch.measureF r ≤
+      ENNReal.ofReal (100 / F ^ 2) * ∫⁻ z, ENNReal.ofReal (θ z) * ‖q z‖ₑ ^ 2 ∂ch.measureF r := by
+  set μ := ch.measureF r
+  set ν := wμ ch r θ
+  have hν := wμ_le hθ r
+  have hwm : ∀ n, AEStronglyMeasurable (w n) μ := fun n =>
+    (test_contDiff_one (hw n)).continuous.aestronglyMeasurable
+  have hdm : ∀ n, AEStronglyMeasurable (ch.dsF F (w n)) μ := fun n =>
+    (ScatCollarPoincare3D.measurable_dsF ch hx F
+      (test_contDiff_one (hw n)).continuous).aestronglyMeasurable
+  have hvm : AEStronglyMeasurable v μ := CollarDecayDsF3D.aestronglyMeasurable_of_tendsto hwm hwv
+  have hqm : AEStronglyMeasurable q μ := CollarDecayDsF3D.aestronglyMeasurable_of_tendsto hdm hwq
+  -- the test-field bound in `L²(ν)`
+  have htest : ∀ n, eLpNorm (w n) 2 ν ≤ ENNReal.ofReal (10 / F) * eLpNorm (ch.dsF F (w n)) 2 ν := by
+    intro n
+    have hv1 := test_contDiff_one (hw n)
+    have hI1 : Integrable (fun z => θ z * ‖w n z‖ ^ 2) μ :=
+      hθ.integrable (hw n) r (hv1.continuous.norm.pow 2).continuousOn fun z hz => by
+        simp [image_eq_zero_of_notMem_tsupport hz]
+    have hI2 : Integrable (fun z => θ z * ‖ch.dsF F (w n) z‖ ^ 2) μ :=
+      hθ.integrable (hw n) r ((ScatCollarPoincare3D.continuousOn_dsF ch F hv1).norm.pow 2)
+        fun z hz => by simp [ch.dsF_eq_zero_of_notMem F hz]
+    have hp := scat_poincare_w h hθ hF hFD hFG (hw n)
+    have hsq : eLpNorm (w n) 2 ν ^ 2 ≤ (ENNReal.ofReal (10 / F) * eLpNorm (ch.dsF F (w n)) 2 ν) ^ 2 := by
+      rw [mul_pow, sq_eLpNorm_two ((hwm n).mono_measure hν),
+        sq_eLpNorm_two ((hdm n).mono_measure hν), lintegral_wμ_eq_ofReal hθ hθm r (hwm n) hI1,
+        lintegral_wμ_eq_ofReal hθ hθm r (hdm n) hI2, ← ENNReal.ofReal_pow (by positivity),
+        ← ENNReal.ofReal_mul (by positivity)]
+      refine ENNReal.ofReal_le_ofReal (hp.trans_eq ?_)
+      rw [div_pow]; norm_num
+    rw [← ENNReal.rpow_two, ← ENNReal.rpow_two] at hsq
+    exact (ENNReal.rpow_le_rpow_iff two_pos).1 hsq
+  -- pass to the limit
+  have hlim : eLpNorm v 2 ν ≤ ENNReal.ofReal (10 / F) * eLpNorm q 2 ν := by
+    have hb : ∀ n, eLpNorm v 2 ν ≤ ENNReal.ofReal (10 / F) * eLpNorm q 2 ν +
+        (ENNReal.ofReal (10 / F) * eLpNorm (ch.dsF F (w n) - q) 2 μ + eLpNorm (w n - v) 2 μ) := by
+      intro n
+      have e1 : eLpNorm v 2 ν ≤ eLpNorm (w n) 2 ν + eLpNorm (w n - v) 2 ν := by
+        have := eLpNorm_sub_le (f := w n) (g := w n - v) (p := 2) (μ := ν) (by norm_num)
+        rwa [sub_sub_cancel] at this
+      have e2 : eLpNorm (ch.dsF F (w n)) 2 ν ≤ eLpNorm q 2 ν + eLpNorm (ch.dsF F (w n) - q) 2 ν := by
+        have := eLpNorm_add_le (f := q) (g := ch.dsF F (w n) - q) (p := 2) (μ := ν) (by norm_num)
+        rwa [add_sub_cancel] at this
+      have e3 := eLpNorm_mono_measure (w n - v) (p := 2) hν
+      have e4 := eLpNorm_mono_measure (ch.dsF F (w n) - q) (p := 2) hν
+      calc eLpNorm v 2 ν ≤ eLpNorm (w n) 2 ν + eLpNorm (w n - v) 2 ν := e1
+        _ ≤ ENNReal.ofReal (10 / F) * (eLpNorm q 2 ν + eLpNorm (ch.dsF F (w n) - q) 2 ν) +
+            eLpNorm (w n - v) 2 μ := by
+          gcongr
+          exact (htest n).trans (by gcongr)
+        _ ≤ _ := by
+          rw [mul_add, add_assoc]
+          gcongr
+    have ht : Tendsto (fun n => ENNReal.ofReal (10 / F) * eLpNorm q 2 ν +
+        (ENNReal.ofReal (10 / F) * eLpNorm (ch.dsF F (w n) - q) 2 μ + eLpNorm (w n - v) 2 μ))
+        atTop (𝓝 (ENNReal.ofReal (10 / F) * eLpNorm q 2 ν)) := by
+      have := ((ENNReal.Tendsto.const_mul (a := ENNReal.ofReal (10 / F)) hwq (Or.inr ENNReal.ofReal_ne_top)).add hwv).const_add
+        (ENNReal.ofReal (10 / F) * eLpNorm q 2 ν)
+      simpa using this
+    exact ge_of_tendsto' ht hb
+  have hsq := pow_le_pow_left₀ (by positivity) hlim 2
+  rw [mul_pow, sq_eLpNorm_two (hvm.mono_measure hν), sq_eLpNorm_two (hqm.mono_measure hν),
+    lintegral_wμ hθ hθm r hvm, lintegral_wμ hθ hθm r hqm, ← ENNReal.ofReal_pow (by positivity),
+    div_pow] at hsq
+  convert hsq using 3; norm_num
 
 end MathlibExt.Analysis.Scattering.CollarSlabPoincare3D
