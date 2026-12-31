@@ -91,4 +91,16 @@ info: 'MathlibExt.Analysis.Scattering.FrozenHodgeGrad3D.dHat_lower_fails_F_zero'
 #guard_msgs (whitespace := lax) in
 #print axioms dHat_lower_fails_F_zero
 
+/--
+info: 'MathlibExt.Analysis.Scattering.FrozenHodgeGrad3D.divNegSq_eq_sum_negSob1' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms divNegSq_eq_sum_negSob1
+
+/--
+info: 'MathlibExt.Analysis.Scattering.FrozenHodgeGrad3D.divNegSq_toLp_schwartz' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms divNegSq_toLp_schwartz
+
 end MathlibExtTest.Analysis.Scattering.FrozenHodgeGrad3D
