@@ -405,7 +405,8 @@ shell annulus `R_lo ≤ ‖z‖ ≤ R` (lane A2's output on that compact set), t
 `Cq` serve every chart of the class: every rotation `O` (base point), every level `r` (`τ`), every
 `d`, `η`, `η₂` with `R_lo ≤ r - η` and `r + η₂ ≤ R`, at every point of its region; and there the
 curved ray integral is the kernel integral with `K = curvedKernel g φ W ψ` for every bounded
-measurable `W`, `f`. The constants are chosen before the chart: `τ` enters only through the two annulus bounds. -/
+measurable `W`, `f`. The constants are chosen before the chart: `τ` enters only through the
+two annulus bounds. -/
 theorem classUniformCoVRadius {Rlo R : ℝ}
     (hB1 : UniformCoVOn g φ P (annulus Rlo R)) :
     ∃ ρ₀ > 0, ∃ ψ : E3 × E3 → E3, Measurable ψ ∧ ∃ Cq, 0 ≤ Cq ∧
