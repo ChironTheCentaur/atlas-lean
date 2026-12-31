@@ -150,4 +150,66 @@ theorem wChordIntegral_eq {N : ℕ} (W : MWeight N) (F : E3 → Vec N) (hR : 0 <
 
 end WChord
 
+section WChordExp
+
+open MathlibExt.Analysis.Scattering.ThinCapAttDefs3D
+
+variable {g : Form3D} {W : Set E3} {C S : Set (E3 × E3)} {δ T : ℝ}
+  {φ : E3 × E3 → ℝ → E3 × E3} {P : Set (E3 × E3)}
+
+open Classical in
+/-- The velocity at time `t` of the geodesic launched at `z` with velocity `v`, read off the
+family: `v` at `t = 0`, else `t⁻¹ • ∂ₛφ(z, t v)(1)`. -/
+noncomputable def chordVel (φ : E3 × E3 → ℝ → E3 × E3) (z v : E3) (t : ℝ) : E3 :=
+  if t = 0 then v else t⁻¹ • (φ (z, t • v) 1).2
+
+/-- **The weighted chord integral is a local ray integral** when the chord does not come back
+(`chordIntegral_eq_integral_expMap` with a weight): positions and velocities along the chord are
+read off the family. -/
+theorem wChordIntegral_eq_integral_expMap (hF : IsGeodesicFamily g W C S δ T φ P) {N : ℕ}
+    (Λ : MWeight N) (F : E3 → Vec N)
+    {γ γ' γ'' : ℝ → E3} {r₀ R a b c₀ C' M K : ℝ}
+    (hR : 0 < R) (hc₀ : 0 < c₀) (hC : 0 < C') (hM : 0 ≤ M) (hK0 : 0 ≤ K)
+    (hconv : 3 / (2 * c₀) * M * R < 1)
+    (hg : CollarMetricBounds g (metricDeriv g) r₀ R c₀ C' M)
+    (hK : DerivLipschitz (metricDeriv g) R K)
+    (hγ : ShellGeodesicOn g (metricDeriv g) γ γ' γ'' r₀ R a b) (ha : a < 0) (hb : 0 < b)
+    (hγa : ‖γ a‖ = R) (hγb : ‖γ b‖ = R)
+    (hshell : outerShell3D r₀ R ⊆ W) {z v : E3} (h0 : γ 0 = z) (h0' : γ' 0 = v) {ρ τ : ℝ}
+    (hρ : 0 < ρ) (hP : ∀ w ∈ ball (0 : E3) ρ, (z, w) ∈ P) (hτa : τ ≤ -a)
+    (hτb : τ ≤ b) (hτv : τ * ‖v‖ ≤ ρ) (hNR : ∀ t ∈ Icc a b, τ ≤ |t| → F (γ t) = 0) :
+    wChordIntegral g (metricDeriv g) r₀ R Λ F z v =
+      ∫ t in Ioo (-τ) τ, (Λ z v).inverse
+        (Λ (expMap g φ (z, t • v)) (chordVel φ z v t) (F (expMap g φ (z, t • v)))) := by
+  have hsh := fun {t : ℝ} (ht : t ∈ Ioo (-τ) τ) =>
+    shellGeodesic_eq_expMap hF hγ hshell h0 h0' hρ hP hτa hτb hτv ht
+  have hvel : ∀ {t : ℝ}, t ∈ Ioo (-τ) τ → γ' t = chordVel φ z v t := fun {t} ht => by
+    by_cases ht0 : t = 0
+    · simp [chordVel, ht0, h0']
+    · have h := shellGeodesic_vel_eq hF hγ hshell h0 h0' hρ hP hτa hτb hτv ht
+      simp only [chordVel, ht0, ite_false, ← h, smul_smul, inv_mul_cancel₀ ht0, one_smul]
+  subst h0 h0'
+  rw [wChordIntegral_eq Λ F hR hc₀ hC hM hK0 hconv hg hK hγ ha hb hγa hγb,
+    intervalIntegral.integral_of_le (by linarith)]
+  have hcongr : ∫ t in Ioc a b, (Λ (γ 0) (γ' 0)).inverse (Λ (γ t) (γ' t) (F (γ t))) =
+      ∫ t in Ioc a b, (Ioo (-τ) τ).indicator (fun t => (Λ (γ 0) (γ' 0)).inverse
+        (Λ (expMap g φ (γ 0, t • γ' 0)) (chordVel φ (γ 0) (γ' 0) t)
+          (F (expMap g φ (γ 0, t • γ' 0))))) t := by
+    refine setIntegral_congr_fun measurableSet_Ioc fun t ht => ?_
+    by_cases htτ : t ∈ Ioo (-τ) τ
+    · rw [indicator_of_mem htτ, ← hsh htτ, ← hvel htτ]
+    · rw [indicator_of_notMem htτ, hNR t (Ioc_subset_Icc_self ht) ?_, map_zero, map_zero]
+      by_contra hlt
+      exact htτ (abs_lt.1 (not_le.1 hlt))
+  rw [hcongr, setIntegral_indicator measurableSet_Ioo]
+  have hset : Ioc a b ∩ Ioo (-τ) τ = Ioo (-τ) τ := by
+    ext t
+    simp only [mem_inter_iff, mem_Ioc, mem_Ioo]
+    constructor
+    · rintro ⟨-, h⟩; exact h
+    · rintro ⟨h1, h2⟩; exact ⟨⟨by linarith, by linarith⟩, h1, h2⟩
+  rw [hset]
+
+end WChordExp
+
 end MathlibExt.Analysis.Scattering.ThinCapAttKernel3D
