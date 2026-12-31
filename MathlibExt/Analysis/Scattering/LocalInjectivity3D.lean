@@ -605,12 +605,13 @@ theorem steps34_zero {ι V W H : Type*} (B : BoxNorms ι V W) (nrm : V → ℝ) 
 /-! ## The headline -/
 
 /-- **Local injectivity on one cap (rung 5d).** There are `η₀ > 0` and `F₀` depending on the class
-only such that, on every chart of the class at height `η ≤ η₀` and for every `F ≥ F₀`: if the ray
-integral of the ORIGINAL field `f` (supported in `M ∩ Ω₂`, with `e^{-F/x} f ∈ L²(μ_r)`) vanishes
-on the true family of the chart (geodesic, escaping compacts, launched with frame velocity
-`(λ, cos θ, sin θ)` and the class's cutoff: `TrueFam`), then
-`f = d^s(e^{F/x} v₂)` on `M`, with `v₂` a graph-norm limit of test fields (`v₂ ∈ Dom`) and
-`v₂ = 0` a.e. on the collar. In conjugated form: `dsF F (w n) → e^{-F/x} f` on `M`. -/
+only such that, on every chart of the class at height `η ≤ η₀` and for every `F ≥ F₀`: if the
+original field `f` (supported in `M ∩ Ω₂`, with `u = e^{-F/x} f ∈ L²(μ_r)`) has `N u = 0` for the
+true family of the chart (geodesic, escaping compacts, launched with frame velocity
+`(λ, cos θ, sin θ)` and the class's cutoff: `TrueFam`), then `f = d^s(e^{F/x} v₂)` on the whole
+region `Ω₂` (so `d^s(e^{F/x} v₂) = 0` off `M`), with `v₂` a graph-norm limit of test fields
+(`v₂ ∈ Dom`) and `v₂ = 0` a.e. on the collar. In conjugated form: `dsF F (w n) → e^{-F/x} f` on
+`Ω₂`. (On `M` from the coupling; on the collar since `v₂ = 0` there and `u = 0` off `M`.) -/
 def LocalInjectivity (K : ChartClass) (Nt : NormalOps K) : Prop :=
   ∃ η₀ F₀ : ℝ, 0 < η₀ ∧ ∀ c : ChartAt K, c.η ≤ η₀ → ∀ F, F₀ ≤ F →
     ∀ fam : CurveFamily c.ch, TrueFam K fam →
@@ -622,7 +623,7 @@ def LocalInjectivity (K : ChartClass) (Nt : NormalOps K) : Prop :=
         (∀ n, c.ch.IsTestField (w n)) ∧
         Tendsto (fun n => eLpNorm (w n - v₂) 2 (c.ch.measureF K.r)) atTop (𝓝 0) ∧
         Tendsto (fun n => eLpNorm (c.ch.dsF F (w n) - p) 2 (c.ch.measureF K.r)) atTop (𝓝 0) ∧
-        (∀ᵐ z ∂(c.ch.measureF K.r).restrict c.M, p z = conjDown c.ch F f z) ∧
+        (∀ᵐ z ∂(c.ch.measureF K.r).restrict c.ch.region, p z = conjDown c.ch F f z) ∧
         (∀ᵐ z ∂volume.restrict c.collar, v₂ z = 0)
 
 end MathlibExt.Analysis.Scattering.LocalInjectivity3D
