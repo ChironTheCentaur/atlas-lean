@@ -13,11 +13,13 @@ public import MathlibExt.Analysis.Scattering.ScatCollarPoincare3D
 
 This file discharges every field of `CollarGeom` (from `ScatCollarPoincare3D`) on the cap chart
 `polarCapChart` of `PolarCapScatChart3D`, for a **box collar**: any measurable `A` inside
-`box = {ξ₁ < x ≤ ξ₂, |y| ≤ Y}` (a round disk in `y`) (box coordinates `w = (w₀, y)`, `x = s₀(e^{w₀} - 1)`),
+`box = {ξ₁ < x ≤ ξ₂, |y| ≤ Y}` (a round disk in `y`) (box coordinates `w = (w₀, y)`,
+`x = s₀(e^{w₀} - 1)`),
 with `0 ≤ ξ₁ < ξ₂`. The box is open at its lower end, so `ξ₁ = 0` is allowed: the box
 `0 < x ≤ ξ₂` reaches the boundary `x = 0`.
 No field is left as a hypothesis. The one geometric input is `hbig`: the big box
-`{ξ₁ < x ≤ ξ₂/(1 - ℓ), |y| ≤ Y + ℓ/(2(1 - ℓ))}` (flow time `L = ℓ/ξ₂`, `0 < ℓ ≤ 1/2`) lies in the chart's region `‖Ψ w‖ < r + η₂`; `hbig_of_sq`
+`{ξ₁ < x ≤ ξ₂/(1 - ℓ), |y| ≤ Y + ℓ/(2(1 - ℓ))}` (flow time `L = ℓ/ξ₂`, `0 < ℓ ≤ 1/2`) lies in
+the chart's region `‖Ψ w‖ < r + η₂`; `hbig_of_sq`
 reduces it to a one-variable inequality via the exact radius `norm_Ψ_sq`, and `witness_hbig`
 checks it on `witnessChart`, where the witness collar has positive volume
 (`witnessCollarGeom_volume_pos`).
@@ -34,11 +36,11 @@ checks it on `witnessChart`, where the witness collar has positive volume
 * `exists_Γs_bound`: a bound on the symmetrized Christoffel symbols over the big box (compactness;
   not explicit).
 * `polarCollarGeom`, `polarCollarGeomFamily`: the assembled `CollarGeom` and `CollarGeomFamily`,
-  with directions `flatDir`, `C_lin = 17`, `L = ℓ/ξ₂`, `S₂` = the big box, `A_k = A`. A small `ℓ` makes the
-  margin small.
+  with directions `flatDir`, `C_lin = 17`, `L = ℓ/ξ₂`, `S₂` = the big box, `A_k = A`. A small
+  `ℓ` makes the margin small.
 * `norm_Ψ_sq`, `hbig_of_sq`, `witness_hbig`, `witnessCollarGeom`, `witnessCollarGeom_A_nonempty`:
-  the region condition and a witness of positive volume (`ξ₁ = 1/80`, `ξ₂ = 1/40`, `Y = 1/10`, `ℓ = 1/8`
-  on `witnessChart`; `witnessCollarGeom_volume_pos`).
+  the region condition and a witness of positive volume (`ξ₁ = 1/80`, `ξ₂ = 1/40`, `Y = 1/10`,
+  `ℓ = 1/8` on `witnessChart`; `witnessCollarGeom_volume_pos`).
 
 ## What is not here
 

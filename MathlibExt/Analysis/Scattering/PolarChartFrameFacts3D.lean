@@ -24,13 +24,15 @@ Three facts about the cap chart `polarCapChart` of `PolarCapScatChart3D`, for th
   - `gnomAngle w = arccos (1/√(1 + |y|²))` is the polar angle of `Ψ w + d x₀` from the axis
     (`angle_axis_eq_gnomAngle`), with `tan θ = |y|` (`tan_gnomAngle`).
   - `abs_y_le_of_angle`: the 5b0′ bound `φ = s₀ θ ≤ φ_Σ,max` with `φ_Σ,max / s₀ < π/2` gives
-    `|y| ≤ Y := tan (φ_Σ,max / s₀)` (`ynorm_le_of_angle`), so `θ_Σ = φ_Σ,max / s₀` is proved, not assumed.
+    `|y| ≤ Y := tan (φ_Σ,max / s₀)` (`ynorm_le_of_angle`), so `θ_Σ = φ_Σ,max / s₀` is
+    proved, not assumed.
   - `region_subset_box`: the whole region lies in the box `0 < x ≤ ξ₂* = r + η₂ + d r - s₀`,
     `|y| ≤ √(1/c² - 1)`, with `c = (d²r² + s₀² - (r + η₂)²)/(2 d r s₀) > 0` (#1686 review N3).
     The box is open at `x = 0`, which `PolarCapCollarGeom3D` now allows (`ξ₁ = 0`).
   - `CollarInBox` names what is left (#1688 review N1): the collar set lies in a box, and `v = 0`
-    on the margin `bigBox \ A`. The margin (`x` up to `ξ₂/(1-ℓ)`, `|y|` up to `Y + ℓ/(2(1-ℓ))`) has to lie in
-    the region (`hbig`), so the box for `A` must sit strictly inside the region's box.
+    on the margin `bigBox \ A`. The margin (`x` up to `ξ₂/(1-ℓ)`, `|y|` up to `Y + ℓ/(2(1-ℓ))`)
+    has to lie in the region (`hbig`), so the box for `A` must sit strictly inside the region's
+    box.
     The level-set collar of `Φ` and the support of `v` are properties of the application.
 
 No mathematical novelty is claimed. The scattering frame and its coframe follow P. Stefanov,
@@ -320,9 +322,9 @@ theorem region_subset_box (hs : 0 < s₀ r d η) (hd : 0 < d) (hr : 0 < r)
   exact ⟨hw.1, (xc_le_of_mem_region hs hd.le hr.le hw).le, Real.sqrt_le_sqrt hy.le⟩
 
 /-- **The collar-in-box input** (#1688 review N1), named: the collar set `A` lies in the box, and
-`v` vanishes on the margin `bigBox \ A` (`x` up to `ξ₂/(1 - ℓ)`, `|y|` up to `Y + marg ℓ`). This is the
-input `collar_poincare` needs beyond `polarCollarGeom`; it is a property of the application
-(the level-set collar of `Φ` and the support of `v`), not of the chart. -/
+`v` vanishes on the margin `bigBox \ A` (`x` up to `ξ₂/(1 - ℓ)`, `|y|` up to `Y + marg ℓ`).
+This is the input `collar_poincare` needs beyond `polarCollarGeom`; it is a property of the
+application (the level-set collar of `Φ` and the support of `v`), not of the chart. -/
 def CollarInBox (r d η ℓ ξ₁ ξ₂ Y : ℝ) (A : Set E3) (v : E3 → Vec3C) : Prop :=
   A ⊆ box r d η ξ₁ ξ₂ Y ∧ ∀ p ∈ bigBox r d η ℓ ξ₁ ξ₂ Y \ A, v p = 0
 

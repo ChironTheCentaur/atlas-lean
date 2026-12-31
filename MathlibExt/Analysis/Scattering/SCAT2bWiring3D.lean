@@ -112,7 +112,7 @@ theorem differentiableAt_frozenNormalKernel
   have heq : frozenNormalKernel F a₁ a₂ b S χ i j =ᶠ[𝓝 Δ] G := by
     filter_upwards [hopen.mem_nhds haxis] with Δ' h'
     simp only [frozenNormalKernel, G, κ, w₁, w₂, u, rr, rq]
-    rw [if_neg h']
+    rw [ite_eq_right_of_eq_false _ _ (eq_false h')]
   refine (DifferentiableAt.congr_of_eventuallyEq ?_ heq)
   have hrq0 : rq Δ ≠ 0 := haxis
   have hrq : 0 < rq Δ := lt_of_le_of_ne (by positivity) (Ne.symm hrq0)
@@ -323,14 +323,14 @@ open SchwartzMap LineDeriv
 variable {k : E3 → ℝ}
 
 /-- The entry operator `u ↦ ∫ k(y - x) u(y) dy` as a Schur kernel. -/
-def entrySchur (hm : Measurable k) (hk : Integrable fun z => k (-z)) :
+theorem entrySchur (hm : Measurable k) (hk : Integrable fun z => k (-z)) :
     SchurKernel (fun x y => k (y - x)) (fun z => |k (-z)|) where
   meas := hm.comp (measurable_snd.sub measurable_fst)
   int := hk.abs
   le x y := by rw [neg_sub]
 
 /-- Its transpose `w ↦ ∫ k(x - y) w(y) dy`. -/
-def entrySchurT (hm : Measurable k) (hk : Integrable k) :
+theorem entrySchurT (hm : Measurable k) (hk : Integrable k) :
     SchurKernel (fun x y => k (x - y)) (fun z => |k z|) where
   meas := hm.comp (measurable_fst.sub measurable_snd)
   int := hk.abs
@@ -392,7 +392,7 @@ theorem norm_scatNormalMatSym_le
   refine ⟨C, hC, fun a₁ a₂ b ξ e₁ e₂ hbend i j => ?_⟩
   have hu := h a₁ a₂ b ξ e₁ e₂ hbend (Pi.single i 1)
   have h1 : normSq6 (Pi.single i (1 : ℂ)) = 1 := by
-    fin_cases i <;> simp [normSq6, Pi.single_apply]
+    fin_cases i <;> simp [normSq6]
   have hj : scatNormalOpSym F a₁ a₂ b ξ e₁ e₂ (scatChiWeight F S χ) (Pi.single i 1) j =
       scatNormalMatSym F a₁ a₂ b ξ e₁ e₂ (scatChiWeight F S χ) j i := by
     simp [scatNormalOpSym, Pi.single_apply]
@@ -422,7 +422,7 @@ theorem transpose_entry_eq (F a₁ a₂ b S : ℝ) (χ : ℝ → ℝ) (i j : Fin
   rw [Finset.sum_eq_single i]
   · simp
   · intro l _ hl
-    simp [Pi.single_apply, hl]
+    simp [hl]
   · simp
 
 /-- **(b) The frozen entries map `L²` to `H¹`, uniformly over the bends.** For every entry
@@ -462,7 +462,7 @@ theorem frozenEntry_l2_h1
       Finset.sum_eq_single i]
     · simp [U]
     · intro l _ hl
-      simp only [U, Pi.single_apply, hl, if_false]
+      simp only [U, Pi.single_apply, hl, ite_false]
       rw [show ((0 : 𝓢(E3, ℂ)) : E3 → ℂ) = 0 from rfl, Real.fourier_eq]
       simp
     · simp
@@ -554,7 +554,7 @@ theorem frozenEntry_h1
       have := hw (ej l) ψ
       rwa [show ‖ej l‖ = 1 by simp [ej], mul_one] at this)
   refine ⟨this.1, this.2.trans_eq ?_⟩
-  simp [Fin.sum_univ_three]
+  simp
 
 end Entry
 

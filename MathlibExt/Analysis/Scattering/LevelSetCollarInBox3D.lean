@@ -232,7 +232,7 @@ lemma disc_pos (hd0 : 0 ≤ d) (hd : d ≤ 1) (hr : 0 < r) (w : E3) :
   have hd2 : d ^ 2 ≤ 1 := by nlinarith
   have : d ^ 2 * r ^ 2 * (1 - cosT w ^ 2) < r ^ 2 := by
     by_cases h : d = 0
-    · simp [h]; positivity
+    · subst h; nlinarith [pow_pos hr 2]
     · have hd' : 0 < d ^ 2 * r ^ 2 := by positivity
       calc d ^ 2 * r ^ 2 * (1 - cosT w ^ 2) < d ^ 2 * r ^ 2 * 1 := by gcongr
         _ ≤ 1 * r ^ 2 := by nlinarith
@@ -274,8 +274,8 @@ theorem fderiv_gap_frame0 (hs : 0 < s₀ r d η) (hd0 : 0 ≤ d) (hd : d ≤ 1) 
   have hx := ((contDiff_xc (r := r) (d := d) (η := η) (n := 1)).differentiable one_ne_zero) w
   have hM := ((contDiff_xM (η := η) (n := 1) hd0 hd hr).differentiable one_ne_zero) w
   rw [show gap r d η = fun w => xc r d η w - xM r d η w from rfl, fderiv_fun_sub hx hM]
-  simp only [ContinuousLinearMap.sub_apply, frame, map_smul, fderiv_xc, fderiv_xM_e0 hd0 hd hr,
-    smul_eq_mul, mul_zero, sub_zero, e_apply, ite_true, mul_one, scale]
+  simp only [sub_apply, frame, map_smul, fderiv_xc, fderiv_xM_e0 hd0 hd hr,
+    smul_eq_mul, sub_zero, e_apply, ite_true, mul_one, scale]
   have hρ := (ρc_pos hs w).ne'
   field_simp
 
@@ -297,7 +297,7 @@ theorem exists_frame_gap_bound (hs : 0 < s₀ r d η) (hd0 : 0 ≤ d) (hd : d �
   have hMw := (hM.differentiable one_ne_zero) w
   have hx0 : 0 < xc r d η w := lt_of_le_of_lt hξ₁ hwb.1
   rw [show gap r d η = fun w => xc r d η w - xM r d η w from rfl, fderiv_fun_sub hx hMw]
-  simp only [ContinuousLinearMap.sub_apply, frame, map_smul, fderiv_xc, smul_eq_mul, e_apply,
+  simp only [sub_apply, frame, map_smul, fderiv_xc, smul_eq_mul, e_apply,
     scale, hi, Ne.symm hi, ite_false, mul_zero, zero_sub]
   have hn : ‖fderiv ℝ (xM r d η) w‖ ≤ C := by
     simpa [Real.norm_eq_abs, abs_of_nonneg (norm_nonneg _)] using hC w (subset_closure hwb)
