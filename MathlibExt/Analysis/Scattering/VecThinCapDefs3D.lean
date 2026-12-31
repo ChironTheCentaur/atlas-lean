@@ -28,8 +28,11 @@ propositions. The plan is section "Vector version on a curved background" of
 * `CollarGradInjectivityExit`: #1579's `CollarGradInjectivity`, with the exits on a larger
   sphere `S_{R'}`. At `R' = R` it is `CollarGradInjectivity` itself
   (`collarGradInjectivityExit_self`).
-* `V1Statement`, `V6Statement`, `V7Statement`: the amplitude bounds, the glue of the per-cap
-  estimates (generic in the weight), and the rigidity theorem at `S_{R'}`.
+* `PerCapVanishing`: the conclusion on one cap, which `V6a` (global estimate) and `V5` (through a
+  chart) both give.
+* `V1Statement`, `V6aStatement`, `V6Statement`, `V7Statement`: the amplitude bounds, one cap from
+  the estimate on the shell `r_c - 2η`, the glue (generic in the per-cap conclusion and the weight),
+  and the rigidity theorem at `S_{R'}`.
 
 The proved instances below check that each hypothesis a later piece discharges can hold at the
 parameters that piece uses: the flat amplitude is exactly `δᵢⱼ` (`vecAmp_euclid`,
@@ -43,8 +46,8 @@ metric (`v1_hyps_euclid`, `v7_hyps_euclid`).
 
 `V2` (the vector cap form as a sum of two-sheet kernel forms), `V4` (the assembly) and `V5` (the
 transfer from the chart) depend on the chart objects of `A5` and on #1606's chord integrand; they
-are frozen in a second step. The Euclidean instance of the per-cap hypothesis of `V6Statement`,
-`VecLensCapCoercivity` at the shell `r_c - 2η`, is the separate piece `V0b`.
+are frozen in a second step. The Euclidean instance of the hypothesis of `V6aStatement`,
+`VecLensCapCoercivity` at the shell `r_c - 2η`, is a separate piece.
 
 ## References
 
@@ -169,17 +172,40 @@ def V1Statement : Prop :=
           ∀ (b : Bool) (i j : Fin 3),
             AmpBounds p ρJ CJ (if i = j then 1 else 0) (vecAmp g₁ Fl.DΦ₂ c b i j)
 
-/-- `V6`: the glue, generic in the weight. Per-cap estimates at every point of every level, on the
-shell `r_c - 2η ≤ ‖x‖ ≤ R'` (a gap of depth `η` below the cap), and a bound on the weight along
-chords of bounded length, give injectivity with exits on `S_{R'}`. At `R' = R` this is #1600's
-`collarGradInjectivity_of_vecLensCapCoercivity` with its shell `r_c - η` replaced by `r_c - 2η`. -/
+/-- The per-cap conclusion: on a cap at `p ∈ S_{r_c}` of depth `η`, the `g`-gradient `w` of a `C¹`
+function vanishing outside `‖z‖ < r_c`, whose transform vanishes on the chords (exits on `S_{R'}`)
+that stay in `‖x‖ ≥ r_c - 2η`, vanishes on the part of the cap of positive depth. This is what a
+per-cap estimate gives, in global coordinates (`V6a`) or through a chart (`V5`). -/
+def PerCapVanishing (g : Form3D) (Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ) (DΦ₂ : Weight)
+    (r₀ R' r_c : ℝ) (p : E3) (d η : ℝ) : Prop :=
+  ∀ (f : E3 → ℝ) (w : E3 → E3), ContDiff ℝ 1 f → (∀ z, r_c ≤ ‖z‖ → f z = 0) →
+    (∀ x ∈ outerShell3D r₀ R', ∀ u, g x (w x) u = fderiv ℝ f x u) →
+    (∀ (γ γ' γ'' : ℝ → E3) (T : ℝ), IsUnitShellGeodesic3D g Dg γ γ' γ'' r₀ R' T →
+      ‖γ (-T)‖ = R' → ‖γ T‖ = R' → (∀ t ∈ Icc (-T) T, r_c - 2 * η ≤ ‖γ t‖) →
+      chordTransform g DΦ₂ w γ γ' T = 0) →
+    ∀ z, 0 < capDepth p d r_c η z → ‖z‖ ≤ r_c → w z = 0
+
+/-- `V6a`: one cap in global coordinates. #1600's `grad_eq_zero_of_vecLensCapCoercivity` with the
+estimate on the shell `r_c - 2η ≤ ‖x‖ ≤ R'` (a gap of depth `η` below the cap) instead of
+`r_c - η`. With the Euclidean instance of the estimate it gives the flat per-cap conclusion. -/
+def V6aStatement : Prop :=
+  ∀ (g : Form3D) (Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ) (DΦ₂ : Weight) (r₀ R' c₀ C M K r_c d η : ℝ)
+    (p : E3), 0 ≤ r₀ → 0 < c₀ → 0 < C → 0 ≤ M → CollarMetricBounds g Dg r₀ R' c₀ C M →
+    WeightBoundedOnChords g Dg DΦ₂ r₀ R'
+      ((1 + d) * R' / √(convexConst c₀ C M ((1 + d) * R'))) K → 0 ≤ K →
+    r_c ≤ R' → 0 ≤ d → 0 < η → 2 * η ≤ r_c - r₀ → 3 / (2 * c₀) * M * ((1 + d) * R') < 1 →
+    ‖p‖ = r_c → VecLensCapCoercivity g Dg DΦ₂ (r_c - 2 * η) R' p d r_c η →
+    PerCapVanishing g Dg DΦ₂ r₀ R' r_c p d η
+
+/-- `V6`: the glue, generic in the per-cap conclusion and in the weight. `PerCapVanishing` at
+every point of every level `r_c ∈ (r₀, R]` gives injectivity with exits on `S_{R'}`, through
+#1590's cover of a level by caps. The flat theorem is `V6a` plus the Euclidean estimate plus this;
+the curved one is `V5` plus this. -/
 def V6Statement : Prop :=
-  ∀ (g : Form3D) (Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ) (DΦ₂ : Weight) (r₀ R R' c₀ C M : ℝ),
-    0 < r₀ → r₀ < R → R ≤ R' → 0 < c₀ → 0 < C → 0 ≤ M → CollarMetricBounds g Dg r₀ R' c₀ C M →
-    (∀ T₀, ∃ K, 0 ≤ K ∧ WeightBoundedOnChords g Dg DΦ₂ r₀ R' T₀ K) →
+  ∀ (g : Form3D) (Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ) (DΦ₂ : Weight) (r₀ R R' : ℝ),
+    0 < r₀ → r₀ < R → R ≤ R' →
     (∀ r_c ∈ Ioc r₀ R, ∀ p : E3, ‖p‖ = r_c → ∃ d η : ℝ, 0 ≤ d ∧ 0 < η ∧ 2 * η ≤ r_c - r₀ ∧
-      3 / (2 * c₀) * M * ((1 + d) * R') < 1 ∧
-      VecLensCapCoercivity g Dg DΦ₂ (r_c - 2 * η) R' p d r_c η) →
+      PerCapVanishing g Dg DΦ₂ r₀ R' r_c p d η) →
     CollarGradInjectivityExit g Dg DΦ₂ r₀ R R'
 
 /-- `V7`: #1579's linear conformal rigidity, rewired at the exit sphere `S_{R'}`. The data are
@@ -314,7 +340,7 @@ lemma flatChordMaps_hyp (exitT : E3 → E3 → ℝ) (p : E3 × E3) (hp : p.1 ≠
   simp [flatChordMaps, norm_smul, this]
 
 /-- **The gap.** A lens cap at `p ∈ S_r` lies above depth `η`: `r - η < ‖z‖`. So the shell
-`r - 2η ≤ ‖x‖` of `V6Statement` leaves a gap of depth `η` below the cap, unlike `r - η`. -/
+`r - 2η ≤ ‖x‖` of `V6aStatement` leaves a gap of depth `η` below the cap, unlike `r - η`. -/
 theorem lensCap_gap {p z : E3} {d r η : ℝ} (hp : ‖p‖ = r) (hd : 0 ≤ d)
     (hz : z ∈ lensCap p d r η) : r - η < ‖z‖ := by
   have h1 := norm_add_le z (d • p)
