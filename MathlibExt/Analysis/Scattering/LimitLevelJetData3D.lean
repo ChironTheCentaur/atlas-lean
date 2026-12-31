@@ -100,6 +100,70 @@ theorem geod_of_isometry {Φ : 𝔼 → 𝔼} {U : Set 𝔼} (hU : IsOpen U) (h�
     metric_christoffel_apply (isCoercive_of_lower hc₂ hco₂), koszulForm_eq_koszulLin hD₂ hg₂]
   ring
 
+/-! ### Coherence of derivatives follows from coherence of values -/
+
+/-- Every point of the closed shell `σ ≤ ‖z‖ ≤ R` is a limit of the open shell. -/
+theorem mem_closure_openShell_of_mem {σ : ℝ} (hσ : 0 < σ) (hσR : σ < R) {z : 𝔼}
+    (hz : z ∈ outerShell3D σ R) : z ∈ closure (openShell σ R : Set 𝔼) := by
+  rcases hz.1.eq_or_lt with h1 | h1
+  · exact mem_closure_openShell hσ hσR h1.symm
+  rcases hz.2.eq_or_lt with h2 | h2
+  · have hR : 0 < R := hσ.trans hσR
+    have hlt : σ / R < 1 := (div_lt_one hR).2 hσR
+    refine mem_closure_of_tendsto (f := fun t : ℝ => t • z) (b := 𝓝[<] (1 : ℝ)) ?_ ?_
+    · have : Tendsto (fun t : ℝ => t • z) (𝓝 1) (𝓝 ((1 : ℝ) • z)) :=
+        (continuous_id.smul continuous_const).tendsto 1
+      rw [one_smul] at this
+      exact this.mono_left nhdsWithin_le_nhds
+    · filter_upwards [Ioo_mem_nhdsLT hlt] with t ht
+      have ht0 : 0 < t := lt_of_le_of_lt (div_nonneg hσ.le hR.le) ht.1
+      have hn : ‖t • z‖ = t * R := by rw [norm_smul, Real.norm_of_nonneg ht0.le, h2]
+      refine ⟨?_, ?_⟩
+      · rw [hn]; exact (div_lt_iff₀ hR).1 ht.1
+      · rw [hn]; nlinarith [ht.2]
+  · exact subset_closure ⟨h1, h2⟩
+
+/-- **Review N1.** Two maps `C¹` on open sets containing the closed shell `σ ≤ ‖z‖ ≤ R` that agree
+on it have the same derivative on it (interior by germs, the two spheres by continuity). So the
+derivative clause of the coherence hypothesis follows from the value clause. -/
+theorem fderiv_eq_of_eqOn_shell {σ : ℝ} (hσ : 0 < σ) (hσR : σ < R) {f h : 𝔼 → 𝔼}
+    {S T : Set 𝔼} (hS : IsOpen S) (hT : IsOpen T) (hf : ContDiffOn ℝ 1 f S)
+    (hh : ContDiffOn ℝ 1 h T) (hsub : outerShell3D σ R ⊆ S ∩ T)
+    (heq : ∀ z ∈ outerShell3D σ R, f z = h z) {z : 𝔼} (hz : z ∈ outerShell3D σ R) :
+    fderiv ℝ f z = fderiv ℝ h z := by
+  have hO : IsOpen (openShell σ R : Set 𝔼) :=
+    (isOpen_lt continuous_const continuous_norm).inter (isOpen_lt continuous_norm continuous_const)
+  have hint : ∀ y ∈ (openShell σ R : Set 𝔼), fderiv ℝ f y = fderiv ℝ h y := fun y hy =>
+    Filter.EventuallyEq.fderiv_eq (Filter.eventually_of_mem (hO.mem_nhds hy)
+      fun w hw => heq w ⟨hw.1.le, hw.2.le⟩)
+  have := mem_closure_iff_nhdsWithin_neBot.1 (mem_closure_openShell_of_mem hσ hσR hz)
+  have cf : ContinuousAt (fderiv ℝ f) z :=
+    (hf.continuousOn_fderiv_of_isOpen hS le_rfl).continuousAt (hS.mem_nhds (hsub hz).1)
+  have ch : ContinuousAt (fderiv ℝ h) z :=
+    (hh.continuousOn_fderiv_of_isOpen hT le_rfl).continuousAt (hT.mem_nhds (hsub hz).2)
+  exact tendsto_nhds_unique_of_eventuallyEq (cf.tendsto.mono_left nhdsWithin_le_nhds)
+    (ch.tendsto.mono_left nhdsWithin_le_nhds) (eventually_nhdsWithin_of_forall hint)
+
+/-- The full coherence hypothesis of `closed_limit` from coherence of VALUES only (`0 < τ`). For
+`σ' < R` the shell has interior (`fderiv_eq_of_eqOn_shell`); for `σ' = R` it is the sphere `S_R`,
+where both maps have `ψ₀`'s derivative (`IsLevelMap`'s first clause). -/
+theorem coh_of_values (hτ : 0 < τ) {ψ₀ : SphereGauge 𝔼 ∞ R} {Φ : (σ : ℝ) → ShellEmbedding σ R}
+    (hΦ : ∀ σ ∈ Ioc τ R, IsLevelMap g₁ g₂ ψ₀ σ (Φ σ))
+    (hval : ∀ σ ∈ Ioc τ R, ∀ σ' ∈ Ioc τ R, σ ≤ σ' → ∀ z ∈ outerShell3D σ' R,
+      (Φ σ).toFun z = (Φ σ').toFun z) :
+    ∀ σ ∈ Ioc τ R, ∀ σ' ∈ Ioc τ R, σ ≤ σ' → ∀ z ∈ outerShell3D σ' R,
+      (Φ σ).toFun z = (Φ σ').toFun z ∧ fderiv ℝ (Φ σ).toFun z = fderiv ℝ (Φ σ').toFun z := by
+  intro σ hσ σ' hσ' hle z hz
+  refine ⟨hval σ hσ σ' hσ' hle z hz, ?_⟩
+  rcases hσ'.2.lt_or_eq with hlt | heq
+  · have h1 : (1 : WithTop ℕ∞) ≤ ∞ := WithTop.coe_le_coe.2 le_top
+    exact fderiv_eq_of_eqOn_shell (hτ.trans hσ'.1) hlt (Φ σ).isOpen_source
+      (Φ σ').isOpen_source ((Φ σ).contDiffOn.of_le h1) ((Φ σ').contDiffOn.of_le h1)
+      (fun w hw => ⟨(Φ σ).shell_subset ⟨hle.trans hw.1, hw.2⟩, (Φ σ').shell_subset hw⟩)
+      (hval σ hσ σ' hσ' hle) hz
+  · have hzR : ‖z‖ = R := le_antisymm hz.2 (heq ▸ hz.1)
+    rw [((hΦ σ hσ).1 z hzR).2, ((hΦ σ' hσ').1 z hzR).2]
+
 /-! ### The jet data of the limit map -/
 
 /-- **`LimitJetData` from the metric hypotheses.** For a coherent family of level maps on
