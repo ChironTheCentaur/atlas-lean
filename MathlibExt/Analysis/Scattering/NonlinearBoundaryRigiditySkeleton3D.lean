@@ -8,6 +8,7 @@ module
 public import MathlibExt.Analysis.Scattering.NonlinearLayerStripping3D
 public import MathlibExt.Analysis.Scattering.OuterShellBoundaryRigidityConditional3D
 public import MathlibExt.Analysis.Scattering.ConformalOuterShellLinearPeeling3D
+public import MathlibExt.Analysis.Scattering.LevelNormalField3D
 
 /-!
 # Skeleton of nonlinear lens rigidity on a strictly convex outer shell (`BR-NL` end theorem)
@@ -25,7 +26,8 @@ use breaks the proof (gate control).
 Starting at `r = R`, with `G` the metric carried forward (`G = Ψ^* g₂`, equal to `g₁` on
 `r ≤ ‖z‖ ≤ R`):
 1. `gauge` (BR-NL-2): a smooth `ψ` fixing `‖z‖ ≥ r` puts `ψ^* G` in the `g₁`-NORMAL gauge on
-   `r - c/2 ≤ ‖z‖ ≤ r` (normal field `N₁ r` of the inward `g₁`-normal geodesics from `S_r`).
+   `r - c/2 ≤ ‖z‖ ≤ r` (field `normalField g₁ r` of the unit `g₁`-normal geodesics from `S_r`,
+   review J2).
 2. `invariance`: `ψ^* G` is still admissible (same lens data as `g₁`, smooth, class bounds).
 3. `identity` (BR-NL-1): the exact Stefanov–Uhlmann identity on every `g₁`-chord of the collar
    `r - c ≤ ‖z‖ ≤ R`; it is a phase-space identity in `h = G - g₁` AND `Dh`.
@@ -60,6 +62,7 @@ open MathlibExt.Analysis.Scattering.NonRadialMetricGeodesicVariation3D
 open MathlibExt.Analysis.Scattering.OuterShellBoundaryRigidityConditional3D
 open MathlibExt.Analysis.Scattering.NonConformalMetricFlowShooting3D
 open MathlibExt.Analysis.Scattering.ConformalOuterShellLinearPeeling3D (ConformalChordFlow)
+open MathlibExt.Analysis.Scattering.LevelNormalField3D (normalField)
 
 /-- Euclidean three-space. -/
 local notation "𝔼" => EuclideanSpace ℝ (Fin 3)
@@ -172,6 +175,8 @@ def FoliationConvex (g : Form3D) (Dg : DForm3D) (r₀ R : ℝ) : Prop :=
 structure PairHyp (g₁ : Form3D) (Dg₁ : DForm3D) (g₂ : Form3D) (Dg₂ : DForm3D) (r₀ R : ℝ) :
     Prop where
   nonneg : 0 ≤ r₀
+  /-- RULING 29: the inner radius is positive (the whole shell; the origin is out of scope). -/
+  pos : 0 < r₀
   le : r₀ ≤ R
   smooth₁ : ContDiff ℝ ∞ g₁
   metric₁ : IsMetricOnBall g₁ R
@@ -375,8 +380,6 @@ theorem IsLevelMap.norm_lt {g₁ g₂ : Form3D} {R σ τ : ℝ} {ψ₀ : SphereG
 uniform over the loop. -/
 structure NonlinearRigidityInputs (g₁ : Form3D) (Dg₁ : DForm3D) (g₂ : Form3D) (Dg₂ : DForm3D)
     (r₀ R : ℝ) where
-  /-- The inward `g₁`-normal field from `S_r` (BR-NL-2's `N1`). -/
-  N₁ : ℝ → 𝔼 → 𝔼
   /-- (A) FIRST GAUGE = boundary determination from lens data (A1, A1b jets, A1c glue). -/
   boundary_gauge : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R →
     ∃ ψ₀ : SphereGauge 𝔼 ∞ R, GoodFirstGauge g₁ g₂ ψ₀
@@ -387,7 +390,7 @@ structure NonlinearRigidityInputs (g₁ : Form3D) (Dg₁ : DForm3D) (g₂ : Form
     ∀ τ (hτ : τ ∈ Ioc r₀ R) (Ψ : ShellEmbedding τ R), IsLevelMap g₁ g₂ ψ₀ τ Ψ →
     ∃ c > 0, ∃ ψ : LayerDiffeo 𝔼 ∞ τ,
       ∃ h : (∀ z ∈ outerShell3D (τ - c) R, ψ.toHomeomorph z ∈ Ψ.source),
-        NormalGauged g₁ (carried g₁ g₂ (Ψ.comp ψ hτ.2 h)) (N₁ τ) τ c
+        NormalGauged g₁ (carried g₁ g₂ (Ψ.comp ψ hτ.2 h)) (normalField g₁ τ) τ c
   /-- (L5) COLLAR LENS DATA (`L-B5`, RULING 12): a level map at `τ` defined on a neighbourhood of
   `[σ, R]`, `σ < τ`, has lens data for its carried metric on the chords of a collar
   `[max r₀ (τ - c), R]` with `σ ≤ τ - c` (the matched `g₂`-geodesic is `Ψ ∘ θ`). MISSING. -/
@@ -407,7 +410,7 @@ structure NonlinearRigidityInputs (g₁ : Form3D) (Dg₁ : DForm3D) (g₂ : Form
     GoodFirstGauge g₁ g₂ ψ₀ → ∀ τ ∈ Ioc r₀ R, ∀ c > 0, ∀ σ a : ℝ, σ ≤ a → a < τ →
     ∀ Ψ : ShellEmbedding σ R, IsLevelMap g₁ g₂ ψ₀ τ Ψ →
     ∀ DG : DForm3D, IsDerivFieldOn (carried g₁ g₂ Ψ) DG (outerShell3D σ R) →
-    NormalGauged g₁ (carried g₁ g₂ Ψ) (N₁ τ) τ c →
+    NormalGauged g₁ (carried g₁ g₂ Ψ) (normalField g₁ τ) τ c →
     ChordIdentity g₁ Dg₁ (carried g₁ g₂ Ψ) DG σ a R →
     ∃ δ > 0, ∀ z ∈ outerShell3D (max a (τ - δ)) τ, carried g₁ g₂ Ψ z = g₁ z
   /-- (G1) UNIQUENESS (`L-B2`, RULING 8): two level maps at `τ` agree, with their derivatives,
