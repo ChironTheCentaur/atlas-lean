@@ -618,8 +618,8 @@ theorem uniqueness_field {g₁ : Form3D} {Dg₁ : DForm3D} {g₂ : Form3D} {Dg�
       ((Ψ'.contDiffOn.mono inter_subset_right).of_le hc2)
       (fun z hz => Ψ.mapsTo_ball z (Ψ.shell_subset hz) hz.2)
       (fun z hz => Ψ'.mapsTo_ball z (Ψ'.shell_subset hz) hz.2)
-      (fun z hz u w => by simpa only [pull_apply] using congrArg (fun F => F u w) (hL.2 z hz))
-      (fun z hz u w => by simpa only [pull_apply] using congrArg (fun F => F u w) (hL'.2 z hz))
+      (fun z hz u w => by simpa only [pull_apply] using congrArg (fun F => F u w) (hL.2.1 z hz))
+      (fun z hz u w => by simpa only [pull_apply] using congrArg (fun F => F u w) (hL'.2.1 z hz))
       (fun z hz => (hval z hz).1) (fun z hz => (hval z hz).2)
   · intro z hz
     subst hτR
