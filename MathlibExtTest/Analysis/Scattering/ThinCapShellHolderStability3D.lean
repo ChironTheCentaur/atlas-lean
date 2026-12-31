@@ -14,8 +14,8 @@ public import MathlibExt.Analysis.Scattering.ThinCapShellHolderStability3D
 * Concrete instantiations on two curved non-flat metrics on the shell `1/2 ≤ ‖x‖ ≤ 2`:
   - `G(x) = (1 + x₀² / 50) |dx|²` (curved conformal),
   - `H(x)(a, b) = ⟨a, b⟩ + (x₀² / 50) a₁ b₁` (curved non-conformal anisotropic).
-* Batched `fail_if_success` negative controls confirming hypotheses (`ShellXRayBound`, Lipschitz
-  regularity, strict sphere convexity) and the explicit exponent `3 / 56` are non-vacuous.
+* Batched `fail_if_success` signature-mismatch controls verifying that strict sphere convexity
+  (`3/(2c₀) M R < 1`) and the explicit exponent `3 / 56` are enforced by the theorem signature.
 -/
 
 @[expose] public section

@@ -23,15 +23,15 @@ This file upgrades the unconditional curved 3D scalar X-ray injectivity of
 
 * `abs_capForm_le_of_bound`: quantitative generalization of `abs_capForm_le` when cone-chord
   integrals are bounded by `E ≥ 0` instead of vanishing identically.
-* `rpow_bound_of_exp_family`: exact Carleman parameter balancing (`h = 2 D_max / log(1/E)`) turning
-  the `h`-dependent coercivity inequality into an explicit `E ^ (3 / 16)` bound with zero polylog
-  overhead (absorbing `h^{-(k+2)}` via `Real.pow_div_factorial_le_exp`).
+* `sq_le_rpow_of_exp_family`: exact Carleman parameter balancing (`h = 2 D_max / log(1/E)`) turning
+  the `h`-dependent coercivity inequality into an explicit `E ^ (3 / 8)` squared bound (`E ^ (3/16)`
+  linear) with zero polylog overhead (absorbing `h^{-(k+2)}` via `Real.pow_div_factorial_le_exp`).
 * `local_holder_stability_at_boundary_point`: **unconditional** local quantitative Hölder stability
   at any point `p ∈ S_R` of a `C³` metric `G` with strictly convex spheres (`3/(2c₀) M R < 1`),
   with explicit exponent `3 / 56`, for all Lipschitz functions `f` (no `f|_{S_R} = 0` needed).
 * `outer_collar_holder_stability`: **unconditional** quantitative Hölder stability with explicit
-  exponent `3 / 56` on an open outer collar `outerShell3D (R - σ) R` (`σ > 0` depending only on
-  `G, r₀, R`), obtained by finite compact subcover of `S_R`.
+  exponent `3 / 56` on an open outer collar `outerShell3D (R - σ) R` (`σ > 0` depending on
+  `G, r₀, R, c₀, C, M`), obtained by finite compact subcover of `S_R`.
 * `shell_peeling_step_holder_stability`: **unconditional** single-layer Hölder peeling step from
   `outerShell3D r R` to `outerShell3D (max r₀ (r - σ_r)) R` for any `r ∈ (r₀, R]`.
 * `global_holder_stability_of_uniform_step`: iterates the peeling step across finitely many layers
@@ -41,7 +41,7 @@ This file upgrades the unconditional curved 3D scalar X-ray injectivity of
   `outerShell3D r₀ R` for uniformly bounded `L`-Lipschitz functions, via Arzelà–Ascoli compactness
   and `ThinCapShellInjectivity3D.shell_injective`.
 
-## Honest scope
+## Honest scope and rate comparison
 
 Explicit Hölder stability (`E ^ (3 / 56)`) is proved unconditionally on local boundary
 neighborhoods and on a full outer collar `outerShell3D (R - σ) R`, and qualitative uniform
@@ -49,6 +49,32 @@ stability is proved unconditionally on the entire shell `outerShell3D r₀ R`. E
 explicit Hölder exponent globally down to `r₀` requires a uniform lower bound `σ_min > 0` on the
 per-layer cap depth (`global_holder_stability_of_uniform_step`), because `#1624`'s `A6Statement`
 provides a point-dependent `η₀ > 0`.
+
+Honest rate comparison against the literature:
+
+* **Stefanov–Uhlmann (2004)** (simple manifolds, global normal `ΨDO`): Lipschitz Sobolev stability
+  `‖f‖_{L²} ≲ ‖N f‖_{H¹}`.
+* **Uhlmann–Vasy (2016)** (local convex cap / strictly convex foliation, scattering `ΨDO` calculus):
+  Lipschitz weighted-Sobolev stability `‖f‖_{L²} ≲ ‖I f‖_{H^{1/2}}`.
+* **This module (local / outer collar)**: explicit Hölder stability
+  `‖f‖_∞ ≲ (1 + M_f + L) E^{3/56}` from `sup |I f| ≤ E` on `B(p, δ) ∩ Ω` and `R - σ < ‖x‖ ≤ R`
+  via elementary `H^{-1/2}` Carleman balancing + shifted mollification.
+* **This module (global shell `outerShell3D r₀ R`)**: qualitative uniform stability `‖f‖_∞ < ε`
+  from `sup |I f| ≤ δ(ε)` via Arzelà–Ascoli compactness + `#1624` injectivity.
+
+The `E^{3/56}` rate is **not** sharp (microlocal scattering `ΨDO` inversion achieves Lipschitz
+Sobolev stability); it is the elementary rate obtained by black-box reuse of `#1624`'s `H^{-1/2}`
+Carleman coercivity without building a scattering `ΨDO` calculus.
+
+## References
+
+* P. Stefanov and G. Uhlmann, *Stability estimates for the X-ray transform of tensor fields and
+  boundary rigidity*, Duke Math. J. 123 (2004), 445–467.
+* G. Uhlmann and A. Vasy, *The inverse problem for the local geodesic ray transform*,
+  Invent. Math. 205 (2016), 83–120.
+* P. Stefanov, G. Uhlmann, and A. Vasy, *Local and global boundary rigidity and the geodesic X-ray
+  transform in the normal gauge*, Ann. of Math. 194 (2021), 1–95 (strictly convex foliation
+  layer-stripping framework).
 -/
 
 @[expose] public section
@@ -1277,8 +1303,8 @@ theorem local_holder_stability_at_boundary_point
     γ γ' γ'' a b s hab hγ hγa hγb hs hcone
 
 /-- **Unconditional outer-collar quantitative Hölder stability** on a full spherical collar
-`outerShell3D (R - σ) R` (`σ > 0` depending only on `G, r₀, R`), with explicit exponent `3 / 56`.
-Obtained by taking a finite compact subcover of `S_R`. -/
+`outerShell3D (R - σ) R` (`σ > 0` depending on `G, r₀, R, c₀, C, M`), with explicit exponent
+`3 / 56`. Obtained by taking a finite compact subcover of `S_R`. -/
 theorem outer_collar_holder_stability
     {G : Form3D} {r₀ R c₀ C M : ℝ}
     (hG : SmoothMetric G) (hr₀ : 0 < r₀) (hr₀R : r₀ < R)
