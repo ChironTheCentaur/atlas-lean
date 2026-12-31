@@ -367,7 +367,9 @@ abbrev NormalOps (K : ChartClass) :=
 `W = ι → Hm1F F`, `B = boxNormsL2`, `div = deltaBox D` for the extended `L² → H⁻¹_F` operators
 `D j = φ_j δ_F` of `DivL2Extension3D`). `div` is `δ_F` on `L²` tensors and `one` the same map on
 `L²` one-forms; `compat` says both read the weak divergence: if `δ_F u` is the one-form `h` as a
-distribution (`divF u = embOne h`), then `div u = one h`. Step 3 needs exactly this, to turn
+distribution (`divF u = embOne h`), then `div u = one h`. Both cut AFTER the divergence:
+`div u j ↔ φ_j δ_F u` and `one h j ↔ φ_j h` (cutting first, `δ_F(φ_j u)`, would make `compat` false
+by the commutator `∇φ_j ⌟ u`). Step 3 needs exactly this, to turn
 `divF_cutoff` into a bound by `HZero`. -/
 structure BoxData {K : ChartClass} (c : ChartAt K) (F : ℝ) where
   ι : Type
