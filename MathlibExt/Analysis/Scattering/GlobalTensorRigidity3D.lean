@@ -438,9 +438,40 @@ gradient (`AdmE`). Both are closed conditions; no density or limits. -/
 
 set_option maxSynthPendingDepth 3
 
-/-- **The boundary class**: zero a.e. outside `M`, admissible on `U`. -/
+/-- `f` is `L²` on every compact subset of `U` (`L²_loc(U)`). -/
+def L2Loc {W : Type*} [NormedAddCommGroup W] (U : Set E3) (f : E3 → W) : Prop :=
+  ∀ K, IsCompact K → K ⊆ U → MemLp f 2 (volume.restrict K)
+
+theorem L2Loc.zero {W : Type*} [NormedAddCommGroup W] (U : Set E3) :
+    L2Loc U (fun _ : E3 => (0 : W)) := fun _ _ _ => MemLp.zero
+
+theorem L2Loc.add {W : Type*} [NormedAddCommGroup W] {U : Set E3} {f g : E3 → W}
+    (hf : L2Loc U f) (hg : L2Loc U g) : L2Loc U (fun z => f z + g z) := fun K hK hKU =>
+  (hf K hK hKU).add (hg K hK hKU)
+
+theorem L2Loc.sub {W : Type*} [NormedAddCommGroup W] {U : Set E3} {f g : E3 → W}
+    (hf : L2Loc U f) (hg : L2Loc U g) : L2Loc U (fun z => f z - g z) := fun K hK hKU =>
+  (hf K hK hKU).sub (hg K hK hKU)
+
+/-- A continuous CLM-valued coefficient keeps `L²_loc`. -/
+theorem L2Loc.clm {W W' : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
+    [NormedAddCommGroup W'] [NormedSpace ℝ W'] {U : Set E3} {M : E3 → W →L[ℝ] W'}
+    (hM : ContinuousOn M U) {f : E3 → W} (hf : L2Loc U f) : L2Loc U (fun z => M z (f z)) := by
+  intro K hK hKU
+  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn (hM.mono hKU)
+  have hMm : AEStronglyMeasurable M (volume.restrict K) :=
+    (hM.mono hKU).aestronglyMeasurable hK.measurableSet
+  refine (hf K hK hKU).of_le_mul (c := C) ?_ ?_
+  · exact (continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable
+      (hMm.prodMk (hf K hK hKU).aestronglyMeasurable)
+  · filter_upwards [ae_restrict_mem hK.measurableSet] with z hz
+    exact (M z).le_of_opNorm_le (hC z hz) (f z)
+
+/-- **The boundary class**: zero a.e. outside `M`, admissible on `U`, with components and
+gradient in `L²_loc(U)` (ruling 20:55Z). -/
 def shellBdry (M U : Set E3) (u : E3 → EField) : Prop :=
-  (∀ᵐ z ∂volume, z ∉ M → u z = 0) ∧ UCOnTau3D.AdmE U u
+  (∀ᵐ z ∂volume, z ∉ M → u z = 0) ∧ UCOnTau3D.AdmE U u ∧
+    L2Loc U (fun z => (u z).1) ∧ L2Loc U (fun z => (u z).2)
 
 theorem admE_zero (U : Set E3) : UCOnTau3D.AdmE U (0 : E3 → EField) :=
   ⟨locallyIntegrableOn_zero, locallyIntegrableOn_zero, fun ψ _ _ _ e => by simp⟩
@@ -452,24 +483,99 @@ theorem admE_add {U : Set E3} {u w : E3 → EField} (hu : UCOnTau3D.AdmE U u)
   rwa [e] at h
 
 theorem shellBdry_zero (M U : Set E3) : shellBdry M U 0 :=
-  ⟨Filter.Eventually.of_forall fun _ _ => rfl, admE_zero U⟩
+  ⟨Filter.Eventually.of_forall fun _ _ => rfl, admE_zero U, L2Loc.zero U, L2Loc.zero U⟩
 
 theorem shellBdry_add {M U : Set E3} {u w : E3 → EField} (hu : shellBdry M U u)
     (hw : shellBdry M U w) : shellBdry M U (u + w) := by
-  refine ⟨?_, admE_add hu.2 hw.2⟩
+  refine ⟨?_, admE_add hu.2.1 hw.2.1, hu.2.2.1.add hw.2.2.1, hu.2.2.2.add hw.2.2.2⟩
   filter_upwards [hu.1, hw.1] with z h1 h2 hz
   rw [Pi.add_apply, h1 hz, h2 hz, add_zero]
 
 theorem shellBdry_sub {M U : Set E3} {u w : E3 → EField} (hu : shellBdry M U u)
     (hw : shellBdry M U w) : shellBdry M U (u - w) := by
-  refine ⟨?_, hu.2.sub hw.2⟩
+  refine ⟨?_, hu.2.1.sub hw.2.1, hu.2.2.1.sub hw.2.2.1, hu.2.2.2.sub hw.2.2.2⟩
   filter_upwards [hu.1, hw.1] with z h1 h2 hz
   rw [Pi.sub_apply, h1 hz, h2 hz, sub_zero]
 
 /-- **Admissibility** on any `Ω_τ ⊆ U` (what `admSub` and `ucOnTau_shell_dsE` take). -/
 theorem shellBdry_admSub {M U V : Set E3} {u w : E3 → EField} (hu : shellBdry M U u)
     (hw : shellBdry M U w) (hVU : V ⊆ U) : UCOnTau3D.AdmE V (u - w) :=
-  (hu.2.sub hw.2).mono hVU
+  (hu.2.1.sub hw.2.1).mono hVU
+
+/-- **The collar is forced**: with `M ⊆ closedBall 0 R₀`, a field of the class vanishes a.e. on
+`ball 0 R \ closedBall 0 R₀` (nonempty and open when `0 ≤ R₀ < R`): this is what makes unique
+continuation from the collar bite. -/
+theorem shellBdry_collar_zero {M U : Set E3} {R₀ R : ℝ} (hM : M ⊆ Metric.closedBall 0 R₀)
+    {u : E3 → EField} (hu : shellBdry M U u) :
+    ∀ᵐ z ∂volume, z ∈ Metric.ball 0 R \ Metric.closedBall 0 R₀ → u z = 0 := by
+  filter_upwards [hu.1] with z h hz
+  exact h fun hzM => hz.2 (hM hzM)
+
+/-- The constant field `(a, 0)` on the closed ball, `0` outside. -/
+def constBallE (R : ℝ) (a : E3 →L[ℝ] ℂ) : E3 → EField :=
+  (Metric.closedBall (0 : E3) R).indicator fun _ => ((a, 0) : EField)
+
+lemma constBallE_fst (R : ℝ) (a : E3 →L[ℝ] ℂ) :
+    (fun z => (constBallE R a z).1) = (Metric.closedBall (0 : E3) R).indicator fun _ => a := by
+  funext z
+  by_cases hz : z ∈ Metric.closedBall (0 : E3) R <;> simp [constBallE, hz]
+
+lemma constBallE_snd (R : ℝ) (a : E3 →L[ℝ] ℂ) :
+    (fun z => (constBallE R a z).2) = fun _ => 0 := by
+  funext z
+  by_cases hz : z ∈ Metric.closedBall (0 : E3) R <;> simp [constBallE, hz]
+
+/-- **Control (REVIEW_BDRY_RULING 1): with `R₀ = R` the class is too weak.** Every constant
+`(a, 0)` on the closed ball is in `shellBdry (closedBall 0 R) (ball 0 R)`. -/
+theorem constBallE_mem (R : ℝ) (a : E3 →L[ℝ] ℂ) :
+    shellBdry (Metric.closedBall 0 R) (Metric.ball 0 R) (constBallE R a) := by
+  have hli : LocallyIntegrable ((Metric.closedBall (0 : E3) R).indicator fun _ => a) volume :=
+    (locallyIntegrable_const a).indicator Metric.isClosed_closedBall.measurableSet
+  refine ⟨Filter.Eventually.of_forall fun z hz => by simp [constBallE, hz], ⟨?_, ?_, ?_⟩, ?_, ?_⟩
+  · rw [constBallE_fst]; exact hli.locallyIntegrableOn _
+  · rw [constBallE_snd]; exact locallyIntegrableOn_zero
+  · rw [constBallE_fst, constBallE_snd]
+    intro ψ hψ hψc hψs u
+    have hc := CollarPoincareDensity3D.hasWeakGradOn_of_contDiff
+      (contDiff_const (c := a)) (Metric.ball (0 : E3) R) ψ hψ hψc hψs u
+    have hc0 : ∫ x, fderiv ℝ ψ x u • a = 0 := by rw [hc]; simp
+    simp only [zero_apply, smul_zero, integral_zero, neg_zero]
+    rw [← hc0]
+    refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
+    by_cases hx : x ∈ Metric.ball (0 : E3) R
+    · simp [Metric.ball_subset_closedBall hx]
+    · have : fderiv ℝ ψ x = 0 := fderiv_of_notMem_tsupport (𝕜 := ℝ) fun h => hx (hψs h)
+      simp [this]
+  · intro K hK _
+    have : IsFiniteMeasure (volume.restrict K) :=
+      isFiniteMeasure_restrict.2 hK.measure_lt_top.ne
+    rw [constBallE_fst]
+    have hs : MeasurableSet (Metric.closedBall (0 : E3) R) := measurableSet_closedBall
+    exact MemLp.indicator (μ := volume.restrict K) hs.nullMeasurableSet (memLp_const a)
+  · intro K _ _
+    rw [constBallE_snd]; exact MemLp.zero
+
+/-- **Control: with `0 ≤ R₀ < R` the same constant (`a ≠ 0`) is NOT in the class.** -/
+theorem constBallE_not_mem {R₀ R : ℝ} (h0 : 0 ≤ R₀) (hR : R₀ < R) {a : E3 →L[ℝ] ℂ}
+    (ha : a ≠ 0) : ¬ shellBdry (Metric.closedBall 0 R₀) (Metric.ball 0 R) (constBallE R a) := by
+  intro h
+  have hz := shellBdry_collar_zero (R := R) (le_refl _) h
+  set A := Metric.ball (0 : E3) R \ Metric.closedBall 0 R₀
+  have hA : IsOpen A := Metric.isOpen_ball.sdiff Metric.isClosed_closedBall
+  have hne : A.Nonempty := by
+    obtain ⟨v, hv⟩ : ∃ v : E3, ‖v‖ = 1 := ⟨EuclideanSpace.single 0 1, by simp⟩
+    refine ⟨((R₀ + R) / 2) • v, ?_, ?_⟩
+    · simp [norm_smul, hv, abs_of_pos (by linarith : (0 : ℝ) < R₀ + R)]; linarith
+    · simp [norm_smul, hv, abs_of_pos (by linarith : (0 : ℝ) < R₀ + R)]; linarith
+  have hpos : 0 < volume A := hA.measure_pos volume hne
+  have hnull : volume A = 0 := by
+    rw [ae_iff] at hz
+    refine measure_mono_null (fun z hzA => ?_) hz
+    simp only [Classical.not_imp, mem_ofPred_eq]
+    refine ⟨hzA, fun h0' => ha ?_⟩
+    have := congrArg Prod.fst h0'
+    simpa [constBallE, Metric.ball_subset_closedBall hzA.1] using this
+  exact hpos.ne' hnull
 
 /-- **The cutoff of a field** by a real `χ`: `χ u` with its product-rule gradient
 `χ ∂u + dχ ⊗ u`. -/
@@ -479,25 +585,27 @@ def cutE (χ : E3 → ℝ) (u : E3 → EField) (z : E3) : EField :=
 /-- **The cutoff keeps the class**, for `χ` that is `C¹` on the open `U`. -/
 theorem shellBdry_cutoff {M U : Set E3} (hU : IsOpen U) {u : E3 → EField} {χ : E3 → ℝ}
     (hχ : ContDiffOn ℝ 1 χ U) (hu : shellBdry M U u) : shellBdry M U (cutE χ u) := by
-  obtain ⟨h0, h1, h2, h3⟩ := hu
-  refine ⟨?_, ?_, ?_, ?_⟩
+  obtain ⟨h0, ⟨h1, h2, h3⟩, l1, l2⟩ := hu
+  have hc1 : ContinuousOn (fun z => χ z • ContinuousLinearMap.id ℝ (E3 →L[ℝ] ℂ)) U :=
+    hχ.continuousOn.smul continuousOn_const
+  have hc2 : ContinuousOn (fun z => χ z • ContinuousLinearMap.id ℝ (E3 →L[ℝ] E3 →L[ℝ] ℂ)) U :=
+    hχ.continuousOn.smul continuousOn_const
+  have hd : ContinuousOn (fun z => ContinuousLinearMap.smulRightL ℝ E3 (E3 →L[ℝ] ℂ)
+      (fderiv ℝ χ z)) U :=
+    (ContinuousLinearMap.smulRightL ℝ E3 (E3 →L[ℝ] ℂ)).continuous.comp_continuousOn
+      (hχ.continuousOn_fderiv_of_isOpen hU le_rfl)
+  refine ⟨?_, ⟨?_, ?_, ?_⟩, ?_, ?_⟩
   · filter_upwards [h0] with z h hz
     have e := h hz
-    simp only [cutE, e, Pi.zero_apply, Prod.fst_zero, Prod.snd_zero, smul_zero, zero_add]
+    simp only [cutE, e, Prod.fst_zero, Prod.snd_zero, smul_zero, zero_add]
     ext <;> simp
-  · have hc : ContinuousOn (fun z => χ z • ContinuousLinearMap.id ℝ (E3 →L[ℝ] ℂ)) U :=
-      hχ.continuousOn.smul continuousOn_const
-    simpa [cutE] using KillingWeakRegularity3D.locallyIntegrableOn_clm_continuousOn hU hc h1
-  · have hc : ContinuousOn (fun z => χ z • ContinuousLinearMap.id ℝ (E3 →L[ℝ] E3 →L[ℝ] ℂ)) U :=
-      hχ.continuousOn.smul continuousOn_const
-    have hd : ContinuousOn (fun z => ContinuousLinearMap.smulRightL ℝ E3 (E3 →L[ℝ] ℂ)
-        (fderiv ℝ χ z)) U :=
-      (ContinuousLinearMap.smulRightL ℝ E3 (E3 →L[ℝ] ℂ)).continuous.comp_continuousOn
-        (hχ.continuousOn_fderiv_of_isOpen hU le_rfl)
-    have := (KillingWeakRegularity3D.locallyIntegrableOn_clm_continuousOn hU hc h2).add
+  · simpa [cutE] using KillingWeakRegularity3D.locallyIntegrableOn_clm_continuousOn hU hc1 h1
+  · have := (KillingWeakRegularity3D.locallyIntegrableOn_clm_continuousOn hU hc2 h2).add
       (KillingWeakRegularity3D.locallyIntegrableOn_clm_continuousOn hU hd h1)
     exact this
   · simpa [cutE] using h3.smul_contDiffOn hU h1 h2 hχ
+  · simpa [cutE] using L2Loc.clm hc1 l1
+  · simpa [cutE] using (L2Loc.clm hc2 l2).add (L2Loc.clm hd l1)
 
 /-- `dsE` is pointwise in the field: fields equal at `z` have equal `dsE` at `z`. -/
 theorem dsE_congr_pt (G : PolarCapScatChart3D.Form3D) {u w : E3 → EField} {z : E3}
@@ -540,8 +648,12 @@ fields. -/
 structure ShellData (R : ℝ) (G : PolarCapScatChart3D.Form3D) where
   /-- The manifold `M ⊆ E3` (the closed shell in the application). -/
   Mset : Set E3
-  /-- The open set on which fields of the class are admissible (the ball `‖z‖ < R`). -/
-  Uadm : Set E3
+  /-- The radius of a closed ball containing `M`, strictly inside the ball `‖z‖ < R` on which
+  fields of the class are admissible (REVIEW_BDRY_RULING 1: with `R₀ = R` constants are in it). -/
+  R₀ : ℝ
+  R₀_nonneg : 0 ≤ R₀
+  R₀_lt : R₀ < R
+  Mset_sub : Mset ⊆ Metric.closedBall 0 R₀
   /-- The layer data: `nullF g σ` is the N-form vanishing of `g`'s transform on the caps of the
   level `σ` (`N` = `KernelToBox3D.normalFn`, #1730): owner "Wire tensor rigidity end theorem". -/
   nullF : (E3 → Sym6) → ℝ → Prop
@@ -552,7 +664,7 @@ structure ShellData (R : ℝ) (G : PolarCapScatChart3D.Form3D) where
 /-- The shell's boundary class: `shellBdry M`. -/
 abbrev ShellData.bdry {R : ℝ} {G : PolarCapScatChart3D.Form3D} (D : ShellData R G) :
     (E3 → EField) → Prop :=
-  shellBdry D.Mset D.Uadm
+  shellBdry D.Mset (Metric.ball 0 R)
 
 /-- The shell's `d^s`. -/
 abbrev ShellData.ds {R : ℝ} {G : PolarCapScatChart3D.Form3D} (_ : ShellData R G) :

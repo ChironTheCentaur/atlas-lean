@@ -227,4 +227,32 @@ info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.glue_of_agree'
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.glue_of_agree
 
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.L2Loc.clm'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.L2Loc.clm
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.shellBdry_collar_zero'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.shellBdry_collar_zero
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.constBallE_mem'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.constBallE_mem
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.constBallE_not_mem'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.constBallE_not_mem
+
 end MathlibExtTest.Analysis.Scattering.GlobalTensorRigidity3D
