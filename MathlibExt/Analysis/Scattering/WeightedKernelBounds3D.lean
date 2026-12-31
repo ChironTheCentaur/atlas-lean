@@ -125,9 +125,78 @@ theorem norm_csmul_clm_le (a : ℂ) (f : E3 →L[ℝ] ℂ) : ‖a • f‖ ≤ �
     rw [smul_apply, smul_eq_mul, norm_mul, mul_assoc]
     exact mul_le_mul_of_nonneg_left (f.le_opNorm v) (norm_nonneg _)
 
-/-- **W3c-1.** A kernel with the frozen-kernel bounds (`|K| ≤ A e^{-c‖Δ‖}/‖Δ‖²`,
-`‖K'‖ ≤ A e^{-c‖Δ‖}/‖Δ‖³`, `K'` the `x`-derivative), times a factor `g` with `|g| ≤ ε ‖x - y‖` and
-`‖g'‖ ≤ ε G`, is a `CExpKernel` with constant `ε A (1 + G)`, the same rate `c`. -/
+open scoped Classical in
+/-- `‖a‖ ‖b‖ ≤ B` from a bound on `‖a‖` needed only where `b ≠ 0`. -/
+theorem norm_mul_le_of_ne {α β : Type*} [Norm α] [NormedAddCommGroup β] {a : α} {b : β}
+    {P Q : ℝ} (ha : b ≠ 0 → ‖a‖ ≤ P) (hb : ‖b‖ ≤ Q) (hP : b ≠ 0 → 0 ≤ P) :
+    ‖a‖ * ‖b‖ ≤ (if b = 0 then 0 else P * Q) := by
+  split_ifs with h
+  · simp [h]
+  · exact mul_le_mul (ha h) hb (norm_nonneg _) (hP h)
+
+open scoped Classical in
+/-- **W3c-1, support form** (review N1 of `REVIEW_W3C1.md`). A kernel with the frozen-kernel
+bounds (`|K| ≤ A e^{-c‖Δ‖}/‖Δ‖²`, `‖K'‖ ≤ A e^{-c‖Δ‖}/‖Δ‖³`, `K'` the `x`-derivative), times a
+factor `g` with `|g| ≤ ε ‖x - y‖` wherever `K ≠ 0` or `K' ≠ 0`, and `‖g'‖ ≤ ε G` wherever
+`K ≠ 0`, is a `CExpKernel` with constant `ε A (1 + G)` and the same rate `c`. The factor need
+not be bounded off the support of the kernel (for `g = s · m₁`: only on the curve region). `g`
+vanishes on the diagonal where the kernel lives, so the `m₁` fed in must be the own-point
+frozen difference (review N2). -/
+theorem multiplier_cexpKernel_supp {K g : E3 → E3 → ℂ} {K' g' : E3 → E3 → (E3 →L[ℝ] ℂ)}
+    {A c ε G : ℝ} (hc : 0 < c) (hA : 0 ≤ A) (hε : 0 ≤ ε) (hG : 0 ≤ G)
+    (hKm : Measurable fun p : E3 × E3 => K p.1 p.2)
+    (hKm' : ∀ v, Measurable fun p : E3 × E3 => K' p.1 p.2 v)
+    (hKd : ∀ x y, x ≠ y → HasFDerivAt (fun x => K x y) (K' x y) x)
+    (hK : ∀ x y, ‖K x y‖ ≤ A * decayProf c 2 (x - y))
+    (hK' : ∀ x y, x ≠ y → ‖K' x y‖ ≤ A * decayProf c 3 (x - y))
+    (hgm : Measurable fun p : E3 × E3 => g p.1 p.2)
+    (hgm' : ∀ v, Measurable fun p : E3 × E3 => g' p.1 p.2 v)
+    (hgd : ∀ x y, x ≠ y → HasFDerivAt (fun x => g x y) (g' x y) x)
+    (hg : ∀ x y, K x y ≠ 0 ∨ K' x y ≠ 0 → ‖g x y‖ ≤ ε * ‖x - y‖)
+    (hg' : ∀ x y, x ≠ y → K x y ≠ 0 → ‖g' x y‖ ≤ ε * G) :
+    CExpKernel (fun x y => g x y * K x y) (fun x y => g x y • K' x y + K x y • g' x y)
+      (ε * A * (1 + G)) c := by
+  refine ⟨hc, by positivity, hgm.mul hKm, fun v => ?_, fun x y hxy => ?_, fun x y => ?_,
+    fun x y hxy => ?_⟩
+  · simp only [add_apply, smul_apply, smul_eq_mul]
+    exact (hgm.mul (hKm' v)).add (hKm.mul (hgm' v))
+  · exact (hgd x y hxy).mul (hKd x y hxy)
+  · rw [norm_mul, decayProf_one_eq]
+    have hd := decayProf_nonneg c 2 (x - y)
+    have h0 := norm_mul_le_of_ne (a := g x y) (b := K x y) (P := ε * ‖x - y‖)
+      (fun h => hg x y (Or.inl h)) (hK x y) (fun _ => by positivity)
+    refine h0.trans ?_
+    split_ifs
+    · positivity
+    · have : 0 ≤ ε * A * G * (‖x - y‖ * decayProf c 2 (x - y)) := by positivity
+      nlinarith
+  · have hz : x - y ≠ 0 := sub_ne_zero.2 hxy
+    have h3 := decayProf_two_eq_mul (c := c) hz
+    have hd := decayProf_nonneg c 3 (x - y)
+    have hd2 := decayProf_nonneg c 2 (x - y)
+    have h1 := norm_mul_le_of_ne (a := g x y) (b := K' x y) (P := ε * ‖x - y‖)
+      (fun h => hg x y (Or.inr h)) (hK' x y hxy) (fun _ => by positivity)
+    have h2 := norm_mul_le_of_ne (a := g' x y) (b := K x y) (P := ε * G)
+      (fun h => hg' x y hxy h) (hK x y) (fun _ => by positivity)
+    have e1 : (if K' x y = 0 then (0 : ℝ) else ε * ‖x - y‖ * (A * decayProf c 3 (x - y))) ≤
+        ε * A * decayProf c 2 (x - y) := by
+      split_ifs
+      · positivity
+      · rw [h3]; nlinarith
+    have e2 : (if K x y = 0 then (0 : ℝ) else ε * G * (A * decayProf c 2 (x - y))) ≤
+        ε * A * G * decayProf c 2 (x - y) := by
+      split_ifs
+      · positivity
+      · nlinarith
+    calc ‖g x y • K' x y + K x y • g' x y‖ ≤ ‖g x y‖ * ‖K' x y‖ + ‖g' x y‖ * ‖K x y‖ :=
+          (norm_add_le _ _).trans (add_le_add (norm_csmul_clm_le _ _)
+            ((norm_csmul_clm_le _ _).trans_eq (mul_comm _ _)))
+      _ ≤ ε * A * decayProf c 2 (x - y) + ε * A * G * decayProf c 2 (x - y) :=
+          add_le_add (h1.trans e1) (h2.trans e2)
+      _ = ε * A * (1 + G) * decayProf c 2 (x - y) := by ring
+
+/-- **W3c-1.** The global form of `multiplier_cexpKernel_supp`: `|g| ≤ ε ‖x - y‖` and
+`‖g'‖ ≤ ε G` everywhere. -/
 theorem multiplier_cexpKernel {K g : E3 → E3 → ℂ} {K' g' : E3 → E3 → (E3 →L[ℝ] ℂ)}
     {A c ε G : ℝ} (hc : 0 < c) (hA : 0 ≤ A) (hε : 0 ≤ ε) (hG : 0 ≤ G)
     (hKm : Measurable fun p : E3 × E3 => K p.1 p.2)
@@ -141,31 +210,8 @@ theorem multiplier_cexpKernel {K g : E3 → E3 → ℂ} {K' g' : E3 → E3 → (
     (hg : ∀ x y, ‖g x y‖ ≤ ε * ‖x - y‖)
     (hg' : ∀ x y, x ≠ y → ‖g' x y‖ ≤ ε * G) :
     CExpKernel (fun x y => g x y * K x y) (fun x y => g x y • K' x y + K x y • g' x y)
-      (ε * A * (1 + G)) c := by
-  refine ⟨hc, by positivity, hgm.mul hKm, fun v => ?_, fun x y hxy => ?_, fun x y => ?_,
-    fun x y hxy => ?_⟩
-  · simp only [add_apply, smul_apply, smul_eq_mul]
-    exact (hgm.mul (hKm' v)).add (hKm.mul (hgm' v))
-  · exact (hgd x y hxy).mul (hKd x y hxy)
-  · rw [norm_mul, decayProf_one_eq]
-    have h1 := hg x y
-    have h2 := hK x y
-    have hd := decayProf_nonneg c 2 (x - y)
-    calc ‖g x y‖ * ‖K x y‖ ≤ (ε * ‖x - y‖) * (A * decayProf c 2 (x - y)) :=
-          mul_le_mul h1 h2 (norm_nonneg _) (by positivity)
-      _ ≤ ε * A * (1 + G) * (‖x - y‖ * decayProf c 2 (x - y)) := by
-          have : 0 ≤ ε * A * G * (‖x - y‖ * decayProf c 2 (x - y)) := by positivity
-          nlinarith
-  · have hz : x - y ≠ 0 := sub_ne_zero.2 hxy
-    have h3 := decayProf_two_eq_mul (c := c) hz
-    have hd := decayProf_nonneg c 3 (x - y)
-    have hd2 := decayProf_nonneg c 2 (x - y)
-    calc ‖g x y • K' x y + K x y • g' x y‖ ≤ ‖g x y‖ * ‖K' x y‖ + ‖K x y‖ * ‖g' x y‖ :=
-          (norm_add_le _ _).trans (add_le_add (norm_csmul_clm_le _ _) (norm_csmul_clm_le _ _))
-      _ ≤ (ε * ‖x - y‖) * (A * decayProf c 3 (x - y)) +
-            (A * decayProf c 2 (x - y)) * (ε * G) :=
-          add_le_add (mul_le_mul (hg x y) (hK' x y hxy) (norm_nonneg _) (by positivity))
-            (mul_le_mul (hK x y) (hg' x y hxy) (norm_nonneg _) (by positivity))
-      _ = ε * A * (1 + G) * decayProf c 2 (x - y) := by rw [h3]; ring
+      (ε * A * (1 + G)) c :=
+  multiplier_cexpKernel_supp hc hA hε hG hKm hKm' hKd hK hK' hgm hgm' hgd
+    (fun x y _ => hg x y) (fun x y hxy _ => hg' x y hxy)
 
 end MathlibExt.Analysis.Scattering.WeightedKernelBounds3D
