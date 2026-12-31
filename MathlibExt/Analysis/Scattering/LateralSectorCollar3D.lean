@@ -433,6 +433,114 @@ theorem psiBound_small {D₀ D₁ : ℝ} (h0 : 0 ≤ D₀) (h1 : 0 ≤ D₁) {ε
 
 end Small
 
+/-! ## Graph limits and the absorption algebra -/
+
+section Limits
+
+open CollarDecayDsF3D
+
+/-- `eLpNorm (f n - g) → 0` gives `eLpNorm (f n) → eLpNorm g`. -/
+theorem tendsto_eLpNorm_of_sub {X : Type*} [NormedAddCommGroup X] {μ : Measure E3}
+    {f : ℕ → E3 → X} {g : E3 → X}
+    (h : Tendsto (fun n => eLpNorm (f n - g) 2 μ) atTop (𝓝 0)) :
+    Tendsto (fun n => eLpNorm (f n) 2 μ) atTop (𝓝 (eLpNorm g 2 μ)) := by
+  have hup : ∀ n, eLpNorm (f n) 2 μ ≤ eLpNorm g 2 μ + eLpNorm (f n - g) 2 μ := fun n => by
+    have := eLpNorm_add_le (μ := μ) (f := g) (g := f n - g) (p := 2) one_le_two
+    simpa using this
+  have hlo : ∀ n, eLpNorm g 2 μ - eLpNorm (f n - g) 2 μ ≤ eLpNorm (f n) 2 μ := fun n => by
+    rw [tsub_le_iff_right]
+    have := eLpNorm_add_le (μ := μ) (f := f n) (g := g - f n) (p := 2) one_le_two
+    rw [eLpNorm_sub_comm] at this
+    simpa using this
+  have h1 : Tendsto (fun n => eLpNorm g 2 μ + eLpNorm (f n - g) 2 μ) atTop
+      (𝓝 (eLpNorm g 2 μ)) := by
+    simpa using tendsto_const_nhds.add h
+  have h2 : Tendsto (fun n => eLpNorm g 2 μ - eLpNorm (f n - g) 2 μ) atTop
+      (𝓝 (eLpNorm g 2 μ)) := by
+    simpa using ENNReal.Tendsto.sub tendsto_const_nhds h (Or.inr ENNReal.zero_ne_top)
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le h2 h1 hlo hup
+
+/-- **Quadratic bounds pass to `L²` limits.** -/
+theorem sq_le_of_tendsto {X Y : Type*} [NormedAddCommGroup X] [NormedAddCommGroup Y]
+    {μ : Measure E3} {f : ℕ → E3 → X} {g : E3 → X} {G : ℕ → E3 → Y} {h : E3 → Y}
+    {C : ℝ≥0∞} (hC : C ≠ ⊤)
+    (hf : Tendsto (fun n => eLpNorm (f n - g) 2 μ) atTop (𝓝 0))
+    (hG : Tendsto (fun n => eLpNorm (G n - h) 2 μ) atTop (𝓝 0))
+    (hle : ∀ n, eLpNorm (f n) 2 μ ^ 2 ≤ C * eLpNorm (G n) 2 μ ^ 2) :
+    eLpNorm g 2 μ ^ 2 ≤ C * eLpNorm h 2 μ ^ 2 :=
+  le_of_tendsto_of_tendsto' (ENNReal.Tendsto.pow (tendsto_eLpNorm_of_sub hf))
+    (ENNReal.Tendsto.const_mul (ENNReal.Tendsto.pow (tendsto_eLpNorm_of_sub hG)) (Or.inr hC)) hle
+
+/-- `L²` convergence on `μ` gives it on `μ.restrict S`. -/
+theorem tendsto_restrict {X : Type*} [NormedAddCommGroup X] {μ : Measure E3} (S : Set E3)
+    {f : ℕ → E3 → X} {g : E3 → X} (h : Tendsto (fun n => eLpNorm (f n - g) 2 μ) atTop (𝓝 0)) :
+    Tendsto (fun n => eLpNorm (f n - g) 2 (μ.restrict S)) atTop (𝓝 0) :=
+  tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ => zero_le)
+    fun _ => eLpNorm_mono_measure _ Measure.restrict_le_self
+
+/-- **A test-field Poincaré estimate on `S` holds for graph limits.** -/
+theorem graph_poincare {ch : ScatChart} {r F k : ℝ} {S : Set E3}
+    (hP : ∀ v, ch.IsTestField v → ∫⁻ z in S, ‖v z‖ₑ ^ 2 ∂ch.measureF r ≤
+      ENNReal.ofReal k * ∫⁻ z in S, ‖ch.dsF F v z‖ₑ ^ 2 ∂ch.measureF r)
+    {w : ℕ → E3 → Vec3C} (hw : ∀ n, ch.IsTestField (w n)) {v₂ : E3 → Vec3C} {p : E3 → Sym6}
+    (hv : Tendsto (fun n => eLpNorm (w n - v₂) 2 (ch.measureF r)) atTop (𝓝 0))
+    (hp : Tendsto (fun n => eLpNorm (ch.dsF F (w n) - p) 2 (ch.measureF r)) atTop (𝓝 0)) :
+    ∫⁻ z in S, ‖v₂ z‖ₑ ^ 2 ∂ch.measureF r ≤
+      ENNReal.ofReal k * ∫⁻ z in S, ‖p z‖ₑ ^ 2 ∂ch.measureF r := by
+  set μ := ch.measureF r
+  have hwm : ∀ n, AEStronglyMeasurable (w n) μ := fun n =>
+    (memLp_testField r (hw n)).aestronglyMeasurable
+  have hdm : ∀ n, AEStronglyMeasurable (ch.dsF F (w n)) μ := fun n =>
+    (PotentialsDensity3D.memLp_dsF ch F r ((hw n).1.of_le (by simp)) (hw n).2.1
+      (hw n).2.2).aestronglyMeasurable
+  have hvm := aestronglyMeasurable_of_tendsto hwm hv
+  have hpm := aestronglyMeasurable_of_tendsto hdm hp
+  rw [CollarKornClosure3D.lintegral_sq_eq hvm.restrict,
+    CollarKornClosure3D.lintegral_sq_eq hpm.restrict]
+  refine sq_le_of_tendsto ENNReal.ofReal_ne_top (tendsto_restrict S hv) (tendsto_restrict S hp)
+    fun n => ?_
+  rw [← CollarKornClosure3D.lintegral_sq_eq (hwm n).restrict,
+    ← CollarKornClosure3D.lintegral_sq_eq (hdm n).restrict]
+  exact hP _ (hw n)
+
+/-- `‖a - b + c‖² ≤ 3 (‖a‖² + ‖b‖² + ‖c‖²)`. -/
+theorem enorm_sq_le_three {X : Type*} [NormedAddCommGroup X] {x a b e : X}
+    (h : x = a - b + e) :
+    ‖x‖ₑ ^ 2 ≤ 3 * ‖a‖ₑ ^ 2 + 3 * ‖b‖ₑ ^ 2 + 3 * ‖e‖ₑ ^ 2 := by
+  have h1 : ‖x‖ ≤ ‖a‖ + ‖b‖ + ‖e‖ := by
+    rw [h]; exact (norm_add_le _ _).trans (by gcongr; exact norm_sub_le _ _)
+  have hr : ‖x‖ ^ 2 ≤ 3 * ‖a‖ ^ 2 + 3 * ‖b‖ ^ 2 + 3 * ‖e‖ ^ 2 := by
+    have h0 := norm_nonneg x
+    nlinarith [sq_nonneg (‖a‖ - ‖b‖), sq_nonneg (‖b‖ - ‖e‖), sq_nonneg (‖a‖ - ‖e‖),
+      norm_nonneg a, norm_nonneg b, norm_nonneg e]
+  have := ENNReal.ofReal_le_ofReal hr
+  rw [ENNReal.ofReal_add (by positivity) (by positivity),
+    ENNReal.ofReal_add (by positivity) (by positivity),
+    ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_mul (by norm_num),
+    ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_pow (norm_nonneg _),
+    ENNReal.ofReal_pow (norm_nonneg _), ENNReal.ofReal_pow (norm_nonneg _),
+    ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm, ofReal_norm, ofReal_norm, ofReal_norm,
+    ENNReal.ofReal_ofNat] at this
+  exact this
+
+/-- **The absorption algebra.** `P ≤ 6 B + 3 Z`, `B ≤ a V`, `V ≤ k P`, `k ≤ 1`, `6 a ≤ 1/2`,
+`V < ∞` give `V + P ≤ 12 Z`. -/
+theorem absorb_alg {V P B Z a k : ℝ≥0∞} (hV : V ≠ ⊤) (h1 : P ≤ 6 * B + 3 * Z)
+    (h2 : B ≤ a * V) (h3 : V ≤ k * P) (hk : k ≤ 1) (ha : 6 * a ≤ 2⁻¹) :
+    V + P ≤ 12 * Z := by
+  have hP' : P ≤ 6 * a * V + 3 * Z := h1.trans (by rw [mul_assoc]; gcongr)
+  have hV' : V ≤ 3 * Z + 6 * a * V :=
+    h3.trans ((mul_le_of_le_one_left zero_le hk).trans (hP'.trans_eq (add_comm _ _)))
+  have hV2 : V ≤ 2 * (3 * Z) := le_two_mul_of_le_add hV ha hV'
+  have hP2 : P ≤ 2⁻¹ * (2 * (3 * Z)) + 3 * Z :=
+    hP'.trans (by gcongr)
+  rw [← mul_assoc (2⁻¹ : ℝ≥0∞), ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top,
+    one_mul] at hP2
+  calc V + P ≤ 2 * (3 * Z) + (3 * Z + 3 * Z) := add_le_add hV2 hP2
+    _ = 12 * Z := by ring
+
+end Limits
+
 end MathlibExt.Analysis.Scattering.LateralSectorCollar3D
 
 end
