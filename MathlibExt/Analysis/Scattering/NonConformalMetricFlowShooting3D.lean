@@ -55,7 +55,7 @@ conformal or diagonal structure assumed) and localize to an **outer shell** `r�
      force identical initial geodesic velocities `γ₁' 0 = γ₂' 0`.
 
 3. **Section 3 — Discharged Non-Conformal Geodesic Shooting Stability & Outer-Shell Partial-Data
-   Stefanov–Uhlmann Contraction Rigidity (Core-Free):**
+   Stefanov–Uhlmann Contraction Rigidity (conditional; no hypothesis on `h` in the core):**
    - `nonconformal_ivp_shooting_stability_3D`, `nonconformal_equal_lens_shooting_stability_3D`,
      `nonconformal_bvp_nonconjugate_shooting_stability_3D`: explicit `C¹` trajectory stability for
      general 6-component perturbations `g₁ = g₀ + h` around curved radial `g₀`, discharging
@@ -74,6 +74,13 @@ conformal or diagonal structure assumed) and localize to an **outer shell** `r�
      non-diagonal anisotropic perturbation `ε (dx₀ ⊗ dx₁ + dx₁ ⊗ dx₀)` of the strongly curved
      Herglotz ball `(1 + 10 ‖x‖²)² I` on `B_1`, proving unconditionally that equal boundary
      distances force `ε = 0` via `michel_nonconformal_boundary_tangential_determination_3D`.
+
+## References
+
+* P. Stefanov, G. Uhlmann, *Rigidity for metrics with the same lengths of geodesics*,
+  Math. Res. Lett. 5 (1998), 83–96.
+* P. Stefanov, G. Uhlmann, *Boundary rigidity and stability for generic simple metrics*,
+  J. Amer. Math. Soc. 18 (2005), 975–1003.
 -/
 
 open MeasureTheory Set Real Filter Topology InnerProductGeometry
@@ -1371,7 +1378,7 @@ theorem general_metric_boundary_normal_equal_initial_velocity_3D
   exact sub_eq_zero.1 (norm_eq_zero.1 hnorm0)
 
 /-! ## Section 3: Discharged Non-Conformal Geodesic Shooting Stability & Outer-Shell Partial-Data
-Stefanov–Uhlmann Contraction Rigidity (Core-Free) -/
+Stefanov–Uhlmann Contraction Rigidity (conditional; no hypothesis on `h` in the core) -/
 
 omit [CompleteSpace V] in
 private lemma gronwallBound_le_end_nc {δ K ε t : ℝ} (hδ : 0 ≤ δ) (hK : 0 < K) (hε : 0 ≤ ε)
@@ -1981,14 +1988,18 @@ theorem outer_shell_stefanov_uhlmann_pseudolinearization_3D
   constructor <;> linarith
 
 /-- **CROWN JEWEL 3 — Outer-Shell Partial-Data Non-Conformal Stefanov–Uhlmann Contraction Rigidity
-(Core-Free!):**
-On the outer shell `outerShell3D r₀ R = {z | r₀ ≤ ‖z‖ ≤ R}`, suppose `g₁ = g₀ + h` (already in
-solenoidal/boundary-normal gauge on the shell) has identical boundary distances to `g₀ = n(‖z‖)² I`
+(conditional on a quantitative linear stability estimate):**
+On the outer shell `outerShell3D r₀ R = {z | r₀ ≤ ‖z‖ ≤ R}`, suppose `g₁ = g₀ + h` has identical
+boundary distances to `g₀ = n(‖z‖)² I`
 on **shell-confined pairs**, satisfies non-conformal geodesic shooting stability on the shell
 (discharged by `nonconformal_equal_lens_shooting_stability_3D`), and obeys a quantitative
 outer-shell 2-tensor X-ray stability estimate `M_h + M_Dh ≤ C_stab * B` (matching the `NC-3`
 upgrade of `#1500` `D16g`). With **ZERO assumption on the interior core `‖z‖ < r₀`**, smallness
-`C_stab * C_Q * (M_h + M_Dh) < 1` forces **`h z = 0` for every `z ∈ outerShell3D r₀ R`**! -/
+`C_stab * C_Q * (M_h + M_Dh) < 1` forces **`h z = 0` for every `z ∈ outerShell3D r₀ R`**.
+No gauge is a hypothesis: it is hidden in the stability estimate, whose `B = 0` case is
+s-injectivity of the shell X-ray transform for this `h`. "No assumption on the core" refers to the
+hypotheses on `h`; the data `riemBdryDist (g₀ + h) R x y` are whole-ball distances, so the core
+still enters through the data. -/
 theorem outer_shell_nonconformal_contraction_rigidity_3D
     {n : ℝ → ℝ} {r₀ R c_n L_n M_h M_Dh v₀ V₀ L_max C_geo C_stab : ℝ}
     {h : EuclideanSpace ℝ (Fin 3) →
@@ -2237,7 +2248,8 @@ Perturb the strongly curved Herglotz metric `g₀ = (1 + 10 ‖x‖²)² I` on `
 non-conformal, non-diagonal anisotropic shear `ε (dx₀ ⊗ dx₁ + dx₁ ⊗ dx₀)` (`|ε| < 1 / 2`).
 Then `g_ε = g₀ + anisoShearTensor3D ε` is uniformly symmetric positive-definite on `closedBall 0 1`,
 and equal boundary distances to `g₀` on `S²_1 × S²_1` **unconditionally force `ε = 0`** via
-`michel_nonconformal_boundary_tangential_determination_3D`! -/
+`michel_nonconformal_boundary_tangential_determination_3D`. The constant shear is already visible
+at the boundary, so this is an example of boundary determination, not of interior rigidity. -/
 theorem quadIndex_anisoShear_boundary_rigidity_witness_3D {ε : ℝ} (hε : |ε| < 1 / 2)
     (hdist : ∀ x ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
       ∀ y ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,

@@ -46,8 +46,9 @@ in `(s, t)` times `ψ (s - α t)`.
   below. That is the part seen by the quadratic form of a real function.
 * Still a FROZEN operator: `A` and `α` do not depend on the base point, there is no cap and `t` runs
   over all of `ℝ`. The comparison with the curved operator on a cap is not done here. So
-  `LensCapCoercivity` of `LensCapCarlemanInjectivity3D` (a separate development) is NOT proved for
-  any cap, not even in Euclidean space.
+  `LensCapCoercivity` of `LensCapCarlemanInjectivity3D` (a separate development) is NOT proved in
+  this file; for the Euclidean metric it is proved later, in `FlatCapCoercivity3D`
+  (`lensCapCoercivity_euclid`).
 * The radius `S` must be large, depending on `α₀, α₁`. Nothing is claimed for small `S`.
 
 ## References
