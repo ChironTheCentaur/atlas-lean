@@ -253,13 +253,16 @@ def V2Statement : Prop :=
 /-- `V1c`: the amplitude bounds, for the chart chord maps. Under `V1`'s hypotheses on the weight
 (the conformal pair's flow, `C²` and invertible for `τ ≥ 0`), for every `A2` family of the chart
 and every inner radius `r_c - δ`, there are exit times of the small-slope launches near `p` and
-bounds of the chart amplitudes on both sheets with diagonal value `δᵢⱼ`. This replaces
-`VecThinCapDefs3D.V1Statement`, whose chords between global pairs `V2` cannot use cheaply. -/
+bounds of the chart amplitudes on both sheets with diagonal value `δᵢⱼ`. The conformal factor
+does not enter (only the weight does), so it is not a hypothesis: the assembly calls `V1c` at
+every level `r_c ∈ (r₀, R]`, where `f` need not vanish beyond `r_c`. `exitT` is continuous
+and nonnegative everywhere, so that `normL` is bounded for every slope cut (the weight is
+invertible at `exitT`). This replaces `VecThinCapDefs3D.V1Statement`, whose chords between global
+pairs `V2` cannot use cheaply. -/
 def V1cStatement : Prop :=
-  ∀ (f : E3 → ℝ) (G g₂ : Form3D) (Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ)
+  ∀ (G g₂ : Form3D) (Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ)
     (r₀ R' c₀ C M r_c ρ cg Cg Mg Kg : ℝ) (p : E3) (e : OpenPartialHomeomorph E3 E3) (g : Form3D),
     CapSetting G r₀ R' c₀ C M r_c p e g ρ cg Cg Mg Kg →
-    g₂ = conformalChange f G → ContDiff ℝ 4 f → (∀ z, r_c ≤ ‖z‖ → f z = 0) →
     ∀ Fl : ConformalChordFlow G g₂ (metricDeriv G) Dg₂ r₀ R',
       ContDiffOn ℝ 2 (fun q : (E3 × E3) × ℝ => Fl.DΦ₂ q.1 q.2) (univ ×ˢ Ici 0) →
       (∀ q τ, 0 ≤ τ → IsUnit (Fl.DΦ₂ q τ)) →
@@ -268,8 +271,7 @@ def V1cStatement : Prop :=
         ∃ (σ ρJ CJ : ℝ) (exitT : E3 → E3 → ℝ), 0 < σ ∧ 0 < ρJ ∧ ρJ ≤ ρ₂ ∧ 0 ≤ CJ ∧
           ball (e p) ρJ ⊆ e.target ∧
           LaunchChordsOn G (metricDeriv G) (r_c - δ) R' exitT (e.symm '' ball (e p) ρJ) σ ∧
-          ContinuousOn (fun q : E3 × E3 => exitT q.1 q.2)
-            (smallLaunches G (e.symm '' ball (e p) ρJ) σ) ∧
+          Continuous (fun q : E3 × E3 => exitT q.1 q.2) ∧ (∀ z v, 0 ≤ exitT z v) ∧
           ∀ (b : Bool) (i j : Fin 3), AmpBounds (e p) ρJ CJ (if i = j then 1 else 0)
             (chartAmp G Fl.DΦ₂ (chartChordMaps e g φ ψ exitT) e b i j)
 
