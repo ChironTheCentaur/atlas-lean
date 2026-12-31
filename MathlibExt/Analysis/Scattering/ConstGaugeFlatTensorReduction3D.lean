@@ -38,16 +38,23 @@ every `z`.
   gauge, at the cap point `(3/5, 0, 4/5)`. It is not `C²`, so the split does not apply to it.
 * `not_hpos_shell`: on a shell cap (`d = 0`) the ray condition fails at `-(19/20) e₂`.
 * `bumpField`: a smooth field `φ I`, nonzero at `0`, that meets the hypotheses of the split.
+* `const_symGrad_constGauge`: without the outer-face condition uniqueness fails; a nonzero
+  constant potential has `dˢw = 0`.
 
 ## What is not proved
 
-* The split is NOT global. `w` vanishes on the far side only: it is in general nonzero in the
-  backward shadow of the ball (`‖z‖ ≥ r` with `⟨z, e⟩ < 0`), so "`w = 0` for `‖z‖ ≥ r`" is false,
-  and `F_cg = F - dˢw` is not supported in the ball. The statement is on a ball, or on the cap.
+* The split is NOT global. `w` is proved to vanish on the far side only. In the backward shadow
+  of the ball (`‖z‖ ≥ r` with `⟨z, e⟩ < 0`) the ray potential is in general nonzero (a paper
+  remark, not proved here), so "`w = 0` for `‖z‖ ≥ r`" is not claimed, and `F_cg = F - dˢw` is
+  not supported in the ball. The statement is on a ball, or on the cap.
+* That `dˢw` integrates to `0` along the chords of a cap form is not proved here. On a thin cap
+  the near-tangent chords leave through the outer face, which is on the far side; a user of the
+  split has to state and check this for the chords it uses.
 * `eq_zero_of_symGrad_constGauge` needs the ray condition; on shell caps it fails
   (`not_hpos_shell`), and nothing is claimed there.
 * No estimate in the constant gauge is proved. The paper symbol computation behind this choice
-  (the gauge kills the frozen kernel iff the bend angle has `cos β ≠ 0`) is not in Lean.
+  (the gauge kills the frozen kernel iff the bend angle has `cos β ≠ 0`) is not in Lean and not
+  reviewed.
 * Only the Euclidean metric is treated.
 
 ## References
@@ -622,6 +629,12 @@ theorem bumpField_eq_zero {y : E3} (hy : 1 ≤ ‖y‖) : bumpField y = 0 := by
 theorem bumpField_zero : bumpField 0 0 0 = 1 := by
   simp only [bumpField, ite_true]
   exact bump.one_of_mem_closedBall (mem_closedBall_self (by norm_num [bump]))
+
+/-- **Control**: without the outer-face condition, uniqueness fails. A nonzero constant potential
+has `dˢw = 0`, so it is in the constant gauge for every `e`. -/
+theorem const_symGrad_constGauge (a e z : E3) (i : Fin 3) :
+    ∑ j, symGrad (fun _ => a) z i j * e j = 0 := by
+  simp [symGrad]
 
 end Control
 

@@ -57,6 +57,12 @@ example : ¬ ∀ z ∈ lensCap (EuclideanSpace.single 2 1) 0 1 (1 / 2),
     0 ≤ inner ℝ (z + (0 : ℝ) • EuclideanSpace.single 2 1)
       ((1 : ℝ)⁻¹ • EuclideanSpace.single 2 1) := not_hpos_shell
 
+/-- Control: without the outer-face condition, a nonzero constant potential is in the gauge. -/
+example : EuclideanSpace.single 2 (1 : ℝ) ≠ 0 ∧ ∀ z i,
+    ∑ j, symGrad (fun _ => EuclideanSpace.single 2 (1 : ℝ)) z i j *
+      ((1 : ℝ)⁻¹ • EuclideanSpace.single 2 (1 : ℝ)) j = 0 :=
+  ⟨by simp, fun z i => const_symGrad_constGauge _ _ z i⟩
+
 /-! ## Axiom guards -/
 
 /-- info: 'MathlibExt.Analysis.Scattering.ConstGaugeFlatTensorReduction3D.exists_exit' depends on axioms:
@@ -128,5 +134,10 @@ example : ¬ ∀ z ∈ lensCap (EuclideanSpace.single 2 1) 0 1 (1 / 2),
 [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms not_hpos_shell
+
+/-- info: 'MathlibExt.Analysis.Scattering.ConstGaugeFlatTensorReduction3D.const_symGrad_constGauge' depends on axioms:
+[propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms const_symGrad_constGauge
 
 end MathlibExtTest.Analysis.Scattering.ConstGaugeFlatTensorReduction3D
