@@ -54,4 +54,28 @@ axioms: [propext, Classical.choice, Quot.sound] -/
 on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms quarter_gaussian_no_decay
 
+/-- Control: without the Gaussian in `μ` the `1/s²` factor is unbounded under the same lower
+bound on `|μ s| + κ s² + |s|` (take `s → 0`, `μ = 1/s`). -/
+example : ¬ ∃ C : ℝ, ∀ μ s : ℝ, s ≠ 0 → 1 ≤ |μ * s| + 1 * s ^ 2 + |s| → (s ^ 2)⁻¹ ≤ C := by
+  rintro ⟨C, hC⟩
+  set s : ℝ := 1 / (|C| + 1) with hs
+  have hs0 : 0 < s := by positivity
+  have h := hC (1 / s) s hs0.ne' (by
+    rw [show 1 / s * s = 1 by field_simp, abs_one]; nlinarith [abs_nonneg s, sq_nonneg s])
+  have : (s ^ 2)⁻¹ = (|C| + 1) ^ 2 := by rw [hs]; field_simp
+  rw [this] at h
+  nlinarith [le_abs_self C, abs_nonneg C]
+
+/-- info: 'MathlibExt.Analysis.Scattering.NormalKernelFarDecay3D.inv_sq_gauss_le' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms inv_sq_gauss_le
+
+/-- info: 'MathlibExt.Analysis.Scattering.NormalKernelFarDecay3D.sheet_le' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms sheet_le
+
+/-- info: 'MathlibExt.Analysis.Scattering.NormalKernelFarDecay3D.launchKernel_abs_le' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms launchKernel_abs_le
+
 end MathlibExtTest.NormalKernelFarDecay3D

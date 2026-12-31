@@ -6,9 +6,10 @@ Authors: ATLAS Formalization Project
 module
 
 public import MathlibExt.Analysis.Scattering.KernelToBox3D
+public import MathlibExt.Analysis.Scattering.LaunchKernelCoV3D
 
 /-!
-# Far decay of the true normal kernel: the weight beats the conjugation (tensor rigidity, K2B-5a)
+# Far decay of the true normal kernel: weight vs conjugation, near-kernel size (K2B-5a, K5c)
 
 The normal operator `N` (`KernelToBox3D.normalFn`) integrates, along each launch `(μ, θ)` from `z`,
 the own-bend weight `W′ = ownBendWeightCut F S χ ζ x κ μ` against the conjugation factor
@@ -23,6 +24,11 @@ the own-bend weight `W′ = ownBendWeightCut F S χ ζ x κ μ` against the conj
   whenever `Δ ≥ μ s + (1 - ε) κ s²` (the cutoff `ζ ∈ [0, 1]` only lowers the weight);
 * `quad_absorb_linear`: the spare `κ s²` absorbs any linear term,
   `L |s| ≤ (F/100) κ s² + 25 L²/(F κ)`;
+* K5c (size, near kernel): `inv_sq_gauss_le` (the launch density's `1/s²` is paid by the Gaussian
+  in `μ` once `|μ s| + κ s² + |s|` is bounded below), `sheet_le` (one sheet:
+  `|a| / (s² J) ≤ sheetConst · e^{-(F/(5(1+ε₁))) dsc}` when
+  `1 ≤ dsc ≤ (1+ε₁)(|μ s| + κ s²) + C_l |s|`),
+  `launchKernel_abs_le` (both sheets of `LaunchKernelCoV3D.launchKernel`, factor `2`);
 * control `quarter_gaussian_no_decay`: with the Gaussian `e^{-F μ²/(4κ)}` instead of
   `e^{-F μ²/(2κ)}` (and `ε = 0`) no bound `≤ A e^{-c |μ s + κ s²|}` with `c > 0` holds: along
   `μ = -2κ s` the product is `1` while `|μ s + κ s²| = κ s²` is unbounded. The rate `1/5` is below
@@ -30,9 +36,11 @@ the own-bend weight `W′ = ownBendWeightCut F S χ ζ x κ μ` against the conj
   (`kernel2box/k2b5/decay_check.py`).
 
 ## Scope
-Pure real inequalities about the weight; the curve-shape input `Δ ≥ μ s + (1 - ε) κ s²` is a
-hypothesis (its supplier is K2B-4's `X″` bound with `LaunchStayPositive3D.taylor_lower`). The kernel
-bounds and the far-pair form `TrueNormalKernelDecay` of rung 4f-B2 are later steps (K5c, K5d).
+The curve-shape inputs `Δ ≥ μ s + (1 - ε) κ s²` and `dsc ≤ (1 + ε₁)(|μ s| + κ s²) + C_l |s|` are
+hypotheses (their supplier is K2B-4's `X″` bound with `LaunchStayPositive3D.taylor_lower`, with
+`ε, ε₁` small by the collar width). Only the NEAR kernel (amplitude `A · χ_ρ`) is bounded here; the
+launch part beyond `ρ` has no kernel and goes through rung 4f-B2's `far_h1_sum` at launch level. The
+`z`-derivative bound (K5c) and the far-pair form `TrueNormalKernelDecay` (K5d) are later steps.
 
 No mathematical novelty is claimed. The method follows P. Stefanov, G. Uhlmann, A. Vasy
 (J. Anal. Math. 136 (2018), arXiv:1410.5145).
@@ -45,6 +53,7 @@ noncomputable section
 namespace MathlibExt.Analysis.Scattering.NormalKernelFarDecay3D
 
 open Real MathlibExt.Analysis.Scattering.KernelToBox3D
+open MathlibExt.Analysis.Scattering.LaunchKernelCoV3D
 
 /-- The quadratic core in homogeneous form (`a = μ`, `b = κ s`). -/
 theorem quad_lower_hom {ε a b : ℝ} (hε : ε ≤ 1 / 20) :
@@ -114,6 +123,150 @@ theorem weight_conj_le {F S x κ μ s ε Δ : ℝ} {χ ζ : ℝ → ℝ} (hF : 0
     _ ≤ _ := by
         gcongr
         nlinarith [mul_le_mul_of_nonneg_left (add_le_add_right hΔ (μ ^ 2 / (2 * κ))) hF]
+
+/-! ## K5c (size): the launch-kernel sheet bound -/
+
+/-- **The `1/s²` singularity is paid by the Gaussian in `μ`.** If `|μ s| + κ s² + |s| ≥ m > 0`
+then `s⁻² e^{-t μ²} ≤ 9/m² + 3κ/m + 9/(t m²)`: either `|s|` or `κ s²` is at least `m/3`, or
+`|μ| ≥ m/(3|s|)` and `μ² e^{-t μ²} ≤ 1/t`. -/
+theorem inv_sq_gauss_le {m t κ μ s : ℝ} (hm : 0 < m) (ht : 0 < t) (hκ : 0 < κ) (hs : s ≠ 0)
+    (hsum : m ≤ |μ * s| + κ * s ^ 2 + |s|) :
+    (s ^ 2)⁻¹ * exp (-t * μ ^ 2) ≤ 9 / m ^ 2 + 3 * κ / m + 9 / (t * m ^ 2) := by
+  have hs2 : 0 < s ^ 2 := by positivity
+  have he1 : exp (-t * μ ^ 2) ≤ 1 := exp_le_one_iff.2 (by nlinarith [sq_nonneg μ])
+  have hepos : 0 < exp (-t * μ ^ 2) := exp_pos _
+  have h0 : 0 ≤ 9 / m ^ 2 := by positivity
+  have h1 : 0 ≤ 3 * κ / m := by positivity
+  have h2 : 0 ≤ 9 / (t * m ^ 2) := by positivity
+  have habs : |s| ^ 2 = s ^ 2 := sq_abs s
+  by_cases hA : m / 3 ≤ |s|
+  · have : (s ^ 2)⁻¹ ≤ 9 / m ^ 2 := by
+      rw [inv_le_comm₀ hs2 (by positivity), inv_div, ← habs]
+      nlinarith [abs_nonneg s]
+    calc (s ^ 2)⁻¹ * exp (-t * μ ^ 2) ≤ (s ^ 2)⁻¹ * 1 := by gcongr
+      _ ≤ _ := by linarith
+  by_cases hB : m / 3 ≤ κ * s ^ 2
+  · have : (s ^ 2)⁻¹ ≤ 3 * κ / m := by
+      rw [inv_le_comm₀ hs2 (by positivity), inv_div, div_le_iff₀ (by positivity)]
+      linarith
+    calc (s ^ 2)⁻¹ * exp (-t * μ ^ 2) ≤ (s ^ 2)⁻¹ * 1 := by gcongr
+      _ ≤ _ := by linarith
+  · push Not at hA hB
+    have hC : m / 3 ≤ |μ * s| := by linarith
+    have hμs : m ^ 2 / 9 ≤ μ ^ 2 * s ^ 2 := by
+      have := mul_le_mul hC hC (by positivity) (abs_nonneg _)
+      rw [abs_mul_abs_self] at this
+      nlinarith
+    have hinv : (s ^ 2)⁻¹ ≤ 9 * μ ^ 2 / m ^ 2 := by
+      have h1' : 1 ≤ s ^ 2 * (9 * μ ^ 2 / m ^ 2) := by
+        rw [← mul_div_assoc, le_div_iff₀ (by positivity)]; nlinarith
+      calc (s ^ 2)⁻¹ = (s ^ 2)⁻¹ * 1 := (mul_one _).symm
+        _ ≤ (s ^ 2)⁻¹ * (s ^ 2 * (9 * μ ^ 2 / m ^ 2)) := by gcongr
+        _ = 9 * μ ^ 2 / m ^ 2 := by field_simp
+    have hx : t * μ ^ 2 ≤ exp (t * μ ^ 2) := by
+      linarith [add_one_le_exp (t * μ ^ 2)]
+    have hgx : μ ^ 2 * exp (-t * μ ^ 2) ≤ 1 / t := by
+      rw [le_div_iff₀ ht, show -t * μ ^ 2 = -(t * μ ^ 2) by ring, exp_neg]
+      have hp : 0 < exp (t * μ ^ 2) := exp_pos _
+      rw [show μ ^ 2 * (exp (t * μ ^ 2))⁻¹ * t = t * μ ^ 2 / exp (t * μ ^ 2) by field_simp]
+      rw [div_le_one hp]; exact hx
+    calc (s ^ 2)⁻¹ * exp (-t * μ ^ 2) ≤ 9 * μ ^ 2 / m ^ 2 * exp (-t * μ ^ 2) := by gcongr
+      _ = 9 / m ^ 2 * (μ ^ 2 * exp (-t * μ ^ 2)) := by ring
+      _ ≤ 9 / m ^ 2 * (1 / t) := by gcongr
+      _ = 9 / (t * m ^ 2) := by field_simp
+      _ ≤ _ := by linarith
+
+/-- The constant of the sheet bound (`C_m = 1 + ε₁ + C_l`). -/
+def sheetConst (F S : ℝ) (χ : ℝ → ℝ) (κ M J₀ ε₁ Cl : ℝ) : ℝ :=
+  M / J₀ * (launchMoment F S χ κ / (2 * κ)) * exp (F * Cl ^ 2 / κ) *
+    (9 * (1 + ε₁ + Cl) ^ 2 + 3 * κ * (1 + ε₁ + Cl) + 900 * κ * (1 + ε₁ + Cl) ^ 2 / F)
+
+/-- **K5c (size), one sheet.** An amplitude `a` bounded by `M · W′ · e^{-F Δ}` on a launch with
+`Δ ≥ μ s + (1 - ε) κ s²` (`ε ≤ 1/20`), at a point whose scattering distance from the base satisfies
+`1 ≤ dsc ≤ (1 + ε₁)(|μ s| + κ s²) + C_l |s|`, divided by the launch density's `s² J`
+(`J ≥ J₀ > 0`), is at most `sheetConst · e^{-(F/(5(1 + ε₁))) dsc}`. The coefficient `1 + ε₁` on the
+quadratic part divides the rate; the linear part `C_l |s|` only enters the constant. -/
+theorem sheet_le {F S x κ μ s ε Δ M J₀ J ε₁ Cl dsc a : ℝ} {χ ζ : ℝ → ℝ} (hF : 0 < F)
+    (hS : 0 ≤ S) (hκ : 0 < κ) (hζ1 : ∀ t, ζ t ≤ 1) (hε : ε ≤ 1 / 20)
+    (hΔ : μ * s + (1 - ε) * κ * s ^ 2 ≤ Δ) (hs : s ≠ 0) (hε₁ : 0 ≤ ε₁) (hCl : 0 ≤ Cl)
+    (hdsc : dsc ≤ (1 + ε₁) * (|μ * s| + κ * s ^ 2) + Cl * |s|) (h1 : 1 ≤ dsc) (hM : 0 ≤ M)
+    (hJ₀ : 0 < J₀) (hJ : J₀ ≤ J) (ha : |a| ≤ M * (ownBendWeightCut F S χ ζ x κ μ * exp (-F * Δ))) :
+    |a| / (s ^ 2 * J) ≤
+      sheetConst F S χ κ M J₀ ε₁ Cl * exp (-(F / (5 * (1 + ε₁))) * dsc) := by
+  set G := launchMoment F S χ κ / (2 * κ)
+  set r := F / (5 * (1 + ε₁)) with hr
+  set Cm := 1 + ε₁ + Cl with hCm
+  have hG : 0 ≤ G := by
+    have : 0 ≤ launchMoment F S χ κ :=
+      intervalIntegral.integral_nonneg (by linarith) fun _ _ => by positivity
+    positivity
+  have hr0 : 0 ≤ r := by positivity
+  have hrF : r ≤ F / 5 := by
+    rw [hr]; exact div_le_div_of_nonneg_left hF.le (by norm_num) (by nlinarith)
+  have hw := weight_conj_le (x := x) (μ := μ) (s := s) hF.le hS hκ hζ1 hε hΔ (χ := χ)
+  have hlin := quad_absorb_linear (L := r * Cl) (s := s) hF hκ
+  have hL : 25 * (r * Cl) ^ 2 / (F * κ) ≤ F * Cl ^ 2 / κ := by
+    rw [div_le_div_iff₀ (by positivity) hκ]
+    have : r ^ 2 ≤ (F / 5) ^ 2 := pow_le_pow_left₀ hr0 hrF 2
+    nlinarith [sq_nonneg Cl, mul_le_mul_of_nonneg_right this (by positivity : (0 : ℝ) ≤ Cl ^ 2 * κ)]
+  have hsum : 1 / Cm ≤ |μ * s| + κ * s ^ 2 + |s| := by
+    rw [div_le_iff₀ (by positivity)]
+    have h2 : 0 ≤ |μ * s| + κ * s ^ 2 := by positivity
+    nlinarith [abs_nonneg s]
+  have hexp : -(F / 5) * (|μ * s| + κ * s ^ 2) - (F / 100) * (κ * s ^ 2 + μ ^ 2 / κ) ≤
+      (F * Cl ^ 2 / κ - r * dsc) + (-(F / (100 * κ)) * μ ^ 2) := by
+    have hd : r * dsc ≤ (F / 5) * (|μ * s| + κ * s ^ 2) + r * Cl * |s| := by
+      have h5 : r * (1 + ε₁) = F / 5 := by rw [hr]; field_simp
+      have := mul_le_mul_of_nonneg_left hdsc hr0
+      have e : r * ((1 + ε₁) * (|μ * s| + κ * s ^ 2) + Cl * |s|) =
+          r * (1 + ε₁) * (|μ * s| + κ * s ^ 2) + r * Cl * |s| := by ring
+      rw [e, h5] at this; exact this
+    have : (F / 100) * (μ ^ 2 / κ) = (F / (100 * κ)) * μ ^ 2 := by field_simp
+    nlinarith
+  have hsq := inv_sq_gauss_le (t := F / (100 * κ)) (by positivity : (0 : ℝ) < 1 / Cm)
+    (by positivity) hκ hs hsum
+  have hm : 9 / (1 / Cm) ^ 2 + 3 * κ / (1 / Cm) + 9 / (F / (100 * κ) * (1 / Cm) ^ 2) =
+      9 * Cm ^ 2 + 3 * κ * Cm + 900 * κ * Cm ^ 2 / F := by field_simp; ring
+  rw [hm] at hsq
+  have hJpos : 0 < J := hJ₀.trans_le hJ
+  have hs2 : 0 < s ^ 2 := by positivity
+  calc |a| / (s ^ 2 * J) ≤ M * (G * exp (-(F / 5) * (|μ * s| + κ * s ^ 2) -
+          (F / 100) * (κ * s ^ 2 + μ ^ 2 / κ))) / (s ^ 2 * J₀) := by
+        gcongr
+        exact ha.trans (mul_le_mul_of_nonneg_left hw hM)
+    _ ≤ M * (G * (exp (F * Cl ^ 2 / κ - r * dsc) * exp (-(F / (100 * κ)) * μ ^ 2))) /
+          (s ^ 2 * J₀) := by
+        rw [← exp_add]; gcongr
+    _ = M / J₀ * G * exp (F * Cl ^ 2 / κ) * ((s ^ 2)⁻¹ * exp (-(F / (100 * κ)) * μ ^ 2)) *
+          exp (-r * dsc) := by
+        rw [sub_eq_add_neg, exp_add, show -(r * dsc) = -r * dsc by ring]
+        field_simp
+    _ ≤ M / J₀ * G * exp (F * Cl ^ 2 / κ) * (9 * Cm ^ 2 + 3 * κ * Cm + 900 * κ * Cm ^ 2 / F) *
+          exp (-r * dsc) := by gcongr
+    _ = _ := by simp only [sheetConst, G, Cm, r]
+
+/-- **K5c (size), both sheets of `launchKernel`.** If each sheet's amplitude, divided by the
+launch density's `s² J` (`s = cylS(D⁻¹ ψ y)`, `J = |d₀ d₁ d₂| |det e′(ψ y)|`), is at most `B`, then
+`|launchKernel d e ψ A y| ≤ 2B`. Feed each sheet from `sheet_le`. -/
+theorem launchKernel_abs_le {d : Fin 3 → ℝ} {e ψz : E3 → E3} {A : ℝ × ℝ × ℝ → ℝ} {y : E3}
+    {B : ℝ}
+    (h₁ : |A (launchCoord d ψz y)| / (cylS (diagLin (dinv d) (ψz y)) ^ 2 *
+      (|d 0 * d 1 * d 2| * |(fderiv ℝ e (ψz y)).det|)) ≤ B)
+    (h₂ : |A (flipS (launchCoord d (fun y => -ψz y) y))| /
+      (cylS (diagLin (dinv d) (ψz y)) ^ 2 * (|d 0 * d 1 * d 2| * |(fderiv ℝ e (ψz y)).det|)) ≤ B) :
+    |launchKernel d e ψz A y| ≤ 2 * B := by
+  set D := cylS (diagLin (dinv d) (ψz y)) ^ 2 * (|d 0 * d 1 * d 2| * |(fderiv ℝ e (ψz y)).det|)
+  have hdens : launchDens d e ψz y = D⁻¹ := by
+    simp only [launchDens, D, mul_assoc]
+  have hD : 0 ≤ D := by positivity
+  rw [launchKernel, hdens, abs_mul, abs_inv, abs_of_nonneg hD]
+  calc D⁻¹ * |A (launchCoord d ψz y) + A (flipS (launchCoord d (fun y => -ψz y) y))|
+      ≤ D⁻¹ * (|A (launchCoord d ψz y)| + |A (flipS (launchCoord d (fun y => -ψz y) y))|) := by
+        gcongr; exact abs_add_le _ _
+    _ = |A (launchCoord d ψz y)| / D + |A (flipS (launchCoord d (fun y => -ψz y) y))| / D := by
+        rw [div_eq_inv_mul, div_eq_inv_mul, mul_add]
+    _ ≤ B + B := add_le_add h₁ h₂
+    _ = 2 * B := by ring
 
 /-- **Control: the Gaussian `e^{-F μ²/(4κ)}` gives no decay.** For `F > 0`, `κ > 0` there are no
 `A` and `c > 0` with `e^{-F(μ s + κ s²)} e^{-F μ²/(4κ)} ≤ A e^{-c |μ s + κ s²|}` for all `μ, s`:
