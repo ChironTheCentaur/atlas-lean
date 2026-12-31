@@ -572,4 +572,109 @@ def chartLaunchAmp (G g : Form3D) (DΦ₂ : Weight) (exitT : E3 → E3 → ℝ)
 
 end ChartAmp
 
+
+section ChartAmpSmooth
+
+open scoped ContDiff
+
+/-- The chart launch amplitude is `C²` at the zero-length points `(x, ω, 0)` of the chart, for a
+nonzero launch `ω`: there the chart geodesic has not moved, so every point it reads stays inside
+the chart, and the times stay positive. -/
+theorem contDiffAt_chartLaunchAmp {G g : Form3D} {DΦ₂ : Weight} {exitT : E3 → E3 → ℝ}
+    {e : OpenPartialHomeomorph E3 E3} {φ : E3 × E3 → ℝ → E3 × E3} {P : Set (E3 × E3)} {T : ℝ}
+    {lam s : ℝ} (hG : ContDiff ℝ 2 G)
+    (hD : ContDiffOn ℝ 2 (fun q : (E3 × E3) × ℝ => DΦ₂ q.1 q.2) (univ ×ˢ Ici 0))
+    (hU : ∀ q τ, 0 ≤ τ → IsUnit (DΦ₂ q τ)) (hg : ContDiff ℝ 2 g)
+    (he : ContDiffOn ℝ ∞ e.symm e.target)
+    (hexit : ContDiff ℝ 2 (fun q : E3 × E3 => exitT q.1 q.2)) (hexit0 : ∀ z v, 0 < exitT z v)
+    (hP : IsOpen P) (hφ : ContDiffOn ℝ 2 (fun z : (E3 × E3) × ℝ => φ z.1 z.2) (P ×ˢ Ioo (-T) T))
+    (hT : 0 < T) (hφ0 : ∀ q ∈ P, φ q 0 = q) (hlam : lam ≠ 0) {q : L3} (hx : q.1 ∈ e.target)
+    (hpos : 0 < g q.1 q.2.1 q.2.1) (hr : q.2.2 = 0)
+    (hLP : (q.1, lam • ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1)) ∈ P) (i j : Fin 3) :
+    ContDiffAt ℝ 2 (chartLaunchAmp G g DΦ₂ exitT e φ lam s i j) q := by
+  have hgq : ContDiffAt ℝ 2 (fun q : L3 => g q.1 q.2.1 q.2.1) q :=
+    ((hg.contDiffAt.comp q contDiffAt_fst).clm_apply
+      (contDiffAt_fst.comp q contDiffAt_snd)).clm_apply (contDiffAt_fst.comp q contDiffAt_snd)
+  have hnu : ContDiffAt ℝ 2 (fun q : L3 => √(g q.1 q.2.1 q.2.1)) q :=
+    (Real.contDiffAt_sqrt hpos.ne').comp q hgq
+  have hnu0 : √(g q.1 q.2.1 q.2.1) ≠ 0 := (Real.sqrt_pos.2 hpos).ne'
+  have hvh : ContDiffAt ℝ 2 (fun q : L3 => (√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1) q :=
+    (hnu.inv hnu0).smul (contDiffAt_fst.comp q contDiffAt_snd)
+  have hL : ContDiffAt ℝ 2 (fun q : L3 => (q.1, lam • ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1))) q :=
+    contDiffAt_fst.prodMk (hvh.const_smul lam)
+  have htt : ContDiffAt ℝ 2 (fun q : L3 => q.2.2 * √(g q.1 q.2.1 q.2.1) / lam) q :=
+    ((contDiffAt_snd.comp q contDiffAt_snd).mul hnu).div_const lam
+  have htt0 : q.2.2 * √(g q.1 q.2.1 q.2.1) / lam = 0 := by rw [hr]; ring
+  have hQ : ContDiffAt ℝ 2 (fun q : L3 => φ (q.1, lam • ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1))
+      (q.2.2 * √(g q.1 q.2.1 q.2.1) / lam)) q := by
+    have hmem : P ×ˢ Ioo (-T) T ∈ 𝓝 ((q.1, lam • ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1)),
+        q.2.2 * √(g q.1 q.2.1 q.2.1) / lam) := by
+      rw [htt0]
+      exact prod_mem_nhds (hP.mem_nhds hLP) (Ioo_mem_nhds (by linarith) hT)
+    exact (hφ.contDiffAt hmem).comp q (hL.prodMk htt)
+  have hQx : (φ (q.1, lam • ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1))
+      (q.2.2 * √(g q.1 q.2.1 q.2.1) / lam)).1 = q.1 := by rw [htt0, hφ0 _ hLP]
+  have hes : ∀ x ∈ e.target, ContDiffAt ℝ ∞ e.symm x := fun x hx =>
+    he.contDiffAt (e.open_target.mem_nhds hx)
+  have hes2 : ∀ x ∈ e.target, ContDiffAt ℝ 2 e.symm x := fun x hx => (hes x hx).of_le (by simp)
+  have hDes : ∀ x ∈ e.target, ContDiffAt ℝ 2 (fderiv ℝ e.symm) x := fun x hx =>
+    (hes x hx).fderiv_right (by simp)
+  have hQ1 := contDiffAt_fst.comp q hQ
+  have hQ2 := contDiffAt_snd.comp q hQ
+  have hx' : (φ (q.1, lam • ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1))
+      (q.2.2 * √(g q.1 q.2.1 q.2.1) / lam)).1 ∈ e.target := by rw [hQx]; exact hx
+  have hz : ContDiffAt ℝ 2 (fun q : L3 => e.symm q.1) q := (hes2 _ hx).comp q contDiffAt_fst
+  have hV : ContDiffAt ℝ 2 (fun q : L3 =>
+      s • fderiv ℝ e.symm q.1 ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1)) q :=
+    (((hDes _ hx).comp q contDiffAt_fst).clm_apply hvh).const_smul s
+  have hy : ContDiffAt ℝ 2 (fun q : L3 => e.symm (φ (q.1, lam • ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1))
+      (q.2.2 * √(g q.1 q.2.1 q.2.1) / lam)).1) q := (hes2 _ hx').comp q hQ1
+  have hV' : ContDiffAt ℝ 2 (fun q : L3 => s • fderiv ℝ e.symm
+      (φ (q.1, lam • ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1)) (q.2.2 * √(g q.1 q.2.1 q.2.1) / lam)).1
+      (lam⁻¹ • (φ (q.1, lam • ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1))
+        (q.2.2 * √(g q.1 q.2.1 q.2.1) / lam)).2)) q :=
+    (((hDes _ hx').comp q hQ1).clm_apply (hQ2.const_smul lam⁻¹)).const_smul s
+  have hτ : ContDiffAt ℝ 2 (fun q : L3 => exitT (e.symm q.1)
+      (s • fderiv ℝ e.symm q.1 ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1))) q :=
+    hexit.contDiffAt.comp q (hz.prodMk hV)
+  have hτ' : ContDiffAt ℝ 2 (fun q : L3 => exitT (e.symm q.1)
+      (s • fderiv ℝ e.symm q.1 ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1)) -
+        s * (q.2.2 * √(g q.1 q.2.1 q.2.1))) q :=
+    hτ.sub (contDiffAt_const.mul ((contDiffAt_snd.comp q contDiffAt_snd).mul hnu))
+  have hp' : 0 < exitT (e.symm q.1)
+      (s • fderiv ℝ e.symm q.1 ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1)) -
+        s * (q.2.2 * √(g q.1 q.2.1 q.2.1)) := by rw [hr]; simpa using hexit0 _ _
+  exact contDiffAt_ampEntry_normAmp hG hD hU hz hV hy hV' hτ hτ' (hexit0 _ _) hp' i j
+
+/-- At zero length the chart launch amplitude is `δᵢⱼ`, for a sign `s = ±1`: the chart geodesic
+has not moved, the arrival is the launch, and the launch is `G`-unit by the chart's isometry. -/
+theorem chartLaunchAmp_zero {G g : Form3D} {DΦ₂ : Weight} {exitT : E3 → E3 → ℝ}
+    {e : OpenPartialHomeomorph E3 E3} {φ : E3 × E3 → ℝ → E3 × E3} {P : Set (E3 × E3)}
+    {lam s : ℝ} (hU : ∀ q τ, 0 ≤ τ → IsUnit (DΦ₂ q τ)) (hexit0 : ∀ z v, 0 ≤ exitT z v)
+    (hiso : ∀ y ∈ e.target, ∀ a b : E3,
+      g y a b = G (e.symm y) (fderiv ℝ e.symm y a) (fderiv ℝ e.symm y b))
+    (hφ0 : ∀ q ∈ P, φ q 0 = q) (hlam : lam ≠ 0) (hs : s * s = 1) {q : L3} (hx : q.1 ∈ e.target)
+    (hpos : 0 < g q.1 q.2.1 q.2.1) (hr : q.2.2 = 0)
+    (hLP : (q.1, lam • ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1)) ∈ P) (i j : Fin 3) :
+    chartLaunchAmp G g DΦ₂ exitT e φ lam s i j q = if i = j then 1 else 0 := by
+  have h0 : q.2.2 * √(g q.1 q.2.1 q.2.1) / lam = 0 := by rw [hr]; ring
+  have hQ : φ (q.1, lam • ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1))
+      (q.2.2 * √(g q.1 q.2.1 q.2.1) / lam) = (q.1, lam • ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1)) := by
+    rw [h0, hφ0 _ hLP]
+  have hunit : G (e.symm q.1) (s • fderiv ℝ e.symm q.1 ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1))
+      (s • fderiv ℝ e.symm q.1 ((√(g q.1 q.2.1 q.2.1))⁻¹ • q.2.1)) = 1 := by
+    simp only [map_smul, ContinuousLinearMap.smul_apply, smul_eq_mul]
+    rw [← hiso _ hx]
+    have hm : (√(g q.1 q.2.1 q.2.1))⁻¹ * ((√(g q.1 q.2.1 q.2.1))⁻¹ * g q.1 q.2.1 q.2.1) = 1 := by
+      rw [← mul_assoc, ← mul_inv, Real.mul_self_sqrt hpos.le, inv_mul_cancel₀ hpos.ne']
+    rw [show ∀ a b c : ℝ, s * (a * (s * (b * c))) = (s * s) * (a * (b * c)) from
+      fun a b c => by ring, hm, hs, mul_one]
+  unfold chartLaunchAmp
+  rw [hQ]
+  dsimp only
+  rw [inv_smul_smul₀ hlam, hr, zero_mul, mul_zero, sub_zero]
+  exact ampEntry_normAmp_diag hU (hexit0 _ _) hunit i j
+
+end ChartAmpSmooth
+
 end MathlibExt.Analysis.Scattering.VecThinCapAmp3D
