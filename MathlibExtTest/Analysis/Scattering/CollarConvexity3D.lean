@@ -71,4 +71,8 @@ axioms: [propext, Classical.choice, Quot.sound] -/
 axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms incoming_ray_reenters
 
+/-- info: 'MathlibExt.Analysis.Scattering.CollarConvexity3D.radialExt_norm_ge' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms radialExt_norm_ge
+
 end MathlibExtTest.CollarConvexity3D

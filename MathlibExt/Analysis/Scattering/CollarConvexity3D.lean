@@ -407,6 +407,22 @@ theorem chordWindow_radialExt {c : ℝ → E3} {tl tr R : ℝ} (hR : 0 ≤ R) (h
         mul_le_mul_of_nonneg_right (by linarith) hnr.le
       nlinarith
 
+/-- **The rays only move outward**: off `[tl, tr]` the radial continuation has norm at least
+`min ‖c tl‖ ‖c tr‖`. So with both ends outside `closedBall 0 R₀ ⊇ M`, the rays stay outside `M`
+and a field vanishing off `M` is zero on them (the end theorem's pointwise `hsupp`). -/
+theorem radialExt_norm_ge {c : ℝ → E3} {tl tr t : ℝ} (hlr : tl ≤ tr) (ht : t ∉ Icc tl tr) :
+    min ‖c tl‖ ‖c tr‖ ≤ ‖radialExt c tl tr t‖ := by
+  rcases not_and_or.1 ht with h | h
+  · push Not at h
+    simp only [radialExt, h, ↓reduceIte, norm_smul, Real.norm_eq_abs]
+    rw [abs_of_pos (by linarith)]
+    nlinarith [min_le_left ‖c tl‖ ‖c tr‖, norm_nonneg (c tl)]
+  · push Not at h
+    have : ¬ t < tl := fun h' => by linarith
+    simp only [radialExt, this, h, ↓reduceIte, norm_smul, Real.norm_eq_abs]
+    rw [abs_of_pos (by linarith)]
+    nlinarith [min_le_right ‖c tl‖ ‖c tr‖, norm_nonneg (c tr)]
+
 /-- **Control: continuing along the INCOMING radial direction re-enters.** The ray
 `(1 - (t - tr)) • p` from `p ≠ 0` reaches `0` (the centre, inside every ball of positive radius) at
 `t = tr + 1`, so no chord window can come from it. -/
