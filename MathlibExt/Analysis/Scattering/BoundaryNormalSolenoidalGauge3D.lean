@@ -35,7 +35,8 @@ radial-gauge pushforward step via `#1483`'s `radialGaugePotential`:
      target vector `p(x)` achieving full 6-component equality `g₁ x (L u) (L w) = g₂ x u w` on all
      of `ℝ³ × ℝ³` whenever `g₁` and `g₂` agree tangentially on `T_x S²_R`.
 
-3. **Section 3 — Unconditional Boundary-Normal Gauge Construction & Fusion with `NC-1`:**
+3. **Section 3 — Boundary-Normal Gauge Construction under a Displacement Bound & Fusion with
+   `NC-1`:**
    - `exists_boundary_normal_gauge_diffeo_3D`: for any two `C¹` symmetric SPD metrics `(g₁, Dg₁)`
      and `(g₂, Dg₂)` agreeing tangentially on `S²_R` with `‖p(x) - R⁻¹ • x‖ ≤ 1 / 2` (and
      arbitrarily large `Dg₁, Dg₂`!), chooses a thin collar width `δ` to build a global `C¹`
@@ -1029,7 +1030,7 @@ theorem boundaryNormalTarget3D_matches_metric
   simp only [map_add, add_apply, map_smul, smul_apply, smul_eq_mul]
   rw [htan_ν uT wT huT hwT, hp_tan wT hwT, hg₁_symm uT p, hp_tan uT huT, hg₂_symm ν uT, hp_self]
 
-/-! ## Section 3: Unconditional Boundary-Normal Gauge Construction & Fusion with `NC-1` -/
+/-! ## Section 3: Boundary-Normal Gauge Construction under `hdisp` & Fusion with `NC-1` -/
 
 private lemma radialProjSphere_hasFDerivAt {R : ℝ} {z : EuclideanSpace ℝ (Fin 3)} (hz : z ≠ 0) :
     HasFDerivAt (fun p : EuclideanSpace ℝ (Fin 3) => R • (‖p‖⁻¹ • p))
@@ -1255,7 +1256,7 @@ private lemma boundaryNormalDisp3D_shell_c1
       (clm_continuousOn_add (clm_continuousOn_smul hs₁_c hDq₁_c)
         (clm_continuousOn_smulRight hDs₁_c hq₁_c))
 
-/-- **CROWN JEWEL 2A — Unconditional Boundary-Normal Gauge Diffeomorphism Construction:**
+/-- **CROWN JEWEL 2A — Boundary-Normal Gauge Diffeomorphism under the Displacement Bound `hdisp`:**
 For ANY two `C¹` symmetric uniformly coercive 6-component SPD metrics `(g₁, Dg₁)` and `(g₂, Dg₂)`
 on `Metric.closedBall 0 R` agreeing tangentially on `S²_R` (`g₁ x u w = g₂ x u w` on `T_x S²_R`)
 with moderate boundary-normal displacement `‖boundaryNormalDisp3D g₁ g₂ R x‖ ≤ 1 / 2` (and
@@ -1533,10 +1534,10 @@ theorem exists_boundary_normal_gauge_diffeo_3D
 /-- **CROWN JEWEL 2B — Full Fusion with `NC-1`: Equal Boundary Distances ⇒ Global Boundary-Normal
 Gauge Diffeomorphism (`(ψ* g₁)|_{S²_R} = g₂|_{S²_R}` on ALL 6 Components!):**
 Combines `NC-1`'s `michel_nonconformal_boundary_tangential_determination_3D` with
-`exists_boundary_normal_gauge_diffeo_3D`: equal boundary distances alone (no tangential-matching
-assumption needed!) yield a global `C¹` boundary-fixing and core-fixing diffeomorphism `(ψ, Dψ)`
-such that `pullbackMetric ψ Dψ g₁` preserves `riemBdryDist` identically and agrees with `g₂` on
-ALL 6 components across `S²_R`! -/
+`exists_boundary_normal_gauge_diffeo_3D`: equal boundary distances and the displacement
+bound `hdisp` (no tangential-matching assumption is needed) yield a global `C¹` boundary-fixing and
+core-fixing diffeomorphism `(ψ, Dψ)` such that `pullbackMetric ψ Dψ g₁` preserves `riemBdryDist`
+identically and agrees with `g₂` on ALL 6 components across `S²_R`! -/
 theorem nonconformal_equal_bdryDist_implies_boundary_normal_gauge_3D
     {R c₀ : ℝ}
     {g₁ g₂ : EuclideanSpace ℝ (Fin 3) →
