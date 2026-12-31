@@ -633,31 +633,37 @@ theorem weightBoundedOnChords_of_flow {g₂ : Form3D} {Dg₂ : E3 → E3 → E3 
     (Fl : ConformalChordFlow g g₂ Dg Dg₂ r₀ R) (hc₀ : 0 < c₀)
     (hg : CollarMetricBounds g Dg r₀ R c₀ C M) (T₀ : ℝ) :
     ∃ K, 0 ≤ K ∧ WeightBoundedOnChords g Dg Fl.DΦ₂ r₀ R T₀ K :=
-  weightBoundedOnChords_of_continuousOn hc₀ hg Fl.cont_D.continuousOn T₀
+  weightBoundedOnChords_of_continuousOn hc₀ hg Fl.cont_D T₀
 
-/-- **One cap.** Under the estimate on a cap at `p ∈ S_{r_c}`, of depth `η`, the `g`-gradient of a
-`C¹` function vanishing outside `‖z‖ < r_c`, with zero transform on the chords that stay above
-`r_c - η`, vanishes on the part of the cap of positive depth. -/
+/-- **One cap.** Under the estimate on a cap at `p ∈ S_{r_c}` of depth `η`, posed on the shell
+`‖x‖ ≥ r_c - 2η`, the `g`-gradient of a `C¹` function vanishing outside `‖z‖ < r_c`, with zero
+transform on the chords that stay above `r_c - 2η`, vanishes on the part of the cap of positive
+depth.
+
+The estimate's inner radius is `r_c - 2η`, strictly below the bottom `r_c - η` of the cap. At inner
+radius `r_c - η` the hypothesis cannot hold: launches near the tip of the cap dip below `r_c - η`,
+their transform is `0`, and the flat instance `lensCapCoercivity_euclid` needs `r₀ < r - η`
+strictly. -/
 theorem grad_eq_zero_of_vecLensCapCoercivity (hr₀ : 0 ≤ r₀) (hc₀ : 0 < c₀) (hC : 0 < C)
     (hM : 0 ≤ M) (hg : CollarMetricBounds g Dg r₀ R c₀ C M) {r_c d η : ℝ} {p : E3}
     (hK : WeightBoundedOnChords g Dg DΦ₂ r₀ R
       ((1 + d) * R / √(convexConst c₀ C M ((1 + d) * R))) K) (hK0 : 0 ≤ K)
-    (hrR : r_c ≤ R) (hd : 0 ≤ d) (hη0 : 0 < η) (hη : η ≤ r_c - r₀)
+    (hrR : r_c ≤ R) (hd : 0 ≤ d) (hη0 : 0 < η) (hη : 2 * η ≤ r_c - r₀)
     (hconv : 3 / (2 * c₀) * M * ((1 + d) * R) < 1) (hp : ‖p‖ = r_c)
-    (hco : VecLensCapCoercivity g Dg DΦ₂ (r_c - η) R p d r_c η) {f : E3 → ℝ} {w : E3 → E3}
+    (hco : VecLensCapCoercivity g Dg DΦ₂ (r_c - 2 * η) R p d r_c η) {f : E3 → ℝ} {w : E3 → E3}
     (hf : ContDiff ℝ 1 f) (hf0 : ∀ z, r_c ≤ ‖z‖ → f z = 0)
     (hw : ∀ x ∈ outerShell3D r₀ R, ∀ u, g x (w x) u = fderiv ℝ f x u)
     (hdata : ∀ (γ γ' γ'' : ℝ → E3) (T : ℝ), IsUnitShellGeodesic3D g Dg γ γ' γ'' r₀ R T →
-      ‖γ (-T)‖ = R → ‖γ T‖ = R → (∀ t ∈ Icc (-T) T, r_c - η ≤ ‖γ t‖) →
+      ‖γ (-T)‖ = R → ‖γ T‖ = R → (∀ t ∈ Icc (-T) T, r_c - 2 * η ≤ ‖γ t‖) →
       chordTransform g DΦ₂ w γ γ' T = 0) :
     ∀ z, 0 < capDepth p d r_c η z → ‖z‖ ≤ r_c → w z = 0 := by
   have hr : 0 < r_c := by linarith
-  have hr₁ : r₀ ≤ r_c - η := by linarith
+  have hr₁ : r₀ ≤ r_c - 2 * η := by linarith
   have hg1 := collarMetricBounds_mono hg hr₁
   have hK1 := weightBoundedOnChords_mono hK hr₁
   have hη' : η ≤ (1 + d) * r_c := by nlinarith [mul_nonneg hd hr.le]
   have hsub0 : lensCap p d r_c η ⊆ outerShell3D r₀ R :=
-    lensCap_subset_shell hd hp hrR hη
+    lensCap_subset_shell hd hp hrR (by linarith)
   have hwc := continuousOn_grad hc₀ hg hf hw
   have hwz : ∀ x ∈ outerShell3D r₀ R, r_c ≤ ‖x‖ → w x = 0 := fun x hx hx' =>
     grad_eq_zero_of_le_norm hc₀ hg hr hf hf0 hw hx hx'
@@ -680,7 +686,7 @@ theorem grad_eq_zero_of_vecLensCapCoercivity (hr₀ : 0 ≤ r₀) (hc₀ : 0 < c
     exact (hwc.mono hsub0).measurable_piecewise continuousOn_const measurableSet_lensCap
   have hF0 : ∀ z ∉ lensCap p d r_c η, F z = 0 := fun z hz => indicator_of_notMem hz w
   -- the data of `F`
-  have hI : VecConeDataVanish g Dg DΦ₂ (r_c - η) R p d r_c η
+  have hI : VecConeDataVanish g Dg DΦ₂ (r_c - 2 * η) R p d r_c η
       (convexConst c₀ C M ((1 + d) * R)) F := by
     intro γ γ' γ'' T s hγ hγa hγb hs _ hcone
     have hT := hγ.hτ
@@ -727,36 +733,38 @@ theorem grad_eq_zero_of_vecLensCapCoercivity (hr₀ : 0 ≤ r₀) (hc₀ : 0 < c
   exact this
 
 /-- **`CollarGradInjectivity` from estimates on caps** (headline of the glue). If at every point
-`p` of every level `S_{r_c}`, `r_c ∈ (r₀, R]`, some cap of depth `η ≤ r_c - r₀` satisfies the
-weighted vector estimate `VecLensCapCoercivity` (with `DΦ₂` and `P_v` in its data), and the weight
+`p` of every level `S_{r_c}`, `r_c ∈ (r₀, R]`, some cap of depth `η` with `2η ≤ r_c - r₀`
+satisfies the weighted vector estimate `VecLensCapCoercivity` on the shell `‖x‖ ≥ r_c - 2η` (with
+`DΦ₂` and `P_v` in its data; the inner radius sits strictly below the cap), and the weight
 `DΦ₂` is bounded along the chords, then #1579's named hypothesis `CollarGradInjectivity` holds. The
 cover of each level by caps is #1590's compactness argument; no depth uniform in `p` is needed. -/
 theorem collarGradInjectivity_of_vecLensCapCoercivity (hr₀ : 0 < r₀) (hc₀ : 0 < c₀) (hC : 0 < C)
     (hM : 0 ≤ M) (hg : CollarMetricBounds g Dg r₀ R c₀ C M)
     (hK : ∀ T₀, ∃ K, 0 ≤ K ∧ WeightBoundedOnChords g Dg DΦ₂ r₀ R T₀ K)
-    (hcap : ∀ r_c ∈ Ioc r₀ R, ∀ p : E3, ‖p‖ = r_c → ∃ d η : ℝ, 0 ≤ d ∧ 0 < η ∧ η ≤ r_c - r₀ ∧
+    (hcap : ∀ r_c ∈ Ioc r₀ R, ∀ p : E3, ‖p‖ = r_c → ∃ d η : ℝ, 0 ≤ d ∧ 0 < η ∧ 2 * η ≤ r_c - r₀ ∧
       3 / (2 * c₀) * M * ((1 + d) * R) < 1 ∧
-      VecLensCapCoercivity g Dg DΦ₂ (r_c - η) R p d r_c η) :
+      VecLensCapCoercivity g Dg DΦ₂ (r_c - 2 * η) R p d r_c η) :
     CollarGradInjectivity g Dg DΦ₂ r₀ R := by
   intro r_c hr
   have hr0 : 0 < r_c := hr₀.trans hr.1
-  have hcap' : ∀ p ∈ sphere (0 : E3) r_c, ∃ d η : ℝ, 0 ≤ d ∧ 0 < η ∧ η ≤ r_c - r₀ ∧
+  have hcap' : ∀ p ∈ sphere (0 : E3) r_c, ∃ d η : ℝ, 0 ≤ d ∧ 0 < η ∧ 2 * η ≤ r_c - r₀ ∧
       3 / (2 * c₀) * M * ((1 + d) * R) < 1 ∧
-      VecLensCapCoercivity g Dg DΦ₂ (r_c - η) R p d r_c η := fun p hp =>
+      VecLensCapCoercivity g Dg DΦ₂ (r_c - 2 * η) R p d r_c η := fun p hp =>
     hcap r_c hr p (by simpa using hp)
   choose! d η hd hη0 hη hconv hco using hcap'
   obtain ⟨t, htS, δ', hδ', -, hcov⟩ := LensCoverCollarInjectivity3D.exists_shell_subset_of_cover hr0
     (fun p => {z | 0 < capDepth p (d p) r_c (η p) z}) fun p hp =>
       ⟨isOpen_lt continuous_const contDiff_capDepth.continuous,
         capDepth_self_pos (hd p hp) (by simpa using hp) (hη0 p hp) (by linarith [hη p hp])⟩
-  have hsum : 0 ≤ ∑ p ∈ t, η p :=
-    Finset.sum_nonneg fun p hp => (hη0 p (htS p hp)).le
-  refine ⟨δ' + ∑ p ∈ t, η p, by linarith, δ', ⟨hδ', by linarith⟩,
+  have hsum : 0 ≤ ∑ p ∈ t, 2 * η p :=
+    Finset.sum_nonneg fun p hp => by linarith [hη0 p (htS p hp)]
+  refine ⟨δ' + ∑ p ∈ t, 2 * η p, by linarith, δ', ⟨hδ', by linarith⟩,
     fun f w hf hf0 hw hdata x hx hx1 hx2 => ?_⟩
   obtain ⟨p, hpt, hxp⟩ := hcov x (by linarith) hx2
   have hpS := htS p hpt
-  have hle : η p ≤ δ' + ∑ q ∈ t, η q := by
-    have := Finset.single_le_sum (fun q hq => (hη0 q (htS q hq)).le) hpt
+  have hle : 2 * η p ≤ δ' + ∑ q ∈ t, 2 * η q := by
+    have := Finset.single_le_sum (f := fun q => 2 * η q)
+      (fun q hq => by linarith [hη0 q (htS q hq)]) hpt
     linarith
   obtain ⟨K, hK0, hKp⟩ := hK ((1 + d p) * R / √(convexConst c₀ C M ((1 + d p) * R)))
   refine grad_eq_zero_of_vecLensCapCoercivity hr₀.le hc₀ hC hM hg hKp hK0 hr.2 (hd p hpS)
@@ -769,9 +777,9 @@ discharged from the continuity of the flow package's `DΦ₂`. -/
 theorem collarGradInjectivity_of_vecLensCapCoercivity_flow {g₂ : Form3D}
     {Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ} (Fl : ConformalChordFlow g g₂ Dg Dg₂ r₀ R) (hr₀ : 0 < r₀)
     (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M) (hg : CollarMetricBounds g Dg r₀ R c₀ C M)
-    (hcap : ∀ r_c ∈ Ioc r₀ R, ∀ p : E3, ‖p‖ = r_c → ∃ d η : ℝ, 0 ≤ d ∧ 0 < η ∧ η ≤ r_c - r₀ ∧
+    (hcap : ∀ r_c ∈ Ioc r₀ R, ∀ p : E3, ‖p‖ = r_c → ∃ d η : ℝ, 0 ≤ d ∧ 0 < η ∧ 2 * η ≤ r_c - r₀ ∧
       3 / (2 * c₀) * M * ((1 + d) * R) < 1 ∧
-      VecLensCapCoercivity g Dg Fl.DΦ₂ (r_c - η) R p d r_c η) :
+      VecLensCapCoercivity g Dg Fl.DΦ₂ (r_c - 2 * η) R p d r_c η) :
     CollarGradInjectivity g Dg Fl.DΦ₂ r₀ R :=
   collarGradInjectivity_of_vecLensCapCoercivity hr₀ hc₀ hC hM hg
     (weightBoundedOnChords_of_flow Fl hc₀ hg) hcap
