@@ -9,6 +9,7 @@ public import MathlibExt.Analysis.Scattering.FourierPlancherelL1L2
 public import Mathlib.Analysis.Fourier.Inversion
 public import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 public import Mathlib.MeasureTheory.Integral.MeanInequalities
+public import Mathlib.Analysis.Calculus.ParametricIntegral
 
 /-!
 # Variable symbols with Sobolev regularity in `Z` are `L²`-bounded (E_frame, route (ii-a))
@@ -432,5 +433,136 @@ theorem knOp_lintegral_le {b : E3 → E3 → ℂ} {R M B : ℝ} (h : KNSymbol b 
         hB.trans (mul_le_mul_right (lintegral_mono hE) _)
     _ = ENNReal.ofReal knWConst * ENNReal.ofReal (B ^ 2) * ∫⁻ x, ‖u x‖ₑ ^ 2 := by
       rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_fourier_sq hu hu2, mul_assoc]
+
+/-! ## The `H¹` part: derivatives of `Op(b) u` -/
+
+/-- The coordinate direction `e_k`. -/
+def eDir (k : Fin 3) : E3 := EuclideanSpace.single k 1
+
+/-- The symbol `2πi ν_k b(Z, ν)` (the derivative falling on `e^{2πi⟨ν, Z⟩}`). -/
+def knMulSym (b : E3 → E3 → ℂ) (k : Fin 3) (Z ν : E3) : ℂ :=
+  (2 * π * ν k : ℝ) * Complex.I * b Z ν
+
+theorem inner_add_smul_eDir (ν Z : E3) (k : Fin 3) (t : ℝ) :
+    ⟪ν, Z + t • eDir k⟫ = ⟪ν, Z⟫ + t * ν k := by
+  rw [inner_add_right, inner_smul_right, eDir, EuclideanSpace.inner_single_right]
+  simp
+
+/-- The character along a coordinate line. -/
+theorem hasDerivAt_char (ν Z : E3) (k : Fin 3) (t : ℝ) :
+    HasDerivAt (fun s : ℝ => ((𝐞 ⟪ν, Z + s • eDir k⟫ : Circle) : ℂ))
+      ((2 * π * ν k : ℝ) * Complex.I * (𝐞 ⟪ν, Z + t • eDir k⟫ : ℂ)) t := by
+  simp_rw [inner_add_smul_eDir, Real.fourierChar_apply]
+  have hlin : HasDerivAt (fun s : ℝ => ((2 * π * (⟪ν, Z⟫ + s * ν k) : ℝ) : ℂ) * Complex.I)
+      (((2 * π * ν k : ℝ) : ℂ) * Complex.I) t := by
+    have h1 : HasDerivAt (fun s : ℝ => (2 * π * (⟪ν, Z⟫ + s * ν k) : ℝ)) (2 * π * ν k) t := by
+      have := ((hasDerivAt_id t).mul_const (ν k)).const_add ⟪ν, Z⟫ |>.const_mul (2 * π)
+      simpa using this
+    exact (h1.ofReal_comp).mul_const Complex.I
+  have := hlin.cexp
+  convert this using 1
+  ring
+
+namespace KNSymbol
+
+variable {b : E3 → E3 → ℂ} {R M B : ℝ} {u : E3 → ℂ}
+
+/-- **The derivative of `Op(b) u` along `e_k`**: `∂_k Op(b) u = Op(∂_k b) u + Op(2πi ν_k b) u`.
+Hypotheses: `db` is the `e_k`-derivative of `b` in `Z` (continuous, bounded by `M₁`), and
+`|2π ν_k b| ≤ M₂`. -/
+theorem hasDerivAt_knOp (h : KNSymbol b R M B) {db : E3 → E3 → ℂ} {k : Fin 3} {M₁ M₂ : ℝ}
+    (hdb : ∀ Z ν t, HasDerivAt (fun s : ℝ => b (Z + s • eDir k) ν) (db (Z + t • eDir k) ν) t)
+    (hdbc : Continuous (Function.uncurry db)) (hdbM : ∀ Z ν, ‖db Z ν‖ ≤ M₁)
+    (hb2 : ∀ Z ν, ‖knMulSym b k Z ν‖ ≤ M₂)
+    (hu : Integrable u) (hu3 : Integrable (𝓕 u)) (Z : E3) :
+    HasDerivAt (fun t : ℝ => knOp b u (Z + t • eDir k))
+      (knOp db u Z + knOp (knMulSym b k) u Z) 0 := by
+  have hF := continuous_fourier_of_integrable hu
+  set F : ℝ → E3 → ℂ := fun t ν =>
+    (𝐞 ⟪ν, Z + t • eDir k⟫ : ℂ) * (b (Z + t • eDir k) ν * 𝓕 u ν) with hFdef
+  set F' : ℝ → E3 → ℂ := fun t ν =>
+    (𝐞 ⟪ν, Z + t • eDir k⟫ : ℂ) *
+      ((db (Z + t • eDir k) ν + knMulSym b k (Z + t • eDir k) ν) * 𝓕 u ν) with hF'def
+  have hline : Continuous (fun t : ℝ => Z + t • eDir k) := by fun_prop
+  have hcharc : Continuous (fun p : ℝ × E3 => ((𝐞 ⟪p.2, Z + p.1 • eDir k⟫ : Circle) : ℂ)) :=
+    continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+      (continuous_snd.inner (hline.comp continuous_fst)))
+  have hbc : Continuous (fun p : ℝ × E3 => b (Z + p.1 • eDir k) p.2) :=
+    h.cont.comp ((hline.comp continuous_fst).prodMk continuous_snd)
+  have hdbc' : Continuous (fun p : ℝ × E3 => db (Z + p.1 • eDir k) p.2) :=
+    hdbc.comp ((hline.comp continuous_fst).prodMk continuous_snd)
+  have hmulc : Continuous (fun p : ℝ × E3 => knMulSym b k (Z + p.1 • eDir k) p.2) := by
+    unfold knMulSym
+    refine (Continuous.mul ?_ continuous_const).mul hbc
+    exact Complex.continuous_ofReal.comp (by fun_prop)
+  have hmz : Continuous (fun ν => knMulSym b k Z ν) := by
+    unfold knMulSym
+    exact ((Complex.continuous_ofReal.comp (by fun_prop)).mul continuous_const).mul
+      (h.cont.comp (continuous_const.prodMk continuous_id))
+  have hFc : Continuous (Function.uncurry F) :=
+    hcharc.mul (hbc.mul (hF.comp continuous_snd))
+  have hF'c : Continuous (Function.uncurry F') :=
+    hcharc.mul ((hdbc'.add hmulc).mul (hF.comp continuous_snd))
+  have hslice : ∀ {G : ℝ → E3 → ℂ}, Continuous (Function.uncurry G) → ∀ t,
+      Continuous (G t) := fun hG t => hG.comp (continuous_const.prodMk continuous_id)
+  have key := hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := volume) (x₀ := (0 : ℝ))
+    (F := F) (F' := F') (bound := fun ν => (M₁ + M₂) * ‖𝓕 u ν‖) (s := Set.univ)
+    Filter.univ_mem (Filter.Eventually.of_forall fun t => (hslice hFc t).aestronglyMeasurable)
+    (Integrable.mono' (hu3.norm.const_mul M) (hslice hFc 0).aestronglyMeasurable
+      (ae_of_all _ fun ν => by
+        simp only [hFdef, norm_mul, Circle.norm_coe, one_mul]
+        exact mul_le_mul_of_nonneg_right (h.bound _ _) (norm_nonneg _)))
+    (hslice hF'c 0).aestronglyMeasurable
+    (ae_of_all _ fun ν t _ => by
+      simp only [hF'def, norm_mul, Circle.norm_coe, one_mul]
+      refine mul_le_mul_of_nonneg_right ((norm_add_le _ _).trans ?_) (norm_nonneg _)
+      exact add_le_add (hdbM _ _) (hb2 _ _))
+    (hu3.norm.const_mul _)
+    (ae_of_all _ fun ν t _ => by
+      have h1 := hasDerivAt_char ν Z k t
+      have h2 := (hdb Z ν t).mul_const (𝓕 u ν)
+      have h3 := h1.mul h2
+      simp only [hFdef, hF'def, knMulSym]
+      convert h3 using 1
+      ring)
+  have e0 : ∀ t, knOp b u (Z + t • eDir k) = ∫ ν, F t ν := fun t => by
+    simp only [knOp, fourierInv_eq, hFdef, Circle.smul_def, smul_eq_mul]
+  simp_rw [e0]
+  convert key.2 using 1
+  simp only [knOp, fourierInv_eq, hF'def, Circle.smul_def, smul_eq_mul, zero_smul, add_zero]
+  rw [← integral_add]
+  · refine integral_congr_ae (ae_of_all _ fun ν => ?_)
+    ring
+  · exact Integrable.mono' (hu3.norm.const_mul M₁)
+      ((continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+        (continuous_id.inner continuous_const))).mul ((hdbc.comp
+          (continuous_const.prodMk continuous_id)).mul hF)).aestronglyMeasurable
+      (ae_of_all _ fun ν => by
+        simp only [norm_mul, Circle.norm_coe, one_mul]
+        exact mul_le_mul_of_nonneg_right (hdbM _ _) (norm_nonneg _))
+  · exact Integrable.mono' (hu3.norm.const_mul M₂)
+      ((continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+        (continuous_id.inner continuous_const))).mul (hmz.mul hF)).aestronglyMeasurable
+      (ae_of_all _ fun ν => by
+        simp only [norm_mul, Circle.norm_coe, one_mul]
+        exact mul_le_mul_of_nonneg_right (hb2 Z ν) (norm_nonneg _))
+
+end KNSymbol
+
+/-- **The `H¹` bound** (route (ii-a)): `Op(b) u` has, along every coordinate `e_k`, a derivative
+`D_k = Op(∂_k b) u + Op(2πi ν_k b) u`, and each of the two pieces obeys the `L²` bound of
+`knOp_lintegral_le` with its own Sobolev constant. -/
+theorem knOp_h1 {b db : E3 → E3 → ℂ} {k : Fin 3} {R M B M₁ B₁ M₂ B₂ : ℝ}
+    (h : KNSymbol b R M B) (h₁ : KNSymbol db R M₁ B₁) (h₂ : KNSymbol (knMulSym b k) R M₂ B₂)
+    (hdb : ∀ Z ν t, HasDerivAt (fun s : ℝ => b (Z + s • eDir k) ν) (db (Z + t • eDir k) ν) t)
+    {u : E3 → ℂ} (hu : Integrable u) (hu2 : MemLp u 2) (hu3 : Integrable (𝓕 u)) :
+    (∀ Z, HasDerivAt (fun t : ℝ => knOp b u (Z + t • eDir k))
+      (knOp db u Z + knOp (knMulSym b k) u Z) 0) ∧
+    ∫⁻ Z, ‖knOp db u Z‖ₑ ^ 2 ≤
+      ENNReal.ofReal knWConst * ENNReal.ofReal (B₁ ^ 2) * ∫⁻ x, ‖u x‖ₑ ^ 2 ∧
+    ∫⁻ Z, ‖knOp (knMulSym b k) u Z‖ₑ ^ 2 ≤
+      ENNReal.ofReal knWConst * ENNReal.ofReal (B₂ ^ 2) * ∫⁻ x, ‖u x‖ₑ ^ 2 :=
+  ⟨fun Z => h.hasDerivAt_knOp hdb h₁.cont h₁.bound h₂.bound hu hu3 Z,
+    knOp_lintegral_le h₁ hu hu2 hu3, knOp_lintegral_le h₂ hu hu2 hu3⟩
 
 end MathlibExt.Analysis.Scattering.FrameVariationKN3D
