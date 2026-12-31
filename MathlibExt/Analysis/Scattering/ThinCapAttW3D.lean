@@ -186,4 +186,115 @@ theorem radMom_deriv_pos (hκ : 0 < κ) {p : E3 × E3} (hv : p.2 ≠ 0) :
 
 end Field
 
+/-! ## The crossing time -/
+
+section Cross
+
+variable {G : Form3D} {κ R V : ℝ} {K K' : ℝ≥0}
+  (hX : LipschitzWith K (geoField (wAccel κ R V G)))
+  (hY : LipschitzWith K' fun p => -geoField (wAccel κ R V G) p)
+
+/-- The derivative of the radial momentum along the flow. -/
+def radMomDot (κ R V : ℝ) (G : Form3D) (q : E3 × E3) : ℝ :=
+  ‖q.2‖ ^ 2 + wChi κ R V G q * ⟪q.1, gamma G q.1 q.2⟫_ℝ
+
+theorem hasDerivAt_radMom (p : E3 × E3) (s : ℝ) :
+    HasDerivAt (fun s => radMom (twoFlow hX hY p s))
+      (radMomDot κ R V G (twoFlow hX hY p s)) s := by
+  have h := hasDerivAt_twoFlow hX hY p s
+  have h1 := (hasFDerivAt_fst (𝕜 := ℝ) (p := twoFlow hX hY p s)).comp_hasDerivAt s h
+  have h2 := (hasFDerivAt_snd (𝕜 := ℝ) (p := twoFlow hX hY p s)).comp_hasDerivAt s h
+  have h3 := h1.inner ℝ h2
+  convert h3 using 1
+  · rfl
+  · simp only [radMomDot, geoField, wAccel, ContinuousLinearMap.coe_fst',
+      ContinuousLinearMap.coe_snd', Function.comp_apply, inner_smul_right,
+      real_inner_self_eq_norm_sq]
+    ring
+
+include hX hY in
+/-- The flow never brings a moving state to rest. -/
+theorem twoFlow_snd_ne {p : E3 × E3} (hv : p.2 ≠ 0) (s : ℝ) : (twoFlow hX hY p s).2 ≠ 0 := by
+  intro h0
+  have hr : geoField (wAccel κ R V G) (twoFlow hX hY p s) = 0 := by
+    have e : twoFlow hX hY p s = ((twoFlow hX hY p s).1, 0) := Prod.ext rfl h0
+    rw [e]; exact geoField_wAccel_rest _
+  have e := twoFlow_eq_of_rest hX hY p hr
+  exact hv (e ▸ h0)
+
+theorem strictMono_radMom (hκ : 0 < κ) {p : E3 × E3} (hv : p.2 ≠ 0) :
+    StrictMono (fun s => radMom (twoFlow hX hY p s)) :=
+  strictMono_of_deriv_pos fun s => by
+    rw [(hasDerivAt_radMom hX hY p s).deriv]
+    exact radMom_deriv_pos hκ (twoFlow_snd_ne hX hY hv s)
+
+open Classical in
+/-- The time to the surface `⟪x, v⟫ = 0`, when the flow reaches it (unique for `v ≠ 0`). -/
+def crossT (p : E3 × E3) : ℝ :=
+  if h : ∃ s, radMom (twoFlow hX hY p s) = 0 then h.choose else 0
+
+theorem crossT_eq (hκ : 0 < κ) {p : E3 × E3} (hv : p.2 ≠ 0) {s : ℝ}
+    (hs : radMom (twoFlow hX hY p s) = 0) : crossT hX hY p = s := by
+  have h : ∃ s, radMom (twoFlow hX hY p s) = 0 := ⟨s, hs⟩
+  simp only [crossT, h, ↓reduceDIte]
+  exact (strictMono_radMom hX hY hκ hv).injective (h.choose_spec.trans hs.symm)
+
+/-- The states that cross. -/
+def crossDom : Set (E3 × E3) := {p | p.2 ≠ 0 ∧ ∃ s, radMom (twoFlow hX hY p s) = 0}
+
+/-- **The crossing time is `C²`**, near every crossing state (implicit function theorem). -/
+theorem crossT_local (hκ : 0 < κ) (hG : ContDiff ℝ 3 G) (hco : PointwiseCoercive G)
+    {p₀ : E3 × E3} (hp₀ : p₀ ∈ crossDom hX hY) :
+    ∃ W : Set (E3 × E3), IsOpen W ∧ p₀ ∈ W ∧ W ⊆ crossDom hX hY ∧
+      ∀ p ∈ W, ContDiffAt ℝ 2 (crossT hX hY) p := by
+  obtain ⟨hv₀, s₀, hs₀⟩ := hp₀
+  have hX2 := contDiff_geoField_wAccel (κ := κ) (R := R) (V := V) hG hco
+  set φ := fun z : (E3 × E3) × ℝ => twoFlow hX hY z.1 z.2
+  have hφ : ContDiff ℝ 2 φ := contDiff_twoFlow hX hY hX2
+  set H := fun z : (E3 × E3) × ℝ => radMom (φ z)
+  have hH : ContDiff ℝ 2 H := (contDiff_fst.inner ℝ contDiff_snd).comp hφ
+  set u : (E3 × E3) × ℝ := (p₀, s₀)
+  have hHu : H u = 0 := hs₀
+  have hDu : 0 < radMomDot κ R V G (φ u) :=
+    radMom_deriv_pos hκ (twoFlow_snd_ne hX hY hv₀ s₀)
+  have hinv : (fderiv ℝ H u ∘L ContinuousLinearMap.inr ℝ (E3 × E3) ℝ).IsInvertible := by
+    refine isInvertible_of_apply_one_ne ?_
+    have h1 := ((hH.differentiable (by norm_num) u).hasFDerivAt).comp_hasDerivAt s₀
+      ((hasDerivAt_const s₀ p₀).prodMk (hasDerivAt_id s₀))
+    have h2 := (hasDerivAt_radMom hX hY p₀ s₀).unique h1
+    have : (fderiv ℝ H u ∘L ContinuousLinearMap.inr ℝ (E3 × E3) ℝ) 1 =
+        radMomDot κ R V G (φ u) := by
+      rw [h2]; rfl
+    rw [this]; exact hDu.ne'
+  have cdf : ContDiffAt ℝ 2 H u := hH.contDiffAt
+  have pn : (2 : WithTop ℕ∞) ≠ 0 := by norm_num
+  set ψ := cdf.implicitFunction pn hinv
+  have hψc : ContDiffAt ℝ 2 ψ p₀ := cdf.contDiffAt_implicitFunction pn hinv
+  have hψev : ∀ᶠ p in 𝓝 p₀, ContDiffAt ℝ 2 ψ p := hψc.eventually (by norm_num)
+  have hψeq : ∀ᶠ p in 𝓝 p₀, H (p, ψ p) = 0 := by
+    have := cdf.eventually_apply_implicitFunction pn hinv
+    rw [hHu] at this; exact this
+  have hvne : ∀ᶠ p in 𝓝 p₀, p.2 ≠ 0 := continuous_snd.continuousAt.eventually_ne hv₀
+  have hfirst : ∀ᶠ p in 𝓝 p₀, p ∈ crossDom hX hY ∧ crossT hX hY p = ψ p := by
+    filter_upwards [hψeq, hvne] with p hp hpv
+    exact ⟨⟨hpv, ψ p, hp⟩, crossT_eq hX hY hκ hpv hp⟩
+  obtain ⟨W, hW, hWo, hpW⟩ := _root_.eventually_nhds_iff.1 (hfirst.and hψev)
+  refine ⟨W, hWo, hpW, fun p hp => (hW p hp).1.1, fun p hp => ?_⟩
+  have heq : crossT hX hY =ᶠ[𝓝 p] ψ :=
+    Filter.eventually_of_mem (hWo.mem_nhds hp) fun q hq => (hW q hq).1.2
+  exact (hW p hp).2.congr_of_eventuallyEq heq
+
+theorem isOpen_crossDom (hκ : 0 < κ) (hG : ContDiff ℝ 3 G) (hco : PointwiseCoercive G) :
+    IsOpen (crossDom hX hY) :=
+  isOpen_iff_forall_mem_open.2 fun p hp => by
+    obtain ⟨W, hWo, hpW, hWD, -⟩ := crossT_local hX hY hκ hG hco hp
+    exact ⟨W, hWD, hWo, hpW⟩
+
+theorem contDiffOn_crossT (hκ : 0 < κ) (hG : ContDiff ℝ 3 G) (hco : PointwiseCoercive G) :
+    ContDiffOn ℝ 2 (crossT hX hY) (crossDom hX hY) := fun p hp => by
+  obtain ⟨W, -, hpW, -, hWc⟩ := crossT_local hX hY hκ hG hco hp
+  exact (hWc p hpW).contDiffWithinAt
+
+end Cross
+
 end MathlibExt.Analysis.Scattering.ThinCapAttW3D
