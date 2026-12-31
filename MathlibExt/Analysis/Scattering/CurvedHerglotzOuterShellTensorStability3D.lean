@@ -2641,7 +2641,9 @@ whose constants satisfy `C³` interpolation and the explicit `10/9` smallness co
    `pullbackMetric ψ Dψ g₁ = conformalMetric n` on `outerShell3D r₀ R`.
 No assumption is made on the core `‖z‖ < r₀`. The linear stability `hlin_stab_shell` of `NC-1` is
 not among the hypotheses. The band limit, the `C³` interpolation, the curve stability and the
-smallness condition are.
+smallness condition are. Here "`C³` interpolation" is only the inequality
+`M_Dh ≤ C_LK M_h^{2/3} M_3^{1/3}` for some chosen number `M_3`; `M_3` is not tied to any `C³`
+bound of `h`.
 
 (Before 2026-12-31 the regularity package was assumed for every pair `(ψ, Dψ)` with an
 unconstrained `Dψ`, with one shared `M_h`; a junk pair with pullback `conformalMetric n` then

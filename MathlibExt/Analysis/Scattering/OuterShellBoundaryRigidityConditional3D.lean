@@ -10,7 +10,7 @@ public import MathlibExt.Analysis.Scattering.CurvedGrazingGeodesicExistencePicar
 public import MathlibExt.Analysis.Scattering.OuterShellLocalToGlobalLayerPeeling3D
 
 /-!
-# Conditional boundary rigidity of the outer shell in 3D (NC-17a)
+# Conditional lens rigidity of the outer shell in 3D (NC-17a)
 
 Two metrics on the shell `r₀ ≤ ‖z‖ ≤ R` that satisfy a convexity condition, share the radial gauge
 `(g₂ - g₁)(z, ·) = 0` and have the same lens data for chords of the shell are equal there,
@@ -720,8 +720,11 @@ radius `r_c ∈ (r₀, R]` and for every `Λ` there are `K₀` and `δ₁ > 0` s
 `δ ≤ δ₁`, every radial-gauge `h ∈ 𝓗` with `C^k` bound `Λ` whose `g₁`-ray integrals are at most `B τ`
 satisfies `‖h‖_{L^∞(collar)} ≤ K₀ B ^ α`. The constant does not depend on `δ`.
 
-This is a statement about the KNOWN metric `g₁` only; the second metric does not occur. For
-`𝓗 = Set.univ` it is NOT proved in this library for any metric. -/
+As written it mentions only the known metric `g₁`. But the class `𝓗` is the caller's choice, and
+the theorems below only ask that `𝓗` contain the difference `g₂ - g₁`. With `𝓗 = {g₂ - g₁}` it is
+an assumption about the given difference, as in `LinearCollarStability` of
+`NonlinearPseudolinearizationCollar3D`. For `𝓗 = Set.univ` it is NOT proved in this library for
+any metric. -/
 def LinearCollarHolderStability (g₁ : Form3D) (Dg₁ : E3 → E3 → E3 → E3 →L[ℝ] ℝ)
     (r₀ R : ℝ) (k : ℕ) (α : ℝ) (𝓗 : Set Form3D) : Prop :=
   ∀ r_c ∈ Ioc r₀ R, ∀ Λ : ℝ, ∃ K₀ : ℝ, 0 ≤ K₀ ∧ ∃ δ₁ : ℝ, 0 < δ₁ ∧ ∀ δ, 0 < δ → δ ≤ δ₁ →
@@ -1311,9 +1314,11 @@ theorem exists_nonzero_nonneg_gauge_tensor {r₀ R r_c : ℝ} (hr₀ : 0 < r₀)
 
 /-! ## Supplying the gauge: a radial conformal reference metric -/
 
-/-- **With the gauge constructed.** For a radial conformal reference `n(‖z‖)² I`, the
-boundary-normal map of `exists_exact_outer_shell_semigeodesic_diffeo_3D` supplies `ψ` fixing `S_R`
-pointwise, and the gauge hypothesis is discharged. The remaining hypotheses are on `ψ^* g`.
+/-- **Supplying the gauge.** For a radial conformal reference `n(‖z‖)² I`, the gauge map of
+`exists_exact_outer_shell_semigeodesic_diffeo_3D` supplies `ψ` fixing `S_R` pointwise, and the
+gauge hypothesis is discharged. That map is built from an assumed boundary-normal exponential map:
+`hExp` and the near-identity bound `hDF` are hypotheses on `g`, besides those on `ψ^* g`. Despite
+the name, `ψ` is not shown to be a diffeomorphism (see that theorem's docstring).
 
 This version is NOT free of core hypotheses: that construction asks `g` to be positive definite on
 the whole ball and uses the boundary-normal map down to radius `r₀ / 2`. -/

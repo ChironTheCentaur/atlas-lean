@@ -65,6 +65,15 @@ this is boundary rigidity.
      the sphere.
 
 5. **Section 5 — Concrete Strongly Curved 3D Witness (`quadIndex 1 10` on `B_1 ⊂ ℝ³`).**
+
+## References
+
+The Santaló / equal-volume route is that of Mukhometov and of Croke.
+
+* R. G. Mukhometov, *On a problem of reconstructing Riemannian metrics*, Siberian Math. J. 22
+  (1981), 420–433.
+* C. B. Croke, *Rigidity and the distance between boundary points*, J. Differential Geom. 33
+  (1991), 445–464.
 -/
 
 open MeasureTheory Set Real Filter Topology InnerProductGeometry Matrix

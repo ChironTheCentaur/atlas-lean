@@ -20,6 +20,13 @@ X-ray integral `I₂ h(c) = ∫₀¹ h(c.γ t)(c.γ' t, c.γ' t) / (n(‖c.γ t�
 length-minimizing `C¹` boundary-to-boundary curve `c` in `(B_R, g₀)`, then there exists a `C¹`
 potential vector field `v` on `Metric.closedBall 0 R \ {0}` vanishing on `Metric.sphere 0 R` such
 that `h = L_v g₀` on `Metric.ball 0 R \ {0}` and `v` extends continuously across the origin `0`.
+
+## References
+
+* V. A. Sharafutdinov, *Integral Geometry of Tensor Fields*, Inverse and Ill-Posed Problems
+  Series, VSP, Utrecht, 1994.
+* G. P. Paternain, M. Salo, G. Uhlmann, *Tensor tomography on surfaces*, Invent. Math. 193
+  (2013), 229–247.
 -/
 
 @[expose] public noncomputable section
