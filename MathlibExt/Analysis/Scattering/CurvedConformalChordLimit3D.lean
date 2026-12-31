@@ -17,10 +17,10 @@ Let `f_n → F` in `C¹` (uniformly, with the derivatives), and suppose the lens
 ## Route
 
 * `norm_sub_gamma_le`: two solutions of the Christoffel equations of two forms, one of them
-  coercive, differ by at most `(α ‖b‖ + β) / c`, where `α` bounds the difference of the forms and `β`
-  the difference of the Koszul functionals.
+  coercive, differ by at most `(α ‖b‖ + β) / c`, where `α` bounds the difference of the forms
+  and `β` the difference of the Koszul functionals.
 * `kz_conformalChange`: the Koszul functional of `e^{2f} g₁` in terms of that of `g₁`, `f` and `Df`.
-* `exists_christoffel_close`: on the shell, below a speed bound, the Christoffel acceleration of
+* `christoffel_close`: on the shell, below a speed bound, the Christoffel acceleration of
   `e^{2 f_n} g₁` is uniformly close to the one of `e^{2F} g₁` once `f_n` is `C¹`-close to `F`.
 * Grönwall (`dist_le_of_approx_trajectories_ODE`) against the globally Lipschitz cut-off spray of
   `e^{2F} g₁` (`ConformalChordFlowOfMetric3D`): the `g_n`-chords converge to the flow of the
@@ -437,7 +437,8 @@ theorem sameShellLensData_of_tendsto (hc₀ : 0 < c₀) (hM : 0 ≤ M)
     have hA : 0 ≤ A := by positivity
     set e := min (1 / 2) (ε / (2 * (A + 1)))
     have he0 : 0 < e := lt_min (by norm_num) (by positivity)
-    filter_upwards [Metric.tendstoUniformly_iff.1 hu0 e he0, Metric.tendstoUniformly_iff.1 hu1 e he0,
+    filter_upwards [Metric.tendstoUniformly_iff.1 hu0 e he0,
+      Metric.tendstoUniformly_iff.1 hu1 e he0,
       hδ.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1))] with n hn0 hn1 hn2 t ht
     have hbn : b n ≤ T + 1 := by linarith [le_abs_self (b n - T), hbn_le n]
     have h := hgron n e he0.le (min_le_left _ _)
