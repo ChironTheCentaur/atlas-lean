@@ -11,6 +11,7 @@ public import MathlibExt.Analysis.Scattering.ScatPoincare3D
 public import MathlibExt.Analysis.Scattering.PotentialsKilled3D
 public import MathlibExt.Analysis.Scattering.ScatStarSolBoxNorms3D
 public import MathlibExt.Analysis.Scattering.TensorChartClass3D
+public import MathlibExt.Analysis.Scattering.GraphLimitLocalZero3D
 
 /-!
 # Local injectivity on one cap (tensor rigidity rung 5d): statement and coupling core
@@ -602,10 +603,31 @@ theorem steps34_zero {ι V W H : Type*} (B : BoxNorms ι V W) (nrm : V → ℝ) 
       _ = _ := by ring
   exact coupling_core hP0 (by positivity) hWd hlin h4 hWbig
 
+/-! ## Step 5's local lemma on the collar -/
+
+theorem ChartAt.isClosed_M {K : ChartClass} (c : ChartAt K) : IsClosed c.M :=
+  isClosed_le (PolarCapScatChart3D.contDiff_Ψ (n := 0)).continuous.norm continuous_const
+
+theorem ChartAt.isOpen_collar {K : ChartClass} (c : ChartAt K) : IsOpen c.collar :=
+  c.ch.isOpen_region.sdiff c.isClosed_M
+
+/-- **Step 5, local lemma.** For a graph-norm limit (`w n → v₂`, `dsF (w n) → p` in `L²(μ_r)`, `w n`
+test fields), `v₂ = 0` a.e. on the collar `Ω₂ \ M` gives `p = 0` a.e. on the collar. -/
+theorem ChartAt.p_zero_on_collar {K : ChartClass} (c : ChartAt K) (F : ℝ)
+    {w : ℕ → E3 → Vec3C} {v₂ : E3 → Vec3C} {p : E3 → Sym6} (hw : ∀ n, c.ch.IsTestField (w n))
+    (hv : Tendsto (fun n => eLpNorm (w n - v₂) 2 (c.ch.measureF K.r)) atTop (𝓝 0))
+    (hp : Tendsto (fun n => eLpNorm (c.ch.dsF F (w n) - p) 2 (c.ch.measureF K.r)) atTop (𝓝 0))
+    (hv0 : ∀ᵐ z ∂volume.restrict c.collar, v₂ z = 0) :
+    ∀ᵐ z ∂volume.restrict c.collar, p z = 0 :=
+  GraphLimitLocalZero3D.ae_eq_zero_of_graph_limit_vol c.ch F K.r c.isOpen_collar sdiff_subset hw
+    hv hp hv0
+
 /-! ## The headline -/
 
-/-- **Local injectivity on one cap (rung 5d).** There are `η₀ > 0` and `F₀` depending on the class
-only such that, on every chart of the class at height `η ≤ η₀` and for every `F ≥ F₀`: if the
+/-- **Local injectivity on one cap (rung 5d).** There is `F₀` depending on the class only, and for
+every `F ≥ F₀` an `η₀ > 0` depending on the class and `F` (F is fixed BEFORE η: the constants of
+`StarSolBound`, `NormalUpperBound` and `δ₀` depend on `F`), such that, on every chart of the class
+at height `η ≤ η₀`: if the
 original field `f` (supported in `M ∩ Ω₂`, with `u = e^{-F/x} f ∈ L²(μ_r)`) has `N u = 0` for the
 true family of the chart (geodesic, escaping compacts, launched with frame velocity
 `(λ, cos θ, sin θ)` and the class's cutoff: `TrueFam`), then `f = d^s(e^{F/x} v₂)` on the whole
@@ -616,7 +638,7 @@ region `Ω₂` (so `d^s(e^{F/x} v₂) = 0` off `M`), with `v₂` a graph-norm li
 of each `L²` limit), so the collar, `L²` and Korn statements of the end theorem are about one
 function. -/
 def LocalInjectivity (K : ChartClass) (Nt : NormalOps K) : Prop :=
-  ∃ η₀ F₀ : ℝ, 0 < η₀ ∧ ∀ c : ChartAt K, c.η ≤ η₀ → ∀ F, F₀ ≤ F →
+  ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ η₀ : ℝ, 0 < η₀ ∧ ∀ c : ChartAt K, c.η ≤ η₀ →
     ∀ fam : CurveFamily c.ch, TrueFam K fam →
     ∀ f : E3 → Sym6, AEStronglyMeasurable f volume →
       (∀ z, z ∉ c.M ∩ c.ch.region → f z = 0) →
