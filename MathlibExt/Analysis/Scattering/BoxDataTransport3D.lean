@@ -653,6 +653,7 @@ open MathlibExt.Analysis.Scattering.DivL2Extension3D (L12 toHm1 toHm1_ae fourier
 open MathlibExt.Analysis.Scattering.GaugePenaltyLocalization3D (errOp)
 open MathlibExt.Analysis.Scattering.ScatteringTensorFrozenOp3D (coordDeriv)
 open MathlibExt.Analysis.Scattering.FrozenHodgeGrad3D (S6 L2S)
+open MathlibExt.Analysis.Scattering.DivCutSplit3D (CutData)
 open MathlibExt.Analysis.Scattering.FourierPlancherelL1L2 (memLp_two_fourier
   integral_conj_mul_fourier_eq)
 
@@ -839,6 +840,75 @@ theorem integral_errOp_pair {c : Fin 3 → Fin 6 → Fin 3 → E3 → ℝ} {d : 
     rw [integral_add (iS l) (iB l i), integral_neg, integral_finsetSum _ fun k _ => iA' l i k]
   simp_rw [hL, hR]
   exact Finset.sum_comm
+
+/-- `⟪toL2 t, G⟫ = Σ_i ∫ conj(t_i) G_i`. -/
+lemma inner_toL2 (t : C1c) (G : L2S) :
+    ⟪toL2 t, G⟫_ℂ = ∑ i, ∫ x, starRingEnd ℂ ((t : Fin 6 → E3 → ℂ) i x) * (G : E3 → S6) x i := by
+  rw [L2.inner_def]
+  have e : ∀ᵐ x ∂(volume : Measure E3), ⟪(toL2 t : E3 → S6) x, (G : E3 → S6) x⟫_ℂ =
+      ∑ i, starRingEnd ℂ ((t : Fin 6 → E3 → ℂ) i x) * (G : E3 → S6) x i := by
+    filter_upwards [toL2_ae t] with x hx
+    rw [hx, PiLp.inner_apply]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [RCLike.inner_apply, mul_comm]
+    rfl
+  have hG : ∀ i, MemLp (fun x => (G : E3 → S6) x i) 2 :=
+    fun i => (EuclideanSpace.proj (𝕜 := ℂ) i).comp_memLp' (Lp.memLp G)
+  rw [integral_congr_ae e, integral_finsetSum _ fun i _ => integrable_conj_mul
+    ((t.2 i).1.continuous.memLp_of_hasCompactSupport (t.2 i).2) (hG i)]
+
+/-- **The tensor pairing on Lebesgue `L²` (P1, Lebesgue side).** If `G ∈ L²` is the formal adjoint
+`errAdj (cD, dD) ψ` of the box's cut error operator at `ψ = physTest θ`, then
+`⟪Dop w, tst θ⟫ = ⟪w, G⟫` for every `w ∈ L²`. -/
+theorem inner_Dop_tst (B : CutData) (hF : 0 < F) (a₁ a₂ b : ℝ) (θ : E3 → V3)
+    (hc : HasCompactSupport θ) (hd : ContDiff ℝ ∞ θ) (G : L2S)
+    (hG : ∀ᵐ x ∂(volume : Measure E3), ∀ i, (G : E3 → S6) x i =
+      errAdj B.cD (B.dD F a₁ a₂ b) (compV (physTest hF θ hc hd)) i x) (w : L2S) :
+    ⟪B.Dop hF a₁ a₂ b w, tst hF θ hc hd⟫_ℂ = ⟪w, G⟫_ℂ := by
+  refine denseRange_toL2.induction_on w (isClosed_eq ?_ ?_) fun t => ?_
+  · exact (B.Dop hF a₁ a₂ b).continuous.inner continuous_const
+  · exact continuous_id.inner continuous_const
+  rw [B.Dop_toL2, inner_toHm1_tst, integral_errOp_pair B.contDiff_cD (B.continuous_dD F a₁ a₂ b)
+    (fun l => contDiff_compV _ l) t, inner_toL2]
+  refine Finset.sum_congr rfl fun i _ => integral_congr_ae ?_
+  filter_upwards [hG] with x hx
+  rw [hx i]
+
+section ChartPair
+
+variable {ch : ScatChart} (r : ℝ) (X : ChartBox ch)
+
+lemma memLp_dsF_testOf (hx : ContDiffOn ℝ ∞ ch.x ch.region) (hF : 0 < F) (θ : E3 → V3)
+    (hc : HasCompactSupport θ) (hd : ContDiff ℝ ∞ θ) :
+    MemLp (ch.dsF F (testOf r X hF θ hc hd)) 2 (ch.measureF r) :=
+  have hv := isTestField_testOf r X hx hF θ hc hd
+  MathlibExt.Analysis.Scattering.PotentialsDensity3D.memLp_dsF ch F r (hv.1.of_le (by simp))
+    hv.2.1 hv.2.2
+
+/-- **The tensor pairing (P1).** For `D_j = Dop ∘ T_j`: if the box's cut error operator has formal
+adjoint `errAdj ψ = s · (dsF testOf θ) ∘ Φ` at `ψ = physTest θ` (the chain identity `hchain`,
+C1's `chain_dsF`), then `⟪Dop (T_j u), tst θ⟫ = ∫ ⟪u, dsF (testOf θ)⟫ dμ_r`. -/
+theorem inner_Dop_tr_tst (hx : ContDiffOn ℝ ∞ ch.x ch.region) (B : CutData) (hF : 0 < F)
+    (a₁ a₂ b : ℝ) (θ : E3 → V3) (hc : HasCompactSupport θ) (hd : ContDiff ℝ ∞ θ)
+    (hchain : ∀ Z i, errAdj B.cD (B.dD F a₁ a₂ b) (compV (physTest hF θ hc hd)) i Z =
+      (sT ch r X.B Z : ℂ) * ch.dsF F (testOf r X hF θ hc hd) (X.B.map Z) i)
+    (u : ch.L2F r) :
+    ⟪B.Dop hF a₁ a₂ b (tr ch r X.B u), tst hF θ hc hd⟫_ℂ =
+      ∫ z, ⟪(u : E3 → Sym6) z, ch.dsF F (testOf r X hF θ hc hd) z⟫_ℂ ∂ch.measureF r := by
+  have hV := memLp_dsF_testOf r X hx hF θ hc hd
+  set V : ch.L2F r := hV.toLp _
+  rw [inner_Dop_tst B hF a₁ a₂ b θ hc hd (tr ch r X.B V) ?_, LinearIsometry.inner_map_map,
+    L2.inner_def]
+  · refine integral_congr_ae ?_
+    filter_upwards [hV.coeFn_toLp] with z hz
+    rw [hz]
+  · filter_upwards [tr_ae ch r X.B V, ae_pull ch r X.B hV.coeFn_toLp] with Z h1 h2 i
+    rw [h1, hchain]
+    by_cases hs : sT ch r X.B Z = 0
+    · simp [hs]
+    · rw [PiLp.smul_apply, h2 hs, smul_eq_mul]
+
+end ChartPair
 
 end TensorPair
 
