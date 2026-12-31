@@ -176,4 +176,46 @@ info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.capPot_class'
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.capPot_class
 
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.symBil_apply'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.symBil_apply
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.symBil_symm'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.symBil_symm
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.symBil_e'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.symBil_e
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.toSym6_unsym'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.toSym6_unsym
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.ds_of_frameRead'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.ds_of_frameRead
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.ds_of_frameRead_ae'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.ds_of_frameRead_ae
+
 end MathlibExtTest.Analysis.Scattering.CapFieldBdry3D

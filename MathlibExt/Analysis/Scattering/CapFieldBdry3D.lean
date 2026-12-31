@@ -555,4 +555,152 @@ theorem shellBdry_cutE_extend {M V : Set E3} (hV : IsOpen V) {χ : E3 → ℝ} (
 
 end Extend
 
+section Read
+
+/-! ## Reading a Euclidean tensor in the cap's pushed frame (fromCap step 3c)
+
+`frameRead g p` is the symmetric tensor `g` at `Ψ p` read on the pushed frame `DΨ Vᵢ`. If the
+cap's weak `d^s` of `w` equals `e^{-F/x}` times this reading at `p`, then `g = d^s` of the
+Euclidean cap field at `Ψ p`, in the standard basis (`dsE`). This is the identity `fromCap` needs
+on its piece, once `toCap` is the frame reading cut to `M ∩ region`. -/
+
+set_option maxSynthPendingDepth 3
+
+open PolarCapScatChart3D (Ψ frame e)
+open UCOnTau3D (WField wds edsE)
+open ScatTensorDefs3D (toSym6 unsym)
+
+variable {O : E3 ≃ₗᵢ[ℝ] E3} {rr d η η₂ : ℝ} {Gm : Form3D} {hs : 0 < s₀ rr d η}
+  {hGm : ThinCapDefs3D.SmoothMetric Gm}
+
+/-- The real-bilinear, complex-valued form of a symmetric tensor `s`:
+`(a, b) ↦ Σₖₗ aₖ bₗ unsym s k l`. -/
+def symBil (s : Sym6) : E3 →L[ℝ] E3 →L[ℝ] ℂ :=
+  ∑ k, ∑ l, (EuclideanSpace.proj k : E3 →L[ℝ] ℝ).smulRight
+    ((EuclideanSpace.proj l : E3 →L[ℝ] ℝ).smulRight (unsym s k l))
+
+theorem symBil_apply (s : Sym6) (a b : E3) :
+    symBil s a b = ∑ k, ∑ l, (a k * b l) • unsym s k l := by
+  simp only [symBil]
+  simp only [FunLike.coe_sum, Finset.sum_apply]
+  simp only [ContinuousLinearMap.smulRight_apply, PiLp.proj_apply, smul_apply, Complex.real_smul,
+    Complex.ofReal_mul]
+  exact Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => by ring
+
+theorem symBil_symm (s : Sym6) (a b : E3) : symBil s a b = symBil s b a := by
+  rw [symBil_apply, symBil_apply, Finset.sum_comm]
+  refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => ?_
+  rw [ScatTensorDefs3D.unsym_symm s k l, mul_comm]
+
+theorem symBil_e (s : Sym6) (k l : Fin 3) : symBil s (e k) (e l) = unsym s k l := by
+  rw [symBil_apply]
+  simp [PolarCapScatChart3D.e_apply]
+
+/-- `toSym6 ∘ unsym = id`. -/
+theorem toSym6_unsym (s : Sym6) : toSym6 (unsym s) = s := by
+  have h2 : ((√2 : ℝ) : ℂ) ≠ 0 := by
+    exact_mod_cast (Real.sqrt_pos.2 (by norm_num : (0 : ℝ) < 2)).ne'
+  ext k
+  fin_cases k <;> simp [toSym6, unsym, ScatTensorDefs3D.symIdx, ScatTensorDefs3D.symCoef, h2,
+    mul_div_cancel₀]
+
+/-- **The frame reading** of a tensor field `g` at `p`: `g(Ψ p)` on `(DΨ Vᵢ, DΨ Vⱼ)`. -/
+def frameRead (O : E3 ≃ₗᵢ[ℝ] E3) (rr d η : ℝ) (g : E3 → Sym6) (p : E3) : Sym6 :=
+  toSym6 fun i j => symBil (g (Ψ O rr d η p)) (fderiv ℝ (Ψ O rr d η) p (frame rr d η p i))
+    (fderiv ℝ (Ψ O rr d η) p (frame rr d η p j))
+
+/-- **`g = d^s u` at `Ψ p` from the frame identity at `p`.** -/
+theorem ds_of_frameRead (F : ℝ) (w : E3 → WField) (g : E3 → Sym6) {p : E3}
+    (hp : p ∈ (polarCapChart O rr d η η₂ Gm hs hGm).region)
+    (h : wds (polarCapChart O rr d η η₂ Gm hs hGm) F w p =
+      LocalInjectivity3D.conjDown (polarCapChart O rr d η η₂ Gm hs hGm) F
+        (frameRead O rr d η g) p) :
+    g (Ψ O rr d η p) =
+      GlobalTensorRigidity3D.dsE Gm (CapToEuclid3D.capField O rr d η η₂ Gm hs hGm F w)
+        (Ψ O rr d η p) := by
+  set ch := polarCapChart O rr d η η₂ Gm hs hGm
+  set E := CapToEuclid3D.capField O rr d η η₂ Gm hs hGm F w
+  set z := Ψ O rr d η p
+  set P := fderiv ℝ (Ψ O rr d η) p
+  set S := symBil (g z)
+  -- the two readings agree on the pushed frame
+  have hfr : ∀ i j, edsE (CapToEuclid3D.chrMap Gm) E z (P (frame rr d η p i))
+      (P (frame rr d η p j)) = (2 : ℝ) • S (P (frame rr d η p i)) (P (frame rr d η p j)) := by
+    rw [CapToEuclid3D.wds_eq_edsE F w hp, LocalInjectivity3D.conjDown, frameRead] at h
+    have hx : ((Real.exp (-F / ch.x p) : ℝ) : ℂ) ≠ 0 := by exact_mod_cast (Real.exp_pos _).ne'
+    have h' := smul_right_injective _ hx h
+    intro i j
+    have hT1 : ∀ a b : Fin 3, edsE (CapToEuclid3D.chrMap Gm) E z (P (frame rr d η p a))
+        (P (frame rr d η p b)) / 2 = edsE (CapToEuclid3D.chrMap Gm) E z (P (frame rr d η p b))
+        (P (frame rr d η p a)) / 2 := fun a b => by
+      rw [CapToEuclid3D.edsE_capField_frame F w hp, CapToEuclid3D.edsE_capField_frame F w hp,
+        KillingWeakScatBridge3D.wdsym_symm]
+    have hT2 : ∀ a b : Fin 3, S (P (frame rr d η p a)) (P (frame rr d η p b)) =
+        S (P (frame rr d η p b)) (P (frame rr d η p a)) := fun a b => symBil_symm _ _ _
+    have e1 := ScatTensorDefs3D.unsym_toSym6 hT1 i j
+    have e2 := ScatTensorDefs3D.unsym_toSym6 hT2 i j
+    rw [h', e2] at e1
+    rw [Complex.real_smul, e1]; push_cast; ring
+  -- spread to every pair of directions (the pushed frame spans)
+  have hinv := CapToEuclid3D.isInvPair_cap (O := O) (η := η) hs
+  set Q := fderiv ℝ (PolarCapScatChart3D.Φ O rr d η) z
+  have hPQ : ∀ u, P (Q u) = u := fun u => by
+    have := hinv.fderiv_comp_inv (hinv.mapsTo p) u
+    rwa [hinv.left p] at this
+  set Kb : E3 →L[ℝ] E3 →L[ℝ] ℂ := (E z).2 + (E z).2.flip -
+    (2 : ℝ) • ((ContinuousLinearMap.compL ℝ E3 E3 ℂ (E z).1).comp (CapToEuclid3D.chrMap Gm z))
+  have hK : ∀ a b, Kb a b = edsE (CapToEuclid3D.chrMap Gm) E z a b := fun a b => by
+    simp only [Kb, edsE, sub_apply, add_apply,
+      ContinuousLinearMap.flip_apply, smul_apply,
+      ContinuousLinearMap.comp_apply, ContinuousLinearMap.compL_apply, Complex.real_smul]
+    push_cast; ring
+  set Dm : E3 →L[ℝ] E3 →L[ℝ] ℂ := Kb - (2 : ℝ) • S
+  have hD0 : ∀ i j, Dm (P (frame rr d η p i)) (P (frame rr d η p j)) = 0 := fun i j => by
+    simp only [Dm, sub_apply, smul_apply, hK, hfr i j,
+      sub_self]
+  set B : E3 →L[ℝ] E3 →L[ℝ] ℂ := ((ContinuousLinearMap.compL ℝ E3 E3 ℂ).flip P).comp (Dm.comp P)
+  have hB : ∀ a b, B a b = Dm (P a) (P b) := fun a b => rfl
+  have hall : ∀ a b, edsE (CapToEuclid3D.chrMap Gm) E z a b = (2 : ℝ) • S a b := by
+    intro a b
+    have h := PolarChartFrameFacts3D.isCoframe_polarCapChart.bilin_expand hp B (Q a) (Q b)
+    rw [hB, hPQ, hPQ] at h
+    have h0 : Dm a b = 0 := by
+      rw [h]
+      refine Finset.sum_eq_zero fun i _ => Finset.sum_eq_zero fun j _ => ?_
+      rw [hB]
+      change _ • Dm (P (frame rr d η p i)) (P (frame rr d η p j)) = _
+      rw [hD0 i j, smul_zero]
+    have := h0
+    simp only [Dm, sub_apply, smul_apply, hK,
+      sub_eq_zero] at this
+    exact this
+  -- read off the standard components
+  have hc : (fun i j => edsE (ShellGlobalChart3D.chrBil Gm) E z (e i) (e j) / 2) = unsym (g z) := by
+    funext i j
+    change edsE (CapToEuclid3D.chrMap Gm) E z (e i) (e j) / 2 = _
+    rw [hall, symBil_e, Complex.real_smul]; push_cast; ring
+  rw [GlobalTensorRigidity3D.dsE, hc, toSym6_unsym]
+
+/-- **`g = d^s u` almost everywhere on the cap image**, from the frame identity a.e. on `U`. -/
+theorem ds_of_frameRead_ae {U : Set E3}
+    (hUr : U ⊆ (polarCapChart O rr d η η₂ Gm hs hGm).region) (F : ℝ) (w : E3 → WField)
+    (g : E3 → Sym6)
+    (h : ∀ᵐ p, p ∈ U → wds (polarCapChart O rr d η η₂ Gm hs hGm) F w p =
+      LocalInjectivity3D.conjDown (polarCapChart O rr d η η₂ Gm hs hGm) F
+        (frameRead O rr d η g) p) :
+    ∀ᵐ z, z ∈ Ψ O rr d η '' U → g z =
+      GlobalTensorRigidity3D.dsE Gm (CapToEuclid3D.capField O rr d η η₂ Gm hs hGm F w) z := by
+  rw [ae_iff] at h ⊢
+  have hN := addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero volume
+    ((PolarCapScatChart3D.contDiff_Ψ (O := O) (r := rr) (d := d) (η := η)
+      (n := 1)).differentiable one_ne_zero).differentiableOn h
+  refine measure_mono_null (fun z hz => ?_) hN
+  simp only [Set.mem_ofPred_eq, not_imp] at hz
+  obtain ⟨⟨p, hpU, rfl⟩, hne⟩ := hz
+  refine ⟨p, ?_, rfl⟩
+  simp only [Set.mem_ofPred_eq, not_imp]
+  exact ⟨hpU, fun h0 => hne (ds_of_frameRead F w g (hUr hpU) h0)⟩
+
+end Read
+
 end MathlibExt.Analysis.Scattering.CapFieldBdry3D
