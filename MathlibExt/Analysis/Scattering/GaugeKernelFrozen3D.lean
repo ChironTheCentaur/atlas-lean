@@ -28,7 +28,8 @@ noncomputable section
 namespace MathlibExt.Analysis.Scattering.GaugeKernelFrozen3D
 
 open MathlibExt.Analysis.Scattering.FixedLambdaFrozenScalarNormalEllipticity3D (E3)
-open MathlibExt.Analysis.Scattering.KernelL2ToH1Schur3D (decayProf)
+open MathlibExt.Analysis.Scattering.KernelL2ToH1Schur3D (decayProf decayProf_nonneg)
+open MathlibExt.Analysis.Scattering.ScatCommutatorBound3D (FrozenKernel)
 open Set MeasureTheory Real Filter FourierTransform
 open scoped Topology RealInnerProductSpace Nat
 open VectorFourier (fourierSMulRight fourierSMulRight_apply norm_fourierSMulRight)
@@ -662,9 +663,9 @@ theorem integrable_gaugeKer {F : ℝ} (hF : 0 < F) (P : QP) : Integrable (gaugeK
     simp [gaugeKer, hz, μt]
   refine hswap.mono' hK (Eventually.of_forall fun z => ?_)
   by_cases hz : z = 0
-  · simp only [gaugeKer, hz, if_true, norm_zero]
+  · simp only [gaugeKer, hz, ite_true, norm_zero]
     exact integral_nonneg fun _ => norm_nonneg _
-  · simp only [gaugeKer, hz, if_false]
+  · simp only [gaugeKer, hz, ite_false]
     exact norm_integral_le_integral_norm _
 
 theorem gamma_three_halves : Real.Gamma (3 / 2) = √π / 2 := by
@@ -756,5 +757,409 @@ theorem fourier_gaugeKer {F : ℝ} (hF : 0 < F) (P : QP) (ν : E3) :
   congr 1
   have hMX : M = (F ^ 2 + 4 * π ^ 2 * ‖ν‖ ^ 2) / 4 := by simp only [M]; ring
   rw [hMX, ← const_identity (X := F ^ 2 + 4 * π ^ 2 * ‖ν‖ ^ 2) (by positivity)]
+
+/-! ## Pointwise bounds -/
+
+theorem exp_split {F s r : ℝ} (hs : 0 < s) :
+    exp (-(F ^ 2 / (4 * s))) * exp (-(s * r ^ 2)) ≤
+      exp (-(r * F / 2)) * (exp (-(F ^ 2 / (8 * s))) * exp (-((r ^ 2 / 2) * s))) := by
+  rw [← exp_add, ← exp_add, ← exp_add, exp_le_exp]
+  have h : F ^ 2 / (8 * s) + r ^ 2 / 2 * s - r * F / 2 = (F - 2 * s * r) ^ 2 / (8 * s) := by
+    field_simp; ring
+  have h2 : 0 ≤ (F - 2 * s * r) ^ 2 / (8 * s) := by positivity
+  have h3 : F ^ 2 / (4 * s) = F ^ 2 / (8 * s) + F ^ 2 / (8 * s) := by field_simp; ring
+  nlinarith [h, h2, h3, div_nonneg (sq_nonneg F) (by positivity : (0 : ℝ) ≤ 8 * s)]
+
+theorem inv_mul_exp_le {F s : ℝ} (hF : 0 < F) (hs : 0 < s) :
+    1 / s * exp (-(F ^ 2 / (8 * s))) ≤ 8 / F ^ 2 := by
+  have hx := pow_mul_exp_neg_le 1 (x := F ^ 2 / (8 * s)) (by positivity)
+  simp only [pow_one, Nat.factorial_one, Nat.cast_one] at hx
+  have : 1 / s * exp (-(F ^ 2 / (8 * s))) = 8 / F ^ 2 * (F ^ 2 / (8 * s) *
+      exp (-(F ^ 2 / (8 * s)))) := by field_simp
+  rw [this]
+  exact mul_le_of_le_one_right (by positivity) hx
+
+theorem mul_exp_le {F r : ℝ} (hF : 0 < F) (hr : 0 ≤ r) : r * exp (-(F / 4 * r)) ≤ 4 / F := by
+  have hx := pow_mul_exp_neg_le 1 (x := F / 4 * r) (by positivity)
+  simp only [pow_one, Nat.factorial_one, Nat.cast_one] at hx
+  rw [le_div_iff₀ hF]; nlinarith
+
+theorem sq_mul_exp_le {F r : ℝ} (hF : 0 < F) (hr : 0 ≤ r) :
+    r ^ 2 * exp (-(F / 4 * r)) ≤ 32 / F ^ 2 := by
+  have hx := pow_mul_exp_neg_le 2 (x := F / 4 * r) (by positivity)
+  simp only [Nat.factorial, Nat.cast_ofNat] at hx
+  norm_num at hx
+  rw [le_div_iff₀ (by positivity)]; nlinarith
+
+theorem exp_half_eq (F r : ℝ) : exp (-(r * F / 2)) = exp (-(F / 4 * r)) * exp (-(F / 4 * r)) := by
+  rw [← exp_add]; ring_nf
+
+/-- The bound of `|gk(s, z)|` along `s` used for the kernel. -/
+theorem norm_gk_le' {F : ℝ} (hF : 0 < F) (P : QP) {s : ℝ} (hs : 0 < s) (z : E3) :
+    ‖gk F P s z‖ ≤ P.size / (4 * π ^ 2) * exp (-(‖z‖ * F / 2)) *
+      (((8 / F ^ 2 + 1 + ‖z‖) + ‖z‖ ^ 2 * s + 0 * s ^ 2) * exp (-((‖z‖ ^ 2 / 2) * s))) := by
+  rw [norm_gk_eq]
+  set r := ‖z‖
+  have hr : 0 ≤ r := norm_nonneg z
+  have ha := P.norm_amp_le hs z
+  have hsp := exp_split (F := F) (r := r) hs
+  have hi := inv_mul_exp_le hF hs
+  set E1 := exp (-(F ^ 2 / (8 * s)))
+  set E2 := exp (-((r ^ 2 / 2) * s))
+  have hE1 : E1 ≤ 1 := exp_le_one_iff.2 (neg_nonpos.2 (by positivity))
+  have hE1p : 0 ≤ E1 := (exp_pos _).le
+  have hE2p : 0 ≤ E2 := (exp_pos _).le
+  have hc : 0 ≤ P.size / (4 * π ^ 2) := div_nonneg P.size_nonneg (by positivity)
+  have hS := P.size_nonneg
+  calc exp (-(F ^ 2 / (4 * s))) / (4 * π ^ 2) * ‖P.amp s z‖ * exp (-(s * r ^ 2))
+      ≤ exp (-(F ^ 2 / (4 * s))) / (4 * π ^ 2) * (P.size * (1 / s + 1 + r + s * r ^ 2)) *
+          exp (-(s * r ^ 2)) := by gcongr
+    _ = P.size / (4 * π ^ 2) * (1 / s + 1 + r + s * r ^ 2) *
+          (exp (-(F ^ 2 / (4 * s))) * exp (-(s * r ^ 2))) := by ring
+    _ ≤ P.size / (4 * π ^ 2) * (1 / s + 1 + r + s * r ^ 2) *
+          (exp (-(r * F / 2)) * (E1 * E2)) := by gcongr
+    _ = P.size / (4 * π ^ 2) * exp (-(r * F / 2)) *
+          ((1 / s * E1 + (1 + r + s * r ^ 2) * E1) * E2) := by ring
+    _ ≤ P.size / (4 * π ^ 2) * exp (-(r * F / 2)) *
+          ((8 / F ^ 2 + (1 + r + s * r ^ 2) * 1) * E2) := by
+        gcongr
+    _ = _ := by ring
+
+theorem decayProf_two {c : ℝ} {z : E3} (hz : z ≠ 0) :
+    decayProf c 2 z = exp (-c * ‖z‖) / ‖z‖ ^ 2 := by
+  have hr : 0 < ‖z‖ := norm_pos_iff.2 hz
+  rw [decayProf, rpow_neg hr.le, rpow_two, div_eq_mul_inv]
+
+theorem decayProf_three {c : ℝ} {z : E3} (hz : z ≠ 0) :
+    decayProf c 3 z = exp (-c * ‖z‖) / ‖z‖ ^ 3 := by
+  have hr : 0 < ‖z‖ := norm_pos_iff.2 hz
+  rw [decayProf, rpow_neg hr.le, show (3 : ℝ) = (3 : ℕ) by norm_num, rpow_natCast,
+    div_eq_mul_inv]
+
+/-- The kernel constant. -/
+def kerConst (F : ℝ) (P : QP) : ℝ := P.size / (4 * π ^ 2) * (48 + 40 / F + 128 / F ^ 2)
+
+theorem norm_gaugeKer_le {F : ℝ} (hF : 0 < F) (P : QP) (z : E3) :
+    ‖gaugeKer F P z‖ ≤ kerConst F P * decayProf (F / 4) 2 z := by
+  by_cases hz : z = 0
+  · simp only [gaugeKer, hz, ite_true, norm_zero]
+    exact mul_nonneg (mul_nonneg (div_nonneg P.size_nonneg (by positivity)) (by positivity))
+      (decayProf_nonneg _ _ _)
+  simp only [gaugeKer, hz, ite_false]
+  set r := ‖z‖
+  have hr : 0 < r := norm_pos_iff.2 hz
+  have hl : 0 < r ^ 2 / 2 := by positivity
+  obtain ⟨hint, hval⟩ := poly2_exp (8 / F ^ 2 + 1 + r) (r ^ 2) 0 hl
+  have h1 := norm_integral_le_of_norm_le (hint.const_mul (P.size / (4 * π ^ 2) *
+    exp (-(r * F / 2)))) ((ae_restrict_mem measurableSet_Ioi).mono fun s hs =>
+      norm_gk_le' hF P hs z)
+  rw [integral_const_mul, hval] at h1
+  refine h1.trans ?_
+  rw [decayProf_two hz, kerConst, exp_half_eq]
+  have hm := mul_exp_le hF hr.le
+  have hc : 0 ≤ P.size / (4 * π ^ 2) := div_nonneg P.size_nonneg (by positivity)
+  have hE : 0 < exp (-(F / 4 * r)) := exp_pos _
+  have key : exp (-(F / 4 * r)) * exp (-(F / 4 * r)) *
+      ((8 / F ^ 2 + 1 + r) / (r ^ 2 / 2) + r ^ 2 / (r ^ 2 / 2) ^ 2 + 2 * 0 / (r ^ 2 / 2) ^ 3) ≤
+      (48 + 40 / F + 128 / F ^ 2) * (exp (-(F / 4) * r) / r ^ 2) := by
+    have e1 : (8 / F ^ 2 + 1 + r) / (r ^ 2 / 2) + r ^ 2 / (r ^ 2 / 2) ^ 2 + 2 * 0 / (r ^ 2 / 2) ^ 3
+        = (16 / F ^ 2 + 6 + 2 * r) / r ^ 2 := by field_simp; ring
+    rw [e1, neg_mul]
+    rw [show exp (-(F / 4 * r)) * exp (-(F / 4 * r)) * ((16 / F ^ 2 + 6 + 2 * r) / r ^ 2) =
+      (exp (-(F / 4 * r)) * ((16 / F ^ 2 + 6) * exp (-(F / 4 * r)) +
+        2 * (r * exp (-(F / 4 * r))))) / r ^ 2 by ring, mul_div_assoc']
+    apply div_le_div_of_nonneg_right _ (by positivity)
+    have hE1 : exp (-(F / 4 * r)) ≤ 1 := exp_le_one_iff.2 (by nlinarith)
+    have hF1 : 0 < 1 / F := by positivity
+    have hF2 : 0 < 1 / F ^ 2 := by positivity
+    rw [mul_comm (48 + 40 / F + 128 / F ^ 2)]
+    refine mul_le_mul_of_nonneg_left ?_ hE.le
+    calc (16 / F ^ 2 + 6) * exp (-(F / 4 * r)) + 2 * (r * exp (-(F / 4 * r)))
+        ≤ (16 / F ^ 2 + 6) * 1 + 2 * (4 / F) := by gcongr
+      _ ≤ 48 + 40 / F + 128 / F ^ 2 := by
+        rw [div_eq_mul_one_div 16, div_eq_mul_one_div 4, div_eq_mul_one_div 40,
+          div_eq_mul_one_div 128]
+        nlinarith
+  calc P.size / (4 * π ^ 2) * (exp (-(F / 4 * r)) * exp (-(F / 4 * r))) *
+        ((8 / F ^ 2 + 1 + r) / (r ^ 2 / 2) + r ^ 2 / (r ^ 2 / 2) ^ 2 + 2 * 0 / (r ^ 2 / 2) ^ 3)
+      = P.size / (4 * π ^ 2) * (exp (-(F / 4 * r)) * exp (-(F / 4 * r)) *
+        ((8 / F ^ 2 + 1 + r) / (r ^ 2 / 2) + r ^ 2 / (r ^ 2 / 2) ^ 2 +
+          2 * 0 / (r ^ 2 / 2) ^ 3)) := by ring
+    _ ≤ P.size / (4 * π ^ 2) * ((48 + 40 / F + 128 / F ^ 2) * (exp (-(F / 4) * r) / r ^ 2)) :=
+        mul_le_mul_of_nonneg_left key hc
+    _ = _ := by ring
+
+/-! ## The derivative of the integrand -/
+
+/-- `v ↦ (v_k : ℂ)` as a continuous linear map. -/
+def coordC (k : Fin 3) : E3 →L[ℝ] ℂ := Complex.ofRealCLM.comp (EuclideanSpace.proj k : E3 →L[ℝ] ℝ)
+
+theorem coordC_apply (k : Fin 3) (v : E3) : coordC k v = ((v k : ℝ) : ℂ) := rfl
+
+theorem norm_coordC_le (k : Fin 3) : ‖coordC k‖ ≤ 1 :=
+  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v => by
+    rw [coordC_apply, Complex.norm_real, Real.norm_eq_abs, one_mul]; exact abs_coord_le v k
+
+/-- The `z`-derivative of `amp_P(s, ·)`. -/
+def ampD (P : QP) (s : ℝ) (z : E3) : E3 →L[ℝ] ℂ :=
+  (Complex.I / (π : ℂ)) • ∑ k, P.β k • coordC k -
+    ((s : ℂ) / (π : ℂ) ^ 2) • ∑ k, ∑ l, P.γ k l •
+      (((z k : ℝ) : ℂ) • coordC l + ((z l : ℝ) : ℂ) • coordC k)
+
+theorem hasFDerivAt_amp (P : QP) (s : ℝ) (z : E3) :
+    HasFDerivAt (P.amp s) (ampD P s z) z := by
+  have hc : ∀ k : Fin 3, HasFDerivAt (fun v : E3 => ((v k : ℝ) : ℂ)) (coordC k) z :=
+    fun k => hasFDerivAt_coord_c k z
+  have h1 : HasFDerivAt (fun v : E3 => ∑ k, P.β k * ((v k : ℝ) : ℂ)) (∑ k, P.β k • coordC k) z :=
+    HasFDerivAt.fun_sum fun k _ => (hc k).const_mul (P.β k)
+  have h2 : HasFDerivAt (fun v : E3 => ∑ k, ∑ l, P.γ k l * ((v k : ℝ) : ℂ) * ((v l : ℝ) : ℂ))
+      (∑ k, ∑ l, P.γ k l • (((z k : ℝ) : ℂ) • coordC l + ((z l : ℝ) : ℂ) • coordC k)) z := by
+    refine HasFDerivAt.fun_sum fun k _ => HasFDerivAt.fun_sum fun l _ => ?_
+    have := ((hc k).const_mul (P.γ k l)).mul (hc l)
+    convert this using 1
+    ext v; simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply, smul_eq_mul]
+    ring
+  have h := (((hasFDerivAt_const (P.α / (s : ℂ)) z).add (h1.const_mul (Complex.I / (π : ℂ)))).add
+    (hasFDerivAt_const (P.tr / (2 * (π : ℂ) ^ 2)) z)).sub (h2.const_mul ((s : ℂ) / (π : ℂ) ^ 2))
+  rw [show ampD P s z = 0 + (Complex.I / (π : ℂ)) • ∑ k, P.β k • coordC k + 0 -
+      ((s : ℂ) / (π : ℂ) ^ 2) • ∑ k, ∑ l, P.γ k l •
+        (((z k : ℝ) : ℂ) • coordC l + ((z l : ℝ) : ℂ) • coordC k) by
+    simp only [ampD, zero_add, add_zero]]
+  exact h
+
+/-- The `z`-derivative of the integrand `gk(s, ·)`. -/
+def gkD (F : ℝ) (P : QP) (s : ℝ) (z : E3) : E3 →L[ℝ] ℂ :=
+  ((exp (-(F ^ 2 / (4 * s))) / (4 * π ^ 2) : ℝ) : ℂ) •
+    (P.amp s z • (gauss s z • ((-(s : ℂ) * 2) • Complex.ofRealCLM.comp (innerSL ℝ z))) +
+      gauss s z • ampD P s z)
+
+theorem hasFDerivAt_gk (F : ℝ) (P : QP) (s : ℝ) (z : E3) :
+    HasFDerivAt (gk F P s) (gkD F P s z) z :=
+  ((hasFDerivAt_amp P s z).mul (hasFDerivAt_cexp_sq_norm (s : ℂ) z)).const_mul _
+
+theorem norm_ampD_le (P : QP) {s : ℝ} (hs : 0 < s) (z : E3) :
+    ‖ampD P s z‖ ≤ P.size * (1 + 2 * s * ‖z‖) := by
+  have hpi : (0 : ℝ) < π := pi_pos
+  have hpi1 : 1 ≤ π := by linarith [pi_gt_three]
+  have hpi2 : 1 ≤ π ^ 2 := by nlinarith
+  have h1 : ‖∑ k, P.β k • coordC k‖ ≤ P.bn := by
+    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ => ?_)
+    rw [norm_smul]; exact mul_le_of_le_one_right (norm_nonneg _) (norm_coordC_le k)
+  have h2 : ‖∑ k, ∑ l, P.γ k l • (((z k : ℝ) : ℂ) • coordC l + ((z l : ℝ) : ℂ) • coordC k)‖ ≤
+      P.cn * (2 * ‖z‖) := by
+    rw [QP.cn, Finset.sum_mul]
+    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ => ?_)
+    rw [Finset.sum_mul]
+    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun l _ => ?_)
+    rw [norm_smul]
+    refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_smul, norm_smul, Complex.norm_real, Complex.norm_real, Real.norm_eq_abs,
+      Real.norm_eq_abs]
+    have := mul_le_mul (abs_coord_le z k) (norm_coordC_le l) (norm_nonneg _) (norm_nonneg z)
+    have := mul_le_mul (abs_coord_le z l) (norm_coordC_le k) (norm_nonneg _) (norm_nonneg z)
+    linarith
+  unfold ampD
+  refine (norm_sub_le _ _).trans ?_
+  rw [norm_smul, norm_smul, norm_div, norm_div, Complex.norm_I, norm_pow, Complex.norm_real,
+    Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos hpi, abs_of_pos hs]
+  have hb := P.bn_nonneg; have hc := P.cn_nonneg
+  have e1 : 1 / π * ‖∑ k, P.β k • coordC k‖ ≤ P.bn :=
+    (mul_le_of_le_one_left (norm_nonneg _) (by rw [div_le_one hpi]; exact hpi1)).trans h1
+  have e2 : s / π ^ 2 * ‖∑ k, ∑ l, P.γ k l • (((z k : ℝ) : ℂ) • coordC l +
+      ((z l : ℝ) : ℂ) • coordC k)‖ ≤ s * (P.cn * (2 * ‖z‖)) :=
+    mul_le_mul (div_le_self hs.le hpi2) h2 (norm_nonneg _) hs.le
+  rw [QP.size_eq]
+  have hz := norm_nonneg z
+  nlinarith [norm_nonneg P.α, mul_nonneg hs.le hz, mul_nonneg (mul_nonneg hs.le hz) hb,
+    mul_nonneg (mul_nonneg hs.le hz) (norm_nonneg P.α)]
+
+theorem norm_gkD_le (F : ℝ) (P : QP) {s : ℝ} (hs : 0 < s) (z : E3) :
+    ‖gkD F P s z‖ ≤ exp (-(F ^ 2 / (4 * s))) / (4 * π ^ 2) * P.size *
+      (((1 + 2 * ‖z‖) + (4 * ‖z‖ + 2 * ‖z‖ ^ 2) * s + 2 * ‖z‖ ^ 3 * s ^ 2) *
+        exp (-(s * ‖z‖ ^ 2))) := by
+  set r := ‖z‖
+  have hr : 0 ≤ r := norm_nonneg z
+  have hc : 0 ≤ exp (-(F ^ 2 / (4 * s))) / (4 * π ^ 2) := by positivity
+  have hL : ‖(-(s : ℂ) * 2) • Complex.ofRealCLM.comp (innerSL ℝ z)‖ ≤ 2 * s * r := by
+    rw [norm_smul, norm_mul, norm_neg, Complex.norm_real, Complex.norm_two, Real.norm_eq_abs,
+      abs_of_pos hs]
+    have := (ContinuousLinearMap.opNorm_comp_le Complex.ofRealCLM (innerSL ℝ z)).trans
+      (by rw [Complex.ofRealCLM_norm, innerSL_apply_norm, one_mul])
+    nlinarith
+  have hA := P.norm_amp_le hs z
+  have hD := norm_ampD_le P hs z
+  have hG : ‖gauss s z‖ = exp (-(s * r ^ 2)) := norm_gauss s z
+  have hE : 0 < exp (-(s * r ^ 2)) := exp_pos _
+  unfold gkD
+  rw [norm_smul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hc, mul_assoc]
+  refine mul_le_mul_of_nonneg_left ?_ hc
+  refine (norm_add_le _ _).trans ?_
+  rw [norm_smul (P.amp s z), norm_smul (gauss s z), norm_smul (gauss s z), hG]
+  have hS := P.size_nonneg
+  calc ‖P.amp s z‖ * (exp (-(s * r ^ 2)) * ‖(-(s : ℂ) * 2) • Complex.ofRealCLM.comp
+          (innerSL ℝ z)‖) + exp (-(s * r ^ 2)) * ‖ampD P s z‖
+      ≤ (P.size * (1 / s + 1 + r + s * r ^ 2)) * (exp (-(s * r ^ 2)) * (2 * s * r)) +
+          exp (-(s * r ^ 2)) * (P.size * (1 + 2 * s * r)) := by gcongr
+    _ = P.size * (((1 + 2 * r) + (4 * r + 2 * r ^ 2) * s + 2 * r ^ 3 * s ^ 2) *
+          exp (-(s * r ^ 2))) := by field_simp; ring
+
+/-! ## Differentiation under the integral and the `FrozenKernel` instance -/
+
+theorem continuousOn_gkD (F : ℝ) (P : QP) (z : E3) :
+    ContinuousOn (fun s => gkD F P s z) (Ioi 0) := by
+  intro s hs
+  have h : 0 < s := hs
+  apply ContinuousAt.continuousWithinAt
+  unfold gkD QP.amp ampD gauss
+  fun_prop (disch := first | positivity | exact Complex.ofReal_ne_zero.2 h.ne' | exact h.ne')
+
+theorem aesm_gk_s (F : ℝ) (P : QP) (z : E3) :
+    AEStronglyMeasurable (fun s => gk F P s z) ((volume : Measure ℝ).restrict (Ioi 0)) := by
+  refine ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioi
+  exact (continuousOn_gk F P).comp (continuous_id.prodMk continuous_const).continuousOn
+    fun s hs => ⟨hs, mem_univ _⟩
+
+theorem integrableOn_gk_s {F : ℝ} (hF : 0 < F) (P : QP) {z : E3} (hz : z ≠ 0) :
+    IntegrableOn (fun s => gk F P s z) (Ioi 0) := by
+  have hl : 0 < ‖z‖ ^ 2 / 2 := by have := norm_pos_iff.2 hz; positivity
+  refine ((poly2_exp (8 / F ^ 2 + 1 + ‖z‖) (‖z‖ ^ 2) 0 hl).1.const_mul
+    (P.size / (4 * π ^ 2) * exp (-(‖z‖ * F / 2)))).mono' (aesm_gk_s F P z) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
+  exact norm_gk_le' hF P hs z
+
+theorem hasFDerivAt_gaugeKer {F : ℝ} (hF : 0 < F) (P : QP) {z₀ : E3} (hz₀ : z₀ ≠ 0) :
+    HasFDerivAt (gaugeKer F P) (∫ s in Ioi (0 : ℝ), gkD F P s z₀) z₀ := by
+  set r₀ := ‖z₀‖
+  have hr₀ : 0 < r₀ := norm_pos_iff.2 hz₀
+  set R := 2 * r₀
+  have hB : Metric.ball z₀ (r₀ / 2) ∈ 𝓝 z₀ := Metric.ball_mem_nhds _ (by positivity)
+  have hzB : ∀ z ∈ Metric.ball z₀ (r₀ / 2), r₀ / 2 ≤ ‖z‖ ∧ ‖z‖ ≤ R := by
+    intro z hz
+    rw [Metric.mem_ball, dist_eq_norm] at hz
+    have h1 := norm_sub_norm_le z₀ z
+    have h2 := norm_le_insert' z z₀
+    rw [norm_sub_rev] at h1
+    constructor <;> linarith
+  have hl : 0 < r₀ ^ 2 / 4 := by positivity
+  set bound : ℝ → ℝ := fun s => P.size / (4 * π ^ 2) *
+    (((1 + 2 * R) + (4 * R + 2 * R ^ 2) * s + 2 * R ^ 3 * s ^ 2) * exp (-((r₀ ^ 2 / 4) * s)))
+  have hbound : Integrable bound ((volume : Measure ℝ).restrict (Ioi 0)) :=
+    (poly2_exp (1 + 2 * R) (4 * R + 2 * R ^ 2) (2 * R ^ 3) hl).1.const_mul _
+  have h := hasFDerivAt_integral_of_dominated_of_fderiv_le (μ := (volume : Measure ℝ).restrict
+    (Ioi 0)) (F := fun z s => gk F P s z) (F' := fun z s => gkD F P s z) (bound := bound) hB
+    (Eventually.of_forall fun z => aesm_gk_s F P z) (integrableOn_gk_s hF P hz₀)
+    ((continuousOn_gkD F P z₀).aestronglyMeasurable measurableSet_Ioi) ?_ hbound
+    (Eventually.of_forall fun s z _ => hasFDerivAt_gk F P s z)
+  · refine h.congr_of_eventuallyEq ?_
+    filter_upwards [isOpen_ne.mem_nhds hz₀] with z hz
+    simp only [gaugeKer, hz, ite_false]
+  · filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs z hz
+    have hs' : (0 : ℝ) < s := hs
+    obtain ⟨hz1, hz2⟩ := hzB z hz
+    refine (norm_gkD_le F P hs' z).trans ?_
+    have hc : exp (-(F ^ 2 / (4 * s))) / (4 * π ^ 2) ≤ 1 / (4 * π ^ 2) :=
+      div_le_div_of_nonneg_right (exp_le_one_iff.2 (neg_nonpos.2 (by positivity)))
+        (by positivity)
+    have hS := P.size_nonneg
+    have hn := norm_nonneg z
+    have hp : (1 + 2 * ‖z‖) + (4 * ‖z‖ + 2 * ‖z‖ ^ 2) * s + 2 * ‖z‖ ^ 3 * s ^ 2 ≤
+        (1 + 2 * R) + (4 * R + 2 * R ^ 2) * s + 2 * R ^ 3 * s ^ 2 := by
+      have : ‖z‖ ^ 2 ≤ R ^ 2 := pow_le_pow_left₀ hn hz2 2
+      have : ‖z‖ ^ 3 ≤ R ^ 3 := pow_le_pow_left₀ hn hz2 3
+      have hs2 : 0 ≤ s ^ 2 := sq_nonneg s
+      nlinarith
+    have he : exp (-(s * ‖z‖ ^ 2)) ≤ exp (-((r₀ ^ 2 / 4) * s)) := by
+      rw [exp_le_exp]
+      have : (r₀ / 2) ^ 2 ≤ ‖z‖ ^ 2 := pow_le_pow_left₀ (by positivity) hz1 2
+      nlinarith
+    have hq : 0 ≤ (1 + 2 * ‖z‖) + (4 * ‖z‖ + 2 * ‖z‖ ^ 2) * s + 2 * ‖z‖ ^ 3 * s ^ 2 := by
+      positivity
+    simp only [bound]
+    calc exp (-(F ^ 2 / (4 * s))) / (4 * π ^ 2) * P.size *
+          (((1 + 2 * ‖z‖) + (4 * ‖z‖ + 2 * ‖z‖ ^ 2) * s + 2 * ‖z‖ ^ 3 * s ^ 2) *
+            exp (-(s * ‖z‖ ^ 2)))
+        ≤ 1 / (4 * π ^ 2) * P.size *
+          (((1 + 2 * R) + (4 * R + 2 * R ^ 2) * s + 2 * R ^ 3 * s ^ 2) *
+            exp (-((r₀ ^ 2 / 4) * s))) := by gcongr
+      _ = _ := by ring
+
+theorem norm_fderiv_gaugeKer_le {F : ℝ} (hF : 0 < F) (P : QP) {z : E3} (hz : z ≠ 0) :
+    ‖fderiv ℝ (gaugeKer F P) z‖ ≤ kerConst F P * decayProf (F / 4) 3 z := by
+  rw [(hasFDerivAt_gaugeKer hF P hz).fderiv]
+  set r := ‖z‖
+  have hr : 0 < r := norm_pos_iff.2 hz
+  have hl : 0 < r ^ 2 / 2 := by positivity
+  obtain ⟨hint, hval⟩ := poly2_exp (1 + 2 * r) (4 * r + 2 * r ^ 2) (2 * r ^ 3) hl
+  have hc : 0 ≤ P.size / (4 * π ^ 2) := div_nonneg P.size_nonneg (by positivity)
+  have h1 := norm_integral_le_of_norm_le (hint.const_mul (P.size / (4 * π ^ 2) *
+    exp (-(r * F / 2)))) ((ae_restrict_mem measurableSet_Ioi).mono fun s (hs : (0 : ℝ) < s) => by
+      refine (norm_gkD_le F P hs z).trans ?_
+      have hsp := exp_split (F := F) (r := r) hs
+      have hE1 : exp (-(F ^ 2 / (8 * s))) ≤ 1 := exp_le_one_iff.2 (neg_nonpos.2 (by positivity))
+      have hq : 0 ≤ (1 + 2 * r) + (4 * r + 2 * r ^ 2) * s + 2 * r ^ 3 * s ^ 2 := by positivity
+      have hS := P.size_nonneg
+      calc exp (-(F ^ 2 / (4 * s))) / (4 * π ^ 2) * P.size *
+            (((1 + 2 * r) + (4 * r + 2 * r ^ 2) * s + 2 * r ^ 3 * s ^ 2) * exp (-(s * r ^ 2)))
+          = P.size / (4 * π ^ 2) * ((1 + 2 * r) + (4 * r + 2 * r ^ 2) * s + 2 * r ^ 3 * s ^ 2) *
+            (exp (-(F ^ 2 / (4 * s))) * exp (-(s * r ^ 2))) := by ring
+        _ ≤ P.size / (4 * π ^ 2) * ((1 + 2 * r) + (4 * r + 2 * r ^ 2) * s + 2 * r ^ 3 * s ^ 2) *
+            (exp (-(r * F / 2)) * (1 * exp (-((r ^ 2 / 2) * s)))) := by
+          refine mul_le_mul_of_nonneg_left (hsp.trans ?_) (by positivity)
+          exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hE1 (exp_pos _).le)
+            (exp_pos _).le
+        _ = _ := by ring)
+  rw [integral_const_mul, hval] at h1
+  refine h1.trans ?_
+  rw [decayProf_three hz, kerConst, exp_half_eq]
+  have hE : 0 < exp (-(F / 4 * r)) := exp_pos _
+  have hE1 : exp (-(F / 4 * r)) ≤ 1 := exp_le_one_iff.2 (by nlinarith)
+  have hm := mul_exp_le hF hr.le
+  have hm2 := sq_mul_exp_le hF hr.le
+  have e1 : (1 + 2 * r) / (r ^ 2 / 2) + (4 * r + 2 * r ^ 2) / (r ^ 2 / 2) ^ 2 +
+      2 * (2 * r ^ 3) / (r ^ 2 / 2) ^ 3 = (48 + 10 * r + 4 * r ^ 2) / r ^ 3 := by
+    field_simp; ring
+  rw [e1, neg_mul]
+  have key : exp (-(F / 4 * r)) * (48 + 10 * r + 4 * r ^ 2) ≤ 48 + 40 / F + 128 / F ^ 2 := by
+    have : exp (-(F / 4 * r)) * (48 + 10 * r + 4 * r ^ 2) =
+        48 * exp (-(F / 4 * r)) + 10 * (r * exp (-(F / 4 * r))) +
+          4 * (r ^ 2 * exp (-(F / 4 * r))) := by ring
+    rw [this]
+    calc 48 * exp (-(F / 4 * r)) + 10 * (r * exp (-(F / 4 * r))) +
+          4 * (r ^ 2 * exp (-(F / 4 * r)))
+        ≤ 48 * 1 + 10 * (4 / F) + 4 * (32 / F ^ 2) := by gcongr
+      _ = 48 + 40 / F + 128 / F ^ 2 := by ring
+  calc P.size / (4 * π ^ 2) * (exp (-(F / 4 * r)) * exp (-(F / 4 * r))) *
+        ((48 + 10 * r + 4 * r ^ 2) / r ^ 3)
+      = P.size / (4 * π ^ 2) * (exp (-(F / 4 * r)) * (48 + 10 * r + 4 * r ^ 2)) *
+        (exp (-(F / 4 * r)) / r ^ 3) := by ring
+    _ ≤ P.size / (4 * π ^ 2) * (48 + 40 / F + 128 / F ^ 2) * (exp (-(F / 4 * r)) / r ^ 3) := by
+        gcongr
+    _ = _ := by ring
+
+theorem kerConst_nonneg {F : ℝ} (hF : 0 < F) (P : QP) : 0 ≤ kerConst F P :=
+  mul_nonneg (div_nonneg P.size_nonneg (by positivity)) (by positivity)
+
+theorem measurable_gaugeKer {F : ℝ} (hF : 0 < F) (P : QP) : Measurable (gaugeKer F P) :=
+  measurable_of_continuousOn_compl_singleton 0 fun z hz =>
+    (hasFDerivAt_gaugeKer hF P hz).continuousAt.continuousWithinAt
+
+/-- **The subordinated kernel is a frozen kernel** in rung 4b′'s sense, with constant
+`kerConst F P` and decay rate `F / 4`. -/
+theorem frozenKernel_gaugeKer {F : ℝ} (hF : 0 < F) (P : QP) :
+    FrozenKernel (fun x y => gaugeKer F P (x - y)) (fun x y => fderiv ℝ (gaugeKer F P) (x - y))
+      (kerConst F P) (F / 4) where
+  c_pos := by positivity
+  A_nonneg := kerConst_nonneg hF P
+  meas := (measurable_gaugeKer hF P).comp (measurable_fst.sub measurable_snd)
+  meas' v := (measurable_fderiv_apply_const ℝ (gaugeKer F P) v).comp
+    (measurable_fst.sub measurable_snd)
+  deriv x y hxy := by
+    have h := (hasFDerivAt_gaugeKer hF P (sub_ne_zero.2 hxy)).differentiableAt.hasFDerivAt
+    have h2 := h.comp x ((hasFDerivAt_id x).sub_const y)
+    rw [ContinuousLinearMap.comp_id] at h2
+    exact h2
+  le x y := norm_gaugeKer_le hF P (x - y)
+  le' x y hxy := norm_fderiv_gaugeKer_le hF P (sub_ne_zero.2 hxy)
 
 end MathlibExt.Analysis.Scattering.GaugeKernelFrozen3D
