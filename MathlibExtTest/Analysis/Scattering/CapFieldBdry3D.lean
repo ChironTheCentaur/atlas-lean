@@ -134,4 +134,32 @@ info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.L2Loc.eField'
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.L2Loc.eField
 
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.locallyIntegrableOn_of_vanish_off'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.locallyIntegrableOn_of_vanish_off
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.L2Loc.of_vanish_off'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.L2Loc.of_vanish_off
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.shellBdry_of_vanish_off'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.shellBdry_of_vanish_off
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.shellBdry_cutE_extend'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.shellBdry_cutE_extend
+
 end MathlibExtTest.Analysis.Scattering.CapFieldBdry3D

@@ -9,6 +9,7 @@ public import MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D
 public import MathlibExt.Analysis.Scattering.CapKornFeed3D
 public import MathlibExt.Analysis.Scattering.CapToEuclid3D
 public import MathlibExt.Analysis.Scattering.CollarAssembly3D
+public import MathlibExt.Analysis.Scattering.WeakGradExtend3D
 
 /-!
 # A cap's potential as a field of the shell's boundary class (end theorem, `fromCap`)
@@ -431,5 +432,68 @@ theorem capPot_weak (hd : 0 < d) (hr : 0 < rr) (hη₂ : 0 ≤ η₂)
   exact ((hterm 0).add (hterm 1)).add (hterm 2)
 
 end Cap
+
+section Extend
+
+set_option maxSynthPendingDepth 3
+
+/-! ## Extension by zero of a cut-off field (fromCap step 3b)
+
+A field of the class on an open `V`, cut off by a smooth `χ` with compact support in `V`, is a
+field of the class on any `B` (the ball), vanishing off `tsupport χ`. -/
+
+open GlobalTensorRigidity3D (shellBdry cutE shellBdry_cutoff)
+open UCOnTau3D (AdmE EField)
+
+/-- A locally integrable field on `V` vanishing off a compact `K ⊆ V` is locally integrable on
+every set. -/
+theorem locallyIntegrableOn_of_vanish_off {V K : Set E3} (hK : IsCompact K) (hKV : K ⊆ V)
+    {f : E3 → W} (hf : LocallyIntegrableOn f V) (h0 : ∀ z ∉ K, f z = 0) (B : Set E3) :
+    LocallyIntegrableOn f B :=
+  ((hf.integrableOn_compact_subset hKV hK).integrable_of_forall_notMem_eq_zero
+    h0).locallyIntegrable.locallyIntegrableOn B
+
+/-- An `L²_loc(V)` field vanishing off a compact `K ⊆ V` is `L²_loc` on every set. -/
+theorem L2Loc.of_vanish_off {V K : Set E3} (hK : IsCompact K) (hKV : K ⊆ V) {f : E3 → W}
+    (hf : L2Loc V f) (h0 : ∀ z ∉ K, f z = 0) (B : Set E3) : L2Loc B f := by
+  intro K' _ _
+  have hi : K.indicator f = f := by
+    funext z; by_cases hz : z ∈ K
+    · exact indicator_of_mem hz f
+    · rw [indicator_of_notMem hz, h0 z hz]
+  have h : MemLp f 2 volume := by
+    have e := hf K hK hKV
+    rwa [MemLp, ← eLpNorm_indicator_eq_eLpNorm_restrict hK.measurableSet.nullMeasurableSet, hi] at e
+  exact h.restrict K'
+
+/-- **The class from a field vanishing off a compact.** -/
+theorem shellBdry_of_vanish_off {M V K : Set E3} (hV : IsOpen V) (hK : IsCompact K)
+    (hKV : K ⊆ V) (hKM : K ⊆ M) {u : E3 → EField} (h0 : ∀ z ∉ K, u z = 0) (hu : AdmE V u)
+    (l1 : L2Loc V fun z => (u z).1) (l2 : L2Loc V fun z => (u z).2) (B : Set E3) :
+    shellBdry M B u := by
+  have h1 : ∀ z ∉ K, (u z).1 = 0 := fun z hz => by simp [h0 z hz]
+  have h2 : ∀ z ∉ K, (u z).2 = 0 := fun z hz => by simp [h0 z hz]
+  refine ⟨ae_of_all _ fun z hz => h0 z fun h => hz (hKM h), ⟨?_, ?_, ?_⟩, ?_, ?_⟩
+  · exact locallyIntegrableOn_of_vanish_off hK hKV hu.1 h1 B
+  · exact locallyIntegrableOn_of_vanish_off hK hKV hu.2.1 h2 B
+  · exact WeakGradExtend3D.HasWeakGradOn.of_vanish_off hV hK hKV h1 h2 hu.2.2 B
+  · exact L2Loc.of_vanish_off hK hKV l1 h1 B
+  · exact L2Loc.of_vanish_off hK hKV l2 h2 B
+
+/-- **The cut-off field, extended by zero, is in the class on any `B`.** `χ` is `C¹` with
+compact support inside the open `V` and inside `M`; `u` is in the class on `V`. -/
+theorem shellBdry_cutE_extend {M V : Set E3} (hV : IsOpen V) {χ : E3 → ℝ} (hχ : ContDiff ℝ 1 χ)
+    (hχc : HasCompactSupport χ) (hχV : tsupport χ ⊆ V) (hχM : tsupport χ ⊆ M)
+    {u : E3 → EField} (hu : AdmE V u) (l1 : L2Loc V fun z => (u z).1)
+    (l2 : L2Loc V fun z => (u z).2) (B : Set E3) : shellBdry M B (cutE χ u) := by
+  obtain ⟨-, hc, c1, c2⟩ :=
+    shellBdry_cutoff (M := univ) hV hχ.contDiffOn ⟨ae_of_all _ fun z hz => absurd trivial hz,
+      hu, l1, l2⟩
+  refine shellBdry_of_vanish_off hV hχc hχV hχM (fun z hz => ?_) hc c1 c2 B
+  have h1 : χ z = 0 := image_eq_zero_of_notMem_tsupport hz
+  have h2 : fderiv ℝ χ z = 0 := fderiv_of_notMem_tsupport ℝ hz
+  simp [cutE, h1, h2]
+
+end Extend
 
 end MathlibExt.Analysis.Scattering.CapFieldBdry3D
