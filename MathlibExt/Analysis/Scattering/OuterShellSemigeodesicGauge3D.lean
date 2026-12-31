@@ -897,15 +897,20 @@ theorem semigeodesic_exact_radial_gauge_3D {n : ℝ → ℝ} {a R c₀ : ℝ}
   dsimp only [c]
   field_simp [hz_pos.ne']
 
-/-- **Global `C¹` Outer-Shell Exact Semigeodesic Gauge Diffeomorphism (`NC-2b` Main Theorem):**
+/-- **Global `C¹` Outer-Shell Exact Semigeodesic Gauge Map (`NC-2b` Main Theorem):**
 gluing `semigeodesicMap3D n R Φ` smoothly to `id` on `closedBall 0 (r₀ / 2)` via
-`smoothRadialStepCutoff (r₀ / 2) r₀` and `closedBall_banach_diffeo_3D` produces a global `C¹`
-diffeomorphism `(ψ, ψInv, Dψ)` of `Metric.closedBall 0 R` that:
+`smoothRadialStepCutoff (r₀ / 2) r₀` and `closedBall_banach_diffeo_3D` produces maps
+`(ψ, ψInv, Dψ)` on `Metric.closedBall 0 R` such that:
 1. fixes the boundary sphere `S²_R` pointwise;
 2. fixes the inner core `closedBall 0 (r₀ / 2)` pointwise (zero assumptions on any trapping core);
 3. preserves `riemBdryDist` identically; and
 4. puts `g₁` into **EXACT ZERO-RESIDUAL nonlinear radial gauge**
-   `(pullbackMetric ψ Dψ g₁ z - conformalMetric n z) z w = 0` on ALL of `outerShell3D r₀ R`! -/
+   `(pullbackMetric ψ Dψ g₁ z - conformalMetric n z) z w = 0` on ALL of `outerShell3D r₀ R`.
+
+Despite the name, the conclusion does not say that `ψ` is a diffeomorphism: it never asks that
+`ψ` be injective or that `ψ ∘ ψInv = id`, and it constrains `ψInv` only to fix `S²_R` and the core
+ball (`ψInv := id` meets those clauses). The boundary-normal exponential map is assumed
+(`hExp : IsBoundaryNormalExpMap3D …`), not built, and so is the near-identity bound `hDF_shell`. -/
 theorem exists_exact_outer_shell_semigeodesic_diffeo_3D {n : ℝ → ℝ} {r₀ R c₀ θ : ℝ}
     {g₁ : EuclideanSpace ℝ (Fin 3) →
       EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3) →L[ℝ] ℝ}

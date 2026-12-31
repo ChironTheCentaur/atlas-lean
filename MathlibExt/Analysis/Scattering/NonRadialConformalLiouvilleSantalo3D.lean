@@ -74,6 +74,15 @@ full non-radial generality for arbitrary positive `C¹` conformal metrics
 5. **Section 5 — Concrete Strongly Curved Witness (`quadIndex 1 10` on `B_1 ⊂ ℝ³`):**
    - Explicit lower bound and positivity of `riemVol3D`, exact unit-coball volume identity, and
      concrete `det(J t) = 1` instantiation on `quadIndex 1 10`.
+
+## References
+
+The Santaló / equal-volume route is that of Mukhometov and of Croke.
+
+* R. G. Mukhometov, *On a problem of reconstructing Riemannian metrics*, Siberian Math. J. 22
+  (1981), 420–433.
+* C. B. Croke, *Rigidity and the distance between boundary points*, J. Differential Geom. 33
+  (1991), 445–464.
 -/
 
 open MeasureTheory Set Real Filter Topology InnerProductGeometry Matrix

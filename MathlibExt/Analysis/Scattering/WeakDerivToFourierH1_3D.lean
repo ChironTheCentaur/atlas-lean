@@ -45,7 +45,7 @@ bounded by Hellinger-Toeplitz; `hR0` records the constant); the pairing of `H^{-
 these the statement stays conditional: the curved-minus-frozen identification (B-4 / BR-9b-2b),
 the comparison of the front-face models with the cap in scattering variables (#1538, #1541) and
 the secant- versus launch-slope step (#1545) are missing. Mathematics classical (Plancherel,
-duality, density of Schwartz functions); first formalization here.
+duality, density of Schwartz functions).
 -/
 
 @[expose] public section

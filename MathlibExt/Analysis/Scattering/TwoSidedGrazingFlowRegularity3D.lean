@@ -23,7 +23,8 @@ This file is the first rung of `BR-8` (`NC-16b`):
 * `twoSided_exit_times_uniform_floor`: hence, for every launch point with `‖x₀‖ ≤ r_max`, the
   explicit uniform floor `τ_min(r_max) = (R - r_max) √c₀ > 0` bounds `min tm tp` from below.
 * `nonRadialAnisoCurvedMetric3D_lipschitz`: the Lipschitz hypotheses of `BR-5`'s existence theorem
-  for Carbon's non-radial anisotropic metric `nonRadialAnisoCurvedMetric3D ε`.
+  for the non-radial anisotropic metric `nonRadialAnisoCurvedMetric3D ε` of
+  `CarlemanPestovOuterShell3D`.
 * `exists_twoSided_grazing_geodesic_nonRadialAniso_3D`: the existence theorem instantiated on
   `nonRadialAnisoCurvedMetric3D (1 / 10)` on `outerShell3D (1 / 2) 1`, a genuinely non-radial,
   off-diagonal metric.
@@ -565,7 +566,7 @@ end ExitTimes
 
 section Witness
 
-/-- The radial index `n(r) = 1 + r² / 100` of Carbon's witness metric is `(1/50)`-Lipschitz on
+/-- The radial index `n(r) = 1 + r² / 100` of the witness metric is `(1/50)`-Lipschitz on
 `[0, 1]`. -/
 lemma abs_quadIndex_sub_le {a b : ℝ} (ha : 0 ≤ a) (ha1 : a ≤ 1) (hb : 0 ≤ b) (hb1 : b ≤ 1) :
     |quadIndex 1 (1 / 100) a - quadIndex 1 (1 / 100) b| ≤ (1 / 50) * |a - b| := by
@@ -666,7 +667,7 @@ theorem nonRadialAnisoCurvedMetric3DDeriv_lipschitz {ε : ℝ} {x y : EuclideanS
         have : 0 ≤ ‖x - y‖ * ‖u‖ * ‖v‖ * ‖w‖ := by positivity
         nlinarith
 
-/-- **Concrete non-radial witness for two-sided grazing existence.** On Carbon's genuinely
+/-- **Concrete non-radial witness for two-sided grazing existence.** On the genuinely
 non-radial, off-diagonal anisotropic metric `g = nonRadialAnisoCurvedMetric3D (1 / 10)` on
 `outerShell3D (1 / 2) 1`, every `g`-unit vector tangent to a sphere at a point with
 `1/2 < ‖x₀‖ < 1` launches a two-sided grazing geodesic, and both of its exit times are at least

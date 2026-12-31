@@ -44,7 +44,7 @@ BR-9b-2b must show `R` is symmetric, or use `(R + R*) / 2`, which needs the boun
 The `H^{-1/2}` norm here is `‖Λ^{-1/2} f‖` with `Λ = (λ² - Δ)^{1/2}`: it pairs with #1535's
 `AnisoAdm.aniso_normal_op_Hminushalf` (`λ ≥ 1`), and the remainder is absorbed when `ε` is below
 that lower-bound constant. Mathematics classical (iterated Cauchy–Schwarz /
-Heinz-type interpolation; X-ray normal operators are of order `-1`); first formalization here.
+Heinz-type interpolation; X-ray normal operators are of order `-1`).
 -/
 
 @[expose] public section
