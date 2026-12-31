@@ -42,8 +42,8 @@ curve point; strict convexity of the collar (CHART_CLASS `κ_min`) gives a secon
   - control `reentry_without_convexity`.
 * NoReentry (b) as RULED (plan owner 21:30Z, radial continuation): `radialExt` (the curve on
   `[t₋, t₊]`, outward radial rays outside), `radialExt_of_mem`, `chordWindow_radialExt` (a chord
-  window `[a, b] ⊇ [t₋, t₊]` for every `R`), control `incoming_ray_reenters`. It needs `M` radial in the
-  shell chart (so that the rays stay outside `M`), which is the caller's.
+  window `[a, b] ⊇ [t₋, t₊]` for every `R`), control `incoming_ray_reenters`. It needs `M`
+  radial in the shell chart (so that the rays stay outside `M`), which is the caller's.
 
 ## Scope
 The `X″` and radial-convexity bounds are hypotheses. Their suppliers: K2B-4's `X″` bound (chart
