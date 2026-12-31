@@ -642,4 +642,58 @@ lemma exists_open_sRatio (hF : IsGeodesicFamily g W C S δ T φ P) {N : ℕ} {Λ
 
 end SignedEntry
 
+section Energy
+
+variable {g : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ} {W : Set E3} {C S : Set (E3 × E3)} {δ T : ℝ}
+  {φ : E3 × E3 → ℝ → E3 × E3} {P : Set (E3 × E3)}
+
+/-- **Speed is conserved along the family's geodesics** (for a symmetric metric):
+`g(x(s))(v(s), v(s)) = g(z)(w, w)` for `(x(s), v(s)) = φ(z, w)(s)`, `|s| < T`. -/
+theorem speed_flow (hF : IsGeodesicFamily g W C S δ T φ P) (hsymm : ∀ x u w, g x u w = g x w u)
+    {q : E3 × E3} (hq : q ∈ P) {s : ℝ} (hs : s ∈ Ioo (-T) T) :
+    g (φ q s).1 (φ q s).2 (φ q s).2 = g q.1 q.2 q.2 := by
+  set E : ℝ → ℝ := fun s => g (φ q s).1 (φ q s).2 (φ q s).2
+  have hd : ∀ s ∈ Ioo (-T) T, HasDerivAt E 0 s := fun s hs => by
+    have hp := hF.deriv q hq s hs
+    have hxW : (φ q s).1 ∈ W := (hF.C_subset (hF.mem_C hq hs)).1
+    have hco : IsCoercive (g (φ q s).1) := hF.coercive _ hxW
+    have hx : HasDerivAt (fun s => (φ q s).1) (φ q s).2 s := by
+      have := (hasFDerivAt_fst (𝕜 := ℝ) (E := E3) (F := E3)).comp_hasDerivAt s hp
+      simpa [geodesicField, Function.comp_def] using this
+    have hv : HasDerivAt (fun s => (φ q s).2)
+        (christoffel g (metricDeriv g) (φ q s).1 (φ q s).2) s := by
+      have := (hasFDerivAt_snd (𝕜 := ℝ) (E := E3) (F := E3)).comp_hasDerivAt s hp
+      simpa [geodesicField, Function.comp_def] using this
+    have hgd : HasFDerivAt g (fderiv ℝ g (φ q s).1) (φ q s).1 :=
+      ((hF.contDiffOn_g.contDiffAt (hF.isOpen_W.mem_nhds hxW)).differentiableAt
+        (by norm_num)).hasFDerivAt
+    set x := (φ q s).1
+    set v := (φ q s).2
+    set Γ := christoffel g (metricDeriv g) x v
+    have h0 : HasDerivAt (fun s => g (φ q s).1) (fderiv ℝ g x v) s := by
+      have := HasFDerivAt.comp_hasDerivAt (𝕜 := ℝ) (f := fun s => (φ q s).1) (l := g)
+        (l' := fderiv ℝ g x) s hgd hx
+      exact this
+    have h1 : HasDerivAt (fun s => g (φ q s).1 (φ q s).2) (fderiv ℝ g x v v + g x Γ) s :=
+      HasDerivAt.clm_apply (c := fun s => g (φ q s).1) (u := fun s => (φ q s).2) h0 hv
+    have h2 : HasDerivAt E ((fderiv ℝ g x v v + g x Γ) v + g x v Γ) s :=
+      HasDerivAt.clm_apply (c := fun s => g (φ q s).1 (φ q s).2) (u := fun s => (φ q s).2) h1 hv
+    refine h2.congr_deriv ?_
+    have hk := christoffel_metricDeriv_spec hco (φ q s).2 (φ q s).2
+    simp only [koszulForm, metricDeriv_apply] at hk
+    rw [hsymm _ (φ q s).2]
+    simp only [Function.comp_apply, add_apply]
+    linarith
+  have hcont : ContinuousOn E (Ioo (-T) T) := fun s hs => (hd s hs).continuousAt.continuousWithinAt
+  have h0 : (0 : ℝ) ∈ Ioo (-T) T := hF.zero_mem
+  have := (convex_Ioo (-T) T).is_const_of_fderivWithin_eq_zero (𝕜 := ℝ) (f := E)
+    (fun s hs => (hd s hs).differentiableAt.differentiableWithinAt)
+    (fun s hs => by
+      rw [fderivWithin_eq_fderiv (isOpen_Ioo.uniqueDiffWithinAt hs)
+        (hd s hs).differentiableAt, (hd s hs).hasFDerivAt.fderiv]
+      ext; simp) hs h0
+  simpa [E, hF.init q hq] using this
+
+end Energy
+
 end MathlibExt.Analysis.Scattering.ThinCapAttKernel3D
