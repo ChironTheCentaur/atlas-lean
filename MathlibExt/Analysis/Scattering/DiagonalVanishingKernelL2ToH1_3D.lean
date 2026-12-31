@@ -39,7 +39,7 @@ Nothing here identifies the UV remainder with this form. Standalone estimate: no
 connects it to the cap of BR-11c; the comparison from the front-face models (#1535, #1537) to the
 cap, in scattering variables, is still missing (see #1538). The Schur constant `8πL` is not sharp
 (`4πL` is), which is harmless here.
-Mathematics classical (Schur test; kernels of type `|x-y|^{-2}` in `ℝ³`); first formalization here.
+Mathematics classical (Schur test; kernels of type `|x-y|^{-2}` in `ℝ³`).
 -/
 
 @[expose] public section
