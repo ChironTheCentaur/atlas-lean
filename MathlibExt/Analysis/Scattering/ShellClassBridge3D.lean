@@ -23,6 +23,9 @@ inside the ball), a margin vector `m > 0` of `TauChartFamily3D.sphereMarg` gives
 * Fields 3-4: `B`, `c_G`, `B_x` by compactness of the closed annulus; `c_x = 1` (`|d‖z‖| = 1`);
   `κ_min` by compactness from the strict `G`-convexity of the spheres on the open shell.
 * Fields 1, 5 from the margins: `rlo = r₀ + m₃`, `rhi = R − m₄`, `m₁ = m₀`, `m₄ = m₂`.
+* **κ_max** (for any class, REVIEW_CHART_CLASS K2): `kappaMax K = B_x (1 + 3B/(2c_G))/(c_G c_x)`
+  and `Mem.hess_le_kappaMax`: `Hess_G x̃ (u, u) ≤ κ_max · |dx̃| · G(u, u)` on an open collar, from the
+  Koszul bound `‖Γ(a, b)‖ ≤ 3B/(2c_G) ‖a‖ ‖b‖` (`norm_chrMap_le`).
 
 No mathematical novelty is claimed.
 -/
@@ -30,6 +33,7 @@ No mathematical novelty is claimed.
 @[expose] public section
 
 set_option autoImplicit false
+set_option maxSynthPendingDepth 3
 
 noncomputable section
 
@@ -523,5 +527,138 @@ theorem euclid_sphere_convex {z : E3} (hz : z ≠ 0) {u : E3} (hu : u ≠ 0)
   positivity
 
 end Witness
+
+/-! ## `κ_max(K)`: the upper bend bound, a function of the class (REVIEW_CHART_CLASS K2) -/
+
+section KappaMax
+
+open TensorChartClass3D (ChartClass)
+open TensorChartClass3D.ChartClass (hessG)
+open CapToEuclid3D (chrMap)
+
+/-- **`κ_max(K) = B_x (1 + 3B/(2c_G)) / (c_G c_x)`**:
+`Hess_G x̃ (u, u) ≤ κ_max · |dx̃| · G(u, u)` on the collar of every cap of `K`
+(`Mem.hess_le_kappaMax`). -/
+def kappaMax (K : ChartClass) : ℝ := K.Bx * (1 + 3 * K.B / (2 * K.cG)) / (K.cG * K.cx)
+
+theorem abs_trilin_le (T : E3 →L[ℝ] E3 →L[ℝ] E3 →L[ℝ] ℝ) (a b c : E3) :
+    |T a b c| ≤ ‖T‖ * ‖a‖ * ‖b‖ * ‖c‖ := by
+  rw [← Real.norm_eq_abs]
+  refine ((T a b).le_opNorm c).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+  refine ((T a).le_opNorm b).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+  exact T.le_opNorm a
+
+/-- **The Christoffel map is bounded by `3B/(2c_G)`** (Koszul formula, no matrix inverse). -/
+theorem norm_chrMap_le {G : Form3D} (hGd : Differentiable ℝ G) (hsym : ∀ z a b, G z a b = G z b a)
+    {z : E3} {B cG : ℝ} (hB : ‖fderiv ℝ G z‖ ≤ B) (hcG : 0 < cG)
+    (hc : ∀ u, cG * ‖u‖ ^ 2 ≤ G z u u) (a b : E3) :
+    ‖chrMap G z a b‖ ≤ 3 * B / (2 * cG) * ‖a‖ * ‖b‖ := by
+  have hpos : ∀ u, u ≠ 0 → 0 < G z u u := fun u hu =>
+    lt_of_lt_of_le (by have := norm_pos_iff.2 hu; positivity) (hc u)
+  set Γ := chrMap G z a b
+  have hk := CapToEuclid3D.inner_chrMap hGd hsym (CapToEuclid3D.isUnit_det_gmat_at hpos) a b Γ
+  have hB0 : 0 ≤ B := (norm_nonneg _).trans hB
+  have h1 := abs_trilin_le (fderiv ℝ G z) a b Γ
+  have h2 := abs_trilin_le (fderiv ℝ G z) b a Γ
+  have h3 := abs_trilin_le (fderiv ℝ G z) Γ a b
+  have hab : 0 ≤ ‖a‖ * ‖b‖ * ‖Γ‖ := by positivity
+  have hGG : G z Γ Γ ≤ 3 / 2 * B * (‖a‖ * ‖b‖ * ‖Γ‖) := by
+    rw [hk]
+    have e1 : ‖fderiv ℝ G z‖ * ‖a‖ * ‖b‖ * ‖Γ‖ ≤ B * (‖a‖ * ‖b‖ * ‖Γ‖) := by
+      rw [show ‖fderiv ℝ G z‖ * ‖a‖ * ‖b‖ * ‖Γ‖ = ‖fderiv ℝ G z‖ * (‖a‖ * ‖b‖ * ‖Γ‖) by ring]
+      exact mul_le_mul_of_nonneg_right hB hab
+    have e3 : ‖fderiv ℝ G z‖ * ‖Γ‖ * ‖a‖ * ‖b‖ ≤ B * (‖a‖ * ‖b‖ * ‖Γ‖) := by
+      rw [show ‖fderiv ℝ G z‖ * ‖Γ‖ * ‖a‖ * ‖b‖ = ‖fderiv ℝ G z‖ * (‖a‖ * ‖b‖ * ‖Γ‖) by ring]
+      exact mul_le_mul_of_nonneg_right hB hab
+    have e2 : ‖fderiv ℝ G z‖ * ‖b‖ * ‖a‖ * ‖Γ‖ ≤ B * (‖a‖ * ‖b‖ * ‖Γ‖) := by
+      rw [show ‖fderiv ℝ G z‖ * ‖b‖ * ‖a‖ * ‖Γ‖ = ‖fderiv ℝ G z‖ * (‖a‖ * ‖b‖ * ‖Γ‖) by ring]
+      exact mul_le_mul_of_nonneg_right hB hab
+    have := abs_le.1 (h1.trans e1)
+    have := abs_le.1 (h2.trans e2)
+    have := abs_le.1 (h3.trans e3)
+    linarith
+  rcases (norm_nonneg Γ).eq_or_lt with h0 | hΓ
+  · rw [← h0]; positivity
+  have hlin : cG * ‖Γ‖ ≤ 3 / 2 * B * (‖a‖ * ‖b‖) := by
+    have := (hc Γ).trans hGG
+    nlinarith
+  rw [div_mul_eq_mul_div, div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
+  nlinarith
+
+/-- `Hess_G x̃ (u, v) = D²x̃(v, u) − dx̃(Γ(u, v))` where `x̃` is `C²`. -/
+theorem hessG_eq_chrMap {G : Form3D} {xt : E3 → ℝ} {z : E3} (hxt : ContDiffAt ℝ 2 xt z)
+    (u v : E3) :
+    hessG G xt z u v = fderiv ℝ (fderiv ℝ xt) z v u - fderiv ℝ xt z (chrMap G z u v) := by
+  have hd : DifferentiableAt ℝ (fderiv ℝ xt) z :=
+    (hxt.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
+  unfold hessG
+  congr 1
+  · rw [fderiv_clm_apply hd (differentiableAt_const u)]
+    simp
+  · rw [CapToEuclid3D.chrMap_apply]
+    simp only [map_sum, map_smul, smul_eq_mul, Finset.sum_mul]
+
+theorem Mem.abs_hess_le {K : ChartClass} {O : E3 ≃ₗᵢ[ℝ] E3} {rr d : ℝ} {G : Form3D}
+    {Ucol : Set E3} {xt : E3 → ℝ} (h : K.Mem O rr d G Ucol xt) (hU : IsOpen Ucol) {z : E3}
+    (hz : z ∈ Ucol) (u v : E3) :
+    |hessG G xt z u v| ≤ K.Bx * (1 + 3 * K.B / (2 * K.cG)) * ‖u‖ * ‖v‖ := by
+  have hxt : ContDiffAt ℝ 2 xt z := (h.xt_smooth z hz).contDiffAt (hU.mem_nhds hz)
+  rw [hessG_eq_chrMap hxt]
+  have hD2 : ‖fderiv ℝ (fderiv ℝ xt) z‖ ≤ K.Bx := by
+    rw [← norm_iteratedFDeriv_one (𝕜 := ℝ), norm_iteratedFDeriv_fderiv]
+    exact h.xt_c2 z hz 2 le_rfl
+  have hD1 : ‖fderiv ℝ xt z‖ ≤ K.Bx := by
+    rw [← norm_iteratedFDeriv_one (𝕜 := ℝ)]
+    exact h.xt_c2 z hz 1 (by norm_num)
+  have hGB : ‖fderiv ℝ G z‖ ≤ K.B := by
+    rw [← norm_iteratedFDeriv_one (𝕜 := ℝ)]
+    exact h.c4 z hz 1 (by norm_num)
+  have hΓ := norm_chrMap_le (h.smooth.differentiable (by norm_num)) h.symm hGB K.cG_pos
+    (h.coercive z hz) u v
+  have hA : |fderiv ℝ (fderiv ℝ xt) z v u| ≤ K.Bx * ‖u‖ * ‖v‖ := by
+    rw [← Real.norm_eq_abs]
+    refine (((fderiv ℝ (fderiv ℝ xt) z) v).le_opNorm u).trans ?_
+    refine (mul_le_mul_of_nonneg_right ((fderiv ℝ (fderiv ℝ xt) z).le_opNorm v)
+      (norm_nonneg _)).trans ?_
+    have := mul_le_mul_of_nonneg_right hD2 (by positivity : (0 : ℝ) ≤ ‖v‖ * ‖u‖)
+    nlinarith
+  have hBx : 0 ≤ K.Bx := (norm_nonneg _).trans hD1
+  have hB : |fderiv ℝ xt z (chrMap G z u v)| ≤ K.Bx * (3 * K.B / (2 * K.cG)) * ‖u‖ * ‖v‖ := by
+    rw [← Real.norm_eq_abs]
+    refine ((fderiv ℝ xt z).le_opNorm _).trans ?_
+    calc ‖fderiv ℝ xt z‖ * ‖chrMap G z u v‖
+        ≤ K.Bx * (3 * K.B / (2 * K.cG) * ‖u‖ * ‖v‖) :=
+          mul_le_mul hD1 hΓ (norm_nonneg _) hBx
+      _ = K.Bx * (3 * K.B / (2 * K.cG)) * ‖u‖ * ‖v‖ := by ring
+  calc |fderiv ℝ (fderiv ℝ xt) z v u - fderiv ℝ xt z (chrMap G z u v)|
+      ≤ |fderiv ℝ (fderiv ℝ xt) z v u| + |fderiv ℝ xt z (chrMap G z u v)| := abs_sub _ _
+    _ ≤ K.Bx * ‖u‖ * ‖v‖ + K.Bx * (3 * K.B / (2 * K.cG)) * ‖u‖ * ‖v‖ := add_le_add hA hB
+    _ = K.Bx * (1 + 3 * K.B / (2 * K.cG)) * ‖u‖ * ‖v‖ := by ring
+
+/-- **The κ_max lemma**: on the (open) collar of every cap of `K`,
+`Hess_G x̃ (u, u) ≤ κ_max(K) · |dx̃| · G(u, u)` for every `u` (tangent or not). -/
+theorem Mem.hess_le_kappaMax {K : ChartClass} {O : E3 ≃ₗᵢ[ℝ] E3} {rr d : ℝ} {G : Form3D}
+    {Ucol : Set E3} {xt : E3 → ℝ} (h : K.Mem O rr d G Ucol xt) (hU : IsOpen Ucol) {z : E3}
+    (hz : z ∈ Ucol) (u : E3) :
+    hessG G xt z u u ≤ kappaMax K * ‖fderiv ℝ xt z‖ * G z u u := by
+  have h1 := (le_abs_self _).trans (Mem.abs_hess_le h hU hz u u)
+  have hBx : 0 ≤ K.Bx := (norm_nonneg _).trans (h.xt_c2 z hz 0 (by norm_num))
+  have hcG := K.cG_pos
+  have hcx := K.cx_pos
+  have hB := K.B_nonneg
+  have hC : 0 ≤ K.Bx * (1 + 3 * K.B / (2 * K.cG)) := by positivity
+  have hκ : 0 ≤ kappaMax K := by unfold kappaMax; positivity
+  have hg := h.xt_grad z hz
+  have hco := h.coercive z hz u
+  have hkey : kappaMax K * (K.cx * K.cG) = K.Bx * (1 + 3 * K.B / (2 * K.cG)) := by
+    unfold kappaMax; field_simp
+  have hGu : 0 ≤ G z u u := (by positivity : (0 : ℝ) ≤ K.cG * ‖u‖ ^ 2).trans hco
+  calc hessG G xt z u u ≤ K.Bx * (1 + 3 * K.B / (2 * K.cG)) * ‖u‖ * ‖u‖ := h1
+    _ = kappaMax K * K.cx * (K.cG * ‖u‖ ^ 2) := by rw [← hkey]; ring
+    _ ≤ kappaMax K * ‖fderiv ℝ xt z‖ * G z u u := by
+        refine mul_le_mul (mul_le_mul_of_nonneg_left hg hκ) hco (by positivity) ?_
+        exact mul_nonneg hκ (norm_nonneg _)
+
+end KappaMax
 
 end MathlibExt.Analysis.Scattering.ShellClassBridge3D

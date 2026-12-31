@@ -12,7 +12,8 @@ import MathlibExt.Analysis.Scattering.ShellClassBridge3D
 
 * Non-vacuity: the Euclidean metric on the shell `1 ≤ ‖z‖ ≤ 3` with `d = 1/2` meets every
   hypothesis of `shell_classBridge` (strict convexity by `euclid_sphere_convex`), and the level
-  `r = 2` is in the margin class `m = 1/10`, so one class holds that cap for every rotation `O`.
+  `r = 2` is in the margin class `m = 1/10`, so one class holds that cap for every rotation `O`;
+  `Mem.hess_le_kappaMax` then applies at the collar point `2 e₀`.
 * Axiom guards.
 -/
 
@@ -57,6 +58,28 @@ example : ∃ K : MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass,
     (m := fun _ => 1 / 10) (fun _ => by norm_num) (by norm_num)
   exact ⟨K, fun O => hK O 2 two_mem⟩
 
+/-- **κ_max applies to the witness class** at the collar point `2 e₀`. -/
+example : ∃ K : MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass,
+    ∀ u : E3, MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass.hessG
+      (fun _ => innerSL ℝ) (MathlibExt.Analysis.Scattering.UCOnTau3D.shellXt 3)
+      ((2 : ℝ) • MathlibExt.Analysis.Scattering.PolarCapScatChart3D.e 0) u u ≤
+      kappaMax K * ‖fderiv ℝ (MathlibExt.Analysis.Scattering.UCOnTau3D.shellXt 3)
+        ((2 : ℝ) • MathlibExt.Analysis.Scattering.PolarCapScatChart3D.e 0)‖ *
+        innerSL ℝ u u := by
+  obtain ⟨K, -, -, -, -, -, -, -, -, hK⟩ := shell_classBridge σ₀ (d := 1 / 2) (r₀ := 1) (R := 3)
+    (by norm_num) (by norm_num) (by norm_num) contDiff_const
+    MathlibExt.Analysis.Scattering.PolarCapScatChart3D.smoothMetric_euclid
+    (fun z hz _ u hu ht => euclid_sphere_convex (by rintro rfl; norm_num at hz) hu ht)
+    (m := fun _ => 1 / 10) (fun _ => by norm_num) (by norm_num)
+  have hz : (2 : ℝ) • MathlibExt.Analysis.Scattering.PolarCapScatChart3D.e 0 ∈
+      shellCollar 1 3 fun _ => 1 / 10 := by
+    have : ‖(2 : ℝ) • MathlibExt.Analysis.Scattering.PolarCapScatChart3D.e 0‖ = 2 := by
+      simp [norm_smul, MathlibExt.Analysis.Scattering.PolarCapScatChart3D.e]
+    simp only [shellCollar, Set.mem_ofPred_eq, this]
+    norm_num
+  exact ⟨K, fun u => Mem.hess_le_kappaMax (hK (LinearIsometryEquiv.refl ℝ E3) 2 two_mem)
+    (isOpen_shellCollar _ _ _) hz u⟩
+
 /--
 info: 'MathlibExt.Analysis.Scattering.ShellClassBridge3D.shell_classBridge' depends on axioms:
   [propext, Classical.choice, Quot.sound]
@@ -77,5 +100,12 @@ info: 'MathlibExt.Analysis.Scattering.ShellClassBridge3D.norm_mem_of_closure' de
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.ShellClassBridge3D.norm_mem_of_closure
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellClassBridge3D.Mem.hess_le_kappaMax' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellClassBridge3D.Mem.hess_le_kappaMax
 
 end MathlibExtTest.Analysis.Scattering.ShellClassBridge3D
