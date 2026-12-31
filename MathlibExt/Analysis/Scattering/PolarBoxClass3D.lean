@@ -280,6 +280,49 @@ theorem bend_le (D : PolarBoxData O r d η G c L q σ X0 X1 Gφ Gψ s φ ψ) (θ
   have h := D.chr0 0 (zero_mem_boxSet D.box.L_nonneg) 0 i j
   rwa [polarBox_at_zero] at h
 
+open MeasureTheory in
+open MathlibExt.Analysis.Scattering.GaugeCoeffToBox3D (dsCoef betaOf) in
+open MathlibExt.Analysis.Scattering.GaugeOpTrue3D (dFr locErr) in
+open MathlibExt.Analysis.Scattering.ScatCommutatorBound3D (h1Const) in
+open MathlibExt.Analysis.Scattering.GaugeOpLocal3D (gaugeA) in
+open MathlibExt.Analysis.Scattering.HalfSobolevDomainWiring3D (wSq WInt halfWeight) in
+/-- **`h1LocErr` from the lower bend bound alone**: the upper bound is `bend_le` (`κ_max = ρ_j X0`,
+from `chr0`), so C2-OPENS (i) needs only `κ_min ≤ bend` on the unit circle (the positivity lemma
+under the d-ceiling, CHART_CLASS 21:58Z (b)). -/
+theorem h1LocErr_of_lower (D : PolarBoxData O r d η G c L q σ X0 X1 Gφ Gψ s φ ψ) (F : ℝ)
+    (hF : 1 ≤ F) {κ_min : ℝ} (hκ : 0 < κ_min)
+    (hlow : ∀ θ : ℝ,
+      κ_min ≤ bendForm (a1C r d η (pullMetric O r d η G) c) (a2C r d η (pullMetric O r d η G) c)
+        (bC r d η (pullMetric O r d η G) c) (Real.cos θ) (Real.sin θ))
+    (u : Fin 6 → Lp (α := E3) ℂ 2 (volume : Measure E3)) :
+    let g := pullMetric O r d η G
+    let a₁ := a1C r d η g c
+    let a₂ := a2C r d η g c
+    let b := bC r d η g c
+    let dE := cutE r d η O η₂ G hs hG ψ c
+    let dc := cutC r d η O η₂ G hs hG F s ψ c
+    let dΓ := cutΓ r d η O η₂ G hs hG ψ c
+    let t := xc r d η c
+    let eδ := 10 * t * L
+    let cδ := 3 / 2 * |q| * t
+    let γδ := gammaδ (ρc r d η c) t L X0 X1
+    let δ := √2 * (eδ + cδ + γδ)
+    let K₁ := √2 * ((6 * t + Gφ * eδ) + (3 / 2 * |q| * t ^ 2 + Gφ * cδ) +
+        (gamma1 (ρc r d η c) t X0 X1 + Gφ * γδ))
+    let κ_max := ρc r d η c * X0
+    (∀ i, WInt (halfWeight 1) (Lp.fourierTransformₗᵢ E3 ℂ
+      (locErr (one_pos.trans_le hF) a₁ a₂ b D.cutOff (dsCoef dE dc dΓ) (betaOf (dsCoef dE dc dΓ))
+        u i))) ∧
+    ∑ i, wSq (halfWeight 1) (Lp.fourierTransformₗᵢ E3 ℂ
+      (locErr (one_pos.trans_le hF) a₁ a₂ b D.cutOff (dsCoef dE dc dΓ) (betaOf (dsCoef dE dc dΓ))
+        u i)) ≤
+      3 * (36 * h1Const (F / 4) (2 * Gφ * gaugeA F κ_max) * ∑ j, ‖u j‖ ^ 2 +
+        6 * ((48 * (dFr F κ_max + δ) * ∑ j, ‖u j‖) ^ 2 *
+          (δ ^ 2 + 3 * (δ + K₁ * (1 / F)) ^ 2 / 4)) +
+        6 * ((48 * δ * ∑ j, ‖u j‖) ^ 2 * ((1 * dFr F κ_max) ^ 2 +
+          3 * (1 * dFr F κ_max + Gφ * dFr F κ_max * (1 / F)) ^ 2 / 4))) :=
+  D.h1LocErr (η₂ := η₂) (hs := hs) (hG := hG) F hF hκ (fun θ => ⟨hlow θ, D.bend_le θ⟩) u
+
 end PolarBoxData
 
 end MathlibExt.Analysis.Scattering.PolarBoxDeviation3D

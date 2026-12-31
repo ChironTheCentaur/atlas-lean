@@ -54,6 +54,7 @@ open MathlibExt.Analysis.Scattering.PolarBoxDeviation3D (boxLinA boxLinA_apply p
   isClosed_boxSet BoxScalar PolarBoxData cutE cutC cutΓ a1C a2C bC devEA devCA devΓA frameBoxA
   cBoxA ΓBoxA chain_dsF_A hasFDerivAt_boxMapA gammaδ gamma1 norm_le_of_box)
 open MathlibExt.Analysis.Scattering.BoxDataTransport3D
+open MathlibExt.Analysis.Scattering.LocalInjectivity3D (ChartClass ChartAt)
 open MathlibExt.Analysis.Scattering.GaugeCoeffToBox3D (dsCoefR dsCoefG stdE stdC dsCoefG_add
   norm_dsCoefG_le hasFDerivAt_dsCoefG kd)
 open MathlibExt.Analysis.Scattering.DivCutSplit3D (CutData cFr dFr)
@@ -88,7 +89,8 @@ theorem polarAff_map {c : E3} {L : ℝ} (hb : BoxScalar (ρc r d η c) (xc r d �
   ext i
   simp [AffBox.map, polarAff, boxEquivA, boxMapA_apply, boxLinA_apply]
 
-lemma _root_.MathlibExt.Analysis.Scattering.BoxDataTransport3D.AffBox.map_inv' (B : AffBox) (z : E3) : B.map (B.inv z) = z := by
+lemma _root_.MathlibExt.Analysis.Scattering.BoxDataTransport3D.AffBox.map_inv' (B : AffBox)
+    (z : E3) : B.map (B.inv z) = z := by
   simp [AffBox.inv, AffBox.map]
 
 /-! ## 2. The transport factor on the region -/
@@ -389,5 +391,107 @@ theorem polar_chain {wr F : ℝ} (hF : 0 < F) (hb : BoxScalar (ρc r d η c) (xc
   rfl
 
 end Polar
+
+/-! ## 6. The polar boxes as a `BoxFamily` (REVIEW_1748_CHAIN J1, J2) -/
+
+section Mul
+
+variable {μ : Measure E3} {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
+
+lemma memLp_mulCut {χ : E3 → ℝ} (hχm : Measurable χ) (hχ1 : ∀ z, |χ z| ≤ 1) (u : Lp E 2 μ) :
+    MemLp (fun z => ((χ z : ℝ) : ℂ) • (u : E3 → E) z) 2 μ :=
+  (Lp.memLp u).of_le
+    ((Complex.measurable_ofReal.comp hχm).aestronglyMeasurable.smul (Lp.aestronglyMeasurable u))
+    (Filter.Eventually.of_forall fun z => by
+      rw [norm_smul, Complex.norm_real, Real.norm_eq_abs]
+      exact mul_le_of_le_one_left (norm_nonneg _) (hχ1 z))
+
+/-- **Multiplication by a cut-off** `|χ| ≤ 1` on `L²(μ)` (the box norms' `cut j = (χ_j ·)`). -/
+def mulCut {χ : E3 → ℝ} (hχm : Measurable χ) (hχ1 : ∀ z, |χ z| ≤ 1) (u : Lp E 2 μ) : Lp E 2 μ :=
+  (memLp_mulCut hχm hχ1 u).toLp _
+
+lemma mulCut_ae {χ : E3 → ℝ} (hχm : Measurable χ) (hχ1 : ∀ z, |χ z| ≤ 1) (u : Lp E 2 μ) :
+    (mulCut hχm hχ1 u : E3 → E) =ᵐ[μ] fun z => ((χ z : ℝ) : ℂ) • (u : E3 → E) z :=
+  (memLp_mulCut hχm hχ1 u).coeFn_toLp
+
+end Mul
+
+variable {K : ChartClass} (c : ChartAt K) (F : ℝ)
+
+/-- **The polar boxes of a chart** (C2 data per box): one fixed box-coordinate bump `φ₀` and cut
+`ψ₀` for every box (J2), centres `c_j` with their box scalars and the placement
+`Φ_j(boxSet L) ⊆ region` (REVIEW_1752 P2), the C2 data of each box with `s = sT` (its own
+transport factor), and the box-coordinate `H¹` norms `h1L2 j`. -/
+structure PolarBoxFamily where
+  ι : Type
+  hF : 0 < F
+  φ₀ : E3 → ℝ
+  ψ₀ : E3 → ℝ
+  hφ₀ : ContDiff ℝ ∞ φ₀
+  L : ℝ
+  q : ℝ
+  σ : ι → ℝ
+  X0 : ℝ
+  X1 : ℝ
+  Gφ : ℝ
+  Gψ : ℝ
+  ctr : ι → E3
+  hb : ∀ j, BoxScalar (ρc c.rr c.d c.η (ctr j)) (xc c.rr c.d c.η (ctr j)) L
+  place : ∀ j, ∀ Z ∈ boxSet L, polarBox c.rr c.d c.η (ctr j) Z ∈ c.ch.region
+  data : ∀ j, PolarBoxData c.O c.rr c.d c.η c.G (ctr j) L q (σ j) X0 X1 Gφ Gψ
+    (sT c.ch K.r (polarAff (hb j))) φ₀ ψ₀
+  h1L2 : ι → Lp Sym6 2 (volume : Measure E3) → ℝ
+  h1L2_nonneg : ∀ j v, 0 ≤ h1L2 j v
+
+namespace PolarBoxFamily
+
+variable {c F} (P : PolarBoxFamily c F)
+
+/-- The chart box of box `j`: `χ_j = φ₀ ∘ Φ_j⁻¹` (J2). -/
+def box (j : P.ι) : ChartBox c.ch := polarChartBox (P.data j) P.hφ₀ (P.place j)
+
+/-- **The polar boxes as a `BoxFamily`**: `chain` proved (`polar_chain`), `cut j := (χ_j ·)`,
+`h1 j := h1L2 j ∘ T_j` by definition (J1), the frozen bend at each centre. -/
+def toBoxFamily : BoxFamily c F where
+  ι := P.ι
+  hF := P.hF
+  hx := contDiff_xc.contDiffOn
+  X := P.box
+  B j := polarCut (K.l₂ * c.η) c.s₀_pos c.mem.metric (P.data j) F P.hφ₀
+  a₁ j := a1C c.rr c.d c.η (pullMetric c.O c.rr c.d c.η c.G) (P.ctr j)
+  a₂ j := a2C c.rr c.d c.η (pullMetric c.O c.rr c.d c.η c.G) (P.ctr j)
+  b j := bC c.rr c.d c.η (pullMetric c.O c.rr c.d c.η c.G) (P.ctr j)
+  chain j θ hc hd Z i := polar_chain P.hF (P.hb j) (P.data j) P.hφ₀ (P.place j) θ hc hd Z i
+  cut j := mulCut (P.box j).smooth.continuous.measurable (P.box j).le_one
+  h1 j v := P.h1L2 j (tr c.ch K.r (P.box j).B v)
+  h1_nonneg j v := P.h1L2_nonneg j _
+
+/-! The pins, by definition. -/
+
+/-- J2: the chart cut-off of box `j` is `φ₀ ∘ Φ_j⁻¹`. -/
+theorem box_χ (j : P.ι) (z : E3) : (P.box j).χ z = P.φ₀ ((P.box j).B.inv z) := rfl
+
+/-- J2: the box map is the polar box map. -/
+theorem box_map (j : P.ι) : (P.box j).B.map = polarBox c.rr c.d c.η (P.ctr j) :=
+  polarAff_map (P.hb j)
+
+/-- J2: the cut data's bump is `φ₀` for every box, `G₁ = G_φ`. -/
+theorem B_φ (j : P.ι) : (P.toBoxFamily.B j).φ = P.φ₀ ∧ (P.toBoxFamily.B j).G1 = P.Gφ :=
+  ⟨rfl, rfl⟩
+
+/-- J1: `cut j = (χ_j ·)`. -/
+theorem cut_ae (j : P.ι) (u : c.ch.L2F K.r) :
+    (P.toBoxFamily.cut j u : E3 → Sym6) =ᵐ[c.ch.measureF K.r]
+      fun z => (((P.box j).χ z : ℝ) : ℂ) • (u : E3 → Sym6) z :=
+  mulCut_ae (P.box j).smooth.continuous.measurable (P.box j).le_one u
+
+/-- J1: `h1 j = h1L2 j ∘ T_j`. -/
+theorem h1_eq (j : P.ι) (v : c.ch.L2F K.r) :
+    P.toBoxFamily.h1 j v = P.h1L2 j (tr c.ch K.r (P.toBoxFamily.X j).B v) := rfl
+
+/-- The box family's `X` is `box`. -/
+theorem X_eq (j : P.ι) : P.toBoxFamily.X j = P.box j := rfl
+
+end PolarBoxFamily
 
 end MathlibExt.Analysis.Scattering.BoxChainPolar3D
