@@ -638,6 +638,210 @@ theorem inner_oneMap_tst (hx : ContDiffOn ℝ ∞ ch.x ch.region) {F : ℝ} (hF 
 
 end TestField
 
+/-! ## 7. The tensor pairing (P1): `D_j = Dop ∘ T_j`
+
+For `w ∈ L²`, `⟪Dop w, tst θ⟫ = ⟪w, G⟫` whenever `G` is the formal adjoint `errAdj (cD, dD)` of the
+cut error operator applied to `ψ = physTest θ` (`inner_Dop_tst`: Plancherel, integration by parts
+on `C¹_c` fields, density). With `G = T_j V`, `V = dsF (testOf θ)`, and the isometry `T_j`, this is
+`divF u (testOf θ)` (`inner_Dop_tr_tst`); the chain identity `errAdj ψ = s · (dsF testOf θ) ∘ Φ`
+(C1's `chain_dsF`) is its hypothesis `hchain`. -/
+
+section TensorPair
+
+open MathlibExt.Analysis.Scattering.DivL2Extension3D (L12 toHm1 toHm1_ae fourierVec C1c toL2
+  toL2_ae denseRange_toL2 vec mem_C1c)
+open MathlibExt.Analysis.Scattering.GaugePenaltyLocalization3D (errOp)
+open MathlibExt.Analysis.Scattering.ScatteringTensorFrozenOp3D (coordDeriv)
+open MathlibExt.Analysis.Scattering.FrozenHodgeGrad3D (S6 L2S)
+open MathlibExt.Analysis.Scattering.FourierPlancherelL1L2 (memLp_two_fourier
+  integral_conj_mul_fourier_eq)
+
+variable {F : ℝ}
+
+lemma integrable_conj_mul {f g : E3 → ℂ} (hf : MemLp f 2) (hg : MemLp g 2) :
+    Integrable fun x => starRingEnd ℂ (f x) * g x := by
+  refine (L2.integrable_inner (𝕜 := ℂ) (hf.toLp f) (hg.toLp g)).congr ?_
+  filter_upwards [hf.coeFn_toLp, hg.coeFn_toLp] with x hx hy
+  rw [hx, hy, RCLike.inner_apply, mul_comm]
+
+/-- The `l`-th component of a Schwartz 3-vector field. -/
+def compV (φ : SchwartzMap E3 V3) (l : Fin 3) (x : E3) : ℂ := φ x l
+
+lemma compV_eq (φ : SchwartzMap E3 V3) (l : Fin 3) :
+    compV φ l = (EuclideanSpace.proj (𝕜 := ℂ) l) ∘ (φ : E3 → V3) := rfl
+
+lemma integrable_compV (φ : SchwartzMap E3 V3) (l : Fin 3) : Integrable (compV φ l) := by
+  rw [compV_eq]; exact (EuclideanSpace.proj (𝕜 := ℂ) l).integrable_comp φ.integrable
+
+lemma memLp_compV (φ : SchwartzMap E3 V3) (l : Fin 3) : MemLp (compV φ l) 2 := by
+  rw [compV_eq]; exact (EuclideanSpace.proj (𝕜 := ℂ) l).comp_memLp' (φ.memLp 2)
+
+lemma contDiff_compV (φ : SchwartzMap E3 V3) (l : Fin 3) : ContDiff ℝ 1 (compV φ l) := by
+  rw [compV_eq]
+  exact ((EuclideanSpace.proj (𝕜 := ℂ) l).restrictScalars ℝ).contDiff.comp (φ.smooth 1)
+
+lemma fourier_compV (φ : SchwartzMap E3 V3) (l : Fin 3) (ν : E3) :
+    𝓕 (compV φ l) ν = 𝓕 φ ν l := by
+  rw [SchwartzMap.fourier_coe, Real.fourier_eq, Real.fourier_eq]
+  have hi : Integrable (fun v => 𝐞 (-inner ℝ v ν) • (φ : E3 → V3) v) :=
+    (Real.fourierIntegral_convergent_iff ν).2 φ.integrable
+  exact (EuclideanSpace.proj (𝕜 := ℂ) l).integral_comp_comm hi
+
+/-- **Plancherel against a frequency test**: `⟪toHm1 g, tst θ⟫ = Σ_l ∫ conj(g_l) ψ_l`,
+`ψ = physTest θ`. -/
+theorem inner_toHm1_tst (hF : 0 < F) {g : Fin 3 → E3 → ℂ} (hg : L12 g) (θ : E3 → V3)
+    (hc : HasCompactSupport θ) (hd : ContDiff ℝ ∞ θ) :
+    ⟪toHm1 hF g hg, tst hF θ hc hd⟫_ℂ =
+      ∑ l, ∫ x, starRingEnd ℂ (g l x) * compV (physTest hF θ hc hd) l x := by
+  have := isFiniteMeasureOnCompacts_hm1Meas hF
+  set φ := physTest hF θ hc hd
+  rw [L2.inner_def]
+  have e1 : ∫ ν, ⟪(toHm1 hF g hg : E3 → V3) ν, (tst hF θ hc hd : E3 → V3) ν⟫_ℂ ∂hm1Meas F =
+      ∫ ν, ⟪fourierVec g ν, θ ν⟫_ℂ ∂hm1Meas F := by
+    refine integral_congr_ae ?_
+    filter_upwards [toHm1_ae hF hg, (hd.continuous.memLp_of_hasCompactSupport
+      (μ := hm1Meas F) hc).coeFn_toLp] with ν h1 h2
+    rw [h1]; congr 1
+  rw [e1, integral_withDensity_eq_integral_toReal_smul (measurable_hm1Wt F)
+    (Filter.Eventually.of_forall fun ν => hm1Wt_lt_top hF ν)]
+  have e2 : ∀ ν, (hm1Wt F ν).toReal • ⟪fourierVec g ν, θ ν⟫_ℂ =
+      ∑ l, starRingEnd ℂ (𝓕 (g l) ν) * 𝓕 (compV φ l) ν := by
+    intro ν
+    have h1 : (hm1Wt F ν).toReal • ⟪fourierVec g ν, θ ν⟫_ℂ = ⟪fourierVec g ν, wTest F θ ν⟫_ℂ := by
+      rw [wTest, inner_smul_right, hm1Wt,
+        ENNReal.toReal_ofReal (one_div_nonneg.2 (zetaSq_pos hF ν).le), Complex.real_smul]
+    rw [h1, ← fourier_physTest hF θ hc hd ν, PiLp.inner_apply]
+    refine Finset.sum_congr rfl fun l _ => ?_
+    rw [fourier_compV, RCLike.inner_apply, mul_comm]
+    rfl
+  simp_rw [e2]
+  rw [integral_finsetSum _ fun l _ => integrable_conj_mul
+    (memLp_two_fourier ((hg.int l)) (hg.memLp l))
+    (memLp_two_fourier (integrable_compV φ l) (memLp_compV φ l))]
+  refine Finset.sum_congr rfl fun l _ => ?_
+  exact integral_conj_mul_fourier_eq (hg.int l) (hg.memLp l) (integrable_compV φ l)
+    (memLp_compV φ l)
+
+lemma integrable_mul_cs {a b : E3 → ℂ} (ha : Continuous a) (hac : HasCompactSupport a)
+    (hb : Continuous b) : Integrable fun x => a x * b x :=
+  (ha.mul hb).integrable_of_hasCompactSupport (hac.mul_right (f' := b))
+
+lemma continuous_coordDeriv {f : E3 → ℂ} (hf : ContDiff ℝ 1 f) (k : Fin 3) :
+    Continuous (coordDeriv k f) :=
+  (hf.continuous_fderiv one_ne_zero).clm_apply continuous_const
+
+lemma hasCompactSupport_coordDeriv {f : E3 → ℂ} (hf : HasCompactSupport f) (k : Fin 3) :
+    HasCompactSupport (coordDeriv k f) :=
+  hf.fderiv_apply (𝕜 := ℝ) _
+
+lemma coordDeriv_conj (u : E3 → ℂ) (k : Fin 3) (x : E3) :
+    coordDeriv k (fun y => starRingEnd ℂ (u y)) x = starRingEnd ℂ (coordDeriv k u x) := by
+  unfold coordDeriv
+  have : (fun y => starRingEnd ℂ (u y)) = Complex.conjCLE ∘ u := rfl
+  rw [this, Complex.conjCLE.comp_fderiv]; rfl
+
+/-- **Integration by parts, one coordinate**: `∫ conj(∂_k u) f = -∫ conj(u) ∂_k f` for `u ∈ C¹_c`,
+`f ∈ C¹`. -/
+lemma integral_conj_coordDeriv_mul {u f : E3 → ℂ} (hu : ContDiff ℝ 1 u) (huc : HasCompactSupport u)
+    (hf : ContDiff ℝ 1 f) (k : Fin 3) :
+    ∫ x, starRingEnd ℂ (coordDeriv k u x) * f x =
+      -∫ x, starRingEnd ℂ (u x) * coordDeriv k f x := by
+  set g : E3 → ℂ := fun y => starRingEnd ℂ (u y)
+  have hg : ContDiff ℝ 1 g := Complex.conjCLE.contDiff.comp hu
+  have hgc : HasCompactSupport g := huc.comp_left (map_zero _)
+  have key := integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable (μ := volume) (f := f) (g := g)
+    (v := EuclideanSpace.single k (1 : ℝ))
+    ((integrable_mul_cs hg.continuous hgc (continuous_coordDeriv hf k)).congr
+      (.of_forall fun x => mul_comm _ _))
+    ((integrable_mul_cs (continuous_coordDeriv hg k) (hasCompactSupport_coordDeriv hgc k)
+      hf.continuous).congr (.of_forall fun x => mul_comm _ _))
+    ((integrable_mul_cs hg.continuous hgc hf.continuous).congr
+      (.of_forall fun x => mul_comm _ _))
+    (fun x _ => (hf.differentiable one_ne_zero) x) (fun x _ => (hg.differentiable one_ne_zero) x)
+  have e1 : ∀ x, starRingEnd ℂ (coordDeriv k u x) * f x =
+      f x * fderiv ℝ g x (EuclideanSpace.single k 1) := fun x => by
+    rw [← coordDeriv_conj, mul_comm]; rfl
+  have e2 : ∀ x, starRingEnd ℂ (u x) * coordDeriv k f x =
+      fderiv ℝ f x (EuclideanSpace.single k 1) * g x := fun x => mul_comm _ _
+  simp_rw [e1, e2]; exact key
+
+/-- The formal adjoint of `errOp c d` on a 3-vector field `ψ`:
+`(errAdj ψ)_i = Σ_l (−Σ_k ∂_k (c_{lik} ψ_l) + d_{li} ψ_l)`. -/
+def errAdj (c : Fin 3 → Fin 6 → Fin 3 → E3 → ℝ) (d : Fin 3 → Fin 6 → E3 → ℝ)
+    (ψ : Fin 3 → E3 → ℂ) (i : Fin 6) (x : E3) : ℂ :=
+  ∑ l, ((-∑ k, coordDeriv k (fun y => (c l i k y : ℂ) * ψ l y) x) + (d l i x : ℂ) * ψ l x)
+
+/-- **Integration by parts for `errOp`** on `C¹_c` fields `t` against `C¹` fields `ψ`:
+`Σ_l ∫ conj((errOp c d t)_l) ψ_l = Σ_i ∫ conj(t_i) (errAdj c d ψ)_i`. -/
+theorem integral_errOp_pair {c : Fin 3 → Fin 6 → Fin 3 → E3 → ℝ} {d : Fin 3 → Fin 6 → E3 → ℝ}
+    (hc : ∀ j i k, ContDiff ℝ 1 (c j i k)) (hd : ∀ j i, Continuous (d j i))
+    {ψ : Fin 3 → E3 → ℂ} (hψ : ∀ l, ContDiff ℝ 1 (ψ l)) (t : C1c) :
+    ∑ l, ∫ x, starRingEnd ℂ (errOp c d t l x) * ψ l x =
+      ∑ i, ∫ x, starRingEnd ℂ ((t : Fin 6 → E3 → ℂ) i x) * errAdj c d ψ i x := by
+  set u : Fin 6 → E3 → ℂ := (t : Fin 6 → E3 → ℂ)
+  have hu : ∀ i, ContDiff ℝ 1 (u i) := fun i => (t.2 i).1
+  have huc : ∀ i, HasCompactSupport (u i) := fun i => (t.2 i).2
+  have hcψ : ∀ l i k, ContDiff ℝ 1 fun y => (c l i k y : ℂ) * ψ l y := fun l i k =>
+    (Complex.ofRealCLM.contDiff.comp (hc l i k)).mul (hψ l)
+  have hdψ : ∀ l i, Continuous fun y => (d l i y : ℂ) * ψ l y := fun l i =>
+    (Complex.continuous_ofReal.comp (hd l i)).mul (hψ l).continuous
+  have iA : ∀ l i k, Integrable fun x => starRingEnd ℂ (coordDeriv k (u i) x) *
+      ((c l i k x : ℂ) * ψ l x) := fun l i k =>
+    integrable_mul_cs (Complex.continuous_conj.comp (continuous_coordDeriv (hu i) k))
+      ((hasCompactSupport_coordDeriv (huc i) k).comp_left (map_zero _)) (hcψ l i k).continuous
+  have iA' : ∀ l i k, Integrable fun x => starRingEnd ℂ (u i x) *
+      coordDeriv k (fun y => (c l i k y : ℂ) * ψ l y) x := fun l i k =>
+    integrable_mul_cs (Complex.continuous_conj.comp (hu i).continuous)
+      ((huc i).comp_left (map_zero _)) (continuous_coordDeriv (hcψ l i k) k)
+  have iB : ∀ l i, Integrable fun x => starRingEnd ℂ (u i x) * ((d l i x : ℂ) * ψ l x) :=
+    fun l i => integrable_mul_cs (Complex.continuous_conj.comp (hu i).continuous)
+      ((huc i).comp_left (map_zero _)) (hdψ l i)
+  have eL : ∀ l x, starRingEnd ℂ (errOp c d u l x) * ψ l x =
+      (∑ i, ∑ k, starRingEnd ℂ (coordDeriv k (u i) x) * ((c l i k x : ℂ) * ψ l x)) +
+        ∑ i, starRingEnd ℂ (u i x) * ((d l i x : ℂ) * ψ l x) := fun l x => by
+    simp only [errOp, map_add, map_sum, map_mul, Complex.conj_ofReal, add_mul, Finset.sum_mul]
+    congr 1 <;> refine Finset.sum_congr rfl fun i _ => ?_
+    · exact Finset.sum_congr rfl fun k _ => by ring
+    · ring
+  have eR : ∀ i x, starRingEnd ℂ (u i x) * errAdj c d ψ i x =
+      ∑ l, ((-∑ k, starRingEnd ℂ (u i x) * coordDeriv k (fun y => (c l i k y : ℂ) * ψ l y) x) +
+        starRingEnd ℂ (u i x) * ((d l i x : ℂ) * ψ l x)) := fun i x => by
+    simp only [errAdj, Finset.mul_sum, mul_add, mul_neg]
+  simp_rw [eL, eR]
+  have hL : ∀ l, ∫ x, ((∑ i, ∑ k, starRingEnd ℂ (coordDeriv k (u i) x) *
+      ((c l i k x : ℂ) * ψ l x)) + ∑ i, starRingEnd ℂ (u i x) * ((d l i x : ℂ) * ψ l x)) =
+      ∑ i, ((-∑ k, ∫ x, starRingEnd ℂ (u i x) *
+        coordDeriv k (fun y => (c l i k y : ℂ) * ψ l y) x) +
+        ∫ x, starRingEnd ℂ (u i x) * ((d l i x : ℂ) * ψ l x)) := fun l => by
+    rw [integral_add (integrable_finsetSum _ fun i _ => integrable_finsetSum _ fun k _ => iA l i k)
+      (integrable_finsetSum _ fun i _ => iB l i),
+      integral_finsetSum _ fun i _ => integrable_finsetSum _ fun k _ => iA l i k,
+      integral_finsetSum _ fun i _ => iB l i, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [integral_finsetSum _ fun k _ => iA l i k, ← Finset.sum_neg_distrib]
+    congr 1
+    refine Finset.sum_congr rfl fun k _ => ?_
+    exact integral_conj_coordDeriv_mul (hu i) (huc i) (hcψ l i k) k
+  have hR : ∀ i, ∫ x, ∑ l, ((-∑ k, starRingEnd ℂ (u i x) *
+      coordDeriv k (fun y => (c l i k y : ℂ) * ψ l y) x) +
+        starRingEnd ℂ (u i x) * ((d l i x : ℂ) * ψ l x)) =
+      ∑ l, ((-∑ k, ∫ x, starRingEnd ℂ (u i x) *
+        coordDeriv k (fun y => (c l i k y : ℂ) * ψ l y) x) +
+        ∫ x, starRingEnd ℂ (u i x) * ((d l i x : ℂ) * ψ l x)) := fun i => by
+    have iS : ∀ l, Integrable fun x => -∑ k, starRingEnd ℂ (u i x) *
+        coordDeriv k (fun y => (c l i k y : ℂ) * ψ l y) x := fun l =>
+      (integrable_finsetSum _ fun k _ => iA' l i k).neg
+    have iT : ∀ l, Integrable fun x => (-∑ k, starRingEnd ℂ (u i x) *
+        coordDeriv k (fun y => (c l i k y : ℂ) * ψ l y) x) +
+          starRingEnd ℂ (u i x) * ((d l i x : ℂ) * ψ l x) := fun l => (iS l).add (iB l i)
+    rw [integral_finsetSum _ fun l _ => iT l]
+    refine Finset.sum_congr rfl fun l _ => ?_
+    rw [integral_add (iS l) (iB l i), integral_neg, integral_finsetSum _ fun k _ => iA' l i k]
+  simp_rw [hL, hR]
+  exact Finset.sum_comm
+
+end TensorPair
+
 /-! ## 2. Box data from duality -/
 
 variable {K : ChartClass}
