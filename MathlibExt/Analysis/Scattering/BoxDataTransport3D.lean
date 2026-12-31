@@ -32,15 +32,26 @@ the box divergences agree). This file builds it on `#1729`'s divergence type `W 
   No Friedrichs step: the hypothesis `divF u = embOne h` is used only at the test one-forms
   `test j θ`.
 
-## Part 2 (in progress): the concrete instance
+## Part 2: the transported instance
 
-Done here: `emb : L² →L Hm1F` (`‖emb g‖ ≤ ‖g‖/F`), the physical test `physTest θ`
-(`𝓕 physTest θ = ⟨ζ⟩⁻² θ`) and `inner_emb_fourier_tst` (`⟪emb (𝓕 f), tst θ⟫ = ⟪f, physTest θ⟫`,
-Plancherel); the affine box `AffBox` (`Φ Z = p + L Z`, `map_volume`), the one-measure weight `sT`
-(`s² = |det L| dens_r ∘ Φ`), `lintegral_sT_sq` and the transport `tr : L²(μ_r) →ₗᵢ L²` (an isometry,
-tensors and one-forms alike). NOT yet done: `O j h = emb (𝓕 (φ_j T_j h))` with its pairing
-identity, `D j = Dop ∘ T_j` with its pairing identity (integration by parts and C1's `chain_dsF`),
-and the `DualBox` instance (statement note `BOXDATA_STATEMENT.md`).
+* `emb : L² →L Hm1F` (`‖emb g‖ ≤ ‖g‖/F`); the physical test `physTest θ` (`𝓕 physTest θ =
+  ⟨ζ⟩⁻² θ`); `inner_emb_fourier_tst` (`⟪emb (𝓕 f), tst θ⟫ = ⟪f, physTest θ⟫`, Plancherel).
+* The affine box `AffBox` (`Φ Z = p + L Z`), the one-measure weight `sT` (`s² = |det L| dens_r ∘ Φ`)
+  and the transport `tr : L²(μ_r) →ₗᵢ L²` (an isometry, tensors and one-forms alike).
+* **P2** (`inner_oneMap_tst`): `O_j h = 𝓕 (χ_j T_j h)` pairs with `tst θ` as
+  `∫ ⟪h, testOf θ⟫ dμ_r`, where `testOf θ = χ · |det L|^{-1/2} x^{-(r-2)} · ψ ∘ Φ⁻¹` is a test
+  one-form (`isTestField_testOf`, given `x` smooth on the region).
+* **P1** (`inner_Dop_tr_tst`): `D_j = Dop_j ∘ T_j` (`#1729`'s `CutData.Dop`) pairs with `tst θ` as
+  `∫ ⟪u, dsF (testOf θ)⟫ dμ_r`. Steps: `inner_toHm1_tst` (Plancherel on `L¹ ∩ L²`),
+  `integral_errOp_pair` (integration by parts on `C¹_c` fields, formal adjoint `errAdj`),
+  `inner_Dop_tst` (density of `C¹_c` in `L²`), then the isometry `T_j`.
+  **Hypothesis**: the chain identity `errAdj (cD, dD) ψ = s · (dsF testOf θ) ∘ Φ`
+  (`BoxFamily.chain`), which is C1's `chain_dsF` with the cut coefficients of the box. NOT
+  discharged here.
+* `BoxFamily c F` (boxes, cut data, frozen parameters, chain identity, box norms) →
+  `toDualBox` (both pairing identities proved) → `toBoxData : BoxData c F` with
+  `div u j = Dop_j (T_j u)` and `compat` proved.
+
 No mathematical novelty is claimed: weak divergences are determined by their pairings with test
 functions (e.g. Stefanov–Uhlmann–Vasy, J. Anal. Math. 136 (2018)).
 -/
