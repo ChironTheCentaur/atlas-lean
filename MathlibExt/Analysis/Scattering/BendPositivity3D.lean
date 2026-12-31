@@ -6,6 +6,7 @@ Authors: ATLAS Formalization Project
 module
 
 public import MathlibExt.Analysis.Scattering.HessPullback3D
+public import MathlibExt.Analysis.Scattering.PolarBoxClass3D
 
 /-!
 # Bend positivity under the d-ceiling: the comparison estimate (tensor rigidity, step 2)
@@ -289,5 +290,92 @@ theorem cap_bounds {r d η η₂ : ℝ} {z p : E3} (hd : 0 < d) (hr : η < r) (h
           div_le_div_of_nonneg_right hnum (by positivity)
       _ ≤ d * r / ((r - η) * ((1 + d) * r - η)) :=
           div_le_div_of_nonneg_left (by positivity) hden0 hden
+
+/-! ## At a chart point: the bend lower bound -/
+
+section Chart
+
+open MathlibExt.Analysis.Scattering.PolarCapScatChart3D (xc ρc pullMetric Ψ s₀ x₀ region norm_Ψ_add
+  xc_eq norm_x₀ fderiv_xc)
+open MathlibExt.Analysis.Scattering.PolarBoxDeviation3D (tanVec tanVec_apply bendForm_centre_eq_hess
+  a1C a2C bC)
+open MathlibExt.Analysis.Scattering.ScatteringTensorSymbol3D (bendForm)
+open MathlibExt.Analysis.Scattering.HessPullback3D (hessG_pullMetric)
+
+variable {O : E3 ≃ₗᵢ[ℝ] E3} {r d η η₂ : ℝ} {G : Form3D}
+
+/-- The angle bound `T₂ ≥ θ²` and the curvature-gap bound on the cap. -/
+def capT2 (r d η η₂ : ℝ) : ℝ := 2 * d * r * (η + η₂) / ((r - η) * ((1 + d) * r - η))
+
+def capGap (r d η : ℝ) : ℝ := d * r / ((r - η) * ((1 + d) * r - η))
+
+/-- The margin `κ (1 − T₂) − gap − 3 C_Γ √T₂` (its `η → 0` limit is `κ − d/((1 + d) r)`). -/
+def margin (κ CΓ r d η η₂ : ℝ) : ℝ :=
+  κ * (1 - capT2 r d η η₂) - capGap r d η - 3 * CΓ * √(capT2 r d η η₂)
+
+/-- `xc = X ∘ Ψ` with `X z = ‖z + d x₀‖ − s₀`. -/
+lemma xc_eq_comp (hs : 0 < s₀ r d η) :
+    xc r d η = (fun z => ‖z + d • x₀ O r‖ - s₀ r d η) ∘ Ψ O r d η := by
+  funext w
+  simp only [Function.comp, xc_eq (O := O) hs w, s₀]
+  ring
+
+/-- **The bend lower bound at a chart point.** At a point `c` of the region, with `z = Ψ c`, if
+the level sets of `N = ‖·‖` are `κ`-convex at `z` and `‖Γ^G(a, b)‖ ≤ C_Γ ‖a‖ ‖b‖` at `z`, then for
+every tangential direction `u = w₁ e₁ + w₂ e₂`,
+`bend(w₁, w₂) ≥ ½ ‖DΨ_c u‖² · margin(κ, C_Γ, r, d, η, η₂)`. -/
+theorem bend_ge (hs : 0 < s₀ r d η) (hG : MathlibExt.Analysis.Scattering.ThinCapDefs3D.SmoothMetric G)
+    {c : E3} (hc : c ∈ region O r d η η₂) (hd : 0 < d) (hηr : η < r) (hη : 0 ≤ η) (hη₂ : 0 ≤ η₂)
+    {κ CΓ : ℝ} (hκ : 0 ≤ κ) (hC : 0 ≤ CΓ)
+    (hconv : ∀ u, inner ℝ (Ψ O r d η c) u = 0 →
+      κ * ‖u‖ ^ 2 ≤ hessG G (fun x : E3 => ‖x‖) (Ψ O r d η c) u u)
+    (hΓ : ∀ a b, ‖gammaV G (Ψ O r d η c) a b‖ ≤ CΓ * ‖a‖ * ‖b‖) (w₁ w₂ : ℝ) :
+    ‖fderiv ℝ (Ψ O r d η) c (tanVec w₁ w₂)‖ ^ 2 * margin κ CΓ r d η η₂ / 2 ≤
+      bendForm (a1C r d η (pullMetric O r d η G) c) (a2C r d η (pullMetric O r d η G) c)
+        (bC r d η (pullMetric O r d η G) c) w₁ w₂ := by
+  set z := Ψ O r d η c
+  set p : E3 := d • x₀ O r
+  set u := tanVec w₁ w₂
+  set v := fderiv ℝ (Ψ O r d η) c u
+  have hr0 : 0 < r := lt_of_le_of_lt hη hηr
+  have hp : ‖p‖ = d * r := by
+    simp only [p, norm_smul, norm_x₀ (O := O) hr0.le, Real.norm_of_nonneg hd.le]
+  have hxc := xc_eq (O := O) hs c
+  have h1 : (1 + d) * r - η ≤ ‖z + p‖ := by linarith [hc.1]
+  have h2 : ‖z‖ ≤ r + η₂ := hc.2.le
+  obtain ⟨hz, hzp, -, hT, hgap⟩ := cap_bounds hd hηr hη hη₂ hp h1 h2
+  -- the tie and the pull-back
+  have hX : ContDiffAt ℝ 2 (fun x : E3 => ‖x + p‖ - s₀ r d η) z :=
+    ((contDiffAt_norm ℝ hzp).comp z (contDiffAt_id.add contDiffAt_const)).sub contDiffAt_const
+  have htie := bendForm_centre_eq_hess (O := O) (r := r) (d := d) (η := η) hG c w₁ w₂
+  rw [xc_eq_comp (O := O) hs, hessG_pullMetric hs hG hX] at htie
+  rw [htie]
+  -- tangency
+  have htan : inner ℝ (z + p) v = 0 := by
+    have hd0 : fderiv ℝ (xc r d η) c u = 0 := by
+      rw [fderiv_xc]; simp [u, tanVec_apply]
+    rw [xc_eq_comp (O := O) hs, fderiv_comp c (hX.differentiableAt (by norm_num))
+      ((MathlibExt.Analysis.Scattering.PolarCapScatChart3D.contDiff_Ψ (n := 1)).differentiable
+        one_ne_zero c)] at hd0
+    have := fderiv_X_apply p (s₀ r d η) hzp v
+    simp only [ContinuousLinearMap.comp_apply] at hd0
+    rw [hd0] at this
+    exact (div_eq_zero_iff.1 this.symm).resolve_right (norm_ne_zero_iff.2 hzp)
+  have hcmp := hess_compare G p (s₀ r d η) hz hzp htan hκ hC hconv hΓ
+  -- monotonicity of the margin in `θ`
+  have hθ0 : 0 ≤ theta z p := norm_nonneg _
+  have hθle : theta z p ≤ √(capT2 r d η η₂) := Real.le_sqrt_of_sq_le hT
+  have hM : margin κ CΓ r d η η₂ ≤
+      κ * (1 - theta z p ^ 2) - (1 / ‖z‖ - 1 / ‖z + p‖) - 3 * CΓ * theta z p := by
+    have hT' : theta z p ^ 2 ≤ capT2 r d η η₂ := hT
+    have hgap' : 1 / ‖z‖ - 1 / ‖z + p‖ ≤ capGap r d η := hgap
+    have e1 := mul_le_mul_of_nonneg_left hT' hκ
+    have e2 := mul_le_mul_of_nonneg_left hθle (by positivity : (0 : ℝ) ≤ 3 * CΓ)
+    simp only [margin]
+    nlinarith
+  have := mul_le_mul_of_nonneg_left hM (sq_nonneg ‖v‖)
+  linarith
+
+end Chart
 
 end MathlibExt.Analysis.Scattering.BendPositivity3D
