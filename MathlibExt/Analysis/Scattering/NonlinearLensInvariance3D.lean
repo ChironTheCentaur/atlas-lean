@@ -318,7 +318,10 @@ theorem sameLensDataIn_pull {n : WithTop ℕ∞} {r r₀ ρ R : ℝ} (hn : 2 ≤
   · simp [(hend _ hRp).2, e4]
 
 /-- The `SameShellLensData` form (`G`-geodesics kept in the shell): needs `ψ` to map the core
-`‖z‖ < r₀` into itself. -/
+`‖z‖ < r₀` into itself. Without that hypothesis the statement is false (paper argument, review of
+#1732, not formalized here): with `g₁ = G` Euclidean, let `ψ` move a core point `p` to a point `q`
+of the shell; a straight shell chord `ℓ` through `q` has, by ODE uniqueness, only `ψ⁻¹ ∘ ℓ` as a
+`ψ^* G`-geodesic with its entry data, and that curve passes through `p`. -/
 theorem sameShellLensData_pull {n : WithTop ℕ∞} {r r₀ R : ℝ} (hn : 2 ≤ n) (hr : 0 < r)
     (hrR : r ≤ R) (ψ : LayerDiffeo 𝔼 n r) (hcore : ∀ z : 𝔼, ‖z‖ < r₀ → ‖ψ.toHomeomorph z‖ < r₀)
     {g₁ G : Form3D} {Dg₁ DG : 𝔼 → 𝔼 → 𝔼 → 𝔼 →L[ℝ] ℝ} (hG : ContDiff ℝ 1 G)
