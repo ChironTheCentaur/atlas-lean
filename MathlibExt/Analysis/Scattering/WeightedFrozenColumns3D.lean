@@ -1,0 +1,302 @@
+/-
+Copyright (c) 2026 ATLAS Formalization Project. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: ATLAS Formalization Project
+-/
+module
+
+public import MathlibExt.Analysis.Scattering.WeightedFrozenLambda3D
+
+/-!
+# Column weights of the launch-weighted frozen symbol (nonlinear rigidity W3c-3b)
+
+W3c-3a (`WeightedFrozenLambda3D.norm_lamSym_le`) bounds every entry of the launch-weighted frozen
+symbol by `C ε / ⟨ζ⟩`. The `𝒳` norm of W6a weighs the tangential frame components
+`u₀ = e_⊥ ⊗ e_⊥`, `u₁ = (e_⊥ ⊗ e_η + e_η ⊗ e_⊥)/√2`, `u₂ = e_η ⊗ e_η` (`e_η = η / |η|`) by
+`ρ^k`, `ρ = (F² + ξ²) / (F² + ξ² + |η|²)`, so W5 needs the column bound `C ε ρ^{k/2} / ⟨ζ⟩`
+on column `k` (planner RULING 32, `br-nl/w3/C1_W3C3.md`).
+
+The weight sits on the row (`s`-) factor; the column (`t`-) factor is the exact Gaussian factor
+times `rayVec`, whose pairing with a tangential tensor is `ωᵀ u ω` (`sum_rayVec_tanVec`, free of
+`z`). For the frame tensor `E_k` that is `O((|q| / |η|)^k)`, `q = η · ω` (`frame*_bound`), and the
+Gaussian `e^{-F t² / (4 κ_max)}`, `t = q / |z|`, turns `(|q|/|η|)^k` into `min(1, |z|/|η|)^k`,
+which is `≤ 2 ρ^{k/2}` (`norm_colSym_le`). No stationary phase and no `∂²_λ` of the weight.
+
+`norm_colSym_le` takes the row factor ABSTRACTLY (any `Ψ` with `‖Ψ(θ)‖ ≤ ε / √|z|`), so it also
+covers the `s`-Taylor remainder `s · m₁` once its row factor is bounded the same way.
+
+Credit: method of Stefanov–Uhlmann–Vasy, Ann. of Math. 194 (2021). No novelty is claimed.
+-/
+
+@[expose] public section
+
+set_option autoImplicit false
+
+noncomputable section
+
+namespace MathlibExt.Analysis.Scattering.WeightedFrozenColumns3D
+
+open Real MeasureTheory Set Filter
+open MathlibExt.Analysis.Scattering.ScatteringTensorSymbol3D
+open MathlibExt.Analysis.Scattering.ScatteringTensorFrozenOp3D
+open MathlibExt.Analysis.Scattering.ScatteringTensorFrozenKernel3D
+open MathlibExt.Analysis.Scattering.WeightedFrozenLambda3D
+
+/-! ## Step 1: tangential tensors and their ray pairing -/
+
+/-- A tangential symmetric 2-tensor `(u₁₁, u₂₂, u₁₂)` in the orthonormal `Sym²(ℝ³)` slots
+`(u₀₀, u₁₁, u₂₂, √2 u₀₁, √2 u₀₂, √2 u₁₂)`. -/
+def tanVec (u₁₁ u₂₂ u₁₂ : ℂ) : Fin 6 → ℂ := fun i => match i with
+  | 0 => 0
+  | 1 => u₁₁
+  | 2 => u₂₂
+  | 3 => 0
+  | 4 => 0
+  | 5 => ((Real.sqrt 2 : ℝ) : ℂ) * u₁₂
+
+/-- `ωᵀ u ω` for a tangential tensor, `ω = (cos θ, sin θ)`. -/
+def tanEval (θ : ℝ) (u₁₁ u₂₂ u₁₂ : ℂ) : ℂ :=
+  ((Real.cos θ ^ 2 : ℝ) : ℂ) * u₁₁ + ((Real.sin θ ^ 2 : ℝ) : ℂ) * u₂₂ +
+    2 * ((Real.cos θ * Real.sin θ : ℝ) : ℂ) * u₁₂
+
+/-- The ray vector paired with a tangential tensor is `ωᵀ u ω`: free of `z`, `κ` and `η`. -/
+theorem sum_rayVec_tanVec (F a₁ a₂ b ξ e₁ e₂ θ : ℝ) (u₁₁ u₂₂ u₁₂ : ℂ) :
+    ∑ j, rayVec F a₁ a₂ b ξ e₁ e₂ θ j * tanVec u₁₁ u₂₂ u₁₂ j = tanEval θ u₁₁ u₂₂ u₁₂ := by
+  have h2 : ((Real.sqrt 2 : ℝ) : ℂ) * ((Real.sqrt 2 : ℝ) : ℂ) = 2 := by
+    rw [← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]; norm_num
+  simp only [Fin.sum_univ_six, rayVec, tanVec, tanEval]
+  linear_combination (((Real.cos θ * Real.sin θ : ℝ) : ℂ) * u₁₂) * h2
+
+/-- The tangential pairing of the exact column factor `Φ_j`. -/
+theorem sum_rayFactor_tanVec (F a₁ a₂ b ξ e₁ e₂ θ : ℝ) (u₁₁ u₂₂ u₁₂ : ℂ) :
+    ∑ j, rayFactor F a₁ a₂ b ξ e₁ e₂ θ j * tanVec u₁₁ u₂₂ u₁₂ j =
+      parabolicGaussFactor F (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) ξ
+        (e₁ * Real.cos θ + e₂ * Real.sin θ) 0 * tanEval θ u₁₁ u₂₂ u₁₂ := by
+  rw [← sum_rayVec_tanVec F a₁ a₂ b ξ e₁ e₂ θ, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  unfold rayFactor; ring
+
+/-! ## Step 2: the Gaussian factor -/
+
+/-- `‖I₀(F, κ, ξ, q, 0)‖ ≤ √(π / (κ_min |z|)) e^{-F t² / (4 κ_max)}`, `t = q / |z|`. -/
+theorem norm_gaussFactor_le {F κ_min κ_max κ ξ q : ℝ} (hF : 0 < F) (hκmin : 0 < κ_min)
+    (hlo : κ_min ≤ κ) (hhi : κ ≤ κ_max) :
+    ‖parabolicGaussFactor F κ ξ q 0‖ ≤
+      Real.sqrt (Real.pi / (κ_min * ‖zParam F ξ‖)) *
+        Real.exp (-(F / (4 * κ_max)) * (q / ‖zParam F ξ‖) ^ 2) := by
+  set zN := ‖zParam F ξ‖
+  set tt := q / zN
+  have hκp : 0 < κ := lt_of_lt_of_le hκmin hlo
+  have hκmax : 0 < κ_max := lt_of_lt_of_le hκp hhi
+  have hz : 0 < zN := norm_zParam_pos hF ξ
+  have hg2 := norm_sq_parabolicGaussFactor hF hκp ξ q 0
+  simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero, zero_div,
+    Real.exp_zero, mul_one] at hg2
+  have hX0 : 0 ≤ Real.sqrt (Real.pi / (κ_min * zN)) * Real.exp (-(F / (4 * κ_max)) * tt ^ 2) :=
+    by positivity
+  refine (pow_le_pow_iff_left₀ (norm_nonneg _) hX0 two_ne_zero).1 ?_
+  rw [hg2, mul_pow, Real.sq_sqrt (by positivity), ← Real.exp_nat_mul]
+  have h1 : Real.pi / (κ * zN) ≤ Real.pi / (κ_min * zN) :=
+    div_le_div_of_nonneg_left Real.pi_pos.le (by positivity) (by nlinarith)
+  have h2 : -(F * q ^ 2) / (2 * κ * zN ^ 2) ≤ ((2 : ℕ) : ℝ) * (-(F / (4 * κ_max)) * tt ^ 2) := by
+    have htt : tt ^ 2 = q ^ 2 / zN ^ 2 := by simp only [tt]; rw [div_pow]
+    rw [htt]
+    have hq : 0 ≤ q ^ 2 / zN ^ 2 := by positivity
+    have : F * q ^ 2 / (2 * κ * zN ^ 2) = F / (2 * κ) * (q ^ 2 / zN ^ 2) := by
+      field_simp
+    rw [neg_div, this]
+    have hk : F / (2 * κ_max) ≤ F / (2 * κ) :=
+      div_le_div_of_nonneg_left hF.le (by positivity) (by linarith)
+    push_cast
+    have h24 : 2 * (F / (4 * κ_max)) = F / (2 * κ_max) := by field_simp; ring
+    nlinarith [mul_le_mul_of_nonneg_right hk hq]
+  exact mul_le_mul h1 (Real.exp_le_exp.2 h2) (Real.exp_pos _).le (by positivity)
+
+/-! ## Step 3: the column-weighted bound -/
+
+/-- `|η · ω| ≤ |η|`. -/
+theorem abs_dot_le_norm (e₁ e₂ θ : ℝ) :
+    |e₁ * Real.cos θ + e₂ * Real.sin θ| ≤ Real.sqrt (e₁ ^ 2 + e₂ ^ 2) := by
+  rw [← Real.sqrt_sq_eq_abs]
+  refine Real.sqrt_le_sqrt ?_
+  nlinarith [sq_nonneg (e₁ * Real.sin θ - e₂ * Real.cos θ), Real.sin_sq_add_cos_sq θ]
+
+/-- `|η^⊥ · ω| ≤ |η|`. -/
+theorem abs_perp_dot_le_norm (e₁ e₂ θ : ℝ) :
+    |e₁ * Real.sin θ - e₂ * Real.cos θ| ≤ Real.sqrt (e₁ ^ 2 + e₂ ^ 2) := by
+  rw [← Real.sqrt_sq_eq_abs]
+  refine Real.sqrt_le_sqrt ?_
+  nlinarith [sq_nonneg (e₁ * Real.cos θ + e₂ * Real.sin θ), Real.sin_sq_add_cos_sq θ]
+
+/-- `|q| / N ≤ (1 + |t|) min(1, |z| / N)`, `t = q / |z|`, when `|q| ≤ N`. -/
+theorem div_le_mul_min {q N zN : ℝ} (hN : 0 < N) (hz : 0 < zN) (hq : |q| ≤ N) :
+    |q| / N ≤ (1 + |q / zN|) * min 1 (zN / N) := by
+  have ht : 0 ≤ |q / zN| := abs_nonneg _
+  rw [mul_min_of_nonneg _ _ (by linarith)]
+  refine le_min ?_ ?_
+  · rw [mul_one, div_le_iff₀ hN]; nlinarith
+  · rw [abs_div, abs_of_pos hz]
+    have : |q| / zN * (zN / N) = |q| / N := by field_simp
+    nlinarith [div_nonneg (abs_nonneg q) hN.le, div_nonneg hz.le hN.le]
+
+/-- `min(1, |z| / N)² ≤ 2 ρ`, `ρ = |z|² / (|z|² + N²)`. -/
+theorem min_sq_le_two_rho {N zN : ℝ} (hN : 0 < N) (hz : 0 < zN) :
+    min 1 (zN / N) ^ 2 ≤ 2 * (zN ^ 2 / (zN ^ 2 + N ^ 2)) := by
+  have hD : 0 < zN ^ 2 + N ^ 2 := by positivity
+  rcases le_total N zN with h | h
+  · rw [min_eq_left ((one_le_div hN).2 h), one_pow, mul_div_assoc', le_div_iff₀ hD]
+    nlinarith
+  · rw [min_eq_right ((div_le_one hN).2 h), div_pow, mul_div_assoc',
+      div_le_div_iff₀ (by positivity) hD]
+    nlinarith [sq_nonneg zN, mul_self_le_mul_self hz.le h]
+
+/-- `(1 + t²) e^{-2 a t²} ≤ (1 + 1/a) e^{-a t²}`. -/
+theorem one_add_sq_mul_exp_le' {a t : ℝ} (ha : 0 < a) :
+    (1 + t ^ 2) * Real.exp (-(2 * a) * t ^ 2) ≤ (1 + 1 / a) * Real.exp (-a * t ^ 2) := by
+  have hp := pow_le_exp_mul 1 ha (sq_nonneg t)
+  simp only [pow_one, Nat.cast_one] at hp
+  have he1 : 1 ≤ Real.exp (a * t ^ 2) := Real.one_le_exp (by positivity)
+  have h1 : 1 + t ^ 2 ≤ (1 + 1 / a) * Real.exp (a * t ^ 2) := by nlinarith
+  calc (1 + t ^ 2) * Real.exp (-(2 * a) * t ^ 2)
+      ≤ (1 + 1 / a) * Real.exp (a * t ^ 2) * Real.exp (-(2 * a) * t ^ 2) :=
+        mul_le_mul_of_nonneg_right h1 (Real.exp_pos _).le
+    _ = (1 + 1 / a) * Real.exp (-a * t ^ 2) := by
+        rw [mul_assoc, ← Real.exp_add]; congr 2; ring
+
+/-- **W3c-3b: the column-weighted bound.** For ANY row factor `Ψ` with `‖Ψ(θ)‖ ≤ ε / √|z|`
+(W3c-3a's `norm_lamRayFactor_le`, with its constant absorbed into `ε`) and any column pairing
+`G` of size `B (|q| / |η|)^k`, `k ≤ 2` (the frame tensor `E_k`, `frame*_bound`), the angular
+integral against the exact Gaussian factor is `≤ C ε B ρ^{k/2} / ⟨ζ⟩`,
+`ρ = (F² + ξ²) / (F² + ξ² + |η|²)`, `⟨ζ⟩ = √(F² + ξ² + |η|²)` (W6a's `rho`). -/
+theorem norm_colSym_le {F κ_min κ_max S : ℝ} (hF : 0 < F) (hκmin : 0 < κ_min)
+    (hκle : κ_min ≤ κ_max) (hS : 0 < S) {χ : ℝ → ℝ} (hχ : Continuous χ) :
+    ∃ C > 0, ∀ (a₁ a₂ b ξ e₁ e₂ : ℝ),
+      (∀ θ : ℝ, κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ∧
+        bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ≤ κ_max) →
+      0 < e₁ ^ 2 + e₂ ^ 2 →
+      ∀ (Ψ G : ℝ → ℂ) {ε B : ℝ} (k : ℕ), k ≤ 2 → 0 ≤ B →
+        (∀ θ : ℝ, ‖Ψ θ‖ ≤ ε / Real.sqrt ‖zParam F ξ‖) →
+        (∀ θ : ℝ, ‖G θ‖ ≤
+          B * (|e₁ * Real.cos θ + e₂ * Real.sin θ| / Real.sqrt (e₁ ^ 2 + e₂ ^ 2)) ^ k) →
+        ‖∫ θ in (0 : ℝ)..(2 * Real.pi),
+            ((chiMoment F S χ (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) : ℝ) : ℂ) *
+              (starRingEnd ℂ (Ψ θ) *
+                (parabolicGaussFactor F (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) ξ
+                  (e₁ * Real.cos θ + e₂ * Real.sin θ) 0 * G θ))‖ ≤
+          C * ε * B * Real.sqrt ((F ^ 2 + ξ ^ 2) / (F ^ 2 + ξ ^ 2 + e₁ ^ 2 + e₂ ^ 2)) ^ k /
+            Real.sqrt (F ^ 2 + ξ ^ 2 + e₁ ^ 2 + e₂ ^ 2) := by
+  have hκmax : 0 < κ_max := lt_of_lt_of_le hκmin hκle
+  set Mχ : ℝ := Real.exp (F * S ^ 2 / (2 * κ_min)) * (∫ lam in (-S)..S, χ lam ^ 2) + 1
+  have hMχ : 0 < Mχ := by
+    have : 0 ≤ ∫ lam in (-S)..S, χ lam ^ 2 :=
+      intervalIntegral.integral_nonneg (by linarith) fun _ _ => sq_nonneg _
+    positivity
+  set a : ℝ := F / (4 * (2 * κ_max))
+  have ha : 0 < a := by positivity
+  set Cθ : ℝ := 2 * Real.sqrt 2 * (Real.pi + Real.pi ^ (3 / 2 : ℝ) / Real.sqrt a)
+  set K : ℝ := Mχ * Real.sqrt (Real.pi / κ_min) * 2 * (1 + 1 / a)
+  have hK : 0 < K := by positivity
+  refine ⟨2 * K * Cθ, by positivity, fun a₁ a₂ b ξ e₁ e₂ hbend hN2 Ψ G ε B k hk hB hΨ hG => ?_⟩
+  have hε : 0 ≤ ε := by
+    have h0 := (norm_nonneg _).trans (hΨ 0)
+    have hz0 : 0 < Real.sqrt ‖zParam F ξ‖ := Real.sqrt_pos.2 (norm_zParam_pos hF ξ)
+    exact (div_nonneg_iff.1 h0).elim (fun h => h.1) fun h => absurd h.2 (not_le.2 hz0)
+  set zN := ‖zParam F ξ‖
+  have hz : 0 < zN := norm_zParam_pos hF ξ
+  set N := Real.sqrt (e₁ ^ 2 + e₂ ^ 2)
+  have hN : 0 < N := Real.sqrt_pos.2 hN2
+  set m : ℝ := min 1 (zN / N)
+  have hm0 : 0 ≤ m := le_min zero_le_one (by positivity)
+  set g : ℝ → ℝ := fun θ => K * ε * B * m ^ k * ((1 / zN) *
+    Real.exp (-a * ((e₁ * Real.cos θ + e₂ * Real.sin θ) / zN) ^ 2))
+  have hgc : Continuous g := by simp only [g]; fun_prop
+  have hpt : ∀ θ : ℝ, ‖((chiMoment F S χ (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) : ℝ) : ℂ) *
+      (starRingEnd ℂ (Ψ θ) *
+        (parabolicGaussFactor F (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) ξ
+          (e₁ * Real.cos θ + e₂ * Real.sin θ) 0 * G θ))‖ ≤ g θ := by
+    intro θ
+    set κ := bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)
+    set q := e₁ * Real.cos θ + e₂ * Real.sin θ
+    set tt := q / zN
+    obtain ⟨hlo, hhi⟩ := hbend θ
+    have hchi := chiMoment_bounds hF hκmin hS hlo hhi hχ
+    have hchi' : ‖((chiMoment F S χ κ : ℝ) : ℂ)‖ ≤ Mχ := by
+      rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hchi.1]; linarith [hchi.2]
+    have hX := norm_gaussFactor_le (ξ := ξ) (q := q) hF hκmin hlo hhi
+    have h2a : -(F / (4 * κ_max)) = -(2 * a) := by simp only [a]; field_simp
+    rw [h2a] at hX
+    have hsq : Real.sqrt (Real.pi / (κ_min * zN)) = Real.sqrt (Real.pi / κ_min) / Real.sqrt zN := by
+      rw [← Real.sqrt_div' _ hz.le, div_div]
+    rw [hsq] at hX
+    -- the column pairing: `(|q|/N)^k ≤ 2 (1 + t²) m^k`
+    have hqm := div_le_mul_min hN hz (abs_dot_le_norm e₁ e₂ θ)
+    have hG' : ‖G θ‖ ≤ B * (2 * (1 + tt ^ 2) * m ^ k) := by
+      refine (hG θ).trans (mul_le_mul_of_nonneg_left ?_ hB)
+      have h1t : 1 ≤ 1 + |tt| := by linarith [abs_nonneg tt]
+      calc (|q| / N) ^ k ≤ ((1 + |tt|) * m) ^ k :=
+            pow_le_pow_left₀ (by positivity) hqm k
+        _ = (1 + |tt|) ^ k * m ^ k := mul_pow _ _ _
+        _ ≤ (1 + |tt|) ^ 2 * m ^ k :=
+            mul_le_mul_of_nonneg_right (pow_le_pow_right₀ h1t hk) (by positivity)
+        _ ≤ 2 * (1 + tt ^ 2) * m ^ k := by
+            refine mul_le_mul_of_nonneg_right ?_ (by positivity)
+            nlinarith [sq_abs tt, sq_nonneg (|tt| - 1)]
+    have hE := one_add_sq_mul_exp_le' (t := tt) ha
+    have hZ : 0 < Real.sqrt zN := Real.sqrt_pos.2 hz
+    have hzz : Real.sqrt zN * Real.sqrt zN = zN := Real.mul_self_sqrt hz.le
+    rw [norm_mul, norm_mul, norm_mul, Complex.norm_conj]
+    calc ‖((chiMoment F S χ κ : ℝ) : ℂ)‖ * (‖Ψ θ‖ * (‖parabolicGaussFactor F κ ξ q 0‖ * ‖G θ‖))
+        ≤ Mχ * (ε / Real.sqrt zN * (Real.sqrt (Real.pi / κ_min) / Real.sqrt zN *
+            Real.exp (-(2 * a) * tt ^ 2) * (B * (2 * (1 + tt ^ 2) * m ^ k)))) := by
+          gcongr
+          exact hΨ θ
+      _ = Mχ * (ε / Real.sqrt zN * (Real.sqrt (Real.pi / κ_min) / Real.sqrt zN *
+            (B * 2 * m ^ k) * ((1 + tt ^ 2) * Real.exp (-(2 * a) * tt ^ 2)))) := by ring
+      _ ≤ Mχ * (ε / Real.sqrt zN * (Real.sqrt (Real.pi / κ_min) / Real.sqrt zN *
+            (B * 2 * m ^ k) * ((1 + 1 / a) * Real.exp (-a * tt ^ 2)))) := by
+          gcongr
+      _ = g θ := by
+          simp only [g, K, tt]
+          field_simp
+          rw [show Real.sqrt zN ^ 2 = zN by rw [sq, hzz]]
+          ring
+  have hθ := intervalIntegral.norm_integral_le_of_norm_le
+    (μ := volume) (by positivity : (0 : ℝ) ≤ 2 * Real.pi) (.of_forall fun θ _ => hpt θ)
+    (hgc.intervalIntegrable (μ := volume) _ _)
+  refine hθ.trans ?_
+  have hint := integral_exp_neg_linear_sq_le (ξ := ξ) (e₁ := e₁) (e₂ := e₂) hF
+    (by positivity : 0 < 2 * κ_max)
+  -- `m^k ≤ 2 ρ^{k/2}`
+  have hρ : m ^ k ≤ 2 * Real.sqrt ((F ^ 2 + ξ ^ 2) / (F ^ 2 + ξ ^ 2 + e₁ ^ 2 + e₂ ^ 2)) ^ k := by
+    have hzs : zN ^ 2 = F ^ 2 + ξ ^ 2 := norm_sq_zParam F ξ
+    have hNs : N ^ 2 = e₁ ^ 2 + e₂ ^ 2 := Real.sq_sqrt hN2.le
+    have hm2 := min_sq_le_two_rho hN hz
+    rw [hzs, hNs, ← add_assoc] at hm2
+    set ρ := (F ^ 2 + ξ ^ 2) / (F ^ 2 + ξ ^ 2 + e₁ ^ 2 + e₂ ^ 2)
+    have hρ0 : 0 ≤ ρ := by positivity
+    have hmle : m ≤ Real.sqrt 2 * Real.sqrt ρ := by
+      rw [← Real.sqrt_mul (by norm_num)]
+      exact Real.le_sqrt_of_sq_le hm2
+    calc m ^ k ≤ (Real.sqrt 2 * Real.sqrt ρ) ^ k := pow_le_pow_left₀ hm0 hmle k
+      _ = Real.sqrt 2 ^ k * Real.sqrt ρ ^ k := mul_pow _ _ _
+      _ ≤ 2 * Real.sqrt ρ ^ k := by
+          refine mul_le_mul_of_nonneg_right ?_ (by positivity)
+          have h1 : 1 ≤ Real.sqrt 2 := by
+            rw [show (1 : ℝ) = Real.sqrt 1 by simp]
+            exact Real.sqrt_le_sqrt (by norm_num)
+          calc Real.sqrt 2 ^ k ≤ Real.sqrt 2 ^ 2 := pow_le_pow_right₀ h1 hk
+            _ = 2 := Real.sq_sqrt (by norm_num)
+  simp only [g]
+  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul]
+  set ρs := Real.sqrt ((F ^ 2 + ξ ^ 2) / (F ^ 2 + ξ ^ 2 + e₁ ^ 2 + e₂ ^ 2)) ^ k
+  set R := Real.sqrt (F ^ 2 + ξ ^ 2 + e₁ ^ 2 + e₂ ^ 2)
+  calc K * ε * B * m ^ k * (1 / zN * ∫ θ in (0 : ℝ)..(2 * Real.pi),
+        Real.exp (-a * ((e₁ * Real.cos θ + e₂ * Real.sin θ) / zN) ^ 2))
+      ≤ K * ε * B * (2 * ρs) * (Cθ / R) := by
+        have hI : 0 ≤ ∫ θ in (0 : ℝ)..(2 * Real.pi),
+            Real.exp (-a * ((e₁ * Real.cos θ + e₂ * Real.sin θ) / zN) ^ 2) :=
+          intervalIntegral.integral_nonneg (by positivity) fun _ _ => (Real.exp_pos _).le
+        gcongr
+    _ = 2 * K * Cθ * ε * B * ρs / R := by ring
+
+end MathlibExt.Analysis.Scattering.WeightedFrozenColumns3D
