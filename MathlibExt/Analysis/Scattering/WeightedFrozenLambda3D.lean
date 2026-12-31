@@ -690,5 +690,98 @@ theorem lamRayFactor_eq (F a₁ a₂ b ξ e₁ e₂ θ : ℝ) (hθ : ℝ → ℝ
   congr 3
   apply Complex.ext <;> simp [zParam, Complex.mul_re, Complex.mul_im] <;> ring
 
+private theorem one_add_v_sq_le {κ κ_max s : ℝ} (hκ0 : 0 ≤ κ) (hκ : κ ≤ κ_max) :
+    1 + (2 * κ * s) ^ 2 ≤ (1 + 4 * κ_max ^ 2) * (1 + s ^ 2) := by
+  have h1 : κ ^ 2 ≤ κ_max ^ 2 := pow_le_pow_left₀ hκ0 hκ 2
+  nlinarith [sq_nonneg s, mul_le_mul_of_nonneg_right h1 (sq_nonneg s)]
+
+/-- The amplitude is a Gaussian times `ε`. -/
+theorem abs_lamAmp_le {F κ κ_min κ_max w₁ w₂ : ℝ} (hF : 0 < F) (hκmin : 0 < κ_min)
+    (hκlo : κ_min ≤ κ) (hκhi : κ ≤ κ_max) (hw1 : |w₁| ≤ 1) (hw2 : |w₂| ≤ 1)
+    {hθ : ℝ → ℝ} {ε : ℝ} (hb : ∀ x, |hθ x| ≤ ε) (i : Fin 6) (s : ℝ) :
+    |lamAmp F κ w₁ w₂ hθ i s| ≤
+      ε * (2 * (1 + 4 * κ_max ^ 2) * (1 + 4 / (F * κ_min)) ^ 2) *
+        Real.exp (-(F * κ_min / 2) * s ^ 2) := by
+  have hε : 0 ≤ ε := (abs_nonneg _).trans (hb 0)
+  have hκ0 : 0 ≤ κ := hκmin.le.trans hκlo
+  have hK := abs_kernelTensorVec_le (v := 2 * κ * s) hw1 hw2 i
+  have hv := one_add_v_sq_le (s := s) hκ0 hκhi
+  have hE : Real.exp (-(F * κ) * s ^ 2) ≤ Real.exp (-(F * κ_min) * s ^ 2) :=
+    Real.exp_le_exp.2 (by nlinarith [sq_nonneg s, mul_le_mul_of_nonneg_left hκlo hF.le])
+  have hpg := poly_gauss_le (by positivity : 0 < F * κ_min) s
+  have h1s : 1 + s ^ 2 ≤ (1 + s ^ 2) ^ 2 := by nlinarith [sq_nonneg s]
+  unfold lamAmp
+  rw [abs_mul, abs_mul, abs_of_pos (Real.exp_pos _)]
+  calc |hθ (2 * κ * s)| * |kernelTensorVec (2 * κ * s) w₁ w₂ i| * Real.exp (-(F * κ) * s ^ 2)
+      ≤ ε * (2 * ((1 + 4 * κ_max ^ 2) * (1 + s ^ 2) ^ 2)) * Real.exp (-(F * κ_min) * s ^ 2) := by
+        gcongr
+        · exact hb _
+        · exact hK.trans (by nlinarith)
+    _ = ε * (2 * (1 + 4 * κ_max ^ 2)) *
+          ((1 + s ^ 2) ^ 2 * Real.exp (-(F * κ_min) * s ^ 2)) := by ring
+    _ ≤ ε * (2 * (1 + 4 * κ_max ^ 2)) *
+          ((1 + 4 / (F * κ_min)) ^ 2 * Real.exp (-(F * κ_min / 2) * s ^ 2)) := by
+        gcongr
+    _ = _ := by ring
+
+/-- The amplitude's derivative is a Gaussian times `ε`. -/
+theorem abs_lamAmpD_le {F κ κ_min κ_max w₁ w₂ : ℝ} (hF : 0 < F) (hκmin : 0 < κ_min)
+    (hκlo : κ_min ≤ κ) (hκhi : κ ≤ κ_max) (hw1 : |w₁| ≤ 1) (hw2 : |w₂| ≤ 1)
+    {hθ hθ' : ℝ → ℝ} {ε : ℝ} (hb : ∀ x, |hθ x| ≤ ε) (hb' : ∀ x, |hθ' x| ≤ ε) (i : Fin 6)
+    (s : ℝ) :
+    |lamAmpD F κ w₁ w₂ hθ hθ' i s| ≤
+      ε * (4 * κ_max * (1 + 4 * κ_max ^ 2) * (2 + F) * (1 + 4 / (F * κ_min)) ^ 2) *
+        Real.exp (-(F * κ_min / 2) * s ^ 2) := by
+  have hε : 0 ≤ ε := (abs_nonneg _).trans (hb 0)
+  have hκ0 : 0 ≤ κ := hκmin.le.trans hκlo
+  have hκmax : 0 ≤ κ_max := hκ0.trans hκhi
+  have hK := abs_kernelTensorVec_le (v := 2 * κ * s) hw1 hw2 i
+  have hKD := abs_kernelTensorVecD_le (v := 2 * κ * s) hw1 hw2 i
+  have hv := one_add_v_sq_le (s := s) hκ0 hκhi
+  set E := Real.exp (-(F * κ) * s ^ 2)
+  have hE0 : 0 < E := Real.exp_pos _
+  have hE : E ≤ Real.exp (-(F * κ_min) * s ^ 2) :=
+    Real.exp_le_exp.2 (by nlinarith [sq_nonneg s, mul_le_mul_of_nonneg_left hκlo hF.le])
+  set P := 1 + (2 * κ * s) ^ 2
+  have hs : |s| ≤ 1 + s ^ 2 := by nlinarith [sq_nonneg (|s| - 1), sq_abs s]
+  have hpg := poly_gauss_le (by positivity : 0 < F * κ_min) s
+  have hstep : |lamAmpD F κ w₁ w₂ hθ hθ' i s| ≤ 4 * κ * ε * P * (2 + F * |s|) * E := by
+    unfold lamAmpD
+    have ha := hb (2 * κ * s)
+    have ha' := hb' (2 * κ * s)
+    have t1 : |hθ' (2 * κ * s) * (2 * κ) * kernelTensorVec (2 * κ * s) w₁ w₂ i +
+        hθ (2 * κ * s) * (kernelTensorVecD (2 * κ * s) w₁ w₂ i * (2 * κ))| ≤
+        8 * κ * ε * P := by
+      refine (abs_add_le _ _).trans ?_
+      simp only [abs_mul, abs_two, abs_of_nonneg hκ0]
+      have h1 := mul_le_mul ha' hK (abs_nonneg _) hε
+      have h2 := mul_le_mul ha hKD (abs_nonneg _) hε
+      nlinarith
+    have t3 : |hθ (2 * κ * s) * kernelTensorVec (2 * κ * s) w₁ w₂ i * (E * (-(F * κ) * (2 * s)))|
+        ≤ ε * (2 * P) * (E * (2 * F * κ * |s|)) := by
+      simp only [abs_mul, abs_neg, abs_two, abs_of_pos hF, abs_of_nonneg hκ0, abs_of_pos hE0]
+      have h1 := mul_le_mul ha hK (abs_nonneg _) hε
+      have h3 : 0 ≤ E * (F * κ * (2 * |s|)) := by positivity
+      nlinarith
+    have t0 : |(hθ' (2 * κ * s) * (2 * κ) * kernelTensorVec (2 * κ * s) w₁ w₂ i +
+        hθ (2 * κ * s) * (kernelTensorVecD (2 * κ * s) w₁ w₂ i * (2 * κ))) * E| ≤
+        8 * κ * ε * P * E := by
+      rw [abs_mul, abs_of_pos hE0]; exact mul_le_mul_of_nonneg_right t1 hE0.le
+    refine (abs_add_le _ _).trans ?_
+    nlinarith
+  refine hstep.trans ?_
+  have hFs : 2 + F * |s| ≤ (2 + F) * (1 + s ^ 2) := by nlinarith [mul_le_mul_of_nonneg_left hs hF.le]
+  calc 4 * κ * ε * P * (2 + F * |s|) * E
+      ≤ 4 * κ_max * ε * ((1 + 4 * κ_max ^ 2) * (1 + s ^ 2)) * ((2 + F) * (1 + s ^ 2)) *
+          Real.exp (-(F * κ_min) * s ^ 2) := by
+        gcongr
+    _ = ε * (4 * κ_max * (1 + 4 * κ_max ^ 2) * (2 + F)) *
+          ((1 + s ^ 2) ^ 2 * Real.exp (-(F * κ_min) * s ^ 2)) := by ring
+    _ ≤ ε * (4 * κ_max * (1 + 4 * κ_max ^ 2) * (2 + F)) *
+          ((1 + 4 / (F * κ_min)) ^ 2 * Real.exp (-(F * κ_min / 2) * s ^ 2)) := by
+        gcongr
+    _ = _ := by ring
+
 end MathlibExt.Analysis.Scattering.WeightedFrozenLambda3D
+
 
