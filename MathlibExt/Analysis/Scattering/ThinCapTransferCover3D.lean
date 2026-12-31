@@ -490,13 +490,13 @@ lemma depth_pos_of_cone {g : Form3D} {Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ
     nlinarith [sq_nonneg (κ * (t - s) + P), sq_nonneg P]
   linarith
 
+set_option maxHeartbeats 1000000 in -- one long proof with many `linarith` calls
 /-- **Chord transfer, one chord and one chart, any integrand.** A `g`-chord `γ` of the chart
 metric launched in the cap cone either sees `capF` with zero integral (it never meets the cap
 where `|e⁻¹ γ| < r`), or there is a `G`-chord `ξ` of the shell `r₀ ≤ |z| ≤ R`, with both ends on
 `S_R`, such that `e⁻¹ ∘ γ = ξ (· - ts)` with matching velocities at every time where `γ` is in the
 cap with `|e⁻¹ γ| < r`, and `∫ capF ∘ γ = ∫ f ∘ ξ`. The values of `f` lie in any real normed
 space, so vector integrands of position pass through unchanged. -/
-set_option maxHeartbeats 1000000 in -- one long proof with many `linarith` calls
 theorem chord_transfer_cases (h5g : A5GeodesicStatement) {G g : Form3D}
     {r₀ R R' r c₀ C M K c₀' C' M' K' ρ η cg Cg Mg Kg : ℝ} {p : E3}
     {e : OpenPartialHomeomorph E3 E3} {f : E3 → E}
