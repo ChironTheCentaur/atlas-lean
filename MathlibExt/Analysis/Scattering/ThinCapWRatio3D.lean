@@ -645,7 +645,8 @@ theorem chord_kernel_data {W : MWeight N} (i j : Fin N) {p : E3 × E3} {MK : ℝ
           mul_le_mul (norm_entryCLM_le i j) hMD (ContinuousLinearMap.opNorm_nonneg _) zero_le_one
       _ = _ := one_mul _
   · refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
-    calc _ ≤ 1 * MK := mul_le_mul (norm_entryCLM_le i j) hMb (ContinuousLinearMap.opNorm_nonneg _) zero_le_one
+    calc _ ≤ 1 * MK :=
+          mul_le_mul (norm_entryCLM_le i j) hMb (ContinuousLinearMap.opNorm_nonneg _) zero_le_one
       _ = MK := one_mul _
   · rw [ContinuousLinearMap.comp_assoc, hdiag0, ContinuousLinearMap.comp_zero]
 
