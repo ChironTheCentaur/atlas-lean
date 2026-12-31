@@ -31,7 +31,10 @@ field goes through the plan owner. Every field is independent of the height `η`
   (`≥ m₃`) are carried, with these constants, by 5d's `ChartClassBounds`, as in #1716.
 
 `ChartClass.Mem K O rr d G Ucol x̃` is membership of the cap `(O, rr, d, G)` with the collar `Ucol`
-and foliation `x̃` supplied by the chart family. Outputs such as `η₀(K)` are functions of `K`,
+and foliation `x̃` supplied by the chart family. The collar is tied to the cap (REVIEW_CHART_CLASS
+K4): it contains the ball of radius `x_ext` about the cap's boundary point `x₀ = rr · O e₀`, so it
+is never empty and `x_ext` is used (`not_mem_empty_collar`). The chart family keeps its collar
+where `x̃` is smooth (K5: for `shellXt R`, strictly inside `‖z‖ < R`). Outputs such as `η₀(K)` are functions of `K`,
 never fields.
 
 No mathematical novelty is claimed. The method follows P. Stefanov, G. Uhlmann, A. Vasy (J. Anal.
@@ -48,7 +51,7 @@ namespace MathlibExt.Analysis.Scattering.TensorChartClass3D
 
 open Set
 open MathlibExt.Analysis.Scattering.ScatTensorDefs3D (E3)
-open MathlibExt.Analysis.Scattering.PolarCapScatChart3D (Form3D chr e)
+open MathlibExt.Analysis.Scattering.PolarCapScatChart3D (Form3D chr e x₀)
 
 /-- **The chart class `K`.** Fields 1, 2, the constants of fields 3, 4, 5. -/
 structure ChartClass where
@@ -116,6 +119,7 @@ and the foliation `x̃` of the family, in the class: fields 1, 3, 4, 5 (field 2 
 structure Mem (O : E3 ≃ₗᵢ[ℝ] E3) (rr d : ℝ) (G : Form3D) (Ucol : Set E3) (xt : E3 → ℝ) :
     Prop where
   rr_mem : rr ∈ Icc K.rlo K.rhi
+  collar_ball : Metric.ball (x₀ O rr) K.xext ⊆ Ucol
   d_mem : d ∈ Icc K.dlo K.dhi
   smooth : ContDiff ℝ 4 G
   symm : ∀ z u w, G z u w = G z w u
@@ -150,9 +154,10 @@ theorem Mem.of_le {K' : ChartClass} {O : E3 ≃ₗᵢ[ℝ] E3} {rr d : ℝ} {G :
     {xt : E3 → ℝ} (h : K.Mem O rr d G Ucol xt) (hr : Icc K.rlo K.rhi ⊆ Icc K'.rlo K'.rhi)
     (hd : Icc K.dlo K.dhi ⊆ Icc K'.dlo K'.dhi) (hB : K.B ≤ K'.B) (hc : K'.cG ≤ K.cG)
     (hκ : K'.κmin ≤ K.κmin) (hBx : K.Bx ≤ K'.Bx) (hcx : K'.cx ≤ K.cx) (h₁ : K'.m₁ ≤ K.m₁)
-    (h₄ : K'.m₄ ≤ K.m₄) :
+    (h₄ : K'.m₄ ≤ K.m₄) (hx : K'.xext ≤ K.xext) :
     K'.Mem O rr d G Ucol xt where
   rr_mem := hr h.rr_mem
+  collar_ball := (Metric.ball_subset_ball hx).trans h.collar_ball
   d_mem := hd h.d_mem
   smooth := h.smooth
   symm := h.symm
@@ -176,6 +181,11 @@ theorem Mem.of_le {K' : ChartClass} {O : E3 ≃ₗᵢ[ℝ] E3} {rr d : ℝ} {G :
 theorem not_mem_of_flat {O : E3 ≃ₗᵢ[ℝ] E3} {rr d : ℝ} {G : Form3D} {Ucol : Set E3}
     {xt : E3 → ℝ} {z : E3} (hz : z ∈ Ucol) {u : E3} (hu : u ≠ 0) (hflat : G z u u = 0) :
     ¬ K.Mem O rr d G Ucol xt := fun h => (h.pos hz hu).ne' hflat
+
+/-- **Control (K4): no cap is in a class with an empty collar.** -/
+theorem not_mem_empty_collar {O : E3 ≃ₗᵢ[ℝ] E3} {rr d : ℝ} {G : Form3D} {xt : E3 → ℝ} :
+    ¬ K.Mem O rr d G ∅ xt := fun h =>
+  h.collar_ball (Metric.mem_ball_self K.xext_pos)
 
 end ChartClass
 

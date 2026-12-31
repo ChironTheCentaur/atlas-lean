@@ -11,8 +11,8 @@ import MathlibExt.Analysis.Scattering.TensorChartClass3D
 # Tests for `MathlibExt.Analysis.Scattering.TensorChartClass3D`
 
 * A class exists: `r ∈ [1, 2]`, `d ∈ [1/2, 1]`, `l₂ = 3 > 1/10 + 1/2 + 2` (the plan owner's witness), every constant positive.
-* Membership is satisfiable for the Euclidean metric with an empty collar (fields 1 and 5 checked
-  with real numbers: `s₀Lim 2 1 = 3`, `hcLim 2 1 = 16`); the collar fields are vacuous here.
+* The empty collar is never admitted (K4). Membership of a real cap with a curved collar is
+  NOT checked here; the ClassBridge for the shell family will supply it.
 * `d ≤ 1` follows from membership.
 * Control: the metric `G(u, v) = u₀ v₀` (flat in two directions) fails membership at any collar
   point (`not_mem_of_flat`).
@@ -64,19 +64,9 @@ noncomputable def K₀ : ChartClass where
   m₃_pos := one_pos
   m₄_pos := one_pos
 
-example : K₀.Mem (LinearIsometryEquiv.refl ℝ E3) 2 1 (fun _ => innerSL ℝ) ∅ fun _ => 0 where
-  rr_mem := by simp [K₀]
-  d_mem := by simp [K₀]; norm_num
-  smooth := contDiff_const
-  symm _ u w := real_inner_comm w u
-  c4 _ h := h.elim
-  coercive _ h := h.elim
-  xt_smooth := contDiffOn_const
-  xt_c2 _ h := h.elim
-  xt_grad _ h := h.elim
-  convex _ h := h.elim
-  s₀_margin := by simp [K₀, ChartClass.s₀Lim]; norm_num
-  hc_margin := by simp [K₀, ChartClass.hcLim]; norm_num
+/-- Control (K4): the empty collar is never admitted. -/
+example : ¬ K₀.Mem (LinearIsometryEquiv.refl ℝ E3) 2 1 (fun _ => innerSL ℝ) ∅ fun _ => 0 :=
+  ChartClass.not_mem_empty_collar
 
 example {O : E3 ≃ₗᵢ[ℝ] E3} {rr d : ℝ} {G} {U : Set E3} {xt : E3 → ℝ}
     (h : K₀.Mem O rr d G U xt) : d ≤ 1 := h.d_le_one
@@ -98,6 +88,13 @@ info: 'MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass.not_mem_of_f
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass.not_mem_of_flat
+
+/--
+info: 'MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass.not_mem_empty_collar'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass.not_mem_empty_collar
 
 /--
 info: 'MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass.l₂_pos'
