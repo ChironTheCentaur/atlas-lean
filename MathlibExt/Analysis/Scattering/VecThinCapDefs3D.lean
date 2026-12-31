@@ -157,7 +157,9 @@ theorem collarGradInjectivityExit_self (g₁ : Form3D) (Dg₁ : E3 → E3 → E3
 off the ball of radius `r_c`, whose flow derivative is `C²` jointly for times `τ ≥ 0` (the form in
 which #1623's `chord_DΦ₂_contDiff_two` gives it), at each point `p` of `S_{r_c}` there are chord
 maps on a ball about `p`, true chords on the pairs of slope at most `σ`, whose amplitudes on both
-sheets have the bounds of `A4` with diagonal value `δᵢⱼ`. Off those pairs the builder chooses the
+sheets have the bounds of `A4` with diagonal value `δᵢⱼ`. The weight must be invertible for
+`τ ≥ 0` (#1631's `isUnit_chord_DΦ₂`): `inverse` is `0` at a singular map, and #1579's package
+fixes the acceleration only on the shell. Off those pairs the builder chooses the
 extension of `exitT`; keeping the times `exitT ∓ time` nonnegative keeps it inside the input. -/
 def V1Statement : Prop :=
   ∀ (f : E3 → ℝ) (g₁ g₂ : Form3D) (Dg₁ Dg₂ : E3 → E3 → E3 → E3 →L[ℝ] ℝ)
@@ -166,6 +168,7 @@ def V1Statement : Prop :=
     g₂ = conformalChange f g₁ → ContDiff ℝ 4 f → (∀ z, r_c ≤ ‖z‖ → f z = 0) →
     ∀ Fl : ConformalChordFlow g₁ g₂ Dg₁ Dg₂ r₀ R',
       ContDiffOn ℝ 2 (fun q : (E3 × E3) × ℝ => Fl.DΦ₂ q.1 q.2) (univ ×ˢ Ici 0) →
+      (∀ q τ, 0 ≤ τ → IsUnit (Fl.DΦ₂ q τ)) →
       ∀ p : E3, ‖p‖ = r_c → ∀ d : ℝ, 0 < d → d ≤ 1 →
         ∃ (σ ρJ CJ : ℝ) (c : ChordMaps), 0 < σ ∧ 0 < ρJ ∧ 0 ≤ CJ ∧
           c.IsChordOn g₁ Dg₁ r₀ R' (admPairs p d σ ρJ) ∧
@@ -355,8 +358,9 @@ theorem v1_hyps_euclid (r₀ R' : ℝ) :
       3 / (2 * 1) * 0 * R' < 1 ∧ euclid3D = conformalChange (fun _ => 0) euclid3D ∧
       ContDiff ℝ 4 (fun _ : E3 => (0 : ℝ)) ∧
       ContDiffOn ℝ 2 (fun q : (E3 × E3) × ℝ => (euclidChordFlow r₀ R').DΦ₂ q.1 q.2)
-        (univ ×ˢ Ici 0) := by
-  refine ⟨contDiff_const, euclid_collarMetricBounds, by norm_num, ?_, contDiff_const, ?_⟩
+        (univ ×ˢ Ici 0) ∧ ∀ q τ, 0 ≤ τ → IsUnit ((euclidChordFlow r₀ R').DΦ₂ q τ) := by
+  refine ⟨contDiff_const, euclid_collarMetricBounds, by norm_num, ?_, contDiff_const, ?_,
+    fun q τ _ => ⟨(flatEquiv τ).toUnit, rfl⟩⟩
   · funext z; simp [conformalChange]
   · exact (contDiff_const.add (contDiff_snd.smul contDiff_const)).contDiffOn
 
