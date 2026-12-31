@@ -1534,9 +1534,9 @@ theorem exists_boundary_normal_gauge_diffeo_3D
 /-- **CROWN JEWEL 2B — Full Fusion with `NC-1`: Equal Boundary Distances ⇒ Global Boundary-Normal
 Gauge Diffeomorphism (`(ψ* g₁)|_{S²_R} = g₂|_{S²_R}` on ALL 6 Components!):**
 Combines `NC-1`'s `michel_nonconformal_boundary_tangential_determination_3D` with
-`exists_boundary_normal_gauge_diffeo_3D`: equal boundary distances alone (no tangential-matching
-assumption needed!) yield a global `C¹` boundary-fixing and core-fixing diffeomorphism `(ψ, Dψ)`
-such that `pullbackMetric ψ Dψ g₁` preserves `riemBdryDist` identically and agrees with `g₂` on
+`exists_boundary_normal_gauge_diffeo_3D`: equal boundary distances and the displacement
+bound `hdisp` (no tangential-matching assumption is needed) yield a global `C¹` boundary-fixing and
+core-fixing diffeomorphism `(ψ, Dψ)` such that `pullbackMetric ψ Dψ g₁` preserves `riemBdryDist` identically and agrees with `g₂` on
 ALL 6 components across `S²_R`! -/
 theorem nonconformal_equal_bdryDist_implies_boundary_normal_gauge_3D
     {R c₀ : ℝ}

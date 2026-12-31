@@ -42,7 +42,7 @@ stacked on `NonRadialMetricGeodesicVariation3D` `#1503` `B2a`).
      (`nonradial_geodesic_first_variation_energy`),
      equal boundary distances on `S²_R × S²_R` force identical initial velocities `c₁'(0) = c₀'(0)`.
 
-4. **Section 4 — Discharged Conformal Geodesic Shooting Stability
+4. **Section 4 — Conformal Shooting Stability for Given Geodesics
    (`nonradial_conformal_ivp_shooting_stability`,
     `nonradial_conformal_equal_lens_shooting_stability`,
    `nonradial_conformal_bvp_nonconjugate_shooting_stability`):**
@@ -52,7 +52,7 @@ stacked on `NonRadialMetricGeodesicVariation3D` `#1503` `B2a`).
    - **Noisy-data non-conjugate BVP shooting stability:** proves the two-pass Grönwall bound
      under quantitative non-conjugacy `‖v₁ - v₀‖ ≤ C_jac ‖exp_x^{g₀}(v₁) - exp_x^{g₀}(v₀)‖`.
 
-5. **Section 5 — Discharged `C⁰` & `C¹` Conformal Pseudolinearization + General `o(√t)` Contraction
+5. **Section 5 — `C⁰` & `C¹` Pseudolinearization for Given Geodesics + Conditional Contraction
    (`nonradial_conformal_discharged_pseudolinearization_3D`, `landau_kolmogorov_Icc`,
    `nonradial_conformal_C1_pseudolinearization_3D`,
    `nonradial_conformal_holder_contraction_rigidity_3D`,
@@ -770,7 +770,7 @@ theorem conformal_equal_bdryDist_implies_equal_initial_velocity {n : ℝ → ℝ
   exact equal_speed_tan_inward_implies_eq hR hx_norm hnorm_eq htan
     (admissible_inward_initial_velocity hx c₀) (admissible_inward_initial_velocity hx c₁)
 
-/-! ## Section 4: Discharged Conformal Geodesic Shooting Stability -/
+/-! ## Section 4: Conformal Shooting Stability for Given Geodesics -/
 
 omit [CompleteSpace V] in
 /-- **Single-Pass Conformal Geodesic IVP Stability:**
@@ -960,7 +960,7 @@ theorem nonradial_conformal_bvp_nonconjugate_shooting_stability
     dsimp only [ε]; ring
   linarith
 
-/-! ## Section 5: Discharged `C⁰`/`C¹` Pseudolinearization & `o(√t)` Contraction Rigidity -/
+/-! ## Section 5: `C⁰`/`C¹` Pseudolinearization for Given Geodesics & Conditional Contraction -/
 
 omit [CompleteSpace V] in
 /-- **CROWN JEWEL 4A — Discharged Conformal Quadratic Pseudolinearization (No `hcurve_stab`):**

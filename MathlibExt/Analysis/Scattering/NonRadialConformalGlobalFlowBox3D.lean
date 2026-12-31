@@ -558,7 +558,7 @@ theorem nonradial_conformal_stereoFlowBox_ae_eq_unitCoball_3D {R : ℝ}
     exact (ae_eq_set.1 hae_open.symm).1
   exact ae_eq_set.2 ⟨by rw [Set.sdiff_eq_empty.2 hsub1, measure_empty], hdiff_null⟩
 
-/-! ## Section 3: Exact 6D Stereographic Fubini Split & Discharged Non-Radial Santaló Formula -/
+/-! ## Section 3: Exact 6D Stereographic Fubini Split & Conditional Non-Radial Santaló Formula -/
 
 /-- 5D boundary phase-space parameter `((u, v), p) ∈ (Fin 2 → ℝ) × ℝ³`. -/
 abbrev StereoBase5D := (Fin 2 → ℝ) × EuclideanSpace ℝ (Fin 3)

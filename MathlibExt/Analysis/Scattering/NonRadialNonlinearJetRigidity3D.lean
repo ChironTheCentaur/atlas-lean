@@ -1051,7 +1051,7 @@ theorem nonradial_nonlinear_order_m_jet_nonneg_3D {r₀ R c₀ C_g M_Dg₀ C_rem
   linarith [mul_pos hcsig_pos hpos]
 
 /-! ## Section 3: Arbitrary-Amplitude Nonlinear All-Order Jet Determination, Radially Analytic
-Outer-Shell Rigidity & Gauge-Free Diffeomorphism Form -/
+Outer-Shell Rigidity & Diffeomorphism Form (for a given radial gauge `ψ`) -/
 
 /-- **Arbitrary-Amplitude Nonlinear All-Order Normal-Jet Determination (`∀ m : ℕ, J m = 0`):**
 for TWO general non-radial `C¹` SPD 3D metrics `(g₀, Dg₀)` and `(g₁, Dg₁)` both strictly
@@ -1403,7 +1403,8 @@ instantiating `NC-6` on TWO genuinely non-radial, off-diagonal, non-conformal cu
    from noisy nonlinear boundary distances along shallow minimizing grazing geodesics at the exact
    Pythagorean boundary point `z₀ = (3/5) e₀ + (4/5) e₂ ∈ S²_1` and unit tangent
    `v₀ = (12/25) e₀ + (4/5) e₁ - (9/25) e₂ ⊥ z₀` (ZERO radial gauge needed!);
-2. Unconditional nonlinear parameter rigidity `ε₁ = ε₂` at `B = 0`;
+2. Parameter rigidity `ε₁ = ε₂` at `B = 0`, given minimizing grazing geodesics of both metrics at
+   every depth (assumed, not proved);
 3. Full arbitrary-amplitude nonlinear radial-analytic outer-shell rigidity around
    `g₀ = nonRadialAnisoCurvedMetric3D ε₁` against ANY other strictly convexly foliated non-radial
    3D metric `g₁` whose difference `g₁ - g₀` is radially real-analytic in radial gauge on
