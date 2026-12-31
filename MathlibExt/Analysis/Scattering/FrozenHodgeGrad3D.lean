@@ -37,6 +37,8 @@ Parameters are `Admissible K F a₁ a₂ b`: `0 < F`, `|a₁|, |a₂|, |b| ≤ K
 * (H3) `norm_sq_pGradL2_le`: `‖P^grad_j w‖² ≤ 8 ‖δ_j w‖²_{H⁻¹_F}` for every `w ∈ L²`, with
   `‖δ_j w‖²_{H⁻¹_F} := divNegSq = ∫ ‖δ̂(ν) ŵ(ν)‖² / ⟨ζ⟩²`; `norm_pGradL2_le`: `C_H = √8`.
   (This beats the brief's `C_H = (sup|d̂|/⟨ζ⟩)/c_H = 8√3`: only `c_H` enters.)
+* Vector wrappers: `sqrt_negSob1_vec_le` (H-zero for a 3-vector), `sqrt_negSob1_errOp_vec_le`
+  (H-first in #1713's `HFirst` shape, `C₁ = √3 · max (15 A) (15 A₁ + 4 A₂)`, `x ≤ 1/R`, `F ≥ 1`).
 * `divNegSq_eq_sum_negSob1` / `divNegSq_toLp_schwartz`: `divNegSq w = Σ_l negSob1 F ((δ_j w)_l)`.
 * (H4) all constants are absolute (`1/8`, `3`, `√8`); the only condition is `F ≥ 12 κ_max`.
 * H-zero `negSob1_mul_le` / `sqrt_negSob1_mul_le`: `‖c w‖_{H⁻¹_F} ≤ (‖c‖∞/F) ‖w‖_{L²}` in the
@@ -168,7 +170,8 @@ lemma norm_sq_zetaVec (F : ℝ) (ν : E3) : ‖zetaVec F ν‖ ^ 2 = zetaSq F ν
   simp [zetaVec, Fin.sum_univ_three, zetaSq, norm_sq_zParam]
   rw [mul_pow _ |ν 1|, mul_pow _ |ν 2|, _root_.sq_abs, _root_.sq_abs, ← mul_pow, ← mul_pow]
 
-lemma norm_sq_bendVec (a₁ a₂ b : ℝ) : ‖bendVec a₁ a₂ b‖ ^ 2 = 4 * a₁ ^ 2 + 4 * a₂ ^ 2 + 8 * b ^ 2 := by
+lemma norm_sq_bendVec (a₁ a₂ b : ℝ) :
+    ‖bendVec a₁ a₂ b‖ ^ 2 = 4 * a₁ ^ 2 + 4 * a₂ ^ 2 + 8 * b ^ 2 := by
   rw [EuclideanSpace.norm_sq_eq]
   simp [bendVec, Fin.sum_univ_six, mul_pow]
   ring
@@ -747,6 +750,120 @@ theorem sqrt_negSob1_errOp_le_split {F A A₁ A₂ τ x R : ℝ} (hF : 0 < F) (h
     (by positivity : 0 ≤ τ * x * R) hc hd hu hus h₀ h₁ h₂ l
   refine h.trans (le_of_eq ?_)
   ring
+
+/-! ### Vector wrappers for #1713's `HZero` / `HFirst` -/
+
+/-- `negSob1` is nonnegative. -/
+lemma negSob1_nonneg' (F : ℝ) (g : E3 → ℂ) : 0 ≤ negSob1 F g :=
+  integral_nonneg fun ν => mul_nonneg (by positivity) (sq_nonneg _)
+
+/-- **Vector `H-zero`**: for `g_l = Σ_i c_{li} w_i` with `|c_{li}| ≤ C` (e.g. `∇φ_j ⌟ u` or
+`ι(∇ log ρ) u`, a 3-vector built from the 6 components of `u`),
+`Σ_l ‖g_l‖²_{H⁻¹_F} ≤ (#l · #i) (C/F)² Σ_i ‖w_i‖²`. -/
+theorem negSob1_vec_le {ι κ : Type*} [Fintype ι] [Fintype κ] {F C : ℝ} (hF : 0 < F)
+    {c : κ → ι → E3 → ℂ} {w : ι → E3 → ℂ} (hc : ∀ l i, AEStronglyMeasurable (c l i))
+    (hcC : ∀ l i x, ‖c l i x‖ ≤ C) (h1 : ∀ i, Integrable (w i)) (h2 : ∀ i, MemLp (w i) 2) :
+    ∑ l, negSob1 F (fun x => ∑ i, c l i x * w i x) ≤
+      (Fintype.card κ * Fintype.card ι) * (C / F) ^ 2 * ∑ i, ∫ x, ‖w i x‖ ^ 2 := by
+  have hw : ∀ i, Integrable fun x => ‖w i x‖ ^ 2 := fun i => (h2 i).integrable_norm_pow two_ne_zero
+  have hl : ∀ l, negSob1 F (fun x => ∑ i, c l i x * w i x) ≤
+      Fintype.card ι * (C / F) ^ 2 * ∑ i, ∫ x, ‖w i x‖ ^ 2 := by
+    intro l
+    have hb : ∀ i x, ‖c l i x * w i x‖ ≤ C * ‖w i x‖ := fun i x => by
+      rw [norm_mul]; exact mul_le_mul_of_nonneg_right (hcC l i x) (norm_nonneg _)
+    have hm : ∀ i, AEStronglyMeasurable (fun x => c l i x * w i x) :=
+      fun i => (hc l i).mul (h1 i).aestronglyMeasurable
+    have i1 : ∀ i, Integrable fun x => c l i x * w i x := fun i =>
+      ((h1 i).norm.const_mul C).mono' (hm i) (.of_forall fun x => hb i x)
+    have i2 : ∀ i, MemLp (fun x => c l i x * w i x) 2 := fun i =>
+      (h2 i).of_le_mul (hm i) (.of_forall (hb i))
+    have j1 : Integrable fun x => ∑ i, c l i x * w i x := integrable_finsetSum _ fun i _ => i1 i
+    have j2 : MemLp (fun x => ∑ i, c l i x * w i x) 2 := memLp_finsetSum _ fun i _ => i2 i
+    refine (negSob1_le_l2' hF j1 j2).trans ?_
+    have hpt : ∀ x, ‖∑ i, c l i x * w i x‖ ^ 2 ≤
+        Fintype.card ι * C ^ 2 * ∑ i, ‖w i x‖ ^ 2 := fun x => by
+      have e1 : ‖∑ i, c l i x * w i x‖ ≤ ∑ i, C * ‖w i x‖ :=
+        (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => hb i x)
+      have e2 := sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun i => C * ‖w i x‖)
+      calc ‖∑ i, c l i x * w i x‖ ^ 2 ≤ (∑ i, C * ‖w i x‖) ^ 2 :=
+            pow_le_pow_left₀ (norm_nonneg _) e1 2
+        _ ≤ _ := e2
+        _ = Fintype.card ι * C ^ 2 * ∑ i, ‖w i x‖ ^ 2 := by
+            rw [Finset.card_univ, Finset.mul_sum, Finset.mul_sum]
+            exact Finset.sum_congr rfl fun i _ => by ring
+    have hint : ∫ x, ‖∑ i, c l i x * w i x‖ ^ 2 ≤
+        Fintype.card ι * C ^ 2 * ∑ i, ∫ x, ‖w i x‖ ^ 2 := by
+      rw [← integral_finsetSum _ fun i _ => hw i, ← integral_const_mul]
+      exact integral_mono (j2.integrable_norm_pow two_ne_zero)
+        ((integrable_finsetSum _ fun i _ => hw i).const_mul _) hpt
+    calc 1 / F ^ 2 * ∫ x, ‖∑ i, c l i x * w i x‖ ^ 2
+        ≤ 1 / F ^ 2 * (Fintype.card ι * C ^ 2 * ∑ i, ∫ x, ‖w i x‖ ^ 2) :=
+          mul_le_mul_of_nonneg_left hint (by positivity)
+      _ = Fintype.card ι * (C / F) ^ 2 * ∑ i, ∫ x, ‖w i x‖ ^ 2 := by ring
+  calc ∑ l, negSob1 F (fun x => ∑ i, c l i x * w i x)
+      ≤ ∑ _l : κ, Fintype.card ι * (C / F) ^ 2 * ∑ i, ∫ x, ‖w i x‖ ^ 2 :=
+        Finset.sum_le_sum fun l _ => hl l
+    _ = _ := by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]; ring
+
+/-- Norm form of the vector `H-zero`. -/
+theorem sqrt_negSob1_vec_le {ι κ : Type*} [Fintype ι] [Fintype κ] {F C : ℝ} (hF : 0 < F)
+    (hC : 0 ≤ C) {c : κ → ι → E3 → ℂ} {w : ι → E3 → ℂ} (hc : ∀ l i, AEStronglyMeasurable (c l i))
+    (hcC : ∀ l i x, ‖c l i x‖ ≤ C) (h1 : ∀ i, Integrable (w i)) (h2 : ∀ i, MemLp (w i) 2) :
+    √(∑ l, negSob1 F (fun x => ∑ i, c l i x * w i x)) ≤
+      √(Fintype.card κ * Fintype.card ι) * (C / F) * √(∑ i, ∫ x, ‖w i x‖ ^ 2) := by
+  rw [← Real.sqrt_sq (by positivity : 0 ≤ C / F), ← Real.sqrt_mul (by positivity),
+    ← Real.sqrt_mul (by positivity)]
+  exact Real.sqrt_le_sqrt (negSob1_vec_le hF hc hcC h1 h2)
+
+/-- **H-first in #1713's `HFirst` shape** (vector form): on a box with `0 ≤ x ≤ 1/R` and
+`F ≥ 1`, the three components of the first-order freezing error together satisfy
+`‖(δ_j − δ_F)(φ_j u)‖_{H⁻¹_F} ≤ (C₁/R + C₁ τ x R) ‖φ_j u‖` with
+`C₁ = √3 · max (15 A) (15 A₁ + 4 A₂)`: the `x/F` part is folded into `C₁/R`. -/
+theorem sqrt_negSob1_errOp_vec_le {F A A₁ A₂ τ x R : ℝ} (hF : 1 ≤ F) (hA : 0 ≤ A)
+    (hA₁ : 0 ≤ A₁) (hA₂ : 0 ≤ A₂) (hτ : 0 ≤ τ) (hx : 0 ≤ x) (hR : 0 < R) (hxR : x ≤ 1 / R)
+    (hc : ∀ j i k, ContDiff ℝ 1 (c j i k))
+    (hd : ∀ j i, Continuous (d j i)) (hu : ∀ i, ContDiff ℝ 1 (u i))
+    (hus : ∀ i, HasCompactSupport (u i))
+    (hc₀ : ∀ j i k, ∀ y ∈ tsupport (u i), |c j i k y| ≤ A * (τ * x * R))
+    (h₁ : ∀ j i k, ∀ y ∈ tsupport (u i), |dphi (c j i k) k y| ≤ A₁ * x)
+    (h₂ : ∀ j i, ∀ y ∈ tsupport (u i), |d j i y| ≤ A₂ * x) :
+    √(∑ l, negSob1 F (errOp c d u l)) ≤
+      (√3 * max (15 * A) (15 * A₁ + 4 * A₂) / R +
+        √3 * max (15 * A) (15 * A₁ + 4 * A₂) * τ * x * R) * √(∑ i, ∫ y, ‖u i y‖ ^ 2) := by
+  set M := max (15 * A) (15 * A₁ + 4 * A₂)
+  set s := √(∑ i, ∫ y, ‖u i y‖ ^ 2)
+  have hs : 0 ≤ s := Real.sqrt_nonneg _
+  have hM1 : 15 * A ≤ M := le_max_left _ _
+  have hM2 : 15 * A₁ + 4 * A₂ ≤ M := le_max_right _ _
+  have hM : 0 ≤ M := (by positivity : (0:ℝ) ≤ 15 * A).trans hM1
+  have hxF : x / F ≤ 1 / R := (div_le_self hx hF).trans hxR
+  set β := M * (1 / R + τ * x * R) * s
+  have hβ : 0 ≤ β := by positivity
+  have hl : ∀ l, negSob1 F (errOp c d u l) ≤ β ^ 2 := by
+    intro l
+    have h := sqrt_negSob1_errOp_le_split (by linarith : (0:ℝ) < F) hA hA₁ hA₂ hτ hx hR.le
+      hc hd hu hus hc₀ h₁ h₂ l
+    have h' : √(negSob1 F (errOp c d u l)) ≤ β := by
+      refine h.trans ?_
+      have e1 : 15 * A * τ * x * R * s ≤ M * (τ * x * R) * s := by
+        have : 0 ≤ τ * x * R * s := by positivity
+        nlinarith
+      have e2 : (15 * A₁ + 4 * A₂) * x / F * s ≤ M * (1 / R) * s := by
+        rw [mul_div_assoc]
+        exact mul_le_mul_of_nonneg_right (mul_le_mul hM2 hxF (by positivity) hM) hs
+      calc _ ≤ M * (τ * x * R) * s + M * (1 / R) * s := add_le_add e1 e2
+        _ = β := by rw [show β = M * (1 / R + τ * x * R) * s from rfl]; ring
+    calc negSob1 F (errOp c d u l) = √(negSob1 F (errOp c d u l)) ^ 2 :=
+          (Real.sq_sqrt (negSob1_nonneg' F _)).symm
+      _ ≤ β ^ 2 := pow_le_pow_left₀ (Real.sqrt_nonneg _) h' 2
+  have hsum : ∑ l, negSob1 F (errOp c d u l) ≤ (√3 * β) ^ 2 := by
+    calc _ ≤ ∑ _l : Fin 3, β ^ 2 := Finset.sum_le_sum fun l _ => hl l
+      _ = (√3 * β) ^ 2 := by
+        rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_pow √3,
+          Real.sq_sqrt (show (0:ℝ) ≤ 3 by norm_num)]; norm_num
+  calc √(∑ l, negSob1 F (errOp c d u l)) ≤ √3 * β := by
+        rw [← Real.sqrt_sq (by positivity : 0 ≤ √3 * β)]; exact Real.sqrt_le_sqrt hsum
+    _ = _ := by rw [show β = M * (1 / R + τ * x * R) * s from rfl]; ring
 
 /-! ### `divNegSq` is the repo's box `H⁻¹_F` norm of `δ_j w`
 

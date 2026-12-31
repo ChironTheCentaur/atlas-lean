@@ -103,4 +103,16 @@ info: 'MathlibExt.Analysis.Scattering.FrozenHodgeGrad3D.divNegSq_toLp_schwartz' 
 #guard_msgs (whitespace := lax) in
 #print axioms divNegSq_toLp_schwartz
 
+/--
+info: 'MathlibExt.Analysis.Scattering.FrozenHodgeGrad3D.sqrt_negSob1_vec_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms sqrt_negSob1_vec_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.FrozenHodgeGrad3D.sqrt_negSob1_errOp_vec_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms sqrt_negSob1_errOp_vec_le
+
 end MathlibExtTest.Analysis.Scattering.FrozenHodgeGrad3D
