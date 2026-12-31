@@ -118,10 +118,13 @@ mtxt = open(os.path.join(atlas, 'MathlibExt/Geometry/SpherePackingDimensionFour/
 mc_ = re.search(r'def counts : List \(ℕ × ℚ × ℚ × ℤ\) :=(.*?)\n\n', mtxt, re.S)
 mc = mc_.group(1) if mc_ else '[]'
 cl = re.findall(r'\((\d+), \(\((\d+) : ℤ\) / \((\d+) : ℤ\) : ℚ\), \(0 : ℚ\),\s*(-?\d+)\)', mc)
-assert (mc.strip() == '[]') == (len(cl) == 0), mc
-assert len(cl) <= 1, 'one count of Lemma C.4 (b) supported'
+nall = len(re.findall(r'\(\d+, \(\(', mc))
+COUNTSMODE = nall > 1 or nall != len(cl)
+assert (mc.strip() == '[]') == (nall == 0), mc
 KCOUNT = QE_ = None
-if cl:
+if COUNTSMODE:
+    print('counts mode:', nall, 'counts; pair (0, 1) gets only its integer row (cells: gen_counts_t2d.py)')
+elif cl:
     m_, qn, qd, c_ = int(cl[0][0]), int(cl[0][1]), int(cl[0][2]), int(cl[0][3])
     assert (qn * E) % qd == 0 and c_ >= 0
     QE_ = qn * E // qd
@@ -131,6 +134,8 @@ if cl:
     assert lam_ == 1, 'lamS != 1: scale the count'
     print('count: m', m_, 'q', QE_, '/E, k =', KCOUNT)
 def variants(r, s):
+    if COUNTSMODE and (r, s) == (0, 1):
+        return [('', 'cnt')]
     if KCOUNT is not None and (r, s) == (0, 1):
         return [('_q', 'q'), ('_k', 'k')]
     return [('', None)]
@@ -139,6 +144,21 @@ for k, (r, s, q, A, B1, B2, upP) in enumerate(data):
     for suf, cnt in variants(r, s):
         N = max(len(A), len(B1), len(B2)) - 1
         Lz = q * upP[k]
+        if cnt == 'cnt':
+            nm = '%d_%d' % (r, s)
+            pr = '((%d : Fin %d), (%d : Fin %d))' % (r, len(raw['h']), s, len(raw['h']))
+            L.append('theorem z_%s : rowZOK tab.fd (tab.rowData ubar %s) %s.1 %s.2 %d %d := by\n  decide +kernel\n'
+                     % (nm, pr, pr, pr, q, N))
+            L.append('/-- The bound of the pair row `(%d, %d)` times `q`. -/\ndef lz_%s : ℤ :=\n  %s\n' % (r, s, nm, zlit(Lz)))
+            def lst0(l): return '[\n    ' + ',\n    '.join(zlit(x) if abs(x) >= 10 ** 60 else str(x) for x in l) + ']'
+            L.append('/-- The pair row `(%d, %d)` in integers (literal). -/\ndef rz_%s : PairRowZ :=\n  ⟨%s,\n  %s,\n  %s,\n  %d, lz_%s⟩\n'
+                     % (r, s, nm, lst0(A), lst0(B1), lst0(B2), q, nm))
+            L.append('theorem e_%s : rowZ tab.fd (tab.rowData ubar %s) %s.1 %s.2 %d lz_%s = rz_%s := by\n  decide +kernel\n'
+                     % (nm, pr, pr, pr, q, nm, nm))
+            json.dump({'A': A, 'B1': B1, 'B2': B2, 'q': q, 'Lz': Lz, 'N': N, 'h': raw['h'], 'b': raw['b'],
+                       'w': raw['w'], 'E': E}, open(out + '.row01.json', 'w'))
+            summary.append(((r, s), 'counts', N, q.bit_length(), 0))
+            continue
         if cnt == 'k': Lz += q * KCOUNT
         if plant == k: Lz = -(sum(map(abs, A)) + sum(map(abs, B1)) + sum(map(abs, B2))) - 1
         H1, H2 = raw['h'][r], raw['h'][s]
