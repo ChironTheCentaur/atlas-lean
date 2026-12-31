@@ -31,73 +31,64 @@ open MathlibExt.Analysis.Scattering.ChordLaunchUnique3D
 /-! ## Axiom guards -/
 
 /--
-info: 'MathlibExt.Analysis.Scattering.ChordLaunchUnique3D.exists_lipschitz_geodesicField' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.ChordLaunchUnique3D.exists_lipschitz_geodesicField'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.ChordLaunchUnique3D.exists_lipschitz_geodesicField
 
 /--
-info: 'MathlibExt.Analysis.Scattering.ChordLaunchUnique3D.phase_eqOn' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.ChordLaunchUnique3D.phase_eqOn'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.ChordLaunchUnique3D.phase_eqOn
 
 /--
-info: 'MathlibExt.Analysis.Scattering.ChordLaunchUnique3D.phase_of_shell' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.ChordLaunchUnique3D.phase_of_shell'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.ChordLaunchUnique3D.phase_of_shell
 
 /--
-info: 'MathlibExt.Analysis.Scattering.ChordLaunchUnique3D.phase_shift' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.ChordLaunchUnique3D.phase_shift'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.ChordLaunchUnique3D.phase_shift
 
 /--
-info: 'MathlibExt.Analysis.Scattering.ChordLaunchUnique3D.norm_lt_of_interior' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.ChordLaunchUnique3D.norm_lt_of_interior'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.ChordLaunchUnique3D.norm_lt_of_interior
 
 /--
-info: 'MathlibExt.Analysis.Scattering.ChordLaunchUnique3D.fwd_le' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.ChordLaunchUnique3D.fwd_le'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.ChordLaunchUnique3D.fwd_le
 
 /--
-info: 'MathlibExt.Analysis.Scattering.ChordLaunchUnique3D.bwd_le' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.ChordLaunchUnique3D.bwd_le'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.ChordLaunchUnique3D.bwd_le
 
 /--
-info: 'MathlibExt.Analysis.Scattering.ChordLaunchUnique3D.chord_eq' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.ChordLaunchUnique3D.chord_eq'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.ChordLaunchUnique3D.chord_eq
 
 /--
-info: 'MathlibExt.Analysis.Scattering.ChordLaunchUnique3D.vecChordTransform_eq' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.ChordLaunchUnique3D.vecChordTransform_eq'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.ChordLaunchUnique3D.vecChordTransform_eq
