@@ -462,9 +462,12 @@ end Extend
 
 section Transfer
 
-/-- The pulled-back function: `f ∘ e⁻¹` on the cap, cut off at `|e⁻¹ y| < r`. -/
-noncomputable def capF (e : OpenPartialHomeomorph E3 E3) (r : ℝ) (f : E3 → ℝ) (x₁ : E3)
-    (ρ η : ℝ) : E3 → ℝ :=
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The pulled-back function: `f ∘ e⁻¹` on the cap, cut off at `|e⁻¹ y| < r`. The values may lie in
+any real normed space `E` (scalar or vector integrands). -/
+noncomputable def capF (e : OpenPartialHomeomorph E3 E3) (r : ℝ) (f : E3 → E) (x₁ : E3)
+    (ρ η : ℝ) : E3 → E :=
   (lensCap x₁ 1 ρ η).indicator fun y => if ‖e.symm y‖ < r then f (e.symm y) else 0
 
 /-- Along a chord launched in the cone the depth stays positive. -/
@@ -487,12 +490,20 @@ lemma depth_pos_of_cone {g : Form3D} {Dg : E3 → E3 → E3 → E3 →L[ℝ] ℝ
     nlinarith [sq_nonneg (κ * (t - s) + P), sq_nonneg P]
   linarith
 
+/-- **Chord transfer, one chord and one chart, any integrand.** A `g`-chord `γ` of the chart
+metric launched in the cap cone either sees `capF` with zero integral (it never meets the cap
+where `|e⁻¹ γ| < r`), or there is a `G`-chord `ξ` of the shell `r₀ ≤ |z| ≤ R`, with both ends on
+`S_R`, such that `e⁻¹ ∘ γ = ξ (· - ts)` with matching velocities at every time where `γ` is in the
+cap with `|e⁻¹ γ| < r`, and `∫ capF ∘ γ = ∫ f ∘ ξ`. The values of `f` lie in any real normed
+space, so vector integrands of position pass through unchanged. -/
 set_option maxHeartbeats 1000000 in -- one long proof with many `linarith` calls
-theorem chord_transfer (h5g : A5GeodesicStatement) {G g : Form3D} {r₀ R R' r c₀ C M K c₀' C' M'
-    K' ρ η cg Cg Mg Kg : ℝ} {p : E3} {e : OpenPartialHomeomorph E3 E3} {f : E3 → ℝ}
+theorem chord_transfer_cases (h5g : A5GeodesicStatement) {G g : Form3D}
+    {r₀ R R' r c₀ C M K c₀' C' M' K' ρ η cg Cg Mg Kg : ℝ} {p : E3}
+    {e : OpenPartialHomeomorph E3 E3} {f : E3 → E}
     (hG : SmoothMetric G) (hgm : GoodMetric g ρ (e p) cg Cg Mg Kg) (hch : CapChart G r p e g ρ)
     (hr₀ : 0 < r₀) (hr₀r : r₀ < r) (hrR : r ≤ R) (hRR' : R ≤ R')
-    (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M) (hg : CollarMetricBounds G (metricDeriv G) r₀ R c₀ C M)
+    (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M)
+    (hg : CollarMetricBounds G (metricDeriv G) r₀ R c₀ C M)
     (hconv : 3 / (2 * c₀) * M * R < 1) (hK0 : 0 ≤ K) (hK : DerivLipschitz (metricDeriv G) R K)
     (hc₀' : 0 < c₀') (hC' : 0 < C') (hM' : 0 ≤ M')
     (hg' : CollarMetricBounds G (metricDeriv G) r₀ R' c₀' C' M')
@@ -501,12 +512,17 @@ theorem chord_transfer (h5g : A5GeodesicStatement) {G g : Form3D} {r₀ R R' r c
     (hη : η ≤ ρ / 2)
     (hcapW : ∀ y ∈ lensCap (e p) 1 ρ η, y ∈ e.target ∧ r₀ < ‖e.symm y‖ ∧ ‖e.symm y‖ < R')
     (hf0 : ∀ z ∈ outerShell3D r₀ R, r < ‖z‖ → f z = 0)
-    (hI : ShellXRayVanishes G (metricDeriv G) r₀ R f)
     (γ γ' γ'' : ℝ → E3) (a b s : ℝ) (hab : a < b)
     (hγ : ShellGeodesicOn g (metricDeriv g) γ γ' γ'' (ρ / 2) (2 * ρ) a b)
     (hγa : ‖γ a‖ = 2 * ρ) (hγb : ‖γ b‖ = 2 * ρ) (hs : s ∈ Icc a b)
     (hcone : InCapCone (e p) 1 ρ η (convexConst cg Cg Mg ((1 + 1) * (2 * ρ))) (γ s) (γ' s)) :
-    ∫ t in a..b, capF e r f (e p) ρ η (γ t) = 0 := by
+    (∫ t in a..b, capF e r f (e p) ρ η (γ t) = 0) ∨
+    ∃ (ξ ξ' ξ'' : ℝ → E3) (a' b' ts : ℝ), a' < b' ∧
+      ShellGeodesicOn G (metricDeriv G) ξ ξ' ξ'' r₀ R a' b' ∧ ‖ξ a'‖ = R ∧ ‖ξ b'‖ = R ∧
+      (∀ t ∈ Icc a b, γ t ∈ lensCap (e p) 1 ρ η → ‖e.symm (γ t)‖ < r →
+        t - ts ∈ Icc a' b' ∧ ξ (t - ts) = e.symm (γ t) ∧
+        ξ' (t - ts) = fderiv ℝ e.symm (γ t) (γ' t)) ∧
+      ∫ t in a..b, capF e r f (e p) ρ η (γ t) = ∫ u in a'..b', f (ξ u) := by
   have hρ := hgm.ρ_pos
   have hcg := hgm.c₀_pos
   have hCg := hgm.C_pos
@@ -532,7 +548,8 @@ theorem chord_transfer (h5g : A5GeodesicStatement) {G g : Form3D} {r₀ R R' r c
   -- the integrand vanishes unless the chord is in the cap and `|e⁻¹ γ| < r`
   set B := {t ∈ Icc a b | γ t ∈ lensCap (e p) 1 ρ η ∧ ‖e.symm (γ t)‖ < r}
   rcases B.eq_empty_or_nonempty with hB | hB
-  · refine intervalIntegral.integral_congr_ae ?_ |>.trans intervalIntegral.integral_zero
+  · left
+    refine intervalIntegral.integral_congr_ae ?_ |>.trans intervalIntegral.integral_zero
     refine Filter.Eventually.of_forall fun t ht => ?_
     rw [uIoc_of_le hab.le] at ht
     simp only [capF]
@@ -679,9 +696,10 @@ theorem chord_transfer (h5g : A5GeodesicStatement) {G g : Form3D} {r₀ R R' r c
     (hζ.shift ts (a' := j₁ - ts) (b' := j₂ - ts) (by ring) (by ring)).mono (le_max_right _ _)
       (min_le_right _ _)
   have hR' : 0 < R' := hR.trans_le hRR'
-  have huniq : ∀ u ∈ Icc L U, ξ u = ζ (u + ts) := fun u hu =>
-    (ShellGeodesicOn.unique hR' hc₀' hM' hK0' hg' hK' hξL hζL ⟨hL0, hU0⟩
-      (by rw [hξ0, zero_add]) (by rw [hξ'0, zero_add]) hu).1
+  have huniq2 : ∀ u ∈ Icc L U, ξ u = ζ (u + ts) ∧ ξ' u = ζ' (u + ts) := fun u hu =>
+    ShellGeodesicOn.unique hR' hc₀' hM' hK0' hg' hK' hξL hζL ⟨hL0, hU0⟩
+      (by rw [hξ0, zero_add]) (by rw [hξ'0, zero_add]) hu
+  have huniq : ∀ u ∈ Icc L U, ξ u = ζ (u + ts) := fun u hu => (huniq2 u hu).1
   -- convexity of `|ζ|²` on `J` and of `|ξ|²` on `[a', b']`
   have hκ' : 0 < convexConst c₀' C' M' R' := div_pos (by linarith) hC'
   have hκR : 0 < convexConst c₀ C M R := div_pos (by linarith) hC
@@ -744,7 +762,19 @@ theorem chord_transfer (h5g : A5GeodesicStatement) {G g : Form3D} {r₀ R R' r c
       have := hsqlt (norm_nonneg _) hmon
       linarith
   -- the integrand, written along `ξ`
-  set H : ℝ → ℝ := fun u => if ‖ξ u‖ < r then f (ξ u) else 0
+  have hmatch : ∀ t ∈ Icc a b, γ t ∈ lensCap (e p) 1 ρ η → ‖e.symm (γ t)‖ < r →
+      t - ts ∈ Icc a' b' ∧ ξ (t - ts) = e.symm (γ t) ∧
+        ξ' (t - ts) = fderiv ℝ e.symm (γ t) (γ' t) := by
+    intro t ht hc hr
+    have htT : t ∈ T := ⟨ht, hc.1⟩
+    have htJ : t ∈ Icc j₁ j₂ := ⟨hj₁.le.trans (hTsub t htT).1, (hTsub t htT).2.trans hj₂.le⟩
+    have hmem := hi t htJ hr
+    have htU : t - ts ∈ Icc L U := ⟨max_le hmem.1 (by linarith [htJ.1]),
+      le_min hmem.2 (by linarith [htJ.2])⟩
+    have he := huniq2 (t - ts) htU
+    rw [show t - ts + ts = t by ring] at he
+    exact ⟨hmem, he.1, he.2⟩
+  set H : ℝ → E := fun u => if ‖ξ u‖ < r then f (ξ u) else 0
   have hpt : ∀ t ∈ Icc a b, capF e r f (e p) ρ η (γ t) =
       (Icc a' b').indicator H (t - ts) := by
     intro t ht
@@ -782,8 +812,10 @@ theorem chord_transfer (h5g : A5GeodesicStatement) {G g : Form3D} {r₀ R R' r c
         · rfl
       · rw [indicator_of_notMem hmem]
   -- the integral
-  set Kf : ℝ → ℝ := (Icc a' b').indicator H
+  set Kf : ℝ → E := (Icc a' b').indicator H
   have hρ : 0 < ρ := hgm.ρ_pos
+  right
+  refine ⟨ξ, ξ', ξ'', a', b', ts, by linarith, hξ, hξa, hξb, hmatch, ?_⟩
   have step1 : ∫ t in a..b, capF e r f (e p) ρ η (γ t) = ∫ t in a..b, Kf (t - ts) :=
     intervalIntegral.integral_congr fun t ht => hpt t (by rwa [uIcc_of_le hab.le] at ht)
   rw [step1, intervalIntegral.integral_comp_sub_right (fun u => Kf u) ts,
@@ -834,7 +866,36 @@ theorem chord_transfer (h5g : A5GeodesicStatement) {G g : Form3D} {r₀ R R' r c
     · have hne : ‖ξ u‖ ≠ r := fun h => hu ⟨hmem', by simp only [h]⟩
       exact (hf0 _ (hξ.in_shell u hmem') (lt_of_le_of_ne (not_lt.1 hξr) hne.symm)).symm
   rw [hBig1, hBig2, hKH, hHf]
-  exact hI ξ ξ' ξ'' a' b' (by linarith) hξ hξa hξb
+
+/-- **Chord transfer.** A `g`-chord launched in the cap cone sees the pulled-back function `capF`
+with zero integral, when `f` has zero `G`-X-ray over the shell chords and vanishes past
+`|z| = r`. -/
+theorem chord_transfer (h5g : A5GeodesicStatement) {G g : Form3D}
+    {r₀ R R' r c₀ C M K c₀' C' M' K' ρ η cg Cg Mg Kg : ℝ} {p : E3}
+    {e : OpenPartialHomeomorph E3 E3} {f : E3 → ℝ}
+    (hG : SmoothMetric G) (hgm : GoodMetric g ρ (e p) cg Cg Mg Kg) (hch : CapChart G r p e g ρ)
+    (hr₀ : 0 < r₀) (hr₀r : r₀ < r) (hrR : r ≤ R) (hRR' : R ≤ R')
+    (hc₀ : 0 < c₀) (hC : 0 < C) (hM : 0 ≤ M)
+    (hg : CollarMetricBounds G (metricDeriv G) r₀ R c₀ C M)
+    (hconv : 3 / (2 * c₀) * M * R < 1) (hK0 : 0 ≤ K) (hK : DerivLipschitz (metricDeriv G) R K)
+    (hc₀' : 0 < c₀') (hC' : 0 < C') (hM' : 0 ≤ M')
+    (hg' : CollarMetricBounds G (metricDeriv G) r₀ R' c₀' C' M')
+    (hconv' : 3 / (2 * c₀') * M' * R' < 1) (hK0' : 0 ≤ K')
+    (hK' : DerivLipschitz (metricDeriv G) R' K')
+    (hη : η ≤ ρ / 2)
+    (hcapW : ∀ y ∈ lensCap (e p) 1 ρ η, y ∈ e.target ∧ r₀ < ‖e.symm y‖ ∧ ‖e.symm y‖ < R')
+    (hf0 : ∀ z ∈ outerShell3D r₀ R, r < ‖z‖ → f z = 0)
+    (hI : ShellXRayVanishes G (metricDeriv G) r₀ R f)
+    (γ γ' γ'' : ℝ → E3) (a b s : ℝ) (hab : a < b)
+    (hγ : ShellGeodesicOn g (metricDeriv g) γ γ' γ'' (ρ / 2) (2 * ρ) a b)
+    (hγa : ‖γ a‖ = 2 * ρ) (hγb : ‖γ b‖ = 2 * ρ) (hs : s ∈ Icc a b)
+    (hcone : InCapCone (e p) 1 ρ η (convexConst cg Cg Mg ((1 + 1) * (2 * ρ))) (γ s) (γ' s)) :
+    ∫ t in a..b, capF e r f (e p) ρ η (γ t) = 0 := by
+  rcases chord_transfer_cases h5g hG hgm hch hr₀ hr₀r hrR hRR' hc₀ hC hM hg hconv hK0 hK hc₀' hC'
+    hM' hg' hconv' hK0' hK' hη hcapW hf0 γ γ' γ'' a b s hab hγ hγa hγb hs hcone with
+    h | ⟨ξ, ξ', ξ'', a', b', -, hab', hξ, hξa, hξb, -, hint⟩
+  · exact h
+  · rw [hint]; exact hI ξ ξ' ξ'' a' b' hab' hξ hξa hξb
 
 end Transfer
 
