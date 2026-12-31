@@ -14,9 +14,12 @@ Uhlmann and Vasy prove that the geodesic X-ray transform is injective near a str
 boundary point `p`: a function whose integrals vanish over the short geodesics near `p` vanishes
 near `p` (Invent. Math. 205 (2016), Theorem 1). This file proves a theorem of that shape for the
 shell `r₀ ≤ |x| ≤ R` of `ℝ³` and a point `p` of the outer sphere `|x| = R`, from the thin-cap
-pieces of `ThinCapDefs3D`. It is a formalization of a known theorem, not new mathematics. As far
-as we know it is the first formal proof of such a statement for metrics that are neither
-real-analytic nor of a special form.
+pieces of `ThinCapDefs3D`. It is a formalization of a known theorem, not new mathematics. We know
+of no other formal proof of local X-ray injectivity, or of X-ray injectivity for a curved metric
+that is not radial (search of 2026-12-31: web searches for Lean, Isabelle and Coq formalizations
+of the geodesic X-ray or ray transform found only a Euclidean Radon-transform problem in the Lean
+evaluation set; Mathlib was not searched by code). The earlier X-ray results of this repository
+are for radial (Herglotz) metrics.
 
 ## Main results
 
@@ -37,6 +40,9 @@ real-analytic nor of a special form.
   `CollarMetricBounds` on the whole shell and the convexity condition `3/(2c₀) M R < 1`. Uhlmann
   and Vasy need convexity only at `p`, and smoothness only near `p`, so their theorem has weaker
   hypotheses than this one.
+* `f` is continuous on the shell. Uhlmann and Vasy allow `L²` functions and Sobolev data.
+* The data are Uhlmann and Vasy's `O_p`-local geodesics with `O_p = B̄(p, ε)`: the geodesics of the
+  shell with both ends on `|x| = R` that lie in `B̄(p, ε)`.
 * No stability is claimed.
 
 ## References
