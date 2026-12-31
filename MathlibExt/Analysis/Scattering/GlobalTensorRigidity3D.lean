@@ -654,6 +654,9 @@ structure ShellData (R : ℝ) (G : PolarCapScatChart3D.Form3D) where
   R₀_nonneg : 0 ≤ R₀
   R₀_lt : R₀ < R
   Mset_sub : Mset ⊆ Metric.closedBall 0 R₀
+  /-- `M` is closed, so its complement is open (a class field vanishing a.e. off `M` has `d^s = 0`
+  a.e. off `M`, which keeps the support condition through a layer step: REVIEW_1725_BDRY F1). -/
+  Mset_closed : IsClosed Mset
   /-- The layer data: `nullF g σ` is the N-form vanishing of `g`'s transform on the caps of the
   level `σ` (`N` = `KernelToBox3D.normalFn`, #1730): owner "Wire tensor rigidity end theorem". -/
   nullF : (E3 → Sym6) → ℝ → Prop
@@ -666,10 +669,38 @@ abbrev ShellData.bdry {R : ℝ} {G : PolarCapScatChart3D.Form3D} (D : ShellData 
     (E3 → EField) → Prop :=
   shellBdry D.Mset (Metric.ball 0 R)
 
+/-- **The layer data with SUV's support condition** (REVIEW_1725_BDRY F1, plan owner 21:29Z):
+`g` is null at level `σ` and vanishes a.e. off `M`. Without the support condition a tensor
+`dsE G w₀` with `w₀` supported in the band `R₀ < ‖z‖ < R` is null and has no class potential. -/
+def ShellData.nullS {R : ℝ} {G : PolarCapScatChart3D.Form3D} (D : ShellData R G) (g : E3 → Sym6)
+    (σ : ℝ) : Prop :=
+  D.nullF g σ ∧ ∀ᵐ z ∂volume, z ∉ D.Mset → g z = 0
+
 /-- The shell's `d^s`. -/
 abbrev ShellData.ds {R : ℝ} {G : PolarCapScatChart3D.Form3D} (_ : ShellData R G) :
     (E3 → EField) → E3 → Sym6 :=
   dsE G
+
+/-- A class field has `d^s = 0` a.e. off `M`: `d^s` is pointwise in the field and its gradient,
+and the class makes both vanish a.e. off `M`. -/
+theorem ShellData.ds_eq_zero_off {R : ℝ} {G : PolarCapScatChart3D.Form3D} (D : ShellData R G)
+    {w : E3 → EField} (hw : D.bdry w) : ∀ᵐ z ∂volume, z ∉ D.Mset → D.ds w z = 0 := by
+  filter_upwards [hw.1] with z hz hzM
+  have h0 : dsE G w z = dsE G (fun _ => 0) z := dsE_congr_pt G (hz hzM)
+  change dsE G w z = 0
+  rw [h0]
+  simp [dsE, edsE, ScatTensorDefs3D.toSym6]
+  rfl
+
+/-- **Control for REVIEW_1725_BDRY F1: the support hypothesis is necessary.** The end theorem's
+conclusion forces `f = 0` a.e. off `M` on the closed shell, so a null tensor `dsE G w₀` with
+`w₀` supported in the band `R₀ < ‖z‖ < R` is excluded only by `hsupp`; without `hsupp` the
+statement would be false for it. -/
+theorem ShellData.supp_of_potential {R : ℝ} {G : PolarCapScatChart3D.Form3D} (D : ShellData R G)
+    {f : E3 → Sym6} {w : E3 → EField} {A : Set E3} (hw : D.bdry w)
+    (hf : ∀ᵐ z ∂volume, z ∈ A → f z = D.ds w z) : ∀ᵐ z ∂volume, z ∈ A \ D.Mset → f z = 0 := by
+  filter_upwards [hf, D.ds_eq_zero_off hw] with z h1 h2 hz
+  rw [h1 hz.1, h2 hz.2]
 
 /-- The top layer of the shell is empty. -/
 theorem omega_shellXt_top {R : ℝ} (hR : 0 ≤ R) : Omega (shellXt R) R = ∅ := by
@@ -690,7 +721,7 @@ def CapPot {K : LocalInjectivity3D.ChartClass} (c : LocalInjectivity3D.ChartAt K
     Filter.Tendsto (fun n => eLpNorm (w n - v₂) 2 (c.ch.measureF K.r)) Filter.atTop (nhds 0) ∧
     Filter.Tendsto (fun n => eLpNorm (c.ch.dsF F (w n) - p) 2 (c.ch.measureF K.r)) Filter.atTop
       (nhds 0) ∧
-    (∀ᵐ z ∂(c.ch.measureF K.r).restrict c.M, p z = LocalInjectivity3D.conjDown c.ch F h z) ∧
+    (∀ᵐ z ∂(c.ch.measureF K.r).restrict c.ch.region, p z = LocalInjectivity3D.conjDown c.ch F h z) ∧
     (∀ᵐ z ∂volume.restrict c.collar, v₂ z = 0)
 
 /-- **The cap wrapper, split into its named pieces** (REVIEW_1725 T2; JOIN_AUDIT 23:55Z). -/
@@ -719,7 +750,7 @@ structure CapSplit {R : ℝ} {G : PolarCapScatChart3D.Form3D} (D : ShellData R G
   toCap_supp : ∀ m c g z, z ∉ c.M ∩ c.ch.region → toCap m c g z = 0
   /-- A10: the layer data give 5d's N-form data on every cap: owner "Wire tensor rigidity end
   theorem" (derivation lemma), with A2's concrete `N`. -/
-  nForm : ∀ m η σ s (g : E3 → Sym6), D.nullF g s → ∀ c ∈ caps m η σ, ∀ F,
+  nForm : ∀ m η σ (g : E3 → Sym6), D.nullF g (σ - depth m η) → ∀ c ∈ caps m η σ, ∀ F,
     AEStronglyMeasurable (toCap m c g) volume ∧
     ∃ hmem : MemLp (LocalInjectivity3D.conjDown c.ch F (toCap m c g)) 2
         (c.ch.measureF (Kof m).r), Nt m c F (fam m c) (hmem.toLp _) = 0
@@ -727,13 +758,15 @@ structure CapSplit {R : ℝ} {G : PolarCapScatChart3D.Form3D} (D : ShellData R G
   piece : ∀ m, LocalInjectivity3D.ChartAt (Kof m) → Set E3
   /-- A9 back: 5d's conclusion on a cap is a global potential on its piece, vanishing on the
   collar there: owner "Prove closed range" (cap-to-Euclidean conversion, weak chain rule). -/
-  fromCap : ∀ m η σ (g : E3 → Sym6), ∀ c ∈ caps m η σ, ∀ F, CapPot c F (toCap m c g) →
+  fromCap : ∀ m η σ (g : E3 → Sym6), (∀ᵐ z ∂volume, z ∉ D.Mset → g z = 0) →
+    ∀ c ∈ caps m η σ, ∀ F, CapPot c F (toCap m c g) →
     ∃ u, D.bdry u ∧ (∀ᵐ z ∂volume, z ∈ piece m c → g z = D.ds u z) ∧
       ∀ᵐ z ∂volume, z ∈ Col σ ∩ piece m c → u z = 0
   /-- The gluing (Lebesgue number, `GlueCapsWeak3D`): owner "Wire tensor rigidity end
   theorem". -/
   glue : ∀ m : ι → ℝ, (∀ i, 0 < m i) → ∀ η, 0 < η → ∀ σ,
     (∀ p, (σ, p) ∈ S → q (σ, p) ∈ UniformLayerStep3D.ChartClass marg m) → ∀ g : E3 → Sym6,
+    (∀ᵐ z ∂volume, z ∉ D.Mset → g z = 0) →
     (∀ c ∈ caps m η σ, ∃ u, D.bdry u ∧ (∀ᵐ z ∂volume, z ∈ piece m c → g z = D.ds u z) ∧
       ∀ᵐ z ∂volume, z ∈ Col σ ∩ piece m c → u z = 0) →
     ∃ v₂, D.bdry v₂ ∧
@@ -746,14 +779,14 @@ theorem capWrapper_of_split {R : ℝ} {G : PolarCapScatChart3D.Form3D} {D : Shel
     {Kof : (ι → ℝ) → LocalInjectivity3D.ChartClass}
     {Nt : ∀ m, LocalInjectivity3D.NormalOps (Kof m)} {Col : ℝ → Set E3} {marg : P → ι → ℝ}
     {q : ℝ × B → P} {S : Set (ℝ × B)} (Sp : CapSplit D Kof Nt Col marg q S) :
-    CapWrapper Kof Nt volume (shellXt R) D.ds D.bdry D.nullF Col marg q S := by
+    CapWrapper Kof Nt volume (shellXt R) D.ds D.bdry D.nullS Col marg q S := by
   intro m hm hLI
   obtain ⟨η₀, F₀, hη₀, h5⟩ := hLI
   refine ⟨η₀, hη₀, fun η h1 h2 => ⟨Sp.depth m η, Sp.depth_pos m η h1, fun σ hσ g _ hn => ?_⟩⟩
-  refine Sp.glue m hm η h1 σ hσ g fun c hc => ?_
+  refine Sp.glue m hm η h1 σ hσ g hn.2 fun c hc => ?_
   have hcη : c.η ≤ η₀ := (Sp.classBridge m hm η σ hσ c hc).symm ▸ h2
-  obtain ⟨hmeas, hmem, hN⟩ := Sp.nForm m η σ _ g hn c hc F₀
-  exact Sp.fromCap m η σ g c hc F₀
+  obtain ⟨hmeas, hmem, hN⟩ := Sp.nForm m η σ g hn.1 c hc F₀
+  exact Sp.fromCap m η σ g hn.2 c hc F₀
     (h5 c hcη F₀ le_rfl (Sp.fam m c) (Sp.fam_true m c) (Sp.toCap m c g) hmeas
       (Sp.toCap_supp m c g) hmem hN)
 
@@ -774,7 +807,8 @@ theorem ae_closedShell_of_ae_shell {r₀ R : ℝ} {p : E3 → Prop}
 variable [Finite ι]
 
 /-- **The end theorem on the true space (skeleton).** On the shell `M = {r₀ ≤ ‖z‖ ≤ R}` of `E3`
-with Lebesgue measure: if `I_g f = 0` on every affine `G`-geodesic (`NullG R G f`, #1728), then
+with Lebesgue measure: if `f = 0` a.e. off `M_set` (SUV: `f` lives on `M`; REVIEW_1725_BDRY F1)
+and `I_g f = 0` on every affine `G`-geodesic (`NullG R G f`, #1728), then
 `f = d^s w` a.e. on `M` with `w` in the boundary class. `d^s` is `dsE G`, the rest of the global
 objects are `ShellData`, the cap wrapper is `CapSplit`'s pieces, the rest is
 `TensorRigidityInputs`. -/
@@ -785,12 +819,13 @@ theorem global_tensor_rigidity_true {r₀ R : ℝ} {G : PolarCapScatChart3D.Form
     {Nt : ∀ m, LocalInjectivity3D.NormalOps (Kof m)} {f : E3 → Sym6} {Col : ℝ → Set E3}
     {marg : P → ι → ℝ} {q : ℝ × B → P} {S : Set (ℝ × B)} {adm : (E3 → EField) → Prop}
     (Sp : CapSplit D Kof Nt Col marg q S)
-    (I : TensorRigidityInputs Kof Bx Nt volume (shellXt R) D.ds D.bdry f D.nullF Col r₀ R marg
+    (I : TensorRigidityInputs Kof Bx Nt volume (shellXt R) D.ds D.bdry f D.nullS Col r₀ R marg
       q S adm)
-    (hf : ShellGlobalChart3D.NullG R G f) :
+    (hf : ShellGlobalChart3D.NullG R G f) (hsupp : ∀ᵐ z ∂volume, z ∉ D.Mset → f z = 0) :
     ∃ w, D.bdry w ∧ ∀ᵐ z ∂volume, z ∈ {z : E3 | r₀ ≤ ‖z‖ ∧ ‖z‖ ≤ R} → f z = D.ds w z := by
   obtain ⟨w, hw, hae⟩ :=
-    global_tensor_rigidity I (capWrapper_of_split Sp) (D.layer_of_geod f hf)
+    global_tensor_rigidity I (capWrapper_of_split Sp) fun σ hσ =>
+      ⟨D.layer_of_geod f hf σ hσ, hsupp⟩
   rw [omega_shell hr₀] at hae
   exact ⟨w, hw, ae_closedShell_of_ae_shell hae⟩
 

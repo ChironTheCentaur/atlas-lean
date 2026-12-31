@@ -255,4 +255,18 @@ info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.constBallE_not_mem'
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.constBallE_not_mem
 
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.ShellData.ds_eq_zero_off'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.ShellData.ds_eq_zero_off
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.ShellData.supp_of_potential'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.ShellData.supp_of_potential
+
 end MathlibExtTest.Analysis.Scattering.GlobalTensorRigidity3D
