@@ -29,4 +29,11 @@ info: 'MathlibExt.Analysis.Scattering.WeakGradExtend3D.HasWeakGradOn.of_vanish_o
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.WeakGradExtend3D.HasWeakGradOn.of_vanish_off
 
+/--
+info: 'MathlibExt.Analysis.Scattering.WeakGradExtend3D.HasWeakGradOn.ae_zero_of_ae_zero'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.WeakGradExtend3D.HasWeakGradOn.ae_zero_of_ae_zero
+
 end MathlibExtTest.Analysis.Scattering.WeakGradExtend3D

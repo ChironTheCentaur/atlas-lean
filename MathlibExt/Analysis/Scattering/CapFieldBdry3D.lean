@@ -703,4 +703,157 @@ theorem ds_of_frameRead_ae {U : Set E3}
 
 end Read
 
+section FromCap
+
+/-! ## Assembling `fromCap` for one cap (fromCap step 4)
+
+`capRead c g` is the frame reading of `g` cut to `c.M ∩ region` (the proposed `toCap`). From
+`CapPot c F (capRead c g)` and a `C¹` cutoff `χ` with compact support in the cap image, `u = χ ·
+capField (v₂, Dv)` is a field of the ball's class, `g = d^s u` a.e. on a piece where `χ = 1`, and
+`u = 0` a.e. on the part of the piece in the image of the cap's collar (`v₂ = 0` there, so its
+weak gradient is `0` there too). -/
+
+set_option maxSynthPendingDepth 3
+
+open PolarCapScatChart3D (Ψ Φ)
+open UCOnTau3D (WField wds edsE AdmE EField)
+open GlobalTensorRigidity3D (shellBdry cutE)
+open KillingWeakScatBridge3D (weakGradCov conjGrad)
+open KillingScatFrameBridge3D (covOf)
+
+/-- An a.e. statement on the region for `μ_r` holds a.e. on the region for Lebesgue measure
+(the density is positive there). -/
+theorem ae_volume_of_ae_measureF (ch : ScatChart) (r : ℝ) {Q : E3 → Prop}
+    (h : ∀ᵐ z ∂(ch.measureF r).restrict ch.region, Q z) :
+    ∀ᵐ z ∂volume.restrict ch.region, Q z := by
+  have hreg := ch.isOpen_region.measurableSet
+  have hac : volume.restrict ch.region ≪ (ch.measureF r).restrict ch.region := by
+    rw [ScatChart.measureF, restrict_withDensity hreg]
+    refine withDensity_absolutelyContinuous'
+      (ch.measurable_dens r).coe_nnreal_ennreal.aemeasurable ?_
+    filter_upwards [ae_restrict_mem hreg] with z hz
+    simp only [ScatChart.dens, indicator_of_mem hz, ne_eq, ENNReal.coe_eq_zero,
+      Real.toNNReal_eq_zero, not_le]
+    exact ch.weight_pos r hz
+  exact hac.ae_le h
+
+variable {O : E3 ≃ₗᵢ[ℝ] E3} {rr d η η₂ : ℝ} {Gm : Form3D} {hs : 0 < s₀ rr d η}
+  {hGm : ThinCapDefs3D.SmoothMetric Gm}
+
+/-- The Euclidean cap field vanishes at `z` when the cap field and its gradient vanish at
+`Φ z`. -/
+theorem capField_eq_zero (F : ℝ) (w : E3 → WField) {z : E3} (hv : (w (Φ O rr d η z)).1 = 0)
+    (hD : ∀ j, (w (Φ O rr d η z)).2 j = 0) :
+    CapToEuclid3D.capField O rr d η η₂ Gm hs hGm F w z = 0 := by
+  have h1 : covOf (PolarChartFrameFacts3D.polarCoframe rr d η)
+      (KillingWeakScatBridge3D.cf (polarCapChart O rr d η η₂ Gm hs hGm) F fun y => (w y).1)
+      (Φ O rr d η z) = 0 := by
+    simp [covOf, hv]
+  have h2 : weakGradCov (polarCapChart O rr d η η₂ Gm hs hGm)
+      (PolarChartFrameFacts3D.polarCoframe rr d η) F (fun y => (w y).1)
+      (fun j y => (w y).2 j) (Φ O rr d η z) = 0 := by
+    simp [weakGradCov, conjGrad, hv, hD]
+  simp only [CapToEuclid3D.capField, CapToEuclid3D.eField, CapToEuclid3D.gradComp, h1, h2]
+  ext <;> simp
+
+/-- **The proposed `toCap`**: the frame reading of `g` on the cap, cut to `c.M ∩ region`. -/
+def capRead {K : LocalInjectivity3D.ChartClass} (c : LocalInjectivity3D.ChartAt K)
+    (g : E3 → Sym6) : E3 → Sym6 :=
+  (c.M ∩ c.ch.region).indicator (frameRead c.O c.rr c.d c.η g)
+
+theorem capRead_supp {K : LocalInjectivity3D.ChartClass} (c : LocalInjectivity3D.ChartAt K)
+    (g : E3 → Sym6) {z : E3} (hz : z ∉ c.M ∩ c.ch.region) : capRead c g z = 0 :=
+  indicator_of_notMem hz _
+
+/-- **`fromCap` for one cap.** Korn's collar conditions on the chart, a cap potential of the
+frame reading `capRead c g`, and a `C¹` cutoff `χ` with compact support in the cap image give a
+field `u` of the class `shellBdry Mset B`, with `g = d^s u` a.e. on a `piece` (inside the image
+of `M ∩ region`, `χ = 1` near it) and `u = 0` a.e. on `Col ∩ piece`, when `Col ∩ piece` and
+`supp χ \ Mset` lie in the image of the cap's collar. -/
+theorem fromCap_cap {K : LocalInjectivity3D.ChartClass} (c : LocalInjectivity3D.ChartAt K)
+    (F : ℝ) (g : E3 → Sym6) (hd : 0 < c.d) (hr : 0 < c.rr) (hη₂ : 0 ≤ K.l₂ * c.η)
+    (hc : (c.rr + K.l₂ * c.η) ^ 2 < s₀ c.rr c.d c.η ^ 2 + c.d ^ 2 * c.rr ^ 2)
+    (hcol : 136 * (c.rr + K.l₂ * c.η + c.d * c.rr - s₀ c.rr c.d c.η) ≤ 1)
+    (hpot : GlobalTensorRigidity3D.CapPot c F (capRead c g))
+    {Mset B piece Col : Set E3} {χ : E3 → ℝ} (hχ : ContDiff ℝ 1 χ) (hχc : HasCompactSupport χ)
+    (hχV : tsupport χ ⊆ Ψ c.O c.rr c.d c.η '' c.ch.region)
+    (hoffM : tsupport χ \ Mset ⊆ Ψ c.O c.rr c.d c.η '' c.collar)
+    (hpiece : piece ⊆ Ψ c.O c.rr c.d c.η '' (c.M ∩ c.ch.region))
+    (hχ1 : ∀ z ∈ piece, χ =ᶠ[𝓝 z] fun _ => 1)
+    (hColP : Col ∩ piece ⊆ Ψ c.O c.rr c.d c.η '' c.collar) :
+    ∃ u, shellBdry Mset B u ∧ (∀ᵐ z ∂volume, z ∈ piece → g z = GlobalTensorRigidity3D.dsE c.G u z)
+      ∧ ∀ᵐ z ∂volume, z ∈ Col ∩ piece → u z = 0 := by
+  obtain ⟨w, v₂, p, hw, hvm, hpm, htv, htp, hp, hcz⟩ := hpot
+  obtain ⟨Dv, hadm, hwds, hA, hL1, hL2⟩ := capPot_class (O := c.O) (Gm := c.G) (hs := c.s₀_pos)
+    (hGm := c.mem.metric) hd hr hη₂ hc hcol F K.r hw hvm hpm htv htp
+  have hinv := CapToEuclid3D.isInvPair_cap (O := c.O) (r := c.rr) (d := c.d) (η := c.η) c.s₀_pos
+  have hreg : IsOpen c.ch.region := c.ch.isOpen_region
+  have hV : IsOpen (Ψ c.O c.rr c.d c.η '' c.ch.region) := hinv.isOpen_image hreg
+  set E := CapToEuclid3D.capField c.O c.rr c.d c.η (K.l₂ * c.η) c.G c.s₀_pos c.mem.metric F
+    fun z => (v₂ z, fun j => Dv j z) with hEdef
+  -- the collar: open, in the region; `v₂ = 0` and so `Dv = 0` there
+  have hMc : IsClosed c.M := isClosed_le (continuous_norm.comp
+    (PolarCapScatChart3D.contDiff_Ψ (n := 0)).continuous) continuous_const
+  have hcolO : IsOpen c.collar := hreg.sdiff hMc
+  have hcolsub : c.collar ⊆ c.ch.region := sdiff_subset
+  have hv0 : ∀ᵐ z ∂volume, z ∈ c.collar → v₂ z = 0 :=
+    (ae_restrict_iff' hcolO.measurableSet).1 hcz
+  have hD0 : ∀ j, ∀ᵐ z ∂volume, z ∈ c.collar → Dv j z = 0 := fun j =>
+    WeakGradExtend3D.HasWeakGradOn.ae_zero_of_ae_zero (hadm j).2.2 hcolO hcolsub
+      ((hadm j).2.1.mono_set hcolsub) (hv0.mono fun z hz hzc => by simp [hz hzc])
+  have hE0 : ∀ᵐ z ∂volume, z ∈ Ψ c.O c.rr c.d c.η '' c.collar → E z = 0 := by
+    have hgood : ∀ᵐ q ∂volume, q ∈ c.collar → v₂ q = 0 ∧ ∀ j, Dv j q = 0 := by
+      filter_upwards [hv0, ae_all_iff.2 hD0] with q h1 h2 hq
+      exact ⟨h1 hq, fun j => h2 j hq⟩
+    rw [ae_iff] at hgood ⊢
+    have hN := addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero volume
+      ((PolarCapScatChart3D.contDiff_Ψ (O := c.O) (r := c.rr) (d := c.d) (η := c.η)
+        (n := 1)).differentiable one_ne_zero).differentiableOn hgood
+    refine measure_mono_null (fun z hz => ?_) hN
+    simp only [Set.mem_ofPred_eq, not_imp] at hz
+    obtain ⟨⟨q, hq, rfl⟩, hne⟩ := hz
+    refine ⟨q, ?_, rfl⟩
+    simp only [Set.mem_ofPred_eq, not_imp]
+    refine ⟨hq, fun h => hne ?_⟩
+    obtain ⟨h1, h2⟩ := h
+    exact capField_eq_zero F _ (by simp only [hinv.left q]; exact h1)
+      (fun j => by simp only [hinv.left q]; exact h2 j)
+  -- the cut field
+  have hzero_off : ∀ z ∉ tsupport χ, cutE χ E z = 0 := fun z hz => by
+    have h1 : χ z = 0 := image_eq_zero_of_notMem_tsupport hz
+    have h2 : fderiv ℝ χ z = 0 := fderiv_of_notMem_tsupport ℝ hz
+    simp [cutE, h1, h2]
+  refine ⟨cutE χ E, ?_, ?_, ?_⟩
+  · obtain ⟨-, hc', c1, c2⟩ := GlobalTensorRigidity3D.shellBdry_cutoff (M := univ) hV
+      hχ.contDiffOn ⟨ae_of_all _ fun z hz => absurd trivial hz, hA, hL1, hL2⟩
+    have hb := shellBdry_of_vanish_off (M := univ) hV hχc hχV (subset_univ _) hzero_off hc' c1 c2 B
+    refine ⟨?_, hb.2⟩
+    filter_upwards [hE0] with z hz hzM
+    by_cases ht : z ∈ tsupport χ
+    · simp [cutE, hz (hoffM ⟨ht, hzM⟩)]
+    · exact hzero_off z ht
+  · have hfr : ∀ᵐ q ∂volume, q ∈ c.M ∩ c.ch.region →
+        wds c.ch F (fun z => (v₂ z, fun j => Dv j z)) q =
+          LocalInjectivity3D.conjDown c.ch F (frameRead c.O c.rr c.d c.η g) q := by
+      filter_upwards [(ae_restrict_iff' hreg.measurableSet).1 hwds,
+        (ae_restrict_iff' hreg.measurableSet).1 (ae_volume_of_ae_measureF c.ch K.r hp)]
+        with q h1 h2 hq
+      change KillingWeakScatBridge3D.wdsF (polarCapChart c.O c.rr c.d c.η (K.l₂ * c.η) c.G
+        c.s₀_pos c.mem.metric) F v₂ Dv q = _
+      rw [h1 hq.2, h2 hq.2]
+      simp only [LocalInjectivity3D.conjDown, capRead, indicator_of_mem hq]
+    have hds := ds_of_frameRead_ae (O := c.O) (Gm := c.G) (hs := c.s₀_pos) (hGm := c.mem.metric)
+      (η₂ := K.l₂ * c.η) inter_subset_right F _ g hfr
+    filter_upwards [hds] with z hz hzp
+    rw [hz (hpiece hzp)]
+    refine GlobalTensorRigidity3D.dsE_congr_pt _ ?_
+    have h1 : χ z = 1 := (hχ1 z hzp).self_of_nhds
+    have h2 : fderiv ℝ χ z = 0 := by rw [(hχ1 z hzp).fderiv_eq]; exact fderiv_const_apply _
+    simp only [cutE, h1, h2, one_smul, ContinuousLinearMap.zero_smulRight, add_zero]
+    rfl
+  · filter_upwards [hE0] with z hz hzC
+    simp [cutE, hz (hColP hzC)]
+
+end FromCap
+
 end MathlibExt.Analysis.Scattering.CapFieldBdry3D

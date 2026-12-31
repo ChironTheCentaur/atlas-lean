@@ -84,4 +84,28 @@ theorem HasWeakGradOn.of_vanish_off {w : E → V} {G : E → E →L[ℝ] V} {U K
   simp only [hint, hint2] at e
   exact e
 
+/-- **A weak gradient vanishes where the field does.** If `w` has the weak gradient `G` on `U`
+and `w = 0` a.e. on an open `W ⊆ U`, then `G = 0` a.e. on `W` (for `G` locally integrable on
+`W`). -/
+theorem HasWeakGradOn.ae_zero_of_ae_zero [CompleteSpace V] {w : E → V} {G : E → E →L[ℝ] V}
+    {U W : Set E} (h : HasWeakGradOn w G U) (hW : IsOpen W) (hWU : W ⊆ U)
+    (hG : LocallyIntegrableOn G W) (hw : ∀ᵐ z ∂volume, z ∈ W → w z = 0) :
+    ∀ᵐ z ∂volume, z ∈ W → G z = 0 := by
+  refine hW.ae_eq_zero_of_integral_contDiff_smul_eq_zero hG fun ψ hψ hψc hψs => ?_
+  have hint : Integrable fun x => ψ x • G x :=
+    integrable_smul_of_tsupport hψ.continuous hψc hψs hG
+  ext u
+  rw [ContinuousLinearMap.integral_apply hint u, zero_apply]
+  simp only [smul_apply]
+  have e := h ψ hψ hψc (hψs.trans hWU) u
+  have h0 : ∫ x, fderiv ℝ ψ x u • w x = 0 := by
+    refine integral_eq_zero_of_ae ?_
+    filter_upwards [hw] with x hx
+    by_cases hxW : x ∈ W
+    · simp [hx hxW]
+    · have : x ∉ tsupport ψ := fun h' => hxW (hψs h')
+      simp [fderiv_of_notMem_tsupport ℝ this]
+  rw [h0] at e
+  exact neg_eq_zero.1 e.symm
+
 end MathlibExt.Analysis.Scattering.WeakGradExtend3D

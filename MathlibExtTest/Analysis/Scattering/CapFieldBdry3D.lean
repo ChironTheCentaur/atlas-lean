@@ -218,4 +218,32 @@ info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.ds_of_frameRead_ae'
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.ds_of_frameRead_ae
 
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.ae_volume_of_ae_measureF'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.ae_volume_of_ae_measureF
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.capField_eq_zero'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.capField_eq_zero
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.capRead_supp'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.capRead_supp
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.fromCap_cap'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.fromCap_cap
+
 end MathlibExtTest.Analysis.Scattering.CapFieldBdry3D
