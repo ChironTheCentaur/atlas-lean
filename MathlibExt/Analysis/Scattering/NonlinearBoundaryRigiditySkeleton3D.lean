@@ -25,10 +25,11 @@ use breaks the proof (gate control).
 
 Starting at `r = R`, with `G` the metric carried forward (`G = Ψ^* g₂`, equal to `g₁` on
 `r ≤ ‖z‖ ≤ R`):
-1. `gauge` (BR-NL-2): a smooth `ψ` fixing `‖z‖ ≥ r` puts `ψ^* G` in the `g₁`-NORMAL gauge on
-   `r - c/2 ≤ ‖z‖ ≤ r` (field `normalField g₁ r` of the unit `g₁`-normal geodesics from `S_r`,
-   review J2).
-2. `invariance`: `ψ^* G` is still admissible (same lens data as `g₁`, smooth, class bounds).
+1. `gauge` (BR-NL-2, proved: `NonlinearGaugeField3D.gauge_field`): a smooth `ψ` fixing
+   `‖z‖ ≥ r` puts `ψ^* G` in the `g₁`-NORMAL gauge on `r - c/2 ≤ ‖z‖ ≤ r` (field
+   `normalField g₁ r` of the unit `g₁`-normal geodesics from `S_r`, review J2).
+2. `collar_lens` (RULINGS 7, 12): the carried metric of the level map has lens data on the
+   chords of a collar `max r₀ (r - c) ≤ ‖z‖ ≤ R` (this replaced the old `invariance` step).
 3. `identity` (BR-NL-1): the exact Stefanov–Uhlmann identity on every `g₁`-chord of the collar
    `r - c ≤ ‖z‖ ≤ R`; it is a phase-space identity in `h = G - g₁` AND `Dh`.
 4. `weighted_injectivity`: the refined normal-gauge local estimate of SUV 2021 for the operator of

@@ -28,8 +28,9 @@ This file lifts the `C²` statements to every order `n : ℕ∞` with `1 ≤ n` 
 * `contDiffOn_geodesic_flow_smooth`: the `C^∞` case, for a smooth metric.
 
 The general ODE theorem is `ODE.contDiffOn_solutions` of `MathlibExt.Analysis.ODE.SmoothDependence`,
-ported unchanged from the upstream ATLAS pull request facebookresearch/atlas-lean#13811 (Charles
-Arnal, adapted there from a formalization by Tsutomu Okano). Unlike `contDiffOn_geodesic_flow`, no
+ported unchanged (byte-identical to its head `f28db23ff`) from the upstream ATLAS pull request
+facebookresearch/atlas-lean#13811 (Charles Arnal, adapted there from a formalization by Tsutomu
+Okano). Unlike `contDiffOn_geodesic_flow`, no
 compact set and no uniform `δ`-ball condition is needed: positions in the open `W` suffice.
 
 ## Not in this file
