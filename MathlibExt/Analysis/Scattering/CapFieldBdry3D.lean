@@ -71,7 +71,7 @@ theorem L2Loc.of_memLp_measureF (ch : ScatChart) (r : ℝ) {f : E3 → W}
 
 /-- `L²_loc(U)` from `L¹_loc(U)` and `‖f‖² ∈ L¹_loc(U)`. -/
 theorem L2Loc.of_sq {U : Set E3} {f : E3 → W} (hf : LocallyIntegrableOn f U)
-    (hf2 : LocallyIntegrableOn (fun z => ‖f z‖ ^ 2) U) : L2Loc U f := fun K hK hKU =>
+    (hf2 : LocallyIntegrableOn (fun z => ‖f z‖ ^ 2) U) : L2Loc U f := fun _ hK hKU =>
   (memLp_two_iff_integrable_sq_norm (hf.integrableOn_compact_subset hKU hK).aestronglyMeasurable).2
     (hf2.integrableOn_compact_subset hKU hK)
 
@@ -105,24 +105,102 @@ section Cap
 variable {O : E3 ≃ₗᵢ[ℝ] E3} {rr d η η₂ : ℝ} {Gm : Form3D} {hs : 0 < s₀ rr d η}
   {hGm : ThinCapDefs3D.SmoothMetric Gm}
 
+/-- A test field is `L²(μ_q)`, and so is its `dsF`. -/
+theorem memLp_testField (ch : ScatChart) (q : ℝ) {w : E3 → Vec3C} (hw : ch.IsTestField w) :
+    MemLp w 2 (ch.measureF q) := by
+  have hi := ScatKornGlobal3D.integrable_norm ch q hw.1.continuous hw.2.1 hw.2.2
+  have h2 := CapKornFeed3D.eLpNorm_measureF_sq ch q hw.1.continuous.aestronglyMeasurable
+    (fun z hz => image_eq_zero_of_notMem_tsupport fun h => hz (hw.2.2 h)) hi
+  have hlt : eLpNorm w 2 (ch.measureF q) ^ 2 < ∞ := h2 ▸ ENNReal.ofReal_lt_top
+  exact (ENNReal.pow_lt_top_iff.1 hlt).resolve_right two_ne_zero
+
+theorem memLp_dsF_testField (ch : ScatChart) (F q : ℝ) {w : E3 → Vec3C}
+    (hw : ch.IsTestField w) : MemLp (ch.dsF F w) 2 (ch.measureF q) := by
+  have hw1 : ContDiff ℝ 1 w := hw.1.of_le (by norm_num)
+  have hi := ScatKornGlobal3D.integrable_dsF ch F q hw1 hw.2.1 hw.2.2
+  have h2 := CapKornFeed3D.eLpNorm_measureF_sq ch q
+    (PotentialsDensity3D.continuous_dsF ch F hw1 hw.2.1 hw.2.2).aestronglyMeasurable
+    (fun z hz => ch.dsF_eq_zero_of_notMem F fun h => hz (hw.2.2 h)) hi
+  have hlt : eLpNorm (ch.dsF F w) 2 (ch.measureF q) ^ 2 < ∞ := h2 ▸ ENNReal.ofReal_lt_top
+  exact (ENNReal.pow_lt_top_iff.1 hlt).resolve_right two_ne_zero
+
 /-- A field with an `L²` distance `< ∞` to a test field is `L²(μ)`. -/
 theorem memLp_of_tendsto (ch : ScatChart) (q : ℝ) {w : ℕ → E3 → Vec3C} {v : E3 → Vec3C}
     (hw : ∀ n, ch.IsTestField (w n))
     (ht : Tendsto (fun n => eLpNorm (w n - v) 2 (ch.measureF q)) atTop (𝓝 0)) :
     MemLp v 2 (ch.measureF q) := by
   obtain ⟨n, hn⟩ := (ht.eventually (gt_mem_nhds zero_lt_one)).exists
-  have hwn : MemLp (w n) 2 (ch.measureF q) := by
-    have hi := ScatKornGlobal3D.integrable_norm ch q (hw n).1.continuous (hw n).2.1 (hw n).2.2
-    have h2 := CapKornFeed3D.eLpNorm_measureF_sq ch q (hw n).1.continuous.aestronglyMeasurable
-      (fun z hz => image_eq_zero_of_notMem_tsupport fun h => hz ((hw n).2.2 h)) hi
-    have hlt : eLpNorm (w n) 2 (ch.measureF q) ^ 2 < ∞ := h2 ▸ ENNReal.ofReal_lt_top
-    have hlt' : eLpNorm (w n) 2 (ch.measureF q) < ∞ :=
-      (ENNReal.pow_lt_top_iff.1 hlt).resolve_right two_ne_zero
-    exact hlt'
+  have hwn : MemLp (w n) 2 (ch.measureF q) := memLp_testField ch q (hw n)
   have e : v = w n - (w n - v) := by abel
   rw [memLp_iff, e]
   exact (eLpNorm_sub_le (by norm_num)).trans_lt
     (ENNReal.add_lt_top.2 ⟨hwn, hn.trans ENNReal.one_lt_top⟩)
+
+open PolarChartFrameFacts3D (polarCoframe) in
+/-- **The cap potential is weakly differentiable with an `L²_loc` gradient** (fromCap step 2).
+On #1686's polar cap chart, inside Korn's collar (`136 (r + η₂ + d r − s₀) ≤ 1`): if test fields
+`w n → v₂` and `dsF (w n) → p` in `L²(μ_q)`, then `v₂` has a weak gradient `Dv` on the region, `v₂`
+and `Dv` are `L²_loc` there, and `wdsF v₂ Dv = p` a.e. on the region. -/
+theorem capPot_weak (hd : 0 < d) (hr : 0 < rr) (hη₂ : 0 ≤ η₂)
+    (hc : (rr + η₂) ^ 2 < s₀ rr d η ^ 2 + d ^ 2 * rr ^ 2)
+    (hcol : 136 * (rr + η₂ + d * rr - s₀ rr d η) ≤ 1) (F q : ℝ) {w : ℕ → E3 → Vec3C}
+    {v₂ : E3 → Vec3C} {p : E3 → Sym6}
+    (hw : ∀ n, (polarCapChart O rr d η η₂ Gm hs hGm).IsTestField (w n))
+    (hvm : AEStronglyMeasurable v₂ volume) (hpm : AEStronglyMeasurable p volume)
+    (htv : Tendsto (fun n => eLpNorm (w n - v₂) 2
+      ((polarCapChart O rr d η η₂ Gm hs hGm).measureF q)) atTop (𝓝 0))
+    (htp : Tendsto (fun n => eLpNorm ((polarCapChart O rr d η η₂ Gm hs hGm).dsF F (w n) - p) 2
+      ((polarCapChart O rr d η η₂ Gm hs hGm).measureF q)) atTop (𝓝 0)) :
+    ∃ Dv : Fin 3 → E3 → E3 →L[ℝ] ℂ,
+      (∀ j, HasWeakGradOn (fun z => v₂ z j) (Dv j) (polarCapChart O rr d η η₂ Gm hs hGm).region) ∧
+      (∀ j, L2Loc (polarCapChart O rr d η η₂ Gm hs hGm).region (Dv j)) ∧
+      L2Loc (polarCapChart O rr d η η₂ Gm hs hGm).region v₂ ∧
+      ∀ᵐ z ∂volume.restrict (polarCapChart O rr d η η₂ Gm hs hGm).region,
+        KillingWeakScatBridge3D.wdsF (polarCapChart O rr d η η₂ Gm hs hGm) F v₂ Dv z = p z := by
+  set P := polarCapChart O rr d η η₂ Gm hs hGm
+  obtain ⟨C, hC, hK⟩ := CapKornFeed3D.polar_korn_L2 (O := O) (Gm := Gm) (hs := hs) (hGm := hGm)
+    hd hr hη₂ hc hcol F q
+  have hw2 : ∀ n, ContDiff ℝ 2 (w n) := fun n => (hw n).1.of_le (by norm_num)
+  have hw1 : ∀ n, ContDiff ℝ 1 (w n) := fun n => (hw n).1.of_le (by norm_num)
+  have hθ := PolarChartFrameFacts3D.isCoframe_polarCapChart (O := O) (r := rr) (d := d) (η := η)
+    (η₂ := η₂) (G := Gm) (hs := hs) (hG := hGm)
+  have hθc : ∀ i, ContinuousOn (fun z => polarCoframe rr d η z i) P.region := fun i =>
+    (PolarChartFrameFacts3D.contDiffOn_polarCoframe (n := 1) i).continuousOn
+  have hsub : ∀ n m, P.frameD (w n) - P.frameD (w m) = P.frameD (w n - w m) := fun n m =>
+    funext fun z => (CollarAssembly3D.frameD_sub (hw1 n) (hw1 m) z).symm
+  have hmD : ∀ n, MemLp (P.frameD (w n)) 2 ((P.measureF q).restrict univ) := fun n => by
+    rw [Measure.restrict_univ, memLp_iff]
+    exact (hK (w n) (hw2 n) (hw n).2.1 (hw n).2.2).trans_lt (ENNReal.mul_lt_top hC.lt_top
+      (ENNReal.add_lt_top.2 ⟨memLp_dsF_testField P F q (hw n), memLp_testField P q (hw n)⟩))
+  have hKd : ∀ n m, eLpNorm (P.frameD (w n) - P.frameD (w m)) 2 ((P.measureF q).restrict univ) ≤
+      C * (eLpNorm (P.dsF F (w n) - P.dsF F (w m)) 2 ((P.measureF q).restrict univ) +
+        eLpNorm (w n - w m) 2 ((P.measureF q).restrict univ)) := fun n m => by
+    rw [Measure.restrict_univ, hsub, ← CollarAssembly3D.dsF_sub F (hw1 n) (hw1 m) (hw n).2.2
+      (hw m).2.2]
+    exact hK _ ((hw2 n).sub (hw2 m)) ((hw n).2.1.sub (hw m).2.1)
+      ((tsupport_sub _ _).trans (union_subset (hw n).2.2 (hw m).2.2))
+  obtain ⟨Dv, G, hG, hDv, hwg, hds⟩ := CapKornFeed3D.korn_closure_L2 (S := univ) (U := P.region)
+    P.isOpen_region (subset_univ _) subset_rfl F hθ hθc hw1 hvm hpm hC hmD hKd
+    (by simpa using htv) (by simpa using htp)
+  rw [Measure.restrict_univ] at hG
+  have hGl := L2Loc.of_memLp_measureF P q hG
+  refine ⟨Dv, hwg, fun j => ?_, L2Loc.of_memLp_measureF P q (memLp_of_tendsto P q hw htv), hds⟩
+  have hGij : ∀ i, L2Loc P.region (fun z => G z i j) := fun i => by
+    set L : (Fin 3 → Fin 3 → ℂ) →L[ℝ] ℂ :=
+      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => ℂ) j).comp
+        (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 => Fin 3 → ℂ) i)
+    have h := GlobalTensorRigidity3D.L2Loc.clm (M := fun _ => L) continuousOn_const hGl
+    exact h
+  have hterm : ∀ i, L2Loc P.region (fun z => (polarCoframe rr d η z i).smulRight (G z i j)) :=
+    fun i => GlobalTensorRigidity3D.L2Loc.clm
+      (M := fun z => ContinuousLinearMap.smulRightL ℝ E3 ℂ (polarCoframe rr d η z i))
+      ((ContinuousLinearMap.smulRightL ℝ E3 ℂ).continuous.comp_continuousOn (hθc i)) (hGij i)
+  have e : Dv j = fun z => (polarCoframe rr d η z 0).smulRight (G z 0 j) +
+      (polarCoframe rr d η z 1).smulRight (G z 1 j) +
+      (polarCoframe rr d η z 2).smulRight (G z 2 j) := funext fun z => by
+    rw [hDv j z, Fin.sum_univ_three]
+  rw [e]
+  exact ((hterm 0).add (hterm 1)).add (hterm 2)
 
 end Cap
 

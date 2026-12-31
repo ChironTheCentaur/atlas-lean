@@ -1,0 +1,81 @@
+/-
+Copyright (c) 2026 ATLAS Formalization Project. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: ATLAS Formalization Project
+-/
+module
+
+import MathlibExt.Analysis.Scattering.CapFieldBdry3D
+
+/-!
+# Tests for `MathlibExt.Analysis.Scattering.CapFieldBdry3D`
+
+Axiom guards.
+-/
+
+namespace MathlibExtTest.Analysis.Scattering.CapFieldBdry3D
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.L2Loc.of_memLp_measureF'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.L2Loc.of_memLp_measureF
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.L2Loc.of_sq'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.L2Loc.of_sq
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.L2Loc.sq'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.L2Loc.sq
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.L2Loc.locallyIntegrableOn'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.L2Loc.locallyIntegrableOn
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.L2Loc.comp_inv'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.L2Loc.comp_inv
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.memLp_testField'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.memLp_testField
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.memLp_dsF_testField'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.memLp_dsF_testField
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.memLp_of_tendsto'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.memLp_of_tendsto
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CapFieldBdry3D.capPot_weak'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.CapFieldBdry3D.capPot_weak
+
+end MathlibExtTest.Analysis.Scattering.CapFieldBdry3D
