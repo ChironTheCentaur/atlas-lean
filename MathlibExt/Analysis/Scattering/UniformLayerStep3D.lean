@@ -38,6 +38,9 @@ theorem (rung 5d's shape), by compactness of the `τ`-range.
   at `τ` is `τ`, which tends to `0` as `τ → 0`. Every hypothesis of `uniform_localStep` holds on
   `(0, 1]` except positivity of the margin at the endpoint `τ = 0`, and there is no `c > 0` with
   `LocalStep … c 0 1`. So positivity on the whole compact set is needed.
+* Control `not_localStep_of_pointwise_depth`: in the same model with a constant margin, local
+  injectivity holds at every `τ` with a `τ`-dependent depth `c_τ = τ/2`, and again no uniform `c`
+  exists. So 5d's layer depth must be a function of the class only.
 
 No mathematical novelty is claimed. The method follows P. Stefanov, G. Uhlmann, A. Vasy (J. Anal.
 Math. 136 (2018), arXiv:1410.5145) and G. Uhlmann, A. Vasy (Invent. Math. 205 (2016)).
@@ -213,6 +216,46 @@ theorem pos_of_isPot {τ : ℝ} {v : ℝ → ℝ}
   rw [h2] at h1
   norm_num at h1
 
+/-- In the model, local injectivity holds at every `τ ≥ a > 0` with layer depth `a / 2`. -/
+theorem localInj_model {a τ : ℝ} (ha : 0 < a) (hτ : a ≤ τ) :
+    LocalInj id (fun v => v) bdryM (fun _ => (1 : ℝ)) (fun _ => True) (Omega id) τ (a / 2) := by
+  intro v hv _
+  obtain ⟨hf, ε, hε, h0⟩ := hv
+  refine ⟨fun p => (if τ - a / 2 < p then 1 else 0) - v p, ⟨min ε (τ - a / 2),
+    lt_min hε (by linarith), fun p hp => ?_⟩, fun p hp => ?_, fun p hp => ?_⟩
+  · have h1 : ¬ τ - a / 2 < p := not_lt.2 (le_of_lt (lt_of_lt_of_le hp (min_le_right _ _)))
+    simp [h1, h0 p (lt_of_lt_of_le hp (min_le_left _ _))]
+  · simp only [Omega, id, mem_ofPred_eq] at hp
+    simp [hp]
+  · simp only [Omega, id, mem_ofPred_eq] at hp
+    have h1 : τ - a / 2 < p := by linarith
+    have h2 := hf p (by simpa [Omega] using hp)
+    simp only at h2
+    simp [h1, ← h2]
+
+/-- In the model, no uniform `c > 0` gives `LocalStep … c 0 1`: the step at `τ = min c 1` would
+lead from a potential on `Ω_τ` to one on `Ω_{τ−c}`, and `τ − c ≤ 0`. -/
+theorem not_localStep_model :
+    ¬ ∃ c > 0, LocalStep id (fun v => v) bdryM (fun _ => (1 : ℝ)) (fun _ => True) c 0 1 := by
+  rintro ⟨c, hc, hstep⟩
+  set τ := min c 1
+  have hτ0 : 0 < τ := lt_min hc one_pos
+  have hpot : IsPot id (fun v => v) bdryM (fun _ => (1 : ℝ)) τ
+      (fun p => if τ < p then 1 else 0) :=
+    ⟨fun p hp => by simp only [Omega, id, mem_ofPred_eq] at hp; simp [hp],
+      τ, hτ0, fun p hp => by simp [not_lt.2 hp.le]⟩
+  obtain ⟨w, hw, -⟩ := hstep.step τ hτ0 (min_le_right _ _) _ hpot trivial
+  have := pos_of_isPot hw
+  have : τ ≤ c := min_le_left _ _
+  linarith
+
+theorem bdryM_add (u w : ℝ → ℝ) (hu : bdryM u) (hw : bdryM w) : bdryM (u + w) := by
+  obtain ⟨ε, hε, hu⟩ := hu
+  obtain ⟨δ, hδ, hw⟩ := hw
+  exact ⟨min ε δ, lt_min hε hδ, fun p hp => by
+    simp [hu p (lt_of_lt_of_le hp (min_le_left _ _)),
+      hw p (lt_of_lt_of_le hp (min_le_right _ _))]⟩
+
 /-- **Control: a vanishing margin breaks the uniform step.** Model on `ℝ`: `x̃ = id`, `f = 1`,
 `d^s v = v`, boundary condition `bdryM`, `null = True`, collar `Col τ = Ω_τ`; one margin,
 `marg p = p`, and the chart at `τ` has parameter `q τ = τ`, so the margin `τ` tends to `0` as
@@ -229,43 +272,28 @@ theorem not_localStep_of_vanishing_margin :
     QuantLocalInj marg q (fun _ τ c => LocalInj id (fun v => v) bdryM (fun _ => (1 : ℝ))
       (fun _ => True) (Omega id) τ c) ∧
     (∀ τ, UCOn id (fun v : ℝ → ℝ => v) (Omega id) τ) ∧
+    ¬ ∃ c > 0, LocalStep id (fun v => v) bdryM (fun _ => (1 : ℝ)) (fun _ => True) c 0 1 :=
+  ⟨fun _ _ => rfl, bdryM_add, fun _ => continuousOn_id, fun τ hτ _ => hτ.1,
+    fun m hm => ⟨1, one_pos, fun _ _ _ =>
+      ⟨m () / 2, by linarith [hm ()], fun _ hτ => localInj_model (hm ()) (hτ ())⟩⟩,
+    fun _ u hu _ p hp => hu p hp, not_localStep_model⟩
+
+/-- **Control: 5d's layer depth must depend on the class only, not on `τ`.** The same model with
+the constant margin `1` (positive on all of `[0, 1]`, endpoint included). Local injectivity holds
+at every `τ` with a `τ`-dependent depth (`c_τ = τ/2` for `τ > 0`; for `τ ≤ 0` there is no
+potential on `Ω_τ`, so any depth works). Yet there is no uniform `c > 0` with
+`LocalStep … c 0 1`. -/
+theorem not_localStep_of_pointwise_depth :
+    let marg : ℝ → Unit → ℝ := fun _ _ => 1
+    let q : ℝ → ℝ := id
+    (∀ i, ContinuousOn (fun τ => marg (q τ) i) (Icc 0 1)) ∧
+    (∀ τ ∈ Icc (0 : ℝ) 1, ∀ i, 0 < marg (q τ) i) ∧
+    (∀ τ, ∃ c > 0, LocalInj id (fun v => v) bdryM (fun _ => (1 : ℝ)) (fun _ => True)
+      (Omega id) τ c) ∧
     ¬ ∃ c > 0, LocalStep id (fun v => v) bdryM (fun _ => (1 : ℝ)) (fun _ => True) c 0 1 := by
-  intro marg q
-  refine ⟨fun _ _ => rfl, ?_, fun _ => continuousOn_id, fun τ hτ _ => hτ.1, ?_,
-    fun τ u hu _ p hp => hu p hp, ?_⟩
-  · rintro u w ⟨ε, hε, hu⟩ ⟨δ, hδ, hw⟩
-    exact ⟨min ε δ, lt_min hε hδ, fun p hp => by
-      simp [hu p (lt_of_lt_of_le hp (min_le_left _ _)),
-        hw p (lt_of_lt_of_le hp (min_le_right _ _))]⟩
-  · -- class `m`: charts with `τ ≥ m`; layer depth `c = m/2`
-    intro m hm
-    refine ⟨1, one_pos, fun η _ _ => ⟨m () / 2, by linarith [hm ()], fun τ hτ v hv _ => ?_⟩⟩
-    have hτm : m () ≤ τ := hτ ()
-    have hm0 := hm ()
-    obtain ⟨hf, ε, hε, h0⟩ := hv
-    refine ⟨fun p => (if τ - m () / 2 < p then 1 else 0) - v p, ⟨min ε (τ - m () / 2),
-      lt_min hε (by linarith), fun p hp => ?_⟩, fun p hp => ?_, fun p hp => ?_⟩
-    · have h1 : ¬ τ - m () / 2 < p := not_lt.2 (le_of_lt (lt_of_lt_of_le hp (min_le_right _ _)))
-      simp [h1, h0 p (lt_of_lt_of_le hp (min_le_left _ _))]
-    · simp only [Omega, id, mem_ofPred_eq] at hp
-      simp [hp]
-    · simp only [Omega, id, mem_ofPred_eq] at hp
-      have h1 : τ - m () / 2 < p := by linarith
-      have h2 := hf p (by simpa [Omega] using hp)
-      simp only at h2
-      simp [h1, ← h2]
-  · rintro ⟨c, hc, hstep⟩
-    -- the step at `τ = min c 1 ∈ (0, 1]` leads from a potential on `Ω_τ` to one on `Ω_{τ - c}`,
-    -- and `τ - c ≤ 0`
-    set τ := min c 1
-    have hτ0 : 0 < τ := lt_min hc one_pos
-    have hpot : IsPot id (fun v => v) bdryM (fun _ => (1 : ℝ)) τ
-        (fun p => if τ < p then 1 else 0) :=
-      ⟨fun p hp => by simp only [Omega, id, mem_ofPred_eq] at hp; simp [hp],
-        τ, hτ0, fun p hp => by simp [not_lt.2 hp.le]⟩
-    obtain ⟨w, hw, -⟩ := hstep.step τ hτ0 (min_le_right _ _) _ hpot trivial
-    have := pos_of_isPot hw
-    have : τ ≤ c := min_le_left _ _
-    linarith
+  refine ⟨fun _ => continuousOn_const, fun _ _ _ => one_pos, fun τ => ?_, not_localStep_model⟩
+  rcases lt_or_ge 0 τ with hτ | hτ
+  · exact ⟨τ / 2, by linarith, localInj_model hτ le_rfl⟩
+  · exact ⟨1, one_pos, fun v hv _ => absurd (pos_of_isPot hv) (not_lt.2 hτ)⟩
 
 end MathlibExt.Analysis.Scattering.UniformLayerStep3D

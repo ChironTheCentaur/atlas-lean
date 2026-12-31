@@ -104,3 +104,31 @@ info: 'MathlibExt.Analysis.Scattering.UniformLayerStep3D.not_localStep_of_vanish
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.UniformLayerStep3D.not_localStep_of_vanishing_margin
+
+/--
+info: 'MathlibExt.Analysis.Scattering.UniformLayerStep3D.localInj_model'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.UniformLayerStep3D.localInj_model
+
+/--
+info: 'MathlibExt.Analysis.Scattering.UniformLayerStep3D.not_localStep_model'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.UniformLayerStep3D.not_localStep_model
+
+/--
+info: 'MathlibExt.Analysis.Scattering.UniformLayerStep3D.bdryM_add'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.UniformLayerStep3D.bdryM_add
+
+/--
+info: 'MathlibExt.Analysis.Scattering.UniformLayerStep3D.not_localStep_of_pointwise_depth'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.UniformLayerStep3D.not_localStep_of_pointwise_depth
