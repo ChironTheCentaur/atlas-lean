@@ -1191,6 +1191,51 @@ theorem entry_dir_eq (hM : LaunchBlockSmooth DΦ R x₁ ρJ) (hwm : Measurable w
   refine integral_congr_ae (Eventually.of_forall fun y => ?_)
   simp only [W', G, add_sub_cancel, ← slope_eq, inner_neg_right, neg_div]
 
+/-- One sheet of the difference kernel, in the form `A4` reads it, for the sign `s` of the
+direction. -/
+noncomputable def sheetDiff (DΦ : E6 → ℝ → E6 →L[ℝ] E6) (R : ℝ) (χ : ℝ → ℝ) (x₁ : E3)
+    (d ρ η h s : ℝ) (i j : Fin 3) (z y : E3) : ℝ :=
+  h * Real.exp ((capDepth x₁ d ρ η z - capDepth x₁ d ρ η y) / h) *
+    (sheetKer χ x₁ d h z (y - z) (dirAmp (nAmp DΦ R s i j) (if i = j then 1 else 0) (z, y)) -
+      sheetKer χ x₁ d h z (y - z) (if i = j then 1 else 0))
+
+theorem nAmpCut_eq {z y ω : E3} (hz : z ∈ closedBall x₁ ρJ) (hy : y ∈ closedBall x₁ ρJ)
+    (hω : ‖ω‖ = 1) : nAmpCut DΦ R x₁ ρJ (z, y, ω) = nAmpMap DΦ R (z, y, ω) := by
+  classical
+  have hm : ((z, y, ω) : T3) ∈ launchK x₁ ρJ := ⟨hz, hy, mem_sphere_zero_iff_norm.2 hω⟩
+  simp only [nAmpCut, piecewise_eq_of_mem _ _ _ hm]
+
+/-- **The entry kernel at two points of the cap is the two sheets of `A4`.** -/
+theorem entry_point_eq {χ : ℝ → ℝ} (hχe : ∀ l, χ (-l) = χ l) {d η h : ℝ} (hh : h ≠ 0)
+    (i j : Fin 3) {z y : E3} (hz : z ∈ closedBall x₁ ρJ) (hy : y ∈ closedBall x₁ ρJ)
+    (hzy : z ≠ y) :
+    Real.exp (2 * capDepth x₁ d ρ η z / h) *
+      ((gaussCut χ (ThinCapDefs3D.slope x₁ d h z (y - z)) *
+          gEnt DΦ R x₁ ρJ w i j (z, y, nrm (y - z)) +
+        gaussCut χ (-ThinCapDefs3D.slope x₁ d h z (y - z)) *
+          gEnt DΦ R x₁ ρJ w i j (z, y, -nrm (y - z))) / ‖y - z‖ ^ 2) =
+    h⁻¹ * (Real.exp (capDepth x₁ d ρ η z / h) * w z i) *
+      ((Real.exp (capDepth x₁ d ρ η y / h) * w y j) *
+        (sheetDiff DΦ R χ x₁ d ρ η h 1 i j z y + sheetDiff DΦ R χ x₁ d ρ η h (-1) i j z y)) := by
+  have hV : y - z ≠ 0 := sub_ne_zero.2 hzy.symm
+  have h1 : ‖nrm (y - z)‖ = 1 := norm_nrm hV
+  have h2 : ‖-nrm (y - z)‖ = 1 := by rw [norm_neg, h1]
+  have hE : Real.exp (2 * capDepth x₁ d ρ η z / h) = h⁻¹ * Real.exp (capDepth x₁ d ρ η z / h) *
+      Real.exp (capDepth x₁ d ρ η y / h) *
+        (h * Real.exp ((capDepth x₁ d ρ η z - capDepth x₁ d ρ η y) / h)) := by
+    have : h⁻¹ * h = 1 := inv_mul_cancel₀ hh
+    rw [show h⁻¹ * Real.exp (capDepth x₁ d ρ η z / h) * Real.exp (capDepth x₁ d ρ η y / h) *
+        (h * Real.exp ((capDepth x₁ d ρ η z - capDepth x₁ d ρ η y) / h)) =
+        (h⁻¹ * h) * (Real.exp (capDepth x₁ d ρ η z / h + capDepth x₁ d ρ η y / h +
+          (capDepth x₁ d ρ η z - capDepth x₁ d ρ η y) / h)) by
+      rw [Real.exp_add, Real.exp_add]; ring, this, one_mul]
+    congr 1; ring
+  rw [hE]
+  simp only [sheetDiff, sheetKer, gEnt, dirAmp, hzy, ite_false, nAmp, one_smul, neg_one_smul,
+    nAmpCut_eq hz hy h1, nAmpCut_eq hz hy h2, gaussCut_neg hχe]
+  rw [div_eq_mul_inv]
+  ring
+
 end Sheet
 
 end MathlibExt.Analysis.Scattering.ConformalNormalizedWeightAmp3D
