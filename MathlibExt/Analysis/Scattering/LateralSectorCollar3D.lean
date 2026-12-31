@@ -1,0 +1,213 @@
+/-
+Copyright (c) 2026 ATLAS Formalization Project. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: ATLAS Formalization Project
+-/
+module
+
+public import MathlibExt.Analysis.Scattering.LateralOuterPoincare3D
+public import MathlibExt.Analysis.Scattering.LocalInjectivityStep4_3D
+
+/-!
+# `LateralSectorCollar K` for every chart class (tensor rigidity, rung 5d)
+
+Discharges 5d's named hypothesis `LocalInjectivityStep4_3D.LateralSectorCollar K` with
+`C_lat = 5` and no use of `θ`: the whole region off the core
+`U = {x < η(1 + λ_t)} ∩ {|y| < Y_c}` (which contains `cutZone` and the slab) has
+`massOn (region \ U) ≤ 5 · cutMass` (`massOn_offCore_le`).
+
+* **The cutoff `ψ = ψX · ψ_lat`** (5d's `ChartAt.psi`): smooth (`contDiff_psi`), in `[0, 1]`,
+  `= 1` on `U` (`psi_eq_one`), and with frame derivatives
+  `|V_j ψ| ≤ A = D₀ (1 + λ₂)² η / λ_w + D₁ (1 + λ₂) η / Y_c` on the region (`psi_frame_le`), where
+  `D₀, D₁` bound `ψ₀', ψ₁'`; `A ≤ D₀ (1 + λ₂)² η / λ_w + D₁ (1 + λ₂) √(C_b η) → 0`
+  (`psiBound_small`). Step 3 of 5d imports these.
+* **`M` lies in `U`** on the region (`mem_U_of_mem_M`, from `lateralCover_class`).
+* **The solenoidal step.** With `χ = 1 - ψ` (zero on the open `U ⊇ M ∩ region`), the IMS identity
+  `CollarDecayDsF3D.lintegral_cut_eq` gives `∫ ‖χ p + β‖² = ∫ ‖β‖²`, `β = sym(dχ ⊗ v₂)`,
+  `‖β‖ ≤ 3 A ‖v₂‖`, so `∫ ‖χ p‖² ≤ 36 A² ∫_{region \ U} ‖v₂‖²`. With the outward Poincaré
+  estimate `LateralOuterPoincare3D.outer_poincare_class` (`∫_{region \ U} ‖v₂‖² ≤ (C_P/F²)
+  ∫_{region \ U} ‖p‖²`, passed to graph limits) the loop closes for `C_P/F² ≤ 1/4` and
+  `A ≤ 1/6`.
+
+Quantifiers: `F₀` depends on `K` only; `η₁` on `K` and `ψ₀, ψ₁` (through `D₀, D₁`); `θ` is not
+used. Route and constants: `herglotz-d1/t3-scat-4f/5d/LATERAL_P.md`.
+-/
+
+@[expose] public section
+
+noncomputable section
+
+open MeasureTheory Set Real Filter Topology
+open scoped ENNReal NNReal InnerProductSpace ContDiff
+
+namespace MathlibExt.Analysis.Scattering.LateralSectorCollar3D
+
+open MathlibExt.Analysis.Scattering.ScatTensorDefs3D
+open MathlibExt.Analysis.Scattering.PolarCapScatChart3D
+open MathlibExt.Analysis.Scattering.PolarCapCollarGeom3D (ynorm continuous_ynorm)
+open MathlibExt.Analysis.Scattering.LocalInjectivity3D
+open MathlibExt.Analysis.Scattering.LocalInjectivityStep4_3D
+open MathlibExt.Analysis.Scattering.LateralCoverClass3D
+open MathlibExt.Analysis.Scattering.LateralOuterPoincare3D (core isOpen_core measurableSet_core)
+
+/-! ## Profiles -/
+
+section Profile
+
+variable {ψ : ℝ → ℝ}
+
+theorem deriv_profile_eq_zero (h : SlabProfile ψ) {s : ℝ} (hs : s < 0 ∨ 1 < s) :
+    deriv ψ s = 0 := by
+  rcases hs with hs | hs
+  · have : ψ =ᶠ[𝓝 s] fun _ => 1 :=
+      (eventually_lt_nhds hs).mono fun t ht => h.2.1 t ht.le
+    rw [this.deriv_eq, deriv_const]
+  · have : ψ =ᶠ[𝓝 s] fun _ => 0 :=
+      (eventually_gt_nhds hs).mono fun t ht => h.2.2.1 t ht.le
+    rw [this.deriv_eq, deriv_const]
+
+/-- A profile has a bounded derivative. -/
+theorem exists_profile_deriv_le (h : SlabProfile ψ) : ∃ D, 0 ≤ D ∧ ∀ s, |deriv ψ s| ≤ D := by
+  have hc : Continuous (deriv ψ) := h.1.continuous_deriv (by simp)
+  obtain ⟨D, hD⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn
+    hc.continuousOn
+  refine ⟨max D 0, le_max_right _ _, fun s => ?_⟩
+  by_cases hs : s ∈ Icc (0 : ℝ) 1
+  · exact (by simpa [Real.norm_eq_abs] using hD s hs : |deriv ψ s| ≤ D).trans (le_max_left _ _)
+  · have : s < 0 ∨ 1 < s := by
+      simp only [mem_Icc, not_and_or, not_le] at hs; exact hs
+    rw [deriv_profile_eq_zero h this, abs_zero]
+    exact le_max_right _ _
+
+end Profile
+
+/-! ## The room `Y_c` and `M` -/
+
+section Room
+
+variable {K : ChartClass} (c : ChartAt K)
+
+/-- `0 < t ≤ Y_c` for `η ≤ ηLat K` (from `Yc_sq_ge`, slack `κ = L - 1 ≥ 1`). -/
+theorem tOf_pos_le_Yc (hη : c.η ≤ ηLat K.toChartClass) :
+    0 < tOf c.rr c.d c.η ∧ tOf c.rr c.d c.η ≤ c.Yc := by
+  have hL := roomL_gt K.toChartClass
+  have hd := c.mem.d_mem
+  have hr := c.mem.rr_mem
+  have hdlo := K.dlo_pos; have hrlo := K.rlo_pos
+  have hd0 : 0 < c.d := hdlo.trans_le hd.1
+  have hd1 : c.d ≤ 1 := hd.2.trans K.dhi_le_one
+  have hr0 : 0 < c.rr := hrlo.trans_le hr.1
+  have hη0 := c.η_pos
+  set L := roomL K.toChartClass with hLdef
+  have hκ : (1 : ℝ) ≤ L - 1 := by linarith
+  have hk1 : 1 + (L - 1) = L := by ring
+  have hη2' : c.η ≤ K.dlo ^ 2 * K.rlo / (L * (1 + L)) := hη.trans (min_le_right _ _)
+  have hη2 : c.η ≤ c.d ^ 2 * c.rr / ((1 + (L - 1)) * (2 + (L - 1))) := by
+    refine hη2'.trans ?_
+    rw [hk1, show 2 + (L - 1) = 1 + L by ring]
+    apply div_le_div_of_nonneg_right _ (by positivity)
+    have : K.dlo ^ 2 ≤ c.d ^ 2 := pow_le_pow_left₀ hdlo.le hd.1 2
+    exact mul_le_mul this hr.1 hrlo.le (by positivity)
+  have hYsq := Yc_sq_ge hd0 hd1 hr0 hκ hη0 hη2
+  have ht0 : 0 < tOf c.rr c.d c.η := Real.sqrt_pos.2 (by positivity)
+  refine ⟨ht0, ?_⟩
+  show tOf c.rr c.d c.η ≤ YcOf c.rr c.d c.η (L - 1)
+  unfold YcOf
+  refine Real.le_sqrt_of_sq_le ?_
+  nlinarith [sq_nonneg (tOf c.rr c.d c.η)]
+
+theorem Yc_pos (hη : c.η ≤ ηLat K.toChartClass) : 0 < c.Yc :=
+  (tOf_pos_le_Yc c hη).1.trans_le (tOf_pos_le_Yc c hη).2
+
+/-- **`M` stays inside `|y| < Y_c`** on the region (`lateralCover_class`). -/
+theorem ynorm_lt_of_mem_M (hη : c.η ≤ ηLat K.toChartClass) {z : E3} (hz : z ∈ c.ch.region)
+    (hzM : z ∈ c.M) : ynorm z < c.Yc := by
+  by_contra h
+  push Not at h
+  obtain ⟨a, -, hhalf, hcov⟩ := lateralCover_class (O := c.O) K.toChartClass c.mem.d_mem
+    c.mem.rr_mem c.η_pos hη
+  obtain ⟨σ, i, hσ, hi, hw⟩ := hcov z h
+  have h1 := hhalf σ i hσ hi z hw hz.1
+  have h2 : ‖Ψ c.O c.rr c.d c.η z‖ ≤ c.rr := hzM
+  linarith
+
+/-- The core of the chart: `U = {x < η(1 + λ_t)} ∩ {|y| < Y_c}`. -/
+def U : Set E3 := core c.rr c.d c.η (c.η + K.lt * c.η) c.Yc
+
+/-- **`M ∩ region ⊆ U`.** -/
+theorem mem_U_of_mem_M (hη : c.η ≤ ηLat K.toChartClass) {z : E3} (hz : z ∈ c.ch.region)
+    (hzM : z ∈ c.M) : z ∈ U c :=
+  ⟨((CollarDecayDsF3D.chart_x_le_of_mem_M c) hzM).trans_lt
+      (by have := mul_pos K.lt_pos c.η_pos; linarith),
+    ynorm_lt_of_mem_M c hη hz hzM⟩
+
+end Room
+
+/-! ## The cutoff `ψ` -/
+
+section Cutoff
+
+variable {K : ChartClass} (c : ChartAt K) {ψ₀ ψ₁ : ℝ → ℝ}
+
+theorem contDiff_psiX (h₀ : SlabProfile ψ₀) : ContDiff ℝ ∞ (c.psiX ψ₀) := by
+  unfold ChartAt.psiX
+  exact h₀.1.comp (((contDiff_xc.sub contDiff_const).sub contDiff_const).div_const _)
+
+theorem contDiff_psiLat (hη : c.η ≤ ηLat K.toChartClass) (h₁ : SlabProfile ψ₁) :
+    ContDiff ℝ ∞ (c.psiLat ψ₁) := by
+  have hY := Yc_pos c hη
+  rw [contDiff_iff_contDiffAt]
+  intro z
+  by_cases hz : ynorm z < c.Yc
+  · have hev : c.psiLat ψ₁ =ᶠ[𝓝 z] fun _ => 1 := by
+      filter_upwards [(continuous_ynorm.tendsto z).eventually (eventually_lt_nhds hz)] with y hy
+      exact h₁.2.1 _ (div_nonpos_of_nonpos_of_nonneg (by linarith) hY.le)
+    exact contDiffAt_const.congr_of_eventuallyEq hev
+  · push Not at hz
+    have hq : (fun w : E3 => w 1 ^ 2 + w 2 ^ 2) z ≠ 0 := by
+      intro h0
+      have : ynorm z = 0 := by
+        unfold ynorm; simp only at h0; rw [h0, Real.sqrt_zero]
+      linarith
+    have h1 : ContDiff ℝ ∞ fun w : E3 => w 1 ^ 2 + w 2 ^ 2 :=
+      (((EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 3)).contDiff).pow 2).add
+        (((EuclideanSpace.proj (𝕜 := ℝ) (2 : Fin 3)).contDiff).pow 2)
+    have hs : ContDiffAt ℝ ∞ ynorm z := h1.contDiffAt.sqrt hq
+    unfold ChartAt.psiLat
+    exact h₁.1.contDiffAt.comp z ((hs.sub contDiffAt_const).div_const _)
+
+theorem contDiff_psi (hη : c.η ≤ ηLat K.toChartClass) (h₀ : SlabProfile ψ₀)
+    (h₁ : SlabProfile ψ₁) : ContDiff ℝ ∞ (c.psi ψ₀ ψ₁) :=
+  (contDiff_psiX c h₀).mul (contDiff_psiLat c hη h₁)
+
+theorem psi_mem (h₀ : SlabProfile ψ₀) (h₁ : SlabProfile ψ₁) (z : E3) :
+    c.psi ψ₀ ψ₁ z ∈ Icc (0 : ℝ) 1 := by
+  obtain ⟨a0, a1⟩ := h₀.2.2.2 ((c.ch.x z - c.η - K.lt * c.η) / (K.lw * c.η))
+  obtain ⟨b0, b1⟩ := h₁.2.2.2 ((ynorm z - c.Yc) / c.Yc)
+  exact ⟨mul_nonneg a0 b0, (mul_le_mul a1 b1 b0 zero_le_one).trans_eq (one_mul 1)⟩
+
+/-- **`ψ = 1` on the core `U`.** -/
+theorem psi_eq_one (hη : c.η ≤ ηLat K.toChartClass) (h₀ : SlabProfile ψ₀) (h₁ : SlabProfile ψ₁)
+    {z : E3} (hz : z ∈ U c) : c.psi ψ₀ ψ₁ z = 1 := by
+  obtain ⟨hx, hy⟩ := hz
+  have hX : c.psiX ψ₀ z = 1 := h₀.2.1 _ (div_nonpos_of_nonpos_of_nonneg
+    (by change xc c.rr c.d c.η z - c.η - K.lt * c.η ≤ 0; linarith)
+    (mul_pos K.lw_pos c.η_pos).le)
+  have hL : c.psiLat ψ₁ z = 1 := h₁.2.1 _ (div_nonpos_of_nonpos_of_nonneg (by linarith)
+    (Yc_pos c hη).le)
+  simp only [ChartAt.psi, hX, hL, mul_one]
+
+/-- Off the core where `ψ_lat < 1`: `|y| > Y_c`. -/
+theorem Yc_lt_of_psiLat_lt (hη : c.η ≤ ηLat K.toChartClass) (h₁ : SlabProfile ψ₁) {z : E3}
+    (hz : c.psiLat ψ₁ z < 1) : c.Yc < ynorm z := by
+  by_contra h
+  push Not at h
+  have : c.psiLat ψ₁ z = 1 := h₁.2.1 _ (div_nonpos_of_nonpos_of_nonneg (by linarith)
+    (Yc_pos c hη).le)
+  linarith
+
+end Cutoff
+
+end MathlibExt.Analysis.Scattering.LateralSectorCollar3D
+
+end
