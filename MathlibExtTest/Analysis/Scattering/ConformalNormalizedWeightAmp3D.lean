@@ -51,7 +51,7 @@ example {lam : ℝ} (hlam : 0 < lam) {DΦ : E6 → ℝ → E6 →L[ℝ] E6} {R :
 /-! ## A twin: a constant weight `2 · flat`
 
 Its diagonal value is `2`, not `1`, so the un-normalized error is `wVecCapForm flat` itself (not
-small against the flat form). The normalization removes it exactly; `LaunchBlockSmooth` holds. -
+small against the flat form). The normalization removes it exactly; `LaunchBlockSmooth` holds. -/
 
 /-- The weight `2 · DΦ₂_flat`. -/
 noncomputable def twoWeight : E6 → ℝ → E6 →L[ℝ] E6 := fun p τ => (2 : ℝ) • flatWeight p τ
