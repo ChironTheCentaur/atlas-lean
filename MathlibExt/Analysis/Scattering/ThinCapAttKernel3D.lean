@@ -797,4 +797,40 @@ lemma abs_rayFactor_le {L : E3 → E3} {Gp Gm : Set E3} {ep em : E3 → ℝ} {B 
 
 end RayFactor
 
+section Helpers
+
+open MathlibExt.Analysis.Scattering.ThinCapAttDefs3D
+open MathlibExt.Analysis.Scattering.ThinCapDefs3D
+
+/-- Components of a linear map of `ℝᴺ` through its entries. -/
+lemma apply_eq_sum_entry {N : ℕ} (A : Vec N →L[ℝ] Vec N) (x : Vec N) (i : Fin N) :
+    A x i = ∑ j, entry A i j * x j := by
+  have hx : x = ∑ j, x j • EuclideanSpace.single j (1 : ℝ) := by
+    ext k; simp [Pi.single_apply]
+  conv_lhs => rw [hx]
+  simp [entry, EuclideanSpace.inner_single_left, mul_comm]
+
+lemma sheetKer_add (χ : ℝ → ℝ) (x₁ : E3) (d h : ℝ) (z V : E3) (a b : ℝ) :
+    sheetKer χ x₁ d h z V a + sheetKer χ x₁ d h z V b = sheetKer χ x₁ d h z V (a + b) := by
+  simp only [sheetKer]; ring
+
+lemma sheetKer_mul (χ : ℝ → ℝ) (x₁ : E3) (d h : ℝ) (z V : E3) (c a : ℝ) :
+    c * sheetKer χ x₁ d h z V a = sheetKer χ x₁ d h z V (c * a) := by
+  simp only [sheetKer]; ring
+
+lemma sheetKer_zero_left (χ : ℝ → ℝ) (x₁ : E3) (d h : ℝ) (z : E3) (a : ℝ) :
+    sheetKer χ x₁ d h z 0 a = 0 := by
+  simp [sheetKer]
+
+/-- The sign that makes `σ |t u|_g⁻¹ = t⁻¹` for a `g`-unit `u`. -/
+lemma sign_mul_inv_sqrt {B : E3 →L[ℝ] E3 →L[ℝ] ℝ} {u : E3} (hu : B u u = 1) {t : ℝ} (ht : t ≠ 0) :
+    (if 0 < t then (1 : ℝ) else -1) * (√(B (t • u) (t • u)))⁻¹ = t⁻¹ := by
+  have : B (t • u) (t • u) = t ^ 2 := by simp [hu, sq]
+  rw [this, Real.sqrt_sq_eq_abs]
+  split_ifs with h
+  · rw [abs_of_pos h, one_mul]
+  · rw [abs_of_neg (lt_of_le_of_ne (not_lt.1 h) ht), inv_neg, neg_one_mul, neg_neg]
+
+end Helpers
+
 end MathlibExt.Analysis.Scattering.ThinCapAttKernel3D
