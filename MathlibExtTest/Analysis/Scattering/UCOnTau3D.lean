@@ -15,7 +15,9 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 * The shell instance at `R = 3`, `R₀ = 2`, `τ = 1/2`, `σ = 1`: `Ω_τ` is the annulus, it is open and
   preconnected, and the collar `Ω_σ \ closure M` is nonempty for `M = closedBall 0 2`.
 * Control: the collar is empty when `M` fills the shell (`R₀ = R`), so the strict `R₀ < R` is used.
-* Axiom guards for every theorem of both modules.
+* The cutoff on the shell at `τ = 1`, `ε = 3`: `χ = 0` at radius `2`.
+* Axiom guards for every theorem of both modules; `euclid_uc_needs_connected` is the in-module
+  control that unique continuation fails on two disjoint annuli.
 -/
 
 namespace MathlibExtTest.Analysis.Scattering.UCOnTau3D
@@ -185,5 +187,127 @@ info: 'MathlibExt.Analysis.Scattering.UCOnTau3D.ucOnTau_shell'
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.UCOnTau3D.ucOnTau_shell
+
+example (z : E3) (hz : ‖z‖ ≤ 2) : radCut ((1 + 3 / 3) ^ 2) ((1 + 2 * 3 / 3) ^ 2) z = 0 :=
+  radCut_support_shell (by norm_num) (by norm_num) (by norm_num at hz ⊢; linarith)
+
+/--
+info: 'MathlibExt.Analysis.Scattering.UCOnTau3D.radCut_eq_one'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.UCOnTau3D.radCut_eq_one
+
+/--
+info: 'MathlibExt.Analysis.Scattering.UCOnTau3D.radCut_eq_zero'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.UCOnTau3D.radCut_eq_zero
+
+/--
+info: 'MathlibExt.Analysis.Scattering.UCOnTau3D.contDiff_radCut'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.UCOnTau3D.contDiff_radCut
+
+/--
+info: 'MathlibExt.Analysis.Scattering.UCOnTau3D.fderiv_radCut_eq_zero'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.UCOnTau3D.fderiv_radCut_eq_zero
+
+/--
+info: 'MathlibExt.Analysis.Scattering.UCOnTau3D.AdmOn.cut'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.UCOnTau3D.AdmOn.cut
+
+/--
+info: 'MathlibExt.Analysis.Scattering.UCOnTau3D.cutField_eq_zero'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.UCOnTau3D.cutField_eq_zero
+
+/--
+info: 'MathlibExt.Analysis.Scattering.UCOnTau3D.cutField_eq_self'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.UCOnTau3D.cutField_eq_self
+
+/--
+info: 'MathlibExt.Analysis.Scattering.UCOnTau3D.cutoffAt_shell'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.UCOnTau3D.cutoffAt_shell
+
+/--
+info: 'MathlibExt.Analysis.Scattering.UCOnTau3D.radCut_support_shell'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.UCOnTau3D.radCut_support_shell
+
+/--
+info: 'MathlibExt.Analysis.Scattering.UCOnTau3D.edsE_add'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.UCOnTau3D.edsE_add
+
+/--
+info: 'MathlibExt.Analysis.Scattering.UCOnTau3D.AdmE.sub'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.UCOnTau3D.AdmE.sub
+
+/--
+info: 'MathlibExt.Analysis.Scattering.UCOnTau3D.AdmE.mono'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.UCOnTau3D.AdmE.mono
+
+/--
+info: 'MathlibExt.Analysis.Scattering.UCOnTau3D.euclid_uc'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.UCOnTau3D.euclid_uc
+
+/--
+info: 'MathlibExt.Analysis.Scattering.UCOnTau3D.ucOnTau_euclid'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.UCOnTau3D.ucOnTau_euclid
+
+/--
+info: 'MathlibExt.Analysis.Scattering.UCOnTau3D.ucOnTau_shell_euclid'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.UCOnTau3D.ucOnTau_shell_euclid
+
+/--
+info: 'MathlibExt.Analysis.Scattering.UCOnTau3D.glue_euclid'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.UCOnTau3D.glue_euclid
+
+/--
+info: 'MathlibExt.Analysis.Scattering.UCOnTau3D.euclid_uc_needs_connected'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.UCOnTau3D.euclid_uc_needs_connected
 
 end MathlibExtTest.Analysis.Scattering.UCOnTau3D

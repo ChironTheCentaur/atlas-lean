@@ -38,9 +38,9 @@ example : ∃ v : ℝ → ℝ, IsPotAE volume id (fun v => v) (fun _ => True) (f
     (fun _ _ => trivial) (v₁ := fun _ => 0)
     ⟨Filter.Eventually.of_forall fun _ _ => rfl, trivial⟩
 
-example : ∃ m : Fin 5 → ℝ, (∀ i, 0 < m i) ∧ ∀ x ∈ Icc (2 : ℝ) 3 ×ˢ (univ : Set Unit),
-    x.1 ∈ ChartClass (sphereMarg (1 / 2) 1 4) m :=
-  sphere_uniform_class (by norm_num) (isCompact_Icc.prod isCompact_univ)
+example : (1 / 2 : ℝ) ∈ Ioc 0 1 ∧ ∃ m : Fin 5 → ℝ, (∀ i, 0 < m i) ∧
+    ∀ x ∈ Icc (2 : ℝ) 3 ×ˢ (univ : Set Unit), x.1 ∈ ChartClass (sphereMarg (1 / 2) 1 4) m :=
+  sphere_uniform_class (by norm_num) (by norm_num) (isCompact_Icc.prod isCompact_univ)
     (fun x hx => ⟨by nlinarith [hx.1.1], by linarith [hx.1.1], by linarith [hx.1.2]⟩)
 
 end MathlibExtTest.Analysis.Scattering.TauChartFamily3D

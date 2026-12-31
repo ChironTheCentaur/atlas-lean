@@ -306,14 +306,16 @@ theorem sphereMarg_pos {d r₀ R r : ℝ} (hd : 0 < d) (hr : 1 < (1 + d) * r) (h
 
 /-- **One class for the sphere family.** The chart at `(τ, p)` has radius `r = τ` whatever the base
 point `p` (rotation), so for a compact set `S` of (level, base point) pairs whose levels lie in
-`(max r₀ (1/(1 + d)), R)`, one class with positive margins contains every chart. -/
-theorem sphere_uniform_class {B : Type*} [TopologicalSpace B] {d r₀ R : ℝ} (hd : 0 < d) {S : Set (ℝ × B)} (hS : IsCompact S)
+`(max r₀ (1/(1 + d)), R)`, one class with positive margins contains every chart. The cap parameter
+is `d ∈ (0, 1]`: 5d's class needs `dhi ≤ 1` (REVIEW_1715 L2), and the family has `dlo = dhi = d`. -/
+theorem sphere_uniform_class {B : Type*} [TopologicalSpace B] {d r₀ R : ℝ} (hd : 0 < d)
+    (hd1 : d ≤ 1) {S : Set (ℝ × B)} (hS : IsCompact S)
     (hlev : ∀ x ∈ S, 1 < (1 + d) * x.1 ∧ r₀ < x.1 ∧ x.1 < R) :
-    ∃ m : Fin 5 → ℝ, (∀ i, 0 < m i) ∧
+    d ∈ Ioc 0 1 ∧ ∃ m : Fin 5 → ℝ, (∀ i, 0 < m i) ∧
       ∀ x ∈ S, x.1 ∈ ChartClass (sphereMarg d r₀ R) m :=
-  exists_uniform_class (q := fun x : ℝ × B => x.1) hS
+  ⟨⟨hd, hd1⟩, exists_uniform_class (q := fun x : ℝ × B => x.1) hS
     (fun i => ((continuous_sphereMarg d r₀ R i).comp continuous_fst).continuousOn)
-    (fun x hx i => sphereMarg_pos hd (hlev x hx).1 (hlev x hx).2.1 (hlev x hx).2.2 i)
+    (fun x hx i => sphereMarg_pos hd (hlev x hx).1 (hlev x hx).2.1 (hlev x hx).2.2 i)⟩
 
 /-- The explicit value of the first margin over a level range `[a, b]`: `(1 + d) a − 1`. -/
 theorem sphereMarg_zero_ge {d r₀ R a r : ℝ} (hd : 0 ≤ d) (hr : a ≤ r) :
