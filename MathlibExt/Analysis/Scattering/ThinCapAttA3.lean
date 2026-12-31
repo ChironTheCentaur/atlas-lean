@@ -34,6 +34,7 @@ open MathlibExt.Analysis.Scattering.LensCapCarlemanInjectivity3D
 open MathlibExt.Analysis.Scattering.ThinCapAttDefs3D
 open MathlibExt.Analysis.Scattering.ThinCapDefs3D
 open MathlibExt.Analysis.Scattering.ThinCapAttKernel3D
+open MathlibExt.Analysis.Scattering.ThinCapCurvedKernel3D
 
 local notation "E3" => EuclideanSpace ℝ (Fin 3)
 
@@ -243,5 +244,132 @@ theorem component_eq_sum (hF : IsGeodesicFamily g W C S δ T φ P) {N : ℕ} {Λ
   exact integral_finsetSum _ fun j _ => hint i j
 
 end Chord
+
+section Merge
+
+variable {g : Form3D} {C S : Set (E3 × E3)} {δ T : ℝ}
+  {φ : E3 × E3 → ℝ → E3 × E3} {P : Set (E3 × E3)}
+
+/-- **The two sheets add up to twice the kernel of the mean.** For the ray factor of the two cut
+sheets, the forward and the backward kernel integrals of `f` over `exp_z(B_ρ')` sum to
+`∫ 2 sheetKer(expJac⁻¹ · entry(wRatio)) f`, when `f` lives where the cut is `1`. -/
+theorem kernel_merge (hF : IsGeodesicFamily g univ C S δ T φ P) {c₀ : ℝ} (hc₀ : 0 < c₀)
+    (hlow : ∀ x w, c₀ * ‖w‖ ^ 2 ≤ g x w w) {χ : ℝ → ℝ} (hχ : ∀ l, χ (-l) = χ l)
+    (hχm : Continuous χ) (hχ0 : ∀ l, 0 ≤ χ l) (hχ1 : ∀ l, χ l ≤ 1) {x₁ : E3} {d h : ℝ}
+    {ψ : E3 × E3 → E3} {z : E3} {ρ' ρW : ℝ} (hρ' : 0 < ρ')
+    (hP : ∀ w ∈ ball (0 : E3) ρ', (z, w) ∈ P ∧ 0 < expJac g φ (z, w) ∧
+      ψ (z, expMap g φ (z, w)) = w)
+    {N : ℕ} {Λ : MWeight N} (i j : Fin N) {Gp Gm : Set E3} (hGpo : IsOpen Gp) (hGmo : IsOpen Gm)
+    (hcp : ContinuousOn (fun w => entry (sRatio g φ Λ z 1 w) i j) Gp)
+    (hcm : ContinuousOn (fun w => entry (sRatio g φ Λ z (-1) w) i j) Gm) {BA : ℝ} (hBA : 0 ≤ BA)
+    (hbp : ∀ w ∈ Gp, |entry (sRatio g φ Λ z 1 w) i j| < BA)
+    (hbm : ∀ w ∈ Gm, |entry (sRatio g φ Λ z (-1) w) i j| < BA)
+    (hGp : ∀ w, w ≠ 0 → (z, w) ∈ P → (φ (z, w) 1).1 ∈ closedBall x₁ ρW → w ∈ Gp)
+    (hGm : ∀ w, w ≠ 0 → (z, w) ∈ P → (φ (z, w) 1).1 ∈ closedBall x₁ ρW → w ∈ Gm)
+    {f : E3 → ℝ} (hfm : Measurable f) {m : ℝ} (hfb : ∀ y, |f y| ≤ m)
+    (hfimg : ∀ y, f y ≠ 0 → ψ (z, y) ∈ ball (0 : E3) ρ' ∧ expMap g φ (z, ψ (z, y)) = y ∧
+      y ∈ closedBall x₁ ρW) :
+    (∫ y in (fun w => expMap g φ (z, w)) '' ball (0 : E3) ρ',
+        curvedKernel g φ (launchWeight g (fwdTWeight (metricWeight g χ x₁ d h)
+          (rayFactor (unitLaunch g z) Gp Gm (fun w => entry (sRatio g φ Λ z 1 w) i j)
+            (fun w => entry (sRatio g φ Λ z (-1) w) i j)))) ψ (z, y) * f y) +
+      (∫ y in (fun w => expMap g φ (z, w)) '' ball (0 : E3) ρ',
+        curvedKernel g φ (launchWeight g (bwdTWeight (metricWeight g χ x₁ d h)
+          (rayFactor (unitLaunch g z) Gp Gm (fun w => entry (sRatio g φ Λ z 1 w) i j)
+            (fun w => entry (sRatio g φ Λ z (-1) w) i j)))) ψ (z, y) * f y) =
+      ∫ y, 2 * sheetKer χ x₁ d h z (ψ (z, y))
+        ((expJac g φ (z, ψ (z, y)))⁻¹ * entry (wRatio g φ ψ Λ (z, y)) i j) * f y := by
+  set A := rayFactor (unitLaunch g z) Gp Gm (fun w => entry (sRatio g φ Λ z 1 w) i j)
+    (fun w => entry (sRatio g φ Λ z (-1) w) i j)
+  set Wh := metricWeight g χ x₁ d h
+  have hcz : IsCoercive (g z) := hF.coercive z (mem_univ z)
+  have hd : ∀ w ∈ ball (0 : E3) ρ', DifferentiableAt ℝ (fun w => expMap g φ (z, w)) w :=
+    fun w hw => (hasFDerivAt_expMap_snd hF (p := (z, w)) (hP w hw).1).differentiableAt
+  have hJ := fun w hw => (hP w hw).2.1
+  have hinv := fun w hw => (hP w hw).2.2
+  have hL : Measurable (unitLaunch g z) := by
+    unfold unitLaunch
+    have : Continuous fun u : E3 => g z u u := by fun_prop
+    exact (this.measurable.sqrt.inv).smul measurable_id
+  have hAm : Measurable fun x : E3 × ℝ => A x.1 x.2 :=
+    measurable_rayFactor hL hGpo hGmo hcp hcm
+  have hAb : ∀ u t, |A u t| ≤ BA := abs_rayFactor_le hBA hbp hbm
+  have hWm : Measurable (Wh z) := measurable_metricWeight hχm z
+  have hWb : ∀ z ω, |Wh z ω| ≤ (√c₀)⁻¹ := abs_metricWeight_le hc₀ hlow hχ0 hχ1
+  have hfwm : Measurable fun x : E3 × ℝ => fwdTWeight Wh A (z, x) :=
+    (hWm.comp (measurable_dirOf.comp measurable_fst)).mul hAm
+  have hbwm : Measurable fun x : E3 × ℝ => bwdTWeight Wh A (z, x) :=
+    (hWm.comp (measurable_dirOf.comp measurable_fst.neg)).mul
+      (hAm.comp (measurable_fst.neg.prodMk measurable_snd.neg))
+  have hfwb : ∀ x, |fwdTWeight Wh A x| ≤ (√c₀)⁻¹ * BA := fun x => by
+    rw [fwdTWeight, abs_mul]
+    exact mul_le_mul (hWb _ _) (hAb _ _) (abs_nonneg _) (by positivity)
+  have hbwb : ∀ x, |bwdTWeight Wh A x| ≤ (√c₀)⁻¹ * BA := fun x => by
+    rw [bwdTWeight, abs_mul]
+    exact mul_le_mul (hWb _ _) (hAb _ _) (abs_nonneg _) (by positivity)
+  have hIf : IntegrableOn (fun y => curvedKernel g φ (launchWeight g (fwdTWeight Wh A)) ψ (z, y) *
+      f y) ((fun w => expMap g φ (z, w)) '' ball (0 : E3) ρ') :=
+    integrableOn_curvedKernel (Wk := frozenWeight g (fwdTWeight Wh A) z) hd hJ hinv
+      (measurable_frozenWeight hfwm) (abs_frozenWeight_le hfwb) hfm hfb
+  have hIb : IntegrableOn (fun y => curvedKernel g φ (launchWeight g (bwdTWeight Wh A)) ψ (z, y) *
+      f y) ((fun w => expMap g φ (z, w)) '' ball (0 : E3) ρ') :=
+    integrableOn_curvedKernel (Wk := frozenWeight g (bwdTWeight Wh A) z) hd hJ hinv
+      (measurable_frozenWeight hbwm) (abs_frozenWeight_le hbwb) hfm hfb
+  rw [← integral_add hIf hIb]
+  have hout : ∀ y ∉ (fun w => expMap g φ (z, w)) '' ball (0 : E3) ρ',
+      2 * sheetKer χ x₁ d h z (ψ (z, y))
+        ((expJac g φ (z, ψ (z, y)))⁻¹ * entry (wRatio g φ ψ Λ (z, y)) i j) * f y = 0 := by
+    intro y hy
+    by_cases hfy : f y = 0
+    · simp [hfy]
+    exfalso
+    obtain ⟨h1, h2, -⟩ := hfimg y hfy
+    exact hy ⟨ψ (z, y), h1, h2⟩
+  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hout]
+  refine integral_congr_ae (Eventually.of_forall fun y => ?_)
+  simp only
+  by_cases hfy : f y = 0
+  · simp [hfy]
+  obtain ⟨hψb, hψe, hyc⟩ := hfimg y hfy
+  rw [kernel_fwdT hc₀ hlow φ ψ A z y, kernel_bwdT hc₀ hlow hχ φ ψ A z y]
+  set V := ψ (z, y)
+  by_cases hV : V = 0
+  · simp [hV, sheetKer_zero_left]
+  have hV1 : ‖‖V‖⁻¹ • V‖ = 1 := norm_smul_inv_norm hV
+  have hs : 0 < √(g z (‖V‖⁻¹ • V) (‖V‖⁻¹ • V)) :=
+    sqrt_pos_of_coercive hcz (by rw [← norm_ne_zero_iff, hV1]; exact one_ne_zero)
+  have hPV := (hP V hψb).1
+  have hyV : (φ (z, V) 1).1 = y := by rw [hF.flow_one hPV]; exact hψe
+  have hcb : (φ (z, V) 1).1 ∈ closedBall x₁ ρW := by rw [hyV]; exact hyc
+  have hAf : A (‖V‖⁻¹ • V) (√(g z (‖V‖⁻¹ • V) (‖V‖⁻¹ • V)) * ‖V‖) =
+      entry (sRatio g φ Λ z 1 V) i j := by
+    simp only [A, rayFactor, mul_pos hs (norm_pos_iff.2 hV), ↓reduceIte,
+      launch_time_fwd g z hs hV, indicator_of_mem (hGp V hV hPV hcb)]
+  have hAb' : A (-(‖V‖⁻¹ • V)) (-(√(g z (‖V‖⁻¹ • V) (‖V‖⁻¹ • V)) * ‖V‖)) =
+      entry (sRatio g φ Λ z (-1) V) i j := by
+    have hneg : ¬ (0 < -(√(g z (‖V‖⁻¹ • V) (‖V‖⁻¹ • V)) * ‖V‖)) := by
+      have := mul_pos hs (norm_pos_iff.2 hV); linarith
+    simp only [A, rayFactor, hneg, ↓reduceIte, launch_time_bwd g z hs hV,
+      indicator_of_mem (hGm V hV hPV hcb)]
+  rw [hAf, hAb']
+  have hzy : z ≠ y := by
+    rintro rfl
+    apply hV
+    have h0 := (hP 0 (mem_ball_self hρ')).2.2
+    have hz0 : (z, (0 : E3)) ∈ P := (hP 0 (mem_ball_self hρ')).1
+    have he : expMap g φ (z, 0) = z := by
+      rw [← hF.flow_one hz0, hF.flow_zero hz0 ⟨by linarith [hF.one_lt], hF.one_lt⟩]
+    rw [he] at h0
+    exact h0
+  have hwr : entry (wRatio g φ ψ Λ (z, y)) i j =
+      (1 / 2) * (entry (sRatio g φ Λ z 1 V) i j + entry (sRatio g φ Λ z (-1) V) i j) := by
+    simp only [wRatio, hzy, ↓reduceIte]
+    rw [entry_half_add]
+    simp only [sRatio, one_mul, neg_one_mul, neg_smul, hyV, V]
+  rw [hwr]
+  simp only [sheetKer]
+  ring
+
+end Merge
 
 end MathlibExt.Analysis.Scattering.ThinCapAttA3
