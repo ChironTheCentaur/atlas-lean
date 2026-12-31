@@ -10,7 +10,8 @@ import MathlibExt.Analysis.Scattering.TensorChartClass3D
 /-!
 # Tests for `MathlibExt.Analysis.Scattering.TensorChartClass3D`
 
-* A class exists: `r ∈ [1, 2]`, `d ∈ [1/2, 1]`, `l₂ = 3 > 1/10 + 1/2 + 2` (the plan owner's witness), every constant positive.
+* A class exists: `r ∈ [1, 2]`, `d ∈ [1/2, 1]`, `l₂ = 3 > 1/10 + 1/2 + 2` (the plan owner's
+  witness), every constant positive.
 * The empty collar is never admitted (K4). Membership of a real cap with a curved collar is
   NOT checked here; the ClassBridge for the shell family will supply it.
 * `d ≤ 1` follows from membership.

@@ -24,8 +24,9 @@ field goes through the plan owner. Every field is independent of the height `η`
   collar, in unit-normal form: `Hess_G x̃ (u, u) ≥ κ_min · |dx̃| · G(u, u)` for `u` tangent to the
   level set (`dx̃ u = 0`), `κ_min > 0`. So that rescaling `x̃` cannot meet it for free
   (REVIEW_CHART_CLASS K2), `x̃` is normalized: `‖x̃‖_{C²} ≤ B_x` and `|dx̃| ≥ c_x > 0` on the collar
-  (Euclidean norms; comparable to the `G`-norms by fields 3). `Hess_G f (u, v) = D²f(u, v) − df(Γ_G(u, v))` with the coordinate Christoffel
-  symbols `chr` of `PolarCapScatChart3D`.
+  (Euclidean norms; comparable to the `G`-norms by fields 3).
+  `Hess_G f (u, v) = D²f(u, v) − df(Γ_G(u, v))` with the coordinate Christoffel symbols `chr` of
+  `PolarCapScatChart3D`.
 * **5. Chart margins, `η → 0` limits:** `m₁ ≤ s₀Lim = (1 + d) r − 1`, `m₄ ≤ hcLim =
   ((1 + d) r)² + d² r² − r²`. The RELATIVE `H_az` margin (`≥ 1 + m₂`, F8) and the angular margin
   (`≥ m₃`) are carried, with these constants, by 5d's `ChartClassBounds`, as in #1716.
@@ -34,8 +35,8 @@ field goes through the plan owner. Every field is independent of the height `η`
 and foliation `x̃` supplied by the chart family. The collar is tied to the cap (REVIEW_CHART_CLASS
 K4): it contains the ball of radius `x_ext` about the cap's boundary point `x₀ = rr · O e₀`, so it
 is never empty and `x_ext` is used (`not_mem_empty_collar`). The chart family keeps its collar
-where `x̃` is smooth (K5: for `shellXt R`, strictly inside `‖z‖ < R`). Outputs such as `η₀(K)` are functions of `K`,
-never fields.
+where `x̃` is smooth (K5: for `shellXt R`, strictly inside `‖z‖ < R`). Outputs such as `η₀(K)`
+are functions of `K`, never fields.
 
 No mathematical novelty is claimed. The method follows P. Stefanov, G. Uhlmann, A. Vasy (J. Anal.
 Math. 136 (2018), arXiv:1410.5145).
@@ -122,6 +123,9 @@ structure Mem (O : E3 ≃ₗᵢ[ℝ] E3) (rr d : ℝ) (G : Form3D) (Ucol : Set E
   collar_ball : Metric.ball (x₀ O rr) K.xext ⊆ Ucol
   d_mem : d ∈ Icc K.dlo K.dhi
   smooth : ContDiff ℝ 4 G
+  /-- `G` is a metric everywhere (`C³`, symmetric, coercive at each point), as `polarCapChart`
+  needs; the uniform constants are those on the collar. -/
+  metric : MathlibExt.Analysis.Scattering.ThinCapDefs3D.SmoothMetric G
   symm : ∀ z u w, G z u w = G z w u
   c4 : ∀ z ∈ Ucol, ∀ m ≤ 4, ‖iteratedFDeriv ℝ m G z‖ ≤ K.B
   coercive : ∀ z ∈ Ucol, ∀ u, K.cG * ‖u‖ ^ 2 ≤ G z u u
@@ -160,6 +164,7 @@ theorem Mem.of_le {K' : ChartClass} {O : E3 ≃ₗᵢ[ℝ] E3} {rr d : ℝ} {G :
   collar_ball := (Metric.ball_subset_ball hx).trans h.collar_ball
   d_mem := hd h.d_mem
   smooth := h.smooth
+  metric := h.metric
   symm := h.symm
   c4 z hz m hm := (h.c4 z hz m hm).trans hB
   coercive z hz u := le_trans (mul_le_mul_of_nonneg_right hc (by positivity)) (h.coercive z hz u)
