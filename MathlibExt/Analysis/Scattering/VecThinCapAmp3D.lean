@@ -8,6 +8,7 @@ module
 public import MathlibExt.Analysis.Scattering.VecThinCapDefs3D
 public import MathlibExt.Analysis.Scattering.ConformalNormalizedWeightAmp3D
 public import MathlibExt.Analysis.Scattering.VecThinCapHybrid3D
+public import MathlibExt.Analysis.Scattering.ChordLaunchExitTime3D
 
 /-!
 # Amplitude bounds for the curved vector thin-cap line from blown-up chord maps (`V1-iii`)
@@ -934,5 +935,61 @@ theorem exists_ampBounds_chartAmp {G g : Form3D} {DΦ₂ : Weight} {exitT : E3 �
     (Finset.mem_univ (b, i, j)))
 
 end ChartAmpSmooth
+
+/-! ## `V1c` -/
+
+section V1c
+
+open scoped ContDiff
+open MathlibExt.Analysis.Scattering.ConformalChordFlowOfMetric3D
+open MathlibExt.Analysis.Scattering.ChordLaunchExitTime3D
+
+/-- `AmpBounds` on a smaller ball. -/
+theorem AmpBounds.anti_ball {x₁ : E3} {ρ ρ' C a : ℝ} {J : E3 × E3 → ℝ} (hJ : AmpBounds x₁ ρ C a J)
+    (hρ : ρ' ≤ ρ) : AmpBounds x₁ ρ' C a J :=
+  ⟨fun p h1 h2 h3 => hJ.smooth p (ball_subset_ball hρ h1) (ball_subset_ball hρ h2) h3,
+    fun p h1 h2 => hJ.sub_le p (ball_subset_ball hρ h1) (ball_subset_ball hρ h2),
+    fun p h1 h2 h3 => hJ.deriv_le p (ball_subset_ball hρ h1) (ball_subset_ball hρ h2) h3⟩
+
+/-- A metric coercive at every point is `PointwiseCoercive`. -/
+theorem pointwiseCoercive_of_isCoercive {G : Form3D} (h : ∀ x, IsCoercive (G x)) :
+    PointwiseCoercive G := fun x => by
+  obtain ⟨c, hc, hcu⟩ := h x
+  exact ⟨c, hc, fun w => by rw [sq, ← mul_assoc]; exact hcu w⟩
+
+/-- **`V1c`.** The exit times are #1642's `exists_smooth_launchChords` at the inner radius
+`r_c - δ`; the amplitude bounds are `exists_ampBounds_chartAmp` for `A2`'s family, on a ball small
+enough that its preimage lies in the ball where those exit times are exit times.
+
+On steep pairs the amplitude reads the extended exit time of #1642 (the cut-off blend), not an
+exit time: harmless, since `V2`'s kernel gives those pairs no weight, and the diagonal value and the
+bounds hold for any `C²` positive exit time. -/
+theorem v1c : V1cStatement := by
+  intro f G g₂ Dg₂ r₀ R' c₀ C M r_c ρ cg Cg Mg Kg p e g hS hg₂ hf hf0 Fl hD hU φ ψ ρ₂ CJ₂
+    hA2 δ hδ hδr
+  obtain ⟨exitT, σ, r, τmin, hσ, hr, hτ, hchords, hexit, hfloor⟩ :=
+    exists_smooth_launchChords hS.c₀_pos hS.C_pos hS.M_nonneg hS.convex hS.bounds
+      hS.smooth.smooth (pointwiseCoercive_of_isCoercive hS.smooth.coercive) hS.r₀_pos.le
+      hS.norm_p hS.lt_R' hδ hδr
+  obtain ⟨Cs, Ss, P, δF, T, hF, hρ₂, -, hψ, -, hball, hexp⟩ := hA2
+  have hx₁ : e p ∈ e.target := e.map_source hS.chart.mem
+  have hcont : ContinuousAt e.symm (e p) :=
+    hS.chart.smooth_symm.continuousOn.continuousAt (e.open_target.mem_nhds hx₁)
+  obtain ⟨ε, hε, hεs⟩ := Metric.continuousAt_iff.1 hcont r hr
+  rw [e.left_inv hS.chart.mem] at hεs
+  obtain ⟨ρJ, CJ, hρJ, hρJ2, hCJ, hsub, hAB⟩ := exists_ampBounds_chartAmp (exitT := exitT)
+    (hS.smooth4.of_le (by norm_num)) hD hU (hS.good.smooth.of_le (by norm_num)) hS.good.c₀_pos
+    hS.good.lower hS.chart.smooth_symm hS.chart.isometry hexit
+    (fun z v => hτ.trans_le (hfloor z v)) hF hρ₂ hx₁ hψ (fun z hz w hw => (hball z hz w hw).1)
+    hexp
+  refine ⟨σ, min ρJ ε, CJ, exitT, hσ, lt_min hρJ hε, (min_le_left _ _).trans hρJ2, hCJ,
+    (ball_subset_ball (min_le_left _ _)).trans hsub, ?_,
+    fun b i j => AmpBounds.anti_ball (hAB b i j) (min_le_left _ _)⟩
+  unfold LaunchChordsOn
+  refine hchords _ ?_
+  rintro _ ⟨x, hx, rfl⟩
+  exact mem_ball.2 (hεs (mem_ball.1 (ball_subset_ball (min_le_right _ _) hx)))
+
+end V1c
 
 end MathlibExt.Analysis.Scattering.VecThinCapAmp3D
