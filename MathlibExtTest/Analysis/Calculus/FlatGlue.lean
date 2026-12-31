@@ -10,6 +10,7 @@ module
 
 import MathlibExt.Analysis.Calculus.FlatGlue
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import Mathlib.Analysis.InnerProductSpace.PiL2
 
 open Set MathlibExt.Analysis.Calculus.FlatGlue
 open scoped ContDiff
@@ -29,3 +30,12 @@ example : ContDiff ℝ ∞ ((Iic (0 : ℝ)).piecewise (fun _ => (0 : ℝ)) (fun 
     contDiffOn_const contDiffOn_const fun _ _ _ => rfl
   rw [closure_compl, interior_Iic, compl_Iio]
   exact fun x hx => lt_of_lt_of_le (by norm_num) (mem_Ici.1 hx)
+
+-- The consumer shape of boundary determination (`JetGlueStatement`, centre `0`, `V = univ`),
+-- with the codomain in an arbitrary universe and no sign condition on `R`.
+example (F : Type*) [NormedAddCommGroup F] [NormedSpace ℝ F] (R : ℝ) :
+    ∀ (f h : EuclideanSpace ℝ (Fin 3) → F) (U : Set (EuclideanSpace ℝ (Fin 3))), IsOpen U →
+      Metric.closedBall 0 R ⊆ U → ContDiffOn ℝ ∞ f U → ContDiff ℝ ∞ h →
+      (∀ k : ℕ, ∀ z, ‖z‖ = R → iteratedFDeriv ℝ k f z = iteratedFDeriv ℝ k h z) →
+      ContDiff ℝ ∞ (fun z => if ‖z‖ ≤ R then f z else h z) :=
+  fun _ _ _ hU hBU hf hh hjet => contDiff_glue_norm_le hU hBU hf hh hjet

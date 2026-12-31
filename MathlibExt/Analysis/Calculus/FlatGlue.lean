@@ -40,12 +40,12 @@ open scoped Topology ContDiff
 
 namespace MathlibExt.Analysis.Calculus.FlatGlue
 
-universe u
+universe u v
 
-variable {E G : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {E : Type u} {G : Type v} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup G] [NormedSpace ℝ G]
 
-private theorem eq_zero_of_iteratedFDeriv_zero {G' : Type u} [NormedAddCommGroup G']
+private theorem eq_zero_of_iteratedFDeriv_zero {G' : Type*} [NormedAddCommGroup G']
     [NormedSpace ℝ G'] {φ : E → G'} {x : E} (h : iteratedFDeriv ℝ 0 φ x = 0) : φ x = 0 := by
   rw [← norm_eq_zero, ← norm_iteratedFDeriv_zero (𝕜 := ℝ), h, norm_zero]
 
@@ -93,9 +93,12 @@ theorem hasFDerivAt_indicator {s W : Set E} {φ : E → G} (hW : IsOpen W)
     exact indicator_of_notMem (fun h => hy (subset_closure h)) φ
 
 /-- A map that is `C^∞` on an open set `W` and flat (all iterated derivatives vanish) on
-`frontier s ∩ W` has a `C^n` indicator on `W`, for every finite `n`. -/
+`frontier s ∩ W` has a `C^n` indicator on `W`, for every finite `n`. The codomain lives in
+`Type (max u v)` so that the induction can pass to `fderiv`; see `contDiffOn_indicator_of_flat`
+for any universe. -/
 theorem contDiffOn_indicator_nat {s W : Set E} (hW : IsOpen W) (n : ℕ) :
-    ∀ {G' : Type u} [NormedAddCommGroup G'] [NormedSpace ℝ G'] (φ : E → G'), ContDiffOn ℝ ∞ φ W →
+    ∀ {G' : Type (max u v)} [NormedAddCommGroup G'] [NormedSpace ℝ G'] (φ : E → G'),
+      ContDiffOn ℝ ∞ φ W →
       (∀ m : ℕ, ∀ x ∈ frontier s ∩ W, iteratedFDeriv ℝ m φ x = 0) →
       ContDiffOn ℝ n (s.indicator φ) W := by
   induction n with
@@ -131,8 +134,23 @@ theorem contDiffOn_indicator_nat {s W : Set E} (hW : IsOpen W) (n : ℕ) :
 theorem contDiffOn_indicator_of_flat {s W : Set E} {φ : E → G} (hW : IsOpen W)
     (hφ : ContDiffOn ℝ ∞ φ W)
     (hflat : ∀ m : ℕ, ∀ x ∈ frontier s ∩ W, iteratedFDeriv ℝ m φ x = 0) :
-    ContDiffOn ℝ ∞ (s.indicator φ) W :=
-  contDiffOn_infty.2 fun n => contDiffOn_indicator_nat hW n φ hφ hflat
+    ContDiffOn ℝ ∞ (s.indicator φ) W := by
+  -- Lift the codomain to `Type (max u v)`, where the induction runs.
+  let e : ULift.{u} G ≃ₗᵢ[ℝ] G := LinearIsometryEquiv.ulift ℝ G
+  have hψ : ContDiffOn ℝ ∞ (e.symm ∘ φ) W :=
+    e.symm.toContinuousLinearEquiv.toContinuousLinearMap.contDiff.comp_contDiffOn hφ
+  have hflatψ : ∀ m : ℕ, ∀ x ∈ frontier s ∩ W, iteratedFDeriv ℝ m (e.symm ∘ φ) x = 0 := by
+    intro m x hx
+    rw [← norm_eq_zero, e.symm.norm_iteratedFDeriv_comp_left, hflat m x hx, norm_zero]
+  have hind : ContDiffOn ℝ ∞ (s.indicator (e.symm ∘ φ)) W :=
+    contDiffOn_infty.2 fun n => contDiffOn_indicator_nat hW n _ hψ hflatψ
+  have heq : s.indicator φ = e ∘ s.indicator (e.symm ∘ φ) := by
+    funext x
+    by_cases hx : x ∈ s
+    · simp [indicator_of_mem hx]
+    · simp [indicator_of_notMem hx]
+  rw [heq]
+  exact e.toContinuousLinearEquiv.toContinuousLinearMap.contDiff.comp_contDiffOn hind
 
 /-- **Gluing across a frontier.** If `F` is `C^∞` on an open `U ⊇ closure s`, `H` is `C^∞` on an
 open `V ⊇ closure sᶜ`, and all iterated derivatives of `F` and `H` agree at every point of
@@ -198,5 +216,26 @@ theorem contDiff_glue_closedBall {c : E} {R : ℝ} (hR : R ≠ 0) {U V : Set E} 
   · rw [Metric.closure_closedBall]; exact hBU
   · rw [closure_compl, interior_closedBall c hR]; exact hBV
   · rw [frontier_closedBall c hR]; exact hjet
+
+/-- **Gluing across the sphere `‖z‖ = R`**, in the shape used by boundary determination:
+`f` smooth on an open set containing `closedBall 0 R`, `h` smooth everywhere, equal jets on
+`‖z‖ = R`. No sign condition on `R` is needed. -/
+theorem contDiff_glue_norm_le {R : ℝ} {U : Set E} {f h : E → G} (hU : IsOpen U)
+    (hBU : Metric.closedBall (0 : E) R ⊆ U) (hf : ContDiffOn ℝ ∞ f U) (hh : ContDiff ℝ ∞ h)
+    (hjet : ∀ k : ℕ, ∀ z : E, ‖z‖ = R → iteratedFDeriv ℝ k f z = iteratedFDeriv ℝ k h z) :
+    ContDiff ℝ ∞ (fun z => if ‖z‖ ≤ R then f z else h z) := by
+  classical
+  have hpw : (fun z => if ‖z‖ ≤ R then f z else h z) =
+      (Metric.closedBall (0 : E) R).piecewise f h := by
+    funext z; simp [Set.piecewise, Metric.mem_closedBall]
+  rw [hpw]
+  refine contDiff_piecewise_of_jets_eq_on_frontier hU isOpen_univ ?_ (subset_univ _) hf
+    hh.contDiffOn fun k z hz => hjet k z ?_
+  · rw [Metric.isClosed_closedBall.closure_eq]; exact hBU
+  · obtain ⟨hcl, hint⟩ := hz
+    rw [Metric.isClosed_closedBall.closure_eq, Metric.mem_closedBall, dist_zero_right] at hcl
+    have hnb : ¬ ‖z‖ < R := fun hlt => hint <|
+      Metric.isOpen_ball.subset_interior_iff.2 Metric.ball_subset_closedBall (by simpa using hlt)
+    exact le_antisymm hcl (not_lt.1 hnb)
 
 end MathlibExt.Analysis.Calculus.FlatGlue
