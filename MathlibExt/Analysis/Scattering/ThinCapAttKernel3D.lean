@@ -529,14 +529,14 @@ section WeightBound
 
 open MathlibExt.Analysis.Scattering.ThinCapAttDefs3D
 
-set_option synthInstance.maxHeartbeats 400000 in
--- `HasSummableGeomSeries` for `Vec N →L[ℝ] Vec N` (inverse continuous at units) is slow to find
 /-- **A ball weight and its inverse are bounded** on `B̄(x₁, ρ) × {κ₁ ≤ |v| ≤ κ₂}`, `κ₁ > 0`: a
 compact set inside the open set where the weight is continuous and invertible. -/
 lemma IsBallWeight.bounded {N : ℕ} {Λ : MWeight N} {x₁ : E3} {ρ : ℝ} (hΛ : IsBallWeight Λ x₁ ρ)
     {κ₁ κ₂ : ℝ} (hκ : 0 < κ₁) :
     ∃ B, 0 ≤ B ∧ ∀ y ∈ closedBall x₁ ρ, ∀ v : E3, κ₁ ≤ ‖v‖ → ‖v‖ ≤ κ₂ →
       ‖Λ y v‖ ≤ B ∧ ‖(Λ y v).inverse‖ ≤ B := by
+  -- given by hand: instance search for it is slow
+  have : CompleteSpace (Vec N →L[ℝ] Vec N) := ContinuousLinearMap.instCompleteSpace
   obtain ⟨U, -, hUm, hcd, hunit⟩ := hΛ.exists_open
   set K : Set (E3 × E3) := closedBall x₁ ρ ×ˢ {v | κ₁ ≤ ‖v‖ ∧ ‖v‖ ≤ κ₂}
   have hKc : IsCompact K := by
@@ -579,8 +579,6 @@ noncomputable def sRatio {N : ℕ} (g : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ) (�
 variable {g : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ} {W : Set E3} {C S : Set (E3 × E3)} {δ T : ℝ}
   {φ : E3 × E3 → ℝ → E3 × E3} {P : Set (E3 × E3)}
 
-set_option synthInstance.maxHeartbeats 400000 in
--- `HasSummableGeomSeries` for `Vec N →L[ℝ] Vec N` (inverse continuous at units) is slow to find
 /-- **The signed ratio is continuous where it is defined**, and so is cut off measurably: there is
 an open set `G` of launch vectors, containing every nonzero `(z, w) ∈ P` whose two weight arguments
 lie over `B̄(x₁, ρ)` with nonzero velocities and whose entry is below `B`, on which the entry is
@@ -592,6 +590,8 @@ lemma exists_open_sRatio (hF : IsGeodesicFamily g W C S δ T φ P) {N : ℕ} {Λ
       (∀ w ∈ G, |entry (sRatio g φ Λ z σ w) i j| < B) ∧
       ∀ w, w ≠ 0 → (z, w) ∈ P → (φ (z, w) 1).1 ∈ closedBall x₁ ρ → (φ (z, w) 1).2 ≠ 0 →
         |entry (sRatio g φ Λ z σ w) i j| < B → w ∈ G := by
+  -- given by hand: instance search for it is slow
+  have : CompleteSpace (Vec N →L[ℝ] Vec N) := ContinuousLinearMap.instCompleteSpace
   obtain ⟨U, hUo, hUm, hcd, hunit⟩ := hΛ.exists_open
   have hcz : IsCoercive (g z) := hF.coercive z hzW
   set O : Set E3 := {w | w ≠ 0} ∩ (fun w => (z, w)) ⁻¹' P
