@@ -113,4 +113,28 @@ info: 'MathlibExt.Analysis.Scattering.BoxDataTransport3D.BoxFamily.toBoxData_div
 #guard_msgs (whitespace := lax) in
 #print axioms BoxFamily.toBoxData_div
 
+/--
+info: 'MathlibExt.Analysis.Scattering.BoxDataTransport3D.errAdj_alpha' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms errAdj_alpha
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BoxDataTransport3D.chain_of_alpha' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms chain_of_alpha
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BoxDataTransport3D.cFr_eq_model' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms cFr_eq_model
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BoxDataTransport3D.dFr_eq_model' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms dFr_eq_model
+
 end MathlibExtTest.Analysis.Scattering.BoxDataTransport3D
