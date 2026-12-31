@@ -153,7 +153,7 @@ theorem hess_compare (G : Form3D) (p : E3) (s : ℝ) {z v : E3} (hz : z ≠ 0) (
     have hzn : inner ℝ z nN = A := by
       rw [inner_smul_right, real_inner_self_eq_norm_sq]; field_simp; rfl
     have hαz : α = A⁻¹ * inner ℝ z v := by
-      simp only [α, nN, inner_smul_left]; simp [real_inner_comm]
+      simp only [α, nN, inner_smul_left]; simp
     rw [inner_sub_right, inner_smul_right, hzn, hαz]
     field_simp
     ring
@@ -378,7 +378,7 @@ theorem bend_ge (hs : 0 < s₀ r d η) (hG : MathlibExt.Analysis.Scattering.Thin
 
 /-- One coordinate of `DΨ`: for `i = 1, 2`, `ρ u_i = S (a_i − w_i a₀)` with `a = O⁻¹ DΨ u`,
 `S = √(1 + w₁² + w₂²)` (differentiate `q_i(Ψ w) = w_i q₀(Ψ w)`, `q = O⁻¹(· + d x₀)`). -/
-lemma fderiv_Ψ_coord (hs : 0 < s₀ r d η) (w u : E3) {i : Fin 3} (hi : i ≠ 0) :
+lemma fderiv_Ψ_coord (w u : E3) {i : Fin 3} (hi : i ≠ 0) :
     u i * ρc r d η w = √(1 + w 1 ^ 2 + w 2 ^ 2) *
       ((O.symm (fderiv ℝ (Ψ O r d η) w u)) i -
         w i * (O.symm (fderiv ℝ (Ψ O r d η) w u)) 0) := by
@@ -413,8 +413,8 @@ lemma fderiv_Ψ_coord (hs : 0 < s₀ r d η) (w u : E3) {i : Fin 3} (hi : i ≠ 
     rw [hid]; exact hR
   have hu := (hFk i).unique hR'
   have hval := congrArg (fun L : E3 →L[ℝ] ℝ => L u) hu
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.add_apply,
-    ContinuousLinearMap.smul_apply, smul_eq_mul, Lq,
+  simp only [ContinuousLinearMap.comp_apply, add_apply,
+    smul_apply, smul_eq_mul, Lq,
     ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv] at hval
   have hF0 : F w 0 = ρc r d η w * S⁻¹ := by
     rw [hF]; simp [MathlibExt.Analysis.Scattering.PolarCapScatChart3D.uhat_apply, S]
@@ -428,14 +428,14 @@ lemma fderiv_Ψ_coord (hs : 0 < s₀ r d η) (w u : E3) {i : Fin 3} (hi : i ≠ 
 
 /-- **`DΨ` on tangential vectors**: `ρ² |u|² ≤ (1 + |y|²)² ‖DΨ_w u‖²` for `u = u₁ e₁ + u₂ e₂`. At
 `y = 0` this is `‖DΨ u‖ ≥ ρ |u|`; on the cap `|y|² = O(η)` (REVIEW_POSITIVITY addition). -/
-theorem norm_fderiv_Ψ_tan_ge (hs : 0 < s₀ r d η) (w u : E3) :
+theorem norm_fderiv_Ψ_tan_ge (w u : E3) :
     ρc r d η w ^ 2 * (u 1 ^ 2 + u 2 ^ 2) ≤
       (1 + w 1 ^ 2 + w 2 ^ 2) ^ 2 * ‖fderiv ℝ (Ψ O r d η) w u‖ ^ 2 := by
   set S := √(1 + w 1 ^ 2 + w 2 ^ 2)
   set a := O.symm (fderiv ℝ (Ψ O r d η) w u)
   have hS2 : S ^ 2 = 1 + w 1 ^ 2 + w 2 ^ 2 := Real.sq_sqrt (by positivity)
-  have h1 := fderiv_Ψ_coord (O := O) hs w u (i := 1) (by decide)
-  have h2 := fderiv_Ψ_coord (O := O) hs w u (i := 2) (by decide)
+  have h1 := fderiv_Ψ_coord (O := O) (r := r) (d := d) (η := η) w u (i := 1) (by decide)
+  have h2 := fderiv_Ψ_coord (O := O) (r := r) (d := d) (η := η) w u (i := 2) (by decide)
   have ha : ‖fderiv ℝ (Ψ O r d η) w u‖ ^ 2 = a 0 ^ 2 + a 1 ^ 2 + a 2 ^ 2 := by
     rw [← O.symm.norm_map, EuclideanSpace.norm_sq_eq, Fin.sum_univ_three]
     simp [a]
@@ -451,6 +451,118 @@ theorem norm_fderiv_Ψ_tan_ge (hs : 0 < s₀ r d η) (w u : E3) :
   rw [this, hS2]
   have hY : 0 ≤ 1 + w 1 ^ 2 + w 2 ^ 2 := by positivity
   nlinarith [mul_le_mul_of_nonneg_left hCS hY]
+
+/-- The box-uniform value of the lower bend bound: `ρ(c)² / (1 + |y_c|²)² · margin / 2`. At
+`y_c = 0`, `η → 0` and under the d-ceiling `d/((1 + d) r) ≤ κ/2` it tends to `≥ ρ² κ / 4`. -/
+def kappaBend (κ CΓ r d η η₂ : ℝ) (c : E3) : ℝ :=
+  ρc r d η c ^ 2 / (1 + c 1 ^ 2 + c 2 ^ 2) ^ 2 * margin κ CΓ r d η η₂ / 2
+
+/-- **The lower bend bound on the unit circle** (the positivity lemma, pointwise at `c`). -/
+theorem bend_lower (hs : 0 < s₀ r d η)
+    (hG : MathlibExt.Analysis.Scattering.ThinCapDefs3D.SmoothMetric G)
+    {c : E3} (hc : c ∈ region O r d η η₂) (hd : 0 < d) (hηr : η < r) (hη : 0 ≤ η) (hη₂ : 0 ≤ η₂)
+    {κ CΓ : ℝ} (hκ : 0 ≤ κ) (hC : 0 ≤ CΓ)
+    (hconv : ∀ u, inner ℝ (Ψ O r d η c) u = 0 →
+      κ * ‖u‖ ^ 2 ≤ hessG G (fun x : E3 => ‖x‖) (Ψ O r d η c) u u)
+    (hΓ : ∀ a b, ‖gammaV G (Ψ O r d η c) a b‖ ≤ CΓ * ‖a‖ * ‖b‖)
+    (hM : 0 ≤ margin κ CΓ r d η η₂) (θ : ℝ) :
+    kappaBend κ CΓ r d η η₂ c ≤
+      bendForm (a1C r d η (pullMetric O r d η G) c) (a2C r d η (pullMetric O r d η G) c)
+        (bC r d η (pullMetric O r d η G) c) (Real.cos θ) (Real.sin θ) := by
+  refine le_trans ?_ (bend_ge hs hG hc hd hηr hη hη₂ hκ hC hconv hΓ _ _)
+  have hD := norm_fderiv_Ψ_tan_ge (O := O) (r := r) (d := d) (η := η) c (tanVec (Real.cos θ)
+    (Real.sin θ))
+  simp only [tanVec_apply] at hD
+  norm_num at hD
+  have hS : 0 < (1 + c 1 ^ 2 + c 2 ^ 2) ^ 2 := by positivity
+  have hq : ρc r d η c ^ 2 / (1 + c 1 ^ 2 + c 2 ^ 2) ^ 2 ≤
+      ‖fderiv ℝ (Ψ O r d η) c (tanVec (Real.cos θ) (Real.sin θ))‖ ^ 2 := by
+    rw [div_le_iff₀ hS]; linarith
+  have := mul_le_mul_of_nonneg_right hq hM
+  simp only [kappaBend]
+  linarith
+
+/-- **Field 4 at a cap point, for the shell foliation `x̃ = ‖·‖`**: the level sets of `‖·‖` are
+`κ_min c_G`-convex in the Euclidean form `hess_compare` takes. -/
+theorem hconv_of_mem {K : MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass}
+    {Ucol : Set E3} (hm : K.Mem O r d G Ucol (fun z : E3 => ‖z‖)) {z : E3} (hz : z ∈ Ucol)
+    (hz0 : z ≠ 0) (u : E3) (hu : inner ℝ z u = 0) :
+    K.κmin * K.cG * ‖u‖ ^ 2 ≤ hessG G (fun x : E3 => ‖x‖) z u u := by
+  have hfd := (hasFDerivAt_norm' hz0).fderiv
+  have h0 : fderiv ℝ (fun x : E3 => ‖x‖) z u = 0 := by
+    rw [hfd]; simp [innerSL_apply_apply, hu]
+  have h1 : ‖fderiv ℝ (fun x : E3 => ‖x‖) z‖ = 1 := by
+    rw [hfd, norm_smul, innerSL_apply_norm, norm_inv, norm_norm,
+      inv_mul_cancel₀ (norm_ne_zero_iff.2 hz0)]
+  have hc := hm.convex z hz u h0
+  rw [h1, mul_one] at hc
+  have hcoer := hm.coercive z hz u
+  have := mul_le_mul_of_nonneg_left hcoer K.κmin_pos.le
+  linarith
+
+open MeasureTheory in
+open MathlibExt.Analysis.Scattering.PolarBoxDeviation3D hiding E3 in
+open MathlibExt.Analysis.Scattering.GaugeCoeffToBox3D (dsCoef betaOf) in
+open MathlibExt.Analysis.Scattering.GaugeOpTrue3D (dFr locErr) in
+open MathlibExt.Analysis.Scattering.ScatCommutatorBound3D (h1Const) in
+open MathlibExt.Analysis.Scattering.GaugeOpLocal3D (gaugeA) in
+open MathlibExt.Analysis.Scattering.HalfSobolevDomainWiring3D (wSq WInt halfWeight) in
+/-- **Step 3: `h1LocErr_of_lower` discharged by the positivity lemma**, with
+`κ_min := kappaBend (κ_min c_G) C_Γ r d η η₂ c` (`= ρ(c)²/(1+|y_c|²)² · margin/2`, the `ρ²` value),
+for a box of a cap in the class with the shell foliation, at an admitted height. Only the pointwise
+Christoffel bound `C_Γ` at `Ψ c` and the margin sign are hypotheses. -/
+theorem PolarBoxData.h1LocErr_of_class {η₂ : ℝ} {hs : 0 < s₀ r d η}
+    {hG : MathlibExt.Analysis.Scattering.ThinCapDefs3D.SmoothMetric G}
+    {c : E3} {L q σ X0 X1 Gφ Gψ : ℝ} {s φ ψ : E3 → ℝ}
+    (D : PolarBoxData O r d η G c L q σ X0 X1 Gφ Gψ s φ ψ)
+    {K : MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass} {Ucol : Set E3}
+    (hm : K.Mem O r d G Ucol (fun z : E3 => ‖z‖)) (hη : η ∈ Set.Ioc 0 K.ηbar)
+    (hc : c ∈ region O r d η (K.l₂ * η)) (hηr : η < r) {CΓ : ℝ} (hC : 0 ≤ CΓ)
+    (hΓ : ∀ a b, ‖gammaV G (Ψ O r d η c) a b‖ ≤ CΓ * ‖a‖ * ‖b‖)
+    (hM : 0 < margin (K.κmin * K.cG) CΓ r d η (K.l₂ * η)) (F : ℝ) (hF : 1 ≤ F)
+    (u : Fin 6 → Lp (α := E3) ℂ 2 (volume : Measure E3)) :
+    let g := pullMetric O r d η G
+    let a₁ := a1C r d η g c
+    let a₂ := a2C r d η g c
+    let b := bC r d η g c
+    let dE := cutE r d η O η₂ G hs hG ψ c
+    let dc := cutC r d η O η₂ G hs hG F s ψ c
+    let dΓ := cutΓ r d η O η₂ G hs hG ψ c
+    let t := xc r d η c
+    let eδ := 10 * t * L
+    let cδ := 3 / 2 * |q| * t
+    let γδ := gammaδ (ρc r d η c) t L X0 X1
+    let δ := √2 * (eδ + cδ + γδ)
+    let K₁ := √2 * ((6 * t + Gφ * eδ) + (3 / 2 * |q| * t ^ 2 + Gφ * cδ) +
+        (gamma1 (ρc r d η c) t X0 X1 + Gφ * γδ))
+    let κ_max := ρc r d η c * X0
+    (∀ i, WInt (halfWeight 1) (Lp.fourierTransformₗᵢ E3 ℂ
+      (locErr (one_pos.trans_le hF) a₁ a₂ b D.cutOff (dsCoef dE dc dΓ) (betaOf (dsCoef dE dc dΓ))
+        u i))) ∧
+    ∑ i, wSq (halfWeight 1) (Lp.fourierTransformₗᵢ E3 ℂ
+      (locErr (one_pos.trans_le hF) a₁ a₂ b D.cutOff (dsCoef dE dc dΓ) (betaOf (dsCoef dE dc dΓ))
+        u i)) ≤
+      3 * (36 * h1Const (F / 4) (2 * Gφ * gaugeA F κ_max) * ∑ j, ‖u j‖ ^ 2 +
+        6 * ((48 * (dFr F κ_max + δ) * ∑ j, ‖u j‖) ^ 2 *
+          (δ ^ 2 + 3 * (δ + K₁ * (1 / F)) ^ 2 / 4)) +
+        6 * ((48 * δ * ∑ j, ‖u j‖) ^ 2 * ((1 * dFr F κ_max) ^ 2 +
+          3 * (1 * dFr F κ_max + Gφ * dFr F κ_max * (1 / F)) ^ 2 / 4))) := by
+  have hκ0 : 0 ≤ K.κmin * K.cG := (mul_pos K.κmin_pos K.cG_pos).le
+  have hη0 : 0 ≤ η := hη.1.le
+  have hη₂ : 0 ≤ K.l₂ * η := mul_nonneg K.l₂_pos.le hη0
+  have hz : Ψ O r d η c ∈ Ucol := hm.mem_of_region hη hc
+  have hz0 : Ψ O r d η c ≠ 0 := by
+    have hr0 : 0 < r := lt_of_le_of_lt hη0 hηr
+    have hp : ‖d • x₀ O r‖ = d * r := by
+      simp only [norm_smul, norm_x₀ (O := O) hr0.le, Real.norm_of_nonneg hm.d_pos.le]
+    have hxc := xc_eq (O := O) hs c
+    exact (cap_bounds hm.d_pos hηr hη0 hη₂ hp (by linarith [hc.1]) hc.2.le).1
+  have hlow := bend_lower hs hG hc hm.d_pos hηr hη0 hη₂ hκ0 hC
+    (hconv_of_mem hm hz hz0) hΓ hM.le
+  have hκpos : 0 < kappaBend (K.κmin * K.cG) CΓ r d η (K.l₂ * η) c := by
+    have hρ := MathlibExt.Analysis.Scattering.PolarCapScatChart3D.ρc_pos hs c
+    simp only [kappaBend]; positivity
+  exact D.h1LocErr_of_lower (η₂ := η₂) (hs := hs) (hG := hG) F hF hκpos hlow u
 
 end Chart
 
