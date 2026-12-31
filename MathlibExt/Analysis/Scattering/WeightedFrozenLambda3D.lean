@@ -41,6 +41,7 @@ open MathlibExt.Analysis.Scattering.ScatteringTensorSymbol3D
 open MathlibExt.Analysis.Scattering.ScatteringTensorFrozenOp3D
 open MathlibExt.Analysis.Scattering.ScatteringTensorFrozenKernel3D
 open MathlibExt.Analysis.Scattering.WeightedFrozenSymbol3D
+open MathlibExt.Analysis.Scattering.ChirpVanDerCorput1D
 
 /-- The weight `h(ω, λ)` read at `ω = Δ_⊥ / |Δ_⊥|` and the launch normal speed
 `λ = Δ₀ / r - κ(ω) r` of the frozen parabola, and `0` on the axis `Δ_⊥ = 0`. -/
@@ -782,6 +783,121 @@ theorem abs_lamAmpD_le {F κ κ_min κ_max w₁ w₂ : ℝ} (hF : 0 < F) (hκmin
         gcongr
     _ = _ := by ring
 
+/-- **W3c-3a step 4: the weighted factor is `O(ε |z|^{-1/2})`.** Van der Corput
+(`norm_integral_mul_chirp_le`, phase `ξ κ s²`) for `|ξ| > F`, and the Gaussian `L¹` bound for
+`|ξ| ≤ F` (review repair B1); only `|h| ≤ ε` and `|∂_λ h| ≤ ε` are used. The constant depends on
+`F`, `κ_min`, `κ_max` only. -/
+theorem norm_lamRayFactor_le {F κ_min κ_max : ℝ} (hF : 0 < F) (hκmin : 0 < κ_min)
+    (hκle : κ_min ≤ κ_max) :
+    ∃ C > 0, ∀ (a₁ a₂ b ξ e₁ e₂ θ : ℝ),
+      κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) →
+      bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ≤ κ_max →
+      ∀ {hθ hθ' : ℝ → ℝ} {ε : ℝ}, (∀ x, HasDerivAt hθ (hθ' x) x) →
+        (∀ x, |hθ x| ≤ ε) → (∀ x, |hθ' x| ≤ ε) → ∀ i : Fin 6,
+        ‖lamRayFactor F a₁ a₂ b ξ e₁ e₂ θ hθ i‖ ≤ C * ε / Real.sqrt ‖zParam F ξ‖ := by
+  have hκmax : 0 < κ_max := lt_of_lt_of_le hκmin hκle
+  set c : ℝ := F * κ_min / 2 with hc_def
+  have hc : 0 < c := by positivity
+  set IG : ℝ := ∫ s : ℝ, Real.exp (-c * s ^ 2)
+  have hIG : 0 < IG := by
+    simp only [IG]; rw [integral_gaussian]; positivity
+  set K₀ : ℝ := 2 * (1 + 4 * κ_max ^ 2) * (1 + 4 / (F * κ_min)) ^ 2
+  set K₁ : ℝ := 4 * κ_max * (1 + 4 * κ_max ^ 2) * (2 + F) * (1 + 4 / (F * κ_min)) ^ 2
+  have hK₀ : 0 < K₀ := by positivity
+  have hK₁ : 0 < K₁ := by positivity
+  set C : ℝ := K₀ * IG * Real.sqrt (2 * F) + 3 * K₁ * IG * Real.sqrt 2 / Real.sqrt κ_min
+  have hC1 : K₀ * IG * Real.sqrt (2 * F) ≤ C := by
+    simp only [C]; have : 0 ≤ 3 * K₁ * IG * Real.sqrt 2 / Real.sqrt κ_min := by positivity
+    linarith
+  have hC2 : 3 * K₁ * IG * Real.sqrt 2 / Real.sqrt κ_min ≤ C := by
+    simp only [C]; have : 0 ≤ K₀ * IG * Real.sqrt (2 * F) := by positivity
+    linarith
+  refine ⟨C, by positivity, fun a₁ a₂ b ξ e₁ e₂ θ hlo hhi hθ hθ' ε hd hb hb' i => ?_⟩
+  have hε : 0 ≤ ε := (abs_nonneg _).trans (hb 0)
+  set κ := bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)
+  set q := e₁ * Real.cos θ + e₂ * Real.sin θ
+  have hκp : 0 < κ := lt_of_lt_of_le hκmin hlo
+  have hw1 := Real.abs_cos_le_one θ
+  have hw2 := Real.abs_sin_le_one θ
+  set β : ℝ → ℝ := lamAmp F κ (Real.cos θ) (Real.sin θ) hθ i
+  set β' : ℝ → ℝ := lamAmpD F κ (Real.cos θ) (Real.sin θ) hθ hθ' i
+  have hβd : ∀ s, HasDerivAt β (β' s) s := hasDerivAt_lamAmp F κ _ _ hd i
+  have hβc : Continuous β := continuous_iff_continuousAt.2 fun s => (hβd s).continuousAt
+  have hβ'm : AEStronglyMeasurable β' := by
+    have : β' = deriv β := funext fun s => (hβd s).deriv.symm
+    rw [this]; exact (measurable_deriv β).aestronglyMeasurable
+  have hGi : Integrable (fun s : ℝ => Real.exp (-c * s ^ 2)) := integrable_exp_neg_mul_sq hc
+  have hβb : ∀ s, |β s| ≤ ε * K₀ * Real.exp (-c * s ^ 2) := fun s => by
+    have := abs_lamAmp_le hF hκmin hlo hhi hw1 hw2 hb i s
+    simpa [c, neg_div] using this
+  have hβ'b : ∀ s, |β' s| ≤ ε * K₁ * Real.exp (-c * s ^ 2) := fun s => by
+    have := abs_lamAmpD_le hF hκmin hlo hhi hw1 hw2 hb hb' i s
+    simpa [c, neg_div] using this
+  have hβi : Integrable (fun s => ((β s : ℝ) : ℂ)) :=
+    (hGi.const_mul (ε * K₀)).mono'
+      (Complex.continuous_ofReal.comp hβc).aestronglyMeasurable
+      (.of_forall fun s => by rw [Complex.norm_real, Real.norm_eq_abs]; exact hβb s)
+  have hβ'i : Integrable (fun s => ((β' s : ℝ) : ℂ)) :=
+    (hGi.const_mul (ε * K₁)).mono'
+      (Complex.continuous_ofReal.comp_aestronglyMeasurable hβ'm)
+      (.of_forall fun s => by rw [Complex.norm_real, Real.norm_eq_abs]; exact hβ'b s)
+  have hz : 0 < ‖zParam F ξ‖ := norm_zParam_pos hF ξ
+  have hZ : 0 < Real.sqrt ‖zParam F ξ‖ := Real.sqrt_pos.2 hz
+  have hz2 : ‖zParam F ξ‖ ^ 2 = F ^ 2 + ξ ^ 2 := norm_sq_zParam F ξ
+  rw [lamRayFactor_eq, le_div_iff₀ hZ]
+  -- the trivial (Gaussian `L¹`) bound
+  have htriv : ‖∫ s : ℝ, ((β s : ℝ) : ℂ) *
+      Complex.exp (Complex.I * (((ξ * κ) * s ^ 2 + q * s : ℝ) : ℂ))‖ ≤ ε * K₀ * IG := by
+    calc _ ≤ ∫ s : ℝ, ε * K₀ * Real.exp (-c * s ^ 2) := by
+          refine norm_integral_le_of_norm_le (hGi.const_mul _) (.of_forall fun s => ?_)
+          rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_comm (ε * K₀)]
+          rw [show Complex.I * (((ξ * κ) * s ^ 2 + q * s : ℝ) : ℂ) =
+            (((ξ * κ) * s ^ 2 + q * s : ℝ) : ℂ) * Complex.I by ring,
+            Complex.norm_exp_ofReal_mul_I, mul_one]
+          rw [mul_comm]; exact hβb s
+      _ = ε * K₀ * IG := integral_const_mul _ _
+  rcases le_or_gt |ξ| F with hξ | hξ
+  · have hzle : ‖zParam F ξ‖ ≤ 2 * F := by
+      nlinarith [sq_abs ξ, abs_nonneg ξ, norm_nonneg (zParam F ξ)]
+    have hZle : Real.sqrt ‖zParam F ξ‖ ≤ Real.sqrt (2 * F) := Real.sqrt_le_sqrt hzle
+    calc _ ≤ ε * K₀ * IG * Real.sqrt (2 * F) :=
+          mul_le_mul htriv hZle hZ.le (by positivity)
+      _ = ε * (K₀ * IG * Real.sqrt (2 * F)) := by ring
+      _ ≤ ε * C := mul_le_mul_of_nonneg_left hC1 hε
+      _ = C * ε := by ring
+  · have hξ0 : ξ ≠ 0 := fun h => by rw [h, abs_zero] at hξ; linarith
+    have ha : ξ * κ ≠ 0 := mul_ne_zero hξ0 hκp.ne'
+    have hvdc := norm_integral_mul_chirp_le ha q (b := fun s => ((β s : ℝ) : ℂ))
+      (b' := fun s => ((β' s : ℝ) : ℂ)) (fun s => (hβd s).ofReal_comp) hβi hβ'i
+    have hI' : ∫ s, ‖((β' s : ℝ) : ℂ)‖ ≤ ε * K₁ * IG := by
+      calc _ ≤ ∫ s : ℝ, ε * K₁ * Real.exp (-c * s ^ 2) :=
+            integral_mono hβ'i.norm (hGi.const_mul _) fun s => by
+              rw [Complex.norm_real, Real.norm_eq_abs]; exact hβ'b s
+        _ = ε * K₁ * IG := integral_const_mul _ _
+    have hξp : 0 < |ξ| := abs_pos.2 hξ0
+    have hsq : Real.sqrt |ξ * κ| = Real.sqrt |ξ| * Real.sqrt κ := by
+      rw [abs_mul, abs_of_pos hκp, Real.sqrt_mul (abs_nonneg _)]
+    have hsκ : Real.sqrt κ_min ≤ Real.sqrt κ := Real.sqrt_le_sqrt hlo
+    have hsκm : 0 < Real.sqrt κ_min := Real.sqrt_pos.2 hκmin
+    have hzle : ‖zParam F ξ‖ ≤ 2 * |ξ| := by
+      nlinarith [sq_abs ξ, abs_nonneg ξ, norm_nonneg (zParam F ξ)]
+    have hZle : Real.sqrt ‖zParam F ξ‖ ≤ Real.sqrt 2 * Real.sqrt |ξ| := by
+      rw [← Real.sqrt_mul (by norm_num)]; exact Real.sqrt_le_sqrt hzle
+    have hsξ : 0 < Real.sqrt |ξ| := Real.sqrt_pos.2 hξp
+    have hN : ‖∫ s : ℝ, ((β s : ℝ) : ℂ) *
+        Complex.exp (Complex.I * (((ξ * κ) * s ^ 2 + q * s : ℝ) : ℂ))‖ ≤
+        3 / (Real.sqrt |ξ| * Real.sqrt κ_min) * (ε * K₁ * IG) := by
+      refine hvdc.trans ?_
+      rw [hsq]
+      gcongr
+    calc _ ≤ 3 / (Real.sqrt |ξ| * Real.sqrt κ_min) * (ε * K₁ * IG) *
+          (Real.sqrt 2 * Real.sqrt |ξ|) := mul_le_mul hN hZle hZ.le (by positivity)
+      _ = ε * (3 * K₁ * IG * Real.sqrt 2 / Real.sqrt κ_min) := by
+          field_simp
+      _ ≤ ε * C := mul_le_mul_of_nonneg_left hC2 hε
+      _ = C * ε := by ring
+
 end MathlibExt.Analysis.Scattering.WeightedFrozenLambda3D
+
 
 
