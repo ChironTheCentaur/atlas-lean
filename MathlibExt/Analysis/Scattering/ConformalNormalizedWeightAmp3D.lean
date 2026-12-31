@@ -1236,6 +1236,43 @@ theorem entry_point_eq {χ : ℝ → ℝ} (hχe : ∀ l, χ (-l) = χ l) {d η h
   rw [div_eq_mul_inv]
   ring
 
+/-- **One entry of the difference as a two-point kernel form.** Wherever both points lie on the
+cap and differ, `k` at the chart points is the sum of the two `A4` sheets. -/
+theorem entry_form_eq (hM : LaunchBlockSmooth DΦ R x₁ ρJ) (hwm : Measurable w)
+    (hwb : ∀ z, ‖w z‖ ≤ m) {d η h : ℝ} (hw0 : ∀ z ∉ lensCap x₁ d ρ η, w z = 0)
+    (hcap : lensCap x₁ d ρ η ⊆ closedBall x₁ ρJ) {χ : ℝ → ℝ} (hχ : Continuous χ)
+    (hχ1 : ∀ l, 0 ≤ χ l ∧ χ l ≤ 1) (hχe : ∀ l, χ (-l) = χ l) (hh : h ≠ 0) {O : E3 ≃ₗᵢ[ℝ] E3}
+    (i j : Fin 3) {k : E3 × E3 → ℝ}
+    (hk : ∀ z ∈ lensCap x₁ d ρ η, ∀ y ∈ lensCap x₁ d ρ η, z ≠ y →
+      sheetDiff DΦ R χ x₁ d ρ η h 1 i j z y + sheetDiff DΦ R χ x₁ d ρ η h (-1) i j z y =
+        k (chart h ((1 + d) * ρ - η) (O (z + d • x₁)), chart h ((1 + d) * ρ - η) (O (y + d • x₁))))
+    : ∫ z, Real.exp (2 * capDepth x₁ d ρ η z / h) * ∫ ω : Dir, capWeight χ x₁ d h z ω *
+        (∫ t : ℝ, gEnt DΦ R x₁ ρJ w i j (z, z + t • (ω : E3), ω))
+          ∂(volume : Measure E3).toSphere =
+      h⁻¹ * ∫ z, Real.exp (capDepth x₁ d ρ η z / h) * w z i * ∫ y,
+        Real.exp (capDepth x₁ d ρ η y / h) * w y j *
+          k (chart h ((1 + d) * ρ - η) (O (z + d • x₁)),
+            chart h ((1 + d) * ρ - η) (O (y + d • x₁))) := by
+  have hwr : ∀ z, ρ < ‖z‖ → w z = 0 := fun z hz => hw0 z fun hc => absurd hc.1 (not_le.2 hz)
+  rw [← integral_const_mul]
+  refine integral_congr_ae (Eventually.of_forall fun z => ?_)
+  simp only
+  rw [entry_dir_eq hM hwm hwb hwr hχ hχ1 d h i j z]
+  by_cases hz : z ∈ lensCap x₁ d ρ η
+  swap
+  · simp [gEnt, hw0 z hz]
+  rw [← integral_const_mul, ← integral_const_mul, ← integral_const_mul]
+  have hne : ∀ᵐ y ∂(volume : Measure E3), y ≠ z := by
+    have h0 : ({z}ᶜ : Set E3) ∈ ae (volume : Measure E3) :=
+      compl_mem_ae_iff.2 (measure_singleton z)
+    exact Filter.mem_of_superset h0 fun y hy => by simpa using hy
+  refine integral_congr_ae (hne.mono fun y hyz => ?_)
+  beta_reduce
+  by_cases hy : y ∈ lensCap x₁ d ρ η
+  · rw [entry_point_eq hχe hh i j (hcap hz) (hcap hy) (Ne.symm hyz), hk z hz y hy (Ne.symm hyz)]
+    ring
+  · simp [gEnt, hw0 y hy]
+
 end Sheet
 
 end MathlibExt.Analysis.Scattering.ConformalNormalizedWeightAmp3D
