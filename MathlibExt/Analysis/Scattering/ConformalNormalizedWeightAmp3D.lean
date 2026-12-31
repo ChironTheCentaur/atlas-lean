@@ -744,4 +744,78 @@ theorem flat_integrand_line (hwm : Measurable w) (hwb : ∀ z, ‖w z‖ ≤ m)
 
 end Line
 
+/-! ## Integrability of the three nested integrals -/
+
+section Nested
+
+variable {f : T3 → ℝ} {m ρ B : ℝ} {W : E3 → Dir → ℝ}
+
+/-- The support condition: `f (z, y, ω) = 0` unless both points lie in the ball of radius `ρ`. -/
+def LineFn (f : T3 → ℝ) (m ρ : ℝ) : Prop :=
+  Measurable f ∧ (∀ q, |f q| ≤ m) ∧ ∀ q : T3, (ρ < ‖q.1‖ ∨ ρ < ‖q.2.1‖) → f q = 0
+
+theorem LineFn.integrable_t (hf : LineFn f m ρ) (z ω : E3) (hω : ‖ω‖ = 1) :
+    Integrable fun t : ℝ => f (z, z + t • ω, ω) :=
+  integrable_line (F := fun y => f (z, y, ω)) (hf.1.comp (measurable_const.prodMk
+    (measurable_id.prodMk measurable_const))) (fun _ => hf.2.1 _)
+    (fun _ hy => hf.2.2 _ (Or.inr hy)) z ω hω
+
+theorem LineFn.abs_t_le (hf : LineFn f m ρ) (hρ : 0 ≤ ρ) (z ω : E3) (hω : ‖ω‖ = 1) :
+    |∫ t : ℝ, f (z, z + t • ω, ω)| ≤ m * (2 * (‖z‖ + ρ)) :=
+  abs_lineInt_le (F := fun y => f (z, y, ω)) (fun _ => hf.2.1 _)
+    (fun _ hy => hf.2.2 _ (Or.inr hy)) hρ z ω hω
+
+theorem LineFn.measurable_t (hf : LineFn f m ρ) :
+    Measurable fun p : E3 × Dir => ∫ t : ℝ, f (p.1, p.1 + t • (p.2 : E3), p.2) := by
+  have h : Measurable fun q : (E3 × Dir) × ℝ => f (q.1.1, q.1.1 + q.2 • (q.1.2 : E3), q.1.2) :=
+    hf.1.comp ((measurable_fst.comp measurable_fst).prodMk (((measurable_fst.comp
+      measurable_fst).add (measurable_snd.smul (measurable_subtype_coe.comp
+        (measurable_snd.comp measurable_fst)))).prodMk
+          (measurable_subtype_coe.comp (measurable_snd.comp measurable_fst))))
+  exact h.stronglyMeasurable.integral_prod_right'.measurable
+
+theorem LineFn.integrable_ω (hf : LineFn f m ρ) (hρ : 0 ≤ ρ)
+    (hWm : Measurable fun p : E3 × Dir => W p.1 p.2) (hWb : ∀ z ω, |W z ω| ≤ B) (z : E3) :
+    Integrable (fun ω : Dir => W z ω * ∫ t : ℝ, f (z, z + t • (ω : E3), ω))
+      (volume : Measure E3).toSphere := by
+  refine Integrable.of_bound (C := B * (m * (2 * (‖z‖ + ρ))))
+    (((hWm.comp (measurable_const.prodMk measurable_id)).mul
+      (hf.measurable_t.comp (measurable_const.prodMk measurable_id))).aestronglyMeasurable)
+    (Eventually.of_forall fun ω => ?_)
+  rw [Real.norm_eq_abs, abs_mul]
+  exact mul_le_mul (hWb z ω) (hf.abs_t_le hρ z ω (norm_dir ω)) (abs_nonneg _)
+    ((abs_nonneg _).trans (hWb z ω))
+
+theorem LineFn.integrable_z (hf : LineFn f m ρ) (hρ : 0 ≤ ρ) (hB : 0 ≤ B)
+    (hWm : Measurable fun p : E3 × Dir => W p.1 p.2) (hWb : ∀ z ω, |W z ω| ≤ B)
+    {E : E3 → ℝ} (hE : Measurable E) {CE : ℝ} (hEb : ∀ z, ‖z‖ ≤ ρ → |E z| ≤ CE) :
+    Integrable fun z => E z * ∫ ω : Dir, W z ω * (∫ t : ℝ, f (z, z + t • (ω : E3), ω))
+      ∂(volume : Measure E3).toSphere := by
+  have hJ : Measurable fun z : E3 => ∫ ω : Dir, W z ω * (∫ t : ℝ, f (z, z + t • (ω : E3), ω))
+      ∂(volume : Measure E3).toSphere :=
+    (hWm.mul hf.measurable_t).stronglyMeasurable.integral_prod_right'.measurable
+  have hm : Measurable fun z => E z * ∫ ω : Dir, W z ω * (∫ t : ℝ, f (z, z + t • (ω : E3), ω))
+      ∂(volume : Measure E3).toSphere := hE.mul hJ
+  refine IntegrableOn.integrable_of_forall_notMem_eq_zero (s := closedBall 0 ρ) ?_ ?_
+  · refine Measure.integrableOn_of_bounded (M := CE * ((volume : Measure E3).toSphere.real univ
+      * (B * (m * (2 * (ρ + ρ)))))) (measure_closedBall_lt_top).ne hm.aestronglyMeasurable ?_
+    refine (ae_restrict_mem measurableSet_closedBall).mono fun z hz => ?_
+    have hz' : ‖z‖ ≤ ρ := by simpa using hz
+    have hCE : 0 ≤ CE := (abs_nonneg _).trans (hEb z hz')
+    rw [Real.norm_eq_abs, abs_mul]
+    refine mul_le_mul (hEb z hz') ?_ (abs_nonneg _) hCE
+    refine (norm_integral_le_of_norm_le_const (μ := (volume : Measure E3).toSphere)
+      (f := fun ω : Dir => W z ω * (∫ t : ℝ, f (z, z + t • (ω : E3), ω)))
+      (C := B * (m * (2 * (ρ + ρ)))) (Eventually.of_forall fun ω => ?_)).trans
+        (by rw [mul_comm])
+    rw [Real.norm_eq_abs, abs_mul]
+    refine mul_le_mul (hWb z ω) ((hf.abs_t_le hρ z ω (norm_dir ω)).trans ?_) (abs_nonneg _) hB
+    have hm0 : 0 ≤ m := (abs_nonneg _).trans (hf.2.1 (0, 0, 0))
+    gcongr
+  · intro z hz
+    have hz' : ρ < ‖z‖ := by simpa using hz
+    simp [hf.2.2 (z, _, _) (Or.inl hz')]
+
+end Nested
+
 end MathlibExt.Analysis.Scattering.ConformalNormalizedWeightAmp3D
