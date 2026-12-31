@@ -143,4 +143,18 @@ info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.nullG_normalFn_ae'
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.nullG_normalFn_ae
 
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.ntOfLin_apply'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.ntOfLin_apply
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.normalUpperBound_ntOfLin'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.normalUpperBound_ntOfLin
+
 end MathlibExtTest.Analysis.Scattering.GlobalTensorRigidity3D

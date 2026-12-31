@@ -10,6 +10,7 @@ public import MathlibExt.Analysis.Scattering.UCOnTau3D
 public import MathlibExt.Analysis.Scattering.LocalInjectivity3D
 public import MathlibExt.Analysis.Scattering.ShellGlobalChart3D
 public import MathlibExt.Analysis.Scattering.KernelToBox3D
+public import MathlibExt.Analysis.Scattering.ScatStarSolJoins3D
 
 /-!
 # Global tensor rigidity: the end-theorem skeleton (tensor rigidity step 9)
@@ -182,6 +183,61 @@ fields `V := WField` (a one-form with its weak derivative, as `UCOnTau3D.wds` ta
 tensors `W := Sym6`. The global objects that do not exist in Lean yet (JOIN_AUDIT A9: the global
 weak `d^s`, the boundary class, the layer data, and "`I f = 0` on every affine geodesic") are the
 fields of `ShellData`, with their real types, so later joins are checked against this statement. -/
+
+section A8
+
+/-! ### A8: the normal operators from linear ones (`normalCLM`, #1713)
+
+5d reads `N` as a family of continuous linear maps (`NormalOps`). A concrete `N` (#1730's
+`normalFn`) is first a LINEAR map; `ntOfLin` makes it continuous where it is bounded (and `0`
+elsewhere), with the same values there (`ntOfLin_apply`). `normalUpperBound_ntOfLin` gives 5d's
+`NormalUpperBound` from the box bound of the linear maps plus the box cover (#1713's
+`norm_le_of_normalUpperBound`, which supplies the boundedness). -/
+
+open ScatStarSolBoxNorms3D in
+/-- **The normal operators of a linear family**: `normalCLM` where a bound exists, else `0`. -/
+def ntOfLin {K : LocalInjectivity3D.ChartClass}
+    (N : ∀ (c : LocalInjectivity3D.ChartAt K) (_F : ℝ) (_fam : ScatTensorDefs3D.CurveFamily c.ch),
+      c.ch.L2F K.r →ₗ[ℂ] c.ch.L2F K.r) : LocalInjectivity3D.NormalOps K := fun c F fam =>
+  open Classical in
+  if h : ∃ C, ∀ u, ‖N c F fam u‖ ≤ C * ‖u‖ then
+    ScatStarSolJoins3D.normalCLM (N c F fam) h.choose h.choose_spec
+  else 0
+
+theorem ntOfLin_apply {K : LocalInjectivity3D.ChartClass}
+    {N : ∀ (c : LocalInjectivity3D.ChartAt K) (_F : ℝ) (_fam : ScatTensorDefs3D.CurveFamily c.ch),
+      c.ch.L2F K.r →ₗ[ℂ] c.ch.L2F K.r} {c : LocalInjectivity3D.ChartAt K} {F : ℝ}
+    {fam : ScatTensorDefs3D.CurveFamily c.ch} (h : ∃ C, ∀ u, ‖N c F fam u‖ ≤ C * ‖u‖)
+    (u : c.ch.L2F K.r) : ntOfLin N c F fam u = N c F fam u := by
+  simp only [ntOfLin, h, ↓reduceDIte, ScatStarSolJoins3D.normalCLM_apply]
+
+open ScatStarSolBoxNorms3D in
+/-- **A8 wired**: the box bound of a linear family, with the box cover of `L2F`, is 5d's
+`NormalUpperBound` for `ntOfLin`. -/
+theorem normalUpperBound_ntOfLin {K : LocalInjectivity3D.ChartClass}
+    {Bx : LocalInjectivity3D.BoxSystem K}
+    {N : ∀ (c : LocalInjectivity3D.ChartAt K) (_F : ℝ) (_fam : ScatTensorDefs3D.CurveFamily c.ch),
+      c.ch.L2F K.r →ₗ[ℂ] c.ch.L2F K.r}
+    (h : ∃ η₁ > 0, ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ CU : ℝ, 0 ≤ CU ∧
+      ∀ c : LocalInjectivity3D.ChartAt K, c.η ≤ η₁ → ∀ fam : ScatTensorDefs3D.CurveFamily c.ch,
+        LocalInjectivity3D.TrueFam K fam →
+        NormalUpperBoundOn (Bx c F).B (fun u => ‖u‖) (N c F fam) CU ∧
+        ∃ cc > 0, ∃ l2 : (Bx c F).ι → c.ch.L2F K.r → ℝ,
+          (∀ v, ENNReal.ofReal cc * ENNReal.ofReal ‖v‖ ^ 2 ≤ ∑' j, ENNReal.ofReal (l2 j v) ^ 2) ∧
+          ∀ j v, l2 j v ≤ (Bx c F).B.h1 j ((Bx c F).B.cut j v)) :
+    LocalInjectivity3D.NormalUpperBound K Bx (ntOfLin N) := by
+  obtain ⟨η₁, hη₁, F₀, hF⟩ := h
+  refine ⟨η₁, hη₁, F₀, fun F hF₀ => ?_⟩
+  obtain ⟨CU, hCU, hc⟩ := hF F hF₀
+  refine ⟨CU, fun c hcη fam hfam u => ?_⟩
+  obtain ⟨hN, cc, hcc, l2, hcov, hl2⟩ := hc c hcη fam hfam
+  have hb : ∃ C, ∀ u, ‖N c F fam u‖ ≤ C * ‖u‖ :=
+    ⟨_, ScatStarSolJoins3D.norm_le_of_normalUpperBound (Bx c F).B (fun u => ‖u‖) l2
+      (N c F fam) hcc hCU (fun _ => norm_nonneg _) hcov hl2 hN⟩
+  rw [ntOfLin_apply hb]
+  exact hN u
+
+end A8
 
 section Shell
 
