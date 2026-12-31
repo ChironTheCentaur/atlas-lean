@@ -7,6 +7,7 @@ module
 
 public import MathlibExt.Analysis.Scattering.NonlinearLensInvariance3D
 public import MathlibExt.Analysis.Scattering.GaugedLensAdmissible3D
+public import MathlibExt.Analysis.Scattering.OuterShellBoundaryRigidityConditional3D
 import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
@@ -472,6 +473,27 @@ def PushesGeodesics (Ψ : 𝔼 → 𝔼) (G : Form3D) (DG : DForm3D) (g₂ : For
     (∀ t ∈ Icc a b, ρ ≤ ‖θ t‖ ∧ ‖θ t‖ ≤ R) →
     ∃ ζ'' : ℝ → 𝔼, GeodesicOn g₂ Dg₂ (fun t => Ψ (θ t)) (fun t => fderiv ℝ Ψ (θ t) (θ' t)) ζ''
       a b ∧ ∀ t ∈ Icc a b, ‖Ψ (θ t)‖ ≤ R
+
+section Uniqueness
+
+/-- **(U) from collar bounds.** Under `CollarMetricBounds` on `[r₀, R]` (`c₀`-coercive, `Dg` true
+and `M`-bounded) and a `K`-Lipschitz `Dg`, unit geodesics in the shell are unique
+(`ShellGeodesicOn.unique`). -/
+theorem geodesicUniqueIn_shell {g : Form3D} {Dg : DForm3D} {r₀ R c₀ C M K : ℝ} (hR : 0 < R)
+    (hc₀ : 0 < c₀) (hM : 0 ≤ M) (hK0 : 0 ≤ K) (hg : CollarMetricBounds g Dg r₀ R c₀ C M)
+    (hK : DerivLipschitz Dg R K) : GeodesicUniqueIn g Dg (outerShell3D r₀ R) := by
+  intro θ₁ θ₁' θ₁'' θ₂ θ₂' θ₂'' a b h₁ h₂ hS h0 h1 t ht
+  have hab : a ≤ b := ht.1.trans ht.2
+  exact OuterShellBoundaryRigidityConditional3D.ShellGeodesicOn.unique hR hc₀ hM hK0 hg hK
+    ⟨fun t ht => (hS t ht).1, h₁.hasDeriv_γ, h₁.hasDeriv_γ', h₁.ode, h₁.unit⟩
+    ⟨fun t ht => (hS t ht).2, h₂.hasDeriv_γ, h₂.hasDeriv_γ', h₂.ode, h₂.unit⟩
+    ⟨le_rfl, hab⟩ h0 h1 ht
+
+/-- The closed ball is the shell `[0, R]`. -/
+theorem outerShell3D_zero (R : ℝ) : outerShell3D 0 R = Metric.closedBall (0 : 𝔼) R := by
+  ext z; simp [outerShell3D]
+
+end Uniqueness
 
 section Pushforward
 
