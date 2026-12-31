@@ -12,7 +12,42 @@ public import MathlibExt.Analysis.Scattering.FlatVectorCapCoercivity3D
 /-!
 # The vector lens-cap estimate for the flat metric and the free flow (BR-13c V0b)
 
-PARTIAL: work in progress.
+`VecLensCapCarlemanInjectivity3D` (#1600) reduces gradient-field injectivity of the `DΦ₂`-weighted
+vector transform on a lens cap to one estimate, `VecLensCapCoercivity`, which it leaves as a
+hypothesis. This file proves that hypothesis for the flat metric `euclid3D` with the free-flow
+weight `(euclidChordFlow r₀ R).DΦ₂` of #1579, on every cap whose lower face lies above the core.
+
+## Main results
+
+* `vecLensCapCoercivity_euclidFlow` (headline): `VecLensCapCoercivity euclid3D 0
+  (euclidChordFlow r₀ R).DΦ₂ r₀ R x₀ d r η` whenever `r₀ < r - η`. The launch weights are
+  `vecW ψ x₀ d = capWeight ψ • P_w ∘ snd`; the constant is a third of the scalar one.
+* `vecChordTransform_euclid_snd`: through `z` in the open ball, in a unit direction whose line
+  clears the core, every chord of `IsVecChordTransform` is the segment of the line between its
+  exits, so the velocity part of the chosen transform is `P_w ∫ F(z + t w) dt`, whatever the
+  choice. The flow weight is `DΦ₂(p, τ)(0, b) = (τ b, b)`.
+* `vecCapForm_euclid_eq`: #1600's `vecCapForm` with the weights `vecW` is `Σᵢ capForm(Fᵢ)`, exactly
+  (for `F` bounded, measurable and supported in the cap). `P_w` is an involution for unit `w`; the
+  integrals split because every integrand is bounded, measurable and supported in the ball.
+* `lensCapCoercivity_euclid_capWeight`: #1589's `lensCapCoercivity_euclid` with the weight
+  `capWeight ψ` named instead of hidden behind `∃`, so that it is known to be measurable. Same
+  proof.
+
+## Scope
+
+* FLAT ONLY: Euclidean metric, free flow, straight chords. No curved metric, no comparison.
+* The test twin applies the headline at `r₀ = r - 2η`, the parameters of the fixed #1600 line.
+* #1592's `vecCapForm` (defined there as `Σᵢ capForm`) is not used: the identity it leaves
+  open ("the identity of the integrals is NOT formalized") is `vecCapForm_euclid_eq` here.
+
+## References
+
+No mathematical novelty is claimed.
+
+* G. Uhlmann, A. Vasy, *The inverse problem for the local geodesic ray transform*,
+  Invent. Math. 205 (2016), 83–120.
+* P. Stefanov, G. Uhlmann, A. Vasy, *Boundary rigidity with partial data*, J. Amer. Math. Soc.
+  29 (2016), 299–332.
 -/
 
 @[expose] public section
