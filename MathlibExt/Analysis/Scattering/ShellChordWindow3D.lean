@@ -168,22 +168,23 @@ theorem lin_lower {φ φ' : ℝ → ℝ} {a t₀ t : ℝ} (hφ : ∀ s, HasDeriv
   linarith
 
 /-- **Exit, real-variable core.** If `φ(0) < hi`, `φ ≥ lo` until `φ` reaches `hi` (the lower
-band), and `φ″ ≥ m > 0` wherever `lo ≤ φ ≤ hi` and `|φ′| ≤ δ`, then `φ` reaches `hi` at a first
-time `T > 0`, with
-`φ′(T) > 0`. -/
+band, asked only on `[0, t]` while `φ < hi` there, so nothing is assumed after the exit), and
+`φ″ ≥ m > 0` wherever `lo ≤ φ ≤ hi` and `|φ′| ≤ δ`, then `φ` reaches `hi` at a first time `T > 0`,
+with `φ′(T) > 0`. -/
 theorem exit_fwd {φ φ' φ'' : ℝ → ℝ} {lo hi δ m : ℝ} (hδ : 0 < δ) (hm : 0 < m)
     (hφ : ∀ t, HasDerivAt φ (φ' t) t) (hφ' : ∀ t, HasDerivAt φ' (φ'' t) t)
-    (h0 : φ 0 < hi) (hband : ∀ t, 0 ≤ t → φ t < hi → lo ≤ φ t)
+    (h0 : φ 0 < hi)
+    (hband : ∀ t, 0 ≤ t → (∀ s, 0 ≤ s → s ≤ t → φ s < hi) → lo ≤ φ t)
     (hconv : ∀ t, lo ≤ φ t → φ t ≤ hi → |φ' t| ≤ δ → m ≤ φ'' t) :
     ∃ T, 0 < T ∧ φ T = hi ∧ (∀ t, 0 ≤ t → t < T → φ t < hi) ∧ 0 < φ' T := by
-  have hlo0 : lo ≤ φ 0 := hband 0 le_rfl h0
+  have hlo0 : lo ≤ φ 0 := hband 0 le_rfl fun s hs hs' => by rw [le_antisymm hs' hs]; exact h0
   have hcont : Continuous φ := continuous_iff_continuousAt.2 fun s => (hφ s).continuousAt
   -- Step 1: the curve reaches `hi`
   have hex : ∃ t, 0 ≤ t ∧ hi ≤ φ t := by
     by_contra hne
     push Not at hne
     have hin : ∀ t, 0 ≤ t → lo ≤ φ t ∧ φ t ≤ hi := fun t ht =>
-      ⟨hband t ht (hne t ht), (hne t ht).le⟩
+      ⟨hband t ht (fun s hs _ => hne s hs), (hne t ht).le⟩
     have hpos : ∀ c, |c| ≤ δ → ∀ s, 0 ≤ s → φ' s = c → 0 < φ'' s := by
       intro c hc s hs he
       have := hconv s (hin s hs).1 (hin s hs).2 (by rw [he]; exact hc)
@@ -309,7 +310,8 @@ theorem exit_of_sphereForm {γ γ' γ'' : ℝ → E3} {τlo R₁ κ C₁ v₀ : 
     (hform : ∀ t, τlo ≤ ‖γ t‖ → ‖γ t‖ ≤ R₁ →
       κ * ‖γ' t‖ ^ 2 - C₁ * inner ℝ (γ t) (γ' t) ^ 2 ≤ ‖γ' t‖ ^ 2 + inner ℝ (γ t) (γ'' t))
     (hspeed : ∀ t, τlo ≤ ‖γ t‖ → ‖γ t‖ ≤ R₁ → v₀ ≤ ‖γ' t‖)
-    (h0 : ‖γ 0‖ < R₁) (hband : ∀ t, 0 ≤ t → ‖γ t‖ < R₁ → τlo ≤ ‖γ t‖) :
+    (h0 : ‖γ 0‖ < R₁)
+    (hband : ∀ t, 0 ≤ t → (∀ s, 0 ≤ s → s ≤ t → ‖γ s‖ < R₁) → τlo ≤ ‖γ t‖) :
     ∃ T, 0 < T ∧ ‖γ T‖ = R₁ ∧ (∀ t, 0 ≤ t → t < T → ‖γ t‖ < R₁) ∧
       0 < inner ℝ (γ T) (γ' T) := by
   set e := κ * v₀ ^ 2 / (2 * (C₁ + 1)) with he
@@ -331,7 +333,7 @@ theorem exit_of_sphereForm {γ γ' γ'' : ℝ → E3} {τlo R₁ κ C₁ v₀ : 
   obtain ⟨T, hT0, hTe, hbef, hTd⟩ := exit_fwd (φ := fun s => ‖γ s‖ ^ 2) (lo := τlo ^ 2)
     (hi := R₁ ^ 2) (δ := 2 * √e) (m := κ * v₀ ^ 2) (by positivity) (by positivity) hφ hφ'
     ((hsq_lt 0).2 h0)
-    (fun t ht hlt => (hsq_le t).2 (hband t ht ((hsq_lt t).1 hlt)))
+    (fun t ht hlt => (hsq_le t).2 (hband t ht fun s hs hs' => (hsq_lt s).1 (hlt s hs hs')))
     (fun t hlo hhi hd => by
       have hlo' := (hsq_le t).1 hlo
       have hhi' := (hsq_le' t).1 hhi
