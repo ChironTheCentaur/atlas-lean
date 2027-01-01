@@ -101,6 +101,10 @@ structure ChartClass where
   m₃_pos : 0 < m₃
   m₄_pos : 0 < m₄
   ηbar_pos : 0 < ηbar
+  /-- **The d-ceiling** (REVIEW_1783_SECOND C2): the bend margin of the lower bend bound is
+  positive at `η → 0`, `d / ((1 + d) r) < κ_min c_G` for every admitted `d, r`. `d` is a chart
+  choice of the cap cover, so the cover meets it by taking `d` small. -/
+  d_ceiling : dhi / ((1 + dhi) * rlo) < κmin * cG
 
 namespace ChartClass
 
