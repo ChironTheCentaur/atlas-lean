@@ -91,7 +91,7 @@ theorem ShellData.nullSub_nullS {R : ℝ} {G : PolarCapScatChart3D.Form3D} (D : 
   · rw [hds]
     exact hfL.sub ((ChordNullSubCore3D.memLp_dsF hΓ hKc (hu.2.2.1 _ hKc hKs)
       (hu.2.2.2 _ hKc hKs)).mono_measure (Measure.restrict_mono D.Mset_sub le_rfl))
-  · intro fl
+  · intro Λ _ fl
     haveI := fl.sFinite
     filter_upwards [hfc fl, ChordNullSubCore3D.ae_chord_sub fl.ν fl.γ fl.vel fl.measurable_γ
       fl.measurable_vel fl.density hΓ (chrBil_symm hG) hR h0

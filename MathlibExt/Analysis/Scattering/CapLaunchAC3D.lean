@@ -146,13 +146,14 @@ theorem ae_integral_congr {W : Type*} (fam : FlowCurveFamily ch) {P : E3 → E3}
 /-- **The a.e. step for a launch family of bounded density** (`GeoLaunchFamily`): for a null set
 `N`, `ν`-a.e. launch spends a null set of times in `N`. Tonelli, with the time-`t` pushforward
 bounded by `C • volume`. -/
-theorem GeoLaunchFamily.ae_null (fl : GlobalTensorRigidity3D.GeoLaunchFamily) {N : Set E3}
+theorem GeoLaunchFamily.ae_null {Λ : Type*} [MeasurableSpace Λ]
+    (fl : GlobalTensorRigidity3D.GeoLaunchFamily Λ) {N : Set E3}
     (hN : volume N = 0) : ∀ᵐ m ∂fl.ν, volume {t : ℝ | fl.γ m t ∈ N} = 0 := by
   have := fl.sFinite
   set N' := toMeasurable volume N
   have hN'm : MeasurableSet N' := measurableSet_toMeasurable _ _
   have hN'0 : volume N' = 0 := by rw [measure_toMeasurable]; exact hN
-  set S : Set ((E3 × ℝ × ℝ) × ℝ) := {p | fl.γ p.1 p.2 ∈ N'}
+  set S : Set (Λ × ℝ) := {p | fl.γ p.1 p.2 ∈ N'}
   have hSm : MeasurableSet S := fl.measurable_γ hN'm
   have hS0 : (fl.ν.prod (volume : Measure ℝ)) S = 0 := by
     rw [Measure.prod_apply_symm hSm]
@@ -174,8 +175,9 @@ theorem GeoLaunchFamily.ae_null (fl : GlobalTensorRigidity3D.GeoLaunchFamily) {N
 
 /-- For `g =ᵐ g'`, a.e. launch of a bounded-density family reads the same integrals of `g` and `g'`
 along its curve. -/
-theorem GeoLaunchFamily.ae_integral_congr {W : Type*} (fl : GlobalTensorRigidity3D.GeoLaunchFamily)
-    {g g' : E3 → W} (hgg : g =ᵐ[volume] g') (K : E3 × ℝ × ℝ → ℝ → W → ℂ) :
+theorem GeoLaunchFamily.ae_integral_congr {W : Type*} {Λ : Type*} [MeasurableSpace Λ]
+    (fl : GlobalTensorRigidity3D.GeoLaunchFamily Λ)
+    {g g' : E3 → W} (hgg : g =ᵐ[volume] g') (K : Λ → ℝ → W → ℂ) :
     ∀ᵐ m ∂fl.ν, ∀ s : Set ℝ, ∫ t in s, K m t (g (fl.γ m t)) = ∫ t in s, K m t (g' (fl.γ m t)) := by
   have hN : volume {z : E3 | g z ≠ g' z} = 0 := by rw [← ae_iff]; exact hgg
   filter_upwards [GeoLaunchFamily.ae_null fl hN] with m hm s
