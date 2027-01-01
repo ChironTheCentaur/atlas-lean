@@ -223,11 +223,12 @@ theorem sqrt_slope_le_of_le {A B M h : ℝ} (hA : 0 < A) (hBM : B ≤ M) (_hh : 
 
 /-- **The exits of one launch with a first-order cross term** (the cap form): if the cut keeps
 the launch, `|⟪γ 0, γ′ 0⟫| ≤ a h² |λ| + b h`, `‖γ′ 0‖ ≥ c_t h`, the fixed part `b / c_t` is below
-the window `M = s √(κs / (2(C₁+1)))`, the collar is thin (`h ≤ ((M - b/c_t) c_t / (a √(3κmax)))²`)
-and the launch radius clears the dip at the full window (`τlo² + 4 M² / (κs s²) < ‖γ 0‖²`), then
+a window `M ≤ s √(κs / (2(C₁+1)))` (a smaller `M` trades slope room for the dip condition), the
+collar is thin (`h ≤ ((M - b/c_t) c_t / (a √(3κmax)))²`) and the launch radius clears the dip at
+that window (`τlo² + 4 M² / (κs s²) < ‖γ 0‖²`), then
 both exits through `‖γ‖² = R² + x/2` exist. -/
 theorem windowExits_of_cut₁ {F S : ℝ} {χ ζ : ℝ → ℝ} (hζ : ∀ t, 3 / 4 ≤ t → ζ t = 0)
-    {γ γ' γ'' : ℝ → E3} {R x τlo R₁ κs C₁ s h κz κmax lam a b ct : ℝ}
+    {γ γ' γ'' : ℝ → E3} {R x τlo R₁ κs C₁ s h κz κmax lam a b ct M : ℝ}
     (hτ : 0 ≤ τlo) (hR₁ : 0 < R₁) (hR₁x : R₁ ^ 2 = R ^ 2 + x / 2) (hκs : 0 < κs)
     (hC₁ : 0 ≤ C₁) (hs : 0 < s) (hv : γ' 0 ≠ 0)
     (hγ : ∀ t, HasDerivAt γ (γ' t) t) (hγ' : ∀ t, HasDerivAt γ' (γ'' t) t)
@@ -238,11 +239,10 @@ theorem windowExits_of_cut₁ {F S : ℝ} {χ ζ : ℝ → ℝ} (hζ : ∀ t, 3 
     (ha : 0 < a) (hb : 0 ≤ b) (hct : 0 < ct)
     (hW : ownBendWeightCut F S χ ζ h κz lam ≠ 0)
     (hrad : |inner ℝ (γ 0) (γ' 0)| ≤ a * h ^ 2 * |lam| + b * h) (htan : ct * h ≤ ‖γ' 0‖)
-    (hfix : b / ct ≤ s * √(κs / (2 * (C₁ + 1))))
-    (hthin : h ≤ ((s * √(κs / (2 * (C₁ + 1))) - b / ct) / (a * √(3 * κmax) / ct)) ^ 2)
-    (hlev : τlo ^ 2 + 4 * (s * √(κs / (2 * (C₁ + 1)))) ^ 2 / (κs * s ^ 2) < ‖γ 0‖ ^ 2) :
+    (hM : M ≤ s * √(κs / (2 * (C₁ + 1)))) (hfix : b / ct ≤ M)
+    (hthin : h ≤ ((M - b / ct) / (a * √(3 * κmax) / ct)) ^ 2)
+    (hlev : τlo ^ 2 + 4 * M ^ 2 / (κs * s ^ 2) < ‖γ 0‖ ^ 2) :
     (∃ t, 0 ≤ t ∧ R ^ 2 + x / 2 ≤ ‖γ t‖ ^ 2) ∧ ∃ t, 0 ≤ t ∧ R ^ 2 + x / 2 ≤ ‖γ (-t)‖ ^ 2 := by
-  set M := s * √(κs / (2 * (C₁ + 1))) with hM
   have hA : 0 < a * √(3 * κmax) / ct := by
     have : 0 < √(3 * κmax) := Real.sqrt_pos.2 (by linarith)
     positivity
@@ -255,7 +255,7 @@ theorem windowExits_of_cut₁ {F S : ℝ} {χ ζ : ℝ → ℝ} (hζ : ∀ t, 3 
       _ ≤ M := h2
   have hη0 : 0 ≤ (a * √(3 * κz) * √h + b) / ct := by positivity
   rw [← hR₁x]
-  refine exits_of_slope hτ hR₁ hκs hC₁ hs hv hγ hγ' hform hspeed h0 hsl hηM ?_
+  refine exits_of_slope hτ hR₁ hκs hC₁ hs hv hγ hγ' hform hspeed h0 hsl (hηM.trans hM) ?_
   calc τlo ^ 2 + 4 * ((a * √(3 * κz) * √h + b) / ct) ^ 2 / (κs * s ^ 2)
       ≤ τlo ^ 2 + 4 * M ^ 2 / (κs * s ^ 2) := by gcongr
     _ < ‖γ 0‖ ^ 2 := hlev
