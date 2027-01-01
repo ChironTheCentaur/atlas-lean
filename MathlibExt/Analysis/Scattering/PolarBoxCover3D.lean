@@ -134,10 +134,10 @@ theorem exists_ctr_cover (hs : 0 < s₀ r d η) {L : ℝ} (hL : 0 < L) {w : E3}
     have : A * (L * x) = 4 := by simp only [A]; field_simp
     nlinarith [mul_lt_mul_of_pos_right hnA1 (by positivity : (0 : ℝ) < L * x)]
   have htx : t ≤ x := by
-    show 4 / ((n : ℝ) * L) ≤ x
+    change 4 / ((n : ℝ) * L) ≤ x
     rw [div_le_iff₀ (by positivity)]; linarith
   have hx2t : x ≤ 2 * t := by
-    show x ≤ 2 * (4 / ((n : ℝ) * L))
+    change x ≤ 2 * (4 / ((n : ℝ) * L))
     rw [mul_div_assoc', le_div_iff₀ (by positivity)]; nlinarith
   refine ⟨htx, hx2t, ?_⟩
   set c := ctrOf r d η L (n, m₁, m₂)
@@ -401,7 +401,7 @@ theorem ctr_level_class {rlo rhi dlo l₂ lw L : ℝ} {c Z w : E3} (hrlo : 0 < r
   have e : a + lw * η / 6 = r + l₂ * η - lw * η / 6 := by simp only [a]; ring
   rw [e] at hlt
   refine ⟨hlt, ?_⟩
-  show 0 < xc r d η c ∧ ‖Ψ O r d η c‖ < r + l₂ * η
+  change 0 < xc r d η c ∧ ‖Ψ O r d η c‖ < r + l₂ * η
   exact ⟨ht, by linarith [mul_nonneg hlw hη]⟩
 
 end Class
