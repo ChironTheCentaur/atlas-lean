@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Asymptotics.Lemmas
-public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.InnerProductSpace.Calculus
 
 /-!
 # The dip lemma of cap confinement (tensor rigidity, (L) lemma P)
@@ -310,6 +310,126 @@ theorem deriv_nonneg_of_crit {f f' f'' : ℝ → ℝ} {a b : ℝ}
     · exact hle v ⟨hv.1, h⟩
     · exact (hsub ⟨h, hv.2.trans_lt ht2⟩).le
   exact absurd (le_csSup hbdd htA) (not_le.2 ht1)
+
+/-- A continuous function below `K` on `[a, c)` is `≤ K` at `c` (`a < c`). -/
+theorem le_of_lt_before {g : ℝ → ℝ} {a c K : ℝ} (hg : ContinuousAt g c) (hac : a < c)
+    (h : ∀ t ∈ Ico a c, g t < K) : g c ≤ K := by
+  refine le_of_tendsto (hg.tendsto.mono_left (nhdsWithin_le_nhds (s := Iio c))) ?_
+  filter_upwards [Ioo_mem_nhdsLT hac] with t ht using (h t ⟨ht.1.le, ht.2⟩).le
+
+/-- **Cap confinement, forward half** ((L), end/c1/PAPER_L_CONFINE.md steps 3-4). A curve `γ`
+launched in the region `{X > 0, ‖z‖ < ρ}` (`X = ‖z + p‖ − s₀`, the height above the cap floor)
+with a shallow normal speed (S), the dip-form bend inside the region, and the sphere form on the
+band `[τlo, R₁]` (`τlo ≤ ρ < R₁`), which reaches `‖γ‖ ≥ R₁` at some forward time, first reaches
+`‖γ‖ ≥ R₁` at a time `b`, and on `[0, b]` every time with `‖γ t‖ < ρ` is a region time (`X > 0`):
+it leaves only through the roof `‖z‖ = ρ` and does not come back below it. -/
+theorem capConfine_fwd {γ γ' γ'' : ℝ → F} {X' X'' : ℝ → ℝ} {p : F}
+    {s₀ ρ R₁ τlo κ v₀ C₁ m δ Xmax : ℝ}
+    (hm : 0 < m) (hδ0 : 0 < δ) (hκ : 0 < κ) (hv₀ : 0 < v₀) (hρR : ρ < R₁) (hτρ : τlo ≤ ρ)
+    (hγ : ∀ t, HasDerivAt γ (γ' t) t) (hγ' : ∀ t, HasDerivAt γ' (γ'' t) t)
+    (hX : ∀ t, HasDerivAt (fun s => ‖γ s + p‖ - s₀) (X' t) t)
+    (hX' : ∀ t, HasDerivAt X' (X'' t) t)
+    (h0 : ‖γ 0‖ < ρ)
+    (hS : X' 0 ^ 2 < 2 * m * (‖γ 0 + p‖ - s₀)) (hδ : 2 * m * Xmax ≤ δ ^ 2)
+    (hmax : ∀ t, ‖γ t‖ ≤ ρ → ‖γ t + p‖ - s₀ ≤ Xmax)
+    (hbend : ∀ t, ‖γ t‖ ≤ ρ → 0 < ‖γ t + p‖ - s₀ → -δ < X' t → X' t < 0 → m ≤ X'' t)
+    (hform : ∀ t, τlo ≤ ‖γ t‖ → ‖γ t‖ ≤ R₁ →
+      κ * ‖γ' t‖ ^ 2 - C₁ * inner ℝ (γ t) (γ' t) ^ 2 ≤ ‖γ' t‖ ^ 2 + inner ℝ (γ t) (γ'' t))
+    (hspeed : ∀ t, τlo ≤ ‖γ t‖ → ‖γ t‖ ≤ R₁ → v₀ ≤ ‖γ' t‖)
+    (hexit : ∃ T, 0 ≤ T ∧ R₁ ≤ ‖γ T‖) :
+    ∃ b, 0 ≤ b ∧ R₁ ≤ ‖γ b‖ ∧ ∀ t ∈ Icc 0 b, ‖γ t‖ < ρ → 0 < ‖γ t + p‖ - s₀ := by
+  obtain ⟨T, hT0, hTR⟩ := hexit
+  have hρ0 : 0 ≤ ρ := (norm_nonneg _).trans h0.le
+  have hcγ : Continuous fun t => ‖γ t‖ :=
+    (continuous_iff_continuousAt.2 fun t => (hγ t).continuousAt).norm
+  -- the roof time `t₊`: the first time `‖γ‖ ≥ ρ`
+  set Z₁ := Icc 0 T ∩ {t | ρ ≤ ‖γ t‖} with hZ₁
+  have hZ₁c : IsClosed Z₁ := isClosed_Icc.inter (isClosed_le continuous_const hcγ)
+  have hZ₁n : Z₁.Nonempty := ⟨T, ⟨hT0, le_rfl⟩, hρR.le.trans hTR⟩
+  have hZ₁b : BddBelow Z₁ := ⟨0, fun t ht => ht.1.1⟩
+  set tp := sInf Z₁ with htp
+  have htpZ : tp ∈ Z₁ := hZ₁c.csInf_mem hZ₁n hZ₁b
+  have htp0 : 0 < tp := lt_of_le_of_ne htpZ.1.1 fun h => by
+    have h2 : ρ ≤ ‖γ tp‖ := htpZ.2
+    rw [← h] at h2; linarith
+  have hbefore : ∀ t ∈ Ico 0 tp, ‖γ t‖ < ρ := by
+    intro t ht
+    by_contra hc
+    push Not at hc
+    exact absurd (csInf_le hZ₁b ⟨⟨ht.1, ht.2.le.trans htpZ.1.2⟩, hc⟩) (not_le.2 ht.2)
+  have htpρ : ‖γ tp‖ = ρ :=
+    le_antisymm (le_of_lt_before hcγ.continuousAt htp0 hbefore) htpZ.2
+  have hleρ : ∀ t ∈ Icc 0 tp, ‖γ t‖ ≤ ρ := fun t ht =>
+    (eq_or_lt_of_le ht.2).elim (fun h => h ▸ htpρ.le) fun h => (hbefore t ⟨ht.1, h⟩).le
+  -- the dip lemma on `[0, t₊]`
+  have hdip := dip_lower (X := fun s => ‖γ s + p‖ - s₀) (T := tp) hm hδ0
+    (fun s _ => hX s) (fun s _ => hX' s) rfl rfl hS (fun t ht => hmax t (hleρ t ht)) hδ
+    (fun t ht => hbend t (hleρ t ht))
+  have hL : 0 < ‖γ 0 + p‖ - s₀ - X' 0 ^ 2 / (2 * m) := by
+    rw [sub_pos, div_lt_iff₀ (by positivity)]; linarith
+  -- the band exit time `b`: the first time after `t₊` with `‖γ‖ ≥ R₁`
+  have htpT : tp ≤ T := htpZ.1.2
+  set Z₂ := Icc tp T ∩ {t | R₁ ≤ ‖γ t‖} with hZ₂
+  have hZ₂c : IsClosed Z₂ := isClosed_Icc.inter (isClosed_le continuous_const hcγ)
+  have hZ₂n : Z₂.Nonempty := ⟨T, ⟨htpT, le_rfl⟩, hTR⟩
+  have hZ₂b : BddBelow Z₂ := ⟨tp, fun t ht => ht.1.1⟩
+  set b := sInf Z₂ with hb
+  have hbZ : b ∈ Z₂ := hZ₂c.csInf_mem hZ₂n hZ₂b
+  have htpb : tp < b := lt_of_le_of_ne hbZ.1.1 fun h => by
+    have h2 : R₁ ≤ ‖γ b‖ := hbZ.2
+    rw [← h, htpρ] at h2; linarith
+  have hbefore₂ : ∀ t ∈ Ico tp b, ‖γ t‖ < R₁ := by
+    intro t ht
+    by_contra hc
+    push Not at hc
+    exact absurd (csInf_le hZ₂b ⟨⟨ht.1, ht.2.le.trans hbZ.1.2⟩, hc⟩) (not_le.2 ht.2)
+  have hleR : ∀ t ∈ Icc tp b, ‖γ t‖ ≤ R₁ := fun t ht =>
+    (eq_or_lt_of_le ht.2).elim
+      (fun h => h ▸ le_of_lt_before hcγ.continuousAt htpb hbefore₂)
+      fun h => (hbefore₂ t ⟨ht.1, h⟩).le
+  -- `f = ‖γ‖²` rises on `[t₊, b]`
+  have hφ : ∀ t, HasDerivAt (fun s => ‖γ s‖ ^ 2) (2 * inner ℝ (γ t) (γ' t)) t :=
+    fun t => (hγ t).norm_sq
+  have hφ' : ∀ t, HasDerivAt (fun s => 2 * inner ℝ (γ s) (γ' s))
+      (2 * (‖γ' t‖ ^ 2 + inner ℝ (γ t) (γ'' t))) t := by
+    intro t
+    have := ((hγ t).inner ℝ (hγ' t)).const_mul 2
+    convert this using 1
+    rw [real_inner_self_eq_norm_sq]; ring
+  have hf0 : 0 ≤ 2 * inner ℝ (γ tp) (γ' tp) := by
+    have ht := (hasDerivAt_iff_tendsto_slope.1 (hφ tp)).mono_left (nhdsLT_le_nhdsNE tp)
+    refine ge_of_tendsto ht ?_
+    filter_upwards [Ioo_mem_nhdsLT htp0] with t ht
+    rw [slope_def_field]
+    have h1 : ‖γ t‖ ^ 2 < ‖γ tp‖ ^ 2 := by
+      rw [htpρ]; exact pow_lt_pow_left₀ (hbefore t ⟨ht.1.le, ht.2⟩) (norm_nonneg _) two_ne_zero
+    exact div_nonneg_of_nonpos (by linarith) (by linarith [ht.2])
+  have hrise := deriv_nonneg_of_crit (a := tp) (b := b) (f := fun s => ‖γ s‖ ^ 2)
+    (fun t _ => hφ t) (fun t _ => hφ' t) (fun t ht hft hf't => by
+      have hge : ρ ≤ ‖γ t‖ := by
+        have : ρ ^ 2 ≤ ‖γ t‖ ^ 2 := by rw [← htpρ]; exact hft
+        exact (pow_le_pow_iff_left₀ hρ0 (norm_nonneg _) two_ne_zero).1 this
+      have hin : inner ℝ (γ t) (γ' t) = 0 := by linarith
+      have h1 := hform t (hτρ.trans hge) (hleR t ht)
+      have h2 := hspeed t (hτρ.trans hge) (hleR t ht)
+      rw [hin] at h1
+      have : 0 < κ * ‖γ' t‖ ^ 2 := mul_pos hκ (pow_pos (hv₀.trans_le h2) 2)
+      nlinarith) hf0
+  have hmono : MonotoneOn (fun s => ‖γ s‖ ^ 2) (Icc tp b) := by
+    refine monotoneOn_of_deriv_nonneg (convex_Icc _ _) ?_ ?_ ?_
+    · exact fun t _ => (hφ t).continuousAt.continuousWithinAt
+    · exact fun t _ => (hφ t).differentiableAt.differentiableWithinAt
+    · rw [interior_Icc]
+      intro t ht
+      rw [(hφ t).deriv]
+      exact hrise t (Ioo_subset_Icc_self ht)
+  refine ⟨b, htp0.le.trans htpb.le, hbZ.2, fun t ht hlt => ?_⟩
+  rcases le_or_gt t tp with h | h
+  · exact hL.trans_le (hdip t ⟨ht.1, h⟩)
+  · have := hmono ⟨le_rfl, htpb.le⟩ ⟨h.le, ht.2⟩ h.le
+    simp only [htpρ] at this
+    have := (pow_le_pow_iff_left₀ hρ0 (norm_nonneg _) two_ne_zero).1 this
+    linarith
 
 end Split
 

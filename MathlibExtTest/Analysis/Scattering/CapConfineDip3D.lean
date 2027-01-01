@@ -2,6 +2,9 @@ module
 
 import MathlibExt.Analysis.Scattering.CapConfineDip3D
 import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Analysis.SpecialFunctions.Sqrt
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Complex.RealDeriv
 
 /-!
 # Tests for `CapConfineDip3D`: axiom guards, a non-vacuity instance, and a control
@@ -9,6 +12,7 @@ import Mathlib.Analysis.InnerProductSpace.PiL2
 * `dip_instance`: the parabola `X t = 1 − t + t²/2` (`x = 1`, `u = −1`, `m = 1`, `X_max = 1`,
   `δ = 2`) meets every hypothesis of `dip_lower`, which gives `X ≥ 1/2` on `[0, 1]`.
 * `split_instance`: the Euclidean inner product meets the hypotheses of `quad_ge_of_small`.
+* `confine_instance`: the line `t + i` in `ℂ` meets every hypothesis of `capConfine_fwd`.
 * `steep_exits`: dropping the shallow condition (S) is fatal. The steeper parabola
   `1 − 2t + t²/2` has `X″ = 1` everywhere, so the bend holds, but `u² = 4 ≥ 2 m x = 2`, and it
   reaches `X(1) = −1/2`.
@@ -57,6 +61,13 @@ info: 'MathlibExt.Analysis.Scattering.CapConfineDip3D.deriv_nonneg_of_crit' depe
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms deriv_nonneg_of_crit
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CapConfineDip3D.capConfine_fwd' depends on axioms:
+ [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms capConfine_fwd
 
 namespace MathlibExtTest.CapConfineDip3D
 
@@ -114,5 +125,67 @@ theorem fall_control : ¬ (0 : ℝ) < -2 ∧ ¬ ∀ t ∈ Icc (0 : ℝ) 1, 0 ≤
   refine ⟨by norm_num, fun h => ?_⟩
   have := h 1 ⟨zero_le_one, le_rfl⟩
   norm_num at this
+
+open Complex in
+theorem norm_line (s : ℝ) : ‖(s : ℂ) + I‖ = √(s ^ 2 + 1) := by
+  rw [Complex.norm_def, Complex.normSq_apply]; congr 1; simp; ring
+
+theorem hasDerivAt_sq1 (s : ℝ) : HasDerivAt (fun s : ℝ => s ^ 2 + 1) (2 * s) s :=
+  ((hasDerivAt_pow 2 s).add_const 1).congr_deriv (by push_cast; ring)
+
+/-- **Non-vacuity of `capConfine_fwd`.** In `ℂ` (as a real inner product space), the line
+`γ t = t + i` with `p = 0`, `s₀ = 1/2`, `ρ = 5/4`, `R₁ = 3/2` meets every hypothesis:
+`X = √(t²+1) − 1/2`, `X″ = (t²+1)^{-3/2} ≥ 1/16` inside `‖γ‖ ≤ 5/4`, the sphere form with `γ″ = 0`,
+`κ = 1/2`, `C₁ = 0`, and the exit at `t = 2`. -/
+theorem confine_instance : ∃ b, 0 ≤ b ∧ (3 / 2 : ℝ) ≤ ‖((b : ℝ) : ℂ) + Complex.I‖ ∧
+    ∀ t ∈ Icc 0 b, ‖((t : ℝ) : ℂ) + Complex.I‖ < 5 / 4 →
+      0 < ‖((t : ℝ) : ℂ) + Complex.I + 0‖ - 1 / 2 := by
+  have hs : ∀ s : ℝ, 0 < s ^ 2 + 1 := fun s => by positivity
+  have hX : ∀ t : ℝ, HasDerivAt (fun s : ℝ => ‖((s : ℝ) : ℂ) + Complex.I + 0‖ - 1 / 2)
+      (t / √(t ^ 2 + 1)) t := by
+    intro t
+    have h := ((hasDerivAt_sq1 t).sqrt (hs t).ne').sub_const (1 / 2 : ℝ)
+    have he : (fun s : ℝ => ‖((s : ℝ) : ℂ) + Complex.I + 0‖ - 1 / 2) =
+        fun s => √(s ^ 2 + 1) - 1 / 2 := by funext s; rw [add_zero, norm_line]
+    rw [he]; convert h using 1
+    have : √(t ^ 2 + 1) ≠ 0 := (Real.sqrt_pos.2 (hs t)).ne'
+    field_simp
+  have hX' : ∀ t : ℝ, HasDerivAt (fun t : ℝ => t / √(t ^ 2 + 1))
+      (1 / ((t ^ 2 + 1) * √(t ^ 2 + 1))) t := by
+    intro t
+    have hq : 0 < √(t ^ 2 + 1) := Real.sqrt_pos.2 (hs t)
+    have h := (hasDerivAt_id' t).div ((hasDerivAt_sq1 t).sqrt (hs t).ne') hq.ne'
+    convert h using 1
+    have hsq : √(t ^ 2 + 1) ^ 2 = t ^ 2 + 1 := Real.sq_sqrt (hs t).le
+    field_simp
+    nlinarith [hsq]
+  refine capConfine_fwd (γ := fun t : ℝ => (t : ℂ) + Complex.I) (γ' := fun _ => 1)
+    (γ'' := fun _ => 0) (p := 0) (s₀ := 1 / 2) (ρ := 5 / 4) (R₁ := 3 / 2) (τlo := 0)
+    (κ := 1 / 2) (v₀ := 1) (C₁ := 0) (m := 1 / 16) (δ := 1) (Xmax := 2)
+    (by norm_num) one_pos (by norm_num) one_pos (by norm_num) (by norm_num)
+    (fun t => by simpa using ((hasDerivAt_id' t).ofReal_comp).add_const Complex.I)
+    (fun t => hasDerivAt_const t (1 : ℂ)) hX hX' ?_ ?_ (by norm_num) ?_ ?_ ?_ ?_ ?_
+  · rw [norm_line]; norm_num
+  · simp only [zero_div, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow]
+    rw [add_zero, norm_line]; norm_num
+  · intro t ht
+    rw [add_zero, norm_line]
+    rw [norm_line] at ht
+    have : √(t ^ 2 + 1) ≤ 5 / 4 := ht
+    linarith
+  · intro t ht _ _ _
+    rw [norm_line] at ht
+    have hq : 0 < √(t ^ 2 + 1) := Real.sqrt_pos.2 (hs t)
+    have hsq : √(t ^ 2 + 1) ^ 2 = t ^ 2 + 1 := Real.sq_sqrt (hs t).le
+    rw [div_le_div_iff₀ (by norm_num) (by positivity)]
+    nlinarith
+  · intro t _ _
+    norm_num
+  · intro t _ _
+    simp
+  · refine ⟨2, by norm_num, ?_⟩
+    rw [norm_line, show (3 / 2 : ℝ) = √(9 / 4) by
+      rw [show (9 / 4 : ℝ) = (3 / 2) ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]]
+    exact Real.sqrt_le_sqrt (by norm_num)
 
 end MathlibExtTest.CapConfineDip3D
