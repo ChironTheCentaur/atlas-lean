@@ -13,7 +13,8 @@ public import MathlibExt.Analysis.Scattering.LaunchDensDeriv3D
 
 The frozen Jacobian is `V′ = frozenV′(own(z)) Δ = id + frozenV″(own(z)) Δ`
 (`LaunchJacDeriv3D.frozenV'_eq`). It depends on `z` only through the own bend coefficients
-`A₁ = −(1/(2a)) γ₁₁`, `A₂ = −(1/(2a)) γ₂₂`, `B = −(1/(4a))(γ₁₂ + γ₂₁)`, `γᵤᵥ(z) = D²ψ(z,z)((0,u),(0,v))₀`.
+`A₁ = −(1/(2a)) γ₁₁`, `A₂ = −(1/(2a)) γ₂₂`, `B = −(1/(4a))(γ₁₂ + γ₂₁)`, with
+`γᵤᵥ(z) = D²ψ(z,z)((0,u),(0,v))₀`.
 * `gamZ`, `hasFDerivAt_gamZ`, `abs_gamZ'_apply_le`: `γᵤᵥ` is differentiable with
   `|γ′ᵤᵥ k| ≤ M₃ ‖k‖ ‖u‖ ‖v‖` (the two-argument form of `LaunchCoordDerivZ3D.betaZ`).
 * `frozenV'_own_eq`: `V′ = id + A₁ N₁ + A₂ N₂ + B N₃` with the fixed maps `Nᵢ = frozenV″(eᵢ) Δ`.
