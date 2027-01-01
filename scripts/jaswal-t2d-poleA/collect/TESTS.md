@@ -10,3 +10,5 @@
 Mock inputs: the real tables from prep_poleA.sh at 8256dad6f4; done lists = all table ids; CutTab a stand-in
 (wire_cut reads only the cell tables). gen_acut / gen_certAFinal / gen_glue_counts outputs have not been compiled:
 the first compile is final_pB.sh step 3 on the VM.
+| merge_tgz.py (mock tgz, local `cat {}`) | MERGE_OK objects 2 members 3, prefix applied, rc 0 | wrong sha: rc 2; same path different bytes: rc 3; missing object: rc 1, no MERGE_OK |
+| final_pB.sh per-cell source check (mock) | miss 0 once every done id has its tgz | one tgz absent: miss 1 |
