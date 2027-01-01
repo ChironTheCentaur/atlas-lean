@@ -168,7 +168,7 @@ theorem mem_ovlFinset4 {r d η L : ℝ} (hs : 0 < s₀ r d η) (hL : 0 < L) {w Z
     have hnt : (n : ℝ) * t = 4 / L := by rw [hn_eq]; field_simp
     rw [hnt, mul_comm, ← le_div_iff₀ (by positivity : (0 : ℝ) < 4 / L)]
     calc |Z i| ≤ 4 * L := hZ i
-      _ = 16 / (4 / L) := by field_simp
+      _ = 16 / (4 / L) := by field_simp; norm_num
   have h1 := hlat 1 m₁ (by decide) (ctrOf_one L _)
   have h2 := hlat 2 m₂ (by decide) (ctrOf_two L _)
   have hN0 : ⌈4 / (L * x) - 64⌉₊ ≤ n := Nat.ceil_le.2 (by linarith [(abs_le.1 hrow).1])
@@ -237,6 +237,8 @@ theorem tsum_nj_le_ovl4 {c : ChartAt K} {R : ℝ} (hR : 0 < R) (hη : c.η ≤ e
   haveI : Countable P.ι := (familyR_facts c hR hη F hF δ hδ).countable
   have hum : Measurable fun z => ‖(u : E3 → Sym6) z‖ₑ ^ 2 :=
     (Lp.stronglyMeasurable u).measurable.eNorm.pow_const 2
+  have hmeas : ∀ j : P.ι, MeasurableSet (nbrSet c R (P.box j).B) := fun j =>
+    NormalCutGlobalSchur3D.measurableSet_nbrSet c hR.le (P.box j).B
   have hterm : ∀ j : P.ι,
       ENNReal.ofReal (‖tr c.ch K.r (P.box j).B (mulInd (nbrSet c R (P.box j).B) u)‖ ^ 2) =
         ∫⁻ z, (nbrSet c R (P.box j).B).indicator (fun _ => (1 : ℝ≥0∞)) z *
@@ -245,17 +247,13 @@ theorem tsum_nj_le_ovl4 {c : ChartAt K} {R : ℝ} (hR : 0 < R) (hη : c.η ≤ e
     rw [ENNReal.ofReal_pow (norm_nonneg _), (tr c.ch K.r (P.box j).B).norm_map,
       ofReal_norm_sq_Lp]
     refine lintegral_congr_ae ?_
-    filter_upwards [mulInd_ae (nbrSet c R (P.box j).B) u] with z hz
+    filter_upwards [mulInd_ae (nbrSet c R (P.box j).B) u (hmeas j)] with z hz
     rw [hz]
     by_cases hm : z ∈ nbrSet c R (P.box j).B <;> simp [hm]
-  have hmeas : ∀ j : P.ι, MeasurableSet (nbrSet c R (P.box j).B) := fun j =>
-    ((PolarBoxDeviation3D.isClosed_boxSet (4 * R)).isCompact_of_isBounded
-      ((Metric.isBounded_iff_subset_closedBall 0).2 ⟨8 * R, fun Z hZ => by
-        rw [Metric.mem_closedBall, dist_zero_right]
-        exact PolarBoxDeviation3D.norm_le_of_box hZ⟩)).image
-      (P.box j).B.continuous_map |>.isClosed.measurableSet
   simp_rw [hterm]
-  rw [← lintegral_tsum fun j => ((measurable_const.indicator (hmeas j)).mul hum).aemeasurable]
+  rw [← lintegral_tsum (f := fun j z => (nbrSet c R (P.box j).B).indicator
+    (fun _ => (1 : ℝ≥0∞)) z * ‖(u : E3 → Sym6) z‖ₑ ^ 2)
+    fun j => ((measurable_const.indicator (hmeas j)).mul hum).aemeasurable]
   simp_rw [ENNReal.tsum_mul_right]
   rw [ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast,
     ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm_sq_Lp, ← lintegral_const_mul _ hum]
@@ -299,7 +297,11 @@ theorem pou_familyR {c : ChartAt K} {R : ℝ} (hR : 0 < R) (hη : c.η ≤ etaLa
   have hmeas : ∀ j : P.ι, Measurable fun z =>
       ENNReal.ofReal ((P.box j).χ z ^ 2) * ‖(u : E3 → Sym6) z‖ₑ ^ 2 := fun j =>
     (((P.box j).smooth.continuous.measurable.pow_const 2).ennreal_ofReal).mul hum
-  simp_rw [ofReal_Uj_eq hR hη hF _ u]
+  have hU : ∀ j : P.ι,
+      ENNReal.ofReal (‖tr c.ch K.r (P.box j).B (P.toBoxFamily.cut j u)‖ ^ 2) =
+        ∫⁻ z, ENNReal.ofReal ((P.box j).χ z ^ 2) * ‖(u : E3 → Sym6) z‖ₑ ^ 2 ∂c.ch.measureF K.r :=
+    fun j => ofReal_Uj_eq hR hη hF j u
+  simp_rw [hU]
   rw [← lintegral_tsum fun j => (hmeas j).aemeasurable]
   simp_rw [ENNReal.tsum_mul_right]
   rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm_sq_Lp]
@@ -309,11 +311,12 @@ theorem pou_familyR {c : ChartAt K} {R : ℝ} (hR : 0 < R) (hη : c.η ≤ etaLa
   · simp [hzu]
   · have hmem : z ∈ famSet c δ := by
       by_contra hnot
-      exact hzu (hz fun h => hnot ⟨h.1, h.2.2, h.2.1⟩)
+      exact hzu (hz fun h => hnot ⟨h.2.1, h.2.2, h.1.le⟩)
     obtain ⟨j₀, hj₀⟩ := hfa.covers z hmem
     have h1 : (1 : ℝ≥0∞) ≤ ∑' j : P.ι, ENNReal.ofReal ((P.box j).χ z ^ 2) := by
       have hterm : ENNReal.ofReal ((P.box j₀).χ z ^ 2) = 1 := by rw [hj₀]; simp
-      exact hterm ▸ ENNReal.le_tsum j₀
+      exact hterm ▸ ENNReal.le_tsum
+        (f := fun j : P.ι => ENNReal.ofReal ((P.box j).χ z ^ 2)) j₀
     simpa [one_mul] using mul_le_mul_left h1 (‖(u : E3 → Sym6) z‖ₑ ^ 2)
 
 /-- **`2673` inner overlap upper bound (`ovlU`)** on ALL `u ∈ L2F K.r`: `Σ_j U_j ≤ 2673 ‖u‖²`. -/
@@ -329,7 +332,11 @@ theorem ovlU_familyR {c : ChartAt K} {R : ℝ} (hR : 0 < R) (hη : c.η ≤ etaL
   have hmeas : ∀ j : P.ι, Measurable fun z =>
       ENNReal.ofReal ((P.box j).χ z ^ 2) * ‖(u : E3 → Sym6) z‖ₑ ^ 2 := fun j =>
     (((P.box j).smooth.continuous.measurable.pow_const 2).ennreal_ofReal).mul hum
-  simp_rw [ofReal_Uj_eq hR hη hF _ u]
+  have hU : ∀ j : P.ι,
+      ENNReal.ofReal (‖tr c.ch K.r (P.box j).B (P.toBoxFamily.cut j u)‖ ^ 2) =
+        ∫⁻ z, ENNReal.ofReal ((P.box j).χ z ^ 2) * ‖(u : E3 → Sym6) z‖ₑ ^ 2 ∂c.ch.measureF K.r :=
+    fun j => ofReal_Uj_eq hR hη hF j u
+  simp_rw [hU]
   rw [← lintegral_tsum fun j => (hmeas j).aemeasurable]
   simp_rw [ENNReal.tsum_mul_right]
   rw [ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast,
@@ -348,8 +355,9 @@ theorem Uj_le_Nj {c : ChartAt K} {R : ℝ} (hR : 0 < R) (hη : c.η ≤ etaLarge
   intro P
   rw [(tr c.ch K.r (P.box j).B).norm_map, (tr c.ch K.r (P.box j).B).norm_map]
   refine pow_le_pow_left₀ (norm_nonneg _) ?_ 2
-  refine MeasureTheory.Lp.norm_le_of_ae_le ?_
-  filter_upwards [P.cut_ae j u, mulInd_ae (nbrSet c R (P.box j).B) u] with z hz1 hz2
+  refine MeasureTheory.Lp.norm_le_norm_of_ae_le ?_
+  filter_upwards [P.cut_ae j u, mulInd_ae (nbrSet c R (P.box j).B) u
+      (NormalCutGlobalSchur3D.measurableSet_nbrSet c hR.le _)] with z hz1 hz2
   rw [hz1, hz2]
   by_cases hχ : (P.box j).χ z = 0
   · simp [hχ]
@@ -383,57 +391,76 @@ theorem Dop_tr_eq_Dop_nbr {c : ChartAt K} {R : ℝ} (hR : 0 < R) (hη : c.η ≤
   apply sub_eq_zero.1
   rw [← map_sub, ← map_sub]
   refine eq_zero_of_inner_tst hF0 fun θ hc hd => ?_
-  have hpair := inner_Dop_tr_tst (wr := K.r) (X := P.box j) (B := Y.B j) hF0 (Y.a₁ j) (Y.a₂ j)
-    (Y.b j) (Y.chain j) (u - mulInd (nbrSet c R (P.box j).B) u) θ hc hd
+  have hpair := inner_Dop_tr_tst K.r (P.box j)
+    (PolarCapScatChart3D.contDiff_xc (r := c.rr) (d := c.d) (η := c.η)).contDiffOn
+    (Y.B j) hF0 (Y.a₁ j) (Y.a₂ j) (Y.b j) θ hc hd (Y.chain j θ hc hd)
+    (u - mulInd (nbrSet c R (P.box j).B) u)
   rw [hpair]
   refine integral_eq_zero_of_ae ?_
   have hsupp : tsupport (testOf K.r (P.box j) hF0 θ hc hd) ⊆ nbrSet c R (P.box j).B := by
     intro z hz
-    have hχ : z ∈ tsupport (P.box j).χ := by
-      unfold testOf at hz
-      exact (tsupport_smul_subset_left _ _ hz)
+    have hχ : z ∈ tsupport (P.box j).χ :=
+      BoxDataTransport3D.tsupport_testOf_subset K.r (P.box j) hF0 θ hc hd hz
+    have hχ' : z ∈ tsupport (phiScale R ∘ (P.box j).B.inv) := by
+      have e : (P.box j).χ = phiScale R ∘ (P.box j).B.inv := funext fun z => P.box_χ j z
+      rwa [e] at hχ
     have hinv : ((P.box j).B.inv z) ∈ tsupport (phiScale R) :=
-      tsupport_comp_subset_preimage (phiScale R) ((P.box j).B.contDiff_inv (n := 0)).continuous hχ
+      tsupport_comp_subset_preimage (phiScale R) ((P.box j).B.contDiff_inv (n := 0)).continuous hχ'
     have hbox : ((P.box j).B.inv z) ∈ boxSet R :=
       closure_minimal (fun Z hZ => mem_boxSet_of_phiScale_ne hR hZ)
         (PolarBoxDeviation3D.isClosed_boxSet R) hinv
     exact ⟨(P.box j).B.inv z, fun i => (hbox i).trans (by linarith), (P.box j).B.map_inv' z⟩
   filter_upwards [Lp.coeFn_sub u (mulInd (nbrSet c R (P.box j).B) u),
-    mulInd_ae (nbrSet c R (P.box j).B) u] with z hsub hind
+    mulInd_ae (nbrSet c R (P.box j).B) u
+      (NormalCutGlobalSchur3D.measurableSet_nbrSet c hR.le _)] with z hsub hind
   rw [hsub, Pi.sub_apply, hind]
   by_cases hm : z ∈ nbrSet c R (P.box j).B
   · simp [Set.indicator_of_mem hm]
   · have hnot : z ∉ tsupport (testOf K.r (P.box j) hF0 θ hc hd) := fun h => hm (hsupp h)
-    have hds0 : c.ch.dsF F (testOf K.r (P.box j) hF0 θ hc hd) z = 0 := by
-      have hev : testOf K.r (P.box j) hF0 θ hc hd =ᶠ[𝓝 z] 0 :=
-        notMem_tsupport_iff_eventuallyEq.1 hnot
-      exact ScatTensorDefs3D.ScatChart.dsF_eq_zero_of_eventuallyEq c.ch F hev
+    have hds0 : c.ch.dsF F (testOf K.r (P.box j) hF0 θ hc hd) z = 0 :=
+      c.ch.dsF_eq_zero_of_notMem F hnot
     simp [hds0]
 
 /-- Class-uniform, `R`- and `F`-independent coefficient constants for `polarCut` on `familyR`. -/
 def CA_div (K : ChartClass) : ℝ :=
-  √2 * (13 + (4 + 3 * placeP K.rhi K.l₂) * (X0K K + X1K K) + 6 * placeP K.rhi K.l₂ * X0K K)
+  √2 * (16 + (4 + 3 * placeP K.rhi K.l₂) * (X0K K + X1K K) + 6 * placeP K.rhi K.l₂ * X0K K)
 
 def CA1_div (K : ChartClass) : ℝ :=
-  √2 * (9 + GψUnit * (13 + (4 + 3 * placeP K.rhi K.l₂) * (X0K K + X1K K) +
-    6 * placeP K.rhi K.l₂ * X0K K) + (4 + 3 * placeP K.rhi K.l₂) * (X0K K + X1K K))
+  √2 * (9 + 5 * placeP K.rhi K.l₂ + GψUnit * (16 + (4 + 3 * placeP K.rhi K.l₂) * (X0K K + X1K K) +
+    6 * placeP K.rhi K.l₂ * X0K K) + (5 + 5 * placeP K.rhi K.l₂) * (X0K K + X1K K))
 
 def G_div (K : ChartClass) : ℝ := 18 * (1 + CA_div K) * GφUnit
 
 def C1_div (K : ChartClass) : ℝ := √3 * (19 * CA_div K + 27 * CA1_div K)
 
+lemma X0_nonneg_of {B cG D1 D2 σ : ℝ} (hB : 0 ≤ B) (hc : 0 < cG) (h1 : 0 ≤ D1)
+    (h2 : 0 ≤ D2) : 0 ≤ CollarChristoffelBounds3D.X0 B cG D1 D2 σ := by
+  unfold CollarChristoffelBounds3D.X0; positivity
+
+lemma X1_nonneg_of {B cG D1 D2 D3 σ : ℝ} (hB : 0 ≤ B) (hc : 0 < cG) (h1 : 0 ≤ D1)
+    (h2 : 0 ≤ D2) (h3 : 0 ≤ D3) : 0 ≤ CollarChristoffelBounds3D.X1 B cG D1 D2 D3 σ := by
+  unfold CollarChristoffelBounds3D.X1; positivity
+
+lemma X0K_nonneg' (K : ChartClass) : 0 ≤ PolarBoxFamily3D.X0K K := by
+  have h := (PolarBoxFamily3D.chrData K).choose_spec.choose_spec.choose_spec.choose_spec
+  exact X0_nonneg_of K.B_nonneg K.cG_pos h.1 h.2.1
+
+lemma X1K_nonneg' (K : ChartClass) : 0 ≤ PolarBoxFamily3D.X1K K := by
+  have h := (PolarBoxFamily3D.chrData K).choose_spec.choose_spec.choose_spec.choose_spec
+  exact X1_nonneg_of K.B_nonneg K.cG_pos h.1 h.2.1 h.2.2.1
+
 lemma CA_div_nonneg (K : ChartClass) : 0 ≤ CA_div K := by
   have hP : 0 ≤ placeP K.rhi K.l₂ := by
-    unfold placeP; have := K.rhi_pos; have := K.l₂_pos; positivity
-  have hX0 : 0 ≤ X0K K := PolarBoxFamily3D.X0K_nonneg K
-  have hX1 : 0 ≤ X1K K := PolarBoxFamily3D.X1K_nonneg K
+    unfold placeP; have := K.rlo_pos.trans_le K.rlo_le; have := K.l₂_pos; positivity
+  have hX0 : 0 ≤ X0K K := X0K_nonneg' K
+  have hX1 : 0 ≤ X1K K := X1K_nonneg' K
   unfold CA_div; positivity
 
 lemma CA1_div_nonneg (K : ChartClass) : 0 ≤ CA1_div K := by
   have hP : 0 ≤ placeP K.rhi K.l₂ := by
-    unfold placeP; have := K.rhi_pos; have := K.l₂_pos; positivity
-  have hX0 : 0 ≤ X0K K := PolarBoxFamily3D.X0K_nonneg K
-  have hX1 : 0 ≤ X1K K := PolarBoxFamily3D.X1K_nonneg K
+    unfold placeP; have := K.rlo_pos.trans_le K.rlo_le; have := K.l₂_pos; positivity
+  have hX0 : 0 ≤ X0K K := X0K_nonneg' K
+  have hX1 : 0 ≤ X1K K := X1K_nonneg' K
   have hGψ := GψUnit_nonneg
   unfold CA1_div; positivity
 
@@ -480,7 +507,7 @@ theorem div_zero_first_BxR (hr : K.r = 0) {c : ChartAt K} {R : ℝ} (hR1 : 1 ≤
   have hAB : ∀ j : P.ι, (Y.B j).A ≤ CA_div K * x j * R ∧ (Y.B j).A₁ ≤ CA1_div K * x j ∧
       (Y.B j).A₂ ≤ (CA_div K + 3 * CA1_div K) * x j * R := by
     intro j
-    have hxj0 : 0 < x j := by rw [j.2.xc_eq hR]; exact rowT_pos hR j.2.row_pos
+    have hxj0 : 0 < x j := by dsimp only [x]; rw [j.2.xc_eq hR]; exact rowT_pos hR j.2.row_pos
     have hxjR : x j * R ≤ 1 := by have := j.2.2.2; nlinarith
     have hxj1 : x j ≤ 1 := by nlinarith
     have hρ : ρc c.rr c.d c.η (P.ctr j) ≤ placeP K.rhi K.l₂ := by
@@ -496,21 +523,86 @@ theorem div_zero_first_BxR (hr : K.r = 0) {c : ChartAt K} {R : ℝ} (hR1 : 1 ≤
       change cutA (ρc c.rr c.d c.η (P.ctr j)) (x j) R P.q (X0K K) (X1K K) ≤ _
       unfold cutA gammaδ CA_div
       rw [hq]
-      have hX0 := PolarBoxFamily3D.X0K_nonneg K
-      have hX1 := PolarBoxFamily3D.X1K_nonneg K
+      have hX0 := X0K_nonneg' K
+      have hX1 := X1K_nonneg' K
       have hρ0 := (PolarCapScatChart3D.ρc_pos c.s₀_pos (P.ctr j)).le
       have hP0 : 0 ≤ placeP K.rhi K.l₂ := hρ0.trans hρ
-      nlinarith [Real.sqrt_nonneg 2, mul_nonneg hxj0.le hR.le]
+      set P' := placeP K.rhi K.l₂
+      set ρ := ρc c.rr c.d c.η (P.ctr j)
+      set X0 := X0K K
+      set X1 := X1K K
+      set t := x j
+      have hxR : 0 ≤ t * R := mul_nonneg hxj0.le hR.le
+      have t2 : t ≤ t * R := by nlinarith
+      have t3 : t * X0 ≤ X0 := mul_le_of_le_one_left hX0 hxj1
+      have t3' : 2 * t * R * (t * X0) ≤ 2 * (t * R) * X0 := by nlinarith
+      have t4 : 2 * t * R * (ρ * X1) ≤ 2 * (t * R) * (P' * X1) := by
+        have := mul_le_mul_of_nonneg_right hρ hX1; nlinarith
+      have t5 : t * X0 ≤ t * R * X0 := by nlinarith
+      have hn1 : 0 ≤ t * R * X0 := mul_nonneg hxR hX0
+      have hn2 : 0 ≤ t * R * X1 := mul_nonneg hxR hX1
+      have hn3 : 0 ≤ t * R * (P' * X0) := mul_nonneg hxR (mul_nonneg hP0 hX0)
+      have hn4 : 0 ≤ t * R * (P' * X1) := mul_nonneg hxR (mul_nonneg hP0 hX1)
+      have key : 10 * t * R + 3 / 2 * 2 * t + (2 * t * R * (t * X0 + ρ * X1) +
+          3 / 2 * t * (2 + X0)) ≤ (16 + (4 + 3 * P') * (X0 + X1) + 6 * P' * X0) * t * R := by
+        linarith
+      calc √2 * (10 * t * R + 3 / 2 * 2 * t + (2 * t * R * (t * X0 + ρ * X1) +
+          3 / 2 * t * (2 + X0))) ≤ √2 * ((16 + (4 + 3 * P') * (X0 + X1) + 6 * P' * X0) * t * R) :=
+            mul_le_mul_of_nonneg_left key (Real.sqrt_nonneg 2)
+        _ = _ := by ring
     have hA1 : (Y.B j).A₁ ≤ CA1_div K * x j := by
       change cutA1 (ρc c.rr c.d c.η (P.ctr j)) (x j) R P.q (X0K K) (X1K K) (GψUnit / R) ≤ _
       unfold cutA1 gamma1 gammaδ CA1_div
       rw [hq]
-      have hX0 := PolarBoxFamily3D.X0K_nonneg K
-      have hX1 := PolarBoxFamily3D.X1K_nonneg K
+      have hX0 := X0K_nonneg' K
+      have hX1 := X1K_nonneg' K
       have hρ0 := (PolarCapScatChart3D.ρc_pos c.s₀_pos (P.ctr j)).le
       have hGψ := GψUnit_nonneg
-      have hcancel : GψUnit / R * (x j * R) = GψUnit * x j := by field_simp
-      nlinarith [Real.sqrt_nonneg 2, hcancel, hxj0, hxj1, hR1, hρ]
+      have hP0 : 0 ≤ placeP K.rhi K.l₂ := hρ0.trans hρ
+      set P' := placeP K.rhi K.l₂
+      set ρ := ρc c.rr c.d c.η (P.ctr j)
+      set X0 := X0K K
+      set X1 := X1K K
+      set t := x j
+      set g := GψUnit
+      have hgR : g / R ≤ g := div_le_self hGψ hR1
+      have hgR0 : 0 ≤ g / R := div_nonneg hGψ hR.le
+      have e1 : g / R * (10 * t * R) = 10 * g * t := by field_simp
+      have e2 : g / R * (2 * t * R * (t * X0 + ρ * X1)) = 2 * g * t * (t * X0 + ρ * X1) := by
+        field_simp
+      have s1 : g / R * (3 / 2 * 2 * t) ≤ 3 * g * t := by nlinarith
+      have s2 : g / R * (3 / 2 * t * (2 + X0)) ≤ 3 / 2 * g * t * (2 + X0) := by
+        have : 0 ≤ 3 / 2 * t * (2 + X0) := by positivity
+        nlinarith
+      have s3 : t * t ≤ t := by nlinarith
+      have s4 : t * X0 ≤ X0 := mul_le_of_le_one_left hX0 hxj1
+      have s5 : ρ * X1 ≤ P' * X1 := mul_le_mul_of_nonneg_right hρ hX1
+      have s6 : ρ * X0 ≤ P' * X0 := mul_le_mul_of_nonneg_right hρ hX0
+      have hgt : 0 ≤ g * t := mul_nonneg hGψ hxj0.le
+      have s7 : g * t * (t * X0) ≤ g * t * X0 := mul_le_mul_of_nonneg_left s4 hgt
+      have s8 : g * t * (ρ * X1) ≤ g * t * (P' * X1) := mul_le_mul_of_nonneg_left s5 hgt
+      have s9 : t * ρ ≤ t * P' := mul_le_mul_of_nonneg_left hρ hxj0.le
+      have s10 : t * (ρ * X0) ≤ t * (P' * X0) := mul_le_mul_of_nonneg_left s6 hxj0.le
+      have s11 : t * (ρ * X1) ≤ t * (P' * X1) := mul_le_mul_of_nonneg_left s5 hxj0.le
+      have n1 : 0 ≤ t * X0 := mul_nonneg hxj0.le hX0
+      have n2 : 0 ≤ t * X1 := mul_nonneg hxj0.le hX1
+      have n3 : 0 ≤ t * (P' * X0) := mul_nonneg hxj0.le (mul_nonneg hP0 hX0)
+      have n4 : 0 ≤ t * (P' * X1) := mul_nonneg hxj0.le (mul_nonneg hP0 hX1)
+      have n5 : 0 ≤ g * t * X0 := mul_nonneg hgt hX0
+      have n6 : 0 ≤ g * t * X1 := mul_nonneg hgt hX1
+      have n7 : 0 ≤ g * t * (P' * X0) := mul_nonneg hgt (mul_nonneg hP0 hX0)
+      have n8 : 0 ≤ g * t * (P' * X1) := mul_nonneg hgt (mul_nonneg hP0 hX1)
+      have n9 : 0 ≤ t * P' := mul_nonneg hxj0.le hP0
+      have key : 6 * t + g / R * (10 * t * R) + (3 / 2 * 2 * t ^ 2 + g / R * (3 / 2 * 2 * t)) +
+          (3 / 2 * ρ * t * (3 + 3 * X0 + 2 * X1) +
+            g / R * (2 * t * R * (t * X0 + ρ * X1) + 3 / 2 * t * (2 + X0))) ≤
+          (9 + 5 * P' + g * (16 + (4 + 3 * P') * (X0 + X1) + 6 * P' * X0) +
+            (5 + 5 * P') * (X0 + X1)) * t := by
+        rw [e1, mul_add (g / R), e2]
+        linarith
+      calc _ ≤ √2 * ((9 + 5 * P' + g * (16 + (4 + 3 * P') * (X0 + X1) + 6 * P' * X0) +
+            (5 + 5 * P') * (X0 + X1)) * t) := mul_le_mul_of_nonneg_left key (Real.sqrt_nonneg 2)
+        _ = _ := by ring
     have hA2 : (Y.B j).A₂ ≤ (CA_div K + 3 * CA1_div K) * x j * R := by
       change (Y.B j).A + 3 * (Y.B j).A₁ ≤ _
       have := CA1_div_nonneg K
@@ -524,7 +616,7 @@ theorem div_zero_first_BxR (hr : K.r = 0) {c : ChartAt K} {R : ℝ} (hR1 : 1 ≤
       ‖(Y.B j).Dop hF0 (Y.a₁ j) (Y.a₂ j) (Y.b j) (tr c.ch K.r (P.box j).B u)‖ + b0 j + b1 j
     rw [hD]; exact h
   · have hZ := norm_Zop_le hF0 (Y.B j) (w j)
-    have hxj0 : 0 < x j := by rw [j.2.xc_eq hR]; exact rowT_pos hR j.2.row_pos
+    have hxj0 : 0 < x j := by dsimp only [x]; rw [j.2.xc_eq hR]; exact rowT_pos hR j.2.row_pos
     have hxjR : x j * R ≤ 1 := by have := j.2.2.2; nlinarith
     have hAle : (Y.B j).A ≤ CA_div K := by
       have := (hAB j).1; have := CA_div_nonneg K; nlinarith
@@ -536,28 +628,35 @@ theorem div_zero_first_BxR (hr : K.r = 0) {c : ChartAt K} {R : ℝ} (hR1 : 1 ≤
     rw [show 18 * (1 + CA_div K) * GφUnit / (R * F) =
       18 * ((1 + CA_div K) * (GφUnit / R)) / F by field_simp]
     gcongr
+    exact div_nonneg GφUnit_nonneg hR.le
   · have hFop : b1 j ≤ √(DivL2Extension3D.errConst F (Y.B j).A (Y.B j).A₁ (Y.B j).A₂) *
         ‖tr c.ch K.r (P.box j).B (Y.cut j u)‖ := by
       have h := norm_errOpL_le hF0 (Y.B j).hc (Y.B j).hd (Y.B j).h₀ (Y.B j).h₁ (Y.B j).h₂
         (cutL (Y.B j).φ (Y.B j).contDiff1 (Y.B j).le_one (w j))
-      rw [← hcut j] at h
-      exact h
-    have hsq := sqrt_errConst_le hF0 (Y.B j).A_nonneg (Y.B j).A₁_nonneg (Y.B j).A₂_nonneg
-    have hxj0 : 0 < x j := by rw [j.2.xc_eq hR]; exact rowT_pos hR j.2.row_pos
+      nth_rw 2 [← hcut j] at h
+      dsimp only [b1]; exact h
+    have hsq := sqrt_errConst_le hF0 (Y.B j).A_nonneg ((abs_nonneg _).trans ((Y.B j).h₁ 0 0 0 0)) ((abs_nonneg _).trans ((Y.B j).h₂ 0 0 0))
+    have hxj0 : 0 < x j := by dsimp only [x]; rw [j.2.xc_eq hR]; exact rowT_pos hR j.2.row_pos
     have hA1_div : (Y.B j).A₁ / F ≤ CA1_div K * x j * R := by
-      have h1 : (Y.B j).A₁ / F ≤ (Y.B j).A₁ := div_le_self (Y.B j).A₁_nonneg hF
+      have h1 : (Y.B j).A₁ / F ≤ (Y.B j).A₁ := div_le_self ((abs_nonneg _).trans ((Y.B j).h₁ 0 0 0 0)) hF
       have h2 := (hAB j).2.1
       have := CA1_div_nonneg K
       nlinarith [mul_nonneg hxj0.le (by linarith : (0 : ℝ) ≤ R - 1)]
     have hA2_div : (Y.B j).A₂ / F ≤ (CA_div K + 3 * CA1_div K) * x j * R :=
-      (div_le_self (Y.B j).A₂_nonneg hF).trans (hAB j).2.2
+      (div_le_self ((abs_nonneg _).trans ((Y.B j).h₂ 0 0 0)) hF).trans (hAB j).2.2
     have hcoeff : √(DivL2Extension3D.errConst F (Y.B j).A (Y.B j).A₁ (Y.B j).A₂) ≤
         C1_div K / R + C1_div K * 1 * x j * R := by
       have h1 : √3 * (15 * (Y.B j).A + 15 * (Y.B j).A₁ / F + 4 * (Y.B j).A₂ / F) ≤
           C1_div K * 1 * x j * R := by
-        unfold C1_div
         have h3 : 0 ≤ √3 := Real.sqrt_nonneg 3
-        nlinarith [(hAB j).1, hA1_div, hA2_div]
+        have hin : 15 * (Y.B j).A + 15 * (Y.B j).A₁ / F + 4 * (Y.B j).A₂ / F ≤
+            (19 * CA_div K + 27 * CA1_div K) * 1 * x j * R := by
+          have e3 : 15 * (Y.B j).A₁ / F = 15 * ((Y.B j).A₁ / F) := by ring
+          have e4 : 4 * (Y.B j).A₂ / F = 4 * ((Y.B j).A₂ / F) := by ring
+          rw [e3, e4]; nlinarith [(hAB j).1, hA1_div, hA2_div]
+        calc _ ≤ √3 * ((19 * CA_div K + 27 * CA1_div K) * 1 * x j * R) :=
+              mul_le_mul_of_nonneg_left hin h3
+          _ = _ := by unfold C1_div; ring
       have h2 : 0 ≤ C1_div K / R := div_nonneg (C1_div_nonneg K) hR.le
       linarith [hsq.trans h1]
     simp only [Uj, Real.sqrt_sq (norm_nonneg _)]
