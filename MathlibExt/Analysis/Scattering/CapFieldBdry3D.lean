@@ -798,7 +798,7 @@ theorem fromCap_cap {K : LocalInjectivity3D.ChartClass} (c : LocalInjectivity3D.
     (hpot : GlobalTensorRigidity3D.CapPot c F (capRead c g))
     {Mset B piece Col : Set E3} {χ : E3 → ℝ} (hχ : ContDiff ℝ 1 χ) (hχc : HasCompactSupport χ)
     (hχV : tsupport χ ⊆ Ψ c.O c.rr c.d c.η '' c.ch.region)
-    (hoffM : tsupport χ \ Mset ⊆ Ψ c.O c.rr c.d c.η '' c.collar)
+    (hoffM : ∀ᵐ z ∂volume, z ∈ tsupport χ \ Mset → z ∈ Ψ c.O c.rr c.d c.η '' c.collar)
     (hpiece : piece ⊆ Ψ c.O c.rr c.d c.η '' c.ch.region)
     (hχ1 : ∀ z ∈ piece, χ =ᶠ[𝓝 z] fun _ => 1)
     (hColP : Col ∩ piece ⊆ Ψ c.O c.rr c.d c.η '' c.collar)
@@ -850,9 +850,9 @@ theorem fromCap_cap {K : LocalInjectivity3D.ChartClass} (c : LocalInjectivity3D.
       hχ.contDiffOn ⟨ae_of_all _ fun z hz => absurd trivial hz, hA, hL1, hL2⟩
     have hb := shellBdry_of_vanish_off (M := univ) hV hχc hχV (subset_univ _) hzero_off hc' c1 c2 B
     refine ⟨?_, hb.2⟩
-    filter_upwards [hE0] with z hz hzM
+    filter_upwards [hE0, hoffM] with z hz ho hzM
     by_cases ht : z ∈ tsupport χ
-    · simp [cutE, hz (hoffM ⟨ht, hzM⟩)]
+    · simp [cutE, hz (ho ⟨ht, hzM⟩)]
     · exact hzero_off z ht
   · have hfr : ∀ᵐ q ∂volume, q ∈ c.M ∩ c.ch.region →
         wds c.ch F (fun z => (v₂ z, fun j => Dv j z)) q =
@@ -891,7 +891,9 @@ collar conditions on the chart, the chart's metric is the shell's `G`, and a `C�
 compact support in the cap image, equal to `1` near the `piece`, whose support leaves `Mset` only
 inside the image of the collar; the piece lies in the image of the region, its part in the
 level set `Col` lies in the image of the cap's collar, and the collar image lies in `Col` (with
-`Col := Ω_σ` the layer step gives `g = 0` there; REVIEW_REMAINING_INPUTS R1). -/
+`Col := Ω_σ` the layer step gives `g = 0` there; REVIEW_REMAINING_INPUTS R1), or off `Mset`
+(where `g = 0` too: caps at the top level `R₀` serve the levels `σ > R₀`). The support condition
+is a.e., so the sphere `‖z‖ = R₀`, which `Mset` may miss, costs nothing. -/
 def CapGeom {K : LocalInjectivity3D.ChartClass} (c : LocalInjectivity3D.ChartAt K) (G : Form3D)
     (Mset piece Col : Set E3) : Prop :=
   0 < c.d ∧ 0 < c.rr ∧ 0 ≤ K.l₂ * c.η ∧
@@ -899,9 +901,9 @@ def CapGeom {K : LocalInjectivity3D.ChartClass} (c : LocalInjectivity3D.ChartAt 
     136 * (c.rr + K.l₂ * c.η + c.d * c.rr - s₀ c.rr c.d c.η) ≤ 1 ∧ c.G = G ∧
     ∃ χ : E3 → ℝ, ContDiff ℝ 1 χ ∧ HasCompactSupport χ ∧
       tsupport χ ⊆ Ψ c.O c.rr c.d c.η '' c.ch.region ∧
-      tsupport χ \ Mset ⊆ Ψ c.O c.rr c.d c.η '' c.collar ∧
+      (∀ᵐ z ∂volume, z ∈ tsupport χ \ Mset → z ∈ Ψ c.O c.rr c.d c.η '' c.collar) ∧
       piece ⊆ Ψ c.O c.rr c.d c.η '' c.ch.region ∧ (∀ z ∈ piece, χ =ᶠ[𝓝 z] fun _ => 1) ∧
-      Col ∩ piece ⊆ Ψ c.O c.rr c.d c.η '' c.collar ∧ Ψ c.O c.rr c.d c.η '' c.collar ⊆ Col
+      Col ∩ piece ⊆ Ψ c.O c.rr c.d c.η '' c.collar ∧ Ψ c.O c.rr c.d c.η '' c.collar ⊆ Col ∪ Msetᶜ
 
 /-- **`CapSplit.fromCap` from the caps' geometry**, with `toCap := capRead`: the field's exact
 statement (anchor `Ω_σ ∩ piece`, REVIEW_REMAINING_INPUTS R1), for any caps and pieces satisfying
@@ -918,11 +920,15 @@ theorem fromCap_of_geom {ι : Type*} {R : ℝ} {G : Form3D} (D : GlobalTensorRig
       ∃ u, D.bdry u ∧ (∀ᵐ z ∂volume, z ∈ piece m c → g z = D.ds u z) ∧
         ∀ᵐ z ∂volume, z ∈ TensorLayerStripping3D.Omega (UCOnTau3D.shellXt R) σ ∩ piece m c →
           u z = 0 := by
-  intro m η σ g _ hΩ c hc F hpot
+  intro m η σ g hMz hΩ c hc F hpot
   obtain ⟨hd, hr, hη₂, hcc, hcol, hG, χ, hχ, hχc, hχV, hoffM, hpiece, hχ1, hColP, hcolΩ⟩ :=
     hgeom m η σ c hc
   obtain ⟨u, hu, hds, hz⟩ := fromCap_cap c F g hd hr hη₂ hcc hcol hpot (B := Metric.ball 0 R)
-    hχ hχc hχV hoffM hpiece hχ1 hColP (hΩ.mono fun z h hz => h (hcolΩ hz))
+    hχ hχc hχV hoffM hpiece hχ1 hColP (by
+      filter_upwards [hMz, hΩ] with z h1 h2 hz
+      rcases hcolΩ hz with h | h
+      · exact h2 h
+      · exact h1 h)
   refine ⟨u, hu, ?_, hz⟩
   change ∀ᵐ z ∂volume, z ∈ piece m c → g z = GlobalTensorRigidity3D.dsE G u z
   rw [← hG]
