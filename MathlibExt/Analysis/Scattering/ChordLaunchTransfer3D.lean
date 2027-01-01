@@ -110,4 +110,16 @@ theorem integral_reparam_eq {W : E3 → ℂ} {g : E3 → Sym6} {u v cγ cv : ℝ
   field_simp
   rfl
 
+/-- **One good speed** (RULING_UNITFAM step 5, the Fubini step). If a property holds for a.e.
+thickened launch `(y, s)` with the speed `s` in a set `S` of positive measure, then a.e. `y` has
+some good speed `s ∈ S`. -/
+theorem ae_exists_speed {α : Type*} [MeasurableSpace α] {μ : Measure α} [SFinite μ]
+    {S : Set ℝ} (hS : MeasurableSet S) (hS0 : volume S ≠ 0) {P : α × ℝ → Prop}
+    (hP : ∀ᵐ q ∂μ.prod (volume.restrict S), P q) : ∀ᵐ y ∂μ, ∃ s ∈ S, P (y, s) := by
+  filter_upwards [Measure.ae_ae_of_ae_prod hP] with y hy
+  have : (ae (volume.restrict S)).NeBot := ae_neBot.2 (by
+    rw [Ne, Measure.restrict_eq_zero]; exact hS0)
+  obtain ⟨s, hs1, hs2⟩ := (hy.and (ae_restrict_mem hS)).exists
+  exact ⟨s, hs2, hs1⟩
+
 end MathlibExt.Analysis.Scattering.ChordLaunchTransfer3D
