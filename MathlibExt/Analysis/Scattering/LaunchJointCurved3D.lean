@@ -16,7 +16,8 @@ public import MathlibExt.Analysis.Scattering.LaunchTensorJoint3D
 # The joint `(Z, Δ)` factors on the curved model box (K2B-4c, step 3, part n: non-vacuity)
 
 Every hypothesis of the joint Jacobian comparison (`LaunchJacJoint3D.rel_jointJac_det`) and of
-its inverse (`cmp_jointJac_det_inv`, the `launchDens` factor) is met at one point of the curved
+its inverse (`cmp_jointJac_det_inv`; the `launchDens` factor is the determinant itself, review of
+#1793 02:54Z) is met at one point of the curved
 model box `curvPsi 1` (`LaunchBoxCurved3D`), with numbers.
 
 * `curv_diag`: `D²ψ(z, z)((k, k), (0, v)) = 0` and `Dψ(z, z)(k, k) = 0` for `curvPsi k`

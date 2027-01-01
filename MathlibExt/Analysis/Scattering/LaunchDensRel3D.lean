@@ -10,7 +10,8 @@ public import MathlibExt.Analysis.Scattering.LaunchRelCalc3D
 /-!
 # The launch density's determinant as a relative comparison (K2B-4c, step 3, part g)
 
-`launchDens` carries `|det e′(ψ y)| = |det ∂_yψ|⁻¹`. In box units the true Jacobian matrix is
+`launchDens = (s*² |d₀d₁d₂| |det e′(ψ y)|)⁻¹` with `|det e′(ψ y)| = |det ∂_yψ|⁻¹`, so it carries
+`|det ∂_yψ|` itself (review of #1793, 02:54Z). In box units the true Jacobian matrix is
 compared entrywise with the shear model (determinant `1`, `LaunchDensCompare3D.det_modelMat`).
 This module is the algebraic half: `det` of entry pairs, and its inverse.
 

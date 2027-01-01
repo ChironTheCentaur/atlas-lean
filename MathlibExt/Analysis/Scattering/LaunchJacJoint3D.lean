@@ -24,7 +24,8 @@ Jacobian comparison is `LaunchDensDeriv3D` (`box_hess_le`), the `Z`-half is `Lau
   `η = ε = t(4M₂‖Δ‖ + M₃/a ‖Δ‖²)`, `η′ = ε′ + 5(M₃/a) t ‖Δ‖`, `ε′ = t(4M₂ + M₃/a ‖Δ‖)`,
   `B = 1 + 2K‖Δ‖`, `L = 2K + 4(M₃/a) t ‖Δ‖`.
 * `rel_jointJac_det` (headline): the determinants as a `Rel` pair on `E3 × E3` (`rel_det3`).
-* `cmp_jointJac_det_inv`: the inverse (what `launchDens` carries) against `1`.
+* `cmp_jointJac_det_inv`: the inverse against `1`. NOTE: `launchDens` carries `|det ∂_yψ|` itself,
+  not the inverse (review of #1793, 02:54Z); the density factor is the determinant.
 
 The `Z`-parts add `5(M₃/a) t ‖Δ‖` to `η′` and `4(M₃/a) t ‖Δ‖` to `L`: the same `t`-versus-`x`
 scaling as the `Δ` side (second review of #1788, ADDENDUM 4, N1).

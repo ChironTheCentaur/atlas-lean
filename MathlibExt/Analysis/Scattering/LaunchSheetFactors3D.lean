@@ -22,9 +22,9 @@ under `LaunchPsiFacts` and the box smallness, every constant written out:
   `Rel` pair, with the constants of `joint_coord_cmps` pushed through `rel_tensor_of_cmps`.
 
 * `rel_abs_of_pos`, `sheet_density_rel`: the density factor. `launchDens` carries
-  `|det ∂_yψ|` itself (`det e′(ψ y) = (det ∂_yψ)⁻¹` inside its `⁻¹`; review ruling 02:54Z), so the factor is
-  `|det boxJac|` against `1`, from `rel_jointJac_det_sharp` once `η G < 1` (then `det > 0` at the
-  point, and `|det| = det` nearby).
+  `|det ∂_yψ|` itself (`det e′(ψ y) = (det ∂_yψ)⁻¹` inside its `⁻¹`; review ruling 02:54Z), so
+  the factor is `|det boxJac|` against `1`, from `rel_jointJac_det_sharp` once `η G < 1` (then
+  `det > 0` at the point, and `|det| = det` nearby).
 
 * `sheet_weightConj_rel`: the own-bend weight times the conjugation, `W′(κ, λ)·e^{−F(λ s + κ s²)}`,
   with the joint bend (`cmp_jointBend`) and the joint slope passed as both `λ` and `μ`

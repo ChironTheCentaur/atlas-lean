@@ -23,8 +23,10 @@ map), not of the box family, so one owner discharges them together (coordinator,
     `ψ(x, x) = 0` for all `x`, differentiated once and twice along the diagonal).
 
 * `cmp_jointDens_inv_sharp`: from the facts and the smallness `η G ≤ 1/2` of the sharp
-  determinant (`rel_jointJac_det_sharp`), the inverse box-Jacobian determinant (what the launch
-  density carries) against `1` as a `Cmp` pair on `E3 × E3`, every constant written out.
+  determinant (`rel_jointJac_det_sharp`), the inverse box-Jacobian determinant against `1` (NOT
+  the density factor: `launchDens` carries the determinant itself, review 02:54Z; see
+  `LaunchSheetFactors3D.sheet_density_rel`) as a `Cmp` pair on `E3 × E3`, every constant written
+  out.
 -/
 
 @[expose] public section
