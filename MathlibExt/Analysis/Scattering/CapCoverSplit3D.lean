@@ -136,4 +136,34 @@ theorem glue_of_le {R : ℝ} {G : Form3D} (D : GlobalTensorRigidity3D.ShellData 
   · linarith
   · linarith
 
+/-! ## The glue: two caps' potentials agree on a connected overlap -/
+
+/-- **Agreement on an overlap** (glue step 2): two fields of the shell class `shellBdry M (ball 0 R)`
+with equal `d^s` a.e. on an open preconnected `U ⊆ ball 0 R`, agreeing a.e. on a nonempty open
+`W ⊆ U` (the anchor above the level, where both vanish), agree a.e. on `U` (`glue_euclid`,
+`Γ = chrBil G`). -/
+theorem agree_on_overlap {G : Form3D} (hG : ThinCapDefs3D.SmoothMetric G) {M U W : Set E3} {R : ℝ}
+    (hU : IsOpen U) (hUc : IsPreconnected U) (hUB : U ⊆ ball 0 R)
+    {u₁ u₂ : E3 → UCOnTau3D.EField}
+    (h₁ : GlobalTensorRigidity3D.shellBdry M (ball 0 R) u₁)
+    (h₂ : GlobalTensorRigidity3D.shellBdry M (ball 0 R) u₂)
+    (heq : ∀ᵐ z ∂volume, z ∈ U →
+      GlobalTensorRigidity3D.dsE G u₁ z = GlobalTensorRigidity3D.dsE G u₂ z)
+    (hWo : IsOpen W) (hWU : W ⊆ U) (hWne : W.Nonempty)
+    (hW : ∀ᵐ z ∂volume, z ∈ W → u₁ z = u₂ z) :
+    ∀ᵐ z ∂volume, z ∈ U → u₁ z = u₂ z := by
+  have hsym := GlobalTensorRigidity3D.chrBil_symm hG
+  refine UCOnTau3D.glue_euclid (ShellGlobalChart3D.contDiff_chrBil hG).contDiffOn hU hUc
+    (h₁.2.1.mono hUB) (h₂.2.1.mono hUB) ?_ hWo hWU hWne hW
+  filter_upwards [heq] with z hz hzU
+  have e1 : u₁ - u₂ + u₂ = u₁ := sub_add_cancel u₁ u₂
+  have hd : GlobalTensorRigidity3D.dsE G (u₁ - u₂) z = 0 := by
+    have := congrFun (GlobalTensorRigidity3D.dsE_add G (u₁ - u₂) u₂) z
+    rw [e1, Pi.add_apply, hz hzU] at this
+    exact (add_eq_right.1 this.symm)
+  have he := (GlobalTensorRigidity3D.dsE_eq_zero_iff hsym _ z).1 hd
+  have := congrFun (UCOnTau3D.edsE_add (ShellGlobalChart3D.chrBil G) (u₁ - u₂) u₂) z
+  rw [e1, Pi.add_apply, he, zero_add] at this
+  exact this
+
 end MathlibExt.Analysis.Scattering.CapCoverSplit3D

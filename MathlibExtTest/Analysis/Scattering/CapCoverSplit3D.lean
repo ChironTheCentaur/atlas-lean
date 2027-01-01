@@ -41,4 +41,12 @@ info: 'MathlibExt.Analysis.Scattering.CapCoverSplit3D.glue_of_le' depends on axi
 #guard_msgs in
 #print axioms glue_of_le
 
+/--
+info: 'MathlibExt.Analysis.Scattering.CapCoverSplit3D.agree_on_overlap' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms agree_on_overlap
+
 end MathlibExtTest.CapCoverSplit3D
