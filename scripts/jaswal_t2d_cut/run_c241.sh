@@ -10,14 +10,14 @@
 # Then every row (wire_cut must say " 0 open"), C241Final --rows (std-axiom #guard_msgs pin) and gate_c241.sh.
 # Restart: rerun the same line. Finished cells are restored from SAVE (one tar per pair, bucket copy every 30 min via
 # ckpt_c2302.sh, which is generic over SAVE/*.tar) and skipped; dump chunks and lake outputs that survived are reused.
-# C241_FROM=rows skips phases 1-2.
+# C241_FROM=rows skips phases 1-2. No bare `wait` anywhere: the checkpoint loop runs in the background until exit.
 set -u
 A=${ATL:?}; W=${W:?}; SAVE=${SAVE:?}; P=${P:-16}; PB=${PB:-6}; K=$A/scripts/jaswal_t2d_cut
 export PATH=$HOME/.elan/bin:$PATH ATLAS=$A LCUT_ROOT=$W/lcut LCUT_WORK=$W/lcut-work LCUT_SAVE=$SAVE LCUT_KEEP=1 W
 mkdir -p $W $SAVE; cd $A; LOG=$W/run_c241.log
 say() { echo "$(date -u +%FT%TZ) $*" | tee -a $LOG; }
 PIN=$(cat $K/PIN_C241)   # commit whose sources + kit this run uses; generated rows/cells/final may differ
-git diff --quiet $PIN -- MathlibExt scripts ':!scripts/jaswal_t2d_cut/PIN_C241' \
+git diff --quiet $PIN -- MathlibExt scripts ':!scripts/jaswal_t2d_cut/PIN_C241' ':!scripts/jaswal_t2d_cut/PIN_COMMIT' \
   ':!MathlibExt/**/Ladder/Cut/P2_*/Row*.lean' ':!MathlibExt/**/Ladder/Cut/P2_*/K*.lean' ':!MathlibExt/**/T2d/Triples/C241Final.lean' \
   || { say "TREE_DIFFERS_FROM_PIN $PIN (git diff $PIN)"; exit 2; }
 say "TREE_OK pin=$PIN head=$(git rev-parse HEAD)"
@@ -59,8 +59,9 @@ pair2() {   # three-sweep cells of one pair
 }
 export -f pair1 pair2; export CK
 if [ "${C241_FROM:-}" != rows ]; then
-  for s in $SL; do echo "$s 000"; echo "$s 001"; done | xargs -P $P -L 1 bash -c 'pair1 $0 $1' | tee -a $LOG
-  past || for s in $SL; do echo "$s 000"; echo "$s 001"; done | xargs -P $PB -L 1 bash -c 'pair2 $0 $1' | tee -a $LOG
+  PAIRS=${PAIRS-$(for s in $SL; do echo "$s 000"; echo "$s 001"; done)}   # PAIRS="<slice> <type>" lines (default all 48; test knob)
+  echo "$PAIRS" | grep . | xargs -r -P $P -L 1 bash -c 'pair1 $0 $1' | tee -a $LOG
+  past || echo "$PAIRS" | grep . | xargs -r -P $PB -L 1 bash -c 'pair2 $0 $1' | tee -a $LOG
   past && { say "DEADLINE $DEADLINE reached: stopped between cells, saving; rerun the same line to resume"; exit 4; }
 fi
 OPEN=0

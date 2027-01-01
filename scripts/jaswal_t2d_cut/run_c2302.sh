@@ -11,7 +11,7 @@ export PATH=$HOME/.elan/bin:$PATH ATLAS=$A LCUT_ROOT=$W/lcut LCUT_WORK=$W/lcut-w
 mkdir -p $W $SAVE; cd $A; LOG=$W/run_c2302.log
 say() { echo "$(date -u +%FT%TZ) $*" | tee -a $LOG; }
 PIN=$(cat $K/PIN_COMMIT)   # the commit whose Lean sources and kit this run uses (only PIN_COMMIT itself may differ)
-git diff --quiet $PIN -- MathlibExt scripts ':!scripts/jaswal_t2d_cut/PIN_COMMIT' \
+git diff --quiet $PIN -- MathlibExt scripts ':!scripts/jaswal_t2d_cut/PIN_COMMIT' ':!scripts/jaswal_t2d_cut/PIN_C241' \
   ':!MathlibExt/**/Ladder/Cut/F23_2/Row*.lean' ':!MathlibExt/**/Ladder/Cut/F23_2/K*.lean' ':!MathlibExt/**/T2d/Triples/M2Final.lean' \
   || { say "TREE_DIFFERS_FROM_PIN $PIN (git diff $PIN)"; exit 2; }
 say "TREE_OK pin=$PIN head=$(git rev-parse HEAD)"
@@ -30,10 +30,12 @@ CK=$A/scripts/jaswal_ladder_cut
 SH=${SHARDS:-1}   # drivers per triple type (cell_driver --shard K/N: disjoint cells, same mix of sizes)
 pass_type() {   # one pass of one type over SH shards side by side; $2... = env assignments
   local T=$1; shift; local tag=$1; shift
+  local pids=""
   for ((k=0; k<SH; k++)); do
     env "$@" python3 -I $CK/cell_driver.py F23_2 $T $( [ $SH -gt 1 ] && echo --shard $k/$SH ) $( [ $tag = big ] && echo --big only ) \
       >> $W/cells_${T}_${tag}_s$k.log 2>&1 &
-  done; wait
+    pids="$pids $!"
+  done; wait $pids   # only these drivers: a bare wait would also wait for the never-ending checkpoint loop
 }
 type_stream() {   # one triple type: dump, normal cells, three-sweep cells, heavy pass
   local T=$1
@@ -47,7 +49,7 @@ type_stream() {   # one triple type: dump, normal cells, three-sweep cells, heav
 # (give each 16 GB: SHARDS=4 wants a 192 GB box). STREAMS=1: one type after another.
 # C2302_FROM=rows skips the cell passes (to rerun only the assembly, or to test it on a partial state)
 if [ "${C2302_FROM:-}" != rows ]; then
-  if [ "$ST" -ge 3 ]; then for T in 000 001 011; do type_stream $T & done; wait
+  if [ "$ST" -ge 3 ]; then SP=""; for T in 000 001 011; do type_stream $T & SP="$SP $!"; done; wait $SP
   else for T in 000 001 011; do type_stream $T; done; fi
 fi
 # Rows: every cell module present and built (one lake call per cell, so a lost disk never rebuilds two at once)
