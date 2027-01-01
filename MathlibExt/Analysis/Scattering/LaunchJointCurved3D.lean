@@ -7,6 +7,7 @@ module
 
 public import MathlibExt.Analysis.Scattering.LaunchJacJoint3D
 public import MathlibExt.Analysis.Scattering.LaunchBoxCurved3D
+public import MathlibExt.Analysis.Scattering.LaunchCoordJoint3D
 
 /-!
 # The joint `(Z, Δ)` factors on the curved model box (K2B-4c, step 3, part n: non-vacuity)
@@ -21,6 +22,10 @@ model box `curvPsi 1` (`LaunchBoxCurved3D`), with numbers.
   `t = 2⁻²²`, `M₂ = 16`, `M₃ = 0`. Then `K = 4`, `ε = 64 t = 2⁻¹⁶`, `G = 10 + 2⁻¹⁶`, and the
   inverse's smallness `3ε · 6G³ ≤ 1/2` holds (`≈ 0.275`); the inverse determinants are a `Cmp`
   pair against `1` on `E3 × E3` with value error `≤ 2` and frozen value `1`.
+
+* `joint_coord_instance`: at the same point (with `t = 2⁻²²`) every hypothesis of
+  `LaunchCoordJoint3D.joint_coord_cmps` holds (`BoxHyp`, both diagonal identities, `s = 1`,
+  `δ = 32 t ≤ s/2`), so the joint `λ`, `s` and direction pairs exist there.
 
 The smallness is crude (the `6G³` envelope of `rel_det3` against a determinant that is exactly `1`)
 but it is met with a fixed `t`, independent of `F`.
@@ -41,6 +46,9 @@ open MathlibExt.Analysis.Scattering.LaunchBoxCurved3D (curvPsi T T_apply P_apply
   fderiv_curvPsi fderiv_fderiv_curvPsi T_diag_zero curved_boxHyp ownA₁_curv ownA₂_curv ownB_curv)
 open MathlibExt.Analysis.Scattering.LaunchJacJoint3D (rel_jointJac_det cmp_jointJac_det_inv)
 open MathlibExt.Analysis.Scattering.LaunchCmpCalc3D (Cmp)
+open MathlibExt.Analysis.Scattering.LaunchKernelCoV3D (cylS cylL)
+open MathlibExt.Analysis.Scattering.LaunchBoxFlat3D (sqrt_Δ₁)
+open MathlibExt.Analysis.Scattering.LaunchCoordJoint3D (jUv jVv joint_coord_cmps)
 
 local notation "E3" => EuclideanSpace ℝ (Fin 3)
 
@@ -90,5 +98,26 @@ theorem joint_det_instance :
   have hinv := cmp_jointJac_det_inv r (det_modelMat _ _ _ _) hsmall
   simp only [ownA₁_curv, ownA₂_curv, ownB_curv]
   exact ⟨_, _, _, _, _, _, hinv, by linarith, by norm_num⟩
+
+/-- **Non-vacuity of the joint launch-coordinate pairs.** -/
+theorem joint_coord_instance :
+    let U := jUv (curvPsi 1) 0 (1 / 2) (1 / 4194304)
+    let V := jVv (curvPsi 1) 0 (1 / 2) (1 / 4194304)
+    let p : E3 × E3 := ((0 : E3), Δ₁)
+    (∃ (f' g' : E3 × E3 →L[ℝ] ℝ) (η η' B L : ℝ),
+      Cmp (fun y => cylL (U y)) (fun y => cylL (V y)) f' g' p η η' B L) ∧
+    (∃ (f' g' : E3 × E3 →L[ℝ] ℝ) (η η' B L : ℝ),
+      Cmp (fun y => cylS (U y)) (fun y => cylS (V y)) f' g' p η η' B L) ∧
+    ∀ i : Fin 3, i ≠ 0 → ∃ (f' g' : E3 × E3 →L[ℝ] ℝ) (η η' B L : ℝ),
+      Cmp (fun y => U y i / cylS (U y)) (fun y => V y i / cylS (V y)) f' g' p η η' B L := by
+  intro U V p
+  have hΔ : ‖Δ₁‖ = 1 := by simp [Δ₁]
+  set z := boxMapA (1 / 2) (1 / 4194304) 0 (0 : E3)
+  have hB := curved_boxHyp 1 z Δ₁ (a := 1 / 2) (t := 1 / 4194304) (by norm_num) (by norm_num)
+    (by norm_num)
+  rw [abs_one, mul_one] at hB
+  obtain ⟨h1, h2, h3⟩ := joint_coord_cmps (c := 0) (Z := 0) hB (curv_diag 1 z).1
+    (curv_diag 1 z).2 (by rw [sqrt_Δ₁]; norm_num) (by rw [sqrt_Δ₁, hΔ]; norm_num)
+  exact ⟨⟨_, _, _, _, _, _, h1⟩, ⟨_, _, _, _, _, _, h2⟩, fun i hi => ⟨_, _, _, _, _, _, h3 i hi⟩⟩
 
 end MathlibExt.Analysis.Scattering.LaunchJointCurved3D
