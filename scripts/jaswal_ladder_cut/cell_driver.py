@@ -107,6 +107,8 @@ PREC = os.environ.get('LCUT_GENARGS', '--Bp 96 --Br 64' if ROOTB else '').split(
 # and are skipped by later runs; LCUT_HEAVY=1 runs only them, with a deeper search (one N22 m5 cell closed at depth 48
 # after 246,823 boxes).
 HEAVY = os.environ.get('LCUT_HEAVY') == '1'
+# LCUT_DEADLINE=<unix time>: start no new cell after it (a run sharing a machine stops between cells, never mid-append)
+DEADLINE = float(os.environ.get('LCUT_DEADLINE') or 0)
 # 2026-12-25: near a Gram edge the M leaf's multiplier (~1e-6) overflowed the packed field, so those cells never closed
 # (F22_3 000: 13 cells past 8M boxes; with 12 extra bits each closes in 6-17k). The heavy pass widens the field.
 if HEAVY: os.environ.setdefault('LCUT_WEXTRA', '12')
@@ -168,6 +170,8 @@ for chunk in ([a.dump] if a.dump else sorted(glob.glob(DUMP + '/c*.tsv.gz'))):
         if os.path.exists('%s/%s.done' % (STATE, tag)) and not a.only: continue
         if not a.only and not a.plant and (cid in heavy) != HEAVY: continue
         if n >= a.limit: sys.exit(0)
+        if DEADLINE and time.time() > DEADLINE:
+            print('DEADLINE reached: no new cell started', flush=True); sys.exit(0)
         own_claim()
         n += 1
         m = re.match(r'T(\d{3})_([0hm]{3})_j(n|\d+)_c(\d+)$', cid)
