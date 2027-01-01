@@ -367,9 +367,9 @@ theorem hessG_congr {G : Form3D} {f g : E3 → ℝ} {z : E3} (h : f =ᶠ[𝓝 z]
 `C⁴` metric `G` whose spheres are strictly `G`-convex on the open shell, every margin vector
 `m > 0` of `sphereMarg d r₀ R` (with a nonempty level range) has one class `K`, with
 `rlo = r₀ + m 2`, `rhi = R − m 3`, `d` fixed, `K.m₄ = m 1` and
-`η̄ = min (m 2/2) (m 3/(2λ₂))` (margin indices of the 4-component `sphereMarg`, F6), holding every cap
-`(O, r, d, G)` whose level `r` is in the margin
-class, with the collar `shellCollar r₀ R m` and the foliation `shellXt R`. -/
+`η̄ = min (m 2/2) (m 3/(2λ₂))` (margin indices of the 4-component `sphereMarg`, F6), holding
+every cap `(O, r, d, G)` whose level `r` is in the margin class, with the collar
+`shellCollar r₀ R m` and the foliation `shellXt R`. -/
 theorem shell_classBridge_of (σ : ShellScalings) {d r₀ R : ℝ} (hd : 0 < d) (hd1 : d ≤ 1)
     (hr₀ : 0 ≤ r₀) {G : Form3D} (hG : ContDiff ℝ 4 G) (hGm : ThinCapDefs3D.SmoothMetric G)
     {m : Fin 4 → ℝ} (hm : ∀ i, 0 < m i) (hle : r₀ + m 2 ≤ R - m 3)
