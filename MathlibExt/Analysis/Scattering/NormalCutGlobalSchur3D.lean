@@ -142,12 +142,12 @@ lemma cutL_ae {φ : E3 → ℝ} (hφ : ContDiff ℝ 1 φ) {M : ℝ} (hM : ∀ Z,
     (cutL φ hφ hM w : E3 → Sym6) =ᵐ[volume] fun Z => (φ Z : ℂ) • (w : E3 → Sym6) Z := by
   have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM 0)
   have hmem : ∀ v : L2S, MemLp (fun Z => (φ Z : ℂ) • (v : E3 → Sym6) Z) 2 volume := fun v =>
-    (Lp.memLp v).of_le
+    (Lp.memLp v).of_le_mul (c := M)
       ((Complex.continuous_ofReal.comp hφ.continuous).aestronglyMeasurable.smul
         (Lp.aestronglyMeasurable v))
       (Filter.Eventually.of_forall fun Z => by
         rw [norm_smul, Complex.norm_real, Real.norm_eq_abs]
-        exact mul_le_mul_of_nonneg_right (hM Z) (norm_nonneg _))
+        exact mul_le_mul_of_nonneg_right (hM Z) (norm_nonneg ((v : E3 → Sym6) Z)))
   let Tmul : L2S →L[ℂ] L2S :=
     LinearMap.mkContinuous
       { toFun := fun v => (hmem v).toLp _
@@ -165,7 +165,8 @@ lemma cutL_ae {φ : E3 → ℝ} (hφ : ContDiff ℝ 1 φ) {M : ℝ} (hM : ∀ Z,
         rw [Lp.norm_toLp, Lp.norm_def]
         have hle : eLpNorm (fun Z => (φ Z : ℂ) • (v : E3 → Sym6) Z) 2 volume ≤
             eLpNorm (fun Z => M • (v : E3 → Sym6) Z) 2 volume :=
-          eLpNorm_mono_ae (Filter.Eventually.of_forall fun Z => by
+          eLpNorm_mono_ae ((Complex.continuous_ofReal.comp hφ.continuous).aestronglyMeasurable.smul
+            (Lp.aestronglyMeasurable v)) (Filter.Eventually.of_forall fun Z => by
             rw [norm_smul, norm_smul, Complex.norm_real, Real.norm_eq_abs,
               Real.norm_of_nonneg hM0]
             exact mul_le_mul_of_nonneg_right (hM Z) (norm_nonneg _))
@@ -182,9 +183,10 @@ lemma cutL_ae {φ : E3 → ℝ} (hφ : ContDiff ℝ 1 φ) {M : ℝ} (hM : ∀ Z,
     refine DivL2Extension3D.eq_of_eq_on_C1c fun s => ?_
     rw [DivL2Extension3D.cutL_toL2 φ hφ hM s]
     refine Lp.ext ?_
+    change _ =ᵐ[volume] ((hmem (DivL2Extension3D.toL2 s)).toLp _ : E3 → Sym6)
     filter_upwards [(hmem (DivL2Extension3D.toL2 s)).coeFn_toLp,
-      MemLp.coeFn_toLp (DivL2Extension3D.memLp_vec _),
-      MemLp.coeFn_toLp (DivL2Extension3D.memLp_vec _)] with Z h1 h2 h3
+      DivL2Extension3D.toL2_ae (DivL2Extension3D.cutLin φ hφ s),
+      DivL2Extension3D.toL2_ae s] with Z h1 h2 h3
     rw [h1, h2, h3]
     ext i; simp [DivL2Extension3D.cutLin, DivL2Extension3D.vec]
   rw [heq]
@@ -208,17 +210,17 @@ theorem tr_cut_eq_cutL_nbr {c : ChartAt K} {R : ℝ} (hR : 0 < R) (hη : c.η �
     (tr c.ch K.r (P.box j).B (mulInd (nbrSet c R (P.box j).B) u))
   have h3 := tr_ae c.ch K.r (P.box j).B (mulInd (nbrSet c R (P.box j).B) u)
   have hmap_ae : ∀ {f g : E3 → Sym6}, f =ᵐ[c.ch.measureF K.r] g →
-      ∀ᵐ Z ∂volume, sT c.ch K.r (P.box j).B Z • f ((P.box j).B.map Z) =
-        sT c.ch K.r (P.box j).B Z • g ((P.box j).B.map Z) := fun hfg =>
-    BoxDataTransport3D.tr_congr_ae c.ch K.r (P.box j).B hfg
+      ∀ᵐ Z ∂volume, (sT c.ch K.r (P.box j).B Z : ℂ) • f ((P.box j).B.map Z) =
+        (sT c.ch K.r (P.box j).B Z : ℂ) • g ((P.box j).B.map Z) := fun hfg =>
+    BoxDataTransport3D.tr_congr c.ch K.r (P.box j).B hfg
   filter_upwards [h1, h2, h3, hmap_ae (P.cut_ae j u),
     hmap_ae (mulInd_ae_of_measurable hS u)] with Z hZ1 hZ2 hZ3 hZ4 hZ5
   rw [hZ1, hZ2, hZ3, hZ4, hZ5]
-  change (sT c.ch K.r (P.box j).B Z : ℝ) •
+  change ((sT c.ch K.r (P.box j).B Z : ℝ) : ℂ) •
       (((phiScale R ((P.box j).B.inv ((P.box j).B.map Z)) : ℝ) : ℂ) •
         (u : E3 → Sym6) ((P.box j).B.map Z)) =
     ((phiScale R Z : ℝ) : ℂ) •
-      ((sT c.ch K.r (P.box j).B Z : ℝ) •
+      (((sT c.ch K.r (P.box j).B Z : ℝ) : ℂ) •
         (nbrSet c R (P.box j).B).indicator (u : E3 → Sym6) ((P.box j).B.map Z))
   rw [AffBox.inv_map]
   by_cases hφ : phiScale R Z = 0
@@ -272,15 +274,16 @@ lemma det_inv_le_of_near_id {A B : E3 →L[ℝ] E3}
   have hdet_mul : (A : E3 →ₗ[ℝ] E3).det * (B : E3 →ₗ[ℝ] E3).det = 1 := by
     rw [← LinearMap.det_comp]
     have heq : (A : E3 →ₗ[ℝ] E3).comp (B : E3 →ₗ[ℝ] E3) = LinearMap.id := by
-      ext v; exact congrArg (fun f : E3 →L[ℝ] E3 => f v) hcomp
+      refine LinearMap.ext fun v => ?_
+      have := congrArg (fun f : E3 →L[ℝ] E3 => f v) hcomp
+      simpa using this
     rw [heq, LinearMap.det_id]
   have hBne : (B : E3 →ₗ[ℝ] E3).det ≠ 0 := by
     intro h0; rw [h0, mul_zero] at hdet_mul; norm_num at hdet_mul
   have hinv : |((B : E3 →ₗ[ℝ] E3).det)|⁻¹ = |((A : E3 →ₗ[ℝ] E3).det)| := by
     have h1 : |((A : E3 →ₗ[ℝ] E3).det)| * |((B : E3 →ₗ[ℝ] E3).det)| = 1 := by
       rw [← abs_mul, hdet_mul, abs_one]
-    exact eq_of_mul_eq_mul_right (abs_pos.2 hBne).ne' (by
-      rw [inv_mul_cancel₀ (abs_pos.2 hBne).ne', h1])
+    exact (eq_inv_of_mul_eq_one_left h1).symm
   rw [hinv, NormalKernelChainRule3D.det_eq_matrix, Matrix.det_fin_three]
   have hAop : ‖A‖ ≤ 3 / 2 := by
     have h1 := norm_sub_norm_le A (ContinuousLinearMap.id ℝ E3)
@@ -288,7 +291,7 @@ lemma det_inv_le_of_near_id {A B : E3 →L[ℝ] E3}
     linarith
   have hent : ∀ i j : Fin 3, |A (EuclideanSpace.single j (1 : ℝ)) i| ≤ 3 / 2 := fun i j => by
     have h1 : |A (EuclideanSpace.single j (1 : ℝ)) i| ≤ ‖A (EuclideanSpace.single j (1 : ℝ))‖ := by
-      simpa using EuclideanSpace.norm_proj_le i (A (EuclideanSpace.single j (1 : ℝ)))
+      simpa [Real.norm_eq_abs] using PiLp.norm_apply_le (A (EuclideanSpace.single j (1 : ℝ))) i
     have h2 : ‖A (EuclideanSpace.single j (1 : ℝ))‖ ≤ ‖A‖ * ‖EuclideanSpace.single j (1 : ℝ)‖ :=
       A.le_opNorm _
     have h3 : ‖EuclideanSpace.single j (1 : ℝ)‖ = 1 := by simp
@@ -299,57 +302,18 @@ lemma det_inv_le_of_near_id {A B : E3 →L[ℝ] E3}
         A (EuclideanSpace.single j₃ 1) i₃| ≤ 27 / 8 := fun i₁ j₁ i₂ j₂ i₃ j₃ => by
     rw [abs_mul, abs_mul]
     have h1 := hent i₁ j₁; have h2 := hent i₂ j₂; have h3 := hent i₃ j₃
-    calc _ ≤ (3 / 2) * (3 / 2) * (3 / 2) := by gcongr
-      _ = 27 / 8 := by norm_num
+    have := mul_le_mul (mul_le_mul h1 h2 (abs_nonneg _) (by norm_num)) h3 (abs_nonneg _)
+      (by norm_num)
+    linarith
   simp only [Matrix.of_apply]
-  have t1 := hprod 0 0 1 1 2 2
-  have t2 := hprod 0 1 1 2 2 0
-  have t3 := hprod 0 2 1 0 2 1
-  have t4 := hprod 0 2 1 1 2 0
-  have t5 := hprod 0 1 1 0 2 2
-  have t6 := hprod 0 0 1 2 2 1
-  have habs := abs_add_le
-    (A (EuclideanSpace.single 0 1) 0 * A (EuclideanSpace.single 1 1) 1 *
-        A (EuclideanSpace.single 2 1) 2 +
-      A (EuclideanSpace.single 1 1) 0 * A (EuclideanSpace.single 2 1) 1 *
-        A (EuclideanSpace.single 0 1) 2 +
-      A (EuclideanSpace.single 2 1) 0 * A (EuclideanSpace.single 0 1) 1 *
-        A (EuclideanSpace.single 1 1) 2)
-    (-(A (EuclideanSpace.single 2 1) 0 * A (EuclideanSpace.single 1 1) 1 *
-        A (EuclideanSpace.single 0 1) 2) -
-      A (EuclideanSpace.single 1 1) 0 * A (EuclideanSpace.single 0 1) 1 *
-        A (EuclideanSpace.single 2 1) 2 -
-      A (EuclideanSpace.single 0 1) 0 * A (EuclideanSpace.single 2 1) 1 *
-        A (EuclideanSpace.single 1 1) 2)
-  have hrew : ∀ a b c d e f : ℝ, a + b + c - d - e - f = (a + b + c) + (-d - e - f) := by
-    intros; ring
-  rw [hrew]
-  have hA1 := abs_add_le
-    (A (EuclideanSpace.single 0 1) 0 * A (EuclideanSpace.single 1 1) 1 *
-        A (EuclideanSpace.single 2 1) 2 +
-      A (EuclideanSpace.single 1 1) 0 * A (EuclideanSpace.single 2 1) 1 *
-        A (EuclideanSpace.single 0 1) 2)
-    (A (EuclideanSpace.single 2 1) 0 * A (EuclideanSpace.single 0 1) 1 *
-      A (EuclideanSpace.single 1 1) 2)
-  have hA2 := abs_add_le
-    (A (EuclideanSpace.single 0 1) 0 * A (EuclideanSpace.single 1 1) 1 *
-      A (EuclideanSpace.single 2 1) 2)
-    (A (EuclideanSpace.single 1 1) 0 * A (EuclideanSpace.single 2 1) 1 *
-      A (EuclideanSpace.single 0 1) 2)
-  have hB1 := abs_sub
-    (-(A (EuclideanSpace.single 2 1) 0 * A (EuclideanSpace.single 1 1) 1 *
-        A (EuclideanSpace.single 0 1) 2) -
-      A (EuclideanSpace.single 1 1) 0 * A (EuclideanSpace.single 0 1) 1 *
-        A (EuclideanSpace.single 2 1) 2)
-    (A (EuclideanSpace.single 0 1) 0 * A (EuclideanSpace.single 2 1) 1 *
-      A (EuclideanSpace.single 1 1) 2)
-  have hB2 := abs_sub
-    (-(A (EuclideanSpace.single 2 1) 0 * A (EuclideanSpace.single 1 1) 1 *
-      A (EuclideanSpace.single 0 1) 2))
-    (A (EuclideanSpace.single 1 1) 0 * A (EuclideanSpace.single 0 1) 1 *
-      A (EuclideanSpace.single 2 1) 2)
-  rw [abs_neg] at hB2
-  linarith
+  have t1 := abs_le.1 (hprod 0 0 1 1 2 2)
+  have t2 := abs_le.1 (hprod 0 1 1 2 2 0)
+  have t3 := abs_le.1 (hprod 0 2 1 0 2 1)
+  have t4 := abs_le.1 (hprod 0 2 1 1 2 0)
+  have t5 := abs_le.1 (hprod 0 1 1 0 2 2)
+  have t6 := abs_le.1 (hprod 0 0 1 2 2 1)
+  rw [abs_le]
+  constructor <;> linarith [t1.1, t1.2, t2.1, t2.2, t3.1, t3.2, t4.1, t4.2, t5.1, t5.2, t6.1, t6.2]
 
 /-- Elementary bound `x ^ (-8 : ℝ) * rexp (-1 / (4 * x)) ≤ 4 ^ 8 * (Nat.factorial 8 : ℝ)`
 for every `x > 0`. -/
@@ -391,21 +355,22 @@ lemma integrable_abs_rpow_neg_half_exp {b : ℝ} (hb : 0 < b) :
       have hpre : Neg.neg ⁻¹' Ioi (0 : ℝ) = Iio (0 : ℝ) := by ext t; simp
       rw [← hpre]
       exact ((Measure.measurePreserving_neg volume).integrableOn_comp_preimage
-        (g := fun t : ℝ => rexp (-b * |t|)) (MeasurableEquiv.neg ℝ).measurableEmbedding).2
-        (h1.congr_fun (fun t _ => by simp) measurableSet_Ioi)
+        (f := fun t : ℝ => rexp (-b * |t|)) (MeasurableEquiv.neg ℝ).measurableEmbedding).2
+        (h1.congr_fun (fun t _ => by simp) measurableSet_Ioi) |>.congr_fun
+          (fun t _ => by simp [abs_neg]) (measurableSet_Ioi.preimage measurable_neg)
     have hu : (Ioi (0 : ℝ) ∪ Iio (0 : ℝ)) =ᵐ[volume] (univ : Set ℝ) := by
-      have : (Ioi (0 : ℝ) ∪ Iio (0 : ℝ)) = ({0} : Set ℝ)ᶜ := by ext x; simp [lt_or_gt_iff_ne]
+      have : (Ioi (0 : ℝ) ∪ Iio (0 : ℝ)) = ({0} : Set ℝ)ᶜ := by ext x; simp [lt_or_lt_iff_ne, ne_comm]
       rw [this, ae_eq_univ, compl_compl]; exact measure_singleton 0
     rw [← integrableOn_univ, ← integrableOn_congr_set_ae hu]
     exact h1.union h2
   have he_val : (∫ t : ℝ, rexp (-b * |t|)) ≤ 2 / b := by
     have hu : (Ioi (0 : ℝ) ∪ Iio (0 : ℝ)) =ᵐ[volume] (univ : Set ℝ) := by
-      have : (Ioi (0 : ℝ) ∪ Iio (0 : ℝ)) = ({0} : Set ℝ)ᶜ := by ext x; simp [lt_or_gt_iff_ne]
+      have : (Ioi (0 : ℝ) ∪ Iio (0 : ℝ)) = ({0} : Set ℝ)ᶜ := by ext x; simp [lt_or_lt_iff_ne, ne_comm]
       rw [this, ae_eq_univ, compl_compl]; exact measure_singleton 0
     rw [← setIntegral_univ, ← setIntegral_congr_set hu,
-      setIntegral_union (Set.Ioi_disjoint_Iio le_rfl) measurableSet_Iio
+      setIntegral_union (Set.Ioi_disjoint_Iio_same) measurableSet_Iio
         he_int.integrableOn he_int.integrableOn,
-      ← integral_comp_neg_Ioi (a := (0 : ℝ))]
+      ← integral_comp_neg_Ioi (c := (0 : ℝ))]
     simp only [neg_zero, abs_neg]
     have hpos_eq : ∫ t in Ioi (0 : ℝ), rexp (-b * |t|) = ∫ t in Ioi (0 : ℝ), rexp (-b * t) :=
       setIntegral_congr_fun measurableSet_Ioi fun t ht => by rw [abs_of_pos ht]
@@ -441,22 +406,23 @@ lemma integrable_abs_rpow_neg_half_exp {b : ℝ} (hb : 0 < b) :
       have hpre : Neg.neg ⁻¹' Ioi (0 : ℝ) = Iio (0 : ℝ) := by ext t; simp
       rw [← hpre]
       exact ((Measure.measurePreserving_neg volume).integrableOn_comp_preimage
-        (g := fun t : ℝ => |t| ^ (-1 / 2 : ℝ) * rexp (-b * |t|))
+        (f := fun t : ℝ => |t| ^ (-1 / 2 : ℝ) * rexp (-b * |t|))
         (MeasurableEquiv.neg ℝ).measurableEmbedding).2
-        (h1.congr_fun (fun t _ => by simp) measurableSet_Ioi)
+        (h1.congr_fun (fun t _ => by simp) measurableSet_Ioi) |>.congr_fun
+          (fun t _ => by simp [abs_neg]) (measurableSet_Ioi.preimage measurable_neg)
     have hu : (Ioi (0 : ℝ) ∪ Iio (0 : ℝ)) =ᵐ[volume] (univ : Set ℝ) := by
-      have : (Ioi (0 : ℝ) ∪ Iio (0 : ℝ)) = ({0} : Set ℝ)ᶜ := by ext x; simp [lt_or_gt_iff_ne]
+      have : (Ioi (0 : ℝ) ∪ Iio (0 : ℝ)) = ({0} : Set ℝ)ᶜ := by ext x; simp [lt_or_lt_iff_ne, ne_comm]
       rw [this, ae_eq_univ, compl_compl]; exact measure_singleton 0
     rw [← integrableOn_univ, ← integrableOn_congr_set_ae hu]
     exact h1.union h2
   have hr_val : (∫ t : ℝ, |t| ^ (-1 / 2 : ℝ) * rexp (-b * |t|)) ≤ 4 + 2 / b := by
     have hu : (Ioi (0 : ℝ) ∪ Iio (0 : ℝ)) =ᵐ[volume] (univ : Set ℝ) := by
-      have : (Ioi (0 : ℝ) ∪ Iio (0 : ℝ)) = ({0} : Set ℝ)ᶜ := by ext x; simp [lt_or_gt_iff_ne]
+      have : (Ioi (0 : ℝ) ∪ Iio (0 : ℝ)) = ({0} : Set ℝ)ᶜ := by ext x; simp [lt_or_lt_iff_ne, ne_comm]
       rw [this, ae_eq_univ, compl_compl]; exact measure_singleton 0
     rw [← setIntegral_univ, ← setIntegral_congr_set hu,
-      setIntegral_union (Set.Ioi_disjoint_Iio le_rfl) measurableSet_Iio
+      setIntegral_union (Set.Ioi_disjoint_Iio_same) measurableSet_Iio
         hr_int.integrableOn hr_int.integrableOn,
-      ← integral_comp_neg_Ioi (a := (0 : ℝ))]
+      ← integral_comp_neg_Ioi (c := (0 : ℝ))]
     simp only [neg_zero, abs_neg]
     have hpos_eq : ∫ t in Ioi (0 : ℝ), |t| ^ (-1 / 2 : ℝ) * rexp (-b * |t|) =
         ∫ t in Ioi (0 : ℝ), t ^ (-1 / 2 : ℝ) * rexp (-b * t) :=
@@ -513,7 +479,8 @@ lemma integral_2d_inv_norm_exp_le {a : ℝ} (ha : 0 < a) :
   have hpt : ∀ᵐ p : ℝ × ℝ ∂volume, ‖g p‖ ≤ dom p := by
     have hnull1 : ∀ᵐ p : ℝ × ℝ ∂volume, p.1 ≠ 0 := by
       have h0 : volume ({0} : Set ℝ) = 0 := measure_singleton 0
-      have hpre : Prod.fst ⁻¹' ({0} : Set ℝ) = ({0} : Set ℝ) ×ˢ (univ : Set ℝ) := rfl
+      have hpre : Prod.fst ⁻¹' ({0} : Set ℝ) = ({0} : Set ℝ) ×ˢ (univ : Set ℝ) := by
+        ext p; simp
       rw [ae_iff]; simp only [not_not]
       have : {p : ℝ × ℝ | p.1 = 0} = ({0} : Set ℝ) ×ˢ (univ : Set ℝ) := by ext p; simp
       rw [this, Measure.volume_eq_prod, Measure.prod_prod, h0, zero_mul]
@@ -544,6 +511,7 @@ lemma integral_2d_inv_norm_exp_le {a : ℝ} (ha : 0 < a) :
       have hrw : (√(|p.1| * |p.2|))⁻¹ = |p.1| ^ (-1 / 2 : ℝ) * |p.2| ^ (-1 / 2 : ℝ) := by
         rw [Real.sqrt_mul h1p.le, mul_inv, Real.sqrt_eq_rpow, Real.sqrt_eq_rpow,
           ← Real.rpow_neg h1p.le, ← Real.rpow_neg h2p.le]
+        norm_num
       exact hle.trans_eq hrw
     have hg_nn : 0 ≤ g p := by
       dsimp only [g]; rw [if_neg hne]; positivity
@@ -570,8 +538,8 @@ lemma integral_2d_inv_norm_exp_le {a : ℝ} (ha : 0 < a) :
     integral_mono_ae hg_int hdom_int (hpt.mono fun p hp => (le_abs_self _).trans hp)
   have hdom_val : ∫ p : ℝ × ℝ, dom p ≤ (4 + 4 / a) ^ 2 + (4 / a) ^ 2 := by
     dsimp only [dom]
-    rw [integral_add (hr_int.mul_prod hr_int) (he_int.mul_prod he_int),
-      Measure.volume_eq_prod, integral_prod_mul, integral_prod_mul]
+    rw [Measure.volume_eq_prod, integral_add (hr_int.mul_prod hr_int) (he_int.mul_prod he_int),
+      integral_prod_mul, integral_prod_mul]
     have h1 : 0 ≤ ∫ t : ℝ, f1 t := integral_nonneg fun t => by dsimp only [f1]; positivity
     have h2 : 0 ≤ ∫ t : ℝ, f2 t := integral_nonneg fun t => by dsimp only [f2]; positivity
     have h1_le : ∫ t : ℝ, f1 t ≤ 4 + 4 / a := by
@@ -597,8 +565,8 @@ def rhoHi (K : ChartClass) : ℝ :=
 
 lemma rhoHi_pos (K : ChartClass) : 0 < rhoHi K := by
   unfold rhoHi
-  have hr : 0 < K.rhi := K.rlo_pos.trans_le K.rlo_le_rhi
-  have hd : 0 ≤ K.dhi := K.dlo_pos.le.trans K.dlo_le_dhi
+  have hr : 0 < K.rhi := K.rlo_pos.trans_le K.rlo_le
+  have hd : 0 ≤ K.dhi := K.dlo_pos.le.trans K.dlo_le
   have hl : 0 < K.l₂ := K.l₂_pos
   have hf : 0 < PolarBoxFamily3D.famEta K := PolarBoxFamily3D.famEta_pos K.d_ceiling
   positivity
@@ -631,12 +599,13 @@ lemma cap_chart_bounds (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁)
     unfold s₀
     have h1 : (1 + c.d) * c.rr ≤ (1 + K.dhi) * K.rhi :=
       mul_le_mul (by linarith [hm.d_mem.2]) hm.rr_mem.2 hm.rr_pos.le
-        (by linarith [K.dlo_pos.le.trans K.dlo_le_dhi])
+        (by linarith [K.dlo_pos.le.trans K.dlo_le])
     linarith [c.η_pos]
   refine ⟨hs0_ge, fun w hw => ?_, fun w hw θ => bend_floor_of_data D c hηB hw θ⟩
   have hxc_pos : 0 < xc c.rr c.d c.η w := hw.1
   have hxc_le : xc c.rr c.d c.η w ≤ (1 + K.l₂) * c.η :=
-    BendPositivity3D.xc_le_of_region (O := c.O) hm.rr_pos.le hd0 c.s₀_pos hw
+    (BendPositivity3D.xc_le_of_region (O := c.O) hm.rr_pos.le hd0 c.s₀_pos hw).trans_eq
+      (by ring)
   have hρeq : ρc c.rr c.d c.η w = s₀ c.rr c.d c.η + xc c.rr c.d c.η w :=
     PolarCapScatChart3D.ρc_eq w
   have hρ_lo : K.rlo / 2 ≤ ρc c.rr c.d c.η w := by linarith
@@ -663,8 +632,10 @@ lemma psiAt_taylor_second_order (pkg : CapExpPkg K) (c : ChartAt K)
   have hy_ball : y ∈ Metric.ball z pkg.ρψ := by
     rw [Metric.mem_ball, dist_eq_norm]; linarith [pkg.hρψ]
   have hpsi_eq : psiAt pkg c z y = ψ (z, y) := by
-    simp only [psiAt, hy_ball, ↓reduceIte]
-  obtain ⟨h0, h1, _, _⟩ := pkg.hdiag c hη z (by linarith)
+    simp only [psiAt, hy_ball, ↓reduceIte]; rfl
+  have hd := pkg.hdiag c hη z (by linarith)
+  have h0 : ψ (z, z) = 0 := hd.1
+  have h1 : ∀ v : E3, fderiv ℝ ψ (z, z) ((0 : E3), v) = v := hd.2.1
   have hseg : ∀ r ∈ Icc (0 : ℝ) 1,
       ContDiffAt ℝ 3 ψ ((z, z) + r • ((0 : E3), h)) ∧
       ‖iteratedFDeriv ℝ 2 ψ ((z, z) + r • ((0 : E3), h))‖ ≤ pkg.M₂ ∧
@@ -704,7 +675,7 @@ lemma psiAt_taylor_second_order (pkg : CapExpPkg K) (c : ChartAt K)
     have h2 := (hseg 0 ⟨le_rfl, zero_le_one⟩).2.1
     have h0' : (z, z) + (0 : ℝ) • ((0 : E3), h) = (z, z) := by simp
     rw [h0'] at h2
-    calc _ ≤ pkg.M₂ * ‖h‖ * ‖h‖ := by gcongr
+    calc _ ≤ pkg.M₂ * ‖h‖ * ‖h‖ := h1.trans (by gcongr)
       _ = pkg.M₂ * ‖h‖ ^ 2 := by ring
   have hdiff2 : ‖psiAt pkg c z y - h‖ ≤ (pkg.M₂ / 2 + pkg.M₃ / 2 * ‖h‖) * ‖h‖ ^ 2 := by
     have htri : psiAt pkg c z y - h =
@@ -725,7 +696,7 @@ lemma psiAt_taylor_second_order (pkg : CapExpPkg K) (c : ChartAt K)
       intro y' hy'
       have hev : psiAt pkg c z =ᶠ[𝓝 y'] fun u => ψ (z, u) := by
         filter_upwards [Metric.isOpen_ball.mem_nhds hy'] with u hu
-        simp only [psiAt, hu, ↓reduceIte]
+        simp only [psiAt, hu, ↓reduceIte]; rfl
       have hcd := (pkg.hball c hη z y' hz1 (by
         rw [Metric.mem_ball, dist_eq_norm] at hy'; exact hy'.le)).1
       have hd : HasFDerivAt (fun u => ψ (z, u)) (F y') y' :=
@@ -733,7 +704,8 @@ lemma psiAt_taylor_second_order (pkg : CapExpPkg K) (c : ChartAt K)
           ((hasFDerivAt_const z y').prodMk (hasFDerivAt_id y'))
       exact (hd.congr_of_eventuallyEq hev).fderiv
     have hFz : F z = ContinuousLinearMap.id ℝ E3 := by
-      ext v; simp only [F, ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply,
+      refine ContinuousLinearMap.ext fun v => ?_
+      simp only [F, ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply,
         ContinuousLinearMap.id_apply]; exact h1 v
     rw [hF_eq y hy_ball, ← hFz]
     have hlip := (convex_closedBall z ‖h‖).norm_image_sub_le_of_norm_hasFDerivWithin_le
@@ -760,7 +732,8 @@ lemma psiAt_taylor_second_order (pkg : CapExpPkg K) (c : ChartAt K)
           linarith [pkg.hρψ]
         have hm2 := (pkg.hball c hη z y' hz1 hy'd).2.1
         refine ContinuousLinearMap.opNorm_le_bound _ pkg.hM₂ fun v => ?_
-        refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w => ?_
+        refine ContinuousLinearMap.opNorm_le_bound _ (mul_nonneg pkg.hM₂ (norm_nonneg v))
+          fun w => ?_
         have heq : fderiv ℝ (fderiv ℝ ψ) (z, y') ((0 : E3), v) ((0 : E3), w) =
             iteratedFDeriv ℝ 2 ψ (z, y') ![((0 : E3), v), ((0 : E3), w)] := by
           rw [iteratedFDeriv_two_apply]; rfl
