@@ -32,4 +32,19 @@ info: 'MathlibExt.Analysis.Scattering.PolarBoxOne3D.phi0_mul_psi0' depends on ax
 #guard_msgs (whitespace := lax) in
 #print axioms phi0_mul_psi0
 
+/-- H2 non-vacuity: at `λ_w = 1`, `l₂ = 0` the unit is `1/8`, below `λ_w/(3(1+l₂)) = 1/3`. -/
+example : famUnit 1 0 = 1 / 8 := by norm_num [famUnit]
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PolarBoxOne3D.famUnit_le_lat' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms famUnit_le_lat
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PolarBoxOne3D.famUnit_extent' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms famUnit_extent
+
 end MathlibExtTest.Analysis.Scattering.PolarBoxOne3D

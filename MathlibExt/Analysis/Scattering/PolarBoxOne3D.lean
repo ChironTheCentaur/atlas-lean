@@ -69,4 +69,31 @@ theorem polarBoxData_of_place {wr : ℝ} {c : E3} {L X0 X1 X Ymax : ℝ} (hL : 0
     (fun Z h => mem_boxSet_of_bumpBox_ne _ _ h) (phi0_mul_psi0 hL)⟩
   exact (Real.rpow_pos_of_pos (polarAff hb).jac_pos _).ne'
 
+/-! ## The box unit (REVIEW_1794_SECOND H2)
+
+The family's box size is the class constant `famUnit λ_w l₂ = min (1/8) (λ_w / (3 (1 + l₂)))`:
+F- and η-free, and at most `λ_w / (3 (1 + l₂))`, so a box centred at height `x ≤ (1 + l₂) η` has
+extent `x · L ≤ λ_w η / 3` and cannot reach past the lateral margin of `U_lat`. -/
+
+/-- The family's box unit. -/
+def famUnit (lw l₂ : ℝ) : ℝ := min (1 / 8) (lw / (3 * (1 + l₂)))
+
+lemma famUnit_pos {lw l₂ : ℝ} (hlw : 0 < lw) (hl₂ : 0 ≤ l₂) : 0 < famUnit lw l₂ :=
+  lt_min (by norm_num) (by positivity)
+
+lemma famUnit_le_eighth (lw l₂ : ℝ) : famUnit lw l₂ ≤ 1 / 8 := min_le_left _ _
+
+/-- **H2**: the box unit is at most `λ_w / (3 (1 + l₂))`. -/
+lemma famUnit_le_lat (lw l₂ : ℝ) : famUnit lw l₂ ≤ lw / (3 * (1 + l₂)) := min_le_right _ _
+
+/-- **H2, extent form**: a box of unit `famUnit` at height `x ≤ (1 + l₂) η` has
+`x · L ≤ λ_w η / 3`. -/
+lemma famUnit_extent {lw l₂ x η : ℝ} (hlw : 0 < lw) (hl₂ : 0 ≤ l₂) (hη : 0 ≤ η)
+    (hx : x ≤ (1 + l₂) * η) : x * famUnit lw l₂ ≤ lw * η / 3 := by
+  have hL0 : 0 ≤ famUnit lw l₂ := (famUnit_pos hlw hl₂).le
+  calc x * famUnit lw l₂ ≤ (1 + l₂) * η * famUnit lw l₂ := mul_le_mul_of_nonneg_right hx hL0
+    _ ≤ (1 + l₂) * η * (lw / (3 * (1 + l₂))) :=
+        mul_le_mul_of_nonneg_left (famUnit_le_lat lw l₂) (by positivity)
+    _ = lw * η / 3 := by field_simp
+
 end MathlibExt.Analysis.Scattering.PolarBoxOne3D
