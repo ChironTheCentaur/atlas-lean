@@ -12,3 +12,5 @@ Mock inputs: the real tables from prep_poleA.sh at 8256dad6f4; done lists = all 
 the first compile is final_pB.sh step 3 on the VM.
 | merge_tgz.py (mock tgz, local `cat {}`) | MERGE_OK objects 2 members 3, prefix applied, rc 0 | wrong sha: rc 2; same path different bytes: rc 3; missing object: rc 1, no MERGE_OK |
 | final_pB.sh per-cell source check (mock) | miss 0 once every done id has its tgz | one tgz absent: miss 1 |
+| gen_cert2624Final.py --stubs (fit test, fit2624/) | 13 stubs with each field's statement cut from Pair2624Explicit.lean (blob fc696a5187f0 = #1731's) + stub certAF : CertAF; Cert2624Final built rc 0 with --no-pin (18,491 jobs) | pin on: guard_msgs error with sorryAx, rc 1; r2 given r3's theorem: Type mismatch, rc 1; NAMES without r1..r13: assert |
+| final_pB.sh done lists when a cell has .done and .fail | a.done+a.fail, b.fail -> list "a" | - |
