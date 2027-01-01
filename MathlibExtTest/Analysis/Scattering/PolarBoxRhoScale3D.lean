@@ -24,8 +24,12 @@ example {r d η : ℝ} {c : E3} (hρ : ρc r d η c ≠ 0) :
     ρc r d η c / ρc r d η (polarBox r d η c 0) = 1 := by
   rw [MathlibExt.Analysis.Scattering.PolarBoxDeviation3D.polarBox_at_zero, div_self hρ]
 
-/-- info: 'MathlibExt.Analysis.Scattering.PolarBoxRhoScale3D.abs_rho_ratio_sub_one_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'MathlibExt.Analysis.Scattering.PolarBoxRhoScale3D.abs_rho_ratio_sub_one_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in #print axioms abs_rho_ratio_sub_one_le
 
-/-- info: 'MathlibExt.Analysis.Scattering.PolarBoxRhoScale3D.family_rho_ratio_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'MathlibExt.Analysis.Scattering.PolarBoxRhoScale3D.family_rho_ratio_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in #print axioms family_rho_ratio_le
