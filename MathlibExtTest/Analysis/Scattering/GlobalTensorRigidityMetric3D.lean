@@ -27,4 +27,11 @@ info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidityMetric3D.global_tensor
 #guard_msgs (whitespace := lax) in
 #print axioms global_tensor_rigidity_metric
 
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidityMetric3D.metric_hyps_flat'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms metric_hyps_flat
+
 end MathlibExtTest.GlobalTensorRigidityMetric3D

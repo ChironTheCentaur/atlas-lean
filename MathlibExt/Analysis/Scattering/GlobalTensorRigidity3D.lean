@@ -750,6 +750,12 @@ theorem shellBdry_uc {M U : Set E3} {u w : E3 → EField} (hu : shellBdry M U u)
   filter_upwards [(shellBdry_sub hu hw).1] with z h hz
   exact h fun hzM => hz.2 (subset_closure hzM)
 
+/-- **The regularity class of the data** (REVIEW_1725_METRIC_SECOND F1): `f` measurable and `L²` on
+`M`, the class the estimates live in. It excludes `d^s(|z - p|^{-1/2} a)`-type fields, which are not
+`L²` near `p` yet satisfy `NullG` (their non-integrable chords read as `0`). -/
+def ShellReg (Mset : Set E3) (f : E3 → Sym6) : Prop :=
+  AEStronglyMeasurable f volume ∧ MemLp f 2 (volume.restrict Mset)
+
 /-- **The global objects of the shell** of `E3` with the metric `G`. `d^s` is `dsE G`
 (A9, #1728), `I_g f = 0` is `ShellGlobalChart3D.NullG R G f` (#1728) and the boundary class is
 `shellBdry M U` (ruling §1); only `M`, `U`, the layer data and their derivation from `NullG` are
@@ -771,7 +777,8 @@ structure ShellData (R : ℝ) (G : PolarCapScatChart3D.Form3D) where
   nullF : (E3 → Sym6) → ℝ → Prop
   /-- T3 / A10: `I_g f = 0` on every geodesic gives the layer data on every layer below `R`
   (starts from `ShellGlobalChart3D.nullG_BF_zero`): owner "Wire tensor rigidity end theorem". -/
-  layer_of_geod : ∀ f, ShellGlobalChart3D.NullG R G f → ∀ σ, σ ≤ R → nullF f σ
+  layer_of_geod : ∀ f, ShellReg Mset f → ShellGlobalChart3D.NullG R G f → ∀ σ, σ ≤ R →
+    nullF f σ
 
 /-- The shell's boundary class: `shellBdry M`. -/
 abbrev ShellData.bdry {R : ℝ} {G : PolarCapScatChart3D.Form3D} (D : ShellData R G) :
@@ -859,8 +866,11 @@ structure CapSplit {R : ℝ} {G : PolarCapScatChart3D.Form3D} (D : ShellData R G
   toCap : ∀ m, LocalInjectivity3D.ChartAt (Kof m) → (E3 → Sym6) → E3 → Sym6
   toCap_supp : ∀ m c g z, z ∉ c.M ∩ c.ch.region → toCap m c g z = 0
   /-- A10: the layer data give 5d's N-form data on every cap: owner "Wire tensor rigidity end
-  theorem" (derivation lemma), with A2's concrete `N`. -/
-  nForm : ∀ m η σ (g : E3 → Sym6), D.nullF g (σ - depth m η) → ∀ c ∈ caps m η σ, ∀ F,
+  theorem" (derivation lemma), with A2's concrete `N`. It receives the layer step's support
+  condition `g = 0` a.e. on `Ω_σ` (skeleton change, coordinator 00:02Z for the planner,
+  RULING_EXIT_FRAME addendum 2): the per-cap A10 needs it, a.e., at the level of `N`. -/
+  nForm : ∀ m η σ (g : E3 → Sym6), (∀ᵐ z ∂volume, z ∈ Omega (shellXt R) σ → g z = 0) →
+    D.nullF g (σ - depth m η) → ∀ c ∈ caps m η σ, ∀ F,
     AEStronglyMeasurable (toCap m c g) volume ∧
     ∃ hmem : MemLp (LocalInjectivity3D.conjDown c.ch F (toCap m c g)) 2
         (c.ch.measureF (Kof m).r), Nt m c F (fam m c) (hmem.toLp _) = 0
@@ -893,10 +903,10 @@ theorem capWrapper_of_split {R : ℝ} {G : PolarCapScatChart3D.Form3D} {D : Shel
   intro m hm hLI
   obtain ⟨F₀, hF⟩ := hLI
   obtain ⟨η₀, hη₀, h5⟩ := hF F₀ le_rfl
-  refine ⟨η₀, hη₀, fun η h1 h2 => ⟨Sp.depth m η, Sp.depth_pos m η h1, fun σ hσ g _ hn => ?_⟩⟩
+  refine ⟨η₀, hη₀, fun η h1 h2 => ⟨Sp.depth m η, Sp.depth_pos m η h1, fun σ hσ g hΩ hn => ?_⟩⟩
   refine Sp.glue m hm η h1 σ hσ g hn.2 fun c hc => ?_
   have hcη : c.η ≤ η₀ := (Sp.classBridge m hm η σ hσ c hc).symm ▸ h2
-  obtain ⟨hmeas, hmem, hN⟩ := Sp.nForm m η σ g hn.1 c hc F₀
+  obtain ⟨hmeas, hmem, hN⟩ := Sp.nForm m η σ g hΩ hn.1 c hc F₀
   exact Sp.fromCap m η σ g hn.2 c hc F₀
     (h5 c hcη (Sp.fam m c) (Sp.fam_true m c) (Sp.toCap m c g) hmeas
       (Sp.toCap_supp m c g) hmem hN)
@@ -933,11 +943,12 @@ theorem global_tensor_rigidity_true {r₀ R : ℝ} {G : PolarCapScatChart3D.Form
     (Sp : CapSplit D Kof Nt Col marg q S)
     (I : TensorRigidityInputs Kof Bx Nt volume (shellXt R) D.ds D.bdry f D.nullS Col r₀ R marg
       q S adm)
-    (hf : ShellGlobalChart3D.NullG R G f) (hsupp : ∀ z, z ∉ D.Mset → f z = 0) :
+    (hreg : ShellReg D.Mset f) (hf : ShellGlobalChart3D.NullG R G f)
+    (hsupp : ∀ z, z ∉ D.Mset → f z = 0) :
     ∃ w, D.bdry w ∧ ∀ᵐ z ∂volume, z ∈ {z : E3 | r₀ ≤ ‖z‖ ∧ ‖z‖ ≤ R} → f z = D.ds w z := by
   obtain ⟨w, hw, hae⟩ :=
     global_tensor_rigidity I (capWrapper_of_split Sp) fun σ hσ =>
-      ⟨D.layer_of_geod f hf σ hσ, Filter.Eventually.of_forall hsupp⟩
+      ⟨D.layer_of_geod f hreg hf σ hσ, Filter.Eventually.of_forall hsupp⟩
   rw [omega_shell hr₀] at hae
   exact ⟨w, hw, ae_closedShell_of_ae_shell hae⟩
 

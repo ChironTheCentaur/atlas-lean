@@ -63,17 +63,27 @@ variable {P ι B : Type*} [TopologicalSpace B] [Finite ι]
 /-- **The end theorem from the metric `g`.** For `g` symmetric, `C⁴` and uniformly coercive
 (`c ‖v‖² ≤ g z v v`) on a neighbourhood of the WHOLE closed ball `‖z‖ ≤ R₀ + 3ε` (`hg`, not only
 the annulus from `τlo`), with `g`-convex spheres for `τlo ≤ ‖z‖ ≤ R₀ + ε` (`hconv`), X-ray data at
-radius `R₀ + ε/4` (`NullG (R₀ + ε/4) g f`, REVIEW_1786 N4) and `f = 0` off
+radius `R₀ + ε/4` (`NullG (R₀ + ε/4) g f`, REVIEW_1786 N4), `f` measurable and `L²` on `M`
+(`hreg`, REVIEW_1725_METRIC_SECOND F1), `r₀ ≥ τlo` (F3) and `f = 0` off
 `M ⊆ closedBall 0 R₀`, given the rest of the rungs (`hrest`) for every convex extension, `f` is
-`dsE g w` a.e. on the shell `r₀ ≤ ‖z‖ ≤ R₀`, with `w` in the boundary class of `M`. -/
+`dsE g w` a.e. on the shell `r₀ ≤ ‖z‖ ≤ R₀`, with `w` in the boundary class of `M`.
+
+On the data: `NullG` asks `∫ 1_M ⟪γ̇ ⊗ γ̇, f(γ)⟫ = 0` on EVERY chord, and Lean reads a
+non-integrable chord integral as `0`. For `f ∈ L²(M)` the chord integrals exist for almost every
+chord, so the hypothesis says: zero on every chord where the integrand is integrable (the
+non-integrable ones are a null set of chords and carry no condition). `hreg` is what stops a
+non-`L²` field from satisfying `NullG` through its non-integrable chords. `hrest` also receives
+`G = δ` near `S_R` (F2). -/
 theorem global_tensor_rigidity_metric {g : Form3D} {R₀ ε c τlo r₀ : ℝ} (hτ : 0 < τlo)
     (hR : τlo ≤ R₀) (hε : 0 < ε) (hc : 0 < c) (hsym : ∀ x u w, g x u w = g x w u)
     (hg : MetricChordFlowOfMetric3D.MetricNearShell g 0 (R₀ + 3 * ε) c 4)
-    (hconv : ShellConvexExtension3D.SpheresConvexOn g τlo (R₀ + ε)) (hr₀ : 0 ≤ r₀)
+    (hconv : ShellConvexExtension3D.SpheresConvexOn g τlo (R₀ + ε)) (hr₀ : τlo ≤ r₀)
     {f : E3 → Sym6} {Mset : Set E3} (hM : Mset ⊆ Metric.closedBall 0 R₀)
-    (hsupp : ∀ z, z ∉ Mset → f z = 0) (hdata : ShellGlobalChart3D.NullG (R₀ + ε / 4) g f)
+    (hreg : ShellReg Mset f) (hsupp : ∀ z, z ∉ Mset → f z = 0)
+    (hdata : ShellGlobalChart3D.NullG (R₀ + ε / 4) g f)
     (hrest : ∀ (R : ℝ) (G : Form3D), R₀ + 3 * ε < R → ThinCapDefs3D.SmoothMetric G →
       ContDiff ℝ 4 G → (∀ z : E3, ‖z‖ < R₀ + ε / 2 → G z = g z) →
+      (∀ z : E3, R - 1 ≤ ‖z‖ → G z = OuterShellBoundaryRigidityConditional3D.euclid3D z) →
       ShellConvexExtension3D.SpheresConvexFrom G τlo →
       (∃ κ > 0, ∀ z : E3, τlo ≤ ‖z‖ → ∀ v : E3, inner ℝ z v = 0 →
         κ * ‖v‖ ^ 2 ≤ ShellConvexExtension3D.sphereForm G z v) →
@@ -82,18 +92,42 @@ theorem global_tensor_rigidity_metric {g : Form3D} {R₀ ε c τlo r₀ : ℝ} (
       ShellRest P ι B r₀ R G Mset f) :
     ∃ R > R₀ + 3 * ε, ∃ w : E3 → EField, shellBdry Mset (Metric.ball 0 R) w ∧
       ∀ᵐ z ∂volume, r₀ ≤ ‖z‖ ∧ ‖z‖ ≤ R₀ → f z = dsE g w z := by
-  obtain ⟨R, hR3, G, hGS, hG4, hin, -, hcv, htan, hfull⟩ :=
+  obtain ⟨R, hR3, G, hGS, hG4, hin, hfar, hcv, htan, hfull⟩ :=
     ShellConvexExtensionBuild3D.exists_convex_extension_full hτ hR hε hc hsym hg hconv
   obtain ⟨D, Kof, Bx, Nt, Col, marg, q, S, adm, hDM, ⟨Sp⟩, ⟨I⟩⟩ :=
-    hrest R G hR3 hGS hG4 hin hcv htan hfull
+    hrest R G hR3 hGS hG4 hin hfar hcv htan hfull
   have hnull : ShellGlobalChart3D.NullG R G f :=
     ShellConvexChordTransfer3D.nullG_of_innerChordData hGS hin hcv hR hε (by linarith) hM
       hsupp hdata
-  obtain ⟨w, hw, hae⟩ := global_tensor_rigidity_true hr₀ D Sp I hnull (by rw [hDM]; exact hsupp)
+  obtain ⟨w, hw, hae⟩ := global_tensor_rigidity_true (hτ.le.trans hr₀) D Sp I
+    (by rw [hDM]; exact hreg) hnull (by rw [hDM]; exact hsupp)
   refine ⟨R, hR3, w, by rw [← hDM]; exact hw, ?_⟩
   filter_upwards [hae] with z hz hz'
   have hzR₀ : ‖z‖ < R₀ + ε / 2 := by linarith [hz'.2]
   rw [hz ⟨hz'.1, by linarith [hz'.2]⟩]
   exact dsE_congr_ball hin w hzR₀
+
+/-- **Satisfiability control** (REVIEW_1725_METRIC_SECOND): every hypothesis of
+`global_tensor_rigidity_metric` except the open schema `hrest` holds together on the flat example
+`g = δ`, `f = 0`, `M = closedBall 0 2` (`R₀ = 2`, `ε = 1`, `τlo = r₀ = 1`, `c = 1`), so no
+hypothesis on `g`, `f` or `M` makes the statement vacuous. (`hrest` is the open rung content.) -/
+theorem metric_hyps_flat :
+    let g := OuterShellBoundaryRigidityConditional3D.euclid3D
+    (∀ x u w, g x u w = g x w u) ∧
+      MetricChordFlowOfMetric3D.MetricNearShell g 0 (2 + 3 * 1) 1 4 ∧
+      ShellConvexExtension3D.SpheresConvexOn g 1 (2 + 1) ∧
+      ShellReg (Metric.closedBall (0 : E3) 2) (fun _ => 0) ∧
+      (∀ z, z ∉ Metric.closedBall (0 : E3) 2 → (fun _ => (0 : Sym6)) z = 0) ∧
+      ShellGlobalChart3D.NullG (2 + 1 / 4) g (fun _ => 0) := by
+  intro g
+  refine ⟨fun x u w => ?_, ⟨univ, isOpen_univ, subset_univ _, contDiffOn_const, fun x _ w => ?_⟩,
+    fun z _ _ v hv _ => ?_, ⟨aestronglyMeasurable_const, MemLp.zero⟩, fun _ _ => rfl,
+    fun γ γ' a b _ => by simp [ShellGlobalChart3D.IgRay]⟩
+  · simp only [g, ShellConvexExtensionBuild3D.euclid3D_apply, real_inner_comm]
+  · simp only [g, ShellConvexExtensionBuild3D.euclid3D_apply, one_mul, real_inner_self_eq_norm_sq,
+      le_refl]
+  · rw [ShellConvexExtension3D.sphereForm,
+      ShellConvexExtensionBuild3D.chrBil_of_eq_euclid (Filter.EventuallyEq.rfl)]
+    simpa using pow_pos (norm_pos_iff.2 hv) 2
 
 end MathlibExt.Analysis.Scattering.GlobalTensorRigidityMetric3D
