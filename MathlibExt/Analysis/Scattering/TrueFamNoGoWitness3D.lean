@@ -66,36 +66,59 @@ lemma chrMap_G₁ (w : E3) : chrMap G₁ w = 0 := by
   ext a b k
   simp [chrMap_apply, chr_G₁]
 
-lemma surj_fderiv_Ψ (w : E3) : Function.Surjective (fderiv ℝ (Ψ O₁ 1 (1 / 5) (1 / 40)) w) := by
-  have hinj : Function.Injective (fderiv ℝ (Ψ O₁ 1 (1 / 5) (1 / 40)) w) := by
+section AnyHeight
+
+variable {η : ℝ} (hs : 0 < s₀ 1 (1 / 5) η)
+include hs
+
+/-- `DΨ` is onto, at any height `η` with `s₀ > 0`. -/
+lemma surj_fderiv_Ψη (w : E3) : Function.Surjective (fderiv ℝ (Ψ O₁ 1 (1 / 5) η) w) := by
+  have hinj : Function.Injective (fderiv ℝ (Ψ O₁ 1 (1 / 5) η) w) := by
     intro a b h
-    have := fderiv_Ψ_injective hs40 w (a := a - b) (by rw [map_sub, h, sub_self])
+    have := fderiv_Ψ_injective hs w (a := a - b) (by rw [map_sub, h, sub_self])
     exact sub_eq_zero.1 this
   exact (LinearMap.injective_iff_surjective
-    (f := (fderiv ℝ (Ψ O₁ 1 (1 / 5) (1 / 40)) w : E3 →ₗ[ℝ] E3))).1 hinj
+    (f := (fderiv ℝ (Ψ O₁ 1 (1 / 5) η) w : E3 →ₗ[ℝ] E3))).1 hinj
 
 /-- The Christoffel law of the flat pullback: `DΨ Γ(a, b) = D²Ψ(a, b)`. -/
-lemma law40 (w a b : E3) :
-    fderiv ℝ (Ψ O₁ 1 (1 / 5) (1 / 40)) w
-        (chrMap (pullMetric O₁ 1 (1 / 5) (1 / 40) G₁) w a b) =
-      fderiv ℝ (fderiv ℝ (Ψ O₁ 1 (1 / 5) (1 / 40))) w a b := by
+lemma lawη (w a b : E3) :
+    fderiv ℝ (Ψ O₁ 1 (1 / 5) η) w
+        (chrMap (pullMetric O₁ 1 (1 / 5) η G₁) w a b) =
+      fderiv ℝ (fderiv ℝ (Ψ O₁ 1 (1 / 5) η)) w a b := by
   rw [pullMetric_eq_pullBy]
-  have h := chrMap_pullBy (Ψ := Ψ O₁ 1 (1 / 5) (1 / 40)) (G := G₁) contDiff_Ψ
+  have h := chrMap_pullBy (Ψ := Ψ O₁ 1 (1 / 5) η) (G := G₁) contDiff_Ψ
     (fun z => by unfold G₁; exact differentiableAt_const _)
     (fun z a b => by simp [G₁, real_inner_comm])
-    (fun z a ha => by simpa [G₁] using real_inner_self_pos.2 ha) (surj_fderiv_Ψ w) a b
+    (fun z a ha => by simpa [G₁] using real_inner_self_pos.2 ha) (surj_fderiv_Ψη hs w) a b
   rw [h, chrMap_G₁]
   simp
 
 /-- `∇_{V_i} V_j = Σ_k Γ k i j V_k` in the form of the core lemma. -/
+lemma covη (w : E3) (i j : Fin 3) :
+    fderiv ℝ (fun w => frame 1 (1 / 5) η w j) w (frame 1 (1 / 5) η w i) +
+        chrMap (pullMetric O₁ 1 (1 / 5) η G₁) w (frame 1 (1 / 5) η w i)
+          (frame 1 (1 / 5) η w j) =
+      ∑ k, Γp 1 (1 / 5) η (pullMetric O₁ 1 (1 / 5) η G₁) w k i j •
+        frame 1 (1 / 5) η w k := by
+  rw [← cov_frame hs w i j, cov, chrMap_apply]
+  simp only [Finset.sum_smul]
+
+end AnyHeight
+
+lemma surj_fderiv_Ψ (w : E3) : Function.Surjective (fderiv ℝ (Ψ O₁ 1 (1 / 5) (1 / 40)) w) :=
+  surj_fderiv_Ψη hs40 w
+
+lemma law40 (w a b : E3) :
+    fderiv ℝ (Ψ O₁ 1 (1 / 5) (1 / 40)) w
+        (chrMap (pullMetric O₁ 1 (1 / 5) (1 / 40) G₁) w a b) =
+      fderiv ℝ (fderiv ℝ (Ψ O₁ 1 (1 / 5) (1 / 40))) w a b := lawη hs40 w a b
+
 lemma cov40 (w : E3) (i j : Fin 3) :
     fderiv ℝ (fun w => frame 1 (1 / 5) (1 / 40) w j) w (frame 1 (1 / 5) (1 / 40) w i) +
         chrMap (pullMetric O₁ 1 (1 / 5) (1 / 40) G₁) w (frame 1 (1 / 5) (1 / 40) w i)
           (frame 1 (1 / 5) (1 / 40) w j) =
       ∑ k, Γp 1 (1 / 5) (1 / 40) (pullMetric O₁ 1 (1 / 5) (1 / 40) G₁) w k i j •
-        frame 1 (1 / 5) (1 / 40) w k := by
-  rw [← cov_frame hs40 w i j, cov, chrMap_apply]
-  simp only [Finset.sum_smul]
+        frame 1 (1 / 5) (1 / 40) w k := covη hs40 w i j
 
 /-! ## The base point and the launch line -/
 
