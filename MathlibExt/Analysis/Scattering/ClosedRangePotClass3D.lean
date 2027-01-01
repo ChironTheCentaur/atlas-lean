@@ -243,7 +243,8 @@ theorem closedRangePot_K₁ (r : ℝ) (χ : ℝ → ℝ) (hχ : ∃ ε > 0, ∀ 
     (Lχ : ℝ) (hsupp : ∀ lam, χ lam ≠ 0 → |lam| ≤ Lχ) :
     LocalInjectivity3D.ClosedRangePot
       { TensorChartClassWitness3D.K₁ with
-        r := r, χ := χ, χ_ne_zero := hχ, Λχ := Lχ, χ_supp := hsupp } :=
+        r := r, χ := χ, χ_ne_zero := hχ, Λχ := Lχ, χ_supp := hsupp,
+        G := TensorChartClassWitness3D.G₁ } :=
   closedRangePot _
 
 end MathlibExt.Analysis.Scattering.ClosedRangePotClass3D

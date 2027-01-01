@@ -122,9 +122,15 @@ end Ray
 /-- **The 5d class `K`**: the shared chart class `TensorChartClass3D.ChartClass` (CHART_CLASS.md,
 one definition for 5d, the uniform chart constants, the layer step and the end theorem), plus
 the two ANALYTIC parameters of 5d's statement: the weight `r` of `μ_r` and the launch cutoff `χ`
-in `lam` (nonzero near `lam = 0`). No geometric field is added here; every chart field (ranges,
-scalings, lateral room, metric, convexity, margins) is the shared class's. -/
+in `lam` (nonzero near `lam = 0`), and ONE metric `G` (CHART_METRIC, 2027-01-01): every chart of
+the class has `c.G = K.G` (`ChartAt.metric_eq`). So the class constants of 5d's inputs
+(`HZero`, `StarSolBound`, `NormalUpperBound`, `NormalKernelCoV`) are uniform over the charts of
+one metric only; the end theorem fixes `G` before it picks the class, so it is unchanged. Every
+other chart field (ranges, scalings, lateral room, metric bounds, convexity, margins) is the
+shared class's. -/
 structure ChartClass extends TensorChartClass3D.ChartClass where
+  /-- The one metric of the class's charts. -/
+  G : Form3D
   /-- The weight exponent of `μ_r`. -/
   r : ℝ
   /-- The launch cutoff in `lam`. -/
@@ -149,6 +155,8 @@ structure ChartAt (K : ChartClass) where
   xt : E3 → ℝ
   η : ℝ
   mem : K.Mem O rr d G Ucol xt
+  /-- The chart's metric is the class's. -/
+  metric_eq : G = K.G
   η_pos : 0 < η
   s₀_pos : 0 < s₀ rr d η
 
@@ -621,8 +629,10 @@ def CTInstanceDsF (K : ChartClass) : Prop :=
         ENNReal.ofReal C *
           ∫⁻ z in c.ch.region \ c.M, ‖((c.psiX ψ₀ z : ℝ) : ℂ) • p z‖ₑ ^ 2 ∂c.ch.measureF K.r
 
-/-- **StarSolBound K Bx Nt** (4f): `(★sol′)` for the true `N` on `{x < δ₀} ∩ Ω₂`, uniformly on
-the class: `C` and `δ₀` depend on the class and `F` only. -/
+/-- **StarSolBound K Bx Nt** (4f): `(★sol′)` for the true `N` on `{x < δ₀} ∩ U_lat` (the lateral cut
+set `ChartAt.Ulat`, not all of `Ω₂`: see the control below), uniformly on the class: `C` and `δ₀`
+depend on the class and `F` only. The box system must reach the level `r + (l₂ − λ_w/3) η` inside
+the region (box unit `b ≤ λ_w / (3 (1 + l₂))`, stated on the cover side). -/
 def StarSolBound (K : ChartClass) (Bx : BoxSystem K) (Nt : NormalOps K) : Prop :=
   ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ η₁ > 0, ∃ C δ₀ : ℝ, 0 < δ₀ ∧ ∀ c : ChartAt K, c.η ≤ η₁ →
     ∀ fam : CurveFamily c.ch, TrueFam K fam →

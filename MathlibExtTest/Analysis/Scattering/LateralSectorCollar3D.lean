@@ -102,4 +102,25 @@ example {K : ChartClass} (c : ChartAt K) (hsm : (1 + K.l₂) * c.η < c.d * c.rr
   obtain ⟨z, hz, hx, hU⟩ := exists_strip_point c hsm hδ
   exact hU (h ⟨hx, hz⟩)
 
+/--
+info: 'MathlibExt.Analysis.Scattering.LateralSectorCollar3D.exists_strip_field' depends on
+axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_strip_field
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LateralSectorCollar3D.exists_strip_point_lt' depends on
+axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_strip_point_lt
+
+/-- Lateral-cut control, field form: for a chart with `(1 + l₂) η < d r`, some `L²` field is
+admissible for the old set and not for `U_lat`, so the two sets differ by positive mass. -/
+example {K : ChartClass} (c : ChartAt K) (hsm : (1 + K.l₂) * c.η < c.d * c.rr) {δ₀ : ℝ}
+    (hδ : 0 < δ₀) : ¬ admSet c c.ch.region δ₀ ⊆ admSet c c.Ulat δ₀ := fun h => by
+  obtain ⟨u, hu, hnu⟩ := exists_strip_field c hsm hδ
+  exact hnu (h hu)
+
 end MathlibExtTest.Analysis.Scattering.LateralSectorCollar3D

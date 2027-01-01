@@ -5,6 +5,7 @@ Authors: ATLAS Formalization Project
 -/
 import MathlibExt.Analysis.Scattering.GlobalTensorRigidityMetric3D
 import MathlibExt.Analysis.Scattering.ChordNullControls3D
+import MathlibExt.Analysis.Scattering.ChordNullSubShell3D
 
 /-!
 # The flat instance of `ShellRest`: the standing test of the tensor rigidity end theorem
@@ -23,9 +24,11 @@ instantiates `ShellRest` for the flat metric, field by field, at the level that 
 Every Prop field of `TensorRigidityInputs` is either
 
 * **PROVED** here (`compactS`, `tauCont`, `tauPos`, `colSub`, `ucOnTau`, `admSub`,
-  `dsAdd`, `bdryAdd`, `bdryZero`, `topEmpty`; the former `cutoff` field is REMOVED, since it held
+  `dsAdd`, `bdryAdd`, `bdryZero`, `topEmpty`, and `nullSub` by `ShellData.nullSub_nullS` of
+  #1795, which holds for every smooth `G`; the former `cutoff` field is REMOVED, since it held
   with `u := v` for every instance, RULING_CUTOFF, now `TauChartFamily3D.cutoffAt_self` inside
-  the layer step), or
+  the layer step; `closedRange` and `localInjectivity` are REMOVED too, since they hold for every
+  class, `closedRangePot` and `localInjectivity_five`), or
 * **OPEN**, a field of `FlatOpen` with its owner, or of `CapSplit` (all open):
   | field | owner |
   |---|---|
@@ -33,10 +36,7 @@ Every Prop field of `TensorRigidityInputs` is either
   | `starSol` | "Repair headline statement for tensor rigidity": WAITS for the lateral cut |
   |  | (false on the admSet region as stated, RULING_LATERAL) |
   | `normalUpper` | "Assemble solenoidal bound" |
-  | `closedRange` | CLOSED upstream by #1790 (`closedRangePot`, every class); not merged here |
   | `kernelCoVAE` | "Prove kernel L2 to H1 bounds" (A2); η after F (headline repair) |
-  | `localInjectivity` | "Prove local injectivity" (#1716, rung 5d's theorem) |
-  | `nullSub` | "Finish X-ray data step" (`ChordNull` of `f - d^s u`, a.e. FTC on chords) |
   | `CapSplit.*` | "Finish X-ray data step" (cap data; `nForm` has `0 < F` since #1789), |
   |  | "Build geodesic families" (`fam_true`, TrueFam c′), the same X-ray thread (`caps`, `glue`) |
 
@@ -91,7 +91,6 @@ noncomputable def flatD : ShellData 6 flatG where
   R₀_nonneg := by norm_num
   R₀_lt := by norm_num
   Mset_sub := subset_rfl
-  Mset_closed := Metric.isClosed_closedBall
 
 /-- The margins: inner radius `3/16`, strictly between `τlo = 1/8` and `r₀ = 1/4` (F7). -/
 noncomputable def margF : ℝ → Fin 4 → ℝ := TauChartFamily3D.sphereMarg (1 / 2) (3 / 16) 6
@@ -162,16 +161,7 @@ structure FlatOpen (f : E3 → Sym6) where
   starSol : ∀ m : Fin 4 → ℝ, (∀ i, 0 < m i) → LocalInjectivity3D.StarSolBound (Kof m) (Bx m) (Nt m)
   normalUpper : ∀ m : Fin 4 → ℝ, (∀ i, 0 < m i) →
     LocalInjectivity3D.NormalUpperBound (Kof m) (Bx m) (Nt m)
-  closedRange : ∀ m : Fin 4 → ℝ, (∀ i, 0 < m i) → LocalInjectivity3D.ClosedRangePot (Kof m)
   kernelCoVAE : ∀ m : Fin 4 → ℝ, (∀ i, 0 < m i) → NormalKernelCoVAE (Kof m) (Nt m)
-  localInjectivity : ∀ m : Fin 4 → ℝ, (∀ i, 0 < m i) →
-    LocalInjectivity3D.HZero (Kof m) (Bx m) →
-    LocalInjectivity3D.StarSolBound (Kof m) (Bx m) (Nt m) →
-    LocalInjectivity3D.NormalUpperBound (Kof m) (Bx m) (Nt m) →
-    LocalInjectivity3D.ClosedRangePot (Kof m) →
-    LocalInjectivity3D.NormalKernelCoV (Kof m) (Nt m) →
-    LocalInjectivity3D.LocalInjectivity (Kof m) (Nt m)
-  nullSub : ∀ u σ, flatD.bdry u → flatD.nullS f σ → flatD.nullS (f - flatD.ds u) σ
 
 /-- **The flat rung inputs from the open ones**: every other field is proved above. -/
 theorem flat_inputs {f : E3 → Sym6} (O : FlatOpen f) :
@@ -180,9 +170,7 @@ theorem flat_inputs {f : E3 → Sym6} (O : FlatOpen f) :
   hZero := O.hZero
   starSol := O.starSol
   normalUpper := O.normalUpper
-  closedRange := O.closedRange
   kernelCoVAE := O.kernelCoVAE
-  localInjectivity := O.localInjectivity
   compactS := flat_compactS
   tauCont := flat_tauCont
   tauPos := flat_tauPos
@@ -192,7 +180,8 @@ theorem flat_inputs {f : E3 → Sym6} (O : FlatOpen f) :
   dsAdd := flat_dsAdd
   bdryAdd := flat_bdryAdd
   bdryZero := flat_bdryZero
-  nullSub := O.nullSub
+  nullSub := fun u σ hu hf =>
+    ChordNullSubShell3D.ShellData.nullSub_nullS flatD smooth_flatG u σ hu hf
   topEmpty := flat_topEmpty
 
 /-- **The flat instance of `hrest`**: `ShellRest` at `G = δ`, `R = 6`, `r₀ = 1/4`, from the open

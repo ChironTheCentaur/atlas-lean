@@ -370,7 +370,7 @@ theorem hessG_congr {G : Form3D} {f g : E3 → ℝ} {z : E3} (h : f =ᶠ[𝓝 z]
 `η̄ = min (m 2/2) (m 3/(2λ₂))` (margin indices of the 4-component `sphereMarg`, F6), holding
 every cap `(O, r, d, G)` whose level `r` is in the margin class, with the collar
 `shellCollar r₀ R m` and the foliation `shellXt R`. -/
-theorem shell_classBridge_of (σ : ShellScalings) {d r₀ R : ℝ} (hd : 0 < d) (hd1 : d ≤ 1)
+theorem shell_classBridge_of_consts (σ : ShellScalings) {d r₀ R : ℝ} (hd : 0 < d) (hd1 : d ≤ 1)
     (hr₀ : 0 ≤ r₀) {G : Form3D} (hG : ContDiff ℝ 4 G) (hGm : ThinCapDefs3D.SmoothMetric G)
     {m : Fin 4 → ℝ} (hm : ∀ i, 0 < m i) (hle : r₀ + m 2 ≤ R - m 3)
     {κ cG : ℝ} (hκ : 0 < κ) (hcG : 0 < cG)
@@ -379,7 +379,8 @@ theorem shell_classBridge_of (σ : ShellScalings) {d r₀ R : ℝ} (hd : 0 < d) 
       κ * ‖fderiv ℝ (fun y : E3 => ‖y‖) z‖ * G z u u ≤ hessG G (fun y : E3 => ‖y‖) z u u)
     (hceil : d / ((1 + d) * (r₀ + m 2)) < κ * cG) :
     ∃ K : ChartClass, K.rlo = r₀ + m 2 ∧ K.rhi = R - m 3 ∧ K.dlo = d ∧ K.dhi = d ∧
-      K.l₂ = σ.l₂ ∧ K.m₄ = m 1 ∧ K.ηbar = min (m 2 / 2) (m 3 / (2 * σ.l₂)) ∧
+      K.l₂ = σ.l₂ ∧ K.m₄ = m 1 ∧ K.ηbar = min (m 2 / 2) (m 3 / (2 * σ.l₂)) ∧ K.κmin = κ ∧
+      K.cG = cG ∧
       ∀ (O : E3 ≃ₗᵢ[ℝ] E3) (r : ℝ), r ∈ UniformLayerStep3D.ChartClass (sphereMarg d r₀ R) m →
         K.Mem O r d G (shellCollar r₀ R m) (shellXt R) := by
   set A := shellAnn r₀ R m
@@ -430,7 +431,7 @@ theorem shell_classBridge_of (σ : ShellScalings) {d r₀ R : ℝ} (hd : 0 < d) 
       m₄_pos := hm 1
       ηbar_pos := lt_min (by linarith [hm 2]) (by have := hm 3; positivity)
       d_ceiling := hceil },
-    rfl, rfl, rfl, rfl, rfl, rfl, rfl, fun O r hr => ?_⟩
+    rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, fun O r hr => ?_⟩
   have h2 : m 1 ≤ ((1 + d) ^ 2 + d ^ 2 - 1) * r ^ 2 := by simpa [sphereMarg] using hr 1
   have h3 : m 2 ≤ r - r₀ := by simpa [sphereMarg] using hr 2
   have h4 : m 3 ≤ R - r := by simpa [sphereMarg] using hr 3
@@ -483,6 +484,24 @@ theorem shell_classBridge_of (σ : ShellScalings) {d r₀ R : ℝ} (hd : 0 < d) 
     obtain ⟨hlo, hhi⟩ := norm_mem_of_closure (O := O) hs hd.le hr0 hw
     exact ⟨by linarith [hm 2], by linarith [hm 3]⟩
 
+
+/-- The explicit-constant bridge (`shell_classBridge_of_consts` without the exported `κ_min = κ`,
+`c_G = c_G`). -/
+theorem shell_classBridge_of (σ : ShellScalings) {d r₀ R : ℝ} (hd : 0 < d) (hd1 : d ≤ 1)
+    (hr₀ : 0 ≤ r₀) {G : Form3D} (hG : ContDiff ℝ 4 G) (hGm : ThinCapDefs3D.SmoothMetric G)
+    {m : Fin 4 → ℝ} (hm : ∀ i, 0 < m i) (hle : r₀ + m 2 ≤ R - m 3)
+    {κ cG : ℝ} (hκ : 0 < κ) (hcG : 0 < cG)
+    (hcoer : ∀ z ∈ shellAnn r₀ R m, ∀ u, cG * ‖u‖ ^ 2 ≤ G z u u)
+    (hconvκ : ∀ z ∈ shellAnn r₀ R m, ∀ u, fderiv ℝ (fun y : E3 => ‖y‖) z u = 0 →
+      κ * ‖fderiv ℝ (fun y : E3 => ‖y‖) z‖ * G z u u ≤ hessG G (fun y : E3 => ‖y‖) z u u)
+    (hceil : d / ((1 + d) * (r₀ + m 2)) < κ * cG) :
+    ∃ K : ChartClass, K.rlo = r₀ + m 2 ∧ K.rhi = R - m 3 ∧ K.dlo = d ∧ K.dhi = d ∧
+      K.l₂ = σ.l₂ ∧ K.m₄ = m 1 ∧ K.ηbar = min (m 2 / 2) (m 3 / (2 * σ.l₂)) ∧
+      ∀ (O : E3 ≃ₗᵢ[ℝ] E3) (r : ℝ), r ∈ UniformLayerStep3D.ChartClass (sphereMarg d r₀ R) m →
+        K.Mem O r d G (shellCollar r₀ R m) (shellXt R) := by
+  obtain ⟨K, h1, h2, h3, h4, h5, h6, h7, -, -, h8⟩ :=
+    shell_classBridge_of_consts σ hd hd1 hr₀ hG hGm hm hle hκ hcG hcoer hconvκ hceil
+  exact ⟨K, h1, h2, h3, h4, h5, h6, h7, h8⟩
 
 /-- **ClassBridge for #1624's shell.** For the sphere family of the shell `r₀ ≤ ‖z‖ ≤ R`, with a
 `C⁴` metric `G` whose spheres are strictly `G`-convex on the open shell, and every

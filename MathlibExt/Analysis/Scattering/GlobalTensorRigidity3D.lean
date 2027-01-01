@@ -12,6 +12,8 @@ public import MathlibExt.Analysis.Scattering.ShellGlobalChart3D
 public import MathlibExt.Analysis.Scattering.KernelToBox3D
 public import MathlibExt.Analysis.Scattering.ScatStarSolJoins3D
 public import MathlibExt.Analysis.Scattering.ShellChordWindowBand3D
+public import MathlibExt.Analysis.Scattering.LocalInjectivityWired3D
+public import MathlibExt.Analysis.Scattering.ClosedRangePotClass3D
 
 /-!
 # Global tensor rigidity: the end-theorem skeleton (tensor rigidity step 9)
@@ -20,10 +22,12 @@ This file wires the end theorem of the curved `3D` symmetric 2-tensor rigidity l
 structure, `TensorRigidityInputs`, whose fields are the inputs that are still open. Each field is
 taken verbatim from the module of the rung that builds it:
 
-* the named hypotheses of rung 5d (`LocalInjectivity3D`): `HZero`, `StarSolBound`,
-  `NormalUpperBound`, `ClosedRangePot`, `NormalKernelCoV`, for the class `Kof m` attached to every
-  positive margin vector `m`, with ONE box system `Bx m` and ONE normal operator family `Nt m`;
-* rung 5d's theorem itself (`localInjectivity`): those hypotheses give `LocalInjectivity (Kof m)`;
+* the named hypotheses of rung 5d (`LocalInjectivity3D`) that are still open: `HZero`,
+  `StarSolBound`, `NormalUpperBound`, `NormalKernelCoV` (a.e. form), for the class `Kof m` attached
+  to every positive margin vector `m`, with ONE box system `Bx m` and ONE normal operator family
+  `Nt m`. `ClosedRangePot` (`ClosedRangePotClass3D.closedRangePot`, #1790) and rung 5d's theorem
+  (`LocalInjectivityWired3D.localInjectivity_five`) hold for EVERY class, so they are no longer
+  fields (REVIEW_1792_MERGED T1);
 * the cap-to-layer bridge of rung 6a part 1 (`capsToLayer`: the `τ`-family, finitely many caps,
   `GlueCaps`, the cutoff `χ v`, the a.e. step): `LocalInjectivity (Kof m)` gives rung 6a's
   class-quantitative `LocalInj` on every `Ω_τ` whose chart lies in the margin class `m`;
@@ -56,7 +60,8 @@ open Set MeasureTheory MathlibExt.Analysis.Scattering.TensorLayerStripping3D
 /-- **`NormalKernelCoV`, almost everywhere** (skeleton change 2, RULING_EXIT_FRAME addendum 3):
 `N u = 0` as soon as the transform of a representative `g` of `u` vanishes at almost
 every launch that the normal form reads (cut `χ(λ) ≠ 0`, `θ ∈ (0, 2π]`, base point in the
-region). For every `F` (C4). The data give `B_F = 0` only there and only a.e.; B1's kernel identity
+region). For every `F ≥ F₀` (the C4 ask "∀ F" is not needed: 5d reads only `F ≥ F₀`). The data
+give `B_F = 0` only there and only a.e.; B1's kernel identity
 (`N = B_F^* B_F`, `bfCLM_ae_eq`) gives this form, after passing to a measurable representative
 (the launch pushforward is absolutely continuous: `CurveTransformL2F3D.BF_ae_congr`). It implies
 5d's `NormalKernelCoV` (same quantifier order `∃ F₀, ∀ F ≥ F₀, ∃ η₁`, C1 of #1794)
@@ -118,19 +123,9 @@ structure TensorRigidityInputs (Kof : (ι → ℝ) → LocalInjectivity3D.ChartC
   /-- 4f-U operator instantiation: owner "Assemble solenoidal bound". -/
   normalUpper : ∀ m : ι → ℝ, (∀ i, 0 < m i) →
     LocalInjectivity3D.NormalUpperBound (Kof m) (Bx m) (Nt m)
-  /-- 3d (#1712) on the class, with `δ₀ ≤ 1/(136R)`: owner "Prove local injectivity". -/
-  closedRange : ∀ m : ι → ℝ, (∀ i, 0 < m i) → LocalInjectivity3D.ClosedRangePot (Kof m)
   /-- B1, N's kernel by main's change of variables (#1717): owner "Prove kernel L2 to H1
   bounds" (A2). -/
   kernelCoVAE : ∀ m : ι → ℝ, (∀ i, 0 < m i) → NormalKernelCoVAE (Kof m) (Nt m)
-  /-- Rung 5d's theorem: owner "Prove local injectivity" (#1716). -/
-  localInjectivity : ∀ m : ι → ℝ, (∀ i, 0 < m i) →
-    LocalInjectivity3D.HZero (Kof m) (Bx m) →
-    LocalInjectivity3D.StarSolBound (Kof m) (Bx m) (Nt m) →
-    LocalInjectivity3D.NormalUpperBound (Kof m) (Bx m) (Nt m) →
-    LocalInjectivity3D.ClosedRangePot (Kof m) →
-    LocalInjectivity3D.NormalKernelCoV (Kof m) (Nt m) →
-    LocalInjectivity3D.LocalInjectivity (Kof m) (Nt m)
   /-- `S` is compact: owner "Prove uniform layer step". -/
   compactS : IsCompact S
   /-- The chart margins are continuous on `S`: owner "Prove uniform layer step". -/
@@ -191,8 +186,10 @@ theorem global_tensor_rigidity {Kof : (ι → ℝ) → LocalInjectivity3D.ChartC
   have hquant : TauChartFamily3D.QuantLocalInjIdx marg q S
       fun _ σ c => TauChartFamily3D.LocalInjAE μ xt ds bdry nullF Col σ c := by
     intro m hm
-    have hLI := I.localInjectivity m hm (I.hZero m hm) (I.starSol m hm) (I.normalUpper m hm)
-      (I.closedRange m hm) (I.kernelCoVAE m hm).toCoV
+    have hLI : LocalInjectivity3D.LocalInjectivity (Kof m) (Nt m) :=
+      LocalInjectivityWired3D.localInjectivity_five (I.kernelCoVAE m hm).toCoV
+        (ClosedRangePotClass3D.closedRangePot (Kof m)) (I.starSol m hm) (I.normalUpper m hm)
+        (I.hZero m hm)
     obtain ⟨η₀, hη₀, hη⟩ := hcap m hm hLI
     exact ⟨η₀, hη₀, fun η h1 h2 => hη η h1 h2⟩
   -- rungs 6a + 6b, a.e.: one class on `S`, the uniform step, strip from the empty top layer
@@ -912,7 +909,8 @@ theorem chordNull_of_nullG {R : ℝ} {G : PolarCapScatChart3D.Form3D} {Mset : Se
 `shellBdry M U` (ruling §1); only `M`, `U`, the layer data and their derivation from `NullG` are
 fields. -/
 structure ShellData (R : ℝ) (G : PolarCapScatChart3D.Form3D) where
-  /-- The manifold `M ⊆ E3` (the closed shell in the application). -/
+  /-- The manifold `M ⊆ E3` (the closed shell in the application; `M` need not be closed: no
+  proof uses it, and `ShellData.ds_eq_zero_off` needs only the class's pointwise vanishing). -/
   Mset : Set E3
   /-- The radius of a closed ball containing `M`, strictly inside the ball `‖z‖ < R` on which
   fields of the class are admissible (REVIEW_BDRY_RULING 1: with `R₀ = R` constants are in it). -/
@@ -920,9 +918,6 @@ structure ShellData (R : ℝ) (G : PolarCapScatChart3D.Form3D) where
   R₀_nonneg : 0 ≤ R₀
   R₀_lt : R₀ < R
   Mset_sub : Mset ⊆ Metric.closedBall 0 R₀
-  /-- `M` is closed, so its complement is open (a class field vanishing a.e. off `M` has `d^s = 0`
-  a.e. off `M`, which keeps the support condition through a layer step: REVIEW_1725_BDRY F1). -/
-  Mset_closed : IsClosed Mset
 
 /-- **The layer data** of the shell: `ChordNull` (the a.e. chord data on `M`), at every level
 (skeleton change 1, RULING_EXIT_FRAME addendum 3; it was an open field). -/
@@ -1015,49 +1010,61 @@ structure CapSplit {R : ℝ} {G : PolarCapScatChart3D.Form3D} (D : ShellData R G
   classBridge : ∀ m : ι → ℝ, (∀ i, 0 < m i) → ∀ η σ,
     (∀ p, (σ, p) ∈ S → q (σ, p) ∈ UniformLayerStep3D.ChartClass marg m) →
     ∀ c ∈ caps m η σ, c.η = η
-  /-- The true launch-pinned family of each cap: owner "Prove kernel L2 to H1 bounds" (A2). -/
-  fam : ∀ m (c : LocalInjectivity3D.ChartAt (Kof m)), ScatTensorDefs3D.CurveFamily c.ch
-  fam_true : ∀ m c, LocalInjectivity3D.TrueFam (Kof m) (fam m c)
   /-- A9: a global tensor read in a cap's frame and cut to `M ∩ Ω₂`: owner "Prove closed
   range". -/
   toCap : ∀ m, LocalInjectivity3D.ChartAt (Kof m) → (E3 → Sym6) → E3 → Sym6
   toCap_supp : ∀ m c g z, z ∉ c.M ∩ c.ch.region → toCap m c g z = 0
-  /-- The cap height below which the N-level data step works (the `η₁` of `NormalKernelCoVAE`,
-  `η_exit`, `η_lens`): owner "Wire tensor rigidity end theorem". -/
-  ηN : (ι → ℝ) → ℝ
-  ηN_pos : ∀ m, 0 < ηN m
-  /-- A10: the layer data give 5d's N-form data on every cap (for `0 < F`: the weight
-  `e^{-2F/x}` is what puts `capRead g` into `L²(μ_r)`; VACUITY_AUDIT F2): owner "Wire tensor
-  rigidity end
+  /-- The cap height below which the launch-pinned families are true (the bend-floor height
+  `etaChClass`, `η_Y` and the family heights): owner "Build geodesic families for tensor rigidity
+  charts" (REVIEW_REMAINING_INPUTS R3). -/
+  ηfam : (ι → ℝ) → ℝ
+  ηfam_pos : ∀ m, 0 < ηfam m
+  /-- The launch-pinned family of each cap. `fam` is total (a `CurveFamily` always exists: the
+  constant curves), but it is asked to be TRUE only on charts of height `c.η ≤ ηfam m`
+  (REMAINING_INPUTS F1, REVIEW_REMAINING_INPUTS R3: TrueFam on every chart of every class at every
+  height up to `η̄` may be false, which would make `CapSplit` uninhabited). -/
+  fam : ∀ m (c : LocalInjectivity3D.ChartAt (Kof m)), ScatTensorDefs3D.CurveFamily c.ch
+  fam_true : ∀ m c, c.η ≤ ηfam m → LocalInjectivity3D.TrueFam (Kof m) (fam m c)
+  /-- A10: the layer data give 5d's N-form data on every cap: owner "Wire tensor rigidity end
   theorem" (derivation lemma), with A2's concrete `N`. It receives the layer step's support
-  condition `g = 0` a.e. on `Ω_σ` (skeleton change, coordinator 00:02Z for the planner,
-  RULING_EXIT_FRAME addendum 2): the per-cap A10 needs it, a.e., at the level of `N`. -/
-  nForm : ∀ m η σ (g : E3 → Sym6), η ≤ ηN m → (∀ᵐ z ∂volume, z ∈ Omega (shellXt R) σ → g z = 0) →
-    D.nullF g (σ - depth m η) → ∀ c ∈ caps m η σ, ∀ F, 0 < F →
+  condition `g = 0` a.e. on `Ω_σ` (RULING_EXIT_FRAME addendum 2). Order `∃ F₁, ∀ F ≥ F₁, ∃ ηN`
+  (REVIEW_REMAINING_INPUTS R2, 5d's order): the height may depend on the weight, since the last
+  step (`B_F = 0 ⇒ N = 0`, `kernelCoVAE`) holds only for `F ≥ F₀′` and `η ≤ η₁(F)`; `0 < F` (the
+  weight `e^{-2F/x}` puts `capRead g` into `L²(μ_r)`, VACUITY_AUDIT F2). -/
+  nForm : ∀ m, ∃ F₁, ∀ F, F₁ ≤ F → 0 < F → ∃ ηN > 0, ∀ η σ (g : E3 → Sym6), η ≤ ηN →
+    (∀ᵐ z ∂volume, z ∈ Omega (shellXt R) σ → g z = 0) →
+    D.nullF g (σ - depth m η) → ∀ c ∈ caps m η σ,
     AEStronglyMeasurable (toCap m c g) volume ∧
     ∃ hmem : MemLp (LocalInjectivity3D.conjDown c.ch F (toCap m c g)) 2
         (c.ch.measureF (Kof m).r), Nt m c F (fam m c) (hmem.toLp _) = 0
   /-- The part of the layer a cap serves. -/
   piece : ∀ m, LocalInjectivity3D.ChartAt (Kof m) → Set E3
-  /-- A9 back: 5d's conclusion on a cap is a global potential on its piece, vanishing on the
-  collar there: owner "Prove closed range" (cap-to-Euclidean conversion, weak chain rule). -/
+  /-- A9 back: 5d's conclusion on a cap is a global potential on its piece, vanishing on the part
+  of the piece above the level, `Ω_σ ∩ piece` (where `g = 0`): owner "Prove closed range".
+  The anchor is `Ω_σ`, not `Col σ` (REVIEW_REMAINING_INPUTS R1: the pieces lie in `M` and
+  `Col σ = Ω_σ \ closure M` outside it, so `Col σ ∩ piece = ∅` and the old anchor fixed nothing);
+  the piece must reach a fixed amount above `σ`. -/
   fromCap : ∀ m η σ (g : E3 → Sym6), (∀ᵐ z ∂volume, z ∉ D.Mset → g z = 0) →
+    (∀ᵐ z ∂volume, z ∈ Omega (shellXt R) σ → g z = 0) →
     ∀ c ∈ caps m η σ, ∀ F, CapPot c F (toCap m c g) →
     ∃ u, D.bdry u ∧ (∀ᵐ z ∂volume, z ∈ piece m c → g z = D.ds u z) ∧
-      ∀ᵐ z ∂volume, z ∈ Col σ ∩ piece m c → u z = 0
-  /-- The gluing (Lebesgue number, `GlueCapsWeak3D`): owner "Wire tensor rigidity end
-  theorem". -/
+      ∀ᵐ z ∂volume, z ∈ Omega (shellXt R) σ ∩ piece m c → u z = 0
+  /-- The gluing (Lebesgue number, `GlueCapsWeak3D`, UC on the connected overlaps from their open
+  parts above `σ`): owner "Wire tensor rigidity end theorem". It receives `g = 0` on `Ω_σ` (R1):
+  then `v₂ := 0` on `Ω_σ`, which gives `v₂ = 0` on `Col σ ⊆ Ω_σ`. -/
   glue : ∀ m : ι → ℝ, (∀ i, 0 < m i) → ∀ η, 0 < η → ∀ σ,
     (∀ p, (σ, p) ∈ S → q (σ, p) ∈ UniformLayerStep3D.ChartClass marg m) → ∀ g : E3 → Sym6,
     (∀ᵐ z ∂volume, z ∉ D.Mset → g z = 0) →
+    (∀ᵐ z ∂volume, z ∈ Omega (shellXt R) σ → g z = 0) →
     (∀ c ∈ caps m η σ, ∃ u, D.bdry u ∧ (∀ᵐ z ∂volume, z ∈ piece m c → g z = D.ds u z) ∧
-      ∀ᵐ z ∂volume, z ∈ Col σ ∩ piece m c → u z = 0) →
+      ∀ᵐ z ∂volume, z ∈ Omega (shellXt R) σ ∩ piece m c → u z = 0) →
     ∃ v₂, D.bdry v₂ ∧
       (∀ᵐ z ∂volume, z ∈ Omega (shellXt R) (σ - depth m η) → g z = D.ds v₂ z) ∧
       ∀ᵐ z ∂volume, z ∈ Col σ → v₂ z = 0
 
 omit [TopologicalSpace B] in
-/-- **The cap wrapper from its pieces.** -/
+/-- **The cap wrapper from its pieces.** The weight is fixed first, `F = max (max F₀ F₁) 1`
+(5d's `F₀` and nForm's `F₁`), then the heights: `η ≤ min η₀(F) (min ηN(F) ηfam)`. -/
 theorem capWrapper_of_split {R : ℝ} {G : PolarCapScatChart3D.Form3D} {D : ShellData R G}
     {Kof : (ι → ℝ) → LocalInjectivity3D.ChartClass}
     {Nt : ∀ m, LocalInjectivity3D.NormalOps (Kof m)} {Col : ℝ → Set E3} {marg : P → ι → ℝ}
@@ -1065,16 +1072,23 @@ theorem capWrapper_of_split {R : ℝ} {G : PolarCapScatChart3D.Form3D} {D : Shel
     CapWrapper Kof Nt volume (shellXt R) D.ds D.bdry D.nullS Col marg q S := by
   intro m hm hLI
   obtain ⟨F₀, hF⟩ := hLI
-  obtain ⟨η₀, hη₀, h5⟩ := hF (max F₀ 1) (le_max_left _ _)
-  refine ⟨min η₀ (Sp.ηN m), lt_min hη₀ (Sp.ηN_pos m), fun η h1 h2 =>
-    ⟨Sp.depth m η, Sp.depth_pos m η h1, fun σ hσ g hΩ hn => ?_⟩⟩
-  refine Sp.glue m hm η h1 σ hσ g hn.2 fun c hc => ?_
-  have hcη : c.η ≤ η₀ :=
-    (Sp.classBridge m hm η σ hσ c hc).symm ▸ h2.trans (min_le_left _ _)
-  obtain ⟨hmeas, hmem, hN⟩ := Sp.nForm m η σ g (h2.trans (min_le_right _ _)) hΩ hn.1 c hc
-    (max F₀ 1) (lt_of_lt_of_le one_pos (le_max_right _ _))
-  exact Sp.fromCap m η σ g hn.2 c hc (max F₀ 1)
-    (h5 c hcη (Sp.fam m c) (Sp.fam_true m c) (Sp.toCap m c g) hmeas
+  obtain ⟨F₁, hF₁⟩ := Sp.nForm m
+  set F := max (max F₀ F₁) 1 with hFdef
+  have hF0 : F₀ ≤ F := (le_max_left _ _).trans (le_max_left _ _)
+  have hF1 : F₁ ≤ F := (le_max_right _ _).trans (le_max_left _ _)
+  have hFpos : 0 < F := lt_of_lt_of_le one_pos (le_max_right _ _)
+  obtain ⟨η₀, hη₀, h5⟩ := hF F hF0
+  obtain ⟨ηN, hηN, hN'⟩ := hF₁ F hF1 hFpos
+  refine ⟨min η₀ (min ηN (Sp.ηfam m)), lt_min hη₀ (lt_min hηN (Sp.ηfam_pos m)),
+    fun η h1 h2 => ⟨Sp.depth m η, Sp.depth_pos m η h1, fun σ hσ g hΩ hn => ?_⟩⟩
+  have hηN' : η ≤ ηN := h2.trans ((min_le_right _ _).trans (min_le_left _ _))
+  have hηf : η ≤ Sp.ηfam m := h2.trans ((min_le_right _ _).trans (min_le_right _ _))
+  refine Sp.glue m hm η h1 σ hσ g hn.2 hΩ fun c hc => ?_
+  have hcη' : c.η = η := Sp.classBridge m hm η σ hσ c hc
+  have hcη : c.η ≤ η₀ := hcη' ▸ h2.trans (min_le_left _ _)
+  obtain ⟨hmeas, hmem, hN⟩ := hN' η σ g hηN' hΩ hn.1 c hc
+  exact Sp.fromCap m η σ g hn.2 hΩ c hc F
+    (h5 c hcη (Sp.fam m c) (Sp.fam_true m c (hcη' ▸ hηf)) (Sp.toCap m c g) hmeas
       (Sp.toCap_supp m c g) hmem hN)
 
 /-- The two boundary spheres of the shell are null, so a.e. on the open shell is a.e. on the

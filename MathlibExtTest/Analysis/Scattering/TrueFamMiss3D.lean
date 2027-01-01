@@ -14,17 +14,17 @@ namespace MathlibExtTest.Analysis.Scattering.TrueFamMiss3D
 open MathlibExt.Analysis.Scattering.TrueFamMiss3D
 
 /--
-info: 'MathlibExt.Analysis.Scattering.TrueFamMiss3D.miss40' depends on axioms:
+info: 'MathlibExt.Analysis.Scattering.TrueFamMiss3D.missη' depends on axioms:
 [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms miss40
+#print axioms missη
 
 /--
-info: 'MathlibExt.Analysis.Scattering.TrueFamMiss3D.capH_of_shell40' depends on axioms:
+info: 'MathlibExt.Analysis.Scattering.TrueFamMiss3D.capH_of_shellη' depends on axioms:
 [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms capH_of_shell40
+#print axioms capH_of_shellη
 
 end MathlibExtTest.Analysis.Scattering.TrueFamMiss3D

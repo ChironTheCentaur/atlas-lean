@@ -153,6 +153,7 @@ def CutoffAt (xt : M → ℝ) (ds : (M → V) → M → W) (bdry : (M → V) →
   ∃ u, bdry u ∧ (∀ᵐ p ∂μ, p ∈ Omega xt (τ + ε) → u p = v p) ∧
     ∀ᵐ p ∂μ, p ∈ Omega xt (τ + ε) → ds u p = ds v p
 
+omit [AddCommGroup V] [AddCommGroup W] in
 /-- **`CutoffAt` holds with `u := v`** (RULING_CUTOFF, 2027-01-01): `IsPotAE` already asks the
 boundary condition of the potential (`IsPotAE.2`), so no cutoff function is needed. The real
 cut-and-extend work sits where the correction `v₂` is built (cap split / glue). -/
