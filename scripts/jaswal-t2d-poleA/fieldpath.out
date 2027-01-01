@@ -1,0 +1,4 @@
+'D4Packing.CasePairs.T2d.certAF_of' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D4Packing.CasePairs.T2d.FA2_385_2_398.cert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D4Packing.CasePairs.T2d.FA2_398_2_410.cert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D4Packing.CasePairs.T2d.FA2_410_2_420.cert' depends on axioms: [propext, Classical.choice, Quot.sound]

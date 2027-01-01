@@ -1,0 +1,8 @@
+[1]+  Done                    ( time lake env lean /home/user/w/cnt/TestCells.lean ) > /home/user/w/cnt/test.log 2>&1
+peakKB=9270900
+
+real	22m38.780s
+user	22m31.792s
+sys	0m6.758s
+
+[exited with code 0]

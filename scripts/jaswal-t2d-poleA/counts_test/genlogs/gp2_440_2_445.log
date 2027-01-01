@@ -1,0 +1,3 @@
+counts mode: 4 counts; pair (0, 1) gets only its integer row (cells: gen_counts_t2d.py)
+pair (0, 0) cut N 36 q bits 43 pieces 72
+pair (0, 1) counts N 36 q bits 46 pieces 0

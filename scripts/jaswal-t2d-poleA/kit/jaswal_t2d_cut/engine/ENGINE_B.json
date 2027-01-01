@@ -1,0 +1,25 @@
+{
+ "name": "ENGINE_B",
+ "frozen_from": "atlas-lean claude/project-thread-rzygeo (#1250) @ 89aa7a1a11b50d36a0daf5e89b93363718628dac",
+ "rule": "combined = sha256 of the concatenated per-file sha256 hex digests, files sorted by path",
+ "files": {
+  "T2a/FastFEx.lean": "0274ce11419b58511c99c3b637b3d99dcdd592364523e7247cd98156e2d10d0c",
+  "T2a/FastFExPieces.lean": "5eba2d64afbebbf59cafce3c63d7b4bddcf340472fd07623385cce577b6096e5",
+  "T2a/FExBridge.lean": "8aaa65769ba3ffef11f5012688a1c5934346441aaa316781169afc1f6e8ed292",
+  "T2a/FExCut.lean": "88c396cc6b55688693c4259915791efb948f18406e058d6105ff528702f17881",
+  "T2a/FastCut.lean": "a6e66bb7b4ec21b8dde27cf4f8bd8779f7ca6e58fc1fde5c9d291f99e8035a81",
+  "T2a/FastHom.lean": "144fdf029c1e8685071a4e06abe3f276fd560f72f9366fed74a83a8a2366e452",
+  "T2a/Layout.lean": "f38f56aab6b977738931c0e7d96f255213c703e9b8241a76794145a9b33b808f",
+  "T2a/PairBox.lean": "895345d597da2a627a34cbafe829c0288db064d0590473f47286860f8122a2c7",
+  "T2a/Certs.lean": "30bc79319b03f49013848bc2a9c2f2ecf8d7b39adffd7f8f736cf3af6793eaac",
+  "T2a/Scalars.lean": "a047001f67cb8fb8519e1e3ef555eea959ade6cae883f00951c986244fe7ac12",
+  "T2a/Side.lean": "134ee3b40be958724e8d8c82e10a1b5a7ae0426d178e8b577ee10867e5ec65ea",
+  "T2a/TripleSym.lean": "61cab23f3bbea7eacd663c700702f2e64a5649d4b726700f4ccb7c930952278f",
+  "RootB/Cells/FExDecEq.lean": "6313da4833b8316885c3eb6b957f84651bba0fdfcbaa8b9b3d4394ab46b0e0d3"
+ },
+ "combined": "62beb2639fcabe597fd0ee5aa8d59650c0cdeeaa44225ef03962f715da21bf4d",
+ "extra": {
+  "MathlibExt/Geometry/SpherePackingDimensionFour/MarkedBound/Bridge/ChartsUVKernel.lean": "d2095d1f6e6ec19b3215f0798b00fd9f67c6a9bf69213ac876e0423f5574fe88"
+ },
+ "extra_rule": "extra files (repo-relative) must match when present in the tree; not part of 'combined', so existing engine= records stay valid"
+}
