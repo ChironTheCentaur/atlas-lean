@@ -254,6 +254,23 @@ lemma integral_cos_lorentzian_le {α R : ℝ} (hR : 1 / 2 ≤ R) (hα : |α| ≤
   have h6 : 1 / R + 1 / R + 4 / R = 6 / R := by ring
   linarith [hsplit, hmid_pos, hmid_neg, hp1, hp2, hp3, hfar_sum]
 
+/-- The inner Gaussian-Lorentzian integral over any set `S` is continuous in `θ` (dominated by the
+Gaussian). -/
+lemma continuous_inner_lorentz {a : ℝ} (ha : 0 < a) (ν : E3) (S : Set ℝ) :
+    Continuous fun θ => ∫ c in S, rexp (-a * c ^ 2) *
+      (1 + (2 * π * (c * ν 0 + ν 1 * Real.cos θ + ν 2 * Real.sin θ)) ^ 2)⁻¹ := by
+  refine continuous_of_dominated (bound := fun c => rexp (-a * c ^ 2))
+    (fun θ => Continuous.aestronglyMeasurable
+      ((by fun_prop : Continuous fun c : ℝ => rexp (-a * c ^ 2)).mul
+        (Continuous.inv₀ (by fun_prop) fun c => by positivity)))
+    (fun θ => Filter.Eventually.of_forall fun c => by
+      rw [Real.norm_of_nonneg (by positivity)]
+      exact mul_le_of_le_one_right (Real.exp_pos _).le
+        (inv_le_one_of_one_le₀ (le_add_of_nonneg_right (sq_nonneg _))))
+    (integrable_exp_neg_mul_sq ha).integrableOn
+    (Filter.Eventually.of_forall fun c =>
+      continuous_const.mul (Continuous.inv₀ (by fun_prop) fun θ => by positivity))
+
 /-- **Cylindrical-Radon `O(1 / √(1 + ‖ν‖²))` decay theorem (100% real, elementary):**
 for every `a > 0` there is an explicit constant `C_rad a > 0` such that for every `ν : E3`,
 `∫ θ in Ioc 0 (2π), ∫ c : ℝ, exp (-a c²) / (1 + (2π (c ν₀ + ν₁ cos θ + ν₂ sin θ))²) ≤ C_rad a / √(1 + ‖ν‖²)`. -/
@@ -405,6 +422,7 @@ theorem cyl_radon_decay_le {a : ℝ} (ha : 0 < a) (ν : E3) :
               (integrable_const (1 : ℝ)).mul_prod (hGint.integrableOn) |> fun h => by
                 simpa using h
             refine hprod.mono' (by fun_prop) (Filter.Eventually.of_forall fun p => ?_)
+            dsimp only [Function.uncurry]
             rw [Real.norm_of_nonneg (by positivity)]
             exact mul_le_of_le_one_right (Real.exp_pos _).le (inv_le_one_of_one_le₀ (le_add_of_nonneg_right (sq_nonneg _)))
         rw [hFub]
@@ -428,7 +446,8 @@ theorem cyl_radon_decay_le {a : ℝ} (ha : 0 < a) (ν : E3) :
             have h2 := hper2.intervalIntegral_add_eq (-π) (-θ₀)
             rw [← intervalIntegral.integral_of_le (by linarith : (0 : ℝ) ≤ 2 * π),
               ← intervalIntegral.integral_of_le (by linarith : -π ≤ π)]
-            rw [intervalIntegral.integral_comp_sub_right]
+            rw [intervalIntegral.integral_comp_sub_right
+              (fun u => (1 + (2 * π * (c * ν 0 + R * Real.cos u)) ^ 2)⁻¹) θ₀]
             simpa [show (0 : ℝ) - θ₀ = -θ₀ by ring, show 2 * π - θ₀ = -θ₀ + 2 * π by ring,
               show -π + 2 * π = π by ring] using h2.symm
           rw [hcongr]
@@ -441,23 +460,12 @@ theorem cyl_radon_decay_le {a : ℝ} (ha : 0 < a) (ν : E3) :
               ∫ θ in Ioc (0 : ℝ) (2 * π),
                 (1 + (2 * π * (c * ν 0 + ν 1 * Real.cos θ + ν 2 * Real.sin θ)) ^ 2)⁻¹ ≤
               ∫ c in S₁, rexp (-a * c ^ 2) * (6 / R) :=
-            setIntegral_mono_on
-              (by
-                refine (hGint.const_mul (6 / R)).integrableOn.mono' ?_ ?_
-                · exact ((hGint.aestronglyMeasurable).mul
-                    (Continuous.aestronglyMeasurable (by
-                      refine continuous_of_dominated (by fun_prop)
-                        (fun c' => Filter.Eventually.of_forall fun θ => by
-                          rw [Real.norm_of_nonneg (by positivity)]
-                          exact inv_le_one_of_one_le₀ (le_add_of_nonneg_right (sq_nonneg _)))
-                        (integrableOn_const (by simp)) (Filter.Eventually.of_forall fun θ => by fun_prop))))
-                · refine (ae_restrict_iff' hS₁m).2 (Filter.Eventually.of_forall fun c hc => ?_)
-                  rw [Real.norm_of_nonneg (mul_nonneg (Real.exp_pos _).le
-                    (setIntegral_nonneg measurableSet_Ioc fun _ _ => by positivity))]
-                  rw [mul_comm (6 / R)]
-                  exact mul_le_mul_of_nonneg_left (hθ_le c hc) (Real.exp_pos _).le)
-              (hGint.mul_const (6 / R)).integrableOn hS₁m fun c hc =>
-                mul_le_mul_of_nonneg_left (hθ_le c hc) (Real.exp_pos _).le
+            integral_mono_of_nonneg
+              (Filter.Eventually.of_forall fun c => mul_nonneg (Real.exp_pos _).le
+                (integral_nonneg fun _ => by positivity))
+              (hGint.mul_const (6 / R)).integrableOn
+              ((ae_restrict_iff' hS₁m).2 (Filter.Eventually.of_forall fun c hc =>
+                mul_le_mul_of_nonneg_left (hθ_le c hc) (Real.exp_pos _).le))
           exact hsub.trans (MeasureTheory.setIntegral_le_integral (hGint.mul_const (6 / R))
             (Filter.Eventually.of_forall fun c => by positivity))
         rw [integral_mul_const, hG] at h2
@@ -468,7 +476,7 @@ theorem cyl_radon_decay_le {a : ℝ} (ha : 0 < a) (ν : E3) :
           π / (√a * R) := by
         by_cases h0 : ν 0 = 0
         · have hempty : S₂ = ∅ := by
-            ext c; simp [S₂, S₁, h0, hR0.le]
+            ext c; simp [S₂, S₁, h0]; positivity
           simp [hempty]; positivity
         · have hν0_pos : 0 < |ν 0| := abs_pos.2 h0
           have hinner₂ : ∀ θ, ∫ c in S₂, rexp (-a * c ^ 2) *
@@ -493,10 +501,11 @@ theorem cyl_radon_decay_le {a : ℝ} (ha : 0 < a) (ν : E3) :
                   exact mul_le_of_le_one_right (Real.exp_pos _).le (inv_le_one_of_one_le₀ (le_add_of_nonneg_right (sq_nonneg _)))
                 · have hgt : R / 2 < |c * ν 0| := not_le.1 hc
                   have hc_ge : R / (2 * |ν 0|) < |c| := by
-                    rw [abs_mul] at hgt; rw [div_lt_iff₀ (by positivity)]; linarith
+                    rw [abs_mul] at hgt; rw [div_lt_iff₀ (by positivity)]; nlinarith
                   have hcsq : (R / |ν 0|) ^ 2 / 4 ≤ c ^ 2 := by
                     rw [← sq_abs c]
-                    have : (R / (2 * |ν 0|)) ^ 2 ≤ |c| ^ 2 := by nlinarith [abs_nonneg c]
+                    have : (R / (2 * |ν 0|)) ^ 2 ≤ |c| ^ 2 :=
+                      pow_le_pow_left₀ (by positivity) hc_ge.le 2
                     linarith [show (R / (2 * |ν 0|)) ^ 2 = (R / |ν 0|) ^ 2 / 4 by ring]
                   have hexp : rexp (-a * c ^ 2) ≤ rexp (-a * (R / |ν 0|) ^ 2 / 4) :=
                     Real.exp_le_exp.2 (by nlinarith)
@@ -507,26 +516,20 @@ theorem cyl_radon_decay_le {a : ℝ} (ha : 0 < a) (ν : E3) :
                 (Filter.Eventually.of_forall fun c => by positivity))
             refine h1.trans ?_
             rw [integral_inv_one_add_sq_affine (mul_ne_zero (by positivity) h0), abs_mul,
-              abs_of_pos (by positivity)]
+              abs_of_pos (by positivity : (0 : ℝ) < 2 * π)]
             have hcancel : rexp (-a * (R / |ν 0|) ^ 2 / 4) * (π / (2 * π * |ν 0|)) =
                 (1 / (2 * R)) * ((R / |ν 0|) * rexp (-a * (R / |ν 0|) ^ 2 / 4)) := by
-              field_simp [hpi.ne', hR0.ne', hν0_pos.ne']; ring
+              field_simp [hpi.ne', hR0.ne', hν0_pos.ne']
             rw [hcancel]
             have hbound := mul_exp_neg_sq_le ha (show (0 : ℝ) ≤ R / |ν 0| by positivity)
             calc (1 / (2 * R)) * ((R / |ν 0|) * rexp (-a * (R / |ν 0|) ^ 2 / 4))
                 ≤ (1 / (2 * R)) * (1 / √a) := by gcongr
-              _ = 1 / (2 * √a * R) := by field_simp [hR0.ne', (Real.sqrt_pos.2 ha).ne']; ring
-          have h2 := setIntegral_mono_on
-            (ContinuousOn.integrableOn_Icc (continuousOn_of_forall_continuousAt fun θ _ =>
-              continuousAt_of_dominated (by fun_prop)
-                (Filter.Eventually.of_forall fun θ' => Filter.Eventually.of_forall fun c => by
-                  rw [Real.norm_of_nonneg (by positivity)]
-                  exact mul_le_of_le_one_right (Real.exp_pos _).le (inv_le_one_of_one_le₀ (le_add_of_nonneg_right (sq_nonneg _))))
-                hGint.integrableOn (Filter.Eventually.of_forall fun c => by fun_prop)) |>.mono_set Ioc_subset_Icc_self)
-            (integrableOn_const (by simp)) measurableSet_Ioc fun θ _ => hinner₂ θ
-          simpa [Measure.real, Real.volume_Ioc, ENNReal.toReal_ofReal (by positivity : (0 : ℝ) ≤ 2 * π),
-            show 2 * π * (1 / (2 * √a * R)) = π / (√a * R) by field_simp [hR0.ne', (Real.sqrt_pos.2 ha).ne']; ring]
-            using h2
+              _ = 1 / (2 * √a * R) := by field_simp [hR0.ne', (Real.sqrt_pos.2 ha).ne']
+          have h2 := setIntegral_Ioc_le_of_le (le_of_lt (by positivity : (0 : ℝ) < 2 * π))
+            (fun θ => integral_nonneg fun c => by positivity) hinner₂
+          have h3 : (2 * π - 0) * (1 / (2 * √a * R)) = π / (√a * R) := by
+            rw [sub_zero]; field_simp [hR0.ne', (Real.sqrt_pos.2 ha).ne']
+          linarith
       -- Sum `S₁` and `S₂`, using `√(1 + ‖ν‖²) ≤ 2 ‖ν‖ ≤ 4 R`
       have htot_eq : ∫ θ in Ioc (0 : ℝ) (2 * π),
           ∫ c : ℝ, rexp (-a * c ^ 2) *
@@ -545,54 +548,11 @@ theorem cyl_radon_decay_le {a : ℝ} (ha : 0 < a) (ν : E3) :
               rw [Real.norm_of_nonneg (by positivity)]
               exact mul_le_of_le_one_right (Real.exp_pos _).le (inv_le_one_of_one_le₀ (le_add_of_nonneg_right (sq_nonneg _))))
           rw [← integral_add_compl hS₁m hintc]
-        · exact (ContinuousOn.integrableOn_Icc (continuousOn_of_forall_continuousAt fun θ _ =>
-            continuousAt_of_dominated (by fun_prop)
-              (Filter.Eventually.of_forall fun θ' => Filter.Eventually.of_forall fun c => by
-                rw [Real.norm_of_nonneg (by positivity)]
-                exact mul_le_of_le_one_right (Real.exp_pos _).le (inv_le_one_of_one_le₀ (le_add_of_nonneg_right (sq_nonneg _))))
-              hGint.integrableOn (Filter.Eventually.of_forall fun c => by fun_prop))).mono_set Ioc_subset_Icc_self
-        · exact (ContinuousOn.integrableOn_Icc (continuousOn_of_forall_continuousAt fun θ _ =>
-            continuousAt_of_dominated (by fun_prop)
-              (Filter.Eventually.of_forall fun θ' => Filter.Eventually.of_forall fun c => by
-                rw [Real.norm_of_nonneg (by positivity)]
-                exact mul_le_of_le_one_right (Real.exp_pos _).le (inv_le_one_of_one_le₀ (le_add_of_nonneg_right (sq_nonneg _))))
-              hGint.integrableOn (Filter.Eventually.of_forall fun c => by fun_prop))).mono_set Ioc_subset_Icc_self
+        · exact (continuous_inner_lorentz ha ν S₁).integrableOn_Icc.mono_set Ioc_subset_Icc_self
+        · exact (continuous_inner_lorentz ha ν S₂).integrableOn_Icc.mono_set Ioc_subset_Icc_self
       rw [htot_eq]
       have hsum : 6 * √(π / a) / R + π / (√a * R) ≤ C / √(1 + ‖ν‖ ^ 2) := by
-        have hsq4 : √(1 + ‖ν‖ ^ 2) ≤ 4 * R := by linarith
         rw [le_div_iff₀ hsq_pos]
-        have h1 : (6 * √(π / a) / R + π / (√a * R)) * (4 * R) =
-            24 * √(π / a) + 4 * π / √a := by field_simp [hR0.ne', (Real.sqrt_pos.2 ha).ne']; ring
-        have h2 : (6 * √(π / a) / R + π / (√a * R)) * √(1 + ‖ν‖ ^ 2) ≤
-            24 * √(π / a) + 4 * π / √a := by
-          calc _ ≤ (6 * √(π / a) / R + π / (√a * R)) * (4 * R) := by
-                gcongr; positivity
-            _ = 24 * √(π / a) + 4 * π / √a := h1
-        have hpi3 : (3 : ℝ) < π := Real.pi_gt_three
-        have hC_ge : 24 * √(π / a) + 4 * π / √a ≤ C := by
-          simp only [C]
-          -- Note `4 * π * √(π/a) + 12 * √(π/a) ≥ 24 * √(π/a)` since `4 π ≥ 12`!
-          -- And wait: `2 π / √a` vs `4 π / √a` — bump `2 * π / √a` to `4 * π / √a` in RHS if needed,
-          -- OR observe `4 * R` came from `√(1+‖ν‖²) ≤ 2 ‖ν‖ ≤ 4 R`, actually `R ≥ √3/2 ‖ν‖` so
-          -- `√(1+‖ν‖²) ≤ √2 ‖ν‖ ≤ (2 √2 / √3) R < 2 R`!!
-          -- Indeed `1 + ‖ν‖² ≤ 2 ‖ν‖² ≤ (8/3) (ν₁² + ν₂²) ≤ 4 R²`, so **`√(1 + ‖ν‖²) ≤ 2 * R`**!
-          have hsq2 : √(1 + ‖ν‖ ^ 2) ≤ 2 * R := by
-            have hnsq : ‖ν‖ ^ 2 = ν 0 ^ 2 + (ν 1 ^ 2 + ν 2 ^ 2) := by
-              rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_three]
-              simp only [Real.norm_eq_abs, sq_abs]; ring
-            have h0sq : ν 0 ^ 2 < ‖ν‖ ^ 2 / 4 := by
-              rw [← sq_abs (ν 0)]; nlinarith [abs_nonneg (ν 0)]
-            have hR2 : 1 + ‖ν‖ ^ 2 ≤ (2 * R) ^ 2 := by
-              rw [mul_pow, Real.sq_sqrt (by positivity)]; nlinarith
-            calc √(1 + ‖ν‖ ^ 2) ≤ √((2 * R) ^ 2) := Real.sqrt_le_sqrt hR2
-              _ = 2 * R := Real.sqrt_sq (by positivity)
-          have h1' : (6 * √(π / a) / R + π / (√a * R)) * (2 * R) =
-              12 * √(π / a) + 2 * π / √a := by field_simp [hR0.ne', (Real.sqrt_pos.2 ha).ne']; ring
-          have h2' : (6 * √(π / a) / R + π / (√a * R)) * √(1 + ‖ν‖ ^ 2) ≤
-              12 * √(π / a) + 2 * π / √a := by
-            calc _ ≤ (6 * √(π / a) / R + π / (√a * R)) * (2 * R) := by gcongr; positivity
-              _ = 12 * √(π / a) + 2 * π / √a := h1'
-          linarith [show (0 : ℝ) ≤ 4 * π * √(π / a) + 4 * π by positivity]
         -- Direct chain via `hsq2`
         have hsq2 : √(1 + ‖ν‖ ^ 2) ≤ 2 * R := by
           have hnsq : ‖ν‖ ^ 2 = ν 0 ^ 2 + (ν 1 ^ 2 + ν 2 ^ 2) := by
@@ -608,7 +568,7 @@ theorem cyl_radon_decay_le {a : ℝ} (ha : 0 < a) (ν : E3) :
             12 * √(π / a) + 2 * π / √a := by field_simp [hR0.ne', (Real.sqrt_pos.2 ha).ne']; ring
         have h2' : (6 * √(π / a) / R + π / (√a * R)) * √(1 + ‖ν‖ ^ 2) ≤
             12 * √(π / a) + 2 * π / √a := by
-          calc _ ≤ (6 * √(π / a) / R + π / (√a * R)) * (2 * R) := by gcongr; positivity
+          calc _ ≤ (6 * √(π / a) / R + π / (√a * R)) * (2 * R) := by gcongr
             _ = 12 * √(π / a) + 2 * π / √a := h1'
         simp only [C]
         linarith [show (0 : ℝ) ≤ 4 * π * √(π / a) + 4 * π by positivity]
@@ -650,6 +610,7 @@ lemma fourier_1d_ibp2_pos {f f' f'' : ℝ → ℝ} (hf : ∀ r, HasDerivAt f (f'
   have hnorm0 : ‖I‖ ≤ ∫ r : ℝ, |f r| := by
     refine (MeasureTheory.norm_integral_le_integral_norm _).trans_eq ?_
     refine integral_congr_ae (Filter.Eventually.of_forall fun r => ?_)
+    dsimp only
     rw [norm_mul, Complex.norm_real, Real.norm_eq_abs,
       Complex.norm_exp_ofReal_mul_I, mul_one]
   have hibp : ∀ (g g' : ℝ → ℝ), (∀ r, HasDerivAt g (g' r) r) → Integrable g → Integrable g' →
@@ -696,13 +657,14 @@ lemma fourier_1d_ibp2_pos {f f' f'' : ℝ → ℝ} (hf : ∀ r, HasDerivAt f (f'
           ((2 * π * σ : ℝ) : ℂ) ^ 2 * Complex.I ^ 2 := by ring
       rw [this, Complex.I_sq]; push_cast; ring
     rw [← mul_assoc, hsq] at hB
-    simpa [Complex.real_smul] using hB
+    rw [Complex.real_smul, Complex.ofReal_neg]; exact hB
   have hnorm2 : (2 * π * σ) ^ 2 * ‖I‖ ≤ ∫ r : ℝ, |f'' r| := by
     have h1 := congrArg (‖·‖) hibp2
     rw [norm_smul, Real.norm_eq_abs, abs_neg, abs_of_nonneg (sq_nonneg _)] at h1
     rw [h1]
     refine (MeasureTheory.norm_integral_le_integral_norm _).trans_eq ?_
     refine integral_congr_ae (Filter.Eventually.of_forall fun r => ?_)
+    dsimp only
     rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, Complex.norm_exp_ofReal_mul_I, mul_one]
   rw [le_div_iff₀ (by positivity)]
   linarith
@@ -713,7 +675,7 @@ theorem continuous_cutSymCLM_nu {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (hκmi
     (hα : ∀ θ, κ_min / 2 ≤ bendForm (α 0) (α 1) (α 2) (Real.cos θ) (Real.sin θ) ∧
       bendForm (α 0) (α 1) (α 2) (Real.cos θ) (Real.sin θ) ≤ 2 * κ_max) :
     Continuous (fun ν : E3 => cutSymCLM F (α 0) (α 1) (α 2) ε ν) :=
-  continuous_cutSymCLM hF (half_pos hκmin) (by linarith) hε hα
+  continuous_cutSymCLM hF (half_pos hκmin) hε hα
 
 /-- Elementary polynomial-times-Gaussian bound via `Real.pow_div_factorial_le_exp`. -/
 lemma one_add_abs_pow_mul_exp_neg_sq_le (n : ℕ) {a : ℝ} (ha : 0 < a) (x : ℝ) :
@@ -722,7 +684,7 @@ lemma one_add_abs_pow_mul_exp_neg_sq_le (n : ℕ) {a : ℝ} (ha : 0 < a) (x : �
     have hax : |x| ≤ 1 + x ^ 2 := by nlinarith [sq_abs x, sq_nonneg (|x| - 1)]
     have h2 : 1 + |x| ≤ 2 + x ^ 2 := by linarith
     have h3 : (2 + a⁻¹) * (1 + a * x ^ 2) = 2 + a⁻¹ + (2 * a + 1) * x ^ 2 := by
-      field_simp [ha.ne']; ring
+      field_simp [ha.ne']
     rw [h3]
     nlinarith [inv_pos.2 ha, sq_nonneg x]
   have hpow : (1 + |x|) ^ n ≤ (2 + a⁻¹) ^ n * (1 + a * x ^ 2) ^ n := by
@@ -731,7 +693,7 @@ lemma one_add_abs_pow_mul_exp_neg_sq_le (n : ℕ) {a : ℝ} (ha : 0 < a) (x : �
     have hle := Real.pow_div_factorial_le_exp (1 + a * x ^ 2) (by positivity) n
     have hfac : (0 : ℝ) < (n.factorial : ℝ) := by positivity
     have hmul : (1 + a * x ^ 2) ^ n ≤ (n.factorial : ℝ) * rexp (1 + a * x ^ 2) :=
-      (div_le_iff₀ hfac).1 hle
+      ((div_le_iff₀ hfac).1 hle).trans_eq (mul_comm _ _)
     calc (1 + a * x ^ 2) ^ n * rexp (-a * x ^ 2)
         ≤ ((n.factorial : ℝ) * rexp (1 + a * x ^ 2)) * rexp (-a * x ^ 2) := by gcongr
       _ = (n.factorial : ℝ) * (rexp (1 + a * x ^ 2) * rexp (-a * x ^ 2)) := by ring
@@ -792,7 +754,7 @@ lemma abs_cylKernelH_le {F κ_min κ_max ε : ℝ} (hF : 0 < F) (hκmin : 0 < κ
   have hκ0 : 0 < κ := lt_of_lt_of_le (by positivity) hκlo
   unfold cylKernelH
   rw [abs_mul, abs_mul, abs_mul, abs_mul, abs_of_pos (Real.exp_pos _),
-    abs_of_nonneg (sq_nonneg _)]
+    abs_of_nonneg (sq_nonneg (psiCut ε (c - κ * r)))]
   have hcm := ScatteringTensorFrozenKernel3D.chiMoment_bounds hF (by positivity : 0 < κ_min / 4)
     hS0 hκlo hκhi (ScatCutKernelFourier3D.continuous_chiScale F)
   have h1 : |chiMoment F (chiScaleRadius F) (chiScale F) κ / κ| ≤ Cχ := by
