@@ -67,4 +67,15 @@ info: 'MathlibExt.Analysis.Scattering.ShellBumpWitness3D.smoothMetric_Gb' depend
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.ShellBumpWitness3D.smoothMetric_Gb
 
+/-- The bump class exports its explicit constants (REVIEW_1794_H3 B1). -/
+example : Kb.κmin = 1 / 5 ∧ Kb.cG = 19 / 20 :=
+  ⟨Kb_κmin, by rw [Kb_cG]; norm_num [ε]⟩
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellClassBridge3D.shell_classBridge_of_consts' depends on axioms:
+  [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellClassBridge3D.shell_classBridge_of_consts
+
 end MathlibExtTest.Analysis.Scattering.ShellBumpWitness3D
