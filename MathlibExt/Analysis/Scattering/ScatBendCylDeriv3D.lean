@@ -1299,6 +1299,11 @@ theorem scatCutMatSym_eq_cyl_integral {F κ_min κ_max a₁ a₂ b ε : ℝ} (hF
     rw [two_mul, ← hsum]; congr 1
   rw [← h2]; ring
 
+/-- `ContDiff ∞` is stable under `iteratedDeriv` (dot-notation helper). -/
+lemma _root_.ContDiff.iteratedDeriv {g : ℝ → ℝ} (hg : ContDiff ℝ ∞ g) (n : ℕ) :
+    ContDiff ℝ ∞ (iteratedDeriv n g) := by
+  rw [iteratedDeriv_eq_iterate]; exact hg.iterate_deriv n
+
 private lemma iteratedDeriv_add_right (a b : ℕ) (f : ℝ → ℝ) :
     iteratedDeriv (a + b) f = iteratedDeriv a (iteratedDeriv b f) := by
   rw [iteratedDeriv_eq_iterate, iteratedDeriv_eq_iterate, iteratedDeriv_eq_iterate,
@@ -1799,7 +1804,7 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
       (hcd_χ.contDiffAt (isOpen_Ioi.mem_nhds hκ0)).of_le (Nat.cast_le.2 hm)
     have hcd2 : ContDiffAt ℝ m (fun k => rexp (-(F / 2) * c ^ 2 * k⁻¹)) κ :=
       (Real.contDiff_exp.contDiffAt.comp κ
-        (contDiffAt_const.mul (contDiffAt_id.inv hκ0.ne'))).of_le (by simp)
+        (contDiffAt_const.mul (contDiffAt_id.inv hκ0.ne')))
     rw [iteratedDeriv_fun_mul hcd1 hcd2]
     have hpc14 := one_add_abs_pow_mul_exp_neg_sq_le 14 ha c
     have hterm : ∀ p ∈ Finset.range (m + 1),
@@ -1962,9 +1967,9 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
     have hHc_cd : ContDiffAt ℝ m Hc κ :=
       ((hcd_χ.contDiffAt (isOpen_Ioi.mem_nhds hκ0)).mul
         ((Real.contDiff_exp.contDiffAt.comp κ
-          (contDiffAt_const.mul (contDiffAt_id.inv hκ0.ne'))).of_le (by simp))).of_le (Nat.cast_le.2 hm)
+          (contDiffAt_const.mul (contDiffAt_id.inv hκ0.ne'))))).of_le (Nat.cast_le.2 hm)
     have hEr_cd : ∀ n : ℕ, ContDiffAt ℝ n (Er r) κ := fun n =>
-      (Real.contDiff_exp.comp (contDiff_const.mul contDiff_id)).contDiffAt.of_le (by simp)
+      (Real.contDiff_exp.comp (contDiff_const.mul contDiff_id)).contDiffAt
     have hGm_cd : ∀ n : ℕ, ContDiffAt ℝ n (fun k => Gm (c + (-r) * k)) κ := fun n =>
       (hGm_smooth.comp (contDiff_const.add (contDiff_const.mul contDiff_id))).contDiffAt.of_le (by simp)
     have hGp_cd : ∀ n : ℕ, ContDiffAt ℝ n (fun k => Gp (c + r * k)) κ := fun n =>
@@ -2015,8 +2020,8 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
       contDiff_const.mul (contDiff_const.mul (ContDiff.sum fun s _ =>
         contDiff_const.mul (((contDiff_id.pow _).mul
           (Real.contDiff_exp.comp (contDiff_const.mul (contDiff_id.pow 2)))).mul
-          (((hGm_smooth.iteratedDeriv s).comp (contDiff_const.sub (contDiff_const.mul contDiff_id))).mul
-            ((hGp_smooth.iteratedDeriv _).comp (contDiff_const.add (contDiff_const.mul contDiff_id))))))))
+          ((((hGm_smooth.iteratedDeriv s).of_le (by simp)).comp (contDiff_const.sub (contDiff_const.mul contDiff_id))).mul
+            (((hGp_smooth.iteratedDeriv _).of_le (by simp)).comp (contDiff_const.add (contDiff_const.mul contDiff_id))))))))
   refine ⟨hH_cd_k 0, hcd_r, fun ℓ hℓ r => ?_⟩
   -- Term-by-term bound on `iteratedDeriv ℓ` of the finite sum `hfun_eq`!
   rw [hfun_eq]
@@ -2033,9 +2038,8 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
       (hGm_smooth.iteratedDeriv s).comp (contDiff_const.add (contDiff_const.mul contDiff_id))
     have hcdC : ContDiff ℝ ∞ (fun u : ℝ => iteratedDeriv t Gp (c + κ * u)) :=
       (hGp_smooth.iteratedDeriv t).comp (contDiff_const.add (contDiff_const.mul contDiff_id))
-    have hsub_eq : (fun u : ℝ => iteratedDeriv s Gm (c - κ * u)) =
-        fun u => iteratedDeriv s Gm (c + (-κ) * u) := by ext u; ring_nf
-    rw [hsub_eq, iteratedDeriv_fun_mul (hcdA.contDiffAt.of_le (by simp))
+    simp only [show ∀ u : ℝ, c - κ * u = c + (-κ) * u from fun u => by ring]
+    rw [iteratedDeriv_fun_mul (hcdA.contDiffAt.of_le (by simp))
       ((hcdB.mul hcdC).contDiffAt.of_le (by simp))]
     have hcr_m : 1 + |c + (-κ) * r| ≤ (1 + 4 * κ_max) * (1 + |c|) * (1 + |r|) := by
       have : |c + (-κ) * r| ≤ |c| + 4 * κ_max * |r| := by
@@ -2076,31 +2080,31 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
             refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
             calc _ ≤ ∑ e ∈ Finset.range (ℓ - d + 1), ((ℓ - d).choose e : ℝ) *
                   ((1 + 4 * κ_max) ^ 6 * (128 * 16 * Bψ) * (1 + |c|) ^ 4 * (1 + |r|) ^ 4) := by
-                refine Finset.sum_le_sum fun e he => ?_
-                have hed : e ≤ ℓ - d := Nat.lt_succ_iff.1 (Finset.mem_range.1 he)
-                rw [iteratedDeriv_comp_affine e (hGm_smooth.iteratedDeriv s) c (-κ) r,
-                  iteratedDeriv_comp_affine (ℓ - d - e) (hGp_smooth.iteratedDeriv t) c κ r,
-                  ← iteratedDeriv_add_right, ← iteratedDeriv_add_right]
-                rw [abs_mul, abs_mul, abs_mul, abs_mul, abs_pow, abs_pow, abs_neg,
-                  abs_of_pos hκ0, Nat.abs_cast]
-                have hGm_e := hGm_bd (e + s) (by omega) (c + (-κ) * r)
-                have hGp_e := hkt_bd (ℓ - d - e + t) θ (c + κ * r) j
-                have hκpow : κ ^ e * κ ^ (ℓ - d - e) ≤ (1 + 4 * κ_max) ^ 2 := by
-                  rw [← pow_add, Nat.add_sub_cancel' hed]
-                  exact (pow_le_pow_left₀ hκ0.le (by linarith [hκ.2]) _).trans
-                    (pow_le_pow_right₀ (by linarith) (by omega))
-                calc ((ℓ - d).choose e : ℝ) * (κ ^ e * |iteratedDeriv (e + s) Gm (c + (-κ) * r)|) *
-                      (κ ^ (ℓ - d - e) * |iteratedDeriv (ℓ - d - e + t) Gp (c + κ * r)|)
-                    ≤ ((ℓ - d).choose e : ℝ) * (κ ^ e * (128 * 4 * Bψ * (1 + |c + (-κ) * r|) ^ 2)) *
-                        (κ ^ (ℓ - d - e) * (4 * (1 + |c + κ * r|) ^ 2)) := by gcongr
-                  _ = ((ℓ - d).choose e : ℝ) * ((κ ^ e * κ ^ (ℓ - d - e)) * (128 * 16 * Bψ) *
-                        ((1 + |c + (-κ) * r|) ^ 2 * (1 + |c + κ * r|) ^ 2)) := by ring
-                  _ ≤ ((ℓ - d).choose e : ℝ) * ((1 + 4 * κ_max) ^ 2 * (128 * 16 * Bψ) *
-                        (((1 + 4 * κ_max) * (1 + |c|) * (1 + |r|)) ^ 2 *
-                          ((1 + 4 * κ_max) * (1 + |c|) * (1 + |r|)) ^ 2)) := by gcongr
-                  _ = ((ℓ - d).choose e : ℝ) *
-                        ((1 + 4 * κ_max) ^ 6 * (128 * 16 * Bψ) * (1 + |c|) ^ 4 * (1 + |r|) ^ 4) := by
-                      ring
+                  refine Finset.sum_le_sum fun e he => ?_
+                  have hed : e ≤ ℓ - d := Nat.lt_succ_iff.1 (Finset.mem_range.1 he)
+                  rw [iteratedDeriv_comp_affine e (hGm_smooth.iteratedDeriv s) c (-κ) r,
+                    iteratedDeriv_comp_affine (ℓ - d - e) (hGp_smooth.iteratedDeriv t) c κ r,
+                    ← iteratedDeriv_add_right, ← iteratedDeriv_add_right]
+                  rw [abs_mul, abs_mul, abs_mul, abs_mul, abs_pow, abs_pow, abs_neg,
+                    abs_of_pos hκ0, Nat.abs_cast]
+                  have hGm_e := hGm_bd (e + s) (by omega) (c + (-κ) * r)
+                  have hGp_e := hkt_bd (ℓ - d - e + t) θ (c + κ * r) j
+                  have hκpow : κ ^ e * κ ^ (ℓ - d - e) ≤ (1 + 4 * κ_max) ^ 2 := by
+                    rw [← pow_add, Nat.add_sub_cancel' hed]
+                    exact (pow_le_pow_left₀ hκ0.le (by linarith [hκ.2]) _).trans
+                      (pow_le_pow_right₀ (by linarith) (by omega))
+                  calc ((ℓ - d).choose e : ℝ) * (κ ^ e * |iteratedDeriv (e + s) Gm (c + (-κ) * r)|) *
+                        (κ ^ (ℓ - d - e) * |iteratedDeriv (ℓ - d - e + t) Gp (c + κ * r)|)
+                      ≤ ((ℓ - d).choose e : ℝ) * (κ ^ e * (128 * 4 * Bψ * (1 + |c + (-κ) * r|) ^ 2)) *
+                          (κ ^ (ℓ - d - e) * (4 * (1 + |c + κ * r|) ^ 2)) := by gcongr
+                    _ = ((ℓ - d).choose e : ℝ) * ((κ ^ e * κ ^ (ℓ - d - e)) * (128 * 16 * Bψ) *
+                          ((1 + |c + (-κ) * r|) ^ 2 * (1 + |c + κ * r|) ^ 2)) := by ring
+                    _ ≤ ((ℓ - d).choose e : ℝ) * ((1 + 4 * κ_max) ^ 2 * (128 * 16 * Bψ) *
+                          (((1 + 4 * κ_max) * (1 + |c|) * (1 + |r|)) ^ 2 *
+                            ((1 + 4 * κ_max) * (1 + |c|) * (1 + |r|)) ^ 2)) := by gcongr
+                    _ = ((ℓ - d).choose e : ℝ) *
+                          ((1 + 4 * κ_max) ^ 6 * (128 * 16 * Bψ) * (1 + |c|) ^ 4 * (1 + |r|) ^ 4) := by
+                        ring
               _ = _ := (Finset.sum_mul _ _ _).symm
               _ ≤ _ := by
                   have : 0 ≤ (1 + 4 * κ_max) ^ 6 * (128 * 16 * Bψ) * (1 + |c|) ^ 4 * (1 + |r|) ^ 4 := by
@@ -2145,7 +2149,7 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
             (Nat.cast_le.2 hℓ)
         have heq : (fun u => ∑ x ∈ insert a s, g x u) = fun u => g a u + ∑ x ∈ s, g x u := by
           ext u; exact Finset.sum_insert ha
-        rw [heq, iteratedDeriv_add h1 h2, Finset.sum_insert ha,
+        rw [heq, iteratedDeriv_fun_add h1 h2, Finset.sum_insert ha,
           ih fun x hx => hg x (Finset.mem_insert_of_mem hx)]
   have hterm_cd : ∀ (p q s : ℕ), ContDiff ℝ 2 (fun u : ℝ =>
       (u ^ (2 * q + (m - p - q)) * rexp (-(F / 2) * κ * u ^ 2)) *
@@ -2153,8 +2157,8 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
     intro p q s
     exact ((contDiff_id.pow _).mul
       (Real.contDiff_exp.comp (contDiff_const.mul (contDiff_id.pow 2)))).mul
-      (((hGm_smooth.iteratedDeriv s).comp (contDiff_const.sub (contDiff_const.mul contDiff_id))).mul
-        ((hGp_smooth.iteratedDeriv _).comp (contDiff_const.add (contDiff_const.mul contDiff_id))))
+      ((((hGm_smooth.iteratedDeriv s).of_le (by simp)).comp (contDiff_const.sub (contDiff_const.mul contDiff_id))).mul
+        (((hGp_smooth.iteratedDeriv _).of_le (by simp)).comp (contDiff_const.add (contDiff_const.mul contDiff_id))))
   rw [hlin_sum _ _ ?hcdsum]
   case hcdsum =>
     intro p _
@@ -2284,10 +2288,10 @@ lemma opNorm_bendLinCLM_le (θ : ℝ) : ‖bendLinCLM θ‖ ≤ 4 := by
         abs_add_le _ _
     _ ≤ |a 0 * Real.cos θ ^ 2| + |a 2 * (2 * Real.cos θ * Real.sin θ)| + |a 1 * Real.sin θ ^ 2| := by
         have := abs_add_le (a 0 * Real.cos θ ^ 2) (2 * a 2 * Real.cos θ * Real.sin θ)
-        rw [show 2 * a 2 * Real.cos θ * Real.sin θ = a 2 * (2 * Real.cos θ * Real.sin θ) by ring] at this
+        rw [show 2 * a 2 * Real.cos θ * Real.sin θ = a 2 * (2 * Real.cos θ * Real.sin θ) by ring] at this ⊢
         linarith
     _ = |a 0| * |Real.cos θ ^ 2| + |a 2| * |2 * Real.cos θ * Real.sin θ| + |a 1| * |Real.sin θ ^ 2| := by
-        rw [abs_mul, abs_mul, abs_mul]
+        rw [abs_mul (a 0), abs_mul (a 2), abs_mul (a 1)]
     _ ≤ ‖a‖ * 1 + ‖a‖ * 2 + ‖a‖ * 1 := by gcongr
     _ = 4 * ‖a‖ := by ring
 
@@ -2717,9 +2721,10 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
               ⟨(hball_tube a ha_mem p.1).1.le, (hball_tube a ha_mem p.1).2.le⟩ p.2 p.1).2.2 0
               (Nat.zero_le 2) r
             have hexp1 : rexp (-a * p.2 ^ 2) ≤ 1 := Real.exp_le_one_iff.2 (by nlinarith [sq_nonneg p.2])
-            exact h.trans (by calc M * rexp (-a * p.2 ^ 2) * rexp (-b * r ^ 2)
+            refine h.trans ?_
+            calc M * rexp (-a * p.2 ^ 2) * rexp (-b * r ^ 2)
                 ≤ M * 1 * rexp (-b * r ^ 2) := by gcongr
-              _ = M * rexp (-b * r ^ 2) := by ring))
+              _ = M * rexp (-b * r ^ 2) := by ring)
           ((integrable_exp_neg_mul_sq hb).const_mul M)
           (Filter.Eventually.of_forall fun r => by
             -- Joint continuity in `(θ, c)` of `iteratedDeriv k (t ↦ cylKernelH ... t c θ r) (L_θ a)`
