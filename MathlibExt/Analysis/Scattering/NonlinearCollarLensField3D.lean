@@ -160,10 +160,47 @@ theorem sameLensCovector_of_relation (h : SameLensRelation g₁ g₂ Dg₁ Dg₂
   obtain ⟨η, η', η'', hη, e1, c1, e2, c2⟩ := h γ γ' γ'' T (unitShellGeodesic_mono hγ hr) h1 h2
   exact ⟨η, η', η'', hη, e1, e2, c1, c2⟩
 
+/-- **The collar width.** For `A, τ, κ > 0`, `B ≥ 0` and `0 ≤ ρ₁ < τ`, `r₀ < τ`, a width `c > 0`
+below `(τ - r₀) / 2` and `(τ - ρ₁) / 2` meets both depth conditions of `collar_lens_data`. -/
+theorem exists_collar_depth {A τ κ' B ρ₁ r₀ : ℝ} (hA : 0 < A) (hτ0 : 0 < τ) (hκ' : 0 < κ')
+    (hB : 0 ≤ B) (hρ₁0 : 0 ≤ ρ₁) (hρ₁τ : ρ₁ < τ) (hr₀ : r₀ < τ) :
+    ∃ c > 0, c ≤ (τ - r₀) / 2 ∧ c ≤ (τ - ρ₁) / 2 ∧ B * Real.sqrt (dipSq A τ c) ≤ κ' ∧
+      dipSq A τ c < 2 * κ' * (τ ^ 2 - ρ₁ ^ 2) := by
+  have hgap : 0 < τ ^ 2 - ρ₁ ^ 2 := by nlinarith
+  set D := 8 * A * τ with hDdef
+  have hD0 : 0 < D := by positivity
+  set c := min (min ((τ - r₀) / 2) ((τ - ρ₁) / 2))
+    (min (κ' ^ 2 / ((B + 1) ^ 2 * D)) (κ' * (τ ^ 2 - ρ₁ ^ 2) / D)) with hcdef
+  have hB1 : 0 < B + 1 := by linarith
+  have hc0 : 0 < c := lt_min (lt_min (by linarith) (by linarith))
+    (lt_min (by positivity) (by positivity))
+  have hc1 : c ≤ (τ - r₀) / 2 := (min_le_left _ _).trans (min_le_left _ _)
+  have hc2 : c ≤ (τ - ρ₁) / 2 := (min_le_left _ _).trans (min_le_right _ _)
+  have hc3 : c ≤ κ' ^ 2 / ((B + 1) ^ 2 * D) := (min_le_right _ _).trans (min_le_left _ _)
+  have hc4 : c ≤ κ' * (τ ^ 2 - ρ₁ ^ 2) / D := (min_le_right _ _).trans (min_le_right _ _)
+  have hdip : dipSq A τ c ≤ D * c := by
+    unfold dipSq; rw [hDdef]; nlinarith [mul_pos hA hc0, mul_pos hA (mul_pos hc0 hc0)]
+  have hdepth' : dipSq A τ c < 2 * κ' * (τ ^ 2 - ρ₁ ^ 2) := by
+    have := (le_div_iff₀ hD0).1 hc4
+    nlinarith [mul_pos hκ' hgap]
+  have hdepth : B * Real.sqrt (dipSq A τ c) ≤ κ' := by
+    have h3 := (le_div_iff₀ (by positivity : 0 < (B + 1) ^ 2 * D)).1 hc3
+    have hs : Real.sqrt (dipSq A τ c) ≤ κ' / (B + 1) := by
+      rw [show κ' / (B + 1) = Real.sqrt ((κ' / (B + 1)) ^ 2) from
+        (Real.sqrt_sq (by positivity)).symm]
+      apply Real.sqrt_le_sqrt
+      rw [div_pow, le_div_iff₀ (by positivity)]
+      have := mul_le_mul_of_nonneg_right hdip (sq_nonneg (B + 1))
+      nlinarith
+    calc B * Real.sqrt (dipSq A τ c) ≤ B * (κ' / (B + 1)) := mul_le_mul_of_nonneg_left hs hB
+      _ ≤ κ' := by
+        have hk : 0 ≤ κ' := hκ'.le
+        have e : B * (κ' / (B + 1)) = κ' - κ' / (B + 1) := by field_simp; ring
+        rw [e]; linarith [div_nonneg hk hB1.le]
+  exact ⟨c, hc0, hc1, hc2, hdepth, hdepth'⟩
+
 /-! ## The skeleton field -/
 
-set_option maxHeartbeats 1000000 in
--- one long assembly of `collar_lens_data`'s 27 inputs; the default limit runs out in it
 /-- **The skeleton field `collar_lens`** (`L-B5`), statement verbatim from
 `NonlinearRigidityInputs.collar_lens`, for every level `τ ∈ (r₀, R]` (including `τ = R`). -/
 theorem collar_lens_field : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R → ∀ ψ₀ : ShellEmbedding R R,
@@ -224,37 +261,7 @@ theorem collar_lens_field : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R → ∀ ψ₀ :
   have hU₁ : ∀ ρ : ℝ, CollarUpper g₁ Dg₁ ρ R A := fun ρ =>
     collarUpper_of_bounds hc₁0 hM₁ hR.le (fun z _ hzR w => hc₁.2 z hzR w)
       fun z _ hzR u v w => hb₁.deriv_bd z ⟨norm_nonneg z, hzR⟩ u v w
-  have hgap : 0 < τ ^ 2 - ρ₁ ^ 2 := by nlinarith
-  set D := 8 * A * τ with hDdef
-  have hD0 : 0 < D := by positivity
-  set c := min (min ((τ - r₀) / 2) ((τ - ρ₁) / 2))
-    (min (κ' ^ 2 / ((B + 1) ^ 2 * D)) (κ' * (τ ^ 2 - ρ₁ ^ 2) / D)) with hcdef
-  have hB1 : 0 < B + 1 := by linarith
-  have hc0 : 0 < c := lt_min (lt_min (by linarith [hτ.1]) (by linarith))
-    (lt_min (by positivity) (by positivity))
-  have hc1 : c ≤ (τ - r₀) / 2 := (min_le_left _ _).trans (min_le_left _ _)
-  have hc2 : c ≤ (τ - ρ₁) / 2 := (min_le_left _ _).trans (min_le_right _ _)
-  have hc3 : c ≤ κ' ^ 2 / ((B + 1) ^ 2 * D) := (min_le_right _ _).trans (min_le_left _ _)
-  have hc4 : c ≤ κ' * (τ ^ 2 - ρ₁ ^ 2) / D := (min_le_right _ _).trans (min_le_right _ _)
-  have hdip : dipSq A τ c ≤ D * c := by
-    unfold dipSq; rw [hDdef]; nlinarith [mul_pos hA hc0, mul_pos hA (mul_pos hc0 hc0)]
-  have hdepth' : dipSq A τ c < 2 * κ' * (τ ^ 2 - ρ₁ ^ 2) := by
-    have := (le_div_iff₀ hD0).1 hc4
-    nlinarith [mul_pos hκ' hgap]
-  have hdepth : B * Real.sqrt (dipSq A τ c) ≤ κ' := by
-    have h3 := (le_div_iff₀ (by positivity : 0 < (B + 1) ^ 2 * D)).1 hc3
-    have hs : Real.sqrt (dipSq A τ c) ≤ κ' / (B + 1) := by
-      rw [show κ' / (B + 1) = Real.sqrt ((κ' / (B + 1)) ^ 2) from
-        (Real.sqrt_sq (by positivity)).symm]
-      apply Real.sqrt_le_sqrt
-      rw [div_pow, le_div_iff₀ (by positivity)]
-      have := mul_le_mul_of_nonneg_right hdip (sq_nonneg (B + 1))
-      nlinarith
-    calc B * Real.sqrt (dipSq A τ c) ≤ B * (κ' / (B + 1)) := mul_le_mul_of_nonneg_left hs hB
-      _ ≤ κ' := by
-        have hk : 0 ≤ κ' := hκ'.le
-        have e : B * (κ' / (B + 1)) = κ' - κ' / (B + 1) := by field_simp; ring
-        rw [e]; linarith [div_nonneg hk hB1.le]
+  obtain ⟨c, hc0, hc1, hc2, hdepth, hdepth'⟩ := exists_collar_depth hA hτ0 hκ' hB hρ₁0 hρ₁τ hτ.1
   -- the remaining inputs of `collar_lens_data`
   have hlens : SameLensCovector g₁ g₂ Dg₁ Dg₂ (τ - c) R :=
     sameLensCovector_of_relation H.lens (by linarith)

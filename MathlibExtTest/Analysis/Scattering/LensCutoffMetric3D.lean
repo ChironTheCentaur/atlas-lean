@@ -17,7 +17,7 @@ open MathlibExt.Analysis.Scattering.NonlinearPseudolinearizationCollar3D (Form3D
 open MathlibExt.Analysis.Scattering.OuterShellBoundaryRigidityConditional3D (euclid3D)
 
 /-! Axiom audits are run by the gate script (`herglotz-d1/br-nl/a1/gate/gate_a1w4.sh`),
-which greps the printed axiom lists. -/
+which greps the printed axiom lists; the `#guard_msgs` guards at the end check them here too. -/
 
 namespace MathlibExtTest.LensCutoffMetric3D
 
@@ -40,5 +40,23 @@ theorem euclid_collar : ∃ D : GaugeData euclid3D euclid3D 1, ∃ c, D.Collar c
 /-- The cut-off switches: `0` well inside, `1` near the sphere. -/
 example : cutoff 1 4 (0 : EuclideanSpace ℝ (Fin 3)) = 0 :=
   cutoff_eq_zero (by norm_num) (by simp)
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LensCutoffMetric3D.boundary_gauge_of_pairHyp' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.LensCutoffMetric3D.boundary_gauge_of_pairHyp
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LensCutoffMetric3D.exists_coerciveOnBall_of_continuousOn' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.LensCutoffMetric3D.exists_coerciveOnBall_of_continuousOn
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LensCutoffMetric3D.surj_of_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.LensCutoffMetric3D.surj_of_injective
 
 end MathlibExtTest.LensCutoffMetric3D
