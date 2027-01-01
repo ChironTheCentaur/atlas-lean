@@ -354,4 +354,10 @@ info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.bumpBox_mul_of_le' depend
 #guard_msgs (whitespace := lax) in
 #print axioms bumpBox_mul_of_le
 
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.polarBox_mem_region_of_level' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms polarBox_mem_region_of_level
+
 end MathlibExtTest.Analysis.Scattering.BendPositivity3D

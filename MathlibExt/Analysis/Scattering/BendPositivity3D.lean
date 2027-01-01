@@ -1413,6 +1413,38 @@ theorem budget_le_of_small {η K1 K2 S σ ε : ℝ} (hη : 0 ≤ η) (hK2 : 0 �
 lemma abs_add_abs_sq_le (c : E3) : (|c 1| + |c 2|) ^ 2 ≤ 2 * (c 1 ^ 2 + c 2 ^ 2) := by
   nlinarith [sq_nonneg (|c 1| - |c 2|), sq_abs (c 1), sq_abs (c 2)]
 
+open MathlibExt.Analysis.Scattering.PolarBoxDeviation3D (polarBox boxSet) in
+/-- **Placement from the centre level** (family step 3, class form). A box whose centre lies at
+level `‖Ψ c‖ < r + η₂ − λ η / 6` (inside `U_lat⁺`, RULING_LATERAL) lies in the region, once the
+level budget fits the room `r λ η / 6`: `t ≤ T η`, `ρ, dr ≤ P`, `η ≤ R`, the lateral bound
+`(|c₁| + |c₂|)² ≤ σ η`, and the two smallness conditions of `budget_le_of_small` with
+`ε = r λ / 6`. -/
+theorem polarBox_mem_region_of_level {c Z : E3} {L η₂ lw T P R σ : ℝ} (hr : 0 ≤ r) (hd : 0 ≤ d)
+    (hs : 0 < s₀ r d η) (ht : 0 < xc r d η c) (htρ : xc r d η c < ρc r d η c) (hL : 0 ≤ L)
+    (hsmall : 4 * xc r d η c * L ≤ 1) (hη : 0 ≤ η) (hlw : 0 ≤ lw)
+    (hroomη : lw * η / 6 ≤ r + 2 * η₂)
+    (hlev : ‖Ψ O r d η c‖ < r + η₂ - lw * η / 6)
+    (htT : xc r d η c ≤ T * η) (hT : 0 ≤ T) (hηR : η ≤ R) (hρP : ρc r d η c ≤ P) (hdrP : d * r ≤ P)
+    (hSσ : (|c 1| + |c 2|) ^ 2 ≤ σ * η)
+    (h1 : η * budK1 T L P R ≤ r * lw / 6 / 2)
+    (h2 : budK2 T L P R ^ 2 * (σ * η) ≤ (r * lw / 6 / 2) ^ 2) (hZ : Z ∈ boxSet L) :
+    polarBox r d η c Z ∈ region O r d η η₂ := by
+  have hρ0 : 0 < ρc r d η c := MathlibExt.Analysis.Scattering.PolarCapScatChart3D.ρc_pos hs c
+  have hP : 0 ≤ P := hρ0.le.trans hρP
+  have hK2 : 0 ≤ budK2 T L P R := by
+    unfold budK2; have : 0 ≤ P + 2 * T ^ 2 * R ^ 2 * L := by
+      have hR : 0 ≤ R := hη.trans hηR; positivity
+    positivity
+  have hB := boxD_le_budget (S := |c 1| + |c 2|) ht.le htT hT hη hηR hL hρ0.le hρP
+    (mul_nonneg hd hr) hdrP (by positivity)
+  have hB2 := budget_le_of_small hη hK2 (by positivity) (by positivity) hSσ h1 h2
+  have hΨ2 : ‖Ψ O r d η c‖ ^ 2 < (r + η₂ - lw * η / 6) ^ 2 :=
+    pow_lt_pow_left₀ hlev (norm_nonneg _) two_ne_zero
+  have hroom : (r + η₂ - lw * η / 6) ^ 2 + η * (r * lw / 6) ≤ (r + η₂) ^ 2 := by
+    nlinarith [mul_nonneg (mul_nonneg hlw hη) (by linarith : 0 ≤ r + 2 * η₂ - lw * η / 6)]
+  refine polarBox_mem_region hr hd hs ht htρ hL hsmall (by nlinarith) ?_ hZ
+  linarith
+
 end Placement
 
 /-! ## The box bumps `φ₀`, `ψ₀` (family step 4)
