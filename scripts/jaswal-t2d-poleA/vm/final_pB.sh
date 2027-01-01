@@ -66,6 +66,25 @@ lake env lean $ATLAS/scratch/AxCertAF.lean > $S/axioms.out 2>&1
 grep -q "depends on axioms: \[propext, Classical.choice, Quot.sound\]" $S/axioms.out && ! grep -q sorryAx $S/axioms.out || { log "AXIOMS NOT STANDARD"; exit 1; }
 # 5. text for the collector
 for s in $SL; do for T in 000 001; do mkdir -p $S/records/A_$s/$T; cp $W/lcut/cells/A_$s/$T/*.done $S/records/A_$s/$T/; done; done
+# the W19 engine (new in #1738, built by run_pB.sh init, not packed there): own list, the PC adds it only where its tree lacks it
+ENG="FastFEx FastFExPieces FExBridge FExCut FExPole FExDecEq FExUpSalted"
+for e in $ENG; do [ -e $W/rep/$P.T2a.W19.$e.tgz ] || W=$W ATLAS=$ATLAS BUCKET=${BUCKET:-none} bash $H/run_pB.sh pack $P.T2a.W19.$e || exit 1; done
 (cd $W/rep && sha256sum *.tgz) > $S/REPLAY_SHA256SUMS
+# PC image lists for collect/merge_tgz.py (one tar stream per squash image; object paths are bucket-relative)
+(cd $ATLAS && tar czf $W/rep/_src_prep.tgz $(for s in $SL; do echo $PD/Ladder/Data/A_$s.lean $PD/Ladder/A_${s}Tab.lean \
+   $PD/Ladder/Cut/A_$s/CutTab.lean $PD/Ladder/Cut/A_$s/C000.lean $PD/Ladder/Cut/A_$s/C001.lean; done) $GEN)
+(cd $W/rep && sha256sum _src_prep.tgz | awk '{print $1, "rep/"$2}') > $S/pc_src.list
+for s in $SL; do for T in 000 001; do (cd $W/lcut/cells && sha256sum A_$s/$T/mods/*.tgz) | awk -v p=$PD/Ladder/Cut/A_$s '{print $1, "lcut/cells/"$2, p}'; done; done >> $S/pc_src.list
+grep -v ' _src_prep.tgz$' $S/REPLAY_SHA256SUMS | grep -v '\.T2a\.W19\.' | awk '{print $1, "rep/"$2}' > $S/pc_rep.list
+grep '\.T2a\.W19\.' $S/REPLAY_SHA256SUMS | awk '{print $1, "rep/"$2}' > $S/pc_engine.list; [ $(wc -l < $S/pc_engine.list) -eq 7 ] || { log "engine list"; exit 1; }
+miss=$(for s in $SL; do for T in 000 001; do sed "s#^#A_$s/$T/mods/#; s#\$#.tgz#" $S/done/done_A_${s}_$T.txt; done; done | (cd $W/lcut/cells && while read f; do [ -e "$f" ] || echo $f; done) | wc -l)
+[ $miss -eq 0 ] || { log "pc_src.list: $miss cells without a source tgz"; exit 1; }
 cp $W/log/events.log $W/log/final.log $S/ 2>/dev/null
 echo "GATE_PA PASS $(date -u +%FT%TZ) commit $(git -C $ATLAS rev-parse HEAD)" | tee $S/GATE.txt | tee -a $W/log/final.log
+# 6. upload: the packs (rep/, incl. _src_prep.tgz and the engine) and ship/, read back by sums before the gate line counts
+if [ -n "${BUCKET:-}" ] && [ "$BUCKET" != none ]; then
+  for d in rep lcut/cells ship; do gsutil -m -q rsync -r -x '.*\.part$' $W/$d $BUCKET/$d || { log "UPLOAD FAIL $d"; exit 5; }; done
+  gsutil cat $BUCKET/ship/GATE.txt | cmp -s - $S/GATE.txt || { log "UPLOAD READBACK FAIL"; exit 5; }
+  diff <(gsutil ls "$BUCKET/rep/*.tgz" | sed 's#.*/##' | sort) <(ls $W/rep | grep '\.tgz$' | sort) > /dev/null || { log "UPLOAD SET rep differs"; exit 5; }
+  log "UPLOADED rep lcut/cells ship to $BUCKET"
+fi
