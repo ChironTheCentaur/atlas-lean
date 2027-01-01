@@ -873,8 +873,8 @@ change can fold at `t ≈ 1/|Xα|` (REVIEW_1789_B D1). So the cap launches are r
 unit-speed family by a local diffeomorphism of launches, with the ray integral scaled by `α`; that
 transfer is a separate step, not this structure. No geodesic condition is asked: only the chords
 (`IsChord`, a `G`-geodesic condition) are read. Generic in the launch type `Λ` (RULING_UNITFAM
-step 1): the unit-speed family lives on 6-dimensional (position, velocity) launches, the flat control
-on `E3 × ℝ × ℝ`. -/
+step 1): the unit-speed family lives on 6-dimensional (position, velocity) launches, the flat
+control on `E3 × ℝ × ℝ`. -/
 structure GeoLaunchFamily (Λ : Type*) [MeasurableSpace Λ] where
   /-- The launch measure. -/
   ν : Measure Λ

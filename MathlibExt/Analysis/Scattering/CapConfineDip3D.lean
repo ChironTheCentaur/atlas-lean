@@ -1,0 +1,171 @@
+/-
+Copyright (c) 2026 ATLAS Formalization Project. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: ATLAS Formalization Project
+-/
+module
+
+public import Mathlib.Analysis.Calculus.Deriv.MeanValue
+public import Mathlib.Analysis.Calculus.Deriv.Pow
+public import Mathlib.Analysis.Calculus.Deriv.Comp
+public import Mathlib.Analysis.Asymptotics.Lemmas
+
+/-!
+# The dip lemma of cap confinement (tensor rigidity, (L) lemma P)
+
+A real function `X` (the height `‖z + d x₀‖ − s₀` of a geodesic above the cap floor) with
+`X(0) = x > 0`, `X′(0) = u`, bounded above by `X_max`, and with `X″ ≥ m` wherever `X > 0` and
+`−δ < X′ < 0` (the bend bound holds only inside the region and only for small normal speed), stays
+above `x − u² / (2m) > 0` as long as `u² < 2 m x` (the shallow launch, (S)) and `2 m X_max ≤ δ²`.
+
+The proof runs the energy `E = X − min(X′, 0)² / (2m)`: it is nondecreasing wherever the bend bound
+holds (`E′ = X′ ≥ 0` when rising, `E′ = X′ (1 − X″/m) ≥ 0` when falling), and `E ≥ L` keeps `X > 0`
+and `X′ > −δ` at the first time either could fail (end/c1/PAPER_L_CONFINE.md, step 3).
+
+No mathematical novelty is claimed.
+-/
+
+@[expose] public section
+
+noncomputable section
+
+namespace MathlibExt.Analysis.Scattering.CapConfineDip3D
+
+open Set Filter Topology
+
+/-- `w ↦ min w 0 ²` is differentiable, with derivative `2 min v 0`. -/
+theorem hasDerivAt_minSq (v : ℝ) :
+    HasDerivAt (fun w : ℝ => min w 0 ^ 2) (2 * min v 0) v := by
+  rcases lt_trichotomy v 0 with h | rfl | h
+  · have he : (fun w : ℝ => min w 0 ^ 2) =ᶠ[𝓝 v] fun w => w ^ 2 := by
+      filter_upwards [Iio_mem_nhds h] with w hw
+      rw [min_eq_left (le_of_lt hw)]
+    rw [min_eq_left h.le]
+    exact ((hasDerivAt_pow 2 v).congr_deriv (by ring)).congr_of_eventuallyEq he
+  · rw [hasDerivAt_iff_isLittleO_nhds_zero]
+    have hb : (fun h : ℝ => min (0 + h) 0 ^ 2 - min (0 : ℝ) 0 ^ 2 - h • (2 * min (0 : ℝ) 0)) =O[𝓝 0]
+        fun h : ℝ => h ^ 2 := by
+      refine Asymptotics.IsBigO.of_bound 1 (Eventually.of_forall fun h => ?_)
+      simp only [zero_add, min_self, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
+        sub_zero, mul_zero, smul_zero, Real.norm_eq_abs, one_mul]
+      rw [abs_of_nonneg (sq_nonneg _), abs_of_nonneg (sq_nonneg _)]
+      rcases le_total h 0 with h0 | h0
+      · rw [min_eq_left h0]
+      · rw [min_eq_right h0]; nlinarith [sq_nonneg h]
+    exact hb.trans_isLittleO (Asymptotics.isLittleO_pow_id one_lt_two)
+  · have he : (fun w : ℝ => min w 0 ^ 2) =ᶠ[𝓝 v] fun _ => 0 := by
+      filter_upwards [Ioi_mem_nhds h] with w hw
+      rw [min_eq_right (le_of_lt hw)]; norm_num
+    rw [min_eq_right h.le, mul_zero]
+    exact (hasDerivAt_const v (0 : ℝ)).congr_of_eventuallyEq he
+
+/-- **The energy step.** If the bend bound holds at every time of `(0, σ)` where the curve is
+descending (it is given only where `X > 0` and `−δ < X′`, which holds on `[0, σ)`), then the energy
+`E = X − min(X′, 0)² / (2m)` is nondecreasing on `[0, σ]`. -/
+theorem energy_mono {X X' X'' : ℝ → ℝ} {σ m : ℝ} (hm : 0 < m)
+    (hX : ∀ s ∈ Icc 0 σ, HasDerivAt X (X' s) s)
+    (hX' : ∀ s ∈ Icc 0 σ, HasDerivAt X' (X'' s) s)
+    (hbend : ∀ s ∈ Ioo 0 σ, X' s < 0 → m ≤ X'' s) :
+    MonotoneOn (fun t => X t - min (X' t) 0 ^ 2 / (2 * m)) (Icc 0 σ) := by
+  have hE : ∀ t ∈ Icc 0 σ, HasDerivAt (fun t => X t - min (X' t) 0 ^ 2 / (2 * m))
+      (X' t - 2 * min (X' t) 0 * X'' t / (2 * m)) t := fun t ht =>
+    (hX t ht).sub (((hasDerivAt_minSq (X' t)).comp t (hX' t ht)).div_const (2 * m))
+  refine monotoneOn_of_deriv_nonneg (convex_Icc _ _) ?_ ?_ ?_
+  · exact fun t ht => (hE t ht).continuousAt.continuousWithinAt
+  · rw [interior_Icc]
+    exact fun t ht => (hE t (Ioo_subset_Icc_self ht)).differentiableAt.differentiableWithinAt
+  · rw [interior_Icc]
+    intro t ht
+    rw [(hE t (Ioo_subset_Icc_self ht)).deriv]
+    rcases le_or_gt 0 (X' t) with h | h
+    · rw [min_eq_right h]; simpa using h
+    · rw [min_eq_left h.le]
+      have hb := hbend t ht h
+      have : 2 * X' t * X'' t / (2 * m) = X' t * (X'' t / m) := by field_simp
+      rw [this]
+      have h1 : 1 ≤ X'' t / m := by rw [le_div_iff₀ hm]; linarith
+      nlinarith
+
+/-- **Lemma P (the dip lemma).** `X(0) = x > 0`, `X′(0) = u` with `u² < 2 m x` (shallow),
+`X ≤ X_max` on `[0, T]` with `2 m X_max ≤ δ²`, and `X″ ≥ m` wherever `X > 0` and `−δ < X′ < 0`.
+Then `X ≥ x − u²/(2m) > 0` on `[0, T]`. -/
+theorem dip_lower {X X' X'' : ℝ → ℝ} {T x u m δ Xmax : ℝ} (hm : 0 < m) (hδ0 : 0 < δ)
+    (hX : ∀ s ∈ Icc 0 T, HasDerivAt X (X' s) s)
+    (hX' : ∀ s ∈ Icc 0 T, HasDerivAt X' (X'' s) s)
+    (hX0 : X 0 = x) (hX'0 : X' 0 = u) (hS : u ^ 2 < 2 * m * x)
+    (hmax : ∀ s ∈ Icc 0 T, X s ≤ Xmax) (hδ : 2 * m * Xmax ≤ δ ^ 2)
+    (hbend : ∀ s ∈ Icc 0 T, 0 < X s → -δ < X' s → X' s < 0 → m ≤ X'' s) :
+    ∀ s ∈ Icc 0 T, x - u ^ 2 / (2 * m) ≤ X s := by
+  set L := x - u ^ 2 / (2 * m) with hLdef
+  have hL : 0 < L := by
+    rw [hLdef, sub_pos, div_lt_iff₀ (by positivity)]; linarith
+  set E : ℝ → ℝ := fun t => X t - min (X' t) 0 ^ 2 / (2 * m) with hEdef
+  have hE0 : L ≤ E 0 := by
+    simp only [hEdef, hX0, hX'0, hLdef]
+    have : min u 0 ^ 2 ≤ u ^ 2 := by
+      rcases le_total u 0 with h | h
+      · rw [min_eq_left h]
+      · rw [min_eq_right h]; nlinarith [sq_nonneg u]
+    have := div_le_div_of_nonneg_right this (by positivity : (0 : ℝ) ≤ 2 * m)
+    linarith
+  -- at a time `σ ≤ T` before which all is good, the energy gives the bound and goodness at `σ`
+  have hstep : ∀ σ ∈ Icc 0 T, (∀ t ∈ Ico 0 σ, 0 < X t ∧ -δ < X' t) →
+      L ≤ X σ ∧ 0 < X σ ∧ -δ < X' σ := by
+    intro σ hσ hgood
+    have hsub : Icc 0 σ ⊆ Icc 0 T := Icc_subset_Icc le_rfl hσ.2
+    have hmono := energy_mono (σ := σ) hm (fun t ht => hX t (hsub ht)) (fun t ht => hX' t (hsub ht))
+      (fun t ht hneg => hbend t (hsub (Ioo_subset_Icc_self ht)) (hgood t ⟨ht.1.le, ht.2⟩).1
+        (hgood t ⟨ht.1.le, ht.2⟩).2 hneg)
+    have hEσ : L ≤ E σ := hE0.trans (hmono ⟨le_rfl, hσ.1⟩ ⟨hσ.1, le_rfl⟩ hσ.1)
+    have hq : 0 ≤ min (X' σ) 0 ^ 2 / (2 * m) := by positivity
+    have hXσ : L ≤ X σ := by simp only [hEdef] at hEσ; linarith
+    refine ⟨hXσ, hL.trans_le hXσ, ?_⟩
+    by_contra hc
+    push Not at hc
+    have hmin : min (X' σ) 0 = X' σ := min_eq_left (hc.trans (by linarith))
+    have hsq : δ ^ 2 ≤ X' σ ^ 2 := by nlinarith [hc]
+    have hEσ' : X' σ ^ 2 ≤ 2 * m * (X σ - L) := by
+      simp only [hEdef, hmin] at hEσ
+      have h3 : X' σ ^ 2 / (2 * m) ≤ X σ - L := by linarith
+      have := (div_le_iff₀ (by positivity : (0 : ℝ) < 2 * m)).1 h3
+      linarith
+    nlinarith [hmax σ hσ]
+  -- no first bad time
+  have hall : ∀ s ∈ Icc 0 T, 0 < X s ∧ -δ < X' s := by
+    by_contra hneg
+    push Not at hneg
+    obtain ⟨s₀, hs₀, hbad⟩ := hneg
+    have hcX : ContinuousOn X (Icc 0 s₀) := fun t ht =>
+      (hX t ⟨ht.1, ht.2.trans hs₀.2⟩).continuousAt.continuousWithinAt
+    have hcX' : ContinuousOn X' (Icc 0 s₀) := fun t ht =>
+      (hX' t ⟨ht.1, ht.2.trans hs₀.2⟩).continuousAt.continuousWithinAt
+    set Z := (Icc 0 s₀ ∩ X ⁻¹' Iic 0) ∪ (Icc 0 s₀ ∩ X' ⁻¹' Iic (-δ)) with hZ
+    have hcl : IsClosed Z :=
+      (hcX.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Iic).union
+        (hcX'.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Iic)
+    have hne : Z.Nonempty := by
+      by_cases h : 0 < X s₀
+      · exact ⟨s₀, Or.inr ⟨⟨hs₀.1, le_rfl⟩, Set.mem_Iic.2 (hbad h)⟩⟩
+      · exact ⟨s₀, Or.inl ⟨⟨hs₀.1, le_rfl⟩, Set.mem_Iic.2 (not_lt.1 h)⟩⟩
+    have hbdd : BddBelow Z := ⟨0, fun t ht => by rcases ht with h | h <;> exact h.1.1⟩
+    set σ := sInf Z with hσdef
+    have hσZ : σ ∈ Z := hcl.csInf_mem hne hbdd
+    have hσI : σ ∈ Icc 0 s₀ := by rcases hσZ with h | h <;> exact h.1
+    have hgood : ∀ t ∈ Ico 0 σ, 0 < X t ∧ -δ < X' t := by
+      intro t ht
+      have htI : t ∈ Icc 0 s₀ := ⟨ht.1, ht.2.le.trans hσI.2⟩
+      by_contra h
+      rw [not_and_or, not_lt, not_lt] at h
+      have : t ∈ Z := by
+        rcases h with h | h
+        · exact Or.inl ⟨htI, h⟩
+        · exact Or.inr ⟨htI, h⟩
+      exact absurd (csInf_le hbdd this) (not_le.2 ht.2)
+    obtain ⟨-, h1, h2⟩ := hstep σ ⟨hσI.1, hσI.2.trans hs₀.2⟩ hgood
+    rcases hσZ with h | h
+    · exact absurd (Set.mem_Iic.1 h.2) (not_le.2 h1)
+    · exact absurd (Set.mem_Iic.1 h.2) (not_le.2 h2)
+  intro s hs
+  exact (hstep s hs fun t ht => hall t ⟨ht.1, ht.2.le.trans hs.2⟩).1
+
+end MathlibExt.Analysis.Scattering.CapConfineDip3D
