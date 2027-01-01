@@ -59,11 +59,11 @@ every launch that the normal form reads (cut `χ(λ) ≠ 0`, `θ ∈ (0, 2π]`, 
 region). For every `F` (C4). The data give `B_F = 0` only there and only a.e.; B1's kernel identity
 (`N = B_F^* B_F`, `bfCLM_ae_eq`) gives this form, after passing to a measurable representative
 (the launch pushforward is absolutely continuous: `CurveTransformL2F3D.BF_ae_congr`). It implies
-5d's `NormalKernelCoV`
+5d's `NormalKernelCoV` (same quantifier order `∃ F₀, ∀ F ≥ F₀, ∃ η₁`, C1 of #1794)
 (`NormalKernelCoVAE.toCoV`), so 5d is unchanged. Owner: "Prove kernel L2 to H1 bounds" (A2). -/
 def NormalKernelCoVAE (K : LocalInjectivity3D.ChartClass) (Nt : LocalInjectivity3D.NormalOps K) :
     Prop :=
-  ∃ η₁ > 0, ∀ c : LocalInjectivity3D.ChartAt K, c.η ≤ η₁ → ∀ F,
+  ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ η₁ > 0, ∀ c : LocalInjectivity3D.ChartAt K, c.η ≤ η₁ →
     ∀ fam : ScatTensorDefs3D.CurveFamily c.ch, LocalInjectivity3D.TrueFam K fam →
     ∀ (u : c.ch.L2F K.r) (g : ScatTensorDefs3D.E3 → ScatTensorDefs3D.Sym6),
       (u : ScatTensorDefs3D.E3 → ScatTensorDefs3D.Sym6) =ᵐ[c.ch.measureF K.r] g →
@@ -75,9 +75,11 @@ def NormalKernelCoVAE (K : LocalInjectivity3D.ChartClass) (Nt : LocalInjectivity
 theorem NormalKernelCoVAE.toCoV {K : LocalInjectivity3D.ChartClass}
     {Nt : LocalInjectivity3D.NormalOps K} (h : NormalKernelCoVAE K Nt) :
     LocalInjectivity3D.NormalKernelCoV K Nt := by
-  obtain ⟨η₁, hη₁, h⟩ := h
-  exact ⟨η₁, hη₁, fun c hc F fam hfam u g hug hBF =>
-    h c hc F fam hfam u g hug (Filter.Eventually.of_forall fun m hχ _ _ => hBF _ _ _ hχ)⟩
+  obtain ⟨F₀, h⟩ := h
+  refine ⟨F₀, fun F hF => ?_⟩
+  obtain ⟨η₁, hη₁, h⟩ := h F hF
+  exact ⟨η₁, hη₁, fun c hc fam hfam u g hug hBF =>
+    h c hc fam hfam u g hug (Filter.Eventually.of_forall fun m hχ _ _ => hBF _ _ _ hχ)⟩
 
 section Inputs
 
