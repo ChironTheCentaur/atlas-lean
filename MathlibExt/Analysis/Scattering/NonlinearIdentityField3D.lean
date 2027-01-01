@@ -273,8 +273,9 @@ theorem cutAccel_spec_nearOn {g G : Form3D} {Dg : DForm3D} {V : ℝ} {x : E3}
 `CollarMetricBounds g₂ …` (whole closed ball) replaced by a lower bound and a true derivative field
 of `g₂` on the shell only; `G₂` is any `C²` coercive metric agreeing with `g₂` near the shell
 (the blend). For the carried metric, which jumps inside the core, this is the form that applies. -/
-def chordFlowOfNearOn {c₀ C M c₀' : ℝ} (hR : 0 < R) (hc₀ : 0 < c₀) (hc₀' : 0 < c₀')
-    (hg₁ : CollarMetricBounds g₁ Dg₁ r₀ R c₀ C M)
+def chordFlowOfNearOn {c₀ C M c₀' R' V : ℝ} (hc₀ : 0 < c₀) (hc₀' : 0 < c₀')
+    (hRR' : R ≤ R') (hV : chordV c₀ c₀' ≤ V)
+    (hg₁ : CollarMetricBounds g₁ Dg₁ r₀ R c₀ C M) (hD₁ : IsDerivFieldOn g₁ Dg₁ (outerShell3D r₀ R))
     (hl₂ : ∀ x ∈ outerShell3D r₀ R, ∀ w : E3, c₀' * ‖w‖ ^ 2 ≤ g₂ x w w)
     (hD₂ : IsDerivFieldOn g₂ Dg₂ (outerShell3D r₀ R))
     {G₁ G₂ : Form3D} (hG₁ : ContDiff ℝ 2 G₁) (hG₂ : ContDiff ℝ 2 G₂)
@@ -282,16 +283,18 @@ def chordFlowOfNearOn {c₀ C M c₀' : ℝ} (hR : 0 < R) (hc₀ : 0 < c₀) (hc
     (he₁ : ∀ x ∈ outerShell3D r₀ R, G₁ =ᶠ[nhds x] g₁)
     (he₂ : ∀ x ∈ outerShell3D r₀ R, G₂ =ᶠ[nhds x] g₂) :
     ConformalChordFlow g₁ g₂ Dg₁ Dg₂ r₀ R where
-  a₁ := cutAccel R (chordV c₀ c₀') G₁
-  a₂ := cutAccel R (chordV c₀ c₀') G₂
-  Φ₂ := fwdFlow (exists_lipschitz_geoField_cutAccel (R := R) (V := chordV c₀ c₀')
+  a₁ := cutAccel R' V G₁
+  a₂ := cutAccel R' V G₂
+  Φ₂ := fwdFlow (exists_lipschitz_geoField_cutAccel (R := R') (V := V)
     hG₂ hco₂).choose_spec
-  DΦ₂ := fun p τ => fderiv ℝ (fun q => fwdFlow (exists_lipschitz_geoField_cutAccel (R := R)
-    (V := chordV c₀ c₀') hG₂ hco₂).choose_spec q τ) p
-  V := chordV c₀ c₀'
-  speed := fun x hx v hv => norm_le_chordV_of_unit hc₀ hc₀' (Or.inl rfl) hg₁ hx hv
-  accel₁ := fun x hx v hv w => cutAccel_spec_near hR hg₁ hG₁ hco₁ hx (he₁ x hx) hv w
-  accel₂ := fun x hx v hv w => cutAccel_spec_nearOn (hD₂ x hx) hG₂ hco₂ hx.2 (he₂ x hx) hv w
+  DΦ₂ := fun p τ => fderiv ℝ (fun q => fwdFlow (exists_lipschitz_geoField_cutAccel (R := R')
+    (V := V) hG₂ hco₂).choose_spec q τ) p
+  V := V
+  speed := fun x hx v hv => (norm_le_chordV_of_unit hc₀ hc₀' (Or.inl rfl) hg₁ hx hv).trans hV
+  accel₁ := fun x hx v hv w =>
+    cutAccel_spec_nearOn (hD₁ x hx) hG₁ hco₁ (hx.2.trans hRR') (he₁ x hx) hv w
+  accel₂ := fun x hx v hv w =>
+    cutAccel_spec_nearOn (hD₂ x hx) hG₂ hco₂ (hx.2.trans hRR') (he₂ x hx) hv w
   cont_a₁ := (contDiff_cutAccel hG₁ hco₁).continuous
   cont_a₂ := (contDiff_cutAccel hG₂ hco₂).continuous
   semigroup := fun p s hs τ hτ => fwdFlow_add _ p hs hτ
@@ -305,18 +308,18 @@ def chordFlowOfNearOn {c₀ C M c₀' : ℝ} (hR : 0 < R) (hc₀ : 0 < c₀) (hc
     simp only [fwdFlow_zero]
     exact fderiv_fun_id
   traj := fun η η' η'' T hη s hs => by
-    have hacc : ∀ t ∈ Icc (-T) T, η'' t = cutAccel R (chordV c₀ c₀') G₂ (η t) (η' t) := by
+    have hacc : ∀ t ∈ Icc (-T) T, η'' t = cutAccel R' V G₂ (η t) (η' t) := by
       intro t ht
       have hx := hη.in_shell t ht
-      have hv := norm_le_chordV_of_lower hc₀ hc₀' hl₂ hx (hη.unit t ht)
+      have hv := (norm_le_chordV_of_lower hc₀ hc₀' hl₂ hx (hη.unit t ht)).trans hV
       rw [← sub_eq_zero]
       refine eq_zero_of_lower hc₀' hl₂ hx fun u => ?_
       rw [map_sub, sub_apply]
       linear_combination hη.ode t ht u -
-        cutAccel_spec_nearOn (hD₂ _ hx) hG₂ hco₂ hx.2 (he₂ _ hx) hv u
+        cutAccel_spec_nearOn (hD₂ _ hx) hG₂ hco₂ (hx.2.trans hRR') (he₂ _ hx) hv u
     have hd : ∀ s ∈ Icc (0 : ℝ) (2 * T),
         HasDerivWithinAt (fun s => (η (s - T), η' (s - T)))
-          (geoField (cutAccel R (chordV c₀ c₀') G₂) (η (s - T), η' (s - T)))
+          (geoField (cutAccel R' V G₂) (η (s - T), η' (s - T)))
           (Icc 0 (2 * T)) s := by
       intro s hs
       have := (hasDerivWithinAt_shift hη.hasDeriv_γ s hs).prodMk
@@ -336,6 +339,51 @@ lemma unitShellGeodesic_mono {g : Form3D} {Dg : DForm3D} {γ γ' γ'' : ℝ → 
   ode := hγ.ode
   unit := hγ.unit
 
+/-- `‖w‖ ≤ 1 + q` from `‖w‖² ≤ q`. -/
+lemma norm_le_one_add_of_sq_le {w : E3} {q : ℝ} (h : ‖w‖ ^ 2 ≤ q) : ‖w‖ ≤ 1 + q := by
+  nlinarith [sq_nonneg (‖w‖ - 1 / 2)]
+
+/-- **`g₁` just past `S_R`.** A pair's `g₁` has a uniform lower bound on an open set containing
+the closed ball `‖x‖ ≤ R + δ`, for some `δ > 0`. -/
+theorem exists_lower_beyond (H : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R) :
+    ∃ δ > 0, ∃ c > 0, ∃ W : Set E3, IsOpen W ∧ closedBall (0 : E3) (R + δ) ⊆ W ∧
+      ∀ x ∈ W, ∀ w : E3, c * ‖w‖ ^ 2 ≤ g₁ x w w := by
+  have hR : 0 < R := H.pos.trans H.lt
+  obtain ⟨c, hc, W, hW, hKW, -, hl⟩ := exists_uniform_lower_on_compact
+    (isCompact_closedBall (0 : E3) R) isOpen_univ (subset_univ _)
+    H.smooth₁.continuous.continuousOn
+    fun x hx w hw => H.metric₁.2 x (mem_closedBall_zero_iff.mp hx) w hw
+  obtain ⟨δ, hδ, hδW⟩ := (isCompact_closedBall (0 : E3) R).exists_cthickening_subset_open hW hKW
+  refine ⟨δ, hδ, c, hc, W, hW, ?_, hl⟩
+  rw [cthickening_closedBall hδ.le hR.le, add_comm] at hδW
+  exact hδW
+
+/-- **The carried metric near the shell `[σ, R + δ]`.** Past `S_R` it is `g₁`. -/
+theorem metricNearShell_carried_beyond (H : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R)
+    {ψ₀ : ShellEmbedding R R} {τ σ : ℝ} {Ψ : ShellEmbedding σ R} (hL : IsLevelMap g₁ g₂ ψ₀ τ Ψ)
+    {δ c : ℝ} (hc : 0 < c) {W : Set E3} (hW : IsOpen W) (hBW : closedBall (0 : E3) (R + δ) ⊆ W)
+    (hl : ∀ x ∈ W, ∀ w : E3, c * ‖w‖ ^ 2 ≤ g₁ x w w) :
+    ∃ c' > 0, MetricNearShell (carried g₁ g₂ Ψ) σ (R + δ) c' 2 := by
+  obtain ⟨U, hU, hKU, hGU⟩ := exists_nhd_shell_carried H hL
+  have hO : IsOpen {x : E3 | R < ‖x‖} := isOpen_lt continuous_const continuous_norm
+  have h2 : (2 : WithTop ℕ∞) ≤ ∞ := WithTop.coe_le_coe.mpr le_top
+  refine metricNearShell_of_pos (hU.union (hO.inter hW)) (fun x hx => ?_) ?_ ?_
+  · by_cases h : ‖x‖ ≤ R
+    · exact Or.inl (hKU ⟨hx.1, h⟩)
+    · exact Or.inr ⟨not_le.mp h, hBW (mem_closedBall_zero_iff.mpr hx.2)⟩
+  · refine contDiffOn_of_locally_contDiffOn fun x hx => ?_
+    rcases hx with hx | hx
+    · exact ⟨U, hU, hx, (hGU.of_le h2).mono inter_subset_right⟩
+    · refine ⟨_, hO.inter hW, hx, ?_⟩
+      exact ((H.smooth₁.of_le h2).contDiffOn).congr fun y hy => carried_eq_of_lt Ψ hy.2.1
+  · intro x hx w hw
+    by_cases h : ‖x‖ ≤ R
+    · exact carried_pos H Ψ ⟨hx.1, h⟩ hw
+    · rw [carried_eq_of_lt Ψ (not_le.mp h)]
+      have := hl x (hBW (mem_closedBall_zero_iff.mpr hx.2)) w
+      have : 0 < ‖w‖ := norm_pos_iff.mpr hw
+      nlinarith [pow_pos this 2]
+
 /-! ## The skeleton field -/
 
 /-- **The skeleton field `identity`** (BR-NL-1, shell version), statement verbatim from
@@ -350,24 +398,64 @@ theorem identity_field : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R → ∀ ψ₀ : Sh
     CollarLensData g₁ (carried g₁ g₂ Ψ) Dg₁ DG a σ R →
       ChordIdentity g₁ Dg₁ (carried g₁ g₂ Ψ) DG σ a R := by
   intro H ψ₀ _ τ _ σ a hσa Ψ hL DG hDG hlens
-  have hR : 0 < R := H.pos.trans H.lt
   have h2 : (2 : WithTop ℕ∞) ≤ ∞ := WithTop.coe_le_coe.mpr le_top
-  obtain ⟨c₁, hc₁, hn₁⟩ := metricNearShell_of_pos (r₀ := σ) (R := R) isOpen_univ
-    (subset_univ _) (H.smooth₁.contDiffOn.of_le h2) fun x hx w hw => H.metric₁.2 x hx.2 w hw
-  obtain ⟨U, hU, hKU, hGU⟩ := exists_nhd_shell_carried H hL
-  obtain ⟨c₂, hc₂, hn₂⟩ := metricNearShell_of_pos hU hKU (hGU.of_le h2)
-    fun x hx w hw => carried_pos H Ψ hx hw
+  obtain ⟨δ, hδ, cW, hcW, W, hW, hBW, hlW⟩ := exists_lower_beyond H
+  have hsub : outerShell3D σ R ⊆ outerShell3D σ (R + δ) := fun x hx => ⟨hx.1, by linarith [hx.2]⟩
+  obtain ⟨c₁, hc₁, hn₁⟩ := metricNearShell_of_pos (r₀ := σ) (R := R + δ) isOpen_univ
+    (subset_univ _) (H.smooth₁.contDiffOn.of_le h2) fun x hx w hw => by
+      have := hlW x (hBW (mem_closedBall_zero_iff.mpr hx.2)) w
+      nlinarith [pow_pos (norm_pos_iff.mpr hw) 2]
+  obtain ⟨c₂, hc₂, hn₂⟩ := metricNearShell_carried_beyond H hL hcW hW hBW hlW
+  have hl₁' := MetricNearShell.lower_shell hn₁
+  have hl₂' := MetricNearShell.lower_shell hn₂
+  have hl₂ : ∀ x ∈ outerShell3D σ R, ∀ w : E3, c₂ * ‖w‖ ^ 2 ≤ carried g₁ g₂ Ψ x w w :=
+    fun x hx => hl₂' x (hsub hx)
   obtain ⟨C, M, -, hg₁⟩ := collarMetricBounds_of_smooth (H.smooth₁.of_le h2) H.metric₁.1
-    H.deriv₁
-    (MetricNearShell.lower_shell hn₁)
-  have hl₂ := MetricNearShell.lower_shell hn₂
+    H.deriv₁ fun x hx => hl₁' x (hsub hx)
   obtain ⟨χ₁, -, -, hG₁, hlb₁, he₁⟩ := exists_blend_extension hn₁
   obtain ⟨χ₂, -, -, hG₂, hlb₂, he₂⟩ := exists_blend_extension hn₂
   have hco : ∀ {c : ℝ} {G : Form3D}, 0 < c → (∀ x w, min c 1 * ‖w‖ ^ 2 ≤ G x w w) →
       PointwiseCoercive G := fun hc hl x => ⟨min _ 1, lt_min hc one_pos, hl x⟩
-  let F := chordFlowOfNearOn hR hc₁ hc₂ hg₁ hl₂ hDG hG₁ hG₂ (hco hc₁ hlb₁) (hco hc₂ hlb₂) he₁ he₂
-  refine ⟨F, fun x hx v hv => norm_le_chordV_of_four hc₁ hc₂ (hg₁.lower x hx v) hv,
+  -- an upper bound of the carried metric on the shell, for the `G`-speed margin
+  obtain ⟨U, hU, hKU, hGU⟩ := exists_nhd_shell_carried H hL
+  obtain ⟨CG, hCG⟩ := (isCompact_outerShell3D σ R).exists_bound_of_continuousOn
+    (hGU.continuousOn.mono hKU)
+  set C' := max CG 0 with hC'
+  have hC'0 : 0 ≤ C' := le_max_right _ _
+  have hup : ∀ x ∈ outerShell3D σ R, ∀ v : E3, carried g₁ g₂ Ψ x v v ≤ C' * ‖v‖ ^ 2 := by
+    intro x hx v
+    have h1 := (le_abs_self _).trans ((ContinuousLinearMap.le_opNorm₂ (carried g₁ g₂ Ψ x) v v))
+    have h3 : ‖carried g₁ g₂ Ψ x‖ ≤ C' := (hCG x hx).trans (le_max_left _ _)
+    nlinarith [norm_nonneg v,
+      mul_le_mul_of_nonneg_right h3 (mul_nonneg (norm_nonneg v) (norm_nonneg v))]
+  have hV : chordV c₁ c₂ ≤ chordV c₁ c₂ + C' / (c₁ * c₂) :=
+    le_add_of_nonneg_right (by positivity)
+  let F := chordFlowOfNearOn (V := chordV c₁ c₂ + C' / (c₁ * c₂)) (R' := R + δ) hc₁ hc₂
+    (by linarith) hV hg₁ (fun x _ => H.deriv₁ x) hl₂ hDG hG₁ hG₂ (hco hc₁ hlb₁) (hco hc₂ hlb₂)
+    (fun x hx => he₁ x (hsub hx)) fun x hx => he₂ x (hsub hx)
+  have hO : IsOpen {x : E3 | R < ‖x‖} := isOpen_lt continuous_const continuous_norm
+  refine ⟨F, fun x hx v hv => (norm_le_chordV_of_four hc₁ hc₂ (hg₁.lower x hx v) hv).trans hV,
+    fun x hx y hy v w hv hw => ?_, ⟨δ, hδ, fun x hx hxR v hv w => ⟨?_, ?_⟩⟩,
     fun γ γ' γ'' T hγ e₁ e₂ => ?_⟩
+  · -- `G`-speed margin
+    have h1 := hg₁.lower x hx v
+    rw [hv] at h1
+    have h2' := (hl₂ y hy w).trans (hw.trans (hup x hx v))
+    have hq : ‖w‖ ^ 2 ≤ C' / (c₁ * c₂) := by
+      rw [le_div_iff₀ (by positivity)]
+      nlinarith [mul_le_mul_of_nonneg_left h1 hC'0, mul_le_mul_of_nonneg_left h2' hc₁.le]
+    have h1V : 1 ≤ chordV c₁ c₂ := by
+      unfold chordV
+      have : 0 < 1 / c₁ := by positivity
+      have : 0 < 1 / c₂ := by positivity
+      linarith
+    change ‖w‖ ≤ chordV c₁ c₂ + C' / (c₁ * c₂)
+    exact (norm_le_one_add_of_sq_le hq).trans (by linarith)
+  · exact cutAccel_spec_nearOn (fun a b => H.deriv₁ x a b) hG₁ (hco hc₁ hlb₁) hx.2 (he₁ x hx) hv w
+  · have hev : carried g₁ g₂ Ψ =ᶠ[nhds x] g₁ := by
+      filter_upwards [hO.mem_nhds hxR] with y hy using carried_eq_of_lt Ψ hy
+    exact cutAccel_spec_nearOn (fun a b => H.deriv₁ x a b) hG₂ (hco hc₂ hlb₂) hx.2
+      ((he₂ x hx).trans hev) hv w
   have hT := hγ.hτ
   change ∫ s in (0 : ℝ)..2 * T, suIntegrand F γ γ' T s = 0
   rw [chord_su_defect hc₁ hg₁ F (unitShellGeodesic_mono hγ hσa)]

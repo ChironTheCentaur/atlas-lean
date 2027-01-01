@@ -344,13 +344,20 @@ conclusion of `nonlinear_chord_identity_near` (#1721, `MetricChordFlowOfMetric3D
 unit `g₁`-chord of `a ≤ ‖z‖ ≤ R` with both ends on `S_R` the integrand `suIntegrand F γ γ' T`
 of #1721 (`NonlinearPseudoLin3D`, written out here because #1721 is not on this branch)
 integrates to zero. At `a = σ` this is #1721's conclusion verbatim, with `r₀ := σ`.
-The package also has a SPEED MARGIN (REVIEW_1787_SECOND W2): every `v` with `g₁ x v v ≤ 4` on the
-shell has `‖v‖ ≤ F.V`, so the accelerations `a₁, a₂` are the true ones on twice the `g₁`-unit
-speed and the weight `DΦ₂` cannot be an arbitrary flow there. -/
+The package also has SPEED MARGINS (REVIEW_1787_SECOND W2, REVIEW_1787_W2MARGIN M2): every `v`
+with `g₁ x v v ≤ 4` on the shell has `‖v‖ ≤ F.V`, and so has every `w` at a shell point whose
+`G`-speed is at most that of a `g₁`-unit vector (what conservation of `G`-speed along the flow needs); so the
+accelerations are the true ones along the trajectories the weight `DΦ₂` follows. And (P1) both
+accelerations are the true `g₁`-spray just past `S_R`, on `R < ‖x‖ ≤ R + ρ₀`, where `G = g₁`. -/
 def ChordIdentity (g₁ : Form3D) (Dg₁ : DForm3D) (G : Form3D) (DG : DForm3D) (σ a R : ℝ) :
     Prop :=
   ∃ F : ConformalChordFlow g₁ G Dg₁ DG σ R,
     (∀ x ∈ outerShell3D σ R, ∀ v : 𝔼, g₁ x v v ≤ 4 → ‖v‖ ≤ F.V) ∧
+    (∀ x ∈ outerShell3D σ R, ∀ y ∈ outerShell3D σ R, ∀ v w : 𝔼, g₁ x v v = 1 →
+      G y w w ≤ G x v v → ‖w‖ ≤ F.V) ∧
+    (∃ ρ₀ > 0, ∀ x ∈ outerShell3D σ (R + ρ₀), R < ‖x‖ → ∀ v : 𝔼, ‖v‖ ≤ F.V → ∀ w : 𝔼,
+      g₁ x (F.a₁ x v) w + koszulForm Dg₁ x v w = 0 ∧
+        g₁ x (F.a₂ x v) w + koszulForm Dg₁ x v w = 0) ∧
     ∀ (γ γ' γ'' : ℝ → 𝔼) (T : ℝ), IsUnitShellGeodesic3D g₁ Dg₁ γ γ' γ'' a R T →
       ‖γ (-T)‖ = R → ‖γ T‖ = R →
       ∫ s in (0 : ℝ)..2 * T, F.DΦ₂ (γ (s - T), γ' (s - T)) (2 * T - s)
