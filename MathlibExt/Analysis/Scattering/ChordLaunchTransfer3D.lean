@@ -122,4 +122,15 @@ theorem ae_exists_speed {α : Type*} [MeasurableSpace α] {μ : Measure α} [SFi
   obtain ⟨s, hs1, hs2⟩ := (hy.and (ae_restrict_mem hS)).exists
   exact ⟨s, hs2, hs1⟩
 
+/-- **A null set is missed by a.e. chord at a.e. time** (part (i) of nForm's weight, RULING_UNITFAM
+Q2): if the pushforward of `ν ⊗ vol|_S` under `(m, t) ↦ γ_m(t)` is `≪ μ`, then for `μ N = 0`,
+a.e. launch `m` has `γ_m(t) ∉ N` for a.e. `t ∈ S`. -/
+theorem ae_ae_not_mem_of_map_ac {Λ E : Type*} [MeasurableSpace Λ] [MeasurableSpace E]
+    {ν : Measure Λ} [SFinite ν] {S : Set ℝ} {μ : Measure E} {Φ : Λ × ℝ → E}
+    (hΦ : Measurable Φ) (hac : (ν.prod (volume.restrict S)).map Φ ≪ μ) {N : Set E}
+    (hN : μ N = 0) : ∀ᵐ m ∂ν, ∀ᵐ t ∂(volume.restrict S), Φ (m, t) ∉ N := by
+  have h : ∀ᵐ q ∂(ν.prod (volume.restrict S)), Φ q ∉ N :=
+    ae_of_ae_map hΦ.aemeasurable (hac.ae_le (measure_eq_zero_iff_ae_notMem.1 hN))
+  exact Measure.ae_ae_of_ae_prod h
+
 end MathlibExt.Analysis.Scattering.ChordLaunchTransfer3D

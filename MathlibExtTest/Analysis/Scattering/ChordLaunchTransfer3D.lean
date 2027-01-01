@@ -101,4 +101,20 @@ example : ∀ᵐ y : ℝ ∂volume, ∃ s ∈ Ioo (1 / 2 : ℝ) 2, (y, s).2 ≠ 
   refine (Measure.ae_prod_mem_iff_ae_ae_mem hm).2 (Filter.Eventually.of_forall fun _ => ?_)
   rw [ae_iff]; simp
 
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ChordLaunchTransfer3D.ae_ae_not_mem_of_map_ac' depends on
+axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ae_ae_not_mem_of_map_ac
+
+/-- Non-vacuity of the miss lemma: one launch (`ν = δ₀`), chord `t ↦ t` on `S = (1/2, 2)`, and the
+null point `N = {1}`: a.e. time misses it. -/
+example : ∀ᵐ m ∂(Measure.dirac (0 : ℝ)), ∀ᵐ t ∂(volume.restrict (Ioo (1 / 2 : ℝ) 2)),
+    (m, t).2 ∉ ({1} : Set ℝ) := by
+  refine ae_ae_not_mem_of_map_ac (μ := (volume : Measure ℝ)) measurable_snd ?_ (by simp)
+  rw [Measure.map_snd_prod]
+  simpa using (Measure.absolutelyContinuous_of_le Measure.restrict_le_self)
+
 end MathlibExtTest.ChordLaunchTransfer3D
