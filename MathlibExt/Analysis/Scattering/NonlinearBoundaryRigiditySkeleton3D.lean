@@ -348,7 +348,10 @@ The package also has SPEED MARGINS (REVIEW_1787_SECOND W2, REVIEW_1787_W2MARGIN 
 with `g₁ x v v ≤ 4` on the shell has `‖v‖ ≤ F.V`, and so has every `w` at a shell point whose
 `G`-speed is at most that of a `g₁`-unit vector, on the shell widened to `R + ρ₀` (what
 conservation of `G`-speed along the flow needs, W3); so the accelerations are the true ones along the trajectories the weight `DΦ₂` follows. And (P1) both
-accelerations are the true `g₁`-spray just past `S_R`, on `R < ‖x‖ ≤ R + ρ₀`, where `G = g₁`. -/
+accelerations are the true `g₁`-spray just past `S_R`, on `R < ‖x‖ ≤ R + ρ₀`, where `G = g₁`.
+(W4, REVIEW_1787_SECOND) The weight is SMOOTH: `(p, τ) ↦ F.DΦ₂ p τ` is `C^∞` (every finite order)
+on all launch data and all times `τ ≥ 0`, `τ = 0` included. Both routes of `weighted_injectivity`
+need this regularity (SUV's weighted X-ray step, and C^k bounds of the weight); it is route-free. -/
 def ChordIdentity (g₁ : Form3D) (Dg₁ : DForm3D) (G : Form3D) (DG : DForm3D) (σ a R : ℝ) :
     Prop :=
   ∃ F : ConformalChordFlow g₁ G Dg₁ DG σ R,
@@ -359,6 +362,7 @@ def ChordIdentity (g₁ : Form3D) (Dg₁ : DForm3D) (G : Form3D) (DG : DForm3D) 
       ∀ x ∈ outerShell3D σ (R + ρ₀), R < ‖x‖ → ∀ v : 𝔼, ‖v‖ ≤ F.V → ∀ w : 𝔼,
         g₁ x (F.a₁ x v) w + koszulForm Dg₁ x v w = 0 ∧
           g₁ x (F.a₂ x v) w + koszulForm Dg₁ x v w = 0) ∧
+    ContDiffOn ℝ ∞ (fun q : (𝔼 × 𝔼) × ℝ => F.DΦ₂ q.1 q.2) (univ ×ˢ Ici 0) ∧
     ∀ (γ γ' γ'' : ℝ → 𝔼) (T : ℝ), IsUnitShellGeodesic3D g₁ Dg₁ γ γ' γ'' a R T →
       ‖γ (-T)‖ = R → ‖γ T‖ = R →
       ∫ s in (0 : ℝ)..2 * T, F.DΦ₂ (γ (s - T), γ' (s - T)) (2 * T - s)

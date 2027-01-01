@@ -7,6 +7,7 @@ module
 
 public import MathlibExt.Analysis.Scattering.MetricChordFlowOfMetric3D
 public import MathlibExt.Analysis.Scattering.NonlinearGaugeStep3D
+public import MathlibExt.Analysis.Scattering.GeodesicFlowSmooth3D
 
 /-!
 # The identity field of the nonlinear rigidity skeleton
@@ -66,6 +67,8 @@ open MathlibExt.Analysis.Scattering.NonlinearPseudoLin3D
 open MathlibExt.Analysis.Scattering.MetricChordFlowOfMetric3D
 open MathlibExt.Analysis.Scattering.NonlinearBoundaryRigiditySkeleton3D
 open MathlibExt.Analysis.Scattering.NonlinearGaugeStep3D (contDiffOn_pull_of_contDiffOn)
+open MathlibExt.Analysis.Scattering.GeodesicFlowSmooth3D
+  (biFlow_slice_of_nonneg contDiff_fderiv_biFlow contDiff_geoField_cutAccel_smooth)
 
 /-- Shortcut instances on the space of bilinear forms (as in `NonlinearGaugeStep3D`). -/
 local instance instNACGForm : NormedAddCommGroup (E3 →L[ℝ] E3 →L[ℝ] ℝ) := inferInstance
@@ -127,10 +130,10 @@ theorem exists_uniform_lower_on_compact {g : Form3D} {K U : Set E3} (hK : IsComp
 
 /-- `MetricNearShell` from smoothness on an open neighbourhood of the shell and positive
 definiteness on the shell. -/
-theorem metricNearShell_of_pos {g : Form3D} {r₀ R : ℝ} {U : Set E3} (hU : IsOpen U)
-    (hKU : outerShell3D r₀ R ⊆ U) (hg : ContDiffOn ℝ 2 g U)
+theorem metricNearShell_of_pos {g : Form3D} {r₀ R : ℝ} {U : Set E3} {n : WithTop ℕ∞}
+    (hU : IsOpen U) (hKU : outerShell3D r₀ R ⊆ U) (hg : ContDiffOn ℝ n g U)
     (hpos : ∀ x ∈ outerShell3D r₀ R, ∀ w : E3, w ≠ 0 → 0 < g x w w) :
-    ∃ c > 0, MetricNearShell g r₀ R c 2 := by
+    ∃ c > 0, MetricNearShell g r₀ R c n := by
   obtain ⟨c, hc, U', hU', hKU', hU'U, hl⟩ :=
     exists_uniform_lower_on_compact (isCompact_outerShell3D r₀ R) hU hKU hg.continuousOn hpos
   exact ⟨c, hc, U', hU', hKU', hg.mono hU'U, hl⟩
@@ -363,19 +366,18 @@ theorem metricNearShell_carried_beyond (H : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R
     {ψ₀ : ShellEmbedding R R} {τ σ : ℝ} {Ψ : ShellEmbedding σ R} (hL : IsLevelMap g₁ g₂ ψ₀ τ Ψ)
     {δ c : ℝ} (hc : 0 < c) {W : Set E3} (hW : IsOpen W) (hBW : closedBall (0 : E3) (R + δ) ⊆ W)
     (hl : ∀ x ∈ W, ∀ w : E3, c * ‖w‖ ^ 2 ≤ g₁ x w w) :
-    ∃ c' > 0, MetricNearShell (carried g₁ g₂ Ψ) σ (R + δ) c' 2 := by
+    ∃ c' > 0, MetricNearShell (carried g₁ g₂ Ψ) σ (R + δ) c' ∞ := by
   obtain ⟨U, hU, hKU, hGU⟩ := exists_nhd_shell_carried H hL
   have hO : IsOpen {x : E3 | R < ‖x‖} := isOpen_lt continuous_const continuous_norm
-  have h2 : (2 : WithTop ℕ∞) ≤ ∞ := WithTop.coe_le_coe.mpr le_top
   refine metricNearShell_of_pos (hU.union (hO.inter hW)) (fun x hx => ?_) ?_ ?_
   · by_cases h : ‖x‖ ≤ R
     · exact Or.inl (hKU ⟨hx.1, h⟩)
     · exact Or.inr ⟨not_le.mp h, hBW (mem_closedBall_zero_iff.mpr hx.2)⟩
   · refine contDiffOn_of_locally_contDiffOn fun x hx => ?_
     rcases hx with hx | hx
-    · exact ⟨U, hU, hx, (hGU.of_le h2).mono inter_subset_right⟩
+    · exact ⟨U, hU, hx, hGU.mono inter_subset_right⟩
     · refine ⟨_, hO.inter hW, hx, ?_⟩
-      exact ((H.smooth₁.of_le h2).contDiffOn).congr fun y hy => carried_eq_of_lt Ψ hy.2.1
+      exact H.smooth₁.contDiffOn.congr fun y hy => carried_eq_of_lt Ψ hy.2.1
   · intro x hx w hw
     by_cases h : ‖x‖ ≤ R
     · exact carried_pos H Ψ ⟨hx.1, h⟩ hw
@@ -383,6 +385,62 @@ theorem metricNearShell_carried_beyond (H : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R
       have := hl x (hBW (mem_closedBall_zero_iff.mpr hx.2)) w
       have : 0 < ‖w‖ := norm_pos_iff.mpr hw
       nlinarith [pow_pos this 2]
+
+open MathlibExt.Analysis.Scattering.OuterShellBoundaryRigidityConditional3D (euclid3D) in
+/-- **Extension of a metric known near the shell, any order `n : ℕ∞`** (W4). #1721's
+`exists_blend_extension` is stated for `n : ℕ`; its cut-off `χ` is `C^∞`, so the same proof gives
+`Cⁿ` for `n = ∞`. Same conclusions otherwise. -/
+theorem exists_blend_extension_enat {g : Form3D} {r₀ R c : ℝ} {n : ℕ∞}
+    (h : MetricNearShell g r₀ R c n) :
+    ∃ χ : E3 → ℝ, ContDiff ℝ (⊤ : ℕ∞) χ ∧ (∀ x, χ x ∈ Icc (0 : ℝ) 1) ∧
+      ContDiff ℝ n (blendMetric χ g) ∧
+      (∀ x w, min c 1 * ‖w‖ ^ 2 ≤ blendMetric χ g x w w) ∧
+      ∀ x ∈ outerShell3D r₀ R, blendMetric χ g =ᶠ[nhds x] g := by
+  obtain ⟨U, hU, hKU, hgU, hlow⟩ := h
+  set K := outerShell3D r₀ R
+  obtain ⟨δ, hδ, hδU⟩ := (isCompact_outerShell3D r₀ R).exists_cthickening_subset_open hU hKU
+  have hd : Disjoint (Metric.thickening δ K)ᶜ (Metric.cthickening (δ / 2) K) := by
+    rw [disjoint_compl_left_iff_subset]
+    exact Metric.cthickening_subset_thickening' hδ (by linarith) K
+  obtain ⟨χ, hχ, hχr, hχ0, hχ1⟩ := exists_contDiff_zero_iff_one_iff_of_isClosed (n := (⊤ : ℕ∞))
+    (Metric.isOpen_thickening).isClosed_compl Metric.isClosed_cthickening hd
+  have hχI : ∀ x, χ x ∈ Icc (0 : ℝ) 1 := fun x => hχr ⟨x, rfl⟩
+  have hzero : ∀ x, x ∉ Metric.thickening δ K → χ x = 0 := fun x hx => (hχ0 x).1 hx
+  have hthU : Metric.thickening δ K ⊆ U :=
+    (Metric.thickening_subset_cthickening δ K).trans hδU
+  have hχn : ContDiff ℝ n χ := hχ.of_le (WithTop.coe_le_coe.mpr le_top)
+  refine ⟨χ, hχ, hχI, ?_, ?_, ?_⟩
+  · have hE : ContDiff ℝ n (fun x : E3 => (1 - χ x) • euclid3D x) :=
+      ((contDiff_const.sub hχn).smul (contDiff_const : ContDiff ℝ n fun _ : E3 => euclid3D 0))
+    refine ContDiff.add ?_ hE
+    rw [contDiff_iff_contDiffAt]
+    intro x
+    by_cases hx : x ∈ U
+    · exact hχn.contDiffAt.smul (hgU.contDiffAt (hU.mem_nhds hx))
+    · have hxc : x ∉ Metric.cthickening δ K := fun h' => hx (hδU h')
+      have hev : (fun y => χ y • g y) =ᶠ[nhds x] fun _ => 0 := by
+        filter_upwards [(Metric.isClosed_cthickening.isOpen_compl).mem_nhds hxc] with y hy
+        rw [hzero y fun h' => hy (Metric.thickening_subset_cthickening δ K h'), zero_smul]
+      exact contDiffAt_const.congr_of_eventuallyEq hev
+  · intro x w
+    have hE : euclid3D x w w = ‖w‖ ^ 2 := by
+      rw [euclid3D, innerSL_apply_apply, real_inner_self_eq_norm_sq]
+    simp only [blendMetric, add_apply, smul_apply, smul_eq_mul, hE]
+    have hm1 : min c 1 ≤ 1 := min_le_right _ _
+    have hmc : min c 1 ≤ c := min_le_left _ _
+    have hw := sq_nonneg ‖w‖
+    obtain ⟨h0, h1⟩ := hχI x
+    by_cases hx : x ∈ Metric.thickening δ K
+    · have hl := hlow x (hthU hx) w
+      nlinarith [mul_le_mul_of_nonneg_left hl h0, mul_nonneg (mul_nonneg h0 (sub_nonneg.2 hmc)) hw,
+        mul_nonneg (mul_nonneg (sub_nonneg.2 h1) (sub_nonneg.2 hm1)) hw]
+    · rw [hzero x hx]
+      nlinarith
+  · intro x hx
+    filter_upwards [Metric.isOpen_thickening.mem_nhds
+      (Metric.self_subset_thickening (half_pos hδ) K hx)] with y hy
+    have h1 : χ y = 1 := (hχ1 y).1 (Metric.thickening_subset_cthickening _ K hy)
+    simp [blendMetric, h1]
 
 /-! ## The skeleton field -/
 
@@ -413,7 +471,8 @@ theorem identity_field : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R → ∀ ψ₀ : Sh
   obtain ⟨C, M, -, hg₁⟩ := collarMetricBounds_of_smooth (H.smooth₁.of_le h2) H.metric₁.1
     H.deriv₁ fun x hx => hl₁' x (hsub hx)
   obtain ⟨χ₁, -, -, hG₁, hlb₁, he₁⟩ := exists_blend_extension hn₁
-  obtain ⟨χ₂, -, -, hG₂, hlb₂, he₂⟩ := exists_blend_extension hn₂
+  obtain ⟨χ₂, -, -, hG₂s, hlb₂, he₂⟩ := exists_blend_extension_enat (n := ⊤) hn₂
+  have hG₂ : ContDiff ℝ 2 (blendMetric χ₂ (carried g₁ g₂ Ψ)) := hG₂s.of_le h2
   have hco : ∀ {c : ℝ} {G : Form3D}, 0 < c → (∀ x w, min c 1 * ‖w‖ ^ 2 ≤ G x w w) →
       PointwiseCoercive G := fun hc hl x => ⟨min _ 1, lt_min hc one_pos, hl x⟩
   -- an upper bound of the carried metric on the shell, for the `G`-speed margin
@@ -435,7 +494,7 @@ theorem identity_field : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R → ∀ ψ₀ : Sh
     (fun x hx => he₁ x (hsub hx)) fun x hx => he₂ x (hsub hx)
   have hO : IsOpen {x : E3 | R < ‖x‖} := isOpen_lt continuous_const continuous_norm
   refine ⟨F, fun x hx v hv => (norm_le_chordV_of_four hc₁ hc₂ (hg₁.lower x hx v) hv).trans hV,
-    ⟨δ, hδ, fun x hx y hy v w hv hw => ?_, fun x hx hxR v hv w => ⟨?_, ?_⟩⟩,
+    ⟨δ, hδ, fun x hx y hy v w hv hw => ?_, fun x hx hxR v hv w => ⟨?_, ?_⟩⟩, ?_,
     fun γ γ' γ'' T hγ e₁ e₂ => ?_⟩
   · -- `G`-speed margin
     have h1 := hg₁.lower x hx v
@@ -456,6 +515,14 @@ theorem identity_field : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R → ∀ ψ₀ : Sh
       filter_upwards [hO.mem_nhds hxR] with y hy using carried_eq_of_lt Ψ hy
     exact cutAccel_spec_nearOn (fun a b => H.deriv₁ x a b) hG₂ (hco hc₂ hlb₂) hx.2
       ((he₂ x hx).trans hev) hv w
+  · -- (W4) the weight is `C^∞`: on `τ ≥ 0` the one-sided flow is the two-sided `biFlow` of
+    -- #1757, smooth because the blend of the carried metric is `C^∞`
+    have hX := (exists_lipschitz_geoField_cutAccel (R := R + δ)
+      (V := chordV c₁ c₂ + C' / (c₁ * c₂)) hG₂ (hco hc₂ hlb₂)).choose_spec
+    refine (contDiff_fderiv_biFlow hX
+      (contDiff_geoField_cutAccel_smooth hG₂s (hco hc₂ hlb₂))).contDiffOn.congr fun z hz => ?_
+    change fderiv ℝ (fun q => fwdFlow hX q z.2) z.1 = _
+    rw [biFlow_slice_of_nonneg hX (mem_Ici.mp hz.2)]
   have hT := hγ.hτ
   change ∫ s in (0 : ℝ)..2 * T, suIntegrand F γ γ' T s = 0
   rw [chord_su_defect hc₁ hg₁ F (unitShellGeodesic_mono hγ hσa)]
