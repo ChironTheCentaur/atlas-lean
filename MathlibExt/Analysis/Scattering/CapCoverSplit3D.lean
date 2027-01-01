@@ -1,0 +1,75 @@
+/-
+Copyright (c) 2027 ATLAS Formalization Project. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: ATLAS Formalization Project
+-/
+import MathlibExt.Analysis.Scattering.CapCoverGeom3D
+import MathlibExt.Analysis.Scattering.CapCoverDepth3D
+
+/-!
+# The caps of the cover: `CapSplit.caps`, `classBridge`, `piece`, `fromCap`
+
+The caps of level `σ` at height `η` are **all** charts of the class that meet the hypotheses of
+`capGeom_pieceOf` at that level and height (`capOK`), in every direction: no field of `CapSplit` asks
+the caps to be finite, and the glue picks a finite subfamily itself (`exists_level_dirs`). Then
+* `classBridge` is the first conjunct (`c.η = η`);
+* `fromCap` is `fromCap_of_geom` with `toCap := capRead` and `piece := pieceOf`, the geometry being
+  `capGeom_pieceOf` (the chart's metric is `G` by the second conjunct).
+
+No mathematical novelty is claimed.
+-/
+
+open Set Filter Topology MeasureTheory Metric
+
+noncomputable section
+
+namespace MathlibExt.Analysis.Scattering.CapCoverSplit3D
+
+open MathlibExt.Analysis.Scattering.ScatTensorDefs3D (E3 Sym6)
+open MathlibExt.Analysis.Scattering.PolarCapScatChart3D (Form3D)
+open MathlibExt.Analysis.Scattering.CapCoverGeom3D (slope pieceOf capGeom_pieceOf)
+open MathlibExt.Analysis.Scattering.TensorLayerStripping3D (Omega)
+open MathlibExt.Analysis.Scattering.UCOnTau3D (shellXt)
+
+variable {K : LocalInjectivity3D.ChartClass}
+
+/-- **An admissible cap of level `σ` at height `η`**: the hypotheses of `capGeom_pieceOf`, with
+`c.η = η` and the chart's metric `G`. -/
+def capOK (G : Form3D) (τlo R₀ R η σ : ℝ) (c : LocalInjectivity3D.ChartAt K) : Prop :=
+  c.η = η ∧ c.G = G ∧ c.η ≤ CapFieldBdry3D.ηKorn K ∧ c.η ≤ (1 + c.d) * c.rr / 2 ∧
+    slope c * c.η ≤ 1 ∧ τlo ≤ c.rr - c.η / 2 ∧ c.rr ≤ R₀ ∧ c.rr ≤ σ ∧
+    ((c.rr = σ ∧ c.rr + K.l₂ * c.η ≤ R) ∨ c.rr = R₀)
+
+theorem capGeom_of_capOK {G : Form3D} {τlo R₀ R η σ : ℝ} {Mset : Set E3}
+    {c : LocalInjectivity3D.ChartAt K} (h : capOK G τlo R₀ R η σ c) (hτ0 : 0 ≤ τlo)
+    (hband : {z : E3 | τlo ≤ ‖z‖ ∧ ‖z‖ < R₀} ⊆ Mset) (hMsub : Mset ⊆ closedBall 0 R₀) :
+    CapFieldBdry3D.CapGeom c G Mset (pieceOf c) (Omega (shellXt R) σ) := by
+  obtain ⟨-, hG, hK, hηr, hγ, hτ, hrR₀, hσ, htop⟩ := h
+  exact capGeom_pieceOf c hG hK hηr hγ hτ0 hτ hband hMsub hrR₀ hσ htop
+
+/-- The cap set of `CapSplit.caps`. -/
+def caps {ι : Type*} {Kof : (ι → ℝ) → LocalInjectivity3D.ChartClass} (G : Form3D) (τlo R₀ R : ℝ)
+    (m : ι → ℝ) (η σ : ℝ) : Set (LocalInjectivity3D.ChartAt (Kof m)) :=
+  {c | capOK G τlo R₀ R η σ c}
+
+/-- **`CapSplit.classBridge`** for `caps` (unconditionally). -/
+theorem classBridge_caps {ι : Type*} {Kof : (ι → ℝ) → LocalInjectivity3D.ChartClass}
+    {G : Form3D} {τlo R₀ R : ℝ} (m : ι → ℝ) (η σ : ℝ) :
+    ∀ c ∈ caps (Kof := Kof) G τlo R₀ R m η σ, c.η = η :=
+  fun _ hc => hc.1
+
+/-- **`CapSplit.fromCap`** for `caps`, `toCap := capRead`, `piece := pieceOf`, on shell data with
+the band `{τlo ≤ ‖z‖ < R₀} ⊆ M` (`hMband`) and `τlo ≥ 0`. -/
+theorem fromCap_caps {ι : Type*} {R : ℝ} {G : Form3D} (D : GlobalTensorRigidity3D.ShellData R G)
+    {Kof : (ι → ℝ) → LocalInjectivity3D.ChartClass} {τlo : ℝ} (hτ0 : 0 ≤ τlo)
+    (hband : {z : E3 | τlo ≤ ‖z‖ ∧ ‖z‖ < D.R₀} ⊆ D.Mset) :
+    ∀ m η σ (g : E3 → Sym6), (∀ᵐ z ∂volume, z ∉ D.Mset → g z = 0) →
+      (∀ᵐ z ∂volume, z ∈ Omega (shellXt R) σ → g z = 0) →
+      ∀ c ∈ caps (Kof := Kof) G τlo D.R₀ R m η σ, ∀ F,
+      GlobalTensorRigidity3D.CapPot c F (CapFieldBdry3D.capRead c g) →
+      ∃ u, D.bdry u ∧ (∀ᵐ z ∂volume, z ∈ pieceOf c → g z = D.ds u z) ∧
+        ∀ᵐ z ∂volume, z ∈ Omega (shellXt R) σ ∩ pieceOf c → u z = 0 :=
+  CapFieldBdry3D.fromCap_of_geom D (caps G τlo D.R₀ R) (fun _ c => pieceOf c)
+    fun _ _ _ _ hc => capGeom_of_capOK hc hτ0 hband D.Mset_sub
+
+end MathlibExt.Analysis.Scattering.CapCoverSplit3D
