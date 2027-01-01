@@ -28,6 +28,7 @@ public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.
 import MathlibExt.Geometry.SpherePackingDimensionFour.WeightedFlags.ScalarTree.ScalarTreeAll
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Capture.OrbitCheckY
 import MathlibExt.Geometry.SpherePackingDimensionFour.Capture.Rem.All
+import MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.C26.Cover
 
 /-!
 # Sphere packing in dimension four (Jaswal 2026): the discharged certificate checks
@@ -36,7 +37,7 @@ Source: M. Jaswal, *The sphere packing problem in dimension 4* (2026),
 doi:10.5281/zenodo.25255648; Lean package doi:10.5281/zenodo.25255650, `HYPOTHESES.md`.
 
 `SpherePackingDimensionFourJaswal` states the hypotheses of the package's main theorems as
-`JaswalHypotheses C`: 34 certificate checks and two Tammes values. Twenty-two of the checks are proved
+`JaswalHypotheses C`: 34 certificate checks and two Tammes values. Twenty-three of the checks are proved
 in `MathlibExt`, from the package's own definitions restated token for token, by kernel-checked
 certificates generated from the deposit, and so are both Tammes values (exact Bachoc–Vallentin
 three-point certificates on `S²`):
@@ -61,6 +62,7 @@ three-point certificates on `S²`):
 | `c2824` | `D4Packing.CasePairsData.Cert2824F` | `D4Packing.CasePairs.T2b.cert2824F` |
 | `c2720` | `D4Packing.CasePairsData.Cert2720F` | `D4Packing.CasePairs.T2a.cert2720F` |
 | `scalar` | `Ineq25Check ∨ D4Packing.Scalar.VPos` | `Or.inr …Scalar.Dep.Root.T0.vPos_scalar` |
+| `cover26` | `…RoundingSearch.C26CoverCheck` | `…RoundingSearch.C26.cover` |
 | `captureB` (`C = capBC`) | `CapBDataCheck ∨ CapBOrbitYDataCheck` | `Or.inr …Capture.Files.capBOrbitYDataCheck`, contract `capB_orbitY_sound` |
 | `ladder21` | `D4Packing.CasePairsData.CertLadder21F` | `…CasePairs.Ladder.Capstone.ladderInputs.ladder21` |
 | `ladder22` | `D4Packing.CasePairsData.CertLadder22F` | `…CasePairs.Ladder.Capstone.ladderInputs.ladder22` |
@@ -70,7 +72,7 @@ three-point certificates on `S²`):
 | `tammes8` | `Tammes8` | `MathlibExt.Geometry.BachocVallentin.tammes8` |
 
 This file wires them in: `jaswalHypotheses_iff_open` shows that `JaswalHypotheses C` is exactly
-`JaswalOpen C`, the 12 fields still open (`captureB` and 11 restated checks), and
+`JaswalOpen C`, the 11 fields still open (`captureB` and 10 restated checks), and
 `jaswalCapstone_iff` restates the conditional capstone with `JaswalOpen C` as its hypothesis.
 The field `captureB` is discharged here for one choice of `C`, `capBC` (with its contract,
 `capB_contract`); `JaswalOpen C` keeps it for a general `C`. Nothing else here proves an open field.
@@ -137,6 +139,13 @@ privately so that importers of this file do not load the leaves). -/
 theorem scalar : D4Packing.Scalar.Ineq25Check ∨ D4Packing.Scalar.VPos :=
   Or.inr D4Packing.Scalar.Dep.Root.T0.vPos_scalar
 
+/-- **`HYPOTHESES.md` row `cover26`, discharged.** The rounding-search cover of `class2` at
+`13/50`, from the 692 generated `RoundingSearch/C26` modules (staged into `MathlibExt` from
+`scripts/rounding_search/C26` by `stage_c26_lib.sh`, checked against `C26_LIB.SHA256SUMS`; imported
+privately so that importers of this file do not load the steps). -/
+theorem cover26 : MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.C26CoverCheck :=
+  MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.C26.cover
+
 /-- **The other class B certificate of `captureB`** (Sky's directive of 2026-12-18): the
 orbit-reduced check `CapBOrbitYDataCheck` of `…/Capture/OrbitCheckY.lean`. -/
 def capBC : JaswalCheckProps := ⟨D4Packing.Capture.Files.CapBOrbitYDataCheck⟩
@@ -202,7 +211,7 @@ theorem jaswalCapBContract_of_not {C : JaswalCheckProps} (h : ¬ C.capBOrbit) :
     JaswalCapBContract C :=
   fun hO => (h hO).elim
 
-/-- The open fields and the twenty-four discharged facts give the hypotheses of the package. -/
+/-- The open fields and the twenty-five discharged facts give the hypotheses of the package. -/
 theorem jaswalHypotheses_of_open {C : JaswalCheckProps} (h : JaswalOpen C) :
     JaswalHypotheses C :=
   { h with
@@ -225,26 +234,27 @@ theorem jaswalHypotheses_of_open {C : JaswalCheckProps} (h : JaswalOpen C) :
     c2824 := c2824
     c2720 := c2720
     scalar := scalar
+    cover26 := cover26
     ladder21 := ladder21
     ladder22 := ladder22
     c22 := c22
     steps23 := steps23
     tammes7 := tammes7 }
 
-/-- The hypotheses of the package give its open fields (forgetting the twenty-four discharged
+/-- The hypotheses of the package give its open fields (forgetting the twenty-five discharged
 facts). -/
 theorem jaswalOpen_of_hypotheses {C : JaswalCheckProps} (h : JaswalHypotheses C) :
     JaswalOpen C :=
   { h with }
 
 /-- **The wiring.** The hypotheses of the package's main theorems are exactly the fields still
-open in ATLAS: the twenty-four discharged facts drop out. -/
+open in ATLAS: the twenty-five discharged facts drop out. -/
 theorem jaswalHypotheses_iff_open (C : JaswalCheckProps) :
     JaswalHypotheses C ↔ JaswalOpen C :=
   ⟨jaswalOpen_of_hypotheses, jaswalHypotheses_of_open⟩
 
 /-- **The conditional capstone with the discharged checks removed.** `JaswalCapstone C` holds iff
-the 12 open fields imply Theorems 1.1 and 1.2. -/
+the 11 open fields imply Theorems 1.1 and 1.2. -/
 theorem jaswalCapstone_iff (C : JaswalCheckProps) :
     JaswalCapstone C ↔ (JaswalOpen C → Theorem11 ∧ Theorem12) :=
   ⟨fun h o => h (jaswalHypotheses_of_open o), fun h o => h (jaswalOpen_of_hypotheses o)⟩

@@ -150,6 +150,33 @@ depends on axioms: [propext,
 #print axioms scalar
 
 /--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.cover26'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms cover26
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.captureB'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms captureB
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.capB_contract'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms capB_contract
+
+/--
 info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.ladder21'
 depends on axioms: [propext,
  Classical.choice,
