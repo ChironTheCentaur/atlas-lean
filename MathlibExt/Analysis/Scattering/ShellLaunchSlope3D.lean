@@ -186,6 +186,80 @@ theorem windowExits_of_cut {F S : ℝ} {χ ζ : ℝ → ℝ} (hζ : ∀ t, 3 / 4
   rw [← hR₁x]
   exact exits_of_slope hτ hR₁ hκs hC₁ hs hv hγ hγ' hform hspeed h0 hslope hη hlev
 
+/-! ## A first-order cross term (cap charts against the `|z|` spheres) -/
+
+/-- **The ζ cut with a first-order cross term.** On a polar cap the radial row of the launch
+velocity against the `|z|` spheres has a cross term `b h` (`b ≍ d r ρ |y|`), not `b h²`: then
+the cut gives the relative slope `(a √(3κ) √h + b) / c_t`, which stays `≥ b / c_t` as `h → 0`. -/
+theorem slope_of_cut₁ {F S : ℝ} {χ ζ : ℝ → ℝ} (hζ : ∀ t, 3 / 4 ≤ t → ζ t = 0)
+    {h κ lam a b ct : ℝ} {z v : E3} (hh : 0 < h) (hκ : 0 < κ) (ha : 0 ≤ a) (hb : 0 ≤ b)
+    (hct : 0 < ct) (hW : ownBendWeightCut F S χ ζ h κ lam ≠ 0)
+    (hrad : |inner ℝ z v| ≤ a * h ^ 2 * |lam| + b * h) (htan : ct * h ≤ ‖v‖) :
+    |inner ℝ z v| ≤ (a * √(3 * κ) * √h + b) / ct * ‖v‖ := by
+  have hsh : h * lam ^ 2 < 3 * κ := shallow_of_ownBendWeightCut_ne_zero hζ hκ hW
+  have hl : h * |lam| ≤ √h * √(3 * κ) := by
+    rw [← Real.sqrt_mul hh.le, ← abs_of_pos hh, ← abs_mul]
+    apply Real.abs_le_sqrt
+    rw [abs_of_pos hh]
+    nlinarith
+  have hX : 0 ≤ a * √(3 * κ) * √h + b := by positivity
+  calc |inner ℝ z v| ≤ a * h ^ 2 * |lam| + b * h := hrad
+    _ = h * (a * (h * |lam|) + b) := by ring
+    _ ≤ h * (a * (√h * √(3 * κ)) + b) := by gcongr
+    _ = (a * √(3 * κ) * √h + b) / ct * (ct * h) := by field_simp
+    _ ≤ (a * √(3 * κ) * √h + b) / ct * ‖v‖ := by gcongr
+
+/-- **The collar thinness with a fixed slope part.** If the fixed part `B` of the slope is below
+the window `M`, then `A √h + B ≤ M` for `0 ≤ h ≤ ((M - B) / A)²`. -/
+theorem sqrt_slope_le_of_le {A B M h : ℝ} (hA : 0 < A) (hBM : B ≤ M) (_hh : 0 ≤ h)
+    (hδ : h ≤ ((M - B) / A) ^ 2) : A * √h + B ≤ M := by
+  have h1 : √h ≤ (M - B) / A := by
+    calc √h ≤ √(((M - B) / A) ^ 2) := Real.sqrt_le_sqrt hδ
+      _ = (M - B) / A := Real.sqrt_sq (div_nonneg (by linarith) hA.le)
+  have : A * √h ≤ M - B := by
+    calc A * √h ≤ A * ((M - B) / A) := by gcongr
+      _ = M - B := by field_simp
+  linarith
+
+/-- **The exits of one launch with a first-order cross term** (the cap form): if the cut keeps
+the launch, `|⟪γ 0, γ′ 0⟫| ≤ a h² |λ| + b h`, `‖γ′ 0‖ ≥ c_t h`, the fixed part `b / c_t` is below
+the window `M = s √(κs / (2(C₁+1)))`, the collar is thin (`h ≤ ((M - b/c_t) c_t / (a √(3κmax)))²`)
+and the launch radius clears the dip at the full window (`τlo² + 4 M² / (κs s²) < ‖γ 0‖²`), then
+both exits through `‖γ‖² = R² + x/2` exist. -/
+theorem windowExits_of_cut₁ {F S : ℝ} {χ ζ : ℝ → ℝ} (hζ : ∀ t, 3 / 4 ≤ t → ζ t = 0)
+    {γ γ' γ'' : ℝ → E3} {R x τlo R₁ κs C₁ s h κz κmax lam a b ct : ℝ}
+    (hτ : 0 ≤ τlo) (hR₁ : 0 < R₁) (hR₁x : R₁ ^ 2 = R ^ 2 + x / 2) (hκs : 0 < κs)
+    (hC₁ : 0 ≤ C₁) (hs : 0 < s) (hv : γ' 0 ≠ 0)
+    (hγ : ∀ t, HasDerivAt γ (γ' t) t) (hγ' : ∀ t, HasDerivAt γ' (γ'' t) t)
+    (hform : ∀ t, τlo ≤ ‖γ t‖ → ‖γ t‖ ≤ R₁ →
+      κs * ‖γ' t‖ ^ 2 - C₁ * inner ℝ (γ t) (γ' t) ^ 2 ≤ ‖γ' t‖ ^ 2 + inner ℝ (γ t) (γ'' t))
+    (hspeed : ∀ t, τlo ≤ ‖γ t‖ → ‖γ t‖ ≤ R₁ → s * ‖γ' 0‖ ≤ ‖γ' t‖)
+    (h0 : ‖γ 0‖ < R₁) (hh : 0 < h) (hκz : 0 < κz) (hκmax : κz ≤ κmax)
+    (ha : 0 < a) (hb : 0 ≤ b) (hct : 0 < ct)
+    (hW : ownBendWeightCut F S χ ζ h κz lam ≠ 0)
+    (hrad : |inner ℝ (γ 0) (γ' 0)| ≤ a * h ^ 2 * |lam| + b * h) (htan : ct * h ≤ ‖γ' 0‖)
+    (hfix : b / ct ≤ s * √(κs / (2 * (C₁ + 1))))
+    (hthin : h ≤ ((s * √(κs / (2 * (C₁ + 1))) - b / ct) / (a * √(3 * κmax) / ct)) ^ 2)
+    (hlev : τlo ^ 2 + 4 * (s * √(κs / (2 * (C₁ + 1)))) ^ 2 / (κs * s ^ 2) < ‖γ 0‖ ^ 2) :
+    (∃ t, 0 ≤ t ∧ R ^ 2 + x / 2 ≤ ‖γ t‖ ^ 2) ∧ ∃ t, 0 ≤ t ∧ R ^ 2 + x / 2 ≤ ‖γ (-t)‖ ^ 2 := by
+  set M := s * √(κs / (2 * (C₁ + 1))) with hM
+  have hA : 0 < a * √(3 * κmax) / ct := by
+    have : 0 < √(3 * κmax) := Real.sqrt_pos.2 (by linarith)
+    positivity
+  have hsl := slope_of_cut₁ hζ hh hκz ha.le hb hct hW hrad htan
+  have hηM : (a * √(3 * κz) * √h + b) / ct ≤ M := by
+    have h1 : √(3 * κz) ≤ √(3 * κmax) := Real.sqrt_le_sqrt (by linarith)
+    have h2 := sqrt_slope_le_of_le hA hfix hh.le hthin
+    calc (a * √(3 * κz) * √h + b) / ct ≤ (a * √(3 * κmax) * √h + b) / ct := by gcongr
+      _ = a * √(3 * κmax) / ct * √h + b / ct := by ring
+      _ ≤ M := h2
+  have hη0 : 0 ≤ (a * √(3 * κz) * √h + b) / ct := by positivity
+  rw [← hR₁x]
+  refine exits_of_slope hτ hR₁ hκs hC₁ hs hv hγ hγ' hform hspeed h0 hsl hηM ?_
+  calc τlo ^ 2 + 4 * ((a * √(3 * κz) * √h + b) / ct) ^ 2 / (κs * s ^ 2)
+      ≤ τlo ^ 2 + 4 * M ^ 2 / (κs * s ^ 2) := by gcongr
+    _ < ‖γ 0‖ ^ 2 := hlev
+
 /-! ## Control: the standard frame gives no slope bound -/
 
 /-- **Control (the standard frame).** On a chart whose frame is the standard basis
