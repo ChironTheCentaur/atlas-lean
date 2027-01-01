@@ -320,18 +320,12 @@ theorem continuous_velf (z : E3) (lam θ : ℝ) : Continuous (velf hC z lam θ) 
         ((continuous_fderiv_gl hC hx lam θ).clm_apply ((continuous_gv (A := A) z lam θ).comp hσ))
     exact hcomp.smul continuous_const
 
-/-- **`famG` is geodesic while in the region, for launches in `supp χ`.** -/
-theorem isGeodesicOn_famG :
-    IsGeodesicOn (famG hC) (Function.support K.χ) c.ch.region := by
-  intro z lam θ hlam
-  refine ⟨continuous_velf hC z lam θ, fun t hr => ?_⟩
-  change γf hC z lam θ t ∈ c.ch.region at hr
-  have hx : xc c.rr c.d c.η z ≠ 0 := by
-    intro h0
-    have : γf hC z lam θ t = z := by simp only [γf, h0, ↓reduceIte]
-    rw [this] at hr
-    exact not_mem_reg_of_x h0 hr
-  have ht := mem_Ioo_of_reg hC hx hlam hr
+/-- **`famG` solves the frame geodesic ODE at every time of the clamp interval `(a, b)`**, in or
+out of the region. -/
+theorem hasDerivAt_velf_geod {z : E3} (hx : xc c.rr c.d c.η z ≠ 0) (lam θ : ℝ) {t : ℝ}
+    (ht : t ∈ Ioo (cd hC z lam θ).1 (cd hC z lam θ).2.1) :
+    HasDerivAt (velf hC z lam θ) (WithLp.toLp 2 fun k => -∑ i, ∑ j,
+      c.ch.Γ (γf hC z lam θ t) k i j * velf hC z lam θ t i * velf hC z lam θ t j) t := by
   set a := (cd hC z lam θ).1
   set b := (cd hC z lam θ).2.1
   have hev : ∀ᶠ s in 𝓝 t, s ∈ Ioo a b := isOpen_Ioo.mem_nhds ht
@@ -385,6 +379,38 @@ theorem isGeodesicOn_famG :
     rwa [← γf_eq hC hx] at hg
   exact hasDerivAt_vel_chart c.s₀_pos c.mem.metric (hasDerivAt_γf hC hx lam θ t) hline hU
     hvd.hasDerivAt hxt
+
+/-- **`famG` is geodesic while in the region, for launches in `supp χ`.** -/
+theorem isGeodesicOn_famG :
+    IsGeodesicOn (famG hC) (Function.support K.χ) c.ch.region := by
+  intro z lam θ hlam
+  refine ⟨continuous_velf hC z lam θ, fun t hr => ?_⟩
+  change γf hC z lam θ t ∈ c.ch.region at hr
+  have hx : xc c.rr c.d c.η z ≠ 0 := by
+    intro h0
+    have : γf hC z lam θ t = z := by simp only [γf, h0, ↓reduceIte]
+    rw [this] at hr
+    exact not_mem_reg_of_x h0 hr
+  exact hasDerivAt_velf_geod hC hx lam θ (mem_Ioo_of_reg hC hx hlam hr)
+
+/-- **No re-entry on a non-geodesic path** (REVIEW_1795_NFORM_SECOND): for a launch in `supp χ`
+with `x(z) ≠ 0` there is an interval `(a, b) ∋ 0` on which the curve of `famG` solves the frame
+geodesic ODE at EVERY time (in or out of the region) and is the pull-back `Φ ∘ Y` of the ambient
+geodesic, and outside which the curve is never in the region. -/
+theorem famG_geodesic_interval {z : E3} (hx : xc c.rr c.d c.η z ≠ 0) {lam θ : ℝ}
+    (hlam : lam ∈ Function.support K.χ) :
+    ∃ a b, a ≤ 0 ∧ 0 ≤ b ∧
+      (∀ t, (famG hC).γ z lam θ t ∈ c.ch.region → t ∈ Ioo a b) ∧
+      (∀ t ∈ Icc a b, (famG hC).γ z lam θ t = Φ c.O c.rr c.d c.η (gl c A z lam θ t)) ∧
+      (∀ t ∈ Ioo a b, HasDerivAt ((famG hC).vel z lam θ) (WithLp.toLp 2 fun k => -∑ i, ∑ j,
+        c.ch.Γ ((famG hC).γ z lam θ t) k i j * (famG hC).vel z lam θ t i *
+          (famG hC).vel z lam θ t j) t) := by
+  have D := cd_spec hC hx lam θ
+  refine ⟨(cd hC z lam θ).1, (cd hC z lam θ).2.1, D.ha, D.hb,
+    fun t hr => mem_Ioo_of_reg hC hx hlam hr, fun t ht => ?_,
+    fun t ht => hasDerivAt_velf_geod hC hx lam θ ht⟩
+  change γf hC z lam θ t = _
+  rw [γf_eq hC hx, σf, clamp_eq_self D.ha D.hb ht]
 
 /-- **`famG` escapes compact subsets of the region**, for launches in `supp χ`. -/
 theorem escapesOn_famG : EscapesOn (famG hC) (Function.support K.χ) := by
