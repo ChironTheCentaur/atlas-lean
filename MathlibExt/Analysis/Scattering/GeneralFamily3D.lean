@@ -489,12 +489,12 @@ theorem mem_capH_of_height {O : E3 ≃ₗᵢ[ℝ] E3} {r d s ρ : ℝ} (hr : 0 �
     rw [← LinearIsometryEquiv.norm_map O.symm q, hq', @norm_sub_sq_real, norm_smul,
       real_inner_smul_right]
     have he : ‖e 0‖ = 1 := by simp [e]
-    have hi : inner ℝ p (e 0) = p 0 := by simp [e, PiLp.inner_apply, Pi.single_apply]
+    have hi : inner ℝ p (e 0) = p 0 := by simp [e, PiLp.inner_apply]
     rw [he, hi, Real.norm_eq_abs, abs_of_nonneg (by positivity)]; ring
   have hnp : s < ‖p‖ := by
     rw [LinearIsometryEquiv.norm_map]; exact hh
   by_contra h0
-  push_neg at h0
+  push Not at h0
   have h1 : s ^ 2 < ‖p‖ ^ 2 := by nlinarith
   have h2 : 0 ≤ -(2 * (d * r) * p 0) := by nlinarith [mul_nonneg hd hr]
   have h3 : ‖q‖ ^ 2 < ρ ^ 2 := by nlinarith [norm_nonneg q]
