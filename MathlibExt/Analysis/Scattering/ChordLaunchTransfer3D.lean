@@ -136,7 +136,8 @@ theorem ae_ae_not_mem_of_map_ac {Λ E : Type*} [MeasurableSpace Λ] [MeasurableS
 /-- **The weight swap (nForm link 11).** Along a curve `γ`, if the integrand `h` vanishes at a.e.
 time where `γ` is in exactly one of `A`, `B` (by (i)-(iii): `g = 0` on `Ω_σ` and off `M`, and the
 chord meets `ball R \ Ω_σ` only inside the cap region), then the `A`-weighted and the `B`-weighted
-integrals agree. Used with `A` = the cap region (`CurveFamily.BF`) and `B` = `ball R` (ChordNull). -/
+integrals agree. Used with `A` = the cap region (`CurveFamily.BF`) and `B` = `ball R`
+(ChordNull). -/
 theorem integral_indicator_swap {E W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
     {μ : Measure ℝ} {A B : Set E} {γ : ℝ → E} {h : ℝ → W}
     (hAB : ∀ᵐ t ∂μ, γ t ∈ symmDiff A B → h t = 0) :
