@@ -1357,7 +1357,7 @@ private lemma iteratedDeriv_inv_pow_exp : ∀ (m p : ℕ),
         contDiffAt_const.mul h1.1
       have hcd2 : ContDiffAt ℝ m (fun k => (-β) * (k⁻¹ ^ (p + 2) * rexp (β * k⁻¹))) κ :=
         contDiffAt_const.mul h2.1
-      refine ⟨hcd_all.of_le (mod_cast le_top), ?_⟩
+      refine ⟨hcd_all.of_le (by simp), ?_⟩
       rw [iteratedDeriv_succ', hev.iteratedDeriv_eq,
         iteratedDeriv_fun_add hcd1 hcd2, iteratedDeriv_const_mul _ h1.1, iteratedDeriv_const_mul _ h2.1]
       have htri : |(-(p : ℝ)) * iteratedDeriv m (fun k => k⁻¹ ^ (p + 1) * rexp (β * k⁻¹)) κ +
@@ -1427,7 +1427,7 @@ private lemma iteratedDeriv_comp_affine : ∀ (m : ℕ) {g : ℝ → ℝ}, ContD
         rw [mul_comm]; exact (h2.comp k h1).deriv
       have hdg : ContDiff ℝ ∞ (deriv g) := (contDiff_infty_iff_deriv.1 hg).2
       have hcd : ContDiffAt ℝ m (fun k => deriv g (c + s * k)) κ :=
-        (hdg.comp (contDiff_const.add (contDiff_const.mul contDiff_id))).contDiffAt.of_le (mod_cast le_top)
+        (hdg.comp (contDiff_const.add (contDiff_const.mul contDiff_id))).contDiffAt.of_le (by simp)
       rw [iteratedDeriv_succ', hd, iteratedDeriv_const_mul _ hcd,
         iteratedDeriv_comp_affine m hdg c s κ, ← iteratedDeriv_succ']
       ring
@@ -1522,7 +1522,7 @@ private lemma chiMoment_div_deriv_bound {F κ_min κ_max : ℝ} (hF : 0 < F) (h�
       |iteratedDeriv m (fun k => chiMoment F (chiScaleRadius F) (chiScale F) k / k) κ| ≤ Cχ :=
   chiMoment_div_deriv_bound_N 5 hF hκmin hκle
 
-set_option maxHeartbeats 1000000 in
+set_option maxHeartbeats 4000000 in
 /-- Uniform `C^5_κ C^2_r` separable Gaussian bound on `cylKernelH` over `κ ∈ [κ_min / 4, 4 κ_max]`. -/
 private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (hκmin : 0 < κ_min)
     (hκle : κ_min ≤ κ_max) (hε : 0 < ε) :
@@ -1546,7 +1546,7 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
     have hbd_n : ∀ n : Fin 8, ∃ B > 0, ∀ t : ℝ,
         |iteratedDeriv n.1 (fun u => psiCut ε u ^ 2) t| ≤ B := fun n => by
       have hc : Continuous (iteratedDeriv n.1 (fun u => psiCut ε u ^ 2)) :=
-        hψ_smooth.continuous_iteratedDeriv n.1 (mod_cast le_top)
+        hψ_smooth.continuous_iteratedDeriv n.1 (by simp)
       obtain ⟨C, hC⟩ := (isCompact_Icc (a := -ε) (b := ε)).exists_bound_of_continuousOn
         hc.continuousOn
       refine ⟨|C| + 1, by positivity, fun t => ?_⟩
@@ -1656,90 +1656,6 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
             ← iteratedDeriv_eq_iterate (n := 2), hC0, ← iteratedDeriv_eq_iterate]
           simp [iteratedDeriv_const]
         rw [hzero, abs_zero]; positivity
-  -- Bound on `H_c(κ, c) = (chiMoment ... κ / κ) * rexp (-(F/2) * c^2 * κ⁻¹)` up to `m ≤ 5`
-  have hHc_bd : ∃ M_c > 0, ∀ m ≤ 5, ∀ κ ∈ Icc (κ_min / 4) (4 * κ_max), ∀ c : ℝ,
-      |iteratedDeriv m (fun k =>
-          (chiMoment F (chiScaleRadius F) (chiScale F) k / k) *
-            rexp (-(F / 2) * c ^ 2 * k⁻¹)) κ| ≤ M_c * rexp (-a * c ^ 2) := by
-    choose Cinv hCinv_pos hCinv using fun p : Fin 6 => iteratedDeriv_inv_pow_exp p.1 0
-    set CinvMax := ∑ p : Fin 6, Cinv p
-    have hCinvMax : 0 < CinvMax :=
-      Finset.sum_pos (fun p _ => hCinv_pos p) Finset.univ_nonempty
-    set Kinv := (1 + (κ_min / 4)⁻¹) ^ 10
-    set Pc := (2 + a⁻¹) ^ 10 * ((Nat.factorial 10 : ℕ) : ℝ) * rexp 1
-    set M_c := 32 * Cχ * CinvMax * Kinv * (1 + F / 2) ^ 5 * Pc
-    refine ⟨M_c, by positivity, fun m hm κ hκ c => ?_⟩
-    have hκ0 : 0 < κ := lt_of_lt_of_le (by positivity) hκ.1
-    have hcd1 : ContDiffAt ℝ m (fun k => chiMoment F (chiScaleRadius F) (chiScale F) k / k) κ :=
-      (hcd_χ.contDiffAt (isOpen_Ioi.mem_nhds hκ0)).of_le (Nat.cast_le.2 hm)
-    have hcd2 : ContDiffAt ℝ m (fun k => rexp (-(F / 2) * c ^ 2 * k⁻¹)) κ :=
-      (Real.contDiff_exp.contDiffAt.comp κ
-        (contDiffAt_const.mul (contDiffAt_id.inv hκ0.ne'))).of_le (mod_cast le_top)
-    rw [iteratedDeriv_fun_mul hcd1 hcd2]
-    have hterm : ∀ p ∈ Finset.range (m + 1),
-        |(m.choose p : ℝ) *
-          iteratedDeriv p (fun k => chiMoment F (chiScaleRadius F) (chiScale F) k / k) κ *
-          iteratedDeriv (m - p) (fun k => rexp (-(F / 2) * c ^ 2 * k⁻¹)) κ| ≤
-        (m.choose p : ℝ) * (Cχ * CinvMax * Kinv * (1 + F / 2) ^ 5 * Pc * rexp (-a * c ^ 2)) := by
-      intro p hp
-      have hpm : p ≤ m := Nat.lt_succ_iff.1 (Finset.mem_range.1 hp)
-      have hq : m - p ≤ 5 := by omega
-      have h1 := hbd_χ p (hpm.trans hm) κ hκ
-      have h2 := (hCinv ⟨m - p, Nat.lt_succ_of_le hq⟩ (by positivity : 0 < κ_min / 4)
-        (by linarith) (-(F / 2) * c ^ 2) hκ).2
-      simp only [pow_zero, one_mul, zero_add] at h2
-      have hCi : Cinv ⟨m - p, Nat.lt_succ_of_le hq⟩ ≤ CinvMax :=
-        Finset.single_le_sum (fun j _ => (hCinv_pos j).le) (Finset.mem_univ _)
-      have hKi : (1 + (κ_min / 4)⁻¹) ^ (2 * (m - p)) ≤ Kinv :=
-        pow_le_pow_right₀ (by linarith [inv_pos.2 (by positivity : 0 < κ_min / 4)]) (by omega)
-      have hβ : (1 + |-(F / 2) * c ^ 2|) ^ (m - p) ≤ (1 + F / 2) ^ 5 * (1 + |c|) ^ 10 := by
-        have hβ1 : 1 + |-(F / 2) * c ^ 2| ≤ (1 + F / 2) * (1 + |c|) ^ 2 := by
-          rw [abs_mul, abs_neg, abs_of_pos (by positivity), abs_of_nonneg (sq_nonneg c), ← sq_abs c]
-          nlinarith [abs_nonneg c, sq_nonneg |c|]
-        calc (1 + |-(F / 2) * c ^ 2|) ^ (m - p)
-            ≤ ((1 + F / 2) * (1 + |c|) ^ 2) ^ (m - p) := pow_le_pow_left₀ (by positivity) hβ1 _
-          _ = (1 + F / 2) ^ (m - p) * ((1 + |c|) ^ 2) ^ (m - p) := mul_pow _ _ _
-          _ ≤ (1 + F / 2) ^ 5 * (1 + |c|) ^ 10 := by
-              rw [← pow_mul]
-              exact mul_le_mul (pow_le_pow_right₀ (by linarith) hq)
-                (pow_le_pow_right₀ (by linarith [abs_nonneg c]) (by omega))
-                (by positivity) (by positivity)
-      have hexp : rexp (-(F / 2) * c ^ 2 * κ⁻¹) ≤ rexp (-a * c ^ 2) * rexp (-a * c ^ 2) := by
-        rw [← Real.exp_add]; refine Real.exp_le_exp.2 ?_
-        have hdiv : 1 / (8 * κ_max) ≤ 1 / (2 * κ) :=
-          one_div_le_one_div_of_le (by positivity) (by linarith [hκ.2])
-        have hmul := mul_le_mul_of_nonneg_left hdiv (by positivity : 0 ≤ F * c ^ 2)
-        dsimp only [a]; field_simp [hκ0.ne', hκmax.ne'] at hmul ⊢; nlinarith [sq_nonneg c]
-      have hpc := one_add_abs_pow_mul_exp_neg_sq_le 10 ha c
-      rw [abs_mul, abs_mul, abs_of_nonneg (Nat.cast_nonneg _)]
-      calc (m.choose p : ℝ) *
-            |iteratedDeriv p (fun k => chiMoment F (chiScaleRadius F) (chiScale F) k / k) κ| *
-            |iteratedDeriv (m - p) (fun k => rexp (-(F / 2) * c ^ 2 * k⁻¹)) κ|
-          ≤ (m.choose p : ℝ) * Cχ *
-              (CinvMax * Kinv * ((1 + F / 2) ^ 5 * (1 + |c|) ^ 10) *
-                (rexp (-a * c ^ 2) * rexp (-a * c ^ 2))) := by
-            gcongr
-            exact h2.trans (by gcongr)
-        _ = (m.choose p : ℝ) * (Cχ * CinvMax * Kinv * (1 + F / 2) ^ 5 *
-              ((1 + |c|) ^ 10 * rexp (-a * c ^ 2)) * rexp (-a * c ^ 2)) := by ring
-        _ ≤ (m.choose p : ℝ) * (Cχ * CinvMax * Kinv * (1 + F / 2) ^ 5 * Pc * rexp (-a * c ^ 2)) := by
-            gcongr
-    have hsum : (∑ p ∈ Finset.range (m + 1), (m.choose p : ℝ)) ≤ 32 := by
-      have : (∑ p ∈ Finset.range (m + 1), (m.choose p : ℝ)) = (2 : ℝ) ^ m := by
-        exact_mod_cast Nat.sum_range_choose m
-      rw [this]
-      calc (2 : ℝ) ^ m ≤ (2 : ℝ) ^ 5 := pow_le_pow_right₀ (by norm_num) hm
-        _ = 32 := by norm_num
-    refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum hterm).trans ?_)
-    rw [← Finset.sum_mul]
-    have hnn : 0 ≤ Cχ * CinvMax * Kinv * (1 + F / 2) ^ 5 * Pc * rexp (-a * c ^ 2) := by
-      positivity
-    calc (∑ p ∈ Finset.range (m + 1), (m.choose p : ℝ)) *
-          (Cχ * CinvMax * Kinv * (1 + F / 2) ^ 5 * Pc * rexp (-a * c ^ 2))
-        ≤ 32 * (Cχ * CinvMax * Kinv * (1 + F / 2) ^ 5 * Pc * rexp (-a * c ^ 2)) :=
-          mul_le_mul_of_nonneg_right hsum hnn
-      _ = M_c * rexp (-a * c ^ 2) := by dsimp only [M_c]; ring
-  obtain ⟨M_c, hMc_pos, hHc_le⟩ := hHc_bd
   -- Bound on `∂_r^ℓ (r ^ N * rexp (-(F / 2) * κ * r ^ 2))` for `ℓ ≤ 2`, `N ≤ 10`, `κ ≤ 4 κ_max`
   have hgauss_r : ∀ (N ℓ : ℕ), N ≤ 10 → ℓ ≤ 2 → ∀ κ ∈ Icc (κ_min / 4) (4 * κ_max), ∀ r : ℝ,
       |iteratedDeriv ℓ (fun u : ℝ => u ^ N * rexp (-(F / 2) * κ * u ^ 2)) r| ≤
@@ -1747,7 +1663,8 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
     intro N ℓ hN hℓ κ hκ r
     have hκ0 : 0 < κ := lt_of_lt_of_le (by positivity) hκ.1
     have hexp_le : rexp (-(F / 2) * κ * r ^ 2) ≤ rexp (-2 * b * r ^ 2) := by
-      refine Real.exp_le_exp.2 ?_; dsimp only [b]; nlinarith [hκ.1, sq_nonneg r]
+      refine Real.exp_le_exp.2 ?_; dsimp only [b]
+      nlinarith [mul_nonneg (mul_nonneg hF0.le (sub_nonneg.2 hκ.1)) (sq_nonneg r)]
     set lam0 := F * κ
     have hlam0 : 0 ≤ lam0 := by positivity
     have hlamle : lam0 ≤ F * (4 * κ_max) := by dsimp only [lam0]; gcongr; exact hκ.2
@@ -1803,7 +1720,9 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
               lam0 * (u ^ (N + 1) * rexp (-(F / 2) * κ * u ^ 2)) := by
           ext u; rw [(hd1 N u).deriv]; ring
         rw [hfun]
-        have hd2 := ((hd1 (N - 1) r).const_mul (N : ℝ)).sub ((hd1 (N + 1) r).const_mul lam0)
+        have hd2 : HasDerivAt (fun u : ℝ => (N : ℝ) * (u ^ (N - 1) * rexp (-(F / 2) * κ * u ^ 2)) -
+            lam0 * (u ^ (N + 1) * rexp (-(F / 2) * κ * u ^ 2))) _ r :=
+          ((hd1 (N - 1) r).const_mul (N : ℝ)).sub ((hd1 (N + 1) r).const_mul lam0)
         rw [hd2.deriv]
         have hcoef : (N : ℝ) * ((N - 1 : ℕ) : ℝ) + (N : ℝ) * lam0 + lam0 * ((N + 1 : ℕ) : ℝ) +
             lam0 ^ 2 ≤ 100 * (1 + F * (4 * κ_max)) ^ 2 := by
@@ -1860,18 +1779,7 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
         exact htri.trans (by gcongr)
   -- Now assemble the total uniform constant `M` via Leibniz rule in `κ` (`m ≤ 5`) and `r` (`ℓ ≤ 2`)!
   set C_g := 100 * (1 + F * (4 * κ_max)) ^ 2
-  set C_r := 4 * (1 + 4 * κ_max) ^ 4 * Bψ * (1 + F / 2) ^ 5 * C_g * (1 + 4 * κ_max) ^ 2
-  set Pc4 := (2 + (a / 2)⁻¹) ^ 4 * ((Nat.factorial 4 : ℕ) : ℝ) * rexp 1
   set Pr16 := (2 + b⁻¹) ^ 16 * ((Nat.factorial 16 : ℕ) : ℝ) * rexp 1
-  set M_tot := 32 * M_c * (32 * 32 * 16 * 16 * C_r) * Pc4 * Pr16
-  -- Note: `M_c` already gave `rexp (-a c²)`, wait: `kernelTensorVec` adds `(1 + |c|)^4`!
-  -- So absorb `(1 + |c|)^4` using `a_eff = a / 2`? NO — `hHc_le` above used `rexp (-a c²)` with
-  -- `a = F / (16 κ_max)`, whereas the exponent was `-F c² / (2 κ) ≤ -4 * (F / (32 κ_max)) c²`!
-  -- Wait: `-F / (2 κ) ≤ -F / (8 κ_max) = -2 a`! Above `hHc_le` split `-2a = -a - a` to absorb `(1+|c|)^10`,
-  -- so if we absorb `(1 + |c|)^14` inside `hHc_le` (literally replacing `10` with `14`!), we keep
-  -- the EXACT SAME `rexp (-a c²)` with ZERO loss in `a`!!
-  -- Even cleaner: prove `hHc_le_14` directly (`(1 + |c|)^4 * |∂_κ^p H_c| ≤ M_c14 * rexp (-a c²)`)
-  -- by using `Pc14` right here!
   have hHc_c4 : ∃ M_c4 > 0, ∀ p ≤ 5, ∀ κ ∈ Icc (κ_min / 4) (4 * κ_max), ∀ c : ℝ,
       (1 + |c|) ^ 4 * |iteratedDeriv p (fun k =>
           (chiMoment F (chiScaleRadius F) (chiScale F) k / k) *
@@ -1891,7 +1799,7 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
       (hcd_χ.contDiffAt (isOpen_Ioi.mem_nhds hκ0)).of_le (Nat.cast_le.2 hm)
     have hcd2 : ContDiffAt ℝ m (fun k => rexp (-(F / 2) * c ^ 2 * k⁻¹)) κ :=
       (Real.contDiff_exp.contDiffAt.comp κ
-        (contDiffAt_const.mul (contDiffAt_id.inv hκ0.ne'))).of_le (mod_cast le_top)
+        (contDiffAt_const.mul (contDiffAt_id.inv hκ0.ne'))).of_le (by simp)
     rw [iteratedDeriv_fun_mul hcd1 hcd2]
     have hpc14 := one_add_abs_pow_mul_exp_neg_sq_le 14 ha c
     have hterm : ∀ p ∈ Finset.range (m + 1),
@@ -1928,7 +1836,7 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
           one_div_le_one_div_of_le (by positivity) (by linarith [hκ.2])
         have hmul := mul_le_mul_of_nonneg_left hdiv (by positivity : 0 ≤ F * c ^ 2)
         dsimp only [a]; field_simp [hκ0.ne', hκmax.ne'] at hmul ⊢; nlinarith [sq_nonneg c]
-      rw [abs_mul, abs_mul, abs_of_nonneg (Nat.cast_nonneg _)]
+      rw [abs_mul, abs_mul, Nat.abs_cast]
       calc (1 + |c|) ^ 4 * ((m.choose p : ℝ) *
             |iteratedDeriv p (fun k => chiMoment F (chiScaleRadius F) (chiScale F) k / k) κ| *
             |iteratedDeriv (m - p) (fun k => rexp (-(F / 2) * c ^ 2 * k⁻¹)) κ|)
@@ -1959,12 +1867,20 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
       _ ≤ _ := by
           have : 0 ≤ Cχ * CinvMax * Kinv * (1 + F / 2) ^ 5 * Pc14 * rexp (-a * c ^ 2) := by
             positivity
-          nlinarith
+          refine (mul_le_mul_of_nonneg_right hsum this).trans (le_of_eq ?_)
+          ring
   obtain ⟨M_c4, hMc4_pos, hHc4⟩ := hHc_c4
   -- Assemble the `H_r` derivative bound and multiply with `hHc4`!
-  set M_final := 32 * M_c4 * (32 * 32 * 16 * 16 * 64 * (1 + F / 2) ^ 5 * C_g *
-    (1 + 4 * κ_max) ^ 6 * 16 * Bψ) * Pr16
+  set Kinner := 32 * 32 * 16 * 128 * 16 * (1 + F / 2) ^ 5 * C_g * (1 + 4 * κ_max) ^ 6 * Bψ with hKdef
+  set M_final := 32 * M_c4 * Kinner * Pr16 with hMf
   refine ⟨M_final, by positivity, fun i j m hm κ hκ c θ => ?_⟩
+  -- `ring`/`isDefEq` unfold `set` values when comparing atoms; make the constants opaque.
+  have hCg : 0 < C_g := by positivity
+  have hPr16 : 0 < Pr16 := by positivity
+  have hKin : 0 < Kinner := by positivity
+  have hPr16_bd : ∀ r : ℝ, (1 + |r|) ^ 16 * rexp (-b * r ^ 2) ≤ Pr16 :=
+    fun r => one_add_abs_pow_mul_exp_neg_sq_le 16 hb r
+  clear_value M_final Kinner Pr16 C_g b a
   have hκ0 : 0 < κ := lt_of_lt_of_le (by positivity) hκ.1
   -- Smoothness of `k ↦ cylKernelH F ε i j k c θ r` at `κ`
   have hH_cd_k : ∀ r : ℝ, ContDiffAt ℝ 5 (fun k => cylKernelH F ε i j k c θ r) κ := fun r => by
@@ -1975,13 +1891,13 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
       (Real.contDiff_exp.contDiffAt.comp κ
         (contDiffAt_const.mul ((contDiffAt_const.div (contDiffAt_const.mul contDiffAt_id)
           (mul_ne_zero two_ne_zero hκ0.ne')).add
-          ((contDiffAt_id.mul contDiffAt_const).div_const 2)))).of_le (mod_cast le_top)
+          ((contDiffAt_id.mul contDiffAt_const).div_const 2))))
     have h3 : ContDiffAt ℝ 5 (fun k => kernelTensorVec (c - k * r) (Real.cos θ) (Real.sin θ) i) κ :=
-      ((hkt_smooth θ i).comp (contDiff_const.sub (contDiff_id.mul contDiff_const))).contDiffAt.of_le (mod_cast le_top)
+      ((hkt_smooth θ i).comp (contDiff_const.sub (contDiff_id.mul contDiff_const))).contDiffAt.of_le (by simp)
     have h4 : ContDiffAt ℝ 5 (fun k => kernelTensorVec (c + k * r) (Real.cos θ) (Real.sin θ) j) κ :=
-      ((hkt_smooth θ j).comp (contDiff_const.add (contDiff_id.mul contDiff_const))).contDiffAt.of_le (mod_cast le_top)
+      ((hkt_smooth θ j).comp (contDiff_const.add (contDiff_id.mul contDiff_const))).contDiffAt.of_le (by simp)
     have h5 : ContDiffAt ℝ 5 (fun k => psiCut ε (c - k * r) ^ 2) κ :=
-      (hψ_smooth.comp (contDiff_const.sub (contDiff_id.mul contDiff_const))).contDiffAt.of_le (mod_cast le_top)
+      (hψ_smooth.comp (contDiff_const.sub (contDiff_id.mul contDiff_const))).contDiffAt.of_le (by simp)
     exact (((h1.mul h2).mul h3).mul h4).mul h5
   -- Factor `cylKernelH = H_c(k, c) * (E_r(k, r) * (G_-(c - k r) * G_+(c + k r)))`
   let Hc : ℝ → ℝ := fun k =>
@@ -1993,8 +1909,8 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
   have hGp_smooth : ContDiff ℝ ∞ Gp := hkt_smooth θ j
   have hGm_bd : ∀ n ≤ 7, ∀ v : ℝ, |iteratedDeriv n Gm v| ≤ 128 * 4 * Bψ * (1 + |v|) ^ 2 := by
     intro n hn v
-    rw [iteratedDeriv_fun_mul ((hkt_smooth θ i).contDiffAt.of_le (mod_cast le_top))
-      (hψ_smooth.contDiffAt.of_le (mod_cast le_top))]
+    rw [iteratedDeriv_fun_mul ((hkt_smooth θ i).contDiffAt.of_le (by simp))
+      (hψ_smooth.contDiffAt.of_le (by simp))]
     have hsum : (∑ q ∈ Finset.range (n + 1), (n.choose q : ℝ)) ≤ 128 := by
       have : (∑ q ∈ Finset.range (n + 1), (n.choose q : ℝ)) = (2 : ℝ) ^ n := by
         exact_mod_cast Nat.sum_range_choose n
@@ -2006,7 +1922,7 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
       _ ≤ ∑ q ∈ Finset.range (n + 1), (n.choose q : ℝ) * (4 * Bψ * (1 + |v|) ^ 2) := by
           refine Finset.sum_le_sum fun q hq => ?_
           have hqn : q ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 hq)
-          rw [abs_mul, abs_mul, abs_of_nonneg (Nat.cast_nonneg _)]
+          rw [abs_mul, abs_mul, Nat.abs_cast]
           have h1 := hkt_bd q θ v i
           have h2 := hψ_le (n - q) (by omega) v
           calc (n.choose q : ℝ) * |iteratedDeriv q _ v| * |iteratedDeriv (n - q) _ v|
@@ -2016,7 +1932,8 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
           (Finset.sum_mul _ _ _).symm
       _ ≤ 128 * 4 * Bψ * (1 + |v|) ^ 2 := by
           have : 0 ≤ 4 * Bψ * (1 + |v|) ^ 2 := by positivity
-          nlinarith
+          refine (mul_le_mul_of_nonneg_right hsum this).trans (le_of_eq ?_)
+          ring
   have hfact_eq : ∀ r k : ℝ, k ≠ 0 →
       cylKernelH F ε i j k c θ r = Hc k * (Er r k * (Gm (c + (-r) * k) * Gp (c + r * k))) := by
     intro r k hk
@@ -2045,13 +1962,13 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
     have hHc_cd : ContDiffAt ℝ m Hc κ :=
       ((hcd_χ.contDiffAt (isOpen_Ioi.mem_nhds hκ0)).mul
         ((Real.contDiff_exp.contDiffAt.comp κ
-          (contDiffAt_const.mul (contDiffAt_id.inv hκ0.ne'))).of_le (mod_cast le_top))).of_le (Nat.cast_le.2 hm)
+          (contDiffAt_const.mul (contDiffAt_id.inv hκ0.ne'))).of_le (by simp))).of_le (Nat.cast_le.2 hm)
     have hEr_cd : ∀ n : ℕ, ContDiffAt ℝ n (Er r) κ := fun n =>
-      (Real.contDiff_exp.comp (contDiff_const.mul contDiff_id)).contDiffAt.of_le (mod_cast le_top)
+      (Real.contDiff_exp.comp (contDiff_const.mul contDiff_id)).contDiffAt.of_le (by simp)
     have hGm_cd : ∀ n : ℕ, ContDiffAt ℝ n (fun k => Gm (c + (-r) * k)) κ := fun n =>
-      (hGm_smooth.comp (contDiff_const.add (contDiff_const.mul contDiff_id))).contDiffAt.of_le (mod_cast le_top)
+      (hGm_smooth.comp (contDiff_const.add (contDiff_const.mul contDiff_id))).contDiffAt.of_le (by simp)
     have hGp_cd : ∀ n : ℕ, ContDiffAt ℝ n (fun k => Gp (c + r * k)) κ := fun n =>
-      (hGp_smooth.comp (contDiff_const.add (contDiff_const.mul contDiff_id))).contDiffAt.of_le (mod_cast le_top)
+      (hGp_smooth.comp (contDiff_const.add (contDiff_const.mul contDiff_id))).contDiffAt.of_le (by simp)
     rw [iteratedDeriv_fun_mul hHc_cd ((hEr_cd m).mul ((hGm_cd m).mul (hGp_cd m)))]
     refine Finset.sum_congr rfl fun p hp => ?_
     congr 1
@@ -2118,8 +2035,8 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
       (hGp_smooth.iteratedDeriv t).comp (contDiff_const.add (contDiff_const.mul contDiff_id))
     have hsub_eq : (fun u : ℝ => iteratedDeriv s Gm (c - κ * u)) =
         fun u => iteratedDeriv s Gm (c + (-κ) * u) := by ext u; ring_nf
-    rw [hsub_eq, iteratedDeriv_fun_mul (hcdA.contDiffAt.of_le (mod_cast le_top))
-      ((hcdB.mul hcdC).contDiffAt.of_le (mod_cast le_top))]
+    rw [hsub_eq, iteratedDeriv_fun_mul (hcdA.contDiffAt.of_le (by simp))
+      ((hcdB.mul hcdC).contDiffAt.of_le (by simp))]
     have hcr_m : 1 + |c + (-κ) * r| ≤ (1 + 4 * κ_max) * (1 + |c|) * (1 + |r|) := by
       have : |c + (-κ) * r| ≤ |c| + 4 * κ_max * |r| := by
         calc |c + (-κ) * r| ≤ |c| + |(-κ) * r| := abs_add_le _ _
@@ -2145,8 +2062,8 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
               (1 + |c|) ^ 4 * (1 + |r|) ^ 16 * rexp (-2 * b * r ^ 2)) := by
           refine Finset.sum_le_sum fun d hd => ?_
           have hdℓ : d ≤ ℓ := Nat.lt_succ_iff.1 (Finset.mem_range.1 hd)
-          rw [abs_mul, abs_mul, abs_of_nonneg (Nat.cast_nonneg _),
-            iteratedDeriv_fun_mul (hcdB.contDiffAt.of_le (mod_cast le_top)) (hcdC.contDiffAt.of_le (mod_cast le_top))]
+          rw [abs_mul, abs_mul, Nat.abs_cast,
+            iteratedDeriv_fun_mul (hcdB.contDiffAt.of_le (by simp)) (hcdC.contDiffAt.of_le (by simp))]
           have hA := hgauss_r N d hN (hdℓ.trans hℓ) κ hκ r
           have hBC : |∑ e ∈ Finset.range (ℓ - d + 1), _| ≤
               4 * ((1 + 4 * κ_max) ^ 6 * (128 * 16 * Bψ) * (1 + |c|) ^ 4 * (1 + |r|) ^ 4) := by
@@ -2165,7 +2082,7 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
                   iteratedDeriv_comp_affine (ℓ - d - e) (hGp_smooth.iteratedDeriv t) c κ r,
                   ← iteratedDeriv_add_right, ← iteratedDeriv_add_right]
                 rw [abs_mul, abs_mul, abs_mul, abs_mul, abs_pow, abs_pow, abs_neg,
-                  abs_of_pos hκ0, abs_of_nonneg (Nat.cast_nonneg _)]
+                  abs_of_pos hκ0, Nat.abs_cast]
                 have hGm_e := hGm_bd (e + s) (by omega) (c + (-κ) * r)
                 have hGp_e := hkt_bd (ℓ - d - e + t) θ (c + κ * r) j
                 have hκpow : κ ^ e * κ ^ (ℓ - d - e) ≤ (1 + 4 * κ_max) ^ 2 := by
@@ -2188,7 +2105,8 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
               _ ≤ _ := by
                   have : 0 ≤ (1 + 4 * κ_max) ^ 6 * (128 * 16 * Bψ) * (1 + |c|) ^ 4 * (1 + |r|) ^ 4 := by
                     positivity
-                  nlinarith
+                  refine (mul_le_mul_of_nonneg_right hse this).trans (le_of_eq ?_)
+                  ring
           have hpow16 : (1 + |r|) ^ (N + 2) * (1 + |r|) ^ 4 ≤ (1 + |r|) ^ 16 := by
             rw [← pow_add]; exact pow_le_pow_right₀ (by linarith [abs_nonneg r]) (by omega)
           calc (ℓ.choose d : ℝ) * |iteratedDeriv d _ r| * |∑ e ∈ Finset.range (ℓ - d + 1), _|
@@ -2206,12 +2124,13 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
       _ ≤ _ := by
           have : 0 ≤ 4 * C_g * (1 + 4 * κ_max) ^ 6 * (128 * 16 * Bψ) *
               (1 + |c|) ^ 4 * (1 + |r|) ^ 16 * rexp (-2 * b * r ^ 2) := by positivity
-          nlinarith
+          refine (mul_le_mul_of_nonneg_right hsum_ℓ this).trans (le_of_eq ?_)
+          ring
   -- Push `iteratedDeriv ℓ` inside the three finite sums and apply `hHc4`, `hterm_r`, `Pr16`!
-  have hpr16 := one_add_abs_pow_mul_exp_neg_sq_le 16 hb r
+  have hpr16 := hPr16_bd r
   have hhexp_r : rexp (-2 * b * r ^ 2) = rexp (-b * r ^ 2) * rexp (-b * r ^ 2) := by
     rw [← Real.exp_add]; congr 1; ring
-  have hlin_sum : ∀ {ι : Type*} (S : Finset ι) (g : ι → ℝ → ℝ),
+  have hlin_sum : ∀ {ι : Type} (S : Finset ι) (g : ι → ℝ → ℝ),
       (∀ x ∈ S, ContDiff ℝ 2 (g x)) →
       iteratedDeriv ℓ (fun u => ∑ x ∈ S, g x u) r = ∑ x ∈ S, iteratedDeriv ℓ (g x) r := by
     intro ι S g hg
@@ -2236,9 +2155,12 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
       (Real.contDiff_exp.comp (contDiff_const.mul (contDiff_id.pow 2)))).mul
       (((hGm_smooth.iteratedDeriv s).comp (contDiff_const.sub (contDiff_const.mul contDiff_id))).mul
         ((hGp_smooth.iteratedDeriv _).comp (contDiff_const.add (contDiff_const.mul contDiff_id))))
-  rw [hlin_sum _ _ (fun p _ => contDiff_const.mul (ContDiff.sum fun q _ =>
-    contDiff_const.mul (contDiff_const.mul (ContDiff.sum fun s _ =>
-      contDiff_const.mul (hterm_cd p q s)))))]
+  rw [hlin_sum _ _ ?hcdsum]
+  case hcdsum =>
+    intro p _
+    refine contDiff_const.mul (ContDiff.sum fun q _ => ?_)
+    refine contDiff_const.mul (contDiff_const.mul (ContDiff.sum fun s _ => ?_))
+    exact contDiff_const.mul (hterm_cd p q s)
   refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
   have hsum_m : (∑ p ∈ Finset.range (m + 1), (m.choose p : ℝ)) ≤ 32 := by
     have : (∑ p ∈ Finset.range (m + 1), (m.choose p : ℝ)) = (2 : ℝ) ^ m := by
@@ -2246,21 +2168,20 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
     rw [this]
     calc (2 : ℝ) ^ m ≤ (2 : ℝ) ^ 5 := pow_le_pow_right₀ (by norm_num) hm
       _ = 32 := by norm_num
-  set Kinner := 32 * 32 * 16 * 16 * 64 * (1 + F / 2) ^ 5 * C_g * (1 + 4 * κ_max) ^ 6 * 16 * Bψ
   calc ∑ p ∈ Finset.range (m + 1), |_|
       ≤ ∑ p ∈ Finset.range (m + 1),
           (m.choose p : ℝ) * (M_c4 * Kinner * Pr16 * rexp (-a * c ^ 2) * rexp (-b * r ^ 2)) := by
         refine Finset.sum_le_sum fun p hp => ?_
         have hpm : p ≤ m := Nat.lt_succ_iff.1 (Finset.mem_range.1 hp)
-        rw [iteratedDeriv_const_mul ((ContDiff.sum fun q _ => contDiff_const.mul
+        rw [iteratedDeriv_const_mul _ ((ContDiff.sum fun q _ => contDiff_const.mul
           (contDiff_const.mul (ContDiff.sum fun s _ => contDiff_const.mul (hterm_cd p q s)))).contDiffAt.of_le
           (Nat.cast_le.2 hℓ)),
           hlin_sum _ _ (fun q _ => contDiff_const.mul (contDiff_const.mul
             (ContDiff.sum fun s _ => contDiff_const.mul (hterm_cd p q s))))]
-        rw [abs_mul, abs_mul, abs_of_nonneg (Nat.cast_nonneg _)]
-        have hinner_q : |∑ q ∈ Finset.range (m - p + 1), _| ≤
-            Kinner * (1 + |c|) ^ 4 * (1 + |r|) ^ 16 * rexp (-2 * b * r ^ 2) := by
-          refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+        rw [abs_mul, abs_mul, Nat.abs_cast]
+        have hHc_p := hHc4 p (hpm.trans hm) κ hκ c
+        refine (mul_le_mul_of_nonneg_left (?_ : _ ≤ Kinner * (1 + |c|) ^ 4 * (1 + |r|) ^ 16 * rexp (-2 * b * r ^ 2)) (by positivity)).trans ?_
+        · refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
           have hsq : (∑ q ∈ Finset.range (m - p + 1), ((m - p).choose q : ℝ)) ≤ 32 := by
             have : (∑ q ∈ Finset.range (m - p + 1), ((m - p).choose q : ℝ)) = (2 : ℝ) ^ (m - p) := by
               exact_mod_cast Nat.sum_range_choose (m - p)
@@ -2273,20 +2194,20 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
                     (1 + |c|) ^ 4 * (1 + |r|) ^ 16 * rexp (-2 * b * r ^ 2))) := by
                 refine Finset.sum_le_sum fun q hq => ?_
                 have hqmp : q ≤ m - p := Nat.lt_succ_iff.1 (Finset.mem_range.1 hq)
-                rw [iteratedDeriv_const_mul ((contDiff_const.mul (ContDiff.sum fun s _ =>
+                rw [iteratedDeriv_const_mul _ ((contDiff_const.mul (ContDiff.sum fun s _ =>
                   contDiff_const.mul (hterm_cd p q s))).contDiffAt.of_le (Nat.cast_le.2 hℓ)),
-                  iteratedDeriv_const_mul ((ContDiff.sum fun s _ =>
+                  iteratedDeriv_const_mul _ ((ContDiff.sum fun s _ =>
                     contDiff_const.mul (hterm_cd p q s)).contDiffAt.of_le (Nat.cast_le.2 hℓ)),
                   hlin_sum _ _ (fun s _ => contDiff_const.mul (hterm_cd p q s))]
-                rw [abs_mul, abs_mul, abs_of_nonneg (Nat.cast_nonneg _), abs_pow, abs_neg,
+                rw [abs_mul, abs_mul, Nat.abs_cast, abs_pow, abs_neg,
                   abs_of_pos (by positivity)]
                 have hFpow : (F / 2) ^ q ≤ (1 + F / 2) ^ 5 :=
                   (pow_le_pow_left₀ (by positivity) (by linarith) q).trans
                     (pow_le_pow_right₀ (by linarith) (by omega))
-                have hss : |∑ s ∈ Finset.range (m - p - q + 1), _| ≤
-                    32 * (16 * C_g * (1 + 4 * κ_max) ^ 6 * (128 * 16 * Bψ) *
-                      (1 + |c|) ^ 4 * (1 + |r|) ^ 16 * rexp (-2 * b * r ^ 2)) := by
-                  have hsum_s : (∑ s ∈ Finset.range (m - p - q + 1), ((m - p - q).choose s : ℝ)) ≤ 32 := by
+                refine le_trans (mul_le_mul_of_nonneg_left (mul_le_mul hFpow
+                  (?_ : _ ≤ 32 * (16 * C_g * (1 + 4 * κ_max) ^ 6 * (128 * 16 * Bψ) * (1 + |c|) ^ 4 * (1 + |r|) ^ 16 * rexp (-2 * b * r ^ 2)))
+                  (abs_nonneg _) (by positivity)) (Nat.cast_nonneg _)) (le_of_eq ?_)
+                · have hsum_s : (∑ s ∈ Finset.range (m - p - q + 1), ((m - p - q).choose s : ℝ)) ≤ 32 := by
                     have : (∑ s ∈ Finset.range (m - p - q + 1), ((m - p - q).choose s : ℝ)) =
                         (2 : ℝ) ^ (m - p - q) := by exact_mod_cast Nat.sum_range_choose (m - p - q)
                     rw [this]
@@ -2296,49 +2217,39 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
                   calc _ ≤ ∑ s ∈ Finset.range (m - p - q + 1), ((m - p - q).choose s : ℝ) *
                         (16 * C_g * (1 + 4 * κ_max) ^ 6 * (128 * 16 * Bψ) *
                           (1 + |c|) ^ 4 * (1 + |r|) ^ 16 * rexp (-2 * b * r ^ 2)) := by
-                      refine Finset.sum_le_sum fun s hs => ?_
-                      have hsmpq : s ≤ m - p - q := Nat.lt_succ_iff.1 (Finset.mem_range.1 hs)
-                      rw [iteratedDeriv_const_mul ((hterm_cd p q s).contDiffAt.of_le (Nat.cast_le.2 hℓ)),
-                        abs_mul, abs_mul, abs_of_nonneg (Nat.cast_nonneg _), abs_pow, abs_neg,
-                        abs_one, one_pow, mul_one]
-                      exact mul_le_mul_of_nonneg_left
-                        (hterm_r (2 * q + (m - p - q)) s (m - p - q - s) (by omega) (by omega) (by omega))
-                        (Nat.cast_nonneg _)
+                        refine Finset.sum_le_sum fun s hs => ?_
+                        have hsmpq : s ≤ m - p - q := Nat.lt_succ_iff.1 (Finset.mem_range.1 hs)
+                        rw [iteratedDeriv_const_mul _ ((hterm_cd p q s).contDiffAt.of_le (Nat.cast_le.2 hℓ)),
+                          abs_mul, abs_mul, Nat.abs_cast, abs_pow, abs_neg,
+                          abs_one, one_pow, mul_one]
+                        exact mul_le_mul_of_nonneg_left
+                          (hterm_r (2 * q + (m - p - q)) s (m - p - q - s) (by omega) (by omega) (by omega))
+                          (Nat.cast_nonneg _)
                     _ = _ := (Finset.sum_mul _ _ _).symm
                     _ ≤ _ := by
                         have : 0 ≤ 16 * C_g * (1 + 4 * κ_max) ^ 6 * (128 * 16 * Bψ) *
                             (1 + |c|) ^ 4 * (1 + |r|) ^ 16 * rexp (-2 * b * r ^ 2) := by positivity
-                        nlinarith
-                calc ((m - p).choose q : ℝ) * ((F / 2) ^ q * |∑ s ∈ Finset.range (m - p - q + 1), _|)
-                    ≤ ((m - p).choose q : ℝ) * ((1 + F / 2) ^ 5 *
-                        (32 * (16 * C_g * (1 + 4 * κ_max) ^ 6 * (128 * 16 * Bψ) *
-                          (1 + |c|) ^ 4 * (1 + |r|) ^ 16 * rexp (-2 * b * r ^ 2)))) := by gcongr
-                  _ = _ := by ring
+                        refine (mul_le_mul_of_nonneg_right hsum_s this).trans (le_of_eq ?_)
+                        ring
+                · ring
             _ = _ := (Finset.sum_mul _ _ _).symm
             _ ≤ Kinner * (1 + |c|) ^ 4 * (1 + |r|) ^ 16 * rexp (-2 * b * r ^ 2) := by
-                dsimp only [Kinner]
-                have hpos : 0 ≤ (1 + F / 2) ^ 5 * C_g * (1 + 4 * κ_max) ^ 6 * Bψ *
-                    (1 + |c|) ^ 4 * (1 + |r|) ^ 16 * rexp (-2 * b * r ^ 2) := by positivity
-                nlinarith
-        have hHc_p := hHc4 p (hpm.trans hm) κ hκ c
-        calc (m.choose p : ℝ) * |iteratedDeriv p Hc κ| * |∑ q ∈ Finset.range (m - p + 1), _|
-            ≤ (m.choose p : ℝ) * |iteratedDeriv p Hc κ| *
-                (Kinner * (1 + |c|) ^ 4 * (1 + |r|) ^ 16 * rexp (-2 * b * r ^ 2)) := by gcongr
-          _ = (m.choose p : ℝ) * ((1 + |c|) ^ 4 * |iteratedDeriv p Hc κ|) *
-                Kinner * ((1 + |r|) ^ 16 * rexp (-b * r ^ 2)) * rexp (-b * r ^ 2) := by
-              rw [hhexp_r]; ring
-          _ ≤ (m.choose p : ℝ) * (M_c4 * rexp (-a * c ^ 2)) * Kinner * Pr16 * rexp (-b * r ^ 2) := by
-              gcongr
-          _ = (m.choose p : ℝ) * (M_c4 * Kinner * Pr16 * rexp (-a * c ^ 2) * rexp (-b * r ^ 2)) := by
-              ring
+                refine (mul_le_mul_of_nonneg_right hsq (by positivity)).trans (le_of_eq ?_)
+                rw [hKdef]; ring
+        · calc (m.choose p : ℝ) * |iteratedDeriv p Hc κ| *
+                (Kinner * (1 + |c|) ^ 4 * (1 + |r|) ^ 16 * rexp (-2 * b * r ^ 2))
+            _ = (m.choose p : ℝ) * ((1 + |c|) ^ 4 * |iteratedDeriv p Hc κ|) *
+                  Kinner * ((1 + |r|) ^ 16 * rexp (-b * r ^ 2)) * rexp (-b * r ^ 2) := by
+                rw [hhexp_r]; ring
+            _ ≤ (m.choose p : ℝ) * (M_c4 * rexp (-a * c ^ 2)) * Kinner * Pr16 * rexp (-b * r ^ 2) := by
+                gcongr
+            _ = (m.choose p : ℝ) * (M_c4 * Kinner * Pr16 * rexp (-a * c ^ 2) * rexp (-b * r ^ 2)) := by
+                ring
     _ = (∑ p ∈ Finset.range (m + 1), (m.choose p : ℝ)) *
           (M_c4 * Kinner * Pr16 * rexp (-a * c ^ 2) * rexp (-b * r ^ 2)) := (Finset.sum_mul _ _ _).symm
     _ ≤ M_final * rexp (-a * c ^ 2) * rexp (-b * r ^ 2) := by
-        dsimp only [M_final, Kinner]
-        have : 0 ≤ M_c4 * (32 * 32 * 16 * 16 * 64 * (1 + F / 2) ^ 5 * C_g *
-            (1 + 4 * κ_max) ^ 6 * 16 * Bψ) * Pr16 * rexp (-a * c ^ 2) * rexp (-b * r ^ 2) := by
-          positivity
-        nlinarith
+        refine (mul_le_mul_of_nonneg_right hsum_m (by positivity)).trans (le_of_eq ?_)
+        rw [hMf]; simp only [mul_assoc]
 
 /-- Bend linear functional `L_θ(a) = bendForm (a 0) (a 1) (a 2) (cos θ) (sin θ)`. -/
 def bendLinCLM (θ : ℝ) : E3 →L[ℝ] ℝ :=
@@ -2545,12 +2456,12 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
                   (Real.contDiff_exp.contDiffAt.comp k
                     (contDiffAt_const.mul ((contDiffAt_const.div (contDiffAt_const.mul contDiffAt_id)
                       (mul_ne_zero two_ne_zero hk0.ne')).add
-                      ((contDiffAt_id.mul contDiffAt_const).div_const 2)))).of_le (mod_cast le_top)
+                      ((contDiffAt_id.mul contDiffAt_const).div_const 2)))).of_le (by simp)
                 exact (((h1.mul h2).mul
-                  (((hkt i).comp (contDiff_const.sub (contDiff_id.mul contDiff_const))).contDiffAt.of_le (mod_cast le_top))).mul
-                  (((hkt j).comp (contDiff_const.add (contDiff_id.mul contDiff_const))).contDiffAt.of_le (mod_cast le_top))).mul
+                  (((hkt i).comp (contDiff_const.sub (contDiff_id.mul contDiff_const))).contDiffAt.of_le (by simp))).mul
+                  (((hkt j).comp (contDiff_const.add (contDiff_id.mul contDiff_const))).contDiffAt.of_le (by simp))).mul
                   ((((contDiff_psiCut hε).pow 2).comp
-                    (contDiff_const.sub (contDiff_id.mul contDiff_const))).contDiffAt.of_le (mod_cast le_top))
+                    (contDiff_const.sub (contDiff_id.mul contDiff_const))).contDiffAt.of_le (by simp))
               have hd_r := (hcd_k.differentiableAt_iteratedDeriv (by exact_mod_cast Nat.lt_of_succ_le hm)).hasDerivAt
               rw [← iteratedDeriv_succ] at hd_r
               exact (hd_r.ofReal_comp).mul_const _)
@@ -2591,12 +2502,12 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
                   (Real.contDiff_exp.contDiffAt.comp κ
                     (contDiffAt_const.mul ((contDiffAt_const.div (contDiffAt_const.mul contDiffAt_id)
                       (mul_ne_zero two_ne_zero hκ0.ne')).add
-                      ((contDiffAt_id.mul contDiffAt_const).div_const 2)))).of_le (mod_cast le_top)
+                      ((contDiffAt_id.mul contDiffAt_const).div_const 2)))).of_le (by simp)
                 exact (((h1.mul h2).mul
-                  (((hkt i).comp (contDiff_const.sub (contDiff_id.mul contDiff_const))).contDiffAt.of_le (mod_cast le_top))).mul
-                  (((hkt j).comp (contDiff_const.add (contDiff_id.mul contDiff_const))).contDiffAt.of_le (mod_cast le_top))).mul
+                  (((hkt i).comp (contDiff_const.sub (contDiff_id.mul contDiff_const))).contDiffAt.of_le (by simp))).mul
+                  (((hkt j).comp (contDiff_const.add (contDiff_id.mul contDiff_const))).contDiffAt.of_le (by simp))).mul
                   ((((contDiff_psiCut hε).pow 2).comp
-                    (contDiff_const.sub (contDiff_id.mul contDiff_const))).contDiffAt.of_le (mod_cast le_top))
+                    (contDiff_const.sub (contDiff_id.mul contDiff_const))).contDiffAt.of_le (by simp))
               exact (Complex.continuous_ofReal.continuousAt.comp
                 (hcd_k.continuousAt_iteratedDeriv (Nat.cast_le.2 hm))).mul continuousAt_const)).continuousWithinAt
         have hcd_succ : ContDiffOn ℝ (m + 1) (J i j ν c θ) (Ioo (κ_min / 4) (4 * κ_max)) := by
@@ -2831,16 +2742,16 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
                   kernelTensorVec (q.2.1 - q.1 * r) (Real.cos q.2.2) (Real.sin q.2.2) i)
                   (Ioi 0 ×ˢ univ) :=
                 ((hkt i).comp (by fun_prop : ContDiff ℝ ∞ fun q : ℝ × ℝ × ℝ =>
-                  (q.2.1 - q.1 * r, q.2.1, q.2.2))).contDiffOn.of_le (mod_cast le_top)
+                  (q.2.1 - q.1 * r, q.2.1, q.2.2))).contDiffOn.of_le (by simp)
               have h4 : ContDiffOn ℝ 5 (fun q : ℝ × ℝ × ℝ =>
                   kernelTensorVec (q.2.1 + q.1 * r) (Real.cos q.2.2) (Real.sin q.2.2) j)
                   (Ioi 0 ×ˢ univ) :=
                 ((hkt j).comp (by fun_prop : ContDiff ℝ ∞ fun q : ℝ × ℝ × ℝ =>
-                  (q.2.1 + q.1 * r, q.2.1, q.2.2))).contDiffOn.of_le (mod_cast le_top)
+                  (q.2.1 + q.1 * r, q.2.1, q.2.2))).contDiffOn.of_le (by simp)
               have h5 : ContDiffOn ℝ 5 (fun q : ℝ × ℝ × ℝ => psiCut ε (q.2.1 - q.1 * r) ^ 2)
                   (Ioi 0 ×ˢ univ) :=
                 (((contDiff_psiCut hε).pow 2).comp (by fun_prop : ContDiff ℝ ∞ fun q : ℝ × ℝ × ℝ =>
-                  q.2.1 - q.1 * r)).contDiffOn.of_le (mod_cast le_top)
+                  q.2.1 - q.1 * r)).contDiffOn.of_le (by simp)
               exact (((h1.mul h2).mul h3).mul h4).mul h5
             have hopen : IsOpen (Ioi (0 : ℝ) ×ˢ (univ : Set (ℝ × ℝ))) := isOpen_Ioi.prod isOpen_univ
             have hcont_iter := (hcd_all.continuousOn_iteratedFDerivWithin (m := k) (Nat.cast_le.2 hk)
@@ -3265,7 +3176,7 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
   rw [hfun_sum]
   refine ⟨ContDiffAt.sum fun i _ => ContDiffAt.sum fun j _ =>
       (hentry i j).1.smul contDiffAt_const, fun k hk => ?_⟩
-  have hiter_sum : ∀ {ι : Type*} (S : Finset ι) (g : ι → E3 → (S6 →L[ℂ] S6)),
+  have hiter_sum : ∀ {ι : Type} (S : Finset ι) (g : ι → E3 → (S6 →L[ℂ] S6)),
       (∀ x ∈ S, ContDiffAt ℝ k (g x) α) →
       iteratedFDeriv ℝ k (fun a => ∑ x ∈ S, g x a) α = ∑ x ∈ S, iteratedFDeriv ℝ k (g x) α := by
     intro ι S g hg
