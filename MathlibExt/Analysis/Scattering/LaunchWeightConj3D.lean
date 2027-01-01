@@ -181,7 +181,10 @@ theorem cmp_weightConj_exp (F : ℝ) {u₁ u₀ μ₁ μ₀ l₁ l₀ r₁ r₀ 
 
 /-- **Headline: `W′ · conjugation` as ONE relative comparison** from the pairs of `κ` (floor `m`,
 named), `μ`, `λ`, `s`. The envelope `G₃ = e^{max}` of the SUMMED exponent, bounded by
-`e^{ηE} e^{E₀}` through `exp_max_le` (audit G15). -/
+`e^{ηE} e^{E₀}` through `exp_max_le` (audit G15). Every constant is EXPLICIT (second review of
+#1793, W1): the errors `η`, `η′` and the derivative size `L` are the `let`s below, polynomial in
+the input constants, `1/m`, `F`, `S`, `χ₀` and `e^{F S²/m}`; only the envelope `G` is existential,
+with its bound. -/
 theorem rel_weightConj {F S χ₀ : ℝ} {χ : ℝ → ℝ} (hF : 0 ≤ F) (hS : 0 ≤ S)
     (hχc : Continuous χ) (hχ : ∀ l ∈ uIcc (-S) S, |χ l| ≤ χ₀)
     {κ₁ κ₀ μ₁ μ₀ l₁ l₀ r₁ r₀ : X → ℝ} {κ₁' κ₀' μ₁' μ₀' l₁' l₀' r₁' r₀' : X →L[ℝ] ℝ} {p : X}
@@ -189,17 +192,58 @@ theorem rel_weightConj {F S χ₀ : ℝ} {χ : ℝ → ℝ} (hF : 0 ≤ F) (hS :
     (hκ : Cmp κ₁ κ₀ κ₁' κ₀' p ηκ ηκ' Bκ Lκ) (hμ : Cmp μ₁ μ₀ μ₁' μ₀' p ημ ημ' Bμ Lμ)
     (hl : Cmp l₁ l₀ l₁' l₀' p ηl ηl' Bl Ll) (hr : Cmp r₁ r₀ r₁' r₀' p ηr ηr' Br Lr)
     (hm : 0 < m) (hgm : m ≤ |κ₀ p|) (hηκ : ηκ ≤ m / 2) :
-    ∃ (W₁' W₀' : X →L[ℝ] ℝ) (G η η' L : ℝ),
+    -- `u = 1/κ` (`Cmp.inv`)
+    let ηu := 4 / m ^ 2 * ηκ
+    let ηu' := 16 / m ^ 3 * ηκ * (Lκ + ηκ') + 4 / m ^ 2 * ηκ'
+    let Bu := 1 / m
+    let Lu := 4 / m ^ 2 * Lκ
+    -- the summed exponent `E` (`cmp_weightConj_exp`)
+    let ηq := ημ * (Bμ + ημ) + Bμ * ημ
+    let ηq' := ημ * (Lμ + ημ') + Bμ * ημ' + ημ * (Lμ + ημ') + Bμ * ημ'
+    let Bq := Bμ * Bμ
+    let Lq := Bμ * Lμ + Bμ * Lμ
+    let ηw := ηq * (Bu + ηu) + Bq * ηu
+    let ηw' := ηq * (Lu + ηu') + Bq * ηu' + ηu * (Lq + ηq') + Bu * ηq'
+    let Lw := Bq * Lu + Bu * Lq
+    let ηa := ηl * (Br + ηr) + Bl * ηr
+    let ηa' := ηl * (Lr + ηr') + Bl * ηr' + ηr * (Ll + ηl') + Br * ηl'
+    let La := Bl * Lr + Br * Ll
+    let η₂ := ηr * (Br + ηr) + Br * ηr
+    let η₂' := ηr * (Lr + ηr') + Br * ηr' + ηr * (Lr + ηr') + Br * ηr'
+    let B₂ := Br * Br
+    let L₂ := Br * Lr + Br * Lr
+    let ηb := ηκ * (B₂ + η₂) + Bκ * η₂
+    let ηb' := ηκ * (L₂ + η₂') + Bκ * η₂' + η₂ * (Lκ + ηκ') + B₂ * ηκ'
+    let Lb := Bκ * L₂ + B₂ * Lκ
+    let ηE := |-(F / 2)| * ηw + |-F| * (ηa + ηb)
+    let ηE' := |-(F / 2)| * ηw' + |-F| * (ηa' + ηb')
+    let LE := |-(F / 2)| * Lw + |-F| * (La + Lb)
+    -- the moment and the conjugation (`rel_weightConj_of_exp`)
+    let A := F * S ^ 2 / 2
+    let W := χ₀ ^ 2
+    let c₁ := 2 * S * (W * A * rexp (A * (2 / m)))
+    let c₂ := 2 * S * (W * A * A * rexp (A * (2 / m)))
+    let η₁ := c₁ * ηu
+    let η₁' := c₂ * ηu * (Lu + ηu') + c₁ * ηu'
+    let L₁ := c₁ * Lu + η₁'
+    let L₂' := Lu + ηu'
+    let η₃' := ηE * (LE + ηE') + ηE'
+    let L₃ := LE + ηE'
+    let η₁₂' := η₁ * L₂' + ηu' + ηu * L₁ + η₁'
+    ∃ (W₁' W₀' : X →L[ℝ] ℝ) (G : ℝ),
       Rel (fun y => ownBendWeight F S χ (κ₁ y) (μ₁ y) *
           rexp (-F * (l₁ y * r₁ y + κ₁ y * (r₁ y * r₁ y))))
         (fun y => ownBendWeight F S χ (κ₀ y) (μ₀ y) *
           rexp (-F * (l₀ y * r₀ y + κ₀ y * (r₀ y * r₀ y))))
-        W₁' W₀' p G η η' L ∧
+        W₁' W₀' p G (η₁ + ηu + ηE) ((η₁ + ηu) * L₃ + η₃' + ηE * (L₁ + L₂') + η₁₂')
+        (L₁ + L₂' + L₃) ∧
       G ≤ (2 * S * (χ₀ ^ 2 * rexp (F * S ^ 2 / 2 * (2 / m))) +
           2 * S * (χ₀ ^ 2 * (F * S ^ 2 / 2) * rexp (F * S ^ 2 / 2 * (2 / m))) *
             (4 / m ^ 2 * ηκ) + 1) *
         (|(1 / 2 : ℝ)| * (1 / m + 4 / m ^ 2 * ηκ + 1)) *
-        (rexp η * rexp (sumExp F (κ₀ p) (μ₀ p) (l₀ p) (r₀ p))) := by
+        (rexp (η₁ + ηu + ηE) * rexp (sumExp F (κ₀ p) (μ₀ p) (l₀ p) (r₀ p))) := by
+  intro ηu ηu' Bu Lu ηq ηq' Bq Lq ηw ηw' Lw ηa ηa' La η₂ η₂' B₂ L₂ ηb ηb' Lb ηE ηE' LE A W c₁ c₂
+    η₁ η₁' L₁ L₂' η₃' L₃ η₁₂'
   have hu := hκ.inv hm hgm hηκ
   obtain ⟨E₁', E₀', hE⟩ := cmp_weightConj_exp F hu hμ hl hr hκ
   obtain ⟨W₁', W₀', R⟩ := rel_weightConj_of_exp hF hS hχc hχ hκ hE hm hgm hηκ
@@ -210,7 +254,7 @@ theorem rel_weightConj {F S χ₀ : ℝ} {χ : ℝ → ℝ} (hF : 0 ≤ F) (hS :
         rexp (-(F / 2) * (μ y * μ y * (κ y)⁻¹) + -F * (l y * r y + κ y * (r y * r y))) :=
     fun κ μ l r => by funext y; exact weightConj_eq F S χ (κ y) (μ y) (l y) (r y)
   rw [hfun κ₁ μ₁ l₁ r₁, hfun κ₀ μ₀ l₀ r₀]
-  refine ⟨W₁', W₀', _, _, _, _, R, ?_⟩
+  refine ⟨W₁', W₀', _, R, ?_⟩
   have hd := hE.2.2.1
   have h3 := exp_max_le hd
   have e0 := hκ.eta_nonneg

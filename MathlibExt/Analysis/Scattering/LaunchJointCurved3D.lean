@@ -166,7 +166,7 @@ theorem joint_weightConj_instance :
   have hs1 : √(Δ₁ 1 ^ 2 + Δ₁ 2 ^ 2) = 1 := sqrt_Δ₁
   obtain ⟨hl, hr, -⟩ := joint_coord_cmps (c := 0) (Z := 0) hB (curv_diag 1 zc).1
     (curv_diag 1 zc).2 (by rw [hs1]; norm_num) (by rw [hs1, hΔ]; norm_num)
-  obtain ⟨κ₁', κ₀', ηκ, ηκ', Bκ, Lκ, hκ, hηκ⟩ := cmp_jointBend (c := 0) (Z := 0) hB
+  obtain ⟨κ₁', κ₀', ηκ, ηκ', Bκ, Lκ, hκ, hηκ, -, -, -⟩ := cmp_jointBend (c := 0) (Z := 0) hB
     (curv_diag 1 zc).1 (curv_diag 1 zc).2 (by rw [hs1]; norm_num)
     (by rw [hs1, hΔ]; norm_num) (by rw [hs1, hΔ]; norm_num)
   have hV : V ((0 : E3), Δ₁) = LaunchBoxFeed3D.boxV (curvPsi 1) 0 (1 / 2) Δ₁ := by
@@ -186,11 +186,11 @@ theorem joint_weightConj_instance :
       |ownA₂ (1 / 2) (curvPsi 1) zc|) = 12 := by
     rw [ownA₁_curv, ownA₂_curv, ownB_curv]; norm_num
   rw [hK, hs1, hΔ] at hηκ
-  obtain ⟨W₁', W₀', G, η, η', L, hR, -⟩ := rel_weightConj (F := 1) (S := 1) (χ₀ := 1)
+  obtain ⟨W₁', W₀', G, hR, -⟩ := rel_weightConj (F := 1) (S := 1) (χ₀ := 1)
     (χ := fun _ => 1) (m := 2) (by norm_num) (by norm_num) continuous_const
     (fun _ _ => by norm_num) hκ hl hl hr (by norm_num)
     (show (2 : ℝ) ≤ |κ₀ ((0 : E3), Δ₁)| by rw [hκ0]; norm_num) (by linarith)
-  exact ⟨W₁', W₀', G, η, η', L, hR⟩
+  exact ⟨W₁', W₀', G, _, _, _, hR⟩
 
 /-- **Non-vacuity of the joint tensor entries**: every entry of `kernelTensorVec (λ, ω₁, ω₂)`
 (slope and the two directions of the true and frozen launch vectors) is a joint `Rel` pair at the
