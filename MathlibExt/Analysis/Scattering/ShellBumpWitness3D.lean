@@ -209,15 +209,15 @@ theorem two_mem : (2 : ℝ) ∈ UniformLayerStep3D.ChartClass (sphereMarg (1 / 1
 holds every cap of `G_ε` whose level is in the margin class, for every rotation. -/
 theorem bump_class : ∃ K : TensorChartClass3D.ChartClass,
     K.rlo = 1 + 1 / 10 ∧ K.rhi = 3 - 1 / 10 ∧ K.dlo = 1 / 10 ∧ K.dhi = 1 / 10 ∧ K.l₂ = σb.l₂ ∧
-      K.m₄ = 1 / 10 ∧ K.ηbar = min (1 / 10 / 2) (1 / 10 / (2 * σb.l₂)) ∧
-      ∀ (O : E3 ≃ₗᵢ[ℝ] E3) (r : ℝ), r ∈ UniformLayerStep3D.ChartClass
+      K.m₄ = 1 / 10 ∧ K.ηbar = min (1 / 10 / 2) (1 / 10 / (2 * σb.l₂)) ∧ K.κmin = 1 / 5 ∧
+      K.cG = 1 - ε ∧ ∀ (O : E3 ≃ₗᵢ[ℝ] E3) (r : ℝ), r ∈ UniformLayerStep3D.ChartClass
         (sphereMarg (1 / 10) 1 3) (fun _ => 1 / 10) →
         K.Mem O r (1 / 10) Gb (shellCollar 1 3 fun _ => 1 / 10) (shellXt 3) := by
   have h0 : ∀ z ∈ shellAnn 1 3 (fun _ => (1 : ℝ) / 10), z ≠ 0 := fun z hz h => by
     have := hz.1; rw [h, norm_zero] at this; norm_num at this
   have hR : ∀ z ∈ shellAnn 1 3 (fun _ => (1 : ℝ) / 10), ‖z‖ ≤ 3 := fun z hz => by
     have := hz.2; norm_num at this; linarith
-  exact shell_classBridge_of σb (d := 1 / 10) (r₀ := 1) (R := 3) (m := fun _ => 1 / 10)
+  exact shell_classBridge_of_consts σb (d := 1 / 10) (r₀ := 1) (R := 3) (m := fun _ => 1 / 10)
     (by norm_num) (by norm_num) (by norm_num) (contDiff_Gb.of_le (by exact_mod_cast le_top))
     smoothMetric_Gb (fun _ => by norm_num) (by norm_num) (κ := 1 / 5) (cG := 1 - ε) (by norm_num)
     (by norm_num [ε]) (fun z _ u => Gb_coercive z u)
@@ -229,9 +229,19 @@ def Kb : TensorChartClass3D.ChartClass := bump_class.choose
 theorem Kb_ηbar : Kb.ηbar = min (1 / 10 / 2) (1 / 10 / (2 * σb.l₂)) :=
   bump_class.choose_spec.2.2.2.2.2.2.1
 
+/-- The class's convexity constant is the explicit `κ = 1/5` (REVIEW_1794_H3 B1). -/
+theorem Kb_κmin : Kb.κmin = 1 / 5 := bump_class.choose_spec.2.2.2.2.2.2.2.1
+
+/-- The class's coercivity constant is the explicit `c_G = 1 − ε = 19/20` (REVIEW_1794_H3 B1). -/
+theorem Kb_cG : Kb.cG = 1 - ε := bump_class.choose_spec.2.2.2.2.2.2.2.2.1
+
+/-- The bend d-ceiling `d / ((1 + d) r_lo) < κ_min c_G` of `Kb`, with the explicit constants:
+`(1/10)/((11/10)(11/10)) < (1/5)(19/20)`. -/
+theorem Kb_d_ceiling : Kb.dhi / ((1 + Kb.dhi) * Kb.rlo) < Kb.κmin * Kb.cG := Kb.d_ceiling
+
 theorem Kb_mem (O : E3 ≃ₗᵢ[ℝ] E3) :
     Kb.Mem O 2 (1 / 10) Gb (shellCollar 1 3 fun _ => 1 / 10) (shellXt 3) :=
-  bump_class.choose_spec.2.2.2.2.2.2.2 O 2 two_mem
+  bump_class.choose_spec.2.2.2.2.2.2.2.2.2 O 2 two_mem
 
 /-- The 5d class over `Kb`: weight `r = 0`, launch cutoff `χ₁` of the flat witness. -/
 def Kb' : LocalInjectivity3D.ChartClass where
