@@ -431,6 +431,34 @@ theorem capConfine_fwd {γ γ' γ'' : ℝ → F} {X' X'' : ℝ → ℝ} {p : F}
     have := (pow_le_pow_iff_left₀ hρ0 (norm_nonneg _) two_ne_zero).1 this
     linarith
 
+/-- **Cap confinement, backward half**: `capConfine_fwd` for `t ↦ γ (−t)`. Backward in time the
+descent is `0 < X′ < δ`, so the bend is asked there. -/
+theorem capConfine_bwd {γ γ' γ'' : ℝ → F} {X' X'' : ℝ → ℝ} {p : F}
+    {s₀ ρ R₁ τlo κ v₀ C₁ m δ Xmax : ℝ}
+    (hm : 0 < m) (hδ0 : 0 < δ) (hκ : 0 < κ) (hv₀ : 0 < v₀) (hρR : ρ < R₁) (hτρ : τlo ≤ ρ)
+    (hγ : ∀ t, HasDerivAt γ (γ' t) t) (hγ' : ∀ t, HasDerivAt γ' (γ'' t) t)
+    (hX : ∀ t, HasDerivAt (fun s => ‖γ s + p‖ - s₀) (X' t) t)
+    (hX' : ∀ t, HasDerivAt X' (X'' t) t) (h0 : ‖γ 0‖ < ρ)
+    (hS : X' 0 ^ 2 < 2 * m * (‖γ 0 + p‖ - s₀)) (hδ : 2 * m * Xmax ≤ δ ^ 2)
+    (hmax : ∀ t, ‖γ t‖ ≤ ρ → ‖γ t + p‖ - s₀ ≤ Xmax)
+    (hbend : ∀ t, ‖γ t‖ ≤ ρ → 0 < ‖γ t + p‖ - s₀ → 0 < X' t → X' t < δ → m ≤ X'' t)
+    (hform : ∀ t, τlo ≤ ‖γ t‖ → ‖γ t‖ ≤ R₁ →
+      κ * ‖γ' t‖ ^ 2 - C₁ * inner ℝ (γ t) (γ' t) ^ 2 ≤ ‖γ' t‖ ^ 2 + inner ℝ (γ t) (γ'' t))
+    (hspeed : ∀ t, τlo ≤ ‖γ t‖ → ‖γ t‖ ≤ R₁ → v₀ ≤ ‖γ' t‖)
+    (hexit : ∃ T, 0 ≤ T ∧ R₁ ≤ ‖γ (-T)‖) :
+    ∃ b, 0 ≤ b ∧ R₁ ≤ ‖γ (-b)‖ ∧ ∀ t ∈ Icc 0 b, ‖γ (-t)‖ < ρ → 0 < ‖γ (-t) + p‖ - s₀ := by
+  have hn : ∀ t : ℝ, HasDerivAt (fun t : ℝ => -t) (-1) t := fun t => hasDerivAt_neg t
+  refine capConfine_fwd (γ := fun t => γ (-t)) (γ' := fun t => -γ' (-t)) (γ'' := fun t => γ'' (-t))
+    (X' := fun t => -X' (-t)) (X'' := fun t => X'' (-t)) (p := p) (s₀ := s₀) hm hδ0 hκ hv₀ hρR hτρ
+    (fun t => ((hγ (-t)).scomp t (hn t)).congr_deriv (by simp))
+    (fun t => ((hγ' (-t)).scomp t (hn t)).neg.congr_deriv (by simp))
+    (fun t => ((hX (-t)).comp t (hn t)).congr_deriv (by ring))
+    (fun t => ((hX' (-t)).comp t (hn t)).neg.congr_deriv (by ring))
+    (by simpa using h0) (by simpa using hS) hδ (fun t ht => hmax (-t) ht)
+    (fun t ht hx h1 h2 => hbend (-t) ht hx (by linarith) (by linarith))
+    (fun t h1 h2 => by simpa [inner_neg_right] using hform (-t) h1 h2)
+    (fun t h1 h2 => by simpa using hspeed (-t) h1 h2) hexit
+
 end Split
 
 end MathlibExt.Analysis.Scattering.CapConfineDip3D

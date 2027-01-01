@@ -69,6 +69,13 @@ info: 'MathlibExt.Analysis.Scattering.CapConfineDip3D.capConfine_fwd' depends on
 #guard_msgs (whitespace := lax) in
 #print axioms capConfine_fwd
 
+/--
+info: 'MathlibExt.Analysis.Scattering.CapConfineDip3D.capConfine_bwd' depends on axioms:
+ [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms capConfine_bwd
+
 namespace MathlibExtTest.CapConfineDip3D
 
 theorem hasDerivAt_par (a b : ℝ) (t : ℝ) :
@@ -185,6 +192,59 @@ theorem confine_instance : ∃ b, 0 ≤ b ∧ (3 / 2 : ℝ) ≤ ‖((b : ℝ) : 
     simp
   · refine ⟨2, by norm_num, ?_⟩
     rw [norm_line, show (3 / 2 : ℝ) = √(9 / 4) by
+      rw [show (9 / 4 : ℝ) = (3 / 2) ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]]
+    exact Real.sqrt_le_sqrt (by norm_num)
+
+/-- The backward half on the same line (`γ (−t) = −t + i`). -/
+theorem confine_instance_bwd : ∃ b, 0 ≤ b ∧ (3 / 2 : ℝ) ≤ ‖((-b : ℝ) : ℂ) + Complex.I‖ ∧
+    ∀ t ∈ Icc 0 b, ‖((-t : ℝ) : ℂ) + Complex.I‖ < 5 / 4 →
+      0 < ‖((-t : ℝ) : ℂ) + Complex.I + 0‖ - 1 / 2 := by
+  have hs : ∀ s : ℝ, 0 < s ^ 2 + 1 := fun s => by positivity
+  have hX : ∀ t : ℝ, HasDerivAt (fun s : ℝ => ‖((s : ℝ) : ℂ) + Complex.I + 0‖ - 1 / 2)
+      (t / √(t ^ 2 + 1)) t := by
+    intro t
+    have h := ((hasDerivAt_sq1 t).sqrt (hs t).ne').sub_const (1 / 2 : ℝ)
+    have he : (fun s : ℝ => ‖((s : ℝ) : ℂ) + Complex.I + 0‖ - 1 / 2) =
+        fun s => √(s ^ 2 + 1) - 1 / 2 := by funext s; rw [add_zero, norm_line]
+    rw [he]; convert h using 1
+    have : √(t ^ 2 + 1) ≠ 0 := (Real.sqrt_pos.2 (hs t)).ne'
+    field_simp
+  have hX' : ∀ t : ℝ, HasDerivAt (fun t : ℝ => t / √(t ^ 2 + 1))
+      (1 / ((t ^ 2 + 1) * √(t ^ 2 + 1))) t := by
+    intro t
+    have hq : 0 < √(t ^ 2 + 1) := Real.sqrt_pos.2 (hs t)
+    have h := (hasDerivAt_id' t).div ((hasDerivAt_sq1 t).sqrt (hs t).ne') hq.ne'
+    convert h using 1
+    have hsq : √(t ^ 2 + 1) ^ 2 = t ^ 2 + 1 := Real.sq_sqrt (hs t).le
+    field_simp
+    nlinarith [hsq]
+  refine capConfine_bwd (γ := fun t : ℝ => (t : ℂ) + Complex.I) (γ' := fun _ => 1)
+    (γ'' := fun _ => 0) (p := 0) (s₀ := 1 / 2) (ρ := 5 / 4) (R₁ := 3 / 2) (τlo := 0)
+    (κ := 1 / 2) (v₀ := 1) (C₁ := 0) (m := 1 / 16) (δ := 1) (Xmax := 2)
+    (by norm_num) one_pos (by norm_num) one_pos (by norm_num) (by norm_num)
+    (fun t => by simpa using ((hasDerivAt_id' t).ofReal_comp).add_const Complex.I)
+    (fun t => hasDerivAt_const t (1 : ℂ)) hX hX' ?_ ?_ (by norm_num) ?_ ?_ ?_ ?_ ?_
+  · rw [norm_line]; norm_num
+  · simp only [zero_div, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow]
+    rw [add_zero, norm_line]; norm_num
+  · intro t ht
+    rw [add_zero, norm_line]
+    rw [norm_line] at ht
+    have : √(t ^ 2 + 1) ≤ 5 / 4 := ht
+    linarith
+  · intro t ht _ _ _
+    rw [norm_line] at ht
+    have hq : 0 < √(t ^ 2 + 1) := Real.sqrt_pos.2 (hs t)
+    have hsq : √(t ^ 2 + 1) ^ 2 = t ^ 2 + 1 := Real.sq_sqrt (hs t).le
+    rw [div_le_div_iff₀ (by norm_num) (by positivity)]
+    nlinarith
+  · intro t _ _
+    norm_num
+  · intro t _ _
+    simp
+  · refine ⟨2, by norm_num, ?_⟩
+    simp only [Complex.ofReal_neg]
+    rw [← Complex.ofReal_neg, norm_line, show (3 / 2 : ℝ) = √(9 / 4) by
       rw [show (9 / 4 : ℝ) = (3 / 2) ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]]
     exact Real.sqrt_le_sqrt (by norm_num)
 
