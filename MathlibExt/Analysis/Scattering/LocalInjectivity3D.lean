@@ -415,7 +415,7 @@ def NormalKillsPot (K : ChartClass) (Nt : NormalOps K) : Prop :=
 /-- **ClosedRangePot K** (3d, #1712): `u - solProj u` is a graph-norm limit of `dsF` of test fields
 of the chart region (`v ∈ Dom`), with `‖v‖ ≤ C_Q ‖u‖`. -/
 def ClosedRangePot (K : ChartClass) : Prop :=
-  ∃ η₁ > 0, ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ CQ : ℝ, ∀ c : ChartAt K, c.η ≤ η₁ →
+  ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ η₁ > 0, ∃ CQ : ℝ, ∀ c : ChartAt K, c.η ≤ η₁ →
     ∀ u : c.ch.L2F K.r,
     ∃ (w : ℕ → E3 → Vec3C) (v : E3 → Vec3C), (∀ n, c.ch.IsTestField (w n)) ∧
       Tendsto (fun n => eLpNorm (w n - v) 2 (c.ch.measureF K.r)) atTop (𝓝 0) ∧
@@ -463,14 +463,14 @@ def CTInstanceDsF (K : ChartClass) : Prop :=
 /-- **StarSolBound K Bx Nt** (4f): `(★sol′)` for the true `N` on `{x < δ₀} ∩ Ω₂`, uniformly on
 the class: `C` and `δ₀` depend on the class and `F` only. -/
 def StarSolBound (K : ChartClass) (Bx : BoxSystem K) (Nt : NormalOps K) : Prop :=
-  ∃ η₁ > 0, ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ C δ₀ : ℝ, 0 < δ₀ ∧ ∀ c : ChartAt K, c.η ≤ η₁ →
+  ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ η₁ > 0, ∃ C δ₀ : ℝ, 0 < δ₀ ∧ ∀ c : ChartAt K, c.η ≤ η₁ →
     ∀ fam : CurveFamily c.ch, TrueFam K fam →
     StarSolBoundOn (Bx c F).B (fun u => ‖u‖) (Nt c F fam) (Bx c F).div (admSet c c.ch.region) C δ₀
 
 /-- **NormalUpperBound K Bx Nt** (4f-U): `‖N u‖_{H¹_box} ≤ C_U ‖u‖`, uniformly in the number of
 boxes and on the class. -/
 def NormalUpperBound (K : ChartClass) (Bx : BoxSystem K) (Nt : NormalOps K) : Prop :=
-  ∃ η₁ > 0, ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ CU : ℝ, ∀ c : ChartAt K, c.η ≤ η₁ →
+  ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ η₁ > 0, ∃ CU : ℝ, ∀ c : ChartAt K, c.η ≤ η₁ →
     ∀ fam : CurveFamily c.ch, TrueFam K fam →
     NormalUpperBoundOn (Bx c F).B (fun u => ‖u‖) (Nt c F fam) CU
 
@@ -478,7 +478,7 @@ def NormalUpperBound (K : ChartClass) (Bx : BoxSystem K) (Nt : NormalOps K) : Pr
 one-forms `h`, `‖h‖_{H⁻¹_box} ≤ (√Λ / F) ‖h‖`. This is `HZeroOn` of `ScatStarSolBoxNorms3D` read on
 the image of the box data's `one`. -/
 def HZero (K : ChartClass) (Bx : BoxSystem K) : Prop :=
-  ∃ η₁ > 0, ∃ F₀ Λ : ℝ, ∀ F, F₀ ≤ F → ∀ c : ChartAt K, c.η ≤ η₁ → ∀ h : c.ch.L2F1 K.r,
+  ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ η₁ > 0, ∃ Λ : ℝ, ∀ c : ChartAt K, c.η ≤ η₁ → ∀ h : c.ch.L2F1 K.r,
     (Bx c F).B.hm1Box ((Bx c F).one h) ≤ ENNReal.ofReal (Real.sqrt Λ / F) * ENNReal.ofReal ‖h‖
 
 /-! ### B2: `NormalKernelCoV` gives `NormalKillsPot` -/
