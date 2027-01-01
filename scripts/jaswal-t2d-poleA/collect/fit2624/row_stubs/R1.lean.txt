@@ -1,0 +1,30 @@
+module
+
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Pair2624Explicit
+
+@[expose] public section
+
+namespace D4Packing.CasePairs
+end D4Packing.CasePairs
+namespace D4Packing.CasePairs.T2f
+end D4Packing.CasePairs.T2f
+namespace D4Packing.CasePairs.T2f.Kappa
+end D4Packing.CasePairs.T2f.Kappa
+namespace D4Packing.CasePairs.T2f.S2115
+end D4Packing.CasePairs.T2f.S2115
+namespace D4Packing.CasePairsData
+end D4Packing.CasePairsData
+namespace D4Packing.Cases
+end D4Packing.Cases
+namespace D4Packing.PackingBounds
+end D4Packing.PackingBounds
+
+namespace D4Packing.CasePairs.T2f.S2115.Closed
+
+open D4Packing.PackingBounds D4Packing.CasePairsData D4Packing.CasePairs D4Packing.CasePairs.T2f
+open D4Packing.CasePairs.T2f.Kappa D4Packing.CasePairs.T2f.S2115 D4Packing.Cases
+
+-- PLANTED STUB (fit test only): statement = lines 45-45 of MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.S2115.Closed @ 6c831b3ccae6
+theorem cert : StepCertF cls26 aSl (vSl (9/4 : ℝ)) (dSl PackingBounds.G 0 (9/4 : ℝ)) := sorry
+
+end D4Packing.CasePairs.T2f.S2115.Closed

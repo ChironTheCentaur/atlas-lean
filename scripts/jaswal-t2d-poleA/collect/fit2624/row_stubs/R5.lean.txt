@@ -1,0 +1,53 @@
+module
+
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Pair2624Explicit
+
+@[expose] public section
+
+namespace D4Packing.CasePairs
+end D4Packing.CasePairs
+namespace D4Packing.CasePairs.Ordinary
+end D4Packing.CasePairs.Ordinary
+namespace D4Packing.CasePairs.T2d
+end D4Packing.CasePairs.T2d
+namespace D4Packing.CasePairs.T2f
+end D4Packing.CasePairs.T2f
+namespace D4Packing.CasePairs.T2f.Asm
+end D4Packing.CasePairs.T2f.Asm
+namespace D4Packing.CasePairs.T2f.Counts
+end D4Packing.CasePairs.T2f.Counts
+namespace D4Packing.CasePairs.T2f.Kappa
+end D4Packing.CasePairs.T2f.Kappa
+namespace D4Packing.CasePairs.T2f.Prices
+end D4Packing.CasePairs.T2f.Prices
+namespace D4Packing.CasePairs.T2f.Quad
+end D4Packing.CasePairs.T2f.Quad
+namespace D4Packing.CasePairs.T2f.S2310
+end D4Packing.CasePairs.T2f.S2310
+namespace D4Packing.CasePairsData
+end D4Packing.CasePairsData
+namespace D4Packing.Cases
+end D4Packing.Cases
+namespace D4Packing.Marked
+end D4Packing.Marked
+namespace D4Packing.MarkedBridge
+end D4Packing.MarkedBridge
+namespace D4Packing.MarkedExplicit
+end D4Packing.MarkedExplicit
+namespace D4Packing.PackingBounds
+end D4Packing.PackingBounds
+
+namespace D4Packing.CasePairs.T2f.S2310.Join
+
+open D4Packing.Marked D4Packing.MarkedBridge D4Packing.CasePairs.T2f D4Packing.CasePairs.T2f.Kappa
+open D4Packing.CasePairs.T2f.Quad D4Packing.CasePairs.Ordinary D4Packing.CasePairsData D4Packing.CasePairs D4Packing.PackingBounds D4Packing.CasePairs.T2f.S2310
+open D4Packing.PackingBounds D4Packing.Marked D4Packing.MarkedExplicit D4Packing.MarkedBridge
+open D4Packing.CasePairsData D4Packing.CasePairs D4Packing.CasePairs.T2f D4Packing.CasePairs.T2f.Counts
+open D4Packing.CasePairs.T2f.Kappa D4Packing.CasePairs.T2f.Prices D4Packing.CasePairs.T2f.Quad D4Packing.CasePairs.T2f.S2310 D4Packing.CasePairs.T2f.Asm
+open D4Packing.CasePairs.T2d D4Packing.Cases D4Packing.CasePairs.Ordinary
+
+-- PLANTED STUB (fit test only): statement = lines 198-199 of MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.S2310.Join @ 6c831b3ccae6
+theorem row :
+    BentCertF2 aSl (vSl (1159/500 : ℝ)) (dSl PackingBounds.G 0 (1159/500 : ℝ)) 0 (18903/62500 : ℝ) := sorry
+
+end D4Packing.CasePairs.T2f.S2310.Join
