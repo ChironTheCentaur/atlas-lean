@@ -70,4 +70,169 @@ axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms shellEnds_width
 
+/-- info: 'MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.shellWindow_mul_eq' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms shellWindow_mul_eq
+
+/-- info: 'MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.shellWindow_mul_eq_real' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms shellWindow_mul_eq_real
+
+/-- info: 'MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.exit_of_sphereForm_slope' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms exit_of_sphereForm_slope
+
+
+/-! Axiom guards for the remaining theorems (#1785 review nit). -/
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.sphere_conv'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.sphere_conv
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.exit_of_sphereForm_outward'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.exit_of_sphereForm_outward
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.hasDerivAt_energy'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.hasDerivAt_energy
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.energy_const'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.energy_const
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.speed_floor_at'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.speed_floor_at
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.speed_floor_on'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.speed_floor_on
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.speed_floor'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.speed_floor
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.isClosed_hitSet'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.isClosed_hitSet
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.bddBelow_hitSet'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.bddBelow_hitSet
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.hitTime_mem'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.hitTime_mem
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.lt_of_lt_hitTime'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.lt_of_lt_hitTime
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.hitTime_le_iff'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.hitTime_le_iff
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.hitTime_eq'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.hitTime_eq
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.hitTime_lt_hitTime'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.hitTime_lt_hitTime
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.measurable_hitTime'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.measurable_hitTime
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.deriv_nonneg_at_hitTime'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.deriv_nonneg_at_hitTime
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.continuous_fwdR'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.continuous_fwdR
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.continuous_bwdR'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.continuous_bwdR
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.shellEnds_order'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.shellEnds_order
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.shellWindow_outside'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.shellWindow_outside
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.width_floor'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.width_floor
+
 end MathlibExtTest.ShellChordWindowBand3D

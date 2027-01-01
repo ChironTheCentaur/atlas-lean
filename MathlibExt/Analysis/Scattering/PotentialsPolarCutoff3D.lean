@@ -16,7 +16,8 @@ On #1686's polar cap chart (region `{x > 0, ‖Ψ w‖ < r + η₂}`, bounded un
 `(r + η₂)² < s₀² + d² r²`), let `v` be `C¹` with `dsF v ∈ L²_F` and `x ‖v‖ ∈ L²_F`, vanishing at
 the outer boundary `Σ₂ = {‖Ψ w‖ = r + η₂}` at a linear rate: `‖v‖ ≤ L · gap` on the region, with
 `gap w = (r + η₂)² − ‖Ψ w‖²`. Then the class of `dsF v` lies in `potSpace F q`
-(`polar_dsF_mem_potSpace`), so the extended transform kills it (`polar_dsF_killed`).
+(`polar_dsF_mem_potSpace`), so the extended transform kills it
+(`polar_dsF_killed`, legacy: see its docstring).
 
 Two cutoffs, applied in turn by `PotentialsCutoff3D`:
 * (ii) at `x → 0`: `χₙ = β((n+1) x)`. The frame derivative is `V₀ x = x²`, `V_{1,2} x = 0`, so
@@ -404,7 +405,13 @@ theorem polar_dsF_mem_potSpace (hd : 0 < d) (hr : 0 < rr) (hη₂ : 0 ≤ η₂)
 
 /-- **The extended transform kills these potentials.** Under the hypotheses of
 `PotentialsKilled3D.potSpace_killed` on the polar cap chart, `I` vanishes on the class of
-`dsF v` for every `v` as in `polar_dsF_mem_potSpace`. -/
+`dsF v` for every `v` as in `polar_dsF_mem_potSpace`.
+
+*Legacy.* `hgeo : fam.IsGeodesic` asks for the frame geodesic equation at all times and for every
+launch. On a polar cap chart that cannot hold together with `LocalInjectivity3D.Launch`
+(`TrueFamNoGoWitness3D.no_geodesicOn_launch`), so this theorem does not reach the families of the
+tensor-rigidity headline. Those go through `LocalInjectivity3D.BF_dsF_eq_zero_on` and the
+`χ`-guarded `NormalKernelCoV` instead. -/
 theorem polar_dsF_killed (hd : 0 < d) (hr : 0 < rr) (hη₂ : 0 ≤ η₂)
     (hc : (rr + η₂) ^ 2 < s₀ rr d η ^ 2 + d ^ 2 * rr ^ 2)
     {fam : CurveFamily (polarCapChart O rr d η η₂ G hs hG)} (hgeo : fam.IsGeodesic) (F q : ℝ)

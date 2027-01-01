@@ -42,7 +42,6 @@ noncomputable def K₀ : ChartClass where
   κmin := 1
   Bx := 1
   cx := 1
-  m₁ := 1
   m₂ := 1
   m₃ := 1
   m₄ := 1
@@ -60,12 +59,12 @@ noncomputable def K₀ : ChartClass where
   xext_pos := one_pos
   κmin_pos := one_pos
   cx_pos := one_pos
-  m₁_pos := one_pos
   m₂_pos := one_pos
   m₃_pos := one_pos
   m₄_pos := one_pos
   ηbar := 1
   ηbar_pos := one_pos
+  d_ceiling := by norm_num
 
 /-- A class for #1624's shell (REVIEW_1718_K4K5): `x_ext < r₋` and `r₊ + x_ext < R = 3`, so the
 collar balls stay inside the shell and away from the origin. -/

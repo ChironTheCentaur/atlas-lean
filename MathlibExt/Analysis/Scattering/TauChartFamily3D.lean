@@ -32,11 +32,11 @@ theorem uses (rulings R1–R4 of the plan, on REVIEW_1710):
   `c/2`. The finite cap cover and the gluing of the cap corrections are inside `LocalInjAE`; the
   gluing lemma itself is `GlueCapsWeak3D`.
 * **R1, η-free margins.** `sphereMarg`: for #1624's shell, whose level sets are spheres (`r = τ`),
-  the `η → 0` limits of the chart margins: `(1 + d) r − 1` (`s₀ − 1`), `c_M = d(1 + d) r / 2`
+  the `η → 0` limits of the chart margins: `c_M = d(1 + d) r / 2`
   (the relative azimuthal margin's `η`-free part), the hc limit `((1 + d)² + d² − 1) r²`, the room
-  `r − r₀` and `R − r`. They do not depend on the base point (rotation), and
-  `sphere_uniform_class` gives one class on any compact range of levels inside
-  `(max r₀ (1/(1 + d)), R)`. The `η`-dependent margins at a given `η` are 5d's `η₀(K)` (R1).
+  `r − r₀` and `R − r` (the unit-dependent `(1 + d) r − 1` is dropped, VACUITY_AUDIT F6). They do
+  not depend on the base point (rotation), and `sphere_uniform_class` gives one class on any
+  compact range of levels inside `(max r₀ 0, R)`. The `η`-dependent margins at a given `η` are 5d's `η₀(K)` (R1).
 * **Control.** `not_exists_class_of_flat`: if the level sets flatten at an endpoint (a margin is
   continuous on the compact set but vanishes at one point), no class with positive margins holds.
 
@@ -153,6 +153,14 @@ def CutoffAt (xt : M → ℝ) (ds : (M → V) → M → W) (bdry : (M → V) →
   ∃ u, bdry u ∧ (∀ᵐ p ∂μ, p ∈ Omega xt (τ + ε) → u p = v p) ∧
     ∀ᵐ p ∂μ, p ∈ Omega xt (τ + ε) → ds u p = ds v p
 
+omit [AddCommGroup V] [AddCommGroup W] in
+/-- **`CutoffAt` holds with `u := v`** (RULING_CUTOFF, 2027-01-01): `IsPotAE` already asks the
+boundary condition of the potential (`IsPotAE.2`), so no cutoff function is needed. The real
+cut-and-extend work sits where the correction `v₂` is built (cap split / glue). -/
+theorem cutoffAt_self {xt : M → ℝ} {ds : (M → V) → M → W} {bdry : (M → V) → Prop} {f : M → W}
+    {τ ε : ℝ} {v : M → V} (hv : IsPotAE μ xt ds bdry f τ v) : CutoffAt μ xt ds bdry τ ε v :=
+  ⟨v, hv.2, Filter.Eventually.of_forall fun _ _ => rfl, Filter.Eventually.of_forall fun _ _ => rfl⟩
+
 /-- `d^s` of a difference, from additivity a.e. -/
 theorem ds_sub_ae {ds : (M → V) → M → W} (hds : ∀ u w, ds (u + w) =ᵐ[μ] ds u + ds w)
     (u w : M → V) : ds (u - w) =ᵐ[μ] ds u - ds w := by
@@ -164,7 +172,8 @@ theorem ds_sub_ae {ds : (M → V) → M → W} (hds : ∀ u w, ds (u + w) =ᵐ[�
 
 /-- **R2: the local step from a cutoff, local injectivity and unique continuation.** For `τ`
 in `(τ₀, τ₁]`, a potential `v` on `Ω_τ` is cut off to `u` (`CutoffAt`); local injectivity at
-`σ = τ + ε` applied to `f − d^s u` gives `v₂`, and `u + v₂` is a potential on `Ω_{τ+ε−c}` that
+`σ = τ + ε` applied to `f − d^s u` gives `v₂` (the cutoff is `u := v`, `cutoffAt_self`; no
+`hcut` hypothesis since RULING_CUTOFF), and `u + v₂` is a potential on `Ω_{τ+ε−c}` that
 agrees with `v` a.e. on `Ω_τ` by unique continuation from `Col (τ + ε)`. So the local step holds
 with depth `c − ε`. -/
 theorem localStepAE_of_cutoff {xt : M → ℝ} {ds : (M → V) → M → W} {bdry : (M → V) → Prop}
@@ -172,14 +181,13 @@ theorem localStepAE_of_cutoff {xt : M → ℝ} {ds : (M → V) → M → W} {bdr
     (hds : ∀ u w, ds (u + w) =ᵐ[μ] ds u + ds w) (hbdry : ∀ u w, bdry u → bdry w → bdry (u + w))
     (hnullF : ∀ u σ, bdry u → nullF f σ → nullF (f - ds u) σ)
     (hε : 0 < ε) (hεc : ε < c)
-    (hcut : ∀ τ, τ₀ < τ → τ ≤ τ₁ → ∀ v, IsPotAE μ xt ds bdry f τ v → CutoffAt μ xt ds bdry τ ε v)
     (hinj : ∀ τ, τ₀ < τ → τ ≤ τ₁ → LocalInjAE μ xt ds bdry nullF Col (τ + ε) c)
     (hcol : ∀ τ, τ₀ < τ → τ ≤ τ₁ → Col (τ + ε) ⊆ Omega xt (τ + ε))
     {adm : (M → V) → Prop} (hadm : ∀ u w, bdry u → bdry w → adm (u - w))
     (huc : ∀ τ, τ₀ < τ → τ ≤ τ₁ → UCOnAE μ xt ds adm τ (Col (τ + ε))) :
     LocalStepAE μ xt ds bdry (f) (nullF f) (c - ε) τ₀ τ₁ := by
   refine ⟨by linarith, fun τ h0 h1 v hv hn => ?_⟩
-  obtain ⟨u, hbu, huv, hduv⟩ := hcut τ h0 h1 v hv
+  obtain ⟨u, hbu, huv, hduv⟩ : CutoffAt μ xt ds bdry τ ε v := cutoffAt_self hv
   have hσ : τ + ε - c = τ - (c - ε) := by ring
   -- `f' = f − d^s u` vanishes a.e. on `Ω_{τ+ε}`
   have hsub : Omega xt (τ + ε) ⊆ Omega xt τ := Omega_anti xt (by linarith)
@@ -221,11 +229,15 @@ variable {M V W P ι B : Type*} [MeasurableSpace M] {μ : Measure M} [AddCommGro
 
 /-- **5d's constants depend on the class only, with charts over (level, base point).** For every
 class `m > 0` there is `η₀ > 0` such that every `η ∈ (0, η₀]` has one depth `c > 0` serving
-every level `σ` all of whose charts `q (σ, p)`, `(σ, p) ∈ S`, lie in the class. -/
+every level `σ` all of whose charts `q (σ, p)`, `(σ, p) ∈ S`, lie in the class, and which lies
+at or above some level of `S` (CAP_GLUE_SCOPE, 2027-01-01: below every level of `S` the class
+condition is vacuous and no chart serves the layer, so without this premise the step is asked on
+layers no chart reaches; the loop only uses levels `σ = τ + ε > τ₀`). -/
 def QuantLocalInjIdx (marg : P → ι → ℝ) (q : ℝ × B → P) (S : Set (ℝ × B))
     (LI : ℝ → ℝ → ℝ → Prop) : Prop :=
   ∀ m : ι → ℝ, (∀ i, 0 < m i) → ∃ η₀ > 0, ∀ η, 0 < η → η ≤ η₀ →
-    ∃ c > 0, ∀ σ, (∀ p, (σ, p) ∈ S → q (σ, p) ∈ ChartClass marg m) → LI η σ c
+    ∃ c > 0, ∀ σ, (∃ x ∈ S, x.1 ≤ σ) →
+      (∀ p, (σ, p) ∈ S → q (σ, p) ∈ ChartClass marg m) → LI η σ c
 
 /-- **The uniform a.e. layer step over (level, base point).** `S` is the compact set of levels
 and base points; every level `σ ∈ (τ₀, τ₁ + 1]` used by a step has all its charts in `S`. The
@@ -239,11 +251,9 @@ theorem uniform_localStepAE [Finite ι] {xt : M → ℝ} {ds : (M → V) → M �
     (hcont : ∀ i, ContinuousOn (fun x => marg (q x) i) S)
     (hpos : ∀ x ∈ S, ∀ i, 0 < marg (q x) i)
     (hquant : QuantLocalInjIdx marg q S fun _ σ c => LocalInjAE μ xt ds bdry nullF Col σ c)
-    (hcut : ∀ ε > 0, ∀ τ, τ₀ < τ → τ ≤ τ₁ → ∀ v, IsPotAE μ xt ds bdry f τ v →
-      CutoffAt μ xt ds bdry τ ε v)
     (hcol : ∀ σ, Col σ ⊆ Omega xt σ) {adm : (M → V) → Prop}
     (hadm : ∀ u w, bdry u → bdry w → adm (u - w))
-    (huc : ∀ τ σ, τ < σ → UCOnAE μ xt ds adm τ (Col σ)) :
+    (huc : ∀ τ σ, τ < σ → UCOnAE μ xt ds adm τ (Col σ)) (hlow : ∃ x ∈ S, x.1 ≤ τ₀) :
     ∃ m : ι → ℝ, (∀ i, 0 < m i) ∧ (∀ x ∈ S, q x ∈ ChartClass marg m) ∧
       ∃ c' > 0, LocalStepAE μ xt ds bdry f (nullF f) c' τ₀ τ₁ := by
   obtain ⟨m, hm, hK⟩ := exists_uniform_class hS hcont hpos
@@ -253,7 +263,9 @@ theorem uniform_localStepAE [Finite ι] {xt : M → ℝ} {ds : (M → V) → M �
   have hε : 0 < ε := lt_min (by linarith) one_pos
   have hεc : ε < c := lt_of_le_of_lt (min_le_left _ _) (by linarith)
   refine ⟨m, hm, hK, c - ε, by linarith, localStepAE_of_cutoff hds hbdry hnullF hε hεc
-    (hcut ε hε) (fun τ _ _ => hLI _ fun p hp => hK _ hp) (fun τ _ _ => hcol _)
+    (fun τ hτ _ => hLI _ (by
+      obtain ⟨x, hx, hxτ⟩ := hlow
+      exact ⟨x, hx, by linarith⟩) fun p hp => hK _ hp) (fun τ _ _ => hcol _)
     hadm (fun τ _ _ => huc τ _ (by linarith))⟩
 
 /-- **Uniform a.e. layer stripping.** With `nullF f σ` for every `σ ≤ τ₁` and a potential
@@ -266,15 +278,14 @@ theorem uniform_layer_stripping_ae [Finite ι] {xt : M → ℝ} {ds : (M → V) 
     (hcont : ∀ i, ContinuousOn (fun x => marg (q x) i) S)
     (hpos : ∀ x ∈ S, ∀ i, 0 < marg (q x) i)
     (hquant : QuantLocalInjIdx marg q S fun _ σ c => LocalInjAE μ xt ds bdry nullF Col σ c)
-    (hcut : ∀ ε > 0, ∀ τ, τ₀ < τ → τ ≤ τ₁ → ∀ v, IsPotAE μ xt ds bdry f τ v →
-      CutoffAt μ xt ds bdry τ ε v)
     (hcol : ∀ σ, Col σ ⊆ Omega xt σ) {adm : (M → V) → Prop}
     (hadm : ∀ u w, bdry u → bdry w → adm (u - w))
     (huc : ∀ τ σ, τ < σ → UCOnAE μ xt ds adm τ (Col σ))
-    (hnull : ∀ σ, σ ≤ τ₁ → nullF f σ) {v₁ : M → V} (h₁ : IsPotAE μ xt ds bdry f τ₁ v₁) :
+    (hnull : ∀ σ, σ ≤ τ₁ → nullF f σ) {v₁ : M → V} (h₁ : IsPotAE μ xt ds bdry f τ₁ v₁)
+    (hlow : ∃ x ∈ S, x.1 ≤ τ₀) :
     ∃ v, IsPotAE μ xt ds bdry f τ₀ v ∧ ∀ᵐ p ∂μ, p ∈ Omega xt τ₁ → v p = v₁ p := by
   obtain ⟨-, -, -, c, -, hstep⟩ :=
-    uniform_localStepAE hS hds hbdry hnullF hcont hpos hquant hcut hcol hadm huc
+    uniform_localStepAE hS hds hbdry hnullF hcont hpos hquant hcol hadm huc hlow
   exact layer_stripping_ae hstep (fun σ _ h => hnull σ h) h₁
 
 end Uniform
@@ -282,22 +293,25 @@ end Uniform
 /-! ## R1: the η-free margins of the sphere family (#1624's shell) -/
 
 /-- The `η → 0` limits of the polar-cap chart margins at radius `r` with offset `d`, for the shell
-`r₀ ≤ ‖z‖ ≤ R` (`PolarCapScatChart3D.s₀ = (1 + d) r − η`, `LevelSetCollarInBox3D.xM`):
-0: `s₀ − 1 → (1 + d) r − 1`; 1: `c_M = d (1 + d) r / 2`; 2: hc, `s₀² + d² r² − r² →
-((1 + d)² + d² − 1) r²`; 3: `r − r₀`; 4: `R − r`. -/
-def sphereMarg (d r₀ R : ℝ) (r : ℝ) : Fin 5 → ℝ :=
-  ![(1 + d) * r - 1, d * (1 + d) * r / 2, ((1 + d) ^ 2 + d ^ 2 - 1) * r ^ 2, r - r₀, R - r]
+`r₀ ≤ ‖z‖ ≤ R` (`LevelSetCollarInBox3D.xM`): 0: `c_M = d (1 + d) r / 2`; 1: hc,
+`s₀² + d² r² − r² → ((1 + d)² + d² − 1) r²`; 2: `r − r₀`; 3: `R − r`.
 
-theorem continuous_sphereMarg (d r₀ R : ℝ) (i : Fin 5) :
+VACUITY_AUDIT F6 (2027-01-01): the former component `(1 + d) r − 1` (the limit of `s₀ − 1`) is
+dropped. It had no consumer, and it is not scale-invariant: it forbade every level
+`r ≤ 1/(1 + d)`, so for `r₀ < 1/(1 + d)` the layers near `r₀` had no class charts. Every component
+kept here is positive at every level of the open shell (`sphereMarg_pos`). -/
+def sphereMarg (d r₀ R : ℝ) (r : ℝ) : Fin 4 → ℝ :=
+  ![d * (1 + d) * r / 2, ((1 + d) ^ 2 + d ^ 2 - 1) * r ^ 2, r - r₀, R - r]
+
+theorem continuous_sphereMarg (d r₀ R : ℝ) (i : Fin 4) :
     Continuous fun r => sphereMarg d r₀ R r i := by
   fin_cases i <;> simp [sphereMarg] <;> fun_prop
 
-/-- Positivity of the sphere margins: `d > 0`, `r > 1/(1 + d)`, `r₀ < r < R`. -/
-theorem sphereMarg_pos {d r₀ R r : ℝ} (hd : 0 < d) (hr : 1 < (1 + d) * r) (hr₀ : r₀ < r)
-    (hR : r < R) (i : Fin 5) : 0 < sphereMarg d r₀ R r i := by
-  have hr0 : 0 < r := by nlinarith
+/-- Positivity of the sphere margins: `d > 0`, `0 < r`, `r₀ < r < R`. No lower bound on `r` in
+units of length (F6). -/
+theorem sphereMarg_pos {d r₀ R r : ℝ} (hd : 0 < d) (hr : 0 < r) (hr₀ : r₀ < r)
+    (hR : r < R) (i : Fin 4) : 0 < sphereMarg d r₀ R r i := by
   fin_cases i <;> simp [sphereMarg]
-  · linarith
   · positivity
   · have : 0 < (1 + d) ^ 2 + d ^ 2 - 1 := by nlinarith
     positivity
@@ -306,22 +320,16 @@ theorem sphereMarg_pos {d r₀ R r : ℝ} (hd : 0 < d) (hr : 1 < (1 + d) * r) (h
 
 /-- **One class for the sphere family.** The chart at `(τ, p)` has radius `r = τ` whatever the base
 point `p` (rotation), so for a compact set `S` of (level, base point) pairs whose levels lie in
-`(max r₀ (1/(1 + d)), R)`, one class with positive margins contains every chart. The cap parameter
+`(max r₀ 0, R)`, one class with positive margins contains every chart. The cap parameter
 is `d ∈ (0, 1]`: 5d's class needs `dhi ≤ 1` (REVIEW_1715 L2), and the family has `dlo = dhi = d`. -/
 theorem sphere_uniform_class {B : Type*} [TopologicalSpace B] {d r₀ R : ℝ} (hd : 0 < d)
     (hd1 : d ≤ 1) {S : Set (ℝ × B)} (hS : IsCompact S)
-    (hlev : ∀ x ∈ S, 1 < (1 + d) * x.1 ∧ r₀ < x.1 ∧ x.1 < R) :
-    d ∈ Ioc 0 1 ∧ ∃ m : Fin 5 → ℝ, (∀ i, 0 < m i) ∧
+    (hlev : ∀ x ∈ S, 0 < x.1 ∧ r₀ < x.1 ∧ x.1 < R) :
+    d ∈ Ioc 0 1 ∧ ∃ m : Fin 4 → ℝ, (∀ i, 0 < m i) ∧
       ∀ x ∈ S, x.1 ∈ ChartClass (sphereMarg d r₀ R) m :=
   ⟨⟨hd, hd1⟩, exists_uniform_class (q := fun x : ℝ × B => x.1) hS
     (fun i => ((continuous_sphereMarg d r₀ R i).comp continuous_fst).continuousOn)
     (fun x hx i => sphereMarg_pos hd (hlev x hx).1 (hlev x hx).2.1 (hlev x hx).2.2 i)⟩
-
-/-- The explicit value of the first margin over a level range `[a, b]`: `(1 + d) a − 1`. -/
-theorem sphereMarg_zero_ge {d r₀ R a r : ℝ} (hd : 0 ≤ d) (hr : a ≤ r) :
-    (1 + d) * a - 1 ≤ sphereMarg d r₀ R r 0 := by
-  simp only [sphereMarg, Matrix.cons_val_zero]
-  nlinarith
 
 /-! ## Control: a flattening level set -/
 
