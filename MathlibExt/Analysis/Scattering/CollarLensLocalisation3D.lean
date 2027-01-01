@@ -990,7 +990,7 @@ theorem geodesicOn_transfer {τ : ℝ} (hτ : 0 < τ) (hG_out : ∀ z : 𝔼, τ
 
 /-- **L-B5: lens data in collar form.** -/
 theorem collar_lens_data {Ψ : 𝔼 → 𝔼} {ρ₁ τ c R κ B A c₀ c₂ : ℝ} (hτ : 0 < τ) (hρτ : ρ₁ < τ)
-    (hτR : τ < R) (hc0 : 0 ≤ c) (hc : 0 ≤ τ - c)
+    (hτR : τ ≤ R) (hc0 : 0 ≤ c) (hc : 0 ≤ τ - c)
     (hG_out : ∀ z : 𝔼, τ ≤ ‖z‖ → G z = g₁ z) (hGd : HasDerivFieldOn G DG (outerShell3D ρ₁ R))
     (hg₁d : IsDerivField g₁ Dg₁) (hg₁s : IsSymmForm g₁) (hg₁c : CoerciveOnBall g₁ c₀ R)
     (hg₂s : IsSymmForm g₂) (hg₂c : CoerciveOnBall g₂ c₂ R)
@@ -1018,10 +1018,10 @@ theorem collar_lens_data {Ψ : 𝔼 → 𝔼} {ρ₁ τ c R κ B A c₀ c₂ : �
     ⟨hη.hasDeriv_γ, hη.hasDeriv_γ', hη.ode, hη.unit⟩
   have hγball : ∀ t ∈ Icc (-T) T, ‖γ t‖ ≤ R := fun t ht => (hγ.in_shell t ht).2
   have hηball : ∀ t ∈ Icc (-T) T, ‖η t‖ ≤ R := fun t ht => (hη.in_shell t ht).2
-  have hGR : ∀ z : 𝔼, ‖z‖ = R → G z = g₁ z := fun z hz => hG_out z (by rw [hz]; exact hτR.le)
+  have hGR : ∀ z : 𝔼, ‖z‖ = R → G z = g₁ z := fun z hz => hG_out z (by rw [hz]; exact hτR)
   have hDR : ∀ z : 𝔼, ‖z‖ = R → DG z = Dg₁ z := fun z hz =>
     derivField_eq_of_out hτ hG_out
-    (hGd z ⟨by rw [hz]; linarith, hz.le⟩) hg₁d (by rw [hz]; exact hτR.le)
+    (hGd z ⟨by rw [hz]; linarith, hz.le⟩) hg₁d (by rw [hz]; exact hτR)
   -- the `G`-geodesic with `γ`'s data at `S_R`
   have hγin := geodesicOn_start_inward hγg (by linarith) hγball hs
     (sphereConvexAt_of_boundary hconv₁ hs)
@@ -1106,7 +1106,7 @@ theorem collar_lens_data {Ψ : 𝔼 → 𝔼} {ρ₁ τ c R κ B A c₀ c₂ : �
       · exact collar_dip (geodesicOn_mono hγg ht₀m le_rfl) ht₀T'
           (geodesicOn_mono hθ ht₀m le_rfl) hbt.le
           (fun s hs' => (hγ.in_shell s ⟨ht₀m.trans hs'.1, hs'.2⟩))
-          (fun s hs' => hθs s ⟨ht₀m.trans hs'.1, hs'.2⟩) hτeq (by rw [hf]; exact hτR.le)
+          (fun s hs' => hθs s ⟨ht₀m.trans hs'.1, hs'.2⟩) hτeq (by rw [hf]; exact hτR)
           hag₀.1 hag₀.2 hM hU hκ hB hA hc0 hc hdepth hdepth' t ⟨htt, ht.2⟩
   -- push forward and match with `η`
   obtain ⟨ζ'', hζ, hζball⟩ := hP θ θ' θ'' (-T) b hθ hθs
