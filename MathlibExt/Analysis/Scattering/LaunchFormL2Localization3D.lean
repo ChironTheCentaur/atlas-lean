@@ -43,7 +43,8 @@ to cut them into boxes. This file does both steps for the frozen operator.
   in the displacement `c`, so the commutator should smooth two orders more than `N`.
 * The partition is a hypothesis: no partition with `‖∇χ_j‖ ≤ C / M` is built here.
 * The bridge from `capForm` of `LensCapCarlemanInjectivity3D` to `launchOp` on a flat cap is not
-  done, so `LensCapCoercivity` is still NOT proved for any cap.
+  done here, so `LensCapCoercivity` is NOT proved in this file (for the Euclidean metric it is
+  proved later, in `FlatCapCoercivity3D`, `lensCapCoercivity_euclid`).
 
 ## References
 

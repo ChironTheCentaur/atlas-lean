@@ -60,7 +60,7 @@ Croke.
   Invent. Math. 205 (2016), 83–120.
 * P. Stefanov, G. Uhlmann, A. Vasy, *Boundary rigidity with partial data*,
   J. Amer. Math. Soc. 29 (2016), 299–332.
-* C. B. Croke, *Rigidity and the distance function between boundary points*,
+* C. B. Croke, *Rigidity and the distance between boundary points*,
   J. Differential Geom. 33 (1991), 445–464.
 -/
 
@@ -166,7 +166,11 @@ depth `δ ≤ δ₁`, every `q ∈ 𝓠` of class `C^k` with bound `Λ` whose in
 the collar are at most `B τ` satisfies `|q| ≤ K₀ B ^ α` on the collar. The constant does not depend
 on `δ`, and the bound holds up to the inner edge of the collar.
 
-This is a statement about the KNOWN metric `g₁` only. For `𝓠 = Set.univ` it is NOT proved in this
+As written it mentions only the known metric `g₁`. But the class `𝓠` is the caller's choice.
+`exists_next_conformal_layer` and `conformal_outer_shell_rigidity_of_extension` ask only that `𝓠`
+contain `e^{2f} - 1`; `conditional_conformal_outer_shell_rigidity_3D` asks that it contain every
+`q` equal to `e^{2f} - 1` on the shell. With `𝓠 = {q | q = e^{2f} - 1 on the shell}`, which meets
+both, it is an assumption about the given pair. For `𝓠 = Set.univ` it is NOT proved in this
 library for any metric, and it is stronger than the weighted estimate of Uhlmann–Vasy; see the
 module docstring. -/
 def ScalarCollarHolderStability (g₁ : Form3D) (Dg₁ : E3 → E3 → E3 → E3 →L[ℝ] ℝ)

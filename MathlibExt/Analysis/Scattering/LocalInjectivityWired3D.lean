@@ -15,7 +15,7 @@ public import MathlibExt.Analysis.Scattering.CollarOuterPoincareClass3D
 
 `psiCutoffFacts : PsiCutoffFacts K` for every class `K`, from the cutoff lemmas of
 `LateralSectorCollar3D` (`Yc_pos`, `contDiff_psi`, `psi_eq_one` on the core `U ⊇ M ∩ region`,
-`psi_frame_le` with `psiBound_small`), all at `η ≤ ηLat K`. With
+`psi_frame_le` with `psiBound_small`), all at `η ≤ min (ηLat K) 1`. With
 `LateralSectorCollar3D.lateralSectorCollar` this removes two of the eight named inputs of
 `LocalInjectivityHeadline3D.local_injectivity`: `localInjectivity_wired` takes the remaining six.
 -/
@@ -36,12 +36,14 @@ theorem psiCutoffFacts (K : ChartClass) : PsiCutoffFacts K := by
   obtain ⟨D₀, hD₀0, hD₀⟩ := exists_profile_deriv_le h₀
   obtain ⟨D₁, hD₁0, hD₁⟩ := exists_profile_deriv_le h₁
   obtain ⟨ηA, hηA, hA⟩ := psiBound_small (K := K) hD₀0 hD₁0 hε
-  refine ⟨min (ηLat K.toChartClass) ηA, lt_min (ηLat_pos _) hηA, fun c hc => ?_⟩
+  refine ⟨min (ηLat K.toChartClass) (min ηA 1), lt_min (ηLat_pos _) (lt_min hηA one_pos),
+    fun c hc => ?_⟩
   have hL : c.η ≤ ηLat K.toChartClass := hc.trans (min_le_left _ _)
-  have hηA' : c.η ≤ ηA := hc.trans (min_le_right _ _)
+  have hηA' : c.η ≤ ηA := hc.trans ((min_le_right _ _).trans (min_le_left _ _))
+  have hη1 : c.η ≤ 1 := hc.trans ((min_le_right _ _).trans (min_le_right _ _))
   refine ⟨Yc_pos c hL, contDiff_psi c hL h₀ h₁, fun z hz hzM => ?_, fun z hz j => ?_⟩
   · exact psi_eq_one c hL h₀ h₁ (mem_U_of_mem_M c hL hz hzM)
-  · exact (psi_frame_le c hL h₀ h₁ hD₀ hD₁ z hz j).trans (hA c hL hηA')
+  · exact (psi_frame_le c hL hη1 h₀ h₁ hD₀ hD₁ z hz j).trans (hA c hL hηA')
 
 variable {K : ChartClass} {Nt : NormalOps K} {Bx : BoxSystem K}
 

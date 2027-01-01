@@ -12,8 +12,8 @@ public import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 public import Mathlib.Analysis.Calculus.LocalExtr.Basic
 
 /-!
-# Barrier Track B / `B2g-assembly`: Fully Discharged 3D Non-Radial Conformal Santaló Equal-Volume
-Theorem
+# Barrier Track B / `B2g-assembly`: 3D Non-Radial Conformal Santaló Equal-Volume Theorem
+(flow-box hypotheses discharged; simplicity still assumed)
 
 This module wires together `#1504` (`NonRadialConformalGeodesicShooting3D`), `#1506`
 (`NonRadialConformalHerglotzBackground3D`), `#1507` (`NonRadialConformalLiouvilleSantalo3D`),
@@ -60,8 +60,18 @@ with **zero** intermediate flow-box hypotheses (`DΨ`, `τ`, `hΨ_d`, `hΨ_inj`,
      `g₁ = (1 + f) g₀` and `g₀` on `stereoInwardBase R lam₀` (discharging `hτ_eq`).
    - `nonradial_conformal_assembled_equal_volume_3D` (**Crown Jewel 2**): proves
      `riemVol3D (fun z => (1 + f z) * n ‖z‖ ^ 2) R = riemVol3D (fun z => n ‖z‖ ^ 2) R`
-     directly matching Claude's `#1510` `conformalPerturb_eq_zero_of_riemVol3D_le` hypothesis.
+     which is the hypothesis of `#1510`'s `conformalPerturb_eq_zero_of_riemVol3D_le`, under
+     simplicity of both metrics and hypotheses on the factors over all of `ℝ³`.
 4. **Section 4 — Concrete Large-Amplitude 3D Witness (`quadIndex 1 10` on `B_1 ⊂ ℝ³`).**
+
+## References
+
+The Santaló / equal-volume route is that of Mukhometov and of Croke.
+
+* R. G. Mukhometov, *On a problem of reconstructing Riemannian metrics*, Siberian Math. J. 22
+  (1981), 420–433.
+* C. B. Croke, *Rigidity and the distance between boundary points*, J. Differential Geom. 33
+  (1991), 445–464.
 -/
 
 @[expose] public section
@@ -2419,15 +2429,20 @@ theorem nonradial_conformal_equal_exitTime_3D
     exact mul_right_cancel₀ hw.2.1.ne' h1
   exact hτ₁_eq_s.trans hτ₀_eq_s
 
-/-- **CROWN JEWEL 2 — Fully Discharged 3D Non-Radial Conformal Equal-Volume Master Theorem
-(Matches Claude's `#1510` `conformalPerturb_eq_zero_of_riemVol3D_le` Bit-for-Bit!):**
+/-- **CROWN JEWEL 2 — 3D Non-Radial Conformal Equal-Volume Theorem, flow-box hypotheses
+discharged (its conclusion is the hypothesis of `#1510`'s
+`conformalPerturb_eq_zero_of_riemVol3D_le`):**
 For ANY `C²` positive non-radial Herglotz-convex conformal perturbation `g₁ = (1 + f) g₀` around an
 arbitrary-amplitude `C²` curved Herglotz radial metric `g₀ = n(‖x‖)² |dx|²` on `B_R ⊂ ℝ³`, under
 equal boundary distances `riemBdryDist (conformalPerturbMetric n f) R = radialBdryDist n R`,
 simplicity, and boundary-arc differentiability of `radialBdryDist`, proves:
 `riemVol3D (fun z => (1 + f z) * n ‖z‖ ^ 2) R = riemVol3D (fun z => n ‖z‖ ^ 2) R`
-with **ZERO** intermediate flow-box hypotheses (`DΨ`, `τ`, `hΨ_d`, `hΨ_inj`, `hdet`, `hcov`,
-`hτ_meas`, `hτ_eq`, `htan`, `C_lip`)! -/
+with none of the intermediate flow-box hypotheses (`DΨ`, `τ`, `hΨ_d`, `hΨ_inj`, `hdet`, `hcov`,
+`hτ_meas`, `hτ_eq`, `htan`, `C_lip`). Still assumed: simplicity of both metrics (`hsimple₁`,
+`hsimple₀`, `hbdry_diff`), where `hsimple₁` is a minimizing property of the unknown metric; and
+the positivity and regularity hypotheses `hlam₁_pos`, `hlam₁_d`, `hgrad₁_d`, `hDX₁_cont` are
+asked on all of `ℝ³`, not only on `B_R`, so `f` and `n` need positive `C²` extensions to all of
+space. The conclusion is equal volume, not `f = 0`. -/
 theorem nonradial_conformal_assembled_equal_volume_3D
     {R c_H : ℝ} {n : ℝ → ℝ} {f : EuclideanSpace ℝ (Fin 3) → ℝ}
     {gradLam₁ gradLam₀ : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3)}

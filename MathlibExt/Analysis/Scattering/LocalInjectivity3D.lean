@@ -130,6 +130,11 @@ structure ChartClass extends TensorChartClass3D.ChartClass where
   /-- The launch cutoff in `lam`. -/
   χ : ℝ → ℝ
   χ_ne_zero : ∃ ε > 0, ∀ lam ∈ Ioo (-ε) ε, χ lam ≠ 0
+  /-- A bound on the launch parameters the cutoff sees (FAMILY_PLAN (c′)). -/
+  Λχ : ℝ
+  /-- The cutoff vanishes for `|lam| > Λχ`: only small normal launches enter (Uhlmann–Vasy's small
+  `λ̃`), the ones whose geodesics leave the region without reaching `x = 0`. -/
+  χ_supp : ∀ lam, χ lam ≠ 0 → |lam| ≤ Λχ
 
 /-- **A chart of the class at height `η`**: a member cap (with the collar `Ucol` of its closed
 chart region and its foliation `xt`, as the shared class's `Mem` takes them; `Mem.metric` is the
@@ -159,6 +164,13 @@ def M : Set E3 := {w | ‖Ψ c.O c.rr c.d c.η w‖ ≤ c.rr}
 
 /-- The collar `𝒞 = Ω₂ \ M`. -/
 def collar : Set E3 := c.ch.region \ c.M
+
+/-- **The lateral cut set** `U_lat = Ω₂ ∩ {‖Ψ‖ < r + (l₂ − λ_w/3) η}` (RULING_LATERAL §2): the
+region cut in sphere levels, a margin `λ_w η / 3` below the free lateral sphere
+`‖Ψ‖ = r + l₂ η`. `(★sol′)` is stated on it (`StarSolBound`), since on the whole region it is
+false: a potential `dsF v` with `v` supported near the lateral sphere, where no box sees it, has
+`N u = 0` and box divergence `0`. -/
+def Ulat : Set E3 := c.ch.region ∩ {w | ‖Ψ c.O c.rr c.d c.η w‖ < c.rr + (K.l₂ - K.lw / 3) * c.η}
 
 end ChartAt
 
@@ -327,6 +339,123 @@ def admSet (U : Set E3) (δ₀ : ℝ) : Set (c.ch.L2F K.r) :=
 
 end ChartObjects
 
+/-! ## Geodesic on the region, for launches in the cutoff's support (FAMILY_PLAN (c′)) -/
+
+/-- **Geodesic on the region, for launches in `S`** (the (c′) restatement, FAMILY_PLAN §2,
+REVIEW_FAMILY_PLAN_SECOND). For `lam ∈ S` the velocity is continuous, and the frame geodesic ODE
+`vel' = -Γ(vel, vel)` holds at every time the curve is in `D` (`TrueFam` takes `D` = the region;
+a consumer that reads the curve further out, REVIEW_FAMILY_PLAN_SECOND A5, asks for a larger `D`).
+On a polar cap chart no family
+satisfies `IsGeodesic` together with the launch condition (the frame vanishes at `x = 0`, which
+inward geodesics reach), so this is the form the true family can meet. -/
+def IsGeodesicOn {ch : ScatChart} (fam : CurveFamily ch) (S : Set ℝ) (D : Set E3) : Prop :=
+  ∀ z lam θ, lam ∈ S → Continuous (fam.vel z lam θ) ∧
+    ∀ t, fam.γ z lam θ t ∈ D → HasDerivAt (fam.vel z lam θ)
+      (WithLp.toLp 2 fun k => -∑ i, ∑ j, ch.Γ (fam.γ z lam θ t) k i j *
+        fam.vel z lam θ t i * fam.vel z lam θ t j) t
+
+/-- A geodesic family is geodesic on the region for every launch set. -/
+theorem isGeodesicOn_of_isGeodesic {ch : ScatChart} {fam : CurveFamily ch} (hg : fam.IsGeodesic)
+    (S : Set ℝ) (D : Set E3) : IsGeodesicOn fam S D := fun z lam θ _ =>
+  ⟨continuous_iff_continuousAt.2 fun t => (hg z lam θ t).continuousAt, fun t _ => hg z lam θ t⟩
+
+/-- **Gauge annihilation on a curved chart, region form.** If the family is geodesic on the region
+for launches in `S` on a set `D ⊇ region` (`IsGeodesicOn S D`), `BF` kills `dsF v` for a test
+one-form `v` at each
+`(z, lam, θ)` with `lam ∈ S` whose curve leaves `tsupport v` for large `|t|`: the integrand is
+`e^{-F/x(z)} d/dt ⟨γ̇, e^{F/x} v⟩(γ t)`. Off `tsupport v` (which lies in the region) the primitive
+vanishes near `t`, so the ODE is needed only while the curve is in the region. -/
+theorem BF_dsF_eq_zero_on {ch : ScatChart} (fam : CurveFamily ch) {S : Set ℝ} {D : Set E3}
+    (hg : IsGeodesicOn fam S D) (hD : ch.region ⊆ D) (F : ℝ) {v : E3 → Vec3C}
+    (hv : ch.IsTestField v) {z : E3} {lam θ : ℝ} (hlam : lam ∈ S)
+    (hexit : ∃ T, ∀ t, T < |t| → fam.γ z lam θ t ∉ tsupport v) :
+    fam.BF F (ch.dsF F v) z lam θ = 0 := by
+  obtain ⟨T, hT⟩ := hexit
+  set γ := fam.γ z lam θ with hγ
+  set vel := fam.vel z lam θ with hvel
+  set w : E3 → Vec3C := fun y => ((rexp (F / ch.x y) : ℝ) : ℂ) • v y with hw
+  have hwk : ∀ k, ContDiff ℝ 1 fun y => w y k := ch.contDiff_conjField F hv
+  have hwd : ∀ k, Differentiable ℝ fun y => w y k := fun k => (hwk k).differentiable one_ne_zero
+  have hγd : ∀ t, HasDerivAt γ (∑ i, vel t i • ch.frame (γ t) i) t := fam.hasDerivAt_γ z lam θ
+  have hγc : Continuous γ := continuous_iff_continuousAt.2 fun t => (hγd t).continuousAt
+  have hvc : Continuous vel := (hg z lam θ hlam).1
+  have hvk : ∀ i, Continuous fun t => vel t i := fun i =>
+    (EuclideanSpace.proj (𝕜 := ℝ) i).continuous.comp hvc
+  -- the primitive and its derivative
+  set acc : Fin 3 → ℝ → ℝ := fun k t => -∑ i, ∑ j, ch.Γ (γ t) k i j * vel t i * vel t j with hacc
+  set f : ℝ → ℂ := fun t => ∑ k, ((vel t k : ℝ) : ℂ) * w (γ t) k with hf
+  set f' : ℝ → ℂ := fun t => ∑ k, (((acc k t : ℝ) : ℂ) * w (γ t) k +
+    ((vel t k : ℝ) : ℂ) * fderiv ℝ (fun y => w y k) (γ t) (∑ i, vel t i • ch.frame (γ t) i))
+    with hf'
+  -- off `tsupport v` both vanish
+  have hw0 : ∀ y ∉ tsupport v, ∀ k, w y k = 0 := fun y hy k =>
+    (ch.conjField_eventually_zero F hy k).self_of_nhds
+  have hdw0 : ∀ y ∉ tsupport v, ∀ k, fderiv ℝ (fun y => w y k) y = 0 := fun y hy k => by
+    rw [(ch.conjField_eventually_zero F hy k).fderiv_eq]; simp
+  have hf'0 : ∀ t, γ t ∉ tsupport v → f' t = 0 := fun t ht => by
+    simp [hf', hw0 _ ht, hdw0 _ ht]
+  have hf0 : ∀ t, γ t ∉ tsupport v → f t = 0 := fun t ht => by simp [hf, hw0 _ ht]
+  have hderiv : ∀ t, HasDerivAt f (f' t) t := fun t => by
+    by_cases hts : γ t ∈ tsupport v
+    · refine HasDerivAt.fun_sum fun k _ => ?_
+      have h1 : HasDerivAt (fun t => vel t k) (acc k t) t := by
+        exact (EuclideanSpace.proj (𝕜 := ℝ) k).hasFDerivAt.comp_hasDerivAt t
+          ((hg z lam θ hlam).2 t (hD (hv.2.2 hts)))
+      exact h1.ofReal_comp.mul ((hwd k (γ t)).hasFDerivAt.comp_hasDerivAt t (hγd t))
+    · have hev : f =ᶠ[𝓝 t] fun _ => (0 : ℂ) := by
+        filter_upwards [hγc.continuousAt.eventually_mem
+          ((isClosed_tsupport v).isOpen_compl.mem_nhds hts)] with s hs
+        exact hf0 s hs
+      rw [hf'0 t hts]
+      exact (hasDerivAt_const t (0 : ℂ)).congr_of_eventuallyEq hev
+  have hcs : ∀ g : ℝ → ℂ, (∀ t, γ t ∉ tsupport v → g t = 0) → HasCompactSupport g :=
+    fun g hg0 => HasCompactSupport.intro (isCompact_Icc (a := -T) (b := T)) fun t ht => by
+      refine hg0 t (hT t ?_)
+      by_contra h
+      exact ht (abs_le.1 (not_lt.1 h))
+  have hwc : ∀ k, Continuous fun t => w (γ t) k := fun k => (hwk k).continuous.comp hγc
+  have hfc : Continuous f := continuous_finsetSum _ fun k _ =>
+    (Complex.continuous_ofReal.comp (hvk k)).mul (hwc k)
+  have hf'c : Continuous f' := by
+    refine continuous_finsetSum _ fun k _ => ?_
+    have hΓ : ∀ i j, Continuous fun t => ch.Γ (γ t) k i j := fun i j =>
+      (ch.contDiff_Γ k i j).continuous.comp hγc
+    have hacc_c : Continuous (acc k) := (continuous_finsetSum _ fun i _ =>
+      continuous_finsetSum _ fun j _ => ((hΓ i j).mul (hvk i)).mul (hvk j)).neg
+    have hdir : Continuous fun t => ∑ i, vel t i • ch.frame (γ t) i :=
+      continuous_finsetSum _ fun i _ =>
+        (hvk i).smul (((ch.contDiff_frame i).continuous).comp hγc)
+    exact ((Complex.continuous_ofReal.comp hacc_c).mul (hwc k)).add
+      ((Complex.continuous_ofReal.comp (hvk k)).mul
+        ((((hwk k).continuous_fderiv one_ne_zero).comp hγc).clm_apply hdir))
+  have hint := integral_eq_zero_of_hasDerivAt_of_integrable hderiv
+    (hf'c.integrable_of_hasCompactSupport (hcs f' hf'0))
+    (hfc.integrable_of_hasCompactSupport (hcs f hf0))
+  -- the integrand is `e^{-F/x(z)} f'`
+  have hpt : ∀ t, ch.region.indicator (fun _ => (1 : ℂ)) (γ t) *
+      ((rexp (F / ch.x (γ t) - F / ch.x z) : ℝ) : ℂ) *
+      ⟪symPair (vel t), ch.dsF F v (γ t)⟫_ℂ = ((rexp (-F / ch.x z) : ℝ) : ℂ) * f' t := by
+    intro t
+    by_cases hp : γ t ∈ tsupport v
+    swap
+    · rw [ch.dsF_eq_zero_of_notMem F hp, hf'0 t hp]; simp
+    rw [indicator_of_mem (hv.2.2 hp), one_mul]
+    have hsym := ch.dsym_symm w (γ t)
+    simp only [ScatChart.dsF, ← hw, inner_smul_right, symPair]
+    rw [inner_toSym6 (fun i j => ((vel t i * vel t j : ℝ) : ℂ)) (fun i j => by rw [mul_comm])]
+    simp only [unsym_toSym6 hsym, Complex.conj_ofReal]
+    have hex : rexp (F / ch.x (γ t) - F / ch.x z) * rexp (-F / ch.x (γ t)) =
+        rexp (-F / ch.x z) := by
+      rw [← Real.exp_add]; congr 1; ring
+    simp only [hf', map_sum, map_smul, Complex.real_smul]
+    simp only [hacc, ScatChart.dsym, ScatChart.frameD, ScatChart.Γs, Fin.sum_univ_three]
+    rw [← hex]
+    push_cast
+    ring
+  unfold CurveFamily.BF
+  exact (integral_congr_ae (Eventually.of_forall hpt)).trans
+    (by rw [integral_const_mul, hint, mul_zero])
+
 /-! ## The named hypotheses (route (b), RULING_FLOW_2010), as Props over the class
 
 The true normal operator `N` is the launch-sphere operator at each base point (lane A2, B1). It is
@@ -356,9 +485,31 @@ theorem Launch.not_one_direction {K : ChartClass} {ch : ScatChart} {fam : CurveF
   have h2 := congrArg (fun v : E3 => v 1) (h0.trans h1.symm)
   simp at h2
 
-/-- The true-family conditions: geodesic, escaping compacts, launched by `Launch`. -/
-def TrueFam (K : ChartClass) {ch : ScatChart} (fam : CurveFamily ch) : Prop :=
+/-- The weak-escape condition for launches in `S`: those curves leave every compact subset of the
+region. -/
+def EscapesOn {ch : ScatChart} (fam : CurveFamily ch) (S : Set ℝ) : Prop :=
+  ∀ L : Set E3, IsCompact L → L ⊆ ch.region → ∀ z lam θ, lam ∈ S →
+    ∃ T, ∀ t, T < |t| → fam.γ z lam θ t ∉ L
+
+/-- **The former true-family conditions** (geodesic for ALL times and launches, escaping compacts,
+launched by `Launch`). Kept as the red control of the restatement: on a polar cap chart it is
+empty (no-go, FAMILY_PLAN §0), so every statement `∀ fam, TrueFamAll K fam → …` would be vacuous
+there. -/
+def TrueFamAll (K : ChartClass) {ch : ScatChart} (fam : CurveFamily ch) : Prop :=
   fam.IsGeodesic ∧ Escapes fam ∧ Launch (K := K) fam
+
+/-- **The true-family conditions** (restatement (c′), FAMILY_PLAN §2, REVIEW_FAMILY_PLAN_SECOND
+A1-A4): for launches `lam` in the support of the class's cutoff `χ`, the curve is geodesic while it
+is in the region (`IsGeodesicOn`) and leaves every compact subset of the region (`EscapesOn`); every
+launch satisfies `Launch`. Only those launches enter the normal operator (it carries `χ(lam)²`). -/
+def TrueFam (K : ChartClass) {ch : ScatChart} (fam : CurveFamily ch) : Prop :=
+  IsGeodesicOn fam (Function.support K.χ) ch.region ∧ EscapesOn fam (Function.support K.χ) ∧
+    Launch (K := K) fam
+
+/-- The former conditions imply the new ones. -/
+theorem TrueFamAll.trueFam {K : ChartClass} {ch : ScatChart} {fam : CurveFamily ch}
+    (h : TrueFamAll K fam) : TrueFam K fam :=
+  ⟨isGeodesicOn_of_isGeodesic h.1 _ _, fun L hL hLr z lam θ _ => h.2.1 L hL hLr z lam θ, h.2.2⟩
 
 /-- The family of normal operators, one per chart, weight `F` and curve family. -/
 abbrev NormalOps (K : ChartClass) :=
@@ -400,17 +551,27 @@ abbrev BoxSystem (K : ChartClass) :=
 /-- **NormalKernelCoV K Nt** (lane A2, B1): `N u(z)` is an integral over launches at `z` of the
 curve data of `u`, so it vanishes when the transform of a representative vanishes on every curve.
 (The kernel identity itself, by main's change of variables, is what B1 proves; this is the
-consequence 5d uses.) -/
+consequence 5d uses.)
+
+Quantifiers (C1): `∃ F₀, ∀ F ≥ F₀, ∃ η₁`, as the other four inputs. The cap height may depend on
+`F`: the kernel bound of #1788 holds only for `t ≲ 1/√F`. -/
 def NormalKernelCoV (K : ChartClass) (Nt : NormalOps K) : Prop :=
-  ∃ η₁ > 0, ∀ c : ChartAt K, c.η ≤ η₁ → ∀ F, ∀ fam : CurveFamily c.ch, TrueFam K fam →
+  ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ η₁ > 0, ∀ c : ChartAt K, c.η ≤ η₁ →
+    ∀ fam : CurveFamily c.ch, TrueFam K fam →
     ∀ (u : c.ch.L2F K.r) (g : E3 → Sym6), (u : E3 → Sym6) =ᵐ[c.ch.measureF K.r] g →
-      (∀ z lam θ, fam.BF F g z lam θ = 0) → Nt c F fam u = 0
+      (∀ z lam θ, K.χ lam ≠ 0 → fam.BF F g z lam θ = 0) → Nt c F fam u = 0
+
+/-- `NormalKernelCoV` at one chart and one `F`: the form the step-1 lemmas take. -/
+def NormalKernelCoVAt (K : ChartClass) (Nt : NormalOps K) (c : ChartAt K) (F : ℝ) : Prop :=
+  ∀ fam : CurveFamily c.ch, TrueFam K fam →
+    ∀ (u : c.ch.L2F K.r) (g : E3 → Sym6), (u : E3 → Sym6) =ᵐ[c.ch.measureF K.r] g →
+      (∀ z lam θ, K.χ lam ≠ 0 → fam.BF F g z lam θ = 0) → Nt c F fam u = 0
 
 /-- **NormalKillsPot K Nt** (B2, this rung): `N` kills every potential, i.e. the closure in `L2F`
 of `dsF` of test fields (so all of `dsF '' Dom`). Proved below from `NormalKernelCoV`. -/
 def NormalKillsPot (K : ChartClass) (Nt : NormalOps K) : Prop :=
-  ∃ η₁ > 0, ∀ c : ChartAt K, c.η ≤ η₁ → ∀ F, ∀ fam : CurveFamily c.ch, TrueFam K fam →
-    ∀ p ∈ c.ch.potSpace F K.r, Nt c F fam p = 0
+  ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ η₁ > 0, ∀ c : ChartAt K, c.η ≤ η₁ →
+    ∀ fam : CurveFamily c.ch, TrueFam K fam → ∀ p ∈ c.ch.potSpace F K.r, Nt c F fam p = 0
 
 /-- **ClosedRangePot K** (3d, #1712): `u - solProj u` is a graph-norm limit of `dsF` of test fields
 of the chart region (`v ∈ Dom`), with `‖v‖ ≤ C_Q ‖u‖`. -/
@@ -460,12 +621,39 @@ def CTInstanceDsF (K : ChartClass) : Prop :=
         ENNReal.ofReal C *
           ∫⁻ z in c.ch.region \ c.M, ‖((c.psiX ψ₀ z : ℝ) : ℂ) • p z‖ₑ ^ 2 ∂c.ch.measureF K.r
 
-/-- **StarSolBound K Bx Nt** (4f): `(★sol′)` for the true `N` on `{x < δ₀} ∩ Ω₂`, uniformly on
-the class: `C` and `δ₀` depend on the class and `F` only. -/
+/-- **StarSolBound K Bx Nt** (4f): `(★sol′)` for the true `N` on `{x < δ₀} ∩ U_lat` (the lateral cut
+set `ChartAt.Ulat`, not all of `Ω₂`: see the control below), uniformly on the class: `C` and `δ₀`
+depend on the class and `F` only. The box system must reach the level `r + (l₂ − λ_w/3) η` inside
+the region (box unit `b ≤ λ_w / (3 (1 + l₂))`, stated on the cover side). -/
 def StarSolBound (K : ChartClass) (Bx : BoxSystem K) (Nt : NormalOps K) : Prop :=
   ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ η₁ > 0, ∃ C δ₀ : ℝ, 0 < δ₀ ∧ ∀ c : ChartAt K, c.η ≤ η₁ →
     ∀ fam : CurveFamily c.ch, TrueFam K fam →
-    StarSolBoundOn (Bx c F).B (fun u => ‖u‖) (Nt c F fam) (Bx c F).div (admSet c c.ch.region) C δ₀
+    StarSolBoundOn (Bx c F).B (fun u => ‖u‖) (Nt c F fam) (Bx c F).div (admSet c c.Ulat) C δ₀
+
+/-! ### Control for the lateral cut (RULING_LATERAL §1)
+
+`StarSolBound` reads only fields of `admSet c c.Ulat`, and those vanish a.e. on the lateral strip
+`{‖Ψ‖ ≥ r + (l₂ − λ_w/3) η}`, where the counterexample `u = dsF v` of the ruling lives. The old set
+`admSet c c.ch.region` does not force this (gate plant: restating `admSet_Ulat_zero_of_level` with
+`c.ch.region` must fail). -/
+
+/-- **The lateral strip is cut.** A field of `admSet c c.Ulat δ₀` vanishes a.e. where
+`‖Ψ‖ ≥ r + (l₂ − λ_w/3) η`. -/
+theorem admSet_Ulat_zero_of_level {K : ChartClass} (c : ChartAt K) {δ₀ : ℝ} {u : c.ch.L2F K.r}
+    (hu : u ∈ admSet c c.Ulat δ₀) :
+    ∀ᵐ z ∂c.ch.measureF K.r, c.rr + (K.l₂ - K.lw / 3) * c.η ≤ ‖Ψ c.O c.rr c.d c.η z‖ →
+      (u : E3 → Sym6) z = 0 := by
+  filter_upwards [hu] with z hz hlev
+  exact hz fun h => absurd h.2.2 (not_lt.2 hlev)
+
+/-- The new admissible set is a subset of the old one (`U_lat ⊆ Ω₂`), so `StarSolBound` is
+weaker than the statement on the whole region. -/
+theorem admSet_Ulat_subset {K : ChartClass} (c : ChartAt K) (δ₀ : ℝ) :
+    admSet c c.Ulat δ₀ ⊆ admSet c c.ch.region δ₀ := by
+  intro u hu
+  change ∀ᵐ z ∂c.ch.measureF K.r, _ at hu ⊢
+  filter_upwards [hu] with z hz hnot
+  exact hz fun h => hnot ⟨h.1, h.2.1⟩
 
 /-- **NormalUpperBound K Bx Nt** (4f-U): `‖N u‖_{H¹_box} ≤ C_U ‖u‖`, uniformly in the number of
 boxes and on the class. -/
@@ -498,19 +686,22 @@ theorem clmKillsPotSpace {ch : ScatChart} {F r : ℝ} {Y : Type*} [NormedAddComm
     exact hT v hv f hf
   exact hle hp
 
-/-- **B2.** Per-curve FTC along the geodesic family (`BF_dsF_eq_zero`, which needs the geodesic
-equation and the escape of compacts) kills the transform of `dsF v` for every test field `v`;
-`NormalKernelCoV` turns that into `N [dsF v] = 0`, and `clmKillsPotSpace` (N is a CLM on `L2F`)
-extends it to the closure. -/
+/-- **B2.** Per-curve FTC along the geodesic family (`BF_dsF_eq_zero_on`, which needs the geodesic
+equation while the curve is in the region and the escape of compacts, both only for launches with
+`χ lam ≠ 0`) kills the transform of `dsF v` at those launches for every test field `v`;
+`NormalKernelCoV` (whose premise reads only those launches) turns that into `N [dsF v] = 0`, and
+`clmKillsPotSpace` (N is a CLM on `L2F`) extends it to the closure. -/
 theorem normalKillsPot_of_kernelCoV {K : ChartClass} {Nt : NormalOps K}
     (h : NormalKernelCoV K Nt) : NormalKillsPot K Nt := by
-  obtain ⟨η₁, hη₁, h⟩ := h
-  refine ⟨η₁, hη₁, fun c hc F fam hfam p hp => ?_⟩
+  obtain ⟨F₀, h⟩ := h
+  refine ⟨F₀, fun F hF => ?_⟩
+  obtain ⟨η₁, hη₁, h⟩ := h F hF
+  refine ⟨η₁, hη₁, fun c hc fam hfam p hp => ?_⟩
   have hg := hfam.1
   have hesc := hfam.2.1
   refine clmKillsPotSpace (Nt c F fam) (fun v hv f hf => ?_) hp
-  exact h c hc F fam hfam f _ hf fun z lam θ =>
-    fam.BF_dsF_eq_zero hg F hv (hesc _ hv.2.1 hv.2.2 z lam θ)
+  exact h c hc fam hfam f _ hf fun z lam θ hlam =>
+    BF_dsF_eq_zero_on fam hg subset_rfl F hv hlam (hesc _ hv.2.1 hv.2.2 z lam θ hlam)
 
 /-! ## Step 1: the solenoidal part is killed too -/
 
@@ -526,32 +717,32 @@ theorem sub_solProj_mem (ch : ScatChart) (F r : ℝ) (u : ch.L2F r) :
 /-- **Step 1, N-form.** If `N u = 0`, then `N` kills the solenoidal part too (B2 on `u - f_s`).
 This is the form the headline takes: its data is `N u = 0` for the `L²` class `u`, so it applies to
 residuals that are only classes (layer stripping, #1718). -/
-theorem step1_sol_killed_N {K : ChartClass} {Nt : NormalOps K} (hCoV : NormalKernelCoV K Nt)
-    (c : ChartAt K) (hc : c.η ≤ hCoV.choose) (F : ℝ) (fam : CurveFamily c.ch)
+theorem step1_sol_killed_N {K : ChartClass} {Nt : NormalOps K} {c : ChartAt K} {F : ℝ}
+    (h : NormalKernelCoVAt K Nt c F) (fam : CurveFamily c.ch)
     (hfam : TrueFam K fam) (u : c.ch.L2F K.r) (hN : Nt c F fam u = 0) :
     Nt c F fam (c.ch.solProj F K.r u) = 0 := by
-  obtain ⟨hη₁, h⟩ := hCoV.choose_spec
   have hp : Nt c F fam (u - c.ch.solProj F K.r u) = 0 := by
     have hg := hfam.1
     have hesc := hfam.2.1
     refine clmKillsPotSpace (Nt c F fam) (fun v hv f' hf' => ?_) (sub_solProj_mem c.ch F K.r u)
-    exact h c hc F fam hfam f' _ hf' fun z lam θ =>
-      fam.BF_dsF_eq_zero hg F hv (hesc _ hv.2.1 hv.2.2 z lam θ)
+    exact h fam hfam f' _ hf' fun z lam θ hlam =>
+      BF_dsF_eq_zero_on fam hg subset_rfl F hv hlam (hesc _ hv.2.1 hv.2.2 z lam θ hlam)
   rw [map_sub, hN, zero_sub, neg_eq_zero] at hp
   exact hp
 
 /-- **Step 1.** If the ray integral of the original field `f` vanishes on the family, then
 `N u = 0` for `u = [e^{-F/x} f]`, and `N f_s = 0` for its solenoidal part `f_s = solProj u`
 (`N` kills `u - f_s ∈ potSpace` by B2). -/
-theorem step1_sol_killed {K : ChartClass} {Nt : NormalOps K} (hCoV : NormalKernelCoV K Nt)
-    (c : ChartAt K) (hc : c.η ≤ hCoV.choose) (F : ℝ) (fam : CurveFamily c.ch)
-    (hfam : TrueFam K fam) {f : E3 → Sym6} (hI : ∀ z lam θ, rayI fam f z lam θ = 0)
+theorem step1_sol_killed {K : ChartClass} {Nt : NormalOps K} {c : ChartAt K} {F : ℝ}
+    (h : NormalKernelCoVAt K Nt c F) (fam : CurveFamily c.ch)
+    (hfam : TrueFam K fam) {f : E3 → Sym6}
+    (hI : ∀ z lam θ, K.χ lam ≠ 0 → rayI fam f z lam θ = 0)
     (u : c.ch.L2F K.r)
     (hu : (u : E3 → Sym6) =ᵐ[c.ch.measureF K.r] conjDown c.ch F f) :
     Nt c F fam u = 0 ∧ Nt c F fam (c.ch.solProj F K.r u) = 0 := by
-  obtain ⟨hη₁, h⟩ := hCoV.choose_spec
-  have hN : Nt c F fam u = 0 := h c hc F fam hfam u _ hu (BF_conj_eq_zero fam hI)
-  exact ⟨hN, step1_sol_killed_N hCoV c hc F fam hfam u hN⟩
+  have hN : Nt c F fam u = 0 := h fam hfam u _ hu fun z lam θ hlam => by
+    rw [BF_conj fam F f z lam θ, hI z lam θ hlam, mul_zero]
+  exact ⟨hN, step1_sol_killed_N h fam hfam u hN⟩
 
 /-! ## Step 3: `(★sol′)` on the cut-off field, in real numbers -/
 

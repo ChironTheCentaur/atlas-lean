@@ -10,9 +10,9 @@ public import MathlibExt.Analysis.Scattering.HerglotzRadialBoundaryRigidity3D
 /-!
 # Curved-Metric 3D Herglotz Geodesic X-Ray Rigidity
 
-Proves coordinate-free **non-radial 3D curved-metric geodesic X-ray injectivity** on
-arbitrary-amplitude
-(non-near-flat) `C²` Herglotz radial balls `(B_R, n₀(‖x‖)² |dx|²)`: any continuous function
+Proves coordinate-free **geodesic X-ray injectivity for arbitrary (also non-radial) functions on a
+radial metric**, on arbitrary-amplitude (non-near-flat) `C²` Herglotz radial balls
+`(B_R, n₀(‖x‖)² |dx|²)`: any continuous function
 `f : EuclideanSpace ℝ (Fin 3) → ℝ` whose Riemannian arc-length integral
 `∫₀¹ f(c.γ t) n₀(‖c.γ t‖) ‖c.γ' t‖ dt` vanishes along every minimizing `C¹` boundary-to-boundary
 curve `c` in `(B_R, n₀(‖x‖)² |dx|²)` must vanish identically on `Metric.closedBall 0 R`.
@@ -38,6 +38,13 @@ curve `c` in `(B_R, n₀(‖x‖)² |dx|²)` must vanish identically on `Metric.
 4. **Parseval & 3D closure:** Vanishing of all `a_k(r), b_k(r)` forces `f = 0` on every circle of
    radius `r ∈ (0, R]` via `tsum_sq_fourierCoeffOn`, hence on every 2D equatorial disk, hence on
    the entire 3D closed ball `B_R` (including `0` by continuity).
+
+## References
+
+* V. G. Romanov, *Integral Geometry and Inverse Problems for Hyperbolic Equations*, Springer,
+  1974.
+* N. L. Gerver, V. M. Markushevich, *Determination of a seismic wave velocity from the travel-time
+  curve*, Geophys. J. R. astr. Soc. 11 (1966), 165–173.
 -/
 
 @[expose] public noncomputable section

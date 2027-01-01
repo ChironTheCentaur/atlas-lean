@@ -44,9 +44,10 @@ Let `F` be the function truncated to the cap and `u = e^{D/h} F`. Use the launch
 
 ## What is not proved
 
-`LensCapCoercivity` is NOT proved here for any nonempty cap, not even for the Euclidean metric. It
-is where the analysis is: comparison of the curved operator with a frozen model, on boxes of size
-`h` in depth and `√h` along the level sets of `D`, for a smooth enough metric and a thin cap with
+`LensCapCoercivity` is NOT proved in this file. For the Euclidean metric it is proved later, in
+`FlatCapCoercivity3D` (`lensCapCoercivity_euclid`). For a curved metric it is where the analysis
+is: comparison of the curved operator with a frozen model, on boxes of size `h` in depth and `√h`
+along the level sets of `D`, for a smooth enough metric and a thin cap with
 `η < r - r₀`. It is suggested by Vasy's Theorem 1.1 (no artificial boundary), whose operator has the
 same weight and slopes, but it does not follow from that theorem. His theorems say that `A_h` has a
 left inverse. The lower bound on the FORM needs more: the real part of the principal symbol must be

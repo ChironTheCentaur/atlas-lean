@@ -74,6 +74,15 @@ full non-radial generality for arbitrary positive `C¹` conformal metrics
 5. **Section 5 — Concrete Strongly Curved Witness (`quadIndex 1 10` on `B_1 ⊂ ℝ³`):**
    - Explicit lower bound and positivity of `riemVol3D`, exact unit-coball volume identity, and
      concrete `det(J t) = 1` instantiation on `quadIndex 1 10`.
+
+## References
+
+The Santaló / equal-volume route is that of Mukhometov and of Croke.
+
+* R. G. Mukhometov, *On a problem of reconstructing Riemannian metrics*, Siberian Math. J. 22
+  (1981), 420–433.
+* C. B. Croke, *Rigidity and the distance between boundary points*, J. Differential Geom. 33
+  (1991), 445–464.
 -/
 
 open MeasureTheory Set Real Filter Topology InnerProductGeometry Matrix
@@ -887,7 +896,8 @@ theorem prod_measure_exitTime_tube {W : Type*} [MeasurableSpace W]
 
 /-- **Non-Radial 3D Conformal Santaló Volume Comparison
 (`τ₁ ≤ τ₀ ⇒ Vol_{g₁}(B_R) ≤ Vol_{g₀}(B_R)`):**
-Given the cotangent unit-coball volume identity (Crown Jewel 3) and boundary flux exit-time bounds
+The content of a Santaló formula is in the hypotheses `hcov₁` and `hcov₀`, not proved here. Given
+the cotangent unit-coball volume identity (Crown Jewel 3) and these boundary flux exit-time bounds
 `Vol_{ℝ⁶}(B^*(B_R, g₁)) ≤ ∫_{W₀} τ₁ dμ_W` and `∫_{W₀} τ₀ dμ_W ≤ Vol_{ℝ⁶}(B^*(B_R, g₀))`,
 pointwise exit-time dominance `τ₁ ≤ τ₀` on `W₀` yields `riemVol3D lam₁ R ≤ riemVol3D lam₀ R`. -/
 theorem nonradial_conformal_santalo_volume_le_3D
@@ -914,9 +924,10 @@ theorem nonradial_conformal_santalo_volume_le_3D
 
 /-- **Non-Radial 3D Conformal Santaló Equal-Volume Theorem
 (`τ₁ = τ₀ ⇒ Vol_{g₁}(B_R) = Vol_{g₀}(B_R)`):**
-If both `unitCoball lam₁ R` and `unitCoball lam₀ R` have exact Santaló exit-time volume
-representations against the shared boundary flux measure `μ_W` (whose density equality on `S²_R`
-is discharged by `conformal_boundary_flux_weight_eq_of_equal_bdryDist`) and equal exit times
+The exit-time volume representations are the hypotheses `hcov₁` and `hcov₀`; this theorem does not
+prove a Santaló formula. If both `unitCoball lam₁ R` and `unitCoball lam₀ R` have exact exit-time
+volume representations against the shared boundary flux measure `μ_W` (whose density equality on
+`S²_R` is discharged by `conformal_boundary_flux_weight_eq_of_equal_bdryDist`) and equal exit times
 `τ₁ = τ₀` on `W₀`, then `riemVol3D lam₁ R = riemVol3D lam₀ R`. -/
 theorem nonradial_conformal_santalo_equal_volume_3D
     {W : Type*} [MeasurableSpace W] {μ_W : Measure W} {W₀ : Set W}

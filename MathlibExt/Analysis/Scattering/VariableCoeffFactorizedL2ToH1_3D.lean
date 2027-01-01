@@ -55,7 +55,8 @@ the identification with the curved-minus-frozen remainder of BR-11b (B-4), inclu
 from the secant-slope cut-off `χ(s)` of the frozen family to launch slopes (see #1541). Like
 piece A (#1539), this is a standalone estimate: nothing here connects it to the cap of BR-11c
 (see #1538).
-Mathematics classical (Plancherel, Minkowski, product rule); first formalization here.
+Mathematics classical (Plancherel, Minkowski, product rule). No novelty is claimed; other formal
+libraries were not searched for this estimate.
 -/
 
 @[expose] public section
