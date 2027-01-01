@@ -15,7 +15,9 @@ public import MathlibExt.Analysis.Scattering.CurvedNoReturnChords3D
 The curved cap estimate is reduced to the flat one (`FlatCapFormBound3D`) by comparing the two
 kernels on a thin cap, in coordinates in which the metric is Euclidean to first order at the
 touching point `x₁`. This file fixes the objects the pieces `A1` to `A7` share, and states each
-piece as a proposition. `A1` is proved in `DecayKernelHalfSobolev3D`; the others are not proved.
+piece as a proposition. `A1` is proved here (`a1`, from `DecayKernelHalfSobolev3D`). The others are
+proved in later modules, some from earlier pieces: `a2`, `a3`, `a4`, `a5_chart`, `a5_geodesic`,
+`a6_proved`, `a7`.
 
 * `slope`, `sheetKer`: one sheet of the cap kernel, for a displacement `V` and an amplitude `j`;
 * `RateKernel`, `halfNorm` (from `DecayKernelHalfSobolev3D`): the kernels and the norm of `A1`;

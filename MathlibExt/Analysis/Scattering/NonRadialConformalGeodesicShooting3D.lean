@@ -8,7 +8,7 @@ module
 public import MathlibExt.Analysis.Scattering.NonRadialMetricGeodesicVariation3D
 
 /-!
-# Non-Radial 3D Conformal Geodesic Shooting, Boundary Determination & `o(√t)` Contraction Rigidity
+# Non-Radial 3D Conformal Geodesic Shooting, Boundary Determination & Conditional Contraction
 
 Advances the gauge-free conformal non-radial 3D boundary rigidity program around arbitrary-amplitude
 curved Herglotz radial metrics `g₀(x) = n(‖x‖)² |dx|²` on `B_R ⊂ ℝ³` (**Barrier Track B / `B2b`**,
@@ -42,7 +42,7 @@ stacked on `NonRadialMetricGeodesicVariation3D` `#1503` `B2a`).
      (`nonradial_geodesic_first_variation_energy`),
      equal boundary distances on `S²_R × S²_R` force identical initial velocities `c₁'(0) = c₀'(0)`.
 
-4. **Section 4 — Discharged Conformal Geodesic Shooting Stability
+4. **Section 4 — Conformal Shooting Stability for Given Geodesics
    (`nonradial_conformal_ivp_shooting_stability`,
     `nonradial_conformal_equal_lens_shooting_stability`,
    `nonradial_conformal_bvp_nonconjugate_shooting_stability`):**
@@ -52,17 +52,19 @@ stacked on `NonRadialMetricGeodesicVariation3D` `#1503` `B2a`).
    - **Noisy-data non-conjugate BVP shooting stability:** proves the two-pass Grönwall bound
      under quantitative non-conjugacy `‖v₁ - v₀‖ ≤ C_jac ‖exp_x^{g₀}(v₁) - exp_x^{g₀}(v₀)‖`.
 
-5. **Section 5 — Discharged `C⁰` & `C¹` Conformal Pseudolinearization + General `o(√t)` Contraction
+5. **Section 5 — `C⁰` & `C¹` Pseudolinearization for Given Geodesics + Conditional Contraction
    (`nonradial_conformal_discharged_pseudolinearization_3D`, `landau_kolmogorov_Icc`,
    `nonradial_conformal_C1_pseudolinearization_3D`,
    `nonradial_conformal_holder_contraction_rigidity_3D`,
    `nonradial_conformal_C1_holder_contraction_rigidity_3D`):**
-   - Discharges `hcurve_stab` in `B2a` directly from the geodesic ODE + lens equality.
+   - `nonradial_conformal_discharged_pseudolinearization_3D` replaces the curve-stability input of
+     `B2a` for curves already known to be geodesics with equal initial data. The rigidity theorem
+     `nonradial_conformal_holder_contraction_rigidity_3D` still assumes `hcurve_stab`.
    - Proves 1D Landau–Kolmogorov interpolation `|G'(p)| ≤ 4 B / (b - a) + 2 √(B K₂)`, yielding
      `‖∂_p (I₀ f)‖_{C⁰} = O(M^{3/2})` with NO second-order variation of non-radial geodesics!
-   - Proves norm-agnostic contraction rigidity for ANY stability exponent `θ > 1/2` (from `C⁰` data)
-     and ANY exponent `θ > 2/3` (from `C¹` differentiated data), plugging straight into `D16i-lip`
-     even under angular-mode summation / Sobolev interpolation exponent loss.
+   - Contraction arguments for a stability exponent `θ > 1/2` (from `C⁰` data) and `θ > 2/3` (from
+     `C¹` differentiated data). Both take the Hölder stability estimate and a smallness condition as
+     hypotheses. The `θ > 2/3` one is an abstract lemma about one `C²` function on an interval.
 -/
 
 open MeasureTheory Set Real Filter Topology InnerProductGeometry
@@ -768,7 +770,7 @@ theorem conformal_equal_bdryDist_implies_equal_initial_velocity {n : ℝ → ℝ
   exact equal_speed_tan_inward_implies_eq hR hx_norm hnorm_eq htan
     (admissible_inward_initial_velocity hx c₀) (admissible_inward_initial_velocity hx c₁)
 
-/-! ## Section 4: Discharged Conformal Geodesic Shooting Stability -/
+/-! ## Section 4: Conformal Shooting Stability for Given Geodesics -/
 
 omit [CompleteSpace V] in
 /-- **Single-Pass Conformal Geodesic IVP Stability:**
@@ -958,7 +960,7 @@ theorem nonradial_conformal_bvp_nonconjugate_shooting_stability
     dsimp only [ε]; ring
   linarith
 
-/-! ## Section 5: Discharged `C⁰`/`C¹` Pseudolinearization & `o(√t)` Contraction Rigidity -/
+/-! ## Section 5: `C⁰`/`C¹` Pseudolinearization for Given Geodesics & Conditional Contraction -/
 
 omit [CompleteSpace V] in
 /-- **CROWN JEWEL 4A — Discharged Conformal Quadratic Pseudolinearization (No `hcurve_stab`):**
@@ -1245,11 +1247,17 @@ theorem landau_kolmogorov_Icc {G G' G'' : ℝ → ℝ} {a b B K₂ : ℝ}
         have hsq_nn : 0 ≤ √(B * K₂) := Real.sqrt_nonneg _
         linarith
 
-/-- **CROWN JEWEL 4B — General `o(√t)` (`θ > 1/2`) Conformal Contraction Rigidity (`C⁰` Data):**
-If `d_{(1+f) g₀} = d_{g₀}` on `S²_R × S²_R`, geodesic shooting stability holds (discharged by
-Section 4), and ANY Hölder-`θ` stability estimate `M ≤ C_stab * B^θ` with **`1 / 2 < θ`** holds
-(strictly weaker than Lipschitz `θ = 1`!) under smallness `C_stab * C_Q^θ * M^(2 θ - 1) < 1`,
-then **`f = 0` identically on `Metric.closedBall 0 R`**! -/
+/-- **Conditional Conformal Contraction Rigidity (`C⁰` Data).** Assuming
+1. the curve-stability hypothesis `hcurve_stab`: for each minimizing `g₀`-curve a nearby minimizing
+   `g₁`-curve with the same end points (Section 4 gives such closeness only for curves already known
+   to be geodesics with equal initial data),
+2. a Hölder-`θ` stability estimate `hholder_stab`, `M ≤ C_stab * B ^ θ`, for the linear X-ray
+   transform of `f`, where `M = M_f + L_f`, and
+3. the smallness condition `hsmall`, `C_stab * C_Q ^ θ * M ^ (2 θ - 1) < 1` (it holds for
+   small `M` if `1 / 2 < θ`),
+
+equal boundary distances `d_{(1+f) g₀} = d_{g₀}` on `S²_R × S²_R` force `f = 0` on
+`Metric.closedBall 0 R`. -/
 theorem nonradial_conformal_holder_contraction_rigidity_3D
     {n : ℝ → ℝ} {R C_n L_n M_f L_f V₀ L_max C_geo C_stab θ : ℝ}
     {f : EuclideanSpace ℝ (Fin 3) → ℝ}
@@ -1353,16 +1361,16 @@ theorem nonradial_conformal_holder_contraction_rigidity_3D
   have hf0 : |f z| ≤ 0 := by simpa [hMf_zero] using hf_bd z hz
   exact abs_eq_zero.1 (le_antisymm hf0 (abs_nonneg _))
 
-/-- **CROWN JEWEL 4C — Norm-Agnostic `C¹`-Differentiated-Data Contraction Rigidity (`θ > 2/3` —
-Built Directly for `D16i-lip`!):**
-Suppose a `C²` impact-parameter family `G : ℝ → ℝ` (e.g. `p ↦ (I₀ f)(c₀(p))` on `[a, b]`) satisfies
-the quadratic `C⁰` pseudolinearization bound `|G s| ≤ C_Q * M²` (from Crown Jewel 4A) and the
-linear `C²` regularity bound `|G'' s| ≤ C₂ * M` (`0 ≤ M ≤ 1`). Then Landau–Kolmogorov interpolation
-automatically yields `|G s| + |G' s| ≤ C_eff * M^{3/2}` with
-`C_eff = C_Q + 4 * C_Q / (b - a) + 2 * √(C_Q * C₂)`. Consequently, ANY stability estimate
-`M ≤ C_stab * B₁^θ` with **ANY exponent `θ > 2 / 3`** (including Lipschitz `θ = 1`, with a full
-`1/3` exponent margin for angular-mode summation & interpolation!) under smallness
-`C_stab * C_eff^θ * M^((3/2) θ - 1) < 1` forces **`M = 0`**! -/
+/-- **An Abstract Contraction Lemma for `C¹` Data.** This is a statement about one `C²` function `G`
+on an interval and numbers `M`, `θ`; there is no metric and no `f` in it, and it is not a rigidity
+theorem by itself. The case in mind is `G = p ↦ (I₀ f)(c₀(p))` on `[a, b]`.
+
+Suppose `|G s| ≤ C_Q * M²` and `|G'' s| ≤ C₂ * M` with `0 ≤ M ≤ 1`. Then Landau–Kolmogorov
+interpolation yields `|G s| + |G' s| ≤ C_eff * M^{3/2}` with
+`C_eff = C_Q + 4 * C_Q / (b - a) + 2 * √(C_Q * C₂)`. If moreover a stability
+estimate `M ≤ C_stab * B₁^θ` holds (hypothesis `hstab_C1`), then the smallness condition
+`C_stab * C_eff^θ * M^((3/2) θ - 1) < 1` forces `M = 0`. For small `M` the condition can be met if
+`θ > 2 / 3`. -/
 theorem nonradial_conformal_C1_holder_contraction_rigidity_3D
     {G G' G'' : ℝ → ℝ} {a b M C_Q C₂ C_stab θ : ℝ}
     (hab : a < b) (hM_nn : 0 ≤ M) (hM_le1 : M ≤ 1) (hCQ : 0 ≤ C_Q) (hC₂ : 0 ≤ C₂)

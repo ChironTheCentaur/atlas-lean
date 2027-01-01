@@ -43,7 +43,8 @@ absorbed by a coercivity in `H^{-1/2}`. This file gives the `H^{-1/2}` bound for
   proved. That step and the three above are released.
 * The partition is a hypothesis. `hL` should follow from `hG` (with `L = G`), but that is not
   proved here.
-* `LensCapCoercivity` is still NOT proved.
+* This module does not prove `LensCapCoercivity`. Elsewhere in the library it is proved for the
+  Euclidean metric (`lensCapCoercivity_euclid` in `FlatCapCoercivity3D`).
 
 ## References
 
