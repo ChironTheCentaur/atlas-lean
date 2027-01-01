@@ -21,8 +21,9 @@ The `Δ`-half of the density factor. With `ε = t (4M₂‖Δ‖ + M₃/a ‖Δ�
   `modelMat` is a `Rel` pair in `Δ`, against `m + ε + 1`, with `ε`, `ε′`, `2K + ε′`;
 * `rel_boxJac_det` (headline): `det boxJacMat` against `det modelMat = 1`: `Rel` against
   `6G³`, `G = m + ε + 1`, with `3ε`, `η₃′`, `3(2K + ε′)` (`rel_det3`);
-* `cmp_boxJac_det_inv`: the inverse (what `launchDens` carries, `|det e′(ψ y)| = (det ∂_yψ)⁻¹`
-  by `det_fderiv_inv_mul`) as a `Cmp` pair against `1`, once `3ε · 6G³ ≤ 1/2`.
+* `cmp_boxJac_det_inv`: the inverse `(det ∂_yψ)⁻¹ = |det e′(ψ y)|` (`det_fderiv_inv_mul`) as a
+  `Cmp` pair against `1`, once `3ε · 6G³ ≤ 1/2`. NOTE: `launchDens` carries `|det ∂_yψ|` itself,
+  not this inverse (review of #1793, 02:54Z); the density factor is `rel_boxJac_det`.
 
 The `z`-half (derivative in the launch point) is NOT here.
 -/
@@ -196,8 +197,8 @@ theorem rel_boxJac_det {ψ : E3 × E3 → E3} {z Δ : E3} {a t M₂ M₃ : ℝ} 
   rw [e1, e2]
   exact ⟨D₁, D₀, r⟩
 
-/-- **The inverse determinant** (the `|det e′(ψ y)|` of `launchDens`) against `1`, once the
-determinant's absolute error is at most `1/2`. -/
+/-- **The inverse determinant** (`|det e′(ψ y)|`, which `launchDens` divides by) against `1`, once
+the determinant's absolute error is at most `1/2`. -/
 theorem cmp_boxJac_det_inv {f g : E3 → ℝ} {f' g' : E3 →L[ℝ] ℝ} {Δ : E3} {G η η' L : ℝ}
     (h : Rel f g f' g' Δ G η η' L) (hg1 : g Δ = 1) (hsmall : η * G ≤ 1 / 2) :
     Cmp (fun y => (f y)⁻¹) (fun y => (g y)⁻¹) ((-(f Δ ^ 2)⁻¹) • f') ((-(g Δ ^ 2)⁻¹) • g') Δ

@@ -10,7 +10,8 @@ public import MathlibExt.Analysis.Scattering.BoxModelOwnBend3D
 /-!
 # The launch density's Jacobian factor in box units (rung K2B-4c, step 3, item 2)
 
-`launchDens` carries `|det e′(ψ y)|`, and `e′(ψ y) = (∂_y ψ)⁻¹` (`det_fderiv_inv_mul`). The frozen
+`launchDens` is the inverse of a product containing `|det e′(ψ y)|`, and `e′(ψ y) = (∂_y ψ)⁻¹`
+(`det_fderiv_inv_mul`), so it carries `|det ∂_yψ|` itself (review of #1793, 02:54Z). The frozen
 model's inverse is the shear `frozenPsi`, of determinant `1`. In box units
 (`y = z + diag(s) Δ`, `s = (a t², t, t)`) `box_model_fderiv_le` gives
 `diag(s)⁻¹ ∂_yψ diag(s) = (I − e₀ ⊗ Dbend(Δ)) + O(ε)`, `ε = t (4 M₂ |Δ| + M₃/a |Δ|²)`, so
