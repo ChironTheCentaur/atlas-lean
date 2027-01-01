@@ -276,4 +276,25 @@ info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.ShellData.supp_of_p
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.ShellData.supp_of_potential
 
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.shellBdry_shellAdm_sub'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.shellBdry_shellAdm_sub
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.shellXt_nonpos_or'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.shellXt_nonpos_or
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.ucOnTau_shellAdm'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.ucOnTau_shellAdm
+
 end MathlibExtTest.Analysis.Scattering.GlobalTensorRigidity3D
