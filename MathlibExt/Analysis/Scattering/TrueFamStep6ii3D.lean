@@ -48,7 +48,7 @@ lemma inner_symPair_Id6 (a : E3) : inner ℂ (symPair a) Id6 = ((‖a‖ ^ 2 : �
   ring
 
 lemma z₀_mem : z₀ ∈ reg40 := by
-  rw [mem_reg40, xc_z₀, Ψ_z₀]
+  rw [mem_regη, xc_z₀, Ψ_z₀]
   refine ⟨by norm_num, ?_⟩
   simp [e]
 
@@ -81,19 +81,19 @@ lemma hasCompactSupport_fbump : HasCompactSupport fbump :=
 theorem rayI_fbump_ne : rayI fam40 fbump z₀ 0 0 ≠ 0 := by
   have hx : xc 1 (1 / 5) (1 / 40) z₀ ≠ 0 := by rw [xc_z₀]; norm_num
   have hlam : |(0 : ℝ)| < 1 / 2 := by norm_num
-  set h : ℝ → ℝ := fun t => φb (γf z₀ 0 0 t) * ‖velf z₀ 0 0 t‖ ^ 2 with hh
+  set h : ℝ → ℝ := fun t => φb (γf (1 / 40) z₀ 0 0 t) * ‖velf (1 / 40) z₀ 0 0 t‖ ^ 2 with hh
   -- the integrand is the real function `h`
   have hint : ∀ t, c40.ch.region.indicator (fun _ => (1 : ℂ)) (fam40.γ z₀ 0 0 t) *
       inner ℂ (symPair (fam40.vel z₀ 0 0 t)) (fbump (fam40.γ z₀ 0 0 t)) = ((h t : ℝ) : ℂ) := by
     intro t
-    change reg40.indicator (fun _ => (1 : ℂ)) (γf z₀ 0 0 t) *
-      inner ℂ (symPair (velf z₀ 0 0 t)) (fbump (γf z₀ 0 0 t)) = _
+    change reg40.indicator (fun _ => (1 : ℂ)) (γf (1 / 40) z₀ 0 0 t) *
+      inner ℂ (symPair (velf (1 / 40) z₀ 0 0 t)) (fbump (γf (1 / 40) z₀ 0 0 t)) = _
     rw [fbump, inner_smul_right, inner_symPair_Id6, hh]
-    by_cases hr : γf z₀ 0 0 t ∈ reg40
+    by_cases hr : γf (1 / 40) z₀ 0 0 t ∈ reg40
     · rw [indicator_of_mem hr]; push_cast; ring
-    · have h0 : φb (γf z₀ 0 0 t) = 0 := by
+    · have h0 : φb (γf (1 / 40) z₀ 0 0 t) = 0 := by
         by_contra hne; exact hr (support_φb hne)
-      simp [h0]
+      simp only [h0, Complex.ofReal_zero, zero_mul, mul_zero]
   have hray : rayI fam40 fbump z₀ 0 0 = ((∫ t, h t : ℝ) : ℂ) := by
     rw [rayI]
     simp only [hint]
@@ -101,17 +101,17 @@ theorem rayI_fbump_ne : rayI fam40 fbump z₀ 0 0 ≠ 0 := by
   rw [hray, Complex.ofReal_ne_zero]
   refine (Continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero (x := 0) ?_ ?_ ?_ ?_).ne'
   · exact (φb.continuous.comp (continuous_γf hx 0 0)).mul
-      ((continuous_velf z₀ 0 0).norm.pow 2)
-  · refine HasCompactSupport.intro (K := Icc (cd z₀ 0 0).1 (cd z₀ 0 0).2.1) isCompact_Icc
-      fun t ht => ?_
-    have h0 : φb (γf z₀ 0 0 t) = 0 := by
+      ((continuous_velf (η := 1 / 40) z₀ 0 0).norm.pow 2)
+  · refine HasCompactSupport.intro (K := Icc (cd (1 / 40) z₀ 0 0).1 (cd (1 / 40) z₀ 0 0).2.1)
+      isCompact_Icc fun t ht => ?_
+    have h0 : φb (γf (1 / 40) z₀ 0 0 t) = 0 := by
       by_contra hne
       exact ht (Ioo_subset_Icc_self (mem_Ioo_of_reg hx hlam (support_φb hne)))
-    simp [hh, h0]
+    simp only [hh, h0, zero_mul]
   · intro t
     exact mul_nonneg φb.nonneg (sq_nonneg _)
-  · have hγ0 : γf z₀ 0 0 0 = z₀ := fam40.start z₀ 0 0
-    have hv0 : velf z₀ 0 0 0 = WithLp.toLp 2 ![0, Real.cos 0, Real.sin 0] :=
+  · have hγ0 : γf (1 / 40) z₀ 0 0 0 = z₀ := fam40.start z₀ 0 0
+    have hv0 : velf (1 / 40) z₀ 0 0 0 = WithLp.toLp 2 ![0, Real.cos 0, Real.sin 0] :=
       launch_fam40.2 z₀ 0 0
     simp only [hh, hγ0, hv0, φb.one_of_mem_closedBall (Metric.mem_closedBall_self
       (by linarith [εb_pos] : (0 : ℝ) ≤ εb / 2))]

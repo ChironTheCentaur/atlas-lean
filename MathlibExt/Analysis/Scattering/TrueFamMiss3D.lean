@@ -12,10 +12,11 @@ public import MathlibExt.Analysis.Scattering.TrueFamNoGoWitness3D
 /-!
 # The miss condition of the witness chart (5d step 6, witness family)
 
-On the witness chart `chart₁ (1/40)` the affine geodesic (a straight line after `Ψ`) of every launch
-with `|λ| < 1/2` from a base point with `x > 0`, `‖Ψ z‖ ≤ 1 + 4η` misses the closed inner ball
-`‖· + d x₀‖ ≤ s₀` (`miss40`), and while it is in the closed ball `‖·‖ ≤ 1 + 4η` it stays in the
-half-space `capH` where `Φ = Ψ⁻¹` is defined (`capH_of_shell40`). This is the miss condition (A3 of
+On the witness charts `chart₁ η`, `η ∈ (0, 1/40]`, the affine geodesic (a straight line after
+`Ψ`) of every launch with `|λ| < 1/2` from a base point with `x > 0`, `‖Ψ z‖ ≤ 1 + 4η` misses
+the closed inner ball `‖· + d x₀‖ ≤ s₀` (`missη`), and while it is in the closed ball
+`‖·‖ ≤ 1 + 4η` it stays in the half-space `capH` where `Φ = Ψ⁻¹` is defined
+(`capH_of_shellη`). This is the miss condition (A3 of
 REVIEW_FAMILY_PLAN_SECOND) in the witness form `(2 s₀ + x) q⁴ > x λ²`, `q` the gnomonic cosine
 (`HANDOFF_FAMILY.md`, herglotz-d1/t3-scat-4f/5d/step6).
 
@@ -217,73 +218,90 @@ lemma frame_launch_apply (w : E3) (lam θ : ℝ) :
   fin_cases k <;> simp [Fin.sum_univ_three, frame, scale, e, mul_comm]
 
 
-/-! ## The witness chart `chart₁ (1/40)` -/
+/-! ## The witness charts `chart₁ η`, `η ∈ (0, 1/40]` -/
 
 open MathlibExt.Analysis.Scattering.TensorChartClassWitness3D (O₁)
 open MathlibExt.Analysis.Scattering.CapToEuclid3D (capH)
 
-/-- The outer radius `r + η₂ = 11/10` of the witness chart. -/
-abbrev R40 : ℝ := 1 + 4 * (1 / 40)
+/-- The outer radius `r + η₂ = 1 + 4η` of the witness chart `chart₁ η`. -/
+abbrev Rη (η : ℝ) : ℝ := 1 + 4 * η
 
-lemma s₀40 : s₀ 1 (1 / 5) (1 / 40) = 47 / 40 := by norm_num [s₀]
-
-lemma hs40' : 0 < s₀ 1 (1 / 5) (1 / 40) := by norm_num [s₀]
+/-- The outer radius at `η = 1/40`. -/
+abbrev R40 : ℝ := Rη (1 / 40)
 
 lemma x₀_O₁ : x₀ O₁ 1 = e 0 := by simp [x₀, O₁]
 
 lemma norm_e0 : ‖e 0‖ = 1 := by simp [e]
 
-/-- On the closed cap `x > 0`, `‖Ψ‖ ≤ 11/10` the centred radius is at most `13/10`. -/
-lemma ρc_le40 {w : E3} (hn : ‖Ψ O₁ 1 (1 / 5) (1 / 40) w‖ ≤ R40) :
-    ρc 1 (1 / 5) (1 / 40) w ≤ 13 / 10 := by
-  have h := norm_add_le (Ψ O₁ 1 (1 / 5) (1 / 40) w) ((1 / 5 : ℝ) • x₀ O₁ 1)
-  rw [norm_Ψ_add hs40', norm_smul, x₀_O₁, norm_e0, Real.norm_of_nonneg (by norm_num)] at h
-  linarith
+lemma s₀η (η : ℝ) : s₀ 1 (1 / 5) η = 6 / 5 - η := by norm_num [s₀]
 
-lemma xc_le40 {w : E3} (hn : ‖Ψ O₁ 1 (1 / 5) (1 / 40) w‖ ≤ R40) :
-    xc 1 (1 / 5) (1 / 40) w ≤ 1 / 8 := by
-  have h := ρc_le40 hn
-  rw [ρc_eq, s₀40] at h
-  linarith
+section AnyHeight
+
+variable {η : ℝ} (hη : η ∈ Ioc 0 (1 / 40))
+include hη
+
+lemma s₀η_ge : 47 / 40 ≤ s₀ 1 (1 / 5) η := by rw [s₀η η]; linarith [hη.2]
+
+lemma hsη : 0 < s₀ 1 (1 / 5) η := by linarith [s₀η_ge hη]
+
+/-- On `‖Ψ‖ ≤ 1 + 4η` the centred radius is at most `13/10`. -/
+lemma ρc_leη {w : E3} (hn : ‖Ψ O₁ 1 (1 / 5) η w‖ ≤ Rη η) :
+    ρc 1 (1 / 5) η w ≤ 13 / 10 := by
+  have h := norm_add_le (Ψ O₁ 1 (1 / 5) η w) ((1 / 5 : ℝ) • x₀ O₁ 1)
+  rw [norm_Ψ_add (hsη hη), norm_smul, x₀_O₁, norm_e0, Real.norm_of_nonneg (by norm_num)] at h
+  linarith [hη.2]
+
+lemma xc_leη {w : E3} (hn : ‖Ψ O₁ 1 (1 / 5) η w‖ ≤ Rη η) :
+    xc 1 (1 / 5) η w ≤ 1 / 8 := by
+  have h := norm_add_le (Ψ O₁ 1 (1 / 5) η w) ((1 / 5 : ℝ) • x₀ O₁ 1)
+  rw [norm_Ψ_add (hsη hη), norm_smul, x₀_O₁, norm_e0, Real.norm_of_nonneg (by norm_num),
+    ρc_eq, s₀η η] at h
+  linarith [hη.2]
 
 /-- The gnomonic cosine on the closed cap is at least `2/5`. -/
-lemma qc_ge40 {w : E3} (hx : 0 < xc 1 (1 / 5) (1 / 40) w)
-    (hn : ‖Ψ O₁ 1 (1 / 5) (1 / 40) w‖ ≤ R40) : 2 / 5 ≤ qc w := by
-  have hsq := norm_Ψ_sq (O := O₁) hs40' zero_le_one w
-  have hρ : ρc 1 (1 / 5) (1 / 40) w = 47 / 40 + xc 1 (1 / 5) (1 / 40) w := by
-    rw [ρc_eq, s₀40]
-  have hn2 : ‖Ψ O₁ 1 (1 / 5) (1 / 40) w‖ ^ 2 ≤ R40 ^ 2 := by
-    have := norm_nonneg (Ψ O₁ 1 (1 / 5) (1 / 40) w)
+lemma qc_geη {w : E3} (hx : 0 < xc 1 (1 / 5) η w)
+    (hn : ‖Ψ O₁ 1 (1 / 5) η w‖ ≤ Rη η) : 2 / 5 ≤ qc w := by
+  have hsq := norm_Ψ_sq (O := O₁) (hsη hη) zero_le_one w
+  have hρ : ρc 1 (1 / 5) η w = 6 / 5 - η + xc 1 (1 / 5) η w := by
+    rw [ρc_eq, s₀η η]
+  have hn2 : ‖Ψ O₁ 1 (1 / 5) η w‖ ^ 2 ≤ Rη η ^ 2 := by
+    have := norm_nonneg (Ψ O₁ 1 (1 / 5) η w)
     nlinarith
   rw [hsq, hρ] at hn2
   have hq0 := qc_pos w
+  have h1 := hη.1
+  have h2 := hη.2
   by_contra hlt
   have hlt := not_le.1 hlt
-  nlinarith [mul_lt_mul_of_pos_left hlt (by linarith : (0 : ℝ) < 47 / 40 + xc 1 (1 / 5) (1 / 40) w)]
+  have hρp : (0 : ℝ) < 6 / 5 - η + xc 1 (1 / 5) η w := by linarith
+  nlinarith [mul_lt_mul_of_pos_left hlt hρp]
 
-/-- **The miss condition of the witness chart.** A launch with `|λ| < 1/2` from a base point with
-`x > 0`, `‖Ψ z‖ ≤ 11/10` has a straight line after `Ψ` that misses the closed inner ball:
-`‖Ψ z + x₀/5 + s u‖ > s₀` for every `s`, `u = DΨ_z (Σ launch_i V_i(z))`. -/
-theorem miss40 {z : E3} {lam θ : ℝ} (hx : 0 < xc 1 (1 / 5) (1 / 40) z)
-    (hn : ‖Ψ O₁ 1 (1 / 5) (1 / 40) z‖ ≤ R40) (hlam : |lam| < 1 / 2) (s : ℝ) :
-    47 / 40 < ‖Ψ O₁ 1 (1 / 5) (1 / 40) z + (1 / 5 : ℝ) • x₀ O₁ 1 +
-      s • fderiv ℝ (Ψ O₁ 1 (1 / 5) (1 / 40)) z
+/-- **The miss condition of the witness chart `chart₁ η`, `η ∈ (0, 1/40]`.** A launch with
+`|λ| < 1/2` from a base point with `x > 0`, `‖Ψ z‖ ≤ 1 + 4η` has a straight line after `Ψ` that
+misses the closed inner ball: `‖Ψ z + x₀/5 + s u‖ > s₀` for every `s`,
+`u = DΨ_z (Σ launch_i V_i(z))`. -/
+theorem missη {z : E3} {lam θ : ℝ} (hx : 0 < xc 1 (1 / 5) η z)
+    (hn : ‖Ψ O₁ 1 (1 / 5) η z‖ ≤ Rη η) (hlam : |lam| < 1 / 2) (s : ℝ) :
+    s₀ 1 (1 / 5) η < ‖Ψ O₁ 1 (1 / 5) η z + (1 / 5 : ℝ) • x₀ O₁ 1 +
+      s • fderiv ℝ (Ψ O₁ 1 (1 / 5) η) z
         (∑ i, (WithLp.toLp 2 ![lam, Real.cos θ, Real.sin θ] : E3) i •
-          frame 1 (1 / 5) (1 / 40) z i)‖ := by
+          frame 1 (1 / 5) η z i)‖ := by
   set W := ∑ i, (WithLp.toLp 2 ![lam, Real.cos θ, Real.sin θ] : E3) i •
-    frame 1 (1 / 5) (1 / 40) z i with hWdef
-  set u := fderiv ℝ (Ψ O₁ 1 (1 / 5) (1 / 40)) z W
-  set q := Ψ O₁ 1 (1 / 5) (1 / 40) z + (1 / 5 : ℝ) • x₀ O₁ 1
-  set ρ := ρc 1 (1 / 5) (1 / 40) z
-  set x := xc 1 (1 / 5) (1 / 40) z
-  have hρ : ρ = 47 / 40 + x := by simp only [ρ, x]; rw [ρc_eq, s₀40]
+    frame 1 (1 / 5) η z i with hWdef
+  set u := fderiv ℝ (Ψ O₁ 1 (1 / 5) η) z W
+  set q := Ψ O₁ 1 (1 / 5) η z + (1 / 5 : ℝ) • x₀ O₁ 1
+  set S := s₀ 1 (1 / 5) η with hSdef
+  set ρ := ρc 1 (1 / 5) η z
+  set x := xc 1 (1 / 5) η z
+  have hS : 47 / 40 ≤ S := s₀η_ge hη
+  have hρ : ρ = S + x := by simp only [ρ, x, S]; rw [ρc_eq]
   have hρpos : 0 < ρ := by rw [hρ]; linarith
-  have hq : ‖q‖ = ρ := norm_Ψ_add hs40' z
+  have hq : ‖q‖ = ρ := norm_Ψ_add (hsη hη) z
   -- the radial row
   have hW0 : W 0 = x ^ 2 / ρ * lam := by
     rw [hWdef, frame_launch_apply]; rfl
   have hB : inner ℝ q u = ρ * x ^ 2 * lam := by
-    rw [inner_q_fderiv hs40', hW0]
+    rw [inner_q_fderiv (hsη hη), hW0]
     change ρ ^ 2 * (x ^ 2 / ρ * lam) = _
     field_simp
   -- the speed
@@ -293,12 +311,12 @@ theorem miss40 {z : E3} {lam θ : ℝ} (hx : 0 < xc 1 (1 / 5) (1 / 40) z)
     simp only [Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, Real.norm_eq_abs, sq_abs]
     nlinarith [Real.sin_sq_add_cos_sq θ, sq_nonneg (x ^ 2 / ρ * lam)]
-  have hqc := qc_ge40 hx hn
-  have hu := norm_fderiv_Ψ_ge (O := O₁) hs40' z W
+  have hqc := qc_geη hη hx hn
+  have hu := norm_fderiv_Ψ_ge (O := O₁) (hsη hη) z W
   have hA : ρ * (2 / 5) ^ 2 * x ≤ ‖u‖ := by
     calc ρ * (2 / 5) ^ 2 * x ≤ ρ * qc z ^ 2 * ‖W‖ := by gcongr
       _ ≤ ‖u‖ := hu
-  have hxle := xc_le40 hn
+  have hxle := xc_leη hη hn
   have hl2 : lam ^ 2 < 1 / 4 := by
     have := abs_lt.1 hlam; nlinarith
   -- `‖q + s u‖² = ρ² + 2 s B + s² A`
@@ -312,17 +330,17 @@ theorem miss40 {z : E3} {lam θ : ℝ} (hx : 0 < xc 1 (1 / 5) (1 / 40) z)
     nlinarith
   have hAp : 0 < A := lt_of_lt_of_le (by positivity) hApos
   -- `A (ρ² - s₀²) > B²`
-  have hkey : (ρ * x ^ 2 * lam) ^ 2 < A * (ρ ^ 2 - (47 / 40) ^ 2) := by
-    have hd : ρ ^ 2 - (47 / 40) ^ 2 = x * (47 / 20 + x) := by rw [hρ]; ring
+  have hkey : (ρ * x ^ 2 * lam) ^ 2 < A * (ρ ^ 2 - S ^ 2) := by
+    have hd : ρ ^ 2 - S ^ 2 = x * (2 * S + x) := by rw [hρ]; ring
     rw [hd]
     have h1 : (ρ * x ^ 2 * lam) ^ 2 = ρ ^ 2 * x ^ 3 * (x * lam ^ 2) := by ring
-    have h2 : x * lam ^ 2 < (4 / 25) ^ 2 * (47 / 20 + x) := by nlinarith
+    have h2 : x * lam ^ 2 < (4 / 25) ^ 2 * (2 * S + x) := by nlinarith
     have h3 : 0 < ρ ^ 2 * x ^ 3 := by positivity
     calc (ρ * x ^ 2 * lam) ^ 2 = ρ ^ 2 * x ^ 3 * (x * lam ^ 2) := h1
-      _ < ρ ^ 2 * x ^ 3 * ((4 / 25) ^ 2 * (47 / 20 + x)) := mul_lt_mul_of_pos_left h2 h3
-      _ = (ρ ^ 2 * (4 / 25) ^ 2 * x ^ 2) * (x * (47 / 20 + x)) := by ring
-      _ ≤ A * (x * (47 / 20 + x)) := by gcongr
-  have hsq : (47 / 40) ^ 2 < ‖q + s • u‖ ^ 2 := by
+      _ < ρ ^ 2 * x ^ 3 * ((4 / 25) ^ 2 * (2 * S + x)) := mul_lt_mul_of_pos_left h2 h3
+      _ = (ρ ^ 2 * (4 / 25) ^ 2 * x ^ 2) * (x * (2 * S + x)) := by ring
+      _ ≤ A * (x * (2 * S + x)) := by gcongr
+  have hsq : S ^ 2 < ‖q + s • u‖ ^ 2 := by
     rw [hexp]
     have : A * (ρ ^ 2 + 2 * s * (ρ * x ^ 2 * lam) + s ^ 2 * A) =
         (A * s + ρ * x ^ 2 * lam) ^ 2 + (A * ρ ^ 2 - (ρ * x ^ 2 * lam) ^ 2) := by ring
@@ -334,19 +352,43 @@ theorem miss40 {z : E3} {lam θ : ℝ} (hx : 0 < xc 1 (1 / 5) (1 / 40) z)
   nlinarith
 
 /-- **The shell lies in the half-space of `Φ`.** -/
-lemma capH_of_shell40 {p : E3} (hn : ‖p‖ ≤ R40) (hs : 47 / 40 < ‖p + (1 / 5 : ℝ) • x₀ O₁ 1‖) :
-    p ∈ capH O₁ 1 (1 / 5) := by
+lemma capH_of_shellη {p : E3} (hn : ‖p‖ ≤ Rη η)
+    (hs : s₀ 1 (1 / 5) η < ‖p + (1 / 5 : ℝ) • x₀ O₁ 1‖) : p ∈ capH O₁ 1 (1 / 5) := by
   have hexp : ‖p + (1 / 5 : ℝ) • x₀ O₁ 1‖ ^ 2 = ‖p‖ ^ 2 + 2 / 5 * p 0 + 1 / 25 := by
     rw [norm_add_sq_real, x₀_O₁, inner_smul_right, norm_smul, norm_e0]
     simp [e, EuclideanSpace.inner_single_right]
     ring
+  have hS := s₀η_ge hη
   have h1 : (47 / 40 : ℝ) ^ 2 < ‖p + (1 / 5 : ℝ) • x₀ O₁ 1‖ ^ 2 := by
     have := norm_nonneg (p + (1 / 5 : ℝ) • x₀ O₁ 1); nlinarith
-  have h2 : ‖p‖ ^ 2 ≤ R40 ^ 2 := by have := norm_nonneg p; nlinarith
-  have hp0 : 0 < p 0 := by rw [hexp] at h1; norm_num at h1 h2; nlinarith
+  have hR : Rη η ≤ 11 / 10 := by unfold Rη; linarith [hη.2]
+  have h2 : ‖p‖ ^ 2 ≤ (11 / 10) ^ 2 := by have := norm_nonneg p; nlinarith
+  have hp0 : 0 < p 0 := by rw [hexp] at h1; nlinarith
   change 0 < (p + (1 / 5 : ℝ) • x₀ O₁ 1) 0
   rw [x₀_O₁]
   simp [e]
   linarith
+
+end AnyHeight
+
+/-! ## The case `η = 1/40` -/
+
+lemma hη40' : (1 / 40 : ℝ) ∈ Ioc 0 (1 / 40) := ⟨by norm_num, le_rfl⟩
+
+lemma s₀40 : s₀ 1 (1 / 5) (1 / 40) = 47 / 40 := by norm_num [s₀]
+
+lemma hs40' : 0 < s₀ 1 (1 / 5) (1 / 40) := hsη hη40'
+
+lemma qc_ge40 {w : E3} (hx : 0 < xc 1 (1 / 5) (1 / 40) w)
+    (hn : ‖Ψ O₁ 1 (1 / 5) (1 / 40) w‖ ≤ R40) : 2 / 5 ≤ qc w := qc_geη hη40' hx hn
+
+/-- The miss condition at `η = 1/40` (`missη`). -/
+theorem miss40 {z : E3} {lam θ : ℝ} (hx : 0 < xc 1 (1 / 5) (1 / 40) z)
+    (hn : ‖Ψ O₁ 1 (1 / 5) (1 / 40) z‖ ≤ R40) (hlam : |lam| < 1 / 2) (s : ℝ) :
+    47 / 40 < ‖Ψ O₁ 1 (1 / 5) (1 / 40) z + (1 / 5 : ℝ) • x₀ O₁ 1 +
+      s • fderiv ℝ (Ψ O₁ 1 (1 / 5) (1 / 40)) z
+        (∑ i, (WithLp.toLp 2 ![lam, Real.cos θ, Real.sin θ] : E3) i •
+          frame 1 (1 / 5) (1 / 40) z i)‖ := by
+  rw [← s₀40]; exact missη hη40' hx hn hlam s
 
 end MathlibExt.Analysis.Scattering.TrueFamMiss3D
