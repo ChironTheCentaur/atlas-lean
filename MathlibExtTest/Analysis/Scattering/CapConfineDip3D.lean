@@ -51,6 +51,13 @@ info: 'MathlibExt.Analysis.Scattering.CapConfineDip3D.quad_ge_of_small' depends 
 #guard_msgs (whitespace := lax) in
 #print axioms quad_ge_of_small
 
+/--
+info: 'MathlibExt.Analysis.Scattering.CapConfineDip3D.deriv_nonneg_of_crit' depends on axioms:
+ [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms deriv_nonneg_of_crit
+
 namespace MathlibExtTest.CapConfineDip3D
 
 theorem hasDerivAt_par (a b : ℝ) (t : ℝ) :
@@ -92,5 +99,20 @@ theorem split_instance (w : EuclideanSpace ℝ (Fin 2)) (hw : ‖w‖ = 1)
     (fun v _ => by rw [innerSL_apply_apply, real_inner_self_eq_norm_sq, one_mul])
     (fun a b => by rw [innerSL_apply_apply, one_mul]; exact abs_real_inner_le_norm a b)
     hw.ge hw.le zero_le_one hα (by norm_num)
+
+/-- **Non-vacuity of the no-return lemma.** `f t = t²` on `[0, 1]`: its only critical point `0`
+has `f″ = 2 > 0`, and `f′(0) = 0`. -/
+theorem rise_instance : ∀ t ∈ Icc (0 : ℝ) 1, 0 ≤ 2 * t :=
+  deriv_nonneg_of_crit (f := fun t => t ^ 2) (f' := fun t => 2 * t) (f'' := fun _ => 2)
+    (fun t _ => (hasDerivAt_pow 2 t).congr_deriv (by push_cast; ring))
+    (fun t _ => ((hasDerivAt_id' t).const_mul 2).congr_deriv (by ring))
+    (fun _ _ _ _ => two_pos) (by norm_num)
+
+/-- **Control: the critical-point hypothesis is needed.** `f t = −t²` has `f′(0) = 0` but
+`f′ < 0` after, and its critical point `0` has `f″ = −2`. -/
+theorem fall_control : ¬ (0 : ℝ) < -2 ∧ ¬ ∀ t ∈ Icc (0 : ℝ) 1, 0 ≤ -2 * t := by
+  refine ⟨by norm_num, fun h => ?_⟩
+  have := h 1 ⟨zero_le_one, le_rfl⟩
+  norm_num at this
 
 end MathlibExtTest.CapConfineDip3D

@@ -236,6 +236,81 @@ theorem quad_ge_of_small (Q : F →L[ℝ] F →L[ℝ] ℝ) {n : F} (hn : ‖n‖
   nlinarith [mul_le_mul_of_nonneg_left hx hH, mul_le_mul_of_nonneg_left hα2 hH,
     mul_le_mul_of_nonneg_left hw2 hm, mul_le_mul_of_nonneg_left hα2 hm]
 
+/-! ## No return once rising, in a band where critical points are strict minima -/
+
+/-- **Once rising, always rising.** If every critical point of `f` in `[a, b]` at a level
+`≥ f a` has `f″ > 0` (in the band, the sphere form gives this for `f = ‖γ‖²`), and `f′(a) ≥ 0`,
+then `f′ ≥ 0` on all of `[a, b]`. At the last time `s₁` before which `f′ ≥ 0`, either `f′(s₁) > 0`
+or `f′(s₁) = 0 < f″(s₁)`; both keep `f′ > 0` just after `s₁`. -/
+theorem deriv_nonneg_of_crit {f f' f'' : ℝ → ℝ} {a b : ℝ}
+    (hf : ∀ t ∈ Icc a b, HasDerivAt f (f' t) t)
+    (hf' : ∀ t ∈ Icc a b, HasDerivAt f' (f'' t) t)
+    (hcrit : ∀ t ∈ Icc a b, f a ≤ f t → f' t = 0 → 0 < f'' t) (h0 : 0 ≤ f' a) :
+    ∀ t ∈ Icc a b, 0 ≤ f' t := by
+  by_contra hneg
+  push Not at hneg
+  obtain ⟨s, hs, hfs⟩ := hneg
+  set A := {t ∈ Icc a s | ∀ u ∈ Icc a t, 0 ≤ f' u} with hA
+  have haA : a ∈ A := ⟨⟨le_rfl, hs.1⟩, fun u hu => by rw [le_antisymm hu.2 hu.1]; exact h0⟩
+  have hbdd : BddAbove A := ⟨s, fun t ht => ht.1.2⟩
+  set s₁ := sSup A with hs₁
+  have has₁ : a ≤ s₁ := le_csSup hbdd haA
+  have hs₁s : s₁ ≤ s := csSup_le ⟨a, haA⟩ fun t ht => ht.1.2
+  have hsb : Icc a s ⊆ Icc a b := Icc_subset_Icc le_rfl hs.2
+  -- `f′ ≥ 0` on `[a, s₁)`
+  have hlt : ∀ u ∈ Ico a s₁, 0 ≤ f' u := by
+    intro u hu
+    obtain ⟨t, htA, hut⟩ := exists_lt_of_lt_csSup ⟨a, haA⟩ hu.2
+    exact htA.2 u ⟨hu.1, hut.le⟩
+  -- and at `s₁`, by continuity from the left
+  have hs₁0 : 0 ≤ f' s₁ := by
+    rcases eq_or_lt_of_le has₁ with h | h
+    · rw [← h]; exact h0
+    · have hc := (hf' s₁ (hsb ⟨has₁, hs₁s⟩)).continuousAt.tendsto.mono_left
+        (nhdsWithin_le_nhds (s := Iio s₁))
+      refine ge_of_tendsto hc ?_
+      filter_upwards [Ioo_mem_nhdsLT h] with u hu using hlt u ⟨hu.1.le, hu.2⟩
+  have hle : ∀ u ∈ Icc a s₁, 0 ≤ f' u := fun u hu =>
+    (eq_or_lt_of_le hu.2).elim (fun h => h ▸ hs₁0) fun h => hlt u ⟨hu.1, h⟩
+  have hs₁lt : s₁ < s := lt_of_le_of_ne hs₁s fun h => by
+    have := hle s ⟨hs.1, h.ge⟩; linarith
+  -- `f` has not dropped by `s₁`
+  have hmono : MonotoneOn f (Icc a s₁) := by
+    have hsub : Icc a s₁ ⊆ Icc a b := Icc_subset_Icc le_rfl (hs₁s.trans hs.2)
+    refine monotoneOn_of_deriv_nonneg (convex_Icc _ _) ?_ ?_ ?_
+    · exact fun t ht => (hf t (hsub ht)).continuousAt.continuousWithinAt
+    · rw [interior_Icc]
+      exact fun t ht =>
+        (hf t (hsub (Ioo_subset_Icc_self ht))).differentiableAt.differentiableWithinAt
+    · rw [interior_Icc]
+      intro t ht
+      rw [(hf t (hsub (Ioo_subset_Icc_self ht))).deriv]
+      exact hle t (Ioo_subset_Icc_self ht)
+  have hfa : f a ≤ f s₁ := hmono ⟨le_rfl, has₁⟩ ⟨has₁, le_rfl⟩ has₁
+  have hs₁I : s₁ ∈ Icc a b := hsb ⟨has₁, hs₁s⟩
+  -- `f′ > 0` just after `s₁`
+  have hev : ∀ᶠ t in 𝓝[>] s₁, 0 < f' t := by
+    rcases eq_or_lt_of_le hs₁0 with h | h
+    · have hpos := hcrit s₁ hs₁I hfa h.symm
+      have ht := (hasDerivAt_iff_tendsto_slope.1 (hf' s₁ hs₁I)).mono_left
+        (nhdsGT_le_nhdsNE s₁)
+      filter_upwards [ht.eventually (lt_mem_nhds hpos), self_mem_nhdsWithin] with t ht1 ht2
+      rw [slope_def_field, ← h, sub_zero] at ht1
+      exact (div_pos_iff_of_pos_right (sub_pos.2 ht2)).1 ht1
+    · exact ((hf' s₁ hs₁I).continuousAt.eventually (lt_mem_nhds h)).filter_mono
+        nhdsWithin_le_nhds
+  obtain ⟨u, hu, hsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 hev
+  set t := min ((s₁ + u) / 2) s with ht
+  have hu' : s₁ < u := hu
+  have ht1 : s₁ < t := lt_min (by linarith) hs₁lt
+  have ht2 : t < u := (min_le_left _ _).trans_lt (by linarith)
+  have htA : t ∈ A := by
+    refine ⟨⟨has₁.trans ht1.le, min_le_right _ _⟩, fun v hv => ?_⟩
+    rcases le_or_gt v s₁ with h | h
+    · exact hle v ⟨hv.1, h⟩
+    · exact (hsub ⟨h, hv.2.trans_lt ht2⟩).le
+  exact absurd (le_csSup hbdd htA) (not_le.2 ht1)
+
 end Split
 
 end MathlibExt.Analysis.Scattering.CapConfineDip3D
