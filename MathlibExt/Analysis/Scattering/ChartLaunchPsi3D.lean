@@ -138,13 +138,14 @@ lemma isOpen_launchP (ρ ε : ℝ) : IsOpen (launchP ρ ε) :=
   (isOpen_lt continuous_fst.norm continuous_const).inter
     (isOpen_lt continuous_snd.norm continuous_const)
 
-/-- **The geodesics launched from `‖x‖ < ρ + 2` with small speed form a geodesic family.** The
-flow is the two-sided flow of `launchField g (ρ + 3)`; on `(-2, 2)` it stays in
-`‖x‖ ≤ ρ + 5/2`, `‖v‖ ≤ 1/2`, where the bump is `1`. -/
-theorem exists_launchFamily (hg : ContDiff ℝ 3 g) (hco : ∀ x, IsCoercive (g x)) (ρ : ℝ) :
-    ∃ (C S : Set (E3 × E3)) (φ : E3 × E3 → ℝ → E3 × E3) (ε : ℝ),
-      0 < ε ∧ IsGeodesicFamily g univ C S (1 / 2) 2 φ (launchP ρ ε) := by
-  obtain ⟨K, hX⟩ := exists_lipschitz_launchField hg hco (ρ + 3)
+/-- **A Lipschitz constant `K` of the cut-off spray gives a geodesic family on `‖w‖ < ε`,
+`ε = 1 / (2 exp (4K))`.** The flow is the two-sided flow of `launchField g (ρ + 3)`; on
+`(-2, 2)` it stays in `‖x‖ ≤ ρ + 5/2`, `‖v‖ ≤ 1/2`, where the bump is `1`. -/
+theorem launchFamily_of_lipschitz (hg : ContDiff ℝ 3 g) (hco : ∀ x, IsCoercive (g x)) (ρ : ℝ)
+    {K : ℝ≥0} (hX : LipschitzWith K (launchField g (ρ + 3))) :
+    IsGeodesicFamily g univ (closedBall (0 : E3) (ρ + 3) ×ˢ closedBall (0 : E3) 1)
+      {p | ‖p.1‖ ≤ ρ + 5 / 2 ∧ ‖p.2‖ ≤ 1 / 2} (1 / 2) 2 (twoFlow hX hX.neg)
+      (launchP ρ (1 / (2 * Real.exp (((K : ℝ) + K) * 2)))) := by
   have hY : LipschitzWith K fun p => -launchField g (ρ + 3) p := hX.neg
   set L := Real.exp (((K : ℝ) + K) * 2)
   have hL : 0 < L := Real.exp_pos _
@@ -179,7 +180,6 @@ theorem exists_launchFamily (hg : ContDiff ℝ 3 g) (hco : ∀ x, IsCoercive (g 
       rw [← dist_eq_norm] at this
       linarith [hq.1]
     · rw [dist_zero_right] at hd2; exact hd2.le
-  refine ⟨C, S, twoFlow hX hY, ε, hε, ?_⟩
   exact
   { isOpen_W := isOpen_univ
     contDiffOn_g := hg.contDiffOn
@@ -208,6 +208,14 @@ theorem exists_launchFamily (hg : ContDiff ℝ 3 g) (hco : ∀ x, IsCoercive (g 
       rwa [launchField_eq (by linarith [hS.1]) (by linarith [hS.2])] at h
     mem := hmem
     one_lt := by norm_num }
+
+/-- **The geodesics launched from `‖x‖ < ρ + 2` with small speed form a geodesic family** (any
+Lipschitz constant of the cut-off spray gives one). -/
+theorem exists_launchFamily (hg : ContDiff ℝ 3 g) (hco : ∀ x, IsCoercive (g x)) (ρ : ℝ) :
+    ∃ (C S : Set (E3 × E3)) (φ : E3 × E3 → ℝ → E3 × E3) (ε : ℝ),
+      0 < ε ∧ IsGeodesicFamily g univ C S (1 / 2) 2 φ (launchP ρ ε) := by
+  obtain ⟨K, hX⟩ := exists_lipschitz_launchField hg hco (ρ + 3)
+  exact ⟨_, _, _, _, by positivity, launchFamily_of_lipschitz hg hco ρ hX⟩
 
 /-! ## The exponential map is `C³` -/
 
