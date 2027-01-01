@@ -44,7 +44,7 @@ theorem sum_smul_eb (v : E3) : ∑ i, v i • eb i = v := by
 theorem bilin_expand (B : E3 →L[ℝ] E3 →L[ℝ] ℂ) (v w : E3) :
     B v w = ∑ i, ∑ j, ((v i * w j : ℝ) : ℂ) * B (eb i) (eb j) := by
   conv_lhs => rw [← sum_smul_eb v, ← sum_smul_eb w]
-  simp only [map_sum, map_smul, ContinuousLinearMap.sum_apply, ContinuousLinearMap.smul_apply,
+  simp only [map_sum, map_smul, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
     Finset.smul_sum, Complex.real_smul]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_

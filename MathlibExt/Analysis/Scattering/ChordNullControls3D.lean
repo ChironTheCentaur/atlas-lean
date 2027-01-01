@@ -104,7 +104,7 @@ theorem map_flat (t : ℝ) :
 
 /-- **The straight-line launch family of the flat metric**, of density `1`: launch points with
 Lebesgue measure, directions `(λ, θ)` in the unit box. -/
-def flatFamily : GeoLaunchFamily where
+def flatFamily : GeoLaunchFamily (E3 × ℝ × ℝ) where
   ν := (volume : Measure E3).prod μbox
   sFinite := inferInstance
   γ m t := m.1 + t • lv m.2
@@ -219,7 +219,7 @@ theorem chord_bump {m : E3 × ℝ × ℝ} (hm : ‖m.1‖ < 1 / 4) :
 theorem not_chordNull_bump :
     ¬ ChordNull 1 euclid3D (Metric.closedBall (0 : E3) (1 / 2)) bump := by
   rintro ⟨-, -, h⟩
-  have h1 := h flatFamily
+  have h1 := h (E3 × ℝ × ℝ) flatFamily
   set U : Set (E3 × ℝ × ℝ) := Metric.ball (0 : E3) (1 / 4) ×ˢ univ
   have hU : ∀ m ∈ U, ShellGlobalChart3D.IsChord 1 euclid3D (flatFamily.γ m) (flatFamily.vel m)
       (-3) 3 ∧ ShellGlobalChart3D.IgRay 1 bump (flatFamily.γ m) (flatFamily.vel m) (-3) 3 ≠ 0 :=

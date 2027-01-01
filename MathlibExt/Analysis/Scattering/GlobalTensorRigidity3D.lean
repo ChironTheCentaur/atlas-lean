@@ -869,17 +869,19 @@ density). A launch flow with an invariant density gives this (Liouville): the UN
 change can fold at `t ≈ 1/|Xα|` (REVIEW_1789_B D1). So the cap launches are reached from the
 unit-speed family by a local diffeomorphism of launches, with the ray integral scaled by `α`; that
 transfer is a separate step, not this structure. No geodesic condition is asked: only the chords
-(`IsChord`, a `G`-geodesic condition) are read. -/
-structure GeoLaunchFamily where
+(`IsChord`, a `G`-geodesic condition) are read. Generic in the launch type `Λ` (RULING_UNITFAM
+step 1): the unit-speed family lives on 6-dimensional (position, velocity) launches, the flat
+control on `E3 × ℝ × ℝ`. -/
+structure GeoLaunchFamily (Λ : Type*) [MeasurableSpace Λ] where
   /-- The launch measure. -/
-  ν : Measure (E3 × ℝ × ℝ)
+  ν : Measure Λ
   sFinite : SFinite ν
   /-- The curves. -/
-  γ : E3 × ℝ × ℝ → ℝ → E3
+  γ : Λ → ℝ → E3
   /-- Their velocities. -/
-  vel : E3 × ℝ × ℝ → ℝ → E3
-  measurable_γ : Measurable fun p : (E3 × ℝ × ℝ) × ℝ => γ p.1 p.2
-  measurable_vel : Measurable fun p : (E3 × ℝ × ℝ) × ℝ => vel p.1 p.2
+  vel : Λ → ℝ → E3
+  measurable_γ : Measurable fun p : Λ × ℝ => γ p.1 p.2
+  measurable_vel : Measurable fun p : Λ × ℝ => vel p.1 p.2
   density : ∀ T : ℝ, ∃ C : ENNReal, C ≠ ⊤ ∧ ∀ t, |t| ≤ T → ν.map (fun m => γ m t) ≤ C • volume
 
 /-- **The layer data** (RULING_EXIT_FRAME addendum 3, skeleton change 1): `g` is measurable and
@@ -890,7 +892,7 @@ a.e.-robust in `g` (so it survives subtracting weak potentials: `nullSub`), and 
 through `IsChord` (C3). -/
 def ChordNull (R : ℝ) (G : PolarCapScatChart3D.Form3D) (Mset : Set E3) (g : E3 → Sym6) : Prop :=
   ShellReg Mset g ∧ (∀ᵐ z ∂volume, z ∉ Mset → g z = 0) ∧
-    ∀ fl : GeoLaunchFamily, ∀ᵐ m ∂fl.ν, ∀ a b,
+    ∀ (Λ : Type) [MeasurableSpace Λ] (fl : GeoLaunchFamily Λ), ∀ᵐ m ∂fl.ν, ∀ a b,
       ShellGlobalChart3D.IsChord R G (fl.γ m) (fl.vel m) a b →
       ShellGlobalChart3D.IgRay R g (fl.γ m) (fl.vel m) a b = 0
 
@@ -900,7 +902,7 @@ theorem chordNull_of_nullG {R : ℝ} {G : PolarCapScatChart3D.Form3D} {Mset : Se
     {f : E3 → Sym6} (hreg : ShellReg Mset f) (hsupp : ∀ z, z ∉ Mset → f z = 0)
     (hf : ShellGlobalChart3D.NullG R G f) : ChordNull R G Mset f :=
   ⟨hreg, Filter.Eventually.of_forall hsupp,
-    fun _ => Filter.Eventually.of_forall fun _ a b h => hf _ _ a b h⟩
+    fun _ _ _ => Filter.Eventually.of_forall fun _ a b h => hf _ _ a b h⟩
 
 /-- **The global objects of the shell** of `E3` with the metric `G`. `d^s` is `dsE G`
 (A9, #1728), `I_g f = 0` is `ShellGlobalChart3D.NullG R G f` (#1728) and the boundary class is

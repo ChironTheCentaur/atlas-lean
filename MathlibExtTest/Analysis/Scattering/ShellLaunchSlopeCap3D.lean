@@ -80,3 +80,117 @@ info: 'MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.measurable_shellWind
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.measurable_shellWindow_on
+
+/-! Axiom guards for the remaining theorems (#1785 review nit). -/
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.qc_pos'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.qc_pos
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.qc_le_one'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.qc_le_one
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.inner_e0_uhat'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.inner_e0_uhat
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.norm_Ψ_sq'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.norm_Ψ_sq
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.inner_Ψ_fderiv'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.inner_Ψ_fderiv
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.q₀_lt_qc_of_mem_region'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.q₀_lt_qc_of_mem_region
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.sq_y_lt_of_mem_region'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.sq_y_lt_of_mem_region
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.frame_launch_apply'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.frame_launch_apply
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.capLaunch_rad'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.capLaunch_rad
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.capLaunch_tan'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.capLaunch_tan
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.fderiv_Ψ_apply'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.fderiv_Ψ_apply
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.norm_fderiv_Ψ_ge'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.norm_fderiv_Ψ_ge
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.ρc_lt_of_mem_region'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.ρc_lt_of_mem_region
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.xc_lt_of_mem_region'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.xc_lt_of_mem_region
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.sq_norm_Ψ_ge_of_mem_region'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.sq_norm_Ψ_ge_of_mem_region
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.one_sub_q₀'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.one_sub_q₀
