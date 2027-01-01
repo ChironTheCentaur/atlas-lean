@@ -1,0 +1,83 @@
+/-
+Copyright (c) 2027 ATLAS Formalization Project. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: ATLAS Formalization Project
+-/
+import MathlibExt.Analysis.Scattering.ChordLaunchTransfer3D
+
+/-!
+# Tests for `MathlibExt.Analysis.Scattering.ChordLaunchTransfer3D` (K1 transfer lemmas)
+
+Axiom guards, and non-vacuity: the doubling map of `ℝ³` is a launch map meeting every hypothesis of
+`map_restrict_absolutelyContinuous` on all of `ℝ³`, and the line `t ↦ t e₀` with the unit-ball
+weight meets every hypothesis of `integral_reparam_eq` (weight nonzero on the window).
+-/
+
+namespace MathlibExtTest.ChordLaunchTransfer3D
+
+open MeasureTheory Set Metric
+open scoped InnerProductSpace
+open MathlibExt.Analysis.Scattering.ChordLaunchTransfer3D
+open MathlibExt.Analysis.Scattering.ScatTensorDefs3D (E3 Sym6 symPair)
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ChordLaunchTransfer3D.map_restrict_absolutelyContinuous'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms map_restrict_absolutelyContinuous
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ChordLaunchTransfer3D.ae_comp_of_map_ac'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ae_comp_of_map_ac
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ChordLaunchTransfer3D.integral_reparam_eq'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms integral_reparam_eq
+
+/-- Non-vacuity of the a.c. lemma: the doubling map on `ℝ³`. -/
+example : ((volume : Measure E3).restrict univ).map (fun x => (2 : ℝ) • x) ≪ volume :=
+  map_restrict_absolutelyContinuous volume MeasurableSet.univ (measurable_const_smul 2)
+    (f' := fun _ => (2 : ℝ) • ContinuousLinearMap.id ℝ E3)
+    (fun x _ => ((hasFDerivAt_id x).const_smul (2 : ℝ)).hasFDerivWithinAt)
+    (fun x _ y _ h => by simpa using h)
+    (fun x _ => by
+      rw [ContinuousLinearMap.det, ContinuousLinearMap.coe_smul, LinearMap.det_smul]
+      simp)
+
+/-- The direction `e₀`. -/
+noncomputable def e0 : E3 := EuclideanSpace.single 0 1
+
+theorem norm_smul_e0 (t : ℝ) : ‖t • e0‖ = |t| := by
+  simp [e0, norm_smul]
+
+/-- Non-vacuity of the reparametrisation lemma: the line `t ↦ t e₀` through the unit ball,
+weight `1` on the ball, window `[-1, 1]`, `α = 1`, `c = 0`. -/
+example (g : E3 → Sym6) :
+    ∫ t : ℝ, (ball (0 : E3) 1).indicator (fun _ => (1 : ℂ)) (t • e0) *
+        ⟪symPair e0, g (t • e0)⟫_ℂ =
+      ((1 : ℝ) : ℂ) * ∫ τ in Icc ((1 : ℝ) * (-1) + 0) ((1 : ℝ) * 1 + 0),
+        (ball (0 : E3) 1).indicator (fun _ => (1 : ℂ)) (τ • e0) *
+          ⟪symPair e0, g (τ • e0)⟫_ℂ := by
+  refine integral_reparam_eq (u := fun τ => τ • e0) (v := fun _ => e0) (cv := fun _ => e0)
+    (cγ := fun t => t • e0) (α := 1) (c := 0) (a := -1) (b := 1) one_pos (by norm_num)
+    (fun t _ => by simp) fun t ht => ?_
+  have h1 : 1 < |t| := by
+    rcases not_and_or.1 (show ¬(-1 ≤ t ∧ t ≤ 1) from ht) with h | h
+    · rw [abs_of_neg (by linarith)]; linarith
+    · rw [abs_of_pos (by linarith)]; linarith
+  have : t • e0 ∉ ball (0 : E3) 1 := by
+    rw [mem_ball_zero_iff, norm_smul_e0]; linarith
+  simp [Set.indicator_of_notMem this]
+
+/-- The weight in the example is not identically zero on the window. -/
+example : (ball (0 : E3) 1).indicator (fun _ => (1 : ℂ)) ((0 : ℝ) • e0) = 1 := by
+  simp
+
+end MathlibExtTest.ChordLaunchTransfer3D

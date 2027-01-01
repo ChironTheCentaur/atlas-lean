@@ -97,7 +97,7 @@ theorem levC_pos (D : ShellData R G) {d r₁ r₀ : ℝ} (hd : 0 < d) (hr₁ : 0
 test's `flat_inputs` with `G`, `R`, `M` free. -/
 theorem curved_inputs (D : ShellData R G) (hG : ThinCapDefs3D.SmoothMetric G)
     {Kof : (Fin 4 → ℝ) → LocalInjectivity3D.ChartClass} (O : RungOpen Kof) (f : E3 → Sym6)
-    {d r₁ r₀ : ℝ} (hd : 0 < d) (hr₁ : 0 ≤ r₁) (hr : r₁ < r₀) :
+    {d r₁ r₀ : ℝ} (hd : 0 < d) (hr₁ : 0 ≤ r₁) (hr : r₁ < r₀) (hr₀R : r₀ ≤ (D.R₀ + R) / 2) :
     TensorRigidityInputs Kof O.Bx O.Nt volume (shellXt R) D.ds D.bdry f D.nullS (colC D) r₀ R
       (sphereMarg d r₁ R) Prod.fst (levC D r₀) (shellAdm D.Mset (Metric.ball 0 R)) where
   hZero := O.hZero
@@ -117,6 +117,7 @@ theorem curved_inputs (D : ShellData R G) (hG : ThinCapDefs3D.SmoothMetric G)
   bdryZero := shellBdry_zero _ _
   nullSub := fun u σ hu hf => ChordNullSubShell3D.ShellData.nullSub_nullS D hG u σ hu hf
   topEmpty := omega_shellXt_top (D.R₀_nonneg.trans D.R₀_lt.le)
+  lowS := ⟨(r₀, ()), ⟨⟨le_rfl, hr₀R⟩, trivial⟩, le_rfl⟩
 
 variable {P ι B : Type*}
 
@@ -124,12 +125,12 @@ variable {P ι B : Type*}
 field proved (`RS = (R₀ + R)/2`). -/
 theorem curved_shellRest (D : ShellData R G) (hG : ThinCapDefs3D.SmoothMetric G)
     {Kof : (Fin 4 → ℝ) → LocalInjectivity3D.ChartClass} (O : RungOpen Kof) (f : E3 → Sym6)
-    {d r₁ r₀ : ℝ} (hd : 0 < d) (hr₁ : 0 ≤ r₁) (hr : r₁ < r₀)
+    {d r₁ r₀ : ℝ} (hd : 0 < d) (hr₁ : 0 ≤ r₁) (hr : r₁ < r₀) (hr₀R : r₀ ≤ (D.R₀ + R) / 2)
     (Sp : CapSplit D Kof O.Nt (colC D) (sphereMarg d r₁ R) Prod.fst (levC D r₀)) :
     ShellRest ℝ (Fin 4) Unit r₀ R G D.Mset f :=
   ⟨D, Kof, O.Bx, O.Nt, colC D, sphereMarg d r₁ R, Prod.fst, levC D r₀, rfl,
     ⟨(D.R₀ + R) / 2, by linarith [D.R₀_lt], fun σ hσ => ⟨(), hσ, trivial⟩⟩, ⟨Sp⟩,
-    ⟨curved_inputs D hG O f hd hr₁ hr⟩⟩
+    ⟨curved_inputs D hG O f hd hr₁ hr hr₀R⟩⟩
 
 /-- Shell data from any `M ⊆ closedBall 0 R₀`, `0 ≤ R₀ < R` (`M` need not be closed). -/
 def shellDataOf (M : Set E3) {R₀ : ℝ} (h0 : 0 ≤ R₀) (hR : R₀ < R)
@@ -232,8 +233,9 @@ variable {G : Form3D}
 
 /-- The 5d class over a chart class: weight `r = 0`, the flat witness's launch cutoff `χ₁` (the
 choice of `ShellBumpWitness3D.Kb'`). -/
-def liftClass (K : TensorChartClass3D.ChartClass) : LocalInjectivity3D.ChartClass where
+def liftClass (G : Form3D) (K : TensorChartClass3D.ChartClass) : LocalInjectivity3D.ChartClass where
   toChartClass := K
+  G := G
   r := 0
   χ := TensorChartClassWitness3D.χ₁
   χ_ne_zero := ⟨1 / 2, by norm_num, fun lam hlam =>
@@ -257,7 +259,8 @@ theorem exists_kof (σ : ShellScalings) (hG : ContDiff ℝ 4 G)
     ∃ d > 0, d ≤ 1 ∧ ∃ κ' > 0, ∃ cG > 0, ∃ Kof : (Fin 4 → ℝ) → LocalInjectivity3D.ChartClass,
       ∀ m : Fin 4 → ℝ, (∀ i, 0 < m i) → r₁ + m 2 ≤ R - m 3 →
         (Kof m).r = 0 ∧ (Kof m).κmin = κ' ∧ (Kof m).cG = cG ∧ (Kof m).rlo = r₁ + m 2 ∧
-        (Kof m).rhi = R - m 3 ∧ (Kof m).dlo = d ∧ (Kof m).dhi = d ∧
+        (Kof m).rhi = R - m 3 ∧ (Kof m).dlo = d ∧ (Kof m).dhi = d ∧ (Kof m).G = G ∧
+        (Kof m).l₂ = σ.l₂ ∧ (Kof m).ηbar = min (m 2 / 2) (m 3 / (2 * σ.l₂)) ∧
         ∀ (O : E3 ≃ₗᵢ[ℝ] E3) (r : ℝ), r ∈ UniformLayerStep3D.ChartClass (sphereMarg d r₁ R) m →
           (Kof m).Mem O r d G (shellCollar r₁ R m) (shellXt R) := by
   classical
@@ -288,12 +291,12 @@ theorem exists_kof (σ : ShellScalings) (hG : ContDiff ℝ 4 G)
       (fun z hz u => hcoer z (shellAnn_subset_annC hm hz) u)
       (fun z hz u hu => hconvκ z (shellAnn_subset_annC hm hz) u hu) hceil
   refine ⟨d, hd0, hd1, κ', hκ'0, cG, hcG, fun m =>
-    if h : (∀ i, 0 < m i) ∧ r₁ + m 2 ≤ R - m 3 then liftClass (hex m h.1 h.2).choose
+    if h : (∀ i, 0 < m i) ∧ r₁ + m 2 ≤ R - m 3 then liftClass G (hex m h.1 h.2).choose
     else TensorChartClassWitness3D.K₁', fun m hm hle => ?_⟩
   have h : (∀ i, 0 < m i) ∧ r₁ + m 2 ≤ R - m 3 := ⟨hm, hle⟩
   simp only [dif_pos h]
-  obtain ⟨h1, h2, h3, h4, -, -, -, h8, h9, h10⟩ := (hex m hm hle).choose_spec
-  exact ⟨rfl, h8, h9, h1, h2, h3, h4, h10⟩
+  obtain ⟨h1, h2, h3, h4, h5, -, h7, h8, h9, h10⟩ := (hex m hm hle).choose_spec
+  exact ⟨rfl, h8, h9, h1, h2, h3, h4, rfl, h5, h7, h10⟩
 
 end Kof
 
@@ -309,13 +312,15 @@ margins `sphereMarg d r₁ R` and the levels `[r₀, (R₀+R)/2]` are given. Eve
 `ShellRest` is proved here, for every such `G`. -/
 theorem shellRest_of_rungs (σ : ShellScalings) {G : Form3D} (hGm : ThinCapDefs3D.SmoothMetric G)
     (hG : ContDiff ℝ 4 G) {τlo r₁ r₀ R R₀ : ℝ} (hτ : 0 < τlo) (hτ₁ : τlo ≤ r₁) (hr : r₁ < r₀)
-    (h0 : 0 ≤ R₀) (hR : R₀ < R)
+    (h0 : 0 ≤ R₀) (hR : R₀ < R) (hr₀R : r₀ ≤ (R₀ + R) / 2)
     (hκ : ∃ κ > 0, ∀ z : E3, τlo ≤ ‖z‖ → ‖z‖ ≤ R → ∀ v : E3, inner ℝ z v = 0 →
       κ * ‖v‖ ^ 2 ≤ sphereForm G z v)
     {M : Set E3} (hM : M ⊆ Metric.closedBall 0 R₀) (f : E3 → Sym6) :
     ∃ d > 0, d ≤ 1 ∧ ∃ κ' > 0, ∃ cG > 0, ∃ Kof : (Fin 4 → ℝ) → LocalInjectivity3D.ChartClass,
       (∀ m : Fin 4 → ℝ, (∀ i, 0 < m i) → r₁ + m 2 ≤ R - m 3 →
-        (Kof m).r = 0 ∧ (Kof m).κmin = κ' ∧ (Kof m).cG = cG ∧
+        (Kof m).r = 0 ∧ (Kof m).κmin = κ' ∧ (Kof m).cG = cG ∧ (Kof m).rlo = r₁ + m 2 ∧
+        (Kof m).rhi = R - m 3 ∧ (Kof m).dlo = d ∧ (Kof m).dhi = d ∧ (Kof m).G = G ∧
+        (Kof m).l₂ = σ.l₂ ∧ (Kof m).ηbar = min (m 2 / 2) (m 3 / (2 * σ.l₂)) ∧
         ∀ (O : E3 ≃ₗᵢ[ℝ] E3) (r : ℝ), r ∈ UniformLayerStep3D.ChartClass (sphereMarg d r₁ R) m →
           (Kof m).Mem O r d G (shellCollar r₁ R m) (shellXt R)) ∧
       ∀ O : RungOpen Kof,
@@ -327,9 +332,7 @@ theorem shellRest_of_rungs (σ : ShellScalings) {G : Form3D} (hGm : ThinCapDefs3
   obtain ⟨d, hd0, hd1, κ', hκ', cG, hcG, Kof, hK⟩ :=
     exists_kof σ hG hGm (hτ.trans_le hτ₁) (h0.trans_lt hR) hκ0
     (fun z hz hzR v hv => hκv z (hτ₁.trans hz) hzR v hv)
-  refine ⟨d, hd0, hd1, κ', hκ', cG, hcG, Kof, fun m hm hle => ?_, fun O Sp =>
-    curved_shellRest _ hGm O f hd0 (hτ.le.trans hτ₁) hr Sp⟩
-  obtain ⟨h1, h2, h3, -, -, -, -, h8⟩ := hK m hm hle
-  exact ⟨h1, h2, h3, h8⟩
+  exact ⟨d, hd0, hd1, κ', hκ', cG, hcG, Kof, hK, fun O Sp =>
+    curved_shellRest _ hGm O f hd0 (hτ.le.trans hτ₁) hr hr₀R Sp⟩
 
 end MathlibExt.Analysis.Scattering.ShellRestCurved3D

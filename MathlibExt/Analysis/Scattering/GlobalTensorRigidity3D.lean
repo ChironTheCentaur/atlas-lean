@@ -102,7 +102,8 @@ def CapWrapper (Kof : (ι → ℝ) → LocalInjectivity3D.ChartClass)
     (q : ℝ × B → P) (S : Set (ℝ × B)) : Prop :=
   ∀ m : ι → ℝ, (∀ i, 0 < m i) → LocalInjectivity3D.LocalInjectivity (Kof m) (Nt m) →
     ∃ η₀ : ℝ, 0 < η₀ ∧ ∀ η : ℝ, 0 < η → η ≤ η₀ → ∃ c : ℝ, 0 < c ∧
-      ∀ σ, (∀ p, (σ, p) ∈ S → q (σ, p) ∈ UniformLayerStep3D.ChartClass marg m) →
+      ∀ σ, (∃ x ∈ S, x.1 ≤ σ) →
+        (∀ p, (σ, p) ∈ S → q (σ, p) ∈ UniformLayerStep3D.ChartClass marg m) →
         TauChartFamily3D.LocalInjAE μ xt ds bdry nullF Col σ c
 
 /-- **The open inputs of the end theorem.** `Kof m` is the 5d chart class attached to the margin
@@ -153,6 +154,10 @@ structure TensorRigidityInputs (Kof : (ι → ℝ) → LocalInjectivity3D.ChartC
   nullSub : ∀ u σ, bdry u → nullF f σ → nullF (f - ds u) σ
   /-- The top layer is empty (`x̃ < τ₁` on the shell): owner "Prove uniform layer step". -/
   topEmpty : Omega xt τ₁ = ∅
+  /-- Some level of `S` is at most `τ₀` (CAP_GLUE_SCOPE): the layer steps are asked only at levels
+  at or above a level of `S`, and the loop's levels `σ > τ₀` are. On the shell `S`'s levels start
+  at `r₀ = τ₀` (`ShellRest`'s level field). -/
+  lowS : ∃ x ∈ S, x.1 ≤ τ₀
 
 end Inputs
 
@@ -195,7 +200,7 @@ theorem global_tensor_rigidity {Kof : (ι → ℝ) → LocalInjectivity3D.ChartC
   -- rungs 6a + 6b, a.e.: one class on `S`, the uniform step, strip from the empty top layer
   obtain ⟨v, hv, -⟩ := TauChartFamily3D.uniform_layer_stripping_ae (μ := μ) I.compactS I.dsAdd
     I.bdryAdd I.nullSub I.tauCont I.tauPos hquant I.colSub I.admSub I.ucOnTau hnull
-    (isPotAE_zero_of_empty I.topEmpty I.bdryZero)
+    (isPotAE_zero_of_empty I.topEmpty I.bdryZero) I.lowS
   exact ⟨v, hv.2, hv.1⟩
 
 end EndTheorem
@@ -869,17 +874,19 @@ density). A launch flow with an invariant density gives this (Liouville): the UN
 change can fold at `t ≈ 1/|Xα|` (REVIEW_1789_B D1). So the cap launches are reached from the
 unit-speed family by a local diffeomorphism of launches, with the ray integral scaled by `α`; that
 transfer is a separate step, not this structure. No geodesic condition is asked: only the chords
-(`IsChord`, a `G`-geodesic condition) are read. -/
-structure GeoLaunchFamily where
+(`IsChord`, a `G`-geodesic condition) are read. Generic in the launch type `Λ` (RULING_UNITFAM
+step 1): the unit-speed family lives on 6-dimensional (position, velocity) launches, the flat
+control on `E3 × ℝ × ℝ`. -/
+structure GeoLaunchFamily (Λ : Type*) [MeasurableSpace Λ] where
   /-- The launch measure. -/
-  ν : Measure (E3 × ℝ × ℝ)
+  ν : Measure Λ
   sFinite : SFinite ν
   /-- The curves. -/
-  γ : E3 × ℝ × ℝ → ℝ → E3
+  γ : Λ → ℝ → E3
   /-- Their velocities. -/
-  vel : E3 × ℝ × ℝ → ℝ → E3
-  measurable_γ : Measurable fun p : (E3 × ℝ × ℝ) × ℝ => γ p.1 p.2
-  measurable_vel : Measurable fun p : (E3 × ℝ × ℝ) × ℝ => vel p.1 p.2
+  vel : Λ → ℝ → E3
+  measurable_γ : Measurable fun p : Λ × ℝ => γ p.1 p.2
+  measurable_vel : Measurable fun p : Λ × ℝ => vel p.1 p.2
   density : ∀ T : ℝ, ∃ C : ENNReal, C ≠ ⊤ ∧ ∀ t, |t| ≤ T → ν.map (fun m => γ m t) ≤ C • volume
 
 /-- **The layer data** (RULING_EXIT_FRAME addendum 3, skeleton change 1): `g` is measurable and
@@ -890,7 +897,7 @@ a.e.-robust in `g` (so it survives subtracting weak potentials: `nullSub`), and 
 through `IsChord` (C3). -/
 def ChordNull (R : ℝ) (G : PolarCapScatChart3D.Form3D) (Mset : Set E3) (g : E3 → Sym6) : Prop :=
   ShellReg Mset g ∧ (∀ᵐ z ∂volume, z ∉ Mset → g z = 0) ∧
-    ∀ fl : GeoLaunchFamily, ∀ᵐ m ∂fl.ν, ∀ a b,
+    ∀ (Λ : Type) [MeasurableSpace Λ] (fl : GeoLaunchFamily Λ), ∀ᵐ m ∂fl.ν, ∀ a b,
       ShellGlobalChart3D.IsChord R G (fl.γ m) (fl.vel m) a b →
       ShellGlobalChart3D.IgRay R g (fl.γ m) (fl.vel m) a b = 0
 
@@ -900,7 +907,7 @@ theorem chordNull_of_nullG {R : ℝ} {G : PolarCapScatChart3D.Form3D} {Mset : Se
     {f : E3 → Sym6} (hreg : ShellReg Mset f) (hsupp : ∀ z, z ∉ Mset → f z = 0)
     (hf : ShellGlobalChart3D.NullG R G f) : ChordNull R G Mset f :=
   ⟨hreg, Filter.Eventually.of_forall hsupp,
-    fun _ => Filter.Eventually.of_forall fun _ a b h => hf _ _ a b h⟩
+    fun _ _ _ => Filter.Eventually.of_forall fun _ a b h => hf _ _ a b h⟩
 
 /-- **The global objects of the shell** of `E3` with the metric `G`. `d^s` is `dsE G`
 (A9, #1728), `I_g f = 0` is `ShellGlobalChart3D.NullG R G f` (#1728) and the boundary class is
@@ -1047,10 +1054,17 @@ structure CapSplit {R : ℝ} {G : PolarCapScatChart3D.Form3D} (D : ShellData R G
     ∀ c ∈ caps m η σ, ∀ F, CapPot c F (toCap m c g) →
     ∃ u, D.bdry u ∧ (∀ᵐ z ∂volume, z ∈ piece m c → g z = D.ds u z) ∧
       ∀ᵐ z ∂volume, z ∈ Omega (shellXt R) σ ∩ piece m c → u z = 0
+  /-- The cap height below which the caps exist and cover (Korn's height, the class's `η̄`, the
+  cone and depth choices of the cap cover): owner "Assemble cap cover for tensor rigidity"
+  (CAP_GLUE_SCOPE: above every admitted height no chart exists, `caps = ∅`, and `glue` would ask an
+  arbitrary `g` to be a potential). -/
+  ηcap : (ι → ℝ) → ℝ
+  ηcap_pos : ∀ m, 0 < ηcap m
   /-- The gluing (Lebesgue number, `GlueCapsWeak3D`, UC on the connected overlaps from their open
   parts above `σ`): owner "Wire tensor rigidity end theorem". It receives `g = 0` on `Ω_σ` (R1):
-  then `v₂ := 0` on `Ω_σ`, which gives `v₂ = 0` on `Col σ ⊆ Ω_σ`. -/
-  glue : ∀ m : ι → ℝ, (∀ i, 0 < m i) → ∀ η, 0 < η → ∀ σ,
+  then `v₂ := 0` on `Ω_σ`, which gives `v₂ = 0` on `Col σ ⊆ Ω_σ`. It is asked only at heights
+  `η ≤ ηcap m` and at levels at or above a level of `S` (CAP_GLUE_SCOPE). -/
+  glue : ∀ m : ι → ℝ, (∀ i, 0 < m i) → ∀ η, 0 < η → η ≤ ηcap m → ∀ σ, (∃ x ∈ S, x.1 ≤ σ) →
     (∀ p, (σ, p) ∈ S → q (σ, p) ∈ UniformLayerStep3D.ChartClass marg m) → ∀ g : E3 → Sym6,
     (∀ᵐ z ∂volume, z ∉ D.Mset → g z = 0) →
     (∀ᵐ z ∂volume, z ∈ Omega (shellXt R) σ → g z = 0) →
@@ -1062,7 +1076,7 @@ structure CapSplit {R : ℝ} {G : PolarCapScatChart3D.Form3D} (D : ShellData R G
 
 omit [TopologicalSpace B] in
 /-- **The cap wrapper from its pieces.** The weight is fixed first, `F = max (max F₀ F₁) 1`
-(5d's `F₀` and nForm's `F₁`), then the heights: `η ≤ min η₀(F) (min ηN(F) ηfam)`. -/
+(5d's `F₀` and nForm's `F₁`), then the heights: `η ≤ min η₀(F) (min ηN(F) (min ηfam ηcap))`. -/
 theorem capWrapper_of_split {R : ℝ} {G : PolarCapScatChart3D.Form3D} {D : ShellData R G}
     {Kof : (ι → ℝ) → LocalInjectivity3D.ChartClass}
     {Nt : ∀ m, LocalInjectivity3D.NormalOps (Kof m)} {Col : ℝ → Set E3} {marg : P → ι → ℝ}
@@ -1077,11 +1091,15 @@ theorem capWrapper_of_split {R : ℝ} {G : PolarCapScatChart3D.Form3D} {D : Shel
   have hFpos : 0 < F := lt_of_lt_of_le one_pos (le_max_right _ _)
   obtain ⟨η₀, hη₀, h5⟩ := hF F hF0
   obtain ⟨ηN, hηN, hN'⟩ := hF₁ F hF1 hFpos
-  refine ⟨min η₀ (min ηN (Sp.ηfam m)), lt_min hη₀ (lt_min hηN (Sp.ηfam_pos m)),
-    fun η h1 h2 => ⟨Sp.depth m η, Sp.depth_pos m η h1, fun σ hσ g hΩ hn => ?_⟩⟩
+  refine ⟨min η₀ (min ηN (min (Sp.ηfam m) (Sp.ηcap m))),
+    lt_min hη₀ (lt_min hηN (lt_min (Sp.ηfam_pos m) (Sp.ηcap_pos m))),
+    fun η h1 h2 => ⟨Sp.depth m η, Sp.depth_pos m η h1, fun σ hlo hσ g hΩ hn => ?_⟩⟩
   have hηN' : η ≤ ηN := h2.trans ((min_le_right _ _).trans (min_le_left _ _))
-  have hηf : η ≤ Sp.ηfam m := h2.trans ((min_le_right _ _).trans (min_le_right _ _))
-  refine Sp.glue m hm η h1 σ hσ g hn.2 hΩ fun c hc => ?_
+  have hηf : η ≤ Sp.ηfam m :=
+    h2.trans ((min_le_right _ _).trans ((min_le_right _ _).trans (min_le_left _ _)))
+  have hηc : η ≤ Sp.ηcap m :=
+    h2.trans ((min_le_right _ _).trans ((min_le_right _ _).trans (min_le_right _ _)))
+  refine Sp.glue m hm η h1 hηc σ hlo hσ g hn.2 hΩ fun c hc => ?_
   have hcη' : c.η = η := Sp.classBridge m hm η σ hσ c hc
   have hcη : c.η ≤ η₀ := hcη' ▸ h2.trans (min_le_left _ _)
   obtain ⟨hmeas, hmem, hN⟩ := hN' η σ g hηN' hΩ hn.1 c hc

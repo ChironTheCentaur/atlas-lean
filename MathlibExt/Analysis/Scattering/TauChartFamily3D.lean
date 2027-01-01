@@ -229,11 +229,15 @@ variable {M V W P ι B : Type*} [MeasurableSpace M] {μ : Measure M} [AddCommGro
 
 /-- **5d's constants depend on the class only, with charts over (level, base point).** For every
 class `m > 0` there is `η₀ > 0` such that every `η ∈ (0, η₀]` has one depth `c > 0` serving
-every level `σ` all of whose charts `q (σ, p)`, `(σ, p) ∈ S`, lie in the class. -/
+every level `σ` all of whose charts `q (σ, p)`, `(σ, p) ∈ S`, lie in the class, and which lies
+at or above some level of `S` (CAP_GLUE_SCOPE, 2027-01-01: below every level of `S` the class
+condition is vacuous and no chart serves the layer, so without this premise the step is asked on
+layers no chart reaches; the loop only uses levels `σ = τ + ε > τ₀`). -/
 def QuantLocalInjIdx (marg : P → ι → ℝ) (q : ℝ × B → P) (S : Set (ℝ × B))
     (LI : ℝ → ℝ → ℝ → Prop) : Prop :=
   ∀ m : ι → ℝ, (∀ i, 0 < m i) → ∃ η₀ > 0, ∀ η, 0 < η → η ≤ η₀ →
-    ∃ c > 0, ∀ σ, (∀ p, (σ, p) ∈ S → q (σ, p) ∈ ChartClass marg m) → LI η σ c
+    ∃ c > 0, ∀ σ, (∃ x ∈ S, x.1 ≤ σ) →
+      (∀ p, (σ, p) ∈ S → q (σ, p) ∈ ChartClass marg m) → LI η σ c
 
 /-- **The uniform a.e. layer step over (level, base point).** `S` is the compact set of levels
 and base points; every level `σ ∈ (τ₀, τ₁ + 1]` used by a step has all its charts in `S`. The
@@ -249,7 +253,7 @@ theorem uniform_localStepAE [Finite ι] {xt : M → ℝ} {ds : (M → V) → M �
     (hquant : QuantLocalInjIdx marg q S fun _ σ c => LocalInjAE μ xt ds bdry nullF Col σ c)
     (hcol : ∀ σ, Col σ ⊆ Omega xt σ) {adm : (M → V) → Prop}
     (hadm : ∀ u w, bdry u → bdry w → adm (u - w))
-    (huc : ∀ τ σ, τ < σ → UCOnAE μ xt ds adm τ (Col σ)) :
+    (huc : ∀ τ σ, τ < σ → UCOnAE μ xt ds adm τ (Col σ)) (hlow : ∃ x ∈ S, x.1 ≤ τ₀) :
     ∃ m : ι → ℝ, (∀ i, 0 < m i) ∧ (∀ x ∈ S, q x ∈ ChartClass marg m) ∧
       ∃ c' > 0, LocalStepAE μ xt ds bdry f (nullF f) c' τ₀ τ₁ := by
   obtain ⟨m, hm, hK⟩ := exists_uniform_class hS hcont hpos
@@ -259,7 +263,9 @@ theorem uniform_localStepAE [Finite ι] {xt : M → ℝ} {ds : (M → V) → M �
   have hε : 0 < ε := lt_min (by linarith) one_pos
   have hεc : ε < c := lt_of_le_of_lt (min_le_left _ _) (by linarith)
   refine ⟨m, hm, hK, c - ε, by linarith, localStepAE_of_cutoff hds hbdry hnullF hε hεc
-    (fun τ _ _ => hLI _ fun p hp => hK _ hp) (fun τ _ _ => hcol _)
+    (fun τ hτ _ => hLI _ (by
+      obtain ⟨x, hx, hxτ⟩ := hlow
+      exact ⟨x, hx, by linarith⟩) fun p hp => hK _ hp) (fun τ _ _ => hcol _)
     hadm (fun τ _ _ => huc τ _ (by linarith))⟩
 
 /-- **Uniform a.e. layer stripping.** With `nullF f σ` for every `σ ≤ τ₁` and a potential
@@ -275,10 +281,11 @@ theorem uniform_layer_stripping_ae [Finite ι] {xt : M → ℝ} {ds : (M → V) 
     (hcol : ∀ σ, Col σ ⊆ Omega xt σ) {adm : (M → V) → Prop}
     (hadm : ∀ u w, bdry u → bdry w → adm (u - w))
     (huc : ∀ τ σ, τ < σ → UCOnAE μ xt ds adm τ (Col σ))
-    (hnull : ∀ σ, σ ≤ τ₁ → nullF f σ) {v₁ : M → V} (h₁ : IsPotAE μ xt ds bdry f τ₁ v₁) :
+    (hnull : ∀ σ, σ ≤ τ₁ → nullF f σ) {v₁ : M → V} (h₁ : IsPotAE μ xt ds bdry f τ₁ v₁)
+    (hlow : ∃ x ∈ S, x.1 ≤ τ₀) :
     ∃ v, IsPotAE μ xt ds bdry f τ₀ v ∧ ∀ᵐ p ∂μ, p ∈ Omega xt τ₁ → v p = v₁ p := by
   obtain ⟨-, -, -, c, -, hstep⟩ :=
-    uniform_localStepAE hS hds hbdry hnullF hcont hpos hquant hcol hadm huc
+    uniform_localStepAE hS hds hbdry hnullF hcont hpos hquant hcol hadm huc hlow
   exact layer_stripping_ae hstep (fun σ _ h => hnull σ h) h₁
 
 end Uniform

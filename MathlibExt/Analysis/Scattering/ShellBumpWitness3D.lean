@@ -246,6 +246,7 @@ theorem Kb_mem (O : E3 ≃ₗᵢ[ℝ] E3) :
 /-- The 5d class over `Kb`: weight `r = 0`, launch cutoff `χ₁` of the flat witness. -/
 def Kb' : LocalInjectivity3D.ChartClass where
   toChartClass := Kb
+  G := Gb
   r := 0
   χ := TensorChartClassWitness3D.χ₁
   χ_ne_zero := ⟨1 / 2, by norm_num, fun lam hlam =>
@@ -263,6 +264,7 @@ def chartb (η : ℝ) (hη : η ∈ Ioc 0 Kb.ηbar) : LocalInjectivity3D.ChartAt
   xt := shellXt 3
   η := η
   mem := Kb_mem _
+  metric_eq := rfl
   η_pos := hη.1
   s₀_pos := by
     have h : η ≤ min (1 / 10 / 2) (1 / 10 / (2 * σb.l₂)) := Kb_ηbar ▸ hη.2

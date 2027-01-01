@@ -31,11 +31,12 @@ example : ∃ v : ℝ → ℝ, IsPotAE volume id (fun v => v) (fun _ => True) (f
     (Col := Omega id) (isCompact_Icc.prod isCompact_univ)
     (fun _ _ => Filter.EventuallyEq.rfl) (fun _ _ _ _ => trivial) (fun _ _ _ _ => trivial)
     (fun _ => continuousOn_const) (fun _ _ _ => one_pos)
-    (fun _ _ => ⟨1, one_pos, fun _ _ _ => ⟨1, one_pos, fun _ _ g hg _ =>
+    (fun _ _ => ⟨1, one_pos, fun _ _ _ => ⟨1, one_pos, fun _ _ _ g hg _ =>
       ⟨g, trivial, Filter.Eventually.of_forall fun _ _ => rfl, hg⟩⟩⟩)
     (fun _ => subset_rfl) (adm := fun _ => True) (fun _ _ _ _ => trivial) (fun _ _ _ u _ hu _ => hu)
     (fun _ _ => trivial) (v₁ := fun _ => 0)
     ⟨Filter.Eventually.of_forall fun _ _ => rfl, trivial⟩
+    ⟨(0, ()), ⟨⟨le_rfl, by norm_num⟩, trivial⟩, le_rfl⟩
 
 example : (1 / 2 : ℝ) ∈ Ioc 0 1 ∧ ∃ m : Fin 4 → ℝ, (∀ i, 0 < m i) ∧
     ∀ x ∈ Icc (2 : ℝ) 3 ×ˢ (univ : Set Unit), x.1 ∈ ChartClass (sphereMarg (1 / 2) 1 4) m :=
