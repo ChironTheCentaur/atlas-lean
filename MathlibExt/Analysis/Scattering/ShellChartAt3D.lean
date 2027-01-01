@@ -42,7 +42,7 @@ variable (S : ShellBridgeData) (wr : ℝ) (χ : ℝ → ℝ)
   (hχ : ∃ ε > 0, ∀ lam ∈ Ioo (-ε) ε, χ lam ≠ 0)
 
 /-- **5d's class for the shell**: `S.K` with the weight `wr` and the launch cutoff `χ`. -/
-def Kof : LocalInjectivity3D.ChartClass := { S.K with r := wr, χ := χ, χ_ne_zero := hχ }
+def Kof : LocalInjectivity3D.ChartClass := { S.K with r := wr, χ := χ, χ_ne_zero := hχ, G := S.G }
 
 theorem Kof_toChartClass : (Kof S wr χ hχ).toChartClass = S.K := rfl
 
@@ -58,6 +58,7 @@ def chartAt (O : E3 ≃ₗᵢ[ℝ] E3) {r : ℝ}
   xt := shellXt S.R
   η := η
   mem := S.mem O hr
+  metric_eq := rfl
   η_pos := hη.1
   s₀_pos := S.s₀_pos hr hη
 
