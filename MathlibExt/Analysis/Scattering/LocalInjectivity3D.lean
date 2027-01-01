@@ -686,10 +686,11 @@ theorem clmKillsPotSpace {ch : ScatChart} {F r : ℝ} {Y : Type*} [NormedAddComm
     exact hT v hv f hf
   exact hle hp
 
-/-- **B2.** Per-curve FTC along the geodesic family (`BF_dsF_eq_zero`, which needs the geodesic
-equation and the escape of compacts) kills the transform of `dsF v` for every test field `v`;
-`NormalKernelCoV` turns that into `N [dsF v] = 0`, and `clmKillsPotSpace` (N is a CLM on `L2F`)
-extends it to the closure. -/
+/-- **B2.** Per-curve FTC along the geodesic family (`BF_dsF_eq_zero_on`, which needs the geodesic
+equation while the curve is in the region and the escape of compacts, both only for launches with
+`χ lam ≠ 0`) kills the transform of `dsF v` at those launches for every test field `v`;
+`NormalKernelCoV` (whose premise reads only those launches) turns that into `N [dsF v] = 0`, and
+`clmKillsPotSpace` (N is a CLM on `L2F`) extends it to the closure. -/
 theorem normalKillsPot_of_kernelCoV {K : ChartClass} {Nt : NormalOps K}
     (h : NormalKernelCoV K Nt) : NormalKillsPot K Nt := by
   obtain ⟨F₀, h⟩ := h
