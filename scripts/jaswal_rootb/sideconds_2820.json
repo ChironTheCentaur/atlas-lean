@@ -1,0 +1,65 @@
+[
+ {
+  "pair": [
+   26,
+   20
+  ],
+  "file": "m6.json",
+  "sha256": "79e061456d30a84a611c2e04a2ce0575ee0237124dc08ad8e101c08857d75fd5",
+  "n": [
+   20,
+   6
+  ],
+  "h": [
+   871618,
+   1000000
+  ],
+  "hLean": [
+   "871618/1000000",
+   "1000000/1000000"
+  ],
+  "note": "ubar = the file h (c_r = 0); Lean side condition stepH <= ubar <= 1"
+ },
+ {
+  "pair": [
+   27,
+   20
+  ],
+  "file": "m7.json",
+  "sha256": "7f7db961a39a24701efc61547bf88ffd84fdda7b4e386601a5183cf8adf5f20c",
+  "n": [
+   20,
+   7
+  ],
+  "h": [
+   395544,
+   546962
+  ],
+  "hLean": [
+   "395544/1000000",
+   "546962/1000000"
+  ],
+  "note": "ubar = the file h (c_r = 0); Lean side condition stepH <= ubar <= 1"
+ },
+ {
+  "pair": [
+   28,
+   20
+  ],
+  "file": "m8.json",
+  "sha256": "6319d1d514312c21ca8446cca54c60a6fd54002ed22725b8e19ed2904577edcd",
+  "n": [
+   20,
+   8
+  ],
+  "h": [
+   236918,
+   401033
+  ],
+  "hLean": [
+   "236918/1000000",
+   "401033/1000000"
+  ],
+  "note": "ubar = the file h (c_r = 0); Lean side condition stepH <= ubar <= 1"
+ }
+]
