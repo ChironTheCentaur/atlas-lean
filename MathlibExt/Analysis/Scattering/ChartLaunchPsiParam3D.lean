@@ -249,4 +249,171 @@ theorem exists_lipschitz_param (hG : ContDiffOn ℝ 3 G (UΛ ×ˢ univ))
 
 end Spray
 
+/-! ## One geodesic family per parameter, on one launch set -/
+
+section Family
+
+variable [FiniteDimensional ℝ Λ]
+
+/-- The standing data of the parametric construction: `G` jointly `C⁴` and coercive on `UΛ × E3`,
+a compact `Kc` whose closed `δ`-thickening lies in `UΛ`, and for every parameter in the open
+`δ`-thickening a geodesic family of `slice G l` on the common launch set `launchP ρ ε`. -/
+structure ParamSetting (G : Λ × E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ) (UΛ Kc : Set Λ) (δ ρ ε : ℝ)
+    (φ : Λ → E3 × E3 → ℝ → E3 × E3) : Prop where
+  hU : IsOpen UΛ
+  hG : ContDiffOn ℝ 4 G (UΛ ×ˢ univ)
+  hco : ∀ l ∈ UΛ, ∀ x, IsCoercive (G (l, x))
+  hK : IsCompact Kc
+  hδ : 0 < δ
+  hsub : cthickening δ Kc ⊆ UΛ
+  hρ : 0 ≤ ρ
+  hε : 0 < ε
+  fam : ∀ l ∈ thickening δ Kc, ∃ C S : Set (E3 × E3),
+    IsGeodesicFamily (slice G l) univ C S (1 / 2) 2 (φ l) (launchP ρ ε)
+
+/-- **The setting exists**: one Lipschitz constant on the compact `cthickening δ Kc`, hence one
+`ε`. -/
+theorem exists_paramSetting (hU : IsOpen UΛ) (hG : ContDiffOn ℝ 4 G (UΛ ×ˢ univ))
+    (hco : ∀ l ∈ UΛ, ∀ x, IsCoercive (G (l, x))) {Kc : Set Λ} (hK : IsCompact Kc)
+    (hKU : Kc ⊆ UΛ) {ρ : ℝ} (hρ : 0 ≤ ρ) :
+    ∃ δ ε φ, ParamSetting G UΛ Kc δ ρ ε φ := by
+  obtain ⟨δ, hδ, hsub⟩ := hK.exists_cthickening_subset_open hU hKU
+  have hK1 : IsCompact (cthickening δ Kc) := hK.cthickening
+  obtain ⟨K, hX⟩ := exists_lipschitz_param hU (hG.of_le (by norm_num)) hco hK1 hsub (ρ + 3)
+  classical
+  let φ : Λ → E3 × E3 → ℝ → E3 × E3 := fun l =>
+    if h : l ∈ cthickening δ Kc then twoFlow (hX l h) (hX l h).neg else fun p _ => p
+  refine ⟨δ, 1 / (2 * Real.exp (((K : ℝ) + K) * 2)), φ, hU, hG, hco, hK, hδ, hsub, hρ,
+    by positivity, fun l hl => ?_⟩
+  have hl1 : l ∈ cthickening δ Kc := thickening_subset_cthickening δ Kc hl
+  have hφ : φ l = twoFlow (hX l hl1) (hX l hl1).neg := by simp only [φ, hl1, dite_true]
+  rw [hφ]
+  exact ⟨_, _, launchFamily_of_lipschitz (contDiff_slice hU (hG.of_le (by norm_num)) (hsub hl1))
+    (fun x => hco l (hsub hl1) x) ρ (hX l hl1)⟩
+
+/-- The joint exponential map `(l, x, w) ↦ exp^{(l)}_x w`. -/
+noncomputable def paramExp (G : Λ × E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ) (φ : Λ → E3 × E3 → ℝ → E3 × E3)
+    (q : Λ × (E3 × E3)) : E3 :=
+  expMap (slice G q.1) (φ q.1) q.2
+
+/-- Its quadratic part. -/
+noncomputable def paramExpG (G : Λ × E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ) (φ : Λ → E3 × E3 → ℝ → E3 × E3)
+    (q : Λ × (E3 × E3)) : E3 :=
+  expG (slice G q.1) (φ q.1) q.2
+
+/-- The joint pair map `(l, x, w) ↦ (l, x, exp^{(l)}_x w)`. -/
+noncomputable def paramPair (G : Λ × E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ) (φ : Λ → E3 × E3 → ℝ → E3 × E3)
+    (q : Λ × (E3 × E3)) : Λ × (E3 × E3) :=
+  (q.1, expPair (slice G q.1) (φ q.1) q.2)
+
+/-- **The joint launch map** `(l, x, y) ↦ ψ_l(x, y)`: at each parameter, the launch map of
+`ChartLaunchPsi3D` of the slice metric. -/
+noncomputable def paramPsi (G : Λ × E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ) (φ : Λ → E3 × E3 → ℝ → E3 × E3)
+    (ε₁ : ℝ) (q : Λ × (E3 × E3)) : E3 :=
+  launchPsi (slice G q.1) (φ q.1) ε₁ q.2
+
+namespace ParamSetting
+
+variable {Kc : Set Λ} {δ ρ ε : ℝ} {φ : Λ → E3 × E3 → ℝ → E3 × E3}
+  (hs : ParamSetting G UΛ Kc δ ρ ε φ)
+include hs
+
+omit [NormedSpace ℝ Λ] [FiniteDimensional ℝ Λ] hs in
+lemma isOpen_O : IsOpen (thickening δ Kc ×ˢ launchP ρ ε) :=
+  isOpen_thickening.prod (isOpen_launchP ρ ε)
+
+omit [FiniteDimensional ℝ Λ] in
+lemma mem_U {l : Λ} (hl : l ∈ thickening δ Kc) : l ∈ UΛ :=
+  hs.hsub (thickening_subset_cthickening δ Kc hl)
+
+/-- **The joint exponential map is `C³`**: the general `Cⁿ` ODE theorem for the augmented field
+`(l, p) ↦ (0, X_l(p))` and the augmented flow `(t, (l, p)) ↦ (l, φ_l(p)(t))`. -/
+theorem contDiffOn_paramExp :
+    ContDiffOn ℝ 3 (paramExp G φ) (thickening δ Kc ×ˢ launchP ρ ε) := by
+  set U₀ := thickening δ Kc ×ˢ launchP ρ ε
+  set θ : ℝ × (Λ × (E3 × E3)) → Λ × (E3 × E3) := fun z => (z.2.1, φ z.2.1 z.2.2 z.1)
+  have hG' : ContDiffOn ℝ (((3 : ℕ∞) : WithTop ℕ∞) + 1) G (UΛ ×ˢ univ) := hs.hG
+  have hθ : ContDiffOn ℝ 3 θ (Ioo (-2 : ℝ) 2 ×ˢ U₀) := by
+    refine ODE.contDiffOn_solutions (U := UΛ ×ˢ univ) (t₀ := 0) (n := 3) (by norm_num)
+      (hs.hU.prod isOpen_univ) hs.isOpen_O isOpen_Ioo ordConnected_Ioo
+      (contDiffOn_paramField hs.hU hG' hs.hco) (fun z hz => ⟨hs.mem_U hz.2.1, trivial⟩)
+      (fun q hq => ?_) (fun q hq t ht => ?_) ⟨by norm_num, by norm_num⟩
+    · obtain ⟨C, S, hF⟩ := hs.fam q.1 hq.1
+      simp only [θ, hF.init q.2 hq.2]
+    · obtain ⟨C, S, hF⟩ := hs.fam q.1 hq.1
+      have h := (hasDerivAt_const t q.1).prodMk (hF.deriv q.2 hq.2 t ht)
+      exact h.hasDerivWithinAt
+  have h1 : ContDiffOn ℝ 3 (fun q : Λ × (E3 × E3) => (θ (1, q)).2.1) U₀ := by
+    have hm : ContDiffOn ℝ 3 (fun q : Λ × (E3 × E3) => ((1 : ℝ), q)) U₀ :=
+      contDiffOn_const.prodMk contDiffOn_id
+    exact (contDiff_snd.fst).comp_contDiffOn (hθ.comp hm fun q hq => ⟨⟨by norm_num, by norm_num⟩, hq⟩)
+  refine h1.congr fun q hq => ?_
+  obtain ⟨C, S, hF⟩ := hs.fam q.1 hq.1
+  exact (hF.flow_one hq.2).symm
+
+theorem contDiffOn_paramExpG :
+    ContDiffOn ℝ 3 (paramExpG G φ) (thickening δ Kc ×ˢ launchP ρ ε) := by
+  have h := hs.contDiffOn_paramExp.sub
+    ((contDiff_snd.fst.add contDiff_snd.snd).contDiffOn (s := thickening δ Kc ×ˢ launchP ρ ε))
+  refine h.congr fun q _ => ?_
+  simp [paramExp, paramExpG, expMap]
+
+theorem contDiffOn_paramPair :
+    ContDiffOn ℝ 3 (paramPair G φ) (thickening δ Kc ×ˢ launchP ρ ε) :=
+  contDiffOn_fst.prodMk (contDiffOn_snd.fst.prodMk hs.contDiffOn_paramExp)
+
+omit [FiniteDimensional ℝ Λ] in
+lemma subset_half : cthickening (δ / 2) Kc ⊆ thickening δ Kc :=
+  cthickening_subset_thickening' hs.hδ (by linarith [hs.hδ]) Kc
+
+/-- **One injectivity radius `ε₁` for every parameter in `cthickening (δ/2) Kc`**: the velocity
+derivative of the quadratic part is at most `1/2` on `‖x‖ ≤ ρ + 1`, `‖w‖ ≤ ε₁`. -/
+theorem exists_small :
+    ∃ ε₁, 0 < ε₁ ∧ ε₁ ≤ ε / 2 ∧ ∀ l ∈ cthickening (δ / 2) Kc, ∀ x w : E3, ‖x‖ ≤ ρ + 1 →
+      ‖w‖ ≤ ε₁ → ‖fderiv ℝ (expG (slice G l) (φ l)) (x, w)‖ ≤ 1 / 2 := by
+  set Kq : Set (Λ × (E3 × E3)) :=
+    cthickening (δ / 2) Kc ×ˢ (closedBall (0 : E3) (ρ + 1) ×ˢ closedBall (0 : E3) (ε / 2))
+  have hKq : IsCompact Kq := hs.hK.cthickening.prod
+    ((isCompact_closedBall _ _).prod (isCompact_closedBall _ _))
+  have hKO : Kq ⊆ thickening δ Kc ×ˢ launchP ρ ε := fun q hq => by
+    refine ⟨hs.subset_half hq.1, ?_, ?_⟩
+    · have := hq.2.1; rw [mem_closedBall, dist_zero_right] at this; linarith
+    · have := hq.2.2; rw [mem_closedBall, dist_zero_right] at this; linarith [hs.hε]
+  set F : Λ × (E3 × E3) → (E3 × E3 →L[ℝ] E3) := fun q =>
+    (fderiv ℝ (paramExpG G φ) q).comp (ContinuousLinearMap.inr ℝ Λ (E3 × E3))
+  have hcont : ContinuousOn F Kq :=
+    (((hs.contDiffOn_paramExpG.continuousOn_fderiv_of_isOpen hs.isOpen_O (by norm_num)).mono
+      hKO).clm_comp continuousOn_const)
+  have hdiff : ∀ q ∈ thickening δ Kc ×ˢ launchP ρ ε, DifferentiableAt ℝ (paramExpG G φ) q :=
+    fun q hq => (hs.contDiffOn_paramExpG.contDiffAt (hs.isOpen_O.mem_nhds hq)).differentiableAt
+      (by norm_num)
+  have hF : ∀ q ∈ thickening δ Kc ×ˢ launchP ρ ε,
+      fderiv ℝ (expG (slice G q.1) (φ q.1)) q.2 = F q := fun q hq =>
+    (hasFDerivAt_slice (Φ := paramExpG G φ) (l := q.1) (p := q.2) (hdiff q hq)).fderiv
+  have hu := hKq.uniformContinuousOn_of_continuous hcont
+  rw [Metric.uniformContinuousOn_iff] at hu
+  obtain ⟨d, hd, hdd⟩ := hu (1 / 2) (by norm_num)
+  refine ⟨min (d / 2) (ε / 2), lt_min (by positivity) (by linarith [hs.hε]), min_le_right _ _,
+    fun l hl x w hx hw => ?_⟩
+  have hx0 : (l, (x, (0 : E3))) ∈ Kq := ⟨hl, by simpa using hx, by
+    rw [mem_closedBall, dist_zero_right, norm_zero]; linarith [hs.hε]⟩
+  have hxw : (l, (x, w)) ∈ Kq := ⟨hl, by simpa using hx, by
+    rw [mem_closedBall, dist_zero_right]; exact hw.trans (min_le_right _ _)⟩
+  have hdist : dist (l, (x, w)) (l, (x, (0 : E3))) < d := by
+    rw [Prod.dist_eq, Prod.dist_eq]; simp only [dist_self, dist_zero_right]
+    rw [max_eq_right (norm_nonneg _), max_eq_right (norm_nonneg _)]
+    exact lt_of_le_of_lt (hw.trans (min_le_left _ _)) (by linarith)
+  have h := hdd _ hxw _ hx0 hdist
+  obtain ⟨C, S, hFam⟩ := hs.fam l (hs.subset_half hl)
+  have h0 : F (l, (x, 0)) = 0 := by
+    rw [← hF _ (hKO hx0)]
+    exact (hFam.hasFDerivAt_expG_zero ⟨by linarith, by simpa using hs.hε⟩).fderiv
+  rw [h0, dist_zero_right] at h
+  rw [hF _ (hKO hxw)]
+  exact h.le
+
+end ParamSetting
+
+end Family
+
 end MathlibExt.Analysis.Scattering.ChartLaunchPsiParam3D
