@@ -72,4 +72,41 @@ theorem fromCap_caps {ι : Type*} {R : ℝ} {G : Form3D} (D : GlobalTensorRigidi
   CapFieldBdry3D.fromCap_of_geom D (caps G τlo D.R₀ R) (fun _ c => pieceOf c)
     fun _ _ _ _ hc => capGeom_of_capOK hc hτ0 hband D.Mset_sub
 
+/-! ## Charts in a given direction -/
+
+open MathlibExt.Analysis.Scattering.PolarCapScatChart3D (s₀) in
+/-- **The chart of a class member** at height `η`, with the class's metric `G` (`metric_eq` from
+`K.G = G`). -/
+def mkCap {O : E3 ≃ₗᵢ[ℝ] E3} {r d : ℝ} {G : Form3D} {Ucol : Set E3} {xt : E3 → ℝ} {η : ℝ}
+    (hmem : K.Mem O r d G Ucol xt) (hKG : K.G = G) (hη : 0 < η) (hs : 0 < s₀ r d η) :
+    LocalInjectivity3D.ChartAt K where
+  O := O
+  rr := r
+  d := d
+  G := G
+  Ucol := Ucol
+  xt := xt
+  η := η
+  mem := hmem
+  metric_eq := hKG.symm
+  η_pos := hη
+  s₀_pos := hs
+
+open MathlibExt.Analysis.Scattering.PolarCapScatChart3D (s₀) in
+/-- `s₀ > 0` from `η ≤ (1 + d) r/2`. -/
+theorem s₀_pos_of {r d η : ℝ} (hr : 0 < r) (hd : 0 < d) (hη : 0 < η)
+    (hηr : η ≤ (1 + d) * r / 2) : 0 < s₀ r d η := by
+  unfold s₀; nlinarith
+
+/-- **A class member gives an admissible cap** (`capOK`) in its direction, under the height and level
+conditions. -/
+theorem capOK_mkCap {O : E3 ≃ₗᵢ[ℝ] E3} {r d : ℝ} {G : Form3D} {Ucol : Set E3} {xt : E3 → ℝ}
+    {η τlo R₀ R σ : ℝ} (hmem : K.Mem O r d G Ucol xt) (hKG : K.G = G) (hη : 0 < η)
+    (hηK : η ≤ CapFieldBdry3D.ηKorn K) (hηr : η ≤ (1 + d) * r / 2)
+    (hγ : (1 + d) / (4 * d * K.rhi) * η ≤ 1) (hτ : τlo ≤ r - η / 2) (hrR₀ : r ≤ R₀) (hσ : r ≤ σ)
+    (htop : (r = σ ∧ r + K.l₂ * η ≤ R) ∨ r = R₀) :
+    capOK G τlo R₀ R η σ
+      (mkCap hmem hKG hη (s₀_pos_of hmem.rr_pos hmem.d_pos hη hηr)) :=
+  ⟨rfl, rfl, hηK, hηr, hγ, hτ, hrR₀, hσ, htop⟩
+
 end MathlibExt.Analysis.Scattering.CapCoverSplit3D
