@@ -20,8 +20,8 @@ instantiates `ShellRest` for the flat metric, field by field, at the level that 
 
 Every Prop field of `TensorRigidityInputs` is either
 
-* **PROVED** here (`compactS`, `tauCont`, `tauPos`, `colSub`, `ucOnTau`, `admSub`, `dsAdd`,
-  `bdryAdd`, `bdryZero`, `topEmpty`; `ShellData.layer_of_geod`), or
+* **PROVED** here (`compactS`, `tauCont`, `tauPos`, `cutoff`, `colSub`, `ucOnTau`, `admSub`,
+  `dsAdd`, `bdryAdd`, `bdryZero`, `topEmpty`; `ShellData.layer_of_geod`), or
 * **OPEN**, a field of `FlatOpen` with its owner, or of `CapSplit` (all open):
   | field | owner |
   |---|---|
@@ -31,7 +31,6 @@ Every Prop field of `TensorRigidityInputs` is either
   | `closedRange` | "Prove local injectivity" |
   | `kernelCoV` | "Prove kernel L2 to H1 bounds" (A2) |
   | `localInjectivity` | "Prove local injectivity" (#1716, rung 5d's theorem) |
-  | `cutoff` | "Prove uniform layer step" |
   | `nullSub` | "Prove uniform layer step" / "Finish X-ray data step" (`I(d^s u) = 0`, `u` in the class) |
   | `CapSplit.*` | "Finish X-ray data step" (`nForm` with `0 < F`, F2; cap data), "Build geodesic families" (`fam_true`, TrueFam c′), "Wire tensor rigidity end theorem" (`caps`, `glue`) |
 
@@ -143,6 +142,20 @@ theorem flat_bdryZero : flatD.bdry 0 := shellBdry_zero _ _
 
 theorem flat_topEmpty : Omega (shellXt 6) 6 = ∅ := omega_shellXt_top (by norm_num)
 
+/-- **`cutoff` is a theorem, for every instance**: `CutoffAt` asks for a class field that agrees
+with `v` (and whose `d^s` agrees with `d^s v`) a.e. on `Ω_{τ+ε}`, and `v` itself is one, since a
+potential carries the boundary condition (`IsPotAE.2`). No cutoff function is needed. -/
+theorem cutoffAt_self {M V W : Type*} [MeasurableSpace M] {μ : Measure M} {xt : M → ℝ}
+    {ds : (M → V) → M → W} {bdry : (M → V) → Prop} {f : M → W} {τ ε : ℝ} {v : M → V}
+    (hv : TauChartFamily3D.IsPotAE μ xt ds bdry f τ v) :
+    TauChartFamily3D.CutoffAt μ xt ds bdry τ ε v :=
+  ⟨v, hv.2, Filter.Eventually.of_forall fun _ _ => rfl, Filter.Eventually.of_forall fun _ _ => rfl⟩
+
+theorem flat_cutoff {f : E3 → Sym6} : ∀ ε > 0, ∀ τ, (1 / 4 : ℝ) < τ → τ ≤ 6 → ∀ v,
+    TauChartFamily3D.IsPotAE volume (shellXt 6) flatD.ds flatD.bdry f τ v →
+    TauChartFamily3D.CutoffAt volume (shellXt 6) flatD.ds flatD.bdry τ ε v :=
+  fun _ _ _ _ _ _ hv => cutoffAt_self hv
+
 /-! ## The open fields -/
 
 /-- **The open inputs at the flat metric**, with their owners (table in the module docstring).
@@ -164,9 +177,6 @@ structure FlatOpen (f : E3 → Sym6) where
     LocalInjectivity3D.ClosedRangePot (Kof m) →
     LocalInjectivity3D.NormalKernelCoV (Kof m) (Nt m) →
     LocalInjectivity3D.LocalInjectivity (Kof m) (Nt m)
-  cutoff : ∀ ε > 0, ∀ τ, (1 / 4 : ℝ) < τ → τ ≤ 6 → ∀ v,
-    TauChartFamily3D.IsPotAE volume (shellXt 6) flatD.ds flatD.bdry f τ v →
-    TauChartFamily3D.CutoffAt volume (shellXt 6) flatD.ds flatD.bdry τ ε v
   nullSub : ∀ u σ, flatD.bdry u → flatD.nullS f σ → flatD.nullS (f - flatD.ds u) σ
 
 /-- **The flat rung inputs from the open ones**: every other field is proved above. -/
@@ -182,7 +192,7 @@ theorem flat_inputs {f : E3 → Sym6} (O : FlatOpen f) :
   compactS := flat_compactS
   tauCont := flat_tauCont
   tauPos := flat_tauPos
-  cutoff := O.cutoff
+  cutoff := flat_cutoff
   colSub := flat_colSub
   ucOnTau := flat_ucOnTau
   admSub := flat_admSub
@@ -345,3 +355,10 @@ info: 'MathlibExtTest.GlobalTensorRigidityFlat3D.old_inner_no_chart' depends on 
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExtTest.GlobalTensorRigidityFlat3D.old_inner_no_chart
+/--
+info: 'MathlibExtTest.GlobalTensorRigidityFlat3D.flat_cutoff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExtTest.GlobalTensorRigidityFlat3D.flat_cutoff
