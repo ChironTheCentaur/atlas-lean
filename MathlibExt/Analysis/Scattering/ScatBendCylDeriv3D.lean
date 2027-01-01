@@ -43,7 +43,8 @@ open MathlibExt.Analysis.Scattering.ScatteringTensorFrozenKernel3D (frozenNormal
 open MathlibExt.Analysis.Scattering.ScatCutKernelFourier3D (psiCut psiCut_eq_one psiCut_eq_zero
   psiCut_nonneg psiCut_le_one psiCut_even contDiff_psiCut chiScaleRadius chiScale
   cutNormalKernel scatCutMatSym fourier_cutNormalKernel integrable_cutNormalKernel)
-open MathlibExt.Analysis.Scattering.ScatCutOpL23D (S6 cutSymCLM continuous_cutSymCLM)
+open MathlibExt.Analysis.Scattering.FrozenHodgeGrad3D (S6)
+open MathlibExt.Analysis.Scattering.ScatCutOpL23D (cutSymCLM continuous_cutSymCLM)
 
 /-! ## Section 1: Elementary Cylindrical-Radon `O(1 / √(1 + ‖ν‖²))` Decay -/
 
@@ -53,9 +54,11 @@ section CylRadon
 lemma integral_inv_one_add_sq_affine {a b : ℝ} (ha : a ≠ 0) :
     ∫ t : ℝ, (1 + (a * t + b) ^ 2)⁻¹ = π / |a| := by
   have h1 : ∫ t : ℝ, (1 + (a * t + b) ^ 2)⁻¹ = |a|⁻¹ * ∫ u : ℝ, (1 + u ^ 2)⁻¹ := by
-    have hshift := MeasureTheory.integral_comp_add_right (f := fun u : ℝ => (1 + u ^ 2)⁻¹) b
-    have hmul := MeasureTheory.integral_comp_mul_left (f := fun u : ℝ => (1 + (u + b) ^ 2)⁻¹) a
-    simpa [smul_eq_mul, hshift] using hmul
+    have hshift := integral_add_right_eq_self (μ := volume)
+      (fun u : ℝ => (1 + u ^ 2)⁻¹) b
+    have hmul := Measure.integral_comp_mul_left (fun u : ℝ => (1 + (u + b) ^ 2)⁻¹) a
+    simp only [smul_eq_mul, abs_inv] at hmul
+    simpa [hshift] using hmul
   rw [h1, integral_univ_inv_one_add_sq, inv_mul_eq_div]
 
 /-- Elementary inequality `x · exp (-a x² / 4) ≤ 1 / √a` for `a > 0, x ≥ 0`. -/
@@ -71,6 +74,15 @@ lemma mul_exp_neg_sq_le {a x : ℝ} (ha : 0 < a) (hx : 0 ≤ x) :
   rw [show -a * x ^ 2 / 4 = -(a * x ^ 2 / 4) by ring, Real.exp_neg, le_div_iff₀ (Real.sqrt_pos.2 ha)]
   rw [mul_comm, ← mul_assoc, mul_inv_le_iff₀ hpos, one_mul]
   exact hlin.trans hexp
+
+/-- A pointwise bound `0 ≤ F θ ≤ B` integrates over `Ioc u v` to `(v - u) * B`; no integrability
+of `F` is needed (`integral_mono_of_nonneg`). -/
+lemma setIntegral_Ioc_le_of_le {F : ℝ → ℝ} {B u v : ℝ} (huv : u ≤ v) (h0 : ∀ θ, 0 ≤ F θ)
+    (h : ∀ θ, F θ ≤ B) : ∫ θ in Ioc u v, F θ ≤ (v - u) * B := by
+  have h1 : ∫ θ in Ioc u v, F θ ≤ ∫ _θ in Ioc u v, B :=
+    integral_mono_of_nonneg (Filter.Eventually.of_forall h0)
+      (integrableOn_const (by simp [Real.volume_Ioc])) (Filter.Eventually.of_forall h)
+  rwa [setIntegral_const, Real.volume_real_Ioc_of_le huv, smul_eq_mul] at h1
 
 /-- Angular Lorentzian bound when `|α| ≤ R / 2` and `R ≥ 1 / 2`:
 `∫ θ in Ioc (-π) π, (1 + (2π (α + R cos θ))²)⁻¹ ≤ 6 / R`. -/
@@ -102,26 +114,8 @@ lemma integral_cos_lorentzian_le {α R : ℝ} (hR : 1 / 2 ≤ R) (hα : |α| ≤
     rw [hu3, setIntegral_union (Set.Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc (hInt _ _) (hInt _ _)]
     rw [hu4, setIntegral_union (Set.Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc (hInt _ _) (hInt _ _)]
   -- On non-degenerate regions `|cos θ| ≥ 1/√2 > 0.7`, `|α + R cos θ| ≥ R / 5`, so `f θ ≤ 1 / R² ≤ 2 / R`
-  have hfar_pt : ∀ θ, 7 / 10 ≤ |Real.cos θ| → f θ ≤ 1 / R ^ 2 := by
-    intro θ hc
-    have hlow : R / 5 ≤ |α + R * Real.cos θ| := by
-      have h1 : |R * Real.cos θ| - |α| ≤ |α + R * Real.cos θ| := by
-        have := abs_sub_abs_le_abs_sub (R * Real.cos θ) (-α)
-        simpa [sub_neg_eq_add, add_comm] using this
-      rw [abs_mul, abs_of_pos hR0] at h1
-      linarith
-    have h2pi : (1 : ℝ) ≤ 2 * π / 5 := by linarith [Real.pi_gt_three]
-    have harg : R ≤ |2 * π * (α + R * Real.cos θ)| := by
-      rw [abs_mul, abs_of_pos (by positivity)]
-      nlinarith
-    have hsq : R ^ 2 ≤ (2 * π * (α + R * Real.cos θ)) ^ 2 := by
-      rw [← sq_abs (2 * π * (α + R * Real.cos θ))]; nlinarith
-    have hden : R ^ 2 ≤ 1 + (2 * π * (α + R * Real.cos θ)) ^ 2 := by linarith
-    exact (inv_le_comm₀ (by positivity) (by positivity)).2 (by simpa using hden)
-  have hsqrt2 : (7 : ℝ) / 10 ≤ √2 / 2 := by
-    have h1 : ((7 : ℝ) / 10) ^ 2 ≤ (√2 / 2) ^ 2 := by
-      rw [div_pow, Real.sq_sqrt (by norm_num)]; norm_num
-    exact (pow_le_pow_iff_left₀ (by norm_num) (by positivity) two_ne_zero).1 h1
+  have hsqrt2 : (707 : ℝ) / 1000 ≤ √2 / 2 := by
+    nlinarith [Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num), Real.sqrt_nonneg 2]
   -- On `[π/4, 3π/4]`: `sin θ ≥ √2 / 2 ≥ 1/2`, change variable `u = cos θ` (`du = -sin θ dθ`)
   have hmid_pos : ∫ θ in Ioc (π / 4) (3 * π / 4), f θ ≤ 1 / R := by
     have hle : ∫ θ in Ioc (π / 4) (3 * π / 4), f θ ≤
@@ -134,25 +128,25 @@ lemma integral_cos_lorentzian_le {α R : ℝ} (hR : 1 / 2 ≤ R) (hα : |α| ≤
           rcases le_total θ (π / 2) with hle' | hge'
           · have := Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith) hle' hθ.1.le
             rwa [Real.sin_pi_div_four] at this
-          · have := Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith) (by linarith [hθ.2]) (by linarith [hθ.2] : π - 3 * π / 4 ≤ π - θ)
-            rw [Real.sin_pi_sub, show π - 3 * π / 4 = π / 4 by ring, Real.sin_pi_div_four] at this
-            exact this
+          · have := Real.sin_le_sin_of_le_of_le_pi_div_two (x := π / 4) (y := π - θ)
+              (by linarith) (by linarith) (by linarith [hθ.2])
+            rwa [Real.sin_pi_div_four, Real.sin_pi_sub] at this
         linarith
       have hf0 : 0 ≤ f θ := by unfold f; positivity
       nlinarith
     have hsub : ∫ θ in (π / 4)..(3 * π / 4), f θ * Real.sin θ =
         ∫ u in (Real.cos (3 * π / 4))..(Real.cos (π / 4)), (1 + (2 * π * (α + R * u)) ^ 2)⁻¹ := by
-      have hc := intervalIntegral.integral_comp_mul_deriv
-        (f := fun u : ℝ => (1 + (2 * π * (α + R * u)) ^ 2)⁻¹)
-        (g := Real.cos) (g' := fun θ => -Real.sin θ) (a := π / 4) (b := 3 * π / 4)
-        (fun θ _ => Real.hasDerivAt_cos θ)
-        Real.continuous_sin.neg.continuousOn
-        (Continuous.continuousOn (by refine Continuous.inv₀ (by fun_prop) fun u => by positivity))
+      have hc := intervalIntegral.integral_comp_mul_deriv (a := π / 4) (b := 3 * π / 4)
+        (f := Real.cos) (f' := fun θ => -Real.sin θ)
+        (g := fun u : ℝ => (1 + (2 * π * (α + R * u)) ^ 2)⁻¹)
+        (fun θ _ => Real.hasDerivAt_cos θ) Real.continuous_sin.neg.continuousOn
+        (Continuous.inv₀ (by fun_prop) fun u => by positivity)
       have hneg : ∫ θ in (π / 4)..(3 * π / 4), f θ * Real.sin θ =
-          -(∫ θ in (π / 4)..(3 * π / 4), -Real.sin θ * (1 + (2 * π * (α + R * Real.cos θ)) ^ 2)⁻¹) := by
+          -(∫ θ in (π / 4)..(3 * π / 4),
+            ((fun u : ℝ => (1 + (2 * π * (α + R * u)) ^ 2)⁻¹) ∘ Real.cos) θ * -Real.sin θ) := by
         rw [← intervalIntegral.integral_neg]
-        refine intervalIntegral.integral_congr fun θ _ => ?_; simp only [f]; ring
-      rw [hneg, hc, intervalIntegral.integral_symm]
+        refine intervalIntegral.integral_congr fun θ _ => ?_; simp only [f, Function.comp]; ring
+      rw [hneg, hc, ← intervalIntegral.integral_symm]
     have hsub_le : ∫ u in (Real.cos (3 * π / 4))..(Real.cos (π / 4)),
         (1 + (2 * π * (α + R * u)) ^ 2)⁻¹ ≤ 1 / (2 * R) := by
       have hle_cos : Real.cos (3 * π / 4) ≤ Real.cos (π / 4) := by
@@ -174,17 +168,18 @@ lemma integral_cos_lorentzian_le {α R : ℝ} (hR : 1 / 2 ≤ R) (hα : |α| ≤
       rw [integral_inv_one_add_sq_affine (by positivity), abs_of_pos (by positivity)]
       have : π / (2 * π * R) = 1 / (2 * R) := by field_simp [hpi.ne', hR0.ne']
       linarith
-    linarith [hsub ▸ hle, hsub_le]
+    rw [hsub] at hle
+    have h2R : 2 * (1 / (2 * R)) = 1 / R := by field_simp
+    linarith
   -- By evenness `f (-θ) = f θ`, the `[-3π/4, -π/4]` piece equals `[π/4, 3π/4]`
   have hmid_neg : ∫ θ in Ioc (-3 * π / 4) (-π / 4), f θ ≤ 1 / R := by
     have heven : ∀ θ, f (-θ) = f θ := fun θ => by simp [f, Real.cos_neg]
-    have hcomp := MeasureTheory.integral_comp_neg_Ioc (f := f) (-3 * π / 4) (-π / 4)
     have heq : ∫ θ in Ioc (-3 * π / 4) (-π / 4), f θ = ∫ θ in Ioc (π / 4) (3 * π / 4), f θ := by
-      have h1 : ∫ θ in Ioc (π / 4) (3 * π / 4), f (-θ) = ∫ θ in Ioc (π / 4) (3 * π / 4), f θ :=
-        setIntegral_congr_fun measurableSet_Ioc fun θ _ => heven θ
-      rw [← h1, ← integral_Ioc_eq_integral_Ioo, ← integral_Ioc_eq_integral_Ioo]
-      have h2 := MeasureTheory.integral_comp_neg_Ioo (f := f) (π / 4) (3 * π / 4)
-      simpa [show -(3 * π / 4 : ℝ) = -3 * π / 4 by ring, show -(π / 4 : ℝ) = -π / 4 by ring] using h2.symm
+      rw [← intervalIntegral.integral_of_le (by linarith),
+        ← intervalIntegral.integral_of_le (by linarith)]
+      have h2 := intervalIntegral.integral_comp_neg (a := π / 4) (b := 3 * π / 4) (f := f)
+      rw [show (-3 * π / 4 : ℝ) = -(3 * π / 4) by ring, show (-π / 4 : ℝ) = -(π / 4) by ring, ← h2]
+      exact intervalIntegral.integral_congr fun θ _ => heven θ
     rw [heq]; exact hmid_pos
   -- Bound the three far intervals (total length `π`) by `π * (1 / R²) ≤ 4 / R` (since `R ≥ 1/2`, `π ≤ 4`? Wait: `π / R² ≤ 2 π / R`? Even better, `π / R² ≤ 2π / R`? Check `π / 4 * 1/R² + π / 2 * 1/R² + π / 4 * 1/R² = π / R²`! With `hR : 1/2 ≤ R`, `π / R² ≤ 2π / R` — wait `2π + 2 > 6`, so let's state `10 / R`!)
   -- Using `f θ ≤ 1 / R²` on all three far pieces, total far contribution is `π / R² ≤ 2 π / R < 7 / R`,
@@ -196,29 +191,31 @@ lemma integral_cos_lorentzian_le {α R : ℝ} (hR : 1 / 2 ≤ R) (hα : |α| ≤
   -- `2 / R + 3.93 / R = 5.93 / R < 6 / R`!! IT EVEN HOLDS FOR `6 / R`!!
   -- Even cleaner: let's prove `f θ ≤ 5 / (8 * R ^ 2)` (since `1.3² = 1.69 ≥ 8/5 = 1.6`), then
   -- `π * (5 / (8 R²)) ≤ 3.2 * 5 / (4 R) = 4 / R`, so `1/R + 1/R + 4/R = 6/R` EXACTLY!!
-  have hfar_tight : ∀ θ, 7 / 10 ≤ |Real.cos θ| → f θ ≤ 5 / (8 * R ^ 2) := by
+  have hfar_tight : ∀ θ, 707 / 1000 ≤ |Real.cos θ| → f θ ≤ 5 / (8 * R ^ 2) := by
     intro θ hc
-    have hlow : R / 5 ≤ |α + R * Real.cos θ| := by
+    have hlow : (207 / 1000) * R ≤ |α + R * Real.cos θ| := by
       have h1 : |R * Real.cos θ| - |α| ≤ |α + R * Real.cos θ| := by
         have := abs_sub_abs_le_abs_sub (R * Real.cos θ) (-α)
         simpa [sub_neg_eq_add, add_comm] using this
       rw [abs_mul, abs_of_pos hR0] at h1
+      have := mul_le_mul_of_nonneg_left hc hR0.le
       linarith
-    have harg : (13 / 10) * R ≤ |2 * π * (α + R * Real.cos θ)| := by
+    have harg : (129 / 100) * R ≤ |2 * π * (α + R * Real.cos θ)| := by
       rw [abs_mul, abs_of_pos (by positivity)]
       have hpi3 : (3.14 : ℝ) < π := Real.pi_gt_d2
-      nlinarith
+      have := mul_le_mul_of_nonneg_left hlow (by positivity : (0 : ℝ) ≤ 2 * π)
+      nlinarith [mul_pos hR0 (sub_pos.2 hpi3)]
     have hsq : (8 / 5) * R ^ 2 ≤ (2 * π * (α + R * Real.cos θ)) ^ 2 := by
       rw [← sq_abs (2 * π * (α + R * Real.cos θ))]; nlinarith
     have hden : (8 / 5) * R ^ 2 ≤ 1 + (2 * π * (α + R * Real.cos θ)) ^ 2 := by linarith
     rw [le_div_iff₀ (by positivity)]
-    have h1 := (inv_le_comm₀ (by positivity) (by positivity)).2 (show (8 / 5) * R ^ 2 ≤
-      1 + (2 * π * (α + R * Real.cos θ)) ^ 2 from hden)
-    have h2 : ((8 / 5 : ℝ) * R ^ 2)⁻¹ * (8 * R ^ 2) = 5 := by field_simp [hR0.ne']; ring
-    calc f θ * (8 * R ^ 2) ≤ ((8 / 5) * R ^ 2)⁻¹ * (8 * R ^ 2) := by gcongr
+    have h1 : f θ ≤ ((8 / 5) * R ^ 2)⁻¹ := inv_anti₀ (by positivity) hden
+    have h2 : ((8 / 5 : ℝ) * R ^ 2)⁻¹ * (8 * R ^ 2) = 5 := by field_simp [hR0.ne']
+    calc f θ * (8 * R ^ 2) ≤ ((8 / 5) * R ^ 2)⁻¹ * (8 * R ^ 2) :=
+          mul_le_mul_of_nonneg_right h1 (by positivity)
       _ = 5 := h2
   have hcos_abs : ∀ θ, θ ∈ Ioc (-π) (-3 * π / 4) ∪ Ioc (-π / 4) (π / 4) ∪ Ioc (3 * π / 4) π →
-      7 / 10 ≤ |Real.cos θ| := by
+      707 / 1000 ≤ |Real.cos θ| := by
     intro θ hθ
     rcases hθ with (h1 | h2) | h3
     · have hle : Real.cos θ ≤ -(√2 / 2) := by
@@ -229,7 +226,7 @@ lemma integral_cos_lorentzian_le {α R : ℝ} (hR : 1 / 2 ≤ R) (hα : |α| ≤
         exact this
       have := neg_le_abs (Real.cos θ); linarith
     · have hge : √2 / 2 ≤ Real.cos θ := by
-        have habs : |θ| ≤ π / 4 := abs_le.2 ⟨h2.1.le, h2.2⟩
+        have habs : |θ| ≤ π / 4 := abs_le.2 ⟨by linarith [h2.1], h2.2⟩
         have := Real.cos_le_cos_of_nonneg_of_le_pi (abs_nonneg θ) (by linarith) habs
         rw [Real.cos_abs, Real.cos_pi_div_four] at this
         exact this
@@ -239,7 +236,7 @@ lemma integral_cos_lorentzian_le {α R : ℝ} (hR : 1 / 2 ≤ R) (hα : |α| ≤
         rw [show (3 * π / 4 : ℝ) = π - π / 4 by ring, Real.cos_pi_sub, Real.cos_pi_div_four] at this
         exact this
       have := neg_le_abs (Real.cos θ); linarith
-  have hpiece : ∀ a b : ℝ, a ≤ b → (∀ θ ∈ Ioc a b, 7 / 10 ≤ |Real.cos θ|) →
+  have hpiece : ∀ a b : ℝ, a ≤ b → (∀ θ ∈ Ioc a b, 707 / 1000 ≤ |Real.cos θ|) →
       ∫ θ in Ioc a b, f θ ≤ (b - a) * (5 / (8 * R ^ 2)) := by
     intro a b hab hc
     have h1 := setIntegral_mono_on (hInt a b) (integrableOn_const (by simp)) measurableSet_Ioc
@@ -252,6 +249,9 @@ lemma integral_cos_lorentzian_le {α R : ℝ} (hR : 1 / 2 ≤ R) (hα : |α| ≤
   have hfar_sum : π * (5 / (8 * R ^ 2)) ≤ 4 / R := by
     rw [mul_div_assoc', div_le_div_iff₀ (by positivity) hR0]
     nlinarith
+  have hsum3 : (-3 * π / 4 - -π) * (5 / (8 * R ^ 2)) + (π / 4 - -π / 4) * (5 / (8 * R ^ 2)) +
+      (π - 3 * π / 4) * (5 / (8 * R ^ 2)) = π * (5 / (8 * R ^ 2)) := by ring
+  have h6 : 1 / R + 1 / R + 4 / R = 6 / R := by ring
   linarith [hsplit, hmid_pos, hmid_neg, hp1, hp2, hp3, hfar_sum]
 
 /-- **Cylindrical-Radon `O(1 / √(1 + ‖ν‖²))` decay theorem (100% real, elementary):**
@@ -289,23 +289,15 @@ theorem cyl_radon_decay_le {a : ℝ} (ha : 0 < a) (ν : E3) :
         ∫ c : ℝ, rexp (-a * c ^ 2) *
           (1 + (2 * π * (c * ν 0 + ν 1 * Real.cos θ + ν 2 * Real.sin θ)) ^ 2)⁻¹ ≤
         2 * π * √(π / a) := by
-      have h1 := setIntegral_mono_on
-        (by
-          refine ContinuousOn.integrableOn_Icc (by
-            -- continuity in θ via DCT with Gaussian envelope `rexp (-a c²)`
-            exact continuousOn_of_forall_continuousAt fun θ _ =>
-              continuousAt_of_dominated (by fun_prop)
-                (Filter.Eventually.of_forall fun θ' => Filter.Eventually.of_forall fun c => by
-                  rw [Real.norm_of_nonneg (by positivity)]
-                  exact mul_le_of_le_one_right (Real.exp_pos _).le
-                    (inv_le_one_of_one_le₀ (by positivity)))
-                hGint (Filter.Eventually.of_forall fun c => by fun_prop)) |>.mono_set Ioc_subset_Icc_self)
-        (integrableOn_const (by simp)) measurableSet_Ioc fun θ _ => hinner θ
-      simpa [Measure.real, Real.volume_Ioc, ENNReal.toReal_ofReal (by positivity : (0 : ℝ) ≤ 2 * π)] using h1
+      have h1 := setIntegral_Ioc_le_of_le (le_of_lt (by positivity : (0 : ℝ) < 2 * π))
+        (fun θ => integral_nonneg fun c => by positivity) hinner
+      simpa using h1
     refine htot.trans ?_
     rw [le_div_iff₀ hsq_pos]
     have h0 : 0 ≤ 12 * √(π / a) + 2 * π / √a + 4 * π := by positivity
-    nlinarith [Real.sqrt_nonneg (π / a)]
+    have hm := mul_le_mul_of_nonneg_left hsq_le (by positivity : (0 : ℝ) ≤ 2 * π * √(π / a))
+    have hC : C = 4 * π * √(π / a) + 12 * √(π / a) + 2 * π / √a + 4 * π := rfl
+    linarith [hm, hC, h0]
   · -- Now `1 < ‖ν‖`, so `√(1 + ‖ν‖²) ≤ 2 ‖ν‖`
     have hsq_le : √(1 + ‖ν‖ ^ 2) ≤ 2 * ‖ν‖ := by
       have : 1 + ‖ν‖ ^ 2 ≤ (2 * ‖ν‖) ^ 2 := by nlinarith
@@ -333,8 +325,10 @@ theorem cyl_radon_decay_le {a : ℝ} (ha : 0 < a) (ν : E3) :
           refine integral_mono ?_ hlor fun c => ?_
           · refine hGint.mono' (by fun_prop) (Filter.Eventually.of_forall fun c => ?_)
             rw [Real.norm_of_nonneg (by positivity)]
-            exact mul_le_of_le_one_right (Real.exp_pos _).le (inv_le_one_of_one_le₀ (by positivity))
-          · rw [← heq]
+            exact mul_le_of_le_one_right (Real.exp_pos _).le (inv_le_one_of_one_le₀ (le_add_of_nonneg_right (sq_nonneg _)))
+          · have hc := congrFun heq c
+            simp only at hc
+            rw [← hc]
             exact mul_le_of_le_one_left (by positivity) (Real.exp_le_one_iff.2 (by nlinarith [sq_nonneg c]))
         refine h1.trans ?_
         rw [integral_inv_one_add_sq_affine hν0_ne, abs_mul, abs_of_pos (by positivity)]
@@ -346,16 +340,9 @@ theorem cyl_radon_decay_le {a : ℝ} (ha : 0 < a) (ν : E3) :
           ∫ c : ℝ, rexp (-a * c ^ 2) *
             (1 + (2 * π * (c * ν 0 + ν 1 * Real.cos θ + ν 2 * Real.sin θ)) ^ 2)⁻¹ ≤
           2 * π / ‖ν‖ := by
-        have h1 := setIntegral_mono_on
-          (ContinuousOn.integrableOn_Icc (continuousOn_of_forall_continuousAt fun θ _ =>
-            continuousAt_of_dominated (by fun_prop)
-              (Filter.Eventually.of_forall fun θ' => Filter.Eventually.of_forall fun c => by
-                rw [Real.norm_of_nonneg (by positivity)]
-                exact mul_le_of_le_one_right (Real.exp_pos _).le (inv_le_one_of_one_le₀ (by positivity)))
-              hGint (Filter.Eventually.of_forall fun c => by fun_prop)) |>.mono_set Ioc_subset_Icc_self)
-          (integrableOn_const (by simp)) measurableSet_Ioc fun θ _ => hinner θ
-        simpa [Measure.real, Real.volume_Ioc, ENNReal.toReal_ofReal (by positivity : (0 : ℝ) ≤ 2 * π),
-          mul_one_div] using h1
+        have h1 := setIntegral_Ioc_le_of_le (le_of_lt (by positivity : (0 : ℝ) < 2 * π))
+          (fun θ => integral_nonneg fun c => by positivity) hinner
+        simpa [div_eq_mul_inv] using h1
       refine htot.trans ?_
       rw [le_div_iff₀ hsq_pos]
       have h0 : 0 ≤ 4 * π * √(π / a) + 12 * √(π / a) + 2 * π / √a := by positivity
@@ -419,7 +406,7 @@ theorem cyl_radon_decay_le {a : ℝ} (ha : 0 < a) (ν : E3) :
                 simpa using h
             refine hprod.mono' (by fun_prop) (Filter.Eventually.of_forall fun p => ?_)
             rw [Real.norm_of_nonneg (by positivity)]
-            exact mul_le_of_le_one_right (Real.exp_pos _).le (inv_le_one_of_one_le₀ (by positivity))
+            exact mul_le_of_le_one_right (Real.exp_pos _).le (inv_le_one_of_one_le₀ (le_add_of_nonneg_right (sq_nonneg _)))
         rw [hFub]
         have hθ_le : ∀ c ∈ S₁, ∫ θ in Ioc (0 : ℝ) (2 * π),
             (1 + (2 * π * (c * ν 0 + ν 1 * Real.cos θ + ν 2 * Real.sin θ)) ^ 2)⁻¹ ≤ 6 / R := by
@@ -434,9 +421,6 @@ theorem cyl_radon_decay_le {a : ℝ} (ha : 0 < a) (ν : E3) :
                 (1 + (2 * π * (c * ν 0 + R * Real.cos (θ - θ₀))) ^ 2)⁻¹ := fun θ => by
               rw [add_assoc, htrig θ]
             simp_rw [h1]
-            have hshift := Real.integral_comp_sub_right_Ioc_two_pi
-              (f := fun u : ℝ => (1 + (2 * π * (c * ν 0 + R * Real.cos u)) ^ 2)⁻¹)
-              (fun u => by simp [Real.cos_add_two_pi]) θ₀
             -- Use periodicity on `[0, 2π]` -> `[-π, π]`!
             have hper2 : Function.Periodic (fun u : ℝ =>
                 (1 + (2 * π * (c * ν 0 + R * Real.cos u)) ^ 2)⁻¹) (2 * π) := fun u => by
@@ -465,7 +449,7 @@ theorem cyl_radon_decay_le {a : ℝ} (ha : 0 < a) (ν : E3) :
                       refine continuous_of_dominated (by fun_prop)
                         (fun c' => Filter.Eventually.of_forall fun θ => by
                           rw [Real.norm_of_nonneg (by positivity)]
-                          exact inv_le_one_of_one_le₀ (by positivity))
+                          exact inv_le_one_of_one_le₀ (le_add_of_nonneg_right (sq_nonneg _)))
                         (integrableOn_const (by simp)) (Filter.Eventually.of_forall fun θ => by fun_prop))))
                 · refine (ae_restrict_iff' hS₁m).2 (Filter.Eventually.of_forall fun c hc => ?_)
                   rw [Real.norm_of_nonneg (mul_nonneg (Real.exp_pos _).le
@@ -506,7 +490,7 @@ theorem cyl_radon_decay_le {a : ℝ} (ha : 0 < a) (ν : E3) :
                 refine setIntegral_mono_on ?_ (hlor.const_mul _).integrableOn hS₁m.compl fun c hc => ?_
                 · refine hGint.integrableOn.mono' (by fun_prop) (Filter.Eventually.of_forall fun c => ?_)
                   rw [Real.norm_of_nonneg (by positivity)]
-                  exact mul_le_of_le_one_right (Real.exp_pos _).le (inv_le_one_of_one_le₀ (by positivity))
+                  exact mul_le_of_le_one_right (Real.exp_pos _).le (inv_le_one_of_one_le₀ (le_add_of_nonneg_right (sq_nonneg _)))
                 · have hgt : R / 2 < |c * ν 0| := not_le.1 hc
                   have hc_ge : R / (2 * |ν 0|) < |c| := by
                     rw [abs_mul] at hgt; rw [div_lt_iff₀ (by positivity)]; linarith
@@ -537,7 +521,7 @@ theorem cyl_radon_decay_le {a : ℝ} (ha : 0 < a) (ν : E3) :
               continuousAt_of_dominated (by fun_prop)
                 (Filter.Eventually.of_forall fun θ' => Filter.Eventually.of_forall fun c => by
                   rw [Real.norm_of_nonneg (by positivity)]
-                  exact mul_le_of_le_one_right (Real.exp_pos _).le (inv_le_one_of_one_le₀ (by positivity)))
+                  exact mul_le_of_le_one_right (Real.exp_pos _).le (inv_le_one_of_one_le₀ (le_add_of_nonneg_right (sq_nonneg _))))
                 hGint.integrableOn (Filter.Eventually.of_forall fun c => by fun_prop)) |>.mono_set Ioc_subset_Icc_self)
             (integrableOn_const (by simp)) measurableSet_Ioc fun θ _ => hinner₂ θ
           simpa [Measure.real, Real.volume_Ioc, ENNReal.toReal_ofReal (by positivity : (0 : ℝ) ≤ 2 * π),
@@ -559,19 +543,19 @@ theorem cyl_radon_decay_le {a : ℝ} (ha : 0 < a) (ν : E3) :
               (1 + (2 * π * (c * ν 0 + ν 1 * Real.cos θ + ν 2 * Real.sin θ)) ^ 2)⁻¹) :=
             hGint.mono' (by fun_prop) (Filter.Eventually.of_forall fun c => by
               rw [Real.norm_of_nonneg (by positivity)]
-              exact mul_le_of_le_one_right (Real.exp_pos _).le (inv_le_one_of_one_le₀ (by positivity)))
+              exact mul_le_of_le_one_right (Real.exp_pos _).le (inv_le_one_of_one_le₀ (le_add_of_nonneg_right (sq_nonneg _))))
           rw [← integral_add_compl hS₁m hintc]
         · exact (ContinuousOn.integrableOn_Icc (continuousOn_of_forall_continuousAt fun θ _ =>
             continuousAt_of_dominated (by fun_prop)
               (Filter.Eventually.of_forall fun θ' => Filter.Eventually.of_forall fun c => by
                 rw [Real.norm_of_nonneg (by positivity)]
-                exact mul_le_of_le_one_right (Real.exp_pos _).le (inv_le_one_of_one_le₀ (by positivity)))
+                exact mul_le_of_le_one_right (Real.exp_pos _).le (inv_le_one_of_one_le₀ (le_add_of_nonneg_right (sq_nonneg _))))
               hGint.integrableOn (Filter.Eventually.of_forall fun c => by fun_prop))).mono_set Ioc_subset_Icc_self
         · exact (ContinuousOn.integrableOn_Icc (continuousOn_of_forall_continuousAt fun θ _ =>
             continuousAt_of_dominated (by fun_prop)
               (Filter.Eventually.of_forall fun θ' => Filter.Eventually.of_forall fun c => by
                 rw [Real.norm_of_nonneg (by positivity)]
-                exact mul_le_of_le_one_right (Real.exp_pos _).le (inv_le_one_of_one_le₀ (by positivity)))
+                exact mul_le_of_le_one_right (Real.exp_pos _).le (inv_le_one_of_one_le₀ (le_add_of_nonneg_right (sq_nonneg _))))
               hGint.integrableOn (Filter.Eventually.of_forall fun c => by fun_prop))).mono_set Ioc_subset_Icc_self
       rw [htot_eq]
       have hsum : 6 * √(π / a) / R + π / (√a * R) ≤ C / √(1 + ‖ν‖ ^ 2) := by
@@ -3610,7 +3594,7 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
         (by fun_prop) (Filter.Eventually.of_forall fun p => by
           rw [Real.norm_of_nonneg (by positivity), one_mul]
           have h1 : (1 + (2 * π * (p.2 * ν 0 + ν 1 * Real.cos p.1 + ν 2 * Real.sin p.1)) ^ 2)⁻¹ ≤ 1 :=
-            inv_le_one_of_one_le₀ (by positivity)
+            inv_le_one_of_one_le₀ (le_add_of_nonneg_right (sq_nonneg _))
           calc _ ≤ 4 ^ k * (2 * M * √(π / b)) * (rexp (-a * p.2 ^ 2) * 1) := by gcongr
             _ = _ := by ring)
     have hnorm_le : ‖∫ p : ℝ × ℝ, Mk k α p ∂μθc‖ ≤
@@ -3635,7 +3619,7 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
               simpa [one_mul] using ((integrableOn_const (by simp : volume (Ioc (0 : ℝ) (2 * π)) < ⊤)).mul_prod
                 (integrable_exp_neg_mul_sq ha)).mono' (by fun_prop) (Filter.Eventually.of_forall fun p => by
                   rw [Real.norm_of_nonneg (by positivity), one_mul]
-                  exact mul_le_of_le_one_right (Real.exp_pos _).le (inv_le_one_of_one_le₀ (by positivity))))
+                  exact mul_le_of_le_one_right (Real.exp_pos _).le (inv_le_one_of_one_le₀ (le_add_of_nonneg_right (sq_nonneg _)))))
     have h4pow : (4 : ℝ) ^ k ≤ 4 ^ 5 := pow_le_pow_right₀ (by norm_num) hk
     calc (1 / 2 : ℝ) * ‖∫ p : ℝ × ℝ, Mk k α p ∂μθc‖
         ≤ (1 / 2 : ℝ) * (4 ^ k * (2 * M * √(π / b)) * (Crad / √(1 + ‖ν‖ ^ 2))) := by
