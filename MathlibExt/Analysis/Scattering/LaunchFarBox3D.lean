@@ -11,13 +11,15 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 /-!
 # Region B of the box comparison: far pairs inside the box (rung K2B-4c, step 3, item 5)
 
-`PAPER_AXIS_CONE.md` (region B) with its review: for `R_t = t^{−2/5} ≤ |Δ|` (and `|Δ| ≲ c/t`
-in box units, where the distance of `ray_bounds_of_factor` is comparable to `dsc`), both kernels
+`PAPER_AXIS_CONE.md` (region B) with its review: for `R_t = c₁ t^{−1/3} ≤ |Δ|` (region A's
+`2Kδ ≤ 1` stops at `~t^{−1/3}`, review R2; and `|Δ| ≲ c/t` in box units, where the distance of
+`ray_bounds_of_factor` is comparable to `dsc`), both kernels
 decay like `A e^{−a|Δ|}` (the true one by K2B-5's far decay, a NAMED input; the frozen one by
 its own Gaussians), and the comparison is paid by `|k − K| ≤ |k| + |K|`.
 
 * `exp_neg_le_mul` : `e^{−b d} ≤ (24/b⁴) x d` once `d ≥ R > 0` and `x R⁵ ≥ 1` (with
-  `R = t^{−2/5}`, `x = t ≤ 1` this is `x R⁵ = 1/t ≥ 1`).
+  `R = c₁ t^{−1/3}`, `x = t` this is `x R⁵ = c₁⁵ t^{−2/3} ≥ 1` for `t` small;
+  `LaunchConeGauss3D.far_start_ok`).
 * `far_sub_le` (headline, values): if `|k|, |K| ≤ A e^{−a d}` with `2c < a`, then
   `|k − K| ≤ 2A·24/(a − 2c)⁴ · x d e^{−2cd}`: the `hE` shape of `ray_bounds_of_factor` with
   envelope decay rate `2c`.
