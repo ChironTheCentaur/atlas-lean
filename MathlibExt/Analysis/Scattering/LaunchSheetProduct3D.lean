@@ -17,16 +17,22 @@ public import MathlibExt.Analysis.Scattering.LaunchFactorSum3D
   `|det ∂_yψ|`, `s*⁻²`, `W′(κ, λ)·e^{−F(λ s + κ s²)}`, the tensor entries `T_i`, `T_j`, and the
   ratio factor `Q` (a NAMED input: `(x(Z)/x(Y))^{r−2}` has no joint comparison yet; #1698's
   `weight_ge_neighbour` is a size bound only). `prod_sheetTrue`: their product, written out.
-* `sheet_rels`: all six are joint `Rel` pairs under `LaunchPsiFacts`, the box smallness, the bend
-  floor and the density smallness `η G < 1`; the constants are those of the factor lemmas, made
-  nonnegative by `max · 0` (`rel_max_zero`, no change when they are already `≥ 0`).
 * `sheet_factor_bounds` (headline): `factor_bounds_of_rels` over the six, i.e. the `hE`, `hDE`
   shapes of `ray_bounds_of_factor` for one sheet, once the summed relative errors satisfy
   `Σ η ≤ C₀ x d`, `(Σ η)(L_Γ + Σ L) ≤ C₁ x`, `Σ η′ ≤ C₂ x` and the envelope `∏ G ≤ B Γ w`.
-  The conjugation's envelope carries `e^{η_E}` (`rel_weightConj`), so `B` is uniform only under
-  `η_E ≤ 1`, i.e. `t ≤ t₀(F) ≲ F^{−5/3}` (allowed: `η` is chosen after `F`). That condition,
-  the uniformity of `C₀, C₁, C₂` over the box (axis cone, region B) and the ratio factor are
-  what the consumer still discharges.
+* `sheet_factor_bounds_six`: the same with the six `Rel` pairs given one by one, so that each
+  comes with the explicit constants of its factor lemma (`sheet_density_rel`, `sheet_invS2_rel`,
+  `sheet_weightConj_rel`, `sheet_tensor_rel` for `i` and `j`, the ratio `Q`) and the sums are
+  written out (second review of #1793 at e5efc70a3, S1: an earlier `sheet_rels` returned the
+  constants as opaque witnesses, so no consumer could discharge the sums; it is removed).
+* `weightEnv_le`: the conjugation's envelope carries `e^{η}` with `η = η₁ + η_u + η_E`; it is put
+  into half of the frozen `s²` Gaussian, `e^{η}e^{E₀} ≤ e^{−(F/4)κs²}e^{−(F/(2κ))(λ+κs)²}` once
+  `η ≤ Fκs²/4` (second review S2). An earlier doc here asked for `η_E ≤ 1` via `t ≲ F^{−5/3}`;
+  that is false on the annulus (`η_E ~ F t (M₃/a)‖Δ‖⁴`), while `η ≤ Fκs²/4` holds uniformly in
+  `F` for `t‖Δ‖² ≲ m/(K M₃/a)`. So `w` carries `e^{−(F/4)κ₀s²}` and the rate `c` of
+  `ray_bounds_of_factor` halves.
+Still the consumer's: the uniformity of `C₀, C₁, C₂, B` over the box (axis cone, region B), and
+the ratio factor `Q` (a `Rel` lemma is owed).
 -/
 
 @[expose] public section
@@ -39,6 +45,7 @@ open MathlibExt.Analysis.Scattering.LaunchKernelFrozen3D (boxMapA)
 open MathlibExt.Analysis.Scattering.BoxModelOwnBend3D (ownA₁ ownA₂ ownB)
 open MathlibExt.Analysis.Scattering.LaunchKernelCoV3D (cylS cylL)
 open MathlibExt.Analysis.Scattering.LaunchCoordJoint3D (jUv jVv joint_coord_cmps)
+open MathlibExt.Analysis.Scattering.LaunchWeightConj3D (sumExp sumExp_self)
 open MathlibExt.Analysis.Scattering.LaunchBoxFeed3D (boxV_cylS)
 open MathlibExt.Analysis.Scattering.LaunchPsiFacts3D (LaunchPsiFacts)
 open MathlibExt.Analysis.Scattering.LaunchRelCalc3D (Rel)
@@ -139,51 +146,6 @@ theorem prod_sheetTrue (ψ : E3 × E3 → E3) (c : E3) (a t F S : ℝ) (χ : ℝ
   rw [Fin.prod_univ_six]
   rfl
 
-/-- **All six factors of one sheet are joint `Rel` pairs.** -/
-theorem sheet_rels {ψ : E3 × E3 → E3} {c Z Δ : E3} {a t M₂ M₃ : ℝ}
-    (h : LaunchPsiFacts ψ c Z Δ a t M₂ M₃) (hΔ : 0 < √(Δ 1 ^ 2 + Δ 2 ^ 2))
-    (hsmall : t * (2 * M₂ * ‖Δ‖ ^ 2 + M₃ / (2 * a) * ‖Δ‖ ^ 3) ≤ √(Δ 1 ^ 2 + Δ 2 ^ 2) / 2)
-    (hη1 : 4 * (t * (2 * M₂ * ‖Δ‖ ^ 2 + M₃ / (2 * a) * ‖Δ‖ ^ 3)) / √(Δ 1 ^ 2 + Δ 2 ^ 2) ≤ 1)
-    {F S χ₀ : ℝ} {χ : ℝ → ℝ} (hF : 0 ≤ F) (hS : 0 ≤ S)
-    (hχc : Continuous χ) (hχ : ∀ l ∈ uIcc (-S) S, |χ l| ≤ χ₀) {m : ℝ} (hm : 0 < m)
-    (hgm : m ≤ |bendForm (ownA₁ a ψ (boxMapA a t c Z)) (ownA₂ a ψ (boxMapA a t c Z))
-      (ownB a ψ (boxMapA a t c Z)) (jVv ψ c a t (Z, Δ) 1 / cylS (jVv ψ c a t (Z, Δ)))
-      (jVv ψ c a t (Z, Δ) 2 / cylS (jVv ψ c a t (Z, Δ)))|)
-    (hfloor : 3 * (|ownA₁ a ψ (boxMapA a t c Z)| + 2 * |ownB a ψ (boxMapA a t c Z)| +
-      |ownA₂ a ψ (boxMapA a t c Z)|) *
-      (4 * (t * (2 * M₂ * ‖Δ‖ ^ 2 + M₃ / (2 * a) * ‖Δ‖ ^ 3)) / √(Δ 1 ^ 2 + Δ 2 ^ 2)) ≤ m / 2)
-    (hdens : let z := boxMapA a t c Z
-      let K := |ownA₁ a ψ z| + 2 * |ownB a ψ z| + |ownA₂ a ψ z|
-      let ε₀ := t * (4 * M₂ * ‖Δ‖ + M₃ / a * ‖Δ‖ ^ 2)
-      let ε₁ := t * (M₂ * ‖Δ‖ + M₃ * t * ‖Δ‖ ^ 2)
-      let φ := ε₀ + 2 * (2 * K * ‖Δ‖) * ε₁
-      (φ + φ + φ) * (6 * ((1 + φ + 1) * (1 + φ + 1) * (1 + φ + 1))) < 1)
-    (i j : Fin 6) {Q₁ Q₀ : E3 × E3 → ℝ} {Q₁' Q₀' : E3 × E3 →L[ℝ] ℝ} {GQ ηQ ηQ' LQ : ℝ}
-    (hQ : Rel Q₁ Q₀ Q₁' Q₀' (Z, Δ) GQ ηQ ηQ' LQ) :
-    ∃ (f' g' : Fin 6 → E3 × E3 →L[ℝ] ℝ) (G η η' L : Fin 6 → ℝ),
-      ∀ k, Rel (sheetTrue ψ c a t F S χ i j Q₁ k) (sheetFrozen ψ c a t F S χ i j Q₀ k)
-        (f' k) (g' k) (Z, Δ) (G k) (η k) (η' k) (L k) ∧ 0 ≤ η k ∧ 0 ≤ η' k ∧ 0 ≤ L k := by
-  obtain ⟨D₁, D₀, rD⟩ := sheet_density_rel h hdens
-  obtain ⟨S₁, S₀, rS⟩ := sheet_invS2_rel h hΔ hsmall
-  have hWC := sheet_weightConj_rel h hΔ hsmall hη1 hF hS hχc hχ hm hgm hfloor
-  dsimp only at hWC
-  obtain ⟨ηκ, ηκ', Bκ, Lκ, -, -, -, -, W₁, W₀, Gw, rW, -⟩ := hWC
-  obtain ⟨Ti₁, Ti₀, rTi⟩ := sheet_tensor_rel h hΔ hsmall i
-  obtain ⟨Tj₁, Tj₀, rTj⟩ := sheet_tensor_rel h hΔ hsmall j
-  have hk : ∀ k, ∃ (f' g' : E3 × E3 →L[ℝ] ℝ) (G η η' L : ℝ),
-      Rel (sheetTrue ψ c a t F S χ i j Q₁ k) (sheetFrozen ψ c a t F S χ i j Q₀ k) f' g' (Z, Δ)
-        G η η' L ∧ 0 ≤ η ∧ 0 ≤ η' ∧ 0 ≤ L := by
-    intro k
-    fin_cases k
-    · exact ⟨_, _, _, _, _, _, rel_max_zero rD⟩
-    · exact ⟨_, _, _, _, _, _, rel_max_zero rS⟩
-    · exact ⟨_, _, _, _, _, _, rel_max_zero rW⟩
-    · exact ⟨_, _, _, _, _, _, rel_max_zero rTi⟩
-    · exact ⟨_, _, _, _, _, _, rel_max_zero rTj⟩
-    · exact ⟨_, _, _, _, _, _, rel_max_zero hQ⟩
-  choose f' g' G η η' L hR using hk
-  exact ⟨f', g', G, η, η', L, hR⟩
-
 /-- **Headline: `factor_bounds` over one sheet's six factors.** -/
 theorem sheet_factor_bounds {ψ : E3 × E3 → E3} {c Z Δ : E3} {a t F S : ℝ} {χ : ℝ → ℝ}
     {i j : Fin 6} {Q₁ Q₀ : E3 × E3 → ℝ} {f' g' : Fin 6 → E3 × E3 →L[ℝ] ℝ}
@@ -207,5 +169,71 @@ theorem sheet_factor_bounds {ψ : E3 × E3 → E3} {c Z Δ : E3} {a t F S : ℝ}
     (fun k _ => (hR k).2.2.1) (fun k _ => (hR k).2.2.2) hLΓ hB hC₀ hC₁ hC₂ hx hd hw
     (fun k _ => (hR k).1) hΓ hΓp hΓ' hη0 hη1 hη2 henv
   simpa using h
+
+/-- **The six factors with their own constants** (second review S1): `sheet_factor_bounds` with
+the six `Rel` pairs given one by one, each with the constants its factor lemma states
+(`sheet_density_rel`, `sheet_invS2_rel`, `sheet_weightConj_rel`, `sheet_tensor_rel` twice, and
+the ratio `Q`), and the sum conditions written out. -/
+theorem sheet_factor_bounds_six {ψ : E3 × E3 → E3} {c Z Δ : E3} {a t F S : ℝ} {χ : ℝ → ℝ}
+    {i j : Fin 6} {Q₁ Q₀ : E3 × E3 → ℝ} {f₀ f₁ f₂ f₃ f₄ f₅ g₀ g₁ g₂ g₃ g₄ g₅ : E3 × E3 →L[ℝ] ℝ}
+    {G₀ G₁ G₂ G₃ G₄ G₅ η₀ η₁ η₂ η₃ η₄ η₅ η₀' η₁' η₂' η₃' η₄' η₅' L₀ L₁ L₂ L₃ L₄ L₅ : ℝ}
+    (h₀ : Rel (sheetTrue ψ c a t F S χ i j Q₁ 0) (sheetFrozen ψ c a t F S χ i j Q₀ 0) f₀ g₀
+      (Z, Δ) G₀ η₀ η₀' L₀)
+    (h₁ : Rel (sheetTrue ψ c a t F S χ i j Q₁ 1) (sheetFrozen ψ c a t F S χ i j Q₀ 1) f₁ g₁
+      (Z, Δ) G₁ η₁ η₁' L₁)
+    (h₂ : Rel (sheetTrue ψ c a t F S χ i j Q₁ 2) (sheetFrozen ψ c a t F S χ i j Q₀ 2) f₂ g₂
+      (Z, Δ) G₂ η₂ η₂' L₂)
+    (h₃ : Rel (sheetTrue ψ c a t F S χ i j Q₁ 3) (sheetFrozen ψ c a t F S χ i j Q₀ 3) f₃ g₃
+      (Z, Δ) G₃ η₃ η₃' L₃)
+    (h₄ : Rel (sheetTrue ψ c a t F S χ i j Q₁ 4) (sheetFrozen ψ c a t F S χ i j Q₀ 4) f₄ g₄
+      (Z, Δ) G₄ η₄ η₄' L₄)
+    (h₅ : Rel (sheetTrue ψ c a t F S χ i j Q₁ 5) (sheetFrozen ψ c a t F S χ i j Q₀ 5) f₅ g₅
+      (Z, Δ) G₅ η₅ η₅' L₅)
+    (hn₀ : 0 ≤ η₀ ∧ 0 ≤ η₀' ∧ 0 ≤ L₀) (hn₁ : 0 ≤ η₁ ∧ 0 ≤ η₁' ∧ 0 ≤ L₁)
+    (hn₂ : 0 ≤ η₂ ∧ 0 ≤ η₂' ∧ 0 ≤ L₂) (hn₃ : 0 ≤ η₃ ∧ 0 ≤ η₃' ∧ 0 ≤ L₃)
+    (hn₄ : 0 ≤ η₄ ∧ 0 ≤ η₄' ∧ 0 ≤ L₄) (hn₅ : 0 ≤ η₅ ∧ 0 ≤ η₅' ∧ 0 ≤ L₅)
+    {Γ : E3 × E3 → ℝ} {Γ' : E3 × E3 →L[ℝ] ℝ} {LΓ B C₀ C₁ C₂ x d w : ℝ} (hLΓ : 0 ≤ LΓ)
+    (hB : 0 ≤ B) (hC₀ : 0 ≤ C₀) (hC₁ : 0 ≤ C₁) (hC₂ : 0 ≤ C₂) (hx : 0 ≤ x) (hd : 0 ≤ d)
+    (hw : 0 ≤ w) (hΓ : HasFDerivAt Γ Γ' (Z, Δ)) (hΓp : 0 < Γ (Z, Δ))
+    (hΓ' : ‖Γ'‖ ≤ LΓ * Γ (Z, Δ))
+    (hη0 : η₀ + η₁ + η₂ + η₃ + η₄ + η₅ ≤ C₀ * x * d)
+    (hη1 : (η₀ + η₁ + η₂ + η₃ + η₄ + η₅) * (LΓ + (L₀ + L₁ + L₂ + L₃ + L₄ + L₅)) ≤ C₁ * x)
+    (hη2 : η₀' + η₁' + η₂' + η₃' + η₄' + η₅' ≤ C₂ * x)
+    (henv : G₀ * G₁ * G₂ * G₃ * G₄ * G₅ ≤ B * Γ (Z, Δ) * w) :
+    |(∏ k, sheetTrue ψ c a t F S χ i j Q₁ k (Z, Δ) -
+        ∏ k, sheetFrozen ψ c a t F S χ i j Q₀ k (Z, Δ)) / Γ (Z, Δ)| ≤
+        factorConst 6 B C₀ C₁ C₂ * x * d * w ∧
+    ∃ E' : E3 × E3 →L[ℝ] ℝ,
+      HasFDerivAt (fun y => (∏ k, sheetTrue ψ c a t F S χ i j Q₁ k y -
+        ∏ k, sheetFrozen ψ c a t F S χ i j Q₀ k y) / Γ y) E' (Z, Δ) ∧
+      ‖E'‖ ≤ factorConst 6 B C₀ C₁ C₂ * x * w := by
+  have hR : ∀ k, Rel (sheetTrue ψ c a t F S χ i j Q₁ k) (sheetFrozen ψ c a t F S χ i j Q₀ k)
+      (![f₀, f₁, f₂, f₃, f₄, f₅] k) (![g₀, g₁, g₂, g₃, g₄, g₅] k) (Z, Δ)
+      (![G₀, G₁, G₂, G₃, G₄, G₅] k) (![η₀, η₁, η₂, η₃, η₄, η₅] k)
+      (![η₀', η₁', η₂', η₃', η₄', η₅'] k) (![L₀, L₁, L₂, L₃, L₄, L₅] k) ∧
+      0 ≤ ![η₀, η₁, η₂, η₃, η₄, η₅] k ∧ 0 ≤ ![η₀', η₁', η₂', η₃', η₄', η₅'] k ∧
+      0 ≤ ![L₀, L₁, L₂, L₃, L₄, L₅] k := by
+    intro k
+    fin_cases k
+    exacts [⟨h₀, hn₀⟩, ⟨h₁, hn₁⟩, ⟨h₂, hn₂⟩, ⟨h₃, hn₃⟩, ⟨h₄, hn₄⟩, ⟨h₅, hn₅⟩]
+  refine sheet_factor_bounds hR hLΓ hB hC₀ hC₁ hC₂ hx hd hw hΓ hΓp hΓ' ?_ ?_ ?_ ?_
+  · simpa [Fin.sum_univ_six, add_assoc] using hη0
+  · simpa [Fin.sum_univ_six, add_assoc] using hη1
+  · simpa [Fin.sum_univ_six, add_assoc] using hη2
+  · simpa [Fin.prod_univ_six, mul_assoc] using henv
+
+/-- **The conjugation's envelope without `η_E ≤ 1`** (second review S2): the factor
+`e^{η}` of the envelope goes into half of the frozen `s²` Gaussian. If `η ≤ F κ s²/4` then
+`e^{η} e^{E₀} ≤ e^{−(F/4) κ s²} e^{−(F/(2κ))(λ + κ s)²}`, with `E₀ = sumExp F κ λ λ s` the
+frozen summed exponent. The condition holds uniformly in `F` where `η ≲ F·(small)·s²`, which is
+the form of `η₁ + η_u + η_E` in `sheet_weightConj_rel` off the axis cone. -/
+theorem weightEnv_le {F κ η l r : ℝ} (hκ : 0 < κ) (hη : η ≤ F * κ * r ^ 2 / 4) :
+    rexp η * rexp (sumExp F κ l l r) ≤
+      rexp (-(F / 4 * κ * r ^ 2)) * rexp (-(F / (2 * κ) * (l + κ * r) ^ 2)) := by
+  rw [← Real.exp_add, ← Real.exp_add, sumExp_self F hκ.ne' l r]
+  apply Real.exp_le_exp.2
+  have : F * (κ * r ^ 2 / 2) = F * κ * r ^ 2 / 2 := by ring
+  have h2 : F * ((l + κ * r) ^ 2 / (2 * κ)) = F / (2 * κ) * (l + κ * r) ^ 2 := by ring
+  nlinarith
 
 end MathlibExt.Analysis.Scattering.LaunchSheetProduct3D
