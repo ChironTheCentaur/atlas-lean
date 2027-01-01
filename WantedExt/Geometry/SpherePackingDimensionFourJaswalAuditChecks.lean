@@ -213,6 +213,15 @@ depends on axioms: [propext,
 #print axioms steps23
 
 /--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.c2302'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms c2302
+
+/--
 info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.tammes8'
 depends on axioms: [propext,
  Classical.choice,
