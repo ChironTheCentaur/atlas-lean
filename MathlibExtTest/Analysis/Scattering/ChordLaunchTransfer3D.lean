@@ -80,4 +80,41 @@ example (g : E3 → Sym6) :
 example : (ball (0 : E3) 1).indicator (fun _ => (1 : ℂ)) ((0 : ℝ) • e0) = 1 := by
   simp
 
+/--
+info: 'MathlibExt.Analysis.Scattering.ChordLaunchTransfer3D.ae_exists_speed' depends on axioms:
+ [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ae_exists_speed
+
+/-- Non-vacuity of `ae_exists_speed`: `s ≠ 1` holds for a.e. `(y, s)` with `s ∈ (1/2, 2)`, so
+a.e. `y` has a speed `s ∈ (1/2, 2)` other than `1`. -/
+example : ∀ᵐ y : ℝ ∂volume, ∃ s ∈ Ioo (1 / 2 : ℝ) 2, (y, s).2 ≠ 1 := by
+  refine ae_exists_speed (μ := (volume : Measure ℝ)) (S := Ioo (1 / 2 : ℝ) 2)
+    (P := fun q : ℝ × ℝ => q.2 ≠ 1) measurableSet_Ioo
+    (by rw [Real.volume_Ioo]; norm_num) ?_
+  have h : (volume.restrict (Ioo (1 / 2 : ℝ) 2)) {(1 : ℝ)} = 0 := by
+    rw [Measure.restrict_apply (measurableSet_singleton 1)]
+    exact measure_mono_null inter_subset_left Real.volume_singleton
+  have hm : MeasurableSet {q : ℝ × ℝ | q.2 ≠ 1} :=
+    (measurableSet_singleton (1 : ℝ)).compl.preimage measurable_snd
+  refine (Measure.ae_prod_mem_iff_ae_ae_mem hm).2 (Filter.Eventually.of_forall fun _ => ?_)
+  rw [ae_iff]; simp
+
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ChordLaunchTransfer3D.ae_ae_not_mem_of_map_ac' depends on
+axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ae_ae_not_mem_of_map_ac
+
+/-- Non-vacuity of the miss lemma: one launch (`ν = δ₀`), chord `t ↦ t` on `S = (1/2, 2)`, and the
+null point `N = {1}`: a.e. time misses it. -/
+example : ∀ᵐ m ∂(Measure.dirac (0 : ℝ)), ∀ᵐ t ∂(volume.restrict (Ioo (1 / 2 : ℝ) 2)),
+    (m, t).2 ∉ ({1} : Set ℝ) := by
+  refine ae_ae_not_mem_of_map_ac (μ := (volume : Measure ℝ)) measurable_snd ?_ (by simp)
+  rw [Measure.map_snd_prod]
+  simpa using (Measure.absolutelyContinuous_of_le Measure.restrict_le_self)
+
 end MathlibExtTest.ChordLaunchTransfer3D

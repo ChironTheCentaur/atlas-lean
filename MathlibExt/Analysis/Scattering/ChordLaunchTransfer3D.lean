@@ -110,4 +110,27 @@ theorem integral_reparam_eq {W : E3 → ℂ} {g : E3 → Sym6} {u v cγ cv : ℝ
   field_simp
   rfl
 
+/-- **One good speed** (RULING_UNITFAM step 5, the Fubini step). If a property holds for a.e.
+thickened launch `(y, s)` with the speed `s` in a set `S` of positive measure, then a.e. `y` has
+some good speed `s ∈ S`. -/
+theorem ae_exists_speed {α : Type*} [MeasurableSpace α] {μ : Measure α} [SFinite μ]
+    {S : Set ℝ} (hS : MeasurableSet S) (hS0 : volume S ≠ 0) {P : α × ℝ → Prop}
+    (hP : ∀ᵐ q ∂μ.prod (volume.restrict S), P q) : ∀ᵐ y ∂μ, ∃ s ∈ S, P (y, s) := by
+  filter_upwards [Measure.ae_ae_of_ae_prod hP] with y hy
+  have : (ae (volume.restrict S)).NeBot := ae_neBot.2 (by
+    rw [Ne, Measure.restrict_eq_zero]; exact hS0)
+  obtain ⟨s, hs1, hs2⟩ := (hy.and (ae_restrict_mem hS)).exists
+  exact ⟨s, hs2, hs1⟩
+
+/-- **A null set is missed by a.e. chord at a.e. time** (part (i) of nForm's weight, RULING_UNITFAM
+Q2): if the pushforward of `ν ⊗ vol|_S` under `(m, t) ↦ γ_m(t)` is `≪ μ`, then for `μ N = 0`,
+a.e. launch `m` has `γ_m(t) ∉ N` for a.e. `t ∈ S`. -/
+theorem ae_ae_not_mem_of_map_ac {Λ E : Type*} [MeasurableSpace Λ] [MeasurableSpace E]
+    {ν : Measure Λ} [SFinite ν] {S : Set ℝ} {μ : Measure E} {Φ : Λ × ℝ → E}
+    (hΦ : Measurable Φ) (hac : (ν.prod (volume.restrict S)).map Φ ≪ μ) {N : Set E}
+    (hN : μ N = 0) : ∀ᵐ m ∂ν, ∀ᵐ t ∂(volume.restrict S), Φ (m, t) ∉ N := by
+  have h : ∀ᵐ q ∂(ν.prod (volume.restrict S)), Φ q ∉ N :=
+    ae_of_ae_map hΦ.aemeasurable (hac.ae_le (measure_eq_zero_iff_ae_notMem.1 hN))
+  exact Measure.ae_ae_of_ae_prod h
+
 end MathlibExt.Analysis.Scattering.ChordLaunchTransfer3D

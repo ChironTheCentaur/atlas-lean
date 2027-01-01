@@ -320,18 +320,12 @@ theorem continuous_velf (z : E3) (lam θ : ℝ) : Continuous (velf hC z lam θ) 
         ((continuous_fderiv_gl hC hx lam θ).clm_apply ((continuous_gv (A := A) z lam θ).comp hσ))
     exact hcomp.smul continuous_const
 
-/-- **`famG` is geodesic while in the region, for launches in `supp χ`.** -/
-theorem isGeodesicOn_famG :
-    IsGeodesicOn (famG hC) (Function.support K.χ) c.ch.region := by
-  intro z lam θ hlam
-  refine ⟨continuous_velf hC z lam θ, fun t hr => ?_⟩
-  change γf hC z lam θ t ∈ c.ch.region at hr
-  have hx : xc c.rr c.d c.η z ≠ 0 := by
-    intro h0
-    have : γf hC z lam θ t = z := by simp only [γf, h0, ↓reduceIte]
-    rw [this] at hr
-    exact not_mem_reg_of_x h0 hr
-  have ht := mem_Ioo_of_reg hC hx hlam hr
+/-- **`famG` solves the frame geodesic ODE at every time of the clamp interval `(a, b)`**, in or
+out of the region. -/
+theorem hasDerivAt_velf_geod {z : E3} (hx : xc c.rr c.d c.η z ≠ 0) (lam θ : ℝ) {t : ℝ}
+    (ht : t ∈ Ioo (cd hC z lam θ).1 (cd hC z lam θ).2.1) :
+    HasDerivAt (velf hC z lam θ) (WithLp.toLp 2 fun k => -∑ i, ∑ j,
+      c.ch.Γ (γf hC z lam θ t) k i j * velf hC z lam θ t i * velf hC z lam θ t j) t := by
   set a := (cd hC z lam θ).1
   set b := (cd hC z lam θ).2.1
   have hev : ∀ᶠ s in 𝓝 t, s ∈ Ioo a b := isOpen_Ioo.mem_nhds ht
@@ -386,6 +380,38 @@ theorem isGeodesicOn_famG :
   exact hasDerivAt_vel_chart c.s₀_pos c.mem.metric (hasDerivAt_γf hC hx lam θ t) hline hU
     hvd.hasDerivAt hxt
 
+/-- **`famG` is geodesic while in the region, for launches in `supp χ`.** -/
+theorem isGeodesicOn_famG :
+    IsGeodesicOn (famG hC) (Function.support K.χ) c.ch.region := by
+  intro z lam θ hlam
+  refine ⟨continuous_velf hC z lam θ, fun t hr => ?_⟩
+  change γf hC z lam θ t ∈ c.ch.region at hr
+  have hx : xc c.rr c.d c.η z ≠ 0 := by
+    intro h0
+    have : γf hC z lam θ t = z := by simp only [γf, h0, ↓reduceIte]
+    rw [this] at hr
+    exact not_mem_reg_of_x h0 hr
+  exact hasDerivAt_velf_geod hC hx lam θ (mem_Ioo_of_reg hC hx hlam hr)
+
+/-- **No re-entry on a non-geodesic path** (REVIEW_1795_NFORM_SECOND): for a launch in `supp χ`
+with `x(z) ≠ 0` there is an interval `(a, b) ∋ 0` on which the curve of `famG` solves the frame
+geodesic ODE at EVERY time (in or out of the region) and is the pull-back `Φ ∘ Y` of the ambient
+geodesic, and outside which the curve is never in the region. -/
+theorem famG_geodesic_interval {z : E3} (hx : xc c.rr c.d c.η z ≠ 0) {lam θ : ℝ}
+    (hlam : lam ∈ Function.support K.χ) :
+    ∃ a b, a ≤ 0 ∧ 0 ≤ b ∧
+      (∀ t, (famG hC).γ z lam θ t ∈ c.ch.region → t ∈ Ioo a b) ∧
+      (∀ t ∈ Icc a b, (famG hC).γ z lam θ t = Φ c.O c.rr c.d c.η (gl c A z lam θ t)) ∧
+      (∀ t ∈ Ioo a b, HasDerivAt ((famG hC).vel z lam θ) (WithLp.toLp 2 fun k => -∑ i, ∑ j,
+        c.ch.Γ ((famG hC).γ z lam θ t) k i j * (famG hC).vel z lam θ t i *
+          (famG hC).vel z lam θ t j) t) := by
+  have D := cd_spec hC hx lam θ
+  refine ⟨(cd hC z lam θ).1, (cd hC z lam θ).2.1, D.ha, D.hb,
+    fun t hr => mem_Ioo_of_reg hC hx hlam hr, fun t ht => ?_,
+    fun t ht => hasDerivAt_velf_geod hC hx lam θ ht⟩
+  change γf hC z lam θ t = _
+  rw [γf_eq hC hx, σf, clamp_eq_self D.ha D.hb ht]
+
 /-- **`famG` escapes compact subsets of the region**, for launches in `supp χ`. -/
 theorem escapesOn_famG : EscapesOn (famG hC) (Function.support K.χ) := by
   intro L _ hLr z lam θ hlam
@@ -411,5 +437,136 @@ theorem trueFam_famG : TrueFam K (famG hC) :=
 include hC in
 theorem trueFam_nonempty_of_clamp : ∃ fam : CurveFamily c.ch, TrueFam K fam :=
   ⟨famG hC, trueFam_famG hC⟩
+
+end MathlibExt.Analysis.Scattering.GeneralFamily3D
+
+/-! ## Clamp data from an interval of good times -/
+
+namespace MathlibExt.Analysis.Scattering.GeneralFamily3D
+
+open MathlibExt.Analysis.Scattering.ScatTensorDefs3D
+open MathlibExt.Analysis.Scattering.PolarCapScatChart3D
+open MathlibExt.Analysis.Scattering.LocalInjectivity3D
+open MathlibExt.Analysis.Scattering.CapToEuclid3D (capH isOpen_capH isInvPair_cap)
+
+variable {K : ChartClass} {c : ChartAt K} {A : AmbientGeo c.G}
+
+lemma isOpen_good : IsOpen (good c) := by
+  have hc : ContinuousOn (fun q => xc c.rr c.d c.η (Φ c.O c.rr c.d c.η q)) (capH c.O c.rr c.d) :=
+    (contDiff_xc (n := 0)).continuous.comp_continuousOn
+      (isInvPair_cap c.s₀_pos).smooth_inv.continuousOn
+  exact hc.isOpen_inter_preimage isOpen_capH isOpen_ne
+
+/-- **Clamp data from an interval of good times.** If the ambient geodesic of a launch is in `good`
+on `[a, b]` (`a ≤ 0 ≤ b`) and, for launches in `supp χ`, its pull-back is outside the region at the
+times of `[a - ε, b + ε] \ (a, b)`, then the launch has clamp data on `[a, b]`. -/
+theorem exists_clampData_of_interval {z : E3} {lam θ a b ε : ℝ} (ha : a ≤ 0) (hb : 0 ≤ b)
+    (hε : 0 < ε) (hgood : ∀ s ∈ Icc a b, gl c A z lam θ s ∈ good c)
+    (hout : lam ∈ Function.support K.χ → ∀ s ∈ Icc (a - ε) (b + ε), s ∉ Ioo a b →
+      Φ c.O c.rr c.d c.η (gl c A z lam θ s) ∉ c.ch.region) :
+    ∃ δ, ClampData c A z lam θ a b δ := by
+  have hU : IsOpen (gl c A z lam θ ⁻¹' good c) := isOpen_good.preimage (continuous_gl z lam θ)
+  obtain ⟨ρ, hρ, hth⟩ := (isCompact_Icc (a := a) (b := b)).exists_thickening_subset_open hU hgood
+  have hab : a ≤ b := ha.trans hb
+  refine ⟨min (ρ / 4) (ε / 2), ⟨ha, hb, lt_min (by positivity) (by positivity), ?_, ?_⟩⟩
+  · intro s hs
+    have hδ1 : min (ρ / 4) (ε / 2) ≤ ρ / 4 := min_le_left _ _
+    have hδ0 : 0 < min (ρ / 4) (ε / 2) := lt_min (by positivity) (by positivity)
+    apply hth
+    rw [Metric.mem_thickening_iff]
+    refine ⟨max a (min s b), ⟨le_max_left _ _, max_le hab (min_le_right _ _)⟩, ?_⟩
+    rw [Real.dist_eq, abs_lt]
+    constructor
+    · rcases le_total s b with h | h
+      · rw [min_eq_left h]
+        rcases le_total a s with h' | h'
+        · rw [max_eq_right h']; linarith [hs.1, hs.2, hδ1, hδ0]
+        · rw [max_eq_left h']; linarith [hs.1, hs.2, hδ1, hδ0]
+      · rw [min_eq_right h, max_eq_right hab]; linarith [hs.1, hs.2, hδ1, hδ0]
+    · rcases le_total s b with h | h
+      · rw [min_eq_left h]
+        rcases le_total a s with h' | h'
+        · rw [max_eq_right h']; linarith [hs.1, hs.2, hδ1, hδ0]
+        · rw [max_eq_left h']; linarith [hs.1, hs.2, hδ1, hδ0]
+      · rw [min_eq_right h, max_eq_right hab]; linarith [hs.1, hs.2, hδ1, hδ0]
+  · intro hlam s hs hn
+    have hδ2 : min (ρ / 4) (ε / 2) ≤ ε / 2 := min_le_right _ _
+    exact hout hlam s ⟨by linarith [hs.1, hs.2, hδ2], by linarith [hs.1, hs.2, hδ2]⟩ hn
+
+end MathlibExt.Analysis.Scattering.GeneralFamily3D
+
+namespace MathlibExt.Analysis.Scattering.GeneralFamily3D
+
+open MathlibExt.Analysis.Scattering.ScatTensorDefs3D
+open MathlibExt.Analysis.Scattering.PolarCapScatChart3D
+open MathlibExt.Analysis.Scattering.CapToEuclid3D (capH)
+
+/-- **The cap half-space from height and radius**: a point with `‖q‖ < ρ` above the cap floor
+(`‖q + d x₀‖ > s`) lies in `capH` when `ρ² ≤ s² + d² r²` (`d, r ≥ 0`). -/
+theorem mem_capH_of_height {O : E3 ≃ₗᵢ[ℝ] E3} {r d s ρ : ℝ} (hr : 0 ≤ r) (hd : 0 ≤ d)
+    (hs : 0 ≤ s) (hρ : ρ ^ 2 ≤ s ^ 2 + d ^ 2 * r ^ 2) {q : E3} (hq : ‖q‖ < ρ)
+    (hh : s < ‖q + d • x₀ O r‖) : q ∈ capH O r d := by
+  change 0 < (O.symm (q + d • x₀ O r)) 0
+  set p := O.symm (q + d • x₀ O r)
+  have hq' : O.symm q = p - (d * r) • e 0 := by
+    simp only [p, map_add, x₀, map_smul, LinearIsometryEquiv.symm_apply_apply, smul_smul]
+    abel
+  have hnq : ‖q‖ ^ 2 = ‖p‖ ^ 2 - 2 * (d * r) * p 0 + (d * r) ^ 2 := by
+    rw [← LinearIsometryEquiv.norm_map O.symm q, hq', @norm_sub_sq_real, norm_smul,
+      real_inner_smul_right]
+    have he : ‖e 0‖ = 1 := by simp [e]
+    have hi : inner ℝ p (e 0) = p 0 := by simp [e, PiLp.inner_apply]
+    rw [he, hi, Real.norm_eq_abs, abs_of_nonneg (by positivity)]; ring
+  have hnp : s < ‖p‖ := by
+    rw [LinearIsometryEquiv.norm_map]; exact hh
+  by_contra h0
+  push Not at h0
+  have h1 : s ^ 2 < ‖p‖ ^ 2 := by nlinarith
+  have h2 : 0 ≤ -(2 * (d * r) * p 0) := by nlinarith [mul_nonneg hd hr]
+  have h3 : ‖q‖ ^ 2 < ρ ^ 2 := by nlinarith [norm_nonneg q]
+  nlinarith
+
+end MathlibExt.Analysis.Scattering.GeneralFamily3D
+
+namespace MathlibExt.Analysis.Scattering.GeneralFamily3D
+
+open MathlibExt.Analysis.Scattering.ScatTensorDefs3D
+open MathlibExt.Analysis.Scattering.PolarCapScatChart3D
+open MathlibExt.Analysis.Scattering.LocalInjectivity3D
+open MathlibExt.Analysis.Scattering.CapToEuclid3D (isInvPair_cap Ψ_mem_capH)
+
+variable {K : ChartClass} {c : ChartAt K} {A : AmbientGeo c.G}
+
+/-- **Exit times of a kept launch**: an interval `[a, b] ∋ 0` of good times, outside of which (on a
+margin `ε`) the pulled-back geodesic is not in the region. The supplier is capConfine + no_return
+(#1795), for charts with `η` below a class height (REVIEW_1799 coordinator note 04:23Z). -/
+def ExitTimes (c : ChartAt K) (A : AmbientGeo c.G) (z : E3) (lam θ : ℝ) : Prop :=
+  ∃ a b ε, a ≤ 0 ∧ 0 ≤ b ∧ 0 < ε ∧ (∀ s ∈ Icc a b, gl c A z lam θ s ∈ good c) ∧
+    ∀ s ∈ Icc (a - ε) (b + ε), s ∉ Ioo a b → Φ c.O c.rr c.d c.η (gl c A z lam θ s) ∉ c.ch.region
+
+/-- **`HasClamp` from exit times of the kept launches.** Launches outside `supp χ` take the tiny
+clamp `a = b = 0` (the start `Ψ z` is good since `x(z) ≠ 0`). -/
+theorem hasClamp_of_exits
+    (hex : ∀ z lam θ, xc c.rr c.d c.η z ≠ 0 → lam ∈ Function.support K.χ → ExitTimes c A z lam θ) :
+    HasClamp c A := by
+  intro z lam θ hx
+  by_cases hlam : lam ∈ Function.support K.χ
+  · obtain ⟨a, b, ε, ha, hb, hε, hg, ho⟩ := hex z lam θ hx hlam
+    obtain ⟨δ, hδ⟩ := exists_clampData_of_interval ha hb hε hg (fun _ => ho)
+    exact ⟨a, b, δ, hδ⟩
+  · have hg0 : ∀ s ∈ Icc (0 : ℝ) 0, gl c A z lam θ s ∈ good c := by
+      intro s hs
+      obtain rfl : s = 0 := le_antisymm hs.2 hs.1
+      rw [gl, A.Y_zero]
+      exact ⟨Ψ_mem_capH c.s₀_pos z, by rw [(isInvPair_cap c.s₀_pos).left]; exact hx⟩
+    obtain ⟨δ, hδ⟩ := exists_clampData_of_interval (le_refl 0) (le_refl 0) one_pos hg0
+      (fun h => absurd h hlam)
+    exact ⟨0, 0, δ, hδ⟩
+
+/-- **`TrueFam` on a class chart from exit times of the kept launches.** -/
+theorem trueFam_of_exits
+    (hex : ∀ z lam θ, xc c.rr c.d c.η z ≠ 0 → lam ∈ Function.support K.χ → ExitTimes c A z lam θ) :
+    ∃ fam : CurveFamily c.ch, TrueFam K fam :=
+  trueFam_nonempty_of_clamp (hasClamp_of_exits hex)
 
 end MathlibExt.Analysis.Scattering.GeneralFamily3D
