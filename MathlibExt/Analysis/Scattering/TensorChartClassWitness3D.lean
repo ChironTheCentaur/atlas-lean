@@ -72,6 +72,7 @@ noncomputable def K₁ : TensorChartClass3D.ChartClass where
   m₃_pos := by norm_num
   m₄_pos := by norm_num
   ηbar_pos := by norm_num
+  d_ceiling := by norm_num
 
 /-- The Euclidean inner product, as a real bilinear form. -/
 noncomputable def B₁ : E3 →L[ℝ] E3 →L[ℝ] ℝ := innerSL ℝ
