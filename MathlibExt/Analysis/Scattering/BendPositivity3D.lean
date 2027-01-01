@@ -891,4 +891,211 @@ theorem class_bend_inputs {K : MathlibExt.Analysis.Scattering.TensorChartClass3D
 
 end Threshold
 
+/-! ## The uniform bend floor on the region (for the box family and the K2B W′ factor)
+
+On the region, `ρ ≥ s₀` and, once `η ≤ etaY`, `|y|² ≤ 1`, so `kappaBend ≥ s₀² · margin / 8`. -/
+
+section Floor
+
+open MathlibExt.Analysis.Scattering.PolarCapScatChart3D (xc ρc Ψ s₀ x₀ region uhat lift ρc_eq
+  uhat_apply lift_apply_zero norm_uhat norm_x₀ sqrt_one_add_pos)
+
+variable {O : E3 ≃ₗᵢ[ℝ] E3} {r d η : ℝ}
+
+/-- The lateral threshold: `η ≤ etaY` keeps the region inside `|y| ≤ 1`. -/
+def etaY (rlo dlo l₂ : ℝ) : ℝ := min (rlo / 4) (dlo * rlo / (2 * (3 + 2 * l₂ + l₂ ^ 2)))
+
+lemma etaY_pos {rlo dlo l₂ : ℝ} (hrlo : 0 < rlo) (hdlo : 0 < dlo) (hl₂ : 0 ≤ l₂) :
+    0 < etaY rlo dlo l₂ := by
+  unfold etaY; exact lt_min (by positivity) (by positivity)
+
+/-- `ρ > s₀` on the region. -/
+lemma s₀_lt_ρc {η₂ : ℝ} {w : E3} (hw : w ∈ region O r d η η₂) : s₀ r d η < ρc r d η w := by
+  rw [ρc_eq]; linarith [hw.1]
+
+/-- `‖Ψ w‖² = ρ² − 2 d r ρ û₀ + d² r²`. -/
+lemma norm_Ψ_sq (hr : 0 ≤ r) (w : E3) :
+    ‖Ψ O r d η w‖ ^ 2 = ρc r d η w ^ 2 - 2 * d * r * ρc r d η w * uhat w 0 + d ^ 2 * r ^ 2 := by
+  have hΨ : Ψ O r d η w = ρc r d η w • O (uhat w) - d • x₀ O r := by
+    simp [MathlibExt.Analysis.Scattering.PolarCapScatChart3D.Ψ, sub_eq_add_neg, add_comm]
+  have hinner : inner ℝ (O (uhat w)) (x₀ O r) = r * uhat w 0 := by
+    rw [MathlibExt.Analysis.Scattering.PolarCapScatChart3D.x₀, inner_smul_right,
+      LinearIsometryEquiv.inner_map_map]
+    congr 1
+    simp [MathlibExt.Analysis.Scattering.PolarCapScatChart3D.e, EuclideanSpace.inner_single_right]
+  rw [hΨ, norm_sub_sq_real, inner_smul_left, inner_smul_right, hinner, norm_smul, norm_smul,
+    O.norm_map, norm_uhat, norm_x₀ (O := O) hr, Real.norm_eq_abs, Real.norm_eq_abs]
+  simp only [RCLike.conj_to_real, mul_one]
+  simp only [mul_pow, sq_abs]
+  ring
+
+/-- **The region is laterally thin**: for `η ≤ etaY`, every region point has `|y|² ≤ 1`. -/
+theorem lat_le_one {rlo dlo l₂ : ℝ} (hrlo : 0 < rlo) (hr : rlo ≤ r) (hdlo : 0 < dlo)
+    (hd : dlo ≤ d) (hd1 : d ≤ 1) (hl₂ : 0 ≤ l₂) (hη : 0 ≤ η) (hηY : η ≤ etaY rlo dlo l₂)
+    {w : E3} (hw : w ∈ region O r d η (l₂ * η)) : w 1 ^ 2 + w 2 ^ 2 ≤ 1 := by
+  have hr0 : 0 < r := lt_of_lt_of_le hrlo hr
+  have hd0 : 0 < d := lt_of_lt_of_le hdlo hd
+  have e1 : η ≤ rlo / 4 := hηY.trans (min_le_left _ _)
+  have e2 : η ≤ dlo * rlo / (2 * (3 + 2 * l₂ + l₂ ^ 2)) := hηY.trans (min_le_right _ _)
+  set ρ := ρc r d η w with hρ
+  set S := s₀ r d η with hS
+  have hSdef : S = (1 + d) * r - η := rfl
+  have hρS : S < ρ := s₀_lt_ρc hw
+  set u := uhat w 0 with hu
+  have hN := norm_Ψ_sq (O := O) (d := d) (η := η) hr0.le w
+  have hlt : ‖Ψ O r d η w‖ < r + l₂ * η := hw.2
+  have hsq : ‖Ψ O r d η w‖ ^ 2 < (r + l₂ * η) ^ 2 := by
+    have := norm_nonneg (Ψ O r d η w); nlinarith
+  -- E(ρ) ≥ (3/2) d r ρ
+  have hcond : η * (3 + 2 * l₂ + l₂ ^ 2) ≤ d * r / 2 := by
+    rw [le_div_iff₀ (by positivity)] at e2
+    have : dlo * rlo ≤ d * r := mul_le_mul hd hr hrlo.le hd0.le
+    nlinarith
+  have hηr : η ≤ r := by linarith
+  have hES : 3 / 2 * d * r * S ≤ S ^ 2 + d ^ 2 * r ^ 2 - (r + l₂ * η) ^ 2 := by
+    have hid : S ^ 2 + d ^ 2 * r ^ 2 - (r + l₂ * η) ^ 2 - 3 / 2 * d * r * S =
+        d * (1 + d) * r ^ 2 / 2 - η * r * (2 + d / 2 + 2 * l₂) + η ^ 2 * (1 - l₂ ^ 2) := by
+      rw [hSdef]; ring
+    have h1 : η ^ 2 * l₂ ^ 2 ≤ η * r * l₂ ^ 2 := by
+      have := mul_le_mul_of_nonneg_right hηr (mul_nonneg hη (sq_nonneg l₂))
+      calc η ^ 2 * l₂ ^ 2 = η * (η * l₂ ^ 2) := by ring
+        _ ≤ r * (η * l₂ ^ 2) := by
+          exact mul_le_mul_of_nonneg_right hηr (mul_nonneg hη (sq_nonneg l₂))
+        _ = η * r * l₂ ^ 2 := by ring
+    have A1 : d * r ^ 2 / 2 ≤ d * (1 + d) * r ^ 2 / 2 := by
+      have : 0 ≤ d ^ 2 * r ^ 2 := by positivity
+      nlinarith
+    have A2 : η * r * (2 + d / 2 + 2 * l₂) ≤ η * r * (3 + 2 * l₂) := by
+      have : 0 ≤ η * r := mul_nonneg hη hr0.le
+      nlinarith
+    have A3 : 0 ≤ η ^ 2 := sq_nonneg η
+    have A5 : r * (η * (3 + 2 * l₂ + l₂ ^ 2)) ≤ r * (d * r / 2) :=
+      mul_le_mul_of_nonneg_left hcond hr0.le
+    nlinarith
+  have hS' : S = r + d * r - η := by rw [hSdef]; ring
+  have hdr0 : 0 ≤ d * r := mul_nonneg hd0.le hr0.le
+  have hmono : S ^ 2 + d ^ 2 * r ^ 2 - (r + l₂ * η) ^ 2 - 3 / 2 * d * r * S ≤
+      ρ ^ 2 + d ^ 2 * r ^ 2 - (r + l₂ * η) ^ 2 - 3 / 2 * d * r * ρ := by
+    have h3 : 3 / 2 * (d * r) ≤ ρ + S := by linarith
+    have hfac : (ρ ^ 2 + d ^ 2 * r ^ 2 - (r + l₂ * η) ^ 2 - 3 / 2 * d * r * ρ) -
+        (S ^ 2 + d ^ 2 * r ^ 2 - (r + l₂ * η) ^ 2 - 3 / 2 * d * r * S) =
+        (ρ - S) * (ρ + S - 3 / 2 * (d * r)) := by ring
+    have : 0 ≤ (ρ - S) * (ρ + S - 3 / 2 * (d * r)) :=
+      mul_nonneg (by linarith) (by linarith)
+    linarith
+  have hE : 3 / 2 * d * r * ρ ≤ ρ ^ 2 + d ^ 2 * r ^ 2 - (r + l₂ * η) ^ 2 := by linarith
+  -- so 2 d r ρ u > (3/2) d r ρ, u > 3/4
+  have hρ0 : 0 < ρ := lt_of_le_of_lt (by linarith) hρS
+  have hdrρ : 0 < d * r * ρ := by positivity
+  have h2 : 3 / 2 * (d * r * ρ) < 2 * (d * r * ρ * u) := by
+    rw [hN] at hsq
+    have e : 2 * d * r * ρ * u = 2 * (d * r * ρ * u) := by ring
+    have e' : 3 / 2 * d * r * ρ = 3 / 2 * (d * r * ρ) := by ring
+    linarith
+  have hu34 : 3 / 4 < u := by
+    by_contra hle
+    have := mul_le_mul_of_nonneg_left (not_lt.1 hle) hdrρ.le
+    linarith
+  -- u = (√(1+Y))⁻¹
+  have hu' : u = (√(1 + w 1 ^ 2 + w 2 ^ 2))⁻¹ := by
+    rw [hu, uhat_apply, lift_apply_zero, mul_one]
+  have hsp := sqrt_one_add_pos w
+  set Q := 1 + w 1 ^ 2 + w 2 ^ 2 with hQ
+  have hm : 3 / 4 * √Q < 1 := by
+    have h := mul_lt_mul_of_pos_right hu34 hsp
+    rw [hu', inv_mul_cancel₀ hsp.ne'] at h
+    exact h
+  have hs2 : √Q < 4 / 3 := by linarith
+  have hQs : Q = √Q ^ 2 := (Real.sq_sqrt (by positivity)).symm
+  have hQ2 : √Q ^ 2 < (4 / 3) ^ 2 := pow_lt_pow_left₀ hs2 (Real.sqrt_nonneg _) (by norm_num)
+  have : Q < 16 / 9 := by rw [hQs]; linarith
+  rw [hQ] at this
+  linarith
+
+/-- **The uniform floor of `kappaBend`**: on the region, for `η ≤ etaY` and `0 ≤ margin`,
+`kappaBend ≥ s₀² · margin / 8`. -/
+theorem kappaBend_ge_floor {rlo dlo l₂ κ CΓ : ℝ} (hrlo : 0 < rlo) (hr : rlo ≤ r)
+    (hdlo : 0 < dlo) (hd : dlo ≤ d) (hd1 : d ≤ 1) (hl₂ : 0 ≤ l₂) (hη : 0 ≤ η)
+    (hηY : η ≤ etaY rlo dlo l₂) (hs : 0 < s₀ r d η) {c : E3} (hc : c ∈ region O r d η (l₂ * η))
+    (hM : 0 ≤ margin κ CΓ r d η (l₂ * η)) :
+    s₀ r d η ^ 2 * margin κ CΓ r d η (l₂ * η) / 8 ≤ kappaBend κ CΓ r d η (l₂ * η) c := by
+  have hY := lat_le_one hrlo hr hdlo hd hd1 hl₂ hη hηY hc
+  have hρ := s₀_lt_ρc hc
+  have hq : (1 + c 1 ^ 2 + c 2 ^ 2) ^ 2 ≤ 4 := by nlinarith [sq_nonneg (c 1), sq_nonneg (c 2)]
+  have hq0 : 0 < (1 + c 1 ^ 2 + c 2 ^ 2) ^ 2 := by positivity
+  unfold kappaBend
+  have hρ2 : s₀ r d η ^ 2 ≤ ρc r d η c ^ 2 := by nlinarith
+  rw [div_mul_eq_mul_div, div_div]
+  rw [le_div_iff₀ (by positivity)]
+  have : s₀ r d η ^ 2 * margin κ CΓ r d η (l₂ * η) / 8 * ((1 + c 1 ^ 2 + c 2 ^ 2) ^ 2 * 2) ≤
+      s₀ r d η ^ 2 * margin κ CΓ r d η (l₂ * η) := by
+    have h0 : 0 ≤ s₀ r d η ^ 2 * margin κ CΓ r d η (l₂ * η) := by positivity
+    nlinarith
+  nlinarith [mul_le_mul_of_nonneg_right hρ2 hM]
+
+/-- `ρ ≤ r + η₂ + d r` on the region (`‖Ψ + d x₀‖ = ρ`, `‖Ψ‖ < r + η₂`, `‖x₀‖ = r`). -/
+lemma ρc_le_of_region (hr : 0 ≤ r) (hd : 0 ≤ d) (hs : 0 < s₀ r d η) {η₂ : ℝ} {w : E3}
+    (hw : w ∈ region O r d η η₂) : ρc r d η w ≤ r + η₂ + d * r := by
+  have h := MathlibExt.Analysis.Scattering.PolarCapScatChart3D.norm_Ψ_add (O := O) hs w
+  have ht := norm_add_le (Ψ O r d η w) (d • x₀ O r)
+  rw [h, norm_smul, norm_x₀ (O := O) hr, Real.norm_of_nonneg hd] at ht
+  linarith [hw.2]
+
+open MathlibExt.Analysis.Scattering.PolarBoxDeviation3D (PolarBoxData a1C a2C bC zero_mem_boxSet
+  polarBox_at_zero) in
+open MathlibExt.Analysis.Scattering.PolarCapScatChart3D (pullMetric ρc_pos) in
+/-- **The coefficient bound `A`** (K2B W′): `|a₁| + |a₂| + |b| ≤ (3/2) ρ_j X0` at the centre. -/
+theorem coef_le {G : Form3D} {c : E3} {L q σ X0 X1 Gφ Gψ : ℝ} {s φ ψ : E3 → ℝ}
+    (D : PolarBoxData O r d η G c L q σ X0 X1 Gφ Gψ s φ ψ) (hs : 0 < s₀ r d η) :
+    |a1C r d η (pullMetric O r d η G) c| + |a2C r d η (pullMetric O r d η G) c| +
+      |bC r d η (pullMetric O r d η G) c| ≤ 3 / 2 * (ρc r d η c * X0) := by
+  have h0 := zero_mem_boxSet D.box.L_nonneg
+  have hc : ∀ i j, |MathlibExt.Analysis.Scattering.PolarCapScatChart3D.chr
+      (pullMetric O r d η G) c 0 i j| ≤ X0 := fun i j => by
+    have := D.chr0 0 h0 0 i j; rwa [polarBox_at_zero] at this
+  have hρ := ρc_pos hs c
+  simp only [a1C, a2C, bC, abs_div, abs_neg, abs_mul, abs_of_pos hρ, abs_two]
+  have h1 := mul_le_mul_of_nonneg_left (hc 1 1) hρ.le
+  have h2 := mul_le_mul_of_nonneg_left (hc 2 2) hρ.le
+  have h3 := mul_le_mul_of_nonneg_left (hc 1 2) hρ.le
+  linarith
+
+/-- **The class bend floor** `m = rlo² g / 16` (`g` = the d-ceiling gap): for an admitted chart with
+`η ≤ min (etaChClass K) (etaY rlo dlo l₂)`, every region point `c` has `m ≤ kappaBend`. -/
+theorem class_bend_floor {K : MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass}
+    {G : Form3D} {Ucol : Set E3}
+    (hm : K.Mem O r d G Ucol (fun z : E3 => ‖z‖)) (hη : η ∈ Set.Ioc 0 K.ηbar) {c : E3}
+    (hc : c ∈ region O r d η (K.l₂ * η)) (hK : DCeiling K) (hηc : η ≤ etaChClass K)
+    (hηY : η ≤ etaY K.rlo K.dlo K.l₂) (hs : 0 < s₀ r d η) :
+    K.rlo ^ 2 * ceilGap (K.κmin * K.cG) K.rlo K.dhi / 16 ≤
+      kappaBend (K.κmin * K.cG) (cGammaClass K) r d η (K.l₂ * η) c := by
+  obtain ⟨-, -, hge, hpos⟩ := class_bend_inputs hm hη hc hK hηc
+  have hr := hm.rr_mem.1
+  have hd := hm.d_mem
+  have hd1 : d ≤ 1 := hd.2.trans K.dhi_le_one
+  have hfl := kappaBend_ge_floor K.rlo_pos hr K.dlo_pos hd.1 hd1 K.l₂_pos.le hη.1.le hηY hs hc
+    hpos.le (κ := K.κmin * K.cG) (CΓ := cGammaClass K)
+  -- s₀ ≥ rlo: η ≤ etaY ≤ dlo rlo / 6 ≤ d r
+  have hdr : η ≤ d * r := by
+    have e2 : η ≤ K.dlo * K.rlo / (2 * (3 + 2 * K.l₂ + K.l₂ ^ 2)) := hηY.trans (min_le_right _ _)
+    have hl := K.l₂_pos.le
+    have h6 : K.dlo * K.rlo / (2 * (3 + 2 * K.l₂ + K.l₂ ^ 2)) ≤ K.dlo * K.rlo := by
+      apply div_le_self (by have := K.dlo_pos; have := K.rlo_pos; positivity)
+      nlinarith
+    have : K.dlo * K.rlo ≤ d * r := mul_le_mul hd.1 hr K.rlo_pos.le (K.dlo_pos.le.trans hd.1)
+    linarith
+  have hS : K.rlo ≤ s₀ r d η := by
+    show K.rlo ≤ (1 + d) * r - η; nlinarith
+  have hS2 : K.rlo ^ 2 ≤ s₀ r d η ^ 2 := pow_le_pow_left₀ K.rlo_pos.le hS 2
+  have hg0 : 0 ≤ ceilGap (K.κmin * K.cG) K.rlo K.dhi := (sub_pos.2 hK).le
+  have hM2 : ceilGap (K.κmin * K.cG) K.rlo K.dhi / 2 ≤
+      margin (K.κmin * K.cG) (cGammaClass K) r d η (K.l₂ * η) := hge
+  calc K.rlo ^ 2 * ceilGap (K.κmin * K.cG) K.rlo K.dhi / 16
+      = K.rlo ^ 2 * (ceilGap (K.κmin * K.cG) K.rlo K.dhi / 2) / 8 := by ring
+    _ ≤ s₀ r d η ^ 2 * margin (K.κmin * K.cG) (cGammaClass K) r d η (K.l₂ * η) / 8 := by
+        gcongr
+    _ ≤ _ := hfl
+
+end Floor
+
 end MathlibExt.Analysis.Scattering.BendPositivity3D

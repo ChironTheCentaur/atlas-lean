@@ -154,4 +154,55 @@ info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.class_bend_inputs' depend
 #guard_msgs (whitespace := lax) in
 #print axioms class_bend_inputs
 
+/-- Floor non-vacuity: the lateral threshold is positive for a concrete class. -/
+example : 0 < etaY 1 1 0 := etaY_pos one_pos one_pos le_rfl
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.etaY_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms etaY_pos
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.s₀_lt_ρc' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms s₀_lt_ρc
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.norm_Ψ_sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms norm_Ψ_sq
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.lat_le_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms lat_le_one
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.kappaBend_ge_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms kappaBend_ge_floor
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.ρc_le_of_region' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ρc_le_of_region
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.coef_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms coef_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.class_bend_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms class_bend_floor
+
 end MathlibExtTest.Analysis.Scattering.BendPositivity3D
