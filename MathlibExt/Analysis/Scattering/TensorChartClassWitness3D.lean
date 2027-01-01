@@ -253,6 +253,7 @@ theorem χ₁_ne_zero_iff (lam : ℝ) : χ₁ lam ≠ 0 ↔ |lam| < 1 / 2 := by
 /-- The 5d class over `K₁`: weight `r = 0`, launch cutoff `χ₁` (support `(-1/2, 1/2)`). -/
 noncomputable def K₁' : LocalInjectivity3D.ChartClass where
   toChartClass := K₁
+  G := G₁
   r := 0
   χ := χ₁
   χ_ne_zero := ⟨1 / 2, by norm_num, fun lam hlam => (χ₁_ne_zero_iff lam).2 (abs_lt.2 hlam)⟩
@@ -269,6 +270,7 @@ noncomputable def chart₁ (η : ℝ) (hη : η ∈ Ioc 0 K₁.ηbar) : ChartAt 
   xt := xt₁
   η := η
   mem := mem₁
+  metric_eq := rfl
   η_pos := hη.1
   s₀_pos := by
     have h : η ≤ 1 / 10 := hη.2

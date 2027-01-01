@@ -232,8 +232,9 @@ variable {G : Form3D}
 
 /-- The 5d class over a chart class: weight `r = 0`, the flat witness's launch cutoff `χ₁` (the
 choice of `ShellBumpWitness3D.Kb'`). -/
-def liftClass (K : TensorChartClass3D.ChartClass) : LocalInjectivity3D.ChartClass where
+def liftClass (G : Form3D) (K : TensorChartClass3D.ChartClass) : LocalInjectivity3D.ChartClass where
   toChartClass := K
+  G := G
   r := 0
   χ := TensorChartClassWitness3D.χ₁
   χ_ne_zero := ⟨1 / 2, by norm_num, fun lam hlam =>
@@ -288,7 +289,7 @@ theorem exists_kof (σ : ShellScalings) (hG : ContDiff ℝ 4 G)
       (fun z hz u => hcoer z (shellAnn_subset_annC hm hz) u)
       (fun z hz u hu => hconvκ z (shellAnn_subset_annC hm hz) u hu) hceil
   refine ⟨d, hd0, hd1, κ', hκ'0, cG, hcG, fun m =>
-    if h : (∀ i, 0 < m i) ∧ r₁ + m 2 ≤ R - m 3 then liftClass (hex m h.1 h.2).choose
+    if h : (∀ i, 0 < m i) ∧ r₁ + m 2 ≤ R - m 3 then liftClass G (hex m h.1 h.2).choose
     else TensorChartClassWitness3D.K₁', fun m hm hle => ?_⟩
   have h : (∀ i, 0 < m i) ∧ r₁ + m 2 ≤ R - m 3 := ⟨hm, hle⟩
   simp only [dif_pos h]

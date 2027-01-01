@@ -82,3 +82,33 @@ info: 'MathlibExt.Analysis.Scattering.ShellLaunchSlope3D.standardFrame_slope_con
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.ShellLaunchSlope3D.standardFrame_slope_control
+
+/-! Axiom guards for the remaining theorems (#1785 review nit). -/
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellLaunchSlope3D.slopeCollarδ_pos'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellLaunchSlope3D.slopeCollarδ_pos
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellLaunchSlope3D.slope_conds_of_le'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellLaunchSlope3D.slope_conds_of_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellLaunchSlope3D.slope_of_cut₁'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellLaunchSlope3D.slope_of_cut₁
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellLaunchSlope3D.sqrt_slope_le_of_le'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellLaunchSlope3D.sqrt_slope_le_of_le

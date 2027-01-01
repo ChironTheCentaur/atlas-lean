@@ -85,12 +85,21 @@ non-integrable chord integral as `0`. For `f ∈ L²(M)` the chord integrals exi
 chord, so the hypothesis says: zero on every chord where the integrand is integrable (the
 non-integrable ones are a null set of chords and carry no condition). `hreg` is what stops a
 non-`L²` field from satisfying `NullG` through its non-integrable chords. `hrest` also receives
-`G = δ` near `S_R` (F2). -/
+`G = δ` near `S_R` (F2).
+
+`hMband` (REVIEW_HOLE, 2027-01-01; reported to Sky, revert this commit to take it back):
+`M` contains the band `τlo ≤ ‖z‖ < R₀`. Without it `hrest` cannot be met when `M` has a hole in the band (the
+class `shellAdm M` asks `w = 0` off `M`, and a Killing field on the connected band forces it
+nonzero on the hole): the theorem would be vacuous there. It matches the published theorem's
+strictly convex boundary. For any `M ⊆ closedBall 0 R₀`, `global_tensor_rigidity_metric_fill`
+applies this theorem to `M ∪ band` (weaker conclusion: `w = 0` off `M ∪ band`). The proof does not
+read `hMband`: it is there so that `hrest` can be discharged. -/
 theorem global_tensor_rigidity_metric {g : Form3D} {R₀ ε c τlo r₀ : ℝ} (hτ : 0 < τlo)
     (hR : τlo ≤ R₀) (hε : 0 < ε) (hc : 0 < c) (hsym : ∀ x u w, g x u w = g x w u)
     (hg : MetricChordFlowOfMetric3D.MetricNearShell g 0 (R₀ + 3 * ε) c 4)
     (hconv : ShellConvexExtension3D.SpheresConvexOn g τlo (R₀ + ε)) (hr₀ : τlo < r₀)
     {f : E3 → Sym6} {Mset : Set E3} (hM : Mset ⊆ Metric.closedBall 0 R₀)
+    (hMband : {z : E3 | τlo ≤ ‖z‖ ∧ ‖z‖ < R₀} ⊆ Mset)
     (hreg : ShellReg Mset f) (hsupp : ∀ z, z ∉ Mset → f z = 0)
     (hdata : ShellGlobalChart3D.NullG (R₀ + ε / 4) g f)
     (hrest : ∀ (R : ℝ) (G : Form3D), R₀ + 3 * ε < R → ThinCapDefs3D.SmoothMetric G →
@@ -118,6 +127,49 @@ theorem global_tensor_rigidity_metric {g : Form3D} {R₀ ε c τlo r₀ : ℝ} (
   have hzR₀ : ‖z‖ < R₀ + ε / 2 := by linarith [hz'.2]
   rw [hz ⟨hz'.1, by linarith [hz'.2]⟩]
   exact dsE_congr_ball hin w hzR₀
+
+/-- **The end theorem for any `M ⊆ closedBall 0 R₀`** (REVIEW_HOLE ruling (B)): the theorem above
+on `M̂ = M ∪ {τlo ≤ ‖z‖ < R₀}`, which meets `hMband`. `f = 0` on `M̂ \ M`, so `hreg` and `hsupp`
+pass to `M̂`; `NullG` does not see `M`. The conclusion is for `M̂`: `w = 0` off `M̂`. -/
+theorem global_tensor_rigidity_metric_fill {g : Form3D} {R₀ ε c τlo r₀ : ℝ} (hτ : 0 < τlo)
+    (hR : τlo ≤ R₀) (hε : 0 < ε) (hc : 0 < c) (hsym : ∀ x u w, g x u w = g x w u)
+    (hg : MetricChordFlowOfMetric3D.MetricNearShell g 0 (R₀ + 3 * ε) c 4)
+    (hconv : ShellConvexExtension3D.SpheresConvexOn g τlo (R₀ + ε)) (hr₀ : τlo < r₀)
+    {f : E3 → Sym6} {Mset : Set E3} (hM : Mset ⊆ Metric.closedBall 0 R₀)
+    (hreg : ShellReg Mset f) (hsupp : ∀ z, z ∉ Mset → f z = 0)
+    (hdata : ShellGlobalChart3D.NullG (R₀ + ε / 4) g f)
+    (hrest : ∀ (R : ℝ) (G : Form3D), R₀ + 3 * ε < R → ThinCapDefs3D.SmoothMetric G →
+      ContDiff ℝ 4 G → (∀ z : E3, ‖z‖ < R₀ + ε / 2 → G z = g z) →
+      (∀ z : E3, R - 1 ≤ ‖z‖ → G z = OuterShellBoundaryRigidityConditional3D.euclid3D z) →
+      ShellConvexExtension3D.SpheresConvexFrom G τlo →
+      (∃ κ > 0, ∀ z : E3, τlo ≤ ‖z‖ → ∀ v : E3, inner ℝ z v = 0 →
+        κ * ‖v‖ ^ 2 ≤ ShellConvexExtension3D.sphereForm G z v) →
+      (∃ κ > 0, ∃ C₁ ≥ 0, ∀ z : E3, τlo ≤ ‖z‖ → ‖z‖ ≤ R + 1 → ∀ v : E3,
+        κ * ‖v‖ ^ 2 - C₁ * inner ℝ z v ^ 2 ≤ ShellConvexExtension3D.sphereForm G z v) →
+      ShellRest P ι B r₀ R G (Mset ∪ {z : E3 | τlo ≤ ‖z‖ ∧ ‖z‖ < R₀}) f) :
+    ∃ R > R₀ + 3 * ε, ∃ w : E3 → EField,
+      shellBdry (Mset ∪ {z : E3 | τlo ≤ ‖z‖ ∧ ‖z‖ < R₀}) (Metric.ball 0 R) w ∧
+      ∀ᵐ z ∂volume, r₀ ≤ ‖z‖ ∧ ‖z‖ ≤ R₀ → f z = dsE g w z := by
+  set band : Set E3 := {z : E3 | τlo ≤ ‖z‖ ∧ ‖z‖ < R₀}
+  have hb : MeasurableSet band :=
+    (measurableSet_le measurable_const measurable_norm).inter
+      (measurableSet_lt measurable_norm measurable_const)
+  set T := toMeasurable volume Mset
+  have hT : volume.restrict T = volume.restrict Mset :=
+    Measure.restrict_toMeasurable ((measure_mono hM).trans_lt measure_closedBall_lt_top).ne
+  have hle : volume.restrict (Mset ∪ band) ≤ volume.restrict T + volume.restrict (band \ T) :=
+    (Measure.restrict_mono (fun z hz => by
+      by_cases hzT : z ∈ T
+      · exact Or.inl hzT
+      · exact hz.elim (fun h => (hzT (subset_toMeasurable _ _ h)).elim) fun h => Or.inr ⟨h, hzT⟩)
+      le_rfl).trans (Measure.restrict_union_le _ _)
+  have h0 : MemLp f 2 (volume.restrict (band \ T)) :=
+    MemLp.zero.ae_eq (ae_restrict_of_forall_mem (hb.diff (measurableSet_toMeasurable _ _))
+      fun z hz => (hsupp z fun h => hz.2 (subset_toMeasurable _ _ h)).symm)
+  exact global_tensor_rigidity_metric hτ hR hε hc hsym hg hconv hr₀
+    (union_subset hM fun z hz => Metric.mem_closedBall.2 (by simpa using hz.2.le))
+    subset_union_right ⟨hreg.1, ((hT ▸ hreg.2).add_measure h0).mono_measure hle⟩
+    (fun z hz => hsupp z fun h => hz (Or.inl h)) hdata hrest
 
 /-- **Satisfiability control for the hypotheses on `g`, `f`, `M`** (REVIEW_1725_METRIC_SECOND):
 every hypothesis of `global_tensor_rigidity_metric` EXCEPT `hrest` holds together on the flat
