@@ -9,21 +9,23 @@ public import MathlibExt.Analysis.Scattering.NonlinearGaugeField3D
 public import MathlibExt.Analysis.Scattering.NonlinearGaugeUniqueness3D
 public import MathlibExt.Analysis.Scattering.LensCutoffMetric3D
 public import MathlibExt.Analysis.Scattering.LimitLevelJetData3D
+public import MathlibExt.Analysis.Scattering.NonlinearIdentityField3D
 
 /-!
 # Nonlinear lens rigidity: the proved skeleton fields wired in
 
 `NonlinearRigidityInputs` (the skeleton of `NonlinearBoundaryRigiditySkeleton3D`) has seven fields.
-Four are now theorems:
+Five are now theorems:
 
 * `boundary_gauge` = `LensCutoffMetric3D.boundary_gauge_of_pairHyp` (A1, #1775),
 * `gauge` = `NonlinearGaugeField3D.gauge_field` (BR-NL-2 G4, #1777),
 * `uniqueness` = `NonlinearGaugeUniqueness3D.uniqueness_field` (L-B2, #1732),
-* `closed_limit` = `LimitLevelJetData3D.closed_limit_field` (L-B3c, #1770).
+* `closed_limit` = `LimitLevelJetData3D.closed_limit_field` (L-B3c, #1770),
+* `identity` = `NonlinearIdentityField3D.identity_field` (BR-NL-1 shell version, on #1721).
 
-`NonlinearRigidityRest` carries the three that are still open, `collar_lens`, `identity` and
+`NonlinearRigidityRest` carries the two that are still open, `collar_lens` and
 `weighted_injectivity`, with the skeleton's statements verbatim (gate text check), and
-`nonlinear_outer_shell_rigidity_of_rest` is the end theorem from those three alone.
+`nonlinear_outer_shell_rigidity_of_rest` is the end theorem from those two alone.
 
 No novelty is claimed.
 -/
@@ -57,12 +59,6 @@ structure NonlinearRigidityRest (g₁ : Form3D) (Dg₁ : DForm3D) (g₂ : Form3D
     ∀ τ ∈ Ioc r₀ R, ∀ σ < τ, ∀ Ψ : ShellEmbedding σ R, IsLevelMap g₁ g₂ ψ₀ τ Ψ →
     ∃ c > 0, σ ≤ τ - c ∧ ∃ DG : DForm3D, IsDerivFieldOn (carried g₁ g₂ Ψ) DG (outerShell3D σ R) ∧
       CollarLensData g₁ (carried g₁ g₂ Ψ) Dg₁ DG (max r₀ (τ - c)) σ R
-  /-- (C) IDENTITY, BR-NL-1 shell version, on the chords of `[a, R]`. MISSING (R2 wiring). -/
-  identity : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R → ∀ ψ₀ : ShellEmbedding R R, GoodFirstGauge g₁ g₂ ψ₀ →
-    ∀ τ ∈ Ioc r₀ R, ∀ σ a : ℝ, σ ≤ a → ∀ Ψ : ShellEmbedding σ R, IsLevelMap g₁ g₂ ψ₀ τ Ψ →
-    ∀ DG : DForm3D, IsDerivFieldOn (carried g₁ g₂ Ψ) DG (outerShell3D σ R) →
-    CollarLensData g₁ (carried g₁ g₂ Ψ) Dg₁ DG a σ R →
-      ChordIdentity g₁ Dg₁ (carried g₁ g₂ Ψ) DG σ a R
   /-- (W) WEIGHTED NORMAL-GAUGE LOCAL INJECTIVITY (SUV 2021 Thm 6.2 + 6.4 + §7.3), per metric:
   the depth `δ` depends on the carried metric. MISSING, large. -/
   weighted_injectivity : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R → ∀ ψ₀ : ShellEmbedding R R,
@@ -75,18 +71,18 @@ structure NonlinearRigidityRest (g₁ : Form3D) (Dg₁ : DForm3D) (g₂ : Form3D
 
 variable {g₁ g₂ : Form3D} {Dg₁ Dg₂ : DForm3D} {r₀ R : ℝ}
 
-/-- The full inputs, from the three open fields and the four proved ones. -/
+/-- The full inputs, from the two open fields and the five proved ones. -/
 theorem NonlinearRigidityRest.toInputs (I : NonlinearRigidityRest g₁ Dg₁ g₂ Dg₂ r₀ R) :
     NonlinearRigidityInputs g₁ Dg₁ g₂ Dg₂ r₀ R where
   boundary_gauge := LensCutoffMetric3D.boundary_gauge_of_pairHyp
   gauge := NonlinearGaugeField3D.gauge_field
   collar_lens := I.collar_lens
-  identity := I.identity
+  identity := NonlinearIdentityField3D.identity_field
   weighted_injectivity := I.weighted_injectivity
   uniqueness := NonlinearGaugeUniqueness3D.uniqueness_field
   closed_limit := LimitLevelJetData3D.closed_limit_field
 
-/-- **Nonlinear lens rigidity of the outer shell, from the three open inputs.** The conclusion of
+/-- **Nonlinear lens rigidity of the outer shell, from the two open inputs.** The conclusion of
 `nonlinear_outer_shell_rigidity_of_inputs`, verbatim. -/
 theorem nonlinear_outer_shell_rigidity_of_rest
     (I : NonlinearRigidityRest g₁ Dg₁ g₂ Dg₂ r₀ R) (H : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R) :
