@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: ATLAS Formalization Project
 -/
 import MathlibExt.Analysis.Scattering.GlobalTensorRigidityMetric3D
+import MathlibExt.Analysis.Scattering.ChordNullControls3D
 
 /-!
 # The flat instance of `ShellRest`: the standing test of the tensor rigidity end theorem
@@ -16,23 +17,26 @@ instantiates `ShellRest` for the flat metric, field by field, at the level that 
 * `τlo = 1/8 < r₀ = 1/4` (strict, F7), margins `sphereMarg (1/2) (3/16) 6` with inner radius
   `3/16 ∈ (τlo, r₀)`, levels `S = [7/32, 5] × Unit` reaching below `r₀`;
 * boundary class `shellBdry M (ball 0 6)`, UC class `shellAdm M (ball 0 6)` (F4), collar
-  `Col σ = Ω_σ \ closure M`, layer data `nullF g σ := NullG 6 δ g` (the X-ray data itself).
+  `Col σ = Ω_σ \ closure M`, layer data `ChordNull 6 δ M` (a.e. chord data over launch families
+  of bounded density, #1789; `chordNull_of_nullG` derives it from `NullG 6 δ f`).
 
 Every Prop field of `TensorRigidityInputs` is either
 
 * **PROVED** here (`compactS`, `tauCont`, `tauPos`, `cutoff`, `colSub`, `ucOnTau`, `admSub`,
-  `dsAdd`, `bdryAdd`, `bdryZero`, `topEmpty`; `ShellData.layer_of_geod`), or
+  `dsAdd`, `bdryAdd`, `bdryZero`, `topEmpty`), or
 * **OPEN**, a field of `FlatOpen` with its owner, or of `CapSplit` (all open):
   | field | owner |
   |---|---|
   | `hZero` | "Prove frozen Hodge split" |
-  | `starSol` | "Supply headline inputs for tensor rigidity" (lateral cut; F1: false on the admSet region as stated, RULING_LATERAL) |
+  | `starSol` | "Repair headline statement for tensor rigidity": WAITS for the lateral cut |
+  |  | (false on the admSet region as stated, RULING_LATERAL) |
   | `normalUpper` | "Assemble solenoidal bound" |
-  | `closedRange` | "Prove local injectivity" |
-  | `kernelCoV` | "Prove kernel L2 to H1 bounds" (A2) |
+  | `closedRange` | CLOSED upstream by #1790 (`closedRangePot`, every class); not merged here |
+  | `kernelCoVAE` | "Prove kernel L2 to H1 bounds" (A2); η after F (headline repair) |
   | `localInjectivity` | "Prove local injectivity" (#1716, rung 5d's theorem) |
-  | `nullSub` | "Prove uniform layer step" / "Finish X-ray data step" (`I(d^s u) = 0`, `u` in the class) |
-  | `CapSplit.*` | "Finish X-ray data step" (`nForm` with `0 < F`, F2; cap data), "Build geodesic families" (`fam_true`, TrueFam c′), "Wire tensor rigidity end theorem" (`caps`, `glue`) |
+  | `nullSub` | "Finish X-ray data step" (`ChordNull` of `f - d^s u`, a.e. FTC on chords) |
+  | `CapSplit.*` | "Finish X-ray data step" (cap data; `nForm` has `0 < F` since #1789), |
+  |  | "Build geodesic families" (`fam_true`, TrueFam c′), the same X-ray thread (`caps`, `glue`) |
 
 `flat_shellRest` assembles `ShellRest` from exactly `FlatOpen` and a `CapSplit`: nothing else is
 missing at the flat metric.
@@ -43,6 +47,9 @@ missing at the flat metric.
   one-form, `τ = 5`, `σ = 7`: the collar is empty).
 * F6 `old_tauPos_false`: the dropped margin `(1 + d) r − 1` is negative at the level `7/32`, so the
   old `tauPos` fails on `S`; `old_margin_forbids_small`: it fails at EVERY level `r ≤ 2/3`.
+* F3/F5 `old_nullSub_false`: with the old pointwise layer data (`NullG`), `nullSub` is false at
+  `f = 0`: a class field `u` with weak gradient `-id` on the line `ℝ e₀` (a null set, so `u` is
+  `0` a.e. and in the class) has `I(0 − d^s u) ≠ 0` on the chord `t e₀`, `t ∈ [-7, 7]`.
 * F7 `old_levels_false`: `ShellRest`'s level field fails for levels starting above `r₀`.
 * F7 `old_inner_gap`: with the margins' inner radius at `r₀` (the old choice), a class chart has
   level `≥ r₀ + m 2`, so the loop level `r₀ + m 2 / 2` has none (`old_inner_no_chart`), while
@@ -55,9 +62,10 @@ noncomputable section
 
 namespace MathlibExtTest.GlobalTensorRigidityFlat3D
 
-open Set MeasureTheory
+open Set Filter MeasureTheory
+open scoped InnerProductSpace
 open MathlibExt.Analysis.Scattering
-open MathlibExt.Analysis.Scattering.ScatTensorDefs3D (E3 Sym6)
+open MathlibExt.Analysis.Scattering.ScatTensorDefs3D (E3 Sym6 symPair)
 open MathlibExt.Analysis.Scattering.UCOnTau3D (EField shellXt AdmE)
 open MathlibExt.Analysis.Scattering.TensorLayerStripping3D (Omega)
 open MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D
@@ -74,7 +82,7 @@ abbrev Mf : Set E3 := Metric.closedBall 0 2
 
 theorem smooth_flatG : ThinCapDefs3D.SmoothMetric flatG := PolarCapScatChart3D.smoothMetric_euclid
 
-/-- The shell data: `R = 6`, `M = closedBall 0 2`, layer data = the X-ray data `NullG 6 δ`. -/
+/-- The shell data: `R = 6`, `M = closedBall 0 2`; the layer data is `ChordNull 6 δ M` (#1789). -/
 noncomputable def flatD : ShellData 6 flatG where
   Mset := Mf
   R₀ := 2
@@ -82,8 +90,6 @@ noncomputable def flatD : ShellData 6 flatG where
   R₀_lt := by norm_num
   Mset_sub := subset_rfl
   Mset_closed := Metric.isClosed_closedBall
-  nullF := fun g _ => ShellGlobalChart3D.NullG 6 flatG g
-  layer_of_geod := fun _ _ hf _ _ => hf
 
 /-- The margins: inner radius `3/16`, strictly between `τlo = 1/8` and `r₀ = 1/4` (F7). -/
 noncomputable def margF : ℝ → Fin 4 → ℝ := TauChartFamily3D.sphereMarg (1 / 2) (3 / 16) 6
@@ -169,7 +175,7 @@ structure FlatOpen (f : E3 → Sym6) where
   normalUpper : ∀ m : Fin 4 → ℝ, (∀ i, 0 < m i) →
     LocalInjectivity3D.NormalUpperBound (Kof m) (Bx m) (Nt m)
   closedRange : ∀ m : Fin 4 → ℝ, (∀ i, 0 < m i) → LocalInjectivity3D.ClosedRangePot (Kof m)
-  kernelCoV : ∀ m : Fin 4 → ℝ, (∀ i, 0 < m i) → LocalInjectivity3D.NormalKernelCoV (Kof m) (Nt m)
+  kernelCoVAE : ∀ m : Fin 4 → ℝ, (∀ i, 0 < m i) → NormalKernelCoVAE (Kof m) (Nt m)
   localInjectivity : ∀ m : Fin 4 → ℝ, (∀ i, 0 < m i) →
     LocalInjectivity3D.HZero (Kof m) (Bx m) →
     LocalInjectivity3D.StarSolBound (Kof m) (Bx m) (Nt m) →
@@ -187,7 +193,7 @@ theorem flat_inputs {f : E3 → Sym6} (O : FlatOpen f) :
   starSol := O.starSol
   normalUpper := O.normalUpper
   closedRange := O.closedRange
-  kernelCoV := O.kernelCoV
+  kernelCoVAE := O.kernelCoVAE
   localInjectivity := O.localInjectivity
   compactS := flat_compactS
   tauCont := flat_tauCont
@@ -310,6 +316,116 @@ theorem old_inner_no_chart {m : Fin 4 → ℝ} (hm : ∀ i, 0 < m i) :
   have := old_inner_gap h
   linarith [hm 2]
 
+/-! ## Planted control F3/F5: `nullSub` is false for pointwise layer data -/
+
+/-- The line `ℝ e₀`, a null set. -/
+def lineL : Submodule ℝ E3 := Submodule.span ℝ {PolarCapScatChart3D.e 0}
+
+theorem volume_lineL : volume (lineL : Set E3) = 0 := by
+  refine Measure.addHaar_submodule volume _ fun h => ?_
+  have h1 : PolarCapScatChart3D.e 1 ∈ lineL := h ▸ Submodule.mem_top
+  obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.1 h1
+  have := congrArg (fun v : E3 => v 1) ha
+  simp [PolarCapScatChart3D.e_apply] at this
+
+/-- The Euclidean pairing, as a weak gradient. -/
+def pairB : E3 →L[ℝ] E3 →L[ℝ] ℂ :=
+  ∑ i, (EuclideanSpace.proj i).smulRight (Complex.ofRealCLM.comp (EuclideanSpace.proj i))
+
+theorem pairB_e (i j : Fin 3) :
+    pairB (PolarCapScatChart3D.e i) (PolarCapScatChart3D.e j) = if i = j then 1 else 0 := by
+  simp only [pairB, sum_apply, ContinuousLinearMap.smulRight_apply]
+  fin_cases i <;> fin_cases j <;> simp [Fin.sum_univ_three, PolarCapScatChart3D.e]
+
+open Classical in
+/-- **The bad field**: `0`, with weak gradient `-id` on the line `ℝ e₀`. -/
+def uBad (z : E3) : EField := (0, if z ∈ lineL then -pairB else 0)
+
+theorem uBad_ae : ∀ᵐ z ∂volume, uBad z = 0 := by
+  have : ∀ᵐ z ∂volume, z ∉ (lineL : Set E3) := measure_eq_zero_iff_ae_notMem.1 volume_lineL
+  filter_upwards [this] with z hz
+  simp [uBad, show z ∉ lineL from hz]
+
+/-- The bad field is in the class: it is `0` a.e. -/
+theorem uBad_bdry : flatD.bdry uBad := by
+  have h2 : ∀ᵐ z ∂volume, (0 : E3 →L[ℝ] E3 →L[ℝ] ℂ) = (uBad z).2 := by
+    filter_upwards [uBad_ae] with z hz; rw [hz]; rfl
+  obtain ⟨-, ⟨a1, a2, -⟩, l1, l2⟩ := flat_bdryZero
+  refine ⟨?_, ⟨a1, ?_, ?_⟩, l1,
+    fun K hK hKU => (l2 K hK hKU).ae_eq (ae_restrict_of_ae h2)⟩
+  · filter_upwards [uBad_ae] with z hz _ using hz
+  · let _ : NormedAddCommGroup (E3 →L[ℝ] E3 →L[ℝ] ℂ) := inferInstance
+    exact LocallyIntegrableOn.congr (ae_restrict_of_ae h2) a2
+  · intro ψ _ _ _ v
+    have : ∀ᵐ x ∂volume, ψ x • (uBad x).2 v = 0 := by
+      filter_upwards [h2] with x hx; rw [← hx, zero_apply, smul_zero]
+    have e1 : (∫ x, fderiv ℝ ψ x v • (uBad x).1) = 0 := by
+      rw [show (fun x => fderiv ℝ ψ x v • (uBad x).1) = fun _ => 0 from
+        funext fun x => ContinuousLinearMap.ext fun y => by simp [uBad]]
+      exact integral_zero _ _
+    rw [e1, integral_eq_zero_of_ae this, neg_zero]
+
+/-- On the line, `d^s` of the bad field is `-id`. -/
+theorem dsE_uBad {z : E3} (hz : z ∈ lineL) : dsE flatG uBad z = -ChordNullControls3D.idT := by
+  simp only [dsE, UCOnTau3D.edsE, uBad, hz, ite_true, zero_apply, mul_zero,
+    sub_zero, neg_apply, pairB_e, ChordNullControls3D.idT]
+  ext k
+  fin_cases k <;> simp [ScatTensorDefs3D.toSym6, ScatTensorDefs3D.symIdx]
+
+/-- The old (pointwise) layer data with the support condition. -/
+def oldNullS (g : E3 → Sym6) (_σ : ℝ) : Prop :=
+  ShellGlobalChart3D.NullG 6 flatG g ∧ ∀ᵐ z ∂volume, z ∉ Mf → g z = 0
+
+/-- **Planted control F3/F5: the old `nullSub` is false at the flat metric**, for the data
+`f = 0`: the class field `uBad` (zero a.e.) has `I(0 − d^s uBad) = ∫ 1_{|t|<6} dt ≠ 0` on the
+chord `t e₀`, `t ∈ [-7, 7]`. Pointwise chord data do not survive subtracting a weak potential;
+`ChordNull` (#1789) is the a.e.-robust replacement. -/
+theorem old_nullSub_false :
+    ¬ ∀ u σ, flatD.bdry u → oldNullS 0 σ → oldNullS (0 - flatD.ds u) σ := by
+  intro h
+  have h0 : oldNullS 0 0 := ⟨fun γ γ' a b _ => by simp [ShellGlobalChart3D.IgRay],
+    Filter.Eventually.of_forall fun _ _ => rfl⟩
+  set v : E3 := PolarCapScatChart3D.e 0
+  have hv : ‖v‖ = 1 := by simp [v, PolarCapScatChart3D.e]
+  have hline : ∀ t : ℝ, (0 : E3) + t • v ∈ lineL := fun t =>
+    lineL.add_mem lineL.zero_mem (lineL.smul_mem t (Submodule.subset_span rfl))
+  have hnorm : ∀ t : ℝ, ‖(0 : E3) + t • v‖ = |t| := fun t => by
+    rw [zero_add, norm_smul, hv, mul_one, Real.norm_eq_abs]
+  have hchord : ShellGlobalChart3D.IsChord 6 flatG (fun t => (0 : E3) + t • v) (fun _ => v)
+      (-7) 7 := ⟨by norm_num, ChordNullControls3D.isGGeodesicOn_line 0 v _ _,
+        by rw [hnorm]; norm_num, by rw [hnorm]; norm_num⟩
+  have hI := (h uBad 0 uBad_bdry h0).1 _ _ _ _ hchord
+  set S : Set ℝ := (fun t : ℝ => (0 : E3) + t • v) ⁻¹' Metric.ball (0 : E3) 6
+  have hSm : MeasurableSet S := (Metric.isOpen_ball.preimage (by fun_prop)).measurableSet
+  have hpt : ∀ t, (Metric.ball (0 : E3) 6).indicator (fun _ => (1 : ℂ)) ((0 : E3) + t • v) *
+      ⟪symPair v, (0 - flatD.ds uBad) ((0 : E3) + t • v)⟫_ℂ =
+      ((S.indicator (fun _ => (1 : ℝ)) t : ℝ) : ℂ) := by
+    intro t
+    have hd : (0 - flatD.ds uBad) ((0 : E3) + t • v) = ChordNullControls3D.idT := by
+      simp only [Pi.sub_apply, Pi.zero_apply, zero_sub, ShellData.ds, dsE_uBad (hline t), neg_neg]
+    rw [hd, ChordNullControls3D.inner_symPair_idT, hv]
+    by_cases ht : t ∈ S
+    · have ht' : (0 : E3) + t • v ∈ Metric.ball (0 : E3) 6 := ht
+      rw [indicator_of_mem ht', indicator_of_mem ht]; simp
+    · have ht' : (0 : E3) + t • v ∉ Metric.ball (0 : E3) 6 := ht
+      rw [indicator_of_notMem ht', indicator_of_notMem ht]; simp
+  rw [ShellGlobalChart3D.IgRay] at hI
+  simp only [hpt] at hI
+  rw [integral_complex_ofReal, Complex.ofReal_eq_zero] at hI
+  refine (lt_of_lt_of_le ?_ (setIntegral_mono_set (s := Icc (-1) 1)
+    ((integrableOn_const (by simp) (by simp)).indicator hSm) ?_ ?_)).ne' hI
+  · have hcongr : ∫ t in Icc (-1 : ℝ) 1, S.indicator (fun _ => (1 : ℝ)) t =
+        ∫ _ in Icc (-1 : ℝ) 1, (1 : ℝ) := by
+      refine setIntegral_congr_fun measurableSet_Icc fun t ht => indicator_of_mem ?_ _
+      change (0 : E3) + t • v ∈ Metric.ball (0 : E3) 6
+      rw [Metric.mem_ball, dist_zero_right, hnorm]
+      have := abs_le.2 ⟨ht.1, ht.2⟩
+      linarith
+    rw [hcongr, setIntegral_const, Real.volume_real_Icc]
+    norm_num
+  · exact Eventually.of_forall fun t => indicator_nonneg (fun _ _ => by positivity) t
+  · exact Eventually.of_forall (Icc_subset_Icc (by norm_num) (by norm_num))
+
 end MathlibExtTest.GlobalTensorRigidityFlat3D
 
 end
@@ -362,3 +478,11 @@ info: 'MathlibExtTest.GlobalTensorRigidityFlat3D.flat_cutoff' depends on axioms:
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExtTest.GlobalTensorRigidityFlat3D.flat_cutoff
+
+/--
+info: 'MathlibExtTest.GlobalTensorRigidityFlat3D.old_nullSub_false' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExtTest.GlobalTensorRigidityFlat3D.old_nullSub_false
