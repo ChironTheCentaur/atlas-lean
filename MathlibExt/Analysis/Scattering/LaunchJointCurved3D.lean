@@ -10,6 +10,7 @@ public import MathlibExt.Analysis.Scattering.LaunchBoxCurved3D
 public import MathlibExt.Analysis.Scattering.LaunchCoordJoint3D
 public import MathlibExt.Analysis.Scattering.LaunchBendJoint3D
 public import MathlibExt.Analysis.Scattering.LaunchWeightConj3D
+public import MathlibExt.Analysis.Scattering.LaunchTensorJoint3D
 
 /-!
 # The joint `(Z, Δ)` factors on the curved model box (K2B-4c, step 3, part n: non-vacuity)
@@ -33,6 +34,9 @@ model box `curvPsi 1` (`LaunchBoxCurved3D`), with numbers.
   own coefficients at `z(Z)`), the joint slope (passed as both `λ` and `μ`, second review W1) and
   the joint radius feed `LaunchWeightConj3D.rel_weightConj` on `E3 × E3` with floor `m = 2`:
   frozen bend `2`, bend error `≤ 3·4·(128 t) ≤ 1 = m/2`.
+
+* `joint_tensor_instance`: at that point every entry of the launch tensor
+  `kernelTensorVec (λ, ω₁, ω₂)` is a joint `Rel` pair (`LaunchTensorJoint3D.rel_tensor_of_cmps`).
 
 The smallness is crude (the `6G³` envelope of `rel_det3` against a determinant that is exactly `1`)
 but it is met with a fixed `t`, independent of `F`.
@@ -62,6 +66,7 @@ open MathlibExt.Analysis.Scattering.LaunchBoxCurved3D (boxV_Δ₁)
 open MathlibExt.Analysis.Scattering.ScatteringTensorSymbol3D (bendForm)
 open MathlibExt.Analysis.Scattering.KernelToBox3D (ownBendWeight)
 open MathlibExt.Analysis.Scattering.LaunchRelCalc3D (Rel)
+open MathlibExt.Analysis.Scattering.ScatteringTensorFrozenKernel3D (kernelTensorVec)
 
 local notation "E3" => EuclideanSpace ℝ (Fin 3)
 
@@ -186,5 +191,23 @@ theorem joint_weightConj_instance :
     (fun _ _ => by norm_num) hκ hl hl hr (by norm_num)
     (show (2 : ℝ) ≤ |κ₀ ((0 : E3), Δ₁)| by rw [hκ0]; norm_num) (by linarith)
   exact ⟨W₁', W₀', G, η, η', L, hR⟩
+
+/-- **Non-vacuity of the joint tensor entries**: every entry of `kernelTensorVec (λ, ω₁, ω₂)`
+(slope and the two directions of the true and frozen launch vectors) is a joint `Rel` pair at the
+curved-box point. -/
+theorem joint_tensor_instance (i : Fin 6) :
+    let U := jUv (curvPsi 1) 0 (1 / 2) (1 / 4194304)
+    let V := jVv (curvPsi 1) 0 (1 / 2) (1 / 4194304)
+    let p : E3 × E3 := ((0 : E3), Δ₁)
+    ∃ (D₁ D₀ : E3 × E3 →L[ℝ] ℝ) (G η η' L : ℝ),
+      Rel (fun y => kernelTensorVec (cylL (U y)) (U y 1 / cylS (U y)) (U y 2 / cylS (U y)) i)
+        (fun y => kernelTensorVec (cylL (V y)) (V y 1 / cylS (V y)) (V y 2 / cylS (V y)) i)
+        D₁ D₀ p G η η' L := by
+  intro U V p
+  obtain ⟨⟨_, _, _, _, _, _, hl⟩, -, hd⟩ := joint_coord_instance
+  obtain ⟨_, _, _, _, _, _, h1⟩ := hd 1 (by decide)
+  obtain ⟨_, _, _, _, _, _, h2⟩ := hd 2 (by decide)
+  obtain ⟨D₁, D₀, r⟩ := LaunchTensorJoint3D.rel_tensor_of_cmps hl h1 h2 i
+  exact ⟨D₁, D₀, _, _, _, _, r⟩
 
 end MathlibExt.Analysis.Scattering.LaunchJointCurved3D
