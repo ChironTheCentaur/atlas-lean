@@ -1,0 +1,6 @@
+'D4Packing.MarkedBridge.rowsBounded_counts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D4Packing.CasePairs.Ordinary.FileTab.markedData_tab_counts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D4Packing.CasePairs.T2a.W19.FastFEx.bindUpFast_of_salted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'D4Packing.CasePairs.T2a.W19.FExBridge.cellOK_of_cutPieces_groupsP' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]

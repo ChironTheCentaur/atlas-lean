@@ -1,0 +1,14 @@
+T000_000_jn_c0 heavy rc=0 8s "stats": {"boxes": 7247, "P": 2826, "G": 210, "M": 588, "fail": 0, "maxdepth": 40}
+T000_00h_jn_c0 heavy rc=0 7s "stats": {"boxes": 4187, "P": 1412, "G": 181, "M": 501, "fail": 0, "maxdepth": 36}
+T000_00m_j3_c0 heavy rc=0 8s "stats": {"boxes": 4187, "P": 1412, "G": 181, "M": 501, "fail": 0, "maxdepth": 36}
+T000_0h0_jn_c0 heavy rc=0 7s "stats": {"boxes": 4187, "P": 1412, "G": 181, "M": 501, "fail": 0, "maxdepth": 36}
+T000_0hm_j3_c0 heavy rc=0 7s "stats": {"boxes": 4187, "P": 1412, "G": 181, "M": 501, "fail": 0, "maxdepth": 36}
+T000_0m0_j3_c0 heavy rc=0 8s "stats": {"boxes": 4187, "P": 1412, "G": 181, "M": 501, "fail": 0, "maxdepth": 36}
+T000_0mh_j3_c0 heavy rc=0 7s "stats": {"boxes": 4187, "P": 1412, "G": 181, "M": 501, "fail": 0, "maxdepth": 36}
+T001_000_jn_c0 heavy rc=0 5s "stats": {"boxes": 6095, "P": 2221, "G": 163, "M": 664, "fail": 0, "maxdepth": 30}
+T001_0h0_jn_c0 heavy rc=0 4s "stats": {"boxes": 2275, "P": 852, "G": 73, "M": 213, "fail": 0, "maxdepth": 29}
+T001_0m0_j3_c0 heavy rc=0 5s "stats": {"boxes": 2275, "P": 852, "G": 73, "M": 213, "fail": 0, "maxdepth": 29}
+T001_h00_jn_c0 heavy rc=0 4s "stats": {"boxes": 2275, "P": 852, "G": 73, "M": 213, "fail": 0, "maxdepth": 29}
+T001_hm0_j3_c0 heavy rc=0 5s "stats": {"boxes": 2275, "P": 852, "G": 73, "M": 213, "fail": 0, "maxdepth": 29}
+T001_m00_j3_c0 heavy rc=0 5s "stats": {"boxes": 2275, "P": 852, "G": 73, "M": 213, "fail": 0, "maxdepth": 29}
+T001_mh0_j3_c0 heavy rc=0 5s "stats": {"boxes": 2275, "P": 852, "G": 73, "M": 213, "fail": 0, "maxdepth": 29}

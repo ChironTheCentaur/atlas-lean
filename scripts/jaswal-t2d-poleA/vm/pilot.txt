@@ -1,0 +1,22 @@
+# 20-cell pilot, slice 1 (A_2_385_2_398), first dump chunk of each row. cid  class. The three marked * were timed in
+# the cloud container (PRICE_REMAINING.md v2); rerunning them calibrates VM against container.
+000 T000_000_jn_c0   0
+000 T000_00h_jn_c0   0
+000 T000_0h0_jn_c0   0
+000 T000_00m_j0_c0   1
+000 T000_00m_j1_c0   1
+000 T000_00m_j2_c0   1
+000 T000_00m_j3_c0   1
+000 T000_0mm_j01_c0  2 *
+000 T000_0mm_j02_c0  2
+000 T000_0mm_j03_c0  2
+000 T000_0mm_j12_c0  2
+001 T001_000_jn_c0   0
+001 T001_0h0_jn_c0   0
+001 T001_h00_jn_c0   0
+001 T001_0m0_j0_c0   1 *
+001 T001_0m0_j1_c0   1
+001 T001_0m0_j2_c0   1
+001 T001_mm0_j12_c0  2 *
+001 T001_mm0_j01_c0  2
+001 T001_mm0_j02_c0  2

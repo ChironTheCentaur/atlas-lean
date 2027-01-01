@@ -1,0 +1,2 @@
+/home/user/w/AuditPlant.lean:2:8: warning: declaration uses `sorry`
+'plantX' depends on axioms: [sorryAx]

@@ -1,0 +1,120 @@
+⚠ [18462/18491] Built MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2d.CertAFinal (142s)
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2d/CertAFinal.lean:10:8: declaration uses `sorry`
+⚠ [18463/18491] Built MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Stub2624.R7 (142s)
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Stub2624/R7.lean:9:12: please avoid 'open (scoped) Classical' statements: this can hide theorem statements which would be better stated with explicit decidability statements.
+Instead, use `open Classical in` for definitions or instances, the `classical` tactic for proofs.
+For theorem statements, either add missing decidability assumptions or use `open Classical in`.
+
+Note: This linter can be disabled with `set_option linter.style.openClassical false`
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Stub2624/R7.lean:12:8: declaration uses `sorry`
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Stub2624/R7.lean:12:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+⚠ [18464/18491] Built MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Stub2624.R8 (142s)
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Stub2624/R8.lean:9:12: please avoid 'open (scoped) Classical' statements: this can hide theorem statements which would be better stated with explicit decidability statements.
+Instead, use `open Classical in` for definitions or instances, the `classical` tactic for proofs.
+For theorem statements, either add missing decidability assumptions or use `open Classical in`.
+
+Note: This linter can be disabled with `set_option linter.style.openClassical false`
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Stub2624/R8.lean:12:8: declaration uses `sorry`
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Stub2624/R8.lean:12:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+⚠ [18465/18491] Built MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Stub2624.R9 (142s)
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Stub2624/R9.lean:9:12: please avoid 'open (scoped) Classical' statements: this can hide theorem statements which would be better stated with explicit decidability statements.
+Instead, use `open Classical in` for definitions or instances, the `classical` tactic for proofs.
+For theorem statements, either add missing decidability assumptions or use `open Classical in`.
+
+Note: This linter can be disabled with `set_option linter.style.openClassical false`
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Stub2624/R9.lean:12:8: declaration uses `sorry`
+⚠ [18466/18491] Built MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Stub2624.R4 (3.2s)
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Stub2624/R4.lean:9:12: please avoid 'open (scoped) Classical' statements: this can hide theorem statements which would be better stated with explicit decidability statements.
+Instead, use `open Classical in` for definitions or instances, the `classical` tactic for proofs.
+For theorem statements, either add missing decidability assumptions or use `open Classical in`.
+
+Note: This linter can be disabled with `set_option linter.style.openClassical false`
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Stub2624/R4.lean:12:8: declaration uses `sorry`
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Stub2624/R4.lean:12:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+⚠ [18468/18491] Built MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Stub2624.R2 (3.5s)
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Stub2624/R2.lean:9:12: please avoid 'open (scoped) Classical' statements: this can hide theorem statements which would be better stated with explicit decidability statements.
+Instead, use `open Classical in` for definitions or instances, the `classical` tactic for proofs.
+For theorem statements, either add missing decidability assumptions or use `open Classical in`.
+
+Note: This linter can be disabled with `set_option linter.style.openClassical false`
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Stub2624/R2.lean:12:8: declaration uses `sorry`
+⚠ [18470/18491] Built MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Stub2624.R5 (3.6s)
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Stub2624/R5.lean:9:12: please avoid 'open (scoped) Classical' statements: this can hide theorem statements which would be better stated with explicit decidability statements.
+Instead, use `open Classical in` for definitions or instances, the `classical` tactic for proofs.
+For theorem statements, either add missing decidability assumptions or use `open Classical in`.
+
+Note: This linter can be disabled with `set_option linter.style.openClassical false`
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Stub2624/R5.lean:12:8: declaration uses `sorry`
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Stub2624/R5.lean:12:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+⚠ [18471/18491] Built MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Stub2624.R6 (3.8s)
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Stub2624/R6.lean:9:12: please avoid 'open (scoped) Classical' statements: this can hide theorem statements which would be better stated with explicit decidability statements.
+Instead, use `open Classical in` for definitions or instances, the `classical` tactic for proofs.
+For theorem statements, either add missing decidability assumptions or use `open Classical in`.
+
+Note: This linter can be disabled with `set_option linter.style.openClassical false`
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Stub2624/R6.lean:12:8: declaration uses `sorry`
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Stub2624/R6.lean:12:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+⚠ [18474/18491] Built MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Stub2624.R3 (3.7s)
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Stub2624/R3.lean:9:12: please avoid 'open (scoped) Classical' statements: this can hide theorem statements which would be better stated with explicit decidability statements.
+Instead, use `open Classical in` for definitions or instances, the `classical` tactic for proofs.
+For theorem statements, either add missing decidability assumptions or use `open Classical in`.
+
+Note: This linter can be disabled with `set_option linter.style.openClassical false`
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Stub2624/R3.lean:12:8: declaration uses `sorry`
+⚠ [18475/18491] Built MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Stub2624.R12 (3.5s)
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Stub2624/R12.lean:9:12: please avoid 'open (scoped) Classical' statements: this can hide theorem statements which would be better stated with explicit decidability statements.
+Instead, use `open Classical in` for definitions or instances, the `classical` tactic for proofs.
+For theorem statements, either add missing decidability assumptions or use `open Classical in`.
+
+Note: This linter can be disabled with `set_option linter.style.openClassical false`
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Stub2624/R12.lean:12:8: declaration uses `sorry`
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Stub2624/R12.lean:12:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+⚠ [18477/18491] Built MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Stub2624.R13 (3.5s)
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Stub2624/R13.lean:9:12: please avoid 'open (scoped) Classical' statements: this can hide theorem statements which would be better stated with explicit decidability statements.
+Instead, use `open Classical in` for definitions or instances, the `classical` tactic for proofs.
+For theorem statements, either add missing decidability assumptions or use `open Classical in`.
+
+Note: This linter can be disabled with `set_option linter.style.openClassical false`
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Stub2624/R13.lean:12:8: declaration uses `sorry`
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Stub2624/R13.lean:12:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+⚠ [18484/18491] Built MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Stub2624.R11 (3.7s)
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Stub2624/R11.lean:9:12: please avoid 'open (scoped) Classical' statements: this can hide theorem statements which would be better stated with explicit decidability statements.
+Instead, use `open Classical in` for definitions or instances, the `classical` tactic for proofs.
+For theorem statements, either add missing decidability assumptions or use `open Classical in`.
+
+Note: This linter can be disabled with `set_option linter.style.openClassical false`
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Stub2624/R11.lean:12:8: declaration uses `sorry`
+⚠ [18486/18491] Built MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Stub2624.R10 (3.4s)
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Stub2624/R10.lean:9:12: please avoid 'open (scoped) Classical' statements: this can hide theorem statements which would be better stated with explicit decidability statements.
+Instead, use `open Classical in` for definitions or instances, the `classical` tactic for proofs.
+For theorem statements, either add missing decidability assumptions or use `open Classical in`.
+
+Note: This linter can be disabled with `set_option linter.style.openClassical false`
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Stub2624/R10.lean:12:8: declaration uses `sorry`
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Stub2624/R10.lean:12:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+⚠ [18488/18491] Built MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Stub2624.R1 (3.4s)
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Stub2624/R1.lean:9:12: please avoid 'open (scoped) Classical' statements: this can hide theorem statements which would be better stated with explicit decidability statements.
+Instead, use `open Classical in` for definitions or instances, the `classical` tactic for proofs.
+For theorem statements, either add missing decidability assumptions or use `open Classical in`.
+
+Note: This linter can be disabled with `set_option linter.style.openClassical false`
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Stub2624/R1.lean:12:8: declaration uses `sorry`
+✔ [18490/18491] Built MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Cert2624Final (2.5s)
+Build completed successfully (18491 jobs).
+rc=0

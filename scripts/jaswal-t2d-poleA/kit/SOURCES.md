@@ -1,0 +1,108 @@
+# Files copied from the c241 cut kit (coordinator 12-31 22:41Z, option b: copies, not a merge)
+source commit: atlas-lean 85f04937b8b194f0685fae566ead45bd661e95c6 (pin of claude/project-thread-kfxzc6), except where marked tgz = BB7-T2d/p5/vm/c241/c241_local_work.tgz (sha256 b466b2643ce8f08b9a29f06c1c73c97a6c9900de5fa9ef10664050c6af28fb22)
+None of the three Lean files exists on 44d1fcab63a8 or #1012 @ 4e6702c4015a; the other 166 modules of the kit's import closure are byte-identical on 44d1 (this branch), the pin and #1012 (closure.tsv).
+
+```
+c4728278565545fb57829f201441cece04654869b59e401b81d9b5f9e9e6edbe  pin  MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2a/FExPole.lean
+bf2184e464d11732b0da414202c466b42ec1133fc1611b071705bbbbbf4a0a4d  pin  MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2d/PoleCut.lean
+bf2f07f470a109b827d576929c053b605fa9b78b4a376f758e84ca7a84b6be69  tgz  MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Ladder/PoleCutAssembly.lean
+02ed44879ec4e66f599bb15a5496feb9d1844e1c57e9ff15ff1a44d6bddf6582  pin  scripts/SOURCES.md
+85d288854f56d76e6d510bf5335ec5aa15f329936452309bb4178eac278f1973  pin  scripts/jaswal_ladder/README.md
+78e95b39f6d9535cb5fdddc1efc470d9c6e28fc833e7f7b339f390bfc49d2bc5  pin  scripts/jaswal_ladder/TabDump.lean.in
+3d197bdb458f8017dc50048770f2f699cf050d8ad389691c4c894543910d0dd4  pin  scripts/jaswal_ladder/base/gate_base.sh
+a1faaf4783e4a0ade8018527aa742e51659385cf35c7dad8ede6b2100420e6ea  pin  scripts/jaswal_ladder/base/gen_cert_base.py
+d0c1c68bd5a88cc7636a5a5012c8c1879ff4adab8cc2223d7ecd437f3fcbfdb3  pin  scripts/jaswal_ladder/base/gen_pairs_base.py
+aa75c3dbe03c4d963092233935631bf0ab2ab1bbc240f9e483d73b971f2afda9  pin  scripts/jaswal_ladder/check_triple_rows.py
+7336ee6815cc7f6974d9827b788e139a894837436d425fc7aa3ddcb5ad5b5dee  pin  scripts/jaswal_ladder/driver_ladder.py
+f6a7794246b52be0936ba38746aa4770d70b8bdd8ec1b064cfdafca922a12cab  pin  scripts/jaswal_ladder/env.sh
+e848561b477d0e45b54baf7ca3a1d7f98b4248c2315bd63b6906ab2f620e4d30  pin  scripts/jaswal_ladder/gate_formdatam.sh
+f1eb93da00755256e130fecbbbb8dfff2af66672faeea96bcb27488322e19cf4  pin  scripts/jaswal_ladder/gen_data.py
+471e3065fc21b26e8c5b8b7ec4d72ea444134adb54f7baa1b1f39b0f3600af97  pin  scripts/jaswal_ladder/gen_triples.py
+58775fb2d40ba7b24751cda6aca1300d93bd5e9f3b461eb98af2576c750ff25a  pin  scripts/jaswal_ladder/generators/README.md
+59f239957879eca7650a4ef3215bc47e6a54aaf8b9390c5f150cca647e56fb5a  pin  scripts/jaswal_ladder/generators/gen_chart_fex.py
+b201df587066bb350699759d077915c14543c31b4a33dc7f8b228d9053e86962  pin  scripts/jaswal_ladder/generators/gen_dispatch.py
+74f178e303c927cd3fbf6f9cc93170d83bdbaa469aa32bda11a61986b886e0dd  pin  scripts/jaswal_ladder/generators/treesearch.c
+56b1192beae086d8f5fbc2ab5eee90abc5630ac24b1bf49c564dfd94de1f965a  pin  scripts/jaswal_ladder/mksym.py
+2cf288404c69e72ecdfe82ad32d8104d9a1fd90f169254c27b9bac2e135b6893  pin  scripts/jaswal_ladder/mktab.py
+43cd9c982b6ba9589b56111649041373014586357ab57f28e4cb3193a045693b  pin  scripts/jaswal_ladder/prep_file.sh
+2259223d300d6c8e7fd61eab13e7d349c223ffcad5e61daed9076b45ea180a34  pin  scripts/jaswal_ladder/psd/gen_psd.py
+adfb0085a13ab104c1ec1363280843a0ab51f24b788c7ce196a4aec18dfe421c  pin  scripts/jaswal_ladder/run_file.sh
+ae6e2dc9db8ca4307781399e9085cf0a579f88c106a67116c21a3e346f28ee8e  pin  scripts/jaswal_ladder/save_all.sh
+d005d7f042e184f9fef55026f63572e1d4ea2e692519bb845e94a5f742fb9df7  pin  scripts/jaswal_ladder/selftest_formdatam.sh
+67b07464ea366045588c5f73b767867b63aee4e2fed9cafa783d9eaf410f8868  pin  scripts/jaswal_ladder/sideconds_lad.json
+23cdad0fd6301ba777349ce6023a794dbff81368c8558f21c63eb5f3cd483fbd  pin  scripts/jaswal_ladder/summarize.py
+1e8e4a52853d860f77b65613bc0edea4e100da23781cb634ec0b2aa39b501baa  pin  scripts/jaswal_ladder/uv/driver_uv.py
+53169ff2111ce715c5420349aadec0d06cc6b5c6a3264ed32985a4e10c6de47c  pin  scripts/jaswal_ladder/uv/driver_uv_split.py
+cf84edb27c026cda01dafc571e29ed09b5ee59a35a43e690b4de69213e0dcdaf  pin  scripts/jaswal_ladder/uv/examples/Toy.json
+084d2e6ccced8a6192a8e3e7e30eabb57b4d2d762f9596c203b6ade9959fb5b0  pin  scripts/jaswal_ladder/uv/examples/ToyR.json
+9c1d309660b6b5cedd39ea529884b75d835754e160b2170b60e0430ef49acf11  pin  scripts/jaswal_ladder/uv/export_ladder_rows.py
+e66811f0807d165d14bb867fe36c87836b5d34fb9edc689dc7d703e851a24be9  pin  scripts/jaswal_ladder/uv/gate_asm.sh
+d5e6e2963eb8d40e16442f07ab4ca277e37fff991f4c60cc08a8fe75cc219277  pin  scripts/jaswal_ladder/uv/gate_bind.sh
+51256aed713470838b0cfdf76cec64592711bac2cd40efd8d1984bea12eff7f6  pin  scripts/jaswal_ladder/uv/gate_psd.sh
+a3916cf3443a449f246745cad8e5159da632e2aceed5cf709350f831d6a47b35  pin  scripts/jaswal_ladder/uv/gate_scal.sh
+731335eb4370478bb030f6062e7f9368ed265a1093e2916d47e7c32500bb6e6a  pin  scripts/jaswal_ladder/uv/gate_uv.sh
+b900c70115dbcaff42bac86717bb6660bebbed79191504bc9a7f0d5a5403fcd3  pin  scripts/jaswal_ladder/uv/gen_beta.py
+788a226769432cf7e048627699b5a0955fe3b4ee0e45603aed7f56ea3893ee2f  pin  scripts/jaswal_ladder/uv/gen_bind.py
+01c1d05c554e6a914a3df2510a89a74d4e6ec7539bfc874781265265111804c7  pin  scripts/jaswal_ladder/uv/gen_cert.py
+454dfdb93b8c9f7880c703a9154a9f529ee0a36f68803a491be6fa0ac7fb6d5f  pin  scripts/jaswal_ladder/uv/gen_cut23.py
+33dcc0da983ac959d1c01998fdcdc0f2defc991bbc8a3cdcc4efc5e6a65dfee3  pin  scripts/jaswal_ladder/uv/gen_fields.py
+10d3c26df009442bf52fda3fa642cca02fee80556f0ce8bd090dfe54a5c62e29  pin  scripts/jaswal_ladder/uv/gen_scal.py
+d1494428e66d0610b1f5984b93109aa95d39931f414f0c1e9127cdde446cbdaf  pin  scripts/jaswal_ladder/uv/selftest_uv.sh
+3fcebd20b020dc950f7838cf8e4f22c9f5e1b3fa71675007f99ee7f32e0ccff0  pin  scripts/jaswal_ladder/uv/uv_charts.py
+11f132934de7be8c04ca4efd6a983bdbc674e5b353950ec92d4119021c117da9  pin  scripts/jaswal_ladder/uv/verify_rows.py
+2aea5627cbc1a72a6ebdb3683bc17f7e89e227493e2ee3f236142b988f77169c  pin  scripts/jaswal_ladder/wire/finished.txt
+2fa9ef0ed35111c66544815239b828686e2b7aa4ea2216464bb21b9fe47d7249  pin  scripts/jaswal_ladder/wire/gate_wire.sh
+842829dc70916d5231b6f718e7a00cd09abf516ecd7706a7de975bed20377c89  pin  scripts/jaswal_ladder/wire/lean/CapstoneWired.lean
+178bd12c12377f753de5691c7587d94cf9b15fc1e5dc22749d152c89e68d65ff  pin  scripts/jaswal_ladder/wire/lean/Wired/F21_8.lean
+69545a10a0a732045d34d128249173d5c451519c346aee9ec883211192f27051  pin  scripts/jaswal_ladder/wire/lean/Wired/F23_8.lean
+0fbb09e2d33f3332279d0545c145dd72e2a5cf8343e4577232bcadc9cd2db96a  pin  scripts/jaswal_ladder/wire/wire.py
+49a1bce1ad8d86a7c21bfbcc12a1e652d5f77123b06461c4582ea9d8f822eb77  tgz  scripts/jaswal_ladder/wire/wire_cut.py
+e3f2d8e9ec89c03491ba5d21eb3ba48e7025e3a585bca4b3ad5b161feb41e5f3  pin  scripts/jaswal_ladder_cut/DumpCell.lean.in
+6b3a2175523f55189adc35f53cb0ce23b75adf03384462ef349a7215d3297e6e  pin  scripts/jaswal_ladder_cut/JOB_SPEC.md
+68e22d8eeed31cfa07a7386be7d346c36af18e74d4e04b811af17dd701642e06  pin  scripts/jaswal_ladder_cut/JOB_SPEC_MMM000.md
+7e081cd013cdc29ac31ae7b5d5cc2e123943a875efcae95945aa6c9c425e7c5e  pin  scripts/jaswal_ladder_cut/README.md
+9aab5011d9abf1b27ee35bc599ccb96e7ba95b63a21a6f214c9caaf0a3ec729a  pin  scripts/jaswal_ladder_cut/build_seq.sh
+951099a896ee90ae3b9bd2c93590aa85bbe9b0d91bf4748865f89da58bc2e472  pin  scripts/jaswal_ladder_cut/cell_driver.py
+0dd4bf7fabd776d0feda71f8e2b215cae1159a984c099b99c3ecbb6de02b97fd  pin  scripts/jaswal_ladder_cut/dump_driver.sh
+da7e14e03a2782a881d2220221ede4cf049e6d1ac3ca1e3a73b46565174e28ca  pin  scripts/jaswal_ladder_cut/gate_ceil.py
+3f9148ef2e8a8da05d6181b98dce6013d1c77517c8f688525722f4dd44502c8c  pin  scripts/jaswal_ladder_cut/gen_ceiltab.py
+7d02e4e864a32fa2a5390b16b6c2ba64edbfc00a4fd3f4c2189fda306a9f3f4b  pin  scripts/jaswal_ladder_cut/gen_cells.py
+b9f536928fd09b176e9a25c7eb45242a6949d07957e9b17eaf6b02bef614d6ab  pin  scripts/jaswal_ladder_cut/gen_cuttab.py
+6ac18c2294250a85ab669e8d156ef4acf6b1a114ad91741b17b4f46583bc7721  pin  scripts/jaswal_ladder_cut/gen_fexcut.py
+7b0491105d73db2b14a0e791fa29ff9b4efd7132278686efc492b37e2724f976  pin  scripts/jaswal_ladder_cut/mmmonly.sh
+c3c613eb91fd68a090681423bb37cb92182386c0f9a4f83533c7eb16d80d46b1  pin  scripts/jaswal_ladder_cut/prep_cut.sh
+669ee32058b3b0ca346ea98f98ab96ec6f9268494b3dea1ec736deca9699771a  pin  scripts/jaswal_ladder_cut/release_claims.sh
+0e6478ab28048692a4b92ce020488d389ea8df2c1ad42e2378a4cac1830ac69c  pin  scripts/jaswal_ladder_cut/run_all.sh
+401c1453958a4721b971cef98ac2a8cb2931ba558533dfdd691a895a483b6b88  pin  scripts/jaswal_ladder_cut/run_queue.sh
+e44a8443c22865aefa12e1e314782336939349e81387f1f6b00b1e1987b8f945  pin  scripts/jaswal_ladder_cut/split_cell.py
+ac589dbb57d26cdd4e311073c299516d0fee3cd2bb1d85338e43536d9491840b  pin  scripts/jaswal_ladder_cut/treesearch.c
+a40afa11c55af0ee233c109ed3d92081d5afe79eb9cf0d9909af463f806bbed7  pin  scripts/jaswal_p5/build_split.sh
+353551dd911367ffe983974061c1c469dfcd1b6a182f35b9290c89d550499c76  pin  scripts/jaswal_p5/split_chart.py
+7568bea2e49e847da5ca33683f5ce7e834a62acff5cd660b5a6ff25ffb618f01  pin  scripts/jaswal_pole/README.md
+23c6f43e229822d8777a3381791844d92a6ac6c31e158a18a3b8b78ae1fd980b  pin  scripts/jaswal_pole/gate.sh
+4466e769601a5bf15e176c89e9a44dc3f27ebe9f99540628b399d43af4f1e02e  pin  scripts/jaswal_pole/gen_b206.sh
+8fc49d7cc0fb410e4b462579e1744610cafe98620469e9a55432421ceb735c1f  pin  scripts/jaswal_pole/meas.sh
+7b56ac02e9a33cea1729e425e5452606c2f17b6ef2525f8d29546d5a02abdb5f  pin  scripts/jaswal_pole/mk_pole.py
+6138c0ef88e03924eb02f14c5b80e9ca8b3b198a15f3c93a461091991e602993  pin  scripts/jaswal_pole/to_pole.py
+1e3c1aa3fb04dfd2643b48fb6c54fd0b2d52f1c0930eed1df21ebdd53bb865c2  pin  scripts/jaswal_t2d_cut/PIN_COMMIT
+bbdc9a5599f5911a99a6e7ec60360535fa6de18f6d55dfd373a83c0eb3cb3e9d  pin  scripts/jaswal_t2d_cut/ckpt_c2302.sh
+b8a2047eafcf740b702af6c05fce0b5c8cad7ec0d411989fefea648a81fe6180  pin  scripts/jaswal_t2d_cut/engine/ENGINE_B.json
+5ae7a3434275d6930c16d7dfa247e32c8cd2a5d2cdcdfe07bd5fb1b761a6afd1  pin  scripts/jaswal_t2d_cut/engine/check_engine.py
+816e46356d1edde6aafe5c781a3f0b2db917c4033ff4b1471a6ebedbfe9f1984  pin  scripts/jaswal_t2d_cut/gate_c2302.sh
+b2596623afcc293cc736d8811c4c835806e8e212cf60365da612f3f7f65f9014  tgz  scripts/jaswal_t2d_cut/gen_final_241.py
+948adcaa367f2795ce6e090b4c25f39b105e76c2c75cd09f9f10f9d604244d0a  pin  scripts/jaswal_t2d_cut/gen_final_m2.py
+fa094b48ec0cc3651f86a619f871ee4211a01ab398e6ea0abbf07915b7bf58d2  tgz  scripts/jaswal_t2d_cut/gen_p2cut.py
+4762e8aab236650fa7286ff2b5a66c7f9bb5039d4b094537146f880d19b03554  pin  scripts/jaswal_t2d_cut/patch_cuttab.py
+93349bae0dfe4532607959d581c336c436c781d76729717c22954b8d1b73599d  pin  scripts/jaswal_t2d_cut/prep_pole.sh
+8f84b10551e11758dec5d7c3b264494b2959c48d1f153118afad86d26d67ee61  pin  scripts/jaswal_t2d_cut/run_c2302.sh
+798a85ad8dac0eda4688ae0fb70fd07a7fa9473eece12c119aefaf020bb31c13  pin  scripts/jaswal_t2d_cut/sideconds_t2d.json
+```
+
+## Built here on 44d1 (12-31 ~23:40Z)
+`lake build T2d.PoleCut Ladder.PoleCutAssembly`: rc 0 (build log BB7-T2f/pA/kit/build_polecut.log); T2a.FExPole built in the prep run.
+
+## BLOCKER found by `prep_poleA.sh 2_385_2_398`
+`A_2_385_2_398Tab.fastTab_matches` fails: `FastTab.matchesP` requires `T.fd.nr α r ≤ 16` (`Nat.ble .. 16`), and
+every tabA file has `nr 0 0 = 19` (`[[19, 15], [10, 0]]`, K = 36, all 15 files; `#eval` in BB7-T2f/pA/kit/nr_all.out).
+The bound comes from the engine's closed forms of `Engine.Hk` (`FastFEx.legData`, `FExBridge.Hk_closed`, `k ≤ 15`).
+The kit's triple engine cannot check a tabA triple cell until those go to `k ≤ 18`.

@@ -1,0 +1,74 @@
+⚠ [18286/18417] Replayed MathlibExt.Analysis.Numerical.SOSCertificate
+warning: MathlibExt/Analysis/Numerical/SOSCertificate.lean:68:8: `posSemidef_map_ratCast` does not use the following hypothesis in its type:
+  • [Fintype iota] (#2)
+
+Consider replacing this hypothesis with the corresponding instance of `Finite` and using `Fintype.ofFinite` in the proof, or removing it entirely.
+
+Note: This linter can be disabled with `set_option linter.unusedFintypeInType false`
+⚠ [18404/18417] Replayed MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ordinary.TripleCut
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Ordinary/TripleCut.lean:201:23: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Ordinary/TripleCut.lean:218:54: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Ordinary/TripleCut.lean:247:45: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Ordinary/TripleCut.lean:247:45: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/Ordinary/TripleCut.lean:250:42: Variable name `hu` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hu
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+⚠ [18406/18417] Built MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.W19.FastFEx (8.6s)
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2a/W19/FastFEx.lean:312:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2a/W19/FastFEx.lean:331:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2a/W19/FastFEx.lean:332:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2a/W19/FastFEx.lean:333:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+✔ [18408/18417] Built MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.W19.FExDecEq (1.0s)
+✔ [18410/18417] Built MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.W19.FastFExPieces (18s)
+⚠ [18412/18417] Built MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.W19.FExBridge (238s)
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2a/W19/FExBridge.lean:319:0: Please, add a comment explaining the need for modifying the maxHeartbeat limit, as in
+set_option maxHeartbeats 800000 in
+-- reason for change
+...
+
+Note: This linter can be disabled with `set_option linter.style.maxHeartbeats false`
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2a/W19/FExBridge.lean:2355:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2a/W19/FExBridge.lean:2358:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+⚠ [18414/18417] Built MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.W19.FExCut (4.2s)
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2a/W19/FExCut.lean:257:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2a/W19/FExCut.lean:298:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+⚠ [18416/18417] Built MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.W19.FExPole (10s)
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2a/W19/FExPole.lean:576:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2a/W19/FExPole.lean:1233:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2a/W19/FExPole.lean:1272:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+Build completed successfully (18417 jobs).

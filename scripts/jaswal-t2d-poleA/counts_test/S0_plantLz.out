@@ -1,0 +1,14 @@
+/home/user/w/cnt/S0_plantLz.lean:257:26: error: Tactic `decide` failed to reduce
+  @decide (k0.all (cellOK rz_0_1 36 ks n) = true) (instDecidableEqBool (k0.all (cellOK rz_0_1 36 ks n)) true)
+to `true` or `false`.
+
+Reduction got stuck at
+  match
+    { x1 := -1, x2 := ↑253697 / ↑500000, s1 := 0, t1 := 0, s2 := 0, t2 := 1, br := [0, 0, 0], Ka := 0, Kb := 0, Kc := 0,
+            Kd := 1, e1 := ([-500000, 753697], 500000, 1, [0, 0], 32, 37, [4, 1, 1, 2, 4, 4, 8, 4, 4]),
+            e2 :=
+              ([-500000, 753697], 500000, 1, [1, 0], 128, 37,
+                [8, 1, 1, 2, 4, 4, 4, 4, 4, 16, 8, 4, 4, 8, 8, 8, 4, 4, 8, 4, 4, 8, 4, 1, 1, 2]) }.x2.num -
+      0 with
+  | Int.ofNat m => isTrue ⋯
+  | Int.negSucc i => isFalse ⋯
