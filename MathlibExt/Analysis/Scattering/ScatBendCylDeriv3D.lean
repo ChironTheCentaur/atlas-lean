@@ -2364,6 +2364,36 @@ lemma _root_.ContDiffAt.differentiableAt_iteratedDeriv {E : Type*} [NormedAddCom
   exact ((h1 x hxV).differentiableAt (hVo.mem_nhds hxV)).congr_of_eventuallyEq
     (Filter.eventually_of_mem (hVo.mem_nhds hxV) fun y hy => (iteratedDerivWithin_of_isOpen hVo hy).symm)
 
+/-- A `k`-th derivative along the first coordinate, as the iterated Fréchet derivative on `e₁`. -/
+private lemma iteratedDeriv_slice_fst {G : ℝ × ℝ × ℝ → ℝ} {S : Set (ℝ × ℝ × ℝ)} (hS : IsOpen S)
+    {n : WithTop ℕ∞} (hG : ContDiffOn ℝ n G S) {k : ℕ} (hk : (k : WithTop ℕ∞) ≤ n)
+    {q : ℝ × ℝ × ℝ} (hq : q ∈ S) :
+    iteratedDeriv k (fun t => G (t, q.2)) q.1 =
+      iteratedFDeriv ℝ k G q (fun _ => ((1 : ℝ), ((0 : ℝ), (0 : ℝ)))) := by
+  set a : ℝ × ℝ × ℝ := (0, q.2)
+  set f' : ℝ × ℝ × ℝ → ℝ := fun v => G (v + a)
+  set S' : Set (ℝ × ℝ × ℝ) := (fun v => v + a) ⁻¹' S
+  have hS' : IsOpen S' := hS.preimage (continuous_id.add continuous_const)
+  have hf' : ContDiffOn ℝ n f' S' :=
+    hG.comp (contDiff_id.add contDiff_const).contDiffOn (fun v hv => hv)
+  set g : ℝ →L[ℝ] ℝ × ℝ × ℝ := ContinuousLinearMap.inl ℝ ℝ (ℝ × ℝ)
+  have hgS : IsOpen (g ⁻¹' S') := hS'.preimage g.continuous
+  have hq1 : g q.1 ∈ S' := by
+    show g q.1 + a ∈ S
+    convert hq using 1; ext <;> simp [g, a]
+  have hfun : (fun t => G (t, q.2)) = f' ∘ g := by
+    funext t; simp only [Function.comp_apply, f', g, a, ContinuousLinearMap.inl_apply]
+    congr 1; ext <;> simp
+  rw [hfun, iteratedDeriv_eq_iteratedFDeriv,
+    ← iteratedFDerivWithin_of_isOpen _ hgS (show q.1 ∈ g ⁻¹' S' from hq1),
+    g.iteratedFDerivWithin_comp_right hf' hS'.uniqueDiffOn hgS.uniqueDiffOn hq1 hk,
+    ContinuousMultilinearMap.compContinuousLinearMap_apply,
+    iteratedFDerivWithin_of_isOpen _ hS' hq1]
+  simp only [f']
+  rw [iteratedFDeriv_comp_add_right]
+  have : g q.1 + a = q := by ext <;> simp [g, a]
+  rw [this]; rfl
+
 set_option maxHeartbeats 4000000 in
 /-- **Main Part 1 Export (`norm_iteratedFDeriv_cutSymCLM_le`)**:
 smoothness `ContDiffAt ℝ 5` and uniform `O(1 / √(1 + ‖ν‖²))` decay of all bend derivatives up to
@@ -2823,13 +2853,7 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
                 ⟨lt_trans (by positivity) (hball_tube a ha_mem p.1).1, mem_univ _⟩
               simp only [Function.comp_apply]
               rw [iteratedFDerivWithin_of_isOpen _ hopen hq]
-              have hcd_at : ContDiffAt ℝ k (fun q : ℝ × ℝ × ℝ => cylKernelH F ε i j q.1 q.2.1 q.2.2 r)
-                  (bendLinCLM p.1 a, p.2, p.1) :=
-                (hcd_all.contDiffAt (hopen.mem_nhds hq)).of_le (Nat.cast_le.2 hk)
-              have hL := hcd_at.iteratedFDeriv_comp_right
-                (ContinuousLinearMap.inl ℝ ℝ (ℝ × ℝ)) (0, p.2, p.1) (bendLinCLM p.1 a)
-              simpa [iteratedDeriv_eq_iteratedFDeriv, ContinuousLinearMap.inl_apply] using
-                congrArg (fun f => f (fun _ => 1)) hL
+              exact (iteratedDeriv_slice_fst hopen hcd_all (by exact_mod_cast hk) hq).symm
             exact (Complex.continuous_ofReal.comp hc_real).mul (by fun_prop))
       have hL_cont : Continuous (fun p : ℝ × ℝ => bendLinCLM p.1) := by
         have h1 : Continuous (fun θ : ℝ => bendLinCLM θ) := by
@@ -2893,7 +2917,7 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
                 simpa using h.trans (div_le_self (by positivity) hden))
           rw [iteratedFDeriv_zero_apply, ContinuousMultilinearMap.smul_apply,
             ← ContinuousMultilinearMap.apply_apply (𝕜 := ℝ) (m := v),
-            ContinuousLinearMap.integral_comp_comm _ hI]
+            ← ContinuousLinearMap.integral_comp_comm _ hI]
           simp [F_entry, Mk, smul_eq_mul]
       | succ k ih =>
           obtain ⟨hcd_k, heq_k⟩ := ih (Nat.le_of_succ_le hk)
@@ -2937,7 +2961,13 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
               hI_k
               (curry.continuous.comp_aestronglyMeasurable (hMk_aesm (k + 1) hk a ha_mem))
               (Filter.Eventually.of_forall fun p a' ha' => by
-                rw [LinearIsometryEquiv.norm_map]
+                have hcn : ‖curry (Mk (k + 1) a' p)‖ = ‖Mk (k + 1) a' p‖ := by
+                  first
+                  | exact LinearIsometryEquiv.norm_map
+                      (continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (k + 1) => E3) ℂ) (Mk (k + 1) a' p)
+                  | exact (continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (k + 1) => E3) ℂ).norm_map _
+                  | simp [curry]
+                rw [hcn]
                 have h := hMk_norm (k + 1) hk a' (hsub ha') p
                 have hden : (1 : ℝ) ≤ 1 + (2 * π * (p.2 * ν 0 + ν 1 * Real.cos p.1 +
                     ν 2 * Real.sin p.1)) ^ 2 := le_add_of_nonneg_right (sq_nonneg _)
@@ -2949,7 +2979,7 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
                   (isOpen_Ioo.mem_nhds htube)
                 have hdJ : HasDerivAt (iteratedDeriv k (J i j ν p.2 p.1))
                     (iteratedDeriv (k + 1) (J i j ν p.2 p.1) (bendLinCLM p.1 a')) (bendLinCLM p.1 a') := by
-                  have h1 := (hcd_J.differentiableAt_iteratedDeriv (by norm_num)).hasDerivAt
+                  have h1 := (hcd_J.differentiableAt_iteratedDeriv (by exact_mod_cast le_refl (k + 1))).hasDerivAt
                   rwa [← iteratedDeriv_succ] at h1
                 have hcomp_lin : HasFDerivAt
                     (fun t => (ContinuousMultilinearMap.mkPiRing ℝ (Fin k)
@@ -2958,15 +2988,7 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
                     (curry (Mk (k + 1) a' p)) a' := by
                   let compL : ContinuousMultilinearMap ℝ (fun _ : Fin k => ℝ) ℂ →L[ℝ]
                       ContinuousMultilinearMap ℝ (fun _ : Fin k => E3) ℂ :=
-                    ContinuousLinearMap.mk' ℝ
-                      (fun M => M.compContinuousLinearMap (fun _ => bendLinCLM p.1))
-                      (fun M₁ M₂ => by ext v; simp)
-                      (fun c M => by ext v; simp)
-                      ⟨4 ^ k, fun M => (ContinuousMultilinearMap.norm_compContinuousLinearMap_le M _).trans (by
-                        have : ∏ _ : Fin k, ‖bendLinCLM p.1‖ ≤ 4 ^ k :=
-                          (Finset.prod_le_prod (fun _ _ => norm_nonneg _)
-                            (fun _ _ => opNorm_bendLinCLM_le p.1)).trans (by simp)
-                        simpa [mul_comm] using mul_le_mul_of_nonneg_left this (norm_nonneg M))⟩
+                    ContinuousMultilinearMap.compContinuousLinearMapL (fun _ => bendLinCLM p.1)
                   have h1 := (compL.comp (ContinuousMultilinearMap.piFieldEquiv ℝ (Fin k) ℂ).toContinuousLinearEquiv.toContinuousLinearMap).hasFDerivAt.comp a'
                     (hdJ.hasFDerivAt.comp a' (bendLinCLM p.1).hasFDerivAt)
                   refine h1.congr_fderiv ?_
@@ -2975,8 +2997,13 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
                 exact hcomp_lin)
             have hcomm : ∫ p : ℝ × ℝ, curry (Mk (k + 1) a p) ∂μθc =
                 curry (∫ p : ℝ × ℝ, Mk (k + 1) a p ∂μθc) :=
-              curry.integral_comp_comm hI_k1
-            have hsm := (hd_int.2).const_smul (1 / 2 : ℂ)
+              by first
+                | exact ContinuousLinearMap.integral_comp_comm curry hI_k1
+                | exact (continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (k + 1) => E3) ℂ).toLinearIsometry.integral_comp_comm
+                    (Mk (k + 1) a)
+                | rw [ContinuousLinearMap.integral_comp_comm _ hI_k1]
+                | simp only [curry]; exact ContinuousLinearMap.integral_comp_comm _ hI_k1
+            have hsm := hd_int.const_smul (1 / 2 : ℂ)
             rw [hcomm] at hsm
             simpa [map_smul] using hsm
           have heq_succ : ∀ a ∈ Metric.ball α rα,
@@ -2988,8 +3015,8 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
             rw [(hcurry_diff a ha_mem).fderiv, LinearIsometryEquiv.symm_apply_apply]
           have hcont_succ : ContinuousOn (iteratedFDeriv ℝ (k + 1) F_entry) (Metric.ball α rα) := by
             intro a ha_mem
-            refine ContinuousWithinAt.congr ?_ (fun a' ha' => (heq_succ a' ha').symm)
-              (heq_succ a ha_mem).symm
+            refine ContinuousWithinAt.congr ?_ (fun a' ha' => heq_succ a' ha')
+              (heq_succ a ha_mem)
             refine (continuousAt_const.smul (MeasureTheory.continuousAt_of_dominated
               (bound := fun p : ℝ × ℝ => 4 ^ (k + 1) * (2 * M * √(π / b)) * rexp (-aG * p.2 ^ 2))
               (by filter_upwards [Metric.isOpen_ball.mem_nhds ha_mem] with a' ha'
@@ -3009,35 +3036,29 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
                     (bendLinCLM p.1).continuous.continuousAt
                 let compL : ContinuousMultilinearMap ℝ (fun _ : Fin (k + 1) => ℝ) ℂ →L[ℝ]
                     ContinuousMultilinearMap ℝ (fun _ : Fin (k + 1) => E3) ℂ :=
-                  ContinuousLinearMap.mk' ℝ
-                    (fun M => M.compContinuousLinearMap (fun _ => bendLinCLM p.1))
-                    (fun M₁ M₂ => by ext v; simp) (fun c M => by ext v; simp)
-                    ⟨4 ^ (k + 1), fun M => (ContinuousMultilinearMap.norm_compContinuousLinearMap_le M _).trans (by
-                      have : ∏ _ : Fin (k + 1), ‖bendLinCLM p.1‖ ≤ 4 ^ (k + 1) :=
-                        (Finset.prod_le_prod (fun _ _ => norm_nonneg _)
-                          (fun _ _ => opNorm_bendLinCLM_le p.1)).trans (by simp)
-                      simpa [mul_comm] using mul_le_mul_of_nonneg_left this (norm_nonneg M))⟩
+                  ContinuousMultilinearMap.compContinuousLinearMapL (fun _ => bendLinCLM p.1)
                 exact (compL.comp (ContinuousMultilinearMap.piFieldEquiv ℝ (Fin (k + 1)) ℂ).toContinuousLinearEquiv.toContinuousLinearMap).continuous.continuousAt.comp
                   hc_J))).continuousWithinAt
           have hcd_succ : ContDiffOn ℝ (k + 1) F_entry (Metric.ball α rα) := by
-            rw [contDiffOn_iff_continuousOn_differentiableOn_deriv Metric.isOpen_ball.uniqueDiffOn]
+            have hkcast : ((k : WithTop ℕ∞) + 1) = (((k + 1 : ℕ) : ℕ∞) : WithTop ℕ∞) := by norm_cast
+            rw [hkcast, contDiffOn_iff_continuousOn_differentiableOn Metric.isOpen_ball.uniqueDiffOn]
             refine ⟨fun n hn => ?_, fun n hn => ?_⟩
             · have hn' : n ≤ k + 1 := Nat.cast_le.1 hn
               by_cases hnk : n = k + 1
               · subst hnk
                 exact hcont_succ.congr fun a ha' => iteratedFDerivWithin_of_isOpen _ Metric.isOpen_ball ha'
-              · exact hcd_k.continuousOn_iteratedFDerivWithin (Nat.cast_le.2 (by omega))
+              · exact hcd_k.continuousOn_iteratedFDerivWithin (by exact_mod_cast (by omega : n ≤ k))
                   Metric.isOpen_ball.uniqueDiffOn
             · have hnle : n ≤ k := Nat.lt_succ_iff.1 (Nat.cast_lt.1 hn)
               by_cases hnk : n = k
-              · subst hnk
+              · subst n
                 intro a ha'
                 have hev : iteratedFDerivWithin ℝ k F_entry (Metric.ball α rα) =ᶠ[𝓝 a]
                     iteratedFDeriv ℝ k F_entry := by
                   filter_upwards [Metric.isOpen_ball.mem_nhds ha'] with a' ha''
                   exact iteratedFDerivWithin_of_isOpen _ Metric.isOpen_ball ha''
                 exact ((hcurry_diff a ha').differentiableAt.congr_of_eventuallyEq hev).differentiableWithinAt
-              · exact hcd_k.differentiableOn_iteratedFDerivWithin (Nat.cast_lt.2 (by omega))
+              · exact hcd_k.differentiableOn_iteratedFDerivWithin (by exact_mod_cast (by omega : n < k))
                   Metric.isOpen_ball.uniqueDiffOn
           exact ⟨hcd_succ, heq_succ⟩
     have hev_entry : (fun a : E3 =>
@@ -3047,7 +3068,7 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
       filter_upwards [Metric.ball_mem_nhds α hrα] with a ha'; exact hF_eq_ball a ha'
     refine ⟨((hF_iter 5 le_rfl).1.contDiffAt (Metric.ball_mem_nhds α hrα)).congr_of_eventuallyEq
       hev_entry, fun k hk => ?_⟩
-    rw [hev_entry.iteratedFDeriv_eq, (hF_iter k hk).2 α (Metric.mem_ball_self hrα), norm_smul]
+    rw [(hev_entry.iteratedFDeriv ℝ k).eq_of_nhds, (hF_iter k hk).2 α (Metric.mem_ball_self hrα), norm_smul]
     have hhalf : ‖(1 / 2 : ℂ)‖ = 1 / 2 := by norm_num
     rw [hhalf]
     have hI_k : Integrable (Mk k α) μθc :=
