@@ -48,7 +48,6 @@ noncomputable def K₁ : TensorChartClass3D.ChartClass where
   κmin := 1 / 2
   Bx := 4
   cx := 1
-  m₁ := 1 / 5
   m₂ := 1
   m₃ := 1
   m₄ := 2 / 5
@@ -67,7 +66,6 @@ noncomputable def K₁ : TensorChartClass3D.ChartClass where
   xext_pos := by norm_num
   κmin_pos := by norm_num
   cx_pos := by norm_num
-  m₁_pos := by norm_num
   m₂_pos := by norm_num
   m₃_pos := by norm_num
   m₄_pos := by norm_num
@@ -231,9 +229,6 @@ theorem mem₁ : K₁.Mem O₁ 1 (1 / 5) G₁ U₁ xt₁ where
     change (1 / 2 : ℝ) * (2 * ‖z‖) * inner ℝ u u ≤ _
     have hu : 0 ≤ inner ℝ u u := real_inner_self_nonneg
     nlinarith [hz.2]
-  s₀_margin := by
-    change (1 / 5 : ℝ) ≤ (1 + 1 / 5) * 1 - 1
-    norm_num
   hc_margin := by
     change (2 / 5 : ℝ) ≤ ((1 + 1 / 5) * 1) ^ 2 + (1 / 5) ^ 2 * 1 ^ 2 - 1 ^ 2
     norm_num

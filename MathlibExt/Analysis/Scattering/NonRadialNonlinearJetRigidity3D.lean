@@ -22,6 +22,16 @@ distances `riemBdryDist g₀ R` vs `riemBdryDist g₁ R` — with:
 - **ZERO finite angular bandlimit**, and
 - **ZERO assumption on any interior trapping core `‖x‖ < r₀`**.
 
+**What is assumed.** The rigidity theorems of Section 3 have these hypotheses:
+- the convexity condition `(3 / (2 * cᵢ)) * M_Dgᵢ * R < 1` for both metrics, a bound on their
+  gradients that strongly curved metrics do not meet;
+- radial gauge of `g₁ - g₀` (`hJ_rad`, through the series);
+- radial real-analyticity of `g₁ - g₀` on the shell (`htaylor`, `hseries`);
+- unit-speed minimizing grazing geodesics of both metrics through every tangent direction and depth
+  (`hgraz₀`, `hgraz₁`). Their existence is not proved here.
+
+"Arbitrary amplitude" is about the size of `g₁ - g₀`, not of its derivatives.
+
 ## Key Mathematical Mechanism: Exact `√`-Concavity + Grazing Peeling
 
 Along any unit-speed minimizing grazing `g₀`-geodesic `γ` on `Icc (-τ) τ` staying in
@@ -49,14 +59,14 @@ the exact one-sided X-ray lower bound `-2 * B ≤ ∫_{-τ}^τ (g₁ - g₀)(γ 
    - `nonradial_nonlinear_order_m_jet_nonneg_3D`: one-sided arbitrary-amplitude nonlinear order-`m`
      jet positivity `0 ≤ h_m v v` (`∀ v ⊥ z, ‖v‖ = 1`) from `riemBdryDist g₀ ≤ riemBdryDist g₁`.
 3. **Section 3 — Arbitrary-Amplitude Nonlinear All-Order Jet Determination, Radially Analytic
-   Outer-Shell Boundary Rigidity & Gauge-Free Diffeomorphism Form:**
+   Outer-Shell Boundary Rigidity & Diffeomorphism Form:**
    - `nonradial_nonlinear_all_order_jets_vanish_3D`: strong induction combining forward `(g₀, g₁)`
      and reverse `(g₁, g₀)` grazing peeling gives `∀ m : ℕ, J m = 0` with ZERO smallness!
    - `nonradial_nonlinear_outer_shell_analytic_rigidity_3D`: equal nonlinear boundary distances
      force `∀ x ∈ outerShell3D r₀ R, g₁ x = g₀ x` identically on ALL of `outerShell3D r₀ R`!
-   - `nonradial_nonlinear_diffeo_outer_shell_rigidity_3D`: gauge-free diffeomorphism pullback
-     form `∀ x ∈ outerShell3D r₀ R, pullbackMetric ψ Dψ g₁ x = g₀ x` fused with
-     `riemBdryDist_diffeo_invariant`.
+   - `nonradial_nonlinear_diffeo_outer_shell_rigidity_3D`: for a given boundary-fixing radial
+     gauge `ψ`, the pullback form `∀ x ∈ outerShell3D r₀ R, pullbackMetric ψ Dψ g₁ x = g₀ x` fused
+     with `riemBdryDist_diffeo_invariant`.
 4. **Section 4 — Concrete Non-Radial, Off-Diagonal Anisotropic Curved 3D Pair Witness:**
    - `nonRadialAnisoCurvedMetric3D_pair_nonlinear_rigidity_witness_3D`: instantiates quantitative
      nonlinear `1/2`-Hölder parameter stability `|ε₂ - ε₁| ≤ C * (B^{1/2} + B)`, exact parameter
@@ -1041,7 +1051,7 @@ theorem nonradial_nonlinear_order_m_jet_nonneg_3D {r₀ R c₀ C_g M_Dg₀ C_rem
   linarith [mul_pos hcsig_pos hpos]
 
 /-! ## Section 3: Arbitrary-Amplitude Nonlinear All-Order Jet Determination, Radially Analytic
-Outer-Shell Rigidity & Gauge-Free Diffeomorphism Form -/
+Outer-Shell Rigidity & Diffeomorphism Form (for a given radial gauge `ψ`) -/
 
 /-- **Arbitrary-Amplitude Nonlinear All-Order Normal-Jet Determination (`∀ m : ℕ, J m = 0`):**
 for TWO general non-radial `C¹` SPD 3D metrics `(g₀, Dg₀)` and `(g₁, Dg₁)` both strictly
@@ -1176,7 +1186,9 @@ symmetry on either metric, ZERO finite angular bandlimit, ZERO assumption on any
 `‖x‖ < r₀`!), if `g₁ - g₀` admits a convergent radial power series at every boundary ray with
 symmetric radial-gauged jets `J z m` and equal nonlinear boundary distances
 `riemBdryDist g₁ R = riemBdryDist g₀ R` hold on shallow minimizing `g₀`- and `g₁`-grazing geodesics
-near `S²_R`, then **`g₁ x = g₀ x` IDENTICALLY ON ALL OF `outerShell3D r₀ R`**! -/
+near `S²_R`, then **`g₁ x = g₀ x` IDENTICALLY ON ALL OF `outerShell3D r₀ R`**! The existence of
+these minimizing grazing geodesics for both metrics is the hypothesis `hgraz₀`, `hgraz₁`; the
+convexity is the gradient bound `hconv₀`, `hconv₁`. -/
 theorem nonradial_nonlinear_outer_shell_analytic_rigidity_3D
     {r₀ R c₀ C₀ M_Dg₀ c₁ C₁ M_Dg₁ : ℝ}
     {g₀ g₁ : EuclideanSpace ℝ (Fin 3) →
@@ -1279,7 +1291,10 @@ theorem nonradial_nonlinear_outer_shell_analytic_rigidity_3D
   simp only [sub_apply, zero_apply] at h0
   linarith
 
-/-- **Gauge-Free Diffeomorphism Nonlinear Non-Radial Outer-Shell Boundary Rigidity:**
+/-- **Nonlinear Non-Radial Outer-Shell Boundary Rigidity, Diffeomorphism Form (for a Given
+Boundary-Fixing Radial Gauge `ψ`):**
+the gauge `ψ` is a hypothesis, not constructed here, and the assumptions of
+`nonradial_nonlinear_outer_shell_analytic_rigidity_3D` are asked of `g₀` and `ψ* g₁`. The proof
 fuses `nonradial_nonlinear_outer_shell_analytic_rigidity_3D` with `B2a`'s exact diffeomorphism
 invariance `riemBdryDist_diffeo_invariant`: given ANY boundary-fixing `C¹` diffeomorphism
 `(ψ, ψInv, Dψ, DψInv)` of `closedBall 0 R` placing `ψ* g₁` into radial gauge relative to `g₀` on
@@ -1388,7 +1403,8 @@ instantiating `NC-6` on TWO genuinely non-radial, off-diagonal, non-conformal cu
    from noisy nonlinear boundary distances along shallow minimizing grazing geodesics at the exact
    Pythagorean boundary point `z₀ = (3/5) e₀ + (4/5) e₂ ∈ S²_1` and unit tangent
    `v₀ = (12/25) e₀ + (4/5) e₁ - (9/25) e₂ ⊥ z₀` (ZERO radial gauge needed!);
-2. Unconditional nonlinear parameter rigidity `ε₁ = ε₂` at `B = 0`;
+2. Parameter rigidity `ε₁ = ε₂` at `B = 0`, given minimizing grazing geodesics of both metrics at
+   every depth (assumed, not proved);
 3. Full arbitrary-amplitude nonlinear radial-analytic outer-shell rigidity around
    `g₀ = nonRadialAnisoCurvedMetric3D ε₁` against ANY other strictly convexly foliated non-radial
    3D metric `g₁` whose difference `g₁ - g₀` is radially real-analytic in radial gauge on

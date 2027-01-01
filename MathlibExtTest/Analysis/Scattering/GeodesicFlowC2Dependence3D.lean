@@ -22,14 +22,15 @@ open MathlibExt.Analysis.Scattering.GeodesicFlowC2Dependence3D
 local notation "E3" => EuclideanSpace ℝ (Fin 3)
 
 /-- The Euclidean metric, as a constant metric field. -/
-noncomputable def euclid : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ := fun _ => conformalMetric (fun _ => 1) 0
+private noncomputable def euclid : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ :=
+  fun _ => conformalMetric (fun _ => 1) 0
 
-lemma euclid_coercive (x : E3) : IsCoercive (euclid x) :=
+private lemma euclid_coercive (x : E3) : IsCoercive (euclid x) :=
   ⟨1, one_pos, fun u => by
     simp [euclid, conformalMetric_apply, sq]⟩
 
 set_option maxSynthPendingDepth 2 in
-lemma christoffel_euclid (x v : E3) : christoffel euclid (metricDeriv euclid) x v = 0 := by
+private lemma christoffel_euclid (x v : E3) : christoffel euclid (metricDeriv euclid) x v = 0 := by
   rw [christoffel_metricDeriv_eq (euclid_coercive x)]
   have : fderiv ℝ euclid x = 0 := fderiv_const_apply _
   simp [koszulLin, this]

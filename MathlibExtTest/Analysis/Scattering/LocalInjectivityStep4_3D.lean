@@ -41,4 +41,11 @@ info: 'MathlibExt.Analysis.Scattering.LocalInjectivityStep4_3D.isOpen_cutZone' d
 #guard_msgs (whitespace := lax) in
 #print axioms isOpen_cutZone
 
+/--
+info: 'MathlibExt.Analysis.Scattering.LocalInjectivityStep4_3D.psi_eq_zero_of_not_Ulat' depends on
+axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms psi_eq_zero_of_not_Ulat
+
 end MathlibExtTest.Analysis.Scattering.LocalInjectivityStep4_3D

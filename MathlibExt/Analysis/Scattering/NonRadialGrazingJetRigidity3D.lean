@@ -11,10 +11,11 @@ public import MathlibExt.Analysis.Scattering.CarlemanPestovOuterShell3D
 # Non-Radial 3D Grazing-Geodesic Layer-Stripping, All-Order Boundary Jet Determination
 & Radially Analytic Outer-Shell 2-Tensor Rigidity (`NC-5`)
 
-Using `NC-4`'s strict radial-foliation geodesic convexity on general **non-radial, non-conformal**
-`C¹` SPD 3D metrics `(g, Dg)` satisfying `(3 / (2 * c₀)) * M_Dg * R < 1` on `outerShell3D r₀ R`
-(with ZERO radial symmetry, ZERO finite angular bandlimit, and ZERO assumption on any trapping
-core `‖z‖ < r₀`), this module establishes:
+Using `NC-4`'s strict radial-foliation geodesic convexity on **non-radial, non-conformal** `C¹` SPD
+3D metrics `(g, Dg)` satisfying `(3 / (2 * c₀)) * M_Dg * R < 1` on `outerShell3D r₀ R`, a bound on
+the gradient of the metric that strongly curved metrics do not meet (with ZERO radial symmetry, ZERO
+finite angular bandlimit, and ZERO assumption on any trapping core `‖z‖ < r₀`), this module
+establishes:
 
 1. **Exact 1D Grazing-Parabola Enclosure, Duration Scaling & Depth-Power Integral Bounds**
    (`grazing_parabola_enclosure_1D`, `grazing_duration_bounds_1D`,
@@ -1417,6 +1418,9 @@ instantiating `NC-5` on `NC-4`'s genuinely non-radial, off-diagonal anisotropic 
 1. Quantitative `1/2`-Hölder boundary stability on `S²_1` with explicit `C_bdry > 0`;
 2. Inductive all-order normal-jet vanishing `∀ m : ℕ, J m = 0` at every `z ∈ S²_1`;
 3. Complete radial-analytic outer-shell 2-tensor uniqueness `h ≡ 0` on ALL of `outerShell3D (1/2) 1`
+   ("radial-analytic" is the hypothesis `hseries : h x = ∑' m, …`; since `tsum` is `0` where the
+   series diverges, it also admits `h` that vanish there, so the theorem is slightly stronger than
+   its name)
    with ZERO radial symmetry, ZERO finite bandlimit, and ZERO assumption on `‖x‖ < 1 / 2`! -/
 theorem nonRadialAnisoCurvedMetric3D_grazing_rigidity_witness_3D {ε : ℝ} (hε : |ε| ≤ 1 / 10) :
     let g := nonRadialAnisoCurvedMetric3D ε
