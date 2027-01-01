@@ -8,7 +8,7 @@ module
 public import MathlibExt.Analysis.Scattering.PolarBoxCover3D
 
 /-!
-# Class Christoffel bounds for the polar boxes (tensor rigidity box family, part 3)
+# The polar box family of a chart (tensor rigidity box family, parts 3-4 and the bend floor)
 
 `PolarBoxClass3D.chr_box_class` bounds the Christoffel symbols on every box from bounds on the
 metric `G` over `Ψ₀(refSet)`, the image of a REFERENCE set under the `η = 0` chart. The class
@@ -454,7 +454,7 @@ def famSet (c : ChartAt K) (δ : ℝ) : Set E3 :=
     xc c.rr c.d c.η w ≤ δ}
 
 /-- **What the consumers need of the family** (REVIEW_1783_FAMILY F1: every constant is a class
-def, fixed before the chart). The bend floor is NOT here yet (owed, see the module doc). -/
+def, fixed before the chart). The bend floor is a separate theorem (`exists_family_bend`): it needs the shell foliation. -/
 structure FamilyFacts {c : ChartAt K} {F : ℝ} (P : PolarBoxFamily c F) (δ : ℝ) : Prop where
   countable : Countable P.ι
   covers : ∀ w ∈ famSet c δ, ∃ j, (P.box j).χ w = 1
@@ -467,6 +467,7 @@ structure FamilyFacts {c : ChartAt K} {F : ℝ} (P : PolarBoxFamily c F) (δ : �
   h1_pin : ∀ j v, P.h1L2 j v = boxH1 v
   X0_eq : P.X0 = X0K K
   X1_eq : P.X1 = X1K K
+  Gφ_eq : P.Gφ = GφK K
   Gψ_eq : P.Gψ = GψK K
   coef_le : ∀ j, |a1C c.rr c.d c.η (pullMetric c.O c.rr c.d c.η c.G) (P.ctr j)| +
     |a2C c.rr c.d c.η (pullMetric c.O c.rr c.d c.η c.G) (P.ctr j)| +
@@ -672,9 +673,9 @@ theorem family_χ_eq_one {c : ChartAt K} (hη : c.η ≤ famEta K) (F : ℝ) (hF
 /-- **The family target** (HANDOFF_FAMILY, with REVIEW_1783_FAMILY F1/F2): for every chart of the
 class with `η ≤ famEta K` (F-free), every `F ≥ 1` and `δ > 0`, the concrete family has all the
 facts the consumers read, with class constants. -/
-theorem exists_family (c : ChartAt K) (hη : c.η ≤ famEta K) (F : ℝ) (hF : 1 ≤ F) (δ : ℝ)
-    (hδ : 0 < δ) : ∃ P : PolarBoxFamily c F, FamilyFacts P δ := by
-  have hF0 : 0 < F := by linarith
+theorem family_facts (c : ChartAt K) (hη : c.η ≤ famEta K) (F : ℝ) (hF : 1 ≤ F) (δ : ℝ)
+    (hδ : 0 < δ) : FamilyFacts (family c hη F (one_pos.trans_le hF) δ) δ := by
+  have hF0 : 0 < F := one_pos.trans_le hF
   have hf := famEta_facts c.η_pos.le hη
   have hm := c.mem
   have hs := c.s₀_pos
@@ -690,7 +691,6 @@ theorem exists_family (c : ChartAt K) (hη : c.η ≤ famEta K) (F : ℝ) (hF : 
     intro j w
     rw [← MathlibExt.Analysis.Scattering.BoxChainPolar3D.PolarBoxFamily.box_map P j]
     exact AffBox.map_inv' _ w
-  refine ⟨P, ?_⟩
   refine
     { countable := by
         change Countable {k : ℕ × ℤ × ℤ // Good c δ k}; infer_instance
@@ -704,6 +704,7 @@ theorem exists_family (c : ChartAt K) (hη : c.η ≤ famEta K) (F : ℝ) (hF : 
       h1_pin := fun _ _ => rfl
       X0_eq := rfl
       X1_eq := rfl
+      Gφ_eq := rfl
       Gψ_eq := rfl
       coef_le := ?_ }
   · -- the cover
@@ -780,6 +781,92 @@ theorem exists_family (c : ChartAt K) (hη : c.η ≤ famEta K) (F : ℝ) (hF : 
     calc _ ≤ 3 / 2 * (ρc c.rr c.d c.η (P.ctr j) * X0K K) := h
       _ ≤ 3 / 2 * (placeP K.rhi K.l₂ * X0K K) := by gcongr
 
+/-- The family target (HANDOFF_FAMILY): the concrete family with all its facts. -/
+theorem exists_family (c : ChartAt K) (hη : c.η ≤ famEta K) (F : ℝ) (hF : 1 ≤ F) (δ : ℝ)
+    (hδ : 0 < δ) : ∃ P : PolarBoxFamily c F, FamilyFacts P δ :=
+  ⟨_, family_facts c hη F hF δ hδ⟩
+
 end Exists
+
+/-! ## The bend floor (K2B W′, HANDOFF_FAMILY step 6)
+
+For a chart with the shell foliation `x̃ = ‖·‖`, under the class's `D` ceiling, every region point
+below `famEta K` has bend `≥ famM K = rlo² g / 16` (`g` the ceiling gap), for every direction `θ`:
+`class_bend_floor` (the class constant `≤ kappaBend`) composed with `bend_lower` (the bend tie). -/
+
+section Bend
+
+open MathlibExt.Analysis.Scattering.LocalInjectivity3D (ChartClass ChartAt)
+open MathlibExt.Analysis.Scattering.PolarCapScatChart3D (pullMetric region xc_eq norm_x₀)
+open MathlibExt.Analysis.Scattering.PolarBoxDeviation3D (a1C a2C bC)
+open MathlibExt.Analysis.Scattering.BoxChainPolar3D (PolarBoxFamily)
+
+variable {K : ChartClass}
+
+open MathlibExt.Analysis.Scattering.BendPositivity3D (DCeiling ceilGap kappaBend bend_lower
+  hconv_of_mem class_bend_floor class_bend_inputs cap_bounds cGammaClass)
+open MathlibExt.Analysis.Scattering.ScatteringTensorSymbol3D (bendForm)
+
+variable (K) in
+/-- **The bend floor constant** `famM K = rlo² (κ_min c_G − dhi/((1+dhi) rlo)) / 16`. -/
+def famM : ℝ := K.rlo ^ 2 * ceilGap (K.κmin * K.cG) K.rlo K.dhi / 16
+
+theorem famM_pos (hK : DCeiling K.toChartClass) : 0 < famM K := by
+  unfold famM ceilGap
+  have := K.rlo_pos
+  have : 0 < K.κmin * K.cG - K.dhi / ((1 + K.dhi) * K.rlo) := sub_pos.2 hK
+  positivity
+
+/-- **The bend floor at a region point** (shell foliation, `D` ceiling, `η ≤ famEta K`). -/
+theorem bend_floor_at (c : ChartAt K) (hxt : c.xt = fun z : E3 => ‖z‖)
+    (hK : DCeiling K.toChartClass) (hη : c.η ≤ famEta K) {w : E3}
+    (hw : w ∈ region c.O c.rr c.d c.η (K.l₂ * c.η)) (θ : ℝ) :
+    famM K ≤ bendForm (a1C c.rr c.d c.η (pullMetric c.O c.rr c.d c.η c.G) w)
+      (a2C c.rr c.d c.η (pullMetric c.O c.rr c.d c.η c.G) w)
+      (bC c.rr c.d c.η (pullMetric c.O c.rr c.d c.η c.G) w) (Real.cos θ) (Real.sin θ) := by
+  have hm : K.Mem c.O c.rr c.d c.G c.Ucol (fun z : E3 => ‖z‖) := hxt ▸ c.mem
+  have hf := famEta_facts c.η_pos.le hη
+  have hηb : c.η ≤ K.ηbar := hη.trans ((min_le_left _ _).trans (min_le_left _ _))
+  have hηc : c.η ≤ MathlibExt.Analysis.Scattering.BendPositivity3D.etaChClass K.toChartClass :=
+    hη.trans ((min_le_left _ _).trans (min_le_right _ _))
+  have hηI : c.η ∈ Set.Ioc 0 K.ηbar := ⟨c.η_pos, hηb⟩
+  have hr := hm.rr_mem.1
+  have hηr : c.η < c.rr := by linarith [hf.2.2.2.2.2.1, K.rlo_pos]
+  have hη0 : 0 ≤ c.η := c.η_pos.le
+  have hη₂ : 0 ≤ K.l₂ * c.η := mul_nonneg K.l₂_pos.le hη0
+  obtain ⟨hC, hΓ, -, hM⟩ := class_bend_inputs hm hηI hw hK hηc
+  have hz : Ψ c.O c.rr c.d c.η w ∈ c.Ucol := hm.mem_of_region hηI hw
+  have hz0 : Ψ c.O c.rr c.d c.η w ≠ 0 := by
+    have hr0 : 0 < c.rr := lt_of_le_of_lt hη0 hηr
+    have hp : ‖c.d • x₀ c.O c.rr‖ = c.d * c.rr := by
+      simp only [norm_smul, norm_x₀ (O := c.O) hr0.le, Real.norm_of_nonneg hm.d_pos.le]
+    have hxc := xc_eq (O := c.O) c.s₀_pos w
+    exact (cap_bounds hm.d_pos hηr hη0 hη₂ hp (by linarith [hw.1]) hw.2.le).1
+  have hlow := bend_lower c.s₀_pos c.mem.metric hw hm.d_pos hηr hη0 hη₂
+    (mul_pos K.κmin_pos K.cG_pos).le hC (hconv_of_mem hm hz hz0) hΓ hM.le θ
+  exact (class_bend_floor hm hηI hw hK hηc hf.2.2.2.2.1 c.s₀_pos).trans hlow
+
+/-- **The bend floor at every centre of the family** (REVIEW_1783_FAMILY N3). -/
+theorem family_bend_floor (c : ChartAt K) (hxt : c.xt = fun z : E3 => ‖z‖)
+    (hK : DCeiling K.toChartClass) (hη : c.η ≤ famEta K) (F : ℝ) (hF : 0 < F) (δ : ℝ)
+    (j : (family c hη F hF δ).ι) (θ : ℝ) :
+    famM K ≤ bendForm
+      (a1C c.rr c.d c.η (pullMetric c.O c.rr c.d c.η c.G) ((family c hη F hF δ).ctr j))
+      (a2C c.rr c.d c.η (pullMetric c.O c.rr c.d c.η c.G) ((family c hη F hF δ).ctr j))
+      (bC c.rr c.d c.η (pullMetric c.O c.rr c.d c.η c.G) ((family c hη F hF δ).ctr j))
+      (Real.cos θ) (Real.sin θ) :=
+  bend_floor_at c hxt hK hη j.2.1 θ
+
+/-- **The family target with the bend floor**: for a chart with the shell foliation, under the
+`D` ceiling, the family has all its facts and bend `≥ famM K > 0` at every centre. -/
+theorem exists_family_bend (c : ChartAt K) (hxt : c.xt = fun z : E3 => ‖z‖)
+    (hK : DCeiling K.toChartClass) (hη : c.η ≤ famEta K) (F : ℝ) (hF : 1 ≤ F) (δ : ℝ)
+    (hδ : 0 < δ) : ∃ P : PolarBoxFamily c F, FamilyFacts P δ ∧ ∀ j θ,
+      famM K ≤ bendForm (a1C c.rr c.d c.η (pullMetric c.O c.rr c.d c.η c.G) (P.ctr j))
+        (a2C c.rr c.d c.η (pullMetric c.O c.rr c.d c.η c.G) (P.ctr j))
+        (bC c.rr c.d c.η (pullMetric c.O c.rr c.d c.η c.G) (P.ctr j)) (Real.cos θ) (Real.sin θ) :=
+  ⟨_, family_facts c hη F hF δ hδ, family_bend_floor c hxt hK hη F _ δ⟩
+
+end Bend
 
 end MathlibExt.Analysis.Scattering.PolarBoxFamily3D
