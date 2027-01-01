@@ -8,6 +8,7 @@ module
 public import MathlibExt.Analysis.Scattering.UnitFamFlow3D
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.Calculus.ContDiff.RCLike
+public import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 
 /-!
 # unitFam steps 2-4: the truncated geodesic spray, its flow, the band, the density
@@ -74,6 +75,18 @@ structure SprayData (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   koszul : ∀ x v, fderiv ℝ G x v v v = 2 * G x v (Γ x v v)
   ρ_one : ∀ s ∈ Icc (1 / 4 : ℝ) 4, ρ s = 1
   ρ_zero : ∀ s, 8 ≤ s → ρ s = 0
+
+/-- The cut-off: a smooth bump, `1` on `[1/4, 4]` (= `closedBall (17/8) (15/8)`), `0` off
+`(1/8, 33/8)`. -/
+def cutBump : ContDiffBump (17 / 8 : ℝ) := ⟨15 / 8, 2, by norm_num, by norm_num⟩
+
+lemma cutBump_one {s : ℝ} (hs : s ∈ Icc (1 / 4 : ℝ) 4) : cutBump s = 1 :=
+  cutBump.one_of_mem_closedBall (by
+    rw [Real.closedBall_eq_Icc]; simp only [cutBump]; constructor <;> linarith [hs.1, hs.2])
+
+lemma cutBump_zero {s : ℝ} (hs : 8 ≤ s) : cutBump s = 0 :=
+  cutBump.zero_of_le_dist (by
+    simp only [cutBump, Real.dist_eq]; rw [abs_of_nonneg (by linarith)]; linarith)
 
 namespace SprayData
 
