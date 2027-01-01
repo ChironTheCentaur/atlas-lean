@@ -26,7 +26,7 @@ sysctl -w vm.max_map_count=1048576 >/dev/null 2>&1 || true
 lake build $LP.Ladder.Cut.F23_2.CutTab $LP.Ladder.Cut.F23_2.C000 $LP.Ladder.Cut.F23_2.C001 $LP.Ladder.Cut.F23_2.C011 \
   $LP.T2d.Triples.M2Cut $LP.T2a.FExUpSalted >> $LOG 2>&1 || { say "PREP_BUILD_FAIL"; exit 1; }
 say PREP_OK
-CK=$A/scripts/jaswal_ladder_cut
+CK=$A/scripts/jaswal_ladder_cut_v2
 SH=${SHARDS:-1}   # drivers per triple type (cell_driver --shard K/N: disjoint cells, same mix of sizes)
 pass_type() {   # one pass of one type over SH shards side by side; $2... = env assignments
   local T=$1; shift; local tag=$1; shift

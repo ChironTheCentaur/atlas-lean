@@ -6,7 +6,7 @@
 set -e
 K=$(cd $(dirname $0) && pwd); . $K/../jaswal_ladder/env.sh
 SL=$1; NAME=P2_$SL; SRC=$ATLAS/MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2d/Data/T2dP2_$SL.lean
-CK=$K/../jaswal_ladder_cut; CD=$LDIR/Cut/$NAME; mkdir -p $LDIR/Data $CD $RUNS/$NAME
+CK=$K/../jaswal_ladder_cut_v2; CD=$LDIR/Cut/$NAME; mkdir -p $LDIR/Data $CD $RUNS/$NAME
 SHA=$(grep -o 'sha256 of the file: `[0-9a-f]*`' $SRC | grep -o '[0-9a-f]\{64\}')
 cat > $LDIR/Data/$NAME.lean <<LEAN
 /-

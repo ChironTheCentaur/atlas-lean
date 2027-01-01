@@ -53,7 +53,7 @@ for T in 000 001 011; do
   c=$(ls $W/lcut/cells/F23_2/$T/*.done 2>/dev/null | grep -vE '_(leaf|field)\.done' | head -1 | xargs -r basename | sed 's/\.done$//')
   [ -n "$c" ] || { no plant_leaf_$T "no finished cell to plant in"; continue; }
   rm -f $W/lcut/cells/F23_2/$T/${c}_leaf.done $W/lcut/cells/F23_2/$T/${c}_leaf.fail
-  python3 -I scripts/jaswal_ladder_cut/cell_driver.py F23_2 $T --only $c --plant leaf > $G/plant_leaf_$T.log 2>&1
+  python3 -I scripts/jaswal_ladder_cut_v2/cell_driver.py F23_2 $T --only $c --plant leaf > $G/plant_leaf_$T.log 2>&1
   [ -f $W/lcut/cells/F23_2/$T/${c}_leaf.fail ] && [ ! -f $W/lcut/cells/F23_2/$T/${c}_leaf.done ] && ok plant_leaf_$T "$c red" || no plant_leaf_$T "$c stayed green"
 done
 sha256sum MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2d/Triples/M2Final.lean $D/Row000.lean $D/Row001.lean $D/Row011.lean > $G/shipped_sha256.txt

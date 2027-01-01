@@ -14,20 +14,9 @@ ns_end = body[nsl.start():]
 body = body[:nsl.start()]
 decls = re.split(r'\n(?=private def |private theorem |theorem )', body)
 decls = [d.strip('\n') for d in decls if d.strip()]
-# a `set_option ... in` prefix line belongs to the NEXT declaration, but the split above leaves it at the end of the
-# previous one (an ungrouped _Qhgx_5 module ended with a dangling `set_option ... in` and failed to parse)
-for i in range(len(decls) - 1):
-    ls = decls[i].split('\n')
-    pre = []
-    while ls and re.match(r'set_option \S+ \S+ in\s*$', ls[-1]):
-        pre.insert(0, ls.pop())
-    if pre:
-        decls[i] = '\n'.join(ls).rstrip('\n')
-        decls[i + 1] = '\n'.join(pre) + '\n' + decls[i + 1]
 D, P, T, R = [], [], [], []
 for d in decls:
     d2 = d.replace('private def ', 'def ', 1).replace('private theorem ', 'theorem ', 1)
-    d = re.sub(r'^(set_option \S+ \S+ in\n)+', '', d)  # classify by the declaration itself
     if d.startswith('private def '):
         D.append(d2)
     elif re.match(r'private theorem (hp_\d+|hqB_\d+) ', d):
@@ -44,9 +33,6 @@ def mk(name, imports, decls_):
     if imports:  # data imports already pull the cell table
         pass
     txt = h + '\n\n'.join(decls_) + '\n' + ns_end
-    if 'bindUpFast_of_salted' in txt:   # tagged Gram digits: no numeral hash collisions on large grids
-        j = [m.end() for m in re.finditer(r'public import [^\n]+\n', txt)][-1]
-        txt = txt[:j] + 'public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.FExUpSalted\n' + txt[j:]
     open('%s/%s.lean' % (outdir, name), 'w').write(txt)
 # piece bindings grouped so each module's kernel work stays under BUDGET (cost ~ grid size * F)
 import os

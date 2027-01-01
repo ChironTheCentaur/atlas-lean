@@ -31,11 +31,6 @@ if '--box' in sys.argv:
     BOX = sys.argv[sys.argv.index('--box') + 1]
     args = [a for a in args if a != BOX]
     BOX = 'all' if BOX == 'all' else set(open(BOX).read().split())
-POLE = None        # --pole A (c241 pole slices): only the charts with F A = some false (T2d/PoleCut.lean reduces
-                   # the others to them at a vertex with hA A = 0); hcomp is stated for those charts only
-if '--pole' in sys.argv:
-    POLE = int(sys.argv[sys.argv.index('--pole') + 1])
-    del args[args.index(sys.argv[sys.argv.index('--pole') + 1], 3)]   # the value after --pole (after H0..H2)
 PLANT = ''
 if '--plant' in sys.argv:
     PLANT = sys.argv[sys.argv.index('--plant') + 1]
@@ -81,7 +76,6 @@ def aform(a):
 
 def charts():
     for F in product([0, 1, None], repeat=3):
-        if POLE is not None and F[POLE] != 0: continue
         k = sum(f is None for f in F)
         for J in combinations(range(4), k):
             yield F, J
@@ -357,7 +351,6 @@ L.append('/-- The table of cut charts. -/')
 L.append('def tab : List ((Fin 3 → Option Bool) × Finset (Fin 4) × List Cell) := [\n  %s]\n' % ',\n  '.join(
     '(%s, %s, cells_%s)' % e for e in entries))
 L.append('theorem hcomp : ∀ (F : Fin 3 → Option Bool) (J : Finset (Fin 4)),\n'
-         + ('    F %d = some false →\n' % POLE if POLE is not None else '') +
          '    J.card = D4Packing.MarkedBridge.Charts.nfree F → ∃ q ∈ tab, q.1 = F ∧ q.2.1 = J := by\n'
          '  decide\n')
 L.append('theorem hfit : ∀ q ∈ tab, ∀ c ∈ q.2.2, c.fits q.2.1 = true := by\n  decide +kernel\n')

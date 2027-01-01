@@ -382,7 +382,7 @@ class Eng:
         return ((den * x + num * (self.R * K - y) + self.R * ((1 << (self.W - 1)) - T)) & self.guard) == self.guard
 
 
-WR = Br + max(shape) + 2 + int(os.environ.get('LCUT_WEXTRA', '0'))   # WEXTRA: room for multipliers with large denominators (M leaves near a tight Gram edge)
+WR = Br + max(shape) + 2
 EN = Eng(shape, Br, WR)
 x_tot = EN.pack(xroot)
 
@@ -537,7 +537,6 @@ def search_c():
     toks = ptr[:m]
     lib.tree_free(ptr)
     cst = dict(zip(('boxes', 'P', 'G', 'M', 'fail'), st[:5]), maxdepth=st[16])
-    FAILREC[:] = [(st[6 + 2 * i], st[7 + 2 * i]) for i in range(st[5])]
     pos = 0
 
     def rd():
@@ -575,9 +574,6 @@ def search_c():
     return pick(u), cst
 
 
-FAILREC = []   # (depth, turns) of the first failing boxes found by treesearch.c
-
-
 TOP = bool(KAP)      # some ceiling can bind on this cell (else the old, stronger form): the tree is a CTree: leaves ['L', constraint, tree] under nodes that halve every net
 if TOP and len(YS) > 1:
     assert args.engine in ('auto', 'c'), 'the ceilings need treesearch.c'
@@ -595,29 +591,6 @@ if TOP and tree[0] != 'L' and len(YS) == 1:
     tree = ['L', 0, tree]
 if TOP:
     stats['nets'] = [q[0] for q in CONS]
-if os.environ.get('LCUT_FAILBOX') and FAILREC:
-    # Diagnosis only (2026-12-25): where the first failing boxes lie, as sub-intervals of the cell's three unit axes.
-    # Replays the split axes of the search (pick_axis on the same nets) down each recorded path. With a large
-    # --maxboxes and a small --depth these are boxes that do not close by that depth, not boxes cut by the budget.
-    fb = []
-    for d_, turns in FAILREC:
-        xx, iv, ys = x_tot, [[Fraction(0), Fraction(1)] for _ in range(3)], list(YS)
-        for dd in range(d_):
-            ax = pick_axis(xx, dd); sd = (turns >> dd) & 1 if dd < 62 else 0
-            mid = (iv[ax][0] + iv[ax][1]) / 2
-            iv[ax] = [iv[ax][0], mid] if sd == 0 else [mid, iv[ax][1]]
-            xx = EN.halve(xx, ax, sd, False)
-            ys = [EN.halve(yy, ax, sd, True) for yy in ys]
-        # least Bernstein coefficient of the piece net and of each constraint net, over the offset O (a negative value
-        # that does not shrink with depth points at a real violation; one shrinking like the box width at a tight set)
-        mn = lambda v: min(w - EN.O for w in EN.unpack(v)) / EN.O
-        px_, py_ = [w - EN.O for w in EN.unpack(xx)], [w - EN.O for w in EN.unpack(ys[0])]
-        blk = sum(1 for u_, v_ in zip(px_, py_) if v_ > 0 and u_ < 0) + sum(1 for u_, v_ in zip(px_, py_) if v_ == 0 and u_ < 0)
-        lo_ = max([Fraction(u_, v_) for u_, v_ in zip(px_, py_) if v_ < 0 and u_ < 0] + [Fraction(0)])
-        hi_ = min([Fraction(u_, v_) for u_, v_ in zip(px_, py_) if v_ > 0 and u_ >= 0] + [Fraction(10 ** 30)])
-        fb.append(dict(depth=d_, box=[[float(l), float(h)] for l, h in iv], minx=mn(xx), miny=[mn(yy) for yy in ys],
-                       mblock=blk, mlo=float(lo_), mhi=float(hi_), nneg_x=sum(1 for u_ in px_ if u_ < 0), N=len(px_)))
-    print('FAILBOXES', json.dumps(fb))
 info = dict(cid=args.cid, shape=shape, pieces=[dict(dg=p['dg'], F=p['F']) for p in PD], S=S, extra=extra,
             shL=shL, shR=shR, We=We, kg=kg, FG=FG, EG=EG, groups=GR, stats=stats)
 print(json.dumps(info))
@@ -950,8 +923,8 @@ else:
 private theorem hGOK : gramTermsOKC (CutTab.bq tt) (CutTab.wq tt) Jc cl %d G_ch = true := by
   decide +kernel
 private theorem hG : Terms.fits cfg G_ch = true := by decide +kernel
-private theorem hbG : bindUpFast cfg y_tot %d %d (Terms.conv cfg G_ch) = true :=
-  bindUpFast_of_salted (by decide +kernel)''' % (EG, kg, FG)
+private theorem hbG : bindUpFast cfg y_tot %d %d (Terms.conv cfg G_ch) = true := by
+  decide +kernel''' % (EG, kg, FG)
     HYPK, KARG, CONARGS = '', '', 'hy hGOK hG hbG'
 L.append(HEL + '''private theorem hx : okBFast cfg x_tot = true := by decide +kernel
 %s

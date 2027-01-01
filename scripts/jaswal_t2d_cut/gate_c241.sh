@@ -58,7 +58,7 @@ for s in $F0 $(echo $SL | cut -d' ' -f24); do for T in 000 001; do
   F=P2_$s; c=$(ls $W/lcut/cells/$F/$T/*.done 2>/dev/null | grep -vE '_(leaf|field)\.done' | head -1 | xargs -r basename | sed 's/\.done$//')
   [ -n "$c" ] || { no plant_leaf_${s}_$T "no finished cell to plant in"; continue; }
   rm -f $W/lcut/cells/$F/$T/${c}_leaf.done $W/lcut/cells/$F/$T/${c}_leaf.fail
-  python3 -I scripts/jaswal_ladder_cut/cell_driver.py $F $T --only $c --plant leaf > $G/plant_leaf_${s}_$T.log 2>&1
+  python3 -I scripts/jaswal_ladder_cut_v2/cell_driver.py $F $T --only $c --plant leaf > $G/plant_leaf_${s}_$T.log 2>&1
   [ -f $W/lcut/cells/$F/$T/${c}_leaf.fail ] && [ ! -f $W/lcut/cells/$F/$T/${c}_leaf.done ] && ok plant_leaf_${s}_$T "$c red" || no plant_leaf_${s}_$T "$c stayed green"
 done; done
 sha256sum $M/T2d/Triples/C241Final.lean $M/Ladder/Cut/P2_*/Row00?.lean > $G/shipped_sha256.txt

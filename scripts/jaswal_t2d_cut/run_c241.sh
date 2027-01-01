@@ -40,7 +40,7 @@ sysctl -w vm.max_map_count=1048576 >/dev/null 2>&1 || true
 T0=""; for s in $SL; do T0="$T0 $LP.Ladder.Cut.P2_$s.CutTab $LP.Ladder.Cut.P2_$s.C000 $LP.Ladder.Cut.P2_$s.C001 $LP.T2d.Triples.P2Cut_$s"; done
 lake build $T0 $LP.Ladder.PoleCutAssembly $LP.T2a.FExUpSalted >> $LOG 2>&1 || { say "PREP_BUILD_FAIL"; exit 1; }
 say PREP_OK
-CK=$A/scripts/jaswal_ladder_cut
+CK=$A/scripts/jaswal_ladder_cut_v2
 pair1() {   # $1 = slice, $2 = type: dump, normal, heavy
   local F=P2_$1 T=$2
   [ $LCUT_DEADLINE -gt 0 ] && [ $(date -u +%s) -ge $LCUT_DEADLINE ] && return 0
