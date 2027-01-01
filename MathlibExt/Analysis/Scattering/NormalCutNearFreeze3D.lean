@@ -71,13 +71,14 @@ open MathlibExt.Analysis.Scattering.PolarBoxDeviation3D (boxSet isClosed_boxSet 
   a1C a2C bC)
 open MathlibExt.Analysis.Scattering.PolarBoxFamily3D (boxH1 famA)
 open MathlibExt.Analysis.Scattering.PolarBoxLargeScale3D (phiScale psiScale contDiff_phiScale
-  abs_phiScale_le fderiv_phiScale_le mem_boxSet_of_phiScale_ne etaLarge etaLarge_pos
-  familyR familyR_facts GφUnit GφUnit_nonneg)
-open MathlibExt.Analysis.Scattering.DivL2Extension3D (L2S cutL)
+  abs_phiScale_le etaLarge etaLarge_pos familyR familyR_facts GφUnit GφUnit_nonneg)
+open MathlibExt.Analysis.Scattering.NormalCutGlobalSchur3D (fderiv_phiScale_le mem_boxSet_of_phiScale_ne)
+open MathlibExt.Analysis.Scattering.DivL2Extension3D (cutL)
+open MathlibExt.Analysis.Scattering.FrozenHodgeGrad3D (L2S)
 open MathlibExt.Analysis.Scattering.ScatteringTensorSymbol3D (bendForm)
 open MathlibExt.Analysis.Scattering.ScatteringTensorFrozenKernel3D (chiMoment kernelTensorVec
   frozenNormalKernel)
-open MathlibExt.Analysis.Scattering.ScatteringTensorFrozenOp3D (chiScale chiScaleRadius)
+open MathlibExt.Analysis.Scattering.ScatCutKernelFourier3D (chiScale chiScaleRadius)
 open MathlibExt.Analysis.Scattering.ScatCutKernelFourier3D (cutEps cutEps_pos psiCut
   psiCut_eq_zero contDiff_psiCut psiCut_nonneg psiCut_le_one cutNormalKernel)
 open MathlibExt.Analysis.Scattering.ScatCutOpL23D (cutNormalOpL2 WIntS6 boxH1_add_le boxH1_sub_le
@@ -93,7 +94,8 @@ open MathlibExt.Analysis.Scattering.NormalCutFlowKernel3D (famMD famMD_pos etaBe
   ownBendAt bend_floor_of_data wtPsi CapExpPkg expAt psiAt kernelTrue etaKernel etaKernel_pos)
 open MathlibExt.Analysis.Scattering.KernelL2ToH1Schur3D (CExpKernel decayProf)
 open MathlibExt.Analysis.Scattering.ScatCommutatorBound3D (cexp_h1_bound sum_sq_matrix_le)
-open MathlibExt.Analysis.Scattering.HalfSobolevDomainWiring3D (wSq halfWeight comp)
+open MathlibExt.Analysis.Scattering.HalfSobolevDomainWiring3D (wSq halfWeight)
+open MathlibExt.Analysis.Scattering.PolarBoxFamily3D (comp)
 open MathlibExt.Analysis.Scattering.BoxKernelFactorCompare3D (abs_prod_le abs_prod_sub_prod_le
   hasFDerivAt_prod_sub_prod)
 open MathlibExt.Analysis.Scattering.BoxModelOwnBend3D (ei bil ownA₁ ownA₂ ownB ownBend_eq
@@ -634,10 +636,10 @@ lemma etaNear_le_inv_Sbig3 (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R�
 lemma familyR_box_map_apply (c : ChartAt K) {R : ℝ} (hR : 0 < R) (hη : c.η ≤ etaLarge K R)
     {F : ℝ} (hF : 0 < F) (δ : ℝ)
     (j : (familyR c hR hη F hF δ).ι) (Z : E3) (a : Fin 3) :
-    ((familyR c hR hη F hF δ).box j).B.map Z a =
+    (((familyR c hR hη F hF δ).box j).B.map Z) a =
       (familyR c hR hη F hF δ).ctr j a +
         scale c.rr c.d c.η ((familyR c hR hη F hF δ).ctr j) a * Z a := by
-  have heq : ((familyR c hR hη F hF δ).box j).B.map Z =
+  have heq : (((familyR c hR hη F hF δ).box j).B.map Z) =
       PolarBoxDeviation3D.polarBox c.rr c.d c.η ((familyR c hR hη F hF δ).ctr j) Z :=
     (familyR_facts c hR hη F hF δ).1 j Z
   rw [heq]
@@ -683,8 +685,8 @@ lemma polar_box_gamma_identities (c : ChartAt K) {R : ℝ} (hR : 0 < R) (hη : c
     (hxz : 0 < xc c.rr c.d c.η (((familyR c hR hη F hF δ).box j).B.map Z)) :
     let P := familyR c hR hη F hF δ
     let p := P.ctr j
-    let z := (P.box j).B.map Z
-    let y := (P.box j).B.map W
+    let z := ((P.box j).B.map Z)
+    let y := ((P.box j).B.map W)
     let q := xc c.rr c.d c.η p / ρc c.rr c.d c.η p
     let t := xc c.rr c.d c.η p * Z 0
     gamma0 q t = scale c.rr c.d c.η p 0 / scale c.rr c.d c.η z 0 ∧
@@ -743,8 +745,8 @@ lemma varScaleKernel_eq_box_form (c : ChartAt K) {R : ℝ} (hR : 0 < R) (hη : c
     (hxz : 0 < xc c.rr c.d c.η (((familyR c hR hη F hF δ).box j).B.map Z)) :
     let P := familyR c hR hη F hF δ
     let p := P.ctr j
-    let z := (P.box j).B.map Z
-    let y := (P.box j).B.map W
+    let z := ((P.box j).B.map Z)
+    let y := ((P.box j).B.map W)
     let q := xc c.rr c.d c.η p / ρc c.rr c.d c.η p
     let α₀ := bendVec c p
     let β : E3 → E3 := fun Z' => bendVec c ((P.box j).B.map Z') - α₀
@@ -772,8 +774,8 @@ lemma norm_Δz_equiv (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁) (p
     {Z W : E3} (hZ : Z ∈ boxSet R) (hW : W ∈ boxSet (4 * R)) :
     let hR0 : 0 < R := lt_of_lt_of_le (by norm_num) hR
     let P := familyR c hR0 (hη.trans (etaFar_le_etaLarge D hDR pkg R)) F (one_pos.trans_le hF) δ
-    let z := (P.box j).B.map Z
-    let y := (P.box j).B.map W
+    let z := ((P.box j).B.map Z)
+    let y := ((P.box j).B.map W)
     let Δz := diagLin (dinv (scale c.rr c.d c.η z)) (y - z)
     (1 / 8 : ℝ) * ‖W - Z‖ ≤ ‖Δz‖ ∧
     ‖Δz‖ ≤ 8 * ‖W - Z‖ ∧
@@ -985,8 +987,8 @@ lemma norm_Utrue_sub_Vvar_le (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.
     let hR0 : 0 < R := lt_of_lt_of_le (by norm_num) hR
     let P := familyR c hR0 (hη.trans (etaNear_le_etaLarge D hDR pkg C_chr F R))
       F (one_pos.trans_le hF) δ
-    let z := (P.box j).B.map Z
-    let y := (P.box j).B.map W
+    let z := ((P.box j).B.map Z)
+    let y := ((P.box j).B.map W)
     let Δz := diagLin (dinv (scale c.rr c.d c.η z)) (y - z)
     let U := diagLin (dinv (scale c.rr c.d c.η z)) (psiAt pkg c z y)
     let V := frozenPsi (bendVec c z 0) (bendVec c z 1) (bendVec c z 2) 0 Δz
@@ -1195,6 +1197,7 @@ lemma norm_Utrue_sub_Vvar_le (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.
         mul_le_mul_of_nonneg_left h1 hxz.le
     _ = xc c.rr c.d c.η z * nearDeltaConst K pkg * (1 + ‖Δz‖) * ‖Δz‖ ^ 2 := by ring
 
+open Classical in
 /-- **Axial-Cone Vanishing Lemma**:
 for `Z ≠ W`, if `W ∉ boxSet (4 * R)`, OR `Z ∉ boxSet (3 * R / 4)`, OR
 `cylS V ≤ 16 * δ_maj`, OR `1 / 2 ≤ |cylL V|`, then BOTH the true box kernel and
@@ -1986,15 +1989,15 @@ theorem hasFDerivAt_Utrue_sub_Vvar_active (D : MetricTrueFamData K) (hDR : D.Rre
         |chr (pullMetric c.O c.rr c.d c.η c.G) z m i j| ≤ C_chr ∧
         ‖fderiv ℝ (fun w => chr (pullMetric c.O c.rr c.d c.η c.G) w m i j) z‖ ≤ C_chr) ∧
       ‖bendVec c z‖ ≤ C_chr ∧ ‖fderiv ℝ (bendVec c) z‖ ≤ C_chr) :
-    ∃ C_UV > 0, ∀ {F R : ℝ}, 1 ≤ F → 4 ≤ R →
+    ∃ C_UV > 0, ∀ {F R : ℝ} (hF1 : 1 ≤ F) (hR4 : 4 ≤ R),
       ∀ {c : ChartAt K} (hη : c.η ≤ etaNear D hDR pkg C_chr F R) {δ : ℝ}
-        (j : (familyR c (lt_of_lt_of_le (by norm_num) (by assumption : 4 ≤ R))
+        (j : (familyR c (lt_of_lt_of_le (by norm_num) hR4)
           (hη.trans (etaNear_le_etaLarge D hDR pkg C_chr F R)) F
-          (one_pos.trans_le (by assumption : 1 ≤ F)) δ).ι)
+          (one_pos.trans_le hF1) δ).ι)
         {Z W : E3}, Z ∈ boxSet (3 * R / 4) → W ∈ boxSet (4 * R) → Z ≠ W →
-        let hR0 : 0 < R := lt_of_lt_of_le (by norm_num) (by assumption : 4 ≤ R)
+        let hR0 : 0 < R := lt_of_lt_of_le (by norm_num) hR4
         let P := familyR c hR0 (hη.trans (etaNear_le_etaLarge D hDR pkg C_chr F R)) F
-          (one_pos.trans_le (by assumption : 1 ≤ F)) δ
+          (one_pos.trans_le hF1) δ
         let B := (P.box j).B
         let p := P.ctr j
         let Δz : E3 → E3 := fun Z' =>
@@ -3279,15 +3282,15 @@ theorem cmp_vArr_active (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁)
         |chr (pullMetric c.O c.rr c.d c.η c.G) z m i j| ≤ C_chr ∧
         ‖fderiv ℝ (fun w => chr (pullMetric c.O c.rr c.d c.η c.G) w m i j) z‖ ≤ C_chr) ∧
       ‖bendVec c z‖ ≤ C_chr ∧ ‖fderiv ℝ (bendVec c) z‖ ≤ C_chr) :
-    ∃ C_arr > 0, ∀ {F R : ℝ}, 1 ≤ F → 4 ≤ R →
+    ∃ C_arr > 0, ∀ {F R : ℝ} (hF1 : 1 ≤ F) (hR4 : 4 ≤ R),
       ∀ {c : ChartAt K} (hη : c.η ≤ etaNear D hDR pkg C_chr F R) {δ : ℝ}
-        (j : (familyR c (lt_of_lt_of_le (by norm_num) (by assumption : 4 ≤ R))
+        (j : (familyR c (lt_of_lt_of_le (by norm_num) hR4)
           (hη.trans (etaNear_le_etaLarge D hDR pkg C_chr F R)) F
-          (one_pos.trans_le (by assumption : 1 ≤ F)) δ).ι)
+          (one_pos.trans_le hF1) δ).ι)
         {Z W : E3}, Z ∈ boxSet (3 * R / 4) → W ∈ boxSet (4 * R) → Z ≠ W →
-        let hR0 : 0 < R := lt_of_lt_of_le (by norm_num) (by assumption : 4 ≤ R)
+        let hR0 : 0 < R := lt_of_lt_of_le (by norm_num) hR4
         let P := familyR c hR0 (hη.trans (etaNear_le_etaLarge D hDR pkg C_chr F R)) F
-          (one_pos.trans_le (by assumption : 1 ≤ F)) δ
+          (one_pos.trans_le hF1) δ
         let B := (P.box j).B
         let p := P.ctr j
         let Δz : E3 → E3 := fun Z' =>
@@ -6687,6 +6690,48 @@ theorem cmp_vArr_active (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁)
 
 end ActiveFactorComparisons
 
+
+/-! ## Section 5: Hook 3 export (`near_freeze_boxH1_impl`) -/
+
+section NearExport
+
+variable {K : ChartClass}
+
+/-- **Hook 3 (`near_freeze_boxH1_impl`)**: near-region freezing comparison in box `H¹`.
+TODO(PR D): proof (Section 4B `cexpKernel_near_diff` + Section 5 assembly) not yet written. -/
+theorem near_freeze_boxH1_impl (hr : K.r = 0) (hχ : K.χ = χ₁)
+    (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁) (pkg : CapExpPkg K)
+    {F : ℝ} (hF : 1 ≤ F) :
+    ∃ Cn ≥ 0, ∀ {R : ℝ} (hR4 : 4 ≤ R),
+      ∃ (η_near : ℝ) (hηn : 0 < η_near) (hηle : η_near ≤ etaLarge K R),
+        ∀ (c : ChartAt K) (hcη : c.η ≤ η_near)
+          (fam : CurveFamily c.ch), TrueFam K fam →
+          ∀ {δ : ℝ}, 0 < δ → 32 * δ * R ≤ 1 →
+            ∀ (u : c.ch.L2F K.r),
+              let hR0 : 0 < R := lt_of_lt_of_le (by norm_num) hR4
+              let hF0 : 0 < F := one_pos.trans_le hF
+              let P := familyR c hR0 (hcη.trans hηle) F hF0 δ
+              let Y := P.toBoxFamily
+              let N := ntPsi K (wtPsi K) c F fam
+              let κ_min := famMD D
+              let κ_max := max (famMD D) (famA K)
+              ∀ (j : P.ι)
+                (hbend : ∀ θ : ℝ,
+                  κ_min ≤ bendForm (Y.a₁ j) (Y.a₂ j) (Y.b j) (Real.cos θ) (Real.sin θ) ∧
+                  bendForm (Y.a₁ j) (Y.a₂ j) (Y.b j) (Real.cos θ) (Real.sin θ) ≤ κ_max),
+                let w := tr c.ch K.r (P.box j).B (mulInd (nbrSet c R (P.box j).B) u)
+                let Ncut := cutNormalOpL2 hF (famMD_pos D) (le_max_left _ _) cutEps_pos hbend
+                let vCut := tr c.ch K.r (P.box j).B (Y.cut j u)
+                WIntS6 (Ncut vCut) ∧
+                WIntS6 (tr c.ch K.r (P.box j).B (Y.cut j (N (mulInd (nbrSet c R (P.box j).B) u)))) ∧
+                WIntS6 (cutL (Y.B j).φ (Y.B j).contDiff1 (Y.B j).le_one (Ncut w)) ∧
+                boxH1 (cutL (Y.B j).φ (Y.B j).contDiff1 (Y.B j).le_one (Ncut w) -
+                    tr c.ch K.r (P.box j).B
+                      (Y.cut j (N (mulInd (nbrSet c R (P.box j).B) u)))) ≤
+                  (Cn / R + Cn * xc c.rr c.d c.η (P.ctr j) * R) * ‖w‖ := by
+  sorry
+
+end NearExport
 
 /-! ## Remaining WIP (~400L to append):
 * Section 4B: `cexpKernel_near_diff` (plug 9 active factors into `BoxKernelFactorCompare3D.hasFDerivAt_prod_sub_prod`)
