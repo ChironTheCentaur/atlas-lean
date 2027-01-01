@@ -33,10 +33,15 @@ six-factor product is bounded by itself.
   most twice the bound, with the last factor `k!/((c/2)m²)^k = k! (128 δ²/(c |Δ|²))^k`: any
   power of `δ/|Δ| = O(t|Δ|)` (box smallness), times `1/|Δ|²` from `s⁻²`.
 
-What this does NOT do: the derivative of the product on the cone; region (B); the joint
-instantiation at `jUv` / `jVv` (the hypotheses are stated for a launch vector `u` near
-`frozenPsi(own) 0 Δ`, which is what `BoxHyp.hδ` gives at `jUv`); and the bend floor `κ₀ ≤ κ(u)`
-for the true launch stays a hypothesis.
+* `prod_sheetFrozen`, `cone_sheet_box`: the headline at the box, for the joint launches
+  `U = jUv (Z, Δ)`, `V = jVv (Z, Δ)` and the six factors of `LaunchSheetProduct3D`, under
+  `LaunchPsiFacts` (which gives `‖U − V‖ ≤ δ`), with `|det| ≤ D₀` and the two bend floors as
+  hypotheses.
+
+What this does NOT do: the derivative of the product on the cone; region (B)
+(`LaunchFarBox3D`); the bend floor `κ₀ ≤ κ(U)` for the true launch and the density bound
+`|det| ≤ D₀` stay hypotheses (the twin meets them at a launch phase with
+`box_det_sub_le_sharp`).
 -/
 
 @[expose] public section
@@ -53,7 +58,12 @@ open MathlibExt.Analysis.Scattering.LaunchSmallFactors3D (abs_kernelTensorVec_le
 open MathlibExt.Analysis.Scattering.LaunchWeightConj3D (sumExp sumExp_self_le)
 open MathlibExt.Analysis.Scattering.LaunchAxisCone3D (pow_mul_gauss_le gauss_le_of_ge
   cone_true_lam_ge cone_frozen_v0_ge cone_frozen_lam_ge)
-open MathlibExt.Analysis.Scattering.LaunchKernelFrozen3D (frozenPsi)
+open MathlibExt.Analysis.Scattering.LaunchKernelFrozen3D (frozenPsi boxMapA)
+open MathlibExt.Analysis.Scattering.LaunchSheetProduct3D (sheetTrue sheetFrozen prod_sheetTrue)
+open MathlibExt.Analysis.Scattering.LaunchCoordJoint3D (jUv jVv)
+open MathlibExt.Analysis.Scattering.LaunchPsiFacts3D (LaunchPsiFacts)
+open MathlibExt.Analysis.Scattering.BoxModelOwnBend3D (ownA₁ ownA₂ ownB)
+open MathlibExt.Analysis.Scattering.LaunchDensCompare3D (boxJacMat)
 open MathlibExt.Analysis.Scattering.ScatteringTensorSymbol3D (bendForm)
 open MathlibExt.Analysis.Scattering.LaunchCoordCompare3D (frozen_cylS abs_bendForm_le
   abs_cylS_sub_le)
@@ -278,5 +288,58 @@ theorem cone_sheet_sub_le (a₁ a₂ b : ℝ) {Δ u : E3} {δ F S χ₀ κ₀ D 
   dsimp only at h1 h2
   calc |P D Q₁ u - P 1 Q₀ v| ≤ |P D Q₁ u| + |P 1 Q₀ v| := abs_sub _ _
     _ ≤ _ := by dsimp only [P, κ, c, CW, m, K]; linarith
+
+/-- The product of the six frozen factors, written out. -/
+theorem prod_sheetFrozen (ψ : E3 × E3 → E3) (c : E3) (a t F S : ℝ) (χ : ℝ → ℝ) (i j : Fin 6)
+    (Q : E3 × E3 → ℝ) (y : E3 × E3) :
+    ∏ k, sheetFrozen ψ c a t F S χ i j Q k y =
+      1 * ((cylS (jVv ψ c a t y))⁻¹ * (cylS (jVv ψ c a t y))⁻¹) *
+      sheetFrozen ψ c a t F S χ i j Q 2 y *
+      kernelTensorVec (cylL (jVv ψ c a t y)) (jVv ψ c a t y 1 / cylS (jVv ψ c a t y))
+        (jVv ψ c a t y 2 / cylS (jVv ψ c a t y)) i *
+      kernelTensorVec (cylL (jVv ψ c a t y)) (jVv ψ c a t y 1 / cylS (jVv ψ c a t y))
+        (jVv ψ c a t y 2 / cylS (jVv ψ c a t y)) j * Q y := by
+  rw [Fin.prod_univ_six]
+  rfl
+
+/-- **Region A at the box: one sheet, true minus frozen, on the near-axis cone.** At
+`p = (Z, Δ)` with the launch phase's facts (`LaunchPsiFacts`, which give `‖U − V‖ ≤ δ` for the
+joint launches `U = jUv p`, `V = jVv p = frozenPsi(own z) 0 Δ`), the cone conditions, the two
+bend floors, `|det| ≤ D₀` (`D₀ ≥ 1`) and `|Q₁|, |Q₀| ≤ B₀`, the six-factor products differ by at
+most twice the bound of `cone_sheet_le`, with `K` the own-bend size at `z = boxMapA a t c Z`. -/
+theorem cone_sheet_box {ψ : E3 × E3 → E3} {c Z Δ : E3} {a t M₂ M₃ : ℝ}
+    (h : LaunchPsiFacts ψ c Z Δ a t M₂ M₃) {F S χ₀ κ₀ D₀ B₀ : ℝ} {χ : ℝ → ℝ}
+    {Q₁ Q₀ : E3 × E3 → ℝ} (hF : 0 < F) (hS : 0 ≤ S) (hκ₀ : 0 < κ₀)
+    (hχ : ∀ l ∈ Set.uIcc (-S) S, |χ l| ≤ χ₀) (hΔ : 0 < √(Δ 1 ^ 2 + Δ 2 ^ 2))
+    (hr : √(Δ 1 ^ 2 + Δ 2 ^ 2) ≤ 2 * (t * (2 * M₂ * ‖Δ‖ ^ 2 + M₃ / (2 * a) * ‖Δ‖ ^ 3)))
+    (h24 : 24 * (t * (2 * M₂ * ‖Δ‖ ^ 2 + M₃ / (2 * a) * ‖Δ‖ ^ 3)) ≤ ‖Δ‖)
+    (hK : 2 * (|ownA₁ a ψ (boxMapA a t c Z)| + 2 * |ownB a ψ (boxMapA a t c Z)| +
+      |ownA₂ a ψ (boxMapA a t c Z)|) * (t * (2 * M₂ * ‖Δ‖ ^ 2 + M₃ / (2 * a) * ‖Δ‖ ^ 3)) ≤ 1)
+    (hs : 0 < cylS (jUv ψ c a t (Z, Δ)))
+    (hfl : κ₀ ≤ bendForm (ownA₁ a ψ (boxMapA a t c Z)) (ownA₂ a ψ (boxMapA a t c Z))
+      (ownB a ψ (boxMapA a t c Z)) (jUv ψ c a t (Z, Δ) 1 / cylS (jUv ψ c a t (Z, Δ)))
+      (jUv ψ c a t (Z, Δ) 2 / cylS (jUv ψ c a t (Z, Δ))))
+    (hfl₀ : κ₀ ≤ bendForm (ownA₁ a ψ (boxMapA a t c Z)) (ownA₂ a ψ (boxMapA a t c Z))
+      (ownB a ψ (boxMapA a t c Z)) (jVv ψ c a t (Z, Δ) 1 / cylS (jVv ψ c a t (Z, Δ)))
+      (jVv ψ c a t (Z, Δ) 2 / cylS (jVv ψ c a t (Z, Δ))))
+    (hD : |(boxJacMat ψ (boxMapA a t c Z) a t Δ).det| ≤ D₀) (hD₀ : 1 ≤ D₀)
+    (hQ₁ : |Q₁ (Z, Δ)| ≤ B₀) (hQ₀ : |Q₀ (Z, Δ)| ≤ B₀) (i j : Fin 6) (k : ℕ) :
+    let K := |ownA₁ a ψ (boxMapA a t c Z)| + 2 * |ownB a ψ (boxMapA a t c Z)| +
+      |ownA₂ a ψ (boxMapA a t c Z)|
+    let δ := t * (2 * M₂ * ‖Δ‖ ^ 2 + M₃ / (2 * a) * ‖Δ‖ ^ 3)
+    let c' := F / (8 * K)
+    let CW := 2 * S * (χ₀ ^ 2 * rexp (F * S ^ 2 / (2 * κ₀))) / (2 * κ₀)
+    let m := ‖Δ‖ / (8 * δ)
+    |∏ k, sheetTrue ψ c a t F S χ i j Q₁ k (Z, Δ) -
+        ∏ k, sheetFrozen ψ c a t F S χ i j Q₀ k (Z, Δ)| ≤
+      2 * (D₀ * B₀ * CW * 4 * (6 / (c' / 2) ^ 3) / (3 * ‖Δ‖ / 8) ^ 2 *
+        (k.factorial / (c' / 2 * m ^ 2) ^ k)) := by
+  intro K δ c' CW m
+  rw [prod_sheetTrue, prod_sheetFrozen]
+  have hh := cone_sheet_sub_le (ownA₁ a ψ (boxMapA a t c Z)) (ownA₂ a ψ (boxMapA a t c Z))
+    (ownB a ψ (boxMapA a t c Z)) (u := jUv ψ c a t (Z, Δ))
+    (D := |(boxJacMat ψ (boxMapA a t c Z) a t Δ).det|) hF hS hκ₀ hχ hΔ hr h24 hK
+    h.box.hδ hs hfl hfl₀ (by rwa [abs_abs]) hD₀ hQ₁ hQ₀ i j k
+  exact hh
 
 end MathlibExt.Analysis.Scattering.LaunchConeSheet3D
