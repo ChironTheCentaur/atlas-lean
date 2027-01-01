@@ -379,8 +379,9 @@ theorem strip_t_mem {d r η a x : ℝ} (hd0 : 0 < d) (hd1 : d ≤ 1) (hr : 0 < r
 `{‖Ψ‖ ≥ r + (l₂ − λ_w/3) η}` outside `U_lat`: at the point it returns, `‖Ψ‖ = r + (l₂ − λ_w/6) η`.
 So `admSet c c.ch.region δ₀` admits fields there (the ruling's `dsF v`), while
 `admSet c c.Ulat δ₀` does not (`admSet_Ulat_zero_of_level`). -/
-theorem exists_strip_point (hsm : (1 + K.l₂) * c.η < c.d * c.rr) {δ₀ : ℝ} (hδ : 0 < δ₀) :
-    ∃ z ∈ c.ch.region, c.ch.x z < δ₀ ∧ z ∉ c.Ulat := by
+theorem exists_strip_point_lt (hsm : (1 + K.l₂) * c.η < c.d * c.rr) {δ₀ : ℝ} (hδ : 0 < δ₀) :
+    ∃ z ∈ c.ch.region, c.ch.x z < δ₀ ∧
+      c.rr + (K.l₂ - K.lw / 3) * c.η < ‖Ψ c.O c.rr c.d c.η z‖ := by
   have hd0 : 0 < c.d := K.dlo_pos.trans_le c.mem.d_mem.1
   have hd1 : c.d ≤ 1 := c.mem.d_mem.2.trans K.dhi_le_one
   have hr0 : 0 < c.rr := K.rlo_pos.trans_le c.mem.rr_mem.1
@@ -439,12 +440,109 @@ theorem exists_strip_point (hsm : (1 + K.l₂) * c.η < c.d * c.rr) {δ₀ : ℝ
       linarith
   refine ⟨z, hreg, ?_, ?_⟩
   · change xc c.rr c.d c.η z < δ₀; rw [hxz]; exact hxδ
-  · rintro ⟨-, hlt⟩
-    change ‖Ψ c.O c.rr c.d c.η z‖ < c.rr + (K.l₂ - K.lw / 3) * c.η at hlt
-    rw [hN, ha] at hlt
+  · rw [hN, ha]
     have : (K.l₂ - K.lw / 3) * c.η < (K.l₂ - K.lw / 6) * c.η :=
       mul_lt_mul_of_pos_right (by linarith) hη0
     linarith
+
+/-- **Control for the lateral cut** (RULING_LATERAL §1), point form: see `exists_strip_point_lt`;
+for a chart with `(1 + l₂) η < d r`, every slab `{x < δ₀}` of the region leaves `U_lat`. -/
+theorem exists_strip_point (hsm : (1 + K.l₂) * c.η < c.d * c.rr) {δ₀ : ℝ} (hδ : 0 < δ₀) :
+    ∃ z ∈ c.ch.region, c.ch.x z < δ₀ ∧ z ∉ c.Ulat := by
+  obtain ⟨z, hz, hx, hlt⟩ := exists_strip_point_lt c hsm hδ
+  exact ⟨z, hz, hx, fun h => absurd h.2 (not_lt.2 hlt.le)⟩
+
+/-- Real powers between two positive levels: `min (a^p) (b^p) ≤ y^p ≤ a^p + b^p` on `[a, b]`. -/
+theorem rpow_between {a b y p : ℝ} (ha : 0 < a) (hay : a ≤ y) (hyb : y ≤ b) :
+    min (a ^ p) (b ^ p) ≤ y ^ p ∧ y ^ p ≤ a ^ p + b ^ p := by
+  have hy : 0 < y := ha.trans_le hay
+  have hA := Real.rpow_pos_of_pos ha p
+  have hB := Real.rpow_pos_of_pos (hy.trans_le hyb) p
+  rcases le_total 0 p with hp | hp
+  · exact ⟨(min_le_left _ _).trans (Real.rpow_le_rpow ha.le hay hp),
+      (Real.rpow_le_rpow hy.le hyb hp).trans (by linarith)⟩
+  · exact ⟨(min_le_right _ _).trans (Real.rpow_le_rpow_of_nonpos hy hyb hp),
+      (Real.rpow_le_rpow_of_nonpos ha hay hp).trans (by linarith)⟩
+
+/-- **Control for the lateral cut, field form** (RULING_LATERAL §1). For a chart with
+`(1 + l₂) η < d r` and every `δ₀ > 0` there is an `L²` field `u` (a constant on a small ball in the
+strip `{‖Ψ‖ > r + (l₂ − λ_w/3) η}`, of positive `μ_r` mass) that the old admissible set
+`admSet c c.ch.region δ₀` admits and the new one `admSet c c.Ulat δ₀` does not. So `(★sol′)` on the
+old set would have to bound fields that `U_lat` excludes. -/
+theorem exists_strip_field (hsm : (1 + K.l₂) * c.η < c.d * c.rr) {δ₀ : ℝ} (hδ : 0 < δ₀) :
+    ∃ u : c.ch.L2F K.r, u ∈ admSet c c.ch.region δ₀ ∧ u ∉ admSet c c.Ulat δ₀ := by
+  obtain ⟨z₀, hz₀, hx₀, hlev⟩ := exists_strip_point_lt c hsm hδ
+  have hx0pos : 0 < c.ch.x z₀ := hz₀.1
+  set X := c.ch.x z₀ with hXdef
+  have hxc : Continuous c.ch.x := (contDiff_xc (n := 0)).continuous
+  have hΨc : Continuous fun z => ‖Ψ c.O c.rr c.d c.η z‖ := (contDiff_Ψ (n := 0)).continuous.norm
+  set W : Set E3 := c.ch.region ∩ {z | c.ch.x z < δ₀} ∩
+    {z | c.rr + (K.l₂ - K.lw / 3) * c.η < ‖Ψ c.O c.rr c.d c.η z‖} ∩
+    {z | X / 2 < c.ch.x z ∧ c.ch.x z < 2 * X} with hWdef
+  have hWo : IsOpen W :=
+    ((c.ch.isOpen_region.inter (isOpen_lt hxc continuous_const)).inter
+      (isOpen_lt continuous_const hΨc)).inter
+      ((isOpen_lt continuous_const hxc).inter (isOpen_lt hxc continuous_const))
+  have hzW : z₀ ∈ W := ⟨⟨⟨hz₀, hx₀⟩, hlev⟩, by linarith, by linarith⟩
+  obtain ⟨ε, hε, hB⟩ := Metric.isOpen_iff.1 hWo z₀ hzW
+  set B := Metric.ball z₀ ε with hBdef
+  have hBm : MeasurableSet B := measurableSet_ball
+  set μ := c.ch.measureF K.r with hμ
+  set p := 2 * K.r - 4 with hp
+  -- the density on `B` lies between two positive constants
+  have hdens : ∀ z ∈ B, (c.ch.dens K.r z : ℝ) = c.ch.x z ^ p := fun z hz => by
+    have hzr : z ∈ c.ch.region := (hB hz).1.1.1
+    have hw : 0 ≤ c.ch.weight K.r z := Real.rpow_nonneg (hB hz).1.1.1.1.le _
+    simp only [ScatChart.dens, Set.indicator_of_mem hzr, Real.coe_toNNReal _ hw]
+    rfl
+  have hbd : ∀ z ∈ B, min ((X / 2) ^ p) ((2 * X) ^ p) ≤ c.ch.x z ^ p ∧
+      c.ch.x z ^ p ≤ (X / 2) ^ p + (2 * X) ^ p := fun z hz =>
+    rpow_between (by linarith) (hB hz).2.1.le (hB hz).2.2.le
+  set m := min ((X / 2) ^ p) ((2 * X) ^ p) with hm
+  set M := (X / 2) ^ p + (2 * X) ^ p with hM
+  have hm0 : 0 < m := lt_min (Real.rpow_pos_of_pos (by linarith) _)
+    (Real.rpow_pos_of_pos (by linarith) _)
+  have hμB : μ B = ∫⁻ z in B, (c.ch.dens K.r z : ℝ≥0∞) := by
+    rw [hμ, ScatChart.measureF, withDensity_apply _ hBm]
+  have hfin : μ B ≠ ⊤ := by
+    rw [hμB]
+    refine ne_top_of_le_ne_top (b := ENNReal.ofReal M * volume B) ?_ ?_
+    · exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top measure_ball_lt_top.ne
+    · rw [← setLIntegral_const]
+      refine setLIntegral_mono' hBm fun z hz => ?_
+      rw [← ENNReal.ofReal_coe_nnreal, hdens z hz]
+      exact ENNReal.ofReal_le_ofReal (hbd z hz).2
+  have hpos : μ B ≠ 0 := by
+    rw [hμB]
+    refine (lt_of_lt_of_le ?_ (setLIntegral_mono' (f := fun _ => ENNReal.ofReal m) hBm
+      fun z hz => ?_)).ne'
+    · rw [setLIntegral_const]
+      exact ENNReal.mul_pos (ENNReal.ofReal_pos.2 hm0).ne' (Metric.measure_ball_pos _ _ hε).ne'
+    · rw [← ENNReal.ofReal_coe_nnreal, hdens z hz]
+      exact ENNReal.ofReal_le_ofReal (hbd z hz).1
+  set e : Sym6 := EuclideanSpace.single 0 1 with he
+  have he0 : e ≠ 0 := by
+    intro h
+    have := congrArg (fun v : Sym6 => v 0) h
+    simp [he] at this
+  have hmem : MemLp (B.indicator fun _ => e) 2 μ :=
+    memLp_indicator_const 2 hBm.nullMeasurableSet e (Or.inr hfin)
+  refine ⟨hmem.toLp _, ?_, ?_⟩
+  · change ∀ᵐ z ∂μ, _
+    filter_upwards [hmem.coeFn_toLp] with z hz hnot
+    rw [hz, Set.indicator_of_notMem]
+    exact fun hzB => hnot ⟨(hB hzB).1.1.2, (hB hzB).1.1.1⟩
+  · intro hu
+    change ∀ᵐ z ∂μ, _ at hu
+    apply hpos
+    rw [measure_eq_zero_iff_ae_notMem]
+    filter_upwards [hu, hmem.coeFn_toLp] with z h1 h2 hzB
+    have hnU : z ∉ {w | c.ch.x w < δ₀} ∩ c.Ulat := fun h => by
+      have h2 : ‖Ψ c.O c.rr c.d c.η z‖ < c.rr + (K.l₂ - K.lw / 3) * c.η := h.2.2
+      exact absurd h2 (not_lt.2 (hB hzB).1.2.le)
+    have := h1 hnU
+    rw [h2, Set.indicator_of_mem hzB] at this
+    exact he0 this
 
 /-- **`ψ = 1` on the core `U`** (all three factors). -/
 theorem psi_eq_one (hη : c.η ≤ ηLat K.toChartClass) (h₀ : SlabProfile ψ₀) (h₁ : SlabProfile ψ₁)
