@@ -33,7 +33,7 @@ model box `curvPsi 1` (`LaunchBoxCurved3D`), with numbers.
 * `joint_weightConj_instance`: at that point the joint bend (`LaunchBendJoint3D.cmp_jointBend`,
   own coefficients at `z(Z)`), the joint slope (passed as both `λ` and `μ`, second review W1) and
   the joint radius feed `LaunchWeightConj3D.rel_weightConj` on `E3 × E3` with floor `m = 2`:
-  frozen bend `2`, bend error `≤ 3·4·(128 t) ≤ 1 = m/2`.
+  frozen bend `2`, bend error `≤ 3·4·(128 t) ≤ 1 = m/2`; the explicit value error is `≤ 1/100`.
 
 * `joint_tensor_instance`: at that point every entry of the launch tensor
   `kernelTensorVec (λ, ω₁, ω₂)` is a joint `Rel` pair (`LaunchTensorJoint3D.rel_tensor_of_cmps`).
@@ -141,7 +141,9 @@ theorem joint_coord_instance :
     (curv_diag 1 z).2 (by rw [sqrt_Δ₁]; norm_num) (by rw [sqrt_Δ₁, hΔ]; norm_num)
   exact ⟨⟨_, _, _, _, _, _, h1⟩, ⟨_, _, _, _, _, _, h2⟩, fun i hi => ⟨_, _, _, _, _, _, h3 i hi⟩⟩
 
-/-- **Non-vacuity of the joint `W′ ·` conjugation factor on `E3 × E3`, with the floor `m = 2`.** -/
+/-- **Non-vacuity of the joint `W′ ·` conjugation factor on `E3 × E3`, with the floor `m = 2`,
+and its value error is SMALL** (review W1): `η ≤ 1/100` for the explicit `η` of `rel_weightConj`
+(frozen slope `λ = −2`, `δ = 32 t`, bend error `≤ 48 δ`, `e^{1/2} ≤ 2`). -/
 theorem joint_weightConj_instance :
     let U := jUv (curvPsi 1) 0 (1 / 2) (1 / 4194304)
     let V := jVv (curvPsi 1) 0 (1 / 2) (1 / 4194304)
@@ -155,7 +157,7 @@ theorem joint_weightConj_instance :
           rexp (-1 * (cylL (U y) * cylS (U y) + κ₁ y * (cylS (U y) * cylS (U y)))))
         (fun y => ownBendWeight 1 1 (fun _ => 1) (κ₀ y) (cylL (V y)) *
           rexp (-1 * (cylL (V y) * cylS (V y) + κ₀ y * (cylS (V y) * cylS (V y)))))
-        W₁' W₀' ((0 : E3), Δ₁) G η η' L := by
+        W₁' W₀' ((0 : E3), Δ₁) G η η' L ∧ η ≤ 1 / 100 := by
   intro U V A₁ A₂ B κ₁ κ₀
   have hΔ : ‖Δ₁‖ = 1 := by simp [Δ₁]
   have hz0 : boxMapA (1 / 2) (1 / 4194304) 0 (0 : E3) = 0 := by
@@ -166,7 +168,7 @@ theorem joint_weightConj_instance :
   have hs1 : √(Δ₁ 1 ^ 2 + Δ₁ 2 ^ 2) = 1 := sqrt_Δ₁
   obtain ⟨hl, hr, -⟩ := joint_coord_cmps (c := 0) (Z := 0) hB (curv_diag 1 zc).1
     (curv_diag 1 zc).2 (by rw [hs1]; norm_num) (by rw [hs1, hΔ]; norm_num)
-  obtain ⟨κ₁', κ₀', ηκ, ηκ', Bκ, Lκ, hκ, hηκ, -, -, -⟩ := cmp_jointBend (c := 0) (Z := 0) hB
+  obtain ⟨κ₁', κ₀', ηκ, ηκ', Bκ, Lκ, hκ, hηκ, -, hBκ, -⟩ := cmp_jointBend (c := 0) (Z := 0) hB
     (curv_diag 1 zc).1 (curv_diag 1 zc).2 (by rw [hs1]; norm_num)
     (by rw [hs1, hΔ]; norm_num) (by rw [hs1, hΔ]; norm_num)
   have hV : V ((0 : E3), Δ₁) = LaunchBoxFeed3D.boxV (curvPsi 1) 0 (1 / 2) Δ₁ := by
@@ -190,7 +192,30 @@ theorem joint_weightConj_instance :
     (χ := fun _ => 1) (m := 2) (by norm_num) (by norm_num) continuous_const
     (fun _ _ => by norm_num) hκ hl hl hr (by norm_num)
     (show (2 : ℝ) ≤ |κ₀ ((0 : E3), Δ₁)| by rw [hκ0]; norm_num) (by linarith)
-  exact ⟨W₁', W₀', G, _, _, _, hR⟩
+  refine ⟨W₁', W₀', G, _, _, _, hR, ?_⟩
+  -- the numbers: frozen slope `λ = −2`, `‖Δ‖ = s = 1`, `M₃ = 0`, `e^{1/2} ≤ 2`
+  have hlam : |cylL (V ((0 : E3), Δ₁))| = 2 := by
+    rw [hV]; unfold cylL; rw [hsV]
+    simp [LaunchBoxFeed3D.boxV, MathlibExt.Analysis.Scattering.LaunchKernelFrozen3D.frozenPsi,
+      MathlibExt.Analysis.Scattering.LaunchKernelFrozen3D.bendQ, e0, Δ₁, ownA₁_curv, ownA₂_curv,
+      ownB_curv, bendForm]
+  have hK4 : |ownA₁ (1 / 2) (curvPsi 1) zc| + 2 * |ownB (1 / 2) (curvPsi 1) zc| +
+      |ownA₂ (1 / 2) (curvPsi 1) zc| = 4 := by
+    rw [ownA₁_curv, ownA₂_curv, ownB_curv]; norm_num
+  rw [hK4] at hBκ
+  have he : rexp (1 * 1 ^ 2 / 2 * (2 / 2)) ≤ 2 := by
+    have h1 := Real.exp_one_lt_d9
+    have h2 : rexp (1 / 2) * rexp (1 / 2) = rexp 1 := by rw [← Real.exp_add]; norm_num
+    have h3 := Real.exp_pos (1 / 2)
+    norm_num
+    nlinarith
+  have hep := Real.exp_pos (1 * 1 ^ 2 / 2 * (2 / 2))
+  have e0 := hκ.eta_nonneg
+  have b0 := hκ.B_nonneg
+  simp only [show |cylL (jVv (curvPsi 1) 0 (1 / 2) (1 / 4194304) ((0 : E3), Δ₁))| = 2 from hlam,
+    hs1, hΔ]
+  norm_num at hηκ ⊢
+  nlinarith [mul_le_mul he hηκ e0 (by norm_num), mul_le_mul hηκ hηκ e0 (by norm_num)]
 
 /-- **Non-vacuity of the joint tensor entries**: every entry of `kernelTensorVec (λ, ω₁, ω₂)`
 (slope and the two directions of the true and frozen launch vectors) is a joint `Rel` pair at the
