@@ -235,4 +235,46 @@ info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.lat_sq_le_of_uhat' depend
 #guard_msgs (whitespace := lax) in
 #print axioms lat_sq_le_of_uhat
 
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.one_sub_invSqrt_sub_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms one_sub_invSqrt_sub_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.one_sub_uhat_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms one_sub_uhat_eq
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.norm_Ψ_sq_sub_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms norm_Ψ_sq_sub_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.abs_ρc_polarBox_sub_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms abs_ρc_polarBox_sub_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.polarBox_lat' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms polarBox_lat
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.abs_lat_polarBox_sub_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms abs_lat_polarBox_sub_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.xc_polarBox_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms xc_polarBox_mem
+
 end MathlibExtTest.Analysis.Scattering.BendPositivity3D
