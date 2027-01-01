@@ -30,8 +30,9 @@ field goes through the plan owner. Every field is independent of the height `η`
 * **6. The collar holds the caps (K6):** `η̄ > 0`, and for every `η ∈ (0, η̄]` the cap image
   `Ψ_η '' closure(region η)` (`η₂ = λ₂ η`) lies in `Ucol` (`Mem.cap_sub`; consumers:
   `Mem.c4_cap`, `Mem.coercive_cap`). 5d's `η₀(K)` is also `≤ η̄`.
-* **5. Chart margins, `η → 0` limits:** `m₁ ≤ s₀Lim = (1 + d) r − 1`, `m₄ ≤ hcLim =
-  ((1 + d) r)² + d² r² − r²`. The RELATIVE `H_az` margin (`≥ 1 + m₂`, F8) and the angular margin
+* **5. Chart margins, `η → 0` limits:** `m₄ ≤ hcLim =
+  ((1 + d) r)² + d² r² − r²`. (The former `m₁ ≤ s₀Lim = (1 + d) r − 1` is dropped, VACUITY_AUDIT F6:
+  no consumer, and unit-dependent: it excluded every cap of radius `r ≤ 1/(1 + d)`.) The RELATIVE `H_az` margin (`≥ 1 + m₂`, F8) and the angular margin
   (`≥ m₃`) are carried, with these constants, by 5d's `ChartClassBounds`, as in #1716.
 
 `ChartClass.Mem K O rr d G Ucol x̃` is membership of the cap `(O, rr, d, G)` with the collar `Ucol`
@@ -73,7 +74,6 @@ structure ChartClass where
   κmin : ℝ
   Bx : ℝ
   cx : ℝ
-  m₁ : ℝ
   m₂ : ℝ
   m₃ : ℝ
   m₄ : ℝ
@@ -96,7 +96,6 @@ structure ChartClass where
   /-- The g-convexity margin (critical). -/
   κmin_pos : 0 < κmin
   cx_pos : 0 < cx
-  m₁_pos : 0 < m₁
   m₂_pos : 0 < m₂
   m₃_pos : 0 < m₃
   m₄_pos : 0 < m₄
@@ -109,9 +108,6 @@ variable (K : ChartClass)
 theorem l₂_pos : 0 < K.l₂ := by linarith [K.lt_pos, K.lw_pos, K.lateral_room]
 
 theorem dhi_pos : 0 < K.dhi := K.dlo_pos.trans_le K.dlo_le
-
-/-- The `η → 0` limit of `s₀ − 1`. -/
-def s₀Lim (rr d : ℝ) : ℝ := (1 + d) * rr - 1
 
 /-- The `η → 0` limit of the hc margin `s₀² + d² r² − (r + η₂′)²` (REVIEW_1679 N1). -/
 def hcLim (rr d : ℝ) : ℝ := ((1 + d) * rr) ^ 2 + d ^ 2 * rr ^ 2 - rr ^ 2
@@ -140,7 +136,6 @@ structure Mem (O : E3 ≃ₗᵢ[ℝ] E3) (rr d : ℝ) (G : Form3D) (Ucol : Set E
   xt_grad : ∀ z ∈ Ucol, K.cx ≤ ‖fderiv ℝ xt z‖
   convex : ∀ z ∈ Ucol, ∀ u, fderiv ℝ xt z u = 0 →
     K.κmin * ‖fderiv ℝ xt z‖ * G z u u ≤ hessG G xt z u u
-  s₀_margin : K.m₁ ≤ s₀Lim rr d
   hc_margin : K.m₄ ≤ hcLim rr d
   /-- **The collar contains every cap point** (REVIEW_1718 K6, plan owner 00:55Z): for each
   admitted height `η ∈ (0, η̄]`, the image under `Ψ_η` of the closed chart region with
@@ -167,7 +162,7 @@ theorem Mem.pos {O : E3 ≃ₗᵢ[ℝ] E3} {rr d : ℝ} {G : Form3D} {Ucol : Set
 theorem Mem.of_le {K' : ChartClass} {O : E3 ≃ₗᵢ[ℝ] E3} {rr d : ℝ} {G : Form3D} {Ucol : Set E3}
     {xt : E3 → ℝ} (h : K.Mem O rr d G Ucol xt) (hr : Icc K.rlo K.rhi ⊆ Icc K'.rlo K'.rhi)
     (hd : Icc K.dlo K.dhi ⊆ Icc K'.dlo K'.dhi) (hB : K.B ≤ K'.B) (hc : K'.cG ≤ K.cG)
-    (hκ : K'.κmin ≤ K.κmin) (hBx : K.Bx ≤ K'.Bx) (hcx : K'.cx ≤ K.cx) (h₁ : K'.m₁ ≤ K.m₁)
+    (hκ : K'.κmin ≤ K.κmin) (hBx : K.Bx ≤ K'.Bx) (hcx : K'.cx ≤ K.cx)
     (h₄ : K'.m₄ ≤ K.m₄) (hx : K'.xext ≤ K.xext) (hl : K'.l₂ = K.l₂) (hη : K'.ηbar ≤ K.ηbar) :
     K'.Mem O rr d G Ucol xt where
   rr_mem := hr h.rr_mem
@@ -188,7 +183,6 @@ theorem Mem.of_le {K' : ChartClass} {O : E3 ≃ₗᵢ[ℝ] E3} {rr d : ℝ} {G :
       · exact (h.pos hz hu0).le
     exact le_trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hκ (norm_nonneg _)) hG)
       (h.convex z hz u hu)
-  s₀_margin := h₁.trans h.s₀_margin
   hc_margin := h₄.trans h.hc_margin
   cap_sub η hη' := by rw [hl]; exact h.cap_sub η ⟨hη'.1, hη'.2.trans hη⟩
 

@@ -115,8 +115,9 @@ structure TensorRigidityInputs (Kof : (ι → ℝ) → LocalInjectivity3D.ChartC
     TauChartFamily3D.CutoffAt μ xt ds bdry τ ε v
   /-- The collar of a level lies in its layer: owner "Prove uniform layer step". -/
   colSub : ∀ σ, Col σ ⊆ Omega xt σ
-  /-- Unique continuation on each `Ω_τ` from the collar (`UCOnTau3D`): owner "Prove uniform
-  layer step". -/
+  /-- Unique continuation on each `Ω_τ` from the collar (`UCOnTau3D`). Asked at every `τ < σ`,
+  including `σ ≥ R` where the collar is empty (VACUITY_AUDIT F4): false for the bare class `AdmE`,
+  a theorem for the shell class `shellAdm` (`ucOnTau_shellAdm`), which `ShellRest` fixes. -/
   ucOnTau : ∀ τ σ, τ < σ → TauChartFamily3D.UCOnAE μ xt ds adm τ (Col σ)
   /-- Differences of boundary-condition fields are admissible for unique continuation: owner
   "Prove uniform layer step". -/
@@ -749,6 +750,86 @@ theorem shellBdry_uc {M U : Set E3} {u w : E3 → EField} (hu : shellBdry M U u)
     (hw : shellBdry M U w) (Ω : Set E3) : ∀ᵐ z ∂volume, z ∈ Ω \ closure M → (u - w) z = 0 := by
   filter_upwards [(shellBdry_sub hu hw).1] with z h hz
   exact h fun hzM => hz.2 (subset_closure hzM)
+
+/-! ### The admissibility class of unique continuation (VACUITY_AUDIT F4, 2027-01-01)
+
+`TensorRigidityInputs.ucOnTau` is asked at EVERY `τ < σ`, and the layer loop calls it at
+`σ = τ + ε` with `τ` up to `τ₁ = R`. For `σ ≥ R` the collar `Col σ ⊆ Ω_σ` is empty, so with the bare
+class `AdmE Ut` the field is false (flat metric, a constant one-form: `constOneForm_not_ucOnTau` in
+the test file `GlobalTensorRigidityFlat3D`). The fix: the admissibility class carries the
+boundary condition's support, `u = 0` a.e. off `M` (`shellAdm`). Differences of boundary-class
+fields stay in it (`shellBdry_shellAdm_sub`), and UC then holds on every `Ω_τ` from ANY collar
+(`ucOnTau_shellAdm`): it applies `ucOnTau_shell_dsE` at `σ′ = (max (max τ 0) R₀ + R)/2 < R`, whose
+collar `Ω_{σ′} \ closure M` is where the class already vanishes. -/
+
+/-- **The admissibility class of UC on the shell**: admissible on `U` (`AdmE`) and zero a.e. off
+`M`. -/
+def shellAdm (M U : Set E3) (u : E3 → EField) : Prop :=
+  UCOnTau3D.AdmE U u ∧ ∀ᵐ z ∂volume, z ∉ M → u z = 0
+
+/-- `admSub` for `shellAdm`: differences of boundary-class fields are in it. -/
+theorem shellBdry_shellAdm_sub {M U : Set E3} {u w : E3 → EField} (hu : shellBdry M U u)
+    (hw : shellBdry M U w) : shellAdm M U (u - w) :=
+  ⟨hu.2.1.sub hw.2.1, (shellBdry_sub hu hw).1⟩
+
+/-- Points off the ball `‖z‖ < R` and the origin are the only points outside every `Ω_τ`, `τ ≥ 0`:
+if `τ < x̃ z` but not `max τ 0 < x̃ z`, then `x̃ z ≤ 0`. -/
+theorem shellXt_nonpos_or {R : ℝ} {z : E3} (h : shellXt R z ≤ 0) : z = 0 ∨ R ≤ ‖z‖ := by
+  unfold shellXt at h
+  split_ifs at h with hz
+  · exact Or.inl (norm_le_zero_iff.1 h)
+  · exact Or.inr (not_lt.1 hz)
+
+/-- **`ucOnTau` on the shell for `shellAdm`, at every `τ`, from every collar `C`** (F4 fix). -/
+theorem ucOnTau_shellAdm {G : PolarCapScatChart3D.Form3D} (hG : ThinCapDefs3D.SmoothMetric G)
+    {M : Set E3} {R R₀ : ℝ} (h0 : 0 ≤ R₀) (hR₀ : R₀ < R) (hM : M ⊆ Metric.closedBall 0 R₀)
+    (τ : ℝ) (C : Set E3) :
+    TauChartFamily3D.UCOnAE volume (shellXt R) (dsE G) (shellAdm M (Metric.ball 0 R)) τ C := by
+  intro u hu hds _
+  have hR : 0 < R := h0.trans_lt hR₀
+  by_cases hτR : R ≤ τ
+  · refine Filter.Eventually.of_forall fun z hz => absurd hz ?_
+    simp only [Omega, mem_ofPred_eq, not_lt]
+    unfold shellXt
+    split_ifs with h
+    · linarith
+    · linarith
+  replace hτR : τ < R := lt_of_not_ge hτR
+  set τ' := max τ 0 with hτ'
+  have hτ'0 : 0 ≤ τ' := le_max_right _ _
+  have hτ'R : τ' < R := max_lt hτR hR
+  set σ' := (max τ' R₀ + R) / 2 with hσ'
+  have hmax : max τ' R₀ < R := max_lt hτ'R hR₀
+  have hτσ : τ' < σ' := by have := le_max_left τ' R₀; linarith
+  have hσR : σ' < R := by linarith
+  have hUt : Omega (shellXt R) τ' ⊆ Metric.ball 0 R := by
+    rw [omega_shell hτ'0]
+    intro z hz
+    simpa using hz.2
+  have hUC := ucOnTau_shell_dsE hG (Ut := Metric.ball 0 R) (Mset := M)
+    (C := Omega (shellXt R) σ' \ closure M) hτ'0 hτσ hσR hR₀ hM hUt subset_rfl
+  have hds' : ∀ᵐ z ∂volume, z ∈ Omega (shellXt R) τ' → dsE G u z = 0 := by
+    filter_upwards [hds] with z hz hz' using hz (Omega_anti _ (le_max_left _ _) hz')
+  have hC' : ∀ᵐ z ∂volume, z ∈ Omega (shellXt R) σ' \ closure M → u z = 0 := by
+    filter_upwards [hu.2] with z hz hz' using hz fun hzM => hz'.2 (subset_closure hzM)
+  have h1 := hUC u hu.1 hds' hC'
+  have hne : ∀ᵐ z ∂(volume : Measure E3), z ≠ 0 := by
+    rw [ae_iff]
+    simp
+  filter_upwards [h1, hu.2, hne] with z hz1 hz2 hz0 hzΩ
+  by_cases hzτ' : z ∈ Omega (shellXt R) τ'
+  · exact hz1 hzτ'
+  · have hle : shellXt R z ≤ 0 := by
+      simp only [Omega, mem_ofPred_eq, not_lt] at hzτ' hzΩ
+      rcases le_total τ 0 with h | h
+      · rwa [hτ', max_eq_right h] at hzτ'
+      · rw [hτ', max_eq_left h] at hzτ'; linarith
+    rcases shellXt_nonpos_or hle with h | h
+    · exact absurd h hz0
+    · refine hz2 fun hzM => ?_
+      have := hM hzM
+      rw [Metric.mem_closedBall, dist_zero_right] at this
+      linarith
 
 /-- **The regularity class of the data** (REVIEW_1725_METRIC_SECOND F1): `f` measurable and `L²` on
 `M`, the class the estimates live in. It excludes `d^s(|z - p|^{-1/2} a)`-type fields, which are not

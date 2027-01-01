@@ -51,7 +51,7 @@ theorem two_mem :
 example : ∃ K : MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass,
     ∀ O : E3 ≃ₗᵢ[ℝ] E3, K.Mem O 2 (1 / 2) (fun _ => innerSL ℝ)
       (shellCollar 1 3 fun _ => 1 / 10) (MathlibExt.Analysis.Scattering.UCOnTau3D.shellXt 3) := by
-  obtain ⟨K, -, -, -, -, -, -, -, -, hK⟩ := shell_classBridge σ₀ (d := 1 / 2) (r₀ := 1) (R := 3)
+  obtain ⟨K, -, -, -, -, -, -, -, hK⟩ := shell_classBridge σ₀ (d := 1 / 2) (r₀ := 1) (R := 3)
     (by norm_num) (by norm_num) (by norm_num) contDiff_const
     MathlibExt.Analysis.Scattering.PolarCapScatChart3D.smoothMetric_euclid
     (fun z hz _ u hu ht => euclid_sphere_convex (by rintro rfl; norm_num at hz) hu ht)
@@ -66,7 +66,7 @@ example : ∃ K : MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass,
       kappaMax K * ‖fderiv ℝ (MathlibExt.Analysis.Scattering.UCOnTau3D.shellXt 3)
         ((2 : ℝ) • MathlibExt.Analysis.Scattering.PolarCapScatChart3D.e 0)‖ *
         innerSL ℝ u u := by
-  obtain ⟨K, -, -, -, -, -, -, -, -, hK⟩ := shell_classBridge σ₀ (d := 1 / 2) (r₀ := 1) (R := 3)
+  obtain ⟨K, -, -, -, -, -, -, -, hK⟩ := shell_classBridge σ₀ (d := 1 / 2) (r₀ := 1) (R := 3)
     (by norm_num) (by norm_num) (by norm_num) contDiff_const
     MathlibExt.Analysis.Scattering.PolarCapScatChart3D.smoothMetric_euclid
     (fun z hz _ u hu ht => euclid_sphere_convex (by rintro rfl; norm_num at hz) hu ht)
