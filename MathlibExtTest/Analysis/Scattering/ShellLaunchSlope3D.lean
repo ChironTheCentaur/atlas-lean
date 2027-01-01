@@ -45,3 +45,40 @@ example {F S : ℝ} {χ ζ : ℝ → ℝ} (hζ0 : ζ 0 = 1) (h κ : ℝ) :
   (standardFrame_slope_control (h := h) (K := 0) hζ0 one_pos (by simp)).1
 
 end MathlibExtTest.ShellLaunchSlope3D
+
+/-! Axiom guards. -/
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellLaunchSlope3D.exits_of_slope'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellLaunchSlope3D.exits_of_slope
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellLaunchSlope3D.windowExits_of_cut'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellLaunchSlope3D.windowExits_of_cut
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellLaunchSlope3D.windowExits_of_cut₁'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellLaunchSlope3D.windowExits_of_cut₁
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellLaunchSlope3D.slope_of_cut'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellLaunchSlope3D.slope_of_cut
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellLaunchSlope3D.standardFrame_slope_control'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellLaunchSlope3D.standardFrame_slope_control

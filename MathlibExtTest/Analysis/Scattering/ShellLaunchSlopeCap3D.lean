@@ -36,3 +36,47 @@ example : capC₀ 1 1 1 0 = 1 := by norm_num [capC₀]
 /-- The exit height is positive at a concrete admissible set of constants. -/
 example : 0 < capηExit 1 1 1 0 0 1 0 1 1 :=
   capηExit_pos one_pos le_rfl one_pos le_rfl le_rfl one_pos one_pos le_rfl one_pos one_pos
+
+/-! Axiom guards. -/
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.capExits_of_class'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.capExits_of_class
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.capExits_of_eta'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.capExits_of_eta
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.capExits_of_cut'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.capExits_of_cut
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.capηExit_pos'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.capηExit_pos
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.sq_y_lt_eight_of_mem_region'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.sq_y_lt_eight_of_mem_region
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.measurable_shellWindow_on'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.ShellLaunchSlopeCap3D.measurable_shellWindow_on
