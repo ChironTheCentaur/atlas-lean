@@ -51,7 +51,7 @@ theorem two_mem :
 `shell_classBridge_of` (`κ = 1/3`, `c_G = 1`): the d-ceiling reads `(1/2)/((3/2)(11/10)) < 1/3`. -/
 theorem shell_euclid : ∃ K : MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass,
     K.rlo = 1 + 1 / 10 ∧ K.rhi = 3 - 1 / 10 ∧ K.dlo = 1 / 2 ∧ K.dhi = 1 / 2 ∧ K.l₂ = σ₀.l₂ ∧
-      K.m₁ = 1 / 10 ∧ K.m₄ = 1 / 10 ∧ K.ηbar = min (1 / 10 / 2) (1 / 10 / (2 * σ₀.l₂)) ∧
+      K.m₄ = 1 / 10 ∧ K.ηbar = min (1 / 10 / 2) (1 / 10 / (2 * σ₀.l₂)) ∧
       ∀ (O : E3 ≃ₗᵢ[ℝ] E3) (r : ℝ), r ∈ MathlibExt.Analysis.Scattering.UniformLayerStep3D.ChartClass
         (MathlibExt.Analysis.Scattering.TauChartFamily3D.sphereMarg (1 / 2) 1 3) (fun _ => 1 / 10) →
         K.Mem O r (1 / 2) (fun _ => innerSL ℝ) (shellCollar 1 3 fun _ => 1 / 10)
@@ -72,7 +72,7 @@ theorem shell_euclid : ∃ K : MathlibExt.Analysis.Scattering.TensorChartClass3D
 example : ∃ K : MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass,
     ∀ O : E3 ≃ₗᵢ[ℝ] E3, K.Mem O 2 (1 / 2) (fun _ => innerSL ℝ)
       (shellCollar 1 3 fun _ => 1 / 10) (MathlibExt.Analysis.Scattering.UCOnTau3D.shellXt 3) := by
-  obtain ⟨K, -, -, -, -, -, -, -, -, hK⟩ := shell_euclid
+  obtain ⟨K, -, -, -, -, -, -, -, hK⟩ := shell_euclid
   exact ⟨K, fun O => hK O 2 two_mem⟩
 
 /-- **κ_max applies to the witness class** at the collar point `2 e₀`. -/
@@ -83,7 +83,7 @@ example : ∃ K : MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass,
       kappaMax K * ‖fderiv ℝ (MathlibExt.Analysis.Scattering.UCOnTau3D.shellXt 3)
         ((2 : ℝ) • MathlibExt.Analysis.Scattering.PolarCapScatChart3D.e 0)‖ *
         innerSL ℝ u u := by
-  obtain ⟨K, -, -, -, -, -, -, -, -, hK⟩ := shell_euclid
+  obtain ⟨K, -, -, -, -, -, -, -, hK⟩ := shell_euclid
   have hz : (2 : ℝ) • MathlibExt.Analysis.Scattering.PolarCapScatChart3D.e 0 ∈
       shellCollar 1 3 fun _ => 1 / 10 := by
     have : ‖(2 : ℝ) • MathlibExt.Analysis.Scattering.PolarCapScatChart3D.e 0‖ = 2 := by

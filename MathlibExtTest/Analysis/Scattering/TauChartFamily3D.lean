@@ -13,7 +13,8 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 * The hypotheses of `uniform_layer_stripping_ae` are satisfiable on `ℝ` with Lebesgue measure,
   charts over `[0, 2] × Unit`, `d^s = id`, `f = 0`, collar `Ω_σ`.
-* `sphere_uniform_class` on a compact level range `[2, 3]` of the shell `1 < r < 4` with `d = 1/2`.
+* `sphere_uniform_class` on a compact level range `[2, 3]` of the shell `1 < r < 4` with `d = 1/2`,
+  and (F6 regression) on `[1/4, 1/2]` of the shell `1/8 < r < 1`, below `1/(1 + d)`.
 * Axiom guards for every theorem of the module.
 -/
 
@@ -38,10 +39,18 @@ example : ∃ v : ℝ → ℝ, IsPotAE volume id (fun v => v) (fun _ => True) (f
     (fun _ _ => trivial) (v₁ := fun _ => 0)
     ⟨Filter.Eventually.of_forall fun _ _ => rfl, trivial⟩
 
-example : (1 / 2 : ℝ) ∈ Ioc 0 1 ∧ ∃ m : Fin 5 → ℝ, (∀ i, 0 < m i) ∧
+example : (1 / 2 : ℝ) ∈ Ioc 0 1 ∧ ∃ m : Fin 4 → ℝ, (∀ i, 0 < m i) ∧
     ∀ x ∈ Icc (2 : ℝ) 3 ×ˢ (univ : Set Unit), x.1 ∈ ChartClass (sphereMarg (1 / 2) 1 4) m :=
   sphere_uniform_class (by norm_num) (by norm_num) (isCompact_Icc.prod isCompact_univ)
-    (fun x hx => ⟨by nlinarith [hx.1.1], by linarith [hx.1.1], by linarith [hx.1.2]⟩)
+    (fun x hx => ⟨by linarith [hx.1.1], by linarith [hx.1.1], by linarith [hx.1.2]⟩)
+
+/-- VACUITY_AUDIT F6 regression: levels BELOW `1/(1 + d) = 2/3` (here `[1/4, 1/2]` in the shell
+`1/8 < r < 1`) now have one class. The dropped margin `(1 + d) r − 1` was negative on all of them. -/
+example : (1 / 2 : ℝ) ∈ Ioc 0 1 ∧ ∃ m : Fin 4 → ℝ, (∀ i, 0 < m i) ∧
+    ∀ x ∈ Icc (1 / 4 : ℝ) (1 / 2) ×ˢ (univ : Set Unit),
+      x.1 ∈ ChartClass (sphereMarg (1 / 2) (1 / 8) 1) m :=
+  sphere_uniform_class (by norm_num) (by norm_num) (isCompact_Icc.prod isCompact_univ)
+    (fun x hx => ⟨by linarith [hx.1.1], by linarith [hx.1.1], by linarith [hx.1.2]⟩)
 
 end MathlibExtTest.Analysis.Scattering.TauChartFamily3D
 
@@ -109,13 +118,6 @@ info: 'MathlibExt.Analysis.Scattering.TauChartFamily3D.sphere_uniform_class'
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.TauChartFamily3D.sphere_uniform_class
-
-/--
-info: 'MathlibExt.Analysis.Scattering.TauChartFamily3D.sphereMarg_zero_ge'
-  depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms MathlibExt.Analysis.Scattering.TauChartFamily3D.sphereMarg_zero_ge
 
 /--
 info: 'MathlibExt.Analysis.Scattering.TauChartFamily3D.not_exists_class_of_flat'
