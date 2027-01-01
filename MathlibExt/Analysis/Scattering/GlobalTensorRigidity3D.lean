@@ -12,6 +12,8 @@ public import MathlibExt.Analysis.Scattering.ShellGlobalChart3D
 public import MathlibExt.Analysis.Scattering.KernelToBox3D
 public import MathlibExt.Analysis.Scattering.ScatStarSolJoins3D
 public import MathlibExt.Analysis.Scattering.ShellChordWindowBand3D
+public import MathlibExt.Analysis.Scattering.LocalInjectivityWired3D
+public import MathlibExt.Analysis.Scattering.ClosedRangePotClass3D
 
 /-!
 # Global tensor rigidity: the end-theorem skeleton (tensor rigidity step 9)
@@ -20,10 +22,12 @@ This file wires the end theorem of the curved `3D` symmetric 2-tensor rigidity l
 structure, `TensorRigidityInputs`, whose fields are the inputs that are still open. Each field is
 taken verbatim from the module of the rung that builds it:
 
-* the named hypotheses of rung 5d (`LocalInjectivity3D`): `HZero`, `StarSolBound`,
-  `NormalUpperBound`, `ClosedRangePot`, `NormalKernelCoV`, for the class `Kof m` attached to every
-  positive margin vector `m`, with ONE box system `Bx m` and ONE normal operator family `Nt m`;
-* rung 5d's theorem itself (`localInjectivity`): those hypotheses give `LocalInjectivity (Kof m)`;
+* the named hypotheses of rung 5d (`LocalInjectivity3D`) that are still open: `HZero`,
+  `StarSolBound`, `NormalUpperBound`, `NormalKernelCoV` (a.e. form), for the class `Kof m` attached
+  to every positive margin vector `m`, with ONE box system `Bx m` and ONE normal operator family
+  `Nt m`. `ClosedRangePot` (`ClosedRangePotClass3D.closedRangePot`, #1790) and rung 5d's theorem
+  (`LocalInjectivityWired3D.localInjectivity_five`) hold for EVERY class, so they are no longer
+  fields (REVIEW_1792_MERGED T1);
 * the cap-to-layer bridge of rung 6a part 1 (`capsToLayer`: the `τ`-family, finitely many caps,
   `GlueCaps`, the cutoff `χ v`, the a.e. step): `LocalInjectivity (Kof m)` gives rung 6a's
   class-quantitative `LocalInj` on every `Ω_τ` whose chart lies in the margin class `m`;
@@ -56,7 +60,7 @@ open Set MeasureTheory MathlibExt.Analysis.Scattering.TensorLayerStripping3D
 /-- **`NormalKernelCoV`, almost everywhere** (skeleton change 2, RULING_EXIT_FRAME addendum 3):
 `N u = 0` as soon as the transform of a representative `g` of `u` vanishes at almost
 every launch that the normal form reads (cut `χ(λ) ≠ 0`, `θ ∈ (0, 2π]`, base point in the
-region). For every `F` (C4). The data give `B_F = 0` only there and only a.e.; B1's kernel identity
+region). For every `F ≥ F₀` (the C4 ask "∀ F" is not needed: 5d reads only `F ≥ F₀`). The data give `B_F = 0` only there and only a.e.; B1's kernel identity
 (`N = B_F^* B_F`, `bfCLM_ae_eq`) gives this form, after passing to a measurable representative
 (the launch pushforward is absolutely continuous: `CurveTransformL2F3D.BF_ae_congr`). It implies
 5d's `NormalKernelCoV` (same quantifier order `∃ F₀, ∀ F ≥ F₀, ∃ η₁`, C1 of #1794)
@@ -118,19 +122,9 @@ structure TensorRigidityInputs (Kof : (ι → ℝ) → LocalInjectivity3D.ChartC
   /-- 4f-U operator instantiation: owner "Assemble solenoidal bound". -/
   normalUpper : ∀ m : ι → ℝ, (∀ i, 0 < m i) →
     LocalInjectivity3D.NormalUpperBound (Kof m) (Bx m) (Nt m)
-  /-- 3d (#1712) on the class, with `δ₀ ≤ 1/(136R)`: owner "Prove local injectivity". -/
-  closedRange : ∀ m : ι → ℝ, (∀ i, 0 < m i) → LocalInjectivity3D.ClosedRangePot (Kof m)
   /-- B1, N's kernel by main's change of variables (#1717): owner "Prove kernel L2 to H1
   bounds" (A2). -/
   kernelCoVAE : ∀ m : ι → ℝ, (∀ i, 0 < m i) → NormalKernelCoVAE (Kof m) (Nt m)
-  /-- Rung 5d's theorem: owner "Prove local injectivity" (#1716). -/
-  localInjectivity : ∀ m : ι → ℝ, (∀ i, 0 < m i) →
-    LocalInjectivity3D.HZero (Kof m) (Bx m) →
-    LocalInjectivity3D.StarSolBound (Kof m) (Bx m) (Nt m) →
-    LocalInjectivity3D.NormalUpperBound (Kof m) (Bx m) (Nt m) →
-    LocalInjectivity3D.ClosedRangePot (Kof m) →
-    LocalInjectivity3D.NormalKernelCoV (Kof m) (Nt m) →
-    LocalInjectivity3D.LocalInjectivity (Kof m) (Nt m)
   /-- `S` is compact: owner "Prove uniform layer step". -/
   compactS : IsCompact S
   /-- The chart margins are continuous on `S`: owner "Prove uniform layer step". -/
@@ -191,8 +185,10 @@ theorem global_tensor_rigidity {Kof : (ι → ℝ) → LocalInjectivity3D.ChartC
   have hquant : TauChartFamily3D.QuantLocalInjIdx marg q S
       fun _ σ c => TauChartFamily3D.LocalInjAE μ xt ds bdry nullF Col σ c := by
     intro m hm
-    have hLI := I.localInjectivity m hm (I.hZero m hm) (I.starSol m hm) (I.normalUpper m hm)
-      (I.closedRange m hm) (I.kernelCoVAE m hm).toCoV
+    have hLI : LocalInjectivity3D.LocalInjectivity (Kof m) (Nt m) :=
+      LocalInjectivityWired3D.localInjectivity_five (I.kernelCoVAE m hm).toCoV
+        (ClosedRangePotClass3D.closedRangePot (Kof m)) (I.starSol m hm) (I.normalUpper m hm)
+        (I.hZero m hm)
     obtain ⟨η₀, hη₀, hη⟩ := hcap m hm hLI
     exact ⟨η₀, hη₀, fun η h1 h2 => hη η h1 h2⟩
   -- rungs 6a + 6b, a.e.: one class on `S`, the uniform step, strip from the empty top layer
