@@ -87,6 +87,7 @@ theorem bump_inputs {Kof : (Fin 4 → ℝ) → LocalInjectivity3D.ChartClass} (O
       (colC bumpD) (3 / 2) 3 (sphereMarg d 1 3) Prod.fst (levC bumpD (3 / 2))
       (shellAdm bumpD.Mset (Metric.ball 0 3)) :=
   curved_inputs bumpD smoothMetric_Gb O f hd zero_le_one (by norm_num)
+    (by norm_num [bumpD, shellDataOf])
 
 /-- **`ShellRest` at the curved bump metric** from the rung inputs and a cap split. -/
 theorem bump_shellRest :
@@ -96,10 +97,11 @@ theorem bump_shellRest :
         ShellRest ℝ (Fin 4) Unit (3 / 2) 3 Gb (Metric.closedBall 0 2) f := by
   obtain ⟨d, hd0, -, -, -, -, -, Kof, -, hS⟩ := shellRest_of_rungs σb smoothMetric_Gb
     (contDiff_Gb.of_le (by exact_mod_cast le_top)) (τlo := 1) (r₁ := 1) (r₀ := 3 / 2) (R := 3)
-    (R₀ := 2) one_pos le_rfl (by norm_num) (by norm_num) (by norm_num)
+    (R₀ := 2) one_pos le_rfl (by norm_num) (by norm_num) (by norm_num) (by norm_num)
     ⟨19 / 100, by norm_num, bump_sphereForm⟩ (M := Metric.closedBall 0 2) subset_rfl 0
   refine ⟨d, hd0, Kof, fun f O Sp => ?_⟩
-  exact curved_shellRest bumpD smoothMetric_Gb O f hd0 zero_le_one (by norm_num) Sp
+  exact curved_shellRest bumpD smoothMetric_Gb O f hd0 zero_le_one (by norm_num)
+    (by norm_num [bumpD, shellDataOf]) Sp
 
 /-- **`M` need not be closed**: shell data, hence the layer instance, for the OPEN ball
 `M = ball 0 2` (the end theorem does not assume `IsClosed M`). -/
@@ -121,6 +123,7 @@ theorem bumpOpen_inputs {Kof : (Fin 4 → ℝ) → LocalInjectivity3D.ChartClass
       bumpOpenD.nullS (colC bumpOpenD) (3 / 2) 3 (sphereMarg d 1 3) Prod.fst
       (levC bumpOpenD (3 / 2)) (shellAdm bumpOpenD.Mset (Metric.ball 0 3)) :=
   curved_inputs bumpOpenD smoothMetric_Gb O f hd zero_le_one (by norm_num)
+    (by norm_num [bumpOpenD, shellDataOf])
 
 /-! ## Controls -/
 
