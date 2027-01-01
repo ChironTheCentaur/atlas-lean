@@ -8,6 +8,7 @@ module
 public import MathlibExt.Analysis.Scattering.LaunchConeCoord3D
 public import MathlibExt.Analysis.Scattering.LaunchBendJoint3D
 public import MathlibExt.Analysis.Scattering.LaunchWeightConj3D
+public import MathlibExt.Analysis.Scattering.LaunchConeSheet3D
 
 /-!
 # Derivative sizes of the directions and the bend of the true launch on the cone
@@ -23,6 +24,8 @@ bounded by itself. With `Lu` a bound of `‖U′‖` (`LaunchConeCoord3D.norm_jU
   (`rel_weightConj` with exact pairs): `|W| ≤ G`, `‖W′‖ ≤ L_W·G`, with `G` carrying
   `e^{sumExp F κ λ λ s}` (the Gaussian) and `L_W` polynomial in the input sizes, every constant
   explicit.
+* `cone_weight_box`: `cone_weight_deriv` at the true box launch, fed with `cone_bend_deriv`,
+  `cone_lam_deriv`, `cone_s_deriv` (bend floor `m ≤ |κ(U)|` a hypothesis).
 * `cone_bend_deriv`: the bend `κ = bendForm(own(z(Z)); U₁/s, U₂/s)` with `Z`-dependent own
   coefficients has joint derivative `≤ 2K·(2/s)Lu + K′`, `K = |A₁| + 2|B| + |A₂|` at `z`,
   `K′ = 2M₃t/a` (the coefficient derivatives, as in `cmp_jointBend`). Proved by `cmp_bendVar`
@@ -54,6 +57,9 @@ open MathlibExt.Analysis.Scattering.LaunchCoordDeriv3D (dirD hasFDerivAt_dir abs
 open MathlibExt.Analysis.Scattering.LaunchCmpCalc3D (Cmp)
 open MathlibExt.Analysis.Scattering.LaunchBendJoint3D (cmp_bendVar norm_gamZ'_comp_le)
 open MathlibExt.Analysis.Scattering.LaunchWeightConj3D (sumExp rel_weightConj)
+open MathlibExt.Analysis.Scattering.LaunchKernelCoV3D (cylL)
+open MathlibExt.Analysis.Scattering.LaunchConeCoord3D (cone_s_deriv cone_lam_deriv)
+open MathlibExt.Analysis.Scattering.LaunchConeSheet3D (abs_bendForm_unit_le)
 open MathlibExt.Analysis.Scattering.KernelToBox3D (ownBendWeight)
 open Real
 
@@ -206,5 +212,51 @@ theorem cone_weight_deriv {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
   have hLW : 0 ≤ LW := by positivity
   refine R.2.2.2.2.2.1.trans (mul_le_mul (le_of_eq ?_) hGG hG0 hLW)
   simp only [LW, c₁, mul_zero, zero_mul, add_zero, hF2, hF1]
+
+/-- **The weight factor at the true box launch on the cone**: `cone_weight_deriv` fed with
+`cone_bend_deriv` (κ), `cone_lam_deriv` (λ) and `cone_s_deriv` (s). With `Lu` bounding `‖U′‖`,
+`s = s(U)`, `λ = λ(U)`, `K`, `K′` as in `cone_bend_deriv`, and a bend floor `0 < m ≤ |κ(U)|`:
+`|W| ≤ G`, `‖W′‖ ≤ L_W G`, with the input sizes `Bκ = K`, `Lκ = 2K(2/s)Lu + K′`, `Bl = |λ|`,
+`Ll = (1 + |λ|)/s · Lu`, `Br = s`, `Lr = Lu`. -/
+theorem cone_weight_box (h : BoxHyp ψ (boxMapA a t c Z) Δ a t M₂ M₃) {Lu : ℝ}
+    (hLu : ‖jUv' ψ c a t (Z, Δ)‖ ≤ Lu) (hs : 0 < cylS (jUv ψ c a t (Z, Δ)))
+    {F S χ₀ m : ℝ} {χ : ℝ → ℝ} (hF : 0 ≤ F) (hS : 0 ≤ S) (hχc : Continuous χ)
+    (hχ : ∀ l ∈ Set.uIcc (-S) S, |χ l| ≤ χ₀) (hm : 0 < m)
+    (hgm : m ≤ |bendForm (ownA₁ a ψ (boxMapA a t c Z)) (ownA₂ a ψ (boxMapA a t c Z))
+      (ownB a ψ (boxMapA a t c Z)) (jUv ψ c a t (Z, Δ) 1 / cylS (jUv ψ c a t (Z, Δ)))
+      (jUv ψ c a t (Z, Δ) 2 / cylS (jUv ψ c a t (Z, Δ)))|) :
+    let z := boxMapA a t c Z
+    let U := jUv ψ c a t
+    let κ := fun y : E3 × E3 => bendForm (ownA₁ a ψ (boxMapA a t c y.1))
+      (ownA₂ a ψ (boxMapA a t c y.1)) (ownB a ψ (boxMapA a t c y.1))
+      (U y 1 / cylS (U y)) (U y 2 / cylS (U y))
+    let K := |ownA₁ a ψ z| + 2 * |ownB a ψ z| + |ownA₂ a ψ z|
+    let s := cylS (U (Z, Δ))
+    let lam := cylL (U (Z, Δ))
+    let Bκ := K
+    let Lκ := 2 * K * (2 / s * Lu) + 2 * M₃ * t / a
+    let Bl := |lam|
+    let Ll := (1 + |lam|) / s * Lu
+    let Br := s
+    let Lr := Lu
+    let c₁ := 2 * S * (χ₀ ^ 2 * (F * S ^ 2 / 2) * rexp (F * S ^ 2 / 2 * (2 / m)))
+    let LW := c₁ * (4 / m ^ 2 * Lκ) + 4 / m ^ 2 * Lκ +
+      (F / 2 * (Bl * Bl * (4 / m ^ 2 * Lκ) + 1 / m * (Bl * Ll + Bl * Ll)) +
+        F * (Bl * Lr + Br * Ll + (Bκ * (Br * Lr + Br * Lr) + Br * Br * Lκ)))
+    let G := (2 * S * (χ₀ ^ 2 * rexp (F * S ^ 2 / 2 * (2 / m))) + 1) * (1 / 2 * (1 / m + 1)) *
+      rexp (sumExp F (κ (Z, Δ)) lam lam s)
+    ∃ W' : E3 × E3 →L[ℝ] ℝ,
+      HasFDerivAt (fun y => ownBendWeight F S χ (κ y) (cylL (U y)) *
+          rexp (-F * (cylL (U y) * cylS (U y) + κ y * (cylS (U y) * cylS (U y))))) W' (Z, Δ) ∧
+        |ownBendWeight F S χ (κ (Z, Δ)) lam * rexp (-F * (lam * s + κ (Z, Δ) * (s * s)))| ≤ G ∧
+        ‖W'‖ ≤ LW * G := by
+  intro z U κ K s lam Bκ Lκ Bl Ll Br Lr c₁ LW G
+  obtain ⟨fκ, hκd, hκn⟩ := cone_bend_deriv h hLu hs
+  obtain ⟨hld, hln⟩ := cone_lam_deriv h hLu hs
+  obtain ⟨hrd, hrn⟩ := cone_s_deriv h hLu hs
+  have hBκ : |κ (Z, Δ)| ≤ Bκ := abs_bendForm_unit_le _ _ _ hs
+  have hBr : |cylS (U (Z, Δ))| ≤ Br := (abs_of_pos hs).le
+  exact cone_weight_deriv (κ := κ) (l := fun y => cylL (U y)) (r := fun y => cylS (U y))
+    hF hS hχc hχ hκd hld hrd hBκ hκn le_rfl hln hBr hrn hm hgm
 
 end MathlibExt.Analysis.Scattering.LaunchConeFactors3D

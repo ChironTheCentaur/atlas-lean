@@ -41,6 +41,11 @@ depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms cone_bend_deriv
 
 /-- info:
+'MathlibExt.Analysis.Scattering.LaunchConeFactors3D.cone_weight_box'
+depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms cone_weight_box
+
+/-- info:
 'MathlibExt.Analysis.Scattering.LaunchConeFactors3D.cone_weight_deriv'
 depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms cone_weight_deriv
@@ -106,5 +111,24 @@ example := cone_weight_deriv (X := ℝ) (F := 1) (S := 1) (χ₀ := 1) (χ := fu
   (Bκ := 1) (Lκ := 0) (Bl := 0) (Ll := 1) (Br := 1) (Lr := 0) (m := 1)
   (by simp) (by simp) (by simp) (ContinuousLinearMap.norm_id_le) (by simp) (by simp) one_pos
   (by simp)
+
+open MathlibExt.Analysis.Scattering.LaunchBoxCurved3D (ownA₁_curv ownA₂_curv ownB_curv)
+open MathlibExt.Analysis.Scattering.ScatteringTensorSymbol3D (bendForm)
+
+/-- On a unit direction the bend `2, 2, 0` is `2`. -/
+theorem bend_two (u : E3) (hs : 0 < cylS u) :
+    (1 : ℝ) ≤ bendForm (1 / (1 / 2)) (1 / (1 / 2)) 0 (u 1 / cylS u) (u 2 / cylS u) := by
+  have h2 : cylS u ^ 2 = u 1 ^ 2 + u 2 ^ 2 := Real.sq_sqrt (by positivity)
+  unfold bendForm
+  rw [div_pow, div_pow]
+  have : 1 / (1 / 2) * (u 1 ^ 2 / cylS u ^ 2) + 2 * 0 * (u 1 / cylS u) * (u 2 / cylS u) +
+      1 / (1 / 2) * (u 2 ^ 2 / cylS u ^ 2) = 2 * ((u 1 ^ 2 + u 2 ^ 2) / cylS u ^ 2) := by ring
+  rw [this, ← h2, div_self (by positivity)]; norm_num
+
+/-- `cone_weight_box` at the launch phase, floor `m = 1` (the bend is `2` on unit directions). -/
+example := cone_weight_box hB (norm_jUv'_le hB (curv_diag 1 _).1 (curv_diag 1 _).2) hs
+  (F := 1) (S := 1) (χ₀ := 1) (χ := fun _ => 1) (m := 1) zero_le_one zero_le_one
+  continuous_const (fun _ _ => by norm_num) one_pos
+  (by rw [ownA₁_curv, ownA₂_curv, ownB_curv]; exact (bend_two _ hs).trans (le_abs_self _))
 
 end MathlibExtTest.LaunchConeFactors3D
