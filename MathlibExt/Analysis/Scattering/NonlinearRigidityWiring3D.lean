@@ -10,22 +10,24 @@ public import MathlibExt.Analysis.Scattering.NonlinearGaugeUniqueness3D
 public import MathlibExt.Analysis.Scattering.LensCutoffMetric3D
 public import MathlibExt.Analysis.Scattering.LimitLevelJetData3D
 public import MathlibExt.Analysis.Scattering.NonlinearIdentityField3D
+public import MathlibExt.Analysis.Scattering.NonlinearCollarLensField3D
 
 /-!
 # Nonlinear lens rigidity: the proved skeleton fields wired in
 
 `NonlinearRigidityInputs` (the skeleton of `NonlinearBoundaryRigiditySkeleton3D`) has seven fields.
-Five are now theorems:
+Six are now theorems:
 
 * `boundary_gauge` = `LensCutoffMetric3D.boundary_gauge_of_pairHyp` (A1, #1775),
 * `gauge` = `NonlinearGaugeField3D.gauge_field` (BR-NL-2 G4, #1777),
 * `uniqueness` = `NonlinearGaugeUniqueness3D.uniqueness_field` (L-B2, #1732),
 * `closed_limit` = `LimitLevelJetData3D.closed_limit_field` (L-B3c, #1770),
-* `identity` = `NonlinearIdentityField3D.identity_field` (BR-NL-1 shell version, on #1721).
+* `identity` = `NonlinearIdentityField3D.identity_field` (BR-NL-1 shell version, on #1721),
+* `collar_lens` = `NonlinearCollarLensField3D.collar_lens_field` (L-B5, every `τ ∈ (r₀, R]`).
 
-`NonlinearRigidityRest` carries the two that are still open, `collar_lens` and
-`weighted_injectivity`, with the skeleton's statements verbatim (gate text check), and
-`nonlinear_outer_shell_rigidity_of_rest` is the end theorem from those two alone.
+`NonlinearRigidityRest` carries the one that is still open, `weighted_injectivity`, with the
+skeleton's statement verbatim (gate text check), and `nonlinear_outer_shell_rigidity_of_rest` is
+the end theorem from that field alone.
 
 No novelty is claimed.
 -/
@@ -49,16 +51,9 @@ open MathlibExt.Analysis.Scattering.NonlinearBoundaryRigiditySkeleton3D
 
 local notation "𝔼" => EuclideanSpace ℝ (Fin 3)
 
-/-- The fields of `NonlinearRigidityInputs` that are still open (statements verbatim). -/
+/-- The field of `NonlinearRigidityInputs` that is still open (statement verbatim). -/
 structure NonlinearRigidityRest (g₁ : Form3D) (Dg₁ : DForm3D) (g₂ : Form3D) (Dg₂ : DForm3D)
     (r₀ R : ℝ) where
-  /-- (L5) COLLAR LENS DATA (`L-B5`, RULING 12): a level map at `τ` defined on a neighbourhood of
-  `[σ, R]`, `σ < τ`, has lens data for its carried metric on the chords of a collar
-  `[max r₀ (τ - c), R]` with `σ ≤ τ - c` (the matched `g₂`-geodesic is `Ψ ∘ θ`). MISSING. -/
-  collar_lens : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R → ∀ ψ₀ : ShellEmbedding R R, GoodFirstGauge g₁ g₂ ψ₀ →
-    ∀ τ ∈ Ioc r₀ R, ∀ σ < τ, ∀ Ψ : ShellEmbedding σ R, IsLevelMap g₁ g₂ ψ₀ τ Ψ →
-    ∃ c > 0, σ ≤ τ - c ∧ ∃ DG : DForm3D, IsDerivFieldOn (carried g₁ g₂ Ψ) DG (outerShell3D σ R) ∧
-      CollarLensData g₁ (carried g₁ g₂ Ψ) Dg₁ DG (max r₀ (τ - c)) σ R
   /-- (W) WEIGHTED NORMAL-GAUGE LOCAL INJECTIVITY (SUV 2021 Thm 6.2 + 6.4 + §7.3), per metric:
   the depth `δ` depends on the carried metric. MISSING, large. -/
   weighted_injectivity : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R → ∀ ψ₀ : ShellEmbedding R R,
@@ -71,18 +66,18 @@ structure NonlinearRigidityRest (g₁ : Form3D) (Dg₁ : DForm3D) (g₂ : Form3D
 
 variable {g₁ g₂ : Form3D} {Dg₁ Dg₂ : DForm3D} {r₀ R : ℝ}
 
-/-- The full inputs, from the two open fields and the five proved ones. -/
+/-- The full inputs, from the open field and the six proved ones. -/
 theorem NonlinearRigidityRest.toInputs (I : NonlinearRigidityRest g₁ Dg₁ g₂ Dg₂ r₀ R) :
     NonlinearRigidityInputs g₁ Dg₁ g₂ Dg₂ r₀ R where
   boundary_gauge := LensCutoffMetric3D.boundary_gauge_of_pairHyp
   gauge := NonlinearGaugeField3D.gauge_field
-  collar_lens := I.collar_lens
+  collar_lens := NonlinearCollarLensField3D.collar_lens_field
   identity := NonlinearIdentityField3D.identity_field
   weighted_injectivity := I.weighted_injectivity
   uniqueness := NonlinearGaugeUniqueness3D.uniqueness_field
   closed_limit := LimitLevelJetData3D.closed_limit_field
 
-/-- **Nonlinear lens rigidity of the outer shell, from the two open inputs.** The conclusion of
+/-- **Nonlinear lens rigidity of the outer shell, from the one open input.** The conclusion of
 `nonlinear_outer_shell_rigidity_of_inputs`, verbatim. -/
 theorem nonlinear_outer_shell_rigidity_of_rest
     (I : NonlinearRigidityRest g₁ Dg₁ g₂ Dg₂ r₀ R) (H : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R) :

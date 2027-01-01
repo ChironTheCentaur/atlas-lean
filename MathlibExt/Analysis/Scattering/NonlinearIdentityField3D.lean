@@ -32,7 +32,7 @@ near every shell point, and every field of the package reads the metric only at 
   on it.
 * `exists_nhd_shell_carried`, `carried_pos`: the carried metric is `C^∞` on an open set containing
   the closed shell and positive definite on the shell.
-* `collarMetricBounds_of_smooth`: `CollarMetricBounds` for a smooth symmetric metric with its true
+* `collarMetricBounds_of_smooth`: `CollarMetricBounds` for a `C²` symmetric metric with its true
   derivative field and a lower bound on the shell (upper bounds by compactness).
 * `chordFlowOfNearOn`: the flow package from a lower bound and a derivative field of `g₂` on the
   shell only (in place of `CollarMetricBounds g₂ …`).
@@ -178,18 +178,21 @@ theorem carried_pos (H : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R) {σ : ℝ} (Ψ : 
 
 /-! ## Collar bounds of the known metric (S4) -/
 
-/-- **`CollarMetricBounds` for a smooth metric** (S4): symmetry, continuity and the derivative
+/-- **`CollarMetricBounds` for a `C²` metric** (S4): symmetry, continuity and the derivative
 field on the closed ball from the hypotheses, the upper bound and the derivative bound by
 compactness of the shell. -/
 theorem collarMetricBounds_of_smooth {g : Form3D} {Dg : DForm3D} {σ c : ℝ}
-    (hs : ContDiff ℝ ∞ g) (hsymm : IsSymmForm g) (hD : IsDerivField g Dg)
+    (hs : ContDiff ℝ 2 g) (hsymm : IsSymmForm g) (hD : IsDerivField g Dg)
     (hl : ∀ x ∈ outerShell3D σ R, ∀ w : E3, c * ‖w‖ ^ 2 ≤ g x w w) :
-    ∃ C M : ℝ, CollarMetricBounds g Dg σ R c C M := by
+    ∃ C M : ℝ, 0 ≤ M ∧ CollarMetricBounds g Dg σ R c C M := by
   obtain ⟨C, hC⟩ := (isCompact_outerShell3D σ R).exists_bound_of_continuousOn
     hs.continuous.continuousOn
-  obtain ⟨M, hM⟩ := (isCompact_outerShell3D σ R).exists_bound_of_continuousOn
+  obtain ⟨M₀, hM₀⟩ := (isCompact_outerShell3D σ R).exists_bound_of_continuousOn
     (hs.continuous_fderiv (by simp)).continuousOn
-  refine ⟨C, M, fun x _ u w => hsymm x u w, hs.continuous.continuousOn,
+  set M := max M₀ 0
+  have hM : ∀ x ∈ outerShell3D σ R, ‖fderiv ℝ g x‖ ≤ M := fun x hx =>
+    (hM₀ x hx).trans (le_max_left _ _)
+  refine ⟨C, M, le_max_right _ _, fun x _ u w => hsymm x u w, hs.continuous.continuousOn,
     fun x _ a b => (hD x a b).hasFDerivWithinAt, hl, fun x hx w => ?_, fun x hx u v w => ?_⟩
   · have h1 : g x w w ≤ ‖g x‖ * ‖w‖ * ‖w‖ :=
       (le_abs_self _).trans (by rw [← Real.norm_eq_abs]; exact (g x).le_opNorm₂ w w)
@@ -340,7 +343,8 @@ theorem identity_field : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R → ∀ ψ₀ : Sh
   obtain ⟨U, hU, hKU, hGU⟩ := exists_nhd_shell_carried H hL
   obtain ⟨c₂, hc₂, hn₂⟩ := metricNearShell_of_pos hU hKU (hGU.of_le h2)
     fun x hx w hw => carried_pos H Ψ hx hw
-  obtain ⟨C, M, hg₁⟩ := collarMetricBounds_of_smooth H.smooth₁ H.metric₁.1 H.deriv₁
+  obtain ⟨C, M, -, hg₁⟩ := collarMetricBounds_of_smooth (H.smooth₁.of_le h2) H.metric₁.1
+    H.deriv₁
     (MetricNearShell.lower_shell hn₁)
   have hl₂ := MetricNearShell.lower_shell hn₂
   obtain ⟨χ₁, -, -, hG₁, hlb₁, he₁⟩ := exists_blend_extension hn₁
