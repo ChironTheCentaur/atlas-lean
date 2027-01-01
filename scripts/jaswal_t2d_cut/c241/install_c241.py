@@ -13,6 +13,14 @@ REPLAYDIR  the replay parts + SHA256SUMS (a tar, or tar.zst / tar.gz, split into
 --build-dest where lib/lean/... and ir/... go (default ATL/.lake/build).
 --pairs    restrict the census to these pairs (test knob; default all 48 from Triples241).
 --dry-run  every check and the size report, nothing written.
+--verify   VERIFY-ONLY, for trees mounted read-only (squash images): extracts and writes nothing. --save may hold
+           the tars or directories (mounted images of a save tar: <cid>.done + mods/<cid>.tgz), named like the tars with
+           or without `.tar`. The cell sources must already be at --src-dest: every .done module present with its sha256,
+           and no extra K*.lean in a census pair's P2_<slice>/ directory. Replay: SHA256SUMS parts are checked if present
+           in --replay (else reported as not present: checked while streaming); FILES.SHA256SUMS in --replay is REQUIRED
+           and checked against --build-dest (give the mounted replay image's root, the one holding lib/ and ir/):
+           every listed file present with its sha256, and no file under its lib/lean and ir that the list does not name.
+           Result line: `VERIFY RESULT: PASS` or `VERIFY RESULT: REFUSED`.
 
 Refuses (exit 1, nothing written) on any of:
   a save tar that tar cannot read to the end; a tar name that is not of the forms above;
@@ -29,6 +37,7 @@ import argparse, glob, hashlib, io, os, re, subprocess, sys, tarfile
 ap = argparse.ArgumentParser()
 ap.add_argument('--atl', required=True); ap.add_argument('--save', required=True); ap.add_argument('--replay')
 ap.add_argument('--src-dest'); ap.add_argument('--build-dest'); ap.add_argument('--pairs'); ap.add_argument('--dry-run', action='store_true')
+ap.add_argument('--verify', action='store_true')
 a = ap.parse_args()
 ATL = os.path.abspath(a.atl); SRCD = os.path.abspath(a.src_dest or ATL); BLD = os.path.abspath(a.build_dest or os.path.join(ATL, '.lake/build'))
 M = 'MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs'
@@ -50,14 +59,24 @@ sys.path.insert(0, os.path.join(ATL, 'scripts/jaswal_ladder/wire')); os.chdir(AT
 TN = re.compile(r'^P2_([0-9_]+?)_(000|001)(?:_s\d+)?\.tar$')
 cells = {}  # cid key (F, cid) -> (done bytes, {name: bytes})
 tar_bytes = 0
-tars = sorted(glob.glob(os.path.join(a.save, '*.tar')))
+TN2 = re.compile(r'^P2_([0-9_]+?)_(000|001)(?:_s\d+)?(?:\.tar)?$')
+tars = sorted(glob.glob(os.path.join(a.save, '*.tar')) + ([d for d in glob.glob(os.path.join(a.save, '*')) if os.path.isdir(d)] if a.verify else []))
 if not tars: bad('no save tars in %s' % a.save)
 for tp in tars:
-    m = TN.match(os.path.basename(tp))
+    m = (TN2 if os.path.isdir(tp) else TN).match(os.path.basename(tp))
     if not m: bad('tar name %s' % os.path.basename(tp)); continue
-    F = 'P2_' + m.group(1); T = m.group(2); tar_bytes += os.path.getsize(tp)
+    F = 'P2_' + m.group(1); T = m.group(2); tar_bytes += os.path.getsize(tp) if os.path.isfile(tp) else 0
     if m.group(1) not in SL: bad('%s: slice not in Triples241' % os.path.basename(tp)); continue
-    try:
+    if os.path.isdir(tp):   # a mounted image of a save tar
+        mem = {}
+        for root, dirs, fs in os.walk(tp):
+            for f in fs:
+                q = os.path.join(root, f); mem[os.path.relpath(q, tp)] = open(q, 'rb').read()
+        names = set(mem)
+        ok = {n for n in names if re.match(r'^T(000|001)_\w+\.done$', n) or re.match(r'^mods/T(000|001)_\w+\.tgz$', n)}
+        if names - ok: bad('%s: unexpected files %s' % (os.path.basename(tp), sorted(names - ok)[:3]))
+    else:
+      try:
         with tarfile.open(tp, 'r:') as tf:
             mem = {}
             for ti in tf:
@@ -65,7 +84,7 @@ for tp in tars:
                 data = tf.extractfile(ti).read()
                 if ti.name in mem and mem[ti.name] != data: bad('%s: member %s appended twice with different bytes' % (os.path.basename(tp), ti.name))
                 mem[ti.name] = data
-    except Exception as e:
+      except Exception as e:
         bad('%s unreadable to the end: %s' % (os.path.basename(tp), e)); continue
     for name, data in mem.items():
         dm = re.match(r'^(T(000|001)_\w+)\.done$', name)
@@ -110,7 +129,7 @@ print('CENSUS pairs %d cells-in-tables %d cells-found %d modules %d' % (len(PAIR
 rep_part_bytes = rep_unpacked = 0; rep_members = []
 if a.replay:
     sums = {}
-    for l in open(os.path.join(a.replay, 'SHA256SUMS')):
+    for l in (open(os.path.join(a.replay, 'SHA256SUMS')) if os.path.isfile(os.path.join(a.replay, 'SHA256SUMS')) or not a.verify else []):
         if l.strip():
             h, n = l.split(None, 1); sums[n.strip().lstrip('*')] = h
     present = {f for f in os.listdir(a.replay) if f not in ('SHA256SUMS', 'FILES.SHA256SUMS') and os.path.isfile(os.path.join(a.replay, f))}
@@ -124,6 +143,10 @@ if a.replay:
                     if n.startswith(pre): n = n[len(pre):]
                 fsums[n] = h
     seen = {}
+    if a.verify and fsums is None: bad('verify: %s/FILES.SHA256SUMS is required' % a.replay)
+    if a.verify and not sums:
+        if present: bad('replay: parts present but no SHA256SUMS')
+        else: print('replay parts: not present here (checked while streaming)')
     if present != set(sums): bad('replay: files %s not listed, listed %s missing' % (sorted(present - set(sums))[:3], sorted(set(sums) - present)[:3]))
     for n, h in sorted(sums.items()):
         p = os.path.join(a.replay, n)
@@ -140,7 +163,7 @@ if a.replay:
         if head.startswith(b'\x28\xb5\x2f\xfd'):
             z = subprocess.Popen(['zstd', '-dc'], stdin=cat.stdout, stdout=subprocess.PIPE); return tarfile.open(fileobj=z.stdout, mode='r|')
         return tarfile.open(fileobj=cat.stdout, mode='r|*')
-    if parts and not errs:
+    if parts and not errs and not a.verify:
         try:
             tf = stream()
             for ti in tf:
@@ -161,6 +184,34 @@ if a.replay:
 
 print('SIZES save_tars %d B, cell_sources %d B, replay_parts %d B, replay_unpacked %d B (%d files)' % (tar_bytes, src_bytes, rep_part_bytes, rep_unpacked, len(rep_members)))
 
+if a.verify:
+    nsrc = 0
+    for (F, T, cid), (_, files) in sorted(cells.items()):
+        for n, b in files.items():
+            dst = os.path.join(SRCD, M, 'Ladder/Cut', F, n); nsrc += 1
+            if not os.path.isfile(dst): bad('verify: source %s missing' % dst)
+            elif sha(open(dst, 'rb').read()) != sha(b): bad('verify: source %s differs from its .done' % dst)
+    want_src = {n for (F, T, cid), (_, fs) in cells.items() for n in fs}
+    for s_, T in PAIRS:
+        d = os.path.join(SRCD, M, 'Ladder/Cut', 'P2_' + s_)
+        for f in (os.listdir(d) if os.path.isdir(d) else []):
+            if re.match(r'^K%s_\w+\.lean$' % T, f) and f not in want_src: bad('verify: extra cell source %s' % os.path.join(d, f))
+    nrep = 0
+    if fsums is not None:
+        have = set()
+        for sub in ('lib/lean', 'ir'):
+            for root, dirs, fs in os.walk(os.path.join(BLD, sub)):
+                for f in fs: have.add(os.path.relpath(os.path.join(root, f), BLD))
+        for n in sorted(set(fsums) - have): bad('verify: replay file %s missing' % n)
+        for n in sorted(have - set(fsums)): bad('verify: extra replay file %s (not in FILES.SHA256SUMS)' % n)
+        for n in sorted(set(fsums) & have):
+            d = hashlib.sha256()
+            with open(os.path.join(BLD, n), 'rb') as f:
+                for ch in iter(lambda: f.read(1 << 20), b''): d.update(ch)
+            nrep += 1
+            if d.hexdigest() != fsums[n]: bad('verify: replay file %s differs from FILES.SHA256SUMS' % n)
+    if errs: print('VERIFY RESULT: REFUSED (%d problems)' % len(errs)); sys.exit(1)
+    print('VERIFY RESULT: PASS %d cell sources under %s, %d replay files under %s; nothing written' % (nsrc, SRCD, nrep, BLD)); sys.exit(0)
 # 4. destinations: existing files must be equal
 plan = []
 for (F, T, cid), (_, files) in sorted(cells.items()):
