@@ -41,6 +41,11 @@ depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms cone_bend_deriv
 
 /-- info:
+'MathlibExt.Analysis.Scattering.LaunchConeFactors3D.cone_tensor_box'
+depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms cone_tensor_box
+
+/-- info:
 'MathlibExt.Analysis.Scattering.LaunchConeFactors3D.cone_weight_box'
 depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms cone_weight_box
@@ -130,5 +135,9 @@ example := cone_weight_box hB (norm_jUv'_le hB (curv_diag 1 _).1 (curv_diag 1 _)
   (F := 1) (S := 1) (χ₀ := 1) (χ := fun _ => 1) (m := 1) zero_le_one zero_le_one
   continuous_const (fun _ _ => by norm_num) one_pos
   (by rw [ownA₁_curv, ownA₂_curv, ownB_curv]; exact (bend_two _ hs).trans (le_abs_self _))
+
+/-- `cone_tensor_box` at the launch phase, every tensor component. -/
+example (i : Fin 6) :=
+  cone_tensor_box hB (norm_jUv'_le hB (curv_diag 1 _).1 (curv_diag 1 _).2) hs i
 
 end MathlibExtTest.LaunchConeFactors3D

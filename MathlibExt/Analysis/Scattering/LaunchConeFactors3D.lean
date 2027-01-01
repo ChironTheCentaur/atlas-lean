@@ -9,6 +9,7 @@ public import MathlibExt.Analysis.Scattering.LaunchConeCoord3D
 public import MathlibExt.Analysis.Scattering.LaunchBendJoint3D
 public import MathlibExt.Analysis.Scattering.LaunchWeightConj3D
 public import MathlibExt.Analysis.Scattering.LaunchConeSheet3D
+public import MathlibExt.Analysis.Scattering.LaunchTensorJoint3D
 
 /-!
 # Derivative sizes of the directions and the bend of the true launch on the cone
@@ -26,6 +27,8 @@ bounded by itself. With `Lu` a bound of `‖U′‖` (`LaunchConeCoord3D.norm_jU
   explicit.
 * `cone_weight_box`: `cone_weight_deriv` at the true box launch, fed with `cone_bend_deriv`,
   `cone_lam_deriv`, `cone_s_deriv` (bend floor `m ≤ |κ(U)|` a hypothesis).
+* `cone_tensor_box` (weight-free): the tensor factors `T_i(λ, U₁/s, U₂/s)` at the true box
+  launch, `|T_i| ≤ 2G²`, `‖T_i′‖ ≤ 2L·2G²`, `G = |λ| + 3`, `L = (1 + |λ|)Lu/s + 4Lu/s`.
 * `cone_bend_deriv`: the bend `κ = bendForm(own(z(Z)); U₁/s, U₂/s)` with `Z`-dependent own
   coefficients has joint derivative `≤ 2K·(2/s)Lu + K′`, `K = |A₁| + 2|B| + |A₂|` at `z`,
   `K′ = 2M₃t/a` (the coefficient derivatives, as in `cmp_jointBend`). Proved by `cmp_bendVar`
@@ -33,7 +36,7 @@ bounded by itself. With `Lu` a bound of `‖U′‖` (`LaunchConeCoord3D.norm_jU
 
 On the cone `1/s = |λ|/|U₀|`, so both sizes are polynomial in `λ` and `1/|Δ|`.
 
-What this does NOT do: the density and tensor derivatives, the weight at the box launch, and
+What this does NOT do: the density derivative on the cone, and
 the assembly of the
 product derivative.
 -/
@@ -60,6 +63,9 @@ open MathlibExt.Analysis.Scattering.LaunchWeightConj3D (sumExp rel_weightConj)
 open MathlibExt.Analysis.Scattering.LaunchKernelCoV3D (cylL)
 open MathlibExt.Analysis.Scattering.LaunchConeCoord3D (cone_s_deriv cone_lam_deriv)
 open MathlibExt.Analysis.Scattering.LaunchConeSheet3D (abs_bendForm_unit_le)
+open MathlibExt.Analysis.Scattering.LaunchTensorJoint3D (rel_tensor_of_cmps)
+open MathlibExt.Analysis.Scattering.ScatteringTensorFrozenKernel3D (kernelTensorVec)
+open MathlibExt.Analysis.Scattering.LaunchCoordDeriv3D (lD)
 open MathlibExt.Analysis.Scattering.KernelToBox3D (ownBendWeight)
 open Real
 
@@ -258,5 +264,31 @@ theorem cone_weight_box (h : BoxHyp ψ (boxMapA a t c Z) Δ a t M₂ M₃) {Lu :
   have hBr : |cylS (U (Z, Δ))| ≤ Br := (abs_of_pos hs).le
   exact cone_weight_deriv (κ := κ) (l := fun y => cylL (U y)) (r := fun y => cylS (U y))
     hF hS hχc hχ hκd hld hrd hBκ hκn le_rfl hln hBr hrn hm hgm
+
+/-- **The tensor factors at the true box launch on the cone** (weight-free): `rel_tensor_of_cmps`
+with exact pairs `λ(U)` (`cone_lam_deriv`) and the two directions (`cone_dir_deriv`). With
+`G = |λ| + 1 + 1 + 1` and `L = (1 + |λ|)/s·Lu + 2·(2/s)Lu`: `|T_i| ≤ 2G²`, `‖T_i′‖ ≤ 2L·2G²`. -/
+theorem cone_tensor_box (h : BoxHyp ψ (boxMapA a t c Z) Δ a t M₂ M₃) {Lu : ℝ}
+    (hLu : ‖jUv' ψ c a t (Z, Δ)‖ ≤ Lu) (hs : 0 < cylS (jUv ψ c a t (Z, Δ))) (i : Fin 6) :
+    let U := jUv ψ c a t
+    let s := cylS (U (Z, Δ))
+    let lam := cylL (U (Z, Δ))
+    let G := |lam| + 1 + 1 + 1
+    let L := (1 + |lam|) / s * Lu + 2 / s * Lu + 2 / s * Lu
+    ∃ D : E3 × E3 →L[ℝ] ℝ,
+      HasFDerivAt (fun y => kernelTensorVec (cylL (U y)) (U y 1 / cylS (U y))
+        (U y 2 / cylS (U y)) i) D (Z, Δ) ∧
+      |kernelTensorVec lam (U (Z, Δ) 1 / s) (U (Z, Δ) 2 / s) i| ≤ 2 * (G * G) ∧
+      ‖D‖ ≤ (L + L) * (2 * (G * G)) := by
+  intro U s lam G L
+  obtain ⟨hld, hln⟩ := cone_lam_deriv h hLu hs
+  have cl : Cmp (fun y => cylL (U y)) (fun y => cylL (U y))
+      ((lD (U (Z, Δ))).comp (jUv' ψ c a t (Z, Δ)))
+      ((lD (U (Z, Δ))).comp (jUv' ψ c a t (Z, Δ))) (Z, Δ) 0 0 |lam|
+      ((1 + |lam|) / s * Lu) := ⟨hld, hld, by simp, by simp, le_rfl, hln⟩
+  obtain ⟨D₁, D₀, R⟩ := rel_tensor_of_cmps cl (cone_dir_deriv h hLu hs 1 (by decide))
+    (cone_dir_deriv h hLu hs 2 (by decide)) i
+  simp only [add_zero, zero_mul] at R
+  exact ⟨D₁, R.1, R.2.2.1, R.2.2.2.2.2.1⟩
 
 end MathlibExt.Analysis.Scattering.LaunchConeFactors3D
