@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.ODE.ExistUnique
 public import Mathlib.Analysis.ODE.Gronwall
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
+public import Mathlib.MeasureTheory.Measure.Haar.Unique
+public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 
 /-!
 # unitFam step 2: the global flow of a globally Lipschitz, bounded vector field
@@ -239,5 +241,66 @@ theorem isGlobalFlow_flow (hF : LipschitzWith K F) (hC : ∀ p, ‖F p‖ ≤ C)
 theorem exists_isGlobalFlow (hF : LipschitzWith K F) (hC : ∀ p, ‖F p‖ ≤ C) :
     ∃ φ : ℝ → X → X, IsGlobalFlow F φ :=
   ⟨_, isGlobalFlow_flow hF hC⟩
+
+/-! ## Lipschitz images in finite dimension (RULING_UNITFAM step 4, first half) -/
+
+section Image
+
+open MeasureTheory
+open scoped ENNReal
+
+variable (Y : Type*) [NormedAddCommGroup Y] [NormedSpace ℝ Y] [FiniteDimensional ℝ Y]
+  [MeasurableSpace Y] [BorelSpace Y]
+
+/-- The constant of the Lipschitz image bound: `(‖e‖ ‖e⁻¹‖) ^ d` for the linear equivalence
+`e : Y ≃L (Fin d → ℝ)`, `d = finrank Y` (through which `μH[d] = volume`). -/
+def imageConst : ℝ≥0 :=
+  (‖(ContinuousLinearEquiv.ofFinrankEq (𝕜 := ℝ) (E := Y) (F := Fin (Module.finrank ℝ Y) → ℝ)
+      (by simp) : Y →L[ℝ] (Fin (Module.finrank ℝ Y) → ℝ))‖₊ *
+    ‖((ContinuousLinearEquiv.ofFinrankEq (𝕜 := ℝ) (E := Y) (F := Fin (Module.finrank ℝ Y) → ℝ)
+      (by simp)).symm : (Fin (Module.finrank ℝ Y) → ℝ) →L[ℝ] Y)‖₊) ^ Module.finrank ℝ Y
+
+/-- **A `L`-Lipschitz map enlarges any add-Haar measure by at most `imageConst · L ^ d`**
+(`LipschitzWith.hausdorffMeasure_image_le` and `hausdorffMeasure_pi_real` through a linear
+equivalence with `Fin d → ℝ`; the Haar scalar cancels). -/
+theorem measure_image_le (μ : Measure Y) [μ.IsAddHaarMeasure] {L : ℝ≥0} {f : Y → Y}
+    (hf : LipschitzWith L f) (s : Set Y) :
+    μ (f '' s) ≤ (imageConst Y : ℝ≥0∞) * (L : ℝ≥0∞) ^ Module.finrank ℝ Y * μ s := by
+  set d := Module.finrank ℝ Y
+  set e := ContinuousLinearEquiv.ofFinrankEq (𝕜 := ℝ) (E := Y) (F := Fin d → ℝ) (by simp [d])
+  set eM := e.toHomeomorph.toMeasurableEquiv
+  set μ' := μ.map eM
+  have hμ' : μ' = μ.map e := rfl
+  have : μ'.IsAddHaarMeasure := by rw [hμ']; exact e.isAddHaarMeasure_map μ
+  have hsmul := Measure.isAddLeftInvariant_eq_smul μ' (volume : Measure (Fin d → ℝ))
+  set E1 : Y →L[ℝ] (Fin d → ℝ) := (e : Y →L[ℝ] (Fin d → ℝ))
+  set E2 : (Fin d → ℝ) →L[ℝ] Y := (e.symm : (Fin d → ℝ) →L[ℝ] Y)
+  have l1 := E1.lipschitzWith
+  have l2 := E2.lipschitzWith
+  have hg := l1.comp (hf.comp l2)
+  set g : (Fin d → ℝ) → (Fin d → ℝ) := ⇑E1 ∘ f ∘ ⇑E2
+  have himg : eM '' (f '' s) = g '' (eM '' s) := by
+    ext y; simp [g, eM, E1, E2, Set.mem_image]
+  have hpre : ∀ A : Set Y, eM ⁻¹' (eM '' A) = A := fun A => eM.preimage_image A
+  have key : ∀ A : Set Y, μ A = μ' (eM '' A) := fun A => by
+    rw [MeasurableEquiv.map_apply, hpre]
+  have hH : ∀ B, μ' B = Measure.addHaarScalarFactor μ' volume * μH[(Fintype.card (Fin d) : ℝ)] B :=
+    fun B => by
+      rw [hausdorffMeasure_pi_real]; conv_lhs => rw [hsmul]
+      rw [smul_apply, ENNReal.smul_def, smul_eq_mul]
+  rw [key, key s, himg, hH, hH]
+  have h1 := hg.hausdorffMeasure_image_le (d := (Fintype.card (Fin d) : ℝ)) (by positivity)
+    (eM '' s)
+  rw [Fintype.card_fin, ENNReal.rpow_natCast] at h1
+  simp only [Fintype.card_fin] at *
+  calc _ ≤ (Measure.addHaarScalarFactor μ' volume : ℝ≥0∞) *
+        ((↑(‖E1‖₊ * (L * ‖E2‖₊)) : ℝ≥0∞) ^ d *
+          μH[(d : ℝ)] (eM '' s)) := by gcongr
+    _ = _ := by
+      simp only [imageConst, ENNReal.coe_pow, ENNReal.coe_mul, mul_pow]
+      change _ = ((‖E1‖₊ : ℝ≥0∞) ^ d * (‖E2‖₊ : ℝ≥0∞) ^ d) * _ * _
+      ring
+
+end Image
 
 end MathlibExt.Analysis.Scattering.UnitFamFlow3D
