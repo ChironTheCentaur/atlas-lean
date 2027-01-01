@@ -1415,4 +1415,83 @@ lemma abs_add_abs_sq_le (c : E3) : (|c 1| + |c 2|) ^ 2 ≤ 2 * (c 1 ^ 2 + c 2 ^ 
 
 end Placement
 
+/-! ## The box bumps `φ₀`, `ψ₀` (family step 4)
+
+`bumpBox a b Z = ∏ᵢ β(Zᵢ)` with `β` a `ContDiffBump` on `ℝ`, `= 1` on `[−a, a]`, supported in
+`(−b, b)`. `φ₀ := bumpBox (L/2) (3L/4)`, `ψ₀ := bumpBox (3L/4) L`: then `φ₀ ψ₀ = φ₀`. -/
+
+section Bumps
+
+open scoped ContDiff
+open MathlibExt.Analysis.Scattering.PolarBoxDeviation3D (boxSet)
+
+/-- The 1D bump: `1` on `[−a, a]`, support `(−b, b)`. -/
+def bump1 {a b : ℝ} (ha : 0 < a) (hab : a < b) : ContDiffBump (0 : ℝ) := ⟨a, b, ha, hab⟩
+
+/-- The box bump `∏ᵢ β(Zᵢ)`. -/
+def bumpBox {a b : ℝ} (ha : 0 < a) (hab : a < b) (Z : E3) : ℝ := ∏ i, bump1 ha hab (Z i)
+
+variable {a b : ℝ} (ha : 0 < a) (hab : a < b)
+
+lemma contDiff_bumpBox : ContDiff ℝ ∞ (bumpBox ha hab) := by
+  unfold bumpBox
+  refine contDiff_prod fun i _ => (bump1 ha hab).contDiff.comp ?_
+  exact (EuclideanSpace.proj (𝕜 := ℝ) i).contDiff
+
+lemma bumpBox_nonneg (Z : E3) : 0 ≤ bumpBox ha hab Z :=
+  Finset.prod_nonneg fun _ _ => (bump1 ha hab).nonneg
+
+lemma bumpBox_le_one (Z : E3) : bumpBox ha hab Z ≤ 1 :=
+  Finset.prod_le_one₀ (fun _ _ => (bump1 ha hab).nonneg) fun _ _ => (bump1 ha hab).le_one
+
+lemma abs_bumpBox_le (Z : E3) : |bumpBox ha hab Z| ≤ 1 := by
+  rw [abs_of_nonneg (bumpBox_nonneg ha hab Z)]; exact bumpBox_le_one ha hab Z
+
+lemma bumpBox_eq_one {Z : E3} (hZ : Z ∈ boxSet a) : bumpBox ha hab Z = 1 := by
+  unfold bumpBox
+  refine Finset.prod_eq_one fun i _ => (bump1 ha hab).one_of_mem_closedBall ?_
+  rw [Metric.mem_closedBall, Real.dist_eq, sub_zero]; exact hZ i
+
+lemma mem_of_bumpBox_ne {Z : E3} (h : bumpBox ha hab Z ≠ 0) : ∀ i, |Z i| < b := by
+  intro i
+  have hi : bump1 ha hab (Z i) ≠ 0 := fun h0 =>
+    h (Finset.prod_eq_zero (Finset.mem_univ i) h0)
+  have : Z i ∈ Function.support (bump1 ha hab) := hi
+  rw [(bump1 ha hab).support_eq, Metric.mem_ball, Real.dist_eq, sub_zero] at this
+  exact this
+
+lemma mem_boxSet_of_bumpBox_ne {Z : E3} (h : bumpBox ha hab Z ≠ 0) : Z ∈ boxSet b :=
+  fun i => (mem_of_bumpBox_ne ha hab h i).le
+
+/-- The gradient of the box bump is bounded (a fixed number once `a, b` are fixed). -/
+lemma exists_fderiv_bumpBox_le : ∃ G, ∀ Z, ‖fderiv ℝ (bumpBox ha hab) Z‖ ≤ G := by
+  have hc : HasCompactSupport (bumpBox ha hab) := by
+    refine HasCompactSupport.intro (ProperSpace.isCompact_closedBall (0 : E3) (√3 * b)) ?_
+    intro Z hZ
+    by_contra h
+    apply hZ
+    have hb := mem_of_bumpBox_ne ha hab h
+    rw [Metric.mem_closedBall, dist_zero_right, EuclideanSpace.norm_eq]
+    have hb0 : 0 < b := ha.trans hab
+    rw [show √3 * b = √(3 * b ^ 2) by
+      rw [Real.sqrt_mul (by norm_num), Real.sqrt_sq hb0.le]]
+    apply Real.sqrt_le_sqrt
+    rw [Fin.sum_univ_three]
+    have := fun i => (sq_lt_sq' (abs_lt.1 (hb i)).1 (abs_lt.1 (hb i)).2).le
+    simp only [Real.norm_eq_abs, sq_abs]
+    linarith [this 0, this 1, this 2]
+  have hd : Continuous (fderiv ℝ (bumpBox ha hab)) :=
+    (contDiff_bumpBox ha hab).continuous_fderiv (by simp)
+  obtain ⟨G, hG⟩ := hd.norm.bddAbove_range_of_hasCompactSupport (hc.fderiv (𝕜 := ℝ)).norm
+  exact ⟨G, fun Z => hG ⟨Z, rfl⟩⟩
+
+/-- `φ₀ ψ₀ = φ₀` for nested bumps: `ψ₀ = 1` on `boxSet a′ ⊇ supp φ₀` (`b ≤ a′`). -/
+lemma bumpBox_mul_of_le {a' b' : ℝ} (ha' : 0 < a') (hab' : a' < b') (hba : b ≤ a') (Z : E3) :
+    bumpBox ha hab Z * bumpBox ha' hab' Z = bumpBox ha hab Z := by
+  by_cases h : bumpBox ha hab Z = 0
+  · rw [h, zero_mul]
+  · rw [bumpBox_eq_one ha' hab' fun i => (mem_of_bumpBox_ne ha hab h i).le.trans hba, mul_one]
+
+end Bumps
+
 end MathlibExt.Analysis.Scattering.BendPositivity3D

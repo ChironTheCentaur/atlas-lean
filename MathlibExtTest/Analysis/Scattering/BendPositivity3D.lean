@@ -307,4 +307,51 @@ info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.abs_add_abs_sq_le' depend
 #guard_msgs (whitespace := lax) in
 #print axioms abs_add_abs_sq_le
 
+/-- Bump non-vacuity: `φ₀ ψ₀ = φ₀` at the nested sizes of the family (`L = 1`). -/
+example (Z : EuclideanSpace ℝ (Fin 3)) :
+    bumpBox (a := 1 / 2) (b := 3 / 4) (by norm_num) (by norm_num) Z *
+      bumpBox (a := 3 / 4) (b := 1) (by norm_num) (by norm_num) Z =
+    bumpBox (a := 1 / 2) (b := 3 / 4) (by norm_num) (by norm_num) Z :=
+  bumpBox_mul_of_le _ _ _ _ le_rfl Z
+
+/-- Bump non-vacuity: the bump is `1` at the centre. -/
+example : bumpBox (a := 1 / 2) (b := 3 / 4) (by norm_num) (by norm_num) 0 = 1 :=
+  bumpBox_eq_one _ _ fun i => by simp
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.contDiff_bumpBox' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms contDiff_bumpBox
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.abs_bumpBox_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms abs_bumpBox_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.bumpBox_eq_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms bumpBox_eq_one
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.mem_boxSet_of_bumpBox_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms mem_boxSet_of_bumpBox_ne
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.exists_fderiv_bumpBox_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_fderiv_bumpBox_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.bumpBox_mul_of_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms bumpBox_mul_of_le
+
 end MathlibExtTest.Analysis.Scattering.BendPositivity3D
