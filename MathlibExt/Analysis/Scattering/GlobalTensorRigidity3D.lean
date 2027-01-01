@@ -44,7 +44,8 @@ list and the owner of each field are kept in `herglotz-d1/t3-scat-4f/end/STATUS_
 folder), together with every place where two pieces do not yet fit.
 
 No mathematical novelty is claimed. The method is that of P. Stefanov, G. Uhlmann, A. Vasy
-(J. Amer. Math. Soc. 29 (2016); Ann. of Math. 2018; arXiv:1410.5145).
+(boundary rigidity: J. Amer. Math. Soc. 29 (2016), arXiv:1306.2995; the local tensor transform:
+J. Anal. Math. 136 (2018), 151-208, arXiv:1410.5145).
 -/
 
 @[expose] public section

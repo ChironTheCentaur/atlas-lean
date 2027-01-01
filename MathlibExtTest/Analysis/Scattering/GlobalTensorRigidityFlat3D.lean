@@ -32,13 +32,13 @@ Every Prop field of `TensorRigidityInputs` is either
 * **OPEN**, a field of `FlatOpen` with its owner, or of `CapSplit` (all open):
   | field | owner |
   |---|---|
-  | `hZero` | "Prove frozen Hodge split" |
-  | `starSol` | "Repair headline statement for tensor rigidity": WAITS for the lateral cut |
-  |  | (false on the admSet region as stated, RULING_LATERAL) |
+  | `Kof`, `Bx`, `hZero` | "Build box system for tensor rigidity" |
+  | `starSol` | open, not false: stated on the lateral cut `admSet c c.Ulat` since #1794 |
+  |  | (RULING_LATERAL); needs the flat box system first |
   | `normalUpper` | "Assemble solenoidal bound" |
-  | `kernelCoVAE` | "Prove kernel L2 to H1 bounds" (A2); η after F (headline repair) |
-  | `CapSplit.*` | "Finish X-ray data step" (cap data; `nForm` has `0 < F` since #1789), |
-  |  | "Build geodesic families" (`fam_true`, TrueFam c′), the same X-ray thread (`caps`, `glue`) |
+  | `kernelCoVAE` | A2 kernel line (#1793); order `∃ F₀, ∀ F ≥ F₀, ∃ η₁` |
+  | `CapSplit.*` | "Assemble cap cover for tensor rigidity" (`caps`, `glue`, cap data), |
+  |  | "Prove chord condition for tensor rigidity" (`nForm`, cap confinement) |
 
 `flat_shellRest` assembles `ShellRest` from exactly `FlatOpen` and a `CapSplit`: nothing else is
 missing at the flat metric.
