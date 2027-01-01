@@ -26,7 +26,6 @@ theorem no_isometry_to_two (O : E3 ≃ₗᵢ[ℝ] E3) : O (e 0) ≠ (2 : ℝ) �
   have h1 := congrArg norm h
   rw [O.norm_map, norm_e0, norm_smul] at h1
   simp [e] at h1
-  norm_num at h1
 
 /-- **Non-vacuity of (P1) at a rotated direction** (`u = e₁`, `r = 1`, `d = 1`, `η = 1/10`,
 `r_hi = 1`, `h = η₂ = 1/40`). -/
@@ -42,9 +41,7 @@ theorem level_dirs_instance : ∃ s : Finset E3, (∀ u ∈ s, ‖u‖ = 1) ∧
   exists_level_dirs (by norm_num) zero_le_one
 
 /--
-info: 'MathlibExt.Analysis.Scattering.CapCoverRotations3D.rotTo_e0' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
+info: 'MathlibExt.Analysis.Scattering.CapCoverRotations3D.rotTo_e0' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
 #print axioms rotTo_e0

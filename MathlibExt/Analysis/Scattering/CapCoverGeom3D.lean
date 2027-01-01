@@ -76,10 +76,13 @@ theorem suppOf_subset (c : LocalInjectivity3D.ChartAt K) (hηr : c.η ≤ (1 + c
   have he := c.η_pos
   have hl := K.l₂_pos
   have hrη : 0 ≤ c.rr - c.η / 2 := by nlinarith [c.mem.d_le_one]
-  have h := coneP_subset_image_region (O := c.O) (η₂ := K.l₂ * c.η) c.s₀_pos (by linarith) hd.le
-    hr.le hrη (by nlinarith) (corner_ok hd c.mem.d_le_one hr c.mem.rr_mem.2 he.le hηr)
-  have hsl : slope c * c.η = (1 + c.d) / (4 * c.d * K.rhi) * c.η := rfl
-  simpa only [suppOf, hsl] using h
+  have hγ' : 0 ≤ 1 - (1 + c.d) / (4 * c.d * K.rhi) * c.η := by
+    simp only [slope] at hγ; linarith
+  have h := coneP_subset_image_region (O := c.O) (η₂ := K.l₂ * c.η)
+    (γ := 1 - (1 + c.d) / (4 * c.d * K.rhi) * c.η) (δ := c.η / 2) (h := K.l₂ * c.η / 2)
+    c.s₀_pos hγ' hd.le hr.le hrη (by nlinarith [mul_pos hl he])
+    (corner_ok hd c.mem.d_le_one hr c.mem.rr_mem.2 he.le hηr)
+  exact h
 
 theorem pieceOf_subset_suppOf (c : LocalInjectivity3D.ChartAt K) : pieceOf c ⊆ suppOf c := by
   have he := c.η_pos
@@ -135,7 +138,8 @@ theorem capGeom_pieceOf (c : LocalInjectivity3D.ChartAt K) {G : Form3D} {Mset : 
   · -- off `M`, the support is above `R₀ ≥ r`, up to the null sphere `‖z‖ = R₀`
     have h0 : ∀ᵐ z ∂(volume : Measure E3), z ∉ sphere (0 : E3) R₀ := by
       rw [ae_iff]
-      simpa using Measure.addHaar_sphere (volume : Measure E3) (0 : E3) R₀
+      exact measure_mono_null (fun z hz => not_not.1 hz)
+        (Measure.addHaar_sphere (volume : Measure E3) (0 : E3) R₀)
     filter_upwards [h0] with z hz hzs
     obtain ⟨hzt, hzM⟩ := hzs
     have hzS := hχs hzt
@@ -143,7 +147,7 @@ theorem capGeom_pieceOf (c : LocalInjectivity3D.ChartAt K) {G : Form3D} {Mset : 
     have hR : R₀ < ‖z‖ := by
       rcases lt_trichotomy ‖z‖ R₀ with h | h | h
       · exact absurd (hband ⟨hlo, h⟩) hzM
-      · exact absurd (by simpa using h) hz
+      · exact absurd (mem_sphere_zero_iff_norm.2 h) hz
       · exact h
     exact mem_collar_of c (hsub ((hχs hzt))) (by linarith)
   · -- above the level, the piece is in the collar image
@@ -159,8 +163,8 @@ theorem capGeom_pieceOf (c : LocalInjectivity3D.ChartAt K) {G : Form3D} {Mset : 
     obtain ⟨h1, h2⟩ := norm_of_mem_collar c hz
     rcases htop with ⟨hrσ, hroom⟩ | hr
     · left
-      simp only [Omega, shellXt, mem_ofPred_eq]
-      rw [if_pos (by linarith)]
+      have hzR : ‖z‖ < R := by linarith
+      simp only [Omega, shellXt, mem_ofPred_eq, hzR, ↓reduceIte]
       linarith
     · right
       intro hzM
