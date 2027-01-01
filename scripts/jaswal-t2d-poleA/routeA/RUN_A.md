@@ -63,6 +63,29 @@ ROUTEA_STAGE.tsv has columns gate, done_cells and cell_oleans. A batch without a
 - Otherwise r1 and r2 are a Lake build on the PC: 2,012 + 1,159 closures, mostly the 2,772 body modules. #1284's notes say
   at most 2 jobs on 16 GB, 1 for the largest charts, and one file was over 7.8 GB.
 
+### The two archived r1/r2 builds (checked 23:50Z, git only)
+
+Two archived builds exist:
+- the S2115 archive, built at 1a91debd6b (#1249);
+- the Drive set g4-small-builds-2026-12-25, built at 196227f3f0 (#1284).
+
+Both are **engine C**: FExBridge blob b56a241, FastFEx 604cfba. Engine C is engine B plus the k = 16 Legendre row:
+- `legData` has a `16` case;
+- `FastTab.matches` and `g3ok` check `nr ≤ 17` rather than `≤ 16`;
+- `ev_legListEx`, `ev_g3Ex` and `ev_g3Ex_split` take `nr ≤ 17`;
+- the private `Hk_closed` proves k ≤ 16.
+
+C was not dropped for an error. On 12-25 00:13Z the engine was frozen at B, because most of the finished work was on B (ENGINE_VERSIONS.md), and C's extra row moved to add-on modules under new names (FastFEx16, FExBridge16).
+
+Against 6c831b3 (engine B):
+- **The changed constants are definitions and theorem statements that every chart uses**, not just proofs. They keep the same names.
+- **The two versions would meet in one environment.** The degree-16 cells import T2a.FExBridge, and so do the pole slices and every T2a chart (ENGINE_VERSIONS closure check).
+- **The archived bodies can't be reused.** A module is reusable only if its whole import closure is unchanged, and that holds for 170-171 modules of each closure but for **0 of the 1,825 S2115 bodies and 0 of the 973 S2250 bodies**.
+- **Renaming the 20 files under new module names** would mean new constant names inside the oleans, so the archived oleans would not load: it is a rebuild.
+- **A statement-only file doesn't help.** Lean imports load every transitive olean into the one environment.
+
+**Recommendation: build r1 and r2 from source at 6c831b3 with Lake on the PC.** The same small form on engine C took about 8 Lean-h (ENGINE_VERSIONS: "slices rows 1-2 (now #1284 @ 196227f3f0) about 8"). Use 1-2 jobs: one file passed 7.8 GB, and it built alone in 14.3 GB. So expect about 4-8 h wall, restart-proof by Lake's trace, with no VM.
+
 ## import all
 
 - The staged oleans import nothing with `import all`: 0 of the 1,338 imports of the 152 oleans in the two real tars
