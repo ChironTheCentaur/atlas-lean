@@ -136,6 +136,9 @@ sync)
     [ -e $W/SYNC_STOP ] && break; sleep 60
   done
   ;;
+pack)    # pack MOD... : replay files of the named modules into $W/rep (used by final_pB.sh)
+  shift; pack "$@"
+  ;;
 status)
   slices | while read N S; do F=A_$S
     printf '%-3s %-18s prep:%s dump000:%s dump001:%s cells000:%4s cells001:%4s fails:%s\n' $N $F \
