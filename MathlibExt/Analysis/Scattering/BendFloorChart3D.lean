@@ -136,6 +136,27 @@ def ShellConvex (K : MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClas
       MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass.hessG G (fun y : E3 => ‖y‖)
         z u u
 
+/-- **Transfer to the shell foliation** (REVIEW_1799 N1): if the membership's own foliation
+`xt` equals `‖·‖` near every collar point (e.g. `shellXt R = ‖·‖` on `‖z‖ < R`), then its
+`Mem.convex` field is `ShellConvex`: the gradient and the Hessian are local. -/
+theorem shellConvex_of_eventuallyEq
+    {K : MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass} {Ucol : Set E3}
+    {xt : E3 → ℝ} (hm : K.Mem O r d G Ucol xt)
+    (hxt : ∀ z ∈ Ucol, xt =ᶠ[𝓝 z] fun y : E3 => ‖y‖) : ShellConvex K G Ucol := by
+  intro z hz u hu
+  have h0 := hxt z hz
+  have h1 : fderiv ℝ xt z = fderiv ℝ (fun y : E3 => ‖y‖) z := h0.fderiv_eq
+  have h2 : (fun y => fderiv ℝ xt y u) =ᶠ[𝓝 z] fun y => fderiv ℝ (fun y : E3 => ‖y‖) y u :=
+    (h0.fderiv (𝕜 := ℝ)).mono fun y hy => by simp only [hy]
+  have hH : MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass.hessG G xt z u u =
+      MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass.hessG G (fun y : E3 => ‖y‖)
+        z u u := by
+    simp only [MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass.hessG, h2.fderiv_eq,
+      h1]
+  have hc := hm.convex z hz u (by rw [h1]; exact hu)
+  rw [h1, hH] at hc
+  exact hc
+
 /-- `hconv_of_mem` for any foliation `xt` of the membership, from `ShellConvex`. -/
 theorem hconv_of_shellConvex {K : MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass}
     {Ucol : Set E3} {xt : E3 → ℝ} (hm : K.Mem O r d G Ucol xt) (hcv : ShellConvex K G Ucol)
@@ -292,8 +313,8 @@ theorem vel0_floor_at {K : ChartClass} (c : ChartAt K) (hI : BendInputs c) {X0 m
     simp only [mul_assoc] at this ⊢
     linarith
   exact accel_floor hx0.le hxρ (fun i j => hX w hw i j)
-    (bendForm_ge_class hmem hI.shell_convex hI.η_mem hw' hI.ceiling hI.η_ch hI.η_Y c.s₀_pos (v 1) (v 2)) hm0 hμ
-    hv0 hsm
+    (bendForm_ge_class hmem hI.shell_convex hI.η_mem hw' hI.ceiling hI.η_ch hI.η_Y c.s₀_pos
+      (v 1) (v 2)) hm0 hμ hv0 hsm
 
 /-- **The bend floor along a family geodesic (hbend′)**: for a launch `(z, λ, θ)` with
 `|λ| ≤ Λχ` of a family geodesic on the region, if the approach phase `{−Λχ ≤ vel₀ ≤ 0}` of
