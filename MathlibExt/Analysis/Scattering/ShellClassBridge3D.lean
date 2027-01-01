@@ -487,10 +487,12 @@ theorem shell_classBridge_of (σ : ShellScalings) {d r₀ R : ℝ} (hd : 0 < d) 
 
 
 /-- **ClassBridge for #1624's shell.** For the sphere family of the shell `r₀ ≤ ‖z‖ ≤ R`, with a
-`C⁴` metric `G` whose spheres are strictly `G`-convex on the open shell, and every margin vector
-`m > 0` of the shell (with a nonempty level range), there is a depth ceiling `d₀ > 0` such that
-for every cap depth `d ∈ (0, min d₀ 1]` one class `K` (with `rlo = r₀ + m₃`, `rhi = R − m₄`,
-`d` fixed, `m₁ = m₀`, `m₄ = m₂`, `η̄ = min (m₃/2) (m₄/(2λ₂))`) holds every cap `(O, r, d, G)`
+`C⁴` metric `G` whose spheres are strictly `G`-convex on the open shell, and every
+pair of end margins `a, b > 0` (with `r₀ + a ≤ R − b`), there is a depth ceiling `d₀ > 0` such
+that for every cap depth `d ∈ (0, min d₀ 1]` and every margin vector `m > 0` with `m₃ = a`,
+`m₄ = b` (so `m₀, m₁, m₂` may be read off the levels of depth `d`), one class `K` (with
+`rlo = r₀ + m₃`, `rhi = R − m₄`, `d` fixed, `m₁ = m₀`, `m₄ = m₂`,
+`η̄ = min (m₃/2) (m₄/(2λ₂))`) holds every cap `(O, r, d, G)`
 whose level `r` is in the margin class `sphereMarg d r₀ R`. The convexity and coercivity constants
 `κ, c_G` come from compactness of the annulus (they do not depend on `d`), so `d₀ = κ c_G rlo / 2`
 meets the class's d-ceiling `d / ((1 + d) rlo) < κ c_G`. With explicit `κ, c_G`, use
@@ -499,27 +501,34 @@ theorem shell_classBridge (σ : ShellScalings) {r₀ R : ℝ}
     (hr₀ : 0 ≤ r₀) {G : Form3D} (hG : ContDiff ℝ 4 G) (hGm : ThinCapDefs3D.SmoothMetric G)
     (hconv : ∀ z : E3, r₀ < ‖z‖ → ‖z‖ < R → ∀ u, u ≠ 0 →
       fderiv ℝ (fun y : E3 => ‖y‖) z u = 0 → 0 < hessG G (fun y : E3 => ‖y‖) z u u)
-    {m : Fin 5 → ℝ} (hm : ∀ i, 0 < m i) (hle : r₀ + m 3 ≤ R - m 4) :
-    ∃ d₀ > 0, ∀ d, 0 < d → d ≤ d₀ → d ≤ 1 →
+    {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (hle : r₀ + a ≤ R - b) :
+    ∃ d₀ > 0, ∀ d, 0 < d → d ≤ d₀ → d ≤ 1 → ∀ m : Fin 5 → ℝ, (∀ i, 0 < m i) → m 3 = a →
+    m 4 = b →
     ∃ K : ChartClass, K.rlo = r₀ + m 3 ∧ K.rhi = R - m 4 ∧ K.dlo = d ∧ K.dhi = d ∧
       K.l₂ = σ.l₂ ∧ K.m₁ = m 0 ∧ K.m₄ = m 2 ∧ K.ηbar = min (m 3 / 2) (m 4 / (2 * σ.l₂)) ∧
       ∀ (O : E3 ≃ₗᵢ[ℝ] E3) (r : ℝ), r ∈ UniformLayerStep3D.ChartClass (sphereMarg d r₀ R) m →
         K.Mem O r d G (shellCollar r₀ R m) (shellXt R) := by
-  set A := shellAnn r₀ R m
-  have hA := isCompact_shellAnn r₀ R m
+  set A : Set E3 := {z | r₀ + a / 4 ≤ ‖z‖ ∧ ‖z‖ ≤ R - b / 4}
+  have hAeq : ∀ m : Fin 5 → ℝ, m 3 = a → m 4 = b → shellAnn r₀ R m = A := by
+    intro m h3 h4; simp only [shellAnn, h3, h4, A]
+  have hA : IsCompact A := by
+    rw [← hAeq ![0, 0, 0, a, b] rfl rfl]; exact isCompact_shellAnn _ _ _
   have hA0 : ∀ z ∈ A, z ≠ 0 := fun z hz h => by
-    have := hz.1; rw [h, norm_zero] at this; linarith [hm 3]
+    have := hz.1; rw [h, norm_zero] at this; linarith
   have hAsh : ∀ z ∈ A, r₀ < ‖z‖ ∧ ‖z‖ < R := fun z hz =>
-    ⟨by linarith [hz.1, hm 3], by linarith [hz.2, hm 4]⟩
+    ⟨by linarith [hz.1], by linarith [hz.2]⟩
   obtain ⟨cG, hcG, hcoer⟩ := exists_coercive hGm hA
   obtain ⟨κ, hκ, hconvκ⟩ := exists_kappa hG hGm hA hA0 fun z hz =>
     hconv z (hAsh z hz).1 (hAsh z hz).2
-  have hrlo : 0 < r₀ + m 3 := by linarith [hm 3]
-  refine ⟨κ * cG * (r₀ + m 3) / 2, by positivity, fun d hd hdd hd1 => ?_⟩
-  refine shell_classBridge_of σ hd hd1 hr₀ hG hGm hm hle hκ hcG hcoer hconvκ ?_
-  have h1 : d / ((1 + d) * (r₀ + m 3)) ≤ d / (r₀ + m 3) :=
+  have hrlo : 0 < r₀ + a := by linarith
+  refine ⟨κ * cG * (r₀ + a) / 2, by positivity, fun d hd hdd hd1 m hm h3 h4 => ?_⟩
+  have hle' : r₀ + m 3 ≤ R - m 4 := by rw [h3, h4]; exact hle
+  refine shell_classBridge_of σ hd hd1 hr₀ hG hGm hm hle' hκ hcG
+    (by rw [hAeq m h3 h4]; exact hcoer) (by rw [hAeq m h3 h4]; exact hconvκ) ?_
+  rw [h3]
+  have h1 : d / ((1 + d) * (r₀ + a)) ≤ d / (r₀ + a) :=
     div_le_div_of_nonneg_left hd.le hrlo (by nlinarith)
-  have h2 : d / (r₀ + m 3) ≤ κ * cG / 2 := by
+  have h2 : d / (r₀ + a) ≤ κ * cG / 2 := by
     rw [div_le_iff₀ hrlo]; linarith
   have : 0 < κ * cG := by positivity
   linarith
@@ -755,7 +764,7 @@ structure ShellBridgeData where
   hm : ∀ i, 0 < m i
   hle : r₀ + m 3 ≤ R - m 4
   /-- `d` is below the depth ceiling of `shell_classBridge` (the class's d-ceiling). -/
-  hdd : d ≤ (shell_classBridge σ hr₀ hG hGm hconv hm hle).choose
+  hdd : d ≤ (shell_classBridge σ hr₀ hG hGm hconv (hm 3) (hm 4) hle).choose
 
 namespace ShellBridgeData
 
@@ -768,7 +777,8 @@ theorem bridge : ∃ K : ChartClass, K.rlo = S.r₀ + S.m 3 ∧ K.rhi = S.R - S.
     ∀ (O : E3 ≃ₗᵢ[ℝ] E3) (r : ℝ),
       r ∈ UniformLayerStep3D.ChartClass (sphereMarg S.d S.r₀ S.R) S.m →
         K.Mem O r S.d S.G (shellCollar S.r₀ S.R S.m) (shellXt S.R) :=
-  (shell_classBridge S.σ S.hr₀ S.hG S.hGm S.hconv S.hm S.hle).choose_spec.2 S.d S.hd S.hdd S.hd1
+  (shell_classBridge S.σ S.hr₀ S.hG S.hGm S.hconv (S.hm 3) (S.hm 4) S.hle).choose_spec.2 S.d S.hd
+    S.hdd S.hd1 S.m S.hm rfl rfl
 
 /-- **The shell's class `K`** (`shell_classBridge`). -/
 def K : ChartClass := S.bridge.choose
