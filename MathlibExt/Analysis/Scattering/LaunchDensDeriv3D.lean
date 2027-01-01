@@ -82,7 +82,8 @@ theorem modelMat_eq (a₁ a₂ b : ℝ) (Δ : E3) (i j : Fin 3) :
     modelMat a₁ a₂ b Δ i j = entL i j (frozenV' a₁ a₂ b Δ) := by
   simp [modelMat, entL, frozenV', fderiv_bendQ_apply]
 
-theorem abs_entL_le (i j : Fin 3) (T : E3 →L[ℝ] E3) : |entL i j T| ≤ ‖T (EuclideanSpace.single j 1)‖ := by
+theorem abs_entL_le (i j : Fin 3) (T : E3 →L[ℝ] E3) :
+    |entL i j T| ≤ ‖T (EuclideanSpace.single j 1)‖ := by
   simpa [entL] using PiLp.norm_apply_le (T (EuclideanSpace.single j 1)) i
 
 /-- **One entry of the box-unit Jacobian as a relative comparison in `Δ`.** -/
