@@ -35,4 +35,10 @@ info: 'MathlibExt.Analysis.Scattering.CapCoverSplit3D.capOK_mkCap' depends on ax
 #guard_msgs in
 #print axioms capOK_mkCap
 
+/--
+info: 'MathlibExt.Analysis.Scattering.CapCoverSplit3D.glue_of_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms glue_of_le
+
 end MathlibExtTest.CapCoverSplit3D

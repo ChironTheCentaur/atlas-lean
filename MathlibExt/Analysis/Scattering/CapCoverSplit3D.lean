@@ -109,4 +109,31 @@ theorem capOK_mkCap {O : E3 ≃ₗᵢ[ℝ] E3} {r d : ℝ} {G : Form3D} {Ucol : 
       (mkCap hmem hKG hη (s₀_pos_of hmem.rr_pos hmem.d_pos hη hηr)) :=
   ⟨rfl, rfl, hηK, hηr, hγ, hτ, hrR₀, hσ, htop⟩
 
+/-! ## The glue, trivial case: the layer misses `M` -/
+
+theorem ds_zero {R : ℝ} {G : Form3D} (D : GlobalTensorRigidity3D.ShellData R G) (z : E3) :
+    D.ds 0 z = 0 := by
+  change GlobalTensorRigidity3D.dsE G 0 z = 0
+  simp [GlobalTensorRigidity3D.dsE, UCOnTau3D.edsE, ScatTensorDefs3D.toSym6]
+  rfl
+
+/-- **The glue when the layer starts at or above `R₀`** (`ρ > 0`, or `σ ≥ R₀ + depth`): `v₂ := 0`,
+since `Ω_{σ'} ⊆ {‖z‖ > R₀}` misses `M ⊆ closedBall 0 R₀` and `g = 0` a.e. off `M`. -/
+theorem glue_of_le {R : ℝ} {G : Form3D} (D : GlobalTensorRigidity3D.ShellData R G) {σ' : ℝ}
+    (hσ' : D.R₀ ≤ σ') (Col : Set E3) (g : E3 → Sym6) (hMz : ∀ᵐ z ∂volume, z ∉ D.Mset → g z = 0) :
+    ∃ v₂, D.bdry v₂ ∧ (∀ᵐ z ∂volume, z ∈ Omega (shellXt R) σ' → g z = D.ds v₂ z) ∧
+      ∀ᵐ z ∂volume, z ∈ Col → v₂ z = 0 := by
+  refine ⟨0, GlobalTensorRigidity3D.shellBdry_zero _ _, ?_, Filter.Eventually.of_forall
+    fun z _ => rfl⟩
+  filter_upwards [hMz] with z hz hzΩ
+  rw [ds_zero]
+  refine hz fun hzM => ?_
+  have hb := D.Mset_sub hzM
+  rw [mem_closedBall, dist_zero_right] at hb
+  have h0 := D.R₀_nonneg
+  simp only [Omega, shellXt, mem_setOf_eq] at hzΩ
+  split_ifs at hzΩ with h
+  · linarith
+  · linarith
+
 end MathlibExt.Analysis.Scattering.CapCoverSplit3D
