@@ -372,4 +372,16 @@ info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.lat_sum_sq_le' depends on
 #guard_msgs (whitespace := lax) in
 #print axioms lat_sum_sq_le
 
+/-- The class smallness conditions of `polarBox_mem_region_class` are meetable (at `η = 0`). -/
+example : (0 : ℝ) * budK1 (1 + 0) (1 / 8) (placeP 1 0) (1 / 2) ≤ 1 * 1 / 6 / 2 ∧
+    budK2 (1 + 0) (1 / 8) (placeP 1 0) (1 / 2) ^ 2 * (placeSig 1 1 1 0 * 0) ≤
+      (1 * 1 / 6 / 2 : ℝ) ^ 2 := by
+  constructor <;> simp <;> norm_num
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.polarBox_mem_region_class' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms polarBox_mem_region_class
+
 end MathlibExtTest.Analysis.Scattering.BendPositivity3D

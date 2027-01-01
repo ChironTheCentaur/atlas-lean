@@ -1479,6 +1479,85 @@ theorem lat_sum_sq_le {rlo dlo l₂ : ℝ} (hrlo : 0 < rlo) (hr : rlo ≤ r) (hd
   rw [div_mul_eq_mul_div, le_div_iff₀ hD]
   nlinarith
 
+/-- The class constants of the placement: `T = 1 + l₂`, `P = (2 + l₂) rhi`, `R = rlo/2`,
+`σ_K = 256 (1 + l₂)(2 + l₂) rhi / (9 dlo rlo²)`. -/
+def placeP (rhi l₂ : ℝ) : ℝ := (2 + l₂) * rhi
+
+def placeSig (rlo rhi dlo l₂ : ℝ) : ℝ :=
+  256 * (1 + l₂) * (2 + l₂) * rhi / (9 * dlo * rlo ^ 2)
+
+open MathlibExt.Analysis.Scattering.PolarBoxDeviation3D (polarBox boxSet) in
+/-- **Placement with class constants** (family step 3, class form). For a cap in the class
+(`r ∈ [rlo, rhi]`, `d ∈ [dlo, 1]`), `η₂ = l₂ η`, `η ≤ min(etaY, rlo/2)`, and the two class
+smallness conditions below, every box of size `L` whose centre lies in the region at level
+`‖Ψ c‖ < r + (l₂ − λ/6) η` lies in the region (given `4 (1 + l₂) η L ≤ 1`). -/
+theorem polarBox_mem_region_class {rlo rhi dlo l₂ lw L : ℝ} {c Z : E3} (hrlo : 0 < rlo)
+    (hr : rlo ≤ r) (hrhi : r ≤ rhi) (hdlo : 0 < dlo) (hd : dlo ≤ d) (hd1 : d ≤ 1) (hl₂ : 0 ≤ l₂)
+    (hlw : 0 ≤ lw) (hL : 0 ≤ L) (hη : 0 ≤ η) (hηY : η ≤ etaY rlo dlo l₂) (hηR : η ≤ rlo / 2)
+    (hlwη : lw * η / 6 ≤ r) (hηL : 4 * ((1 + l₂) * η) * L ≤ 1)
+    (h1 : η * budK1 (1 + l₂) L (placeP rhi l₂) (rlo / 2) ≤ rlo * lw / 6 / 2)
+    (h2 : budK2 (1 + l₂) L (placeP rhi l₂) (rlo / 2) ^ 2 * (placeSig rlo rhi dlo l₂ * η) ≤
+      (rlo * lw / 6 / 2) ^ 2)
+    (hc : c ∈ region O r d η (l₂ * η)) (hlev : ‖Ψ O r d η c‖ < r + l₂ * η - lw * η / 6)
+    (hZ : Z ∈ boxSet L) :
+    polarBox r d η c Z ∈ region O r d η (l₂ * η) := by
+  have hr0 : 0 < r := lt_of_lt_of_le hrlo hr
+  have hd0 : 0 ≤ d := (lt_of_lt_of_le hdlo hd).le
+  have hηr : η ≤ r := by linarith
+  have hs : 0 < s₀ r d η := by unfold s₀; nlinarith
+  have hs2 : rlo / 2 ≤ s₀ r d η := by unfold s₀; nlinarith
+  have ht : 0 < xc r d η c := hc.1
+  have htρ : xc r d η c < ρc r d η c := by
+    rw [MathlibExt.Analysis.Scattering.PolarCapScatChart3D.ρc_eq]; linarith
+  have htT : xc r d η c ≤ (1 + l₂) * η := by
+    have := xc_le_of_region (O := O) hr0.le hd0 hs hc; linarith
+  have hsmall : 4 * xc r d η c * L ≤ 1 := by
+    have : 4 * xc r d η c * L ≤ 4 * ((1 + l₂) * η) * L := by gcongr
+    linarith
+  have hρP : ρc r d η c ≤ placeP rhi l₂ := by
+    have := ρc_le_of_region (O := O) hr0.le hd0 hs hc
+    unfold placeP
+    nlinarith [mul_le_mul hd1 hrhi hr0.le zero_le_one]
+  have hdrP : d * r ≤ placeP rhi l₂ := by
+    unfold placeP; nlinarith [mul_le_mul hd1 hrhi hr0.le zero_le_one]
+  -- lateral: σ(r, d, η) ≤ placeSig
+  have hlat := lat_sum_sq_le (O := O) hrlo hr hdlo hd hd1 hl₂ hη hηY hηr hs hc
+  have hsig : 64 * (1 + l₂) * (2 * r + l₂ * η) / (9 * d * r * s₀ r d η) ≤
+      placeSig rlo rhi dlo l₂ := by
+    unfold placeSig
+    have hd0' : 0 < d := lt_of_lt_of_le hdlo hd
+    rw [div_le_div_iff₀ (by positivity) (by positivity)]
+    have hn : 64 * (1 + l₂) * (2 * r + l₂ * η) ≤ 64 * (1 + l₂) * ((2 + l₂) * rhi) := by
+      have : 2 * r + l₂ * η ≤ (2 + l₂) * rhi := by nlinarith
+      gcongr
+    have hdd : 9 * dlo * rlo ^ 2 ≤ 2 * (9 * d * r * s₀ r d η) := by
+      have h1' : dlo * rlo ≤ d * r := mul_le_mul hd hr hrlo.le hd0
+      have h2' : dlo * rlo * rlo ≤ d * r * (2 * s₀ r d η) :=
+        mul_le_mul h1' (by linarith) hrlo.le (by positivity)
+      nlinarith
+    calc 64 * (1 + l₂) * (2 * r + l₂ * η) * (9 * dlo * rlo ^ 2)
+        ≤ 64 * (1 + l₂) * ((2 + l₂) * rhi) * (2 * (9 * d * r * s₀ r d η)) := by
+          have : 0 ≤ rhi := hr0.le.trans hrhi
+          apply mul_le_mul hn hdd (by positivity) (by positivity)
+      _ = 256 * (1 + l₂) * (2 + l₂) * rhi * (9 * d * r * s₀ r d η) / 2 := by ring
+      _ ≤ 256 * (1 + l₂) * (2 + l₂) * rhi * (9 * d * r * s₀ r d η) := by
+          have : 0 ≤ 256 * (1 + l₂) * (2 + l₂) * rhi * (9 * d * r * s₀ r d η) := by
+            have : 0 ≤ rhi := hr0.le.trans hrhi
+            positivity
+          linarith
+  have hSσ : (|c 1| + |c 2|) ^ 2 ≤ placeSig rlo rhi dlo l₂ * η :=
+    hlat.trans (mul_le_mul_of_nonneg_right hsig hη)
+  -- the conditions at ε = r λ / 6 follow from those at rlo
+  have hεle : rlo * lw / 6 / 2 ≤ r * lw / 6 / 2 := by
+    have := mul_le_mul_of_nonneg_right hr hlw; linarith
+  have hK2 : 0 ≤ budK2 (1 + l₂) L (placeP rhi l₂) (rlo / 2) := by
+    unfold budK2 placeP
+    have : 0 ≤ rhi := hr0.le.trans hrhi
+    positivity
+  exact polarBox_mem_region_of_level hr0.le hd0 hs ht htρ hL hsmall hη hlw
+    (by nlinarith [mul_nonneg hl₂ hη]) hlev htT (by linarith) hηR hρP hdrP hSσ
+    (h1.trans hεle) (h2.trans (pow_le_pow_left₀ (by positivity) hεle 2)) hZ
+
 end Placement
 
 /-! ## The box bumps `φ₀`, `ψ₀` (family step 4)
