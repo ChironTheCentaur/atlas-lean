@@ -593,20 +593,24 @@ theorem localInjectivity_le (hCoV : NormalKernelCoV K Nt) (hCRP : ClosedRangePot
         Tendsto (fun n => eLpNorm (c.ch.dsF F (w n) - p) 2 (c.ch.measureF K.r)) atTop (𝓝 0) ∧
         (∀ᵐ z ∂(c.ch.measureF K.r).restrict c.ch.region, p z = conjDown c.ch F f z) ∧
         (∀ᵐ z ∂volume.restrict c.collar, v₂ z = 0) := by
-  have hcov0 : 0 < hCoV.choose := hCoV.choose_spec.1
-  obtain ⟨ηk, hηk, hkillP⟩ := normalKillsPot_of_kernelCoV hCoV
+  obtain ⟨Fk, hkillP⟩ := normalKillsPot_of_kernelCoV hCoV
+  obtain ⟨Fcov, hCoV⟩ := hCoV
   obtain ⟨Fcr, hCRP⟩ := hCRP
   obtain ⟨Fst, hStar⟩ := hStar
   obtain ⟨Fnu, hNUB⟩ := hNUB
   obtain ⟨Fhz, hHZ⟩ := hHZ
   obtain ⟨F4, h4⟩ := step4_collar_bound hCT hLat
-  refine ⟨max (max (max Fcr Fst) (max Fnu Fhz)) (max F4 1), fun F hF => ?_⟩
+  refine ⟨max (max (max Fcr Fst) (max Fnu Fhz)) (max (max F4 1) (max Fk Fcov)), fun F hF => ?_⟩
   have hFcr : Fcr ≤ F := le_trans (by simp) hF
   have hFst : Fst ≤ F := le_trans (by simp) hF
   have hFnu : Fnu ≤ F := le_trans (by simp) hF
   have hFhz : Fhz ≤ F := le_trans (by simp) hF
   have hF4 : F4 ≤ F := le_trans (by simp) hF
   have hF1 : 1 ≤ F := le_trans (by simp) hF
+  have hFk : Fk ≤ F := le_trans (by simp) hF
+  have hFcov : Fcov ≤ F := le_trans (by simp) hF
+  obtain ⟨ηk, hηk, hkillP⟩ := hkillP F hFk
+  obtain ⟨ηcov, hcov0, hCoV⟩ := hCoV F hFcov
   have hF0 : 0 < F := by linarith
   obtain ⟨ηcr, hηcr, CQ, hCQ⟩ := hCRP F hFcr
   obtain ⟨ηst, hηst, C, δ₀, hδ₀, hC⟩ := hStar F hFst
@@ -626,7 +630,7 @@ theorem localInjectivity_le (hCoV : NormalKernelCoV K Nt) (hCRP : ClosedRangePot
   obtain ⟨ηψ, hηψ, hPsiF⟩ := hPsi prof prof slabProfile_prof slabProfile_prof ε hε0
   have hl : 0 < 1 + K.lt + K.lw := by linarith [K.lt_pos, K.lw_pos]
   have hrlo := K.rlo_pos
-  set η₀ := min (min (min (min ηcr ηst) (min ηnu ηhz)) (min (min ηk hCoV.choose) (min η4 ηψ)))
+  set η₀ := min (min (min (min ηcr ηst) (min ηnu ηhz)) (min (min ηk ηcov) (min η4 ηψ)))
     (min (δ₀ / (1 + K.lt + K.lw)) (min (K.rlo / 2) ηcap)) with hη₀
   have hη₀pos : 0 < η₀ := by
     simp only [hη₀, lt_min_iff]
@@ -636,7 +640,7 @@ theorem localInjectivity_le (hCoV : NormalKernelCoV K Nt) (hCRP : ClosedRangePot
   simp only [hη₀, le_min_iff] at hc
   obtain ⟨⟨⟨⟨hccr, hcst⟩, hcnu, hchz⟩, ⟨hck, hccov⟩, hc4, hcψ⟩, hcδ, hcr, -⟩ := hc
   obtain ⟨hY, hψ, hψM, hA⟩ := hPsiF c hcψ
-  have hNg := step1_sol_killed_N hCoV c hccov F fam hfam (hmem.toLp _) hN
+  have hNg := step1_sol_killed_N (hCoV c hccov) fam hfam (hmem.toLp _) hN
   obtain ⟨w, v, hw, hv, hp, -⟩ := hCQ c hccr (hmem.toLp _)
   have hstar : StarSolBoundOn (Bx c F).B (fun u => ‖u‖) (Nt c F fam) (Bx c F).div
       (admSet c c.Ulat) Cp δ₀ := by
@@ -654,7 +658,7 @@ theorem localInjectivity_le (hCoV : NormalKernelCoV K Nt) (hCRP : ClosedRangePot
     have := c.mem.rr_mem.1
     linarith
   exact step5_chart c F hF0 (Bx c F) (Nt c F fam) (le_max_right C 0) (le_max_right CU 0) hstar hNU
-    (hHZ c hchz) (hkillP c hck F fam hfam) hY hψ hψM hε0.le hA hδ hηr hC'0 (h4F c hc4)
+    (hHZ c hchz) (hkillP c hck fam hfam) hY hψ hψM hε0.le hA hδ hηr hC'0 (h4F c hc4)
     hsmall f hf hmem hNg hw hv hp
 
 /-- **Local injectivity on one cap (rung 5d), from its named hypotheses.** -/

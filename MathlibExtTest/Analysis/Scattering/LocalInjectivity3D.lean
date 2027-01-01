@@ -214,12 +214,31 @@ example (K : ChartClass) {ch : MathlibExt.Analysis.Scattering.ScatTensorDefs3D.S
 
 /-- (c′): the data premise of `NormalKernelCoV` reads the transform only where `χ ≠ 0`. -/
 example (K : ChartClass) (Nt : NormalOps K) :
-    NormalKernelCoV K Nt ↔ ∃ η₁ > 0, ∀ c : ChartAt K, c.η ≤ η₁ → ∀ F,
+    NormalKernelCoV K Nt ↔ ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ η₁ > 0, ∀ c : ChartAt K, c.η ≤ η₁ →
       ∀ fam : MathlibExt.Analysis.Scattering.ScatTensorDefs3D.CurveFamily c.ch, TrueFam K fam →
       ∀ (u : c.ch.L2F K.r) (g : MathlibExt.Analysis.Scattering.ScatTensorDefs3D.E3 →
           MathlibExt.Analysis.Scattering.ScatTensorDefs3D.Sym6),
         (u : _ → _) =ᵐ[c.ch.measureF K.r] g →
         (∀ z lam θ, K.χ lam ≠ 0 → fam.BF F g z lam θ = 0) → Nt c F fam u = 0 :=
+  Iff.rfl
+
+/-- C1: the old `η`-first `NormalKernelCoV` (one `η₁` for every `F`) implies the new one. -/
+example (K : ChartClass) (Nt : NormalOps K)
+    (h : ∃ η₁ > 0, ∀ c : ChartAt K, c.η ≤ η₁ → ∀ F,
+      ∀ fam : MathlibExt.Analysis.Scattering.ScatTensorDefs3D.CurveFamily c.ch, TrueFam K fam →
+      ∀ (u : c.ch.L2F K.r) (g : MathlibExt.Analysis.Scattering.ScatTensorDefs3D.E3 →
+          MathlibExt.Analysis.Scattering.ScatTensorDefs3D.Sym6),
+        (u : _ → _) =ᵐ[c.ch.measureF K.r] g →
+        (∀ z lam θ, K.χ lam ≠ 0 → fam.BF F g z lam θ = 0) → Nt c F fam u = 0) :
+    NormalKernelCoV K Nt := by
+  obtain ⟨η₁, hη₁, h⟩ := h
+  exact ⟨0, fun F _ => ⟨η₁, hη₁, fun c hc => h c hc F⟩⟩
+
+/-- C1: `NormalKillsPot` has the same quantifier order as the five inputs. -/
+example (K : ChartClass) (Nt : NormalOps K) :
+    NormalKillsPot K Nt ↔ ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ η₁ > 0, ∀ c : ChartAt K, c.η ≤ η₁ →
+      ∀ fam : MathlibExt.Analysis.Scattering.ScatTensorDefs3D.CurveFamily c.ch, TrueFam K fam →
+      ∀ p ∈ c.ch.potSpace F K.r, Nt c F fam p = 0 :=
   Iff.rfl
 
 /-- The class bound on the cutoff's support. -/

@@ -551,17 +551,27 @@ abbrev BoxSystem (K : ChartClass) :=
 /-- **NormalKernelCoV K Nt** (lane A2, B1): `N u(z)` is an integral over launches at `z` of the
 curve data of `u`, so it vanishes when the transform of a representative vanishes on every curve.
 (The kernel identity itself, by main's change of variables, is what B1 proves; this is the
-consequence 5d uses.) -/
+consequence 5d uses.)
+
+Quantifiers (C1): `∃ F₀, ∀ F ≥ F₀, ∃ η₁`, as the other four inputs. The cap height may depend on
+`F`: the kernel bound of #1788 holds only for `t ≲ 1/√F`. -/
 def NormalKernelCoV (K : ChartClass) (Nt : NormalOps K) : Prop :=
-  ∃ η₁ > 0, ∀ c : ChartAt K, c.η ≤ η₁ → ∀ F, ∀ fam : CurveFamily c.ch, TrueFam K fam →
+  ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ η₁ > 0, ∀ c : ChartAt K, c.η ≤ η₁ →
+    ∀ fam : CurveFamily c.ch, TrueFam K fam →
+    ∀ (u : c.ch.L2F K.r) (g : E3 → Sym6), (u : E3 → Sym6) =ᵐ[c.ch.measureF K.r] g →
+      (∀ z lam θ, K.χ lam ≠ 0 → fam.BF F g z lam θ = 0) → Nt c F fam u = 0
+
+/-- `NormalKernelCoV` at one chart and one `F`: the form the step-1 lemmas take. -/
+def NormalKernelCoVAt (K : ChartClass) (Nt : NormalOps K) (c : ChartAt K) (F : ℝ) : Prop :=
+  ∀ fam : CurveFamily c.ch, TrueFam K fam →
     ∀ (u : c.ch.L2F K.r) (g : E3 → Sym6), (u : E3 → Sym6) =ᵐ[c.ch.measureF K.r] g →
       (∀ z lam θ, K.χ lam ≠ 0 → fam.BF F g z lam θ = 0) → Nt c F fam u = 0
 
 /-- **NormalKillsPot K Nt** (B2, this rung): `N` kills every potential, i.e. the closure in `L2F`
 of `dsF` of test fields (so all of `dsF '' Dom`). Proved below from `NormalKernelCoV`. -/
 def NormalKillsPot (K : ChartClass) (Nt : NormalOps K) : Prop :=
-  ∃ η₁ > 0, ∀ c : ChartAt K, c.η ≤ η₁ → ∀ F, ∀ fam : CurveFamily c.ch, TrueFam K fam →
-    ∀ p ∈ c.ch.potSpace F K.r, Nt c F fam p = 0
+  ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ η₁ > 0, ∀ c : ChartAt K, c.η ≤ η₁ →
+    ∀ fam : CurveFamily c.ch, TrueFam K fam → ∀ p ∈ c.ch.potSpace F K.r, Nt c F fam p = 0
 
 /-- **ClosedRangePot K** (3d, #1712): `u - solProj u` is a graph-norm limit of `dsF` of test fields
 of the chart region (`v ∈ Dom`), with `‖v‖ ≤ C_Q ‖u‖`. -/
@@ -680,12 +690,14 @@ equation and the escape of compacts) kills the transform of `dsF v` for every te
 extends it to the closure. -/
 theorem normalKillsPot_of_kernelCoV {K : ChartClass} {Nt : NormalOps K}
     (h : NormalKernelCoV K Nt) : NormalKillsPot K Nt := by
-  obtain ⟨η₁, hη₁, h⟩ := h
-  refine ⟨η₁, hη₁, fun c hc F fam hfam p hp => ?_⟩
+  obtain ⟨F₀, h⟩ := h
+  refine ⟨F₀, fun F hF => ?_⟩
+  obtain ⟨η₁, hη₁, h⟩ := h F hF
+  refine ⟨η₁, hη₁, fun c hc fam hfam p hp => ?_⟩
   have hg := hfam.1
   have hesc := hfam.2.1
   refine clmKillsPotSpace (Nt c F fam) (fun v hv f hf => ?_) hp
-  exact h c hc F fam hfam f _ hf fun z lam θ hlam =>
+  exact h c hc fam hfam f _ hf fun z lam θ hlam =>
     BF_dsF_eq_zero_on fam hg subset_rfl F hv hlam (hesc _ hv.2.1 hv.2.2 z lam θ hlam)
 
 /-! ## Step 1: the solenoidal part is killed too -/
@@ -702,16 +714,15 @@ theorem sub_solProj_mem (ch : ScatChart) (F r : ℝ) (u : ch.L2F r) :
 /-- **Step 1, N-form.** If `N u = 0`, then `N` kills the solenoidal part too (B2 on `u - f_s`).
 This is the form the headline takes: its data is `N u = 0` for the `L²` class `u`, so it applies to
 residuals that are only classes (layer stripping, #1718). -/
-theorem step1_sol_killed_N {K : ChartClass} {Nt : NormalOps K} (hCoV : NormalKernelCoV K Nt)
-    (c : ChartAt K) (hc : c.η ≤ hCoV.choose) (F : ℝ) (fam : CurveFamily c.ch)
+theorem step1_sol_killed_N {K : ChartClass} {Nt : NormalOps K} {c : ChartAt K} {F : ℝ}
+    (h : NormalKernelCoVAt K Nt c F) (fam : CurveFamily c.ch)
     (hfam : TrueFam K fam) (u : c.ch.L2F K.r) (hN : Nt c F fam u = 0) :
     Nt c F fam (c.ch.solProj F K.r u) = 0 := by
-  obtain ⟨hη₁, h⟩ := hCoV.choose_spec
   have hp : Nt c F fam (u - c.ch.solProj F K.r u) = 0 := by
     have hg := hfam.1
     have hesc := hfam.2.1
     refine clmKillsPotSpace (Nt c F fam) (fun v hv f' hf' => ?_) (sub_solProj_mem c.ch F K.r u)
-    exact h c hc F fam hfam f' _ hf' fun z lam θ hlam =>
+    exact h fam hfam f' _ hf' fun z lam θ hlam =>
       BF_dsF_eq_zero_on fam hg subset_rfl F hv hlam (hesc _ hv.2.1 hv.2.2 z lam θ hlam)
   rw [map_sub, hN, zero_sub, neg_eq_zero] at hp
   exact hp
@@ -719,17 +730,16 @@ theorem step1_sol_killed_N {K : ChartClass} {Nt : NormalOps K} (hCoV : NormalKer
 /-- **Step 1.** If the ray integral of the original field `f` vanishes on the family, then
 `N u = 0` for `u = [e^{-F/x} f]`, and `N f_s = 0` for its solenoidal part `f_s = solProj u`
 (`N` kills `u - f_s ∈ potSpace` by B2). -/
-theorem step1_sol_killed {K : ChartClass} {Nt : NormalOps K} (hCoV : NormalKernelCoV K Nt)
-    (c : ChartAt K) (hc : c.η ≤ hCoV.choose) (F : ℝ) (fam : CurveFamily c.ch)
+theorem step1_sol_killed {K : ChartClass} {Nt : NormalOps K} {c : ChartAt K} {F : ℝ}
+    (h : NormalKernelCoVAt K Nt c F) (fam : CurveFamily c.ch)
     (hfam : TrueFam K fam) {f : E3 → Sym6}
     (hI : ∀ z lam θ, K.χ lam ≠ 0 → rayI fam f z lam θ = 0)
     (u : c.ch.L2F K.r)
     (hu : (u : E3 → Sym6) =ᵐ[c.ch.measureF K.r] conjDown c.ch F f) :
     Nt c F fam u = 0 ∧ Nt c F fam (c.ch.solProj F K.r u) = 0 := by
-  obtain ⟨hη₁, h⟩ := hCoV.choose_spec
-  have hN : Nt c F fam u = 0 := h c hc F fam hfam u _ hu fun z lam θ hlam => by
+  have hN : Nt c F fam u = 0 := h fam hfam u _ hu fun z lam θ hlam => by
     rw [BF_conj fam F f z lam θ, hI z lam θ hlam, mul_zero]
-  exact ⟨hN, step1_sol_killed_N hCoV c hc F fam hfam u hN⟩
+  exact ⟨hN, step1_sol_killed_N h fam hfam u hN⟩
 
 /-! ## Step 3: `(★sol′)` on the cut-off field, in real numbers -/
 
