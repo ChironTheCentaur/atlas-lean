@@ -26,7 +26,7 @@ QUARTER Gaussian kept:
   `512 c₀ R t² (2M₂R + M₃/(2a) R²)² ≤ c`. With `R = c₁ t^{−1/3}` the left side is
   `O(c₀ c₁⁵ t^{1/3})` (`M₃ ≠ 0`) or `O(c₀ c₁³ t)` (`M₃ = 0`), so this holds for `t` small.
 * `cone_sheet_box_exp`: the box headline with the envelope `e^{−2c₀‖Δ‖}` in place of the quarter
-  Gaussian.
+  Gaussian; `hsmall_of_Kmax` gives its condition from one uniform in the box (`0 < K ≤ K_max`).
 
 **R2.** `hK` (`2Kδ ≤ 1`) caps region A at `‖Δ‖ ≲ (a/(K M₃ t))^{1/3}`, so region B starts at
 `R_t = c₁ t^{−1/3}`, not `t^{−2/5}`.
@@ -350,6 +350,13 @@ theorem cone_sheet_box_exp {ψ : E3 × E3 → E3} {c Z Δ : E3} {a t M₂ M₃ :
   have hc'0 : 0 ≤ c' := by positivity
   have hm0 : 0 ≤ m := by positivity
   gcongr
+
+/-- **The region-A condition, uniform over boxes** (review note 04:25Z): with a class bound
+`0 < K(Z) ≤ K_max`, `512 c₀ R t² (…)² ≤ F/(8K_max)` implies the per-box `hsmall` of
+`cone_sheet_box_exp`, since `F/(8K_max) ≤ F/(8K(Z))`. -/
+theorem hsmall_of_Kmax {F K Kmax X : ℝ} (hF : 0 ≤ F) (hK : 0 < K) (hKm : K ≤ Kmax)
+    (hX : X ≤ F / (8 * Kmax)) : X ≤ F / (8 * K) :=
+  hX.trans (div_le_div_of_nonneg_left hF (by positivity) (by linarith))
 
 /-- **R2: `hK` on all of region A from the one condition at its outer radius.** -/
 theorem hK_of_le {K t M₂ M₃ a d R : ℝ} (hK0 : 0 ≤ K) (ht : 0 ≤ t) (hM₂ : 0 ≤ M₂)

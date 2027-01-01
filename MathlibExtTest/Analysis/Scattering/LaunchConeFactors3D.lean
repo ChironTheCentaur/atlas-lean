@@ -1,0 +1,97 @@
+/-
+Copyright (c) 2026 ATLAS Formalization Project. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: ATLAS Formalization Project
+-/
+module
+
+import MathlibExt.Analysis.Scattering.LaunchConeFactors3D
+import MathlibExt.Analysis.Scattering.LaunchConeGauss3D
+import MathlibExt.Analysis.Scattering.LaunchJointCurved3D
+
+/-!
+# Tests for `MathlibExt.Analysis.Scattering.LaunchConeFactors3D`
+
+Non-vacuity: both lemmas at the launch phase `curvPsi 1`, `a = 1/2`, `t = 1/4112`, `Z = 0`,
+`Δ = (4, 1/4, 0)` of the `LaunchConeSheet3D` twin, where the true launch is off its axis
+(`s(U) ≥ 1/8`), with `Lu` the bound of `norm_jUv'_le`. Also `hsmall_of_Kmax` at numbers.
+-/
+
+namespace MathlibExtTest.LaunchConeFactors3D
+
+open MathlibExt.Analysis.Scattering.LaunchConeFactors3D
+open MathlibExt.Analysis.Scattering.LaunchKernelFrozen3D (frozenPsi boxMapA)
+open MathlibExt.Analysis.Scattering.LaunchCoordCompare3D (frozen_cylS abs_cylS_sub_le)
+open MathlibExt.Analysis.Scattering.LaunchKernelCoV3D (cylS)
+open MathlibExt.Analysis.Scattering.LaunchBoxCurved3D (curvPsi curved_boxHyp)
+open MathlibExt.Analysis.Scattering.LaunchJointCurved3D (curv_diag)
+open MathlibExt.Analysis.Scattering.LaunchCoordJoint3D (jUv jVv)
+open MathlibExt.Analysis.Scattering.LaunchConeCoord3D (norm_jUv'_le)
+
+local notation "E3" => EuclideanSpace ℝ (Fin 3)
+
+/-- info:
+'MathlibExt.Analysis.Scattering.LaunchConeFactors3D.cone_dir_deriv'
+depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms cone_dir_deriv
+
+/-- info:
+'MathlibExt.Analysis.Scattering.LaunchConeFactors3D.cone_bend_deriv'
+depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms cone_bend_deriv
+
+/-- info:
+'MathlibExt.Analysis.Scattering.LaunchConeGauss3D.hsmall_of_Kmax'
+depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.LaunchConeGauss3D.hsmall_of_Kmax
+
+noncomputable def Δb : E3 := !₂[4, 1 / 4, 0]
+
+theorem Δb_apply : Δb 0 = 4 ∧ Δb 1 = 1 / 4 ∧ Δb 2 = 0 := by simp [Δb]
+
+theorem sqrt_Δb : √(Δb 1 ^ 2 + Δb 2 ^ 2) = 1 / 4 := by
+  obtain ⟨-, h1, h2⟩ := Δb_apply
+  rw [h1, h2, show ((1 : ℝ) / 4) ^ 2 + 0 ^ 2 = (1 / 4) ^ 2 by norm_num]
+  exact Real.sqrt_sq (by norm_num)
+
+theorem norm_Δb_sq : ‖Δb‖ ^ 2 = 257 / 16 := by
+  rw [EuclideanSpace.norm_eq, Real.sq_sqrt (by positivity), Fin.sum_univ_three]
+  obtain ⟨h0, h1, h2⟩ := Δb_apply
+  simp only [Real.norm_eq_abs, sq_abs, h0, h1, h2]; norm_num
+
+theorem δb : (1 / 4112 : ℝ) * (2 * 16 * ‖Δb‖ ^ 2 + 0 / (2 * (1 / 2)) * ‖Δb‖ ^ 3) = 1 / 8 := by
+  rw [norm_Δb_sq]; norm_num
+
+theorem hB : MathlibExt.Analysis.Scattering.LaunchBoxFeed3D.BoxHyp (curvPsi 1)
+    (boxMapA (1 / 2) (1 / 4112) 0 (0 : E3)) Δb (1 / 2) (1 / 4112) 16 0 := by
+  have h := curved_boxHyp 1 (boxMapA (1 / 2) (1 / 4112) 0 (0 : E3)) Δb
+    (a := 1 / 2) (t := 1 / 4112) (by norm_num) (by norm_num) (by norm_num)
+  rwa [abs_one, mul_one] at h
+
+theorem hs : 0 < cylS (jUv (curvPsi 1) 0 (1 / 2) (1 / 4112) ((0 : E3), Δb)) := by
+  have hδ := hB.hδ
+  rw [δb] at hδ
+  have hsV : cylS (jVv (curvPsi 1) 0 (1 / 2) (1 / 4112) ((0 : E3), Δb)) = 1 / 4 := by
+    change cylS (frozenPsi _ _ _ 0 Δb) = _
+    rw [frozen_cylS, sqrt_Δb]
+  have h1 := abs_cylS_sub_le (jUv (curvPsi 1) 0 (1 / 2) (1 / 4112) ((0 : E3), Δb))
+    (jVv (curvPsi 1) 0 (1 / 2) (1 / 4112) ((0 : E3), Δb))
+  rw [hsV] at h1
+  have h2 : ‖jUv (curvPsi 1) 0 (1 / 2) (1 / 4112) ((0 : E3), Δb) -
+      jVv (curvPsi 1) 0 (1 / 2) (1 / 4112) ((0 : E3), Δb)‖ ≤ 1 / 8 := hδ
+  linarith [(abs_le.1 h1).1]
+
+/-- `cone_dir_deriv` at the launch phase, `i = 1`. -/
+example := cone_dir_deriv hB (norm_jUv'_le hB (curv_diag 1 _).1 (curv_diag 1 _).2) hs 1
+  (by decide)
+
+/-- `cone_bend_deriv` at the launch phase. -/
+example := cone_bend_deriv hB (norm_jUv'_le hB (curv_diag 1 _).1 (curv_diag 1 _).2) hs
+
+/-- `hsmall_of_Kmax`: `1/100 ≤ 1/(8·4)` from `K = 4 ≤ K_max = 8`, `1/100 ≤ 1/64`. -/
+example : (1 / 100 : ℝ) ≤ 1 / (8 * 4) :=
+  MathlibExt.Analysis.Scattering.LaunchConeGauss3D.hsmall_of_Kmax (Kmax := 8) zero_le_one
+    (by norm_num) (by norm_num) (by norm_num)
+
+end MathlibExtTest.LaunchConeFactors3D
