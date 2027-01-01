@@ -38,6 +38,9 @@ six-factor product is bounded by itself.
   `LaunchPsiFacts` (which gives `‖U − V‖ ≤ δ`), with `|det| ≤ D₀` and the two bend floors as
   hypotheses.
 
+Region A ends where `2Kδ ≤ 1` does, at `‖Δ‖ ≈ c₁ t^{−1/3}` (review R2). These bounds are pure
+powers of `δ/|Δ|`; `LaunchConeGauss3D` restates them with a quarter Gaussian kept (review R1).
+
 What this does NOT do: the derivative of the product on the cone; region (B)
 (`LaunchFarBox3D`); the bend floor `κ₀ ≤ κ(U)` for the true launch and the density bound
 `|det| ≤ D₀` stay hypotheses (the twin meets them at a launch phase with
