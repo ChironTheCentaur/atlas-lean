@@ -16,6 +16,50 @@ Scripts are in `scripts/jaswal-t2d-poleA/routeA/` on atlas-lean #1738. They were
 - **Lean finds a module under the first search-path entry that has its top-level directory.** So the staged oleans cannot be a second LEAN_PATH entry beside Lake's lib: both hold `MathlibExt/`. Tested in the mock. `ra_check.sh` therefore merges them into one root made of symlinks.
 - **`#print axioms` is not a kernel check.** In the mock, a theorem `False` added with the kernel check skipped (`debug.skipKernelTC`) prints "does not depend on any axioms". Only `leanchecker` refuses it. So A's trust in the cells is the builders' kernel runs, bound by sha256.
 
+## Order of steps on the PC (smoke first, as the coordinator asked: one batch, one Join, then all)
+
+1. **One batch.** S2275_T011_b1_k000, the sp4 `g4brb-oleans-full` tar, sha a3c3b8d1…, already read here.
+   - `ra_stage.py` with a one-line LIST and a one-line need file: STAGE PASS.
+   - `bytecmp_cell.sh` on its cell e1_c0 (pick_bytecmp's pick for kit f7cdf02): BYTECMP SAME, and `--plant` gives DIFF.
+2. **One Join: S2275, the only slice with 5 pieces.** The 5 batches are in 3 places:
+
+   | batch | where | sha256 of the joined tgz |
+   |---|---|---|
+   | S2275_T001_b1_k000 | jaswal-sp4-data-15 `oleans/` | MOVED.tsv |
+   | S2275_T011_b0_k000 | jaswal-sp4-data-15 `oleans/` | MOVED.tsv |
+   | S2275_T011_b1_k000 | sp4 `g4brb-oleans-full` | MOVED_PC.tsv |
+   | S2275_T000_b0_k000 | VM 22-deg16 ship | the VM's record |
+   | S2275_T001_b0_k000 | VM 22-deg16 ship | the VM's record |
+
+   Then `grep ^S2275 need405.txt > need_S2275.txt`. Stage, then `ra_check.sh` with a one-line chain (the S2275 Join module)
+   and THM `D4Packing.CasePairs.T2f.S2275.Join.row`. Then the same with PLANT=kernel, which must give STEP 7 FAIL.
+3. **All 403.** Stage everything with need405.txt. Batches 162 and 172 are open, so the stage FAILs by set until they exist.
+   Then phase 1 (11 Joins), then phase 2 after pA.
+
+## r1 and r2 (S2115, S2250 bodies)
+
+- At #1284's head 83532d3242, the closures of S2115.Closed and S2250.Closed are byte-identical to 6c831b3: 2,012 and 1,159
+  files, plus the toolchain, manifest and lakefile (closure_identity's walk, run here). So outputs of a #1284 build would load.
+- The outputs of that build were container-local (HANDOFF_SLICE_CLOSE.md: "Oleans in /home/user/atlas-lean are
+  container-local") and are not saved anywhere I can find.
+- g4/oleans-S2250 (709 MB, in the folder) was built at b354d02b3, before engine B. At b354d, 87 files of S2250's closure
+  differ (FastFEx, FExBridge, FastFExPieces among them) and 821-843 are missing. **Not loadable.**
+- g4/S2115 was archived 12-27 to jaswal-archive @ cb2e035620, which this session can't read. Its README names the commit it
+  was built at. Load it only if `closure_identity.py` of S2115.Closed between that commit and 6c831b3 says SAME.
+- Otherwise r1 and r2 are a Lake build on the PC: 2,012 + 1,159 closures, mostly the 2,772 body modules. #1284's notes say
+  at most 2 jobs on 16 GB, 1 for the largest charts, and one file was over 7.8 GB.
+
+## import all
+
+- The staged oleans import nothing with `import all`: 0 of the 1,338 imports of the 152 oleans in the two real tars
+  (ImportsOf.lean prints the flag). The generators (gen_cells, gen_cellfex, gen_piece, gen_celltab, gen_tab_fex) emit none.
+- `import all` appears only inside engine modules that the PC builds itself from identical source (FastFEx16, FExBridge16,
+  CellCharts16, FastFEx16Chunk, FastFExChunk, CeilChart). So their .private data is read only by other modules of the same
+  PC build, which are consistent with each other.
+- The staged modules see only the public .olean of those engine modules, and the PC evidence says the .olean files match.
+- A .server/.private byte difference therefore can't change what the staged proofs refer to. A content difference in a
+  public .olean would show as a failed compile in step 5 or a leanchecker failure in step 7.
+
 ## Commands (PC, in the c2624pc tree)
 
 ```

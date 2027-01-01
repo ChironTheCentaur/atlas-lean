@@ -10,7 +10,7 @@ def main (args : List String) : IO UInt32 := do
   for p in (← IO.FS.lines lst) do
     if p.isEmpty then continue
     let (md, r) ← readModuleData p
-    for i in md.imports do h.putStrLn s!"{p}\t{i.module}"
+    for i in md.imports do h.putStrLn s!"{p}\t{i.module}\t{if i.importAll then "all" else "-"}\t{if i.isMeta then "meta" else "-"}"
     let _ := r
     n := n + 1
   IO.println s!"IMPORTS_READ {n}"
