@@ -503,6 +503,19 @@ def EscapesOn {ch : ScatChart} (fam : CurveFamily ch) (S : Set ℝ) : Prop :=
   ∀ L : Set E3, IsCompact L → L ⊆ ch.region → ∀ z lam θ, lam ∈ S →
     ∃ T, ∀ t, T < |t| → fam.γ z lam θ t ∉ L
 
+/-- **Single arc for launches in `S`** (RULING_1805_NT_SECOND, #1799 `famG_geodesic_interval`):
+between any two times at which the curve is in `D`, it solves the frame geodesic ODE at EVERY
+time, in or out of `D`. So a curve that leaves `D` comes back to it only along a geodesic path. -/
+def SingleArcOn {ch : ScatChart} (fam : CurveFamily ch) (S : Set ℝ) (D : Set E3) : Prop :=
+  ∀ z lam θ, lam ∈ S → ∀ t₁ t₂, fam.γ z lam θ t₁ ∈ D → fam.γ z lam θ t₂ ∈ D → ∀ s ∈ Icc t₁ t₂,
+    HasDerivAt (fam.vel z lam θ)
+      (WithLp.toLp 2 fun k => -∑ i, ∑ j, ch.Γ (fam.γ z lam θ s) k i j *
+        fam.vel z lam θ s i * fam.vel z lam θ s j) s
+
+/-- A geodesic family is a single arc for every launch set. -/
+theorem singleArcOn_of_isGeodesic {ch : ScatChart} {fam : CurveFamily ch} (hg : fam.IsGeodesic)
+    (S : Set ℝ) (D : Set E3) : SingleArcOn fam S D := fun z lam θ _ _ _ _ _ s _ => hg z lam θ s
+
 /-- **The former true-family conditions** (geodesic for ALL times and launches, escaping compacts,
 launched by `Launch`). Kept as the red control of the restatement: on a polar cap chart it is
 empty (no-go, FAMILY_PLAN §0), so every statement `∀ fam, TrueFamAll K fam → …` would be vacuous
@@ -513,15 +526,19 @@ def TrueFamAll (K : ChartClass) {ch : ScatChart} (fam : CurveFamily ch) : Prop :
 /-- **The true-family conditions** (restatement (c′), FAMILY_PLAN §2, REVIEW_FAMILY_PLAN_SECOND
 A1-A4): for launches `lam` in the support of the class's cutoff `χ`, the curve is geodesic while it
 is in the region (`IsGeodesicOn`) and leaves every compact subset of the region (`EscapesOn`); every
-launch satisfies `Launch`. Only those launches enter the normal operator (it carries `χ(lam)²`). -/
+launch satisfies `Launch`. Only those launches enter the normal operator (it carries `χ(lam)²`).
+Those curves are also a single arc (`SingleArcOn`, RULING_1805_NT_SECOND): they do not come back
+to the region along a non-geodesic path, since `starSol` and `normalUpper` range over every such
+family. -/
 def TrueFam (K : ChartClass) {ch : ScatChart} (fam : CurveFamily ch) : Prop :=
   IsGeodesicOn fam (Function.support K.χ) ch.region ∧ EscapesOn fam (Function.support K.χ) ∧
-    Launch (K := K) fam
+    Launch (K := K) fam ∧ SingleArcOn fam (Function.support K.χ) ch.region
 
 /-- The former conditions imply the new ones. -/
 theorem TrueFamAll.trueFam {K : ChartClass} {ch : ScatChart} {fam : CurveFamily ch}
     (h : TrueFamAll K fam) : TrueFam K fam :=
-  ⟨isGeodesicOn_of_isGeodesic h.1 _ _, fun L hL hLr z lam θ _ => h.2.1 L hL hLr z lam θ, h.2.2⟩
+  ⟨isGeodesicOn_of_isGeodesic h.1 _ _, fun L hL hLr z lam θ _ => h.2.1 L hL hLr z lam θ, h.2.2,
+    singleArcOn_of_isGeodesic h.1 _ _⟩
 
 /-- The family of normal operators, one per chart, weight `F` and curve family. -/
 abbrev NormalOps (K : ChartClass) :=

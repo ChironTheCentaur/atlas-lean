@@ -497,19 +497,13 @@ lemma frame_indep {w : E3} (hw : xc 1 (1 / 5) η w ≠ 0) (c : Fin 3 → ℝ)
   rw [hk] at h
   exact (mul_eq_zero.1 h).resolve_right hsc
 
-/-- **`famη` is geodesic while in the region, for launches in `supp χ₁`.** -/
-theorem isGeodesicOn_famη :
-    IsGeodesicOn (famη η) (Function.support K₁'.χ) (cη η).ch.region := by
-  intro z lam θ hlam
-  have hlam' : |lam| < 1 / 2 := (χ₁_ne_zero_iff lam).1 hlam
-  refine ⟨continuous_velf z lam θ, fun t hr => ?_⟩
-  change γf η z lam θ t ∈ regη η at hr
-  have hx : xc 1 (1 / 5) η z ≠ 0 := by
-    intro h0
-    have : γf η z lam θ t = z := by simp only [γf, h0, ↓reduceIte]
-    rw [this] at hr
-    exact not_mem_regη_of_x h0 hr
-  have ht := mem_Ioo_of_reg hx hlam' hr
+/-- The frame geodesic ODE at every time of the clamp interval (the body of
+`isGeodesicOn_famη`, which only reads `t ∈ Ioo a b`). -/
+theorem hasDerivAt_velf_geodη {z : E3} (hx : xc 1 (1 / 5) η z ≠ 0) (lam θ : ℝ) {t : ℝ}
+    (ht : t ∈ Ioo (cd η z lam θ).1 (cd η z lam θ).2.1) :
+    HasDerivAt ((famη η).vel z lam θ) (WithLp.toLp 2 fun k => -∑ i, ∑ j,
+      (cη η).ch.Γ ((famη η).γ z lam θ t) k i j * (famη η).vel z lam θ t i *
+        (famη η).vel z lam θ t j) t := by
   set a := (cd η z lam θ).1
   set b := (cd η z lam θ).2.1
   have hev : ∀ᶠ s in 𝓝 t, s ∈ Ioo a b := isOpen_Ioo.mem_nhds ht
@@ -560,6 +554,20 @@ theorem isGeodesicOn_famη :
     contDiff_Ψ
     (lawη (hsF η)) hinj (hasDerivAt_γf hx lam θ t) hline hvd.hasDerivAt hind
 
+/-- **`famη` is geodesic while in the region, for launches in `supp χ₁`.** -/
+theorem isGeodesicOn_famη :
+    IsGeodesicOn (famη η) (Function.support K₁'.χ) (cη η).ch.region := by
+  intro z lam θ hlam
+  have hlam' : |lam| < 1 / 2 := (χ₁_ne_zero_iff lam).1 hlam
+  refine ⟨continuous_velf z lam θ, fun t hr => ?_⟩
+  change γf η z lam θ t ∈ regη η at hr
+  have hx : xc 1 (1 / 5) η z ≠ 0 := by
+    intro h0
+    have : γf η z lam θ t = z := by simp only [γf, h0, ↓reduceIte]
+    rw [this] at hr
+    exact not_mem_regη_of_x h0 hr
+  exact hasDerivAt_velf_geodη hx lam θ (mem_Ioo_of_reg hx hlam' hr)
+
 /-- **`famη` escapes compact subsets of the region**, for launches in `supp χ₁`. -/
 theorem escapesOn_famη : EscapesOn (famη η) (Function.support K₁'.χ) := by
   intro L _ hLr z lam θ hlam
@@ -581,8 +589,19 @@ theorem escapesOn_famη : EscapesOn (famη η) (Function.support K₁'.χ) := by
 
 /-- **The restated `TrueFam` is inhabited on the witness chart** (the (c′) restatement is not
 vacuous there, unlike `TrueFamAll`: `TrueFamNoGoWitness3D.trueFamAll_empty`). -/
-theorem trueFam_famη : TrueFam K₁' (famη η) :=
-  ⟨isGeodesicOn_famη, escapesOn_famη, launch_famη⟩
+theorem trueFam_famη : TrueFam K₁' (famη η) := by
+  refine ⟨isGeodesicOn_famη, escapesOn_famη, launch_famη, ?_⟩
+  intro z lam θ hlam t₁ t₂ h₁ h₂ s hs
+  have hlam' : |lam| < 1 / 2 := (χ₁_ne_zero_iff lam).1 hlam
+  have hx : xc 1 (1 / 5) η z ≠ 0 := by
+    intro h0
+    have : γf η z lam θ t₁ = z := by simp only [γf, h0, ↓reduceIte]
+    change γf η z lam θ t₁ ∈ regη η at h₁
+    rw [this] at h₁
+    exact not_mem_regη_of_x h0 h₁
+  have m₁ := mem_Ioo_of_reg hx hlam' h₁
+  have m₂ := mem_Ioo_of_reg hx hlam' h₂
+  exact hasDerivAt_velf_geodη hx lam θ ⟨m₁.1.trans_le hs.1, hs.2.trans_lt m₂.2⟩
 
 theorem trueFam_nonemptyη : ∃ fam : CurveFamily (cη η).ch, TrueFam K₁' fam :=
   ⟨famη η, trueFam_famη⟩

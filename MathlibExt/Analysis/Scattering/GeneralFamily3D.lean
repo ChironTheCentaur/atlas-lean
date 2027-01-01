@@ -430,9 +430,21 @@ theorem escapesOn_famG : EscapesOn (famG hC) (Function.support K.χ) := by
       · linarith [le_abs_self (cd hC z lam θ).2.1, abs_nonneg (cd hC z lam θ).1, hm.2]
     linarith
 
+/-- **`famG` is a single arc** for launches in `supp χ` (from `famG_geodesic_interval`). -/
+theorem singleArcOn_famG : SingleArcOn (famG hC) (Function.support K.χ) c.ch.region := by
+  intro z lam θ hlam t₁ t₂ h₁ h₂ s hs
+  have hx : xc c.rr c.d c.η z ≠ 0 := by
+    intro h0
+    have : (famG hC).γ z lam θ t₁ = z := by
+      change γf hC z lam θ t₁ = z; simp only [γf, h0, ↓reduceIte]
+    rw [this] at h₁
+    exact not_mem_reg_of_x h0 h₁
+  obtain ⟨a, b, -, -, hin, -, hode⟩ := famG_geodesic_interval hC hx hlam
+  exact hode s ⟨(hin t₁ h₁).1.trans_le hs.1, hs.2.trans_lt (hin t₂ h₂).2⟩
+
 /-- **`TrueFam` on every class chart**, from ambient geodesics and clamp data. -/
 theorem trueFam_famG : TrueFam K (famG hC) :=
-  ⟨isGeodesicOn_famG hC, escapesOn_famG hC, launch_famG hC⟩
+  ⟨isGeodesicOn_famG hC, escapesOn_famG hC, launch_famG hC, singleArcOn_famG hC⟩
 
 include hC in
 theorem trueFam_nonempty_of_clamp : ∃ fam : CurveFamily c.ch, TrueFam K fam :=

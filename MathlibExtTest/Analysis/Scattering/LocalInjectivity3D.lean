@@ -174,7 +174,7 @@ example (K : ChartClass) (Bx : BoxSystem K) (Nt : NormalOps K)
 example (K : ChartClass) {ch : MathlibExt.Analysis.Scattering.ScatTensorDefs3D.ScatChart}
     (fam : MathlibExt.Analysis.Scattering.ScatTensorDefs3D.CurveFamily ch)
     (h : TrueFam K fam) : ¬ ∃ e, ∀ z lam θ, fam.vel z lam θ 0 = e :=
-  Launch.not_one_direction h.2.2
+  Launch.not_one_direction h.2.2.1
 
 /--
 info: 'MathlibExt.Analysis.Scattering.LocalInjectivity3D.admSet_Ulat_zero_of_level' depends on
@@ -209,7 +209,8 @@ for launches in the support of the class's cutoff. -/
 example (K : ChartClass) {ch : MathlibExt.Analysis.Scattering.ScatTensorDefs3D.ScatChart}
     (fam : MathlibExt.Analysis.Scattering.ScatTensorDefs3D.CurveFamily ch) :
     TrueFam K fam ↔ IsGeodesicOn fam (Function.support K.χ) ch.region ∧
-      EscapesOn fam (Function.support K.χ) ∧ Launch (K := K) fam :=
+      EscapesOn fam (Function.support K.χ) ∧ Launch (K := K) fam ∧
+        SingleArcOn fam (Function.support K.χ) ch.region :=
   Iff.rfl
 
 /-- (c′): the data premise of `NormalKernelCoV` reads the transform only where `χ ≠ 0`. -/
