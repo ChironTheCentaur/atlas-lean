@@ -56,4 +56,21 @@ info: 'MathlibExt.Analysis.Scattering.PolarBoxFamily3D.famEta_facts' depends on 
 #guard_msgs (whitespace := lax) in
 #print axioms famEta_facts
 
+/-- Non-vacuity of the bend floor: `famM K > 0` under the `D` ceiling. -/
+example (K : ChartClass)
+    (hK : MathlibExt.Analysis.Scattering.BendPositivity3D.DCeiling K.toChartClass) :
+    0 < famM K := famM_pos hK
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PolarBoxFamily3D.exists_family_bend' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_family_bend
+
+/--
+info: 'MathlibExt.Analysis.Scattering.PolarBoxFamily3D.bend_floor_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms bend_floor_at
+
 end MathlibExtTest.Analysis.Scattering.PolarBoxFamily3D
