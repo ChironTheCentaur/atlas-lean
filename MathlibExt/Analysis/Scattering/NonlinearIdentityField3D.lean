@@ -435,12 +435,12 @@ theorem identity_field : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R → ∀ ψ₀ : Sh
     (fun x hx => he₁ x (hsub hx)) fun x hx => he₂ x (hsub hx)
   have hO : IsOpen {x : E3 | R < ‖x‖} := isOpen_lt continuous_const continuous_norm
   refine ⟨F, fun x hx v hv => (norm_le_chordV_of_four hc₁ hc₂ (hg₁.lower x hx v) hv).trans hV,
-    fun x hx y hy v w hv hw => ?_, ⟨δ, hδ, fun x hx hxR v hv w => ⟨?_, ?_⟩⟩,
+    ⟨δ, hδ, fun x hx y hy v w hv hw => ?_, fun x hx hxR v hv w => ⟨?_, ?_⟩⟩,
     fun γ γ' γ'' T hγ e₁ e₂ => ?_⟩
   · -- `G`-speed margin
     have h1 := hg₁.lower x hx v
     rw [hv] at h1
-    have h2' := (hl₂ y hy w).trans (hw.trans (hup x hx v))
+    have h2' := (hl₂' y hy w).trans (hw.trans (hup x hx v))
     have hq : ‖w‖ ^ 2 ≤ C' / (c₁ * c₂) := by
       rw [le_div_iff₀ (by positivity)]
       nlinarith [mul_le_mul_of_nonneg_left h1 hC'0, mul_le_mul_of_nonneg_left h2' hc₁.le]
