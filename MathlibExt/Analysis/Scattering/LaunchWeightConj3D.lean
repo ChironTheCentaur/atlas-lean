@@ -28,6 +28,15 @@ Gaussian `−(F/(2κ₀)) μ₀²`. So the smallness of `t` stays `F`-free.
   `factor_bounds`, not before.
 * `rel_weightConj`: the two combined.
 * `exp_max_le`: `e^{max(E₀, E₁)} ≤ e^{η} · e^{E₀}` once `|E₁ − E₀| ≤ η`.
+* `sumExp_self`, `sumExp_self_le` (second review W1): pass the SAME launch variable as `λ` and
+  `μ`. Then `E₀ = −F[(λ + κs)²/(2κ) + κs²/2]` is negative definite, `E₀ ≤ −(F/(2κ))(λ + κs)²`.
+  (Passing `μ = λ + 2κs` instead gives the indefinite `λ²/(2κ) + 3λs + 3κs²` and no Gaussian.)
+
+Absorption (second review W2): the terms of `ηE` quadratic in the launch variable are absorbed by
+`E₀`'s Gaussian with an `F`-free smallness of `t` off the axis cone; the linear and constant terms
+leave a factor `e^{C F t² P²}`, so the envelope holds **up to `e^{O(F)}` in `B`**, a finite
+constant that is harmless because `η` is chosen after `F` (the 5d inputs read `∃ F₀, ∀ F ≥ F₀,
+∃ η₁`).
 -/
 
 @[expose] public section
@@ -56,6 +65,19 @@ theorem weightConj_eq (F S : ℝ) (χ : ℝ → ℝ) (κ μ l r : ℝ) :
         rexp (sumExp F κ μ l r) := by
   rw [ownBendWeight_eq, sumExp, Real.exp_add]
   ring
+
+/-- With `μ = λ` (second review W1) the summed exponent completes the square. -/
+theorem sumExp_self (F : ℝ) {κ : ℝ} (hκ : κ ≠ 0) (l r : ℝ) :
+    sumExp F κ l l r = -F * ((l + κ * r) ^ 2 / (2 * κ) + κ * r ^ 2 / 2) := by
+  unfold sumExp; field_simp; ring
+
+/-- The frozen summed exponent is a Gaussian in `λ + κ s`. -/
+theorem sumExp_self_le {F κ : ℝ} (hF : 0 ≤ F) (hκ : 0 < κ) (l r : ℝ) :
+    sumExp F κ l l r ≤ -(F / (2 * κ)) * (l + κ * r) ^ 2 := by
+  rw [sumExp_self F hκ.ne' l r]
+  have : 0 ≤ F * (κ * r ^ 2 / 2) := by positivity
+  have he : -(F / (2 * κ)) * (l + κ * r) ^ 2 = -F * ((l + κ * r) ^ 2 / (2 * κ)) := by ring
+  rw [he]; nlinarith
 
 /-- `e^{max(E₀, E₁)} ≤ e^{η} · e^{E₀}` once `|E₁ − E₀| ≤ η`. -/
 theorem exp_max_le {E₀ E₁ η : ℝ} (h : |E₁ - E₀| ≤ η) :

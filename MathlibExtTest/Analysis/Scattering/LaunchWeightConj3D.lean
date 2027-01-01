@@ -40,6 +40,16 @@ depends on axioms: [propext, Classical.choice, Quot.sound] -/
 depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms rel_weightConj
 
+/-- info:
+'MathlibExt.Analysis.Scattering.LaunchWeightConj3D.sumExp_self'
+depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms sumExp_self
+
+/-- info:
+'MathlibExt.Analysis.Scattering.LaunchWeightConj3D.sumExp_self_le'
+depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms sumExp_self_le
+
 /-- The frozen summed exponent at `κ = 1`, `μ = 2`, `λ = 1`, `s = 1`, `F = 2`:
 `−(2/2)·4 − 2·(1 + 1) = −8`. -/
 example : sumExp 2 1 2 1 1 = -8 := by norm_num [sumExp]
