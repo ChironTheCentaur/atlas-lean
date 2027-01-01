@@ -501,3 +501,46 @@ theorem mem_capH_of_height {O : E3 ≃ₗᵢ[ℝ] E3} {r d s ρ : ℝ} (hr : 0 �
   nlinarith
 
 end MathlibExt.Analysis.Scattering.GeneralFamily3D
+
+namespace MathlibExt.Analysis.Scattering.GeneralFamily3D
+
+open MathlibExt.Analysis.Scattering.ScatTensorDefs3D
+open MathlibExt.Analysis.Scattering.PolarCapScatChart3D
+open MathlibExt.Analysis.Scattering.LocalInjectivity3D
+open MathlibExt.Analysis.Scattering.CapToEuclid3D (isInvPair_cap Ψ_mem_capH)
+
+variable {K : ChartClass} {c : ChartAt K} {A : AmbientGeo c.G}
+
+/-- **Exit times of a kept launch**: an interval `[a, b] ∋ 0` of good times, outside of which (on a
+margin `ε`) the pulled-back geodesic is not in the region. The supplier is capConfine + no_return
+(#1795), for charts with `η` below a class height (REVIEW_1799 coordinator note 04:23Z). -/
+def ExitTimes (c : ChartAt K) (A : AmbientGeo c.G) (z : E3) (lam θ : ℝ) : Prop :=
+  ∃ a b ε, a ≤ 0 ∧ 0 ≤ b ∧ 0 < ε ∧ (∀ s ∈ Icc a b, gl c A z lam θ s ∈ good c) ∧
+    ∀ s ∈ Icc (a - ε) (b + ε), s ∉ Ioo a b → Φ c.O c.rr c.d c.η (gl c A z lam θ s) ∉ c.ch.region
+
+/-- **`HasClamp` from exit times of the kept launches.** Launches outside `supp χ` take the tiny
+clamp `a = b = 0` (the start `Ψ z` is good since `x(z) ≠ 0`). -/
+theorem hasClamp_of_exits
+    (hex : ∀ z lam θ, xc c.rr c.d c.η z ≠ 0 → lam ∈ Function.support K.χ → ExitTimes c A z lam θ) :
+    HasClamp c A := by
+  intro z lam θ hx
+  by_cases hlam : lam ∈ Function.support K.χ
+  · obtain ⟨a, b, ε, ha, hb, hε, hg, ho⟩ := hex z lam θ hx hlam
+    obtain ⟨δ, hδ⟩ := exists_clampData_of_interval ha hb hε hg (fun _ => ho)
+    exact ⟨a, b, δ, hδ⟩
+  · have hg0 : ∀ s ∈ Icc (0 : ℝ) 0, gl c A z lam θ s ∈ good c := by
+      intro s hs
+      obtain rfl : s = 0 := le_antisymm hs.2 hs.1
+      rw [gl, A.Y_zero]
+      exact ⟨Ψ_mem_capH c.s₀_pos z, by rw [(isInvPair_cap c.s₀_pos).left]; exact hx⟩
+    obtain ⟨δ, hδ⟩ := exists_clampData_of_interval (le_refl 0) (le_refl 0) one_pos hg0
+      (fun h => absurd h hlam)
+    exact ⟨0, 0, δ, hδ⟩
+
+/-- **`TrueFam` on a class chart from exit times of the kept launches.** -/
+theorem trueFam_of_exits
+    (hex : ∀ z lam θ, xc c.rr c.d c.η z ≠ 0 → lam ∈ Function.support K.χ → ExitTimes c A z lam θ) :
+    ∃ fam : CurveFamily c.ch, TrueFam K fam :=
+  trueFam_nonempty_of_clamp (hasClamp_of_exits hex)
+
+end MathlibExt.Analysis.Scattering.GeneralFamily3D
