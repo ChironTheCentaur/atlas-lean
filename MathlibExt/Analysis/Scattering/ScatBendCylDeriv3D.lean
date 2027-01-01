@@ -33,7 +33,7 @@ noncomputable section
 namespace MathlibExt.Analysis.Scattering.ScatBendCylDeriv3D
 
 open Real Set MeasureTheory Filter Topology
-open scoped InnerProductSpace ENNReal FourierTransform
+open scoped InnerProductSpace ENNReal FourierTransform ContDiff
 
 open MathlibExt.Analysis.Scattering.ScatTensorDefs3D (E3)
 open MathlibExt.Analysis.Scattering.ScatteringTensorSymbol3D (bendForm)
@@ -1299,6 +1299,12 @@ theorem scatCutMatSym_eq_cyl_integral {F κ_min κ_max a₁ a₂ b ε : ℝ} (hF
     rw [two_mul, ← hsum]; congr 1
   rw [← h2]; ring
 
+private lemma iteratedDeriv_add_right (a b : ℕ) (f : ℝ → ℝ) :
+    iteratedDeriv (a + b) f = iteratedDeriv a (iteratedDeriv b f) := by
+  rw [iteratedDeriv_eq_iterate, iteratedDeriv_eq_iterate, iteratedDeriv_eq_iterate,
+    Function.iterate_add]
+  rfl
+
 /-- Closed-form inductive bound on `iteratedDeriv m (k ↦ k⁻¹ ^ p * exp (β * k⁻¹))` on `[κlo, κhi]`. -/
 private lemma iteratedDeriv_inv_pow_exp : ∀ (m p : ℕ),
     ∃ C > 0, ∀ {κlo κhi : ℝ}, 0 < κlo → κlo ≤ κhi → ∀ (β : ℝ) {κ : ℝ},
@@ -1310,11 +1316,8 @@ private lemma iteratedDeriv_inv_pow_exp : ∀ (m p : ℕ),
       have hκ0 : 0 < κ := lt_of_lt_of_le hlo hκ.1
       have hinv : κ⁻¹ ≤ 1 + κlo⁻¹ := by
         have := inv_anti₀ hlo hκ.1; linarith
-      refine ⟨contDiffAt_zero.2 (by
-        have hc : ContinuousAt (fun k : ℝ => k⁻¹ ^ p * rexp (β * k⁻¹)) κ :=
-          ((continuousAt_inv₀ hκ0.ne').pow p).mul
-            (Real.continuous_exp.continuousAt.comp (continuousAt_const.mul (continuousAt_inv₀ hκ0.ne')))
-        exact hc), ?_⟩
+      refine ⟨(((contDiffAt_id.inv hκ0.ne').pow p).mul
+          (Real.contDiff_exp.contDiffAt.comp κ (contDiffAt_const.mul (contDiffAt_id.inv hκ0.ne')))), ?_⟩
       simp only [iteratedDeriv_zero, abs_mul, abs_pow, abs_of_pos (inv_pos.2 hκ0),
         abs_of_pos (Real.exp_pos _), mul_zero, add_zero, pow_zero, one_mul, mul_one]
       exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (inv_pos.2 hκ0).le hinv p)
@@ -1324,7 +1327,7 @@ private lemma iteratedDeriv_inv_pow_exp : ∀ (m p : ℕ),
       obtain ⟨C₂, hC₂, ih₂⟩ := iteratedDeriv_inv_pow_exp m (p + 2)
       refine ⟨((p : ℝ) + 1) * C₁ + C₂, by positivity, fun {κlo κhi} hlo hle β {κ} hκ => ?_⟩
       have hκ0 : 0 < κ := lt_of_lt_of_le hlo hκ.1
-      have hcd_all : ContDiffAt ℝ ⊤ (fun k : ℝ => k⁻¹ ^ p * rexp (β * k⁻¹)) κ :=
+      have hcd_all : ContDiffAt ℝ ∞ (fun k : ℝ => k⁻¹ ^ p * rexp (β * k⁻¹)) κ :=
         ((contDiffAt_id.inv hκ0.ne').pow p).mul
           (Real.contDiff_exp.contDiffAt.comp κ (contDiffAt_const.mul (contDiffAt_id.inv hκ0.ne')))
       have hderiv_on : ∀ k ∈ Ioi (0 : ℝ),
@@ -1335,14 +1338,14 @@ private lemma iteratedDeriv_inv_pow_exp : ∀ (m p : ℕ),
         have hinv : HasDerivAt (fun t : ℝ => t⁻¹) (-(k ^ 2)⁻¹) k := hasDerivAt_inv hk.ne'
         have hpow : HasDerivAt (fun t : ℝ => t⁻¹ ^ p)
             ((p : ℝ) * k⁻¹ ^ (p - 1) * (-(k ^ 2)⁻¹)) k := by
-          simpa using (hasDerivAt_pow p (k⁻¹)).comp k hinv
+          exact (hasDerivAt_pow p (k⁻¹)).comp k hinv
         have hexp : HasDerivAt (fun t : ℝ => rexp (β * t⁻¹))
             (rexp (β * k⁻¹) * (β * (-(k ^ 2)⁻¹))) k :=
           (hinv.const_mul β).exp
         refine (hpow.mul hexp).congr_deriv ?_
         cases p with
-        | zero => simp [pow_succ]; field_simp [hk.ne']; ring
-        | succ q => simp only [Nat.add_sub_cancel, pow_succ]; field_simp [hk.ne']; ring
+        | zero => simp [pow_succ]; field_simp [hk.ne']
+        | succ q => simp only [Nat.add_sub_cancel, pow_succ]; field_simp [hk.ne']
       have hev : deriv (fun t : ℝ => t⁻¹ ^ p * rexp (β * t⁻¹)) =ᶠ[𝓝 κ]
           fun k => (-(p : ℝ)) * (k⁻¹ ^ (p + 1) * rexp (β * k⁻¹)) +
             (-β) * (k⁻¹ ^ (p + 2) * rexp (β * k⁻¹)) := by
@@ -1354,9 +1357,9 @@ private lemma iteratedDeriv_inv_pow_exp : ∀ (m p : ℕ),
         contDiffAt_const.mul h1.1
       have hcd2 : ContDiffAt ℝ m (fun k => (-β) * (k⁻¹ ^ (p + 2) * rexp (β * k⁻¹))) κ :=
         contDiffAt_const.mul h2.1
-      refine ⟨hcd_all.of_le le_top, ?_⟩
+      refine ⟨hcd_all.of_le (mod_cast le_top), ?_⟩
       rw [iteratedDeriv_succ', hev.iteratedDeriv_eq,
-        iteratedDeriv_add hcd1 hcd2, iteratedDeriv_const_mul h1.1, iteratedDeriv_const_mul h2.1]
+        iteratedDeriv_fun_add hcd1 hcd2, iteratedDeriv_const_mul _ h1.1, iteratedDeriv_const_mul _ h2.1]
       have htri : |(-(p : ℝ)) * iteratedDeriv m (fun k => k⁻¹ ^ (p + 1) * rexp (β * k⁻¹)) κ +
             (-β) * iteratedDeriv m (fun k => k⁻¹ ^ (p + 2) * rexp (β * k⁻¹)) κ| ≤
           (p : ℝ) * |iteratedDeriv m (fun k => k⁻¹ ^ (p + 1) * rexp (β * k⁻¹)) κ| +
@@ -1405,12 +1408,12 @@ private lemma iteratedDeriv_exp_neg_mul : ∀ (m : ℕ) (γ κ : ℝ),
       have hd : deriv (fun k : ℝ => rexp (-γ * k)) = fun k => (-γ) * rexp (-γ * k) := by
         ext k
         simpa [mul_comm] using (((hasDerivAt_id k).const_mul (-γ)).exp).deriv
-      rw [iteratedDeriv_succ', hd, iteratedDeriv_const_mul
-        ((Real.contDiff_exp.comp (contDiff_const.mul contDiff_id)).contDiffAt.of_le le_top),
+      rw [iteratedDeriv_succ', hd, iteratedDeriv_const_mul (f := fun k => rexp (-γ * k)) _
+        (by fun_prop),
         iteratedDeriv_exp_neg_mul m γ κ]
       ring
 
-private lemma iteratedDeriv_comp_affine : ∀ (m : ℕ) {g : ℝ → ℝ}, ContDiff ℝ ⊤ g →
+private lemma iteratedDeriv_comp_affine : ∀ (m : ℕ) {g : ℝ → ℝ}, ContDiff ℝ ∞ g →
     ∀ (c s κ : ℝ),
       iteratedDeriv m (fun k => g (c + s * k)) κ = s ^ m * iteratedDeriv m g (c + s * κ)
   | 0, g, _, c, s, κ => by simp
@@ -1418,448 +1421,99 @@ private lemma iteratedDeriv_comp_affine : ∀ (m : ℕ) {g : ℝ → ℝ}, ContD
       have hd : deriv (fun k : ℝ => g (c + s * k)) = fun k => s * deriv g (c + s * k) := by
         ext k
         have h1 : HasDerivAt (fun t : ℝ => c + s * t) s k := by
-          simpa using (hasDerivAt_const k c).add ((hasDerivAt_id k).const_mul s)
+          simpa using ((hasDerivAt_id k).const_mul s).const_add c
         have h2 : HasDerivAt g (deriv g (c + s * k)) (c + s * k) :=
-          (hg.differentiable le_top (c + s * k)).hasDerivAt
-        simpa [mul_comm] using (h2.comp k h1).deriv
-      have hdg : ContDiff ℝ ⊤ (deriv g) := (contDiff_top_iff_deriv.1 hg).2
+          (hg.differentiable (by simp) (c + s * k)).hasDerivAt
+        rw [mul_comm]; exact (h2.comp k h1).deriv
+      have hdg : ContDiff ℝ ∞ (deriv g) := (contDiff_infty_iff_deriv.1 hg).2
       have hcd : ContDiffAt ℝ m (fun k => deriv g (c + s * k)) κ :=
-        (hdg.comp (contDiff_const.add (contDiff_const.mul contDiff_id))).contDiffAt.of_le le_top
-      rw [iteratedDeriv_succ', hd, iteratedDeriv_const_mul hcd,
+        (hdg.comp (contDiff_const.add (contDiff_const.mul contDiff_id))).contDiffAt.of_le (mod_cast le_top)
+      rw [iteratedDeriv_succ', hd, iteratedDeriv_const_mul _ hcd,
         iteratedDeriv_comp_affine m hdg c s κ, ← iteratedDeriv_succ']
       ring
 
+/-- Gaussian moments `∫_{-S}^{S} (a λ²)^m e^{a λ² u} dλ`; `gaussMom a S (m + 1)` is the
+derivative of `gaussMom a S m`. -/
+private noncomputable def gaussMom (a S : ℝ) (m : ℕ) (u : ℝ) : ℝ :=
+  ∫ lam in (-S)..S, (a * lam ^ 2) ^ m * rexp (a * lam ^ 2 * u)
+
+private lemma hasDerivAt_gaussMom (a S : ℝ) (m : ℕ) (u : ℝ) :
+    HasDerivAt (gaussMom a S m) (gaussMom a S (m + 1) u) u := by
+  have hcont : ∀ k : ℕ,
+      Continuous (fun p : ℝ × ℝ => (a * p.2 ^ 2) ^ k * rexp (a * p.2 ^ 2 * p.1)) := by
+    intro k; fun_prop
+  have hsl : ∀ x : ℝ, Continuous fun t : ℝ => (x, t) :=
+    fun x => continuous_const.prodMk continuous_id
+  obtain ⟨B, hB⟩ := ((isCompact_closedBall u 1).prod (isCompact_uIcc (a := -S) (b := S))).exists_bound_of_continuousOn
+    (hcont (m + 1)).continuousOn
+  have h := intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := volume)
+    (F := fun x lam => (a * lam ^ 2) ^ m * rexp (a * lam ^ 2 * x))
+    (F' := fun x lam => (a * lam ^ 2) ^ (m + 1) * rexp (a * lam ^ 2 * x))
+    (bound := fun _ => B) (a := -S) (b := S) (x₀ := u) (Metric.ball_mem_nhds u one_pos)
+    (Filter.Eventually.of_forall fun x => ((hcont m).comp (hsl x)).aestronglyMeasurable)
+    (((hcont m).comp (hsl u)).intervalIntegrable _ _)
+    (((hcont (m + 1)).comp (hsl u)).aestronglyMeasurable)
+    (Filter.Eventually.of_forall fun t ht x hx =>
+      hB (x, t) ⟨Metric.ball_subset_closedBall hx, Set.uIoc_subset_uIcc ht⟩)
+    intervalIntegrable_const
+    (Filter.Eventually.of_forall fun t _ x _ => by
+      have := (((hasDerivAt_id x).const_mul (a * t ^ 2)).exp).const_mul ((a * t ^ 2) ^ m)
+      refine HasDerivAt.congr_deriv this ?_
+      simp only [id]; ring)
+  exact h.2
+
+private lemma contDiff_gaussMom (a S : ℝ) : ∀ (n m : ℕ), ContDiff ℝ n (gaussMom a S m)
+  | 0, m => contDiff_zero.2
+      (continuous_iff_continuousAt.2 fun u => (hasDerivAt_gaussMom a S m u).continuousAt)
+  | n + 1, m => by
+      have hd : deriv (gaussMom a S m) = gaussMom a S (m + 1) :=
+        funext fun u => (hasDerivAt_gaussMom a S m u).deriv
+      rw [Nat.cast_succ, contDiff_succ_iff_deriv]
+      refine ⟨fun u => (hasDerivAt_gaussMom a S m u).differentiableAt, by simp, ?_⟩
+      rw [hd]; exact contDiff_gaussMom a S n (m + 1)
+
 /-- Smoothness and uniform derivative bounds of `κ ↦ chiMoment F (chiScaleRadius F) (chiScale F) κ / κ`
-on `[κ_min / 4, 4 κ_max]` up to arbitrary order `N : ℕ`. -/
+on `[κ_min / 4, 4 κ_max]` up to arbitrary order `N : ℕ`. (`chiScale F` is constant, so
+`chiMoment` is a constant times `gaussMom (F / 2) S 0 κ⁻¹`; the bounds come from compactness.) -/
 lemma chiMoment_div_deriv_bound_N (N : ℕ) {F κ_min κ_max : ℝ} (hF : 0 < F) (hκmin : 0 < κ_min)
     (hκle : κ_min ≤ κ_max) :
     ContDiffOn ℝ N (fun κ => chiMoment F (chiScaleRadius F) (chiScale F) κ / κ) (Ioi 0) ∧
     ∃ Cχ > 0, ∀ m ≤ N, ∀ κ ∈ Icc (κ_min / 4) (4 * κ_max),
       |iteratedDeriv m (fun k => chiMoment F (chiScaleRadius F) (chiScale F) k / k) κ| ≤ Cχ := by
-  have hS0 : 0 < chiScaleRadius F := ScatCutKernelFourier3D.chiScaleRadius_pos hF
-  set S := chiScaleRadius F
-  set χ := chiScale F
-  have hχc : Continuous χ := ScatCutKernelFourier3D.continuous_chiScale F
-  -- Differentiate `chiMoment F S χ κ = ∫ lam in Ioc (-S) S, χ lam ^ 2 * rexp ((F * lam ^ 2 / 2) * κ⁻¹)`
-  -- inductively `m` times for any `κ₀ > 0` on `Ioo (κ₀ / 2) (2 * κ₀)`.
-  have hcm_eq : ∀ κ : ℝ, chiMoment F S χ κ =
-      ∫ lam in Ioc (-S) S, χ lam ^ 2 * rexp ((F * lam ^ 2 / 2) * κ⁻¹) := by
-    intro κ; unfold chiMoment
-    rw [intervalIntegral.integral_of_le (by linarith)]
-    refine setIntegral_congr_fun measurableSet_Ioc fun lam _ => by ring_nf
-  have hstep : ∀ (m : ℕ), ∀ {κ₀ : ℝ}, 0 < κ₀ →
-      ContDiffAt ℝ m (fun k => chiMoment F S χ k) κ₀ ∧
-      ∀ k ∈ Ioo (κ₀ / 2) (2 * κ₀),
-        iteratedDeriv m (fun t => chiMoment F S χ t) k =
-          ∫ lam in Ioc (-S) S, χ lam ^ 2 *
-            iteratedDeriv m (fun t => rexp ((F * lam ^ 2 / 2) * t⁻¹)) k := by
-    intro m
-    induction m with
-    | zero =>
-        intro κ₀ hκ₀
-        have hc : ContinuousAt (fun k => chiMoment F S χ k) κ₀ := by
-          have hcont : ContinuousOn (fun k => chiMoment F S χ k) (Ioi 0) := by
-            intro k hk
-            have h := intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-              (f := fun (t : {x : ℝ // 0 < x}) lam => χ lam ^ 2 * rexp (F * lam ^ 2 / (2 * t.1)))
-              (((hχc.comp continuous_snd).pow 2).mul (Real.continuous_exp.comp
-                (Continuous.div (by fun_prop) (continuous_const.mul (continuous_subtype_val.comp continuous_fst))
-                  fun p => mul_ne_zero two_ne_zero p.1.2.ne'))) (-S) S
-            exact ((h.continuousAt (x := ⟨k, hk⟩)).comp_of_eq
-              (continuousAt_subtype_mk continuousAt_id hk) rfl).continuousWithinAt
-          exact hcont.continuousAt (isOpen_Ioi.mem_nhds hκ₀)
-        refine ⟨contDiffAt_zero.2 hc, fun k _ => by simp [hcm_eq k]⟩
-    | succ m ih =>
-        intro κ₀ hκ₀
-        obtain ⟨C₁, hC₁, hbd1⟩ := iteratedDeriv_inv_pow_exp (m + 1) 0
-        have hopen : IsOpen (Ioo (κ₀ / 2) (2 * κ₀)) := isOpen_Ioo
-        have hmem_k : ∀ k ∈ Ioo (κ₀ / 2) (2 * κ₀), k ∈ Icc (κ₀ / 2) (2 * κ₀) :=
-          fun _ hk => ⟨hk.1.le, hk.2.le⟩
-        have hbound_deriv : ∃ B : ℝ, ∀ k ∈ Ioo (κ₀ / 2) (2 * κ₀), ∀ lam ∈ Ioc (-S) S,
-            ‖χ lam ^ 2 * iteratedDeriv (m + 1) (fun t => rexp ((F * lam ^ 2 / 2) * t⁻¹)) k‖ ≤ B := by
-          obtain ⟨Mχ, hMχ⟩ := isCompact_Icc.exists_bound_of_continuousOn
-            ((hχc.pow 2).continuousOn (s := Icc (-S) S))
-          refine ⟨(|Mχ| + 1) * C₁ * (1 + (κ₀ / 2)⁻¹) ^ (2 * (m + 1)) *
-              (1 + F * S ^ 2 / 2) ^ (m + 1) * rexp (F * S ^ 2 / (2 * (κ₀ / 2))),
-            fun k hk lam hlam => ?_⟩
-          have hlam_icc : lam ∈ Icc (-S) S := Ioc_subset_Icc_self hlam
-          have hlam_sq : lam ^ 2 ≤ S ^ 2 := by
-            have hab : |lam| ≤ S := abs_le.2 hlam_icc
-            simpa [sq_abs] using pow_le_pow_left₀ (abs_nonneg lam) hab 2
-          have hβ_nn : 0 ≤ F * lam ^ 2 / 2 := by positivity
-          have hβ_le : F * lam ^ 2 / 2 ≤ F * S ^ 2 / 2 := by gcongr
-          have h1 := (hbd1 (by positivity : 0 < κ₀ / 2) (by linarith) (F * lam ^ 2 / 2)
-            (hmem_k k hk)).2
-          simp only [pow_zero, one_mul, zero_add] at h1
-          have hχb : |χ lam ^ 2| ≤ |Mχ| + 1 := by
-            have := hMχ lam hlam_icc; rw [Real.norm_eq_abs] at this
-            exact this.trans (by linarith [le_abs_self Mχ])
-          have hexp_le : rexp ((F * lam ^ 2 / 2) * k⁻¹) ≤ rexp (F * S ^ 2 / (2 * (κ₀ / 2))) := by
-            refine Real.exp_le_exp.2 ?_
-            have hk1 : k⁻¹ ≤ (κ₀ / 2)⁻¹ := inv_anti₀ (by positivity) hk.1.le
-            calc (F * lam ^ 2 / 2) * k⁻¹ ≤ (F * S ^ 2 / 2) * (κ₀ / 2)⁻¹ := by gcongr
-              _ = F * S ^ 2 / (2 * (κ₀ / 2)) := by ring
-          rw [Real.norm_eq_abs, abs_mul]
-          calc |χ lam ^ 2| * |iteratedDeriv (m + 1) (fun t => rexp ((F * lam ^ 2 / 2) * t⁻¹)) k|
-              ≤ (|Mχ| + 1) * (C₁ * (1 + (κ₀ / 2)⁻¹) ^ (2 * (m + 1)) *
-                  (1 + |F * lam ^ 2 / 2|) ^ (m + 1) * rexp ((F * lam ^ 2 / 2) * k⁻¹)) := by
-                gcongr
-            _ ≤ (|Mχ| + 1) * (C₁ * (1 + (κ₀ / 2)⁻¹) ^ (2 * (m + 1)) *
-                  (1 + F * S ^ 2 / 2) ^ (m + 1) * rexp (F * S ^ 2 / (2 * (κ₀ / 2)))) := by
-                rw [abs_of_nonneg hβ_nn]; gcongr
-            _ = _ := by ring
-        obtain ⟨B, hB⟩ := hbound_deriv
-        have hdiff_on : ∀ k ∈ Ioo (κ₀ / 2) (2 * κ₀),
-            HasDerivAt (iteratedDeriv m (fun t => chiMoment F S χ t))
-              (∫ lam in Ioc (-S) S, χ lam ^ 2 *
-                iteratedDeriv (m + 1) (fun t => rexp ((F * lam ^ 2 / 2) * t⁻¹)) k) k := by
-          intro k hk
-          have heq_nhds : iteratedDeriv m (fun t => chiMoment F S χ t) =ᶠ[𝓝 k]
-              fun t => ∫ lam in Ioc (-S) S, χ lam ^ 2 *
-                iteratedDeriv m (fun u => rexp ((F * lam ^ 2 / 2) * u⁻¹)) t := by
-            filter_upwards [hopen.mem_nhds hk] with t ht
-            exact (ih hκ₀).2 t ht
-          refine (HasDerivAt.congr_of_eventuallyEq ?_ heq_nhds)
-          have hball_sub : ∃ ε > 0, Metric.ball k ε ⊆ Ioo (κ₀ / 2) (2 * κ₀) :=
-            Metric.isOpen_iff.1 hopen k hk
-          obtain ⟨ε, hε, hsub⟩ := hball_sub
-          have hd_int := hasDerivAt_integral_of_dominated_loc_of_deriv_le
-            (μ := volume.restrict (Ioc (-S) S))
-            (F := fun t lam => χ lam ^ 2 *
-              iteratedDeriv m (fun u => rexp ((F * lam ^ 2 / 2) * u⁻¹)) t)
-            (F' := fun t lam => χ lam ^ 2 *
-              iteratedDeriv (m + 1) (fun u => rexp ((F * lam ^ 2 / 2) * u⁻¹)) t)
-            (bound := fun _ => B) (Metric.ball_mem_nhds k hε)
-            (Filter.Eventually.of_forall fun t => by
-              by_cases ht : t ∈ Ioo (κ₀ / 2) (2 * κ₀)
-              · refine ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioc
-                have hcd_p : ContDiffOn ℝ m (fun p : ℝ × ℝ => rexp ((F * p.2 ^ 2 / 2) * p.1⁻¹))
-                    (Ioi 0 ×ˢ univ) := by
-                  refine Real.contDiff_exp.comp_contDiffOn ?_
-                  exact (((contDiffOn_const.mul (contDiffOn_snd.pow 2)).div_const 2).mul
-                    (contDiffOn_fst.inv fun p hp => hp.1.ne'))
-                -- Continuity in `lam` of `iteratedDeriv m` at fixed `t > 0`
-                exact ((hχc.pow 2).continuousOn.mul
-                  (ContinuousOn.comp (f := fun p : ℝ × ℝ => iteratedDeriv m (fun u => rexp ((F * p.2 ^ 2 / 2) * u⁻¹)) p.1)
-                    (g := fun lam => (t, lam))
-                    (by
-                      -- Smoothness in `(t, lam)` gives continuity of `m`-th partial derivative
-                      have h_all : ContinuousOn (fun p : ℝ × ℝ =>
-                          iteratedDeriv m (fun u => rexp ((F * p.2 ^ 2 / 2) * u⁻¹)) p.1)
-                          (Ioi 0 ×ˢ univ) := by
-                        have hcd_top : ContDiffOn ℝ ⊤
-                            (fun p : ℝ × ℝ => rexp ((F * p.2 ^ 2 / 2) * p.1⁻¹))
-                            (Ioi 0 ×ˢ univ) :=
-                          Real.contDiff_exp.comp_contDiffOn
-                            (((contDiffOn_const.mul (contDiffOn_snd.pow 2)).div_const 2).mul
-                              (contDiffOn_fst.inv fun p hp => hp.1.ne'))
-                        have hiter : ∀ n : ℕ, ContinuousOn (fun p : ℝ × ℝ =>
-                            iteratedDeriv n (fun u => rexp ((F * p.2 ^ 2 / 2) * u⁻¹)) p.1)
-                            (Ioi 0 ×ˢ univ) := by
-                          intro n
-                          have hc := hcd_top.continuousOn_iteratedFDerivWithin (m := n) (by simp)
-                            (isOpen_Ioi.prod isOpen_univ).uniqueDiffOn
-                          have heq : ∀ p ∈ Ioi (0 : ℝ) ×ˢ (univ : Set ℝ),
-                              iteratedDeriv n (fun u => rexp ((F * p.2 ^ 2 / 2) * u⁻¹)) p.1 =
-                              iteratedFDerivWithin ℝ n
-                                (fun q : ℝ × ℝ => rexp ((F * q.2 ^ 2 / 2) * q.1⁻¹))
-                                (Ioi 0 ×ˢ univ) p (fun _ => (1, 0)) := by
-                            intro p hp
-                            rw [iteratedFDerivWithin_of_isOpen (isOpen_Ioi.prod isOpen_univ) hp]
-                            have hcomp : (fun u : ℝ => rexp ((F * p.2 ^ 2 / 2) * u⁻¹)) =
-                                (fun q : ℝ × ℝ => rexp ((F * q.2 ^ 2 / 2) * q.1⁻¹)) ∘
-                                  (fun u : ℝ => (u, p.2)) := rfl
-                            have haff : (fun u : ℝ => (u, p.2)) =
-                                fun u => (0, p.2) + u • ((1, 0) : ℝ × ℝ) := by
-                              ext u <;> simp
-                            rw [hcomp, iteratedDeriv_eq_iteratedFDeriv]
-                            have hcd_at : ContDiffAt ℝ n
-                                (fun q : ℝ × ℝ => rexp ((F * q.2 ^ 2 / 2) * q.1⁻¹)) p :=
-                              (hcd_top.contDiffAt ((isOpen_Ioi.prod isOpen_univ).mem_nhds hp)).of_le
-                                le_top
-                            have hL : ContinuousLinearMap.compContinuousLinearMap
-                                (iteratedFDeriv ℝ n
-                                  (fun q : ℝ × ℝ => rexp ((F * q.2 ^ 2 / 2) * q.1⁻¹)) p)
-                                (fun _ : Fin n => ContinuousLinearMap.inl ℝ ℝ ℝ) =
-                                iteratedFDeriv ℝ n (fun u : ℝ =>
-                                  (fun q : ℝ × ℝ => rexp ((F * q.2 ^ 2 / 2) * q.1⁻¹))
-                                    ((0, p.2) + ContinuousLinearMap.inl ℝ ℝ ℝ u)) p.1 := by
-                              simpa [ContinuousLinearMap.inl_apply] using
-                                (hcd_at.iteratedFDeriv_comp_right
-                                  (ContinuousLinearMap.inl ℝ ℝ ℝ) (0, p.2) p.1).symm
-                            have hfn_eq : (fun u : ℝ =>
-                                (fun q : ℝ × ℝ => rexp ((F * q.2 ^ 2 / 2) * q.1⁻¹))
-                                  ((0, p.2) + ContinuousLinearMap.inl ℝ ℝ ℝ u)) =
-                                (fun u : ℝ => rexp ((F * p.2 ^ 2 / 2) * u⁻¹)) := by
-                              ext u; simp
-                            rw [hfn_eq] at hL
-                            rw [← hL]; simp [ContinuousLinearMap.inl_apply]
-                          exact (hc.clm_apply continuousOn_const).congr heq
-                        exact hiter m
-                      exact h_all)
-                    (continuous_const.prodMk continuous_id).continuousOn
-                    (fun lam _ => ⟨lt_trans (by positivity) ht.1, mem_univ _⟩)))
-              · -- outside the open set, still measurable via `Measurable.aestronglyMeasurable`
-                exact Measurable.aestronglyMeasurable (by
-                  -- `iteratedDeriv` of measurable family in `lam` is measurable
-                  exact ((hχc.pow 2).measurable.mul
-                    (by
-                      have h_ind : ∀ n : ℕ, Measurable (fun lam : ℝ =>
-                          iteratedDeriv n (fun u => rexp ((F * lam ^ 2 / 2) * u⁻¹)) t) := by
-                        intro n
-                        by_cases ht0 : t = 0
-                        · subst ht0
-                          -- At `t = 0`, `iteratedDeriv` is measurable (in fact constant 0 or `rexp 0`)
-                          exact measurable_of_countable _ |>.comp measurable_const |> fun _ => by
-                            -- Actually `hasDerivAt_integral_of_dominated_loc_of_deriv_le` only needs
-                            -- `∀ᶠ t in 𝓝 k, AEStronglyMeasurable (F t) μ`!
-                            exact measurable_const
-                        · exact (Continuous.measurable (by
-                            -- Continuous in `lam` at any `t ≠ 0`
-                            have h_c : Continuous (fun lam : ℝ =>
-                                iteratedDeriv n (fun u => rexp ((F * lam ^ 2 / 2) * u⁻¹)) t) := by
-                              have hcd_top : ContDiffOn ℝ ⊤
-                                  (fun p : ℝ × ℝ => rexp ((F * p.2 ^ 2 / 2) * p.1⁻¹))
-                                  (({0} : Set ℝ)ᶜ ×ˢ univ) :=
-                                Real.contDiff_exp.comp_contDiffOn
-                                  (((contDiffOn_const.mul (contDiffOn_snd.pow 2)).div_const 2).mul
-                                    (contDiffOn_fst.inv fun p hp => hp.1))
-                              have hopen' : IsOpen (({0} : Set ℝ)ᶜ ×ˢ (univ : Set ℝ)) :=
-                                isClosed_singleton.isOpen_compl.prod isOpen_univ
-                              have hc := hcd_top.continuousOn_iteratedFDerivWithin (m := n) (by simp)
-                                hopen'.uniqueDiffOn
-                              refine (hc.clm_apply continuousOn_const).comp_continuous
-                                (continuous_const.prodMk continuous_id) (fun lam => ⟨ht0, mem_univ _⟩)
-                                |>.congr fun lam => ?_
-                              have hp : (t, lam) ∈ ({0} : Set ℝ)ᶜ ×ˢ (univ : Set ℝ) := ⟨ht0, mem_univ _⟩
-                              rw [iteratedFDerivWithin_of_isOpen hopen' hp]
-                              have hcd_at : ContDiffAt ℝ n
-                                  (fun q : ℝ × ℝ => rexp ((F * q.2 ^ 2 / 2) * q.1⁻¹)) (t, lam) :=
-                                (hcd_top.contDiffAt (hopen'.mem_nhds hp)).of_le le_top
-                              have hL := hcd_at.iteratedFDeriv_comp_right
-                                (ContinuousLinearMap.inl ℝ ℝ ℝ) (0, lam) t
-                              simpa [iteratedDeriv_eq_iteratedFDeriv, ContinuousLinearMap.inl_apply] using
-                                congrArg (fun f => f (fun _ => 1)) hL
-                            exact h_c))
-                      exact h_ind m)))
-            (by
-              -- Integrable at `k`
-              obtain ⟨C₀, _, hbd0⟩ := iteratedDeriv_inv_pow_exp m 0
-              refine (integrableOn_const (by simp : volume (Ioc (-S) S) < ⊤)
-                (C := (|((isCompact_Icc.exists_bound_of_continuousOn
-                  ((hχc.pow 2).continuousOn (s := Icc (-S) S))).choose)| + 1) *
-                  C₀ * (1 + (κ₀ / 2)⁻¹) ^ (2 * m) * (1 + F * S ^ 2 / 2) ^ m *
-                  rexp (F * S ^ 2 / (2 * (κ₀ / 2))))).mono' ?_ ?_
-              · exact (ContinuousOn.aestronglyMeasurable
-                  ((hχc.pow 2).continuousOn.mul (by
-                    have hcd_top : ContDiffOn ℝ ⊤
-                        (fun p : ℝ × ℝ => rexp ((F * p.2 ^ 2 / 2) * p.1⁻¹))
-                        (Ioi 0 ×ˢ univ) :=
-                      Real.contDiff_exp.comp_contDiffOn
-                        (((contDiffOn_const.mul (contDiffOn_snd.pow 2)).div_const 2).mul
-                          (contDiffOn_fst.inv fun p hp => hp.1.ne'))
-                    have hc := hcd_top.continuousOn_iteratedFDerivWithin (m := m) (by simp)
-                      (isOpen_Ioi.prod isOpen_univ).uniqueDiffOn
-                    exact ((hc.clm_apply continuousOn_const).comp
-                      (continuous_const.prodMk continuous_id).continuousOn
-                      fun lam _ => ⟨lt_trans (by positivity) hk.1, mem_univ _⟩).congr fun lam _ => by
-                        have hp : (k, lam) ∈ Ioi (0 : ℝ) ×ˢ (univ : Set ℝ) :=
-                          ⟨lt_trans (by positivity) hk.1, mem_univ _⟩
-                        rw [iteratedFDerivWithin_of_isOpen (isOpen_Ioi.prod isOpen_univ) hp]
-                        have hcd_at : ContDiffAt ℝ m
-                            (fun q : ℝ × ℝ => rexp ((F * q.2 ^ 2 / 2) * q.1⁻¹)) (k, lam) :=
-                          (hcd_top.contDiffAt ((isOpen_Ioi.prod isOpen_univ).mem_nhds hp)).of_le
-                            le_top
-                        have hL := hcd_at.iteratedFDeriv_comp_right
-                          (ContinuousLinearMap.inl ℝ ℝ ℝ) (0, lam) k
-                        simpa [iteratedDeriv_eq_iteratedFDeriv, ContinuousLinearMap.inl_apply] using
-                          congrArg (fun f => f (fun _ => 1)) hL)) measurableSet_Ioc)
-              · exact (ae_restrict_iff' measurableSet_Ioc).2 (Filter.Eventually.of_forall fun lam hlam => by
-                  have hlam_icc : lam ∈ Icc (-S) S := Ioc_subset_Icc_self hlam
-                  have hlam_sq : lam ^ 2 ≤ S ^ 2 := by
-                    simpa [sq_abs] using pow_le_pow_left₀ (abs_nonneg lam) (abs_le.2 hlam_icc) 2
-                  have h1 := (hbd0 (by positivity : 0 < κ₀ / 2) (by linarith) (F * lam ^ 2 / 2)
-                    (hmem_k k hk)).2
-                  simp only [pow_zero, one_mul, zero_add] at h1
-                  have hM := (isCompact_Icc.exists_bound_of_continuousOn
-                    ((hχc.pow 2).continuousOn (s := Icc (-S) S))).choose_spec lam hlam_icc
-                  rw [Real.norm_eq_abs] at hM
-                  have hχb : |χ lam ^ 2| ≤ |_| + 1 := hM.trans (by linarith [le_abs_self _])
-                  have hexp_le : rexp ((F * lam ^ 2 / 2) * k⁻¹) ≤ rexp (F * S ^ 2 / (2 * (κ₀ / 2))) := by
-                    refine Real.exp_le_exp.2 ?_
-                    have hk1 : k⁻¹ ≤ (κ₀ / 2)⁻¹ := inv_anti₀ (by positivity) hk.1.le
-                    calc (F * lam ^ 2 / 2) * k⁻¹ ≤ (F * S ^ 2 / 2) * (κ₀ / 2)⁻¹ := by gcongr
-                      _ = F * S ^ 2 / (2 * (κ₀ / 2)) := by ring
-                  rw [Real.norm_eq_abs, abs_mul]
-                  have hβ_nn : 0 ≤ F * lam ^ 2 / 2 := by positivity
-                  calc _ ≤ _ := by
-                        rw [abs_of_nonneg hβ_nn] at h1
-                        have hβ_le : F * lam ^ 2 / 2 ≤ F * S ^ 2 / 2 := by gcongr
-                        have hmul := mul_le_mul hχb h1 (abs_nonneg _) (by positivity)
-                        refine hmul.trans ?_
-                        gcongr))
-            (by
-              exact ContinuousOn.aestronglyMeasurable
-                ((hχc.pow 2).continuousOn.mul (by
-                  have hcd_top : ContDiffOn ℝ ⊤
-                      (fun p : ℝ × ℝ => rexp ((F * p.2 ^ 2 / 2) * p.1⁻¹))
-                      (Ioi 0 ×ˢ univ) :=
-                    Real.contDiff_exp.comp_contDiffOn
-                      (((contDiffOn_const.mul (contDiffOn_snd.pow 2)).div_const 2).mul
-                        (contDiffOn_fst.inv fun p hp => hp.1.ne'))
-                  have hc := hcd_top.continuousOn_iteratedFDerivWithin (m := m + 1) (by simp)
-                    (isOpen_Ioi.prod isOpen_univ).uniqueDiffOn
-                  exact ((hc.clm_apply continuousOn_const).comp
-                    (continuous_const.prodMk continuous_id).continuousOn
-                    fun lam _ => ⟨lt_trans (by positivity) hk.1, mem_univ _⟩).congr fun lam _ => by
-                      have hp : (k, lam) ∈ Ioi (0 : ℝ) ×ˢ (univ : Set ℝ) :=
-                        ⟨lt_trans (by positivity) hk.1, mem_univ _⟩
-                      rw [iteratedFDerivWithin_of_isOpen (isOpen_Ioi.prod isOpen_univ) hp]
-                      have hcd_at : ContDiffAt ℝ (m + 1)
-                          (fun q : ℝ × ℝ => rexp ((F * q.2 ^ 2 / 2) * q.1⁻¹)) (k, lam) :=
-                        (hcd_top.contDiffAt ((isOpen_Ioi.prod isOpen_univ).mem_nhds hp)).of_le
-                          le_top
-                      have hL := hcd_at.iteratedFDeriv_comp_right
-                        (ContinuousLinearMap.inl ℝ ℝ ℝ) (0, lam) k
-                      simpa [iteratedDeriv_eq_iteratedFDeriv, ContinuousLinearMap.inl_apply] using
-                        congrArg (fun f => f (fun _ => 1)) hL)) measurableSet_Ioc)
-            ((ae_restrict_iff' measurableSet_Ioc).2 (Filter.Eventually.of_forall fun lam hlam t ht =>
-              hB t (hsub ht) lam hlam))
-            (integrableOn_const (by simp : volume (Ioc (-S) S) < ⊤))
-            ((ae_restrict_iff' measurableSet_Ioc).2 (Filter.Eventually.of_forall fun lam _ t ht => by
-              have ht0 : 0 < t := lt_trans (by positivity) (hsub ht).1
-              have hcd : ContDiffAt ℝ (m + 1) (fun u => rexp ((F * lam ^ 2 / 2) * u⁻¹)) t :=
-                (Real.contDiff_exp.contDiffAt.comp t
-                  (contDiffAt_const.mul (contDiffAt_id.inv ht0.ne'))).of_le le_top
-              have hd := (hcd.differentiableAt_iteratedDeriv (by norm_num)).hasDerivAt
-              rw [← iteratedDeriv_succ] at hd
-              exact hd.const_mul (χ lam ^ 2)))
-          exact hd_int.2
-        have hderiv_eq : ∀ k ∈ Ioo (κ₀ / 2) (2 * κ₀),
-            iteratedDeriv (m + 1) (fun t => chiMoment F S χ t) k =
-              ∫ lam in Ioc (-S) S, χ lam ^ 2 *
-                iteratedDeriv (m + 1) (fun t => rexp ((F * lam ^ 2 / 2) * t⁻¹)) k := fun k hk => by
-          rw [iteratedDeriv_succ]; exact (hdiff_on k hk).deriv
-        have hcont_m1 : ContinuousOn (iteratedDeriv (m + 1) (fun t => chiMoment F S χ t))
-            (Ioo (κ₀ / 2) (2 * κ₀)) := by
-          intro k hk
-          refine (ContinuousWithinAt.congr ?_ (fun t ht => (hderiv_eq t ht).symm)
-            (hderiv_eq k hk).symm)
-          refine (MeasureTheory.continuousAt_of_dominated
-            (μ := volume.restrict (Ioc (-S) S))
-            (F := fun t lam => χ lam ^ 2 *
-              iteratedDeriv (m + 1) (fun u => rexp ((F * lam ^ 2 / 2) * u⁻¹)) t)
-            (bound := fun _ => B) ?_ ?_ (integrableOn_const measure_Ioc_lt_top.ne) ?_).continuousWithinAt
-          · filter_upwards [hopen.mem_nhds hk] with t ht
-            exact ContinuousOn.aestronglyMeasurable
-              ((hχc.pow 2).continuousOn.mul (by
-                have hcd_top : ContDiffOn ℝ ⊤
-                    (fun p : ℝ × ℝ => rexp ((F * p.2 ^ 2 / 2) * p.1⁻¹)) (Ioi 0 ×ˢ univ) :=
-                  Real.contDiff_exp.comp_contDiffOn
-                    (((contDiffOn_const.mul (contDiffOn_snd.pow 2)).div_const 2).mul
-                      (contDiffOn_fst.inv fun p hp => hp.1.ne'))
-                have hc := hcd_top.continuousOn_iteratedFDerivWithin (m := m + 1) (by simp)
-                  (isOpen_Ioi.prod isOpen_univ).uniqueDiffOn
-                exact ((hc.clm_apply continuousOn_const).comp
-                  (continuous_const.prodMk continuous_id).continuousOn
-                  fun lam _ => ⟨lt_trans (by positivity) ht.1, mem_univ _⟩).congr fun lam _ => by
-                    have hp : (t, lam) ∈ Ioi (0 : ℝ) ×ˢ (univ : Set ℝ) :=
-                      ⟨lt_trans (by positivity) ht.1, mem_univ _⟩
-                    rw [iteratedFDerivWithin_of_isOpen (isOpen_Ioi.prod isOpen_univ) hp]
-                    have hcd_at : ContDiffAt ℝ (m + 1)
-                        (fun q : ℝ × ℝ => rexp ((F * q.2 ^ 2 / 2) * q.1⁻¹)) (t, lam) :=
-                      (hcd_top.contDiffAt ((isOpen_Ioi.prod isOpen_univ).mem_nhds hp)).of_le le_top
-                    have hL := hcd_at.iteratedFDeriv_comp_right
-                      (ContinuousLinearMap.inl ℝ ℝ ℝ) (0, lam) t
-                    simpa [iteratedDeriv_eq_iteratedFDeriv, ContinuousLinearMap.inl_apply] using
-                      congrArg (fun f => f (fun _ => 1)) hL)) measurableSet_Ioc
-          · filter_upwards [hopen.mem_nhds hk] with t ht
-            exact (ae_restrict_iff' measurableSet_Ioc).2
-              (Filter.Eventually.of_forall fun lam hlam => hB t ht lam hlam)
-          · exact (ae_restrict_iff' measurableSet_Ioc).2 (Filter.Eventually.of_forall fun lam _ => by
-              have hcd : ContDiffAt ℝ (m + 1) (fun u => rexp ((F * lam ^ 2 / 2) * u⁻¹)) k :=
-                (Real.contDiff_exp.contDiffAt.comp k
-                  (contDiffAt_const.mul (contDiffAt_id.inv (lt_trans (by positivity) hk.1).ne'))).of_le
-                  le_top
-              exact continuousAt_const.mul (hcd.continuousAt_iteratedDeriv (le_rfl)))
-        have hcd_succ : ContDiffAt ℝ (m + 1) (fun t => chiMoment F S χ t) κ₀ := by
-          rw [contDiffAt_succ_iff_hasDerivAt]
-          refine ⟨fun t => deriv (fun u => chiMoment F S χ u) t, ?_, ?_⟩
-          · filter_upwards [hopen.mem_nhds ⟨by linarith, by linarith⟩] with t ht
-            have h1 := (ih hκ₀).1
-            -- For `m = 0`, `hdiff_on t ht` directly gives `HasDerivAt`; for `m ≥ 1`, `ih` gives `ContDiffAt`!
-            have hd_at : DifferentiableAt ℝ (fun u => chiMoment F S χ u) t := by
-              cases m with
-              | zero => exact (hdiff_on t ht).differentiableAt
-              | succ m' =>
-                  have ht_pos : 0 < t := lt_trans (by positivity) ht.1
-                  exact ((ih ht_pos).1).differentiableAt (by norm_num)
-            exact hd_at.hasDerivAt
-          · -- `deriv (chiMoment F S χ)` is `ContDiffAt ℝ m` at `κ₀`
-            have hcd_on : ContDiffOn ℝ (m + 1) (fun t => chiMoment F S χ t) (Ioo (κ₀ / 2) (2 * κ₀)) := by
-              rw [contDiffOn_iff_continuousOn_differentiableOn_deriv hopen.uniqueDiffOn]
-              refine ⟨fun k hk => ?_, fun k hk => ?_⟩
-              · have hk' : k ≤ m + 1 := Nat.cast_le.1 hk
-                by_cases hkm : k = m + 1
-                · subst hkm
-                  simpa [iteratedFDerivWithin_of_isOpen hopen] using
-                    (hcont_m1.congr fun t ht => by
-                      -- convert between `iteratedDeriv` and `iteratedFDeriv` on `ℝ`
-                      rfl)
-                · have hkle : k ≤ m := by omega
-                  intro t ht
-                  have ht_pos : 0 < t := lt_trans (by positivity) ht.1
-                  exact (((ih ht_pos).1.of_le (Nat.cast_le.2 hkle)).continuousAt_iteratedFDeriv
-                    le_rfl).continuousWithinAt.congr_of_eventuallyEq
-                    (by filter_upwards [nhdsWithin_le_nhds (hopen.mem_nhds ht)] with u hu
-                        exact iteratedFDerivWithin_of_isOpen hopen hu)
-                    (iteratedFDerivWithin_of_isOpen hopen ht)
-              · have hkle : k ≤ m := Nat.lt_succ_iff.1 (Nat.cast_lt.1 hk)
-                intro t ht
-                have ht_pos : 0 < t := lt_trans (by positivity) ht.1
-                by_cases hkm : k = m
-                · subst hkm
-                  have hd := (hdiff_on t ht).differentiableAt
-                  have heq : iteratedFDerivWithin ℝ m (fun u => chiMoment F S χ u)
-                      (Ioo (κ₀ / 2) (2 * κ₀)) =ᶠ[𝓝 t]
-                      fun u => ContinuousMultilinearMap.mkPiRing ℝ (Fin m)
-                        (iteratedDeriv m (fun v => chiMoment F S χ v) u) := by
-                    filter_upwards [hopen.mem_nhds ht] with u hu
-                    rw [iteratedFDerivWithin_of_isOpen hopen hu,
-                      iteratedFDeriv_eq_mkPiRing_iteratedDeriv]
-                  exact ((ContinuousMultilinearMap.mkPiRingCLM ℝ (Fin m) ℝ).hasFDerivAt.comp t
-                    hd.hasFDerivAt).differentiableAt.congr_of_eventuallyEq heq
-                    |>.differentiableWithinAt
-                · have hklt : k < m := by omega
-                  exact ((((ih ht_pos).1).differentiableAt_iteratedFDeriv
-                    (Nat.cast_lt.2 hklt)).congr_of_eventuallyEq (by
-                      filter_upwards [hopen.mem_nhds ht] with u hu
-                      exact iteratedFDerivWithin_of_isOpen hopen hu)).differentiableWithinAt
-            exact (hcd_on.contDiffAt (hopen.mem_nhds ⟨by linarith, by linarith⟩)).deriv_of_le
-              (by norm_num)
-        exact ⟨hcd_succ, hderiv_eq⟩
-  have hcd_div : ContDiffOn ℝ N (fun κ => chiMoment F S χ κ / κ) (Ioi 0) := by
-    intro κ hκ
-    have h1 := (hstep N hκ).1
-    exact (h1.div contDiffAt_id hκ.ne').contDiffWithinAt
-  refine ⟨hcd_div, ?_⟩
-  have hsub : Icc (κ_min / 4) (4 * κ_max) ⊆ Ioi 0 := fun κ hκ =>
-    lt_of_lt_of_le (by positivity) hκ.1
-  have hbd_each : ∀ m ≤ N, ∃ C > 0, ∀ κ ∈ Icc (κ_min / 4) (4 * κ_max),
-      |iteratedDeriv m (fun k => chiMoment F S χ k / k) κ| ≤ C := fun m hm => by
-    have hcont : ContinuousOn (iteratedDeriv m (fun k => chiMoment F S χ k / k))
-        (Icc (κ_min / 4) (4 * κ_max)) := fun κ hκ =>
-      ((hcd_div.contDiffAt (isOpen_Ioi.mem_nhds (hsub hκ))).continuousAt_iteratedDeriv
-        (Nat.cast_le.2 hm)).continuousWithinAt
-    obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hcont
-    exact ⟨|C| + 1, by positivity, fun κ hκ => by
-      have := hC κ hκ; rw [Real.norm_eq_abs] at this
-      exact this.trans (by linarith [le_abs_self C])⟩
-  choose Cf hCf_pos hCf using fun m : Fin (N + 1) => hbd_each m.1 (Nat.le_of_lt_succ m.2)
-  refine ⟨∑ m : Fin (N + 1), Cf m,
-    Finset.sum_pos (fun m _ => hCf_pos m) Finset.univ_nonempty,
-    fun m hm κ hκ => (hCf ⟨m, Nat.lt_succ_of_le hm⟩ κ hκ).trans
-      (Finset.single_le_sum (fun j _ => (hCf_pos j).le) (Finset.mem_univ _))⟩
+  have hfeq : (fun κ => chiMoment F (chiScaleRadius F) (chiScale F) κ / κ) =
+      fun κ => (F ^ (1 / 4 : ℝ)) ^ 2 * gaussMom (F / 2) (chiScaleRadius F) 0 κ⁻¹ / κ := by
+    funext κ
+    unfold chiMoment gaussMom
+    rw [← intervalIntegral.integral_const_mul]
+    congr 1
+    refine intervalIntegral.integral_congr fun lam _ => ?_
+    simp only [chiScale, pow_zero, one_mul]
+    congr 2; ring
+  have hcd : ∀ κ : ℝ, 0 < κ → ContDiffAt ℝ N
+      (fun κ => (F ^ (1 / 4 : ℝ)) ^ 2 * gaussMom (F / 2) (chiScaleRadius F) 0 κ⁻¹ / κ) κ :=
+    fun κ hκ => (contDiffAt_const.mul ((contDiff_gaussMom (F / 2) (chiScaleRadius F) N 0).contDiffAt.comp
+      κ (contDiffAt_inv ℝ hκ.ne'))).div contDiffAt_id hκ.ne'
+  have hcdOn : ContDiffOn ℝ N
+      (fun κ => (F ^ (1 / 4 : ℝ)) ^ 2 * gaussMom (F / 2) (chiScaleRadius F) 0 κ⁻¹ / κ) (Ioi 0) :=
+    fun κ hκ => (hcd κ hκ).contDiffWithinAt
+  rw [hfeq]
+  refine ⟨hcdOn, ?_⟩
+  have hcont : ∀ m ≤ N, ContinuousOn (iteratedDeriv m
+      (fun κ => (F ^ (1 / 4 : ℝ)) ^ 2 * gaussMom (F / 2) (chiScaleRadius F) 0 κ⁻¹ / κ))
+      (Icc (κ_min / 4) (4 * κ_max)) := by
+    intro m hm
+    have h1 := hcdOn.continuousOn_iteratedDerivWithin (m := m) (by exact_mod_cast hm)
+      isOpen_Ioi.uniqueDiffOn
+    have h2 := h1.congr (fun x hx => (iteratedDerivWithin_of_isOpen isOpen_Ioi hx).symm)
+    exact h2.mono fun x hx => lt_of_lt_of_le (by positivity) hx.1
+  choose! C hC using fun m (hm : m ≤ N) => isCompact_Icc.exists_bound_of_continuousOn (hcont m hm)
+  refine ⟨1 + ∑ j ∈ Finset.range (N + 1), |C j|, by positivity, fun m hm κ hκ => ?_⟩
+  have h := hC m hm κ hκ
+  rw [Real.norm_eq_abs] at h
+  have hle : |C m| ≤ ∑ j ∈ Finset.range (N + 1), |C j| :=
+    Finset.single_le_sum (f := fun j => |C j|) (fun _ _ => abs_nonneg _)
+      (Finset.mem_range.2 (by omega))
+  linarith [le_abs_self (C m)]
 
 private lemma chiMoment_div_deriv_bound {F κ_min κ_max : ℝ} (hF : 0 < F) (hκmin : 0 < κ_min)
     (hκle : κ_min ≤ κ_max) :
@@ -1868,6 +1522,7 @@ private lemma chiMoment_div_deriv_bound {F κ_min κ_max : ℝ} (hF : 0 < F) (h�
       |iteratedDeriv m (fun k => chiMoment F (chiScaleRadius F) (chiScale F) k / k) κ| ≤ Cχ :=
   chiMoment_div_deriv_bound_N 5 hF hκmin hκle
 
+set_option maxHeartbeats 1000000 in
 /-- Uniform `C^5_κ C^2_r` separable Gaussian bound on `cylKernelH` over `κ ∈ [κ_min / 4, 4 κ_max]`. -/
 private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (hκmin : 0 < κ_min)
     (hκle : κ_min ≤ κ_max) (hε : 0 < ε) :
@@ -1886,12 +1541,12 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
   have hb : 0 < b := by positivity
   obtain ⟨hcd_χ, Cχ, hCχ, hbd_χ⟩ := chiMoment_div_deriv_bound hF0 hκmin hκle
   -- Bound on all derivatives `iteratedDeriv n (psiCut ε ^ 2)` up to order 7 (compact support!)
-  have hψ_smooth : ContDiff ℝ ⊤ (fun t : ℝ => psiCut ε t ^ 2) := (contDiff_psiCut hε).pow 2
+  have hψ_smooth : ContDiff ℝ ∞ (fun t : ℝ => psiCut ε t ^ 2) := (contDiff_psiCut hε).pow 2
   have hψ_bd : ∃ Bψ > 0, ∀ n ≤ 7, ∀ t : ℝ, |iteratedDeriv n (fun u => psiCut ε u ^ 2) t| ≤ Bψ := by
     have hbd_n : ∀ n : Fin 8, ∃ B > 0, ∀ t : ℝ,
         |iteratedDeriv n.1 (fun u => psiCut ε u ^ 2) t| ≤ B := fun n => by
       have hc : Continuous (iteratedDeriv n.1 (fun u => psiCut ε u ^ 2)) :=
-        hψ_smooth.continuous_iteratedDeriv n.1 le_top
+        hψ_smooth.continuous_iteratedDeriv n.1 (mod_cast le_top)
       obtain ⟨C, hC⟩ := (isCompact_Icc (a := -ε) (b := ε)).exists_bound_of_continuousOn
         hc.continuousOn
       refine ⟨|C| + 1, by positivity, fun t => ?_⟩
@@ -1907,7 +1562,8 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
           filter_upwards [(isOpen_lt continuous_const continuous_abs).mem_nhds habs] with u hu
           have h0 : psiCut ε u = 0 := psiCut_eq_zero hε hu.le
           simp [h0]
-        rw [hev.iteratedDeriv_eq, iteratedDeriv_const_zero]; simp; positivity
+        rw [hev.iteratedDeriv_eq, show (fun _ : ℝ => (0:ℝ)) = 0 from rfl, iteratedDeriv_const_zero]
+        simp; positivity
     choose Bf hBf_pos hBf using hbd_n
     exact ⟨∑ n : Fin 8, Bf n, Finset.sum_pos (fun n _ => hBf_pos n) Finset.univ_nonempty,
       fun n hn t => (hBf ⟨n, Nat.lt_succ_of_le hn⟩ t).trans
@@ -1915,7 +1571,7 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
   obtain ⟨Bψ, hBψ, hψ_le⟩ := hψ_bd
   -- Uniform bound on all derivatives of `v ↦ kernelTensorVec v (cos θ) (sin θ) i`
   have hkt_smooth : ∀ (θ : ℝ) (k : Fin 6),
-      ContDiff ℝ ⊤ (fun v : ℝ => kernelTensorVec v (Real.cos θ) (Real.sin θ) k) := by
+      ContDiff ℝ ∞ (fun v : ℝ => kernelTensorVec v (Real.cos θ) (Real.sin θ) k) := by
     intro θ k; fin_cases k <;> (unfold kernelTensorVec; dsimp only; fun_prop)
   have hkt_bd : ∀ (n : ℕ) (θ v : ℝ) (k : Fin 6),
       |iteratedDeriv n (fun u => kernelTensorVec u (Real.cos θ) (Real.sin θ) k) v| ≤
@@ -1973,18 +1629,21 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
             iteratedDeriv 2 (fun u : ℝ => kernelTensorVec u (Real.cos θ) (Real.sin θ) k') =
               fun _ => C0 := by
           intro k'; fin_cases k' <;> unfold kernelTensorVec <;> dsimp only
-          · refine ⟨2, by ext u; rw [iteratedDeriv_succ, iteratedDeriv_one];
+          · refine ⟨2, by
+              ext u; rw [iteratedDeriv_succ, iteratedDeriv_one]
               have h1 : deriv (fun t : ℝ => t ^ 2) = fun t => 2 * t := by
                 ext t; simpa using (hasDerivAt_pow 2 t).deriv
               rw [h1]; simpa using ((hasDerivAt_id u).const_mul 2).deriv⟩
           · exact ⟨0, by ext u; simp [iteratedDeriv_succ, iteratedDeriv_one, deriv_const]⟩
           · exact ⟨0, by ext u; simp [iteratedDeriv_succ, iteratedDeriv_one, deriv_const]⟩
-          · refine ⟨0, by ext u; rw [iteratedDeriv_succ, iteratedDeriv_one];
+          · refine ⟨0, by
+              ext u; rw [iteratedDeriv_succ, iteratedDeriv_one]
               have h1 : deriv (fun t : ℝ => Real.sqrt 2 * (t * Real.cos θ)) =
                   fun _ => Real.sqrt 2 * Real.cos θ := by
                 ext t; simpa using (((hasDerivAt_id t).mul_const (Real.cos θ)).const_mul (Real.sqrt 2)).deriv
               rw [h1, deriv_const]⟩
-          · refine ⟨0, by ext u; rw [iteratedDeriv_succ, iteratedDeriv_one];
+          · refine ⟨0, by
+              ext u; rw [iteratedDeriv_succ, iteratedDeriv_one]
               have h1 : deriv (fun t : ℝ => Real.sqrt 2 * (t * Real.sin θ)) =
                   fun _ => Real.sqrt 2 * Real.sin θ := by
                 ext t; simpa using (((hasDerivAt_id t).mul_const (Real.sin θ)).const_mul (Real.sqrt 2)).deriv
@@ -1993,8 +1652,9 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
         obtain ⟨C0, hC0⟩ := h2 k
         have hzero : iteratedDeriv (n + 3) (fun u => kernelTensorVec u (Real.cos θ) (Real.sin θ) k) v = 0 := by
           have : n + 3 = (n + 1) + 2 := by omega
-          rw [this, iteratedDeriv_add_right, hC0]
-          exact iteratedDeriv_const (Nat.succ_ne_zero n) C0
+          rw [this, iteratedDeriv_eq_iterate, Function.iterate_add_apply,
+            ← iteratedDeriv_eq_iterate (n := 2), hC0, ← iteratedDeriv_eq_iterate]
+          simp [iteratedDeriv_const]
         rw [hzero, abs_zero]; positivity
   -- Bound on `H_c(κ, c) = (chiMoment ... κ / κ) * rexp (-(F/2) * c^2 * κ⁻¹)` up to `m ≤ 5`
   have hHc_bd : ∃ M_c > 0, ∀ m ≤ 5, ∀ κ ∈ Icc (κ_min / 4) (4 * κ_max), ∀ c : ℝ,
@@ -2014,8 +1674,8 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
       (hcd_χ.contDiffAt (isOpen_Ioi.mem_nhds hκ0)).of_le (Nat.cast_le.2 hm)
     have hcd2 : ContDiffAt ℝ m (fun k => rexp (-(F / 2) * c ^ 2 * k⁻¹)) κ :=
       (Real.contDiff_exp.contDiffAt.comp κ
-        (contDiffAt_const.mul (contDiffAt_id.inv hκ0.ne'))).of_le le_top
-    rw [iteratedDeriv_mul hcd1 hcd2]
+        (contDiffAt_const.mul (contDiffAt_id.inv hκ0.ne'))).of_le (mod_cast le_top)
+    rw [iteratedDeriv_fun_mul hcd1 hcd2]
     have hterm : ∀ p ∈ Finset.range (m + 1),
         |(m.choose p : ℝ) *
           iteratedDeriv p (fun k => chiMoment F (chiScaleRadius F) (chiScale F) k / k) κ *
@@ -2070,19 +1730,15 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
       rw [this]
       calc (2 : ℝ) ^ m ≤ (2 : ℝ) ^ 5 := pow_le_pow_right₀ (by norm_num) hm
         _ = 32 := by norm_num
-    calc |∑ p ∈ Finset.range (m + 1), _|
-        ≤ ∑ p ∈ Finset.range (m + 1), |_| := Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ p ∈ Finset.range (m + 1),
-            (m.choose p : ℝ) * (Cχ * CinvMax * Kinv * (1 + F / 2) ^ 5 * Pc * rexp (-a * c ^ 2)) :=
-          Finset.sum_le_sum hterm
-      _ = (∑ p ∈ Finset.range (m + 1), (m.choose p : ℝ)) *
-            (Cχ * CinvMax * Kinv * (1 + F / 2) ^ 5 * Pc * rexp (-a * c ^ 2)) :=
-          (Finset.sum_mul _ _ _).symm
-      _ ≤ M_c * rexp (-a * c ^ 2) := by
-          dsimp only [M_c]
-          have : 0 ≤ Cχ * CinvMax * Kinv * (1 + F / 2) ^ 5 * Pc * rexp (-a * c ^ 2) := by
-            positivity
-          nlinarith
+    refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum hterm).trans ?_)
+    rw [← Finset.sum_mul]
+    have hnn : 0 ≤ Cχ * CinvMax * Kinv * (1 + F / 2) ^ 5 * Pc * rexp (-a * c ^ 2) := by
+      positivity
+    calc (∑ p ∈ Finset.range (m + 1), (m.choose p : ℝ)) *
+          (Cχ * CinvMax * Kinv * (1 + F / 2) ^ 5 * Pc * rexp (-a * c ^ 2))
+        ≤ 32 * (Cχ * CinvMax * Kinv * (1 + F / 2) ^ 5 * Pc * rexp (-a * c ^ 2)) :=
+          mul_le_mul_of_nonneg_right hsum hnn
+      _ = M_c * rexp (-a * c ^ 2) := by dsimp only [M_c]; ring
   obtain ⟨M_c, hMc_pos, hHc_le⟩ := hHc_bd
   -- Bound on `∂_r^ℓ (r ^ N * rexp (-(F / 2) * κ * r ^ 2))` for `ℓ ≤ 2`, `N ≤ 10`, `κ ≤ 4 κ_max`
   have hgauss_r : ∀ (N ℓ : ℕ), N ≤ 10 → ℓ ≤ 2 → ∀ κ ∈ Icc (κ_min / 4) (4 * κ_max), ∀ r : ℝ,
@@ -2092,19 +1748,19 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
     have hκ0 : 0 < κ := lt_of_lt_of_le (by positivity) hκ.1
     have hexp_le : rexp (-(F / 2) * κ * r ^ 2) ≤ rexp (-2 * b * r ^ 2) := by
       refine Real.exp_le_exp.2 ?_; dsimp only [b]; nlinarith [hκ.1, sq_nonneg r]
-    set λ0 := F * κ
-    have hλ0 : 0 ≤ λ0 := by positivity
-    have hλle : λ0 ≤ F * (4 * κ_max) := by dsimp only [λ0]; gcongr; exact hκ.2
+    set lam0 := F * κ
+    have hlam0 : 0 ≤ lam0 := by positivity
+    have hlamle : lam0 ≤ F * (4 * κ_max) := by dsimp only [lam0]; gcongr; exact hκ.2
     have hd1 : ∀ (q : ℕ) (u : ℝ),
         HasDerivAt (fun t : ℝ => t ^ q * rexp (-(F / 2) * κ * t ^ 2))
-          (((q : ℝ) * u ^ (q - 1) - λ0 * u ^ (q + 1)) * rexp (-(F / 2) * κ * u ^ 2)) u := by
+          (((q : ℝ) * u ^ (q - 1) - lam0 * u ^ (q + 1)) * rexp (-(F / 2) * κ * u ^ 2)) u := by
       intro q u
       have hp : HasDerivAt (fun t : ℝ => t ^ q) ((q : ℝ) * u ^ (q - 1)) u := hasDerivAt_pow q u
       have he : HasDerivAt (fun t : ℝ => rexp (-(F / 2) * κ * t ^ 2))
-          (rexp (-(F / 2) * κ * u ^ 2) * (-λ0 * u)) u := by
-        have hq : HasDerivAt (fun t : ℝ => -(F / 2) * κ * t ^ 2) (-λ0 * u) u := by
+          (rexp (-(F / 2) * κ * u ^ 2) * (-lam0 * u)) u := by
+        have hq : HasDerivAt (fun t : ℝ => -(F / 2) * κ * t ^ 2) (-lam0 * u) u := by
           have := ((hasDerivAt_pow 2 u).const_mul (-(F / 2) * κ))
-          refine this.congr_deriv ?_; dsimp only [λ0]; ring
+          refine this.congr_deriv ?_; dsimp only [lam0]; ring
         exact hq.exp
       refine (hp.mul he).congr_deriv ?_
       cases q with
@@ -2125,79 +1781,79 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
               gcongr
     | 1 =>
         rw [iteratedDeriv_one, (hd1 N r).deriv, abs_mul, abs_of_pos (Real.exp_pos _)]
-        have htri : |(N : ℝ) * r ^ (N - 1) - λ0 * r ^ (N + 1)| ≤
-            ((N : ℝ) + λ0) * (1 + |r|) ^ (N + 2) := by
-          calc _ ≤ |(N : ℝ) * r ^ (N - 1)| + |λ0 * r ^ (N + 1)| := abs_sub _ _
-            _ = (N : ℝ) * |r| ^ (N - 1) + λ0 * |r| ^ (N + 1) := by
-                rw [abs_mul, abs_mul, abs_of_nonneg (Nat.cast_nonneg N), abs_of_nonneg hλ0,
+        have htri : |(N : ℝ) * r ^ (N - 1) - lam0 * r ^ (N + 1)| ≤
+            ((N : ℝ) + lam0) * (1 + |r|) ^ (N + 2) := by
+          calc _ ≤ |(N : ℝ) * r ^ (N - 1)| + |lam0 * r ^ (N + 1)| := abs_sub _ _
+            _ = (N : ℝ) * |r| ^ (N - 1) + lam0 * |r| ^ (N + 1) := by
+                rw [abs_mul, abs_mul, abs_of_nonneg (Nat.cast_nonneg N), abs_of_nonneg hlam0,
                   abs_pow, abs_pow]
-            _ ≤ (N : ℝ) * (1 + |r|) ^ (N + 2) + λ0 * (1 + |r|) ^ (N + 2) :=
+            _ ≤ (N : ℝ) * (1 + |r|) ^ (N + 2) + lam0 * (1 + |r|) ^ (N + 2) :=
                 add_le_add (mul_le_mul_of_nonneg_left (hpow_le (by omega)) (Nat.cast_nonneg N))
-                  (mul_le_mul_of_nonneg_left (hpow_le (by omega)) hλ0)
+                  (mul_le_mul_of_nonneg_left (hpow_le (by omega)) hlam0)
             _ = _ := by ring
-        have hNle : (N : ℝ) + λ0 ≤ 100 * (1 + F * (4 * κ_max)) ^ 2 := by
+        have hNle : (N : ℝ) + lam0 ≤ 100 * (1 + F * (4 * κ_max)) ^ 2 := by
           have hN10 : (N : ℝ) ≤ 10 := by exact_mod_cast hN
           nlinarith [sq_nonneg (F * (4 * κ_max)), show (0 : ℝ) ≤ F * (4 * κ_max) by positivity]
-        calc _ ≤ ((N : ℝ) + λ0) * (1 + |r|) ^ (N + 2) * rexp (-2 * b * r ^ 2) := by gcongr
+        calc _ ≤ ((N : ℝ) + lam0) * (1 + |r|) ^ (N + 2) * rexp (-2 * b * r ^ 2) := by gcongr
           _ ≤ _ := by gcongr
     | 2 =>
         rw [iteratedDeriv_succ, iteratedDeriv_one]
         have hfun : deriv (fun t : ℝ => t ^ N * rexp (-(F / 2) * κ * t ^ 2)) =
             fun u => (N : ℝ) * (u ^ (N - 1) * rexp (-(F / 2) * κ * u ^ 2)) -
-              λ0 * (u ^ (N + 1) * rexp (-(F / 2) * κ * u ^ 2)) := by
+              lam0 * (u ^ (N + 1) * rexp (-(F / 2) * κ * u ^ 2)) := by
           ext u; rw [(hd1 N u).deriv]; ring
         rw [hfun]
-        have hd2 := ((hd1 (N - 1) r).const_mul (N : ℝ)).sub ((hd1 (N + 1) r).const_mul λ0)
+        have hd2 := ((hd1 (N - 1) r).const_mul (N : ℝ)).sub ((hd1 (N + 1) r).const_mul lam0)
         rw [hd2.deriv]
-        have hcoef : (N : ℝ) * ((N - 1 : ℕ) : ℝ) + (N : ℝ) * λ0 + λ0 * ((N + 1 : ℕ) : ℝ) +
-            λ0 ^ 2 ≤ 100 * (1 + F * (4 * κ_max)) ^ 2 := by
+        have hcoef : (N : ℝ) * ((N - 1 : ℕ) : ℝ) + (N : ℝ) * lam0 + lam0 * ((N + 1 : ℕ) : ℝ) +
+            lam0 ^ 2 ≤ 100 * (1 + F * (4 * κ_max)) ^ 2 := by
           have hN10 : (N : ℝ) ≤ 10 := by exact_mod_cast hN
           have hNm : ((N - 1 : ℕ) : ℝ) ≤ 10 := by exact_mod_cast (Nat.sub_le N 1).trans hN
           have hNp : ((N + 1 : ℕ) : ℝ) ≤ 11 := by exact_mod_cast Nat.add_le_add_right hN 1
           nlinarith [sq_nonneg (F * (4 * κ_max)), show (0 : ℝ) ≤ F * (4 * κ_max) by positivity]
-        have htri : |(N : ℝ) * ((((N - 1 : ℕ) : ℝ) * r ^ (N - 1 - 1) - λ0 * r ^ (N - 1 + 1)) *
+        have htri : |(N : ℝ) * ((((N - 1 : ℕ) : ℝ) * r ^ (N - 1 - 1) - lam0 * r ^ (N - 1 + 1)) *
                 rexp (-(F / 2) * κ * r ^ 2)) -
-              λ0 * ((((N + 1 : ℕ) : ℝ) * r ^ (N + 1 - 1) - λ0 * r ^ (N + 1 + 1)) *
+              lam0 * ((((N + 1 : ℕ) : ℝ) * r ^ (N + 1 - 1) - lam0 * r ^ (N + 1 + 1)) *
                 rexp (-(F / 2) * κ * r ^ 2))| ≤
-            ((N : ℝ) * ((N - 1 : ℕ) : ℝ) + (N : ℝ) * λ0 + λ0 * ((N + 1 : ℕ) : ℝ) + λ0 ^ 2) *
+            ((N : ℝ) * ((N - 1 : ℕ) : ℝ) + (N : ℝ) * lam0 + lam0 * ((N + 1 : ℕ) : ℝ) + lam0 ^ 2) *
               (1 + |r|) ^ (N + 2) * rexp (-2 * b * r ^ 2) := by
-          have hfact : (N : ℝ) * ((((N - 1 : ℕ) : ℝ) * r ^ (N - 1 - 1) - λ0 * r ^ (N - 1 + 1)) *
+          have hfact : (N : ℝ) * ((((N - 1 : ℕ) : ℝ) * r ^ (N - 1 - 1) - lam0 * r ^ (N - 1 + 1)) *
                 rexp (-(F / 2) * κ * r ^ 2)) -
-              λ0 * ((((N + 1 : ℕ) : ℝ) * r ^ (N + 1 - 1) - λ0 * r ^ (N + 1 + 1)) *
+              lam0 * ((((N + 1 : ℕ) : ℝ) * r ^ (N + 1 - 1) - lam0 * r ^ (N + 1 + 1)) *
                 rexp (-(F / 2) * κ * r ^ 2)) =
               (((N : ℝ) * ((N - 1 : ℕ) : ℝ) * r ^ (N - 1 - 1) -
-                  (N : ℝ) * λ0 * r ^ (N - 1 + 1)) -
-                (λ0 * ((N + 1 : ℕ) : ℝ) * r ^ (N + 1 - 1) -
-                  λ0 ^ 2 * r ^ (N + 1 + 1))) * rexp (-(F / 2) * κ * r ^ 2) := by ring
+                  (N : ℝ) * lam0 * r ^ (N - 1 + 1)) -
+                (lam0 * ((N + 1 : ℕ) : ℝ) * r ^ (N + 1 - 1) -
+                  lam0 ^ 2 * r ^ (N + 1 + 1))) * rexp (-(F / 2) * κ * r ^ 2) := by ring
           rw [hfact, abs_mul, abs_of_pos (Real.exp_pos _)]
           have hpoly : |((N : ℝ) * ((N - 1 : ℕ) : ℝ) * r ^ (N - 1 - 1) -
-                (N : ℝ) * λ0 * r ^ (N - 1 + 1)) -
-              (λ0 * ((N + 1 : ℕ) : ℝ) * r ^ (N + 1 - 1) - λ0 ^ 2 * r ^ (N + 1 + 1))| ≤
-              ((N : ℝ) * ((N - 1 : ℕ) : ℝ) + (N : ℝ) * λ0 + λ0 * ((N + 1 : ℕ) : ℝ) + λ0 ^ 2) *
+                (N : ℝ) * lam0 * r ^ (N - 1 + 1)) -
+              (lam0 * ((N + 1 : ℕ) : ℝ) * r ^ (N + 1 - 1) - lam0 ^ 2 * r ^ (N + 1 + 1))| ≤
+              ((N : ℝ) * ((N - 1 : ℕ) : ℝ) + (N : ℝ) * lam0 + lam0 * ((N + 1 : ℕ) : ℝ) + lam0 ^ 2) *
                 (1 + |r|) ^ (N + 2) := by
             have t1 : |(N : ℝ) * ((N - 1 : ℕ) : ℝ) * r ^ (N - 1 - 1)| ≤
                 (N : ℝ) * ((N - 1 : ℕ) : ℝ) * (1 + |r|) ^ (N + 2) := by
               rw [abs_mul, abs_of_nonneg (by positivity), abs_pow]
               exact mul_le_mul_of_nonneg_left (hpow_le (by omega)) (by positivity)
-            have t2 : |(N : ℝ) * λ0 * r ^ (N - 1 + 1)| ≤
-                (N : ℝ) * λ0 * (1 + |r|) ^ (N + 2) := by
+            have t2 : |(N : ℝ) * lam0 * r ^ (N - 1 + 1)| ≤
+                (N : ℝ) * lam0 * (1 + |r|) ^ (N + 2) := by
               rw [abs_mul, abs_of_nonneg (by positivity), abs_pow]
               exact mul_le_mul_of_nonneg_left (hpow_le (by omega)) (by positivity)
-            have t3 : |λ0 * ((N + 1 : ℕ) : ℝ) * r ^ (N + 1 - 1)| ≤
-                λ0 * ((N + 1 : ℕ) : ℝ) * (1 + |r|) ^ (N + 2) := by
+            have t3 : |lam0 * ((N + 1 : ℕ) : ℝ) * r ^ (N + 1 - 1)| ≤
+                lam0 * ((N + 1 : ℕ) : ℝ) * (1 + |r|) ^ (N + 2) := by
               rw [abs_mul, abs_of_nonneg (by positivity), abs_pow]
               exact mul_le_mul_of_nonneg_left (hpow_le (by omega)) (by positivity)
-            have t4 : |λ0 ^ 2 * r ^ (N + 1 + 1)| ≤ λ0 ^ 2 * (1 + |r|) ^ (N + 2) := by
+            have t4 : |lam0 ^ 2 * r ^ (N + 1 + 1)| ≤ lam0 ^ 2 * (1 + |r|) ^ (N + 2) := by
               rw [abs_mul, abs_of_nonneg (by positivity), abs_pow]
               exact mul_le_mul_of_nonneg_left (hpow_le (by omega)) (by positivity)
             calc _ ≤ |(N : ℝ) * ((N - 1 : ℕ) : ℝ) * r ^ (N - 1 - 1) -
-                      (N : ℝ) * λ0 * r ^ (N - 1 + 1)| +
-                    |λ0 * ((N + 1 : ℕ) : ℝ) * r ^ (N + 1 - 1) - λ0 ^ 2 * r ^ (N + 1 + 1)| :=
+                      (N : ℝ) * lam0 * r ^ (N - 1 + 1)| +
+                    |lam0 * ((N + 1 : ℕ) : ℝ) * r ^ (N + 1 - 1) - lam0 ^ 2 * r ^ (N + 1 + 1)| :=
                   abs_sub _ _
               _ ≤ (|(N : ℝ) * ((N - 1 : ℕ) : ℝ) * r ^ (N - 1 - 1)| +
-                    |(N : ℝ) * λ0 * r ^ (N - 1 + 1)|) +
-                  (|λ0 * ((N + 1 : ℕ) : ℝ) * r ^ (N + 1 - 1)| +
-                    |λ0 ^ 2 * r ^ (N + 1 + 1)|) := add_le_add (abs_sub _ _) (abs_sub _ _)
+                    |(N : ℝ) * lam0 * r ^ (N - 1 + 1)|) +
+                  (|lam0 * ((N + 1 : ℕ) : ℝ) * r ^ (N + 1 - 1)| +
+                    |lam0 ^ 2 * r ^ (N + 1 + 1)|) := add_le_add (abs_sub _ _) (abs_sub _ _)
               _ ≤ _ := by linarith
           calc _ ≤ _ * rexp (-(F / 2) * κ * r ^ 2) := by gcongr
             _ ≤ _ := by gcongr
@@ -2235,8 +1891,8 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
       (hcd_χ.contDiffAt (isOpen_Ioi.mem_nhds hκ0)).of_le (Nat.cast_le.2 hm)
     have hcd2 : ContDiffAt ℝ m (fun k => rexp (-(F / 2) * c ^ 2 * k⁻¹)) κ :=
       (Real.contDiff_exp.contDiffAt.comp κ
-        (contDiffAt_const.mul (contDiffAt_id.inv hκ0.ne'))).of_le le_top
-    rw [iteratedDeriv_mul hcd1 hcd2]
+        (contDiffAt_const.mul (contDiffAt_id.inv hκ0.ne'))).of_le (mod_cast le_top)
+    rw [iteratedDeriv_fun_mul hcd1 hcd2]
     have hpc14 := one_add_abs_pow_mul_exp_neg_sq_le 14 ha c
     have hterm : ∀ p ∈ Finset.range (m + 1),
         (1 + |c|) ^ 4 * |(m.choose p : ℝ) *
@@ -2287,7 +1943,8 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
     have hsum : (∑ p ∈ Finset.range (m + 1), (m.choose p : ℝ)) ≤ 32 := by
       have : (∑ p ∈ Finset.range (m + 1), (m.choose p : ℝ)) = (2 : ℝ) ^ m := by
         exact_mod_cast Nat.sum_range_choose m
-      rw [this]; calc (2 : ℝ) ^ m ≤ (2 : ℝ) ^ 5 := pow_le_pow_right₀ (by norm_num) hm
+      rw [this]
+      calc (2 : ℝ) ^ m ≤ (2 : ℝ) ^ 5 := pow_le_pow_right₀ (by norm_num) hm
         _ = 32 := by norm_num
     calc (1 + |c|) ^ 4 * |∑ p ∈ Finset.range (m + 1), _|
         ≤ (1 + |c|) ^ 4 * ∑ p ∈ Finset.range (m + 1), |_| := by
@@ -2318,13 +1975,13 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
       (Real.contDiff_exp.contDiffAt.comp κ
         (contDiffAt_const.mul ((contDiffAt_const.div (contDiffAt_const.mul contDiffAt_id)
           (mul_ne_zero two_ne_zero hκ0.ne')).add
-          ((contDiffAt_id.mul contDiffAt_const).div_const 2)))).of_le le_top
+          ((contDiffAt_id.mul contDiffAt_const).div_const 2)))).of_le (mod_cast le_top)
     have h3 : ContDiffAt ℝ 5 (fun k => kernelTensorVec (c - k * r) (Real.cos θ) (Real.sin θ) i) κ :=
-      ((hkt_smooth θ i).comp (contDiff_const.sub (contDiff_id.mul contDiff_const))).contDiffAt.of_le le_top
+      ((hkt_smooth θ i).comp (contDiff_const.sub (contDiff_id.mul contDiff_const))).contDiffAt.of_le (mod_cast le_top)
     have h4 : ContDiffAt ℝ 5 (fun k => kernelTensorVec (c + k * r) (Real.cos θ) (Real.sin θ) j) κ :=
-      ((hkt_smooth θ j).comp (contDiff_const.add (contDiff_id.mul contDiff_const))).contDiffAt.of_le le_top
+      ((hkt_smooth θ j).comp (contDiff_const.add (contDiff_id.mul contDiff_const))).contDiffAt.of_le (mod_cast le_top)
     have h5 : ContDiffAt ℝ 5 (fun k => psiCut ε (c - k * r) ^ 2) κ :=
-      (hψ_smooth.comp (contDiff_const.sub (contDiff_id.mul contDiff_const))).contDiffAt.of_le le_top
+      (hψ_smooth.comp (contDiff_const.sub (contDiff_id.mul contDiff_const))).contDiffAt.of_le (mod_cast le_top)
     exact (((h1.mul h2).mul h3).mul h4).mul h5
   -- Factor `cylKernelH = H_c(k, c) * (E_r(k, r) * (G_-(c - k r) * G_+(c + k r)))`
   let Hc : ℝ → ℝ := fun k =>
@@ -2332,16 +1989,17 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
   let Er : ℝ → ℝ → ℝ := fun r k => rexp (-(F / 2) * r ^ 2 * k)
   let Gm : ℝ → ℝ := fun v => kernelTensorVec v (Real.cos θ) (Real.sin θ) i * psiCut ε v ^ 2
   let Gp : ℝ → ℝ := fun v => kernelTensorVec v (Real.cos θ) (Real.sin θ) j
-  have hGm_smooth : ContDiff ℝ ⊤ Gm := (hkt_smooth θ i).mul hψ_smooth
-  have hGp_smooth : ContDiff ℝ ⊤ Gp := hkt_smooth θ j
+  have hGm_smooth : ContDiff ℝ ∞ Gm := (hkt_smooth θ i).mul hψ_smooth
+  have hGp_smooth : ContDiff ℝ ∞ Gp := hkt_smooth θ j
   have hGm_bd : ∀ n ≤ 7, ∀ v : ℝ, |iteratedDeriv n Gm v| ≤ 128 * 4 * Bψ * (1 + |v|) ^ 2 := by
     intro n hn v
-    rw [iteratedDeriv_mul ((hkt_smooth θ i).contDiffAt.of_le le_top)
-      (hψ_smooth.contDiffAt.of_le le_top)]
+    rw [iteratedDeriv_fun_mul ((hkt_smooth θ i).contDiffAt.of_le (mod_cast le_top))
+      (hψ_smooth.contDiffAt.of_le (mod_cast le_top))]
     have hsum : (∑ q ∈ Finset.range (n + 1), (n.choose q : ℝ)) ≤ 128 := by
       have : (∑ q ∈ Finset.range (n + 1), (n.choose q : ℝ)) = (2 : ℝ) ^ n := by
         exact_mod_cast Nat.sum_range_choose n
-      rw [this]; calc (2 : ℝ) ^ n ≤ (2 : ℝ) ^ 7 := pow_le_pow_right₀ (by norm_num) hn
+      rw [this]
+      calc (2 : ℝ) ^ n ≤ (2 : ℝ) ^ 7 := pow_le_pow_right₀ (by norm_num) hn
         _ = 128 := by norm_num
     calc |∑ q ∈ Finset.range (n + 1), _| ≤ ∑ q ∈ Finset.range (n + 1), |_| :=
           Finset.abs_sum_le_sum_abs _ _
@@ -2387,20 +2045,20 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
     have hHc_cd : ContDiffAt ℝ m Hc κ :=
       ((hcd_χ.contDiffAt (isOpen_Ioi.mem_nhds hκ0)).mul
         ((Real.contDiff_exp.contDiffAt.comp κ
-          (contDiffAt_const.mul (contDiffAt_id.inv hκ0.ne'))).of_le le_top)).of_le (Nat.cast_le.2 hm)
+          (contDiffAt_const.mul (contDiffAt_id.inv hκ0.ne'))).of_le (mod_cast le_top))).of_le (Nat.cast_le.2 hm)
     have hEr_cd : ∀ n : ℕ, ContDiffAt ℝ n (Er r) κ := fun n =>
-      (Real.contDiff_exp.comp (contDiff_const.mul contDiff_id)).contDiffAt.of_le le_top
+      (Real.contDiff_exp.comp (contDiff_const.mul contDiff_id)).contDiffAt.of_le (mod_cast le_top)
     have hGm_cd : ∀ n : ℕ, ContDiffAt ℝ n (fun k => Gm (c + (-r) * k)) κ := fun n =>
-      (hGm_smooth.comp (contDiff_const.add (contDiff_const.mul contDiff_id))).contDiffAt.of_le le_top
+      (hGm_smooth.comp (contDiff_const.add (contDiff_const.mul contDiff_id))).contDiffAt.of_le (mod_cast le_top)
     have hGp_cd : ∀ n : ℕ, ContDiffAt ℝ n (fun k => Gp (c + r * k)) κ := fun n =>
-      (hGp_smooth.comp (contDiff_const.add (contDiff_const.mul contDiff_id))).contDiffAt.of_le le_top
-    rw [iteratedDeriv_mul hHc_cd ((hEr_cd m).mul ((hGm_cd m).mul (hGp_cd m)))]
+      (hGp_smooth.comp (contDiff_const.add (contDiff_const.mul contDiff_id))).contDiffAt.of_le (mod_cast le_top)
+    rw [iteratedDeriv_fun_mul hHc_cd ((hEr_cd m).mul ((hGm_cd m).mul (hGp_cd m)))]
     refine Finset.sum_congr rfl fun p hp => ?_
     congr 1
-    rw [iteratedDeriv_mul (hEr_cd (m - p)) ((hGm_cd (m - p)).mul (hGp_cd (m - p)))]
+    rw [iteratedDeriv_fun_mul (hEr_cd (m - p)) ((hGm_cd (m - p)).mul (hGp_cd (m - p)))]
     refine Finset.sum_congr rfl fun q hq => ?_
     rw [iteratedDeriv_exp_neg_mul q ((F / 2) * r ^ 2) κ,
-      iteratedDeriv_mul (hGm_cd (m - p - q)) (hGp_cd (m - p - q))]
+      iteratedDeriv_fun_mul (hGm_cd (m - p - q)) (hGp_cd (m - p - q))]
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun s hs => ?_
     rw [iteratedDeriv_comp_affine s hGm_smooth c (-r) κ,
@@ -2452,16 +2110,16 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
         16 * C_g * (1 + 4 * κ_max) ^ 6 * (128 * 16 * Bψ) *
           (1 + |c|) ^ 4 * (1 + |r|) ^ 16 * rexp (-2 * b * r ^ 2) := by
     intro N s t hN hs ht
-    have hcdA : ContDiff ℝ ⊤ (fun u : ℝ => u ^ N * rexp (-(F / 2) * κ * u ^ 2)) :=
+    have hcdA : ContDiff ℝ ∞ (fun u : ℝ => u ^ N * rexp (-(F / 2) * κ * u ^ 2)) :=
       (contDiff_id.pow N).mul (Real.contDiff_exp.comp (contDiff_const.mul (contDiff_id.pow 2)))
-    have hcdB : ContDiff ℝ ⊤ (fun u : ℝ => iteratedDeriv s Gm (c + (-κ) * u)) :=
+    have hcdB : ContDiff ℝ ∞ (fun u : ℝ => iteratedDeriv s Gm (c + (-κ) * u)) :=
       (hGm_smooth.iteratedDeriv s).comp (contDiff_const.add (contDiff_const.mul contDiff_id))
-    have hcdC : ContDiff ℝ ⊤ (fun u : ℝ => iteratedDeriv t Gp (c + κ * u)) :=
+    have hcdC : ContDiff ℝ ∞ (fun u : ℝ => iteratedDeriv t Gp (c + κ * u)) :=
       (hGp_smooth.iteratedDeriv t).comp (contDiff_const.add (contDiff_const.mul contDiff_id))
     have hsub_eq : (fun u : ℝ => iteratedDeriv s Gm (c - κ * u)) =
         fun u => iteratedDeriv s Gm (c + (-κ) * u) := by ext u; ring_nf
-    rw [hsub_eq, iteratedDeriv_mul (hcdA.contDiffAt.of_le le_top)
-      ((hcdB.mul hcdC).contDiffAt.of_le le_top)]
+    rw [hsub_eq, iteratedDeriv_fun_mul (hcdA.contDiffAt.of_le (mod_cast le_top))
+      ((hcdB.mul hcdC).contDiffAt.of_le (mod_cast le_top))]
     have hcr_m : 1 + |c + (-κ) * r| ≤ (1 + 4 * κ_max) * (1 + |c|) * (1 + |r|) := by
       have : |c + (-κ) * r| ≤ |c| + 4 * κ_max * |r| := by
         calc |c + (-κ) * r| ≤ |c| + |(-κ) * r| := abs_add_le _ _
@@ -2477,7 +2135,8 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
     have hsum_ℓ : (∑ d ∈ Finset.range (ℓ + 1), (ℓ.choose d : ℝ)) ≤ 4 := by
       have : (∑ d ∈ Finset.range (ℓ + 1), (ℓ.choose d : ℝ)) = (2 : ℝ) ^ ℓ := by
         exact_mod_cast Nat.sum_range_choose ℓ
-      rw [this]; calc (2 : ℝ) ^ ℓ ≤ (2 : ℝ) ^ 2 := pow_le_pow_right₀ (by norm_num) hℓ
+      rw [this]
+      calc (2 : ℝ) ^ ℓ ≤ (2 : ℝ) ^ 2 := pow_le_pow_right₀ (by norm_num) hℓ
         _ = 4 := by norm_num
     refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
     calc ∑ d ∈ Finset.range (ℓ + 1), |_|
@@ -2487,15 +2146,15 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
           refine Finset.sum_le_sum fun d hd => ?_
           have hdℓ : d ≤ ℓ := Nat.lt_succ_iff.1 (Finset.mem_range.1 hd)
           rw [abs_mul, abs_mul, abs_of_nonneg (Nat.cast_nonneg _),
-            iteratedDeriv_mul (hcdB.contDiffAt.of_le le_top) (hcdC.contDiffAt.of_le le_top)]
+            iteratedDeriv_fun_mul (hcdB.contDiffAt.of_le (mod_cast le_top)) (hcdC.contDiffAt.of_le (mod_cast le_top))]
           have hA := hgauss_r N d hN (hdℓ.trans hℓ) κ hκ r
           have hBC : |∑ e ∈ Finset.range (ℓ - d + 1), _| ≤
               4 * ((1 + 4 * κ_max) ^ 6 * (128 * 16 * Bψ) * (1 + |c|) ^ 4 * (1 + |r|) ^ 4) := by
             have hse : (∑ e ∈ Finset.range (ℓ - d + 1), ((ℓ - d).choose e : ℝ)) ≤ 4 := by
               have : (∑ e ∈ Finset.range (ℓ - d + 1), ((ℓ - d).choose e : ℝ)) =
                   (2 : ℝ) ^ (ℓ - d) := by exact_mod_cast Nat.sum_range_choose (ℓ - d)
-              rw [this]; calc (2 : ℝ) ^ (ℓ - d) ≤ (2 : ℝ) ^ 2 :=
-                pow_le_pow_right₀ (by norm_num) (by omega)
+              rw [this]
+              calc (2 : ℝ) ^ (ℓ - d) ≤ (2 : ℝ) ^ 2 := pow_le_pow_right₀ (by norm_num) (by omega)
                 _ = 4 := by norm_num
             refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
             calc _ ≤ ∑ e ∈ Finset.range (ℓ - d + 1), ((ℓ - d).choose e : ℝ) *
@@ -2584,7 +2243,8 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
   have hsum_m : (∑ p ∈ Finset.range (m + 1), (m.choose p : ℝ)) ≤ 32 := by
     have : (∑ p ∈ Finset.range (m + 1), (m.choose p : ℝ)) = (2 : ℝ) ^ m := by
       exact_mod_cast Nat.sum_range_choose m
-    rw [this]; calc (2 : ℝ) ^ m ≤ (2 : ℝ) ^ 5 := pow_le_pow_right₀ (by norm_num) hm
+    rw [this]
+    calc (2 : ℝ) ^ m ≤ (2 : ℝ) ^ 5 := pow_le_pow_right₀ (by norm_num) hm
       _ = 32 := by norm_num
   set Kinner := 32 * 32 * 16 * 16 * 64 * (1 + F / 2) ^ 5 * C_g * (1 + 4 * κ_max) ^ 6 * 16 * Bψ
   calc ∑ p ∈ Finset.range (m + 1), |_|
@@ -2604,7 +2264,8 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
           have hsq : (∑ q ∈ Finset.range (m - p + 1), ((m - p).choose q : ℝ)) ≤ 32 := by
             have : (∑ q ∈ Finset.range (m - p + 1), ((m - p).choose q : ℝ)) = (2 : ℝ) ^ (m - p) := by
               exact_mod_cast Nat.sum_range_choose (m - p)
-            rw [this]; calc (2 : ℝ) ^ (m - p) ≤ (2 : ℝ) ^ 5 := pow_le_pow_right₀ (by norm_num) (by omega)
+            rw [this]
+            calc (2 : ℝ) ^ (m - p) ≤ (2 : ℝ) ^ 5 := pow_le_pow_right₀ (by norm_num) (by omega)
               _ = 32 := by norm_num
           calc ∑ q ∈ Finset.range (m - p + 1), |_|
               ≤ ∑ q ∈ Finset.range (m - p + 1), ((m - p).choose q : ℝ) *
@@ -2628,8 +2289,8 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
                   have hsum_s : (∑ s ∈ Finset.range (m - p - q + 1), ((m - p - q).choose s : ℝ)) ≤ 32 := by
                     have : (∑ s ∈ Finset.range (m - p - q + 1), ((m - p - q).choose s : ℝ)) =
                         (2 : ℝ) ^ (m - p - q) := by exact_mod_cast Nat.sum_range_choose (m - p - q)
-                    rw [this]; calc (2 : ℝ) ^ (m - p - q) ≤ (2 : ℝ) ^ 5 :=
-                      pow_le_pow_right₀ (by norm_num) (by omega)
+                    rw [this]
+                    calc (2 : ℝ) ^ (m - p - q) ≤ (2 : ℝ) ^ 5 := pow_le_pow_right₀ (by norm_num) (by omega)
                       _ = 32 := by norm_num
                   refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
                   calc _ ≤ ∑ s ∈ Finset.range (m - p - q + 1), ((m - p - q).choose s : ℝ) *
@@ -2688,14 +2349,14 @@ def bendLinCLM (θ : ℝ) : E3 →L[ℝ] ℝ :=
 lemma bendLinCLM_apply (θ : ℝ) (a : E3) :
     bendLinCLM θ a = bendForm (a 0) (a 1) (a 2) (Real.cos θ) (Real.sin θ) := by
   simp only [bendLinCLM, bendForm, ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply,
-    EuclideanSpace.proj_apply, smul_eq_mul]; ring
+    PiLp.proj_apply, smul_eq_mul]; ring
 
 lemma opNorm_bendLinCLM_le (θ : ℝ) : ‖bendLinCLM θ‖ ≤ 4 := by
   refine ContinuousLinearMap.opNorm_le_bound _ (by norm_num) fun a => ?_
   rw [bendLinCLM_apply, bendForm]
-  have h0 : |a 0| ≤ ‖a‖ := by simpa using EuclideanSpace.norm_proj_le (0 : Fin 3) a
-  have h1 : |a 1| ≤ ‖a‖ := by simpa using EuclideanSpace.norm_proj_le (1 : Fin 3) a
-  have h2 : |a 2| ≤ ‖a‖ := by simpa using EuclideanSpace.norm_proj_le (2 : Fin 3) a
+  have h0 : |a 0| ≤ ‖a‖ := by simpa using PiLp.norm_apply_le a (0 : Fin 3)
+  have h1 : |a 1| ≤ ‖a‖ := by simpa using PiLp.norm_apply_le a (1 : Fin 3)
+  have h2 : |a 2| ≤ ‖a‖ := by simpa using PiLp.norm_apply_le a (2 : Fin 3)
   have hc : |Real.cos θ| ≤ 1 := Real.abs_cos_le_one θ
   have hs : |Real.sin θ| ≤ 1 := Real.abs_sin_le_one θ
   have hcs : |2 * Real.cos θ * Real.sin θ| ≤ 2 := by
@@ -2731,18 +2392,18 @@ lemma cutSymCLM_eq_sum_matUnit (F a₁ a₂ b ε : ℝ) (ν : E3) :
           (2 * π * ν 0) (2 * π * ν 1) (2 * π * ν 2) i j • matUnitCLM i j := by
   ext v k
   simp only [cutSymCLM, matUnitCLM, ContinuousLinearMap.sum_apply, ContinuousLinearMap.smul_apply,
-    ContinuousLinearMap.smulRight_apply, EuclideanSpace.proj_apply, PiLp.sum_apply,
-    PiLp.smul_apply, smul_eq_mul, EuclideanSpace.single_apply]
+    ContinuousLinearMap.smulRight_apply, PiLp.proj_apply, WithLp.ofLp_sum, Finset.sum_apply,
+    PiLp.smul_apply, smul_eq_mul, PiLp.single_apply]
   rw [Finset.sum_eq_single k]
-  · simp [ScatteringTensorSymbol3D.scatCutOpSym, mul_comm, mul_left_comm]
+  · simp [ScatCutKernelFourier3D.scatCutOpSym, mul_comm, mul_left_comm]
   · intro i _ hik; simp [Ne.symm hik]
   · intro hk; exact (hk (Finset.mem_univ k)).elim
 
 lemma opNorm_matUnitCLM_le (i j : Fin 6) : ‖matUnitCLM i j‖ ≤ 1 := by
   refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v => ?_
-  simp only [matUnitCLM, ContinuousLinearMap.smulRight_apply, EuclideanSpace.proj_apply,
-    norm_smul, EuclideanSpace.norm_single, norm_one, mul_one, one_mul]
-  exact EuclideanSpace.norm_proj_le j v
+  simp only [matUnitCLM, ContinuousLinearMap.smulRight_apply, PiLp.proj_apply,
+    norm_smul, PiLp.norm_single, norm_one, mul_one, one_mul]
+  exact PiLp.norm_apply_le v j
 
 /-- **Main Part 1 Export (`norm_iteratedFDeriv_cutSymCLM_le`)**:
 smoothness `ContDiffAt ℝ 5` and uniform `O(1 / √(1 + ‖ν‖²))` decay of all bend derivatives up to
@@ -2877,19 +2538,19 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
                 unfold cylKernelH
                 have h1 := (chiMoment_div_deriv_bound hF0 hκmin hκle).1.contDiffAt
                   (isOpen_Ioi.mem_nhds hk0)
-                have hkt : ∀ idx : Fin 6, ContDiff ℝ ⊤ (fun v : ℝ =>
+                have hkt : ∀ idx : Fin 6, ContDiff ℝ ∞ (fun v : ℝ =>
                     kernelTensorVec v (Real.cos θ) (Real.sin θ) idx) := by
                   intro idx; fin_cases idx <;> (unfold kernelTensorVec; dsimp only; fun_prop)
                 have h2 : ContDiffAt ℝ 5 (fun t => rexp (-F * (c ^ 2 / (2 * t) + t * r ^ 2 / 2))) k :=
                   (Real.contDiff_exp.contDiffAt.comp k
                     (contDiffAt_const.mul ((contDiffAt_const.div (contDiffAt_const.mul contDiffAt_id)
                       (mul_ne_zero two_ne_zero hk0.ne')).add
-                      ((contDiffAt_id.mul contDiffAt_const).div_const 2)))).of_le le_top
+                      ((contDiffAt_id.mul contDiffAt_const).div_const 2)))).of_le (mod_cast le_top)
                 exact (((h1.mul h2).mul
-                  (((hkt i).comp (contDiff_const.sub (contDiff_id.mul contDiff_const))).contDiffAt.of_le le_top)).mul
-                  (((hkt j).comp (contDiff_const.add (contDiff_id.mul contDiff_const))).contDiffAt.of_le le_top)).mul
+                  (((hkt i).comp (contDiff_const.sub (contDiff_id.mul contDiff_const))).contDiffAt.of_le (mod_cast le_top))).mul
+                  (((hkt j).comp (contDiff_const.add (contDiff_id.mul contDiff_const))).contDiffAt.of_le (mod_cast le_top))).mul
                   ((((contDiff_psiCut hε).pow 2).comp
-                    (contDiff_const.sub (contDiff_id.mul contDiff_const))).contDiffAt.of_le le_top)
+                    (contDiff_const.sub (contDiff_id.mul contDiff_const))).contDiffAt.of_le (mod_cast le_top))
               have hd_r := (hcd_k.differentiableAt_iteratedDeriv (by exact_mod_cast Nat.lt_of_succ_le hm)).hasDerivAt
               rw [← iteratedDeriv_succ] at hd_r
               exact (hd_r.ofReal_comp).mul_const _)
@@ -2923,19 +2584,19 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
                 unfold cylKernelH
                 have h1 := (chiMoment_div_deriv_bound hF0 hκmin hκle).1.contDiffAt
                   (isOpen_Ioi.mem_nhds hκ0)
-                have hkt : ∀ idx : Fin 6, ContDiff ℝ ⊤ (fun v : ℝ =>
+                have hkt : ∀ idx : Fin 6, ContDiff ℝ ∞ (fun v : ℝ =>
                     kernelTensorVec v (Real.cos θ) (Real.sin θ) idx) := by
                   intro idx; fin_cases idx <;> (unfold kernelTensorVec; dsimp only; fun_prop)
                 have h2 : ContDiffAt ℝ 5 (fun t => rexp (-F * (c ^ 2 / (2 * t) + t * r ^ 2 / 2))) κ :=
                   (Real.contDiff_exp.contDiffAt.comp κ
                     (contDiffAt_const.mul ((contDiffAt_const.div (contDiffAt_const.mul contDiffAt_id)
                       (mul_ne_zero two_ne_zero hκ0.ne')).add
-                      ((contDiffAt_id.mul contDiffAt_const).div_const 2)))).of_le le_top
+                      ((contDiffAt_id.mul contDiffAt_const).div_const 2)))).of_le (mod_cast le_top)
                 exact (((h1.mul h2).mul
-                  (((hkt i).comp (contDiff_const.sub (contDiff_id.mul contDiff_const))).contDiffAt.of_le le_top)).mul
-                  (((hkt j).comp (contDiff_const.add (contDiff_id.mul contDiff_const))).contDiffAt.of_le le_top)).mul
+                  (((hkt i).comp (contDiff_const.sub (contDiff_id.mul contDiff_const))).contDiffAt.of_le (mod_cast le_top))).mul
+                  (((hkt j).comp (contDiff_const.add (contDiff_id.mul contDiff_const))).contDiffAt.of_le (mod_cast le_top))).mul
                   ((((contDiff_psiCut hε).pow 2).comp
-                    (contDiff_const.sub (contDiff_id.mul contDiff_const))).contDiffAt.of_le le_top)
+                    (contDiff_const.sub (contDiff_id.mul contDiff_const))).contDiffAt.of_le (mod_cast le_top))
               exact (Complex.continuous_ofReal.continuousAt.comp
                 (hcd_k.continuousAt_iteratedDeriv (Nat.cast_le.2 hm))).mul continuousAt_const)).continuousWithinAt
         have hcd_succ : ContDiffOn ℝ (m + 1) (J i j ν c θ) (Ioo (κ_min / 4) (4 * κ_max)) := by
@@ -3163,23 +2824,23 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
                   (((contDiffOn_fst.comp contDiffOn_snd |>.pow 2).div (contDiffOn_const.mul contDiffOn_fst)
                     fun q hq => mul_ne_zero two_ne_zero hq.1.ne').add
                     ((contDiffOn_fst.mul contDiffOn_const).div_const 2)))
-              have hkt : ∀ idx : Fin 6, ContDiff ℝ ⊤ (fun q : ℝ × ℝ × ℝ =>
+              have hkt : ∀ idx : Fin 6, ContDiff ℝ ∞ (fun q : ℝ × ℝ × ℝ =>
                   kernelTensorVec q.1 (Real.cos q.2.2) (Real.sin q.2.2) idx) := by
                 intro idx; fin_cases idx <;> (unfold kernelTensorVec; dsimp only; fun_prop)
               have h3 : ContDiffOn ℝ 5 (fun q : ℝ × ℝ × ℝ =>
                   kernelTensorVec (q.2.1 - q.1 * r) (Real.cos q.2.2) (Real.sin q.2.2) i)
                   (Ioi 0 ×ˢ univ) :=
-                ((hkt i).comp (by fun_prop : ContDiff ℝ ⊤ fun q : ℝ × ℝ × ℝ =>
-                  (q.2.1 - q.1 * r, q.2.1, q.2.2))).contDiffOn.of_le le_top
+                ((hkt i).comp (by fun_prop : ContDiff ℝ ∞ fun q : ℝ × ℝ × ℝ =>
+                  (q.2.1 - q.1 * r, q.2.1, q.2.2))).contDiffOn.of_le (mod_cast le_top)
               have h4 : ContDiffOn ℝ 5 (fun q : ℝ × ℝ × ℝ =>
                   kernelTensorVec (q.2.1 + q.1 * r) (Real.cos q.2.2) (Real.sin q.2.2) j)
                   (Ioi 0 ×ˢ univ) :=
-                ((hkt j).comp (by fun_prop : ContDiff ℝ ⊤ fun q : ℝ × ℝ × ℝ =>
-                  (q.2.1 + q.1 * r, q.2.1, q.2.2))).contDiffOn.of_le le_top
+                ((hkt j).comp (by fun_prop : ContDiff ℝ ∞ fun q : ℝ × ℝ × ℝ =>
+                  (q.2.1 + q.1 * r, q.2.1, q.2.2))).contDiffOn.of_le (mod_cast le_top)
               have h5 : ContDiffOn ℝ 5 (fun q : ℝ × ℝ × ℝ => psiCut ε (q.2.1 - q.1 * r) ^ 2)
                   (Ioi 0 ×ˢ univ) :=
-                (((contDiff_psiCut hε).pow 2).comp (by fun_prop : ContDiff ℝ ⊤ fun q : ℝ × ℝ × ℝ =>
-                  q.2.1 - q.1 * r)).contDiffOn.of_le le_top
+                (((contDiff_psiCut hε).pow 2).comp (by fun_prop : ContDiff ℝ ∞ fun q : ℝ × ℝ × ℝ =>
+                  q.2.1 - q.1 * r)).contDiffOn.of_le (mod_cast le_top)
               exact (((h1.mul h2).mul h3).mul h4).mul h5
             have hopen : IsOpen (Ioi (0 : ℝ) ×ˢ (univ : Set (ℝ × ℝ))) := isOpen_Ioi.prod isOpen_univ
             have hcont_iter := (hcd_all.continuousOn_iteratedFDerivWithin (m := k) (Nat.cast_le.2 hk)
