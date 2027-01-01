@@ -33,8 +33,6 @@ example : ∃ v : ℝ → ℝ, IsPotAE volume id (fun v => v) (fun _ => True) (f
     (fun _ => continuousOn_const) (fun _ _ _ => one_pos)
     (fun _ _ => ⟨1, one_pos, fun _ _ _ => ⟨1, one_pos, fun _ _ g hg _ =>
       ⟨g, trivial, Filter.Eventually.of_forall fun _ _ => rfl, hg⟩⟩⟩)
-    (fun _ _ _ _ _ v _ => ⟨v, trivial, Filter.Eventually.of_forall fun _ _ => rfl,
-      Filter.Eventually.of_forall fun _ _ => rfl⟩)
     (fun _ => subset_rfl) (adm := fun _ => True) (fun _ _ _ _ => trivial) (fun _ _ _ u _ hu _ => hu)
     (fun _ _ => trivial) (v₁ := fun _ => 0)
     ⟨Filter.Eventually.of_forall fun _ _ => rfl, trivial⟩
@@ -76,6 +74,14 @@ info: 'MathlibExt.Analysis.Scattering.TauChartFamily3D.ds_sub_ae'
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.TauChartFamily3D.ds_sub_ae
+
+/--
+info: 'MathlibExt.Analysis.Scattering.TauChartFamily3D.cutoffAt_self' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.TauChartFamily3D.cutoffAt_self
 
 /--
 info: 'MathlibExt.Analysis.Scattering.TauChartFamily3D.localStepAE_of_cutoff'
