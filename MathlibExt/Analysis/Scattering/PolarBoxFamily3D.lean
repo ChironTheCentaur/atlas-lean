@@ -454,7 +454,8 @@ def famSet (c : ChartAt K) (δ : ℝ) : Set E3 :=
     xc c.rr c.d c.η w ≤ δ}
 
 /-- **What the consumers need of the family** (REVIEW_1783_FAMILY F1: every constant is a class
-def, fixed before the chart). The bend floor is a separate theorem (`exists_family_bend`): it needs the shell foliation. -/
+def, fixed before the chart). The bend floor is a separate theorem (`exists_family_bend`): it
+needs the shell foliation. -/
 structure FamilyFacts {c : ChartAt K} {F : ℝ} (P : PolarBoxFamily c F) (δ : ℝ) : Prop where
   countable : Countable P.ι
   covers : ∀ w ∈ famSet c δ, ∃ j, (P.box j).χ w = 1
