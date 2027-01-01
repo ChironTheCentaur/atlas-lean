@@ -160,6 +160,13 @@ def M : Set E3 := {w | ‖Ψ c.O c.rr c.d c.η w‖ ≤ c.rr}
 /-- The collar `𝒞 = Ω₂ \ M`. -/
 def collar : Set E3 := c.ch.region \ c.M
 
+/-- **The lateral cut set** `U_lat = Ω₂ ∩ {‖Ψ‖ < r + (l₂ − λ_w/3) η}` (RULING_LATERAL §2): the
+region cut in sphere levels, a margin `λ_w η / 3` below the free lateral sphere
+`‖Ψ‖ = r + l₂ η`. `(★sol′)` is stated on it (`StarSolBound`), since on the whole region it is
+false: a potential `dsF v` with `v` supported near the lateral sphere, where no box sees it, has
+`N u = 0` and box divergence `0`. -/
+def Ulat : Set E3 := c.ch.region ∩ {w | ‖Ψ c.O c.rr c.d c.η w‖ < c.rr + (K.l₂ - K.lw / 3) * c.η}
+
 end ChartAt
 
 /-! ## Box norms
@@ -465,7 +472,32 @@ the class: `C` and `δ₀` depend on the class and `F` only. -/
 def StarSolBound (K : ChartClass) (Bx : BoxSystem K) (Nt : NormalOps K) : Prop :=
   ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ η₁ > 0, ∃ C δ₀ : ℝ, 0 < δ₀ ∧ ∀ c : ChartAt K, c.η ≤ η₁ →
     ∀ fam : CurveFamily c.ch, TrueFam K fam →
-    StarSolBoundOn (Bx c F).B (fun u => ‖u‖) (Nt c F fam) (Bx c F).div (admSet c c.ch.region) C δ₀
+    StarSolBoundOn (Bx c F).B (fun u => ‖u‖) (Nt c F fam) (Bx c F).div (admSet c c.Ulat) C δ₀
+
+/-! ### Control for the lateral cut (RULING_LATERAL §1)
+
+`StarSolBound` reads only fields of `admSet c c.Ulat`, and those vanish a.e. on the lateral strip
+`{‖Ψ‖ ≥ r + (l₂ − λ_w/3) η}`, where the counterexample `u = dsF v` of the ruling lives. The old set
+`admSet c c.ch.region` does not force this (gate plant: restating `admSet_Ulat_zero_of_level` with
+`c.ch.region` must fail). -/
+
+/-- **The lateral strip is cut.** A field of `admSet c c.Ulat δ₀` vanishes a.e. where
+`‖Ψ‖ ≥ r + (l₂ − λ_w/3) η`. -/
+theorem admSet_Ulat_zero_of_level {K : ChartClass} (c : ChartAt K) {δ₀ : ℝ} {u : c.ch.L2F K.r}
+    (hu : u ∈ admSet c c.Ulat δ₀) :
+    ∀ᵐ z ∂c.ch.measureF K.r, c.rr + (K.l₂ - K.lw / 3) * c.η ≤ ‖Ψ c.O c.rr c.d c.η z‖ →
+      (u : E3 → Sym6) z = 0 := by
+  filter_upwards [hu] with z hz hlev
+  exact hz fun h => absurd h.2.2 (not_lt.2 hlev)
+
+/-- The new admissible set is a subset of the old one (`U_lat ⊆ Ω₂`), so `StarSolBound` is
+weaker than the statement on the whole region. -/
+theorem admSet_Ulat_subset {K : ChartClass} (c : ChartAt K) (δ₀ : ℝ) :
+    admSet c c.Ulat δ₀ ⊆ admSet c c.ch.region δ₀ := by
+  intro u hu
+  change ∀ᵐ z ∂c.ch.measureF K.r, _ at hu ⊢
+  filter_upwards [hu] with z hz hnot
+  exact hz fun h => hnot ⟨h.1, h.2.1⟩
 
 /-- **NormalUpperBound K Bx Nt** (4f-U): `‖N u‖_{H¹_box} ≤ C_U ‖u‖`, uniformly in the number of
 boxes and on the class. -/

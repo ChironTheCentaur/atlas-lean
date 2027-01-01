@@ -107,8 +107,9 @@ variable {K : ChartClass} (c : ChartAt K)
 /-- The cut height `X₁ = η + λ_t η + λ_w η`. -/
 def X₁ : ℝ := c.η + K.lt * c.η + K.lw * c.η
 
-/-- The cut collar of the chart: `collar ∩ {x < X₁} ∩ {|y| < 2 Y_c}`. -/
-def cutU : Set E3 := cutSet c.O c.rr c.d c.η (K.l₂ * c.η) (X₁ c) (2 * c.Yc)
+/-- The cut collar of the chart: `collar ∩ {‖Ψ‖ < levB} ∩ {x < X₁} ∩ {|y| < 2 Y_c}` (the level cut
+`levB = r + (l₂ − λ_w/3) η` of `ψ_lev` in place of the lateral sphere). -/
+def cutU : Set E3 := cutSet c.O c.rr c.d c.η ((K.l₂ - K.lw / 3) * c.η) (X₁ c) (2 * c.Yc)
 
 lemma ch_x_eq : c.ch.x = xc c.rr c.d c.η := rfl
 
@@ -128,11 +129,16 @@ lemma psiLat_nonneg (z : E3) : 0 ≤ c.psiLat prof z := (slabProfile_prof.2.2.2 
 
 lemma psiLat_le_one (z : E3) : c.psiLat prof z ≤ 1 := (slabProfile_prof.2.2.2 _).2
 
-lemma psi_mem_Icc (z : E3) : c.psi prof prof z ∈ Icc (0 : ℝ) 1 :=
-  ⟨mul_nonneg ((psiX_nonneg c) z) ((psiLat_nonneg c) z),
+lemma psiLev_nonneg (z : E3) : 0 ≤ c.psiLev prof z := (slabProfile_prof.2.2.2 _).1
+
+lemma psiLev_le_one (z : E3) : c.psiLev prof z ≤ 1 := (slabProfile_prof.2.2.2 _).2
+
+lemma psi_mem_Icc (z : E3) : c.psi prof prof z ∈ Icc (0 : ℝ) 1 := by
+  have h2 : c.psiX prof z * c.psiLat prof z ≤ 1 :=
     (mul_le_mul ((psiX_le_one c) z) ((psiLat_le_one c) z) ((psiLat_nonneg c) z)
-      zero_le_one).trans_eq
-      (one_mul 1)⟩
+      zero_le_one).trans_eq (one_mul 1)
+  exact ⟨mul_nonneg (mul_nonneg ((psiX_nonneg c) z) ((psiLat_nonneg c) z)) ((psiLev_nonneg c) z),
+    (mul_le_mul h2 ((psiLev_le_one c) z) ((psiLev_nonneg c) z) zero_le_one).trans_eq (one_mul 1)⟩
 
 /-- `ψX > 0` gives `x < X₁`. -/
 lemma x_lt_of_psiX_pos {z : E3} (h : 0 < c.psiX prof z) : c.ch.x z < X₁ c := by
@@ -173,6 +179,28 @@ lemma psiLat_pos_of_ynorm_lt (hY : 0 < c.Yc) {z : E3} (h : ynorm z < 2 * c.Yc) :
   rw [div_lt_one hY]
   linarith
 
+/-- `ψ_lev > 0` gives `‖Ψ‖ < levB`. -/
+lemma norm_Ψ_lt_of_psiLev_pos {z : E3} (h : 0 < c.psiLev prof z) :
+    ‖Ψ c.O c.rr c.d c.η z‖ < c.levB := by
+  have h1 := lt_one_of_prof_pos h
+  rw [div_lt_one (levGap_pos c)] at h1
+  have hB := (levA_pos c).trans (levA_lt_levB c)
+  have : ‖Ψ c.O c.rr c.d c.η z‖ ^ 2 < c.levB ^ 2 := by linarith
+  exact lt_of_pow_lt_pow_left₀ 2 hB.le this
+
+/-- `‖Ψ‖ < levB` gives `ψ_lev > 0`. -/
+lemma psiLev_pos_of_norm_Ψ_lt {z : E3} (h : ‖Ψ c.O c.rr c.d c.η z‖ < c.levB) :
+    0 < c.psiLev prof z := by
+  refine prof_pos ?_
+  rw [div_lt_one (levGap_pos c)]
+  have := pow_lt_pow_left₀ h (norm_nonneg _) two_ne_zero
+  linarith
+
+lemma psiLev_pos_of_psi_pos {z : E3} (h : 0 < c.psi prof prof z) : 0 < c.psiLev prof z := by
+  rcases ((psiLev_nonneg c) z).lt_or_eq with h' | h'
+  · exact h'
+  · simp [ChartAt.psi, ← h'] at h
+
 lemma psiX_pos_of_psi_pos {z : E3} (h : 0 < c.psi prof prof z) : 0 < c.psiX prof z := by
   rcases ((psiX_nonneg c) z).lt_or_eq with h' | h'
   · exact h'
@@ -185,19 +213,26 @@ lemma psiLat_pos_of_psi_pos {z : E3} (h : 0 < c.psi prof prof z) : 0 < c.psiLat 
 
 /-- The cut collar lies in the collar. -/
 lemma cutU_subset_collar : cutU c ⊆ c.collar := fun _ ⟨h0, hR, hr, _, _⟩ =>
-  ⟨⟨h0, hR⟩, fun hM => absurd (lt_of_lt_of_le hr hM) (lt_irrefl _)⟩
+  ⟨⟨h0, hR.trans_le (by have := mul_pos K.lw_pos c.η_pos; nlinarith)⟩,
+    fun hM => absurd (lt_of_lt_of_le hr hM) (lt_irrefl _)⟩
 
 lemma cutU_subset_region : cutU c ⊆ c.ch.region := fun _ hz => ((cutU_subset_collar c) hz).1
 
 /-- `ψ > 0` on the cut collar. -/
 lemma psi_pos_of_mem_cutU (hY : 0 < c.Yc) {z : E3} (hz : z ∈ cutU c) :
     0 < c.psi prof prof z :=
-  mul_pos ((psiX_pos_of_x_lt c) hz.2.2.2.1) ((psiLat_pos_of_ynorm_lt c) hY hz.2.2.2.2)
+  mul_pos (mul_pos ((psiX_pos_of_x_lt c) hz.2.2.2.1) ((psiLat_pos_of_ynorm_lt c) hY hz.2.2.2.2))
+    ((psiLev_pos_of_norm_Ψ_lt c) (by
+      have h := hz.2.1
+      unfold ChartAt.levB; linarith))
 
 /-- `collar ∩ {ψ > 0}` lies in the cut collar. -/
 lemma mem_cutU_of_collar (hY : 0 < c.Yc) {z : E3} (hz : z ∈ c.collar)
     (hψ : 0 < c.psi prof prof z) : z ∈ cutU c :=
-  ⟨hz.1.1, hz.1.2, lt_of_not_ge hz.2, (x_lt_of_psiX_pos c) ((psiX_pos_of_psi_pos c) hψ),
+  ⟨hz.1.1, by
+      have := (norm_Ψ_lt_of_psiLev_pos c) ((psiLev_pos_of_psi_pos c) hψ)
+      unfold ChartAt.levB at this; linarith,
+    lt_of_not_ge hz.2, (x_lt_of_psiX_pos c) ((psiX_pos_of_psi_pos c) hψ),
     (ynorm_lt_of_psiLat_pos c) hY ((psiLat_pos_of_psi_pos c) hψ)⟩
 
 lemma isOpen_cutU : IsOpen (cutU c) := isOpen_cutSet _ _ _
@@ -217,10 +252,12 @@ lemma cutU_slab_nonempty (hY : 0 < c.Yc) :
   have hd := c.mem.d_pos
   have hlt := mul_pos K.lt_pos c.η_pos
   have hlw := (lwη_pos c)
-  have hroom : K.lt * c.η + K.lw * c.η < K.l₂ * c.η := by
+  have hroom : K.lt * c.η + K.lw * c.η / 2 < (K.l₂ - K.lw / 3) * c.η := by
     have := K.lateral_room
+    have := K.lw_pos
     nlinarith [c.η_pos]
-  obtain ⟨hmem, hx⟩ := axis_mem_cutSet (O := c.O) (η₂ := K.l₂ * c.η) (X := X₁ c) (Y := 2 * c.Yc)
+  obtain ⟨hmem, hx⟩ := axis_mem_cutSet (O := c.O) (η₂ := (K.l₂ - K.lw / 3) * c.η) (X := X₁ c)
+    (Y := 2 * c.Yc)
     c.s₀_pos hr c.η_pos (by simp only [s₀]; ring)
     (X₀ := c.η + K.lt * c.η + K.lw * c.η / 2) (by linarith) (by unfold X₁; linarith)
     (by linarith) (by linarith)
@@ -260,7 +297,7 @@ lemma dsF_smul_eq (F : ℝ) {ψ : E3 → ℝ} (hψ : ContDiff ℝ ∞ ψ) {w : E
 chart. -/
 theorem step5_chart (F : ℝ) (hF : 0 < F) (D : BoxData c F)
     (N : c.ch.L2F K.r →L[ℂ] c.ch.L2F K.r) {C δ₀ CU Λ : ℝ} (hC : 0 ≤ C) (hCU : 0 ≤ CU)
-    (hstar : StarSolBoundOn D.B (fun u => ‖u‖) N D.div (admSet c c.ch.region) C δ₀)
+    (hstar : StarSolBoundOn D.B (fun u => ‖u‖) N D.div (admSet c c.Ulat) C δ₀)
     (hNU : NormalUpperBoundOn D.B (fun u => ‖u‖) N CU)
     (hHZ : ∀ h, D.B.hm1Box (D.one h) ≤ ENNReal.ofReal (Real.sqrt Λ / F) * ENNReal.ofReal ‖h‖)
     (hkill : ∀ q ∈ c.ch.potSpace F K.r, N q = 0)
@@ -328,8 +365,9 @@ theorem step5_chart (F : ℝ) (hF : 0 < F) (D : BoxData c F)
       exact ⟨hz, ((x_gt_of_psiX_lt c) hX1).le, ((x_lt_of_psiX_pos c) hX0).le⟩
     · right
       have hX : c.psiX prof z = 1 := le_antisymm ((psiX_le_one c) z) (not_lt.1 hX1)
-      have hL1 : c.psiLat prof z < 1 := by
-        refine lt_of_le_of_ne ((psiLat_le_one c) z) fun h => hψ1 ?_
+      have hL1 : c.psiLat prof z * c.psiLev prof z < 1 := by
+        refine lt_of_le_of_ne ((mul_le_mul ((psiLat_le_one c) z) ((psiLev_le_one c) z)
+          ((psiLev_nonneg c) z) zero_le_one).trans_eq (one_mul 1)) fun h => hψ1 ?_
         simp [hψdef, ChartAt.psi, hX, h]
       exact ⟨⟨⟨hz, fun hM => hψ1 (hψM z hz hM)⟩, hX0⟩, hL1⟩
   -- the graph limit is solenoidal off `M`
@@ -369,7 +407,9 @@ theorem step5_chart (F : ℝ) (hF : 0 < F) (D : BoxData c F)
       ENNReal.ofReal C' * ∫⁻ z, ‖((ψ z : ℝ) : ℂ) • (g : E3 → Sym6) z‖ₑ ^ 2 ∂μ :=
     (lintegral_union_le _ _ _).trans (hZ.trans (by gcongr))
   -- step 3: `ψ g₂ = 0`
-  have hPg := step3_P_zero c F hF D N hC hCU hstar hNU hHZ hkill hψ h01 hψδ hA0 hA u hNg hu1
+  have hψU : ∀ z ∈ c.ch.region, z ∉ c.Ulat → ψ z = 0 := fun z hz hU =>
+    psi_eq_zero_of_not_Ulat c slabProfile_prof hz hU
+  have hPg := step3_P_zero c F hF D N hC hCU hstar hNU hHZ hkill hψ h01 hψδ hψU hA0 hA u hNg hu1
     hw hv hp hSm hS hC' h4' hsmall
   -- the collar mass vanishes, so `v = 0` on `S`
   have hP0 : ∫⁻ z, ‖((ψ z : ℝ) : ℂ) • (g : E3 → Sym6) z‖ₑ ^ 2 ∂μ = 0 := by
@@ -599,7 +639,7 @@ theorem localInjectivity_le (hCoV : NormalKernelCoV K Nt) (hCRP : ClosedRangePot
   have hNg := step1_sol_killed_N hCoV c hccov F fam hfam (hmem.toLp _) hN
   obtain ⟨w, v, hw, hv, hp, -⟩ := hCQ c hccr (hmem.toLp _)
   have hstar : StarSolBoundOn (Bx c F).B (fun u => ‖u‖) (Nt c F fam) (Bx c F).div
-      (admSet c c.ch.region) Cp δ₀ := by
+      (admSet c c.Ulat) Cp δ₀ := by
     intro u hu
     rw [ofReal_max_zero]
     exact hC c hcst fam hfam u hu

@@ -157,7 +157,7 @@ example (K : ChartClass) (Bx : BoxSystem K) (Nt : NormalOps K) :
     StarSolBound K Bx Nt ↔ ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ η₁ > 0, ∃ C δ₀ : ℝ, 0 < δ₀ ∧
       ∀ c : ChartAt K, c.η ≤ η₁ → ∀ fam, TrueFam K fam →
         StarSolBoundOn (Bx c F).B (fun u => ‖u‖) (Nt c F fam) (Bx c F).div
-          (admSet c c.ch.region) C δ₀ :=
+          (admSet c c.Ulat) C δ₀ :=
   Iff.rfl
 
 /-- W1 (REVIEW_1784_SECOND): the cap height may depend on `F`. The old uniform form (one `η₁` for
@@ -166,7 +166,7 @@ example (K : ChartClass) (Bx : BoxSystem K) (Nt : NormalOps K)
     (h : ∃ η₁ > 0, ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ C δ₀ : ℝ, 0 < δ₀ ∧
       ∀ c : ChartAt K, c.η ≤ η₁ → ∀ fam, TrueFam K fam →
         StarSolBoundOn (Bx c F).B (fun u => ‖u‖) (Nt c F fam) (Bx c F).div
-          (admSet c c.ch.region) C δ₀) : StarSolBound K Bx Nt := by
+          (admSet c c.Ulat) C δ₀) : StarSolBound K Bx Nt := by
   obtain ⟨η₁, hη₁, F₀, h⟩ := h
   exact ⟨F₀, fun F hF => ⟨η₁, hη₁, h F hF⟩⟩
 
@@ -175,5 +175,19 @@ example (K : ChartClass) {ch : MathlibExt.Analysis.Scattering.ScatTensorDefs3D.S
     (fam : MathlibExt.Analysis.Scattering.ScatTensorDefs3D.CurveFamily ch)
     (h : TrueFam K fam) : ¬ ∃ e, ∀ z lam θ, fam.vel z lam θ 0 = e :=
   Launch.not_one_direction h.2.2
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LocalInjectivity3D.admSet_Ulat_zero_of_level' depends on
+axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms admSet_Ulat_zero_of_level
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LocalInjectivity3D.admSet_Ulat_subset' depends on axioms:
+[propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms admSet_Ulat_subset
 
 end MathlibExtTest.Analysis.Scattering.LocalInjectivity3D

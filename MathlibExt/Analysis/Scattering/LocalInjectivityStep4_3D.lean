@@ -13,14 +13,17 @@ public import MathlibExt.Analysis.Scattering.LateralCoverClass3D
 # Step 4 of rung 5d: the lateral cutoff, the lateral piece, and the collar bound `Z ≤ C′ P`
 
 Rung 5d's coupling (Stefanov–Uhlmann–Vasy) cuts the solenoidal part `g₂` off with
-`ψ = ψX · ψ_lat`, where `ψX` (`ChartAt.psiX`) cuts in `x` on the outer slab and `ψ_lat` cuts in
-`|y|` beyond the lens edge `Y_c` of `LateralCoverClass3D`. Step 4 must bound the collar data
+`ψ = ψX · ψ_lat · ψ_lev`, where `ψX` (`ChartAt.psiX`) cuts in `x` on the outer slab, `ψ_lat` cuts in
+`|y|` beyond the lens edge `Y_c` of `LateralCoverClass3D`, and `ψ_lev` cuts in sphere levels
+between `‖Ψ‖ = r + (l₂ − 2λ_w/3) η` and `r + (l₂ − λ_w/3) η`, a margin `λ_w η/3` below the free
+lateral sphere (RULING_LATERAL §2: `ψ_lat` alone reaches the sphere, and `(★sol′)` is false on a
+set that touches it). Step 4 must bound the collar data
 `Z` (the mass of `(v₂, p)` where `ψ` is not constant) by `P² = ∫_collar ‖ψ p‖²` (off `M`,
 `g₂ = −p`).
 
 The slab piece is `CTInstanceDsF` (Combes–Thomas for `dsF`, proved for every class in #1753). Its
 right side carries `ψX`, not `ψ`. The difference `∫ ψX² (1 − ψ_lat²) ‖p‖²` lives on the lateral
-zone `cutZone = collar ∩ {ψX > 0} ∩ {ψ_lat < 1}`, where neither `P` nor the slab measures `p`
+zone `cutZone = collar ∩ {ψX > 0} ∩ {ψ_lat ψ_lev < 1}`, where neither `P` nor the slab measures `p`
 (reviewer, 5d/REVIEW_5D_STEP4_DESIGN.md, 22:22Z). So the lateral piece must bound `v₂` AND `p` on
 the whole lateral zone:
 
@@ -32,7 +35,8 @@ for every `θ > 0` (the corner error is `O(√η / F)`). That is the named hypot
 
 ## Main results
 
-* `ChartAt.Yc`, `ChartAt.psiLat`, `ChartAt.psi`, `ChartAt.cutZone`, `GraphLimitOffM`.
+* `ChartAt.Yc`, `ChartAt.psiLat`, `ChartAt.levA`, `ChartAt.levB`, `ChartAt.psiLev`, `ChartAt.psi`,
+  `ChartAt.cutZone`, `GraphLimitOffM`.
 * `LateralSectorCollar K`: the named lateral piece.
 * `psiX_sq_le`: on the collar, `‖ψX p‖² ≤ ‖ψ p‖² + 1_cutZone ‖p‖²`.
 * `step4_collar_bound`: `CTInstanceDsF K` and `LateralSectorCollar K` give
@@ -71,16 +75,83 @@ def _root_.MathlibExt.Analysis.Scattering.LocalInjectivity3D.ChartAt.psiLat
     (c : ChartAt K) (ψ₁ : ℝ → ℝ) (z : E3) : ℝ :=
   ψ₁ ((ynorm z - c.Yc) / c.Yc)
 
-/-- The coupling cutoff `ψ = ψX · ψ_lat`. -/
+/-- The inner level of the level cut, `r + (l₂ − 2λ_w/3) η` (`ψ_lev = 1` below it). -/
+def _root_.MathlibExt.Analysis.Scattering.LocalInjectivity3D.ChartAt.levA
+    (c : ChartAt K) : ℝ := c.rr + (K.l₂ - 2 * K.lw / 3) * c.η
+
+/-- The outer level of the level cut, `r + (l₂ − λ_w/3) η` (`ψ_lev = 0` above it); the edge of
+`ChartAt.Ulat`. -/
+def _root_.MathlibExt.Analysis.Scattering.LocalInjectivity3D.ChartAt.levB
+    (c : ChartAt K) : ℝ := c.rr + (K.l₂ - K.lw / 3) * c.η
+
+/-- **The level cutoff** `ψ_lev z = ψ₁((‖Ψ z‖² − levA²)/(levB² − levA²))` (RULING_LATERAL §2, cut in
+sphere levels): `1` on `‖Ψ‖ ≤ levA`, `0` on `‖Ψ‖ ≥ levB`. It is written in `‖Ψ‖²` so that it is
+smooth everywhere (the same cut set as a profile in `‖Ψ‖`). -/
+def _root_.MathlibExt.Analysis.Scattering.LocalInjectivity3D.ChartAt.psiLev
+    (c : ChartAt K) (ψ₁ : ℝ → ℝ) (z : E3) : ℝ :=
+  ψ₁ ((‖PolarCapScatChart3D.Ψ c.O c.rr c.d c.η z‖ ^ 2 - c.levA ^ 2) / (c.levB ^ 2 - c.levA ^ 2))
+
+/-- The coupling cutoff `ψ = ψX · ψ_lat · ψ_lev`. -/
 def _root_.MathlibExt.Analysis.Scattering.LocalInjectivity3D.ChartAt.psi
     (c : ChartAt K) (ψ₀ ψ₁ : ℝ → ℝ) (z : E3) : ℝ :=
-  c.psiX ψ₀ z * c.psiLat ψ₁ z
+  c.psiX ψ₀ z * c.psiLat ψ₁ z * c.psiLev ψ₁ z
 
-/-- The lateral zone `collar ∩ {ψX > 0} ∩ {ψ_lat < 1}`: where `ψX` is on and `ψ_lat` has
-started to cut, including the part beyond `ψ_lat`'s support. -/
+/-- The lateral zone `collar ∩ {ψX > 0} ∩ {ψ_lat ψ_lev < 1}`: where `ψX` is on and `ψ_lat` or
+`ψ_lev` has started to cut, including the part beyond their supports. -/
 def _root_.MathlibExt.Analysis.Scattering.LocalInjectivity3D.ChartAt.cutZone
     (c : ChartAt K) (ψ₀ ψ₁ : ℝ → ℝ) : Set E3 :=
-  c.collar ∩ {z | 0 < c.psiX ψ₀ z} ∩ {z | c.psiLat ψ₁ z < 1}
+  c.collar ∩ {z | 0 < c.psiX ψ₀ z} ∩ {z | c.psiLat ψ₁ z * c.psiLev ψ₁ z < 1}
+
+lemma levA_pos (c : ChartAt K) : 0 < c.levA := by
+  have := c.mem.rr_pos
+  have : 0 < (K.l₂ - 2 * K.lw / 3) * c.η :=
+    mul_pos (by linarith [K.lateral_room, K.lt_pos, K.lw_pos]) c.η_pos
+  unfold ChartAt.levA; linarith
+
+lemma levA_lt_levB (c : ChartAt K) : c.levA < c.levB := by
+  have := mul_pos K.lw_pos c.η_pos
+  unfold ChartAt.levA ChartAt.levB; nlinarith
+
+lemma levGap_pos (c : ChartAt K) : 0 < c.levB ^ 2 - c.levA ^ 2 := by
+  have h1 := levA_pos c
+  have h2 := levA_lt_levB c
+  nlinarith
+
+/-- `ψ_lev = 1` on `‖Ψ‖ ≤ levA`. -/
+lemma psiLev_eq_one (c : ChartAt K) {ψ₁ : ℝ → ℝ} (h₁ : SlabProfile ψ₁) {z : E3}
+    (hz : ‖PolarCapScatChart3D.Ψ c.O c.rr c.d c.η z‖ ≤ c.levA) : c.psiLev ψ₁ z = 1 := by
+  refine h₁.2.1 _ (div_nonpos_of_nonpos_of_nonneg ?_ (levGap_pos c).le)
+  have := pow_le_pow_left₀ (norm_nonneg _) hz 2
+  linarith
+
+/-- `ψ_lev = 0` on `‖Ψ‖ ≥ levB`. -/
+lemma psiLev_eq_zero (c : ChartAt K) {ψ₁ : ℝ → ℝ} (h₁ : SlabProfile ψ₁) {z : E3}
+    (hz : c.levB ≤ ‖PolarCapScatChart3D.Ψ c.O c.rr c.d c.η z‖) : c.psiLev ψ₁ z = 0 := by
+  refine h₁.2.2.1 _ ?_
+  rw [le_div_iff₀ (levGap_pos c), one_mul]
+  have := pow_le_pow_left₀ (levA_pos c |>.trans (levA_lt_levB c)).le hz 2
+  linarith
+
+/-- `ψ_lev` is smooth (`‖Ψ‖²` is). -/
+theorem contDiff_psiLev (c : ChartAt K) {ψ₁ : ℝ → ℝ} (h₁ : SlabProfile ψ₁) :
+    ContDiff ℝ ∞ (c.psiLev ψ₁) := by
+  unfold ChartAt.psiLev
+  refine h₁.1.comp ?_
+  exact ((contDiff_norm_sq ℝ).comp PolarCapScatChart3D.contDiff_Ψ |>.sub contDiff_const).div_const _
+
+/-- `ψ_lev` is continuous. -/
+theorem continuous_psiLev (c : ChartAt K) {ψ₁ : ℝ → ℝ} (h₁ : SlabProfile ψ₁) :
+    Continuous (c.psiLev ψ₁) :=
+  (contDiff_psiLev c h₁).continuous
+
+/-- **`ψ = 0` off `U_lat`** (on the region): the cut field `ψ g₂` is admissible for `(★sol′)` on
+`U_lat` (step 3). -/
+theorem psi_eq_zero_of_not_Ulat (c : ChartAt K) {ψ₀ ψ₁ : ℝ → ℝ} (h₁ : SlabProfile ψ₁) {z : E3}
+    (hz : z ∈ c.ch.region) (hU : z ∉ c.Ulat) : c.psi ψ₀ ψ₁ z = 0 := by
+  have hlev : c.levB ≤ ‖PolarCapScatChart3D.Ψ c.O c.rr c.d c.η z‖ := by
+    by_contra h
+    exact hU ⟨hz, lt_of_not_ge h⟩
+  simp [ChartAt.psi, psiLev_eq_zero c h₁ hlev]
 
 /-- A graph-norm limit whose potential part is weakly solenoidal off `M` (the data of step 4, as
 in `CTInstanceDsF`). -/
@@ -118,7 +189,7 @@ theorem continuous_psiLat (c : ChartAt K) {ψ₁ : ℝ → ℝ} (h₁ : SlabProf
 theorem isOpen_cutZone (c : ChartAt K) {ψ₀ ψ₁ : ℝ → ℝ} (h₀ : SlabProfile ψ₀)
     (h₁ : SlabProfile ψ₁) : IsOpen (c.cutZone ψ₀ ψ₁) :=
   (c.isOpen_collar.inter (isOpen_lt continuous_const (continuous_psiX c h₀))).inter
-    (isOpen_lt (continuous_psiLat c h₁) continuous_const)
+    (isOpen_lt ((continuous_psiLat c h₁).mul (continuous_psiLev c h₁)) continuous_const)
 
 /-! ## The named lateral piece -/
 
@@ -155,21 +226,26 @@ theorem psiX_sq_le (c : ChartAt K) {ψ₀ ψ₁ : ℝ → ℝ} (h₀ : SlabProfi
       (c.cutZone ψ₀ ψ₁).indicator (fun z => ‖p z‖ₑ ^ 2) z := by
   have hX := h₀.2.2.2 ((c.ch.x z - c.η - K.lt * c.η) / (K.lw * c.η))
   have hL := h₁.2.2.2 ((ynorm z - c.Yc) / c.Yc)
+  have hV := h₁.2.2.2 ((‖PolarCapScatChart3D.Ψ c.O c.rr c.d c.η z‖ ^ 2 - c.levA ^ 2) /
+    (c.levB ^ 2 - c.levA ^ 2))
   change c.psiX ψ₀ z ∈ Icc (0 : ℝ) 1 at hX
   change c.psiLat ψ₁ z ∈ Icc (0 : ℝ) 1 at hL
+  change c.psiLev ψ₁ z ∈ Icc (0 : ℝ) 1 at hV
+  have hLV : c.psiLat ψ₁ z * c.psiLev ψ₁ z ≤ 1 :=
+    (mul_le_mul hL.2 hV.2 hV.1 zero_le_one).trans_eq (one_mul 1)
   by_cases hzL : z ∈ c.cutZone ψ₀ ψ₁
   · rw [indicator_of_mem hzL]
     refine le_add_left ?_
     have h := enorm_ofReal_smul_le (abs_le.2 ⟨by linarith [hX.1], hX.2⟩) (p z)
     exact pow_le_pow_left₀ zero_le h 2
   · rw [indicator_of_notMem hzL, add_zero]
-    have hor : c.psiX ψ₀ z = 0 ∨ c.psiLat ψ₁ z = 1 := by
+    have hor : c.psiX ψ₀ z = 0 ∨ c.psiLat ψ₁ z * c.psiLev ψ₁ z = 1 := by
       by_contra h
       push Not at h
-      exact hzL ⟨⟨hz, lt_of_le_of_ne hX.1 (Ne.symm h.1)⟩, lt_of_le_of_ne hL.2 h.2⟩
+      exact hzL ⟨⟨hz, lt_of_le_of_ne hX.1 (Ne.symm h.1)⟩, lt_of_le_of_ne hLV h.2⟩
     rcases hor with h | h
     · simp [h]
-    · simp [ChartAt.psi, h]
+    · simp [ChartAt.psi, mul_assoc, h]
 
 /-! ## Step 4: `Z ≤ C′ P²` -/
 

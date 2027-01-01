@@ -66,4 +66,40 @@ example : (1 : ENNReal) + 1 ≤ 12 * 1 :=
   absorb_alg (V := 1) (P := 1) (B := 0) (Z := 1) (a := 0) (k := 1) ENNReal.one_ne_top
     (by norm_num) (by simp) (by simp) le_rfl (by simp)
 
+/--
+info: 'MathlibExt.Analysis.Scattering.LateralSectorCollar3D.exists_strip_point' depends on axioms:
+[propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exists_strip_point
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LateralSectorCollar3D.norm_Ψ_lt_of_mem_U' depends on axioms:
+[propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms norm_Ψ_lt_of_mem_U
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LateralSectorCollar3D.levQ_frame_le' depends on axioms:
+[propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms levQ_frame_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LateralSectorCollar3D.psiLev_hasFDerivAt' depends on axioms:
+[propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms psiLev_hasFDerivAt
+
+/-- Lateral-cut control (RULING_LATERAL §1): for a chart with `(1 + l₂) η < d r`, the old
+support `{x < δ₀} ∩ Ω₂` is not inside `U_lat`, so `admSet c c.ch.region` admits fields on the strip
+that `admSet c c.Ulat` kills (`admSet_Ulat_zero_of_level`). -/
+example {K : ChartClass} (c : ChartAt K) (hsm : (1 + K.l₂) * c.η < c.d * c.rr) {δ₀ : ℝ}
+    (hδ : 0 < δ₀) : ¬ ({z | c.ch.x z < δ₀} ∩ c.ch.region ⊆ c.Ulat) := fun h => by
+  obtain ⟨z, hz, hx, hU⟩ := exists_strip_point c hsm hδ
+  exact hU (h ⟨hx, hz⟩)
+
 end MathlibExtTest.Analysis.Scattering.LateralSectorCollar3D
