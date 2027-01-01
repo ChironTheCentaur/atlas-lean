@@ -558,6 +558,14 @@ theorem no_return {f f' f'' : ℝ → ℝ} {a b T c : ℝ}
       exact hnn u (Ioo_subset_Icc_self hu)
   exact hc.trans (hmono ⟨le_rfl, hbT⟩ ht ht.1)
 
+/-- **`hexit` from the family's exits** (`ShellLaunchSlopeCap3D.capExits_of_class` gives the
+squared form `R² + xw / 2 ≤ ‖Φ t‖²`; `capConfine_fwd` takes `R₁ ≤ ‖γ T‖`, `R₁² = R² + xw / 2`). -/
+theorem exit_of_sq {E : Type*} [NormedAddCommGroup E] {γ : ℝ → E} {R₁ A : ℝ} (hR₁ : 0 < R₁)
+    (hA : R₁ ^ 2 = A)
+    (h : ∃ t, 0 ≤ t ∧ A ≤ ‖γ t‖ ^ 2) : ∃ t, 0 ≤ t ∧ R₁ ≤ ‖γ t‖ := by
+  obtain ⟨t, ht, hA'⟩ := h
+  exact ⟨t, ht, (pow_le_pow_iff_left₀ hR₁.le (norm_nonneg _) two_ne_zero).1 (hA ▸ hA')⟩
+
 end Split
 
 end MathlibExt.Analysis.Scattering.CapConfineDip3D

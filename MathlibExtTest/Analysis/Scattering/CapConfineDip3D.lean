@@ -42,6 +42,13 @@ axioms: [propext, Classical.choice, Quot.sound]
 #print axioms no_return
 
 /--
+info: 'MathlibExt.Analysis.Scattering.CapConfineDip3D.exit_of_sq' depends on
+axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms exit_of_sq
+
+/--
 info: 'MathlibExt.Analysis.Scattering.CapConfineDip3D.dip_lower' depends on axioms: [propext,
  Classical.choice, Quot.sound]
 -/
@@ -305,5 +312,10 @@ example : ∀ t ∈ Icc (1 : ℝ) 3, (1 : ℝ) ≤ t ^ 2 := by
     one_pos ?_ (by norm_num)
   intro t ht
   nlinarith [ht.1, ht.2]
+
+/-- Non-vacuity of `exit_of_sq`: the line `t ↦ t` in `ℝ` with `R₁ = 2`, `A = 4`, exit at `t = 3`. -/
+example : ∃ t : ℝ, 0 ≤ t ∧ (2 : ℝ) ≤ ‖t‖ :=
+  exit_of_sq (γ := fun t : ℝ => t) two_pos (by norm_num : (2 : ℝ) ^ 2 = 4)
+    ⟨3, by norm_num, by simp; norm_num⟩
 
 end MathlibExtTest.CapConfineDip3D
