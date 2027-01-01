@@ -7,6 +7,7 @@ module
 
 public import MathlibExt.Analysis.Scattering.LaunchConeCoord3D
 public import MathlibExt.Analysis.Scattering.LaunchBendJoint3D
+public import MathlibExt.Analysis.Scattering.LaunchWeightConj3D
 
 /-!
 # Derivative sizes of the directions and the bend of the true launch on the cone
@@ -18,6 +19,10 @@ bounded by itself. With `Lu` a bound of `‖U′‖` (`LaunchConeCoord3D.norm_jU
 
 * `cone_dir_deriv`: the tensor directions `U_i/s` (`i = 1, 2`) have value `≤ 1` and joint
   derivative `≤ (2/s)·Lu`.
+* `cone_weight_deriv` (generic `X`): the weight `W′(κ, λ)e^{−F(λs + κs²)}` against itself
+  (`rel_weightConj` with exact pairs): `|W| ≤ G`, `‖W′‖ ≤ L_W·G`, with `G` carrying
+  `e^{sumExp F κ λ λ s}` (the Gaussian) and `L_W` polynomial in the input sizes, every constant
+  explicit.
 * `cone_bend_deriv`: the bend `κ = bendForm(own(z(Z)); U₁/s, U₂/s)` with `Z`-dependent own
   coefficients has joint derivative `≤ 2K·(2/s)Lu + K′`, `K = |A₁| + 2|B| + |A₂|` at `z`,
   `K′ = 2M₃t/a` (the coefficient derivatives, as in `cmp_jointBend`). Proved by `cmp_bendVar`
@@ -25,7 +30,8 @@ bounded by itself. With `Lu` a bound of `‖U′‖` (`LaunchConeCoord3D.norm_jU
 
 On the cone `1/s = |λ|/|U₀|`, so both sizes are polynomial in `λ` and `1/|Δ|`.
 
-What this does NOT do: the weight, density and tensor derivatives, and the assembly of the
+What this does NOT do: the density and tensor derivatives, the weight at the box launch, and
+the assembly of the
 product derivative.
 -/
 
@@ -47,6 +53,9 @@ open MathlibExt.Analysis.Scattering.LaunchCoordDeriv3D (dirD hasFDerivAt_dir abs
   norm_dirD_le)
 open MathlibExt.Analysis.Scattering.LaunchCmpCalc3D (Cmp)
 open MathlibExt.Analysis.Scattering.LaunchBendJoint3D (cmp_bendVar norm_gamZ'_comp_le)
+open MathlibExt.Analysis.Scattering.LaunchWeightConj3D (sumExp rel_weightConj)
+open MathlibExt.Analysis.Scattering.KernelToBox3D (ownBendWeight)
+open Real
 
 local notation "E3" => EuclideanSpace ℝ (Fin 3)
 
@@ -147,5 +156,55 @@ theorem cone_bend_deriv (h : BoxHyp ψ (boxMapA a t c Z) Δ a t M₂ M₃) {Lu :
         1 / (2 * a) * (M₃ * t) = K' := by simp only [K']; field_simp; ring
     linarith
   exact ⟨g', hC.2.1, hC.2.2.2.2.2.trans (b4.trans (add_le_add le_rfl hK'))⟩
+
+/-- **The weight factor on the cone, bounded by itself** (HANDOFF_K2B4C_STEP3Q step 2):
+`rel_weightConj` with the true functions on BOTH sides (exact pairs, every `η = 0`). With
+`|κ(p)| ≤ Bκ`, `‖κ′‖ ≤ Lκ`, `|λ(p)| ≤ Bl`, `‖λ′‖ ≤ Ll`, `|s(p)| ≤ Br`, `‖s′‖ ≤ Lr` and the
+floor `0 < m ≤ |κ(p)|`, the weight `W = W′(κ, λ) e^{−F(λ s + κ s²)}` has
+`|W(p)| ≤ G` and `‖W′‖ ≤ L_W · G`, with the explicit
+`G = (2Sχ₀²e^{FS²/m} + 1)·(½)(1/m + 1)·e^{sumExp F κ λ λ s}` (the Gaussian stays in `G`) and
+`L_W = c₁(4/m²)Lκ + (4/m²)Lκ + (F/2)(Bl²(4/m²)Lκ + (1/m)(2 Bl Ll))`
+`+ F(Bl Lr + Br Ll + 2Bκ Br Lr + Br² Lκ)`,
+`c₁ = 2S χ₀² (FS²/2) e^{FS²/m}`. -/
+theorem cone_weight_deriv {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    {F S χ₀ : ℝ} {χ : ℝ → ℝ} (hF : 0 ≤ F) (hS : 0 ≤ S)
+    (hχc : Continuous χ) (hχ : ∀ l ∈ Set.uIcc (-S) S, |χ l| ≤ χ₀)
+    {κ l r : X → ℝ} {κ' l' r' : X →L[ℝ] ℝ} {p : X} {Bκ Lκ Bl Ll Br Lr m : ℝ}
+    (hκd : HasFDerivAt κ κ' p) (hld : HasFDerivAt l l' p) (hrd : HasFDerivAt r r' p)
+    (hBκ : |κ p| ≤ Bκ) (hLκ : ‖κ'‖ ≤ Lκ) (hBl : |l p| ≤ Bl) (hLl : ‖l'‖ ≤ Ll)
+    (hBr : |r p| ≤ Br) (hLr : ‖r'‖ ≤ Lr) (hm : 0 < m) (hgm : m ≤ |κ p|) :
+    let c₁ := 2 * S * (χ₀ ^ 2 * (F * S ^ 2 / 2) * rexp (F * S ^ 2 / 2 * (2 / m)))
+    let LW := c₁ * (4 / m ^ 2 * Lκ) + 4 / m ^ 2 * Lκ +
+      (F / 2 * (Bl * Bl * (4 / m ^ 2 * Lκ) + 1 / m * (Bl * Ll + Bl * Ll)) +
+        F * (Bl * Lr + Br * Ll + (Bκ * (Br * Lr + Br * Lr) + Br * Br * Lκ)))
+    let G := (2 * S * (χ₀ ^ 2 * rexp (F * S ^ 2 / 2 * (2 / m))) + 1) * (1 / 2 * (1 / m + 1)) *
+      rexp (sumExp F (κ p) (l p) (l p) (r p))
+    ∃ W' : X →L[ℝ] ℝ,
+      HasFDerivAt (fun y => ownBendWeight F S χ (κ y) (l y) *
+          rexp (-F * (l y * r y + κ y * (r y * r y)))) W' p ∧
+        |ownBendWeight F S χ (κ p) (l p) * rexp (-F * (l p * r p + κ p * (r p * r p)))| ≤ G ∧
+        ‖W'‖ ≤ LW * G := by
+  intro c₁ LW G
+  have cκ : Cmp κ κ κ' κ' p 0 0 Bκ Lκ := ⟨hκd, hκd, by simp, by simp, hBκ, hLκ⟩
+  have cl : Cmp l l l' l' p 0 0 Bl Ll := ⟨hld, hld, by simp, by simp, hBl, hLl⟩
+  have cr : Cmp r r r' r' p 0 0 Br Lr := ⟨hrd, hrd, by simp, by simp, hBr, hLr⟩
+  obtain ⟨W₁', W₀', G₀, R, hG⟩ :=
+    rel_weightConj hF hS hχc hχ cκ cl cl cr hm hgm (by positivity)
+  have hF2 : |-(F / 2)| = F / 2 := by rw [abs_neg, abs_of_nonneg (by positivity)]
+  have hF1 : |-F| = F := by rw [abs_neg, abs_of_nonneg hF]
+  have hGG : G₀ ≤ G := hG.trans (le_of_eq (by
+    simp only [G, mul_zero, zero_mul, add_zero, Real.exp_zero, one_mul, hF2, hF1,
+      abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]))
+  have hG0 : 0 ≤ G₀ := (abs_nonneg _).trans R.2.2.1
+  refine ⟨W₁', R.1, R.2.2.1.trans hGG, ?_⟩
+  have h0κ : 0 ≤ Bκ := (abs_nonneg _).trans hBκ
+  have h0l : 0 ≤ Bl := (abs_nonneg _).trans hBl
+  have h0r : 0 ≤ Br := (abs_nonneg _).trans hBr
+  have h1κ : 0 ≤ Lκ := (norm_nonneg _).trans hLκ
+  have h1l : 0 ≤ Ll := (norm_nonneg _).trans hLl
+  have h1r : 0 ≤ Lr := (norm_nonneg _).trans hLr
+  have hLW : 0 ≤ LW := by positivity
+  refine R.2.2.2.2.2.1.trans (mul_le_mul (le_of_eq ?_) hGG hG0 hLW)
+  simp only [LW, c₁, mul_zero, zero_mul, add_zero, hF2, hF1]
 
 end MathlibExt.Analysis.Scattering.LaunchConeFactors3D

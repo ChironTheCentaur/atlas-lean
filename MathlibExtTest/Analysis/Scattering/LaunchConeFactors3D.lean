@@ -41,6 +41,11 @@ depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms cone_bend_deriv
 
 /-- info:
+'MathlibExt.Analysis.Scattering.LaunchConeFactors3D.cone_weight_deriv'
+depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms cone_weight_deriv
+
+/-- info:
 'MathlibExt.Analysis.Scattering.LaunchConeGauss3D.hsmall_of_Kmax'
 depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
@@ -93,5 +98,13 @@ example := cone_bend_deriv hB (norm_jUv'_le hB (curv_diag 1 _).1 (curv_diag 1 _)
 example : (1 / 100 : ℝ) ≤ 1 / (8 * 4) :=
   MathlibExt.Analysis.Scattering.LaunchConeGauss3D.hsmall_of_Kmax (Kmax := 8) zero_le_one
     (by norm_num) (by norm_num) (by norm_num)
+
+/-- `cone_weight_deriv` on `ℝ` at `p = 0`: `κ ≡ 1`, `λ = id`, `s ≡ 1`, `χ ≡ 1`, `m = 1`. -/
+example := cone_weight_deriv (X := ℝ) (F := 1) (S := 1) (χ₀ := 1) (χ := fun _ => 1)
+  zero_le_one zero_le_one continuous_const (fun _ _ => by norm_num)
+  (hasFDerivAt_const (1 : ℝ) (0 : ℝ)) (hasFDerivAt_id (0 : ℝ)) (hasFDerivAt_const (1 : ℝ) (0 : ℝ))
+  (Bκ := 1) (Lκ := 0) (Bl := 0) (Ll := 1) (Br := 1) (Lr := 0) (m := 1)
+  (by simp) (by simp) (by simp) (ContinuousLinearMap.norm_id_le) (by simp) (by simp) one_pos
+  (by simp)
 
 end MathlibExtTest.LaunchConeFactors3D
