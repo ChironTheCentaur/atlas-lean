@@ -274,7 +274,7 @@ lemma continuous_inner_lorentz {a : ℝ} (ha : 0 < a) (ν : E3) (S : Set ℝ) :
 /-- **Cylindrical-Radon `O(1 / √(1 + ‖ν‖²))` decay theorem (100% real, elementary):**
 for every `a > 0` there is an explicit constant `C_rad a > 0` such that for every `ν : E3`,
 `∫ θ in Ioc 0 (2π), ∫ c : ℝ, exp (-a c²) / (1 + (2π (c ν₀ + ν₁ cos θ + ν₂ sin θ))²) ≤ C_rad a / √(1 + ‖ν‖²)`. -/
-theorem cyl_radon_decay_le {a : ℝ} (ha : 0 < a) (ν : E3) :
+theorem cyl_radon_decay_le_explicit {a : ℝ} (ha : 0 < a) (ν : E3) :
     ∫ θ in Ioc (0 : ℝ) (2 * π),
       ∫ c : ℝ, rexp (-a * c ^ 2) *
         (1 + (2 * π * (c * ν 0 + ν 1 * Real.cos θ + ν 2 * Real.sin θ)) ^ 2)⁻¹ ≤
@@ -573,6 +573,16 @@ theorem cyl_radon_decay_le {a : ℝ} (ha : 0 < a) (ν : E3) :
         simp only [C]
         linarith [show (0 : ℝ) ≤ 4 * π * √(π / a) + 4 * π by positivity]
       linarith [hS₁_bound, hS₂_bound, hsum]
+
+/-- `cyl_radon_decay_le` in the form its consumers use: some `C > 0` works for every `ν`. -/
+theorem cyl_radon_decay_le {a : ℝ} (ha : 0 < a) :
+    ∃ C > 0, ∀ ν : E3,
+      ∫ θ in Ioc (0 : ℝ) (2 * π),
+        ∫ c : ℝ, rexp (-a * c ^ 2) *
+          (1 + (2 * π * (c * ν 0 + ν 1 * Real.cos θ + ν 2 * Real.sin θ)) ^ 2)⁻¹ ≤
+        C / √(1 + ‖ν‖ ^ 2) :=
+  ⟨4 * π * √(π / a) + 12 * √(π / a) + 2 * π / √a + 4 * π, by positivity,
+    cyl_radon_decay_le_explicit ha⟩
 
 end CylRadon
 
@@ -1979,9 +1989,11 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
     congr 1
     rw [iteratedDeriv_fun_mul (hEr_cd (m - p)) ((hGm_cd (m - p)).mul (hGp_cd (m - p)))]
     refine Finset.sum_congr rfl fun q hq => ?_
-    rw [iteratedDeriv_exp_neg_mul q ((F / 2) * r ^ 2) κ,
+    have hEr_eq : Er r = fun k => rexp (-((F / 2) * r ^ 2) * k) := by
+      funext k; show rexp _ = rexp _; congr 1; ring
+    rw [hEr_eq, iteratedDeriv_exp_neg_mul q ((F / 2) * r ^ 2) κ,
       iteratedDeriv_fun_mul (hGm_cd (m - p - q)) (hGp_cd (m - p - q))]
-    rw [Finset.mul_sum]
+    simp only [Finset.mul_sum]
     refine Finset.sum_congr rfl fun s hs => ?_
     rw [iteratedDeriv_comp_affine s hGm_smooth c (-r) κ,
       iteratedDeriv_comp_affine (m - p - q - s) hGp_smooth c r κ]
@@ -2046,13 +2058,15 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
         calc |c + (-κ) * r| ≤ |c| + |(-κ) * r| := abs_add_le _ _
           _ = |c| + κ * |r| := by rw [abs_mul, abs_neg, abs_of_pos hκ0]
           _ ≤ |c| + 4 * κ_max * |r| := by gcongr; exact hκ.2
-      nlinarith [abs_nonneg c, abs_nonneg r, hκmax]
+      nlinarith [this, mul_nonneg (abs_nonneg c) (abs_nonneg r), mul_nonneg hκmax.le (abs_nonneg r),
+        mul_nonneg hκmax.le (abs_nonneg c), mul_nonneg (mul_nonneg hκmax.le (abs_nonneg c)) (abs_nonneg r)]
     have hcr_p : 1 + |c + κ * r| ≤ (1 + 4 * κ_max) * (1 + |c|) * (1 + |r|) := by
       have : |c + κ * r| ≤ |c| + 4 * κ_max * |r| := by
         calc |c + κ * r| ≤ |c| + |κ * r| := abs_add_le _ _
           _ = |c| + κ * |r| := by rw [abs_mul, abs_of_pos hκ0]
           _ ≤ |c| + 4 * κ_max * |r| := by gcongr; exact hκ.2
-      nlinarith [abs_nonneg c, abs_nonneg r, hκmax]
+      nlinarith [this, mul_nonneg (abs_nonneg c) (abs_nonneg r), mul_nonneg hκmax.le (abs_nonneg r),
+        mul_nonneg hκmax.le (abs_nonneg c), mul_nonneg (mul_nonneg hκmax.le (abs_nonneg c)) (abs_nonneg r)]
     have hsum_ℓ : (∑ d ∈ Finset.range (ℓ + 1), (ℓ.choose d : ℝ)) ≤ 4 := by
       have : (∑ d ∈ Finset.range (ℓ + 1), (ℓ.choose d : ℝ)) = (2 : ℝ) ^ ℓ := by
         exact_mod_cast Nat.sum_range_choose ℓ
@@ -2069,7 +2083,9 @@ private lemma cylKernelH_deriv_bound {F κ_min κ_max ε : ℝ} (hF : 1 ≤ F) (
           rw [abs_mul, abs_mul, Nat.abs_cast,
             iteratedDeriv_fun_mul (hcdB.contDiffAt.of_le (by simp)) (hcdC.contDiffAt.of_le (by simp))]
           have hA := hgauss_r N d hN (hdℓ.trans hℓ) κ hκ r
-          have hBC : |∑ e ∈ Finset.range (ℓ - d + 1), _| ≤
+          have hBC : |∑ e ∈ Finset.range (ℓ - d + 1), ((ℓ - d).choose e : ℝ) *
+              iteratedDeriv e (fun u => iteratedDeriv s Gm (c + -κ * u)) r *
+              iteratedDeriv (ℓ - d - e) (fun u => iteratedDeriv t Gp (c + κ * u)) r| ≤
               4 * ((1 + 4 * κ_max) ^ 6 * (128 * 16 * Bψ) * (1 + |c|) ^ 4 * (1 + |r|) ^ 4) := by
             have hse : (∑ e ∈ Finset.range (ℓ - d + 1), ((ℓ - d).choose e : ℝ)) ≤ 4 := by
               have : (∑ e ∈ Finset.range (ℓ - d + 1), ((ℓ - d).choose e : ℝ)) =
@@ -2320,6 +2336,35 @@ lemma opNorm_matUnitCLM_le (i j : Fin 6) : ‖matUnitCLM i j‖ ≤ 1 := by
     norm_smul, PiLp.norm_single, norm_one, mul_one, one_mul]
   exact PiLp.norm_apply_le v j
 
+private lemma contDiffAt_openNbhd {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {x : ℝ} {n : WithTop ℕ∞} {m : ℕ}
+    (h : ContDiffAt ℝ n f x) (hm : (m : WithTop ℕ∞) ≤ n) :
+    ∃ V : Set ℝ, IsOpen V ∧ x ∈ V ∧ ContDiffOn ℝ m f V := by
+  obtain ⟨u, hu, hf⟩ := h.contDiffOn hm (by simp)
+  obtain ⟨V, hVu, hVo, hxV⟩ := mem_nhds_iff.1 hu
+  exact ⟨V, hVo, hxV, hf.mono hVu⟩
+
+/-- Pointwise `C^n` gives continuity of the `m`-th derivative at the point, `m ≤ n`. -/
+lemma _root_.ContDiffAt.continuousAt_iteratedDeriv {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : ℝ → E} {x : ℝ} {n : WithTop ℕ∞} {m : ℕ}
+    (h : ContDiffAt ℝ n f x) (hm : (m : WithTop ℕ∞) ≤ n) :
+    ContinuousAt (iteratedDeriv m f) x := by
+  obtain ⟨V, hVo, hxV, hf⟩ := contDiffAt_openNbhd h hm
+  have h1 := hf.continuousOn_iteratedDerivWithin (m := m) le_rfl hVo.uniqueDiffOn
+  exact (h1.congr fun y hy => (iteratedDerivWithin_of_isOpen hVo hy).symm).continuousAt
+    (hVo.mem_nhds hxV)
+
+/-- Pointwise `C^n` gives differentiability of the `m`-th derivative at the point, `m + 1 ≤ n`. -/
+lemma _root_.ContDiffAt.differentiableAt_iteratedDeriv {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : ℝ → E} {x : ℝ} {n : WithTop ℕ∞}
+    {m : ℕ} (h : ContDiffAt ℝ n f x) (hm : ((m + 1 : ℕ) : WithTop ℕ∞) ≤ n) :
+    DifferentiableAt ℝ (iteratedDeriv m f) x := by
+  obtain ⟨V, hVo, hxV, hf⟩ := contDiffAt_openNbhd h hm
+  have h1 := hf.differentiableOn_iteratedDerivWithin (m := m) (by exact_mod_cast Nat.lt_succ_self m)
+    hVo.uniqueDiffOn
+  exact ((h1 x hxV).differentiableAt (hVo.mem_nhds hxV)).congr_of_eventuallyEq
+    (Filter.eventually_of_mem (hVo.mem_nhds hxV) fun y hy => (iteratedDerivWithin_of_isOpen hVo hy).symm)
+
+set_option maxHeartbeats 4000000 in
 /-- **Main Part 1 Export (`norm_iteratedFDeriv_cutSymCLM_le`)**:
 smoothness `ContDiffAt ℝ 5` and uniform `O(1 / √(1 + ‖ν‖²))` decay of all bend derivatives up to
 order 5 on the real open bend tube `U_bend = {α : ∀ θ, κ_min / 2 ≤ bendForm α θ ≤ 2 κ_max}`. -/
@@ -2334,9 +2379,9 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
           C₅ / √(1 + ‖ν‖ ^ 2) := by
   have hF0 : 0 < F := lt_of_lt_of_le one_pos hF
   have hκmax : 0 < κ_max := lt_of_lt_of_le hκmin hκle
-  set a := F / (16 * κ_max)
+  set aG := F / (16 * κ_max)
   set b := F * κ_min / 16
-  have ha : 0 < a := by positivity
+  have ha : 0 < aG := by positivity
   have hb : 0 < b := by positivity
   obtain ⟨M, hM, hcyl⟩ := cylKernelH_deriv_bound hF hκmin hκle hε
   obtain ⟨Crad, hCrad, hrad⟩ := cyl_radon_decay_le ha
@@ -2356,7 +2401,7 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
     | zero =>
         refine ⟨contDiffOn_zero.2 (fun κ hκ => ?_), fun κ _ => by simp [J]⟩
         refine (MeasureTheory.continuousAt_of_dominated
-          (bound := fun r => M * rexp (-a * c ^ 2) * rexp (-b * r ^ 2))
+          (bound := fun r => M * rexp (-aG * c ^ 2) * rexp (-b * r ^ 2))
           (Filter.Eventually.of_forall fun k => by
             by_cases hk : k ∈ Ioo (κ_min / 4) (4 * κ_max)
             · exact (Complex.continuous_ofReal.comp
@@ -2421,7 +2466,7 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
             (F' := fun k r => ((iteratedDeriv (m + 1) (fun t => cylKernelH F ε i j t c θ r) k : ℝ) : ℂ) *
               Complex.exp ((2 * π * r * (c * ν 0 + ν 1 * Real.cos θ + ν 2 * Real.sin θ) : ℝ) *
                 Complex.I))
-            (bound := fun r => M * rexp (-a * c ^ 2) * rexp (-b * r ^ 2))
+            (bound := fun r => M * rexp (-aG * c ^ 2) * rexp (-b * r ^ 2))
             (Metric.ball_mem_nhds κ hδ)
             (by filter_upwards [Metric.ball_mem_nhds κ hδ] with k hk
                 have hk' := hsub hk
@@ -2460,13 +2505,13 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
                   (Real.contDiff_exp.contDiffAt.comp k
                     (contDiffAt_const.mul ((contDiffAt_const.div (contDiffAt_const.mul contDiffAt_id)
                       (mul_ne_zero two_ne_zero hk0.ne')).add
-                      ((contDiffAt_id.mul contDiffAt_const).div_const 2)))).of_le (by simp)
+                      ((contDiffAt_id.mul contDiffAt_const).div_const 2))))
                 exact (((h1.mul h2).mul
                   (((hkt i).comp (contDiff_const.sub (contDiff_id.mul contDiff_const))).contDiffAt.of_le (by simp))).mul
                   (((hkt j).comp (contDiff_const.add (contDiff_id.mul contDiff_const))).contDiffAt.of_le (by simp))).mul
                   ((((contDiff_psiCut hε).pow 2).comp
                     (contDiff_const.sub (contDiff_id.mul contDiff_const))).contDiffAt.of_le (by simp))
-              have hd_r := (hcd_k.differentiableAt_iteratedDeriv (by exact_mod_cast Nat.lt_of_succ_le hm)).hasDerivAt
+              have hd_r := (hcd_k.differentiableAt_iteratedDeriv (by exact_mod_cast hm)).hasDerivAt
               rw [← iteratedDeriv_succ] at hd_r
               exact (hd_r.ofReal_comp).mul_const _)
           exact hd.2
@@ -2479,9 +2524,9 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
         have hcont_succ : ContinuousOn (iteratedDeriv (m + 1) (J i j ν c θ))
             (Ioo (κ_min / 4) (4 * κ_max)) := by
           intro κ hκ
-          refine ContinuousWithinAt.congr ?_ (fun k hk => (heq_succ k hk).symm) (heq_succ κ hκ).symm
+          refine ContinuousWithinAt.congr ?_ (fun k hk => heq_succ k hk) (heq_succ κ hκ)
           refine (MeasureTheory.continuousAt_of_dominated
-            (bound := fun r => M * rexp (-a * c ^ 2) * rexp (-b * r ^ 2))
+            (bound := fun r => M * rexp (-aG * c ^ 2) * rexp (-b * r ^ 2))
             (by filter_upwards [isOpen_Ioo.mem_nhds hκ] with k hk
                 exact ((Complex.continuous_ofReal.comp
                   (hcyl i j (m + 1) hm k ⟨hk.1.le, hk.2.le⟩ c θ).2.1.continuous).mul
@@ -2506,33 +2551,34 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
                   (Real.contDiff_exp.contDiffAt.comp κ
                     (contDiffAt_const.mul ((contDiffAt_const.div (contDiffAt_const.mul contDiffAt_id)
                       (mul_ne_zero two_ne_zero hκ0.ne')).add
-                      ((contDiffAt_id.mul contDiffAt_const).div_const 2)))).of_le (by simp)
+                      ((contDiffAt_id.mul contDiffAt_const).div_const 2))))
                 exact (((h1.mul h2).mul
                   (((hkt i).comp (contDiff_const.sub (contDiff_id.mul contDiff_const))).contDiffAt.of_le (by simp))).mul
                   (((hkt j).comp (contDiff_const.add (contDiff_id.mul contDiff_const))).contDiffAt.of_le (by simp))).mul
                   ((((contDiff_psiCut hε).pow 2).comp
                     (contDiff_const.sub (contDiff_id.mul contDiff_const))).contDiffAt.of_le (by simp))
               exact (Complex.continuous_ofReal.continuousAt.comp
-                (hcd_k.continuousAt_iteratedDeriv (Nat.cast_le.2 hm))).mul continuousAt_const)).continuousWithinAt
+                (hcd_k.continuousAt_iteratedDeriv (by exact_mod_cast hm))).mul continuousAt_const)).continuousWithinAt
         have hcd_succ : ContDiffOn ℝ (m + 1) (J i j ν c θ) (Ioo (κ_min / 4) (4 * κ_max)) := by
-          rw [contDiffOn_iff_continuousOn_differentiableOn_deriv isOpen_Ioo.uniqueDiffOn]
+          have hmcast : ((m : WithTop ℕ∞) + 1) = (((m + 1 : ℕ) : ℕ∞) : WithTop ℕ∞) := by norm_cast
+          rw [hmcast, contDiffOn_iff_continuousOn_differentiableOn isOpen_Ioo.uniqueDiffOn]
           refine ⟨fun k hk => ?_, fun k hk => ?_⟩
           · have hk' : k ≤ m + 1 := Nat.cast_le.1 hk
             by_cases hkm : k = m + 1
             · subst hkm
               intro κ hκ
-              refine ((ContinuousMultilinearMap.mkPiRingCLM ℝ (Fin (m + 1)) ℂ).continuous.continuousAt.comp_continuousWithinAt
+              refine ((ContinuousMultilinearMap.piFieldEquiv ℝ (Fin (m + 1)) ℂ).toContinuousLinearEquiv.toContinuousLinearMap.continuous.continuousAt.comp_continuousWithinAt
                 (hcont_succ κ hκ)).congr_of_eventuallyEq
                 (by filter_upwards [nhdsWithin_le_nhds (isOpen_Ioo.mem_nhds hκ)] with t ht
                     rw [iteratedFDerivWithin_of_isOpen isOpen_Ioo ht,
                       iteratedFDeriv_eq_mkPiRing_iteratedDeriv]; rfl)
                 (by rw [iteratedFDerivWithin_of_isOpen isOpen_Ioo hκ,
                       iteratedFDeriv_eq_mkPiRing_iteratedDeriv]; rfl)
-            · exact hcd_m.continuousOn_iteratedFDerivWithin (Nat.cast_le.2 (by omega))
+            · exact hcd_m.continuousOn_iteratedFDerivWithin (by exact_mod_cast (by omega : k ≤ m))
                 isOpen_Ioo.uniqueDiffOn
           · have hkle : k ≤ m := Nat.lt_succ_iff.1 (Nat.cast_lt.1 hk)
             by_cases hkm : k = m
-            · subst hkm
+            · subst k
               intro κ hκ
               have hev : iteratedFDerivWithin ℝ m (J i j ν c θ) (Ioo (κ_min / 4) (4 * κ_max)) =ᶠ[𝓝 κ]
                   fun t => ContinuousMultilinearMap.mkPiRing ℝ (Fin m)
@@ -2540,45 +2586,46 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
                 filter_upwards [isOpen_Ioo.mem_nhds hκ] with t ht
                 rw [iteratedFDerivWithin_of_isOpen isOpen_Ioo ht,
                   iteratedFDeriv_eq_mkPiRing_iteratedDeriv]
-              exact (((ContinuousMultilinearMap.mkPiRingCLM ℝ (Fin m) ℂ).hasFDerivAt.comp κ
+              exact (((ContinuousMultilinearMap.piFieldEquiv ℝ (Fin m) ℂ).toContinuousLinearEquiv.toContinuousLinearMap.hasFDerivAt.comp κ
                 (hdiff_on κ hκ).hasFDerivAt).differentiableAt.congr_of_eventuallyEq hev).differentiableWithinAt
-            · exact hcd_m.differentiableOn_iteratedFDerivWithin (Nat.cast_lt.2 (by omega))
+            · exact hcd_m.differentiableOn_iteratedFDerivWithin (by exact_mod_cast (by omega : k < m))
                 isOpen_Ioo.uniqueDiffOn
         exact ⟨hcd_succ, heq_succ⟩
   -- Apply `fourier_1d_ibp2_pos` to `iteratedDeriv m (J i j ν c θ) κ`!
   have hJ_ibp : ∀ (i j : Fin 6) (ν : E3) (c θ : ℝ) (m : ℕ), m ≤ 5 →
       ∀ κ ∈ Ioo (κ_min / 4) (4 * κ_max),
         ‖iteratedDeriv m (J i j ν c θ) κ‖ ≤
-          (2 * M * √(π / b)) * rexp (-a * c ^ 2) /
+          (2 * M * √(π / b)) * rexp (-aG * c ^ 2) /
             (1 + (2 * π * (c * ν 0 + ν 1 * Real.cos θ + ν 2 * Real.sin θ)) ^ 2) := by
     intro i j ν c θ m hm κ hκ
     rw [(hJ_deriv i j ν c θ m hm).2 κ hκ]
     set f : ℝ → ℝ := fun r => iteratedDeriv m (fun k => cylKernelH F ε i j k c θ r) κ
     have hcd2 : ContDiff ℝ 2 f := (hcyl i j m hm κ ⟨hκ.1.le, hκ.2.le⟩ c θ).2.1
-    have hbd_f : ∀ ℓ ≤ 2, ∀ r : ℝ, |iteratedDeriv ℓ f r| ≤ M * rexp (-a * c ^ 2) * rexp (-b * r ^ 2) :=
+    have hbd_f : ∀ ℓ ≤ 2, ∀ r : ℝ, |iteratedDeriv ℓ f r| ≤ M * rexp (-aG * c ^ 2) * rexp (-b * r ^ 2) :=
       (hcyl i j m hm κ ⟨hκ.1.le, hκ.2.le⟩ c θ).2.2
     have h0 : Integrable f := ((integrable_exp_neg_mul_sq hb).const_mul _).mono'
       hcd2.continuous.aestronglyMeasurable
       (Filter.Eventually.of_forall fun r => by simpa using hbd_f 0 (Nat.zero_le 2) r)
     have h1 : Integrable (deriv f) := ((integrable_exp_neg_mul_sq hb).const_mul _).mono'
-      (hcd2.continuous_deriv one_ne_zero).aestronglyMeasurable
+      (hcd2.continuous_deriv (by norm_num)).aestronglyMeasurable
       (Filter.Eventually.of_forall fun r => by simpa [iteratedDeriv_one] using hbd_f 1 (by norm_num) r)
     have h2 : Integrable (deriv (deriv f)) := ((integrable_exp_neg_mul_sq hb).const_mul _).mono'
-      (by have : deriv (deriv f) = iteratedDeriv 2 f := by ext r; rw [iteratedDeriv_succ, iteratedDeriv_one]
+      (show Continuous (deriv (deriv f)) by
+          have : deriv (deriv f) = iteratedDeriv 2 f := by ext r; rw [iteratedDeriv_succ, iteratedDeriv_one]
           rw [this]; exact hcd2.continuous_iteratedDeriv 2 le_rfl).aestronglyMeasurable
       (Filter.Eventually.of_forall fun r => by
         simpa [iteratedDeriv_succ, iteratedDeriv_one] using hbd_f 2 le_rfl r)
-    have hibp := fourier_1d_ibp2_pos (fun r => (hcd2.differentiable one_ne_zero r).hasDerivAt)
+    have hibp := fourier_1d_ibp2_pos (fun r => (hcd2.differentiable (by norm_num) r).hasDerivAt)
       (fun r => ((contDiff_succ_iff_deriv.1 hcd2).2.2.differentiable one_ne_zero r).hasDerivAt)
       h0 h1 h2 (c * ν 0 + ν 1 * Real.cos θ + ν 2 * Real.sin θ)
-    have hint_g : ∫ r : ℝ, M * rexp (-a * c ^ 2) * rexp (-b * r ^ 2) =
-        M * √(π / b) * rexp (-a * c ^ 2) := by
+    have hint_g : ∫ r : ℝ, M * rexp (-aG * c ^ 2) * rexp (-b * r ^ 2) =
+        M * √(π / b) * rexp (-aG * c ^ 2) := by
       rw [integral_const_mul, integral_gaussian b]; ring
-    have hi0 : ∫ r : ℝ, |f r| ≤ M * √(π / b) * rexp (-a * c ^ 2) := by
+    have hi0 : ∫ r : ℝ, |f r| ≤ M * √(π / b) * rexp (-aG * c ^ 2) := by
       rw [← hint_g]
       exact integral_mono h0.abs ((integrable_exp_neg_mul_sq hb).const_mul _) fun r => by
         simpa using hbd_f 0 (Nat.zero_le 2) r
-    have hi2 : ∫ r : ℝ, |deriv (deriv f) r| ≤ M * √(π / b) * rexp (-a * c ^ 2) := by
+    have hi2 : ∫ r : ℝ, |deriv (deriv f) r| ≤ M * √(π / b) * rexp (-aG * c ^ 2) := by
       rw [← hint_g]
       exact integral_mono h2.abs ((integrable_exp_neg_mul_sq hb).const_mul _) fun r => by
         simpa [iteratedDeriv_succ, iteratedDeriv_one] using hbd_f 2 le_rfl r
@@ -2599,7 +2646,7 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
         _ ≤ 4 * ‖a - α‖ := by gcongr; exact opNorm_bendLinCLM_le θ
         _ < 4 * rα := by gcongr; exact Metric.mem_ball.1 ha_mem |> fun h => by rwa [dist_eq_norm] at h
         _ = κ_min / 4 := by dsimp only [rα]; ring
-    rw [bendLinCLM_apply] at hdiff ⊢
+    simp only [bendLinCLM_apply] at hdiff ⊢
     have hαθ := hα θ
     rw [abs_sub_lt_iff] at hdiff
     exact ⟨by linarith, by linarith⟩
@@ -2631,25 +2678,25 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
       rw [integral_prod]
       · refine setIntegral_congr_fun measurableSet_Ioc fun θ _ =>
           integral_congr_ae (Filter.Eventually.of_forall fun c => by simp [J, bendLinCLM_apply])
-      · refine ((integrableOn_const (by simp : volume (Ioc (0 : ℝ) (2 * π)) < ⊤)).mul_prod
+      · refine ((integrableOn_const measure_Ioc_lt_top.ne).mul_prod
           ((integrable_exp_neg_mul_sq ha).const_mul (2 * M * √(π / b)))).mono' ?_ ?_
         · -- `AEStronglyMeasurable` on `Ioc 0 (2π) × ℝ` by continuity of `(θ, c) ↦ J i j ν c θ (L_θ a)`
           have hcont_J : Continuous (fun p : ℝ × ℝ => J i j ν p.2 p.1 (bendLinCLM p.1 a)) := by
             refine MeasureTheory.continuous_of_dominated
               (bound := fun r => M * rexp (-b * r ^ 2))
-              (Filter.Eventually.of_forall fun p =>
+              (fun p =>
                 ((Complex.continuous_ofReal.comp (hcyl i j 0 (Nat.zero_le 5) (bendLinCLM p.1 a)
                   ⟨(hball_tube a ha_mem p.1).1.le, (hball_tube a ha_mem p.1).2.le⟩ p.2 p.1).2.1.continuous).mul
                   (by fun_prop)).aestronglyMeasurable)
-              (Filter.Eventually.of_forall fun p => Filter.Eventually.of_forall fun r => by
+              (fun p => Filter.Eventually.of_forall fun r => by
                 rw [norm_mul, Complex.norm_real, Real.norm_eq_abs,
                   Complex.norm_exp_ofReal_mul_I, mul_one]
                 have h := (hcyl i j 0 (Nat.zero_le 5) (bendLinCLM p.1 a)
                   ⟨(hball_tube a ha_mem p.1).1.le, (hball_tube a ha_mem p.1).2.le⟩ p.2 p.1).2.2 0
                   (Nat.zero_le 2) r
-                have hexp1 : rexp (-a * p.2 ^ 2) ≤ 1 := Real.exp_le_one_iff.2 (by nlinarith [sq_nonneg p.2])
+                have hexp1 : rexp (-aG * p.2 ^ 2) ≤ 1 := Real.exp_le_one_iff.2 (by nlinarith [sq_nonneg p.2])
                 exact h.trans (by
-                  calc M * rexp (-a * p.2 ^ 2) * rexp (-b * r ^ 2)
+                  calc M * rexp (-aG * p.2 ^ 2) * rexp (-b * r ^ 2)
                       ≤ M * 1 * rexp (-b * r ^ 2) := by gcongr
                     _ = M * rexp (-b * r ^ 2) := by ring))
               ((integrable_exp_neg_mul_sq hb).const_mul M)
@@ -2675,7 +2722,7 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
           (iteratedDeriv k (J i j ν p.2 p.1) (bendLinCLM p.1 a))).compContinuousLinearMap
           (fun _ => bendLinCLM p.1)
     have hMk_norm : ∀ (k : ℕ), k ≤ 5 → ∀ a ∈ Metric.ball α rα, ∀ p : ℝ × ℝ,
-        ‖Mk k a p‖ ≤ 4 ^ k * (2 * M * √(π / b)) * rexp (-a * p.2 ^ 2) /
+        ‖Mk k a p‖ ≤ 4 ^ k * (2 * M * √(π / b)) * rexp (-aG * p.2 ^ 2) /
           (1 + (2 * π * (p.2 * ν 0 + ν 1 * Real.cos p.1 + ν 2 * Real.sin p.1)) ^ 2) := by
       intro k hk a ha_mem p
       have h1 : ‖Mk k a p‖ ≤ ‖iteratedDeriv k (J i j ν p.2 p.1) (bendLinCLM p.1 a)‖ * 4 ^ k := by
@@ -2691,7 +2738,7 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
         exact mul_le_mul hmk hprod (by positivity) (norm_nonneg _)
       have h2 := hJ_ibp i j ν p.2 p.1 k hk (bendLinCLM p.1 a) (hball_tube a ha_mem p.1)
       calc ‖Mk k a p‖ ≤ _ * 4 ^ k := h1
-        _ ≤ ((2 * M * √(π / b)) * rexp (-a * p.2 ^ 2) /
+        _ ≤ ((2 * M * √(π / b)) * rexp (-aG * p.2 ^ 2) /
               (1 + (2 * π * (p.2 * ν 0 + ν 1 * Real.cos p.1 + ν 2 * Real.sin p.1)) ^ 2)) * 4 ^ k := by
             gcongr
         _ = _ := by ring
@@ -2710,19 +2757,19 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
         rw [heq]
         refine MeasureTheory.continuous_of_dominated
           (bound := fun r => M * rexp (-b * r ^ 2))
-          (Filter.Eventually.of_forall fun p =>
+          (fun p =>
             ((Complex.continuous_ofReal.comp (hcyl i j k hk (bendLinCLM p.1 a)
               ⟨(hball_tube a ha_mem p.1).1.le, (hball_tube a ha_mem p.1).2.le⟩ p.2 p.1).2.1.continuous).mul
               (by fun_prop)).aestronglyMeasurable)
-          (Filter.Eventually.of_forall fun p => Filter.Eventually.of_forall fun r => by
+          (fun p => Filter.Eventually.of_forall fun r => by
             rw [norm_mul, Complex.norm_real, Real.norm_eq_abs,
               Complex.norm_exp_ofReal_mul_I, mul_one]
             have h := (hcyl i j k hk (bendLinCLM p.1 a)
               ⟨(hball_tube a ha_mem p.1).1.le, (hball_tube a ha_mem p.1).2.le⟩ p.2 p.1).2.2 0
               (Nat.zero_le 2) r
-            have hexp1 : rexp (-a * p.2 ^ 2) ≤ 1 := Real.exp_le_one_iff.2 (by nlinarith [sq_nonneg p.2])
+            have hexp1 : rexp (-aG * p.2 ^ 2) ≤ 1 := Real.exp_le_one_iff.2 (by nlinarith [sq_nonneg p.2])
             refine h.trans ?_
-            calc M * rexp (-a * p.2 ^ 2) * rexp (-b * r ^ 2)
+            calc M * rexp (-aG * p.2 ^ 2) * rexp (-b * r ^ 2)
                 ≤ M * 1 * rexp (-b * r ^ 2) := by gcongr
               _ = M * rexp (-b * r ^ 2) := by ring)
           ((integrable_exp_neg_mul_sq hb).const_mul M)
@@ -2789,7 +2836,7 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
         have hmk_c : Continuous (fun p : ℝ × ℝ =>
             ContinuousMultilinearMap.mkPiRing ℝ (Fin k)
               (iteratedDeriv k (J i j ν p.2 p.1) (bendLinCLM p.1 a))) :=
-          (ContinuousMultilinearMap.mkPiRingCLM ℝ (Fin k) ℂ).continuous.comp hJ_cont_p
+          (ContinuousMultilinearMap.piFieldEquiv ℝ (Fin k) ℂ).toContinuousLinearEquiv.toContinuousLinearMap.continuous.comp hJ_cont_p
         refine Continuous.comp (f := fun pair : ContinuousMultilinearMap ℝ (fun _ : Fin k => ℝ) ℂ × (E3 →L[ℝ] ℝ) =>
             pair.1.compContinuousLinearMap (fun _ => pair.2))
           ?_ (hmk_c.prodMk hL_cont)
@@ -2932,7 +2979,7 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
           have hcont : ContinuousOn F_entry (Metric.ball α rα) := by
             intro a ha_mem
             refine (continuousAt_const.mul (MeasureTheory.continuousAt_of_dominated
-              (bound := fun p : ℝ × ℝ => (2 * M * √(π / b)) * rexp (-a * p.2 ^ 2))
+              (bound := fun p : ℝ × ℝ => (2 * M * √(π / b)) * rexp (-aG * p.2 ^ 2))
               (by filter_upwards [Metric.isOpen_ball.mem_nhds ha_mem] with a' ha'
                   have h := hMk_aesm 0 (Nat.zero_le 5) a' ha'
                   exact ((ContinuousMultilinearMap.apply ℝ (fun _ : Fin 0 => E3) ℂ
@@ -2946,7 +2993,7 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
                     have hden : (1 : ℝ) ≤ 1 + (2 * π * (p.2 * ν 0 + ν 1 * Real.cos p.1 +
                         ν 2 * Real.sin p.1)) ^ 2 := by positivity
                     exact h.trans (div_le_self (by positivity) hden))
-              (by simpa [one_mul] using (integrableOn_const (by simp : volume (Ioc (0 : ℝ) (2 * π)) < ⊤)).mul_prod
+              (by simpa [one_mul] using (integrableOn_const measure_Ioc_lt_top.ne).mul_prod
                     ((integrable_exp_neg_mul_sq ha).const_mul (2 * M * √(π / b))))
               (Filter.Eventually.of_forall fun p => by
                 have hcd0 := (hJ_deriv i j ν p.2 p.1 0 (Nat.zero_le 5)).1.continuousOn
@@ -2955,7 +3002,7 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
           refine ⟨contDiffOn_zero.2 hcont, fun a ha_mem => ?_⟩
           ext v
           have hI : Integrable (Mk 0 a) μθc :=
-            ((integrableOn_const (by simp : volume (Ioc (0 : ℝ) (2 * π)) < ⊤)).mul_prod
+            ((integrableOn_const measure_Ioc_lt_top.ne).mul_prod
               ((integrable_exp_neg_mul_sq ha).const_mul (2 * M * √(π / b)))).mono'
               (hMk_aesm 0 (Nat.zero_le 5) a ha_mem)
               (Filter.Eventually.of_forall fun p => by
@@ -2981,11 +3028,11 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
             refine (HasFDerivAt.congr_of_eventuallyEq ?_ hev)
             let curry := (continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (k + 1) => E3) ℂ).toContinuousLinearMap
             have hbound_k1 : Integrable (fun p : ℝ × ℝ =>
-                4 ^ (k + 1) * (2 * M * √(π / b)) * rexp (-a * p.2 ^ 2)) μθc := by
-              simpa [one_mul] using (integrableOn_const (by simp : volume (Ioc (0 : ℝ) (2 * π)) < ⊤)).mul_prod
+                4 ^ (k + 1) * (2 * M * √(π / b)) * rexp (-aG * p.2 ^ 2)) μθc := by
+              simpa [one_mul] using (integrableOn_const measure_Ioc_lt_top.ne).mul_prod
                 ((integrable_exp_neg_mul_sq ha).const_mul (4 ^ (k + 1) * (2 * M * √(π / b))))
             have hI_k : Integrable (Mk k a) μθc :=
-              ((integrableOn_const (by simp : volume (Ioc (0 : ℝ) (2 * π)) < ⊤)).mul_prod
+              ((integrableOn_const measure_Ioc_lt_top.ne).mul_prod
                 ((integrable_exp_neg_mul_sq ha).const_mul (4 ^ k * (2 * M * √(π / b))))).mono'
                 (hMk_aesm k (Nat.le_of_succ_le hk) a ha_mem)
                 (Filter.Eventually.of_forall fun p => by
@@ -3002,7 +3049,7 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
                   exact h.trans (div_le_self (by positivity) hden))
             have hd_int := hasFDerivAt_integral_of_dominated_loc_of_deriv_le
               (μ := μθc) (F := fun a' p => Mk k a' p) (F' := fun a' p => curry (Mk (k + 1) a' p))
-              (bound := fun p => 4 ^ (k + 1) * (2 * M * √(π / b)) * rexp (-a * p.2 ^ 2))
+              (bound := fun p => 4 ^ (k + 1) * (2 * M * √(π / b)) * rexp (-aG * p.2 ^ 2))
               (Metric.ball_mem_nhds a hδ)
               (by filter_upwards [Metric.ball_mem_nhds a hδ] with a' ha'
                   exact hMk_aesm k (Nat.le_of_succ_le hk) a' (hsub ha'))
@@ -3039,7 +3086,7 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
                           (Finset.prod_le_prod (fun _ _ => norm_nonneg _)
                             (fun _ _ => opNorm_bendLinCLM_le p.1)).trans (by simp)
                         simpa [mul_comm] using mul_le_mul_of_nonneg_left this (norm_nonneg M))⟩
-                  have h1 := (compL.comp (ContinuousMultilinearMap.mkPiRingCLM ℝ (Fin k) ℂ)).hasFDerivAt.comp a'
+                  have h1 := (compL.comp (ContinuousMultilinearMap.piFieldEquiv ℝ (Fin k) ℂ).toContinuousLinearEquiv.toContinuousLinearMap).hasFDerivAt.comp a'
                     (hdJ.hasFDerivAt.comp a' (bendLinCLM p.1).hasFDerivAt)
                   refine h1.congr_fderiv ?_
                   ext w v
@@ -3063,7 +3110,7 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
             refine ContinuousWithinAt.congr ?_ (fun a' ha' => (heq_succ a' ha').symm)
               (heq_succ a ha_mem).symm
             refine (continuousAt_const.smul (MeasureTheory.continuousAt_of_dominated
-              (bound := fun p : ℝ × ℝ => 4 ^ (k + 1) * (2 * M * √(π / b)) * rexp (-a * p.2 ^ 2))
+              (bound := fun p : ℝ × ℝ => 4 ^ (k + 1) * (2 * M * √(π / b)) * rexp (-aG * p.2 ^ 2))
               (by filter_upwards [Metric.isOpen_ball.mem_nhds ha_mem] with a' ha'
                   exact hMk_aesm (k + 1) hk a' ha')
               (by filter_upwards [Metric.isOpen_ball.mem_nhds ha_mem] with a' ha'
@@ -3072,7 +3119,7 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
                     have hden : (1 : ℝ) ≤ 1 + (2 * π * (p.2 * ν 0 + ν 1 * Real.cos p.1 +
                         ν 2 * Real.sin p.1)) ^ 2 := by positivity
                     exact h.trans (div_le_self (by positivity) hden))
-              (by simpa [one_mul] using (integrableOn_const (by simp : volume (Ioc (0 : ℝ) (2 * π)) < ⊤)).mul_prod
+              (by simpa [one_mul] using (integrableOn_const measure_Ioc_lt_top.ne).mul_prod
                     ((integrable_exp_neg_mul_sq ha).const_mul (4 ^ (k + 1) * (2 * M * √(π / b)))))
               (Filter.Eventually.of_forall fun p => by
                 have hc_J : ContinuousAt (fun a' => iteratedDeriv (k + 1) (J i j ν p.2 p.1) (bendLinCLM p.1 a')) a :=
@@ -3089,7 +3136,7 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
                         (Finset.prod_le_prod (fun _ _ => norm_nonneg _)
                           (fun _ _ => opNorm_bendLinCLM_le p.1)).trans (by simp)
                       simpa [mul_comm] using mul_le_mul_of_nonneg_left this (norm_nonneg M))⟩
-                exact (compL.comp (ContinuousMultilinearMap.mkPiRingCLM ℝ (Fin (k + 1)) ℂ)).continuous.continuousAt.comp
+                exact (compL.comp (ContinuousMultilinearMap.piFieldEquiv ℝ (Fin (k + 1)) ℂ).toContinuousLinearEquiv.toContinuousLinearMap).continuous.continuousAt.comp
                   hc_J))).continuousWithinAt
           have hcd_succ : ContDiffOn ℝ (k + 1) F_entry (Metric.ball α rα) := by
             rw [contDiffOn_iff_continuousOn_differentiableOn_deriv Metric.isOpen_ball.uniqueDiffOn]
@@ -3123,7 +3170,7 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
     have hhalf : ‖(1 / 2 : ℂ)‖ = 1 / 2 := by norm_num
     rw [hhalf]
     have hI_k : Integrable (Mk k α) μθc :=
-      ((integrableOn_const (by simp : volume (Ioc (0 : ℝ) (2 * π)) < ⊤)).mul_prod
+      ((integrableOn_const measure_Ioc_lt_top.ne).mul_prod
         ((integrable_exp_neg_mul_sq ha).const_mul (4 ^ k * (2 * M * √(π / b))))).mono'
         (hMk_aesm k hk α (Metric.mem_ball_self hrα))
         (Filter.Eventually.of_forall fun p => by
@@ -3133,36 +3180,36 @@ theorem norm_iteratedFDeriv_cutSymCLM_le {F κ_min κ_max ε : ℝ} (hF : 1 ≤ 
           simpa [one_mul] using h.trans (div_le_self (by positivity) hden))
     have hdom_rad : Integrable (fun p : ℝ × ℝ =>
         4 ^ k * (2 * M * √(π / b)) *
-          (rexp (-a * p.2 ^ 2) *
+          (rexp (-aG * p.2 ^ 2) *
             (1 + (2 * π * (p.2 * ν 0 + ν 1 * Real.cos p.1 + ν 2 * Real.sin p.1)) ^ 2)⁻¹)) μθc :=
-      ((integrableOn_const (by simp : volume (Ioc (0 : ℝ) (2 * π)) < ⊤)).mul_prod
+      ((integrableOn_const measure_Ioc_lt_top.ne).mul_prod
         ((integrable_exp_neg_mul_sq ha).const_mul (4 ^ k * (2 * M * √(π / b))))).mono'
         (by fun_prop) (Filter.Eventually.of_forall fun p => by
           rw [Real.norm_of_nonneg (by positivity), one_mul]
           have h1 : (1 + (2 * π * (p.2 * ν 0 + ν 1 * Real.cos p.1 + ν 2 * Real.sin p.1)) ^ 2)⁻¹ ≤ 1 :=
             inv_le_one_of_one_le₀ (le_add_of_nonneg_right (sq_nonneg _))
-          calc _ ≤ 4 ^ k * (2 * M * √(π / b)) * (rexp (-a * p.2 ^ 2) * 1) := by gcongr
+          calc _ ≤ 4 ^ k * (2 * M * √(π / b)) * (rexp (-aG * p.2 ^ 2) * 1) := by gcongr
             _ = _ := by ring)
     have hnorm_le : ‖∫ p : ℝ × ℝ, Mk k α p ∂μθc‖ ≤
         4 ^ k * (2 * M * √(π / b)) *
           ∫ θ in Ioc (0 : ℝ) (2 * π), ∫ c : ℝ,
-            rexp (-a * c ^ 2) *
+            rexp (-aG * c ^ 2) *
               (1 + (2 * π * (c * ν 0 + ν 1 * Real.cos θ + ν 2 * Real.sin θ)) ^ 2)⁻¹ := by
       calc ‖∫ p : ℝ × ℝ, Mk k α p ∂μθc‖
           ≤ ∫ p : ℝ × ℝ, ‖Mk k α p‖ ∂μθc := MeasureTheory.norm_integral_le_integral_norm _
         _ ≤ ∫ p : ℝ × ℝ, 4 ^ k * (2 * M * √(π / b)) *
-              (rexp (-a * p.2 ^ 2) *
+              (rexp (-aG * p.2 ^ 2) *
                 (1 + (2 * π * (p.2 * ν 0 + ν 1 * Real.cos p.1 + ν 2 * Real.sin p.1)) ^ 2)⁻¹) ∂μθc :=
             integral_mono hI_k.norm hdom_rad fun p => by
               simpa [div_eq_mul_inv, mul_assoc] using hMk_norm k hk α (Metric.mem_ball_self hrα) p
         _ = 4 ^ k * (2 * M * √(π / b)) * ∫ p : ℝ × ℝ,
-              rexp (-a * p.2 ^ 2) *
+              rexp (-aG * p.2 ^ 2) *
                 (1 + (2 * π * (p.2 * ν 0 + ν 1 * Real.cos p.1 + ν 2 * Real.sin p.1)) ^ 2)⁻¹ ∂μθc :=
             integral_const_mul _ _
         _ = _ := by
             congr 1
             exact integral_prod _ (by
-              simpa [one_mul] using ((integrableOn_const (by simp : volume (Ioc (0 : ℝ) (2 * π)) < ⊤)).mul_prod
+              simpa [one_mul] using ((integrableOn_const measure_Ioc_lt_top.ne).mul_prod
                 (integrable_exp_neg_mul_sq ha)).mono' (by fun_prop) (Filter.Eventually.of_forall fun p => by
                   rw [Real.norm_of_nonneg (by positivity), one_mul]
                   exact mul_le_of_le_one_right (Real.exp_pos _).le (inv_le_one_of_one_le₀ (le_add_of_nonneg_right (sq_nonneg _)))))
