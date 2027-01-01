@@ -93,7 +93,7 @@ theorem ShellData.nullSub_nullS {R : ℝ} {G : PolarCapScatChart3D.Form3D} (D : 
       (hu.2.2.2 _ hKc hKs)).mono_measure (Measure.restrict_mono D.Mset_sub le_rfl))
   · intro Λ _ fl
     haveI := fl.sFinite
-    filter_upwards [hfc fl, ChordNullSubCore3D.ae_chord_sub fl.ν fl.γ fl.vel fl.measurable_γ
+    filter_upwards [hfc Λ fl, ChordNullSubCore3D.ae_chord_sub fl.ν fl.γ fl.vel fl.measurable_γ
       fl.measurable_vel fl.density hΓ (chrBil_symm hG) hR h0
       (hu.2.1.1.integrableOn_compact_subset hKs hKc)
       (hu.2.1.2.1.integrableOn_compact_subset hKs hKc) hu.2.1.2.2] with m hm1 hm2 a b hch
