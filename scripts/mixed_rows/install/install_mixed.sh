@@ -19,15 +19,33 @@ OT=${1:?usage: install_mixed.sh OLEAN_TAR [REPLAY_TAR]}; RT=${2:-}
 command -v lake >/dev/null || fail "lake not on PATH"
 echo "install_mixed.sh sha256 $(sha256sum "$0" | cut -c1-16)  HEAD $(git rev-parse HEAD)  $(date -u +%FT%TZ)"
 
-# 1. the tree: contains the pinned commit, and every module of the built closure has the pinned bytes
+# 0. stage the row sources first (sha256-bound, refuses to overwrite tracked files); the closure walk reads them
+bash scripts/mixed_rows/stage_mixed_rows.sh || fail "stage"
+# 1. the tree: contains the pinned commit, and the import closure (in this tree) of the 502 recorded modules, plus the
+#    toolchain and the Mathlib pin, have the pinned bytes. (The VM also built the hypotheses file's closure, but the tar
+#    only ships these 502 modules, so only their own closure matters.)
 git merge-base --is-ancestor $PIN HEAD || fail "HEAD does not contain $PIN"
-paths=$(sed 's#\.#/#g; s#$#.lean#' "$here/CLOSURE.txt")
-d=$(git diff --name-only $PIN HEAD -- $paths | wc -l)
-[ "$d" = 0 ] && echo "1 closure ($(wc -l < "$here/CLOSURE.txt") modules) = $PIN bytes: OK" || fail "$d closure files differ from $PIN"
+paths=$(python3 -I - "$here/OLEANS.sha256" <<'PY'
+import os, re, sys
+todo = [l.split()[1][len('.lake/build/lib/lean/'):-len('.olean')] for l in open(sys.argv[1]) if l.rstrip().endswith('.olean')]
+seen = set()
+while todo:
+    m = todo.pop()
+    f = m + '.lean'
+    if m in seen or not os.path.isfile(f): continue
+    seen.add(m)
+    for line in open(f, encoding='utf-8'):
+        r = re.match(r'\s*(?:public\s+)?(?:meta\s+)?import\s+(?:all\s+)?([\w.]+)', line)
+        if r: todo.append(r.group(1).replace('.', '/'))
+print(len(seen), file=sys.stderr)
+print('\n'.join(sorted(s + '.lean' for s in seen)))
+PY
+)
+n=$(echo "$paths" | wc -l); [ "$n" -ge 502 ] || fail "closure walk found only $n files"
+d=$(git diff --name-only $PIN -- $paths lean-toolchain lake-manifest.json lakefile.toml lakefile.lean | wc -l)
+[ "$d" = 0 ] && echo "1 import closure of the 502 modules ($n files) + toolchain/manifest = $PIN bytes: OK" || fail "$d files differ from $PIN: $(git diff --name-only $PIN -- $paths lean-toolchain lake-manifest.json | head -5)"
 [ -z "$(git status --porcelain --untracked-files=no)" ] || fail "tracked tree not clean"
 
-# 2. stage the row sources (sha256-bound, refuses to overwrite tracked files)
-bash scripts/mixed_rows/stage_mixed_rows.sh || fail "stage"
 
 # 3. the archives
 read -r want_sha want_size < "$here/TAR.sha256"
