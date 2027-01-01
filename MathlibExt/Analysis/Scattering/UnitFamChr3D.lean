@@ -15,6 +15,7 @@ RULING_UNITFAM steps 2-4 for the coordinate Christoffel symbols `chr G` of `Pola
 
 * `chrB G z u w = Σₖ Σᵢⱼ Γᵏᵢⱼ uⁱ wʲ eₖ` (the same map as `ShellGlobalChart3D.chrBil`);
 * `koszul_chr`: `DG(z)(v)(v, v) = 2 G z v (chrB G z v v)` for a symmetric, positive `C¹` metric;
+* `UnitMetric.of_extension`, `UnitMetric.of_isCoercive` (E1): one constant `c_G` by compactness;
 * `UnitMetric`: a `C²` symmetric metric, uniformly coercive with constant `c_G ≤ 1`, equal to the
   Euclidean inner product for `‖z‖ ≥ R₀` (the rest condition);
 * `UnitMetric.sprayData`: the truncated spray data (`R = R₀ + 1`, the cut-off `ρ` a smooth bump
@@ -128,6 +129,67 @@ structure UnitMetric (G : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ) (R₀ cG : ℝ) 
   cG_le_one : cG ≤ 1
   coercive : ∀ x v, cG * ‖v‖ ^ 2 ≤ G x v v
   rest : ∀ x, R₀ ≤ ‖x‖ → ∀ u w, G x u w = ⟪u, w⟫_ℝ
+
+/-- **E1: one coercivity constant** from pointwise positivity and a Euclidean rest (compactness of
+`closedBall 0 (max R₀ 0) × sphere 0 1`, then `min · 1`). -/
+theorem exists_cG_of_pos {G : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ} {R₀ : ℝ} (hc : Continuous G)
+    (hpos : ∀ x v, v ≠ 0 → 0 < G x v v)
+    (hrest : ∀ x, R₀ ≤ ‖x‖ → ∀ u w, G x u w = ⟪u, w⟫_ℝ) :
+    ∃ cG, 0 < cG ∧ cG ≤ 1 ∧ ∀ x v, cG * ‖v‖ ^ 2 ≤ G x v v := by
+  set K : Set (E3 × E3) := closedBall 0 (max R₀ 0) ×ˢ sphere 0 1
+  have hK : IsCompact K := (isCompact_closedBall _ _).prod (isCompact_sphere _ _)
+  have hne : K.Nonempty := ⟨(0, EuclideanSpace.single 0 1), by
+    simp [K]⟩
+  have hf : Continuous fun p : E3 × E3 => G p.1 p.2 p.2 := by
+    have h1 : Continuous fun p : E3 × E3 => G p.1 := hc.comp continuous_fst
+    exact (h1.clm_apply continuous_snd).clm_apply continuous_snd
+  obtain ⟨p₀, hp₀, hmin⟩ := hK.exists_isMinOn hne hf.continuousOn
+  have hp₀2 : p₀.2 ≠ 0 := by
+    intro h; have := hp₀.2; simp [h] at this
+  set c₁ := G p₀.1 p₀.2 p₀.2
+  have hc₁ : 0 < c₁ := hpos _ _ hp₀2
+  refine ⟨min c₁ 1, lt_min hc₁ one_pos, min_le_right _ _, fun x v => ?_⟩
+  rcases eq_or_ne v 0 with hv | hv
+  · simp [hv]
+  by_cases hx : ‖x‖ ≤ max R₀ 0
+  · -- scale to the unit sphere
+    set u : E3 := ‖v‖⁻¹ • v
+    have hnv : 0 < ‖v‖ := norm_pos_iff.2 hv
+    have hu : (x, u) ∈ K := ⟨by simpa using hx, by
+      simp [u, norm_smul, hnv.ne']⟩
+    have h1 : c₁ ≤ G x u u := hmin hu
+    have h2 : G x v v = ‖v‖ ^ 2 * G x u u := by
+      have hv' : v = ‖v‖ • u := by simp [u, smul_smul, hnv.ne']
+      conv_lhs => rw [hv']
+      simp only [map_smul, smul_apply, smul_eq_mul]
+      ring
+    rw [h2]
+    calc min c₁ 1 * ‖v‖ ^ 2 ≤ c₁ * ‖v‖ ^ 2 := by gcongr; exact min_le_left _ _
+      _ ≤ ‖v‖ ^ 2 * G x u u := by nlinarith [sq_nonneg ‖v‖]
+  · push Not at hx
+    rw [hrest x (le_of_lt (lt_of_le_of_lt (le_max_left _ _) hx)), real_inner_self_eq_norm_sq]
+    calc min c₁ 1 * ‖v‖ ^ 2 ≤ 1 * ‖v‖ ^ 2 := by gcongr; exact min_le_right _ _
+      _ = ‖v‖ ^ 2 := one_mul _
+
+/-- **E1, packaged** (`UnitMetric.of_extension` of REVIEW_1800_SECOND): a `C²` symmetric metric,
+positive definite at each point and Euclidean for `‖z‖ ≥ R₀`, is a `UnitMetric` for some `c_G`.
+For the convex extension of `exists_convex_extension_full` use `R₀ := R - 1` (the extension is
+Euclidean only from `R - 1`, not from the end theorem's `R₀`). -/
+theorem UnitMetric.of_extension {G : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ} {R₀ : ℝ} (hsm : ContDiff ℝ 2 G)
+    (hsymm : ∀ x u w, G x u w = G x w u) (hpos : ∀ x v, v ≠ 0 → 0 < G x v v)
+    (hrest : ∀ x, R₀ ≤ ‖x‖ → ∀ u w, G x u w = ⟪u, w⟫_ℝ) : ∃ cG, UnitMetric G R₀ cG := by
+  obtain ⟨cG, h0, h1, hco⟩ := exists_cG_of_pos hsm.continuous hpos hrest
+  exact ⟨cG, ⟨hsm, hsymm, h0, h1, hco, hrest⟩⟩
+
+/-- The same from pointwise `IsCoercive` (the form of `ThinCapDefs3D.SmoothMetric.coercive`). -/
+theorem UnitMetric.of_isCoercive {G : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ} {R₀ : ℝ} (hsm : ContDiff ℝ 2 G)
+    (hsymm : ∀ x u w, G x u w = G x w u) (hco : ∀ x, IsCoercive (G x))
+    (hrest : ∀ x, R₀ ≤ ‖x‖ → ∀ u w, G x u w = ⟪u, w⟫_ℝ) : ∃ cG, UnitMetric G R₀ cG := by
+  refine UnitMetric.of_extension hsm hsymm (fun x v hv => ?_) hrest
+  obtain ⟨C, hC, hCu⟩ := hco x
+  have := hCu v
+  have : 0 < C * ‖v‖ * ‖v‖ := by have := norm_pos_iff.2 hv; positivity
+  linarith
 
 namespace UnitMetric
 

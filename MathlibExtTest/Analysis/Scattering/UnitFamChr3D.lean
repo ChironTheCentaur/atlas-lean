@@ -31,6 +31,12 @@ info: 'MathlibExt.Analysis.Scattering.UnitFamChr3D.koszul_chr' depends on axioms
 #print axioms koszul_chr
 
 /--
+info: 'MathlibExt.Analysis.Scattering.UnitFamChr3D.UnitMetric.of_isCoercive' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms UnitMetric.of_isCoercive
+
+/--
 info: 'MathlibExt.Analysis.Scattering.UnitFamChr3D.UnitMetric.density' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
@@ -119,5 +125,9 @@ example : ∃ C : ENNReal, C ≠ ⊤ ∧ ∀ t, |t| ≤ 1 → bump.ν.map (fun m
   bump.density 1
 
 example (t : ℝ) := bump.geodesic launch_mem_band t
+
+/-- E1 on the curved bump: the pointwise facts alone give some `UnitMetric Gc 2 c_G`. -/
+example : ∃ cG, UnitMetric Gc 2 cG :=
+  UnitMetric.of_extension bump.smooth bump.symm bump.pos bump.rest
 
 end MathlibExtTest.UnitFamChr3D
