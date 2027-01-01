@@ -176,4 +176,39 @@ example (K : ChartClass) {ch : MathlibExt.Analysis.Scattering.ScatTensorDefs3D.S
     (h : TrueFam K fam) : ¬ ∃ e, ∀ z lam θ, fam.vel z lam θ 0 = e :=
   Launch.not_one_direction h.2.2
 
+/--
+info: 'MathlibExt.Analysis.Scattering.LocalInjectivity3D.BF_dsF_eq_zero_on' depends on axioms:
+[propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms BF_dsF_eq_zero_on
+
+/--
+info: 'MathlibExt.Analysis.Scattering.LocalInjectivity3D.TrueFamAll.trueFam' depends on axioms:
+[propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms TrueFamAll.trueFam
+
+/-- (c′) restatement (FAMILY_PLAN §2): the true family is geodesic on the region and escaping only
+for launches in the support of the class's cutoff. -/
+example (K : ChartClass) {ch : MathlibExt.Analysis.Scattering.ScatTensorDefs3D.ScatChart}
+    (fam : MathlibExt.Analysis.Scattering.ScatTensorDefs3D.CurveFamily ch) :
+    TrueFam K fam ↔ IsGeodesicOn fam (Function.support K.χ) ch.region ∧
+      EscapesOn fam (Function.support K.χ) ∧ Launch (K := K) fam :=
+  Iff.rfl
+
+/-- (c′): the data premise of `NormalKernelCoV` reads the transform only where `χ ≠ 0`. -/
+example (K : ChartClass) (Nt : NormalOps K) :
+    NormalKernelCoV K Nt ↔ ∃ η₁ > 0, ∀ c : ChartAt K, c.η ≤ η₁ → ∀ F,
+      ∀ fam : MathlibExt.Analysis.Scattering.ScatTensorDefs3D.CurveFamily c.ch, TrueFam K fam →
+      ∀ (u : c.ch.L2F K.r) (g : MathlibExt.Analysis.Scattering.ScatTensorDefs3D.E3 →
+          MathlibExt.Analysis.Scattering.ScatTensorDefs3D.Sym6),
+        (u : _ → _) =ᵐ[c.ch.measureF K.r] g →
+        (∀ z lam θ, K.χ lam ≠ 0 → fam.BF F g z lam θ = 0) → Nt c F fam u = 0 :=
+  Iff.rfl
+
+/-- The class bound on the cutoff's support. -/
+example (K : ChartClass) (lam : ℝ) (h : K.χ lam ≠ 0) : |lam| ≤ K.Λχ := K.χ_supp lam h
+
 end MathlibExtTest.Analysis.Scattering.LocalInjectivity3D

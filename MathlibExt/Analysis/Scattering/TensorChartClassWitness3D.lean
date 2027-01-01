@@ -239,12 +239,30 @@ theorem mem₁ : K₁.Mem O₁ 1 (1 / 5) G₁ U₁ xt₁ where
     norm_num
   cap_sub := cap_sub₁
 
-/-- The 5d class over `K₁`: weight `r = 0`, launch cutoff `χ = 1`. -/
+/-- The launch cutoff of the witness: `χ(λ) = max 0 (1/4 - λ²)`, supported in `[-1/2, 1/2]`
+(REVIEW_FAMILY_PLAN_SECOND A2: the miss margin on `chart₁` then has a factor 4). -/
+noncomputable def χ₁ (lam : ℝ) : ℝ := max 0 (1 / 4 - lam ^ 2)
+
+theorem χ₁_ne_zero_iff (lam : ℝ) : χ₁ lam ≠ 0 ↔ |lam| < 1 / 2 := by
+  have h : lam ^ 2 < 1 / 4 ↔ |lam| < 1 / 2 := by
+    rw [show (1 / 4 : ℝ) = (1 / 2) ^ 2 by norm_num, sq_lt_sq,
+      abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
+  rw [← h, χ₁]
+  constructor
+  · intro hne
+    by_contra hle
+    exact hne (max_eq_left (by linarith [not_lt.1 hle]))
+  · intro hlt
+    exact (lt_max_of_lt_right (by linarith : (0 : ℝ) < 1 / 4 - lam ^ 2)).ne'
+
+/-- The 5d class over `K₁`: weight `r = 0`, launch cutoff `χ₁` (support `(-1/2, 1/2)`). -/
 noncomputable def K₁' : LocalInjectivity3D.ChartClass where
   toChartClass := K₁
   r := 0
-  χ := fun _ => 1
-  χ_ne_zero := ⟨1, one_pos, fun _ _ => one_ne_zero⟩
+  χ := χ₁
+  χ_ne_zero := ⟨1 / 2, by norm_num, fun lam hlam => (χ₁_ne_zero_iff lam).2 (abs_lt.2 hlam)⟩
+  Λχ := 1 / 2
+  χ_supp := fun lam h => ((χ₁_ne_zero_iff lam).1 h).le
 
 /-- A chart of `K₁'` at every height `η ∈ (0, η̄]`. -/
 noncomputable def chart₁ (η : ℝ) (hη : η ∈ Ioc 0 K₁.ηbar) : ChartAt K₁' where
