@@ -97,7 +97,7 @@ theorem levC_pos (D : ShellData R G) {d r₁ r₀ : ℝ} (hd : 0 < d) (hr₁ : 0
 test's `flat_inputs` with `G`, `R`, `M` free. -/
 theorem curved_inputs (D : ShellData R G) (hG : ThinCapDefs3D.SmoothMetric G)
     {Kof : (Fin 4 → ℝ) → LocalInjectivity3D.ChartClass} (O : RungOpen Kof) (f : E3 → Sym6)
-    {d r₁ r₀ : ℝ} (hd : 0 < d) (hr₁ : 0 ≤ r₁) (hr : r₁ < r₀) :
+    {d r₁ r₀ : ℝ} (hd : 0 < d) (hr₁ : 0 ≤ r₁) (hr : r₁ < r₀) (hr₀R : r₀ ≤ (D.R₀ + R) / 2) :
     TensorRigidityInputs Kof O.Bx O.Nt volume (shellXt R) D.ds D.bdry f D.nullS (colC D) r₀ R
       (sphereMarg d r₁ R) Prod.fst (levC D r₀) (shellAdm D.Mset (Metric.ball 0 R)) where
   hZero := O.hZero
@@ -117,6 +117,7 @@ theorem curved_inputs (D : ShellData R G) (hG : ThinCapDefs3D.SmoothMetric G)
   bdryZero := shellBdry_zero _ _
   nullSub := fun u σ hu hf => ChordNullSubShell3D.ShellData.nullSub_nullS D hG u σ hu hf
   topEmpty := omega_shellXt_top (D.R₀_nonneg.trans D.R₀_lt.le)
+  lowS := ⟨(r₀, ()), ⟨⟨le_rfl, hr₀R⟩, trivial⟩, le_rfl⟩
 
 variable {P ι B : Type*}
 
@@ -124,12 +125,12 @@ variable {P ι B : Type*}
 field proved (`RS = (R₀ + R)/2`). -/
 theorem curved_shellRest (D : ShellData R G) (hG : ThinCapDefs3D.SmoothMetric G)
     {Kof : (Fin 4 → ℝ) → LocalInjectivity3D.ChartClass} (O : RungOpen Kof) (f : E3 → Sym6)
-    {d r₁ r₀ : ℝ} (hd : 0 < d) (hr₁ : 0 ≤ r₁) (hr : r₁ < r₀)
+    {d r₁ r₀ : ℝ} (hd : 0 < d) (hr₁ : 0 ≤ r₁) (hr : r₁ < r₀) (hr₀R : r₀ ≤ (D.R₀ + R) / 2)
     (Sp : CapSplit D Kof O.Nt (colC D) (sphereMarg d r₁ R) Prod.fst (levC D r₀)) :
     ShellRest ℝ (Fin 4) Unit r₀ R G D.Mset f :=
   ⟨D, Kof, O.Bx, O.Nt, colC D, sphereMarg d r₁ R, Prod.fst, levC D r₀, rfl,
     ⟨(D.R₀ + R) / 2, by linarith [D.R₀_lt], fun σ hσ => ⟨(), hσ, trivial⟩⟩, ⟨Sp⟩,
-    ⟨curved_inputs D hG O f hd hr₁ hr⟩⟩
+    ⟨curved_inputs D hG O f hd hr₁ hr hr₀R⟩⟩
 
 /-- Shell data from any `M ⊆ closedBall 0 R₀`, `0 ≤ R₀ < R` (`M` need not be closed). -/
 def shellDataOf (M : Set E3) {R₀ : ℝ} (h0 : 0 ≤ R₀) (hR : R₀ < R)
@@ -313,7 +314,7 @@ margins `sphereMarg d r₁ R` and the levels `[r₀, (R₀+R)/2]` are given. Eve
 `ShellRest` is proved here, for every such `G`. -/
 theorem shellRest_of_rungs (σ : ShellScalings) {G : Form3D} (hGm : ThinCapDefs3D.SmoothMetric G)
     (hG : ContDiff ℝ 4 G) {τlo r₁ r₀ R R₀ : ℝ} (hτ : 0 < τlo) (hτ₁ : τlo ≤ r₁) (hr : r₁ < r₀)
-    (h0 : 0 ≤ R₀) (hR : R₀ < R)
+    (h0 : 0 ≤ R₀) (hR : R₀ < R) (hr₀R : r₀ ≤ (R₀ + R) / 2)
     (hκ : ∃ κ > 0, ∀ z : E3, τlo ≤ ‖z‖ → ‖z‖ ≤ R → ∀ v : E3, inner ℝ z v = 0 →
       κ * ‖v‖ ^ 2 ≤ sphereForm G z v)
     {M : Set E3} (hM : M ⊆ Metric.closedBall 0 R₀) (f : E3 → Sym6) :
@@ -332,7 +333,7 @@ theorem shellRest_of_rungs (σ : ShellScalings) {G : Form3D} (hGm : ThinCapDefs3
     exists_kof σ hG hGm (hτ.trans_le hτ₁) (h0.trans_lt hR) hκ0
     (fun z hz hzR v hv => hκv z (hτ₁.trans hz) hzR v hv)
   refine ⟨d, hd0, hd1, κ', hκ', cG, hcG, Kof, fun m hm hle => ?_, fun O Sp =>
-    curved_shellRest _ hGm O f hd0 (hτ.le.trans hτ₁) hr Sp⟩
+    curved_shellRest _ hGm O f hd0 (hτ.le.trans hτ₁) hr hr₀R Sp⟩
   obtain ⟨h1, h2, h3, -, -, -, -, h8⟩ := hK m hm hle
   exact ⟨h1, h2, h3, h8⟩
 

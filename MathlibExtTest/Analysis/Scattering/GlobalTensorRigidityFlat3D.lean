@@ -183,6 +183,8 @@ theorem flat_inputs {f : E3 → Sym6} (O : FlatOpen f) :
   nullSub := fun u σ hu hf =>
     ChordNullSubShell3D.ShellData.nullSub_nullS flatD smooth_flatG u σ hu hf
   topEmpty := flat_topEmpty
+  lowS := ⟨(1 / 4, ()), (flat_levels_covered.choose_spec.2 (1 / 4) ⟨le_rfl, by norm_num⟩).1,
+    le_rfl⟩
 
 /-- **The flat instance of `hrest`**: `ShellRest` at `G = δ`, `R = 6`, `r₀ = 1/4`, from the open
 inputs and a cap split, and nothing else. -/
