@@ -14,7 +14,7 @@ the levels `r ≥ 0` of the margin class `m` (`∀ i, m i ≤ sphereMarg … r i
 `thr m ≤ r ≤ R − m 3`, with the lower threshold
 `thr m = max (2 m₀/(d(1+d))) (max √(m₁/c₁) (r₀ + m₂))`, `c₁ = (1+d)² + d² − 1`.
 
-The depth is `min (η/8) ((R − R₀)/4)` (`η/8 < η/4`, the radial room of a piece below its level), cut further to `thr m − R₀` when that is positive, chosen
+The depth is `min (η/8) (l₂η/4) ((R − R₀)/4)` (`η/8 < η/4`, the radial room of a piece below its level), cut further to `thr m − R₀` when that is positive, chosen
 by an `if` (not by the positive part, which would make `depth_pos` false at `thr m = R₀`):
 * if `thr m ≤ R₀`, the level `R₀` is in the class (when `R₀ ≤ R − m 3`), so caps at `rr = R₀`
   serve every `σ > R₀`;
@@ -81,37 +81,46 @@ theorem thr_le_of_mem_class {d r₀ R r : ℝ} {m : Fin 4 → ℝ} (hd : 0 < d) 
 noncomputable def rho (d r₀ R₀ : ℝ) (m : Fin 4 → ℝ) : ℝ := thr d r₀ m - R₀
 
 /-- **The depth served by the caps at height `η`** (B1′ repair; an `if`, not the positive part). -/
-noncomputable def depth (d r₀ R₀ R : ℝ) (m : Fin 4 → ℝ) (η : ℝ) : ℝ :=
-  if rho d r₀ R₀ m ≤ 0 then min (η / 8) ((R - R₀) / 4)
-  else min (min (η / 8) ((R - R₀) / 4)) (rho d r₀ R₀ m)
+noncomputable def depth (d r₀ R₀ R l₂ : ℝ) (m : Fin 4 → ℝ) (η : ℝ) : ℝ :=
+  if rho d r₀ R₀ m ≤ 0 then min (min (η / 8) (l₂ * η / 4)) ((R - R₀) / 4)
+  else min (min (min (η / 8) (l₂ * η / 4)) ((R - R₀) / 4)) (rho d r₀ R₀ m)
 
-theorem depth_pos {d r₀ R₀ R : ℝ} (hR : R₀ < R) (m : Fin 4 → ℝ) {η : ℝ} (hη : 0 < η) :
-    0 < depth d r₀ R₀ R m η := by
+theorem depth_pos {d r₀ R₀ R l₂ : ℝ} (hR : R₀ < R) (hl : 0 < l₂) (m : Fin 4 → ℝ) {η : ℝ} (hη : 0 < η) :
+    0 < depth d r₀ R₀ R l₂ m η := by
   unfold depth
   split_ifs with h
-  · exact lt_min (by linarith) (by linarith)
-  · exact lt_min (lt_min (by linarith) (by linarith)) (by linarith)
+  · exact lt_min (lt_min (by linarith) (by positivity)) (by linarith)
+  · exact lt_min (lt_min (lt_min (by linarith) (by positivity)) (by linarith)) (by linarith)
 
-theorem depth_le_eighth (d r₀ R₀ R : ℝ) (m : Fin 4 → ℝ) (η : ℝ) :
-    depth d r₀ R₀ R m η ≤ η / 8 := by
+theorem depth_le_eighth (d r₀ R₀ R l₂ : ℝ) (m : Fin 4 → ℝ) (η : ℝ) :
+    depth d r₀ R₀ R l₂ m η ≤ η / 8 := by
   unfold depth
   split_ifs
-  · exact min_le_left _ _
   · exact (min_le_left _ _).trans (min_le_left _ _)
+  · exact ((min_le_left _ _).trans (min_le_left _ _)).trans (min_le_left _ _)
 
-theorem depth_le_gap (d r₀ R₀ R : ℝ) (m : Fin 4 → ℝ) (η : ℝ) :
-    depth d r₀ R₀ R m η ≤ (R - R₀) / 4 := by
+/-- `depth ≤ l₂ η/4`: a cap at `rr = R₀` reaches `R₀ + l₂ η/4 > σ` whenever the layer meets `M`
+(REVIEW_1804_CAPS_SECOND A1: the UC anchor above `σ` is then nonempty). -/
+theorem depth_le_lateral (d r₀ R₀ R l₂ : ℝ) (m : Fin 4 → ℝ) (η : ℝ) :
+    depth d r₀ R₀ R l₂ m η ≤ l₂ * η / 4 := by
+  unfold depth
+  split_ifs
+  · exact (min_le_left _ _).trans (min_le_right _ _)
+  · exact ((min_le_left _ _).trans (min_le_left _ _)).trans (min_le_right _ _)
+
+theorem depth_le_gap (d r₀ R₀ R l₂ : ℝ) (m : Fin 4 → ℝ) (η : ℝ) :
+    depth d r₀ R₀ R l₂ m η ≤ (R - R₀) / 4 := by
   unfold depth
   split_ifs
   · exact min_le_right _ _
   · exact (min_le_left _ _).trans (min_le_right _ _)
 
 /-- **Case `thr m > R₀`**: every level `σ ≥ 0` of the class has `σ − depth ≥ R₀`. -/
-theorem le_sub_depth_of_rho_pos {d r₀ R₀ R σ : ℝ} {m : Fin 4 → ℝ} (hd : 0 < d) (hσ0 : 0 ≤ σ)
+theorem le_sub_depth_of_rho_pos {d r₀ R₀ R l₂ σ : ℝ} {m : Fin 4 → ℝ} (hd : 0 < d) (hσ0 : 0 ≤ σ)
     (hρ : 0 < rho d r₀ R₀ m) (hm : ∀ i, m i ≤ sphereMarg d r₀ R σ i) (η : ℝ) :
-    R₀ ≤ σ - depth d r₀ R₀ R m η := by
+    R₀ ≤ σ - depth d r₀ R₀ R l₂ m η := by
   have ht := thr_le_of_mem_class hd hσ0 hm
-  have : depth d r₀ R₀ R m η ≤ rho d r₀ R₀ m := by
+  have : depth d r₀ R₀ R l₂ m η ≤ rho d r₀ R₀ m := by
     unfold depth
     split_ifs with h
     · exact absurd h (not_le.2 hρ)

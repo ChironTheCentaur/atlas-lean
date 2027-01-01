@@ -24,8 +24,8 @@ theorem thr_instance : thr 1 (1 / 4) ![1 / 4, 1 / 4, 1 / 4, 1 / 2] ≤ 1 :=
   thr_le_of_mem_class one_pos zero_le_one class_instance
 
 /-- The depth is positive at every height, whatever `ρ` is. -/
-theorem depth_instance : 0 < depth 1 (1 / 4) 1 2 ![1 / 4, 1 / 4, 1 / 4, 1 / 2] (1 / 10) :=
-  depth_pos (by norm_num) _ (by norm_num)
+theorem depth_instance : 0 < depth 1 (1 / 4) 1 2 1 ![1 / 4, 1 / 4, 1 / 4, 1 / 2] (1 / 10) :=
+  depth_pos (by norm_num) one_pos _ (by norm_num)
 
 /-- **Control** (REVIEW_CAP_GLUE_SCOPE_SECOND): the positive-part choice `min (η/8) (max ρ 0)` is
 `0` at `ρ = 0`, so `depth_pos` would fail for it; the `if` avoids this. -/
