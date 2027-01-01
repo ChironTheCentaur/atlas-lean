@@ -491,7 +491,8 @@ theorem shell_classBridge_of (σ : ShellScalings) {d r₀ R : ℝ} (hd : 0 < d) 
 pair of end margins `a, b > 0` (with `r₀ + a ≤ R − b`), there is a depth ceiling `d₀ > 0` such
 that for every cap depth `d ∈ (0, min d₀ 1]` and every margin vector `m > 0` with `m₃ = a`,
 `m₄ = b` (so `m₀, m₁, m₂` may be read off the levels of depth `d`), one class `K` (with
-`rlo = r₀ + m₃`, `rhi = R − m₄`, `d` fixed, `m₁ = m₀`, `m₄ = m₂`, `η̄ = min (m₃/2) (m₄/(2λ₂))`) holds every cap `(O, r, d, G)`
+`rlo = r₀ + m₃`, `rhi = R − m₄`, `d` fixed, `m₁ = m₀`, `m₄ = m₂`,
+`η̄ = min (m₃/2) (m₄/(2λ₂))`) holds every cap `(O, r, d, G)`
 whose level `r` is in the margin class `sphereMarg d r₀ R`. The convexity and coercivity constants
 `κ, c_G` come from compactness of the annulus (they do not depend on `d`), so `d₀ = κ c_G rlo / 2`
 meets the class's d-ceiling `d / ((1 + d) rlo) < κ c_G`. With explicit `κ, c_G`, use
