@@ -6,6 +6,7 @@ Authors: ATLAS Formalization Project
 module
 
 public import MathlibExt.Analysis.Scattering.BoxModelOwnBend3D
+public import MathlibExt.Analysis.Scattering.LaunchJacDerivZF3D
 
 /-!
 # The row split of the Δ-Jacobian error (K2B-4c, step 3, part t; review of #1793, R1)
@@ -20,6 +21,11 @@ of `E` against the large `∇Q`, so it needs those rows without the `1/a` and wi
 
 (Rows `1, 2` of the model `h − D bendQ(Δ) h · e₀` are `hᵢ`; of the true derivative,
 `hᵢ + (D²ψ(D, H))ᵢ / t + R(0, H)ᵢ / t` with `‖D‖, ‖H‖ ≤ t`.)
+
+* `jacZ_sub_row_le` (review R2, `Z`-partial): for `i = 1, 2`,
+  `|(boxUZΔ h k − frozenVZΔ h k)ᵢ| ≤ M₃ t² ‖Δ‖ ‖h‖ ‖k‖` (the frozen `Z`-derivative is a multiple
+  of `e₀`, so its rows `1, 2` vanish; the true one is
+  `t⁻¹ (D²ψ(z, z + D) − D²ψ(z, z))(H, H)(0, K)`).
 -/
 
 @[expose] public section
@@ -32,6 +38,10 @@ open MathlibExt.Analysis.Scattering.KernelToBox3D (diagLin diagLin_apply)
 open MathlibExt.Analysis.Scattering.LaunchKernelFrozen3D (boxScaleA e0 e0_apply bendQ)
 open MathlibExt.Analysis.Scattering.BoxModelOwnBend3D (bil bil_apply norm_bil_le abs_apply_le
   taylor1_remainder_le ownA₁ ownA₂ ownB fderiv_bendQ_apply)
+open MathlibExt.Analysis.Scattering.LaunchCoordDerivZ3D (abs_boxScaleA_le)
+open MathlibExt.Analysis.Scattering.LaunchJacDeriv3D (norm_d2_sub_le)
+open MathlibExt.Analysis.Scattering.LaunchJacDerivZ3D (boxUZΔ boxUZΔ_apply)
+open MathlibExt.Analysis.Scattering.LaunchJacDerivZF3D (frozenVZΔ frozenVZΔ_apply)
 
 local notation "E3" => EuclideanSpace ℝ (Fin 3)
 
@@ -112,5 +122,59 @@ theorem box_model_fderiv_row_le {ψ : E3 × E3 → E3} {z Δ : E3} {a t M₂ M�
   have hn : 0 ≤ ‖Δ‖ := norm_nonneg _
   have hnh : 0 ≤ ‖h‖ := norm_nonneg _
   nlinarith
+
+/-- **Row split, R2 (`Z`-partial).** Rows `1, 2` of the `Z`-derivative error of the Jacobians are
+`≤ M₃ t² ‖Δ‖ ‖h‖ ‖k‖` (no `1/a`). -/
+theorem jacZ_sub_row_le {ψ : E3 × E3 → E3} {z Δ : E3} {a t M₃ : ℝ} (ha : 0 < a)
+    (ht : 0 < t) (hat : a * t ≤ 1)
+    (hG1 : ∀ k v : E3, fderiv ℝ (fderiv ℝ ψ) (z, z) (k, k) ((0 : E3), v) = 0)
+    (hψ : ∀ r ∈ Icc (0 : ℝ) 1,
+      ContDiffAt ℝ 3 ψ ((z, z) + r • ((0 : E3), diagLin (boxScaleA a t) Δ)))
+    (hM₃ : ∀ r ∈ Icc (0 : ℝ) 1,
+      ‖iteratedFDeriv ℝ 3 ψ ((z, z) + r • ((0 : E3), diagLin (boxScaleA a t) Δ))‖ ≤ M₃)
+    (h k : E3) (i : Fin 3) (hi : i ≠ 0) :
+    |(boxUZΔ ψ z a t Δ h k - frozenVZΔ ψ z a t Δ h k) i| ≤
+      M₃ * t ^ 2 * ‖Δ‖ * ‖h‖ * ‖k‖ := by
+  set D := diagLin (boxScaleA a t) Δ with hDdef
+  set H := diagLin (boxScaleA a t) h with hHdef
+  set K := diagLin (boxScaleA a t) k with hKdef
+  have hM₃0 : 0 ≤ M₃ := (norm_nonneg _).trans (hM₃ 0 ⟨le_rfl, zero_le_one⟩)
+  have hs := abs_boxScaleA_le ha ht hat
+  have hD : ‖D‖ ≤ t * ‖Δ‖ := BoxCurveTaylor3D.norm_diagLin_le hs Δ
+  have hH : ‖H‖ ≤ t * ‖h‖ := BoxCurveTaylor3D.norm_diagLin_le hs h
+  have hK : ‖K‖ ≤ t * ‖k‖ := BoxCurveTaylor3D.norm_diagLin_le hs k
+  set R₂ := fderiv ℝ (fderiv ℝ ψ) (z, z + D) - fderiv ℝ (fderiv ℝ ψ) (z, z) with hR₂
+  have hR₂n : ‖R₂‖ ≤ M₃ * ‖D‖ := norm_d2_sub_le hψ hM₃
+  have hval : fderiv ℝ (fderiv ℝ ψ) (z, z + D) (H, H) ((0 : E3), K) =
+      R₂ (H, H) ((0 : E3), K) := by
+    simp [R₂, hG1]
+  have hRv : ‖R₂ (H, H) ((0 : E3), K)‖ ≤ M₃ * (t * ‖Δ‖) * (t * ‖h‖) * (t * ‖k‖) := by
+    have hn1 : ‖((H, H) : E3 × E3)‖ = ‖H‖ := by simp [Prod.norm_def]
+    have hn2 : ‖((0 : E3), K)‖ = ‖K‖ := by simp [Prod.norm_def]
+    calc _ ≤ ‖R₂ (H, H)‖ * ‖((0 : E3), K)‖ := (R₂ (H, H)).le_opNorm _
+      _ ≤ ‖R₂‖ * ‖((H, H) : E3 × E3)‖ * ‖((0 : E3), K)‖ := by
+          gcongr; exact R₂.le_opNorm _
+      _ ≤ M₃ * ‖D‖ * ‖H‖ * ‖K‖ := by rw [hn1, hn2]; gcongr
+      _ ≤ _ := by gcongr
+  have hsi : boxScaleA a t i = t := by
+    fin_cases i
+    · exact absurd rfl hi
+    · simp [boxScaleA]
+    · simp [boxScaleA]
+  have he0 : e0 i = 0 := by
+    fin_cases i
+    · exact absurd rfl hi
+    · simp [e0_apply]
+    · simp [e0_apply]
+  have hcomp : (boxUZΔ ψ z a t Δ h k - frozenVZΔ ψ z a t Δ h k) i =
+      t⁻¹ * (R₂ (H, H) ((0 : E3), K)) i := by
+    rw [PiLp.sub_apply, boxUZΔ_apply, frozenVZΔ_apply, ← hDdef, ← hHdef, ← hKdef, hval]
+    simp only [diagLin_apply, hsi, PiLp.neg_apply, PiLp.smul_apply, he0, smul_eq_mul, mul_zero,
+      neg_zero, sub_zero]
+  rw [hcomp, abs_mul, abs_inv, abs_of_pos ht, inv_mul_le_iff₀ ht]
+  have h1 := (abs_apply_le (R₂ (H, H) ((0 : E3), K)) i).trans hRv
+  have e : t * (M₃ * t ^ 2 * ‖Δ‖ * ‖h‖ * ‖k‖) = M₃ * (t * ‖Δ‖) * (t * ‖h‖) * (t * ‖k‖) := by
+    ring
+  rw [e]; exact h1
 
 end MathlibExt.Analysis.Scattering.LaunchRowSplit3D
