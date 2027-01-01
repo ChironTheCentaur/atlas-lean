@@ -66,7 +66,8 @@ example (g : E3 → Sym6) :
         (ball (0 : E3) 1).indicator (fun _ => (1 : ℂ)) (τ • e0) *
           ⟪symPair e0, g (τ • e0)⟫_ℂ := by
   refine integral_reparam_eq (u := fun τ => τ • e0) (v := fun _ => e0) (cv := fun _ => e0)
-    (cγ := fun t => t • e0) (α := 1) (c := 0) (a := -1) (b := 1) one_pos (by norm_num) (fun t _ => by simp) fun t ht => ?_
+    (cγ := fun t => t • e0) (α := 1) (c := 0) (a := -1) (b := 1) one_pos (by norm_num)
+    (fun t _ => by simp) fun t ht => ?_
   have h1 : 1 < |t| := by
     rcases not_and_or.1 (show ¬(-1 ≤ t ∧ t ≤ 1) from ht) with h | h
     · rw [abs_of_neg (by linarith)]; linarith
