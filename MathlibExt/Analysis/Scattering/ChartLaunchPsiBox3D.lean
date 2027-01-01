@@ -18,8 +18,8 @@ public import MathlibExt.Analysis.Scattering.ChartLaunchPsiCap3D
 `capBoxFacts` gives all seven, for the launch map of EVERY chart `(O, r, d, η)` of the class
 ranges, at EVERY point `‖z‖ ≤ ρ` and EVERY direction `‖D‖ ≤ ρψ`, with the constants of
 `ChartLaunchPsiCap3D.exists_capLaunchPsi`. The `LaunchPsiFacts` instance is then the anonymous
-constructor with `D := diagLin (boxScaleA a t) Δ` (wiring, on #1793's stack), once `‖z‖ ≤ ρ` (the box
-centres lie in the base ball) and `‖diagLin (boxScaleA a t) Δ‖ ≤ ρψ` (`t ‖Δ‖ ≤ ρψ` suffices when
+constructor with `D := diagLin (boxScaleA a t) Δ` (wiring, on #1793's stack), once `‖z‖ ≤ ρ` (the
+box centres lie in the base ball) and `‖diagLin (boxScaleA a t) Δ‖ ≤ ρψ` (`t ‖Δ‖ ≤ ρψ` suffices when
 `a t ≤ 1`: one more entry in `t₀`).
 -/
 
