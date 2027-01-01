@@ -276,4 +276,25 @@ info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.ShellData.supp_of_p
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.ShellData.supp_of_potential
 
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.NormalKernelCoVAE.toCoV'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.NormalKernelCoVAE.toCoV
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.chordNull_of_nullG'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.chordNull_of_nullG
+
+/--
+info: 'MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.ShellData.layer_of_geod'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D.ShellData.layer_of_geod
+
 end MathlibExtTest.Analysis.Scattering.GlobalTensorRigidity3D

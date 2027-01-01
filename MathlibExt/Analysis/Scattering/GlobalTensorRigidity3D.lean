@@ -53,6 +53,32 @@ namespace MathlibExt.Analysis.Scattering.GlobalTensorRigidity3D
 
 open Set MeasureTheory MathlibExt.Analysis.Scattering.TensorLayerStripping3D
 
+/-- **`NormalKernelCoV`, almost everywhere** (skeleton change 2, RULING_EXIT_FRAME addendum 3):
+`N u = 0` as soon as the transform of a representative `g` of `u` vanishes at almost
+every launch that the normal form reads (cut `χ(λ) ≠ 0`, `θ ∈ (0, 2π]`, base point in the
+region). For every `F` (C4). The data give `B_F = 0` only there and only a.e.; B1's kernel identity
+(`N = B_F^* B_F`, `bfCLM_ae_eq`) gives this form, after passing to a measurable representative
+(the launch pushforward is absolutely continuous: `CurveTransformL2F3D.BF_ae_congr`). It implies
+5d's `NormalKernelCoV`
+(`NormalKernelCoVAE.toCoV`), so 5d is unchanged. Owner: "Prove kernel L2 to H1 bounds" (A2). -/
+def NormalKernelCoVAE (K : LocalInjectivity3D.ChartClass) (Nt : LocalInjectivity3D.NormalOps K) :
+    Prop :=
+  ∃ η₁ > 0, ∀ c : LocalInjectivity3D.ChartAt K, c.η ≤ η₁ → ∀ F,
+    ∀ fam : ScatTensorDefs3D.CurveFamily c.ch, LocalInjectivity3D.TrueFam K fam →
+    ∀ (u : c.ch.L2F K.r) (g : ScatTensorDefs3D.E3 → ScatTensorDefs3D.Sym6),
+      (u : ScatTensorDefs3D.E3 → ScatTensorDefs3D.Sym6) =ᵐ[c.ch.measureF K.r] g →
+      (∀ᵐ m ∂(volume : Measure (ScatTensorDefs3D.E3 × ℝ × ℝ)), fam.χ m.2.1 ≠ 0 →
+        m.2.2 ∈ Ioc 0 (2 * Real.pi) → m.1 ∈ c.ch.region → fam.BF F g m.1 m.2.1 m.2.2 = 0) →
+      Nt c F fam u = 0
+
+/-- The a.e. form gives 5d's `NormalKernelCoV` (whose premise asks `B_F = 0` at every launch). -/
+theorem NormalKernelCoVAE.toCoV {K : LocalInjectivity3D.ChartClass}
+    {Nt : LocalInjectivity3D.NormalOps K} (h : NormalKernelCoVAE K Nt) :
+    LocalInjectivity3D.NormalKernelCoV K Nt := by
+  obtain ⟨η₁, hη₁, h⟩ := h
+  exact ⟨η₁, hη₁, fun c hc F fam hfam u g hug hBF =>
+    h c hc F fam hfam u g hug (Filter.Eventually.of_forall fun m _ _ _ => hBF _ _ _)⟩
+
 section Inputs
 
 variable {X V W P ι B : Type*} [TopologicalSpace B] [MeasurableSpace X] [AddCommGroup V]
@@ -94,7 +120,7 @@ structure TensorRigidityInputs (Kof : (ι → ℝ) → LocalInjectivity3D.ChartC
   closedRange : ∀ m : ι → ℝ, (∀ i, 0 < m i) → LocalInjectivity3D.ClosedRangePot (Kof m)
   /-- B1, N's kernel by main's change of variables (#1717): owner "Prove kernel L2 to H1
   bounds" (A2). -/
-  kernelCoV : ∀ m : ι → ℝ, (∀ i, 0 < m i) → LocalInjectivity3D.NormalKernelCoV (Kof m) (Nt m)
+  kernelCoVAE : ∀ m : ι → ℝ, (∀ i, 0 < m i) → NormalKernelCoVAE (Kof m) (Nt m)
   /-- Rung 5d's theorem: owner "Prove local injectivity" (#1716). -/
   localInjectivity : ∀ m : ι → ℝ, (∀ i, 0 < m i) →
     LocalInjectivity3D.HZero (Kof m) (Bx m) →
@@ -166,7 +192,7 @@ theorem global_tensor_rigidity {Kof : (ι → ℝ) → LocalInjectivity3D.ChartC
       fun _ σ c => TauChartFamily3D.LocalInjAE μ xt ds bdry nullF Col σ c := by
     intro m hm
     have hLI := I.localInjectivity m hm (I.hZero m hm) (I.starSol m hm) (I.normalUpper m hm)
-      (I.closedRange m hm) (I.kernelCoV m hm)
+      (I.closedRange m hm) (I.kernelCoVAE m hm).toCoV
     obtain ⟨η₀, hη₀, hη⟩ := hcap m hm hLI
     exact ⟨η₀, hη₀, fun η h1 h2 => hη η h1 h2⟩
   -- rungs 6a + 6b, a.e.: one class on `S`, the uniform step, strip from the empty top layer
@@ -756,6 +782,51 @@ theorem shellBdry_uc {M U : Set E3} {u w : E3 → EField} (hu : shellBdry M U u)
 def ShellReg (Mset : Set E3) (f : E3 → Sym6) : Prop :=
   AEStronglyMeasurable f volume ∧ MemLp f 2 (volume.restrict Mset)
 
+/-- **A launch family of curves with a flow of bounded density** (RULING_EXIT_FRAME addendum 3):
+launches `m` (a Lebesgue-type space `E3 × ℝ × ℝ`, with launch measure `ν`), Euclidean curves
+`γ m` with velocities `vel m`, and a measurable flow `Φ` on launches moving the base point
+(`base (Φ t m) = γ m t`) whose time-`t` maps send `ν` below a fixed multiple of Lebesgue measure.
+The base map pulls null sets back to null sets. The cap families (the Euclidean `G`-geodesics from
+the cap launches, `Ψ` of the base point) are of this kind by Liouville; no geodesic condition is
+asked here, since only the chords (`IsChord`, which is a `G`-geodesic condition) are read. -/
+structure GeoLaunchFamily where
+  /-- The launch measure. -/
+  ν : Measure (E3 × ℝ × ℝ)
+  sFinite : SFinite ν
+  /-- The curves. -/
+  γ : E3 × ℝ × ℝ → ℝ → E3
+  /-- Their velocities. -/
+  vel : E3 × ℝ × ℝ → ℝ → E3
+  /-- The base point of a launch. -/
+  base : E3 × ℝ × ℝ → E3
+  /-- The flow on launches. -/
+  Φ : ℝ → E3 × ℝ × ℝ → E3 × ℝ × ℝ
+  measurable_Φ : Measurable fun p : ℝ × (E3 × ℝ × ℝ) => Φ p.1 p.2
+  measurable_base : Measurable base
+  base_Φ : ∀ t m, base (Φ t m) = γ m t
+  base_null : ∀ N : Set E3, volume N = 0 → volume (base ⁻¹' N) = 0
+  density : ∃ C : ENNReal, C ≠ ⊤ ∧ ∀ t, ν.map (Φ t) ≤ C • volume
+
+/-- **The layer data** (RULING_EXIT_FRAME addendum 3, skeleton change 1): `g` is measurable and
+`L²` on `M`, vanishes a.e. off `M` (C2: chord integrals are Bochner integrals, so the support
+condition is what stops non-integrable chords from reading `0`), and for every launch family of
+bounded density, a.e. launch has `I_g g = 0` on every `G`-chord of its curve. Unlike `NullG` it is
+a.e.-robust in `g` (so it survives subtracting weak potentials: `nullSub`), and it reads `G` only
+through `IsChord` (C3). -/
+def ChordNull (R : ℝ) (G : PolarCapScatChart3D.Form3D) (Mset : Set E3) (g : E3 → Sym6) : Prop :=
+  ShellReg Mset g ∧ (∀ᵐ z ∂volume, z ∉ Mset → g z = 0) ∧
+    ∀ fl : GeoLaunchFamily, ∀ᵐ m ∂fl.ν, ∀ a b,
+      ShellGlobalChart3D.IsChord R G (fl.γ m) (fl.vel m) a b →
+      ShellGlobalChart3D.IgRay R g (fl.γ m) (fl.vel m) a b = 0
+
+/-- **`NullG` gives the layer data** (A10, `layer_of_geod`): pointwise chord data give the a.e. ones
+for every family. -/
+theorem chordNull_of_nullG {R : ℝ} {G : PolarCapScatChart3D.Form3D} {Mset : Set E3}
+    {f : E3 → Sym6} (hreg : ShellReg Mset f) (hsupp : ∀ z, z ∉ Mset → f z = 0)
+    (hf : ShellGlobalChart3D.NullG R G f) : ChordNull R G Mset f :=
+  ⟨hreg, Filter.Eventually.of_forall hsupp,
+    fun _ => Filter.Eventually.of_forall fun _ a b h => hf _ _ a b h⟩
+
 /-- **The global objects of the shell** of `E3` with the metric `G`. `d^s` is `dsE G`
 (A9, #1728), `I_g f = 0` is `ShellGlobalChart3D.NullG R G f` (#1728) and the boundary class is
 `shellBdry M U` (ruling §1); only `M`, `U`, the layer data and their derivation from `NullG` are
@@ -772,13 +843,19 @@ structure ShellData (R : ℝ) (G : PolarCapScatChart3D.Form3D) where
   /-- `M` is closed, so its complement is open (a class field vanishing a.e. off `M` has `d^s = 0`
   a.e. off `M`, which keeps the support condition through a layer step: REVIEW_1725_BDRY F1). -/
   Mset_closed : IsClosed Mset
-  /-- The layer data: `nullF g σ` is the N-form vanishing of `g`'s transform on the caps of the
-  level `σ` (`N` = `KernelToBox3D.normalFn`, #1730): owner "Wire tensor rigidity end theorem". -/
-  nullF : (E3 → Sym6) → ℝ → Prop
-  /-- T3 / A10: `I_g f = 0` on every geodesic gives the layer data on every layer below `R`
-  (starts from `ShellGlobalChart3D.nullG_BF_zero`): owner "Wire tensor rigidity end theorem". -/
-  layer_of_geod : ∀ f, ShellReg Mset f → ShellGlobalChart3D.NullG R G f → ∀ σ, σ ≤ R →
-    nullF f σ
+
+/-- **The layer data** of the shell: `ChordNull` (the a.e. chord data on `M`), at every level
+(skeleton change 1, RULING_EXIT_FRAME addendum 3; it was an open field). -/
+abbrev ShellData.nullF {R : ℝ} {G : PolarCapScatChart3D.Form3D} (D : ShellData R G)
+    (g : E3 → Sym6) (_σ : ℝ) : Prop :=
+  ChordNull R G D.Mset g
+
+/-- **T3 / A10 (was an open field):** `I_g f = 0` on every chord, `f` measurable, `L²` on `M` and
+`0` off `M`, gives the layer data on every layer. -/
+theorem ShellData.layer_of_geod {R : ℝ} {G : PolarCapScatChart3D.Form3D} (D : ShellData R G)
+    {f : E3 → Sym6} (hreg : ShellReg D.Mset f) (hsupp : ∀ z, z ∉ D.Mset → f z = 0)
+    (hf : ShellGlobalChart3D.NullG R G f) (σ : ℝ) : D.nullF f σ :=
+  chordNull_of_nullG hreg hsupp hf
 
 /-- The shell's boundary class: `shellBdry M`. -/
 abbrev ShellData.bdry {R : ℝ} {G : PolarCapScatChart3D.Form3D} (D : ShellData R G) :
@@ -865,12 +942,18 @@ structure CapSplit {R : ℝ} {G : PolarCapScatChart3D.Form3D} (D : ShellData R G
   range". -/
   toCap : ∀ m, LocalInjectivity3D.ChartAt (Kof m) → (E3 → Sym6) → E3 → Sym6
   toCap_supp : ∀ m c g z, z ∉ c.M ∩ c.ch.region → toCap m c g z = 0
-  /-- A10: the layer data give 5d's N-form data on every cap: owner "Wire tensor rigidity end
+  /-- The cap height below which the N-level data step works (the `η₁` of `NormalKernelCoVAE`,
+  `η_exit`, `η_lens`): owner "Wire tensor rigidity end theorem". -/
+  ηN : (ι → ℝ) → ℝ
+  ηN_pos : ∀ m, 0 < ηN m
+  /-- A10: the layer data give 5d's N-form data on every cap (for `0 < F`: the weight
+  `e^{-2F/x}` is what puts `capRead g` into `L²(μ_r)`; VACUITY_AUDIT F2): owner "Wire tensor
+  rigidity end
   theorem" (derivation lemma), with A2's concrete `N`. It receives the layer step's support
   condition `g = 0` a.e. on `Ω_σ` (skeleton change, coordinator 00:02Z for the planner,
   RULING_EXIT_FRAME addendum 2): the per-cap A10 needs it, a.e., at the level of `N`. -/
-  nForm : ∀ m η σ (g : E3 → Sym6), (∀ᵐ z ∂volume, z ∈ Omega (shellXt R) σ → g z = 0) →
-    D.nullF g (σ - depth m η) → ∀ c ∈ caps m η σ, ∀ F,
+  nForm : ∀ m η σ (g : E3 → Sym6), η ≤ ηN m → (∀ᵐ z ∂volume, z ∈ Omega (shellXt R) σ → g z = 0) →
+    D.nullF g (σ - depth m η) → ∀ c ∈ caps m η σ, ∀ F, 0 < F →
     AEStronglyMeasurable (toCap m c g) volume ∧
     ∃ hmem : MemLp (LocalInjectivity3D.conjDown c.ch F (toCap m c g)) 2
         (c.ch.measureF (Kof m).r), Nt m c F (fam m c) (hmem.toLp _) = 0
@@ -902,12 +985,15 @@ theorem capWrapper_of_split {R : ℝ} {G : PolarCapScatChart3D.Form3D} {D : Shel
     CapWrapper Kof Nt volume (shellXt R) D.ds D.bdry D.nullS Col marg q S := by
   intro m hm hLI
   obtain ⟨F₀, hF⟩ := hLI
-  obtain ⟨η₀, hη₀, h5⟩ := hF F₀ le_rfl
-  refine ⟨η₀, hη₀, fun η h1 h2 => ⟨Sp.depth m η, Sp.depth_pos m η h1, fun σ hσ g hΩ hn => ?_⟩⟩
+  obtain ⟨η₀, hη₀, h5⟩ := hF (max F₀ 1) (le_max_left _ _)
+  refine ⟨min η₀ (Sp.ηN m), lt_min hη₀ (Sp.ηN_pos m), fun η h1 h2 =>
+    ⟨Sp.depth m η, Sp.depth_pos m η h1, fun σ hσ g hΩ hn => ?_⟩⟩
   refine Sp.glue m hm η h1 σ hσ g hn.2 fun c hc => ?_
-  have hcη : c.η ≤ η₀ := (Sp.classBridge m hm η σ hσ c hc).symm ▸ h2
-  obtain ⟨hmeas, hmem, hN⟩ := Sp.nForm m η σ g hΩ hn.1 c hc F₀
-  exact Sp.fromCap m η σ g hn.2 c hc F₀
+  have hcη : c.η ≤ η₀ :=
+    (Sp.classBridge m hm η σ hσ c hc).symm ▸ h2.trans (min_le_left _ _)
+  obtain ⟨hmeas, hmem, hN⟩ := Sp.nForm m η σ g (h2.trans (min_le_right _ _)) hΩ hn.1 c hc
+    (max F₀ 1) (lt_of_lt_of_le one_pos (le_max_right _ _))
+  exact Sp.fromCap m η σ g hn.2 c hc (max F₀ 1)
     (h5 c hcη (Sp.fam m c) (Sp.fam_true m c) (Sp.toCap m c g) hmeas
       (Sp.toCap_supp m c g) hmem hN)
 
@@ -948,7 +1034,7 @@ theorem global_tensor_rigidity_true {r₀ R : ℝ} {G : PolarCapScatChart3D.Form
     ∃ w, D.bdry w ∧ ∀ᵐ z ∂volume, z ∈ {z : E3 | r₀ ≤ ‖z‖ ∧ ‖z‖ ≤ R} → f z = D.ds w z := by
   obtain ⟨w, hw, hae⟩ :=
     global_tensor_rigidity I (capWrapper_of_split Sp) fun σ hσ =>
-      ⟨D.layer_of_geod f hreg hf σ hσ, Filter.Eventually.of_forall hsupp⟩
+      ⟨D.layer_of_geod hreg hsupp hf σ, Filter.Eventually.of_forall hsupp⟩
   rw [omega_shell hr₀] at hae
   exact ⟨w, hw, ae_closedShell_of_ae_shell hae⟩
 
