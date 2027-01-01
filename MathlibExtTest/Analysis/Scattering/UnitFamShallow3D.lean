@@ -35,6 +35,12 @@ info: 'MathlibExt.Analysis.Scattering.UnitFamShallow3D.norm_tan_launch_ge' depen
 #guard_msgs (whitespace := lax) in
 #print axioms norm_tan_launch_ge
 
+/--
+info: 'MathlibExt.Analysis.Scattering.UnitFamShallow3D.hasDerivAt_X' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms hasDerivAt_X
+
 /-- The algebra at `x = A = T = 1`, `m = 2`, `κ = 1`, `λ = 1`, `s = 1`: `1 < 3`. -/
 example : (1 * ((1 : ℝ) ^ 2 * 1)) ^ 2 < 3 / 2 * 2 * 1 * (1 * 1) ^ 2 :=
   shallow_sq_lt (κ := 1) (A := 1) one_pos zero_le_one (by norm_num) (by norm_num) (by norm_num)

@@ -20,6 +20,7 @@ Row "`W′ ≠ 0 ⇒ (S)`" of REVIEW_L_CONFINE (PAPER_L_CONFINE step 3, C-c). At
 * `shallow_sq_lt`: the algebra. If `x λ² < 3κ` with `κ = ρ² q⁴ m / 2` (this is
   `BendPositivity3D.kappaBend`, with `m` its `margin`), then `N² < (3/2) m x T²` for the normal and
   tangential speeds `N = x² λ`, `T ≥ ρ q² x`, and the same after any rescaling `V ↦ s V`;
+* `hasDerivAt_X`: the wiring fact `X′(0) = ⟪n, γ′(0)⟫` for any curve through `Ψ w`;
 * `shallowS_of_cut`: **the row.** If the cut weight keeps the launch (`W′ ≠ 0`), then for every
   `s > 0` (take `s = G(V, V)^{-1/2}`, the unit-speed launch `γ′ 0 = s V`):
   `⟪n, s V⟫² < (3/2) · m · x · ‖s V − ⟪n, s V⟫ n‖²`.
@@ -153,6 +154,31 @@ theorem norm_tan_launch_ge (hs : 0 < s₀ r d η) (w : E3) (lam θ : ℝ) :
   calc ρc r d η w * qc w ^ 2 * xc r d η w ≤ ρc r d η w * qc w ^ 2 * ‖a'‖ :=
         mul_le_mul_of_nonneg_left ha' hρq
     _ ≤ ‖L a'‖ := norm_fderiv_Ψ_ge hs w a'
+
+/-- **The wiring row `X′(0) = ⟪n, γ′(0)⟫`.** Along any curve through `Ψ w` with `γ′(0) = v`, the
+boundary function `X = ‖· + d x₀‖ − s₀` has derivative `⟪O û(w), v⟫` at `0` (`∇X = n` there). -/
+theorem hasDerivAt_X {γ : ℝ → E3} {v : E3} (hs : 0 < s₀ r d η) {w : E3}
+    (h0 : γ 0 = Ψ O r d η w) (hγ : HasDerivAt γ v 0) :
+    HasDerivAt (fun t => ‖γ t + d • x₀ O r‖ - s₀ r d η) (inner ℝ (O (uhat w)) v) 0 := by
+  have hne : γ 0 + d • x₀ O r ≠ 0 := by
+    rw [h0, Ψ_add]; intro h
+    have := congrArg norm h
+    rw [norm_smul, LinearIsometryEquiv.norm_map, norm_uhat, norm_zero, mul_one,
+      Real.norm_of_nonneg (ρc_pos hs w).le] at this
+    exact (ρc_pos hs w).ne' this
+  have hpos : 0 < ‖γ 0 + d • x₀ O r‖ ^ 2 := by positivity
+  have h1 := ((hγ.add_const (d • x₀ O r)).norm_sq).sqrt hpos.ne'
+  have h2 := h1.sub_const (s₀ r d η)
+  have hfun : (fun t => ‖γ t + d • x₀ O r‖ - s₀ r d η) =
+      fun t => √(‖γ t + d • x₀ O r‖ ^ 2) - s₀ r d η := by
+    funext t; rw [Real.sqrt_sq (norm_nonneg _)]
+  rw [hfun]
+  convert h2 using 1
+  have hρ := ρc_pos hs w
+  rw [Real.sqrt_sq (norm_nonneg _), h0, Ψ_add, norm_smul, LinearIsometryEquiv.norm_map, norm_uhat,
+    mul_one, Real.norm_of_nonneg hρ.le, inner_smul_left]
+  simp only [conj_trivial]
+  field_simp
 
 /-- **The (S) row.** A launch at height `x = xc w > 0` that the cut weight keeps, with bend
 `κ = ρ² / (1 + |y|²)² · m / 2` (`BendPositivity3D.kappaBend`, `m` its margin), is shallow in the
