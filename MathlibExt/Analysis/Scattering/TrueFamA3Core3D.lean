@@ -13,8 +13,8 @@ public import Mathlib
 The ODE comparison behind the miss condition A3 (REVIEW_1791_WITNESS W2), chart-free. On a polar
 cap chart the normal frame vector is `V₀ = (x²/ρ) e₀` and `x = s₀ (e^{w₀} - 1)`, so along any curve
 with frame velocity `(λ, ·, ·)` the height obeys `x' = x² λ` (`TrueFamA3Chart3D`). If the normal
-frame velocity has a bend floor `λ' ≥ κ > 0` while the chart is used, then `(1/x)' = -λ` gives
-`1/x(t) ≤ 1/x(0) + Λ|t| - κ t²/2 ≤ 1/x(0) + Λ²/(2κ)` for `|λ(0)| ≤ Λ`, so
+frame velocity has a bend floor `λ' ≥ κ > 0` on the approach phase `λ < 0`, then `(1/x)' = -λ` gives
+`1/x + min(λ, 0)²/(2κ)` is nonincreasing, so `1/x(t) ≤ 1/x(0) + Λ²/(2κ)` for `|λ(0)| ≤ Λ`, and
 
 `x(t) ≥ (1/x(0) + Λ²/(2κ))⁻¹ > 0`
 
@@ -43,75 +43,94 @@ def floorC (x₀ κ Λ : ℝ) : ℝ := (x₀⁻¹ + Λ ^ 2 / (2 * κ))⁻¹
 lemma floorC_pos {x₀ : ℝ} (hx₀ : 0 < x₀) (hκ : 0 < κ) (Λ : ℝ) : 0 < floorC x₀ κ Λ :=
   inv_pos.2 (by positivity)
 
+/-- `s ↦ min s 0 ^ 2` is `C¹` with derivative `2 min s 0`. -/
+lemma hasDerivAt_minSq (s : ℝ) : HasDerivAt (fun u : ℝ => min u 0 ^ 2) (2 * min s 0) s := by
+  rcases lt_trichotomy s 0 with h | h | h
+  · have he : (fun u : ℝ => min u 0 ^ 2) =ᶠ[𝓝 s] fun u => u ^ 2 := by
+      filter_upwards [Iio_mem_nhds h] with u hu
+      rw [min_eq_left (le_of_lt hu)]
+    rw [min_eq_left h.le]
+    exact ((hasDerivAt_pow 2 s).congr_deriv (by ring)).congr_of_eventuallyEq he
+  · subst h
+    rw [min_self, mul_zero, hasDerivAt_iff_isLittleO]
+    simp only [min_self, sub_zero, smul_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
+      zero_pow]
+    refine Asymptotics.IsBigO.trans_isLittleO (g := fun u : ℝ => u ^ 2) ?_
+      (Asymptotics.isLittleO_pow_id one_lt_two)
+    refine Asymptotics.IsBigO.of_bound 1 (Eventually.of_forall fun u => ?_)
+    rw [one_mul, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _),
+      abs_of_nonneg (sq_nonneg _)]
+    rcases le_total u 0 with hu | hu
+    · rw [min_eq_left hu]
+    · rw [min_eq_right hu, sq, zero_mul]; positivity
+  · have he : (fun u : ℝ => min u 0 ^ 2) =ᶠ[𝓝 s] fun _ => 0 := by
+      filter_upwards [Ioi_mem_nhds h] with u hu
+      rw [min_eq_right (le_of_lt hu)]
+      norm_num
+    rw [min_eq_right h.le, mul_zero]
+    exact (hasDerivAt_const s (0 : ℝ)).congr_of_eventuallyEq he
+
+lemma minSq_le {l Λ : ℝ} (hΛ : |l| ≤ Λ) : min l 0 ^ 2 ≤ Λ ^ 2 := by
+  have ha := abs_le.1 hΛ
+  rcases le_total l 0 with h | h
+  · rw [min_eq_left h]; nlinarith
+  · rw [min_eq_right h]; nlinarith [abs_nonneg l]
+
 section Forward
 
+/- The floor is asked only on the approach phase `λ < 0`: along a geodesic `λ' ≈ II(μ, μ)` with
+`|μ|² ≈ E - λ²`, so `λ' → 0` as `λ → √E` and a floor on all of `[0, T]` fails for long ranges
+(REVIEW_1791_WITNESS_SECOND F1). After the approach phase `(1/x)' = -λ ≤ 0`. -/
 variable (hκ : 0 < κ)
   (hx : ∀ t ∈ Icc 0 T, HasDerivAt x (x t ^ 2 * lam t) t)
   (hl : ∀ t ∈ Icc 0 T, HasDerivAt lam (lam' t) t)
-  (hbend : ∀ t ∈ Icc 0 T, κ ≤ lam' t)
+  (hbend : ∀ t ∈ Icc 0 T, lam t < 0 → κ ≤ lam' t)
   (hx0 : 0 < x 0) (hΛ : |lam 0| ≤ Λ)
 
-include hl hbend in
-/-- The bend floor integrated once: `λ(t) ≥ λ(0) + κ t`. -/
-lemma lam_ge {t : ℝ} (ht : t ∈ Icc 0 T) : lam 0 + κ * t ≤ lam t := by
-  have hmono : MonotoneOn (fun s => lam s - κ * s) (Icc 0 T) := by
-    refine monotoneOn_of_hasDerivWithinAt_nonneg (f' := fun s => lam' s - κ) (convex_Icc 0 T)
-      ?_ ?_ ?_
-    · exact fun s hs => ((hl s hs).sub ((hasDerivAt_id s).const_mul κ)).continuousAt
-        |>.continuousWithinAt
-    · intro s hs
-      rw [interior_Icc] at hs
-      have h : HasDerivAt (fun s => lam s - κ * s) (lam' s - κ * 1) s :=
-        (hl s (Ioo_subset_Icc_self hs)).sub ((hasDerivAt_id s).const_mul κ)
-      exact (h.congr_deriv (by ring)).hasDerivWithinAt
-    · intro s hs
-      rw [interior_Icc] at hs
-      linarith [hbend s (Ioo_subset_Icc_self hs)]
-  have := hmono ⟨le_rfl, ht.1.trans ht.2⟩ ht ht.1
-  simp only [mul_zero, sub_zero] at this
-  linarith
-
 include hκ hx hl hbend hΛ in
-/-- While `x > 0` on `[0, s]`: `1/x(s) ≤ 1/x(0) + Λ²/(2κ)`. -/
+/-- While `x > 0` on `[0, s]`: `1/x(s) ≤ 1/x(0) + Λ²/(2κ)`. The Lyapunov function is
+`1/x + min(λ, 0)²/(2κ)`: its derivative is `λ(λ'/κ - 1) ≤ 0` where `λ < 0`, and `-λ ≤ 0`
+elsewhere. -/
 lemma inv_le_of_pos {s : ℝ} (hs : s ∈ Icc 0 T) (hpos : ∀ u ∈ Icc 0 s, 0 < x u) :
     (x s)⁻¹ ≤ (x 0)⁻¹ + Λ ^ 2 / (2 * κ) := by
   have hsub : Icc 0 s ⊆ Icc 0 T := Icc_subset_Icc le_rfl hs.2
-  have hanti : AntitoneOn (fun u => (x u)⁻¹ - Λ * u + κ * u ^ 2 / 2) (Icc 0 s) := by
+  have hd : ∀ u ∈ Icc 0 s, HasDerivAt (fun u => (x u)⁻¹ + min (lam u) 0 ^ 2 / (2 * κ))
+      (-lam u + min (lam u) 0 * lam' u / κ) u := by
+    intro u hu
+    have h1 := (hx u (hsub hu)).inv (hpos u hu).ne'
+    have h2 := ((hasDerivAt_minSq (lam u)).comp u (hl u (hsub hu))).div_const (2 * κ)
+    have hx0' : x u ≠ 0 := (hpos u hu).ne'
+    refine (h1.add h2).congr_deriv ?_
+    field_simp
+  have hanti : AntitoneOn (fun u => (x u)⁻¹ + min (lam u) 0 ^ 2 / (2 * κ)) (Icc 0 s) := by
     refine antitoneOn_of_hasDerivWithinAt_nonpos
-      (f' := fun u => -lam u - Λ + κ * u) (convex_Icc 0 s) ?_ ?_ ?_
+      (f' := fun u => -lam u + min (lam u) 0 * lam' u / κ) (convex_Icc 0 s) ?_ ?_ ?_
+    · exact fun u hu => (hd u hu).continuousAt.continuousWithinAt
     · intro u hu
-      have h1 := ((hx u (hsub hu)).inv (hpos u hu).ne').continuousAt
-      exact ((h1.sub (continuousAt_const.mul continuousAt_id)).add
-        (continuousAt_const.mul (continuousAt_id.pow 2) |>.div_const 2)).continuousWithinAt
+      rw [interior_Icc] at hu
+      exact (hd u (Ioo_subset_Icc_self hu)).hasDerivWithinAt
     · intro u hu
       rw [interior_Icc] at hu
       have hu' := Ioo_subset_Icc_self hu
-      have h1 := (hx u (hsub hu')).inv (hpos u hu').ne'
-      have h2 : HasDerivAt (fun u => (x u)⁻¹ - Λ * u + κ * u ^ 2 / 2)
-          (-(x u ^ 2 * lam u) / x u ^ 2 - Λ * 1 + κ * (↑2 * u ^ (2 - 1)) / 2) u :=
-        (h1.sub ((hasDerivAt_id u).const_mul Λ)).add
-          (((hasDerivAt_pow 2 u).const_mul κ).div_const 2)
-      have hx0' : x u ≠ 0 := (hpos u hu').ne'
-      refine (h2.congr_deriv ?_).hasDerivWithinAt
-      field_simp
-      ring
-    · intro u hu
-      rw [interior_Icc] at hu
-      have hu' := Ioo_subset_Icc_self hu
-      have := lam_ge hl hbend (hsub hu')
-      have hl0 := neg_abs_le (lam 0)
-      linarith
+      by_cases hneg : lam u < 0
+      · rw [min_eq_left hneg.le]
+        have hb := hbend u (hsub hu') hneg
+        have h1 : lam u * lam' u / κ ≤ lam u := by
+          rw [div_le_iff₀ hκ]; nlinarith
+        linarith
+      · rw [min_eq_right (not_lt.1 hneg), zero_mul, zero_div]
+        linarith [not_lt.1 hneg]
   have h := hanti ⟨le_rfl, hs.1⟩ ⟨hs.1, le_rfl⟩ hs.1
-  simp only [mul_zero, sub_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
-    zero_div, add_zero] at h
-  have hq : Λ * s - κ * s ^ 2 / 2 ≤ Λ ^ 2 / (2 * κ) := by
-    rw [le_div_iff₀ (by positivity)]
-    nlinarith [sq_nonneg (Λ - κ * s)]
+  have hm : min (lam 0) 0 ^ 2 / (2 * κ) ≤ Λ ^ 2 / (2 * κ) := by
+    exact div_le_div_of_nonneg_right (minSq_le hΛ) (by positivity)
+  have hm0 : 0 ≤ min (lam s) 0 ^ 2 / (2 * κ) := by positivity
+  simp only at h
   linarith
 
 include hκ hx hl hbend hx0 hΛ in
-/-- **A3 from a bend floor, forward time.** With `x' = x² λ`, `λ' ≥ κ > 0` on `[0, T]`,
-`x(0) > 0` and `|λ(0)| ≤ Λ`: `x(t) ≥ (1/x(0) + Λ²/(2κ))⁻¹ > 0` on `[0, T]`. -/
+/-- **A3 from a bend floor, forward time.** With `x' = x² λ`, the floor `λ' ≥ κ > 0` at the times
+of `[0, T]` where `λ < 0`, `x(0) > 0` and `|λ(0)| ≤ Λ`: `x(t) ≥ (1/x(0) + Λ²/(2κ))⁻¹ > 0` on
+`[0, T]`. -/
 theorem xfloor_of_bend : ∀ t ∈ Icc 0 T, floorC (x 0) κ Λ ≤ x t := by
   -- first: `x > 0` on `[0, T]`
   have hcont : ContinuousOn x (Icc 0 T) := fun t ht => (hx t ht).continuousAt.continuousWithinAt
@@ -158,11 +177,12 @@ theorem xfloor_of_bend : ∀ t ∈ Icc 0 T, floorC (x 0) κ Λ ≤ x t := by
 
 end Forward
 
-/-- **A3 from a bend floor, backward time** (reflect `t ↦ -t`, `λ ↦ -λ(-t)`). -/
+/-- **A3 from a bend floor, backward time** (reflect `t ↦ -t`, `λ ↦ -λ(-t)`): the approach phase
+is now `λ > 0`, so the floor is asked only there. -/
 theorem xfloor_of_bend_neg (hκ : 0 < κ)
     (hx : ∀ t ∈ Icc (-T) 0, HasDerivAt x (x t ^ 2 * lam t) t)
     (hl : ∀ t ∈ Icc (-T) 0, HasDerivAt lam (lam' t) t)
-    (hbend : ∀ t ∈ Icc (-T) 0, κ ≤ lam' t)
+    (hbend : ∀ t ∈ Icc (-T) 0, 0 < lam t → κ ≤ lam' t)
     (hx0 : 0 < x 0) (hΛ : |lam 0| ≤ Λ) :
     ∀ t ∈ Icc (-T) 0, floorC (x 0) κ Λ ≤ x t := by
   have hmem : ∀ t ∈ Icc 0 T, -t ∈ Icc (-T) 0 := fun t ht => ⟨neg_le_neg ht.2, neg_nonpos.2 ht.1⟩
@@ -178,7 +198,8 @@ theorem xfloor_of_bend_neg (hκ : 0 < κ)
       refine this.congr_deriv ?_
       simp only [smul_eq_mul]
       ring)
-    (fun t ht => hbend (-t) (hmem t ht)) (by simpa using hx0) (by simpa using hΛ)
+    (fun t ht hneg => hbend (-t) (hmem t ht) (by linarith [show -lam (-t) < 0 from hneg]))
+    (by simpa using hx0) (by simpa using hΛ)
   intro t ht
   have := h (-t) ⟨neg_nonneg.2 ht.2, by linarith [ht.1]⟩
   simpa using this

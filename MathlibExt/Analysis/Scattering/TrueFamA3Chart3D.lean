@@ -15,13 +15,16 @@ public import MathlibExt.Analysis.Scattering.LocalInjectivity3D
 On every chart `c : ChartAt K` the height `x = x_c` along a curve of a family with frame
 velocity `vel` obeys `x' = x² vel₀` (`hasDerivAt_xc_curve`: `V₀ = (x²/ρ) e₀`, `dx = ρ dw₀`). So the
 chart-free comparison `TrueFamA3Core3D.xfloor_of_bend` applies: if the normal frame velocity of a
-kept launch (`|λ| ≤ Λχ`, `x(z) > 0`) has a bend floor `vel₀' ≥ κ > 0` on a time interval, then
-`x(γ t) ≥ (1/x(z) + Λχ²/(2κ))⁻¹` there (`xc_floor_of_bend`). This is A3 (REVIEW_1791_WITNESS W2)
-as a lemma, not a `ChartClass` field.
+kept launch (`|λ| ≤ Λχ`, `x(z) > 0`) has a bend floor `vel₀' ≥ κ > 0` on the approach phase
+`vel₀ < 0` of a time interval, then `x(γ t) ≥ (1/x(z) + Λχ²/(2κ))⁻¹` on all of it
+(`xc_floor_of_bend`). This is A3 (REVIEW_1791_WITNESS W2) as a lemma, not a `ChartClass` field.
 
 What is NOT proved here: the floor `vel₀' ≥ κ` itself for a `G`-geodesic, from the class's bend
 bound `κ_ch = ρ² κ_min c_G / 4` (the "Close box data" positivity lemma) with the deviation
-`O(‖Γ‖ x ρ)` beaten by taking `η` small. It is the hypothesis `hbend`.
+`O(‖Γ‖ x ρ)` beaten by taking `η` small. It is the hypothesis `hbend`. Its supplier must also
+know the geodesic equation at those times: the family is a `G`-geodesic only on region times
+(`IsGeodesicOn`), so the supplier states that the approach phase of a kept launch stays in the
+region, or uses the no-reentry window (REVIEW_1791_WITNESS_SECOND F2).
 
 Route: `HANDOFF_FAMILY.md` (herglotz-d1/t3-scat-4f/5d/step6). No mathematical novelty is claimed.
 -/
@@ -59,13 +62,14 @@ theorem hasDerivAt_xc_curve (hs : 0 < s₀ r d η) {γ : ℝ → E3} {vel : E3} 
   field_simp
 
 /-- **A3 from a bend floor on a chart of the class.** For a family on `c.ch` and a kept launch
-`(z, λ, θ)` (`|λ| ≤ Λχ`, `x(z) > 0`), if the normal frame velocity has the floor `vel₀' ≥ κ > 0` on
-`[0, T]`, then `x(γ t) ≥ (1/x(z) + Λχ²/(2κ))⁻¹ > 0` on `[0, T]`. -/
+`(z, λ, θ)` (`|λ| ≤ Λχ`, `x(z) > 0`), if the normal frame velocity has the floor `vel₀' ≥ κ > 0`
+at the times of `[0, T]` where `vel₀ < 0` (the approach phase), then
+`x(γ t) ≥ (1/x(z) + Λχ²/(2κ))⁻¹ > 0` on `[0, T]`. -/
 theorem xc_floor_of_bend {K : ChartClass} (c : ChartAt K) (fam : CurveFamily c.ch)
     {z : E3} {lam θ T κ : ℝ} {a : ℝ → ℝ} (hκ : 0 < κ) (hlaunch : fam.vel z lam θ 0 0 = lam)
     (hlam : |lam| ≤ K.Λχ) (hx0 : 0 < xc c.rr c.d c.η z)
     (hvel : ∀ t ∈ Icc 0 T, HasDerivAt (fun s => fam.vel z lam θ s 0) (a t) t)
-    (hbend : ∀ t ∈ Icc 0 T, κ ≤ a t) :
+    (hbend : ∀ t ∈ Icc 0 T, fam.vel z lam θ t 0 < 0 → κ ≤ a t) :
     ∀ t ∈ Icc 0 T,
       floorC (xc c.rr c.d c.η z) κ K.Λχ ≤ xc c.rr c.d c.η (fam.γ z lam θ t) := by
   have hx : ∀ t ∈ Icc 0 T, HasDerivAt (fun s => xc c.rr c.d c.η (fam.γ z lam θ s))
@@ -81,7 +85,7 @@ theorem xc_floor_of_bend_neg {K : ChartClass} (c : ChartAt K) (fam : CurveFamily
     {z : E3} {lam θ T κ : ℝ} {a : ℝ → ℝ} (hκ : 0 < κ) (hlaunch : fam.vel z lam θ 0 0 = lam)
     (hlam : |lam| ≤ K.Λχ) (hx0 : 0 < xc c.rr c.d c.η z)
     (hvel : ∀ t ∈ Icc (-T) 0, HasDerivAt (fun s => fam.vel z lam θ s 0) (a t) t)
-    (hbend : ∀ t ∈ Icc (-T) 0, κ ≤ a t) :
+    (hbend : ∀ t ∈ Icc (-T) 0, 0 < fam.vel z lam θ t 0 → κ ≤ a t) :
     ∀ t ∈ Icc (-T) 0,
       floorC (xc c.rr c.d c.η z) κ K.Λχ ≤ xc c.rr c.d c.η (fam.γ z lam θ t) := by
   have hx : ∀ t ∈ Icc (-T) 0, HasDerivAt (fun s => xc c.rr c.d c.η (fam.γ z lam θ s))
