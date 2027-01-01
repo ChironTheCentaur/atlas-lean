@@ -100,14 +100,13 @@ def IsGeodOn (Γ : E3 → E3 →L[ℝ] E3 →L[ℝ] E3) (γ v : ℝ → E3) (a b
 /-- The chord integrand of a continuous field along measurable curve data is strongly
 measurable. -/
 theorem stronglyMeasurable_chordFn {R : ℝ} {Γ : E3 → E3 →L[ℝ] E3 →L[ℝ] E3} (hΓ : Continuous Γ)
-    {w : E3 → EField} (hw : Continuous w) {γ v : ℝ → E3} (hγ : Measurable γ) (hv : Measurable v) :
-    StronglyMeasurable (chordFn R Γ w γ v) := by
+    {w : E3 → EField} (hw : StronglyMeasurable w) {γ v : ℝ → E3} (hγ : Measurable γ)
+    (hv : Measurable v) : StronglyMeasurable (chordFn R Γ w γ v) := by
   have hind : Measurable fun t => (Metric.ball (0 : E3) R).indicator (fun _ => (1 : ℂ)) (γ t) :=
     (measurable_const.indicator measurableSet_ball).comp hγ
-  have hp : Continuous fun p : E3 × E3 => pair Γ (w p.1) p.1 p.2 :=
-    (continuous_pair hΓ).comp ((hw.comp continuous_fst).prodMk continuous_id)
   have h2 : StronglyMeasurable fun t => pair Γ (w (γ t)) (γ t) (v t) :=
-    hp.comp_stronglyMeasurable (hγ.stronglyMeasurable.prodMk hv.stronglyMeasurable)
+    (continuous_pair hΓ).comp_stronglyMeasurable
+      ((hw.comp_measurable hγ).prodMk (hγ.stronglyMeasurable.prodMk hv.stronglyMeasurable))
   exact hind.stronglyMeasurable.mul h2
 
 /-! ## The smooth case: the fundamental theorem of calculus along a geodesic -/
@@ -204,7 +203,7 @@ and velocities `v` whose launch-time pushforwards have bounded density on every 
 interval. Let `g k` be continuous fields with `∑ₖ ∫ ‖g k − u‖ < ∞` and `u` a.e.-strongly
 measurable. Let `P m a b` be any chord condition under which `γ m` and `v m` are continuous on
 `[a, b]`, and assume every `g k` has vanishing chord integrals on every chord. Then for ν-a.e.
-launch, the chord integral of `u` vanishes on every chord. -/
+launch, on every chord, the chord integrand of `u` is integrable and its integral vanishes. -/
 theorem ae_integral_pair_eq_zero_of_approx {Λ : Type*} [MeasurableSpace Λ] (ν : Measure Λ)
     [SFinite ν] (γ v : Λ → ℝ → E3) (hγ : Measurable fun p : Λ × ℝ => γ p.1 p.2)
     (hv : Measurable fun p : Λ × ℝ => v p.1 p.2)
@@ -215,7 +214,8 @@ theorem ae_integral_pair_eq_zero_of_approx {Λ : Type*} [MeasurableSpace Λ] (ν
     (P : Λ → ℝ → ℝ → Prop)
     (hP : ∀ m a b, P m a b → ContinuousOn (γ m) (Icc a b) ∧ ContinuousOn (v m) (Icc a b))
     (hk : ∀ k m a b, P m a b → ∫ t in Icc a b, chordFn R Γ (g k) (γ m) (v m) t = 0) :
-    ∀ᵐ m ∂ν, ∀ a b, P m a b → ∫ t in Icc a b, chordFn R Γ u (γ m) (v m) t = 0 := by
+    ∀ᵐ m ∂ν, ∀ a b, P m a b → IntegrableOn (chordFn R Γ u (γ m) (v m)) (Icc a b) ∧
+      ∫ t in Icc a b, chordFn R Γ u (γ m) (v m) t = 0 := by
   -- a measurable representative and its null exceptional set
   set u' := hu.mk u
   set N := toMeasurable volume {z | u z ≠ u' z}
@@ -264,9 +264,7 @@ theorem ae_integral_pair_eq_zero_of_approx {Λ : Type*} [MeasurableSpace Λ] (ν
   by_cases hab : a ≤ b
   swap
   · rw [Icc_eq_empty hab, Measure.restrict_empty, integral_zero_measure]
-  by_cases hint : IntegrableOn f (Icc a b)
-  swap
-  · exact integral_undef hint
+    exact ⟨integrableOn_empty, rfl⟩
   -- the time box and the bound of the integrand's coefficient on the chord
   obtain ⟨n, hn⟩ : ∃ n : ℕ, max |a| |b| ≤ n := exists_nat_ge _
   have hsub : Icc a b ⊆ Icc (-(n : ℝ)) n := by
@@ -308,7 +306,7 @@ theorem ae_integral_pair_eq_zero_of_approx {Λ : Type*} [MeasurableSpace Λ] (ν
   -- measurability of the approximating integrands
   have hfkm : ∀ k, StronglyMeasurable (fk k) := by
     intro k
-    exact stronglyMeasurable_chordFn hΓ (hgc k) (hγt m) (hvt m)
+    exact stronglyMeasurable_chordFn hΓ (hgc k).stronglyMeasurable (hγt m) (hvt m)
   -- the errors on the chord tend to `0`
   have hlim : Tendsto (fun k => ENNReal.ofReal K * ∫⁻ t in Icc a b, D k (γ m t)) atTop (𝓝 0) := by
     have h0 := ENNReal.Tendsto.const_mul (a := ENNReal.ofReal K) (he n)
@@ -317,27 +315,54 @@ theorem ae_integral_pair_eq_zero_of_approx {Λ : Type*} [MeasurableSpace Λ] (ν
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h0 (fun _ => zero_le)
       fun k => ?_
     gcongr
+  have hlint : ∀ k, ∫⁻ t in Icc a b, ‖f t - fk k t‖ₑ ≤
+      ENNReal.ofReal K * ∫⁻ t in Icc a b, D k (γ m t) := fun k =>
+    calc ∫⁻ t in Icc a b, ‖f t - fk k t‖ₑ ≤ ∫⁻ t in Icc a b, ENNReal.ofReal K * D k (γ m t) :=
+          lintegral_mono_ae (hbound k)
+      _ = ENNReal.ofReal K * ∫⁻ t in Icc a b, D k (γ m t) :=
+          lintegral_const_mul _ ((hDm k).comp (hγt m))
+  -- the chord integrand of `u` is integrable: it is within finite `L¹` distance of a bounded one
+  have hfm : AEStronglyMeasurable f (volume.restrict (Icc a b)) := by
+    refine (stronglyMeasurable_chordFn (R := R) hΓ hu.stronglyMeasurable_mk (hγt m)
+      (hvt m)).aestronglyMeasurable.congr ?_
+    filter_upwards [ae_restrict_of_ae_restrict_of_subset hsub (hm n)] with t ht
+    have hue : u (γ m t) = u' (γ m t) := by
+      by_contra hne
+      exact ht (subset_toMeasurable _ _ hne)
+    simp only [f, chordFn, hue, u']
+  have hki : ∀ k, IntegrableOn (fk k) (Icc a b) := by
+    intro k
+    have hgc' : ContinuousOn (fun t => g k (γ m t)) (Icc a b) :=
+      (hgc k).comp_continuousOn hγc
+    obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn hgc'
+    refine IntegrableOn.of_bound measure_Icc_lt_top (hfkm k).aestronglyMeasurable (K * M) ?_
+    filter_upwards [ae_restrict_mem measurableSet_Icc] with t ht
+    have hKt : ‖v m t‖ ^ 2 + ‖Γ (γ m t) (v m t) (v m t)‖ ≤ K := by
+      have := hK t ht
+      rwa [Real.norm_of_nonneg (by positivity)] at this
+    calc ‖fk k t‖ ≤ 1 * ‖pair Γ (g k (γ m t)) (γ m t) (v m t)‖ := by
+          simp only [fk, chordFn]; rw [norm_mul]; gcongr
+          by_cases hb : γ m t ∈ Metric.ball (0 : E3) R <;> simp [hb]
+      _ ≤ (‖v m t‖ ^ 2 + ‖Γ (γ m t) (v m t) (v m t)‖) * ‖g k (γ m t)‖ := by
+          rw [one_mul]; exact norm_pair_le _ _ _ _
+      _ ≤ K * M := by gcongr; exact hM t ht
+  have hint : IntegrableOn f (Icc a b) := by
+    obtain ⟨k, hk1⟩ := (hlim.eventually (gt_mem_nhds zero_lt_one)).exists
+    have hfin : ∫⁻ t in Icc a b, ‖f t - fk k t‖ₑ < ∞ :=
+      ((hlint k).trans_lt hk1).trans ENNReal.one_lt_top
+    have hdi : IntegrableOn (fun t => f t - fk k t) (Icc a b) :=
+      ⟨hfm.sub (hfkm k).aestronglyMeasurable, hfin⟩
+    have h := hdi.add (hki k)
+    refine h.congr_fun (fun t _ => ?_) measurableSet_Icc
+    simp
+  refine ⟨hint, ?_⟩
   -- conclude: `‖∫ f‖ₑ ≤ K · ∫ D k (γ)` for every `k`
   have hle : ∀ k, ‖∫ t in Icc a b, f t‖ₑ ≤ ENNReal.ofReal K * ∫⁻ t in Icc a b, D k (γ m t) := by
     intro k
-    have hlint : ∫⁻ t in Icc a b, ‖f t - fk k t‖ₑ ≤
-        ENNReal.ofReal K * ∫⁻ t in Icc a b, D k (γ m t) := by
-      calc ∫⁻ t in Icc a b, ‖f t - fk k t‖ₑ ≤ ∫⁻ t in Icc a b, ENNReal.ofReal K * D k (γ m t) :=
-            lintegral_mono_ae (hbound k)
-        _ = ENNReal.ofReal K * ∫⁻ t in Icc a b, D k (γ m t) :=
-            lintegral_const_mul _ ((hDm k).comp (hγt m))
-    by_cases htop : ∫⁻ t in Icc a b, ‖f t - fk k t‖ₑ = ∞
-    · rw [htop, top_le_iff] at hlint; rw [hlint]; exact le_top
-    have hdi : IntegrableOn (fun t => f t - fk k t) (Icc a b) :=
-      ⟨hint.aestronglyMeasurable.sub (hfkm k).aestronglyMeasurable, lt_top_iff_ne_top.2 htop⟩
-    have hki : IntegrableOn (fk k) (Icc a b) := by
-      have h := hint.sub hdi
-      refine h.congr_fun (fun t _ => ?_) measurableSet_Icc
-      simp
     have heq : ∫ t in Icc a b, f t = ∫ t in Icc a b, (f t - fk k t) := by
-      rw [integral_sub hint hki, hk k m a b hPab, sub_zero]
+      rw [integral_sub hint (hki k), hk k m a b hPab, sub_zero]
     rw [heq]
-    exact (eNorm_integral_le_lintegral_eNorm _).trans hlint
+    exact (eNorm_integral_le_lintegral_eNorm _).trans (hlint k)
   have h0 : ‖∫ t in Icc a b, f t‖ₑ ≤ 0 := ge_of_tendsto hlim (Eventually.of_forall hle)
   exact eNorm_eq_zero.1 (nonpos_iff_eq_zero.1 h0)
 
