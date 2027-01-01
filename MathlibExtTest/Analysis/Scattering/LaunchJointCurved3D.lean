@@ -30,4 +30,9 @@ depends on axioms: [propext, Classical.choice, Quot.sound] -/
 depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms joint_coord_instance
 
+/-- info:
+'MathlibExt.Analysis.Scattering.LaunchJointCurved3D.joint_weightConj_instance'
+depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms joint_weightConj_instance
+
 end MathlibExtTest.LaunchJointCurved3D

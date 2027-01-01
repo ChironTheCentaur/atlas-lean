@@ -8,6 +8,8 @@ module
 public import MathlibExt.Analysis.Scattering.LaunchJacJoint3D
 public import MathlibExt.Analysis.Scattering.LaunchBoxCurved3D
 public import MathlibExt.Analysis.Scattering.LaunchCoordJoint3D
+public import MathlibExt.Analysis.Scattering.LaunchBendJoint3D
+public import MathlibExt.Analysis.Scattering.LaunchWeightConj3D
 
 /-!
 # The joint `(Z, Δ)` factors on the curved model box (K2B-4c, step 3, part n: non-vacuity)
@@ -27,6 +29,11 @@ model box `curvPsi 1` (`LaunchBoxCurved3D`), with numbers.
   `LaunchCoordJoint3D.joint_coord_cmps` holds (`BoxHyp`, both diagonal identities, `s = 1`,
   `δ = 32 t ≤ s/2`), so the joint `λ`, `s` and direction pairs exist there.
 
+* `joint_weightConj_instance`: at that point the joint bend (`LaunchBendJoint3D.cmp_jointBend`,
+  own coefficients at `z(Z)`), the joint slope (passed as both `λ` and `μ`, second review W1) and
+  the joint radius feed `LaunchWeightConj3D.rel_weightConj` on `E3 × E3` with floor `m = 2`:
+  frozen bend `2`, bend error `≤ 3·4·(128 t) ≤ 1 = m/2`.
+
 The smallness is crude (the `6G³` envelope of `rel_det3` against a determinant that is exactly `1`)
 but it is met with a fixed `t`, independent of `F`.
 -/
@@ -35,7 +42,7 @@ but it is met with a fixed `t`, independent of `F`.
 
 noncomputable section
 
-open Set
+open Set Real
 
 open MathlibExt.Analysis.Scattering.LaunchKernelFrozen3D (boxScaleA boxMapA e0)
 open MathlibExt.Analysis.Scattering.BoxModelOwnBend3D (ownA₁ ownA₂ ownB)
@@ -49,8 +56,17 @@ open MathlibExt.Analysis.Scattering.LaunchCmpCalc3D (Cmp)
 open MathlibExt.Analysis.Scattering.LaunchKernelCoV3D (cylS cylL)
 open MathlibExt.Analysis.Scattering.LaunchBoxFlat3D (sqrt_Δ₁)
 open MathlibExt.Analysis.Scattering.LaunchCoordJoint3D (jUv jVv joint_coord_cmps)
+open MathlibExt.Analysis.Scattering.LaunchBendJoint3D (cmp_jointBend)
+open MathlibExt.Analysis.Scattering.LaunchWeightConj3D (rel_weightConj)
+open MathlibExt.Analysis.Scattering.LaunchBoxCurved3D (boxV_Δ₁)
+open MathlibExt.Analysis.Scattering.ScatteringTensorSymbol3D (bendForm)
+open MathlibExt.Analysis.Scattering.KernelToBox3D (ownBendWeight)
+open MathlibExt.Analysis.Scattering.LaunchRelCalc3D (Rel)
 
 local notation "E3" => EuclideanSpace ℝ (Fin 3)
+
+/-- The launch point of the instance, `z(0)` for `c = 0`, `a = 1/2`, `t = 2⁻²²`. -/
+local notation "zc" => boxMapA (1 / 2) (1 / 4194304) 0 (0 : E3)
 
 namespace MathlibExt.Analysis.Scattering.LaunchJointCurved3D
 
@@ -119,5 +135,56 @@ theorem joint_coord_instance :
   obtain ⟨h1, h2, h3⟩ := joint_coord_cmps (c := 0) (Z := 0) hB (curv_diag 1 z).1
     (curv_diag 1 z).2 (by rw [sqrt_Δ₁]; norm_num) (by rw [sqrt_Δ₁, hΔ]; norm_num)
   exact ⟨⟨_, _, _, _, _, _, h1⟩, ⟨_, _, _, _, _, _, h2⟩, fun i hi => ⟨_, _, _, _, _, _, h3 i hi⟩⟩
+
+/-- **Non-vacuity of the joint `W′ ·` conjugation factor on `E3 × E3`, with the floor `m = 2`.** -/
+theorem joint_weightConj_instance :
+    let U := jUv (curvPsi 1) 0 (1 / 2) (1 / 4194304)
+    let V := jVv (curvPsi 1) 0 (1 / 2) (1 / 4194304)
+    let A₁ := fun y : E3 × E3 => ownA₁ (1 / 2) (curvPsi 1) (boxMapA (1 / 2) (1 / 4194304) 0 y.1)
+    let A₂ := fun y : E3 × E3 => ownA₂ (1 / 2) (curvPsi 1) (boxMapA (1 / 2) (1 / 4194304) 0 y.1)
+    let B := fun y : E3 × E3 => ownB (1 / 2) (curvPsi 1) (boxMapA (1 / 2) (1 / 4194304) 0 y.1)
+    let κ₁ := fun y => bendForm (A₁ y) (A₂ y) (B y) (U y 1 / cylS (U y)) (U y 2 / cylS (U y))
+    let κ₀ := fun y => bendForm (A₁ y) (A₂ y) (B y) (V y 1 / cylS (V y)) (V y 2 / cylS (V y))
+    ∃ (W₁' W₀' : E3 × E3 →L[ℝ] ℝ) (G η η' L : ℝ),
+      Rel (fun y => ownBendWeight 1 1 (fun _ => 1) (κ₁ y) (cylL (U y)) *
+          rexp (-1 * (cylL (U y) * cylS (U y) + κ₁ y * (cylS (U y) * cylS (U y)))))
+        (fun y => ownBendWeight 1 1 (fun _ => 1) (κ₀ y) (cylL (V y)) *
+          rexp (-1 * (cylL (V y) * cylS (V y) + κ₀ y * (cylS (V y) * cylS (V y)))))
+        W₁' W₀' ((0 : E3), Δ₁) G η η' L := by
+  intro U V A₁ A₂ B κ₁ κ₀
+  have hΔ : ‖Δ₁‖ = 1 := by simp [Δ₁]
+  have hz0 : boxMapA (1 / 2) (1 / 4194304) 0 (0 : E3) = 0 := by
+    simp [MathlibExt.Analysis.Scattering.LaunchKernelFrozen3D.boxMapA]
+  have hB := curved_boxHyp 1 zc Δ₁ (a := 1 / 2) (t := 1 / 4194304) (by norm_num)
+    (by norm_num) (by norm_num)
+  rw [abs_one, mul_one] at hB
+  have hs1 : √(Δ₁ 1 ^ 2 + Δ₁ 2 ^ 2) = 1 := sqrt_Δ₁
+  obtain ⟨hl, hr, -⟩ := joint_coord_cmps (c := 0) (Z := 0) hB (curv_diag 1 zc).1
+    (curv_diag 1 zc).2 (by rw [hs1]; norm_num) (by rw [hs1, hΔ]; norm_num)
+  obtain ⟨κ₁', κ₀', ηκ, ηκ', Bκ, Lκ, hκ, hηκ⟩ := cmp_jointBend (c := 0) (Z := 0) hB
+    (curv_diag 1 zc).1 (curv_diag 1 zc).2 (by rw [hs1]; norm_num)
+    (by rw [hs1, hΔ]; norm_num) (by rw [hs1, hΔ]; norm_num)
+  have hV : V ((0 : E3), Δ₁) = LaunchBoxFeed3D.boxV (curvPsi 1) 0 (1 / 2) Δ₁ := by
+    change LaunchBoxFeed3D.boxV (curvPsi 1) zc (1 / 2) Δ₁ = _
+    rw [hz0]
+  obtain ⟨v1, v2⟩ := boxV_Δ₁ 1 (1 / 2)
+  have hsV : cylS (LaunchBoxFeed3D.boxV (curvPsi 1) 0 (1 / 2) Δ₁) = 1 := by
+    unfold cylS; rw [v1, v2]; norm_num
+  have hκ0 : κ₀ ((0 : E3), Δ₁) = 2 := by
+    change bendForm (ownA₁ (1 / 2) (curvPsi 1) zc) (ownA₂ (1 / 2) (curvPsi 1) zc)
+      (ownB (1 / 2) (curvPsi 1) zc) (V ((0 : E3), Δ₁) 1 / cylS (V ((0 : E3), Δ₁)))
+      (V ((0 : E3), Δ₁) 2 / cylS (V ((0 : E3), Δ₁))) = 2
+    rw [hV, hsV, v1, v2, ownA₁_curv, ownA₂_curv, ownB_curv]
+    simp [bendForm]
+  have hK : 3 * (|ownA₁ (1 / 2) (curvPsi 1) zc| +
+      2 * |ownB (1 / 2) (curvPsi 1) zc| +
+      |ownA₂ (1 / 2) (curvPsi 1) zc|) = 12 := by
+    rw [ownA₁_curv, ownA₂_curv, ownB_curv]; norm_num
+  rw [hK, hs1, hΔ] at hηκ
+  obtain ⟨W₁', W₀', G, η, η', L, hR, -⟩ := rel_weightConj (F := 1) (S := 1) (χ₀ := 1)
+    (χ := fun _ => 1) (m := 2) (by norm_num) (by norm_num) continuous_const
+    (fun _ _ => by norm_num) hκ hl hl hr (by norm_num)
+    (show (2 : ℝ) ≤ |κ₀ ((0 : E3), Δ₁)| by rw [hκ0]; norm_num) (by linarith)
+  exact ⟨W₁', W₀', G, η, η', L, hR⟩
 
 end MathlibExt.Analysis.Scattering.LaunchJointCurved3D
