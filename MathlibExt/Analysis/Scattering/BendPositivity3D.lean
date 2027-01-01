@@ -28,6 +28,11 @@ All of it is exact (no `O(·)`): `θ² = (‖p‖² − (‖z + p‖ − ‖z‖
 
 `C_Γ` from the class: `norm_gammaV_le_class`, `C_Γ = (243/2) B / c_G` at every collar point (crude).
 
+C3 (`margin_ge_of_le_etaCh`, `class_bend_inputs`): under the d-ceiling `DCeiling K`
+(`dhi/((1+dhi) rlo) < κ_min c_G`), every admitted chart with `η ≤ etaChClass K` (class constants
+only) has `margin ≥ (κ_min c_G − dhi/((1+dhi) rlo))/2 > 0`, so both hypotheses of
+`h1LocErr_of_class` come from the class.
+
 No mathematical novelty is claimed.
 -/
 
@@ -682,5 +687,208 @@ theorem PolarBoxData.h1LocErr_of_class {η₂ : ℝ} {hs : 0 < s₀ r d η}
   exact D.h1LocErr_of_lower (η₂ := η₂) (hs := hs) (hG := hG) F hF hκpos hlow u
 
 end Chart
+
+/-! ## C3: the η threshold from class constants alone
+
+With the d-ceiling `dhi / ((1 + dhi) rlo) < κ` (C2), every chart with `rlo ≤ r`, `0 ≤ d ≤ dhi`
+and `0 < η ≤ etaCh` has `margin ≥ (κ − dhi / ((1 + dhi) rlo)) / 2`. -/
+
+section Threshold
+
+/-- The ceiling gap `κ − dhi / ((1 + dhi) rlo)` (positive under C2). -/
+def ceilGap (κ rlo dhi : ℝ) : ℝ := κ - dhi / ((1 + dhi) * rlo)
+
+/-- The `T₂` slope: `T₂ ≤ capA rlo l₂ · η` once `η ≤ r / 2`. -/
+def capA (rlo l₂ : ℝ) : ℝ := 8 * (1 + l₂) / rlo
+
+/-- **The threshold `η_ch`**, a function of `κ, C_Γ, rlo, dhi, l₂` only. -/
+def etaCh (κ CΓ rlo dhi l₂ : ℝ) : ℝ :=
+  min (min (rlo / 2) (ceilGap κ rlo dhi / (6 * κ * capA rlo l₂)))
+    (min (ceilGap κ rlo dhi * rlo ^ 2 / 24)
+      ((ceilGap κ rlo dhi / (18 * (CΓ + 1))) ^ 2 / capA rlo l₂))
+
+lemma etaCh_pos {κ CΓ rlo dhi l₂ : ℝ} (hκ : 0 < κ) (hCΓ : 0 ≤ CΓ) (hrlo : 0 < rlo)
+    (hl₂ : 0 ≤ l₂) (hceil : dhi / ((1 + dhi) * rlo) < κ) : 0 < etaCh κ CΓ rlo dhi l₂ := by
+  have hδ : 0 < ceilGap κ rlo dhi := sub_pos.2 hceil
+  have hA : 0 < capA rlo l₂ := by unfold capA; positivity
+  unfold etaCh
+  refine lt_min (lt_min (by positivity) (by positivity)) (lt_min (by positivity) ?_)
+  have : 0 < CΓ + 1 := by linarith
+  positivity
+
+/-- The gap at `η = 0` is below the ceiling: `d / ((1 + d) r) ≤ dhi / ((1 + dhi) rlo)`. -/
+lemma gap0_le {r d rlo dhi : ℝ} (hrlo : 0 < rlo) (hr : rlo ≤ r) (hd : 0 ≤ d) (hdhi : d ≤ dhi) :
+    d / ((1 + d) * r) ≤ dhi / ((1 + dhi) * rlo) := by
+  have hr0 : 0 < r := lt_of_lt_of_le hrlo hr
+  have hd1 : 0 < 1 + d := by linarith
+  have hdhi1 : 0 < 1 + dhi := by linarith
+  rw [div_le_div_iff₀ (mul_pos hd1 hr0) (mul_pos hdhi1 hrlo)]
+  have h1 : d * (1 + dhi) ≤ dhi * (1 + d) := by nlinarith
+  have h2 : d * ((1 + dhi) * rlo) ≤ d * ((1 + dhi) * r) :=
+    mul_le_mul_of_nonneg_left (by nlinarith) hd
+  calc d * ((1 + dhi) * rlo) ≤ d * (1 + dhi) * r := by nlinarith
+    _ ≤ dhi * (1 + d) * r := mul_le_mul_of_nonneg_right h1 hr0.le
+    _ = dhi * ((1 + d) * r) := by ring
+
+/-- `capGap ≤ d / ((1 + d) r) + 4 η / r²` for `0 ≤ η ≤ r / 2`. -/
+lemma capGap_le {r d η : ℝ} (hr : 0 < r) (hd : 0 ≤ d) (hη : 0 ≤ η) (hη2 : η ≤ r / 2) :
+    capGap r d η ≤ d / ((1 + d) * r) + 4 * η / r ^ 2 := by
+  unfold capGap
+  have h1 : r / 2 ≤ r - η := by linarith
+  have h2 : (1 + d) * r / 2 ≤ (1 + d) * r - η := by nlinarith
+  have hp1 : 0 < r - η := by linarith
+  have hp2 : 0 < (1 + d) * r - η := by nlinarith
+  have hden : 0 < (r - η) * ((1 + d) * r - η) := mul_pos hp1 hp2
+  rw [div_add_div _ _ (by positivity) (by positivity), div_le_div_iff₀ hden (by positivity)]
+  have hlow : r / 2 * ((1 + d) * r / 2) ≤ (r - η) * ((1 + d) * r - η) :=
+    mul_le_mul h1 h2 (by positivity) hp1.le
+  set P := (r - η) * ((1 + d) * r - η) with hP
+  have hPe : P = (1 + d) * r ^ 2 - (2 + d) * r * η + η ^ 2 := by rw [hP]; ring
+  have f1 : 0 ≤ η * (1 + d) * r * (P - (1 + d) * r ^ 2 / 4) := by
+    have : 0 ≤ P - (1 + d) * r ^ 2 / 4 := by nlinarith
+    positivity
+  have f2 : 0 ≤ η * r ^ 3 := by positivity
+  have f3 : 0 ≤ d * r ^ 2 * η ^ 2 := by positivity
+  have hgoal : d * r * ((1 + d) * r * r ^ 2) ≤ (d * r ^ 2 + (1 + d) * r * (4 * η)) * P := by
+    have e : (d * r ^ 2 + (1 + d) * r * (4 * η)) * P - d * r * ((1 + d) * r * r ^ 2) =
+        4 * (η * (1 + d) * r * (P - (1 + d) * r ^ 2 / 4)) + η * r ^ 3 + d * r ^ 2 * η ^ 2 := by
+      rw [hPe]; ring
+    nlinarith
+  linarith [hgoal]
+
+/-- `T₂ ≤ capA rlo l₂ · η` for `0 ≤ η ≤ r / 2`, `η₂ = l₂ η`. -/
+lemma capT2_le {r d η rlo l₂ : ℝ} (hrlo : 0 < rlo) (hr : rlo ≤ r) (hd : 0 ≤ d) (hl₂ : 0 ≤ l₂)
+    (hη : 0 ≤ η) (hη2 : η ≤ r / 2) : capT2 r d η (l₂ * η) ≤ capA rlo l₂ * η := by
+  have hr0 : 0 < r := lt_of_lt_of_le hrlo hr
+  unfold capT2 capA
+  have h1 : r / 2 ≤ r - η := by linarith
+  have h2 : (1 + d) * r / 2 ≤ (1 + d) * r - η := by nlinarith
+  have hp1 : 0 < r - η := by linarith
+  have hp2 : 0 < (1 + d) * r - η := by nlinarith
+  have hlow : r / 2 * ((1 + d) * r / 2) ≤ (r - η) * ((1 + d) * r - η) :=
+    mul_le_mul h1 h2 (by positivity) hp1.le
+  rw [div_le_iff₀ (mul_pos hp1 hp2)]
+  have hnum : 0 ≤ (1 + l₂) * η := by positivity
+  have key : 2 * d * r * (η + l₂ * η) * rlo ≤ 8 * (1 + l₂) * η * (r / 2 * ((1 + d) * r / 2)) := by
+    have : 2 * d * r * (η + l₂ * η) * rlo = 2 * (d * rlo) * r * ((1 + l₂) * η) := by ring
+    rw [this]
+    have hdr : d * rlo ≤ (1 + d) * r := by nlinarith
+    have : 8 * (1 + l₂) * η * (r / 2 * ((1 + d) * r / 2)) =
+        2 * ((1 + d) * r) * r * ((1 + l₂) * η) := by
+      ring
+    rw [this]
+    gcongr
+  have : 8 * (1 + l₂) / rlo * η * ((r - η) * ((1 + d) * r - η)) ≥
+      8 * (1 + l₂) / rlo * η * (r / 2 * ((1 + d) * r / 2)) := by
+    gcongr
+  have hdiv : 2 * d * r * (η + l₂ * η) ≤ 8 * (1 + l₂) / rlo * η * (r / 2 * ((1 + d) * r / 2)) := by
+    rw [show 8 * (1 + l₂) / rlo * η * (r / 2 * ((1 + d) * r / 2)) =
+      (8 * (1 + l₂) * η * (r / 2 * ((1 + d) * r / 2))) / rlo by ring, le_div_iff₀ hrlo]
+    exact key
+  linarith
+
+/-- **C3: the η threshold.** Under the d-ceiling, every chart with `rlo ≤ r`, `0 ≤ d ≤ dhi` and
+`0 < η ≤ etaCh κ C_Γ rlo dhi l₂` has `margin κ C_Γ r d η (l₂ η) ≥ (κ − dhi/((1 + dhi) rlo)) / 2`. -/
+theorem margin_ge_of_le_etaCh {κ CΓ r d η rlo dhi l₂ : ℝ} (hκ : 0 < κ) (hCΓ : 0 ≤ CΓ)
+    (hrlo : 0 < rlo) (hr : rlo ≤ r) (hd : 0 ≤ d) (hdhi : d ≤ dhi) (hl₂ : 0 ≤ l₂)
+    (hceil : dhi / ((1 + dhi) * rlo) < κ) (hη : 0 ≤ η) (hηc : η ≤ etaCh κ CΓ rlo dhi l₂) :
+    ceilGap κ rlo dhi / 2 ≤ margin κ CΓ r d η (l₂ * η) := by
+  set δ := ceilGap κ rlo dhi with hδdef
+  have hδ : 0 < δ := sub_pos.2 hceil
+  have hA : 0 < capA rlo l₂ := by unfold capA; positivity
+  have hr0 : 0 < r := lt_of_lt_of_le hrlo hr
+  have e1 : η ≤ rlo / 2 := hηc.trans ((min_le_left _ _).trans (min_le_left _ _))
+  have e2 : η ≤ δ / (6 * κ * capA rlo l₂) := hηc.trans ((min_le_left _ _).trans (min_le_right _ _))
+  have e3 : η ≤ δ * rlo ^ 2 / 24 := hηc.trans ((min_le_right _ _).trans (min_le_left _ _))
+  have e4 : η ≤ (δ / (18 * (CΓ + 1))) ^ 2 / capA rlo l₂ :=
+    hηc.trans ((min_le_right _ _).trans (min_le_right _ _))
+  have hη2 : η ≤ r / 2 := by linarith
+  have hT := capT2_le hrlo hr hd hl₂ hη hη2
+  have hT0 : 0 ≤ capT2 r d η (l₂ * η) := by
+    unfold capT2
+    have hp1 : 0 < r - η := by linarith
+    have hp2 : 0 < (1 + d) * r - η := by nlinarith
+    positivity
+  have hG := capGap_le hr0 hd hη hη2
+  have hg0 := gap0_le hrlo hr hd hdhi
+  -- κ T₂ ≤ δ/6
+  have t1 : κ * capT2 r d η (l₂ * η) ≤ δ / 6 := by
+    have : κ * (capA rlo l₂ * η) ≤ δ / 6 := by
+      rw [le_div_iff₀ (by positivity)] at e2
+      nlinarith
+    nlinarith
+  -- 4η/r² ≤ δ/6
+  have t2 : 4 * η / r ^ 2 ≤ δ / 6 := by
+    rw [div_le_iff₀ (by positivity)]
+    have : rlo ^ 2 ≤ r ^ 2 := by gcongr
+    have h24 : 24 * η ≤ δ * rlo ^ 2 := by linarith [(le_div_iff₀ (by norm_num : (0:ℝ) < 24)).1 e3]
+    nlinarith
+  -- 3 C_Γ √T₂ ≤ δ/6
+  have t3 : 3 * CΓ * √(capT2 r d η (l₂ * η)) ≤ δ / 6 := by
+    have hc1 : 0 < CΓ + 1 := by linarith
+    have hAη : capA rlo l₂ * η ≤ (δ / (18 * (CΓ + 1))) ^ 2 := by
+      rw [le_div_iff₀ hA] at e4; linarith
+    have hs : √(capT2 r d η (l₂ * η)) ≤ δ / (18 * (CΓ + 1)) := by
+      rw [Real.sqrt_le_left (by positivity)]
+      linarith
+    have hs0 : 0 ≤ √(capT2 r d η (l₂ * η)) := Real.sqrt_nonneg _
+    calc 3 * CΓ * √(capT2 r d η (l₂ * η)) ≤ 3 * (CΓ + 1) * √(capT2 r d η (l₂ * η)) := by
+          gcongr; linarith
+      _ ≤ 3 * (CΓ + 1) * (δ / (18 * (CΓ + 1))) := by gcongr
+      _ = δ / 6 := by field_simp; ring
+  unfold margin
+  have : δ = κ - dhi / ((1 + dhi) * rlo) := rfl
+  nlinarith
+
+/-- C3 in the positive form `h1LocErr_of_class` takes (`hM`). -/
+theorem margin_pos_of_le_etaCh {κ CΓ r d η rlo dhi l₂ : ℝ} (hκ : 0 < κ) (hCΓ : 0 ≤ CΓ)
+    (hrlo : 0 < rlo) (hr : rlo ≤ r) (hd : 0 ≤ d) (hdhi : d ≤ dhi) (hl₂ : 0 ≤ l₂)
+    (hceil : dhi / ((1 + dhi) * rlo) < κ) (hη : 0 ≤ η) (hηc : η ≤ etaCh κ CΓ rlo dhi l₂) :
+    0 < margin κ CΓ r d η (l₂ * η) :=
+  lt_of_lt_of_le (half_pos (sub_pos.2 hceil))
+    (margin_ge_of_le_etaCh hκ hCΓ hrlo hr hd hdhi hl₂ hceil hη hηc)
+
+/-- The class Christoffel constant `C_Γ = (243/2) B / c_G` (`norm_gammaV_le_class`). -/
+def cGammaClass (K : MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass) : ℝ :=
+  243 / 2 * (K.B / K.cG)
+
+/-- The class threshold `η_ch(K) = etaCh (κ_min c_G) C_Γ rlo dhi l₂`: class constants only. -/
+def etaChClass (K : MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass) : ℝ :=
+  etaCh (K.κmin * K.cG) (cGammaClass K) K.rlo K.dhi K.l₂
+
+/-- The d-ceiling (C2) as a class-level proposition: `dhi / ((1 + dhi) rlo) < κ_min c_G`. -/
+def DCeiling (K : MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass) : Prop :=
+  K.dhi / ((1 + K.dhi) * K.rlo) < K.κmin * K.cG
+
+lemma etaChClass_pos {K : MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass}
+    (hK : DCeiling K) : 0 < etaChClass K :=
+  etaCh_pos (mul_pos K.κmin_pos K.cG_pos)
+    (by unfold cGammaClass; have := K.B_nonneg; have := K.cG_pos; positivity) K.rlo_pos
+    K.l₂_pos.le hK
+
+open MathlibExt.Analysis.Scattering.PolarCapScatChart3D (Ψ region) in
+/-- **The two hypotheses of `h1LocErr_of_class` from the class alone** (C1 + C3): under the
+d-ceiling and `η ≤ η_ch(K)`, the Christoffel bound at `Ψ c` holds with `C_Γ = cGammaClass K`, and
+`margin ≥ (κ_min c_G − dhi/((1+dhi) rlo)) / 2 > 0`. -/
+theorem class_bend_inputs {K : MathlibExt.Analysis.Scattering.TensorChartClass3D.ChartClass}
+    {O : E3 ≃ₗᵢ[ℝ] E3} {r d η : ℝ} {G : Form3D} {Ucol : Set E3}
+    (hm : K.Mem O r d G Ucol (fun z : E3 => ‖z‖)) (hη : η ∈ Set.Ioc 0 K.ηbar) {c : E3}
+    (hc : c ∈ region O r d η (K.l₂ * η)) (hK : DCeiling K) (hηc : η ≤ etaChClass K) :
+    0 ≤ cGammaClass K ∧
+    (∀ a b, ‖gammaV G (Ψ O r d η c) a b‖ ≤ cGammaClass K * ‖a‖ * ‖b‖) ∧
+    ceilGap (K.κmin * K.cG) K.rlo K.dhi / 2 ≤
+      margin (K.κmin * K.cG) (cGammaClass K) r d η (K.l₂ * η) ∧
+    0 < margin (K.κmin * K.cG) (cGammaClass K) r d η (K.l₂ * η) := by
+  have hC : 0 ≤ cGammaClass K := by
+    unfold cGammaClass; have := K.B_nonneg; have := K.cG_pos; positivity
+  have hz : Ψ O r d η c ∈ Ucol := hm.mem_of_region hη hc
+  have hκ := mul_pos K.κmin_pos K.cG_pos
+  have hd0 : 0 ≤ d := (K.dlo_pos.trans_le hm.d_mem.1).le
+  have hge := margin_ge_of_le_etaCh hκ hC K.rlo_pos hm.rr_mem.1 hd0 hm.d_mem.2 K.l₂_pos.le hK
+    hη.1.le hηc
+  exact ⟨hC, fun a b => norm_gammaV_le_class hm hz a b, hge,
+    lt_of_lt_of_le (half_pos (sub_pos.2 hK)) hge⟩
+
+end Threshold
 
 end MathlibExt.Analysis.Scattering.BendPositivity3D

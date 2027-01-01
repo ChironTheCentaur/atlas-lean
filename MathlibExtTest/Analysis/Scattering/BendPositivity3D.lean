@@ -103,4 +103,55 @@ info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.norm_gammaV_le_class' dep
 #guard_msgs (whitespace := lax) in
 #print axioms norm_gammaV_le_class
 
+/-- C3 non-vacuity: the threshold is positive at a concrete ceiling `1/2 < 1`. -/
+example : 0 < etaCh 1 0 1 1 0 := etaCh_pos one_pos le_rfl one_pos le_rfl (by norm_num)
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.etaCh_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms etaCh_pos
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.gap0_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms gap0_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.capGap_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms capGap_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.capT2_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms capT2_le
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.margin_ge_of_le_etaCh' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms margin_ge_of_le_etaCh
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.margin_pos_of_le_etaCh' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms margin_pos_of_le_etaCh
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.etaChClass_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms etaChClass_pos
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.class_bend_inputs' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms class_bend_inputs
+
 end MathlibExtTest.Analysis.Scattering.BendPositivity3D
