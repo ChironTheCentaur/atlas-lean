@@ -27,9 +27,9 @@ theorem thr_instance : thr 1 (1 / 4) ![1 / 4, 1 / 4, 1 / 4, 1 / 2] ≤ 1 :=
 theorem depth_instance : 0 < depth 1 (1 / 4) 1 2 ![1 / 4, 1 / 4, 1 / 4, 1 / 2] (1 / 10) :=
   depth_pos (by norm_num) _ (by norm_num)
 
-/-- **Control** (REVIEW_CAP_GLUE_SCOPE_SECOND): the positive-part choice `min (η/2) (max ρ 0)` is
+/-- **Control** (REVIEW_CAP_GLUE_SCOPE_SECOND): the positive-part choice `min (η/8) (max ρ 0)` is
 `0` at `ρ = 0`, so `depth_pos` would fail for it; the `if` avoids this. -/
-theorem posPart_control : min ((1 : ℝ) / 10 / 2) (max 0 0) = 0 := by norm_num
+theorem posPart_control : min ((1 : ℝ) / 10 / 8) (max 0 0) = 0 := by norm_num
 
 /--
 info: 'MathlibExt.Analysis.Scattering.CapCoverDepth3D.depth_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
