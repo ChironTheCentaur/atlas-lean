@@ -239,7 +239,7 @@ lemma integral_cos_lorentzian_le {α R : ℝ} (hR : 1 / 2 ≤ R) (hα : |α| ≤
   have hpiece : ∀ a b : ℝ, a ≤ b → (∀ θ ∈ Ioc a b, 707 / 1000 ≤ |Real.cos θ|) →
       ∫ θ in Ioc a b, f θ ≤ (b - a) * (5 / (8 * R ^ 2)) := by
     intro a b hab hc
-    have h1 := setIntegral_mono_on (hInt a b) (integrableOn_const (by simp)) measurableSet_Ioc
+    have h1 := setIntegral_mono_on (hInt a b) (integrableOn_const measure_Ioc_lt_top.ne) measurableSet_Ioc
       fun θ hθ => hfar_tight θ (hc θ hθ)
     simpa [Measure.real, Real.volume_Ioc, ENNReal.toReal_ofReal (sub_nonneg.2 hab)] using h1
   have hp1 := hpiece (-π) (-3 * π / 4) (by linarith) fun θ hθ => hcos_abs θ (Or.inl (Or.inl hθ))
@@ -784,8 +784,11 @@ lemma abs_cylKernelH_le {F κ_min κ_max ε : ℝ} (hF : 0 < F) (hκmin : 0 < κ
         _ ≤ F * c ^ 2 * (1 / (2 * κ)) := hmul
         _ = F * (c ^ 2 / (2 * κ)) := by ring
     have hr_le : 2 * b * r ^ 2 ≤ F * (κ * r ^ 2 / 2) := by
-      dsimp only [b]; nlinarith [sq_nonneg r]
-    linarith
+      dsimp only [b]; nlinarith [mul_nonneg (mul_nonneg hF.le (sq_nonneg r)) (sub_nonneg.2 hκlo)]
+    have hid : -F * (c ^ 2 / (2 * κ) + κ * r ^ 2 / 2) =
+        -(F * (c ^ 2 / (2 * κ)) + F * (κ * r ^ 2 / 2)) := by ring
+    have hid2 : -2 * a * c ^ 2 + -2 * b * r ^ 2 = -(2 * a * c ^ 2 + 2 * b * r ^ 2) := by ring
+    rw [hid, hid2]; linarith
   have h3 := abs_kernelTensorVec_le (c - κ * r) θ i
   have h4 := abs_kernelTensorVec_le (c + κ * r) θ j
   have h5 : psiCut ε (c - κ * r) ^ 2 ≤ 1 := ScatCutKernelFourier3D.psiCut_sq_le_one ε _
@@ -796,7 +799,8 @@ lemma abs_cylKernelH_le {F κ_min κ_max ε : ℝ} (hF : 0 < F) (hκmin : 0 < κ
         _ = |c| + |s| * (|κ| * |r|) := by rw [abs_mul, abs_mul]
         _ = |c| + κ * |r| := by rw [hs, one_mul, abs_of_pos hκ0]
         _ ≤ |c| + 4 * κ_max * |r| := by gcongr
-    nlinarith [abs_nonneg c, abs_nonneg r, hκmax]
+    nlinarith [mul_nonneg (abs_nonneg c) (abs_nonneg r), mul_nonneg hκmax.le (abs_nonneg r),
+      mul_nonneg hκmax.le (abs_nonneg c), mul_nonneg (mul_nonneg hκmax.le (abs_nonneg c)) (abs_nonneg r)]
   have hcr_minus : 1 + |c - κ * r| ≤ (1 + 4 * κ_max) * (1 + |c|) * (1 + |r|) := by
     have := hcr (-1) (by norm_num)
     simpa [sub_eq_add_neg] using this
@@ -814,7 +818,7 @@ lemma abs_cylKernelH_le {F κ_min κ_max ε : ℝ} (hF : 0 < F) (hκmin : 0 < κ
   have hpr := one_add_abs_pow_mul_exp_neg_sq_le 4 hb r
   have hexp_split : rexp (-2 * a * c ^ 2) * rexp (-2 * b * r ^ 2) =
       (rexp (-a * c ^ 2) * rexp (-a * c ^ 2)) * (rexp (-b * r ^ 2) * rexp (-b * r ^ 2)) := by
-    rw [← Real.exp_add, ← Real.exp_add]; congr 1 <;> congr 1 <;> ring
+    simp only [← Real.exp_add]; congr 1; ring
   calc _ ≤ (Cχ * (rexp (-2 * a * c ^ 2) * rexp (-2 * b * r ^ 2))) *
             (4 * (1 + 4 * κ_max) ^ 4 * ((1 + |c|) ^ 4 * (1 + |r|) ^ 4)) * 1 := by
           have h34 := hprod_k
@@ -1024,7 +1028,7 @@ private lemma integrable_cylKernelH_polar {F κ_min κ_max a₁ a₂ b ε : ℝ}
       (μp.prod volume) := by
     have h1 : Integrable (fun p : ℝ × ℝ => (M * rexp (-(F * κ_min / 16) * p.1 ^ 2)) * (1 : ℝ)) μp :=
       ((integrable_exp_neg_mul_sq hb).integrableOn.const_mul M).mul_prod
-        (integrableOn_const (by simp))
+        (integrableOn_const (C := (1:ℝ)) measure_Ioo_lt_top.ne)
     simpa [mul_one] using h1.mul_prod (integrable_exp_neg_mul_sq ha)
   have hcont3 : Continuous (fun q : (ℝ × ℝ) × ℝ =>
       (cylKernelH F ε i j (bendForm a₁ a₂ b (Real.cos q.1.2) (Real.sin q.1.2)) q.2 q.1.2 q.1.1 : ℂ) *
@@ -1057,7 +1061,7 @@ private lemma integrable_cylKernelH_outer_set {F κ_min κ_max a₁ a₂ b ε : 
       ((1 : ℝ) * (M * rexp (-(F / (16 * κ_max)) * q.1.2 ^ 2))) *
         rexp (-(F * κ_min / 16) * q.2 ^ 2))
       (((volume.restrict (Ioc (0 : ℝ) (2 * π))).prod volume).prod (volume.restrict S)) :=
-    ((integrableOn_const (by simp)).mul_prod
+    ((integrableOn_const measure_Ioc_lt_top.ne).mul_prod
       ((integrable_exp_neg_mul_sq ha).const_mul M)).mul_prod
       (integrable_exp_neg_mul_sq hb).integrableOn
   have hcont3 : Continuous (fun q : (ℝ × ℝ) × ℝ =>
@@ -1080,20 +1084,6 @@ private lemma integrable_cylKernelH_outer_set {F κ_min κ_max a₁ a₂ b ε : 
         q.1.2 q.1.1 q.2)
   exact h3.integral_prod_left.integral_prod_left
 
-private lemma integrable_cylKernelH_Ioi_outer {F κ_min κ_max a₁ a₂ b ε : ℝ} (hF : 0 < F)
-    (hκmin : 0 < κ_min) (hκle : κ_min ≤ κ_max) (hε : 0 < ε)
-    (hbend : ∀ θ, κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ∧
-      bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ≤ κ_max)
-    (i j : Fin 6) (ν : E3) :=
-  integrable_cylKernelH_outer_set hF hκmin hκle hε hbend i j ν (Ioi 0)
-
-private lemma integrable_cylKernelH_Iio_outer {F κ_min κ_max a₁ a₂ b ε : ℝ} (hF : 0 < F)
-    (hκmin : 0 < κ_min) (hκle : κ_min ≤ κ_max) (hε : 0 < ε)
-    (hbend : ∀ θ, κ_min ≤ bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ∧
-      bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) ≤ κ_max)
-    (i j : Fin 6) (ν : E3) :=
-  integrable_cylKernelH_outer_set hF hκmin hκle hε hbend i j ν (Iio 0)
-
 /-- Cylindrical-coordinate representation of `scatCutMatSym` with exact `+2πi` phase
 matching `ScatCutKernelFourier3D.fourier_cutNormalKernel`. -/
 theorem scatCutMatSym_eq_cyl_integral {F κ_min κ_max a₁ a₂ b ε : ℝ} (hF : 1 ≤ F)
@@ -1109,7 +1099,7 @@ theorem scatCutMatSym_eq_cyl_integral {F κ_min κ_max a₁ a₂ b ε : ℝ} (hF
             Complex.I) := by
   have hF0 : 0 < F := lt_of_lt_of_le one_pos hF
   have hS0 : 0 < chiScaleRadius F := ScatCutKernelFourier3D.chiScaleRadius_pos hF0
-  rw [← fourier_cutNormalKernel hF0 hκmin hS0 hbend
+  rw [← fourier_cutNormalKernel (w := fun μ => psiCut ε μ ^ 2) hF0 hκmin hS0 hbend
     (ScatCutKernelFourier3D.continuous_chiScale F)
     ((contDiff_psiCut hε).continuous.pow 2)
     (fun t => by rw [psiCut_even]) zero_le_one
@@ -1120,7 +1110,7 @@ theorem scatCutMatSym_eq_cyl_integral {F κ_min κ_max a₁ a₂ b ε : ℝ} (hF
   -- to extend `r ∈ Ioi 0` to `r ∈ ℝ` with factor `1 / 2`).
   have hK_int := integrable_cutNormalKernel hF0 hκmin hS0 hbend
     (ScatCutKernelFourier3D.continuous_chiScale F)
-    ((contDiff_psiCut hε).continuous.pow 2) zero_le_one
+    (show Continuous fun μ => psiCut ε μ ^ 2 from (contDiff_psiCut hε).continuous.pow 2) zero_le_one
     (fun t => by rw [abs_of_nonneg (sq_nonneg _)]; exact ScatCutKernelFourier3D.psiCut_sq_le_one ε t)
     i j
   have hchar_cont : Continuous (fun Δ : E3 => (Real.fourierChar (inner ℝ Δ ν) : ℂ)) :=
@@ -1136,7 +1126,11 @@ theorem scatCutMatSym_eq_cyl_integral {F κ_min κ_max a₁ a₂ b ε : ℝ} (hF
       (.of_forall fun Δ => by rw [norm_mul, Complex.norm_real, Circle.norm_coe, mul_one])
   -- Pullback to `Ioi 0 × Ioo (-π) π × ℝ`, switch `Ioo (-π) π` to `Ioc 0 (2π)` by periodicity,
   -- swap `(r, c)` by Fubini, and double via `cylKernelH_flip`!
-  have hprod_int := volume_preserving_e3ToProd.symm.integrable_comp_of_integrable hfull_int
+  have hprod_int : Integrable (fun q : ℝ × (ℝ × ℝ) =>
+      ((cutNormalKernel F a₁ a₂ b (chiScaleRadius F) (chiScale F)
+        (fun μ => psiCut ε μ ^ 2) i j (e3ToProd.symm q) : ℝ) : ℂ) *
+        (Real.fourierChar (inner ℝ (e3ToProd.symm q) ν) : ℂ)) :=
+    volume_preserving_e3ToProd.symm.integrable_comp_of_integrable hfull_int
   have hpos : ∫ Δ : E3,
       ((cutNormalKernel F a₁ a₂ b (chiScaleRadius F) (chiScale F)
         (fun μ => psiCut ε μ ^ 2) i j Δ : ℝ) : ℂ) *
@@ -1145,8 +1139,16 @@ theorem scatCutMatSym_eq_cyl_integral {F κ_min κ_max a₁ a₂ b ε : ℝ} (hF
         (cylKernelH F ε i j (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) c θ r : ℂ) *
           Complex.exp ((2 * π * r * (c * ν 0 + ν 1 * Real.cos θ + ν 2 * Real.sin θ) : ℝ) *
             Complex.I) := by
-    rw [← volume_preserving_e3ToProd.symm.integral_comp e3ToProd.symm.measurableEmbedding,
-      integral_prod_symm _ hprod_int, ← integral_comp_polarCoord_symm]
+    have hstep1 : ∫ Δ : E3,
+        ((cutNormalKernel F a₁ a₂ b (chiScaleRadius F) (chiScale F)
+          (fun μ => psiCut ε μ ^ 2) i j Δ : ℝ) : ℂ) * (Real.fourierChar (inner ℝ Δ ν) : ℂ) =
+        ∫ p : ℝ × ℝ, ∫ d₀ : ℝ,
+          ((cutNormalKernel F a₁ a₂ b (chiScaleRadius F) (chiScale F)
+            (fun μ => psiCut ε μ ^ 2) i j (e3ToProd.symm (d₀, p)) : ℝ) : ℂ) *
+            (Real.fourierChar (inner ℝ (e3ToProd.symm (d₀, p)) ν) : ℂ) := by
+      rw [← volume_preserving_e3ToProd.symm.integral_comp e3ToProd.symm.measurableEmbedding]
+      exact integral_prod_symm _ hprod_int
+    rw [hstep1, ← integral_comp_polarCoord_symm]
     have hpolar_eq : ∀ p ∈ polarCoord.target,
         p.1 • ∫ d₀ : ℝ,
           ((cutNormalKernel F a₁ a₂ b (chiScaleRadius F) (chiScale F)
@@ -1176,6 +1178,7 @@ theorem scatCutMatSym_eq_cyl_integral {F κ_min κ_max a₁ a₂ b ε : ℝ} (hF
         rw [hmul, smul_smul]; congr 1; field_simp [hr.ne']
       rw [hr_cancel, ← integral_smul]
       refine integral_congr_ae (.of_forall fun c => ?_)
+      try dsimp only
       have he := e3ToProd_symm_apply (r * c) (polarCoord.symm (r, θ))
       have he1 : (e3ToProd.symm (r * c, polarCoord.symm (r, θ))) 1 = r * Real.cos θ := by
         rw [he.2.1, polarCoord_symm_apply]
@@ -1199,7 +1202,7 @@ theorem scatCutMatSym_eq_cyl_integral {F κ_min κ_max a₁ a₂ b ε : ℝ} (hF
         field_simp [hr.ne']
       rw [hchar_eq, Complex.real_smul, ← mul_assoc, ← Complex.ofReal_mul, hK_val]
     rw [setIntegral_congr_fun polarCoord.open_target.measurableSet hpolar_eq]
-    rw [polarCoord_target, Measure.volume_eq_prod, ← Measure.restrict_prod_eq_prod_restrict,
+    rw [polarCoord_target, Measure.volume_eq_prod, ← Measure.prod_restrict,
       integral_prod_symm]
     · -- Switch `Ioo (-π) π` to `Ioc 0 (2π)` by `2π`-periodicity and swap `(r, c)` by Fubini
       have hper : Function.Periodic (fun θ => ∫ r in Ioi (0 : ℝ), ∫ c : ℝ,
@@ -1215,7 +1218,7 @@ theorem scatCutMatSym_eq_cyl_integral {F κ_min κ_max a₁ a₂ b ε : ℝ} (hF
           (cylKernelH F ε i j (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) c θ r : ℂ) *
             Complex.exp ((2 * π * r * (c * ν 0 + ν 1 * Real.cos θ + ν 2 * Real.sin θ) : ℝ) *
               Complex.I)) := by
-        rw [MeasureTheory.integral_Ioo_eq_integral_Ioc, ← intervalIntegral.integral_of_le (by linarith [Real.pi_pos]),
+        rw [← MeasureTheory.integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le (by linarith [Real.pi_pos]),
           ← intervalIntegral.integral_of_le (by positivity)]
         simpa [show (-π : ℝ) + 2 * π = π by ring] using (hper.intervalIntegral_add_eq (-π) 0)
       rw [hθeq]
@@ -1240,21 +1243,21 @@ theorem scatCutMatSym_eq_cyl_integral {F κ_min κ_max a₁ a₂ b ε : ℝ} (hF
         ← intervalIntegral.integral_of_le (by positivity),
         intervalIntegral.integral_comp_add_right]
       simpa [show (0 : ℝ) + π = π by ring, show 2 * π + π = π + 2 * π by ring] using
-        (hg.intervalIntegral_add_eq 0 π).symm
+        (hg.intervalIntegral_add_eq 0 π)
     rw [hθ_shift _ (fun θ => by
       simp [Real.cos_add_two_pi, Real.sin_add_two_pi, bendForm, cylKernelH])]
     refine setIntegral_congr_fun measurableSet_Ioc fun θ _ => ?_
-    rw [← MeasureTheory.integral_comp_neg (fun c : ℝ => _)]
+    rw [← integral_neg_eq_self]
     refine integral_congr_ae (Filter.Eventually.of_forall fun c => ?_)
-    rw [← MeasureTheory.integral_comp_neg_Ioi (a := (0 : ℝ))]
-    simp only [neg_zero]
-    refine setIntegral_congr_fun measurableSet_Iio fun r _ => ?_
+    try dsimp only
+    conv_rhs => rw [← integral_Iic_eq_integral_Iio, ← neg_zero, ← integral_comp_neg_Ioi]
+    refine setIntegral_congr_fun measurableSet_Ioi fun r _ => ?_
     have hκ : bendForm a₁ a₂ b (Real.cos (θ + π)) (Real.sin (θ + π)) =
         bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ) := by
       simp [bendForm, Real.cos_add_pi, Real.sin_add_pi]
-    rw [hκ, cylKernelH_flip]
-    congr 2; congr 1
-    rw [Real.cos_add_pi, Real.sin_add_pi]; ring
+    rw [hκ, ← cylKernelH_flip F ε i j _ c θ (-r), neg_neg]
+    rw [Real.cos_add_pi, Real.sin_add_pi]
+    congr 2; push_cast; ring
   have hsum :
       (∫ θ in Ioc (0 : ℝ) (2 * π), ∫ c : ℝ, ∫ r in Ioi (0 : ℝ),
         (cylKernelH F ε i j (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) c θ r : ℂ) *
@@ -1268,16 +1271,20 @@ theorem scatCutMatSym_eq_cyl_integral {F κ_min κ_max a₁ a₂ b ε : ℝ} (hF
         (cylKernelH F ε i j (bendForm a₁ a₂ b (Real.cos θ) (Real.sin θ)) c θ r : ℂ) *
           Complex.exp ((2 * π * r * (c * ν 0 + ν 1 * Real.cos θ + ν 2 * Real.sin θ) : ℝ) *
             Complex.I) := by
-    rw [← integral_add (integrable_cylKernelH_Ioi_outer hF0 hκmin hκle hε hbend i j ν)
-      (integrable_cylKernelH_Iio_outer hF0 hκmin hκle hε hbend i j ν)]
+    rw [← integral_add (integrable_cylKernelH_outer_set hF0 hκmin hκle hε hbend i j ν (Ioi 0))
+      (integrable_cylKernelH_outer_set hF0 hκmin hκle hε hbend i j ν (Iio 0))]
     refine setIntegral_congr_fun measurableSet_Ioc fun θ _ => ?_
     rw [← integral_add (integrable_cylKernelH_Ioi_c hF0 hκmin hκle hε (hbend θ) i j ν)
       (integrable_cylKernelH_Iio_c hF0 hκmin hκle hε (hbend θ) i j ν)]
     refine integral_congr_ae (Filter.Eventually.of_forall fun c => ?_)
+    try dsimp only
     have hu : (Ioi (0 : ℝ) ∪ Iio (0 : ℝ)) =ᵐ[volume] (univ : Set ℝ) := by
-      have : (Ioi (0 : ℝ) ∪ Iio (0 : ℝ)) = ({0} : Set ℝ)ᶜ := by ext x; simp [lt_or_gt_iff_ne]
+      have : (Ioi (0 : ℝ) ∪ Iio (0 : ℝ)) = ({0} : Set ℝ)ᶜ := by
+        ext x
+        simp only [mem_union, mem_Ioi, mem_Iio, mem_compl_iff, mem_singleton_iff]
+        exact ⟨fun h => h.elim (fun h => h.ne') (fun h => h.ne), fun h => (Ne.lt_or_gt h).symm⟩
       rw [this, ae_eq_univ, compl_compl]; exact measure_singleton 0
-    rw [← setIntegral_union (Set.Ioi_disjoint_Iio le_rfl) measurableSet_Iio
+    rw [← setIntegral_union (Set.Ioi_disjoint_Iio_same) measurableSet_Iio
       (integrable_cylKernelH_r hF0 hκmin hκle hε (hbend θ) i j c ν).integrableOn
       (integrable_cylKernelH_r hF0 hκmin hκle hε (hbend θ) i j c ν).integrableOn,
       setIntegral_congr_set hu, setIntegral_univ]
@@ -1742,7 +1749,7 @@ lemma chiMoment_div_deriv_bound_N (N : ℕ) {F κ_min κ_max : ℝ} (hF : 0 < F)
             (μ := volume.restrict (Ioc (-S) S))
             (F := fun t lam => χ lam ^ 2 *
               iteratedDeriv (m + 1) (fun u => rexp ((F * lam ^ 2 / 2) * u⁻¹)) t)
-            (bound := fun _ => B) ?_ ?_ (integrableOn_const (by simp)) ?_).continuousWithinAt
+            (bound := fun _ => B) ?_ ?_ (integrableOn_const measure_Ioc_lt_top.ne) ?_).continuousWithinAt
           · filter_upwards [hopen.mem_nhds hk] with t ht
             exact ContinuousOn.aestronglyMeasurable
               ((hχc.pow 2).continuousOn.mul (by
