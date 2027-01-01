@@ -318,10 +318,6 @@ variable {Kc : Set Λ} {δ ρ ε : ℝ} {φ : Λ → E3 × E3 → ℝ → E3 × 
   (hs : ParamSetting G UΛ Kc δ ρ ε φ)
 include hs
 
-omit [NormedSpace ℝ Λ] [FiniteDimensional ℝ Λ] hs in
-lemma isOpen_O : IsOpen (thickening δ Kc ×ˢ launchP ρ ε) :=
-  isOpen_thickening.prod (isOpen_launchP ρ ε)
-
 omit [FiniteDimensional ℝ Λ] in
 lemma mem_U {l : Λ} (hl : l ∈ thickening δ Kc) : l ∈ UΛ :=
   hs.hsub (thickening_subset_cthickening δ Kc hl)
@@ -335,7 +331,7 @@ theorem contDiffOn_paramExp :
   have hG' : ContDiffOn ℝ (((3 : ℕ∞) : WithTop ℕ∞) + 1) G (UΛ ×ˢ univ) := hs.hG
   have hθ : ContDiffOn ℝ 3 θ (Ioo (-2 : ℝ) 2 ×ˢ U₀) := by
     refine ODE.contDiffOn_solutions (U := UΛ ×ˢ univ) (t₀ := 0) (n := 3) (by norm_num)
-      (hs.hU.prod isOpen_univ) hs.isOpen_O isOpen_Ioo ordConnected_Ioo
+      (hs.hU.prod isOpen_univ) (isOpen_thickening.prod (isOpen_launchP ρ ε)) isOpen_Ioo ordConnected_Ioo
       (contDiffOn_paramField hs.hU hG' hs.hco) (fun z hz => ⟨hs.mem_U hz.2.1, trivial⟩)
       (fun q hq => ?_) (fun q hq t ht => ?_) ⟨by norm_num, by norm_num⟩
     · obtain ⟨C, S, hF⟩ := hs.fam q.1 hq.1
@@ -382,10 +378,10 @@ theorem exists_small :
   set F : Λ × (E3 × E3) → (E3 × E3 →L[ℝ] E3) := fun q =>
     (fderiv ℝ (paramExpG G φ) q).comp (ContinuousLinearMap.inr ℝ Λ (E3 × E3))
   have hcont : ContinuousOn F Kq :=
-    (((hs.contDiffOn_paramExpG.continuousOn_fderiv_of_isOpen hs.isOpen_O (by norm_num)).mono
+    (((hs.contDiffOn_paramExpG.continuousOn_fderiv_of_isOpen (isOpen_thickening.prod (isOpen_launchP ρ ε)) (by norm_num)).mono
       hKO).clm_comp continuousOn_const)
   have hdiff : ∀ q ∈ thickening δ Kc ×ˢ launchP ρ ε, DifferentiableAt ℝ (paramExpG G φ) q :=
-    fun q hq => (hs.contDiffOn_paramExpG.contDiffAt (hs.isOpen_O.mem_nhds hq)).differentiableAt
+    fun q hq => (hs.contDiffOn_paramExpG.contDiffAt ((isOpen_thickening.prod (isOpen_launchP ρ ε)).mem_nhds hq)).differentiableAt
       (by norm_num)
   have hF : ∀ q ∈ thickening δ Kc ×ˢ launchP ρ ε,
       fderiv ℝ (expG (slice G q.1) (φ q.1)) q.2 = F q := fun q hq =>
