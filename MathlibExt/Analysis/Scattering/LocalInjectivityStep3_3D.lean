@@ -241,17 +241,20 @@ theorem divF_solProj_eq_zero (F : ℝ) (u : c.ch.L2F K.r) :
 
 /-- **Step 3 on one chart.** Let `g₂ = solProj u` have `N g₂ = 0`, `N` kill the potentials, and
 `p₀ = u − g₂` be the graph-norm limit (`w n → v`, `dsF (w n) → p₀`). Let `ψ` be smooth, `0 ≤ ψ ≤ 1`,
-`ψ = 0` on `{x ≥ δ₀}`, `|V_i ψ| ≤ A` on the region, and `u = 0` where `ψ ≠ 1`. If `S` holds every
+`ψ = 0` on `{x ≥ δ₀}` and on `region \ U` (`(★sol′)` is on `admSet c U`), `|V_i ψ| ≤ A` on the
+region, and `u = 0` where `ψ ≠ 1`. If `S` holds every
 point of the region where `dψ ≠ 0`, step 4 gives `∫_S (‖v‖² + ‖p₀‖²) ≤ C′ ‖ψ g₂‖²`, and
 `C (C_U + √Λ/F) (3A) √C′ < 1`, then `ψ g₂ = 0`. -/
 theorem step3_P_zero (F : ℝ) (hF : 0 < F) (D : BoxData c F)
     (N : c.ch.L2F K.r →L[ℂ] c.ch.L2F K.r) {C δ₀ CU Λ : ℝ} (hC : 0 ≤ C) (hCU : 0 ≤ CU)
-    (hstar : StarSolBoundOn D.B (fun u => ‖u‖) N D.div (admSet c c.ch.region) C δ₀)
+    {U : Set E3}
+    (hstar : StarSolBoundOn D.B (fun u => ‖u‖) N D.div (admSet c U) C δ₀)
     (hNU : NormalUpperBoundOn D.B (fun u => ‖u‖) N CU)
     (hHZ : ∀ h, D.B.hm1Box (D.one h) ≤ ENNReal.ofReal (Real.sqrt Λ / F) * ENNReal.ofReal ‖h‖)
     (hkill : ∀ q ∈ c.ch.potSpace F K.r, N q = 0)
     {ψ : E3 → ℝ} (hψ : ContDiff ℝ ∞ ψ) (h01 : ∀ z, ψ z ∈ Icc (0 : ℝ) 1)
-    (hψδ : ∀ z, δ₀ ≤ c.ch.x z → ψ z = 0) {A : ℝ} (hA0 : 0 ≤ A)
+    (hψδ : ∀ z, δ₀ ≤ c.ch.x z → ψ z = 0) (hψU : ∀ z ∈ c.ch.region, z ∉ U → ψ z = 0)
+    {A : ℝ} (hA0 : 0 ≤ A)
     (hA : ∀ z ∈ c.ch.region, ∀ i, |fderiv ℝ ψ z (c.ch.frame z i)| ≤ A)
     (u : c.ch.L2F K.r) (hNg : N (c.ch.solProj F K.r u) = 0)
     (hu1 : ∀ᵐ z ∂c.ch.measureF K.r, ψ z ≠ 1 → (u : E3 → Sym6) z = 0)
@@ -313,14 +316,14 @@ theorem step3_P_zero (F : ℝ) (hF : 0 < F) (D : BoxData c F)
   have hδ : D.div P = D.one (-b) :=
     BoxData.div_cutoff D hψ (divF_solProj_eq_zero c F u) hPm.coeFn_toLp hbL.coeFn_toLp
   -- admissibility
-  have hadm : P ∈ admSet c c.ch.region δ₀ := by
+  have hadm : P ∈ admSet c U δ₀ := by
     change ∀ᵐ z ∂μ, _
     filter_upwards [hPm.coeFn_toLp, hreg] with z h1 hz hnot
     rw [h1]
-    have hx : δ₀ ≤ c.ch.x z := by
-      by_contra hlt
-      exact hnot ⟨lt_of_not_ge hlt, hz⟩
-    simp [hψδ z hx]
+    by_cases hx : δ₀ ≤ c.ch.x z
+    · simp [hψδ z hx]
+    · have hzU : z ∉ U := fun hzU => hnot ⟨lt_of_not_ge hx, hzU⟩
+      simp [hψU z hz hzU]
   -- the collar mass `M` and `Z = √M`
   set M := ∫⁻ z in S, (‖v z‖ₑ ^ 2 + ‖p₀ z‖ₑ ^ 2) ∂μ with hM
   have hPint : ∫⁻ z, ‖((ψ z : ℝ) : ℂ) • (g : E3 → Sym6) z‖ₑ ^ 2 ∂μ =
@@ -369,7 +372,7 @@ theorem step3_P_zero (F : ℝ) (hF : 0 < F) (D : BoxData c F)
     calc Real.sqrt M.toReal ≤ Real.sqrt (C' * ‖P‖ ^ 2) := Real.sqrt_le_sqrt h1
       _ = Real.sqrt C' * ‖P‖ := by rw [Real.sqrt_mul hC', Real.sqrt_sq (norm_nonneg _)]
   have hP0 : ‖P‖ = 0 :=
-    steps34_zero D.B (fun u => ‖u‖) N D.div (admSet c c.ch.region) D.one (fun h => ‖h‖)
+    steps34_zero D.B (fun u => ‖u‖) N D.div (admSet c U) D.one (fun h => ‖h‖)
       (Cψ := 3 * A) (Wd := 1) hC hCU hF h3A one_pos hstar hNU hHZ hadm (congrArg _ hNa) hδ
       (norm_nonneg _) (norm_nonneg _) (norm_nonneg _) (by rw [div_one]; exact ha_le)
       (by rw [div_one, norm_neg]; exact hb_le) hZ hsmall

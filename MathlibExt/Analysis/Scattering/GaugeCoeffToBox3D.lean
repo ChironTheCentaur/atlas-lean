@@ -50,6 +50,14 @@ one-forms and on tensors) only adds `-(1/2) V_i log ρ` to the zero-order term, 
 `c_i = F V_i(1/x) - (1/2) V_i log ρ`, and `c + F e₀ = O(x_j)` on a box
 (`V_0(1/x) = -1 + O(x)`, `V_i log x = O(x)`). That is the `dc` deviation below.
 
+**`F x_j` must be small.** `dc` contains `F (V_0(1/x) + 1) = O(F x_j)`, so `c_δ, c₀ ≲ F x_j R`
+(and `c₁ ≲ F x_j`): the deviation constants carry a factor `F`, and the constants built from
+them (`K₀`, `K₁`, `δ` here, hence the `x_j R` coefficients a consumer feeds to #1713) depend on
+`F`. That is allowed because `F` is fixed FIRST and the collar threshold after it (REVIEW_1713,
+order of choice): the consumer puts these `F`-dependent constants into `solR0`, and then
+`x_j ≤ 1/(R R₀′)` (`starSolBoundOn_of_boxes`) is where `F x_j R` is made small. No separate
+`F x_j ≪ 1` hypothesis appears in this file.
+
 ## Scope, stated openly
 
 The pointwise identity "`T_j d_F T_j⁻¹` has coefficients `dsCoefR (E, c, Γ)` with

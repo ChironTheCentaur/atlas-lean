@@ -179,24 +179,289 @@ theorem contDiff_psiLat (hη : c.η ≤ ηLat K.toChartClass) (h₁ : SlabProfil
 
 theorem contDiff_psi (hη : c.η ≤ ηLat K.toChartClass) (h₀ : SlabProfile ψ₀)
     (h₁ : SlabProfile ψ₁) : ContDiff ℝ ∞ (c.psi ψ₀ ψ₁) :=
-  (contDiff_psiX c h₀).mul (contDiff_psiLat c hη h₁)
+  ((contDiff_psiX c h₀).mul (contDiff_psiLat c hη h₁)).mul (contDiff_psiLev c h₁)
+
+theorem psiLev_mem (h₁ : SlabProfile ψ₁) (z : E3) : c.psiLev ψ₁ z ∈ Icc (0 : ℝ) 1 :=
+  h₁.2.2.2 _
 
 theorem psi_mem (h₀ : SlabProfile ψ₀) (h₁ : SlabProfile ψ₁) (z : E3) :
     c.psi ψ₀ ψ₁ z ∈ Icc (0 : ℝ) 1 := by
   obtain ⟨a0, a1⟩ := h₀.2.2.2 ((c.ch.x z - c.η - K.lt * c.η) / (K.lw * c.η))
   obtain ⟨b0, b1⟩ := h₁.2.2.2 ((ynorm z - c.Yc) / c.Yc)
-  exact ⟨mul_nonneg a0 b0, (mul_le_mul a1 b1 b0 zero_le_one).trans_eq (one_mul 1)⟩
+  obtain ⟨e0, e1⟩ := psiLev_mem c h₁ z
+  have hab : c.psiX ψ₀ z * c.psiLat ψ₁ z ≤ 1 :=
+    (mul_le_mul a1 b1 b0 zero_le_one).trans_eq (one_mul 1)
+  exact ⟨mul_nonneg (mul_nonneg a0 b0) e0,
+    (mul_le_mul hab e1 e0 zero_le_one).trans_eq (one_mul 1)⟩
 
-/-- **`ψ = 1` on the core `U`.** -/
+/-- The smallness `ηLat` in the form `η ≤ d² r / ((1 + κ)(2 + κ))`, `κ = L − 1`. -/
+theorem eta_le_of_ηLat (hη : c.η ≤ ηLat K.toChartClass) :
+    c.η ≤ c.d ^ 2 * c.rr /
+      ((1 + (roomL K.toChartClass - 1)) * (2 + (roomL K.toChartClass - 1))) := by
+  have hL := roomL_gt K.toChartClass
+  have hd := c.mem.d_mem
+  have hr := c.mem.rr_mem
+  have hdlo := K.dlo_pos; have hrlo := K.rlo_pos
+  set L := roomL K.toChartClass
+  have hk1 : 1 + (L - 1) = L := by ring
+  have hη2' : c.η ≤ K.dlo ^ 2 * K.rlo / (L * (1 + L)) := hη.trans (min_le_right _ _)
+  refine hη2'.trans ?_
+  rw [hk1, show 2 + (L - 1) = 1 + L by ring]
+  apply div_le_div_of_nonneg_right _ (by positivity)
+  have : K.dlo ^ 2 ≤ c.d ^ 2 := pow_le_pow_left₀ hdlo.le hd.1 2
+  exact mul_le_mul this hr.1 hrlo.le (by positivity)
+
+/-- **The core sits below the level cut** (RULING_LATERAL §2, `rim_levels`): on
+`U = {x < η(1 + λ_t)} ∩ {|y| < Y_c}`, `‖Ψ‖ < r + (l₂ − λ_w) η`. The room edge `Y_c` is where the
+level `r + (L − 1) η` meets `x = 0`; moving out by `x < (1 + λ_t) η` raises the level by at most
+`x` (exactly: `s₀ − d r c₀ ≤ r + κ η` iff `L η ≤ 2 d r`, which `ηLat` gives). -/
+theorem norm_Ψ_lt_of_mem_U (hη : c.η ≤ ηLat K.toChartClass) {z : E3} (hz : z ∈ U c) :
+    ‖Ψ c.O c.rr c.d c.η z‖ < c.rr + (K.l₂ - K.lw) * c.η := by
+  obtain ⟨hx, hy⟩ := hz
+  have hL := roomL_gt K.toChartClass
+  have hd0 : 0 < c.d := K.dlo_pos.trans_le c.mem.d_mem.1
+  have hd1 : c.d ≤ 1 := c.mem.d_mem.2.trans K.dhi_le_one
+  have hr0 : 0 < c.rr := K.rlo_pos.trans_le c.mem.rr_mem.1
+  have hη0 := c.η_pos
+  have hs := c.s₀_pos
+  set L := roomL K.toChartClass with hLdef
+  set κ := L - 1 with hκdef
+  have hκ0 : (0 : ℝ) ≤ κ := by linarith
+  have hη2 := eta_le_of_ηLat c hη
+  rw [← hκdef] at hη2
+  have hηr : c.η ≤ c.rr := SmallEtaChartFamily3D.le_r_of_small hd0 hd1 hr0 hκ0 hη2
+  have hc2 : 1 / 2 ≤ SmallEtaChartFamily3D.cosC c.rr c.d c.η (κ * c.η) :=
+    SmallEtaChartFamily3D.half_le_cosC hd0 hd1 hr0 hκ0 hη0 hη2
+  set c0 := SmallEtaChartFamily3D.cosC c.rr c.d c.η (κ * c.η) with hc0def
+  set s := s₀ c.rr c.d c.η with hsdef
+  have hsv : s = (1 + c.d) * c.rr - c.η := rfl
+  -- `L η ≤ 2 d r`
+  have hLη : L * c.η ≤ 2 * (c.d * c.rr) := by
+    have hp : 0 < (1 + κ) * (2 + κ) := by positivity
+    rw [le_div_iff₀ hp] at hη2
+    have h1 : (1 + κ) * (2 + κ) = L * (1 + L) := by rw [hκdef]; ring
+    rw [h1] at hη2
+    have hdr0 : 0 < c.d * c.rr := mul_pos hd0 hr0
+    have h2 : c.d ^ 2 * c.rr ≤ c.d * c.rr := by
+      have := mul_le_mul_of_nonneg_right hd1 hdr0.le
+      nlinarith
+    have h3 : L * c.η ≤ c.η * (L * (1 + L)) := by
+      have : 0 ≤ L * c.η := by positivity
+      nlinarith
+    linarith
+  -- `c0 ≤ 1` and the identity `2 d r s c0 = d² r² + s² − (r + κ η)²`
+  have hc0id : 2 * c.d * c.rr * s * c0 = c.d ^ 2 * c.rr ^ 2 + s ^ 2 - (c.rr + κ * c.η) ^ 2 := by
+    rw [hc0def, SmallEtaChartFamily3D.cosC, ← hsdef]
+    field_simp
+  have hc01 : c0 ≤ 1 := by
+    have := SmallEtaChartFamily3D.one_sub_cosC hd0 hr0 hs (κ * c.η)
+    rw [← hc0def] at this
+    have hnum : 0 ≤ (c.η + κ * c.η) * (2 * c.rr + κ * c.η - c.η) := by
+      have : 0 ≤ 2 * c.rr + κ * c.η - c.η := by nlinarith
+      positivity
+    have : 0 ≤ 1 - c0 := by rw [this]; positivity
+    linarith
+  -- `|y| < Y_c` gives `cos θ > c0`
+  have hY : ynorm z ^ 2 < 1 / c0 ^ 2 - 1 := by
+    have hy' : ynorm z < √(1 / c0 ^ 2 - 1) := hy
+    exact (Real.lt_sqrt (PolarCapCollarGeom3D.ynorm_nonneg z)).1 hy'
+  have hyn : ynorm z ^ 2 = z 1 ^ 2 + z 2 ^ 2 := Real.sq_sqrt (by positivity)
+  set q := √(1 + z 1 ^ 2 + z 2 ^ 2) with hqdef
+  have hq0 : 0 < q := sqrt_one_add_pos z
+  have hqsq : q ^ 2 = 1 + z 1 ^ 2 + z 2 ^ 2 := Real.sq_sqrt (by positivity)
+  have hc0pos : 0 < c0 := by linarith
+  have hcq : c0 * q < 1 := by
+    have h1 : q ^ 2 < 1 / c0 ^ 2 := by rw [hqsq]; linarith
+    have h2 : (c0 * q) ^ 2 < 1 := by
+      rw [mul_pow]
+      calc c0 ^ 2 * q ^ 2 < c0 ^ 2 * (1 / c0 ^ 2) := mul_lt_mul_of_pos_left h1 (by positivity)
+        _ = 1 := by field_simp
+    nlinarith [mul_pos hc0pos hq0]
+  set t := 1 / q with htdef
+  have ht : c0 < t := by
+    rw [htdef, lt_div_iff₀ hq0]; linarith
+  -- the radius
+  set ρ := ρc c.rr c.d c.η z with hρdef
+  have hρ0 : 0 < ρ := ρc_pos hs z
+  have hρx : ρ = s + xc c.rr c.d c.η z := ρc_eq z
+  set X := (1 + K.lt) * c.η with hXdef
+  have hxX : xc c.rr c.d c.η z < X := by
+    have : xc c.rr c.d c.η z < c.η + K.lt * c.η := hx
+    rw [hXdef]; linarith
+  have hQ : ‖Ψ c.O c.rr c.d c.η z‖ ^ 2 = c.d ^ 2 * c.rr ^ 2 + ρ ^ 2 - 2 * c.d * c.rr * ρ * t := by
+    rw [PolarCapCollarGeom3D.norm_Ψ_sq hs z, htdef]
+    ring
+  set R := c.rr + κ * c.η with hRdef
+  have hdr : 0 < c.d * c.rr := mul_pos hd0 hr0
+  have hlt0 := K.lt_pos
+  -- the chain
+  have hdrρ : 0 < 2 * c.d * c.rr * ρ := mul_pos (mul_pos (mul_pos two_pos hd0) hr0) hρ0
+  have e1 : c.d ^ 2 * c.rr ^ 2 + ρ ^ 2 - 2 * c.d * c.rr * ρ * t <
+      c.d ^ 2 * c.rr ^ 2 + ρ ^ 2 - 2 * c.d * c.rr * ρ * c0 := by
+    have : 2 * c.d * c.rr * ρ * c0 < 2 * c.d * c.rr * ρ * t := mul_lt_mul_of_pos_left ht hdrρ
+    linarith
+  have hX' : X = c.η + K.lt * c.η := by rw [hXdef]; ring
+  have hltη : 0 < K.lt * c.η := mul_pos hlt0 hη0
+  have hX0 : 0 ≤ X := by rw [hX']; linarith
+  have e2 : c.d ^ 2 * c.rr ^ 2 + ρ ^ 2 - 2 * c.d * c.rr * ρ * c0 ≤
+      c.d ^ 2 * c.rr ^ 2 + (s + X) ^ 2 - 2 * c.d * c.rr * (s + X) * c0 := by
+    have hA : 0 ≤ s + X - ρ := by rw [hρx]; linarith
+    have hB : 0 ≤ s + X + ρ - 2 * c.d * c.rr * c0 := by
+      have h1 : 2 * c.d * c.rr * c0 ≤ 2 * c.d * c.rr * 1 :=
+        mul_le_mul_of_nonneg_left hc01 (mul_pos (mul_pos two_pos hd0) hr0).le
+      have h2 : c.d * c.rr ≤ 1 * c.rr := mul_le_mul_of_nonneg_right hd1 hr0.le
+      have h3 : 2 * (c.d * c.rr) - c.η ≤ s := by rw [hsv]; linarith
+      linarith
+    have key : (s + X) ^ 2 - 2 * c.d * c.rr * (s + X) * c0 - (ρ ^ 2 - 2 * c.d * c.rr * ρ * c0) =
+        (s + X - ρ) * (s + X + ρ - 2 * c.d * c.rr * c0) := by ring
+    have := mul_nonneg hA hB
+    linarith
+  have hsR : s - c.d * c.rr * c0 ≤ R := by
+    have h2s : 0 < 2 * s := by linarith
+    have hLη0 : 0 ≤ L * c.η := mul_nonneg (by linarith) hη0.le
+    have hdiff : (s - R) ^ 2 ≤ (c.d * c.rr) ^ 2 := by
+      have h1 : s - R = c.d * c.rr - L * c.η := by rw [hsv, hRdef, hκdef]; ring
+      have h2 : (c.d * c.rr - L * c.η) ^ 2 - (c.d * c.rr) ^ 2 =
+          (L * c.η) * (L * c.η - 2 * (c.d * c.rr)) := by ring
+      have h3 : (L * c.η) * (L * c.η - 2 * (c.d * c.rr)) ≤ 0 :=
+        mul_nonpos_of_nonneg_of_nonpos hLη0 (by linarith)
+      rw [h1]; linarith
+    have key : 2 * s * (s - c.d * c.rr * c0) = s ^ 2 - (c.d * c.rr) ^ 2 + R ^ 2 := by
+      have : 2 * s * (s - c.d * c.rr * c0) = 2 * s ^ 2 - 2 * c.d * c.rr * s * c0 := by ring
+      rw [this, hc0id, hRdef]; ring
+    have hexp : (s - R) ^ 2 = s ^ 2 - 2 * s * R + R ^ 2 := by ring
+    have : 2 * s * (s - c.d * c.rr * c0) ≤ 2 * s * R := by rw [key]; linarith
+    exact le_of_mul_le_mul_left this h2s
+  have e3 : c.d ^ 2 * c.rr ^ 2 + (s + X) ^ 2 - 2 * c.d * c.rr * (s + X) * c0 ≤ (R + X) ^ 2 := by
+    have h1 : c.d ^ 2 * c.rr ^ 2 + (s + X) ^ 2 - 2 * c.d * c.rr * (s + X) * c0 =
+        (c.d ^ 2 * c.rr ^ 2 + s ^ 2 - 2 * c.d * c.rr * s * c0) + 2 * X * (s - c.d * c.rr * c0)
+          + X ^ 2 := by ring
+    have h2 : 2 * X * (s - c.d * c.rr * c0) ≤ 2 * X * R :=
+      mul_le_mul_of_nonneg_left hsR (by linarith)
+    have h3 : c.d ^ 2 * c.rr ^ 2 + s ^ 2 - 2 * c.d * c.rr * s * c0 = R ^ 2 := by
+      rw [hc0id]; ring
+    rw [h1, h3]
+    have h4 : (R + X) ^ 2 = R ^ 2 + 2 * X * R + X ^ 2 := by ring
+    linarith
+  have hRX : R + X = c.rr + (K.l₂ - K.lw) * c.η := by
+    rw [hRdef, hXdef, hκdef, hLdef, roomL]; ring
+  have hlt : ‖Ψ c.O c.rr c.d c.η z‖ ^ 2 < (R + X) ^ 2 := by
+    rw [hQ]; linarith
+  have hRX0 : 0 ≤ R + X := by
+    have : 0 ≤ κ * c.η := mul_nonneg hκ0 hη0.le
+    rw [hRdef]; linarith
+  rw [← hRX]
+  exact lt_of_pow_lt_pow_left₀ 2 hRX0 hlt
+
+/-- The real-number core of `exists_strip_point`: on the ray `ρ = s₀ + x`, the level
+`m = r + a η` is reached at some `t = 1/√(1 + |y|²) ∈ (0, 1]`. -/
+theorem strip_t_mem {d r η a x : ℝ} (hd0 : 0 < d) (hd1 : d ≤ 1) (hr : 0 < r) (hη : 0 < η)
+    (ha : 0 ≤ a) (hx : 0 < x) (hxη : x ≤ η) (hsm : (1 + a) * η < d * r) :
+    0 < (d ^ 2 * r ^ 2 + ((1 + d) * r - η + x) ^ 2 - (r + a * η) ^ 2) /
+        (2 * d * r * ((1 + d) * r - η + x)) ∧
+      (d ^ 2 * r ^ 2 + ((1 + d) * r - η + x) ^ 2 - (r + a * η) ^ 2) /
+        (2 * d * r * ((1 + d) * r - η + x)) ≤ 1 := by
+  have haη : 0 ≤ a * η := mul_nonneg ha hη.le
+  have hdr : d * r ≤ r := by nlinarith
+  have hηr : η < r := by nlinarith
+  have hm : r + a * η < (1 + d) * r - η + x := by nlinarith
+  have hρ : 0 < (1 + d) * r - η + x := by linarith
+  have hden : 0 < 2 * d * r * ((1 + d) * r - η + x) := by positivity
+  have hm0 : 0 ≤ r + a * η := by linarith
+  refine ⟨div_pos ?_ hden, (div_le_one hden).2 ?_⟩
+  · nlinarith [mul_pos hd0 hr]
+  · have h1 : 0 ≤ (1 + d) * r - η + x - d * r := by linarith
+    have h2 : (1 + d) * r - η + x - d * r ≤ r + a * η := by linarith
+    nlinarith [mul_le_mul h2 h2 h1 hm0]
+
+/-- **Control for the lateral cut** (RULING_LATERAL §1). For a chart with `(1 + l₂) η < d r`
+(true for `η` small), every slab `{x < δ₀}` of the region meets the lateral strip
+`{‖Ψ‖ ≥ r + (l₂ − λ_w/3) η}` outside `U_lat`: at the point it returns, `‖Ψ‖ = r + (l₂ − λ_w/6) η`.
+So `admSet c c.ch.region δ₀` admits fields there (the ruling's `dsF v`), while
+`admSet c c.Ulat δ₀` does not (`admSet_Ulat_zero_of_level`). -/
+theorem exists_strip_point (hsm : (1 + K.l₂) * c.η < c.d * c.rr) {δ₀ : ℝ} (hδ : 0 < δ₀) :
+    ∃ z ∈ c.ch.region, c.ch.x z < δ₀ ∧ z ∉ c.Ulat := by
+  have hd0 : 0 < c.d := K.dlo_pos.trans_le c.mem.d_mem.1
+  have hd1 : c.d ≤ 1 := c.mem.d_mem.2.trans K.dhi_le_one
+  have hr0 : 0 < c.rr := K.rlo_pos.trans_le c.mem.rr_mem.1
+  have hη0 := c.η_pos
+  have hs := c.s₀_pos
+  have hlw := K.lw_pos
+  have hl₂ : K.lw < K.l₂ := by have := K.lateral_room; linarith [K.lt_pos]
+  obtain ⟨x, hx⟩ : ∃ x, x = min (δ₀ / 2) c.η := ⟨_, rfl⟩
+  have hx0 : 0 < x := by rw [hx]; exact lt_min (by linarith) hη0
+  have hxδ : x < δ₀ := by rw [hx]; exact (min_le_left _ _).trans_lt (by linarith)
+  have hxη : x ≤ c.η := by rw [hx]; exact min_le_right _ _
+  obtain ⟨a, ha⟩ : ∃ a, a = K.l₂ - K.lw / 6 := ⟨_, rfl⟩
+  have ha0 : 0 ≤ a := by rw [ha]; linarith
+  have hsma : (1 + a) * c.η < c.d * c.rr := by
+    refine lt_of_le_of_lt ?_ hsm
+    exact mul_le_mul_of_nonneg_right (by rw [ha]; linarith) hη0.le
+  obtain ⟨ht0, ht1⟩ := strip_t_mem hd0 hd1 hr0 hη0 ha0 hx0 hxη hsma
+  set t := (c.d ^ 2 * c.rr ^ 2 + ((1 + c.d) * c.rr - c.η + x) ^ 2 - (c.rr + a * c.η) ^ 2) /
+    (2 * c.d * c.rr * ((1 + c.d) * c.rr - c.η + x)) with htdef
+  set s := s₀ c.rr c.d c.η with hsdef
+  have hsv : s = (1 + c.d) * c.rr - c.η := rfl
+  have hlog : 0 < 1 + x / s := by have := div_pos hx0 hs; linarith
+  let z : E3 := EuclideanSpace.single 0 (Real.log (1 + x / s)) +
+    EuclideanSpace.single 1 (√(1 / t ^ 2 - 1))
+  have hz0 : z 0 = Real.log (1 + x / s) := by simp [z]
+  have hz1 : z 1 = √(1 / t ^ 2 - 1) := by simp [z]
+  have hz2 : z 2 = 0 := by simp [z]
+  have hexp : rexp (z 0) = 1 + x / s := by rw [hz0, Real.exp_log hlog]
+  have hxz : xc c.rr c.d c.η z = x := by
+    rw [xc, hexp, ← hsdef]; field_simp; ring
+  have hρz : ρc c.rr c.d c.η z = (1 + c.d) * c.rr - c.η + x := by
+    rw [ρc, hexp, ← hsdef, ← hsv]; field_simp
+  have h1t : 0 ≤ 1 / t ^ 2 - 1 := by
+    rw [sub_nonneg, le_div_iff₀ (by positivity), one_mul]
+    nlinarith
+  have hq : √(1 + z 1 ^ 2 + z 2 ^ 2) = 1 / t := by
+    rw [hz1, hz2, Real.sq_sqrt h1t]
+    rw [show 1 + (1 / t ^ 2 - 1) + (0 : ℝ) ^ 2 = (1 / t) ^ 2 by rw [one_div_pow]; ring]
+    exact Real.sqrt_sq (by positivity)
+  have hQ : ‖Ψ c.O c.rr c.d c.η z‖ ^ 2 = (c.rr + a * c.η) ^ 2 := by
+    rw [PolarCapCollarGeom3D.norm_Ψ_sq hs z, hq, hρz]
+    have hρ : 0 < (1 + c.d) * c.rr - c.η + x := by
+      rw [← hsv]; linarith
+    have hD : 2 * c.d * c.rr * ((1 + c.d) * c.rr - c.η + x) ≠ 0 := by positivity
+    rw [div_div_eq_mul_div, div_one, htdef, mul_div_assoc', mul_div_cancel_left₀ _ hD]
+    ring
+  have hm0 : 0 ≤ c.rr + a * c.η := by have := mul_nonneg ha0 hη0.le; linarith
+  have hN : ‖Ψ c.O c.rr c.d c.η z‖ = c.rr + a * c.η := by
+    rw [← Real.sqrt_sq (norm_nonneg _), hQ, Real.sqrt_sq hm0]
+  have hreg : z ∈ c.ch.region := by
+    refine ⟨?_, ?_⟩
+    · rw [hxz]; exact hx0
+    · rw [hN, ha]
+      have : (K.l₂ - K.lw / 6) * c.η < K.l₂ * c.η :=
+        mul_lt_mul_of_pos_right (by linarith) hη0
+      linarith
+  refine ⟨z, hreg, ?_, ?_⟩
+  · change xc c.rr c.d c.η z < δ₀; rw [hxz]; exact hxδ
+  · rintro ⟨-, hlt⟩
+    change ‖Ψ c.O c.rr c.d c.η z‖ < c.rr + (K.l₂ - K.lw / 3) * c.η at hlt
+    rw [hN, ha] at hlt
+    have : (K.l₂ - K.lw / 3) * c.η < (K.l₂ - K.lw / 6) * c.η :=
+      mul_lt_mul_of_pos_right (by linarith) hη0
+    linarith
+
+/-- **`ψ = 1` on the core `U`** (all three factors). -/
 theorem psi_eq_one (hη : c.η ≤ ηLat K.toChartClass) (h₀ : SlabProfile ψ₀) (h₁ : SlabProfile ψ₁)
     {z : E3} (hz : z ∈ U c) : c.psi ψ₀ ψ₁ z = 1 := by
+  have hlev := norm_Ψ_lt_of_mem_U c hη hz
   obtain ⟨hx, hy⟩ := hz
   have hX : c.psiX ψ₀ z = 1 := h₀.2.1 _ (div_nonpos_of_nonpos_of_nonneg
     (by change xc c.rr c.d c.η z - c.η - K.lt * c.η ≤ 0; linarith)
     (mul_pos K.lw_pos c.η_pos).le)
   have hL : c.psiLat ψ₁ z = 1 := h₁.2.1 _ (div_nonpos_of_nonpos_of_nonneg (by linarith)
     (Yc_pos c hη).le)
-  simp only [ChartAt.psi, hX, hL, mul_one]
+  have hV : c.psiLev ψ₁ z = 1 := by
+    refine psiLev_eq_one c h₁ (le_of_lt (hlev.trans_le ?_))
+    unfold ChartAt.levA
+    have := mul_pos K.lw_pos c.η_pos
+    nlinarith
+  simp only [ChartAt.psi, hX, hL, hV, mul_one]
 
 /-- Off the core where `ψ_lat < 1`: `|y| > Y_c`. -/
 theorem Yc_lt_of_psiLat_lt (hη : c.η ≤ ηLat K.toChartClass) (h₁ : SlabProfile ψ₁) {z : E3}
@@ -317,24 +582,23 @@ theorem psiX_hasFDerivAt (h₀ : SlabProfile ψ₀) {D₀ : ℝ} (hD₀ : ∀ s,
   · simp only [hj, ite_false, mul_zero, abs_zero]
     positivity
 
-/-- The bound `A` on the frame derivatives of `ψ` (and of `χ = 1 - ψ`). -/
-def psiBound (c : ChartAt K) (D₀ D₁ : ℝ) : ℝ :=
+/-- The bound on the frame derivatives of `ψX ψ_lat` (the first two factors). -/
+def psiBound2 (c : ChartAt K) (D₀ D₁ : ℝ) : ℝ :=
   D₀ * (1 + K.l₂) ^ 2 * c.η / K.lw + D₁ * (1 + K.l₂) * c.η / c.Yc
 
-/-- **The frame derivatives of `ψ = ψX ψ_lat` on the region**: `|V_j ψ| ≤ A`. -/
-theorem psi_frame_le (hη : c.η ≤ ηLat K.toChartClass) (h₀ : SlabProfile ψ₀)
+/-- **The frame derivatives of `ψX ψ_lat` on the region**: `|V_j (ψX ψ_lat)| ≤ psiBound2`. -/
+theorem psi2_hasFDerivAt (hη : c.η ≤ ηLat K.toChartClass) (h₀ : SlabProfile ψ₀)
     (h₁ : SlabProfile ψ₁) {D₀ D₁ : ℝ} (hD₀ : ∀ s, |deriv ψ₀ s| ≤ D₀)
-    (hD₁ : ∀ s, |deriv ψ₁ s| ≤ D₁) :
-    ∀ z ∈ c.ch.region, ∀ j, |fderiv ℝ (c.psi ψ₀ ψ₁) z (c.ch.frame z j)| ≤ psiBound c D₀ D₁ := by
-  intro z hz j
+    (hD₁ : ∀ s, |deriv ψ₁ s| ≤ D₁) {z : E3} (hz : z ∈ c.ch.region) :
+    ∃ L : E3 →L[ℝ] ℝ, HasFDerivAt (fun y => c.psiX ψ₀ y * c.psiLat ψ₁ y) L z ∧
+      ∀ j, |L (c.ch.frame z j)| ≤ psiBound2 c D₀ D₁ := by
   obtain ⟨hx0, hx1⟩ := (CollarDecayDsF3D.chart_x_lt_of_mem_region c) hz
   have hY := Yc_pos c hη
   have hD00 : 0 ≤ D₀ := (abs_nonneg _).trans (hD₀ 0)
   have hD10 : 0 ≤ D₁ := (abs_nonneg _).trans (hD₁ 0)
   obtain ⟨LX, hLX, hbX⟩ := psiX_hasFDerivAt c h₀ hD₀ z
   obtain ⟨LL, hLL, hbL⟩ := psiLat_hasFDerivAt c hη h₁ hD₁ hx0.le
-  have hd := hLX.mul hLL
-  rw [show c.psi ψ₀ ψ₁ = c.psiX ψ₀ * c.psiLat ψ₁ from rfl, hd.fderiv]
+  refine ⟨_, hLX.mul hLL, fun j => ?_⟩
   simp only [add_apply, smul_apply, smul_eq_mul]
   obtain ⟨a0, a1⟩ := h₀.2.2.2 ((c.ch.x z - c.η - K.lt * c.η) / (K.lw * c.η))
   obtain ⟨b0, b1⟩ := h₁.2.2.2 ((ynorm z - c.Yc) / c.Yc)
@@ -357,7 +621,405 @@ theorem psi_frame_le (hη : c.η ≤ ηLat K.toChartClass) (h₀ : SlabProfile �
         gcongr
         · exact hbL j
         · exact hbX j
-    _ ≤ psiBound c D₀ D₁ := by unfold psiBound; linarith
+    _ ≤ psiBound2 c D₀ D₁ := by unfold psiBound2; linarith
+
+/-! ### The level factor `ψ_lev` -/
+
+/-- A directional derivative of a differentiable function, as the derivative along the line. -/
+lemma fderiv_eq_of_line {f : E3 → ℝ} {z : E3} (hf : DifferentiableAt ℝ f z) (v : E3) {D : ℝ}
+    (hD : HasDerivAt (fun t : ℝ => f (z + t • v)) D 0) : fderiv ℝ f z v = D := by
+  have h1 : HasDerivAt (fun t : ℝ => z + t • v) v 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const v).const_add z
+  have h2 : HasDerivAt (fun t : ℝ => f (z + t • v)) (fderiv ℝ f z v) 0 :=
+    hf.hasFDerivAt.comp_hasDerivAt_of_eq 0 h1 (by simp)
+  exact h2.unique hD
+
+/-- The squared level `Q = ‖Ψ‖²`. -/
+def levQ (c : ChartAt K) (z : E3) : ℝ := ‖Ψ c.O c.rr c.d c.η z‖ ^ 2
+
+theorem contDiff_levQ : ContDiff ℝ ∞ (levQ c) :=
+  (contDiff_norm_sq ℝ).comp contDiff_Ψ
+
+lemma line_coord (z : E3) (t : ℝ) (i j : Fin 3) :
+    (z + t • e i) j = z j + if j = i then t else 0 := by
+  simp [e_apply]
+
+/-- `∂_{w₀} Q = 2 ρ² − 2 d r ρ / q`, `q = √(1 + |y|²)`. -/
+theorem fderiv_levQ_e0 (z : E3) :
+    fderiv ℝ (levQ c) z (e 0) = 2 * ρc c.rr c.d c.η z ^ 2 -
+      2 * c.d * c.rr * ρc c.rr c.d c.η z / √(1 + z 1 ^ 2 + z 2 ^ 2) := by
+  have hs := c.s₀_pos
+  refine fderiv_eq_of_line ((contDiff_levQ c).differentiable (by simp) z) _ ?_
+  set q := √(1 + z 1 ^ 2 + z 2 ^ 2)
+  have hE : HasDerivAt (fun t : ℝ => s₀ c.rr c.d c.η * rexp (z 0 + t))
+      (s₀ c.rr c.d c.η * rexp (z 0 + 0)) 0 :=
+    (((hasDerivAt_id (0 : ℝ)).const_add (z 0)).exp.const_mul _).congr_deriv (by simp)
+  have hfun : (fun t : ℝ => levQ c (z + t • e 0)) = fun t =>
+      c.d ^ 2 * c.rr ^ 2 + (s₀ c.rr c.d c.η * rexp (z 0 + t)) ^ 2 -
+        2 * c.d * c.rr * (s₀ c.rr c.d c.η * rexp (z 0 + t)) / q := by
+    funext t
+    rw [levQ, PolarCapCollarGeom3D.norm_Ψ_sq hs]
+    simp [ρc, q, e_apply]
+  rw [hfun]
+  have := ((hE.pow 2).const_add (c.d ^ 2 * c.rr ^ 2)).sub
+    ((hE.const_mul (2 * c.d * c.rr)).div_const q)
+  refine this.congr_deriv ?_
+  simp only [ρc, add_zero]
+  ring
+
+/-- `∂_{w_i} Q = 2 d r ρ w_i / q³` for `i = 1, 2`. -/
+theorem fderiv_levQ_ei (z : E3) {i : Fin 3} (hi : i ≠ 0) :
+    fderiv ℝ (levQ c) z (e i) = 2 * c.d * c.rr * ρc c.rr c.d c.η z * z i /
+      √(1 + z 1 ^ 2 + z 2 ^ 2) ^ 3 := by
+  have hs := c.s₀_pos
+  refine fderiv_eq_of_line ((contDiff_levQ c).differentiable (by simp) z) _ ?_
+  set ρ := ρc c.rr c.d c.η z
+  set f : ℝ → ℝ := fun t => 1 + (z 1 + if (1 : Fin 3) = i then t else 0) ^ 2 +
+    (z 2 + if (2 : Fin 3) = i then t else 0) ^ 2 with hf
+  have hρline : ∀ t : ℝ, ρc c.rr c.d c.η (z + t • e i) = ρ := fun t => by
+    simp [ρc, ρ, e_apply, Ne.symm hi]
+  have hfun : (fun t : ℝ => levQ c (z + t • e i)) = fun t =>
+      c.d ^ 2 * c.rr ^ 2 + ρ ^ 2 - 2 * c.d * c.rr * ρ / √(f t) := by
+    funext t
+    rw [levQ, PolarCapCollarGeom3D.norm_Ψ_sq hs, hρline]
+    simp only [line_coord, hf]
+  rw [hfun]
+  have hf0 : f 0 = 1 + z 1 ^ 2 + z 2 ^ 2 := by simp [hf]
+  have hfpos : 0 < f 0 := by rw [hf0]; positivity
+  have hfd : HasDerivAt f (2 * z i) 0 := by
+    fin_cases i
+    · exact absurd rfl hi
+    · have := ((((hasDerivAt_id (0 : ℝ)).const_add (z 1)).pow 2).const_add 1).add_const (z 2 ^ 2)
+      refine (this.congr_deriv (by simp)).congr_of_eventuallyEq (Eventually.of_forall fun t => ?_)
+      simp [hf]
+    · have := (((hasDerivAt_id (0 : ℝ)).const_add (z 2)).pow 2).const_add (1 + z 1 ^ 2)
+      refine (this.congr_deriv (by simp)).congr_of_eventuallyEq (Eventually.of_forall fun t => ?_)
+      simp [hf]
+  have hsq := hfd.sqrt hfpos.ne'
+  have hq0 : 0 < √(f 0) := Real.sqrt_pos.2 hfpos
+  have := (hasDerivAt_const (0 : ℝ) (c.d ^ 2 * c.rr ^ 2 + ρ ^ 2)).sub
+    ((hasDerivAt_const (0 : ℝ) (2 * c.d * c.rr * ρ)).div hsq hq0.ne')
+  refine this.congr_deriv ?_
+  rw [← hf0]
+  have hq2 : √(f 0) ^ 2 = f 0 := Real.sq_sqrt hfpos.le
+  field_simp
+  rw [hq2]
+  ring
+
+/-- A real inequality for the lateral frame directions: with `D = d r ρ`, `q = √(1 + a² + b²)`
+and `Q = d² r² + ρ² − 2 D / q`, `(D a / q³)² ≤ D (Q − (ρ − d r)²)`. -/
+lemma lat_sq_le {D a b q : ℝ} (hq : q = √(1 + a ^ 2 + b ^ 2)) :
+    (D * a / q ^ 3) ^ 2 ≤ D * (2 * D * (1 - 1 / q)) := by
+  have hq2 : q ^ 2 = 1 + a ^ 2 + b ^ 2 := by rw [hq]; exact Real.sq_sqrt (by positivity)
+  have hq1 : 1 ≤ q := by
+    rw [hq]; exact Real.one_le_sqrt.2 (by nlinarith [sq_nonneg a, sq_nonneg b])
+  have hq0 : 0 < q := by linarith
+  have ha : a ^ 2 ≤ (q - 1) * (q + 1) := by nlinarith [sq_nonneg b]
+  -- `a² / q⁶ ≤ 2 (q − 1)/q`
+  have key : a ^ 2 / q ^ 6 ≤ 2 * (1 - 1 / q) := by
+    rw [div_le_iff₀ (by positivity)]
+    have : 2 * (1 - 1 / q) * q ^ 6 = 2 * (q - 1) * q ^ 5 := by field_simp
+    rw [this]
+    have h5 : q + 1 ≤ 2 * q ^ 5 := by
+      have : q ≤ q ^ 5 := le_self_pow₀ hq1 (by norm_num)
+      nlinarith
+    have hq10 : 0 ≤ q - 1 := by linarith
+    nlinarith [mul_le_mul_of_nonneg_left h5 hq10]
+  calc (D * a / q ^ 3) ^ 2 = D ^ 2 * (a ^ 2 / q ^ 6) := by field_simp
+    _ ≤ D ^ 2 * (2 * (1 - 1 / q)) := mul_le_mul_of_nonneg_left key (sq_nonneg D)
+    _ = D * (2 * D * (1 - 1 / q)) := by ring
+
+/-- The class constant of the level factor's frame derivatives. -/
+def Kq (K : ChartClass) : ℝ :=
+  (1 + K.l₂) ^ 2 * (3 * K.rhi + K.l₂) +
+    (1 + K.l₂) * √(K.rhi * (2 * K.rhi + K.l₂) * ((1 + K.l₂) * (2 * K.rhi + K.l₂)))
+
+lemma Kq_nonneg (K : ChartClass) : 0 ≤ Kq K := by
+  have hl := K.l₂_pos
+  have hr := K.rlo_pos.trans_le K.rlo_le
+  have h1 : 0 ≤ 1 + K.l₂ := by linarith
+  have h2 : 0 ≤ 3 * K.rhi + K.l₂ := by linarith
+  exact add_nonneg (mul_nonneg (sq_nonneg _) h2) (mul_nonneg h1 (Real.sqrt_nonneg _))
+
+/-- The radial frame direction, in real numbers: `|x²/ρ · (2ρ² − 2 D₀ ρ / q)| ≤ 2 x² (ρ + D₀)`. -/
+lemma frame0_le {x ρ D₀ q : ℝ} (hρ : 0 < ρ) (hq : 1 ≤ q) (hD : 0 ≤ D₀) :
+    |x ^ 2 / ρ * (2 * ρ ^ 2 - 2 * D₀ * ρ / q)| ≤ 2 * x ^ 2 * (ρ + D₀) := by
+  have hq0 : 0 < q := by linarith
+  have heq : x ^ 2 / ρ * (2 * ρ ^ 2 - 2 * D₀ * ρ / q) = 2 * x ^ 2 * (ρ - D₀ / q) := by
+    field_simp
+  rw [heq, abs_mul, abs_of_nonneg (by positivity)]
+  have h1 : 0 ≤ D₀ / q := div_nonneg hD hq0.le
+  have h2 : D₀ / q ≤ D₀ := div_le_self hD hq
+  have hab : |ρ - D₀ / q| ≤ ρ + D₀ := by
+    rw [abs_le]; constructor <;> linarith
+  exact mul_le_mul_of_nonneg_left hab (by positivity)
+
+/-- The lateral frame directions, in real numbers: `|x · 2 D a / q³| ≤ 2 x √(D G)` when
+`2 D (1 − 1/q) ≤ G` (`lat_sq_le`). -/
+lemma framei_le {x D a b q G : ℝ} (hx : 0 ≤ x) (hD : 0 ≤ D) (hq : q = √(1 + a ^ 2 + b ^ 2))
+    (hG : 2 * D * (1 - 1 / q) ≤ G) : |x * (2 * D * a / q ^ 3)| ≤ 2 * x * √(D * G) := by
+  have hsq := lat_sq_le (D := D) hq
+  have h1 : (D * a / q ^ 3) ^ 2 ≤ D * G := hsq.trans (mul_le_mul_of_nonneg_left hG hD)
+  have h2 : |D * a / q ^ 3| ≤ √(D * G) := Real.abs_le_sqrt h1
+  have : x * (2 * D * a / q ^ 3) = 2 * x * (D * a / q ^ 3) := by ring
+  rw [this, abs_mul, abs_of_nonneg (by positivity)]
+  exact mul_le_mul_of_nonneg_left h2 (by positivity)
+
+/-- **The frame derivatives of `Q = ‖Ψ‖²` on the region**: `|V_j Q| ≤ 2 K_q η^{3/2}`
+(for `η ≤ min ηLat 1`). `V₀ Q = 2 x² (ρ − d r / q)`; `V_i Q = x · 2 d r ρ w_i / q³` and
+`(d r ρ w_i/q³)² ≤ d r ρ (Q − (ρ − d r)²) = O(η)` since `r − η ≤ ρ − d r` and `Q < (r + l₂ η)²`. -/
+theorem levQ_frame_le (hη : c.η ≤ ηLat K.toChartClass) (hη1 : c.η ≤ 1) {z : E3}
+    (hz : z ∈ c.ch.region) (j : Fin 3) :
+    |fderiv ℝ (levQ c) z (c.ch.frame z j)| ≤ 2 * Kq K * (c.η * √c.η) := by
+  obtain ⟨hx0, hx1⟩ := (CollarDecayDsF3D.chart_x_lt_of_mem_region c) hz
+  change 0 < xc c.rr c.d c.η z at hx0
+  change xc c.rr c.d c.η z < (1 + K.l₂) * c.η at hx1
+  have hd0 : 0 < c.d := K.dlo_pos.trans_le c.mem.d_mem.1
+  have hd1 : c.d ≤ 1 := c.mem.d_mem.2.trans K.dhi_le_one
+  have hr0 : 0 < c.rr := K.rlo_pos.trans_le c.mem.rr_mem.1
+  have hrhi : c.rr ≤ K.rhi := c.mem.rr_mem.2
+  have hη0 := c.η_pos
+  have hs := c.s₀_pos
+  have hl₂ := K.l₂_pos
+  have hL := roomL_gt K.toChartClass
+  have hηr : c.η ≤ c.rr := by
+    have h2 := eta_le_of_ηLat c hη
+    exact SmallEtaChartFamily3D.le_r_of_small hd0 hd1 hr0 (by linarith) h2
+  have hρx : ρc c.rr c.d c.η z = s₀ c.rr c.d c.η + xc c.rr c.d c.η z := ρc_eq z
+  have hsv : s₀ c.rr c.d c.η = (1 + c.d) * c.rr - c.η := rfl
+  have hρ0 : 0 < ρc c.rr c.d c.η z := ρc_pos hs z
+  have hq1 : 1 ≤ √(1 + z 1 ^ 2 + z 2 ^ 2) :=
+    Real.one_le_sqrt.2 (by nlinarith [sq_nonneg (z 1), sq_nonneg (z 2)])
+  have hQ := PolarCapCollarGeom3D.norm_Ψ_sq (O := c.O) hs z
+  have hQlt : ‖Ψ c.O c.rr c.d c.η z‖ ^ 2 < (c.rr + K.l₂ * c.η) ^ 2 :=
+    pow_lt_pow_left₀ hz.2 (norm_nonneg _) two_ne_zero
+  have hframe : c.ch.frame z j = scale c.rr c.d c.η z j • e j := rfl
+  rw [hframe, map_smul, smul_eq_mul]
+  -- numeric facts, with the chart quantities as plain reals
+  have hsqη : c.η ≤ √c.η := by
+    have h := Real.sqrt_le_sqrt hη1
+    rw [Real.sqrt_one] at h
+    calc c.η = √c.η * √c.η := (Real.mul_self_sqrt hη0.le).symm
+      _ ≤ √c.η * 1 := mul_le_mul_of_nonneg_left h (Real.sqrt_nonneg _)
+      _ = √c.η := mul_one _
+  have hh0 : 0 ≤ c.η * √c.η := mul_nonneg hη0.le (Real.sqrt_nonneg _)
+  have hl1 : 0 ≤ 1 + K.l₂ := by linarith
+  have hrhi0 : 0 ≤ K.rhi := by linarith
+  have hdr : c.d * c.rr ≤ K.rhi := by
+    have := mul_le_mul_of_nonneg_right hd1 hr0.le; linarith
+  have hdr0 : 0 ≤ c.d * c.rr := (mul_pos hd0 hr0).le
+  have hlη : K.l₂ * c.η ≤ K.l₂ := mul_le_of_le_one_right hl₂.le hη1
+  by_cases hj : j = 0
+  · subst hj
+    rw [fderiv_levQ_e0 c z]
+    simp only [scale, ite_true]
+    generalize hX : xc c.rr c.d c.η z = x at *
+    generalize hR : ρc c.rr c.d c.η z = ρ at *
+    generalize √(1 + z 1 ^ 2 + z 2 ^ 2) = q at *
+    have hb := frame0_le (x := x) hρ0 hq1 (D₀ := c.d * c.rr) hdr0
+    have e1 : 2 * c.d * c.rr * ρ / q = 2 * (c.d * c.rr) * ρ / q := by ring
+    rw [e1]
+    refine hb.trans ?_
+    have hρle : ρ + c.d * c.rr ≤ 3 * K.rhi + K.l₂ := by
+      have e1 : (1 + c.d) * c.rr = c.rr + c.d * c.rr := by ring
+      have e2 : (1 + K.l₂) * c.η = c.η + K.l₂ * c.η := by ring
+      rw [hρx, hsv]; linarith
+    have hx2 : x ^ 2 ≤ (1 + K.l₂) ^ 2 * (c.η * √c.η) := by
+      have h1 := pow_le_pow_left₀ hx0.le hx1.le 2
+      have h2 : c.η ^ 2 ≤ c.η * √c.η := by rw [sq]; exact mul_le_mul_of_nonneg_left hsqη hη0.le
+      calc x ^ 2 ≤ ((1 + K.l₂) * c.η) ^ 2 := h1
+        _ = (1 + K.l₂) ^ 2 * c.η ^ 2 := by ring
+        _ ≤ (1 + K.l₂) ^ 2 * (c.η * √c.η) := mul_le_mul_of_nonneg_left h2 (sq_nonneg _)
+    have hB : 0 ≤ (1 + K.l₂) *
+        √(K.rhi * (2 * K.rhi + K.l₂) * ((1 + K.l₂) * (2 * K.rhi + K.l₂))) :=
+      mul_nonneg hl1 (Real.sqrt_nonneg _)
+    have hprod : 2 * x ^ 2 * (ρ + c.d * c.rr) ≤
+        2 * ((1 + K.l₂) ^ 2 * (c.η * √c.η)) * (3 * K.rhi + K.l₂) :=
+      mul_le_mul (mul_le_mul_of_nonneg_left hx2 two_pos.le) hρle (by linarith)
+        (by have := mul_nonneg (sq_nonneg (1 + K.l₂)) hh0; linarith)
+    refine hprod.trans ?_
+    unfold Kq
+    have := mul_nonneg hB hh0
+    nlinarith
+  · rw [fderiv_levQ_ei c z hj]
+    simp only [scale, hj, ite_false]
+    have hb2 : ∃ b, √(1 + z 1 ^ 2 + z 2 ^ 2) = √(1 + z j ^ 2 + b ^ 2) := by
+      fin_cases j
+      · exact absurd rfl hj
+      · exact ⟨z 2, rfl⟩
+      · exact ⟨z 1, by simp only [Fin.reduceFinMk, Fin.isValue]; ring_nf⟩
+    obtain ⟨b, hb⟩ := hb2
+    have hQ' : ‖Ψ c.O c.rr c.d c.η z‖ ^ 2 = c.d ^ 2 * c.rr ^ 2 + ρc c.rr c.d c.η z ^ 2 -
+        2 * (c.d * c.rr * ρc c.rr c.d c.η z) / √(1 + z 1 ^ 2 + z 2 ^ 2) := by rw [hQ]; ring
+    generalize hX : xc c.rr c.d c.η z = x at *
+    generalize hR : ρc c.rr c.d c.η z = ρ at *
+    generalize hqq : √(1 + z 1 ^ 2 + z 2 ^ 2) = q at *
+    generalize hNQ : ‖Ψ c.O c.rr c.d c.η z‖ ^ 2 = Q at *
+    have hq0 : 0 < q := by linarith
+    set D := c.d * c.rr * ρ with hDdef
+    have hD0 : 0 ≤ D := mul_nonneg hdr0 hρ0.le
+    have hρdr : c.rr - c.η ≤ ρ - c.d * c.rr := by rw [hρx, hsv]; linarith
+    have hG : 2 * D * (1 - 1 / q) ≤ (1 + K.l₂) * (2 * K.rhi + K.l₂) * c.η := by
+      have e1 : 2 * D * (1 - 1 / q) = Q - (ρ - c.d * c.rr) ^ 2 := by
+        rw [hQ', hDdef]; field_simp; ring
+      have e2 : (c.rr - c.η) ^ 2 ≤ (ρ - c.d * c.rr) ^ 2 :=
+        pow_le_pow_left₀ (by linarith) hρdr 2
+      have e3 : (c.rr + K.l₂ * c.η) ^ 2 - (c.rr - c.η) ^ 2 =
+          (1 + K.l₂) * c.η * (2 * c.rr + (K.l₂ - 1) * c.η) := by ring
+      have e4 : (1 + K.l₂) * c.η * (2 * c.rr + (K.l₂ - 1) * c.η) ≤
+          (1 + K.l₂) * c.η * (2 * K.rhi + K.l₂) :=
+        mul_le_mul_of_nonneg_left (by linarith) (mul_nonneg hl1 hη0.le)
+      have e5 : (1 + K.l₂) * c.η * (2 * K.rhi + K.l₂) =
+          (1 + K.l₂) * (2 * K.rhi + K.l₂) * c.η := by ring
+      linarith
+    have hfi := framei_le (x := x) (a := z j) (b := b) hx0.le hD0 hb hG
+    have e6 : x * (2 * c.d * c.rr * ρ * z j / q ^ 3) = x * (2 * D * z j / q ^ 3) := by
+      rw [hDdef]; ring
+    rw [e6]
+    refine hfi.trans ?_
+    have hρle : ρ ≤ 2 * K.rhi + K.l₂ := by
+      have e1 : (1 + c.d) * c.rr = c.rr + c.d * c.rr := by ring
+      have e2 : (1 + K.l₂) * c.η = c.η + K.l₂ * c.η := by ring
+      rw [hρx, hsv]; linarith
+    have hDle : D ≤ K.rhi * (2 * K.rhi + K.l₂) :=
+      mul_le_mul hdr hρle hρ0.le hrhi0
+    obtain ⟨M, hM⟩ : ∃ M, M = K.rhi * (2 * K.rhi + K.l₂) * ((1 + K.l₂) * (2 * K.rhi + K.l₂)) :=
+      ⟨_, rfl⟩
+    have h2r : 0 ≤ 2 * K.rhi + K.l₂ := by linarith
+    have hg0 : 0 ≤ (1 + K.l₂) * (2 * K.rhi + K.l₂) * c.η :=
+      mul_nonneg (mul_nonneg hl1 h2r) hη0.le
+    have hprod : D * ((1 + K.l₂) * (2 * K.rhi + K.l₂) * c.η) ≤ M * c.η := by
+      calc D * ((1 + K.l₂) * (2 * K.rhi + K.l₂) * c.η)
+          ≤ K.rhi * (2 * K.rhi + K.l₂) * ((1 + K.l₂) * (2 * K.rhi + K.l₂) * c.η) :=
+            mul_le_mul_of_nonneg_right hDle hg0
+        _ = M * c.η := by rw [hM]; ring
+    have hsqrt : √(D * ((1 + K.l₂) * (2 * K.rhi + K.l₂) * c.η)) ≤ √M * √c.η := by
+      rw [← Real.sqrt_mul' _ hη0.le]; exact Real.sqrt_le_sqrt hprod
+    have hx' : 2 * x ≤ 2 * ((1 + K.l₂) * c.η) := by linarith
+    calc 2 * x * √(D * ((1 + K.l₂) * (2 * K.rhi + K.l₂) * c.η))
+        ≤ 2 * ((1 + K.l₂) * c.η) * (√M * √c.η) :=
+          mul_le_mul hx' hsqrt (Real.sqrt_nonneg _) (by have := mul_nonneg hl1 hη0.le; linarith)
+      _ = 2 * ((1 + K.l₂) * √M) * (c.η * √c.η) := by ring
+      _ ≤ 2 * Kq K * (c.η * √c.η) := by
+          have hA : 0 ≤ (1 + K.l₂) ^ 2 * (3 * K.rhi + K.l₂) :=
+            mul_nonneg (sq_nonneg _) (by linarith)
+          have h1 := mul_nonneg hA hh0
+          have hK : Kq K = (1 + K.l₂) ^ 2 * (3 * K.rhi + K.l₂) + (1 + K.l₂) * √M := by
+            rw [hM]; rfl
+          rw [hK]
+          have e : 2 * ((1 + K.l₂) ^ 2 * (3 * K.rhi + K.l₂) + (1 + K.l₂) * √M) * (c.η * √c.η) =
+              2 * ((1 + K.l₂) * √M) * (c.η * √c.η) +
+                2 * ((1 + K.l₂) ^ 2 * (3 * K.rhi + K.l₂) * (c.η * √c.η)) := by ring
+          rw [e]; linarith
+
+/-- The class-uniform bound on the frame derivatives of `ψ_lev`:
+`D₁ · (3 K_q / (λ_w r_lo)) · √η`. -/
+def levBound (c : ChartAt K) (D₁ : ℝ) : ℝ := D₁ * (3 * Kq K / (K.lw * K.rlo)) * √c.η
+
+/-- **`ψ_lev`'s frame derivatives** on the region: `|V_j ψ_lev| ≤ D₁ |V_j Q| / (levB² − levA²)`
+and `levB² − levA² ≥ (2/3) λ_w r_lo η`. -/
+theorem psiLev_hasFDerivAt (hη : c.η ≤ ηLat K.toChartClass) (hη1 : c.η ≤ 1)
+    (h₁ : SlabProfile ψ₁) {D₁ : ℝ} (hD₁ : ∀ s, |deriv ψ₁ s| ≤ D₁) {z : E3}
+    (hz : z ∈ c.ch.region) :
+    ∃ L : E3 →L[ℝ] ℝ, HasFDerivAt (c.psiLev ψ₁) L z ∧
+      ∀ j, |L (c.ch.frame z j)| ≤ levBound c D₁ := by
+  have hD10 : 0 ≤ D₁ := (abs_nonneg _).trans (hD₁ 0)
+  set Δ := c.levB ^ 2 - c.levA ^ 2 with hΔ
+  have hΔ0 : 0 < Δ := levGap_pos c
+  have hQd : HasFDerivAt (levQ c) (fderiv ℝ (levQ c) z) z :=
+    ((contDiff_levQ c).differentiable (by simp) z).hasFDerivAt
+  set u : E3 → ℝ := fun y => (levQ c y - c.levA ^ 2) / Δ with hu
+  have hud : HasFDerivAt u (Δ⁻¹ • fderiv ℝ (levQ c) z) z := by
+    have := (hQd.sub_const (c.levA ^ 2)).const_mul Δ⁻¹
+    refine this.congr_of_eventuallyEq (Eventually.of_forall fun y => ?_) |>.congr_fderiv ?_
+    · simp only [hu, div_eq_inv_mul]
+    · ext v; simp
+  have hψ : HasDerivAt ψ₁ (deriv ψ₁ (u z)) (u z) :=
+    ((h₁.1.differentiable (by simp)) _).hasDerivAt
+  have hfun : c.psiLev ψ₁ = ψ₁ ∘ u := by
+    funext y; simp only [ChartAt.psiLev, Function.comp, hu, levQ, hΔ]
+  refine ⟨_, hfun ▸ hψ.comp_hasFDerivAt z hud, fun j => ?_⟩
+  simp only [smul_apply, smul_eq_mul]
+  have hQ := levQ_frame_le c hη hη1 hz j
+  -- `Δ ≥ (2/3) λ_w r_lo η`
+  have hΔge : 2 / 3 * (K.lw * K.rlo) * c.η ≤ Δ := by
+    have hr := c.mem.rr_mem.1
+    have hA := levA_pos c
+    have hAB : c.levB - c.levA = K.lw * c.η / 3 := by
+      unfold ChartAt.levA ChartAt.levB; ring
+    have hsum : 2 * K.rlo ≤ c.levA + c.levB := by
+      have := levA_lt_levB c
+      have : K.rlo ≤ c.levA := by
+        unfold ChartAt.levA
+        have : 0 ≤ (K.l₂ - 2 * K.lw / 3) * c.η :=
+          (mul_pos (by linarith [K.lateral_room, K.lt_pos, K.lw_pos]) c.η_pos).le
+        linarith
+      linarith
+    have : Δ = (c.levB - c.levA) * (c.levA + c.levB) := by rw [hΔ]; ring
+    rw [this, hAB]
+    have := mul_pos K.lw_pos c.η_pos
+    nlinarith
+  have hlw := K.lw_pos; have hrlo := K.rlo_pos; have hη0 := c.η_pos
+  have hKq := Kq_nonneg K
+  calc |deriv ψ₁ (u z) * (Δ⁻¹ * fderiv ℝ (levQ c) z (c.ch.frame z j))|
+      = |deriv ψ₁ (u z)| * (Δ⁻¹ * |fderiv ℝ (levQ c) z (c.ch.frame z j)|) := by
+        rw [abs_mul, abs_mul, abs_inv, abs_of_pos hΔ0]
+    _ ≤ D₁ * (Δ⁻¹ * (2 * Kq K * (c.η * √c.η))) := by gcongr; exact hD₁ _
+    _ ≤ D₁ * ((2 / 3 * (K.lw * K.rlo) * c.η)⁻¹ * (2 * Kq K * (c.η * √c.η))) := by
+        gcongr
+    _ = levBound c D₁ := by
+        unfold levBound
+        field_simp
+
+/-- The bound `A` on the frame derivatives of `ψ = ψX ψ_lat ψ_lev` (and of `χ = 1 - ψ`). -/
+def psiBound (c : ChartAt K) (D₀ D₁ : ℝ) : ℝ := psiBound2 c D₀ D₁ + levBound c D₁
+
+lemma psiBound2_nonneg (hη : c.η ≤ ηLat K.toChartClass) {D₀ D₁ : ℝ} (hD₀ : 0 ≤ D₀)
+    (hD₁ : 0 ≤ D₁) : 0 ≤ psiBound2 c D₀ D₁ := by
+  have hY := Yc_pos c hη
+  have hl₂ : 0 ≤ 1 + K.l₂ := by linarith [K.l₂_pos]
+  unfold psiBound2
+  exact add_nonneg (div_nonneg (mul_nonneg (mul_nonneg hD₀ (sq_nonneg _)) c.η_pos.le)
+    K.lw_pos.le) (div_nonneg (mul_nonneg (mul_nonneg hD₁ hl₂) c.η_pos.le) hY.le)
+
+lemma levBound_nonneg {D₁ : ℝ} (hD₁ : 0 ≤ D₁) : 0 ≤ levBound c D₁ := by
+  have := Kq_nonneg K; have := K.lw_pos; have := K.rlo_pos
+  unfold levBound; positivity
+
+lemma psiBound_nonneg (hη : c.η ≤ ηLat K.toChartClass) {D₀ D₁ : ℝ} (hD₀ : 0 ≤ D₀)
+    (hD₁ : 0 ≤ D₁) : 0 ≤ psiBound c D₀ D₁ :=
+  add_nonneg (psiBound2_nonneg c hη hD₀ hD₁) (levBound_nonneg c hD₁)
+
+/-- **The frame derivatives of `ψ = ψX ψ_lat ψ_lev` on the region**: `|V_j ψ| ≤ A`. -/
+theorem psi_frame_le (hη : c.η ≤ ηLat K.toChartClass) (hη1 : c.η ≤ 1) (h₀ : SlabProfile ψ₀)
+    (h₁ : SlabProfile ψ₁) {D₀ D₁ : ℝ} (hD₀ : ∀ s, |deriv ψ₀ s| ≤ D₀)
+    (hD₁ : ∀ s, |deriv ψ₁ s| ≤ D₁) :
+    ∀ z ∈ c.ch.region, ∀ j, |fderiv ℝ (c.psi ψ₀ ψ₁) z (c.ch.frame z j)| ≤ psiBound c D₀ D₁ := by
+  intro z hz j
+  obtain ⟨L2, hL2, hb2⟩ := psi2_hasFDerivAt c hη h₀ h₁ hD₀ hD₁ hz
+  obtain ⟨LV, hLV, hbV⟩ := psiLev_hasFDerivAt c hη hη1 h₁ hD₁ hz
+  have hd : HasFDerivAt (fun y => c.psiX ψ₀ y * c.psiLat ψ₁ y * c.psiLev ψ₁ y)
+      ((c.psiX ψ₀ z * c.psiLat ψ₁ z) • LV + c.psiLev ψ₁ z • L2) z := hL2.mul hLV
+  rw [show c.psi ψ₀ ψ₁ = fun y => (c.psiX ψ₀ y * c.psiLat ψ₁ y) * c.psiLev ψ₁ y from rfl,
+    hd.fderiv]
+  simp only [add_apply, smul_apply, smul_eq_mul]
+  obtain ⟨a0, a1⟩ := h₀.2.2.2 ((c.ch.x z - c.η - K.lt * c.η) / (K.lw * c.η))
+  obtain ⟨b0, b1⟩ := h₁.2.2.2 ((ynorm z - c.Yc) / c.Yc)
+  obtain ⟨e0, e1⟩ := psiLev_mem c h₁ z
+  have h2 : |c.psiX ψ₀ z * c.psiLat ψ₁ z| ≤ 1 := by
+    have hm : 0 ≤ c.psiX ψ₀ z * c.psiLat ψ₁ z := mul_nonneg a0 b0
+    rw [abs_of_nonneg hm]
+    exact (mul_le_mul a1 b1 b0 zero_le_one).trans_eq (one_mul 1)
+  have hV : |c.psiLev ψ₁ z| ≤ 1 := by rw [abs_of_nonneg e0]; exact e1
+  calc |c.psiX ψ₀ z * c.psiLat ψ₁ z * LV (c.ch.frame z j) + c.psiLev ψ₁ z * L2 (c.ch.frame z j)|
+      ≤ |c.psiX ψ₀ z * c.psiLat ψ₁ z| * |LV (c.ch.frame z j)| +
+          |c.psiLev ψ₁ z| * |L2 (c.ch.frame z j)| := by
+        rw [← abs_mul, ← abs_mul]; exact abs_add_le _ _
+    _ ≤ 1 * levBound c D₁ + 1 * psiBound2 c D₀ D₁ := by
+        gcongr
+        · exact hbV j
+        · exact hb2 j
+    _ = psiBound c D₀ D₁ := by unfold psiBound; ring
 
 end Grad
 
@@ -391,9 +1053,9 @@ theorem eta_div_Yc_sq_le (c : ChartAt K) (hη : c.η ≤ ηLat K.toChartClass) :
 
 /-- **`A → 0` with `η`**: for fixed profile-derivative bounds the frame-derivative bound
 `psiBound` of `ψ` is below any `ε > 0` once `η` is small, uniformly over the class. -/
-theorem psiBound_small {D₀ D₁ : ℝ} (h0 : 0 ≤ D₀) (h1 : 0 ≤ D₁) {ε : ℝ} (hε : 0 < ε) :
+theorem psiBound2_small {D₀ D₁ : ℝ} (h0 : 0 ≤ D₀) (h1 : 0 ≤ D₁) {ε : ℝ} (hε : 0 < ε) :
     ∃ ηA > 0, ∀ c : ChartAt K, c.η ≤ ηLat K.toChartClass → c.η ≤ ηA →
-      psiBound c D₀ D₁ ≤ ε := by
+      psiBound2 c D₀ D₁ ≤ ε := by
   have hl₂ : 0 ≤ K.l₂ := by linarith [K.lateral_room, K.lt_pos, K.lw_pos]
   have hlw := K.lw_pos
   have hrhi : 0 < K.rhi := K.rlo_pos.trans_le K.rlo_le
@@ -430,6 +1092,32 @@ theorem psiBound_small {D₀ D₁ : ℝ} (h0 : 0 ≤ D₀) (h1 : 0 ≤ D₁) {ε
     calc (D₁ * (1 + K.l₂)) * (c.η / c.Yc) ≤ b * (c.η / c.Yc) :=
           mul_le_mul_of_nonneg_right (by linarith) hq0
       _ ≤ b * (ε / (2 * b)) := mul_le_mul_of_nonneg_left hq hb0.le
+      _ = ε / 2 := by field_simp
+  unfold psiBound2
+  linarith
+
+/-- **`A → 0` with `η`**: for fixed profile-derivative bounds the frame-derivative bound
+`psiBound` of `ψ` is below any `ε > 0` once `η` is small, uniformly over the class (the level
+factor adds `D₁ · 3K_q/(λ_w r_lo) · √η`). -/
+theorem psiBound_small {D₀ D₁ : ℝ} (h0 : 0 ≤ D₀) (h1 : 0 ≤ D₁) {ε : ℝ} (hε : 0 < ε) :
+    ∃ ηA > 0, ∀ c : ChartAt K, c.η ≤ ηLat K.toChartClass → c.η ≤ ηA →
+      psiBound c D₀ D₁ ≤ ε := by
+  obtain ⟨η2, hη2, h2⟩ := psiBound2_small (K := K) h0 h1 (ε := ε / 2) (by positivity)
+  set k := D₁ * (3 * Kq K / (K.lw * K.rlo)) + 1 with hk
+  have hKq := Kq_nonneg K
+  have hk0 : 0 < k := by have := K.lw_pos; have := K.rlo_pos; positivity
+  refine ⟨min η2 ((ε / (2 * k)) ^ 2), lt_min hη2 (by positivity), fun c hL hc => ?_⟩
+  have hb2 := h2 c hL (hc.trans (min_le_left _ _))
+  have hsq : √c.η ≤ ε / (2 * k) := by
+    have := Real.sqrt_le_sqrt (hc.trans (min_le_right _ _))
+    rwa [Real.sqrt_sq (by positivity)] at this
+  have hlev : levBound c D₁ ≤ ε / 2 := by
+    unfold levBound
+    have hk1 : 0 ≤ D₁ * (3 * Kq K / (K.lw * K.rlo)) := by
+      have := K.lw_pos; have := K.rlo_pos; positivity
+    calc D₁ * (3 * Kq K / (K.lw * K.rlo)) * √c.η ≤ k * √c.η :=
+          mul_le_mul_of_nonneg_right (by linarith) (Real.sqrt_nonneg _)
+      _ ≤ k * (ε / (2 * k)) := mul_le_mul_of_nonneg_left hsq hk0.le
       _ = ε / 2 := by field_simp
   unfold psiBound
   linarith
@@ -661,7 +1349,17 @@ theorem stepS (hη : c.η ≤ ηLat K.toChartClass) (h₀ : SlabProfile ψ₀) (
   -- (5) `cutZone ⊆ S`
   have hcutS : c.cutZone ψ₀ ψ₁ ⊆ S := by
     rintro z ⟨⟨hzc, -⟩, hzl⟩
-    exact ⟨hzc.1, fun hzU => lt_asymm hzU.2 (Yc_lt_of_psiLat_lt c hη h₁ hzl)⟩
+    refine ⟨hzc.1, fun hzU => ?_⟩
+    have h1 : c.psi ψ₀ ψ₁ z = 1 := psi_eq_one c hη h₀ h₁ hzU
+    have hX : c.psiX ψ₀ z * (c.psiLat ψ₁ z * c.psiLev ψ₁ z) = 1 := by
+      rw [← mul_assoc]; exact h1
+    have hX1 : c.psiX ψ₀ z ≤ 1 :=
+      (h₀.2.2.2 ((c.ch.x z - c.η - K.lt * c.η) / (K.lw * c.η))).2
+    have hLV0 : 0 ≤ c.psiLat ψ₁ z * c.psiLev ψ₁ z :=
+      mul_nonneg (h₁.2.2.2 _).1 (psiLev_mem c h₁ z).1
+    have hzl' : c.psiLat ψ₁ z * c.psiLev ψ₁ z < 1 := hzl
+    have := mul_le_mul_of_nonneg_right hX1 hLV0
+    linarith
   have h5 : massOn c (c.cutZone ψ₀ ψ₁) v₂ p ≤
       ∫⁻ z in S, ‖v₂ z‖ₑ ^ 2 ∂μ + ∫⁻ z in S, ‖p z‖ₑ ^ 2 ∂μ := by
     unfold massOn
@@ -683,10 +1381,11 @@ theorem lateralSectorCollar (K : ChartClass) : LateralSectorCollar K := by
   obtain ⟨D₁, hD₁0, hD₁⟩ := exists_profile_deriv_le h₁
   obtain ⟨ηA, hηA, hsmall⟩ :=
     psiBound_small (K := K) hD₀0 hD₁0 (ε := 1 / 11) (by norm_num)
-  refine ⟨12, by norm_num, min η₁ (min (ηLat K.toChartClass) ηA),
-    lt_min hη₁ (lt_min (ηLat_pos _) hηA), ?_⟩
+  refine ⟨12, by norm_num, min (min η₁ 1) (min (ηLat K.toChartClass) ηA),
+    lt_min (lt_min hη₁ one_pos) (lt_min (ηLat_pos _) hηA), ?_⟩
   intro c hc w v₂ p hg
-  have hcη1 : c.η ≤ η₁ := hc.trans (min_le_left _ _)
+  have hcη1 : c.η ≤ η₁ := hc.trans ((min_le_left _ _).trans (min_le_left _ _))
+  have hc1 : c.η ≤ 1 := hc.trans ((min_le_left _ _).trans (min_le_right _ _))
   have hcL : c.η ≤ ηLat K.toChartClass := hc.trans ((min_le_right _ _).trans (min_le_left _ _))
   have hcA : c.η ≤ ηA := hc.trans ((min_le_right _ _).trans (min_le_right _ _))
   have hF0 : F₀ ≤ F := (le_max_left _ _).trans hF
@@ -699,11 +1398,7 @@ theorem lateralSectorCollar (K : ChartClass) : LateralSectorCollar K := by
     have hsF : √CP ≤ F := by linarith
     calc CP = √CP ^ 2 := (Real.sq_sqrt hCP).symm
       _ ≤ F ^ 2 := pow_le_pow_left₀ (Real.sqrt_nonneg _) hsF 2
-  have hY := Yc_pos c hcL
-  have hl₂ : 0 ≤ 1 + K.l₂ := by linarith [K.lateral_room, K.lt_pos, K.lw_pos]
-  have hA0 : 0 ≤ psiBound c D₀ D₁ :=
-    add_nonneg (div_nonneg (mul_nonneg (mul_nonneg hD₀0 (sq_nonneg _)) c.η_pos.le)
-      K.lw_pos.le) (div_nonneg (mul_nonneg (mul_nonneg hD₁0 hl₂) c.η_pos.le) hY.le)
+  have hA0 : 0 ≤ psiBound c D₀ D₁ := psiBound_nonneg c hcL hD₀0 hD₁0
   have hA1 : psiBound c D₀ D₁ ≤ 1 / 11 := hsmall c hcL hcA
   have ha : 6 * ENNReal.ofReal ((3 * psiBound c D₀ D₁) ^ 2) ≤ 2⁻¹ := by
     rw [← ENNReal.ofReal_ofNat 6, ← ENNReal.ofReal_mul (by norm_num),
@@ -715,7 +1410,7 @@ theorem lateralSectorCollar (K : ChartClass) : LateralSectorCollar K := by
         ENNReal.ofReal (CP / F ^ 2) *
           ∫⁻ z in c.ch.region \ U c, ‖c.ch.dsF F v z‖ₑ ^ 2 ∂c.ch.measureF K.r :=
     fun v hv => hP F hF0 c hcη1 _ _ v hv
-  refine (stepS c hcL h₀ h₁ hA0 (psi_frame_le c hcL h₀ h₁ hD₀ hD₁) hk ha hPc hg).trans ?_
+  refine (stepS c hcL h₀ h₁ hA0 (psi_frame_le c hcL hc1 h₀ h₁ hD₀ hD₁) hk ha hPc hg).trans ?_
   rw [ENNReal.ofReal_ofNat]
   exact le_self_add
 
