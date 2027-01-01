@@ -83,10 +83,9 @@ file restates what is needed of it and joins it to `SpherePackingDensityFourWant
   `VPos_of_check` taken as given on the second `scalar` branch (and it follows from it whenever
   `JaswalCapBContract C` holds), and for
   every `C` it follows from the unconditional `Theorem11 ∧ Theorem12`. `JaswalOpen C` lists what
-  is not yet proved in ATLAS: `captureB`, the 22 restated checks `mixedA`, `mixedB`, `scalar`,
-  `captureA`, `cover26`, `lo`, `hi`, `top` and 14 of the 16 case certificates, and `Tammes7`. The
-  other eleven restated checks (`tri9`, `tri10`, `tri11`, `lines`, `exclusions`, `boxes`,
-  `cover18`, `near`, `thirtyThree`, `radial`, `level`) and `Tammes8` are proved, and
+  is not yet proved in ATLAS: `captureB` and the 6 restated checks `lo`, `hi`, `top`, `c241`, `c25i`
+  and `c2624`. The other twenty-seven restated checks and both Tammes values are proved (listed at
+  `JaswalOpen`), and
   `SpherePackingDimensionFourJaswalChecks` reduces `JaswalHypotheses C` to `JaswalOpen C`.
 
 NOTICE: the definitions of part (a) are those of Sphere-Packing-Lean
@@ -664,10 +663,10 @@ def JaswalCapBContract (C : JaswalCheckProps) : Prop :=
   D4Packing.Capture.Files.CapBOrbitSound C.capBOrbit
 
 /-- **What of the hypotheses is still open in ATLAS.** The fields of `JaswalHypotheses C` that
-are not proved: `captureB` and 7 restated checks. The twenty-six proved checks (`tri9`, `tri10`,
+are not proved: `captureB` and 6 restated checks. The twenty-seven proved checks (`tri9`, `tri10`,
 `tri11`, `lines`, `exclusions`, `boxes`, `cover18`, `near`, `thirtyThree`, `mixedA`, `mixedB`,
 `radial`, `level`, `c2725`, `ordinary`, `captureA`, `c2724`, `c2824`, `c2720`, `ladder21`,
-`ladder22`, `c22`, `steps23`, `scalar`, `cover26`, `c2302`) and both Tammes values are left out;
+`ladder22`, `c22`, `steps23`, `scalar`, `cover26`, `c2302`, `c2820`) and both Tammes values are left out;
 `SpherePackingDimensionFourJaswalChecks.jaswalHypotheses_iff_open` shows
 `JaswalHypotheses C ↔ JaswalOpen C`. -/
 structure JaswalOpen (C : JaswalCheckProps) : Prop where
@@ -690,8 +689,6 @@ structure JaswalOpen (C : JaswalCheckProps) : Prop where
   c241 : D4Packing.CasePairsData.Cert241F
   /-- `HYPOTHESES.md` row `c25i`, restated verbatim (`Cert25iF`). -/
   c25i : D4Packing.CasePairsData.Cert25iF
-  /-- `HYPOTHESES.md` row `c2820`, restated verbatim (`Cert2820F`). -/
-  c2820 : D4Packing.CasePairsData.Cert2820F
   /-- `HYPOTHESES.md` row `c2624`, restated verbatim (`Cert2624F2`). -/
   c2624 : D4Packing.CasePairsData.Cert2624F2
 
