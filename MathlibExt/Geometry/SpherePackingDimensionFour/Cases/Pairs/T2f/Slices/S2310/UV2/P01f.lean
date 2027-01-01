@@ -138,7 +138,7 @@ def strips2 : List Strip2 :=
     ⟨579502433425, 1, some ((-24545), (-40189), (-12536000000)), none, false, 0, 1⟩,
     ⟨579502433426, 67238, some ((-24545), (-40189), (-12536000000)), none, false, 0, 1⟩,
     ⟨579502500664, 33619, some ((-24545), (-40189), (-12536000000)), none, false, 0, 1⟩,
-    ⟨579502534283, 16810, some ((-24545), (-40189), (-12536000000)), none, false, 4, 32⟩,
+    ⟨579502534283, 16810, some ((-24545), (-40189), (-12536000000)), none, false, 5, 32⟩,
     ⟨579502551093, 16810, some ((-24545), (-40189), (-12536000000)), none, false, 4, 64⟩,
     ⟨579502567903, 1, some (0, 1, 311912), none, false, 4, 32⟩,
     ⟨579502567904, 12, some (0, 1, 311912), none, false, 4, 32⟩,
@@ -219,7 +219,7 @@ theorem f1_12 : stripChk row row2.face1 ⟨579502567903, 1, some (0, 1, 311912),
 theorem f2_5 : stripChk row row2.face2 ⟨579502433425, 1, some ((-24545), (-40189), (-12536000000)), none, false, 0, 1⟩ = true := by decide +kernel
 theorem f2_6 : stripChk row row2.face2 ⟨579502433426, 67238, some ((-24545), (-40189), (-12536000000)), none, false, 0, 1⟩ = true := by decide +kernel
 theorem f2_7 : stripChk row row2.face2 ⟨579502500664, 33619, some ((-24545), (-40189), (-12536000000)), none, false, 0, 1⟩ = true := by decide +kernel
-theorem f2_8 : stripChk row row2.face2 ⟨579502534283, 16810, some ((-24545), (-40189), (-12536000000)), none, false, 4, 32⟩ = true := by decide +kernel
+theorem f2_8 : stripChk row row2.face2 ⟨579502534283, 16810, some ((-24545), (-40189), (-12536000000)), none, false, 5, 32⟩ = true := by decide +kernel
 theorem f2_9 : stripChk row row2.face2 ⟨579502551093, 16810, some ((-24545), (-40189), (-12536000000)), none, false, 4, 64⟩ = true := by decide +kernel
 theorem f2_10 : stripChk row row2.face2 ⟨579502567903, 1, some (0, 1, 311912), none, false, 4, 32⟩ = true := by decide +kernel
 theorem f2_11 : stripChk row row2.face2 ⟨579502567904, 12, some (0, 1, 311912), none, false, 4, 32⟩ = true := by decide +kernel

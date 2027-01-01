@@ -1,0 +1,15 @@
+EQUAL certificates/ladders/N22/m5.json: 3 pairs, 4 triples
+EQUAL certificates/pairs/28-20/m6.json: 3 pairs, 4 triples
+EQUAL certificates/pairs/28-20/m7.json: 3 pairs, 4 triples
+EQUAL certificates/pairs/28-20/m8.json: 3 pairs, 4 triples
+plant= exit=0
+DIFF certificates/ladders/N22/m5.json: 3 pairs, 4 triples (pair (1, 1))
+DIFF certificates/pairs/28-20/m6.json: 3 pairs, 4 triples (pair (1, 1))
+DIFF certificates/pairs/28-20/m7.json: 3 pairs, 4 triples (pair (1, 1))
+DIFF certificates/pairs/28-20/m8.json: 3 pairs, 4 triples (pair (1, 1))
+plant=--plant=ff exit=1
+DIFF certificates/ladders/N22/m5.json: 3 pairs, 4 triples (triple (0, 0, 1))
+DIFF certificates/pairs/28-20/m6.json: 3 pairs, 4 triples (triple (0, 0, 1))
+DIFF certificates/pairs/28-20/m7.json: 3 pairs, 4 triples (triple (0, 0, 1))
+DIFF certificates/pairs/28-20/m8.json: 3 pairs, 4 triples (triple (0, 0, 1))
+plant=--plant=bf exit=1

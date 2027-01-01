@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """G4c bent slices: the pair rows of a c2624 slice with a bent cap (gamma > 0) as JSON rows for uv2_charts.py.
-usage: python3 -I gen_bent_json.py DEPOSIT_DIR SLICE.json OUTDIR PREFIX [--counts [--plant drop-counts]]
+usage: python3 -I gen_bent_json.py DEPOSIT_DIR SLICE.json OUTDIR PREFIX [--flat] [--counts [--plant drop-counts]]
 One row per pair type p and floors' branch: the row shifted to the corner (lo1, lo2) of the branch's box
 (the floors l0 <= u for an outer mark, l <= u for the branch's mark; markBranches / products_signs.mark_domains
 with the sum rows dropped), R'(y, a, b) = R(y, lo1 + a, lo2 + b) on [0, h_r - lo1] x [0, h_s - lo2], with the
@@ -19,10 +19,13 @@ count part is bilinear in the marks and constant in y. The piece is written in t
 (so the chart floor y' >= -1 is y >= lo): R'(y', a, b) = R(y' + lo + 1, lo1 + a, lo2 + b), caps lowered by lo + 1,
 ceiling kappa = hi - (lo + 1). Name <prefix>_p01<branch>_y<k>; key ys = lo + 1. A piece whose larger cap is below
 lo at every box corner is empty and not written (listed as EMPTY).
+--flat: allow gamma = 0 (slice 2.275-2.30: no bend, cap2 = cap1), for the floor-shifted boxes; the rows of the other
+slices are the same with or without it.
 --plant drop-counts (self-test): the same pieces without the count part (the planner must FAIL on them)."""
 import sys, os, json
 from fractions import Fraction as F
 COUNTS = '--counts' in sys.argv
+FLAT = '--flat' in sys.argv
 PLANT = sys.argv[sys.argv.index('--plant') + 1] if '--plant' in sys.argv else ''
 assert PLANT in ('', 'drop-counts')
 dep, path, outdir, prefix = sys.argv[1:5]
@@ -56,7 +59,7 @@ def shift(c, s0):
     return [sum(c[j] * comb(j, i) * s0 ** (j - i) for j in range(i, len(c))) for i in range(len(c))]
 for p, (k, lo, hi, poly) in [(p, x) for p in Pm.PAIRS for x in pieces(p)]:
     r, s = p
-    g = F(cert.gamma[r][s]); assert g > 0, 'not bent: use gen_pair_json.py'
+    g = F(cert.gamma[r][s]); assert g > 0 or FLAT, 'not bent: use gen_pair_json.py or --flat'
     R = poly + cert.L[p]
     ys = lo + 1
     co = {'A': {}, 'B1': {}, 'B2': {}, 'W': {}}
