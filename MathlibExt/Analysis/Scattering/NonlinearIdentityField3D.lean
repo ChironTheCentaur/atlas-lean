@@ -223,6 +223,20 @@ lemma norm_le_chordV_of_lower {c₀ c₀' : ℝ} (hc₀ : 0 < c₀) (hc₀' : 0 
   have := norm_le_of_sq_le hc₀' h
   unfold chordV; linarith
 
+/-- **Speed margin.** A vector with `g x v v ≤ 4` and `c₀ ‖v‖² ≤ g x v v` has norm at most
+`chordV c₀ c₀'`, since `‖v‖² ≤ 4 / c₀ ≤ (1 + 1 / c₀)²`. -/
+lemma norm_le_chordV_of_four {c₀ c₀' : ℝ} (hc₀ : 0 < c₀) (hc₀' : 0 < c₀') {q : ℝ} {v : E3}
+    (hl : c₀ * ‖v‖ ^ 2 ≤ q) (hq : q ≤ 4) : ‖v‖ ≤ chordV c₀ c₀' := by
+  have ht : 0 < 1 / c₀ := by positivity
+  have ht' : 0 < 1 / c₀' := by positivity
+  have hsq : ‖v‖ ^ 2 ≤ 4 * (1 / c₀) := by
+    rw [mul_one_div, le_div_iff₀ hc₀]; nlinarith
+  have h1 : ‖v‖ ≤ 1 + 1 / c₀ := by
+    by_contra hc
+    push Not at hc
+    nlinarith [sq_nonneg (1 - 1 / c₀), norm_nonneg v]
+  unfold chordV; linarith
+
 /-- A vector whose pairing with everything vanishes is zero (lower bound on the shell only). -/
 lemma eq_zero_of_lower {c : ℝ} (hc : 0 < c) {g : Form3D}
     (hl : ∀ x ∈ outerShell3D r₀ R, ∀ w : E3, c * ‖w‖ ^ 2 ≤ g x w w) {x : E3}
@@ -352,7 +366,8 @@ theorem identity_field : PairHyp g₁ Dg₁ g₂ Dg₂ r₀ R → ∀ ψ₀ : Sh
   have hco : ∀ {c : ℝ} {G : Form3D}, 0 < c → (∀ x w, min c 1 * ‖w‖ ^ 2 ≤ G x w w) →
       PointwiseCoercive G := fun hc hl x => ⟨min _ 1, lt_min hc one_pos, hl x⟩
   let F := chordFlowOfNearOn hR hc₁ hc₂ hg₁ hl₂ hDG hG₁ hG₂ (hco hc₁ hlb₁) (hco hc₂ hlb₂) he₁ he₂
-  refine ⟨F, fun γ γ' γ'' T hγ e₁ e₂ => ?_⟩
+  refine ⟨F, fun x hx v hv => norm_le_chordV_of_four hc₁ hc₂ (hg₁.lower x hx v) hv,
+    fun γ γ' γ'' T hγ e₁ e₂ => ?_⟩
   have hT := hγ.hτ
   change ∫ s in (0 : ℝ)..2 * T, suIntegrand F γ γ' T s = 0
   rw [chord_su_defect hc₁ hg₁ F (unitShellGeodesic_mono hγ hσa)]
