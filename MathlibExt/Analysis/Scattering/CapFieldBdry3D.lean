@@ -701,6 +701,26 @@ theorem ds_of_frameRead_ae {U : Set E3}
   simp only [Set.mem_ofPred_eq, not_imp]
   exact ⟨hpU, fun h0 => hne (ds_of_frameRead F w g (hUr hpU) h0)⟩
 
+/-- **The ray integrand of a frame reading** (A10 per cap, frame algebra): pairing `symPair a`
+with `frameRead g p` is `g(Ψ p)` on the pushed velocity `DΨ(Σ aᵢ Vᵢ)`, twice. -/
+theorem inner_symPair_frameRead (g : E3 → Sym6) (p a : E3) :
+    inner ℂ (ScatTensorDefs3D.symPair a) (frameRead O rr d η g p) =
+      symBil (g (Ψ O rr d η p)) (fderiv ℝ (Ψ O rr d η) p (∑ i, a i • frame rr d η p i))
+        (fderiv ℝ (Ψ O rr d η) p (∑ i, a i • frame rr d η p i)) := by
+  have hsym : ∀ i j, symBil (g (Ψ O rr d η p)) (fderiv ℝ (Ψ O rr d η) p (frame rr d η p i))
+      (fderiv ℝ (Ψ O rr d η) p (frame rr d η p j)) = symBil (g (Ψ O rr d η p))
+      (fderiv ℝ (Ψ O rr d η) p (frame rr d η p j)) (fderiv ℝ (Ψ O rr d η) p (frame rr d η p i)) :=
+    fun i j => symBil_symm _ _ _
+  rw [ScatTensorDefs3D.symPair, ScatTensorDefs3D.inner_toSym6 _ (fun i j => by rw [mul_comm]),
+    frameRead]
+  simp only [ScatTensorDefs3D.unsym_toSym6 hsym, map_sum, map_smul,
+    sum_apply, smul_apply, Complex.real_smul,
+    Complex.ofReal_mul, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+  rw [map_mul, Complex.conj_ofReal, Complex.conj_ofReal]
+  ring
+
 end Read
 
 section FromCap
