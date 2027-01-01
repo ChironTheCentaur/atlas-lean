@@ -133,4 +133,21 @@ theorem ae_ae_not_mem_of_map_ac {Λ E : Type*} [MeasurableSpace Λ] [MeasurableS
     ae_of_ae_map hΦ.aemeasurable (hac.ae_le (measure_eq_zero_iff_ae_notMem.1 hN))
   exact Measure.ae_ae_of_ae_prod h
 
+/-- **The weight swap (nForm link 11).** Along a curve `γ`, if the integrand `h` vanishes at a.e.
+time where `γ` is in exactly one of `A`, `B` (by (i)-(iii): `g = 0` on `Ω_σ` and off `M`, and the
+chord meets `ball R \ Ω_σ` only inside the cap region), then the `A`-weighted and the `B`-weighted
+integrals agree. Used with `A` = the cap region (`CurveFamily.BF`) and `B` = `ball R` (ChordNull). -/
+theorem integral_indicator_swap {E W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
+    {μ : Measure ℝ} {A B : Set E} {γ : ℝ → E} {h : ℝ → W}
+    (hAB : ∀ᵐ t ∂μ, γ t ∈ symmDiff A B → h t = 0) :
+    ∫ t, A.indicator (fun _ => (1 : ℝ)) (γ t) • h t ∂μ =
+      ∫ t, B.indicator (fun _ => (1 : ℝ)) (γ t) • h t ∂μ := by
+  refine integral_congr_ae ?_
+  filter_upwards [hAB] with t ht
+  by_cases hA : γ t ∈ A <;> by_cases hB : γ t ∈ B
+  · simp [hA, hB]
+  · simp [hA, hB, ht (Or.inl ⟨hA, hB⟩)]
+  · simp [hA, hB, ht (Or.inr ⟨hB, hA⟩)]
+  · simp [hA, hB]
+
 end MathlibExt.Analysis.Scattering.ChordLaunchTransfer3D

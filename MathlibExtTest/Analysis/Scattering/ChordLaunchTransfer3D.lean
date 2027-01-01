@@ -117,4 +117,23 @@ example : ∀ᵐ m ∂(Measure.dirac (0 : ℝ)), ∀ᵐ t ∂(volume.restrict (I
   rw [Measure.map_snd_prod]
   simpa using (Measure.absolutelyContinuous_of_le Measure.restrict_le_self)
 
+
+/--
+info: 'MathlibExt.Analysis.Scattering.ChordLaunchTransfer3D.integral_indicator_swap' depends on
+axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms integral_indicator_swap
+
+/-- Non-vacuity of the weight swap: `h = 1_[0,1]` vanishes where `t` is in `[0,2]` but not
+`[0,1]`, so the two weights give the same integral. -/
+example : ∫ t : ℝ, (Icc (0 : ℝ) 1).indicator (fun _ => (1 : ℝ)) t •
+      (Icc (0 : ℝ) 1).indicator (fun _ => (1 : ℝ)) t =
+    ∫ t : ℝ, (Icc (0 : ℝ) 2).indicator (fun _ => (1 : ℝ)) t •
+      (Icc (0 : ℝ) 1).indicator (fun _ => (1 : ℝ)) t := by
+  refine integral_indicator_swap (γ := id) (Filter.Eventually.of_forall fun t ht => ?_)
+  rcases ht with ⟨h1, h1'⟩ | ⟨_, h2⟩
+  · exact absurd (Icc_subset_Icc le_rfl one_le_two h1) h1'
+  · exact Set.indicator_of_notMem h2 _
+
 end MathlibExtTest.ChordLaunchTransfer3D
