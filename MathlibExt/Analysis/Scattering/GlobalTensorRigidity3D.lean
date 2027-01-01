@@ -782,13 +782,14 @@ theorem shellBdry_uc {M U : Set E3} {u w : E3 → EField} (hu : shellBdry M U u)
 def ShellReg (Mset : Set E3) (f : E3 → Sym6) : Prop :=
   AEStronglyMeasurable f volume ∧ MemLp f 2 (volume.restrict Mset)
 
-/-- **A launch family of curves with a flow of bounded density** (RULING_EXIT_FRAME addendum 3):
-launches `m` (a Lebesgue-type space `E3 × ℝ × ℝ`, with launch measure `ν`), Euclidean curves
-`γ m` with velocities `vel m`, and a measurable flow `Φ` on launches moving the base point
-(`base (Φ t m) = γ m t`) whose time-`t` maps send `ν` below a fixed multiple of Lebesgue measure.
-The base map pulls null sets back to null sets. The cap families (the Euclidean `G`-geodesics from
-the cap launches, `Ψ` of the base point) are of this kind by Liouville; no geodesic condition is
-asked here, since only the chords (`IsChord`, which is a `G`-geodesic condition) are read. -/
+/-- **A launch family of curves of bounded density** (RULING_EXIT_FRAME addendum 3,
+REVIEW_1789 R1):
+launches `m` in `E3 × ℝ × ℝ` with an s-finite launch measure `ν`, Euclidean curves `γ m` with
+velocities `vel m`, both jointly measurable in `(m, t)`, and for every time bound `T` one constant
+`C` with `ν.map (γ · t) ≤ C • volume` for `|t| ≤ T` (the launch-time pushforward has bounded
+density). A launch flow with an invariant density gives this (Liouville), so the cap families (the
+Euclidean `G`-geodesics from the cap launches) are of this kind. No geodesic condition is asked:
+only the chords (`IsChord`, a `G`-geodesic condition) are read. -/
 structure GeoLaunchFamily where
   /-- The launch measure. -/
   ν : Measure (E3 × ℝ × ℝ)
@@ -797,15 +798,9 @@ structure GeoLaunchFamily where
   γ : E3 × ℝ × ℝ → ℝ → E3
   /-- Their velocities. -/
   vel : E3 × ℝ × ℝ → ℝ → E3
-  /-- The base point of a launch. -/
-  base : E3 × ℝ × ℝ → E3
-  /-- The flow on launches. -/
-  Φ : ℝ → E3 × ℝ × ℝ → E3 × ℝ × ℝ
-  measurable_Φ : Measurable fun p : ℝ × (E3 × ℝ × ℝ) => Φ p.1 p.2
-  measurable_base : Measurable base
-  base_Φ : ∀ t m, base (Φ t m) = γ m t
-  base_null : ∀ N : Set E3, volume N = 0 → volume (base ⁻¹' N) = 0
-  density : ∃ C : ENNReal, C ≠ ⊤ ∧ ∀ t, ν.map (Φ t) ≤ C • volume
+  measurable_γ : Measurable fun p : (E3 × ℝ × ℝ) × ℝ => γ p.1 p.2
+  measurable_vel : Measurable fun p : (E3 × ℝ × ℝ) × ℝ => vel p.1 p.2
+  density : ∀ T : ℝ, ∃ C : ENNReal, C ≠ ⊤ ∧ ∀ t, |t| ≤ T → ν.map (fun m => γ m t) ≤ C • volume
 
 /-- **The layer data** (RULING_EXIT_FRAME addendum 3, skeleton change 1): `g` is measurable and
 `L²` on `M`, vanishes a.e. off `M` (C2: chord integrals are Bochner integrals, so the support

@@ -34,4 +34,11 @@ info: 'MathlibExt.Analysis.Scattering.ChordNullControls3D.isGGeodesicOn_line'
 #guard_msgs (whitespace := lax) in
 #print axioms isGGeodesicOn_line
 
+/--
+info: 'MathlibExt.Analysis.Scattering.ChordNullControls3D.map_flat'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms map_flat
+
 end MathlibExtTest.ChordNullControls3D

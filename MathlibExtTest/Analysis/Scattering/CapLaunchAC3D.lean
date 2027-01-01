@@ -48,4 +48,18 @@ info: 'MathlibExt.Analysis.Scattering.CapLaunchAC3D.ae_integral_congr'
 #guard_msgs (whitespace := lax) in
 #print axioms ae_integral_congr
 
+/--
+info: 'MathlibExt.Analysis.Scattering.CapLaunchAC3D.GeoLaunchFamily.ae_null'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms GeoLaunchFamily.ae_null
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CapLaunchAC3D.GeoLaunchFamily.ae_integral_congr'
+  depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms GeoLaunchFamily.ae_integral_congr
+
 end MathlibExtTest.CapLaunchAC3D
