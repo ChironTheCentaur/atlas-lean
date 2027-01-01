@@ -1,12 +1,14 @@
 module
 
 import MathlibExt.Analysis.Scattering.CapConfineDip3D
+import Mathlib.Analysis.InnerProductSpace.PiL2
 
 /-!
 # Tests for `CapConfineDip3D`: axiom guards, a non-vacuity instance, and a control
 
 * `dip_instance`: the parabola `X t = 1 − t + t²/2` (`x = 1`, `u = −1`, `m = 1`, `X_max = 1`,
   `δ = 2`) meets every hypothesis of `dip_lower`, which gives `X ≥ 1/2` on `[0, 1]`.
+* `split_instance`: the Euclidean inner product meets the hypotheses of `quad_ge_of_small`.
 * `steep_exits`: dropping the shallow condition (S) is fatal. The steeper parabola
   `1 − 2t + t²/2` has `X″ = 1` everywhere, so the bend holds, but `u² = 4 ≥ 2 m x = 2`, and it
   reaches `X(1) = −1/2`.
@@ -34,6 +36,20 @@ info: 'MathlibExt.Analysis.Scattering.CapConfineDip3D.hasDerivAt_minSq' depends 
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms hasDerivAt_minSq
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CapConfineDip3D.quad_split' depends on axioms: [propext,
+ Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms quad_split
+
+/--
+info: 'MathlibExt.Analysis.Scattering.CapConfineDip3D.quad_ge_of_small' depends on axioms: [propext,
+ Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms quad_ge_of_small
 
 namespace MathlibExtTest.CapConfineDip3D
 
@@ -66,5 +82,15 @@ theorem steep_exits : (-2 : ℝ) ^ 2 ≥ 2 * 1 * 1 ∧
   refine ⟨by norm_num, fun s hs => by nlinarith [hs.1, hs.2], fun h => ?_⟩
   have := h 1 ⟨zero_le_one, le_rfl⟩
   norm_num at this
+
+/-- **Non-vacuity of the split.** The Euclidean inner product on `ℝ²` with `n = e₀`, `m = H = 1`,
+meets both hypotheses of `quad_split`, and `quad_ge_of_small` at `v₀ = v₁ = 1`, `δ = 1/8`. -/
+theorem split_instance (w : EuclideanSpace ℝ (Fin 2)) (hw : ‖w‖ = 1)
+    (hα : |inner ℝ (EuclideanSpace.single 0 1 : EuclideanSpace ℝ (Fin 2)) w| ≤ 1 / 8) :
+    1 * 1 ^ 2 / 2 ≤ innerSL ℝ w w :=
+  quad_ge_of_small (innerSL ℝ) (by simp) zero_le_one zero_le_one
+    (fun v _ => by rw [innerSL_apply_apply, real_inner_self_eq_norm_sq, one_mul])
+    (fun a b => by rw [innerSL_apply_apply, one_mul]; exact abs_real_inner_le_norm a b)
+    hw.ge hw.le zero_le_one hα (by norm_num)
 
 end MathlibExtTest.CapConfineDip3D

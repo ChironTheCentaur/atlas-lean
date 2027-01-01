@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Asymptotics.Lemmas
+public import Mathlib.Analysis.InnerProductSpace.Basic
 
 /-!
 # The dip lemma of cap confinement (tensor rigidity, (L) lemma P)
@@ -167,5 +168,74 @@ theorem dip_lower {X X' X'' : ℝ → ℝ} {T x u m δ Xmax : ℝ} (hm : 0 < m) 
     · exact absurd (Set.mem_Iic.1 h.2) (not_le.2 h2)
   intro s hs
   exact (hstep s hs fun t ht => hall t ⟨ht.1, ht.2.le.trans hs.2⟩).1
+
+/-! ## The bend along a non-tangent velocity -/
+
+section Split
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+
+/-- **Splitting off the normal part.** For a bilinear form `Q` with `Q(v, v) ≥ m ‖v‖²` on the plane
+`n⊥` (`‖n‖ = 1`) and `|Q(a, b)| ≤ H ‖a‖ ‖b‖`, a vector `w` with normal part `α = ⟪n, w⟫` has
+`Q(w, w) ≥ m (‖w‖² − α²) − 2 H |α| ‖w‖ − H α²`. -/
+theorem quad_split (Q : F →L[ℝ] F →L[ℝ] ℝ) {n : F} (hn : ‖n‖ = 1) {m H : ℝ} (hH : 0 ≤ H)
+    (htan : ∀ v, inner ℝ n v = 0 → m * ‖v‖ ^ 2 ≤ Q v v)
+    (hQ : ∀ a b, |Q a b| ≤ H * ‖a‖ * ‖b‖) (w : F) :
+    m * (‖w‖ ^ 2 - inner ℝ n w ^ 2) - 2 * H * |inner ℝ n w| * ‖w‖ - H * inner ℝ n w ^ 2 ≤
+      Q w w := by
+  set α := inner ℝ n w with hα
+  set v := w - α • n with hv
+  have hnn : inner ℝ n n = (1 : ℝ) := by rw [real_inner_self_eq_norm_sq, hn]; norm_num
+  have hnv : inner ℝ n v = (0 : ℝ) := by
+    rw [hv, inner_sub_right, inner_smul_right, hnn, ← hα]; ring
+  have hw : w = v + α • n := by rw [hv]; abel
+  have hvn' : inner ℝ v n = (0 : ℝ) := by rw [real_inner_comm]; exact hnv
+  have hvn : ‖w‖ ^ 2 = ‖v‖ ^ 2 + α ^ 2 := by
+    rw [hw, ← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq]
+    simp only [inner_add_left, inner_add_right, inner_smul_left, inner_smul_right,
+      hvn', hnv, hnn, RCLike.conj_to_real]
+    ring
+  have hvle : ‖v‖ ≤ ‖w‖ := by
+    have : ‖v‖ ^ 2 ≤ ‖w‖ ^ 2 := by rw [hvn]; nlinarith [sq_nonneg α]
+    exact (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 this
+  have hexp : Q w w = Q v v + α * Q v n + α * Q n v + α ^ 2 * Q n n := by
+    rw [hw]; simp only [map_add, map_smul, FunLike.coe_add, Pi.add_apply, FunLike.coe_smul,
+      Pi.smul_apply, smul_eq_mul]; ring
+  have h1 := htan v hnv
+  have h2 : |α * Q v n| ≤ |α| * (H * ‖w‖) := by
+    rw [abs_mul]
+    refine mul_le_mul_of_nonneg_left ((hQ v n).trans ?_) (abs_nonneg _)
+    rw [hn, mul_one]; exact mul_le_mul_of_nonneg_left hvle hH
+  have h3 : |α * Q n v| ≤ |α| * (H * ‖w‖) := by
+    rw [abs_mul]
+    refine mul_le_mul_of_nonneg_left ((hQ n v).trans ?_) (abs_nonneg _)
+    rw [hn, mul_one]; exact mul_le_mul_of_nonneg_left hvle hH
+  have h4 : |Q n n| ≤ H := by have := hQ n n; rwa [hn, mul_one, mul_one] at this
+  have h4' : -H ≤ Q n n := (abs_le.1 h4).1
+  have hvsq : ‖v‖ ^ 2 = ‖w‖ ^ 2 - α ^ 2 := by linarith
+  rw [hexp]
+  nlinarith [(abs_le.1 h2).1, (abs_le.1 h3).1, sq_nonneg α, mul_le_mul_of_nonneg_left h4'
+    (sq_nonneg α), hvsq ▸ h1]
+
+/-- **The bend at small normal speed.** With the split and `v₀ ≤ ‖w‖ ≤ v₁`, a normal part
+`|⟪n, w⟫| ≤ δ` gives `Q(w, w) ≥ m v₀² / 2` once `(m + H) δ² + 2 H δ v₁ ≤ m v₀² / 2` (`m ≥ 0`). -/
+theorem quad_ge_of_small (Q : F →L[ℝ] F →L[ℝ] ℝ) {n : F} (hn : ‖n‖ = 1) {m H v₀ v₁ δ : ℝ}
+    (hm : 0 ≤ m) (hH : 0 ≤ H)
+    (htan : ∀ v, inner ℝ n v = 0 → m * ‖v‖ ^ 2 ≤ Q v v)
+    (hQ : ∀ a b, |Q a b| ≤ H * ‖a‖ * ‖b‖) {w : F} (hv₀ : v₀ ≤ ‖w‖) (hv₁ : ‖w‖ ≤ v₁)
+    (hv₀0 : 0 ≤ v₀) (hα : |inner ℝ n w| ≤ δ)
+    (hδ : (m + H) * δ ^ 2 + 2 * H * δ * v₁ ≤ m * v₀ ^ 2 / 2) :
+    m * v₀ ^ 2 / 2 ≤ Q w w := by
+  have hs := quad_split Q hn hH htan hQ w
+  set α := inner ℝ n w
+  have hα2 : α ^ 2 ≤ δ ^ 2 := by
+    have := sq_abs α ▸ pow_le_pow_left₀ (abs_nonneg α) hα 2; exact this
+  have hw2 : v₀ ^ 2 ≤ ‖w‖ ^ 2 := pow_le_pow_left₀ hv₀0 hv₀ 2
+  have hδ0 : 0 ≤ δ := (abs_nonneg α).trans hα
+  have hx : |α| * ‖w‖ ≤ δ * v₁ := mul_le_mul hα hv₁ (norm_nonneg _) hδ0
+  nlinarith [mul_le_mul_of_nonneg_left hx hH, mul_le_mul_of_nonneg_left hα2 hH,
+    mul_le_mul_of_nonneg_left hw2 hm, mul_le_mul_of_nonneg_left hα2 hm]
+
+end Split
 
 end MathlibExt.Analysis.Scattering.CapConfineDip3D
