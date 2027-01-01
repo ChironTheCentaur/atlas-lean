@@ -23,10 +23,12 @@ ok   plant olean differs from OLEAN.SHA256SUMS: FAIL (differ from OLEAN.SHA256SU
 ok   plant clash (shared Tab built from other bytes): FAIL (CLASH)
 ok   plant engine header: FAIL (engine line)
 ok   plant toolchain (MANIFEST): FAIL (toolchain)
+ok   plant no GATE.md: FAIL (GATE.md NO_GATE)
+ok   plant GATE not PASS: FAIL (GATE.md NOT_PASS)
+ok   plant done list names a cell with no olean: FAIL (done.tsv cells != cell oleans)
 ok   stage pristine again: PASS 
 MOCKTEST PASS
 ```
-
 ## ra_stage.py on two real sp4 tars (S2300_T001_b0_k010 kit 22d128, S2275_T011_b1_k000 kit f7cdf02)
 ```
 batches read 2, files staged 912, kits 22d128708d,f7cdf02ef1, unbound 0

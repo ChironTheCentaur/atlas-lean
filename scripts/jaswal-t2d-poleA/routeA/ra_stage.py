@@ -10,6 +10,8 @@ sha256 your records give for the whole object). For each line, in one streaming 
   * MANIFEST must exist, its `batch` must equal the LIST batch, its `toolchain` line must equal TC exactly;
   * done.tsv's first line must be `#engine=HASH` (the ENGINE_B combined hash; check_engine.py). A batch named in
     --no-engine-ok (comma list) may lack done.tsv; the report lists it;
+  * the original kernel-run records inside the tar: GATE.md must say `VERDICT: PASS` (--no-gate-ok BATCHES lists
+    exceptions, reported), and done.tsv's cell ids must be exactly the cells whose Cells/<piece>_<cid>.olean it holds;
   * OLEAN.SHA256SUMS must exist and the SET of its paths must equal the SET of members ending .olean, .olean.server,
     .olean.private (and their .hash files, which the real tars list too), and every such member's bytes must hash to its line;
   * every such member goes to ROOT/<path>; a path already in ROOT (another tar, an earlier run) must be byte-identical,
@@ -20,7 +22,7 @@ Writes ROOT/ROUTEA_STAGE.tsv (batch, tgz sha256, kit, tree, engine, oleans) and 
 file, sorted), and prints `STAGE PASS` or `STAGE FAIL <reasons>` as its last line; exit 0 only on PASS.
 A restart re-runs it: finished batches are re-read (the check is the point) but identical files are not rewritten.
 """
-import hashlib, os, shutil, sys, tarfile
+import hashlib, os, re, shutil, sys, tarfile
 
 EXT = ('.olean', '.olean.server', '.olean.private', '.olean.hash', '.olean.server.hash', '.olean.private.hash')
 PFX = os.environ.get('RA_PFX', 'MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2f/Slices/')
@@ -54,6 +56,7 @@ def main():
     a = sys.argv[1:]
     need_f = arg(a, '--need'); tc = arg(a, '--toolchain'); eng = arg(a, '--engine')
     noeng = set(filter(None, (arg(a, '--no-engine-ok', '') or '').split(',')))
+    nogate = set(filter(None, (arg(a, '--no-gate-ok', '') or '').split(',')))
     unbound_ok = '--unbound-ok' in a; a = [x for x in a if x != '--unbound-ok']
     dry = '--dry' in a; a = [x for x in a if x != '--dry']
     lst, root = a
@@ -73,7 +76,7 @@ def main():
             bad.append('%s: cannot open %s (%s)' % (batch, path, e)); continue
         hr = HashReader(f)
         tmp = os.path.join(root, '.stage', batch); shutil.rmtree(tmp, ignore_errors=True)
-        mem, sums, manifest, done1 = {}, None, None, None
+        mem, sums, manifest, done1, donecells, gate = {}, None, None, None, set(), None
         try:
             with tarfile.open(fileobj=hr, mode='r|gz') as t:
                 for m in t:
@@ -93,7 +96,10 @@ def main():
                     elif n == 'MANIFEST':
                         manifest = dict(l.split(' ', 1) for l in b.decode().splitlines() if ' ' in l)
                     elif n == 'done.tsv':
-                        done1 = b.decode().splitlines()[0] if b else ''
+                        dl = b.decode().splitlines(); done1 = dl[0] if dl else ''
+                        donecells = {l.split()[0] for l in dl[1:] if l.strip() and not l.startswith('#')}
+                    elif n == 'GATE.md':
+                        gate = b.decode('utf-8', 'replace')
             while hr.read(1 << 20):
                 pass
         except Exception as e:
@@ -122,6 +128,17 @@ def main():
         nb = [n for n in mem if mem[n] != sums[n]]
         if nb:
             bad.append('%s: %d oleans differ from OLEAN.SHA256SUMS, first %s' % (batch, len(nb), sorted(nb)[0])); continue
+        # the original kernel-run records: GATE.md (piece built, axioms) must say VERDICT: PASS, and the done list (one line
+        # per cell module that built with exit 0 and no error) must name exactly the cells whose oleans the tar holds
+        s_, pc_ = batch.split('_', 1)
+        cellol = {re.match(r'.*/Cells/' + re.escape(pc_) + r'_(e\d+_c\d+)\.olean$', n).group(1) for n in mem
+                  if re.match(r'.*/Cells/' + re.escape(pc_) + r'_(e\d+_c\d+)\.olean$', n)}
+        gv = 'NO_GATE' if gate is None else ('PASS' if re.search(r'^VERDICT: PASS', gate, re.M) else 'NOT_PASS')
+        if gv != 'PASS' and batch not in nogate:
+            bad.append('%s: GATE.md %s' % (batch, gv))
+        if done1 is not None and donecells != cellol:
+            bad.append('%s: done.tsv cells != cell oleans (only in done %d, only oleans %d)'
+                       % (batch, len(donecells - cellol), len(cellol - donecells)))
         for n in sorted(mem):
             h = sums[n]; p = os.path.join(root, n)
             if n in staged and staged[n][0] != h:
@@ -135,7 +152,8 @@ def main():
             staged.setdefault(n, (h, batch))
         shutil.rmtree(tmp, ignore_errors=True)
         rows.append((batch, got, manifest.get('kit', '-'), manifest.get('tree', '-'),
-                     (done1 or 'NO_DONE').replace('#engine=', ''), str(sum(n.endswith('.olean') for n in mem))))
+                     (done1 or 'NO_DONE').replace('#engine=', ''), str(sum(n.endswith('.olean') for n in mem)),
+                     gv, str(len(donecells)), str(len(cellol))))
     miss, extra = sorted(need - seen), sorted(seen - need)
     if miss:
         bad.append('need batches not in LIST: %d, first %s' % (len(miss), miss[:3]))
@@ -151,7 +169,7 @@ def main():
     if not dry:
         os.makedirs(root, exist_ok=True)
         with open(os.path.join(root, 'ROUTEA_STAGE.tsv'), 'w') as o:
-            o.write('#batch\ttgz_sha256\tkit\ttree\tengine\toleans\n')
+            o.write('#batch\ttgz_sha256\tkit\ttree\tengine\toleans\tgate\tdone_cells\tcell_oleans\n')
             for r in sorted(rows):
                 o.write('\t'.join(r) + '\n')
         with open(os.path.join(root, 'ROUTEA.SHA256SUMS'), 'w') as o:
@@ -162,6 +180,10 @@ def main():
           % (len(rows), len(staged), ','.join(k[:10] for k in kits), len(unbound), ' (allowed)' if unbound and unbound_ok else ''))
     if noeng:
         print('no-engine-ok batches: %s' % ','.join(sorted(noeng)))
+    if nogate:
+        print('no-gate-ok batches (no PASS gate record; route A rests on their done list alone): %s' % ','.join(sorted(nogate)))
+    print('gate records: %s' % ', '.join('%s %d' % (k, v) for k, v in sorted(
+        {g: sum(1 for r in rows if r[6] == g) for g in {r[6] for r in rows}}.items())))
     for x in bad[:40]:
         print('  ' + x)
     print('STAGE PASS' if not bad else 'STAGE FAIL (%d problems)' % len(bad))

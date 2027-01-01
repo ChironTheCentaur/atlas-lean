@@ -43,7 +43,8 @@ mk_tar() {  # mk_tar S OUT.tgz [engine] [toolchain] [tabtext]
   mkdir -p $X/t; (cd $X/lib && find Mk/Shared Mk/Slices -type f \( -name '*.olean' -o -name '*.olean.server' -o -name '*.olean.private' \) | while read -r f; do mkdir -p $X/t/$(dirname $f); cp $f $X/t/$f; done)
   (cd $X/t && find . -type f | sed 's|^\./||' | sort | xargs sha256sum > ../sums && mv ../sums OLEAN.SHA256SUMS)
   printf 'batch %s_T001_b0_k000\nkit mockkit\ntree mockkit\ntoolchain %s\n' $S "$tc" > $X/t/MANIFEST
-  printf '#engine=%s\ne1_c0 x\n' $eng > $X/t/done.tsv
+  printf '#engine=%s\n%s' $eng "${DONE_EXTRA:-}" > $X/t/done.tsv
+  [ "${GATE_TXT-VERDICT: PASS}" != none ] && printf '# Gate\n%s\n' "${GATE_TXT-VERDICT: PASS}" > $X/t/GATE.md
   [ -n "${CORRUPT:-}" ] && printf 'X' | dd of=$X/t/Mk/Slices/$S/Pieces/T001_b0_k000.olean bs=1 seek=200 conv=notrunc 2>/dev/null
   (cd $X/t && tar czf $o .); rm -rf $X; }
 mk_tar SA $M/SA.tgz; mk_tar SB $M/SB.tgz
@@ -96,6 +97,12 @@ mk_tar SB $M/SBe.tgz E9
 case_ "plant engine header" FAIL "engine line" stage "" $M/SBe.tgz
 mk_tar SB $M/SBt.tgz E0 "Lean (version 4.35.0)"
 case_ "plant toolchain (MANIFEST)" FAIL "toolchain" stage "" $M/SBt.tgz
+GATE_TXT=none mk_tar SB $M/SBg.tgz
+case_ "plant no GATE.md" FAIL "GATE.md NO_GATE" stage "" $M/SBg.tgz
+GATE_TXT="VERDICT: FAIL" mk_tar SB $M/SBf.tgz
+case_ "plant GATE not PASS" FAIL "GATE.md NOT_PASS" stage "" $M/SBf.tgz
+DONE_EXTRA=$'e1_c0 x\n' mk_tar SB $M/SBd.tgz
+case_ "plant done list names a cell with no olean" FAIL "done.tsv cells != cell oleans" stage "" $M/SBd.tgz
 case_ "stage pristine again" PASS - stage
 echo "pristine result:"; sed 's/^/  /' $M/pristine_result.md
 [ $res = 0 ] && echo "MOCKTEST PASS" || echo "MOCKTEST FAIL"; exit $res

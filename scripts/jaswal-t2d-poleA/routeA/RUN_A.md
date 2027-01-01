@@ -33,8 +33,22 @@ Scripts are in `scripts/jaswal-t2d-poleA/routeA/` on atlas-lean #1738. They were
 
    Then `grep ^S2275 need405.txt > need_S2275.txt`. Stage, then `ra_check.sh` with a one-line chain (the S2275 Join module)
    and THM `D4Packing.CasePairs.T2f.S2275.Join.row`. Then the same with PLANT=kernel, which must give STEP 7 FAIL.
-3. **All 403.** Stage everything with need405.txt. Batches 162 and 172 are open, so the stage FAILs by set until they exist.
+3. **All 405.** Stage everything with need405.txt. Batches 162 (S2385_T001_b0_k010) and 172 (S2385_T001_b1_k111) are PC walker outputs on E: and Drive (the PC thread, 01-01): list them with their recorded sha256 like the rest.
    Then phase 1 (11 Joins), then phase 2 after pA.
+
+## The original kernel-run records, per batch
+
+Route A rests on these records, and they are inside each batch tar:
+- **GATE.md** (gate_piece.sh): the cells are bound to their checked bytes, the piece module builds, the piece's axioms are standard, and it ends `VERDICT: PASS`.
+- **done.tsv**: line 1 is `#engine=<ENGINE_B>`. Then there is one line per cell module that built with exit 0 and no `error`: `<cid> <sha256 of its source>`.
+- REBUILD_CHECK.tsv (cloud rebuilds): each cell's old and new source sha, with verdict `same`.
+
+`ra_stage.py` now requires, for every batch:
+- GATE.md saying `VERDICT: PASS`;
+- done.tsv's cell set equal to the set of `Cells/<piece>_<cid>.olean` in the tar;
+- the engine line.
+
+ROUTEA_STAGE.tsv has columns gate, done_cells and cell_oleans. A batch without a PASS gate FAILs the stage unless it is named in `--no-gate-ok`, which the report lists. So **the list of batches without a record is the stage report's own output on the PC**, over all 405. From here I can read only two tars: both gates are PASS, with 51/51 and 93/93 cells. Mock plants: no GATE.md, a GATE that is not PASS, and a done list naming a cell with no olean all FAIL. The folder copies (g4b_runsB/<batch>/done.tsv, the rebuild dirs' DONE and cells.out) are second copies, and the stage doesn't need them.
 
 ## r1 and r2 (S2115, S2250 bodies)
 
@@ -66,7 +80,7 @@ Scripts are in `scripts/jaswal-t2d-poleA/routeA/` on atlas-lean #1738. They were
 S=<#1738 checkout>/scripts/jaswal-t2d-poleA; A=$S/routeA; TREE=<c2624pc tree at 6c831b3>
 E=$(python3 -I -c "import json;print(json.load(open('<JASWAL-FINISH>/engine/ENGINE_B.json'))['combined'])")
 # 0. LIST: one line per batch `<batch> <sha256 of the whole tgz (MOVED.tsv column 7)> <local .tgz>`, parts joined with cat
-#    first; the 42 VM tars and the PC walker's with their own recorded sha256. 403 of 405 exist; 162 and 172 are open.
+#    first; the 42 VM tars and the PC walker's with their own recorded sha256. All 405 exist: 297 cloud (MOVED.tsv), 64 PC (MOVED_PC.tsv), 42 VM 22-deg16, and 162 + 172 on the PC (E:, Drive).
 # 1. stage (read-only on the tars; writes ROOT)
 python3 -I $A/ra_stage.py LIST ROOT --need $A/need405.txt --toolchain "$(lean --version)" --engine $E
 #    must end STAGE PASS. Its report lists the kits: run step 1b on them.
