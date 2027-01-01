@@ -27,6 +27,8 @@ bounded by itself. With `Lu` a bound of `‖U′‖` (`LaunchConeCoord3D.norm_jU
   explicit.
 * `cone_weight_box`: `cone_weight_deriv` at the true box launch, fed with `cone_bend_deriv`,
   `cone_lam_deriv`, `cone_s_deriv` (bend floor `m ≤ |κ(U)|` a hypothesis).
+* `cut_weight_deriv` (generic `X`): the weight times the cutoff `ψ(λ)²` (`|ψ| ≤ 1`,
+  `|ψ′| ≤ Dψ`): same `G`, derivative `(L_W + 2DψLl)·G` (normal-operator ruling, #1805).
 * `cone_tensor_box` (weight-free): the tensor factors `T_i(λ, U₁/s, U₂/s)` at the true box
   launch, `|T_i| ≤ 2G²`, `‖T_i′‖ ≤ 2L·2G²`, `G = |λ| + 3`, `L = (1 + |λ|)Lu/s + 4Lu/s`.
 * `cone_bend_deriv`: the bend `κ = bendForm(own(z(Z)); U₁/s, U₂/s)` with `Z`-dependent own
@@ -290,5 +292,42 @@ theorem cone_tensor_box (h : BoxHyp ψ (boxMapA a t c Z) Δ a t M₂ M₃) {Lu :
     (cone_dir_deriv h hLu hs 2 (by decide)) i
   simp only [add_zero, zero_mul] at R
   exact ⟨D₁, R.1, R.2.2.1, R.2.2.2.2.2.1⟩
+
+/-- **The weight with the cutoff `ψ(λ)²`** (ruling end/nt/RULING_1805_NT_SECOND.md: the kernel rows
+keep the Gaussian, the weight gains `ψ(μ)² ≤ 1` supported where `χ ≠ 0`). Generic in `X`: if the
+weight `W` has `|W(p)| ≤ G`, `‖W′‖ ≤ L_W·G`, `ψ` is differentiable at `λ(p)` with `|ψ(λ p)| ≤ 1`,
+`|ψ′(λ p)| ≤ Dψ`, and `‖λ′‖ ≤ Ll`, then `ψ(λ)²·W` has `|·| ≤ G` and
+`‖·′‖ ≤ (L_W + 2 Dψ Ll)·G`. (The `Dψ` term sits where `ψ′ ≠ 0`, in the Gaussian's tail.) -/
+theorem cut_weight_deriv {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    {W l : X → ℝ} {W' l' : X →L[ℝ] ℝ} {p : X} {ψc : ℝ → ℝ} {ψ' G LW Dψ Ll : ℝ}
+    (hW : HasFDerivAt W W' p) (hl : HasFDerivAt l l' p) (hψ : HasDerivAt ψc ψ' (l p))
+    (hWG : |W p| ≤ G) (hW' : ‖W'‖ ≤ LW * G) (hψ1 : |ψc (l p)| ≤ 1) (hψ' : |ψ'| ≤ Dψ)
+    (hLl : ‖l'‖ ≤ Ll) :
+    ∃ f' : X →L[ℝ] ℝ,
+      HasFDerivAt (fun y => ψc (l y) ^ 2 * W y) f' p ∧ |ψc (l p) ^ 2 * W p| ≤ G ∧
+        ‖f'‖ ≤ (LW + 2 * Dψ * Ll) * G := by
+  have hc : HasFDerivAt (fun y => ψc (l y)) (ψ' • l') p := hψ.comp_hasFDerivAt p hl
+  have hsq := (hc.pow 2).mul hW
+  refine ⟨_, hsq, ?_, ?_⟩
+  · rw [abs_mul, abs_pow]
+    have h1 : |ψc (l p)| ^ 2 ≤ 1 := by
+      have := abs_nonneg (ψc (l p)); nlinarith
+    calc |ψc (l p)| ^ 2 * |W p| ≤ 1 * |W p| := by gcongr
+      _ ≤ G := by linarith
+  · have hG0 : 0 ≤ G := (abs_nonneg _).trans hWG
+    have hD0 : 0 ≤ Dψ := (abs_nonneg _).trans hψ'
+    have hL0 : 0 ≤ Ll := (norm_nonneg _).trans hLl
+    have hψ0 : 0 ≤ |ψc (l p)| := abs_nonneg _
+    have hW0 : 0 ≤ |W p| := abs_nonneg _
+    refine (norm_add_le _ _).trans ?_
+    simp only [norm_smul, Real.norm_eq_abs, abs_pow, nsmul_eq_mul, Nat.cast_ofNat, abs_mul,
+      Nat.add_one_sub_one, pow_one, abs_two]
+    have hψ2 : |ψc (l p)| ^ 2 ≤ 1 := by nlinarith
+    have e1 : |ψc (l p)| ^ 2 * ‖W'‖ ≤ LW * G :=
+      (mul_le_of_le_one_left (norm_nonneg _) hψ2).trans hW'
+    have h3 : |ψ'| * ‖l'‖ ≤ Dψ * Ll := mul_le_mul hψ' hLl (norm_nonneg _) hD0
+    have e2 : |W p| * (2 * |ψc (l p)| * (|ψ'| * ‖l'‖)) ≤ G * (2 * 1 * (Dψ * Ll)) := by
+      gcongr
+    nlinarith
 
 end MathlibExt.Analysis.Scattering.LaunchConeFactors3D

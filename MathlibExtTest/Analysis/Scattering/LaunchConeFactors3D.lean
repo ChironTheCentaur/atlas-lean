@@ -41,6 +41,11 @@ depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms cone_bend_deriv
 
 /-- info:
+'MathlibExt.Analysis.Scattering.LaunchConeFactors3D.cut_weight_deriv'
+depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms cut_weight_deriv
+
+/-- info:
 'MathlibExt.Analysis.Scattering.LaunchConeFactors3D.cone_tensor_box'
 depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms cone_tensor_box
@@ -139,5 +144,11 @@ example := cone_weight_box hB (norm_jUv'_le hB (curv_diag 1 _).1 (curv_diag 1 _)
 /-- `cone_tensor_box` at the launch phase, every tensor component. -/
 example (i : Fin 6) :=
   cone_tensor_box hB (norm_jUv'_le hB (curv_diag 1 _).1 (curv_diag 1 _).2) hs i
+
+/-- `cut_weight_deriv` on `ℝ` at `0`: `W ≡ 1`, `λ = id`, `ψ = cos` (`|cos 0| = 1`, `cos′ 0 = 0`). -/
+example := cut_weight_deriv (X := ℝ) (W := fun _ => 1) (l := id) (p := 0) (ψc := Real.cos)
+  (G := 1) (LW := 0) (Dψ := 0) (Ll := 1) (hasFDerivAt_const (1 : ℝ) (0 : ℝ))
+  (hasFDerivAt_id (0 : ℝ)) (by simpa using Real.hasDerivAt_cos 0) (by simp) (by simp)
+  (by simp) (by simp) ContinuousLinearMap.norm_id_le
 
 end MathlibExtTest.LaunchConeFactors3D
