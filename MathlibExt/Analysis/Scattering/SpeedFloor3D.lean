@@ -133,7 +133,7 @@ theorem energy_launch_ge {G : E3 →L[ℝ] E3 →L[ℝ] ℝ} {c : ℝ}
 `B N ≤ c a₀ x₀² / 2`, then `c a₀ ≤ 2 B ρ² M`. -/
 theorem speed_floor_real {E c B a₀ x x₀ ρ N M : ℝ} (hx : 0 < x) (hxx : x ≤ x₀)
     (hlo : c * (a₀ * x₀ ^ 2) ≤ E) (hhi : E ≤ B * (N + x ^ 2 * ρ ^ 2 * M))
-    (hN : B * N ≤ c * a₀ * x₀ ^ 2 / 2) (ha : 0 ≤ c * a₀) (hM : 0 ≤ B * ρ ^ 2 * M) :
+    (hN : B * N ≤ c * a₀ * x₀ ^ 2 / 2) (hM : 0 ≤ B * ρ ^ 2 * M) :
     c * a₀ ≤ 2 * (B * ρ ^ 2 * M) := by
   have hx2 : x ^ 2 ≤ x₀ ^ 2 := pow_le_pow_left₀ hx.le hxx 2
   have hx0 : 0 < x₀ ^ 2 := by have := hx.trans_le hxx; positivity
@@ -199,8 +199,7 @@ theorem speed_floor (hs : 0 < s₀ r d η) {G : E3 → E3 →L[ℝ] E3 →L[ℝ]
     rw [h4]
     have := sq_nonneg x₀
     nlinarith
-  have hkey := speed_floor_real hx hxx hlo' hhi' hN'
-    (mul_nonneg hc0.le (div_nonneg (sq_nonneg _) hS.le)) (by positivity)
+  have hkey := speed_floor_real hx hxx hlo' hhi' hN' (by positivity)
   -- `c ρlo² / Q ≤ 2 B ρ² M ≤ 2 B P² M`
   have h3 : c * (ρlo ^ 2 / Q) ≤ c * (ρ₀ ^ 2 / S) := mul_le_mul_of_nonneg_left ha hc0.le
   have hρP : B * ρ ^ 2 * M ≤ B * P ^ 2 * M := by
