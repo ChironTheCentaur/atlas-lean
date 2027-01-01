@@ -154,11 +154,21 @@ example (P Z : ℝ) (hP : 0 ≤ P) (h3 : P ≤ 1 / 4 * Z) (h4 : Z ≤ 2 * P) : P
 
 /-- `StarSolBound` is 4f-D's `StarSolBoundOn` on each chart, unchanged. -/
 example (K : ChartClass) (Bx : BoxSystem K) (Nt : NormalOps K) :
-    StarSolBound K Bx Nt ↔ ∃ η₁ > 0, ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ C δ₀ : ℝ, 0 < δ₀ ∧
+    StarSolBound K Bx Nt ↔ ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ η₁ > 0, ∃ C δ₀ : ℝ, 0 < δ₀ ∧
       ∀ c : ChartAt K, c.η ≤ η₁ → ∀ fam, TrueFam K fam →
         StarSolBoundOn (Bx c F).B (fun u => ‖u‖) (Nt c F fam) (Bx c F).div
           (admSet c c.ch.region) C δ₀ :=
   Iff.rfl
+
+/-- W1 (REVIEW_1784_SECOND): the cap height may depend on `F`. The old uniform form (one `η₁` for
+every large `F`) implies the new one. -/
+example (K : ChartClass) (Bx : BoxSystem K) (Nt : NormalOps K)
+    (h : ∃ η₁ > 0, ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ C δ₀ : ℝ, 0 < δ₀ ∧
+      ∀ c : ChartAt K, c.η ≤ η₁ → ∀ fam, TrueFam K fam →
+        StarSolBoundOn (Bx c F).B (fun u => ‖u‖) (Nt c F fam) (Bx c F).div
+          (admSet c c.ch.region) C δ₀) : StarSolBound K Bx Nt := by
+  obtain ⟨η₁, hη₁, F₀, h⟩ := h
+  exact ⟨F₀, fun F hF => ⟨η₁, hη₁, h F hF⟩⟩
 
 /-- S1 control: a true family is never launched in one direction only. -/
 example (K : ChartClass) {ch : MathlibExt.Analysis.Scattering.ScatTensorDefs3D.ScatChart}

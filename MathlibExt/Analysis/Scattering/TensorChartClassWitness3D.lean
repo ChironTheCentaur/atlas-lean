@@ -16,10 +16,10 @@ Step 6 of rung 5d (non-vacuity, first part): an explicit chart class `K₁` and 
 of it, so `ChartAt K₁` is nonempty and `LocalInjectivity K₁ Nt` is not a statement about an empty
 family of charts.
 
-The member is the flat case: `O = id`, `rr = 1`, `d = 1/2`, the Euclidean metric `G z = ⟪·,·⟫`,
+The member is the flat case: `O = id`, `rr = 1`, `d = 1/5`, the Euclidean metric `G z = ⟪·,·⟫`,
 the collar the shell `1/2 < ‖z‖ < 2` and the foliation `x̃ z = ‖z‖²` (Hessian `2 ⟪·,·⟫`, so
 `κ_min = 1/2` works on the shell). Every cap with `η ≤ η̄ = 1/10` lies in the shell: on the
-closed chart region `‖Ψ‖ ≥ ρ − d r ≥ s₀ − 1/2 ≥ 9/10` and `‖Ψ‖ ≤ 1 + l₂ η ≤ 7/5`.
+closed chart region `‖Ψ‖ ≥ ρ − d r ≥ s₀ − 1/5 ≥ 9/10` and `‖Ψ‖ ≤ 1 + l₂ η ≤ 7/5`.
 -/
 
 @[expose] public section
@@ -36,22 +36,22 @@ open MathlibExt.Analysis.Scattering.LocalInjectivity3D
 noncomputable def K₁ : TensorChartClass3D.ChartClass where
   rlo := 1
   rhi := 1
-  dlo := 1 / 2
-  dhi := 1 / 2
+  dlo := 1 / 5
+  dhi := 1 / 5
   l₂ := 4
   lt := 1 / 2
   lw := 1 / 2
   lℓ := 1
-  B := 1
-  cG := 1
+  B := 2
+  cG := 1 / 2
   xext := 1 / 4
   κmin := 1 / 2
   Bx := 4
   cx := 1
-  m₁ := 1 / 2
+  m₁ := 1 / 5
   m₂ := 1
   m₃ := 1
-  m₄ := 1
+  m₄ := 2 / 5
   ηbar := 1 / 10
   rlo_pos := by norm_num
   rlo_le := le_rfl
@@ -141,28 +141,28 @@ lemma norm_uhat (w : E3) : ‖uhat w‖ = 1 := by
   rw [uhat, norm_smul, hl, norm_inv, Real.norm_of_nonneg hq.le, inv_mul_cancel₀ hq.ne']
 
 lemma cap_sub₁ (η : ℝ) (hη : η ∈ Ioc 0 K₁.ηbar) :
-    Ψ O₁ 1 (1 / 2) η '' closure (region O₁ 1 (1 / 2) η (K₁.l₂ * η)) ⊆ U₁ := by
+    Ψ O₁ 1 (1 / 5) η '' closure (region O₁ 1 (1 / 5) η (K₁.l₂ * η)) ⊆ U₁ := by
   obtain ⟨hη0, hη1⟩ := hη
   change η ≤ 1 / 10 at hη1
-  have hcl : closure (region O₁ 1 (1 / 2) η (K₁.l₂ * η)) ⊆
-      {w | 0 ≤ xc 1 (1 / 2) η w ∧ ‖Ψ O₁ 1 (1 / 2) η w‖ ≤ 1 + 4 * η} := by
+  have hcl : closure (region O₁ 1 (1 / 5) η (K₁.l₂ * η)) ⊆
+      {w | 0 ≤ xc 1 (1 / 5) η w ∧ ‖Ψ O₁ 1 (1 / 5) η w‖ ≤ 1 + 4 * η} := by
     apply closure_minimal
     · intro w hw
       exact ⟨hw.1.le, hw.2.le⟩
-    · have hx : Continuous (xc 1 (1 / 2) η) := (contDiff_xc (n := 0)).continuous
-      have hΨ : Continuous fun w => ‖Ψ O₁ 1 (1 / 2) η w‖ := (contDiff_Ψ (n := 0)).continuous.norm
+    · have hx : Continuous (xc 1 (1 / 5) η) := (contDiff_xc (n := 0)).continuous
+      have hΨ : Continuous fun w => ‖Ψ O₁ 1 (1 / 5) η w‖ := (contDiff_Ψ (n := 0)).continuous.norm
       exact (isClosed_le continuous_const hx).inter (isClosed_le hΨ continuous_const)
   rintro _ ⟨w, hw, rfl⟩
   obtain ⟨hx, hΨ⟩ := hcl hw
-  have hs : s₀ 1 (1 / 2) η = 3 / 2 - η := by simp [s₀]; ring
-  have hρ : ρc 1 (1 / 2) η w = s₀ 1 (1 / 2) η + xc 1 (1 / 2) η w := by
+  have hs : s₀ 1 (1 / 5) η = 6 / 5 - η := by simp [s₀]; ring
+  have hρ : ρc 1 (1 / 5) η w = s₀ 1 (1 / 5) η + xc 1 (1 / 5) η w := by
     simp only [ρc, xc]; ring
-  have hlow : ρc 1 (1 / 2) η w - 1 / 2 ≤ ‖Ψ O₁ 1 (1 / 2) η w‖ := by
-    have h := norm_sub_norm_le (ρc 1 (1 / 2) η w • O₁ (uhat w)) ((1 / 2 : ℝ) • x₀ O₁ 1)
+  have hlow : ρc 1 (1 / 5) η w - 1 / 5 ≤ ‖Ψ O₁ 1 (1 / 5) η w‖ := by
+    have h := norm_sub_norm_le (ρc 1 (1 / 5) η w • O₁ (uhat w)) ((1 / 5 : ℝ) • x₀ O₁ 1)
     rw [norm_smul, norm_smul, LinearIsometryEquiv.norm_map, norm_uhat, norm_x₀] at h
-    have hρ0 : 0 ≤ ρc 1 (1 / 2) η w := by rw [hρ, hs]; linarith
+    have hρ0 : 0 ≤ ρc 1 (1 / 5) η w := by rw [hρ, hs]; linarith
     rw [Real.norm_of_nonneg hρ0] at h
-    have : Ψ O₁ 1 (1 / 2) η w = ρc 1 (1 / 2) η w • O₁ (uhat w) - (1 / 2 : ℝ) • x₀ O₁ 1 := by
+    have : Ψ O₁ 1 (1 / 5) η w = ρc 1 (1 / 5) η w • O₁ (uhat w) - (1 / 5 : ℝ) • x₀ O₁ 1 := by
       simp only [Ψ]; abel
     rw [this]; norm_num at h ⊢; linarith
   refine ⟨?_, ?_⟩ <;> [skip; skip]
@@ -170,7 +170,7 @@ lemma cap_sub₁ (η : ℝ) (hη : η ∈ Ioc 0 K₁.ηbar) :
   · linarith
 
 /-- **The witness**: the flat cap is a member of `K₁`. -/
-theorem mem₁ : K₁.Mem O₁ 1 (1 / 2) G₁ U₁ xt₁ where
+theorem mem₁ : K₁.Mem O₁ 1 (1 / 5) G₁ U₁ xt₁ where
   rr_mem := ⟨le_rfl, le_rfl⟩
   collar_ball := by
     intro z hz
@@ -195,12 +195,14 @@ theorem mem₁ : K₁.Mem O₁ 1 (1 / 2) G₁ U₁ xt₁ where
     intro z _ m _
     rcases Nat.eq_zero_or_pos m with rfl | hm
     · rw [norm_iteratedFDeriv_zero]
-      exact norm_B₁_le
+      exact norm_B₁_le.trans (by norm_num [K₁])
     · rw [show G₁ = fun _ => B₁ from rfl, iteratedFDeriv_const_of_ne hm.ne']
       simp [K₁]
   coercive := by
     intro z _ u
-    simp [G₁, K₁]
+    change (1 / 2 : ℝ) * ‖u‖ ^ 2 ≤ inner ℝ u u
+    rw [real_inner_self_eq_norm_sq]
+    nlinarith [sq_nonneg ‖u‖]
   xt_smooth := (contDiff_norm_sq ℝ).contDiffOn
   xt_c2 := by
     intro z hz m hm
@@ -229,10 +231,10 @@ theorem mem₁ : K₁.Mem O₁ 1 (1 / 2) G₁ U₁ xt₁ where
     have hu : 0 ≤ inner ℝ u u := real_inner_self_nonneg
     nlinarith [hz.2]
   s₀_margin := by
-    change (1 / 2 : ℝ) ≤ (1 + 1 / 2) * 1 - 1
+    change (1 / 5 : ℝ) ≤ (1 + 1 / 5) * 1 - 1
     norm_num
   hc_margin := by
-    change (1 : ℝ) ≤ ((1 + 1 / 2) * 1) ^ 2 + (1 / 2) ^ 2 * 1 ^ 2 - 1 ^ 2
+    change (2 / 5 : ℝ) ≤ ((1 + 1 / 5) * 1) ^ 2 + (1 / 5) ^ 2 * 1 ^ 2 - 1 ^ 2
     norm_num
   cap_sub := cap_sub₁
 
@@ -247,7 +249,7 @@ noncomputable def K₁' : LocalInjectivity3D.ChartClass where
 noncomputable def chart₁ (η : ℝ) (hη : η ∈ Ioc 0 K₁.ηbar) : ChartAt K₁' where
   O := O₁
   rr := 1
-  d := 1 / 2
+  d := 1 / 5
   G := G₁
   Ucol := U₁
   xt := xt₁
@@ -257,6 +259,12 @@ noncomputable def chart₁ (η : ℝ) (hη : η ∈ Ioc 0 K₁.ηbar) : ChartAt 
   s₀_pos := by
     have h : η ≤ 1 / 10 := hη.2
     simp only [s₀]; linarith
+
+/-- The witness meets the bend d-ceiling `d / ((1 + d) r) < κ_min c_G` (REVIEW_1783_SECOND C2):
+`1/6 < 1/4`. -/
+theorem d_ceiling₁ : K₁.dhi / ((1 + K₁.dhi) * K₁.rlo) < K₁.κmin * K₁.cG := by
+  change (1 / 5 : ℝ) / ((1 + 1 / 5) * 1) < 1 / 2 * (1 / 2)
+  norm_num
 
 /-- **Step 6 (i, class part)**: the 5d class `K₁'` has a chart at every height `η ∈ (0, η̄]`. -/
 theorem chartAt_nonempty (η : ℝ) (hη : η ∈ Ioc 0 K₁.ηbar) :
