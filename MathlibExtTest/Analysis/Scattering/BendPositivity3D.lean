@@ -289,4 +289,22 @@ info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.polarBox_mem_region' depe
 #guard_msgs (whitespace := lax) in
 #print axioms polarBox_mem_region
 
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.boxD_le_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms boxD_le_budget
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.budget_le_of_small' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms budget_le_of_small
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.abs_add_abs_sq_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms abs_add_abs_sq_le
+
 end MathlibExtTest.Analysis.Scattering.BendPositivity3D

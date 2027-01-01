@@ -1328,7 +1328,8 @@ theorem norm_Ψ_polarBox_sq_le {c Z : E3} {L : ℝ} (hr : 0 ≤ r) (hd : 0 ≤ d
     linarith
   -- term 3
   have t3 : d * r * ρw * |((polarBox r d η c Z) 1 ^ 2 + (polarBox r d η c Z) 2 ^ 2) -
-      (c 1 ^ 2 + c 2 ^ 2)| ≤ d * r * (ρ + e) * (2 * t * L * (|c 1| + |c 2|) + 2 * (t ^ 2 * L ^ 2)) := by
+      (c 1 ^ 2 + c 2 ^ 2)| ≤
+        d * r * (ρ + e) * (2 * t * L * (|c 1| + |c 2|) + 2 * (t ^ 2 * L ^ 2)) := by
     have hρw : ρw ≤ ρ + e := by linarith [(abs_le.1 hρ).2]
     set X := |((polarBox r d η c Z) 1 ^ 2 + (polarBox r d η c Z) 2 ^ 2) - (c 1 ^ 2 + c 2 ^ 2)|
     set Bd := 2 * t * L * (|c 1| + |c 2|) + 2 * (t ^ 2 * L ^ 2)
@@ -1341,7 +1342,8 @@ theorem norm_Ψ_polarBox_sq_le {c Z : E3} {L : ℝ} (hr : 0 ≤ r) (hd : 0 ≤ d
   linarith
 
 open MathlibExt.Analysis.Scattering.PolarBoxDeviation3D (polarBox boxSet) in
-/-- **Placement**: a box whose centre level leaves room `boxD` below the sphere lies in the region. -/
+/-- **Placement**: a box whose centre level leaves room `boxD` below the sphere lies in the
+region. -/
 theorem polarBox_mem_region {c Z : E3} {L η₂ : ℝ} (hr : 0 ≤ r) (hd : 0 ≤ d) (hs : 0 < s₀ r d η)
     (ht : 0 < xc r d η c) (htρ : xc r d η c < ρc r d η c) (hL : 0 ≤ L)
     (hsmall : 4 * xc r d η c * L ≤ 1) (hη₂ : 0 ≤ r + η₂)
@@ -1354,6 +1356,62 @@ theorem polarBox_mem_region {c Z : E3} {L η₂ : ℝ} (hr : 0 ≤ r) (hd : 0 �
   · have h := norm_Ψ_polarBox_sq_le (O := O) hr hd hs ht htρ hL hsmall hZ
     have hlt : ‖Ψ O r d η (polarBox r d η c Z)‖ ^ 2 < (r + η₂) ^ 2 := lt_of_le_of_lt h hroom
     exact lt_of_pow_lt_pow_left₀ 2 hη₂ hlt
+
+/-- The two budget constants of `boxD` (`t ≤ T η`, `ρ, dr ≤ P`, `η ≤ R`). -/
+def budK1 (T L P R : ℝ) : ℝ :=
+  2 * T ^ 2 * L * (4 * P + 2 * T ^ 2 * R ^ 2 * L) + 4 * P * T ^ 2 * L +
+    P * (P + 2 * T ^ 2 * R ^ 2 * L) * (2 * T ^ 2 * L ^ 2)
+
+def budK2 (T L P R : ℝ) : ℝ := P * (P + 2 * T ^ 2 * R ^ 2 * L) * (2 * T * L)
+
+/-- **The level budget is `η (η K₁ + K₂ S)`**: `O(η²)` plus the lateral cross term `O(η S)`. -/
+theorem boxD_le_budget {t L ρ dr S η T P R : ℝ} (ht0 : 0 ≤ t) (ht : t ≤ T * η) (_hT : 0 ≤ T)
+    (hη : 0 ≤ η) (hηR : η ≤ R) (hL0 : 0 ≤ L) (hρ0 : 0 ≤ ρ) (hρ : ρ ≤ P) (hdr0 : 0 ≤ dr)
+    (hdr : dr ≤ P) (hS0 : 0 ≤ S) :
+    boxD t L ρ dr S ≤ η * (η * budK1 T L P R + budK2 T L P R * S) := by
+  have hP : 0 ≤ P := hρ0.trans hρ
+  have ht2 : t ^ 2 ≤ T ^ 2 * η ^ 2 := by
+    have := pow_le_pow_left₀ ht0 ht 2; rw [mul_pow] at this; exact this
+  have hη2 : η ^ 2 ≤ R ^ 2 := pow_le_pow_left₀ hη hηR 2
+  -- e := 2 t² L ≤ 2 T² η² L ≤ 2 T² R² L
+  have he1 : t ^ 2 * L ≤ T ^ 2 * η ^ 2 * L := mul_le_mul_of_nonneg_right ht2 hL0
+  have he2 : T ^ 2 * η ^ 2 * L ≤ T ^ 2 * R ^ 2 * L := by gcongr
+  have hA : 2 * ρ + 2 * (t ^ 2 * L) + 2 * dr ≤ 4 * P + 2 * T ^ 2 * R ^ 2 * L := by linarith
+  have hB : ρ + 2 * (t ^ 2 * L) ≤ P + 2 * T ^ 2 * R ^ 2 * L := by linarith
+  have hC : 2 * t * L * S ≤ 2 * (T * η) * L * S := by gcongr
+  have hD : 2 * (t ^ 2 * L ^ 2) ≤ 2 * (T ^ 2 * η ^ 2 * L ^ 2) := by
+    have := mul_le_mul_of_nonneg_right ht2 (sq_nonneg L); nlinarith
+  have hpos1 : 0 ≤ 2 * ρ + 2 * (t ^ 2 * L) + 2 * dr := by positivity
+  have hpos2 : 0 ≤ ρ + 2 * (t ^ 2 * L) := by positivity
+  have hpos3 : 0 ≤ 2 * t * L * S + 2 * (t ^ 2 * L ^ 2) := by positivity
+  have a1 : 2 * (t ^ 2 * L) * (2 * ρ + 2 * (t ^ 2 * L) + 2 * dr) ≤
+      2 * (T ^ 2 * η ^ 2 * L) * (4 * P + 2 * T ^ 2 * R ^ 2 * L) :=
+    mul_le_mul (by linarith) hA hpos1 (by positivity)
+  have a2 : 2 * dr * (2 * (t ^ 2 * L)) ≤ 2 * P * (2 * (T ^ 2 * η ^ 2 * L)) :=
+    mul_le_mul (by linarith) (by linarith) (by positivity) (by positivity)
+  have a3 : dr * (ρ + 2 * (t ^ 2 * L)) * (2 * t * L * S + 2 * (t ^ 2 * L ^ 2)) ≤
+      P * (P + 2 * T ^ 2 * R ^ 2 * L) * (2 * (T * η) * L * S + 2 * (T ^ 2 * η ^ 2 * L ^ 2)) :=
+    mul_le_mul (mul_le_mul hdr hB hpos2 hP) (by linarith) hpos3 (by positivity)
+  unfold boxD budK1 budK2
+  nlinarith [a1, a2, a3]
+
+/-- **The budget fits under `η` smallness**: with the lateral bound `S² ≤ σ η` (`|y|² = O(η)`,
+`one_sub_uhat_lt` + `lat_sq_le_of_uhat`), `η K₁ ≤ ε/2` and `K₂² σ η ≤ (ε/2)²` give
+`η (η K₁ + K₂ S) ≤ η ε`. -/
+theorem budget_le_of_small {η K1 K2 S σ ε : ℝ} (hη : 0 ≤ η) (hK2 : 0 ≤ K2) (hS : 0 ≤ S)
+    (hε : 0 ≤ ε) (hSσ : S ^ 2 ≤ σ * η) (h1 : η * K1 ≤ ε / 2)
+    (h2 : K2 ^ 2 * (σ * η) ≤ (ε / 2) ^ 2) :
+    η * (η * K1 + K2 * S) ≤ η * ε := by
+  have hKS : K2 * S ≤ ε / 2 := by
+    have : (K2 * S) ^ 2 ≤ (ε / 2) ^ 2 := by
+      rw [mul_pow]; exact (mul_le_mul_of_nonneg_left hSσ (sq_nonneg K2)).trans h2
+    exact (pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero).1 this
+  have : η * K1 + K2 * S ≤ ε := by linarith
+  exact mul_le_mul_of_nonneg_left this hη
+
+/-- `(|c₁| + |c₂|)² ≤ 2 |y|²`. -/
+lemma abs_add_abs_sq_le (c : E3) : (|c 1| + |c 2|) ^ 2 ≤ 2 * (c 1 ^ 2 + c 2 ^ 2) := by
+  nlinarith [sq_nonneg (|c 1| - |c 2|), sq_abs (c 1), sq_abs (c 2)]
 
 end Placement
 
