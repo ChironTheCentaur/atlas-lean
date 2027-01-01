@@ -1,0 +1,13 @@
+[
+ {
+  "pair": [
+   23,
+   2
+  ],
+  "hLean": [
+   "1000000/1000000",
+   "1000000/1000000"
+  ],
+  "note": "T2d c2302 = ladders/N23/m2.json, ubar from T2d.Data.T2dM2.ubar"
+ }
+]

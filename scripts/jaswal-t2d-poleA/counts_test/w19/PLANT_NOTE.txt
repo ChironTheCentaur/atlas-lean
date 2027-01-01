@@ -1,0 +1,3 @@
+plant differs from shipped FExBridge only in the coefficient
+e300f613e4765293a9a8314abe54abd63986c5f5d0033626de46640acf450dcf  MathlibExt/Geometry/SpherePackingDimensionFour/Cases/Pairs/T2a/W19/FExBridge.lean
+65865bd7789b50140cc347e1ec0b956d282a6066f5f65ead910497455f60881e  scratch/PlantW19_h18.lean
