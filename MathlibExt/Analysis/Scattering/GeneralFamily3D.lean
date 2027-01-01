@@ -413,3 +413,58 @@ theorem trueFam_nonempty_of_clamp : ∃ fam : CurveFamily c.ch, TrueFam K fam :=
   ⟨famG hC, trueFam_famG hC⟩
 
 end MathlibExt.Analysis.Scattering.GeneralFamily3D
+
+/-! ## Clamp data from an interval of good times -/
+
+namespace MathlibExt.Analysis.Scattering.GeneralFamily3D
+
+open MathlibExt.Analysis.Scattering.ScatTensorDefs3D
+open MathlibExt.Analysis.Scattering.PolarCapScatChart3D
+open MathlibExt.Analysis.Scattering.LocalInjectivity3D
+open MathlibExt.Analysis.Scattering.CapToEuclid3D (capH isOpen_capH isInvPair_cap)
+
+variable {K : ChartClass} {c : ChartAt K} {A : AmbientGeo c.G}
+
+lemma isOpen_good : IsOpen (good c) := by
+  have hc : ContinuousOn (fun q => xc c.rr c.d c.η (Φ c.O c.rr c.d c.η q)) (capH c.O c.rr c.d) :=
+    (contDiff_xc (n := 0)).continuous.comp_continuousOn
+      (isInvPair_cap c.s₀_pos).smooth_inv.continuousOn
+  exact hc.isOpen_inter_preimage isOpen_capH isOpen_ne
+
+/-- **Clamp data from an interval of good times.** If the ambient geodesic of a launch is in `good`
+on `[a, b]` (`a ≤ 0 ≤ b`) and, for launches in `supp χ`, its pull-back is outside the region at the
+times of `[a - ε, b + ε] \ (a, b)`, then the launch has clamp data on `[a, b]`. -/
+theorem exists_clampData_of_interval {z : E3} {lam θ a b ε : ℝ} (ha : a ≤ 0) (hb : 0 ≤ b)
+    (hε : 0 < ε) (hgood : ∀ s ∈ Icc a b, gl c A z lam θ s ∈ good c)
+    (hout : lam ∈ Function.support K.χ → ∀ s ∈ Icc (a - ε) (b + ε), s ∉ Ioo a b →
+      Φ c.O c.rr c.d c.η (gl c A z lam θ s) ∉ c.ch.region) :
+    ∃ δ, ClampData c A z lam θ a b δ := by
+  have hU : IsOpen (gl c A z lam θ ⁻¹' good c) := isOpen_good.preimage (continuous_gl z lam θ)
+  obtain ⟨ρ, hρ, hth⟩ := (isCompact_Icc (a := a) (b := b)).exists_thickening_subset_open hU hgood
+  have hab : a ≤ b := ha.trans hb
+  refine ⟨min (ρ / 4) (ε / 2), ⟨ha, hb, lt_min (by positivity) (by positivity), ?_, ?_⟩⟩
+  · intro s hs
+    have hδ1 : min (ρ / 4) (ε / 2) ≤ ρ / 4 := min_le_left _ _
+    have hδ0 : 0 < min (ρ / 4) (ε / 2) := lt_min (by positivity) (by positivity)
+    apply hth
+    rw [Metric.mem_thickening_iff]
+    refine ⟨max a (min s b), ⟨le_max_left _ _, max_le hab (min_le_right _ _)⟩, ?_⟩
+    rw [Real.dist_eq, abs_lt]
+    constructor
+    · rcases le_total s b with h | h
+      · rw [min_eq_left h]
+        rcases le_total a s with h' | h'
+        · rw [max_eq_right h']; linarith [hs.1, hs.2, hδ1, hδ0]
+        · rw [max_eq_left h']; linarith [hs.1, hs.2, hδ1, hδ0]
+      · rw [min_eq_right h, max_eq_right hab]; linarith [hs.1, hs.2, hδ1, hδ0]
+    · rcases le_total s b with h | h
+      · rw [min_eq_left h]
+        rcases le_total a s with h' | h'
+        · rw [max_eq_right h']; linarith [hs.1, hs.2, hδ1, hδ0]
+        · rw [max_eq_left h']; linarith [hs.1, hs.2, hδ1, hδ0]
+      · rw [min_eq_right h, max_eq_right hab]; linarith [hs.1, hs.2, hδ1, hδ0]
+  · intro hlam s hs hn
+    have hδ2 : min (ρ / 4) (ε / 2) ≤ ε / 2 := min_le_right _ _
+    exact hout hlam s ⟨by linarith [hs.1, hs.2, hδ2], by linarith [hs.1, hs.2, hδ2]⟩ hn
+
+end MathlibExt.Analysis.Scattering.GeneralFamily3D
