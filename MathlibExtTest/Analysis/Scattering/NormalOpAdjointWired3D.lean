@@ -27,4 +27,10 @@ info: 'MathlibExt.Analysis.Scattering.NormalOpAdjointWired3D.normalKernelCoV_ntA
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExt.Analysis.Scattering.NormalOpAdjointWired3D.normalKernelCoV_ntAdj
 
+/--
+info: 'MathlibExt.Analysis.Scattering.NormalOpAdjointWired3D.normalKernelCoVAE_ntPsi' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms MathlibExt.Analysis.Scattering.NormalOpAdjointWired3D.normalKernelCoVAE_ntPsi
+
 end MathlibExtTest.Analysis.Scattering.NormalOpAdjointWired3D
