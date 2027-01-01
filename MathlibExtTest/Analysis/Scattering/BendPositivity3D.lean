@@ -205,4 +205,34 @@ info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.class_bend_floor' depends
 #guard_msgs (whitespace := lax) in
 #print axioms class_bend_floor
 
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.uhat_zero_gt' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms uhat_zero_gt
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.uhat_zero_sq_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms uhat_zero_sq_mul
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.norm_Ψ_sq'' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms norm_Ψ_sq'
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.one_sub_uhat_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms one_sub_uhat_lt
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.lat_sq_le_of_uhat' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms lat_sq_le_of_uhat
+
 end MathlibExtTest.Analysis.Scattering.BendPositivity3D

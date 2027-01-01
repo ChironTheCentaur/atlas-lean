@@ -929,10 +929,10 @@ lemma norm_Ψ_sq (hr : 0 ≤ r) (w : E3) :
   simp only [mul_pow, sq_abs]
   ring
 
-/-- **The region is laterally thin**: for `η ≤ etaY`, every region point has `|y|² ≤ 1`. -/
-theorem lat_le_one {rlo dlo l₂ : ℝ} (hrlo : 0 < rlo) (hr : rlo ≤ r) (hdlo : 0 < dlo)
+/-- The polar direction stays close to the axis: `û₀ > 3/4` on the region for `η ≤ etaY`. -/
+theorem uhat_zero_gt {rlo dlo l₂ : ℝ} (hrlo : 0 < rlo) (hr : rlo ≤ r) (hdlo : 0 < dlo)
     (hd : dlo ≤ d) (hd1 : d ≤ 1) (hl₂ : 0 ≤ l₂) (hη : 0 ≤ η) (hηY : η ≤ etaY rlo dlo l₂)
-    {w : E3} (hw : w ∈ region O r d η (l₂ * η)) : w 1 ^ 2 + w 2 ^ 2 ≤ 1 := by
+    {w : E3} (hw : w ∈ region O r d η (l₂ * η)) : 3 / 4 < uhat w 0 := by
   have hr0 : 0 < r := lt_of_lt_of_le hrlo hr
   have hd0 : 0 < d := lt_of_lt_of_le hdlo hd
   have e1 : η ≤ rlo / 4 := hηY.trans (min_le_left _ _)
@@ -996,21 +996,56 @@ theorem lat_le_one {rlo dlo l₂ : ℝ} (hrlo : 0 < rlo) (hr : rlo ≤ r) (hdlo 
     by_contra hle
     have := mul_le_mul_of_nonneg_left (not_lt.1 hle) hdrρ.le
     linarith
-  -- u = (√(1+Y))⁻¹
-  have hu' : u = (√(1 + w 1 ^ 2 + w 2 ^ 2))⁻¹ := by
-    rw [hu, uhat_apply, lift_apply_zero, mul_one]
-  have hsp := sqrt_one_add_pos w
-  set Q := 1 + w 1 ^ 2 + w 2 ^ 2 with hQ
-  have hm : 3 / 4 * √Q < 1 := by
-    have h := mul_lt_mul_of_pos_right hu34 hsp
-    rw [hu', inv_mul_cancel₀ hsp.ne'] at h
-    exact h
-  have hs2 : √Q < 4 / 3 := by linarith
-  have hQs : Q = √Q ^ 2 := (Real.sq_sqrt (by positivity)).symm
-  have hQ2 : √Q ^ 2 < (4 / 3) ^ 2 := pow_lt_pow_left₀ hs2 (Real.sqrt_nonneg _) (by norm_num)
-  have : Q < 16 / 9 := by rw [hQs]; linarith
-  rw [hQ] at this
+  exact hu34
+
+/-- `û₀ = (1 + |y|²)^{-1/2}` squared: `û₀² (1 + |y|²) = 1`. -/
+lemma uhat_zero_sq_mul (w : E3) : uhat w 0 ^ 2 * (1 + w 1 ^ 2 + w 2 ^ 2) = 1 := by
+  rw [uhat_apply, lift_apply_zero, mul_one, inv_pow, Real.sq_sqrt (by positivity)]
+  exact inv_mul_cancel₀ (by positivity)
+
+/-- **The region is laterally thin**: for `η ≤ etaY`, every region point has `|y|² ≤ 1`. -/
+theorem lat_le_one {rlo dlo l₂ : ℝ} (hrlo : 0 < rlo) (hr : rlo ≤ r) (hdlo : 0 < dlo)
+    (hd : dlo ≤ d) (hd1 : d ≤ 1) (hl₂ : 0 ≤ l₂) (hη : 0 ≤ η) (hηY : η ≤ etaY rlo dlo l₂)
+    {w : E3} (hw : w ∈ region O r d η (l₂ * η)) : w 1 ^ 2 + w 2 ^ 2 ≤ 1 := by
+  have hu34 := uhat_zero_gt hrlo hr hdlo hd hd1 hl₂ hη hηY hw
+  have h := uhat_zero_sq_mul w
+  have : (3 / 4 : ℝ) ^ 2 < uhat w 0 ^ 2 := pow_lt_pow_left₀ hu34 (by norm_num) (by norm_num)
+  nlinarith [sq_nonneg (w 1), sq_nonneg (w 2)]
+
+/-- `‖Ψ‖² = (ρ − d r)² + 2 d r ρ (1 − û₀)`. -/
+lemma norm_Ψ_sq' (hr : 0 ≤ r) (w : E3) : ‖Ψ O r d η w‖ ^ 2 =
+    (ρc r d η w - d * r) ^ 2 + 2 * d * r * ρc r d η w * (1 - uhat w 0) := by
+  rw [norm_Ψ_sq hr]; ring
+
+/-- **`1 − û₀ = O(η)` on the region**: `2 d r ρ (1 − û₀) < (η + η₂)(2r + η₂)`. -/
+theorem one_sub_uhat_lt {η₂ : ℝ} (hr : 0 < r) (hη : 0 ≤ η) (hηr : η ≤ r)
+    (hη₂ : 0 ≤ η₂) {w : E3} (hw : w ∈ region O r d η η₂) :
+    2 * d * r * ρc r d η w * (1 - uhat w 0) < (η + η₂) * (2 * r + η₂) := by
+  have hN := norm_Ψ_sq' (O := O) (d := d) (η := η) hr.le w
+  have hlt : ‖Ψ O r d η w‖ < r + η₂ := hw.2
+  have hsq : ‖Ψ O r d η w‖ ^ 2 < (r + η₂) ^ 2 := by
+    have := norm_nonneg (Ψ O r d η w); nlinarith
+  have hρ := s₀_lt_ρc hw
+  have hS : s₀ r d η = (1 + d) * r - η := rfl
+  have h1 : r - η ≤ ρc r d η w - d * r := by linarith
+  have h2 : (r - η) ^ 2 ≤ (ρc r d η w - d * r) ^ 2 := pow_le_pow_left₀ (by linarith) h1 2
+  have h3 : (r + η₂) ^ 2 - (r - η) ^ 2 ≤ (η + η₂) * (2 * r + η₂) := by nlinarith
   linarith
+
+/-- **`|y|² = O(η)`**: `|y|² ≤ (32/9)(1 − û₀)` once `û₀ > 3/4`. -/
+theorem lat_sq_le_of_uhat {w : E3} (hu : 3 / 4 < uhat w 0) :
+    w 1 ^ 2 + w 2 ^ 2 ≤ 32 / 9 * (1 - uhat w 0) := by
+  have h := uhat_zero_sq_mul w
+  set u := uhat w 0
+  set Y := w 1 ^ 2 + w 2 ^ 2
+  have hY : 0 ≤ Y := by positivity
+  have hu1 : u ≤ 1 := by nlinarith
+  -- u² Y = 1 − u² = (1 − u)(1 + u) ≤ 2 (1 − u), and u² > 9/16
+  have e : u ^ 2 * Y = (1 - u) * (1 + u) := by nlinarith
+  have h916 : 9 / 16 * Y ≤ u ^ 2 * Y := by
+    have : (9 / 16 : ℝ) ≤ u ^ 2 := by nlinarith
+    exact mul_le_mul_of_nonneg_right this hY
+  nlinarith
 
 /-- **The uniform floor of `kappaBend`**: on the region, for `η ≤ etaY` and `0 ≤ margin`,
 `kappaBend ≥ s₀² · margin / 8`. -/
@@ -1085,7 +1120,7 @@ theorem class_bend_floor {K : MathlibExt.Analysis.Scattering.TensorChartClass3D.
     have : K.dlo * K.rlo ≤ d * r := mul_le_mul hd.1 hr K.rlo_pos.le (K.dlo_pos.le.trans hd.1)
     linarith
   have hS : K.rlo ≤ s₀ r d η := by
-    show K.rlo ≤ (1 + d) * r - η; nlinarith
+    change K.rlo ≤ (1 + d) * r - η; nlinarith
   have hS2 : K.rlo ^ 2 ≤ s₀ r d η ^ 2 := pow_le_pow_left₀ K.rlo_pos.le hS 2
   have hg0 : 0 ≤ ceilGap (K.κmin * K.cG) K.rlo K.dhi := (sub_pos.2 hK).le
   have hM2 : ceilGap (K.κmin * K.cG) K.rlo K.dhi / 2 ≤
