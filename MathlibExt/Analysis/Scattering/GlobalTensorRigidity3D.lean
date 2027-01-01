@@ -870,9 +870,12 @@ REVIEW_1789 R1):
 launches `m` in `E3 × ℝ × ℝ` with an s-finite launch measure `ν`, Euclidean curves `γ m` with
 velocities `vel m`, both jointly measurable in `(m, t)`, and for every time bound `T` one constant
 `C` with `ν.map (γ · t) ≤ C • volume` for `|t| ≤ T` (the launch-time pushforward has bounded
-density). A launch flow with an invariant density gives this (Liouville), so the cap families (the
-Euclidean `G`-geodesics from the cap launches) are of this kind. No geodesic condition is asked:
-only the chords (`IsChord`, a `G`-geodesic condition) are read. -/
+density). A launch flow with an invariant density gives this (Liouville): the UNIT-SPEED
+`G`-geodesic family is of this kind. The cap family in its own speed `α ~ x` need NOT be: the time
+change can fold at `t ≈ 1/|Xα|` (REVIEW_1789_B D1). So the cap launches are reached from the
+unit-speed family by a local diffeomorphism of launches, with the ray integral scaled by `α`; that
+transfer is a separate step, not this structure. No geodesic condition is asked: only the chords
+(`IsChord`, a `G`-geodesic condition) are read. -/
 structure GeoLaunchFamily where
   /-- The launch measure. -/
   ν : Measure (E3 × ℝ × ℝ)
