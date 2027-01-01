@@ -376,19 +376,59 @@ theorem tripleP2_eval_zero_of_split {G₀ Gᵤ G_g : List P3} {KS : P3}
   push_cast at eK
   linarith
 
+/-- `tripleP2_eval_zero_of_split` with the `σ` side `sosSplitP` first replaced by a polynomial
+`S` with the same values (so that the final identity check works on one written-out
+polynomial). -/
+theorem tripleP2_eval_zero_of_sos {G₀ Gᵤ G_g : List P3} {KS S : P3}
+    (h₀ : List.Forall₂ BlockEq D.S₀ G₀)
+    (hᵤ : List.Forall₂ BlockEq D.Sᵤ Gᵤ) (h_g : List.Forall₂ BlockEq D.S_g G_g)
+    (hK : isZero (sumAll [D.symKP2, scale (-1) KS]) = true)
+    (hS : ∀ u v t : ℝ, eval (D.sosSplitP G₀ Gᵤ G_g) u v t = eval S u v t)
+    (h : isZero (sumAll [constP D.b₂₂, KS, symP S]) = true) (u v t : ℝ) :
+    eval D.tripleP2 u v t = 0 := by
+  have hs : (fun a b c => eval D.sosP a b c) = fun a b c => eval S a b c := by
+    funext a b c
+    rw [← hS]
+    simp only [sosP, sosSplitP, eval_sumAll, List.map_cons, List.map_nil, List.sum_cons,
+      List.sum_nil, eval_mulP, eval_blocksP_of_forall₂ h₀, eval_blocksP_of_forall₂ hᵤ,
+      eval_blocksP_of_forall₂ h_g]
+  have e := eval_eq_zero_of_isZero h u v t
+  have eK := eval_eq_zero_of_isZero hK u v t
+  simp only [tripleP2, eval_sumAll, List.map_cons, List.map_nil, List.sum_cons,
+    List.sum_nil, eval_symP, eval_scale, eval_constP, add_zero] at e eK ⊢
+  rw [hs]
+  push_cast at eK
+  linarith
+
+/-- `kAux2` on a concatenation. -/
+theorem kAux2_append : ∀ (k : ℕ) (F F' : List (List (List ℚ))),
+    kAux2 k (F ++ F') = kAux2 k F ++ kAux2 (k + F.length) F'
+  | k, [], F' => by simp [kAux2]
+  | k, f :: F, F' => by
+    simp only [List.cons_append, kAux2, List.length_cons, kAux2_append (k + 1) F F']
+    rw [show k + 1 + F.length = k + (F.length + 1) by omega]
+
+theorem eval_sumAll_kAux2_append (k : ℕ) (F F' : List (List (List ℚ))) (u v t : ℝ) :
+    eval (sumAll (kAux2 k (F ++ F'))) u v t =
+      eval (sumAll (kAux2 k F)) u v t + eval (sumAll (kAux2 (k + F.length) F')) u v t := by
+  rw [kAux2_append]
+  simp only [eval_sumAll, List.map_append, List.sum_append]
+
 /-- **Soundness of the checks on `S²`**, with the positive semidefiniteness of every matrix
-given as `PSDForm`. -/
-theorem circleCert2Of (U : ℕ) (ha : ∀ f ∈ D.GF, PSDForm f) (hF : ∀ f ∈ D.F, PSDForm f)
+given as `PSDForm` and the two-point identity given pointwise (so that it can be checked in
+pieces). -/
+theorem circleCert2Of' (U : ℕ) (ha : ∀ f ∈ D.GF, PSDForm f) (hF : ∀ f ∈ D.F, PSDForm f)
     (hT0 : PSDForm D.T₀) (hT1 : PSDForm D.T₁) (hS0 : ∀ x ∈ D.S₀, PSDForm x.1)
     (hSu : ∀ x ∈ D.Sᵤ, PSDForm x.1) (hSg : ∀ x ∈ D.S_g, PSDForm x.1)
-    (hc : D.checkScalars2 = true) (hg : isZero D.gCheckP2 = true) (hp : isZero D.pairP2 = true)
+    (hc : D.checkScalars2 = true) (hg : ∀ u v t : ℝ, eval D.gCheckP2 u v t = 0)
+    (hp : isZero D.pairP2 = true)
     (ht : ∀ u v t : ℝ, eval D.tripleP2 u v t = 0) (ho : D.checkObjective2 U = true) :
     BachocVallentinCircleCert2 (D.s : ℝ) U := by
   simp only [checkScalars2, Bool.and_eq_true, decide_eq_true_eq] at hc
   obtain ⟨⟨hb11, hb22⟩, hb12⟩ := hc
   have hG : CircleDecomposition2 (fun _ _ t => gFun2 0 D.a t) := by
     refine (circleDecomposition2_kFun2 0 D.GF ha).congr fun u v t => ?_
-    have h := eval_eq_zero_of_isZero hg u v t
+    have h := hg u v t
     simp only [gCheckP2, eval_sumAll, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
       eval_relab_fT, eval_gP2, eval_scale, eval_kAux2, add_zero] at h
     push_cast at h
@@ -432,6 +472,16 @@ theorem circleCert2Of (U : ℕ) (ha : ∀ f ∈ D.GF, PSDForm f) (hF : ∀ f ∈
     rw [eval_one_one_one] at e1 e2
     rw [← e1, ← e2]
     exact_mod_cast ho
+
+/-- **Soundness of the checks on `S²`**, with the positive semidefiniteness of every matrix
+given as `PSDForm`. -/
+theorem circleCert2Of (U : ℕ) (ha : ∀ f ∈ D.GF, PSDForm f) (hF : ∀ f ∈ D.F, PSDForm f)
+    (hT0 : PSDForm D.T₀) (hT1 : PSDForm D.T₁) (hS0 : ∀ x ∈ D.S₀, PSDForm x.1)
+    (hSu : ∀ x ∈ D.Sᵤ, PSDForm x.1) (hSg : ∀ x ∈ D.S_g, PSDForm x.1)
+    (hc : D.checkScalars2 = true) (hg : isZero D.gCheckP2 = true) (hp : isZero D.pairP2 = true)
+    (ht : ∀ u v t : ℝ, eval D.tripleP2 u v t = 0) (ho : D.checkObjective2 U = true) :
+    BachocVallentinCircleCert2 (D.s : ℝ) U :=
+  D.circleCert2Of' U ha hF hT0 hT1 hS0 hSu hSg hc (eval_eq_zero_of_isZero hg) hp ht ho
 
 end BVData
 
