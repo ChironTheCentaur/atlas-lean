@@ -186,4 +186,18 @@ theorem ae_chord_sub_instance :
 /-- The instance's potential is not zero, so its `dsF` is not forced to vanish by the data. -/
 theorem u0_ne_zero : u0 0 ≠ 0 := fun h => φ0_zero (congrArg Prod.fst h)
 
+/--
+info: 'MathlibExt.Analysis.Scattering.ChordFTCWeak3D.map_launch_ac' depends on
+axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ChordFTCWeak3D.map_launch_ac
+
+/-- Non-vacuity of `map_launch_ac`: constant chords `γ_m ≡ m` under Lebesgue launches, density
+bound `C = 1`. -/
+example : ((volume : Measure E3).prod (volume.restrict (Icc (-1 : ℝ) 1))).map
+    (fun p : E3 × ℝ => (fun (m : E3) (_ : ℝ) => m) p.1 p.2) ≪ volume :=
+  ChordFTCWeak3D.map_launch_ac volume (fun m _ => m) measurable_fst (C := 1)
+    (fun _ _ => by simp [Measure.map_id'])
+
 end MathlibExtTest.ChordNullSubCore3D

@@ -366,4 +366,23 @@ theorem ae_integral_pair_eq_zero_of_approx {Λ : Type*} [MeasurableSpace Λ] (ν
   have h0 : ‖∫ t in Icc a b, f t‖ₑ ≤ 0 := ge_of_tendsto hlim (Eventually.of_forall hle)
   exact eNorm_eq_zero.1 (nonpos_iff_eq_zero.1 h0)
 
+/-- **The chord pushforward is `≪` Lebesgue** (nForm wiring, RULING_UNITFAM Q2 (i)): under the
+density bound of `lintegral_launch_le`, the image of `ν ⊗ vol|_[-T, T]` under `(m, t) ↦ γ_m(t)` puts
+no mass on a Lebesgue-null set. With `ChordLaunchTransfer3D.ae_ae_not_mem_of_map_ac` it makes a.e.
+chord miss a null set at a.e. time. -/
+theorem map_launch_ac {Λ : Type*} [MeasurableSpace Λ] (ν : Measure Λ) [SFinite ν]
+    (γ : Λ → ℝ → E3) (hγ : Measurable fun p : Λ × ℝ => γ p.1 p.2) {T : ℝ} {C : ℝ≥0∞}
+    (hC : ∀ t, |t| ≤ T → ν.map (fun m => γ m t) ≤ C • volume) :
+    (ν.prod (volume.restrict (Icc (-T) T))).map (fun p : Λ × ℝ => γ p.1 p.2) ≪ volume := by
+  refine Measure.AbsolutelyContinuous.mk fun N hN hN0 => ?_
+  rw [Measure.map_apply hγ hN, Measure.prod_apply (hγ hN)]
+  have h := lintegral_launch_le ν γ hγ hC (h := N.indicator 1) (measurable_one.indicator hN)
+  rw [lintegral_indicator_one hN, hN0, mul_zero, mul_zero, nonpos_iff_eq_zero] at h
+  rw [← h]
+  refine lintegral_congr fun m => ?_
+  have hmN : MeasurableSet {t : ℝ | γ m t ∈ N} := (hγ.comp measurable_prodMk_left) hN
+  change _ = ∫⁻ t in Icc (-T) T, ({t : ℝ | γ m t ∈ N}).indicator 1 t
+  rw [lintegral_indicator_one hmN]
+  rfl
+
 end MathlibExt.Analysis.Scattering.ChordFTCWeak3D
