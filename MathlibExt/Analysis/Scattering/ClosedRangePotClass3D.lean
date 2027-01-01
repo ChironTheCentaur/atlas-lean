@@ -238,10 +238,12 @@ theorem closedRangePot (K : LocalInjectivity3D.ChartClass) :
     exact ENNReal.ofReal_le_ofReal hnorm
 
 /-- **Input 2 on the flat witness class** `K₁` (`TensorChartClassWitness3D.K₁`), for every weight
-`r` and launch cutoff `χ`. -/
-theorem closedRangePot_K₁ (r : ℝ) (χ : ℝ → ℝ) (hχ : ∃ ε > 0, ∀ lam ∈ Ioo (-ε) ε, χ lam ≠ 0) :
+`r` and launch cutoff `χ` (with support in `[-Λχ, Λχ]`). -/
+theorem closedRangePot_K₁ (r : ℝ) (χ : ℝ → ℝ) (hχ : ∃ ε > 0, ∀ lam ∈ Ioo (-ε) ε, χ lam ≠ 0)
+    (Lχ : ℝ) (hsupp : ∀ lam, χ lam ≠ 0 → |lam| ≤ Lχ) :
     LocalInjectivity3D.ClosedRangePot
-      { TensorChartClassWitness3D.K₁ with r := r, χ := χ, χ_ne_zero := hχ } :=
+      { TensorChartClassWitness3D.K₁ with
+        r := r, χ := χ, χ_ne_zero := hχ, Λχ := Lχ, χ_supp := hsupp } :=
   closedRangePot _
 
 end MathlibExt.Analysis.Scattering.ClosedRangePotClass3D
