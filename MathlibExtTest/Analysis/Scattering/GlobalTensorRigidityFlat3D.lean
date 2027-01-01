@@ -91,7 +91,6 @@ noncomputable def flatD : ShellData 6 flatG where
   R₀_nonneg := by norm_num
   R₀_lt := by norm_num
   Mset_sub := subset_rfl
-  Mset_closed := Metric.isClosed_closedBall
 
 /-- The margins: inner radius `3/16`, strictly between `τlo = 1/8` and `r₀ = 1/4` (F7). -/
 noncomputable def margF : ℝ → Fin 4 → ℝ := TauChartFamily3D.sphereMarg (1 / 2) (3 / 16) 6

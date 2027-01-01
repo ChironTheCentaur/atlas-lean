@@ -79,7 +79,6 @@ theorem bump_kof : ∃ d > 0, ∃ κ' > 0, ∃ cG > 0,
 /-- The shell data at the bump metric: `M = closedBall 0 2`, `R = 3`. -/
 def bumpD : ShellData 3 Gb :=
   shellDataOf (Metric.closedBall 0 2) (R₀ := 2) (by norm_num) (by norm_num) subset_rfl
-    Metric.isClosed_closedBall
 
 /-- **The layer instance at the curved bump metric**, from the rung inputs only. -/
 theorem bump_inputs {Kof : (Fin 4 → ℝ) → LocalInjectivity3D.ChartClass} (O : RungOpen Kof)
@@ -98,10 +97,30 @@ theorem bump_shellRest :
   obtain ⟨d, hd0, -, -, -, -, -, Kof, -, hS⟩ := shellRest_of_rungs σb smoothMetric_Gb
     (contDiff_Gb.of_le (by exact_mod_cast le_top)) (τlo := 1) (r₁ := 1) (r₀ := 3 / 2) (R := 3)
     (R₀ := 2) one_pos le_rfl (by norm_num) (by norm_num) (by norm_num)
-    ⟨19 / 100, by norm_num, bump_sphereForm⟩ (M := Metric.closedBall 0 2) subset_rfl
-    Metric.isClosed_closedBall 0
+    ⟨19 / 100, by norm_num, bump_sphereForm⟩ (M := Metric.closedBall 0 2) subset_rfl 0
   refine ⟨d, hd0, Kof, fun f O Sp => ?_⟩
   exact curved_shellRest bumpD smoothMetric_Gb O f hd0 zero_le_one (by norm_num) Sp
+
+/-- **`M` need not be closed**: shell data, hence the layer instance, for the OPEN ball
+`M = ball 0 2` (the end theorem does not assume `IsClosed M`). -/
+def bumpOpenD : ShellData 3 Gb :=
+  shellDataOf (Metric.ball 0 2) (R₀ := 2) (by norm_num) (by norm_num) Metric.ball_subset_closedBall
+
+theorem bumpOpen_not_closed : ¬ IsClosed bumpOpenD.Mset := by
+  intro h
+  have hcl : closure (Metric.ball (0 : E3) 2) = Metric.ball 0 2 := h.closure_eq
+  rw [closure_ball (0 : E3) (by norm_num)] at hcl
+  have hmem : (EuclideanSpace.single 0 2 : E3) ∈ Metric.closedBall (0 : E3) 2 := by
+    simp [PiLp.norm_single]
+  rw [hcl] at hmem
+  simp [PiLp.norm_single] at hmem
+
+theorem bumpOpen_inputs {Kof : (Fin 4 → ℝ) → LocalInjectivity3D.ChartClass} (O : RungOpen Kof)
+    (f : E3 → Sym6) {d : ℝ} (hd : 0 < d) :
+    TensorRigidityInputs Kof O.Bx O.Nt volume (shellXt 3) bumpOpenD.ds bumpOpenD.bdry f
+      bumpOpenD.nullS (colC bumpOpenD) (3 / 2) 3 (sphereMarg d 1 3) Prod.fst
+      (levC bumpOpenD (3 / 2)) (shellAdm bumpOpenD.Mset (Metric.ball 0 3)) :=
+  curved_inputs bumpOpenD smoothMetric_Gb O f hd zero_le_one (by norm_num)
 
 /-! ## Controls -/
 

@@ -907,7 +907,8 @@ theorem chordNull_of_nullG {R : ℝ} {G : PolarCapScatChart3D.Form3D} {Mset : Se
 `shellBdry M U` (ruling §1); only `M`, `U`, the layer data and their derivation from `NullG` are
 fields. -/
 structure ShellData (R : ℝ) (G : PolarCapScatChart3D.Form3D) where
-  /-- The manifold `M ⊆ E3` (the closed shell in the application). -/
+  /-- The manifold `M ⊆ E3` (the closed shell in the application; `M` need not be closed: no
+  proof uses it, and `ShellData.ds_eq_zero_off` needs only the class's pointwise vanishing). -/
   Mset : Set E3
   /-- The radius of a closed ball containing `M`, strictly inside the ball `‖z‖ < R` on which
   fields of the class are admissible (REVIEW_BDRY_RULING 1: with `R₀ = R` constants are in it). -/
@@ -915,9 +916,6 @@ structure ShellData (R : ℝ) (G : PolarCapScatChart3D.Form3D) where
   R₀_nonneg : 0 ≤ R₀
   R₀_lt : R₀ < R
   Mset_sub : Mset ⊆ Metric.closedBall 0 R₀
-  /-- `M` is closed, so its complement is open (a class field vanishing a.e. off `M` has `d^s = 0`
-  a.e. off `M`, which keeps the support condition through a layer step: REVIEW_1725_BDRY F1). -/
-  Mset_closed : IsClosed Mset
 
 /-- **The layer data** of the shell: `ChordNull` (the a.e. chord data on `M`), at every level
 (skeleton change 1, RULING_EXIT_FRAME addendum 3; it was an open field). -/

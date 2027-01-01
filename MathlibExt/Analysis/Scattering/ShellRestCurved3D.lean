@@ -131,15 +131,14 @@ theorem curved_shellRest (D : ShellData R G) (hG : ThinCapDefs3D.SmoothMetric G)
     ⟨(D.R₀ + R) / 2, by linarith [D.R₀_lt], fun σ hσ => ⟨(), hσ, trivial⟩⟩, ⟨Sp⟩,
     ⟨curved_inputs D hG O f hd hr₁ hr⟩⟩
 
-/-- Shell data from `M` (closed, inside `closedBall 0 R₀`, `0 ≤ R₀ < R`). -/
+/-- Shell data from any `M ⊆ closedBall 0 R₀`, `0 ≤ R₀ < R` (`M` need not be closed). -/
 def shellDataOf (M : Set E3) {R₀ : ℝ} (h0 : 0 ≤ R₀) (hR : R₀ < R)
-    (hM : M ⊆ Metric.closedBall 0 R₀) (hMc : IsClosed M) : ShellData R G where
+    (hM : M ⊆ Metric.closedBall 0 R₀) : ShellData R G where
   Mset := M
   R₀ := R₀
   R₀_nonneg := h0
   R₀_lt := hR
   Mset_sub := hM
-  Mset_closed := hMc
 
 end Layer
 
@@ -302,7 +301,7 @@ end Kof
 
 /-- **`hrest` reduced to the rung inputs and a cap split, for every curved `G`.** For `G`
 smooth, `C⁴`, with uniformly convex spheres in `hrest`'s form on `τlo ≤ ‖z‖ ≤ R` (implied by
-the hypothesis `hrest` receives, which has no upper bound on `‖z‖`), `M` closed inside
+the hypothesis `hrest` receives, which has no upper bound on `‖z‖`), `M` any subset of
 `closedBall 0 R₀`, `0 ≤ R₀ < R`, and `τlo ≤ r₁ < r₀`:
 there are one depth `d` and classes `Kof` (those of `exists_kof`, constants exported) such that
 `ShellRest` holds as soon as the five rung inputs (`RungOpen Kof`) and a cap split for the
@@ -313,16 +312,16 @@ theorem shellRest_of_rungs (σ : ShellScalings) {G : Form3D} (hGm : ThinCapDefs3
     (h0 : 0 ≤ R₀) (hR : R₀ < R)
     (hκ : ∃ κ > 0, ∀ z : E3, τlo ≤ ‖z‖ → ‖z‖ ≤ R → ∀ v : E3, inner ℝ z v = 0 →
       κ * ‖v‖ ^ 2 ≤ sphereForm G z v)
-    {M : Set E3} (hM : M ⊆ Metric.closedBall 0 R₀) (hMc : IsClosed M) (f : E3 → Sym6) :
+    {M : Set E3} (hM : M ⊆ Metric.closedBall 0 R₀) (f : E3 → Sym6) :
     ∃ d > 0, d ≤ 1 ∧ ∃ κ' > 0, ∃ cG > 0, ∃ Kof : (Fin 4 → ℝ) → LocalInjectivity3D.ChartClass,
       (∀ m : Fin 4 → ℝ, (∀ i, 0 < m i) → r₁ + m 2 ≤ R - m 3 →
         (Kof m).r = 0 ∧ (Kof m).κmin = κ' ∧ (Kof m).cG = cG ∧
         ∀ (O : E3 ≃ₗᵢ[ℝ] E3) (r : ℝ), r ∈ UniformLayerStep3D.ChartClass (sphereMarg d r₁ R) m →
           (Kof m).Mem O r d G (shellCollar r₁ R m) (shellXt R)) ∧
       ∀ O : RungOpen Kof,
-        CapSplit (shellDataOf (G := G) M h0 hR hM hMc) Kof O.Nt
-            (colC (shellDataOf (G := G) M h0 hR hM hMc)) (sphereMarg d r₁ R) Prod.fst
-            (levC (shellDataOf (G := G) M h0 hR hM hMc) r₀) →
+        CapSplit (shellDataOf (G := G) M h0 hR hM) Kof O.Nt
+            (colC (shellDataOf (G := G) M h0 hR hM)) (sphereMarg d r₁ R) Prod.fst
+            (levC (shellDataOf (G := G) M h0 hR hM) r₀) →
           ShellRest ℝ (Fin 4) Unit r₀ R G M f := by
   obtain ⟨κ, hκ0, hκv⟩ := hκ
   obtain ⟨d, hd0, hd1, κ', hκ', cG, hcG, Kof, hK⟩ :=

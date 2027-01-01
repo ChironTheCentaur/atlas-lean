@@ -891,17 +891,21 @@ def CapGeom {K : LocalInjectivity3D.ChartClass} (c : LocalInjectivity3D.ChartAt 
       Col ∩ piece ⊆ Ψ c.O c.rr c.d c.η '' c.collar
 
 /-- **`CapSplit.fromCap` from the caps' geometry**, with `toCap := capRead`: the field's exact
-statement, for any caps and pieces satisfying `CapGeom`. -/
+statement (anchor `Ω_σ ∩ piece`, REVIEW_REMAINING_INPUTS R1), for any caps and pieces satisfying
+`CapGeom` with the level set `Col := Ω_σ`. -/
 theorem fromCap_of_geom {ι : Type*} {R : ℝ} {G : Form3D} (D : GlobalTensorRigidity3D.ShellData R G)
-    {Kof : (ι → ℝ) → LocalInjectivity3D.ChartClass} {Col : ℝ → Set E3}
+    {Kof : (ι → ℝ) → LocalInjectivity3D.ChartClass}
     (caps : ∀ m, ℝ → ℝ → Set (LocalInjectivity3D.ChartAt (Kof m)))
     (piece : ∀ m, LocalInjectivity3D.ChartAt (Kof m) → Set E3)
-    (hgeom : ∀ m η σ, ∀ c ∈ caps m η σ, CapGeom c G D.Mset (piece m c) (Col σ)) :
+    (hgeom : ∀ m η σ, ∀ c ∈ caps m η σ, CapGeom c G D.Mset (piece m c)
+      (TensorLayerStripping3D.Omega (UCOnTau3D.shellXt R) σ)) :
     ∀ m η σ (g : E3 → Sym6), (∀ᵐ z ∂volume, z ∉ D.Mset → g z = 0) →
+      (∀ᵐ z ∂volume, z ∈ TensorLayerStripping3D.Omega (UCOnTau3D.shellXt R) σ → g z = 0) →
       ∀ c ∈ caps m η σ, ∀ F, GlobalTensorRigidity3D.CapPot c F (capRead c g) →
       ∃ u, D.bdry u ∧ (∀ᵐ z ∂volume, z ∈ piece m c → g z = D.ds u z) ∧
-        ∀ᵐ z ∂volume, z ∈ Col σ ∩ piece m c → u z = 0 := by
-  intro m η σ g _ c hc F hpot
+        ∀ᵐ z ∂volume, z ∈ TensorLayerStripping3D.Omega (UCOnTau3D.shellXt R) σ ∩ piece m c →
+          u z = 0 := by
+  intro m η σ g _ _ c hc F hpot
   obtain ⟨hd, hr, hη₂, hcc, hcol, hG, χ, hχ, hχc, hχV, hoffM, hpiece, hχ1, hColP⟩ :=
     hgeom m η σ c hc
   obtain ⟨u, hu, hds, hz⟩ := fromCap_cap c F g hd hr hη₂ hcc hcol hpot (B := Metric.ball 0 R)
