@@ -293,6 +293,38 @@ theorem energy_const {G : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ} (hG : Differenti
     linarith [hgeo s]
   exact is_const_of_deriv_eq_zero (fun s => (hd s).differentiableAt) (fun s => (hd s).deriv) t 0
 
+/-- **Speed floor at one time** (VACUITY_AUDIT G13): energy conservation with coercivity only at
+the launch (`c‖γ′ 0‖² ≤ G(γ′ 0, γ′ 0)`) and the upper bound only at the time `t` in question gives
+`‖γ′ t‖ ≥ √(c/B) ‖γ′ 0‖`. So on a window the bounds are needed only at the window's times. -/
+theorem speed_floor_at {G : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ} (hG : Differentiable ℝ G)
+    (hsymm : ∀ x u w, G x u w = G x w u) {γ γ' γ'' : ℝ → E3}
+    (hγ : ∀ t, HasDerivAt γ (γ' t) t) (hγ' : ∀ t, HasDerivAt γ' (γ'' t) t)
+    (hgeo : ∀ t, 2 * G (γ t) (γ'' t) (γ' t) = -fderiv ℝ G (γ t) (γ' t) (γ' t) (γ' t))
+    {c B : ℝ} (hB : 0 < B) (hlow0 : c * ‖γ' 0‖ ^ 2 ≤ G (γ 0) (γ' 0) (γ' 0)) {t : ℝ}
+    (hupt : G (γ t) (γ' t) (γ' t) ≤ B * ‖γ' t‖ ^ 2) :
+    √(c / B) * ‖γ' 0‖ ≤ ‖γ' t‖ := by
+  have hE := energy_const hG hsymm hγ hγ' hgeo t
+  have h : c / B * ‖γ' 0‖ ^ 2 ≤ ‖γ' t‖ ^ 2 := by
+    rw [div_mul_eq_mul_div, div_le_iff₀ hB]
+    linarith
+  rcases le_or_gt (c / B) 0 with hc | hc
+  · rw [Real.sqrt_eq_zero'.2 hc, zero_mul]; exact norm_nonneg _
+  calc √(c / B) * ‖γ' 0‖ = √(c / B * ‖γ' 0‖ ^ 2) := by
+        rw [Real.sqrt_mul hc.le, Real.sqrt_sq (norm_nonneg _)]
+    _ ≤ √(‖γ' t‖ ^ 2) := Real.sqrt_le_sqrt h
+    _ = ‖γ' t‖ := Real.sqrt_sq (norm_nonneg _)
+
+/-- **Speed floor on a set of times** (VACUITY_AUDIT G13): coercivity at the launch and the upper
+bound on the window's times `T` give the floor on `T`. -/
+theorem speed_floor_on {G : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ} (hG : Differentiable ℝ G)
+    (hsymm : ∀ x u w, G x u w = G x w u) {γ γ' γ'' : ℝ → E3}
+    (hγ : ∀ t, HasDerivAt γ (γ' t) t) (hγ' : ∀ t, HasDerivAt γ' (γ'' t) t)
+    (hgeo : ∀ t, 2 * G (γ t) (γ'' t) (γ' t) = -fderiv ℝ G (γ t) (γ' t) (γ' t) (γ' t))
+    {c B : ℝ} (hB : 0 < B) (hlow0 : c * ‖γ' 0‖ ^ 2 ≤ G (γ 0) (γ' 0) (γ' 0)) {T : Set ℝ}
+    (hup : ∀ t ∈ T, G (γ t) (γ' t) (γ' t) ≤ B * ‖γ' t‖ ^ 2) :
+    ∀ t ∈ T, √(c / B) * ‖γ' 0‖ ≤ ‖γ' t‖ := fun t ht =>
+  speed_floor_at hG hsymm hγ hγ' hgeo hB hlow0 (hup t ht)
+
 /-- **Speed floor.** Under energy conservation and `c‖v‖² ≤ G(v, v) ≤ B‖v‖²` along the curve,
 `‖γ′ t‖ ≥ √(c/B) ‖γ′ 0‖`. -/
 theorem speed_floor {G : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ} (hG : Differentiable ℝ G)
