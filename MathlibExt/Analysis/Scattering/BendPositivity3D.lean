@@ -1445,6 +1445,40 @@ theorem polarBox_mem_region_of_level {c Z : E3} {L η₂ lw T P R σ : ℝ} (hr 
   refine polarBox_mem_region hr hd hs ht htρ hL hsmall (by nlinarith) ?_ hZ
   linarith
 
+/-- The height is `O(η)` on the region: `x ≤ η + η₂` (so `T = 1 + l₂` for `η₂ = l₂ η`). -/
+lemma xc_le_of_region (hr : 0 ≤ r) (hd : 0 ≤ d) (hs : 0 < s₀ r d η) {η₂ : ℝ} {w : E3}
+    (hw : w ∈ region O r d η η₂) : xc r d η w ≤ η + η₂ := by
+  have h := ρc_le_of_region (O := O) hr hd hs hw
+  rw [MathlibExt.Analysis.Scattering.PolarCapScatChart3D.ρc_eq] at h
+  unfold s₀ at h
+  linarith
+
+/-- **The lateral sum is `O(√η)` on the region** (class form): for `η₂ = l₂ η`, `η ≤ etaY`,
+`(|w₁| + |w₂|)² ≤ σ η` with `σ = 64 (1 + l₂)(2 r + l₂ η) / (9 d r s₀)`. -/
+theorem lat_sum_sq_le {rlo dlo l₂ : ℝ} (hrlo : 0 < rlo) (hr : rlo ≤ r) (hdlo : 0 < dlo)
+    (hd : dlo ≤ d) (hd1 : d ≤ 1) (hl₂ : 0 ≤ l₂) (hη : 0 ≤ η) (hηY : η ≤ etaY rlo dlo l₂)
+    (hηr : η ≤ r) (hs : 0 < s₀ r d η) {w : E3} (hw : w ∈ region O r d η (l₂ * η)) :
+    (|w 1| + |w 2|) ^ 2 ≤
+      64 * (1 + l₂) * (2 * r + l₂ * η) / (9 * d * r * s₀ r d η) * η := by
+  have hr0 : 0 < r := lt_of_lt_of_le hrlo hr
+  have hd0 : 0 < d := lt_of_lt_of_le hdlo hd
+  have hu := uhat_zero_gt hrlo hr hdlo hd hd1 hl₂ hη hηY hw
+  have hlat := lat_sq_le_of_uhat hu
+  have h1 := one_sub_uhat_lt (O := O) (d := d) hr0 hη hηr (mul_nonneg hl₂ hη) hw
+  have hρ := (s₀_lt_ρc hw).le
+  have hS := abs_add_abs_sq_le w
+  have hD : 0 < 9 * d * r * s₀ r d η := by positivity
+  have hu1 : 0 ≤ 1 - uhat w 0 := by
+    have := uhat_zero_sq_mul w
+    nlinarith [sq_nonneg (w 1), sq_nonneg (w 2)]
+  -- 2 d r s₀ (1 − û₀) ≤ 2 d r ρ (1 − û₀) < (1 + l₂) η (2 r + l₂ η)
+  have h2 : 2 * d * r * s₀ r d η * (1 - uhat w 0) < (1 + l₂) * (2 * r + l₂ * η) * η := by
+    have : 2 * d * r * s₀ r d η * (1 - uhat w 0) ≤ 2 * d * r * ρc r d η w * (1 - uhat w 0) :=
+      mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hρ (by positivity)) hu1
+    nlinarith
+  rw [div_mul_eq_mul_div, le_div_iff₀ hD]
+  nlinarith
+
 end Placement
 
 /-! ## The box bumps `φ₀`, `ψ₀` (family step 4)

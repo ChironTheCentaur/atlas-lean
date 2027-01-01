@@ -360,4 +360,16 @@ info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.polarBox_mem_region_of_le
 #guard_msgs (whitespace := lax) in
 #print axioms polarBox_mem_region_of_level
 
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.xc_le_of_region' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms xc_le_of_region
+
+/--
+info: 'MathlibExt.Analysis.Scattering.BendPositivity3D.lat_sum_sq_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms lat_sum_sq_le
+
 end MathlibExtTest.Analysis.Scattering.BendPositivity3D
