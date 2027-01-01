@@ -459,6 +459,18 @@ theorem capConfine_bwd {γ γ' γ'' : ℝ → F} {X' X'' : ℝ → ℝ} {p : F}
     (fun t h1 h2 => by simpa [inner_neg_right] using hform (-t) h1 h2)
     (fun t h1 h2 => by simpa using hspeed (-t) h1 h2) hexit
 
+/-- **The second derivative of `f` along a curve**: if `γ' = γ'` and `γ'' = a` at `t`, then
+`t ↦ Df(γ t)(γ' t)` has derivative `D²f(γ t)(v, v) + Df(γ t) a`. Along a geodesic `a` is the
+Christoffel term, which gives `X'' = hessG G f (γ t) v v` in the wiring. -/
+theorem hasDerivAt_fderiv_along {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {D : E → E →L[ℝ] ℝ} {D2 : E →L[ℝ] E →L[ℝ] ℝ} {γ γ' : ℝ → E} {t : ℝ} {v a : E}
+    (hD : HasFDerivAt D D2 (γ t)) (hγ : HasDerivAt γ v t) (hγ' : HasDerivAt γ' a t)
+    (hv : γ' t = v) :
+    HasDerivAt (fun s => D (γ s) (γ' s)) (D2 v v + D (γ t) a) t := by
+  have h1 := hD.comp_hasDerivAt t hγ
+  have := h1.clm_apply hγ'
+  simpa [hv, add_comm] using this
+
 end Split
 
 end MathlibExt.Analysis.Scattering.CapConfineDip3D

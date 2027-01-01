@@ -21,6 +21,13 @@ import Mathlib.Analysis.Complex.RealDeriv
 open Set MathlibExt.Analysis.Scattering.CapConfineDip3D
 
 /--
+info: 'MathlibExt.Analysis.Scattering.CapConfineDip3D.hasDerivAt_fderiv_along' depends on
+axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms hasDerivAt_fderiv_along
+
+/--
 info: 'MathlibExt.Analysis.Scattering.CapConfineDip3D.dip_lower' depends on axioms: [propext,
  Classical.choice, Quot.sound]
 -/
@@ -247,5 +254,17 @@ theorem confine_instance_bwd : ∃ b, 0 ≤ b ∧ (3 / 2 : ℝ) ≤ ‖((-b : �
     rw [← Complex.ofReal_neg, norm_line, show (3 / 2 : ℝ) = √(9 / 4) by
       rw [show (9 / 4 : ℝ) = (3 / 2) ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]]
     exact Real.sqrt_le_sqrt (by norm_num)
+
+/-- Non-vacuity of the chain rule: `f(y) = y²/2` along `γ s = s²`, so `Df(γ s)(γ' s) = 2 s³`,
+with derivative `6 t² = (2t)² + t² · 2`. -/
+example (t : ℝ) : HasDerivAt (fun s : ℝ => s ^ 2 * (2 * s)) (6 * t ^ 2) t := by
+  have h := hasDerivAt_fderiv_along (D := fun y : ℝ => y • ContinuousLinearMap.id ℝ ℝ)
+    (D2 := (ContinuousLinearMap.id ℝ ℝ).smulRight (ContinuousLinearMap.id ℝ ℝ))
+    (γ := fun s => s ^ 2) (γ' := fun s => 2 * s) (t := t) (v := 2 * t) (a := 2)
+    ((hasFDerivAt_id (t ^ 2)).smul_const (ContinuousLinearMap.id ℝ ℝ))
+    (by simpa using (hasDerivAt_pow 2 t)) (by simpa using (hasDerivAt_id t).const_mul 2) rfl
+  convert h using 1
+  · ext s; simp
+  · simp; ring
 
 end MathlibExtTest.CapConfineDip3D
