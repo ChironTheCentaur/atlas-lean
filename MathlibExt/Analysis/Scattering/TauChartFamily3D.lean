@@ -153,6 +153,13 @@ def CutoffAt (xt : M → ℝ) (ds : (M → V) → M → W) (bdry : (M → V) →
   ∃ u, bdry u ∧ (∀ᵐ p ∂μ, p ∈ Omega xt (τ + ε) → u p = v p) ∧
     ∀ᵐ p ∂μ, p ∈ Omega xt (τ + ε) → ds u p = ds v p
 
+/-- **`CutoffAt` holds with `u := v`** (RULING_CUTOFF, 2027-01-01): `IsPotAE` already asks the
+boundary condition of the potential (`IsPotAE.2`), so no cutoff function is needed. The real
+cut-and-extend work sits where the correction `v₂` is built (cap split / glue). -/
+theorem cutoffAt_self {xt : M → ℝ} {ds : (M → V) → M → W} {bdry : (M → V) → Prop} {f : M → W}
+    {τ ε : ℝ} {v : M → V} (hv : IsPotAE μ xt ds bdry f τ v) : CutoffAt μ xt ds bdry τ ε v :=
+  ⟨v, hv.2, Filter.Eventually.of_forall fun _ _ => rfl, Filter.Eventually.of_forall fun _ _ => rfl⟩
+
 /-- `d^s` of a difference, from additivity a.e. -/
 theorem ds_sub_ae {ds : (M → V) → M → W} (hds : ∀ u w, ds (u + w) =ᵐ[μ] ds u + ds w)
     (u w : M → V) : ds (u - w) =ᵐ[μ] ds u - ds w := by
@@ -164,7 +171,8 @@ theorem ds_sub_ae {ds : (M → V) → M → W} (hds : ∀ u w, ds (u + w) =ᵐ[�
 
 /-- **R2: the local step from a cutoff, local injectivity and unique continuation.** For `τ`
 in `(τ₀, τ₁]`, a potential `v` on `Ω_τ` is cut off to `u` (`CutoffAt`); local injectivity at
-`σ = τ + ε` applied to `f − d^s u` gives `v₂`, and `u + v₂` is a potential on `Ω_{τ+ε−c}` that
+`σ = τ + ε` applied to `f − d^s u` gives `v₂` (the cutoff is `u := v`, `cutoffAt_self`; no
+`hcut` hypothesis since RULING_CUTOFF), and `u + v₂` is a potential on `Ω_{τ+ε−c}` that
 agrees with `v` a.e. on `Ω_τ` by unique continuation from `Col (τ + ε)`. So the local step holds
 with depth `c − ε`. -/
 theorem localStepAE_of_cutoff {xt : M → ℝ} {ds : (M → V) → M → W} {bdry : (M → V) → Prop}
@@ -172,14 +180,13 @@ theorem localStepAE_of_cutoff {xt : M → ℝ} {ds : (M → V) → M → W} {bdr
     (hds : ∀ u w, ds (u + w) =ᵐ[μ] ds u + ds w) (hbdry : ∀ u w, bdry u → bdry w → bdry (u + w))
     (hnullF : ∀ u σ, bdry u → nullF f σ → nullF (f - ds u) σ)
     (hε : 0 < ε) (hεc : ε < c)
-    (hcut : ∀ τ, τ₀ < τ → τ ≤ τ₁ → ∀ v, IsPotAE μ xt ds bdry f τ v → CutoffAt μ xt ds bdry τ ε v)
     (hinj : ∀ τ, τ₀ < τ → τ ≤ τ₁ → LocalInjAE μ xt ds bdry nullF Col (τ + ε) c)
     (hcol : ∀ τ, τ₀ < τ → τ ≤ τ₁ → Col (τ + ε) ⊆ Omega xt (τ + ε))
     {adm : (M → V) → Prop} (hadm : ∀ u w, bdry u → bdry w → adm (u - w))
     (huc : ∀ τ, τ₀ < τ → τ ≤ τ₁ → UCOnAE μ xt ds adm τ (Col (τ + ε))) :
     LocalStepAE μ xt ds bdry (f) (nullF f) (c - ε) τ₀ τ₁ := by
   refine ⟨by linarith, fun τ h0 h1 v hv hn => ?_⟩
-  obtain ⟨u, hbu, huv, hduv⟩ := hcut τ h0 h1 v hv
+  obtain ⟨u, hbu, huv, hduv⟩ : CutoffAt μ xt ds bdry τ ε v := cutoffAt_self hv
   have hσ : τ + ε - c = τ - (c - ε) := by ring
   -- `f' = f − d^s u` vanishes a.e. on `Ω_{τ+ε}`
   have hsub : Omega xt (τ + ε) ⊆ Omega xt τ := Omega_anti xt (by linarith)
@@ -239,8 +246,6 @@ theorem uniform_localStepAE [Finite ι] {xt : M → ℝ} {ds : (M → V) → M �
     (hcont : ∀ i, ContinuousOn (fun x => marg (q x) i) S)
     (hpos : ∀ x ∈ S, ∀ i, 0 < marg (q x) i)
     (hquant : QuantLocalInjIdx marg q S fun _ σ c => LocalInjAE μ xt ds bdry nullF Col σ c)
-    (hcut : ∀ ε > 0, ∀ τ, τ₀ < τ → τ ≤ τ₁ → ∀ v, IsPotAE μ xt ds bdry f τ v →
-      CutoffAt μ xt ds bdry τ ε v)
     (hcol : ∀ σ, Col σ ⊆ Omega xt σ) {adm : (M → V) → Prop}
     (hadm : ∀ u w, bdry u → bdry w → adm (u - w))
     (huc : ∀ τ σ, τ < σ → UCOnAE μ xt ds adm τ (Col σ)) :
@@ -253,7 +258,7 @@ theorem uniform_localStepAE [Finite ι] {xt : M → ℝ} {ds : (M → V) → M �
   have hε : 0 < ε := lt_min (by linarith) one_pos
   have hεc : ε < c := lt_of_le_of_lt (min_le_left _ _) (by linarith)
   refine ⟨m, hm, hK, c - ε, by linarith, localStepAE_of_cutoff hds hbdry hnullF hε hεc
-    (hcut ε hε) (fun τ _ _ => hLI _ fun p hp => hK _ hp) (fun τ _ _ => hcol _)
+    (fun τ _ _ => hLI _ fun p hp => hK _ hp) (fun τ _ _ => hcol _)
     hadm (fun τ _ _ => huc τ _ (by linarith))⟩
 
 /-- **Uniform a.e. layer stripping.** With `nullF f σ` for every `σ ≤ τ₁` and a potential
@@ -266,15 +271,13 @@ theorem uniform_layer_stripping_ae [Finite ι] {xt : M → ℝ} {ds : (M → V) 
     (hcont : ∀ i, ContinuousOn (fun x => marg (q x) i) S)
     (hpos : ∀ x ∈ S, ∀ i, 0 < marg (q x) i)
     (hquant : QuantLocalInjIdx marg q S fun _ σ c => LocalInjAE μ xt ds bdry nullF Col σ c)
-    (hcut : ∀ ε > 0, ∀ τ, τ₀ < τ → τ ≤ τ₁ → ∀ v, IsPotAE μ xt ds bdry f τ v →
-      CutoffAt μ xt ds bdry τ ε v)
     (hcol : ∀ σ, Col σ ⊆ Omega xt σ) {adm : (M → V) → Prop}
     (hadm : ∀ u w, bdry u → bdry w → adm (u - w))
     (huc : ∀ τ σ, τ < σ → UCOnAE μ xt ds adm τ (Col σ))
     (hnull : ∀ σ, σ ≤ τ₁ → nullF f σ) {v₁ : M → V} (h₁ : IsPotAE μ xt ds bdry f τ₁ v₁) :
     ∃ v, IsPotAE μ xt ds bdry f τ₀ v ∧ ∀ᵐ p ∂μ, p ∈ Omega xt τ₁ → v p = v₁ p := by
   obtain ⟨-, -, -, c, -, hstep⟩ :=
-    uniform_localStepAE hS hds hbdry hnullF hcont hpos hquant hcut hcol hadm huc
+    uniform_localStepAE hS hds hbdry hnullF hcont hpos hquant hcol hadm huc
   exact layer_stripping_ae hstep (fun σ _ h => hnull σ h) h₁
 
 end Uniform

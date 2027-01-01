@@ -22,8 +22,10 @@ instantiates `ShellRest` for the flat metric, field by field, at the level that 
 
 Every Prop field of `TensorRigidityInputs` is either
 
-* **PROVED** here (`compactS`, `tauCont`, `tauPos`, `cutoff`, `colSub`, `ucOnTau`, `admSub`,
-  `dsAdd`, `bdryAdd`, `bdryZero`, `topEmpty`), or
+* **PROVED** here (`compactS`, `tauCont`, `tauPos`, `colSub`, `ucOnTau`, `admSub`,
+  `dsAdd`, `bdryAdd`, `bdryZero`, `topEmpty`; the former `cutoff` field is REMOVED, since it held
+  with `u := v` for every instance, RULING_CUTOFF, now `TauChartFamily3D.cutoffAt_self` inside
+  the layer step), or
 * **OPEN**, a field of `FlatOpen` with its owner, or of `CapSplit` (all open):
   | field | owner |
   |---|---|
@@ -148,20 +150,6 @@ theorem flat_bdryZero : flatD.bdry 0 := shellBdry_zero _ _
 
 theorem flat_topEmpty : Omega (shellXt 6) 6 = ∅ := omega_shellXt_top (by norm_num)
 
-/-- **`cutoff` is a theorem, for every instance**: `CutoffAt` asks for a class field that agrees
-with `v` (and whose `d^s` agrees with `d^s v`) a.e. on `Ω_{τ+ε}`, and `v` itself is one, since a
-potential carries the boundary condition (`IsPotAE.2`). No cutoff function is needed. -/
-theorem cutoffAt_self {M V W : Type*} [MeasurableSpace M] {μ : Measure M} {xt : M → ℝ}
-    {ds : (M → V) → M → W} {bdry : (M → V) → Prop} {f : M → W} {τ ε : ℝ} {v : M → V}
-    (hv : TauChartFamily3D.IsPotAE μ xt ds bdry f τ v) :
-    TauChartFamily3D.CutoffAt μ xt ds bdry τ ε v :=
-  ⟨v, hv.2, Filter.Eventually.of_forall fun _ _ => rfl, Filter.Eventually.of_forall fun _ _ => rfl⟩
-
-theorem flat_cutoff {f : E3 → Sym6} : ∀ ε > 0, ∀ τ, (1 / 4 : ℝ) < τ → τ ≤ 6 → ∀ v,
-    TauChartFamily3D.IsPotAE volume (shellXt 6) flatD.ds flatD.bdry f τ v →
-    TauChartFamily3D.CutoffAt volume (shellXt 6) flatD.ds flatD.bdry τ ε v :=
-  fun _ _ _ _ _ _ hv => cutoffAt_self hv
-
 /-! ## The open fields -/
 
 /-- **The open inputs at the flat metric**, with their owners (table in the module docstring).
@@ -198,7 +186,6 @@ theorem flat_inputs {f : E3 → Sym6} (O : FlatOpen f) :
   compactS := flat_compactS
   tauCont := flat_tauCont
   tauPos := flat_tauPos
-  cutoff := flat_cutoff
   colSub := flat_colSub
   ucOnTau := flat_ucOnTau
   admSub := flat_admSub
@@ -471,13 +458,6 @@ info: 'MathlibExtTest.GlobalTensorRigidityFlat3D.old_inner_no_chart' depends on 
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms MathlibExtTest.GlobalTensorRigidityFlat3D.old_inner_no_chart
-/--
-info: 'MathlibExtTest.GlobalTensorRigidityFlat3D.flat_cutoff' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms MathlibExtTest.GlobalTensorRigidityFlat3D.flat_cutoff
 
 /--
 info: 'MathlibExtTest.GlobalTensorRigidityFlat3D.old_nullSub_false' depends on axioms: [propext,

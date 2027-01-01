@@ -138,9 +138,6 @@ structure TensorRigidityInputs (Kof : (ι → ℝ) → LocalInjectivity3D.ChartC
   /-- The chart margins are positive on `S` (strict convexity of the level sets): owner
   "Prove uniform layer step". -/
   tauPos : ∀ x ∈ S, ∀ i, 0 < marg (q x) i
-  /-- The cutoff `χ v` of a potential (weak product rule): owner "Prove uniform layer step". -/
-  cutoff : ∀ ε > 0, ∀ τ, τ₀ < τ → τ ≤ τ₁ → ∀ v, TauChartFamily3D.IsPotAE μ xt ds bdry f τ v →
-    TauChartFamily3D.CutoffAt μ xt ds bdry τ ε v
   /-- The collar of a level lies in its layer: owner "Prove uniform layer step". -/
   colSub : ∀ σ, Col σ ⊆ Omega xt σ
   /-- Unique continuation on each `Ω_τ` from the collar (`UCOnTau3D`). Asked at every `τ < σ`,
@@ -200,7 +197,7 @@ theorem global_tensor_rigidity {Kof : (ι → ℝ) → LocalInjectivity3D.ChartC
     exact ⟨η₀, hη₀, fun η h1 h2 => hη η h1 h2⟩
   -- rungs 6a + 6b, a.e.: one class on `S`, the uniform step, strip from the empty top layer
   obtain ⟨v, hv, -⟩ := TauChartFamily3D.uniform_layer_stripping_ae (μ := μ) I.compactS I.dsAdd
-    I.bdryAdd I.nullSub I.tauCont I.tauPos hquant I.cutoff I.colSub I.admSub I.ucOnTau hnull
+    I.bdryAdd I.nullSub I.tauCont I.tauPos hquant I.colSub I.admSub I.ucOnTau hnull
     (isPotAE_zero_of_empty I.topEmpty I.bdryZero)
   exact ⟨v, hv.2, hv.1⟩
 
