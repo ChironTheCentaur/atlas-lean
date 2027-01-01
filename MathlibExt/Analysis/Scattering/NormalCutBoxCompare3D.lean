@@ -83,9 +83,12 @@ open MathlibExt.Analysis.Scattering.PolarBoxDeviation3D (polarBox boxSet isClose
 open MathlibExt.Analysis.Scattering.PolarBoxCover3D (ovlNum rowT rowT_pos)
 open MathlibExt.Analysis.Scattering.PolarBoxFamily3D (boxH1 famA)
 open MathlibExt.Analysis.Scattering.PolarBoxLargeScale3D (phiScale psiScale contDiff_phiScale
-  abs_phiScale_le fderiv_phiScale_le mem_boxSet_of_phiScale_ne phiScale_mul_psiScale
-  etaLarge etaLarge_pos familyR familyR_facts tsum_chi_sq_le_R GφUnit GφUnit_nonneg)
-open MathlibExt.Analysis.Scattering.DivL2Extension3D (L2S cutL)
+  abs_phiScale_le phiScale_mul_psiScale etaLarge etaLarge_pos familyR familyR_facts
+  tsum_chi_sq_le_R GφUnit GφUnit_nonneg)
+open MathlibExt.Analysis.Scattering.NormalCutGlobalSchur3D (fderiv_phiScale_le mem_boxSet_of_phiScale_ne
+  dscLaunch dscLaunch_nonneg nbrSet measurableSet_nbrSet mulInd mulInd_ae_of_measurable mulInd_ae cutL_ae tr_cut_eq_cutL_nbr tr_cut_add normalKernelCoVAE_ntPsi)
+open MathlibExt.Analysis.Scattering.DivL2Extension3D (cutL)
+open MathlibExt.Analysis.Scattering.FrozenHodgeGrad3D (L2S)
 open MathlibExt.Analysis.Scattering.ScatteringTensorSymbol3D (bendForm)
 open MathlibExt.Analysis.Scattering.ScatCutKernelFourier3D (cutEps cutEps_pos psiCut
   psiCut_eq_zero cutNormalKernel)
@@ -101,7 +104,8 @@ open MathlibExt.Analysis.Scattering.NormalCutFlowKernel3D (famMD famMD_pos etaBe
   kernelTrueAbs etaKernel etaKernel_pos launchOp_eq_global_kernel)
 open MathlibExt.Analysis.Scattering.KernelL2ToH1Schur3D (CExpKernel decayProf)
 open MathlibExt.Analysis.Scattering.ScatCommutatorBound3D (cexp_h1_bound sum_sq_matrix_le)
-open MathlibExt.Analysis.Scattering.HalfSobolevDomainWiring3D (wSq halfWeight comp)
+open MathlibExt.Analysis.Scattering.HalfSobolevDomainWiring3D (wSq halfWeight)
+open MathlibExt.Analysis.Scattering.PolarBoxFamily3D (comp)
 open MathlibExt.Analysis.Scattering.WeakDerivToFourierH1_3D (wSq_le_of_weak)
 
 /-! ## Section 1: `nbrSet`, `mulInd`, Box Cutoff Identities, and `NormalKernelCoVAE` -/
@@ -109,162 +113,6 @@ open MathlibExt.Analysis.Scattering.WeakDerivToFourierH1_3D (wSq_le_of_weak)
 section Helpers
 
 variable {K : ChartClass}
-
-/-- The `4 R`-dilated neighborhood box `Φ_j(boxSet (4 * R))` in chart coordinates. -/
-def nbrSet (_c : ChartAt K) (R : ℝ) (B : AffBox) : Set E3 :=
-  B.map '' boxSet (4 * R)
-
-lemma measurableSet_nbrSet (c : ChartAt K) {R : ℝ} (hR : 0 ≤ R) (B : AffBox) :
-    MeasurableSet (nbrSet c R B) := by
-  have hcomp : IsCompact (boxSet (4 * R)) :=
-    Metric.isCompact_of_isClosed_isBounded (isClosed_boxSet (4 * R))
-      ((Metric.isBounded_iff_subset_closedBall 0).2 ⟨8 * R, fun Z hZ => by
-        rw [Metric.mem_closedBall, dist_zero_right]
-        exact (norm_le_of_box hZ).trans (by linarith)⟩)
-  exact (hcomp.image B.continuous_map).isClosed.measurableSet
-
-/-- Indicator multiplication `1_S • u` on `c.ch.L2F K.r` (returns `0` if `S` is not measurable). -/
-def mulInd {c : ChartAt K} (S : Set E3) (u : c.ch.L2F K.r) : c.ch.L2F K.r :=
-  open Classical in
-  if hS : MeasurableSet S then
-    ((Lp.memLp u).of_le
-      ((Lp.aestronglyMeasurable u).indicator hS)
-      (Filter.Eventually.of_forall fun z => by
-        by_cases hz : z ∈ S <;> simp [Set.indicator, hz])).toLp
-      (S.indicator (u : E3 → Sym6))
-  else 0
-
-lemma mulInd_ae_of_measurable {c : ChartAt K} {S : Set E3} (hS : MeasurableSet S)
-    (u : c.ch.L2F K.r) :
-    (mulInd S u : E3 → Sym6) =ᵐ[c.ch.measureF K.r] S.indicator (u : E3 → Sym6) := by
-  classical
-  unfold mulInd
-  rw [dite_eq_left hS]
-  exact MemLp.coeFn_toLp _
-
-/-- Convenience form of `mulInd_ae` specialized to `nbrSet c R B` (always compact hence measurable). -/
-theorem mulInd_ae {c : ChartAt K} (S : Set E3) (u : c.ch.L2F K.r)
-    (hS : MeasurableSet S := by assumption) :
-    (mulInd S u : E3 → Sym6) =ᵐ[c.ch.measureF K.r] S.indicator (u : E3 → Sym6) :=
-  mulInd_ae_of_measurable hS u
-
-/-- `cutL φ` acts pointwise a.e. by scalar multiplication by `(φ Z : ℂ)`. -/
-lemma cutL_ae {φ : E3 → ℝ} (hφ : ContDiff ℝ 1 φ) {M : ℝ} (hM : ∀ Z, |φ Z| ≤ M) (w : L2S) :
-    (cutL φ hφ hM w : E3 → Sym6) =ᵐ[volume] fun Z => (φ Z : ℂ) • (w : E3 → Sym6) Z := by
-  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM 0)
-  have hmem : ∀ v : L2S, MemLp (fun Z => (φ Z : ℂ) • (v : E3 → Sym6) Z) 2 volume := fun v =>
-    (Lp.memLp v).of_le
-      ((Complex.continuous_ofReal.comp hφ.continuous).aestronglyMeasurable.smul
-        (Lp.aestronglyMeasurable v))
-      (Filter.Eventually.of_forall fun Z => by
-        rw [norm_smul, Complex.norm_real, Real.norm_eq_abs]
-        exact mul_le_mul_of_nonneg_right (hM Z) (norm_nonneg _))
-  let Tmul : L2S →L[ℂ] L2S :=
-    LinearMap.mkContinuous
-      { toFun := fun v => (hmem v).toLp _
-        map_add' := fun v₁ v₂ => Lp.ext (by
-          filter_upwards [(hmem (v₁ + v₂)).coeFn_toLp, (hmem v₁).coeFn_toLp,
-            (hmem v₂).coeFn_toLp, Lp.coeFn_add v₁ v₂,
-            Lp.coeFn_add ((hmem v₁).toLp _) ((hmem v₂).toLp _)] with Z h1 h2 h3 h4 h5
-          rw [h5, Pi.add_apply, h1, h2, h3, h4, Pi.add_apply, smul_add])
-        map_smul' := fun a v => Lp.ext (by
-          filter_upwards [(hmem (a • v)).coeFn_toLp, (hmem v).coeFn_toLp,
-            Lp.coeFn_smul a v, Lp.coeFn_smul a ((hmem v).toLp _)] with Z h1 h2 h3 h4
-          rw [RingHom.id_apply, h4, Pi.smul_apply, h1, h2, h3, Pi.smul_apply, smul_comm]) }
-      M fun v => by
-        change ‖(hmem v).toLp _‖ ≤ M * ‖v‖
-        rw [Lp.norm_toLp, Lp.norm_def]
-        have hle : eLpNorm (fun Z => (φ Z : ℂ) • (v : E3 → Sym6) Z) 2 volume ≤
-            eLpNorm (fun Z => M • (v : E3 → Sym6) Z) 2 volume :=
-          eLpNorm_mono_ae (Filter.Eventually.of_forall fun Z => by
-            rw [norm_smul, norm_smul, Complex.norm_real, Real.norm_eq_abs,
-              Real.norm_of_nonneg hM0]
-            exact mul_le_mul_of_nonneg_right (hM Z) (norm_nonneg _))
-        have hsc := eLpNorm_const_smul M (v : E3 → Sym6) (p := 2) (μ := volume)
-        rw [Real.enorm_eq_ofReal hM0] at hsc
-        have h1 := hle.trans hsc.le
-        have hfin : eLpNorm (v : E3 → Sym6) 2 volume ≠ ⊤ := (Lp.memLp v).eLpNorm_ne_top
-        calc (eLpNorm (fun Z => (φ Z : ℂ) • (v : E3 → Sym6) Z) 2 volume).toReal
-            ≤ (ENNReal.ofReal M * eLpNorm (v : E3 → Sym6) 2 volume).toReal :=
-              ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfin) h1
-          _ = M * (eLpNorm (v : E3 → Sym6) 2 volume).toReal := by
-              rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal hM0]
-  have heq : cutL φ hφ hM = Tmul := by
-    refine DivL2Extension3D.eq_of_eq_on_C1c fun s => ?_
-    rw [DivL2Extension3D.cutL_toL2 φ hφ hM s]
-    refine Lp.ext ?_
-    filter_upwards [(hmem (DivL2Extension3D.toL2 s)).coeFn_toLp,
-      MemLp.coeFn_toLp (DivL2Extension3D.memLp_vec _),
-      MemLp.coeFn_toLp (DivL2Extension3D.memLp_vec _)] with Z h1 h2 h3
-    rw [h1, h2, h3]
-    ext i; simp [DivL2Extension3D.cutLin, DivL2Extension3D.vec]
-  rw [heq]
-  exact (hmem w).coeFn_toLp
-
-/-- **`tr (Y.cut j u) = cutL φ₀ (tr (mulInd (nbrSet j) u))`** since `φ₀` vanishes outside
-`boxSet R ⊆ boxSet (4 * R)`. -/
-theorem tr_cut_eq_cutL_nbr {c : ChartAt K} {R : ℝ} (hR : 0 < R) (hη : c.η ≤ etaLarge K R)
-    {F : ℝ} (hF : 1 ≤ F) {δ : ℝ}
-    (j : (familyR c hR hη F (one_pos.trans_le hF) δ).ι) (u : c.ch.L2F K.r) :
-    let P := familyR c hR hη F (one_pos.trans_le hF) δ
-    let Y := P.toBoxFamily
-    tr c.ch K.r (P.box j).B (Y.cut j u) =
-      cutL (Y.B j).φ (Y.B j).contDiff1 (Y.B j).le_one
-        (tr c.ch K.r (P.box j).B (mulInd (nbrSet c R (P.box j).B) u)) := by
-  intro P Y
-  have hS : MeasurableSet (nbrSet c R (P.box j).B) := measurableSet_nbrSet c hR.le (P.box j).B
-  refine Lp.ext ?_
-  have h1 := tr_ae c.ch K.r (P.box j).B (Y.cut j u)
-  have h2 := cutL_ae (Y.B j).contDiff1 (Y.B j).le_one
-    (tr c.ch K.r (P.box j).B (mulInd (nbrSet c R (P.box j).B) u))
-  have h3 := tr_ae c.ch K.r (P.box j).B (mulInd (nbrSet c R (P.box j).B) u)
-  have hmap_ae : ∀ {f g : E3 → Sym6}, f =ᵐ[c.ch.measureF K.r] g →
-      ∀ᵐ Z ∂volume, sT c.ch K.r (P.box j).B Z • f ((P.box j).B.map Z) =
-        sT c.ch K.r (P.box j).B Z • g ((P.box j).B.map Z) := fun hfg =>
-    BoxDataTransport3D.tr_congr_ae c.ch K.r (P.box j).B hfg
-  filter_upwards [h1, h2, h3, hmap_ae (P.cut_ae j u),
-    hmap_ae (mulInd_ae_of_measurable hS u)] with Z hZ1 hZ2 hZ3 hZ4 hZ5
-  rw [hZ1, hZ2, hZ3, hZ4, hZ5]
-  change (sT c.ch K.r (P.box j).B Z : ℝ) •
-      (((phiScale R ((P.box j).B.inv ((P.box j).B.map Z)) : ℝ) : ℂ) •
-        (u : E3 → Sym6) ((P.box j).B.map Z)) =
-    ((phiScale R Z : ℝ) : ℂ) •
-      ((sT c.ch K.r (P.box j).B Z : ℝ) •
-        (nbrSet c R (P.box j).B).indicator (u : E3 → Sym6) ((P.box j).B.map Z))
-  rw [AffBox.inv_map]
-  by_cases hφ : phiScale R Z = 0
-  · simp [hφ]
-  · have hZ : Z ∈ boxSet R := mem_boxSet_of_phiScale_ne hR hφ
-    have hmem : (P.box j).B.map Z ∈ nbrSet c R (P.box j).B :=
-      ⟨Z, fun i => (hZ i).trans (by linarith), rfl⟩
-    rw [Set.indicator_of_mem hmem, smul_comm]
-
-/-- Linearity of `tr ∘ Y.cut j`. -/
-theorem tr_cut_add {c : ChartAt K} {R : ℝ} (hR : 0 < R) (hη : c.η ≤ etaLarge K R)
-    {F : ℝ} (hF : 1 ≤ F) {δ : ℝ}
-    (j : (familyR c hR hη F (one_pos.trans_le hF) δ).ι) (u v : c.ch.L2F K.r) :
-    let P := familyR c hR hη F (one_pos.trans_le hF) δ
-    let Y := P.toBoxFamily
-    tr c.ch K.r (P.box j).B (Y.cut j (u + v)) =
-      tr c.ch K.r (P.box j).B (Y.cut j u) + tr c.ch K.r (P.box j).B (Y.cut j v) := by
-  intro P Y
-  rw [← map_add]
-  congr 1
-  refine Lp.ext ?_
-  filter_upwards [P.cut_ae j (u + v), P.cut_ae j u, P.cut_ae j v,
-    Lp.coeFn_add u v, Lp.coeFn_add (Y.cut j u) (Y.cut j v)] with z h1 h2 h3 h4 h5
-  rw [h5, Pi.add_apply, h1, h2, h3, h4, Pi.add_apply, smul_add]
-
-/-- **`NormalKernelCoVAE K (ntPsi K (wtPsi K))`** for every class with `K.χ = χ₁`. -/
-theorem normalKernelCoVAE_ntPsi (hχ : K.χ = χ₁) :
-    NormalKernelCoVAE K (ntPsi K (wtPsi K)) := by
-  refine normalKernelCoVAE_ntPsi_body K fun c F z l θ hne => ?_
-  have hψ : psiCut cutEps l ≠ 0 := psiCutWeight_ne_zero hne
-  have hlt : |l| < 1 / 4 := by
-    by_contra hge
-    exact hψ (psiCut_eq_zero cutEps_pos (by unfold cutEps; linarith [not_lt.1 hge]))
-  rw [hχ, χ₁_ne_zero_iff]
-  linarith
 
 end Helpers
 
@@ -274,16 +122,6 @@ section GlobalSchur
 
 variable {K : ChartClass}
 
-/-- Scaled coordinate distance `d_sc(z, y) = |Δ₀| + √(Δ₁² + Δ₂²)` where
-`Δ = diag(scale z)⁻¹ (psiAt z y)`. -/
-def dscLaunch (pkg : CapExpPkg K) (c : ChartAt K) (z y : E3) : ℝ :=
-  let w := psiAt pkg c z y
-  let d := scale c.rr c.d c.η z
-  |w 0 / d 0| + √((w 1 / d 1) ^ 2 + (w 2 / d 2) ^ 2)
-
-lemma dscLaunch_nonneg (pkg : CapExpPkg K) (c : ChartAt K) (z y : E3) :
-    0 ≤ dscLaunch pkg c z y := by
-  unfold dscLaunch; positivity
 
 /-- **Pure elementary AM-GM + inverse-square Gaussian inequality**:
 for all `κ ∈ [κ_min, κ_max]`, `F ≥ 1`, `Δ₀ ∈ ℝ`, `s > 0`, letting `r = |Δ₀| + s`:
@@ -413,7 +251,7 @@ theorem exists_goodNormal_and_global_decay (hr : K.r = 0) (hχ : K.χ = χ₁)
                 ((T u : E3 → Sym6) z) i =
                   ∑ j : Fin 6, ∫ y in c.ch.region,
                     ((kernelTrue pkg c F z y i j : ℝ) : ℂ) * ((u : E3 → Sym6) y) j) := by
-  exact NormalCutBoxCompare3D.global_decay_and_schur_impl hr hχ D hDR pkg hF
+  exact NormalCutGlobalSchur3D.global_decay_and_schur_impl hr hχ D hDR pkg hF
 
 end GlobalSchur
 
@@ -431,13 +269,13 @@ Proved by a single global Schur bound on `1_{d_sc ≥ R / 4}` times `ovlNum = 26
 theorem exists_far_boxH1_sum_le (hr : K.r = 0) (hχ : K.χ = χ₁)
     (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁) (pkg : CapExpPkg K)
     {F : ℝ} (hF : 1 ≤ F) :
-    ∃ Co ≥ 0, ∀ {R : ℝ}, 4 ≤ R →
+    ∃ Co ≥ 0, ∀ {R : ℝ} (hR4 : 4 ≤ R),
       ∃ (η_far : ℝ) (hηf : 0 < η_far) (hηle : η_far ≤ etaLarge K R),
         ∀ (c : ChartAt K) (hcη : c.η ≤ η_far)
           (fam : CurveFamily c.ch), TrueFam K fam →
           ∀ {δ : ℝ}, 0 < δ → 32 * δ * R ≤ 1 →
             ∀ (u : c.ch.L2F K.r),
-              let hR0 : 0 < R := lt_of_lt_of_le (by norm_num) (by assumption : 4 ≤ R)
+              let hR0 : 0 < R := lt_of_lt_of_le (by norm_num) hR4
               let hF0 : 0 < F := one_pos.trans_le hF
               let P := familyR c hR0 (hcη.trans hηle) F hF0 δ
               let Y := P.toBoxFamily
@@ -450,7 +288,7 @@ theorem exists_far_boxH1_sum_le (hr : K.r = 0) (hχ : K.χ = χ₁)
                   boxH1 (tr c.ch K.r (P.box j).B
                     (Y.cut j (N (u - mulInd (nbrSet c R (P.box j).B) u)))) ^ 2 ≤
                   Co ^ 2 * ‖u‖ ^ 2 / R ^ 2) := by
-  exact NormalCutBoxCompare3D.far_boxH1_sum_impl hr hχ D hDR pkg hF
+  exact NormalCutFarBoxH13D.far_boxH1_sum_impl hr hχ D hDR pkg hF
 
 end FarBound
 
@@ -468,13 +306,13 @@ combines `ScatBendEFrame3D.cutNormalOp_eframe_boxH1_le` (`E_frame`) with `Normal
 theorem exists_near_freeze_boxH1_le (hr : K.r = 0) (hχ : K.χ = χ₁)
     (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁) (pkg : CapExpPkg K)
     {F : ℝ} (hF : 1 ≤ F) :
-    ∃ Cn ≥ 0, ∀ {R : ℝ}, 4 ≤ R →
+    ∃ Cn ≥ 0, ∀ {R : ℝ} (hR4 : 4 ≤ R),
       ∃ (η_near : ℝ) (hηn : 0 < η_near) (hηle : η_near ≤ etaLarge K R),
         ∀ (c : ChartAt K) (hcη : c.η ≤ η_near)
           (fam : CurveFamily c.ch), TrueFam K fam →
           ∀ {δ : ℝ}, 0 < δ → 32 * δ * R ≤ 1 →
             ∀ (u : c.ch.L2F K.r),
-              let hR0 : 0 < R := lt_of_lt_of_le (by norm_num) (by assumption : 4 ≤ R)
+              let hR0 : 0 < R := lt_of_lt_of_le (by norm_num) hR4
               let hF0 : 0 < F := one_pos.trans_le hF
               let P := familyR c hR0 (hcη.trans hηle) F hF0 δ
               let Y := P.toBoxFamily
@@ -495,7 +333,7 @@ theorem exists_near_freeze_boxH1_le (hr : K.r = 0) (hχ : K.χ = χ₁)
                     tr c.ch K.r (P.box j).B
                       (Y.cut j (N (mulInd (nbrSet c R (P.box j).B) u)))) ≤
                   (Cn / R + Cn * xc c.rr c.d c.η (P.ctr j) * R) * ‖w‖ := by
-  exact NormalCutBoxCompare3D.near_freeze_boxH1_impl hr hχ D hDR pkg hF
+  exact NormalCutNearFreeze3D.near_freeze_boxH1_impl hr hχ D hDR pkg hF
 
 end NearBound
 

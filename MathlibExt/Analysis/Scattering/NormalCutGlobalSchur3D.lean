@@ -41,7 +41,7 @@ noncomputable section
 namespace MathlibExt.Analysis.Scattering.NormalCutGlobalSchur3D
 
 open Real Set MeasureTheory Filter Topology
-open scoped ENNReal InnerProductSpace FourierTransform
+open scoped ENNReal NNReal InnerProductSpace FourierTransform
 open MathlibExt.Analysis.Scattering.ScatTensorDefs3D (E3 Sym6 Vec3C CurveFamily ScatChart)
 open MathlibExt.Analysis.Scattering.PolarCapScatChart3D (Form3D xc ρc Ψ pullMetric region s₀
   scale)
@@ -55,9 +55,10 @@ open MathlibExt.Analysis.Scattering.PolarBoxDeviation3D (polarBox boxSet isClose
 open MathlibExt.Analysis.Scattering.PolarBoxCover3D (ovlNum rowT rowT_pos)
 open MathlibExt.Analysis.Scattering.PolarBoxFamily3D (boxH1 famA)
 open MathlibExt.Analysis.Scattering.PolarBoxLargeScale3D (phiScale psiScale contDiff_phiScale
-  abs_phiScale_le fderiv_phiScale_le mem_boxSet_of_phiScale_ne phiScale_mul_psiScale
-  etaLarge etaLarge_pos familyR familyR_facts tsum_chi_sq_le_R GφUnit GφUnit_nonneg)
-open MathlibExt.Analysis.Scattering.DivL2Extension3D (L2S cutL)
+  abs_phiScale_le phiScale_mul_psiScale etaLarge etaLarge_pos familyR familyR_facts
+  tsum_chi_sq_le_R GφUnit GφUnit_nonneg)
+open MathlibExt.Analysis.Scattering.DivL2Extension3D (cutL)
+open MathlibExt.Analysis.Scattering.FrozenHodgeGrad3D (L2S)
 open MathlibExt.Analysis.Scattering.ScatteringTensorSymbol3D (bendForm)
 open MathlibExt.Analysis.Scattering.ScatCutKernelFourier3D (cutEps cutEps_pos psiCut
   psiCut_eq_zero cutNormalKernel)
@@ -73,9 +74,24 @@ open MathlibExt.Analysis.Scattering.NormalCutFlowKernel3D (famMD famMD_pos etaBe
   kernelTrueAbs etaKernel etaKernel_pos launchOp_eq_global_kernel)
 open MathlibExt.Analysis.Scattering.KernelL2ToH1Schur3D (CExpKernel decayProf)
 open MathlibExt.Analysis.Scattering.ScatCommutatorBound3D (cexp_h1_bound sum_sq_matrix_le)
-open MathlibExt.Analysis.Scattering.HalfSobolevDomainWiring3D (wSq halfWeight comp)
+open MathlibExt.Analysis.Scattering.HalfSobolevDomainWiring3D (wSq halfWeight)
+open MathlibExt.Analysis.Scattering.PolarBoxFamily3D (comp)
 open MathlibExt.Analysis.Scattering.WeakDerivToFourierH1_3D (wSq_le_of_weak)
 
+
+
+/-- `1 / R` gradient bound for `phiScale R` (alias of `norm_fderiv_phiScale_le`). -/
+theorem fderiv_phiScale_le {R : ℝ} (hR : 0 < R) (Z : E3) :
+    ‖fderiv ℝ (phiScale R) Z‖ ≤ GφUnit / R :=
+  PolarBoxLargeScale3D.norm_fderiv_phiScale_le hR Z
+
+/-- `phiScale R Z ≠ 0` forces `Z ∈ boxSet R` (via `phiScale · psiScale = phiScale`). -/
+theorem mem_boxSet_of_phiScale_ne {R : ℝ} (hR : 0 < R) {Z : E3} (h : phiScale R Z ≠ 0) :
+    Z ∈ boxSet R := by
+  refine PolarBoxLargeScale3D.mem_boxSet_of_psiScale_ne hR fun hψ => h ?_
+  have := PolarBoxLargeScale3D.phiScale_mul_psiScale R Z
+  rw [hψ, mul_zero] at this
+  exact this.symm
 
 /-! ## Section 1: `nbrSet`, `mulInd`, Box Cutoff Identities, and `NormalKernelCoVAE` -/
 
@@ -208,7 +224,7 @@ theorem tr_cut_eq_cutL_nbr {c : ChartAt K} {R : ℝ} (hR : 0 < R) (hη : c.η �
   by_cases hφ : phiScale R Z = 0
   · simp [hφ]
   · have hZ : Z ∈ boxSet R := mem_boxSet_of_phiScale_ne hR hφ
-    have hmem : (P.box j).B.map Z ∈ nbrSet c R (P.box j).B :=
+    have hmem : ((P.box j).B.map Z) ∈ nbrSet c R (P.box j).B :=
       ⟨Z, fun i => (hZ i).trans (by linarith), rfl⟩
     rw [Set.indicator_of_mem hmem, smul_comm]
 
@@ -249,7 +265,7 @@ section GlobalSchurImpl
 variable {K : ChartClass}
 
 /-- For `A ∘ B = id` on `ℝ³` with `‖A - id‖ ≤ 1 / 2`, `|det B|⁻¹ = |det A| ≤ 21`. -/
-private lemma det_inv_le_of_near_id {A B : E3 →L[ℝ] E3}
+lemma det_inv_le_of_near_id {A B : E3 →L[ℝ] E3}
     (hcomp : A.comp B = ContinuousLinearMap.id ℝ E3)
     (hA : ‖A - ContinuousLinearMap.id ℝ E3‖ ≤ 1 / 2) :
     |((B : E3 →ₗ[ℝ] E3).det)|⁻¹ ≤ 21 := by
@@ -337,7 +353,7 @@ private lemma det_inv_le_of_near_id {A B : E3 →L[ℝ] E3}
 
 /-- Elementary bound `x ^ (-8 : ℝ) * rexp (-1 / (4 * x)) ≤ 4 ^ 8 * (Nat.factorial 8 : ℝ)`
 for every `x > 0`. -/
-private lemma rpow_neg_eight_mul_exp_le {x : ℝ} (hx : 0 < x) :
+lemma rpow_neg_eight_mul_exp_le {x : ℝ} (hx : 0 < x) :
     x ^ (-8 : ℤ) * rexp (-1 / (4 * x)) ≤ 4 ^ 8 * (Nat.factorial 8 : ℝ) := by
   set t := 1 / (4 * x)
   have ht : 0 < t := by positivity
@@ -361,7 +377,7 @@ private lemma rpow_neg_eight_mul_exp_le {x : ℝ} (hx : 0 < x) :
 
 /-- Elementary 1D integral bound `∫ t : ℝ, |t| ^ (-1 / 2 : ℝ) * rexp (-b * |t|) ≤ 4 + 2 / b`
 and `∫ t : ℝ, rexp (-b * |t|) ≤ 2 / b` for `b > 0`. -/
-private lemma integrable_abs_rpow_neg_half_exp {b : ℝ} (hb : 0 < b) :
+lemma integrable_abs_rpow_neg_half_exp {b : ℝ} (hb : 0 < b) :
     Integrable (fun t : ℝ => |t| ^ (-1 / 2 : ℝ) * rexp (-b * |t|)) ∧
     Integrable (fun t : ℝ => rexp (-b * |t|)) ∧
     (∫ t : ℝ, |t| ^ (-1 / 2 : ℝ) * rexp (-b * |t|)) ≤ 4 + 2 / b ∧
@@ -482,7 +498,7 @@ private lemma integrable_abs_rpow_neg_half_exp {b : ℝ} (hb : 0 < b) :
 /-- Elementary Cartesian Fubini bound in `ℝ²` (zero polar coordinates!):
 `∫ p : ℝ × ℝ, (1 / √(p.1² + p.2²) + 1) * rexp (-a * √(p.1² + p.2²))` is integrable and bounded
 by `(4 + 4 / a) ^ 2 + (4 / a) ^ 2` for `a > 0`. -/
-private lemma integral_2d_inv_norm_exp_le {a : ℝ} (ha : 0 < a) :
+lemma integral_2d_inv_norm_exp_le {a : ℝ} (ha : 0 < a) :
     let g : ℝ × ℝ → ℝ := fun p =>
       (if p.1 = 0 ∧ p.2 = 0 then 0 else (√(p.1 ^ 2 + p.2 ^ 2))⁻¹ + 1) *
         rexp (-a * √(p.1 ^ 2 + p.2 ^ 2))
@@ -576,10 +592,10 @@ section GlobalDecayCore
 variable {K : ChartClass}
 
 /-- Uniform upper bound on `ρc` over all charts `c : ChartAt K` with `c.η ≤ famEta K`. -/
-private def rhoHi (K : ChartClass) : ℝ :=
+def rhoHi (K : ChartClass) : ℝ :=
   (1 + K.dhi) * K.rhi + (1 + K.l₂) * PolarBoxFamily3D.famEta K
 
-private lemma rhoHi_pos (K : ChartClass) : 0 < rhoHi K := by
+lemma rhoHi_pos (K : ChartClass) : 0 < rhoHi K := by
   unfold rhoHi
   have hr : 0 < K.rhi := K.rlo_pos.trans_le K.rlo_le_rhi
   have hd : 0 ≤ K.dhi := K.dlo_pos.le.trans K.dlo_le_dhi
@@ -588,7 +604,7 @@ private lemma rhoHi_pos (K : ChartClass) : 0 < rhoHi K := by
   positivity
 
 /-- Uniform chart bounds on `c.ch.region` when `c.η ≤ min (etaKernel D hDR pkg) (etaBend D)`. -/
-private lemma cap_chart_bounds (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁)
+lemma cap_chart_bounds (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁)
     (pkg : CapExpPkg K) {c : ChartAt K}
     (hη : c.η ≤ min (etaKernel D hDR pkg) (etaBend D)) :
     K.rlo / 2 ≤ s₀ c.rr c.d c.η ∧
@@ -632,7 +648,7 @@ private lemma cap_chart_bounds (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ 
   exact ⟨hxc_pos, hxc_le, hρ_lo, hρ_hi⟩
 
 /-- Second-order Taylor remainder + own-bend comparison for `psiAt` on `ball (z, z) ρ_diam`. -/
-private lemma psiAt_taylor_second_order (pkg : CapExpPkg K) (c : ChartAt K)
+lemma psiAt_taylor_second_order (pkg : CapExpPkg K) (c : ChartAt K)
     (hη : c.η ≤ pkg.η₁) {z y : E3} (hz1 : ‖z‖ ≤ 1) (hyz : ‖y - z‖ ≤ pkg.ρψ / 2) :
     let g := pullMetric c.O c.rr c.d c.η c.G
     let ψ := ChartLaunchPsi3D.launchPsi g
@@ -766,12 +782,12 @@ private lemma psiAt_taylor_second_order (pkg : CapExpPkg K) (c : ChartAt K)
 
 /-- Exact own-bend identity at `z`:
 `-(1/2) * bil ψ z (t • W_tan) (t • W_tan) 0 = (xc z ^ 2 / ρc z) * ownBendAt c z θ * t ^ 2`. -/
-private lemma neg_half_bil_tan_eq_ownBend (pkg : CapExpPkg K) (c : ChartAt K)
+lemma neg_half_bil_tan_eq_ownBend (pkg : CapExpPkg K) (c : ChartAt K)
     (hη : c.η ≤ pkg.η₁) {z : E3} (hz1 : ‖z‖ ≤ 1 / 2) (t θ : ℝ) :
     let g := pullMetric c.O c.rr c.d c.η c.G
     let ψ := ChartLaunchPsi3D.launchPsi g
       (pkg.φ (ChartLaunchPsiCap3D.capParam c.O c.rr c.d c.η)) pkg.ε₁
-    let W := KernelToBox3D.diagLin (scale c.rr c.d c.η z) (LaunchSphereCoV3D.lv 0 θ)
+    let W := KernelToBox3D.diagLin (scale c.rr c.d c.η z) (LaunchSphereCoV3D.lv 0 θ);
     -(1 / 2 : ℝ) * BoxModelOwnBend3D.bil ψ z (t • W) (t • W) 0 =
       (xc c.rr c.d c.η z ^ 2 / ρc c.rr c.d c.η z) * ownBendAt c z θ * t ^ 2 := by
   intro g ψ W
@@ -837,7 +853,7 @@ private lemma neg_half_bil_tan_eq_ownBend (pkg : CapExpPkg K) (c : ChartAt K)
 
 /-- Height threshold `etaGlobalDecay` forcing all second-order ray bounds, arrival-velocity bounds,
 and Subcase A/B exponential decay on `c.ch.region`. -/
-private def etaGlobalDecay (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁)
+def etaGlobalDecay (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁)
     (pkg : CapExpPkg K) : ℝ :=
   let κ_min := famMD D
   let ρ_hi := rhoHi K
@@ -853,7 +869,7 @@ private def etaGlobalDecay (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R�
         (min (3 * κ_min / (5 * (1 + K.l₂)))
           (κ_min / (40 * C_err * (1 + K.l₂))))))
 
-private lemma etaGlobalDecay_pos (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁)
+lemma etaGlobalDecay_pos (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁)
     (pkg : CapExpPkg K) : 0 < etaGlobalDecay D hDR pkg := by
   unfold etaGlobalDecay
   have hκ : 0 < famMD D := famMD_pos D
@@ -881,7 +897,7 @@ private lemma etaGlobalDecay_pos (D : MetricTrueFamData K) (hDR : D.Rrest + 1 �
 /-- **Master 2nd-order ray geometry, height preservation, arrival velocity, and Jacobian bound**
 for every pair `z, y ∈ c.ch.region` with `psiAt z y = t • diagLin (scale z) (lv l θ)` and
 `|l| < 1 / 4`. -/
-private lemma exp_ray_second_order (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁)
+lemma exp_ray_second_order (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁)
     (pkg : CapExpPkg K) {c : ChartAt K} (hη : c.η ≤ etaGlobalDecay D hDR pkg)
     {z y : E3} (hz : z ∈ c.ch.region) (hy : y ∈ c.ch.region)
     {l θ t : ℝ} (hl : |l| < 1 / 4)
@@ -1498,7 +1514,7 @@ variable {K : ChartClass}
 
 /-- Pointwise exponential decay of `launchAmp` on `c.ch.region` for `‖t • W‖ < safeExpRad pkg`,
 with an extra `rexp (-F / (4 * xc z))` factor whenever `2 * xc z < xc y`. -/
-private lemma launchAmp_abs_decay (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁)
+lemma launchAmp_abs_decay (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁)
     (pkg : CapExpPkg K) {F : ℝ} (hF : 1 ≤ F) {c : ChartAt K}
     (hη : c.η ≤ etaGlobalDecay D hDR pkg) {z : E3} (hz : z ∈ c.ch.region)
     (i j : Fin 6) (q : ℝ × ℝ × ℝ)
@@ -1911,7 +1927,7 @@ section GlobalSchurAssembly
 variable {K : ChartClass}
 
 /-- For `v : E3` with `cylS v ≠ 0`, `cylS v • lv (cylL v) (cylθ v) = v`. -/
-private lemma cylS_smul_lv_cylInv {v : E3} (hs : LaunchKernelCoV3D.cylS v ≠ 0) :
+lemma cylS_smul_lv_cylInv {v : E3} (hs : LaunchKernelCoV3D.cylS v ≠ 0) :
     LaunchKernelCoV3D.cylS v •
       LaunchSphereCoV3D.lv (LaunchKernelCoV3D.cylL v) (LaunchKernelCoV3D.cylθ v) = v := by
   set s := LaunchKernelCoV3D.cylS v
@@ -1930,9 +1946,20 @@ private lemma cylS_smul_lv_cylInv {v : E3} (hs : LaunchKernelCoV3D.cylS v ≠ 0)
   · simpa [LaunchSphereCoV3D.lv, LaunchKernelCoV3D.cylθ] using hre
   · simpa [LaunchSphereCoV3D.lv, LaunchKernelCoV3D.cylθ] using him
 
+/-- Scaled coordinate distance `d_sc(z, y) = |Δ₀| + √(Δ₁² + Δ₂²)` where
+`Δ = diag(scale z)⁻¹ (psiAt z y)`. -/
+def dscLaunch (pkg : CapExpPkg K) (c : ChartAt K) (z y : E3) : ℝ :=
+  let w := psiAt pkg c z y
+  let d := scale c.rr c.d c.η z
+  |w 0 / d 0| + √((w 1 / d 1) ^ 2 + (w 2 / d 2) ^ 2)
+
+lemma dscLaunch_nonneg (pkg : CapExpPkg K) (c : ChartAt K) (z y : E3) :
+    0 ≤ dscLaunch pkg c z y := by
+  unfold dscLaunch; positivity
+
 /-- Pointwise exponential decay of `kernelTrueAbs`, height preservation `xc z ≤ 2 * xc y`,
 and extra `rexp (-F / (4 * xc z))` decay when `2 * xc z < xc y`. -/
-private lemma kernelTrueAbs_decay_all (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁)
+lemma kernelTrueAbs_decay_all (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁)
     (pkg : CapExpPkg K) {F : ℝ} (hF : 1 ≤ F) {c : ChartAt K}
     (hη : c.η ≤ etaGlobalDecay D hDR pkg) {z y : E3} (hz : z ∈ c.ch.region) (hy : y ∈ c.ch.region)
     (hne : z ≠ y) (i j : Fin 6) :
@@ -2168,13 +2195,13 @@ section GlobalSchurOperator
 variable {K : ChartClass}
 
 /-- Additional `eta` cap ensuring `xc z ≤ min 1 (1 / (4 * rhoHi K * C_z0))` so Set 2 forces `s > 1`. -/
-private def etaGlobalSchur (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁)
+def etaGlobalSchur (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁)
     (pkg : CapExpPkg K) : ℝ :=
   let C_z0 := 1 / (2 * K.rlo) + 2 * (pkg.M₂ + pkg.M₃)
   min (etaGlobalDecay D hDR pkg)
     (min (1 / (1 + K.l₂)) (1 / (4 * rhoHi K * C_z0 * (1 + K.l₂))))
 
-private lemma etaGlobalSchur_pos (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁)
+lemma etaGlobalSchur_pos (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁)
     (pkg : CapExpPkg K) : 0 < etaGlobalSchur D hDR pkg := by
   unfold etaGlobalSchur
   have h1 := etaGlobalDecay_pos D hDR pkg
@@ -2184,24 +2211,26 @@ private lemma etaGlobalSchur_pos (D : MetricTrueFamData K) (hDR : D.Rrest + 1 �
   have hM₂ := pkg.hM₂; have hM₃ := pkg.hM₃
   exact lt_min h1 (lt_min (by positivity) (by positivity))
 
+open Classical in
 /-- Cut kernel on `c.ch.measureF 0` with `dscLaunch` threshold `s₀ ≥ 0`:
 `kernelTrueCut pkg c F s₀ i j (z, y) = ((kernelTrue z y i j * xc y ^ 4 : ℝ) : ℂ)` on
 `z ∈ region ∧ y ∈ region ∧ s₀ ≤ dscLaunch z y`, else `0`. -/
-private def kernelTrueCut (pkg : CapExpPkg K) (c : ChartAt K) (F s₀ : ℝ) (i j : Fin 6)
+def kernelTrueCut (pkg : CapExpPkg K) (c : ChartAt K) (F s₀ : ℝ) (i j : Fin 6)
     (p : E3 × E3) : ℂ :=
   if p.1 ∈ c.ch.region ∧ p.2 ∈ c.ch.region ∧ s₀ ≤ dscLaunch pkg c p.1 p.2 then
     ((kernelTrue pkg c F p.1 p.2 i j * xc c.rr c.d c.η p.2 ^ 4 : ℝ) : ℂ)
   else 0
 
+open Classical in
 /-- Nonnegative absolute-value cut kernel on `c.ch.measureF 0` with `dscLaunch` threshold `s₀ ≥ 0`. -/
-private def kernelTrueAbsCut (pkg : CapExpPkg K) (c : ChartAt K) (F s₀ : ℝ) (i j : Fin 6)
+def kernelTrueAbsCut (pkg : CapExpPkg K) (c : ChartAt K) (F s₀ : ℝ) (i j : Fin 6)
     (p : E3 × E3) : ℂ :=
   if p.1 ∈ c.ch.region ∧ p.2 ∈ c.ch.region ∧ s₀ ≤ dscLaunch pkg c p.1 p.2 then
     ((kernelTrueAbs pkg c F p.1 p.2 i j * xc c.rr c.d c.η p.2 ^ 4 : ℝ) : ℂ)
   else 0
 
 /-- Absolute value of `kernelTrue` is bounded by `kernelTrueAbs`. -/
-private lemma abs_kernelTrue_le_kernelTrueAbs (pkg : CapExpPkg K) (c : ChartAt K) (F : ℝ)
+lemma abs_kernelTrue_le_kernelTrueAbs (pkg : CapExpPkg K) (c : ChartAt K) (F : ℝ)
     (z y : E3) (i j : Fin 6) :
     |kernelTrue pkg c F z y i j| ≤ kernelTrueAbs pkg c F z y i j := by
   unfold kernelTrue kernelTrueAbs LaunchKernelCoV3D.launchKernel
@@ -2216,7 +2245,7 @@ private lemma abs_kernelTrue_le_kernelTrueAbs (pkg : CapExpPkg K) (c : ChartAt K
 
 /-- `c.ch.dens 0 y = Real.toNNReal (xc y ^ (-4 : ℝ))` on `c.ch.region` and `0` outside;
 hence `xc y ^ 4 * (c.ch.dens 0 y : ℝ) = 1` on `c.ch.region`. -/
-private lemma xc_pow_four_mul_dens_zero {c : ChartAt K} {y : E3} (hy : y ∈ c.ch.region) :
+lemma xc_pow_four_mul_dens_zero {c : ChartAt K} {y : E3} (hy : y ∈ c.ch.region) :
     xc c.rr c.d c.η y ^ 4 * (c.ch.dens 0 y : ℝ) = 1 := by
   have hx : 0 < xc c.rr c.d c.η y := hy.1
   have hw : c.ch.weight 0 y = (xc c.rr c.d c.η y ^ 4)⁻¹ := by
@@ -2229,7 +2258,7 @@ private lemma xc_pow_four_mul_dens_zero {c : ChartAt K} {y : E3} (hy : y ∈ c.c
   field_simp [hx.ne']
 
 /-- Joint measurability of `kernelTrueCut` on `E3 × E3`. -/
-private lemma measurable_kernelTrueCut (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁)
+lemma measurable_kernelTrueCut (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁)
     (pkg : CapExpPkg K) {c : ChartAt K} (hη : c.η ≤ etaGlobalDecay D hDR pkg) (F s₀ : ℝ)
     (i j : Fin 6) :
     Measurable (kernelTrueCut pkg c F s₀ i j) ∧ Measurable (kernelTrueAbsCut pkg c F s₀ i j) := by
@@ -2747,7 +2776,7 @@ section GlobalSchurFinish
 variable {K : ChartClass}
 
 /-- Row & column `IsSchurKernel` bound for `kernelTrueAbsCut pkg c F s₀ i j` on `c.ch.measureF 0`. -/
-private lemma isSchurKernel_kernelTrueAbsCut (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁)
+lemma isSchurKernel_kernelTrueAbsCut (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁)
     (pkg : CapExpPkg K) {F : ℝ} (hF : 1 ≤ F) :
     let κ_min := famMD D
     let c_raw := √(F * κ_min) / 2
@@ -3730,7 +3759,7 @@ private lemma isSchurKernel_kernelTrueAbsCut (D : MetricTrueFamData K) (hDR : D.
 
 
 /-- Corollary: `IsSchurKernel` for the signed `kernelTrueCut` with the exact same constant. -/
-private lemma isSchurKernel_kernelTrueCut (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁)
+lemma isSchurKernel_kernelTrueCut (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁)
     (pkg : CapExpPkg K) {F : ℝ} (hF : 1 ≤ F) :
     let κ_min := famMD D
     let c_raw := √(F * κ_min) / 2
@@ -3772,14 +3801,14 @@ section GlobalGoodNormal
 variable {K : ChartClass}
 
 /-- Coordinate injection `ℂ →L[ℂ] Sym6` sending `a ↦ a • e_i`. -/
-private def sym6InjCLM (i : Fin 6) : ℂ →L[ℂ] Sym6 :=
+def sym6InjCLM (i : Fin 6) : ℂ →L[ℂ] Sym6 :=
   ContinuousLinearMap.smulRight (ContinuousLinearMap.id ℂ ℂ) (EuclideanSpace.single i (1 : ℂ))
 
-private lemma sym6InjCLM_apply (i k : Fin 6) (a : ℂ) :
+lemma sym6InjCLM_apply (i k : Fin 6) (a : ℂ) :
     (sym6InjCLM i a) k = if k = i then a else 0 := by
   simp [sym6InjCLM, EuclideanSpace.single_apply]
 
-private lemma norm_sym6InjCLM_le (i : Fin 6) : ‖sym6InjCLM i‖ ≤ 1 := by
+lemma norm_sym6InjCLM_le (i : Fin 6) : ‖sym6InjCLM i‖ ≤ 1 := by
   refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun a => ?_
   simp only [sym6InjCLM, ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.id_apply,
     norm_smul, EuclideanSpace.norm_single, norm_one, mul_one, one_mul, le_refl]
@@ -3787,7 +3816,7 @@ private lemma norm_sym6InjCLM_le (i : Fin 6) : ‖sym6InjCLM i‖ ≤ 1 := by
 /-- Lift a `6 × 6` family of Schur kernels on `μ` to a bounded operator on `Lp Sym6 2 μ`,
 with `‖T‖ ≤ 36 * M` and pointwise a.e. coordinate formula
 `(T f z) i = ∑ j : Fin 6, ∫ y, K i j (z, y) * f y j ∂μ`. -/
-private lemma build_sym6_schurOp {μ : Measure E3} [SigmaFinite μ]
+lemma build_sym6_schurOp {μ : Measure E3} [SigmaFinite μ]
     {Kmat : Fin 6 → Fin 6 → E3 × E3 → ℂ} {M : ℝ≥0}
     (hk : ∀ i j : Fin 6, BukhgeimCauchyTransform2D.IsSchurKernel μ (Kmat i j) M) :
     ∃ T : Lp Sym6 2 μ →L[ℂ] Lp Sym6 2 μ,
@@ -3886,7 +3915,7 @@ private lemma build_sym6_schurOp {μ : Measure E3} [SigmaFinite μ]
 /-- A.e. representative invariance of `launchOp`: if `u₁ =ᵐ[c.ch.measureF 0] u₂` (for ANY functions
 `u₁ u₂ : E3 → Sym6`, NOT assumed `StronglyMeasurable`!), then for every `z ∈ c.ch.region` with
 `c.η ≤ etaKernel D hDR pkg`, `launchOp ... (fam.BF F u₁) z = launchOp ... (fam.BF F u₂) z`. -/
-private lemma launchOp_congr_ae_of_eq_ae (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁)
+lemma launchOp_congr_ae_of_eq_ae (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁)
     (hχ : K.χ = χ₁) (pkg : CapExpPkg K) {c : ChartAt K} (hη : c.η ≤ etaKernel D hDR pkg)
     {fam : CurveFamily c.ch} (hfam : TrueFam K fam) (F : ℝ)
     {u₁ u₂ : E3 → Sym6} (hu_eq : u₁ =ᵐ[c.ch.measureF 0] u₂)
@@ -4236,7 +4265,7 @@ private lemma launchOp_congr_ae_of_eq_ae (D : MetricTrueFamData K) (hDR : D.Rres
 /-- **Complete Hook 1 Implementation**: constructs `η_g = etaGlobalSchur D hDR pkg`, pointwise decay
 constants `(A₀, A₁, c_dec)`, and for every `c.η ≤ η_g` and `TrueFam K fam` builds the Schur
 operator `T : c.ch.L2F K.r →L[ℂ] c.ch.L2F K.r` satisfying `GoodNormal` and the exact kernel formula. -/
-private theorem global_decay_and_schur_impl (hr : K.r = 0) (hχ : K.χ = χ₁)
+theorem global_decay_and_schur_impl (hr : K.r = 0) (hχ : K.χ = χ₁)
     (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁) (pkg : CapExpPkg K)
     {F : ℝ} (hF : 1 ≤ F) :
     ∃ (η_g : ℝ) (hηg : 0 < η_g) (A₀ A₁ c_dec : ℝ),

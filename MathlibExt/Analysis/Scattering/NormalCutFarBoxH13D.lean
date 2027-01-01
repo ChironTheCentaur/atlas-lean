@@ -36,9 +36,11 @@ open MathlibExt.Analysis.Scattering.PolarBoxDeviation3D (polarBox boxSet isClose
 open MathlibExt.Analysis.Scattering.PolarBoxCover3D (ovlNum rowT rowT_pos)
 open MathlibExt.Analysis.Scattering.PolarBoxFamily3D (boxH1 famA)
 open MathlibExt.Analysis.Scattering.PolarBoxLargeScale3D (phiScale psiScale contDiff_phiScale
-  abs_phiScale_le fderiv_phiScale_le mem_boxSet_of_phiScale_ne phiScale_mul_psiScale
-  etaLarge etaLarge_pos familyR familyR_facts tsum_chi_sq_le_R GφUnit GφUnit_nonneg)
-open MathlibExt.Analysis.Scattering.DivL2Extension3D (L2S cutL)
+  abs_phiScale_le phiScale_mul_psiScale etaLarge etaLarge_pos familyR familyR_facts
+  tsum_chi_sq_le_R GφUnit GφUnit_nonneg)
+open MathlibExt.Analysis.Scattering.NormalCutGlobalSchur3D (fderiv_phiScale_le mem_boxSet_of_phiScale_ne)
+open MathlibExt.Analysis.Scattering.DivL2Extension3D (cutL)
+open MathlibExt.Analysis.Scattering.FrozenHodgeGrad3D (L2S)
 open MathlibExt.Analysis.Scattering.ScatteringTensorSymbol3D (bendForm)
 open MathlibExt.Analysis.Scattering.ScatCutKernelFourier3D (cutEps cutEps_pos psiCut
   psiCut_eq_zero cutNormalKernel)
@@ -54,11 +56,13 @@ open MathlibExt.Analysis.Scattering.NormalCutFlowKernel3D (famMD famMD_pos etaBe
   kernelTrueAbs etaKernel etaKernel_pos launchOp_eq_global_kernel)
 open MathlibExt.Analysis.Scattering.KernelL2ToH1Schur3D (CExpKernel decayProf)
 open MathlibExt.Analysis.Scattering.ScatCommutatorBound3D (cexp_h1_bound sum_sq_matrix_le)
-open MathlibExt.Analysis.Scattering.HalfSobolevDomainWiring3D (wSq halfWeight comp)
+open MathlibExt.Analysis.Scattering.HalfSobolevDomainWiring3D (wSq halfWeight)
+open MathlibExt.Analysis.Scattering.PolarBoxFamily3D (comp)
 open MathlibExt.Analysis.Scattering.WeakDerivToFourierH1_3D (wSq_le_of_weak)
 
 open MathlibExt.Analysis.Scattering.NormalCutGlobalSchur3D
 open MathlibExt.Analysis.Scattering.NormalCutFarDecay3D
+open MathlibExt.Analysis.Scattering.ScatteringTensorFrozenKernel3D (kernelTensorVec)
 
 /-! ### Hook 2 Part E: `exists_far_kernel_deriv_bound` (Pointwise Value + Everywhere `HasLineDerivAt`) -/
 
@@ -67,7 +71,7 @@ section FarKernelPointwiseAndDeriv
 variable {K : ChartClass}
 
 /-- Bound on `|kernelTensorVec t w₁ w₂ i|` and its line derivative along `(t_t, w₁_t, w₂_t)`! -/
-private lemma hasDerivAt_kernelTensorVec {t w₁ w₂ : ℝ → ℝ} {dt dw₁ dw₂ Bt Bw : ℝ}
+lemma hasDerivAt_kernelTensorVec {t w₁ w₂ : ℝ → ℝ} {dt dw₁ dw₂ Bt Bw : ℝ}
     (ht : HasDerivAt t dt 0) (hw₁ : HasDerivAt w₁ dw₁ 0) (hw₂ : HasDerivAt w₂ dw₂ 0)
     (hBt : |t 0| ≤ Bt) (hBw₁ : |w₁ 0| ≤ Bw) (hBw₂ : |w₂ 0| ≤ Bw)
     (hB : 0 ≤ Bt) (hW : 0 ≤ Bw) (i : Fin 6) :
@@ -124,7 +128,7 @@ private lemma hasDerivAt_kernelTensorVec {t w₁ w₂ : ℝ → ℝ} {dt dw₁ d
   · simpa [mul_assoc] using hmul hw₁ hw₂ hBw₁' hBw₂' hdw₁' hdw₂'
 
 /-- Helper: product rule bound for a product of 9 real functions at `0`. -/
-private lemma hasDerivAt_prod2_bound {f g : ℝ → ℝ} {df dg Bf Bg Df Dg : ℝ}
+lemma hasDerivAt_prod2_bound {f g : ℝ → ℝ} {df dg Bf Bg Df Dg : ℝ}
     (hf : HasDerivAt f df 0) (hg : HasDerivAt g dg 0)
     (hBf : |f 0| ≤ Bf) (hBg : |g 0| ≤ Bg) (hDf : |df| ≤ Df) (hDg : |dg| ≤ Dg)
     (hBf0 : 0 ≤ Bf) (hBg0 : 0 ≤ Bg) (hDf0 : 0 ≤ Df) (hDg0 : 0 ≤ Dg) :
@@ -144,7 +148,7 @@ private lemma hasDerivAt_prod2_bound {f g : ℝ → ℝ} {df dg Bf Bg Df Dg : �
 both `|F_j(Z, y)| * xc y ^ 4` and `|∂_{Z_k} F_j(Z, y)| * xc y ^ 4` are dominated by
 `C * sT(Z) * P.ψ₀(Z) * ‖majKernelCut D pkg c F (farSepConst K pkg * √R) (B_j.map Z, y)‖`
 with `C > 0` completely `R`-independent and `c`-independent! -/
-private lemma exists_far_kernel_deriv_bound (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁)
+lemma exists_far_kernel_deriv_bound (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁)
     (pkg : CapExpPkg K) {F : ℝ} (hF : 1 ≤ F) :
     ∃ (C_val C_der : ℝ), 0 < C_val ∧ 0 < C_der ∧
       ∀ {R : ℝ} (hR : 4 ≤ R) {c : ChartAt K} (hη : c.η ≤ etaFar D hDR pkg R)
@@ -240,7 +244,7 @@ private lemma exists_far_kernel_deriv_bound (D : MetricTrueFamData K) (hDR : D.R
   by_cases hZ34 : Z ∈ boxSet (3 * R / 4)
   · -- `Z ∈ boxSet (3 * R / 4) ⊂ boxSet R`, so `z := B_j.map Z ∈ c.ch.region` and `P.ψ₀ Z = 1`!
     have hZ : Z ∈ boxSet R := fun a => (hZ34 a).trans (by linarith)
-    set z : E3 := (P.box j).B.map Z
+    set z : E3 := ((P.box j).B.map Z)
     have hz_mem : z ∈ c.ch.region := (P.place j).1 Z hZ
     have hψ0_one : P.ψ₀ Z = 1 := by
       -- `psiScale R Z = 1` on `boxSet (3 * R / 4)`
@@ -350,7 +354,7 @@ private lemma exists_far_kernel_deriv_bound (D : MetricTrueFamData K) (hDR : D.R
         refine (PiLp.continuous_toLp 2 _).continuousAt.comp (continuousAt_pi.2 fun a => ?_)
         exact (hsc_c a).mul ((EuclideanSpace.proj a).continuous.continuousAt.comp hψ_cont)
       have hev0 : Ffun =ᶠ[𝓝 Z] 0 := by
-        have h1 : ∀ᶠ W in 𝓝 Z, (P.box j).B.map W ∈ c.ch.region :=
+        have h1 : ∀ᶠ W in 𝓝 Z, ((P.box j).B.map W) ∈ c.ch.region :=
           ((hreg_open.preimage (P.box j).B.continuous_map).mem_nhds hz_mem)
         have h2 : ∀ᶠ W in 𝓝 Z, |v 0| / 2 < |vW W 0| :=
           (((EuclideanSpace.proj (0 : Fin 3)).continuous.abs.continuousAt.comp hvW_cont).eventually
@@ -418,7 +422,7 @@ private lemma exists_far_kernel_deriv_bound (D : MetricTrueFamData K) (hDR : D.R
             have : ρ_diam ≤ pkg.ρψ / 6 := (min_le_left _ _).trans (min_le_right _ _)
             linarith [pkg.hρψ]
           set Lψ := ChartLaunchPsi3D.launchPsi (pullMetric c.O c.rr c.d c.η c.G)
-            (pkg.φ (NormalCutFlowKernel3D.capParam c.O c.rr c.d c.η)) pkg.ε₁
+            (pkg.φ (ChartLaunchPsiCap3D.capParam c.O c.rr c.d c.η)) pkg.ε₁
           have hψ_cd : ContDiffAt ℝ 3 Lψ (z, y) := (pkg.hball c hη_pkg z y (by linarith) hyz_ψ.le).1
           have hzt_d : DifferentiableAt ℝ zt 0 := by
             have hmap := MathlibExt.Analysis.Scattering.BoxChainPolar3D.PolarBoxFamily.box_map P j
@@ -475,8 +479,8 @@ private lemma exists_far_kernel_deriv_bound (D : MetricTrueFamData K) (hDR : D.R
                    (B' (s'⁻¹ • psiAt pkg c (zt t) y)) a / scale c.rr c.d c.η y a
                  2 * (ρc c.rr c.d c.η (zt t) / xc c.rr c.d c.η (zt t) ^ 4) * s'⁻¹ ^ 2 *
                    A'.toLinearMap.det *
-                   KernelToBox3D.ownBendWeight F (ScatteringTensorFrozenOp3D.chiScaleRadius F)
-                     (ScatteringTensorFrozenOp3D.chiScale F) κ' l' *
+                   KernelToBox3D.ownBendWeight F (ScatCutKernelFourier3D.chiScaleRadius F)
+                     (ScatCutKernelFourier3D.chiScale F) κ' l' *
                    rexp (F / xc c.rr c.d c.η y - F / xc c.rr c.d c.η (zt t)) *
                    kernelTensorVec l' cθ' sθ' i *
                    kernelTensorVec (vArr' 0) (vArr' 1) (vArr' 2) m)) 0 := by
@@ -580,7 +584,7 @@ private lemma exists_far_kernel_deriv_bound (D : MetricTrueFamData K) (hDR : D.R
               have hs' : Real.sin θ = v 2 / s := by rw [Complex.sin_arg, hζ, div_one]
               have := hbend z hz_mem θ; unfold ownBendAt at this; rwa [hc, hs'] at this
             have hown_c : ContinuousAt (fun t => KernelToBox3D.ownBendWeight F
-                (ScatteringTensorFrozenOp3D.chiScaleRadius F) (ScatteringTensorFrozenOp3D.chiScale F)
+                (ScatCutKernelFourier3D.chiScaleRadius F) (ScatCutKernelFourier3D.chiScale F)
                 (bendForm (a1C c.rr c.d c.η (pullMetric c.O c.rr c.d c.η c.G) (zt t))
                   (a2C c.rr c.d c.η (pullMetric c.O c.rr c.d c.η c.G) (zt t))
                   (bC c.rr c.d c.η (pullMetric c.O c.rr c.d c.η c.G) (zt t))
@@ -642,8 +646,8 @@ private lemma exists_far_kernel_deriv_bound (D : MetricTrueFamData K) (hDR : D.R
                  (B' (s'⁻¹ • psiAt pkg c (zt t) y)) a / scale c.rr c.d c.η y a
                2 * (ρc c.rr c.d c.η (zt t) / xc c.rr c.d c.η (zt t) ^ 4) * s'⁻¹ ^ 2 *
                  A'.toLinearMap.det *
-                 KernelToBox3D.ownBendWeight F (ScatteringTensorFrozenOp3D.chiScaleRadius F)
-                   (ScatteringTensorFrozenOp3D.chiScale F) κ' l' *
+                 KernelToBox3D.ownBendWeight F (ScatCutKernelFourier3D.chiScaleRadius F)
+                   (ScatCutKernelFourier3D.chiScale F) κ' l' *
                  rexp (F / xc c.rr c.d c.η y - F / xc c.rr c.d c.η (zt t)) *
                  kernelTensorVec l' cθ' sθ' i *
                  kernelTensorVec (vArr' 0) (vArr' 1) (vArr' 2) m)) *
@@ -665,8 +669,8 @@ private lemma exists_far_kernel_deriv_bound (D : MetricTrueFamData K) (hDR : D.R
                      (B' (s'⁻¹ • psiAt pkg c (zt t) y)) a / scale c.rr c.d c.η y a
                    2 * (ρc c.rr c.d c.η (zt t) / xc c.rr c.d c.η (zt t) ^ 4) * s'⁻¹ ^ 2 *
                      A'.toLinearMap.det *
-                     KernelToBox3D.ownBendWeight F (ScatteringTensorFrozenOp3D.chiScaleRadius F)
-                       (ScatteringTensorFrozenOp3D.chiScale F) κ' l' *
+                     KernelToBox3D.ownBendWeight F (ScatCutKernelFourier3D.chiScaleRadius F)
+                       (ScatCutKernelFourier3D.chiScale F) κ' l' *
                      rexp (F / xc c.rr c.d c.η y - F / xc c.rr c.d c.η (zt t)) *
                      kernelTensorVec l' cθ' sθ' i *
                      kernelTensorVec (vArr' 0) (vArr' 1) (vArr' 2) m)) *
@@ -688,8 +692,8 @@ private lemma exists_far_kernel_deriv_bound (D : MetricTrueFamData K) (hDR : D.R
                    (B' (s'⁻¹ • psiAt pkg c (zt t) y)) a / scale c.rr c.d c.η y a
                  2 * (ρc c.rr c.d c.η (zt t) / xc c.rr c.d c.η (zt t) ^ 4) * s'⁻¹ ^ 2 *
                    A'.toLinearMap.det *
-                   KernelToBox3D.ownBendWeight F (ScatteringTensorFrozenOp3D.chiScaleRadius F)
-                     (ScatteringTensorFrozenOp3D.chiScale F) κ' l' *
+                   KernelToBox3D.ownBendWeight F (ScatCutKernelFourier3D.chiScaleRadius F)
+                     (ScatCutKernelFourier3D.chiScale F) κ' l' *
                    rexp (F / xc c.rr c.d c.η y - F / xc c.rr c.d c.η (zt t)) *
                    kernelTensorVec l' cθ' sθ' i *
                    kernelTensorVec (vArr' 0) (vArr' 1) (vArr' 2) m)) *
@@ -896,7 +900,7 @@ private lemma exists_far_kernel_deriv_bound (D : MetricTrueFamData K) (hDR : D.R
         -- Factor 6: `launchMoment / (2κ)` (`|val| ≤ B_mom`, `|deriv| ≤ M_χ * C_dκ * (1 + s^2)`)
         obtain ⟨dM, hM_d, hdM_bd⟩ := hMχ κ0 hκ0_ge
         have hmom_d : HasDerivAt (fun t => KernelToBox3D.launchMoment F
-            (ScatteringTensorFrozenOp3D.chiScaleRadius F) (ScatteringTensorFrozenOp3D.chiScale F)
+            (ScatCutKernelFourier3D.chiScaleRadius F) (ScatCutKernelFourier3D.chiScale F)
             (bendForm (a1C c.rr c.d c.η (pullMetric c.O c.rr c.d c.η c.G) (zt t))
               (a2C c.rr c.d c.η (pullMetric c.O c.rr c.d c.η c.G) (zt t))
               (bC c.rr c.d c.η (pullMetric c.O c.rr c.d c.η c.G) (zt t))
@@ -907,11 +911,11 @@ private lemma exists_far_kernel_deriv_bound (D : MetricTrueFamData K) (hDR : D.R
               (vt t 1 / st t) (vt t 2 / st t))) (dM * dκ) 0 := by
           exact (hκ0_eq ▸ hM_d).comp 0 hκt_d
         have hmom_val : |KernelToBox3D.launchMoment F
-            (ScatteringTensorFrozenOp3D.chiScaleRadius F) (ScatteringTensorFrozenOp3D.chiScale F)
+            (ScatCutKernelFourier3D.chiScaleRadius F) (ScatCutKernelFourier3D.chiScale F)
             κ0 / (2 * κ0)| ≤ B_mom := by
           have hb := ScatCutKernelFourier3D.chiMoment_chiScale_bounds hF0 hκ_pos hκ0_ge
           have hnn : 0 ≤ KernelToBox3D.launchMoment F
-              (ScatteringTensorFrozenOp3D.chiScaleRadius F) (ScatteringTensorFrozenOp3D.chiScale F)
+              (ScatCutKernelFourier3D.chiScaleRadius F) (ScatCutKernelFourier3D.chiScale F)
               κ0 / (2 * κ0) := by
             unfold KernelToBox3D.launchMoment
             exact div_nonneg (le_trans (by norm_num) hb.1) (by positivity)
@@ -998,8 +1002,8 @@ private lemma exists_far_kernel_deriv_bound (D : MetricTrueFamData K) (hDR : D.R
             sT c.ch 0 (P.box j).B Z * phiScale R Z *
             (2 * (ρc c.rr c.d c.η z / xc c.rr c.d c.η z ^ 4)) * s⁻¹ ^ 2 *
             (fderiv ℝ (psiAt pkg c z) y).toLinearMap.det *
-            (KernelToBox3D.launchMoment F (ScatteringTensorFrozenOp3D.chiScaleRadius F)
-              (ScatteringTensorFrozenOp3D.chiScale F) κ0 / (2 * κ0)) *
+            (KernelToBox3D.launchMoment F (ScatCutKernelFourier3D.chiScaleRadius F)
+              (ScatCutKernelFourier3D.chiScale F) κ0 / (2 * κ0)) *
             (rexp (-F * l ^ 2 / (2 * κ0)) * rexp (F / xc c.rr c.d c.η y - F / xc c.rr c.d c.η z)) *
             psiCut cutEps l ^ 2 *
             kernelTensorVec l (v 1 / s) (v 2 / s) i *
@@ -1032,8 +1036,8 @@ private lemma exists_far_kernel_deriv_bound (D : MetricTrueFamData K) (hDR : D.R
               sT c.ch 0 (P.box j).B Z * |phiScale R Z| *
                 (2 * (ρc c.rr c.d c.η z / xc c.rr c.d c.η z ^ 4)) * s⁻¹ ^ 2 *
                 |(fderiv ℝ (psiAt pkg c z) y).toLinearMap.det| *
-                |KernelToBox3D.launchMoment F (ScatteringTensorFrozenOp3D.chiScaleRadius F)
-                  (ScatteringTensorFrozenOp3D.chiScale F) κ0 / (2 * κ0)| *
+                |KernelToBox3D.launchMoment F (ScatCutKernelFourier3D.chiScaleRadius F)
+                  (ScatCutKernelFourier3D.chiScale F) κ0 / (2 * κ0)| *
                 (rexp (-F * l ^ 2 / (2 * κ0)) * rexp (F / xc c.rr c.d c.η y - F / xc c.rr c.d c.η z)) *
                 |psiCut cutEps l ^ 2| * |kernelTensorVec l (v 1 / s) (v 2 / s) i| *
                 |kernelTensorVec _ _ _ m| ≤
@@ -1075,8 +1079,8 @@ private lemma exists_far_kernel_deriv_bound (D : MetricTrueFamData K) (hDR : D.R
             (sT c.ch 0 (P.box j).B (Zt t)) * (phiScale R (Zt t)) *
             (2 * (ρc c.rr c.d c.η (zt t) / xc c.rr c.d c.η (zt t) ^ 4)) * ((st t)⁻¹ ^ 2) *
             ((fderiv ℝ (psiAt pkg c (zt t)) y).toLinearMap.det) *
-            (KernelToBox3D.launchMoment F (ScatteringTensorFrozenOp3D.chiScaleRadius F)
-              (ScatteringTensorFrozenOp3D.chiScale F)
+            (KernelToBox3D.launchMoment F (ScatCutKernelFourier3D.chiScaleRadius F)
+              (ScatCutKernelFourier3D.chiScale F)
               (bendForm (a1C c.rr c.d c.η (pullMetric c.O c.rr c.d c.η c.G) (zt t))
                 (a2C c.rr c.d c.η (pullMetric c.O c.rr c.d c.η c.G) (zt t))
                 (bC c.rr c.d c.η (pullMetric c.O c.rr c.d c.η c.G) (zt t))
@@ -1118,8 +1122,8 @@ private lemma exists_far_kernel_deriv_bound (D : MetricTrueFamData K) (hDR : D.R
         set f3 := 2 * (ρc c.rr c.d c.η z / xc c.rr c.d c.η z ^ 4)
         set f4 := s⁻¹ ^ 2
         set f5 := (fderiv ℝ (psiAt pkg c z) y).toLinearMap.det
-        set f6 := KernelToBox3D.launchMoment F (ScatteringTensorFrozenOp3D.chiScaleRadius F)
-          (ScatteringTensorFrozenOp3D.chiScale F) κ0 / (2 * κ0)
+        set f6 := KernelToBox3D.launchMoment F (ScatCutKernelFourier3D.chiScaleRadius F)
+          (ScatCutKernelFourier3D.chiScale F) κ0 / (2 * κ0)
         set f7 := rexp (-F * l ^ 2 / (2 * κ0)) * rexp (F / xc c.rr c.d c.η y - F / xc c.rr c.d c.η z)
         set f8 := psiCut cutEps l ^ 2
         set f9 := kernelTensorVec l (v 1 / s) (v 2 / s) i
@@ -1434,21 +1438,8 @@ section FarBoxH1Sum
 
 variable {K : ChartClass}
 
-/-- Uniqueness of `GoodNormal`: if `T` is a good normal operator for `wtPsi K c F`, then
-`ntPsi K (wtPsi K) c F fam = T`. -/
-private lemma ntPsi_eq_of_goodNormal {c : ChartAt K} {F : ℝ} {fam : CurveFamily c.ch}
-    {T : c.ch.L2F K.r →L[ℂ] c.ch.L2F K.r} (hT : GoodNormal c F fam (wtPsi K c F) T) :
-    ntPsi K (wtPsi K) c F fam = T := by
-  have hex : ∃ T', GoodNormal c F fam (wtPsi K c F) T' := ⟨T, hT⟩
-  have hch : ntPsi K (wtPsi K) c F fam = hex.choose := by
-    simp only [ntPsi, hex, ↓reduceDIte]
-  rw [hch]
-  ext f
-  exact Lp.ext ((hex.choose_spec f f Filter.EventuallyEq.rfl).trans
-    (hT f f Filter.EventuallyEq.rfl).symm)
-
 /-- Elementary decay `e^{-a √R} ≤ 2 / (a² R)` for `a > 0`, `R > 0`. -/
-private lemma exp_neg_sqrt_le_div {a R : ℝ} (ha : 0 < a) (hR : 0 < R) :
+lemma exp_neg_sqrt_le_div {a R : ℝ} (ha : 0 < a) (hR : 0 < R) :
     rexp (-a * √R) ≤ 2 / (a ^ 2 * R) := by
   let t : ℝ := a * √R
   have ht : 0 < t := mul_pos ha (Real.sqrt_pos.2 hR)
@@ -1468,7 +1459,7 @@ private lemma exp_neg_sqrt_le_div {a R : ℝ} (ha : 0 < a) (hR : 0 < R) :
     _ = 2 / (a ^ 2 * R) := by rw [ht2_eq]; field_simp
 
 /-- Transfer `c.ch.measureF 0`-a.e. equality to `volume.restrict c.ch.region`-a.e. equality. -/
-private lemma ae_restrict_region_of_ae_measureF_zero {E : Type*} {c : ChartAt K}
+lemma ae_restrict_region_of_ae_measureF_zero {E : Type*} {c : ChartAt K}
     {f g : E3 → E} (hfg : f =ᵐ[c.ch.measureF 0] g) :
     f =ᵐ[volume.restrict c.ch.region] g := by
   have hreg_open : IsOpen c.ch.region :=
@@ -1508,7 +1499,7 @@ private lemma ae_restrict_region_of_ae_measureF_zero {E : Type*} {c : ChartAt K}
   exact hy_not ⟨hsub0 hne, hy_reg⟩
 
 /-- Nonnegativity of the real scalar underlying `majKernelCut D pkg c F s₀ p`. -/
-private lemma majKernelCut_eq_ofReal_norm (D : MetricTrueFamData K) (pkg : CapExpPkg K)
+lemma majKernelCut_eq_ofReal_norm (D : MetricTrueFamData K) (pkg : CapExpPkg K)
     (c : ChartAt K) (F s₀ : ℝ) (p : E3 × E3) :
     majKernelCut D pkg c F s₀ p = (‖majKernelCut D pkg c F s₀ p‖ : ℂ) := by
   unfold majKernelCut
@@ -1534,7 +1525,7 @@ private lemma majKernelCut_eq_ofReal_norm (D : MetricTrueFamData K) (pkg : CapEx
 
 /-- Convert a region-minus-`S` integral against `volume` into a global `c.ch.measureF 0` integral
 by multiplying the integrand by `xc y ^ 4`. -/
-private lemma setIntegral_diff_eq_integral_measureF_zero {c : ChartAt K} {S : Set E3}
+lemma setIntegral_diff_eq_integral_measureF_zero {c : ChartAt K} {S : Set E3}
     (hS : MeasurableSet S) (H : E3 → ℂ) :
     ∫ y in c.ch.region \ S, H y ∂volume =
       ∫ y, (c.ch.region \ S).indicator (fun y => ((xc c.rr c.d c.η y ^ 4 : ℝ) : ℂ) * H y) y
@@ -1563,7 +1554,7 @@ private lemma setIntegral_diff_eq_integral_measureF_zero {c : ChartAt K} {S : Se
 
 /-- If `f : E3 → ℝ` has line derivative `f' Z` at every `Z` along `v`, then `f'` is
 `AEStronglyMeasurable` (as the pointwise limit of difference quotients of a measurable `f`). -/
-private lemma aestronglyMeasurable_of_hasLineDerivAt {f f' : E3 → ℝ} {v : E3}
+lemma aestronglyMeasurable_of_hasLineDerivAt {f f' : E3 → ℝ} {v : E3}
     (hf : Measurable f) (hd : ∀ Z, HasLineDerivAt ℝ f (f' Z) Z v) :
     AEStronglyMeasurable f' (volume : Measure E3) := by
   let q : ℕ → E3 → ℝ := fun n Z =>
@@ -1586,7 +1577,7 @@ private lemma aestronglyMeasurable_of_hasLineDerivAt {f f' : E3 → ℝ} {v : E3
   exact aestronglyMeasurable_of_tendsto_ae atTop hqm (Filter.Eventually.of_forall htend)
 
 /-- Pointwise finite-sum overlap `∑ j ∈ s, P.ψ₀ (B_j.inv z)^2 ≤ ovlNum` on `familyR`. -/
-private lemma sum_psi0_sq_le_ovlNum {c : ChartAt K} {R : ℝ} (hR : 0 < R) (hη : c.η ≤ etaLarge K R)
+lemma sum_psi0_sq_le_ovlNum {c : ChartAt K} {R : ℝ} (hR : 0 < R) (hη : c.η ≤ etaLarge K R)
     {F : ℝ} (hF : 1 ≤ F) {δ : ℝ} (hδ : 0 < δ)
     (s : Finset (familyR c hR hη F (one_pos.trans_le hF) δ).ι) (z : E3) :
     let P := familyR c hR hη F (one_pos.trans_le hF) δ
@@ -1620,16 +1611,16 @@ private lemma sum_psi0_sq_le_ovlNum {c : ChartAt K} {R : ℝ} (hR : 0 < R) (hη 
 
 /-- **Hook 2 implementation (`far_boxH1_sum_impl`)**: proves BOTH per-box `WIntS6` regularity
 and the summed `O(1/R²)` far-interaction bound with `R`-independent `Co(D, pkg, F)`. -/
-private theorem far_boxH1_sum_impl (hr : K.r = 0) (hχ : K.χ = χ₁)
+theorem far_boxH1_sum_impl (hr : K.r = 0) (hχ : K.χ = χ₁)
     (D : MetricTrueFamData K) (hDR : D.Rrest + 1 ≤ D.R₁) (pkg : CapExpPkg K)
     {F : ℝ} (hF : 1 ≤ F) :
-    ∃ Co ≥ 0, ∀ {R : ℝ}, 4 ≤ R →
+    ∃ Co ≥ 0, ∀ {R : ℝ} (hR4 : 4 ≤ R),
       ∃ (η_far : ℝ) (hηf : 0 < η_far) (hηle : η_far ≤ etaLarge K R),
         ∀ (c : ChartAt K) (hcη : c.η ≤ η_far)
           (fam : CurveFamily c.ch), TrueFam K fam →
           ∀ {δ : ℝ}, 0 < δ → 32 * δ * R ≤ 1 →
             ∀ (u : c.ch.L2F K.r),
-              let hR0 : 0 < R := lt_of_lt_of_le (by norm_num) (by assumption : 4 ≤ R)
+              let hR0 : 0 < R := lt_of_lt_of_le (by norm_num) hR4
               let hF0 : 0 < F := one_pos.trans_le hF
               let P := familyR c hR0 (hcη.trans hηle) F hF0 δ
               let Y := P.toBoxFamily
@@ -2573,8 +2564,8 @@ private theorem far_boxH1_sum_impl (hr : K.r = 0) (hχ : K.χ = χ₁)
       ((Lp.aestronglyMeasurable G_maj).norm.pow 2)) (Filter.Eventually.of_forall fun z => ?_)
     rw [Real.norm_of_nonneg (by positivity)]
     have h1 : P.ψ₀ ((P.box j).B.inv z) ^ 2 ≤ 1 := by
-      have hnn := BoxDataTransport3D.bumpBox_nonneg (3 / 4 : ℝ) 1 (R⁻¹ • (P.box j).B.inv z)
-      have hle := BoxDataTransport3D.bumpBox_le_one (3 / 4 : ℝ) 1 (R⁻¹ • (P.box j).B.inv z)
+      have hnn := BoxDataTransport3D.bumpBox_nonneg (3 / 4 : ℝ) 1 (R⁻¹ • ((P.box j).B.inv z))
+      have hle := BoxDataTransport3D.bumpBox_le_one (3 / 4 : ℝ) 1 (R⁻¹ • ((P.box j).B.inv z))
       nlinarith
     exact mul_le_of_le_one_left (sq_nonneg _) h1
   have hG_sq_eq : ∫ z, ‖(G_maj : E3 → ℂ) z‖ ^ 2 ∂μ₀ = ‖G_maj‖ ^ 2 := by

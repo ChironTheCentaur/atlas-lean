@@ -3,13 +3,12 @@ Copyright (c) 2027 ATLAS Formalization Project. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: ATLAS Formalization Project
 -/
-module
 
-public import MathlibExt.Analysis.Scattering.CapCoverComplete3D
-public import MathlibExt.Analysis.Scattering.PolarBoxLargeScale3D
-public import MathlibExt.Analysis.Scattering.NormalCutBoxCompare3D
-public import MathlibExt.Analysis.Scattering.ScatStarSolBound3D
-public import MathlibExt.Analysis.Scattering.NormalUpperBound3D
+import MathlibExt.Analysis.Scattering.CapCoverComplete3D
+import MathlibExt.Analysis.Scattering.PolarBoxLargeScale3D
+import MathlibExt.Analysis.Scattering.NormalCutBoxCompare3D
+import MathlibExt.Analysis.Scattering.ScatStarSolBound3D
+import MathlibExt.Analysis.Scattering.NormalUpperBound3D
 
 /-!
 # Unconditional 3D Curved Symmetric 2-Tensor s-Injectivity (`RungOpenComplete3D`, P3-D)
@@ -42,8 +41,6 @@ No mathematical novelty is claimed; this completes the formalization of Stefanov
 (J. Anal. Math. 136 (2018), arXiv:1410.5145).
 -/
 
-@[expose] public section
-
 set_option autoImplicit false
 
 noncomputable section
@@ -67,15 +64,17 @@ open MathlibExt.Analysis.Scattering.PolarBoxDeviation3D (polarBox boxSet a1C a2C
 open MathlibExt.Analysis.Scattering.BendPositivity3D (placeP ρc_le_of_region xc_le_of_region
   polarBox_lat abs_ρc_polarBox_sub_le xc_polarBox_mem)
 open MathlibExt.Analysis.Scattering.PolarBoxCover3D (rowT rowT_pos ctrOf xc_ctrOf ρc_ctrOf
-  ctrOf_one ctrOf_two ovlNum ρc_eq)
+  ctrOf_one ctrOf_two ovlNum)
+open MathlibExt.Analysis.Scattering.PolarCapScatChart3D (ρc_eq)
 open MathlibExt.Analysis.Scattering.PolarBoxFamily3D (boxH1 X0K X1K famA famSet)
 open MathlibExt.Analysis.Scattering.PolarBoxSystem3D (ofReal_norm_sq_Lp)
 open MathlibExt.Analysis.Scattering.PolarBoxLargeScale3D (GφUnit GφUnit_nonneg GψUnit
-  GψUnit_nonneg phiScale contDiff_phiScale abs_phiScale_le fderiv_phiScale_le
-  mem_boxSet_of_phiScale_ne etaLarge etaLarge_pos familyR familyR_facts tsum_chi_sq_le_R
-  BxR BxR_eq hZero_BxR)
-open MathlibExt.Analysis.Scattering.DivL2Extension3D (L2S Hm1F cutL cutL_toL2 norm_errOpL_le
+  GψUnit_nonneg phiScale contDiff_phiScale abs_phiScale_le etaLarge etaLarge_pos familyR
+  familyR_facts tsum_chi_sq_le_R BxR BxR_eq hZero_BxR)
+open MathlibExt.Analysis.Scattering.NormalCutGlobalSchur3D (fderiv_phiScale_le mem_boxSet_of_phiScale_ne)
+open MathlibExt.Analysis.Scattering.DivL2Extension3D (Hm1F cutL cutL_toL2 norm_errOpL_le
   sqrt_errConst_le frozenDivL)
+open MathlibExt.Analysis.Scattering.FrozenHodgeGrad3D (L2S)
 open MathlibExt.Analysis.Scattering.DivCutSplit3D (CutData norm_frozenDiv_cut_le norm_Zop_le)
 open MathlibExt.Analysis.Scattering.FrozenHodgeGrad3D (Admissible)
 open MathlibExt.Analysis.Scattering.ScatteringTensorSymbol3D (bendForm)
@@ -93,8 +92,9 @@ open MathlibExt.Analysis.Scattering.CapCoverComplete3D (CurvedClassData SingleCl
 open MathlibExt.Analysis.Scattering.NormalOpPsiCut3D (ntPsi GoodNormal)
 open MathlibExt.Analysis.Scattering.NormalCutFlowKernel3D (famMD famMD_pos etaBend etaBend_pos
   ownBendAt bend_floor_of_data wtPsi)
-open MathlibExt.Analysis.Scattering.NormalCutBoxCompare3D (nbrSet mulInd mulInd_ae
-  normalKernelCoVAE_ntPsi exists_normal_box_package)
+open MathlibExt.Analysis.Scattering.NormalCutGlobalSchur3D (nbrSet mulInd mulInd_ae
+  normalKernelCoVAE_ntPsi)
+open MathlibExt.Analysis.Scattering.NormalCutBoxCompare3D (exists_normal_box_package)
 
 /-! ## Section 1: Universal `4×` Dilated Box Overlap (`ovlNum4 = 140481`) -/
 
@@ -353,8 +353,8 @@ theorem Uj_le_Nj {c : ChartAt K} {R : ℝ} (hR : 0 < R) (hη : c.η ≤ etaLarge
   rw [hz1, hz2]
   by_cases hχ : (P.box j).χ z = 0
   · simp [hχ]
-  · have hZ : (P.box j).B.inv z ∈ boxSet R := mem_boxSet_of_phiScale_ne hR hχ
-    have hZ4 : (P.box j).B.inv z ∈ boxSet (4 * R) := fun i => (hZ i).trans (by linarith)
+  · have hZ : ((P.box j).B.inv z) ∈ boxSet R := mem_boxSet_of_phiScale_ne hR hχ
+    have hZ4 : ((P.box j).B.inv z) ∈ boxSet (4 * R) := fun i => (hZ i).trans (by linarith)
     have hmem : z ∈ nbrSet c R (P.box j).B := ⟨(P.box j).B.inv z, hZ4, (P.box j).B.map_inv' z⟩
     rw [Set.indicator_of_mem hmem, norm_smul, Complex.norm_real, Real.norm_eq_abs]
     exact mul_le_of_le_one_left (norm_nonneg _) ((P.box j).le_one z)
@@ -392,9 +392,9 @@ theorem Dop_tr_eq_Dop_nbr {c : ChartAt K} {R : ℝ} (hR : 0 < R) (hη : c.η ≤
     have hχ : z ∈ tsupport (P.box j).χ := by
       unfold testOf at hz
       exact (tsupport_smul_subset_left _ _ hz)
-    have hinv : (P.box j).B.inv z ∈ tsupport (phiScale R) :=
+    have hinv : ((P.box j).B.inv z) ∈ tsupport (phiScale R) :=
       tsupport_comp_subset_preimage (phiScale R) ((P.box j).B.contDiff_inv (n := 0)).continuous hχ
-    have hbox : (P.box j).B.inv z ∈ boxSet R :=
+    have hbox : ((P.box j).B.inv z) ∈ boxSet R :=
       closure_minimal (fun Z hZ => mem_boxSet_of_phiScale_ne hR hZ)
         (PolarBoxDeviation3D.isClosed_boxSet R) hinv
     exact ⟨(P.box j).B.inv z, fun i => (hbox i).trans (by linarith), (P.box j).B.map_inv' z⟩
@@ -459,7 +459,7 @@ theorem div_zero_first_BxR (hr : K.r = 0) {c : ChartAt K} {R : ℝ} (hR1 : 1 ≤
     let Uj : P.ι → ℝ := fun j => ‖tr c.ch K.r (P.box j).B (Y.cut j u)‖ ^ 2
     let Nj : P.ι → ℝ := fun j => ‖w j‖ ^ 2
     let hp : ∀ j : P.ι, Admissible κ_max F (Y.a₁ j) (Y.a₂ j) (Y.b j) := fun j => by
-      have hcoef := (familyR_facts c hR hη F hF δ hδ).coef_le j
+      have hcoef : |Y.a₁ j| + |Y.a₂ j| + |Y.b j| ≤ famA K := (familyR_facts c hR hη F hF δ hδ).coef_le j
       have hκ0 : 0 ≤ κ_max := by
         have := abs_nonneg (Y.a₁ j); have := abs_nonneg (Y.a₂ j); have := abs_nonneg (Y.b j)
         linarith
@@ -476,7 +476,7 @@ theorem div_zero_first_BxR (hr : K.r = 0) {c : ChartAt K} {R : ℝ} (hR1 : 1 ≤
   intro hR hF0 P Y x w Uj Nj hp hj b0 b1
   have hcut : ∀ j : P.ι, tr c.ch K.r (P.box j).B (Y.cut j u) =
       cutL (Y.B j).φ (Y.B j).contDiff1 (Y.B j).le_one (w j) :=
-    fun j => NormalCutBoxCompare3D.tr_cut_eq_cutL_nbr hR hη hF j u
+    fun j => NormalCutGlobalSchur3D.tr_cut_eq_cutL_nbr hR hη hF j u
   have hAB : ∀ j : P.ι, (Y.B j).A ≤ CA_div K * x j * R ∧ (Y.B j).A₁ ≤ CA1_div K * x j ∧
       (Y.B j).A₂ ≤ (CA_div K + 3 * CA1_div K) * x j * R := by
     intro j
@@ -569,6 +569,7 @@ end DivSplit
 
 section MainClosure
 
+set_option maxHeartbeats 1000000 in
 /-- **Construct `SingleClassRung K` for EVERY `ChartClass K` carrying `CurvedClassData K`.** -/
 theorem singleClassRung_of_curvedClassData (K : ChartClass) (hdata : CurvedClassData K) :
     Nonempty (SingleClassRung K) := by
@@ -629,7 +630,7 @@ theorem singleClassRung_of_curvedClassData (K : ChartClass) (hdata : CurvedClass
   -- Assemble all four fields of `SingleClassRung K`
   let Bx : BoxSystem K := BxR K Rof δof
   let Nt : NormalOps K := ntPsi K (wtPsi K)
-  have hhZero : HZero K Bx := hZero_BxR K Rof δof (fun F _ => hδof_pos F)
+  have hhZero : HZero K Bx := hZero_BxR Rof δof (fun F _ => hδof_pos F)
   have hCoVAE := normalKernelCoVAE_ntPsi hχ
   -- Common per-(F, c, fam) box setup for both `StarSolBound` and `NormalUpperBound`
   have hStar : StarSolBound K Bx Nt := by
@@ -660,18 +661,19 @@ theorem singleClassRung_of_curvedClassData (K : ChartClass) (hdata : CurvedClass
     have hη_pkg : c.η ≤ η_pkg := hcη.trans (min_le_left _ _)
     have hη_bend : c.η ≤ etaBend D := hcη.trans (min_le_right _ _)
     have hη_large : c.η ≤ etaLarge K (Rof F) := hη_pkg.trans hη_pkg_le
+    dsimp only [Bx]
     rw [BxR_eq Rof δof hR0 hη_large hF1]
-    set P := familyR c hR0 hη_large F hF0 (δof F) with hPdef
-    set Y := P.toBoxFamily with hYdef
+    let P := familyR c hR0 hη_large F hF0 (δof F)
+    let Y := P.toBoxFamily
     have hfa := familyR_facts c hR0 hη_large F hF1 (δof F) hδ0
-    set x : P.ι → ℝ := fun j => xc c.rr c.d c.η (P.ctr j)
+    let x : P.ι → ℝ := fun j => xc c.rr c.d c.η (P.ctr j)
     refine starSolBoundOn_of_boxes Y.toBoxData.B (fun u => ‖u‖) (Nt c F fam) Y.toBoxData.div
       (admSet c c.Ulat) (δof F) (M := (ovlNum4 : ℝ)) (Cs := CsOf F) (R := Rof F) (F := F)
       (Cc := CcOf F) (Cn := CnOf F) (Ct := 0) (Co := CoOf F) (G := G_div K) (Cz := 0)
       (C1 := C1_div K) (τ := 1) x (Nat.cast_nonneg _) (hCs_pos F hF).le hF1
       (hCc_nonneg F hF1) (hCn_nonneg F hF1) le_rfl (hCo_nonneg F hF1)
       (G_div_nonneg K) le_rfl (C1_div_nonneg K) zero_le_one (fun _ => norm_nonneg _)
-      hR_sol (fun j => (by rw [j.2.xc_eq hR0]; exact (rowT_pos hR0 j.2.row_pos).le))
+      hR_sol (fun j => (by dsimp only [x]; rw [j.2.xc_eq hR0]; exact (rowT_pos hR0 j.2.row_pos).le))
       (fun j => (hfa.x_small j).trans hδ_sol) fun u hu => ?_
     -- Assemble all per-box fields of `SolBoxInputs` for `u`
     have hbend : ∀ j : P.ι, ∀ θ : ℝ,
@@ -679,14 +681,15 @@ theorem singleClassRung_of_curvedClassData (K : ChartClass) (hdata : CurvedClass
         bendForm (Y.a₁ j) (Y.a₂ j) (Y.b j) (Real.cos θ) (Real.sin θ) ≤ κ_max := by
       intro j θ
       refine ⟨bend_floor_of_data D c hη_bend j.2.1 θ, ?_⟩
-      have hcoef := hfa.coef_le j
+      have hcoef : |Y.a₁ j| + |Y.a₂ j| + |Y.b j| ≤ famA K := hfa.coef_le j
       unfold bendForm
       have h1 : |Real.cos θ ^ 2| ≤ 1 := by
         rw [abs_pow]; exact pow_le_one₀ (abs_nonneg _) (Real.abs_cos_le_one θ)
       have h2 : |Real.sin θ ^ 2| ≤ 1 := by
         rw [abs_pow]; exact pow_le_one₀ (abs_nonneg _) (Real.abs_sin_le_one θ)
       have h3 : |2 * Real.cos θ * Real.sin θ| ≤ 1 := by
-        have : 2 * Real.cos θ * Real.sin θ = Real.sin (2 * θ) := (Real.sin_two_mul θ).symm
+        have : 2 * Real.cos θ * Real.sin θ = Real.sin (2 * θ) := by
+          rw [Real.sin_two_mul]; ring
         rw [this]; exact Real.abs_sin_le_one _
       calc Y.a₁ j * Real.cos θ ^ 2 + 2 * Y.b j * Real.cos θ * Real.sin θ + Y.a₂ j * Real.sin θ ^ 2
           ≤ |Y.a₁ j| * 1 + |Y.b j| * 1 + |Y.a₂ j| * 1 := by
@@ -702,35 +705,35 @@ theorem singleClassRung_of_curvedClassData (K : ChartClass) (hdata : CurvedClass
         _ ≤ famA K := by linarith
         _ ≤ κ_max := hκA
     have hp : ∀ j : P.ι, Admissible κ_max F (Y.a₁ j) (Y.a₂ j) (Y.b j) := fun j => by
-      have hcoef := hfa.coef_le j
+      have hcoef : |Y.a₁ j| + |Y.a₂ j| + |Y.b j| ≤ famA K := hfa.coef_le j
       exact ⟨(hκmin.trans_le hκle).le,
         by linarith [abs_nonneg (Y.a₂ j), abs_nonneg (Y.b j)],
         by linarith [abs_nonneg (Y.a₁ j), abs_nonneg (Y.b j)],
         by linarith [abs_nonneg (Y.a₁ j), abs_nonneg (Y.a₂ j)], hFκ, hF0⟩
-    set w : P.ι → L2S := fun j => tr c.ch K.r (P.box j).B (mulInd (nbrSet c (Rof F) (P.box j).B) u)
-    set vCut : P.ι → L2S := fun j => tr c.ch K.r (P.box j).B (Y.cut j u)
-    set Ncut : ∀ j : P.ι, L2S →L[ℂ] L2S := fun j =>
+    let w : P.ι → L2S := fun j => tr c.ch K.r (P.box j).B (mulInd (nbrSet c (Rof F) (P.box j).B) u)
+    let vCut : P.ι → L2S := fun j => tr c.ch K.r (P.box j).B (Y.cut j u)
+    let Ncut : ∀ j : P.ι, L2S →L[ℂ] L2S := fun j =>
       cutNormalOpL2 hF1 hκmin hκle cutEps_pos (hbend j)
-    set Uj : P.ι → ℝ := fun j => ‖vCut j‖ ^ 2
-    set Nj : P.ι → ℝ := fun j => ‖w j‖ ^ 2
-    set fj : P.ι → ℝ := fun j => boxH1 (Ncut j (vCut j))
-    set hj : P.ι → ℝ := fun j => ‖frozenDivL (hp j) (vCut j)‖
-    set cj : P.ι → ℝ := fun j =>
+    let Uj : P.ι → ℝ := fun j => ‖vCut j‖ ^ 2
+    let Nj : P.ι → ℝ := fun j => ‖w j‖ ^ 2
+    let fj : P.ι → ℝ := fun j => boxH1 (Ncut j (vCut j))
+    let hj : P.ι → ℝ := fun j => ‖frozenDivL (hp j) (vCut j)‖
+    let cj : P.ι → ℝ := fun j =>
       boxH1 (cutL (Y.B j).φ (Y.B j).contDiff1 (Y.B j).le_one (Ncut j (w j)) -
         Ncut j (vCut j))
-    set uNear : P.ι → c.ch.L2F K.r := fun j => mulInd (nbrSet c (Rof F) (P.box j).B) u
-    set uFar : P.ι → c.ch.L2F K.r := fun j => u - uNear j
-    set nj : P.ι → ℝ := fun j =>
+    let uNear : P.ι → c.ch.L2F K.r := fun j => mulInd (nbrSet c (Rof F) (P.box j).B) u
+    let uFar : P.ι → c.ch.L2F K.r := fun j => u - uNear j
+    let nj : P.ι → ℝ := fun j =>
       boxH1 (cutL (Y.B j).φ (Y.B j).contDiff1 (Y.B j).le_one (Ncut j (w j)) -
         tr c.ch K.r (P.box j).B (Y.cut j (Nt c F fam (uNear j))))
-    set oj : P.ι → ℝ := fun j =>
+    let oj : P.ι → ℝ := fun j =>
       boxH1 (tr c.ch K.r (P.box j).B (Y.cut j (Nt c F fam (uFar j))))
-    set b0 : P.ι → ℝ := fun j => ‖(Y.B j).Zop hF0 (w j)‖
-    set b1 : P.ι → ℝ := fun j => ‖(Y.B j).Fop hF0 (w j)‖
+    let b0 : P.ι → ℝ := fun j => ‖(Y.B j).Zop hF0 (w j)‖
+    let b1 : P.ι → ℝ := fun j => ‖(Y.B j).Fop hF0 (w j)‖
     have hdiv := div_zero_first_BxR hr hR1 hη_large hF1 hδ0 hδR32 hκA hFκ u
     obtain ⟨_, hWInt, hNear_bnd, hFar_bnd⟩ := hpkg c hη_pkg fam hfam (δof F) hδ0 hδR32 u
     have hcut_eq : ∀ j : P.ι, vCut j = cutL (Y.B j).φ (Y.B j).contDiff1 (Y.B j).le_one (w j) :=
-      fun j => NormalCutBoxCompare3D.tr_cut_eq_cutL_nbr hR0 hη_large hF1 j u
+      fun j => NormalCutGlobalSchur3D.tr_cut_eq_cutL_nbr hR0 hη_large hF1 j u
     refine ⟨Uj, Nj, fj, hj, cj, nj, fun _ => 0, oj, b0, b1,
       { Uj_nonneg := fun _ => sq_nonneg _
         Uj_le_Nj := fun j => Uj_le_Nj hR0 hη_large hF1 j u
@@ -756,7 +759,7 @@ theorem singleClassRung_of_curvedClassData (K : ChartClass) (hdata : CurvedClass
                 tr c.ch K.r (P.box j).B (Y.cut j (Nt c F fam (uFar j))) := by
             have hu_eq : u = uNear j + uFar j := by simp [uFar]
             conv_lhs => rw [hu_eq, map_add]
-            exact NormalCutBoxCompare3D.tr_cut_add hR0 hη_large hF1 j _ _
+            exact NormalCutGlobalSchur3D.tr_cut_add hR0 hη_large hF1 j _ _
           have hid : Ncut j (vCut j) =
               tr c.ch K.r (P.box j).B (Y.cut j (Nt c F fam u)) -
                 tr c.ch K.r (P.box j).B (Y.cut j (Nt c F fam (uFar j))) +
@@ -794,7 +797,9 @@ theorem singleClassRung_of_curvedClassData (K : ChartClass) (hdata : CurvedClass
             dsimp only [CoOf]; rw [dite_eq_left hF1]
           rw [tsum_eq_iSup_sum]
           refine iSup_le fun s => ?_
-          rw [← ENNReal.ofReal_sum_of_nonneg fun j _ => sq_nonneg (oj j), hCoEq]
+          rw [hCoEq]
+          refine le_of_eq_of_le
+            (ENNReal.ofReal_sum_of_nonneg fun j _ => sq_nonneg (oj j)).symm ?_
           exact ENNReal.ofReal_le_ofReal (hFar_bnd s)
         div := hdiv.1
         zero := hdiv.2.1
@@ -817,17 +822,18 @@ theorem singleClassRung_of_curvedClassData (K : ChartClass) (hdata : CurvedClass
     have hCf_pos : 0 < CfOf F := by
       dsimp only [CfOf]; rw [dite_eq_left hF1]
       exact (cutNormalOp_boxH1_le hF1 hκmin hκle cutEps_pos).choose_spec.1
-    set Cfar : ℝ := CoOf F / Rof F
-    set CU : ℝ := Real.sqrt (5 * (2 * (CfOf F + CcOf F + 2 * CnOf F) ^ 2 *
+    let Cfar : ℝ := CoOf F / Rof F
+    let CU : ℝ := Real.sqrt (5 * (2 * (CfOf F + CcOf F + 2 * CnOf F) ^ 2 *
       ((ovlNum : ℝ) + (ovlNum4 : ℝ)) + Cfar ^ 2))
     refine ⟨min η_pkg (etaBend D), lt_min hη_pkg_pos (etaBend_pos D), CU,
       fun c hcη fam hfam u => ?_⟩
     have hη_pkg : c.η ≤ η_pkg := hcη.trans (min_le_left _ _)
     have hη_bend : c.η ≤ etaBend D := hcη.trans (min_le_right _ _)
     have hη_large : c.η ≤ etaLarge K (Rof F) := hη_pkg.trans hη_pkg_le
+    dsimp only [Bx]
     rw [BxR_eq Rof δof hR0 hη_large hF1]
-    set P := familyR c hR0 hη_large F hF0 (δof F)
-    set Y := P.toBoxFamily
+    let P := familyR c hR0 hη_large F hF0 (δof F)
+    let Y := P.toBoxFamily
     have hfa := familyR_facts c hR0 hη_large F hF1 (δof F) hδ0
     refine h1Box_le_of_finite Y.toBoxData.B (Real.sqrt_nonneg _) (norm_nonneg u) fun s => ?_
     have hbend : ∀ j : P.ι, ∀ θ : ℝ,
@@ -835,14 +841,15 @@ theorem singleClassRung_of_curvedClassData (K : ChartClass) (hdata : CurvedClass
         bendForm (Y.a₁ j) (Y.a₂ j) (Y.b j) (Real.cos θ) (Real.sin θ) ≤ κ_max := by
       intro j θ
       refine ⟨bend_floor_of_data D c hη_bend j.2.1 θ, ?_⟩
-      have hcoef := hfa.coef_le j
+      have hcoef : |Y.a₁ j| + |Y.a₂ j| + |Y.b j| ≤ famA K := hfa.coef_le j
       unfold bendForm
       have h1 : |Real.cos θ ^ 2| ≤ 1 := by
         rw [abs_pow]; exact pow_le_one₀ (abs_nonneg _) (Real.abs_cos_le_one θ)
       have h2 : |Real.sin θ ^ 2| ≤ 1 := by
         rw [abs_pow]; exact pow_le_one₀ (abs_nonneg _) (Real.abs_sin_le_one θ)
       have h3 : |2 * Real.cos θ * Real.sin θ| ≤ 1 := by
-        have : 2 * Real.cos θ * Real.sin θ = Real.sin (2 * θ) := (Real.sin_two_mul θ).symm
+        have : 2 * Real.cos θ * Real.sin θ = Real.sin (2 * θ) := by
+          rw [Real.sin_two_mul]; ring
         rw [this]; exact Real.abs_sin_le_one _
       calc Y.a₁ j * Real.cos θ ^ 2 + 2 * Y.b j * Real.cos θ * Real.sin θ + Y.a₂ j * Real.sin θ ^ 2
           ≤ |Y.a₁ j| * 1 + |Y.b j| * 1 + |Y.a₂ j| * 1 := by
@@ -856,14 +863,14 @@ theorem singleClassRung_of_curvedClassData (K : ChartClass) (hdata : CurvedClass
         _ ≤ famA K := by linarith
         _ ≤ κ_max := hκA
     obtain ⟨_, hWInt, hNear_bnd, hFar_bnd⟩ := hpkg c hη_pkg fam hfam (δof F) hδ0 hδR32 u
-    set w : P.ι → L2S := fun j => tr c.ch K.r (P.box j).B (mulInd (nbrSet c (Rof F) (P.box j).B) u)
-    set vCut : P.ι → L2S := fun j => tr c.ch K.r (P.box j).B (Y.cut j u)
-    set Ncut : ∀ j : P.ι, L2S →L[ℂ] L2S := fun j =>
+    let w : P.ι → L2S := fun j => tr c.ch K.r (P.box j).B (mulInd (nbrSet c (Rof F) (P.box j).B) u)
+    let vCut : P.ι → L2S := fun j => tr c.ch K.r (P.box j).B (Y.cut j u)
+    let Ncut : ∀ j : P.ι, L2S →L[ℂ] L2S := fun j =>
       cutNormalOpL2 hF1 hκmin hκle cutEps_pos (hbend j)
-    set uNear : P.ι → c.ch.L2F K.r := fun j => mulInd (nbrSet c (Rof F) (P.box j).B) u
-    set uFar : P.ι → c.ch.L2F K.r := fun j => u - uNear j
+    let uNear : P.ι → c.ch.L2F K.r := fun j => mulInd (nbrSet c (Rof F) (P.box j).B) u
+    let uFar : P.ι → c.ch.L2F K.r := fun j => u - uNear j
     have hcut_eq : ∀ j : P.ι, vCut j = cutL (Y.B j).φ (Y.B j).contDiff1 (Y.B j).le_one (w j) :=
-      fun j => NormalCutBoxCompare3D.tr_cut_eq_cutL_nbr hR0 hη_large hF1 j u
+      fun j => NormalCutGlobalSchur3D.tr_cut_eq_cutL_nbr hR0 hη_large hF1 j u
     have hCU_sq : CU ^ 2 = 5 * (2 * (CfOf F + CcOf F + 2 * CnOf F) ^ 2 *
         ((ovlNum : ℝ) + (ovlNum4 : ℝ)) + Cfar ^ 2) :=
       Real.sq_sqrt (by positivity)
@@ -909,7 +916,7 @@ theorem singleClassRung_of_curvedClassData (K : ChartClass) (hdata : CurvedClass
                 tr c.ch K.r (P.box j).B (Y.cut j (Nt c F fam (uNear j)))) +
               tr c.ch K.r (P.box j).B (Y.cut j (Nt c F fam (uFar j))) := by
           have hu_eq : u = uNear j + uFar j := by simp [uFar]
-          have hadd := NormalCutBoxCompare3D.tr_cut_add hR0 hη_large hF1 j
+          have hadd := NormalCutGlobalSchur3D.tr_cut_add hR0 hη_large hF1 j
             (Nt c F fam (uNear j)) (Nt c F fam (uFar j))
           conv_lhs => rw [hu_eq, map_add, hadd]
           abel
