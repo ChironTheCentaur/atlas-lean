@@ -20,10 +20,10 @@ The frame ODE of a polar cap chart is the geodesic equation of `Ψ^*G`, so along
 * `norm_frame_sum_sq`: `‖Σ vᵢ Vᵢ(w)‖² = x⁴ v₀² / ρ² + x² (v₁² + v₂²)`.
 * `energy_le` / `energy_launch_ge`: `E ≤ B (x⁴ v₀² + x² ρ² |μ|²)` where `G ≤ B`, and at a launch
   `v = (λ, cos θ, sin θ)`: `E ≥ c ρ² x² / (1 + |y|²)²` where `G ≥ c`.
-* `speed_floor_real`: if `E` at time `t` equals `E` at the launch and `x(t) ≤ x(0)`, then
-  `c ρ₀² / (1 + |y₀|²)² - B x₀² v₀(t)² ≤ B ρ(t)² |μ(t)|²`.
-* `speed_floor`: the chart statement, with `m := (c ρlo² / (Q B P²)) / 2` once
-  `x₀² Λ² B ≤ c ρlo² / (2 Q)`, i.e. the height ceiling is fixed after `m` (reviewer condition ii).
+* `speed_floor_real`: if `E` at time `t` equals `E` at the launch, `x(t) ≤ x(0)` and the normal
+  `G`-speed `x⁴ v₀² ≤ N` has `B N ≤ c a₀ x₀² / 2`, then `c a₀ ≤ 2 B ρ(t)² |μ(t)|²`.
+* `speed_floor`: the chart statement, `|μ|² ≥ m := c ρlo² / (2 Q B P²)`. The hypothesis is on the
+  normal `G`-speed `x⁴ v₀²`, not on `v₀` (REVIEW_1799_SECOND N1: `v₀` is unbounded deep in a dip).
 
 The energy identity itself (constancy along the family) is a hypothesis here: it is a property of
 the family (`UnitFamChr3D.energy_const` of #1800 in ambient coordinates). No mathematical novelty
@@ -129,32 +129,28 @@ theorem energy_launch_ge {G : E3 →L[ℝ] E3 →L[ℝ] ℝ} {c : ℝ}
   linarith
 
 /-- **The speed floor, real form.** If the energy at time `t` equals the launch energy,
-`0 < x ≤ x₀`, then `c a₀ - B x₀² v₀² ≤ B ρ² |μ|²`, where `a₀ = ρ₀² / (1 + |y₀|²)²`. -/
-theorem speed_floor_real {E c B a₀ x x₀ ρ v0 M : ℝ} (hx : 0 < x) (hxx : x ≤ x₀) (hB : 0 ≤ B)
-    (hlo : c * (a₀ * x₀ ^ 2) ≤ E) (hhi : E ≤ B * (x ^ 4 * v0 ^ 2 + x ^ 2 * ρ ^ 2 * M))
-    (ha : 0 ≤ c * a₀) :
-    c * a₀ - B * x₀ ^ 2 * v0 ^ 2 ≤ B * ρ ^ 2 * M := by
+`E ≥ c a₀ x₀²`, `E ≤ B (N + x² ρ² M)` with the normal part `x⁴ v₀² ≤ N`, `0 < x ≤ x₀`, and
+`B N ≤ c a₀ x₀² / 2`, then `c a₀ ≤ 2 B ρ² M`. -/
+theorem speed_floor_real {E c B a₀ x x₀ ρ N M : ℝ} (hx : 0 < x) (hxx : x ≤ x₀)
+    (hlo : c * (a₀ * x₀ ^ 2) ≤ E) (hhi : E ≤ B * (N + x ^ 2 * ρ ^ 2 * M))
+    (hN : B * N ≤ c * a₀ * x₀ ^ 2 / 2) (hM : 0 ≤ B * ρ ^ 2 * M) :
+    c * a₀ ≤ 2 * (B * ρ ^ 2 * M) := by
   have hx2 : x ^ 2 ≤ x₀ ^ 2 := pow_le_pow_left₀ hx.le hxx 2
-  have hx2p : 0 < x ^ 2 := by positivity
-  -- `x² (c a₀ - B x₀² v₀²) ≤ x² B ρ² M`
-  have h1 : x ^ 2 * (c * a₀) ≤ x₀ ^ 2 * (c * a₀) := mul_le_mul_of_nonneg_right hx2 ha
-  have h2 : x ^ 4 * v0 ^ 2 * B ≤ x ^ 2 * (x₀ ^ 2 * v0 ^ 2 * B) := by
-    have : x ^ 4 = x ^ 2 * x ^ 2 := by ring
-    rw [this, mul_assoc, mul_assoc, mul_assoc]
-    refine mul_le_mul_of_nonneg_left ?_ hx2p.le
-    have hv : 0 ≤ v0 ^ 2 * B := by positivity
-    nlinarith [mul_le_mul_of_nonneg_right hx2 hv]
-  have h3 : x ^ 2 * (c * a₀ - B * x₀ ^ 2 * v0 ^ 2) ≤ x ^ 2 * (B * ρ ^ 2 * M) := by
-    nlinarith
-  exact le_of_mul_le_mul_left h3 hx2p
+  have hx0 : 0 < x₀ ^ 2 := by have := hx.trans_le hxx; positivity
+  -- `c a₀ x₀² / 2 ≤ x² B ρ² M ≤ x₀² B ρ² M`
+  have h1 : c * a₀ * x₀ ^ 2 / 2 ≤ x ^ 2 * (B * ρ ^ 2 * M) := by nlinarith
+  have h2 : x ^ 2 * (B * ρ ^ 2 * M) ≤ x₀ ^ 2 * (B * ρ ^ 2 * M) :=
+    mul_le_mul_of_nonneg_right hx2 hM
+  nlinarith
 
-/-- **The speed floor on a chart.** Along a curve `γ` with frame velocity `vel`, launched at
-`z = γ 0` with `vel 0 = (λ, cos θ, sin θ)`: if the `G`-energy of `DΨ W` at time `t` equals its
-launch value, `G ≥ c` at `Ψ z`, `G ≤ B` at `Ψ (γ t)`, `0 < x(γ t) ≤ x(z)`, `v₀(t)² ≤ Λ²`,
-`ρlo ≤ ρ(z)`, `ρ(γ t) ≤ P`, `(1 + |y(z)|²)² ≤ Q`, and the height is small,
-`B x(z)² Λ² ≤ c ρlo² / (2 Q)`, then `|μ(t)|² ≥ (c ρlo² / (Q B P²)) / 2`. -/
+/-- **The speed floor on a chart** (REVIEW_1799_SECOND N1: the hypothesis is on the NORMAL
+`G`-speed `x⁴ v₀²`, which stays bounded in a dip, not on the frame normal speed `v₀`). Along a
+curve `γ` with frame velocity `vel`, launched at `z = γ 0` with `vel 0 = (λ, cos θ, sin θ)`: if the
+`G`-energy of `DΨ W` at time `t` equals its launch value, `G ≥ c` at `Ψ z`, `G ≤ B` at `Ψ (γ t)`,
+`0 < x(γ t) ≤ x(z)`, `x(γ t)⁴ v₀(t)² ≤ N` with `B N ≤ c ρlo² x(z)² / (2 Q)`, `ρlo ≤ ρ(z)`,
+`ρ(γ t) ≤ P`, `(1 + |y(z)|²)² ≤ Q`, then `|μ(t)|² ≥ c ρlo² / (2 Q B P²)`. -/
 theorem speed_floor (hs : 0 < s₀ r d η) {G : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ} {γ : ℝ → E3}
-    {vel : ℝ → E3} {t c B Λ ρlo P Q : ℝ}
+    {vel : ℝ → E3} {t c B N ρlo P Q : ℝ}
     (hE : G (Ψ O r d η (γ t)) (fderiv ℝ (Ψ O r d η) (γ t) (∑ i, vel t i • frame r d η (γ t) i))
         (fderiv ℝ (Ψ O r d η) (γ t) (∑ i, vel t i • frame r d η (γ t) i)) =
       G (Ψ O r d η (γ 0)) (fderiv ℝ (Ψ O r d η) (γ 0) (∑ i, vel 0 i • frame r d η (γ 0) i))
@@ -163,10 +159,11 @@ theorem speed_floor (hs : 0 < s₀ r d η) {G : E3 → E3 →L[ℝ] E3 →L[ℝ]
     (hB : ∀ a, G (Ψ O r d η (γ t)) a a ≤ B * ‖a‖ ^ 2) (hB0 : 0 < B)
     (hlaunch : vel 0 1 ^ 2 + vel 0 2 ^ 2 = 1)
     (hx : 0 < xc r d η (γ t)) (hxx : xc r d η (γ t) ≤ xc r d η (γ 0))
-    (hv0 : vel t 0 ^ 2 ≤ Λ ^ 2) (hρlo : 0 < ρlo) (hρ0 : ρlo ≤ ρc r d η (γ 0))
-    (hP : ρc r d η (γ t) ≤ P) (hQ : (1 + γ 0 1 ^ 2 + γ 0 2 ^ 2) ^ 2 ≤ Q)
-    (hsmall : B * xc r d η (γ 0) ^ 2 * Λ ^ 2 ≤ c * ρlo ^ 2 / (2 * Q)) :
-    c * ρlo ^ 2 / (Q * B * P ^ 2) / 2 ≤ vel t 1 ^ 2 + vel t 2 ^ 2 := by
+    (hnorm : xc r d η (γ t) ^ 4 * vel t 0 ^ 2 ≤ N)
+    (hN : B * N ≤ c * ρlo ^ 2 * xc r d η (γ 0) ^ 2 / (2 * Q))
+    (hρlo : 0 < ρlo) (hρ0 : ρlo ≤ ρc r d η (γ 0))
+    (hP : ρc r d η (γ t) ≤ P) (hQ : (1 + γ 0 1 ^ 2 + γ 0 2 ^ 2) ^ 2 ≤ Q) :
+    c * ρlo ^ 2 / (2 * Q * B * P ^ 2) ≤ vel t 1 ^ 2 + vel t 2 ^ 2 := by
   set x := xc r d η (γ t)
   set x₀ := xc r d η (γ 0)
   set ρ := ρc r d η (γ t)
@@ -177,36 +174,43 @@ theorem speed_floor (hs : 0 < s₀ r d η) {G : E3 → E3 →L[ℝ] E3 →L[ℝ]
   have hQ0 : 0 < Q := hS.trans_le hQ
   have hρ : 0 < ρ := ρc_pos hs _
   have hP0 : 0 < P := hρ.trans_le hP
-  have hlo := energy_launch_ge (O := O) (r := r) (d := d) (η := η) (hc) hc0.le (γ 0) (vel 0) hlaunch
+  have hM : 0 ≤ M := by positivity
+  have hlo := energy_launch_ge (O := O) (r := r) (d := d) (η := η) (hc) hc0.le (γ 0) (vel 0)
+    hlaunch
   have hhi := energy_le (O := O) hs (hB) hB0.le (γ t) (vel t)
+  have hhi' : G (Ψ O r d η (γ t)) (fderiv ℝ (Ψ O r d η) (γ t) (∑ i, vel t i • frame r d η (γ t) i))
+        (fderiv ℝ (Ψ O r d η) (γ t) (∑ i, vel t i • frame r d η (γ t) i)) ≤
+      B * (N + x ^ 2 * ρ ^ 2 * M) :=
+    hhi.trans (mul_le_mul_of_nonneg_left (by linarith) hB0.le)
   have hlo' : c * (ρ₀ ^ 2 / S * x₀ ^ 2) ≤
       G (Ψ O r d η (γ t)) (fderiv ℝ (Ψ O r d η) (γ t) (∑ i, vel t i • frame r d η (γ t) i))
         (fderiv ℝ (Ψ O r d η) (γ t) (∑ i, vel t i • frame r d η (γ t) i)) := by
     rw [hE]; convert hlo using 2; ring
-  have hkey := speed_floor_real hx hxx hB0.le hlo' hhi
-    (mul_nonneg hc0.le (div_nonneg (sq_nonneg _) hS.le))
   -- `ρ₀² / S ≥ ρlo² / Q`
   have ha : ρlo ^ 2 / Q ≤ ρ₀ ^ 2 / S := by
     have h1 : ρlo ^ 2 ≤ ρ₀ ^ 2 := pow_le_pow_left₀ hρlo.le hρ0 2
     calc ρlo ^ 2 / Q ≤ ρ₀ ^ 2 / Q := div_le_div_of_nonneg_right h1 hQ0.le
       _ ≤ ρ₀ ^ 2 / S := div_le_div_of_nonneg_left (sq_nonneg _) hS hQ
-  have hv : B * x₀ ^ 2 * vel t 0 ^ 2 ≤ B * x₀ ^ 2 * Λ ^ 2 :=
-    mul_le_mul_of_nonneg_left hv0 (by positivity)
-  -- `c ρlo² / (2Q) ≤ B ρ² M`
-  have h2 : c * ρlo ^ 2 / (2 * Q) ≤ B * ρ ^ 2 * M := by
+  have hN' : B * N ≤ c * (ρ₀ ^ 2 / S) * x₀ ^ 2 / 2 := by
+    refine hN.trans ?_
     have h3 : c * (ρlo ^ 2 / Q) ≤ c * (ρ₀ ^ 2 / S) := mul_le_mul_of_nonneg_left ha hc0.le
-    have h4 : c * ρlo ^ 2 / (2 * Q) = c * (ρlo ^ 2 / Q) - c * ρlo ^ 2 / (2 * Q) := by
-      field_simp; ring
-    linarith
-  have hM : 0 ≤ M := by positivity
+    have h4 : c * ρlo ^ 2 * x₀ ^ 2 / (2 * Q) = c * (ρlo ^ 2 / Q) * x₀ ^ 2 / 2 := by
+      field_simp
+    rw [h4]
+    have := sq_nonneg x₀
+    nlinarith
+  have hkey := speed_floor_real hx hxx hlo' hhi' hN' (by positivity)
+  -- `c ρlo² / Q ≤ 2 B ρ² M ≤ 2 B P² M`
+  have h3 : c * (ρlo ^ 2 / Q) ≤ c * (ρ₀ ^ 2 / S) := mul_le_mul_of_nonneg_left ha hc0.le
   have hρP : B * ρ ^ 2 * M ≤ B * P ^ 2 * M := by
     have := pow_le_pow_left₀ hρ.le hP 2
     have : B * ρ ^ 2 ≤ B * P ^ 2 := mul_le_mul_of_nonneg_left this hB0.le
     exact mul_le_mul_of_nonneg_right this hM
-  have h5 : c * ρlo ^ 2 / (2 * Q) ≤ B * P ^ 2 * M := h2.trans hρP
-  have hBP : 0 < B * P ^ 2 := by positivity
-  rw [div_div, div_le_iff₀ (by positivity)]
-  rw [div_le_iff₀ (by positivity)] at h5
+  have h5 : c * ρlo ^ 2 / Q ≤ 2 * (B * P ^ 2 * M) := by
+    have : c * ρlo ^ 2 / Q = c * (ρlo ^ 2 / Q) := by ring
+    linarith
+  rw [div_le_iff₀ (by positivity)]
+  rw [div_le_iff₀ hQ0] at h5
   nlinarith
 
 end MathlibExt.Analysis.Scattering.SpeedFloor3D
