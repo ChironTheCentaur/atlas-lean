@@ -57,6 +57,18 @@ theorem curve_unique (hF : LipschitzWith K F) {f g : ℝ → X} {t₀ : ℝ}
   ODE_solution_unique_univ (v := fun _ => F) (s := fun _ => univ) (K := K)
     (fun _ => hF.lipschitzOnWith) (fun t => ⟨hf t, trivial⟩) (fun t => ⟨hg t, trivial⟩) h
 
+/-- The Grönwall constant `exp (K |t|)` as an `ℝ≥0`. -/
+def expK (K : ℝ≥0) (t : ℝ) : ℝ≥0 := ⟨exp (K * |t|), (exp_pos _).le⟩
+
+@[simp] lemma coe_expK (K : ℝ≥0) (t : ℝ) : (expK K t : ℝ) = exp (K * |t|) := rfl
+
+lemma expK_neg (K : ℝ≥0) (t : ℝ) : expK K (-t) = expK K t := by
+  ext; simp [abs_neg]
+
+lemma expK_mono (K : ℝ≥0) {t T : ℝ} (h : |t| ≤ T) : expK K t ≤ expK K T := by
+  rw [← NNReal.coe_le_coe, coe_expK, coe_expK]
+  exact exp_le_exp.2 (mul_le_mul_of_nonneg_left (h.trans (le_abs_self T)) K.2)
+
 namespace IsGlobalFlow
 
 variable {φ ψ : ℝ → X → X}
@@ -127,9 +139,9 @@ theorem dist_le (hF : LipschitzWith K F) (hφ : IsGlobalFlow F φ) (x y : X) (t 
   · have h := hφ.neg.dist_le_of_nonneg (K := K) (by simpa using hF.neg) x y (neg_nonneg.2 ht)
     rw [abs_of_nonpos ht, mul_comm]; simpa using h
 
-/-- `φ t` is Lipschitz with constant `exp (K |t|)`. -/
+/-- `φ t` is Lipschitz with constant `expK K t = exp (K |t|)`. -/
 theorem lipschitzWith (hF : LipschitzWith K F) (hφ : IsGlobalFlow F φ) (t : ℝ) :
-    LipschitzWith ⟨exp (K * |t|), (exp_pos _).le⟩ (φ t) :=
+    LipschitzWith (expK K t) (φ t) :=
   LipschitzWith.of_dist_le_mul fun x y => hφ.dist_le hF x y t
 
 /-- **Joint continuity** of `(t, x) ↦ φ t x`. -/
@@ -302,5 +314,48 @@ theorem measure_image_le (μ : Measure Y) [μ.IsAddHaarMeasure] {L : ℝ≥0} {f
       ring
 
 end Image
+
+/-! ## The launch-time density of a flow on `E × E` (RULING_UNITFAM step 4) -/
+
+section Density
+
+open MeasureTheory
+open scoped ENNReal
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {F : E × E → E × E} {φ : ℝ → E × E → E × E} {K : ℝ≥0}
+
+/-- **Density bound without Liouville** (RULING_UNITFAM step 4): launches `ν = vol|_B` on an
+invariant set `B` whose velocities are bounded by `r`; the position at time `t` has density at
+most `imageConst · exp (K |t|) ^ d · vol (closedBall 0 r)` (`d = finrank (E × E)`), for any add-Haar
+`μ` on `E`. -/
+theorem map_fst_flow_le (μ : Measure E) [μ.IsAddHaarMeasure] [SFinite μ]
+    (hF : LipschitzWith K F) (hφ : IsGlobalFlow F φ) {B : Set (E × E)}
+    (hinv : ∀ t, MapsTo (φ t) B B) {r : ℝ} (hBr : ∀ p ∈ B, ‖p.2‖ ≤ r) (t : ℝ) :
+    ((μ.prod μ).restrict B).map (fun p => (φ t p).1) ≤
+      ((imageConst (E × E) : ℝ≥0∞) * (expK K t : ℝ≥0∞) ^ Module.finrank ℝ (E × E) *
+        μ (Metric.closedBall 0 r)) • μ := by
+  have hmeas : Measurable fun p : E × E => (φ t p).1 :=
+    measurable_fst.comp (hφ.lipschitzWith hF t).continuous.measurable
+  refine Measure.le_iff.2 fun A hA => ?_
+  rw [Measure.map_apply hmeas hA, Measure.restrict_apply (hmeas hA), smul_apply,
+    smul_eq_mul]
+  set S := B ∩ Prod.fst ⁻¹' A
+  have hsub : (fun p : E × E => (φ t p).1) ⁻¹' A ∩ B ⊆ φ (-t) '' S := by
+    rintro p ⟨hpA, hpB⟩
+    exact ⟨φ t p, ⟨hinv t hpB, hpA⟩, hφ.leftInverse hF t p⟩
+  have hS : S ⊆ A ×ˢ Metric.closedBall 0 r := fun p hp =>
+    ⟨hp.2, by simpa using hBr p hp.1⟩
+  calc (μ.prod μ) ((fun p : E × E => (φ t p).1) ⁻¹' A ∩ B)
+      ≤ (μ.prod μ) (φ (-t) '' S) := measure_mono hsub
+    _ ≤ (imageConst (E × E) : ℝ≥0∞) * (expK K (-t) : ℝ≥0∞) ^ Module.finrank ℝ (E × E) *
+          (μ.prod μ) S := measure_image_le (E × E) (μ.prod μ) (hφ.lipschitzWith hF (-t)) S
+    _ ≤ (imageConst (E × E) : ℝ≥0∞) * (expK K t : ℝ≥0∞) ^ Module.finrank ℝ (E × E) *
+          (μ A * μ (Metric.closedBall 0 r)) := by
+        rw [expK_neg]; gcongr
+        exact (measure_mono hS).trans_eq (Measure.prod_prod _ _)
+    _ = _ := by ring
+
+end Density
 
 end MathlibExt.Analysis.Scattering.UnitFamFlow3D
