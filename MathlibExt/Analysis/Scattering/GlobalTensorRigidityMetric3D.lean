@@ -88,12 +88,16 @@ non-`L²` field from satisfying `NullG` through its non-integrable chords. `hres
 `G = δ` near `S_R` (F2).
 
 `hMband` (REVIEW_HOLE, 2027-01-01; reported to Sky, revert this commit to take it back):
-`M` contains the band `τlo ≤ ‖z‖ < R₀`. Without it `hrest` cannot be met when `M` has a hole in the band (the
+`M` contains the band `τlo ≤ ‖z‖ < R₀`. Without it `hrest` cannot be met when `M` has a hole in
+the band (the
 class `shellAdm M` asks `w = 0` off `M`, and a Killing field on the connected band forces it
 nonzero on the hole): the theorem would be vacuous there. It matches the published theorem's
 strictly convex boundary. For any `M ⊆ closedBall 0 R₀`, `global_tensor_rigidity_metric_fill`
 applies this theorem to `M ∪ band` (weaker conclusion: `w = 0` off `M ∪ band`). The proof does not
-read `hMband`: it is there so that `hrest` can be discharged. -/
+read `hMband`: it is there so that `hrest` can be discharged
+
+`hrest` may assume `r₀ ≤ (R₀ + R) / 2` (REVIEW_1804_SECOND N1: the cap split's `lowS` needs it);
+the proof case-splits, and for `r₀ > R₀` the conclusion is vacuous. -/
 theorem global_tensor_rigidity_metric {g : Form3D} {R₀ ε c τlo r₀ : ℝ} (hτ : 0 < τlo)
     (hR : τlo ≤ R₀) (hε : 0 < ε) (hc : 0 < c) (hsym : ∀ x u w, g x u w = g x w u)
     (hg : MetricChordFlowOfMetric3D.MetricNearShell g 0 (R₀ + 3 * ε) c 4)
@@ -102,7 +106,8 @@ theorem global_tensor_rigidity_metric {g : Form3D} {R₀ ε c τlo r₀ : ℝ} (
     (hMband : {z : E3 | τlo ≤ ‖z‖ ∧ ‖z‖ < R₀} ⊆ Mset)
     (hreg : ShellReg Mset f) (hsupp : ∀ z, z ∉ Mset → f z = 0)
     (hdata : ShellGlobalChart3D.NullG (R₀ + ε / 4) g f)
-    (hrest : ∀ (R : ℝ) (G : Form3D), R₀ + 3 * ε < R → ThinCapDefs3D.SmoothMetric G →
+    (hrest : ∀ (R : ℝ) (G : Form3D), R₀ + 3 * ε < R → r₀ ≤ (R₀ + R) / 2 →
+      ThinCapDefs3D.SmoothMetric G →
       ContDiff ℝ 4 G → (∀ z : E3, ‖z‖ < R₀ + ε / 2 → G z = g z) →
       (∀ z : E3, R - 1 ≤ ‖z‖ → G z = OuterShellBoundaryRigidityConditional3D.euclid3D z) →
       ShellConvexExtension3D.SpheresConvexFrom G τlo →
@@ -115,8 +120,13 @@ theorem global_tensor_rigidity_metric {g : Form3D} {R₀ ε c τlo r₀ : ℝ} (
       ∀ᵐ z ∂volume, r₀ ≤ ‖z‖ ∧ ‖z‖ ≤ R₀ → f z = dsE g w z := by
   obtain ⟨R, hR3, G, hGS, hG4, hin, hfar, hcv, htan, hfull⟩ :=
     ShellConvexExtensionBuild3D.exists_convex_extension_full hτ hR hε hc hsym hg hconv
+  -- REVIEW_1804_SECOND N1: for `r₀ > R₀` the conclusion is vacuous (`w = 0`); otherwise
+  -- `r₀ ≤ R₀ < (R₀ + R) / 2`, the premise `hrest` now asks for.
+  by_cases hr₀R₀ : R₀ < r₀
+  · exact ⟨R, hR3, 0, shellBdry_zero _ _, Filter.Eventually.of_forall fun z hz =>
+      absurd (hz.1.trans hz.2) (not_le.2 hr₀R₀)⟩
   obtain ⟨D, Kof, Bx, Nt, Col, marg, q, S, hDM, -, ⟨Sp⟩, ⟨I⟩⟩ :=
-    hrest R G hR3 hGS hG4 hin hfar hcv htan hfull
+    hrest R G hR3 (by linarith [not_lt.1 hr₀R₀]) hGS hG4 hin hfar hcv htan hfull
   have hnull : ShellGlobalChart3D.NullG R G f :=
     ShellConvexChordTransfer3D.nullG_of_innerChordData hGS hin hcv hR hε (by linarith) hM
       hsupp hdata
@@ -138,7 +148,8 @@ theorem global_tensor_rigidity_metric_fill {g : Form3D} {R₀ ε c τlo r₀ : �
     {f : E3 → Sym6} {Mset : Set E3} (hM : Mset ⊆ Metric.closedBall 0 R₀)
     (hreg : ShellReg Mset f) (hsupp : ∀ z, z ∉ Mset → f z = 0)
     (hdata : ShellGlobalChart3D.NullG (R₀ + ε / 4) g f)
-    (hrest : ∀ (R : ℝ) (G : Form3D), R₀ + 3 * ε < R → ThinCapDefs3D.SmoothMetric G →
+    (hrest : ∀ (R : ℝ) (G : Form3D), R₀ + 3 * ε < R → r₀ ≤ (R₀ + R) / 2 →
+      ThinCapDefs3D.SmoothMetric G →
       ContDiff ℝ 4 G → (∀ z : E3, ‖z‖ < R₀ + ε / 2 → G z = g z) →
       (∀ z : E3, R - 1 ≤ ‖z‖ → G z = OuterShellBoundaryRigidityConditional3D.euclid3D z) →
       ShellConvexExtension3D.SpheresConvexFrom G τlo →
