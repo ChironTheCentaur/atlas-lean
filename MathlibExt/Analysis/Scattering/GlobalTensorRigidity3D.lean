@@ -67,7 +67,7 @@ def NormalKernelCoVAE (K : LocalInjectivity3D.ChartClass) (Nt : LocalInjectivity
     ∀ fam : ScatTensorDefs3D.CurveFamily c.ch, LocalInjectivity3D.TrueFam K fam →
     ∀ (u : c.ch.L2F K.r) (g : ScatTensorDefs3D.E3 → ScatTensorDefs3D.Sym6),
       (u : ScatTensorDefs3D.E3 → ScatTensorDefs3D.Sym6) =ᵐ[c.ch.measureF K.r] g →
-      (∀ᵐ m ∂(volume : Measure (ScatTensorDefs3D.E3 × ℝ × ℝ)), fam.χ m.2.1 ≠ 0 →
+      (∀ᵐ m ∂(volume : Measure (ScatTensorDefs3D.E3 × ℝ × ℝ)), K.χ m.2.1 ≠ 0 →
         m.2.2 ∈ Ioc 0 (2 * Real.pi) → m.1 ∈ c.ch.region → fam.BF F g m.1 m.2.1 m.2.2 = 0) →
       Nt c F fam u = 0
 
@@ -77,7 +77,7 @@ theorem NormalKernelCoVAE.toCoV {K : LocalInjectivity3D.ChartClass}
     LocalInjectivity3D.NormalKernelCoV K Nt := by
   obtain ⟨η₁, hη₁, h⟩ := h
   exact ⟨η₁, hη₁, fun c hc F fam hfam u g hug hBF =>
-    h c hc F fam hfam u g hug (Filter.Eventually.of_forall fun m _ _ _ => hBF _ _ _)⟩
+    h c hc F fam hfam u g hug (Filter.Eventually.of_forall fun m hχ _ _ => hBF _ _ _ hχ)⟩
 
 section Inputs
 
@@ -255,9 +255,9 @@ theorem normalUpperBound_ntOfLin {K : LocalInjectivity3D.ChartClass}
           ∀ j v, l2 j v ≤ (Bx c F).B.h1 j ((Bx c F).B.cut j v)) :
     LocalInjectivity3D.NormalUpperBound K Bx (ntOfLin N) := by
   obtain ⟨η₁, hη₁, F₀, hF⟩ := h
-  refine ⟨η₁, hη₁, F₀, fun F hF₀ => ?_⟩
+  refine ⟨F₀, fun F hF₀ => ?_⟩
   obtain ⟨CU, hCU, hc⟩ := hF F hF₀
-  refine ⟨CU, fun c hcη fam hfam u => ?_⟩
+  refine ⟨η₁, hη₁, CU, fun c hcη fam hfam u => ?_⟩
   obtain ⟨hN, cc, hcc, l2, hcov, hl2⟩ := hc c hcη fam hfam
   have hb : ∃ C, ∀ u, ‖N c F fam u‖ ≤ C * ‖u‖ :=
     ⟨_, ScatStarSolJoins3D.norm_le_of_normalUpperBound (Bx c F).B (fun u => ‖u‖) l2
@@ -863,13 +863,14 @@ theorem ucOnTau_shellAdm {G : PolarCapScatChart3D.Form3D} (hG : ThinCapDefs3D.Sm
 def ShellReg (Mset : Set E3) (f : E3 → Sym6) : Prop :=
   AEStronglyMeasurable f volume ∧ MemLp f 2 (volume.restrict Mset)
 
-/-- **A launch family of curves with a flow of bounded density** (RULING_EXIT_FRAME addendum 3):
-launches `m` (a Lebesgue-type space `E3 × ℝ × ℝ`, with launch measure `ν`), Euclidean curves
-`γ m` with velocities `vel m`, and a measurable flow `Φ` on launches moving the base point
-(`base (Φ t m) = γ m t`) whose time-`t` maps send `ν` below a fixed multiple of Lebesgue measure.
-The base map pulls null sets back to null sets. The cap families (the Euclidean `G`-geodesics from
-the cap launches, `Ψ` of the base point) are of this kind by Liouville; no geodesic condition is
-asked here, since only the chords (`IsChord`, which is a `G`-geodesic condition) are read. -/
+/-- **A launch family of curves of bounded density** (RULING_EXIT_FRAME addendum 3,
+REVIEW_1789 R1):
+launches `m` in `E3 × ℝ × ℝ` with an s-finite launch measure `ν`, Euclidean curves `γ m` with
+velocities `vel m`, both jointly measurable in `(m, t)`, and for every time bound `T` one constant
+`C` with `ν.map (γ · t) ≤ C • volume` for `|t| ≤ T` (the launch-time pushforward has bounded
+density). A launch flow with an invariant density gives this (Liouville), so the cap families (the
+Euclidean `G`-geodesics from the cap launches) are of this kind. No geodesic condition is asked:
+only the chords (`IsChord`, a `G`-geodesic condition) are read. -/
 structure GeoLaunchFamily where
   /-- The launch measure. -/
   ν : Measure (E3 × ℝ × ℝ)
@@ -878,15 +879,9 @@ structure GeoLaunchFamily where
   γ : E3 × ℝ × ℝ → ℝ → E3
   /-- Their velocities. -/
   vel : E3 × ℝ × ℝ → ℝ → E3
-  /-- The base point of a launch. -/
-  base : E3 × ℝ × ℝ → E3
-  /-- The flow on launches. -/
-  Φ : ℝ → E3 × ℝ × ℝ → E3 × ℝ × ℝ
-  measurable_Φ : Measurable fun p : ℝ × (E3 × ℝ × ℝ) => Φ p.1 p.2
-  measurable_base : Measurable base
-  base_Φ : ∀ t m, base (Φ t m) = γ m t
-  base_null : ∀ N : Set E3, volume N = 0 → volume (base ⁻¹' N) = 0
-  density : ∃ C : ENNReal, C ≠ ⊤ ∧ ∀ t, ν.map (Φ t) ≤ C • volume
+  measurable_γ : Measurable fun p : (E3 × ℝ × ℝ) × ℝ => γ p.1 p.2
+  measurable_vel : Measurable fun p : (E3 × ℝ × ℝ) × ℝ => vel p.1 p.2
+  density : ∀ T : ℝ, ∃ C : ENNReal, C ≠ ⊤ ∧ ∀ t, |t| ≤ T → ν.map (fun m => γ m t) ≤ C • volume
 
 /-- **The layer data** (RULING_EXIT_FRAME addendum 3, skeleton change 1): `g` is measurable and
 `L²` on `M`, vanishes a.e. off `M` (C2: chord integrals are Bochner integrals, so the support

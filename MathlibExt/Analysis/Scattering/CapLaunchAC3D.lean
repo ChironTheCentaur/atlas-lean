@@ -25,6 +25,8 @@ in a null set of times. For a flow family this is Liouville's theorem plus Fubin
 * `preimage_null_of_isInvPair`: a `C²` map with a `C²` inverse on an open set (the cap map `Ψ`,
   `CapToEuclid3D.isInvPair_cap`) pulls null sets back to null sets.
 * `volume_le_μ`, `curveMeasure_le_volume`: the launch measures `curveMeasure ≪ volume ≪ μ`.
+* `GeoLaunchFamily.ae_null`, `GeoLaunchFamily.ae_integral_congr`: the same for the launch families
+  of the layer data (`ChordNull`), from their bounded launch-time density.
 * `ae_integral_congr`: for `g =ᵐ g'`, every integral of `g` along `P ∘ γ` equals that of `g'`,
   for `curveMeasure`-a.e. launch.
 
@@ -138,6 +140,49 @@ theorem ae_integral_congr {W : Type*} (fam : FlowCurveFamily ch) {P : E3 → E3}
   refine integral_congr_ae ?_
   rw [EventuallyEq, ae_iff]
   refine measure_mono_null (fun t ht => ?_) hm
+  intro heq
+  exact ht (by rw [heq])
+
+/-- **The a.e. step for a launch family of bounded density** (`GeoLaunchFamily`): for a null set
+`N`, `ν`-a.e. launch spends a null set of times in `N`. Tonelli, with the time-`t` pushforward
+bounded by `C • volume`. -/
+theorem GeoLaunchFamily.ae_null (fl : GlobalTensorRigidity3D.GeoLaunchFamily) {N : Set E3}
+    (hN : volume N = 0) : ∀ᵐ m ∂fl.ν, volume {t : ℝ | fl.γ m t ∈ N} = 0 := by
+  have := fl.sFinite
+  set N' := toMeasurable volume N
+  have hN'm : MeasurableSet N' := measurableSet_toMeasurable _ _
+  have hN'0 : volume N' = 0 := by rw [measure_toMeasurable]; exact hN
+  set S : Set ((E3 × ℝ × ℝ) × ℝ) := {p | fl.γ p.1 p.2 ∈ N'}
+  have hSm : MeasurableSet S := fl.measurable_γ hN'm
+  have hS0 : (fl.ν.prod (volume : Measure ℝ)) S = 0 := by
+    rw [Measure.prod_apply_symm hSm]
+    have : ∀ t : ℝ, fl.ν ((fun m => (m, t)) ⁻¹' S) = 0 := by
+      intro t
+      obtain ⟨C, -, hC⟩ := fl.density |t|
+      have hm : Measurable fun m => fl.γ m t :=
+        fl.measurable_γ.comp (measurable_id.prodMk measurable_const)
+      change fl.ν ((fun m => fl.γ m t) ⁻¹' N') = 0
+      rw [← Measure.map_apply hm hN'm]
+      refine le_antisymm ?_ bot_le
+      calc fl.ν.map (fun m => fl.γ m t) N' ≤ (C • volume) N' := hC t le_rfl N'
+        _ = 0 := by rw [FunLike.coe_smul, Pi.smul_apply, hN'0, smul_zero]
+    simp [this]
+  rw [Measure.measure_prod_null hSm] at hS0
+  filter_upwards [hS0] with m hm
+  have hsub : {t : ℝ | fl.γ m t ∈ N} ⊆ Prod.mk m ⁻¹' S := fun t ht => subset_toMeasurable _ _ ht
+  exact measure_mono_null hsub hm
+
+/-- For `g =ᵐ g'`, a.e. launch of a bounded-density family reads the same integrals of `g` and `g'`
+along its curve. -/
+theorem GeoLaunchFamily.ae_integral_congr {W : Type*} (fl : GlobalTensorRigidity3D.GeoLaunchFamily)
+    {g g' : E3 → W} (hgg : g =ᵐ[volume] g') (K : E3 × ℝ × ℝ → ℝ → W → ℂ) :
+    ∀ᵐ m ∂fl.ν, ∀ s : Set ℝ, ∫ t in s, K m t (g (fl.γ m t)) = ∫ t in s, K m t (g' (fl.γ m t)) := by
+  have hN : volume {z : E3 | g z ≠ g' z} = 0 := by rw [← ae_iff]; exact hgg
+  filter_upwards [GeoLaunchFamily.ae_null fl hN] with m hm s
+  refine integral_congr_ae ?_
+  rw [EventuallyEq, ae_iff]
+  refine measure_mono_null (fun t ht => ?_)
+    (Measure.absolutelyContinuous_of_le Measure.restrict_le_self hm)
   intro heq
   exact ht (by rw [heq])
 

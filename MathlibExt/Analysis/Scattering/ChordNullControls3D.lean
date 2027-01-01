@@ -13,7 +13,8 @@ public import MathlibExt.Analysis.Scattering.ShellConvexExtensionBuild3D
 
 `ChordNull` quantifies over launch families of bounded density. These controls show that the chord
 clause is not vacuous: the straight-line family of the flat metric is such a family
-(`flatFamily`, the shear flow `(z, λ, θ) ↦ (z + t v(λ, θ), λ, θ)` preserves Lebesgue measure), and a
+(`flatFamily`: launch points with Lebesgue measure and directions in a unit box; at each time the
+lines push it to Lebesgue measure, by translation invariance, `map_flat`), and a
 non-zero bump `g = 1_M · id` on `M = closedBall 0 (1/2)` satisfies the regularity and support
 clauses but NOT the chord clause (`not_chordNull_bump`). So `ChordNull` is not everything. That it
 is not empty beyond `g = 0` (a non-zero potential) follows from `chordNull_of_nullG` once `NullG` of
@@ -75,22 +76,47 @@ theorem measurePreserving_flatΦ (t : ℝ) :
   convert h using 1
   funext m; rfl
 
-/-- **The straight-line launch family of the flat metric**, of density `1`. -/
+/-- The launch directions of the flat family: Lebesgue measure on the unit box of `(λ, θ)`. -/
+def μbox : Measure (ℝ × ℝ) := (volume : Measure (ℝ × ℝ)).restrict (Icc 0 1 ×ˢ Icc 0 1)
+
+instance : IsFiniteMeasure μbox := by
+  unfold μbox
+  refine isFiniteMeasure_restrict.2 ?_
+  rw [Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Icc]
+  simp
+
+theorem μbox_univ : μbox univ = 1 := by
+  rw [μbox, Measure.restrict_apply_univ, Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Icc]
+  simp
+
+/-- At every time the straight-line family pushes the launch measure to Lebesgue measure. -/
+theorem map_flat (t : ℝ) :
+    ((volume : Measure E3).prod μbox).map (fun m : E3 × ℝ × ℝ => m.1 + t • lv m.2) = volume := by
+  have hf : Measurable fun m : E3 × ℝ × ℝ => m.1 + t • lv m.2 := by
+    have := continuous_lv
+    exact (by fun_prop : Continuous fun m : E3 × ℝ × ℝ => m.1 + t • lv m.2).measurable
+  ext A hA
+  rw [Measure.map_apply hf hA, Measure.prod_apply_symm (hf hA)]
+  have : ∀ p : ℝ × ℝ, (volume : Measure E3) ((fun z => (z, p)) ⁻¹'
+      ((fun m : E3 × ℝ × ℝ => m.1 + t • lv m.2) ⁻¹' A)) = volume A := fun p =>
+    measure_preimage_add_right volume (t • lv p) A
+  simp only [this, lintegral_const, μbox_univ, mul_one]
+
+/-- **The straight-line launch family of the flat metric**, of density `1`: launch points with
+Lebesgue measure, directions `(λ, θ)` in the unit box. -/
 def flatFamily : GeoLaunchFamily where
-  ν := volume
+  ν := (volume : Measure E3).prod μbox
   sFinite := inferInstance
   γ m t := m.1 + t • lv m.2
   vel m _ := lv m.2
-  base := Prod.fst
-  Φ := flatΦ
-  measurable_Φ := continuous_flatΦ.measurable
-  measurable_base := measurable_fst
-  base_Φ _ _ := rfl
-  base_null N hN := by
-    rw [← Set.prod_univ, Measure.volume_eq_prod,
-      Measure.prod_prod, hN, zero_mul]
-  density := ⟨1, ENNReal.one_ne_top, fun t => by
-    rw [(measurePreserving_flatΦ t).map_eq, one_smul]⟩
+  measurable_γ := by
+    have := continuous_lv
+    exact (by fun_prop : Continuous fun p : (E3 × ℝ × ℝ) × ℝ =>
+      p.1.1 + p.2 • lv p.1.2).measurable
+  measurable_vel := by
+    have := continuous_lv
+    exact (by fun_prop : Continuous fun p : (E3 × ℝ × ℝ) × ℝ => lv p.1.2).measurable
+  density _ := ⟨1, ENNReal.one_ne_top, fun t _ => by rw [map_flat, one_smul]⟩
 
 /-- Straight lines are geodesics of the flat metric. -/
 theorem isGGeodesicOn_line (z v : E3) (a b : ℝ) :
@@ -198,16 +224,12 @@ theorem not_chordNull_bump :
   have hU : ∀ m ∈ U, ShellGlobalChart3D.IsChord 1 euclid3D (flatFamily.γ m) (flatFamily.vel m)
       (-3) 3 ∧ ShellGlobalChart3D.IgRay 1 bump (flatFamily.γ m) (flatFamily.vel m) (-3) 3 ≠ 0 :=
     fun m hm => chord_bump (by simpa using hm.1)
-  have h0 : (volume : Measure (E3 × ℝ × ℝ)) U = 0 := by
+  have h0 : ((volume : Measure E3).prod μbox) U = 0 := by
     rw [measure_eq_zero_iff_ae_notMem]
     filter_upwards [h1] with m hm hmU
     obtain ⟨hc, hne⟩ := hU m hmU
     exact hne (hm _ _ hc)
-  rw [Measure.volume_eq_prod, Measure.prod_prod] at h0
-  rcases mul_eq_zero.1 h0 with h2 | h2
-  · exact (Metric.measure_ball_pos volume (0 : E3) (by norm_num)).ne' h2
-  · rw [Measure.volume_eq_prod, ← Set.univ_prod_univ, Measure.prod_prod, Real.volume_univ,
-      ENNReal.top_mul_top] at h2
-    exact ENNReal.top_ne_zero h2
+  rw [Measure.prod_prod, μbox_univ, mul_one] at h0
+  exact (Metric.measure_ball_pos volume (0 : E3) (by norm_num)).ne' h0
 
 end MathlibExt.Analysis.Scattering.ChordNullControls3D
