@@ -367,9 +367,9 @@ theorem hessG_congr {G : Form3D} {f g : E3 → ℝ} {z : E3} (h : f =ᶠ[𝓝 z]
 `C⁴` metric `G` whose spheres are strictly `G`-convex on the open shell, every margin vector
 `m > 0` of `sphereMarg d r₀ R` (with a nonempty level range) has one class `K`, with
 `rlo = r₀ + m 2`, `rhi = R − m 3`, `d` fixed, `K.m₄ = m 1` and
-`η̄ = min (m 2/2) (m 3/(2λ₂))` (indices of the 4-component `sphereMarg`, F6), holding every cap
-`(O, r, d, G)` whose level `r` is in the margin class, with the collar `shellCollar r₀ R m` and the
-foliation `shellXt R`. -/
+`η̄ = min (m 2/2) (m 3/(2λ₂))` (margin indices of the 4-component `sphereMarg`, F6), holding
+every cap `(O, r, d, G)` whose level `r` is in the margin class, with the collar
+`shellCollar r₀ R m` and the foliation `shellXt R`. -/
 theorem shell_classBridge_of (σ : ShellScalings) {d r₀ R : ℝ} (hd : 0 < d) (hd1 : d ≤ 1)
     (hr₀ : 0 ≤ r₀) {G : Form3D} (hG : ContDiff ℝ 4 G) (hGm : ThinCapDefs3D.SmoothMetric G)
     {m : Fin 4 → ℝ} (hm : ∀ i, 0 < m i) (hle : r₀ + m 2 ≤ R - m 3)
@@ -487,10 +487,10 @@ theorem shell_classBridge_of (σ : ShellScalings) {d r₀ R : ℝ} (hd : 0 < d) 
 /-- **ClassBridge for #1624's shell.** For the sphere family of the shell `r₀ ≤ ‖z‖ ≤ R`, with a
 `C⁴` metric `G` whose spheres are strictly `G`-convex on the open shell, and every
 pair of end margins `a, b > 0` (with `r₀ + a ≤ R − b`), there is a depth ceiling `d₀ > 0` such
-that for every cap depth `d ∈ (0, min d₀ 1]` and every margin vector `m > 0` with `m 2 = a`,
-`m 3 = b` (so `m 0, m 1` may be read off the levels of depth `d`), one class `K` (with
-`rlo = r₀ + m 2`, `rhi = R − m 3`, `d` fixed, `K.m₄ = m 1`,
-`η̄ = min (m 2/2) (m 3/(2λ₂))`, 4-component `sphereMarg`, F6) holds every cap `(O, r, d, G)`
+that for every cap depth `d ∈ (0, min d₀ 1]` and every margin vector `m > 0` with `m₂ = a`,
+`m₃ = b` (so `m₀, m₁` may be read off the levels of depth `d`), one class `K` (with
+`rlo = r₀ + m₂`, `rhi = R − m₃`, `d` fixed, `m₄ = m₁`,
+`η̄ = min (m₂/2) (m₃/(2λ₂))`; 4-component `sphereMarg`, F6) holds every cap `(O, r, d, G)`
 whose level `r` is in the margin class `sphereMarg d r₀ R`. The convexity and coercivity constants
 `κ, c_G` come from compactness of the annulus (they do not depend on `d`), so `d₀ = κ c_G rlo / 2`
 meets the class's d-ceiling `d / ((1 + d) rlo) < κ c_G`. With explicit `κ, c_G`, use
