@@ -621,8 +621,10 @@ def CTInstanceDsF (K : ChartClass) : Prop :=
         ENNReal.ofReal C *
           ∫⁻ z in c.ch.region \ c.M, ‖((c.psiX ψ₀ z : ℝ) : ℂ) • p z‖ₑ ^ 2 ∂c.ch.measureF K.r
 
-/-- **StarSolBound K Bx Nt** (4f): `(★sol′)` for the true `N` on `{x < δ₀} ∩ Ω₂`, uniformly on
-the class: `C` and `δ₀` depend on the class and `F` only. -/
+/-- **StarSolBound K Bx Nt** (4f): `(★sol′)` for the true `N` on `{x < δ₀} ∩ U_lat` (the lateral cut
+set `ChartAt.Ulat`, not all of `Ω₂`: see the control below), uniformly on the class: `C` and `δ₀`
+depend on the class and `F` only. The box system must reach the level `r + (l₂ − λ_w/3) η` inside
+the region (box unit `b ≤ λ_w / (3 (1 + l₂))`, stated on the cover side). -/
 def StarSolBound (K : ChartClass) (Bx : BoxSystem K) (Nt : NormalOps K) : Prop :=
   ∃ F₀ : ℝ, ∀ F, F₀ ≤ F → ∃ η₁ > 0, ∃ C δ₀ : ℝ, 0 < δ₀ ∧ ∀ c : ChartAt K, c.η ≤ η₁ →
     ∀ fam : CurveFamily c.ch, TrueFam K fam →
