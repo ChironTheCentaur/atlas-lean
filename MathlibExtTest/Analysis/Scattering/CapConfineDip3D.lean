@@ -35,6 +35,13 @@ axioms: [propext, Classical.choice, Quot.sound]
 #print axioms quad_ge_of_small_fun
 
 /--
+info: 'MathlibExt.Analysis.Scattering.CapConfineDip3D.no_return' depends on
+axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms no_return
+
+/--
 info: 'MathlibExt.Analysis.Scattering.CapConfineDip3D.dip_lower' depends on axioms: [propext,
  Classical.choice, Quot.sound]
 -/
@@ -275,10 +282,11 @@ example (t : ℝ) : HasDerivAt (fun s : ℝ => s ^ 2 * (2 * s)) (6 * t ^ 2) t :=
   · simp; ring
 
 /-- Non-vacuity of the pointwise split: the real inner product on `ℂ`, normal `n = 1`, the
-tangential launch `w = I`, with `m = H = 1`, `v₀ = v₁ = 1`, `δ = 1/5`. -/
-example : (1 : ℝ) * 1 ^ 2 / 2 ≤ inner ℝ Complex.I Complex.I := by
+tangential launch `w = I`, with `m = H = 1`, `v₀ = v₁ = 1`, `δ = 1/5`, `ε = 1/2`. -/
+example : (1 - 1 / 2 : ℝ) * 1 * 1 ^ 2 ≤ inner ℝ Complex.I Complex.I := by
   refine quad_ge_of_small_fun (fun a b : ℂ => inner ℝ a b) (n := (1 : ℂ)) (by simp)
-    (m := 1) (H := 1) (v₀ := 1) (v₁ := 1) (δ := 1 / 5) zero_le_one zero_le_one ?_ ?_ ?_
+    (m := 1) (H := 1) (v₀ := 1) (v₁ := 1) (δ := 1 / 5) (ε := 1 / 2) zero_le_one zero_le_one
+    ?_ ?_ ?_
     (by simp) (by simp) zero_le_one ?_ (by norm_num)
   · intro v α
     simp only [inner_add_left, inner_add_right, inner_smul_left, inner_smul_right,
@@ -287,5 +295,15 @@ example : (1 : ℝ) * 1 ^ 2 / 2 ≤ inner ℝ Complex.I Complex.I := by
   · intro v _; simp
   · intro a b; simpa [mul_assoc] using abs_real_inner_le_norm a b
   · simp
+
+/-- Non-vacuity of no-return: `f t = t²` with `c = 1`, hit first at `b = 1` from `(0, 1)`; it stays
+`≥ 1` on `[1, 3]`. -/
+example : ∀ t ∈ Icc (1 : ℝ) 3, (1 : ℝ) ≤ t ^ 2 := by
+  refine no_return (f := fun t : ℝ => t ^ 2) (f' := fun t => 2 * t) (f'' := fun _ => 2) (a := 0)
+    (fun t _ => by simpa using hasDerivAt_pow 2 t)
+    (fun t _ => by simpa using (hasDerivAt_id t).const_mul 2) (fun _ _ _ _ => two_pos)
+    one_pos ?_ (by norm_num)
+  intro t ht
+  nlinarith [ht.1, ht.2]
 
 end MathlibExtTest.CapConfineDip3D

@@ -236,18 +236,19 @@ theorem quad_ge_of_small (Q : F →L[ℝ] F →L[ℝ] ℝ) {n : F} (hn : ‖n‖
   nlinarith [mul_le_mul_of_nonneg_left hx hH, mul_le_mul_of_nonneg_left hα2 hH,
     mul_le_mul_of_nonneg_left hw2 hm, mul_le_mul_of_nonneg_left hα2 hm]
 
-/-- **The bend at small normal speed, for a form given pointwise.** As `quad_ge_of_small`, with
-`Q : F → F → ℝ` and, in place of bilinearity, only the expansion along `n` (`hexp`). This is the
-shape in which `hessG G X z` arrives (`BendPositivity3D.hessG_X`). -/
-theorem quad_ge_of_small_fun (Q : F → F → ℝ) {n : F} (hn : ‖n‖ = 1) {m H v₀ v₁ δ : ℝ}
+/-- **The bend at small normal speed, for a form given pointwise, with slack `ε`.** As
+`quad_ge_of_small`, with `Q : F → F → ℝ` and, in place of bilinearity, only the expansion along `n`
+(`hexp`); the normal part costs a fraction `ε` of `m v₀²` (not a fixed half), so the floor is
+`(1 − ε) m v₀²`. This is the shape in which `hessG G X z` arrives (`BendPositivity3D.hessG_X`). -/
+theorem quad_ge_of_small_fun (Q : F → F → ℝ) {n : F} (hn : ‖n‖ = 1) {m H v₀ v₁ δ ε : ℝ}
     (hm : 0 ≤ m) (hH : 0 ≤ H)
     (hexp : ∀ v : F, ∀ α : ℝ,
       Q (v + α • n) (v + α • n) = Q v v + α * Q v n + α * Q n v + α ^ 2 * Q n n)
     (htan : ∀ v, inner ℝ n v = 0 → m * ‖v‖ ^ 2 ≤ Q v v)
     (hQ : ∀ a b, |Q a b| ≤ H * ‖a‖ * ‖b‖) {w : F} (hv₀ : v₀ ≤ ‖w‖) (hv₁ : ‖w‖ ≤ v₁)
     (hv₀0 : 0 ≤ v₀) (hα : |inner ℝ n w| ≤ δ)
-    (hδ : (m + H) * δ ^ 2 + 2 * H * δ * v₁ ≤ m * v₀ ^ 2 / 2) :
-    m * v₀ ^ 2 / 2 ≤ Q w w := by
+    (hδ : (m + H) * δ ^ 2 + 2 * H * δ * v₁ ≤ ε * m * v₀ ^ 2) :
+    (1 - ε) * m * v₀ ^ 2 ≤ Q w w := by
   set α := inner ℝ n w with hαdef
   set v := w - α • n with hv
   have hnn : inner ℝ n n = (1 : ℝ) := by rw [real_inner_self_eq_norm_sq, hn]; norm_num
@@ -521,6 +522,41 @@ theorem hasDerivAt_fderiv_along {E : Type*} [NormedAddCommGroup E] [NormedSpace 
   have h1 := hD.comp_hasDerivAt t hγ
   have := h1.clm_apply hγ'
   simpa [hv, add_comm] using this
+
+/-- **At a first hitting time the derivative is `≥ 0`.** If `f < c` on `(a, b)` and `c ≤ f b`, then
+`f′(b) ≥ 0`: every left slope at `b` is `≥ 0`. -/
+theorem deriv_nonneg_of_first_hit {f : ℝ → ℝ} {d a b c : ℝ} (hd : HasDerivAt f d b)
+    (hab : a < b) (hlt : ∀ t ∈ Ioo a b, f t < c) (hc : c ≤ f b) : 0 ≤ d := by
+  have h := hasDerivWithinAt_iff_tendsto_slope.mp (hd.hasDerivWithinAt (s := Iio b))
+  have hIio : Iio b \ {b} = Iio b := sdiff_singleton_eq_self (by simp)
+  rw [hIio] at h
+  apply ge_of_tendsto h
+  filter_upwards [Ioo_mem_nhdsLT hab] with t ht
+  rw [slope_def_field]
+  exact div_nonneg_of_nonpos (by linarith [hlt t ht]) (by linarith [ht.2])
+
+/-- **No return after the exit (C-b).** If `f < c` just before `b`, `c ≤ f b`, and every critical
+point of `f` on `[b, T]` at a level `≥ f b` has `f″ > 0` (outside the lens `G = δ`, so
+`f = ‖γ‖²` has `f″ = 2‖γ′‖² > 0`), then `c ≤ f` on all of `[b, T]`. -/
+theorem no_return {f f' f'' : ℝ → ℝ} {a b T c : ℝ}
+    (hf : ∀ t ∈ Icc b T, HasDerivAt f (f' t) t)
+    (hf' : ∀ t ∈ Icc b T, HasDerivAt f' (f'' t) t)
+    (hcrit : ∀ t ∈ Icc b T, f b ≤ f t → f' t = 0 → 0 < f'' t) (hab : a < b)
+    (hlt : ∀ t ∈ Ioo a b, f t < c) (hc : c ≤ f b) : ∀ t ∈ Icc b T, c ≤ f t := by
+  intro t ht
+  have hbT : b ≤ T := ht.1.trans ht.2
+  have h0 : 0 ≤ f' b := deriv_nonneg_of_first_hit (hf b ⟨le_rfl, hbT⟩) hab hlt hc
+  have hnn := deriv_nonneg_of_crit hf hf' hcrit h0
+  have hmono : MonotoneOn f (Icc b T) := by
+    refine monotoneOn_of_deriv_nonneg (convex_Icc _ _) ?_ ?_ ?_
+    · exact fun u hu => (hf u hu).continuousAt.continuousWithinAt
+    · rw [interior_Icc]
+      exact fun u hu => (hf u (Ioo_subset_Icc_self hu)).differentiableAt.differentiableWithinAt
+    · rw [interior_Icc]
+      intro u hu
+      rw [(hf u (Ioo_subset_Icc_self hu)).deriv]
+      exact hnn u (Ioo_subset_Icc_self hu)
+  exact hc.trans (hmono ⟨le_rfl, hbT⟩ ht ht.1)
 
 end Split
 
