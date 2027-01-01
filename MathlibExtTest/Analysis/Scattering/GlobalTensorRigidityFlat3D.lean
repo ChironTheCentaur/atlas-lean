@@ -37,6 +37,7 @@ Every Prop field of `TensorRigidityInputs` is either
   | `Kof` | "Build box system for tensor rigidity" |
   | `δF`, `δF_pos` | one named `δ_F(K, F) > 0` below every kernel row's `t₀(K, F)` |
   |  | (REVIEW_1803_SECOND O2); "Build normal operator for tensor rigidity" names it |
+  |  | NOTHING in Lean yet ties `δF` to the kernel rows' `t₀(K, F)`: any positive `δF` passes |
   | `starSol` | open, not false: stated on the lateral cut `admSet c c.Ulat` since #1794 |
   |  | (RULING_LATERAL); off range (`c.η > famEta K` or `F < 1`) `Bx` is empty and it is |
   |  | false there, so its prover takes `F₀ ≥ 1`, `η₁ ≤ famEta K` (REVIEW_1803_SECOND O1) |
