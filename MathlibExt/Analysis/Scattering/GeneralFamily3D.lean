@@ -468,3 +468,36 @@ theorem exists_clampData_of_interval {z : E3} {lam θ a b ε : ℝ} (ha : a ≤ 
     exact hout hlam s ⟨by linarith [hs.1, hs.2, hδ2], by linarith [hs.1, hs.2, hδ2]⟩ hn
 
 end MathlibExt.Analysis.Scattering.GeneralFamily3D
+
+namespace MathlibExt.Analysis.Scattering.GeneralFamily3D
+
+open MathlibExt.Analysis.Scattering.ScatTensorDefs3D
+open MathlibExt.Analysis.Scattering.PolarCapScatChart3D
+open MathlibExt.Analysis.Scattering.CapToEuclid3D (capH)
+
+/-- **The cap half-space from height and radius**: a point with `‖q‖ < ρ` above the cap floor
+(`‖q + d x₀‖ > s`) lies in `capH` when `ρ² ≤ s² + d² r²` (`d, r ≥ 0`). -/
+theorem mem_capH_of_height {O : E3 ≃ₗᵢ[ℝ] E3} {r d s ρ : ℝ} (hr : 0 ≤ r) (hd : 0 ≤ d)
+    (hs : 0 ≤ s) (hρ : ρ ^ 2 ≤ s ^ 2 + d ^ 2 * r ^ 2) {q : E3} (hq : ‖q‖ < ρ)
+    (hh : s < ‖q + d • x₀ O r‖) : q ∈ capH O r d := by
+  change 0 < (O.symm (q + d • x₀ O r)) 0
+  set p := O.symm (q + d • x₀ O r)
+  have hq' : O.symm q = p - (d * r) • e 0 := by
+    simp only [p, map_add, x₀, map_smul, LinearIsometryEquiv.symm_apply_apply, smul_smul]
+    abel
+  have hnq : ‖q‖ ^ 2 = ‖p‖ ^ 2 - 2 * (d * r) * p 0 + (d * r) ^ 2 := by
+    rw [← LinearIsometryEquiv.norm_map O.symm q, hq', @norm_sub_sq_real, norm_smul,
+      real_inner_smul_right]
+    have he : ‖e 0‖ = 1 := by simp [e]
+    have hi : inner ℝ p (e 0) = p 0 := by simp [e, PiLp.inner_apply, Pi.single_apply]
+    rw [he, hi, Real.norm_eq_abs, abs_of_nonneg (by positivity)]; ring
+  have hnp : s < ‖p‖ := by
+    rw [LinearIsometryEquiv.norm_map]; exact hh
+  by_contra h0
+  push_neg at h0
+  have h1 : s ^ 2 < ‖p‖ ^ 2 := by nlinarith
+  have h2 : 0 ≤ -(2 * (d * r) * p 0) := by nlinarith [mul_nonneg hd hr]
+  have h3 : ‖q‖ ^ 2 < ρ ^ 2 := by nlinarith [norm_nonneg q]
+  nlinarith
+
+end MathlibExt.Analysis.Scattering.GeneralFamily3D
