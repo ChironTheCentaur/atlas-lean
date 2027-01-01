@@ -42,6 +42,8 @@ on the band. This file proves both.
   (`a′ < a″ ≤ 0 ≤ b″ < b′` for a launch inside the level `R² + x/4`),
   `shellWindow_outside` (with `(‖γ‖²)″ ≥ 0` wherever `‖γ‖ > R`, e.g. Euclidean `G` there, the curve
   is outside the closed `R`-ball off `[a″, b″]`, via `CollarConvexity3D.outside_off_window`) and
+  `shellWindow_mul_eq` (pointwise `ϑ_w F = F`), `exit_of_sphereForm_slope` (the launch inputs from
+  a relative slope bound `η`),
   `shellEnds_width` (both transition widths `≥ x/(4V)` when `|(‖γ‖²)′| ≤ V`), and
   `shellWindow_chord` (the chord identity `∫ ϑ_w F = ∫_{[a′, b′]} F` for every `F` that vanishes
   outside the ball). The exits exist (`hexf`, `hexb`) is the named input: W2
@@ -222,6 +224,47 @@ theorem exit_of_sphereForm_outward {γ γ' γ'' : ℝ → E3} {τlo R₁ κ C₁
   have : τlo ^ 2 < ‖γ 0‖ ^ 2 := by gcongr
   simpa using this
 
+/-- **W2 from a relative slope bound** (review N2 of #1774). With the speed floor written as
+`v₀ = s‖γ′ 0‖` and the launch's relative radial slope `|⟪γ 0, γ′ 0⟫| ≤ η‖γ′ 0‖`, the launch
+inputs of `exit_of_sphereForm_launch` reduce to two speed-free conditions:
+`η ≤ s√(κ/(2(C₁+1)))` and `τlo² + 4η²/(κs²) < ‖γ 0‖²`. In the kernel family's support the
+`ζ` cut `xλ² < 3κ` gives `η = O(√x)` (radial speed `O(x²λ)`, tangential `≍ x`), so both hold
+once the collar is thin. -/
+theorem exit_of_sphereForm_slope {γ γ' γ'' : ℝ → E3} {τlo R₁ κ C₁ s η : ℝ} (hτ : 0 ≤ τlo)
+    (hR₁ : 0 < R₁) (hκ : 0 < κ) (hC₁ : 0 ≤ C₁) (hs : 0 < s) (hv : γ' 0 ≠ 0)
+    (hγ : ∀ t, HasDerivAt γ (γ' t) t) (hγ' : ∀ t, HasDerivAt γ' (γ'' t) t)
+    (hform : ∀ t, τlo ≤ ‖γ t‖ → ‖γ t‖ ≤ R₁ →
+      κ * ‖γ' t‖ ^ 2 - C₁ * inner ℝ (γ t) (γ' t) ^ 2 ≤ ‖γ' t‖ ^ 2 + inner ℝ (γ t) (γ'' t))
+    (hspeed : ∀ t, τlo ≤ ‖γ t‖ → ‖γ t‖ ≤ R₁ → s * ‖γ' 0‖ ≤ ‖γ' t‖)
+    (h0 : ‖γ 0‖ < R₁) (hslope : |inner ℝ (γ 0) (γ' 0)| ≤ η * ‖γ' 0‖)
+    (hη : η ≤ s * √(κ / (2 * (C₁ + 1))))
+    (hlev : τlo ^ 2 + 4 * η ^ 2 / (κ * s ^ 2) < ‖γ 0‖ ^ 2) :
+    ∃ T, 0 < T ∧ ‖γ T‖ = R₁ ∧ (∀ t, 0 ≤ t → t < T → ‖γ t‖ < R₁) ∧
+      0 < inner ℝ (γ T) (γ' T) := by
+  have hn : 0 < ‖γ' 0‖ := norm_pos_iff.2 hv
+  have hη0 : 0 ≤ η := by
+    by_contra h
+    push Not at h
+    have := (abs_nonneg _).trans hslope
+    nlinarith
+  have hC : 0 < 2 * (C₁ + 1) := by positivity
+  refine exit_of_sphereForm_launch (a := 2 * η * ‖γ' 0‖) hτ hR₁ hκ hC₁ (by positivity) hγ hγ'
+    hform hspeed h0 (by positivity) ?_ ?_ ?_
+  · have e : √(κ * (s * ‖γ' 0‖) ^ 2 / (2 * (C₁ + 1))) = s * ‖γ' 0‖ * √(κ / (2 * (C₁ + 1))) := by
+      rw [show κ * (s * ‖γ' 0‖) ^ 2 / (2 * (C₁ + 1)) =
+          (s * ‖γ' 0‖) ^ 2 * (κ / (2 * (C₁ + 1))) by ring,
+        Real.sqrt_mul (by positivity), Real.sqrt_sq (by positivity)]
+    rw [e]
+    have := mul_le_mul_of_nonneg_right hη (le_of_lt hn)
+    nlinarith
+  · have := neg_abs_le (inner ℝ (γ 0) (γ' 0))
+    linarith
+  · have e : (2 * η * ‖γ' 0‖) ^ 2 / (κ * (s * ‖γ' 0‖) ^ 2) = 4 * η ^ 2 / (κ * s ^ 2) := by
+      field_simp
+      ring
+    rw [e]
+    exact hlev
+
 /-! ## The speed floor -/
 
 /-- The derivative of the energy `G(γ)(γ′, γ′)` along a `C²` curve. -/
@@ -249,6 +292,38 @@ theorem energy_const {G : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ} (hG : Differenti
     rw [hsymm (γ s) (γ' s) (γ'' s)]
     linarith [hgeo s]
   exact is_const_of_deriv_eq_zero (fun s => (hd s).differentiableAt) (fun s => (hd s).deriv) t 0
+
+/-- **Speed floor at one time** (VACUITY_AUDIT G13): energy conservation with coercivity only at
+the launch (`c‖γ′ 0‖² ≤ G(γ′ 0, γ′ 0)`) and the upper bound only at the time `t` in question gives
+`‖γ′ t‖ ≥ √(c/B) ‖γ′ 0‖`. So on a window the bounds are needed only at the window's times. -/
+theorem speed_floor_at {G : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ} (hG : Differentiable ℝ G)
+    (hsymm : ∀ x u w, G x u w = G x w u) {γ γ' γ'' : ℝ → E3}
+    (hγ : ∀ t, HasDerivAt γ (γ' t) t) (hγ' : ∀ t, HasDerivAt γ' (γ'' t) t)
+    (hgeo : ∀ t, 2 * G (γ t) (γ'' t) (γ' t) = -fderiv ℝ G (γ t) (γ' t) (γ' t) (γ' t))
+    {c B : ℝ} (hB : 0 < B) (hlow0 : c * ‖γ' 0‖ ^ 2 ≤ G (γ 0) (γ' 0) (γ' 0)) {t : ℝ}
+    (hupt : G (γ t) (γ' t) (γ' t) ≤ B * ‖γ' t‖ ^ 2) :
+    √(c / B) * ‖γ' 0‖ ≤ ‖γ' t‖ := by
+  have hE := energy_const hG hsymm hγ hγ' hgeo t
+  have h : c / B * ‖γ' 0‖ ^ 2 ≤ ‖γ' t‖ ^ 2 := by
+    rw [div_mul_eq_mul_div, div_le_iff₀ hB]
+    linarith
+  rcases le_or_gt (c / B) 0 with hc | hc
+  · rw [Real.sqrt_eq_zero'.2 hc, zero_mul]; exact norm_nonneg _
+  calc √(c / B) * ‖γ' 0‖ = √(c / B * ‖γ' 0‖ ^ 2) := by
+        rw [Real.sqrt_mul hc.le, Real.sqrt_sq (norm_nonneg _)]
+    _ ≤ √(‖γ' t‖ ^ 2) := Real.sqrt_le_sqrt h
+    _ = ‖γ' t‖ := Real.sqrt_sq (norm_nonneg _)
+
+/-- **Speed floor on a set of times** (VACUITY_AUDIT G13): coercivity at the launch and the upper
+bound on the window's times `T` give the floor on `T`. -/
+theorem speed_floor_on {G : E3 → E3 →L[ℝ] E3 →L[ℝ] ℝ} (hG : Differentiable ℝ G)
+    (hsymm : ∀ x u w, G x u w = G x w u) {γ γ' γ'' : ℝ → E3}
+    (hγ : ∀ t, HasDerivAt γ (γ' t) t) (hγ' : ∀ t, HasDerivAt γ' (γ'' t) t)
+    (hgeo : ∀ t, 2 * G (γ t) (γ'' t) (γ' t) = -fderiv ℝ G (γ t) (γ' t) (γ' t) (γ' t))
+    {c B : ℝ} (hB : 0 < B) (hlow0 : c * ‖γ' 0‖ ^ 2 ≤ G (γ 0) (γ' 0) (γ' 0)) {T : Set ℝ}
+    (hup : ∀ t ∈ T, G (γ t) (γ' t) (γ' t) ≤ B * ‖γ' t‖ ^ 2) :
+    ∀ t ∈ T, √(c / B) * ‖γ' 0‖ ≤ ‖γ' t‖ := fun t ht =>
+  speed_floor_at hG hsymm hγ hγ' hgeo hB hlow0 (hup t ht)
 
 /-- **Speed floor.** Under energy conservation and `c‖v‖² ≤ G(v, v) ≤ B‖v‖²` along the curve,
 `‖γ′ t‖ ≥ √(c/B) ‖γ′ 0‖`. -/
@@ -496,6 +571,38 @@ theorem shellWindow_outside (hΦ : Continuous Φ) (hx : 0 < x) {p : X}
   have : ‖Φ (p, t)‖ ^ 2 ≤ R ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hc' 2
   linarith
 
+/-- **Pointwise window identity** (review N1 of #1774): for `F` vanishing wherever the curve is
+outside the closed `R`-ball, `ϑ_w(p, t) · F(t) = F(t)` at every `t`, so bounds on windowed
+integrands (and their derivatives in the launch) are bounds on unwindowed ones. -/
+theorem shellWindow_mul_eq (hΦ : Continuous Φ) (hx : 0 < x) {p : X}
+    {φ' φ'' : ℝ → ℝ} (hd : ∀ s, HasDerivAt (fun t => ‖Φ (p, t)‖ ^ 2) (φ' s) s)
+    (hd' : ∀ s, HasDerivAt φ' (φ'' s) s)
+    (hconv : ∀ s, R ^ 2 < ‖Φ (p, s)‖ ^ 2 → 0 ≤ φ'' s)
+    (hexf : ∃ t, 0 ≤ t ∧ R ^ 2 + x / 2 ≤ ‖Φ (p, t)‖ ^ 2)
+    (hexb : ∃ t, 0 ≤ t ∧ R ^ 2 + x / 2 ≤ ‖Φ (p, -t)‖ ^ 2)
+    (h0 : ‖Φ (p, 0)‖ ^ 2 < R ^ 2 + x / 4) {F : ℝ → ℂ}
+    (hF : ∀ t, R < ‖Φ (p, t)‖ → F t = 0) (t : ℝ) :
+    (shellWindow Φ R x p t : ℂ) * F t = F t := by
+  obtain ⟨h1, -, -, h4⟩ := shellEnds_order hΦ hx hexf hexb h0
+  by_cases ht : t ∈ Icc (shellEnds Φ R x p).2.1 (shellEnds Φ R x p).2.2.1
+  · rw [shellWindow, windowFn_eq_one h1 h4 ht]; simp
+  · rw [hF t (shellWindow_outside hΦ hx hd hd' hconv hexf hexb h0 t ht)]; simp
+
+/-- The real-valued form of `shellWindow_mul_eq`. -/
+theorem shellWindow_mul_eq_real (hΦ : Continuous Φ) (hx : 0 < x) {p : X}
+    {φ' φ'' : ℝ → ℝ} (hd : ∀ s, HasDerivAt (fun t => ‖Φ (p, t)‖ ^ 2) (φ' s) s)
+    (hd' : ∀ s, HasDerivAt φ' (φ'' s) s)
+    (hconv : ∀ s, R ^ 2 < ‖Φ (p, s)‖ ^ 2 → 0 ≤ φ'' s)
+    (hexf : ∃ t, 0 ≤ t ∧ R ^ 2 + x / 2 ≤ ‖Φ (p, t)‖ ^ 2)
+    (hexb : ∃ t, 0 ≤ t ∧ R ^ 2 + x / 2 ≤ ‖Φ (p, -t)‖ ^ 2)
+    (h0 : ‖Φ (p, 0)‖ ^ 2 < R ^ 2 + x / 4) {F : ℝ → ℝ}
+    (hF : ∀ t, R < ‖Φ (p, t)‖ → F t = 0) (t : ℝ) :
+    shellWindow Φ R x p t * F t = F t := by
+  obtain ⟨h1, -, -, h4⟩ := shellEnds_order hΦ hx hexf hexb h0
+  by_cases ht : t ∈ Icc (shellEnds Φ R x p).2.1 (shellEnds Φ R x p).2.2.1
+  · rw [shellWindow, windowFn_eq_one h1 h4 ht, one_mul]
+  · rw [hF t (shellWindow_outside hΦ hx hd hd' hconv hexf hexb h0 t ht), mul_zero]
+
 /-- **The chord identity for the shell window**: for any `F` vanishing wherever the curve is
 outside the closed `R`-ball, `∫ ϑ_w F = ∫_{[a′, b′]} F`. -/
 theorem shellWindow_chord (hΦ : Continuous Φ) (hx : 0 < x) {p : X}
@@ -524,8 +631,9 @@ theorem width_floor {φ φ' : ℝ → ℝ} {t₁ t₂ c₁ c₂ V : ℝ} (hV : 0
 
 /-- **Width floors of the window** (review N1 for the `normalFn` factor): with `|φ′| ≤ V` for
 `φ = ‖Φ(p, ·)‖²`, both transitions take time `≥ x/(4V)`: `x/(4V) ≤ b′ - b″` and
-`x/(4V) ≤ a″ - a′`. Kept for reference only: by `kernel2box/k2b5/RULING_WINDOW_CK.md` (12-31) the
-window enters the bounds only through measurability, so no kernel or symbol bound should use this. -/
+`x/(4V) ≤ a″ - a′`. Kept for reference only: by `kernel2box/k2b5/RULING_WINDOW_CK.md`
+(12-31) the window enters the bounds only through measurability, so no kernel or symbol bound
+should use this. -/
 theorem shellEnds_width (hΦ : Continuous Φ) (hx : 0 < x) {p : X} {φ' : ℝ → ℝ}
     (hd : ∀ s, HasDerivAt (fun t => ‖Φ (p, t)‖ ^ 2) (φ' s) s) {V : ℝ} (hV : 0 < V)
     (hφV : ∀ s, |φ' s| ≤ V)

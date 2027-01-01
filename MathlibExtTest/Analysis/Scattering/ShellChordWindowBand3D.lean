@@ -70,4 +70,19 @@ axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms shellEnds_width
 
+/-- info: 'MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.shellWindow_mul_eq' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms shellWindow_mul_eq
+
+/-- info: 'MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.shellWindow_mul_eq_real' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms shellWindow_mul_eq_real
+
+/-- info: 'MathlibExt.Analysis.Scattering.ShellChordWindowBand3D.exit_of_sphereForm_slope' depends on
+axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms exit_of_sphereForm_slope
+
 end MathlibExtTest.ShellChordWindowBand3D
