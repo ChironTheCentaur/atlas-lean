@@ -11,8 +11,8 @@ public import MathlibExt.Analysis.Scattering.PolarBoxFamily3D
 # Box constant versus point constant: `|ρ_j/ρc(z) − 1| ≤ 2 x_j L` on a polar box
 
 The geometric half of the scaling between the box constant `a = 1/ρ_j` and the point constant
-`a′ = 1/ρc(z)` (the algebraic half is `OwnBendScale3D`, #1802: `|κ(a) − κ(a′)| ≤ |a′/a − 1|·|κ(a′)|`,
-and `a′/a = ρ_j/ρc(z)`).
+`a′ = 1/ρc(z)` (the algebraic half is `OwnBendScale3D`, #1802:
+`|κ(a) − κ(a′)| ≤ |a′/a − 1|·|κ(a′)|`, and `a′/a = ρ_j/ρc(z)`).
 
 On the polar box of centre `c` (`polarBox r d η c = boxMapA (1/ρ_j) x_j c`) the radius is exact,
 `ρc(polarBox c Z) = ρ_j · exp(x_j² Z₀ / ρ_j)` (`ρc_polarBox`), so `ρ_j/ρc(z) = exp(−x_j² Z₀/ρ_j)`.
