@@ -28,6 +28,13 @@ axioms: [propext, Classical.choice, Quot.sound]
 #print axioms hasDerivAt_fderiv_along
 
 /--
+info: 'MathlibExt.Analysis.Scattering.CapConfineDip3D.quad_ge_of_small_fun' depends on
+axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms quad_ge_of_small_fun
+
+/--
 info: 'MathlibExt.Analysis.Scattering.CapConfineDip3D.dip_lower' depends on axioms: [propext,
  Classical.choice, Quot.sound]
 -/
@@ -266,5 +273,19 @@ example (t : ℝ) : HasDerivAt (fun s : ℝ => s ^ 2 * (2 * s)) (6 * t ^ 2) t :=
   convert h using 1
   · ext s; simp
   · simp; ring
+
+/-- Non-vacuity of the pointwise split: the real inner product on `ℂ`, normal `n = 1`, the
+tangential launch `w = I`, with `m = H = 1`, `v₀ = v₁ = 1`, `δ = 1/5`. -/
+example : (1 : ℝ) * 1 ^ 2 / 2 ≤ inner ℝ Complex.I Complex.I := by
+  refine quad_ge_of_small_fun (fun a b : ℂ => inner ℝ a b) (n := (1 : ℂ)) (by simp)
+    (m := 1) (H := 1) (v₀ := 1) (v₁ := 1) (δ := 1 / 5) zero_le_one zero_le_one ?_ ?_ ?_
+    (by simp) (by simp) zero_le_one ?_ (by norm_num)
+  · intro v α
+    simp only [inner_add_left, inner_add_right, inner_smul_left, inner_smul_right,
+      RCLike.conj_to_real]
+    ring
+  · intro v _; simp
+  · intro a b; simpa [mul_assoc] using abs_real_inner_le_norm a b
+  · simp
 
 end MathlibExtTest.CapConfineDip3D

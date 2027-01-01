@@ -236,6 +236,57 @@ theorem quad_ge_of_small (Q : F →L[ℝ] F →L[ℝ] ℝ) {n : F} (hn : ‖n‖
   nlinarith [mul_le_mul_of_nonneg_left hx hH, mul_le_mul_of_nonneg_left hα2 hH,
     mul_le_mul_of_nonneg_left hw2 hm, mul_le_mul_of_nonneg_left hα2 hm]
 
+/-- **The bend at small normal speed, for a form given pointwise.** As `quad_ge_of_small`, with
+`Q : F → F → ℝ` and, in place of bilinearity, only the expansion along `n` (`hexp`). This is the
+shape in which `hessG G X z` arrives (`BendPositivity3D.hessG_X`). -/
+theorem quad_ge_of_small_fun (Q : F → F → ℝ) {n : F} (hn : ‖n‖ = 1) {m H v₀ v₁ δ : ℝ}
+    (hm : 0 ≤ m) (hH : 0 ≤ H)
+    (hexp : ∀ v : F, ∀ α : ℝ,
+      Q (v + α • n) (v + α • n) = Q v v + α * Q v n + α * Q n v + α ^ 2 * Q n n)
+    (htan : ∀ v, inner ℝ n v = 0 → m * ‖v‖ ^ 2 ≤ Q v v)
+    (hQ : ∀ a b, |Q a b| ≤ H * ‖a‖ * ‖b‖) {w : F} (hv₀ : v₀ ≤ ‖w‖) (hv₁ : ‖w‖ ≤ v₁)
+    (hv₀0 : 0 ≤ v₀) (hα : |inner ℝ n w| ≤ δ)
+    (hδ : (m + H) * δ ^ 2 + 2 * H * δ * v₁ ≤ m * v₀ ^ 2 / 2) :
+    m * v₀ ^ 2 / 2 ≤ Q w w := by
+  set α := inner ℝ n w with hαdef
+  set v := w - α • n with hv
+  have hnn : inner ℝ n n = (1 : ℝ) := by rw [real_inner_self_eq_norm_sq, hn]; norm_num
+  have hnv : inner ℝ n v = (0 : ℝ) := by
+    rw [hv, inner_sub_right, inner_smul_right, hnn, ← hαdef]; ring
+  have hw : w = v + α • n := by rw [hv]; abel
+  have hvn' : inner ℝ v n = (0 : ℝ) := by rw [real_inner_comm]; exact hnv
+  have hvn : ‖w‖ ^ 2 = ‖v‖ ^ 2 + α ^ 2 := by
+    rw [hw, ← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq]
+    simp only [inner_add_left, inner_add_right, inner_smul_left, inner_smul_right,
+      hvn', hnv, hnn, RCLike.conj_to_real]
+    ring
+  have hvle : ‖v‖ ≤ ‖w‖ := by
+    have : ‖v‖ ^ 2 ≤ ‖w‖ ^ 2 := by rw [hvn]; nlinarith [sq_nonneg α]
+    exact (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 this
+  have h1 := htan v hnv
+  have h2 : |α * Q v n| ≤ |α| * (H * ‖w‖) := by
+    rw [abs_mul]
+    refine mul_le_mul_of_nonneg_left ((hQ v n).trans ?_) (abs_nonneg _)
+    rw [hn, mul_one]; exact mul_le_mul_of_nonneg_left hvle hH
+  have h3 : |α * Q n v| ≤ |α| * (H * ‖w‖) := by
+    rw [abs_mul]
+    refine mul_le_mul_of_nonneg_left ((hQ n v).trans ?_) (abs_nonneg _)
+    rw [hn, mul_one]; exact mul_le_mul_of_nonneg_left hvle hH
+  have h4 : |Q n n| ≤ H := by have := hQ n n; rwa [hn, mul_one, mul_one] at this
+  have h4' : -H ≤ Q n n := (abs_le.1 h4).1
+  have hvsq : ‖v‖ ^ 2 = ‖w‖ ^ 2 - α ^ 2 := by linarith
+  have hs : m * (‖w‖ ^ 2 - α ^ 2) - 2 * H * |α| * ‖w‖ - H * α ^ 2 ≤ Q w w := by
+    rw [hw, hexp, ← hw]
+    nlinarith [(abs_le.1 h2).1, (abs_le.1 h3).1, sq_nonneg α, mul_le_mul_of_nonneg_left h4'
+      (sq_nonneg α), hvsq ▸ h1]
+  have hα2 : α ^ 2 ≤ δ ^ 2 := by
+    have := sq_abs α ▸ pow_le_pow_left₀ (abs_nonneg α) hα 2; exact this
+  have hw2 : v₀ ^ 2 ≤ ‖w‖ ^ 2 := pow_le_pow_left₀ hv₀0 hv₀ 2
+  have hδ0 : 0 ≤ δ := (abs_nonneg α).trans hα
+  have hx : |α| * ‖w‖ ≤ δ * v₁ := mul_le_mul hα hv₁ (norm_nonneg _) hδ0
+  nlinarith [mul_le_mul_of_nonneg_left hx hH, mul_le_mul_of_nonneg_left hα2 hH,
+    mul_le_mul_of_nonneg_left hw2 hm, mul_le_mul_of_nonneg_left hα2 hm]
+
 /-! ## No return once rising, in a band where critical points are strict minima -/
 
 /-- **Once rising, always rising.** If every critical point of `f` in `[a, b]` at a level
