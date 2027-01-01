@@ -6,6 +6,7 @@ Authors: ATLAS Formalization Project
 import MathlibExt.Analysis.Scattering.GlobalTensorRigidityMetric3D
 import MathlibExt.Analysis.Scattering.ChordNullControls3D
 import MathlibExt.Analysis.Scattering.ChordNullSubShell3D
+import MathlibExt.Analysis.Scattering.PolarBoxSystem3D
 
 /-!
 # The flat instance of `ShellRest`: the standing test of the tensor rigidity end theorem
@@ -28,13 +29,17 @@ Every Prop field of `TensorRigidityInputs` is either
   #1795, which holds for every smooth `G`; the former `cutoff` field is REMOVED, since it held
   with `u := v` for every instance, RULING_CUTOFF, now `TauChartFamily3D.cutoffAt_self` inside
   the layer step; `closedRange` and `localInjectivity` are REMOVED too, since they hold for every
-  class, `closedRangePot` and `localInjectivity_five`), or
+  class, `closedRangePot` and `localInjectivity_five`; `hZero` by `PolarBoxSystem3D.hZero_Bx`
+  of #1803, with `Bx m := PolarBoxSystem3D.Bx (Kof m) (δF (Kof m))`), or
 * **OPEN**, a field of `FlatOpen` with its owner, or of `CapSplit` (all open):
   | field | owner |
   |---|---|
-  | `Kof`, `Bx`, `hZero` | "Build box system for tensor rigidity" |
+  | `Kof` | "Build box system for tensor rigidity" |
+  | `δF`, `δF_pos` | one named `δ_F(K, F) > 0` below every kernel row's `t₀(K, F)` |
+  |  | (REVIEW_1803_SECOND O2); "Build normal operator for tensor rigidity" names it |
   | `starSol` | open, not false: stated on the lateral cut `admSet c c.Ulat` since #1794 |
-  |  | (RULING_LATERAL); needs the flat box system first |
+  |  | (RULING_LATERAL); off range (`c.η > famEta K` or `F < 1`) `Bx` is empty and it is |
+  |  | false there, so its prover takes `F₀ ≥ 1`, `η₁ ≤ famEta K` (REVIEW_1803_SECOND O1) |
   | `normalUpper` | "Assemble solenoidal bound" |
   | `kernelCoVAE` | A2 kernel line (#1793); order `∃ F₀, ∀ F ≥ F₀, ∃ η₁` |
   | `CapSplit.*` | "Assemble cap cover for tensor rigidity" (`caps`, `glue`, cap data), |
@@ -155,19 +160,26 @@ theorem flat_topEmpty : Omega (shellXt 6) 6 = ∅ := omega_shellXt_top (by norm_
 `f` is the data tensor. -/
 structure FlatOpen (f : E3 → Sym6) where
   Kof : (Fin 4 → ℝ) → LocalInjectivity3D.ChartClass
-  Bx : ∀ m, LocalInjectivity3D.BoxSystem (Kof m)
+  /-- The one height cut `δ_F(K, F)` (REVIEW_1803_SECOND O2), shared with the kernel rows. -/
+  δF : LocalInjectivity3D.ChartClass → ℝ → ℝ
+  δF_pos : ∀ K F, 1 ≤ F → 0 < δF K F
   Nt : ∀ m, LocalInjectivity3D.NormalOps (Kof m)
-  hZero : ∀ m : Fin 4 → ℝ, (∀ i, 0 < m i) → LocalInjectivity3D.HZero (Kof m) (Bx m)
-  starSol : ∀ m : Fin 4 → ℝ, (∀ i, 0 < m i) → LocalInjectivity3D.StarSolBound (Kof m) (Bx m) (Nt m)
-  normalUpper : ∀ m : Fin 4 → ℝ, (∀ i, 0 < m i) →
-    LocalInjectivity3D.NormalUpperBound (Kof m) (Bx m) (Nt m)
+  starSol : ∀ m : Fin 4 → ℝ, (∀ i, 0 < m i) → LocalInjectivity3D.StarSolBound (Kof m)
+    (PolarBoxSystem3D.Bx (Kof m) (δF (Kof m))) (Nt m)
+  normalUpper : ∀ m : Fin 4 → ℝ, (∀ i, 0 < m i) → LocalInjectivity3D.NormalUpperBound (Kof m)
+    (PolarBoxSystem3D.Bx (Kof m) (δF (Kof m))) (Nt m)
   kernelCoVAE : ∀ m : Fin 4 → ℝ, (∀ i, 0 < m i) → NormalKernelCoVAE (Kof m) (Nt m)
+
+/-- **The box system is #1803's** (`Bx := fun m => PolarBoxSystem3D.Bx (Kof m) δ_F`). -/
+def FlatOpen.Bx {f : E3 → Sym6} (O : FlatOpen f) (m : Fin 4 → ℝ) :
+    LocalInjectivity3D.BoxSystem (O.Kof m) :=
+  PolarBoxSystem3D.Bx (O.Kof m) (O.δF (O.Kof m))
 
 /-- **The flat rung inputs from the open ones**: every other field is proved above. -/
 theorem flat_inputs {f : E3 → Sym6} (O : FlatOpen f) :
     TensorRigidityInputs O.Kof O.Bx O.Nt volume (shellXt 6) flatD.ds flatD.bdry f flatD.nullS
       ColF (1 / 4) 6 margF qF SF admF where
-  hZero := O.hZero
+  hZero := fun m _ => PolarBoxSystem3D.hZero_Bx (O.Kof m) _ (O.δF_pos (O.Kof m))
   starSol := O.starSol
   normalUpper := O.normalUpper
   kernelCoVAE := O.kernelCoVAE
