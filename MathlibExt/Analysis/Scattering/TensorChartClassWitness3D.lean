@@ -254,6 +254,8 @@ theorem χ₁_ne_zero_iff (lam : ℝ) : χ₁ lam ≠ 0 ↔ |lam| < 1 / 2 := by
 noncomputable def K₁' : LocalInjectivity3D.ChartClass where
   toChartClass := K₁
   G := G₁
+  G_smooth := mem₁.smooth
+  G_metric := mem₁.metric
   r := 0
   χ := χ₁
   χ_ne_zero := ⟨1 / 2, by norm_num, fun lam hlam => (χ₁_ne_zero_iff lam).2 (abs_lt.2 hlam)⟩

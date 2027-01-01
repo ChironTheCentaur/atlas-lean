@@ -131,6 +131,10 @@ shared class's. -/
 structure ChartClass extends TensorChartClass3D.ChartClass where
   /-- The one metric of the class's charts. -/
   G : Form3D
+  /-- `G` is `C⁴` (REVIEW_1798_DELTA W2: available before any chart is chosen). -/
+  G_smooth : ContDiff ℝ 4 G
+  /-- `G` is a smooth metric: symmetric and coercive at every point (W2). -/
+  G_metric : MathlibExt.Analysis.Scattering.ThinCapDefs3D.SmoothMetric G
   /-- The weight exponent of `μ_r`. -/
   r : ℝ
   /-- The launch cutoff in `lam`. -/

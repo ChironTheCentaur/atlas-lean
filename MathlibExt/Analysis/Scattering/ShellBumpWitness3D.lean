@@ -247,6 +247,8 @@ theorem Kb_mem (O : E3 ≃ₗᵢ[ℝ] E3) :
 def Kb' : LocalInjectivity3D.ChartClass where
   toChartClass := Kb
   G := Gb
+  G_smooth := (Kb_mem (LinearIsometryEquiv.refl ℝ E3)).smooth
+  G_metric := (Kb_mem (LinearIsometryEquiv.refl ℝ E3)).metric
   r := 0
   χ := TensorChartClassWitness3D.χ₁
   χ_ne_zero := ⟨1 / 2, by norm_num, fun lam hlam =>
