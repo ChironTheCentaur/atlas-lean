@@ -72,6 +72,14 @@ worker)
     mkdir $W/locks/$F.$C.claim 2>/dev/null || return 0
     local t0=$(date +%s)
     python3 -I $CK/cell_driver.py $F $T --only $C > $W/log/cell_$C.$F.log 2>&1; local rc=$?
+    # A normal search that ends with a few failing boxes (the kit puts the cell on its heavy list) is retried at once
+    # with the heavy setting (LCUT_HEAVY=1: 12 extra bits for the M-leaf multipliers, depth 96, 600k boxes). Measured
+    # 2027-01-01 on slice 1: 14 of 48 cells need it (every zero-sweep and every j3 cell) and all 14 close in 4-9 s.
+    if [ ! -e $st/$C.done ] && [ -z "${LCUT_HEAVY:-}" ] && head -1 $st/$C.fail 2>/dev/null | grep -q '^GEN' \
+       && grep -q "^$C " $st/heavy_${F}_$T.txt 2>/dev/null; then
+      log "CELL $F $C normal search failed, heavy retry"; rm -f $st/$C.fail
+      LCUT_HEAVY=1 python3 -I $CK/cell_driver.py $F $T --only $C > $W/log/cell_$C.$F.heavy.log 2>&1; rc=$?
+    fi
     if [ -e $st/$C.done ]; then
       local mods=$(python3 -I -c "import json,sys; d=json.load(open('$st/$C.done')); print(' '.join('$P.Ladder.Cut.$F.'+k[:-5] for k in d['sha']))")
       pack $mods; log "CELL $F $C OK $(( $(date +%s)-t0 ))s"
