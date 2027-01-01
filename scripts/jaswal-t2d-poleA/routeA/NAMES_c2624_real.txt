@@ -1,0 +1,13 @@
+r1 MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.S2115.Closed D4Packing.CasePairs.T2f.S2115.Closed.cert
+r2 MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.S2250.Closed D4Packing.CasePairs.T2f.S2250.Closed.cert
+r3 MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.S2275.Join D4Packing.CasePairs.T2f.S2275.Join.row
+r4 MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.S2300.Join D4Packing.CasePairs.T2f.S2300.Join.row
+r5 MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.S2310.Join D4Packing.CasePairs.T2f.S2310.Join.row
+r6 MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.S2318.Join D4Packing.CasePairs.T2f.S2318.Join.row
+r7 MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.S2330.Join D4Packing.CasePairs.T2f.S2330.Join.row
+r8 MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.S2355.Join D4Packing.CasePairs.T2f.S2355.Join.row
+r9 MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.S2385.Join D4Packing.CasePairs.T2f.S2385.Join.row
+r10 MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.S2400.Join D4Packing.CasePairs.T2f.S2400.Join.row
+r11 MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.S2420.Join D4Packing.CasePairs.T2f.S2420.Join.row
+r12 MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.S2430.Join D4Packing.CasePairs.T2f.S2430.Join.row
+r13 MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2f.Slices.S2440.Join D4Packing.CasePairs.T2f.S2440.Join.row
