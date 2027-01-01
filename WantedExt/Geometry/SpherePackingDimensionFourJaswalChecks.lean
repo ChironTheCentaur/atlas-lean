@@ -30,6 +30,8 @@ public import MathlibExt.Geometry.SpherePackingDimensionFour.Capture.OrbitCheckY
 import MathlibExt.Geometry.SpherePackingDimensionFour.Capture.Rem.All
 import MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.C26.Cover
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2d.Triples.M2Final
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Reduction.MixedA
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Reduction.MixedB
 
 /-!
 # Sphere packing in dimension four (Jaswal 2026): the discharged certificate checks
@@ -38,7 +40,7 @@ Source: M. Jaswal, *The sphere packing problem in dimension 4* (2026),
 doi:10.5281/zenodo.25255648; Lean package doi:10.5281/zenodo.25255650, `HYPOTHESES.md`.
 
 `SpherePackingDimensionFourJaswal` states the hypotheses of the package's main theorems as
-`JaswalHypotheses C`: 34 certificate checks and two Tammes values. Twenty-four of the checks are proved
+`JaswalHypotheses C`: 34 certificate checks and two Tammes values. Twenty-six of the checks are proved
 in `MathlibExt`, from the package's own definitions restated token for token, by kernel-checked
 certificates generated from the deposit, and so are both Tammes values (exact Bachoc–Vallentin
 three-point certificates on `S²`):
@@ -54,6 +56,8 @@ three-point certificates on `S²`):
 | `cover18` | `…RoundingSearch.C18CoverCheck` | `…RoundingSearch.C18.cover` |
 | `near` | `D4Packing.Reduction.NearCheck` | `D4Packing.Reduction.Near.nearCheck` |
 | `thirtyThree` | `D4Packing.Reduction.ThirtyThreeCheck` | `…ThirtyThree.thirtyThreeCheck` |
+| `mixedA` | `D4Packing.Reduction.MixedACheck` | `D4Packing.Reduction.Mixed.mixedACheck` |
+| `mixedB` | `D4Packing.Reduction.MixedBCheck` | `D4Packing.Reduction.Mixed.mixedBCheck` |
 | `radial` | `D4Packing.CasePairs.RadCert3121` | `…CasePairs.Radial3121.radCert3121` |
 | `level` | `D4Packing.CasePairs.LevelCert2920` | `…CasePairs.Level2920.levelCert2920` |
 | `c2725` | `D4Packing.CasePairsData.Cert2725F` | `D4Packing.CasePairs.T2a.cert2725F` |
@@ -74,7 +78,7 @@ three-point certificates on `S²`):
 | `tammes8` | `Tammes8` | `MathlibExt.Geometry.BachocVallentin.tammes8` |
 
 This file wires them in: `jaswalHypotheses_iff_open` shows that `JaswalHypotheses C` is exactly
-`JaswalOpen C`, the 10 fields still open (`captureB` and 9 restated checks), and
+`JaswalOpen C`, the 8 fields still open (`captureB` and 7 restated checks), and
 `jaswalCapstone_iff` restates the conditional capstone with `JaswalOpen C` as its hypothesis.
 The field `captureB` is discharged here for one choice of `C`, `capBC` (with its contract,
 `capB_contract`); `JaswalOpen C` keeps it for a general `C`. Nothing else here proves an open field.
@@ -205,6 +209,14 @@ theorem near : D4Packing.Reduction.NearCheck := D4Packing.Reduction.Near.nearChe
 theorem thirtyThree : D4Packing.Reduction.ThirtyThreeCheck :=
   D4Packing.Reduction.ThirtyThree.thirtyThreeCheck
 
+/-- **`HYPOTHESES.md` row `reduction.mixedA`, discharged.** Proposition 3.7 (a): the rows
+`(25, 1.021)`, `(26, 1.070)` and `(27, 1.100)`. -/
+theorem mixedA : D4Packing.Reduction.MixedACheck := D4Packing.Reduction.Mixed.mixedACheck
+
+/-- **`HYPOTHESES.md` row `reduction.mixedB`, discharged.** Proposition 3.7 (b): the rows
+`MixedB28` to `MixedB32`. -/
+theorem mixedB : D4Packing.Reduction.MixedBCheck := D4Packing.Reduction.Mixed.mixedBCheck
+
 /-- **`HYPOTHESES.md` row `cases.radial`, discharged.** Proposition E.4 for the pair (31,21). -/
 theorem radial : D4Packing.CasePairs.RadCert3121 := D4Packing.CasePairs.Radial3121.radCert3121
 
@@ -217,7 +229,7 @@ theorem jaswalCapBContract_of_not {C : JaswalCheckProps} (h : ¬ C.capBOrbit) :
     JaswalCapBContract C :=
   fun hO => (h hO).elim
 
-/-- The open fields and the twenty-six discharged facts give the hypotheses of the package. -/
+/-- The open fields and the twenty-eight discharged facts give the hypotheses of the package. -/
 theorem jaswalHypotheses_of_open {C : JaswalCheckProps} (h : JaswalOpen C) :
     JaswalHypotheses C :=
   { h with
@@ -230,6 +242,8 @@ theorem jaswalHypotheses_of_open {C : JaswalCheckProps} (h : JaswalOpen C) :
     boxes := boxes
     cover18 := cover18
     near := near
+    mixedA := mixedA
+    mixedB := mixedB
     thirtyThree := thirtyThree
     radial := radial
     level := level
@@ -248,20 +262,20 @@ theorem jaswalHypotheses_of_open {C : JaswalCheckProps} (h : JaswalOpen C) :
     c2302 := c2302
     tammes7 := tammes7 }
 
-/-- The hypotheses of the package give its open fields (forgetting the twenty-six discharged
+/-- The hypotheses of the package give its open fields (forgetting the twenty-eight discharged
 facts). -/
 theorem jaswalOpen_of_hypotheses {C : JaswalCheckProps} (h : JaswalHypotheses C) :
     JaswalOpen C :=
   { h with }
 
 /-- **The wiring.** The hypotheses of the package's main theorems are exactly the fields still
-open in ATLAS: the twenty-six discharged facts drop out. -/
+open in ATLAS: the twenty-eight discharged facts drop out. -/
 theorem jaswalHypotheses_iff_open (C : JaswalCheckProps) :
     JaswalHypotheses C ↔ JaswalOpen C :=
   ⟨jaswalOpen_of_hypotheses, jaswalHypotheses_of_open⟩
 
 /-- **The conditional capstone with the discharged checks removed.** `JaswalCapstone C` holds iff
-the 10 open fields imply Theorems 1.1 and 1.2. -/
+the 8 open fields imply Theorems 1.1 and 1.2. -/
 theorem jaswalCapstone_iff (C : JaswalCheckProps) :
     JaswalCapstone C ↔ (JaswalOpen C → Theorem11 ∧ Theorem12) :=
   ⟨fun h o => h (jaswalHypotheses_of_open o), fun h o => h (jaswalOpen_of_hypotheses o)⟩

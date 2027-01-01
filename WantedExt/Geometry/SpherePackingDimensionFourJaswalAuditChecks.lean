@@ -267,6 +267,24 @@ depends on axioms: [propext,
 #print axioms thirtyThree
 
 /--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.mixedA'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms mixedA
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.mixedB'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms mixedB
+
+/--
 info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.radial'
 depends on axioms: [propext,
  Classical.choice,

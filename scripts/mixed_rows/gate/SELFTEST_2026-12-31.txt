@@ -1,0 +1,19 @@
+gate_mixed_all.sh sha256 9f5154af7ddcd1d7  HEAD 5300516ee3305735c3a1e3b2608cd760fe4761b7  2026-12-31T18:41:26Z
+lean Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+tracked tree clean: OK
+B staged bytes = ROWS.SHA256SUMS (497 files): OK
+P PIN PASS
+GATE-FAIL: row modules not all built yet (lake --no-build failed; see nobuild.log); build them first, one per lake call
+SELFTEST MODE: not a verdict
+selftest base green
+PLANT st_type: exit 1, error: MathlibExt/Geometry/SpherePackingDimensionFour/Reduction/MixedB32/Data.lean:194:14: RED-OK
+GATE-FAIL: PLANT st_wrongfile: exit 1, no Lean error in MathlibExt/Geometry/SpherePackingDimensionFour/Reduction/MixedA.lean NOT-CAUGHT
+selftest rebuild green
+S regenerated stub = committed StubMixed.lean: OK
+S stub compiles, 2/2 std axioms: OK
+PLANT stub 'MixedA25.Rd]) h25' swapped: RED-OK
+PLANT stub 'MixedB30.Rd]) h30' swapped: RED-OK
+find: '.lake/build/lib/lean/MathlibExtTest/Geometry/SpherePackingDimensionFour/Reduction': No such file or directory
+R olean record: 210 files, sha256 4e19a749a1e92849
+plants caught 3 of 4
+GATE RESULT: FAIL

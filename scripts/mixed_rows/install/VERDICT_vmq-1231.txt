@@ -1,0 +1,26 @@
+gate_mixed_all.sh sha256 9f5154af7ddcd1d7  HEAD c22526abffcb93a9b795e6b1734512c0464dc650  2026-12-31T22:59:16Z
+lean Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+tracked tree clean: OK
+B staged bytes = ROWS.SHA256SUMS (497 files): OK
+P PIN PASS
+0 all row modules already built (lake --no-build): OK
+0 BASE both twins exit 0, no error lines: OK
+0 no warnings in the 4 gate files: OK
+0 twin A carries 5 #guard_msgs axiom pins
+0 twin B carries 5 #guard_msgs axiom pins
+PLANT sorryA: exit 1, error: MathlibExtTest/Geometry/SpherePackingDimensionFour/Reduction/MixedA.lean:33:0: RED-OK
+PLANT sorryB: exit 1, error: MathlibExt/Geometry/SpherePackingDimensionFour/Reduction/MixedB.lean:60:37: RED-OK
+PLANT stmtA: exit 1, error: MathlibExtTest/Geometry/SpherePackingDimensionFour/Reduction/MixedA.lean:26:25: RED-OK
+PLANT stmtB: exit 1, error: MathlibExtTest/Geometry/SpherePackingDimensionFour/Reduction/MixedB.lean:25:25: RED-OK
+PLANT swapA: exit 1, error: MathlibExt/Geometry/SpherePackingDimensionFour/Reduction/MixedA.lean:56:19: RED-OK
+PLANT swapB: exit 1, error: MathlibExt/Geometry/SpherePackingDimensionFour/Reduction/MixedB.lean:69:19: RED-OK
+CONTROL comment appended to MathlibExt/Geometry/SpherePackingDimensionFour/Reduction/MixedA.lean builds GREEN: OK
+RESTORE 4 gate files byte-identical: OK
+rebuild after plants: exit 0
+S regenerated stub = committed StubMixed.lean: OK
+S stub compiles, 2/2 std axioms: OK
+PLANT stub 'MixedA25.Rd]) h25' swapped: RED-OK
+PLANT stub 'MixedB30.Rd]) h30' swapped: RED-OK
+R olean record: 3012 files, sha256 12c5c0864f20ac4d
+plants caught 8 of 8
+GATE RESULT: PASS
