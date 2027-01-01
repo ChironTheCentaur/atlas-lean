@@ -1171,7 +1171,8 @@ lemma one_sub_uhat_eq (w : E3) : 1 - uhat w 0 = 1 - (√(1 + (w 1 ^ 2 + w 2 ^ 2)
   rw [uhat_apply, lift_apply_zero, mul_one, add_assoc]
 
 /-- **The level change between two points**, exact up to the `½`-Lipschitz step:
-`‖Ψ w‖² − ‖Ψ c‖² ≤ (ρ_w − ρ_c)(ρ_w + ρ_c − 2dr) + 2dr(ρ_w − ρ_c)(1 − û₀(c)) + d r ρ_w |Y_w − Y_c|`. -/
+`‖Ψ w‖² − ‖Ψ c‖² ≤ (ρ_w − ρ_c)(ρ_w + ρ_c − 2dr) + 2dr(ρ_w − ρ_c)(1 − û₀(c))
++ d r ρ_w |Y_w − Y_c|`. -/
 theorem norm_Ψ_sq_sub_le (hr : 0 ≤ r) (hd : 0 ≤ d) (hs : 0 < s₀ r d η) (w c : E3) :
     ‖Ψ O r d η w‖ ^ 2 - ‖Ψ O r d η c‖ ^ 2 ≤
       (ρc r d η w - ρc r d η c) * (ρc r d η w + ρc r d η c - 2 * (d * r)) +
@@ -1275,6 +1276,84 @@ theorem xc_polarBox_mem {c Z : E3} {L : ℝ} (hs : 0 < s₀ r d η) (ht : 0 < xc
     rw [this]; exact h
   have h2 : 2 * (t ^ 2 * L) ≤ t / 2 := by nlinarith
   constructor <;> linarith [(abs_le.1 hx).1, (abs_le.1 hx).2]
+
+/-- The level budget of one box: `t = x_c`, `ρ = ρ_c`, `S = |c₁| + |c₂|`. -/
+def boxD (t L ρ dr S : ℝ) : ℝ :=
+  2 * (t ^ 2 * L) * (2 * ρ + 2 * (t ^ 2 * L) + 2 * dr) + 2 * dr * (2 * (t ^ 2 * L)) +
+    dr * (ρ + 2 * (t ^ 2 * L)) * (2 * t * L * S + 2 * (t ^ 2 * L ^ 2))
+
+open MathlibExt.Analysis.Scattering.PolarBoxDeviation3D (polarBox boxSet) in
+/-- **The level over a box**: `‖Ψ w‖² ≤ ‖Ψ c‖² + boxD` for `w = Φ_c(Z)`, `Z ∈ boxSet L`. -/
+theorem norm_Ψ_polarBox_sq_le {c Z : E3} {L : ℝ} (hr : 0 ≤ r) (hd : 0 ≤ d) (hs : 0 < s₀ r d η)
+    (ht : 0 < xc r d η c) (htρ : xc r d η c < ρc r d η c) (hL : 0 ≤ L)
+    (hsmall : 4 * xc r d η c * L ≤ 1) (hZ : Z ∈ boxSet L) :
+    ‖Ψ O r d η (polarBox r d η c Z)‖ ^ 2 ≤ ‖Ψ O r d η c‖ ^ 2 +
+      boxD (xc r d η c) L (ρc r d η c) (d * r) (|c 1| + |c 2|) := by
+  have h0 := norm_Ψ_sq_sub_le (O := O) hr hd hs (polarBox r d η c Z) c
+  have hρ := abs_ρc_polarBox_sub_le hs ht htρ hL hsmall hZ
+  have hY := abs_lat_polarBox_sub_le (r := r) (d := d) (η := η) ht.le hZ
+  set t := xc r d η c
+  set ρ := ρc r d η c
+  set ρw := ρc r d η (polarBox r d η c Z)
+  set e := 2 * (t ^ 2 * L)
+  have hρ0 : 0 < ρ := MathlibExt.Analysis.Scattering.PolarCapScatChart3D.ρc_pos hs c
+  have hρw0 : 0 < ρw := MathlibExt.Analysis.Scattering.PolarCapScatChart3D.ρc_pos hs _
+  have hdr : 0 ≤ d * r := mul_nonneg hd hr
+  have he : 0 ≤ e := by positivity
+  -- 0 ≤ 1 − û₀ ≤ 1
+  have hu := uhat_zero_sq_mul c
+  have hu0 : 0 < uhat c 0 := by
+    rw [uhat_apply, lift_apply_zero, mul_one]
+    exact inv_pos.2 (MathlibExt.Analysis.Scattering.PolarCapScatChart3D.sqrt_one_add_pos c)
+  have hu1 : uhat c 0 ≤ 1 := by nlinarith [sq_nonneg (c 1), sq_nonneg (c 2)]
+  -- term 1
+  have t1 : (ρw - ρ) * (ρw + ρ - 2 * (d * r)) ≤ e * (2 * ρ + e + 2 * (d * r)) := by
+    have hab : |ρw + ρ - 2 * (d * r)| ≤ 2 * ρ + e + 2 * (d * r) := by
+      rw [abs_le]; constructor <;> linarith [(abs_le.1 hρ).1, (abs_le.1 hρ).2]
+    calc (ρw - ρ) * (ρw + ρ - 2 * (d * r)) ≤ |(ρw - ρ) * (ρw + ρ - 2 * (d * r))| := le_abs_self _
+      _ = |ρw - ρ| * |ρw + ρ - 2 * (d * r)| := abs_mul _ _
+      _ ≤ e * (2 * ρ + e + 2 * (d * r)) := mul_le_mul hρ hab (abs_nonneg _) he
+  -- term 2
+  have t2 : 2 * (d * r) * (ρw - ρ) * (1 - uhat c 0) ≤ 2 * (d * r) * e := by
+    have h1 : ρw - ρ ≤ e := (le_abs_self _).trans hρ
+    have h2 : 0 ≤ 1 - uhat c 0 := by linarith
+    have h3 : 1 - uhat c 0 ≤ 1 := by linarith
+    have : (ρw - ρ) * (1 - uhat c 0) ≤ e := by
+      rcases le_total 0 (ρw - ρ) with hp | hn
+      · calc (ρw - ρ) * (1 - uhat c 0) ≤ (ρw - ρ) * 1 := mul_le_mul_of_nonneg_left h3 hp
+          _ ≤ e := by linarith
+      · have : (ρw - ρ) * (1 - uhat c 0) ≤ 0 := mul_nonpos_of_nonpos_of_nonneg hn h2
+        linarith
+    have := mul_le_mul_of_nonneg_left this (by positivity : (0:ℝ) ≤ 2 * (d * r))
+    linarith
+  -- term 3
+  have t3 : d * r * ρw * |((polarBox r d η c Z) 1 ^ 2 + (polarBox r d η c Z) 2 ^ 2) -
+      (c 1 ^ 2 + c 2 ^ 2)| ≤ d * r * (ρ + e) * (2 * t * L * (|c 1| + |c 2|) + 2 * (t ^ 2 * L ^ 2)) := by
+    have hρw : ρw ≤ ρ + e := by linarith [(abs_le.1 hρ).2]
+    set X := |((polarBox r d η c Z) 1 ^ 2 + (polarBox r d η c Z) 2 ^ 2) - (c 1 ^ 2 + c 2 ^ 2)|
+    set Bd := 2 * t * L * (|c 1| + |c 2|) + 2 * (t ^ 2 * L ^ 2)
+    have h1 := mul_le_mul hρw hY (abs_nonneg _) (by positivity)
+    have h2 := mul_le_mul_of_nonneg_left h1 hdr
+    calc d * r * ρw * X = d * r * (ρw * X) := by ring
+      _ ≤ d * r * ((ρ + e) * Bd) := h2
+      _ = d * r * (ρ + e) * Bd := by ring
+  unfold boxD
+  linarith
+
+open MathlibExt.Analysis.Scattering.PolarBoxDeviation3D (polarBox boxSet) in
+/-- **Placement**: a box whose centre level leaves room `boxD` below the sphere lies in the region. -/
+theorem polarBox_mem_region {c Z : E3} {L η₂ : ℝ} (hr : 0 ≤ r) (hd : 0 ≤ d) (hs : 0 < s₀ r d η)
+    (ht : 0 < xc r d η c) (htρ : xc r d η c < ρc r d η c) (hL : 0 ≤ L)
+    (hsmall : 4 * xc r d η c * L ≤ 1) (hη₂ : 0 ≤ r + η₂)
+    (hroom : ‖Ψ O r d η c‖ ^ 2 + boxD (xc r d η c) L (ρc r d η c) (d * r) (|c 1| + |c 2|) <
+      (r + η₂) ^ 2) (hZ : Z ∈ boxSet L) :
+    polarBox r d η c Z ∈ region O r d η η₂ := by
+  refine ⟨?_, ?_⟩
+  · have := (xc_polarBox_mem hs ht htρ hL hsmall hZ).1
+    linarith
+  · have h := norm_Ψ_polarBox_sq_le (O := O) hr hd hs ht htρ hL hsmall hZ
+    have hlt : ‖Ψ O r d η (polarBox r d η c Z)‖ ^ 2 < (r + η₂) ^ 2 := lt_of_le_of_lt h hroom
+    exact lt_of_pow_lt_pow_left₀ 2 hη₂ hlt
 
 end Placement
 
