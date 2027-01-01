@@ -60,7 +60,8 @@ open Set MeasureTheory MathlibExt.Analysis.Scattering.TensorLayerStripping3D
 /-- **`NormalKernelCoV`, almost everywhere** (skeleton change 2, RULING_EXIT_FRAME addendum 3):
 `N u = 0` as soon as the transform of a representative `g` of `u` vanishes at almost
 every launch that the normal form reads (cut `χ(λ) ≠ 0`, `θ ∈ (0, 2π]`, base point in the
-region). For every `F ≥ F₀` (the C4 ask "∀ F" is not needed: 5d reads only `F ≥ F₀`). The data give `B_F = 0` only there and only a.e.; B1's kernel identity
+region). For every `F ≥ F₀` (the C4 ask "∀ F" is not needed: 5d reads only `F ≥ F₀`). The data
+give `B_F = 0` only there and only a.e.; B1's kernel identity
 (`N = B_F^* B_F`, `bfCLM_ae_eq`) gives this form, after passing to a measurable representative
 (the launch pushforward is absolutely continuous: `CurveTransformL2F3D.BF_ae_congr`). It implies
 5d's `NormalKernelCoV` (same quantifier order `∃ F₀, ∀ F ≥ F₀, ∃ η₁`, C1 of #1794)
