@@ -25,10 +25,10 @@ explicit constants `κ = 1/5`, `c_G = 19/20`:
 So `bump_class` gives one class holding the cap at level `2` for every rotation, and
 `bump_chartAt` a chart of the 5d class (weight `r = 0`, any cutoff) with metric `G_ε`.
 
-`G_ε` is not flat (paper, not formalised here): it is `f(x₀) |dx|²` with `f = 1 + ε sin x₀`;
-with `ds = √f dx₀` it is the warped product `ds² + w(s)² (dx₁² + dx₂²)`, `w = √f`, whose sectional
-curvature `K(∂_s, ∂₁) = −w''(s)/w` vanishes identically only if `w` is affine in `s`, and
-`w` is periodic and non-constant. `bump_not_const` records only that `G_ε` is not constant.
+`G_ε` is not flat (paper, not formalised here): it is `f(z₀) |dz|²` with `f = 1 + ε sin z₀`, and
+its curvature component `R₁₂₁₂ = −f'²/(4f) = −cos² z₀ / (1600 + 80 sin z₀)` is `−1/1600` at
+`z = (0, 2, 0)` (REVIEW_1794_H3, exact sympy check). `bump_not_const` records only that `G_ε` is
+not constant.
 
 No mathematical novelty is claimed.
 -/
