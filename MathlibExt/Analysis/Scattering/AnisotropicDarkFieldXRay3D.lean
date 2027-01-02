@@ -105,14 +105,14 @@ theorem quadForm2_expand (D : Matrix (Fin 2) (Fin 2) ℝ) (ξ : R2) :
 theorem quadForm2_eb (D : Matrix (Fin 2) (Fin 2) ℝ) (i : Fin 2) :
     quadForm2 D (eb i) = D i i := by
   rw [quadForm2_expand]
-  fin_cases i <;> simp [eb, PiLp.single_apply]
+  fin_cases i <;> simp [eb]
 
 /-- Canonical diagonal unit direction `(e₀ + e₁) / √2` in the detector plane `R2`. -/
 noncomputable def diagDir2 : R2 := (Real.sqrt 2)⁻¹ • (eb 0 + eb 1)
 
 theorem norm_diagDir2 : ‖diagDir2‖ = 1 := by
-  have h0 : diagDir2 0 = (Real.sqrt 2)⁻¹ := by simp [diagDir2, eb, PiLp.single_apply]
-  have h1 : diagDir2 1 = (Real.sqrt 2)⁻¹ := by simp [diagDir2, eb, PiLp.single_apply]
+  have h0 : diagDir2 0 = (Real.sqrt 2)⁻¹ := by simp [diagDir2, eb]
+  have h1 : diagDir2 1 = (Real.sqrt 2)⁻¹ := by simp [diagDir2, eb]
   rw [← sq_eq_sq₀ (norm_nonneg _) zero_le_one, one_pow, EuclideanSpace.real_norm_sq_eq,
     Fin.sum_univ_two, h0, h1, inv_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
   norm_num
@@ -120,8 +120,8 @@ theorem norm_diagDir2 : ‖diagDir2‖ = 1 := by
 theorem quadForm2_diagDir2 {D : Matrix (Fin 2) (Fin 2) ℝ} (hD : D.IsSymm) :
     quadForm2 D diagDir2 = (D 0 0 + 2 * D 0 1 + D 1 1) / 2 := by
   rw [quadForm2_expand]
-  have h0 : diagDir2 0 = (Real.sqrt 2)⁻¹ := by simp [diagDir2, eb, PiLp.single_apply]
-  have h1 : diagDir2 1 = (Real.sqrt 2)⁻¹ := by simp [diagDir2, eb, PiLp.single_apply]
+  have h0 : diagDir2 0 = (Real.sqrt 2)⁻¹ := by simp [diagDir2, eb]
+  have h1 : diagDir2 1 = (Real.sqrt 2)⁻¹ := by simp [diagDir2, eb]
   have hsq : (Real.sqrt 2)⁻¹ ^ 2 = (2 : ℝ)⁻¹ := by
     rw [inv_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
   rw [h0, h1, hD.apply 0 1, mul_assoc (D 0 1 + D 0 1), ← sq, hsq]
@@ -227,8 +227,8 @@ theorem phaseContrastGain_lt_opt {c q z : ℝ} (hc : 0 < c) (hq : 0 < q) (hz : 0
   have hu_ne : u ≠ 1 := fun h => hne ((div_eq_one_iff_eq hz₀.ne').1 h)
   have hu2_ne : u ^ 2 - 1 ≠ 0 := fun h => hu_ne (by nlinarith)
   have hu_bound : u ^ 2 * Real.exp (-u ^ 2) < Real.exp (-1) := by
-    have h := mul_lt_mul_of_pos_right (by linarith [Real.add_one_lt_exp hu2_ne])
-      (Real.exp_pos (-u ^ 2))
+    have h1 : u ^ 2 < Real.exp (u ^ 2 - 1) := by linarith [Real.add_one_lt_exp hu2_ne]
+    have h := mul_lt_mul_of_pos_right h1 (Real.exp_pos (-u ^ 2))
     rw [← Real.exp_add] at h
     simpa only [show u ^ 2 - 1 + -u ^ 2 = -1 by ring] using h
   have hzu : z = u * z₀ := (div_mul_cancel₀ z hz₀.ne').symm
@@ -266,9 +266,12 @@ theorem hasDerivAt_phaseContrastGain (c q z : ℝ) :
   have h1 : HasDerivAt (fun t : ℝ => c * t) c z := by
     simpa using (hasDerivAt_id z).const_mul c
   have h2 : HasDerivAt (fun t : ℝ => -4 * π ^ 2 * q * t ^ 2) (-8 * π ^ 2 * q * z) z := by
-    convert ((hasDerivAt_id z).pow 2).const_mul (-4 * π ^ 2 * q) using 1
+    have hp : HasDerivAt (fun t : ℝ => t ^ 2) (2 * z) z := by
+      simpa using (hasDerivAt_pow 2 z)
+    convert hp.const_mul (-4 * π ^ 2 * q) using 1
     ring
-  convert h1.mul h2.exp using 1
+  unfold phaseContrastGain
+  convert h1.fun_mul h2.exp using 1
   ring
 
 /-- First-order stationarity at the optimal propagation distance: `g'(z*) = 0`. -/
@@ -359,26 +362,26 @@ theorem twoDistQuadEst_stability {z₁ z₂ δ μ η : ℝ} (hz₁ : 0 ≤ z₁)
   have hdiff : 0 < z₂ ^ 2 - z₁ ^ 2 := by nlinarith
   have hpi : 0 < π := Real.pi_pos
   have hden : 0 < 4 * π ^ 2 * (z₂ ^ 2 - z₁ ^ 2) := by positivity
-  let I₁⁰ : R2 → ℂ := fun ζ => (anisoFPMult z₁ δ μ D ζ : ℂ) * Ahat ζ
-  let I₂⁰ : R2 → ℂ := fun ζ => (anisoFPMult z₂ δ μ D ζ : ℂ) * Ahat ζ
-  have hI₁⁰ : I₁⁰ ξ ≠ 0 :=
+  let I₁z : R2 → ℂ := fun ζ => (anisoFPMult z₁ δ μ D ζ : ℂ) * Ahat ζ
+  let I₂z : R2 → ℂ := fun ζ => (anisoFPMult z₂ δ μ D ζ : ℂ) * Ahat ζ
+  have hI₁z : I₁z ξ ≠ 0 :=
     mul_ne_zero (Complex.ofReal_ne_zero.2 (anisoFPMult_pos hz₁ hδ hμ D ξ).ne') hA
-  have hI₂⁰ : I₂⁰ ξ ≠ 0 :=
+  have hI₂z : I₂z ξ ≠ 0 :=
     mul_ne_zero (Complex.ofReal_ne_zero.2 (anisoFPMult_pos hz₂ hδ hμ D ξ).ne') hA
   rw [← twoDistQuadEst_exact hz₁ hz₁₂ hδ hμ D hA]
-  have hsub : twoDistQuadEst z₁ z₂ δ μ I₁ I₂ ξ - twoDistQuadEst z₁ z₂ δ μ I₁⁰ I₂⁰ ξ =
-      ((Real.log ‖paganinFilter z₁ δ μ I₁ ξ‖ - Real.log ‖paganinFilter z₁ δ μ I₁⁰ ξ‖) -
-        (Real.log ‖paganinFilter z₂ δ μ I₂ ξ‖ - Real.log ‖paganinFilter z₂ δ μ I₂⁰ ξ‖)) /
+  have hsub : twoDistQuadEst z₁ z₂ δ μ I₁ I₂ ξ - twoDistQuadEst z₁ z₂ δ μ I₁z I₂z ξ =
+      ((Real.log ‖paganinFilter z₁ δ μ I₁ ξ‖ - Real.log ‖paganinFilter z₁ δ μ I₁z ξ‖) -
+        (Real.log ‖paganinFilter z₂ δ μ I₂ ξ‖ - Real.log ‖paganinFilter z₂ δ μ I₂z ξ‖)) /
         (4 * π ^ 2 * (z₂ ^ 2 - z₁ ^ 2)) := by
     simp only [twoDistQuadEst]
     ring
   rw [hsub]
   simp only [paganinFilter]
-  rw [log_norm_paganinFilter_sub hz₁ hδ hμ hI₁ hI₁⁰ ξ,
-    log_norm_paganinFilter_sub hz₂ hδ hμ hI₂ hI₂⁰ ξ, abs_div, abs_of_pos hden]
+  rw [log_norm_paganinFilter_sub hz₁ hδ hμ hI₁ hI₁z ξ,
+    log_norm_paganinFilter_sub hz₂ hδ hμ hI₂ hI₂z ξ, abs_div, abs_of_pos hden]
   refine div_le_div_of_nonneg_right ?_ hden.le
-  linarith [abs_sub_le_abs_add (Real.log ‖I₁ ξ‖ - Real.log ‖I₁⁰ ξ‖)
-    (Real.log ‖I₂ ξ‖ - Real.log ‖I₂⁰ ξ‖)]
+  linarith [abs_sub_le_abs_add (Real.log ‖I₁ ξ‖ - Real.log ‖I₁z ξ‖)
+    (Real.log ‖I₂ ξ‖ - Real.log ‖I₂z ξ‖)]
 
 /-- Reconstruct a symmetric `2 × 2` projected diffusion matrix from its quadratic form evaluated at
 the 3 canonical probe directions `eb 0`, `eb 1`, `diagDir2`. -/
@@ -483,7 +486,7 @@ noncomputable abbrev e3 (i : Fin 3) : E3 := EuclideanSpace.single i (1 : ℝ)
 theorem norm_e3 (i : Fin 3) : ‖e3 i‖ = 1 := by
   rw [← sq_eq_sq₀ (norm_nonneg _) zero_le_one, one_pow, EuclideanSpace.real_norm_sq_eq,
     Fin.sum_univ_three]
-  fin_cases i <;> simp [e3, PiLp.single_apply]
+  fin_cases i <;> simp [e3]
 
 /-- Six canonical unit sensitivity vectors polarizing symmetric `3 × 3` tensors in `ℝ³`. -/
 noncomputable def trtProbeVec (m : Fin 6) : E3 :=
@@ -499,7 +502,7 @@ private theorem norm_diag_e3 {i j : Fin 3} (hij : i ≠ j) :
     ‖(Real.sqrt 2)⁻¹ • (e3 i + e3 j)‖ = 1 := by
   have h2 : 0 < Real.sqrt 2 := Real.sqrt_pos.2 (by norm_num)
   have hinner : ⟪e3 i, e3 j⟫ = 0 := by
-    simp [e3, EuclideanSpace.inner_single_left, PiLp.single_eq_of_ne hij]
+    simp [e3, EuclideanSpace.inner_single_left, hij.symm]
   have hsum : ‖e3 i + e3 j‖ ^ 2 = 2 := by
     rw [norm_add_sq_real, norm_e3, norm_e3, hinner]
     norm_num
@@ -526,10 +529,10 @@ private theorem sum_e3_e3 (M : Fin 3 → Fin 3 → ℂ) (a b : Fin 3) :
   rw [Finset.sum_eq_single a]
   · rw [Finset.sum_eq_single b]
     · simp [e3]
-    · intro q _ hqb; simp [e3, PiLp.single_eq_of_ne hqb]
+    · intro q _ hqb; simp [e3, hqb]
     · intro hb; exact absurd (Finset.mem_univ b) hb
   · intro p _ hpa
-    exact Finset.sum_eq_zero fun q _ => by simp [e3, PiLp.single_eq_of_ne hpa]
+    exact Finset.sum_eq_zero fun q _ => by simp [e3, hpa]
   · intro ha; exact absurd (Finset.mem_univ a) ha
 
 theorem quadForm3C_e3 (M : Fin 3 → Fin 3 → ℂ) (i : Fin 3) : quadForm3C M (e3 i) = M i i :=
@@ -542,9 +545,7 @@ private theorem quadForm3C_diag_e3 {M : Fin 3 → Fin 3 → ℂ} (hM : ∀ i j, 
       (((Real.sqrt 2)⁻¹ ^ 2 : ℝ) : ℂ) * quadForm3C M (e3 i + e3 j) := by
     simp only [quadForm3C, PiLp.smul_apply, smul_eq_mul, Complex.ofReal_mul, Complex.ofReal_pow,
       Finset.mul_sum]
-    refine Finset.sum_congr rfl fun p _ => ?_
-    rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun q _ => by ring
+    exact Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun q _ => by ring
   have hadd : quadForm3C M (e3 i + e3 j) = M i i + 2 * M i j + M j j := by
     have hexp : quadForm3C M (e3 i + e3 j) =
         (∑ p : Fin 3, ∑ q : Fin 3, M p q * (e3 i p : ℂ) * (e3 i q : ℂ)) +
@@ -615,13 +616,14 @@ noncomputable def trt3DSlice (D : Fin 3 → Fin 3 → E3 → ℂ) (θ s ξ : E3)
   ∫ x : E3, Set.indicator {x : E3 | ⟪x, θ⟫ ∈ Set.Icc (0 : ℝ) 1}
     (fun x => 𝐞 (-⟪x, ξ⟫) • trt3D D θ s x) x
 
-private theorem hasCompactSupport_finsetSum {α ι β : Type*} [TopologicalSpace α]
-    [DecidableEq ι] [AddCommMonoid β] (t : Finset ι) {f : ι → α → β}
+private theorem hasCompactSupport_finsetSum {α ι β : Type*} [TopologicalSpace α] [R1Space α]
+    [AddCommMonoid β] (t : Finset ι) {f : ι → α → β}
     (hf : ∀ i ∈ t, HasCompactSupport (f i)) :
     HasCompactSupport (fun x => ∑ i ∈ t, f i x) := by
+  classical
   induction t using Finset.induction_on with
   | empty =>
-    simpa using (HasCompactSupport.zero : HasCompactSupport (0 : α → β))
+    exact HasCompactSupport.of_support_subset_isCompact isCompact_empty (by simp)
   | @insert a s ha ih =>
     have hfun : (fun x => ∑ i ∈ insert a s, f i x) = f a + fun x => ∑ i ∈ s, f i x := by
       ext x
@@ -652,7 +654,8 @@ theorem trt3D_fourier_slice {D : Fin 3 → Fin 3 → E3 → ℂ}
     (hDc : ∀ i j, Continuous (D i j)) (hDcs : ∀ i j, HasCompactSupport (D i j))
     {θ ξ : E3} (hθ : ‖θ‖ = 1) (hξ : ⟪θ, ξ⟫ = 0) (s : E3) :
     trt3DSlice D θ s ξ = quadForm3C (fun i j => 𝓕 (D i j) ξ) s := by
-  rw [trt3DSlice, trt3D,
+  have htr_eq : trt3D D θ s = xray (tensorContract3D D s) θ := rfl
+  rw [trt3DSlice, htr_eq,
     ← fourier_eq_slab_xray (continuous_tensorContract3D hDc s)
       (hasCompactSupport_tensorContract3D hDcs s) hθ hξ, Real.fourier_eq]
   have hsmul : ∀ x : E3, 𝐞 (-⟪x, ξ⟫) • tensorContract3D D s x =
@@ -673,6 +676,7 @@ theorem trt3D_fourier_slice {D : Fin 3 → Fin 3 → E3 → ℂ}
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [integral_finsetSum Finset.univ fun j _ => hint i j]
   refine Finset.sum_congr rfl fun j _ => ?_
+  dsimp only
   rw [integral_mul_const, integral_mul_const, Real.fourier_eq]
 
 /-- Dimension-3 orthogonality: every pair `(ξ, v)` admits a unit ray `θ` orthogonal to both. -/
@@ -726,7 +730,11 @@ theorem trt3D_L2_stability {D : Fin 3 → Fin 3 → E3 → ℂ}
       exact memLp_finsetSum Finset.univ fun i _ =>
         memLp_finsetSum Finset.univ fun j _ =>
           ((hF2 i j).mul_const (trtProbeVec m i : ℂ)).mul_const (trtProbeVec m j : ℂ)
-    simpa only [hEq] using hM2.norm.integrable_sq
+    have hEq_sq : (fun ξ : E3 => ‖trt3DSlice D (θ m ξ) (trtProbeVec m) ξ‖ ^ 2) =
+        fun ξ : E3 => ‖quadForm3C (fun i j => 𝓕 (D i j) ξ) (trtProbeVec m)‖ ^ 2 :=
+      congrArg (fun f : E3 → ℂ => fun ξ => ‖f ξ‖ ^ 2) hEq
+    rw [hEq_sq]
+    exact hM2.norm.integrable_sq
   have hLHS : ∑ i : Fin 3, ∑ j : Fin 3, ∫ x : E3, ‖D i j x‖ ^ 2 =
       ∫ ξ : E3, ∑ i : Fin 3, ∑ j : Fin 3, ‖𝓕 (D i j) ξ‖ ^ 2 := by
     have hP : ∀ i j, ∫ x : E3, ‖D i j x‖ ^ 2 = ∫ ξ : E3, ‖𝓕 (D i j) ξ‖ ^ 2 := fun i j =>
@@ -819,9 +827,10 @@ theorem hasDerivAt_bump1 (ρ : ℝ) : HasDerivAt bump1 (bump2 ρ) ρ := by
   rcases lt_trichotomy ρ 1 with hlt | rfl | hgt
   · have hev : bump1 =ᶠ[𝓝 ρ] fun s : ℝ => -3 * (1 - s) ^ 2 := by
       filter_upwards [Iio_mem_nhds hlt] with s hs
+      have hs' : s < 1 := mem_Iio.1 hs
       simp [bump1, max_eq_right (by linarith : 0 ≤ 1 - s)]
     have hsub : HasDerivAt (fun s : ℝ => 1 - s) (-1) ρ := by
-      simpa using (hasDerivAt_const ρ (1 : ℝ)).sub (hasDerivAt_id ρ)
+      simpa using (hasDerivAt_const ρ (1 : ℝ)).fun_sub (hasDerivAt_id' ρ)
     have hd : HasDerivAt (fun s : ℝ => -3 * (1 - s) ^ 2) (6 * (1 - ρ)) ρ := by
       convert (hsub.pow 2).const_mul (-3 : ℝ) using 1
       ring
@@ -835,13 +844,15 @@ theorem hasDerivAt_bump1 (ρ : ℝ) : HasDerivAt bump1 (bump2 ρ) ρ := by
       · simp [ht, bump1]
       · have hsq : (max (0 : ℝ) (-t)) ^ 2 ≤ |t| ^ 2 :=
           pow_le_pow_left₀ (le_max_left _ _) (max_le (abs_nonneg t) (neg_le_abs t)) 2
+        have hnn : 0 ≤ (max (0 : ℝ) (-t)) ^ 2 := sq_nonneg _
         rw [bump1, show 1 - (1 + t) = -t by ring, abs_mul, abs_neg,
-          abs_of_pos (by norm_num : (0 : ℝ) < 3), abs_of_nonneg (sq_nonneg _)]
+          abs_of_pos (by norm_num : (0 : ℝ) < 3), abs_of_nonneg hnn]
         have htpos : 0 < |t| := abs_pos.2 ht
         calc |t|⁻¹ * (3 * (max 0 (-t)) ^ 2) ≤ |t|⁻¹ * (3 * |t| ^ 2) := by gcongr
           _ = 3 * |t| := by field_simp [htpos.ne']
     · have h0 : Tendsto (fun t : ℝ => 3 * |t|) (𝓝 0) (𝓝 0) := by
-        simpa using (continuous_const.mul continuous_abs).tendsto 0
+        have hc : Continuous (fun t : ℝ => (3 : ℝ) * |t|) := continuous_const.mul continuous_abs
+        simpa using hc.tendsto (0 : ℝ)
       exact h0.mono_left nhdsWithin_le_nhds
   · have hev : bump1 =ᶠ[𝓝 ρ] fun _ : ℝ => (0 : ℝ) := by
       filter_upwards [Ioi_mem_nhds hgt] with s hs
@@ -958,7 +969,7 @@ private theorem airyKernel3D_contract_eq {θ s : E3} (hθ : ‖θ‖ = 1) (hθ2 
   have h21 : airyKernel3D 2 1 u = 0 := rfl
   have h22 : airyKernel3D 2 2 u = 0 := rfl
   simp only [tensorContract3D, quadForm3C, Fin.sum_univ_three,
-    h00, h11, h01, h10, h02, h12, h20, h21, h22, zero_mul, add_zero, zero_add]
+    h00, h11, h01, h10, h02, h12, h20, h21, h22, zero_mul, add_zero]
   rw [hnorm]
   set b1 := bump1 (r2 + (a + t) ^ 2)
   set b2 := bump2 (r2 + (a + t) ^ 2)
@@ -989,7 +1000,7 @@ theorem airyKernel3D_single_axis_trt_eq_zero {θ s : E3} (hθ : ‖θ‖ = 1) (h
     c ^ 2 * (2 * bump1 (r2 + (a + t) ^ 2) + 4 * (a + t) ^ 2 * bump2 (r2 + (a + t) ^ 2))
   have hderiv : ∀ t : ℝ, HasDerivAt F (F' t) t := fun t => by
     have hat : HasDerivAt (fun τ : ℝ => a + τ) 1 t := by
-      simpa using (hasDerivAt_const t a).add (hasDerivAt_id t)
+      simpa using (hasDerivAt_const t a).fun_add (hasDerivAt_id' t)
     have hq : HasDerivAt (fun τ : ℝ => r2 + (a + τ) ^ 2) (2 * (a + t)) t := by
       convert (hasDerivAt_const t r2).add (hat.pow 2) using 1
       ring
@@ -1014,9 +1025,13 @@ theorem airyKernel3D_single_axis_trt_eq_zero {θ s : E3} (hθ : ‖θ‖ = 1) (h
       · nlinarith [le_abs_self a]
       · nlinarith [neg_abs_le a]
     linarith
-  have hF_cs : HasCompactSupport F := HasCompactSupport.intro isCompact_Icc fun t ht => by
+  have hF_cs : HasCompactSupport F :=
+    HasCompactSupport.intro (K := Set.Icc (-|a| - 1) (|a| + 1))
+      isCompact_Icc fun t ht => by
     simp [F, bump1_eq_zero_of_one_le (hvan t ht)]
-  have hF'_cs : HasCompactSupport F' := HasCompactSupport.intro isCompact_Icc fun t ht => by
+  have hF'_cs : HasCompactSupport F' :=
+    HasCompactSupport.intro (K := Set.Icc (-|a| - 1) (|a| + 1))
+      isCompact_Icc fun t ht => by
     simp [F', bump1_eq_zero_of_one_le (hvan t ht), bump2_eq_zero_of_one_le (hvan t ht)]
   have hq_cont : Continuous (fun t : ℝ => r2 + (a + t) ^ 2) :=
     continuous_const.add ((continuous_const.add continuous_id).pow 2)
@@ -1076,7 +1091,7 @@ theorem transverse_trace_identity_3D (D : E3 →L[ℝ] E3 →L[ℝ] ℝ)
   have hu₂u₁ : ⟪u₂, u₁⟫ = 0 := by rw [real_inner_comm]; exact hu₁u₂
   have hv : Orthonormal ℝ v := orthonormal_iff_ite.2 fun i j => by
     fin_cases i <;> fin_cases j <;> dsimp only [v] <;>
-      simp [real_inner_self_eq_norm_sq, hθ, hu₁, hu₂, hθu₁, hθu₂, hu₁u₂, hu₁θ, hu₂θ, hu₂u₁]
+      simp [hθ, hu₁, hu₂, hθu₁, hθu₂, hu₁u₂, hu₁θ, hu₂θ, hu₂u₁]
   have hcard : Fintype.card (Fin 3) = Module.finrank ℝ E3 := by
     rw [Fintype.card_fin, finrank_euclideanSpace_fin]
   let B := basisOfOrthonormalOfCardEqFinrank hv hcard
@@ -1091,18 +1106,18 @@ theorem transverse_trace_identity_3D (D : E3 →L[ℝ] E3 →L[ℝ] ℝ)
             (∑ l : Fin 3, ⟪b l, e3 i⟫ • b l) :=
           Finset.sum_congr rfl fun i _ => by rw [b.sum_repr' (e3 i)]
       _ = ∑ i : Fin 3, ∑ k : Fin 3, ∑ l : Fin 3,
-            (⟪b k, e3 i⟫ * ⟪b l, e3 i⟫) * D (b k) (b l) := by
+            (⟪b k, e3 i⟫ * ⟪b l, e3 i⟫) * D (b l) (b k) := by
           refine Finset.sum_congr rfl fun i _ => ?_
           simp only [map_sum, map_smul, _root_.sum_apply, _root_.smul_apply, smul_eq_mul,
             Finset.mul_sum]
           exact Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => by ring
       _ = ∑ k : Fin 3, ∑ l : Fin 3,
-            (∑ i : Fin 3, ⟪b k, e3 i⟫ * ⟪b l, e3 i⟫) * D (b k) (b l) := by
+            (∑ i : Fin 3, ⟪b k, e3 i⟫ * ⟪b l, e3 i⟫) * D (b l) (b k) := by
           rw [Finset.sum_comm]
           refine Finset.sum_congr rfl fun k _ => ?_
           rw [Finset.sum_comm]
           exact Finset.sum_congr rfl fun l _ => by rw [Finset.sum_mul]
-      _ = ∑ k : Fin 3, ∑ l : Fin 3, (if k = l then (1 : ℝ) else 0) * D (b k) (b l) := by
+      _ = ∑ k : Fin 3, ∑ l : Fin 3, (if k = l then (1 : ℝ) else 0) * D (b l) (b k) := by
           refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => ?_
           have hkl : ∑ i : Fin 3, ⟪b k, e3 i⟫ * ⟪b l, e3 i⟫ = ⟪b k, b l⟫ := by
             rw [PiLp.inner_apply]

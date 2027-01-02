@@ -3,6 +3,8 @@ Copyright (c) 2027 ATLAS Formalization Project. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: ATLAS Formalization Project
 -/
+module
+
 import MathlibExt.Analysis.Scattering.AnisotropicDarkFieldXRay3D
 
 /-!
@@ -81,9 +83,9 @@ example :
 /-- Non-vacuity: `airyKernel3D` is nonzero at `0` yet vanishes under single-axis TRT. -/
 example : airyKernel3D 0 0 0 = ((-6 : ℝ) : ℂ) ∧ trt3D airyKernel3D (e3 0) (e3 1) 0 = 0 := by
   refine ⟨airyKernel3D_zero_zero_at_zero, ?_⟩
-  have h2 : (e3 0) 2 = 0 := by simp [e3, PiLp.single_apply]
+  have h2 : (e3 0) 2 = 0 := by simp [e3]
   have horth : inner ℝ (e3 1) (e3 0) = 0 := by
-    simp [e3, EuclideanSpace.inner_single_left, PiLp.single_apply]
+    simp [e3, EuclideanSpace.inner_single_left]
   exact airyKernel3D_single_axis_trt_eq_zero (norm_e3 0) h2 horth 0
 
 /-- Non-vacuity: curved outer-shell stability bridge yields `C_K > 0` on `quadIndex 1 10`. -/
@@ -98,7 +100,7 @@ example : ∃ C_K : ℝ, 0 < C_K := by
 
 /-- Combined axiom guard touching all main exports of `AnisotropicDarkFieldXRay3D` in one
 traversal. -/
-theorem all_exports_axiom_guard :
+public theorem all_exports_axiom_guard :
     (True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True) ∧
     (True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True) ∧
     (True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True) ∧
