@@ -126,16 +126,16 @@ private theorem normalizedWeight_nonneg {ι : Type*} [Fintype ι] {f : ι → �
 private theorem sum_normalizedWeight {ι : Type*} [Fintype ι] (f : ι → ℝ) :
     ∑ i : ι, normalizedWeight f i = (Fintype.card ι : ℝ) := by
   by_cases hS : ∑ j : ι, f j = 0
-  · simp only [normalizedWeight, if_pos hS, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
+  · simp only [normalizedWeight, ite_eq_left hS, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
       mul_one]
-  · simp only [normalizedWeight, if_neg hS]
+  · simp only [normalizedWeight, ite_eq_right hS]
     rw [← Finset.sum_div, ← Finset.mul_sum, mul_div_cancel_right₀ _ hS]
 
 private theorem normalizedWeight_comp_equiv {ι : Type*} [Fintype ι] (f : ι → ℝ)
     (e : ι ≃ ι) (i : ι) : normalizedWeight (f ∘ e) i = normalizedWeight f (e i) := by
-  have hsum : ∑ j : ι, (f ∘ e) j = ∑ j : ι, f j := Equiv.sum_comp e f
+  have hsum : ∑ j : ι, f (e j) = ∑ j : ι, f j := Equiv.sum_comp e f
   unfold normalizedWeight
-  simp only [hsum, Function.comp_apply]
+  simp only [Function.comp_apply, hsum]
 
 private theorem measurable_normalizedWeight {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]
     {f : ι → Ω → ℝ} (hf : ∀ j, Measurable (f j)) (i : ι) :
@@ -250,13 +250,15 @@ theorem mcPermEValue_nonneg {Ω G : Type*} [SMul G Ω] {B : ℕ} {T : Ω → ℝ
 private theorem mcPermEValue_smul_mulRight {Ω G : Type*} [Group G] [MulAction G Ω] {B : ℕ}
     (T : Ω → ℝ) (ω : Ω) (h : G) (g : Fin B → G) :
     mcPermEValue T (h • ω) (fun b => g b * h⁻¹) =
-      normalizedWeight (fun i : Fin (B + 1) => T (Fin.cons h g i • ω)) 0 := by
+      normalizedWeight (fun i : Fin (B + 1) => T ((Fin.cons (α := fun _ => G) h g i) • ω)) 0 := by
   have hsum : T (h • ω) + ∑ b : Fin B, T ((g b * h⁻¹) • (h • ω)) =
-      ∑ i : Fin (B + 1), T (Fin.cons h g i • ω) := by
+      ∑ i : Fin (B + 1), T ((Fin.cons (α := fun _ => G) h g i) • ω) := by
     rw [Fin.sum_univ_succ]
     simp only [Fin.cons_zero, Fin.cons_succ, mul_smul, inv_smul_smul]
   unfold mcPermEValue normalizedWeight
-  simp only [hsum, Fin.cons_zero, Fintype.card_fin]
+  dsimp only
+  rw [hsum]
+  simp only [Fin.cons_zero, Fintype.card_fin]
 
 private theorem measurable_mcPermEValue_left {Ω G : Type*} [MeasurableSpace Ω] [SMul G Ω] {B : ℕ}
     (hsmul : ∀ g : G, Measurable fun ω : Ω => g • ω) {T : Ω → ℝ} (hT : Measurable T)
@@ -301,7 +303,8 @@ private theorem mcPerm_group_sum {Ω G : Type*} [MeasurableSpace Ω] [Group G] [
       = ∑ _h : G, ∑ g : Fin B → G, ∫⁻ ω, ENNReal.ofReal (mcPermEValue T ω g) ∂μ := by
         simp [Finset.sum_const]
     _ = ∑ h : G, ∑ g : Fin B → G,
-          ∫⁻ ω, ENNReal.ofReal (normalizedWeight (fun i => T (Fin.cons h g i • ω)) 0) ∂μ := by
+          let c := Fin.cons (α := fun _ => G) h g
+          ∫⁻ ω, ENNReal.ofReal (normalizedWeight (fun i => T (c i • ω)) 0) ∂μ := by
         refine Finset.sum_congr rfl fun h _ => ?_
         let e : (Fin B → G) ≃ (Fin B → G) := Equiv.piCongrRight fun _ => Equiv.mulRight h⁻¹
         rw [← Fintype.sum_equiv e _ _ fun _ => rfl]
@@ -343,7 +346,8 @@ private theorem mcPerm_total_sum {Ω G : Type*} [MeasurableSpace Ω] [Group G] [
           rw [Finset.sum_comm]
           exact Finset.sum_congr rfl fun k _ =>
             (lintegral_finsetSum Finset.univ fun j _ =>
-              (measurable_normalizedWeight (fun i => hT.comp (hsmul (k i))) j).ennreal_ofReal).symm
+              ENNReal.measurable_ofReal.comp
+                (measurable_normalizedWeight (fun i => hT.comp (hsmul (k i))) j)).symm
       _ = ∑ _k : Fin (B + 1) → G, ((B + 1 : ℕ) : ENNReal) := by
           refine Finset.sum_congr rfl fun k _ => ?_
           have hcon : (fun ω => ∑ j : Fin (B + 1),
@@ -354,7 +358,8 @@ private theorem mcPerm_total_sum {Ω G : Type*} [MeasurableSpace Ω] [Group G] [
                 normalizedWeight_nonneg (fun _ => hT0 _) j,
               sum_normalizedWeight, Fintype.card_fin, ENNReal.ofReal_natCast]
           rw [hcon, lintegral_const, measure_univ, mul_one]
-      _ = (N : ENNReal) ^ (B + 1) * ((B + 1 : ℕ) : ENNReal) := by simp [Finset.sum_const, N]
+      _ = (N : ENNReal) ^ (B + 1) * ((B + 1 : ℕ) : ENNReal) := by
+          simp [Finset.sum_const, N]; ring
       _ = ((B + 1 : ℕ) : ENNReal) * ((N : ENNReal) * (N : ENNReal) ^ B) := by
           rw [pow_succ']
           ring
@@ -447,8 +452,8 @@ theorem lintegral_splitConformalSoftRankEValue_eq_one {Z : Type*} [MeasurableSpa
       _ = ∫⁻ z, ∑ i : Fin (n + 1),
             ENNReal.ofReal (normalizedWeight (fun j => φ (z j)) i) ∂μ :=
           (lintegral_finsetSum Finset.univ fun i _ =>
-            (measurable_normalizedWeight (fun j => hφ.comp (measurable_pi_apply j)) i)
-              .ennreal_ofReal).symm
+            ENNReal.measurable_ofReal.comp
+              (measurable_normalizedWeight (fun j => hφ.comp (measurable_pi_apply j)) i)).symm
       _ = ∫⁻ _z, ((n + 1 : ℕ) : ENNReal) ∂μ := by
           refine lintegral_congr fun z => ?_
           rw [← ENNReal.ofReal_sum_of_nonneg fun i _ => normalizedWeight_nonneg (fun _ => hφ0 _) i,
@@ -498,7 +503,7 @@ theorem integral_fdp_eBH_orbitPerm_le {Ω : Type*} [MeasurableSpace Ω] (μ : Me
         (eBHRejections α fun j => orbitPermEValue (G j) (T j) ω) ∂μ ≤ α := by
   refine integral_falseDiscoveryProportion_eBHRejections_le hα
     (fun j => orbitPermEValue (G j) (T j)) H0 (fun i hi => ?_) (fun i _ => ?_)
-  · haveI := hinv i hi
+  · have := hinv i hi
     exact isEValue_orbitPermEValue (G i) μ (hsmul i) (hTm i) (hT0 i)
   · exact measurable_orbitPermEValue (G i) (hsmul i) (hTm i)
 
@@ -742,7 +747,8 @@ theorem isEValue_importanceReweighted {Ω : Type*} [MeasurableSpace Ω] {μ : Me
   nonneg ω := div_nonneg (hE.nonneg ω) (hw_pos ω).le
   measurable := hE.measurable.div hw
   lintegral_le_one := by
-    rw [lintegral_withDensity_eq_lintegral_mul μ hw.ennreal_ofReal
+    rw [lintegral_withDensity_eq_lintegral_mul μ (f := fun ω => ENNReal.ofReal (w ω))
+      (g := fun ω => ENNReal.ofReal (E ω / w ω)) hw.ennreal_ofReal
       (hE.measurable.div hw).ennreal_ofReal]
     have hcon : ∫⁻ ω, ((fun x => ENNReal.ofReal (w x)) *
         fun x => ENNReal.ofReal (E x / w x)) ω ∂μ = ∫⁻ ω, ENNReal.ofReal (E ω) ∂μ := by
@@ -762,9 +768,11 @@ theorem isEValue_rnDeriv_reweighted {Ω : Type*} [MeasurableSpace Ω]
   nonneg ω := div_nonneg (hE.nonneg ω) ENNReal.toReal_nonneg
   measurable := hE.measurable.div (Measure.measurable_rnDeriv ν μ).ennreal_toReal
   lintegral_le_one := by
-    rw [← Measure.withDensity_rnDeriv_eq ν μ hac,
-      lintegral_withDensity_eq_lintegral_mul μ (Measure.measurable_rnDeriv ν μ)
-        (hE.measurable.div (Measure.measurable_rnDeriv ν μ).ennreal_toReal).ennreal_ofReal]
+    have hwd : ν = μ.withDensity (ν.rnDeriv μ) := (Measure.withDensity_rnDeriv_eq ν μ hac).symm
+    have hm_g : Measurable fun ω => ENNReal.ofReal (E ω / (ν.rnDeriv μ ω).toReal) :=
+      (hE.measurable.div (Measure.measurable_rnDeriv ν μ).ennreal_toReal).ennreal_ofReal
+    nth_rw 1 [hwd]
+    rw [lintegral_withDensity_eq_lintegral_mul μ (Measure.measurable_rnDeriv ν μ) hm_g]
     calc ∫⁻ ω, (ν.rnDeriv μ *
           fun x => ENNReal.ofReal (E x / (ν.rnDeriv μ x).toReal)) ω ∂μ
         ≤ ∫⁻ ω, ENNReal.ofReal (E ω) ∂μ := by
@@ -774,8 +782,8 @@ theorem isEValue_rnDeriv_reweighted {Ω : Type*} [MeasurableSpace Ω]
           by_cases h0 : ν.rnDeriv μ ω = 0
           · simp [h0]
           · have hw_pos : 0 < (ν.rnDeriv μ ω).toReal := ENNReal.toReal_pos h0 hlt.ne
-            rw [← ENNReal.ofReal_toReal hlt.ne, ← ENNReal.ofReal_mul hw_pos.le,
-              mul_div_cancel₀ _ hw_pos.ne']
+            nth_rw 1 [← ENNReal.ofReal_toReal hlt.ne]
+            rw [← ENNReal.ofReal_mul hw_pos.le, mul_div_cancel₀ _ hw_pos.ne']
       _ ≤ 1 := hE.lintegral_le_one
 
 /-! ## Section 6: Stratified Local-Slab Non-Hallucination & Signal Separation -/
@@ -870,8 +878,8 @@ theorem pureContextHallucinator_orbitPermEValue_eq_one {Ω_loc Ω_ctx G : Type*}
   unfold orbitPermEValue normalizedWeight
   simp only [hconst, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   by_cases h0 : (Fintype.card G : ℝ) * f p.ctx = 0
-  · exact if_pos h0
-  · rw [if_neg h0, div_self h0]
+  · exact ite_eq_left h0
+  · rw [ite_eq_right h0, div_self h0]
 
 /-- **Exact zero false-discovery rate for pure-context hallucinators.** For every `α ∈ (0, 1)`
 and every measure `μ` (even without `G`-invariance or under arbitrary scroll shift), a pure
@@ -885,7 +893,8 @@ theorem pureContextHallucinator_zero_false_discovery {Ω_loc Ω_ctx G : Type*}
   have hlt : (1 : ℝ) < 1 / α := (one_lt_div hα.1).2 hα.2
   have hemp : {p | 1 / α ≤ orbitPermEValue G T p} = ∅ := by
     ext p
-    simp [pureContextHallucinator_orbitPermEValue_eq_one hH p, not_le.2 hlt]
+    have hlt' : (1 : ℝ) < α⁻¹ := by simpa only [one_div] using hlt
+    simp [pureContextHallucinator_orbitPermEValue_eq_one hH p, not_le.2 hlt']
   rw [hemp, measure_empty]
 
 /-- **Empty e-BH discovery set for pure-context hallucinators.** For any family of `m` pure
@@ -934,7 +943,8 @@ theorem orbitPermEValue_eq_card_of_unique_spike {Ω : Type*} (G : Type*) [Group 
     rw [Finset.sum_eq_single (1 : G) (fun g _ hg => hzero g hg)
       (fun h => absurd (Finset.mem_univ (1 : G)) h), one_smul]
   unfold orbitPermEValue normalizedWeight
-  rw [one_smul, hsum, if_neg hpos.ne', mul_div_cancel_right₀ _ hpos.ne']
+  dsimp only
+  rw [one_smul, hsum, ite_eq_right hpos.ne', mul_div_cancel_right₀ _ hpos.ne']
 
 /-- **Positive-signal separation witness.** Whenever a subsurface ink detector `T_sig` uniquely
 spikes on the true local slab `p` and `|G| ≥ 1 / α`, `T_sig` strictly clears the rejection

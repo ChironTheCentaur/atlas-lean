@@ -3,6 +3,8 @@ Copyright (c) 2027 ATLAS Formalization Project. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: ATLAS Formalization Project
 -/
+module
+
 import MathlibExt.Probability.Statistics.ConformalInkNonHallucination3D
 import Mathlib.Algebra.Group.Action.End
 
@@ -29,7 +31,7 @@ private theorem touch {P : Prop} (_ : P) : True := trivial
 
 /-- Non-vacuity: Markov Type-I bound applies concretely to the constant `1` e-value on `Bool`. -/
 example :
-    (Measure.dirac true) {b : Bool | 1 / (1 / 2 : ℝ) ≤ (1 : ℝ)} ≤ ENNReal.ofReal (1 / 2) :=
+    (Measure.dirac true) {_b : Bool | 1 / (1 / 2 : ℝ) ≤ (1 : ℝ)} ≤ ENNReal.ofReal (1 / 2) :=
   measure_ge_inv_le_of_isEValue (isEValue_const_one (Measure.dirac true)) (by norm_num)
 
 /-- Non-vacuity: convex merging applies concretely to two valid e-values on `Bool`. -/
@@ -37,7 +39,7 @@ example :
     IsEValue (Measure.dirac true)
       (fun _ : Bool => ∑ _j ∈ (Finset.univ : Finset (Fin 2)), (1 / 2 : ℝ) * 1) :=
   isEValue_convexComb (Finset.univ : Finset (Fin 2)) (fun _ => (1 / 2 : ℝ))
-    (fun _ _ => by norm_num) (by simp; norm_num) (fun _ _ => (1 : ℝ))
+    (fun _ _ => by norm_num) (by simp) (fun _ _ => (1 : ℝ))
     (fun _ _ => isEValue_const_one (Measure.dirac true))
 
 /-- Non-vacuity: arbitrary-dependence e-BH FDR bound applies concretely on `Fin 2`. -/
@@ -53,7 +55,7 @@ example :
 
 /-- Non-vacuity: bounded TV-shift rejection bound applies concretely between Dirac laws. -/
 example :
-    (Measure.dirac false) {b : Bool | 1 / (1 / 2 : ℝ) ≤ (1 : ℝ)} ≤
+    (Measure.dirac false) {_b : Bool | 1 / (1 / 2 : ℝ) ≤ (1 : ℝ)} ≤
       ENNReal.ofReal ((1 / 2 : ℝ) * (1 + 1 * 1)) :=
   tv_shift_eValue_bound (Measure.dirac true) (Measure.dirac false)
     (isEValue_const_one (Measure.dirac true)) (B := 1) (Δ := 1) (α := 1 / 2)
@@ -61,7 +63,7 @@ example :
 
 /-- Non-vacuity: additive TV-shift bound applies concretely between Dirac laws. -/
 example :
-    (Measure.dirac false).real {b : Bool | 1 / (1 / 2 : ℝ) ≤ (1 : ℝ)} ≤
+    (Measure.dirac false).real {_b : Bool | 1 / (1 / 2 : ℝ) ≤ (1 : ℝ)} ≤
       (1 / 2 : ℝ) + totalVariationDist (Measure.dirac true) (Measure.dirac false) :=
   measureReal_ge_inv_le_add_tv_of_isEValue (Measure.dirac true) (Measure.dirac false)
     (isEValue_const_one (Measure.dirac true)) (α := 1 / 2) (by norm_num)
@@ -126,7 +128,7 @@ example :
     rw [perm_bool_true_eq_false hσ]
     rfl
   · have hcard : Fintype.card (Equiv.Perm Bool) = 2 := by
-      simp [Fintype.card_perm, Fintype.card_bool, Nat.factorial]
+      simp [Fintype.card_perm, Fintype.card_bool]
     rw [hcard]
     norm_num
 
@@ -134,43 +136,43 @@ example :
 
 /-- Combined axiom guard covering all main exports of `ConformalInkNonHallucination3D` in one
 traversal. -/
-theorem all_exports_axiom_guard :
+public theorem all_exports_axiom_guard :
     (True ∧ True ∧ True) ∧
     (True ∧ True ∧ True ∧ True ∧ True) ∧
     (True ∧ True ∧ True ∧ True) ∧
     (True ∧ True ∧ True ∧ True ∧ True ∧ True) ∧
     (True ∧ True ∧ True ∧ True ∧ True ∧ True) ∧
     (True ∧ True ∧ True ∧ True ∧ True ∧ True) :=
-  ⟨⟨touch @measure_ge_inv_le_of_isEValue,
-    touch @isEValue_const_one,
-    touch @isEValue_convexComb⟩,
-   ⟨touch @sum_orbitPermEValue_smul,
-    touch @lintegral_orbitPermEValue_eq_one,
-    touch @isEValue_orbitPermEValue,
-    touch @lintegral_mcPermEValue_eq_one,
-    touch @isEValue_mcPermEValue⟩,
-   ⟨touch @lintegral_splitConformalSoftRankEValue_eq_one,
-    touch @isEValue_splitConformalSoftRankEValue,
-    touch @integral_fdp_eBH_le_card_div,
-    touch @integral_fdp_eBH_orbitPerm_le⟩,
-   ⟨touch @isTestSupermartingale_scrollProductEProcess,
-    touch @isEProcess_scrollProductEProcess,
-    touch @crossScroll_product_eProcess_anytime_valid,
-    touch @crossScroll_product_eProcess_anytime_valid_real,
-    touch @crossScroll_product_confSeq_anytime_coverage,
-    touch @crossScroll_product_eBH_stopped_fdr⟩,
-   ⟨touch @measureReal_ge_inv_le_add_tv_of_isEValue,
-    touch @integral_le_add_mul_tv_of_bdd,
-    touch @isEValue_div_tvShift,
-    touch @tv_shift_eValue_bound,
-    touch @isEValue_importanceReweighted,
-    touch @isEValue_rnDeriv_reweighted⟩,
-   ⟨touch @isEValue_stratifiedLocalSlab,
-    touch @pureContextHallucinator_orbitPermEValue_eq_one,
-    touch @pureContextHallucinator_zero_false_discovery,
-    touch @pureContextHallucinator_eBH_empty,
-    touch @orbitPermEValue_eq_card_of_unique_spike,
-    touch @positive_signal_separation_witness⟩⟩
+  ⟨⟨touch @measure_ge_inv_le_of_isEValue.{0},
+    touch @isEValue_const_one.{0},
+    touch @isEValue_convexComb.{0, 0}⟩,
+   ⟨touch @sum_orbitPermEValue_smul.{0, 0},
+    touch @lintegral_orbitPermEValue_eq_one.{0, 0},
+    touch @isEValue_orbitPermEValue.{0, 0},
+    touch @lintegral_mcPermEValue_eq_one.{0, 0},
+    touch @isEValue_mcPermEValue.{0, 0}⟩,
+   ⟨touch @lintegral_splitConformalSoftRankEValue_eq_one.{0},
+    touch @isEValue_splitConformalSoftRankEValue.{0},
+    touch @integral_fdp_eBH_le_card_div.{0},
+    touch @integral_fdp_eBH_orbitPerm_le.{0, 0}⟩,
+   ⟨touch @isTestSupermartingale_scrollProductEProcess.{0},
+    touch @isEProcess_scrollProductEProcess.{0},
+    touch @crossScroll_product_eProcess_anytime_valid.{0},
+    touch @crossScroll_product_eProcess_anytime_valid_real.{0},
+    touch @crossScroll_product_confSeq_anytime_coverage.{0, 0},
+    touch @crossScroll_product_eBH_stopped_fdr.{0}⟩,
+   ⟨touch @measureReal_ge_inv_le_add_tv_of_isEValue.{0},
+    touch @integral_le_add_mul_tv_of_bdd.{0},
+    touch @isEValue_div_tvShift.{0},
+    touch @tv_shift_eValue_bound.{0},
+    touch @isEValue_importanceReweighted.{0},
+    touch @isEValue_rnDeriv_reweighted.{0}⟩,
+   ⟨touch @isEValue_stratifiedLocalSlab.{0, 0, 0},
+    touch @pureContextHallucinator_orbitPermEValue_eq_one.{0, 0, 0},
+    touch @pureContextHallucinator_zero_false_discovery.{0, 0, 0},
+    touch @pureContextHallucinator_eBH_empty.{0, 0, 0},
+    touch @orbitPermEValue_eq_card_of_unique_spike.{0, 0},
+    touch @positive_signal_separation_witness.{0, 0, 0}⟩⟩
 
 /--
 info: 'MathlibExtTest.Probability.Statistics.ConformalInkNonHallucination3D.all_exports_axiom_guard'
