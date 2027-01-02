@@ -7,7 +7,6 @@ Authors: ChironTheCentaur
 module
 
 import MathlibExt.Analysis.Scattering.NonlinearGaugeUniqueness3D
-import Mathlib
 
 open Set Filter Topology
 open scoped ContDiff

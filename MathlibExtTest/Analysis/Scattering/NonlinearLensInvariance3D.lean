@@ -7,7 +7,7 @@ Authors: ChironTheCentaur
 module
 
 import MathlibExt.Analysis.Scattering.NonlinearLensInvariance3D
-import Mathlib
+import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 
 open Set Filter Topology
 open scoped ContDiff
