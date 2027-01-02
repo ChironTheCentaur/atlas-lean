@@ -7,7 +7,6 @@ Authors: ChironTheCentaur
 module
 
 import MathlibExt.Analysis.Scattering.LimitLevelJetData3D
-import Mathlib
 
 open Set
 open scoped ContDiff
