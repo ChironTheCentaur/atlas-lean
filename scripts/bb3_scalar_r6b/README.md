@@ -39,3 +39,16 @@ Final-assembly shape test (cloud): `gen_tree.py ... --only ALL --final-stub` wri
 in place of the 214 leaf theorems. It elaborates in 5 s (`tree0_leaves_eq` by `decide +kernel`, the 215-entry
 `List.Forall` chain), and its axiom `#guard_msgs` goes red on `sorryAx`, as it must. The real `ALL` piece (importing
 the 214 leaf modules) has not been run.
+
+## Pinned output (2027-01-02)
+
+`SCALAR_TREE.SHA256SUMS` pins the 479 generated files under `WeightedFlags/ScalarTree/` (gitignored, so this list
+is their only record in git). Reproduce and compare from the repo root:
+
+    python3 -I scripts/bb3_scalar_r6b/gen_tree.py <BB3-scalar/R5/data> . /tmp/man.json
+    find MathlibExt/Geometry/SpherePackingDimensionFour/WeightedFlags/ScalarTree -type f -name '*.lean' \
+      | LC_ALL=C sort | xargs sha256sum | diff - scripts/bb3_scalar_r6b/SCALAR_TREE.SHA256SUMS && echo SAME
+
+The list was regenerated in a clean checkout of #1731 @ 86ec94e23a15 and is byte-identical to the PC's list for
+/root/scalarw (sha256 of the list: 3a1bd6a6e1ffb2e836879ea12546d8c4882a38ace468030cf08ce06f48419b1c, 479/479
+paths, 0 differ). The set compare was shown to fail on a plant (one altered hash and one fake path were both reported).
