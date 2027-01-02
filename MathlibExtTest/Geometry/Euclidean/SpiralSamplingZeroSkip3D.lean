@@ -3,6 +3,8 @@ Copyright (c) 2027 ATLAS Formalization Project. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: ATLAS Formalization Project
 -/
+module
+
 import MathlibExt.Geometry.Euclidean.SpiralSamplingZeroSkip3D
 import Mathlib.Tactic.NormNum
 
@@ -47,28 +49,27 @@ example : (1 / 2 : ℝ) + (1 / 2) * (2 * 1) * (1 / Real.sqrt 2) ^ 2 < 4 / 2 :=
 /-- Concrete non-vacuity: unique nearest-sheet recovery for two parallel sheets separated by `2`. -/
 example :
     let e0 : E3 := EuclideanSpace.single (0 : Fin 3) (1 : ℝ)
-    let φ : Bool → Unit → E3 := fun b _ => match b with
-      | true => (2 : ℝ) • e0
-      | false => 0
+    let φ : Bool → Unit → E3 := fun b _ => if b then (2 : ℝ) • e0 else 0
     let y : E3 := (1 / 2 : ℝ) • e0
     ∀ ⦃j : Bool⦄, ‖y - φ j ()‖ ≤ ‖y - φ false ()‖ → j = false := by
-  intro e0 φ y
+  dsimp only
+  set e0 : E3 := EuclideanSpace.single (0 : Fin 3) (1 : ℝ)
+  set φ : Bool → Unit → E3 := fun b _ => if b then (2 : ℝ) • e0 else 0
+  set y : E3 := (1 / 2 : ℝ) • e0
   have he0 : ‖e0‖ = 1 := (EuclideanSpace.orthonormal_single (𝕜 := ℝ) (ι := Fin 3)).1 0
   have hsep : ∀ ⦃j k : Bool⦄, j ≠ k → (2 : ℝ) ≤ ‖φ k () - φ j ()‖ := by
     intro j k hjk
     cases j <;> cases k
     · exact absurd rfl hjk
-    · dsimp only [φ]
+    · simp only [φ, ↓reduceIte, Bool.false_eq_true]
       rw [sub_zero, norm_smul, he0, mul_one, Real.norm_eq_abs,
         abs_of_pos (by norm_num : (0 : ℝ) < 2)]
-      exact le_rfl
-    · dsimp only [φ]
+    · simp only [φ, ↓reduceIte, Bool.false_eq_true]
       rw [zero_sub, norm_neg, norm_smul, he0, mul_one, Real.norm_eq_abs,
         abs_of_pos (by norm_num : (0 : ℝ) < 2)]
-      exact le_rfl
     · exact absurd rfl hjk
   have herr : ‖y - φ false ()‖ < (2 : ℝ) / 2 := by
-    dsimp only [y, φ]
+    simp only [y, φ, Bool.false_eq_true, ↓reduceIte]
     rw [sub_zero, norm_smul, he0, mul_one, Real.norm_eq_abs,
       abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
     norm_num
@@ -93,31 +94,31 @@ example :
 
 /-- Combined axiom guard covering all 26 public theorem exports of `SpiralSamplingZeroSkip3D` in
 one traversal. -/
-theorem all_exports_axiom_guard :
+public theorem all_exports_axiom_guard :
     True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True ∧
       True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True :=
-  ⟨touch @chordInterp_left,
-    touch @chordInterp_right,
-    touch @hasDerivAt_chordInterp,
-    touch @chord_error_bound_Icc,
-    touch @chord_interpolation_error_le,
-    touch @chordInterp_error_le,
-    touch @norm_sub_taylor1_le,
-    touch @sum_weighted_norm_sq_sub_eq,
-    touch @simplex_barycentric_quadratic_error_le,
+  ⟨touch @chordInterp_left.{0},
+    touch @chordInterp_right.{0},
+    touch @hasDerivAt_chordInterp.{0},
+    touch @chord_error_bound_Icc.{0},
+    touch @chord_interpolation_error_le.{0},
+    touch @chordInterp_error_le.{0},
+    touch @norm_sub_taylor1_le.{0, 0},
+    touch @sum_weighted_norm_sq_sub_eq.{0, 0},
+    touch (@simplex_barycentric_quadratic_error_le.{0, 0, 0}),
     touch @quad_cell_mem_closedBall,
-    touch @value_normal_hnet_error_le,
-    touch @zero_sheet_skip_of_half_separation,
-    touch @nearest_sheet_unique_of_half_separation,
+    touch @value_normal_hnet_error_le.{0, 0},
+    touch @zero_sheet_skip_of_half_separation.{0, 0, 0},
+    touch @nearest_sheet_unique_of_half_separation.{0, 0, 0},
     touch @chord_spacing_lt_half_separation,
     touch @chord_spacing_lt_half_separation_two_kappa,
     touch @quad_spacing_lt_half_separation,
     touch @hnet_spacing_lt_half_separation,
-    touch @zero_sheet_skip_of_chord_spacing,
-    touch @zero_sheet_skip_of_linear_chord_spacing,
-    touch @zero_sheet_skip_of_simplex_spacing,
-    touch @zero_sheet_skip_of_quad_spacing,
-    touch @zero_sheet_skip_of_hnet_spacing,
+    touch @zero_sheet_skip_of_chord_spacing.{0, 0},
+    touch @zero_sheet_skip_of_linear_chord_spacing.{0, 0},
+    touch @zero_sheet_skip_of_simplex_spacing.{0, 0, 0, 0},
+    touch @zero_sheet_skip_of_quad_spacing.{0, 0, 0},
+    touch @zero_sheet_skip_of_hnet_spacing.{0, 0, 0},
     touch @deriv2_parabolicArc,
     touch @chord_error_tight,
     touch @sheet_skip_boundary_tie,

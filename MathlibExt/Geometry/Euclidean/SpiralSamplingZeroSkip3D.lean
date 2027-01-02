@@ -28,7 +28,7 @@ import Mathlib.Tactic.Ring
 # Curvature-Separated Sampling Bounds and Zero Sheet-Skip Certificates (`PR-V2B`)
 
 Formalizes explicit curvature-and-separation constraint spacing bounds guaranteeing zero sheet
-skips (`‖φ̂ - φ‖_∞ < d_min / 2`) in 3D foliated scroll unwrapping:
+skips (`‖φ_h - φ‖_∞ < d_min / 2`) in 3D foliated scroll unwrapping:
 
 1. **1D fiber & linear chord curvature error** (`chord_error_bound_Icc`,
    `chord_interpolation_error_le`, `chordInterp_error_le`): any `C²` error curve `e` on `[a, b]`
@@ -99,6 +99,7 @@ theorem hasDerivAt_chordInterp
   have h2 : HasDerivAt (fun s : ℝ => (s - a) / (b - a)) (1 / (b - a)) t :=
     ((hasDerivAt_id' t).sub_const a).div_const (b - a)
   have hsum := (h1.smul_const y₀).fun_add (h2.smul_const y₁)
+  unfold chordInterp
   convert hsum using 1
   rw [smul_sub, div_eq_mul_inv, div_eq_mul_inv, neg_one_mul, one_mul, neg_smul]
   abel
@@ -217,7 +218,7 @@ theorem chord_error_bound_Icc
           rw [innerSL_apply_apply, real_inner_smul_left, real_inner_self_eq_norm_sq, sq,
             ← mul_assoc, inv_mul_cancel₀ hnorm_pos.ne', one_mul]
         have hsc := scalar_chord_error_bound_Icc (g := L ∘ e) (g' := L ∘ deriv e)
-          (g'' := L ∘ deriv (deriv e)) hlt (L.continuous.comp_continuousOn he_cont)
+          (g'' := L ∘ deriv (deriv e)) (K := K) hlt (L.continuous.comp_continuousOn he_cont)
           (fun s hs => L.hasFDerivAt.comp_hasDerivAt s
             ((he_diff s hs).differentiableAt (isOpen_Ioo.mem_nhds hs)).hasDerivAt)
           (fun s hs => L.hasFDerivAt.comp_hasDerivAt s
@@ -604,53 +605,53 @@ theorem hnet_spacing_lt_half_separation
 private lemma norm_iteratedFDeriv2_sub_le
     {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {φ φ̂ : E → F} {y : E} {κ_max : ℝ}
-    (hφ : ContDiffAt ℝ 2 φ y) (hφ̂ : ContDiffAt ℝ 2 φ̂ y)
-    (hκ_φ : ‖iteratedFDeriv ℝ 2 φ y‖ ≤ κ_max) (hκ_φ̂ : ‖iteratedFDeriv ℝ 2 φ̂ y‖ ≤ κ_max) :
-    ‖iteratedFDeriv ℝ 2 (φ̂ - φ) y‖ ≤ 2 * κ_max := by
-  rw [iteratedFDeriv_sub_apply (i := 2) hφ̂ hφ]
-  have htri := norm_sub_le (iteratedFDeriv ℝ 2 φ̂ y) (iteratedFDeriv ℝ 2 φ y)
+    {φ φ_h : E → F} {y : E} {κ_max : ℝ}
+    (hφ : ContDiffAt ℝ 2 φ y) (hφ_h : ContDiffAt ℝ 2 φ_h y)
+    (hκ_φ : ‖iteratedFDeriv ℝ 2 φ y‖ ≤ κ_max) (hκ_φ_h : ‖iteratedFDeriv ℝ 2 φ_h y‖ ≤ κ_max) :
+    ‖iteratedFDeriv ℝ 2 (φ_h - φ) y‖ ≤ 2 * κ_max := by
+  rw [iteratedFDeriv_sub_apply (i := 2) hφ_h hφ]
+  have htri := norm_sub_le (iteratedFDeriv ℝ 2 φ_h y) (iteratedFDeriv ℝ 2 φ y)
   linarith
 
-/-- **Theorem V2B.4a (Zero sheet-skip theorem for 1D `C²` fiber fits).** If `φ` and `φ̂` both have
+/-- **Theorem V2B.4a (Zero sheet-skip theorem for 1D `C²` fiber fits).** If `φ` and `φ_h` both have
 second derivative bounded by `κ_max` on `(a, b)` with `b - a ≤ h`, match within `δ` at `a` and `b`,
-and `h < √(2 * (d_min - 2 * δ) / κ_max)`, then `‖φ̂ t - φ t‖ < d_min / 2` on `[a, b]` and zero
+and `h < √(2 * (d_min - 2 * δ) / κ_max)`, then `‖φ_h t - φ t‖ < d_min / 2` on `[a, b]` and zero
 sheet skips occur. -/
 theorem zero_sheet_skip_of_chord_spacing
     {ι F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-    {S : ι → Set ℝ} {φ φ̂ : ℝ → F} {a b h d_min δ κ_max : ℝ}
+    {S : ι → Set ℝ} {φ φ_h : ℝ → F} {a b h d_min δ κ_max : ℝ}
     (hba : b - a ≤ h) (hh0 : 0 ≤ h) (hκ : 0 < κ_max)
     (hh : h < Real.sqrt (2 * (d_min - 2 * δ) / κ_max))
-    (hφ_cont : ContinuousOn φ (Icc a b)) (hφ̂_cont : ContinuousOn φ̂ (Icc a b))
-    (hφ_diff : DifferentiableOn ℝ φ (Ioo a b)) (hφ̂_diff : DifferentiableOn ℝ φ̂ (Ioo a b))
+    (hφ_cont : ContinuousOn φ (Icc a b)) (hφ_h_cont : ContinuousOn φ_h (Icc a b))
+    (hφ_diff : DifferentiableOn ℝ φ (Ioo a b)) (hφ_h_diff : DifferentiableOn ℝ φ_h (Ioo a b))
     (hφ_diff2 : DifferentiableOn ℝ (deriv φ) (Ioo a b))
-    (hφ̂_diff2 : DifferentiableOn ℝ (deriv φ̂) (Ioo a b))
-    (ha : ‖φ̂ a - φ a‖ ≤ δ) (hb : ‖φ̂ b - φ b‖ ≤ δ)
+    (hφ_h_diff2 : DifferentiableOn ℝ (deriv φ_h) (Ioo a b))
+    (ha : ‖φ_h a - φ a‖ ≤ δ) (hb : ‖φ_h b - φ b‖ ≤ δ)
     (hκ_φ : ∀ s ∈ Ioo a b, ‖deriv (deriv φ) s‖ ≤ κ_max)
-    (hκ_φ̂ : ∀ s ∈ Ioo a b, ‖deriv (deriv φ̂) s‖ ≤ κ_max)
+    (hκ_φ_h : ∀ s ∈ Ioo a b, ‖deriv (deriv φ_h) s‖ ≤ κ_max)
     (hsep : ∀ ⦃j k : ι⦄, j ≠ k → ∀ ⦃p : ℝ⦄, p ∈ S k → ∀ ⦃q : ℝ⦄, q ∈ S j →
       d_min ≤ ‖φ p - φ q‖) :
-    (∀ t ∈ Icc a b, ‖φ̂ t - φ t‖ < d_min / 2) ∧
+    (∀ t ∈ Icc a b, ‖φ_h t - φ t‖ < d_min / 2) ∧
       (∀ ⦃k : ι⦄ ⦃t : ℝ⦄, t ∈ Icc a b → t ∈ S k →
-        ∀ ⦃j : ι⦄, j ≠ k → ∀ ⦃q : ℝ⦄, q ∈ S j → ‖φ̂ t - φ t‖ < ‖φ̂ t - φ q‖) := by
-  let e : ℝ → F := fun s => φ̂ s - φ s
-  have he_cont : ContinuousOn e (Icc a b) := hφ̂_cont.fun_sub hφ_cont
-  have he_diff : DifferentiableOn ℝ e (Ioo a b) := hφ̂_diff.fun_sub hφ_diff
-  have hEq : ∀ s ∈ Ioo a b, deriv e s = deriv φ̂ s - deriv φ s := fun s hs =>
-    deriv_fun_sub ((hφ̂_diff s hs).differentiableAt (isOpen_Ioo.mem_nhds hs))
+        ∀ ⦃j : ι⦄, j ≠ k → ∀ ⦃q : ℝ⦄, q ∈ S j → ‖φ_h t - φ t‖ < ‖φ_h t - φ q‖) := by
+  let e : ℝ → F := fun s => φ_h s - φ s
+  have he_cont : ContinuousOn e (Icc a b) := hφ_h_cont.fun_sub hφ_cont
+  have he_diff : DifferentiableOn ℝ e (Ioo a b) := hφ_h_diff.fun_sub hφ_diff
+  have hEq : ∀ s ∈ Ioo a b, deriv e s = deriv φ_h s - deriv φ s := fun s hs =>
+    deriv_fun_sub ((hφ_h_diff s hs).differentiableAt (isOpen_Ioo.mem_nhds hs))
       ((hφ_diff s hs).differentiableAt (isOpen_Ioo.mem_nhds hs))
   have he_diff2 : DifferentiableOn ℝ (deriv e) (Ioo a b) :=
-    (hφ̂_diff2.fun_sub hφ_diff2).congr hEq
+    (hφ_h_diff2.fun_sub hφ_diff2).congr hEq
   have he_K : ∀ s ∈ Ioo a b, ‖deriv (deriv e) s‖ ≤ 2 * κ_max := by
     intro s hs
-    have hEv : deriv e =ᶠ[𝓝 s] fun x => deriv φ̂ x - deriv φ x :=
+    have hEv : deriv e =ᶠ[𝓝 s] fun x => deriv φ_h x - deriv φ x :=
       Filter.eventuallyEq_iff_exists_mem.mpr ⟨Ioo a b, isOpen_Ioo.mem_nhds hs, hEq⟩
     rw [hEv.deriv_eq,
-      deriv_fun_sub ((hφ̂_diff2 s hs).differentiableAt (isOpen_Ioo.mem_nhds hs))
+      deriv_fun_sub ((hφ_h_diff2 s hs).differentiableAt (isOpen_Ioo.mem_nhds hs))
         ((hφ_diff2 s hs).differentiableAt (isOpen_Ioo.mem_nhds hs))]
-    have htri := norm_sub_le (deriv (deriv φ̂) s) (deriv (deriv φ) s)
-    linarith [hκ_φ s hs, hκ_φ̂ s hs]
-  have herr : ∀ t ∈ Icc a b, ‖φ̂ t - φ t‖ < d_min / 2 := by
+    have htri := norm_sub_le (deriv (deriv φ_h) s) (deriv (deriv φ) s)
+    linarith [hκ_φ s hs, hκ_φ_h s hs]
+  have herr : ∀ t ∈ Icc a b, ‖φ_h t - φ t‖ < d_min / 2 := by
     intro t ht
     have hbound := (chord_error_bound_Icc he_cont he_diff he_diff2 ha hb he_K ht).2
     have hsq : (b - a) ^ 2 ≤ h ^ 2 := pow_le_pow_left₀ (sub_nonneg.mpr (ht.1.trans ht.2)) hba 2
@@ -693,14 +694,14 @@ theorem zero_sheet_skip_of_linear_chord_spacing
   exact ⟨herr, fun k t ht htS => zero_sheet_skip_of_half_separation hsep htS (herr t ht)⟩
 
 /-- **Theorem V2B.4c (Zero sheet-skip theorem on a simplex/quad cell of circumradius `R`).**
-If `φ, φ̂` have `‖D² φ‖, ‖D² φ̂‖ ≤ κ_max`, nodes `p i ∈ Metric.closedBall c R` satisfy
-`‖φ̂ (p i) - φ (p i)‖ ≤ δ`, `x = ∑ w i • p i` is a convex combination, and
-`R < √((d_min - 2 * δ) / (2 * κ_max))`, then `‖φ̂ x - φ x‖ < d_min / 2` and zero sheet skips
+If `φ, φ_h` have `‖D² φ‖, ‖D² φ_h‖ ≤ κ_max`, nodes `p i ∈ Metric.closedBall c R` satisfy
+`‖φ_h (p i) - φ (p i)‖ ≤ δ`, `x = ∑ w i • p i` is a convex combination, and
+`R < √((d_min - 2 * δ) / (2 * κ_max))`, then `‖φ_h x - φ x‖ < d_min / 2` and zero sheet skips
 occur at `x`. -/
 theorem zero_sheet_skip_of_simplex_spacing
     {E F α ι : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
-    {S : ι → Set E} {φ φ̂ : E → F} {s : Finset α} {w : α → ℝ} {p : α → E}
+    {S : ι → Set E} {φ φ_h : E → F} {s : Finset α} {w : α → ℝ} {p : α → E}
     {c x : E} {R d_min δ κ_max : ℝ} {k : ι}
     (hR0 : 0 ≤ R) (hκ : 0 < κ_max)
     (hR : R < Real.sqrt ((d_min - 2 * δ) / (2 * κ_max)))
@@ -708,34 +709,34 @@ theorem zero_sheet_skip_of_simplex_spacing
     (hx : ∑ i ∈ s, w i • p i = x) (hxS : x ∈ S k)
     (hp_ball : ∀ i ∈ s, p i ∈ Metric.closedBall c R)
     (hφ_diff : ∀ i ∈ s, ∀ t ∈ Icc (0 : ℝ) 1, ContDiffAt ℝ 2 φ (x + t • (p i - x)))
-    (hφ̂_diff : ∀ i ∈ s, ∀ t ∈ Icc (0 : ℝ) 1, ContDiffAt ℝ 2 φ̂ (x + t • (p i - x)))
+    (hφ_h_diff : ∀ i ∈ s, ∀ t ∈ Icc (0 : ℝ) 1, ContDiffAt ℝ 2 φ_h (x + t • (p i - x)))
     (hκ_φ : ∀ i ∈ s, ∀ t ∈ Icc (0 : ℝ) 1, ‖iteratedFDeriv ℝ 2 φ (x + t • (p i - x))‖ ≤ κ_max)
-    (hκ_φ̂ : ∀ i ∈ s, ∀ t ∈ Icc (0 : ℝ) 1, ‖iteratedFDeriv ℝ 2 φ̂ (x + t • (p i - x))‖ ≤ κ_max)
-    (hδ : ∀ i ∈ s, ‖φ̂ (p i) - φ (p i)‖ ≤ δ)
+    (hκ_φ_h : ∀ i ∈ s, ∀ t ∈ Icc (0 : ℝ) 1, ‖iteratedFDeriv ℝ 2 φ_h (x + t • (p i - x))‖ ≤ κ_max)
+    (hδ : ∀ i ∈ s, ‖φ_h (p i) - φ (p i)‖ ≤ δ)
     (hsep : ∀ ⦃j m : ι⦄, j ≠ m → ∀ ⦃u : E⦄, u ∈ S m → ∀ ⦃q : E⦄, q ∈ S j →
       d_min ≤ ‖φ u - φ q‖) :
-    ‖φ̂ x - φ x‖ < d_min / 2 ∧
-      ∀ ⦃j : ι⦄, j ≠ k → ∀ ⦃q : E⦄, q ∈ S j → ‖φ̂ x - φ x‖ < ‖φ̂ x - φ q‖ := by
-  have hbound := (simplex_barycentric_quadratic_error_le (e := φ̂ - φ) hw0 hw1 hx hp_ball
-    (fun i hi t ht => (hφ̂_diff i hi t ht).sub (hφ_diff i hi t ht))
-    (fun i hi t ht => norm_iteratedFDeriv2_sub_le (hφ_diff i hi t ht) (hφ̂_diff i hi t ht)
-      (hκ_φ i hi t ht) (hκ_φ̂ i hi t ht))
+    ‖φ_h x - φ x‖ < d_min / 2 ∧
+      ∀ ⦃j : ι⦄, j ≠ k → ∀ ⦃q : E⦄, q ∈ S j → ‖φ_h x - φ x‖ < ‖φ_h x - φ q‖ := by
+  have hbound := (simplex_barycentric_quadratic_error_le (e := φ_h - φ) hw0 hw1 hx hp_ball
+    (fun i hi t ht => (hφ_h_diff i hi t ht).sub (hφ_diff i hi t ht))
+    (fun i hi t ht => norm_iteratedFDeriv2_sub_le (hφ_diff i hi t ht) (hφ_h_diff i hi t ht)
+      (hκ_φ i hi t ht) (hκ_φ_h i hi t ht))
     (by positivity) hδ).2.2
   have hmul : (2 * κ_max) * R ^ 2 < d_min - 2 * δ := by
     rw [mul_comm]
     exact (lt_div_iff₀ (by positivity : 0 < 2 * κ_max)).mp ((Real.lt_sqrt hR0).mp hR)
   have hrew : (1 / 2) * (2 * κ_max) * R ^ 2 = (1 / 2) * ((2 * κ_max) * R ^ 2) := by ring
-  have herr : ‖φ̂ x - φ x‖ < d_min / 2 := by
-    change ‖(φ̂ - φ) x‖ < d_min / 2
+  have herr : ‖φ_h x - φ x‖ < d_min / 2 := by
+    change ‖(φ_h - φ) x‖ < d_min / 2
     linarith
   exact ⟨herr, zero_sheet_skip_of_half_separation hsep hxS herr⟩
 
 /-- **Theorem V2B.4d (Zero sheet-skip theorem on a 2D square quad-grid of side `h`).**
 If nodes `p i` lie in the square `[c 0 - h/2, c 0 + h/2] × [c 1 - h/2, c 1 + h/2]` and
-`h < √((d_min - 2 * δ) / κ_max)`, then `‖φ̂ x - φ x‖ < d_min / 2` and zero sheet skips occur. -/
+`h < √((d_min - 2 * δ) / κ_max)`, then `‖φ_h x - φ x‖ < d_min / 2` and zero sheet skips occur. -/
 theorem zero_sheet_skip_of_quad_spacing
     {F α ι : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
-    {S : ι → Set (EuclideanSpace ℝ (Fin 2))} {φ φ̂ : EuclideanSpace ℝ (Fin 2) → F}
+    {S : ι → Set (EuclideanSpace ℝ (Fin 2))} {φ φ_h : EuclideanSpace ℝ (Fin 2) → F}
     {s : Finset α} {w : α → ℝ} {p : α → EuclideanSpace ℝ (Fin 2)}
     {c x : EuclideanSpace ℝ (Fin 2)} {h d_min δ κ_max : ℝ} {k : ι}
     (hh0 : 0 ≤ h) (hκ : 0 < κ_max)
@@ -744,15 +745,15 @@ theorem zero_sheet_skip_of_quad_spacing
     (hx : ∑ i ∈ s, w i • p i = x) (hxS : x ∈ S k)
     (hp_quad : ∀ i ∈ s, ∀ j : Fin 2, |p i j - c j| ≤ h / 2)
     (hφ_diff : ∀ i ∈ s, ∀ t ∈ Icc (0 : ℝ) 1, ContDiffAt ℝ 2 φ (x + t • (p i - x)))
-    (hφ̂_diff : ∀ i ∈ s, ∀ t ∈ Icc (0 : ℝ) 1, ContDiffAt ℝ 2 φ̂ (x + t • (p i - x)))
+    (hφ_h_diff : ∀ i ∈ s, ∀ t ∈ Icc (0 : ℝ) 1, ContDiffAt ℝ 2 φ_h (x + t • (p i - x)))
     (hκ_φ : ∀ i ∈ s, ∀ t ∈ Icc (0 : ℝ) 1, ‖iteratedFDeriv ℝ 2 φ (x + t • (p i - x))‖ ≤ κ_max)
-    (hκ_φ̂ : ∀ i ∈ s, ∀ t ∈ Icc (0 : ℝ) 1, ‖iteratedFDeriv ℝ 2 φ̂ (x + t • (p i - x))‖ ≤ κ_max)
-    (hδ : ∀ i ∈ s, ‖φ̂ (p i) - φ (p i)‖ ≤ δ)
+    (hκ_φ_h : ∀ i ∈ s, ∀ t ∈ Icc (0 : ℝ) 1, ‖iteratedFDeriv ℝ 2 φ_h (x + t • (p i - x))‖ ≤ κ_max)
+    (hδ : ∀ i ∈ s, ‖φ_h (p i) - φ (p i)‖ ≤ δ)
     (hsep : ∀ ⦃j m : ι⦄, j ≠ m → ∀ ⦃u : EuclideanSpace ℝ (Fin 2)⦄, u ∈ S m →
       ∀ ⦃q : EuclideanSpace ℝ (Fin 2)⦄, q ∈ S j → d_min ≤ ‖φ u - φ q‖) :
-    ‖φ̂ x - φ x‖ < d_min / 2 ∧
+    ‖φ_h x - φ x‖ < d_min / 2 ∧
       ∀ ⦃j : ι⦄, j ≠ k → ∀ ⦃q : EuclideanSpace ℝ (Fin 2)⦄, q ∈ S j →
-        ‖φ̂ x - φ x‖ < ‖φ̂ x - φ q‖ := by
+        ‖φ_h x - φ x‖ < ‖φ_h x - φ q‖ := by
   have hR0 : 0 ≤ h / Real.sqrt 2 := div_nonneg hh0 (Real.sqrt_nonneg 2)
   have hR : h / Real.sqrt 2 < Real.sqrt ((d_min - 2 * δ) / (2 * κ_max)) := by
     rw [Real.lt_sqrt hR0, div_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
@@ -761,41 +762,43 @@ theorem zero_sheet_skip_of_quad_spacing
     linarith
   exact zero_sheet_skip_of_simplex_spacing hR0 hκ hR hw0 hw1 hx hxS
     (fun i hi => quad_cell_mem_closedBall hh0 (hp_quad i hi))
-    hφ_diff hφ̂_diff hκ_φ hκ_φ̂ hδ hsep
+    hφ_diff hφ_h_diff hκ_φ hκ_φ_h hδ hsep
 
 /-- **Theorem V2B.4e (Zero sheet-skip theorem for value + normal/gradient `h`-nets).**
-Under `‖x - x₀‖ ≤ h`, `‖φ̂ x₀ - φ x₀‖ ≤ δ₀`, `‖fderiv ℝ φ̂ x₀ - fderiv ℝ φ x₀‖ ≤ δ₁`,
-`‖D² φ‖, ‖D² φ̂‖ ≤ κ_max`, and `h < (-δ₁ + √(δ₁² + 2 * κ_max * (d_min - 2 * δ₀))) / (2 * κ_max)`,
-`‖φ̂ x - φ x‖ < d_min / 2` and zero sheet skips occur at `x`. -/
+Under `‖x - x₀‖ ≤ h`, `‖φ_h x₀ - φ x₀‖ ≤ δ₀`, `‖fderiv ℝ φ_h x₀ - fderiv ℝ φ x₀‖ ≤ δ₁`,
+`‖D² φ‖, ‖D² φ_h‖ ≤ κ_max`, and `h < (-δ₁ + √(δ₁² + 2 * κ_max * (d_min - 2 * δ₀))) / (2 * κ_max)`,
+`‖φ_h x - φ x‖ < d_min / 2` and zero sheet skips occur at `x`. -/
 theorem zero_sheet_skip_of_hnet_spacing
     {E F ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
-    {S : ι → Set E} {φ φ̂ : E → F} {x₀ x : E} {h d_min δ₀ δ₁ κ_max : ℝ} {k : ι}
+    {S : ι → Set E} {φ φ_h : E → F} {x₀ x : E} {h d_min δ₀ δ₁ κ_max : ℝ} {k : ι}
     (hx : ‖x - x₀‖ ≤ h) (hxS : x ∈ S k) (hκ : 0 < κ_max)
     (hh : h < (-δ₁ + Real.sqrt (δ₁ ^ 2 + 2 * κ_max * (d_min - 2 * δ₀))) / (2 * κ_max))
-    (hδ₀ : ‖φ̂ x₀ - φ x₀‖ ≤ δ₀) (hδ₁ : ‖fderiv ℝ φ̂ x₀ - fderiv ℝ φ x₀‖ ≤ δ₁)
+    (hδ₀ : ‖φ_h x₀ - φ x₀‖ ≤ δ₀) (hδ₁ : ‖fderiv ℝ φ_h x₀ - fderiv ℝ φ x₀‖ ≤ δ₁)
     (hφ_diff : ∀ t ∈ Icc (0 : ℝ) 1, ContDiffAt ℝ 2 φ (x₀ + t • (x - x₀)))
-    (hφ̂_diff : ∀ t ∈ Icc (0 : ℝ) 1, ContDiffAt ℝ 2 φ̂ (x₀ + t • (x - x₀)))
+    (hφ_h_diff : ∀ t ∈ Icc (0 : ℝ) 1, ContDiffAt ℝ 2 φ_h (x₀ + t • (x - x₀)))
     (hκ_φ : ∀ t ∈ Icc (0 : ℝ) 1, ‖iteratedFDeriv ℝ 2 φ (x₀ + t • (x - x₀))‖ ≤ κ_max)
-    (hκ_φ̂ : ∀ t ∈ Icc (0 : ℝ) 1, ‖iteratedFDeriv ℝ 2 φ̂ (x₀ + t • (x - x₀))‖ ≤ κ_max)
+    (hκ_φ_h : ∀ t ∈ Icc (0 : ℝ) 1, ‖iteratedFDeriv ℝ 2 φ_h (x₀ + t • (x - x₀))‖ ≤ κ_max)
     (hsep : ∀ ⦃j m : ι⦄, j ≠ m → ∀ ⦃u : E⦄, u ∈ S m → ∀ ⦃q : E⦄, q ∈ S j →
       d_min ≤ ‖φ u - φ q‖) :
-    ‖φ̂ x - φ x‖ < d_min / 2 ∧
-      ∀ ⦃j : ι⦄, j ≠ k → ∀ ⦃q : E⦄, q ∈ S j → ‖φ̂ x - φ x‖ < ‖φ̂ x - φ q‖ := by
+    ‖φ_h x - φ x‖ < d_min / 2 ∧
+      ∀ ⦃j : ι⦄, j ≠ k → ∀ ⦃q : E⦄, q ∈ S j → ‖φ_h x - φ x‖ < ‖φ_h x - φ q‖ := by
   have h0mem : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := left_mem_Icc.mpr zero_le_one
   have hφ_at0 : ContDiffAt ℝ 2 φ x₀ := by simpa only [zero_smul, add_zero] using hφ_diff 0 h0mem
-  have hφ̂_at0 : ContDiffAt ℝ 2 φ̂ x₀ := by simpa only [zero_smul, add_zero] using hφ̂_diff 0 h0mem
-  have hfderiv_e : ‖fderiv ℝ (φ̂ - φ) x₀‖ ≤ δ₁ := by
-    rw [fderiv_sub (hφ̂_at0.differentiableAt (by norm_num)) (hφ_at0.differentiableAt (by norm_num))]
+  have hφ_h_at0 : ContDiffAt ℝ 2 φ_h x₀ := by
+    simpa only [zero_smul, add_zero] using hφ_h_diff 0 h0mem
+  have hfderiv_e : ‖fderiv ℝ (φ_h - φ) x₀‖ ≤ δ₁ := by
+    rw [fderiv_sub (hφ_h_at0.differentiableAt (by norm_num))
+      (hφ_at0.differentiableAt (by norm_num))]
     exact hδ₁
-  have hbound := value_normal_hnet_error_le (e := φ̂ - φ) hx hδ₀ hfderiv_e
-    (fun t ht => (hφ̂_diff t ht).sub (hφ_diff t ht))
-    (fun t ht => norm_iteratedFDeriv2_sub_le (hφ_diff t ht) (hφ̂_diff t ht)
-      (hκ_φ t ht) (hκ_φ̂ t ht))
+  have hbound := value_normal_hnet_error_le (e := φ_h - φ) hx hδ₀ hfderiv_e
+    (fun t ht => (hφ_h_diff t ht).sub (hφ_diff t ht))
+    (fun t ht => norm_iteratedFDeriv2_sub_le (hφ_diff t ht) (hφ_h_diff t ht)
+      (hκ_φ t ht) (hκ_φ_h t ht))
   have hlt := hnet_spacing_lt_half_separation ((norm_nonneg _).trans hx) ((norm_nonneg _).trans hδ₁)
     (by positivity : 0 < 2 * κ_max) hh
-  have herr : ‖φ̂ x - φ x‖ < d_min / 2 := by
-    change ‖(φ̂ - φ) x‖ < d_min / 2
+  have herr : ‖φ_h x - φ x‖ < d_min / 2 := by
+    change ‖(φ_h - φ) x‖ < d_min / 2
     linarith
   exact ⟨herr, zero_sheet_skip_of_half_separation hsep hxS herr⟩
 
@@ -905,7 +908,7 @@ private lemma concentric_chord_geometry {d_min E : ℝ}
     dsimp only [chordInterp, p_minus, p_plus]
     have hc1 : (1 - (1 : ℝ) / 2) / (1 - 0) = 1 / 2 := by norm_num
     have hc2 : ((1 : ℝ) / 2 - 0) / (1 - 0) = 1 / 2 := by norm_num
-    rw [hc1, hc2, smul_add, smul_add, smul_smul, smul_smul, smul_smul, smul_smul]
+    simp only [hc1, hc2, smul_add, smul_smul]
     calc (1 / 2 * (2 * d_min - E)) • e0 + (1 / 2 * -s) • e1 +
           ((1 / 2 * (2 * d_min - E)) • e0 + (1 / 2 * s) • e1)
         = (1 / 2 * (2 * d_min - E) + 1 / 2 * (2 * d_min - E)) • e0 +
