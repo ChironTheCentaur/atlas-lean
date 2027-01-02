@@ -71,23 +71,30 @@ collar corollary. -/
 def EqualBoundaryDistances (g₁ g₂ : Form3D) (R : ℝ) : Prop :=
   ∀ x y : 𝔼, ‖x‖ = R → ‖y‖ = R → riemBdryDist g₁ R x y = riemBdryDist g₂ R x y
 
-/-- The tangential part of `v` at a point `z` of a sphere centred at `0`. -/
+/-- The Euclidean tangential part of `v` at a point `z` of a sphere centred at `0`. NOT used by
+the data: comparing it is not invariant under maps fixing `S_R` pointwise (test `shear_control`). -/
 def tang (z v : 𝔼) : 𝔼 := v - (inner ℝ v z / ‖z‖ ^ 2) • z
+
+/-- `g₁` at `(z, v)` and `g₂` at `(z', v')` define the same covector on the tangent plane of the
+sphere at `z`: `g₁ z v w = g₂ z' v' w` for every `w ⊥ z`. -/
+def SameTangentialCovector (g₁ g₂ : Form3D) (z v z' v' : 𝔼) : Prop :=
+  ∀ w : 𝔼, inner ℝ w z = 0 → g₁ z v w = g₂ z' v' w
 
 /-- **The data (Sky's choice 2026-12-31: travel data, whole shell).** The lens relation of `g₂`
 agrees with that of `g₁` on the shell chords: for every unit `g₁`-geodesic of the shell
-`r₀ ≤ ‖z‖ ≤ R` running for time `2T` between two points of `S_R`, the unit `g₂`-geodesic of the
-closed ball with the same entry point and the same TANGENTIAL entry direction exits at the same
-point, with the same tangential exit direction, after the same time. Tangential parts only, as in
-Stefanov–Uhlmann–Vasy (lens data live on the unit ball bundle of `∂M`, so they are invariant under
-maps fixing `S_R` pointwise). The `g₂` geodesic may leave the shell (it stays in the ball). This
-is SUV Thm 1.4's hypothesis for the foliation by the spheres `S_r`, `r₀ < r ≤ R`. -/
+`r₀ ≤ ‖z‖ ≤ R` running for time `2T` between two points of `S_R`, there is a unit `g₂`-geodesic
+of the closed ball with the same entry point and the same TANGENTIAL COVECTOR at entry, exiting at
+the same point with the same tangential covector, after the same time. Covectors on `T S_R`, as in
+Stefanov–Uhlmann–Vasy (lens data on `B*∂M`): invariant under maps fixing `S_R` pointwise, which
+Euclidean tangential parts are not (thread A1, PLAN_A1.md §1a; test `shear_control`). With
+`BoundaryStrictlyConvex g₂` the inward unit vector with a given covector is unique (§1c), so no
+root clause is needed. The `g₂` geodesic may leave the shell (it stays in the ball). -/
 def SameLensRelation (g₁ g₂ : Form3D) (Dg₁ Dg₂ : DForm3D) (r₀ R : ℝ) : Prop :=
   ∀ (γ γ' γ'' : ℝ → 𝔼) (T : ℝ), IsUnitShellGeodesic3D g₁ Dg₁ γ γ' γ'' r₀ R T →
     ‖γ (-T)‖ = R → ‖γ T‖ = R →
     ∃ η η' η'' : ℝ → 𝔼, IsUnitShellGeodesic3D g₂ Dg₂ η η' η'' 0 R T ∧
-      γ (-T) = η (-T) ∧ tang (γ (-T)) (γ' (-T)) = tang (η (-T)) (η' (-T)) ∧
-      γ T = η T ∧ tang (γ T) (γ' T) = tang (η T) (η' T)
+      γ (-T) = η (-T) ∧ SameTangentialCovector g₁ g₂ (γ (-T)) (γ' (-T)) (η (-T)) (η' (-T)) ∧
+      γ T = η T ∧ SameTangentialCovector g₁ g₂ (γ T) (γ' T) (η T) (η' T)
 
 /-- `G` is in the `g₁`-normal gauge on the layer `r - c/2 ≤ ‖z‖ ≤ r`: `(G - g₁)(N, ·) = 0`
 for the normal field `N` (BR-NL-2's output (c)). -/
@@ -123,6 +130,11 @@ def Admissible (g₁ : Form3D) (Dg₁ : DForm3D) (r₀ R : ℝ) (Bounds : Form3D
     Set Form3D :=
   {G | ContDiff ℝ ∞ G ∧ IsSymmForm G ∧ Bounds G ∧ (∀ z : 𝔼, R ≤ ‖z‖ → G z = g₁ z) ∧
     ∃ DG : DForm3D, IsDerivField G DG ∧ SameBallLensData g₁ G Dg₁ DG r₀ R}
+
+/-- `g` is a Riemannian metric on the closed ball `‖z‖ ≤ R`: symmetric and positive definite
+there. (Without it the convexity condition can hold vacuously where `g` degenerates.) -/
+def IsMetricOnBall (g : Form3D) (R : ℝ) : Prop :=
+  IsSymmForm g ∧ ∀ z : 𝔼, ‖z‖ ≤ R → ∀ v : 𝔼, v ≠ 0 → 0 < g z v v
 
 /-- **`S_R` is strictly convex for `g`** (Stefanov–Uhlmann–Vasy assume it "with respect to each
 of the two metrics"; here it is a hypothesis on `g₂`). At every `z ∈ S_R` and unit tangent `v`,
@@ -163,7 +175,8 @@ structure NonlinearRigidityInputs (g₁ : Form3D) (Dg₁ : DForm3D) (r₀ R : �
   (smooth by equal `∞`-jets), admissible: its geodesics are `ψ₀⁻¹` of `g₂`'s, so tangential data
   become full Euclidean velocities (`SameBallLensData`).
   MISSING (A1 + its lens part). -/
-  boundary_gauge : ∀ g₂ : Form3D, ∀ Dg₂ : DForm3D, ContDiff ℝ ∞ g₂ →
+  boundary_gauge : ContDiff ℝ ∞ g₁ → IsMetricOnBall g₁ R → BoundaryStrictlyConvex g₁ Dg₁ R →
+    ∀ g₂ : Form3D, ∀ Dg₂ : DForm3D, ContDiff ℝ ∞ g₂ → IsMetricOnBall g₂ R →
     BoundaryStrictlyConvex g₂ Dg₂ R → IsDerivField g₂ Dg₂ → SameLensRelation g₁ g₂ Dg₁ Dg₂ r₀ R →
     ∃ ψ₀ : SphereGauge 𝔼 ∞ R, ∃ G₀ : Form3D,
       (∀ z : 𝔼, ‖z‖ ≤ R → G₀ z = pull ψ₀.toFun g₂ z) ∧ G₀ ∈ Admissible g₁ Dg₁ r₀ R Bounds
@@ -197,21 +210,24 @@ structure NonlinearRigidityInputs (g₁ : Form3D) (Dg₁ : DForm3D) (r₀ R : �
     NormalGauged g₁ G (N₁ r) r c → ChordIdentity G DG (max r₀ (r - c)) →
     ∀ z ∈ outerShell3D (max r₀ (r - δ)) r, G z = g₁ z
 
-/-- **Nonlinear lens rigidity of the outer shell, from the named inputs.** Smooth `g₁, g₂` with
-the same lens relation on the shell chords (`SameLensRelation`, travel data), `S_R` strictly convex
-for `g₂`: there is a smooth map
-`Ψ`, injective near the closed ball, mapping it onto itself and fixing the sphere `S_R`
+/-- **Nonlinear lens rigidity of the outer shell, from the named inputs.** Smooth `g₁, g₂`, both
+metrics on the closed ball (`IsMetricOnBall`) with `S_R` strictly convex for both, with the same
+lens relation on the shell chords
+(`SameLensRelation`, travel data): there is a smooth map `Ψ`,
+injective near the closed ball, mapping it onto itself and fixing the sphere `S_R`
 POINTWISE, with `Ψ^* g₂ = g₁` on the shell `r₀ ≤ ‖z‖ ≤ R`. `Ψ` is NOT the identity outside the
 ball and need not have derivative `id` on `S_R` (with that requirement the statement is false for
 every `g₁`: REVIEW_1722.md, controls in the test file). Nothing is assumed in the core. -/
 theorem nonlinear_outer_shell_rigidity_of_inputs {g₁ g₂ : Form3D} {Dg₁ : DForm3D} {r₀ R : ℝ}
     (I : NonlinearRigidityInputs g₁ Dg₁ r₀ R) (hr₀ : 0 ≤ r₀) (hrR : r₀ ≤ R)
-    {Dg₂ : DForm3D} (hg₂ : ContDiff ℝ ∞ g₂) (hconv : BoundaryStrictlyConvex g₂ Dg₂ R)
-    (hDg₂ : IsDerivField g₂ Dg₂) (hlens : SameLensRelation g₁ g₂ Dg₁ Dg₂ r₀ R) :
+    (hg₁ : ContDiff ℝ ∞ g₁) (hmet₁ : IsMetricOnBall g₁ R) (hconv₁ : BoundaryStrictlyConvex g₁ Dg₁ R)
+    {Dg₂ : DForm3D} (hg₂ : ContDiff ℝ ∞ g₂) (hmet : IsMetricOnBall g₂ R)
+    (hconv : BoundaryStrictlyConvex g₂ Dg₂ R) (hDg₂ : IsDerivField g₂ Dg₂)
+    (hlens : SameLensRelation g₁ g₂ Dg₁ Dg₂ r₀ R) :
     ∃ Ψ : SphereGauge 𝔼 ∞ R, ∀ z ∈ outerShell3D r₀ R, ∀ u w : 𝔼,
       g₂ (Ψ.toFun z) (fderiv ℝ Ψ.toFun z u) (fderiv ℝ Ψ.toFun z w) = g₁ z u w := by
   have hn : (1 : WithTop ℕ∞) ≤ ∞ := by exact_mod_cast (le_top : (1 : ℕ∞) ≤ ⊤)
-  obtain ⟨ψ₀, G₀, hG₀in, hG₀⟩ := I.boundary_gauge g₂ Dg₂ hg₂ hconv hDg₂ hlens
+  obtain ⟨ψ₀, G₀, hG₀in, hG₀⟩ := I.boundary_gauge hg₁ hmet₁ hconv₁ g₂ Dg₂ hg₂ hmet hconv hDg₂ hlens
   have hbdry : ∀ z : 𝔼, ‖z‖ = R → G₀ z = g₁ z := fun z hz => hG₀.2.2.2.1 z hz.ge
   obtain ⟨Ψ, -, hΨ⟩ := layer_stripping_loop (𝒢 := Admissible g₁ Dg₁ r₀ R I.Bounds) hn hr₀ hrR
     I.δ_pos hG₀ hbdry fun r hr G hG hGr => by
