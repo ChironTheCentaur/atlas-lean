@@ -235,8 +235,8 @@ theorem svf_flow_biLipschitz {v : E3 → E3} {Φ : ℝ → E3 → E3} {L : ℝ�
 separated by at least `exp (-L) * d₀` after the time-1 SVF deformation. -/
 theorem svf_sheet_separation {v : E3 → E3} {Φ : ℝ → E3 → E3} {L : ℝ≥0}
     (hv : LipschitzWith L v) (hΦ : IsSVFFlow v Φ)
-    {Σ₁ Σ₂ : Set E3} {d₀ : ℝ} (hsep : ∀ x ∈ Σ₁, ∀ y ∈ Σ₂, d₀ ≤ ‖x - y‖) :
-    ∀ x ∈ Σ₁, ∀ y ∈ Σ₂, Real.exp (-(L : ℝ)) * d₀ ≤ ‖Φ 1 x - Φ 1 y‖ := by
+    {S₁ S₂ : Set E3} {d₀ : ℝ} (hsep : ∀ x ∈ S₁, ∀ y ∈ S₂, d₀ ≤ ‖x - y‖) :
+    ∀ x ∈ S₁, ∀ y ∈ S₂, Real.exp (-(L : ℝ)) * d₀ ≤ ‖Φ 1 x - Φ 1 y‖ := by
   intro x hx y hy
   exact (mul_le_mul_of_nonneg_left (hsep x hx y hy) (Real.exp_pos _).le).trans
     (svf_flow_biLipschitz hv hΦ x y).1
@@ -248,7 +248,9 @@ private lemma biLipschitz_deriv_bounds {f : E3 → E3} {J : E3 →L[ℝ] E3} {x 
     c * ‖w‖ ≤ ‖J w‖ ∧ ‖J w‖ ≤ C * ‖w‖ := by
   let γ : ℝ → E3 := fun t => x + t • w
   have hγ : HasDerivAt γ w 0 := by
-    simpa only [one_smul] using ((hasDerivAt_id (0 : ℝ)).smul_const w).const_add x
+    have h0 : HasDerivAt γ ((1 : ℝ) • w) 0 :=
+      ((hasDerivAt_id (0 : ℝ)).smul_const w).const_add x
+    rwa [one_smul] at h0
   have hcomp : HasDerivAt (f ∘ γ) (J w) 0 :=
     hJ.comp_hasDerivAt_of_eq 0 hγ (by simp only [γ, zero_smul, add_zero])
   have hnorm : Tendsto (fun t : ℝ => ‖t⁻¹ • ((f ∘ γ) (0 + t) - (f ∘ γ) 0)‖)
@@ -397,7 +399,9 @@ theorem eulerStep_bijective {v : E3 → E3} {L : ℝ≥0} {h : ℝ}
         simpa only [dist_eq_norm] using hv.dist_le_mul x₁ x₂
       calc h * ‖v x₁ - v x₂‖ ≤ h * ((L : ℝ) * ‖x₁ - x₂‖) :=
             mul_le_mul_of_nonneg_left hv12 hh
-        _ = (K : ℝ) * ‖x₁ - x₂‖ := by simp only [K, mul_assoc]
+        _ = (K : ℝ) * ‖x₁ - x₂‖ := by
+            change h * ((L : ℝ) * ‖x₁ - x₂‖) = (h * (L : ℝ)) * ‖x₁ - x₂‖
+            ring
     have hT : ContractingWith K T := ⟨hKlt, hLip⟩
     refine ⟨ContractingWith.fixedPoint T hT, ?_⟩
     have hfix : T (ContractingWith.fixedPoint T hT) = ContractingWith.fixedPoint T hT :=
@@ -405,8 +409,7 @@ theorem eulerStep_bijective {v : E3 → E3} {L : ℝ≥0} {h : ℝ}
     unfold eulerStep
     have hfix' : y - h • v (ContractingWith.fixedPoint T hT) =
         ContractingWith.fixedPoint T hT := hfix
-    rw [← hfix']
-    abel
+    exact eq_sub_iff_add_eq.mp hfix'.symm
 
 private lemma eulerStep_iterate_biLipschitz {v : E3 → E3} {L : ℝ≥0} {h : ℝ}
     (hv : LipschitzWith L v) (hh : 0 ≤ h) (hhL : h * (L : ℝ) < 1) :
@@ -485,8 +488,9 @@ private lemma svf_euler_local_error {v : E3 → E3} {Φ : ℝ → E3 → E3} {L 
     intro s hs
     rw [uIcc_of_le (by linarith)] at hs
     have hlin : HasDerivAt (fun u : ℝ => Φ t x + (u - t) • v (Φ t x)) (v (Φ t x)) s := by
-      simpa only [one_smul] using (((hasDerivAt_id s).sub_const t).smul_const (v (Φ t x))).const_add
-        (Φ t x)
+      have h0 : HasDerivAt (fun u : ℝ => Φ t x + (u - t) • v (Φ t x)) ((1 : ℝ) • v (Φ t x)) s :=
+        (((hasDerivAt_id s).sub_const t).smul_const (v (Φ t x))).const_add (Φ t x)
+      rwa [one_smul] at h0
     exact (hΦ_deriv s hs).sub hlin
   have hΦ_cont : ContinuousOn (fun s => Φ s x) (Icc t (t + h)) :=
     HasDerivAt.continuousOn hΦ_deriv
@@ -548,7 +552,7 @@ theorem euler_svf_error_le {v : E3 → E3} {Φ : ℝ → E3 → E3} {L : ℝ≥0
     · have hkle : k ≤ N := hk.le
       have hk1le : k + 1 ≤ N := Nat.succ_le_iff.mpr hk
       dsimp only [u]
-      rw [if_pos hk1le, if_pos hkle]
+      rw [ite_eq_left hk1le, ite_eq_left hkle]
       dsimp only [c, b, err]
       have hth : (k : ℝ) * h + h ≤ 1 := by
         have hcast : ((k + 1 : ℕ) : ℝ) ≤ (N : ℝ) := Nat.cast_le.mpr hk1le
@@ -585,11 +589,11 @@ theorem euler_svf_error_le {v : E3 → E3} {Φ : ℝ → E3 → E3} {L : ℝ≥0
       have hc0 : 0 ≤ 1 + c k := by dsimp only [c]; positivity
       have hb0 : 0 ≤ b k := by dsimp only [b]; positivity
       dsimp only [u]
-      rw [if_neg hnot]
+      rw [ite_eq_right hnot]
       exact add_nonneg (mul_nonneg hc0 hu0) hb0
   have hu0 : u 0 = 0 := by
     dsimp only [u]
-    rw [if_pos (Nat.zero_le N)]
+    rw [ite_eq_left (Nat.zero_le N)]
     dsimp only [err]
     simp only [Function.iterate_zero, id_eq, Nat.cast_zero, zero_mul, hΦ.init, sub_self, norm_zero]
   have hgr := discrete_gronwall (u := u) (c := c) (b := b) (n₀ := 0)
@@ -598,7 +602,7 @@ theorem euler_svf_error_le {v : E3 → E3} {Φ : ℝ → E3 → E3} {L : ℝ≥0
   have huN : u N = ‖eulerSVF v N x - Φ 1 x‖ := by
     have hNh : (N : ℝ) * h = 1 := mul_one_div_cancel hNpos.ne'
     dsimp only [u]
-    rw [if_pos le_rfl]
+    rw [ite_eq_left le_rfl]
     dsimp only [err]
     rw [hNh]
     rfl
@@ -631,7 +635,8 @@ theorem euler_svf_folds_at_N_eq_L {N : ℕ} (hN : 0 < N) :
       dsimp only [v]
       rw [smul_sub]
       abel
-    rw [hsub, norm_neg, norm_smul, Real.norm_of_nonneg (Nat.cast_nonneg N), Nonneg.coe_natCast]
+    rw [hsub, norm_neg, norm_smul, Real.norm_of_nonneg (Nat.cast_nonneg N)]
+    simp only [NNReal.coe_natCast, le_rfl]
   have hstep : ∀ x : E3, eulerStep v (1 / (N : ℝ)) x = 0 := by
     intro x
     unfold eulerStep
@@ -650,7 +655,7 @@ theorem euler_svf_folds_at_N_eq_L {N : ℕ} (hN : 0 < N) :
     hinj ((hzero _).trans (hzero 0).symm)
   have h0 : (EuclideanSpace.single (0 : Fin 3) (1 : ℝ)) 0 = (0 : E3) 0 :=
     congrArg (fun z => z 0) hEq
-  rw [PiLp.single_apply, if_pos rfl, PiLp.zero_apply] at h0
+  rw [PiLp.single_apply, ite_eq_left rfl, PiLp.zero_apply] at h0
   exact one_ne_zero h0
 
 /-! ### Section 3: Anisotropic Tangential Metric Distortion & Free Normal Compression -/
@@ -689,8 +694,8 @@ private lemma tangentialDistortionSq_eq (b : OrthonormalBasis (Fin 3) ℝ E3) (J
   have h1 : (1 : Fin 2).castSucc = (1 : Fin 3) := rfl
   have h01 : (0 : Fin 2) ≠ 1 := by decide
   have h10 : (1 : Fin 2) ≠ 0 := by decide
-  simp only [Matrix.of_apply, Matrix.one_apply, h0, h1, if_pos rfl, if_neg h01, if_neg h10,
-    sub_zero]
+  simp only [Matrix.of_apply, Matrix.one_apply, h0, h1, ↓reduceIte, ite_eq_right h01,
+    ite_eq_right h10, sub_zero]
   rw [real_inner_comm (J (b 1)) (J (b 0))]
   ring
 
@@ -796,14 +801,14 @@ theorem abs_det_eq_sqrt_det_tangentialGram_mul_normalStretch
     |J.det| = Real.sqrt (tangentialGram b J).det * normalStretch b J := by
   let M : Matrix (Fin 3) (Fin 3) ℝ := LinearMap.toMatrix b.toBasis b.toBasis J.toLinearMap
   have hMdet : M.det = J.det := LinearMap.det_toMatrix b.toBasis J.toLinearMap
-  let G : Matrix (Fin 3) (Fin 3) ℝ := Mᵀ * M
+  let G : Matrix (Fin 3) (Fin 3) ℝ := M.transpose * M
   have hdet_sq : J.det ^ 2 = G.det := by
     rw [← hMdet, Matrix.det_mul, Matrix.det_transpose, sq]
   have hG_entry : ∀ i j : Fin 3, G i j = inner ℝ (J (b i)) (J (b j)) := by
     intro i j
     dsimp only [G]
     rw [Matrix.mul_apply]
-    have hterm : ∀ k : Fin 3, Mᵀ i k * M k j =
+    have hterm : ∀ k : Fin 3, M.transpose i k * M k j =
         inner ℝ (J (b i)) (b k) * inner ℝ (b k) (J (b j)) := by
       intro k
       dsimp only [M]
@@ -833,34 +838,37 @@ theorem abs_det_eq_sqrt_det_tangentialGram_mul_normalStretch
   have hG10 : G 1 0 = g₀₁ := by rw [hG_entry 1 0, real_inner_comm]
   have hG11 : G 1 1 = g₁₁ := hG_entry 1 1
   have hG02 : G 0 2 = α * g₀₀ + β * g₀₁ := by
-    rw [hG_entry 0 2, hsplit, inner_add_right, ← hp_eq, inner_add_right,
-      real_inner_smul_right, real_inner_smul_right, real_inner_comm (J (b 0)) nPerp,
+    rw [hG_entry 0 2, hsplit, inner_add_right, show p = α • J (b 0) + β • J (b 1) from hp_eq.symm,
+      inner_add_right,
+      real_inner_smul_right, real_inner_smul_right, real_inner_comm nPerp (J (b 0)),
       hn_orth0, add_zero]
   have hG20 : G 2 0 = α * g₀₀ + β * g₀₁ := by
     rw [hG_entry 2 0, real_inner_comm, ← hG_entry 0 2, hG02]
   have hG12 : G 1 2 = α * g₀₁ + β * g₁₁ := by
-    rw [hG_entry 1 2, hsplit, inner_add_right, ← hp_eq, inner_add_right,
-      real_inner_smul_right, real_inner_smul_right, real_inner_comm (J (b 1)) nPerp,
-      hn_orth1, add_zero, real_inner_comm (J (b 1)) (J (b 0))]
+    rw [hG_entry 1 2, hsplit, inner_add_right, show p = α • J (b 0) + β • J (b 1) from hp_eq.symm,
+      inner_add_right,
+      real_inner_smul_right, real_inner_smul_right, real_inner_comm nPerp (J (b 1)),
+      hn_orth1, add_zero, real_inner_comm (J (b 0)) (J (b 1))]
   have hG21 : G 2 1 = α * g₀₁ + β * g₁₁ := by
     rw [hG_entry 2 1, real_inner_comm, ← hG_entry 1 2, hG12]
   have hp_inner : inner ℝ p p = α * (α * g₀₀ + β * g₀₁) + β * (α * g₀₁ + β * g₁₁) := by
-    rw [← hp_eq, real_inner_add_add_self]
+    rw [show p = α • J (b 0) + β • J (b 1) from hp_eq.symm, real_inner_add_add_self]
     simp only [real_inner_smul_left, real_inner_smul_right]
     dsimp only [g₀₀, g₀₁, g₁₁]
     ring
   have hG22 : G 2 2 = α * (α * g₀₀ + β * g₀₁) + β * (α * g₀₁ + β * g₁₁) + ‖nPerp‖ ^ 2 := by
     have horth_p : inner ℝ nPerp p = 0 :=
       W.starProjection_inner_eq_zero (J (b 2)) p (W.starProjection_apply_mem _)
-    rw [hG_entry 2 2, hsplit, real_inner_add_add_self, real_inner_comm p nPerp, horth_p,
-      real_inner_self_eq_norm_sq, hp_inner]
+    rw [hG_entry 2 2, hsplit, real_inner_add_add_self, real_inner_comm nPerp p, horth_p,
+      hp_inner, real_inner_self_eq_norm_sq]
     ring
   have h0 : (0 : Fin 2).castSucc = (0 : Fin 3) := rfl
   have h1 : (1 : Fin 2).castSucc = (1 : Fin 3) := rfl
   have hGram_det : (tangentialGram b J).det = g₀₀ * g₁₁ - g₀₁ ^ 2 := by
     rw [Matrix.det_fin_two]
     simp only [tangentialGram, Matrix.of_apply, h0, h1]
-    rw [real_inner_comm (J (b 1)) (J (b 0))]
+    rw [real_inner_comm (J (b 0)) (J (b 1))]
+    dsimp only [g₀₀, g₀₁, g₁₁]
     ring
   have hGdet : G.det = (tangentialGram b J).det * normalStretch b J ^ 2 := by
     rw [Matrix.det_fin_three, hGram_det, hG00, hG01, hG10, hG11, hG02, hG20, hG12, hG21, hG22,
@@ -877,7 +885,8 @@ theorem abs_det_eq_sqrt_det_tangentialGram_mul_normalStretch
     _ = Real.sqrt (tangentialGram b J).det * Real.sqrt (normalStretch b J ^ 2) :=
         Real.sqrt_mul hGram_nonneg _
     _ = Real.sqrt (tangentialGram b J).det * normalStretch b J := by
-        rw [Real.sqrt_sq Metric.infDist_nonneg]
+        have hn0 : 0 ≤ normalStretch b J := Metric.infDist_nonneg
+        rw [Real.sqrt_sq hn0]
 
 /-- Lower bound on the `2 × 2` tangential Gram determinant from Frobenius distortion `≤ ε`. -/
 theorem det_tangentialGram_ge_of_distortion
@@ -935,6 +944,8 @@ theorem det_tangentialGram_ge_of_distortion
   have hdet_id : g₀₀ * g₁₁ - g₀₁ * g₀₁ =
       (a * c - g₀₁ ^ 2) + (1 - ε) * (a + c) + (1 - ε) ^ 2 := by
     dsimp only [a, c]; ring
+  have hg01_comm : inner ℝ (J (b 1)) (J (b 0)) = g₀₁ := real_inner_comm _ _
+  rw [hg01_comm]
   change (1 - ε) ^ 2 ≤ g₀₀ * g₁₁ - g₀₁ * g₀₁
   rw [hdet_id]
   have h1ε : 0 ≤ 1 - ε := by linarith
@@ -1005,7 +1016,8 @@ private lemma norm_inv_bound_of_proj_bound
   have ht_mul : |t| * normalStretch b J ≤ ‖J v‖ := by
     have hsq : (|t| * normalStretch b J) ^ 2 ≤ ‖J v‖ ^ 2 := by linarith [sq_nonneg ‖J u + t • p‖]
     have habs := sq_le_sq.mp hsq
-    rwa [abs_of_nonneg (mul_nonneg (abs_nonneg t) Metric.infDist_nonneg),
+    have hn0 : 0 ≤ normalStretch b J := Metric.infDist_nonneg
+    rwa [abs_of_nonneg (mul_nonneg (abs_nonneg t) hn0),
       abs_of_nonneg (norm_nonneg _)] at habs
   have ht_le : |t| ≤ ‖J v‖ / lamMin := by
     rw [le_div_iff₀ hlamPos]
@@ -1017,7 +1029,7 @@ private lemma norm_inv_bound_of_proj_bound
     rwa [abs_of_nonneg (norm_nonneg _), abs_of_nonneg (norm_nonneg _)] at habs
   have hJu_le : ‖J u‖ ≤ ‖J v‖ + |t| * B := by
     have hre : J u = (J u + t • p) - t • p := by abel
-    calc ‖J u‖ = ‖(J u + t • p) - t • p‖ := by rw [hre]
+    calc ‖J u‖ = ‖(J u + t • p) - t • p‖ := congrArg norm hre
       _ ≤ ‖J u + t • p‖ + ‖t • p‖ := norm_sub_le _ _
       _ = ‖J u + t • p‖ + |t| * ‖p‖ := by rw [norm_smul, Real.norm_eq_abs]
       _ ≤ ‖J v‖ + |t| * B := add_le_add htan_le (mul_le_mul_of_nonneg_left hproj (abs_nonneg t))
@@ -1056,9 +1068,10 @@ private lemma norm_starProjection_normal_le_shear
     have horth : inner ℝ (J (b 2) - p) p = 0 :=
       W.starProjection_inner_eq_zero (J (b 2)) p (W.starProjection_apply_mem _)
     have hinner : inner ℝ p p = inner ℝ p (J (b 2)) := by
-      rw [inner_sub_left, real_inner_comm (J (b 2)) p] at horth
+      rw [inner_sub_left, real_inner_comm p (J (b 2))] at horth
       linarith
-    rw [← real_inner_self_eq_norm_sq, hinner, ← hp_eq, inner_add_left,
+    rw [← real_inner_self_eq_norm_sq, hinner, show p = α • J (b 0) + β • J (b 1) from hp_eq.symm,
+      inner_add_left,
       real_inner_smul_left, real_inner_smul_left]
   have hcs_sq : (‖p‖ ^ 2) ^ 2 ≤ (‖u‖ * tangentialNormalShear b J) ^ 2 := by
     rw [hp_sq, mul_pow]
@@ -1069,8 +1082,9 @@ private lemma norm_starProjection_normal_le_shear
     nlinarith [sq_nonneg (α * s₁ - β * s₀)]
   have hcs : ‖p‖ ^ 2 ≤ ‖u‖ * tangentialNormalShear b J := by
     have habs := sq_le_sq.mp hcs_sq
+    have hs0 : 0 ≤ tangentialNormalShear b J := Real.sqrt_nonneg _
     rwa [abs_of_nonneg (sq_nonneg _),
-      abs_of_nonneg (mul_nonneg (norm_nonneg u) (Real.sqrt_nonneg _))] at habs
+      abs_of_nonneg (mul_nonneg (norm_nonneg u) hs0)] at habs
   have hsq_pos : 0 < Real.sqrt (1 - ε) := Real.sqrt_pos.mpr (by linarith)
   have hu_lo : Real.sqrt (1 - ε) * ‖u‖ ≤ ‖p‖ := by
     rw [← hJu]
@@ -1133,6 +1147,9 @@ theorem anisotropic_foliation_jacobian_bounds
     have hdiv : tangentialNormalShear b J / Real.sqrt (1 - ε) / Real.sqrt (1 - ε) =
         tangentialNormalShear b J / (1 - ε) := by
       rw [div_div, ← sq, Real.sq_sqrt (by linarith)]
+    change ‖(e.symm w)‖ ≤
+      (1 / Real.sqrt (1 - ε) + (1 + tangentialNormalShear b J / Real.sqrt (1 - ε) /
+        Real.sqrt (1 - ε)) / lamMin) * ‖w‖ at hbound
     rwa [hdiv] at hbound
   · have hlamMax0 : 0 ≤ lamMax := (norm_nonneg _).trans hlamMax
     refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w => ?_
@@ -1190,12 +1207,14 @@ theorem global_diffeo_of_anisotropic_bounds
         exact hφ_smooth.contDiffAt
       have hHas : HasFDerivAt ⇑h (ey : E3 →L[ℝ] E3) (h.symm y) := by
         rw [hcoe]
-        have hd := (hφ_smooth.contDiffAt.differentiableAt hne).hasFDerivAt
+        have hd := ((hφ_smooth.contDiffAt (x := h.symm y)).differentiableAt hne).hasFDerivAt
         rwa [← hey] at hd
       exact (OpenPartialHomeomorph.contDiffAt_symm h hy hHas hAt).contDiffWithinAt
     let Φ : PartialDiffeomorph (𝓘(ℝ, E3)) (𝓘(ℝ, E3)) E3 E3 (⊤ : ℕ∞) :=
       PartialDiffeomorph.mk h.toPartialEquiv h.open_source h.open_target hmd hmds
-    exact ⟨Φ, hmem, fun y _ => (congrFun hcoe y).symm⟩
+    have hΦ_coe : (Φ : E3 → E3) = φ := hcoe
+    rw [← hΦ_coe]
+    exact PartialDiffeomorph.isLocalDiffeomorphAt (𝓘(ℝ, E3)) (𝓘(ℝ, E3)) (⊤ : ℕ∞) Φ hmem
   exact MathlibExt.Geometry.Manifold.HadamardGlobalInverseWanted.hadamard_caccioppoli_global_inverse
     φ hφ_proper hlocal
 
@@ -1235,19 +1254,13 @@ theorem normal_collapse_zero_tangential_distortion :
   have h21 : (2 : Fin 3) ≠ 1 := by decide
   have hb0 : normalCollapseCLM (b 0) = b 0 := by
     dsimp only [b, normalCollapseCLM]
-    simp only [EuclideanSpace.basisFun_apply, ContinuousLinearMap.add_apply,
-      ContinuousLinearMap.smulRight_apply, EuclideanSpace.coe_proj, PiLp.single_apply,
-      if_pos rfl, if_neg h10, one_smul, zero_smul, add_zero]
+    simp [EuclideanSpace.basisFun_apply, h10]
   have hb1 : normalCollapseCLM (b 1) = b 1 := by
     dsimp only [b, normalCollapseCLM]
-    simp only [EuclideanSpace.basisFun_apply, ContinuousLinearMap.add_apply,
-      ContinuousLinearMap.smulRight_apply, EuclideanSpace.coe_proj, PiLp.single_apply,
-      if_pos rfl, if_neg h01, one_smul, zero_smul, zero_add]
+    simp [EuclideanSpace.basisFun_apply, h01]
   have hb2 : normalCollapseCLM (b 2) = 0 := by
     dsimp only [b, normalCollapseCLM]
-    simp only [EuclideanSpace.basisFun_apply, ContinuousLinearMap.add_apply,
-      ContinuousLinearMap.smulRight_apply, EuclideanSpace.coe_proj, PiLp.single_apply,
-      if_neg h20, if_neg h21, zero_smul, add_zero]
+    simp [EuclideanSpace.basisFun_apply, h20.symm, h21.symm]
   have hdist0 : tangentialDistortionSq b normalCollapseCLM = 0 := by
     rw [tangentialDistortionSq_eq, hb0, hb1, real_inner_self_eq_norm_sq,
       real_inner_self_eq_norm_sq, b.orthonormal.1 0, b.orthonormal.1 1,

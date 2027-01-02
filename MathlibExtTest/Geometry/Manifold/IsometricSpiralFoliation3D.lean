@@ -3,6 +3,8 @@ Copyright (c) 2027 ATLAS Formalization Project. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: ATLAS Formalization Project
 -/
+module
+
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Linear
@@ -42,7 +44,7 @@ private theorem expFlow_isSVFFlow :
 example (x y : E3) :
     Real.exp (-(1 : ℝ)) * ‖x - y‖ ≤ ‖Real.exp 1 • x - Real.exp 1 • y‖ ∧
       ‖Real.exp 1 • x - Real.exp 1 • y‖ ≤ Real.exp 1 * ‖x - y‖ := by
-  simpa only [Nonneg.coe_one] using
+  simpa only [NNReal.coe_one] using
     svf_flow_biLipschitz (L := 1) LipschitzWith.id expFlow_isSVFFlow x y
 
 /-- Non-vacuity: continuous SVF global bijectivity on the exponential flow. -/
@@ -63,18 +65,18 @@ normal stretch. -/
 private theorem id_tangentialDistortionSq_zero :
     tangentialDistortionSq (EuclideanSpace.basisFun (Fin 3) ℝ)
       (ContinuousLinearMap.id ℝ E3) = 0 := by
-  let b := EuclideanSpace.basisFun (Fin 3) ℝ
   have h0 : (0 : Fin 2).castSucc = (0 : Fin 3) := rfl
   have h1 : (1 : Fin 2).castSucc = (1 : Fin 3) := rfl
   have h01 : (0 : Fin 2) ≠ 1 := by decide
   have h10 : (1 : Fin 2) ≠ 0 := by decide
   unfold tangentialDistortionSq tangentialGram
   rw [Fin.sum_univ_two, Fin.sum_univ_two, Fin.sum_univ_two]
-  simp only [Matrix.of_apply, Matrix.one_apply, h0, h1, if_pos rfl, if_neg h01, if_neg h10,
-    sub_zero, ContinuousLinearMap.id_apply, real_inner_self_eq_norm_sq,
-    b.orthonormal.1 0, b.orthonormal.1 1,
-    b.orthonormal.2 (by decide : (0 : Fin 3) ≠ 1),
-    b.orthonormal.2 (by decide : (1 : Fin 3) ≠ 0)]
+  simp only [Matrix.of_apply, Matrix.one_apply, h0, h1, ↓reduceIte, ite_eq_right h01,
+    ite_eq_right h10, sub_zero, ContinuousLinearMap.id_apply, real_inner_self_eq_norm_sq,
+    (EuclideanSpace.basisFun (Fin 3) ℝ).orthonormal.1 0,
+    (EuclideanSpace.basisFun (Fin 3) ℝ).orthonormal.1 1,
+    (EuclideanSpace.basisFun (Fin 3) ℝ).orthonormal.2 (by decide : (0 : Fin 3) ≠ 1),
+    (EuclideanSpace.basisFun (Fin 3) ℝ).orthonormal.2 (by decide : (1 : Fin 3) ≠ 0)]
   ring
 
 private theorem id_normalStretch_one :
@@ -135,7 +137,7 @@ private theorem anisotropic_exports_guard :
 
 /-- Combined axiom guard covering all twenty main exports of `IsometricSpiralFoliation3D`
 in one traversal. -/
-theorem all_exports_axiom_guard : True ∧ True ∧ True :=
+public theorem all_exports_axiom_guard : True ∧ True ∧ True :=
   ⟨touch svf_exports_guard, touch euler_exports_guard, touch anisotropic_exports_guard⟩
 
 /--
