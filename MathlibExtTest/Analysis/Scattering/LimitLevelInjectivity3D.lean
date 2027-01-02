@@ -7,7 +7,6 @@ Authors: ChironTheCentaur
 module
 
 import MathlibExt.Analysis.Scattering.LimitLevelInjectivity3D
-import Mathlib
 
 open Set
 open MathlibExt.Analysis.Scattering.LimitLevelInjectivity3D
