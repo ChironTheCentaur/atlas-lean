@@ -105,12 +105,13 @@ if [ $r != 0 ]; then
   echo "INSTALL RESULT: OLEANS INSTALLED, NOT REPLAYABLE (get the replay tar, or use lake env lean -o)"; exit 2
 fi
 echo "5 lake --no-build of both test twins: exit 0, nothing to rebuild: OK"
-# plant: hide one row's olean.hash; --no-build must go red, then restore byte-identical
-pf=.lake/build/lib/lean/MathlibExt/Geometry/SpherePackingDimensionFour/Reduction/MixedB30/Row.olean.hash
-h0=$(sha256sum "$pf"); mv "$pf" "$T/plant.hash"
-lake build --no-build $P.MixedB >/dev/null 2>&1; pr=$?; mv "$T/plant.hash" "$pf"
+# plant: append a comment to one staged row source; --no-build must go red, then restore it byte-identical.
+# (Hiding an .olean.hash is NOT a plant: Lake recomputes it and stays green, tested.)
+pf=MathlibExt/Geometry/SpherePackingDimensionFour/Reduction/MixedB30/Row.lean
+h0=$(sha256sum "$pf"); cp -p "$pf" "$T/plant.lean"; echo "-- plant" >> "$pf"
+lake build --no-build $P.MixedB >/dev/null 2>&1; pr=$?; cp -p "$T/plant.lean" "$pf"
 [ "$(sha256sum "$pf")" = "$h0" ] || fail "plant restore"
-[ $pr != 0 ] && echo "5 PLANT hidden MixedB30/Row.olean.hash: --no-build exit $pr: RED-OK" || fail "plant not caught"
+[ $pr != 0 ] && echo "5 PLANT comment appended to MixedB30/Row.lean: --no-build exit $pr: RED-OK" || fail "plant not caught"
 lake build --no-build $P.MixedA $P.MixedB >/dev/null 2>&1 || fail "not green after plant restore"
 
 # 6. re-elaborate the two test twins here (their #guard_msgs pin the 3 standard axioms)
