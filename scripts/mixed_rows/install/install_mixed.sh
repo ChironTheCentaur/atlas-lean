@@ -53,32 +53,47 @@ read -r want_sha want_size < "$here/TAR.sha256"
 [ "$(sha256sum "$OT" | cut -d' ' -f1)" = "$want_sha" ] || fail "olean tar sha256 differs"
 echo "3 olean tar size + sha256 = VM record: OK"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
-tar -I zstd -xf "$OT" -C "$T" || fail "untar"
+case "$OT" in *.zst) tar -I zstd -xf "$OT" -C "$T";; *) tar -xzf "$OT" -C "$T";; esac || fail "untar"
 rec=$(find "$T" -name OLEANS.sha256 | head -1); [ -n "$rec" ] || fail "no OLEANS.sha256 in the tar"
 cmp -s "$rec" "$here/OLEANS.sha256" || fail "tar's OLEANS.sha256 differs from the committed record"
-root=$(dirname "$rec")
-(cd "$root" && sha256sum --quiet -c OLEANS.sha256) || fail "olean hashes"
-lists=("$root/OLEANS.sha256")
+# The listed paths are relative to the directory that holds them, which need not be the record's own directory
+# (the VM's tar has the record under work/gate_out/ and the files at the tar root): walk up from the record to $T.
+findroot(){ local list=$1 top=$2 f d; f=$(awk '$2 != "OLEANS.sha256" && $2 != "SHA256SUMS" {print $2; exit}' "$list")
+  d=$(dirname "$list"); while :; do [ -f "$d/$f" ] && { echo "$d"; return 0; }; [ "$d" = "$top" ] && return 1; d=$(dirname "$d"); done; }
+root=$(findroot "$rec" "$T") || fail "no directory under the tar holds the record's first file"
+(cd "$root" && sha256sum --quiet -c "$rec") || fail "olean hashes"
+lists=("$rec"); roots=("$root")
 echo "3 $(wc -l < "$rec") olean files match the record: OK"
 if [ -n "$RT" ]; then
   R2=$T/replay; mkdir -p "$R2"
   case "$RT" in *.zst) tar -I zstd -xf "$RT" -C "$R2";; *) tar -xzf "$RT" -C "$R2";; esac || fail "untar replay"
   s2=$(find "$R2" -name SHA256SUMS | head -1); [ -n "$s2" ] || fail "no SHA256SUMS in the replay tar"
-  (cd "$(dirname "$s2")" && sha256sum --quiet -c SHA256SUMS) || fail "replay hashes"
+  r2=$(findroot "$s2" "$R2") || fail "no directory under the replay tar holds its first file"
+  (cd "$r2" && sha256sum --quiet -c "$s2") || fail "replay hashes"
   echo "3 $(wc -l < "$s2") replay files match their SHA256SUMS: OK"
-  lists+=("$s2")
+  lists+=("$s2"); roots+=("$r2")
 fi
 
-# 4. install, no overwrite
-new=0; same=0; clash=""
-for L in "${lists[@]}"; do src=$(dirname "$L")
-  while read -r h f; do [ "$f" = OLEANS.sha256 ] && continue
+# 4. install, no overwrite. A file already present with other bytes fails the run, except a non-.olean* artifact
+#    (.c, .trace, .ilean, .ir ...) of a module whose local .olean* files all equal the VM's: that module was already
+#    built here from the same sources, so its local artifacts are kept (they match the local traces) and listed.
+new=0; same=0; clash=""; kept=""
+for i in "${!lists[@]}"; do L=${lists[$i]}; src=${roots[$i]}
+  while read -r h f; do case "$f" in OLEANS.sha256|SHA256SUMS) continue;; esac
     if [ -e "$f" ]; then
-      if cmp -s "$src/$f" "$f"; then same=$((same+1)); else clash="$clash $f"; fi
+      if cmp -s "$src/$f" "$f"; then same=$((same+1))
+      else
+        case "$f" in *.olean|*.olean.*) clash="$clash $f";;
+          *) m=${f#.lake/build/lib/lean/}; m=${m#.lake/build/ir/}; m=${m%%.*}; ok=1
+             for x in olean olean.hash olean.private olean.private.hash olean.server olean.server.hash; do
+               g=.lake/build/lib/lean/$m.$x; [ -e "$g" ] && [ -e "${roots[0]}/$g" ] && cmp -s "$g" "${roots[0]}/$g" || ok=0; done
+             [ $ok = 1 ] && kept="$kept $f" || clash="$clash $f";;
+        esac
+      fi
     else mkdir -p "$(dirname "$f")"; cp -p "$src/$f" "$f"; new=$((new+1)); fi
   done < "$L"
 done
-echo "4 installed $new files, $same already identical"
+echo "4 installed $new files, $same already identical, $(echo $kept | wc -w) local artifacts kept (module oleans identical):$(echo $kept | head -c 400)"
 [ -z "$clash" ] || fail "present with other bytes (not overwritten):$(echo $clash | head -c 600)"
 
 # 5. Lake replays the two test twins without building anything
