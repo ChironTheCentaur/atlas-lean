@@ -483,7 +483,7 @@ theorem cyl_radon_decay_le_explicit {a : ℝ} (ha : 0 < a) (ν : E3) :
         by_cases h0 : ν 0 = 0
         · have hempty : S₂ = ∅ := by
             ext c
-            simp only [S₂, S₁, mem_compl_iff, mem_setOf_eq, h0, mul_zero, abs_zero,
+            simp only [S₂, S₁, mem_compl_iff, mem_ofPred_eq, h0, mul_zero, abs_zero,
               mem_empty_iff_false, iff_false, not_not]
             positivity
           rw [hempty]
