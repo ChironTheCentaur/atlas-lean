@@ -1,0 +1,12 @@
+install_mixed.sh self-test, 2027-01-02 (cloud, script at 8abbd6372b1a, sha256 07073f957d6dfadf).
+Fixture: one real row module (MixedA25.T000L, built here), packed in the VM's layout: olean tar with the record at
+work/gate_out/OLEANS.sha256 and the 6 .olean* files at the tar root; replay tar from make_replay_tar.sh (9 files, empty .c).
+Test copy = this script with its records, pin, twin and plant paths pointed at the fixture (16 substituted lines).
+- A  module absent locally, both tars: root found under the tar, 6 + 9 files verified, 15 installed, --no-build exit 0,
+     plant (comment appended to the source) exit 3 RED-OK, source restored byte-identical, lake env lean exit 0: PASS.
+- B  module already built locally (full .c vs VM's empty .c): 14 identical, .c kept (module oleans identical): PASS.
+- A2 olean tar only: stops "OLEANS INSTALLED, NOT REPLAYABLE" (--no-build exit 3), as documented.
+- C  planted byte appended to one .olean.server inside the tar: "FAILED ... olean hashes", nothing installed: FAIL as wanted.
+- D  local .olean.server differs from the VM's: refused, not overwritten: FAIL as wanted.
+Found by the test: hiding an .olean.hash is not a plant (Lake recomputes it, --no-build stays 0); the script now plants by
+appending a comment to a staged row source.
