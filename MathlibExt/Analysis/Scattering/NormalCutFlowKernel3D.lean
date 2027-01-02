@@ -52,10 +52,10 @@ set_option autoImplicit false
 
 noncomputable section
 
-namespace MathlibExt.Analysis.Scattering.NormalCutFlowKernel3D
-
 open Real Set Metric Filter Topology MeasureTheory
-open scoped ENNReal
+open scoped ENNReal InnerProductSpace
+
+namespace MathlibExt.Analysis.Scattering.NormalCutFlowKernel3D
 open MathlibExt.Analysis.Scattering.ScatTensorDefs3D (E3 Sym6 CurveFamily)
 open MathlibExt.Analysis.Scattering.PolarCapScatChart3D (Form3D Ψ Φ xc ρc s₀ x₀ region frame scale
   pullMetric Γp contDiff_Ψ contDiff_frame xc_eq ρc_pos norm_x₀)
@@ -68,8 +68,9 @@ open MathlibExt.Analysis.Scattering.AmbientGeoUnit3D (ambientGeo)
 open MathlibExt.Analysis.Scattering.BendPositivity3D (ceilGap margin kappaBend bend_lower
   cap_bounds etaCh etaY lat_le_one xc_le_of_region margin_ge_of_le_etaCh)
 open MathlibExt.Analysis.Scattering.PolarBoxDeviation3D (a1C a2C bC)
+open MathlibExt.Analysis.Scattering.PolarCapCollarGeom3D (ynorm)
 open MathlibExt.Analysis.Scattering.PolarBoxFamily3D (chrSig chrSig_nonneg famEta famEta_facts
-  famEta_pos ynorm ynorm_le_of_region)
+  famEta_pos ynorm_le_of_region)
 open MathlibExt.Analysis.Scattering.PolarBoxRadius3D (boxRadius norm_le_abs_add_ynorm)
 open MathlibExt.Analysis.Scattering.CapCoverTrueFam3D (MetricTrueFamData
   exists_global_upper_and_chr chrMap_eq_gammaV)
@@ -173,8 +174,7 @@ theorem bend_floor_of_data (D : MetricTrueFamData K) (c : ChartAt K)
   have hη₂ : 0 ≤ K.l₂ * c.η := mul_nonneg hl₂.le hη0
   have hp : ‖c.d • x₀ c.O c.rr‖ = c.d * c.rr := by
     simp only [norm_smul, norm_x₀ (O := c.O) hr0.le, Real.norm_of_nonneg hd0.le]
-  have hxc : xc c.rr c.d c.η w = ‖Ψ c.O c.rr c.d c.η w + c.d • x₀ c.O c.rr‖ - s₀ c.rr c.d c.η :=
-    xc_eq (O := c.O) c.s₀_pos w
+  have hxc := xc_eq (O := c.O) c.s₀_pos w
   have hcb := cap_bounds hd0 hηr hη0 hη₂ hp (by linarith [hw.1, hxc]) hw.2.le
   have hy_lo : D.τlo ≤ ‖Ψ c.O c.rr c.d c.η w‖ := by
     linarith [hcb.2.2.1, hm.rr_mem.1, hη1a, D.hτrlo]
@@ -195,14 +195,15 @@ theorem bend_floor_of_data (D : MetricTrueFamData K) (c : ChartAt K)
       have := metricChrCΓ_spec D (Ψ c.O c.rr c.d c.η w) a b; rwa [← c.metric_eq] at this)
     hM0 θ
   have hlat : w 1 ^ 2 + w 2 ^ 2 ≤ 1 :=
-    lat_le_one (O := c.O) hrlo hm.rr_mem.1 K.dlo_pos hm.d_mem.1 hl₂.le c.s₀_pos hη0 hηY hw
+    lat_le_one (O := c.O) hrlo hm.rr_mem.1 K.dlo_pos hm.d_mem.1
+      (hm.d_mem.2.trans K.dhi_le_one) hl₂.le hη0 hηY hw
   have hden : (1 + w 1 ^ 2 + w 2 ^ 2) ^ 2 ≤ 4 := by
     have : 0 ≤ 1 + w 1 ^ 2 + w 2 ^ 2 := by positivity
     nlinarith
   have hs0_ge : K.rlo / 2 ≤ s₀ c.rr c.d c.η := by
     unfold s₀; nlinarith [hm.rr_mem.1, hηr2, mul_nonneg hd0.le hr0.le]
   have hρ_ge : K.rlo / 2 ≤ ρc c.rr c.d c.η w := by
-    have : xc c.rr c.d c.η w = ρc c.rr c.d c.η w - s₀ c.rr c.d c.η := rfl
+    have : xc c.rr c.d c.η w = ρc c.rr c.d c.η w - s₀ c.rr c.d c.η := by unfold xc ρc; ring
     linarith [hw.1]
   have hρsq : K.rlo ^ 2 / 4 ≤ ρc c.rr c.d c.η w ^ 2 := by
     nlinarith [hrlo]
@@ -274,7 +275,7 @@ lemma norm_le_of_region_eta {c : ChartAt K} (hη : c.η ≤ famEta K) {w : E3}
       div_le_div₀ (by have := K.l₂_pos; have := c.η_pos; positivity) hxc_le (by positivity) hs0_ge
     calc Real.log (1 + xc c.rr c.d c.η w / s₀ c.rr c.d c.η)
         ≤ ((1 + K.l₂) * c.η) / (K.rlo / 2) := hle1.trans hle2
-      _ = (2 * (1 + K.l₂) / K.rlo) * c.η := by field_simp [hrlo.ne']; ring
+      _ = (2 * (1 + K.l₂) / K.rlo) * c.η := by field_simp [hrlo.ne']
   have hy : ynorm w ≤ √(chrSig K * c.η) := ynorm_le_of_region hη hw
   calc ‖w‖ ≤ |w 0| + ynorm w := norm_le_abs_add_ynorm w
     _ = w 0 + ynorm w := by rw [abs_of_pos hw0_pos]
@@ -415,7 +416,8 @@ theorem integral_Ioc_two_pi_eq_Ioo_neg_pi {E : Type*} [NormedAddCommGroup E] [No
     have hpre : (fun θ : ℝ => θ + 2 * π) ⁻¹' Ioc π (2 * π) = Ioc (-π) 0 := by
       ext θ; simp only [Set.mem_preimage, Set.mem_Ioc]; constructor <;> intro h <;> constructor <;>
         linarith
-    have h1 := MeasureTheory.integral_comp_add_right (f := (Ioc π (2 * π)).indicator g) (2 * π)
+    have h1 := MeasureTheory.integral_add_right_eq_self (μ := (volume : Measure ℝ))
+      (f := (Ioc π (2 * π)).indicator g) (2 * π)
     rw [MeasureTheory.integral_indicator measurableSet_Ioc] at h1
     have h2 : (fun θ => (Ioc π (2 * π)).indicator g (θ + 2 * π)) =
         (Ioc (-π) 0).indicator g := by
@@ -477,13 +479,13 @@ theorem hasDerivAt_coordVel_of_frame {O : E3 ≃ₗᵢ[ℝ] E3} {r d η : ℝ} {
     have hvj : HasDerivAt (fun s => vel s j)
         (-∑ i, ∑ m, Γp r d η (pullMetric O r d η G) (γ t) j i m * vel t i * vel t m) t := by
       have h := (EuclideanSpace.proj (𝕜 := ℝ) j).hasFDerivAt.comp_hasDerivAt t hvel
-      simpa using h
+      simpa [Function.comp_def] using h
     have hfj : HasDerivAt (fun s => frame r d η (γ s) j)
         (fderiv ℝ (fun w => frame r d η w j) (γ t) V0) t :=
       (((contDiff_frame (n := 1) hs j).differentiable one_ne_zero
         (γ t)).hasFDerivAt).comp_hasDerivAt
         t hγ
-    exact hvj.smul hfj
+    exact (hvj.smul hfj).congr_deriv (add_comm _ _)
   have hsum : HasDerivAt (fun s => ∑ j, vel s j • frame r d η (γ s) j)
       (∑ j, (((-∑ i, ∑ m, Γp r d η (pullMetric O r d η G) (γ t) j i m * vel t i * vel t m)) •
           frame r d η (γ t) j +
@@ -496,8 +498,9 @@ theorem hasDerivAt_coordVel_of_frame {O : E3 ≃ₗᵢ[ℝ] E3} {r d η : ℝ} {
   have hlin2 : chrMap (pullMetric O r d η G) (γ t) V0 V0 =
       ∑ i, ∑ j, (vel t i * vel t j) •
         chrMap (pullMetric O r d η G) (γ t) (frame r d η (γ t) i) (frame r d η (γ t) j) := by
-    simp only [V0, map_sum, map_smul, ContinuousLinearMap.coe_sum', Finset.sum_apply,
-      ContinuousLinearMap.smul_apply, smul_smul, Finset.smul_sum]
+    simp only [V0, map_sum, map_smul, sum_apply, smul_apply, smul_smul, Finset.smul_sum]
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by congr 1; ring
   have hcov : ∀ i j, fderiv ℝ (fun w => frame r d η w j) (γ t) (frame r d η (γ t) i) =
       (∑ k, Γp r d η (pullMetric O r d η G) (γ t) k i j • frame r d η (γ t) k) -
         chrMap (pullMetric O r d η G) (γ t) (frame r d η (γ t) i) (frame r d η (γ t) j) := by
@@ -523,12 +526,16 @@ theorem hasDerivAt_coordVel_of_frame {O : E3 ≃ₗᵢ[ℝ] E3} {r d η : ℝ} {
           frame r d η (γ t) k =
         ∑ k, ∑ i, ∑ j, (Γp r d η (pullMetric O r d η G) (γ t) k i j * vel t i * vel t j) •
           frame r d η (γ t) k := by
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun k _ => ?_
-      refine Finset.sum_congr rfl fun j _ => ?_
-      congr 1; ring
+      calc ∑ j, ∑ i, ∑ k, (vel t j * vel t i * Γp r d η (pullMetric O r d η G) (γ t) k i j) •
+              frame r d η (γ t) k
+          = ∑ i, ∑ j, ∑ k, (vel t j * vel t i * Γp r d η (pullMetric O r d η G) (γ t) k i j) •
+              frame r d η (γ t) k := Finset.sum_comm
+        _ = ∑ i, ∑ k, ∑ j, (vel t j * vel t i * Γp r d η (pullMetric O r d η G) (γ t) k i j) •
+              frame r d η (γ t) k := Finset.sum_congr rfl fun i _ => Finset.sum_comm
+        _ = ∑ k, ∑ i, ∑ j, (vel t j * vel t i * Γp r d η (pullMetric O r d η G) (γ t) k i j) •
+              frame r d η (γ t) k := Finset.sum_comm
+        _ = _ := Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun i _ =>
+              Finset.sum_congr rfl fun j _ => by congr 1; ring
     rw [hrew1, hrew2, neg_add_cancel]
   have hswap :
       ∑ j, ∑ i, (vel t j * vel t i) •
@@ -539,14 +546,7 @@ theorem hasDerivAt_coordVel_of_frame {O : E3 ≃ₗᵢ[ℝ] E3} {r d η : ℝ} {
     refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
     congr 1; ring
   rw [hswap]
-  have hmul_assoc :
-      ∑ j, ∑ i, ∑ k, (vel t j * (vel t i * Γp r d η (pullMetric O r d η G) (γ t) k i j)) •
-          frame r d η (γ t) k =
-      ∑ j, ∑ i, ∑ k, (vel t j * vel t i * Γp r d η (pullMetric O r d η G) (γ t) k i j) •
-          frame r d η (γ t) k := by
-    refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ =>
-      Finset.sum_congr rfl fun k _ => by congr 1; ring
-  rw [hmul_assoc]
+  simp_rw [Finset.smul_sum, smul_smul]
   calc _ = ((∑ k, (-∑ i, ∑ j, Γp r d η (pullMetric O r d η G) (γ t) k i j * vel t i * vel t j) •
             frame r d η (γ t) k) +
           ∑ j, ∑ i, ∑ k, (vel t j * vel t i * Γp r d η (pullMetric O r d η G) (γ t) k i j) •
@@ -573,7 +573,7 @@ theorem hasDerivAt_ambientVel_of_frame {O : E3 ≃ₗᵢ[ℝ] E3} {r d η : ℝ}
     hasDerivAt_coordVel_of_frame hs hγ hvel
   have hDΨ : HasDerivAt (fun s => fderiv ℝ (Ψ O r d η) (γ s))
       (fderiv ℝ (fderiv ℝ (Ψ O r d η)) (γ t) (V t)) t :=
-    (((contDiff_Ψ.fderiv_right (m := 1) (by norm_num)).differentiable one_ne_zero
+    ((((contDiff_Ψ (n := 2)).fderiv_right (m := 1) (by norm_num)).differentiable one_ne_zero
       (γ t)).hasFDerivAt).comp_hasDerivAt
       t hγ
   have hcomp := hDΨ.clm_apply hV
@@ -611,8 +611,8 @@ lemma geodesicSpray_lipschitzOn {G : Form3D} (hG : ThinCapDefs3D.SmoothMetric G)
   obtain ⟨C, hC⟩ := (isCompact_closedBall (0 : E3 × E3) M).exists_bound_of_continuousOn
     hcont.continuousOn
   set L : ℝ≥0 := ⟨max C 0, le_max_right _ _⟩
-  refine ⟨L, (convex_closedBall (0 : E3 × E3) M).lipschitzOnWith_of_nnnorm_hasFDerivWithinAt_le
-    (fun p _ => (hF.differentiable one_ne_zero p).hasFDerivAt.hasFDerivWithinAt)
+  refine ⟨L, (convex_closedBall (0 : E3 × E3) M).lipschitzOnWith_of_nnNorm_fderiv_le
+    (fun p _ => hF.differentiable one_ne_zero p)
     (fun p hp => ?_)⟩
   change ‖fderiv ℝ F p‖ ≤ max C 0
   exact (hC p hp).trans (le_max_left _ _)
@@ -709,6 +709,7 @@ lemma canonicalHasClamp (D : MetricTrueFamData K) {c : ChartAt K}
 /-- Canonical unclamped coordinate geodesic `Φ (gl c A z lam θ t)` (zero off `capH`, where
 `0 ∉ c.ch.region` since `xc 0 = 0`). -/
 def canonicalGeo (D : MetricTrueFamData K) (c : ChartAt K) (z : E3) (lam θ t : ℝ) : E3 :=
+  letI := Classical.propDecidable
   let q := gl c (ambientGeo (c.metric_eq.symm ▸ D.hUM)) z lam θ t
   if q ∈ capH c.O c.rr c.d then Φ c.O c.rr c.d c.η q else 0
 
@@ -765,8 +766,17 @@ theorem trueFam_eq_canonicalGeo (D : MetricTrueFamData K) (hR : D.Rrest + 1 ≤ 
   have hfull_all : ∀ y : E3, D.τlo ≤ ‖y‖ → ∀ w : E3,
       min D.κf 1 * ‖w‖ ^ 2 - D.C₁ * inner ℝ y w ^ 2 ≤ sphereForm c.G y w := fun y hy w => by
     have := sphereForm_ge_all_of_data D hR y hy w; rwa [← c.metric_eq] at this
+  have hcan_pos : ∀ t, q t ∈ capH c.O c.rr c.d →
+      canonicalGeo D c z lam θ t = Φ c.O c.rr c.d c.η (q t) := fun t ht => by
+    classical
+    dsimp only [canonicalGeo]; rw [ite_eq_left_iff]; exact fun h => absurd ht h
+  have hcan_neg : ∀ t, q t ∉ capH c.O c.rr c.d →
+      canonicalGeo D c z lam θ t = 0 := fun t ht => by
+    classical
+    dsimp only [canonicalGeo]; rw [ite_eq_right_iff]; exact fun h => absurd h ht
   have hτ_le_ρ : D.τlo ≤ ρ := by
-    have := D.hτrlo; have := c.mem.rr_mem.1; have := K.l₂_pos; have := c.η_pos; linarith
+    have h1 : 0 < K.l₂ * c.η := mul_pos K.l₂_pos c.η_pos
+    dsimp only [ρ]; linarith [D.hτrlo, c.mem.rr_mem.1]
   obtain ⟨_, a', b', _, _, ha'0, hb'0, _, ha_le, hb_le, _, _, hin, hout⟩ :=
     chord_extend_of_clamp c hUMc (c.metric_eq.symm ▸ D.hG4) D.hτlo (lt_min D.hκf one_pos) D.hC₁
       hfull_all hτ_le_ρ hC hz hlam (R := 0)
@@ -805,18 +815,18 @@ theorem trueFam_eq_canonicalGeo (D : MetricTrueFamData K) (hR : D.Rrest + 1 ≤ 
       have hge := hout t hnot
       by_cases hcap : q t ∈ capH c.O c.rr c.d
       · have hlt : ‖Ψ c.O c.rr c.d c.η (canonicalGeo D c z lam θ t)‖ < ρ := hmem.2
-        simp only [canonicalGeo, hcap, ↓reduceIte] at hlt
-        rw [(isInvPair_cap c.s₀_pos).right hcap] at hlt
+        rw [hcan_pos t hcap, (isInvPair_cap c.s₀_pos).right (q t) hcap] at hlt
         linarith
       · have hx0 : 0 < xc c.rr c.d c.η (canonicalGeo D c z lam θ t) := hmem.1
-        simp only [canonicalGeo, hcap, ↓reduceIte, xc, ρc, PiLp.zero_apply, Real.exp_zero,
-          mul_one, sub_self, lt_self_iff_false] at hx0
+        rw [hcan_neg t hcap] at hx0
+        simp only [xc, PiLp.zero_apply, Real.exp_zero, sub_self, mul_zero,
+          lt_self_iff_false] at hx0
     · intro ht
       have hcap := (hgood_ab t (Ioo_subset_Icc_self ht)).1
-      simp only [canonicalGeo, hcap, ↓reduceIte]
+      rw [hcan_pos t hcap]
       refine ⟨hxc_pos_ab t (Ioo_subset_Icc_self ht), ?_⟩
       change ‖Ψ c.O c.rr c.d c.η (Φ c.O c.rr c.d c.η (q t))‖ < ρ
-      rw [(isInvPair_cap c.s₀_pos).right hcap]
+      rw [(isInvPair_cap c.s₀_pos).right (q t) hcap]
       exact hin t ht
   -- Height bounds on `Icc a' b'`
   have hnorm_ab : ∀ t ∈ Icc a' b', c.rr - c.η ≤ ‖q t‖ ∧ ‖q t‖ ≤ ρ := by
@@ -832,8 +842,10 @@ theorem trueFam_eq_canonicalGeo (D : MetricTrueFamData K) (hR : D.Rrest + 1 ≤ 
       have hxc := xc_eq (O := c.O) c.s₀_pos (canonicalGeo D c z lam θ t)
       have hcb := cap_bounds hd0 hηr c.η_pos.le (mul_nonneg K.l₂_pos.le c.η_pos.le) hp
         (by linarith [hm.1, hxc]) hm.2.le
-      have hΨ : Ψ c.O c.rr c.d c.η (canonicalGeo D c z lam θ t) = q t :=
-        (isInvPair_cap c.s₀_pos).right (hgood_ab t (Ioo_subset_Icc_self ht)).1
+      have hcap_t := (hgood_ab t (Ioo_subset_Icc_self ht)).1
+      have hΨ : Ψ c.O c.rr c.d c.η (canonicalGeo D c z lam θ t) = q t := by
+        rw [hcan_pos t hcap_t]
+        exact (isInvPair_cap c.s₀_pos).right (q t) hcap_t
       rw [hΨ] at hcb; exact hcb.2.2.1
     intro t ht
     have hcq : Continuous fun s => ‖q s‖ :=
@@ -871,12 +883,13 @@ theorem trueFam_eq_canonicalGeo (D : MetricTrueFamData K) (hR : D.Rrest + 1 ≤ 
   have hrecover : ∀ t, Q t = q t → V t = v t → t ∈ Icc a' b' →
       γ t = canonicalGeo D c z lam θ t ∧ vel t = canonicalVel D c z lam θ t := by
     intro t hQt hVt ht
-    have hγeq : γ t = canonicalGeo D c z lam θ t := by
-      have hL := (isInvPair_cap c.s₀_pos).left (γ t)
-      rw [← hL, canonicalGeo, ← hQt]
-    refine ⟨hγeq, ?_⟩
     have hcap := (hgood_ab t ht).1
-    have hxcne : xc c.rr c.d c.η (γ t) ≠ 0 := by rw [hγeq]; exact (hgood_ab t ht).2
+    have hγeq : γ t = canonicalGeo D c z lam θ t := by
+      have hL := (isInvPair_cap (O := c.O) c.s₀_pos).left (γ t)
+      rw [hcan_pos t hcap, ← hQt, ← hL]
+    refine ⟨hγeq, ?_⟩
+    have hxcne : xc c.rr c.d c.η (γ t) ≠ 0 := by
+      rw [hγeq, hcan_pos t hcap]; exact (hgood_ab t ht).2
     have hDΦDΨ : fderiv ℝ (Φ c.O c.rr c.d c.η) (q t) (V t) =
         ∑ i, vel t i • frame c.rr c.d c.η (γ t) i := by
       have h1 : HasFDerivAt (Φ c.O c.rr c.d c.η) (fderiv ℝ (Φ c.O c.rr c.d c.η) (Q t)) (Q t) :=
@@ -895,6 +908,7 @@ theorem trueFam_eq_canonicalGeo (D : MetricTrueFamData K) (hR : D.Rrest + 1 ≤ 
     have hsum_eq : ∑ i, (vel t i - canonicalVel D c z lam θ t i) • frame c.rr c.d c.η (γ t) i =
         0 := by
       have hsc : ∀ i, scale c.rr c.d c.η (canonicalGeo D c z lam θ t) i ≠ 0 := fun i => by
+        rw [hcan_pos t hcap]
         unfold scale
         split_ifs
         · exact div_ne_zero (pow_ne_zero 2 (hgood_ab t ht).2) (ρc_pos c.s₀_pos _).ne'
@@ -1029,73 +1043,44 @@ theorem trueFam_BF_eq_canonical (D : MetricTrueFamData K) (hR : D.Rrest + 1 ≤ 
     fam.BF F u z lam θ = canonicalBF D c F u z lam θ ∧
       launchP fam z lam θ = symPair (WithLp.toLp 2 ![lam, Real.cos θ, Real.sin θ]) := by
   obtain ⟨a', b', _, _, hiff1, hiff2, heq, _⟩ :=
-    trueFam_eq_canonicalGeo D hR c hη hfam hz hlam
+    trueFam_eq_canonicalGeo D hR c hη hfam hz hlam (θ := θ)
   refine ⟨?_, by simp [launchP, hfam.2.2.1.2 z lam θ]⟩
   unfold CurveFamily.BF canonicalBF
   refine integral_congr_ae (Filter.Eventually.of_forall fun t => ?_)
   by_cases ht : t ∈ Ioo a' b'
   · obtain ⟨hγ, hv⟩ := heq t ht
+    dsimp only
     rw [hγ, hv]
   · have h1 : fam.γ z lam θ t ∉ c.ch.region := fun h => ht ((hiff1 t).1 h)
     have h2 : canonicalGeo D c z lam θ t ∉ c.ch.region := fun h => ht ((hiff2 t).1 h)
     simp [Set.indicator_of_notMem h1, Set.indicator_of_notMem h2]
 
-/-- **`O(√c.η)` coordinate chord arclength**: for EVERY `c : ChartAt K` with `c.η ≤ etaCanon D`,
-every `z ∈ c.ch.region`, `lam ∈ Function.support K.χ`, `θ : ℝ`, and every time `t` in the cap
-interval `Ioo a' b'`, the exponential tangent vector `t • launchW c z lam θ` satisfies
-`‖t • launchW c z lam θ‖ ≤ C_len * √c.η` with `C_len` depending ONLY on `D` (not on `c, z, lam, θ`).
--/
-theorem chord_arclength_le_sqrt_eta (D : MetricTrueFamData K) (hR : D.Rrest + 1 ≤ D.R₁) :
-    ∃ C_len > 0, ∃ η_len > 0, η_len ≤ etaCanon D ∧
-      ∀ (c : ChartAt K), c.η ≤ η_len →
-        ∀ {z : E3}, z ∈ c.ch.region → ∀ {lam θ : ℝ}, lam ∈ Function.support K.χ →
-          ∀ {a' b' : ℝ}, a' < 0 → 0 < b' →
-            (∀ s ∈ Icc a' b',
-              c.rr - c.η ≤ ‖gl c (ambientGeo (c.metric_eq.symm ▸ D.hUM)) z lam θ s‖ ∧
-              ‖gl c (ambientGeo (c.metric_eq.symm ▸ D.hUM)) z lam θ s‖ ≤ c.rr + K.l₂ * c.η) →
-            ∀ t ∈ Ioo a' b', ‖t • launchW c z lam θ‖ ≤ C_len * √c.η := by
+/-- Uniform ambient geodesic speed lower bound in terms of `‖launchW c z lam θ‖`. -/
+private lemma launch_speed_lower_of_data (D : MetricTrueFamData K) (c : ChartAt K)
+    (hηB : c.η ≤ etaBend D) (hηx : c.η ≤ K.rlo / (2 * (1 + K.l₂)))
+    {z : E3} (hz : z ∈ c.ch.region) {lam θ : ℝ} (hlam : lam ∈ Function.support K.χ) (s : ℝ) :
+    (D.cG / metricUpperB D) * (K.rlo ^ 2 / (16 * (1 + K.Λχ ^ 2))) *
+        ‖launchW c z lam θ‖ ^ 2 ≤
+      ‖gv c (ambientGeo (c.metric_eq.symm ▸ D.hUM)) z lam θ s‖ ^ 2 := by
   set B := metricUpperB D
   have hB : 0 < B := metricUpperB_pos D
   have hrlo : 0 < K.rlo := K.rlo_pos
   have hl₂ : 0 < K.l₂ := K.l₂_pos
-  set κ0 := min D.κf 1
-  have hκ0 : 0 < κ0 := lt_min D.hκf one_pos
-  set k := (D.C₁ + 1) / 2
-  have hk : 0 < k := by have := D.hC₁; positivity
-  set Cf := (1 + K.l₂) * (2 * K.rhi + K.l₂ * K.rlo)
-  have hCf : 0 < Cf := by have := K.rlo_pos.trans_le K.r_le; positivity
-  set cv := (D.cG / B) * (K.rlo ^ 2 / (16 * (1 + K.Λχ ^ 2)))
-  have hcv : 0 < cv := by have := D.hUM.cG_pos; positivity
-  set α := k * κ0 * cv
-  have hα : 0 < α := by positivity
-  set C_len := √(8 * k * Cf / α)
-  have hClen : 0 < C_len := Real.sqrt_pos.2 (by positivity)
-  set η_len := min (etaCanon D) (min (K.rlo / (2 * (1 + K.l₂))) (1 / (k * Cf)))
-  have hηlen : 0 < η_len := lt_min (etaCanon_pos D) (lt_min (by positivity) (by positivity))
-  refine ⟨C_len, hClen, η_len, hηlen, min_le_left _ _,
-    fun c hc z hz lam θ hlam a' b' ha' hb' hbd t ht => ?_⟩
-  have hηc : c.η ≤ etaCanon D := hc.trans (min_le_left _ _)
-  have hηB : c.η ≤ etaBend D := hηc.trans (min_le_left _ _)
-  have hηx : c.η ≤ K.rlo / (2 * (1 + K.l₂)) := hc.trans ((min_le_right _ _).trans (min_le_left _ _))
-  have hηk : c.η ≤ 1 / (k * Cf) := hc.trans ((min_le_right _ _).trans (min_le_right _ _))
   have hηY : c.η ≤ etaY K.rlo K.dlo K.l₂ := hηB.trans ((min_le_left _ _).trans (min_le_right _ _))
   have hηr2 : c.η ≤ K.rlo / 2 := hηB.trans ((min_le_right _ _).trans (min_le_left _ _))
-  have hη1a : c.η ≤ (K.rlo - D.τlo) / 2 :=
-    hηB.trans ((min_le_right _ _).trans ((min_le_right _ _).trans (min_le_left _ _)))
   set hUMc := c.metric_eq.symm ▸ D.hUM
   set A := ambientGeo hUMc
   set q := gl c A z lam θ
   set v := gv c A z lam θ
   set L := ‖launchW c z lam θ‖
-  -- Lower bound `‖v 0‖^2 ≥ (K.rlo^2 / (16 * (1 + K.Λχ^2))) * L^2` via `norm_fderiv_Ψ_tan_ge`
   have hv0_ge : K.rlo ^ 2 / (16 * (1 + K.Λχ ^ 2)) * L ^ 2 ≤ ‖v 0‖ ^ 2 := by
     have hlat : z 1 ^ 2 + z 2 ^ 2 ≤ 1 :=
-      lat_le_one (O := c.O) hrlo c.mem.rr_mem.1 K.dlo_pos c.mem.d_mem.1 hl₂.le c.s₀_pos
-        c.η_pos.le hηY hz
+      lat_le_one (O := c.O) hrlo c.mem.rr_mem.1 K.dlo_pos c.mem.d_mem.1
+        (c.mem.d_mem.2.trans K.dhi_le_one) hl₂.le c.η_pos.le hηY hz
     have hρ_ge : K.rlo / 2 ≤ ρc c.rr c.d c.η z := by
       have hs0 : K.rlo / 2 ≤ s₀ c.rr c.d c.η := by
         unfold s₀; nlinarith [c.mem.rr_mem.1, hηr2, mul_nonneg c.mem.d_pos.le c.mem.rr_pos.le]
-      have : xc c.rr c.d c.η z = ρc c.rr c.d c.η z - s₀ c.rr c.d c.η := rfl
+      have : xc c.rr c.d c.η z = ρc c.rr c.d c.η z - s₀ c.rr c.d c.η := by unfold xc ρc; ring
       linarith [hz.1]
     have hxc_le : xc c.rr c.d c.η z ≤ K.rlo / 2 := by
       have h1 := xc_le_of_region (O := c.O) c.mem.rr_pos.le c.mem.d_pos.le c.s₀_pos hz
@@ -1120,15 +1105,17 @@ theorem chord_arclength_le_sqrt_eta (D : MetricTrueFamData K) (hR : D.Rrest + 1 
         ring
       rw [h1]
       have hr2 : (xc c.rr c.d c.η z / ρc c.rr c.d c.η z) ^ 2 ≤ 1 := by
-        have hnn : 0 ≤ xc c.rr c.d c.η z / ρc c.rr c.d c.η z := by have := hz.1; positivity
-        nlinarith
-      nlinarith [sq_nonneg (xc c.rr c.d c.η z), sq_nonneg lam]
+        have hnn : 0 ≤ xc c.rr c.d c.η z / ρc c.rr c.d c.η z :=
+          div_nonneg hz.1.le (ρc_pos c.s₀_pos z).le
+        nlinarith only [hnn, hratio]
+      calc lam ^ 2 * (xc c.rr c.d c.η z / ρc c.rr c.d c.η z) ^ 2 * xc c.rr c.d c.η z ^ 2
+          ≤ K.Λχ ^ 2 * 1 * xc c.rr c.d c.η z ^ 2 := by gcongr
+        _ = K.Λχ ^ 2 * xc c.rr c.d c.η z ^ 2 := by ring
     have hLsq : L ^ 2 ≤ (1 + K.Λχ ^ 2) * (launchW c z lam θ 1 ^ 2 + launchW c z lam θ 2 ^ 2) := by
       have heq : L ^ 2 = launchW c z lam θ 0 ^ 2 + launchW c z lam θ 1 ^ 2 +
           launchW c z lam θ 2 ^ 2 := by
         simp only [L, EuclideanSpace.norm_sq_eq, Fin.sum_univ_three, Real.norm_eq_abs, sq_abs]
-        ring
-      rw [heq, htan_sq]; linarith
+      rw [heq, add_assoc, htan_sq]; linarith only [hW0_sq]
     have htan := norm_fderiv_Ψ_tan_ge (O := c.O) (r := c.rr) (d := c.d) (η := c.η) z
       (launchW c z lam θ)
     have hv0_eq : v 0 = fderiv ℝ (Ψ c.O c.rr c.d c.η) z (launchW c z lam θ) := by
@@ -1136,29 +1123,87 @@ theorem chord_arclength_le_sqrt_eta (D : MetricTrueFamData K) (hR : D.Rrest + 1 
     rw [← hv0_eq] at htan
     have hden : (1 + z 1 ^ 2 + z 2 ^ 2) ^ 2 ≤ 4 := by
       have : 0 ≤ 1 + z 1 ^ 2 + z 2 ^ 2 := by positivity
-      nlinarith
-    have hρ2 : K.rlo ^ 2 / 4 ≤ ρc c.rr c.d c.η z ^ 2 := by nlinarith
+      nlinarith only [hlat, this]
+    have hρ2 : K.rlo ^ 2 / 4 ≤ ρc c.rr c.d c.η z ^ 2 := by nlinarith only [hρ_ge, hrlo]
     rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
     have h1 : K.rlo ^ 2 / 4 * (launchW c z lam θ 1 ^ 2 + launchW c z lam θ 2 ^ 2) ≤
-        4 * ‖v 0‖ ^ 2 := by
-      have h2 := mul_le_mul_of_nonneg_right hρ2 (by positivity : 0 ≤ launchW c z lam θ 1 ^ 2 +
-        launchW c z lam θ 2 ^ 2)
-      nlinarith [sq_nonneg ‖v 0‖]
-    nlinarith [sq_nonneg K.rlo]
-  -- Speed lower bound `cv * L^2 ≤ ‖v s‖^2` for all `s` via energy conservation
-  have hvs_ge : ∀ s, cv * L ^ 2 ≤ ‖v s‖ ^ 2 := by
-    intro s
-    have hE := ambientGeo_energy_const hUMc (Ψ c.O c.rr c.d c.η z) (uvec c z lam θ) s
-    change c.G (q s) (v s) (v s) = c.G (q 0) (v 0) (v 0) at hE
-    have hco : D.cG * ‖v 0‖ ^ 2 ≤ c.G (q 0) (v 0) (v 0) := hUMc.coercive (q 0) (v 0)
-    have hup : c.G (q s) (v s) (v s) ≤ B * ‖v s‖ ^ 2 := by
-      have := metricUpperB_spec D (q s) (v s); rwa [← c.metric_eq] at this
-    have h1 : D.cG / B * ‖v 0‖ ^ 2 ≤ ‖v s‖ ^ 2 := by
-      rw [div_mul_eq_mul_div, div_le_iff₀ hB]; linarith
-    calc cv * L ^ 2 = (D.cG / B) * (K.rlo ^ 2 / (16 * (1 + K.Λχ ^ 2)) * L ^ 2) := by
-          simp only [cv]; ring
-      _ ≤ (D.cG / B) * ‖v 0‖ ^ 2 := by gcongr; exact D.hUM.cG_pos.le
-      _ ≤ ‖v s‖ ^ 2 := h1
+        4 * ‖v 0‖ ^ 2 :=
+      calc K.rlo ^ 2 / 4 * (launchW c z lam θ 1 ^ 2 + launchW c z lam θ 2 ^ 2)
+          ≤ ρc c.rr c.d c.η z ^ 2 * (launchW c z lam θ 1 ^ 2 + launchW c z lam θ 2 ^ 2) :=
+            mul_le_mul_of_nonneg_right hρ2 (by positivity)
+        _ ≤ (1 + z 1 ^ 2 + z 2 ^ 2) ^ 2 * ‖v 0‖ ^ 2 := htan
+        _ ≤ 4 * ‖v 0‖ ^ 2 := mul_le_mul_of_nonneg_right hden (sq_nonneg _)
+    calc K.rlo ^ 2 * L ^ 2
+        ≤ K.rlo ^ 2 * ((1 + K.Λχ ^ 2) * (launchW c z lam θ 1 ^ 2 + launchW c z lam θ 2 ^ 2)) :=
+          mul_le_mul_of_nonneg_left hLsq (sq_nonneg _)
+      _ = 4 * (1 + K.Λχ ^ 2) *
+            (K.rlo ^ 2 / 4 * (launchW c z lam θ 1 ^ 2 + launchW c z lam θ 2 ^ 2)) := by ring
+      _ ≤ 4 * (1 + K.Λχ ^ 2) * (4 * ‖v 0‖ ^ 2) :=
+          mul_le_mul_of_nonneg_left h1 (by positivity)
+      _ = ‖v 0‖ ^ 2 * (16 * (1 + K.Λχ ^ 2)) := by ring
+  have hE := ambientGeo_energy_const hUMc (Ψ c.O c.rr c.d c.η z) (uvec c z lam θ) s
+  have hq0 : q 0 = Ψ c.O c.rr c.d c.η z := A.Y_zero _ _
+  have hv0 : v 0 = uvec c z lam θ := A.Yd_zero _ _
+  have hE' : c.G (q s) (v s) (v s) = c.G (q 0) (v 0) (v 0) := by
+    rw [hq0, hv0]; exact hE
+  have hco : D.cG * ‖v 0‖ ^ 2 ≤ c.G (q 0) (v 0) (v 0) := hUMc.coercive (q 0) (v 0)
+  have hup : c.G (q s) (v s) (v s) ≤ B * ‖v s‖ ^ 2 := by
+    have := metricUpperB_spec D (q s) (v s); rwa [← c.metric_eq] at this
+  have h1 : D.cG / B * ‖v 0‖ ^ 2 ≤ ‖v s‖ ^ 2 := by
+    rw [div_mul_eq_mul_div, div_le_iff₀ hB]; linarith
+  calc (D.cG / B) * (K.rlo ^ 2 / (16 * (1 + K.Λχ ^ 2))) * L ^ 2
+      = (D.cG / B) * (K.rlo ^ 2 / (16 * (1 + K.Λχ ^ 2)) * L ^ 2) := by ring
+    _ ≤ (D.cG / B) * ‖v 0‖ ^ 2 := by gcongr; exact div_nonneg D.hUM.cG_pos.le hB.le
+    _ ≤ ‖v s‖ ^ 2 := h1
+
+/-- **`O(√c.η)` coordinate chord arclength**: for EVERY `c : ChartAt K` with `c.η ≤ etaCanon D`,
+every `z ∈ c.ch.region`, `lam ∈ Function.support K.χ`, `θ : ℝ`, and every time `t` in the cap
+interval `Ioo a' b'`, the exponential tangent vector `t • launchW c z lam θ` satisfies
+`‖t • launchW c z lam θ‖ ≤ C_len * √c.η` with `C_len` depending ONLY on `D` (not on `c, z, lam, θ`).
+-/
+theorem chord_arclength_le_sqrt_eta (D : MetricTrueFamData K) (hR : D.Rrest + 1 ≤ D.R₁) :
+    ∃ C_len > 0, ∃ η_len > 0, η_len ≤ etaCanon D ∧
+      ∀ (c : ChartAt K), c.η ≤ η_len →
+        ∀ {z : E3}, z ∈ c.ch.region → ∀ {lam θ : ℝ}, lam ∈ Function.support K.χ →
+          ∀ {a' b' : ℝ}, a' < 0 → 0 < b' →
+            (∀ s ∈ Icc a' b',
+              c.rr - c.η ≤ ‖gl c (ambientGeo (c.metric_eq.symm ▸ D.hUM)) z lam θ s‖ ∧
+              ‖gl c (ambientGeo (c.metric_eq.symm ▸ D.hUM)) z lam θ s‖ ≤ c.rr + K.l₂ * c.η) →
+            ∀ t ∈ Ioo a' b', ‖t • launchW c z lam θ‖ ≤ C_len * √c.η := by
+  set B := metricUpperB D
+  have hB : 0 < B := metricUpperB_pos D
+  have hrlo : 0 < K.rlo := K.rlo_pos
+  have hl₂ : 0 < K.l₂ := K.l₂_pos
+  set κ0 := min D.κf 1
+  have hκ0 : 0 < κ0 := lt_min D.hκf one_pos
+  set k := (D.C₁ + 1) / 2
+  have hk : 0 < k := by have := D.hC₁; positivity
+  set Cf := (1 + K.l₂) * (2 * K.rhi + K.l₂ * K.rlo)
+  have hCf : 0 < Cf := by have := K.rlo_pos.trans_le K.rlo_le; positivity
+  set cv := (D.cG / B) * (K.rlo ^ 2 / (16 * (1 + K.Λχ ^ 2)))
+  have hcv : 0 < cv := by have := D.hUM.cG_pos; positivity
+  set α := k * κ0 * cv
+  have hα : 0 < α := by positivity
+  set C_len := √(8 * k * Cf / α)
+  have hClen : 0 < C_len := Real.sqrt_pos.2 (by positivity)
+  set η_len := min (etaCanon D) (min (K.rlo / (2 * (1 + K.l₂))) (1 / (k * Cf)))
+  have hηlen : 0 < η_len := lt_min (etaCanon_pos D) (lt_min (by positivity) (by positivity))
+  refine ⟨C_len, hClen, η_len, hηlen, min_le_left _ _,
+    fun c hc z hz lam θ hlam a' b' ha' hb' hbd t ht => ?_⟩
+  have hηc : c.η ≤ etaCanon D := hc.trans (min_le_left _ _)
+  have hηB : c.η ≤ etaBend D := hηc.trans (min_le_left _ _)
+  have hηx : c.η ≤ K.rlo / (2 * (1 + K.l₂)) := hc.trans ((min_le_right _ _).trans (min_le_left _ _))
+  have hηk : c.η ≤ 1 / (k * Cf) := hc.trans ((min_le_right _ _).trans (min_le_right _ _))
+  have hηr2 : c.η ≤ K.rlo / 2 := hηB.trans ((min_le_right _ _).trans (min_le_left _ _))
+  have hη1a : c.η ≤ (K.rlo - D.τlo) / 2 :=
+    hηB.trans ((min_le_right _ _).trans ((min_le_right _ _).trans (min_le_left _ _)))
+  set hUMc := c.metric_eq.symm ▸ D.hUM
+  set A := ambientGeo hUMc
+  set q := gl c A z lam θ
+  set v := gv c A z lam θ
+  set L := ‖launchW c z lam θ‖
+  have hvs_ge : ∀ s, cv * L ^ 2 ≤ ‖v s‖ ^ 2 :=
+    fun s => launch_speed_lower_of_data D c hηB hηx hz hlam s
   -- Midpoint convexity of `p(s) := exp(k (‖q s‖² - (c.rr - c.η)²)) - α L² (s - m)²` on `Icc a' b'`
   set f : ℝ → ℝ := fun s => ‖q s‖ ^ 2 - (c.rr - c.η) ^ 2
   set f' : ℝ → ℝ := fun s => 2 * inner ℝ (q s) (v s)
@@ -1166,16 +1211,16 @@ theorem chord_arclength_le_sqrt_eta (D : MetricTrueFamData K) (hR : D.Rrest + 1 
   have hf_d : ∀ s, HasDerivAt f (f' s) s := fun s =>
     ((A.hasDerivAt_Y _ _ s).norm_sq).sub_const _
   have hf'_d : ∀ s, HasDerivAt f' (f'' s) s := fun s => by
-    have h1 := ((A.hasDerivAt_Y _ _ s).inner ℝ (A.hasDerivAt_Yd _ _ s)).const_mul 2
+    have h1 := ((A.hasDerivAt_Y (Ψ c.O c.rr c.d c.η z) (uvec c z lam θ) s).inner ℝ
+      (A.hasDerivAt_Yd (Ψ c.O c.rr c.d c.η z) (uvec c z lam θ) s)).const_mul 2
     refine h1.congr_deriv ?_
-    simp only [f'', sphereForm, ShellGlobalChart3D.chrBil_apply, real_inner_self_eq_norm_sq,
-      inner_neg_right]
     have hchr : ShellGlobalChart3D.chrBil c.G (q s) (v s) (v s) =
         chrMap c.G (q s) (v s) (v s) := by
       rw [ShellGlobalChart3D.chrBil_apply, chrMap_apply]
-      refine Finset.sum_congr rfl fun m _ => Finset.sum_congr rfl fun i _ =>
-        Finset.sum_congr rfl fun j _ => by ring_nf
-    rw [← hchr]; ring
+    dsimp only [f'', sphereForm]
+    rw [hchr]
+    simp only [real_inner_self_eq_norm_sq, inner_neg_right, q, v, gl, gv]
+    ring
   set m := (a' + b') / 2
   set p : ℝ → ℝ := fun s => rexp (k * f s) - α * L ^ 2 * (s - m) ^ 2
   set p' : ℝ → ℝ := fun s => k * f' s * rexp (k * f s) - 2 * α * L ^ 2 * (s - m)
@@ -1183,7 +1228,8 @@ theorem chord_arclength_le_sqrt_eta (D : MetricTrueFamData K) (hR : D.Rrest + 1 
     have h1 : HasDerivAt (fun r => rexp (k * f r)) (k * f' s * rexp (k * f s)) s := by
       refine (((hf_d s).const_mul k).exp).congr_deriv ?_; ring
     have h2 : HasDerivAt (fun r => α * L ^ 2 * (r - m) ^ 2) (2 * α * L ^ 2 * (s - m)) s := by
-      refine ((((hasDerivAt_id s).sub_const m).pow 2).const_mul (α * L ^ 2)).congr_deriv ?_; ring
+      refine ((((hasDerivAt_id s).sub_const m).pow 2).const_mul (α * L ^ 2)).congr_deriv ?_
+      simp only [id_eq]; ring
     exact h1.sub h2
   have hp'_d : ∀ s, HasDerivAt p'
       (k * (f'' s + k * f' s ^ 2) * rexp (k * f s) - 2 * α * L ^ 2) s := fun s => by
@@ -1199,7 +1245,8 @@ theorem chord_arclength_le_sqrt_eta (D : MetricTrueFamData K) (hR : D.Rrest + 1 
     simp only [f]; nlinarith
   have hf_hi : ∀ s ∈ Icc a' b', f s ≤ Cf * c.η := fun s hs => by
     have h1 := (hbd s hs).2
-    have h2 : 0 ≤ c.rr - c.η := by linarith [c.mem.rr_mem.1, hηr2, hrlo]
+    have h0 : 0 ≤ ‖q s‖ := norm_nonneg _
+    have h2 : 0 ≤ c.rr + K.l₂ * c.η := by have := c.mem.rr_pos; have := c.η_pos; positivity
     have h3 : f s ≤ (c.rr + K.l₂ * c.η) ^ 2 - (c.rr - c.η) ^ 2 := by simp only [f]; nlinarith
     have h4 : (c.rr + K.l₂ * c.η) ^ 2 - (c.rr - c.η) ^ 2 =
         (1 + K.l₂) * (2 * c.rr + (K.l₂ - 1) * c.η) * c.η := by ring
@@ -1210,27 +1257,6 @@ theorem chord_arclength_le_sqrt_eta (D : MetricTrueFamData K) (hR : D.Rrest + 1 
       _ ≤ (1 + K.l₂) * (2 * K.rhi + K.l₂ * K.rlo) * c.η := by
           gcongr; exact c.η_pos.le
       _ = Cf * c.η := rfl
-  have hp'_mono : MonotoneOn p' (Icc a' b') := by
-    refine monotoneOn_of_deriv_nonneg (convex_Icc a' b')
-      (fun s _ => (hp'_d s).continuousAt.continuousWithinAt)
-      (fun s _ => (hp'_d s).differentiableAt.differentiableWithinAt) fun s hs => ?_
-    have hs' := interior_subset hs
-    rw [(hp'_d s).deriv]
-    have hτs : D.τlo ≤ ‖q s‖ := by linarith [(hbd s hs').1, c.mem.rr_mem.1, hη1a]
-    have hsf : κ0 * ‖v s‖ ^ 2 - D.C₁ * inner ℝ (q s) (v s) ^ 2 ≤ sphereForm c.G (q s) (v s) := by
-      have := sphereForm_ge_all_of_data D hR (q s) hτs (v s); rwa [← c.metric_eq] at this
-    have hric : 2 * κ0 * (cv * L ^ 2) ≤ f'' s + k * f' s ^ 2 := by
-      have hvs := hvs_ge s
-      have hk_ge : D.C₁ / 2 ≤ k := by simp only [k]; linarith
-      simp only [f'', f']
-      nlinarith [sq_nonneg (inner ℝ (q s) (v s))]
-    have hexp1 : 1 ≤ rexp (k * f s) := Real.one_le_exp (mul_nonneg hk.le (hf_nn s hs'))
-    have hprod : 2 * α * L ^ 2 ≤ k * (f'' s + k * f' s ^ 2) * rexp (k * f s) := by
-      have h0 : 0 ≤ 2 * κ0 * (cv * L ^ 2) := by positivity
-      have h1 : 2 * α * L ^ 2 = k * (2 * κ0 * (cv * L ^ 2)) := by simp only [α]; ring
-      rw [h1]
-      nlinarith
-    linarith
   -- Convexity of `p` on `[a', b']` implies `p(m) ≤ (p(a') + p(b')) / 2`
   have hp_conv : ConvexOn ℝ (Icc a' b') p :=
     convexOn_of_hasDerivWithinAt2_nonneg (convex_Icc a' b')
@@ -1239,7 +1265,7 @@ theorem chord_arclength_le_sqrt_eta (D : MetricTrueFamData K) (hR : D.Rrest + 1 
       (fun s _ => (hp'_d s).hasDerivWithinAt)
       (fun s hs => by
         have hs' := interior_subset hs
-        have hτs : D.τlo ≤ ‖q s‖ := by linarith [(hbd s hs').1, c.mem.rr_mem.1, hη1a]
+        have hτs : D.τlo ≤ ‖q s‖ := by linarith [(hbd s hs').1, c.mem.rr_mem.1, hη1a, D.hτrlo]
         have hsf : κ0 * ‖v s‖ ^ 2 - D.C₁ * inner ℝ (q s) (v s) ^ 2 ≤
             sphereForm c.G (q s) (v s) := by
           have := sphereForm_ge_all_of_data D hR (q s) hτs (v s); rwa [← c.metric_eq] at this
@@ -1248,51 +1274,60 @@ theorem chord_arclength_le_sqrt_eta (D : MetricTrueFamData K) (hR : D.Rrest + 1 
           have hk_ge : D.C₁ / 2 ≤ k := by simp only [k]; linarith
           simp only [f'', f']; nlinarith [sq_nonneg (inner ℝ (q s) (v s))]
         have hexp1 : 1 ≤ rexp (k * f s) := Real.one_le_exp (mul_nonneg hk.le (hf_nn s hs'))
-        have h1 : 2 * α * L ^ 2 = k * (2 * κ0 * (cv * L ^ 2)) := by simp only [α]; ring
-        have : 0 ≤ 2 * κ0 * (cv * L ^ 2) := by positivity
-        nlinarith)
-  have hmid := hp_conv.2 ⟨le_rfl, (ha'0.trans hb'0).le⟩ ⟨(ha'0.trans hb'0).le, le_rfl⟩
+        have hric_nn : 0 ≤ 2 * κ0 * (cv * L ^ 2) := by positivity
+        have hkric_nn : 0 ≤ k * (f'' s + k * f' s ^ 2) := mul_nonneg hk.le (hric_nn.trans hric)
+        have hprod : 2 * α * L ^ 2 ≤ k * (f'' s + k * f' s ^ 2) * rexp (k * f s) :=
+          calc 2 * α * L ^ 2
+              = k * (2 * κ0 * (cv * L ^ 2)) * 1 := by simp only [α]; ring
+            _ ≤ k * (f'' s + k * f' s ^ 2) * 1 := by gcongr
+            _ ≤ k * (f'' s + k * f' s ^ 2) * rexp (k * f s) :=
+              mul_le_mul_of_nonneg_left hexp1 hkric_nn
+        linarith only [hprod])
+  have hmid := hp_conv.2 ⟨le_rfl, (ha'.trans hb').le⟩ ⟨(ha'.trans hb').le, le_rfl⟩
     (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
   have hmid_pt : (1 / 2 : ℝ) • a' + (1 / 2 : ℝ) • b' = m := by simp only [m, smul_eq_mul]; ring
   rw [hmid_pt] at hmid
   have hpm_ge : 1 ≤ p m := by
-    have hm_mem : m ∈ Icc a' b' := ⟨by linarith [ha'0, hb'0], by linarith [ha'0, hb'0]⟩
+    have hm_mem : m ∈ Icc a' b' := by dsimp only [m]; constructor <;> linarith only [ha', hb']
     simp only [p, sub_self, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero,
       sub_zero]
     exact Real.one_le_exp (mul_nonneg hk.le (hf_nn m hm_mem))
   have hpa_le : p a' ≤ rexp (k * Cf * c.η) - α * L ^ 2 * ((b' - a') / 2) ^ 2 := by
-    have ha_mem : a' ∈ Icc a' b' := ⟨le_rfl, (ha'0.trans hb'0).le⟩
+    have ha_mem : a' ∈ Icc a' b' := ⟨le_rfl, (ha'.trans hb').le⟩
     have hsq : (a' - m) ^ 2 = ((b' - a') / 2) ^ 2 := by simp only [m]; ring
     simp only [p, hsq]
     have hf1 := hf_hi a' ha_mem
-    have : rexp (k * f a') ≤ rexp (k * Cf * c.η) := Real.exp_le_exp.2 (by nlinarith)
-    linarith
+    have hex : rexp (k * f a') ≤ rexp (k * Cf * c.η) :=
+      Real.exp_le_exp.2 (by rw [mul_assoc]; exact mul_le_mul_of_nonneg_left hf1 hk.le)
+    linarith only [hex]
   have hpb_le : p b' ≤ rexp (k * Cf * c.η) - α * L ^ 2 * ((b' - a') / 2) ^ 2 := by
-    have hb_mem : b' ∈ Icc a' b' := ⟨(ha'0.trans hb'0).le, le_rfl⟩
+    have hb_mem : b' ∈ Icc a' b' := ⟨(ha'.trans hb').le, le_rfl⟩
     have hsq : (b' - m) ^ 2 = ((b' - a') / 2) ^ 2 := by simp only [m]; ring
     simp only [p, hsq]
     have hf1 := hf_hi b' hb_mem
-    have : rexp (k * f b') ≤ rexp (k * Cf * c.η) := Real.exp_le_exp.2 (by nlinarith)
-    linarith
+    have hex : rexp (k * f b') ≤ rexp (k * Cf * c.η) :=
+      Real.exp_le_exp.2 (by rw [mul_assoc]; exact mul_le_mul_of_nonneg_left hf1 hk.le)
+    linarith only [hex]
   have hquad_le : α * L ^ 2 * ((b' - a') / 2) ^ 2 ≤ rexp (k * Cf * c.η) - 1 := by
-    simp only [smul_eq_mul] at hmid; linarith
+    simp only [smul_eq_mul] at hmid; linarith only [hmid, hpm_ge, hpa_le, hpb_le]
   have hexp_lin : rexp (k * Cf * c.η) - 1 ≤ 2 * (k * Cf * c.η) := by
     have hu0 : 0 ≤ k * Cf * c.η := by have := c.η_pos; positivity
     have hu1 : k * Cf * c.η ≤ 1 := by
-      have := (le_div_iff₀ (mul_pos hk hCf)).1 hηk; linarith
+      have h1 := (le_div_iff₀ (mul_pos hk hCf)).1 hηk; linarith only [h1]
     have hab := Real.abs_exp_sub_one_le (by rw [abs_of_nonneg hu0]; exact hu1)
     rw [abs_of_nonneg (sub_nonneg.2 (Real.one_le_exp hu0)), abs_of_nonneg hu0] at hab
     exact hab
-  have ht_le : |t| ≤ b' - a' := abs_le.2 ⟨by linarith [ht.1, hb'0], by linarith [ht.2, ha'0]⟩
+  have ht_le : |t| ≤ b' - a' :=
+    abs_le.2 ⟨by linarith only [ht.1, hb'], by linarith only [ht.2, ha']⟩
   have hnorm_sq : ‖t • launchW c z lam θ‖ ^ 2 ≤ (C_len * √c.η) ^ 2 := by
     rw [norm_smul, Real.norm_eq_abs, mul_pow, mul_pow, Real.sq_sqrt c.η_pos.le,
       Real.sq_sqrt (by positivity : (0 : ℝ) ≤ 8 * k * Cf / α)]
-    have ht2 : |t| ^ 2 ≤ 4 * ((b' - a') / 2) ^ 2 := by nlinarith [abs_nonneg t]
+    have ht2 : |t| ^ 2 ≤ 4 * ((b' - a') / 2) ^ 2 := by nlinarith only [ht_le, abs_nonneg t]
     have h1 : |t| ^ 2 * L ^ 2 ≤ 4 * (L ^ 2 * ((b' - a') / 2) ^ 2) := by
-      have := mul_le_mul_of_nonneg_right ht2 (sq_nonneg L); linarith
+      have hmul := mul_le_mul_of_nonneg_right ht2 (sq_nonneg L); linarith only [hmul]
     have h2 : L ^ 2 * ((b' - a') / 2) ^ 2 ≤ 2 * (k * Cf * c.η) / α := by
-      rw [le_div_iff₀ hα]; linarith
-    calc |t| ^ 2 * L ^ 2 ≤ 4 * (2 * (k * Cf * c.η) / α) := by linarith
+      rw [le_div_iff₀ hα]; linarith only [hquad_le, hexp_lin]
+    calc |t| ^ 2 * L ^ 2 ≤ 4 * (2 * (k * Cf * c.η) / α) := by linarith only [h1, h2]
       _ = 8 * k * Cf / α * c.η := by ring
   exact (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 hnorm_sq
 
@@ -1302,10 +1337,9 @@ end TrueFamUnique
 
 section GlobalKernel
 
-open MathlibExt.Analysis.Scattering.GeodesicExpMapKernelSplit3D (IsGeodesicFamily expMap expG
-  geodesicField)
+open MathlibExt.Analysis.Scattering.GeodesicExpMapKernelSplit3D (IsGeodesicFamily expMap expG)
 open MathlibExt.Analysis.Scattering.CurvedGrazingGeodesicExistencePicard3D (christoffel
-  christoffel_spec solveLM_spec isCoercive_of_lower koszulForm)
+  christoffel_spec solveLM_spec isCoercive_of_lower)
 open MathlibExt.Analysis.Scattering.GeodesicFlowC2Dependence3D (metricDeriv koszulLin
   koszulLin_apply koszulCLM_metricDeriv)
 open MathlibExt.Analysis.Scattering.ChartLaunchPsi3D (launchP launchPsi launchPsi_spec
@@ -1335,15 +1369,16 @@ theorem christoffel_eq_neg_chrMap {g : Form3D} (hg : ThinCapDefs3D.SmoothMetric 
   have hdiff : Differentiable ℝ g := hg.smooth.differentiable (by norm_num)
   have hspec1 : ∀ w, g x (christoffel g (metricDeriv g) x v) w = -koszulLin g x v w := fun w => by
     rw [christoffel, koszulCLM_metricDeriv,
-      solveLM_spec (isCoercive_of_lower hc0 hcg) (-koszulLin g x v) w]
+      solveLM_spec (isCoercive_of_lower hc0 (fun a => by simpa [sq, mul_assoc] using hcg a))
+        (-koszulLin g x v) w]
     rfl
   have hspec2 : ∀ w, g x (chrMap g x v v) w = koszulLin g x v w := fun w => by
     rw [inner_chrMap hdiff hg.symm hdet v v w]
-    simp only [koszulLin, ContinuousLinearMap.sub_apply, ContinuousLinearMap.smul_apply,
-      ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply, smul_eq_mul]
+    simp only [koszulLin, sub_apply, smul_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.apply_apply, smul_eq_mul]
     ring
   have hzero : ∀ w, g x (christoffel g (metricDeriv g) x v + chrMap g x v v) w = 0 := fun w => by
-    rw [map_add, ContinuousLinearMap.add_apply, hspec1 w, hspec2 w, neg_add_cancel]
+    rw [map_add, add_apply, hspec1 w, hspec2 w, neg_add_cancel]
   set d := christoffel g (metricDeriv g) x v + chrMap g x v v
   have hd0 : d = 0 := by
     by_contra hne
@@ -1409,7 +1444,7 @@ theorem exists_capExpPkg (K : ChartClass) : Nonempty (CapExpPkg K) := by
   have hη₁_lt : η₁ < (1 + K.dlo) * K.rlo := by
     have hpos : 0 < (1 + K.dlo) * K.rlo := by have := K.rlo_pos; have := K.dlo_pos; positivity
     linarith [min_le_right (famEta K) ((1 + K.dlo) * K.rlo / 2)]
-  have hco : ∀ l ∈ capU, ∀ x, GeodesicExpMapKernelSplit3D.IsCoercive (capMetric K.G (l, x)) :=
+  have hco : ∀ l ∈ capU, ∀ x, IsCoercive (capMetric K.G (l, x)) :=
     fun l hl x => ChartLaunchPsi3D.isCoercive_of_pos fun a ha =>
       capMetric_pos (fun z => K.G_metric.coercive z) hl x ha
   obtain ⟨δ, ε, φ, hs⟩ := exists_paramSetting isOpen_capU
@@ -1465,8 +1500,8 @@ theorem exists_capExpPkg (K : ChartClass) : Nonempty (CapExpPkg K) := by
     hinv := fun c hc x w hx hw => by
       have hl := hmemK c hc
       obtain ⟨C, S, hpsi⟩ := hs.psiSetting hε₁ hε₁_le hsm (Metric.self_subset_cthickening _ hl)
-      have h1 := hpsi.fam.flow_one (hpsi.mem_P (by linarith) hw.le)
-      have h2 := hpsi.psi_exp (by linarith) hw
+      have h1 := hpsi.fam.flow_one (hpsi.mem_P (x := x) (w := w) (by linarith) hw.le)
+      have h2 := hpsi.psi_exp (x := x) (by linarith) hw
       rw [slice_capMetric, ← c.metric_eq] at h1 h2
       exact ⟨h1, h2⟩ }⟩
 
@@ -1475,6 +1510,7 @@ variable {K : ChartClass}
 /-- Shorthand for the chart exponential map `w ↦ exp_z w` from `CapExpPkg`, cut off to `0`
 outside the open ball `ball 0 pkg.ε₁` so it is globally Borel measurable. -/
 def expAt (pkg : CapExpPkg K) (c : ChartAt K) (z w : E3) : E3 :=
+  letI := Classical.propDecidable
   if w ∈ Metric.ball (0 : E3) pkg.ε₁ then
     expMap (pullMetric c.O c.rr c.d c.η c.G) (pkg.φ (capParam c.O c.rr c.d c.η)) (z, w)
   else 0
@@ -1482,18 +1518,23 @@ def expAt (pkg : CapExpPkg K) (c : ChartAt K) (z w : E3) : E3 :=
 lemma expAt_eq_expMap (pkg : CapExpPkg K) (c : ChartAt K) (z : E3) {w : E3}
     (hw : w ∈ Metric.ball (0 : E3) pkg.ε₁) :
     expAt pkg c z w =
-      expMap (pullMetric c.O c.rr c.d c.η c.G) (pkg.φ (capParam c.O c.rr c.d c.η)) (z, w) :=
-  if_pos hw
+      expMap (pullMetric c.O c.rr c.d c.η c.G) (pkg.φ (capParam c.O c.rr c.d c.η)) (z, w) := by
+  simp [expAt, hw]
+
+private lemma contDiffOn_pullMetric_four (c : ChartAt K) :
+    ContDiffOn ℝ 4 (pullMetric c.O c.rr c.d c.η c.G) univ := by
+  have h1 : ContDiff ℝ 4 (fun x : E3 => capMetric c.G (capParam c.O c.rr c.d c.η, x)) :=
+    (contDiff_capMetric (c.metric_eq.symm ▸ K.G_smooth)).comp
+      (contDiff_const (c := capParam c.O c.rr c.d c.η) |>.prodMk contDiff_id)
+  have h2 : (fun x => capMetric c.G (capParam c.O c.rr c.d c.η, x)) =
+      pullMetric c.O c.rr c.d c.η c.G := slice_capMetric c.G c.O c.rr c.d c.η
+  rw [h2] at h1; exact h1.contDiffOn
 
 lemma measurable_expAt (pkg : CapExpPkg K) (c : ChartAt K) (hη : c.η ≤ pkg.η₁)
     {z : E3} (hz : ‖z‖ ≤ 1) : Measurable (expAt pkg c z) := by
   obtain ⟨C, S, hF⟩ := pkg.hFam c hη
-  have hG4 : ContDiffOn ℝ 4 (pullMetric c.O c.rr c.d c.η c.G) univ := by
-    have h1 := (contDiff_capMetric (c.metric_eq.symm ▸ K.G_smooth)).comp
-      (contDiff_const (c := capParam c.O c.rr c.d c.η) |>.prodMk contDiff_id)
-    have h2 : (fun x => capMetric c.G (capParam c.O c.rr c.d c.η, x)) =
-        pullMetric c.O c.rr c.d c.η c.G := slice_capMetric c.G c.O c.rr c.d c.η
-    rw [h2] at h1; exact h1.contDiffOn
+  have hG4 : ContDiffOn ℝ 4 (pullMetric c.O c.rr c.d c.η c.G) univ :=
+    contDiffOn_pullMetric_four c
   have hcont : ContinuousOn (fun w => expMap (pullMetric c.O c.rr c.d c.η c.G)
       (pkg.φ (capParam c.O c.rr c.d c.η)) (z, w)) (Metric.ball (0 : E3) pkg.ε₁) := by
     intro w hw
@@ -1502,10 +1543,12 @@ lemma measurable_expAt (pkg : CapExpPkg K) (c : ChartAt K) (hη : c.η ≤ pkg.�
     have hcd := (contDiffOn_expMap_three hF hG4).contDiffAt
       ((ChartLaunchPsi3D.isOpen_launchP 1 pkg.ε).mem_nhds hP)
     exact (hcd.continuousAt.comp (continuousAt_const.prodMk continuousAt_id)).continuousWithinAt
+  classical
   exact ContinuousOn.measurable_piecewise hcont continuous_const.continuousOn measurableSet_ball
 
 /-- Measurable inverse exponential map `ψ_z(y)` cut off outside `ball z pkg.ρψ`. -/
 def psiAt (pkg : CapExpPkg K) (c : ChartAt K) (z y : E3) : E3 :=
+  letI := Classical.propDecidable
   if y ∈ Metric.ball z pkg.ρψ then
     launchPsi (pullMetric c.O c.rr c.d c.η c.G) (pkg.φ (capParam c.O c.rr c.d c.η)) pkg.ε₁ (z, y)
   else 0
@@ -1517,6 +1560,7 @@ lemma measurable_psiAt (pkg : CapExpPkg K) (c : ChartAt K) (hη : c.η ≤ pkg.�
     intro y hy
     have hcd := (pkg.hball c hη z y hz (by simpa [Metric.mem_ball, dist_eq_norm] using hy.le)).1
     exact ((hcd.continuousAt).comp (continuousAt_const.prodMk continuousAt_id)).continuousWithinAt
+  classical
   exact ContinuousOn.measurable_piecewise hcont continuous_const.continuousOn measurableSet_ball
 
 /-- On `ball 0 pkg.ε₁`, `w ↦ expAt pkg c z w` is differentiable with nowhere-vanishing Jacobian
@@ -1527,12 +1571,8 @@ lemma expAt_diff_and_det (pkg : CapExpPkg K) (c : ChartAt K) (hη : c.η ≤ pkg
       (∀ v : E3, (1 / 2 : ℝ) * ‖v‖ ≤ ‖fderiv ℝ (expAt pkg c z) w v‖) ∧
       (fderiv ℝ (expAt pkg c z) w).det ≠ 0 := by
   obtain ⟨C, S, hF⟩ := pkg.hFam c hη
-  have hG4 : ContDiffOn ℝ 4 (pullMetric c.O c.rr c.d c.η c.G) univ := by
-    have h1 := (contDiff_capMetric (c.metric_eq.symm ▸ K.G_smooth)).comp
-      (contDiff_const (c := capParam c.O c.rr c.d c.η) |>.prodMk contDiff_id)
-    have h2 : (fun x => capMetric c.G (capParam c.O c.rr c.d c.η, x)) =
-        pullMetric c.O c.rr c.d c.η c.G := slice_capMetric c.G c.O c.rr c.d c.η
-    rw [h2] at h1; exact h1.contDiffOn
+  have hG4 : ContDiffOn ℝ 4 (pullMetric c.O c.rr c.d c.η c.G) univ :=
+    contDiffOn_pullMetric_four c
   have hw_lt : ‖w‖ < pkg.ε₁ := by simpa [Metric.mem_ball, dist_zero_right] using hw
   have hP : (z, w) ∈ launchP 1 pkg.ε := ⟨by linarith, by linarith [pkg.hε₁_le, pkg.hε₁]⟩
   have hcdG : ContDiffAt ℝ 3
@@ -1554,14 +1594,14 @@ lemma expAt_diff_and_det (pkg : CapExpPkg K) (c : ChartAt K) (hη : c.η ≤ pkg
         expG (pullMetric c.O c.rr c.d c.η c.G) (pkg.φ (capParam c.O c.rr c.d c.η)) (z, u) := by
       filter_upwards [Metric.isOpen_ball.mem_nhds hw] with u hu
       exact expAt_eq_expMap pkg c z hu
-    have hlin : HasFDerivAt (fun u : E3 => z + u) (ContinuousLinearMap.id ℝ E3) w := by
-      simpa using (hasFDerivAt_const z w).add (hasFDerivAt_id w)
+    have hlin : HasFDerivAt (fun u : E3 => z + u) (ContinuousLinearMap.id ℝ E3) w :=
+      ((hasFDerivAt_const z w).add (hasFDerivAt_id w)).congr_fderiv (zero_add _)
     exact (hlin.add hdG).congr_of_eventuallyEq hev
   have hsm := pkg.hsm c hη z w (by linarith) hw_lt.le
   have hlow : ∀ v : E3, (1 / 2 : ℝ) * ‖v‖ ≤ ‖fderiv ℝ (expAt pkg c z) w v‖ := by
     intro v
-    rw [hdE.fderiv, ContinuousLinearMap.add_apply, ContinuousLinearMap.id_apply,
-      ContinuousLinearMap.comp_apply]
+    rw [hdE.fderiv, add_apply, ContinuousLinearMap.id_apply,
+      ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply]
     have hGv : ‖fderiv ℝ (expG (pullMetric c.O c.rr c.d c.η c.G)
         (pkg.φ (capParam c.O c.rr c.d c.η))) (z, w) ((0 : E3), v)‖ ≤ (1 / 2) * ‖v‖ := by
       calc _ ≤ ‖fderiv ℝ (expG (pullMetric c.O c.rr c.d c.η c.G)
@@ -1581,28 +1621,24 @@ lemma expAt_diff_and_det (pkg : CapExpPkg K) (c : ChartAt K) (hη : c.η ≤ pkg
     have : ‖u - v‖ = 0 := le_antisymm (by linarith) (norm_nonneg _)
     exact sub_eq_zero.1 (norm_eq_zero.1 this)
   have hdet : (fderiv ℝ (expAt pkg c z) w).det ≠ 0 := by
-    have hbij := (LinearMap.injective_iff_bijective
-      (f := ((fderiv ℝ (expAt pkg c z) w) : E3 →ₗ[ℝ] E3))).1 hinj
-    exact (LinearMap.isUnit_iff_isUnit_det _).1
-      ((Module.End.isUnit_iff _).2 hbij) |>.ne_zero
+    have hbij : Function.Bijective ((fderiv ℝ (expAt pkg c z) w) : E3 →ₗ[ℝ] E3) :=
+      ⟨hinj, LinearMap.injective_iff_surjective.1 hinj⟩
+    exact ((LinearMap.isUnit_iff_isUnit_det _).1
+      ((Module.End.isUnit_iff _).2 hbij)).ne_zero
   exact ⟨hdE.differentiableAt, hlow, hdet⟩
 
-/-- **Distance distortion of `expAt`**: for `‖z‖ ≤ 1` and `‖w‖ < pkg.ε₁`,
-`‖expAt pkg c z w - z‖ ≤ (3 / 2) * ‖w‖`. -/
-lemma norm_expAt_sub_le (pkg : CapExpPkg K) (c : ChartAt K) (hη : c.η ≤ pkg.η₁)
+/-- Nonlinear remainder bound `‖expG (z, w)‖ ≤ (1 / 2) * ‖w‖` on `‖w‖ ≤ pkg.ε₁`. -/
+private lemma norm_expG_le (pkg : CapExpPkg K) (c : ChartAt K) (hη : c.η ≤ pkg.η₁)
     {z : E3} (hz : ‖z‖ ≤ 1) {w : E3} (hw : ‖w‖ ≤ pkg.ε₁) :
-    ‖expAt pkg c z w - z‖ ≤ (3 / 2 : ℝ) * ‖w‖ := by
+    ‖expG (pullMetric c.O c.rr c.d c.η c.G) (pkg.φ (capParam c.O c.rr c.d c.η)) (z, w)‖ ≤
+      (1 / 2 : ℝ) * ‖w‖ := by
   obtain ⟨C, S, hF⟩ := pkg.hFam c hη
-  have hG4 : ContDiffOn ℝ 4 (pullMetric c.O c.rr c.d c.η c.G) univ := by
-    have h1 := (contDiff_capMetric (c.metric_eq.symm ▸ K.G_smooth)).comp
-      (contDiff_const (c := capParam c.O c.rr c.d c.η) |>.prodMk contDiff_id)
-    have h2 : (fun x => capMetric c.G (capParam c.O c.rr c.d c.η, x)) =
-        pullMetric c.O c.rr c.d c.η c.G := slice_capMetric c.G c.O c.rr c.d c.η
-    rw [h2] at h1; exact h1.contDiffOn
+  have hG4 : ContDiffOn ℝ 4 (pullMetric c.O c.rr c.d c.η c.G) univ :=
+    contDiffOn_pullMetric_four c
   have hG0 : expG (pullMetric c.O c.rr c.d c.η c.G) (pkg.φ (capParam c.O c.rr c.d c.η)) (z, 0) =
       0 := by
     have hP0 : (z, (0 : E3)) ∈ launchP 1 pkg.ε :=
-      ⟨by linarith, by simpa using lt_of_lt_of_le pkg.hε₁ (by linarith [pkg.hε₁_le])⟩
+      ⟨by linarith, by simpa using (by linarith [pkg.hε₁, pkg.hε₁_le] : (0 : ℝ) < pkg.ε)⟩
     have h1 := hF.flow_one hP0
     have h2 := hF.flow_zero hP0 (hF.Icc_subset ⟨zero_le_one, le_rfl⟩)
     have h3 : expMap (pullMetric c.O c.rr c.d c.η c.G) (pkg.φ (capParam c.O c.rr c.d c.η)) (z, 0) =
@@ -1636,9 +1672,19 @@ lemma norm_expAt_sub_le (pkg : CapExpPkg K) (c : ChartAt K) (hη : c.η ≤ pkg.
     (Metric.mem_closedBall_self pkg.hε₁.le)
     (by simpa [Metric.mem_closedBall, dist_zero_right] using hw)
   rw [hG0, sub_zero, sub_zero] at hlip
+  exact hlip
+
+/-- **Distance distortion of `expAt`**: for `‖z‖ ≤ 1` and `‖w‖ < pkg.ε₁`,
+`‖expAt pkg c z w - z‖ ≤ (3 / 2) * ‖w‖`. -/
+lemma norm_expAt_sub_le (pkg : CapExpPkg K) (c : ChartAt K) (hη : c.η ≤ pkg.η₁)
+    {z : E3} (hz : ‖z‖ ≤ 1) {w : E3} (hw : ‖w‖ < pkg.ε₁) :
+    ‖expAt pkg c z w - z‖ ≤ (3 / 2 : ℝ) * ‖w‖ := by
+  have hG := norm_expG_le pkg c hη hz hw.le
+  have hw_ball : w ∈ Metric.ball (0 : E3) pkg.ε₁ := by
+    simpa [Metric.mem_ball, dist_zero_right] using hw
   have heq : expAt pkg c z w - z = w +
       expG (pullMetric c.O c.rr c.d c.η c.G) (pkg.φ (capParam c.O c.rr c.d c.η)) (z, w) := by
-    simp only [expAt, expMap]; abel
+    rw [expAt_eq_expMap pkg c z hw_ball]; simp only [expMap]; abel
   rw [heq]
   calc ‖w + expG (pullMetric c.O c.rr c.d c.η c.G) (pkg.φ (capParam c.O c.rr c.d c.η)) (z, w)‖
       ≤ ‖w‖ + ‖expG (pullMetric c.O c.rr c.d c.η c.G) (pkg.φ (capParam c.O c.rr c.d c.η)) (z, w)‖ :=
@@ -1662,10 +1708,13 @@ lemma psiAt_expAt (pkg : CapExpPkg K) (c : ChartAt K) (hη : c.η ≤ pkg.η₁)
     ‖w‖ < safeExpRad pkg).trans_le (min_le_right _ _)
   have hdist : expAt pkg c z w ∈ Metric.ball z pkg.ρψ := by
     rw [Metric.mem_ball, dist_eq_norm]
-    calc ‖expAt pkg c z w - z‖ ≤ (3 / 2) * ‖w‖ := norm_expAt_sub_le pkg c hη hz hw1.le
+    calc ‖expAt pkg c z w - z‖ ≤ (3 / 2) * ‖w‖ := norm_expAt_sub_le pkg c hη hz hw1
       _ < (3 / 2) * (pkg.ρψ / 2) := by gcongr
       _ < pkg.ρψ := by linarith [pkg.hρψ]
+  have hw_ball : w ∈ Metric.ball (0 : E3) pkg.ε₁ := by
+    simpa [Metric.mem_ball, dist_zero_right] using hw1
   simp only [psiAt, hdist, ↓reduceIte]
+  rw [expAt_eq_expMap pkg c z hw_ball]
   exact (pkg.hinv c hη z w (by linarith) hw1).2
 
 /-- **Canonical geodesic equals `expMap`**: whenever `c.η ≤ min (etaCanon D) pkg.η₁`, `‖z‖ ≤ 1`,
@@ -1679,14 +1728,20 @@ theorem canonicalGeo_eq_expMap (D : MetricTrueFamData K) (pkg : CapExpPkg K) (c 
   obtain ⟨C, S, hF⟩ := pkg.hFam c hη1
   set g := pullMetric c.O c.rr c.d c.η c.G
   have hg_sm : ThinCapDefs3D.SmoothMetric g :=
-    (polarCapChart c.O c.rr c.d c.η (K.l₂ * c.η) c.G c.s₀_pos c.mem.metric).metric_pull
+    { smooth := PolarCapScatChart3D.contDiff_pullMetric c.mem.metric.smooth
+      symm := fun w a b => by
+        simp only [g, PolarCapScatChart3D.pullMetric_apply]
+        exact c.mem.metric.symm _ _ _
+      coercive := fun w => ChartLaunchPsi3D.isCoercive_of_pos fun a ha =>
+        PolarCapScatChart3D.pullMetric_pos c.s₀_pos c.mem.metric.coercive w a ha }
+  set A := ambientGeo (c.metric_eq.symm ▸ D.hUM)
   set W := launchW c z lam θ
   have hP : (z, t • W) ∈ launchP 1 pkg.ε :=
     ⟨by linarith, hw.trans_le (pkg.hε₁_le.trans (by linarith [pkg.hε₁, pkg.hε₁_le]))⟩
   set q₂ : ℝ → E3 := fun s => (pkg.φ (capParam c.O c.rr c.d c.η) (z, t • W) s).1
   set v₂ : ℝ → E3 := fun s => (pkg.φ (capParam c.O c.rr c.d c.η) (z, t • W) s).2
-  set Y₁ : ℝ → E3 := fun s => gl c (ambientGeo (c.metric_eq.symm ▸ D.hUM)) z lam θ (s * t)
-  set V₁ : ℝ → E3 := fun s => t • gv c (ambientGeo (c.metric_eq.symm ▸ D.hUM)) z lam θ (s * t)
+  set Y₁ : ℝ → E3 := fun s => gl c A z lam θ (s * t)
+  set V₁ : ℝ → E3 := fun s => t • gv c A z lam θ (s * t)
   set Y₂ : ℝ → E3 := fun s => Ψ c.O c.rr c.d c.η (q₂ s)
   set V₂ : ℝ → E3 := fun s => fderiv ℝ (Ψ c.O c.rr c.d c.η) (q₂ s) (v₂ s)
   have hq₂d : ∀ s ∈ Icc (0 : ℝ) 1, HasDerivAt q₂ (v₂ s) s := fun s hs => by
@@ -1699,32 +1754,34 @@ theorem canonicalGeo_eq_expMap (D : MetricTrueFamData K) (pkg : CapExpPkg K) (c 
         (christoffel_eq_neg_chrMap hg_sm (q₂ s) (v₂ s))
   have hY₁d : ∀ s ∈ Icc (0 : ℝ) 1, HasDerivAt Y₁ (V₁ s) s := fun s _ => by
     have hl : HasDerivAt (fun r => r * t) t s := by simpa using (hasDerivAt_id s).mul_const t
-    exact ((ambientGeo (c.metric_eq.symm ▸ D.hUM)).hasDerivAt_Y _ _ (s * t)).scomp s hl
+    exact (A.hasDerivAt_Y (Ψ c.O c.rr c.d c.η z) (uvec c z lam θ) (s * t)).scomp s hl
   have hV₁d : ∀ s ∈ Icc (0 : ℝ) 1, HasDerivAt V₁ (-chrMap c.G (Y₁ s) (V₁ s) (V₁ s)) s :=
     fun s _ => by
       have hl : HasDerivAt (fun r => r * t) t s := by simpa using (hasDerivAt_id s).mul_const t
-      have h := (((ambientGeo (c.metric_eq.symm ▸ D.hUM)).hasDerivAt_Yd _ _ (s * t)).scomp
+      have h := ((A.hasDerivAt_Yd (Ψ c.O c.rr c.d c.η z) (uvec c z lam θ) (s * t)).scomp
         s hl).const_smul t
       refine h.congr_deriv ?_
-      simp only [V₁, Y₁, gl, gv, chrMap, map_smul, ContinuousLinearMap.smul_apply, smul_neg]
+      simp only [V₁, Y₁, gl, gv, map_smul, smul_apply, smul_neg, smul_smul]
   have hY₂d : ∀ s ∈ Icc (0 : ℝ) 1, HasDerivAt Y₂ (V₂ s) s := fun s hs => by
-    have hΨ := ((contDiff_Ψ (n := 1)).differentiable one_ne_zero (q₂ s)).hasFDerivAt
+    have hΨ := ((contDiff_Ψ (O := c.O) (r := c.rr) (d := c.d) (η := c.η) (n := 1)).differentiable
+      one_ne_zero (q₂ s)).hasFDerivAt
     exact hΨ.comp_hasDerivAt s (hq₂d s hs)
   have hV₂d : ∀ s ∈ Icc (0 : ℝ) 1, HasDerivAt V₂ (-chrMap c.G (Y₂ s) (V₂ s) (V₂ s)) s :=
     fun s hs => by
-      have hDΨ := (((contDiff_Ψ.fderiv_right (m := 1) (by norm_num)).differentiable
+      have hDΨ := ((((contDiff_Ψ (O := c.O) (r := c.rr) (d := c.d) (η := c.η)
+        (n := 2)).fderiv_right (m := 1) (by norm_num)).differentiable
         one_ne_zero (q₂ s)).hasFDerivAt).comp_hasDerivAt s (hq₂d s hs)
       refine (hDΨ.clm_apply (hv₂d s hs)).congr_deriv ?_
       have hlaw := law_chart (O := c.O) (r := c.rr) (d := c.d) (η := c.η) c.s₀_pos c.mem.metric
         (q₂ s) (v₂ s) (v₂ s)
-      simp only [map_neg, g, Y₂, V₂]
+      simp only [Function.comp_apply, map_neg, g, Y₂, V₂]
       rw [hlaw]
       abel
   have h0Y : Y₁ 0 = Y₂ 0 := by
-    simp only [Y₁, Y₂, q₂, zero_mul, gl, (ambientGeo _).Y_zero, hF.init (z, t • W) hP]
+    simp only [Y₁, Y₂, q₂, zero_mul, gl, A.Y_zero, hF.init (z, t • W) hP]
   have h0V : V₁ 0 = V₂ 0 := by
-    simp only [V₁, V₂, q₂, v₂, zero_mul, gv, (ambientGeo _).Yd_zero, hF.init (z, t • W) hP,
-      uvec, map_smul]
+    simp only [V₁, V₂, q₂, v₂, zero_mul, gv, A.Yd_zero, hF.init (z, t • W) hP,
+      uvec, map_smul, W]
   have heq := geodesic_ode_unique_Icc_right c.mem.metric
     (fun s hs => (hY₁d s hs).continuousAt.continuousWithinAt)
     (fun s hs => (hV₁d s hs).continuousAt.continuousWithinAt)
@@ -1736,16 +1793,22 @@ theorem canonicalGeo_eq_expMap (D : MetricTrueFamData K) (pkg : CapExpPkg K) (c 
     (fun s hs => hV₂d s (Ico_subset_Icc_self hs)) h0Y h0V 1 ⟨zero_le_one, le_rfl⟩
   have h1 := heq.1
   simp only [Y₁, Y₂, one_mul] at h1
-  have hq1 : q₂ 1 = expAt pkg c z (t • W) := (pkg.hinv c hη1 z (t • W) (by linarith) hw).1
-  rw [canonicalGeo, h1, hq1, if_pos (Ψ_mem_capH c.s₀_pos _), (isInvPair_cap c.s₀_pos).left]
+  have hw_ball : t • W ∈ Metric.ball (0 : E3) pkg.ε₁ := by
+    simpa [Metric.mem_ball, dist_zero_right] using hw
+  have hq1 : q₂ 1 = expAt pkg c z (t • W) := by
+    rw [expAt_eq_expMap pkg c z hw_ball]
+    exact (pkg.hinv c hη1 z (t • W) (by linarith) hw).1
+  classical
+  dsimp only [canonicalGeo]
+  rw [h1, hq1, ite_eq_left_iff.2 (fun h => absurd (Ψ_mem_capH c.s₀_pos _) h),
+    (isInvPair_cap (O := c.O) c.s₀_pos).left]
 
 /-- Coordinate velocity `symPair` in real 6-vector form:
 `symPair a i = ((kernelTensorVec (a 0) (a 1) (a 2) i : ℝ) : ℂ)`. -/
 lemma symPair_apply_eq_kernelTensorVec (a : E3) (i : Fin 6) :
     symPair a i = ((kernelTensorVec (a 0) (a 1) (a 2) i : ℝ) : ℂ) := by
   fin_cases i <;>
-    simp [symPair, toSym6, kernelTensorVec, ScatTensorDefs3D.symIdx, ScatTensorDefs3D.symCoef,
-      sq, mul_assoc]
+    simp [symPair, toSym6, kernelTensorVec, ScatTensorDefs3D.symIdx, ScatTensorDefs3D.symCoef, sq]
 
 /-- Arrival frame velocity along the exponential ray `w = s • D(z) lv(λ, θ)` evaluated at `y`:
 `(D_w expAt(z, w) (D(z) lv(λ, θ)))_i / scale(y)_i`. -/
@@ -1796,12 +1859,27 @@ lemma etaKernel_pos (D : MetricTrueFamData K) (hR : D.Rrest + 1 ≤ D.R₁) (pkg
   have h1 := etaZeta_pos D
   have h2 := etaCanon_pos D
   have h3 := pkg.hη₁
-  have h4 := etaDiam_pos (K := K) (lt_min one_pos (by have := pkg.hρψ; positivity))
-  have h5 := (chord_arclength_le_sqrt_eta D hR).choose_spec.2.choose_spec.1
+  have hρ6 : 0 < min (1 : ℝ) (pkg.ρψ / 6) := lt_min one_pos (div_pos pkg.hρψ (by norm_num))
+  have h4 : 0 < etaDiam K (min 1 (pkg.ρψ / 6)) := etaDiam_pos hρ6
+  have h5 : 0 < (chord_arclength_le_sqrt_eta D hR).choose_spec.2.choose :=
+    (chord_arclength_le_sqrt_eta D hR).choose_spec.2.choose_spec.1
   have h6 : 0 < (chord_arclength_le_sqrt_eta D hR).choose :=
     (chord_arclength_le_sqrt_eta D hR).choose_spec.1
-  have h7 := safeExpRad_pos pkg
-  exact lt_min (lt_min h1 (lt_min h2 h3)) (lt_min (lt_min h4 h5) (by positivity))
+  have h7 : 0 < safeExpRad pkg := safeExpRad_pos pkg
+  have h8 : 0 < (safeExpRad pkg / (2 * (chord_arclength_le_sqrt_eta D hR).choose)) ^ 2 :=
+    sq_pos_of_pos (div_pos h7 (mul_pos two_pos h6))
+  exact lt_min (lt_min h1 (lt_min h2 h3)) (lt_min (lt_min h4 h5) h8)
+
+/-- Every point `z ∈ c.ch.region` satisfies `‖z‖ ≤ 1` once `c.η ≤ etaKernel D hR pkg`. -/
+lemma region_norm_le_one (D : MetricTrueFamData K) (hR : D.Rrest + 1 ≤ D.R₁) (pkg : CapExpPkg K)
+    {c : ChartAt K} (hη : c.η ≤ etaKernel D hR pkg) {z : E3} (hz : z ∈ c.ch.region) :
+    ‖z‖ ≤ 1 := by
+  have hρ : 0 < min 1 (pkg.ρψ / 6) := lt_min one_pos (by have := pkg.hρψ; positivity)
+  have hηd : c.η ≤ etaDiam K (min 1 (pkg.ρψ / 6)) :=
+    hη.trans ((min_le_right _ _).trans ((min_le_left _ _).trans (min_le_left _ _)))
+  have hhalf := norm_le_half_of_etaDiam hρ hηd hz
+  have hle1 : min 1 (pkg.ρψ / 6) / 2 ≤ 1 := by linarith [min_le_left (1 : ℝ) (pkg.ρψ / 6)]
+  exact hhalf.trans hle1
 
 /-- `diagLin (scale z) (lv lam θ) = launchW c z lam θ`. -/
 lemma diagLin_scale_lv (c : ChartAt K) (z : E3) (lam θ : ℝ) :
@@ -1839,20 +1917,30 @@ lemma measurable_launchAmp (pkg : CapExpPkg K) (c : ChartAt K) (hη : c.η ≤ p
     have hmom : Measurable fun κ : ℝ =>
         KernelToBox3D.launchMoment F (chiScaleRadius F) (chiScale F) κ := by
       unfold KernelToBox3D.launchMoment
-      exact (MeasureTheory.stronglyMeasurable_integral_prod_right
-        (f := fun κ u => chiScale F u * rexp (-F * u ^ 2 / (2 * κ)))
-        (by
-          have hχc : Continuous (chiScale F) :=
-            ScatCutKernelFourier3D.contDiff_chiScale.continuous
-          exact ((hχc.comp continuous_snd).measurable.mul
-            (Real.continuous_exp.measurable.comp
-              (((measurable_const.mul (measurable_snd.pow_const 2)).div
-                (measurable_const.mul measurable_fst))))).stronglyMeasurable)
-        (μ := volume.restrict (Ioc (-chiScaleRadius F) (chiScaleRadius F)))).measurable.congr
-        (fun κ => by
-          rw [intervalIntegral.integral_of_le (by
-            have := ScatCutKernelFourier3D.chiScaleRadius_pos F; linarith)]
-          rfl)
+      have hsm : StronglyMeasurable fun p : ℝ × ℝ =>
+          chiScale F p.2 ^ 2 * rexp (F * p.2 ^ 2 / (2 * p.1)) := by
+        have hχc : Continuous (chiScale F) := ScatCutKernelFourier3D.continuous_chiScale F
+        exact (((hχc.comp continuous_snd).measurable.pow_const 2).mul
+          (Real.continuous_exp.measurable.comp
+            ((measurable_const.mul (measurable_snd.pow_const 2)).div
+              (measurable_const.mul measurable_fst)))).stronglyMeasurable
+      rcases le_total (-chiScaleRadius F) (chiScaleRadius F) with hle | hle
+      · have hfn : (fun κ : ℝ => ∫ lam in (-chiScaleRadius F)..(chiScaleRadius F),
+            chiScale F lam ^ 2 * rexp (F * lam ^ 2 / (2 * κ))) =
+            fun κ : ℝ => ∫ lam in Ioc (-chiScaleRadius F) (chiScaleRadius F),
+              chiScale F lam ^ 2 * rexp (F * lam ^ 2 / (2 * κ)) := funext fun _ =>
+          intervalIntegral.integral_of_le hle
+        rw [hfn]
+        exact (hsm.integral_prod_right'
+          (ν := volume.restrict (Ioc (-chiScaleRadius F) (chiScaleRadius F)))).measurable
+      · have hfn : (fun κ : ℝ => ∫ lam in (-chiScaleRadius F)..(chiScaleRadius F),
+            chiScale F lam ^ 2 * rexp (F * lam ^ 2 / (2 * κ))) =
+            fun κ : ℝ => -(∫ lam in Ioc (chiScaleRadius F) (-chiScaleRadius F),
+              chiScale F lam ^ 2 * rexp (F * lam ^ 2 / (2 * κ))) := funext fun _ =>
+          intervalIntegral.integral_of_ge hle
+        rw [hfn]
+        exact (hsm.integral_prod_right'
+          (ν := volume.restrict (Ioc (chiScaleRadius F) (-chiScaleRadius F)))).measurable.neg
     have hψc : Measurable (psiCut cutEps) := (contDiff_psiCut cutEps_pos).continuous.measurable
     have hζc : Measurable zetaCut := (contDiff_psiCut (by norm_num)).continuous.measurable
     refine (((((hmom.comp hκ).div (measurable_const.mul hκ)).mul
@@ -1866,7 +1954,10 @@ lemma measurable_launchAmp (pkg : CapExpPkg K) (c : ChartAt K) (hη : c.η ≤ p
     exact Real.continuous_exp.measurable.comp
       ((measurable_const.div (hx.measurable.comp hy)).sub measurable_const)
   have hktv : ∀ k : Fin 6, Continuous fun v : ℝ × ℝ × ℝ => kernelTensorVec v.1 v.2.1 v.2.2 k := by
-    intro k; fin_cases k <;> simp [kernelTensorVec] <;> fun_prop
+    intro k
+    fin_cases k <;>
+      (dsimp only [kernelTensorVec, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue]
+       fun_prop)
   have hp : Measurable fun q : ℝ × ℝ × ℝ => kernelTensorVec q.2.1 (Real.cos q.1) (Real.sin q.1) i :=
     (hktv i).measurable.comp (measurable_snd.fst.prodMk
       ((Real.continuous_cos.measurable.comp measurable_fst).prodMk
@@ -1876,17 +1967,15 @@ lemma measurable_launchAmp (pkg : CapExpPkg K) (c : ChartAt K) (hη : c.η ≤ p
         fderiv ℝ e (q.2.2 • diagLin d (lv q.2.1 q.1)) (diagLin d (lv q.2.1 q.1)) := by
       have h1' : Measurable fun q : ℝ × ℝ × ℝ => fderiv ℝ e (q.2.2 • diagLin d (lv q.2.1 q.1)) :=
         (measurable_fderiv ℝ e).comp hsw
-      exact (ContinuousLinearMap.apply ℝ E3).continuous.measurable.comp_measurable
-        (h1'.prodMk hW) |> fun h => by
-          simpa using ((continuous_fst.clm_apply continuous_snd).measurable.comp (h1'.prodMk hW))
+      exact (continuous_fst.clm_apply continuous_snd).measurable.comp (h1'.prodMk hW)
     have hsc : ∀ k : Fin 3, Continuous fun y : E3 => scale c.rr c.d c.η y k := fun k => by
       unfold scale; split_ifs
       · exact ((PolarCapScatChart3D.contDiff_xc (n := 0)).continuous.pow 2).div
           ((PolarCapScatChart3D.contDiff_ρc (n := 0)).continuous)
           fun y => (ρc_pos c.s₀_pos y).ne'
       · exact (PolarCapScatChart3D.contDiff_xc (n := 0)).continuous
-    exact (WithLp.continuous_toLp 2 (Fin 3 → ℝ)).measurable.comp
-      (measurable_pi_lambda _ fun k =>
+    exact (EuclideanSpace.equiv (Fin 3) ℝ).symm.continuous.measurable.comp
+      (measurable_pi_iff.2 fun k =>
         ((EuclideanSpace.proj (𝕜 := ℝ) k).continuous.measurable.comp hfd).div
           ((hsc k).measurable.comp hy))
   have hq : Measurable fun q : ℝ × ℝ × ℝ =>
@@ -1897,6 +1986,331 @@ lemma measurable_launchAmp (pkg : CapExpPkg K) (c : ChartAt K) (hη : c.η ≤ p
         (((EuclideanSpace.proj (𝕜 := ℝ) 1).continuous.measurable.comp hv_m).prodMk
           ((EuclideanSpace.proj (𝕜 := ℝ) 2).continuous.measurable.comp hv_m)))
   exact (((h1.mul hwt).mul hexp).mul hp).mul hq
+
+/-- Every `y ∈ c.ch.region` lies in `expAt pkg c z '' ball 0 (safeExpRad pkg)`. -/
+lemma region_subset_image_expAt (pkg : CapExpPkg K) (c : ChartAt K)
+    (hη_pkg : c.η ≤ pkg.η₁) (hη_diam : c.η ≤ etaDiam K (min 1 (pkg.ρψ / 6)))
+    {z : E3} (hz : z ∈ c.ch.region) :
+    c.ch.region ⊆ expAt pkg c z '' Metric.ball (0 : E3) (safeExpRad pkg) := by
+  have hρ6_pos : 0 < min (1 : ℝ) (pkg.ρψ / 6) := lt_min one_pos (by have := pkg.hρψ; positivity)
+  have hz1 : ‖z‖ ≤ 1 := (norm_le_half_of_etaDiam hρ6_pos hη_diam hz).trans
+    (by linarith [min_le_left (1 : ℝ) (pkg.ρψ / 6)])
+  intro y hy
+  have hdist : ‖y - z‖ ≤ pkg.ρψ / 6 :=
+    (cap_diam_small hρ6_pos hη_diam hz hy).trans (min_le_right _ _)
+  have hball := pkg.hball c hη_pkg z y hz1 (by linarith [pkg.hρψ])
+  have hy_mem : y ∈ Metric.ball z pkg.ρψ := by
+    rw [Metric.mem_ball, dist_eq_norm]; linarith [pkg.hρψ]
+  set w := launchPsi (pullMetric c.O c.rr c.d c.η c.G)
+    (pkg.φ (capParam c.O c.rr c.d c.η)) pkg.ε₁ (z, y)
+  have hw_lt : ‖w‖ < pkg.ε₁ := hball.2.2.2.1
+  have hw_ball : w ∈ Metric.ball (0 : E3) pkg.ε₁ := by
+    simpa [Metric.mem_ball, dist_zero_right] using hw_lt
+  have hew : expAt pkg c z w = y := by rw [expAt_eq_expMap pkg c z hw_ball]; exact hball.2.2.2.2
+  have hG := norm_expG_le pkg c hη_pkg hz1 hw_lt.le
+  have hlow_dist : (1 / 2 : ℝ) * ‖w‖ ≤ ‖y - z‖ := by
+    have heq : y - z = w + expG (pullMetric c.O c.rr c.d c.η c.G)
+        (pkg.φ (capParam c.O c.rr c.d c.η)) (z, w) := by
+      rw [← hew, expAt_eq_expMap pkg c z hw_ball]; simp only [expMap]; abel
+    rw [heq]
+    have htri := norm_sub_norm_le w (-(expG (pullMetric c.O c.rr c.d c.η c.G)
+      (pkg.φ (capParam c.O c.rr c.d c.η)) (z, w)))
+    rw [sub_neg_eq_add, norm_neg] at htri
+    linarith
+  refine ⟨psiAt pkg c z y, ?_, by simp only [psiAt, hy_mem, ↓reduceIte]; exact hew⟩
+  rw [Metric.mem_ball, dist_zero_right]
+  simp only [psiAt, hy_mem, ↓reduceIte]
+  exact lt_min hw_lt (by linarith [hlow_dist, hdist, pkg.hρψ])
+
+/-- On the interior arc `Ioo a' b'`, the frame velocity `fam.vel z l θ t` equals the exponential-ray
+arrival velocity `expArrivalVel pkg c z (θ, l, t)`. -/
+private lemma famVel_eq_expArrivalVel (D : MetricTrueFamData K) (pkg : CapExpPkg K) (c : ChartAt K)
+    (hη_can : c.η ≤ etaCanon D) (hη_pkg : c.η ≤ pkg.η₁)
+    {fam : CurveFamily c.ch} {z : E3} (hz1 : ‖z‖ ≤ 1) {l θ a' b' t : ℝ} (ht : t ∈ Ioo a' b')
+    (hreg : ∀ s ∈ Ioo a' b', fam.γ z l θ s ∈ c.ch.region)
+    (hcan : ∀ s ∈ Ioo a' b', fam.γ z l θ s = canonicalGeo D c z l θ s)
+    (hsmall : ∀ s ∈ Ioo a' b', ‖s • launchW c z l θ‖ < pkg.ε₁) :
+    fam.vel z l θ t = expArrivalVel pkg c z (θ, l, t) := by
+  set W := launchW c z l θ
+  have hev : fam.γ z l θ =ᶠ[𝓝 t] fun s => expAt pkg c z (s • W) := by
+    filter_upwards [isOpen_Ioo.mem_nhds ht] with s hs
+    rw [hcan s hs]
+    exact canonicalGeo_eq_expMap D pkg c (le_min hη_can hη_pkg) hz1 (hsmall s hs)
+  have ht_ball : t • W ∈ Metric.ball (0 : E3) pkg.ε₁ := by
+    simpa [Metric.mem_ball, dist_zero_right] using hsmall t ht
+  have hd_lhs : HasDerivAt (fam.γ z l θ)
+      (∑ k, fam.vel z l θ t k • frame c.rr c.d c.η (fam.γ z l θ t) k) t :=
+    fam.hasDerivAt_γ z l θ t
+  have hd_rhs : HasDerivAt (fun s => expAt pkg c z (s • W))
+      (fderiv ℝ (expAt pkg c z) (t • W) W) t := by
+    have hdiff := (expAt_diff_and_det pkg c hη_pkg hz1 ht_ball).1.hasFDerivAt
+    have hray : HasDerivAt (fun s : ℝ => s • W) W t := by
+      simpa using (hasDerivAt_id t).smul_const W
+    exact hdiff.comp_hasDerivAt t hray
+  have hderiv_eq : ∑ k, fam.vel z l θ t k • frame c.rr c.d c.η (fam.γ z l θ t) k =
+      fderiv ℝ (expAt pkg c z) (t • W) W :=
+    (hd_lhs.congr_of_eventuallyEq hev.symm).unique hd_rhs
+  have hγt : fam.γ z l θ t = expAt pkg c z (t • W) := by
+    rw [hcan t ht]
+    exact canonicalGeo_eq_expMap D pkg c (le_min hη_can hη_pkg) hz1 (hsmall t ht)
+  have hsc_ne : ∀ k : Fin 3, scale c.rr c.d c.η (fam.γ z l θ t) k ≠ 0 := fun k => by
+    have hx := (hreg t ht).1
+    unfold scale; split_ifs
+    · exact div_ne_zero (pow_ne_zero 2 hx.ne') (ρc_pos c.s₀_pos _).ne'
+    · exact hx.ne'
+  ext k
+  have hk := congrArg (fun v : E3 => v k) hderiv_eq
+  have hlhs_k : (∑ j, fam.vel z l θ t j • frame c.rr c.d c.η (fam.γ z l θ t) j) k =
+      fam.vel z l θ t k * scale c.rr c.d c.η (fam.γ z l θ t) k := by
+    simp only [frame, smul_smul, Fin.sum_univ_three, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
+      PolarCapScatChart3D.e_apply]
+    fin_cases k <;> simp
+  rw [hlhs_k] at hk
+  dsimp only [W] at hγt hk
+  simp only [expArrivalVel, diagLin_scale_lv, ← hγt]
+  exact eq_div_of_mul_eq (hsc_ne k) hk
+
+/-- Both two-sheet pullbacks of `launchAmp` vanish outside `c.ch.region`. -/
+private lemma launchAmp_zero_outside (pkg : CapExpPkg K) (c : ChartAt K) (hη_pkg : c.η ≤ pkg.η₁)
+    (F : ℝ) {z : E3} (hz : z ∈ c.ch.region) (hz1 : ‖z‖ ≤ 1) (a b : Fin 6)
+    {y : E3} (hy_im : y ∈ expAt pkg c z '' Metric.ball (0 : E3) (safeExpRad pkg))
+    (hy_not : y ∉ c.ch.region) :
+    launchDens (scale c.rr c.d c.η z) (expAt pkg c z) (psiAt pkg c z) y *
+        |launchAmp pkg c F z a b (launchCoord (scale c.rr c.d c.η z) (psiAt pkg c z) y)| = 0 ∧
+      launchDens (scale c.rr c.d c.η z) (expAt pkg c z) (psiAt pkg c z) y *
+        |launchAmp pkg c F z a b
+          (flipS (launchCoord (scale c.rr c.d c.η z) (fun y' => -psiAt pkg c z y') y))| = 0 := by
+  set d := scale c.rr c.d c.η z
+  set e := expAt pkg c z
+  set ψz := psiAt pkg c z
+  have hsc_ne : ∀ k : Fin 3, d k ≠ 0 := fun k => by
+    dsimp only [d]; unfold scale; split_ifs
+    · exact div_ne_zero (pow_ne_zero 2 hz.1.ne') (ρc_pos c.s₀_pos _).ne'
+    · exact hz.1.ne'
+  obtain ⟨w, hw, rfl⟩ := hy_im
+  have hψw : ψz (e w) = w := psiAt_expAt pkg c hη_pkg hz1 hw
+  by_cases hc : cylS (diagLin (LaunchKernelCoV3D.dinv d) w) = 0
+  · have hd0 : launchDens d e ψz (e w) = 0 := by simp [launchDens, hψw, hc]
+    simp [hd0]
+  · have hcyl_inv : ∀ v : E3, cylS v ≠ 0 → launchPt (cylInv v) = v := fun v hv => by
+      have hs0 : 0 < cylS v := lt_of_le_of_ne (Real.sqrt_nonneg _) (Ne.symm hv)
+      ext k
+      fin_cases k
+      · simp [launchPt, cylInv, cylL, LaunchKernelCoV3D.lv_apply, mul_div_cancel₀ _ hs0.ne']
+      · change cylS v * lv (cylL v) (Complex.arg (⟨v 1, v 2⟩ : ℂ)) 1 = v 1
+        rw [(LaunchKernelCoV3D.lv_apply _ _).2.1]
+        have hcos := Complex.cos_arg (x := (⟨v 1, v 2⟩ : ℂ)) (by
+          intro h0
+          have h1 : v 1 = 0 := congrArg Complex.re h0
+          have h2 : v 2 = 0 := congrArg Complex.im h0
+          exact hv (by simp [cylS, h1, h2]))
+        have hcn : ‖(⟨v 1, v 2⟩ : ℂ)‖ = cylS v := by
+          rw [Complex.norm_def, Complex.normSq_apply]; simp [cylS, sq]
+        rw [hcos, hcn, mul_div_cancel₀ _ hs0.ne']
+      · change cylS v * lv (cylL v) (Complex.arg (⟨v 1, v 2⟩ : ℂ)) 2 = v 2
+        rw [(LaunchKernelCoV3D.lv_apply _ _).2.2]
+        have hsin := Complex.sin_arg (x := (⟨v 1, v 2⟩ : ℂ))
+        have hcn : ‖(⟨v 1, v 2⟩ : ℂ)‖ = cylS v := by
+          rw [Complex.norm_def, Complex.normSq_apply]; simp [cylS, sq]
+        rw [hsin, hcn, mul_div_cancel₀ _ hs0.ne']
+    have hpt_pos : diagLin d (launchPt (launchCoord d ψz (e w))) = w := by
+      simp only [launchCoord, hψw, hcyl_inv _ hc, LaunchKernelCoV3D.diagLin_diagLin_dinv hsc_ne]
+    have hpt_neg : (flipS (launchCoord d (fun y' => -ψz y') (e w))).2.2 •
+        diagLin d (lv (flipS (launchCoord d (fun y' => -ψz y') (e w))).2.1
+          (flipS (launchCoord d (fun y' => -ψz y') (e w))).1) = w := by
+      have hcm : cylS (diagLin (LaunchKernelCoV3D.dinv d) (-w)) ≠ 0 := by
+        simpa [map_neg, LaunchKernelCoV3D.cylS_neg] using hc
+      have h1 : (flipS (launchCoord d (fun y' => -ψz y') (e w))).2.2 •
+          diagLin d (lv (flipS (launchCoord d (fun y' => -ψz y') (e w))).2.1
+            (flipS (launchCoord d (fun y' => -ψz y') (e w))).1) =
+          -diagLin d (launchPt (launchCoord d (fun y' => -ψz y') (e w))) := by
+        simp only [flipS, neg_smul, ← map_smul, map_neg]; rfl
+      rw [h1]
+      simp only [launchCoord, hψw]
+      rw [hcyl_inv _ hcm, LaunchKernelCoV3D.diagLin_diagLin_dinv hsc_ne, neg_neg]
+    have ha1 : launchAmp pkg c F z a b (launchCoord d ψz (e w)) = 0 := by
+      unfold launchAmp
+      have heq : (launchCoord d ψz (e w)).2.2 •
+          diagLin d (lv (launchCoord d ψz (e w)).2.1 (launchCoord d ψz (e w)).1) = w := by
+        rw [← map_smul]; exact hpt_pos
+      dsimp only [d, e] at heq hy_not ⊢
+      simp [heq, Set.indicator_of_notMem hy_not]
+    have ha2 : launchAmp pkg c F z a b (flipS (launchCoord d (fun y' => -ψz y') (e w))) = 0 := by
+      unfold launchAmp
+      dsimp only [d, e] at hpt_neg hy_not ⊢
+      simp [hpt_neg, Set.indicator_of_notMem hy_not]
+    simp [ha1, ha2]
+
+/-- Two-sheet integrability of `launchAmp • u` on `launchVol.restrict (nearDom d ρ₂)`
+from `habs`. -/
+private lemma launchAmp_sheets_integrable (pkg : CapExpPkg K) (c : ChartAt K)
+    (hη_pkg : c.η ≤ pkg.η₁) (F : ℝ) {u : E3 → Sym6} (hu : StronglyMeasurable u)
+    {z : E3} (hz : z ∈ c.ch.region) (hz1 : ‖z‖ ≤ 1)
+    (habs : ∀ i j : Fin 6,
+      IntegrableOn (fun y => kernelTrueAbs pkg c F z y i j * ‖u y j‖) c.ch.region)
+    (a b : Fin 6) :
+    Integrable (fun q => launchAmp pkg c F z a b q • u (curvePt (scale c.rr c.d c.η z)
+        (expAt pkg c z) q) b)
+      (launchVol.restrict (nearDom (scale c.rr c.d c.η z) (safeExpRad pkg))) ∧
+    Integrable (fun q => launchAmp pkg c F z a b (flipS q) •
+        u (expAt pkg c z (-diagLin (scale c.rr c.d c.η z) (launchPt q))) b)
+      (launchVol.restrict (nearDom (scale c.rr c.d c.η z) (safeExpRad pkg))) := by
+  set d := scale c.rr c.d c.η z
+  set e := expAt pkg c z
+  set ψz := psiAt pkg c z
+  set ρ₂ := safeExpRad pkg
+  have hρ₂_le : ρ₂ ≤ pkg.ε₁ := min_le_left _ _
+  have hsc_ne : ∀ k : Fin 3, d k ≠ 0 := fun k => by
+    dsimp only [d]; unfold scale; split_ifs
+    · exact div_ne_zero (pow_ne_zero 2 hz.1.ne') (ρc_pos c.s₀_pos _).ne'
+    · exact hz.1.ne'
+  have he_diff : ∀ w ∈ Metric.ball (0 : E3) ρ₂, DifferentiableAt ℝ e w := fun w hw =>
+    (expAt_diff_and_det pkg c hη_pkg hz1 (Metric.ball_subset_ball hρ₂_le hw)).1
+  have he_det : ∀ w ∈ Metric.ball (0 : E3) ρ₂, (fderiv ℝ e w).det ≠ 0 := fun w hw =>
+    (expAt_diff_and_det pkg c hη_pkg hz1 (Metric.ball_subset_ball hρ₂_le hw)).2.2
+  have hinv_e : ∀ w ∈ Metric.ball (0 : E3) ρ₂, ψz (e w) = w := fun w hw =>
+    psiAt_expAt pkg c hη_pkg hz1 hw
+  have hψ_meas : Measurable ψz := measurable_psiAt pkg c hη_pkg hz1
+  have hu_j : StronglyMeasurable fun y : E3 => u y b :=
+    (EuclideanSpace.proj (𝕜 := ℂ) b).continuous.comp_stronglyMeasurable hu
+  have hA_meas : Measurable (launchAmp pkg c F z a b) := measurable_launchAmp pkg c hη_pkg F hz1 a b
+  have hdom : IntegrableOn (fun y => kernelTrueAbs pkg c F z y a b * ‖u y b‖)
+      (e '' Metric.ball (0 : E3) ρ₂) := by
+    have hreg_open : IsOpen c.ch.region :=
+      (isOpen_lt continuous_const (PolarCapScatChart3D.contDiff_xc (n := 0)).continuous).inter
+        (isOpen_lt (contDiff_Ψ (n := 0)).continuous.norm continuous_const)
+    have heq_int : IntegrableOn (fun y => kernelTrueAbs pkg c F z y a b * ‖u y b‖) univ := by
+      rw [integrableOn_univ]
+      exact ((habs a b).integrable_indicator hreg_open.measurableSet).congr
+        (Filter.Eventually.of_forall fun y => by
+          by_cases hy : y ∈ c.ch.region
+          · simp [Set.indicator_of_mem hy]
+          · simp [Set.indicator_of_notMem hy, kernelTrueAbs])
+    exact heq_int.mono_set (subset_univ _)
+  constructor
+  · have hΦ : StronglyMeasurable fun p : (ℝ × ℝ × ℝ) × E3 =>
+        launchAmp pkg c F z a b p.1 • u p.2 b :=
+      (hA_meas.comp measurable_fst).stronglyMeasurable.smul (hu_j.comp_measurable measurable_snd)
+    have hmap := map_launchCoord_eq hsc_ne he_diff he_det hinv_e hψ_meas
+    have hT : Measurable fun y => (launchCoord d ψz y, y) :=
+      (LaunchKernelCoV3D.measurable_launchCoord d hψ_meas).prodMk measurable_id
+    have hint_y : IntegrableOn
+        (fun y => launchDens d e ψz y • (launchAmp pkg c F z a b (launchCoord d ψz y) • u y b))
+        (e '' Metric.ball (0 : E3) ρ₂) := by
+      refine hdom.mono' ?_ ?_
+      · exact (((LaunchKernelCoV3D.measurable_launchDens d e hψ_meas).stronglyMeasurable).smul
+          ((hA_meas.comp
+            (LaunchKernelCoV3D.measurable_launchCoord d hψ_meas)).stronglyMeasurable.smul
+            hu_j)).aestronglyMeasurable
+      · filter_upwards [ae_restrict_mem (LaunchKernelCoV3D.measurableSet_image_ball he_diff hinv_e)]
+          with y hy_im
+        by_cases hy : y ∈ c.ch.region
+        · rw [norm_smul, norm_smul,
+            Real.norm_of_nonneg (LaunchKernelCoV3D.launchDens_nonneg d e ψz y), Real.norm_eq_abs]
+          simp only [kernelTrueAbs, Set.indicator_of_mem hy, one_mul]
+          have hd_nn := LaunchKernelCoV3D.launchDens_nonneg d e ψz y
+          have h2_nn := abs_nonneg (launchAmp pkg c F z a b
+            (flipS (launchCoord d (fun y' => -ψz y') y)))
+          have hu_nn := norm_nonneg (u y b)
+          calc launchDens d e ψz y * (|launchAmp pkg c F z a b (launchCoord d ψz y)| * ‖u y b‖)
+              ≤ launchDens d e ψz y * ((|launchAmp pkg c F z a b (launchCoord d ψz y)| +
+                  |launchAmp pkg c F z a b (flipS (launchCoord d (fun y' => -ψz y') y))|) *
+                  ‖u y b‖) := by gcongr; linarith
+            _ = _ := by ring
+        · rw [norm_smul, norm_smul,
+            Real.norm_of_nonneg (LaunchKernelCoV3D.launchDens_nonneg d e ψz y), Real.norm_eq_abs,
+            ← mul_assoc, (launchAmp_zero_outside pkg c hη_pkg F hz hz1 a b hy_im hy).1, zero_mul]
+          simp [kernelTrueAbs, Set.indicator_of_notMem hy]
+    have hmap_int : Integrable (fun p : (ℝ × ℝ × ℝ) × E3 => launchAmp pkg c F z a b p.1 • u p.2 b)
+        (Measure.map (fun y => (launchCoord d ψz y, y))
+          ((volume.restrict (e '' Metric.ball (0 : E3) ρ₂)).withDensity
+            fun y => ENNReal.ofReal (launchDens d e ψz y))) := by
+      rw [integrable_map_measure hΦ.aestronglyMeasurable hT.aemeasurable]
+      change Integrable _ ((volume.restrict (e '' Metric.ball (0 : E3) ρ₂)).withDensity
+        (ENNReal.ofReal ∘ launchDens d e ψz))
+      rw [integrable_withDensity_iff_integrable_smul'
+          (ENNReal.measurable_ofReal.comp (LaunchKernelCoV3D.measurable_launchDens d e hψ_meas))
+          (Filter.Eventually.of_forall fun _ => ENNReal.ofReal_lt_top)]
+      exact hint_y.congr (Filter.Eventually.of_forall fun y => by
+        simp only [Function.comp_apply,
+          ENNReal.toReal_ofReal (LaunchKernelCoV3D.launchDens_nonneg d e ψz y)])
+    rw [hmap, integrable_map_measure hΦ.aestronglyMeasurable
+      (aemeasurable_id'.prodMk (LaunchKernelCoV3D.aemeasurable_curvePt he_diff))] at hmap_int
+    exact hmap_int
+  · obtain ⟨he', hJ', hinv', himg, hdens⟩ :=
+      LaunchKernelCoV3D.negSheet_data (d := d) he_diff he_det hinv_e
+    have hΦ : StronglyMeasurable fun p : (ℝ × ℝ × ℝ) × E3 =>
+        launchAmp pkg c F z a b (flipS p.1) • u p.2 b :=
+      ((hA_meas.comp LaunchKernelCoV3D.measurable_flipS).comp
+        measurable_fst).stronglyMeasurable.smul (hu_j.comp_measurable measurable_snd)
+    have hmap := map_launchCoord_eq hsc_ne he' hJ' hinv' hψ_meas.neg
+    have hT : Measurable fun y => (launchCoord d (-ψz) y, y) :=
+      (LaunchKernelCoV3D.measurable_launchCoord d hψ_meas.neg).prodMk measurable_id
+    have hint_y : IntegrableOn
+        (fun y => launchDens d (fun x => e (-x)) (-ψz) y •
+          (launchAmp pkg c F z a b (flipS (launchCoord d (-ψz) y)) • u y b))
+        ((fun x => e (-x)) '' Metric.ball (0 : E3) ρ₂) := by
+      rw [himg]
+      refine hdom.mono' ?_ ?_
+      · exact (((LaunchKernelCoV3D.measurable_launchDens d (fun x => e (-x))
+          hψ_meas.neg).stronglyMeasurable).smul
+          (((hA_meas.comp LaunchKernelCoV3D.measurable_flipS).comp
+            (LaunchKernelCoV3D.measurable_launchCoord d hψ_meas.neg)).stronglyMeasurable.smul
+            hu_j)).aestronglyMeasurable
+      · filter_upwards [ae_restrict_mem (LaunchKernelCoV3D.measurableSet_image_ball he_diff hinv_e)]
+          with y hy_im
+        have hdens' : launchDens d (fun x => e (-x)) (-ψz) y = launchDens d e ψz y := hdens y hy_im
+        rw [hdens']
+        by_cases hy : y ∈ c.ch.region
+        · rw [norm_smul, norm_smul,
+            Real.norm_of_nonneg (LaunchKernelCoV3D.launchDens_nonneg d e ψz y), Real.norm_eq_abs]
+          simp only [kernelTrueAbs, Set.indicator_of_mem hy, one_mul]
+          have hd_nn := LaunchKernelCoV3D.launchDens_nonneg d e ψz y
+          have h1_nn := abs_nonneg (launchAmp pkg c F z a b (launchCoord d ψz y))
+          have hu_nn := norm_nonneg (u y b)
+          have hterm_eq : |launchAmp pkg c F z a b (flipS (launchCoord d (-ψz) y))| =
+              |launchAmp pkg c F z a b (flipS (launchCoord d (fun y' => -ψz y') y))| := rfl
+          rw [hterm_eq]
+          calc launchDens d e ψz y *
+                (|launchAmp pkg c F z a b (flipS (launchCoord d (fun y' => -ψz y') y))| * ‖u y b‖)
+              ≤ launchDens d e ψz y * ((|launchAmp pkg c F z a b (launchCoord d ψz y)| +
+                  |launchAmp pkg c F z a b (flipS (launchCoord d (fun y' => -ψz y') y))|) *
+                  ‖u y b‖) := by gcongr; linarith
+            _ = _ := by ring
+        · have h0 : launchDens d e ψz y *
+              |launchAmp pkg c F z a b (flipS (launchCoord d (-ψz) y))| = 0 :=
+            (launchAmp_zero_outside pkg c hη_pkg F hz hz1 a b hy_im hy).2
+          rw [norm_smul, norm_smul,
+            Real.norm_of_nonneg (LaunchKernelCoV3D.launchDens_nonneg d e ψz y), Real.norm_eq_abs,
+            ← mul_assoc, h0, zero_mul]
+          simp [kernelTrueAbs, Set.indicator_of_notMem hy]
+    have hmap_int : Integrable (fun p : (ℝ × ℝ × ℝ) × E3 =>
+          launchAmp pkg c F z a b (flipS p.1) • u p.2 b)
+        (Measure.map (fun y => (launchCoord d (-ψz) y, y))
+          ((volume.restrict ((fun x => e (-x)) '' Metric.ball (0 : E3) ρ₂)).withDensity
+            fun y => ENNReal.ofReal (launchDens d (fun x => e (-x)) (-ψz) y))) := by
+      rw [integrable_map_measure hΦ.aestronglyMeasurable hT.aemeasurable]
+      change Integrable _
+        ((volume.restrict ((fun x => e (-x)) '' Metric.ball (0 : E3) ρ₂)).withDensity
+          (ENNReal.ofReal ∘ launchDens d (fun x => e (-x)) (-ψz)))
+      rw [integrable_withDensity_iff_integrable_smul'
+          (ENNReal.measurable_ofReal.comp
+            (LaunchKernelCoV3D.measurable_launchDens d (fun x => e (-x)) hψ_meas.neg))
+          (Filter.Eventually.of_forall fun _ => ENNReal.ofReal_lt_top)]
+      exact hint_y.congr (Filter.Eventually.of_forall fun y => by
+        simp only [Function.comp_apply, ENNReal.toReal_ofReal
+          (LaunchKernelCoV3D.launchDens_nonneg d (fun x => e (-x)) (-ψz) y)])
+    rw [hmap, integrable_map_measure hΦ.aestronglyMeasurable
+      (aemeasurable_id'.prodMk (LaunchKernelCoV3D.aemeasurable_curvePt he'))] at hmap_int
+    exact hmap_int
+
+/-- Reassociate `launchVol = (Ioo (-π) π) × (ℝ × Ioi 0)` to `((Ioo (-π) π) × ℝ) × Ioi 0`. -/
+private lemma integrable_launchVol_assoc {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {g : ℝ × ℝ × ℝ → E} (hg : Integrable g launchVol) :
+    Integrable (fun q : (ℝ × ℝ) × ℝ => g (q.1.1, q.1.2, q.2))
+      (((volume.restrict (Ioo (-π) π)).prod volume).prod (volume.restrict (Ioi (0 : ℝ)))) := by
+  rw [LaunchKernelCoV3D.launchVol, ← Measure.prodAssoc_prod] at hg
+  exact (integrable_map_equiv MeasurableEquiv.prodAssoc g).1 hg
 
 /-- **Main P3-C1 Global Kernel Identity**: for EVERY `c : ChartAt K` with
 `c.η ≤ etaKernel D hR pkg`, EVERY `fam` with `TrueFam K fam`, `z ∈ c.ch.region`, and measurable `u`
@@ -1913,6 +2327,7 @@ theorem launchOp_eq_global_kernel (D : MetricTrueFamData K) (hR : D.Rrest + 1 �
     (i : Fin 6) :
     launchOp (wtPsi K c F) (launchP fam) (fun z' l θ => fam.BF F u z' l θ) z i =
       ∑ j : Fin 6, ∫ y in c.ch.region, ((kernelTrue pkg c F z y i j : ℝ) : ℂ) * u y j := by
+  classical
   have hη_can : c.η ≤ etaCanon D :=
     hη.trans ((min_le_left _ _).trans ((min_le_right _ _).trans (min_le_left _ _)))
   have hη_pkg : c.η ≤ pkg.η₁ :=
@@ -1944,78 +2359,8 @@ theorem launchOp_eq_global_kernel (D : MetricTrueFamData K) (hR : D.Rrest + 1 �
   have hinv_e : ∀ w ∈ Metric.ball (0 : E3) ρ₂, ψz (e w) = w := fun w hw =>
     psiAt_expAt pkg c hη_pkg hz1 hw
   have hψ_meas : Measurable ψz := measurable_psiAt pkg c hη_pkg hz1
-  -- Every `y ∈ c.ch.region` lies in `e '' ball 0 ρ₂` (`‖y - z‖ ≤ ρψ / 6 → ‖ψz y‖ < ρψ / 2`)
-  have hreg_sub : c.ch.region ⊆ e '' Metric.ball (0 : E3) ρ₂ := by
-    intro y hy
-    have hdist : ‖y - z‖ ≤ pkg.ρψ / 6 :=
-      (cap_diam_small hρ6_pos hη_diam hz hy).trans (min_le_right _ _)
-    have hball := pkg.hball c hη_pkg z y hz1 (by linarith [pkg.hρψ])
-    have hy_mem : y ∈ Metric.ball z pkg.ρψ := by
-      rw [Metric.mem_ball, dist_eq_norm]; linarith [pkg.hρψ]
-    set w := launchPsi (pullMetric c.O c.rr c.d c.η c.G)
-      (pkg.φ (capParam c.O c.rr c.d c.η)) pkg.ε₁ (z, y)
-    have hw_lt : ‖w‖ < pkg.ε₁ := hball.2.2.2.1
-    have hw_ball : w ∈ Metric.ball (0 : E3) pkg.ε₁ := by
-      simpa [Metric.mem_ball, dist_zero_right] using hw_lt
-    have hew : e w = y := by rw [expAt_eq_expMap pkg c z hw_ball]; exact hball.2.2.2.2
-    have hlow_dist : (1 / 2 : ℝ) * ‖w‖ ≤ ‖y - z‖ := by
-      obtain ⟨C, S, hF⟩ := pkg.hFam c hη_pkg
-      have hG4 : ContDiffOn ℝ 4 (pullMetric c.O c.rr c.d c.η c.G) univ := by
-        have h1' := (contDiff_capMetric (c.metric_eq.symm ▸ K.G_smooth)).comp
-          (contDiff_const (c := capParam c.O c.rr c.d c.η) |>.prodMk contDiff_id)
-        have h2' : (fun x => capMetric c.G (capParam c.O c.rr c.d c.η, x)) =
-            pullMetric c.O c.rr c.d c.η c.G := slice_capMetric c.G c.O c.rr c.d c.η
-        rw [h2'] at h1'; exact h1'.contDiffOn
-      have hG0 : expG (pullMetric c.O c.rr c.d c.η c.G)
-          (pkg.φ (capParam c.O c.rr c.d c.η)) (z, 0) = 0 := by
-        have hP0 : (z, (0 : E3)) ∈ launchP 1 pkg.ε :=
-          ⟨by linarith, by simpa using lt_of_lt_of_le pkg.hε₁ (by linarith [pkg.hε₁_le])⟩
-        have ha := hF.flow_one hP0
-        have hb := hF.flow_zero hP0 (hF.Icc_subset ⟨zero_le_one, le_rfl⟩)
-        have hc' : expMap (pullMetric c.O c.rr c.d c.η c.G)
-            (pkg.φ (capParam c.O c.rr c.d c.η)) (z, 0) = z := by rw [← ha, hb]
-        unfold expMap at hc'; simpa using hc'
-      have hlip := (convex_closedBall (0 : E3) pkg.ε₁).norm_image_sub_le_of_norm_hasFDerivWithin_le
-        (f := fun u => expG (pullMetric c.O c.rr c.d c.η c.G)
-          (pkg.φ (capParam c.O c.rr c.d c.η)) (z, u))
-        (f' := fun u => (fderiv ℝ (expG (pullMetric c.O c.rr c.d c.η c.G)
-          (pkg.φ (capParam c.O c.rr c.d c.η))) (z, u)).comp (ContinuousLinearMap.inr ℝ E3 E3))
-        (C := 1 / 2)
-        (fun u hu => by
-          have hu' : ‖u‖ ≤ pkg.ε₁ := by simpa [Metric.mem_closedBall, dist_zero_right] using hu
-          have hP : (z, u) ∈ launchP 1 pkg.ε := ⟨by linarith, by linarith [pkg.hε₁_le, pkg.hε₁]⟩
-          have hcd := (contDiffOn_expG_three hF hG4).contDiffAt
-            ((ChartLaunchPsi3D.isOpen_launchP 1 pkg.ε).mem_nhds hP)
-          exact ((hcd.differentiableAt (by norm_num)).hasFDerivAt.comp u
-            ((hasFDerivAt_const z u).prodMk (hasFDerivAt_id u))).hasFDerivWithinAt)
-        (fun u hu => by
-          have hu' : ‖u‖ ≤ pkg.ε₁ := by simpa [Metric.mem_closedBall, dist_zero_right] using hu
-          refine ContinuousLinearMap.opNorm_le_bound _ (by norm_num) fun v => ?_
-          have hsm := pkg.hsm c hη_pkg z u (by linarith) hu'
-          calc ‖fderiv ℝ (expG (pullMetric c.O c.rr c.d c.η c.G)
-                (pkg.φ (capParam c.O c.rr c.d c.η))) (z, u) ((0 : E3), v)‖
-              ≤ ‖fderiv ℝ (expG (pullMetric c.O c.rr c.d c.η c.G)
-                  (pkg.φ (capParam c.O c.rr c.d c.η))) (z, u)‖ * ‖((0 : E3), v)‖ :=
-                ContinuousLinearMap.le_opNorm _ _
-            _ ≤ (1 / 2) * ‖v‖ := by
-              have hn : ‖((0 : E3), v)‖ = ‖v‖ := by simp [Prod.norm_def]
-              rw [hn]; gcongr)
-        (Metric.mem_closedBall_self pkg.hε₁.le)
-        (by simpa [Metric.mem_closedBall, dist_zero_right] using hw_lt.le)
-      rw [hG0, sub_zero, sub_zero] at hlip
-      have heq : y - z = w + expG (pullMetric c.O c.rr c.d c.η c.G)
-          (pkg.φ (capParam c.O c.rr c.d c.η)) (z, w) := by
-        rw [← hew, expAt_eq_expMap pkg c z hw_ball]; simp only [expMap]; abel
-      rw [heq]
-      have htri := norm_sub_norm_le w (-(expG (pullMetric c.O c.rr c.d c.η c.G)
-        (pkg.φ (capParam c.O c.rr c.d c.η)) (z, w)))
-      rw [sub_neg_eq_add, norm_neg] at htri
-      linarith
-    refine ⟨ψz y, ?_, by simp only [ψz, hy_mem, ↓reduceIte]; exact hew⟩
-    rw [Metric.mem_ball, dist_zero_right]
-    simp only [ψz, hy_mem, ↓reduceIte]
-    exact lt_min hw_lt (by linarith [hlow_dist, hdist, pkg.hρψ])
-  -- Measurability of `launchAmp` and `u j`, plus two-sheet integrability transfer from `habs`
+  have hreg_sub : c.ch.region ⊆ e '' Metric.ball (0 : E3) ρ₂ :=
+    region_subset_image_expAt pkg c hη_pkg hη_diam hz
   have hu_j : ∀ j : Fin 6, StronglyMeasurable fun y : E3 => u y j := fun j =>
     (EuclideanSpace.proj (𝕜 := ℂ) j).continuous.comp_stronglyMeasurable hu
   have hA_meas : ∀ a b : Fin 6, Measurable (launchAmp pkg c F z a b) := fun a b =>
@@ -2024,201 +2369,16 @@ theorem launchOp_eq_global_kernel (D : MetricTrueFamData K) (hR : D.Rrest + 1 �
       y ∉ c.ch.region →
       launchDens d e ψz y * |launchAmp pkg c F z a b (launchCoord d ψz y)| = 0 ∧
       launchDens d e ψz y *
-        |launchAmp pkg c F z a b (flipS (launchCoord d (fun y' => -ψz y') y))| = 0 := by
-    intro a b y hy_im hy_not
-    obtain ⟨w, hw, rfl⟩ := hy_im
-    have hψw : ψz (e w) = w := hinv_e w hw
-    by_cases hc : cylS (diagLin (dinv d) w) = 0
-    · have hd0 : launchDens d e ψz (e w) = 0 := by
-        simp [launchDens, hψw, hc]
-      simp [hd0]
-    · have hpt_pos : diagLin d (launchPt (launchCoord d ψz (e w))) = w := by
-        have hv : launchPt (cylInv (diagLin (dinv d) w)) = diagLin (dinv d) w := by
-          set v := diagLin (dinv d) w
-          have hs0 : 0 < cylS v := lt_of_le_of_ne (Real.sqrt_nonneg _) (Ne.symm hc)
-          have hnorm : √(v 1 ^ 2 + v 2 ^ 2) = cylS v := rfl
-          ext k
-          fin_cases k
-          · simp [launchPt, cylInv, cylL, lv_apply, mul_div_cancel₀ _ hs0.ne']
-          · simp only [launchPt, cylInv, cylθ, PiLp.smul_apply, smul_eq_mul, lv_apply]
-            have hcos := Complex.cos_arg (x := (⟨v 1, v 2⟩ : ℂ)) (by
-              intro h0
-              have h1 : v 1 = 0 := congrArg Complex.re h0
-              have h2 : v 2 = 0 := congrArg Complex.im h0
-              exact hc (by simp [cylS, h1, h2]))
-            have hcn : ‖(⟨v 1, v 2⟩ : ℂ)‖ = cylS v := by
-              rw [Complex.norm_def, Complex.normSq_apply]; simp [cylS, sq]
-            rw [hcos, hcn, mul_div_cancel₀ _ hs0.ne']
-          · simp only [launchPt, cylInv, cylθ, PiLp.smul_apply, smul_eq_mul, lv_apply]
-            have hsin := Complex.sin_arg (x := (⟨v 1, v 2⟩ : ℂ))
-            have hcn : ‖(⟨v 1, v 2⟩ : ℂ)‖ = cylS v := by
-              rw [Complex.norm_def, Complex.normSq_apply]; simp [cylS, sq]
-            rw [hsin, hcn, mul_div_cancel₀ _ hs0.ne']
-        simp only [launchCoord, hψw, hv, LaunchKernelCoV3D.diagLin_diagLin_dinv hsc_ne]
-      have hpt_neg : (flipS (launchCoord d (fun y' => -ψz y') (e w))).2.2 •
-          diagLin d (lv (flipS (launchCoord d (fun y' => -ψz y') (e w))).2.1
-            (flipS (launchCoord d (fun y' => -ψz y') (e w))).1) = w := by
-        have hcm : cylS (diagLin (dinv d) (-w)) ≠ 0 := by
-          simpa [map_neg, LaunchKernelCoV3D.cylS_neg] using hc
-        have hv : launchPt (cylInv (diagLin (dinv d) (-w))) = diagLin (dinv d) (-w) := by
-          set v := diagLin (dinv d) (-w)
-          have hs0 : 0 < cylS v := lt_of_le_of_ne (Real.sqrt_nonneg _) (Ne.symm hcm)
-          ext k
-          fin_cases k
-          · simp [launchPt, cylInv, cylL, lv_apply, mul_div_cancel₀ _ hs0.ne']
-          · simp only [launchPt, cylInv, cylθ, PiLp.smul_apply, smul_eq_mul, lv_apply]
-            have hcos := Complex.cos_arg (x := (⟨v 1, v 2⟩ : ℂ)) (by
-              intro h0
-              exact hcm (by simp [cylS, congrArg Complex.re h0, congrArg Complex.im h0]))
-            have hcn : ‖(⟨v 1, v 2⟩ : ℂ)‖ = cylS v := by
-              rw [Complex.norm_def, Complex.normSq_apply]; simp [cylS, sq]
-            rw [hcos, hcn, mul_div_cancel₀ _ hs0.ne']
-          · simp only [launchPt, cylInv, cylθ, PiLp.smul_apply, smul_eq_mul, lv_apply]
-            have hsin := Complex.sin_arg (x := (⟨v 1, v 2⟩ : ℂ))
-            have hcn : ‖(⟨v 1, v 2⟩ : ℂ)‖ = cylS v := by
-              rw [Complex.norm_def, Complex.normSq_apply]; simp [cylS, sq]
-            rw [hsin, hcn, mul_div_cancel₀ _ hs0.ne']
-        simp only [flipS, launchCoord, hψw, neg_smul, ← map_smul, ← launchPt, hv,
-          LaunchKernelCoV3D.diagLin_diagLin_dinv hsc_ne, neg_neg]
-      have ha1 : launchAmp pkg c F z a b (launchCoord d ψz (e w)) = 0 := by
-        unfold launchAmp
-        have heq : (launchCoord d ψz (e w)).2.2 •
-            diagLin d (lv (launchCoord d ψz (e w)).2.1 (launchCoord d ψz (e w)).1) = w := by
-          simpa only [← map_smul, ← launchPt] using hpt_pos
-        simp [heq, Set.indicator_of_notMem hy_not]
-      have ha2 : launchAmp pkg c F z a b (flipS (launchCoord d (fun y' => -ψz y') (e w))) = 0 := by
-        unfold launchAmp
-        simp [hpt_neg, Set.indicator_of_notMem hy_not]
-      simp [ha1, ha2]
+        |launchAmp pkg c F z a b (flipS (launchCoord d (fun y' => -ψz y') y))| = 0 :=
+    fun a b _ hy_im hy_not => launchAmp_zero_outside pkg c hη_pkg F hz hz1 a b hy_im hy_not
   have hpos_int : ∀ a b : Fin 6,
       Integrable (fun q => launchAmp pkg c F z a b q • u (curvePt d e q) b)
-        (launchVol.restrict (nearDom d ρ₂)) := by
-    intro a b
-    have hΦ : StronglyMeasurable fun p : (ℝ × ℝ × ℝ) × E3 =>
-        launchAmp pkg c F z a b p.1 • u p.2 b :=
-      ((hA_meas a b).comp measurable_fst).stronglyMeasurable.smul
-        ((hu_j b).comp_measurable measurable_snd)
-    have hmap := map_launchCoord_eq hsc_ne he_diff he_det hinv_e hψ_meas
-    have hT : Measurable fun y => (launchCoord d ψz y, y) :=
-      (LaunchKernelCoV3D.measurable_launchCoord d hψ_meas).prodMk measurable_id
-    have hint_y : IntegrableOn
-        (fun y => launchDens d e ψz y • (launchAmp pkg c F z a b (launchCoord d ψz y) • u y b))
-        (e '' Metric.ball (0 : E3) ρ₂) := by
-      have hdom : IntegrableOn (fun y => kernelTrueAbs pkg c F z y a b * ‖u y b‖)
-          (e '' Metric.ball (0 : E3) ρ₂) := by
-        have hreg_open : IsOpen c.ch.region :=
-          (isOpen_lt continuous_const (PolarCapScatChart3D.contDiff_xc (n := 0)).continuous).inter
-            (isOpen_lt (contDiff_Ψ (n := 0)).continuous.norm continuous_const)
-        have heq_int : IntegrableOn (fun y => kernelTrueAbs pkg c F z y a b * ‖u y b‖) univ := by
-          rw [integrableOn_univ]
-          exact ((habs a b).integrable_indicator hreg_open.measurableSet).congr
-            (Filter.Eventually.of_forall fun y => by
-              by_cases hy : y ∈ c.ch.region
-              · simp [Set.indicator_of_mem hy]
-              · simp [Set.indicator_of_notMem hy, kernelTrueAbs])
-        exact heq_int.mono_set (subset_univ _)
-      refine hdom.mono' ?_ ?_
-      · exact (((LaunchKernelCoV3D.measurable_launchDens d e hψ_meas).stronglyMeasurable).smul
-          (((hA_meas a b).comp
-            (LaunchKernelCoV3D.measurable_launchCoord d hψ_meas)).stronglyMeasurable.smul
-            (hu_j b))).aestronglyMeasurable
-      · filter_upwards [ae_restrict_mem (LaunchKernelCoV3D.measurableSet_image_ball he_diff hinv_e)]
-          with y hy_im
-        by_cases hy : y ∈ c.ch.region
-        · rw [norm_smul, norm_smul,
-            Real.norm_of_nonneg (LaunchKernelCoV3D.launchDens_nonneg d e ψz y),
-            Real.norm_eq_abs]
-          simp only [kernelTrueAbs, Set.indicator_of_mem hy, one_mul]
-          have hd_nn := LaunchKernelCoV3D.launchDens_nonneg d e ψz y
-          nlinarith
-            [abs_nonneg (launchAmp pkg c F z a b (flipS (launchCoord d (fun y' => -ψz y') y))),
-            norm_nonneg (u y b)]
-        · rw [norm_smul, norm_smul,
-            Real.norm_of_nonneg (LaunchKernelCoV3D.launchDens_nonneg d e ψz y),
-            Real.norm_eq_abs, ← mul_assoc, (hzero_outside a b hy_im hy).1, zero_mul]
-          simp [kernelTrueAbs, Set.indicator_of_notMem hy]
-    have hmap_int : Integrable (fun p : (ℝ × ℝ × ℝ) × E3 => launchAmp pkg c F z a b p.1 • u p.2 b)
-        (Measure.map (fun y => (launchCoord d ψz y, y))
-          ((volume.restrict (e '' Metric.ball (0 : E3) ρ₂)).withDensity
-            fun y => ENNReal.ofReal (launchDens d e ψz y))) := by
-      rw [integrable_map_measure hΦ.aestronglyMeasurable hT.aemeasurable]
-      rw [integrable_withDensity_iff_integrable_smul'
-        (ENNReal.measurable_ofReal.comp (LaunchKernelCoV3D.measurable_launchDens d e hψ_meas))
-        (Filter.Eventually.of_forall fun _ => ENNReal.ofReal_lt_top)]
-      exact hint_y.congr (Filter.Eventually.of_forall fun y => by
-        simp only [Function.comp_apply,
-          ENNReal.toReal_ofReal (LaunchKernelCoV3D.launchDens_nonneg d e ψz y)])
-    rw [hmap, integrable_map_measure hΦ.aestronglyMeasurable
-      (aemeasurable_id'.prodMk (LaunchKernelCoV3D.aemeasurable_curvePt he_diff))] at hmap_int
-    exact hmap_int
+        (launchVol.restrict (nearDom d ρ₂)) :=
+    fun a b => (launchAmp_sheets_integrable pkg c hη_pkg F hu hz hz1 habs a b).1
   have hneg_int : ∀ a b : Fin 6,
       Integrable (fun q => launchAmp pkg c F z a b (flipS q) • u (e (-diagLin d (launchPt q))) b)
-        (launchVol.restrict (nearDom d ρ₂)) := by
-    intro a b
-    obtain ⟨he', hJ', hinv', himg, hdens⟩ :=
-      LaunchKernelCoV3D.negSheet_data (d := d) he_diff he_det hinv_e
-    have hΦ : StronglyMeasurable fun p : (ℝ × ℝ × ℝ) × E3 =>
-        launchAmp pkg c F z a b (flipS p.1) • u p.2 b :=
-      (((hA_meas a b).comp LaunchKernelCoV3D.measurable_flipS).comp
-        measurable_fst).stronglyMeasurable.smul
-        ((hu_j b).comp_measurable measurable_snd)
-    have hmap := map_launchCoord_eq hsc_ne he' hJ' hinv' hψ_meas.neg
-    have hT : Measurable fun y => (launchCoord d (fun y' => -ψz y') y, y) :=
-      (LaunchKernelCoV3D.measurable_launchCoord d hψ_meas.neg).prodMk measurable_id
-    have hdom : IntegrableOn (fun y => kernelTrueAbs pkg c F z y a b * ‖u y b‖)
-        (e '' Metric.ball (0 : E3) ρ₂) := by
-      have hreg_open : IsOpen c.ch.region :=
-        (isOpen_lt continuous_const (PolarCapScatChart3D.contDiff_xc (n := 0)).continuous).inter
-          (isOpen_lt (contDiff_Ψ (n := 0)).continuous.norm continuous_const)
-      have heq_int : IntegrableOn (fun y => kernelTrueAbs pkg c F z y a b * ‖u y b‖) univ := by
-        rw [integrableOn_univ]
-        exact ((habs a b).integrable_indicator hreg_open.measurableSet).congr
-          (Filter.Eventually.of_forall fun y => by
-            by_cases hy : y ∈ c.ch.region
-            · simp [Set.indicator_of_mem hy]
-            · simp [Set.indicator_of_notMem hy, kernelTrueAbs])
-      exact heq_int.mono_set (subset_univ _)
-    have hint_y : IntegrableOn
-        (fun y => launchDens d (fun x => e (-x)) (fun y' => -ψz y') y •
-          (launchAmp pkg c F z a b (flipS (launchCoord d (fun y' => -ψz y') y)) • u y b))
-        ((fun x => e (-x)) '' Metric.ball (0 : E3) ρ₂) := by
-      rw [himg]
-      refine hdom.mono' ?_ ?_
-      · exact (((LaunchKernelCoV3D.measurable_launchDens d (fun x => e (-x))
-          hψ_meas.neg).stronglyMeasurable).smul
-          ((((hA_meas a b).comp LaunchKernelCoV3D.measurable_flipS).comp
-            (LaunchKernelCoV3D.measurable_launchCoord d hψ_meas.neg)).stronglyMeasurable.smul
-            (hu_j b))).aestronglyMeasurable
-      · filter_upwards [ae_restrict_mem (LaunchKernelCoV3D.measurableSet_image_ball he_diff hinv_e)]
-          with y hy_im
-        rw [hdens y hy_im]
-        by_cases hy : y ∈ c.ch.region
-        · rw [norm_smul, norm_smul,
-            Real.norm_of_nonneg (LaunchKernelCoV3D.launchDens_nonneg d e ψz y),
-            Real.norm_eq_abs]
-          simp only [kernelTrueAbs, Set.indicator_of_mem hy, one_mul]
-          nlinarith [LaunchKernelCoV3D.launchDens_nonneg d e ψz y,
-            abs_nonneg (launchAmp pkg c F z a b (launchCoord d ψz y)), norm_nonneg (u y b)]
-        · rw [norm_smul, norm_smul,
-            Real.norm_of_nonneg (LaunchKernelCoV3D.launchDens_nonneg d e ψz y),
-            Real.norm_eq_abs, ← mul_assoc, (hzero_outside a b hy_im hy).2, zero_mul]
-          simp [kernelTrueAbs, Set.indicator_of_notMem hy]
-    have hmap_int : Integrable (fun p : (ℝ × ℝ × ℝ) × E3 =>
-          launchAmp pkg c F z a b (flipS p.1) • u p.2 b)
-        (Measure.map (fun y => (launchCoord d (fun y' => -ψz y') y, y))
-          ((volume.restrict ((fun x => e (-x)) '' Metric.ball (0 : E3) ρ₂)).withDensity
-            fun y => ENNReal.ofReal (launchDens d (fun x => e (-x)) (fun y' => -ψz y') y))) := by
-      rw [integrable_map_measure hΦ.aestronglyMeasurable hT.aemeasurable,
-        integrable_withDensity_iff_integrable_smul'
-          (ENNReal.measurable_ofReal.comp
-            (LaunchKernelCoV3D.measurable_launchDens d (fun x => e (-x)) hψ_meas.neg))
-          (Filter.Eventually.of_forall fun _ => ENNReal.ofReal_lt_top)]
-      exact hint_y.congr (Filter.Eventually.of_forall fun y => by
-        simp only [Function.comp_apply, ENNReal.toReal_ofReal
-          (LaunchKernelCoV3D.launchDens_nonneg d (fun x => e (-x)) (fun y' => -ψz y') y)])
-    rw [hmap, integrable_map_measure hΦ.aestronglyMeasurable
-      (aemeasurable_id'.prodMk (LaunchKernelCoV3D.aemeasurable_curvePt he'))] at hmap_int
-    exact hmap_int
+        (launchVol.restrict (nearDom d ρ₂)) :=
+    fun a b => (launchAmp_sheets_integrable pkg c hη_pkg F hu hz hz1 habs a b).2
   -- Apply `integral_launch6_eq_kernel`!
   have hcov := integral_launch6_eq_kernel hsc_ne he_diff he_det hinv_e hψ_meas
     hA_meas hu_j hpos_int hneg_int i
@@ -2230,12 +2390,12 @@ theorem launchOp_eq_global_kernel (D : MetricTrueFamData K) (hR : D.Rrest + 1 �
     have hreg_open : IsOpen c.ch.region :=
       (isOpen_lt continuous_const (PolarCapScatChart3D.contDiff_xc (n := 0)).continuous).inter
         (isOpen_lt (contDiff_Ψ (n := 0)).continuous.norm continuous_const)
-    rw [← setIntegral_indicator hreg_open.measurableSet,
-      ← setIntegral_indicator (LaunchKernelCoV3D.measurableSet_image_ball he_diff hinv_e)]
+    rw [← integral_indicator hreg_open.measurableSet,
+      ← integral_indicator (LaunchKernelCoV3D.measurableSet_image_ball he_diff hinv_e)]
     refine integral_congr_ae (Filter.Eventually.of_forall fun y => ?_)
     by_cases hy : y ∈ c.ch.region
     · rw [Set.indicator_of_mem (hreg_sub hy), Set.indicator_of_mem hy]
-      simp [kernelTrue, Set.indicator_of_mem hy, Complex.real_smul]
+      simp [kernelTrue, Set.indicator_of_mem hy, Complex.real_smul, d, e, ψz]
     · rw [Set.indicator_of_notMem hy]
       by_cases him : y ∈ e '' Metric.ball (0 : E3) ρ₂
       · rw [Set.indicator_of_mem him]
@@ -2272,6 +2432,20 @@ theorem launchOp_eq_global_kernel (D : MetricTrueFamData K) (hR : D.Rrest + 1 �
     have h1 := (integrable_indicator_iff
       (LaunchKernelCoV3D.measurableSet_nearDom d ρ₂)).2 (hneg_int a b)
     simpa only [Complex.real_smul] using h1
+  have hper_pos : ∀ (a b : Fin 6) (θ l s : ℝ),
+      (nearDom d ρ₂).indicator (fun r => (launchAmp pkg c F z a b r : ℂ) *
+        u (curvePt d e r) b) (θ + 2 * π, l, s) =
+      (nearDom d ρ₂).indicator (fun r => (launchAmp pkg c F z a b r : ℂ) *
+        u (curvePt d e r) b) (θ, l, s) := fun a b θ l s => by
+    simp [Set.indicator_apply, Real.cos_add_two_pi, Real.sin_add_two_pi, launchAmp, wtPsi,
+      psiCutWeight, ownBendAt, expArrivalVel, lv, nearDom, launchPt, curvePt]
+  have hper_neg : ∀ (a b : Fin 6) (θ l s : ℝ),
+      (nearDom d ρ₂).indicator (fun r => (launchAmp pkg c F z a b (flipS r) : ℂ) *
+        u (e (-diagLin d (launchPt r))) b) (θ + 2 * π, l, s) =
+      (nearDom d ρ₂).indicator (fun r => (launchAmp pkg c F z a b (flipS r) : ℂ) *
+        u (e (-diagLin d (launchPt r))) b) (θ, l, s) := fun a b θ l s => by
+    simp [Set.indicator_apply, Real.cos_add_two_pi, Real.sin_add_two_pi, launchAmp, wtPsi,
+      psiCutWeight, ownBendAt, expArrivalVel, lv, nearDom, launchPt, flipS]
   -- Extract a.e. `s`-integrability on `(Ioo (-π) π) × ℝ` and shift to `(Ioc 0 (2π)) × ℝ`
   have hslice_ae : ∀ k : Fin 6,
       ∀ᵐ p : ℝ × ℝ ∂(volume.prod (volume.restrict (Ioc (0 : ℝ) (2 * π)))),
@@ -2287,16 +2461,12 @@ theorem launchOp_eq_global_kernel (D : MetricTrueFamData K) (hR : D.Rrest + 1 �
     have hp1 : Integrable (fun q : (ℝ × ℝ) × ℝ => (nearDom d ρ₂).indicator
         (fun r => (launchAmp pkg c F z k j r : ℂ) * u (curvePt d e r) j) (q.1.1, q.1.2, q.2))
         (((volume.restrict (Ioo (-π) π)).prod volume).prod (volume.restrict (Ioi (0 : ℝ)))) :=
-      (Measure.measurePreserving_prodAssoc (volume.restrict (Ioo (-π) π)) volume
-        (volume.restrict (Ioi (0 : ℝ)))).integrable_comp_of_integrable
-        (LaunchKernelCoV3D.launchVol_eq ▸ hpos_ind k j)
+      integrable_launchVol_assoc (hpos_ind k j)
     have hn1 : Integrable (fun q : (ℝ × ℝ) × ℝ => (nearDom d ρ₂).indicator
         (fun r => (launchAmp pkg c F z k j (flipS r) : ℂ) *
           u (e (-diagLin d (launchPt r))) j) (q.1.1, q.1.2, q.2))
         (((volume.restrict (Ioo (-π) π)).prod volume).prod (volume.restrict (Ioi (0 : ℝ)))) :=
-      (Measure.measurePreserving_prodAssoc (volume.restrict (Ioo (-π) π)) volume
-        (volume.restrict (Ioi (0 : ℝ)))).integrable_comp_of_integrable
-        (LaunchKernelCoV3D.launchVol_eq ▸ hneg_ind k j)
+      integrable_launchVol_assoc (hneg_ind k j)
     have hae_ioo := (hp1.prod_right_ae).and (hn1.prod_right_ae)
     have hshift : ∀ᵐ q : ℝ × ℝ ∂((volume.restrict (Ioc (0 : ℝ) (2 * π))).prod volume),
         Integrable (fun s : ℝ => (nearDom d ρ₂).indicator
@@ -2311,33 +2481,45 @@ theorem launchOp_eq_global_kernel (D : MetricTrueFamData K) (hR : D.Rrest + 1 �
       rw [hsplit_set, Measure.restrict_union (Set.Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc,
         Measure.add_prod, ae_add_measure_iff]
       refine ⟨?_, ?_⟩
-      · have hle : (volume.restrict (Ioc (0 : ℝ) π)).prod volume ≤
-            (volume.restrict (Ioo (-π) π)).prod volume := by
+      · have hle : (volume.restrict (Ioc (0 : ℝ) π)).prod (volume : Measure ℝ) ≤
+            (volume.restrict (Ioo (-π) π)).prod (volume : Measure ℝ) := by
           rw [Measure.restrict_congr_set Ioo_ae_eq_Ioc.symm]
           exact Measure.prod_mono (Measure.restrict_mono
             (Set.Ioo_subset_Ioo (by linarith [Real.pi_pos]) le_rfl) le_rfl) le_rfl
-        exact Measure.ae_mono hle hae_ioo
+        exact ae_mono hle hae_ioo
       · have hmp_sub : MeasurePreserving (fun q : ℝ × ℝ => (q.1 - 2 * π, q.2))
-            ((volume.restrict (Ioc π (2 * π))).prod volume)
-            ((volume.restrict (Ioo (-π) 0)).prod volume) := by
+            ((volume.restrict (Ioc π (2 * π))).prod (volume : Measure ℝ))
+            ((volume.restrict (Ioo (-π) 0)).prod (volume : Measure ℝ)) := by
           have h1 : MeasurePreserving (fun θ : ℝ => θ - 2 * π) (volume.restrict (Ioc π (2 * π)))
               (volume.restrict (Ioo (-π) 0)) := by
             rw [Measure.restrict_congr_set Ioo_ae_eq_Ioc.symm]
             have hsub := measurePreserving_sub_right volume (2 * π)
             have himg : (fun θ : ℝ => θ - 2 * π) ⁻¹' Ioo (-π) 0 = Ioo π (2 * π) := by
-              ext θ; simp [mem_Ioo]
+              ext θ; simp only [Set.mem_preimage, Set.mem_Ioo]
               exact ⟨fun ⟨h1, h2⟩ => ⟨by linarith, by linarith⟩,
                 fun ⟨h1, h2⟩ => ⟨by linarith, by linarith⟩⟩
-            simpa [himg] using hsub.restrict_preimage measurableSet_Ioo
+            simpa [himg] using hsub.restrict_preimage (s := Ioo (-π) 0) measurableSet_Ioo
           exact h1.prod (MeasurePreserving.id volume)
-        have hle2 : (volume.restrict (Ioo (-π) 0)).prod volume ≤
-            (volume.restrict (Ioo (-π) π)).prod volume :=
+        have hle2 : (volume.restrict (Ioo (-π) 0)).prod (volume : Measure ℝ) ≤
+            (volume.restrict (Ioo (-π) π)).prod (volume : Measure ℝ) :=
           Measure.prod_mono (Measure.restrict_mono
             (Set.Ioo_subset_Ioo le_rfl Real.pi_pos.le) le_rfl) le_rfl
-        filter_upwards [hmp_sub.quasiMeasurePreserving.ae (Measure.ae_mono hle2 hae_ioo)]
+        filter_upwards [hmp_sub.quasiMeasurePreserving.ae (ae_mono hle2 hae_ioo)]
           with q hq
-        simpa [Real.cos_sub_two_pi, Real.sin_sub_two_pi, launchAmp, nearDom, launchPt,
-          curvePt, flipS, lv, diagLin_scale_lv] using hq
+        have hp_eq : ∀ s : ℝ,
+            (nearDom d ρ₂).indicator (fun r => (launchAmp pkg c F z k j r : ℂ) *
+              u (curvePt d e r) j) (q.1 - 2 * π, q.2, s) =
+            (nearDom d ρ₂).indicator (fun r => (launchAmp pkg c F z k j r : ℂ) *
+              u (curvePt d e r) j) (q.1, q.2, s) := fun s => by
+          simpa [sub_add_cancel] using (hper_pos k j (q.1 - 2 * π) q.2 s).symm
+        have hn_eq : ∀ s : ℝ,
+            (nearDom d ρ₂).indicator (fun r => (launchAmp pkg c F z k j (flipS r) : ℂ) *
+              u (e (-diagLin d (launchPt r))) j) (q.1 - 2 * π, q.2, s) =
+            (nearDom d ρ₂).indicator (fun r => (launchAmp pkg c F z k j (flipS r) : ℂ) *
+              u (e (-diagLin d (launchPt r))) j) (q.1, q.2, s) := fun s => by
+          simpa [sub_add_cancel] using (hper_neg k j (q.1 - 2 * π) q.2 s).symm
+        simp_rw [hp_eq, hn_eq] at hq
+        exact hq
     exact (Measure.measurePreserving_swap (μ := volume)
       (ν := volume.restrict (Ioc (0 : ℝ) (2 * π)))).quasiMeasurePreserving.ae hshift
   -- Pointwise inner evaluation on a.e. `q = (l, θ) ∈ ℝ × Ioc 0 (2π)`
@@ -2352,14 +2534,13 @@ theorem launchOp_eq_global_kernel (D : MetricTrueFamData K) (hR : D.Rrest + 1 �
               u (e (-diagLin d (launchPt r))) j) (q.2, q.1, s))) := fun k => by
     filter_upwards [hslice_ae k] with ⟨l, θ⟩ hslice
     by_cases hwt0 : wtPsi K c F z l θ = 0
-    · simp only [hwt0, Complex.ofReal_zero, zero_mul, launchAmp, flipS,
-        Set.indicator_apply, ite_self, integral_zero, add_zero, Finset.sum_const_zero]
+    · simp [hwt0, launchAmp, flipS, Set.indicator_apply]
     · have hlam : l ∈ Function.support K.χ := by
         have hψ : psiCut cutEps l ≠ 0 := psiCutWeight_ne_zero hwt0
         have hlt : |l| < 1 / 4 := psiCut_cutEps_ne_zero_imp hψ
         rw [Function.mem_support, hχ, χ₁_ne_zero_iff]; linarith
       obtain ⟨a', b', ha'0, hb'0, hiff1, hiff2, heq, hnorm⟩ :=
-        trueFam_eq_canonicalGeo D hR c hη_can hfam hz hlam
+        trueFam_eq_canonicalGeo D hR c hη_can hfam hz hlam (θ := θ)
       have hlen := (chord_arclength_le_sqrt_eta D hR).choose_spec.2.choose_spec.2.2
         c hη_len hz hlam ha'0 hb'0 hnorm
       have hclen_pos : 0 < (chord_arclength_le_sqrt_eta D hR).choose :=
@@ -2373,9 +2554,11 @@ theorem launchOp_eq_global_kernel (D : MetricTrueFamData K) (hR : D.Rrest + 1 �
         have hmul := (le_div_iff₀ (by positivity :
           (0 : ℝ) < 2 * (chord_arclength_le_sqrt_eta D hR).choose)).1 hsq
         linarith
-      have hP : launchP fam z l θ k =
+      have hP : NormalOpPsiCut3D.launchP fam z l θ k =
           ((kernelTensorVec l (Real.cos θ) (Real.sin θ) k : ℝ) : ℂ) := by
-        simp only [launchP, hfam.2.2.1.2 z l θ, symPair_apply_eq_kernelTensorVec]; simp
+        simp only [NormalOpPsiCut3D.launchP, hfam.2.2.1.2 z l θ,
+          symPair_apply_eq_kernelTensorVec]
+        simp
       rw [hP]
       unfold CurveFamily.BF
       rw [← integral_const_mul, ← integral_mul_const]
@@ -2395,11 +2578,18 @@ theorem launchOp_eq_global_kernel (D : MetricTrueFamData K) (hR : D.Rrest + 1 �
           have hmem : fam.γ z l θ t ∈ c.ch.region := (hiff1 t).2 ht
           have hγeq : fam.γ z l θ t = e (t • launchW c z l θ) := by
             rw [(heq t ht).1]
-            exact canonicalGeo_eq_expMap D pkg c ⟨hη_can, hη_pkg⟩ hz1 (hlt.trans_le hρ₂_le)
-          simp only [hlt, ↓reduceIte, Set.indicator_of_mem hmem, one_mul, launchAmp,
-            diagLin_scale_lv, hγeq, PiLp.inner_apply, RCLike.inner_apply',
+            exact canonicalGeo_eq_expMap D pkg c (le_min hη_can hη_pkg) hz1 (hlt.trans_le hρ₂_le)
+          have hmem_e : e (t • launchW c z l θ) ∈ c.ch.region := hγeq ▸ hmem
+          have hveq : fam.vel z l θ t = expArrivalVel pkg c z (θ, l, t) :=
+            famVel_eq_expArrivalVel D pkg c hη_can hη_pkg hz1 ht
+              (fun s hs => (hiff1 s).2 hs) (fun s hs => (heq s hs).1)
+              (fun s hs => ((hlen s hs).trans_lt hbound_rad).trans_le hρ₂_le)
+          dsimp only [e] at hγeq hmem_e ⊢
+          rw [Set.indicator_of_mem hmem, one_mul, hγeq, hveq]
+          simp only [hlt, ↓reduceIte, launchAmp, diagLin_scale_lv, Set.indicator_of_mem hmem_e,
+            one_mul, PiLp.inner_apply, RCLike.inner_apply',
             symPair_apply_eq_kernelTensorVec, Complex.conj_ofReal]
-          rw [Finset.mul_sum, Finset.sum_mul]
+          rw [Finset.mul_sum, Finset.mul_sum, Finset.sum_mul]
           refine Finset.sum_congr rfl fun j _ => ?_
           push_cast; ring
         · have hnot : fam.γ z l θ t ∉ c.ch.region := fun h => ht ((hiff1 t).1 h)
@@ -2407,8 +2597,9 @@ theorem launchOp_eq_global_kernel (D : MetricTrueFamData K) (hR : D.Rrest + 1 �
           symm
           refine Finset.sum_eq_zero fun j _ => ?_
           split_ifs with hlt
-          · have hnot_e : e (t • launchW c z l θ) ∉ c.ch.region := by
-              rw [← canonicalGeo_eq_expMap D pkg c ⟨hη_can, hη_pkg⟩ hz1 (hlt.trans_le hρ₂_le)]
+          · have hnot_e : expAt pkg c z (t • launchW c z l θ) ∉ c.ch.region := by
+              rw [← canonicalGeo_eq_expMap D pkg c (le_min hη_can hη_pkg) hz1
+                (hlt.trans_le hρ₂_le)]
               exact fun hmem_e => ht ((hiff2 t).1 hmem_e)
             simp [launchAmp, diagLin_scale_lv, Set.indicator_of_notMem hnot_e]
           · rfl
@@ -2422,8 +2613,8 @@ theorem launchOp_eq_global_kernel (D : MetricTrueFamData K) (hR : D.Rrest + 1 �
             else 0) (Ioi (0 : ℝ)) := by
           refine (hslice j).1.congr ((ae_restrict_iff' measurableSet_Ioi).2
             (Filter.Eventually.of_forall fun s _ => by
-              simp [nearDom, launchPt, curvePt, diagLin_scale_lv, Metric.mem_ball,
-                dist_zero_right, map_smul]))
+              simp [Set.indicator_apply, nearDom, launchPt, curvePt, d, diagLin_scale_lv,
+                Metric.mem_ball, dist_zero_right, map_smul]))
         have hneg_j : IntegrableOn (fun t : ℝ =>
             if ‖t • launchW c z l θ‖ < ρ₂ then
               ((launchAmp pkg c F z k j (θ, l, t) : ℝ) : ℂ) * u (e (t • launchW c z l θ)) j
@@ -2435,34 +2626,54 @@ theorem launchOp_eq_global_kernel (D : MetricTrueFamData K) (hR : D.Rrest + 1 �
               else 0) (Ioi (0 : ℝ)) :=
             (hslice j).2.congr ((ae_restrict_iff' measurableSet_Ioi).2
               (Filter.Eventually.of_forall fun s _ => by
-                simp [nearDom, launchPt, flipS, diagLin_scale_lv, Metric.mem_ball,
-                  dist_zero_right, map_smul, neg_smul, norm_neg]))
-          have hpre : Neg.neg ⁻¹' Ioi (0 : ℝ) = Iio (0 : ℝ) := by ext t; simp
-          rw [← hpre]
-          simpa using (Measure.measurePreserving_neg volume).integrableOn_comp_preimage
-            (g := fun t : ℝ => if ‖t • launchW c z l θ‖ < ρ₂ then
+                simp [Set.indicator_apply, nearDom, launchPt, flipS, d, diagLin_scale_lv,
+                  Metric.mem_ball, dist_zero_right, map_smul, neg_smul, norm_neg]))
+          have hpre : Neg.neg ⁻¹' Iio (0 : ℝ) = Ioi (0 : ℝ) := by ext t; simp
+          exact ((Measure.measurePreserving_neg volume).integrableOn_comp_preimage
+            (f := fun t : ℝ => if ‖t • launchW c z l θ‖ < ρ₂ then
               ((launchAmp pkg c F z k j (θ, l, t) : ℝ) : ℂ) * u (e (t • launchW c z l θ)) j
-            else 0) (MeasurableEquiv.neg ℝ).measurableEmbedding |>.2 h2
+            else 0) (s := Iio (0 : ℝ)) (MeasurableEquiv.neg ℝ).measurableEmbedding).1
+            (by rw [hpre]; exact h2)
         have hu : (Ioi (0 : ℝ) ∪ Iio (0 : ℝ)) =ᵐ[volume] (univ : Set ℝ) := by
-          have : (Ioi (0 : ℝ) ∪ Iio (0 : ℝ)) = ({0} : Set ℝ)ᶜ := by ext x; simp [lt_or_gt_iff_ne]
+          have : (Ioi (0 : ℝ) ∪ Iio (0 : ℝ)) = ({0} : Set ℝ)ᶜ := by
+            ext x
+            simp only [Set.mem_union, Set.mem_Ioi, Set.mem_Iio, Set.mem_compl_iff,
+              Set.mem_singleton_iff]
+            exact ⟨fun h => h.elim ne_of_gt ne_of_lt, fun h => (lt_or_gt_of_ne h).symm⟩
           rw [this, ae_eq_univ, compl_compl]; exact measure_singleton 0
         rw [← integrableOn_univ, ← integrableOn_congr_set_ae hu]
         exact hpos_j.union hneg_j
       simp_rw [hterm]
-      rw [integral_finset_sum _ fun j _ => hj_int j]
+      rw [integral_finsetSum _ fun j _ => hj_int j]
       refine Finset.sum_congr rfl fun j _ => ?_
       have hu : (Ioi (0 : ℝ) ∪ Iio (0 : ℝ)) =ᵐ[volume] (univ : Set ℝ) := by
-        have : (Ioi (0 : ℝ) ∪ Iio (0 : ℝ)) = ({0} : Set ℝ)ᶜ := by ext x; simp [lt_or_gt_iff_ne]
+        have : (Ioi (0 : ℝ) ∪ Iio (0 : ℝ)) = ({0} : Set ℝ)ᶜ := by
+          ext x
+          simp only [Set.mem_union, Set.mem_Ioi, Set.mem_Iio, Set.mem_compl_iff,
+            Set.mem_singleton_iff]
+          exact ⟨fun h => h.elim ne_of_gt ne_of_lt, fun h => (lt_or_gt_of_ne h).symm⟩
         rw [this, ae_eq_univ, compl_compl]; exact measure_singleton 0
+      have hneg0 : ∫ x in Iio (0 : ℝ), (if ‖x • launchW c z l θ‖ < ρ₂ then
+            ((launchAmp pkg c F z k j (θ, l, x) : ℝ) : ℂ) * u (e (x • launchW c z l θ)) j
+          else 0) =
+          ∫ x in Ioi (0 : ℝ), (if ‖(-x) • launchW c z l θ‖ < ρ₂ then
+            ((launchAmp pkg c F z k j (θ, l, -x) : ℝ) : ℂ) * u (e ((-x) • launchW c z l θ)) j
+          else 0) := by
+        rw [← integral_Iic_eq_integral_Iio]
+        simpa only [neg_zero] using (integral_comp_neg_Ioi (c := (0 : ℝ)) (f := fun x : ℝ =>
+          if ‖x • launchW c z l θ‖ < ρ₂ then
+            ((launchAmp pkg c F z k j (θ, l, x) : ℝ) : ℂ) * u (e (x • launchW c z l θ)) j
+          else 0)).symm
       rw [← setIntegral_univ, ← setIntegral_congr_set hu,
-        setIntegral_union (Set.Ioi_disjoint_Iio le_rfl) measurableSet_Iio
-          (hj_int j).integrableOn (hj_int j).integrableOn,
-        ← integral_comp_neg_Ioi (a := (0 : ℝ))]
-      simp only [neg_zero]
-      congr 1 <;>
-        (refine setIntegral_congr_fun measurableSet_Ioi fun s _ => ?_;
-         simp [nearDom, launchPt, curvePt, flipS, diagLin_scale_lv, Metric.mem_ball,
-           dist_zero_right, map_smul, neg_smul, norm_neg])
+        setIntegral_union (Set.disjoint_left.2 fun _ h1 h2 => lt_asymm h1 h2) measurableSet_Iio
+          (hj_int j).integrableOn (hj_int j).integrableOn, hneg0]
+      congr 1
+      · refine setIntegral_congr_fun measurableSet_Ioi fun s _ => ?_
+        simp [Set.indicator_apply, nearDom, launchPt, curvePt, d, diagLin_scale_lv,
+          Metric.mem_ball, dist_zero_right, map_smul]
+      · refine setIntegral_congr_fun measurableSet_Ioi fun s _ => ?_
+        simp [Set.indicator_apply, nearDom, launchPt, flipS, d, diagLin_scale_lv,
+          Metric.mem_ball, dist_zero_right, map_smul, neg_smul, norm_neg]
   -- Integrability of the `ℝ × ℝ` integrand on `launchOp` follows from `hpos_ind`/`hneg_ind`
   have houter_int : ∀ k j : Fin 6,
       Integrable (fun q : ℝ × ℝ => (Ioc (0 : ℝ) (2 * π)).indicator (fun _ => (1 : ℂ)) q.2 *
@@ -2475,17 +2686,20 @@ theorem launchOp_eq_global_kernel (D : MetricTrueFamData K) (hR : D.Rrest + 1 �
     have hp_out : Integrable (fun p : ℝ × ℝ => ∫ s in Ioi (0 : ℝ), (nearDom d ρ₂).indicator
         (fun r => (launchAmp pkg c F z k j r : ℂ) * u (curvePt d e r) j) (p.1, p.2, s))
         ((volume.restrict (Ioo (-π) π)).prod volume) :=
-      ((Measure.measurePreserving_prodAssoc (volume.restrict (Ioo (-π) π)) volume
-        (volume.restrict (Ioi (0 : ℝ)))).integrable_comp_of_integrable
-        (LaunchKernelCoV3D.launchVol_eq ▸ hpos_ind k j)).integral_prod_left
+      (integrable_launchVol_assoc (hpos_ind k j)).integral_prod_left
     have hn_out : Integrable (fun p : ℝ × ℝ => ∫ s in Ioi (0 : ℝ), (nearDom d ρ₂).indicator
         (fun r => (launchAmp pkg c F z k j (flipS r) : ℂ) *
           u (e (-diagLin d (launchPt r))) j) (p.1, p.2, s))
         ((volume.restrict (Ioo (-π) π)).prod volume) :=
-      ((Measure.measurePreserving_prodAssoc (volume.restrict (Ioo (-π) π)) volume
-        (volume.restrict (Ioi (0 : ℝ)))).integrable_comp_of_integrable
-        (LaunchKernelCoV3D.launchVol_eq ▸ hneg_ind k j)).integral_prod_left
-    have hsum_ioo := hp_out.add hn_out
+      (integrable_launchVol_assoc (hneg_ind k j)).integral_prod_left
+    have hsum_ioo : Integrable (fun p : ℝ × ℝ =>
+        (∫ s in Ioi (0 : ℝ), (nearDom d ρ₂).indicator
+            (fun r => (launchAmp pkg c F z k j r : ℂ) * u (curvePt d e r) j) (p.1, p.2, s)) +
+        (∫ s in Ioi (0 : ℝ), (nearDom d ρ₂).indicator
+            (fun r => (launchAmp pkg c F z k j (flipS r) : ℂ) *
+              u (e (-diagLin d (launchPt r))) j) (p.1, p.2, s)))
+        ((volume.restrict (Ioo (-π) π)).prod volume) :=
+      hp_out.add hn_out
     have hsum_ioc : Integrable (fun p : ℝ × ℝ =>
         (∫ s in Ioi (0 : ℝ), (nearDom d ρ₂).indicator
             (fun r => (launchAmp pkg c F z k j r : ℂ) * u (curvePt d e r) j) (p.1, p.2, s)) +
@@ -2498,52 +2712,56 @@ theorem launchOp_eq_global_kernel (D : MetricTrueFamData K) (hR : D.Rrest + 1 �
       rw [hsplit_set, Measure.restrict_union (Set.Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc,
         Measure.add_prod]
       refine Integrable.add_measure ?_ ?_
-      · have hle : (volume.restrict (Ioc (0 : ℝ) π)).prod volume ≤
-            (volume.restrict (Ioo (-π) π)).prod volume := by
+      · have hle : (volume.restrict (Ioc (0 : ℝ) π)).prod (volume : Measure ℝ) ≤
+            (volume.restrict (Ioo (-π) π)).prod (volume : Measure ℝ) := by
           rw [Measure.restrict_congr_set Ioo_ae_eq_Ioc.symm]
           exact Measure.prod_mono (Measure.restrict_mono
             (Set.Ioo_subset_Ioo (by linarith [Real.pi_pos]) le_rfl) le_rfl) le_rfl
         exact hsum_ioo.mono_measure hle
       · have hmp : MeasurePreserving (fun q : ℝ × ℝ => (q.1 + 2 * π, q.2))
-            ((volume.restrict (Ioo (-π) 0)).prod volume)
-            ((volume.restrict (Ioc π (2 * π))).prod volume) := by
+            ((volume.restrict (Ioo (-π) 0)).prod (volume : Measure ℝ))
+            ((volume.restrict (Ioc π (2 * π))).prod (volume : Measure ℝ)) := by
           have h1 : MeasurePreserving (fun θ : ℝ => θ + 2 * π) (volume.restrict (Ioo (-π) 0))
               (volume.restrict (Ioc π (2 * π))) := by
             rw [Measure.restrict_congr_set Ioo_ae_eq_Ioc.symm]
             have hadd := measurePreserving_add_right volume (2 * π)
             have himg : (fun θ : ℝ => θ + 2 * π) ⁻¹' Ioo π (2 * π) = Ioo (-π) 0 := by
-              ext θ; simp [mem_Ioo]
+              ext θ; simp only [Set.mem_preimage, Set.mem_Ioo]
               exact ⟨fun ⟨h1, h2⟩ => ⟨by linarith, by linarith⟩,
                 fun ⟨h1, h2⟩ => ⟨by linarith, by linarith⟩⟩
-            simpa [himg] using hadd.restrict_preimage measurableSet_Ioo
+            simpa [himg] using hadd.restrict_preimage (s := Ioo π (2 * π)) measurableSet_Ioo
           exact h1.prod (MeasurePreserving.id volume)
-        have hle2 : (volume.restrict (Ioo (-π) 0)).prod volume ≤
-            (volume.restrict (Ioo (-π) π)).prod volume :=
+        have hle2 : (volume.restrict (Ioo (-π) 0)).prod (volume : Measure ℝ) ≤
+            (volume.restrict (Ioo (-π) π)).prod (volume : Measure ℝ) :=
           Measure.prod_mono (Measure.restrict_mono
             (Set.Ioo_subset_Ioo le_rfl Real.pi_pos.le) le_rfl) le_rfl
         exact (hmp.integrable_comp_emb
-          ((Homeomorph.addRight (2 * π)).prodCongr (Homeomorph.refl ℝ)).measurableEmbedding).2
-          (by simpa [Real.cos_add_two_pi, Real.sin_add_two_pi, launchAmp, nearDom, launchPt,
-                curvePt, flipS, lv, diagLin_scale_lv] using hsum_ioo.mono_measure hle2)
+          ((Homeomorph.addRight (2 * π)).prodCongr (Homeomorph.refl ℝ)).measurableEmbedding).1
+          (by simpa only [Function.comp_def, hper_pos, hper_neg] using hsum_ioo.mono_measure hle2)
     have hsw := (Measure.measurePreserving_swap (μ := volume)
       (ν := volume.restrict (Ioc (0 : ℝ) (2 * π)))).integrable_comp_of_integrable hsum_ioc
-    have hrest : volume.prod (volume.restrict (Ioc (0 : ℝ) (2 * π))) =
-        volume.restrict (univ ×ˢ Ioc (0 : ℝ) (2 * π)) := by
-      rw [Measure.volume_eq_prod, Measure.restrict_prod_eq_prod_restrict, Measure.restrict_univ]
+    have hrest : (volume : Measure ℝ).prod (volume.restrict (Ioc (0 : ℝ) (2 * π))) =
+        volume.restrict ((univ : Set ℝ) ×ˢ Ioc (0 : ℝ) (2 * π)) := by
+      rw [Measure.volume_eq_prod, ← Measure.prod_restrict, Measure.restrict_univ]
     rw [hrest] at hsw
     have hind := (integrable_indicator_iff (MeasurableSet.univ.prod measurableSet_Ioc)).2 hsw
     refine hind.congr (Filter.Eventually.of_forall fun q => ?_)
     by_cases hq2 : q.2 ∈ Ioc (0 : ℝ) (2 * π)
-    · simp [Set.indicator_of_mem hq2, Set.mem_prod]
-    · simp [Set.indicator_of_notMem hq2, Set.mem_prod]
+    · have hmem : q ∈ (univ : Set ℝ) ×ˢ Ioc (0 : ℝ) (2 * π) := ⟨mem_univ _, hq2⟩
+      simp only [Set.indicator_of_mem hmem, Set.indicator_of_mem hq2, one_mul,
+        Function.comp_apply, Prod.fst_swap, Prod.snd_swap]
+    · have hnot : q ∉ (univ : Set ℝ) ×ˢ Ioc (0 : ℝ) (2 * π) := fun h => hq2 h.2
+      simp only [Set.indicator_of_notMem hnot, Set.indicator_of_notMem hq2, zero_mul]
   have hcoord : launchOp (wtPsi K c F) (launchP fam) (fun z' l θ => fam.BF F u z' l θ) z i =
       ∫ q : ℝ × ℝ, (Ioc (0 : ℝ) (2 * π)).indicator (fun _ => (1 : ℂ)) q.2 *
         (((wtPsi K c F z q.1 q.2 : ℝ) : ℂ) * fam.BF F u z q.1 q.2) *
           launchP fam z q.1 q.2 i := by
     unfold launchOp
-    rw [← (EuclideanSpace.proj (𝕜 := ℂ) i).integral_comp_comm]
+    have hproj : ∀ v : Sym6, v i = (EuclideanSpace.proj (𝕜 := ℂ) i) v := fun _ => rfl
+    rw [hproj, ← (EuclideanSpace.proj (𝕜 := ℂ) i).integral_comp_comm]
     · refine integral_congr_ae (Filter.Eventually.of_forall fun q => ?_)
-      simp [mul_assoc]
+      simp only [← hproj, PiLp.smul_apply, smul_eq_mul]
+      ring
     · rw [MeasureTheory.integrable_piLp_iff]
       intro k
       have hsum_int : Integrable (fun q : ℝ × ℝ => ∑ j : Fin 6,
@@ -2553,18 +2771,18 @@ theorem launchOp_eq_global_kernel (D : MetricTrueFamData K) (hR : D.Rrest + 1 �
              (∫ s in Ioi (0 : ℝ), (nearDom d ρ₂).indicator
                 (fun r => (launchAmp pkg c F z k j (flipS r) : ℂ) *
                   u (e (-diagLin d (launchPt r))) j) (q.2, q.1, s)))) :=
-        integrable_finset_sum _ fun j _ => houter_int k j
+        integrable_finsetSum _ fun j _ => houter_int k j
       exact hsum_int.congr (by
-        have hrest : volume.prod (volume.restrict (Ioc (0 : ℝ) (2 * π))) =
-            volume.restrict (univ ×ˢ Ioc (0 : ℝ) (2 * π)) := by
-          rw [Measure.volume_eq_prod, Measure.restrict_prod_eq_prod_restrict, Measure.restrict_univ]
+        have hrest : (volume : Measure ℝ).prod (volume.restrict (Ioc (0 : ℝ) (2 * π))) =
+            volume.restrict ((univ : Set ℝ) ×ˢ Ioc (0 : ℝ) (2 * π)) := by
+          rw [Measure.volume_eq_prod, ← Measure.prod_restrict, Measure.restrict_univ]
         have hk := hinner_ae k
         rw [hrest, ae_restrict_iff' (MeasurableSet.univ.prod measurableSet_Ioc)] at hk
         filter_upwards [hk] with q hq
         by_cases hq2 : q.2 ∈ Ioc (0 : ℝ) (2 * π)
         · simp only [Set.indicator_of_mem hq2, one_mul]
           have := hq ⟨mem_univ _, hq2⟩
-          simp [this, mul_assoc]
+          simp [this]
         · simp [Set.indicator_of_notMem hq2])
   rw [hcoord]
   have hcongr : ∫ q : ℝ × ℝ, (Ioc (0 : ℝ) (2 * π)).indicator (fun _ => (1 : ℂ)) q.2 *
@@ -2576,34 +2794,107 @@ theorem launchOp_eq_global_kernel (D : MetricTrueFamData K) (hR : D.Rrest + 1 �
          (∫ s in Ioi (0 : ℝ), (nearDom d ρ₂).indicator
             (fun r => (launchAmp pkg c F z i j (flipS r) : ℂ) *
               u (e (-diagLin d (launchPt r))) j) (q.2, q.1, s))) := by
-    have hrest : volume.prod (volume.restrict (Ioc (0 : ℝ) (2 * π))) =
-        volume.restrict (univ ×ˢ Ioc (0 : ℝ) (2 * π)) := by
-      rw [Measure.volume_eq_prod, Measure.restrict_prod_eq_prod_restrict, Measure.restrict_univ]
+    have hrest : (volume : Measure ℝ).prod (volume.restrict (Ioc (0 : ℝ) (2 * π))) =
+        volume.restrict ((univ : Set ℝ) ×ˢ Ioc (0 : ℝ) (2 * π)) := by
+      rw [Measure.volume_eq_prod, ← Measure.prod_restrict, Measure.restrict_univ]
     have hi := hinner_ae i
     rw [hrest, ae_restrict_iff' (MeasurableSet.univ.prod measurableSet_Ioc)] at hi
     refine integral_congr_ae ?_
     filter_upwards [hi] with q hq
     by_cases hq2 : q.2 ∈ Ioc (0 : ℝ) (2 * π)
-    · simp only [Set.indicator_of_mem hq2, one_mul, mul_assoc]
+    · simp only [Set.indicator_of_mem hq2, one_mul]
       exact hq ⟨mem_univ _, hq2⟩
     · simp [Set.indicator_of_notMem hq2]
-  rw [hcongr, integral_finset_sum _ fun j _ => houter_int i j]
+  rw [hcongr, integral_finsetSum _ fun j _ => houter_int i j]
   refine Finset.sum_congr rfl fun j _ => ?_
   rw [Measure.volume_eq_prod, integral_prod_symm _ (houter_int i j)]
-  simp only [Set.indicator_mul_left, one_mul]
-  rw [setIntegral_eq_integral_of_forall_compl_eq_zero]
-  · rw [integral_Ioc_two_pi_eq_Ioo_neg_pi]
-    · rw [LaunchKernelCoV3D.launchVol_eq, integral_add] <;>
-        simp [setIntegral_prod,
-          setIntegral_indicator (LaunchKernelCoV3D.measurableSet_nearDom d ρ₂)]
-    · intro θ; simp [Real.cos_add_two_pi, Real.sin_add_two_pi, launchAmp, lv, diagLin_scale_lv]
-    · exact ((Measure.measurePreserving_prodAssoc (volume.restrict (Ioo (-π) π)) volume
-        (volume.restrict (Ioi (0 : ℝ)))).integrable_comp_of_integrable
-        (LaunchKernelCoV3D.launchVol_eq ▸ hpos_ind i j)).integral_prod_left.integral_prod_left.add
-        (((Measure.measurePreserving_prodAssoc (volume.restrict (Ioo (-π) π)) volume
-          (volume.restrict (Ioi (0 : ℝ)))).integrable_comp_of_integrable
-          (LaunchKernelCoV3D.launchVol_eq ▸ hneg_ind i j)).integral_prod_left.integral_prod_left)
-  · intro θ hθ; simp [Set.indicator_of_notMem hθ]
+  have hind_pull : ∀ θ : ℝ,
+      ∫ l : ℝ, (Ioc (0 : ℝ) (2 * π)).indicator (fun _ => (1 : ℂ)) θ *
+        ((∫ s in Ioi (0 : ℝ), (nearDom d ρ₂).indicator
+            (fun r => (launchAmp pkg c F z i j r : ℂ) * u (curvePt d e r) j) (θ, l, s)) +
+         (∫ s in Ioi (0 : ℝ), (nearDom d ρ₂).indicator
+            (fun r => (launchAmp pkg c F z i j (flipS r) : ℂ) *
+              u (e (-diagLin d (launchPt r))) j) (θ, l, s))) =
+      (Ioc (0 : ℝ) (2 * π)).indicator (fun θ' => ∫ l : ℝ,
+        ((∫ s in Ioi (0 : ℝ), (nearDom d ρ₂).indicator
+            (fun r => (launchAmp pkg c F z i j r : ℂ) * u (curvePt d e r) j) (θ', l, s)) +
+         (∫ s in Ioi (0 : ℝ), (nearDom d ρ₂).indicator
+            (fun r => (launchAmp pkg c F z i j (flipS r) : ℂ) *
+              u (e (-diagLin d (launchPt r))) j) (θ', l, s)))) θ := fun θ => by
+    by_cases hθ : θ ∈ Ioc (0 : ℝ) (2 * π) <;> simp [hθ]
+  simp_rw [hind_pull]
+  rw [integral_indicator measurableSet_Ioc]
+  have hint_ioc : IntegrableOn (fun θ : ℝ => ∫ l : ℝ,
+        ((∫ s in Ioi (0 : ℝ), (nearDom d ρ₂).indicator
+            (fun r => (launchAmp pkg c F z i j r : ℂ) * u (curvePt d e r) j) (θ, l, s)) +
+         (∫ s in Ioi (0 : ℝ), (nearDom d ρ₂).indicator
+            (fun r => (launchAmp pkg c F z i j (flipS r) : ℂ) *
+              u (e (-diagLin d (launchPt r))) j) (θ, l, s)))) (Ioc (0 : ℝ) (2 * π)) := by
+    have hsw_int : Integrable (fun θ : ℝ => ∫ l : ℝ, (Ioc (0 : ℝ) (2 * π)).indicator
+        (fun _ => (1 : ℂ)) θ *
+        ((∫ s in Ioi (0 : ℝ), (nearDom d ρ₂).indicator
+            (fun r => (launchAmp pkg c F z i j r : ℂ) * u (curvePt d e r) j) (θ, l, s)) +
+         (∫ s in Ioi (0 : ℝ), (nearDom d ρ₂).indicator
+            (fun r => (launchAmp pkg c F z i j (flipS r) : ℂ) *
+              u (e (-diagLin d (launchPt r))) j) (θ, l, s)))) :=
+      (Measure.volume_eq_prod ℝ ℝ ▸ (houter_int i j)).swap.integral_prod_left
+    exact (integrable_indicator_iff measurableSet_Ioc).1 (hsw_int.congr
+      (Filter.Eventually.of_forall hind_pull))
+  rw [integral_Ioc_two_pi_eq_Ioo_neg_pi
+    (fun θ => by simp_rw [hper_pos, hper_neg]) hint_ioc]
+  have hp_assoc := integrable_launchVol_assoc (hpos_ind i j)
+  have hn_assoc := integrable_launchVol_assoc (hneg_ind i j)
+  have hsplit_inner : ∀ᵐ θ ∂volume.restrict (Ioo (-π) π),
+      ∫ l : ℝ, ((∫ s in Ioi (0 : ℝ), (nearDom d ρ₂).indicator
+          (fun r => (launchAmp pkg c F z i j r : ℂ) * u (curvePt d e r) j) (θ, l, s)) +
+        (∫ s in Ioi (0 : ℝ), (nearDom d ρ₂).indicator
+          (fun r => (launchAmp pkg c F z i j (flipS r) : ℂ) *
+            u (e (-diagLin d (launchPt r))) j) (θ, l, s))) =
+      (∫ l : ℝ, ∫ s in Ioi (0 : ℝ), (nearDom d ρ₂).indicator
+          (fun r => (launchAmp pkg c F z i j r : ℂ) * u (curvePt d e r) j) (θ, l, s)) +
+      (∫ l : ℝ, ∫ s in Ioi (0 : ℝ), (nearDom d ρ₂).indicator
+          (fun r => (launchAmp pkg c F z i j (flipS r) : ℂ) *
+            u (e (-diagLin d (launchPt r))) j) (θ, l, s)) := by
+    filter_upwards [hp_assoc.integral_prod_left.prod_right_ae,
+      hn_assoc.integral_prod_left.prod_right_ae] with θ h1 h2
+    exact integral_add h1 h2
+  rw [integral_congr_ae hsplit_inner,
+    integral_add hp_assoc.integral_prod_left.integral_prod_left
+      hn_assoc.integral_prod_left.integral_prod_left]
+  congr 1
+  · have hpa : ∫ y : ℝ × ℝ × ℝ, (nearDom d ρ₂).indicator
+        (fun r => (launchAmp pkg c F z i j r : ℂ) * u (curvePt d e r) j) y
+        ∂Measure.map (MeasurableEquiv.prodAssoc (α := ℝ) (β := ℝ) (γ := ℝ))
+          (((volume.restrict (Ioo (-π) π)).prod volume).prod (volume.restrict (Ioi (0 : ℝ)))) =
+        ∫ x : (ℝ × ℝ) × ℝ, (nearDom d ρ₂).indicator
+        (fun r => (launchAmp pkg c F z i j r : ℂ) * u (curvePt d e r) j) (x.1.1, x.1.2, x.2)
+        ∂(((volume.restrict (Ioo (-π) π)).prod volume).prod (volume.restrict (Ioi (0 : ℝ)))) :=
+      integral_map_equiv (MeasurableEquiv.prodAssoc (α := ℝ) (β := ℝ) (γ := ℝ))
+        (μ := ((volume.restrict (Ioo (-π) π)).prod volume).prod (volume.restrict (Ioi (0 : ℝ))))
+        (fun q => (nearDom d ρ₂).indicator
+          (fun r => (launchAmp pkg c F z i j r : ℂ) * u (curvePt d e r) j) q)
+    rw [← integral_prod _ hp_assoc.integral_prod_left, ← integral_prod _ hp_assoc,
+      ← hpa, Measure.prodAssoc_prod, ← LaunchKernelCoV3D.launchVol,
+      integral_indicator (LaunchKernelCoV3D.measurableSet_nearDom d ρ₂)]
+    simp only [Complex.real_smul]
+  · have hpa : ∫ y : ℝ × ℝ × ℝ, (nearDom d ρ₂).indicator
+        (fun r => (launchAmp pkg c F z i j (flipS r) : ℂ) *
+          u (e (-diagLin d (launchPt r))) j) y
+        ∂Measure.map (MeasurableEquiv.prodAssoc (α := ℝ) (β := ℝ) (γ := ℝ))
+          (((volume.restrict (Ioo (-π) π)).prod volume).prod (volume.restrict (Ioi (0 : ℝ)))) =
+        ∫ x : (ℝ × ℝ) × ℝ, (nearDom d ρ₂).indicator
+        (fun r => (launchAmp pkg c F z i j (flipS r) : ℂ) *
+          u (e (-diagLin d (launchPt r))) j) (x.1.1, x.1.2, x.2)
+        ∂(((volume.restrict (Ioo (-π) π)).prod volume).prod (volume.restrict (Ioi (0 : ℝ)))) :=
+      integral_map_equiv (MeasurableEquiv.prodAssoc (α := ℝ) (β := ℝ) (γ := ℝ))
+        (μ := ((volume.restrict (Ioo (-π) π)).prod volume).prod (volume.restrict (Ioi (0 : ℝ))))
+        (fun q => (nearDom d ρ₂).indicator
+          (fun r => (launchAmp pkg c F z i j (flipS r) : ℂ) *
+            u (e (-diagLin d (launchPt r))) j) q)
+    rw [← integral_prod _ hn_assoc.integral_prod_left, ← integral_prod _ hn_assoc,
+      ← hpa, Measure.prodAssoc_prod, ← LaunchKernelCoV3D.launchVol,
+      integral_indicator (LaunchKernelCoV3D.measurableSet_nearDom d ρ₂)]
+    simp only [Complex.real_smul]
 
 end GlobalKernel
 
