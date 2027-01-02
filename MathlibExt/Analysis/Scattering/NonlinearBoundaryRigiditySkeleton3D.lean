@@ -347,8 +347,9 @@ integrates to zero. At `a = σ` this is #1721's conclusion verbatim, with `r₀ 
 The package also has SPEED MARGINS (REVIEW_1787_SECOND W2, REVIEW_1787_W2MARGIN M2): every `v`
 with `g₁ x v v ≤ 4` on the shell has `‖v‖ ≤ F.V`, and so has every `w` at a shell point whose
 `G`-speed is at most that of a `g₁`-unit vector, on the shell widened to `R + ρ₀` (what
-conservation of `G`-speed along the flow needs, W3); so the accelerations are the true ones along the trajectories the weight `DΦ₂` follows. And (P1) both
-accelerations are the true `g₁`-spray just past `S_R`, on `R < ‖x‖ ≤ R + ρ₀`, where `G = g₁`. -/
+conservation of `G`-speed along the flow needs, W3); so the accelerations are the true ones along
+the trajectories the weight `DΦ₂` follows. And (P1) both accelerations are the true `g₁`-spray
+just past `S_R`, on `R < ‖x‖ ≤ R + ρ₀`, where `G = g₁`. -/
 def ChordIdentity (g₁ : Form3D) (Dg₁ : DForm3D) (G : Form3D) (DG : DForm3D) (σ a R : ℝ) :
     Prop :=
   ∃ F : ConformalChordFlow g₁ G Dg₁ DG σ R,

@@ -7,7 +7,6 @@ Authors: ChironTheCentaur
 module
 
 import MathlibExt.Analysis.Scattering.NonlinearRigidityWiring3D
-import Mathlib
 
 /-! Axiom guards for the wired nonlinear rigidity end theorem and its proved fields. -/
 

@@ -7,7 +7,6 @@ Authors: ChironTheCentaur
 module
 
 import MathlibExt.Analysis.Scattering.NonlinearGaugeField3D
-import Mathlib
 
 /-! Axiom guards for `NonlinearGaugeField3D` (the skeleton field `gauge`). -/
 
