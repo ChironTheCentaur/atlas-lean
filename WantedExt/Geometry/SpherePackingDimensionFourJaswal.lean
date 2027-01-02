@@ -15,6 +15,7 @@ public import MathlibExt.Geometry.SpherePackingDimensionFour.Reduction.CheckDefs
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Stability.TriChecks
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Stability.LineCertDefs
 public import MathlibExt.Geometry.SpherePackingDimensionFour.WeightedFlags.IntegralTest
+public import MathlibExt.Geometry.SpherePackingDimensionFour.WeightedFlags.RootTree
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Capture.ClassACheck
 public import MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.Defs
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Stability.BoxData
@@ -72,14 +73,19 @@ file restates what is needed of it and joins it to `SpherePackingDensityFourWant
   disjunction `CapBDataCheck ∨ C.capBOrbit`: Jaswal's literal check, or another certificate
   `C.capBOrbit` of the class B rows (to be `CapBOrbitDataCheck`), which counts only through the
   explicit open contract `JaswalCapBContract C` (`Capture.Files.CapBOrbitSound C.capBOrbit`); with
-  `C.capBOrbit = False` the field is the package's. `JaswalCapstone C` is
-  `JaswalHypotheses C → Theorem11 ∧ Theorem12`; it is the package's conditional theorem when
-  `C.capBOrbit` is `False` (and follows from it whenever `JaswalCapBContract C` holds), and for
+  `C.capBOrbit = False` the field is the package's. By Sky's decision of 2026-12-31 the field
+  `scalar` is the disjunction `Ineq25Check ∨ VPos`: Jaswal's Boolean test, or the inequality
+  `D4Packing.Scalar.VPos` (`…/WeightedFlags/RootTree.lean`, restated verbatim from the package's
+  `Flags/Scalar/Ineq25.lean`) that the package draws from it. The package uses `Ineq25Check` only
+  through `VPos_of_check : Ineq25Check → VPos`, so no contract is needed for this branch.
+  `JaswalCapstone C` is `JaswalHypotheses C → Theorem11 ∧ Theorem12`; it is the package's
+  conditional theorem when `C.capBOrbit` is `False`, with the package's first step
+  `VPos_of_check` taken as given on the second `scalar` branch (and it follows from it whenever
+  `JaswalCapBContract C` holds), and for
   every `C` it follows from the unconditional `Theorem11 ∧ Theorem12`. `JaswalOpen C` lists what
-  is not yet proved in ATLAS: `captureB`, the 22 restated checks `mixedA`, `mixedB`, `scalar`,
-  `captureA`, `cover26`, `lo`, `hi`, `top` and 14 of the 16 case certificates, and `Tammes7`. The
-  other eleven restated checks (`tri9`, `tri10`, `tri11`, `lines`, `exclusions`, `boxes`,
-  `cover18`, `near`, `thirtyThree`, `radial`, `level`) and `Tammes8` are proved, and
+  is not yet proved in ATLAS: `captureB` and the 5 restated checks `lo`, `hi`, `top`, `c241` and
+  `c2624`. The other twenty-eight restated checks and both Tammes values are proved (listed at
+  `JaswalOpen`), and
   `SpherePackingDimensionFourJaswalChecks` reduces `JaswalHypotheses C` to `JaswalOpen C`.
 
 NOTICE: the definitions of part (a) are those of Sphere-Packing-Lean
@@ -556,8 +562,9 @@ structure JaswalCheckProps where
 `CapBDataCheck ∨ C.capBOrbit` (Sky's directive); and the two Tammes values (the package's
 `b : Radial.TammesValues`, restated verbatim). -/
 structure JaswalHypotheses (C : JaswalCheckProps) : Prop where
-  /-- `HYPOTHESES.md` row `scalar`, restated verbatim (`Ineq25Check`). -/
-  scalar : D4Packing.Scalar.Ineq25Check
+  /-- `HYPOTHESES.md` row `scalar`: Jaswal's `Ineq25Check`, or the inequality `VPos` that the
+  package draws from it by `VPos_of_check` (Sky's decision of 2026-12-31). -/
+  scalar : D4Packing.Scalar.Ineq25Check ∨ D4Packing.Scalar.VPos
   /-- `HYPOTHESES.md` row `reduction.near`, restated verbatim (`NearCheck`). -/
   near : D4Packing.Reduction.NearCheck
   /-- `HYPOTHESES.md` row `reduction.mixedA`, restated verbatim (`MixedACheck`). -/
@@ -638,7 +645,9 @@ structure JaswalHypotheses (C : JaswalCheckProps) : Prop where
 
 /-- **Statement of the conditional capstone (Jaswal 2026), not proved here.** The hypotheses of
 the package imply Theorems 1.1 and 1.2. With `C.capBOrbit = False` this is the package's
-`theorem_1_1` and `theorem_1_2`; for every `C` it follows from the unconditional
+`theorem_1_1` and `theorem_1_2`, except that the field `scalar` also accepts `VPos`, which the
+package derives from `Ineq25Check` (`VPos_of_check`) and uses in its place; for every `C` it
+follows from the unconditional
 `Theorem11 ∧ Theorem12`.
 
 Source: Jaswal package `D4Packing/Main.lean`, `theorem_1_1` and `theorem_1_2`. -/
@@ -654,24 +663,17 @@ def JaswalCapBContract (C : JaswalCheckProps) : Prop :=
   D4Packing.Capture.Files.CapBOrbitSound C.capBOrbit
 
 /-- **What of the hypotheses is still open in ATLAS.** The fields of `JaswalHypotheses C` that
-are not proved: `captureB` and 12 restated checks. The twenty-one proved checks (`tri9`, `tri10`,
-`tri11`, `lines`, `exclusions`, `boxes`, `cover18`, `near`, `thirtyThree`, `radial`, `level`,
-`c2725`, `ordinary`, `captureA`, `c2724`, `c2824`, `c2720`, `ladder21`, `ladder22`, `c22`,
-`steps23`) and both Tammes values are left out;
+are not proved: `captureB` and 5 restated checks. The twenty-eight proved checks (`tri9`, `tri10`,
+`tri11`, `lines`, `exclusions`, `boxes`, `cover18`, `near`, `thirtyThree`, `mixedA`, `mixedB`,
+`radial`, `level`, `c2725`, `ordinary`, `captureA`, `c2724`, `c2824`, `c2720`, `ladder21`,
+`ladder22`, `c22`, `steps23`, `scalar`, `cover26`, `c2302`, `c2820`, `c25i`) and both Tammes
+values are left out;
 `SpherePackingDimensionFourJaswalChecks.jaswalHypotheses_iff_open` shows
 `JaswalHypotheses C ↔ JaswalOpen C`. -/
 structure JaswalOpen (C : JaswalCheckProps) : Prop where
-  /-- `HYPOTHESES.md` row `scalar`, restated verbatim (`Ineq25Check`). -/
-  scalar : D4Packing.Scalar.Ineq25Check
-  /-- `HYPOTHESES.md` row `reduction.mixedA`, restated verbatim (`MixedACheck`). -/
-  mixedA : D4Packing.Reduction.MixedACheck
-  /-- `HYPOTHESES.md` row `reduction.mixedB`, restated verbatim (`MixedBCheck`). -/
-  mixedB : D4Packing.Reduction.MixedBCheck
   /-- `HYPOTHESES.md` row `captureB`: Jaswal's `CapBDataCheck`, or the other certificate
   `C.capBOrbit` (Sky's directive; it counts through `JaswalCapBContract C`). -/
   captureB : D4Packing.Capture.Files.CapBDataCheck ∨ C.capBOrbit
-  /-- `HYPOTHESES.md` row `cover26`, restated verbatim (`C26CoverCheck`). -/
-  cover26 : MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.C26CoverCheck
   /-- `HYPOTHESES.md` row `lo`, restated verbatim (`SliceFileCoeff`). -/
   lo :
     D4Packing.Capture.Files.SliceFileCoeff D4Packing.Capture.Files.fileProg
@@ -684,14 +686,8 @@ structure JaswalOpen (C : JaswalCheckProps) : Prop where
   top :
     D4Packing.Capture.Files.SliceFileCoeff D4Packing.Capture.Files.fileProg
       D4Packing.Capture.Files.fileCertTop (154 / 5) 150
-  /-- `HYPOTHESES.md` row `c2302`, restated verbatim (`Cert2302F`). -/
-  c2302 : D4Packing.CasePairsData.Cert2302F
   /-- `HYPOTHESES.md` row `c241`, restated verbatim (`Cert241F`). -/
   c241 : D4Packing.CasePairsData.Cert241F
-  /-- `HYPOTHESES.md` row `c25i`, restated verbatim (`Cert25iF`). -/
-  c25i : D4Packing.CasePairsData.Cert25iF
-  /-- `HYPOTHESES.md` row `c2820`, restated verbatim (`Cert2820F`). -/
-  c2820 : D4Packing.CasePairsData.Cert2820F
   /-- `HYPOTHESES.md` row `c2624`, restated verbatim (`Cert2624F2`). -/
   c2624 : D4Packing.CasePairsData.Cert2624F2
 

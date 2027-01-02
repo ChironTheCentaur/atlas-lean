@@ -141,6 +141,60 @@ depends on axioms: [propext,
 #print axioms c2720
 
 /--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.c2820'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms c2820
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.c25i'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms c25i
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.scalar'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms scalar
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.cover26'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms cover26
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.captureB'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms captureB
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.capB_contract'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms capB_contract
+
+/--
 info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.ladder21'
 depends on axioms: [propext,
  Classical.choice,
@@ -175,6 +229,15 @@ depends on axioms: [propext,
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms steps23
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.c2302'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms c2302
 
 /--
 info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.tammes8'
@@ -220,6 +283,24 @@ depends on axioms: [propext,
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms thirtyThree
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.mixedA'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms mixedA
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.mixedB'
+depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms mixedB
 
 /--
 info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecks.radial'

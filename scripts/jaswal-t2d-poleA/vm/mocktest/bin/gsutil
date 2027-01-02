@@ -1,0 +1,6 @@
+#!/bin/bash
+# mock: gsutil [-m] [-q] rsync -r [-x re] SRC DST | cp SRC DST ; gs://mock/ -> /tmp/claude-0/pbmock/bucket/
+a=(); for x in "$@"; do a+=("${x/gs:\/\/mock/\/tmp\/claude-0\/pbmock\/bucket}"); done; set -- "${a[@]}"
+while [ "${1:0:1}" = - ]; do shift; done
+c=$1; shift
+if [ $c = rsync ]; then shift; [ "$1" = -x ] && shift 2; mkdir -p $2; [ -d $1 ] && cp -r $1/. $2/; else mkdir -p $(dirname $2); cp $1 $2; fi

@@ -65,6 +65,10 @@ def gen(F, T, have, stub):
     args2 = {'': base, 'K': 'K (LCut.bT Tab.kapQ T0)' + base,
              'B': '''B Tab.sysC tab CutTab.rb T0 (((tab.ts.zip upT).lookup T0).getD 0 : ℤ)
       (LCut.bT CutTab.bv T0) (LCut.wT3 CutTab.wv T0)'''}[b].replace('T0', t)
+    # c241 pole slices (CutTab imports T2a.FExPole; class 1 is the pole, ubar = 0): the vertex of class 1 of the triple
+    # is fixed at 0 in every chart of its table (gen_cells.py --pole), and the row comes from LCut.rowOKP_of_cells
+    pole = 'T2a.FExPole' in open('%s/%s/CutTab.lean' % (P, F)).read() and '1' in T
+    assert not pole or (b == '' and T.count('1') == 1), (F, T)
     ns = 'D4Packing.CasePairs.Ladder.Cut.' + F
     mod = P.replace('/', '.') + '.' + F
     imps = [] if stub else ['public import %s.K%s' % (mod, i[1:]) for i in ids if i in have]
@@ -74,7 +78,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.CutAssembly%(b)s
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.%(asm)s
 public import %(mod)s.CutTab%(ceil)s
 public import %(mod)s.C%(T)s
 %(imps)s
@@ -118,13 +122,15 @@ theorem row%(H)s :
   have h : LCut.%(rowcells2)s C%(T)s.tab := cells%(A)s
   rw [hb, hw] at h
   intro ι _ S hS
-  exact LCut.rowOK%(b)s_of_cells %(rbh)s(T := tab) (ubar := ubar) (upT := upT) (b := Tab.bQ) (w := Tab.wQ)%(kaph)s (t := %(t)s)
+  exact LCut.rowOK%(b)s%(P)s_of_cells %(rbh)s%(pa)s(T := tab) (ubar := ubar) (upT := upT) (b := Tab.bQ) (w := Tab.wQ)%(kaph)s (t := %(t)s)
     (hA := C%(T)s.hA) (tab := C%(T)s.tab) (by decide +kernel) (by decide +kernel) (by decide +kernel)
     C%(T)s.hcomp C%(T)s.hcov C%(T)s.hfit h S hS
 
 end %(ns)s.Row%(T)s
 ''' % dict(
-        b=b, rb='CutTab.rb ' if b == 'B' else '', kap=' Tab.kapQ' if b == 'K' else '',
+        b=b, rb='CutTab.rb ' if b == 'B' else '', P='P' if pole else '',
+        asm='PoleCutAssembly' if pole else 'CutAssembly' + b,
+        pa='%d (by decide +kernel) ' % T.index('1') if pole else '', kap=' Tab.kapQ' if b == 'K' else '',
         ceil='\npublic import %s.CeilTab' % mod if b == 'K' else '', kaph=' (κ := Tab.kapQ)' if b == 'K' else '',
         rbh='(rb := CutTab.rb) (S\' := Tab.sysC) CutTab.hsym ⟨Tab.hh_sys, Tab.hn_sys⟩ ' if b == 'B' else '',
         cellok='CellOK' + args1, rowcells='RowCells' + args1, rowcells2='RowCells' + args2,

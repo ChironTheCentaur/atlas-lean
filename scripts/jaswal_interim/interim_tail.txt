@@ -1,0 +1,63 @@
+/-- **Interim (10 open fields).** The open fields, the four ladder certificates (still to be built) and the twenty-six other
+discharged facts give the hypotheses of the package. -/
+theorem jaswalHypotheses_of_open_interim {C : JaswalCheckProps} (h : JaswalOpen C)
+    (hL21 : D4Packing.CasePairsData.CertLadder21F) (hL22 : D4Packing.CasePairsData.CertLadder22F)
+    (hC22 : D4Packing.CasePairsData.Cert22F) (hS23 : D4Packing.CasePairsData.Cert23StepsF) :
+    JaswalHypotheses C :=
+  { h with
+    tri9 := tri9
+    tri10 := tri10
+    tri11 := tri11
+    lines := lines
+    exclusions := exclusions
+    tammes8 := tammes8
+    boxes := boxes
+    cover18 := cover18
+    near := near
+    mixedA := mixedA
+    mixedB := mixedB
+    thirtyThree := thirtyThree
+    radial := radial
+    level := level
+    c2725 := c2725
+    ordinary := ordinary
+    captureA := captureA
+    c2724 := c2724
+    c2824 := c2824
+    c2720 := c2720
+    c2820 := c2820
+    c25i := c25i
+    scalar := scalar
+    cover26 := cover26
+    ladder21 := hL21
+    ladder22 := hL22
+    c22 := hC22
+    steps23 := hS23
+    c2302 := c2302
+    tammes7 := tammes7 }
+
+/-- **Interim wiring (10 open fields):** the package's hypotheses are exactly the 6 open fields plus the 4 ladder fields. -/
+theorem jaswalHypotheses_iff_open_interim (C : JaswalCheckProps) :
+    JaswalHypotheses C ↔ (JaswalOpen C ∧ D4Packing.CasePairsData.CertLadder21F ∧
+      D4Packing.CasePairsData.CertLadder22F ∧ D4Packing.CasePairsData.Cert22F ∧
+      D4Packing.CasePairsData.Cert23StepsF) :=
+  ⟨fun h => ⟨{ h with }, h.ladder21, h.ladder22, h.c22, h.steps23⟩,
+    fun ⟨o, a, b, c, d⟩ => jaswalHypotheses_of_open_interim o a b c d⟩
+
+end WantedExt.Geometry.SpherePackingDimensionFourJaswalChecksInterim
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecksInterim.jaswalHypotheses_iff_open_interim' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms WantedExt.Geometry.SpherePackingDimensionFourJaswalChecksInterim.jaswalHypotheses_iff_open_interim
+
+/--
+info: 'WantedExt.Geometry.SpherePackingDimensionFourJaswalChecksInterim.capB_contract' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms WantedExt.Geometry.SpherePackingDimensionFourJaswalChecksInterim.capB_contract

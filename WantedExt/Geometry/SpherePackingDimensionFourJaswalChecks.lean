@@ -24,7 +24,16 @@ public import MathlibExt.Geometry.SpherePackingDimensionFour.Capture.RowsA.Captu
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cert2724F
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2b.Cert2824F
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2a.Cert2720F
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.RootB.Cert2820F
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2d.Triples.B2_06F
 public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.Ladder.CapstoneWired
+import MathlibExt.Geometry.SpherePackingDimensionFour.WeightedFlags.ScalarTree.ScalarTreeAll
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Capture.OrbitCheckY
+import MathlibExt.Geometry.SpherePackingDimensionFour.Capture.Rem.All
+import MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.C26.Cover
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Cases.Pairs.T2d.Triples.M2Final
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Reduction.MixedA
+public import MathlibExt.Geometry.SpherePackingDimensionFour.Reduction.MixedB
 
 /-!
 # Sphere packing in dimension four (Jaswal 2026): the discharged certificate checks
@@ -33,7 +42,7 @@ Source: M. Jaswal, *The sphere packing problem in dimension 4* (2026),
 doi:10.5281/zenodo.25255648; Lean package doi:10.5281/zenodo.25255650, `HYPOTHESES.md`.
 
 `SpherePackingDimensionFourJaswal` states the hypotheses of the package's main theorems as
-`JaswalHypotheses C`: 34 certificate checks and two Tammes values. Twenty-one of the checks are proved
+`JaswalHypotheses C`: 34 certificate checks and two Tammes values. Twenty-eight of the checks are proved
 in `MathlibExt`, from the package's own definitions restated token for token, by kernel-checked
 certificates generated from the deposit, and so are both Tammes values (exact Bachoc–Vallentin
 three-point certificates on `S²`):
@@ -49,6 +58,8 @@ three-point certificates on `S²`):
 | `cover18` | `…RoundingSearch.C18CoverCheck` | `…RoundingSearch.C18.cover` |
 | `near` | `D4Packing.Reduction.NearCheck` | `D4Packing.Reduction.Near.nearCheck` |
 | `thirtyThree` | `D4Packing.Reduction.ThirtyThreeCheck` | `…ThirtyThree.thirtyThreeCheck` |
+| `mixedA` | `D4Packing.Reduction.MixedACheck` | `D4Packing.Reduction.Mixed.mixedACheck` |
+| `mixedB` | `D4Packing.Reduction.MixedBCheck` | `D4Packing.Reduction.Mixed.mixedBCheck` |
 | `radial` | `D4Packing.CasePairs.RadCert3121` | `…CasePairs.Radial3121.radCert3121` |
 | `level` | `D4Packing.CasePairs.LevelCert2920` | `…CasePairs.Level2920.levelCert2920` |
 | `c2725` | `D4Packing.CasePairsData.Cert2725F` | `D4Packing.CasePairs.T2a.cert2725F` |
@@ -57,17 +68,24 @@ three-point certificates on `S²`):
 | `c2724` | `D4Packing.CasePairsData.Cert2724F` | `D4Packing.CasePairs.T2b.cert2724F` |
 | `c2824` | `D4Packing.CasePairsData.Cert2824F` | `D4Packing.CasePairs.T2b.cert2824F` |
 | `c2720` | `D4Packing.CasePairsData.Cert2720F` | `D4Packing.CasePairs.T2a.cert2720F` |
+| `c2820` | `D4Packing.CasePairsData.Cert2820F` | `D4Packing.CasePairs.RootB.cert2820F` |
+| `c25i` | `D4Packing.CasePairsData.Cert25iF` | `D4Packing.CasePairs.T2d.Triples.B2_06F.cert` |
+| `scalar` | `Ineq25Check ∨ D4Packing.Scalar.VPos` | `Or.inr …Scalar.Dep.Root.T0.vPos_scalar` |
+| `cover26` | `…RoundingSearch.C26CoverCheck` | `…RoundingSearch.C26.cover` |
+| `captureB` (`C = capBC`) | `CapBDataCheck ∨ CapBOrbitYDataCheck` | `Or.inr …Capture.Files.capBOrbitYDataCheck`, contract `capB_orbitY_sound` |
 | `ladder21` | `D4Packing.CasePairsData.CertLadder21F` | `…CasePairs.Ladder.Capstone.ladderInputs.ladder21` |
 | `ladder22` | `D4Packing.CasePairsData.CertLadder22F` | `…CasePairs.Ladder.Capstone.ladderInputs.ladder22` |
 | `c22` | `D4Packing.CasePairsData.Cert22F` | `…CasePairs.Ladder.Capstone.ladderInputs.steps22` |
 | `steps23` | `D4Packing.CasePairsData.Cert23StepsF` | `…CasePairs.Ladder.Capstone.ladderInputs.steps23` |
+| `c2302` | `D4Packing.CasePairsData.Cert2302F` | `D4Packing.CasePairs.T2d.M2Final.cert` |
 | `tammes7` | `Tammes7` | `MathlibExt.Geometry.BachocVallentin.tammes7` |
 | `tammes8` | `Tammes8` | `MathlibExt.Geometry.BachocVallentin.tammes8` |
 
 This file wires them in: `jaswalHypotheses_iff_open` shows that `JaswalHypotheses C` is exactly
-`JaswalOpen C`, the 13 fields still open (`captureB` and 12 restated checks), and
+`JaswalOpen C`, the 6 fields still open (`captureB` and 5 restated checks), and
 `jaswalCapstone_iff` restates the conditional capstone with `JaswalOpen C` as its hypothesis.
-Nothing here proves an open field.
+The field `captureB` is discharged here for one choice of `C`, `capBC` (with its contract,
+`capB_contract`); `JaswalOpen C` keeps it for a general `C`. Nothing else here proves an open field.
 -/
 
 @[expose] public section
@@ -124,6 +142,46 @@ theorem c2824 : D4Packing.CasePairsData.Cert2824F := D4Packing.CasePairs.T2b.cer
 /-- **`HYPOTHESES.md` row `cases.c2720`, discharged.** Proposition 6.1 for the pair (27,20). -/
 theorem c2720 : D4Packing.CasePairsData.Cert2720F := D4Packing.CasePairs.T2a.cert2720F
 
+/-- **`HYPOTHESES.md` row `cases.c2820`, discharged.** Table 5 (`Cert2820F`), the pair (28,20):
+the twelve triple rows of `F28_20_m6`, `m7` and `m8` from the 988 kernel-checked cells. -/
+theorem c2820 : D4Packing.CasePairsData.Cert2820F := D4Packing.CasePairs.RootB.cert2820F
+
+/-- **`HYPOTHESES.md` row `cases.c25i`, discharged.** Proposition 6.10 (i) (`Cert25iF`): the pole
+certificate of `ball_2.06.json`, from its two triple rows (`FB2_06.TriplesOK`). -/
+theorem c25i : D4Packing.CasePairsData.Cert25iF := D4Packing.CasePairs.T2d.Triples.B2_06F.cert
+
+/-- **`HYPOTHESES.md` row `scalar`, discharged on its second branch.** The inequality `VPos` of
+the package's `Flags/Scalar/Ineq25.lean` (Appendix A.5), from the 215 leaf tests of the
+subdivision tree `tree0` (`vPos_of_tree0`; the generated `ScalarTree` modules, imported
+privately so that importers of this file do not load the leaves). -/
+theorem scalar : D4Packing.Scalar.Ineq25Check ∨ D4Packing.Scalar.VPos :=
+  Or.inr D4Packing.Scalar.Dep.Root.T0.vPos_scalar
+
+/-- **`HYPOTHESES.md` row `cover26`, discharged.** The rounding-search cover of `class2` at
+`13/50`, from the 692 generated `RoundingSearch/C26` modules (staged into `MathlibExt` from
+`scripts/rounding_search/C26` by `stage_c26_lib.sh`, checked against `C26_LIB.SHA256SUMS`; imported
+privately so that importers of this file do not load the steps). -/
+theorem cover26 : MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.C26CoverCheck :=
+  MathlibExt.Geometry.SpherePackingDimensionFour.RoundingSearch.C26.cover
+
+/-- **The other class B certificate of `captureB`** (Sky's directive of 2026-12-18): the
+orbit-reduced check `CapBOrbitYDataCheck` of `…/Capture/OrbitCheckY.lean`. -/
+def capBC : JaswalCheckProps := ⟨D4Packing.Capture.Files.CapBOrbitYDataCheck⟩
+
+/-- **`HYPOTHESES.md` row `captureB`, discharged on its second branch for `C = capBC`.** The
+class B rows by the orbit-reduced certificate: the 1,337 generated `Capture/S0` modules
+(`reynS0B1`–`reynS0B3`) and the 446 generated `Capture/Rem` modules (`checkBB1`–`checkBB3`), joined
+in `Capture/Rem/All.lean` (generated by `scripts/captureb_rem/gen_rem.py`, checked against
+`MANIFEST.sha256`; imported privately so that importers of this file do not load the rows). -/
+theorem captureB : D4Packing.Capture.Files.CapBDataCheck ∨ capBC.capBOrbit :=
+  Or.inr D4Packing.Capture.Files.capBOrbitYDataCheck
+
+/-- **The open contract of the second `captureB` branch holds for `capBC`.** The orbit-reduced
+format yields data passing Jaswal's own `CheckB` on the three class B intervals
+(`capB_orbitY_sound`), so `captureB` above counts with no hypothesis left. -/
+theorem capB_contract : JaswalCapBContract capBC :=
+  D4Packing.Capture.Files.capB_orbitY_sound
+
 /-- **`HYPOTHESES.md` row `ladder21`, discharged.** The five certificates of the ladder of 21 inner points
 (Lemma E.1 (a)). -/
 theorem ladder21 : D4Packing.CasePairsData.CertLadder21F :=
@@ -144,6 +202,10 @@ theorem c22 : D4Packing.CasePairsData.Cert22F :=
 theorem steps23 : D4Packing.CasePairsData.Cert23StepsF :=
   D4Packing.CasePairs.Ladder.Capstone.ladderInputs.steps23
 
+/-- **`HYPOTHESES.md` row `c2302`, discharged.** `ladders/N23/m2.json` (Lemma 6.6): the three triple
+rows of the ladder cut file `F23_2` (240 cut cells, kernel-checked), assembled in `T2d.Triples.M2Final`. -/
+theorem c2302 : D4Packing.CasePairsData.Cert2302F := D4Packing.CasePairs.T2d.M2Final.cert
+
 /-- **`HYPOTHESES.md` row `boxes`, discharged.** The box cells of Section D.6. -/
 theorem boxes : D4Packing.Bridge.BoxesCheck := D4Packing.Bridge.boxesCheck
 
@@ -159,6 +221,14 @@ theorem near : D4Packing.Reduction.NearCheck := D4Packing.Reduction.Near.nearChe
 theorem thirtyThree : D4Packing.Reduction.ThirtyThreeCheck :=
   D4Packing.Reduction.ThirtyThree.thirtyThreeCheck
 
+/-- **`HYPOTHESES.md` row `reduction.mixedA`, discharged.** Proposition 3.7 (a): the rows
+`(25, 1.021)`, `(26, 1.070)` and `(27, 1.100)`. -/
+theorem mixedA : D4Packing.Reduction.MixedACheck := D4Packing.Reduction.Mixed.mixedACheck
+
+/-- **`HYPOTHESES.md` row `reduction.mixedB`, discharged.** Proposition 3.7 (b): the rows
+`MixedB28` to `MixedB32`. -/
+theorem mixedB : D4Packing.Reduction.MixedBCheck := D4Packing.Reduction.Mixed.mixedBCheck
+
 /-- **`HYPOTHESES.md` row `cases.radial`, discharged.** Proposition E.4 for the pair (31,21). -/
 theorem radial : D4Packing.CasePairs.RadCert3121 := D4Packing.CasePairs.Radial3121.radCert3121
 
@@ -171,7 +241,7 @@ theorem jaswalCapBContract_of_not {C : JaswalCheckProps} (h : ¬ C.capBOrbit) :
     JaswalCapBContract C :=
   fun hO => (h hO).elim
 
-/-- The open fields and the twenty-three discharged facts give the hypotheses of the package. -/
+/-- The open fields and the thirty discharged facts give the hypotheses of the package. -/
 theorem jaswalHypotheses_of_open {C : JaswalCheckProps} (h : JaswalOpen C) :
     JaswalHypotheses C :=
   { h with
@@ -184,6 +254,8 @@ theorem jaswalHypotheses_of_open {C : JaswalCheckProps} (h : JaswalOpen C) :
     boxes := boxes
     cover18 := cover18
     near := near
+    mixedA := mixedA
+    mixedB := mixedB
     thirtyThree := thirtyThree
     radial := radial
     level := level
@@ -193,26 +265,31 @@ theorem jaswalHypotheses_of_open {C : JaswalCheckProps} (h : JaswalOpen C) :
     c2724 := c2724
     c2824 := c2824
     c2720 := c2720
+    c2820 := c2820
+    c25i := c25i
+    scalar := scalar
+    cover26 := cover26
     ladder21 := ladder21
     ladder22 := ladder22
     c22 := c22
     steps23 := steps23
+    c2302 := c2302
     tammes7 := tammes7 }
 
-/-- The hypotheses of the package give its open fields (forgetting the twenty-three discharged
+/-- The hypotheses of the package give its open fields (forgetting the thirty discharged
 facts). -/
 theorem jaswalOpen_of_hypotheses {C : JaswalCheckProps} (h : JaswalHypotheses C) :
     JaswalOpen C :=
   { h with }
 
 /-- **The wiring.** The hypotheses of the package's main theorems are exactly the fields still
-open in ATLAS: the twenty-three discharged facts drop out. -/
+open in ATLAS: the thirty discharged facts drop out. -/
 theorem jaswalHypotheses_iff_open (C : JaswalCheckProps) :
     JaswalHypotheses C ↔ JaswalOpen C :=
   ⟨jaswalOpen_of_hypotheses, jaswalHypotheses_of_open⟩
 
 /-- **The conditional capstone with the discharged checks removed.** `JaswalCapstone C` holds iff
-the 13 open fields imply Theorems 1.1 and 1.2. -/
+the 6 open fields imply Theorems 1.1 and 1.2. -/
 theorem jaswalCapstone_iff (C : JaswalCheckProps) :
     JaswalCapstone C ↔ (JaswalOpen C → Theorem11 ∧ Theorem12) :=
   ⟨fun h o => h (jaswalHypotheses_of_open o), fun h o => h (jaswalOpen_of_hypotheses o)⟩
