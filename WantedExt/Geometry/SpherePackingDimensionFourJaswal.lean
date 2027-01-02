@@ -654,10 +654,10 @@ def JaswalCapBContract (C : JaswalCheckProps) : Prop :=
   D4Packing.Capture.Files.CapBOrbitSound C.capBOrbit
 
 /-- **What of the hypotheses is still open in ATLAS.** The fields of `JaswalHypotheses C` that
-are not proved: `captureB` and 12 restated checks. The twenty-one proved checks (`tri9`, `tri10`,
+are not proved: `captureB` and 11 restated checks. The twenty-two proved checks (`tri9`, `tri10`,
 `tri11`, `lines`, `exclusions`, `boxes`, `cover18`, `near`, `thirtyThree`, `radial`, `level`,
 `c2725`, `ordinary`, `captureA`, `c2724`, `c2824`, `c2720`, `ladder21`, `ladder22`, `c22`,
-`steps23`) and both Tammes values are left out;
+`steps23`, `c2302`) and both Tammes values are left out;
 `SpherePackingDimensionFourJaswalChecks.jaswalHypotheses_iff_open` shows
 `JaswalHypotheses C ↔ JaswalOpen C`. -/
 structure JaswalOpen (C : JaswalCheckProps) : Prop where
@@ -684,8 +684,6 @@ structure JaswalOpen (C : JaswalCheckProps) : Prop where
   top :
     D4Packing.Capture.Files.SliceFileCoeff D4Packing.Capture.Files.fileProg
       D4Packing.Capture.Files.fileCertTop (154 / 5) 150
-  /-- `HYPOTHESES.md` row `c2302`, restated verbatim (`Cert2302F`). -/
-  c2302 : D4Packing.CasePairsData.Cert2302F
   /-- `HYPOTHESES.md` row `c241`, restated verbatim (`Cert241F`). -/
   c241 : D4Packing.CasePairsData.Cert241F
   /-- `HYPOTHESES.md` row `c25i`, restated verbatim (`Cert25iF`). -/
