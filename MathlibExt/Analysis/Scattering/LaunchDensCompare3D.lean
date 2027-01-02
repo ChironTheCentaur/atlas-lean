@@ -152,7 +152,6 @@ theorem det_modelMat (a₁ a₂ b : ℝ) (Δ : E3) : (modelMat a₁ a₂ b Δ).d
   rw [Matrix.det_fin_three]
   simp [modelMat, e0, bendPol]
 
-set_option linter.flexible false in
 theorem abs_modelMat_le (a₁ a₂ b : ℝ) (Δ : E3) (i j : Fin 3) :
     |modelMat a₁ a₂ b Δ i j| ≤ 1 + 2 * (|a₁| + 2 * |b| + |a₂|) * ‖Δ‖ := by
   have h1 : |Δ 1| ≤ ‖Δ‖ := by simpa using PiLp.norm_apply_le Δ 1
@@ -172,12 +171,27 @@ theorem abs_modelMat_le (a₁ a₂ b : ℝ) (Δ : E3) (i j : Fin 3) :
       _ ≤ 2 * |b| * ‖Δ‖ + 2 * |a₂| * ‖Δ‖ := by gcongr
       _ ≤ _ := by nlinarith
   have hK : 0 ≤ 2 * (|a₁| + 2 * |b| + |a₂|) * ‖Δ‖ := by positivity
-  fin_cases i <;> fin_cases j <;>
-    simp [modelMat, e0, bendPol] <;>
-    first
-    | linarith
-    | (rw [abs_le]; constructor <;>
-        linarith [(abs_le.1 p1).1, (abs_le.1 p1).2, (abs_le.1 p2).1, (abs_le.1 p2).2])
+  have h00 : modelMat a₁ a₂ b Δ 0 0 = 1 := by simp [modelMat, e0, bendPol]
+  have h10 : modelMat a₁ a₂ b Δ 1 0 = 0 := by simp [modelMat, e0, bendPol]
+  have h20 : modelMat a₁ a₂ b Δ 2 0 = 0 := by simp [modelMat, e0, bendPol]
+  have h01 : modelMat a₁ a₂ b Δ 0 1 = -(2 * a₁ * Δ 1 + 2 * b * Δ 2) := by
+    simp [modelMat, e0, bendPol]
+  have h11 : modelMat a₁ a₂ b Δ 1 1 = 1 := by simp [modelMat, e0, bendPol]
+  have h21 : modelMat a₁ a₂ b Δ 2 1 = 0 := by simp [modelMat, e0, bendPol]
+  have h02 : modelMat a₁ a₂ b Δ 0 2 = -(2 * b * Δ 1 + 2 * a₂ * Δ 2) := by
+    simp [modelMat, e0, bendPol]
+  have h12 : modelMat a₁ a₂ b Δ 1 2 = 0 := by simp [modelMat, e0, bendPol]
+  have h22 : modelMat a₁ a₂ b Δ 2 2 = 1 := by simp [modelMat, e0, bendPol]
+  fin_cases i <;> fin_cases j
+  · change |modelMat a₁ a₂ b Δ 0 0| ≤ _; rw [h00, abs_one]; linarith
+  · change |modelMat a₁ a₂ b Δ 0 1| ≤ _; rw [h01, abs_neg]; linarith
+  · change |modelMat a₁ a₂ b Δ 0 2| ≤ _; rw [h02, abs_neg]; linarith
+  · change |modelMat a₁ a₂ b Δ 1 0| ≤ _; rw [h10, abs_zero]; linarith
+  · change |modelMat a₁ a₂ b Δ 1 1| ≤ _; rw [h11, abs_one]; linarith
+  · change |modelMat a₁ a₂ b Δ 1 2| ≤ _; rw [h12, abs_zero]; linarith
+  · change |modelMat a₁ a₂ b Δ 2 0| ≤ _; rw [h20, abs_zero]; linarith
+  · change |modelMat a₁ a₂ b Δ 2 1| ≤ _; rw [h21, abs_one]; linarith
+  · change |modelMat a₁ a₂ b Δ 2 2| ≤ _; rw [h22, abs_zero]; linarith
 
 /-- **Headline (item 2): the Jacobian factor of the launch density is `1 + O(ε)`.** Under the
 hypotheses of `box_model_fderiv_le`, `ε = t (4 M₂ |Δ| + M₃/a |Δ|²)`:
