@@ -7,7 +7,6 @@ Authors: ChironTheCentaur
 module
 
 import MathlibExt.Analysis.Scattering.LensCutoffMetric3D
-import Mathlib
 
 open scoped ContDiff
 open MathlibExt.Analysis.Scattering.LensFirstGauge3D
