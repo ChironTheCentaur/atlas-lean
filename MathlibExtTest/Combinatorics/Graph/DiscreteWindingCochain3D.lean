@@ -3,6 +3,8 @@ Copyright (c) 2027 ATLAS Formalization Project. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: ATLAS Formalization Project
 -/
+module
+
 import MathlibExt.Combinatorics.Graph.DiscreteWindingCochain3D
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.FinCases
@@ -101,12 +103,8 @@ private lemma par3_wCut_eq_card (F : Finset (Fin 3)) (S : Finset (Fin 2))
     (hSne : S.Nonempty) (hSnu : S ≠ Finset.univ) :
     wCut par3Tail par3Head (fun _ => (1 : ℝ)) F S = (F.card : ℝ) := by
   rcases fin2_proper_eq S hSne hSnu with rfl | rfl
-  · have hcond : ((0 : Fin 2) ∈ ({0} : Finset (Fin 2)) ∧ (1 : Fin 2) ∉ ({0} : Finset (Fin 2))) ∨
-        ((0 : Fin 2) ∉ ({0} : Finset (Fin 2)) ∧ (1 : Fin 2) ∈ ({0} : Finset (Fin 2))) := by decide
-    simp only [wCut, par3Tail, par3Head, if_pos hcond, Finset.sum_const, nsmul_eq_mul, mul_one]
-  · have hcond : ((0 : Fin 2) ∈ ({1} : Finset (Fin 2)) ∧ (1 : Fin 2) ∉ ({1} : Finset (Fin 2))) ∨
-        ((0 : Fin 2) ∉ ({1} : Finset (Fin 2)) ∧ (1 : Fin 2) ∈ ({1} : Finset (Fin 2))) := by decide
-    simp only [wCut, par3Tail, par3Head, if_pos hcond, Finset.sum_const, nsmul_eq_mul, mul_one]
+  · simp [wCut, par3Tail, par3Head]
+  · simp [wCut, par3Tail, par3Head]
 
 private lemma par3_cutDominant (e0 : Fin 3) :
     IsCutDominant par3Tail par3Head (fun _ => (1 : ℝ)) {e0} := by
@@ -237,31 +235,31 @@ example :
 private theorem touch {P : Prop} (_ : P) : True := trivial
 
 /-- Combined axiom guard covering all main exports of `DiscreteWindingCochain3D` in one pass. -/
-theorem all_exports_axiom_guard :
+public theorem all_exports_axiom_guard :
     True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True ∧
     True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True :=
-  ⟨touch @holonomy_d0_eq_zero,
-   touch @SignedWalk.evalInt_eq_holonomy_signedCount,
-   touch @SignedWalk.incidenceMatrix_mulVec_signedCount,
-   touch @SignedWalk.incidenceMatrix_mulVec_signedCount_closed,
-   touch @exists_group_potential_iff_closedWalk_holonomy_one,
-   touch @exists_int_potential_iff_closedWalk_holonomy_zero,
-   touch @exists_int_potential_iff_circulation_holonomy_zero,
-   touch @weightedL1_eq_sum_superlevel_cuts,
-   touch @adversarial_counterexample_of_not_cutDominant,
-   touch @exactRecovery_iff_cutDominance,
-   touch @exists_cutMargin_of_isCutDominant,
-   touch @exists_strict_dual_circulation_of_cutMargin,
-   touch @dual_circulation_certificate,
-   touch @exists_int_minimizer_le_real,
-   touch @weightedL1_le_mul_of_hasCutMargin,
-   touch @l1_grad_stability_of_cutMargin,
-   touch @outlier_support_eq_nonzero_residual,
-   touch @isCutDominant_of_sum_lt_half_minCut,
-   touch @isCutDominant_of_spectralExpander,
-   touch @exactRecovery_of_spectralExpander,
-   touch @ori_exactRecovery_of_cutDominant,
-   touch @dihedral_winding_two_stage_exact_recovery⟩
+  ⟨touch @holonomy_d0_eq_zero.{0, 0},
+   touch @SignedWalk.evalInt_eq_holonomy_signedCount.{0, 0},
+   touch @SignedWalk.incidenceMatrix_mulVec_signedCount.{0, 0},
+   touch @SignedWalk.incidenceMatrix_mulVec_signedCount_closed.{0, 0},
+   touch @exists_group_potential_iff_closedWalk_holonomy_one.{0, 0, 0},
+   touch @exists_int_potential_iff_closedWalk_holonomy_zero.{0, 0},
+   touch @exists_int_potential_iff_circulation_holonomy_zero.{0, 0},
+   touch @weightedL1_eq_sum_superlevel_cuts.{0, 0},
+   touch @adversarial_counterexample_of_not_cutDominant.{0, 0},
+   touch @exactRecovery_iff_cutDominance.{0, 0},
+   touch @exists_cutMargin_of_isCutDominant.{0, 0},
+   touch @exists_strict_dual_circulation_of_cutMargin.{0, 0},
+   touch @dual_circulation_certificate.{0, 0},
+   touch @exists_int_minimizer_le_real.{0, 0},
+   touch @weightedL1_le_mul_of_hasCutMargin.{0, 0},
+   touch @l1_grad_stability_of_cutMargin.{0, 0},
+   touch @outlier_support_eq_nonzero_residual.{0, 0},
+   touch @isCutDominant_of_sum_lt_half_minCut.{0, 0},
+   touch @isCutDominant_of_spectralExpander.{0, 0},
+   touch @exactRecovery_of_spectralExpander.{0, 0},
+   touch @ori_exactRecovery_of_cutDominant.{0, 0},
+   touch @dihedral_winding_two_stage_exact_recovery.{0, 0}⟩
 
 /--
 info: 'MathlibExtTest.Combinatorics.Graph.DiscreteWindingCochain3D.all_exports_axiom_guard'

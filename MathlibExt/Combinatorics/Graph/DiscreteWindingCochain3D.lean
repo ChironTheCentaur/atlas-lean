@@ -192,9 +192,11 @@ lemma evalGroup_reverse {V E G : Type*} [Group G] {tail head : E → V} (g : E �
     ∀ {u v : V} (p : SignedWalk tail head u v), p.reverse.evalGroup g = (p.evalGroup g)⁻¹
   | _, _, .nil _ => inv_one.symm
   | _, _, .fwd e p => by
-      simp only [reverse, evalGroup_append, evalGroup, evalGroup_reverse g p, mul_one, mul_inv_rev]
+      simp only [reverse, evalGroup_append, evalGroup, evalGroup_reverse g p,
+        mul_one, _root_.mul_inv_rev]
   | _, _, .bwd e p => by
-      simp only [reverse, evalGroup_append, evalGroup, evalGroup_reverse g p, mul_one, mul_inv_rev,
+      simp only [reverse, evalGroup_append, evalGroup, evalGroup_reverse g p,
+        mul_one, _root_.mul_inv_rev,
         inv_inv]
 
 private def castTarget {V E : Type*} {tail head : E → V} {u v₁ v₂ : V} (h : v₁ = v₂)
@@ -211,18 +213,18 @@ private lemma evalGroup_exact {V E G : Type*} [Group G] {tail head : E → V}
   | _, _, .fwd e p => by
       rw [evalGroup, hx e, evalGroup_exact g x hx p, mul_assoc, mul_inv_cancel_left]
   | _, _, .bwd e p => by
-      rw [evalGroup, hx e, evalGroup_exact g x hx p, mul_inv_rev, inv_inv, mul_assoc,
+      rw [evalGroup, hx e, evalGroup_exact g x hx p, _root_.mul_inv_rev, inv_inv, mul_assoc,
         mul_inv_cancel_left]
 
 private lemma evalGroup_ofAdd {V E : Type*} {tail head : E → V} (ω : E → ℤ) :
     ∀ {u v : V} (p : SignedWalk tail head u v),
       p.evalGroup (fun e => Multiplicative.ofAdd (ω e)) = Multiplicative.ofAdd (p.evalInt ω)
-  | _, _, .nil _ => Multiplicative.ofAdd_zero.symm
+  | _, _, .nil _ => ofAdd_zero.symm
   | _, _, .fwd e p => by
-      simp only [evalGroup, evalInt, evalGroup_ofAdd ω p, Multiplicative.ofAdd_add]
+      simp only [evalGroup, evalInt, evalGroup_ofAdd ω p, ofAdd_add]
   | _, _, .bwd e p => by
-      simp only [evalGroup, evalInt, evalGroup_ofAdd ω p, Multiplicative.ofAdd_add,
-        Multiplicative.ofAdd_neg]
+      simp only [evalGroup, evalInt, evalGroup_ofAdd ω p, ofAdd_add,
+        ofAdd_neg]
 
 /-- Walk holonomy agrees with the algebraic cycle pairing of `signedCount`. -/
 theorem evalInt_eq_holonomy_signedCount {V E : Type*} [Fintype E] [DecidableEq E]
@@ -325,18 +327,18 @@ theorem exists_int_potential_iff_closedWalk_holonomy_zero {V E : Type*}
   · rintro ⟨w, hw⟩ v p
     have h1 : p.evalGroup (fun e => Multiplicative.ofAdd (ω e)) = 1 := by
       refine hgrp.mp ⟨fun u => Multiplicative.ofAdd (w u), fun e => ?_⟩ v p
-      rw [← Multiplicative.ofAdd_neg, ← Multiplicative.ofAdd_add]
+      rw [← ofAdd_neg, ← ofAdd_add]
       congr 1; have hwe := hw e; simp only [d0Int] at hwe; omega
     rw [SignedWalk.evalGroup_ofAdd] at h1
     have h2 := congrArg Multiplicative.toAdd h1
-    rw [Multiplicative.toAdd_ofAdd, Multiplicative.toAdd_one] at h2
+    rw [toAdd_ofAdd, toAdd_one] at h2
     exact h2
   · intro hzero
     obtain ⟨x, hx⟩ := hgrp.mpr fun v p => by
-      rw [SignedWalk.evalGroup_ofAdd, hzero v p, Multiplicative.ofAdd_zero]
+      rw [SignedWalk.evalGroup_ofAdd, hzero v p, ofAdd_zero]
     refine ⟨fun v => (x v).toAdd, fun e => ?_⟩
     have h2 := congrArg Multiplicative.toAdd (hx e)
-    simp only [Multiplicative.toAdd_ofAdd, Multiplicative.toAdd_mul, Multiplicative.toAdd_inv] at h2
+    simp only [toAdd_ofAdd, toAdd_mul, toAdd_inv] at h2
     simp only [d0Int]; omega
 
 /-- **Integer 1-cochain exactness via integer circulations.** On a finite arc network, `ω : E → ℤ`
@@ -376,7 +378,7 @@ noncomputable def superlevelSet {V : Type*} [Fintype V] (h : V → ℝ) (τ : �
 
 private lemma sum_range_gap_indicator (g : ℕ → ℝ) (N : ℕ) {a b : ℕ} (hab : a ≤ b) (hb : b ≤ N) :
     ∑ k ∈ Finset.range N, (if a ≤ k ∧ k < b then g (k + 1) - g k else 0) = g b - g a := by
-  induction N with
+  induction N generalizing b with
   | zero =>
       have hb0 : b = 0 := Nat.eq_zero_of_le_zero hb
       have ha0 : a = 0 := Nat.eq_zero_of_le_zero (hab.trans hb)
@@ -384,10 +386,10 @@ private lemma sum_range_gap_indicator (g : ℕ → ℝ) (N : ℕ) {a b : ℕ} (h
   | succ n ih =>
       rw [Finset.sum_range_succ]
       rcases lt_or_eq_of_le hb with hlt | rfl
-      · rw [ih (Nat.le_of_lt_succ hlt), if_neg (by omega), add_zero]
+      · rw [ih hab (Nat.le_of_lt_succ hlt), ite_eq_right (by omega), add_zero]
       · rcases eq_or_lt_of_le hab with rfl | halt
-        · rw [if_neg (by omega), add_zero,
-            Finset.sum_eq_zero fun k _ => if_neg (by omega), sub_self]
+        · rw [ite_eq_right (by omega), add_zero,
+            Finset.sum_eq_zero fun k _ => ite_eq_right (by omega), sub_self]
         · have han : a ≤ n := Nat.le_of_lt_succ halt
           have hprev : ∑ k ∈ Finset.range n,
               (if a ≤ k ∧ k < n + 1 then g (k + 1) - g k else 0) =
@@ -395,12 +397,13 @@ private lemma sum_range_gap_indicator (g : ℕ → ℝ) (N : ℕ) {a b : ℕ} (h
             Finset.sum_congr rfl fun k hk => by
               have hkn : k < n := Finset.mem_range.mp hk
               simp only [hkn, Nat.lt_succ_of_lt hkn, and_true]
-          rw [hprev, ih han, if_pos ⟨han, Nat.lt_succ_self n⟩]; ring
+          rw [hprev, ih han le_rfl,
+            ite_eq_left (⟨han, Nat.lt_succ_self n⟩ : a ≤ n ∧ n < n + 1)]; ring
 
 private lemma sortedLevel_lt_succ {V : Type*} [Fintype V] (h : V → ℝ) {k : ℕ}
     (hk : k < (levelFinset h).card - 1) : sortedLevel h k < sortedLevel h (k + 1) := by
-  simp only [sortedLevel, dif_pos (by omega : k < (levelFinset h).card),
-    dif_pos (by omega : k + 1 < (levelFinset h).card)]
+  simp only [sortedLevel, dite_eq_left (by omega : k < (levelFinset h).card),
+    dite_eq_left (by omega : k + 1 < (levelFinset h).card)]
   exact ((levelFinset h).orderEmbOfFin rfl).lt_iff_lt.mpr (Fin.lt_def.mpr (Nat.lt_succ_self k))
 
 private lemma superlevelSet_sortedLevel_proper {V : Type*} [Fintype V] (h : V → ℝ) {k : ℕ}
@@ -410,9 +413,10 @@ private lemma superlevelSet_sortedLevel_proper {V : Type*} [Fintype V] (h : V �
   have hk0 : k < (levelFinset h).card := by omega
   have hk1 : k + 1 < (levelFinset h).card := by omega
   have hm0 : sortedLevel h k ∈ levelFinset h := by
-    rw [sortedLevel, dif_pos hk0]; exact Finset.orderEmbOfFin_mem (levelFinset h) rfl ⟨k, hk0⟩
+    rw [sortedLevel, dite_eq_left hk0]; exact Finset.orderEmbOfFin_mem (levelFinset h) rfl ⟨k, hk0⟩
   have hm1 : sortedLevel h (k + 1) ∈ levelFinset h := by
-    rw [sortedLevel, dif_pos hk1]; exact Finset.orderEmbOfFin_mem (levelFinset h) rfl ⟨k + 1, hk1⟩
+    rw [sortedLevel, dite_eq_left hk1]
+    exact Finset.orderEmbOfFin_mem (levelFinset h) rfl ⟨k + 1, hk1⟩
   obtain ⟨v0, -, hv0⟩ := Finset.mem_image.mp hm0
   obtain ⟨v1, -, hv1⟩ := Finset.mem_image.mp hm1
   refine ⟨⟨v1, ?_⟩, fun huniv => ?_⟩
@@ -447,14 +451,14 @@ private lemma abs_d0_eq_sum_superlevel_cuts {V E : Type*} [Fintype V] [Decidable
     rw [Finset.range_orderEmbOfFin]
     exact Finset.mem_coe.mpr (Finset.mem_image_of_mem h (Finset.mem_univ _))
   obtain ⟨i, hi⟩ := htu; obtain ⟨j, hj⟩ := hhv
-  have hgi : sortedLevel h i.1 = h (tail e) := by rw [sortedLevel, dif_pos i.2]; exact hi
-  have hgj : sortedLevel h j.1 = h (head e) := by rw [sortedLevel, dif_pos j.2]; exact hj
+  have hgi : sortedLevel h i.1 = h (tail e) := by rw [sortedLevel, dite_eq_left i.2]; exact hi
+  have hgj : sortedLevel h j.1 = h (head e) := by rw [sortedLevel, dite_eq_left j.2]; exact hj
   have hcond : ∀ k ∈ Finset.range (m - 1),
       crosses tail head (superlevelSet h (sortedLevel h k)) e ↔
         ((k < i.1 ∧ ¬ k < j.1) ∨ (¬ k < i.1 ∧ k < j.1)) := by
     intro k hk
     have hkm : k < m := by have := Finset.mem_range.mp hk; omega
-    have htk : sortedLevel h k = t ⟨k, hkm⟩ := by rw [sortedLevel, dif_pos hkm]
+    have htk : sortedLevel h k = t ⟨k, hkm⟩ := by rw [sortedLevel, dite_eq_left hkm]
     have hmt : tail e ∈ superlevelSet h (sortedLevel h k) ↔ k < i.1 := by
       simp only [superlevelSet, Finset.mem_filter, Finset.mem_univ, true_and, htk, ← hi,
         t.lt_iff_lt, Fin.lt_def]
@@ -468,7 +472,7 @@ private lemma abs_d0_eq_sum_superlevel_cuts {V E : Type*} [Fintype V] [Decidable
     rw [d0, abs_of_nonneg (sub_nonneg.mpr hle), ← hgi, ← hgj,
       ← sum_range_gap_indicator (sortedLevel h) (m - 1) hij (Nat.le_sub_one_of_lt j.2)]
     refine Finset.sum_congr rfl fun k hk => ?_
-    rw [hcond k hk]
+    simp only [hcond k hk]
     have hiff : ((k < i.1 ∧ ¬ k < j.1) ∨ (¬ k < i.1 ∧ k < j.1)) ↔ (i.1 ≤ k ∧ k < j.1) :=
       ⟨fun h => by omega, fun h => by omega⟩
     simp only [hiff]
@@ -477,7 +481,7 @@ private lemma abs_d0_eq_sum_superlevel_cuts {V E : Type*} [Fintype V] [Decidable
     rw [d0, abs_of_nonpos (sub_nonpos.mpr hle), neg_sub, ← hgi, ← hgj,
       ← sum_range_gap_indicator (sortedLevel h) (m - 1) hji (Nat.le_sub_one_of_lt i.2)]
     refine Finset.sum_congr rfl fun k hk => ?_
-    rw [hcond k hk]
+    simp only [hcond k hk]
     have hiff : ((k < i.1 ∧ ¬ k < j.1) ∨ (¬ k < i.1 ∧ k < j.1)) ↔ (j.1 ≤ k ∧ k < i.1) :=
       ⟨fun h => by omega, fun h => by omega⟩
     simp only [hiff]
@@ -566,19 +570,19 @@ theorem adversarial_counterexample_of_not_cutDominant {V E : Type*} [Fintype V] 
   let η : E → ℤ := fun e =>
     if e ∈ B then (if head e ∈ S then 1 else 0) - (if tail e ∈ S then 1 else 0) else 0
   let w : V → ℝ := fun v => if v ∈ S then 1 else 0
-  refine ⟨η, w, fun e he => if_neg he, ?_, ?_⟩
+  refine ⟨η, w, fun e he => ite_eq_right he, ?_, ?_⟩
   · have hobj_w : syncObj tail head c (fun e => (η e : ℝ)) w = wCut tail head c Bᶜ S := by
       rw [syncObj, ← Finset.sum_add_sum_compl B]
       have hB : ∑ e ∈ B, c e * |d0 tail head w e - (η e : ℝ)| = 0 :=
         Finset.sum_eq_zero fun e he => by
           have hd : d0 tail head w e - (η e : ℝ) = 0 := by
-            simp only [d0, w, η, if_pos he, Int.cast_sub]
+            simp only [d0, w, η, ite_eq_left he, Int.cast_sub]
             by_cases ht : tail e ∈ S <;> by_cases hh : head e ∈ S <;> simp [ht, hh]
           rw [hd, abs_zero, mul_zero]
       have hBc : ∑ e ∈ Bᶜ, c e * |d0 tail head w e - (η e : ℝ)| = wCut tail head c Bᶜ S := by
         rw [wCut]
         refine Finset.sum_congr rfl fun e he => ?_
-        simp only [d0, w, η, if_neg (Finset.mem_compl.mp he), Int.cast_zero, sub_zero]
+        simp only [d0, w, η, ite_eq_right (Finset.mem_compl.mp he), Int.cast_zero, sub_zero]
         by_cases ht : tail e ∈ S <;> by_cases hh : head e ∈ S <;> simp [ht, hh]
       rw [hB, zero_add, hBc]
     have hobj_0 : syncObj tail head c (fun e => (η e : ℝ)) 0 = wCut tail head c B S := by
@@ -586,7 +590,7 @@ theorem adversarial_counterexample_of_not_cutDominant {V E : Type*} [Fintype V] 
       have hB : ∑ e ∈ B, c e * |d0 tail head 0 e - (η e : ℝ)| = wCut tail head c B S := by
         rw [wCut]
         refine Finset.sum_congr rfl fun e he => ?_
-        simp only [d0, Pi.zero_apply, sub_self, zero_sub, abs_neg, η, if_pos he, Int.cast_sub]
+        simp only [d0, Pi.zero_apply, sub_self, zero_sub, abs_neg, η, ite_eq_left he, Int.cast_sub]
         by_cases ht : tail e ∈ S <;> by_cases hh : head e ∈ S <;> simp [ht, hh]
       have hBc : ∑ e ∈ Bᶜ, c e * |d0 tail head 0 e - (η e : ℝ)| = 0 :=
         Finset.sum_eq_zero fun e he => by simp [d0, η, Finset.mem_compl.mp he]
@@ -701,7 +705,7 @@ theorem exists_strict_dual_circulation_of_cutMargin {V E : Type*} [Fintype V] [D
   have hdc : lo ≤ hi := fun e => by
     by_cases he : e ∈ B
     · simp [lo, hi, he]
-    · simp only [lo, hi, if_neg he]
+    · simp only [lo, hi, ite_eq_right he]
       have hnn : 0 ≤ (1 - γ) * c e := mul_nonneg (by linarith) (hc e)
       rw [neg_mul]; linarith
   have hcut : ∀ X : Finset V,
@@ -716,12 +720,14 @@ theorem exists_strict_dual_circulation_of_cutMargin {V E : Type*} [Fintype V] [D
       rw [wCut, ← Finset.sum_neg_distrib]
       refine Finset.sum_le_sum fun e he => ?_
       have hse := abs_le.mp (hsB e he); have hce := hc e
-      simp only [lo, hi, if_pos he]
+      simp only [lo, hi, ite_eq_left he]
       by_cases ht : tail e ∈ X <;> by_cases hh : head e ∈ X
       · simp [ht, hh]
-      · rw [if_pos (Or.inl ⟨ht, hh⟩), if_pos ⟨ht, hh⟩, if_neg (fun h => h.1 ht), sub_zero, neg_mul]
+      · rw [ite_eq_left (Or.inl ⟨ht, hh⟩), ite_eq_left ⟨ht, hh⟩,
+        ite_eq_right (fun h => h.1 ht), sub_zero, neg_mul]
         have hmul := mul_le_mul_of_nonneg_left hse.2 hce; rw [mul_one] at hmul; linarith
-      · rw [if_pos (Or.inr ⟨ht, hh⟩), if_neg (fun h => ht h.1), if_pos ⟨ht, hh⟩, zero_sub,
+      · rw [ite_eq_left (Or.inr ⟨ht, hh⟩), ite_eq_right (fun h => ht h.1), ite_eq_left ⟨ht,
+        hh⟩, zero_sub,
           neg_mul, neg_neg]
         have hmul := mul_le_mul_of_nonneg_left hse.1 hce; rw [mul_neg_one] at hmul; linarith
       · simp [ht, hh]
@@ -730,11 +736,13 @@ theorem exists_strict_dual_circulation_of_cutMargin {V E : Type*} [Fintype V] [D
          (if tail e ∉ X ∧ head e ∈ X then lo e else 0)) := by
       rw [wCut, Finset.mul_sum]
       refine Finset.sum_congr rfl fun e he => ?_
-      simp only [lo, hi, if_neg (Finset.mem_compl.mp he)]
+      simp only [lo, hi, ite_eq_right (Finset.mem_compl.mp he)]
       by_cases ht : tail e ∈ X <;> by_cases hh : head e ∈ X
       · simp [ht, hh]
-      · rw [if_pos (Or.inl ⟨ht, hh⟩), if_pos ⟨ht, hh⟩, if_neg (fun h => h.1 ht)]; ring
-      · rw [if_pos (Or.inr ⟨ht, hh⟩), if_neg (fun h => ht h.1), if_pos ⟨ht, hh⟩]; ring
+      · rw [ite_eq_left (Or.inl ⟨ht, hh⟩), ite_eq_left ⟨ht, hh⟩,
+        ite_eq_right (fun h => h.1 ht)]; ring
+      · rw [ite_eq_left (Or.inr ⟨ht, hh⟩), ite_eq_right (fun h => ht h.1), ite_eq_left ⟨ht,
+        hh⟩]; ring
       · simp [ht, hh]
     linarith [hmargin X]
   obtain ⟨f, hlo, hhi, hcirc⟩ := (hoffman_circulation_iff tail head lo hi hdc).mpr hcut
@@ -834,11 +842,11 @@ private lemma thresholdRound_edge_const_sign {V E : Type*} (tail head : E → V)
   rcases le_or_gt (Int.fract (w (tail e))) (Int.fract (w (head e))) with hle | hlt
   · rcases le_or_gt (0 : ℤ) a with ha | ha
     · left; intro τ; rw [hrew τ]
-      have haR : (0 : ℝ) ≤ (a : ℝ) := Int.cast_nonneg.mpr ha
+      have haR : (0 : ℝ) ≤ (a : ℝ) := by exact_mod_cast ha
       split_ifs with h1 h2
       · linarith
       · linarith
-      · exact absurd (lt_of_lt_of_le h2 hle) h1
+      · exfalso; linarith
       · linarith
     · right; intro τ; rw [hrew τ]
       have haR : (a : ℝ) ≤ -1 := by exact_mod_cast (by omega : a ≤ -1)
@@ -916,41 +924,42 @@ private lemma exists_fract_grid (S : Finset ℝ) (hS : ∀ x ∈ S, 0 ≤ x ∧ 
   have hg0 : g 0 = 0 := by
     have hmin : t ⟨0, hm0⟩ = T.min' (Finset.card_pos.mp hm0) :=
       Finset.orderEmbOfFin_zero (s := T) rfl hm0
-    simp only [g, dif_pos hm0, hmin]
+    simp only [g, dite_eq_left hm0, hmin]
     exact le_antisymm (Finset.min'_le T 0 h0T) (hTb _ (Finset.min'_mem T _)).1
   have hglast : g (m - 1) = 1 := by
     have hlt : m - 1 < m := by omega
     have hmax : t ⟨m - 1, hlt⟩ = T.max' (Finset.card_pos.mp hm0) :=
       Finset.orderEmbOfFin_last (s := T) rfl hm0
-    simp only [g, dif_pos hlt, hmax]
+    simp only [g, dite_eq_left hlt, hmax]
     exact le_antisymm (hTb _ (Finset.max'_mem T _)).2 (Finset.le_max' T 1 h1T)
   refine ⟨m - 1, g, by omega, ?_, ?_, ?_⟩
   · intro k hk
     have hk' : k < m - 1 := Finset.mem_range.mp hk
-    simp only [g, dif_pos (by omega : k < m), dif_pos (by omega : k + 1 < m)]
+    simp only [g, dite_eq_left (by omega : k < m), dite_eq_left (by omega : k + 1 < m)]
     exact sub_nonneg.mpr (t.le_iff_le.mpr (Fin.le_def.mpr (Nat.le_succ k)))
   · have h1 := sum_range_gap_indicator g (m - 1) (Nat.zero_le (m - 1)) le_rfl
     have hc : ∑ k ∈ Finset.range (m - 1), (if 0 ≤ k ∧ k < m - 1 then g (k + 1) - g k else 0) =
         ∑ k ∈ Finset.range (m - 1), (g (k + 1) - g k) :=
-      Finset.sum_congr rfl fun k hk => if_pos ⟨Nat.zero_le k, Finset.mem_range.mp hk⟩
+      Finset.sum_congr rfl fun k hk => ite_eq_left ⟨Nat.zero_le k, Finset.mem_range.mp hk⟩
     rw [hc, hg0, hglast, sub_zero] at h1; exact h1
   · intro x hxS
     have hmem : x ∈ Set.range t := by
       rw [Finset.range_orderEmbOfFin]
       exact Finset.mem_coe.mpr (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem hxS))
     obtain ⟨i, hi⟩ := hmem
-    have hgi : g i.1 = x := by simp only [g, dif_pos i.2, hi]
+    have hgi : g i.1 = x := by simp only [g, dite_eq_left i.2, hi]
     have h1 := sum_range_gap_indicator g (m - 1) (Nat.zero_le i.1) (Nat.le_sub_one_of_lt i.2)
     rw [hgi, hg0, sub_zero] at h1; rw [← h1]
     refine Finset.sum_congr rfl fun k hk => ?_
     have hkm : k < m := by have := Finset.mem_range.mp hk; omega
-    have hgk : g k = t ⟨k, hkm⟩ := by simp [g, dif_pos hkm]
+    have hgk : g k = t ⟨k, hkm⟩ := by simp [g, dite_eq_left hkm]
     have hlt_iff : g k < x ↔ (0 ≤ k ∧ k < i.1) := by
       rw [hgk, ← hi, t.lt_iff_lt, Fin.lt_def]
       exact ⟨fun h => ⟨Nat.zero_le k, h⟩, fun h => h.2⟩
+    rw [h1]
     by_cases hcond : g k < x
-    · rw [if_pos hcond, mul_one, if_pos (hlt_iff.mp hcond)]
-    · rw [if_neg hcond, mul_zero, if_neg (fun h' => hcond (hlt_iff.mpr h'))]
+    · simp only [hcond, hlt_iff.mp hcond, and_self, ↓reduceIte, mul_one]
+    · simp only [hcond, mt hlt_iff.mpr hcond, ↓reduceIte, mul_zero]
 
 /-- **Zero-rounding-gap `ℝ → ℤ` exact LP integrality on arbitrary directed graphs.**
 For any graph with finitely many arcs (no planarity, connectivity, or weight-sign assumption),
@@ -1101,25 +1110,26 @@ private lemma wCut_univ_eq_card_interedges {V E : Type*} [Fintype V] [DecidableE
   · have hmem := (Finset.mem_filter.mp he).2
     rw [SimpleGraph.mem_interedges_iff]
     by_cases ht : tail e ∈ S
-    · rw [if_pos ht]
+    · rw [ite_eq_left ht]
       rcases hmem with ⟨_, hh⟩ | ⟨hnt, _⟩
       · exact ⟨ht, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hh⟩, hor.1 e⟩
       · exact absurd ht hnt
-    · rw [if_neg ht]
+    · rw [ite_eq_right ht]
       rcases hmem with ⟨ht', _⟩ | ⟨_, hh⟩
       · exact absurd ht' ht
       · exact ⟨hh, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, ht⟩, (hor.1 e).symm⟩
   · set p := if tail e₁ ∈ S then (tail e₁, head e₁) else (head e₁, tail e₁)
     have hp_adj : G.Adj p.1 p.2 := by
       by_cases ht : tail e₁ ∈ S
-      · simp only [p, if_pos ht]; exact hor.1 e₁
-      · simp only [p, if_neg ht]; exact (hor.1 e₁).symm
+      · simp only [p, ite_eq_left ht]; exact hor.1 e₁
+      · simp only [p, ite_eq_right ht]; exact (hor.1 e₁).symm
     have h1 : (tail e₁ = p.1 ∧ head e₁ = p.2) ∨ (tail e₁ = p.2 ∧ head e₁ = p.1) := by
       by_cases ht : tail e₁ ∈ S
       · exact Or.inl (by simp [p, ht])
       · exact Or.inr (by simp [p, ht])
     have h2 : (tail e₂ = p.1 ∧ head e₂ = p.2) ∨ (tail e₂ = p.2 ∧ head e₂ = p.1) := by
-      have hp2 : p = if tail e₂ ∈ S then (tail e₂, head e₂) else (head e₂, tail e₂) := heq.symm
+      have hp2 : p = if tail e₂ ∈ S then (tail e₂, head e₂) else (head e₂, tail e₂) := by
+        simpa only [p] using heq
       by_cases ht : tail e₂ ∈ S
       · exact Or.inl (by simp [hp2, ht])
       · exact Or.inr (by simp [hp2, ht])
@@ -1130,9 +1140,9 @@ private lemma wCut_univ_eq_card_interedges {V E : Type*} [Fintype V] [DecidableE
     obtain ⟨e, he, -⟩ := hor.2 p.1 p.2 hadj
     rcases he with ⟨ht, hh⟩ | ⟨ht, hh⟩
     · refine ⟨e, Finset.mem_filter.mpr ⟨Finset.mem_univ e, Or.inl ⟨ht ▸ hu, hh ▸ hv⟩⟩, ?_⟩
-      rw [if_pos (ht ▸ hu), ht, hh]
+      rw [ite_eq_left (ht ▸ hu), ht, hh]
     · refine ⟨e, Finset.mem_filter.mpr ⟨Finset.mem_univ e, Or.inr ⟨ht ▸ hv, hh ▸ hu⟩⟩, ?_⟩
-      rw [if_neg (ht ▸ hv), hh, ht]
+      rw [ite_eq_right (ht ▸ hv), hh, ht]
 
 private lemma wCut_le_deg_mul_card {V E : Type*} [DecidableEq V]
     (tail head : E → V) (B : Finset E) (Δ : ℕ)
@@ -1295,19 +1305,20 @@ theorem ori_exactRecovery_of_cutDominant {V E : Type*} [Fintype V] [DecidableEq 
     rw [← Finset.sum_add_sum_compl B_ori fHat, ← Finset.sum_add_sum_compl B_ori fStar]
     have hBc : wCut tail head c B_oriᶜ S = (∑ e ∈ B_oriᶜ, fHat e) - ∑ e ∈ B_oriᶜ, fStar e := by
       have h0 : ∑ e ∈ B_oriᶜ, fStar e = 0 :=
-        Finset.sum_eq_zero fun e he => if_neg (not_not.mpr (hτ e (Finset.mem_compl.mp he)).symm)
+        Finset.sum_eq_zero fun e he =>
+          ite_eq_right (not_not.mpr (hτ e (Finset.mem_compl.mp he)).symm)
       rw [h0, sub_zero, wCut]
       refine Finset.sum_congr rfl fun e he => ?_
       simp only [fHat, hτ e (Finset.mem_compl.mp he)]
       by_cases hc' : crosses tail head S e
-      · rw [if_pos hc', if_pos ((hcross e).mpr hc')]
-      · rw [if_neg hc', if_neg (fun h' => hc' ((hcross e).mp h'))]
+      · rw [ite_eq_left hc', ite_eq_left ((hcross e).mpr hc')]
+      · rw [ite_eq_right hc', ite_eq_right (fun h' => hc' ((hcross e).mp h'))]
     have hB : -wCut tail head c B_ori S ≤ (∑ e ∈ B_ori, fHat e) - ∑ e ∈ B_ori, fStar e := by
       rw [wCut, ← Finset.sum_neg_distrib, ← Finset.sum_sub_distrib]
       refine Finset.sum_le_sum fun e _ => ?_
       by_cases hc' : crosses tail head S e
-      · rw [if_pos hc']; simp only [fHat, fStar]; split_ifs <;> linarith [hc e]
-      · rw [if_neg hc', neg_zero]
+      · rw [ite_eq_left hc']; simp only [fHat, fStar]; split_ifs <;> linarith [hc e]
+      · rw [ite_eq_right hc', neg_zero]
         have heq : σHat (tail e) * σHat (head e) = σStar (tail e) * σStar (head e) :=
           not_not.mp fun hne => hc' ((hcross e).mp hne)
         simp only [fHat, fStar, heq, sub_self, le_rfl]
@@ -1315,7 +1326,8 @@ theorem ori_exactRecovery_of_cutDominant {V E : Type*} [Fintype V] [DecidableEq 
   by_cases hSne : S.Nonempty
   · by_cases hSnu : S = Finset.univ
     · refine ⟨-1, fun v => ?_⟩
-      have hne : σHat v ≠ σStar v := (Finset.mem_filter.mp (hSnu.symm ▸ Finset.mem_univ v)).2
+      have hvS : v ∈ S := by rw [hSnu]; exact Finset.mem_univ v
+      have hne : σHat v ≠ σStar v := (Finset.mem_filter.mp hvS).2
       rw [Int.units_ne_iff_eq_neg.mp hne, neg_mul, one_mul]
     · exact absurd (hdom S hSne hSnu) (by linarith)
   · rw [Finset.not_nonempty_iff_eq_empty] at hSne
@@ -1375,9 +1387,10 @@ theorem dihedral_winding_two_stage_exact_recovery {V E : Type*} [Fintype V] [Dec
     rw [← htwist]; exact hmin_w (fun v => (wTw v : ℝ))
   have hconst := (exactRecovery_iff_cutDominance tail head c_w hc_w B_w).mpr hdom_w
     wTw ηTw hηTw wHat hle_w
-  rcases isEmpty_or_nonempty V with hEmpty | ⟨v₀⟩
+  rcases isEmpty_or_nonempty V with hEmpty | hNe
   · exact ⟨s, 0, hs, fun v => hEmpty.elim v⟩
-  · refine ⟨s, wHat v₀ - ((s : ℤ) : ℝ) * (wStar v₀ : ℝ), hs, fun v => ?_⟩
+  · obtain ⟨v₀⟩ := hNe
+    refine ⟨s, wHat v₀ - ((s : ℤ) : ℝ) * (wStar v₀ : ℝ), hs, fun v => ?_⟩
     have hv := hconst v v₀; simp only [wTw, Int.cast_mul] at hv; linarith
 
 end MathlibExt.Combinatorics.Graph.DiscreteWindingCochain3D
