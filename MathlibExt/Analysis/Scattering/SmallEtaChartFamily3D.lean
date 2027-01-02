@@ -355,7 +355,6 @@ theorem chr_shiftW {η' : ℝ} (hs : 0 < s₀ r d η) (hs' : 0 < s₀ r d η') (
     rw [this]
   simp only [chr, chrL, hgm, hdg]
 
-set_option linter.flexible false in
 /-- Every frame coefficient `a_i a_j / a_k` is at most `ρ` on `x ≥ 0`. -/
 lemma abs_coef_le (hs : 0 < s₀ r d η) {w : E3} (hx : 0 ≤ xc r d η w) (k i j : Fin 3) :
     |coef r d η w k i j| ≤ ρc r d η w := by
@@ -369,12 +368,12 @@ lemma abs_coef_le (hs : 0 < s₀ r d η) {w : E3} (hx : 0 ≤ xc r d η w) (k i 
     nlinarith [mul_nonneg hx this]
   have h1' : 0 ≤ xc r d η w ^ 2 / ρc r d η w := by positivity
   have h2' : 0 ≤ xc r d η w ^ 3 / ρc r d η w ^ 2 := by positivity
-  fin_cases k <;> fin_cases i <;> fin_cases j <;>
-    simp [coef] <;> first
-      | (rw [abs_of_nonneg h1']; linarith)
-      | (rw [abs_of_nonneg h2']; linarith)
-      | (rw [abs_of_nonneg hx]; linarith)
-      | (rw [abs_of_pos hρ])
+  unfold coef
+  split_ifs <;> first
+    | (rw [abs_of_nonneg h1']; linarith)
+    | (rw [abs_of_nonneg h2']; linarith)
+    | (rw [abs_of_nonneg hx]; linarith)
+    | (rw [abs_of_pos hρ])
 
 lemma abs_diagCoef_le (hs : 0 < s₀ r d η) {w : E3} (hx : 0 ≤ xc r d η w) (i j : Fin 3) :
     |diagCoef r d η w i j| ≤ 2 * xc r d η w := by
