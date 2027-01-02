@@ -654,19 +654,15 @@ def JaswalCapBContract (C : JaswalCheckProps) : Prop :=
   D4Packing.Capture.Files.CapBOrbitSound C.capBOrbit
 
 /-- **What of the hypotheses is still open in ATLAS.** The fields of `JaswalHypotheses C` that
-are not proved: `captureB` and 12 restated checks. The twenty-one proved checks (`tri9`, `tri10`,
-`tri11`, `lines`, `exclusions`, `boxes`, `cover18`, `near`, `thirtyThree`, `radial`, `level`,
-`c2725`, `ordinary`, `captureA`, `c2724`, `c2824`, `c2720`, `ladder21`, `ladder22`, `c22`,
-`steps23`) and both Tammes values are left out;
+are not proved: `captureB` and 10 restated checks. The twenty-three proved checks (`tri9`, `tri10`,
+`tri11`, `lines`, `exclusions`, `boxes`, `cover18`, `near`, `thirtyThree`, `mixedA`, `mixedB`,
+`radial`, `level`, `c2725`, `ordinary`, `captureA`, `c2724`, `c2824`, `c2720`, `ladder21`,
+`ladder22`, `c22`, `steps23`) and both Tammes values are left out;
 `SpherePackingDimensionFourJaswalChecks.jaswalHypotheses_iff_open` shows
 `JaswalHypotheses C ↔ JaswalOpen C`. -/
 structure JaswalOpen (C : JaswalCheckProps) : Prop where
   /-- `HYPOTHESES.md` row `scalar`, restated verbatim (`Ineq25Check`). -/
   scalar : D4Packing.Scalar.Ineq25Check
-  /-- `HYPOTHESES.md` row `reduction.mixedA`, restated verbatim (`MixedACheck`). -/
-  mixedA : D4Packing.Reduction.MixedACheck
-  /-- `HYPOTHESES.md` row `reduction.mixedB`, restated verbatim (`MixedBCheck`). -/
-  mixedB : D4Packing.Reduction.MixedBCheck
   /-- `HYPOTHESES.md` row `captureB`: Jaswal's `CapBDataCheck`, or the other certificate
   `C.capBOrbit` (Sky's directive; it counts through `JaswalCapBContract C`). -/
   captureB : D4Packing.Capture.Files.CapBDataCheck ∨ C.capBOrbit
